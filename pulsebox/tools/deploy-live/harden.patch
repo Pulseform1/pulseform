@@ -1,0 +1,177 @@
+diff --git a/pulsebox/api.js b/pulsebox/api.js
+index b053ea5..a2c78f3 100644
+--- a/pulsebox/api.js
++++ b/pulsebox/api.js
+@@ -172,6 +172,7 @@ export class Bugs {
+     if (url.pathname === '/add') {
+       const r = JSON.parse(await request.text());
+       this.sql.exec('DELETE FROM sent WHERE t < ?', now - 3600000);
++      if (this.sql.exec('SELECT COUNT(*) AS n FROM sent').one().n >= 300) return json({ error: 'Lots of reports are coming in right now. Please try again in a little while.' }, 429);
+       if (this.sql.exec('SELECT COUNT(*) AS n FROM sent WHERE k = ?', r.who).one().n >= 6) return json({ error: 'Thanks! You have sent a lot of reports in the last hour. Please try again later.' }, 429);
+       this.sql.exec('INSERT INTO sent (k, t) VALUES (?, ?)', r.who, now);
+       const token = hex(crypto.getRandomValues(new Uint8Array(16)));
+@@ -514,6 +515,10 @@ export class Stats {
+ // One instance per room code. Players stay connected only while the game is open; nothing is stored.
+ // A message { to: id } goes to that player only; anything else goes to everyone else in the room.
+ // The first player in is the host (they run the monsters); if the host leaves, the next player takes over.
++// a token bucket: up to `burst` at once, refilling at `rate` a second (used to cap how much one player can send)
++export const bucket = (rate, burst) => { let tok = burst, at = Date.now(); return (cost = 1) => { const now = Date.now(); tok = Math.min(burst, tok + (now - at) / 1000 * rate); at = now; if (tok < cost) return false; tok -= cost; return true; }; };
++// only the server sends these; a player's message claiming to be one is dropped (so nobody can fake a host change or a leave)
++const SERVER_ONLY = new Set(['hello', 'join', 'leave', 'host', 'full']);
+ const MAX_PLAYERS = 8, MAX_MSG = 16000, BIG_ROOMS = { 'odd-crowd': 14, duelpoint: 12 };   // party games seat more people (Odd Crowd: 10 players + a host screen + reconnects)
+ export class Rooms {
+   constructor(state) { this.state = state; this.socks = new Map(); this.next = 1; this.host = 0; this.game = ''; }
+@@ -529,10 +534,13 @@ export class Rooms {
+     this.socks.set(id, { sock, name });
+     sock.send(JSON.stringify({ t: 'hello', id, host: this.host, players: [...this.socks].map(([i, p]) => ({ id: i, name: p.name })) }));
+     this.send({ t: 'join', id, name }, id);
++    // far more than any game sends (they send 10 to 60 a second); a flood is dropped, and a sender that keeps flooding is cut off
++    const msgs = bucket(150, 300), bytes = bucket(600000, 1200000); let dropped = 0;
+     sock.addEventListener('message', e => {
+       if (typeof e.data !== 'string' || e.data.length > MAX_MSG) return;
++      if (!msgs() || !bytes(e.data.length)) { if (++dropped > 3000) try { sock.close(1008, 'too many messages'); } catch (err) {} return; }
+       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+-      if (!m || typeof m !== 'object') return;
++      if (!m || typeof m !== 'object' || SERVER_ONLY.has(m.t)) return;
+       m.from = id;
+       if (m.to) { const p = this.socks.get(m.to); if (p) try { p.sock.send(JSON.stringify(m)); } catch (err) {} }
+       else this.send(m, id);
+diff --git a/pulsebox/arcade-rooms.js b/pulsebox/arcade-rooms.js
+index c88098e..a7548c4 100644
+--- a/pulsebox/arcade-rooms.js
++++ b/pulsebox/arcade-rooms.js
+@@ -11,7 +11,8 @@ const createSession = (game, seed) => lib(game).createSession(game, seed);
+ const addPlayer = (s, id) => lib(s.game).addPlayer(s, id), removePlayer = (s, id) => lib(s.game).removePlayer(s, id);
+ const setInput = (s, id, i) => lib(s.game).setInput(s, id, i), advance = (s, dt) => lib(s.game).advance(s, dt);
+ 
+-const MAX_PAYLOAD = 4096;
++const MAX_PAYLOAD = 4096, MAX_ROOMS = 250, MAX_PER_IP = 6;   // all rooms share one server: cap how many there are, and how many one address holds open
++const bucket = (rate, burst) => { let tok = burst, at = Date.now(); return () => { const now = Date.now(); tok = Math.min(burst, tok + (now - at) / 1000 * rate); at = now; if (tok < 1) return false; tok -= 1; return true; }; };   // a flood limit per player
+ const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+ const send = (ws, m) => { try { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); } catch (e) {} };
+ const publish = (r, m) => { for (const ws of r.sockets.values()) send(ws, m); };
+@@ -23,15 +24,22 @@ export class ArcadeRooms {
+     if (request.headers.get('upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426 });
+     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
+     ws.accept();
+-    let room = null, id = null;
++    const ip = request.headers.get('cf-connecting-ip') || '?'; this.ips = this.ips || new Map();
++    if ((this.ips.get(ip) || 0) >= MAX_PER_IP) { try { ws.send(JSON.stringify({ type: 'error', message: 'Too many games open from here.' })); ws.close(1008, 'too many'); } catch (e) {} return new Response(null, { status: 101, webSocket: client }); }
++    this.ips.set(ip, (this.ips.get(ip) || 0) + 1); let counted = true;
++    const uncount = () => { if (!counted) return; counted = false; const n = (this.ips.get(ip) || 1) - 1; if (n > 0) this.ips.set(ip, n); else this.ips.delete(ip); };
++    ws.addEventListener('close', uncount); ws.addEventListener('error', uncount);
++    let room = null, id = null, dropped = 0; const msgs = bucket(90, 180);   // (inputs come 10 to 30 times a second)
+     ws.addEventListener('message', e => {
+       if (typeof e.data !== 'string' || e.data.length > MAX_PAYLOAD) return;
++      if (!msgs()) { if (++dropped > 2000) try { ws.close(1008, 'too many messages'); } catch (err) {} return; }
+       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+       if (!m || typeof m !== 'object') return;
+       if (m.type === 'join') {
+         if (room) return;
+         let code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+         if (code && !this.rooms.has(code)) return send(ws, { type: 'error', message: 'Room not found. Check the six-character code.' });
++        if (!code && this.rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'Servers are busy right now. Please try again in a minute.' });
+         if (!code) {
+           let session; try { session = createSession(m.game, Math.floor(Math.random() * 1000000)); } catch (err) { return send(ws, { type: 'error', message: 'Choose a game first.' }); }
+           do code = hex(3).toUpperCase(); while (this.rooms.has(code));
+diff --git a/pulsebox/arrowwood-rooms.js b/pulsebox/arrowwood-rooms.js
+index 2214592..a6e368b 100644
+--- a/pulsebox/arrowwood-rooms.js
++++ b/pulsebox/arrowwood-rooms.js
+@@ -11,6 +11,7 @@ import * as Bank from './arrowwood/server/bank.js';
+ 
+ const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+ const MAX_MSG = 2048;
++const bucket = (rate, burst) => { let tok = burst, at = Date.now(); return () => { const now = Date.now(); tok = Math.min(burst, tok + (now - at) / 1000 * rate); at = now; if (tok < 1) return false; tok -= 1; return true; }; };   // a flood limit per player
+ const bankStub = env => env.ARROWWOOD_BANK.get(env.ARROWWOOD_BANK.idFromName('bank'));
+ const bankCall = (env, path, body) => bankStub(env).fetch('https://bank/' + path, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+ 
+@@ -57,10 +58,11 @@ export class ArrowwoodRoom {
+     if (request.headers.get('upgrade') !== 'websocket') { const n = this.room ? [...this.room.players.values()].filter(p => !p.dummy && p.connected).length : 0; return json({ game: 'arrowwood', players: n, mode: this.room && this.room.mode, phase: this.room && this.room.phase }); }
+     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
+     ws.accept();
+-    let id = null, joining = false;
++    let id = null, joining = false, dropped = 0; const msgs = bucket(90, 180);
+     const out = m => { try { ws.send(JSON.stringify(m)); } catch (e) {} };
+     ws.addEventListener('message', async e => {
+       if (typeof e.data !== 'string' || e.data.length > MAX_MSG) return;
++      if (!msgs()) { if (++dropped > 2000) try { ws.close(1008, 'too many messages'); } catch (err) {} return; }
+       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+       if (!m || typeof m !== 'object') return;
+       if (!id) {
+diff --git a/pulsebox/build-worker.py b/pulsebox/build-worker.py
+index 13feea0..7aa8c73 100644
+--- a/pulsebox/build-worker.py
++++ b/pulsebox/build-worker.py
+@@ -90,8 +90,9 @@ open(os.path.join(DIST, '_headers'), 'w').write('''/*
+   X-Content-Type-Options: nosniff
+   Referrer-Policy: strict-origin-when-cross-origin
+   Strict-Transport-Security: max-age=31536000
+-  Content-Security-Policy: frame-ancestors 'self' https://pulseform.org https://*.pulseform.org
++  Content-Security-Policy: frame-ancestors 'self' https://pulseform.org https://*.pulseform.org; object-src 'none'; base-uri 'self'
+   X-Frame-Options: SAMEORIGIN
++  Permissions-Policy: geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()
+ /*.html
+   Cache-Control: no-cache
+ /
+@@ -193,7 +194,7 @@ export default {
+     // security headers: no MIME sniffing, HTTPS only, no embedding on other sites (clickjacking), no full URLs leaked
+     return new Response(request.method === 'HEAD' ? null : body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': path === '/bugs.html' || path === '/picks.html' ? 'no-store' : 'no-cache',
+       'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'strict-transport-security': 'max-age=31536000',
+-      'content-security-policy': "frame-ancestors 'self' https://pulseform.org https://*.pulseform.org", 'x-frame-options': 'SAMEORIGIN' } });
++      'content-security-policy': "frame-ancestors 'self' https://pulseform.org https://*.pulseform.org; object-src 'none'; base-uri 'self'", 'x-frame-options': 'SAMEORIGIN', 'permissions-policy': 'geolocation=(), payment=(), usb=(), serial=(), hid=(), bluetooth=()' } });
+   }
+ };
+ ''' % (json.dumps(game_ids), json.dumps(elite_cfg), json.dumps(elite_ids), json.dumps(files, ensure_ascii=False), json.dumps(media), REPO, sha)
+diff --git a/pulsebox/elite.js b/pulsebox/elite.js
+index 49de922..5a78fc0 100644
+--- a/pulsebox/elite.js
++++ b/pulsebox/elite.js
+@@ -44,7 +44,8 @@ function normEmail(e) {
+ export async function caller(request, env, verifyClaims) {
+   const tok = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
+   // ELITE_DEV is only ever passed on the command line for local runs (wrangler dev --var ELITE_DEV:1); it is not in wrangler.toml
+-  if (env.ELITE_DEV === '1' && tok.startsWith('dev.')) {
++  const host = new URL(request.url).hostname;   // (and never on the real site, even if the variable were set by mistake)
++  if (env.ELITE_DEV === '1' && tok.startsWith('dev.') && (host === 'localhost' || host === '127.0.0.1')) {
+     const [, uid, email, verified, created] = tok.split('.');
+     return { uid, email: atob(email), verified: verified === '1', created: +created, dev: true };
+   }
+diff --git a/pulsebox/hollow-rooms.js b/pulsebox/hollow-rooms.js
+index f87d7f3..5767f39 100644
+--- a/pulsebox/hollow-rooms.js
++++ b/pulsebox/hollow-rooms.js
+@@ -5,7 +5,8 @@
+ import { MAP } from './the-hollow/world.js';
+ import { createSession, addPlayer, applyMessage, tick, snapshot } from './the-hollow/engine.js';
+ 
+-const MAX_PAYLOAD = 4096;
++const MAX_PAYLOAD = 4096, MAX_ROOMS = 250, MAX_PER_IP = 6;   // all rooms share one server: cap how many there are, and how many one address holds open
++const bucket = (rate, burst) => { let tok = burst, at = Date.now(); return () => { const now = Date.now(); tok = Math.min(burst, tok + (now - at) / 1000 * rate); at = now; if (tok < 1) return false; tok -= 1; return true; }; };   // a flood limit per player
+ const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+ 
+ export class HollowRooms {
+@@ -14,15 +15,22 @@ export class HollowRooms {
+     if (request.headers.get('upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426 });
+     const pair = new WebSocketPair(), [client, ws] = Object.values(pair);
+     ws.accept();
+-    let room = null, id = null;
++    const ip = request.headers.get('cf-connecting-ip') || '?'; this.ips = this.ips || new Map();
++    if ((this.ips.get(ip) || 0) >= MAX_PER_IP) { try { ws.send(JSON.stringify({ type: 'error', message: 'Too many games open from here.' })); ws.close(1008, 'too many'); } catch (e) {} return new Response(null, { status: 101, webSocket: client }); }
++    this.ips.set(ip, (this.ips.get(ip) || 0) + 1); let counted = true;
++    const uncount = () => { if (!counted) return; counted = false; const n = (this.ips.get(ip) || 1) - 1; if (n > 0) this.ips.set(ip, n); else this.ips.delete(ip); };
++    ws.addEventListener('close', uncount); ws.addEventListener('error', uncount);
++    let room = null, id = null, dropped = 0; const msgs = bucket(90, 180);   // (inputs come 10 to 30 times a second)
+     ws.addEventListener('message', e => {
+       if (typeof e.data !== 'string' || e.data.length > MAX_PAYLOAD) return;
++      if (!msgs()) { if (++dropped > 2000) try { ws.close(1008, 'too many messages'); } catch (err) {} return; }
+       let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+       if (!m || typeof m !== 'object') return;
+       if (m.type === 'join') {
+         if (room) return;
+         let code = String(m.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+         if (code && !this.rooms.has(code)) return send(ws, { type: 'error', message: 'Room not found. Ask your partner for their current code.' });
++        if (!code && this.rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'Servers are busy right now. Please try again in a minute.' });
+         if (!code) { do code = hex(3).toUpperCase(); while (this.rooms.has(code)); this.rooms.set(code, { ...createSession(), sockets: new Map() }); }
+         const r = this.rooms.get(code);
+         if (r.ended) return send(ws, { type: 'error', message: 'This expedition has ended. Create a new room.' });

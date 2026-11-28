@@ -1,0 +1,23 @@
+# Deploying box.pulseform.org (read before any deploy)
+
+The live site is NOT deployed from the branch head. It runs in embedded-worker mode (`wrangler.embedded.toml`),
+built from commit `aaed9ca` plus the patches here and a fixed list of games taken from pushed commits.
+That keeps unreleased work off the site: the education games (`learn-*.html`, `games/learn.html` and the hub's
+"Educational games" band) are on the branch but must stay off the site until the owner says otherwise.
+
+    bash pulsebox/tools/deploy-live/build.sh      # builds /tmp/pulsebox-deploy-wt/pulsebox/worker.js
+    cd /tmp/pulsebox-deploy-wt/pulsebox && CLOUDFLARE_API_TOKEN=proxy-injected npx --yes wrangler deploy -c wrangler.embedded.toml --message "..."
+
+The script, run unchanged, rebuilds exactly the worker that is live (checked byte for byte on 2026-11-29).
+
+To ship a change:
+1. Commit and push it on the branch first: media is served from GitHub (jsDelivr pinned to a commit, raw GitHub
+   as the fallback), so it must be pushed.
+2. In `build.sh`, take that game's files from the pushed commit in "games on top", add or replace its hub entry
+   (`*-entry.txt`), and pin its media in `PIN` plus the `?v=` cache-bust.
+3. Build, then diff `FILES`, `MEDIA` and `GAME_IDS` in the new worker.js against the previous one. Only the
+   intended pages should change. Learn pages must never appear.
+4. Deploy only when the owner explicitly says "deploy" or "push it" for that change. Then fetch the live page
+   and check it matches.
+
+Game pages are served `no-cache`, so players always get the newest page.
