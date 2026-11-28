@@ -5,7 +5,7 @@
    "engine": "dia",
    "prompt": "narrator-dia.wav",
    "level": -22,
-   "takes": 2,
+   "takes": 1,
    "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
   }
  },
@@ -14,7 +14,8 @@
   "sfx": 0.55
  },
  "sfx": [
-  "scream"
+  "scream",
+  "under-radio"
  ],
  "lines": [
   {
