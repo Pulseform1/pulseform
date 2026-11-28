@@ -18,7 +18,7 @@ const W = 1080, H = 1920, FPS = 30;
 async function boot() {
   // seeded randomness: every page load builds exactly the same world, so a render can resume part-way
   { let s = 20241123; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }
-  await Promise.all(["900 40px Inter", "700 40px 'Chakra Petch'", "400 40px 'Luckiest Guy'", "600 40px Inter"].map((f) => document.fonts.load(f)));
+  await Promise.all(["900 40px Inter", "700 40px 'Chakra Petch'", "400 40px 'Luckiest Guy'", "600 40px Inter", "400 40px Creepster"].map((f) => document.fonts.load(f)));
   const base = `./films/${FILM}`, script = await (await fetch(`${base}/script.json`)).json();
   const { makeShots } = await SHOTS[`./films/${FILM}/shots.js`](), { score } = await SCORES[`./films/${FILM}/score.js`]();
   const RATE = script.rates || {};   // some voices play slowed down (and so take longer)

@@ -93,7 +93,7 @@ export function makeShots(renderer, tl) {
       onMonitor(t, (c) => walk(c, 2 - lt * 0.6, t));
       const mid = wordT("n01", /^horror/i) - s.t0 - 0.2; seat(lt, { lean: 0.42, pitch: 0.05, click: lt * 3 }); bed.update(lt, { screenTex: gameRT.texture, screenBright: 1.0, lampOn: 0, led: 1, room: 0.25 });
       hollowStand(CORNER, headJ(), { shine: 0.45, mouth: 0.6, t, tilt: 0.3 });
-      if (lt < s.lead) return { set: bed, fx: { black: 1, vignette: 0.9 }, state: { world: "Still Here", worldColor: "#ff3b3b", worldT: s.t0 + 0.05 } };
+      if (lt < s.lead) return { set: bed, fx: { black: 1, vignette: 0.9, chroma: lt < 0.15 ? 0.8 : 0 }, state: { slams: [{ text: "STILL HERE", t: s.t0 + 0.04, until: s.t0 + s.lead, color: "#ff2a2a", y: 900, px: 190, font: "Creepster", rot: Math.sin(lt * 50) * 0.01 }] } };
       if (lt < mid) { const k = ease(clamp((lt - s.lead) / (mid - s.lead))), br = Math.sin(lt * 1.6);   // its point of view: watching him, breathing; its fingers come into frame
         hollowStand(V(-1.75, 0, 1.75), headJ(), { shine: 0, reach: lerp(0.35, 0.62, k), lean: 0.2, mouth: 0.6, t }); H.J.head.visible = false; H.root.position.y -= 0.35;
         place(bed.camera, V(-1.72, 2.05, 1.72), V(-1.55, 1.98, 1.5), k, V(0, 1.0, -0.6), V(0, 1.05, -0.7), 52); bed.camera.position.y += br * 0.012; bed.camera.rotation.z += Math.sin(lt * 0.7) * 0.01;
