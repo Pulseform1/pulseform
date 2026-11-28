@@ -11,6 +11,7 @@ PPG2=e44bbc713c8ca2c1573ae7f68eb31ced91a00156   # Paper Plane Glide 2 page and m
 REV=fc50f2886a71bcdc8fd7ed762a53d697555f4806    # Cluck Launch 1 and 2, Paper Plane Glide visual revamp
 DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=bccbebe    # Legend Maker: delete legends, new reel (part A), past 99 and Prestige (part B)
+PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
 cd "$WT/pulsebox"
@@ -44,6 +45,7 @@ git checkout $PPG2 -- public/games/paper-plane-glide-2.html public/media/ppg2-co
 git checkout $REV -- public/games/cluck-launch.html public/games/cluck-launch-2.html public/games/paper-plane-glide.html public/media/cluck-launch-2-cover.jpg public/media/cluck-launch-2-shot1.jpg public/media/cluck-launch-2-shot2.jpg public/media/cluck-launch-2-trailer.mp4
 git checkout $DP -- public/games/mythic-armies.html public/media/mythic-armies-cover.jpg public/media/mythic-armies-shot1.jpg public/media/mythic-armies-shot2.jpg public/media/mythic-armies-trailer.mp4
 git checkout $LM -- public/games/legend-maker.html
+git checkout $PB -- public/games/pocket-bowl.html
 DIR="$DIR" REPO="$REPO" python3 - <<'EOF'
 import os, json
 DIR=os.environ['DIR']; p='public/index.html'; s=open(p,encoding='utf8').read()
