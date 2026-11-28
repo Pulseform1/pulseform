@@ -129,7 +129,7 @@ export function makeShots(renderer, tl) {
       // Jay, at his desk: his hand over the keys
       renderGame(G, t, [V(1.6, 1.4, 2.2), V(0, 1.0, 0)], { shrink: 0.62, faceEach: true });
       seat(bed.jay, lt, { lean: 0.45, pitch: 0.05, fear: 0.15, noBlink: true }); bed.update(lt, { screenTex: gameRT.texture, lampOn: 0.5, led: 1 });
-      const h = headOf(bed.jay), k = ease(clamp((lt - e2) / (s.dur - e2))); place(bed.camera, V(0.98, 1.36, -1.25), V(0.82, 1.32, -1.12), k, V(h.x, h.y - 0.1, h.z), V(h.x, h.y - 0.08, h.z), 46); hand(bed.camera, 0.003, t);
+      const h = headOf(bed.jay), k = ease(clamp((lt - e2) / (s.dur - e2))); place(bed.camera, V(1.3, 1.5, -1.45), V(1.12, 1.45, -1.32), k, V(h.x - 0.1, h.y - 0.15, h.z - 0.3), V(h.x - 0.1, h.y - 0.13, h.z - 0.3), 52); hand(bed.camera, 0.003, t);
       return { set: bed, fx: { vignette: 0.6 } };
     },
     "fall"(lt, s, t) {   // Jay stepped back... and let the floor take him
