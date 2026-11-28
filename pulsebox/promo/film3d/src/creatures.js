@@ -138,3 +138,88 @@ export function makePaleMan() {
   set.pose();
   return set;
 }
+
+// The Hollow (Still Here): two and a half metres of grey skin and bone. A long skull with deep sockets, eyes that throw
+// the light back (eyeshine) and a mouth that hangs open. Arms down to its knees, long fingers. pose({ lean, tilt,
+// reach, crane, mouth, shine }); shine (0..1) is how much the eyes catch the light.
+export function makeHollow() {
+  const root = new THREE.Group(), J = {};
+  const skin = new THREE.MeshStandardMaterial({ color: 0x9a9286, roughness: 0.88, vertexColors: true });
+  const limb = new THREE.MeshStandardMaterial({ color: 0x7c766c, roughness: 0.92 });
+  const black = new THREE.MeshBasicMaterial({ color: 0x030202 });
+  const add = (parent, name, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); J[name] = g; return g; };
+  const bone = (r, len, m = limb) => { const c = cap(r, len, m, 8); c.position.y = -len / 2 - r; return c; };
+  const hips = add(root, "hips", 0, 1.5, 0);
+  const pel = cap(0.13, 0.06, limb); pel.scale.set(1.1, 1, 0.7); hips.add(pel);
+  const spine = add(hips, "spine", 0, 0.05, 0);
+  const torso = cap(0.12, 0.62, limb); torso.position.y = 0.4; torso.scale.set(1.05, 1, 0.55); spine.add(torso);
+  for (let i = 0; i < 5; i++) { const rib = new THREE.Mesh(new THREE.TorusGeometry(0.118, 0.007, 5, 18, Math.PI), limb); rib.position.set(0, 0.48 + i * 0.06, 0.004); rib.rotation.set(Math.PI / 2, 0, 0); rib.scale.set(1.05, 0.62, 1); spine.add(rib); }   // ribs under the skin
+  { // a filthy hospital gown, ragged at the hem
+    const gg = new THREE.CylinderGeometry(0.17, 0.31, 1.15, 32, 12, true), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3);
+    for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 7 + y * 5) * 0.06 + Math.sin(a * 13 - y * 9) * 0.04;
+      const yy = y < -0.45 ? y - Math.abs(Math.sin(a * 9 + 1)) * 0.16 - Math.abs(Math.sin(a * 23)) * 0.06 : y; gp.setXYZ(i, x * k, yy, z * k * 0.78);
+      const st = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(a * 3 + y * 4)) * (0.6 + 0.4 * Math.sin(a * 11 - y * 7)) - (y < -0.3 ? 0.25 : 0); gc.set([st, st * 0.95, st * 0.85], i * 3); }
+    gg.setAttribute("color", new THREE.BufferAttribute(gc, 3)); gg.computeVertexNormals();
+    const gown = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ color: 0x8a857a, roughness: 1, side: THREE.DoubleSide, vertexColors: true })); gown.position.y = 0.2; spine.add(gown); }
+  const neck = add(spine, "neck", 0, 0.86, 0.03); const nk = cap(0.045, 0.2, limb); nk.position.y = 0.12; neck.add(nk);
+  const head = add(neck, "head", 0, 0.34, 0.02);
+  // the skull: a sphere pushed in at the sockets, the nose, the cheeks and a long hanging mouth; darker where it's deep
+  const g = new THREE.SphereGeometry(0.15, 72, 56), p = g.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3();
+  const dent = (q, c, s) => Math.exp(-((q.x - c[0]) ** 2 / s[0] + (q.y - c[1]) ** 2 / s[1] + (q.z - c[2]) ** 2 / (s[2] || 0.2)));
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).divideScalar(0.15); const front = Math.max(0, v.z);
+    let d = 0.3 * dent(v, [0.37, 0.16, 0.9], [0.03, 0.04]) + 0.3 * dent(v, [-0.37, 0.16, 0.9], [0.03, 0.04])   // sockets
+      + 0.2 * dent(v, [0, -0.06, 0.98], [0.006, 0.014]) + 0.5 * dent(v, [0, -0.5, 0.85], [0.022, 0.07])        // nose, mouth
+      + 0.12 * dent(v, [0.6, -0.28, 0.75], [0.03, 0.05]) + 0.12 * dent(v, [-0.6, -0.28, 0.75], [0.03, 0.05]);   // cheeks
+    d *= front > 0.2 ? 1 : front / 0.2;
+    const narrow = v.y < -0.2 ? 1 - 0.3 * (-v.y - 0.2) : 1;
+    const bump = 1 + 0.012 * Math.sin(v.x * 31 + v.y * 17) * Math.sin(v.y * 23 - v.z * 29) + 0.006 * Math.sin(v.x * 71 + v.z * 53);   // lumpy, wrinkled
+    p.setXYZ(i, v.x * 0.15 * (1 - d) * narrow * 0.86 * bump, v.y * 0.15 * (1 - d * 0.4) * 1.5 * bump, v.z * 0.15 * (1 - d) * narrow * bump);
+    const vein = Math.abs(Math.sin(v.x * 19 + Math.sin(v.y * 9) * 2)) < 0.06 ? 0.75 : 1, blot = 0.82 + 0.18 * Math.sin(v.x * 7 + v.y * 5) * Math.sin(v.z * 6 - v.y * 4);
+    const c = Math.max(0.04, 1 - d * 3.2) * vein * blot; col.set([c, c * 0.95, c * 0.9], i * 3);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const skull = new THREE.Mesh(g, skin); head.add(skull);
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), black); mouth.position.set(0, -0.075, 0.105); mouth.scale.set(0.9, 2.6, 0.6); head.add(mouth); J.mouth = mouth;
+  const tooth = new THREE.MeshStandardMaterial({ color: 0xcfc6a8, roughness: 0.5 });
+  for (let i = 0; i < 9; i++) { const a = (i / 8 - 0.5) * 1.6, up = i % 2 === 0; const t = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.03, 5), tooth); t.position.set(Math.sin(a) * 0.026, up ? -0.025 : -0.13, 0.112); t.rotation.z = up ? Math.PI : 0; head.add(t); }
+  const eyes = []; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true })); e.position.set(0.048 * s, 0.022, 0.09); head.add(e);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialGlow("255,250,225"), color: 0xfff2d0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); glow.scale.setScalar(0.055); glow.position.copy(e.position).add(new THREE.Vector3(0, 0, 0.01)); head.add(glow); eyes.push(e, glow); }
+  for (const s of [-1, 1]) {
+    const sh = add(spine, "shoulder" + s, 0.2 * s, 0.76, 0); sh.add(cap(0.05, 0.02, limb));
+    sh.add(bone(0.036, 0.62)); const el = add(sh, "elbow" + s, 0, -0.72, 0); el.add(bone(0.03, 0.6));
+    const wr = add(el, "wrist" + s, 0, -0.68, 0); const palm = cap(0.03, 0.06, limb); palm.position.y = -0.06; palm.scale.set(1, 1, 0.5); wr.add(palm);
+    for (let f = 0; f < 4; f++) { const fg = add(wr, `f${s}${f}`, (f - 1.5) * 0.017, -0.11, 0); fg.add(bone(0.008, 0.15)); const f2 = add(fg, `g${s}${f}`, 0, -0.17, 0); f2.add(bone(0.007, 0.12)); }
+    const hp = add(hips, "hip" + s, 0.09 * s, -0.05, 0); hp.add(bone(0.05, 0.62)); const kn = add(hp, "knee" + s, 0, -0.72, 0); kn.add(bone(0.04, 0.62));
+    const ft = cap(0.035, 0.16, limb); ft.rotation.x = Math.PI / 2; ft.position.set(0, -0.74, 0.07); ft.scale.set(1, 1, 0.6); kn.add(ft);
+  }
+  root.traverse((o) => { if (o.isMesh && o.material !== black) { o.castShadow = true; o.receiveShadow = true; } });
+  const set = {
+    root, J, eyes,
+    pose({ lean = 0.15, tilt = 0.25, turn = 0, reach = 0, crane = 0, mouth = 1, shine = 0.6, t = 0 } = {}) {
+      J.spine.rotation.set(lean, 0, 0); J.neck.rotation.set(0.25 + crane, 0, 0); J.head.rotation.set(-0.1 - crane * 0.6, turn, tilt);
+      for (const s of [-1, 1]) { J["shoulder" + s].rotation.set(-reach * 1.35, 0, 0.05 * s); J["elbow" + s].rotation.set(-0.1 - reach * 0.2, 0, 0); J["wrist" + s].rotation.set(0.15, 0, 0);
+        for (let f = 0; f < 4; f++) { J[`f${s}${f}`].rotation.set(0.2 + Math.sin(t * 3 + f) * 0.06, 0, (f - 1.5) * 0.05); J[`g${s}${f}`].rotation.set(0.35, 0, 0); }
+        J["hip" + s].rotation.set(-lean * 0.3, 0, 0.02 * s); J["knee" + s].rotation.set(0.12, 0, 0); }
+      J.mouth.scale.set(0.9, 1.2 + mouth * 1.6, 0.6);
+      eyes.forEach((e, i) => { e.material.opacity = i % 2 ? shine * 0.9 : 0.25 + shine * 0.75; e.visible = shine > 0.01; });
+    },
+  };
+  set.pose();
+  return set;
+}
+
+// A porcelain doll from the old pediatric ward: white face, painted black eyes, a faded dress. It sits.
+export function makeDoll() {
+  const root = new THREE.Group();
+  const china = new THREE.MeshStandardMaterial({ color: 0xece4da, roughness: 0.35 }), dress = new THREE.MeshStandardMaterial({ color: 0x7a5a6a, roughness: 0.9 });
+  const body = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.26, 16), dress); body.position.y = 0.16; root.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 18), china); head.position.y = 0.36; root.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.8 })); hair.position.y = 0.37; hair.rotation.x = -0.3; root.add(hair);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), new THREE.MeshBasicMaterial({ color: 0x050303 })); e.position.set(0.03 * s, 0.37, 0.075); e.scale.set(1, 1.3, 0.5); root.add(e);
+    const arm = cap(0.018, 0.12, china); arm.position.set(0.12 * s, 0.2, 0.02); arm.rotation.z = 0.35 * s; root.add(arm);
+    const leg = cap(0.022, 0.12, china); leg.position.set(0.05 * s, 0.03, 0.1); leg.rotation.x = Math.PI / 2; root.add(leg); }
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), new THREE.MeshBasicMaterial({ color: 0x5a0a0a })); mouth.position.set(0, 0.325, 0.08); mouth.scale.set(1.4, 0.6, 0.5); root.add(mouth);
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return { root, head };
+}

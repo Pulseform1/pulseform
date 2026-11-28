@@ -1,0 +1,218 @@
+{
+ "title": "Still Here",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 2,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [
+  "scream",
+  "whisper-near",
+  "whisper-room"
+ ],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Every time his camera flashed... it was closer.",
+   "cap": "Every time his camera *flashed...* it was *closer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Every time his camera flashed... it was closer. Closer."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "room",
+   "text": "Jay was playing Still Here. A horror game where something in the building knows your name.",
+   "cap": "Jay was playing *Still Here.* A horror game where something in the building... *knows your name.*",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Jay was playing Still Here. A horror game where something in the building knows your name. Always."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "game",
+   "text": "Find the fuses. Power the elevator. Go down. That's all you have to do.",
+   "cap": "Find the *fuses.* Power the *elevator.* Go *down.* That's all you have to do.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Find the fuses. Power the elevator. Go down. That's all you have to do. Easy."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "note",
+   "text": "On floor three, he found a note.",
+   "cap": "On floor three, he found a *note.*",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "On floor three, he found a note. On the floor."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "note",
+   "text": "If you hear your name from behind you... do not turn around.",
+   "cap": "\"If you hear your name from *behind you...* do not *turn around.*\"",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "If you hear your name from behind you... do not turn around. Ever."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "whisper",
+   "text": "That's when he heard it. In his headphones. Right behind him.",
+   "cap": "That's when he *heard it.* In his headphones. *Right behind him.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "That's when he heard it. In his headphones. Right behind him. Close."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "off",
+   "text": "So he took his headphones off. Slowly.",
+   "cap": "So he took his headphones *off.* Slowly.",
+   "gap": 1.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "So he took his headphones off. Slowly. Very slowly."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "corner",
+   "text": "And from the dark corner of his room... behind him... it said his name again.",
+   "cap": "And from the *dark corner* of his room... behind him... it said his name *again.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "And from the dark corner of his room... behind him... it said his name again. Again."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "corner",
+   "text": "Would you turn around? Comment it.",
+   "cap": "Would *you* turn around? Comment it.",
+   "gap": 2.3,
+   "mood": "",
+   "prompt": "WOULD YOU TURN AROUND?",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Would you turn around? Comment it. Be honest."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "camera",
+   "text": "He didn't. He held his camera over his shoulder... and took a picture.",
+   "cap": "He didn't. He held his *camera* over his shoulder... and took a *picture.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "He didn't. He held his camera over his shoulder... and took a picture. Click."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "after",
+   "text": "The next morning, his room was empty. The game was still on.",
+   "cap": "The next morning, his room was *empty.* The game was *still on.*",
+   "gap": 5.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "The next morning, his room was empty. The game was still on. Still on."
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "shot": "after",
+   "text": "Floor nine. And standing in the elevator was a new player. Named Jay.",
+   "cap": "*Floor nine.* And standing in the elevator was a new player. Named... *Jay.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Floor nine. And standing in the elevator was a new player. Named Jay. Just Jay."
+  },
+  {
+   "id": "e02",
+   "who": "N",
+   "shot": "after",
+   "text": "Is Jay still in there? Comment it.",
+   "cap": "Is Jay *still in there?* Comment it.",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "IS JAY STILL IN THERE?",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Is Jay still in there? Comment it. Tell me."
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "shot": "cta",
+   "text": "Still Here is one of tons of free games on Pulsebox. Horror, racing, heists, sports.",
+   "cap": "*Still Here* is one of *tons* of free games on Pulsebox. Horror, racing, heists, sports.",
+   "gap": 1.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Still Here is one of tons of free games on Pulsebox. Horror, racing, heists, sports. And more."
+  },
+  {
+   "id": "n12",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer... if you dare.",
+   "cap": "Free at... *box.pulseform.org.* Play it on a *computer...* if you dare.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer... if you dare. Good luck."
+  }
+ ]
+}
