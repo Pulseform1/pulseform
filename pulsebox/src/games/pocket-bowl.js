@@ -41,7 +41,7 @@ const GAME = {
   function newSeason(F) {
     F.week = 0; F.season = (F.season || 0) + 1; F.games = []; F.playoff = 0;
     F.rec = TEAMS.map(() => ({ w: 0, l: 0 }));
-    F.opp = TEAMS.map((t, i) => i === F.team ? 0 : clamp(1.6 + ((i * 7 + F.season * 3) % 8) * .38 + F.season * .12 + lg(F) * .75, 1.5 + lg(F) * .6, 5 + lg(F) * .7));
+    F.opp = TEAMS.map((t, i) => i === F.team ? 0 : clamp(1.6 + ((i * 7 + F.season * 3) % 8) * .38 + F.season * .12 + lg(F) * .75, 1.5 + lg(F) * .6, 5 + lg(F) * .7)); if (F.rival != null && F.rival !== F.team) F.opp[F.rival] += F.rivalB || 0;
     const others = TEAMS.map(t => t.i).filter(i => i !== F.team); F.sched = [];
     for (let w = 0; w < 10; w++) F.sched.push(others[(w + F.season) % others.length]);
     F.news = pick(NEWS); F.wx = Array.from({ length: 10 }, (_, w) => wxPick(w)); F.goal = F.goal || pick(GOALS)[0];
@@ -51,6 +51,7 @@ const GAME = {
   function franchise() {
     let F = K.save.pb;
     if (!F || !F.roster) { F = K.save.pb = { team: 0, roster: newRoster(), credits: 3, season: 0, picked: false, titles: 0 }; newSeason(F); }
+    rivalOf(F);
     for (const p of F.roster) { if (p.age == null) p.age = 22 + Math.floor(R() * 6); if (p.lv == null) { p.lv = 0; p.xp = 0; } }
     return F;
   }
@@ -192,7 +193,7 @@ const GAME = {
     if (P.phase === 'over') return;
     P.phase = 'over'; P.t = 0; P.result = { text, kind };
     const d = S.d, spot = P.carrier ? P.carrier.x : kind === 'sack' ? qb().x : d.ball;
-    if (kind === 'td') { banner('TOUCHDOWN!', myTeam().c, myTeam().c2); confetti(140); S.g.stats.td++; K.add(70, 640, 300, '#ffd23f'); K.coin(2); K.chime(523, [0, 4, 7, 12, 16]); crowd(2.4, .1); K.shake(10); K.burst(sx(100), sy(FW / 2), ['#ffd23f', '#fff', myTeam().c], 40, 520); }
+    if (kind === 'td') { banner('TOUCHDOWN!', myTeam().c, myTeam().c2); confetti(140); celebrate(); S.g.stats.td++; K.add(70, 640, 300, '#ffd23f'); K.coin(2); K.chime(523, [0, 4, 7, 12, 16]); crowd(2.4, .1); K.shake(10); K.burst(sx(100), sy(FW / 2), ['#ffd23f', '#fff', myTeam().c], 40, 520); }
     else if (kind === 'int') { K.sfx(140, .5, 'sawtooth', .08, -60); K.shake(6); banner('PICKED OFF', oppTeam().c, oppTeam().c2); }
     else if (kind === 'tackle' || kind === 'sack' || kind === 'out') { const g = Math.round(spot - d.ball); P.gain = g; if (P.caught || P.play === 'run') S.g.stats[P.play === 'run' && !P.caught ? 'rush' : 'pass'] += g; thud(); }
     if (kind === 'tackle' || kind === 'sack') tickClock(rnd(12, 22));
@@ -207,6 +208,7 @@ const GAME = {
     else if (kind === 'out' && c) cast(`${who(c)} steps out after ${gain}.`);
     if (c && (kind === 'tackle' || kind === 'out' || kind === 'td')) {
       const yds = kind === 'td' ? Math.round(100 - P.L) : gain, v = yds + ank * 8 + (kind === 'td' ? 25 : 0);
+      S.g.long = Math.max(S.g.long || 0, yds);
       if (!S.g.best || v > S.g.best.v) S.g.best = { v, text: `${who(c)}: ${yds}-yard ${kind === 'td' ? 'touchdown' : P.caught ? 'catch and run' : 'run'}${ank ? `, ${ank} broken ankle${ank > 1 ? 's' : ''}` : ''}` };
       if (yds > 15) hype = Math.max(hype, .8);
     }
@@ -214,7 +216,8 @@ const GAME = {
   // after the result card: next down, a kick, or the end of the drive
   function afterPlay() {
     const d = S.d, r = P.result;
-    if (S.g.practice) return practiceAfter(r);
+    if (isDaily()) { const pr = S.g.practice; pr.n++; if (r.kind === 'td') return endDaily(true); if (pr.n >= pr.max || r.kind === 'int' || (d.down >= 4 && !r.first)) return endDaily(false); }
+    else if (S.g.practice) return practiceAfter(r);
     if (r.kind !== 'td' && gameDone()) return;
     if (r.kind === 'td') return startKick('xp', 2);
     if (r.kind === 'int') return driveOver('int', d.ball);
@@ -268,11 +271,12 @@ const GAME = {
     driveStart(a.res === 'td' || a.res === 'fg' ? 25 : a.after);
   }
   function finishGame() {
-    const F = S.F, g = S.g, win = g.us > g.them, goal = F.goal && goalMet(F.goal, g), earn = Math.round(((win ? 2 + fac('fans') : 1) + Math.min(3, g.stats.td) + (goal ? 2 : 0)) * payX(F)); hype = win ? 1 : 0;
+    const F = S.F, g = S.g, win = g.us > g.them, goal = F.goal && goalMet(F.goal, g), riv = rivalResult(F, win), earn = Math.round(((win ? 2 + fac('fans') : 1) + Math.min(3, g.stats.td) + (goal ? 2 : 0)) * payX(F)) + riv; hype = win ? 1 : 0;
     const goalT = F.goal && (GOALS.find(x => x[0] === F.goal) || [])[1]; F.goal = pick(GOALS.filter(x => x[0] !== F.goal))[0];
     F.credits += earn; K.coin(win ? 4 : 1);
     if (win) { K.add(200, 640, 300, '#3ddc84'); K.chime(523, [0, 4, 7, 12]); } else K.sfx(200, .6, 'triangle', .08, -100);
-    endCard = { win, earn, us: g.us, them: g.them, opp: S.oppI, stats: g.stats, playoff: F.playoff, best: g.best, dstats: g.dstats, goal, goalT, lvl: gameXP(F, g, win) };
+    endCard = { win, earn, us: g.us, them: g.them, opp: S.oppI, stats: g.stats, playoff: F.playoff, best: g.best, dstats: g.dstats, goal, goalT, lvl: gameXP(F, g, win), recs: gameRecords(F, g, win), riv: S.oppI === F.rival ? (win ? 'win' : 'loss') : null };
+    if (!win && endCard.riv) F.news = TRASH[Math.floor(R() * TRASH.length)].replace('{R}', TEAMS[F.rival].nick);
     if (!F.playoff) {
       F.rec[F.team][win ? 'w' : 'l']++; F.rec[S.oppI][win ? 'l' : 'w']++;
       // the rest of the league plays too
@@ -301,11 +305,83 @@ const GAME = {
   function seasonOver(champ, title) {
     const F = S.F, r = F.rec[F.team];
     let up = '';
-    if (champ) { for (const p of F.roster) p.rings = (p.rings || 0) + 1; if (lg(F) < 4) { F.league = lg(F) + 1; up = ` PROMOTED to the ${LEAGUES[F.league][0]}! Tougher teams, bigger pay.`; } else up = ' You rule the Hall of Fame League, and the teams keep getting tougher.'; }
+    if (champ) { (F.banners = F.banners || []).push({ s: F.season, lg: lg(F) }); if (lg(F) >= 4) F.hofTitle = true; for (const p of F.roster) p.rings = (p.rings || 0) + 1; if (lg(F) < 4) { F.league = lg(F) + 1; up = ` PROMOTED to the ${LEAGUES[F.league][0]}! Tougher teams, bigger pay.`; } else up = ' You rule the Hall of Fame League, and the teams keep getting tougher.'; }
     F.leagueTop = Math.max(F.leagueTop || 0, lg(F));
     const text = `${myTeam().city} ${myTeam().nick} went ${r.w}-${r.l}${champ ? ' and lifted the Pocket Bowl' : ''}.${up} Season ${F.season} is over: your roster and credits carry into the next one.${F.titles ? ' Titles: ' + F.titles + '.' : ''}`;
     F.credits += 2 + lg(F); offseason(F); newSeason(F); K.persist();
     K.over({ title, text, delay: 300 });
+  }
+  /* ---------- the long game: records, the trophy room, gear you unlock, the daily play and a rival ---------- */
+  const REC = [['td', 'Most touchdowns in a game', ''], ['pass', 'Most passing yards in a game', ' yds'], ['rush', 'Most rushing yards in a game', ' yds'], ['long', 'Longest play', ' yds'], ['margin', 'Biggest win', ' pts'], ['ankles', 'Most ankles broken in a game', '']];
+  const tot = F => F.tot || (F.tot = { g: 0, w: 0, td: 0, pass: 0, ankles: 0, big: 0 });
+  const GEAR = {
+    field: [['classic', 'Classic Turf', null, () => true], ['retro', 'Retro Dirt', 'Reach the Pro League', F => (F.leagueTop || 0) >= 1], ['neon', 'Neon Night', 'Win 25 games', F => tot(F).w >= 25], ['royal', 'Royal Purple', 'Reach the Legend League', F => (F.leagueTop || 0) >= 3], ['gold', 'Golden Field', 'Win the Hall of Fame League Bowl', F => !!F.hofTitle]],
+    trail: [['none', 'No trail', null, () => true], ['fire', 'Fire Trail', 'Score 10 touchdowns', F => tot(F).td >= 10], ['ice', 'Ice Trail', 'Throw for 2,000 yards', F => tot(F).pass >= 2000], ['comet', 'Comet Trail', 'Break 50 ankles', F => tot(F).ankles >= 50], ['rainbow', 'Rainbow Trail', 'Score 100 touchdowns', F => tot(F).td >= 100]],
+    celeb: [['confetti', 'Confetti', null, () => true], ['fireworks', 'Fireworks', 'Win a Pocket Bowl', F => (F.titles || 0) >= 1], ['coins', 'Gold Rain', 'Win 10 games by 21 or more', F => tot(F).big >= 10], ['lightning', 'Lightning Strike', 'Score 50 touchdowns', F => tot(F).td >= 50]],
+  };
+  const GEARN = { field: 'FIELD', trail: 'BALL TRAIL', celeb: 'TOUCHDOWN CELEBRATION' };
+  const gearOn = k => (S && S.F && S.F.gear && S.F.gear[k]) || GEAR[k][0][0];
+  const FIELDC = { retro: ['#8a7a3a', '#7d6f34'], neon: ['#141436', '#18183e'], royal: ['#3a1a5a', '#331650'], gold: ['#8a6a14', '#7d5f10'] };
+  function newGear(F) {
+    const seen = F.gearSeen || (F.gearSeen = []), got = [];
+    for (const k of Object.keys(GEAR)) for (const [id, n, need, ok] of GEAR[k]) if (need && ok(F) && !seen.includes(id)) { seen.push(id); got.push(`🎁 Unlocked: ${n} (${GEARN[k].toLowerCase()})`); }
+    return got;
+  }
+  // after every real game: totals, records, banners and gear
+  function gameRecords(F, g, win) {
+    const T = tot(F), s = g.stats, d = g.dstats || {}, R0 = F.recs || (F.recs = {}), out = [];
+    T.g++; if (win) T.w++; T.td += s.td; T.pass += s.pass; T.ankles += s.ankles || 0; if (win && g.us - g.them >= 21) T.big++;
+    const now = { td: s.td, pass: Math.round(s.pass), rush: Math.round(s.rush), long: Math.round(g.long || 0), margin: win ? g.us - g.them : 0, ankles: s.ankles || 0 };
+    for (const [k, n, u] of REC) if (now[k] > 0 && now[k] > (R0[k] ? R0[k].v : 0)) { const had = !!R0[k]; R0[k] = { v: now[k], s: F.season }; if (had) out.push(`📜 NEW RECORD: ${n.toLowerCase()}, ${now[k]}${u}!`); }
+    return out.concat(newGear(F));
+  }
+  function celebrate() {
+    const c = gearOn('celeb'), v = K.view;
+    if (c === 'fireworks') for (let i = 0; i < 5; i++) setTimeout(() => { K.burst(rnd(200, 1080), rnd(120, 300), [pick(['#ff5a4a', '#29e0ff', '#ffd23f', '#c58cff', '#9cff3a']), '#fff'], 50, 520); K.sfx(rnd(300, 600), .25, 'sawtooth', .04, -200); }, i * 220);
+    if (c === 'coins') for (let i = 0; i < 6; i++) setTimeout(() => K.burst(rnd(150, 1130), 80, ['#ffd23f', '#ffb02e', '#fff4b0'], 30, 380), i * 120);
+    if (c === 'lightning') { flashT = 1; K.shake(16); K.sfx(80, .6, 'sawtooth', .1, -40); K.burst(640, 260, ['#fff', '#ffd23f', '#29e0ff'], 90, 700); }
+  }
+  let flashT = 0;
+  function drawTrail(g, b, k) {
+    const tr = gearOn('trail'); if (tr === 'none') return;
+    for (let j = 10; j >= 1; j--) { const kk = k - j * .025; if (kk <= 0) continue; const x = b.x0 + (b.tx - b.x0) * kk, y = b.y0 + (b.ty - b.y0) * kk, h = Math.sin(kk * Math.PI) * (12 + b.T * 22), a = (1 - j / 11) * .8;
+      g.globalAlpha = a; g.fillStyle = tr === 'fire' ? (j % 2 ? '#ff6a1a' : '#ffd23f') : tr === 'ice' ? (j % 2 ? '#bff8ff' : '#29e0ff') : tr === 'comet' ? (j % 3 ? '#fff' : '#c58cff') : `hsl(${(j * 36 + anim * 300) % 360},100%,62%)`;
+      g.beginPath(); g.arc(sx(x), sy(y) - 22 - h * 4, 6 - j * .4, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+  // the daily play: one short situation a day, the same for everyone. Keep the streak going; every 7th day brings a free Elite pack
+  const dayNo = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+  const DAILY = [
+    { t: '4th & goal from the 3', ball: 97, down: 4, togo: 3, max: 1 }, { t: 'Score from the 20 in 2 plays', ball: 80, down: 1, togo: 10, max: 2 },
+    { t: '3rd & goal from the 8', ball: 92, down: 3, togo: 8, max: 2 }, { t: 'Score from midfield in 4 plays', ball: 50, down: 1, togo: 10, max: 4 },
+    { t: 'Snow game: score from the 30 in 3 plays', ball: 70, down: 1, togo: 10, max: 3, wx: 'snow' }, { t: 'Rain: score from the 25 in 3 plays', ball: 75, down: 1, togo: 10, max: 3, wx: 'rain' },
+    { t: 'Score from your own 40 in 5 plays', ball: 40, down: 1, togo: 10, max: 5 }, { t: 'Under the lights: score from the 35 in 3 plays', ball: 65, down: 1, togo: 10, max: 3, wx: 'night' },
+  ];
+  const dailyOf = () => DAILY[((dayNo() * 7919) % DAILY.length + DAILY.length) % DAILY.length];
+  const isDaily = () => S && S.g && S.g.practice && S.g.practice.kind === 'daily';
+  const dailyDone = F => F.daily && F.daily.day === dayNo();
+  function startDaily() {
+    const F = S.F; if (dailyDone(F)) return say('Today\'s play is done. Come back tomorrow!', 1.6, '#ff8a8a');
+    const D = dailyOf(); startGame(); S.g.practice = { kind: 'daily', n: 0, max: D.max }; if (D.wx) S.g.wx = D.wx; ambience(false);
+    S.d = { ball: D.ball, down: D.down, togo: D.togo, first: Math.min(100, D.ball + D.togo) }; presnap(); chain.a = D.ball; chain.b = S.d.first;
+    cast(`DAILY PLAY: ${D.t}. Make it count!`);
+  }
+  function endDaily(win) {
+    const F = S.F, d = F.daily || { streak: 0, day: 0, best: 0 }, dn = dayNo();
+    d.streak = d.day === dn - 1 ? d.streak + 1 : 1; d.day = dn; d.won = win; d.best = Math.max(d.best || 0, d.streak); F.daily = d;
+    let cr = win ? 2 + Math.min(4, d.streak - 1) : 1, extra = '';
+    if (d.streak % 7 === 0) { F.eliteTok = (F.eliteTok || 0) + 1; extra = ' · Day 7: a FREE ELITE PACK!'; K.chime(659, [0, 4, 7, 12, 16]); }
+    F.credits += cr; S.g = null; mode = 'hub'; hubTab = 'practice'; K.persist();
+    say(`${win ? 'DAILY PLAY DONE!' : 'So close.'} +${cr} credit${cr === 1 ? '' : 's'} · 🔥 ${d.streak} day${d.streak === 1 ? '' : 's'}${extra}`, 3.2, win ? '#9cff3a' : '#ffd23f');
+  }
+  // the rival: one team has it in for you. Every time they beat you they get tougher; beat them for a bonus
+  const TRASH = ['"You got lucky last time." - the {R} coach', '{R} fans printed shirts mocking your QB.', 'The {R} say your stadium smells like old socks.', '"We\'re going to run you off the field." - {R} linebacker', '{R}: "Nobody remembers the Pilots." Wait, that\'s not even you.', 'The {R} painted their locker room in your colors. Then they painted over it.'];
+  function rivalOf(F) { if (F.rival == null || F.rival === F.team) { const o = TEAMS.map(t => t.i).filter(i => i !== F.team); F.rival = o[Math.floor(R() * o.length)]; F.rivalB = 0; F.rivalRec = { w: 0, l: 0 }; } return F.rival; }
+  function rivalResult(F, win) {
+    if (S.oppI !== rivalOf(F)) return 0;
+    F.rivalRec[win ? 'w' : 'l']++;
+    if (win) { F.rivalB = Math.max(0, (F.rivalB || 0) - .15); return 3; }
+    F.rivalB = Math.min(1.5, (F.rivalB || 0) + .3); F.opp[F.rival] = (F.opp[F.rival] || 2) + .3; return 0;
   }
   /* ---------- the offseason: everyone gets a year older. Young players can break out, veterans slow down, and the old ones retire ---------- */
   function offseason(F) {
@@ -862,6 +938,7 @@ const GAME = {
   function txt(g, t, x, y, f, c, al = 'center') { g.font = f; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(t, x, y); }
   function drawField(g) {
     const wx = S.g ? S.g.wx : 'clear', GR = { clear: ['#2f8a3e', '#2a7d38'], sunset: ['#3b8a3a', '#347f35'], night: ['#2b7a39', '#266f33'], rain: ['#27703a', '#226634'], snow: ['#86ab92', '#7ea48a'] }[wx] || ['#2f8a3e', '#2a7d38'];
+    const fs = FIELDC[gearOn('field')]; if (fs && wx !== 'snow') { GR[0] = fs[0]; GR[1] = fs[1]; }
     g.fillStyle = wx === 'night' ? '#08140c' : '#123a1e'; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 720);
     drawStands(g, wx);
     for (let x = Math.floor(cam / 5) * 5 - 5; x < cam + 60; x += 5) {
@@ -1144,7 +1221,7 @@ const GAME = {
     drawParts(g);
     // the ball: held, carried or in the air with its shadow
     const b = P.ball, hold = P.carrier || (P.phase !== 'over' && !P.thrown ? qb() : null);
-    if (b) { const k = b.t / b.T, x = b.x0 + (b.tx - b.x0) * k, y = b.y0 + (b.ty - b.y0) * k, h = Math.sin(k * Math.PI) * (12 + b.T * 22); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(sx(x), sy(y) + 2, 6, 3, 0, 0, 7); g.fill(); ballSprite(g, sx(x), sy(y) - 22 - h * 4, k * 9); g.strokeStyle = 'rgba(255,210,63,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx(b.tx), sy(b.ty), 14, 6, 0, 0, 7); g.stroke(); }
+    if (b) { const k = b.t / b.T, x = b.x0 + (b.tx - b.x0) * k, y = b.y0 + (b.ty - b.y0) * k, h = Math.sin(k * Math.PI) * (12 + b.T * 22); g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(sx(x), sy(y) + 2, 6, 3, 0, 0, 7); g.fill(); drawTrail(g, b, k); ballSprite(g, sx(x), sy(y) - 22 - h * 4, k * 9); g.strokeStyle = 'rgba(255,210,63,.6)'; g.lineWidth = 2; g.beginPath(); g.ellipse(sx(b.tx), sy(b.ty), 14, 6, 0, 0, 7); g.stroke(); }
     else if (hold) ballSprite(g, sx(hold.x) + 13, sy(hold.y) - 20, 0);
     // aiming: the drag-back line and where the ball will come down
     if (P.phase === 'live' && P.play === 'pass' && !P.thrown && ptr && ptr.aim) {
@@ -1178,9 +1255,9 @@ const GAME = {
   function fieldUI(g) {
     if (posed) return;   // the cover shot: just the field
     if (P.phase === 'call') {
-      if (S.d.down === 4 && !P.go4) { btn(g, BTN.punt, 'PUNT', '#e8e8e8'); btn(g, BTN.fg, 'FIELD GOAL', fgRange() ? '#3ddc84' : '#555', fgRange() ? '#141414' : '#999'); btn(g, BTN.go, 'GO FOR IT', '#ffd23f'); }
+      if (S.d.down === 4 && !P.go4 && !isDaily()) { btn(g, BTN.punt, 'PUNT', '#e8e8e8'); btn(g, BTN.fg, 'FIELD GOAL', fgRange() ? '#3ddc84' : '#555', fgRange() ? '#141414' : '#999'); btn(g, BTN.go, 'GO FOR IT', '#ffd23f'); }
       else { btn(g, BTN.pass, 'PASS', '#ffd23f'); btn(g, BTN.run, 'RUN', '#3ddc84'); }
-      txt(g, S.d.down === 4 && !P.go4 ? '4th down: kick it or go for it?' : 'Call the play. The yellow lines are your receivers\' routes.', 640, 616, BODY, '#fff');
+      txt(g, S.d.down === 4 && !P.go4 && !isDaily() ? '4th down: kick it or go for it?' : 'Call the play. The yellow lines are your receivers\' routes.', 640, 616, BODY, '#fff');
     } else if (P.phase === 'live') {
       const jk = jukeKind(), c = P.carrier;
       const t = c ? (jk === 'DIVE' ? 'Close to the line: hit DIVE to lunge for it!' : danger() ? 'He\'s diving at you: JUKE NOW!' : 'Steer with your finger or the arrows (left to slow down). Juke when a defender shows a red !') : P.play === 'pass' && !P.thrown ? 'Drag back to throw, or tap a receiver (1, 2, 3). Space: pump fake, or spin out of a sack.' : P.ball ? 'Ball in the air: hit LEAP so your receiver goes up and gets it!' : '';
@@ -1261,8 +1338,8 @@ const GAME = {
     txt(g, `🪙 ${F.credits}`, 1230, 48, `20px ${PX}`, '#ffd23f', 'right'); txt(g, 'COACHING CREDITS', 1230, 74, `9px ${PX}`, '#cfd8e0', 'right');
     // tabs: the roster, the facilities, and this week's practice
     if (!F.goal) F.goal = pick(GOALS)[0];
-    [['roster', 'ROSTER'], ['recruit', 'RECRUIT'], ['fac', 'FACILITIES'], ['practice', 'PRACTICE'], ['honor', 'HONOR']].forEach(([k, n], i) => { const b = { x: 30 + i * 150, y: 98, w: 142, h: 36 }, on = hubTab === k; BTN['tab' + k] = b; rr(g, b.x, b.y, b.w, b.h, 8, on ? '#ffd23f' : hover === b ? '#2a4a34' : '#1a3322', on ? null : 'rgba(255,255,255,.12)'); txt(g, n, b.x + b.w / 2, b.y + 19, `11px ${PX}`, on ? '#141414' : '#cfd8e0'); if (((k === 'practice' && F.practiced !== weekKey()) || (k === 'recruit' && F.freePack !== weekKey())) && !on) { g.fillStyle = '#ff5a4a'; g.beginPath(); g.arc(b.x + b.w - 12, b.y + 10, 6, 0, 7); g.fill(); } });
-    for (let i = 0; i < 7; i++) BTN['up' + i] = null; for (let i = 0; i < 4; i++) BTN['fac' + i] = null; BTN.prKick = BTN.prJuke = null;
+    [['roster', 'ROSTER'], ['recruit', 'RECRUIT'], ['fac', 'FACILITIES'], ['practice', 'PRACTICE'], ['honor', 'TROPHIES'], ['gear', 'GEAR']].forEach(([k, n], i) => { const b = { x: 30 + i * 124, y: 98, w: 118, h: 36 }, on = hubTab === k; BTN['tab' + k] = b; rr(g, b.x, b.y, b.w, b.h, 8, on ? '#ffd23f' : hover === b ? '#2a4a34' : '#1a3322', on ? null : 'rgba(255,255,255,.12)'); txt(g, n, b.x + b.w / 2, b.y + 19, `9px ${PX}`, on ? '#141414' : '#cfd8e0'); if (((k === 'practice' && (F.practiced !== weekKey() || !dailyDone(F))) || (k === 'recruit' && F.freePack !== weekKey())) && !on) { g.fillStyle = '#ff5a4a'; g.beginPath(); g.arc(b.x + b.w - 12, b.y + 10, 6, 0, 7); g.fill(); } });
+    for (let i = 0; i < 7; i++) BTN['up' + i] = null; for (let i = 0; i < 4; i++) BTN['fac' + i] = null; BTN.prKick = BTN.prJuke = BTN.prDaily = null;
     if (hubTab === 'roster') F.roster.forEach((p, i) => {
       const y = 144 + i * 64, b = { x: 600, y: y + 7, w: 150, h: 44 }; BTN['up' + i] = b;
       rr(g, 30, y, 740, 58, 10, i % 2 ? '#14261a' : '#172c1e');
@@ -1284,21 +1361,48 @@ const GAME = {
     for (let i = 0; i < 3; i++) BTN['pk' + i] = null; for (let i = 0; i < 6; i++) { BTN['ls' + i] = null; BTN['lr' + i] = null; }
     if (hubTab === 'recruit') drawRecruitTab(g);
     if (hubTab === 'honor') {
-      const ring = F.ring || []; txt(g, '🏟 RING OF HONOR', 40, 160, `13px ${PX}`, '#ffd23f', 'left'); txt(g, 'Great players who retired on your team. Their numbers hang in the stadium forever.', 40, 186, '700 15px Nunito, system-ui', '#9aa8a0', 'left');
-      if (!ring.length) txt(g, 'Nobody yet. Players retire in their mid-30s: stars, ring winners, level 5+ and long-timers get in.', 400, 330, '800 16px Nunito, system-ui', '#7a8a80');
-      ring.slice(0, 14).forEach((h, i) => { const x = 30 + (i % 2) * 372, y = 204 + Math.floor(i / 2) * 56; rr(g, x, y, 362, 50, 10, '#1a2a1e', i < 2 ? me.c : 'rgba(255,255,255,.12)', 2);
-        rr(g, x + 6, y + 6, 54, 38, 8, me.c); txt(g, String(h.num), x + 33, y + 26, `15px ${PX}`, me.c2);
-        txt(g, `${h.name} · ${h.p}`, x + 70, y + 17, '900 16px Nunito, system-ui', '#fff', 'left');
-        txt(g, `${h.yrs} season${h.yrs === 1 ? "" : "s"} · best ${'★'.repeat(h.best)}${h.rings ? ' · 💍' + h.rings : ''}${h.yds ? ' · ' + h.yds + ' yds' : ''}${h.lv ? ' · Lv ' + h.lv : ''}`, x + 70, y + 37, '700 13px Nunito, system-ui', '#cfd8e0', 'left'); });
+      const T = tot(F), ring = F.ring || [], bn = F.banners || [], RC = F.recs || {};
+      txt(g, `🏆 ${F.titles || 0} TITLE${(F.titles || 0) === 1 ? '' : 'S'}   ALL-TIME ${T.w}-${T.g - T.w}   ${T.td} TDS`, 40, 158, `11px ${PX}`, '#ffd23f', 'left');
+      // championship banners, coloured by league
+      if (!bn.length) txt(g, 'Win the Pocket Bowl to hang a banner here.', 40, 196, '700 15px Nunito, system-ui', '#7a8a80', 'left');
+      bn.slice(-14).forEach((x, i) => { const bx = 40 + i * 52, c = LEAGUES[x.lg][1]; g.fillStyle = c; g.beginPath(); g.moveTo(bx, 172); g.lineTo(bx + 44, 172); g.lineTo(bx + 44, 214); g.lineTo(bx + 22, 226); g.lineTo(bx, 214); g.closePath(); g.fill(); txt(g, 'S' + x.s, bx + 22, 190, `9px ${PX}`, '#141414'); txt(g, '🏆', bx + 22, 208, '13px system-ui', '#141414'); });
+      // team records
+      rr(g, 30, 240, 360, 350, 12, '#14261a', 'rgba(255,255,255,.1)'); txt(g, '📜 TEAM RECORDS', 46, 264, `10px ${PX}`, '#9cff3a', 'left');
+      REC.forEach(([k, n, u], i) => { const r = RC[k], y = 296 + i * 48; txt(g, n, 46, y, '700 14px Nunito, system-ui', '#cfd8e0', 'left'); txt(g, r ? `${r.v}${u}` : '-', 374, y + 20, `13px ${PX}`, r ? '#fff' : '#5a6a5e', 'right'); if (r) txt(g, `season ${r.s}`, 46, y + 20, '700 12px Nunito, system-ui', '#7a8a80', 'left'); });
+      // ring of honor
+      rr(g, 400, 240, 370, 350, 12, '#14261a', 'rgba(255,255,255,.1)'); txt(g, '🏟 RING OF HONOR', 416, 264, `10px ${PX}`, '#ffd23f', 'left');
+      if (!ring.length) { g.font = '700 14px Nunito, system-ui'; txt(g, 'Retired stars, ring winners, level 5+', 585, 380, '700 14px Nunito, system-ui', '#7a8a80'); txt(g, 'and long-timers get their number here.', 585, 402, '700 14px Nunito, system-ui', '#7a8a80'); }
+      ring.slice(0, 7).forEach((h, i) => { const y = 280 + i * 44; rr(g, 412, y, 44, 34, 6, me.c); txt(g, String(h.num), 434, y + 18, `12px ${PX}`, me.c2);
+        txt(g, `${h.name} · ${h.p}`, 466, y + 9, '900 14px Nunito, system-ui', '#fff', 'left'); txt(g, `${h.yrs} season${h.yrs === 1 ? '' : 's'} · ${'★'.repeat(h.best)}${h.rings ? ' · 💍' + h.rings : ''}${h.yds ? ' · ' + h.yds + ' yds' : ''}`, 466, y + 27, '700 12px Nunito, system-ui', '#cfd8e0', 'left'); });
+      if (ring.length > 7) txt(g, `+${ring.length - 7} more legends`, 585, 582, '700 12px Nunito, system-ui', '#7a8a80');
+    }
+    for (let i = 0; i < 14; i++) BTN['gr' + i] = null;
+    if (hubTab === 'gear') {
+      txt(g, 'Unlock gear by playing. Tap one you have unlocked to use it.', 40, 158, BODY, '#9aa8a0', 'left'); let n = 0;
+      Object.keys(GEAR).forEach((k, row) => { const y0 = 186 + row * 140; txt(g, GEARN[k], 40, y0, `10px ${PX}`, '#ffd23f', 'left');
+        GEAR[k].forEach(([id, nm, need, ok], i) => { const b = { x: 30 + i * 148, y: y0 + 14, w: 140, h: 104 }, has = ok(F), on = gearOn(k) === id; BTN['gr' + n] = has ? b : null; b.k = k; b.id = id; n++;
+          rr(g, b.x, b.y - (hover === b ? 2 : 0), b.w, b.h, 12, on ? '#2a4a1e' : has ? '#1a3322' : '#121a14', on ? '#9cff3a' : has ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.06)', on ? 3 : 2);
+          const sw = k === 'field' ? (FIELDC[id] || ['#2f8a3e'])[0] : k === 'trail' ? ({ none: '#3a4a3e', fire: '#ff6a1a', ice: '#29e0ff', comet: '#c58cff', rainbow: '#ff5fa2' })[id] : ({ confetti: '#ffd23f', fireworks: '#ff5a4a', coins: '#ffb02e', lightning: '#bff8ff' })[id];
+          rr(g, b.x + 10, b.y + 10, b.w - 20, 30, 6, has ? sw : '#1e2a22'); if (!has) txt(g, '🔒', b.x + b.w / 2, b.y + 26, '16px system-ui', '#fff');
+          txt(g, nm, b.x + b.w / 2, b.y + 58, '900 14px Nunito, system-ui', has ? '#fff' : '#6a7a70');
+          if (on) txt(g, 'IN USE', b.x + b.w / 2, b.y + 84, `9px ${PX}`, '#9cff3a'); else if (!has) { g.font = '700 11px Nunito, system-ui'; const words = need.split(' '); let l1 = '', l2 = ''; for (const w of words) { if (g.measureText(l1 + ' ' + w).width < 124 && !l2) l1 = l1 ? l1 + ' ' + w : w; else l2 = l2 ? l2 + ' ' + w : w; } txt(g, l1, b.x + b.w / 2, b.y + 78, '700 11px Nunito, system-ui', '#7a8a80'); txt(g, l2, b.x + b.w / 2, b.y + 92, '700 11px Nunito, system-ui', '#7a8a80'); }
+          else txt(g, 'tap to use', b.x + b.w / 2, b.y + 84, '700 12px Nunito, system-ui', '#9aa8a0');
+        }); });
     }
     if (hubTab === 'practice') {
-      const done = F.practiced === weekKey(); txt(g, done ? 'You have practised this week. Play the game!' : 'One practice a week. Earn credits, and a good one fires the team up (+3% speed next game).', 40, 160, BODY, done ? '#9cff3a' : '#9aa8a0', 'left');
+      const done = F.practiced === weekKey(); txt(g, done ? 'Practised this week. Try the daily play, then go win!' : 'One practice a week: credits, and a good one fires the team up.', 40, 160, BODY, done ? '#9cff3a' : '#9aa8a0', 'left');
+      const D = dailyOf(), dd = dailyDone(F), st = (F.daily && F.daily.day >= dayNo() - 1) ? F.daily.streak : 0, db = { x: 40 + 2 * 245, y: 190, w: 230, h: 300 }; BTN.prDaily = dd ? null : db; const dh = hover === db;
+      rr(g, db.x, db.y + (dh ? -3 : 0), db.w, db.h, 16, dd ? '#14261a' : dh ? '#24442e' : '#1a3322', dd ? 'rgba(255,255,255,.1)' : '#29e0ff');
+      txt(g, '📅 DAILY PLAY', db.x + db.w / 2, db.y + 40, `12px ${PX}`, dd ? '#5a6a5e' : '#29e0ff'); txt(g, `🔥 ${st} day streak`, db.x + db.w / 2, db.y + 70, '900 16px Nunito, system-ui', st ? '#ffb02e' : '#7a8a80');
+      g.font = '700 16px Nunito, system-ui'; { let line = '', yy = db.y + 112; for (const w of D.t.split(' ')) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > 196) { txt(g, line, db.x + db.w / 2, yy, '700 16px Nunito, system-ui', dd ? '#5a6a5e' : '#e8f0e8'); line = w; yy += 22; } else line = tt; } txt(g, line, db.x + db.w / 2, yy, '700 16px Nunito, system-ui', dd ? '#5a6a5e' : '#e8f0e8'); }
+      txt(g, `Day ${dd ? (st % 7 || 7) : (st % 7) + 1} of 7 · day 7 = FREE ELITE PACK`, db.x + db.w / 2, db.y + 196, '800 12px Nunito, system-ui', '#ffd23f');
+      if (dd) txt(g, F.daily.won ? 'DONE ✓  Back tomorrow' : 'Tried today. Back tomorrow', db.x + db.w / 2, db.y + 246, '900 15px Nunito, system-ui', F.daily.won ? '#9cff3a' : '#cfd8e0'); else { rr(g, db.x + 25, db.y + 220, 180, 50, 10, '#29e0ff'); txt(g, 'PLAY', db.x + 115, db.y + 246, `14px ${PX}`, '#141414'); }
       [['prKick', '🦶 KICKING DRILL', 'Three field goals: 30, 40 and 50 yards. A credit for every one that goes through.'], ['prJuke', '💨 JUKE DRILL', 'Three runs from your own 20 against the full defense. A credit for every 25 yards.']].forEach(([k, n, dsc], i) => {
-        const b = { x: 40 + i * 370, y: 190, w: 350, h: 300 }; BTN[k] = done ? null : b; const hv = hover === b;
+        const b = { x: 40 + i * 245, y: 190, w: 230, h: 300 }; BTN[k] = done ? null : b; const hv = hover === b;
         rr(g, b.x, b.y + (hv ? -3 : 0), b.w, b.h, 16, done ? '#14261a' : hv ? '#24442e' : '#1a3322', done ? 'rgba(255,255,255,.1)' : '#ffd23f');
         txt(g, n, b.x + b.w / 2, b.y + 60, `14px ${PX}`, done ? '#5a6a5e' : '#ffd23f'); g.font = '700 17px Nunito, system-ui'; g.fillStyle = done ? '#5a6a5e' : '#e8f0e8'; g.textAlign = 'center';
-        let line = '', yy = b.y + 120; for (const w of dsc.split(' ')) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > 300) { g.fillText(line, b.x + b.w / 2, yy); line = w; yy += 24; } else line = tt; } g.fillText(line, b.x + b.w / 2, yy);
-        if (!done) { rr(g, b.x + 75, b.y + 220, 200, 50, 10, '#ffd23f'); txt(g, 'START', b.x + 175, b.y + 246, `14px ${PX}`, '#141414'); }
+        let line = '', yy = b.y + 120; for (const w of dsc.split(' ')) { const tt = line ? line + ' ' + w : w; if (g.measureText(tt).width > 196) { g.fillText(line, b.x + b.w / 2, yy); line = w; yy += 24; } else line = tt; } g.fillText(line, b.x + b.w / 2, yy);
+        if (!done) { rr(g, b.x + 25, b.y + 220, 180, 50, 10, '#ffd23f'); txt(g, 'START', b.x + 115, b.y + 246, `14px ${PX}`, '#141414'); }
       });
     }
     // next game
@@ -1311,11 +1415,12 @@ const GAME = {
     rr(g, 1045, 180, 160, 160, 16, op.c); txt(g, op.ab, 1125, 260, `30px ${PX}`, op.c2);
     txt(g, `${op.city} ${op.nick}`, 1125, 362, '800 18px Nunito, system-ui', '#fff'); txt(g, '★'.repeat(Math.min(5, Math.round(opr))) + '☆'.repeat(Math.max(0, 5 - Math.round(opr))) + (opr > 5.4 ? ' +' + Math.round((opr - 5) * 10) / 10 : ''), 1125, 388, '20px system-ui', opr > 5.4 ? '#ff5a4a' : op.c);
     txt(g, `${me.city} ${me.nick}`, 925, 362, '800 18px Nunito, system-ui', '#fff');
-    const rr2 = F.rec[S.oppI]; if (!F.playoff) txt(g, `Their record: ${rr2.w}-${rr2.l}`, 1025, 410, BODY, '#9aa8a0');
+    const rr2 = F.rec[S.oppI], rv = S.oppI === F.rival; if (rv) { rr(g, 1060, 146, 130, 26, 8, '#ff5a4a'); txt(g, '⚔ RIVAL', 1125, 160, `10px ${PX}`, '#fff'); }
+    if (!F.playoff) txt(g, rv ? `Rivalry: you ${F.rivalRec.w}-${F.rivalRec.l} · win for +3 🪙` : `Their record: ${rr2.w}-${rr2.l}`, 1025, 410, BODY, rv ? '#ff8a8a' : '#9aa8a0');
     txt(g, '🎯 Weekly goal: ' + ((GOALS.find(x => x[0] === F.goal) || [, ''])[1]) + '  (+2 🪙)', 1025, 436, '800 15px Nunito, system-ui', '#9cff3a'); txt(g, '📰 ' + F.news, 1025, 462, '700 15px Nunito, system-ui', '#cfd8e0'); txt(g, 'Forecast: ' + WXN[wxNow()], 1025, 490, '800 15px Nunito, system-ui', '#ffd23f');
     btn(g, BTN.play, 'PLAY', '#ffd23f', '#141414', 'Kick off');
     // standings
-    if (!F.playoff) { const sd = standings().slice(0, 8); txt(g, 'STANDINGS', 40, 618, `11px ${PX}`, '#ffd23f', 'left'); sd.forEach((x, i) => { const cx = 40 + (i % 4) * 190, cy = 646 + Math.floor(i / 4) * 30; txt(g, `${i + 1}. ${x.t.ab} ${x.w}-${x.l}`, cx, cy, `11px ${PX}`, x.t.i === F.team ? '#ffd23f' : i < 4 ? '#e8e8e8' : '#7a8a80', 'left'); }); txt(g, 'Top 4 make the playoffs', 800, 690, '700 14px Nunito, system-ui', '#7a8a80', 'left'); }
+    if (!F.playoff) { const sd = standings().slice(0, 8); txt(g, 'STANDINGS', 40, 618, `11px ${PX}`, '#ffd23f', 'left'); sd.forEach((x, i) => { const cx = 40 + (i % 4) * 190, cy = 646 + Math.floor(i / 4) * 30; txt(g, `${i + 1}. ${x.t.ab} ${x.w}-${x.l}${x.t.i === F.rival ? ' ⚔' : ''}`, cx, cy, `11px ${PX}`, x.t.i === F.team ? '#ffd23f' : x.t.i === F.rival ? '#ff8a8a' : i < 4 ? '#e8e8e8' : '#7a8a80', 'left'); }); txt(g, 'Top 4 make the playoffs', 800, 690, '700 14px Nunito, system-ui', '#7a8a80', 'left'); }
     if (msg) { rr(g, 340, 560, 440, 44, 10, 'rgba(8,8,12,.92)'); txt(g, msg.t, 560, 582, '800 18px Nunito, system-ui', msg.c); }
     if (F.offs) {
       g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); const L = F.offs.slice(0, 10), h = 150 + L.length * 32;
@@ -1336,7 +1441,9 @@ const GAME = {
     if (c.best) { txt(g, 'PLAY OF THE GAME', 640, 462, `10px ${PX}`, '#9cff3a'); txt(g, c.best.text, 640, 484, '800 18px Nunito, system-ui', '#fff'); }
     if (c.goalT) txt(g, `Weekly goal: ${c.goalT}  ${c.goal ? '✓ +2' : '✗'}`, 640, 418, '800 15px Nunito, system-ui', c.goal ? '#9cff3a' : '#9aa8a0');
     txt(g, `+${c.earn} coaching credits${lg(S.F) ? ' (league pay ×' + payX(S.F) + ')' : ''}`, 640, 506, `14px ${PX}`, '#ffd23f');
-    if (c.lvl && c.lvl.length) { txt(g, '⬆ ' + c.lvl[0] + (c.lvl.length > 1 ? `  (+${c.lvl.length - 1} more)` : ''), 640, 540, '800 16px Nunito, system-ui', '#29e0ff'); if (c.lvl.length > 1) txt(g, '⬆ ' + c.lvl[1], 640, 564, '800 16px Nunito, system-ui', '#29e0ff'); }
+    const ex = (c.recs || []).concat(c.riv ? [c.riv === 'win' ? '⚔ You beat your rival! +3 credits' : '⚔ Your rival beat you. They are getting tougher...'] : []);
+    if (ex.length) txt(g, ex[0] + (ex.length > 1 ? '   ' + ex[1] : ''), 640, 584, '800 14px Nunito, system-ui', ex[0].startsWith('⚔ Your') ? '#ff8a8a' : '#ffd23f');
+    if (c.lvl && c.lvl.length) { txt(g, '⬆ ' + c.lvl[0] + (c.lvl.length > 1 ? `  (+${c.lvl.length - 1} more)` : ''), 640, 540, '800 16px Nunito, system-ui', '#29e0ff'); if (c.lvl.length > 1) txt(g, '⬆ ' + c.lvl[1], 640, 562, '800 16px Nunito, system-ui', '#29e0ff'); }
     btn(g, BTN.cont, 'CONTINUE', '#ffd23f');
   }
 
@@ -1358,8 +1465,9 @@ const GAME = {
   function openPack(i) {
     const F = S.F, P0 = PACKS[i]; F.locker = F.locker || [];
     if (P0.k === 'free' && F.freePack === weekKey()) return say('Your weekly pack is open. Next one after the game!', 1.6, '#ff8a8a');
-    if (F.credits < P0.cost) { K.sfx(160, .15, 'square', .06); return say(`Need ${P0.cost} credits`, 1.2, '#ff8a8a'); }
-    F.credits -= P0.cost; if (P0.k === 'free') F.freePack = weekKey();
+    const tok = P0.k === 'elite' && (F.eliteTok || 0) > 0;
+    if (!tok && F.credits < P0.cost) { K.sfx(160, .15, 'square', .06); return say(`Need ${P0.cost} credits`, 1.2, '#ff8a8a'); }
+    if (tok) F.eliteTok--; else F.credits -= P0.cost; if (P0.k === 'free') F.freePack = weekKey();
     pack = { r: rollRecruit(P0), t: 0, kind: P0.k }; mode = 'pack'; K.persist(); K.sfx(200, .5, 'sawtooth', .04, 500);
   }
   // where a recruit would go: his position (the weaker of the two receivers)
@@ -1411,11 +1519,11 @@ const GAME = {
     const F = S.F; F.locker = F.locker || [];
     txt(g, 'Open packs for new players: sign them, keep them, or release for a credit.', 40, 158, BODY, '#9aa8a0', 'left');
     PACKS.forEach((P0, i) => {
-      const b = { x: 40 + i * 245, y: 176, w: 230, h: 150 }, open = P0.k === 'free' && F.freePack === weekKey(), can = !open && F.credits >= P0.cost; BTN['pk' + i] = b; const hv = hover === b;
+      const b = { x: 40 + i * 245, y: 176, w: 230, h: 150 }, open = P0.k === 'free' && F.freePack === weekKey(), tok = P0.k === 'elite' && (F.eliteTok || 0) > 0, can = !open && (tok || F.credits >= P0.cost); BTN['pk' + i] = b; const hv = hover === b;
       const col = P0.k === 'elite' ? '#ffd23f' : P0.k === 'free' ? '#3ddc84' : '#29a8ff';
       rr(g, b.x, b.y - (hv ? 3 : 0), b.w, b.h, 14, can ? (hv ? '#24442e' : '#1a3322') : '#141e18', can ? col : 'rgba(255,255,255,.1)');
       txt(g, P0.n, b.x + b.w / 2, b.y + 34, `12px ${PX}`, can ? col : '#5a6a5e'); txt(g, P0.sub, b.x + b.w / 2, b.y + 66, '700 15px Nunito, system-ui', can ? '#e8f0e8' : '#5a6a5e');
-      txt(g, open ? 'OPENED THIS WEEK' : P0.cost ? `${P0.cost} 🪙` : 'FREE', b.x + b.w / 2, b.y + 112, `${open ? 10 : 16}px ${PX}`, can ? '#ffd23f' : '#5a6a5e');
+      txt(g, open ? 'OPENED THIS WEEK' : tok ? `FREE ×${F.eliteTok}` : P0.cost ? `${P0.cost} 🪙` : 'FREE', b.x + b.w / 2, b.y + 112, `${open ? 10 : 16}px ${PX}`, can ? '#ffd23f' : '#5a6a5e');
     });
     txt(g, `LOCKER ROOM  ${F.locker.length}/6`, 40, 352, `11px ${PX}`, '#ffd23f', 'left');
     if (!F.locker.length) txt(g, 'Recruits you keep wait here until you sign them.', 40, 384, BODY, '#5a6a5e', 'left');
@@ -1436,6 +1544,7 @@ const GAME = {
   // a defender planted to dive at the ball carrier (the moment to juke)
   const danger = () => !!(P && P.carrier && P.phase === 'live' && !P.carrier.dive && P.def.some(d => d.tk && !(d.stun > 0) && Math.hypot(d.x - P.carrier.x, d.y - P.carrier.y) < 3.6) && !(P.carrier.jcd > 0));
   GAME.update = dt => {
+    if (flashT > 0) flashT = Math.max(0, flashT - dt * 3);
     if (mode === 'pack' && pack) { const was = pack.t; pack.t += dt; if (was < 1.1 && pack.t >= 1.1) { const st = pack.r.st; K.shake(st >= 4 ? 8 : 3); K.burst(640, 330, [RAR(st)[1], '#fff', myTeam().c], st >= 4 ? 90 : 40, st >= 4 ? 560 : 360); K.chime(st >= 5 ? 659 : st >= 4 ? 587 : 523, st >= 4 ? [0, 4, 7, 12, 16, 19] : [0, 4, 7]); } }
     anim += dt; let k = 1;
     if (slow) { k = slow.k; if ((slow.t -= dt) <= 0) slow = null; }
@@ -1450,7 +1559,7 @@ const GAME = {
   GAME.draw = g => {
     if (mode === 'hub') return drawHub(g);
     if (mode === 'pack' && pack) { drawHub(g); return drawPackOpen(g); }
-    drawField(g); if (mode === 'def' && Q) drawDef(g); else if (P) drawPlay(g); if (S.g) drawWeather(g); if (slow) { g.fillStyle = `rgba(0,0,0,${.18 * Math.min(1, slow.t * 4)})`; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 720); }
+    drawField(g); if (mode === 'def' && Q) drawDef(g); else if (P) drawPlay(g); if (flashT > 0) { g.fillStyle = `rgba(255,255,240,${(flashT * .7).toFixed(2)})`; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 720); } if (S.g) drawWeather(g); if (slow) { g.fillStyle = `rgba(0,0,0,${.18 * Math.min(1, slow.t * 4)})`; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 720); }
     scoreboard(g); drawTicker(g); if (mode === 'field' && P) fieldUI(g); if (mode === 'def' && Q) defUI(g);
     if (mode === 'kick') drawKick(g); if (mode === 'opp') drawOpp(g); if (mode === 'result') drawResult(g);
     drawShow(g);
@@ -1464,11 +1573,13 @@ const GAME = {
       if (F.offs) { if (hit(BTN.offok, x, y)) { F.offs = null; K.persist(); K.sfx(600, .05, 'square', .04); } return; }
       if (hit(BTN.play, x, y)) { F.picked = true; K.persist(); return startGame(); }
       if (!F.picked && F.week === 0 && F.season === 1 && (hit(BTN.prev, x, y) || hit(BTN.next, x, y))) { F.team = (F.team + (hit(BTN.next, x, y) ? 1 : 7)) % 8; newSeason(F); F.season = 1; S.oppI = F.sched[0]; K.sfx(600, .06, 'square', .05); return; }
-      for (const k of ['roster', 'recruit', 'fac', 'practice', 'honor']) if (hit(BTN['tab' + k], x, y)) { hubTab = k; K.sfx(600, .05, 'square', .04); return; }
+      for (const k of ['roster', 'recruit', 'fac', 'practice', 'honor', 'gear']) if (hit(BTN['tab' + k], x, y)) { hubTab = k; K.sfx(600, .05, 'square', .04); return; }
       for (let i = 0; i < 3; i++) if (hit(BTN['pk' + i], x, y)) return openPack(i);
       for (let i = 0; i < 6; i++) { const r = (F.locker || [])[i]; if (!r) continue; if (hit(BTN['ls' + i], x, y)) return signRecruit(r); if (hit(BTN['lr' + i], x, y)) { F.locker.splice(i, 1); F.credits++; K.persist(); return say(`Released ${r.name}: +1 credit`, 1.4, '#ffd23f'); } }
       for (let i = 0; i < 7; i++) if (hit(BTN['up' + i], x, y)) return upgrade(i);
       for (let i = 0; i < 4; i++) if (hit(BTN['fac' + i], x, y)) return facBuy(i);
+      if (hit(BTN.prDaily, x, y)) return startDaily();
+      for (let i = 0; i < 14; i++) { const b = BTN['gr' + i]; if (b && hit(b, x, y)) { F.gear = F.gear || {}; F.gear[b.k] = b.id; K.persist(); K.sfx(700, .06, 'square', .05); return say('Equipped!', 1, '#9cff3a'); } }
       if (hit(BTN.prKick, x, y)) return startPractice('kick'); if (hit(BTN.prJuke, x, y)) return startPractice('juke');
       return;
     }
@@ -1485,7 +1596,7 @@ const GAME = {
     }
     if (mode !== 'field' || !P) return;
     if (P.phase === 'call') {
-      if (S.d.down === 4 && !P.go4) { if (hit(BTN.punt, x, y)) return fourth('punt'); if (hit(BTN.fg, x, y) && fgRange()) return fourth('fg'); if (hit(BTN.go, x, y)) return fourthGo(); return; }
+      if (S.d.down === 4 && !P.go4 && !isDaily()) { if (hit(BTN.punt, x, y)) return fourth('punt'); if (hit(BTN.fg, x, y) && fgRange()) return fourth('fg'); if (hit(BTN.go, x, y)) return fourthGo(); return; }
       if (hit(BTN.pass, x, y)) return snap('pass'); if (hit(BTN.run, x, y)) return snap('run'); return;
     }
     if (P.phase !== 'live') return;
@@ -1498,12 +1609,12 @@ const GAME = {
   GAME.move = (x, y) => {
     if (ptr) { ptr.x = x; ptr.y = y; }
     hover = null;
-    if (mode === 'hub') { for (const k of ['play', 'prev', 'next', 'up0', 'up1', 'up2', 'up3', 'up4', 'up5', 'up6', 'tabroster', 'tabrecruit', 'tabfac', 'tabpractice', 'tabhonor', 'offok', 'pk0', 'pk1', 'pk2', 'ls0', 'ls1', 'ls2', 'ls3', 'ls4', 'ls5', 'lr0', 'lr1', 'lr2', 'lr3', 'lr4', 'lr5', 'fac0', 'fac1', 'fac2', 'fac3', 'prKick', 'prJuke']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
+    if (mode === 'hub') { for (const k of ['play', 'prev', 'next', 'up0', 'up1', 'up2', 'up3', 'up4', 'up5', 'up6', 'tabroster', 'tabrecruit', 'tabfac', 'tabpractice', 'tabhonor', 'tabgear', 'offok', 'prDaily', 'gr0', 'gr1', 'gr2', 'gr3', 'gr4', 'gr5', 'gr6', 'gr7', 'gr8', 'gr9', 'gr10', 'gr11', 'gr12', 'gr13', 'pk0', 'pk1', 'pk2', 'ls0', 'ls1', 'ls2', 'ls3', 'ls4', 'ls5', 'lr0', 'lr1', 'lr2', 'lr3', 'lr4', 'lr5', 'fac0', 'fac1', 'fac2', 'fac3', 'prKick', 'prJuke']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (mode === 'opp' && oppAnim && oppAnim.choice) { for (const k of ['defplay', 'defsim']) if (hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (mode === 'def' && Q) { for (const k of Q.phase === 'call' ? ['dblitz', 'dcover', 'dstop'] : ['dswap', 'juke']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (mode === 'result') { if (hit(BTN.cont, x, y)) hover = BTN.cont; }
     else if (mode === 'pack') { for (const k of ['psign', 'pkeep', 'prel']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
-    else if (P && P.phase === 'call') { for (const k of S.d.down === 4 && !P.go4 ? ['punt', 'fg', 'go'] : ['pass', 'run']) if (hit(BTN[k], x, y)) hover = BTN[k]; }
+    else if (P && P.phase === 'call') { for (const k of S.d.down === 4 && !P.go4 && !isDaily() ? ['punt', 'fg', 'go'] : ['pass', 'run']) if (hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (P && P.phase === 'live' && !P.thrown) hover = playerAt(x, y) || null;
     const c = document.getElementById('cv'); if (c) c.style.cursor = hover ? 'pointer' : 'default';
   };
@@ -1526,7 +1637,7 @@ const GAME = {
     if (mode === 'pack' && pack && (c === 'Space' || c === 'Enter')) { if (pack.t < 1.1) pack.t = 1.1 - 1e-3; return; }
     if (mode === 'hub' && (c === 'Space' || c === 'Enter')) { if (S.F.offs) { S.F.offs = null; K.persist(); return; } S.F.picked = true; return startGame(); }
     if (mode !== 'field' || !P) return;
-    if (P.phase === 'call') { if (S.d.down === 4 && !P.go4) { if (c === 'KeyP') fourth('punt'); if (c === 'KeyF' && fgRange()) fourth('fg'); if (c === 'KeyG') fourthGo(); return; } if (c === 'Space' || c === 'Enter' || c === 'KeyQ') snap('pass'); if (c === 'KeyE') snap('run'); return; }
+    if (P.phase === 'call') { if (S.d.down === 4 && !P.go4 && !isDaily()) { if (c === 'KeyP') fourth('punt'); if (c === 'KeyF' && fgRange()) fourth('fg'); if (c === 'KeyG') fourthGo(); return; } if (c === 'Space' || c === 'Enter' || c === 'KeyQ') snap('pass'); if (c === 'KeyE') snap('run'); return; }
     if (P.phase === 'live') { if (c === 'Space') juke(); const i = { Digit1: 1, Digit2: 2, Digit3: 3 }[c]; if (i && P.play === 'pass' && !P.thrown) throwTo(P.off[i]); }
   };
   GAME.bot = dt => {
@@ -1537,7 +1648,7 @@ const GAME = {
     if (mode === 'opp' && oppAnim && oppAnim.choice) return oppChoose(R() < .55);
     if (mode === 'def' && Q) { if (Q.phase === 'call') defSnap(pick(['blitz', 'cover', 'stop'])); return; }
     if (mode !== 'field' || !P) return;
-    if (P.phase === 'call') { if (S.d.down === 4 && !P.go4) { if (fgRange()) fourth('fg'); else if (S.d.ball < 50) fourth('punt'); else fourthGo(); return; } snap(R() < .65 ? 'pass' : 'run'); return; }
+    if (P.phase === 'call') { if (S.d.down === 4 && !P.go4 && !isDaily()) { if (fgRange()) fourth('fg'); else if (S.d.ball < 50) fourth('punt'); else fourthGo(); return; } snap(R() < .65 ? 'pass' : 'run'); return; }
     if (P.phase !== 'live') return;
     const jk = jukeKind();
     if (jk === 'SPIN OUT' || jk === 'LEAP' || jk === 'DIVE' || (jk === 'PUMP FAKE' && P.t > .7 && R() < .15)) return juke();
