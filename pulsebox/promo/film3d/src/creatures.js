@@ -255,11 +255,16 @@ export function makeGhost() {
       const nose = 0.1 * Math.exp(-((v.x) ** 2 / 0.006 + (v.y + 0.05) ** 2 / 0.03)) * front;
       const narrow = v.y < -0.1 ? 1 - 0.28 * (-v.y - 0.1) : 1;
       p.setXYZ(i, v.x * 0.1 * (1 - d) * narrow * 0.8, v.y * 0.1 * 1.34, (v.z * (1 - d) + nose) * 0.1 * narrow);
-      const c = Math.max(0.25, 1 - d * 3.5) * (0.9 + 0.1 * Math.sin(v.x * 23) * Math.sin(v.y * 19)); col.set([c * 0.95, c * 0.97, c], i * 3); }
+      const vein = Math.abs(Math.sin(v.x * 21 + Math.sin(v.y * 13) * 2.2) * Math.sin(v.y * 17 + Math.sin(v.z * 11) * 2)) < 0.07 ? 0.55 : 1, rot = 0.85 + 0.15 * Math.sin(v.x * 9 + v.y * 7);
+      const c = Math.max(0.22, 1 - d * 3.8) * (0.9 + 0.1 * Math.sin(v.x * 23) * Math.sin(v.y * 19)) * rot; col.set([c * 0.93 * (vein < 1 ? 0.8 : 1), c * 0.95 * vein, c * (vein < 1 ? 0.95 : 1)], i * 3); }
     g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); head.add(new THREE.Mesh(g, skin)); }
   const eyes = []; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 16, 12), new THREE.MeshStandardMaterial({ color: 0x060404, roughness: 0.05, metalness: 0.2 })); e.position.set(0.032 * s, 0.016, 0.07); e.scale.set(1, 0.8, 1); head.add(e);   // black, wet
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0145, 0.0032, 6, 18), new THREE.MeshStandardMaterial({ color: 0x5a0808, roughness: 0.4 })); rim.position.set(0.032 * s, 0.016, 0.075); rim.scale.y = 0.8; head.add(rim);
     const pu = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8d4cc })); pu.position.set(0.032 * s + 0.003, 0.02, 0.083); head.add(pu); eyes.push(e, pu); }
   const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), black); mouth.position.set(0, -0.07, 0.07); mouth.scale.set(1.1, 0.4, 0.5); head.add(mouth); J.mouth = mouth;
+  const gum = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 8, 28), new THREE.MeshStandardMaterial({ color: 0x3a0606, roughness: 0.5 })); gum.position.set(0, -0.07, 0.078); head.add(gum);
+  const toothM = new THREE.MeshStandardMaterial({ color: 0xbfb08a, roughness: 0.45 }), teeth = [];
+  for (let i = 0; i < 16; i++) { const up = i < 8, k = (i % 8) / 7, tt = new THREE.Mesh(new THREE.ConeGeometry(0.0042 + (i * 7 % 3) * 0.001, 0.016 + (i * 5 % 4) * 0.004, 4), toothM); tt.userData = { up, k, lean: ((i * 13) % 5 - 2) * 0.12 }; head.add(tt); teeth.push(tt); }
   // the hair: strands from the crown; each hangs toward the floor whatever way the head is turned
   const hair = new THREE.Group(); head.add(hair); const strands = [];
   for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2, front = Math.cos(a) > 0.35, len = front ? 0.55 + (i % 5) * 0.04 : 0.75 + (i % 7) * 0.05;
@@ -270,7 +275,7 @@ export function makeGhost() {
   for (const s of [-1, 1]) {
     const sh = add(spine, "shoulder" + s, 0.15 * s, 0.53, 0); sh.add(bone(0.03, 0.4)); const el = add(sh, "elbow" + s, 0, -0.47, 0); el.add(bone(0.025, 0.4));
     const wr = add(el, "wrist" + s, 0, -0.46, 0); const palm = cap(0.024, 0.05, skin); palm.position.y = -0.05; palm.scale.set(1, 1, 0.5); wr.add(palm);
-    for (let f = 0; f < 4; f++) { const fg = add(wr, `f${s}${f}`, (f - 1.5) * 0.014, -0.09, 0); fg.add(bone(0.006, 0.1, skin)); const f2 = add(fg, `g${s}${f}`, 0, -0.12, 0); f2.add(bone(0.005, 0.08, skin)); }
+    for (let f = 0; f < 4; f++) { const fg = add(wr, `f${s}${f}`, (f - 1.5) * 0.014, -0.09, 0); fg.add(bone(0.006, 0.1, skin)); const f2 = add(fg, `g${s}${f}`, 0, -0.12, 0); f2.add(bone(0.005, 0.08, skin)); const nail = new THREE.Mesh(new THREE.ConeGeometry(0.0045, 0.03, 5), black); nail.position.y = -0.105; nail.rotation.x = Math.PI; f2.add(nail); }
     const hp = add(hips, "hip" + s, 0.08 * s, -0.04, 0); hp.add(bone(0.04, 0.38)); const kn = add(hp, "knee" + s, 0, -0.46, 0); kn.add(bone(0.032, 0.36));
     const ft = add(kn, "foot" + s, 0, -0.45, 0); const sole = cap(0.03, 0.12, skin); sole.rotation.x = Math.PI / 2; sole.position.set(0, -0.02, 0.06); sole.scale.set(1, 1, 0.5); ft.add(sole);
     for (let k = 0; k < 4; k++) { const toe = cap(0.008, 0.012, skin); toe.rotation.x = Math.PI / 2; toe.position.set((k - 1.5) * 0.014, -0.025, 0.15); ft.add(toe); } }
@@ -278,7 +283,7 @@ export function makeGhost() {
   const q = new THREE.Quaternion(), down = new THREE.Vector3(), up = new THREE.Vector3(0, -1, 0);
   const set = {
     root, J, eyes,
-    pose(name = "stand", { t = 0, phase = 0, veil = 1, mouth: mo = 0.2, tilt = 0.3, turn = 0, reach = 0, lean = 0 } = {}) {
+    pose(name = "stand", { t = 0, phase = 0, veil = 1, mouth: mo = 0.2, tilt = 0.3, turn = 0, reach = 0, lean = 0, twitch = 0.6 } = {}) {
       for (const k in J) if (J[k].isGroup && k !== "hips") J[k].rotation.set(0, 0, 0);
       J.hips.position.set(0, 0.98, 0); J.hips.rotation.set(0, 0, 0); J.gown.visible = true;
       if (name === "stand" || name === "walk") {
@@ -295,7 +300,11 @@ export function makeGhost() {
         for (const s of [-1, 1]) { J["shoulder" + s].rotation.set(-1.3 - reach * 0.4, 0, 0.2 * s); J["elbow" + s].rotation.x = -0.8; J["hip" + s].rotation.x = 0.1; J["knee" + s].rotation.x = 0.4; }
       }
       for (let f = 0; f < 4; f++) for (const s of [-1, 1]) { J[`f${s}${f}`].rotation.set(0.25 + Math.sin(t * 2 + f) * 0.08, 0, (f - 1.5) * 0.06); J[`g${s}${f}`].rotation.x = 0.4; }
-      J.mouth.scale.set(1.1 + mo * 0.3, 0.4 + mo * 3.2, 0.5);
+      J.mouth.scale.set(1.1 + mo * 0.5, 0.4 + mo * 4.2, 0.6);
+      { const hw = 0.02 * (1.1 + mo * 0.5), hh = 0.02 * (0.4 + mo * 4.2); gum.scale.set(hw, hh, 0.012);
+        teeth.forEach((tt) => { const { up, k, lean } = tt.userData, x = (k - 0.5) * 2 * hw * 0.82, edge = Math.sqrt(Math.max(0, 1 - (x / hw) ** 2)) * hh;
+          tt.position.set(x, -0.07 + (up ? edge - 0.005 : -edge + 0.005), 0.084); tt.rotation.set(0, 0, (up ? Math.PI : 0) + lean); tt.visible = mo > 0.05; }); }
+      if (twitch) { const j = Math.sin(t * 31) > 0.86 ? Math.sign(Math.sin(t * 7.3)) * 0.28 : 0, j2 = Math.sin(t * 47 + 1) > 0.9 ? 0.15 : 0; J.head.rotation.z += j * twitch; J.head.rotation.x += j2 * twitch; J.neck.rotation.z += j * 0.4 * twitch; }   // the jerk of a broken neck
       root.updateMatrixWorld(true); J.head.getWorldQuaternion(q); down.copy(up).applyQuaternion(q.invert());   // which way is down, in the head's own space
       strands.forEach((s) => { const sway = Math.sin(t * 1.3 + s.seed) * 0.05; const dir = down.clone(); dir.x += sway; dir.normalize();
         const open = s.front ? (1 - veil) : 0; s.piv.position.copy(s.home); if (open) s.piv.position.x += Math.sign(Math.sin(s.a) || 1) * open * 0.07;
@@ -324,15 +333,23 @@ export function makeMasked() {
     for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x = 128 + s * (40 + k * 14); const gr2 = g.createLinearGradient(0, 124, 0, 250); gr2.addColorStop(0, "rgba(20,10,8,.75)"); gr2.addColorStop(1, "rgba(20,10,8,0)"); g.fillStyle = gr2; g.fillRect(x - 2 - k, 124, 3 + k, 90 + k * 30); }   // tear streaks
     g.strokeStyle = "#5a0408"; g.lineWidth = 9; g.lineCap = "round"; g.beginPath(); g.moveTo(26, 190); g.quadraticCurveTo(128, 276, 230, 190); g.stroke();   // the grin, ear to ear
     g.strokeStyle = "#140606"; g.lineWidth = 2; for (let k = 0; k <= 16; k++) { const u = k / 16, x = 26 + u * 204, y = 190 + 86 * 2 * u * (1 - u) * 1.0; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }   // teeth marks across it
-    g.strokeStyle = "rgba(60,40,30,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(150, 30); g.lineTo(170, 90); g.lineTo(160, 140); g.stroke(); }   // a hairline crack
+    g.strokeStyle = "rgba(40,28,20,.6)"; g.lineWidth = 2; g.beginPath(); g.moveTo(150, 20); g.lineTo(170, 80); g.lineTo(160, 120); g.moveTo(210, 160); g.lineTo(240, 210); g.stroke();   // cracks
+    g.globalCompositeOperation = "destination-out"; g.beginPath(); const hx = 186, hy = 118; for (let k = 0; k <= 14; k++) { const a = (k / 14) * Math.PI * 2, r = 34 + (k % 2 ? 12 : -4) + (k % 3) * 5; g.lineTo(hx + Math.cos(a) * r * 1.1, hy + Math.sin(a) * r); } g.fill(); g.globalCompositeOperation = "source-over"; }   // a piece broken out over the right eye
   const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace;
-  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 24, 0, Math.PI, 0, Math.PI), new THREE.MeshStandardMaterial({ map: mt, roughness: 0.25 })); mask.scale.set(0.95, 1.3, 0.75); mask.position.z = 0.03; head.add(mask); J.mask = mask;
+  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 24, 0, Math.PI, 0, Math.PI), new THREE.MeshStandardMaterial({ map: mt, roughness: 0.25, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })); mask.scale.set(0.95, 1.3, 0.75); mask.position.z = 0.03; head.add(mask); J.mask = mask;
+  // under the mask: grey, rotten skin... and one real eye, bloodshot, staring out through the hole
+  const flesh = new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 18), new THREE.MeshStandardMaterial({ color: 0x3a302a, roughness: 0.9 })); flesh.scale.set(0.92, 1.25, 0.7); flesh.position.z = 0.02; head.add(flesh);
+  const ec = document.createElement("canvas"); ec.width = ec.height = 128; { const g = ec.getContext("2d"); g.fillStyle = "#e8ddd0"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "rgba(170,20,20,.85)"; g.lineWidth = 1.5;
+    for (let i = 0; i < 26; i++) { let x = Math.random() * 128, y = Math.random() < 0.5 ? 2 : 126; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - 0.5) * 22; y += (y < 64 ? 1 : -1) * (6 + Math.random() * 8); g.lineTo(x, y); } g.stroke(); }
+    g.fillStyle = "#2a1a0e"; g.beginPath(); g.arc(64, 64, 26, 0, 7); g.fill(); g.fillStyle = "#020101"; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.arc(57, 56, 4, 0, 7); g.fill(); }
+  const et = new THREE.CanvasTexture(ec); et.colorSpace = THREE.SRGBColorSpace;
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 16), new THREE.MeshStandardMaterial({ map: et, roughness: 0.15 })); eye.position.set(0.056, 0.07, 0.07); eye.rotation.y = -Math.PI / 2 + 0.25; head.add(eye); J.eye = eye;
   for (const s of [-1, 1]) { const sh = add(spine, "shoulder" + s, 0.17 * s, 0.02, 0); const arm = cap(0.045, 0.65, robe, 8); arm.position.y = -0.37; sh.add(arm);
     const wr = add(sh, "wrist" + s, 0, -0.78, 0); const palm = cap(0.026, 0.05, handM); palm.position.y = -0.04; wr.add(palm);
-    for (let f = 0; f < 4; f++) { const fg = cap(0.007, 0.13, handM, 6); fg.position.set((f - 1.5) * 0.014, -0.15, 0); fg.rotation.x = 0.15; wr.add(fg); } }
+    for (let f = 0; f < 4; f++) { const fg = cap(0.007, 0.19, handM, 6); fg.position.set((f - 1.5) * 0.014, -0.17, 0); fg.rotation.x = 0.15; wr.add(fg); const nl = new THREE.Mesh(new THREE.ConeGeometry(0.005, 0.035, 5), new THREE.MeshBasicMaterial({ color: 0x050404 })); nl.position.set((f - 1.5) * 0.014, -0.295, 0.018); nl.rotation.x = Math.PI + 0.15; wr.add(nl); } }
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const set = { root, J, mask,
-    pose({ tilt = 0.25, lean = 0.05, reach = 0, t = 0 } = {}) { J.spine.rotation.x = lean; J.neck.rotation.x = 0.1; J.head.rotation.set(0.05, 0, tilt + Math.sin(t * 0.7) * 0.02);
+    pose({ tilt = 0.25, lean = 0.05, reach = 0, t = 0, twitch = 0.6 } = {}) { J.spine.rotation.x = lean; J.neck.rotation.x = 0.1; const j = Math.sin(t * 29) > 0.88 ? Math.sign(Math.sin(t * 6.1)) * 0.3 * twitch : 0; J.head.rotation.set(0.05, 0, tilt + Math.sin(t * 0.7) * 0.02 + j);
       for (const s of [-1, 1]) { J["shoulder" + s].rotation.set(-reach * 1.2, 0, 0.06 * s); J["wrist" + s].rotation.x = 0.1; } } };
   set.pose();
   return set;
