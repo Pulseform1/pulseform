@@ -404,7 +404,7 @@ const GAME = {
   function ladderOpps(sp) { const r = seeded(Object.keys(SPORTS).indexOf(sp) * 991 + 7); return NICK.map((n, i) => ({ nick: n, name: FN[Math.floor(r() * FN.length)] + ' ' + LN[Math.floor(r() * LN.length)], O: LOVR[i], club: CLUBS[Math.floor(r() * CLUBS.length)], look: { skin: Math.floor(r() * 6), hair: Math.floor(r() * 8), hc: Math.floor(r() * 6), c1: 11, c2: 2, build: Math.floor(r() * 3), num: 1 + Math.floor(r() * 98) } })); }
   const NICKB = ['The Myth', 'Titan', 'The Eclipse', 'The Eternal', 'BEYOND'], BOVR = [100, 101, 102, 103, 105];
   function beyondOpps(sp) { const r = seeded(Object.keys(SPORTS).indexOf(sp) * 577 + 31); return NICKB.map((n, i) => ({ nick: n, name: FN[Math.floor(r() * FN.length)] + ' ' + LN[Math.floor(r() * LN.length)], O: BOVR[i], club: CLUBS[Math.floor(r() * CLUBS.length)], look: { skin: Math.floor(r() * 6), hair: Math.floor(r() * 8), hc: Math.floor(r() * 6), c1: 8, c2: 2, build: Math.floor(r() * 3), num: 1 + Math.floor(r() * 98) } })); }
-  let ladder = null, hofSel = -1, hofPick = false, lastRec = null, hofDel = -1, hofDelT = 0;
+  let hofPage = 0, ladder = null, hofSel = -1, hofPick = false, lastRec = null, hofDel = -1, hofDelT = 0;
   function startLadder(rec) { if (!rec) return; const bey = rec.O >= 100; sport = rec.sport; ladder = { rec, bey, key: bey ? 'beyond' : 'ladder', opps: bey ? beyondOpps(rec.sport) : ladderOpps(rec.sport), rung: 0, over: false, duel: null, best: (bey ? rec.beyond : rec.ladder) || 0 }; mode = 'ladder'; K.sfx(600, .06, 'triangle', .06); }
   const DUEL_TYPES = ['bar', 'aim', 'combo', 'power', 'mash'];
   function newDuelRound() { const D = ladder.duel, o = ladder.opps[ladder.rung], O = ladder.rec.O, type = DUEL_TYPES[(D.w + D.l + ladder.rung) % DUEL_TYPES.length]; D.mg = MG(type, clamp(.45 + (o.O - O) * .035 + ladder.rung * .02, .03, .97), { title: 'CLUTCH MOMENT', sub: `Win 2 of 3 against "${o.nick}".`, words: { perfect: 'PERFECT!', hit: 'YOURS!', miss: 'THEIRS!' } }); }
@@ -1375,7 +1375,10 @@ const GAME = {
     tx(g, title, 640, 46, d(52), hofPick === 'arena' ? '#ff5fa2' : '#ffb02e');
     tx(g, hofPick === 'arena' ? 'Who will you send against real players\' legends?' : hofPick ? 'Who takes on the all-time greats?' : 'Your best legends. Tap one, then take them into the Arena or up the Ladder.', 640, 84, f(18, 700), '#9fb0d0');
     if (!L.hof.length) tx(g, 'Nobody yet. Go create someone.', 640, 330, f(24), '#9fb0d0');
-    L.hof.slice(0, 12).forEach((r, i) => { const b = { x: 60 + (i % 4) * 295, y: 112 + Math.floor(i / 4) * 160, w: 275, h: 140 }; B['card' + i] = b; legendCard(g, r, b, hofSel === i, hover === 'card' + i); });
+    // twelve cards a page; arrows step through the rest (the Hall keeps up to 20)
+    const pages = Math.max(1, Math.ceil(L.hof.length / 12)); hofPage = clamp(hofPage, 0, pages - 1);
+    if (pages > 1) { button(g, 'hofprev', { x: 1040, y: 22, w: 64, h: 50 }, '◀', hofPage > 0 ? '#29e0ff' : '#1f2a46', null, hofPage > 0 ? '#141414' : '#5a6a8a'); tx(g, `${hofPage + 1}/${pages}`, 1146, 47, d(30), '#eef1f8'); button(g, 'hofnext', { x: 1188, y: 22, w: 64, h: 50 }, '▶', hofPage < pages - 1 ? '#29e0ff' : '#1f2a46', null, hofPage < pages - 1 ? '#141414' : '#5a6a8a'); }
+    L.hof.slice(hofPage * 12, hofPage * 12 + 12).forEach((r, j) => { const i = hofPage * 12 + j, b = { x: 60 + (j % 4) * 295, y: 112 + Math.floor(j / 4) * 160, w: 275, h: 140 }; B['card' + i] = b; legendCard(g, r, b, hofSel === i, hover === 'card' + i); });
     const sel = L.hof[hofSel], nm = sel ? (sel.name.split(' ')[1] || sel.name).toUpperCase() : '';
     const full = !hofPick, bey = sel && sel.O >= 100, ladSub = sel ? (bey ? `Beyond: ${sel.titan ? 'beat them all ♾️' : (sel.beyond || 0) + '/5'}` : `Best: ${sel.goat ? 'beat them all 👑' : (sel.ladder || 0) + '/10 rungs'}`) : 'Tap a card above';
     const AB = full ? { x: 40, y: 610, w: 270, h: 80 } : { x: 160, y: 610, w: 340, h: 80 }, LB = full ? { x: 320, y: 610, w: 270, h: 80 } : { x: 520, y: 610, w: 340, h: 80 };
@@ -1565,7 +1568,9 @@ const GAME = {
     if (k === 'relook') { build.step = 'look'; return; }
     if (k === 'spin' && mode === 'create') return spin();
     if (k === 'vsdone' && mode === 'ready') { const w = ovr() > cpuOvr(); if (w) { L.vsW = (L.vsW || 0) + 1; K.coin(5); gainXP(25, 'Draft win'); } streak(); K.persist(); K.add(ovr()); return K.over({ title: w ? 'You win the draft!' : ovr() === cpuOvr() ? 'A tie' : 'The CPU wins', text: `${build.name} ${ovr()} overall vs the CPU's ${cpuOvr()}. Draft wins: ${L.vsW || 0}.`, delay: 50 }); }
-    if (k === 'hof' || k === 'ladder' || k === 'arena' || k === 'hofa') { hofPick = k === 'ladder' ? true : k === 'arena' || k === 'hofa' ? 'arena' : false; hofSel = L.hof.length ? (hofSel >= 0 && hofSel < L.hof.length ? hofSel : 0) : -1; mode = 'hof'; arena = null; if (!L.hof.length && k !== 'hof') msg = { t: 'Create and retire a legend first.', k: 0 }; return; }
+    if (k === 'hof' || k === 'ladder' || k === 'arena' || k === 'hofa') { hofPick = k === 'ladder' ? true : k === 'arena' || k === 'hofa' ? 'arena' : false; hofSel = L.hof.length ? (hofSel >= 0 && hofSel < L.hof.length ? hofSel : 0) : -1; mode = 'hof'; hofPage = Math.max(0, Math.floor(hofSel / 12)); arena = null; if (!L.hof.length && k !== 'hof') msg = { t: 'Create and retire a legend first.', k: 0 }; return; }
+    if (k === 'hofprev' && mode === 'hof') { if (hofPage > 0) { hofPage--; K.sfx(600, .04, 'triangle', .05); } return; }
+    if (k === 'hofnext' && mode === 'hof') { if ((hofPage + 1) * 12 < L.hof.length) { hofPage++; K.sfx(600, .04, 'triangle', .05); } return; }
     if (k.startsWith('card') && mode === 'hof') { hofSel = +k.slice(4); K.sfx(700, .04, 'triangle', .05); return; }
     if (k === 'hofdel' && mode === 'hof' && L.hof[hofSel]) {
       if (hofDel !== hofSel || performance.now() - hofDelT > 4000) { hofDel = hofSel; hofDelT = performance.now(); K.sfx(330, .06, 'square', .04); return; }
