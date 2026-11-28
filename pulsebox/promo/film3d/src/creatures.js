@@ -305,3 +305,35 @@ export function makeGhost() {
   set.pose();
   return set;
 }
+
+// The thing in the mirror (11:11): tall and thin in a black, ragged robe, long pale hands, and a white porcelain mask with
+// crescent "smiling" eye slits and a thin red grin from ear to ear. pose({ tilt, lean, reach, t }).
+export function makeMasked() {
+  const root = new THREE.Group(), J = {};
+  const robe = new THREE.MeshStandardMaterial({ color: 0x0b0a0d, roughness: 0.95, side: THREE.DoubleSide }), handM = new THREE.MeshStandardMaterial({ color: 0xb8b2aa, roughness: 0.7 });
+  const add = (parent, name, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); J[name] = g; return g; };
+  const hips = add(root, "hips", 0, 1.05, 0);
+  { const gg = new THREE.CylinderGeometry(0.16, 0.34, 1.75, 28, 10, true), gp = gg.attributes.position;
+    for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 5 + y * 3) * 0.06; gp.setXYZ(i, x * k, y < -0.75 ? y - Math.abs(Math.sin(a * 8)) * 0.1 : y, z * k * 0.8); }
+    gg.computeVertexNormals(); const body = new THREE.Mesh(gg, robe); body.position.y = -0.18; hips.add(body); }
+  const spine = add(hips, "spine", 0, 0.62, 0), neck = add(spine, "neck", 0, 0.12, 0.02), head = add(neck, "head", 0, 0.16, 0);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 18, Math.PI / 2 + 0.85, Math.PI * 2 - 1.7, 0, Math.PI * 0.8), robe);   // open at the front hood.scale.set(1, 1.25, 1.05); hood.position.z = -0.02; head.add(hood);
+  const mc = document.createElement("canvas"); mc.width = 256; mc.height = 320; { const g = mc.getContext("2d"); g.fillStyle = "#efe9df"; g.fillRect(0, 0, 256, 320);
+    const gr = g.createRadialGradient(128, 150, 40, 128, 160, 190); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(60,50,40,.35)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 320);
+    g.fillStyle = "#050404"; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(128 + s * 18, 130); g.quadraticCurveTo(128 + s * 52, 86, 128 + s * 90, 126); g.quadraticCurveTo(128 + s * 52, 116, 128 + s * 18, 130); g.fill(); }   // eyes: crescents, smiling
+    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x = 128 + s * (40 + k * 14); const gr2 = g.createLinearGradient(0, 124, 0, 250); gr2.addColorStop(0, "rgba(20,10,8,.75)"); gr2.addColorStop(1, "rgba(20,10,8,0)"); g.fillStyle = gr2; g.fillRect(x - 2 - k, 124, 3 + k, 90 + k * 30); }   // tear streaks
+    g.strokeStyle = "#5a0408"; g.lineWidth = 9; g.lineCap = "round"; g.beginPath(); g.moveTo(26, 190); g.quadraticCurveTo(128, 276, 230, 190); g.stroke();   // the grin, ear to ear
+    g.strokeStyle = "#140606"; g.lineWidth = 2; for (let k = 0; k <= 16; k++) { const u = k / 16, x = 26 + u * 204, y = 190 + 86 * 2 * u * (1 - u) * 1.0; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }   // teeth marks across it
+    g.strokeStyle = "rgba(60,40,30,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(150, 30); g.lineTo(170, 90); g.lineTo(160, 140); g.stroke(); }   // a hairline crack
+  const mt = new THREE.CanvasTexture(mc); mt.colorSpace = THREE.SRGBColorSpace;
+  const mask = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 24, 0, Math.PI, 0, Math.PI), new THREE.MeshStandardMaterial({ map: mt, roughness: 0.25 })); mask.scale.set(0.95, 1.3, 0.75); mask.position.z = 0.03; head.add(mask); J.mask = mask;
+  for (const s of [-1, 1]) { const sh = add(spine, "shoulder" + s, 0.17 * s, 0.02, 0); const arm = cap(0.045, 0.65, robe, 8); arm.position.y = -0.37; sh.add(arm);
+    const wr = add(sh, "wrist" + s, 0, -0.78, 0); const palm = cap(0.026, 0.05, handM); palm.position.y = -0.04; wr.add(palm);
+    for (let f = 0; f < 4; f++) { const fg = cap(0.007, 0.13, handM, 6); fg.position.set((f - 1.5) * 0.014, -0.15, 0); fg.rotation.x = 0.15; wr.add(fg); } }
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const set = { root, J, mask,
+    pose({ tilt = 0.25, lean = 0.05, reach = 0, t = 0 } = {}) { J.spine.rotation.x = lean; J.neck.rotation.x = 0.1; J.head.rotation.set(0.05, 0, tilt + Math.sin(t * 0.7) * 0.02);
+      for (const s of [-1, 1]) { J["shoulder" + s].rotation.set(-reach * 1.2, 0, 0.06 * s); J["wrist" + s].rotation.x = 0.1; } } };
+  set.pose();
+  return set;
+}
