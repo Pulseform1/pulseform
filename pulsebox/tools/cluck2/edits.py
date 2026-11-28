@@ -658,3 +658,89 @@ rep("    dist: Math.round(r.dist * 0.28 * k),", "    dist: Math.round(r.dist * 0
 rep("  F.look = { skin: ['white', 'brown', 'rainbow'][demoN % 3],", "  F.look = { skin: ['midnight', 'midnight', 'gold'][demoN % 3],")
 # crossing the finish line: keep the big lap banner on screen instead of a 'Welcome to Home Farm' one
 rep("    case 'region': if (!quiet) {", "    case 'region': if (!quiet && !(F.x > WORLD && wmod(F.x) < 400)) {")
+# =====================================================================================================
+# Visual refresh: every land gets its own sky and light (time of day), a far range and a tree line
+# that match it, textured ground, glinting water, shadows under the things you smash, and juicier smashes.
+# (The first game's new sky, clouds, particles and UI come through the fork; these are the hooks it leaves.)
+# =====================================================================================================
+rep("function regionLook(L) { return L; }", r"""const MOODS = {
+  farm: { s: ['#3d9bf0', '#7cc4ff', '#e2f4ff'], sun: [0.82, 0.16, '255,248,214'], rays: 1, rim: '255,244,214' },
+  prairie: { s: ['#4a98e6', '#8cc6f2', '#fff0c8'], sun: [0.74, 0.2, '255,240,190'], rays: 0.7, rim: '255,236,190', haze: '255,236,180' },
+  desert: { s: ['#3a8ce0', '#a2d2f2', '#ffe8b4'], sun: [0.55, 0.1, '255,252,226'], rays: 0.5, rim: '255,240,200', haze: '255,214,150', hazeA: 0.4 },
+  savanna: { s: ['#4a7fd2', '#f0b47a', '#ffd88e'], glow: [0.7, 0.62, '255,178,90'], rim: '255,190,110', haze: '255,190,120' },
+  ocean: { s: ['#2a86e4', '#78c6f8', '#d8f4ff'], sun: [0.3, 0.14, '255,252,232'], rays: 0.6, rim: '230,248,255' },
+  isles: { s: ['#2e2450', '#9a465c', '#ff965a'], glow: [0.66, 0.7, '255,110,60'], rim: '255,140,90', haze: '255,120,70', hazeA: 0.25 },
+  jungle: { s: ['#2794cc', '#80d4d4', '#e2f8d6'], sun: [0.7, 0.12, '255,252,214'], rays: 1, rim: '235,255,210', haze: '200,240,200' },
+  canyon: { s: ['#4656b0', '#ee8868', '#ffc478'], glow: [0.24, 0.66, '255,160,90'], rim: '255,170,110', haze: '255,170,120' },
+  alpine: { s: ['#2a78de', '#78baf4', '#ecf8ff'], sun: [0.18, 0.14, '255,255,240'], rays: 0.8, rim: '240,250,255' },
+  arctic: { s: ['#6f92d4', '#b8d4f2', '#f6fbff'], sun: [0.86, 0.3, '255,250,236'], rim: '220,236,255', haze: '236,246,255', hazeA: 0.35 },
+  city: { s: ['#0c1036', '#3a2868', '#ff78a6'], glow: [0.5, 0.95, '255,80,170'], rim: '255,120,220', night: 1 },
+  sea: { s: ['#283a88', '#8868b6', '#ffb08e'], glow: [0.6, 0.78, '255,150,110'], rim: '255,180,170' },
+  beach: { s: ['#4868c6', '#ff9a78', '#ffd88e'], glow: [0.78, 0.66, '255,196,110'], rim: '255,200,130', haze: '255,210,150' },
+  home: { s: ['#3d9bf0', '#7cc4ff', '#e2f4ff'], sun: [0.82, 0.16, '255,248,214'], rays: 1, rim: '255,244,214' }
+};
+// the land under the camera, and how far we have blended into the next (or from the last) one
+function regionMix() {
+  const x = Math.max(0, cam.x), i = x < 600 ? 0 : regionIdx(x), m = wmod(x), R = REGIONS[i], d = regionEnd(i) - m, d0 = m - R.at;
+  if (x >= 600 && d < 200) return [R.id, REGIONS[(i + 1) % REGIONS.length].id, 0.5 * (1 - d / 200)];
+  if (x >= 800 && d0 < 200) return [R.id, REGIONS[(i + REGIONS.length - 1) % REGIONS.length].id, 0.5 * (1 - d0 / 200)];
+  return [R.id, R.id, 0];
+}
+function regionLook(L, alt) {
+  const [a, b, f] = regionMix(), A = MOODS[a] || MOODS.farm, B = MOODS[b] || MOODS.farm, M = f > 0.5 ? B : A, w = clamp(1 - alt / 1400, 0, 1);
+  if (w <= 0) return L;
+  for (const [k, i] of [['top', 0], ['mid', 1], ['bot', 2]]) L[k] = mix(L[k], mix(A.s[i], B.s[i], f), w);
+  L.sun = M.sun ? [M.sun[0], M.sun[1], M.sun[2], w] : null; L.rays = (M.rays || 0) * w;
+  if (M.glow) L.glow = [M.glow[0], M.glow[1], M.glow[2], w];
+  if (M.haze) { L.haze = M.haze; L.hazeA = (M.hazeA || 0.3) * w; }
+  if (M.rim) L.rim = M.rim;
+  L.night = (M.night || 0) * w;
+  return L;
+}""")
+rep("function skyKeyX() { return 0; }", "function skyKeyX() { const [a, b, f] = regionMix(); return a + b + Math.round(f * 12); }")
+rep("function farRange() { return ['#c9dcf2', 1]; }", "function farRange() { const id = regionMix()[0], B = BACKS[id] || BACKS.farm; return B[4] < 0.2 ? null : [mix(B[0], '#ffffff', 0.4), 0.7 + B[4] * 0.3]; }")
+rep("""function backForest(base, t) {
+  if (base > H + 20) return;
+  forest(0.22, base, '#7f9fc4', '#e8f2ff', 'pine', 31);
+}""", """const FORESTS = { farm: ['#79a86a', null, 'round'], prairie: ['#a6a464', null, 'round'], savanna: ['#b49a5a', null, 'round'], jungle: ['#3f8a5a', null, 'round'], isles: ['#4a4052', null, 'round'], alpine: ['#6f92b8', '#eef6ff', 'pine'], arctic: ['#8aa6cc', '#f4faff', 'pine'], city: ['#3a3460', null, 'block'], home: ['#79a86a', null, 'round'] };
+function backForest(base, t) {
+  if (base > H + 20) return;
+  const F2 = FORESTS[regionMix()[0]]; if (F2) forest(0.22, base, F2[0], F2[1], F2[2], 31);
+  // the megacity glitters at night: lit windows in the far towers
+  if (regionMix()[0] === 'city') { g.fillStyle = 'rgba(255,220,140,.8)'; const off = cam.x * cam.k * 0.055; for (let i = 0; i < 40; i++) { const h = hash3(i, 3, 3), X = ((i * 37 - off) % (W + 60) + W + 60) % (W + 60) - 30, Y = base - 8 - (h % 40); if ((h >>> 5) % 3 || Math.sin(t + i) > 0.95) continue; g.fillRect(X, Y, 3, 4); } }
+}""")
+rep("const shadowY = x => groundY(x);", "const shadowY = x => surfaceY(x);")
+rep("const dustCol = x => '#ffffff';", "const dustCol = x => { if (isWater(x)) return '#e8f8ff'; const R = x < 600 ? REGIONS[0] : regionAt(x); return R.id === 'arctic' ? '#ffffff' : R.id === 'city' ? '#c9ccd6' : mix(R.g[0], '#ffffff', 0.45); };")
+# the ground: tufts of grass, pebbles, snow glints; sun glints on the sea
+rep("""  // the sea: deep blue, a lighter band at the top, a foam line that rolls""", """  groundDetail(x0, x1, t);
+  // the sea: deep blue, a lighter band at the top, a foam line that rolls""")
+rep("""      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = Math.max(1.5, cam.k * 0.12); g.beginPath(); for (let x = a2; x <= b2; x += step) { x === a2 ? g.moveTo(sx(x), sy(wy(x))) : g.lineTo(sx(x), sy(wy(x))); } g.stroke();""", """      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = Math.max(1.5, cam.k * 0.12); g.beginPath(); for (let x = a2; x <= b2; x += step) { x === a2 ? g.moveTo(sx(x), sy(wy(x))) : g.lineTo(sx(x), sy(wy(x))); } g.stroke();
+      // the light dancing on the water
+      if (cam.k > 1.5) { g.fillStyle = 'rgba(255,255,255,.7)'; for (let i = Math.floor(a2 / 3); i < b2 / 3; i++) { const h = hash3(i, 9, 2), ph = Math.sin(t * 2.2 + (h % 50)); if (ph < 0.6) continue; const X = sx(i * 3 + (h % 3)), Y = sy(SEA) + (2 + (h >>> 6) % 9) * cam.k * 0.5, wl = (ph - 0.5) * cam.k * 2; g.fillRect(X - wl, Y, wl * 2, Math.max(1, cam.k * 0.08)); } }""")
+rep("""// region scenery (not in the way: decoration only)""", """// little things in the ground: grass tufts, pebbles, cracks, glints
+function groundDetail(x0, x1, t) {
+  if (cam.k < 2.5) return;
+  const st = cam.k > 8 ? 1.2 : 2.4;
+  for (let i = Math.floor(Math.max(x0, 4) / st); i * st < x1; i++) {
+    const x = i * st, h = hash3(i, 21, 5); if (h % 3 || isWater(x)) continue;
+    const R = x < 600 ? REGIONS[0] : regionAt(x), X = sx(x + (h >>> 4) % 10 * 0.1), Y = sy(groundY(x)), k = cam.k, id = R.id;
+    if (id === 'farm' || id === 'home' || id === 'jungle' || id === 'alpine' || id === 'prairie' || id === 'savanna') {
+      g.strokeStyle = id === 'prairie' || id === 'savanna' ? '#b8963c' : id === 'jungle' ? '#2f8a3a' : '#4f9a36'; g.lineWidth = Math.max(1, k * 0.07); g.beginPath();
+      for (let j = -1; j <= 1; j++) { g.moveTo(X + j * k * 0.15, Y + 1); g.lineTo(X + j * k * 0.3 + Math.sin(t * 2 + i) * k * 0.06, Y - k * (0.45 + Math.abs(j) * -0.12)); } g.stroke();
+      if (h % 7 === 1 && id !== 'prairie' && id !== 'savanna') { g.fillStyle = ['#ffffff', '#ffd23f', '#ff8ad0'][h % 3]; g.beginPath(); g.arc(X + k * 0.3, Y - k * 0.35, k * 0.12, 0, 7); g.fill(); }
+    } else if (id === 'desert' || id === 'canyon' || id === 'beach' || id === 'isles') {
+      g.fillStyle = id === 'isles' ? 'rgba(20,10,10,.4)' : 'rgba(120,70,30,.25)'; g.beginPath(); g.ellipse(X, Y + k * 0.25, k * (0.2 + (h >>> 8) % 3 * 0.1), k * 0.1, 0, 0, 7); g.fill();
+      if (id === 'beach' && h % 5 === 1) { g.fillStyle = '#ffd1c8'; g.beginPath(); g.arc(X, Y + k * 0.5, k * 0.15, Math.PI, 0); g.fill(); }
+    } else if (id === 'arctic') { const a = Math.sin(t * 2.6 + (h % 97)); if (a > 0.5) { g.fillStyle = '#fff'; const r = (a - 0.5) * k * 0.8 + 1; g.fillRect(X - r, Y + k * 0.2, r * 2, 1.2); g.fillRect(X - 0.6, Y + k * 0.2 - r, 1.2, r * 2); } }
+    else if (id === 'city' && h % 2) { g.fillStyle = '#ffd23f'; g.fillRect(X, Y + k * 0.6, k * 0.8, Math.max(1, k * 0.1)); }
+  }
+}
+// region scenery (not in the way: decoration only)""")
+rep("""  g.save(); g.translate(X, Y); g.lineWidth = lw; g.strokeStyle = 'rgba(40,25,15,.6)';""", """  g.fillStyle = 'rgba(20,20,40,.18)'; g.beginPath(); g.ellipse(X, Y + 1, w * 0.6, Math.max(2, k * 0.25), 0, 0, 7); g.fill();
+  g.save(); g.translate(X, Y); g.lineWidth = lw; g.strokeStyle = 'rgba(40,25,15,.6)';""")
+# juicier smashes, bonks, skips and splashes
+rep("""    case 'fuel': case 'wisp': part({ t: 'glint',""", """    case 'smash': { const o = a, col = SMASH_COL[o.type] || '#c98a4b'; burst(o.x, o.y + o.h * 0.5, 9, () => ({ t: 'conf', x: o.x + rnd(-0.5, 0.5) * o.w, y: o.y + rnd(0.2, 1) * o.h, vx: F.vx * rnd(0.2, 0.7) + rnd(-6, 6), vy: rnd(3, 14), life: rnd(0.7, 1.3), s: rnd(0.3, 0.6) * Math.max(1, o.w * 0.5), col, vr: rnd(-12, 12) })); burst(o.x, o.y, 5, () => ({ t: 'puff', x: o.x + rnd(-0.5, 0.5) * o.w, y: o.y + 0.4, vx: rnd(-3, 3), vy: rnd(0.5, 3), life: rnd(0.5, 0.9), s: rnd(0.5, 0.9) * hs, grow: 2 * hs, col: dustCol(o.x) })); part({ t: 'ring', x: o.x, y: o.y + o.h * 0.5, vx: 0, vy: 0, life: 0.35, s: Math.max(2, o.w) * 1.2, col: '#fff3c0', add: true }); if (o.hp0 > 60) cam.punch = Math.max(cam.punch, 0.35); break; }
+    case 'bonk': part({ t: 'ring', x: F.x, y: F.y + hs * 0.8, vx: 0, vy: 0, life: 0.35, s: 2.5 * hs, col: '#ffd0c0', add: true }); cam.punch = Math.max(cam.punch, 0.4); break;
+    case 'skip': part({ t: 'ring', x: b, y: SEA + 0.1, vx: 0, vy: 0, life: 0.5, s: 3 * hs, col: '#e8f8ff', add: true }); puffs(b, SEA, 5, 3, 0.7); break;
+    case 'splash': puffs(b, SEA, 12, 6, 1.2); break;
+    case 'fuel': case 'wisp': part({ t: 'glint',""")
