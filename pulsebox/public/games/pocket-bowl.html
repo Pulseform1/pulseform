@@ -823,6 +823,7 @@ const GAME = {
   function drawDef(g) {
     const me = myTeam(), op = oppTeam();
     g.fillStyle = '#29a8ff'; g.fillRect(sx(DF.ball) - 2, FY, 4, FW * YY); if (DF.first > 0) { g.fillStyle = '#ffd23f'; g.fillRect(sx(DF.first) - 2, FY, 4, FW * YY); }
+    drawPrints(g);
     if (Q.phase === 'call') { const m = Q.me; g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([6, 6]); g.lineWidth = 2; g.beginPath(); g.ellipse(sx(m.x), sy(m.y) + 4, 34, 14, 0, 0, 7); g.stroke(); g.setLineDash([]); }
     const cr = Q.carrier; if (cr && cr.trail) for (const tr of cr.trail) { g.globalAlpha = tr.a * .5; player(g, { ...cr, x: tr.x, y: tr.y, vx: tr.vx, vy: tr.vy, trail: null }, op.c, op.c2, false); g.globalAlpha = 1; }
     drawRef(g, Q.ref);
@@ -950,17 +951,42 @@ const GAME = {
       pole(sx(chain.a), '#ff7a1a', String(Math.min(4, dn))); if (!goal) { pole(sx(chain.b), '#ff7a1a'); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(sx(chain.b + back), y0 + 30); g.lineTo(sx(chain.b), y0 + 30); g.stroke(); pole(sx(chain.b + back), '#ff7a1a'); }
     }
   }
-  // a referee: striped shirt, black cap; arms up for a touchdown, arm forward for a first down
+  // a referee: striped shirt, black cap; arms up for a touchdown, arm forward for a first down. Drawn as a pixel sprite
+  // like the players (outlined, cached per frame): his feet stay planted with a shadow under them, he breathes when he
+  // stands still, and when he trots along the line his legs step and his shoulders bob
+  const refGait = new WeakMap();
+  function refSprite(frame, sig) {
+    const key = 'ref' + frame + sig; let c = sprites.get(key); if (c) return c;
+    const RW = 18, RH = 27, grid = Array.from({ length: RH }, () => Array(RW).fill(null)), put = (x, y, v) => { if (x >= 0 && x < RW && y >= 0 && y < RH) grid[y][x] = v; };
+    const box = (x, y, w, h, v) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) put(x + i, y + j, v); };
+    const sk = SKIN[0], wh = '#f2f2f2', bk = '#1a1a20', pa = '#26262e', sh = '#3a3a44';
+    // frames: 0 standing, 1 and 2 stepping (one knee up each), 3 a breath out (shoulders down a pixel)
+    const up = frame === 1 || frame === 2 ? -1 : frame === 3 ? 1 : 0, lift = [frame === 1 ? 2 : 0, frame === 2 ? 2 : 0];
+    // legs and shoes first; the lifted leg is shorter and its shoe rides up
+    [[5, lift[0]], [10, lift[1]]].forEach(([lx, l]) => { box(lx, 21, 3, 3 - l, pa); box(lx - (lx < 8 ? 1 : 0), 24 - l, 4, 1, sh); put(lx + 1 - (lx < 8 ? 1 : 0), 24 - l, wh); });
+    // trousers and belt
+    box(5, 18 + up, 8, 3 - up, pa); put(8, 20, null); put(9, 20, null); box(5, 18 + up, 8, 1, bk);
+    // striped shirt
+    for (let i = 0; i < 4; i++) box(5 + i * 2, 11 + up, 2, 7, i % 2 ? bk : wh);
+    box(7, 11 + up, 4, 1, bk);
+    // head and cap
+    box(6, 7 + up, 6, 4, sk); put(7, 8 + up, bk); put(10, 8 + up, bk); box(6, 4 + up, 6, 3, bk); box(5, 6 + up, 8, 1, bk);
+    // arms
+    if (sig === 'td') { for (const ax of [3, 13]) { box(ax, 1 + up, 2, 2, sk); box(ax, 3 + up, 2, 5, wh); box(ax, 8 + up, 2, 3, wh); } }
+    else if (sig === 'first') { box(3, 11 + up, 2, 3, wh); box(3, 14 + up, 2, 3, sk); box(13, 11 + up, 3, 2, wh); box(16, 11 + up, 2, 2, sk); }
+    else for (const ax of [3, 13]) { box(ax, 11 + up, 2, 3, wh); box(ax, 14 + up, 2, 3, sk); }
+    c = document.createElement('canvas'); c.width = RW; c.height = RH; const x2 = c.getContext('2d');
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) if (!grid[y][x] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => grid[y + b] && grid[y + b][x + a] && grid[y + b][x + a] !== 'o')) grid[y][x] = 'o';
+    for (let y = 0; y < RH; y++) for (let x = 0; x < RW; x++) { const v = grid[y][x]; if (!v) continue; x2.fillStyle = v === 'o' ? '#0c0c12' : v; x2.fillRect(x, y, 1, 1); }
+    sprites.set(key, c); return c;
+  }
   function drawRef(g, rf) {
     const x = Math.round(sx(rf.x)), y = Math.round(sy(rf.y)), k = 2.3;
-    g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x - 10, y + 2, 20, 3);
-    const R2 = (a, b, w, h, c) => { g.fillStyle = c; g.fillRect(x + a * k, y + b * k, w * k, h * k); };
-    R2(-3, -8, 6, 4, '#141414'); R2(-3, -21, 6, 3, '#141414'); R2(-3, -18, 6, 4, SKIN[0]);
-    for (let i = 0; i < 4; i++) R2(-4 + i * 2, -14, 2, 7, i % 2 ? '#141414' : '#f2f2f2');
-    if (rf.sig === 'td') { R2(-6, -24, 2, 10, '#f2f2f2'); R2(4, -24, 2, 10, '#f2f2f2'); }
-    else if (rf.sig === 'first') { R2(4, -14, 7, 2, '#f2f2f2'); R2(-6, -13, 2, 6, '#f2f2f2'); }
-    else { R2(-6, -13, 2, 6, '#f2f2f2'); R2(4, -13, 2, 6, '#f2f2f2'); }
-    R2(-3, -4, 2, 4, '#141414'); R2(1, -4, 2, 4, '#141414');
+    let st = refGait.get(rf); if (!st) refGait.set(rf, st = { x: rf.x, t: anim, v: 0, ph: 0, seed: (rf.x * 7.3) % 1 });
+    const dA = anim - st.t; if (dA > 0) { const d = rf.x - st.x; st.v += (Math.abs(d) / dA - st.v) * Math.min(1, dA * 10); st.ph += Math.abs(d); st.x = rf.x; st.t = anim; }
+    const frame = st.v > .7 ? 1 + (Math.floor(st.ph / .6) & 1) : (anim * .8 + st.seed) % 1 < .45 ? 3 : 0;
+    g.fillStyle = 'rgba(0,0,0,.32)'; for (const [a, b, ww] of [[-7, 0, 14], [-9, 2, 18], [-7, 4, 14]]) g.fillRect(x + a * k * .55, y + b * .8 + 1, ww * k * .55, 2.4);
+    g.save(); g.imageSmoothingEnabled = false; g.drawImage(refSprite(frame, rf.sig || ''), x - 9 * k, y + 3 - 25 * k, 18 * k, 27 * k); g.restore();
   }
   // the weather and the lights over everything on the field
   function drawWeather(g) {
@@ -985,6 +1011,53 @@ const GAME = {
   }
   function drawParts(g) {
     for (const p of parts) { const a = 1 - p.life / p.max, x = sx(p.x), y = sy(p.y) - p.z * YY * 1.6; g.globalAlpha = Math.max(0, p.puff ? a * .6 : a); g.fillStyle = p.c; const z = p.puff ? p.s * (1 + p.life * 2) : p.s; g.fillRect(x - z / 2, y - z / 2, z, z); }
+    g.globalAlpha = 1;
+  }
+  // snow underfoot: everyone on the field (and the ref) leaves alternating left and right prints that follow his path and
+  // facing and fade over a few seconds, and kicks up a little snow when he's flying or cuts hard. A capped ring of prints,
+  // each three tiny blocks. Visual only: it has its own random numbers and the game never reads any of it.
+  const PRINT_MAX = 240, PRINT_LIFE = 7, prints = [], gait = new WeakMap();
+  let printAt = 0, printGame = null, vSeed = 12345;
+  const vr = () => (vSeed = (vSeed * 16807) % 2147483647) / 2147483647;
+  function stepPrints(dt) {
+    const gm = S && S.g; if (gm !== printGame) { prints.length = 0; printAt = 0; printGame = gm; }
+    if (!gm || gm.wx !== 'snow' || !(dt > 0) || (mode !== 'field' && mode !== 'def')) return;
+    const src = mode === 'def' ? Q : P; if (!src) return;
+    for (const p of src.off) footStep(p, dt); for (const p of src.def) footStep(p, dt); if (src.ref) footStep(src.ref, dt);
+  }
+  function footStep(p, dt) {
+    let t = gait.get(p); if (!t) { gait.set(p, { x: p.x, y: p.y, d: 0, side: 1, ux: 1, uy: 0, puff: 0 }); return; }
+    const dx = p.x - t.x, dy = p.y - t.y, d = Math.hypot(dx, dy); t.x = p.x; t.y = p.y; t.puff -= dt;
+    // a jump to a new spot (a new play) or a man diving or down on the turf leaves no steps
+    if (d > 2.5 || d < 1e-4 || p.dive || p.dv || (p.fell && p.stun > 0) || (p.tk && p.tk.ph === 'lunge') || p.leap > 0) { t.d = 0; return; }
+    const ex = dx * YX, ey = dy * YY, el = Math.hypot(ex, ey), ux = ex / el, uy = ey / el, sp = d / dt, turn = ux * t.ux + uy * t.uy;
+    const s = Math.min(1, dt * 5); t.ux += (ux - t.ux) * s; t.uy += (uy - t.uy) * s; const tl = Math.hypot(t.ux, t.uy) || 1; t.ux /= tl; t.uy /= tl;
+    if ((t.d += d) >= .75) {
+      t.d = 0; t.side = -t.side;
+      let q = prints[printAt]; if (!q) q = prints[printAt] = {};
+      q.x = p.x; q.y = p.y; q.ox = -uy * 2.6 * t.side; q.oy = ux * 2.6 * t.side; q.ux = ux; q.uy = uy; q.t = anim; printAt = (printAt + 1) % PRINT_MAX;
+    }
+    const cut = turn < .6 && sp > 3;
+    if ((sp > 6.3 || cut) && t.puff <= 0) {
+      t.puff = cut ? .3 : .16;
+      for (let i = cut ? 4 : 1; i > 0; i--) parts.push({ x: p.x + (vr() - .5) * .5, y: p.y + (vr() - .5) * .4, z: .05, vx: -dx / dt * .12 + (vr() - .5) * 2, vy: (vr() - .5) * 1.2, vz: .5 + vr() * 1.3, life: 0, max: .3 + vr() * .25, c: '#ffffff', s: 3 + vr() * 2, puff: 1 });
+    }
+  }
+  function drawPrints(g) {
+    if (!prints.length || !S.g || S.g.wx !== 'snow') return;
+    const x0 = K.view.x0 - 12, x1 = K.view.x1 + 12;
+    // two passes: a pale rim of pushed-up snow, then the pressed-down print over it
+    for (let pass = 0; pass < 2; pass++) {
+      g.fillStyle = pass ? '#4a675b' : '#f2f7fa';
+      for (const q of prints) {
+        const age = anim - q.t; if (!(age >= 0 && age < PRINT_LIFE)) continue;
+        const cx = Math.round(sx(q.x) + q.ox), cy = Math.round(sy(q.y) + 4 + q.oy); if (cx < x0 || cx > x1) continue;
+        const a = age < 2.5 ? 1 : 1 - (age - 2.5) / (PRINT_LIFE - 2.5); g.globalAlpha = (pass ? .5 : .55) * a;
+        // a boot print: long along the way he was running, short across it
+        const along = Math.abs(q.ux) > .6, w = along ? 6 : 4, h = along ? 3 : 4;
+        if (pass) g.fillRect(cx - (w >> 1), cy - 1, w, h); else g.fillRect(cx - (w >> 1), cy + h - 1, w, 2);
+      }
+    }
     g.globalAlpha = 1;
   }
   function drawTicker(g) {
@@ -1035,6 +1108,12 @@ const GAME = {
       for (const y of [12, 13]) put(15, y + o, null);
       [[15, 10], [16, 9], [16, 8], [17, 7], [17, 6]].forEach(([x, y], i) => put(x, y + o, i < 3 ? pal.j : pal.k));
     }
+    if (pose === 'kick') {   // the kicking leg swung up and through, toe pointing up; the plant leg stays where it was
+      for (let y = 19; y < 24; y++) for (let x = 10; x < 14; x++) put(x, y - bob, null);
+      for (let x = 10; x < 13; x++) put(x, 19 - bob, pal.P);
+      for (let x = 13; x < 16; x++) { put(x, 18 - bob, pal.w); put(x, 19 - bob, pal.w); }
+      for (const [x, y] of [[16, 16], [16, 17], [17, 17], [16, 18], [17, 18]]) put(x, y - bob, pal.b);
+    }
     if (face < 0) grid.forEach(r => r.reverse());   // facing left: mirror the body, but the number below still reads right
     // jersey number in a 3x5 pixel font
     const n = String(num % 100), nx = n.length > 1 ? 5 : 7;
@@ -1072,6 +1151,7 @@ const GAME = {
     const d = S.d, me = myTeam(), op = oppTeam();
     g.fillStyle = '#29a8ff'; g.fillRect(sx(d.ball) - 2, FY, 4, FW * YY);
     if (d.first < 100) { g.fillStyle = '#ffd23f'; g.fillRect(sx(d.first) - 2, FY, 4, FW * YY); }
+    drawPrints(g);
     if (P.phase === 'call') {
       // routes drawn like a playbook before the snap
       for (const p of P.off.slice(1, 4)) { if (!p.route) continue; g.strokeStyle = p.role === 'RB' ? 'rgba(255,255,255,.4)' : 'rgba(255,230,120,.75)'; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(sx(p.x), sy(p.y)); let cx = p.x, cy = p.y; for (const [ax, ay] of p.route) { cx = p.x0 + ax; cy = p.y0 + ay * (p.side || 1); g.lineTo(sx(cx), sy(cy)); } g.stroke(); g.setLineDash([]); }
@@ -1140,17 +1220,34 @@ const GAME = {
     const k = kick; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 720);
     rr(g, 290, 140, 700, 400, 18, '#14141c', '#ffd23f');
     txt(g, k.kind === 'xp' ? 'EXTRA POINT' : `${Math.round(k.yards)} YARD FIELD GOAL`, 640, 190, `22px ${PX}`, '#ffd23f');
+    // the field the kick is taken on: turf (or snow) from the foot of the posts to the tee, so the kicker stands on something
+    const sn = S.g && S.g.wx === 'snow', GT = sn ? ['#86ab92', '#7ea48a', '#9bbba6'] : ['#2f8a3e', '#2a7d38', '#37964a'];
+    g.fillStyle = GT[1]; g.fillRect(294, 384, 692, 102);
+    for (let i = 0; i < 4; i++) { g.fillStyle = GT[i % 2 ? 0 : 2]; g.fillRect(294, 384 + i * 25, 692, 12 + i * 3); }
+    if (sn) { g.fillStyle = 'rgba(255,255,255,.4)'; for (let i = 0; i < 14; i++) { const h = (i * 53 + 11) % 97; g.fillRect(300 + (h * 7) % 660, 390 + (h * 3) % 86, 26 + h % 30, 5 + (i & 1) * 3); } }
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(294, 452, 692, 3);
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(294, 384, 692, 3);
     // the uprights and the ball's flight once kicked
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(640, 390, 22, 5, 0, 0, 7); g.fill();
     g.fillStyle = '#ffd23f'; g.fillRect(630, 300, 20, 90); g.fillRect(560, 296, 160, 10); g.fillRect(556, 230, 10, 76); g.fillRect(714, 230, 10, 76);
     const me = myTeam(), run2 = k.done ? Math.min(1, k.t / .18) : 0, kx = 560 + run2 * 64, kf = k.done ? (k.t < .18 ? 1 + (Math.floor(k.t * 30) & 1) : 0) : 0;
-    g.save(); g.imageSmoothingEnabled = false; g.translate(kx - 30, 478 + (k.done && k.t > .15 && k.t < .4 ? -6 : Math.sin(anim * 4) * 1.5)); if (k.done && k.t > .15 && k.t < .45) g.rotate(-.25);
-    g.drawImage(sprite(me.c, me.c2, S.F.roster[6].num, kf, 2, 1), -SW * 1.4, -SH * 2.8, SW * 2.8, SH * 2.8); g.restore();
+    const kicking = k.done && k.t > .15 && k.t < .45, KS = 2.8, cx = kx - 30, fy = 486;
+    // footprints of his run-up in the snow, and the scuffed spot where he planted
+    if (sn) { g.fillStyle = '#557566'; for (let i = 0; i < 4; i++) { const px = 536 + i * 16; if (cx < px + 4) break; g.globalAlpha = .55; g.fillRect(px - 3, 477 + (i & 1) * 3, 3, 2); g.fillRect(px + 1, 477 + (i & 1) * 3, 3, 2); } g.globalAlpha = 1; }
+    // a contact shadow under his feet
+    g.fillStyle = 'rgba(0,0,0,.4)'; for (const [a, b, ww] of [[-9, -6, 18], [-12, -4, 24], [-9, -2, 18]]) g.fillRect(cx + a * KS * .5, fy + b, ww * KS * .5, 2.6);
+    g.save(); g.imageSmoothingEnabled = false; g.translate(cx, fy);
+    // standing: feet planted, only the chest rises and falls; the kick: the plant foot stays down and he leans back into it
+    if (kicking) g.rotate(-.1); else if (!k.done || k.t >= .45) g.scale(1, 1 + Math.sin(anim * 3) * .018);
+    g.drawImage(sprite(me.c, me.c2, S.F.roster[6].num, kf, 2, 1, kicking ? 'kick' : ''), -SW * KS / 2, -SH * KS, SW * KS, SH * KS); g.restore();
+    // turf or snow kicked up off the tee
+    if (k.done && k.t > .12 && k.t < .7) { const pt = (k.t - .12) / .58; g.globalAlpha = (1 - pt) * .8; g.fillStyle = sn ? '#ffffff' : '#c8b48a'; for (let i = 0; i < 7; i++) { const a = -2.6 + i * .37, r = 8 + pt * (22 + (i * 5) % 9), z = 5 + pt * 6; g.fillRect(630 + Math.cos(a) * r - z / 2, 478 + Math.sin(a) * r * .7 + pt * pt * 14 - z / 2, z, z); } g.globalAlpha = 1; }
     if (k.done) {
       const t = Math.min(1, Math.max(0, k.t - .15) / .9), off = (k.n - k.c) * 520, bx = 640 + off * t, by = 470 - t * 230 - Math.sin(t * Math.PI) * 70;
-      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(640 + off * t, 478 - t * 120, 12 * (1 - t * .6), 4 * (1 - t * .6), 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(640 + off * t, 478 - t * 90, 12 * (1 - t * .6), 4 * (1 - t * .6), 0, 0, 7); g.fill();
       ballSprite(g, bx, by, t * 14, 1 - t * .55);
-      if (t >= 1) { if (k.good) { const fl = Math.floor(anim * 8) & 1; g.fillStyle = fl ? '#fff4b0' : '#ffd23f'; g.fillRect(630, 300, 20, 90); g.fillRect(560, 296, 160, 10); g.fillRect(556, 230, 10, 76); g.fillRect(714, 230, 10, 76); } txt(g, k.good ? 'IT\'S GOOD!' : 'NO GOOD', 640, 410, `28px ${PX}`, k.good ? '#3ddc84' : '#ff6a6a'); }
-    } else ballSprite(g, 640, 470, 0);
+      if (t >= 1) { if (k.good) { const fl = Math.floor(anim * 8) & 1; g.fillStyle = fl ? '#fff4b0' : '#ffd23f'; g.fillRect(630, 300, 20, 90); g.fillRect(560, 296, 160, 10); g.fillRect(556, 230, 10, 76); g.fillRect(714, 230, 10, 76); } rr(g, 470, 390, 340, 40, 10, 'rgba(10,10,16,.8)'); txt(g, k.good ? 'IT\'S GOOD!' : 'NO GOOD', 640, 410, `28px ${PX}`, k.good ? '#3ddc84' : '#ff6a6a'); }
+    } else { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(640, 478, 12, 4, 0, 0, 7); g.fill(); ballSprite(g, 640, 470, 0); }
     const bx = 360, bw = 560, by = 486; rr(g, bx, by, bw, 26, 6, '#2a2a34'); rr(g, bx + (k.c - k.w / 2) * bw, by, k.w * bw, 26, 6, '#3ddc84');
     g.fillStyle = '#fff'; g.fillRect(bx + k.n * bw - 3, by - 8, 6, 42);
     if (!k.done) txt(g, 'Tap or press Space when the line is in the green', 640, 530, BODY, '#fff');
@@ -1353,7 +1450,7 @@ const GAME = {
     else if (mode === 'field' && danger()) k = .6;   // time slows a touch while he winds up, so you can read it
     hype = Math.max(0, hype - dt * .22); if (tick) tick.k += dt;
     if (amb) amb.gn.gain.value += ((mode === 'hub' ? 0 : .03 + hype * .09) - amb.gn.gain.value) * Math.min(1, dt * 3);
-    stepParts(dt * k); update(dt * k); stepShow(dt);
+    stepParts(dt * k); update(dt * k); stepPrints(dt * k); stepShow(dt);
     // the chain crew walks the sticks to the new spot
     const tgA = mode === 'def' && DF ? DF.ball : S.d ? S.d.ball : 0, tgB = mode === 'def' && DF ? DF.first : S.d ? S.d.first : 0; chain.a += (tgA - chain.a) * Math.min(1, dt * 3); chain.b += (tgB - chain.b) * Math.min(1, dt * 3);
   };
