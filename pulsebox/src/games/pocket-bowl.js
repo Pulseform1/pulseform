@@ -34,11 +34,14 @@ const GAME = {
   const pname = () => pick(FN) + ' ' + pick(LN);
 
   /* ---------- the franchise: saved between sessions ---------- */
-  function newRoster() { return POS.map(([p], i) => ({ p, name: pname(), st: i === 0 || i === 5 ? 2 : 1 + (R() < .4 ? 1 : 0), num: [12, 28, 81, 17, 66, 54, 3][i] })); }
+  function newRoster() { return POS.map(([p], i) => ({ p, name: pname(), st: i === 0 || i === 5 ? 2 : 1 + (R() < .4 ? 1 : 0), num: [12, 28, 81, 17, 66, 54, 3][i], age: 21 + Math.floor(R() * 6), lv: 0, xp: 0 })); }
+  // five leagues: win the Pocket Bowl to move up. Every league's teams are tougher, and they pay better
+  const LEAGUES = [['ROOKIE LEAGUE', '#cfd8e0'], ['PRO LEAGUE', '#3ddc84'], ['ALL-PRO LEAGUE', '#29e0ff'], ['LEGEND LEAGUE', '#c58cff'], ['HALL OF FAME LEAGUE', '#ffd23f']];
+  const lg = F => Math.min(4, (F && F.league) || 0), payX = F => 1 + lg(F) * .25;
   function newSeason(F) {
     F.week = 0; F.season = (F.season || 0) + 1; F.games = []; F.playoff = 0;
     F.rec = TEAMS.map(() => ({ w: 0, l: 0 }));
-    F.opp = TEAMS.map((t, i) => i === F.team ? 0 : clamp(1.6 + ((i * 7 + F.season * 3) % 8) * .38 + F.season * .15, 1.5, 5));
+    F.opp = TEAMS.map((t, i) => i === F.team ? 0 : clamp(1.6 + ((i * 7 + F.season * 3) % 8) * .38 + F.season * .12 + lg(F) * .75, 1.5 + lg(F) * .6, 5 + lg(F) * .7));
     const others = TEAMS.map(t => t.i).filter(i => i !== F.team); F.sched = [];
     for (let w = 0; w < 10; w++) F.sched.push(others[(w + F.season) % others.length]);
     F.news = pick(NEWS); F.wx = Array.from({ length: 10 }, (_, w) => wxPick(w)); F.goal = F.goal || pick(GOALS)[0];
@@ -48,9 +51,10 @@ const GAME = {
   function franchise() {
     let F = K.save.pb;
     if (!F || !F.roster) { F = K.save.pb = { team: 0, roster: newRoster(), credits: 3, season: 0, picked: false, titles: 0 }; newSeason(F); }
+    for (const p of F.roster) { if (p.age == null) p.age = 22 + Math.floor(R() * 6); if (p.lv == null) { p.lv = 0; p.xp = 0; } }
     return F;
   }
-  const star = p => { const r = S.F.roster.find(x => x.p === p); return r.st + (r.perk ? .5 : 0); };
+  const star = p => { const r = S.F.roster.find(x => x.p === p); return r.st + (r.perk ? .5 : 0) + (r.perk2 ? .5 : 0) + Math.min(10, r.lv || 0) * .1; };
   /* ---------- between games: facilities, a weekly team goal, one practice a week ---------- */
   const FAC = [
     { k: 'train', n: 'Training Center', d: l => `Everyone runs ${3 * l}% faster` },
@@ -264,11 +268,11 @@ const GAME = {
     driveStart(a.res === 'td' || a.res === 'fg' ? 25 : a.after);
   }
   function finishGame() {
-    const F = S.F, g = S.g, win = g.us > g.them, goal = F.goal && goalMet(F.goal, g), earn = (win ? 2 + fac('fans') : 1) + Math.min(3, g.stats.td) + (goal ? 2 : 0); hype = win ? 1 : 0;
+    const F = S.F, g = S.g, win = g.us > g.them, goal = F.goal && goalMet(F.goal, g), earn = Math.round(((win ? 2 + fac('fans') : 1) + Math.min(3, g.stats.td) + (goal ? 2 : 0)) * payX(F)); hype = win ? 1 : 0;
     const goalT = F.goal && (GOALS.find(x => x[0] === F.goal) || [])[1]; F.goal = pick(GOALS.filter(x => x[0] !== F.goal))[0];
     F.credits += earn; K.coin(win ? 4 : 1);
     if (win) { K.add(200, 640, 300, '#3ddc84'); K.chime(523, [0, 4, 7, 12]); } else K.sfx(200, .6, 'triangle', .08, -100);
-    endCard = { win, earn, us: g.us, them: g.them, opp: S.oppI, stats: g.stats, playoff: F.playoff, best: g.best, dstats: g.dstats, goal, goalT };
+    endCard = { win, earn, us: g.us, them: g.them, opp: S.oppI, stats: g.stats, playoff: F.playoff, best: g.best, dstats: g.dstats, goal, goalT, lvl: gameXP(F, g, win) };
     if (!F.playoff) {
       F.rec[F.team][win ? 'w' : 'l']++; F.rec[S.oppI][win ? 'l' : 'w']++;
       // the rest of the league plays too
@@ -296,9 +300,47 @@ const GAME = {
   }
   function seasonOver(champ, title) {
     const F = S.F, r = F.rec[F.team];
-    const text = `${myTeam().city} ${myTeam().nick} went ${r.w}-${r.l}${champ ? ' and lifted the Pocket Bowl' : ''}. Season ${F.season} is over: your roster and credits carry into the next one.${F.titles ? ' Titles: ' + F.titles + '.' : ''}`;
-    F.credits += 2; newSeason(F); K.persist();
+    let up = '';
+    if (champ) { for (const p of F.roster) p.rings = (p.rings || 0) + 1; if (lg(F) < 4) { F.league = lg(F) + 1; up = ` PROMOTED to the ${LEAGUES[F.league][0]}! Tougher teams, bigger pay.`; } else up = ' You rule the Hall of Fame League, and the teams keep getting tougher.'; }
+    F.leagueTop = Math.max(F.leagueTop || 0, lg(F));
+    const text = `${myTeam().city} ${myTeam().nick} went ${r.w}-${r.l}${champ ? ' and lifted the Pocket Bowl' : ''}.${up} Season ${F.season} is over: your roster and credits carry into the next one.${F.titles ? ' Titles: ' + F.titles + '.' : ''}`;
+    F.credits += 2 + lg(F); offseason(F); newSeason(F); K.persist();
     K.over({ title, text, delay: 300 });
+  }
+  /* ---------- the offseason: everyone gets a year older. Young players can break out, veterans slow down, and the old ones retire ---------- */
+  function offseason(F) {
+    const out = []; F.ring = F.ring || [];
+    F.roster.forEach((p, i) => {
+      p.yrs = (p.yrs || 0) + 1; p.best = Math.max(p.best || 0, p.st); p.age = (p.age || 24) + 1;
+      if (p.age >= 34 && (p.age >= 37 || R() < (p.age - 33) * .3)) {
+        const honor = p.best >= 4 || (p.lv || 0) >= 5 || (p.rings || 0) > 0 || p.yrs >= 6;
+        if (honor) { F.ring.unshift({ name: p.name, p: p.p, num: p.num, yrs: p.yrs, rings: p.rings || 0, best: p.best, lv: p.lv || 0, yds: Math.round(p.yds || 0), gp: p.gp || 0, s: F.season }); F.ring = F.ring.slice(0, 16); }
+        const rk = { p: p.p, name: pname(), st: 1 + (R() < .5 ? 1 : 0) + lg(F) * (R() < .5 ? 1 : 0), num: 1 + Math.floor(R() * 98), age: 21 + Math.floor(R() * 2), lv: 0, xp: 0 }; rk.st = Math.min(5, rk.st);
+        F.roster[i] = rk; out.push([`👋 ${p.name} (${p.p}) retires at ${p.age}${honor ? ': into the Ring of Honor!' : '.'}`, honor ? '#ffd23f' : '#cfd8e0'], [`🆕 Rookie ${rk.name} takes over at ${p.p} (${'★'.repeat(rk.st)})`, '#9cff3a']);
+      } else if (p.age >= 31 && p.st > 1 && R() < (p.age - 30) * .2) { p.st--; out.push([`📉 ${p.name} is slowing down at ${p.age}: now ${'★'.repeat(p.st)}`, '#ff8a8a']); }
+      else if (p.age <= 25 && p.st < 5 && R() < .28) { p.st++; out.push([`📈 Breakout! ${p.name} jumps to ${'★'.repeat(p.st)}`, '#9cff3a']); }
+    });
+    F.offs = out.length ? out : [['A quiet offseason. Everyone is back, a year older.', '#cfd8e0']];
+  }
+  // after every game each player earns XP; levels add a tenth of a star each, level 5 brings a perk and level 10 a second one
+  const XPN = lv => 40 + lv * 25;
+  function gameXP(F, g, win) {
+    const s = g.stats, d = g.dstats || {}, ups = [];
+    const role = { QB: s.pass / 12 + s.td * 3, RB: s.rush / 8, WR1: s.pass / 22, WR2: s.pass / 22, OL: (s.pass + s.rush) / 30, DEF: (d.tk || 0) * 2 + (d.sack || 0) * 5 + (d.int || 0) * 6 + (d.pbu || 0) * 3 + (g.them <= 14 ? 6 : 0), K: g.us / 3 };
+    for (const p of F.roster) {
+      p.gp = (p.gp || 0) + 1; if (p.p === 'QB') p.yds = (p.yds || 0) + s.pass; if (p.p === 'RB') p.yds = (p.yds || 0) + s.rush;
+      if ((p.lv || 0) >= 10) continue;
+      p.xp = (p.xp || 0) + Math.round((win ? 14 : 8) + Math.min(30, Math.max(0, role[p.p] || 0)));
+      while ((p.lv || 0) < 10 && p.xp >= XPN(p.lv || 0)) {
+        p.xp -= XPN(p.lv || 0); p.lv = (p.lv || 0) + 1; let extra = '';
+        const pool = PERKS[p.p.startsWith('WR') ? 'WR' : p.p];
+        if (p.lv === 5 && !p.perk) { p.perk = pick(pool); extra = ` · ✦ ${p.perk}`; }
+        else if (p.lv === 10) { p.perk2 = pool.find(x => x !== p.perk) || pool[0]; extra = ` · ✦✦ ${p.perk2}`; }
+        ups.push(`${p.name} (${p.p}) reached level ${p.lv}${extra}`);
+      }
+      if (p.lv >= 10) p.xp = 0;
+    }
+    return ups;
   }
   function upgrade(i) {
     const F = S.F, p = F.roster[i], cost = p.st + 1;
@@ -1215,18 +1257,20 @@ const GAME = {
     rr(g, 30, 20, 1220, 70, 14, me.c2, me.c);
     rr(g, 44, 30, 50, 50, 10, me.c); txt(g, me.ab, 69, 56, `14px ${PX}`, me.c2);
     txt(g, `${me.city.toUpperCase()} ${me.nick.toUpperCase()}`, 110, 48, `20px ${PX}`, me.c, 'left');
-    const r = F.rec[F.team]; txt(g, F.playoff ? (F.playoff === 1 ? 'PLAYOFFS: SEMIFINAL' : 'THE POCKET BOWL') : `SEASON ${F.season}  ·  WEEK ${F.week + 1} OF 10  ·  ${r.w}-${r.l}`, 110, 74, `11px ${PX}`, '#cfd8e0', 'left');
+    const r = F.rec[F.team]; const LG = LEAGUES[lg(F)]; txt(g, LG[0], 110, 74, `11px ${PX}`, LG[1], 'left'); g.font = `11px ${PX}`; const lw = g.measureText(LG[0] + '  ').width; txt(g, F.playoff ? (F.playoff === 1 ? '·  PLAYOFFS: SEMIFINAL' : '·  THE POCKET BOWL') : `·  SEASON ${F.season}  ·  WEEK ${F.week + 1} OF 10  ·  ${r.w}-${r.l}`, 110 + lw, 74, `11px ${PX}`, '#cfd8e0', 'left');
     txt(g, `🪙 ${F.credits}`, 1230, 48, `20px ${PX}`, '#ffd23f', 'right'); txt(g, 'COACHING CREDITS', 1230, 74, `9px ${PX}`, '#cfd8e0', 'right');
     // tabs: the roster, the facilities, and this week's practice
     if (!F.goal) F.goal = pick(GOALS)[0];
-    [['roster', 'ROSTER'], ['recruit', 'RECRUIT'], ['fac', 'FACILITIES'], ['practice', 'PRACTICE']].forEach(([k, n], i) => { const b = { x: 30 + i * 188, y: 98, w: 180, h: 36 }, on = hubTab === k; BTN['tab' + k] = b; rr(g, b.x, b.y, b.w, b.h, 8, on ? '#ffd23f' : hover === b ? '#2a4a34' : '#1a3322', on ? null : 'rgba(255,255,255,.12)'); txt(g, n, b.x + b.w / 2, b.y + 19, `11px ${PX}`, on ? '#141414' : '#cfd8e0'); if (((k === 'practice' && F.practiced !== weekKey()) || (k === 'recruit' && F.freePack !== weekKey())) && !on) { g.fillStyle = '#ff5a4a'; g.beginPath(); g.arc(b.x + b.w - 12, b.y + 10, 6, 0, 7); g.fill(); } });
+    [['roster', 'ROSTER'], ['recruit', 'RECRUIT'], ['fac', 'FACILITIES'], ['practice', 'PRACTICE'], ['honor', 'HONOR']].forEach(([k, n], i) => { const b = { x: 30 + i * 150, y: 98, w: 142, h: 36 }, on = hubTab === k; BTN['tab' + k] = b; rr(g, b.x, b.y, b.w, b.h, 8, on ? '#ffd23f' : hover === b ? '#2a4a34' : '#1a3322', on ? null : 'rgba(255,255,255,.12)'); txt(g, n, b.x + b.w / 2, b.y + 19, `11px ${PX}`, on ? '#141414' : '#cfd8e0'); if (((k === 'practice' && F.practiced !== weekKey()) || (k === 'recruit' && F.freePack !== weekKey())) && !on) { g.fillStyle = '#ff5a4a'; g.beginPath(); g.arc(b.x + b.w - 12, b.y + 10, 6, 0, 7); g.fill(); } });
     for (let i = 0; i < 7; i++) BTN['up' + i] = null; for (let i = 0; i < 4; i++) BTN['fac' + i] = null; BTN.prKick = BTN.prJuke = null;
     if (hubTab === 'roster') F.roster.forEach((p, i) => {
       const y = 144 + i * 64, b = { x: 600, y: y + 7, w: 150, h: 44 }; BTN['up' + i] = b;
       rr(g, 30, y, 740, 58, 10, i % 2 ? '#14261a' : '#172c1e');
       rr(g, 40, y + 9, 70, 40, 8, me.c); txt(g, p.p, 75, y + 30, `13px ${PX}`, me.c2);
-      txt(g, p.name, 124, y + 22, '800 20px Nunito, system-ui', '#fff', 'left'); txt(g, p.perk ? '✦ ' + p.perk + ' (+½★)' : POS[i][1], 124, y + 44, '700 15px Nunito, system-ui', '#9aa8a0', 'left');
-      txt(g, '★'.repeat(p.st) + '☆'.repeat(5 - p.st), 470, y + 30, '26px system-ui', '#ffd23f');
+      txt(g, p.name, 124, y + 20, '800 19px Nunito, system-ui', '#fff', 'left'); txt(g, (p.perk ? '✦ ' + p.perk + (p.perk2 ? ' ✦ ' + p.perk2 : '') : POS[i][1]), 124, y + 42, '700 14px Nunito, system-ui', p.perk ? '#9cff3a' : '#9aa8a0', 'left');
+      const old = (p.age || 24) >= 31; txt(g, `AGE ${p.age || '?'}${(p.rings || 0) ? '  💍' + p.rings : ''}`, 330, y + 20, `9px ${PX}`, old ? '#ff8a8a' : '#cfd8e0', 'left');
+      txt(g, `LV ${p.lv || 0}`, 330, y + 40, `9px ${PX}`, (p.lv || 0) >= 10 ? '#ffd23f' : '#29e0ff', 'left'); rr(g, 380, y + 36, 70, 8, 4, '#0b1a10'); rr(g, 380, y + 36, (p.lv || 0) >= 10 ? 70 : 70 * Math.min(1, (p.xp || 0) / XPN(p.lv || 0)), 8, 4, (p.lv || 0) >= 10 ? '#ffd23f' : '#29e0ff');
+      txt(g, '★'.repeat(p.st) + '☆'.repeat(5 - p.st), 525, y + 30, '20px system-ui', '#ffd23f');
       const max = p.st >= 5, can = !max && F.credits >= p.st + 1;
       rr(g, b.x, b.y + (hover === b ? 2 : 0), b.w, b.h, 8, max ? '#2a3a2e' : can ? '#3ddc84' : '#3a4a3e'); txt(g, max ? 'MAXED' : `+1 ★  for ${p.st + 1} 🪙`, b.x + b.w / 2, b.y + 23 + (hover === b ? 2 : 0), '900 16px Nunito, system-ui', can ? '#0b2a16' : '#9aa8a0');
     });
@@ -1239,6 +1283,14 @@ const GAME = {
     }); }
     for (let i = 0; i < 3; i++) BTN['pk' + i] = null; for (let i = 0; i < 6; i++) { BTN['ls' + i] = null; BTN['lr' + i] = null; }
     if (hubTab === 'recruit') drawRecruitTab(g);
+    if (hubTab === 'honor') {
+      const ring = F.ring || []; txt(g, '🏟 RING OF HONOR', 40, 160, `13px ${PX}`, '#ffd23f', 'left'); txt(g, 'Great players who retired on your team. Their numbers hang in the stadium forever.', 40, 186, '700 15px Nunito, system-ui', '#9aa8a0', 'left');
+      if (!ring.length) txt(g, 'Nobody yet. Players retire in their mid-30s: stars, ring winners, level 5+ and long-timers get in.', 400, 330, '800 16px Nunito, system-ui', '#7a8a80');
+      ring.slice(0, 14).forEach((h, i) => { const x = 30 + (i % 2) * 372, y = 204 + Math.floor(i / 2) * 56; rr(g, x, y, 362, 50, 10, '#1a2a1e', i < 2 ? me.c : 'rgba(255,255,255,.12)', 2);
+        rr(g, x + 6, y + 6, 54, 38, 8, me.c); txt(g, String(h.num), x + 33, y + 26, `15px ${PX}`, me.c2);
+        txt(g, `${h.name} · ${h.p}`, x + 70, y + 17, '900 16px Nunito, system-ui', '#fff', 'left');
+        txt(g, `${h.yrs} season${h.yrs === 1 ? "" : "s"} · best ${'★'.repeat(h.best)}${h.rings ? ' · 💍' + h.rings : ''}${h.yds ? ' · ' + h.yds + ' yds' : ''}${h.lv ? ' · Lv ' + h.lv : ''}`, x + 70, y + 37, '700 13px Nunito, system-ui', '#cfd8e0', 'left'); });
+    }
     if (hubTab === 'practice') {
       const done = F.practiced === weekKey(); txt(g, done ? 'You have practised this week. Play the game!' : 'One practice a week. Earn credits, and a good one fires the team up (+3% speed next game).', 40, 160, BODY, done ? '#9cff3a' : '#9aa8a0', 'left');
       [['prKick', '🦶 KICKING DRILL', 'Three field goals: 30, 40 and 50 yards. A credit for every one that goes through.'], ['prJuke', '💨 JUKE DRILL', 'Three runs from your own 20 against the full defense. A credit for every 25 yards.']].forEach(([k, n, dsc], i) => {
@@ -1257,7 +1309,7 @@ const GAME = {
     rr(g, 845, 180, 160, 160, 16, me.c); txt(g, me.ab, 925, 260, `30px ${PX}`, me.c2);
     txt(g, 'VS', 1025, 260, `20px ${PX}`, '#fff');
     rr(g, 1045, 180, 160, 160, 16, op.c); txt(g, op.ab, 1125, 260, `30px ${PX}`, op.c2);
-    txt(g, `${op.city} ${op.nick}`, 1125, 362, '800 18px Nunito, system-ui', '#fff'); txt(g, '★'.repeat(Math.round(opr)) + '☆'.repeat(5 - Math.round(opr)), 1125, 388, '20px system-ui', op.c);
+    txt(g, `${op.city} ${op.nick}`, 1125, 362, '800 18px Nunito, system-ui', '#fff'); txt(g, '★'.repeat(Math.min(5, Math.round(opr))) + '☆'.repeat(Math.max(0, 5 - Math.round(opr))) + (opr > 5.4 ? ' +' + Math.round((opr - 5) * 10) / 10 : ''), 1125, 388, '20px system-ui', opr > 5.4 ? '#ff5a4a' : op.c);
     txt(g, `${me.city} ${me.nick}`, 925, 362, '800 18px Nunito, system-ui', '#fff');
     const rr2 = F.rec[S.oppI]; if (!F.playoff) txt(g, `Their record: ${rr2.w}-${rr2.l}`, 1025, 410, BODY, '#9aa8a0');
     txt(g, '🎯 Weekly goal: ' + ((GOALS.find(x => x[0] === F.goal) || [, ''])[1]) + '  (+2 🪙)', 1025, 436, '800 15px Nunito, system-ui', '#9cff3a'); txt(g, '📰 ' + F.news, 1025, 462, '700 15px Nunito, system-ui', '#cfd8e0'); txt(g, 'Forecast: ' + WXN[wxNow()], 1025, 490, '800 15px Nunito, system-ui', '#ffd23f');
@@ -1265,6 +1317,13 @@ const GAME = {
     // standings
     if (!F.playoff) { const sd = standings().slice(0, 8); txt(g, 'STANDINGS', 40, 618, `11px ${PX}`, '#ffd23f', 'left'); sd.forEach((x, i) => { const cx = 40 + (i % 4) * 190, cy = 646 + Math.floor(i / 4) * 30; txt(g, `${i + 1}. ${x.t.ab} ${x.w}-${x.l}`, cx, cy, `11px ${PX}`, x.t.i === F.team ? '#ffd23f' : i < 4 ? '#e8e8e8' : '#7a8a80', 'left'); }); txt(g, 'Top 4 make the playoffs', 800, 690, '700 14px Nunito, system-ui', '#7a8a80', 'left'); }
     if (msg) { rr(g, 340, 560, 440, 44, 10, 'rgba(8,8,12,.92)'); txt(g, msg.t, 560, 582, '800 18px Nunito, system-ui', msg.c); }
+    if (F.offs) {
+      g.fillStyle = 'rgba(0,0,0,.78)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); const L = F.offs.slice(0, 10), h = 150 + L.length * 32;
+      rr(g, 240, 360 - h / 2, 800, h, 16, '#14141c', '#ffd23f'); txt(g, `OFFSEASON · SEASON ${F.season}`, 640, 360 - h / 2 + 40, `18px ${PX}`, '#ffd23f');
+      txt(g, LEAGUES[lg(F)][0], 640, 360 - h / 2 + 70, `11px ${PX}`, LEAGUES[lg(F)][1]);
+      L.forEach(([t0, c0], i) => txt(g, t0, 640, 360 - h / 2 + 104 + i * 32, '800 18px Nunito, system-ui', c0));
+      BTN.offok = { x: 540, y: 360 + h / 2 - 66, w: 200, h: 50 }; btn(g, BTN.offok, 'OK', '#ffd23f');
+    } else BTN.offok = null;
   }
   function drawResult(g) {
     const c = endCard, me = myTeam(), op = TEAMS[c.opp], v = K.view;
@@ -1276,7 +1335,8 @@ const GAME = {
     const ds = c.dstats; if (ds && (ds.tk || ds.sack || ds.int || ds.pbu)) txt(g, `YOUR DEFENSE: ${ds.tk} tackles · ${ds.sack} sacks · ${ds.int} picks · ${ds.pbu} pass breakups`, 640, 440, '800 15px Nunito, system-ui', '#29e0ff');
     if (c.best) { txt(g, 'PLAY OF THE GAME', 640, 462, `10px ${PX}`, '#9cff3a'); txt(g, c.best.text, 640, 484, '800 18px Nunito, system-ui', '#fff'); }
     if (c.goalT) txt(g, `Weekly goal: ${c.goalT}  ${c.goal ? '✓ +2' : '✗'}`, 640, 418, '800 15px Nunito, system-ui', c.goal ? '#9cff3a' : '#9aa8a0');
-    txt(g, `+${c.earn} coaching credits`, 640, 506, `14px ${PX}`, '#ffd23f');
+    txt(g, `+${c.earn} coaching credits${lg(S.F) ? ' (league pay ×' + payX(S.F) + ')' : ''}`, 640, 506, `14px ${PX}`, '#ffd23f');
+    if (c.lvl && c.lvl.length) { txt(g, '⬆ ' + c.lvl[0] + (c.lvl.length > 1 ? `  (+${c.lvl.length - 1} more)` : ''), 640, 540, '800 16px Nunito, system-ui', '#29e0ff'); if (c.lvl.length > 1) txt(g, '⬆ ' + c.lvl[1], 640, 564, '800 16px Nunito, system-ui', '#29e0ff'); }
     btn(g, BTN.cont, 'CONTINUE', '#ffd23f');
   }
 
@@ -1293,7 +1353,7 @@ const GAME = {
   function rollRecruit(P0) {
     let x = R(), st = 2; for (let i = 0; i < 4; i++) { if (x < P0.odds[i]) { st = 2 + i; break; } x -= P0.odds[i]; }
     const pos = pick(RPOS), perk = st >= 4 || R() < .45 ? pick(PERKS[pos]) : null;
-    return { p: pos, name: pname(), st, perk, num: 1 + Math.floor(R() * 98) };
+    return { p: pos, name: pname(), st, perk, num: 1 + Math.floor(R() * 98), age: 21 + Math.floor(R() * 5) };
   }
   function openPack(i) {
     const F = S.F, P0 = PACKS[i]; F.locker = F.locker || [];
@@ -1305,7 +1365,7 @@ const GAME = {
   // where a recruit would go: his position (the weaker of the two receivers)
   function slotFor(r) { const F = S.F; if (r.p === 'WR') { const a = F.roster[2], b = F.roster[3]; return a.st + (a.perk ? .5 : 0) <= b.st + (b.perk ? .5 : 0) ? 2 : 3; } return POS.findIndex(x => x[0] === r.p); }
   function signRecruit(r) {
-    const F = S.F, i = slotFor(r), old = F.roster[i]; F.roster[i] = { p: POS[i][0], name: r.name, st: r.st, perk: r.perk, num: r.num };
+    const F = S.F, i = slotFor(r), old = F.roster[i]; F.roster[i] = { p: POS[i][0], name: r.name, st: r.st, perk: r.perk, num: r.num, age: r.age || 23, lv: 0, xp: 0 };
     F.locker = (F.locker || []).filter(x => x !== r); K.chime(659, [0, 4, 7, 12]); K.persist(); say(`${r.name} signs! ${old.name} heads out.`, 2, '#9cff3a');
   }
   function packAction(k) {
@@ -1401,9 +1461,10 @@ const GAME = {
     K.audio && K.audio();
     if (mode === 'hub') {
       const F = S.F;
+      if (F.offs) { if (hit(BTN.offok, x, y)) { F.offs = null; K.persist(); K.sfx(600, .05, 'square', .04); } return; }
       if (hit(BTN.play, x, y)) { F.picked = true; K.persist(); return startGame(); }
       if (!F.picked && F.week === 0 && F.season === 1 && (hit(BTN.prev, x, y) || hit(BTN.next, x, y))) { F.team = (F.team + (hit(BTN.next, x, y) ? 1 : 7)) % 8; newSeason(F); F.season = 1; S.oppI = F.sched[0]; K.sfx(600, .06, 'square', .05); return; }
-      for (const k of ['roster', 'recruit', 'fac', 'practice']) if (hit(BTN['tab' + k], x, y)) { hubTab = k; K.sfx(600, .05, 'square', .04); return; }
+      for (const k of ['roster', 'recruit', 'fac', 'practice', 'honor']) if (hit(BTN['tab' + k], x, y)) { hubTab = k; K.sfx(600, .05, 'square', .04); return; }
       for (let i = 0; i < 3; i++) if (hit(BTN['pk' + i], x, y)) return openPack(i);
       for (let i = 0; i < 6; i++) { const r = (F.locker || [])[i]; if (!r) continue; if (hit(BTN['ls' + i], x, y)) return signRecruit(r); if (hit(BTN['lr' + i], x, y)) { F.locker.splice(i, 1); F.credits++; K.persist(); return say(`Released ${r.name}: +1 credit`, 1.4, '#ffd23f'); } }
       for (let i = 0; i < 7; i++) if (hit(BTN['up' + i], x, y)) return upgrade(i);
@@ -1437,7 +1498,7 @@ const GAME = {
   GAME.move = (x, y) => {
     if (ptr) { ptr.x = x; ptr.y = y; }
     hover = null;
-    if (mode === 'hub') { for (const k of ['play', 'prev', 'next', 'up0', 'up1', 'up2', 'up3', 'up4', 'up5', 'up6', 'tabroster', 'tabrecruit', 'tabfac', 'tabpractice', 'pk0', 'pk1', 'pk2', 'ls0', 'ls1', 'ls2', 'ls3', 'ls4', 'ls5', 'lr0', 'lr1', 'lr2', 'lr3', 'lr4', 'lr5', 'fac0', 'fac1', 'fac2', 'fac3', 'prKick', 'prJuke']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
+    if (mode === 'hub') { for (const k of ['play', 'prev', 'next', 'up0', 'up1', 'up2', 'up3', 'up4', 'up5', 'up6', 'tabroster', 'tabrecruit', 'tabfac', 'tabpractice', 'tabhonor', 'offok', 'pk0', 'pk1', 'pk2', 'ls0', 'ls1', 'ls2', 'ls3', 'ls4', 'ls5', 'lr0', 'lr1', 'lr2', 'lr3', 'lr4', 'lr5', 'fac0', 'fac1', 'fac2', 'fac3', 'prKick', 'prJuke']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (mode === 'opp' && oppAnim && oppAnim.choice) { for (const k of ['defplay', 'defsim']) if (hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (mode === 'def' && Q) { for (const k of Q.phase === 'call' ? ['dblitz', 'dcover', 'dstop'] : ['dswap', 'juke']) if (BTN[k] && hit(BTN[k], x, y)) hover = BTN[k]; }
     else if (mode === 'result') { if (hit(BTN.cont, x, y)) hover = BTN.cont; }
@@ -1463,7 +1524,7 @@ const GAME = {
     if (mode === 'kick' && (c === 'Space' || c === 'Enter')) return kickNow();
     if (mode === 'result' && (c === 'Space' || c === 'Enter')) return fromResult();
     if (mode === 'pack' && pack && (c === 'Space' || c === 'Enter')) { if (pack.t < 1.1) pack.t = 1.1 - 1e-3; return; }
-    if (mode === 'hub' && (c === 'Space' || c === 'Enter')) { S.F.picked = true; return startGame(); }
+    if (mode === 'hub' && (c === 'Space' || c === 'Enter')) { if (S.F.offs) { S.F.offs = null; K.persist(); return; } S.F.picked = true; return startGame(); }
     if (mode !== 'field' || !P) return;
     if (P.phase === 'call') { if (S.d.down === 4 && !P.go4) { if (c === 'KeyP') fourth('punt'); if (c === 'KeyF' && fgRange()) fourth('fg'); if (c === 'KeyG') fourthGo(); return; } if (c === 'Space' || c === 'Enter' || c === 'KeyQ') snap('pass'); if (c === 'KeyE') snap('run'); return; }
     if (P.phase === 'live') { if (c === 'Space') juke(); const i = { Digit1: 1, Digit2: 2, Digit3: 3 }[c]; if (i && P.play === 'pass' && !P.thrown) throwTo(P.off[i]); }
@@ -1489,5 +1550,5 @@ const GAME = {
     const w = P.off[1]; w.x = 96; w.y = 18; w.vx = 6; P.off[2].x = 92; P.off[2].y = 40; P.off[3].x = 80; P.def[0].x = 97.5; P.def[0].y = 20; P.def[2].x = 94; P.def[2].y = 24; P.def[1].x = 93; P.def[1].y = 38;
     P.ball = { x0: 74, y0: 26, tx: 97, ty: 18, t: .8, T: 1 }; cam = 70;
   };
-  GAME.test = { openPack: i => openPack(i), pack: () => pack, packAction: k => packAction(k), F: () => S.F, hub: t => { hubTab = t; }, def: () => ({ mode, DF, phase: Q && Q.phase, kind: Q && Q.kind, res: Q && Q.result && Q.result.text, them: S.g && S.g.them, us: S.g && S.g.us, ds: S.g && S.g.dstats }), defStart: st => startDefense(st), defSnap: k => defSnap(k), defAction: () => defAction(), switchMan: () => switchMan(), Q: () => Q, oppChoose: p => oppChoose(p), driveOver: (h, sp) => driveOver(h, sp), keys: () => keys, wx: w => { S.g.wx = w; }, danger: () => danger(), res: () => P && P.result && P.result.text, sim: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { GAME.bot(dt); GAME.update(dt); } }, st: () => ({ mode, phase: P && P.phase, d: S.d, g: S.g, F: { week: S.F.week, credits: S.F.credits, rec: S.F.rec[S.F.team] } }), start: startGame, snap, throwTo: i => throwTo(P.off[i]), juke, jukeKind, P: () => P, fourth, fourthGo, kickNow };
+  GAME.test = { seasonOver: c => seasonOver(c, 'Test'), openPack: i => openPack(i), pack: () => pack, packAction: k => packAction(k), F: () => S.F, hub: t => { hubTab = t; }, def: () => ({ mode, DF, phase: Q && Q.phase, kind: Q && Q.kind, res: Q && Q.result && Q.result.text, them: S.g && S.g.them, us: S.g && S.g.us, ds: S.g && S.g.dstats }), defStart: st => startDefense(st), defSnap: k => defSnap(k), defAction: () => defAction(), switchMan: () => switchMan(), Q: () => Q, oppChoose: p => oppChoose(p), driveOver: (h, sp) => driveOver(h, sp), keys: () => keys, wx: w => { S.g.wx = w; }, danger: () => danger(), res: () => P && P.result && P.result.text, sim: (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { GAME.bot(dt); GAME.update(dt); } }, st: () => ({ mode, phase: P && P.phase, d: S.d, g: S.g, F: { week: S.F.week, credits: S.F.credits, rec: S.F.rec[S.F.team] } }), start: startGame, snap, throwTo: i => throwTo(P.off[i]), juke, jukeKind, P: () => P, fourth, fourthGo, kickNow };
 })();
