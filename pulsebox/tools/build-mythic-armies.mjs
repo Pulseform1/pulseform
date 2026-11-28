@@ -22,5 +22,7 @@ for (const k of ['<!--STYLE-->', '<!--SCRIPT-->']) if (!html.includes(k)) throw 
 html = html.replace('<!--STYLE-->', () => `<style>\n${css}</style>`)
   .replace('<!--SCRIPT-->', () => `<script>\n(function () {\n${js.replace(/<\/script/gi, '<\\/script')}\n})();\n</script>`);
 if (/#ff4655/i.test(html)) throw new Error('forbidden colour #ff4655 found');
+// The game is called Dragon Packs; none of its earlier names may show up anywhere in the page.
+for (const [re, what] of [[/wyrmhoard/i, 'Wyrmhoard'], [/WYRM/, 'WYRM'], [/spark ?vault/i, 'Sparkvault']]) if (re.test(html)) throw new Error(`old name ${what} found in the page`);
 await writeFile(resolve(here, 'public/games/mythic-armies.html'), html);
 console.log(`public/games/mythic-armies.html ${Math.round(Buffer.byteLength(html) / 1024)} KB from ${files.length} scripts`);
