@@ -62,7 +62,7 @@ export function makeShots(renderer, tl) {
     },
     "van"(lt, s, t) {   // the title; the house in the fog from the back of the van, one window lit upstairs
       G.root.visible = false; M.root.visible = false; const k = ease(clamp(lt / s.dur));
-      const r = inGame(t, (c) => { place(c, V(-30, 1.55, 2.6), V(-30, 1.5, 1.4), k, V(-30, 2.6, -14), V(-30, 3.6, -14), 58); hand(c, 0.006, t); holding(H.sbox, c, -0.3, -0.25, -0.6, 0.3); H.sbox.position.set(-30.7, 1.2, 2.1); H.sbox.rotation.set(0, 0.6, 0); H.emf.visible = H.thermo.visible = false; }, { torch: 0.4, moonK: 0 });
+      const r = inGame(t, (c) => { place(c, V(-30, 1.55, 2.6), V(-30, 1.5, 1.4), k, V(-30, 2.6, -14), V(-30, 3.6, -14), 58); hand(c, 0.006, t); holding(H.sbox, c, -0.3, -0.25, -0.6, 0.3); H.sbox.position.set(-30.7, 1.2, 2.1); H.sbox.rotation.set(0, 0.6, 0); H.emf.visible = H.thermo.visible = false; }, { torch: 0.4, moonK: 0, fog: 0.035 });
       return { set: r, fx: { vignette: 0.85, gray: 0.5, black: lt < s.lead ? 1 : 0 }, state: lt < s.lead ? { slams: [{ text: "DEAD AIR", t: s.t0 + 0.04, until: s.t0 + s.lead, color: "#d8e8dc", y: 900, px: 180, font: "Creepster" }] } : {} };
     },
     "tools"(lt, s, t) {   // the EMF reader climbs to five; the thermometer drops below zero; the spirit box crackles
@@ -93,9 +93,9 @@ export function makeShots(renderer, tl) {
       const n8 = s.L("n08") - 0.2, buzz = lt > 0.3; seat(lt, { lean: 0.3, fear: lt > n8 ? 0.8 : 0.2, noBlink: lt > n8 }); bed.update(lt, { screenTex: gameRT.texture, lampOn: 0, led: 1, room: 0.3 });
       phone.visible = true; const MSG = { me: false, text: "sorry my internet died 😭 i've been gone like 10 min", time: "2:14" };
       ui.draw({ mode: "lock", clock: "2:14", notif: { title: "Maya", body: MSG.text, sub: "now", k: clamp((lt - 0.4) / 0.3) }, t }); phone.userData.set({ bright: buzz ? 1 : 0.05 });
-      if (lt < n8) { phone.position.set(0.42, 0.81, -1.35); phone.rotation.set(-Math.PI / 2 + 0.25, 0, Math.sin(t * 60) * (lt < 1.2 ? 0.03 : 0)); const k = ease(clamp(lt / n8));
-        place(bed.camera, V(0.44, 1.12, -1.08), V(0.43, 1.02, -1.18), k, V(0.42, 0.8, -1.35), V(0.42, 0.81, -1.35), 36); }   // the phone on the desk
-      else { phone.position.set(0.42, 0.81, -1.35); const h = bed.jay.J.head.getWorldPosition(V(0, 0, 0)), k = ease(clamp((lt - n8) / (s.dur - n8))); place(bed.camera, V(h.x + 0.1, h.y, h.z - 1.2), V(h.x + 0.06, h.y, h.z - 0.95), k, V(h.x, h.y - 0.05, h.z), V(h.x, h.y - 0.04, h.z), 46); }   // his face
+      if (lt < n8) { phone.position.set(-0.55, 0.81, -1.3); phone.rotation.set(-Math.PI / 2 + 0.25, 0, Math.sin(t * 60) * (lt < 1.2 ? 0.03 : 0)); const k = ease(clamp(lt / n8));
+        place(bed.camera, V(-0.53, 1.12, -1.03), V(-0.54, 1.02, -1.13), k, V(-0.55, 0.8, -1.3), V(-0.55, 0.81, -1.3), 36); }   // the phone on the desk
+      else { phone.position.set(-0.55, 0.81, -1.3); const h = bed.jay.J.head.getWorldPosition(V(0, 0, 0)), k = ease(clamp((lt - n8) / (s.dur - n8))); place(bed.camera, V(h.x + 0.1, h.y, h.z - 1.2), V(h.x + 0.06, h.y, h.z - 0.95), k, V(h.x, h.y - 0.05, h.z), V(h.x, h.y - 0.04, h.z), 46); }   // his face
       hand(bed.camera, 0.002, t);
       return { set: bed, fx: { vignette: 0.85 }, state: { chat: { title: "MESSAGES  ·  2:14 AM", y: 300, items: [{ name: "Maya", text: "sorry my internet died 😭", t: s.t0 + 0.5, color: "#c9a2ff" }, { name: "Maya", text: "been gone like 10 min", t: s.t0 + 0.9, color: "#c9a2ff" }] } } };
     },

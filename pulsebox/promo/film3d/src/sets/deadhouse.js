@@ -65,7 +65,7 @@ export function createDeadHouse() {
   const upWin = O.children[O.children.length - 1];
   plane(1.2, 2.2, winM, 0, 1.1, -12.49, 0, 0, O); box(10, 0.15, 2, std({ color: 0x241e18 }), 0, 0.6, -11.6, O);
   const tree = new THREE.Group(); tree.position.set(-6.5, 0, -10); O.add(tree); { const tm = std({ color: 0x121010 }); box(0.35, 6, 0.35, tm, 0, 3, 0, tree); for (let i = 0; i < 6; i++) { const br = box(0.1, 2.4, 0.1, tm, 0, 4 + i * 0.35, 0, tree); br.rotation.z = (i % 2 ? 1 : -1) * (0.7 + i * 0.1); br.position.x += (i % 2 ? 1 : -1) * 0.8; } }
-  const moonO = new THREE.DirectionalLight(0x7088c0, 0.55); moonO.position.set(10, 20, 10); moonO.target.position.set(-30, 0, -14); scene.add(moonO, moonO.target);
+  const moonO = new THREE.DirectionalLight(0x7088c0, 1.1); moonO.position.set(10, 20, 10); moonO.target.position.set(-30, 0, -14); scene.add(moonO, moonO.target);
   const van = new THREE.Group(); van.position.set(-30, 0, 2); scene.add(van);   // the van's back doors and shelf around the camera
   { const vm = std({ color: 0x1a1c20, metalness: 0.4, roughness: 0.5 }); box(0.08, 2.0, 1.8, vm, -1.0, 1.4, 0, van); box(0.08, 2.0, 1.8, vm, 1.0, 1.4, 0, van); box(2.1, 0.08, 1.8, vm, 0, 2.4, 0, van); box(2.1, 0.08, 1.8, vm, 0, 0.42, 0, van);
     const shelf = box(0.5, 0.04, 1.4, std({ color: 0x2a2a2a }), -0.72, 1.1, 0.1, van); void shelf;
@@ -88,7 +88,8 @@ export function createDeadHouse() {
   return {
     scene, camera, R, bed, emf, thermo, sbox, upGlow, upWin, bloom: { strength: 0.4, radius: 0.4, threshold: 0.9 }, HH, BH,
     // torch: flashlight 0..1; bulbs: 0 off .. 1 on, flicker: 0..1 (it's hunting); emfLevel 0..5; temp; boxText/boxK; mayaGlow: her light at the top of the stairs
-    update(t, { torch: tb = 1, bulbs: bon = 0, flicker = 0, emfLevel = 0, temp = 12, boxText = "", boxK = 0, mayaGlow = 0, moonK = 1 } = {}) {
+    update(t, { torch: tb = 1, bulbs: bon = 0, flicker = 0, emfLevel = 0, temp = 12, boxText = "", boxK = 0, mayaGlow = 0, moonK = 1, fog = 0.14 } = {}) {
+      scene.fog.density = fog;
       torch.position.copy(camera.position).add(new THREE.Vector3(-0.14, -0.02, 0.05).applyQuaternion(camera.quaternion)); camera.getWorldDirection(fwd); torch.target.position.copy(camera.position).addScaledVector(fwd, 5); torch.intensity = 40 * tb;
       bulbs.forEach((B, i) => { const fl = flicker > 0 ? ((Math.sin(t * 43 + i * 7) + Math.sin(t * 17.3 + i * 3) * 0.9 + Math.sin(t * 5.1)) > 0.6 ? 1 : 0.02) : 1; const k = bon * fl; B.b.material.emissiveIntensity = k * 2.2; B.l.intensity = k * 3.2; B.b.position.x = Math.sin(t * 1.3 + i) * 0.02; });
       emf.userData.leds.forEach((m, i) => m.material.color.set(i < emfLevel ? m.userData.on : 0x151515)); thermoD.draw(temp); boxD.draw(boxText, boxK);
