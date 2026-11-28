@@ -10,7 +10,7 @@ DIR=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$DIR/../../.." && pwd); WT=${WT:-
 PPG2=e44bbc713c8ca2c1573ae7f68eb31ced91a00156   # Paper Plane Glide 2 page and media
 REV=fc50f2886a71bcdc8fd7ed762a53d697555f4806    # Cluck Launch 1 and 2, Paper Plane Glide visual revamp
 DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
-LM=184b30d    # Legend Maker: delete legends from the Hall of Fame
+LM=bccbebe    # Legend Maker: delete legends, new reel (part A), past 99 and Prestige (part B)
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
 cd "$WT/pulsebox"
@@ -60,6 +60,7 @@ p='public/games-added.json'; d=json.loads(open(p).read())
 d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00'})
 open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
+python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
 REV=$REV DP=$DP PPG2=$PPG2 python3 - <<'EOF'
