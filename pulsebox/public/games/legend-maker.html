@@ -84,6 +84,7 @@ const GAME = {
     'THE REEL: tap as it slows to NUDGE it one name on. Land a LUCK tile and it spins again at 2× luck, then maybe 4×, 8×... Pros from the same club give chemistry. Gamble a pull on DOUBLE OR NOTHING, and watch for Mystery, Twin and Wild Card pulls.',
     'CAREER: choose what to drill at camp, then play the big moments: stop the bar, aim the shot, nail the combo, win the battle. The finals come down to one clutch moment.',
     'ARENA: publish your legend and duel other real players\' legends, stat against stat. Climb the Legends Ladder, and fill your Hall of Fame.',
+    'PAST 99: chemistry and Double or Nothing can push ratings past 99, up to 105 (MYTHIC, TITAN, BEYOND). In the Hall of Fame, PRESTIGE a legend for another career with +1 on everything (five times), and take legends over 99 up the BEYOND LADDER.',
     'EVERY DAY: open your free pack, keep the streak going, level up the Legend Pass for Golden Spins and card frames, and collect all 40 Legend cards that turn up on the reel.',
   ],
   skins: [{ name: 'No extras', price: 0, k: 'none' }, { name: 'Headband', price: 25, k: 'band' }, { name: 'Shades', price: 60, k: 'shades' }, { name: 'Gold Chain', price: 100, k: 'chain' }, { name: 'Captain Armband', price: 150, k: 'arm' }, { name: 'Champion Crown', price: 240, k: 'crown' }, { name: 'Legend Aura', price: 380, k: 'aura' }],
@@ -136,7 +137,7 @@ const GAME = {
 
   /* ---------- the pros on the reel: made-up players with one or two things they are great at ---------- */
   // six sport ratings, then two X-FACTOR slots every sport shares: CLUTCH (big moments and the finals) and STAMINA (a longer, healthier career)
-  const XF = ['Clutch', 'Stamina'], NS = 8, atOf = sp => [...SPORTS[sp].at, ...XF], wOf = (sp, i) => SPORTS[sp].w[i] ?? .6;
+  const XF = ['Clutch', 'Stamina'], NS = 8, MAXR = 105, atOf = sp => [...SPORTS[sp].at, ...XF], wOf = (sp, i) => SPORTS[sp].w[i] ?? .6;
   const xv = (v, i) => (v && v[i]) || 60;
   // luck: a pro off a 2x LUCK reel is the best of two, 4x the best of four, and so on, and the 98 and 99 chances grow with it
   function makePro(sp, luck = 1) {
@@ -157,8 +158,8 @@ const GAME = {
     build = { slots: Array(NS).fill(null), rerolls: 3, spins: 0, pro: null, name: L.lastName || pick(FN) + ' ' + pick(LN), vs: null, look: { ...L.look }, trait: null, step: 'look', luck: 1, hot: 0 };
     mode = 'create'; reel = null;
   }
-  const ROW = 58, TIER_R = { 'BRONZE': 0, 'SILVER': 1, 'GOLD': 2, 'WILD CARD': 2, 'TWIN PULL': 2, 'MYSTERY PRO': 2, 'STAR': 3, 'ICON PULL': 4, 'GOAT PULL': 5, 'LEGEND CARD': 5 };
-  const tierOf = m => m >= 99 ? ['GOAT PULL', '#ffffff'] : m >= 98 ? ['ICON PULL', '#ffd23f'] : m >= 93 ? ['STAR', '#ff5fa2'] : m >= 86 ? ['GOLD', '#ffb02e'] : m >= 78 ? ['SILVER', '#cfd8e0'] : ['BRONZE', '#c8864a'];
+  const ROW = 58, TIER_R = { 'BRONZE': 0, 'SILVER': 1, 'GOLD': 2, 'WILD CARD': 2, 'TWIN PULL': 2, 'MYSTERY PRO': 2, 'STAR': 3, 'ICON PULL': 4, 'GOAT PULL': 5, 'LEGEND CARD': 5, 'MYTHIC PULL': 6 };
+  const tierOf = m => m >= 100 ? ['MYTHIC PULL', '#7dfcff'] : m >= 99 ? ['GOAT PULL', '#ffffff'] : m >= 98 ? ['ICON PULL', '#ffd23f'] : m >= 93 ? ['STAR', '#ff5fa2'] : m >= 86 ? ['GOLD', '#ffb02e'] : m >= 78 ? ['SILVER', '#cfd8e0'] : ['BRONZE', '#c8864a'];
   const rarity = p => { if (p.legend) return ['LEGEND CARD', '#c58cff']; if (p.mystery && !p.seen) return ['MYSTERY PRO', '#7dfcff']; if (p.wild) return ['WILD CARD', '#ff9a3d']; if (p.twin) return ['TWIN PULL', '#3ddc84']; return tierOf(Math.max(...p.r)); };
   const rankOf = p => p.legend ? 5 : TIER_R[tierOf(Math.max(...p.r))[0]];
   const special = () => !daily && !build.vs;
@@ -249,9 +250,9 @@ const GAME = {
     if (b === 0) { S.lean.forEach(i => v[i] += 3); S.power.forEach(i => v[i] -= 2); }
     if (b === 2) { S.power.forEach(i => v[i] += 3); S.lean.forEach(i => v[i] -= 2); }
     if (b === 1) { v[S.lean[0]] += 1; v[S.power[0]] += 1; }
-    return v.map((x, i) => Math.min(99, clamp(x, 30, Math.max(97, build.slots[i] ? build.slots[i].v : 0)) + ch[i]));
+    return v.map((x, i) => Math.min(MAXR, clamp(x, 30, Math.max(97, build.slots[i] ? build.slots[i].v : 0)) + ch[i]));
   }
-  const draftV = () => { const ch = chem(build.slots); return build.slots.map((s, i) => s ? Math.min(99, s.v + ch[i]) : 0); };
+  const draftV = () => { const ch = chem(build.slots); return build.slots.map((s, i) => s ? Math.min(MAXR, s.v + ch[i]) : 0); };
   const ovr = () => wavg(build.slots.every(Boolean) && build.step !== 'draft' ? finalRatings() : draftV());
 
   /* ---------- mini-games: every big moment in the game is one of these. diff runs 0 (easy) to 1 (very hard) ---------- */
@@ -335,10 +336,10 @@ const GAME = {
   /* ---------- the career: every season is played, not picked ---------- */
   const durOf = v => sport === 'hoops' ? v[5] * .6 + v[3] * .4 : v[5];
   const ageCurve = (age, bloom) => bloom ? (age < 25 ? .78 + (age - 21) * .03 : age <= 33 ? 1 : 1 - (age - 33) * .04) : (age < 27 ? .82 + (age - 21) * .03 : age <= 30 ? 1 : 1 - (age - 30) * .045);
-  function startCareer() {
-    const v = finalRatings(), O = wavg(v), crng = daily ? seeded(dayNo() * 97 + O) : R0;
+  function startCareer(v0, pres) {
+    const v = v0 || finalRatings(), O = wavg(v), crng = daily ? seeded(dayNo() * 97 + O) : R0;
     career = { v, O, O0: O, peak: O, crng, cr: (a, b) => a + crng() * (b - a), seasons: [], aw: { mvp: 0, star: 0, champ: 0, dpoy: 0, fmvp: 0, skills: 0 }, injuries: 0, legacy: 0, age: 21, fit: 1,
-      team: .3 + crng() * .3, club: pick(CLUBS), yrs: 0, extra: 0, phase: 'camp', t: 0, done: false, mg: null, row: null, trait: build.trait, look: build.look, name: build.name, hl: [], fast: false };
+      team: .3 + crng() * .3, club: pick(CLUBS), yrs: 0, extra: 0, phase: 'camp', t: 0, done: false, mg: null, row: null, trait: build.trait, look: build.look, name: build.name, hl: [], fast: false, pres: pres ? pres.n : 0, presOf: pres ? pres.id : null };
     if (career.trait === 'leader') career.team += .12;
     career.maxS = Math.round(clamp(8 + (durOf(v) - 60) / 5 + career.cr(-2, 3), 6, 18)) + (career.trait === 'iron' ? 2 : 0) + Math.round(clamp((xv(v, 7) - 60) / 12, -2, 3));   // STAMINA: more seasons
     SAVE().lastName = build.name; SAVE().look = { ...build.look }; K.persist();
@@ -354,7 +355,7 @@ const GAME = {
   function campDone() {
     const c = career, M = c.mg, i = c.campI, old = c.age >= 31 ? .5 : c.age >= 28 ? .8 : 1;
     const gain = Math.round(M.score / 5 * 4.2 * (c.trait === 'gym' ? 1.6 : 1) * old * (c.boost ? 1.5 : 1)); c.boost = false;
-    const cap = c.v[i] >= 98 ? 99 : 97, pre = c.v[i]; c.v[i] = Math.min(cap, c.v[i] + gain);
+    const cap = Math.min(MAXR, Math.max(c.v[i], (c.v[i] >= 98 ? 99 : 97) + (c.pres || 0))), pre = c.v[i]; c.v[i] = Math.min(cap, c.v[i] + gain);
     if (c.v[i] === 97 && pre + gain > 97 && M.score >= 4.5 && R0() < .1) { c.v[i] = 98; K.chime(784, [0, 4, 7, 12, 16, 19]); K.burst(640, 300, ['#ffd23f', '#fff'], 70, 600); K.shake(6); }
     c.campGain = { i, gain: c.v[i] - pre }; c.mg = null;
     c.O = wavg(c.v); c.peak = Math.max(c.peak, c.O);
@@ -453,12 +454,26 @@ const GAME = {
     if (c.phase === 'retire') retireChoice(false);
   }
 
+  /* ---------- PRESTIGE: a legend comes back for another career with +1 on every rating, up to five times ---------- */
+  const PRES_MAX = 5, presCost = n => 60 * (n + 1);
+  function startPrestige(rec) {
+    const n = (rec.pres || 0) + 1, cost = presCost(n - 1); if (!rec || n > PRES_MAX || daily) return;
+    if ((K.save.coins || 0) < cost) { msg = { t: `Prestige ${n} costs ${cost} coins. Keep playing to earn them!`, k: 0 }; K.sfx(160, .15, 'square', .06); return; }
+    K.save.coins -= cost; sport = rec.sport; daily = false; rng = R0;
+    const r = Array.from({ length: NS }, (_, i) => Math.min(MAXR, xv(rec.r, i) + 1));
+    build = { slots: r.map(v => ({ v, who: rec.name })), rerolls: 0, spins: NS, pro: null, name: rec.name, vs: null, look: { ...(rec.look || SAVE().look) }, trait: rec.trait, step: 'card', luck: 1, hot: 0 };
+    K.chime(523, [0, 4, 7, 12, 16, 19]); K.burst(640, 300, ['#ffd23f', '#fff', '#c58cff'], 90, 600); K.shake(8);
+    startCareer(r, { n, id: rec.id }); msg = { t: `★ PRESTIGE ${n}: ${rec.name} is back, +1 on every rating!`, k: 0 }; K.persist();
+  }
+
   /* ---------- the Legends Ladder: ten all-time greats ---------- */
   const NICK = ['The Wall', 'Ice Cold', 'The Professor', 'Air Mail', 'Big Ticket', 'The Machine', 'Sky Walker', 'Mr. Clutch', 'The Last Dynasty', 'THE G.O.A.T.'];
   const LOVR = [72, 75, 78, 81, 84, 87, 90, 93, 96, 99];
   function ladderOpps(sp) { const r = seeded(Object.keys(SPORTS).indexOf(sp) * 991 + 7); return NICK.map((n, i) => ({ nick: n, name: FN[Math.floor(r() * FN.length)] + ' ' + LN[Math.floor(r() * LN.length)], O: LOVR[i], club: CLUBS[Math.floor(r() * CLUBS.length)], look: { skin: Math.floor(r() * 6), hair: Math.floor(r() * 8), hc: Math.floor(r() * 6), c1: 11, c2: 2, build: Math.floor(r() * 3), num: 1 + Math.floor(r() * 98) } })); }
+  const NICKB = ['The Myth', 'Titan', 'The Eclipse', 'The Eternal', 'BEYOND'], BOVR = [100, 101, 102, 103, 105];
+  function beyondOpps(sp) { const r = seeded(Object.keys(SPORTS).indexOf(sp) * 577 + 31); return NICKB.map((n, i) => ({ nick: n, name: FN[Math.floor(r() * FN.length)] + ' ' + LN[Math.floor(r() * LN.length)], O: BOVR[i], club: CLUBS[Math.floor(r() * CLUBS.length)], look: { skin: Math.floor(r() * 6), hair: Math.floor(r() * 8), hc: Math.floor(r() * 6), c1: 8, c2: 2, build: Math.floor(r() * 3), num: 1 + Math.floor(r() * 98) } })); }
   let ladder = null, hofSel = -1, hofPick = false, lastRec = null, hofDel = -1, hofDelT = 0;
-  function startLadder(rec) { if (!rec) return; sport = rec.sport; ladder = { rec, opps: ladderOpps(rec.sport), rung: 0, over: false, duel: null, best: rec.ladder || 0 }; mode = 'ladder'; K.sfx(600, .06, 'triangle', .06); }
+  function startLadder(rec) { if (!rec) return; const bey = rec.O >= 100; sport = rec.sport; ladder = { rec, bey, key: bey ? 'beyond' : 'ladder', opps: bey ? beyondOpps(rec.sport) : ladderOpps(rec.sport), rung: 0, over: false, duel: null, best: (bey ? rec.beyond : rec.ladder) || 0 }; mode = 'ladder'; K.sfx(600, .06, 'triangle', .06); }
   const DUEL_TYPES = ['bar', 'aim', 'combo', 'power', 'mash'];
   function newDuelRound() { const D = ladder.duel, o = ladder.opps[ladder.rung], O = ladder.rec.O, type = DUEL_TYPES[(D.w + D.l + ladder.rung) % DUEL_TYPES.length]; D.mg = MG(type, clamp(.45 + (o.O - O) * .035 + ladder.rung * .02, .03, .97), { title: 'CLUTCH MOMENT', sub: `Win 2 of 3 against "${o.nick}".`, words: { perfect: 'PERFECT!', hit: 'YOURS!', miss: 'THEIRS!' } }); }
   function startDuel() { if (!ladder || ladder.over) return; ladder.duel = { w: 0, l: 0, mg: null, end: 0 }; newDuelRound(); mode = 'duel'; }
@@ -466,10 +481,11 @@ const GAME = {
     const L = ladder, D = L.duel, won = D.w >= 2, rec = L.rec;
     if (won) {
       L.rung++;
-      if (L.rung > (rec.ladder || 0)) { rec.ladder = L.rung; K.coin(L.rung >= 10 ? 25 : 2 + L.rung); gainXP(10 + L.rung * 4, 'Ladder'); }
-      if (L.rung >= 10) { rec.goat = true; L.over = 'goat'; msg = { t: `${rec.name} beat every all-time great!  +25 coins`, k: 0 }; K.chime(523, [0, 4, 7, 12, 16]); K.burst(640, 260, ['#ffd23f', '#fff', '#ff5fa2'], 80, 560); K.shake(10); }
+      const N = L.opps.length, top = L.bey ? 60 : 25;
+      if (L.rung > (rec[L.key] || 0)) { rec[L.key] = L.rung; K.coin(L.rung >= N ? top : (L.bey ? 8 : 2) + L.rung); gainXP((L.bey ? 30 : 10) + L.rung * 4, 'Ladder'); }
+      if (L.rung >= N) { if (L.bey) rec.titan = true; else rec.goat = true; L.over = 'goat'; msg = { t: L.bey ? `${rec.name} went BEYOND! Nobody is left.  +${top} coins` : `${rec.name} beat every all-time great!  +25 coins`, k: 0 }; K.chime(523, [0, 4, 7, 12, 16]); K.burst(640, 260, ['#ffd23f', '#fff', '#ff5fa2'], 80, 560); K.shake(10); }
     } else L.over = 'lost';
-    L.best = Math.max(L.best, rec.ladder || 0); K.persist(); L.duel = null; mode = 'ladder';
+    L.best = Math.max(L.best, rec[L.key] || 0); K.persist(); L.duel = null; mode = 'ladder';
   }
 
   /* ---------- the ARENA: other real players' legends, stat against stat ---------- */
@@ -531,6 +547,7 @@ const GAME = {
     const L = SAVE(), c = career; c.legacy = Math.round(c.legacy + c.O0 * 2); c.final = true; c.tier = TIERS.filter(x => c.legacy >= x[0]).pop();
     const rec = { id: Date.now().toString(36) + Math.floor(R0() * 1e4), name: c.name, sport, O: c.peak, legacy: c.legacy, tier: c.tier[1], aw: c.aw, daily, day: dayNo(), seasons: c.seasons.length, ladder: 0,
       look: { ...c.look }, r: c.v.slice(), trait: c.trait, acc: K.save.skin || 0 }; lastRec = rec;
+    if (c.presOf) { const old = L.hof.find(h => h.id === c.presOf); rec.pres = c.pres; if (old) { for (const k of ['arenaId', 'rating', 'w', 'l', 'pub', 'goat', 'ladder', 'beyond', 'titan']) if (old[k] != null) rec[k] = old[k]; rec.O = Math.max(rec.O, old.O); L.hof = L.hof.filter(h => h !== old); } }
     L.builds = (L.builds || 0) + 1; L.hof.push(rec); L.hof.sort((a, b) => b.legacy - a.legacy); L.hof = L.hof.slice(0, 20);
     L.best[sport] = Math.max(L.best[sport] || 0, c.legacy); if (daily) L.daily[sport + dayNo()] = Math.max(L.daily[sport + dayNo()] || 0, c.legacy);
     rec.fr = META().frame; questCheck(rec); K.add(c.legacy); K.coin(Math.round(c.legacy / 80)); gainXP(50 + c.legacy / 3, 'Career'); K.persist();
@@ -605,7 +622,7 @@ const GAME = {
     const L0 = build.luck; build.luck = 1; build.pro = res; res.luckWas = L0 > 1 ? L0 : 0;
     if (r.don) {   // double or nothing settles
       const win = rankOf(res) >= build.donFrom; res.don = true;
-      if (win) { res.r = res.r.map(v => Math.min(99, v + 2)); res.donWin = true; build.donFx = { t0: t, win: 1 }; K.chime(659, [0, 4, 7, 12, 16]); K.burst(835, 260, ['#3ddc84', '#ffd23f', '#fff'], 70, 600); K.shake(6); }
+      if (win) { res.r = res.r.map(v => Math.min(101, v + 2)); res.donWin = true; build.donFx = { t0: t, win: 1 }; K.chime(659, [0, 4, 7, 12, 16]); K.burst(835, 260, ['#3ddc84', '#ffd23f', '#fff'], 70, 600); K.shake(6); }
       else { build.donFx = { t0: t, win: 0 }; K.sfx(160, .5, 'sawtooth', .07, -60); K.shake(8); }
     }
     const rk = rankOf(res); build.hot = rk >= 3 ? build.hot + 1 : 0;
@@ -854,8 +871,9 @@ const GAME = {
   }
   // the trading card: the thing you made, to be proud of
   // card finishes by overall: bronze, silver, gold, star, and a moving rainbow ICON finish for 95+
-  const QUAL = { bronze: ['#6a3a1a', '#c8864a', '#f4c898', 'BRONZE'], silver: ['#5a6470', '#cfd8e0', '#ffffff', 'SILVER'], gold: ['#8a6208', '#ffd23f', '#fff4b0', 'GOLD'], star: ['#8a2058', '#ff5fa2', '#ffd0e8', 'STAR'], icon: ['#3a1a6a', '#ffffff', '#ffffff', 'ICON'] };
-  const qualOf = O => O >= 95 ? 'icon' : O >= 89 ? 'star' : O >= 82 ? 'gold' : O >= 72 ? 'silver' : 'bronze';
+  const QUAL = { bronze: ['#6a3a1a', '#c8864a', '#f4c898', 'BRONZE'], silver: ['#5a6470', '#cfd8e0', '#ffffff', 'SILVER'], gold: ['#8a6208', '#ffd23f', '#fff4b0', 'GOLD'], star: ['#8a2058', '#ff5fa2', '#ffd0e8', 'STAR'], icon: ['#3a1a6a', '#ffffff', '#ffffff', 'ICON'], mythic: ['#0a3a44', '#7dfcff', '#e0feff', 'MYTHIC'], titan: ['#2a0a4a', '#c58cff', '#f0d0ff', 'TITAN'], beyond: ['#1a1200', '#ffd23f', '#ffffff', 'BEYOND'] };
+  const HI = q => q === 'icon' || q === 'mythic' || q === 'titan' || q === 'beyond';
+  const qualOf = O => O >= 105 ? 'beyond' : O >= 102 ? 'titan' : O >= 100 ? 'mythic' : O >= 95 ? 'icon' : O >= 89 ? 'star' : O >= 82 ? 'gold' : O >= 72 ? 'silver' : 'bronze';
   function frameGrad(g, q, w, h, ph = 0) {
     const Q = QUAL[q], gr = g.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
     if (FRAMES[q]) { const C = FRAMES[q][1], s0 = (t * .25 + ph * .2) % 1; [0, .25, .5, .75, 1].forEach((k, i) => gr.addColorStop(k, C[(i + Math.floor(s0 * 3)) % 3])); return gr; }
@@ -875,13 +893,13 @@ const GAME = {
     g.save(); g.beginPath(); g.roundRect(-w / 2 + 9, -h / 2 + 9, w - 18, h - 18, 15); g.clip();
     // team stripes and light rays behind the player
     g.globalAlpha = .22; g.fillStyle = tc; for (let k = -6; k < 8; k++) { g.beginPath(); g.moveTo(-w / 2 + k * 46, -h / 2); g.lineTo(-w / 2 + k * 46 + 22, -h / 2); g.lineTo(-w / 2 + k * 46 + 22 - 160, h / 2); g.lineTo(-w / 2 + k * 46 - 160, h / 2); g.fill(); } g.globalAlpha = 1;
-    if (q0 === 'star' || q0 === 'icon' || q0 === 'gold' || q !== q0) { g.save(); g.translate(0, -70); g.rotate(t * .25); for (let k = 0; k < 14; k++) { g.rotate(TAU / 14); g.fillStyle = q === 'icon' ? `hsla(${(t * 90 + k * 26) % 360},100%,70%,.16)` : Q[1] + '22'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-14, -260); g.lineTo(14, -260); g.fill(); } g.restore(); }
+    if (q0 === 'star' || HI(q0) || q0 === 'gold' || q !== q0) { g.save(); g.translate(0, -70); g.rotate(t * .25); for (let k = 0; k < 14; k++) { g.rotate(TAU / 14); g.fillStyle = q === 'icon' ? `hsla(${(t * 90 + k * 26) % 360},100%,70%,.16)` : Q[1] + '22'; g.beginPath(); g.moveTo(0, 0); g.lineTo(-14, -260); g.lineTo(14, -260); g.fill(); } g.restore(); }
     const halo = g.createRadialGradient(0, -70, 10, 0, -70, 150); halo.addColorStop(0, tc + 'aa'); halo.addColorStop(1, tc + '00'); g.fillStyle = halo; g.fillRect(-w / 2, -h / 2, w, h);
     athlete(g, rec.sport, 12, -54, 1.05, L, { acc: accKey(rec) });
     // the foil sweep, stronger on rarer cards
-    const sw = ((t * .35 + (opt.ph || 0)) % 1.6) - .3, fg = g.createLinearGradient(-w / 2 + sw * w * 1.6 - 70, -h / 2, -w / 2 + sw * w * 1.6 + 70, h / 2), fa = q0 === 'icon' || q !== q0 ? .32 : q0 === 'star' ? .24 : q0 === 'gold' ? .18 : .12;
+    const sw = ((t * .35 + (opt.ph || 0)) % 1.6) - .3, fg = g.createLinearGradient(-w / 2 + sw * w * 1.6 - 70, -h / 2, -w / 2 + sw * w * 1.6 + 70, h / 2), fa = HI(q0) || q !== q0 ? .32 : q0 === 'star' ? .24 : q0 === 'gold' ? .18 : .12;
     fg.addColorStop(0, 'rgba(255,255,255,0)'); fg.addColorStop(.5, `rgba(255,255,255,${fa})`); fg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = fg; g.fillRect(-w / 2, -h / 2, w, h);
-    if (q0 === 'icon' || q0 === 'star' || q !== q0) for (let k = 0; k < 10; k++) { const a = (t * .6 + k * .37) % 1, sx = Math.sin(k * 91.7) * 110, sy = -150 + ((k * 53) % 240) - a * 30; g.globalAlpha = Math.sin(a * Math.PI); g.fillStyle = '#fff'; g.fillRect(sx - 1, sy - 4, 2, 8); g.fillRect(sx - 4, sy - 1, 8, 2); g.globalAlpha = 1; }
+    if (HI(q0) || q0 === 'star' || q !== q0) for (let k = 0; k < 10; k++) { const a = (t * .6 + k * .37) % 1, sx = Math.sin(k * 91.7) * 110, sy = -150 + ((k * 53) % 240) - a * 30; g.globalAlpha = Math.sin(a * Math.PI); g.fillStyle = '#fff'; g.fillRect(sx - 1, sy - 4, 2, 8); g.fillRect(sx - 4, sy - 1, 8, 2); g.globalAlpha = 1; }
     g.restore();
     // overall badge: a shield in the card's metal
     g.fillStyle = frameGrad(g, q, 80, 90, (opt.ph || 0) + .5); g.beginPath(); g.moveTo(-w / 2 + 14, -h / 2 + 14); g.lineTo(-w / 2 + 94, -h / 2 + 14); g.lineTo(-w / 2 + 94, -h / 2 + 82); g.lineTo(-w / 2 + 54, -h / 2 + 104); g.lineTo(-w / 2 + 14, -h / 2 + 82); g.closePath(); g.fill();
@@ -890,6 +908,7 @@ const GAME = {
     if (L.num != null) tx(g, '#' + L.num, w / 2 - 36, -h / 2 + 34, d(30), '#fff');
     const tr = traitOf(rec.trait); if (tr) tx(g, tr.ic, w / 2 - 36, -h / 2 + 72, '24px system-ui', '#fff');
     // name plate in the team's colours, then the stats with bars
+    if (rec.pres) tx(g, '★'.repeat(rec.pres), 0, 28, d(22), '#ffd23f');
     const np = g.createLinearGradient(-w / 2, 0, w / 2, 0); np.addColorStop(0, tc); np.addColorStop(1, tc2); g.fillStyle = np; g.beginPath(); g.roundRect(-w / 2 + 12, 40, w - 24, 38, 9); g.fill();
     g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.roundRect(-w / 2 + 15, 43, w - 30, 32, 7); g.fill(); tx(g, rec.name.toUpperCase(), 0, 60, d(rec.name.length > 15 ? 24 : 30), '#fff');
     const r = rec.r || Array(6).fill(rec.O);
@@ -914,7 +933,7 @@ const GAME = {
     if (sub) tx(g, sub, b.x + b.w / 2, y + b.h / 2 + 22, f(15), tc);
   }
   function wrap(g, s, x, y, w, lh, c, al = 'left') { g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; let line = '', yy = y; for (const wd of s.split(' ')) { const tt = line ? line + ' ' + wd : wd; if (g.measureText(tt).width > w && line) { g.fillText(line, x, yy); line = wd; yy += lh; } else line = tt; } g.fillText(line, x, yy); return yy; }
-  const ratingC = v => v >= 99 ? `hsl(${(t * 220) % 360},100%,68%)` : v >= 98 ? (Math.floor(t * 6) % 2 ? '#fff6c0' : '#ffd23f') : v >= 95 ? '#ffd23f' : v >= 88 ? '#ff5fa2' : v >= 80 ? '#3ddc84' : v >= 70 ? '#29e0ff' : v >= 60 ? '#cfd8e0' : '#8a95ab';
+  const ratingC = v => v >= 105 ? (Math.floor(t * 10) % 2 ? '#ffffff' : `hsl(${(t * 500) % 360},100%,60%)`) : v >= 102 ? (Math.floor(t * 4) % 2 ? '#c58cff' : '#ff5fa2') : v >= 100 ? (Math.floor(t * 4) % 2 ? '#7dfcff' : '#e0feff') : v >= 99 ? `hsl(${(t * 220) % 360},100%,68%)` : v >= 98 ? (Math.floor(t * 6) % 2 ? '#fff6c0' : '#ffd23f') : v >= 95 ? '#ffd23f' : v >= 88 ? '#ff5fa2' : v >= 80 ? '#3ddc84' : v >= 70 ? '#29e0ff' : v >= 60 ? '#cfd8e0' : '#8a95ab';
   function dim(g, a = .62) { const v = K.view; g.fillStyle = `rgba(4,8,18,${a})`; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
 
   function drawHome(g) {
@@ -1006,7 +1025,7 @@ const GAME = {
       rr(g, b.x, b.y, b.w, b.h, 12, s ? (xf ? '#132a36' : '#1f2a46') : can ? (hover === 'slot' + i ? '#3a4a20' : '#26301e') : '#161e34', can ? (hover === 'slot' + i ? '#ffd23f' : 'rgba(255,210,63,.5)') : xf ? 'rgba(125,252,255,.25)' : 'rgba(255,255,255,.1)', 2);
       tx(g, a.toUpperCase(), b.x + 18, b.y + 20, d(23), xf ? '#bff8ff' : '#eef1f8', 'left');
       const pop = build.revealM && build.revealM.i === i ? Math.max(0, 1 - (t - build.revealM.t0) / .6) : 0;
-      if (s) { tx(g, (ch[i] ? `⚡+${ch[i]} ${s.club} · ` : 'from ') + s.who, b.x + 18, b.y + 43, f(12, 800), ch[i] ? '#7dfcff' : '#9fb0d0', 'left'); g.save(); g.translate(b.x + b.w - 44, b.y + 30); g.scale(1 + pop * .8, 1 + pop * .8); tx(g, String(Math.min(99, s.v + ch[i])), 0, 0, d(40), ratingC(s.v + ch[i])); g.restore(); }
+      if (s) { tx(g, (ch[i] ? `⚡+${ch[i]} ${s.club} · ` : 'from ') + s.who, b.x + 18, b.y + 43, f(12, 800), ch[i] ? '#7dfcff' : '#9fb0d0', 'left'); g.save(); g.translate(b.x + b.w - 44, b.y + 30); g.scale(1 + pop * .8, 1 + pop * .8); tx(g, String(Math.min(MAXR, s.v + ch[i])), 0, 0, d(40), ratingC(s.v + ch[i])); g.restore(); }
       else if (can) { tx(g, hide ? 'tap to take ?' : `tap to take ${p0.r[i]}`, b.x + 18, b.y + 43, f(12, 800), '#ffd23f', 'left'); tx(g, hide ? '?' : String(p0.r[i]), b.x + b.w - 44, b.y + 30, d(40), 'rgba(255,255,255,.35)'); }
       else tx(g, xf ? (i === 6 ? 'big moments and the finals' : 'longer career, fewer injuries') : 'empty', b.x + 18, b.y + 43, f(12, 700), '#5a6a8a', 'left');
     });
@@ -1066,7 +1085,7 @@ const GAME = {
     }
     panel(g, 40, 612, 360, 92, 'rgba(255,255,255,.1)', 14);
     tx(g, 'OVERALL', 64, 640, d(24), '#9fb0d0', 'left'); const filled = build.slots.filter(Boolean).length;
-    tx(g, filled ? String(ovr()) : '--', 380, 656, d(64), filled ? ratingC(ovr()) : '#5a6a8a', 'right'); tx(g, `${filled}/${NS} slots${filled ? ` · ${Math.max(0, 99 - ovr())} to the GOAT (99)` : ''}`, 64, 676, f(15), '#9fb0d0', 'left');
+    tx(g, filled ? String(ovr()) : '--', 380, 656, d(64), filled ? ratingC(ovr()) : '#5a6a8a', 'right'); tx(g, `${filled}/${NS} slots${filled ? (ovr() >= 99 ? (ovr() >= MAXR ? ' · BEYOND: MAXED OUT' : ` · ${MAXR - ovr()} to BEYOND (105)`) : ` · ${99 - ovr()} to the GOAT (99)`) : ''}`, 64, 676, f(15), '#9fb0d0', 'left');
     if (build.vs) { const V = build.vs; rr(g, 1056, 590, 168, 96, 14, '#2a1430', '#ff5fa2', 2); tx(g, 'CPU RIVAL', 1140, 610, d(22), '#ff5fa2'); tx(g, String(cpuOvr()), 1140, 644, d(40), '#fff'); tx(g, `${V.cpu.filter(Boolean).length}/${NS} · clock ${p0 && mode === 'create' ? Math.ceil(Math.max(0, V.clock)) : '-'}`, 1140, 672, f(13), '#ffb0d8'); }
     if (mode === 'create' && !build.vs && !daily) { const M = META(), canG = M.tok.gold > 0 && !p0 && !reel && !build.gold && !build.slots.every(Boolean);
       button(g, 'tokgold', { x: 1060, y: 598, w: 180, h: 48 }, build.gold ? 'GOLDEN SPIN ON' : `GOLDEN SPIN ×${M.tok.gold}`, build.gold ? '#ffd23f' : canG ? '#3a3010' : '#141a2a', null, build.gold ? '#141414' : canG ? '#ffd23f' : '#5a6a8a');
@@ -1413,11 +1432,11 @@ const GAME = {
     rr(g, b.x, b.y, b.w, b.h, 16, sel ? '#26345e' : hv ? '#1f2a4c' : '#162038', sel ? '#ffd23f' : T[2], sel ? 4 : 3);
     g.save(); g.beginPath(); g.roundRect(b.x, b.y, 96, b.h, [16, 0, 0, 16]); g.clip(); g.fillStyle = S.c + '33'; g.fillRect(b.x, b.y, 96, b.h); athlete(g, r.sport, b.x + 46, b.y + 62, .48, r.look || S.c, { acc: accKey(r) }); g.restore();
     tx(g, r.name.length > 15 ? r.name.split(' ')[1] || r.name : r.name, b.x + 106, b.y + 22, f(17, 900), '#fff', 'left');
-    tx(g, S.name + (r.daily ? ' · DAILY' : ''), b.x + 106, b.y + 44, f(12, 900), S.c, 'left');
+    tx(g, S.name + (r.daily ? ' · DAILY' : ''), b.x + 106, b.y + 44, f(12, 900), S.c, 'left'); if (r.pres) tx(g, '★'.repeat(r.pres), b.x + b.w - 14, b.y + 44, f(14, 900), '#ffd23f', 'right');
     tx(g, r.tier.toUpperCase(), b.x + 106, b.y + 68, d(22), T[2], 'left');
     tx(g, `${r.O} OVR · ${r.legacy}`, b.x + 106, b.y + 92, f(14, 800), '#cfd8e0', 'left');
     tx(g, r.rating ? `⚔ ${r.rating} · ${r.w || 0}-${r.l || 0}` : `💍${r.aw.champ || 0}  🏆${r.aw.mvp || 0}`, b.x + 106, b.y + 116, f(14, 800), r.rating ? '#ff8ac8' : '#ffd23f', 'left');
-    if (r.goat) tx(g, '👑', b.x + b.w - 24, b.y + 24, '26px system-ui', '#fff'); else if (r.ladder) tx(g, `▲${r.ladder}/10`, b.x + b.w - 14, b.y + 22, f(13, 900), '#ff5fa2', 'right');
+    if (r.titan) tx(g, '♾️', b.x + b.w - 24, b.y + 24, '26px system-ui', '#fff'); else if (r.goat) tx(g, '👑', b.x + b.w - 24, b.y + 24, '26px system-ui', '#fff'); else if (r.ladder) tx(g, `▲${r.ladder}/10`, b.x + b.w - 14, b.y + 22, f(13, 900), '#ff5fa2', 'right');
   }
   function drawHof(g) {
     const L = SAVE(), title = hofPick === 'arena' ? 'PICK A LEGEND FOR THE ARENA' : hofPick ? 'PICK A LEGEND' : 'YOUR HALL OF FAME';
@@ -1426,29 +1445,34 @@ const GAME = {
     if (!L.hof.length) tx(g, 'Nobody yet. Go create someone.', 640, 330, f(24), '#9fb0d0');
     L.hof.slice(0, 12).forEach((r, i) => { const b = { x: 60 + (i % 4) * 295, y: 112 + Math.floor(i / 4) * 160, w: 275, h: 140 }; B['card' + i] = b; legendCard(g, r, b, hofSel === i, hover === 'card' + i); });
     const sel = L.hof[hofSel], nm = sel ? (sel.name.split(' ')[1] || sel.name).toUpperCase() : '';
-    if (hofPick !== true) button(g, 'arenago', { x: 160, y: 610, w: 340, h: 80 }, sel ? 'ARENA WITH ' + nm : 'PICK A LEGEND', sel ? '#ff5fa2' : '#2a2a3e', sel ? (sel.rating ? `Rating ${sel.rating} · ${sel.w || 0}-${sel.l || 0}` : 'Duel real players') : 'Tap a card above', sel ? '#141414' : '#7a8aa8');
-    if (hofPick !== 'arena') button(g, 'ladgo', { x: 520, y: 610, w: 340, h: 80 }, sel ? `LADDER WITH ${nm}` : 'PICK A LEGEND', sel ? '#29e0ff' : '#2a2a3e', sel ? `Best: ${sel.goat ? 'beat them all 👑' : (sel.ladder || 0) + '/10 rungs'}` : 'Tap a card above', sel ? '#141414' : '#7a8aa8');
-    button(g, 'home', { x: 880, y: 610, w: 220, h: 80 }, 'BACK', '#1f2a46', null, '#eef1f8');
+    const full = !hofPick, bey = sel && sel.O >= 100, ladSub = sel ? (bey ? `Beyond: ${sel.titan ? 'beat them all ♾️' : (sel.beyond || 0) + '/5'}` : `Best: ${sel.goat ? 'beat them all 👑' : (sel.ladder || 0) + '/10 rungs'}`) : 'Tap a card above';
+    const AB = full ? { x: 40, y: 610, w: 270, h: 80 } : { x: 160, y: 610, w: 340, h: 80 }, LB = full ? { x: 320, y: 610, w: 270, h: 80 } : { x: 520, y: 610, w: 340, h: 80 };
+    if (hofPick !== true) button(g, 'arenago', AB, sel ? (full ? 'ARENA' : 'ARENA WITH ' + nm) : 'PICK A LEGEND', sel ? '#ff5fa2' : '#2a2a3e', sel ? (sel.rating ? `Rating ${sel.rating} · ${sel.w || 0}-${sel.l || 0}` : 'Duel real players') : 'Tap a card above', sel ? '#141414' : '#7a8aa8');
+    if (hofPick !== 'arena') button(g, 'ladgo', LB, sel ? (bey ? 'BEYOND LADDER' : full ? 'LADDER' : `LADDER WITH ${nm}`) : 'PICK A LEGEND', sel ? (bey ? '#c58cff' : '#29e0ff') : '#2a2a3e', ladSub, sel ? '#141414' : '#7a8aa8');
+    if (full) { const n = sel ? sel.pres || 0 : 0, ok = sel && n < PRES_MAX && !sel.daily, cost = presCost(n), can = ok && (K.save.coins || 0) >= cost;
+      button(g, 'prestige', { x: 600, y: 610, w: 270, h: 80 }, !sel ? 'PRESTIGE' : n >= PRES_MAX ? 'MAX PRESTIGE ★★★★★' : sel.daily ? 'NO PRESTIGE' : `PRESTIGE ★${n + 1}`, can ? '#ffd23f' : '#2a2a3e', !sel ? 'Tap a card above' : ok ? `${cost} coins · new career, +1 all` : sel.daily ? 'daily legends stay as they are' : 'this legend has done it all', can ? '#141414' : '#7a8aa8'); }
+    button(g, 'home', full ? { x: 880, y: 610, w: 190, h: 80 } : { x: 880, y: 610, w: 220, h: 80 }, 'BACK', '#1f2a46', null, '#eef1f8');
     // delete a legend: a second tap confirms, so nobody is lost by a slip
-    if (!hofPick && sel) { const sure = hofDel === hofSel && performance.now() - hofDelT < 4000; button(g, 'hofdel', { x: 1110, y: 610, w: 150, h: 80 }, sure ? 'TAP AGAIN' : 'DELETE', sure ? '#ff4a4a' : '#3a1f2a', sure ? 'to delete ' + nm : nm, sure ? '#141414' : '#ff9a9a'); }
+    if (full && sel) { const sure = hofDel === hofSel && performance.now() - hofDelT < 4000; button(g, 'hofdel', { x: 1080, y: 610, w: 170, h: 80 }, sure ? 'TAP AGAIN' : 'DELETE', sure ? '#ff4a4a' : '#3a1f2a', sure ? 'to delete ' + nm : nm, sure ? '#141414' : '#ff9a9a'); }
   }
   function drawLadder(g) {
     const L = ladder, r = L.rec, S = SPORTS[r.sport];
-    tx(g, 'LEGENDS LADDER', 640, 46, d(56), '#29e0ff'); tx(g, `${S.name} · beat all ten all-time greats in clutch duels`, 640, 84, f(18, 700), '#9fb0d0');
+    const N = L.opps.length;
+    tx(g, L.bey ? 'BEYOND LADDER' : 'LEGENDS LADDER', 640, 46, d(56), L.bey ? `hsl(${(t * 120) % 360},100%,70%)` : '#29e0ff'); tx(g, L.bey ? `${S.name} · five greats past 99. Only legends over 99 get in.` : `${S.name} · beat all ten all-time greats in clutch duels`, 640, 84, f(18, 700), '#9fb0d0');
     legendCard(g, r, { x: 60, y: 130, w: 300, h: 140 }, false, false);
     panel(g, 60, 290, 300, 300, 'rgba(255,255,255,.1)', 16);
     tx(g, 'HOW IT WORKS', 210, 318, d(24), '#ffb02e');
-    g.font = f(15, 700); wrap(g, 'Each duel is best of three clutch moments, a different kind each round. The better your legend is than the opponent, the easier they are. Lose a duel and the climb is over. Coins for every new rung; beat rung 10 for the crown.', 82, 350, 256, 22, '#cfd8e0');
+    g.font = f(15, 700); wrap(g, 'Each duel is best of three clutch moments, a different kind each round. The better your legend is than the opponent, the easier they are. Lose a duel and the climb is over. Coins for every new rung; beat the top rung for the crown.', 82, 350, 256, 22, '#cfd8e0');
     L.opps.slice().reverse().forEach((o, j) => {
-      const i = 9 - j, y = 112 + j * 49, cur = i === L.rung && !L.over, beat = i < L.rung, b = { x: 400, y, w: 820, h: 42 };
+      const i = N - 1 - j, y = 112 + j * 49, cur = i === L.rung && !L.over, beat = i < L.rung, b = { x: 400, y, w: 820, h: 42 };
       rr(g, b.x, b.y, b.w, b.h, 10, cur ? '#3a2240' : beat ? '#1f3a2e' : '#141c30', cur ? '#ff5fa2' : beat ? '#3ddc84' : 'rgba(255,255,255,.08)', cur ? 3 : 2);
-      tx(g, String(i + 1), b.x + 26, y + 21, d(26), cur ? '#ff5fa2' : '#7a8aa8'); tx(g, `"${o.nick}"`, b.x + 60, y + 21, d(24), i === 9 ? '#ffd23f' : '#fff', 'left'); tx(g, o.name, b.x + 330, y + 21, f(15, 700), '#cfd8e0', 'left');
+      tx(g, String(i + 1), b.x + 26, y + 21, d(26), cur ? '#ff5fa2' : '#7a8aa8'); tx(g, `"${o.nick}"`, b.x + 60, y + 21, d(24), i === N - 1 ? '#ffd23f' : '#fff', 'left'); tx(g, o.name, b.x + 330, y + 21, f(15, 700), '#cfd8e0', 'left');
       tx(g, `${o.O} OVR`, b.x + 640, y + 21, d(24), ratingC(o.O)); tx(g, beat ? '✓ BEATEN' : cur ? 'NEXT' : '', b.x + b.w - 20, y + 21, f(14, 900), beat ? '#3ddc84' : '#ff5fa2', 'right');
     });
-    if (L.over === 'goat') { tx(g, '👑 THE GREATEST OF ALL TIME 👑', 810, 630, d(40), '#ffd23f'); button(g, 'home', { x: 980, y: 606, w: 240, h: 70 }, 'MENU', '#1f2a46', null, '#eef1f8'); return; }
-    if (L.over === 'lost') { tx(g, `Run over at rung ${L.rung + 1}. Best ever: ${L.best}/10.`, 640, 628, f(20, 900), '#ff8a8a'); button(g, 'ladretry', { x: 400, y: 652, w: 360, h: 60 }, 'CLIMB AGAIN', '#ff5fa2'); button(g, 'hof', { x: 780, y: 652, w: 220, h: 60 }, 'OTHER LEGEND', '#1f2a46', null, '#eef1f8'); button(g, 'home', { x: 1020, y: 652, w: 200, h: 60 }, 'MENU', '#1f2a46', null, '#eef1f8'); return; }
+    if (L.over === 'goat') { tx(g, L.bey ? '♾️ BEYOND EVERYONE ♾️' : '👑 THE GREATEST OF ALL TIME 👑', 810, 630, d(40), '#ffd23f'); button(g, 'home', { x: 980, y: 606, w: 240, h: 70 }, 'MENU', '#1f2a46', null, '#eef1f8'); return; }
+    if (L.over === 'lost') { tx(g, `Run over at rung ${L.rung + 1}. Best ever: ${L.best}/${N}.`, 640, 628, f(20, 900), '#ff8a8a'); button(g, 'ladretry', { x: 400, y: 652, w: 360, h: 60 }, 'CLIMB AGAIN', '#ff5fa2'); button(g, 'hof', { x: 780, y: 652, w: 220, h: 60 }, 'OTHER LEGEND', '#1f2a46', null, '#eef1f8'); button(g, 'home', { x: 1020, y: 652, w: 200, h: 60 }, 'MENU', '#1f2a46', null, '#eef1f8'); return; }
     const o = L.opps[L.rung];
-    button(g, 'duel', { x: 400, y: 616, w: 560, h: 84 }, `FACE "${o.nick.toUpperCase()}"`, '#ffd23f', `Rung ${L.rung + 1} of 10 · ${o.O} OVR vs your ${r.O}`);
+    button(g, 'duel', { x: 400, y: 616, w: 560, h: 84 }, `FACE "${o.nick.toUpperCase()}"`, '#ffd23f', `Rung ${L.rung + 1} of ${N} · ${o.O} OVR vs your ${r.O}`);
     button(g, 'home', { x: 980, y: 616, w: 240, h: 84 }, 'MENU', '#1f2a46', null, '#eef1f8');
   }
   function drawDuel(g) {
@@ -1616,6 +1640,7 @@ const GAME = {
       const gone = L.hof.splice(hofSel, 1)[0]; hofDel = -1; hofSel = L.hof.length ? Math.min(hofSel, L.hof.length - 1) : -1; K.persist();
       msg = { t: `${gone.name} has left your Hall of Fame.`, k: 0 }; K.sfx(180, .2, 'sawtooth', .05); return;
     }
+    if (k === 'prestige' && mode === 'hof' && L.hof[hofSel]) return startPrestige(L.hof[hofSel]);
     if (k === 'ladgo') { const rec = mode === 'verdict' ? lastRec : L.hof[hofSel]; if (rec) startLadder(rec); return; }
     if (k === 'arenago') { const rec = mode === 'verdict' ? lastRec : L.hof[hofSel]; if (rec) openArena(rec); return; }
     if (k === 'arenaretry' && arena) return openArena(arena.rec);
@@ -1692,7 +1717,7 @@ const GAME = {
     reveal: () => { build.revealT = t; build.revFlip = build.revSlam = false; }, pull: goat => { build.pullFx = { t0: t, goat }; },
     cardSheet: () => { const c = document.createElement('canvas'); c.width = 1500; c.height = 440; const g = c.getContext('2d'); g.fillStyle = '#0a0e1c'; g.fillRect(0, 0, 1500, 440); [64, 76, 85, 91, 97].forEach((O, i) => card(g, { name: ['Dale Rook', 'Ivo Brandt', 'Marcus Okafor', 'Teo Vance', 'Ajax Moreau'][i], sport: 'hoops', look: { skin: i % 4, hair: i, hc: i % 3, c1: 2 + i * 2, c2: 9 - i, build: 1, num: 7 + i * 11 }, r: [O - 6, O + 2, Math.min(99, O + 4), O - 3, O === 97 ? 99 : O, O - 8], O, trait: 'clutch', tier: '' }, 150 + i * 300, 220, 1, { ph: i * .3 })); return c.toDataURL(); },
     scene: (k, dd) => pushScene(k, dd || (k === 'ticker' ? { games: seasonGames({ r: 85 }) } : k === 'bracket' ? { opp: ['Redwood', 'Bayside', 'Ironwood'] } : k === 'draft' ? { pick: 3 } : {})), scenes: () => career && career.scenes && career.scenes.map(x => x.k),
-    click, place, newBuild, save: SAVE, mg: anyMG, mgBot, mgTap, mgKey, mgRelease, ff: () => { if (reel) { reel.t = reel.T + 1; landReel(); } }, spin, nudge, don: doubleOrNothing, reel: () => reel, b: () => build, B: () => Object.keys(B), startCareer, openArena, career: () => career,
+    click, place, newBuild, save: SAVE, mg: anyMG, mgBot, mgTap, mgKey, mgRelease, ff: () => { if (reel) { reel.t = reel.T + 1; landReel(); } }, spin, nudge, don: doubleOrNothing, reel: () => reel, b: () => build, B: () => Object.keys(B), startCareer, openArena, startPrestige, ladder: () => ladder, career: () => career,
   };
 })();
 
