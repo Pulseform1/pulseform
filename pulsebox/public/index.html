@@ -3419,7 +3419,25 @@ loadStats();
 
   /* ---------- sync ---------- */
   // (device-only keys stay out of the cloud save: a pending invite code, the address a sign-in link went to, Elite notices)
-  const mine = k => k && !k.startsWith('firebase:') && k !== SYNC_KEY && !k.startsWith('bopbox-recent') && k !== 'pbxref' && k !== 'pbx-signin-email' && !k.startsWith('pbx-elite-');
+  const mine = k => k && !k.startsWith('firebase:') && k !== SYNC_KEY && !k.startsWith('bopbox-recent') && k !== 'pbxref' && k !== 'pbx-signin-email' && !k.startsWith('pbx-elite-') && !/-(lock|recovery)$/.test(k);
+  /* one game can never use up the account's cloud save (api.js caps it at 400 KB) and stop every other game syncing:
+     a key bigger than PER_KEY_MAX stays on this device (its last cloud copy is kept if that one fits), and if the whole
+     save is still too big the largest keys stay device-only, never the profile. Nothing is ever deleted from this device. */
+  const PER_KEY_MAX = 120000, CLOUD_MAX = 380000, bytes = s => { try { return new TextEncoder().encode(s).length; } catch (e) { return s.length * 2; } };
+  function fitCloud(d, prev) {
+    const out = {}, skipped = [];
+    for (const [k, v] of Object.entries(d)) { if (bytes(v) <= PER_KEY_MAX) out[k] = v; else { skipped.push(k); if (prev && typeof prev[k] === 'string' && bytes(prev[k]) <= PER_KEY_MAX) out[k] = prev[k]; } }
+    let size = bytes(JSON.stringify({ data: out }));
+    if (size > CLOUD_MAX) for (const k of Object.keys(out).filter(k => k !== 'pbx-profile').sort((a, b) => bytes(out[b]) - bytes(out[a]))) { if (size <= CLOUD_MAX) break; size -= bytes(out[k]) + bytes(k) + 6; delete out[k]; if (!skipped.includes(k)) skipped.push(k); }
+    A.skipped = skipped; if (skipped.length) try { console.warn('Cloud save: too big, kept on this device only:', skipped.join(', ')); } catch (e) {}
+    return out;
+  }
+  async function putSafe(data) {
+    for (let i = 0; ; i++) {
+      try { return await call('PUT', { data }); }
+      catch (e) { const ks = Object.keys(data).filter(k => k !== 'pbx-profile'); if (i >= 3 || !/too big/.test(e.message) || !ks.length) throw e; const big = ks.sort((a, b) => bytes(data[b]) - bytes(data[a]))[0]; data = { ...data }; delete data[big]; (A.skipped = A.skipped || []).push(big); }
+    }
+  }
   function localData() { const d = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (mine(k)) d[k] = localStorage.getItem(k); } } catch (e) {} return d; }
   // two copies of the same game's save: keep the one that has played more (Pulsebox kit saves), otherwise the newer one
   function pick(k, local, cloud, cloudNewer) {
@@ -3446,7 +3464,9 @@ loadStats();
       for (const [k, v] of Object.entries(merged)) if (local[k] !== v) ls.set(k, v);
       const str = JSON.stringify(merged);
       let t = cloud.t;
-      if (str !== JSON.stringify(cloud.data || {})) t = (await call('PUT', { data: merged })).t;
+      const up = fitCloud(merged, cloud.data || {});
+      if (JSON.stringify(up) !== JSON.stringify(cloud.data || {})) t = (await putSafe(up)).t;
+      A.cloudData = up;
       lastPushed = str; ls.set(SYNC_KEY, JSON.stringify({ t, uid: A.user.uid })); A.syncedUid = A.user.uid;
       if (Object.keys(merged).some(k => local[k] !== merged[k])) { try { window.dispatchEvent(new CustomEvent('pbx-synced')); } catch (e) {} try { favs = store.get('favs', []); recent = store.get('recent', []); renderHome(); } catch (e) {} }
       setState('ok');
@@ -3458,7 +3478,7 @@ loadStats();
     if (!A.user || A.syncing) return true;
     if (A.syncedUid !== A.user.uid) { sync(); return false; }
     const d = localData(), str = JSON.stringify(d); if (str === lastPushed) return true;
-    try { setState('busy'); const r = await call('PUT', { data: d }); lastPushed = str; ls.set(SYNC_KEY, JSON.stringify({ t: r.t, uid: A.user.uid })); setState('ok'); return true; } catch (e) { setState('bad'); return false; }
+    try { setState('busy'); const up = fitCloud(d, A.cloudData || {}), r = await putSafe(up); A.cloudData = up; lastPushed = str; ls.set(SYNC_KEY, JSON.stringify({ t: r.t, uid: A.user.uid })); setState('ok'); return true; } catch (e) { setState('bad'); return false; }
   }
   // signing out (or switching): save this account's progress to it, then take it off this device, so the next account
   // starts from its own saves and nothing of this one carries over. If the save failed, the progress stays rather than being lost.
