@@ -223,3 +223,85 @@ export function makeDoll() {
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return { root, head };
 }
+
+// The ghost in Dead Air: a thin woman in a long dirty gown, barefoot, grey-white skin, and long black hair that hangs
+// over her face (always toward the floor, even when she crawls along the ceiling). Under it: dead white eyes with tiny
+// pupils and a mouth that opens too far. pose(name, { t, phase, veil (1 = hair over the face), mouth, tilt, turn, reach }).
+export function makeGhost() {
+  const root = new THREE.Group(), J = {};
+  const skin = new THREE.MeshStandardMaterial({ color: 0x8a8e90, roughness: 0.7, vertexColors: true });
+  const limbM = new THREE.MeshStandardMaterial({ color: 0x80868a, roughness: 0.8 });
+  const gownM = new THREE.MeshStandardMaterial({ color: 0xbdb8aa, roughness: 1, side: THREE.DoubleSide, vertexColors: true });
+  const hairM = new THREE.MeshStandardMaterial({ color: 0x060505, roughness: 0.55, side: THREE.DoubleSide });
+  const black = new THREE.MeshBasicMaterial({ color: 0x050303 });
+  const add = (parent, name, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); J[name] = g; return g; };
+  const bone = (r, len, m = limbM) => { const c = cap(r, len, m, 8); c.position.y = -len / 2 - r; return c; };
+  const hips = add(root, "hips", 0, 0.98, 0); const pel = cap(0.1, 0.05, limbM); pel.scale.set(1.1, 1, 0.7); hips.add(pel);
+  const spine = add(hips, "spine", 0, 0.04, 0); const torso = cap(0.09, 0.42, limbM); torso.position.y = 0.28; torso.scale.set(1, 1, 0.6); spine.add(torso);
+  { // the gown: shoulders to ankles, ragged hem, stained low down
+    const gg = new THREE.CylinderGeometry(0.13, 0.27, 1.3, 32, 14, true), gp = gg.attributes.position, gc = new Float32Array(gp.count * 3);
+    for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), y = gp.getY(i), z = gp.getZ(i), a = Math.atan2(z, x), k = 1 + Math.sin(a * 6 + y * 4) * 0.05 + Math.sin(a * 11 - y * 7) * 0.03;
+      const yy = y < -0.55 ? y - Math.abs(Math.sin(a * 7 + 2)) * 0.12 - Math.abs(Math.sin(a * 19)) * 0.05 : y; gp.setXYZ(i, x * k, yy, z * k * 0.8);
+      const st = (0.8 + 0.2 * Math.sin(a * 5 + y * 3)) * (y < -0.2 ? 0.6 + 0.4 * (y + 0.65) : 1); gc.set([st, st * 0.96, st * 0.88], i * 3); }
+    gg.setAttribute("color", new THREE.BufferAttribute(gc, 3)); gg.computeVertexNormals();
+    const gown = new THREE.Mesh(gg, gownM); gown.position.y = -0.1; spine.add(gown); J.gown = gown; }
+  const neck = add(spine, "neck", 0, 0.6, 0.02); const nk = cap(0.035, 0.1, limbM); nk.position.y = 0.07; neck.add(nk);
+  const head = add(neck, "head", 0, 0.2, 0.01);
+  { // the face: a human skull shape, sunken eyes, a mouth that can open too wide
+    const g = new THREE.SphereGeometry(0.1, 64, 48), p = g.attributes.position, col = new Float32Array(p.count * 3), v = new THREE.Vector3();
+    const dent = (q, c, s) => Math.exp(-((q.x - c[0]) ** 2 / s[0] + (q.y - c[1]) ** 2 / s[1] + (q.z - c[2]) ** 2 / 0.2));
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).divideScalar(0.1); const front = Math.max(0, v.z);
+      let d = (0.17 * dent(v, [0.38, 0.12, 0.9], [0.035, 0.03]) + 0.17 * dent(v, [-0.38, 0.12, 0.9], [0.035, 0.03]) + 0.14 * dent(v, [0.55, -0.3, 0.75], [0.04, 0.07]) + 0.14 * dent(v, [-0.55, -0.3, 0.75], [0.04, 0.07])) * Math.min(1, front / 0.3);
+      const nose = 0.1 * Math.exp(-((v.x) ** 2 / 0.006 + (v.y + 0.05) ** 2 / 0.03)) * front;
+      const narrow = v.y < -0.1 ? 1 - 0.28 * (-v.y - 0.1) : 1;
+      p.setXYZ(i, v.x * 0.1 * (1 - d) * narrow * 0.8, v.y * 0.1 * 1.34, (v.z * (1 - d) + nose) * 0.1 * narrow);
+      const c = Math.max(0.25, 1 - d * 3.5) * (0.9 + 0.1 * Math.sin(v.x * 23) * Math.sin(v.y * 19)); col.set([c * 0.95, c * 0.97, c], i * 3); }
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); head.add(new THREE.Mesh(g, skin)); }
+  const eyes = []; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.0135, 16, 12), new THREE.MeshStandardMaterial({ color: 0x060404, roughness: 0.05, metalness: 0.2 })); e.position.set(0.032 * s, 0.016, 0.07); e.scale.set(1, 0.8, 1); head.add(e);   // black, wet
+    const pu = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8d4cc })); pu.position.set(0.032 * s + 0.003, 0.02, 0.083); head.add(pu); eyes.push(e, pu); }
+  const mouth = new THREE.Mesh(new THREE.SphereGeometry(0.02, 16, 12), black); mouth.position.set(0, -0.07, 0.07); mouth.scale.set(1.1, 0.4, 0.5); head.add(mouth); J.mouth = mouth;
+  // the hair: strands from the crown; each hangs toward the floor whatever way the head is turned
+  const hair = new THREE.Group(); head.add(hair); const strands = [];
+  for (let i = 0; i < 70; i++) { const a = (i / 70) * Math.PI * 2, front = Math.cos(a) > 0.35, len = front ? 0.55 + (i % 5) * 0.04 : 0.75 + (i % 7) * 0.05;
+    const piv = new THREE.Group(); const r = 0.095; piv.position.set(Math.sin(a) * r * 0.9, 0.08 - (front ? 0.02 : 0), Math.cos(a) * r * 0.95 + (front ? 0.02 : 0)); hair.add(piv);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.024, len, 0.004), hairM); st.position.y = -len / 2; st.rotation.y = a; piv.add(st);
+    strands.push({ piv, a, front, home: piv.position.clone(), seed: i * 1.7 }); }
+  const cap0 = new THREE.Mesh(new THREE.SphereGeometry(0.106, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.4), hairM); cap0.position.y = 0.012; cap0.rotation.x = -0.6; head.add(cap0);
+  for (const s of [-1, 1]) {
+    const sh = add(spine, "shoulder" + s, 0.15 * s, 0.53, 0); sh.add(bone(0.03, 0.4)); const el = add(sh, "elbow" + s, 0, -0.47, 0); el.add(bone(0.025, 0.4));
+    const wr = add(el, "wrist" + s, 0, -0.46, 0); const palm = cap(0.024, 0.05, skin); palm.position.y = -0.05; palm.scale.set(1, 1, 0.5); wr.add(palm);
+    for (let f = 0; f < 4; f++) { const fg = add(wr, `f${s}${f}`, (f - 1.5) * 0.014, -0.09, 0); fg.add(bone(0.006, 0.1, skin)); const f2 = add(fg, `g${s}${f}`, 0, -0.12, 0); f2.add(bone(0.005, 0.08, skin)); }
+    const hp = add(hips, "hip" + s, 0.08 * s, -0.04, 0); hp.add(bone(0.04, 0.38)); const kn = add(hp, "knee" + s, 0, -0.46, 0); kn.add(bone(0.032, 0.36));
+    const ft = add(kn, "foot" + s, 0, -0.45, 0); const sole = cap(0.03, 0.12, skin); sole.rotation.x = Math.PI / 2; sole.position.set(0, -0.02, 0.06); sole.scale.set(1, 1, 0.5); ft.add(sole);
+    for (let k = 0; k < 4; k++) { const toe = cap(0.008, 0.012, skin); toe.rotation.x = Math.PI / 2; toe.position.set((k - 1.5) * 0.014, -0.025, 0.15); ft.add(toe); } }
+  root.traverse((o) => { if (o.isMesh && o.material !== black) { o.castShadow = true; o.receiveShadow = true; } });
+  const q = new THREE.Quaternion(), down = new THREE.Vector3(), up = new THREE.Vector3(0, -1, 0);
+  const set = {
+    root, J, eyes,
+    pose(name = "stand", { t = 0, phase = 0, veil = 1, mouth: mo = 0.2, tilt = 0.3, turn = 0, reach = 0, lean = 0 } = {}) {
+      for (const k in J) if (J[k].isGroup && k !== "hips") J[k].rotation.set(0, 0, 0);
+      J.hips.position.set(0, 0.98, 0); J.hips.rotation.set(0, 0, 0); J.gown.visible = true;
+      if (name === "stand" || name === "walk") {
+        J.spine.rotation.x = lean; J.neck.rotation.x = 0.2; J.head.rotation.set(0.1, turn, tilt);
+        for (const s of [-1, 1]) { J["shoulder" + s].rotation.set(-reach * 1.3, 0, 0.04 * s); J["elbow" + s].rotation.x = -0.05 - reach * 0.2; J["wrist" + s].rotation.x = 0.1; }
+        if (name === "walk") for (const s of [-1, 1]) { const w = Math.sin(phase + (s > 0 ? 0 : Math.PI)); J["hip" + s].rotation.x = -w * 0.35; J["knee" + s].rotation.x = Math.max(0, -Math.cos(phase + (s > 0 ? 0 : Math.PI))) * 0.6; J["foot" + s].rotation.x = 0.1; }
+      } else if (name === "crawl") {   // on all fours, spine level, limbs bent out like a spider's; phase walks it
+        J.hips.position.set(0, 0.42, 0); J.spine.rotation.x = Math.PI / 2 - 0.12; J.neck.rotation.x = -1.2; J.head.rotation.set(-0.15, turn, tilt); J.gown.visible = false;
+        for (const s of [-1, 1]) { const w = Math.sin(phase + (s > 0 ? 0 : Math.PI)), w2 = Math.sin(phase + (s > 0 ? Math.PI : 0));
+          J["shoulder" + s].rotation.set(-1.45 + w * 0.35, 0, 0.55 * s); J["elbow" + s].rotation.set(0.9, 0, -0.5 * s); J["wrist" + s].rotation.x = 0.6;
+          J["hip" + s].rotation.set(-1.0 + w2 * 0.35, 0, -0.6 * s); J["knee" + s].rotation.x = 1.9; J["foot" + s].rotation.x = 0.5; }
+      } else if (name === "prone") {   // lying on her side (under a bed), looking at you
+        J.hips.position.set(0, 0.12, 0); J.spine.rotation.set(Math.PI / 2, 0, 0); J.neck.rotation.x = -0.75; J.head.rotation.set(-0.8, turn, tilt); J.gown.visible = false;   // chin up: looking along the floor
+        for (const s of [-1, 1]) { J["shoulder" + s].rotation.set(-1.3 - reach * 0.4, 0, 0.2 * s); J["elbow" + s].rotation.x = -0.8; J["hip" + s].rotation.x = 0.1; J["knee" + s].rotation.x = 0.4; }
+      }
+      for (let f = 0; f < 4; f++) for (const s of [-1, 1]) { J[`f${s}${f}`].rotation.set(0.25 + Math.sin(t * 2 + f) * 0.08, 0, (f - 1.5) * 0.06); J[`g${s}${f}`].rotation.x = 0.4; }
+      J.mouth.scale.set(1.1 + mo * 0.3, 0.4 + mo * 3.2, 0.5);
+      root.updateMatrixWorld(true); J.head.getWorldQuaternion(q); down.copy(up).applyQuaternion(q.invert());   // which way is down, in the head's own space
+      strands.forEach((s) => { const sway = Math.sin(t * 1.3 + s.seed) * 0.05; const dir = down.clone(); dir.x += sway; dir.normalize();
+        const open = s.front ? (1 - veil) : 0; s.piv.position.copy(s.home); if (open) s.piv.position.x += Math.sign(Math.sin(s.a) || 1) * open * 0.07;
+        s.piv.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir); });
+    },
+  };
+  set.pose();
+  return set;
+}

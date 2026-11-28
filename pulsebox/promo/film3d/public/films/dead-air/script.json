@@ -1,0 +1,229 @@
+{
+ "title": "Dead Air",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 2,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [
+  "scream"
+ ],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "When the lights flicker in Dead Air... it's hunting.",
+   "cap": "When the lights *flicker* in Dead Air... it's *hunting.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.996,
+   "dia": "When the lights flicker in Dead Air... it's hunting. Run."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "van",
+   "text": "Jay and Maya were ghost hunting in Dead Air. An empty house. Three tools. Find out what lives there.",
+   "cap": "Jay and Maya were ghost hunting in *Dead Air.* An empty house. Three tools. Find out what *lives there.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Jay and Maya were ghost hunting in Dead Air. An empty house. Three tools. Find out what lives there. Easy."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "tools",
+   "text": "The EMF hit five. The room went freezing cold. And the spirit box started talking.",
+   "cap": "The EMF hit *five.* The room went *freezing* cold. And the spirit box started *talking.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "The EMF hit five. The room went freezing cold. And the spirit box started talking. Static."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "box",
+   "text": "Jay asked it, where are you?",
+   "cap": "Jay asked it... *where are you?*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Jay asked it, where are you? Where."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "box",
+   "text": "It answered with one word. Under.",
+   "cap": "It answered with one word... *UNDER.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "It answered with one word. Under. Under."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "stairs",
+   "text": "Maya went upstairs alone. Her flashlight turned the corner, and her mic went silent.",
+   "cap": "Maya went upstairs *alone.* Her flashlight turned the corner... and her mic went *silent.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Maya went upstairs alone. Her flashlight turned the corner, and her mic went silent. Silent."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "stairs",
+   "text": "Then her voice came back. Jay, come up here. I found it.",
+   "cap": "Then her voice came back. *\"Jay, come up here. I found it.\"*",
+   "gap": 1.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Then her voice came back. Jay, come up here. I found it. Hurry."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "stairs",
+   "text": "Would you go up there? Comment it.",
+   "cap": "Would *you* go up there? Comment it.",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "WOULD YOU GO UP?",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Would you go up there? Comment it. Be honest."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "phone",
+   "text": "Then his phone buzzed. A text from Maya. Sorry, my internet died. I've been gone for ten minutes.",
+   "cap": "Then his phone buzzed. A text from *Maya.* \"Sorry, my internet died. I've been gone for *ten minutes.*\"",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Then his phone buzzed. A text from Maya. Sorry, my internet died. I've been gone for ten minutes. Ten."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "phone",
+   "text": "So who was talking to him?",
+   "cap": "So who was *talking to him?*",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "So who was talking to him? Who."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "hunt",
+   "text": "The lights started flickering. It was hunting.",
+   "cap": "The lights started *flickering.* It was *hunting.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "The lights started flickering. It was hunting. Hide."
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "shot": "bed",
+   "text": "Jay hid under the bed. Bare feet walked in, stopped, and walked away.",
+   "cap": "Jay hid *under the bed.* Bare feet walked in... *stopped...* and walked away.",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Jay hid under the bed. Bare feet walked in, stopped, and walked away. Away."
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "shot": "bed",
+   "text": "Then he remembered what the spirit box said.",
+   "cap": "Then he remembered what the spirit box said...",
+   "gap": 2.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Then he remembered what the spirit box said. Under."
+  },
+  {
+   "id": "e02",
+   "who": "N",
+   "shot": "end",
+   "text": "Would you have hidden, or run? Comment it.",
+   "cap": "Would you have *hidden,* or *run?* Comment it.",
+   "gap": 4.6,
+   "mood": "",
+   "prompt": "HIDE OR RUN?",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Would you have hidden, or run? Comment it. Tell me."
+  },
+  {
+   "id": "n12",
+   "who": "N",
+   "shot": "cta",
+   "text": "Dead Air is one of tons of free games on Pulsebox. Horror, racing, heists, sports.",
+   "cap": "*Dead Air* is one of *tons* of free games on Pulsebox. Horror, racing, heists, sports.",
+   "gap": 1.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Dead Air is one of tons of free games on Pulsebox. Horror, racing, heists, sports. And more."
+  },
+  {
+   "id": "n13",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer... with the lights on.",
+   "cap": "Free at... *box.pulseform.org.* Play it on a *computer...* with the lights on.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer... with the lights on. Good luck."
+  }
+ ]
+}

@@ -1,0 +1,229 @@
+{
+ "title": "11:11",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 2,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [
+  "scream"
+ ],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "At eleven eleven... his reflection stopped copying him.",
+   "cap": "At *11:11...* his reflection stopped *copying him.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "At eleven eleven... his reflection stopped copying him. Stopped."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "game",
+   "text": "Jay was playing Afterhours. In the game, the mirrors open at eleven eleven. And things come out.",
+   "cap": "Jay was playing *Afterhours.* In the game, the mirrors open at *11:11.* And things *come out.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Jay was playing Afterhours. In the game, the mirrors open at eleven eleven. And things come out. Always."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "bath",
+   "text": "It was eleven ten. He went to brush his teeth before bed.",
+   "cap": "It was *11:10.* He went to brush his teeth before bed.",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "It was eleven ten. He went to brush his teeth before bed. Late."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "bath",
+   "text": "The clock hit eleven eleven. He looked up at the mirror.",
+   "cap": "The clock hit *11:11.* He looked up at the *mirror.*",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "The clock hit eleven eleven. He looked up at the mirror. Normal."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "blink",
+   "text": "Then he blinked. His reflection didn't.",
+   "cap": "Then he *blinked.* His reflection *didn't.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Then he blinked. His reflection didn't. Didn't."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "blink",
+   "text": "What would you do? Comment it.",
+   "cap": "What would *you* do? Comment it.",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "WHAT WOULD YOU DO?",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "What would you do? Comment it. Be honest."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "lag",
+   "text": "He moved his hand. His reflection moved too... one second too late.",
+   "cap": "He moved his hand. His reflection moved too... *one second too late.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "He moved his hand. His reflection moved too... one second too late. Late."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "smile",
+   "text": "He stopped. It didn't. It just smiled.",
+   "cap": "He *stopped.* It didn't. It just... *smiled.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "He stopped. It didn't. It just smiled. Smiled."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "mask",
+   "text": "And behind it, in the reflection, someone in a white mask was standing in the doorway.",
+   "cap": "And behind it, in the reflection... someone in a *white mask* was standing in the *doorway.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "And behind it, in the reflection, someone in a white mask was standing in the doorway. Watching."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "turn",
+   "text": "He turned around. The doorway was empty.",
+   "cap": "He turned around. The doorway was *empty.*",
+   "gap": 1.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "He turned around. The doorway was empty. Empty."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "viewer",
+   "text": "Your screen just went black. You can see your reflection in it, right?",
+   "cap": "Your screen just went *black.* You can see your *reflection* in it, right?",
+   "gap": 1.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Your screen just went black. You can see your reflection in it, right? Right."
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "shot": "viewer",
+   "text": "Look closely. Is it still copying you?",
+   "cap": "Look closely... is it still *copying you?*",
+   "gap": 1.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Look closely. Is it still copying you? Look."
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "shot": "after",
+   "text": "In the morning, the bathroom mirror was cracked. From the inside.",
+   "cap": "In the morning, the bathroom mirror was *cracked.* From the *inside.*",
+   "gap": 4.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "In the morning, the bathroom mirror was cracked. From the inside. Inside."
+  },
+  {
+   "id": "e02",
+   "who": "N",
+   "shot": "after",
+   "text": "Would you look in a mirror at eleven eleven? Comment it.",
+   "cap": "Would you look in a mirror at *11:11?* Comment it.",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "WOULD YOU LOOK?",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Would you look in a mirror at eleven eleven? Comment it. Tell me."
+  },
+  {
+   "id": "n12",
+   "who": "N",
+   "shot": "cta",
+   "text": "Afterhours is one of tons of free games on Pulsebox. Horror, racing, heists, sports.",
+   "cap": "*Afterhours* is one of *tons* of free games on Pulsebox. Horror, racing, heists, sports.",
+   "gap": 1.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Afterhours is one of tons of free games on Pulsebox. Horror, racing, heists, sports. And more."
+  },
+  {
+   "id": "n13",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer... but not at eleven eleven.",
+   "cap": "Free at... *box.pulseform.org.* Play it on a *computer...* but not at *11:11.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer... but not at eleven eleven. Good luck."
+  }
+ ]
+}
