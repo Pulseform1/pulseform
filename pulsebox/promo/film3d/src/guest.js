@@ -260,13 +260,13 @@ export function makeGuest() {
   face.updateMatrixWorld();
   // eyes: wet, bulging slightly out of the sockets
   const eyeTex = eyeTexture(), eyeM = new THREE.MeshPhysicalMaterial({ map: eyeTex, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.03 });
-  const lashM = new THREE.MeshStandardMaterial({ color: 0x1a0d0d, roughness: 0.6 }), lidM = new THREE.MeshPhysicalMaterial({ color: 0x7a6466, map: skin.map, normalMap: skin.normalMap, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.45, clearcoat: 0.5, side: THREE.DoubleSide }), glowT = radialGlow("230,240,255"), memM = new THREE.MeshPhysicalMaterial({ color: 0xcfc6b0, roughness: 0.3, transparent: true, opacity: 0.88, clearcoat: 1 });
+  const lashM = new THREE.MeshStandardMaterial({ color: 0x1a0d0d, roughness: 0.6 }), lidM = new THREE.MeshPhysicalMaterial({ color: 0x8e8a8c, map: skin.map, normalMap: skin.normalMap, normalScale: new THREE.Vector2(0.2, 0.2), roughness: 0.45, clearcoat: 0.5, side: THREE.DoubleSide }), glowT = radialGlow("230,240,255"), memM = new THREE.MeshPhysicalMaterial({ color: 0xcfc6b0, roughness: 0.3, transparent: true, opacity: 0.88, clearcoat: 1 });
   const eyes = [-1, 1].map((s) => {
     const ex = 0.032 * s, ey = 0.0125, ez = surfZ(ex, ey) - 0.006;
     const g = new THREE.Group(); g.position.set(ex, ey, ez); head.add(g);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0125, 40, 28, -Math.PI / 2), eyeM); g.add(ball);
     for (const [t0, tl, tilt] of [[0, 0.41, 0.14 * s], [0.63, 0.37, -0.1 * s]]) { const lid = new THREE.Mesh(new THREE.SphereGeometry(0.0137, 36, 14, 0.15, Math.PI - 0.3, Math.PI * t0, Math.PI * tl), lidM); lid.rotation.z = tilt; g.add(lid);
-      const edge = t0 === 0 ? Math.PI * tl : Math.PI * t0, rim = new THREE.Mesh(new THREE.TorusGeometry(0.0137 * Math.sin(edge), 0.0007, 6, 40, Math.PI - 0.3), lashM); rim.rotation.set(Math.PI / 2, 0, 0.15); rim.position.y = 0.0137 * Math.cos(edge); const rg = new THREE.Group(); rg.rotation.z = tilt; rg.add(rim); g.add(rg); }
+      const edge = t0 === 0 ? Math.PI * tl : Math.PI * t0, rim = new THREE.Mesh(new THREE.TorusGeometry(0.0137 * Math.sin(edge), 0.00045, 6, 40, Math.PI - 0.3), lashM); rim.rotation.set(Math.PI / 2, 0, 0.15); rim.position.y = 0.0137 * Math.cos(edge); const rg = new THREE.Group(); rg.rotation.z = tilt; rg.add(rim); g.add(rg); }
     const shine = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); shine.scale.setScalar(0.03); shine.position.set(0, 0, 0.014); g.add(shine);
     const piv = new THREE.Group(); piv.position.set(ex - s * 0.0134, ey, ez); head.add(piv);   // the membrane: hinged at the inner corner, sweeps across
     const mem = new THREE.Mesh(new THREE.SphereGeometry(0.0134, 24, 16, 0, Math.PI), memM); mem.position.x = s * 0.0134; piv.add(mem); piv.scale.x = 0.001; piv.visible = false;

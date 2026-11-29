@@ -200,7 +200,7 @@ export function makeShots(renderer, tl) {
       if (lt < s.lead) {   // dark... the light under him... dark... at the lens
         const a = 0.7, b = 0.98, c = 1.26, d = 1.72;
         if (lt < a) return hallFrame(t, 9, [0, 0, 0, 0], "none");
-        if (lt < b) return hallFrame(t, 9, [0, Math.sin(lt * 90) > -0.5 ? 1 : 0.3, 0, 0], "under");
+        if (lt < b) return hallFrame(t, 9, [0, Math.sin(lt * 90) > -0.5 ? 2.2 : 0.4, 0, 0], "under");
         if (lt < c) return hallFrame(t, 9, [0, 0, 0, 0], "none");
         if (lt < d) return hallFrame(t, 9, [1, 0, 0, 0], "lens", lt - c);
         return { set: Hm, fx: { black: 1 } };
@@ -263,7 +263,7 @@ export function makeShots(renderer, tl) {
     const flap = lunge >= 0 ? 1 : clamp((lt - op + 0.2) / 0.5), reach = lunge >= 0 ? 1 : clamp((lt - op - 0.05) / 1.3);
     sHand.root.visible = reach > 0; sleeve2.visible = reach > 0;
     const lk = lunge >= 0 ? clamp((lunge - 0.25) / 0.1) : 0, wz = lerp(-0.12, 0.2, ease(reach)) + lk * 0.42;
-    sHand.root.position.set(-0.01, 0.8 - lk * 0.12, wz); sHand.root.rotation.set(lerp(lerp(0.15, 0.95, ease(clamp((reach - 0.5) / 0.5))), -0.05, lk), Math.sin(t * 0.9) * 0.15 * (1 - lk), 0);
+    sHand.root.position.set(-0.01 + lk * 0.02, 0.8 - lk * 0.2, wz); sHand.root.rotation.set(lerp(lerp(0.15, 0.95, ease(clamp((reach - 0.5) / 0.5))), -1.4, lk), Math.sin(t * 0.9) * 0.15 * (1 - lk), 0);
     const unfurl = (i) => clamp((reach - 0.35 - i * 0.1) / 0.25);
     sHand.pose({ curl: [0, 1, 2, 3, 4, 5].map((i) => lerp(1.3, 0.05 + 0.12 * Math.sin(t * 4 + i), unfurl(i)) * (1 - lk) + lk * -0.2), lift: [0, 0, 0, 0, 0, 0].map((v, i) => 0.1 * Math.sin(t * 3 + i * 0.8)) });
     between(sleeve2, V(-0.01, 0.8, wz - 0.03), V(-0.02, 0.95, -0.7));
@@ -294,7 +294,7 @@ export function makeShots(renderer, tl) {
   phone.position.set(0.05, 0.63, 0.34); phone.rotation.set(-0.7, 0, 0);
   const CF = () => Hm.CLOSET.clone().add(V(-0.36, 0.86, -0.18));   // where his face is, beside Jay
   function closetGuest(t, p = {}) { hide(gH, true); shadows(gH, true); gH.arms[1].sh.visible = false; gH.arms[0].sh.visible = false; sHand.root.visible = false; sleeve2.visible = false;
-    guestAt(gH, p.face || CF(), { yaw: 1.05, t, stoop: 0.95, level: true, nod: 0.05, tilt: -0.35, ...p }); }
+    guestAt(gH, p.face || CF(), { yaw: 1.05, t, stoop: 0.95, level: true, nod: 0.05, tilt: -0.14, ...p }); }
   function closetFrame(t, lt, s, after = false) {
     const cam = Hm.camera, O = Hm.CLOSET, lit = after ? 1 : clamp((lt - (wordT("n13", /^lit/i) - s.t0) - 0.05) / 0.1);
     phoneScr.visible = lit > 0; const ph = O.clone().add(V(0.06, 0.62, 0.22));
@@ -317,23 +317,29 @@ export function makeShots(renderer, tl) {
   }
   // ---------------------------------------------------------------- morning: the game saved itself
   const endC = document.createElement("canvas"); endC.width = 1024; endC.height = 640; const endT = new THREE.CanvasTexture(endC); endT.colorSpace = THREE.SRGBColorSpace;
-  { const g = endC.getContext("2d"); g.fillStyle = "#08070a"; g.fillRect(0, 0, 1024, 640); g.textAlign = "center"; g.fillStyle = "#e8323e"; g.font = "400 92px Creepster, sans-serif"; g.fillText("NIGHT 10 COMPLETE", 512, 150);
-    g.fillStyle = "#d8cfbf"; g.font = "700 44px 'Chakra Petch', sans-serif"; g.fillText("GUESTS CHECKED IN: 1", 512, 300); g.fillText("ROOM:", 512, 400); g.fillStyle = "#ff3b47"; g.font = "700 64px 'Chakra Petch', sans-serif"; g.fillText("JAY'S BEDROOM", 512, 490); g.fillStyle = "#6a6258"; g.font = "700 26px 'Chakra Petch', sans-serif"; g.fillText("GAME SAVED · 3:14 AM", 512, 590); }
+  let endDrawn = -1; function drawEnd(n) { if (n === endDrawn) return; endDrawn = n; const g = endC.getContext("2d"); g.fillStyle = "#08070a"; g.fillRect(0, 0, 1024, 640); g.textAlign = "center"; g.fillStyle = "#e8323e"; g.font = "400 92px Creepster, sans-serif"; g.fillText("NIGHT 10 COMPLETE", 512, 130);
+    g.fillStyle = "#d8cfbf"; g.font = "700 42px 'Chakra Petch', sans-serif"; g.fillText("GUESTS CHECKED IN: 1", 512, 250); g.fillText("ROOM:", 512, 330); g.fillStyle = "#ff3b47"; g.font = "700 60px 'Chakra Petch', sans-serif"; g.fillText("JAY'S BEDROOM", 512, 405);
+    if (n > 0) { const txt = "CHECK-OUT: NEVER".slice(0, n); g.fillStyle = "#ff3b47"; g.font = "700 50px 'Chakra Petch', sans-serif"; g.fillText(txt + (n < 16 ? "_" : ""), 512, 520); }
+    g.fillStyle = "#6a6258"; g.font = "700 24px 'Chakra Petch', sans-serif"; g.fillText("GAME SAVED · 3:14 AM", 512, 600); endT.needsUpdate = true; }
+  drawEnd(0);
   endT.needsUpdate = true;
   const prints = new THREE.Group(); bed.scene.add(prints); { const pm = new THREE.MeshStandardMaterial({ color: 0x0a0a0c, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55 });
     for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), pm); f.scale.set(0.7, 1.6, 1); f.rotation.x = -Math.PI / 2; f.position.set(1.6 - i * 0.26 + (i % 2) * 0.05, 0.004, 1.4 - i * 0.38 + (i % 2 ? 0.12 : 0)); prints.add(f); } }
   prints.visible = false;
+  const glintT = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,250,235,1)"); gr.addColorStop(0.25, "rgba(255,230,200,.6)"); gr.addColorStop(1, "rgba(255,220,180,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const glints = [-1, 1].map((s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glintT, transparent: true, depthWrite: false, opacity: 0 })); sp.scale.setScalar(0.035); sp.position.set(2.582, 1.78, -0.97 + s * 0.032); bed.scene.add(sp); return sp; });
+  const doorDark = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 2.06), new THREE.MeshBasicMaterial({ color: 0x010101 })); doorDark.position.set(2.588, 1.03, -1.3); doorDark.rotation.y = -Math.PI / 2; doorDark.visible = false; bed.scene.add(doorDark);
   function morningFrame(t, lt, s) {
-    prints.visible = true; bed.jay.root.visible = false; bed.update(t, { screenTex: endT, dawn: 0.75, lampOn: 0, led: 0, room: 1, doorOpen: 0.15 });
-    const e2 = s.L("e02") - 0.3, cam = bed.camera;
+    bed.jay.root.visible = false; const e2 = s.L("e02") - 0.3, cam = bed.camera; drawEnd(Math.max(0, Math.min(16, Math.floor((lt - e2 - 0.4) / 0.06))));
+    bed.update(t, { screenTex: endT, dawn: 0.55, lampOn: 0, led: 0, room: 0.8, screenRed: lt > e2 + 0.4 });
     if (lt < e2) { const k = ease(clamp(lt / e2)); aim(cam, V(lerp(0.6, 0.25, k), lerp(1.5, 1.32, k), lerp(0.6, -0.6, k)), V(0, 1.15, -1.75), 46); }
-    else { const k = ease(clamp((lt - e2) / (s.dur - e2))); aim(cam, V(lerp(-0.4, -0.2, k), 1.6, lerp(-0.4, -0.1, k)), V(lerp(1.2, 0.6, k), 0, lerp(1.0, 0.2, k)), 50); }
+    else { const k = ease(clamp((lt - e2) / (s.dur - e2))); aim(cam, V(lerp(0.25, 0.14, k), lerp(1.32, 1.3, k), lerp(-0.55, -0.78, k)), V(0, 1.15, -1.75), 46); }
     hand(cam, 0.0015, t);
     return { set: bed, fx: { vignette: 0.6 } };
   }
 
   function route(shotObj, lt, t) {
-    bed.jay.root.visible = true; prints.visible = false;
+    bed.jay.root.visible = true; prints.visible = false; doorDark.visible = false; glints.forEach((g) => (g.material.opacity = 0));
     return S[shotObj.id](lt, shotObj, t);
   }
   route.sets = { B, Hm, bed, cta };

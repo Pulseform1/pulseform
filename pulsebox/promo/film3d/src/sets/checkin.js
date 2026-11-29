@@ -164,8 +164,9 @@ export function createHome() {
   const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.4), std(0x888888, { metalness: 0.8 })); rail.rotation.z = Math.PI / 2; rail.position.set(0, 1.85, -0.55); C.add(rail);
   const coats = []; [-0.55, -0.38, -0.2, 0.12, 0.3, 0.48, 0.62].forEach((x, i) => { const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.13 + (i % 3) * 0.02, 0.9 + (i % 2) * 0.25, 4, 12), std([0x23272e, 0x3a2620, 0x1c1c20, 0x2e3428, 0x3a3a40, 0x201a18, 0x2a2232][i], { roughness: 0.95 }));
     c.position.set(x, 1.2 - (i % 2) * 0.12, -0.58); c.scale.set(0.6, 1, 0.42); c.rotation.z = (Math.random() - 0.5) * 0.08; c.castShadow = c.receiveShadow = true; C.add(c); coats.push(c); });
-  const doorGap = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 1.9), new THREE.MeshBasicMaterial({ color: 0x5a6a90 })); doorGap.position.set(-0.22, 1.0, 0.36);
-  const gapSpill = new THREE.PointLight(0x5a70a8, 0.12, 1.6, 1.6); gapSpill.position.set(-0.2, 1.0, 0.3); C.add(gapSpill); doorGap.rotation.y = Math.PI; C.add(doorGap);
+  const doorGap = new THREE.Mesh(new THREE.PlaneGeometry(0.016, 1.9), new THREE.MeshBasicMaterial({ color: 0x7a8ab8 })); doorGap.position.set(0.03, 1.0, 0.36);
+  for (const x of [-0.37, 0.43]) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.78, 2.1, 0.03), std(0x2a2018, { roughness: 0.7 })); d.position.set(x, 1.05, 0.38); C.add(d); }
+  const gapSpill = new THREE.PointLight(0x5a70a8, 0.18, 1.6, 1.6); gapSpill.position.set(0.03, 1.0, 0.3); C.add(gapSpill); doorGap.rotation.y = Math.PI; C.add(doorGap);
   const phoneL = new THREE.PointLight(0xbcd0ff, 0, 2.2, 1.7); phoneL.castShadow = true; phoneL.shadow.mapSize.set(512, 512); phoneL.shadow.bias = -0.003; C.add(phoneL);
   const amb = new THREE.HemisphereLight(0x3a4258, 0x0a0808, 0.05); scene.add(amb);
   const slotLeak = new THREE.PointLight(0xffd0a0, 0, 2.2, 1.6); slotLeak.position.set(0, 0.78, 0.22); scene.add(slotLeak);
