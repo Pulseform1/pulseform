@@ -10,7 +10,7 @@ DIR=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$DIR/../../.." && pwd); WT=${WT:-
 PPG2=e44bbc713c8ca2c1573ae7f68eb31ced91a00156   # Paper Plane Glide 2 page and media
 REV=fc50f2886a71bcdc8fd7ed762a53d697555f4806    # Cluck Launch 1 and 2, Paper Plane Glide visual revamp
 DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
-LM=553f2db    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages, Teams (seasons, Scout Tokens, team mini-games)
+LM=580a5e3    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages, Teams (seasons, Scout Tokens, team mini-games)
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow, glossier look
 DPF=568fc31   # Duelpoint: online gun pickups show on every screen; Prime Meridian, the eleventh agent
