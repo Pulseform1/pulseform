@@ -3466,11 +3466,19 @@ const GAME = {
   // keep the frame rate on slow phones: if frames run long for a while, draw fewer pixels (never fewer than the screen's own)
   // (and if that is not enough, the shadows go: they draw every fighter and gun a second time)
   function tunePixels(dt) {
+    // on low quality (a cheap laptop) it is finer: an eighth at a time, down to 0.6 in a big fight, and back up after a few
+    // smooth seconds, so a quiet moment looks sharp again
+    if (X.low && !isTouch()) {
+      if (dt > .028) { X.slow += dt; X.fast = 0; } else { X.slow = Math.max(0, X.slow - dt * .5); X.fast = dt < .02 ? (X.fast || 0) + dt : 0; }
+      const set = v => { X.pr = v; X.renderer.setPixelRatio(v); X.renderer.setSize(innerWidth, innerHeight, false); X.slow = 0; X.fast = 0; };
+      if (X.slow > 1 && X.pr > .61) set(Math.max(.6, X.pr - .125)); else if (X.fast > 5 && X.pr < X.basePr - .01) set(Math.min(X.basePr, X.pr + .125));
+    } else {
     if (dt > .034) X.slow += dt; else X.slow = Math.max(0, X.slow - dt * .5);
     if (X.slow > 1.2 && X.pr > .8) { X.pr = Math.max(.75, X.pr - .25); X.renderer.setPixelRatio(X.pr); X.renderer.setSize(innerWidth, innerHeight, false); X.slow = 0; }
     // (turning shadows off outright rebuilt every shader in the scene at once, a freeze of seconds on a slow laptop just
     // when it was already struggling: instead they are drawn every third frame, which changes no shader)
     else if (X.slow > 2 && X.renderer.shadowMap.enabled && !X.shadowEvery) { X.shadowEvery = 3; X.renderer.shadowMap.autoUpdate = false; X.slow = 0; }
+    }
     if (X.shadowEvery) X.renderer.shadowMap.needsUpdate = (X.shadowN = (X.shadowN || 0) + 1) % X.shadowEvery === 0;
   }
   (async () => { try { if (typeof document === 'undefined') return; await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); initGfx(); ready = true; } catch (e) { console.error(e); failed = true; } })();
@@ -5029,7 +5037,10 @@ const GAME = {
   }
   function agentMats(id, kit, op) {
     if (AGM[id]) return AGM[id]; const T = agentTex(), env = m => { if (X.env) { m.envMap = X.env; m.envMapIntensity = .7; } return m; };
-    const st = (c, o) => env(new THREE.MeshStandardMaterial(Object.assign({ color: LC(c) }, o)));
+    // on low quality (cheap laptops, phones) the same colours and textures with simple lighting: far less work for every pixel of
+    // a fighter, which counts most in 4v4 and 5v5. The plates keep a little of their shine as a faint self-light
+    const st = (c, o) => X.low ? new THREE.MeshLambertMaterial({ color: LC(c), map: o.map || null, emissive: o.emissive || (o.metalness > .3 ? LC(c).multiplyScalar(.08) : 0), emissiveIntensity: o.emissiveIntensity != null ? o.emissiveIntensity : 1 })
+      : env(new THREE.MeshStandardMaterial(Object.assign({ color: LC(c) }, o)));
     return AGM[id] = { suit: st(kit.suit, { map: T.fab, roughness: .88, metalness: 0 }), plate: st(kit.plate, { map: T.plate, roughness: .42, metalness: .35 }), cloth: st(kit.cloth, { map: T.fab, roughness: .82, metalness: 0 }),
       skin: st(kit.skin, { roughness: .62, metalness: 0 }), trim: st(kit.cloth, { map: T.plate, roughness: .5, metalness: .3 }), dark: st('#15171c', { roughness: .6, metalness: .25 }), acc: st(op.col, { roughness: .35, metalness: .5, emissive: LC(op.col), emissiveIntensity: .12 }),
       metal: st('#9aa3ad', { roughness: .3, metalness: .9 }), glow: new THREE.MeshBasicMaterial({ color: LC(op.col), toneMapped: false, side: THREE.DoubleSide }) };

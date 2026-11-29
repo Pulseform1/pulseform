@@ -28,7 +28,10 @@
   }
   function agentMats(id, kit, op) {
     if (AGM[id]) return AGM[id]; const T = agentTex(), env = m => { if (X.env) { m.envMap = X.env; m.envMapIntensity = .7; } return m; };
-    const st = (c, o) => env(new THREE.MeshStandardMaterial(Object.assign({ color: LC(c) }, o)));
+    // on low quality (cheap laptops, phones) the same colours and textures with simple lighting: far less work for every pixel of
+    // a fighter, which counts most in 4v4 and 5v5. The plates keep a little of their shine as a faint self-light
+    const st = (c, o) => X.low ? new THREE.MeshLambertMaterial({ color: LC(c), map: o.map || null, emissive: o.emissive || (o.metalness > .3 ? LC(c).multiplyScalar(.08) : 0), emissiveIntensity: o.emissiveIntensity != null ? o.emissiveIntensity : 1 })
+      : env(new THREE.MeshStandardMaterial(Object.assign({ color: LC(c) }, o)));
     return AGM[id] = { suit: st(kit.suit, { map: T.fab, roughness: .88, metalness: 0 }), plate: st(kit.plate, { map: T.plate, roughness: .42, metalness: .35 }), cloth: st(kit.cloth, { map: T.fab, roughness: .82, metalness: 0 }),
       skin: st(kit.skin, { roughness: .62, metalness: 0 }), trim: st(kit.cloth, { map: T.plate, roughness: .5, metalness: .3 }), dark: st('#15171c', { roughness: .6, metalness: .25 }), acc: st(op.col, { roughness: .35, metalness: .5, emissive: LC(op.col), emissiveIntensity: .12 }),
       metal: st('#9aa3ad', { roughness: .3, metalness: .9 }), glow: new THREE.MeshBasicMaterial({ color: LC(op.col), toneMapped: false, side: THREE.DoubleSide }) };
