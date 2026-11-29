@@ -322,38 +322,68 @@ const GAME = {
     const px0 = s * g.getTransform().a, px = px0 > 24 ? Math.ceil(px0 / 8) * 8 : Math.max(4, Math.round(px0)), sp = sprite(c, !!glow, px), k = s / px;   // sizes in steps of 8 pixels, so shrinking pops reuse a few pictures
     g.globalAlpha = a; g.drawImage(sp, x - sp.pad * k, y - sp.pad * k, sp.width * k, sp.height * k); g.globalAlpha = 1;
   }
+  const shade = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+  // a glossy candy block: a top-to-bottom gradient, bevelled edges, a shine across the top and a little sparkle
   function blockRaw(g, x, y, s, c, glow, a = 1) {
-    g.globalAlpha = a;
+    g.globalAlpha = a; const r = s * .2, x0 = x + 1, y0 = y + 1, w = s - 2;
     if (glow) { g.shadowColor = c; g.shadowBlur = s * .35; }
-    const r = s * .16;
-    g.fillStyle = c; g.beginPath(); g.roundRect(x + 1, y + 1, s - 2, s - 2, r); g.fill(); g.shadowBlur = 0;
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(x + s * .1, y + s * .08, s * .8, s * .26, r * .7); g.fill();
-    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.roundRect(x + s * .08, y + s * .7, s * .84, s * .2, r * .7); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.beginPath(); g.roundRect(x + 1, y + 1, s - 2, s - 2, r); g.stroke();
+    g.fillStyle = shade(c, -.38); g.beginPath(); g.roundRect(x0, y0, w, w, r); g.fill(); g.shadowBlur = 0;
+    const gr = g.createLinearGradient(0, y0, 0, y0 + w); gr.addColorStop(0, shade(c, .28)); gr.addColorStop(.5, c); gr.addColorStop(1, shade(c, -.12));
+    g.fillStyle = gr; g.beginPath(); g.roundRect(x0 + s * .05, y0 + s * .04, w - s * .1, w - s * .12, r * .8); g.fill();
+    const sh = g.createLinearGradient(0, y0 + s * .06, 0, y0 + s * .42); sh.addColorStop(0, 'rgba(255,255,255,.6)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sh; g.beginPath(); g.roundRect(x0 + s * .12, y0 + s * .08, w - s * .24, s * .32, r * .6); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = Math.max(1, s * .03); g.beginPath(); g.roundRect(x0 + s * .05, y0 + s * .04, w - s * .1, w - s * .12, r * .8); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x0 + s * .24, y0 + s * .22, s * .055, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = Math.max(1, s * .025); g.beginPath(); g.roundRect(x0, y0, w, w, r); g.stroke();
     g.globalAlpha = 1;
+  }
+  // the empty board, drawn once per size into its own canvas
+  let boardPic = null;
+  function boardImage(g) {
+    const sc = g.getTransform().a, BW = CS * N, pad = 22, key = Math.round(BW * sc) + ':' + Math.round(sc * 100);
+    if (boardPic && boardPic.key === key) return boardPic;
+    const cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil((BW + pad * 2) * sc); const b = cv.getContext('2d'); b.scale(sc, sc); b.translate(pad, pad);
+    b.shadowColor = 'rgba(0,0,0,.5)'; b.shadowBlur = 18; b.shadowOffsetY = 6;
+    const fr = b.createLinearGradient(0, -14, 0, BW + 14); fr.addColorStop(0, '#3a4bb0'); fr.addColorStop(1, '#1a2160'); b.fillStyle = fr; b.beginPath(); b.roundRect(-14, -14, BW + 28, BW + 28, 24); b.fill();
+    b.shadowColor = 'transparent'; b.strokeStyle = 'rgba(255,255,255,.18)'; b.lineWidth = 2; b.beginPath(); b.roundRect(-13, -13, BW + 26, BW + 26, 23); b.stroke();
+    const inn = b.createLinearGradient(0, 0, 0, BW); inn.addColorStop(0, '#0b1130'); inn.addColorStop(1, '#121a44'); b.fillStyle = inn; b.beginPath(); b.roundRect(-7, -7, BW + 14, BW + 14, 18); b.fill();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const X = x * CS + 3, Y = y * CS + 3, w = CS - 6, rr = CS * .16;
+      b.fillStyle = (x + y) % 2 ? '#18225a' : '#1c2763'; b.beginPath(); b.roundRect(X, Y, w, w, rr); b.fill();
+      b.fillStyle = 'rgba(0,0,0,.28)'; b.beginPath(); b.roundRect(X, Y, w, w * .18, [rr, rr, 0, 0]); b.fill();
+      b.strokeStyle = 'rgba(255,255,255,.05)'; b.lineWidth = 1.5; b.beginPath(); b.roundRect(X + .5, Y + .5, w - 1, w - 1, rr); b.stroke();
+    }
+    cv.key = key; cv.pad = pad; boardPic = cv; return cv;
+  }
+  // the backdrop: soft colour clouds drawn small and stretched (cheap, and the stretch blurs them nicely)
+  const bgc = document.createElement('canvas'); bgc.width = 192; bgc.height = 108;
+  function backdrop(g, v, t) {
+    const b = bgc.getContext('2d'), P = pal(), W2 = 192, H2 = 108;
+    const gr = b.createLinearGradient(0, 0, 0, H2); gr.addColorStop(0, '#2a1d6e'); gr.addColorStop(.55, '#182a7a'); gr.addColorStop(1, '#0c1238'); b.fillStyle = gr; b.fillRect(0, 0, W2, H2);
+    for (let i = 0; i < 4; i++) { const x = W2 * (.5 + .45 * Math.sin(t * .07 + i * 1.9)), y = H2 * (.5 + .4 * Math.cos(t * .05 + i * 2.6)), rg = b.createRadialGradient(x, y, 0, x, y, 70);
+      rg.addColorStop(0, P[(i * 2) % P.length] + '55'); rg.addColorStop(1, P[(i * 2) % P.length] + '00'); b.fillStyle = rg; b.fillRect(0, 0, W2, H2); }
+    const vg = b.createRadialGradient(W2 / 2, H2 / 2, 30, W2 / 2, H2 / 2, 120); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); b.fillStyle = vg; b.fillRect(0, 0, W2, H2);
+    g.imageSmoothingEnabled = true; g.drawImage(bgc, v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
   }
   function drawPiece(g, p, x, y, s, a = 1, colorOverride) { p.cells.forEach(([cx, cy]) => block(g, x + cx * s, y + cy * s, s, colorOverride || pal()[p.c], K.skin.glow, a)); }
   GAME.draw = g => {
     layout(); const t = K.t, v = K.view, BW = CS * N;
-    const bg = g.createLinearGradient(0, v.y0, 0, v.y1); bg.addColorStop(0, '#22307a'); bg.addColorStop(1, '#101634'); g.fillStyle = bg; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
-    for (let i = 0; i < 16; i++) { const x = (i * 173 + t * (10 + i % 5 * 6)) % 1500 - 100, y = (i * 97) % 760 - 20, s = 20 + (i * 13) % 40; g.save(); g.translate(x, y); g.rotate(t * .2 + i); g.globalAlpha = .06; g.fillStyle = pal()[i % 7]; g.fillRect(-s / 2, -s / 2, s, s); g.restore(); }
+    backdrop(g, v, t);
+    for (let i = 0; i < 16; i++) { const x = (i * 173 + t * (10 + i % 5 * 6)) % 1500 - 100, y = (i * 97) % 760 - 20, s = 20 + (i * 13) % 40; g.save(); g.translate(x, y); g.rotate(t * .2 + i); g.globalAlpha = .1; g.fillStyle = pal()[i % 7]; g.beginPath(); g.roundRect(-s / 2, -s / 2, s, s, s * .22); g.fill(); g.restore(); }
     g.globalAlpha = 1;
     // score
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    const hy = GY - (tall ? 100 : 44), big = tall ? 1.8 : 1;
-    g.font = `${48 * big}px ${FONT}`; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(Math.round(shown), GX + BW / 2, hy); g.fillStyle = '#fff'; g.fillText(Math.round(shown), GX + BW / 2, hy);
+    const hy = GY - (tall ? 100 : 58), big = tall ? 1.8 : 1;
+    g.font = `${48 * big}px ${FONT}`; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(Math.round(shown), GX + BW / 2, hy); g.save(); g.shadowColor = 'rgba(140,180,255,.9)'; g.shadowBlur = 18; const sg = g.createLinearGradient(0, hy - 24 * big, 0, hy + 24 * big); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#c9d8ff'); g.fillStyle = sg; g.fillText(Math.round(shown), GX + BW / 2, hy); g.restore();
     g.font = `${24 * big}px ${FONT}`; g.textAlign = 'left'; g.fillStyle = '#ffd23f'; g.fillText('👑 ' + Math.max(K.save.best, K.score), GX, hy);
     // combo, with pips for the drops you have left to keep it alive
     if (combo > 1) { g.textAlign = 'right'; g.fillStyle = '#ff7ad9'; g.fillText('Combo ×' + combo, GX + BW, hy - 10 * big); const left = Math.max(0, 3 - sinceClear); for (let k = 0; k < 3; k++) { g.fillStyle = k < left ? '#ff7ad9' : 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(GX + BW - 8 * big - k * 18 * big, hy + 18 * big, 6 * big, 0, 7); g.fill(); } }
     // spin charges
-    g.textAlign = 'left'; g.font = `${22 * big}px ${FONT}`; g.fillStyle = spins ? '#7dfcff' : 'rgba(255,255,255,.3)'; g.save(); if (spinFx > 0) { g.translate(GX, hy + 30 * big); g.scale(1 + spinFx * .4, 1 + spinFx * .4); g.translate(-GX, -(hy + 30 * big)); } g.fillText(`⟳ ${spins}/${SPIN_MAX} spins`, GX, hy + 30 * big); g.restore();
+    g.textAlign = 'left'; g.font = `${22 * big}px ${FONT}`; g.fillStyle = spins ? '#7dfcff' : 'rgba(255,255,255,.3)'; g.save(); if (spinFx > 0) { g.translate(GX, hy + 28 * big); g.scale(1 + spinFx * .4, 1 + spinFx * .4); g.translate(-GX, -(hy + 28 * big)); } g.fillText(`⟳ ${spins}/${SPIN_MAX} spins`, GX, hy + 28 * big); g.restore();
     // board
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(GX - 14, GY - 14, BW + 28, BW + 28, 22); g.fill();
     if (dangerA > .02) { const dc = danger === 2 ? '255,70,90' : '255,170,40', pu = .55 + .45 * Math.sin(t * (danger === 2 ? 9 : 5));
       g.save(); g.shadowColor = `rgba(${dc},1)`; g.shadowBlur = 30 * pu; g.strokeStyle = `rgba(${dc},${dangerA * (.5 + .5 * pu)})`; g.lineWidth = 6; g.beginPath(); g.roundRect(GX - 14, GY - 14, BW + 28, BW + 28, 22); g.stroke(); g.restore(); }
-    g.fillStyle = '#0d1430'; g.beginPath(); g.roundRect(GX - 8, GY - 8, BW + 16, BW + 16, 18); g.fill();
-    g.fillStyle = '#1b2652'; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!((x + y) % 2)) { g.beginPath(); g.roundRect(GX + x * CS + 2, GY + y * CS + 2, CS - 4, CS - 4, CS * .12); g.fill(); }
-    g.fillStyle = '#18224a'; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x + y) % 2) { g.beginPath(); g.roundRect(GX + x * CS + 2, GY + y * CS + 2, CS - 4, CS - 4, CS * .12); g.fill(); }
+    { const bp = boardImage(g); g.drawImage(bp, GX - bp.pad, GY - bp.pad, BW + bp.pad * 2, BW + bp.pad * 2); }
     // ghost + preview of lines it would clear
     let ghost = null;
     if (drag && tray[drag.i]) { const s = snap(tray[drag.i], drag.x, drag.y - drag.lift); if (s.ok) ghost = { p: tray[drag.i], ...s }; }
@@ -368,6 +398,7 @@ const GAME = {
       block(g, GX + x * CS + o, GY + y * CS + o, s, lit ? pal()[ghost.p.c] : pal()[c], K.skin.glow || lit);
       if (lit) { g.fillStyle = `rgba(255,255,255,${.15 + Math.sin(t * 12) * .1})`; g.fillRect(GX + x * CS + 4, GY + y * CS + 4, CS - 8, CS - 8); }
     }
+    { const k = (t % 7) / 1.2; if (k < 1) { g.save(); g.beginPath(); g.roundRect(GX, GY, BW, BW, 14); g.clip(); const sx = GX - BW * .5 + k * BW * 2, sw = g.createLinearGradient(sx - 80, 0, sx + 80, 0); sw.addColorStop(0, 'rgba(255,255,255,0)'); sw.addColorStop(.5, 'rgba(255,255,255,.12)'); sw.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sw; g.translate(sx, GY + BW / 2); g.rotate(.5); g.fillRect(-80, -BW, 160, BW * 2); g.restore(); } }
     if (ghost) {
       if (ghost.ok) drawPiece(g, ghost.p, GX + ghost.gx * CS, GY + ghost.gy * CS, CS, .38);
       else if (kb) drawPiece(g, ghost.p, GX + ghost.gx * CS, GY + ghost.gy * CS, CS, .3, '#ff4d5a');
@@ -376,7 +407,9 @@ const GAME = {
     for (const f of fx) if (f.k === 'pop' && f.t > -.3) { const k = Math.max(0, f.t) / .45, s = CS * (1 - k) * (1 + (f.t < 0 ? 0 : .3 * (1 - k))); if (s > 1) block(g, GX + (f.x + .5) * CS - s / 2, GY + (f.y + .5) * CS - s / 2, s, f.t < 0 ? f.c : '#fff', true, 1 - k * .5); }
     for (const r of rings) { const k = r.t / .5; g.fillStyle = `rgba(255,255,255,${(1 - k) * .55})`; if (r.r) g.fillRect(GX - 20 * k, GY + r.i * CS + CS * k * .3, BW + 40 * k, CS * (1 - k * .6)); else g.fillRect(GX + r.i * CS + CS * k * .3, GY - 20 * k, CS * (1 - k * .6), BW + 40 * k); }
     // tray
-    g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); if (tall) g.roundRect(v.x0 + 14, SLOT[0].y - SLOT[0].hh - 10, v.x1 - v.x0 - 28, SLOT[0].hh * 2 + 20, 26); else g.roundRect(SLOT[0].x - 170, 60, 340, 610, 26); g.fill();
+    { const tx = tall ? v.x0 + 14 : SLOT[0].x - 170, ty = tall ? SLOT[0].y - SLOT[0].hh - 10 : 60, tw = tall ? v.x1 - v.x0 - 28 : 340, th = tall ? SLOT[0].hh * 2 + 20 : 610, tg = g.createLinearGradient(0, ty, 0, ty + th);
+      tg.addColorStop(0, 'rgba(70,90,200,.32)'); tg.addColorStop(1, 'rgba(10,14,50,.45)'); g.fillStyle = tg; g.beginPath(); g.roundRect(tx, ty, tw, th, 26); g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2; g.stroke();
+      for (let i = 0; i < 3; i++) { const s = SLOT[i]; g.fillStyle = 'rgba(255,255,255,.04)'; g.beginPath(); g.roundRect(s.x - s.hw + 10, s.y - s.hh + 10, s.hw * 2 - 20, s.hh * 2 - 20, 18); g.fill(); } }
     if (dangerA > .02) { const dc = danger === 2 ? '255,70,90' : '255,170,40', pu = .55 + .45 * Math.sin(t * (danger === 2 ? 9 : 5)), tw = tall ? v.x1 - v.x0 - 28 : 340;
       g.save(); g.shadowColor = `rgba(${dc},1)`; g.shadowBlur = 24 * pu; g.strokeStyle = `rgba(${dc},${dangerA * (.45 + .55 * pu)})`; g.lineWidth = 5; g.beginPath();
       if (tall) g.roundRect(v.x0 + 14, SLOT[0].y - SLOT[0].hh - 10, tw, SLOT[0].hh * 2 + 20, 26); else g.roundRect(SLOT[0].x - 170, 60, 340, 610, 26); g.stroke(); g.restore();
