@@ -44,6 +44,10 @@ ok(!!pk, 'Mend Pack: the pack the host threw lies on the friend\'s screen', JSON
 if (pk) { await T(C, xz => { const P = GAME.test.M.fs[0]; P.hp = 50; P.x = xz[0]; P.z = xz[1]; P.y = GAME.test.hAt(P.x, P.z); }, pk); await wait(1500);
   r = { c: await T(C, () => ({ hp: Math.round(GAME.test.M.fs[0].hp), packs: GAME.test.M.kit.packs.length })), h: await T(H, () => GAME.test.M.kit.packs.length) };
   ok(r.c.hp >= 80 && r.c.packs === 0 && r.h === 0, 'Mend Pack: the friend takes it (+30) and it is gone on both screens', JSON.stringify(r)); }
+// the health ring on the host's screen follows the friend's health as their screen reports it
+await T(C, () => { GAME.test.M.fs[0].hp = 25; }); await H.waitForFunction(fk => { const K5 = GAME.test.X.kf5; return K5 && K5.vit.some(g => g.visible && g.userData.segs.filter(m => m.visible).length === 6); }, friendKey, { timeout: 15000 }).catch(() => {});
+r = await T(H, () => { const K5 = GAME.test.X.kf5; return K5.vit.filter(g => g.visible).map((g, i) => ({ lit: g.userData.segs.filter(m => m.visible).length, badge: K5.lows[i].visible })); });
+ok(r.length === 1 && r[0].lit === 6 && r[0].badge, 'online: the host\'s ring on the friend follows their health (25: 6 lit, the badge on)', JSON.stringify(r));
 // Second Wind: the friend goes down on their own screen; the host brings them back; both screens agree
 await T(C, () => { const t = GAME.test, M = t.M, me = M.fs[0], foe = M.fs.find(f => f.team !== me.team); me.linkT = 0; t.hurt(me, 400, foe, true); }); await wait(1500);
 r = await T(H, fk => !GAME.test.M.byKey[fk].alive, friendKey); ok(r, 'the friend goes down: the host sees it');
