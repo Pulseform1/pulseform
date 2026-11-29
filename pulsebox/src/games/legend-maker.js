@@ -1512,14 +1512,19 @@ const GAME = {
   const SKILL = { bar: ['⏱️', 'TIMING'], power: ['💥', 'POWER'], aim: ['🎯', 'AIM'], combo: ['🕹️', 'COMBO'], mash: ['💪', 'STRENGTH'], pass: ['🤝', 'PASSING'], lane: ['⚡', 'SPEED'], read: ['🛡️', 'DEFENSE'] };
   const READS = [['OPEN', '#3ddc84', -.15, 'Their defense is weak here'], ['EVEN', '#9fb0d0', 0, 'A fair fight'], ['COVERED', '#ff6a6a', .12, 'They are ready for this one']];
   const TEAMS = () => { const L = SAVE(); if (!L.team) L.team = { lvl: 1, xp: 0, tok: { 2: 0, 4: 0, 8: 0 }, rost: {}, sea: {}, won: {}, streak: 0, banners: [] }; return L.team; };
+  // a bug for a short while on Nov 29 drew drafted ratings as NaN: tidy anything it left in a save (stray team keys, a legend with a broken number)
+  function repairSave() {
+    const L = SAVE(); if (L.team && L.team.rost) for (const k of Object.keys(L.team.rost)) if (!SPORTS[k]) delete L.team.rost[k];
+    for (const h of L.hof || []) { if (!SPORTS[h.sport]) continue; if (Array.isArray(h.r)) h.r = h.r.map(v => Number.isFinite(v) ? v : 70); if (!Number.isFinite(h.O)) h.O = Array.isArray(h.r) && h.r.length ? wavg(h.r, h.sport) : 70; if (!Number.isFinite(h.legacy)) h.legacy = 0; if (!h.tier) h.tier = TIERS.filter(x => h.legacy >= x[0]).pop()[1]; }
+  }
   const teamNeed = l => 80 + l * 40, luckBonus = () => Math.min(.03, (TEAMS().lvl - 1) * .003);
   let team = null, tgame = null, teamPage = 0;
   const rosterOf = sp => { const T = TEAMS(), L = SAVE(), ids = (T.rost[sp] || []).filter(id => L.hof.some(h => h.id === id)); T.rost[sp] = ids; return ids.map(id => L.hof.find(h => h.id === id)); };
   function rookies(sp) { const r = seeded(Object.keys(SPORTS).indexOf(sp) * 131 + 9); return Array.from({ length: TEAM_N }, () => ({ name: FN[Math.floor(r() * FN.length)] + ' ' + LN[Math.floor(r() * LN.length)], O: ROOKIE, rookie: true, look: { skin: Math.floor(r() * 6), hair: Math.floor(r() * 8), hc: Math.floor(r() * 6), c1: 4, c2: 8, build: 1, num: 10 + Math.floor(r() * 80) } })); }
   function lineup(sp) { const ros = rosterOf(sp).slice().sort((a, b) => b.O - a.O), rk = rookies(sp); return [...ros, ...rk.slice(0, TEAM_N - ros.length)]; }
   // chemistry: +1 for each pair sharing a trait (up to +3), +1 for a crowned legend (beat the ladder or went beyond)
-  function chem(sp) { const ros = rosterOf(sp); let c = 0; for (let i = 0; i < ros.length; i++) for (let j = i + 1; j < ros.length; j++) if (ros[i].trait && ros[i].trait === ros[j].trait) c++; return Math.min(3, c) + (ros.some(r => r.goat || r.titan) ? 1 : 0); }
-  const teamOvr = sp => Math.round(lineup(sp).reduce((a, r) => a + r.O, 0) / TEAM_N) + chem(sp);
+  function teamChem(sp) { const ros = rosterOf(sp); let c = 0; for (let i = 0; i < ros.length; i++) for (let j = i + 1; j < ros.length; j++) if (ros[i].trait && ros[i].trait === ros[j].trait) c++; return Math.min(3, c) + (ros.some(r => r.goat || r.titan) ? 1 : 0); }
+  const teamOvr = sp => Math.round(lineup(sp).reduce((a, r) => a + r.O, 0) / TEAM_N) + teamChem(sp);
   const seaOf = sp => { const T = TEAMS(), s = T.sea[sp] || (T.sea[sp] = { n: 1, g: 0, w: 0, l: 0 }); if (!s.hist) s.hist = []; return s; };
   const lastName = n => (n.split(' ')[1] || n).toUpperCase();
   function oppAt(sp, i) {
@@ -1762,7 +1767,7 @@ const GAME = {
 
   /* ---- drawing: the team screen ---- */
   function drawTeam(g) {
-    const sp = team.sp, S = SPORTS[sp], T = TEAMS(), L = SAVE(), ros = rosterOf(sp), lu = lineup(sp), s = seaOf(sp), op = oppOf(sp), ch = chem(sp), ov = teamOvr(sp), v = K.view;
+    const sp = team.sp, S = SPORTS[sp], T = TEAMS(), L = SAVE(), ros = rosterOf(sp), lu = lineup(sp), s = seaOf(sp), op = oppOf(sp), ch = teamChem(sp), ov = teamOvr(sp), v = K.view;
     { const fg = g.createLinearGradient(0, 300, 0, 720); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, S.c + '2a'); g.fillStyle = fg; g.fillRect(v.x0, 300, v.x1 - v.x0, v.y1 - 300); }
     // championship banners hang from the rafters
     T.banners.slice(-7).forEach((bn, i) => { const bx = 640 + i * 58, c = SPORTS[bn.sp].c, sw = Math.sin(t * 1.3 + i) * 2; g.save(); g.translate(bx + 24, 0); g.rotate(sw * .01); g.translate(-24, 0); const gr = g.createLinearGradient(0, 0, 0, 72); gr.addColorStop(0, shadeL(c, .2)); gr.addColorStop(1, shadeL(c, -.35)); g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(48, 0); g.lineTo(48, 72); g.lineTo(24, 60); g.lineTo(0, 72); g.closePath(); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 2; g.stroke(); tx(g, '🏆', 24, 22, '18px system-ui', '#fff'); tx(g, 'S' + bn.n, 24, 46, d(16), '#fff'); g.restore(); });
@@ -1869,7 +1874,7 @@ const GAME = {
       button(g, 'tback', { x: 330, y: 552, w: 300, h: 84 }, 'TEAM', '#3ddc84', fin ? 'New season' : 'Next game'); button(g, 'tcreate', { x: 650, y: 552, w: 300, h: 84 }, 'CREATE', '#ffd23f', scoutN() ? `Use your ${scoutBest()}× token` : 'Make a new legend');
     }
   }
-  GAME.reset = () => { team = null; tgame = null; mode = 'home'; build = null; career = null; reel = null; msg = null; posed = false; rng = R0; ladder = null; arena = null; hofSel = -1; hofPick = false; nameInput(false); quests(); if (K.bot) { newBuild(pick(Object.keys(SPORTS)), false); build.name = pick(FN) + ' ' + pick(LN); build.demo = 0; } };
+  GAME.reset = () => { team = null; tgame = null; try { repairSave(); } catch (e) {} mode = 'home'; build = null; career = null; reel = null; msg = null; posed = false; rng = R0; ladder = null; arena = null; hofSel = -1; hofPick = false; nameInput(false); quests(); if (K.bot) { newBuild(pick(Object.keys(SPORTS)), false); build.name = pick(FN) + ' ' + pick(LN); build.demo = 0; } };
   GAME.update = dt => {
     t += dt; if (msg && (msg.k += dt) > 3.5) msg = null;
     const cer = mode === 'verdict' && career && career.vt < cerLen(); if (xpPop && !cer) xpPop.t += dt; if (toasts[0] && !cer && (toasts[0].t += dt) > 3.4) toasts.shift();
