@@ -93,7 +93,7 @@ for spk, v in script["voices"].items():
             w, sr = take(pw.astype(np.float32), v["promptText"], line.get("dia", line["text"]), SEED + seed * 7 + len(line["id"]), int((len(want) * 0.6 + 3.5) * 86))
             w, score, heard, tail, lively = cut(w, sr, want)
             print(f"  {line['id']} seed {seed}: {score:.2f} {len(w)/sr:.2f}s tail {tail:.0f}dB lively {lively:.2f} \"{heard}\"", flush=True)
-            if tail > -30: score -= 0.15   # clipped ending
+            if tail > -30 and not os.environ.get("DIA_NOTAIL"): score -= 0.15   # clipped ending (DIA_NOTAIL=1: a hiss like "wins" is not a cut)
             if not best or score > best[1]: best = (w, score, sr)
             if score >= 0.95: good.append((lively, w, score, sr))
             if len(good) >= takes: break

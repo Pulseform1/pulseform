@@ -27,8 +27,12 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.48,
-   "dia": "Never... let the light go out. Out."
+   "dur": 2.774,
+   "dia": "Never... let the light go out. Out.",
+   "spooky": {
+    "pause": 1.0,
+    "tempo": 1.0
+   }
   },
   {
    "id": "n01",
@@ -36,12 +40,15 @@
    "shot": "game",
    "text": "Jay was playing Lantern Keep. You guard one lantern... all night long.",
    "cap": "Jay was playing *Lantern Keep.* You guard one lantern... *all night long.*",
-   "gap": 1.5,
+   "gap": 1.2,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 6.209,
-   "dia": "Jay was playing Lantern Keep. (inhales) You guard one lantern... all night long. Long."
+   "dur": 7.308,
+   "dia": "Jay was playing Lantern Keep. (inhales) You guard one lantern... all night long. Long.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n02",
@@ -53,8 +60,11 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 6.78,
-   "dia": "Shadows walk the trails toward it. And every one that reaches it... makes the light a little dimmer. Dimmer."
+   "dur": 7.425,
+   "dia": "Shadows walk the trails toward it. And every one that reaches it... makes the light a little dimmer. Dimmer.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n03",
@@ -66,8 +76,11 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.354,
-   "dia": "And if the light goes out... (exhales) the night wins. Wins."
+   "dur": 3.887,
+   "dia": "And if the light goes out... (exhales) the night wins. Wins.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n04",
@@ -75,12 +88,15 @@
    "shot": "power",
    "text": "Now... at three-oh-seven that morning... Jay's power went out.",
    "cap": "Now... at *3:07* that morning... Jay's power *went out.*",
-   "gap": 1.4,
+   "gap": 1.0,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.26,
-   "dia": "Now... at three-oh-seven that morning... Jay's power went out. Out."
+   "dur": 4.993,
+   "dia": "Now... at three-oh-seven that morning... Jay's power went out. Out.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n05",
@@ -88,12 +104,15 @@
    "shot": "flash",
    "text": "He turned on his phone's flashlight... and swept it across his room.",
    "cap": "He turned on his phone's *flashlight...* and swept it across his room.",
-   "gap": 1.6,
+   "gap": 1.0,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.8,
-   "dia": "He turned on his phone's flashlight... and swept it across his room. Room."
+   "dur": 4.419,
+   "dia": "He turned on his phone's flashlight... and swept it across his room. Room.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n06",
@@ -105,8 +124,11 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.649,
-   "dia": "(inhales) And there, in the corner... something was standing. Standing."
+   "dur": 5.189,
+   "dia": "(inhales) And there, in the corner... something was standing. Standing.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n07",
@@ -114,12 +136,15 @@
    "shot": "rule",
    "text": "In the game, Shades only show up when the light is on them.",
    "cap": "In the game, *Shades* only show up when the light is *on them.*",
-   "gap": 1.8,
+   "gap": 1.2,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.476,
-   "dia": "In the game, Shades only show up... when the light is on them. Them."
+   "dur": 4.916,
+   "dia": "In the game, Shades only show up... when the light is on them. Them.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n08",
@@ -131,21 +156,11 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.84,
-   "dia": "So he kept the light... right on it. (exhales) And it didn't move. Move."
-  },
-  {
-   "id": "e01",
-   "who": "N",
-   "shot": "rule",
-   "text": "Would you look away? Comment it.",
-   "cap": "Would you *look away?* Comment it.",
-   "gap": 1.0,
-   "mood": "",
-   "prompt": "WOULD YOU LOOK AWAY?",
-   "fx": "",
-   "dur": 2.36,
-   "dia": "Would you look away? Comment it. Comment."
+   "dur": 4.461,
+   "dia": "So he kept the light... right on it. (exhales) And it didn't move. Move.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n09",
@@ -153,12 +168,15 @@
    "shot": "flicker",
    "text": "Then... his flashlight flickered.",
    "cap": "Then... his flashlight *flickered.*",
-   "gap": 0.8,
+   "gap": 0.6,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.42,
-   "dia": "Then... his flashlight flickered. Flickered."
+   "dur": 2.926,
+   "dia": "Then... his flashlight flickered. Flickered.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n10",
@@ -166,12 +184,15 @@
    "shot": "run",
    "text": "He ran for the kitchen. And his phone... died.",
    "cap": "He ran for the kitchen. And his phone... *died.*",
-   "gap": 2.5,
+   "gap": 1.9,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.38,
-   "dia": "He ran for the kitchen. And his phone... died. Died."
+   "dur": 4.117,
+   "dia": "He ran for the kitchen. And his phone... died. Died.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n11",
@@ -179,12 +200,15 @@
    "shot": "dark",
    "text": "Total darkness. And close... very close... something was breathing.",
    "cap": "*Total darkness.* And close... very close... something was *breathing.*",
-   "gap": 1.2,
+   "gap": 0.8,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 8.696,
-   "dia": "Total darkness. (inhales) And close... very close... something was breathing. Breathing."
+   "dur": 9.918,
+   "dia": "Total darkness. (inhales) And close... very close... something was breathing. Breathing.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n12",
@@ -192,12 +216,15 @@
    "shot": "match",
    "text": "His hands were shaking... but he struck a match.",
    "cap": "His hands were shaking... but he struck a *match.*",
-   "gap": 1.4,
+   "gap": 1.0,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.08,
-   "dia": "His hands were shaking... but he struck a match. Match."
+   "dur": 2.398,
+   "dia": "His hands were shaking... but he struck a match. Match.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n13",
@@ -205,12 +232,15 @@
    "shot": "lantern",
    "text": "He lit the old lantern... and he did not let it go out. Not once. Not all night.",
    "cap": "He lit the old *lantern...* and he did not let it go out. Not once. *Not all night.*",
-   "gap": 2.6,
+   "gap": 2.0,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 8.34,
-   "dia": "He lit the old lantern... and he did not let it go out. Not once. Not all night. Night."
+   "dur": 9.767,
+   "dia": "He lit the old lantern... and he did not let it go out. Not once. Not all night. Night.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n15",
@@ -218,12 +248,15 @@
    "shot": "viewer",
    "text": "They're only gone while you can see them. So... how dark is your room right now?",
    "cap": "They're only gone while you can *see them.* So... how dark is *your room* right now?",
-   "gap": 1.0,
+   "gap": 0.8,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.367,
-   "dia": "They're only gone... while you can see them. (inhales) So... how dark is your room right now? Now."
+   "dur": 5.228,
+   "dia": "They're only gone... while you can see them. (inhales) So... how dark is your room right now? Now.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n16",
@@ -231,12 +264,15 @@
    "shot": "morning",
    "text": "In the morning, the lantern was cold. And on his screen, it said: the night wins.",
    "cap": "In the morning, the lantern was *cold.* And on his screen, it said: *the night wins.*",
-   "gap": 3.2,
+   "gap": 2.6,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.5,
-   "dia": "In the morning, the lantern was cold. And on his screen, it said... the night wins. Good night."
+   "dur": 7.018,
+   "dia": "In the morning, the lantern was cold. And on his screen, it said... the night wins. Good night.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "e02",
@@ -248,8 +284,11 @@
    "mood": "",
    "prompt": "WOULD YOU HAVE KEPT IT LIT?",
    "fx": "",
-   "dur": 1.32,
-   "dia": "Would you have kept it lit? Comment it. Comment it."
+   "dur": 4.071,
+   "dia": "Would you have kept it lit? Comment it. Comment it.",
+   "spooky": {
+    "pause": 1.3
+   }
   },
   {
    "id": "n17",
@@ -261,8 +300,14 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 5.332,
-   "dia": "Lantern Keep is one of tons of free games on Pulsebox. Horror, racing, heists, sports. And more."
+   "dur": 5.758,
+   "dia": "Lantern Keep is one of tons of free games on Pulsebox. Horror, racing, heists, sports. And more.",
+   "spooky": {
+    "whisper": 0.12,
+    "pause": 1.1,
+    "tempo": 0.98,
+    "room": 0.1
+   }
   },
   {
    "id": "n18",
@@ -274,8 +319,14 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.72,
-   "dia": "Free at box dot pulseform dot org. Play it on a computer... and keep the light on. Good night."
+   "dur": 5.123,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer... and keep the light on. Good night.",
+   "spooky": {
+    "whisper": 0.12,
+    "pause": 1.1,
+    "tempo": 0.98,
+    "room": 0.1
+   }
   }
  ]
 }

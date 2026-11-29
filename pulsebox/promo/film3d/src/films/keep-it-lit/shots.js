@@ -12,6 +12,7 @@ import { createHouse } from "../../sets/house.js";
 import { createCta } from "../../sets/cta.js";
 import { pose } from "../../jay.js";
 import { makeShade, makeShadeLite } from "../../shade.js";
+import { radialGlow } from "../../textures.js";
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -89,9 +90,9 @@ export function makeShots(renderer, tl) {
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.09, 6), new THREE.MeshStandardMaterial({ color: 0xd8c098 })); stick.rotation.z = 0.5; stick.position.set(0.02, -0.03, 0); matchG.add(stick);
   const headM = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2a0a06 })); headM.position.set(-0.02, 0.008, 0); matchG.add(headM);
   const mFlame = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd080 })); mFlame.scale.set(0.8, 1.8, 0.8); mFlame.position.set(-0.02, 0.022, 0); matchG.add(mFlame);
-  const mGlow = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0xffa040, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); mGlow.scale.setScalar(0.18); mGlow.position.copy(mFlame.position); matchG.add(mGlow);
-  const mLight = new THREE.PointLight(0xffa850, 0, 3, 1.7); mLight.position.set(-0.02, 0.03, 0.02); mLight.castShadow = true; matchG.add(mLight); matchG.position.copy(MATCH); matchG.visible = false;
-  function match(t, on, k = 1) { matchG.visible = on; const f = k * (0.85 + 0.15 * Math.sin(t * 37) * Math.sin(t * 13)); mLight.intensity = on ? 1.3 * f : 0; mFlame.visible = on && k > 0.02; mGlow.material.opacity = 0.7 * f; mFlame.scale.set(0.8, 1.8 * (0.7 + 0.3 * k), 0.8); matchG.position.copy(MATCH).add(V(Math.sin(t * 19) * 0.004, Math.sin(t * 23) * 0.004, 0)); }
+  const mGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialGlow("255,170,80"), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); mGlow.scale.setScalar(0.09); mGlow.position.copy(mFlame.position); matchG.add(mGlow);
+  const mLight = new THREE.PointLight(0xffa850, 0, 3, 2); mLight.position.set(-0.02, 0.03, 0.02); mLight.castShadow = true; matchG.add(mLight); matchG.position.copy(MATCH); matchG.visible = false;
+  function match(t, on, k = 1) { matchG.visible = on; const f = k * (0.85 + 0.15 * Math.sin(t * 37) * Math.sin(t * 13)); mLight.intensity = on ? 0.45 * f : 0; mFlame.visible = on && k > 0.02; mGlow.material.opacity = 0.7 * f; mFlame.scale.set(0.8, 1.8 * (0.7 + 0.3 * k), 0.8); matchG.position.copy(MATCH).add(V(Math.sin(t * 19) * 0.004, Math.sin(t * 23) * 0.004, 0)); }
   function houseReset(t) { sH.root.visible = false; ring(t, false); match(t, false); kLan.set(t, 0, 0); kLan.group.visible = false; hFill.intensity = 0; torchH(Ho.camera, false); houseLights(1); Ho.update(t, {}); }
 
   const S = {
@@ -130,7 +131,7 @@ export function makeShots(renderer, tl) {
       if (away && lt > off0 + 0.35 && lt < off1 - 0.1) sB.root.visible = false; else shadeInCorner(t, lt > off1 ? 0.12 : 0);
       const push = ease(clamp((lt - n8) / (s.dur - n8))); const pos = BCAM.clone().lerp(V(-0.3, 1.58, 0.2), push * 0.5);
       lookYaw(bed.camera, pos, yaw, 0.08 + push * 0.04, lerp(52, 34, push)); hand(bed.camera, 0.0025, t); torchB(bed.camera, true);
-      return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(lt > n8 ? (lt > s.L("e01") ? 2 : 3) : 4) } };
+      return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(lt > n8 ? (lt > n8 + 2.5 ? 2 : 3) : 4) } };
     },
     "flicker"(lt, s, t) { dark(t); shadeInCorner(t, 0.12); const fl = wordT("n09", /^flickered/i) - s.t0; const on = !(lt > fl && (Math.sin(lt * 47) > 0.2 || Math.sin(lt * 13) > 0.6));
       lookYaw(bed.camera, BCAM.clone().lerp(V(-0.3, 1.58, 0.2), 0.5), CYAW, 0.12, 34); hand(bed.camera, 0.003, t); torchB(bed.camera, on); return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(1) } }; },
@@ -152,7 +153,7 @@ export function makeShots(renderer, tl) {
     },
     "dark"(lt, s, t) {   // total darkness... breathing... (two eyes, very close)
       houseReset(t); houseLights(0); const cam = Ho.camera; aim(cam, V(0.05, 1.35, 1.9), V(0.05, 1.15, 3), 52);
-      const close = wordT("n11", /^breathing/i) - s.t0; if (lt > close - 0.2) { sH.root.visible = true; shadeAt(sH, V(0.22, 1.4, 2.4), { yaw: Math.PI - 0.3, t, stoop: 0.5, level: true, gaze: cam.position, glint: clamp((lt - close + 0.2) / 0.4) * 0.6, smoke: 0 }); sH.root.traverse((o) => { if (o.isMesh) o.visible = o.isSprite; }); }
+      const close = wordT("n11", /^close/i) - s.t0 + 0.4; if (lt > close - 0.2) { sH.root.visible = true; sH.root.traverse((o) => (o.visible = true)); shadeAt(sH, V(0.05, 1.36, 2.55), { yaw: Math.PI, t, stoop: 0.5, level: true, gaze: cam.position, glint: clamp((lt - close + 0.2) / 0.6) * 0.5, smoke: 0 }); }
       return { set: Ho, fx: { vignette: 0.95, black: lt > close - 0.2 ? 0 : 1 } };
     },
     "match"(lt, s, t) { return matchFrame(t); },
@@ -184,11 +185,11 @@ export function makeShots(renderer, tl) {
   };
   // the match: struck in the dark... its face right beside the flame... it blows it out
   function matchFrame(t) {
-    houseReset(t); houseLights(0); const cam = Ho.camera; aim(cam, V(0.05, 1.33, 2.08), MATCH.clone().add(V(0.04, -0.02, 0)), 44); hand(cam, 0.0012, t);
+    houseReset(t); houseLights(0); const cam = Ho.camera; aim(cam, V(0.02, 1.33, 2.05), MATCH.clone().add(V(-0.04, 0.0, 0)), 50); hand(cam, 0.0012, t);
     const since = t - (wordT("n12", /^match/i) + 0.05);
     if (since < 0) return { set: Ho, fx: { vignette: 0.95, black: 1 } };
-    const blown = since > 1.55, k = blown ? 0 : Math.min(1, since / 0.08) * (since < 0.12 ? 1.6 : 1); match(t, !blown, k);
-    if (since > 0.55 && !blown) { sH.root.visible = true; sH.root.traverse((o) => (o.visible = true)); shadeAt(sH, MATCH.clone().add(V(0.13, 0.04, 0.02)), { yaw: -1.25, t, stoop: 0.55, level: true, nod: 0.05, tilt: 0.25, jaw: since > 1.25 ? 0.25 : 0, twitch: 0.3, gaze: cam.position, glint: 1, smoke: 0.7 }); }
+    const blown = since > 1.55, k = blown ? 0 : Math.min(1, since / 0.08) * (since < 0.12 ? 1.25 : 1); match(t, !blown, k);
+    if (since > 0.55 && !blown) { sH.root.visible = true; sH.root.traverse((o) => (o.visible = true)); shadeAt(sH, MATCH.clone().add(V(-0.11, 0.05, 0.07)), { yaw: Math.PI + 0.35, t, stoop: 0.55, level: true, nod: 0.05, tilt: 0.25, jaw: since > 1.25 ? 0.25 : 0, twitch: 0.3, gaze: cam.position, glint: 1, smoke: 0.7 }); }
     if (since > 0.55 && since < 0.75) shake(cam, 0.008, t);
     return { set: Ho, fx: { vignette: 0.9, chroma: since > 0.55 && since < 0.72 ? 0.25 : 0, black: blown ? 1 : 0 } };
   }
