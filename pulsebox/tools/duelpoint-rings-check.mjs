@@ -32,6 +32,11 @@ ok(r.length === 1 && r[0].at.includes(mk), 'Meridian in a 2v2: one ring, on the 
 for (const [hp, lit, col, badge] of [[100, 24, '4fe8b0', false], [61, 15, '4fe8b0', false], [60, 15, 'ffc24a', false], [45, 11, 'ffc24a', false], [31, 8, 'ffc24a', false], [30, 8, 'ffffff', true], [1, 1, 'ffffff', true]]) {
   await setHp(mk, hp); await frames(250); r = (await rings())[0];
   ok(r && r.lit === lit && near(r.col, col) && r.badge === badge && r.at.includes(mk), `health ${hp}: ${lit} of 24 lit, #${col}${badge ? ', badge on' : ''}`, r); }
+// 3b: out of the way: a teammate at full health has a faint ring; hurt, it is bright; close up it fades part way
+const op = () => T(() => { const g = GAME.test.X.kf5.vit.find(q => q.visible); return g ? +g.userData.segs[0].material.opacity.toFixed(2) : null; });
+const away = d => T(([k, d]) => { const t = GAME.test, M = t.M, P = M.fs[0], v = M.byKey[k]; const dx = P.x - v.x, dz = P.z - v.z, L = Math.hypot(dx, dz) || 1; P.x = v.x + dx / L * d; P.z = v.z + dz / L * d; P.y = t.hAt(P.x, P.z); }, [mk, d]);
+await away(8); await setHp(mk, 100); await frames(900); const oFull = await op(); await setHp(mk, 60); await frames(900); const oHurt = await op(); await away(1.4); await frames(900); const oNear = await op(); await away(8); await frames(600);
+ok(oFull < .2 && oHurt > .8 && oNear < .5, 'full health: faint; hurt: bright; right up close: faded part way', { oFull, oHurt, oNear });
 // 4: told once when low; not again while still low; again after a heal past 45 and a new drop
 await setHp(mk, 100); await frames(250); await T(() => { GAME.test.M.say = null; }); await setHp(mk, 25); await frames(250); const s1 = await said();
 await T(() => { GAME.test.M.say = null; }); await setHp(mk, 15); await frames(250); const s2 = await said();

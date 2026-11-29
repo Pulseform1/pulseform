@@ -42,11 +42,15 @@
       const g = K5.vit[nv++], hp = cl(v.hp / 100, 0, 1), n = Math.ceil(hp * g.userData.segs.length), c = hp > .6 ? OPS.meridian.col : hp > .3 ? '#ffc24a' : '#ffffff';   // (low: what is left shows white on a red ring)
       // bigger than before; low, it pulses wider and brighter, a badge shows over their head, and she is told once
       const low = hp <= .3, beat = .5 + .5 * Math.sin(X.t * 9), u = g.userData, gc = low ? '#ff3c28' : c;
+      // out of the way: at full health the ring all but fades (it comes up the moment they are hurt), and close up it fades
+      // part way so it never sits over her aim. Eased, so it never pops
+      const dist = Math.hypot(v.x - mine.x, v.z - mine.z), near = cl((dist - 1.5) / 3, .35, 1), want = (hp >= .995 ? .12 : 1) * near;
+      u.a = u.a == null ? want : u.a + (want - u.a) * Math.min(1, dt * 6); const a = u.a;
       g.visible = true; g.position.set(ipos(v, 'x'), ipos(v, 'y'), ipos(v, 'z')); g.scale.setScalar(low ? 1.3 + .22 * beat : 1.2);
-      u.segs.forEach((m, k) => { m.visible = k < n; if (m.userData.c !== c) { m.material.color.set(LC(c)); m.userData.c = c; } m.material.opacity = low ? .75 + .25 * beat : .95; });
-      if (u.glow.userData.c !== gc) { u.glow.material.color.set(LC(gc)); u.glow.userData.c = gc; } u.glow.material.opacity = low ? .35 + .4 * beat : hp > .6 ? .12 : .2;
-      if (u.bg.userData.low !== low) { u.bg.material.color.set(LC(low ? '#ff2a1a' : '#0a0d12')); u.bg.userData.low = low; } u.bg.material.opacity = low ? .55 + .4 * beat : .45;   // the whole ring lights red
-      const B = K5.lows[nv - 1]; B.visible = low; if (low) { B.position.set(ipos(v, 'x'), ipos(v, 'y') + 2.2 + .05 * beat, ipos(v, 'z')); B.scale.setScalar(.42 + .1 * beat); }
+      u.segs.forEach((m, k) => { m.visible = k < n; if (m.userData.c !== c) { m.material.color.set(LC(c)); m.userData.c = c; } m.material.opacity = (low ? .75 + .25 * beat : .95) * a; });
+      if (u.glow.userData.c !== gc) { u.glow.material.color.set(LC(gc)); u.glow.userData.c = gc; } u.glow.material.opacity = (low ? .35 + .4 * beat : hp > .6 ? .12 : .2) * a;
+      if (u.bg.userData.low !== low) { u.bg.material.color.set(LC(low ? '#ff2a1a' : '#0a0d12')); u.bg.userData.low = low; } u.bg.material.opacity = (low ? .55 + .4 * beat : .45) * a;   // the whole ring lights red
+      const B = K5.lows[nv - 1]; B.visible = low; if (low) { B.position.set(ipos(v, 'x'), ipos(v, 'y') + 2.2 + .05 * beat, ipos(v, 'z')); B.scale.setScalar(.42 + .1 * beat); B.material.opacity = Math.max(.5, near); }
       if (low && !v.lowSaid) { v.lowSaid = true; say(v.name.toUpperCase() + ' IS LOW: ' + Math.ceil(v.hp), '#ff6a5a'); } else if (hp > .45) v.lowSaid = false; }
     for (; nv < K5.vit.length; nv++) { K5.vit[nv].visible = false; K5.lows[nv].visible = false; }
     // packs

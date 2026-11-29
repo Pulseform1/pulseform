@@ -619,7 +619,13 @@
       const tile = (q, x, col, ours) => {
         const w = tw, h = 50, up = q.alive;
         portraitTile(g, q.op, x - w / 2, 0, w, h, { dead: !up, bar: col, r: 3, on: q === P && up });
-        if (ours && up) { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x - w / 2, h + 3, w, 4); g.fillStyle = q.hp > 30 ? BONE : WARN; g.fillRect(x - w / 2, h + 3, w * cl(q.hp / 100, 0, 1), 4); }
+        // Prime Meridian reads her teammates at a glance: a thicker bar in the rings' colours, the number on the tile, and a
+        // tile that pulses red when they are low
+        if (ours && up && P.op === 'meridian' && q !== P) { const hp = cl(q.hp / 100, 0, 1), low = hp <= .3, c = hp > .6 ? OPS.meridian.col : hp > .3 ? '#ffc24a' : '#ff5a3c', beat = .5 + .5 * Math.sin(M.time * 9);
+          if (low) { g.fillStyle = `rgba(255,70,40,${(.18 + .22 * beat).toFixed(2)})`; g.fillRect(x - w / 2, 0, w, h); g.strokeStyle = c; g.lineWidth = 1.5 + 1.5 * beat; g.strokeRect(x - w / 2 + .5, .5, w - 1, h - 1); }
+          g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x - w / 2, h + 3, w, 7); g.fillStyle = c; g.fillRect(x - w / 2, h + 3, w * hp, 7);
+          g.fillStyle = 'rgba(8,10,14,.75)'; g.fillRect(x - w / 2, h - 14, w, 12); tx(g, String(Math.ceil(q.hp)), x, h - 8, 11, low ? '#ffffff' : c, 'center', 900); }
+        else if (ours && up) { g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(x - w / 2, h + 3, w, 4); g.fillStyle = q.hp > 30 ? BONE : WARN; g.fillRect(x - w / 2, h + 3, w * cl(q.hp / 100, 0, 1), 4); }
       };
       mine.forEach((q, i) => tile(q, -125 - tw / 2 - i * (tw + 4), YOU, true)); theirs.forEach((q, i) => tile(q, 125 + tw / 2 + i * (tw + 4), FOE, false));
       if (touch && !demo) zone(640 - 64 * u * ts, V.y0 + 8, 128 * u * ts, 70 * u * ts, () => { UI.board = !UI.board; });   // a phone: tap the clock for the scoreboard
