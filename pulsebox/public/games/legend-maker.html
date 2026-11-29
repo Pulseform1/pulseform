@@ -956,6 +956,10 @@ const GAME = {
     button(g, 'arena', { x: 400, y: 290, w: 194, h: 96 }, 'ARENA', '#ff5fa2', 'Real players');
     button(g, 'ladder', { x: 603, y: 290, w: 194, h: 96 }, 'LADDER', '#29e0ff', 'All-time greats');
     button(g, 'teams', { x: 806, y: 290, w: 194, h: 96 }, 'TEAMS', '#3ddc84', scoutN() ? `🔍 ${scoutN()} scout token${scoutN() > 1 ? 's' : ''}` : 'Play a season');
+    // NEW: a glow and a tag on TEAMS until it has been opened once
+    if (!SAVE().teamSeen && !K.bot) { const bx = 806, by = 290 - (hover === 'teams' ? 3 : 0), w = 194, h = 96, q = .5 + .5 * Math.sin(t * 4);
+      g.save(); g.shadowColor = '#3ddc84'; g.shadowBlur = 16 + q * 22; rr(g, bx - 3, by - 3, w + 6, h + 6, 19, null, `rgba(170,255,210,${.45 + q * .55})`, 3); g.restore();
+      g.save(); g.translate(bx + w - 14, by + 2); g.rotate(.14); g.scale(1 + q * .08, 1 + q * .08); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 8; rr(g, -36, -15, 72, 30, 15, '#ff3d5a'); g.shadowBlur = 0; rr(g, -36, -15, 72, 30, 15, null, '#fff', 2); tx(g, 'NEW', 0, 1, d(22), '#fff'); g.restore(); }
     button(g, 'daily', { x: 400, y: 400, w: 194, h: 78 }, 'DAILY', '#1f2a46', 'Same reel for all', '#eef1f8');
     button(g, 'vs', { x: 603, y: 400, w: 194, h: 78 }, 'DRAFT VS CPU', '#1f2a46', `${L.vsW || 0} wins`, '#eef1f8');
     button(g, 'hof', { x: 806, y: 400, w: 194, h: 78 }, 'HALL OF FAME', '#1f2a46', `${L.hof.length} legends`, '#eef1f8');
@@ -1593,7 +1597,7 @@ const GAME = {
     return { name, O, fin, c1: TEAM[k1], c2: TEAM[k2], ini: name.split(' ').slice(0, 2).map(w => w[0]).join(''), look: { skin: Math.floor(r() * 6), hair: Math.floor(r() * 8), hc: Math.floor(r() * 6), c1: k1, c2: k2, build: 1, num: Math.floor(r() * 99) } };
   }
   const oppOf = sp => oppAt(sp, seaOf(sp).g);
-  function openTeams() { team = { sp: SPORTS[sport] ? sport : 'hoops' }; teamPage = 0; mode = 'team'; K.sfx(600, .06, 'triangle', .06); }
+  function openTeams() { { const L = SAVE(); if (!L.teamSeen) { L.teamSeen = 1; K.persist(); } } team = { sp: SPORTS[sport] ? sport : 'hoops' }; teamPage = 0; mode = 'team'; K.sfx(600, .06, 'triangle', .06); }
   function toggleRoster(rec) { if (!rec || rec.sport !== team.sp) return; const T = TEAMS(), ids = T.rost[team.sp] || (T.rost[team.sp] = []), i = ids.indexOf(rec.id);
     if (i >= 0) { ids.splice(i, 1); K.sfx(400, .05, 'square', .04); } else if (ids.length >= TEAM_N) { msg = { t: 'Your team is full: tap a player in the starting five to bench them.', k: 0 }; K.sfx(180, .08, 'square', .05); } else { ids.push(rec.id); K.sfx(700, .06, 'triangle', .06); } K.persist(); }
 
