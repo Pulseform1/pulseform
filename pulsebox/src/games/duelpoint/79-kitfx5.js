@@ -27,7 +27,11 @@
     // vitals: a faint full ring and 24 segments over it, per teammate
     const SEG = 24; K5.vit = []; for (let i = 0; i < 4; i++) { const g = new THREE.Group(), bg = flat(new THREE.RingGeometry(.55, .79, 48), basic('#0a0d12', { opacity: .45, blending: THREE.NormalBlending })), segs = [];   // (a dark backing, so it reads on any floor)
       for (let k = 0; k < SEG; k++) { const m = flat(new THREE.RingGeometry(.59, .75, 3, 1, Math.PI / 2 - (k + 1) * TAU / SEG + .02, TAU / SEG - .04), basic(col, { opacity: .9, blending: THREE.NormalBlending })); m.position.y = .045; g.add(m); segs.push(m); }
-      bg.position.y = .04; g.add(bg); g.userData = { segs }; K5.vit.push(add(g)); }
+      const glow = flat(new THREE.CircleGeometry(1.05, 40), basic(col, { opacity: .22 })); glow.position.y = .035;   // a soft glow of the same colour under the ring
+      bg.position.y = .04; g.add(glow, bg); g.userData = { segs, glow, bg }; K5.vit.push(add(g)); }
+    // LOW: a warning badge over a teammate's head (seen through walls), a pulse line in a red circle
+    const lowT = canvasTex(64, 64, gg => { gg.fillStyle = '#ff5a3c'; gg.beginPath(); gg.arc(32, 32, 28, 0, TAU); gg.fill(); gg.strokeStyle = '#ffffff'; gg.lineWidth = 5; gg.lineJoin = 'round'; gg.beginPath(); gg.moveTo(12, 34); gg.lineTo(24, 34); gg.lineTo(29, 20); gg.lineTo(36, 46); gg.lineTo(41, 30); gg.lineTo(52, 30); gg.stroke(); });
+    K5.lows = []; for (let i = 0; i < 4; i++) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: lowT, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); m.renderOrder = 7; m.scale.setScalar(.42); K5.lows.push(add(m)); }
     on('revive', v => { K5.rise.push({ x: v.x, y: v.y, z: v.z, t: 0 }); });
     on('merReboot', v => { K5.rise.push({ x: v.x, y: v.y, z: v.z, t: 0 }); });
   }
@@ -35,9 +39,16 @@
     const K5 = X.kf5, K2 = M.kit; if (!K5 || !K2) return; const mine = me();
     // vitals at her teammates' feet (her own screen only)
     let nv = 0; if (mine && mine.op === 'meridian') for (const v of M.fs) { if (v === mine || v.team !== mine.team || !v.alive || v.gone || nv >= K5.vit.length) continue;
-      const g = K5.vit[nv++], hp = cl(v.hp / 100, 0, 1), n = Math.ceil(hp * g.userData.segs.length), c = hp > .6 ? OPS.meridian.col : hp > .3 ? '#ffc24a' : '#ff6a5a';
-      g.visible = true; g.position.set(ipos(v, 'x'), ipos(v, 'y'), ipos(v, 'z')); g.userData.segs.forEach((m, k) => { m.visible = k < n; if (m.userData.c !== c) { m.material.color.set(LC(c)); m.userData.c = c; } m.material.opacity = hp <= .3 ? .65 + .3 * Math.sin(X.t * 8) : .9; }); }
-    for (; nv < K5.vit.length; nv++) K5.vit[nv].visible = false;
+      const g = K5.vit[nv++], hp = cl(v.hp / 100, 0, 1), n = Math.ceil(hp * g.userData.segs.length), c = hp > .6 ? OPS.meridian.col : hp > .3 ? '#ffc24a' : '#ffffff';   // (low: what is left shows white on a red ring)
+      // bigger than before; low, it pulses wider and brighter, a badge shows over their head, and she is told once
+      const low = hp <= .3, beat = .5 + .5 * Math.sin(X.t * 9), u = g.userData, gc = low ? '#ff3c28' : c;
+      g.visible = true; g.position.set(ipos(v, 'x'), ipos(v, 'y'), ipos(v, 'z')); g.scale.setScalar(low ? 1.3 + .22 * beat : 1.2);
+      u.segs.forEach((m, k) => { m.visible = k < n; if (m.userData.c !== c) { m.material.color.set(LC(c)); m.userData.c = c; } m.material.opacity = low ? .75 + .25 * beat : .95; });
+      if (u.glow.userData.c !== gc) { u.glow.material.color.set(LC(gc)); u.glow.userData.c = gc; } u.glow.material.opacity = low ? .35 + .4 * beat : hp > .6 ? .12 : .2;
+      if (u.bg.userData.low !== low) { u.bg.material.color.set(LC(low ? '#ff2a1a' : '#0a0d12')); u.bg.userData.low = low; } u.bg.material.opacity = low ? .55 + .4 * beat : .45;   // the whole ring lights red
+      const B = K5.lows[nv - 1]; B.visible = low; if (low) { B.position.set(ipos(v, 'x'), ipos(v, 'y') + 2.2 + .05 * beat, ipos(v, 'z')); B.scale.setScalar(.42 + .1 * beat); }
+      if (low && !v.lowSaid) { v.lowSaid = true; say(v.name.toUpperCase() + ' IS LOW: ' + Math.ceil(v.hp), '#ff6a5a'); } else if (hp > .45) v.lowSaid = false; }
+    for (; nv < K5.vit.length; nv++) { K5.vit[nv].visible = false; K5.lows[nv].visible = false; }
     // packs
     const Ps = K2.packs || [];
     for (let i = 0; i < K5.packs.length; i++) { const g = K5.packs[i], P = Ps[i]; g.visible = !!P; if (!P) continue; const u = g.userData, k = Math.min(1, P.t / 1.5);
@@ -61,4 +72,4 @@
     for (let i = K5.rise.length - 1; i >= 0; i--) if ((K5.rise[i].t += dt) > 1.2) K5.rise.splice(i, 1);
     for (let i = 0; i < K5.cols.length; i++) { const m = K5.cols[i], R = K5.rise[i]; m.visible = !!R; if (!R) continue; const k = R.t / 1.2; m.position.set(R.x, R.y, R.z); m.scale.set(1 + k * .6, .3 + k * 1.2, 1 + k * .6); m.material.opacity = .7 * (1 - k); }
   }
-  function hideKitFx5() { const K5 = X && X.kf5; if (!K5) return; for (const k of ['packs', 'beams', 'links', 'safes', 'cols', 'vit']) for (const m of K5[k]) m.visible = false; for (const b of K5.beams) b.userData.tip.visible = false; K5.rise.length = 0; }
+  function hideKitFx5() { const K5 = X && X.kf5; if (!K5) return; for (const k of ['packs', 'beams', 'links', 'safes', 'cols', 'vit', 'lows']) for (const m of K5[k]) m.visible = false; for (const b of K5.beams) b.userData.tip.visible = false; K5.rise.length = 0; }
