@@ -13,7 +13,7 @@ DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=bfa2079    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=a08d1c5    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, fairer trays
-DPF=bb9384e   # Duelpoint: online gun pickups show on every screen
+DPF=787d517   # Duelpoint: online gun pickups show on every screen; Prime Meridian, the eleventh agent
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
 cd "$WT/pulsebox"
@@ -61,6 +61,7 @@ i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index(" 
 for a,b in [("      if (str !== JSON.stringify(cloud.data || {})) t = (await call('PUT', { data: merged })).t;","      const up = fitCloud(merged, cloud.data || {});\n      if (JSON.stringify(up) !== JSON.stringify(cloud.data || {})) t = (await putSafe(up)).t;\n      A.cloudData = up;"),
             ("    try { setState('busy'); const r = await call('PUT', { data: d }); lastPushed = str;","    try { setState('busy'); const up = fitCloud(d, A.cloudData || {}), r = await putSafe(up); A.cloudData = up; lastPushed = str;")]:
     assert s.count(a)==1; s=s.replace(a,b)
+s=s.replace('Ten agents with ultimates','Eleven agents with ultimates').replace('one of ten agents','one of eleven agents')   # Duelpoint's eleventh agent
 open(p,'w',encoding='utf8').write(s)
 p='public/games-added.json'; d=json.loads(open(p).read())
 d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00'})
