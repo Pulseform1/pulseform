@@ -300,7 +300,7 @@ export function makeGuest() {
     for (const i of jawIdx) { const k = w[i], cc = Math.cos(a * k), ss = Math.sin(a * k), y = base[i * 3 + 1] - HINGE.y, z = base[i * 3 + 2] - HINGE.z; arr[i * 3 + 1] = HINGE.y + y * cc - z * ss + dy * k; arr[i * 3 + 2] = HINGE.z + y * ss + z * cc + dz * k; }
     hp.needsUpdate = true; hg.computeVertexNormals(); jaw.rotation.x = a; jaw.position.set(HINGE.x, HINGE.y + dy, HINGE.z + dz); throat.visible = j > 0.04; throat.position.y = -0.085 + dy * 0.45; void c; void sn; void tmp; }
   const g = {
-    root, hips, neckP, headP, head, face, eyes, arms, jaw, skin, faceM, handSkin, coatM,
+    root, hips, neckP, headP, head, face, eyes, arms, jaw, skin, faceM, handSkin, coatM, toothM, throat, inside,
     hand: (s) => arms[s < 0 ? 0 : 1].hand,
     eyePos: (s = 1) => eyes[s < 0 ? 0 : 1].g.getWorldPosition(new THREE.Vector3()),
     facePos: () => head.localToWorld(new THREE.Vector3(0, -0.01, 0.09)),
