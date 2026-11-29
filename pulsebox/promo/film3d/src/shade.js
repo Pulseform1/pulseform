@@ -15,7 +15,7 @@ function smokeTex() {
 let GLINT = null;
 function glintTex() { if (GLINT) return GLINT; const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,250,1)"); gr.addColorStop(0.2, "rgba(220,230,240,.55)"); gr.addColorStop(1, "rgba(200,210,230,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); GLINT = new THREE.CanvasTexture(c); return GLINT; }
 
-export function shadowMat() { return new THREE.MeshPhysicalMaterial({ color: 0x030304, roughness: 1, metalness: 0, sheen: 1, sheenColor: new THREE.Color(0x303848), sheenRoughness: 0.45 }); }
+export function shadowMat() { return new THREE.MeshPhysicalMaterial({ color: 0x030304, roughness: 1, metalness: 0, sheen: 0.7, sheenColor: new THREE.Color(0x1c2230), sheenRoughness: 0.5 }); }
 
 export function makeShade() {
   const g = makeGuest(), dark = shadowMat();

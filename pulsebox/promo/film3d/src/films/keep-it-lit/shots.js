@@ -81,7 +81,7 @@ export function makeShots(renderer, tl) {
   const BCAM = V(0.3, 1.58, 0.9), CORNER = V(-2.0, 0, -1.72);
   function lookYaw(cam, pos, yaw, pitch, fov) { aim(cam, pos, pos.clone().add(V(-Math.sin(yaw), pitch, -Math.cos(yaw))), fov); }
   function shadeInCorner(t, offset = 0, p = {}) { const at = CORNER.clone().lerp(BCAM.clone().setY(0), offset); sB.root.visible = true; sB.root.position.copy(at); sB.root.rotation.set(0, yawTo(at, BCAM), 0); sB.pose({ t, stoop: 0.16, level: true, nod: 0.15, tilt: 0.28 + Math.sin(t * 0.5) * 0.03, glint: 0.9, armL: { raise: 0.02 }, armR: { raise: 0.02 }, ...p }); }
-  function dark(t, p = {}) { bed.jay.root.visible = false; bed.update(t, { screenBright: 0, room: 0.05, lampOn: 0, led: 0, ...p }); }
+  function dark(t, p = {}) { bed.jay.root.visible = false; bed.chair.visible = false; bed.update(t, { screenBright: 0, room: 0.05, lampOn: 0, led: 0, ...p }); }
   const CYAW = Math.atan2(BCAM.x - CORNER.x, BCAM.z - CORNER.z);   // the yaw that looks at the corner
 
   // ================================================================= the house: the run, the dark, the match, the lantern
@@ -139,7 +139,7 @@ export function makeShots(renderer, tl) {
         dark(t); const cam = bed.camera, pos = BCAM.clone().lerp(V(-0.3, 1.58, 0.2), 0.5);
         if (lt < 0.25 || (lt >= 0.6 && lt < 0.95) || lt >= 1.5) { sB.root.visible = false; lookYaw(cam, pos, CYAW, -0.08, 34); torchB(cam, false); return { set: bed, fx: { vignette: 0.9, black: lt >= 1.5 ? 1 : 0 }, state: { draw: battery(1) } }; }
         lookYaw(cam, pos, CYAW, -0.06, 40); torchB(cam, true); cam.updateMatrixWorld(true);
-        if (lt < 0.6) shadeInCorner(t, 0.55, { twitch: 0.5 });
+        if (lt < 0.6) { shadeInCorner(t, 0.38, { twitch: 0.5 }); lookYaw(cam, pos, CYAW, 0.16, 40); torchB(cam, true); }
         else { const d = new THREE.Vector3(); cam.getWorldDirection(d); const face = pos.clone().addScaledVector(d, 0.42).add(V(0, -0.02, 0)); sB.root.visible = true; shadeAt(sB, face, { yaw: CYAW, t, stoop: 0.55, level: true, nod: 0.1, tilt: 0.2, jaw: clamp((lt - 0.95) / 0.15) * 0.9, twitch: 0.8, gaze: pos, glint: 1 }); shake(cam, 0.015, t); }
         return { set: bed, fx: { vignette: 0.9, chroma: lt >= 0.95 && lt < 1.15 ? 0.35 : lt >= 0.25 && lt < 0.4 ? 0.2 : 0 }, state: { draw: battery(1) } };
       }
@@ -152,12 +152,12 @@ export function makeShots(renderer, tl) {
     },
     "dark"(lt, s, t) {   // total darkness... breathing... (two eyes, very close)
       houseReset(t); houseLights(0); const cam = Ho.camera; aim(cam, V(0.05, 1.35, 1.9), V(0.05, 1.15, 3), 52);
-      const close = wordT("n11", /^breathing/i) - s.t0; if (lt > close - 0.2) { sH.root.visible = true; shadeAt(sH, V(0.42, 1.42, 2.25), { yaw: -2.2, t, stoop: 0.5, level: true, gaze: cam.position, glint: clamp((lt - close + 0.2) / 0.4) * 0.6, smoke: 0 }); sH.root.traverse((o) => { if (o.isMesh) o.visible = o.isSprite; }); }
+      const close = wordT("n11", /^breathing/i) - s.t0; if (lt > close - 0.2) { sH.root.visible = true; shadeAt(sH, V(0.22, 1.4, 2.4), { yaw: Math.PI - 0.3, t, stoop: 0.5, level: true, gaze: cam.position, glint: clamp((lt - close + 0.2) / 0.4) * 0.6, smoke: 0 }); sH.root.traverse((o) => { if (o.isMesh) o.visible = o.isSprite; }); }
       return { set: Ho, fx: { vignette: 0.95, black: lt > close - 0.2 ? 0 : 1 } };
     },
-    "match"(lt, s, t) { return matchFrame(t, lt, s); },
+    "match"(lt, s, t) { return matchFrame(t); },
     "lantern"(lt, s, t) {
-      if (lt < s.lead) return matchFrame(t, lt + 50, s, lt);
+      if (lt < s.lead) return matchFrame(t);
       houseReset(t); houseLights(0.25); kLan.group.visible = true; const L = lt - s.lead, k = ease(clamp(L / (s.dur - s.lead))); kLan.set(t, 1, 0.15);
       ring(t, k > 0.45, 2.3, clamp((k - 0.45) / 0.2)); aim(Ho.camera, V(lerp(0.9, 1.9, k), lerp(1.5, 2.1, k), lerp(1.5, 0.2, k)), V(0.1, 0.9, 3.0), lerp(42, 56, k)); hand(Ho.camera, 0.0015, t);
       return { set: Ho, fx: { vignette: 0.85, black: clamp(1 - L / 0.4) } };
@@ -183,9 +183,9 @@ export function makeShots(renderer, tl) {
     },
   };
   // the match: struck in the dark... its face right beside the flame... it blows it out
-  function matchFrame(t, lt, s, post = -1) {
+  function matchFrame(t) {
     houseReset(t); houseLights(0); const cam = Ho.camera; aim(cam, V(0.05, 1.33, 2.08), MATCH.clone().add(V(0.04, -0.02, 0)), 44); hand(cam, 0.0012, t);
-    const strike = post >= 0 ? -9 : wordT("n12", /^match/i) - s.t0 + 0.05, since = post >= 0 ? post + (s.dur - (wordT("n12", /^match/i) - s.t0 + 0.05)) : lt - strike;
+    const since = t - (wordT("n12", /^match/i) + 0.05);
     if (since < 0) return { set: Ho, fx: { vignette: 0.95, black: 1 } };
     const blown = since > 1.55, k = blown ? 0 : Math.min(1, since / 0.08) * (since < 0.12 ? 1.6 : 1); match(t, !blown, k);
     if (since > 0.55 && !blown) { sH.root.visible = true; sH.root.traverse((o) => (o.visible = true)); shadeAt(sH, MATCH.clone().add(V(0.13, 0.04, 0.02)), { yaw: -1.25, t, stoop: 0.55, level: true, nod: 0.05, tilt: 0.25, jaw: since > 1.25 ? 0.25 : 0, twitch: 0.3, gaze: cam.position, glint: 1, smoke: 0.7 }); }
@@ -208,7 +208,7 @@ export function makeShots(renderer, tl) {
     const a = line("n17"), b = line("n18"), wt = (l, re) => (l.words.find((w) => re.test(w.w)) || l.words[0]).t;
     return (ctaCache = { freeText: "TONS OF FREE GAMES", t17: a.t, tFree: wt(a, /^tons|free/i), genres: [/horror/i, /racing/i, /heists/i, /sports/i].map((re) => wt(a, re)), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
   }
-  function route(sh, lt, t) { bed.jay.root.visible = true; sB.root.visible = false; morningLan.group.visible = sh.id === "morning"; return S[sh.id](lt, sh, t); }
+  function route(sh, lt, t) { bed.jay.root.visible = true; bed.chair.visible = true; sB.root.visible = false; morningLan.group.visible = sh.id === "morning"; return S[sh.id](lt, sh, t); }
   route.sets = { K, bed, Ho, cta };
   return route;
 }
