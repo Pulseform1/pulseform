@@ -3,15 +3,15 @@
        C Mend Pack: lob a pack that sits where it lands for 20 s. The first on her side to walk over it (her too) is
          healed 30 (up to 100). Two charges, 150 each.
        Q Link: tether to the teammate nearest your aim (within 30 m, in sight): for 6 s they take 40% less damage. With no
-         teammate to link, she links herself, at 20%. The link breaks past 34 m or if she falls. One charge, 200.
+         teammate to link, she links herself, at 30%. The link breaks past 34 m or if she falls. One charge, 200.
        E Repair Beam: a beam to the teammate nearest your aim (within 18 m, in sight) that heals 10 a second for 6 s (60);
-         with none, it heals her at 5 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
+         with none, it heals her at 7 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
        X Second Wind (7 points): the nearest fallen teammate within 25 m is brought back where they fell, with 60 health and
          their sidearm. With none to bring back, she arms a FAILSAFE on herself for 20 s: the next hit that would down her
          leaves her at 60 health instead.
      Online: the ability goes out as a message as every other does; a pack taken is told to the others ('mp'), and healing
      is worked out on the device that runs the fighter healed (its health travels with its snapshots). */
-  const MER = { pack: { heal: 30, r: 1.3, T: 20 }, link: { T: 6, k: .4, self: .2, reach: 30, keep: 34 }, mend: { T: 6, rate: 10, self: 5, reach: 18, keep: 22 }, wind: { reach: 25, hp: 60, safe: 20 } };
+  const MER = { pack: { heal: 30, r: 1.3, T: 20 }, link: { T: 6, k: .4, self: .3, reach: 30, keep: 34 }, mend: { T: 6, rate: 10, self: 7, reach: 18, keep: 22 }, wind: { reach: 25, hp: 60, safe: 20 } };
   const merFinite = v => typeof v === 'number' && isFinite(v);
   // the teammate nearest the crosshair (within reach and in sight), else the nearest in reach and in sight, else nobody
   function merTarget(f, reach) {

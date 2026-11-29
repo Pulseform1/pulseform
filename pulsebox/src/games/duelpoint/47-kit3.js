@@ -17,7 +17,7 @@
          inside it move at half speed. Its walls are solid to feet: no one walks in or out until it falls.
      A Lightline is a sheet standing on a line across the floor: sight (los) stops where a ray crosses it, shots go on. Who
      walks through one is worked out on every device for every fighter, from the line and where they stand, so all agree. */
-  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 4.5, T: 7 }, TRIG = { r: 20, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 30 };
+  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 5.5, T: 7 }, TRIG = { r: 20, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 30 };
   const finite = v => typeof v === 'number' && isFinite(v);
   // in-place removal of what has run out (no new array each frame)
   const keepLive = o => o.t > 0;
@@ -197,8 +197,8 @@
       }
     }
     prune(K2.lines, keepLive);
-    // Lull: rivals near the lens move at half speed (each device for its own fighters)
-    for (const Z of K2.lenses) { Z.t -= dt; for (const v of M.fs) if (!v.net && v.alive && enemyOf(Z.by, v) && Math.hypot(v.x - Z.x, v.z - Z.z) < Z.r && Math.abs(v.y - Z.y) < 2) { if (!(v.slowF > 0) && v === me()) say('LULLED', WARN); v.slowF = .2; } }
+    // Lull: rivals near the lens move at half speed and are Exposed (25% more damage) while in it (each device for its own fighters)
+    for (const Z of K2.lenses) { Z.t -= dt; for (const v of M.fs) if (!v.net && v.alive && enemyOf(Z.by, v) && Math.hypot(v.x - Z.x, v.z - Z.z) < Z.r && Math.abs(v.y - Z.y) < 2) { if (!(v.slowF > 0) && v === me()) say('LULLED', WARN); v.slowF = .2; v.exposed = Math.max(v.exposed || 0, .2); } }
     prune(K2.lenses, keepLive);
     // Glasshouse: inside the square, rivals move at half speed
     for (const H of K2.houses) { H.t -= dt; for (const v of M.fs) if (!v.net && v.alive && enemyOf(H.by, v) && Math.abs(v.x - H.x) < H.half && Math.abs(v.z - H.z) < H.half && Math.abs(v.y - H.y) < 3) { if (!(v.slowF > 0) && v === me()) say('SLOWED', WARN); v.slowF = .2; } }

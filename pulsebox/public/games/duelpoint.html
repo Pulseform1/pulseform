@@ -351,30 +351,30 @@ const GAME = {
   const CLASSES = [['Sidearm', 'Sidearms'], ['SMG', 'SMGs'], ['Shotgun', 'Shotguns'], ['Rifle', 'Rifles'], ['Sniper', 'Snipers'], ['Heavy', 'Heavy'], ['Shield', 'Shields']];
   const OPS = {
     vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Dash 6 m the way you are moving.' }, e: { n: 'Veil', d: 'Throw a smoke cloud that blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
-    iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 2 s.' }, e: { n: 'Flare', d: 'A flash that blinds whoever is looking at it.' } },
-    bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health; press Q again near it to reinforce it, once.' }, e: { n: 'Patch', d: 'Heal 60 health over 3 s.' } },
+    iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 3 s.' }, e: { n: 'Flare', d: 'A flash that blinds whoever is looking at it, and Exposes them (25% more damage) for 2 s.' } },
+    bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health; press Q again near it to reinforce it, once.' }, e: { n: 'Patch', d: 'Heal 45 health over 3 s.' } },
     nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3.5 s of speed, and your sprays settle twice as fast.' }, e: { n: 'Shockwave', d: 'A blast where you aim: rivals caught are slowed, shaky and stung for 15.' } },
-    wraith: { n: 'WRAITH', role: 'Phantom', col: '#a9b8ff', bio: 'Nobody has seen Wraith arrive. That is the point.', q: { n: 'Shroud', d: 'Nearly invisible beyond 5 m and silent for 5 s. Firing ends it.' }, e: { n: 'Mirage', d: 'A copy of you runs ahead for 4 s. Rivals see a real Wraith; whoever shoots it, or stares it down, is blinded and marked.' } },
+    wraith: { n: 'WRAITH', role: 'Phantom', col: '#a9b8ff', bio: 'Nobody has seen Wraith arrive. That is the point.', q: { n: 'Shroud', d: 'Nearly invisible beyond 7 m and silent for 4 s. Firing ends it.' }, e: { n: 'Mirage', d: 'A copy of you runs ahead for 4 s. Rivals see a real Wraith; whoever shoots it, or stares it down, is blinded and marked.' } },
     talon: { n: 'TALON', role: 'Tracker', col: '#7bd65a', bio: 'A ranger who reads a room like tracks in snow.', q: { n: 'Recon Dart', d: 'A dart that sticks where it lands and pulses twice, revealing rivals in its sight.' }, e: { n: 'Snare', d: 'A trap on the floor where you aim. The first rival over it is leashed to it for 3 s, slowed and revealed. E again beside it picks it up.' } },
-    ember: { n: 'EMBER', role: 'Pyre', col: '#ff7a2f', bio: 'Foundry-born. Thinks every problem is a fuel problem.', q: { n: 'Ignite', d: 'Lob a firebomb: its pool burns rivals for 30 a second, 5 s.' }, e: { n: 'Heat Haze', d: 'A wall of amber haze across your view that blocks sight for 10 s.' } },
+    ember: { n: 'EMBER', role: 'Pyre', col: '#ff7a2f', bio: 'Foundry-born. Thinks every problem is a fuel problem.', q: { n: 'Ignite', d: 'Lob a firebomb: its pool burns rivals for 42 a second, 5 s.' }, e: { n: 'Heat Haze', d: 'A wall of amber haze across your view that blocks sight for 10 s.' } },
     axiom: { n: 'AXIOM', role: 'Engineer', col: '#5aa0ff', bio: 'Builds the thing that holds the angle, then goes for coffee.', q: { n: 'Sentry', d: 'A turret that guards a 90° arc. A rival it sees is revealed, then fired on after a short lock. Q again beside it picks it up.' }, e: { n: 'Tripwire', d: 'A wire across the doorway you aim at. A rival who walks across is revealed, then caught in a burst (up to 60). Jumping clears it.' } },
     vanta: { n: 'VANTA', role: 'Duelist', col: '#e25cff', bio: 'A fixer who settles things one on one. Nobody asks for a second meeting.', q: { n: 'Sunder', d: 'A bolt that strikes instantly down your aim: a headshot kills, any hit Exposes (25% more damage for 4 s). It goes on through walls, Exposing rivals behind them.' }, e: { n: 'Overcharge', d: 'For 12 s, a rival you kill leaves a charge: shoot it for a ward that stops the next hit. Back after 2 kills.' } },
-    tessel: { n: 'TESSEL', role: 'Architect', col: '#ff9ec7', bio: 'She built stage sets until the stages got smaller and the crowds came armed. Now she builds the room first, then lets you walk in.', q: { n: 'Lull', d: 'Lob a glass lens that waits where it lands; you can have both set at once. Look at one within 20 m, even through walls or smoke, and press F or Trigger (4): for 7 s, rivals within 4.5 m move at half speed. One rival bullet breaks it.' }, e: { n: 'Lightline', d: 'Set a line of light from your feet along your aim, or across your view with the other click. It goes straight through walls. Trigger it and a curtain rises for 14 s: it blocks sight, not bullets, and shows rivals who cross it.' } },
-    meridian: { n: 'PRIME MERIDIAN', short: 'MERIDIAN', role: 'Lifeline', col: '#4fe8b0', bio: 'A field-medic unit built to keep a squad standing. Sees every teammate\'s health at their feet. Its first order: nobody gets left behind.', q: { n: 'Link', d: 'Tether a teammate you aim at (30 m): 40% less damage for 6 s. Alone, it links you at 20%.' }, e: { n: 'Repair Beam', d: 'Heal a teammate you aim at (18 m) 60 over 6 s, or yourself at half. Back 35 s after use.' } },
+    tessel: { n: 'TESSEL', role: 'Architect', col: '#ff9ec7', bio: 'She built stage sets until the stages got smaller and the crowds came armed. Now she builds the room first, then lets you walk in.', q: { n: 'Lull', d: 'Lob a glass lens that waits where it lands; you can have both set at once. Look at one within 20 m, even through walls or smoke, and press F or Trigger (4): for 7 s, rivals within 5.5 m move at half speed and take 25% more damage. One rival bullet breaks it.' }, e: { n: 'Lightline', d: 'Set a line of light from your feet along your aim, or across your view with the other click. It goes straight through walls. Trigger it and a curtain rises for 14 s: it blocks sight, not bullets, and shows rivals who cross it.' } },
+    meridian: { n: 'PRIME MERIDIAN', short: 'MERIDIAN', role: 'Lifeline', col: '#4fe8b0', bio: 'A field-medic unit built to keep a squad standing. Sees every teammate\'s health at their feet. Its first order: nobody gets left behind.', q: { n: 'Link', d: 'Tether a teammate you aim at (30 m): 40% less damage for 6 s. Alone, it links you at 30%.' }, e: { n: 'Repair Beam', d: 'Heal a teammate you aim at (18 m) 60 over 6 s, or yourself at 70%. Back 35 s after use.' } },
   };
   /* C: the second bought ability (cheaper, a smaller trick), one per operative */
   const ABC_KIT = {
-    vex: [{ n: 'Gloom', d: 'Lob an orb that bursts into dark: rivals caught can see only 5 m for 3.5 s.' }, 200, 1],
+    vex: [{ n: 'Gloom', d: 'Lob an orb that bursts into dark: rivals caught can see only 5 m for 4.5 s.' }, 200, 1],
     iris: [{ n: 'Watcher', d: 'Fix an eye where you aim: it stays all round, asleep and unseen. Press C again to wake it for 6 s: it marks rivals in its view, and they can see it and shoot it out.' }, 200, 1],
     bastion: [{ n: 'Ward Beacon', d: 'Set a beacon for 20 s: you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
     nova: [{ n: 'Updraft', d: 'Launch straight up, high enough to reach a ledge.' }, 100, 2],
     wraith: [{ n: 'Tether', d: 'Leave an anchor at your feet; press again later to step back to it.' }, 200, 1],
-    talon: [{ n: 'Shock Bolt', d: 'A bolt that bounces once, then bursts for up to 45.' }, 150, 2],
+    talon: [{ n: 'Shock Bolt', d: 'A bolt that bounces once, then bursts for up to 36.' }, 150, 2],
     ember: [{ n: 'Flashpoint', d: 'A flash that bends round a corner: left click bends it left, right click right.' }, 200, 2],
     axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 200, 1],
     vanta: [{ n: 'Phase Front', d: 'A wall of light rolls slowly 14 m ahead of you, straight through walls, stopping bullets and sight. Rivals just ahead of it stay shown to your side. Anyone can walk through it.' }, 200, 1],
     meridian: [{ n: 'Mend Pack', d: 'Lob a pack that waits 20 s: the first on your side over it (you too) heals 30.' }, 150, 2],
-    tessel: [{ n: 'Bloom', d: 'Lob a seed of light: where it lands it opens into a globe of glare that blocks sight for 9 s.' }, 150, 2],
+    tessel: [{ n: 'Bloom', d: 'Lob a seed of light: where it lands it opens into a globe of glare that blocks sight for 9 s.' }, 100, 2],
   };
   for (const k in ABC_KIT) { const [c, cost, max] = ABC_KIT[k]; OPS[k].c = Object.assign({}, c, { cost, max }); }
   // signatures (E) that come back during a round: after some seconds, or after some kills
@@ -384,11 +384,11 @@ const GAME = {
      comes free every round, X is the ultimate, which charges a point at a time: a kill, a death, planting or defusing the
      charge, and the two orbs that sit on the map each round (hold F over one). Bought charges you don't use carry into the
      next round; they are cleared when sides swap. Ultimate points never are. */
-  const ABQ = { vex: [150, 2], iris: [250, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [150, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [200, 1] };
+  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [200, 1] };
   const ULTS = {
     vex: { n: 'Nightwalk', d: 'Gather the dark for a second, then step out of it wherever you aim, up to 30 m away.', pts: 6 },
-    iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 6 },
-    bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take half damage for 8 s.', pts: 6 },
+    iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 5 },
+    bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 8 s.', pts: 6 },
     nova: { n: 'Overdrive', d: '10 s of Surge, and running no longer throws your aim.', pts: 6 },
     wraith: { n: 'Phase', d: 'Gone for 8 s: unseen even up close, and silent. Firing brings you back.', pts: 6 },
     talon: { n: 'Piercer', d: 'Three bolts along your aim, a second apart, that go straight through walls for 75 each.', pts: 7 },
@@ -396,7 +396,7 @@ const GAME = {
     axiom: { n: 'Lockdown', d: 'Plant a device; 2.5 s later every rival within 14 m is held: slowed, and unable to fire or use abilities, for 4 s.', pts: 7 },
     vanta: { n: 'Duel Field', d: 'Point at a spot: the rival nearest it, within 5 m, is pulled into a dome with you until one of you falls. Nobody else sees in, shoots in or gets in.', pts: 7 },
     meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 7 },
-    tessel: { n: 'Glasshouse', d: 'Point at a spot up to 30 m away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 7 },
+    tessel: { n: 'Glasshouse', d: 'Point at a spot up to 30 m away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 5 },
   };
   for (const k in OPS) { OPS[k].q.cost = ABQ[k][0]; OPS[k].q.max = ABQ[k][1]; OPS[k].x = ULTS[k]; }
   const ultCost = f => OPS[f.op] ? OPS[f.op].x.pts : 6;
@@ -647,6 +647,9 @@ const GAME = {
      price in coins instead. The rewards are the same for everyone in a season (seeded by its number).
      Challenges: three a day (new at midnight, your time) and three a week (new on Monday), the same for everyone. Each
      counts what you did in the matches you finish, and pays XP once when it is done.
+     Reasons to come back: the first win of each day pays 500 XP; playing on consecutive days builds a streak worth 5% more
+     XP a day (up to 25%); finishing all three dailies pays 750 more; one daily a day can be rerolled; and past tier 30 the
+     pass goes on: a BONUS tier every 1000 XP (coins and spins, a Rare skin every tenth), with no end.
      Pure data and rules, so the simulation tests can run them; the screens are in 95-pass. */
   const xpForLevel = l => Math.min(3000, 800 + 150 * (l - 1));
   function levelOf(xp) { let l = 1, x = Math.max(0, xp | 0); while (x >= xpForLevel(l) && l < 999) { x -= xpForLevel(l); l++; } return { l, into: x, need: xpForLevel(l) }; }
@@ -690,8 +693,12 @@ const GAME = {
     const p = myPass(), tier = passTier(), R = passRewards(p.s), got = [];
     for (let t = p.f + 1; t <= tier; t++) got.push({ tier: t, prem: false, rw: giveReward(R[t - 1].f) }); p.f = Math.max(p.f, tier);
     if (p.prem) { for (let t = p.p + 1; t <= tier; t++) got.push({ tier: t, prem: true, rw: giveReward(R[t - 1].p) }); p.p = Math.max(p.p, tier); }
+    const nb = bonusTiers(); for (let b = (p.b | 0) + 1; b <= nb; b++) got.push({ tier: PASS_TIERS + b, bonus: true, rw: giveReward(bonusReward(b, p.s)) }); p.b = Math.max(p.b | 0, nb);
     return got;
   }
+  // past tier 30: a bonus tier every 1000 XP, for ever. Coins and spins in turn; every tenth a Rare skin (the same for everyone)
+  const bonusTiers = () => Math.max(0, Math.floor(myPass().xp / PASS_XP) - PASS_TIERS);
+  function bonusReward(n, si) { if (n % 10 === 0) { const r = prng(4400 + si * 131 + n), L = Object.keys(LINES).filter(l => LINES[l].r === 'rare'); return { t: 'skin', id: skinId(L[Math.floor(r() * L.length)], SKIN_GUNS[Math.floor(r() * (SKIN_GUNS.length - 1))]) }; } return n % 2 ? { t: 'coins', n: 300 } : { t: 'spin' }; }
   function buyPremium() { const p = myPass(); if (p.prem || (STATS.coins | 0) < PASS_PRICE) return null; STATS.coins -= PASS_PRICE; p.prem = true; return passGrant(); }
   /* ---- challenges ---- [key, words ({n} is the goal), goals to pick from, XP] */
   const CH_DAILY = [['k', 'Get {n} kills', [12, 16, 20], 500], ['hs', 'Get {n} headshot kills', [5, 7], 500], ['win', 'Win {n} matches', [1, 2], 600], ['rw', 'Win {n} rounds', [6, 8], 500], ['obj', 'Plant or defuse the charge {n} times', [2, 3], 500], ['dmg', 'Deal {n} damage', [1500, 2200], 500],
@@ -702,13 +709,21 @@ const GAME = {
   // (no two of a kind on one day: one about a class of weapon at most, one about kills at most)
   const CH_KIND = { Rifle: 'gun', SMG: 'gun', Sidearm: 'gun', Shotgun: 'gun', Sniper: 'gun', Heavy: 'gun', Melee: 'gun', k: 'kills', hs: 'kills', mk: 'kills', win: 'win', rw: 'win' };
   function pickChallenges(pool, seed, tag) { const r = prng(seed), left = pool.slice(), out = [], kinds = new Set(); while (out.length < 3 && left.length) { const [k, words, goals, xp] = left.splice(Math.floor(r() * left.length), 1)[0], n = goals[Math.floor(r() * goals.length)], kind = CH_KIND[k] || k; if (kinds.has(kind)) continue; kinds.add(kind); out.push({ id: tag + seed + k, k, n, xp, words: words.replace('{n}', n.toLocaleString('en-US')).replace(/^Win 1 matches/, 'Win a match').replace(', 1 times', '').replace('Get 1 kill with', 'Get a kill with').replace(/^Play 1 matches/, 'Play a match') }); } return out; }
+  // today's dailies, with the one you rerolled (once a day) swapped for another kind
+  function dailyList(day, C) {
+    const L = dailyChallenges(day); if (!C || !C.rr || C.rr.d !== day || !L[C.rr.i]) return L;
+    const used = new Set(L.map(c => CH_KIND[c.k] || c.k)), r = prng(7700 + day), pool = CH_DAILY.filter(q => !used.has(CH_KIND[q[0]] || q[0])), [k, words, goals, xp] = pool[Math.floor(r() * pool.length)], n = goals[Math.floor(r() * goals.length)];
+    L[C.rr.i] = { id: 'r' + day + k, k, n, xp, words: words.replace('{n}', n.toLocaleString('en-US')).replace(/^Win 1 matches/, 'Win a match').replace(', 1 times', '').replace('Get 1 kill with', 'Get a kill with').replace(/^Play 1 matches/, 'Play a match') }; return L;
+  }
+  function rerollDaily(i) { myChallenges(); const C = STATS.ch, day = localDay(), L = dailyList(day, C); if ((C.rr && C.rr.d === day) || !L[i] || C.done[L[i].id]) return false; C.rr = { d: day, i }; return true; }
+  const rerollLeft = () => { const C = STATS.ch; return !(C && C.rr && C.rr.d === localDay()); };
   const dailyChallenges = (day = localDay()) => pickChallenges(CH_DAILY, 5000 + day, 'd'), weeklyChallenges = (wk = localWeek()) => pickChallenges(CH_WEEKLY, 300 + wk, 'w');
   // your progress on today's and this week's (old days and weeks are cleared away)
   function myChallenges() {
     const day = localDay(), wk = localWeek(), C = STATS.ch = STATS.ch || { d: day, w: wk, p: {}, done: {} };
-    if (C.d !== day || C.w !== wk) { const keep = new Set([...(C.d === day ? dailyChallenges(day) : []), ...(C.w === wk ? weeklyChallenges(wk) : [])].map(c => c.id)); for (const o of [C.p, C.done]) for (const k of Object.keys(o)) if (!keep.has(k)) delete o[k]; C.d = day; C.w = wk; }
+    if (C.d !== day || C.w !== wk) { const keep = new Set([...(C.d === day ? dailyList(day, C) : []), ...(C.w === wk ? weeklyChallenges(wk) : [])].map(c => c.id)); for (const o of [C.p, C.done]) for (const k of Object.keys(o)) if (!keep.has(k)) delete o[k]; C.d = day; C.w = wk; }
     const row = (c, weekly) => Object.assign({}, c, { weekly, at: Math.min(c.n, C.p[c.id] | 0), done: !!C.done[c.id] });
-    return [...dailyChallenges(day).map(c => row(c, false)), ...weeklyChallenges(wk).map(c => row(c, true))];
+    return [...dailyList(day, C).map(c => row(c, false)), ...weeklyChallenges(wk).map(c => row(c, true))];
   }
   // what a finished match counts toward them: T is the match's tally (see matchTally). Returns { xp, done: [challenge] }
   function challengeProgress(T) {
@@ -736,6 +751,11 @@ const GAME = {
      xp0, xp1 }, ch: { moved, done }, got: [{ tier, prem, rw }] } */
   function payProgress(P, Mx, won, mine = {}) {
     const xp = matchXp(P, Mx, won, mine), ch = challengeProgress(matchTally(P, Mx, won, mine)); for (const c of ch.done) xp.rows.push([(c.weekly ? 'Weekly: ' : 'Daily: ') + c.words, c.xp]); xp.total += ch.xp;
+    // the day's bonuses: a streak of days played, the first win, and all three dailies done
+    { const B = STATS.bonus = STATS.bonus || {}, day = localDay(); if (B.sd !== day) { B.sn = B.sd === day - 1 ? (B.sn | 0) + 1 : 1; B.sd = day; }
+      if (won && B.fw !== day) { B.fw = day; xp.rows.push(['First win of the day', 500]); xp.total += 500; }
+      if (B.sw !== day && myChallenges().filter(c => !c.weekly).every(c => c.done)) { B.sw = day; xp.rows.push(['All three dailies done', 750]); xp.total += 750; }
+      const pct = Math.min(25, ((B.sn | 0) - 1) * 5); if (pct > 0) { const add = Math.round(xp.total * pct / 100); xp.rows.push([`${B.sn}-day streak: +${pct}%`, add]); xp.total += add; } }
     const acct0 = STATS.xp | 0, lv0 = levelOf(acct0), p = myPass(), tier0 = passTier(), xp0 = p.xp;
     STATS.xp = acct0 + xp.total; p.xp += xp.total;
     return { xp, acct: [acct0, STATS.xp], level: [lv0, levelOf(STATS.xp)], pass: { tier0, tier1: passTier(), xp0, xp1: p.xp }, ch, got: passGrant() };
@@ -1178,7 +1198,7 @@ const GAME = {
     // running is loud: a footstep every stride, which bots hear and the other player's speakers play
     if (f.ground && v > 3.6 && f.crouch < .5 && !(f.cloak > 0)) { f.footT -= dt; if (f.footT <= 0) { f.footT = f.sprinting ? .29 : .36; f.step = f.sprinting ? .7 : .5; emit('step', f); } }
     if (f.step > 0) f.step -= dt;
-    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 20 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
+    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 15 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
   }
@@ -1347,7 +1367,7 @@ const GAME = {
     if (by && by !== v && !duelOk(v, by)) return;   // in a Duel Field, only the other one in it can hurt you
     if (v.ward > 0 && by && by !== v && dmg > 0) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
-    if (v.guard > 0) dmg *= .5;   // Bulwark
+    if (v.guard > 0) dmg *= .65;   // Bulwark
     dmg *= linkCut(v);   // Prime Meridian's Link (49)
     // tagged: a bullet (or the knife) that lands slows you for a moment, harder from the heavy hitters, so running out into
     // fire is punished and the one holding the angle gets the next shot
@@ -1377,7 +1397,7 @@ const GAME = {
   on('planted', f => { if (f && f.stat) f.stat.pl = (f.stat.pl || 0) + 1; }); on('defused', f => { if (f && f.stat) f.stat.df = (f.stat.df || 0) + 1; });
   // Nova lives on momentum: every kill fills one Surge slot back up (to the most she can carry). Run on the killer's own
   // device: offline that is where the kill happens; online the kill is worked out on the victim's and this runs when word arrives
-  function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < OPS.nova.q.max) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
+  function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < 1) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
   function die(v, by, head, wk) {
     if (!v.alive) return;
     v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
@@ -1411,7 +1431,7 @@ const GAME = {
     if (a.flash > .5 || !duelOk(a, b)) return false; const ea = eyeY(a), d = Math.hypot(b.x - a.x, b.z - a.z);
     if (a.murk > 0 && d > 5) return false;   // Gloom: nothing past 5 m
     if (b.phase > 0 && !(b.kick > 0)) return false;   // Phase: unseen even up close
-    if (b.cloak > 0 && d > 5 && !(b.kick > 0)) return false;   // Shroud
+    if (b.cloak > 0 && d > 7 && !(b.kick > 0)) return false;   // Shroud
     if (M.storm > .05 && d > lp(200, STORM_SIGHT, M.storm)) return false;   // a sandstorm: nobody sees far
     for (const hy of [eyeY(b) - .05, b.y + .9]) { const L = Math.hypot(d, hy - ea); if (los(a.x, ea, a.z, b.x, hy, b.z) >= L - .25) return true; }
     return false;
@@ -1472,7 +1492,7 @@ const GAME = {
     const key = f.op + k;
     if (key === 'vexq' && !f.net) f.dash = { t: .17, dx: d.dx, dz: d.dz };
     if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
-    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 2.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
+    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 3.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
     if (key === 'irise') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
     if (key === 'bastionq') placeRampart(f, d);   // (48: it has health now, and Bastion can reinforce it)
     if (key === 'bastione') f.heal = { t: 3 };
@@ -1529,9 +1549,10 @@ const GAME = {
   }
   function popFlare(fl) {
     for (const f of M.fs) {
-      if (!f.alive || f.net) continue; const ex = f.x, ey = eyeY(f), ez = f.z, dx = fl.x - ex, dy = fl.y - ey, dz = fl.z - ez, L = Math.hypot(dx, dy, dz) || .01;
+      if (!f.alive || f.net || (f === fl.by && f.bot)) continue;   // (a bot turns away from its own flash, as a player would)
+      const ex = f.x, ey = eyeY(f), ez = f.z, dx = fl.x - ex, dy = fl.y - ey, dz = fl.z - ez, L = Math.hypot(dx, dy, dz) || .01;
       if (L > 26 || los(ex, ey, ez, fl.x, fl.y, fl.z) < L - .3) continue;
-      const v = viewDir(f.yaw, f.pitch), dot = (v[0] * dx + v[1] * dy + v[2] * dz) / L; f.flash = Math.max(f.flash, dot > .5 ? 2.4 : dot > 0 ? 1.2 : .35);
+      const v = viewDir(f.yaw, f.pitch), dot = (v[0] * dx + v[1] * dy + v[2] * dz) / L; f.flash = Math.max(f.flash, dot > .5 ? 2.9 : dot > 0 ? 1.45 : .4); if (fl.by && fl.by.op === 'iris' && dot > 0 && fl.by.team !== f.team) f.exposed = Math.max(f.exposed || 0, 2);
     }
     emit('flarePop', fl);
   }
@@ -1905,7 +1926,7 @@ const GAME = {
     const K2 = M.kit || (M.kit = freshKit());
     if (key === 'novaq') { f.surge = 3.5; return true; }
     if (key === 'novae') { K2.waves.push({ x: d.x, y: d.y, z: d.z, t: .45, by: f }); return true; }
-    if (key === 'wraithq') { f.cloak = 5; return true; }
+    if (key === 'wraithq') { f.cloak = 4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
     if (key === 'talonq') { K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, stuck: -1, pulses: 0, by: f }); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
@@ -1997,7 +2018,7 @@ const GAME = {
         D.stuck += dt;
         if ((D.pulses === 0 && D.stuck > .35) || (D.pulses === 1 && D.stuck > 2.1)) {
           D.pulses++; emit('dartPulse', D);
-          for (const v of M.fs) if (v.alive && enemyOf(D.by, v)) { const d = Math.hypot(v.x - D.x, v.z - D.z); if (d < 16 && los(D.x, D.y, D.z, v.x, eyeY(v) - .1, v.z) >= Math.hypot(d, eyeY(v) - D.y) - .5) { v.reveal = Math.max(v.reveal, 2.2); if (v === me()) say('YOU ARE REVEALED', WARN); } }
+          for (const v of M.fs) if (v.alive && enemyOf(D.by, v)) { const d = Math.hypot(v.x - D.x, v.z - D.z); if (d < 14 && los(D.x, D.y, D.z, v.x, eyeY(v) - .1, v.z) >= Math.hypot(d, eyeY(v) - D.y) - .5) { v.reveal = Math.max(v.reveal, 1.8); if (v === me()) say('YOU ARE REVEALED', WARN); } }
         }
       }
     }
@@ -2011,7 +2032,7 @@ const GAME = {
     K2.bombs = K2.bombs.filter(B => !B.done);
     for (const F of K2.fires) {
       F.t -= dt; F.tick -= dt; if (F.tick > 1e-6) continue; F.tick += .25;
-      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 7.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
+      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 10.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
     }
     K2.fires = K2.fires.filter(F => F.t > 0);
     stepLock(dt);   // (48: Sentry, Tripwire, Slow Field canisters, Snare, Ward Beacon)
@@ -2189,10 +2210,10 @@ const GAME = {
     const K2 = M.kit, x = B.x, z = B.z, y = hAt(x, z);
     if (B.k.startsWith('tessel')) { tesselLand(B, x, z); return; }   // (47: Bloom and Lull)
     if (B.k === 'meridianc') { meridianLand(B, x, z); return; }   // (49: a Mend Pack)
-    if (B.k === 'vexc') { const G2 = { x, y: Math.max(y, B.y), z, t: 3.5, by: B.by }; K2.glooms.push(G2); emit('gloomPop', G2);
-      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.z - z); if (d > 6 || los(x, G2.y + .4, z, v.x, eyeY(v), v.z, false) < Math.hypot(d, eyeY(v) - G2.y - .4) - .4) continue; v.murk = 3.5; if (v === me()) say('GLOOM', OPS.vex.col); } }
+    if (B.k === 'vexc') { const G2 = { x, y: Math.max(y, B.y), z, t: 4.5, by: B.by }; K2.glooms.push(G2); emit('gloomPop', G2);
+      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.z - z); if (d > 7 || los(x, G2.y + .4, z, v.x, eyeY(v), v.z, false) < Math.hypot(d, eyeY(v) - G2.y - .4) - .4) continue; v.murk = 4.5; if (v === me()) say('GLOOM', OPS.vex.col); } }
     if (B.k === 'talonc') { emit('shockPop', { x, y: B.y, z, by: B.by });
-      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.y + .9 - B.y, v.z - z); if (d > 3.5 || los(x, B.y + .2, z, v.x, v.y + .9, v.z, false) < d - .5) continue; applyDamage(v, Math.round(45 * cl(1.25 - d / 3.5, .3, 1)), B.by, false, 'shockbolt'); } }
+      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.y + .9 - B.y, v.z - z); if (d > 3.5 || los(x, B.y + .2, z, v.x, v.y + .9, v.z, false) < d - .5) continue; applyDamage(v, Math.round(36 * cl(1.25 - d / 3.5, .3, 1)), B.by, false, 'shockbolt'); } }
     if (B.k === 'axiomc') placeCan(B, x, y, z);   // (48: it waits where it lands)
   }
   /* ---------- 47 kit, third part: TESSEL (Architect) ----------
@@ -2214,7 +2235,7 @@ const GAME = {
          inside it move at half speed. Its walls are solid to feet: no one walks in or out until it falls.
      A Lightline is a sheet standing on a line across the floor: sight (los) stops where a ray crosses it, shots go on. Who
      walks through one is worked out on every device for every fighter, from the line and where they stand, so all agree. */
-  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 4.5, T: 7 }, TRIG = { r: 20, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 30 };
+  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 5.5, T: 7 }, TRIG = { r: 20, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 30 };
   const finite = v => typeof v === 'number' && isFinite(v);
   // in-place removal of what has run out (no new array each frame)
   const keepLive = o => o.t > 0;
@@ -2394,8 +2415,8 @@ const GAME = {
       }
     }
     prune(K2.lines, keepLive);
-    // Lull: rivals near the lens move at half speed (each device for its own fighters)
-    for (const Z of K2.lenses) { Z.t -= dt; for (const v of M.fs) if (!v.net && v.alive && enemyOf(Z.by, v) && Math.hypot(v.x - Z.x, v.z - Z.z) < Z.r && Math.abs(v.y - Z.y) < 2) { if (!(v.slowF > 0) && v === me()) say('LULLED', WARN); v.slowF = .2; } }
+    // Lull: rivals near the lens move at half speed and are Exposed (25% more damage) while in it (each device for its own fighters)
+    for (const Z of K2.lenses) { Z.t -= dt; for (const v of M.fs) if (!v.net && v.alive && enemyOf(Z.by, v) && Math.hypot(v.x - Z.x, v.z - Z.z) < Z.r && Math.abs(v.y - Z.y) < 2) { if (!(v.slowF > 0) && v === me()) say('LULLED', WARN); v.slowF = .2; v.exposed = Math.max(v.exposed || 0, .2); } }
     prune(K2.lenses, keepLive);
     // Glasshouse: inside the square, rivals move at half speed
     for (const H of K2.houses) { H.t -= dt; for (const v of M.fs) if (!v.net && v.alive && enemyOf(H.by, v) && Math.abs(v.x - H.x) < H.half && Math.abs(v.z - H.z) < H.half && Math.abs(v.y - H.y) < 3) { if (!(v.slowF > 0) && v === me()) say('SLOWED', WARN); v.slowF = .2; } }
@@ -2667,15 +2688,15 @@ const GAME = {
        C Mend Pack: lob a pack that sits where it lands for 20 s. The first on her side to walk over it (her too) is
          healed 30 (up to 100). Two charges, 150 each.
        Q Link: tether to the teammate nearest your aim (within 30 m, in sight): for 6 s they take 40% less damage. With no
-         teammate to link, she links herself, at 20%. The link breaks past 34 m or if she falls. One charge, 200.
+         teammate to link, she links herself, at 30%. The link breaks past 34 m or if she falls. One charge, 200.
        E Repair Beam: a beam to the teammate nearest your aim (within 18 m, in sight) that heals 10 a second for 6 s (60);
-         with none, it heals her at 5 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
+         with none, it heals her at 7 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
        X Second Wind (7 points): the nearest fallen teammate within 25 m is brought back where they fell, with 60 health and
          their sidearm. With none to bring back, she arms a FAILSAFE on herself for 20 s: the next hit that would down her
          leaves her at 60 health instead.
      Online: the ability goes out as a message as every other does; a pack taken is told to the others ('mp'), and healing
      is worked out on the device that runs the fighter healed (its health travels with its snapshots). */
-  const MER = { pack: { heal: 30, r: 1.3, T: 20 }, link: { T: 6, k: .4, self: .2, reach: 30, keep: 34 }, mend: { T: 6, rate: 10, self: 5, reach: 18, keep: 22 }, wind: { reach: 25, hp: 60, safe: 20 } };
+  const MER = { pack: { heal: 30, r: 1.3, T: 20 }, link: { T: 6, k: .4, self: .3, reach: 30, keep: 34 }, mend: { T: 6, rate: 10, self: 7, reach: 18, keep: 22 }, wind: { reach: 25, hp: 60, safe: 20 } };
   const merFinite = v => typeof v === 'number' && isFinite(v);
   // the teammate nearest the crosshair (within reach and in sight), else the nearest in reach and in sight, else nobody
   function merTarget(f, reach) {
@@ -3122,7 +3143,7 @@ const GAME = {
       if (f.op === 'vex' && f.ab.e && side === 'att' && P.k === 'push' && near < 22 && !sees) { const h = pick(HOLDS.filter(q => q.lane === P.lane || q.lane === 'any')); if (Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 24) botCast(f, 'e', { x: h.p[0], z: h.p[1] }); }
       if (f.op === 'vex' && f.ab.q && engaged && f.hp < 45 && Math.hypot(f.vx, f.vz) > 2) ability(f, 'q');
       if (f.op === 'iris' && f.ab.q && (side === 'att' ? near < 26 : M.t < roundT() - 10 || fresh)) ability(f, 'q');
-      if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', { x: B.last.x, y: 1.6, z: B.last.z });
+      if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', { x: B.last.x, y: hAt(B.last.x, B.last.z) + 1.6, z: B.last.z });
       if (f.op === 'bastion' && f.ab.q && engaged && f.hp < 70 && dE > 5 && !rampOf(f)) ability(f, 'q');
       if (f.op === 'bastion') { const w = rampOf(f); if (w && w.hp < w.max * .45) kitAltTry(f, 'q'); }   // (a Rampart being shot through: reinforce it)
       if (f.op === 'bastion' && f.ab.e && f.hp < 60 && !sees) ability(f, 'e');
@@ -11768,8 +11789,10 @@ const GAME = {
   }
   const bannerName = k => k[0].toUpperCase() + k.slice(1);
   // what a reward is, drawn small: a tile for the track, and for the list on the rewards screen. st: 'got' | 'next' | 'far' | 'lock'
-  function rewardTile(g, rw, x, y, w, h, u, st) {
+  function rewardTile(g, rw, x, y, w, h, u, st, o = {}) {
     const sk = rw.t === 'skin' ? skinOfId(rw.id) : null, col = sk ? sk.R.col : rw.t === 'coins' ? COIN : rw.t === 'spin' ? GOLD : rw.t === 'title' ? BONE : (BANNERS[rw.k] || BANNERS.plain)[2], got = st === 'got', cx = x + w / 2, iy = y + h * .4, t = K.t || 0;
+    // skins glow in their rarity's colour (a Mythic through every colour), brighter on the next tier
+    if (sk && st !== 'lock') { const gc = sk.L.r === 'mythic' || sk.L.r === 'paragon' ? `hsl(${(t * 60) % 360},90%,65%)` : col; g.save(); g.shadowColor = gc; g.shadowBlur = (st === 'next' ? 18 : got ? 6 : 10) * u; rr(g, x, y, w, h, 6, 'rgba(12,16,22,.9)'); g.restore(); }
     rr(g, x, y, w, h, 6, got ? 'rgba(26,32,44,.96)' : st === 'next' ? 'rgba(18,22,30,.94)' : 'rgba(12,16,22,.86)', got ? col : st === 'next' ? 'rgba(239,233,220,.4)' : 'rgba(239,233,220,.12)', got || st === 'next' ? 1.5 : 1);
     g.save(); g.globalAlpha *= got ? 1 : st === 'lock' ? .45 : st === 'next' ? .95 : .7; rr(g, x, y, w, h, 6, null, null); g.clip();
     if (sk) { const gr = g.createLinearGradient(x, y + h, x, y); gr.addColorStop(0, sk.R.col + '44'); gr.addColorStop(.7, sk.R.col + '00'); g.fillStyle = gr; g.fillRect(x, y, w, h);
@@ -11783,6 +11806,10 @@ const GAME = {
     if (sk && h > 78 * u) fitTx(g, sk.R.n.toUpperCase(), cx, y + 10 * u, 8.5 * u, col, 'center', 900, w - 8 * u);
     g.restore();
     if (got) { const r = 8 * u, bx = x + w - r - 3 * u, by = y + r + 3 * u; g.fillStyle = YOU; g.beginPath(); g.arc(bx, by, r, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(bx - r * .45, by); g.lineTo(bx - r * .1, by + r * .38); g.lineTo(bx + r * .5, by - r * .35); g.stroke(); }
+    // the next tier: a sheen runs across it; a milestone (every fifth tier): a gold frame; just earned: a NEW ribbon
+    if (st === 'next') { g.save(); rr(g, x, y, w, h, 6, null, null); g.clip(); const k = ((t * .45) % 1.6) - .3, sx = x + k * w * 1.6 - w * .3, gr = g.createLinearGradient(sx, y, sx + w * .35, y + h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.16)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(x, y, w, h); g.restore(); }
+    if (o.mile) rr(g, x + 1.5 * u, y + 1.5 * u, w - 3 * u, h - 3 * u, 5, null, 'rgba(255,200,90,.75)', 1.5 * u);
+    if (o.fresh) { const rw2 = 34 * u, rh2 = 13 * u; g.save(); g.shadowColor = GOLD; g.shadowBlur = 8 * u * (.5 + .5 * Math.sin(t * 6)); rr(g, x + 4 * u, y + 4 * u, rw2, rh2, 6.5 * u, GOLD); g.restore(); tx(g, 'NEW!', x + 4 * u + rw2 / 2, y + 4 * u + rh2 / 2 + .5 * u, 8.5 * u, INK, 'center', 900); }
     if (st === 'lock') { const bx = x + w - 11 * u, by = y + 12 * u, s = 5 * u; g.strokeStyle = GOLD; g.lineWidth = 1.5 * u; g.beginPath(); g.arc(bx, by - s * .5, s * .55, Math.PI, 0); g.stroke(); g.fillStyle = GOLD; g.fillRect(bx - s * .9, by - s * .5, s * 1.8, s * 1.4); }
   }
   // "5H 12M", "3D 4H", "42M"
@@ -11812,35 +11839,57 @@ const GAME = {
     if (o.lv) lvChip(g, x + w - 10 * u, y + h / 2, o.lv, Math.min(12 * u, h * .22), 'right');
   }
   function drawPass(g, V, W, u) {
-    const x0 = V.x0 + 60 / pxPer() + 20 * u, x1 = V.x1 - 24 * u, S = seasonNow(), p = myPass(), tier = passTier(), R = passRewards(p.s), full = tier >= PASS_TIERS, into = full ? PASS_XP : p.xp % PASS_XP, top = V.y0 + 14 * u;
+    const x0 = V.x0 + 60 / pxPer() + 20 * u, x1 = V.x1 - 24 * u, S = seasonNow(), p = myPass(), tier = passTier(), R = passRewards(p.s), full = tier >= PASS_TIERS, into = p.xp % PASS_XP, top = V.y0 + 14 * u, t = performance.now() / 1000, nb = bonusTiers();
+    // a visit: the tiers earned since the last one are NEW (marked until you leave the page)
+    if (performance.now() - (PS.last || 0) > 600) { PS.seen0 = p.seen | 0; if ((p.seen | 0) < tier + nb) { PS.fresh = { t0: performance.now(), n: tier + nb - (p.seen | 0) }; p.seen = tier + nb; saveAll(); } } PS.last = performance.now();
+    // the grand prize: the season's Mythic (premium tier 30), large, in its own glowing card at the top right
+    const prize = R[PASS_TIERS - 1].p, psk = skinOfId(prize.id), pw = Math.min(300 * u, (x1 - x0) * .3), ph = 74 * u, px0 = x1 - pw, hue = `hsl(${(t * 60) % 360},90%,65%)`;
+    g.save(); g.shadowColor = hue; g.shadowBlur = 18 * u; rr(g, px0, top, pw, ph, 10, 'rgba(14,10,22,.95)', hue, 2); g.restore();
+    { g.save(); rr(g, px0, top, pw, ph, 10, null, null); g.clip(); const gr = g.createLinearGradient(px0, top + ph, px0 + pw, top); gr.addColorStop(0, (psk ? psk.R.col : GOLD) + '55'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(px0, top, pw, ph);
+      for (let i = 0; i < 6; i++) { const a = t * .7 + i * TAU / 6; g.globalAlpha = .07; g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(px0 + pw * .32, top + ph * .5); g.arc(px0 + pw * .32, top + ph * .5, pw * .5, a, a + .25); g.fill(); } g.globalAlpha = 1;
+      const ic = psk && gunIcon(psk.k, prize.id); if (ic) { const ih = ph * .5, iw = Math.min(pw * .56, ih * ic.width / ic.height), ih2 = iw * ic.height / ic.width; g.drawImage(ic, px0 + pw * .32 - iw / 2, top + ph * .46 - ih2 / 2 + Math.sin(t * 2) * 2 * u, iw, ih2); }
+      g.restore(); }
+    tx(g, 'GRAND PRIZE  ·  TIER 30', px0 + pw * .66, top + 12 * u, 9 * u, hue, 'center', 900); fitTx(g, psk ? skinName(prize.id).toUpperCase() : 'MYTHIC SKIN', px0 + pw * .66, top + 28 * u, 13 * u, BONE, 'center', 900, pw * .62);
+    if (p.prem) tx(g, '★ PREMIUM UNLOCKED', px0 + pw * .66, top + 49 * u, 10 * u, GOLD, 'center', 900);
+    else { const can = (STATS.coins | 0) >= PASS_PRICE; btn(g, px0 + pw * .38, top + 38 * u, pw * .56, 22 * u, can ? `UNLOCK · ${PASS_PRICE}` : `PREMIUM · ${PASS_PRICE}`, () => { const got = buyPremium(); if (got) { PS.toast = { t0: performance.now(), got }; saveAll(true); emit('passUp'); } }, { on: can, fill: GOLD, off: !can, px: 10 * u }); }
+    tx(g, (STATS.coins | 0).toLocaleString('en-US') + ' coins', px0 + pw * .66, top + 67 * u, 9 * u, DIM, 'center', 800);
     // the season, and how long it has left
     tx(g, `SEASON ${S.n}`, x0, top + 18 * u, 30 * u, BONE, 'left', 900); g.font = `900 ${fitPx(g, 30 * u)}px ${FONT}`; const sw = g.measureText(`SEASON ${S.n}`).width;
     tx(g, S.name.toUpperCase(), x0 + sw + 14 * u, top + 20 * u, 16 * u, GOLD, 'left', 900); g.font = `900 ${fitPx(g, 16 * u)}px ${FONT}`; tx(g, 'ENDS IN ' + timeLeft(S.left), x0 + sw + 28 * u + g.measureText(S.name.toUpperCase()).width, top + 21 * u, 11 * u, DIM, 'left', 900);
-    // your tier, the way to the next, and the premium track
-    const yb = top + 50 * u, pw = Math.min(250 * u, (x1 - x0) * .32), ph = tapH(30), barX = x0 + 92 * u, barW = x1 - pw - 16 * u - barX - 96 * u;
-    tx(g, full ? 'TIER 30' : 'TIER ' + tier, x0, yb, 15 * u, BONE, 'left', 900); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(barX, yb - 4 * u, barW, 8 * u); g.fillStyle = GOLD; g.fillRect(barX, yb - 4 * u, barW * into / PASS_XP, 8 * u);
-    tx(g, full ? 'COMPLETE' : `${into} / ${PASS_XP} XP`, barX + barW + 10 * u, yb, 11 * u, DIM, 'left', 800);
-    const py = top + 2 * u;   // (top right, beside the season's name: a phone's taller button stays clear of the track)
-    if (p.prem) { rr(g, x1 - pw, py, pw, ph, 6, 'rgba(255,214,102,.14)', GOLD, 1.5); tx(g, '★ PREMIUM UNLOCKED', x1 - pw / 2, py + ph / 2, 12 * u, GOLD, 'center', 900); }
-    else { const can = (STATS.coins | 0) >= PASS_PRICE; btn(g, x1 - pw, py, pw, ph, can ? `UNLOCK PREMIUM  ·  ${PASS_PRICE} COINS` : `PREMIUM  ·  ${PASS_PRICE} COINS`, () => { const got = buyPremium(); if (got) { PS.toast = { t0: performance.now(), got }; saveAll(true); emit('passUp'); } }, { on: can, fill: GOLD, off: !can, px: 12 * u, edge: GOLD }); }
+    // today's boosts: the streak, the first win, the daily sweep, the reroll
+    { const B = STATS.bonus || {}, day = localDay(), streakOn = B.sd === day || B.sd === day - 1, sn = streakOn ? B.sn | 0 : 0, pct = Math.min(25, Math.max(0, (sn + (B.sd === day ? 0 : 1) - 1) * 5)), dl = myChallenges().filter(c => !c.weekly), dn = dl.filter(c => c.done).length;
+      const chips = [[`🔥 ${sn ? sn + '-DAY STREAK' : 'START A STREAK'}  ·  +${pct}% XP`, sn ? '#ff9a3d' : DIM], [B.fw === day ? '✓ FIRST WIN DONE' : '★ FIRST WIN TODAY: +500 XP', B.fw === day ? YOU : GOLD], [B.sw === day ? '✓ DAILY SWEEP DONE' : `DAILY SWEEP ${dn}/3: +750 XP`, B.sw === day ? YOU : '#b48aff']];
+      let cx = x0; for (const [s2, c] of chips) { g.font = `900 ${fitPx(g, 10 * u)}px ${FONT}`; const w2 = g.measureText(s2).width + 18 * u; if (cx + w2 > px0 - 12 * u) break; rr(g, cx, top + 40 * u, w2, 20 * u, 10 * u, 'rgba(8,10,14,.78)', c, 1.2); tx(g, s2, cx + w2 / 2, top + 50.5 * u, 10 * u, c, 'center', 900); cx += w2 + 6 * u; } }
+    // your tier: a big number, and the bar to the next (past 30: the bonus tiers)
+    const yb = top + 90 * u, barX = x0 + 112 * u, barW = px0 - 16 * u - barX - 96 * u, pulse = .5 + .5 * Math.sin(t * 4);
+    tx(g, full ? (nb ? `30 +${nb}` : '30') : String(tier), x0, yb - 1 * u, 22 * u, GOLD, 'left', 900); tx(g, full ? 'BONUS' : 'TIER', x0 + 62 * u, yb, 10 * u, DIM, 'left', 900);
+    g.fillStyle = 'rgba(255,255,255,.1)'; rr(g, barX, yb - 5 * u, barW, 10 * u, 5 * u, 'rgba(255,255,255,.1)'); { const gr = g.createLinearGradient(barX, 0, barX + barW, 0); gr.addColorStop(0, '#ffb020'); gr.addColorStop(1, '#ffe27a'); rr(g, barX, yb - 5 * u, Math.max(10 * u, barW * into / PASS_XP), 10 * u, 5 * u, gr); }
+    g.fillStyle = `rgba(255,255,255,${(.25 + .35 * pulse).toFixed(2)})`; g.fillRect(barX + barW * into / PASS_XP - 1.5 * u, yb - 7 * u, 3 * u, 14 * u);
+    tx(g, `${into} / ${PASS_XP} XP`, barX + barW + 10 * u, yb, 11 * u, DIM, 'left', 800);
     // the track
-    const yt = yb + 24 * u, avail = V.y1 - 10 * u - yt, botH = cl(avail * .34, 124 * u, 190 * u), hd = 22 * u, th = cl((avail - botH - 14 * u - hd - 6 * u) / 2, 48 * u, 116 * u), gut = 62 * u, gap = 6 * u;
+    const yt = yb + 16 * u, avail = V.y1 - 10 * u - yt, botH = cl(avail * .34, 124 * u, 190 * u), hd = 22 * u, th = cl((avail - botH - 14 * u - hd - 6 * u) / 2, 48 * u, 116 * u), gut = 62 * u, gap = 6 * u;
     const colW = cl(th * 1.2, 92 * u, 136 * u), n = Math.max(2, Math.min(PASS_TIERS, Math.floor((x1 - x0 - gut + gap) / (colW + gap)))), cw = (x1 - x0 - gut + gap) / n - gap;
     if (PS.off == null) PS.off = Math.floor(Math.min(tier, PASS_TIERS - 1) / n) * n; PS.off = cl(PS.off, 0, Math.max(0, PASS_TIERS - n));
     btn(g, x0, yt, 28 * u, hd, '‹', () => { PS.off = Math.max(0, PS.off - n); }, { px: 15 * u, off: PS.off <= 0 }); btn(g, x0 + 30 * u, yt, 28 * u, hd, '›', () => { PS.off = Math.min(PASS_TIERS - n, PS.off + n); }, { px: 15 * u, off: PS.off >= PASS_TIERS - n });
     tx(g, 'FREE', x0 + gut / 2 - 3 * u, yt + hd + 6 * u + th / 2, 10 * u, BONE, 'center', 900); tx(g, 'PREMIUM', x0 + gut / 2 - 3 * u, yt + hd + 12 * u + th * 1.5, 9 * u, GOLD, 'center', 900);
-    for (let i = 0; i < n; i++) { const t = PS.off + i + 1; if (t > PASS_TIERS) break; const x = x0 + gut + i * (cw + gap), reached = t <= tier, next = t === tier + 1;
-      // the tier's number on a line that fills as you go
-      g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x - gap / 2, yt + hd - 4 * u, cw + gap, 3 * u); g.fillStyle = GOLD; g.fillRect(x - gap / 2, yt + hd - 4 * u, (cw + gap) * (reached ? 1 : next ? into / PASS_XP : 0), 3 * u);
-      tx(g, String(t), x + cw / 2, yt + hd / 2 - 3 * u, 12 * u, reached ? GOLD : next ? BONE : DIM, 'center', 900);
-      rewardTile(g, R[t - 1].f, x, yt + hd + 6 * u, cw, th, u, t <= p.f ? 'got' : next ? 'next' : 'far');
-      rewardTile(g, R[t - 1].p, x, yt + hd + 12 * u + th, cw, th, u, !p.prem ? 'lock' : t <= p.p ? 'got' : next ? 'next' : 'far');
-      for (const [rw, yy] of [[R[t - 1].f, yt + hd + 6 * u], [R[t - 1].p, yt + hd + 12 * u + th]]) if (rw.t === 'skin') zone(x, yy, cw, th, () => { UI.returnTo = 'pass'; UI.panel = 'store'; SH.show = rw.id; click(); }); }
+    for (let i = 0; i < n; i++) { const tt = PS.off + i + 1; if (tt > PASS_TIERS) break; const x = x0 + gut + i * (cw + gap), reached = tt <= tier, next = tt === tier + 1, mile = tt % 5 === 0;
+      // the tier's node on a line that fills as you go; milestones (every fifth) are stars, the next tier pulses
+      const ly = yt + hd - 4 * u; g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x - gap / 2, ly, cw + gap, 3 * u); g.fillStyle = GOLD; g.fillRect(x - gap / 2, ly, (cw + gap) * (reached ? 1 : next ? into / PASS_XP : 0), 3 * u);
+      if (next) { g.save(); g.shadowColor = GOLD; g.shadowBlur = 10 * u * pulse; rr(g, x + cw / 2 - 15 * u, yt + 1 * u, 30 * u, hd - 7 * u, 7 * u, 'rgba(255,176,32,.25)', GOLD, 1.5); g.restore(); }
+      tx(g, (mile ? '★ ' : '') + tt, x + cw / 2, yt + hd / 2 - 3 * u, 12 * u, reached ? GOLD : next ? BONE : mile ? '#d8c08a' : DIM, 'center', 900);
+      const yf = yt + hd + 6 * u, yp = yt + hd + 12 * u + th, fresh = tt > (PS.seen0 | 0) && reached;
+      rewardTile(g, R[tt - 1].f, x, yf, cw, th, u, tt <= p.f ? 'got' : next ? 'next' : 'far', { mile, fresh });
+      rewardTile(g, R[tt - 1].p, x, yp, cw, th, u, !p.prem ? 'lock' : tt <= p.p ? 'got' : next ? 'next' : 'far', { mile, fresh: fresh && p.prem });
+      for (const [rw, yy] of [[R[tt - 1].f, yf], [R[tt - 1].p, yp]]) if (rw.t === 'skin') zone(x, yy, cw, th, () => { UI.returnTo = 'pass'; UI.panel = 'store'; SH.show = rw.id; click(); }); }
+    // new since last time
+    if (PS.fresh) { const e = (performance.now() - PS.fresh.t0) / 1000; if (e > 6) PS.fresh = null; else { const a = smooth(cl(e / .25, 0, 1)) * smooth(cl((6 - e) / .5, 0, 1)), w = 250 * u, h = 24 * u, x = px0 - 12 * u - w, y = top + 6 * u; g.save(); g.globalAlpha = a; g.shadowColor = GOLD; g.shadowBlur = 20 * u; rr(g, x, y, w, h, 20 * u, 'rgba(24,18,6,.96)', GOLD, 2); g.restore(); g.save(); g.globalAlpha = a; tx(g, `★ ${PS.fresh.n} NEW REWARD${PS.fresh.n === 1 ? '' : 'S'} UNLOCKED`, x + w / 2, y + h / 2, 11 * u, GOLD, 'center', 900); g.restore(); } }
     // under it: today's challenges, this week's, and your card
     const y2 = yt + hd + 12 * u + th * 2 + 14 * u, bh = V.y1 - 10 * u - y2, cg = 14 * u, colw = (x1 - x0 - cg * 2) / 3, list = myChallenges(), rh = cl((bh - 20 * u) / 3 - 5 * u, 26 * u, 46 * u);
-    [['DAILY CHALLENGES', 'NEW IN ' + timeLeft(midnightIn()), list.filter(c => !c.weekly), GOLD], ['WEEKLY CHALLENGES', 'NEW IN ' + timeLeft(mondayIn()), list.filter(c => c.weekly), '#b48aff']].forEach(([head, when, cs, col], k) => {
-      const x = x0 + k * (colw + cg); fitTx(g, head, x, y2 + 8 * u, 11 * u, col, 'left', 900, colw * .6); tx(g, when, x + colw, y2 + 8 * u, 9.5 * u, DIM, 'right', 800);
-      cs.forEach((c, i) => challengeRow(g, c, x, y2 + 20 * u + i * (rh + 5 * u), colw, rh, u)); });
+    [['DAILY CHALLENGES', (rerollLeft() ? '↻ 1 REROLL · ' : '') + 'NEW IN ' + timeLeft(midnightIn()), list.filter(c => !c.weekly), GOLD], ['WEEKLY CHALLENGES', 'NEW IN ' + timeLeft(mondayIn()), list.filter(c => c.weekly), '#b48aff']].forEach(([head, when, cs, col], k) => {
+      const x = x0 + k * (colw + cg); g.font = `800 ${fitPx(g, 9.5 * u)}px ${FONT}`; const ww = g.measureText(when).width; fitTx(g, head, x, y2 + 8 * u, 11 * u, col, 'left', 900, Math.max(colw * .3, colw - ww - 14 * u)); tx(g, when, x + colw, y2 + 8 * u, 9.5 * u, DIM, 'right', 800);
+      cs.forEach((c, i) => { const yy = y2 + 20 * u + i * (rh + 5 * u); challengeRow(g, c, x, yy, colw - (!c.weekly && !c.done && rerollLeft() ? 30 * u : 0), rh, u);
+        if (!c.weekly && !c.done && rerollLeft()) btn(g, x + colw - 26 * u, yy, 26 * u, rh, '↻', () => { if (rerollDaily(i)) { saveAll(); click(); } }, { px: 14 * u }); });   // (one reroll a day, for a daily you have not finished)
+    });
     // your card
     { const x = x0 + 2 * (colw + cg), L = levelOf(STATS.xp | 0), c = myCard(), chh = cl(bh - 20 * u - 30 * u - tapH(26), 40 * u, 66 * u);
       tx(g, 'YOUR CARD', x, y2 + 8 * u, 11 * u, DIM, 'left', 900); tx(g, `${L.into} / ${L.need} XP TO LEVEL ${L.l + 1}`, x + colw, y2 + 8 * u, 9.5 * u, DIM, 'right', 800);

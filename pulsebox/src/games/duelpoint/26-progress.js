@@ -9,6 +9,9 @@
      price in coins instead. The rewards are the same for everyone in a season (seeded by its number).
      Challenges: three a day (new at midnight, your time) and three a week (new on Monday), the same for everyone. Each
      counts what you did in the matches you finish, and pays XP once when it is done.
+     Reasons to come back: the first win of each day pays 500 XP; playing on consecutive days builds a streak worth 5% more
+     XP a day (up to 25%); finishing all three dailies pays 750 more; one daily a day can be rerolled; and past tier 30 the
+     pass goes on: a BONUS tier every 1000 XP (coins and spins, a Rare skin every tenth), with no end.
      Pure data and rules, so the simulation tests can run them; the screens are in 95-pass. */
   const xpForLevel = l => Math.min(3000, 800 + 150 * (l - 1));
   function levelOf(xp) { let l = 1, x = Math.max(0, xp | 0); while (x >= xpForLevel(l) && l < 999) { x -= xpForLevel(l); l++; } return { l, into: x, need: xpForLevel(l) }; }
@@ -52,8 +55,12 @@
     const p = myPass(), tier = passTier(), R = passRewards(p.s), got = [];
     for (let t = p.f + 1; t <= tier; t++) got.push({ tier: t, prem: false, rw: giveReward(R[t - 1].f) }); p.f = Math.max(p.f, tier);
     if (p.prem) { for (let t = p.p + 1; t <= tier; t++) got.push({ tier: t, prem: true, rw: giveReward(R[t - 1].p) }); p.p = Math.max(p.p, tier); }
+    const nb = bonusTiers(); for (let b = (p.b | 0) + 1; b <= nb; b++) got.push({ tier: PASS_TIERS + b, bonus: true, rw: giveReward(bonusReward(b, p.s)) }); p.b = Math.max(p.b | 0, nb);
     return got;
   }
+  // past tier 30: a bonus tier every 1000 XP, for ever. Coins and spins in turn; every tenth a Rare skin (the same for everyone)
+  const bonusTiers = () => Math.max(0, Math.floor(myPass().xp / PASS_XP) - PASS_TIERS);
+  function bonusReward(n, si) { if (n % 10 === 0) { const r = prng(4400 + si * 131 + n), L = Object.keys(LINES).filter(l => LINES[l].r === 'rare'); return { t: 'skin', id: skinId(L[Math.floor(r() * L.length)], SKIN_GUNS[Math.floor(r() * (SKIN_GUNS.length - 1))]) }; } return n % 2 ? { t: 'coins', n: 300 } : { t: 'spin' }; }
   function buyPremium() { const p = myPass(); if (p.prem || (STATS.coins | 0) < PASS_PRICE) return null; STATS.coins -= PASS_PRICE; p.prem = true; return passGrant(); }
   /* ---- challenges ---- [key, words ({n} is the goal), goals to pick from, XP] */
   const CH_DAILY = [['k', 'Get {n} kills', [12, 16, 20], 500], ['hs', 'Get {n} headshot kills', [5, 7], 500], ['win', 'Win {n} matches', [1, 2], 600], ['rw', 'Win {n} rounds', [6, 8], 500], ['obj', 'Plant or defuse the charge {n} times', [2, 3], 500], ['dmg', 'Deal {n} damage', [1500, 2200], 500],
@@ -64,13 +71,21 @@
   // (no two of a kind on one day: one about a class of weapon at most, one about kills at most)
   const CH_KIND = { Rifle: 'gun', SMG: 'gun', Sidearm: 'gun', Shotgun: 'gun', Sniper: 'gun', Heavy: 'gun', Melee: 'gun', k: 'kills', hs: 'kills', mk: 'kills', win: 'win', rw: 'win' };
   function pickChallenges(pool, seed, tag) { const r = prng(seed), left = pool.slice(), out = [], kinds = new Set(); while (out.length < 3 && left.length) { const [k, words, goals, xp] = left.splice(Math.floor(r() * left.length), 1)[0], n = goals[Math.floor(r() * goals.length)], kind = CH_KIND[k] || k; if (kinds.has(kind)) continue; kinds.add(kind); out.push({ id: tag + seed + k, k, n, xp, words: words.replace('{n}', n.toLocaleString('en-US')).replace(/^Win 1 matches/, 'Win a match').replace(', 1 times', '').replace('Get 1 kill with', 'Get a kill with').replace(/^Play 1 matches/, 'Play a match') }); } return out; }
+  // today's dailies, with the one you rerolled (once a day) swapped for another kind
+  function dailyList(day, C) {
+    const L = dailyChallenges(day); if (!C || !C.rr || C.rr.d !== day || !L[C.rr.i]) return L;
+    const used = new Set(L.map(c => CH_KIND[c.k] || c.k)), r = prng(7700 + day), pool = CH_DAILY.filter(q => !used.has(CH_KIND[q[0]] || q[0])), [k, words, goals, xp] = pool[Math.floor(r() * pool.length)], n = goals[Math.floor(r() * goals.length)];
+    L[C.rr.i] = { id: 'r' + day + k, k, n, xp, words: words.replace('{n}', n.toLocaleString('en-US')).replace(/^Win 1 matches/, 'Win a match').replace(', 1 times', '').replace('Get 1 kill with', 'Get a kill with').replace(/^Play 1 matches/, 'Play a match') }; return L;
+  }
+  function rerollDaily(i) { myChallenges(); const C = STATS.ch, day = localDay(), L = dailyList(day, C); if ((C.rr && C.rr.d === day) || !L[i] || C.done[L[i].id]) return false; C.rr = { d: day, i }; return true; }
+  const rerollLeft = () => { const C = STATS.ch; return !(C && C.rr && C.rr.d === localDay()); };
   const dailyChallenges = (day = localDay()) => pickChallenges(CH_DAILY, 5000 + day, 'd'), weeklyChallenges = (wk = localWeek()) => pickChallenges(CH_WEEKLY, 300 + wk, 'w');
   // your progress on today's and this week's (old days and weeks are cleared away)
   function myChallenges() {
     const day = localDay(), wk = localWeek(), C = STATS.ch = STATS.ch || { d: day, w: wk, p: {}, done: {} };
-    if (C.d !== day || C.w !== wk) { const keep = new Set([...(C.d === day ? dailyChallenges(day) : []), ...(C.w === wk ? weeklyChallenges(wk) : [])].map(c => c.id)); for (const o of [C.p, C.done]) for (const k of Object.keys(o)) if (!keep.has(k)) delete o[k]; C.d = day; C.w = wk; }
+    if (C.d !== day || C.w !== wk) { const keep = new Set([...(C.d === day ? dailyList(day, C) : []), ...(C.w === wk ? weeklyChallenges(wk) : [])].map(c => c.id)); for (const o of [C.p, C.done]) for (const k of Object.keys(o)) if (!keep.has(k)) delete o[k]; C.d = day; C.w = wk; }
     const row = (c, weekly) => Object.assign({}, c, { weekly, at: Math.min(c.n, C.p[c.id] | 0), done: !!C.done[c.id] });
-    return [...dailyChallenges(day).map(c => row(c, false)), ...weeklyChallenges(wk).map(c => row(c, true))];
+    return [...dailyList(day, C).map(c => row(c, false)), ...weeklyChallenges(wk).map(c => row(c, true))];
   }
   // what a finished match counts toward them: T is the match's tally (see matchTally). Returns { xp, done: [challenge] }
   function challengeProgress(T) {
@@ -98,6 +113,11 @@
      xp0, xp1 }, ch: { moved, done }, got: [{ tier, prem, rw }] } */
   function payProgress(P, Mx, won, mine = {}) {
     const xp = matchXp(P, Mx, won, mine), ch = challengeProgress(matchTally(P, Mx, won, mine)); for (const c of ch.done) xp.rows.push([(c.weekly ? 'Weekly: ' : 'Daily: ') + c.words, c.xp]); xp.total += ch.xp;
+    // the day's bonuses: a streak of days played, the first win, and all three dailies done
+    { const B = STATS.bonus = STATS.bonus || {}, day = localDay(); if (B.sd !== day) { B.sn = B.sd === day - 1 ? (B.sn | 0) + 1 : 1; B.sd = day; }
+      if (won && B.fw !== day) { B.fw = day; xp.rows.push(['First win of the day', 500]); xp.total += 500; }
+      if (B.sw !== day && myChallenges().filter(c => !c.weekly).every(c => c.done)) { B.sw = day; xp.rows.push(['All three dailies done', 750]); xp.total += 750; }
+      const pct = Math.min(25, ((B.sn | 0) - 1) * 5); if (pct > 0) { const add = Math.round(xp.total * pct / 100); xp.rows.push([`${B.sn}-day streak: +${pct}%`, add]); xp.total += add; } }
     const acct0 = STATS.xp | 0, lv0 = levelOf(acct0), p = myPass(), tier0 = passTier(), xp0 = p.xp;
     STATS.xp = acct0 + xp.total; p.xp += xp.total;
     return { xp, acct: [acct0, STATS.xp], level: [lv0, levelOf(STATS.xp)], pass: { tier0, tier1: passTier(), xp0, xp1: p.xp }, ch, got: passGrant() };

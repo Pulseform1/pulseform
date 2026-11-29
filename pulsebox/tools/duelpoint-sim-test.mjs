@@ -394,7 +394,7 @@ function kitChecks() {
   T.setInput(() => I);
   [M, P, F] = setup('ember'); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = -.12; T.ability(P, 'q'); let landed = 0; for (let i = 0; i < 120 && !M.kit.fires.length; i++) { T.tick(DT); landed += DT; }
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
-  ok(fire && hp0 - F.hp >= 28 && hp0 - F.hp <= 32, 'Ember Ignite: the pool burns for 30 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
+  ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
   ok(M.smokes.length === 3 && M.smokes.every(q => q.heat) && !T.canSee(P, F), 'Ember Heat Haze: three clouds in a line that block sight', `${M.smokes.length} clouds`);
   [M, P, F] = setup('axiom'); Object.assign(F, { x: 52, z: 3 }); T.ability(P, 'q'); run(3);
@@ -574,7 +574,7 @@ function kit2Checks() {
     Object.assign(P, { x: P.duel.x + P.duel.r + 5 }); T.tick(DT); ok(Math.hypot(P.x - P.duel.x, P.z - P.duel.z) <= P.duel.r + .01, 'and neither gets out'); T.applyDamage(tgt, 200, P, true, 'pip'); T.tick(DT);
     ok(!P.duel && !tgt.alive, 'one falls: the dome is gone'); }
   // Tessel: Lightline, Lull, Bloom, Glasshouse
-  { const O = T.OPS.tessel; ok(O && O.c.cost === 150 && O.c.max === 2 && O.q.cost === 200 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 7 && O.col !== '#ff4655', 'Tessel: Bloom 150 (two), Lull 200 (two), Lightline back 40 s after use, Glasshouse 7 points'); }
+  { const O = T.OPS.tessel; ok(O && O.c.cost === 100 && O.c.max === 2 && O.q.cost === 200 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 5 && O.col !== '#ff4655', 'Tessel: Bloom 100 (two), Lull 200 (two), Lightline back 40 s after use, Glasshouse 5 points'); }
   [M, P, F] = setup('tessel'); pin(F, 56, 3);
   { const seen0 = T.canSee(P, F) && T.canSee(F, P); ok(T.ability(P, 'e', true), 'Lightline: the other click sets it across your view'); const D0 = M.kit.devs[0]; runPinned(.5, F, 56, 3);
     ok(D0 && D0.k === 'e' && !M.kit.lines.length && T.canSee(P, F), 'it waits, dormant: no curtain yet, and nothing blocked');
@@ -866,7 +866,7 @@ function meridianChecks() {
   mate.hp = 100; mate.sh = 0; mate.linkT = 0; T.applyDamage(mate, 300, foe, true, 'vesper'); const down = !mate.alive; T.ability(P, 'x');
   ok(down && mate.alive && mate.hp === 60 && P.ult === 0, 'Second Wind: a fallen teammate is back where they fell, with 60 health', `down ${down}, alive ${mate.alive}, hp ${mate.hp}`);
   [M, P, mate, foe] = setup(1); T.ability(P, 'q'); P.sh = 0; T.applyDamage(P, 50, foe, false, 'vesper');
-  ok(P.linkT > 0 && P.hp === 60, 'alone, Link links her (20% less)', `hp ${P.hp}`);
+  ok(P.linkT > 0 && P.hp === 65, 'alone, Link links her (30% less)', `hp ${P.hp}`);
   P.hp = 100; T.ability(P, 'x'); T.applyDamage(P, 300, foe, true, 'vesper');
   ok(P.alive && P.hp === 60 && !(P.fsafe > 0), 'alone, Second Wind arms a Failsafe: the hit that would down her leaves her at 60', `alive ${P.alive}, hp ${P.hp}`);
   T.applyDamage(P, 300, foe, true, 'vesper'); ok(!P.alive, 'the Failsafe works once');
@@ -903,7 +903,7 @@ function ultChecks() {
   ok(Math.hypot(P.x - to[0], P.z - to[1]) < 3, 'Vex Nightwalk: a second of gathering, then out where you aimed', `${P.x.toFixed(1)}, ${P.z.toFixed(1)} vs ${to.map(v => v.toFixed(1))}`);
   [M, P, F] = setup('iris'); Object.assign(F, { x: 33, z: 15 }); T.ability(P, 'x'); ok(F.reveal >= 5, 'Iris Allsight: every rival shows through walls', F.reveal.toFixed(1));
   [M, P, F] = setup('bastion'); P.hp = 40; T.ability(P, 'x'); const h0 = P.hp, s0 = P.sh; T.applyDamage(P, 40, F, false, 'quill');
-  ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 20, 'Bastion Bulwark: full health, a heavy shield, half damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);
+  ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 26, 'Bastion Bulwark: full health, a heavy shield, 35% less damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);
   [M, P, F] = setup('nova', 'vesper'); T.ability(P, 'x'); I = { ...idle(), mz: 1 }; run(.8); const G = T.M.fs[0]; ok(P.od > 0 && T.moveErr(P, { acc: { walk: 3, run: 6, jump: 9 } }) === 0, 'Nova Overdrive: running no longer throws your aim', `od ${P.od.toFixed(1)}, ${Math.hypot(P.vx, P.vz).toFixed(1)} m/s`); I = idle();
   [M, P, F] = setup('wraith'); Object.assign(F, { x: P.x + 2.5, z: P.z, yaw: T.yawTo(P.x + 2.5, P.z, P.x, P.z) }); const seen0 = T.canSee(F, P); T.ability(P, 'x'); const seen1 = T.canSee(F, P);
   ok(seen0 && !seen1 && P.phase > 0, 'Wraith Phase: unseen even close up', `before ${seen0}, after ${seen1}`);
