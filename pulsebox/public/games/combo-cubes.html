@@ -123,7 +123,7 @@ const GAME = {
       cells = cells.map(([x, y]) => [-y, x]);
     }
   }
-  let board, tray, drag, combo, sinceClear, shown, fx, rings, lastMsg, dead, deadT, kb, botA, botT, cleared, placed, spins, spinFx;
+  let board, tray, drag, combo, sinceClear, shown, fx, rings, lastMsg, dead, deadT, kb, botA, botT, cleared, placed, spins, spinFx, danger = 0, dangerA = 0;
   const pal = () => K.skin.pal;
   const fits = (p, gx, gy) => p.cells.every(([x, y]) => { const X = gx + x, Y = gy + y; return X >= 0 && Y >= 0 && X < N && Y < N && board[Y * N + X] < 0; });
   const canPlace = p => { for (let y = 0; y <= N - p.h; y++) for (let x = 0; x <= N - p.w; x++) if (fits(p, x, y)) return true; return false; };
@@ -139,7 +139,7 @@ const GAME = {
     if (kb && kb.i === i) { kb.gx = Math.min(kb.gx, N - p.w); kb.gy = Math.min(kb.gy, N - p.h); }
     checkDead();
   }
-  function checkDead() { if (!tray.some(t => t && canPlaceAny(t))) { dead = true; deadT = 0; K.sfx(200, .6, 'sawtooth', .1, -150); K.shake(10); } }
+  function checkDead() { checkDanger(); if (!tray.some(t => t && canPlaceAny(t))) { dead = true; danger = 0; deadT = 0; K.sfx(200, .6, 'sawtooth', .1, -150); K.shake(10); } }
   function pickShape(bias) {
     const pool = SHAPES.map(s => ({ s, w: s.wt * (bias && s.cells.length > 4 ? .3 : 1) }));
     let r = Math.random() * pool.reduce((a, b) => a + b.w, 0);
@@ -147,21 +147,64 @@ const GAME = {
   }
   // a new tray: on a crowded board it tries for three pieces that all fit, with at least one that can clear a line
   function clears(p) { for (let y = 0; y <= N - p.h; y++) for (let x = 0; x <= N - p.w; x++) if (fits(p, x, y)) { const L = linesIf(p, x, y); if (L.rows.length || L.cols.length) return true; } return false; }
+  // can all these pieces go down, in some order and some spots (clearing lines as they fill)? A search with a limit;
+  // when it runs out of time it says yes, so it never calls a tray hopeless that is not
+  function solvable(ps, b0 = board) {
+    let nodes = 0;
+    const fitB = (b, p, gx, gy) => p.cells.every(([x, y]) => b[(gy + y) * N + gx + x] < 0);
+    function go(b, left) {
+      if (!left.length) return true; if (++nodes > 5000) return true;
+      for (let i = 0; i < left.length; i++) { const p = left[i], rest = left.filter((_, j) => j !== i);
+        for (let gy = 0; gy <= N - p.h; gy++) for (let gx = 0; gx <= N - p.w; gx++) if (fitB(b, p, gx, gy)) {
+          const nb = b.slice(); p.cells.forEach(([x, y]) => { nb[(gy + y) * N + gx + x] = 0; });
+          const full = []; for (let k = 0; k < N; k++) { let rr = true, cc = true; for (let j = 0; j < N; j++) { if (nb[k * N + j] < 0) rr = false; if (nb[j * N + k] < 0) cc = false; } if (rr) for (let j = 0; j < N; j++) full.push(k * N + j); if (cc) for (let j = 0; j < N; j++) full.push(j * N + k); }
+          full.forEach(k => { nb[k] = -1; }); if (go(nb, rest)) return true; if (nodes > 5000) return true;
+        } }
+      return false;
+    }
+    return go(b0, ps);
+  }
+  // every shape that fits now: in how many spots, and the most lines it can clear
+  function shapeInfo() {
+    return SHAPES.map(s => { let n = 0, ml = 0; for (let y = 0; y <= N - s.h; y++) for (let x = 0; x <= N - s.w; x++) if (fits(s, x, y)) { n++; const L = linesIf(s, x, y); ml = Math.max(ml, L.rows.length + L.cols.length); } return { s, n, ml }; }).filter(i => i.n > 0);
+  }
+  const pickFrom = (list, wt) => { let r = Math.random() * list.reduce((a, b) => a + wt(b), 0); for (const i of list) { r -= wt(i); if (r <= 0) return i.s; } return list[0].s; };
+  /* each tray mixes three kinds of piece:
+     a HELPER that can clear a line right now (a good chance, better when the board is crowded),
+     a TRICKY one that fits only a few spots, or only once something else has made room (more often the longer you last),
+     and the rest at random. Then it checks that all three can go down in some order; if not, it tries again. */
   function refill() {
-    const used = board.filter(c => c >= 0).length, crowded = used > 34;
+    const used = board.filter(c => c >= 0).length, crowded = used > 34, info = shapeInfo();
+    const helpers = info.filter(i => i.ml > 0), tricky = info.filter(i => i.n <= 4 && i.s.cells.length >= 4);
+    const pHelp = crowded ? .85 : .6, pTrick = Math.min(.6, .15 + placed / 120);
+    const make = s => ({ cells: s.cells, w: s.w, h: s.h, c: K.irand(0, 6), pop: 0 });
     let best = null, bs = -1;
-    for (let t = 0; t < (crowded ? 40 : 12); t++) {
-      const tr = [0, 1, 2].map(() => { const s = pickShape(crowded); return { cells: s.cells, w: s.w, h: s.h, c: K.irand(0, 6), pop: 0 }; });
-      const fit = tr.filter(canPlace).length, sc = fit * 2 + (crowded && tr.some(clears) ? 3 : 0);
-      if (sc > bs) { bs = sc; best = tr; } if (fit === 3 && (!crowded || sc >= 9)) break;
+    for (let t = 0; t < 30; t++) {
+      const ss = [];
+      if (helpers.length && Math.random() < pHelp) ss.push(pickFrom(helpers, i => i.s.wt * (1 + i.ml)));
+      if (tricky.length && Math.random() < pTrick) ss.push(pickFrom(tricky, i => i.s.wt));
+      while (ss.length < 3) ss.push(pickShape(crowded));
+      for (let i = ss.length - 1; i > 0; i--) { const j = K.irand(0, i); [ss[i], ss[j]] = [ss[j], ss[i]]; }
+      const tr = ss.map(make);
+      if (solvable(tr)) { best = tr; break; }
+      const sc = tr.filter(canPlace).length * 2 + (tr.some(clears) ? 3 : 0); if (sc > bs) { bs = sc; best = tr; }
     }
     tray = best;
+  }
+  // DANGER: 2 when what is left in the tray cannot all go down (without spins), 1 when a piece has 3 spots or fewer
+  function checkDanger() {
+    const left = tray.filter(t => t); if (!left.length || dead) { danger = 0; return; }
+    const spots = left.map(p => { let n = 0; for (let y = 0; y <= N - p.h; y++) for (let x = 0; x <= N - p.w; x++) if (fits(p, x, y)) n++; return n; });
+    left.forEach((p, i) => { p.spots = spots[i]; });
+    const was = danger; danger = !solvable(left) ? 2 : Math.min(...spots) <= 3 ? 1 : 0;
+    if (danger > was && !K.bot) K.sfx(danger === 2 ? 150 : 240, .18, 'sawtooth', .05, -40);
   }
   GAME.drawSkin = (gr, s, r) => { const c = r * .5; [[-1, -1, 0], [0, -1, 2], [-1, 0, 4], [0, 0, 6]].forEach(([x, y, i]) => block(gr, x * c * 1.05, y * c * 1.05, c, s.pal[i], s.glow)); };
   GAME.reset = () => {
     board = new Int8Array(N * N).fill(-1); drag = null; combo = 0; sinceClear = 0; shown = 0; fx = []; rings = []; lastMsg = null; dead = false; deadT = 0; kb = null; botA = null; botT = .8; cleared = 0; placed = 0; spins = 1; spinFx = 0;
-    layout(); refill();
+    layout(); refill(); checkDanger();
   };
+  GAME.test = () => ({ danger, tray: tray.map(t => t && { n: t.cells.length, spots: t.spots }), board: Array.from(board), solvable, refill: () => { refill(); checkDanger(); return tray.map(t => t.cells.length); } });
   GAME.pose = () => {
     const rows = ['..2233..', '.112233.', '0112.44.', '00.5544.', '0665556.', '06655566', '33.4466.', '3344.11.'];
     rows.forEach((r, y) => [...r].forEach((c, x) => { board[y * N + x] = c === '.' ? -1 : +c; }));
@@ -264,6 +307,7 @@ const GAME = {
     const b = botPlan(); if (b) botA = { ...b, t: 0 }; else { const i = tray.findIndex(t => t && canPlaceAny(t)); if (i >= 0) { spin(i); botT = .4; } }
   };
   GAME.update = dt => {
+    dangerA += ((danger && !dead ? 1 : 0) - dangerA) * Math.min(1, dt * 6);
     layout(); if (spinFx > 0) spinFx = Math.max(0, spinFx - dt * 1.5);
     shown += (K.score - shown) * Math.min(1, dt * 10); if (Math.abs(K.score - shown) < .5) shown = K.score;
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.t += dt; if (f.k === 'pop' && f.t > 0 && !f.b) { f.b = 1; K.burst(GX + (f.x + .5) * CS, GY + (f.y + .5) * CS, [f.c, '#fff'], 6, 260, { life: .5, size: 9, square: true }); } if (f.t > .45) fx.splice(i, 1); }
@@ -305,6 +349,8 @@ const GAME = {
     g.textAlign = 'left'; g.font = `${22 * big}px ${FONT}`; g.fillStyle = spins ? '#7dfcff' : 'rgba(255,255,255,.3)'; g.save(); if (spinFx > 0) { g.translate(GX, hy + 30 * big); g.scale(1 + spinFx * .4, 1 + spinFx * .4); g.translate(-GX, -(hy + 30 * big)); } g.fillText(`⟳ ${spins}/${SPIN_MAX} spins`, GX, hy + 30 * big); g.restore();
     // board
     g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(GX - 14, GY - 14, BW + 28, BW + 28, 22); g.fill();
+    if (dangerA > .02) { const dc = danger === 2 ? '255,70,90' : '255,170,40', pu = .55 + .45 * Math.sin(t * (danger === 2 ? 9 : 5));
+      g.save(); g.shadowColor = `rgba(${dc},1)`; g.shadowBlur = 30 * pu; g.strokeStyle = `rgba(${dc},${dangerA * (.5 + .5 * pu)})`; g.lineWidth = 6; g.beginPath(); g.roundRect(GX - 14, GY - 14, BW + 28, BW + 28, 22); g.stroke(); g.restore(); }
     g.fillStyle = '#0d1430'; g.beginPath(); g.roundRect(GX - 8, GY - 8, BW + 16, BW + 16, 18); g.fill();
     g.fillStyle = '#1b2652'; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!((x + y) % 2)) { g.beginPath(); g.roundRect(GX + x * CS + 2, GY + y * CS + 2, CS - 4, CS - 4, CS * .12); g.fill(); }
     g.fillStyle = '#18224a'; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x + y) % 2) { g.beginPath(); g.roundRect(GX + x * CS + 2, GY + y * CS + 2, CS - 4, CS - 4, CS * .12); g.fill(); }
@@ -331,8 +377,14 @@ const GAME = {
     for (const r of rings) { const k = r.t / .5; g.fillStyle = `rgba(255,255,255,${(1 - k) * .55})`; if (r.r) g.fillRect(GX - 20 * k, GY + r.i * CS + CS * k * .3, BW + 40 * k, CS * (1 - k * .6)); else g.fillRect(GX + r.i * CS + CS * k * .3, GY - 20 * k, CS * (1 - k * .6), BW + 40 * k); }
     // tray
     g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); if (tall) g.roundRect(v.x0 + 14, SLOT[0].y - SLOT[0].hh - 10, v.x1 - v.x0 - 28, SLOT[0].hh * 2 + 20, 26); else g.roundRect(SLOT[0].x - 170, 60, 340, 610, 26); g.fill();
+    if (dangerA > .02) { const dc = danger === 2 ? '255,70,90' : '255,170,40', pu = .55 + .45 * Math.sin(t * (danger === 2 ? 9 : 5)), tw = tall ? v.x1 - v.x0 - 28 : 340;
+      g.save(); g.shadowColor = `rgba(${dc},1)`; g.shadowBlur = 24 * pu; g.strokeStyle = `rgba(${dc},${dangerA * (.45 + .55 * pu)})`; g.lineWidth = 5; g.beginPath();
+      if (tall) g.roundRect(v.x0 + 14, SLOT[0].y - SLOT[0].hh - 10, tw, SLOT[0].hh * 2 + 20, 26); else g.roundRect(SLOT[0].x - 170, 60, 340, 610, 26); g.stroke(); g.restore();
+      g.globalAlpha = dangerA; g.font = `${tall ? 40 : 26}px ${FONT}`; g.textAlign = 'center'; g.lineWidth = 6; g.strokeStyle = 'rgba(0,0,0,.5)'; const lbl = danger === 2 ? '⚠ DANGER! Think first' : 'Tight fit!', ly = tall ? SLOT[0].y + SLOT[0].hh + 44 : 40, lx = tall ? 640 : SLOT[0].x;
+      g.strokeText(lbl, lx, ly); g.fillStyle = `rgb(${dc})`; g.fillText(lbl, lx, ly); g.globalAlpha = 1; }
     tray.forEach((p, i) => {
       if (!p || (drag && drag.i === i)) return;
+      if (dangerA > .02 && p.spots <= 3) { const s = traySlot(i), dc = danger === 2 ? '255,70,90' : '255,170,40'; g.fillStyle = `rgba(${dc},${.1 + .08 * Math.sin(t * 7)})`; g.beginPath(); g.roundRect(s.x - s.hw + 6, s.y - s.hh + 6, s.hw * 2 - 12, s.hh * 2 - 12, 18); g.fill(); }
       const s = traySlot(i), ok = canPlace(p), pop = p.pop > 0 ? Math.sin(p.pop * Math.PI) * .15 + Math.min(1, p.pop * 2) * 1 : 1, ts = CS * TS * (p.pop > 0 && p.pop < 1 ? pop : 1);
       const kbSel = kb && kb.i === i;
       if (kbSel) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.roundRect(s.x - s.hw, s.y - s.hh, s.hw * 2, s.hh * 2, 18); g.stroke(); }
