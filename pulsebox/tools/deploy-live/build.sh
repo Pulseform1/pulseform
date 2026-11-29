@@ -13,6 +13,7 @@ DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=bfa2079    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=a08d1c5    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, fairer trays
+DPF=bb9384e   # Duelpoint: online gun pickups show on every screen
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
 cd "$WT/pulsebox"
@@ -48,6 +49,7 @@ git checkout $DP -- public/games/mythic-armies.html public/media/mythic-armies-c
 git checkout $LM -- public/games/legend-maker.html
 git checkout $PB -- public/games/pocket-bowl.html
 git checkout $CC -- public/games/combo-cubes.html
+git checkout $DPF -- public/games/duelpoint.html
 DIR="$DIR" REPO="$REPO" python3 - <<'EOF'
 import os, json
 DIR=os.environ['DIR']; p='public/index.html'; s=open(p,encoding='utf8').read()
