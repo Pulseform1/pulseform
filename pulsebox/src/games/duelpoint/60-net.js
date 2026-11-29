@@ -87,6 +87,7 @@
       case 'pl': if (!M.planted) plantAt(m.x, m.z, F); break;
       case 'df': defuseDone(F); break;
       case 'dh': if (M.planted) M.planted.half = true; break;   // a defuse got halfway
+      case 'mp': { const P = typeof m.id === 'string' && M.kit && M.kit.packs && M.kit.packs.find(q => q.id === m.id); if (P) takePack(P, F, true); break; }   // a Mend Pack taken (by the sender's fighter)
       case 'pg': if (F.team === me().team) ping(F, true, { x: +m.x, y: +m.y, z: +m.z }); break;   // a teammate's ping
       case 'rdy': F.ready = true; break;
       case 'dp': if (GUNS[m.k]) addLoot({ id: String(m.id), k: m.k, x: +m.x, z: +m.z, m: m.m | 0, r: m.r | 0, by: F.key, fo: m.fo ? String(m.fo) : '', sk: typeof m.sk === 'string' && skinOfId(m.sk) ? m.sk : '' }); break;   // a gun put on the floor

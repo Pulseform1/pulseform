@@ -255,6 +255,11 @@
     if (key === 'vantaq') { tone(o, 1800, .25, 'sawtooth', .07, -1500); hiss(o, .2, .14, 'highpass', 2500); return; }
     if (key === 'vantae') { tone(o, 440, .4, 'triangle', .09, 440); tone(o, 880, .3, 'sine', .06, 0, .15); return; }
     if (key === 'vantax') { tone(o, 90, 1.2, 'sawtooth', .16, -40); tone(o, 1200, .5, 'sine', .1, -900); hiss(o, 1, .14, 'bandpass', 500); return; }
+    // Prime Meridian: soft electronic chirps; a rising synth sweep for Second Wind
+    if (key === 'meridianc') { hiss(o, .14, .1, 'bandpass', 1400); tone(o, 880, .12, 'square', .03, 220); return; }
+    if (key === 'meridianq') { tone(o, 660, .18, 'square', .04); tone(o, 990, .22, 'square', .035, 0, .09); return; }
+    if (key === 'meridiane') { tone(o, 520, .6, 'sine', .07, 260); tone(o, 1040, .5, 'triangle', .03, 520, .05); return; }
+    if (key === 'meridianx') { for (const [q, dl] of [[330, 0], [440, .08], [554, .16], [659, .24]]) tone(o, q, .9, 'triangle', .06, q * .5, dl); hiss(o, .8, .05, 'highpass', 5000, .1); return; }
     // Tessel: glass and light. A soft toss for Bloom and Lull, a rising shimmer for Lightline, a chord for Glasshouse
     if (key === 'tesselc') { hiss(o, .16, .1, 'bandpass', 2200); tone(o, 1320, .18, 'sine', .05, 400, .02); return; }
     if (key === 'tesselq') { hiss(o, .14, .1, 'bandpass', 1600); tone(o, 2100, .12, 'triangle', .04, -300); tone(o, 2800, .1, 'sine', .03, 0, .06); return; }
@@ -295,6 +300,9 @@
   cue('lensBreak', Z => { const o = outFor(at(Z.x, Z.y + 1, Z.z)); hiss(o, .25, .25, 'highpass', 5000); tone(o, 3200, .08, 'square', .04, -1200); tone(o, 2400, .12, 'triangle', .05, -900, .05); });
   cue('lit', (L, v) => { if (!M || (v !== me() && L.by.team !== me().team)) return; const o = outFor(null); tone(o, 1175, .12, 'triangle', .07); tone(o, 1568, .16, 'triangle', .06, 0, .09); });
   cue('glasshouse', H => { const o = outFor(at(H.x, H.y + 1, H.z), 1.4); tone(o, 110, 1.6, 'sine', .2, -20); hiss(o, 1.2, .08, 'bandpass', 3200, .1, 2); });
+  cue('packTaken', (P, v) => { const o = outFor(at(v.x, v.y + 1, v.z)); tone(o, 784, .1, 'square', .04); tone(o, 1175, .14, 'square', .035, 0, .07); });
+  cue('revive', v => { const o = outFor(at(v.x, v.y + 1, v.z), 1.3); for (const [q, dl] of [[392, 0], [523, .1], [784, .2]]) tone(o, q, .7, 'sine', .08, 0, dl); hiss(o, .7, .06, 'highpass', 4000, .1); });
+  cue('merReboot', v => { const o = outFor(at(v.x, v.y + 1, v.z), 1.2); tone(o, 120, .3, 'square', .08, -40); for (const [q, dl] of [[440, .2], [880, .3]]) tone(o, q, .4, 'square', .05, 0, dl); });
   cue('duelEnd', () => { const o = outFor(null); tone(o, 200, .6, 'sine', .1, 300); hiss(o, .5, .1, 'highpass', 2000); });
   cue('unlock', sk => { const o = outFor(null), t = sk.R.tier, notes = [523, 659, 784, 1046, 1318, 1568].slice(0, 3 + t);
     notes.forEach((f, i) => { tone(o, f, .5 + t * .1, 'triangle', .1, 0, i * .09); tone(o, f * 2, .35, 'sine', .04, 0, i * .09 + .02); });

@@ -360,6 +360,7 @@ const GAME = {
     axiom: { n: 'AXIOM', role: 'Engineer', col: '#5aa0ff', bio: 'Builds the thing that holds the angle, then goes for coffee.', q: { n: 'Sentry', d: 'A turret that guards a 90° arc. A rival it sees is revealed, then fired on after a short lock. Q again beside it picks it up.' }, e: { n: 'Tripwire', d: 'A wire across the doorway you aim at. A rival who walks across is revealed, then caught in a burst (up to 60). Jumping clears it.' } },
     vanta: { n: 'VANTA', role: 'Duelist', col: '#e25cff', bio: 'A fixer who settles things one on one. Nobody asks for a second meeting.', q: { n: 'Sunder', d: 'A bolt that strikes instantly down your aim: a headshot kills, any hit Exposes (25% more damage for 4 s). It goes on through walls, Exposing rivals behind them.' }, e: { n: 'Overcharge', d: 'For 12 s, a rival you kill leaves a charge: shoot it for a ward that stops the next hit. Back after 2 kills.' } },
     tessel: { n: 'TESSEL', role: 'Architect', col: '#ff9ec7', bio: 'She built stage sets until the stages got smaller and the crowds came armed. Now she builds the room first, then lets you walk in.', q: { n: 'Lull', d: 'Lob a glass lens that waits where it lands; you can have both set at once. Look at one within 20 m, even through walls or smoke, and press F or Trigger (4): for 7 s, rivals within 4.5 m move at half speed. One rival bullet breaks it.' }, e: { n: 'Lightline', d: 'Set a line of light from your feet along your aim, or across your view with the other click. It goes straight through walls. Trigger it and a curtain rises for 14 s: it blocks sight, not bullets, and shows rivals who cross it.' } },
+    meridian: { n: 'PRIME MERIDIAN', short: 'MERIDIAN', role: 'Lifeline', col: '#4fe8b0', bio: 'A field-medic unit built to keep a squad standing. It never stopped running its first order: nobody gets left behind.', q: { n: 'Link', d: 'Tether a teammate you aim at (30 m): 40% less damage for 6 s. Alone, it links you at 20%.' }, e: { n: 'Repair Beam', d: 'Heal a teammate you aim at (18 m) 60 over 6 s, or yourself at half. Back 35 s after use.' } },
   };
   /* C: the second bought ability (cheaper, a smaller trick), one per operative */
   const ABC_KIT = {
@@ -372,17 +373,18 @@ const GAME = {
     ember: [{ n: 'Flashpoint', d: 'A flash that bends round a corner: left click bends it left, right click right.' }, 200, 2],
     axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 200, 1],
     vanta: [{ n: 'Phase Front', d: 'A wall of light rolls slowly 14 m ahead of you, straight through walls, stopping bullets and sight. Rivals just ahead of it stay shown to your side. Anyone can walk through it.' }, 200, 1],
+    meridian: [{ n: 'Mend Pack', d: 'Lob a pack that waits 20 s: the first on your side over it (you too) heals 30.' }, 150, 2],
     tessel: [{ n: 'Bloom', d: 'Lob a seed of light: where it lands it opens into a globe of glare that blocks sight for 9 s.' }, 150, 2],
   };
   for (const k in ABC_KIT) { const [c, cost, max] = ABC_KIT[k]; OPS[k].c = Object.assign({}, c, { cost, max }); }
   // signatures (E) that come back during a round: after some seconds, or after some kills
-  OPS.iris.e.rech = 40; OPS.wraith.e.rech = 35; OPS.vanta.e.kills = 2; OPS.tessel.e.rech = 40;
+  OPS.meridian.e.rech = 35; OPS.iris.e.rech = 40; OPS.wraith.e.rech = 35; OPS.vanta.e.kills = 2; OPS.tessel.e.rech = 40;
   OPS.vex.e.max = 2; OPS.vex.e.rech = 30;   // (Vex: two Veils a round, and a spent one comes back every 30 s, one at a time)
   /* Abilities the way the genre does them: C and Q are bought in the armory (a price a charge, up to its most), E is the signature that
      comes free every round, X is the ultimate, which charges a point at a time: a kill, a death, planting or defusing the
      charge, and the two orbs that sit on the map each round (hold F over one). Bought charges you don't use carry into the
      next round; they are cleared when sides swap. Ultimate points never are. */
-  const ABQ = { vex: [150, 2], iris: [250, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [150, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2] };
+  const ABQ = { vex: [150, 2], iris: [250, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [150, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [200, 1] };
   const ULTS = {
     vex: { n: 'Nightwalk', d: 'Gather the dark for a second, then step out of it wherever you aim, up to 30 m away.', pts: 6 },
     iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 6 },
@@ -393,6 +395,7 @@ const GAME = {
     ember: { n: 'Inferno', d: 'Lob a great firebomb: a 5.5 m blaze that burns rivals for 40 a second, 8 s.', pts: 6 },
     axiom: { n: 'Lockdown', d: 'Plant a device; 2.5 s later every rival within 14 m is held: slowed, and unable to fire or use abilities, for 4 s.', pts: 7 },
     vanta: { n: 'Duel Field', d: 'Point at a spot: the rival nearest it, within 5 m, is pulled into a dome with you until one of you falls. Nobody else sees in, shoots in or gets in.', pts: 7 },
+    meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 7 },
     tessel: { n: 'Glasshouse', d: 'Point at a spot up to 30 m away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 7 },
   };
   for (const k in OPS) { OPS[k].q.cost = ABQ[k][0]; OPS[k].q.max = ABQ[k][1]; OPS[k].x = ULTS[k]; }
@@ -1345,6 +1348,7 @@ const GAME = {
     if (v.ward > 0 && by && by !== v && dmg > 0) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
     if (v.guard > 0) dmg *= .5;   // Bulwark
+    dmg *= linkCut(v);   // Prime Meridian's Link (49)
     // tagged: a bullet (or the knife) that lands slows you for a moment, harder from the heavy hitters, so running out into
     // fire is punished and the one holding the angle gets the next shot
     { const TG = GUNS[wk]; if (TG) { v.tagT = .32; v.tagK = Math.min(v.tagT > 0 && v.tagK ? v.tagK : 1, TAGK[TG.cat] || .6); } }
@@ -1352,6 +1356,7 @@ const GAME = {
     if (v === me()) { M.hurt = 1; M.hurtDir = Math.atan2(by.x - v.x, by.z - v.z); }
     if (v.bot) v.bot.hitBy = { x: by.x, z: by.z, t: M.time };
     emit('hurt', v, by, dmg, head, leg);
+    if (v.hp <= 0 && failsafe(v)) return;   // Prime Meridian's Failsafe: up again at 60 (49)
     if (v.hp <= 0) { v.hp = 0; die(v, by, head, wk); }
   }
   on('hurt', (v, by, dmg, head, leg) => { if (!M || !v || !by || v === by) return; const L = M.dlog || (M.dlog = {}), r = L[by.key + '>' + v.key] || (L[by.key + '>' + v.key] = { d: 0, n: 0, h: 0, l: 0 }); r.d += Math.min(dmg, 150); r.n++; if (head) r.h++; else if (leg) r.l++; });
@@ -1417,7 +1422,7 @@ const GAME = {
      world); a left click uses it, a right click uses its other way (a short lob, a wall turned the other way, a flash bent
      right); the key again, a gun key or a reload puts it away. A few are used the moment the key is pressed (a dash, a heal,
      a burst of speed). Bots and the other players' devices use them straight away. */
-  const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae']);
+  const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
   const tetherBack = (f, k) => k === 'c' && ((f.op === 'wraith' && !!f.tether) || (f.op === 'iris' && !!irisEye(f)));
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
@@ -1713,7 +1718,7 @@ const GAME = {
       f.spent = {}; f.throwT = 0;   // your loadout, fresh every round
       Object.assign(f, { x: p[0], z: p[1], y: 0, vx: 0, vy: 0, vz: 0, hp: 100, alive: true, ground: true, crouch: 0, flash: 0, reveal: 0, heal: null, dash: null, surge: 0, cloak: 0, daze: 0, snare: 0, plant: 0, defuse: 0, scoped: 0, reloadT: 0, fireT: 0, spray: 0, burst: null, swing: null, autoReload: 0, ready: false, spent: {}, pitch: 0 });
       f.ab.e = OPS[f.op].e.max || 1; if (n === 1 || n === HALF() + 1 || ot === 1) { f.ab.q = 0; f.ab.c = 0; } if (n === 1) f.ult = 0;
-      Object.assign(f, { rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0 });
+      Object.assign(f, { rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
       Object.assign(f, { guard: 0, od: 0, phase: 0, lock: 0, chan: null, volley: null, orbT: 0 });
       for (const s of [1, 2]) if (f.guns[s]) giveAmmo(f, f.guns[s]); f.slot = f.guns[1] ? 1 : 2;
       f.yaw = spawnYaw(f, side); f.padT = f.tpCD = f.padCD = 0; if (f.gone) f.alive = false;
@@ -1874,7 +1879,7 @@ const GAME = {
                        E Tripwire: a wire across a doorway; a rival who crosses it sets off a burst (48).
      The things they leave in the world live in M.kit and are stepped by stepKits. Like damage, every effect on a fighter
      is worked out on that fighter's own device: a trap or mine that goes off there tells the others, so all screens agree. */
-  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [] };
+  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [] };
   const freshKit = () => Object.assign(Object.fromEntries(Object.keys(KIT_N).map(k => [k, []])), { held: {} });   // (held: a picked-up sentry's health, for when it goes down again)
   const enemyOf = (a, b) => a.team !== b.team;
   const kitId = (f, k) => f.key + ':' + k + ':' + M.round;
@@ -1916,6 +1921,7 @@ const GAME = {
     if (key === 'wraithx') { f.cloak = 8; f.phase = 8; if (f === me()) say('PHASE', OPS.wraith.col); return true; }
     if (key === 'talonx') { f.volley = { n: 3, t: .35 }; if (f === me()) say('PIERCER', OPS.talon.col); return true; }
     if (key === 'emberx') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, big: true }); return true; }
+    if (key.startsWith('meridian')) return meridianApply(f, key, d);   // (49: Prime Meridian)
     if (key.endsWith('c') || key.startsWith('vanta') || key.startsWith('tessel')) return kitApply2(f, key, d);
     if (key === 'axiomx') { K2.locks.push({ x: d.x, z: d.z, y: hAt(d.x, d.z), t: 2.5, T: 2.5, R: 14, by: f }); if (me().team !== f.team && Math.hypot(me().x - d.x, me().z - d.z) < 18) say('LOCKDOWN INCOMING', WARN); return true; }
     return false;
@@ -2032,6 +2038,7 @@ const GAME = {
   function kitAim2(f, key, d, S, alt) {
     const e = eyeY(f), lob = (sp, up) => ({ x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 });
     if (key.startsWith('tessel')) return tesselAim(f, key, d, S, alt);   // (47: Tessel)
+    if (key.startsWith('meridian')) return meridianAim(f, key, d, S, alt);   // (49: Prime Meridian)
     if (key === 'vexc') return lob(alt ? 8 : 15, alt ? 2 : 3);
     if (key === 'talonc') return lob(alt ? 11 : 19, 2);
     if (key === 'axiomc') return lob(alt ? 8 : 14, 3);
@@ -2175,11 +2182,13 @@ const GAME = {
       if (!f.alive || !o || !o.alive || o.gone || f.gone || o.duel !== D || M.phase !== 'live') { f.duel = null; if (o && o.duel === D) o.duel = null; emit('duelEnd', D, f.alive ? f : o && o.alive ? o : null); continue; }
       if (!f.net) { const dx = f.x - D.x, dz = f.z - D.z, L = Math.hypot(dx, dz), R2 = D.r - RAD; if (L > R2) { const k = R2 / L, nx = D.x + dx * k, nz = D.z + dz * k; if (!blocked(nx, nz, f.y)) { f.x = nx; f.z = nz; } f.vx *= .3; f.vz *= .3; } } }
     stepTessel(dt);   // (47: Lightlines, Lull, Glasshouse)
+    stepMeridian(dt);   // (49: packs, links, repair beams, failsafes)
   }
   // where a lobbed thing lands
   function lobLand(B) {
     const K2 = M.kit, x = B.x, z = B.z, y = hAt(x, z);
     if (B.k.startsWith('tessel')) { tesselLand(B, x, z); return; }   // (47: Bloom and Lull)
+    if (B.k === 'meridianc') { meridianLand(B, x, z); return; }   // (49: a Mend Pack)
     if (B.k === 'vexc') { const G2 = { x, y: Math.max(y, B.y), z, t: 3.5, by: B.by }; K2.glooms.push(G2); emit('gloomPop', G2);
       for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.z - z); if (d > 6 || los(x, G2.y + .4, z, v.x, eyeY(v), v.z, false) < Math.hypot(d, eyeY(v) - G2.y - .4) - .4) continue; v.murk = 3.5; if (v === me()) say('GLOOM', OPS.vex.col); } }
     if (B.k === 'talonc') { emit('shockPop', { x, y: B.y, z, by: B.by });
@@ -2653,6 +2662,117 @@ const GAME = {
     for (const D of K2.devs) if (enemyOf(D.by, f) && devReach(D, f) < TRIG.glint) { devPt(D, 0, TSP); consider(D, TSP[0], D.k === 'q' ? TSP[1] : D.y + .4, TSP[2], TRIG.glint); }
     return B.trap;
   }
+  /* ---------- 49 kit: PRIME MERIDIAN (Lifeline) ----------
+     A field-medic robot. Her side lives longer with her around; alone, she can still patch herself up.
+       C Mend Pack: lob a pack that sits where it lands for 20 s. The first on her side to walk over it (her too) is
+         healed 30 (up to 100). Two charges, 150 each.
+       Q Link: tether to the teammate nearest your aim (within 30 m, in sight): for 6 s they take 40% less damage. With no
+         teammate to link, she links herself, at 20%. The link breaks past 34 m or if she falls. One charge, 200.
+       E Repair Beam: a beam to the teammate nearest your aim (within 18 m, in sight) that heals 10 a second for 6 s (60);
+         with none, it heals her at 5 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
+       X Second Wind (7 points): the nearest fallen teammate within 25 m is brought back where they fell, with 60 health and
+         their sidearm. With none to bring back, she arms a FAILSAFE on herself for 20 s: the next hit that would down her
+         leaves her at 60 health instead.
+     Online: the ability goes out as a message as every other does; a pack taken is told to the others ('mp'), and healing
+     is worked out on the device that runs the fighter healed (its health travels with its snapshots). */
+  const MER = { pack: { heal: 30, r: 1.3, T: 20 }, link: { T: 6, k: .4, self: .2, reach: 30, keep: 34 }, mend: { T: 6, rate: 10, self: 5, reach: 18, keep: 22 }, wind: { reach: 25, hp: 60, safe: 20 } };
+  const merFinite = v => typeof v === 'number' && isFinite(v);
+  // the teammate nearest the crosshair (within reach and in sight), else the nearest in reach and in sight, else nobody
+  function merTarget(f, reach) {
+    const d = viewDir(f.yaw, f.pitch), ey = eyeY(f); let best = null, ba = .45, near = null, nd = reach;
+    for (const v of M.fs) {
+      if (v === f || v.team !== f.team || !v.alive || v.gone) continue;
+      const vx = v.x - f.x, vy = eyeY(v) - .3 - ey, vz = v.z - f.z, L = Math.hypot(vx, vy, vz); if (L > reach || L < .1) continue;
+      if (los(f.x, ey, f.z, v.x, eyeY(v) - .3, v.z, false) < L - .5) continue;
+      const a = Math.acos(cl((vx * d[0] + vy * d[1] + vz * d[2]) / L, -1, 1)); if (a < ba) { ba = a; best = v; }
+      if (L < nd) { nd = L; near = v; }
+    }
+    return best || near;
+  }
+  // the fallen teammate nearest her, within reach
+  function merFallen(f) { let best = null, bd = MER.wind.reach; for (const v of M.fs) { if (v === f || v.team !== f.team || v.alive || v.gone) continue; const d = Math.hypot(v.x - f.x, v.z - f.z); if (d < bd) { bd = d; best = v; } } return best; }
+  // where it goes, on the caster's device
+  function meridianAim(f, key, d, S, alt) {
+    if (key === 'meridianc') { const e = eyeY(f), sp = alt ? 7 : 13, up = alt ? 2 : 3; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 }; }
+    if (key === 'meridianq') { const v = merTarget(f, MER.link.reach); return { t: v ? v.key : f.key }; }
+    if (key === 'meridiane') { const v = merTarget(f, MER.mend.reach); return { t: v ? v.key : f.key }; }
+    if (key === 'meridianx') { const v = merFallen(f); return v ? { t: v.key } : { self: 1 }; }
+    return undefined;
+  }
+  // the ability itself, the same on every device (what comes over the network is checked first)
+  function meridianApply(f, key, d) {
+    const K2 = M.kit, who = d && typeof d.t === 'string' ? M.byKey[d.t] : null;
+    if (key === 'meridianc') {
+      if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(merFinite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false;
+      K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : f.key + ':mp:' + Math.round(M.time * 100) }); return true;
+    }
+    if (key === 'meridianq') {
+      if (!who || who.team !== f.team || !who.alive) return false; const self = who === f;
+      who.linkT = MER.link.T; who.linkK = self ? MER.link.self : MER.link.k; who.linkBy = f; emit('merLink', f, who);
+      if (f === me()) say(self ? 'LINKED: YOURSELF' : 'LINKED: ' + who.name.toUpperCase(), OPS.meridian.col); else if (who === me()) say('LINKED BY ' + f.name.toUpperCase() + ': LESS DAMAGE', OPS.meridian.col);
+      return true;
+    }
+    if (key === 'meridiane') {
+      if (!who || who.team !== f.team || !who.alive) return false; const self = who === f;
+      who.mendT = MER.mend.T; who.mendR = self ? MER.mend.self : MER.mend.rate; who.mendBy = f; emit('merMend', f, who);
+      if (f === me()) say(self ? 'REPAIRING YOURSELF' : 'REPAIRING ' + who.name.toUpperCase(), OPS.meridian.col); else if (who === me()) say(f.name.toUpperCase() + ' IS REPAIRING YOU', OPS.meridian.col);
+      return true;
+    }
+    if (key === 'meridianx') {
+      if (d && d.self) { f.fsafe = MER.wind.safe; emit('merSafe', f); if (f === me()) say('FAILSAFE ARMED', OPS.meridian.col); return true; }
+      if (!who || who.team !== f.team || who.alive || who.gone || M.phase !== 'live') return false;
+      reviveFighter(who, f); return true;
+    }
+    return false;
+  }
+  // back up where they fell, with 60 health and their sidearm (what they carried fell when they did)
+  function reviveFighter(v, by) {
+    v.alive = true; v.hp = MER.wind.hp; v.sh = 0; v.vx = v.vz = v.vy = 0; v.y = hAt(v.x, v.z); v.respawn = 0;
+    v.rdy = null; v.chan = null; v.burst = null; v.reloadT = 0; v.scoped = 0; v.linkT = 0; v.mendT = 0; v.fsafe = 0;
+    if (!v.guns[2]) { v.guns[2] = 'pip'; giveAmmo(v, 'pip'); } v.slot = v.guns[1] ? 1 : 2;
+    if (v === me()) { M.deathInfo = null; say('SECOND WIND: BACK IN THE FIGHT', OPS.meridian.col); } else if (by === me()) say('SECOND WIND: ' + v.name.toUpperCase() + ' IS BACK', OPS.meridian.col);
+    emit('revive', v, by);
+  }
+  // a lobbed Mend Pack comes down: it waits there for a while
+  function meridianLand(B, x, z) { M.kit.packs.push({ id: B.id, x, z, y: hAt(x, z), t: MER.pack.T, T: MER.pack.T, by: B.by }); emit('packDown', B); }
+  // someone took a pack (here, or a message saying so)
+  function takePack(P, v, fromNet) {
+    const K2 = M.kit, i = K2.packs.indexOf(P); if (i < 0) return; K2.packs.splice(i, 1);
+    if (v && v.alive) { v.hp = Math.min(100, v.hp + MER.pack.heal); emit('packTaken', P, v); if (v === me()) say('+' + MER.pack.heal + ' HEALTH', OPS.meridian.col); }
+    if (!fromNet) net({ t: 'mp', id: P.id, f: v ? v.key : '' });
+  }
+  // damage while linked; and the failsafe, which keeps her up once (40-sim's applyDamage asks these)
+  const linkCut = v => v.linkT > 0 ? 1 - (v.linkK || 0) : 1;
+  function failsafe(v) { if (!(v.fsafe > 0)) return false; v.fsafe = 0; v.hp = MER.wind.hp; v.sh = 0; emit('merReboot', v); if (v === me()) say('FAILSAFE: REBOOTED', OPS.meridian.col); return true; }
+  function stepMeridian(dt) {
+    const K2 = M.kit;
+    // packs: the first of her side over one takes it (each device for its own fighters)
+    for (let i = K2.packs.length - 1; i >= 0; i--) { const P = K2.packs[i]; P.t -= dt; if (P.t <= 0) { K2.packs.splice(i, 1); continue; }
+      for (const v of M.fs) if (!v.net && v.alive && P.by && v.team === P.by.team && v.hp < 100 && Math.hypot(v.x - P.x, v.z - P.z) < MER.pack.r && Math.abs(v.y - P.y) < 1.6) { takePack(P, v, false); break; } }
+    for (const v of M.fs) {
+      if (v.fsafe > 0) v.fsafe = Math.max(0, v.fsafe - dt);
+      if (v.linkT > 0) { const B = v.linkBy; v.linkT -= dt; if (!v.alive || !B || !B.alive || Math.hypot(v.x - B.x, v.z - B.z) > MER.link.keep) { v.linkT = 0; emit('merLinkEnd', v); } }
+      if (v.mendT > 0) { const B = v.mendBy; v.mendT -= dt;
+        if (!v.alive || !B || !B.alive || Math.hypot(v.x - B.x, v.z - B.z) > MER.mend.keep) { v.mendT = 0; emit('merMendEnd', v); }
+        else if (!v.net && v.hp < 100) v.hp = Math.min(100, v.hp + v.mendR * dt); }
+    }
+  }
+  // bots: heal who needs it, link the one in a fight, bring the fallen back
+  function meridianBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt, last, roll) {
+    const mates = M.fs.filter(v => v.team === f.team && v.alive && !v.gone), hurt = mates.filter(v => v.hp < 70 && Math.hypot(v.x - f.x, v.z - f.z) < 16).sort((a, b) => a.hp - b.hp)[0];
+    // C: a pack at the feet of the one most hurt, when the shooting stops
+    if (f.ab.c && hurt && !engaged && R() < dt * 1.5) { const tx = hurt.x, tz = hurt.z, dx = tx - f.x, dz = tz - f.z, dd = Math.hypot(dx, dz), T = cl(dd / 10, .35, 1), y0 = eyeY(f) - .1, ty = hAt(tx, tz) + .1;
+      botCast(f, 'c', { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + LOB_G / 2 * T * T) / T, vz: dz / T }); }
+    // E: repair the one most hurt in reach, or herself
+    if (f.ab.e && hurt && R() < dt * 2) { const v = hurt === f || Math.hypot(hurt.x - f.x, hurt.z - f.z) > MER.mend.reach ? f : hurt; botCast(f, 'e', { t: v.key }); }
+    // Q: link a teammate in a fight (or herself in one she is losing)
+    if (f.ab.q && R() < dt * 2) { const fight = mates.find(v => v !== f && v.bot && v.bot.hitBy && M.time - v.bot.hitBy.t < 1.5 && Math.hypot(v.x - f.x, v.z - f.z) < MER.link.reach);
+      if (fight) botCast(f, 'q', { t: fight.key }); else if (engaged && f.hp < 70) botCast(f, 'q', { t: f.key }); }
+  }
+  function meridianUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt) {
+    const v = merFallen(f); if (v && !engaged && R() < dt * 2) botCast(f, 'x', { t: v.key });
+    else if (engaged && f.hp < 45 && R() < dt * 3) botCast(f, 'x', { self: 1 });
+  }
   /* ---------- 50 bot: a player with the same body, guns and accuracy rules, and no knowledge it has not earned ----------
      Each tick botThink returns the same intent a person's input would. What a bot knows about its rival is only what it
      has seen (in its field of view, with a clear line), heard (running steps within earshot, gunfire) or been shown by a
@@ -2814,6 +2934,7 @@ const GAME = {
       if (f.ab.e && (engaged || (sees && dE < 25))) ability(f, 'e');
     }
     if (f.op === 'tessel') tesselBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt, last, roll);   // (47)
+    if (f.op === 'meridian') meridianBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt, last, roll);   // (49)
   }
   // use an ability at a chosen place, without having to look there first
   function botCast(f, k, data) { if (!hasAb(f, k) || M.phase !== 'live' || f.lock > 0 || f.chan || pkWait(f, k)) return; if (data && data.id == null) data.id = f.key + ':' + k + ':' + M.round + ':' + Math.round(M.time * 100); spendAb(f, k); applyAbility(f, k, data); net({ t: 'ab', k, d: data, f: f.key }); }
@@ -2828,6 +2949,7 @@ const GAME = {
     else if (op === 'ember' && fresh && !sees && dE > 6 && dE < 24 && chance) { const tx = B.last.x, tz = B.last.z, dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), T = cl(d / 14, .5, 1.2), y0 = eyeY(f) - .1, ty = hAt(tx, tz) + .1; botCast(f, 'x', { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + 7 * T * T) / T, vz: dz / T }); }
     else if (op === 'vanta' && sees && e && e.alive && !e.duel && dE < 30 && R() < dt * 2) botCast(f, 'x', { t: e.key, px: e.x, py: e.y, pz: e.z });
     else if (op === 'tessel') tesselUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt);   // (47)
+    else if (op === 'meridian') meridianUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt);   // (49)
     else if (op === 'axiom' && ((side === 'def' && fresh && dE < 13) || (retake && M.planted && Math.hypot(M.planted.x - f.x, M.planted.z - f.z) < 12))) botCast(f, 'x', { x: f.x, z: f.z });
   }
   const magOf = (f, s) => { const k = f.guns[s], A = k && f.ammo[k]; return A ? A.mag : 0; };
@@ -3152,6 +3274,7 @@ const GAME = {
       case 'pl': if (!M.planted) plantAt(m.x, m.z, F); break;
       case 'df': defuseDone(F); break;
       case 'dh': if (M.planted) M.planted.half = true; break;   // a defuse got halfway
+      case 'mp': { const P = typeof m.id === 'string' && M.kit && M.kit.packs && M.kit.packs.find(q => q.id === m.id); if (P) takePack(P, F, true); break; }   // a Mend Pack taken (by the sender's fighter)
       case 'pg': if (F.team === me().team) ping(F, true, { x: +m.x, y: +m.y, z: +m.z }); break;   // a teammate's ping
       case 'rdy': F.ready = true; break;
       case 'dp': if (GUNS[m.k]) addLoot({ id: String(m.id), k: m.k, x: +m.x, z: +m.z, m: m.m | 0, r: m.r | 0, by: F.key, fo: m.fo ? String(m.fo) : '', sk: typeof m.sk === 'string' && skinOfId(m.sk) ? m.sk : '' }); break;   // a gun put on the floor
@@ -4872,6 +4995,7 @@ const GAME = {
     axiom: { suit: '#25303e', plate: '#d9dde3', cloth: '#5aa0ff', skin: '#8a5a3c', wide: 1.05 },
     vanta: { suit: '#1a1522', plate: '#3a2f4a', cloth: '#e25cff', skin: '#c89478', wide: .97 },
     tessel: { suit: '#2b2430', plate: '#ebe2e8', cloth: '#ff9ec7', skin: '#a8705a', wide: .97 },
+    meridian: { suit: '#2a3138', plate: '#e4eaec', cloth: '#3fbf92', skin: '#8e979f', wide: 1.02 },   // a robot: white plating over graphite joints, mint light
   };
   // the agents' materials: fabric with a woven grain, armour plates with panel lines and worn edges, skin, rubber and
   // trim, all lit by the map's reflections. Made once per operative and shared by every copy.
@@ -4968,6 +5092,8 @@ const GAME = {
         add(cyl(.13, .11, .06, 6), M.plate, -.29 * w, .6, 0, 0, 0, .55); add(cyl(.135, .135, .012, 6, 1, true), M.glow, -.29 * w, .6, 0, 0, 0, .55); }   // one heavy hex plate on the left shoulder
       else if (f.op === 'tessel') { add(rb(.2, .32, .1, .03), M.plate, 0, .37, .2); add(rb(.022, .26, .012, .006), M.glow, 0, .37, .256); add(rb(.16, .02, .012, .006), M.glow, 0, .5, .256);   // a slim projector on the back, a line of light down it
         for (const sx of [-1, 1]) { add(cyl(.014, .014, .1, 8), M.dark, sx * .07, .565, .2); add(new THREE.OctahedronGeometry(.026), M.glow, sx * .07, .635, .2); } }   // and two short pylons tipped with diamonds of light
+      else if (f.op === 'meridian') { add(rb(.24, .3, .13, .04), M.plate, 0, .37, .2); add(new THREE.TorusGeometry(.06, .011, 8, 24), M.glow, 0, .39, .268); add(rb(.07, .012, .012, .005), M.glow, 0, .39, .268);   // a med unit on the back: a ring of light with a pulse line across it
+        for (const sx of [-1, 1]) { add(cyl(.022, .022, .26, 10), M.metal, sx * .1, .37, .27); add(rb(.05, .03, .03, .01), M.dark, sx * .1, .52, .25); } add(rb(.18, .02, .02, .008), M.glow, 0, .22, .268); }   // two coolant rails and a strip of light at its foot
       else if (f.op === 'axiom') { add(rb(.26, .3, .14, .035), M.suit, 0, .37, .2); add(rb(.2, .06, .02, .01), M.glow, 0, .44, .275); add(cyl(.008, .008, .36, 6), M.dark, -.09, .66, .22); add(sph(.018, 8, 6), M.glow, -.09, .845, .22); }
     }
     // coat tails that swing as they run (Vex only)
@@ -5071,6 +5197,15 @@ const GAME = {
       for (const sx of [-1, 1]) { add(cyl(.034, .034, .014, 18), M.plate, sx * .157, .004, .02, 0, 0, Q); add(cyl(.02, .02, .018, 14), M.glow, sx * .158, .004, .02, 0, 0, Q); }
       const dR = .12; for (const [mx, my, rz] of [[1, 1, -1], [-1, 1, 1], [1, -1, 1], [-1, -1, -1]]) add(new THREE.BoxGeometry(dR * Math.SQRT2, .012, .012), M.glow, mx * dR / 2, .07 + my * dR / 2, .215, 0, 0, rz * Math.PI / 4);
       add(new THREE.OctahedronGeometry(.022), M.glow, 0, .07, .215); add(cyl(.011, .014, .06, 8), M.plate, 0, .07, .188, Q, 0, 0);   // the diamond's stem, from the back of the helm
+    } else if (f.op === 'meridian') {   // THE LIFELINE: a robot's head, a rounded white box with a dark screen for a face, two square eyes and a pulse line of light, ear discs and an antenna
+      add(rb(.27, .26, .27, .07), M.plate, 0, .02, .006);
+      add(rb(.21, .12, .02, .03), M.dark, 0, .012, -.128); for (const sx of [-1, 1]) add(rb(.034, .03, .008, .006), M.glow, sx * .048, .03, -.14);
+      for (const [x, y, w] of [[-.06, -.018, .03], [-.02, -.006, .012], [0, -.03, .012], [.022, -.002, .012], [.06, -.018, .03]]) add(rb(w, .006, .006, .002), M.glow, x, y, -.14);   // the pulse line
+      add(rb(.22, .012, .23, .004), M.acc, 0, .152, .006);   // a seam round the crown
+      for (const sx of [-1, 1]) { add(cyl(.05, .05, .028, 18), M.metal, sx * .142, .0, .01, 0, 0, Q); add(cyl(.028, .028, .032, 14), M.glow, sx * .145, .0, .01, 0, 0, Q); }   // ear discs
+      add(cyl(.006, .006, .12, 6), M.metal, .07, .2, .04); add(sph(.017, 10, 8), M.glow, .07, .265, .04);   // the antenna
+      for (let i = 0; i < 3; i++) add(rb(.05, .006, .012, .002), M.dark, 0, -.085 - i * .016, -.128);   // vents under the screen
+      add(cyl(.06, .07, .07, 12), M.metal, 0, -.14, .01);   // the neck joint
     } else if (f.op === 'axiom') {   // THE ENGINEER: a ribbed hard hat with a lamp, a face shield of blue light, ear defenders and a boom mic
       add(turn([[0, .178], [.1, .17], [.152, .112], [.165, .04], [.168, .02], [.206, .006], [.206, -.007], [0, -.007]], 22), M.plate, 0, .018, 0);
       { const prof = [[.163, .03], [.157, .09], [.135, .14], [.1, .175], [.05, .19], [0, .194]], pts = [...prof.map(([r, y]) => [-r, y]), ...prof.slice(0, -1).reverse().map(([r, y]) => [r, y])];   // three ribs over the crown, following its curve; the middle one in his colour
@@ -7721,7 +7856,8 @@ const GAME = {
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
   const AB_KIND = { vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
     novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'throw', talone: 'place', talonx: 'push',
-    emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place' };
+    emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place',
+    meridianc: 'throw', meridianq: 'pulse', meridiane: 'heal', meridianx: 'heal' };
   const AB_D = { throw: .62, place: .7, push: .55, pulse: .72, heal: .8, dash: .36, surge: .6 };
   on('ability', (f, k) => { f.castK = AB_KIND[f.op + k] || 'push'; f.castD = AB_D[f.castK]; f.castT = f.castD; f.castBig = k === 'x'; });
   // the hand itself: a sleeve, a glove, fingers and thumb, a charge of light in the palm and a ring for bursts (one per operative, kept)
@@ -8770,8 +8906,8 @@ const GAME = {
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
   const PV = { vexe: 'spot', irise: 'mark', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'floor', wraithc: 'floor',
     emberq: 'lob', emberx: 'lob', vexc: 'lob', talonc: 'lob', axiomc: 'lob', novae: 'mark', talonq: 'dart', irisc: 'eye', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
-    tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house' };
-  const PV_R = { vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5 };
+    tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
+  const PV_R = { vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
   function previewFrame(P) {
     const K = X.kf2; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; hidePreviewTessel();
     if (!P || !P.alive || !P.rdy || P.net) return; const key = P.op + P.rdy, kind = PV[key]; if (!kind) return;
@@ -8937,6 +9073,7 @@ const GAME = {
       const path = flat(new THREE.PlaneGeometry(1, .07), basic(col, { opacity: .3 })), mk = mark(); path.geometry.translate(.5, 0, 0); path.position.y = .04; g.add(path, mk); g.userData = { posts, path, mk }; K3.dLines.push(add(g)); }
     K3.tRing = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: ringT, color: '#ffffff', transparent: true, depthWrite: false, depthTest: false, toneMapped: false }))); K3.tRing.renderOrder = 7; K3.tWarn = new THREE.Color(WARN); K3.tOk = new THREE.Color('#ffffff');
     buildKitFx4();   // (79-kitfx4: holding a site)
+    buildKitFx5();   // (79-kitfx5: Prime Meridian)
   }
   // place a curtain (a group whose +x runs from a to b) on a line
   function setLine(g, ax, az, bx, bz, y, h) { const len = Math.hypot(bx - ax, bz - az); g.position.set(ax, y, az); g.rotation.y = Math.atan2(-(bz - az), bx - ax); return len; }
@@ -8969,6 +9106,7 @@ const GAME = {
     for (; n < K3.glares.length; n++) K3.glares[n].visible = false;
     dormantFx(K3, K2);
     kitFx4(dt);   // (79-kitfx4: holding a site)
+    kitFx5(dt);   // (79-kitfx5: Prime Meridian)
   }
   // Tessel's dormant devices, and the ring on the one under her crosshair
   const DFP = [0, 0, 0];
@@ -8986,7 +9124,7 @@ const GAME = {
     const st = P.op === 'tessel' && P.alive && P === viewer() ? tesselState(P) : null, R0 = K3.tRing; R0.visible = !!st;
     if (st) { devPt(P.tlD, P.tlI, DFP); const go = st === 'ok' && M.phase === 'live'; R0.position.set(DFP[0], DFP[1], DFP[2]); R0.scale.setScalar((.45 + P.tlDist * .025) * (1 + .08 * Math.sin(X.t * 8))); R0.material.color.copy(go ? K3.tOk : K3.tWarn); R0.material.opacity = go ? .95 : .7; R0.material.rotation = X.t * .8; }
   }
-  function hideKitFx3() { const K3 = X && X.kf3; if (!K3) return; for (const k of ['lines', 'lenses', 'floors', 'glares', 'dLens', 'dLines']) for (const m of K3[k]) m.visible = false; K3.tRing.visible = false; hidePreviewTessel(); hideKitFx4(); }
+  function hideKitFx3() { const K3 = X && X.kf3; if (!K3) return; for (const k of ['lines', 'lenses', 'floors', 'glares', 'dLens', 'dLines']) for (const m of K3[k]) m.visible = false; K3.tRing.visible = false; hidePreviewTessel(); hideKitFx4(); hideKitFx5(); }
   // the moments
   const fx3 = () => X && ready && X.kf3 && M;
   on('lightline', L => { if (!fx3()) return; const c = OPS.tessel.col; burst('ring', L.ax, L.y, L.az, c, 1.6, .45); burst('ring', L.bx, L.y, L.bz, c, 1.6, .45);
@@ -9109,6 +9247,59 @@ const GAME = {
     for (let i = 0; i < 14; i++) spark([x, y, z], [rnd(-3, 3), rnd(.5, 4), rnd(-3, 3)], i % 2 ? '#ffffff' : c, .45); });
   on('kitPick', (f, D) => { if (fx4()) burst('ring', D.x != null ? D.x : D.ax, (D.y || 0) + .02, D.z != null ? D.z : D.az, (OPS[f.op] || OPS.vex).col, 1, .4); });
   on('canSet', Cn => { if (fx4()) burst('ring', Cn.x, Cn.y + .02, Cn.z, OPS.axiom.col, .8, .4); });
+  /* ---------- 79 kit effects, fifth part: PRIME MERIDIAN (49) ----------
+     MEND PACK: a small white case with a mint light band, turning slowly over a soft ring on the floor (her side sees the
+     ring from further off). REPAIR BEAM: a bright mint beam from her chest to the one she repairs, with a glow where it
+     lands. LINK: a thin pulsing tether of the same colour. FAILSAFE: a slow ring of light round her feet while it is armed.
+     SECOND WIND / REBOOT: a column of light rising where someone comes back up.
+     Everything is made once (buildKitFx5, from buildKitFx3) and pooled; nothing is made in a frame. */
+  function buildKitFx5() {
+    const col = OPS.meridian.col, add = o => { X.scene.add(o); o.visible = false; return o; };
+    const basic = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }, o || {}));
+    const flat = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; return m; };
+    const K5 = X.kf5 = { up: new THREE.Vector3(0, 1, 0), v: new THREE.Vector3(), rise: [] };
+    // packs: the case (lit, so it reads as an object), its light band, and the ring on the floor
+    K5.packs = []; for (let i = 0; i < 8; i++) { const g = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(.34, .2, .24), new THREE.MeshLambertMaterial({ color: LC('#e8eef0') })), band = new THREE.Mesh(new THREE.BoxGeometry(.35, .045, .245), basic(col, { opacity: .95, blending: THREE.NormalBlending })),
+      lid = new THREE.Mesh(new THREE.BoxGeometry(.12, .02, .03), new THREE.MeshLambertMaterial({ color: LC('#2a3138') })), ring = flat(new THREE.RingGeometry(.9, 1, 40), basic(col, { opacity: .6 }));
+      box.position.y = .2; band.position.y = .2; lid.position.y = .315; ring.position.y = .03; ring.scale.setScalar(1.3); const tumble = new THREE.Group(); tumble.add(box, band, lid); g.add(tumble, ring); g.userData = { tumble, ring, band }; K5.packs.push(add(g)); }
+    // beams (repair) and tethers (link): a cylinder stretched from one to the other
+    const tube = (r, op) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 8, 1, true), basic(col, { opacity: op })); m.geometry.translate(0, .5, 0); return m; };
+    K5.beams = []; for (let i = 0; i < 6; i++) { const g = new THREE.Group(), core = tube(.035, .95), haze = tube(.09, .3), tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.kf2.glowT, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+      tip.scale.setScalar(.9); g.add(core, haze); g.userData = { core, haze, tip }; X.scene.add(tip); tip.visible = false; K5.beams.push(add(g)); }
+    K5.links = []; for (let i = 0; i < 6; i++) K5.links.push(add(tube(.014, .7)));
+    // the Failsafe: a ring at the feet
+    K5.safes = []; for (let i = 0; i < 4; i++) K5.safes.push(add(flat(new THREE.RingGeometry(.55, .62, 6), basic(col, { opacity: .8 }))));
+    // a column of light where someone comes back up
+    K5.cols = []; for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.55, .7, 4, 18, 1, true), basic(col, { opacity: .6 })); m.geometry.translate(0, 2, 0); K5.cols.push(add(m)); }
+    on('revive', v => { K5.rise.push({ x: v.x, y: v.y, z: v.z, t: 0 }); });
+    on('merReboot', v => { K5.rise.push({ x: v.x, y: v.y, z: v.z, t: 0 }); });
+  }
+  function kitFx5(dt) {
+    const K5 = X.kf5, K2 = M.kit; if (!K5 || !K2) return; const mine = me();
+    // packs
+    const Ps = K2.packs || [];
+    for (let i = 0; i < K5.packs.length; i++) { const g = K5.packs[i], P = Ps[i]; g.visible = !!P; if (!P) continue; const u = g.userData, k = Math.min(1, P.t / 1.5);
+      g.position.set(P.x, P.y, P.z); u.tumble.rotation.y = X.t * 1.2 + i; u.tumble.position.y = Math.sin(X.t * 2.4 + i) * .04; u.ring.visible = !P.by || P.by.team === mine.team; u.ring.material.opacity = (.35 + .25 * Math.sin(X.t * 3)) * k; u.band.material.opacity = .6 + .35 * Math.sin(X.t * 4 + i); }
+    // beams and links: from her chest to theirs
+    let nb = 0, nl = 0;
+    const stretch = (m, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], L = Math.hypot(vx, vy, vz) || 1; m.position.set(a[0], a[1], a[2]); K5.v.set(vx / L, vy / L, vz / L); m.quaternion.setFromUnitVectors(K5.up, K5.v); m.scale.set(1, L, 1); };
+    for (const v of M.fs) {
+      if (!v.alive) continue; const vx = ipos(v, 'x'), vy = ipos(v, 'y') + 1.15, vz = ipos(v, 'z');
+      if (v.mendT > 0 && v.mendBy && v.mendBy !== v && nb < K5.beams.length) { const B = v.mendBy, g = K5.beams[nb++], u = g.userData; g.visible = true; stretch(g, [ipos(B, 'x'), ipos(B, 'y') + 1.25, ipos(B, 'z')], [vx, vy, vz]);
+        u.core.material.opacity = .7 + .25 * Math.sin(X.t * 18); u.haze.material.opacity = .22 + .1 * Math.sin(X.t * 7); u.tip.visible = true; u.tip.position.set(vx, vy, vz); u.tip.material.opacity = .6 + .3 * Math.sin(X.t * 10); }
+      if (v.linkT > 0 && v.linkBy && v.linkBy !== v && nl < K5.links.length) { const B = v.linkBy, m = K5.links[nl++]; m.visible = true; stretch(m, [ipos(B, 'x'), ipos(B, 'y') + 1.4, ipos(B, 'z')], [vx, vy + .25, vz]); m.material.opacity = .35 + .35 * Math.sin(X.t * 6); }
+    }
+    for (; nb < K5.beams.length; nb++) { K5.beams[nb].visible = false; K5.beams[nb].userData.tip.visible = false; }
+    for (; nl < K5.links.length; nl++) K5.links[nl].visible = false;
+    // the Failsafe ring (and a self-link or self-repair shows as the same ring, fainter)
+    let ns = 0; for (const v of M.fs) { if (!v.alive || ns >= K5.safes.length) continue; const self = (v.mendT > 0 && v.mendBy === v) || (v.linkT > 0 && v.linkBy === v); if (!(v.fsafe > 0) && !self) continue;
+      const m = K5.safes[ns++]; m.visible = true; m.position.set(ipos(v, 'x'), ipos(v, 'y') + .05, ipos(v, 'z')); m.rotation.z = X.t * (v.fsafe > 0 ? 1.5 : .6); m.material.opacity = v.fsafe > 0 ? .55 + .3 * Math.sin(X.t * 5) : .35; m.scale.setScalar(v.fsafe > 0 ? 1.15 : .9); }
+    for (; ns < K5.safes.length; ns++) K5.safes[ns].visible = false;
+    // columns of light where someone came back
+    for (let i = K5.rise.length - 1; i >= 0; i--) if ((K5.rise[i].t += dt) > 1.2) K5.rise.splice(i, 1);
+    for (let i = 0; i < K5.cols.length; i++) { const m = K5.cols[i], R = K5.rise[i]; m.visible = !!R; if (!R) continue; const k = R.t / 1.2; m.position.set(R.x, R.y, R.z); m.scale.set(1 + k * .6, .3 + k * 1.2, 1 + k * .6); m.material.opacity = .7 * (1 - k); }
+  }
+  function hideKitFx5() { const K5 = X && X.kf5; if (!K5) return; for (const k of ['packs', 'beams', 'links', 'safes', 'cols']) for (const m of K5[k]) m.visible = false; for (const b of K5.beams) b.userData.tip.visible = false; K5.rise.length = 0; }
   /* ---------- 80 audio: every sound is synthesised, and placed ----------
      A sound made by the rival is quieter with distance, panned left or right by where it is relative to your facing, and
      muffled when a wall is in the way, so footsteps and gunfire tell you where they are. Your own sounds play dead centre.
@@ -9366,6 +9557,11 @@ const GAME = {
     if (key === 'vantaq') { tone(o, 1800, .25, 'sawtooth', .07, -1500); hiss(o, .2, .14, 'highpass', 2500); return; }
     if (key === 'vantae') { tone(o, 440, .4, 'triangle', .09, 440); tone(o, 880, .3, 'sine', .06, 0, .15); return; }
     if (key === 'vantax') { tone(o, 90, 1.2, 'sawtooth', .16, -40); tone(o, 1200, .5, 'sine', .1, -900); hiss(o, 1, .14, 'bandpass', 500); return; }
+    // Prime Meridian: soft electronic chirps; a rising synth sweep for Second Wind
+    if (key === 'meridianc') { hiss(o, .14, .1, 'bandpass', 1400); tone(o, 880, .12, 'square', .03, 220); return; }
+    if (key === 'meridianq') { tone(o, 660, .18, 'square', .04); tone(o, 990, .22, 'square', .035, 0, .09); return; }
+    if (key === 'meridiane') { tone(o, 520, .6, 'sine', .07, 260); tone(o, 1040, .5, 'triangle', .03, 520, .05); return; }
+    if (key === 'meridianx') { for (const [q, dl] of [[330, 0], [440, .08], [554, .16], [659, .24]]) tone(o, q, .9, 'triangle', .06, q * .5, dl); hiss(o, .8, .05, 'highpass', 5000, .1); return; }
     // Tessel: glass and light. A soft toss for Bloom and Lull, a rising shimmer for Lightline, a chord for Glasshouse
     if (key === 'tesselc') { hiss(o, .16, .1, 'bandpass', 2200); tone(o, 1320, .18, 'sine', .05, 400, .02); return; }
     if (key === 'tesselq') { hiss(o, .14, .1, 'bandpass', 1600); tone(o, 2100, .12, 'triangle', .04, -300); tone(o, 2800, .1, 'sine', .03, 0, .06); return; }
@@ -9406,6 +9602,9 @@ const GAME = {
   cue('lensBreak', Z => { const o = outFor(at(Z.x, Z.y + 1, Z.z)); hiss(o, .25, .25, 'highpass', 5000); tone(o, 3200, .08, 'square', .04, -1200); tone(o, 2400, .12, 'triangle', .05, -900, .05); });
   cue('lit', (L, v) => { if (!M || (v !== me() && L.by.team !== me().team)) return; const o = outFor(null); tone(o, 1175, .12, 'triangle', .07); tone(o, 1568, .16, 'triangle', .06, 0, .09); });
   cue('glasshouse', H => { const o = outFor(at(H.x, H.y + 1, H.z), 1.4); tone(o, 110, 1.6, 'sine', .2, -20); hiss(o, 1.2, .08, 'bandpass', 3200, .1, 2); });
+  cue('packTaken', (P, v) => { const o = outFor(at(v.x, v.y + 1, v.z)); tone(o, 784, .1, 'square', .04); tone(o, 1175, .14, 'square', .035, 0, .07); });
+  cue('revive', v => { const o = outFor(at(v.x, v.y + 1, v.z), 1.3); for (const [q, dl] of [[392, 0], [523, .1], [784, .2]]) tone(o, q, .7, 'sine', .08, 0, dl); hiss(o, .7, .06, 'highpass', 4000, .1); });
+  cue('merReboot', v => { const o = outFor(at(v.x, v.y + 1, v.z), 1.2); tone(o, 120, .3, 'square', .08, -40); for (const [q, dl] of [[440, .2], [880, .3]]) tone(o, q, .4, 'square', .05, 0, dl); });
   cue('duelEnd', () => { const o = outFor(null); tone(o, 200, .6, 'sine', .1, 300); hiss(o, .5, .1, 'highpass', 2000); });
   cue('unlock', sk => { const o = outFor(null), t = sk.R.tier, notes = [523, 659, 784, 1046, 1318, 1568].slice(0, 3 + t);
     notes.forEach((f, i) => { tone(o, f, .5 + t * .1, 'triangle', .1, 0, i * .09); tone(o, f * 2, .35, 'sine', .04, 0, i * .09 + .02); });
@@ -10047,9 +10246,9 @@ const GAME = {
   const ABICON = { vexc: 'orb', vexq: 'dash', vexe: 'smoke', vexx: 'portal', irisc: 'eye', irisq: 'wave', irise: 'flash', irisx: 'eye', bastionc: 'beacon', bastionq: 'wall', bastione: 'heart', bastionx: 'shield',
     novac: 'up', novaq: 'bolt', novae: 'wave', novax: 'bolt', wraithc: 'anchor', wraithq: 'shroud', wraithe: 'twin', wraithx: 'ghost', talonc: 'spark', talonq: 'arrow', talone: 'trap', talonx: 'arrow',
     emberc: 'flash', emberq: 'flame', embere: 'smoke', emberx: 'flame', axiomc: 'rings', axiomq: 'turret', axiome: 'wire', axiomx: 'hex', vantac: 'wall', vantaq: 'pierce', vantae: 'hex', vantax: 'duel',
-    tesselc: 'bloom', tesselq: 'lull', tessele: 'lightline', tesselx: 'glasshouse' };
+    tesselc: 'bloom', tesselq: 'lull', tessele: 'lightline', tesselx: 'glasshouse', meridianc: 'pack', meridianq: 'link', meridiane: 'mend', meridianx: 'revive' };
   // what the other click does, for the hint under the bar
-  const ABALT = { vexc: 'A SHORT LOB', talonc: 'A SHORT LOB', axiomc: 'A SHORT LOB', emberq: 'A SHORT LOB', emberx: 'A SHORT LOB', emberc: 'BENT RIGHT', bastionq: 'TURNED ALONG YOUR VIEW', tesselc: 'A SHORT LOB', tesselq: 'A SHORT LOB', tessele: 'ACROSS YOUR VIEW' };
+  const ABALT = { vexc: 'A SHORT LOB', talonc: 'A SHORT LOB', axiomc: 'A SHORT LOB', emberq: 'A SHORT LOB', emberx: 'A SHORT LOB', emberc: 'BENT RIGHT', bastionq: 'TURNED ALONG YOUR VIEW', tesselc: 'A SHORT LOB', tesselq: 'A SHORT LOB', tessele: 'ACROSS YOUR VIEW', meridianc: 'A SHORT LOB' };
   function abIcon(g, kind, cx, cy, r, col, acc) {
     g.save(); g.translate(cx, cy); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = r * .16; g.lineCap = 'round'; g.lineJoin = 'round'; const P2 = (pts, close) => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a * r, b * r) : g.moveTo(a * r, b * r)); if (close) g.closePath(); };
     const C = (x, y, rad, a0 = 0, a1 = TAU) => { g.beginPath(); g.arc(x * r, y * r, rad * r, a0, a1); };
@@ -10085,6 +10284,11 @@ const GAME = {
     else if (kind === 'lull') { P2([[-.5, -.85], [.5, -.85], [-.5, .45], [.5, .45]], true); g.stroke(); g.save(); g.globalAlpha *= .7; P2([[-.22, .1], [.22, .1], [0, -.18]], true); g.fill(); g.restore(); g.strokeStyle = acc; g.beginPath(); g.ellipse(0, .72 * r, .85 * r, .18 * r, 0, 0, TAU); g.stroke(); }
     else if (kind === 'lightline') { P2([[-.85, .75], [.85, .35]]); g.stroke(); g.save(); g.globalAlpha *= .45; P2([[-.85, .75], [.85, .35], [.85, -.65], [-.85, -.85]], true); g.fill(); g.restore(); for (const q of [-.42, .02, .45]) { const yb = .75 - (q + .85) / 1.7 * .4, yt = -.85 + (q + .85) / 1.7 * .2; P2([[q, yb], [q, yt]]); g.stroke(); } }
     else if (kind === 'glasshouse') { const T2 = [[0, -.15], [.85, .2], [0, .55], [-.85, .2]]; P2(T2, true); g.stroke(); P2(T2.map(([a, b]) => [a, b - .7]), true); g.stroke(); for (const [a, b] of T2) { P2([[a, b], [a, b - .7]]); g.stroke(); } g.save(); g.globalAlpha *= .4; P2([[0, -.15], [.85, .2], [.85, -.5], [0, -.85], [-.85, -.5], [-.85, .2]], true); g.fill(); g.restore(); }
+    // Prime Meridian's: a case with a pulse line (Mend Pack), two figures tethered (Link), a beam into a figure (Repair Beam), a figure rising in a column (Second Wind)
+    else if (kind === 'pack') { g.strokeRect(-.8 * r, -.45 * r, 1.6 * r, 1.05 * r); g.fillRect(-.25 * r, -.72 * r, .5 * r, .2 * r); g.strokeStyle = acc; P2([[-.6, .1], [-.25, .1], [-.1, -.25], [.1, .4], [.25, .1], [.6, .1]]); g.stroke(); }
+    else if (kind === 'link') { for (const x of [-.6, .6]) { C(x, -.4, .2); g.fill(); P2([[x - .25, .8], [x, .0], [x + .25, .8]]); g.stroke(); } g.strokeStyle = acc; g.setLineDash([.14 * r, .1 * r]); P2([[-.38, -.4], [.38, -.4]]); g.stroke(); g.setLineDash([]); }
+    else if (kind === 'mend') { C(.5, -.45, .2); g.fill(); P2([[.25, .85], [.5, .0], [.75, .85]]); g.stroke(); g.strokeStyle = acc; P2([[-.9, -.2], [.2, -.2]]); g.stroke(); C(-.9, -.2, .14); g.fill(); }
+    else if (kind === 'revive') { g.save(); g.globalAlpha *= .4; g.fillRect(-.55 * r, -.95 * r, 1.1 * r, 1.9 * r); g.restore(); C(0, -.45, .22); g.fill(); P2([[-.3, .85], [0, -.05], [.3, .85]]); g.stroke(); P2([[-.55, -.75], [-.55, -.95]]); g.stroke(); P2([[.55, -.75], [.55, -.95]]); g.stroke(); }
     else if (kind === 'duel') { C(0, 0, .85); g.stroke(); P2([[-.55, .55], [.55, -.55]]); g.stroke(); P2([[-.55, -.55], [.55, .55]]); g.stroke(); }
     g.restore();
   }
@@ -10107,6 +10311,8 @@ const GAME = {
     else if (op === 'vanta') { g.fillStyle = grey(kt.plate); g.beginPath(); for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(Math.cos(a) * 11, -6 + Math.sin(a) * 11); } g.closePath(); g.fill(); g.fillStyle = glow; g.fillRect(-10, -7, 20, 3.4); g.beginPath(); g.moveTo(5, -14); g.lineTo(14, -24); g.lineTo(9, -13); g.closePath(); g.fill(); }
     else if (op === 'tessel') { g.strokeStyle = glow; g.lineWidth = 1.6; g.beginPath(); g.moveTo(0, -24); g.lineTo(13, -9); g.lineTo(0, 6); g.lineTo(-13, -9); g.closePath(); g.stroke();   // the diamond of light behind the helm
       g.fillStyle = grey(kt.plate); g.beginPath(); g.ellipse(0, -6, 10.5, 12, 0, 0, TAU); g.fill(); g.fillStyle = grey('#15171c'); g.fillRect(-9.5, -8, 19, 3); g.fillStyle = glow; g.fillRect(-1.2, -16, 2.4, 18); }
+    else if (op === 'meridian') { g.fillStyle = grey(kt.plate); g.beginPath(); g.roundRect(-10, -17, 20, 20, 5); g.fill(); g.fillStyle = grey('#15171c'); g.beginPath(); g.roundRect(-8, -11, 16, 7, 2); g.fill();   // a boxy robot head, a dark screen for a face
+      g.fillStyle = glow; g.fillRect(-5.5, -9.5, 3, 3); g.fillRect(2.5, -9.5, 3, 3); g.strokeStyle = grey('#9aa3ad'); g.lineWidth = 1.2; g.beginPath(); g.moveTo(5, -17); g.lineTo(6, -23); g.stroke(); g.fillStyle = glow; g.beginPath(); g.arc(6, -23.5, 1.7, 0, TAU); g.fill(); }
     else if (op === 'axiom') { g.fillStyle = grey(kt.plate); g.beginPath(); g.arc(0, -8, 10, Math.PI, TAU); g.fill(); g.fillRect(-13, -9, 26, 2.4); g.fillStyle = glow; g.fillRect(-8, -6, 16, 2.6); g.beginPath(); g.arc(0, -16, 1.8, 0, TAU); g.fill(); }
     else { g.fillStyle = glow; tx(g, (O.n || '?')[0], 0, -4, 12, glow, 'center', 900); }
     g.restore();
@@ -11711,7 +11917,7 @@ const GAME = {
     const S = UI.sel; if (!S || S.locked) return; const taken = selTaken(S), keys = Object.keys(OPS).filter(k => !taken.includes(k)), i = keys.indexOf(S.op);
     if (c === 'ArrowRight' || c === 'ArrowDown') S.op = keys[(i + 1) % keys.length];
     else if (c === 'ArrowLeft' || c === 'ArrowUp') S.op = keys[(i - 1 + keys.length) % keys.length];
-    else if (/^Digit[0-9]$/.test(c)) { const k = Object.keys(OPS)[(+c.slice(5) + 9) % 10];   // (0 is the tenth)
+    else if (/^Digit[0-9]$/.test(c) || c === 'Minus') { const k = Object.keys(OPS)[c === 'Minus' ? 10 : (+c.slice(5) + 9) % 10];   // (0 is the tenth, - the eleventh)
       if (k && !taken.includes(k)) S.op = k; }
     else if (c === 'Enter' || c === 'Space') lockIn();
     else if (c === 'Escape' && !S.online) { UI.sel = null; if (UI.returnTo === 'party') { UI.returnTo = null; screen = 'party'; } else { screen = 'menu'; UI.panel = 'home'; } }
@@ -11755,7 +11961,7 @@ const GAME = {
     else btn(g, V.x1 - 130 * u, V.y0 + 9 * u, 110 * u, 36 * u, 'BACK', () => selectKey('Escape'), { px: 13 * u });
     // the operative: name, role, story, and what Q, E and the ultimate (X) do
     { const pop = smooth(cl((now - (S.pickT || S.t0)) / 260, 0, 1)), cx = x0 + 20 * u, cy = V.y0 + 150 * u; g.save(); g.globalAlpha = .4 + .6 * pop;
-      tx(g, O.role.toUpperCase(), cx, cy - 40 * u, 13 * u, O.col, 'left', 900); tx(g, O.n, cx - 4 * u, cy + 8 * u, 74 * u, BONE, 'left', 900);
+      tx(g, O.role.toUpperCase(), cx, cy - 40 * u, 13 * u, O.col, 'left', 900); tx(g, O.n, cx - 4 * u, cy + 8 * u, (O.n.length > 10 ? 50 : 74) * u, BONE, 'left', 900);
       let y = para(g, O.bio || '', cx, cy + 56 * u, 320 * u, 14 * u, '#c9cfd8') + 18 * u;
       for (const [key, a] of [['C', O.c], ['Q', O.q], ['E', O.e], ['X', O.x]]) { rr(g, cx, y - 17 * u, 34 * u, 34 * u, 6, 'rgba(12,16,22,.85)', O.col, 2); abIcon(g, ABICON[S.op + key.toLowerCase()] || 'orb', cx + 17 * u, y, 10 * u, BONE, O.col); rr(g, cx + 22 * u, y + 8 * u, 14 * u, 13 * u, 3, O.col); tx(g, key, cx + 29 * u, y + 14.5 * u, 9.5 * u, INK, 'center', 900);
         tx(g, a.n.toUpperCase(), cx + 46 * u, y - 4 * u, 15 * u, BONE, 'left', 900); y = para(g, a.d, cx + 46 * u, y + 14 * u, 290 * u, 12 * u, '#b9c0cc') + 12 * u; }
@@ -11768,8 +11974,8 @@ const GAME = {
       const o = OPS[k], x = rx0 + i * (tw + 8 * u), on = S.op === k, gone = taken.includes(k), hot = !S.locked && !gone && zone(x, ry, tw, th, () => { if (S.op !== k) { S.op = k; S.pickT = performance.now(); click(); } });
       const lift = on ? 6 * u : hot ? 3 * u : 0;
       if (on) { g.save(); g.shadowColor = o.col; g.shadowBlur = 18 * u; g.fillStyle = o.col; g.fillRect(x + 4, ry - lift + 4, tw - 8, th - 8); g.restore(); }
-      portraitTile(g, k, x, ry - lift, tw, th, { on, hot, r: 6, dead: gone }); tx(g, gone ? 'TAKEN' : o.n, x + tw / 2, ry - lift + th + 12 * u, 10 * u, on ? o.col : DIM, 'center', 800);
-      if (!touch && i < 10) tx(g, String((i + 1) % 10), x + 9 * u, ry - lift + 11 * u, 9 * u, DIM, 'center', 800);
+      portraitTile(g, k, x, ry - lift, tw, th, { on, hot, r: 6, dead: gone }); tx(g, gone ? 'TAKEN' : o.short || o.n, x + tw / 2, ry - lift + th + 12 * u, 10 * u, on ? o.col : DIM, 'center', 800);
+      if (!touch && i < 11) tx(g, i === 10 ? '-' : String((i + 1) % 10), x + 9 * u, ry - lift + 11 * u, 9 * u, DIM, 'center', 800);
     });
     // lock in
     { const bw = 220 * u, bh = 60 * u, bx = V.x1 - bw - 40 * u, by = ry - bh - 24 * u, locked = !!S.locked;   // above the roster, clear of the corner
