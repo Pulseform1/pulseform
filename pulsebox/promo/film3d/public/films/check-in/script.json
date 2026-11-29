@@ -77,7 +77,7 @@
    "cap": "Would you have let him in? *Comment it.*",
    "gap": 1.6,
    "mood": "",
-   "prompt": "",
+   "prompt": "WOULD YOU LET HIM IN?",
    "fx": "",
    "dur": 2.433,
    "dia": "Would you have let him in? Comment it. Comment."
@@ -105,7 +105,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.701,
+   "dur": 3.32,
    "dia": "His doorbell camera showed a man at the end of the driveway. Standing in the rain. Rain."
   },
   {
@@ -246,7 +246,7 @@
    "cap": "Would you have opened the door? *Comment it.*",
    "gap": 0.7,
    "mood": "",
-   "prompt": "",
+   "prompt": "WOULD YOU OPEN THE DOOR?",
    "fx": "",
    "dur": 1.823,
    "dia": "Would you have opened the door? Comment it. Comment."
@@ -261,7 +261,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.108,
+   "dur": 4.27,
    "dia": "Lights Out Motel is one of tons of free games on Pulsebox. Horror, racing, heists, sports. And more."
   },
   {
@@ -274,7 +274,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 6.26,
+   "dur": 4.067,
    "dia": "Free at box dot pulseform dot org. Play it on a computer... and count their fingers. Good luck."
   }
  ]

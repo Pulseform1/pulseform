@@ -177,9 +177,9 @@ export function makeShots(renderer, tl) {
       if (lt < s.lead) return doorCam(t, lt, s, "lens");   // the payoff: he's at the lens
       const L7 = s.L("n07"), cutP = L7 + 1.0, n9 = wordT("n09", /^under/i) - s.t0 - 0.2;
       if (lt < cutP) {   // walking up to the door in the dark hall
-        hide(gH, false); Hm.update(t, { porch: 1, hallOn: 0 }); const k = ease(clamp((lt - s.lead + 0.3) / (cutP - s.lead + 0.3)));
+        hide(gH, false); Hm.update(t, { porch: 1, hallOn: 0.28 }); const k = ease(clamp((lt - s.lead + 0.3) / (cutP - s.lead + 0.3)));
         aim(Hm.camera, V(0.05, 1.58, lerp(1.9, 0.35, k)), V(0, 1.55, 0), lerp(50, 40, k)); hand(Hm.camera, 0.003, t);
-        return { set: Hm, fx: { vignette: 0.85, black: clamp(1 - (lt - s.lead) / 0.4) } };
+        return { set: Hm, fx: { vignette: 0.85, black: clamp(1 - (lt - s.lead) / 0.25) } };
       }
       if (lt < n9) return peephole(t, lt, s, cutP);
       // the porch from the side: the light, the pot's shadow... and none under him
@@ -213,9 +213,12 @@ export function makeShots(renderer, tl) {
       return morningFrame(t, lt, s);
     },
     "cta"(lt, s, t) {
-      if (lt > s.dur - 0.55 && lt < s.dur - 0.12) { const r = stareFrame(t, 99, shot("stare"), 9); r.fx.chroma = 0.3; return r; }   // him, once more
-      cta.update(lt, { spin: lt, pop: clamp(lt / 0.5) });
-      return { set: cta, fx: { vignette: 0.55 }, state: { cta: { t: s.t0 + 0.2 } } };
+      if (lt > s.dur - 0.55 && lt < s.dur - 0.12) { const r = stareFrame(t, 99, shot("stare"), 1.85); r.fx.chroma = 0.35; return r; }   // him, once more
+      const L = s.L("n17"), pop = clamp((lt - L) / 0.35) * clamp((L + 0.7 - lt) / 0.35);
+      cta.update(lt, { spin: lt * 0.32, pop, show78: 0 });
+      const k = ease(clamp(lt / s.dur)), a = lerp(0.55, -0.45, k), r = lerp(8.2, 6.6, k);
+      aim(cta.camera, V(Math.sin(a) * r, lerp(2.2, 2.7, k), Math.cos(a) * r), V(0, lerp(2.0, 2.4, k), 0), 42);
+      return { set: cta, fx: { flash: clamp(1 - lt / 0.3) * 0.2, vignette: 0.5 }, state: { cta: ctaTimes() } };
     },
   };
 
@@ -338,6 +341,12 @@ export function makeShots(renderer, tl) {
     return { set: bed, fx: { vignette: 0.6 } };
   }
 
+  let ctaCache = null;
+  function ctaTimes() {
+    if (ctaCache) return ctaCache;
+    const a = line("n16"), b = line("n17"), wt = (l, re) => (l.words.find((w) => re.test(w.w)) || l.words[0]).t;
+    return (ctaCache = { freeText: "TONS OF FREE GAMES", t17: a.t, tFree: wt(a, /^tons|free/i), genres: [/horror/i, /racing/i, /heists/i, /sports/i].map((re) => wt(a, re)), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
+  }
   function route(shotObj, lt, t) {
     bed.jay.root.visible = true; prints.visible = false; doorDark.visible = false; glints.forEach((g) => (g.material.opacity = 0));
     return S[shotObj.id](lt, shotObj, t);
