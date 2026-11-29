@@ -3,10 +3,10 @@
  "voices": {
   "N": {
    "engine": "dia",
-   "prompt": "narrator-dia.wav",
+   "prompt": "narrator-spooky.wav",
    "level": -22,
    "takes": 1,
-   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+   "promptText": "[S1] (inhales) Some stories... should only be told in the dark. So turn off the light... and listen. (exhales) Because this one... is true."
   }
  },
  "duck": {
@@ -27,7 +27,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.76,
+   "dur": 2.48,
    "dia": "Never... let the light go out. Out."
   },
   {

@@ -41,7 +41,7 @@ export function makeShots(renderer, tl) {
   // ---- the phone's flashlight (in the bedroom and in the house): a hard spot from just below the eye, and a faint beam
   function flashlight(set) { const sp = new THREE.SpotLight(0xf2f4ff, 0, 14, 0.34, 0.45, 1.5); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -0.0005; set.scene.add(sp, sp.target);
     const beam = new THREE.Mesh(new THREE.ConeGeometry(0.9, 5, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xc8d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); beam.geometry.translate(0, -2.5, 0); beam.geometry.rotateX(-Math.PI / 2); set.scene.add(beam);
-    return (cam, on, lag = null) => { sp.intensity = on ? 34 : 0; beam.material.opacity = on ? 0.025 : 0; const dir = new THREE.Vector3(); cam.getWorldDirection(dir); if (lag) dir.lerp(lag, 0.35).normalize();
+    return (cam, on, lag = null) => { sp.intensity = on ? 34 : 0; beam.material.opacity = on ? 0.007 : 0; const dir = new THREE.Vector3(); cam.getWorldDirection(dir); if (lag) dir.lerp(lag, 0.35).normalize();
       const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize(); sp.position.copy(cam.position).addScaledVector(right, 0.12).add(V(0, -0.16, 0)); sp.target.position.copy(sp.position).addScaledVector(dir, 4);
       beam.position.copy(sp.position); beam.lookAt(sp.target.position); }; }
   const torchB = flashlight(bed), torchH = flashlight(Ho);
@@ -50,7 +50,7 @@ export function makeShots(renderer, tl) {
 
   // ---- the game on his monitor
   const gameRT = new THREE.WebGLRenderTarget(800, 500, { samples: 4 }); gameRT.texture.colorSpace = THREE.SRGBColorSpace; const gameCam = new THREE.PerspectiveCamera(48, 800 / 500, 0.1, 200);
-  function renderGame(t, light = 1) { K.towers.forEach((w) => (w.g.visible = true)); sK.root.visible = false; K.update(t, { mode: "walk", progress: t * 0.035, light, towersOn: 1 }); gameCam.position.set(Math.sin(t * 0.05) * 9, 8.5, Math.cos(t * 0.05) * 9); gameCam.lookAt(0, 0.5, 0); const old = renderer.getRenderTarget(); renderer.setRenderTarget(gameRT); renderer.render(K.scene, gameCam); renderer.setRenderTarget(old); }
+  function renderGame(t, light = 1) { K.towers.forEach((w) => (w.g.visible = true)); sK.root.visible = false; K.update(t, { mode: "walk", progress: t * 0.035, light, towersOn: 1, ambient: 1 }); gameCam.position.set(Math.sin(t * 0.05) * 9, 8.5, Math.cos(t * 0.05) * 9); gameCam.lookAt(0, 0.5, 0); const old = renderer.getRenderTarget(); renderer.setRenderTarget(gameRT); renderer.render(K.scene, gameCam); renderer.setRenderTarget(old); }
   const overC = document.createElement("canvas"); overC.width = 1024; overC.height = 640; const overT = new THREE.CanvasTexture(overC); overT.colorSpace = THREE.SRGBColorSpace;
   { const g = overC.getContext("2d"); g.fillStyle = "#030204"; g.fillRect(0, 0, 1024, 640); g.textAlign = "center"; g.fillStyle = "#ff3b47"; g.font = "400 112px Creepster, sans-serif"; g.fillText("THE NIGHT WINS", 512, 300); g.fillStyle = "#8a7f72"; g.font = "700 30px 'Chakra Petch', sans-serif"; g.fillText("WAVE 9 · THE LANTERN WENT OUT AT 3:07 AM", 512, 400); g.fillText("PRESS ANY KEY", 512, 520); overT.needsUpdate = true; }
   const morningLan = makeLantern({ power: 0 }); morningLan.group.position.set(-0.75, 0.79, -1.55); morningLan.group.scale.setScalar(0.7); bed.scene.add(morningLan.group); morningLan.set(0, 0, 0);
@@ -69,11 +69,11 @@ export function makeShots(renderer, tl) {
   function hookFrame(tt, t) {
     K.towers.forEach((w) => (w.g.visible = false)); const out = tt >= T_OUT && tt < T_BACK, back = tt >= T_BACK;
     const fl = out ? 0 : back ? 1.25 * Math.max(0.75, Math.exp(-(tt - T_BACK) * 3)) : 1, flick = back ? 0.1 : lerp(0.12, 0.7, clamp((tt - 0.4) / (T_OUT - 0.4)));
-    K.update(t, { mode: "ring", r: lerp(3.0, 2.5, clamp(tt / T_OUT)), light: fl, flick, eye: 1, towersOn: 0 });
-    sK.root.visible = back; kFill.intensity = back ? 1.4 : 0;
-    const cam = K.camera, cp = V(0.0, 0.98, 1.3);
-    if (back) shadeAt(sK, V(0.02, 0.96, 0.95), { t, stoop: 0.7, level: true, nod: 0.05, tilt: -0.18, jaw: clamp((tt - T_BACK) / 0.18) * 0.85, twitch: 0.7, gaze: cp, glint: 1, smoke: 1 });
-    const k = ease(clamp(tt / T_OUT)); aim(cam, V(0, lerp(1.05, 0.98, k), lerp(1.55, 1.3, k)), V(0, 0.85, -1.2), 50); if (back) { cam.position.z += 0.08; shake(cam, 0.02 * Math.exp(-(tt - T_BACK) * 4), t); } else hand(cam, 0.002, t);
+    K.update(t, { mode: "ring", r: lerp(3.0, 2.5, clamp(tt / T_OUT)), light: fl, flick, eye: 1, towersOn: 0, ambient: 0.08, rim: out ? 0 : 1.6 });
+    sK.root.visible = back; kFill.intensity = back ? 0.4 : 0; kFill.position.set(0, 1.3, 2.7);
+    const cam = K.camera, cp = V(0.0, 1.15, 2.5);
+    if (back) shadeAt(sK, V(0.02, 1.12, 2.02), { t, stoop: 0.7, level: true, nod: 0.05, tilt: -0.18, jaw: clamp((tt - T_BACK) / 0.18) * 0.85, twitch: 0.7, gaze: cp, glint: 1, smoke: 1 });
+    const k = ease(clamp(tt / T_OUT)); aim(cam, V(0, lerp(1.25, 1.15, k), lerp(2.95, 2.5, k)), V(0, 1.0, -1.5), 46); if (back) { cam.position.z += 0.08; shake(cam, 0.02 * Math.exp(-(tt - T_BACK) * 4), t); } else hand(cam, 0.002, t);
     return { set: K, fx: { vignette: 0.8, chroma: back && tt < T_BACK + 0.2 ? 0.35 : 0, black: tt > T_BACK + 0.62 ? 1 : 0 } };
   }
 
@@ -106,7 +106,7 @@ export function makeShots(renderer, tl) {
         return { set: bed, fx: { vignette: 0.75, black: clamp(1 - L / 0.3) }, state: { slams: [{ text: "LANTERN KEEP", t: s.t0 + lan, until: s.t0 + you, color: "#ffc860", y: 420, px: 120, font: "Creepster" }] } };
       }
       K.towers.forEach((w) => (w.g.visible = true)); sK.root.visible = false; kFill.intensity = 0;
-      K.update(t, { mode: "walk", progress: t * 0.035 + (lt > reach ? (lt - reach) * 0.05 : 0), light, towersOn: lt > goes ? 0 : 1, flick: 0.12 });
+      K.update(t, { mode: "walk", progress: t * 0.035 + (lt > reach ? (lt - reach) * 0.05 : 0), light, towersOn: lt > goes ? 0 : 1, flick: 0.12, ambient: lt > goes ? 0.15 : 1 });
       const k = ease(clamp((lt - you) / (s.dur - you))); aim(K.camera, V(Math.sin(0.4 + k * 0.5) * lerp(11, 7.5, k), lerp(9, 5.5, k), Math.cos(0.4 + k * 0.5) * lerp(11, 7.5, k)), V(0, 0.6, 0), 46);
       const st = { draw: gameHud(light) }; if (lt > wins) st.slams = [{ text: "THE NIGHT WINS", t: s.t0 + wins, color: "#ff3b47", y: 900, px: 150, font: "Creepster" }];
       return { set: K, fx: { vignette: 0.75 }, state: st };
@@ -121,19 +121,19 @@ export function makeShots(renderer, tl) {
     "flash"(lt, s, t) {   // the flashlight sweeps the room... the corner
       dark(t); const n6 = s.L("n06"), some = wordT("n06", /^something/i) - s.t0;
       let yaw; if (lt < n6) yaw = lerp(0.05, -1.15, ease(clamp((lt - 0.3) / (n6 - 0.3)))); else yaw = lerp(-1.15, CYAW, ease(clamp((lt - n6) / Math.max(0.5, some - n6))));
-      shadeInCorner(t); lookYaw(bed.camera, BCAM, yaw + Math.sin(t * 1.3) * 0.02, -0.12 + Math.sin(t * 0.9) * 0.02, 52); hand(bed.camera, 0.003, t); torchB(bed.camera, true);
+      shadeInCorner(t); lookYaw(bed.camera, BCAM, yaw + Math.sin(t * 1.3) * 0.02, (lt > n6 ? lerp(-0.12, 0.08, ease(clamp((lt - n6) / Math.max(0.5, some - n6)))) : -0.12) + Math.sin(t * 0.9) * 0.02, 52); hand(bed.camera, 0.003, t); torchB(bed.camera, true);
       return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(4) } };
     },
     "rule"(lt, s, t) {   // the light off it: nothing there. Back on it: there (a little closer). He keeps it there.
       dark(t); const n8 = s.L("n08"), off0 = 0.6, off1 = n8 - 0.9;
-      const away = lt > off0 && lt < off1, yaw = away ? CYAW - 0.55 * ease(clamp((lt - off0) / 0.5)) + 0.55 * ease(clamp((lt - off1 + 0.5) / 0.5)) : CYAW;
+      const away = lt > off0 && lt < off1, yaw = away ? CYAW + 0.6 * ease(clamp((lt - off0) / 0.5)) - 0.6 * ease(clamp((lt - off1 + 0.5) / 0.5)) : CYAW;
       if (away && lt > off0 + 0.35 && lt < off1 - 0.1) sB.root.visible = false; else shadeInCorner(t, lt > off1 ? 0.12 : 0);
       const push = ease(clamp((lt - n8) / (s.dur - n8))); const pos = BCAM.clone().lerp(V(-0.3, 1.58, 0.2), push * 0.5);
-      lookYaw(bed.camera, pos, yaw, -0.12 + push * 0.04, lerp(52, 34, push)); hand(bed.camera, 0.0025, t); torchB(bed.camera, true);
+      lookYaw(bed.camera, pos, yaw, 0.08 + push * 0.04, lerp(52, 34, push)); hand(bed.camera, 0.0025, t); torchB(bed.camera, true);
       return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(lt > n8 ? (lt > s.L("e01") ? 2 : 3) : 4) } };
     },
     "flicker"(lt, s, t) { dark(t); shadeInCorner(t, 0.12); const fl = wordT("n09", /^flickered/i) - s.t0; const on = !(lt > fl && (Math.sin(lt * 47) > 0.2 || Math.sin(lt * 13) > 0.6));
-      lookYaw(bed.camera, BCAM.clone().lerp(V(-0.3, 1.58, 0.2), 0.5), CYAW, -0.08, 34); hand(bed.camera, 0.003, t); torchB(bed.camera, on); return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(1) } }; },
+      lookYaw(bed.camera, BCAM.clone().lerp(V(-0.3, 1.58, 0.2), 0.5), CYAW, 0.12, 34); hand(bed.camera, 0.003, t); torchB(bed.camera, on); return { set: bed, fx: { vignette: 0.85 }, state: { draw: battery(1) } }; },
     "run"(lt, s, t) {
       if (lt < s.lead) {   // off. On: halfway across the room. Off. On: at his face.
         dark(t); const cam = bed.camera, pos = BCAM.clone().lerp(V(-0.3, 1.58, 0.2), 0.5);

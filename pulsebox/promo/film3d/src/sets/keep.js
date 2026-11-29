@@ -23,9 +23,9 @@ export function makeLantern({ power = 7 } = {}) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 8, 20), metal); ring.position.y = 0.63; group.add(ring);
   const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.12, 12), std(0xe8dcc0)); wick.position.y = 0.11; group.add(wick);
   const flameM = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 1 }); const flame = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), flameM); flame.scale.set(0.8, 1.9, 0.8); flame.position.y = 0.22; group.add(flame);
-  const glow = glowSprite(0xffb050, 1.4, 0.7); glow.position.y = 0.25; group.add(glow);
+  const glow = glowSprite(0xffb050, 0.7, 0.55); glow.position.y = 0.25; group.add(glow);
   const L = new THREE.PointLight(0xffa850, 7, 9, 1.6); L.position.y = 0.3; L.castShadow = true; L.shadow.mapSize.set(1024, 1024); L.shadow.bias = -0.002; group.add(L);
-  return { group, L, metal, set(t, light = 1, flick = 0.12) { const f = light * (1 - flick * (0.5 + 0.5 * Math.sin(t * 23) * Math.sin(t * 7.1))); L.intensity = power * f; flameM.opacity = light > 0.02 ? 1 : 0; flame.scale.set(0.8, 1.9 * (0.6 + 0.4 * light) * (1 + 0.15 * Math.sin(t * 31)), 0.8); glow.material.opacity = 0.7 * f; glow.scale.setScalar(0.6 + 0.8 * light); } };
+  return { group, L, metal, set(t, light = 1, flick = 0.12) { const f = light * (1 - flick * (0.5 + 0.5 * Math.sin(t * 23) * Math.sin(t * 7.1))); L.intensity = power * f; flameM.opacity = light > 0.02 ? 1 : 0; flame.scale.set(0.8, 1.9 * (0.6 + 0.4 * light) * (1 + 0.15 * Math.sin(t * 31)), 0.8); glow.material.opacity = 0.55 * f; glow.scale.setScalar(0.3 + 0.4 * light); } };
 }
 
 export function createKeep({ crowd = 18 } = {}) {
@@ -60,11 +60,13 @@ export function createKeep({ crowd = 18 } = {}) {
   const flies = []; for (let i = 0; i < 26; i++) { const f = glowSprite(0xd8ff7a, 0.12, 0.8); scene.add(f); flies.push({ f, a: Math.random() * 6.28, r: 3 + Math.random() * 6, h: 0.4 + Math.random() * 2, s: 0.2 + Math.random() * 0.3 }); }
   // the Shades: walking the trails (game), or standing in a ring at the edge of the light (hook)
   const shades = []; for (let i = 0; i < crowd; i++) { const s = makeShadeLite(2.0 + Math.random() * 0.5); scene.add(s.root); shades.push(s); }
-  const moon = new THREE.DirectionalLight(0x5a6a9a, 0.25); moon.position.set(-10, 20, -8); scene.add(moon); scene.add(new THREE.HemisphereLight(0x1a2240, 0x050505, 0.12));
+  const moon = new THREE.DirectionalLight(0x5a6a9a, 0.25); moon.position.set(-10, 20, -8); scene.add(moon); const hemi = new THREE.HemisphereLight(0x1a2240, 0x050505, 0.12); scene.add(hemi);
+  const rimL = new THREE.DirectionalLight(0x6a80c0, 0); rimL.position.set(0, 3, -10); scene.add(rimL);
   const set = {
     scene, camera, lantern, L, trails, shades, towers, bloom: { strength: 0.55, radius: 0.5, threshold: 0.8 },
     // light 0..1 (the lantern), mode "walk" (Shades come up the trails; progress 0..1) or "ring" (standing at radius r)
-    update(t, { light = 1, mode = "walk", progress = 0, r = 2.6, towersOn = 1, eye = 1, flick = 0.12 } = {}) {
+    update(t, { light = 1, mode = "walk", progress = 0, r = 2.6, towersOn = 1, eye = 1, flick = 0.12, ambient = 0.2, rim = 0 } = {}) {
+      moon.intensity = 1.25 * ambient; hemi.intensity = 0.6 * ambient; rimL.intensity = rim; scene.fog.density = mode === "walk" ? 0.035 : 0.07;
       lan.set(t, light, flick);
       towers.forEach((w) => (w.l.intensity = (w.color === 0x5ac8ff ? 2.5 : w.color === 0x9ad8ff ? 1.5 : 3) * towersOn));
       flies.forEach((q) => { q.f.position.set(Math.sin(q.a + t * q.s) * q.r, q.h + Math.sin(t * 1.3 + q.a) * 0.3, Math.cos(q.a + t * q.s) * q.r); q.f.material.opacity = 0.6 * (0.5 + 0.5 * Math.sin(t * 3 + q.a * 5)); });

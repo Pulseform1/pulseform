@@ -49,7 +49,7 @@ def whisper(w, sr):   # the same words with the voicing taken out: keep each fra
 def room(w, sr, wet):   # a small, dark room
     L = int(sr * 0.55); t = np.arange(L) / sr; ir = rng.standard_normal(L) * np.exp(-t / 0.13)
     ir = sosfilt(butter(2, 3500, btype="lowpass", fs=sr, output="sos"), ir); ir[: int(sr * 0.012)] = 0; ir /= np.sqrt(np.sum(ir ** 2))
-    r = fftconvolve(w, ir)[: len(w) + L]; o = np.concatenate([w, np.zeros(L)]); return o * (1 - wet * 0.5) + r * wet
+    r = fftconvolve(w, ir); r = np.concatenate([r, np.zeros(len(w) + L - len(r))])[: len(w) + L]; o = np.concatenate([w, np.zeros(L)]); return o * (1 - wet * 0.5) + r * wet
 
 def shelf(w, sr):   # warmer: a little more low end, a little less hiss on top
     low = sosfilt(butter(2, 180, btype="lowpass", fs=sr, output="sos"), w); high = sosfilt(butter(2, 6500, btype="highpass", fs=sr, output="sos"), w)
@@ -69,7 +69,7 @@ for line in script["lines"]:
         if not src.exists(): continue
         shutil.copy(src, keep)
     w, sr = sf.read(keep); w = w if w.ndim == 1 else w.mean(1)
-    o = {"whisper": 0.24, "pause": 1.4, "tempo": 0.95, "pitch": 0.94, "room": 0.16, **line.get("spooky", {})}
+    o = {"whisper": 0.24, "pause": 1.4, "tempo": 0.95, "pitch": 0.92, "room": 0.16, **line.get("spooky", {})}
     v = rubber(w, sr, o["tempo"], o["pitch"])
     v = stretch_pauses(v, sr, o["pause"])
     v = shelf(v, sr)
