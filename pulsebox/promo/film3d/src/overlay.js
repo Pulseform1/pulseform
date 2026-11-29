@@ -115,7 +115,7 @@ function drawRun(g, t, state) {
       g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = "400 120px 'Luckiest Guy', sans-serif"; g.lineWidth = 18; g.strokeStyle = "#0b0d1a"; g.strokeText(state.pop.text, 0, 0); g.fillStyle = state.pop.color; g.shadowColor = state.pop.color; g.shadowBlur = 30; g.fillText(state.pop.text, 0, 0); } }
   g.restore();
   (state.slams || []).forEach((sl) => { const k = t - sl.t; if (k < 0 || (sl.until != null && t > sl.until)) return; const a = sl.until != null ? clamp((sl.until - t) / 0.15) : 1, sc = 1 + 1.4 * Math.pow(clamp(1 - k / 0.16), 2), jit = k < 0.25 ? (Math.sin(k * 140) * 10) : 0;
-    g.save(); g.globalAlpha = a; g.translate(W / 2 + jit, sl.y + jit * 0.5); g.scale(sc, sc); g.rotate(sl.rot || 0); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+    g.save(); g.globalAlpha = a; g.translate((sl.x ?? W / 2) + jit, sl.y + jit * 0.5); g.scale(sc, sc); g.rotate(sl.rot || 0); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     g.font = `400 ${sl.px || 150}px ${sl.font || "'Luckiest Guy'"}, sans-serif`; g.lineWidth = (sl.px || 150) * 0.16; g.strokeStyle = "#0b0d1a"; g.strokeText(sl.text, 0, 0); g.fillStyle = sl.color || "#ffffff"; g.fillText(sl.text, 0, 0); g.restore(); });
 }
 function drawHud(g, tl, t, state) {
@@ -236,6 +236,7 @@ export function drawOverlay(g, tl, t, fx = {}, state = {}) {
   if (state.chat) drawChat(g, t, state.chat);
   if (state.achieve) drawAchieve(g, t, state.achieve);
   if (state.cta) drawCta(g, t, state.cta);
+  if (state.draw) { g.save(); state.draw(g, t); g.restore(); }   // a film's own HUD (camera timestamps, game UI)
   drawPrompt(g, tl, t);
   drawCaption(g, tl, t);
 }
