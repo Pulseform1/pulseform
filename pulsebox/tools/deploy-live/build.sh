@@ -12,7 +12,7 @@ REV=fc50f2886a71bcdc8fd7ed762a53d697555f4806    # Cluck Launch 1 and 2, Paper Pl
 DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=bfa2079    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
-CC=508a679    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow
+CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow, glossier look
 DPF=568fc31   # Duelpoint: online gun pickups show on every screen; Prime Meridian, the eleventh agent
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
