@@ -13,7 +13,7 @@ DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=bfa2079    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=a08d1c5    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, fairer trays
-DPF=c7e3e70   # Duelpoint: online gun pickups show on every screen; Prime Meridian, the eleventh agent
+DPF=caed69d   # Duelpoint: online gun pickups show on every screen; Prime Meridian, the eleventh agent
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
 cd "$WT/pulsebox"
