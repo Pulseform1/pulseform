@@ -9,6 +9,7 @@ That keeps unreleased work off the site: the education games (`learn-*.html`, `g
     cd /tmp/pulsebox-deploy-wt/pulsebox && CLOUDFLARE_API_TOKEN=proxy-injected npx --yes wrangler deploy -c wrangler.embedded.toml --message "..."
 
 The script, run unchanged, rebuilds exactly the worker that is live (checked byte for byte on 2026-11-29).
+The home page layout is tidied by `hub-tidy.py` (applied by build.sh).
 
 To ship a change:
 1. Commit and push it on the branch first: media is served from GitHub (jsDelivr pinned to a commit, raw GitHub
