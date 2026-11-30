@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" as="script">
 <style>
 :root { color-scheme: dark; --accent: #c6ff3d; --accent2: #29e0ff; --bg: #0a0c12; --text: #f3f5ff; --muted: #a3a9c4; --panel: rgba(10,12,22,.86); --edge: rgba(255,255,255,.14); --display: 'Lilita One', 'Arial Black', system-ui, sans-serif; --body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 * { box-sizing: border-box; }
@@ -3425,7 +3426,7 @@ const GAME = {
     X.abL = new THREE.PointLight('#ffffff', 0, 1.1, 2); X.vroot.add(X.abL);   // a readied ability's glow on the hands and gun (made now, so no shader has to change when it lights)
     X.view = new THREE.Group(); X.vroot.add(X.view); X.viewGun = null; X.viewKey = '';
     addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
-    X.texLog = []; buildWorld(); buildSky(); X.mapTex = X.texLog; X.texLog = null; buildFx(); warmShaders(); try { buildPortraits(); } catch (e) { console.warn(e); }
+    X.texLog = []; buildWorld(); buildSky(); X.mapTex = X.texLog; X.texLog = null; buildFx(); warmShaders();   // (the operatives' portraits are made afterwards, one a frame: 78-fx)
   }
   /* The sky. Its colours, the sun and the stars are worked out for each direction you look in (a small shader), so they are
      the same wherever you look: round, with nothing pinched together overhead (painted into a picture wrapped round a sphere,
@@ -4977,38 +4978,46 @@ const GAME = {
      A small studio (key light, a rim light in the operative's colour, a cool fill) renders each model into an offscreen
      target at twice the size and shrinks it, so the edges are smooth. Each portrait also gets a grey copy for a fighter
      who is down. The tiles in the top bar, agent select, the loading screen and the menu all draw these. */
-  const PORTRAIT = 256;
-  function buildPortraits() {
-    if (X.portraits) return X.portraits; X.portraits = {};
-    const S2 = PORTRAIT * 2, rt = new THREE.WebGLRenderTarget(S2, S2, { format: THREE.RGBAFormat }); rt.texture.encoding = THREE.sRGBEncoding;
-    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .05, 20), buf = new Uint8Array(S2 * S2 * 4);
+  const PORTRAIT = 256, PSS = 384;   // drawn at 1.5x and shrunk, for smooth edges
+  // the studio is set up once and kept until the last portrait is made
+  function portraitStudio() {
+    const rt = new THREE.WebGLRenderTarget(PSS, PSS, { format: THREE.RGBAFormat }); rt.texture.encoding = THREE.sRGBEncoding;
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .05, 20), buf = new Uint8Array(PSS * PSS * 4);
     scene.add(new THREE.HemisphereLight('#dfe8ff', '#2a2622', .42));
     const key = new THREE.DirectionalLight('#fff1dc', .95); key.position.set(-1.6, 2.4, -2.4); scene.add(key, key.target);
     const rim = new THREE.DirectionalLight('#ffffff', 1.15); rim.position.set(1.8, 2.2, 2.2); scene.add(rim, rim.target);
     const fill = new THREE.DirectionalLight('#9fc4ff', .3); fill.position.set(2.4, 1.2, -1.4); scene.add(fill, fill.target);
-    const big = document.createElement('canvas'); big.width = big.height = S2; const bg = big.getContext('2d'), img = bg.createImageData(S2, S2);
-    const prev = { rt: X.renderer.getRenderTarget(), col: X.renderer.getClearColor(new THREE.Color()).clone(), a: X.renderer.getClearAlpha() };
-    for (const op of Object.keys(OPS)) {
-      const f = fighter({ op, key: 'portrait', name: '' }), G = agentModel(f); X.scene.remove(G); scene.add(G); G.rotation.y = -.32;
-      rim.color.set(OPS[op].col);
-      cam.fov = 27; cam.position.set(.44, 1.72, -1.3); cam.lookAt(.04, 1.58, 0); cam.updateProjectionMatrix();
-      X.renderer.setRenderTarget(rt); X.renderer.setClearColor(0x000000, 0); X.renderer.clear(); X.renderer.render(scene, cam);
-      X.renderer.readRenderTargetPixels(rt, 0, 0, S2, S2, buf);
-      for (let y = 0; y < S2; y++) img.data.set(buf.subarray((S2 - 1 - y) * S2 * 4, (S2 - y) * S2 * 4), y * S2 * 4);   // the target is bottom-up
-      bg.putImageData(img, 0, 0);
-      const c = document.createElement('canvas'); c.width = c.height = PORTRAIT; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, PORTRAIT, PORTRAIT);
-      const grey = document.createElement('canvas'); grey.width = grey.height = PORTRAIT; const gg = grey.getContext('2d'); gg.drawImage(c, 0, 0); const d = gg.getImageData(0, 0, PORTRAIT, PORTRAIT);
-      for (let i = 0; i < d.data.length; i += 4) { const l = (d.data[i] * .3 + d.data[i + 1] * .55 + d.data[i + 2] * .15) * .62; d.data[i] = d.data[i + 1] = d.data[i + 2] = l; } gg.putImageData(d, 0, 0);
-      X.portraits[op] = { c, grey };
-      scene.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-    }
-    X.renderer.setRenderTarget(prev.rt); X.renderer.setClearColor(prev.col, prev.a); rt.dispose();
-    return X.portraits;
+    const big = document.createElement('canvas'); big.width = big.height = PSS; const bg = big.getContext('2d'), img = bg.createImageData(PSS, PSS);
+    return { rt, scene, cam, buf, rim, big, bg, img };
   }
+  // one operative's portrait a call: the frames make them one at a time once the game is up, so the page opens sooner
+  // (making all eleven at once held the start up by a couple of seconds). False once they are all made.
+  function portraitStep() {
+    if (!X || !X.renderer) return false; if (!X.portraits) X.portraits = {};
+    const op = Object.keys(OPS).find(k => !X.portraits[k]);
+    if (!op) { if (X.pst) { X.pst.rt.dispose(); X.pst = null; } return false; }
+    const T = X.pst || (X.pst = portraitStudio()), { rt, scene, cam, buf, rim, bg, img, big } = T, R = X.renderer;
+    const prev = { rt: R.getRenderTarget(), col: R.getClearColor(new THREE.Color()).clone(), a: R.getClearAlpha() };
+    const f = fighter({ op, key: 'portrait', name: '' }), G = agentModel(f); X.scene.remove(G); scene.add(G); G.rotation.y = -.32;
+    rim.color.set(OPS[op].col);
+    cam.fov = 27; cam.position.set(.44, 1.72, -1.3); cam.lookAt(.04, 1.58, 0); cam.updateProjectionMatrix();
+    R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam);
+    R.readRenderTargetPixels(rt, 0, 0, PSS, PSS, buf);
+    R.setRenderTarget(prev.rt); R.setClearColor(prev.col, prev.a);
+    for (let y = 0; y < PSS; y++) img.data.set(buf.subarray((PSS - 1 - y) * PSS * 4, (PSS - y) * PSS * 4), y * PSS * 4);   // the target is bottom-up
+    bg.putImageData(img, 0, 0);
+    const c = document.createElement('canvas'); c.width = c.height = PORTRAIT; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, PORTRAIT, PORTRAIT);
+    const grey = document.createElement('canvas'); grey.width = grey.height = PORTRAIT; const gg = grey.getContext('2d'); gg.drawImage(c, 0, 0); const dd = gg.getImageData(0, 0, PORTRAIT, PORTRAIT);
+    for (let i = 0; i < dd.data.length; i += 4) { const l = (dd.data[i] * .3 + dd.data[i + 1] * .55 + dd.data[i + 2] * .15) * .62; dd.data[i] = dd.data[i + 1] = dd.data[i + 2] = l; } gg.putImageData(dd, 0, 0);
+    X.portraits[op] = { c, grey };
+    scene.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    return true;
+  }
+  function buildPortraits() { while (portraitStep()) {} return X.portraits; }
   // an operative's tile: their colour behind them, the portrait framed tight, a bar along the bottom; grey and struck
   // through when they are down. o: { dead, on (selected), hot (under the pointer), bar (the bar's colour), r (corner) }
   function portraitTile(g, op, x, y, w, h, o = {}) {
-    const O = OPS[op] || OPS.vex, P = X && ready ? (X.portraits || buildPortraits())[op] : null, r = o.r == null ? 5 : o.r, dead = !!o.dead;
+    const O = OPS[op] || OPS.vex, P = X && ready && X.portraits ? X.portraits[op] : null, r = o.r == null ? 5 : o.r, dead = !!o.dead;
     g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.clip();
     // backdrop: dark, a wash of their colour from the bottom, fine diagonal lines
     g.fillStyle = dead ? '#0b0d11' : '#0e1218'; g.fillRect(x, y, w, h);
@@ -6262,7 +6271,9 @@ const GAME = {
     if (!iconQ) { iconQ = []; try { for (const k of Object.keys(GUNS)) if (!GUNS[k].melee) iconQ.push([k, null]);
       for (const id of dailyStore()) { const sk = skinOfId(id); if (sk) iconQ.push([sk.k, id]); }
       for (const gk of SKIN_GUNS) iconQ.push([gk, STATS.equip[gk] || null]); for (const id of STATS.skins) { const sk = skinOfId(id); if (sk) iconQ.push([sk.k, id]); } } catch (e) { iconQ = []; } }
-    if ((iconT -= dt) > 0) return; iconT = .12;
+    // (after the portraits, not in the first seconds, and only while frames are quick: each picture costs a stall)
+    if (!X.portraitsDone || performance.now() - (X.builtAt || 0) < 3000 || dt > .07) return;
+    if ((iconT -= dt) > 0) return; iconT = .2;
     if (iconQ.length) { const [k, id] = iconQ.shift(); gunIcon(k, id, true); return; }
     // then the locker's turntable, drawn once out of sight (this frame's own picture covers it), so its lighting is ready
     if (!X.gsWarm && screen === 'menu' && UI.panel === 'home') { X.gsWarm = 1; const was = UI.panel, wv = SH.lview; UI.panel = 'locker'; SH.lview = 'gun'; try { renderGunShow(0); } catch (e) {} UI.panel = was; SH.lview = wv; }
@@ -8025,7 +8036,7 @@ const GAME = {
     return K[K.length - 1].slice(1);
   }
   function renderFrame(dt) {
-    if (!X || !ready) return; const cam = X.camera; X.t += dt; X.frameN = (X.frameN || 0) + 1; iconsAhead(dt); audioFrame(); tunePixels(dt); skinTick(dt); if (X.seaT) { X.seaT.offset.x = X.t * .003; X.seaT.offset.y = X.t * .0016; } mechFrame(dt);
+    if (!X || !ready) return; const cam = X.camera; X.t += dt; X.frameN = (X.frameN || 0) + 1; if (!X.portraitsDone && X.frameN > 1) { try { if (!portraitStep()) X.portraitsDone = 1; } catch (e) { X.portraitsDone = 1; console.warn(e); } } iconsAhead(dt); audioFrame(); tunePixels(dt); skinTick(dt); if (X.seaT) { X.seaT.offset.x = X.t * .003; X.seaT.offset.y = X.t * .0016; } mechFrame(dt);
     const live = M && (screen === 'play' || (screen === 'over' && posed)) && !loadingNow();
     if (!live) {   // behind the menus: a slow flight round the site
       if (screen === 'over' && M && M.prog && !(M.overStage | 0) && heroWork()) return;   // (93-after: the line-up's pictures, one a frame)

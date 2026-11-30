@@ -593,7 +593,9 @@
     if (!iconQ) { iconQ = []; try { for (const k of Object.keys(GUNS)) if (!GUNS[k].melee) iconQ.push([k, null]);
       for (const id of dailyStore()) { const sk = skinOfId(id); if (sk) iconQ.push([sk.k, id]); }
       for (const gk of SKIN_GUNS) iconQ.push([gk, STATS.equip[gk] || null]); for (const id of STATS.skins) { const sk = skinOfId(id); if (sk) iconQ.push([sk.k, id]); } } catch (e) { iconQ = []; } }
-    if ((iconT -= dt) > 0) return; iconT = .12;
+    // (after the portraits, not in the first seconds, and only while frames are quick: each picture costs a stall)
+    if (!X.portraitsDone || performance.now() - (X.builtAt || 0) < 3000 || dt > .07) return;
+    if ((iconT -= dt) > 0) return; iconT = .2;
     if (iconQ.length) { const [k, id] = iconQ.shift(); gunIcon(k, id, true); return; }
     // then the locker's turntable, drawn once out of sight (this frame's own picture covers it), so its lighting is ready
     if (!X.gsWarm && screen === 'menu' && UI.panel === 'home') { X.gsWarm = 1; const was = UI.panel, wv = SH.lview; UI.panel = 'locker'; SH.lview = 'gun'; try { renderGunShow(0); } catch (e) {} UI.panel = was; SH.lview = wv; }

@@ -2,38 +2,46 @@
      A small studio (key light, a rim light in the operative's colour, a cool fill) renders each model into an offscreen
      target at twice the size and shrinks it, so the edges are smooth. Each portrait also gets a grey copy for a fighter
      who is down. The tiles in the top bar, agent select, the loading screen and the menu all draw these. */
-  const PORTRAIT = 256;
-  function buildPortraits() {
-    if (X.portraits) return X.portraits; X.portraits = {};
-    const S2 = PORTRAIT * 2, rt = new THREE.WebGLRenderTarget(S2, S2, { format: THREE.RGBAFormat }); rt.texture.encoding = THREE.sRGBEncoding;
-    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .05, 20), buf = new Uint8Array(S2 * S2 * 4);
+  const PORTRAIT = 256, PSS = 384;   // drawn at 1.5x and shrunk, for smooth edges
+  // the studio is set up once and kept until the last portrait is made
+  function portraitStudio() {
+    const rt = new THREE.WebGLRenderTarget(PSS, PSS, { format: THREE.RGBAFormat }); rt.texture.encoding = THREE.sRGBEncoding;
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1, .05, 20), buf = new Uint8Array(PSS * PSS * 4);
     scene.add(new THREE.HemisphereLight('#dfe8ff', '#2a2622', .42));
     const key = new THREE.DirectionalLight('#fff1dc', .95); key.position.set(-1.6, 2.4, -2.4); scene.add(key, key.target);
     const rim = new THREE.DirectionalLight('#ffffff', 1.15); rim.position.set(1.8, 2.2, 2.2); scene.add(rim, rim.target);
     const fill = new THREE.DirectionalLight('#9fc4ff', .3); fill.position.set(2.4, 1.2, -1.4); scene.add(fill, fill.target);
-    const big = document.createElement('canvas'); big.width = big.height = S2; const bg = big.getContext('2d'), img = bg.createImageData(S2, S2);
-    const prev = { rt: X.renderer.getRenderTarget(), col: X.renderer.getClearColor(new THREE.Color()).clone(), a: X.renderer.getClearAlpha() };
-    for (const op of Object.keys(OPS)) {
-      const f = fighter({ op, key: 'portrait', name: '' }), G = agentModel(f); X.scene.remove(G); scene.add(G); G.rotation.y = -.32;
-      rim.color.set(OPS[op].col);
-      cam.fov = 27; cam.position.set(.44, 1.72, -1.3); cam.lookAt(.04, 1.58, 0); cam.updateProjectionMatrix();
-      X.renderer.setRenderTarget(rt); X.renderer.setClearColor(0x000000, 0); X.renderer.clear(); X.renderer.render(scene, cam);
-      X.renderer.readRenderTargetPixels(rt, 0, 0, S2, S2, buf);
-      for (let y = 0; y < S2; y++) img.data.set(buf.subarray((S2 - 1 - y) * S2 * 4, (S2 - y) * S2 * 4), y * S2 * 4);   // the target is bottom-up
-      bg.putImageData(img, 0, 0);
-      const c = document.createElement('canvas'); c.width = c.height = PORTRAIT; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, PORTRAIT, PORTRAIT);
-      const grey = document.createElement('canvas'); grey.width = grey.height = PORTRAIT; const gg = grey.getContext('2d'); gg.drawImage(c, 0, 0); const d = gg.getImageData(0, 0, PORTRAIT, PORTRAIT);
-      for (let i = 0; i < d.data.length; i += 4) { const l = (d.data[i] * .3 + d.data[i + 1] * .55 + d.data[i + 2] * .15) * .62; d.data[i] = d.data[i + 1] = d.data[i + 2] = l; } gg.putImageData(d, 0, 0);
-      X.portraits[op] = { c, grey };
-      scene.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-    }
-    X.renderer.setRenderTarget(prev.rt); X.renderer.setClearColor(prev.col, prev.a); rt.dispose();
-    return X.portraits;
+    const big = document.createElement('canvas'); big.width = big.height = PSS; const bg = big.getContext('2d'), img = bg.createImageData(PSS, PSS);
+    return { rt, scene, cam, buf, rim, big, bg, img };
   }
+  // one operative's portrait a call: the frames make them one at a time once the game is up, so the page opens sooner
+  // (making all eleven at once held the start up by a couple of seconds). False once they are all made.
+  function portraitStep() {
+    if (!X || !X.renderer) return false; if (!X.portraits) X.portraits = {};
+    const op = Object.keys(OPS).find(k => !X.portraits[k]);
+    if (!op) { if (X.pst) { X.pst.rt.dispose(); X.pst = null; } return false; }
+    const T = X.pst || (X.pst = portraitStudio()), { rt, scene, cam, buf, rim, bg, img, big } = T, R = X.renderer;
+    const prev = { rt: R.getRenderTarget(), col: R.getClearColor(new THREE.Color()).clone(), a: R.getClearAlpha() };
+    const f = fighter({ op, key: 'portrait', name: '' }), G = agentModel(f); X.scene.remove(G); scene.add(G); G.rotation.y = -.32;
+    rim.color.set(OPS[op].col);
+    cam.fov = 27; cam.position.set(.44, 1.72, -1.3); cam.lookAt(.04, 1.58, 0); cam.updateProjectionMatrix();
+    R.setRenderTarget(rt); R.setClearColor(0x000000, 0); R.clear(); R.render(scene, cam);
+    R.readRenderTargetPixels(rt, 0, 0, PSS, PSS, buf);
+    R.setRenderTarget(prev.rt); R.setClearColor(prev.col, prev.a);
+    for (let y = 0; y < PSS; y++) img.data.set(buf.subarray((PSS - 1 - y) * PSS * 4, (PSS - y) * PSS * 4), y * PSS * 4);   // the target is bottom-up
+    bg.putImageData(img, 0, 0);
+    const c = document.createElement('canvas'); c.width = c.height = PORTRAIT; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(big, 0, 0, PORTRAIT, PORTRAIT);
+    const grey = document.createElement('canvas'); grey.width = grey.height = PORTRAIT; const gg = grey.getContext('2d'); gg.drawImage(c, 0, 0); const dd = gg.getImageData(0, 0, PORTRAIT, PORTRAIT);
+    for (let i = 0; i < dd.data.length; i += 4) { const l = (dd.data[i] * .3 + dd.data[i + 1] * .55 + dd.data[i + 2] * .15) * .62; dd.data[i] = dd.data[i + 1] = dd.data[i + 2] = l; } gg.putImageData(dd, 0, 0);
+    X.portraits[op] = { c, grey };
+    scene.remove(G); G.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    return true;
+  }
+  function buildPortraits() { while (portraitStep()) {} return X.portraits; }
   // an operative's tile: their colour behind them, the portrait framed tight, a bar along the bottom; grey and struck
   // through when they are down. o: { dead, on (selected), hot (under the pointer), bar (the bar's colour), r (corner) }
   function portraitTile(g, op, x, y, w, h, o = {}) {
-    const O = OPS[op] || OPS.vex, P = X && ready ? (X.portraits || buildPortraits())[op] : null, r = o.r == null ? 5 : o.r, dead = !!o.dead;
+    const O = OPS[op] || OPS.vex, P = X && ready && X.portraits ? X.portraits[op] : null, r = o.r == null ? 5 : o.r, dead = !!o.dead;
     g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.clip();
     // backdrop: dark, a wash of their colour from the bottom, fine diagonal lines
     g.fillStyle = dead ? '#0b0d11' : '#0e1218'; g.fillRect(x, y, w, h);
