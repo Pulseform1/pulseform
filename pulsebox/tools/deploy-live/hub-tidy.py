@@ -23,16 +23,17 @@ r('    <div id="trendTop"></div>\n    <section class="actions" id="actions" aria
 r('    <div id="shelves"></div>\n',
   '    <div id="trendTop"></div>\n'
   '    <section class="extras" id="extras" aria-label="Challenges and more">'
-  '<button class="xcard lb" type="button" id="xLb"><span class="xi" aria-hidden="true">🏆</span><span><b>Leaderboard</b><small>Top 100 players. Where do you rank?</small></span></button>'
+  '<div class="xcard lb xlb" id="xLb" role="button" tabindex="0" aria-label="Leaderboard: see the top 100"><div class="xh"><span class="xi" aria-hidden="true">🏆</span><span><b>Leaderboard</b><small>The top 10 right now. Where do you rank?</small></span><span class="xgo">Top 100 ›</span></div><div class="xlb-list" id="xLbList"><div class="r dim">Loading the board…</div></div></div>'
   '<button class="xcard el" type="button" id="xEl"><span class="xi" aria-hidden="true">👑</span><span><b>Elite games</b><small>Exclusive games, coming soon</small></span></button></section>\n'
   '    <section class="actions" id="actions" aria-label="Find a game fast"></section>\n'
   '    <div id="shelves"></div>\n')
-r('    <section class="site-stats" id="siteStats"', '    <details class="more-info"><summary>About Pulsebox and live stats</summary>\n    <section class="site-stats" id="siteStats"')
-i = s.index('<section class="learning-intro"'); j = s.index('</section>', i) + len('</section>'); s = s[:j] + '\n    </details>' + s[j:]
+i = s.index('    <section class="site-stats" id="siteStats"'); j = s.index('</section>', s.index('<section class="learning-intro"')) + len('</section>\n')
+about = s[i:j]; s = s[:i] + s[j:]
+r('  <main id="home" class="home">\n', '  <main id="home" class="home">\n    <details class="more-info" id="moreInfo"><summary>About Pulsebox and live stats</summary>\n' + about + '    </details>\n')
 
 # ---- the daily challenge card goes in the slim row; topic pages hide the row
 r("    top.prepend(card);\n    const d = today(), id = dailyGame(d)", "    ($('extras') || top).prepend(card);\n    const d = today(), id = dailyGame(d)")
-r("$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm;", "$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm; $('extras').hidden = !!tm;")
+r("$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm;", "$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm; $('extras').hidden = !!tm; $('moreInfo').hidden = !!tm;")
 
 # ---- chips: every topic, each opening its page
 a = s.index('function renderChips() {'); b = s.index('function shelf(id, title, games, soon, o = {}) {')
@@ -56,9 +57,13 @@ r("  MOOD_ORDER.forEach((k, n) => {\n    const list = moodList(k); if (list.leng
 r("    if (n === 1 && fresh0.length >= 3) box.append(spotlight('shelf-spot', recent.length ? '🎯 You haven\\'t played these yet' : '🎯 Start with these', fresh0));\n",
   "    if (n === 0 && fresh.length) box.append(spotlight('shelf-new', '🎬 New game trailers', fresh, { pill: addedLabel }));\n")
 
+# ---- the leaderboard card is painted with the board
+r("        <button class=\"lb-go\" type=\"button\" tabindex=\"-1\">See the top 100</button></div>`; };",
+  "        <button class=\"lb-go\" type=\"button\" tabindex=\"-1\">See the top 100</button></div>`;\n      const xl = $('xLbList'), t10 = (B && B.top || []).slice(0, 10); if (xl) xl.innerHTML = t10.length ? t10.map(p => `<div class=\"r${p.rank <= 3 ? ' top' : ''}\"><span class=\"m\">${medal(p.rank)}</span><span class=\"lvt\">${p.level}</span><span class=\"n\">${esc(p.name)}</span><span class=\"s\">${num(p.score)}</span></div>`).join('') : '<div class=\"r dim\">Be the first on the board</div>'; };")
+
 # ---- the slim cards' clicks
 r("function renderHome() { renderFinder();",
-  "{ const lb = $('xLb'), el = $('xEl'); if (lb) lb.addEventListener('click', () => go('#leaderboard')); if (el) el.addEventListener('click', () => go('#elite')); }\nfunction renderHome() { renderFinder();")
+  "{ const lb = $('xLb'), el = $('xEl'); if (lb) { lb.addEventListener('click', () => go('#leaderboard')); lb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go('#leaderboard'); } }); } if (el) el.addEventListener('click', () => go('#elite')); }\nfunction renderHome() { renderFinder();")
 
 # ---- the bottom bar's Search goes to the search box at the top; while searching, the slim cards and actions step aside
 r("$('finder').scrollIntoView({ block: 'start' }); $('q2').focus();", "$('q2').closest('label').scrollIntoView({ block: 'center' }); $('q2').focus();")
@@ -74,7 +79,17 @@ css = '''
   @media (max-width: 760px) { .chips { flex-wrap: nowrap !important; } }
   .chips::-webkit-scrollbar { display: none; }
   .chips .jc { flex: 0 0 auto; }
-  .extras { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 26px 0 14px; align-items: stretch; }
+  .extras { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: 'daily lb' 'el lb'; gap: 12px; margin: 26px 0 14px; align-items: stretch; }
+  .extras .daily-card { grid-area: daily; } #xLb { grid-area: lb; } #xEl { grid-area: el; }
+  .xlb { flex-direction: column; align-items: stretch; gap: 10px; }
+  .xlb .xh { display: flex; align-items: center; gap: 12px; } .xlb .xh > span:nth-child(2) { flex: 1; min-width: 0; }
+  .xlb .xgo { flex: none; font-family: var(--display); font-weight: 800; font-size: 14px; color: #1a1406; background: #ffd65a; border-radius: 999px; padding: 6px 14px; }
+  .xlb-list { display: grid; grid-template-rows: repeat(5, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: 10px; row-gap: 6px; }
+  .xlb-list .r { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 5px 9px; border-radius: 10px; background: rgba(0,0,0,.32); box-shadow: 0 0 0 1px rgba(255,214,90,.14) inset; font-weight: 800; font-size: 13px; }
+  .xlb-list .r.top { box-shadow: 0 0 0 1px rgba(255,214,90,.4) inset; } .xlb-list .r.dim { color: var(--muted); grid-row: 1; }
+  .xlb-list .m { width: 22px; text-align: center; flex: none; } .xlb-list .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .xlb-list .s { flex: none; color: #ffd65a; font-family: var(--display); }
+  .xlb-list .lvt { min-width: 24px; height: 22px; font-size: 12px; padding: 0 4px; } .xlb-list .lvt::before { font-size: 7px; }
+  @media (max-width: 560px) { .xlb-list { grid-template-rows: none; grid-auto-flow: row; } .xlb .xgo { padding: 5px 10px; font-size: 13px; } }
   .xcard { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; border: 1px solid rgba(255,255,255,.14); color: var(--text); text-align: left; cursor: pointer; font: inherit; transition: transform .2s ease, filter .2s ease; }
   .xcard:hover { transform: translateY(-2px); filter: brightness(1.1); }
   .xcard .xi { font-size: 32px; line-height: 1; }
@@ -86,10 +101,10 @@ css = '''
   .extras .daily-card .dc-art { width: 64px !important; height: 64px !important; }
   .extras .daily-card h2 { font-size: 22px; margin: 2px 0; } .extras .daily-card p { font-size: 13px; margin: 0 0 8px; }
   .extras .dc-board { display: none; } .extras .dc-lab { font-size: 11px; } .extras .dc-go { padding: 8px 14px; font-size: 14px; } .extras .dc-streak { font-size: 13px; }
-  @media (max-width: 860px) { .extras { grid-template-columns: 1fr 1fr; } .extras .daily-card { grid-column: 1 / -1; } }
+  @media (max-width: 860px) { .extras { grid-template-columns: 1fr; grid-template-areas: 'daily' 'lb' 'el'; } }
   @media (max-width: 420px) { .xcard { padding: 12px; gap: 9px; } .xcard .xi { font-size: 26px; } .xcard b { font-size: 15px; } .xcard small { font-size: 12px; } }
   .actions { margin-bottom: 8px; } .act { padding: 12px 16px !important; }
-  .more-info { margin: 40px 0 10px; border: 1px solid var(--edge); border-radius: 16px; background: var(--panel); }
+  .more-info { margin: 0 0 18px; border: 1px solid var(--edge); border-radius: 16px; background: var(--panel); }
   .more-info > summary { cursor: pointer; padding: 16px 20px; font-family: var(--display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); list-style: none; }
   .more-info > summary::after { content: ' ▾'; } .more-info[open] > summary::after { content: ' ▴'; }
   .more-info > section { margin: 0 16px 16px; }
