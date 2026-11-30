@@ -26,14 +26,15 @@ r('    <div id="shelves"></div>\n',
   '<div class="xcard lb xlb" id="xLb" role="button" tabindex="0" aria-label="Leaderboard: see the top 100"><div class="xh"><span class="xi" aria-hidden="true">🏆</span><span><b>Leaderboard</b><small>The top 10 right now. Where do you rank?</small></span><span class="xgo">Top 100 ›</span></div><div class="xlb-list" id="xLbList"><div class="r dim">Loading the board…</div></div></div>'
   '<button class="xcard el" type="button" id="xEl"><span class="xi" aria-hidden="true">👑</span><span><b>Elite games</b><small>Exclusive games, coming soon</small></span></button></section>\n'
   '    <section class="actions" id="actions" aria-label="Find a game fast"></section>\n'
-  '    <div id="shelves"></div>\n')
+  '    <div id="shelves"></div>\n'
+  '    <section class="week-count" id="weekCount" hidden aria-label="Plays this week"><span class="wc-dot" aria-hidden="true"></span><span class="wc-v" id="wcV">0</span><span class="wc-l">plays this week<small>since Monday</small></span><div class="wc-bars" id="wcBars" aria-hidden="true"></div></section>\n')
 i = s.index('    <section class="site-stats" id="siteStats"'); j = s.index('</section>', s.index('<section class="learning-intro"')) + len('</section>\n')
 about = s[i:j]; s = s[:i] + s[j:]
 r('  <main id="home" class="home">\n', '  <main id="home" class="home">\n    <details class="more-info" id="moreInfo"><summary>About Pulsebox and live stats</summary>\n' + about + '    </details>\n')
 
 # ---- the daily challenge card goes in the slim row; topic pages hide the row
 r("    top.prepend(card);\n    const d = today(), id = dailyGame(d)", "    ($('extras') || top).prepend(card);\n    const d = today(), id = dailyGame(d)")
-r("$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm;", "$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm; $('extras').hidden = !!tm; $('moreInfo').hidden = !!tm;")
+r("$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm;", "$('eliteBand').hidden = !!tm; $('lbBand').hidden = !!tm; $('extras').hidden = !!tm; $('moreInfo').hidden = !!tm; $('weekCount').classList.toggle('off', !!tm);")
 
 # ---- chips: every topic, each opening its page
 a = s.index('function renderChips() {'); b = s.index('function shelf(id, title, games, soon, o = {}) {')
@@ -61,9 +62,12 @@ r("    if (n === 1 && fresh0.length >= 3) box.append(spotlight('shelf-spot', rec
 r("        <button class=\"lb-go\" type=\"button\" tabindex=\"-1\">See the top 100</button></div>`; };",
   "        <button class=\"lb-go\" type=\"button\" tabindex=\"-1\">See the top 100</button></div>`;\n      const xl = $('xLbList'), t10 = (B && B.top || []).slice(0, 10); if (xl) xl.innerHTML = t10.length ? t10.map(p => `<div class=\"r${p.rank <= 3 ? ' top' : ''}\"><span class=\"m\">${medal(p.rank)}</span><span class=\"lvt\">${p.level}</span><span class=\"n\">${esc(p.name)}</span><span class=\"s\">${num(p.score)}</span></div>`).join('') : '<div class=\"r dim\">Be the first on the board</div>'; };")
 
+# ---- the weekly counter: filled with the same numbers as the stats, counting up when it comes into view
+r("  $('siteStats').hidden = false;\n}", "  $('siteStats').hidden = false;\n  weekCounter(week.plays, days);\n}")
+
 # ---- the slim cards' clicks
 r("function renderHome() { renderFinder();",
-  "{ const lb = $('xLb'), el = $('xEl'); if (lb) { lb.addEventListener('click', () => go('#leaderboard')); lb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go('#leaderboard'); } }); } if (el) el.addEventListener('click', () => go('#elite')); }\nfunction renderHome() { renderFinder();")
+  "{ const lb = $('xLb'), el = $('xEl'); if (lb) { lb.addEventListener('click', () => go('#leaderboard')); lb.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go('#leaderboard'); } }); } if (el) el.addEventListener('click', () => go('#elite')); }\nfunction weekCounter(v, days) {\n  const el = $('weekCount'); if (!el) return; el.hidden = false; el.dataset.to = v;\n  const max = Math.max(1, ...days.map(x => x.plays)); $('wcBars').innerHTML = days.map(x => '<i' + (x.future ? ' class=\"later\"' : '') + ' style=\"height:' + (x.future ? 12 : Math.max(12, Math.round(x.plays / max * 100))) + '%\"></i>').join('');\n  const run = () => { const out = $('wcV'), from = +(out.dataset.v || 0), to = +el.dataset.to; out.dataset.v = to; if (from === to) { out.textContent = to.toLocaleString('en-US'); return; } const t0 = performance.now(); (function step(now) { const k = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - k, 3); out.textContent = Math.round(from + (to - from) * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); })(t0); };\n  if (el.dataset.seen) return run();\n  if (!window.IntersectionObserver) { el.dataset.seen = 1; return run(); }\n  if (!el._io) { el._io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { el.dataset.seen = 1; el._io.disconnect(); run(); } }, { threshold: .6 }); el._io.observe(el); }\n}\nfunction renderHome() { renderFinder();")
 
 # ---- the bottom bar's Search goes to the search box at the top; while searching, the slim cards and actions step aside
 r("$('finder').scrollIntoView({ block: 'start' }); $('q2').focus();", "$('q2').closest('label').scrollIntoView({ block: 'center' }); $('q2').focus();")
@@ -104,6 +108,13 @@ css = '''
   @media (max-width: 860px) { .extras { grid-template-columns: 1fr; grid-template-areas: 'daily' 'lb' 'el'; } }
   @media (max-width: 420px) { .xcard { padding: 12px; gap: 9px; } .xcard .xi { font-size: 26px; } .xcard b { font-size: 15px; } .xcard small { font-size: 12px; } }
   .actions { margin-bottom: 8px; } .act { padding: 12px 16px !important; }
+  .week-count { display: flex; align-items: center; justify-content: center; gap: 14px; width: fit-content; max-width: 100%; margin: 30px auto 8px; padding: 12px 22px; border-radius: 999px; background: linear-gradient(135deg, rgba(41,224,255,.16), rgba(41,224,255,.04)); border: 1px solid rgba(41,224,255,.38); box-shadow: 0 0 34px rgba(41,224,255,.12); }
+  .week-count[hidden], .week-count.off { display: none; }
+  .wc-dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: wcPulse 1.6s ease-in-out infinite; } @keyframes wcPulse { 50% { opacity: .35; } }
+  .wc-v { font-family: var(--display); font-weight: 800; font-size: 32px; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+  .wc-l { display: flex; flex-direction: column; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .07em; font-size: 13px; line-height: 1.25; color: var(--cyan); }
+  .wc-l small { font-family: inherit; color: var(--muted); font-size: 11px; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+  .wc-bars { display: flex; align-items: flex-end; gap: 3px; height: 30px; padding-left: 4px; } .wc-bars i { display: block; width: 6px; border-radius: 3px; background: var(--cyan); opacity: .85; } .wc-bars i.later { opacity: .18; }
   .more-info { margin: 0 0 18px; border: 1px solid var(--edge); border-radius: 16px; background: var(--panel); }
   .more-info > summary { cursor: pointer; padding: 16px 20px; font-family: var(--display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); list-style: none; }
   .more-info > summary::after { content: ' ▾'; } .more-info[open] > summary::after { content: ' ▴'; }
