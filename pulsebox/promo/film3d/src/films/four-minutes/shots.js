@@ -121,7 +121,7 @@ export function makeShots(renderer, tl) {
       classScene(t, lt, s); const tag = wordT("n07", /^again/i) - s.t0, cheat = wordT("n07", /^cheated/i) - s.t0;
       const k2 = clamp((lt - tag) / 3); doc(lt < tag ? 0 : 500 * clamp(k2), lt < tag ? 240 : 240 - 160 * clamp(k2));
       const k = ease(clamp(lt / s.dur)); aim(C.camera, V(lerp(0.5, 0.35, k), lerp(2.0, 1.9, k), lerp(1.9, 1.2, k)), V(0, 1.0, -2.2), 50); hand(C.camera, 0.004, t);
-      return { set: C, fx: { vignette: 0.4 }, state: { slams: [{ text: "CHEATED?", t: s.t0 + cheat, until: s.t0 + tag - 0.1, color: "#ff6a7a", y: 520, px: 140 }, { text: "AGAIN. LIVE.", t: s.t0 + tag, until: s.t0 + s.L("e01") - 0.2, color: "#5ee08a", y: 520, px: 130 }] } };
+      return { set: C, fx: { vignette: 0.4 }, state: { slams: [{ text: "CHEATED?", t: s.t0 + cheat, until: s.t0 + tag - 0.1, color: "#ff6a7a", y: 520, px: 140 }, { text: "AGAIN. LIVE.", t: s.t0 + tag, until: s.t0 + s.L("e01") - 0.2, color: "#ffe14a", y: 520, px: 130 }] } };
     },
     "cta"(lt, s, t) {
       const L = s.L("n09"), pop = clamp((lt - L) / 0.35) * clamp((L + 0.7 - lt) / 0.35);
