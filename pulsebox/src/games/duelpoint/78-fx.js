@@ -132,7 +132,7 @@
   on('boom', (x, z) => { if (X && ready) { X.boom.position.set(x, .5, z); X.boom.visible = true; X.boomT = .7; X.shake = .5; X.flashL.position.set(x, 2, z); X.flashL.intensity = 30; } });
   on('round', () => { if (X && ready) for (const m of X.marks) m.visible = false; });
   // a skin with a kill effect plays it on the rival it finishes
-  on('kill', (v, by, head, wk) => { if (!X || !ready || !by || v === by) return; const sk = skinOfId(skinFor(by, wk)); if (sk) killFx(v, sk.line); });
+  on('kill', (v, by, head, wk) => { if (!X || !ready || !by || v === by) return; const sk = skinOfId(skinFor(by, wk)); if (sk && !(FINALE[sk.line] && by.team !== v.team && isFinalKill(v) && finisher(v, sk.line))) killFx(v, sk.line); });   // (the kill that ends the round plays the line's finisher, 79-finish)
   on('land', f => { if (X && M && f === me()) X.dip = .09; });
   /* ---- abilities: your off hand comes into view and does the thing, in your operative's colours. Each ability is one of a
      few gestures: throw (up with a glowing charge, wound back, flung down the view), place (down to the floor ahead, set
@@ -378,7 +378,7 @@
     X.charge.visible = !!M.planted && !(M.phase === 'end' && M.last && M.last.why === 'boom');
     if (M.planted) { const C = M.planted, lit = !M.defused && C.beep > Math.max(.06, cl(C.t / 12, .12, 1) - .08); X.charge.position.set(C.x, C.y, C.z); X.chargePL.position.set(C.x, C.y + .7, C.z); X.chargeLamp.material.color.set(M.defused ? YOU : lit ? WARN : '#401018'); X.chargePL.intensity = lit && X.charge.visible ? 2.4 : 0; }
     else X.chargePL.intensity = 0;
-    kitFx(dt); kitFx2(dt); stepKillFx(dt); animKit(X.viewGun, dt); lootFx(dt);
+    kitFx(dt); kitFx2(dt); stepKillFx(dt); stepFinisher(dt); animKit(X.viewGun, dt); lootFx(dt);
     const fl = M.flares[0]; X.flareBall.visible = !!fl; if (fl) X.flareBall.position.set(fl.x, fl.y, fl.z);
     // tracers, sparks, lights fading
     for (const t of X.tracers) { const u = t.userData; if (!u.live) continue; u.age += dt;
