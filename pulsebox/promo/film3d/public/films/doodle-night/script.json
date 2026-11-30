@@ -97,14 +97,14 @@
    "id": "n06",
    "who": "N",
    "shot": "last",
-   "text": "Last round. Tie game. Maya's word was... Jay.",
-   "cap": "Last round. *Tie game.* Maya's word was... *Jay.*",
+   "text": "Last round. Tie game. And Maya's word was Jay.",
+   "cap": "Last round. *Tie game.* And Maya's word was *Jay.*",
    "gap": 0.8,
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.363,
-   "dia": "Last round. Tie game. Maya's word was... Jay. Jay."
+   "dur": 2.896,
+   "dia": "Last round. Tie game. And Maya's word was Jay. Jay."
   },
   {
    "id": "n07",
