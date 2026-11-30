@@ -258,16 +258,16 @@
   const GB = { col: '#ffd04a', c2: '#3affd0' };
   // the stone: basalt with a grain at three sizes worked into its colour, weathered sea-green in patches, a faint gold light
   // at its edges (the noise runs on the shape's own coordinates, so it stays put on the gun)
-  const gbStone = () => lineMat('glyphbound', 'st5', () => { const m = fstd({ color: flc('#5a5c64'), metalness: .04, roughness: .9, flatShading: true, ei: .9 }), e = flc(GB.col).multiplyScalar(.12);
+  const gbStone = () => lineMat('glyphbound', 'st6', () => { const m = fstd({ color: flc('#2e6a55'), metalness: .06, roughness: .62, flatShading: true, ei: 1.1 }), e = flc(GB.col).multiplyScalar(.24);
     m.onBeforeCompile = sh => { sh.uniforms.uEdge = { value: e };
       sh.vertexShader = 'varying vec3 vSP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSP = position;');
       sh.fragmentShader = 'uniform vec3 uEdge;\nvarying vec3 vSP;\nfloat sH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }\nfloat sN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(sH(i), sH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sH(i + vec3(0.0, 1.0, 0.0)), sH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(sH(i + vec3(0.0, 0.0, 1.0)), sH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sH(i + vec3(0.0, 1.0, 1.0)), sH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }\n' + sh.fragmentShader
-        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float sg = sN(vSP * 160.0) * .5 + sN(vSP * 480.0) * .3 + sN(vSP * 45.0) * .2, sw = smoothstep(.62, .8, sN(vSP * 70.0 + 7.3));\n  vec4 diffuseColor = vec4( diffuse * (.66 + .58 * sg) * mix(vec3(1.0), vec3(.7, .9, .8), sw * .6), opacity );')
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'float sg = sN(vSP * 160.0) * .5 + sN(vSP * 480.0) * .3 + sN(vSP * 45.0) * .2, sw = smoothstep(.58, .8, sN(vSP * 70.0 + 7.3)), vr = 1.0 - abs(sN(vSP * 52.0 + 2.7) * 2.0 - 1.0), vn = smoothstep(.978, .996, vr);\n  vec4 diffuseColor = vec4( mix(diffuse * (.55 + .7 * sg) * mix(vec3(1.0), vec3(1.35, 1.3, 1.0), sw * .55), vec3(1.0, .6, .14), vn * .75), opacity );')
         .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.0);\n  gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
-    m.customProgramCacheKey = () => 'gbstone5'; return m; }, () => new THREE.MeshLambertMaterial({ color: flc('#4a4c54'), flatShading: true }));
+    m.customProgramCacheKey = () => 'gbstone6'; return m; }, () => new THREE.MeshLambertMaterial({ color: flc('#326e5a'), flatShading: true }));
   // runes in a row from z0 to z1 at height y (k seeds the script), cell w by h
   const gbRow = (k, z0, z1, y, w, h, sw, out = []) => { const n = Math.max(1, Math.floor((z1 - z0) / (w * 1.7))), d = (z1 - z0) / n; for (let i = 0; i < n; i++) pRune(k + i * 7.3, z0 + d * (i + .5), y, w, h, sw, out); return out; };
-  const gbGold = () => lineMat('glyphbound', 'au4', () => fstd({ color: flc('#c99a3a'), metalness: 1, roughness: .3, ei: 1.4 }), () => new THREE.MeshLambertMaterial({ color: flc('#b88d3a'), emissive: flc('#2a1e08') }));
+  const gbGold = () => lineMat('glyphbound', 'au5', () => fstd({ color: flc('#ffc94a'), metalness: 1, roughness: .2, ei: 1.8 }), () => new THREE.MeshLambertMaterial({ color: flc('#f0bc4a'), emissive: flc('#4a3208') }));   // (polished, warm)
   // a ring of rune tablets turning round (0, 0) in its own plane, radius r, standing like a circle of stones: each faces
   // outward, tw wide, th tall along the ring's axis; stone tablets and their glowing glyphs, two draws
   const gbRing = (n, r, tw, th, stone, glow) => { const S2 = [], G2 = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1);
