@@ -21,9 +21,9 @@ function outlined(g, text, x, y, px, fill, stroke = "#1a1a2a", lw = px * 0.14) {
 const WORD = "ONOMATOPOEIA", CHUNKS = [["ONO", "#ff8a3a"], ["MATO", "#4fa8ff"], ["POEIA", "#5ee08a"]];
 const chunkCol = (i) => (i < 3 ? CHUNKS[0][1] : i < 7 ? CHUNKS[1][1] : CHUNKS[2][1]);
 // a row of letter tiles: n shown (with pop), colored by chunk
-function tiles(g, word, n, y, { size = 78, gapAfter = [], cols = null, pop = 0 } = {}) {
+function tiles(g, word, n, y, { size = 78, gapAfter = [], cols = null, pop = null } = {}) {
   const gaps = gapAfter.length * size * 0.35, w = word.length * size * 1.02 + gaps; let x = W / 2 - w / 2;
-  for (let i = 0; i < word.length; i++) { if (i < n) { const k = i === Math.floor(n) - 1 ? back(clamp(pop)) : 1; g.save(); g.translate(x + size / 2, y); g.scale(k, k); g.fillStyle = cols ? cols(i) : "#ffe14a"; rr(g, -size / 2, -size / 2, size, size, size * 0.18); g.fill(); g.strokeStyle = "#1a1a2a"; g.lineWidth = size * 0.07; g.stroke(); g.font = LG(size * 0.72); g.textAlign = "center"; g.fillStyle = "#1a1a2a"; g.fillText(word[i], 0, size * 0.26); g.restore(); }
+  for (let i = 0; i < word.length; i++) { if (i < n) { const k = pop != null && n < word.length && i === Math.floor(n) - 1 ? back(clamp(pop)) : 1; g.save(); g.translate(x + size / 2, y); g.scale(k, k); g.fillStyle = cols ? cols(i) : "#ffe14a"; rr(g, -size / 2, -size / 2, size, size, size * 0.18); g.fill(); g.strokeStyle = "#1a1a2a"; g.lineWidth = size * 0.07; g.stroke(); g.font = LG(size * 0.72); g.textAlign = "center"; g.fillStyle = "#1a1a2a"; g.fillText(word[i], 0, size * 0.26); g.restore(); }
     else { g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(x + size * 0.12, y + size * 0.4, size * 0.76, size * 0.08); }
     x += size * 1.02 + (gapAfter.includes(i) ? size * 0.35 : 0); }
 }
