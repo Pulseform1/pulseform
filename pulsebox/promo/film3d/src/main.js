@@ -62,6 +62,7 @@ async function boot() {
       g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; g.drawImage(glCanvas, d, 0); g.drawImage(glCanvas, -d, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
     } else g.drawImage(glCanvas, 0, 0);
     if (!window.noOverlay) drawOverlay(g, tl, time, r.fx || {}, r.state || {});
+    else if (r.state?.draw) { g.save(); r.state.draw(g, time); g.restore(); }
   }
 
   // encode frames [from, to) into an MP4 (timestamps start at 0, first frame is a keyframe)
