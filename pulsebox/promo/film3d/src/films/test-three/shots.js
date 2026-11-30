@@ -90,7 +90,7 @@ export function makeShots(renderer, tl) {
       const bump = !f2 && lt > half - 0.35; behind.position.x = -6.0 - (bump ? Math.min(0.15, (lt - half + 0.35) * 2) : 0);
       top(clamp(lt / s.dur), t); if (bump) D.camera.position.x += Math.sin(lt * 70) * 0.06 * clamp(1 - (lt - half + 0.35) * 3);
       const t1 = s.t0 + half - 0.3, t2 = s.t0 + s.dur - 0.45;
-      return { set: D, fx: { vignette: 0.4, red: bump ? clamp(1 - (lt - half + 0.35) * 3) * 0.25 : 0 }, state: { draw: (g) => { if (lt > half - 0.3 && lt < half) stamp(g, "TEST 1: FAIL", W / 2, 560, (lt - half + 0.3) / 0.25, "#ff3a4a"); if (lt > s.dur - 0.45) stamp(g, "TEST 2: FAIL", W / 2, 560, (lt - s.dur + 0.45) / 0.25, "#ff3a4a"); void t1; void t2; } } };
+      return { set: D, fx: { vignette: 0.4, red: bump ? clamp(1 - (lt - half + 0.35) * 3) * 0.25 : 0 }, state: { draw: (g) => { if (lt > half - 0.3 && lt < half) stamp(g, "TEST 1: FAIL", W / 2, 560, (lt - half + 0.3) / 0.25, "#ff3a4a", -0.15, 96); if (lt > s.dur - 0.45) stamp(g, "TEST 2: FAIL", W / 2, 560, (lt - s.dur + 0.45) / 0.25, "#ff3a4a", -0.15, 96); void t1; void t2; } } };
     },
     "days"(lt, s, t) {   // the calendar: Friday circled, the days crossed off
       const tf = wordT("n01", /^friday/i) - s.t0, t4 = wordT("n01", /^four/i) - s.t0;
