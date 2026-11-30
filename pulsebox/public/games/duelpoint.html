@@ -7300,7 +7300,7 @@ const GAME = {
      of the way back, with a fracture step, rising to the prow: a point that juts past the muzzle, under the bore */
   function vlKeel(K, VM, zb, zf, o) {
     const L = zb - zf, d = o.depth, sink = o.sink || .0025, n = Math.max(8, Math.round(L / .012)), top = [];
-    for (let i = 0; i <= n; i++) { const z = lp(zb, zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(o.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025)]); }
+    for (let i = 0; i <= n; i++) { const z = lp(zb, zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(o.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025, o.yCap == null ? 9 : o.yCap)]); }
     const yAt = z => { for (let i = 0; i < n; i++) { const a = top[i], b = top[i + 1]; if (z <= a[0] && z >= b[0]) return lp(a[1], b[1], (a[0] - z) / (a[0] - b[0] || 1)); } return top[n][1]; };
     const yD = Math.min(yAt(zb), yAt(lp(zf, zb, .7))) - d, lo = (z, y) => [z, Math.min(y, yAt(z) - d * .32)], yP = o.prow ? o.yP : yAt(zf) - d * .4;
     const P = top.slice(); if (o.prow) P.push([zf - o.prow, yP]);
@@ -7352,7 +7352,7 @@ const GAME = {
       slab([[z1 - .024, lp(yb1, yt, .78)], [z1 + .022, lp(yb1, yt, .6)], [z1 + .003, lp(yb1, yt, .34)], [z1 - .024, lp(yb1, yt, .3)]], .017, { part: F.part });
       vlFins(K, VM, F, K.at(F, .04), K.at(F, .36), .0065, by - .002, F.part);
       // and the frame grows a keel of its own under the dust cover, where no light is fitted
-      const zb = -.094, zf = R.z0 - .001; if (!K.accBelow.some(b => b.max.z > zf - .02 && b.min.z < zb)) vlKeel(K, VM, zb, zf, { Q: R, depth: .024, w: .0065, prow: .012, yP: K.bot(R, zf) - .004, sink: .003 });
+      const U = fUnder(K); if (U) vlKeel(K, VM, U.zb, U.zf, { Q: R, depth: .024, w: .0065, prow: .012, yP: U.yP, sink: .003, yCap: U.yCap });
     }
     if (R) {
       // the receiver: a wedge, swept forward along the top, the back cut away at an angle
@@ -7446,12 +7446,14 @@ const GAME = {
       for (const b of K.accBelow) if (b.max.z > zf && b.min.z < zb) { if (zb - b.max.z > b.min.z - zf) zf = b.max.z + .008; else zb = b.min.z - .008; }
       return zb - zf > .08 ? { Q: F, zb, zf, prow: zf < K.tip + .01, d: cl((zb - zf) * .13, .022, .052), yP } : null; }
     if (fam === 'rev' || fam === 'stub') { const zb = fam === 'stub' ? Math.min(A.sup[2] - .062, F.z1 - .02) : F.z1 - .004; return { Q: F, zb, zf: K.tip + .004, prow: true, part: F.part, d: cl((zb - K.tip) * .15, .02, .034), yP }; }
-    if (fam === 'pistol') { const zb = -.094, zf = R.z0 - .001; return K.accBelow.some(b => b.max.z > zf - .02 && b.min.z < zb) ? null : { Q: R, zb, zf, prow: true, d: .024, sink: .003, yP: K.bot(R, zf) - .004, pistol: true }; }
+    if (fam === 'pistol') {   // (under the dust cover: a bare rail is no bar, a piece hangs from its underside; a light on it is)
+      const zb = -.094, zf = R.z0 - .001, near = K.accBelow.filter(b => b.max.z > zf - .02 && b.min.z < zb), rail = near.filter(b => b.max.y > -.007), ry = rail.length ? Math.min(...rail.map(b => b.min.y)) : null;
+      return near.some(b => !rail.includes(b) && (ry == null || b.min.y < ry - .002)) ? null : { Q: R, zb, zf, prow: true, d: .024, sink: .003, yCap: ry == null ? null : ry + .002, yP: (ry == null ? K.bot(R, zf) : ry) - .004, pistol: true }; }
     return null;
   }
   function fUnderTop(K, U) {
     const n = Math.max(8, Math.round((U.zb - U.zf) / .012)), top = [], sink = U.sink || .0025;
-    for (let i = 0; i <= n; i++) { const z = lp(U.zb, U.zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(U.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025)]); }
+    for (let i = 0; i <= n; i++) { const z = lp(U.zb, U.zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(U.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025, U.yCap == null ? 9 : U.yCap)]); }
     const yAt = z => { if (z >= top[0][0]) return top[0][1]; for (let i = 0; i < n; i++) { const a = top[i], b = top[i + 1]; if (z <= a[0] && z >= b[0]) return lp(a[1], b[1], (a[0] - z) / (a[0] - b[0] || 1)); } return top[n][1]; };
     return { top, yAt };
   }
@@ -7556,6 +7558,209 @@ const GAME = {
     side([[-.03, .006], ['q', -.11, .013, -.19, .004], ['q', -.11, .009, -.03, .003]], .0072, sun, 0, 0);
     { const s = fStar(12, .034, .017, { alt: .025 }); side(s.map(([a, b]) => [-.012 + a * .55, .001 + b]), .009, gold, 0, .001); H.add(new THREE.CylinderGeometry(.0105, .0105, .0118, 24), sun, 0, .001, -.012, 0, 0, Math.PI / 2); }
     kGrip(H, cer, { wrap: gold }); H.lathe([[.1, .012], [.106, .0145], [.114, .013], [.12, .006]], gold, 0, 0, 18);
+  } };
+
+  /* ---------- ABYSS (Mythic) ----------
+     Theme: something from the bottom of a trench that learned to hunt. Patient, hungry, cold.
+     Materials: wet black chitin (a red light at its edges), old bone, a red glow that breathes.
+     Shape language: jaws and teeth, hooks, bone; organic curves broken by points.
+     The outline: a lionfish's sail of bone spines and chitin web rising off both flanks (up to the sight line, never
+     over it); an angler's lure arching out of the left flank to dangle a red bait beside the muzzle (you see it in first
+     person); a short bone maw under the muzzle, a gap of teeth; a red eye on each flank that opens; a stock of bone that
+     ends in a tail fluke; a hooked claw at the foot of the grip, a fang at the foot of the magazine.
+     The moment: drawn, the eyes open and the glow breathes in; on a reload the eyes narrow, and flare when it seats.
+     Finisher: Undertow, the floor opens and a maw closes on them. */
+  const AB = { col: '#ff1a3a', hot: '#ffb0c0' };
+  const abChitin = () => lineMat('abyss', 'ch3', () => edgeLit(fphys({ color: flc('#0a0608'), roughness: .2, metalness: .25, clearcoat: 1, clearcoatRoughness: .15, ei: 1.3 }), AB.col, .22, 3.4), () => new THREE.MeshLambertMaterial({ color: flc('#120a0c'), emissive: flc('#1a0306') }));
+  const abBone = () => lineMat('abyss', 'bone3', () => fstd({ color: flc('#d8ccb4'), metalness: 0, roughness: .72, ei: .7 }), () => new THREE.MeshLambertMaterial({ color: flc('#cfc3aa') }));
+  const abIron = () => lineMat('abyss', 'iron3', () => fstd({ color: flc('#2a2024'), metalness: .85, roughness: .4, ei: 1.2 }), () => new THREE.MeshLambertMaterial({ color: flc('#2a2024') }));
+  FORMS.abyss = { v2: 1,
+  pal(M2) { const ch = abChitin(), iron = abIron(); Object.assign(M2, { steel: iron, metal: iron, dark: iron, poly: ch, rubber: iron, fin: ch, acc: abBone(), glow: fmat('abyss', 'glowB', () => fsolid(AB.col)) }); if (M2.wood) M2.wood = ch; if (M2.grip) M2.grip = iron; },
+  gun(K) {
+    const { Z, by, fam } = K, F = Z.fore, R = Z.recv, pistol = fam === 'pistol', small = pistol || fam === 'rev' || fam === 'stub';
+    const ch = abChitin(), bone = abBone(), red = K.choreo(AB.col); K.dropDecals();
+    // the sleeve: chitin, cracked across by red seams
+    const st = { n: 2.2, sides: 16, off: .0018 }; K.loft(F, st, ch);
+    for (const u of small ? [.28, .6] : [.16, .34, .55, .76]) { const z = K.at(F, u); K.band(F, z - .0007, z + .0007, .0005, red, st); K.band(F, z + .002, z + .006, .0009, ch, st); }
+    // the muzzle: a bone collar and fangs round it, reaching forward (none over the top)
+    K.muzzle([[0, .0012], [.006, .003], [.016, .0018], [.024, .0006]], bone);
+    const rr = Math.max(F.r0 - .0006, K.rM + .0042);   // (outside the bore and its muzzle device)
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .42, p = [Math.cos(a) * rr, by + Math.sin(a) * rr], Lt = (small ? .0075 : .0095) * (1 - Math.abs(i - 3) * .12);
+      K.shard(bone, p[0], p[1], K.tip - Lt * .45, Lt, small ? .0016 : .002, Math.PI / 2, 0, 0, F.part); }
+    // the maw: a short bone jaw under the muzzle, a gap of teeth between it and the gun, a barb hooked back under it
+    const U = fUnder(K);
+    if (U && !U.pistol) U.zb = Math.min(U.zb, U.zf + (small ? .075 : .13));   // (a maw at the front, not a blade the length of the barrel)
+    if (U) { const T = fUnderTop(K, U), L = U.zb - U.zf, d = U.d * (U.pistol ? .9 : 1.25), gap = cl(L * .05, .005, .009), tz = U.pistol ? .008 : small ? .01 : .013, tipZ = U.zf - (U.prow ? (small ? .016 : .022) : 0), tipY = U.yP + .002;
+      const P = [[U.zb, T.yAt(U.zb)], [U.zb - L * .1, T.yAt(U.zb - L * .1) - gap]];
+      for (let z = U.zb - L * .1 - tz; z > U.zf + tz * .6; z -= tz) { const y = T.yAt(z) - gap; P.push([z + tz * .5, y - .0005], [z + tz * .25, y + gap * .82], [z, y]); }
+      if (U.prow) P.push([U.zf + .002, T.yAt(U.zf) - gap * .4], [U.zf - .004, Math.min(tipY + gap * 1.2, by - K.rM - .004)], [tipZ, tipY]);   // (the front fang stays under the bore)
+      const yLo = Math.min(T.yAt(U.zb), tipY) - d, bar = s => { const z = lp(tipZ, U.zb, s), y = lp(tipY - d * .25, yLo, Math.sin(s * Math.PI * .75)); return [z, y]; };
+      for (let i = 1; i <= 12; i++) { const s = i / 12, q = bar(s); P.push(q); if (i === 6) P.push([q[0] + .012, q[1] - .012], [q[0] + .007, q[1] - .001]); }
+      P.push([U.zb, T.yAt(U.zb) - d * .3]);
+      fSlab(K, P, small ? .0065 : .008, bone, red, { part: U.part }); }
+    if (pistol) {   // two hooks off the back of the slide
+      const z1 = F.z1, yt = Math.min(K.top(F, z1), K.cap(F, z1)), yb1 = K.bot(F, z1);
+      for (const [q, k] of [[.72, 1], [.44, .7]]) fSlab(K, [[z1 - .012, lp(yb1, yt, q) + .004], ['q', z1 + .01 * k, lp(yb1, yt, q) + .006, z1 + .016 * k, lp(yb1, yt, q) - .004], ['q', z1 + .006 * k, lp(yb1, yt, q) - .001, z1 - .012, lp(yb1, yt, q) - .004]], .012, bone, null, { part: F.part }); }
+    // the sail: a fan of venomous spines on each flank, webbed with chitin, rising beside the rail as high as the sight
+    // line allows (a lionfish's). Bone spines, a red light along the web's edge
+    if (!pistol) { const za = Math.min(K.at(F, small ? .2 : .3), U && !U.pistol ? U.zb - .006 : 9), zb = K.at(F, small ? .82 : .78), yTop = K.sight - .008, n = Math.max(small ? 5 : 7, Math.round((zb - za) / .055));
+      const b0 = z => Math.min(K.top(F, z), K.cap(F, z)) - .006;
+      if (yTop - b0(za) > .014) for (const sx of [-1, 1]) { const x = sx * (Math.max(K.half(F, za), K.half(F, zb)) + .0024), W = [];
+        for (let i = 0; i <= n; i++) { const q = i / n, z = lp(za, zb, q), hk = 1 - Math.abs(q - .35) * .7, yt = lp(b0(z), yTop, hk); W.push([z, b0(z)]); if (i < n) { const zm = lp(za, zb, (i + .5) / n); } }
+        const P = [[za, b0(za)]]; for (let i = 0; i <= n; i++) { const q = i / n, z = lp(za, zb, q), hk = 1 - Math.abs(q - .35) * .75, yt = lp(b0(z), yTop, hk) + .002; P.push([z - .002, yt]); if (i < n) { const z2 = lp(za, zb, (i + .55) / n); P.push([z2, lp(b0(z2), yt, .62)]); } }
+        P.push([zb + .004, b0(zb)]);
+        fSlab(K, P, .0016, ch, red, { x, part: F.part, bev: .0004, rimW: .0009 });
+        for (let i = 0; i <= n; i++) { const q = i / n, z = lp(za, zb, q), hk = 1 - Math.abs(q - .35) * .75, yt = lp(b0(z), yTop, hk) + .002; K.extrude([[z - .0026, b0(z) - .002], [z - .0006, b0(z) - .002], [z - .0012, yt + .0035], [z - .0022, yt + .0035]], .0032, bone, x, 0, F.part); } } }
+    // the lure: a stalk that arches out of the left flank and dangles a red bait beside the muzzle
+    { const lo = small, Q0 = lo && R ? R : F, z0 = lo ? (R ? R.z0 + .016 : K.at(F, .8)) : K.at(F, .42), x0 = -(Q0.wMax + .002), y0 = lo ? lp(K.bot(Q0, z0), Math.min(K.top(Q0, z0), K.cap(Q0, z0)), .7) : Math.min(K.top(F, z0), K.cap(F, z0)) - .004;
+      const z1 = K.tip + .022, x1 = -((F.r0 || .014) + (lo ? .007 : .016)), y1 = lo ? by - .014 : by + .004, yA = lo ? y0 + .006 : Math.min(K.sight - .01, y0 + .03);   // (on a sidearm it hangs low off the left of the frame, clear of the top)
+      K.tubeAlong([[x0, y0, z0], [x0 - .01, yA, lp(z0, z1, .3)], [x1 - .004, yA - .004, lp(z0, z1, .7)], [x1, y1 + .02, z1 + .004], [x1, y1 + .008, z1]], .0016, bone, 24, 5, F.part);
+      const bait = K.mesh(new THREE.SphereGeometry(.0058, 14, 10), red, x1, y1, z1, 0, 0, 0, F.part); K.mesh(new THREE.ConeGeometry(.0024, .009, 6), bone, x1, y1 + .0075, z1, 0, 0, 0, F.part);
+      K.wake(bait, (o, t, q) => { const k = .85 + .15 * Math.sin(t * 2.2) + (q.seat || 0) * .5; o.scale.setScalar(k * (q.draw < 1 ? .4 + .6 * q.draw : 1)); }); }
+    if (R) {
+      K.shell(R, [[0, .05], [0, .7], ['q', .05, .98, .32, 1], [.7, 1], ['q', .95, .98, 1, .66], [1, .05]], ch);
+      // the eye on each flank: a bone brow, an almond of red light, a black slit that opens when you draw
+      const zc = K.at(R, small ? .4 : .3), yc = lp(K.bot(R, zc), K.top(R, zc), .52), h = K.top(R, zc) - K.bot(R, zc), ew = cl(h * .5, .016, .03), eh = ew * .38, xo = R.wMax + .0026;
+      const eye = [[-ew / 2, 0], ['q', 0, eh, ew / 2, 0], ['q', 0, -eh, -ew / 2, 0]];
+      for (const sx of [-1, 1]) {
+        K.plate(R, [[lp(.0, .2, .5) * 0 + (zc - R.z0) / (R.z1 - R.z0) - .2, .62], ['q', (zc - R.z0) / (R.z1 - R.z0), .9, (zc - R.z0) / (R.z1 - R.z0) + .22, .6], [(zc - R.z0) / (R.z1 - R.z0) + .2, .7], ['q', (zc - R.z0) / (R.z1 - R.z0), .96, (zc - R.z0) / (R.z1 - R.z0) - .2, .7]], bone, { th: .0018, gap: .0024, sides: [sx] });
+        const e = K.mesh(formExtrude(formFlat(eye), .0016, 0), red, sx * (xo + .001), yc, zc);
+        K.wake(e, (o, t, q) => { const up = sm(cl((q.draw - .1) / .5, 0, 1)), nar = q.reload >= 0 ? 1 - .7 * sm(cl((q.reload - .05) / .15, 0, 1)) * (1 - sm(cl((q.reload - .76) / .08, 0, 1))) : 1; o.scale.set(1, Math.max(.08, up * nar * (1 + .08 * Math.sin(t * 2.2)) + (q.seat || 0) * .4), 1); });
+        K.mesh(new THREE.BoxGeometry(.0012, eh * 1.5, .0022), K.boreM, sx * (xo + .0022), yc, zc);
+      }
+    }
+    // the stock: bone, a tail fluke at its end, two windows between its ribs
+    const S = fStock(K);
+    if (S && !S.grip) { const { zA, zB, L, rT, rB, yT, yB, tl, bl } = S;
+      const P = [[zA, rT], ['q', zA + L * .5, tl(.5) + .003, zB - .006, yT - .002], ['q', zB + .012, yT + .006, zB + .026, yT + .02], ['q', zB + .006, lp(yT, yB, .3), zB - .004, lp(yT, yB, .5)], ['q', zB + .006, lp(yT, yB, .7), zB + .026, yB - .02], ['q', zB + .01, yB - .004, zB - .008, yB + .002], ['q', zA + L * .5, bl(.5) - .004, zA, rB]];
+      const w1 = [[zA + L * .16, tl(.16) - .011], [zA + L * .48, tl(.48) - .011], [zA + L * .44, bl(.44) + .012], [zA + L * .2, bl(.2) + .011]], w2 = [[zA + L * .57, tl(.57) - .011], [zB - .03, yT - .013], [zB - .03, yB + .016], [zA + L * .53, bl(.53) + .012]];
+      fSlab(K, P, .026, bone, red, { holes: [w1, w2], bev: .0025 }); }
+    else if (S && S.grip) { const C = fGripStock(K, S.so, ch); if (C.win) K.extrude(polyGrow(formFlat(C.win), .0013), C.w - .003, red, C.x, 0, null, [polyGrow(formFlat(C.win), -.0009)]);
+      const b = C.butt, z1 = C.z1; fSlab(K, [[z1 - .02, b[1] - .004], ['q', z1 + .01, b[1] + .004, z1 + .022, b[1] + .018], ['q', z1 + .004, lp(b[1], b[0], .3), z1 - .006, lp(b[1], b[0], .5)], ['q', z1 + .004, lp(b[1], b[0], .7), z1 + .022, b[0] - .018], ['q', z1 + .01, b[0] - .004, z1 - .02, b[0] + .004]], C.w * .8, bone, red); }
+    if (Z.pump) { K.loft(Z.pump, st, ch); for (const u of [.25, .5, .75]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .0012, z + .0012, .0009, bone, st); } }
+    // the grip: chitin, a red line, a bone claw curling forward at its foot
+    const gC = K.cover(K.outline('grip'), { mat: ch }); K.inlay(gC, { inset: .003, glow: red });
+    if (gC && !pistol) { const f = fFoot(gC); fSlab(K, [[f.zB, f.yM + .008], [f.zF + .004, f.yM + .008], ['q', f.zF - .004, f.yM - .006, f.zF - .016, f.yM - .012], ['q', f.zF - .002, f.yM - .014, f.zB + .004, f.yM - .002]], gC.w * .8, bone, null); }
+    // the magazine: chitin, a red seam, a bone fang at its foot
+    const mC = K.cover(K.outline('mag'), { mat: ch }); K.inlay(mC, { inset: .0035, mat: abIron(), glow: red });
+    if (mC) { const f = fFoot(mC), T2 = pistol ? [[f.zF + .002, f.yM + .008], [f.zB, f.yM + .008], ['q', f.zB + .004, f.yM - .01, f.zB + .016, f.yM - .02], ['q', f.zB - .004, f.yM - .006, f.zF + .002, f.yM - .002]] : [[f.zB, f.yM + .008], [f.zF, f.yM + .008], ['q', f.zF - .006, f.yM - .012, f.zF - .02, f.yM - .026], ['q', f.zF + .006, f.yM - .01, f.zB, f.yM - .002]];
+      fSlab(K, T2, mC.w * .8, bone, red, { holder: mC.holder, x: mC.x }); }
+  },
+  /* the knife, a trench fang: a curved black blade, bone teeth along its spine, a red crack through it, a toothed guard */
+  blade: 'trench fang',
+  knife(H) { const { side } = H, ch = abChitin(), bone = abBone(), red = kM(H, 'red3', () => choreoMat(AB.col));
+    side([[-.012, .015], ['q', -.11, .024, -.2, .006], ['q', -.232, -.006, -.25, -.024], ['q', -.2, -.02, -.12, -.017], ['q', -.06, -.016, -.012, -.013]], .0068, ch, 0, .0018);
+    const T = []; for (let i = 0; i < 9; i++) { const z = -.03 - i * .017, y = .0165 + Math.sin(i / 8 * Math.PI) * .004 - i * .0008; T.push([z + .004, y - .002], [z - .002, y + .008 + (i % 2) * .002], [z - .009, y - .002]); } side([[-.02, .012]].concat(T, [[-.18, .006]]), .0056, bone, 0, .0008);
+    kEdge(H, [[-.014, -.0118], [-.06, -.0148], [-.12, -.0158], [-.2, -.0186], [-.248, -.0232]], .0018, .0074, red);
+    side([[-.03, .003], [-.09, .006], [-.13, .0], [-.17, .002], [-.13, .0035], [-.09, .0085], [-.03, .005]], .0072, red, 0, 0);
+    side([[.004, .022], [-.006, .036], [-.014, .024], [-.02, .03], [-.016, .014], [-.016, -.014], [-.022, -.032], [-.012, -.022], [-.006, -.036], [.004, -.02]], .02, bone, 0, .002);
+    kGrip(H, ch, { wrap: abIron() }); side([[.098, .012], ['q', .118, .02, .126, .004], ['q', .118, -.016, .098, -.014]], .022, bone, 0, .003);
+  } };
+
+  /* ---------- OVERCLOCK (Mythic) ----------
+     Theme: a rig built to run hot. Smoked glass, brushed aluminium, fans, and RGB chasing round everything.
+     Shape language: hardware, boxy and modular: square cases, fans, cards, coolant, cooling plates. Nothing hung under
+     the barrel (the owner: the lines were all doing that): the outline changes at the back, the flank and the muzzle.
+     The outline: the stock is a square fan block held out on two rails; a graphics card stands off the left flank (the
+     side you see), its bracket reaching down past the gun; coolant runs along the housing to a glowing reservoir; the
+     housing is a square glass case wider than the gun; a stack of square cooling plates round the muzzle; a power cell
+     under the magazine.
+     The moment: drawn, the fans spin up and the RGB starts its chase; on a reload the fans spool down and the gauge
+     empties, and everything flashes when it seats. Finisher: Thermal Runaway. */
+  const OC = { cy: '#3affea', mg: '#ff3ad0' };
+  // RGB: a hue that runs along the gun and round it in time; one material per line, ticked by any gun that uses it
+  function rgbMat() { const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 } }, toneMapped: false,
+      vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform float uT; varying vec3 vW; vec3 hue(float h){ return clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); } void main(){ gl_FragColor = vec4(hue(fract(vW.z * 2.2 + vW.y * 1.4 - uT * .35)) * 1.25, 1.0); }' });
+    m.userData.tick = t => { m.uniforms.uT.value = t; }; return m; }
+  const ocGlass = () => lineMat('overclock', 'gl3', () => edgeLit(fphys({ color: flc('#0d1016'), roughness: .1, metalness: .25, clearcoat: 1, clearcoatRoughness: .05, ei: 1.5 }), OC.cy, .18, 3.6), () => new THREE.MeshLambertMaterial({ color: flc('#12151c') }));
+  const ocAlu = () => lineMat('overclock', 'alu3', () => fstd({ color: flc('#a2abb6'), metalness: .9, roughness: .36, ei: 1.3 }), () => new THREE.MeshLambertMaterial({ color: flc('#9aa2ad') }));
+  const ocDark = () => lineMat('overclock', 'dk3', () => fstd({ color: flc('#1b1e26'), metalness: .6, roughness: .5 }), () => new THREE.MeshLambertMaterial({ color: flc('#1b1e26') }));
+  FORMS.overclock = { v2: 1,
+  pal(M2) { const gl = ocGlass(), alu = ocAlu(), dk = ocDark(); Object.assign(M2, { steel: alu, metal: alu, dark: dk, poly: gl, rubber: dk, fin: gl, acc: alu, glow: fmat('overclock', 'glowB', () => fsolid(OC.mg)) }); if (M2.wood) M2.wood = gl; if (M2.grip) M2.grip = dk; },
+  gun(K) {
+    const { Z, A, by, fam } = K, F = Z.fore, R = Z.recv, pistol = fam === 'pistol', small = pistol || fam === 'rev' || fam === 'stub';
+    const gl = ocGlass(), alu = ocAlu(), dk = ocDark(), cy = K.choreo(OC.cy), mg = K.choreo(OC.mg), rgb = K.mat('rgb3', rgbMat); K.dropDecals();
+    const tick = o => K.wake(o, (q, t) => rgb.userData.tick(t));
+    // a fan: a frame, blades that spool up with the gun and down on a reload, an RGB ring. Facing sideways (sx) or back (sx 0)
+    const fan = (x, y, z, r, sx, sq) => {
+      const P = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; P.push([Math.cos(a) * r * .28, Math.sin(a) * r * .28], [Math.cos(a + .55) * r * .9, Math.sin(a + .55) * r * .9], [Math.cos(a + .88) * r * .82, Math.sin(a + .88) * r * .82]); }
+      const fr = sq ? K.extrude([[z - r * 1.16, y - r * 1.16], [z + r * 1.16, y - r * 1.16], [z + r * 1.16, y + r * 1.16], [z - r * 1.16, y + r * 1.16]], .005, alu, x, .0012, null, [Array.from({ length: 24 }, (_, i) => [z + Math.cos(i / 24 * TAU) * r * .98, y + Math.sin(i / 24 * TAU) * r * .98])]) : K.mesh(new THREE.TorusGeometry(r * 1.04, r * .1, 6, 28), alu, x, y, z, 0, Math.PI / 2, 0);
+      K.mesh(new THREE.CylinderGeometry(r * .3, r * .3, .006, 16), dk, x, y, z, 0, 0, Math.PI / 2);
+      const b = K.mesh(formExtrude(P, .0012, 0), alu, x, y, z); let spin = 0;
+      K.wake(b, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)), dr = q.reload >= 0 ? 1 - .85 * sm(cl((q.reload - .04) / .2, 0, 1)) * (1 - sm(cl((q.reload - .76) / .1, 0, 1))) : 1; spin += (1 + 26 * up * dr) * .016; o.rotation.x = (sx || 1) * spin; });
+      tick(K.mesh(new THREE.TorusGeometry(r * 1.0, .0009, 6, 32), rgb, x + (sx || 0) * .0026, y, z, 0, Math.PI / 2, 0));
+    };
+    // the housing: a square-cut case of smoked glass round the barrel, wider than the gun, banded in aluminium
+    const wd = small ? 1.08 : 1.14, st = { n: 8, sides: 4, rot: Math.PI / 4, off: .0026, wide: () => wd }; K.loft(F, st, gl);
+    for (const u of small ? [.3, .65] : [.16, .4, .64, .88]) { const z = K.at(F, u); K.band(F, z - .0028, z + .0028, .0009, alu, Object.assign({}, st, { wide: null })); }
+    const hx = z => (K.half(F, z) + st.off) * wd;   // (the housing's half-width at z)
+    // the muzzle: a square block, and a stack of square cooling plates round the barrel behind it
+    K.muzzle([[0, .0016], [.004, .0036], [.024, .0036], [.028, .0012]], alu);
+    K.mesh(new THREE.TorusGeometry(K.boreR + .0016, .0008, 6, 4), mg, 0, by, K.tip - .0012, 0, 0, Math.PI / 4, F.part);
+    if (!pistol) { const n = small ? 3 : 7, z0 = K.tip + .0292, r0 = Math.max(K.rM, K.half(F, K.tip + .03)) + .003, hs = small ? Math.min(r0 + .007, .03) : cl(r0 + .014, .026, .032), top = Math.min(K.ceil(F, z0) - .002, by + hs);
+      for (let i = 0; i < n; i++) { const z = z0 + i * (small ? .006 : .0075); K.extrude([[z - .0007, by - hs], [z + .0007, by - hs], [z + .0007, top], [z - .0007, top]], hs * 2, alu, 0, 0, F.part, [[[z - .0007 - .0001, by - r0 * .5], [z + .0008, by - r0 * .5], [z + .0008, by + r0 * .5], [z - .0008, by + r0 * .5]]]); }
+      K.extrude([[z0 - .0016, by - hs + .002], [z0 + (n - 1) * (small ? .006 : .0075) + .0016, by - hs + .002], [z0 + (n - 1) * (small ? .006 : .0075) + .0016, by - hs - .0014], [z0 - .0016, by - hs - .0014]], hs * 2 + .001, cy, 0, 0, F.part); }
+    // the card: a long module standing off the left flank (the side you see), its fan facing out, its bracket reaching
+    // down past the gun, RGB along its top; coolant runs from it along the housing to a reservoir near the muzzle
+    const Hq = R || F, ca = Hq === R ? K.at(R, small ? .12 : .02) : K.at(F, .5), cb = Hq === R ? K.at(R, small ? .66 : .7) : K.at(F, .9), cym = Math.min(K.top(Hq, ca), K.cap(Hq, ca)) - .004 - cl((Math.min(K.top(Hq, ca), K.cap(Hq, ca)) - K.bot(Hq, ca)) * (small ? 1.25 : 1.45), .03, .105) / 2, ch = cl((Math.min(K.top(Hq, ca), K.cap(Hq, ca)) - K.bot(Hq, ca)) * (small ? 1.25 : 1.45), .03, .105), cw = small ? .0062 : .0095, cx = -(Hq.wMax + .0022 + cw / 2);
+    K.extrude([[ca, cym - ch / 2], [cb, cym - ch / 2], [cb, cym + ch / 2], [ca, cym + ch / 2]], cw, dk, cx, .0016, Hq.part);
+    K.extrude([[ca - .002, cym - ch / 2 + .002], [cb + .001, cym - ch / 2 + .002], [cb + .001, cym + ch / 2 - .002], [ca - .002, cym + ch / 2 - .002]], cw - .006, alu, cx + .0001, 0, Hq.part);
+    K.extrude([[ca - .006, cym + ch / 2 + .002], [ca + .0, cym + ch / 2 + .002], [ca + .0, cym - ch / 2 - (small ? .014 : .022)], [ca - .006, cym - ch / 2 - (small ? .01 : .016)]], .004, alu, cx + cw / 2 - .002, .0008, Hq.part);
+    tick(K.extrude([[ca + .002, cym + ch / 2 - .0006], [cb - .002, cym + ch / 2 - .0006], [cb - .002, cym + ch / 2 + .0016], [ca + .002, cym + ch / 2 + .0016]], cw + .0004, rgb, cx, 0, Hq.part));
+    fan(cx - cw / 2 + .0016, cym, lp(ca, cb, .5), Math.min(ch * .36, (cb - ca) * .3), -1);
+    if (!pistol && !small) { const zr = K.at(F, .32), rr = .0068, rx = -(hx(zr) + rr - .0012), ry = by + .002, rh = .034;
+      K.mesh(new THREE.CylinderGeometry(rr, rr, rh, 18), gl, rx, ry, zr); K.mesh(new THREE.CylinderGeometry(rr * .78, rr * .78, rh * .86, 14), rgb, rx, ry - .002, zr); tick(K.mesh(new THREE.CylinderGeometry(rr * 1.1, rr * 1.1, .004, 18), alu, rx, ry + rh / 2, zr));
+      K.mesh(new THREE.CylinderGeometry(rr * 1.1, rr * 1.1, .004, 18), alu, rx, ry - rh / 2, zr); K.mesh(new THREE.BoxGeometry(.012, .006, .01), alu, rx + .006, ry + .008, zr);
+      for (const dy of [.006, -.004]) { const P = []; for (let i = 0; i <= 8; i++) { const z = lp(ca - .002, zr + rr, i / 8); P.push([-(Math.max(hx(Math.max(F.z0, Math.min(F.z1, z))), R && z > R.z0 ? R.wMax + .003 : 0) + .0022), by + dy + (i === 0 ? (cym - by) * .4 : 0), z]); } tick(K.tubeAlong(P, .0022, rgb, 24, 6)); } }
+    // the radiator: two towers of cooling fins standing up off the housing either side of the rail, as high as the
+    // sight line allows, RGB along their tops (rifles and the like: their handguards have the room)
+    if (fam === 'long') { const za = K.at(F, .42), zb = K.at(F, .8), yTop = K.sight - .008, xi = .017, ws = Math.max(K.half(F, za), K.half(F, zb)) * wd + .002, xo = Math.max(xi + .012, ws), yb0 = Math.min(K.top(F, za), K.top(F, zb)) - .004;
+      if (yTop - yb0 > .018) { const n = Math.floor((yTop - yb0) / .0042);
+        for (const sx of [-1, 1]) { for (let i = 0; i <= n; i++) { const y = yb0 + .003 + i * .0042, k = 1 - i / n * .25; K.flatH([[za + (zb - za) * .02 * i / n, sx * xi], [zb, sx * xi], [zb, sx * xo * k], [za + (zb - za) * .1 * i / n, sx * xo * k]], .0011, alu, y, F.part); }
+          for (const z of [za, zb]) K.extrude([[z - .0015, yb0], [z + .0015, yb0], [z + .0015, yTop], [z - .0015, yTop]], xo - xi, dk, sx * (xi + xo) / 2, 0, F.part);
+          tick(K.extrude([[za, yTop - .0012], [zb, yTop - .0012], [zb, yTop + .0008], [za, yTop + .0008]], .0024, rgb, sx * (xo - .0015), 0, F.part)); } } }
+    if (pistol) {   // a fan on the back of the slide, facing you: you watch it spin up when you draw
+      const z1 = F.z1, yt = Math.min(K.top(F, z1), K.cap(F, z1)) - .001, yb1 = K.bot(F, z1), fy = (yt + yb1) / 2, r = Math.min((yt - yb1) / 2, .016) * .86, hw = K.half(F, z1) + .002;
+      K.extrude([[z1 - .004, yb1], [z1 + .009, yb1], [z1 + .009, yt], [z1 - .004, yt]], hw * 2, alu, 0, .0012, F.part);
+      const P = []; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; P.push([Math.cos(a) * r * .28, Math.sin(a) * r * .28], [Math.cos(a + .55) * r * .9, Math.sin(a + .55) * r * .9], [Math.cos(a + .88) * r * .82, Math.sin(a + .88) * r * .82]); }
+      const g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(([a, b]) => new THREE.Vector2(a, b))), { depth: .0012, bevelEnabled: false }), b = K.mesh(g, dk, 0, fy, z1 + .0094, 0, 0, 0, F.part); let spin = 0;
+      K.wake(b, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)), dr = q.reload >= 0 ? 1 - .85 * sm(cl((q.reload - .04) / .2, 0, 1)) * (1 - sm(cl((q.reload - .76) / .1, 0, 1))) : 1; spin += (1 + 26 * up * dr) * .016; o.rotation.z = spin; });
+      tick(K.mesh(new THREE.TorusGeometry(r * 1.02, .0009, 6, 32), rgb, 0, fy, z1 + .0098, 0, 0, 0, F.part)); }
+    if (R) { K.shell(R, [[0, .05], [0, .9], [.06, 1], [.94, 1], [1, .9], [1, .05]], gl); for (let i = 0; i < 5; i++) K.plate(R, [[.66 + i * .06, .14], [.69 + i * .06, .14], [.69 + i * .06, .34], [.66 + i * .06, .34]], dk, { th: .0006, gap: .0038, sides: [1] }); }
+    // the stock: a square fan block at the butt, held out from the receiver on two square rails
+    const S = fStock(K);
+    if (S && !S.grip) { const { zA, zB, rT, rB, yT, yB } = S, side = cl(Math.min(yT - yB, .1), .05, .1), fz = zB - side / 2 + .004, fy = cl((yT + yB) / 2, yB + side / 2, yT - side / 2), r = side * .4;
+      for (const [y0, y1] of [[rT - .002, rT - .014], [rB + .014, rB + .002]]) { const yy0 = Math.min(y0, fy + side / 2 - .002), yy1 = Math.max(y1, fy - side / 2 + .002); K.extrude([[zA, yy0], [fz - side / 2 + .002, yy0], [fz - side / 2 + .002, yy1], [zA, yy1]], .016, alu, 0, .0016); }
+      K.extrude([[zA + .01, rT - .0145], [fz - side / 2, rT - .0145], [fz - side / 2, rT - .0165], [zA + .01, rT - .0165]], .0164, cy, 0, 0);
+      K.extrude([[fz - side / 2, fy - side / 2], [fz + side / 2, fy - side / 2], [fz + side / 2, fy + side / 2], [fz - side / 2, fy + side / 2]], .03, dk, 0, .002, null, [Array.from({ length: 28 }, (_, i) => [fz + Math.cos(i / 28 * TAU) * r * 1.06, fy + Math.sin(i / 28 * TAU) * r * 1.06])]);
+      for (const sx of [-1, 1]) fan(sx * .0045, fy, fz, r, sx, true); }
+    else if (S && S.grip) { const C = fGripStock(K, S.so, gl, { facet: .004 });
+      if (C.win) { const P = formFlat(C.win), zc = P.reduce((a, p) => a + p[0], 0) / P.length, yc = P.reduce((a, p) => a + p[1], 0) / P.length, rmax = Math.min(...P.map(p => Math.hypot(p[0] - zc, p[1] - yc))) * .82; K.extrude(polyGrow(P, .0013), C.w - .003, alu, C.x, 0, null, [polyGrow(P, -.0009)]); fan(C.x, yc, zc, Math.max(.008, rmax * .8), 1, false); }
+      K.extrude([[C.z1 - .014, C.butt[1] - .004], [C.z1 + .005, C.butt[1] - .006], [C.z1 + .005, C.butt[0] + .006], [C.z1 - .014, C.butt[0] + .004]], C.w + .004, alu, 0, .0015); }
+    if (Z.pump) { K.loft(Z.pump, st, gl); for (const u of [.15, .38, .62, .85]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .002, z + .002, .0012, alu, Object.assign({}, st, { wide: null })); } }
+    // the grip: dark, RGB inlaid; an aluminium cap
+    const gC = K.cover(K.outline('grip'), { mat: dk, facet: .004 }); K.inlay(gC, { inset: .003, glow: rgb }); if (gC) gC.holder.traverse(o => { if (o.material === rgb && !o.userData.anim) tick(o); });
+    if (gC && !pistol) { const f = fFoot(gC); K.extrude([[f.zF - .002, f.yM + .006], [f.zB + .003, f.yM + .006], [f.zB + .003, f.yM - .006], [f.zF + .002, f.yM - .008]], gC.w + .002, alu, gC.x, .0015); }
+    // the magazine: a cell of smoked glass, its charge gauge lit, an aluminium foot
+    const mC = K.cover(K.outline('mag'), { mat: gl, facet: .004 });
+    if (mC) { const f = fFoot(mC), P = mC.pts, yT2 = Math.max(...P.map(p => p[1])), zc = (f.zF + f.zB) / 2, n = 4;
+      for (let i = 0; i < n; i++) { const y = lp(f.yM + .012, Math.min(yT2 - .01, f.yM + .07), i / (n - 1)), r = polyZRange(P, y); if (!r) continue; const g = K.slabIn(mC.holder, [[r[0] + .006, y - .0028], [r[1] - .006, y - .0028], [r[1] - .006, y + .0028], [r[0] + .006, y + .0028]], mC.w + .0008, cy, mC.x, 0);
+        g.userData.live = true; g.userData.anim = (o, t, dt, q) => { q = q || ST_REST; const lev = q.reload >= 0 ? (q.reload < .5 ? 1 - q.reload * 2 : sm(cl((q.reload - .78) / .15, 0, 1))) : 1; o.visible = lev * n > i + .2; }; }
+      // the power cell: a block of glass under the magazine, an RGB band round it, aluminium caps
+      const cd = pistol ? .026 : .024; K.slabIn(mC.holder, [[f.zF - .004, f.yM + .007], [f.zB + .004, f.yM + .007], [f.zB + .004, f.yM - cd], [f.zF - .004, f.yM - cd]], mC.w + .004, gl, mC.x, .0014);
+      const rb = K.slabIn(mC.holder, [[f.zF - .005, f.yM - cd * .4], [f.zB + .005, f.yM - cd * .4], [f.zB + .005, f.yM - cd * .62], [f.zF - .005, f.yM - cd * .62]], mC.w + .0052, rgb, mC.x, 0); tick(rb);
+      K.slabIn(mC.holder, [[f.zF - .005, f.yM - cd + .004], [f.zB + .005, f.yM - cd + .004], [f.zB + .005, f.yM - cd - .002], [f.zF - .005, f.yM - cd - .002]], mC.w + .006, alu, mC.x, .0012); }
+  },
+  /* the knife, a heat-sink blade: smoked glass, aluminium fins down the spine, an RGB edge */
+  blade: 'heat-sink blade',
+  knife(H) { const { side, rbox } = H, gl = ocGlass(), alu = ocAlu(), dk = ocDark(), rgb = kM(H, 'rgb3', rgbMat);
+    side([[-.012, .015], [-.2, .015], [-.238, -.004], [-.21, -.016], [-.012, -.016]], .0068, gl, 0, .0014);
+    for (let i = 0; i < 12; i++) { const z = -.03 - i * .0135; side([[z, .013], [z - .0018, .013], [z - .0018, .026 - (i > 8 ? (i - 8) * .003 : 0)], [z, .026 - (i > 8 ? (i - 8) * .003 : 0)]], .016, alu, 0, 0); }
+    const e = H.add(new THREE.BoxGeometry(.0074, .0022, .2), rgb, 0, -.0158, -.11); H.live(e, (o, t) => rgb.userData.tick(t));
+    side([[-.214, -.0158], [-.238, -.0035], [-.234, -.002], [-.21, -.0138]], .0074, rgb, 0, 0);
+    rbox(.03, .05, .012, alu, 0, .0, -.012, .002); rbox(.031, .008, .0125, rgb, 0, .018, -.012, .001);
+    kGrip(H, dk, { wrap: alu }); rbox(.028, .03, .014, alu, 0, -.001, .108, .003);
   } };
   /* ---------- 77 skin effects: the glow the newer lines wear, every reload effect, the Paragon sounds ----------
      Cheap enough for an iPad. A line's glow materials and textures are made once and shared by every gun that wears it
@@ -9341,6 +9546,71 @@ const GAME = {
       P.show(P.motes, HOT, hit ? .9 * (1 - close) : 0);
       s.mo.forEach((q, i) => { const y = (q.y + t * q.v) % 2.8; P.mote(i, c[0] + Math.cos(q.a + t) * q.r, fy + y, c[2] + Math.sin(q.a + t) * q.r); });
       if (t > .2 && t < .27) P.flash(c, GOLD, 10);
+    } };
+
+  /* ---- Abyss: Undertow ----
+     The floor under them opens into a red whirl with a pit at its heart; a maw rises round them, teeth above and below,
+     lips of red light, and holds open; then it snaps shut, a red flash, and sinks into the pit as it closes over. */
+  FINALE.abyss = { dur: 1.5,
+    start(P, c, s) { P.floor[0].material.map = P.S.portal; s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: .2 + s.R(1.4), y: s.R(2.2), v: .5 + s.R(1) }); },
+    step(P, t, c, s) {
+      const RED = '#ff1a3a', PALE = '#ffb0c0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const open = ease(t / .35), snap = ease((t - .82) / .1), sink = ease((t - 1.0) / .45), live = 1 - sink;
+      // the whirl and the pit
+      P.show(P.floor[0], RED, .75 * open * live).scale.setScalar(.3 + 2.8 * open); P.floor[0].position.set(c[0], fy + .03, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, -t * 5);
+      P.show(P.dark).scale.set(Math.max(.001, 1.1 * open * (1 - sink * .9)), .004, Math.max(.001, 1.1 * open * (1 - sink * .9))); P.dark.position.set(c[0], fy + .045, c[2]);
+      // the maw: lips of light (an oval facing you) and two rows of teeth that close on them, then sink
+      const gap = lp(lp(2.1, 1.25, ease((t - .25) / .55)), .04, snap), mid = c[1] + .1 - 1.6 * sink, w = 1.05;
+      P.show(P.ring, RED, open * live).position.set(c[0], mid, c[2]); P.ring.quaternion.copy(P.halo.quaternion); P.ring.scale.set(w, Math.max(.02, gap / 2), 1);
+      P.show(P.ring2, PALE, .5 * open * live).position.set(c[0], mid, c[2]); P.ring2.quaternion.copy(P.halo.quaternion); P.ring2.scale.set(w * 1.12, Math.max(.03, gap / 2 + .08), 1);
+      P.show(P.halo, RED, .45 * open * live + .35 * (t > .9 && t < 1.15 ? 1 - (t - .9) / .25 : 0)).scale.setScalar(1.2 + 1.4 * open); P.halo.position.set(c[0], mid, c[2]);
+      P.show(P.core, null, 0); P.show(P.beam, null, 0);
+      P.show(P.shards, PALE, open * live);
+      const nT = Math.min(24, P.n.shards >> 1), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), D = new THREE.Vector3();
+      for (let i = 0; i < P.n.shards; i++) {
+        if (i < nT * 2) { const row = i < nT ? 1 : -1, j = i % nT, x = (j / (nT - 1) - .5) * 2 * w * .9, curve = (1 - x * x / (w * w)) * gap * .5 * .95, sz = .05 + .05 * (1 - Math.abs(x) / w);
+          V.set(c[0], mid + row * curve, c[2]).addScaledVector(P.right, x); D.copy(P.up).multiplyScalar(-row); Q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D); Sc.set(sz * .5 * open, sz * 2.2 * open + .001, sz * .3 * open); M4.compose(V, Q, Sc); }
+        else { M4.makeScale(.0001, .0001, .0001); }
+        P.shards.setMatrixAt(i, M4); }
+      // embers drawn down into the pit
+      P.show(P.motes, RED, .9 * open * live);
+      s.mo.forEach((q, i) => { const k = (q.y - t * q.v * 1.6) % 2.2, y = k < 0 ? k + 2.2 : k, r = q.r * (y / 2.2) * (1 - sink); P.mote(i, c[0] + Math.cos(q.a + t * 2) * r, fy + y * (1 - sink), c[2] + Math.sin(q.a + t * 2) * r); });
+      // the snap: a red flash, a ring of red running out over the floor
+      const r1 = ease((t - .9) / .45); P.show(P.floor[1], RED, t > .9 && r1 < 1 ? 1 - r1 : 0).scale.setScalar(.5 + 7 * r1); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[2], null, 0);
+      if (t > .88 && t < .95) P.flash(c, RED, 6);
+    } };
+
+  /* ---- Overclock: Thermal Runaway ----
+     Scanned and pushed past the limit. Two rings of light sweep up and down them, a spiral of data climbs round them and
+     the readout under their feet pulses faster; it all runs hot, white at the heart, until it overloads: a cyan flash,
+     a ring across the floor, sparks thrown out and falling. */
+  FINALE.overclock = { dur: 1.4,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; for (let i = 0; i < P.n.shards; i++) s.sh.push({ a: i / P.n.shards * TAU * 3, y: i / P.n.shards * 2, sz: .03 + s.R(.025), out: 2 + s.R(4), e: s.R(1) });
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), v: 2 + s.R(4), up: 1 + s.R(3) }); },
+    step(P, t, c, s) {
+      const CY = '#3affea', MG = '#ff3ad0', HOT = '#fff0ff', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const on = ease(t / .2), heat = ease((t - .35) / .5), boom = t > .88, out = ease((t - .88) / .5), live = boom ? 1 - out : 1;
+      // the scan rings: flat, sweeping up and down, faster as it heats, then pulled into the heart
+      const sw = t * (4 + 10 * heat);
+      for (const [m, col, ph] of [[P.ring, MG, 0], [P.ring2, CY, Math.PI]]) { const y = boom ? c[1] : fy + 1 + .95 * Math.sin(sw + ph) * (1 - heat * .6); P.show(m, col, on * live).position.set(c[0], y, c[2]); m.rotation.set(Math.PI / 2, 0, 0); m.scale.setScalar(Math.max(.001, (.75 - .4 * heat) * (boom ? 1 + 3 * out : 1))); }
+      // the readout under their feet, pulsing
+      P.show(P.floor[0], CY, .7 * on * live * (.6 + .4 * Math.sin(t * (10 + 30 * heat)))).scale.setScalar(2.2); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 2);
+      // the heart running hot
+      P.show(P.core, HOT, .8 * heat * live).scale.setScalar(Math.max(.001, .18 * heat + .04 * Math.sin(t * 40) * heat)); P.core.position.set(c[0], c[1], c[2]);
+      P.show(P.halo, boom ? CY : MG, (.5 * heat + (boom ? .6 * (1 - out) : 0)) * live).scale.setScalar(.4 + 1.2 * heat + (boom ? .9 * Math.min(1, out * 4) : 0)); P.halo.position.set(c[0], c[1], c[2]);
+      P.show(P.dark, null, 0);
+      P.show(P.beam, CY, .6 * on * (1 - heat) ).scale.set(.04, 4, .04); P.beam.position.set(c[0], fy + 2, c[2]);
+      // the data spiral, then flung out
+      P.show(P.shards, MG, on * live);
+      s.sh.forEach((q, i) => { if (!boom) { const y = (q.y + t * (1 + 2 * heat)) % 2, a = q.a + t * (3 + 6 * heat), r = .55 - .3 * heat; P.shard(i, c[0] + Math.cos(a) * r, fy + .1 + y, c[2] + Math.sin(a) * r, q.sz, t * 4, a, 1); }
+        else { const d = q.out * (t - .88); P.shard(i, c[0] + Math.cos(q.a) * d, c[1] + (q.e - .3) * d, c[2] + Math.sin(q.a) * d, q.sz * (1 - out), t * 8, q.a, 1); } });
+      // sparks, after the overload, thrown out and falling
+      P.show(P.motes, HOT, boom ? 1 - out : 0);
+      s.mo.forEach((q, i) => { const u = Math.max(0, t - .88); P.mote(i, c[0] + Math.cos(q.a) * q.v * u, c[1] + q.up * u - 4.5 * u * u, c[2] + Math.sin(q.a) * q.v * u); });
+      const r1 = ease((t - .88) / .45); P.show(P.floor[1], CY, boom && r1 < 1 ? 1 - r1 : 0).scale.setScalar(.4 + 8 * r1); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[2], null, 0);
+      if (t > .87 && t < .93) P.flash(c, CY, 6);
     } };
   /* ---------- 79 kit effects: what the newer operatives' abilities look like ----------
      Everything here is unlit and made up front in small pools (buildKitFx), so nothing new has to compile in the middle of

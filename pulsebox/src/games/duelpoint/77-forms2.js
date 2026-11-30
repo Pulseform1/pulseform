@@ -200,7 +200,7 @@
      of the way back, with a fracture step, rising to the prow: a point that juts past the muzzle, under the bore */
   function vlKeel(K, VM, zb, zf, o) {
     const L = zb - zf, d = o.depth, sink = o.sink || .0025, n = Math.max(8, Math.round(L / .012)), top = [];
-    for (let i = 0; i <= n; i++) { const z = lp(zb, zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(o.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025)]); }
+    for (let i = 0; i <= n; i++) { const z = lp(zb, zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(o.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025, o.yCap == null ? 9 : o.yCap)]); }
     const yAt = z => { for (let i = 0; i < n; i++) { const a = top[i], b = top[i + 1]; if (z <= a[0] && z >= b[0]) return lp(a[1], b[1], (a[0] - z) / (a[0] - b[0] || 1)); } return top[n][1]; };
     const yD = Math.min(yAt(zb), yAt(lp(zf, zb, .7))) - d, lo = (z, y) => [z, Math.min(y, yAt(z) - d * .32)], yP = o.prow ? o.yP : yAt(zf) - d * .4;
     const P = top.slice(); if (o.prow) P.push([zf - o.prow, yP]);
@@ -252,7 +252,7 @@
       slab([[z1 - .024, lp(yb1, yt, .78)], [z1 + .022, lp(yb1, yt, .6)], [z1 + .003, lp(yb1, yt, .34)], [z1 - .024, lp(yb1, yt, .3)]], .017, { part: F.part });
       vlFins(K, VM, F, K.at(F, .04), K.at(F, .36), .0065, by - .002, F.part);
       // and the frame grows a keel of its own under the dust cover, where no light is fitted
-      const zb = -.094, zf = R.z0 - .001; if (!K.accBelow.some(b => b.max.z > zf - .02 && b.min.z < zb)) vlKeel(K, VM, zb, zf, { Q: R, depth: .024, w: .0065, prow: .012, yP: K.bot(R, zf) - .004, sink: .003 });
+      const U = fUnder(K); if (U) vlKeel(K, VM, U.zb, U.zf, { Q: R, depth: .024, w: .0065, prow: .012, yP: U.yP, sink: .003, yCap: U.yCap });
     }
     if (R) {
       // the receiver: a wedge, swept forward along the top, the back cut away at an angle

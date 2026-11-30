@@ -141,3 +141,68 @@
       s.mo.forEach((q, i) => { const y = (q.y + t * q.v) % 2.8; P.mote(i, c[0] + Math.cos(q.a + t) * q.r, fy + y, c[2] + Math.sin(q.a + t) * q.r); });
       if (t > .2 && t < .27) P.flash(c, GOLD, 10);
     } };
+
+  /* ---- Abyss: Undertow ----
+     The floor under them opens into a red whirl with a pit at its heart; a maw rises round them, teeth above and below,
+     lips of red light, and holds open; then it snaps shut, a red flash, and sinks into the pit as it closes over. */
+  FINALE.abyss = { dur: 1.5,
+    start(P, c, s) { P.floor[0].material.map = P.S.portal; s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: .2 + s.R(1.4), y: s.R(2.2), v: .5 + s.R(1) }); },
+    step(P, t, c, s) {
+      const RED = '#ff1a3a', PALE = '#ffb0c0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const open = ease(t / .35), snap = ease((t - .82) / .1), sink = ease((t - 1.0) / .45), live = 1 - sink;
+      // the whirl and the pit
+      P.show(P.floor[0], RED, .75 * open * live).scale.setScalar(.3 + 2.8 * open); P.floor[0].position.set(c[0], fy + .03, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, -t * 5);
+      P.show(P.dark).scale.set(Math.max(.001, 1.1 * open * (1 - sink * .9)), .004, Math.max(.001, 1.1 * open * (1 - sink * .9))); P.dark.position.set(c[0], fy + .045, c[2]);
+      // the maw: lips of light (an oval facing you) and two rows of teeth that close on them, then sink
+      const gap = lp(lp(2.1, 1.25, ease((t - .25) / .55)), .04, snap), mid = c[1] + .1 - 1.6 * sink, w = 1.05;
+      P.show(P.ring, RED, open * live).position.set(c[0], mid, c[2]); P.ring.quaternion.copy(P.halo.quaternion); P.ring.scale.set(w, Math.max(.02, gap / 2), 1);
+      P.show(P.ring2, PALE, .5 * open * live).position.set(c[0], mid, c[2]); P.ring2.quaternion.copy(P.halo.quaternion); P.ring2.scale.set(w * 1.12, Math.max(.03, gap / 2 + .08), 1);
+      P.show(P.halo, RED, .45 * open * live + .35 * (t > .9 && t < 1.15 ? 1 - (t - .9) / .25 : 0)).scale.setScalar(1.2 + 1.4 * open); P.halo.position.set(c[0], mid, c[2]);
+      P.show(P.core, null, 0); P.show(P.beam, null, 0);
+      P.show(P.shards, PALE, open * live);
+      const nT = Math.min(24, P.n.shards >> 1), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), D = new THREE.Vector3();
+      for (let i = 0; i < P.n.shards; i++) {
+        if (i < nT * 2) { const row = i < nT ? 1 : -1, j = i % nT, x = (j / (nT - 1) - .5) * 2 * w * .9, curve = (1 - x * x / (w * w)) * gap * .5 * .95, sz = .05 + .05 * (1 - Math.abs(x) / w);
+          V.set(c[0], mid + row * curve, c[2]).addScaledVector(P.right, x); D.copy(P.up).multiplyScalar(-row); Q.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D); Sc.set(sz * .5 * open, sz * 2.2 * open + .001, sz * .3 * open); M4.compose(V, Q, Sc); }
+        else { M4.makeScale(.0001, .0001, .0001); }
+        P.shards.setMatrixAt(i, M4); }
+      // embers drawn down into the pit
+      P.show(P.motes, RED, .9 * open * live);
+      s.mo.forEach((q, i) => { const k = (q.y - t * q.v * 1.6) % 2.2, y = k < 0 ? k + 2.2 : k, r = q.r * (y / 2.2) * (1 - sink); P.mote(i, c[0] + Math.cos(q.a + t * 2) * r, fy + y * (1 - sink), c[2] + Math.sin(q.a + t * 2) * r); });
+      // the snap: a red flash, a ring of red running out over the floor
+      const r1 = ease((t - .9) / .45); P.show(P.floor[1], RED, t > .9 && r1 < 1 ? 1 - r1 : 0).scale.setScalar(.5 + 7 * r1); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[2], null, 0);
+      if (t > .88 && t < .95) P.flash(c, RED, 6);
+    } };
+
+  /* ---- Overclock: Thermal Runaway ----
+     Scanned and pushed past the limit. Two rings of light sweep up and down them, a spiral of data climbs round them and
+     the readout under their feet pulses faster; it all runs hot, white at the heart, until it overloads: a cyan flash,
+     a ring across the floor, sparks thrown out and falling. */
+  FINALE.overclock = { dur: 1.4,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; for (let i = 0; i < P.n.shards; i++) s.sh.push({ a: i / P.n.shards * TAU * 3, y: i / P.n.shards * 2, sz: .03 + s.R(.025), out: 2 + s.R(4), e: s.R(1) });
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), v: 2 + s.R(4), up: 1 + s.R(3) }); },
+    step(P, t, c, s) {
+      const CY = '#3affea', MG = '#ff3ad0', HOT = '#fff0ff', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const on = ease(t / .2), heat = ease((t - .35) / .5), boom = t > .88, out = ease((t - .88) / .5), live = boom ? 1 - out : 1;
+      // the scan rings: flat, sweeping up and down, faster as it heats, then pulled into the heart
+      const sw = t * (4 + 10 * heat);
+      for (const [m, col, ph] of [[P.ring, MG, 0], [P.ring2, CY, Math.PI]]) { const y = boom ? c[1] : fy + 1 + .95 * Math.sin(sw + ph) * (1 - heat * .6); P.show(m, col, on * live).position.set(c[0], y, c[2]); m.rotation.set(Math.PI / 2, 0, 0); m.scale.setScalar(Math.max(.001, (.75 - .4 * heat) * (boom ? 1 + 3 * out : 1))); }
+      // the readout under their feet, pulsing
+      P.show(P.floor[0], CY, .7 * on * live * (.6 + .4 * Math.sin(t * (10 + 30 * heat)))).scale.setScalar(2.2); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 2);
+      // the heart running hot
+      P.show(P.core, HOT, .8 * heat * live).scale.setScalar(Math.max(.001, .18 * heat + .04 * Math.sin(t * 40) * heat)); P.core.position.set(c[0], c[1], c[2]);
+      P.show(P.halo, boom ? CY : MG, (.5 * heat + (boom ? .6 * (1 - out) : 0)) * live).scale.setScalar(.4 + 1.2 * heat + (boom ? .9 * Math.min(1, out * 4) : 0)); P.halo.position.set(c[0], c[1], c[2]);
+      P.show(P.dark, null, 0);
+      P.show(P.beam, CY, .6 * on * (1 - heat) ).scale.set(.04, 4, .04); P.beam.position.set(c[0], fy + 2, c[2]);
+      // the data spiral, then flung out
+      P.show(P.shards, MG, on * live);
+      s.sh.forEach((q, i) => { if (!boom) { const y = (q.y + t * (1 + 2 * heat)) % 2, a = q.a + t * (3 + 6 * heat), r = .55 - .3 * heat; P.shard(i, c[0] + Math.cos(a) * r, fy + .1 + y, c[2] + Math.sin(a) * r, q.sz, t * 4, a, 1); }
+        else { const d = q.out * (t - .88); P.shard(i, c[0] + Math.cos(q.a) * d, c[1] + (q.e - .3) * d, c[2] + Math.sin(q.a) * d, q.sz * (1 - out), t * 8, q.a, 1); } });
+      // sparks, after the overload, thrown out and falling
+      P.show(P.motes, HOT, boom ? 1 - out : 0);
+      s.mo.forEach((q, i) => { const u = Math.max(0, t - .88); P.mote(i, c[0] + Math.cos(q.a) * q.v * u, c[1] + q.up * u - 4.5 * u * u, c[2] + Math.sin(q.a) * q.v * u); });
+      const r1 = ease((t - .88) / .45); P.show(P.floor[1], CY, boom && r1 < 1 ? 1 - r1 : 0).scale.setScalar(.4 + 8 * r1); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[2], null, 0);
+      if (t > .87 && t < .93) P.flash(c, CY, 6);
+    } };

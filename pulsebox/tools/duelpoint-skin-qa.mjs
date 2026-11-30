@@ -54,12 +54,15 @@ await p.evaluate(LIM => {
     const res = { meshes: meshes.length, tris: Math.round(tris), mats: mats.size, floating, noted, necks: [], crook: 0, tip: 0 };
     if (!melee) {
       const z0 = bo.z - .01, z1 = -.06, n = Math.max(1, Math.round((z1 - z0) / .001)), R = new Float32Array(n + 1), X0 = new Float32Array(n + 1).fill(9), X1 = new Float32Array(n + 1).fill(-9), Y0 = new Float32Array(n + 1).fill(9), Y1 = new Float32Array(n + 1).fill(-9);
-      let tipZ = 9, reachZ = 9; for (let i = 0; i < owner.length; i++) { if (!solid[owner[i]]) continue; const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; if (Math.hypot(x, y - by) < LIM.tipR) tipZ = Math.min(tipZ, z); if (Math.hypot(x, y - by) < .08) reachZ = Math.min(reachZ, z); if (z < z0 || z > z1) continue; const r = Math.hypot(x, y - by); if (r > .06) continue; const s = Math.round((z - z0) / .001); if (r > R[s]) R[s] = r; if (x < X0[s]) X0[s] = x; if (x > X1[s]) X1[s] = x; if (y < Y0[s]) Y0[s] = y; if (y > Y1[s]) Y1[s] = y; }
+      let tipZ = 9, reachZ = 9; for (let i = 0; i < owner.length; i++) { if (!solid[owner[i]]) continue; const x = pts[i * 3], y = pts[i * 3 + 1], z = pts[i * 3 + 2]; if (Math.hypot(x, y - by) < LIM.tipR) tipZ = Math.min(tipZ, z); if (Math.hypot(x, y - by) < .08) reachZ = Math.min(reachZ, z); if (z < z0 || z > z1) continue; const r = Math.hypot(x, y - by); if (r > .06) continue; const s = Math.round((z - z0) / .001); if (r > R[s]) R[s] = r; if (r < .022) { if (x < X0[s]) X0[s] = x; if (x > X1[s]) X1[s] = x; } if (y < Y0[s]) Y0[s] = y; if (y > Y1[s]) Y1[s] = y; }
       res.tip = +((tipZ - bb0.z) * 1000).toFixed(1); res.reach = +((reachZ - bb0.z) * 1000).toFixed(1);
       // a dip shorter than 15 mm between two parts both 1.6 times as thick looks like a gap
       for (let s = 1; s < n; s++) { if (!(R[s] > 0)) continue; const before = Math.max(...R.slice(Math.max(0, s - 20), s)); let e = s; while (e < n && R[e] > 0 && R[e] < before / 1.6) e++; if (e === s) continue; const after = Math.max(...R.slice(e, Math.min(n + 1, e + 20)));
         const len = (e - s) * .001; if (R[s] < before / 1.6 && R[s] < after / 1.6 && len < LIM.neck && len >= .003) { res.necks.push({ at: +((z0 + s * .001) * 1000).toFixed(0), len: +(len * 1000).toFixed(0), r: +(R[s] * 1000).toFixed(1), around: [+(before * 1000).toFixed(1), +(after * 1000).toFixed(1)] }); s = e; } }
-      // the muzzle end: straight down the middle (left and right the same) over its first 40 mm
+      // a comb (heat-sink fins, teeth): three or more short dips at a steady pitch is a pattern, not a gap
+      { const N = res.necks, keep = []; for (let i = 0; i < N.length; i++) { let j = i; while (j + 1 < N.length && N[j + 1].at - N[j].at <= 12 && N[j + 1].len <= 6) j++; if (j - i >= 2 && N[i].len <= 6) { res.combs = (res.combs || 0) + (j - i + 1); i = j; } else keep.push(N[i]); } res.necks = keep; }
+      // the muzzle end: straight down the middle (left and right the same) over its first 40 mm, the barrel itself (within
+      // 22 mm of its line: an ornament off to one side, a lure or a card, is not a crooked barrel)
       for (let s = 0; s < 40 && s <= n; s++) if (X1[s] > X0[s]) res.crook = Math.max(res.crook, Math.abs((X0[s] + X1[s]) / 2));
       res.crook = +(res.crook * 1000).toFixed(2);
     }
