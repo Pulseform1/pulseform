@@ -317,3 +317,93 @@
       P.show(P.floor[1], null, 0); P.show(P.floor[2], null, 0); P.show(P.beam, null, 0);
       if (t > .7 && t < .76) P.flash(c, GOLD, 7);
     } };
+
+  /* ---- Starforge: Hammerfall ----
+     The hammer of a star comes down on them, three times. A block of white-hot light drops out of the air and strikes where
+     they fell; each blow throws a spray of sparks off the anvil, a shock ring runs across the floor and the heart of them
+     glows hotter; on the third it is white, a pool of molten light spreads under them and embers rise off it. */
+  FINALE.starforge = { dur: 1.6,
+    start(P, c, s) { P.floor[0].material.map = P.S.portal;
+      s.sh = []; for (let i = 0; i < P.n.shards; i++) { const a = s.R(TAU), up = .4 + s.R(1); s.sh.push({ blow: i % 3, vx: Math.cos(a) * (1.2 + s.R(2.4)), vz: Math.sin(a) * (1.2 + s.R(2.4)), vy: 1.2 + up * 2.4, sz: .012 + s.R(.014) }); }
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: s.R(.9), v: .4 + s.R(1.2), y: s.R(1) }); },
+    step(P, t, c, s) {
+      const OR = '#ff8a2a', HOT = '#ffe2b0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY, B = [.32, .66, 1.0];
+      const heat = (t > B[0]) + (t > B[1]) + (t > B[2]), last = B.filter(b => t > b).pop(), since = last != null ? t - last : 9, end = ease((t - 1.2) / .4), live = 1 - end;
+      // the hammer: a block of light dropping onto them before each blow, lifting after it
+      const next = B.find(b => t <= b + .1); let hy = 3;
+      if (next != null) { const u = t - (next - .16); hy = u < 0 ? 2.2 + Math.max(0, -u) * 2 : u < .16 ? lp(2.2, 0, ease(u / .16)) : lp(0, 1.4, ease((u - .16) / .3)); }
+      P.show(P.beam, HOT, next != null && t > .12 ? .85 : 0).scale.set(.34, .42, .34); P.beam.position.set(c[0], c[1] + .35 + hy, c[2]);
+      // the heart of them, hotter with each blow
+      P.show(P.core, heat >= 3 ? HOT : OR, (.25 + .25 * heat) * live).scale.setScalar(Math.max(.001, .08 + .05 * heat + (since < .15 ? .1 * (1 - since / .15) : 0))); P.core.position.set(c[0], c[1], c[2]);
+      P.show(P.halo, OR, ((since < .3 ? .9 * (1 - since / .3) : 0) + .2 * heat) * live).scale.setScalar(.6 + .5 * heat + (since < .3 ? 1.2 * since / .3 : 0)); P.halo.position.set(c[0], c[1], c[2]);
+      // sparks off each blow: thrown out and up, falling
+      P.show(P.shards, HOT, live);
+      s.sh.forEach((q, i) => { const tb = B[q.blow], u = t - tb; if (u < 0 || u > .6) { P.shard(i, c[0], -99, c[2], .0001, 0, 0); return; } const x = c[0] + q.vx * u, z = c[2] + q.vz * u, y = c[1] + .1 + q.vy * u - 6 * u * u;
+        P.shard(i, x, Math.max(fy + .02, y), z, q.sz * (1 - u / .6), Math.atan2(Math.hypot(q.vx, q.vz), q.vy - 12 * u), Math.atan2(q.vx, q.vz), 3.2); });
+      // the shock ring of each blow across the floor, and after the third a pool of molten light
+      const r1 = since < .45 ? since / .45 : 1; P.show(P.floor[1], OR, last != null && r1 < 1 ? .9 * (1 - r1) : 0).scale.setScalar(.4 + 5 * ease(r1)); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
+      const pool = ease((t - B[2]) / .25); P.show(P.floor[0], OR, .8 * pool * live).scale.setScalar(.4 + 2.4 * pool); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 1.5);
+      P.show(P.floor[2], null, 0); P.show(P.dark, null, 0); P.show(P.ring, null, 0); P.show(P.ring2, null, 0);
+      // embers rising off the pool
+      P.show(P.motes, OR, .9 * pool * live); s.mo.forEach((q, i) => { const y = ((q.y + (t - B[2]) * q.v) % 1.6 + 1.6) % 1.6; P.mote(i, c[0] + Math.cos(q.a + t) * q.r, fy + .05 + y, c[2] + Math.sin(q.a + t) * q.r); });
+      for (let k = 0; k < 3; k++) if (t > B[k] && t < B[k] + .05) P.flash(c, OR, 5 + k * 2.5);
+    } };
+
+  /* ---- Riftborn: Riftfall ----
+     A tear opens in the air where they stood, tall and thin, black on the far side and fringed with cyan light; glass
+     shards and sparks round them are drawn into it, it holds, then snaps shut: a cyan flash, and the shards it could not
+     swallow burst out and fall. */
+  FINALE.riftborn = { dur: 1.5,
+    start(P, c, s) { P.floor[0].material.map = P.S.portal;
+      s.sh = []; for (let i = 0; i < P.n.shards; i++) { const a = s.R(TAU); s.sh.push({ x: Math.cos(a) * (.6 + s.R(1.1)), y: -.8 + s.R(1.8), z: Math.sin(a) * (.6 + s.R(1.1)), d: s.R(.35), sz: .02 + s.R(.025), vx: s.R(4) - 2, vy: 1 + s.R(2.5), vz: s.R(4) - 2, rx: s.R(TAU), ry: s.R(TAU) }); }
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ y: s.R(2) - 1, x: s.R(1.6) - .8, w: 1 + s.R(3) }); },
+    step(P, t, c, s) {
+      const CY = '#3af0ff', VI = '#a66bff', HOT = '#e8fdff', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const open = ease((t - .05) / .4), snap = ease((t - .98) / .07), w = (.03 + .32 * open) * (1 - snap), out = ease((t - 1.0) / .45), live = t < 1.0 ? 1 : 1 - out;
+      // the tear: a tall thin ring of light facing you, black between its lips, a glow down its length
+      P.show(P.ring, CY, open * (1 - snap)).scale.set(Math.max(.001, w), 1.15, 1); P.ring.position.set(c[0], c[1], c[2]); P.ring.quaternion.copy(P.halo.quaternion);
+      P.show(P.ring2, VI, .8 * open * (1 - snap)).scale.set(Math.max(.001, w * 1.2 + .03), 1.25, 1); P.ring2.position.set(c[0], c[1], c[2]); P.ring2.quaternion.copy(P.halo.quaternion);
+      P.show(P.dark, null, open * (1 - snap)).scale.set(Math.max(.001, w * .8), 1.0, Math.max(.001, w * .8)); P.dark.position.set(c[0], c[1], c[2]);
+      P.show(P.core, HOT, t > .95 && t < 1.12 ? 1 - (t - .95) / .17 : .3 * open).scale.set(Math.max(.001, w * .3 + (t > .95 ? .1 : 0)), 1.1, Math.max(.001, w * .3)); P.core.position.set(c[0], c[1], c[2]);
+      P.show(P.halo, CY, (.5 * open + (t > .97 && t < 1.2 ? .8 * (1 - (t - .97) / .23) : 0)) * (t < 1.0 ? 1 : 1 - out * .7)).scale.setScalar(.8 + 1.6 * open); P.halo.position.set(c[0], c[1], c[2]);
+      // the shards: pulled in to the tear one after another and swallowed; at the snap the rest burst out and fall
+      P.show(P.shards, VI, live);
+      s.sh.forEach((q, i) => { let x, y, z, sz = q.sz;
+        if (t < 1.0) { const k = ease((t - .15 - q.d) / .55); x = q.x * (1 - k); y = q.y * (1 - k * .6); z = q.z * (1 - k); sz *= 1 - k * .85; }
+        else { const u = t - 1.0; x = q.vx * u; y = q.vy * u - 4.9 * u * u; z = q.vz * u; sz *= 1 - out; }
+        P.shard(i, c[0] + x, Math.max(fy + .02, c[1] + y), c[2] + z, sz + .0001, q.rx + t * 3, q.ry + t * 2, 2); });
+      // sparks drawn along the lips of it
+      P.show(P.motes, HOT, .9 * open * (1 - snap)); s.mo.forEach((q, i) => { const k = (t * q.w * .4 + q.x) % 1, xx = (q.x * (1 - k)) * w * 3; P.mote(i, c[0] + P.right.x * xx, c[1] + q.y * 1.1, c[2] + P.right.z * xx); });
+      P.show(P.floor[0], VI, .6 * open * live).scale.setScalar(.4 + 2 * open); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, -t * 3);
+      const r1 = ease((t - 1.0) / .4); P.show(P.floor[1], CY, t > 1.0 && r1 < 1 ? .8 * (1 - r1) : 0).scale.setScalar(.3 + 6 * r1); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[2], null, 0); P.show(P.beam, null, 0);
+      if (t > .98 && t < 1.04) P.flash(c, CY, 8);
+    } };
+
+  /* ---- Glyphbound: the Seal ----
+     A circle of runes draws itself on the floor round them, turning; rune tablets rise out of it one by one and stand in
+     a ring round them, glowing, orbiting; then the tablets slam in on them and down, the circle closes to a point under
+     them with a gold flash, and gold dust settles. */
+  FINALE.glyphbound = { dur: 1.6,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; const n = P.n.shards; for (let i = 0; i < n; i++) s.sh.push({ a: i / n * TAU, on: (i / n) * .55, ring: i % 2 });
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: s.R(1.2), y: .5 + s.R(1.6), v: .3 + s.R(.8) }); },
+    step(P, t, c, s) {
+      const AU = '#ffd04a', SEA = '#3affd0', HOT = '#fff4d0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const draw = ease(t / .4), slam = ease((t - .98) / .12), shut = ease((t - 1.08) / .3), end = ease((t - 1.25) / .35), live = 1 - end;
+      // the circles on the floor: gold, turning; sea-green inside it, turning the other way; they close to a point
+      P.show(P.floor[0], AU, .85 * draw * live).scale.setScalar(Math.max(.001, 2.6 * draw * (1 - shut * .95))); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 1.2);
+      P.show(P.floor[1], SEA, .7 * draw * live).scale.setScalar(Math.max(.001, 1.7 * draw * (1 - shut * .95))); P.floor[1].position.set(c[0], fy + .045, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, -t * 1.8);
+      // the tablets: rising one by one into a ring round them, orbiting; then slammed in and down
+      P.show(P.shards, AU, live);
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sc = new THREE.Vector3();
+      s.sh.forEach((q, i) => { const k = ease((t - q.on) / .25), a = q.a + t * (q.ring ? .9 : -.7), R = (q.ring ? 1.05 : .8) * (1 - slam * .88), y = lp(fy + .05, c[1] + (q.ring ? .25 : -.15), k) - slam * .6 * (q.ring ? 1 : .6), sz = .05 * k * (1 - shut);
+        V.set(c[0] + Math.cos(a) * R, Math.max(fy + .03, y), c[2] + Math.sin(a) * R); Q.setFromEuler(E.set(0, -a + Math.PI / 2, 0)); Sc.set(Math.max(.0001, sz), Math.max(.0001, sz * 1.6), Math.max(.0001, sz * .2)); M4.compose(V, Q, Sc); P.shards.setMatrixAt(i, M4); });
+      // the seal: a gold flash where it closes, a ring of light out over the floor
+      P.show(P.core, HOT, t > 1.05 && t < 1.3 ? 1 - (t - 1.05) / .25 : 0).scale.setScalar(.12 + .3 * shut); P.core.position.set(c[0], fy + .2, c[2]);
+      P.show(P.halo, AU, .35 * draw * (1 - slam) + (t > 1.05 && t < 1.4 ? .9 * (1 - (t - 1.05) / .35) : 0)).scale.setScalar(1.2 + 1.4 * draw + .8 * shut); P.halo.position.set(c[0], c[1] - .2, c[2]);
+      const r1 = ease((t - 1.08) / .4); P.show(P.floor[2], AU, t > 1.08 && r1 < 1 ? .9 * (1 - r1) : 0).scale.setScalar(.3 + 6 * r1); P.floor[2].position.set(c[0], fy + .05, c[2]); P.floor[2].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.ring, null, 0); P.show(P.ring2, null, 0); P.show(P.dark, null, 0); P.show(P.beam, null, 0);
+      // gold dust settling after it
+      P.show(P.motes, AU, t > 1.08 ? .8 * live : 0); s.mo.forEach((q, i) => { const u = Math.max(0, t - 1.08); P.mote(i, c[0] + Math.cos(q.a) * q.r * (.3 + u), Math.max(fy + .03, fy + q.y - q.v * u * 1.5), c[2] + Math.sin(q.a) * q.r * (.3 + u)); });
+      if (t > 1.06 && t < 1.12) P.flash(c, AU, 8);
+    } };

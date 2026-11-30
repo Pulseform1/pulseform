@@ -164,3 +164,92 @@
     side([[.002, .018], [-.012, .034], [-.016, .016], [-.022, .006], [-.016, -.016], [-.01, -.032], [.002, -.018]], .02, gl, 0, .001);
     kGrip(H, dk, { wrap: gl }); side([[.1, .012], [.13, .002], [.104, -.014]], .02, gl, 0, .001);
   } };
+
+  /* ---------- GLYPHBOUND (Paragon) ----------
+     Theme: a relic cut from a standing stone, carved with runes that wake in your hands and remember every shot. Ancient,
+     heavy, patient.
+     Materials: dark carved stone (cut in flat faces), old gold in the carving, rune light (amber gold, a sea-green ring).
+     Shape language: carved stone blocks, monoliths, runes; square, chamfered, stepped.
+     The outline: the barrel is an obelisk lying down, stacked stone blocks tapering to a pyramid point at the muzzle, runes
+     glowing in the grooves between the blocks; a ring of rune tablets orbits it on a tilt; the stock is a stone tablet,
+     lines of runes cut right through it; a sidearm's grip is a slab of stone, its muzzle ringed by orbiting runes.
+     The moment: drawn, the runes light one by one and the ring spins up; on a reload the ring stops and the runes go dim,
+     and all of it flares when it seats. Finisher: the Seal, a circle of runes closes over them. */
+  const GB = { col: '#ffd04a', c2: '#3affd0' };
+  const gbStone = () => lineMat('glyphbound', 'st4', () => edgeLit(fstd({ color: flc('#3b3d44'), metalness: .05, roughness: .88, flatShading: true, ei: .8 }), GB.col, .12, 3), () => new THREE.MeshLambertMaterial({ color: flc('#3e4047'), flatShading: true }));
+  const gbGold = () => lineMat('glyphbound', 'au4', () => fstd({ color: flc('#c99a3a'), metalness: 1, roughness: .3, ei: 1.4 }), () => new THREE.MeshLambertMaterial({ color: flc('#b88d3a'), emissive: flc('#2a1e08') }));
+  // a ring of rune tablets turning round (0, 0) in its own plane, radius r, standing like a circle of stones: each faces
+  // outward, tw wide, th tall along the ring's axis; stone tablets and their glowing glyphs, two draws
+  const gbRing = (n, r, tw, th, stone, glow) => { const S2 = [], G2 = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s1 = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < n; i++) { const a = i / n * TAU; q.setFromEuler(e.set(0, 0, a - Math.PI / 2)); m4.compose(v.set(Math.cos(a) * r, Math.sin(a) * r, 0), q, s1);
+      S2.push(new THREE.BoxGeometry(tw, .0026, th).applyMatrix4(m4)); const g = i % 3 === 0 ? [[0, .002, .0012, th * .5], [0, -.002, tw * .6, .001]] : i % 3 === 1 ? [[-.0012, 0, .001, th * .6], [.0012, .001, .001, th * .4]] : [[0, 0, tw * .55, .001], [0, .0022, .001, th * .3]];
+      for (const [x, z, w, h] of g) G2.push(new THREE.BoxGeometry(w, .0012, h).translate(x, .0016, z).applyMatrix4(m4)); }
+    const grp = new THREE.Group(); grp.add(new THREE.Mesh(mergeGeos(S2), stone), new THREE.Mesh(mergeGeos(G2), glow)); grp.children.forEach(o => { o.userData.formMade = 1; }); return grp; };
+  FORMS.glyphbound = { v2: 1,
+  pal(M2) { const s = gbStone(), au = gbGold(); Object.assign(M2, { steel: au, metal: s, dark: s, poly: s, rubber: s, fin: s, acc: au, glow: fmat('glyphbound', 'glowB', () => fsolid(GB.col)) }); if (M2.wood) M2.wood = s; if (M2.grip) M2.grip = s; },
+  gun(K) {
+    const { Z, A, by, fam } = K, F = Z.fore, R = Z.recv, pistol = fam === 'pistol', small = pistol || fam === 'rev' || fam === 'stub';
+    const sto = gbStone(), au = gbGold(), rune = K.choreo(GB.col), sea = K.choreo(GB.c2); K.dropDecals();
+    const st = { n: 9, sides: 4, rot: Math.PI / 4, off: .002, flat: true };
+    if (!pistol) {   // the obelisk: stone blocks stacked along the barrel, each a step bigger than the one in front, a pyramid at the point
+      const n = small ? 2 : cl(Math.round((F.z1 - F.z0) / .1), 3, 4), E = F.E, secs = []; let pw = 0, pt = -9, pb = 9;
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, es = E.filter(e => e.z >= K.at(F, a) - 1e-6 && e.z <= K.at(F, b) + 1e-6); let w = 0, t = -9, bt = 9, cap = 9;
+        for (const e of es) { w = Math.max(w, e.w); t = Math.max(t, e.t); bt = Math.min(bt, e.b); cap = Math.min(cap, e.cap); }
+        const m = .002 + i * .0016; w = Math.max(w + m, pw + .0016); t = Math.max(t + m, pt + .0016); bt = Math.min(bt - m, pb - .0016); pw = w; pt = t; pb = bt; secs.push({ za: K.at(F, a), zb: K.at(F, b), w, t, b: bt, cap }); }
+      const E2 = [], s0 = secs[0], pz = Math.min(s0.za + (small ? .02 : .032), lp(s0.za, s0.zb, .45)), tipR = Math.max(K.rM, K.boreR) + .0026;
+      E2.push({ z: s0.za, w: tipR, t: by + tipR, b: by - tipR, cap: s0.cap }, { z: pz, w: s0.w, t: s0.t, b: s0.b, cap: s0.cap });
+      secs.forEach((q, i) => { const z0 = i ? q.za + .004 : pz + .0008; if (i) E2.push({ z: q.za + .0008, w: secs[i - 1].w - .0016, t: secs[i - 1].t - .0016, b: secs[i - 1].b + .0016, cap: q.cap }); E2.push({ z: z0, w: q.w, t: q.t, b: q.b, cap: q.cap }, { z: q.zb, w: q.w, t: q.t, b: q.b, cap: q.cap }); });
+      fLoftE(K, F, E2, st, sto);
+      // the runes in the grooves between the blocks, and a gold band at the pyramid's foot
+      for (let i = 1; i < n; i++) { const q = secs[i - 1]; K.mesh(formLoft([{ z: secs[i].za - .0002, w: q.w - .0012, t: q.t - .0012, b: q.b + .0012, cap: q.cap }, { z: secs[i].za + .0034, w: q.w - .0012, t: q.t - .0012, b: q.b + .0012, cap: q.cap }], st, 0, by, null), rune, 0, 0, 0, 0, 0, 0, F.part); }
+      K.mesh(formLoft([{ z: pz - .0004, w: s0.w + .0006, t: s0.t + .0006, b: s0.b - .0006, cap: s0.cap }, { z: pz + .003, w: s0.w + .0006, t: s0.t + .0006, b: s0.b - .0006, cap: s0.cap }], st, 0, by, null), au, 0, 0, 0, 0, 0, 0, F.part);
+      // carved glyphs down each flank of every block
+      for (const sx of [-1, 1]) secs.forEach((q, i) => { const z = lp(q.za, q.zb, .5) + (i ? 0 : .01), y = (Math.min(q.t, q.cap) + q.b) / 2, h = (Math.min(q.t, q.cap) - q.b) * .32;
+        K.extrude([[z - .004, y - h], [z - .0024, y - h], [z - .0024, y + h * .3], [z + .002, y + h * .3], [z + .002, y + h * .45], [z - .0024, y + h * .45], [z - .0024, y + h], [z - .004, y + h]], .0012, rune, sx * (q.w * 1.0 + .0026), 0, F.part); }); }
+    else K.loft(F, st, sto);
+    K.muzzle([[0, .0012], [.003, .0026], [.009, .0026], [.012, .0012]], au); K.mesh(new THREE.TorusGeometry(K.boreR + .0014, .0008, 4, 4), rune, 0, by, K.tip - .0018, 0, 0, Math.PI / 4, F.part);
+    // the rune ring: tablets of stone orbiting the barrel on a tilt (no higher than the sight line allows, no wider than the
+    // allowance), their glyphs lit; it spins up when drawn and stops on a reload
+    { const tilt = pistol ? 1.3 : .5, bodyAt = z => Math.max(K.half(F, z), Math.min(K.top(F, z), K.cap(F, z)) - by, by - K.bot(F, z)) + .005, sup = A.sup ? A.sup[2] : null, pz = Z.pump ? [Z.pump.z0 - .03, Z.pump.z1 + .03] : null;
+      const tw = pistol ? .008 : small ? .011 : .014, th = pistol ? .008 : small ? .016 : .02, r = Math.min((K.bb.max.x - K.bb.min.x + .036) / 2 - .004 - tw * .6, pistol ? Math.min(.03, (fRoom(K) - by - .004 - th * .5) / Math.cos(tilt)) : small ? .036 : .043), n = pistol ? 8 : small ? 9 : 10;
+      const yo = pistol ? by : Math.min(by, fRoom(K) - .004 - r * Math.cos(tilt) - th * .5 * Math.sin(tilt));   // (a long gun's sits low enough that its top passes under the sight line)
+      // (where the barrel is slimmest, clear of your hands; a sidearm's lies almost flat round its nose, behind the muzzle)
+      let zc = null, best = 9; if (pistol) zc = K.tip + r * Math.sin(tilt) + tw + .006; else for (let i = 0; i <= 30; i++) { const z = lp(K.at(F, .1), K.at(F, .75), i / 30); if (sup != null && Math.abs(z - sup) < .08) continue; if (pz && z > pz[0] && z < pz[1]) continue; const b = Math.max(bodyAt(z - r * .8), bodyAt(z), bodyAt(z + r * .8)); if (b < best) { best = b; zc = z; } }
+      if (zc != null && (pistol || r > best + .004)) { const outer = K.group(0, yo, zc, F.part); outer.rotation.x = -tilt; outer.userData.live = true;
+        const ring = gbRing(n, r, tw, th, au, sea); outer.add(ring); ring.userData.live = true; let ang = 0;
+        K.wake(ring, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)), dr = q.reload >= 0 ? 1 - sm(cl((q.reload - .04) / .12, 0, 1)) * (1 - sm(cl((q.reload - .78) / .08, 0, 1))) : 1; ang += (.15 + 1.4 * up * dr + (q.seat || 0) * 6) * .016; o.rotation.z = ang; }); } }
+    if (R) { K.shell(R, [[0, .05], [0, .9], [.05, 1], [.95, 1], [1, .9], [1, .05]], sto, { bev: .0008 });
+      for (const [u, k] of [[.22, 1], [.38, .7], [.54, 1], [.7, .8], [.86, 1]]) K.plate(R, [[u - .02, .35], [u + .02, .35], [u + .02, .35 + .4 * k], [u - .02, .35 + .4 * k]], rune, { th: .0006, gap: .0028 });
+      K.plate(R, [[.08, .2], [.92, .2], [.92, .24], [.08, .24]], au, { th: .0008, gap: .0028 }); }
+    // the stock: a stone tablet, its back cut in an arch, stepped where it meets the receiver, three lines of runes cut
+    // right through it
+    const S = fStock(K);
+    if (S && !S.grip) { const { zA, zB, L, rT, rB, yT, yB } = S, H = yT - yB, ya = yT - Math.min(H * .35, L * .3);
+      const P = [[zA, rT], [zA + L * .1, rT], [zA + L * .1, lp(rT, yT, .5) + .004], [zA + L * .2, lp(rT, yT, .5) + .004], [zA + L * .2, yT], [zB - (yT - ya), yT], ['q', zB + .004, yT, zB + .004, ya], [zB + .004, yB], [zA + L * .2, yB], [zA + L * .2, lp(rB, yB, .5) - .004], [zA + L * .1, lp(rB, yB, .5) - .004], [zA + L * .1, rB], [zA, rB]];
+      const slots = [.3, .5, .7].map((v, i) => { const y = lp(yB + .012, yT - .012, v), z0 = zA + L * (.3 + (i % 2) * .05), z1 = zB - .016 - (i === 2 ? .012 : 0); return [[z0, y - .0028], [z1, y - .0028], [z1, y + .0028], [z0, y + .0028]]; });
+      fSlab(K, P, .03, sto, au, { holes: slots, bev: .0025 }); for (const sl of slots) K.extrude(polyGrow(formFlat(sl), .0012), .0275, rune, 0, 0, null, [formFlat(sl)]); }
+    else if (S && S.grip) { const C = fGripStock(K, S.so, sto, { facet: .004, window: (z0, z1, r0, r1) => { const y = (r0[0] + r0[1] + r1[0] + r1[1]) / 4; return [[z0, y - .004], [z1, y - .004], [z1, y + .004], [z0, y + .004]]; } });
+      if (C.win) K.extrude(polyGrow(formFlat(C.win), .0013), C.w - .003, rune, C.x, 0, null, [polyGrow(formFlat(C.win), -.0009)]); }
+    if (Z.pump) { K.loft(Z.pump, st, sto); for (const u of [.2, .8]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .0016, z + .0016, .001, au, st); } }
+    // the grip: a slab of stone, squared off and bigger than the grip it covers (a sidearm's most of all); runes down it
+    const slab = P => polyFacet(polyGrow(polyHull(P), pistol ? .0065 : .003), pistol ? .009 : .006);
+    const gC = K.cover(K.outline('grip'), { mat: sto, edit: slab }); K.inlay(gC, { inset: .0035, glow: rune });
+    if (gC) { const f = fFoot(gC); fSlab(K, [[f.zF - .003, f.yM + .008], [f.zB + .003, f.yM + .008], [f.zB + .003, f.yM - .006], [f.zF - .003, f.yM - .006]], gC.w + .004, sto, au, { holder: gC.holder, x: gC.x, bev: .0016 }); }
+    const mC = K.cover(K.outline('mag'), { mat: sto, facet: .004 }); K.inlay(mC, { inset: .0035, mat: au, glow: rune,
+      // a drum is a rune circle: rings of gold turning against each other, glyphs round them, a glowing seal at the heart
+      drum: (h, sx, xf, H) => { const r = h.r * .86; dPut(H, dDisc(r, .0018), sto, xf + sx * .0004, h); dPut(H, dRing(r * .92, .0009, 4 * 10), rune, xf + sx * .0012, h); dPut(H, dRing(r * .6, .0009, 32), rune, xf + sx * .0012, h);
+        const T = [], U = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, w = r * .07; T.push(dSlab([[Math.cos(a) * r * .66 - w, Math.sin(a) * r * .66 - w * .5], [Math.cos(a) * r * .66 + w, Math.sin(a) * r * .66 - w * .5], [Math.cos(a) * r * .86, Math.sin(a) * r * .86]], .002)); }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; U.push(dSlab([[Math.cos(a) * r * .2, Math.sin(a) * r * .2], [Math.cos(a + .5) * r * .52, Math.sin(a + .5) * r * .52], [Math.cos(a + .2) * r * .5, Math.sin(a + .2) * r * .5]], .002)); }
+        dPut(H, mergeGeos(T), au, xf + sx * .0016, h, (o, t) => { o.rotation.x = sx * t * .3; }); dPut(H, mergeGeos(U), rune, xf + sx * .0016, h, (o, t) => { o.rotation.x = -sx * t * .5; }); dPut(H, dDisc(r * .14, .003), sea, xf + sx * .002, h); } });
+    if (mC && !mC.round) { const f = fFoot(mC); fSlab(K, [[f.zF - .002, f.yM + .007], [f.zB + .002, f.yM + .007], [f.zB + .002, f.yM - .007], [f.zF - .002, f.yM - .007]], mC.w + .004, sto, rune, { holder: mC.holder, x: mC.x, bev: .0014 }); }
+  },
+  /* the knife, a runestone: a broad leaf of carved stone, a channel of runes glowing down it, a guard of two stone blocks, a
+     cube for a pommel with a glyph on it */
+  blade: 'runestone',
+  knife(H) { const { side, rbox } = H, sto = gbStone(), au = gbGold(), rune = kM(H, 'ru4', () => choreoMat(GB.col));
+    side([[-.012, .016], [-.08, .022], [-.2, .012], [-.242, 0], [-.2, -.012], [-.08, -.022], [-.012, -.016]], .0082, sto, 0, .0014);
+    side([[-.03, .0035], [-.19, .0016], [-.19, -.0016], [-.03, -.0035]], .0092, au, 0, 0);
+    for (let i = 0; i < 6; i++) { const z = -.045 - i * .024; side([[z, .0022], [z - .008, .0022], [z - .008, -.0022], [z - .004, -.0022], [z - .004, .0006], [z, .0006]], .0098, rune, 0, 0); }
+    for (const sy of [-1, 1]) rbox(.026, .016, .016, sto, 0, sy * .022, -.012, .002);
+    kGrip(H, sto, { wrap: au }); rbox(.03, .03, .026, sto, 0, 0, .114, .003); rbox(.0315, .012, .004, rune, 0, 0, .114, .0005);
+  } };
