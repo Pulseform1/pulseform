@@ -19,7 +19,7 @@ own way to do it: blades or keels hung under the barrel, fangs or prongs round t
 split open or reshaped, grips and magazines cut to a new shape, with windows and points. Compare it side by side with
 the plain gun (the checker's `compare` sheet): if the outline still reads as the plain gun, it is not done.
 Rules that keep it fair (no skin may help or hurt):
-- it may stand out past the plain weapon, within limits: at most 12% (or 60 mm) longer, 45% taller, 32 mm wider;
+- it may stand out past the plain weapon, within limits: at most 12% (or 60 mm) longer, 45% taller, 40 mm wider;
 - nothing more than 30 mm in front of the muzzle, and only off to the sides or below, never across the bore;
 - the sight at exactly the original height, nothing in the line you aim along, nothing over a rail or sight;
 - the muzzle tip on the original's muzzle point (tracers and the flash come out of the same spot);

@@ -7479,9 +7479,10 @@ const GAME = {
   /* ---------- SOLARIS (Mythic) ----------
      Theme: a weapon of the noon sun, carried by a sun-priest. Radiant, serene, blinding.
      Materials: white ceramic (soft clearcoat), polished gold, sunlight. Shape language: smooth curves and rays, never jagged.
-     The outline: a sunburst fanned round the muzzle (below and to the sides, never over it), a gold bow hung under the
-     barrel like a crescent with daylight through it, a sun disc with rays on each flank that turns, a stock swept into a
-     wing with a crescent cut through it, a sun at the foot of the grip and a sunrise at the foot of the magazine.
+     The outline: two suns. Behind, the stock is a curved arm of ceramic ending in a great gold sunburst, a disc of light
+     at its heart, turning slowly; in front, a halo, a gold ring standing round the muzzle like a sun's aureole (open at
+     the top, so the sight line stays clear), rays fanned below it. A smaller sun turns on each flank, a sun at the foot of
+     the grip, a sunrise at the foot of the magazine. Nothing hung under the barrel (the owner: the lines all did that).
      The moment: drawn, the suns spin up and their rays open; on a reload the rays fold in and flare when it seats.
      Finisher: Zenith, a column of noon light falls on them. */
   const SOL = { col: '#ffb52e', hot: '#fff1c4' };
@@ -7498,20 +7499,16 @@ const GAME = {
     const st = { n: 2.5, sides: 26, off: .0018 }; K.loft(F, st, cer);
     for (const u of small ? [.36, .7] : [.22, .5, .78]) { const z = K.at(F, u); K.band(F, z - .0016, z + .0016, .0011, gold, st); }
     K.band(F, F.z0 + .004, F.z0 + .009, .0013, gold, st);
-    // the muzzle and its sunburst: rays fanned below and to the sides, longest straight down
-    const U = fUnder(K);
-    K.muzzle(U ? [[0, .001], [.008, .0026], [.02, .0022], [.03, .001]] : [[0, .001], [.008, .0026], [.02, .0022], [.034, .0016], [.042, .004]], gold);   // (with no bow behind it, the collar runs back to meet the body)
-    { const n = small ? 7 : 9, sp = small ? .5 : .4, zr = K.tip + .011, ks = U ? 1 : .55;   // (shorter where no bow hangs behind them)
-      for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * sp, down = -Math.sin(a), Lr = ((small ? .011 : .014) + (small ? .007 : .011) * down * (i % 2 ? .55 : 1)) * ks, p = K.surf(F, F.E[0].z, a, -.0012);
-        K.shard(i % 2 ? sun : gold, p[0] + Math.cos(a) * Lr * .5, p[1] + Math.sin(a) * Lr * .5, zr, Lr * .62, small ? .0018 : .0024, 0, 0, a - Math.PI / 2, F.part); } }
-    // the bow: a gold crescent hung under the barrel, daylight between it and the gun, its tip under the muzzle
-    if (U) { const T = fUnderTop(K, U), L = U.zb - U.zf, d = U.d * (U.pistol ? .9 : 1.05), th = cl(L * .045, .0055, .011), tipZ = U.zf - (U.prow ? (small ? .013 : .019) : 0), tipY = U.prow ? U.yP : T.yAt(U.zf) - d * .3;
-      const yb = T.yAt(U.zb), bz = (P0, C, P2, s) => [(1 - s) * (1 - s) * P0[0] + 2 * (1 - s) * s * C[0] + s * s * P2[0], (1 - s) * (1 - s) * P0[1] + 2 * (1 - s) * s * C[1] + s * s * P2[1]];
-      const o0 = [U.zb, yb], oc = [lp(U.zb, tipZ, .42), Math.min(yb, tipY) - d * 1.9], o2 = [tipZ, tipY], i0 = [U.zb - L * .05, T.yAt(U.zb - L * .05)], ic = [oc[0], oc[1] + th * 2.1], i2 = [tipZ + (small ? .012 : .016), tipY + th * .45];
-      const P = []; for (let i = 0; i <= 18; i++) P.push(bz(o0, oc, o2, i / 18));
-      for (let i = 18; i >= 0; i--) { const q = bz(i0, ic, i2, i / 18); P.push([q[0], Math.min(q[1], T.yAt(Math.max(q[0], U.zf)) + .0008)]); }
-      P.push([U.zb + .002, yb + .002]);
-      fSlab(K, P, small ? .0062 : .0075, gold, sun, { part: U.part }); }
+    // the muzzle, and the halo: a gold ring standing round it, open at the top (the sight line stays clear), held on
+    // three spokes, rays fanned out below it, a ring of sunlight inside it
+    K.muzzle(small ? [[0, .001], [.008, .0026], [.02, .0022], [.034, .003], [.046, .004]] : [[0, .001], [.008, .0026], [.016, .0024], [.026, .0065], [.036, .0095], [.046, .0095]], gold);   // (the collar runs back and flares to meet the body)
+    { const zh = K.tip + .016, r0 = Math.max(F.r0 || .014, K.rM + .003), Rh = pistol ? r0 + .003 : small ? r0 + .01 : cl(r0 + .016, .03, .036), gap = pistol ? 3.2 : 1.5, a0 = Math.PI / 2 + gap / 2, arc = TAU - gap;
+      const ring = K.mesh(new THREE.TorusGeometry(Rh, small ? .0022 : .0028, 8, 48, arc), gold, 0, by, zh, 0, 0, a0, F.part);
+      K.mesh(new THREE.TorusGeometry(Rh - (small ? .0042 : .0055), small ? .0009 : .0011, 6, 48, arc), sun, 0, by, zh, 0, 0, a0, F.part);
+      for (const a of pistol ? [-Math.PI / 2] : [-Math.PI / 2, -Math.PI / 2 - 1.15, -Math.PI / 2 + 1.15]) { const rm = (r0 - .002 + Rh) / 2, L = Rh - r0 + .004; K.mesh(new THREE.BoxGeometry(.0024, L, .003), gold, Math.cos(a) * rm, by + Math.sin(a) * rm, zh, 0, 0, a - Math.PI / 2, F.part); }
+      const n = small ? 7 : 9; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * (2.3 / (n - 1)), Lr = (small ? .009 : .014) * (i % 2 ? .6 : 1) * (1 - Math.abs(i - (n - 1) / 2) / n * .5);
+        K.shard(i % 2 ? sun : gold, Math.cos(a) * (Rh + Lr * .55), by + Math.sin(a) * (Rh + Lr * .55), zh, Lr * .62, small ? .0018 : .0024, 0, 0, a - Math.PI / 2, F.part); }
+      K.wake(ring, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)); o.scale.setScalar(.6 + .4 * up + (q.seat || 0) * .08); }); }
     if (pistol) {   // the slide sweeps back over your hand in a smooth flare
       const z1 = F.z1, yt = Math.min(K.top(F, z1), K.cap(F, z1)), yb1 = K.bot(F, z1);
       fSlab(K, [[z1 - .026, lp(yb1, yt, .8)], ['q', z1 + .006, lp(yb1, yt, .84), z1 + .022, lp(yb1, yt, .58)], ['q', z1 + .004, lp(yb1, yt, .5), z1 - .026, lp(yb1, yt, .32)]], .016, cer, sun, { part: F.part }); }
@@ -7530,16 +7527,17 @@ const GAME = {
         K.mesh(new THREE.TorusGeometry(rd * .82, rd * .07, 6, 32), gold, sx * (xo + .0016), yc, zc, 0, Math.PI / 2, 0);
       }
     }
-    // the stock: swept back into a wing, a crescent cut through it, edged in gold
+    // the stock: a curved arm of ceramic reaching back to a great sun: a gold sunburst behind the gun, a ceramic disc on it,
+    // a core of sunlight, the rays turning slowly
+    const bigSun = (zc, yc, R, w) => { const g = K.mesh(formExtrude(fStar(16, R, R * .66, { alt: R * .8 }), w, .0012), gold, 0, yc, zc);
+      K.wake(g, (o, t, q) => { o.rotation.x = t * (.12 + .3 * sm(cl((q.draw - .1) / .6, 0, 1))); });
+      K.mesh(new THREE.CylinderGeometry(R * .6, R * .6, w + .004, 36), cer, 0, yc, zc, 0, 0, Math.PI / 2); K.mesh(new THREE.CylinderGeometry(R * .38, R * .38, w + .006, 30), sun, 0, yc, zc, 0, 0, Math.PI / 2);
+      K.mesh(new THREE.TorusGeometry(R * .6, R * .045, 6, 40), gold, w / 2 + .002, yc, zc, 0, Math.PI / 2, 0); K.mesh(new THREE.TorusGeometry(R * .6, R * .045, 6, 40), gold, -w / 2 - .002, yc, zc, 0, Math.PI / 2, 0); };
     const S = fStock(K);
-    if (S && !S.grip) { const { zA, zB, L, rT, rB, yT, yB, tl, bl } = S;
-      const P = [[zA, rT], ['q', zA + L * .55, tl(.42) + .004, zB + .024, yT + .016], ['q', zB + .004, yT - .004, zB - .004, yT - .01], ['q', zB + .012, lp(yT, yB, .5), zB - .002, yB + .006], ['q', zB - .006, yB - .012, zB - .03, yB - .02], ['q', zA + L * .5, bl(.55) - .006, zA, rB]];
-      const W = [[zA + L * .18, tl(.18) - .012], ['q', zA + L * .55, tl(.5) - .008, zB - .028, yT - .017], ['q', zA + L * .6, lp(tl(.6), bl(.6), .5) + .006, zA + L * .2, lp(tl(.2), bl(.2), .42)]];
-      fSlab(K, P, .03, cer, gold, { holes: [W], bev: .003 });
-      K.extrude([[zB - .012, yT - .01], [zB + .005, yT - .011], [zB + .006, yB + .007], [zB - .012, yB + .012]], .033, gold, 0, .002); }
-    else if (S && S.grip) { const C = fGripStock(K, S.so, cer, { window: (z0, z1, r0, r1) => [[z0, lp(r0[0], r0[1], .38)], ['q', lp(z0, z1, .5), r0[1] - .01, z1, r1[1] - .016], ['q', lp(z0, z1, .55), lp(r1[0], r1[1], .4), z0, lp(r0[0], r0[1], .38)]] });
-      if (C.win) K.extrude(polyGrow(formFlat(C.win), .0013), C.w - .003, gold, C.x, 0, null, [polyGrow(formFlat(C.win), -.0009)]);
-      fSlab(K, [[C.z1 - .04, C.butt[1] - .002], ['q', C.z1, C.butt[1] + .004, C.z1 + .018, C.butt[1] + .012], ['q', C.z1 + .002, C.butt[1] - .006, C.z1 - .006, C.butt[1] - .016]], C.w * .7, gold, null); }
+    if (S && !S.grip) { const { zA, zB, L, rT, rB, yT, yB, tl, bl } = S, R = cl((yT - yB) * .6, .045, .07), zc = zB - R * .55, yc = cl((yT + yB) / 2, yB + R * .4, yT - R * .25);
+      fSlab(K, [[zA, rT], ['q', zA + L * .45, tl(.45) + .006, zc - R * .3, yc + R * .62], [zc, yc], ['q', zA + L * .5, lp(tl(.5), bl(.5), .45), zA, rB]], .024, cer, gold, { bev: .003 });
+      bigSun(zc, yc, R, .02); }
+    else if (S && S.grip) { const C = fGripStock(K, S.so, cer, { window: false }), b = C.butt, R = cl((b[1] - b[0]) * .62, .045, .07); bigSun(C.z1 - R * .2, (b[0] + b[1]) / 2, R, C.w + .006); }
     if (Z.pump) { K.loft(Z.pump, st, cer); for (const u of [.2, .8]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .0015, z + .0015, .0009, gold, st); } }
     // the grip: ceramic, a line of sunlight inlaid, a gold sun at its foot
     const gC = K.cover(K.outline('grip'), { mat: cer }); K.inlay(gC, { inset: .003, glow: sun });

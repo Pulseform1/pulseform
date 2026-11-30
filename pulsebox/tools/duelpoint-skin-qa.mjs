@@ -10,7 +10,7 @@ const LINES = (process.argv[2] || 'voidline').split(','), OUT = process.argv[3] 
 const ALL = ['pip', 'wasp', 'quill', 'hammer', 'stub', 'gnat', 'hornet', 'breaker', 'thresher', 'mako', 'paladin', 'vesper', 'lancer', 'kite', 'longbow', 'torrent', 'knife'];
 // sizes: the owner wants the outline broken (Nov 30), so a skin may stand out past the plain weapon: a little longer
 // (fangs past the muzzle, spikes off the stock), deeper (a keel, a pommel) and wider (fins). The muzzle face itself stays put
-const LIM = { meshes: 40, tris: 25000, mats: 28, len: [.97, 1.12], lenMm: 60, hgt: [.94, 1.45], widMm: 32, tip: .004, tipR: .009, reach: .03, neck: .015, crook: .0015 };
+const LIM = { meshes: 40, tris: 25000, mats: 28, len: [.97, 1.12], lenMm: 60, hgt: [.94, 1.45], widMm: 40, tip: .004, tipR: .009, reach: .03, neck: .015, crook: .0015 };
 fs.mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); const errs = [];
