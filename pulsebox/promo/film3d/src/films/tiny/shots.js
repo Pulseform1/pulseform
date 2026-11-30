@@ -96,7 +96,7 @@ export function makeShots(renderer, tl) {
       return { set: B, fx: { vignette: 0.5, chroma: lt > 1.05 && lt < 1.35 ? 0.3 : 0 }, state: { slams: [{ text: "RUN.", t: s.t0 + L7, color: "#ff6a7a", y: 520, px: 160 }] } };
     },
     "keys"(lt, s, t) {   // U, N; the cat pounces; D, O; Enter with his whole body
-      room(t); const T = (re, id) => wordT(id, re) - s.t0, tU = T(/^u$/i, "n08"), tN = T(/^n$/i, "n08"), tCat = T(/^jumped/i, "n09"), tD = T(/^d$/i, "n10"), tO = T(/^o$/i, "n10"), tE = T(/^enter/i, "n10");
+      room(t); const T = (re, id) => wordT(id, re) - s.t0, tU = T(/^u\b/i, "n08"), tN = T(/^n\b/i, "n08"), tCat = T(/^jumped/i, "n09"), tD = T(/^d\b/i, "n10"), tO = T(/^o\b/i, "n10"), tE = T(/^enter/i, "n10");
       const seq = [[0, V(-0.2, DESK, -1.34)], [tU, kb.keyPos("U").add(V(0, 0.006, 0))], [tN, kb.keyPos("N").add(V(0, 0.006, 0))], [tD, kb.keyPos("D").add(V(0, 0.006, 0))], [tO, kb.keyPos("O").add(V(0, 0.006, 0))], [tE, kb.keyPos("ENTER").add(V(0, 0.006, 0))]];
       let p = seq[0][1].clone(), jumping = false; for (let i = 0; i < seq.length - 1; i++) { const [ta, a] = seq[i], [tb, b] = seq[i + 1]; if (lt >= ta) { const d = Math.min(0.5, tb - ta), k = clamp((lt - (tb - d)) / d); p = lt < tb - d ? a.clone() : hop(a, b, k, i === 4 ? 0.05 : 0.03); jumping = lt > tb - d && lt < tb; } }
       if (lt >= tE) p = seq[5][1].clone().add(V(0, -0.004, 0));

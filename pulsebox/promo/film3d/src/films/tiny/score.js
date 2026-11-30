@@ -25,7 +25,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== the run: the chase beat; the paw slam
   chase(ru.t0, bk.t0); impact(ctx, big, ru.t0 + 1.1, 0.35); hiss(ctx, sfx, { t: ru.t0 + 0.6, dur: 0.5, gain: 0.04, freq: 600, freqTo: 2500, q: 0.7 });
   // ===== keys: giant clacks; the pounce; ENTER
-  { [/^u$/i, /^n$/i].forEach((re) => giantKey(wordT("n08", re))); [/^d$/i, /^o$/i].forEach((re) => giantKey(wordT("n10", re))); const tc = wordT("n09", /^jumped/i); whoosh(ctx, sfx, tc - 0.2, 0.7, 0.07); tone(ctx, sfx, { t: tc - 0.1, dur: 0.5, freq: 400, glideTo: 180, type: "sawtooth", gain: 0.02, cutoff: 1500, release: 0.1 });
+  { [/^u\b/i, /^n\b/i].forEach((re) => giantKey(wordT("n08", re))); [/^d\b/i, /^o\b/i].forEach((re) => giantKey(wordT("n10", re))); const tc = wordT("n09", /^jumped/i); whoosh(ctx, sfx, tc - 0.2, 0.7, 0.07); tone(ctx, sfx, { t: tc - 0.1, dur: 0.5, freq: 400, glideTo: 180, type: "sawtooth", gain: 0.02, cutoff: 1500, release: 0.1 });
     const te = wordT("n10", /^enter/i); impact(ctx, big, te, 0.5); tone(ctx, big, { t: te, dur: 1.2, freq: 45, glideTo: 30, gain: 0.2, release: 1 }); tone(ctx, sfx, { t: te + 0.05, dur: 0.8, freq: 80, glideTo: 1800, type: "square", gain: 0.02, cutoff: 3000, release: 0.1 }); }
   // ===== back: relief
   [60, 64, 67, 72].forEach((m, i) => piano(ctx, music, bk.t0 + 0.2 + i * 0.12, m, 0.045, 2)); pad(ctx, music, bk.t0, bk.dur, [48, 55, 60, 64], { gain: 0.03, cutoff: 1500, attack: 0.3, release: 0.5, type: "triangle" });
