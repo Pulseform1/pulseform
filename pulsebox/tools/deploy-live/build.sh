@@ -13,7 +13,7 @@ DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=580a5e3    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages, Teams (seasons, Scout Tokens, team mini-games)
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow, glossier look
-DPF=acb2202   # Duelpoint: online gun pickups show on every screen; Prime Meridian, the eleventh agent; AUTO quality switches a slow device to the fast look
+DPF=1661c66   # Duelpoint: the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
