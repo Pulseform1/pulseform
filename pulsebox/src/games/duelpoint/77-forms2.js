@@ -137,7 +137,9 @@
         O.holder.traverse(q => { if (!q.isMesh || q === m || q.userData.formMade || q.userData.acc || q.userData.live) return; b.setFromObject(q).applyMatrix4(inv);
           if (b.min.x > O.x0 - .004 && b.max.x < O.x1 + .004 && [[b.min.z, b.min.y], [b.max.z, b.min.y], [b.max.z, b.max.y], [b.min.z, b.max.y]].every(p => polyIn(O.pts, p))) out.push(q); });
         for (const q of out) { q.parent.remove(q); q.geometry.dispose(); } }
-      return { mesh: m, pts: P, holes: H, w, x: m.position.x, holder: O.holder, zone: O.zone, bev }; };
+      // a drum (a round magazine): its panel becomes a ring and a hub, so it still reads as a drum, not a flat disc
+      let round = false; { const zs = P.map(p => p[0]), ys = P.map(p => p[1]), bw = Math.max(...zs) - Math.min(...zs), bh = Math.max(...ys) - Math.min(...ys); round = O.zone === 'mag' && bw > .05 && Math.abs(bw - bh) / bw < .35 && Math.abs(polyArea(P)) / (bw * bh) > .7; }
+      return { mesh: m, pts: P, holes: H, w, x: m.position.x, holder: O.holder, zone: O.zone, bev, round }; };
     K.wrap = (zone, o = {}) => K.cover(K.outline(zone), o);
     // a slab drawn in a holder's own frame (a cover's, say), outline in (z, y)
     K.slabIn = (holder, P, w, mat, x = 0, bev = Math.min(.0014, w * .26)) => { const m = new THREE.Mesh(formExtrude(formFlat(P), w, bev), mat); m.position.x = x; m.userData.formMade = 1; holder.add(m); return m; };
@@ -151,9 +153,17 @@
       const ray = new THREE.Raycaster(); K.lowAt = z => { ray.set(fv(0, K.by - .5, z), fv(0, 1, 0)); const h = ray.intersectObjects(body, false)[0]; return h && h.point.y < K.by ? h.point.y : null; }; }
     // a recessed panel inside a cover, on both faces, and a lit line round it (inset: how far in from the edge)
     K.inlay = (C, o = {}) => { if (!C) return; const ins = o.inset == null ? .003 : o.inset, P1 = polyGrow(C.pts, -ins), P2 = polyGrow(C.pts, -ins - (o.line || .0011));
+      // on a drum, a ring (the hub's middle left in the cover's own colour), a hub on each face
+      let hole = null, hub = null; if (C.round) { const zs = C.pts.map(p => p[0]), ys = C.pts.map(p => p[1]), cz = (Math.min(...zs) + Math.max(...zs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, r = (Math.max(...zs) - Math.min(...zs)) / 2;
+        hole = Array.from({ length: 24 }, (_, i) => [cz + Math.cos(-i / 24 * TAU) * r * .74, cy + Math.sin(-i / 24 * TAU) * r * .74]); hub = { cz, cy, r }; }
       for (const sx of [-1, 1]) {
-        if (o.mat) { const m = new THREE.Mesh(formExtrude(P2, .0008, .0002), o.mat); m.position.x = C.x + sx * (C.w / 2 + .00025); m.userData.formMade = 1; C.holder.add(m); }
-        if (o.glow) { const m = new THREE.Mesh(formExtrude(P1, .0007, 0, [P2]), o.glow); m.position.x = C.x + sx * (C.w / 2 + .0004); m.userData.formMade = 1; C.holder.add(m); } } };
+        if (o.mat) { const m = new THREE.Mesh(formExtrude(P2, .0008, .0002, hole ? [hole] : null), o.mat); m.position.x = C.x + sx * (C.w / 2 + .00025); m.userData.formMade = 1; C.holder.add(m); }
+        if (o.glow) { const m = new THREE.Mesh(formExtrude(P1, .0007, 0, [P2]), o.glow); m.position.x = C.x + sx * (C.w / 2 + .0004); m.userData.formMade = 1; C.holder.add(m);
+          if (hole) { const g = new THREE.Mesh(formExtrude(polyGrow(hole, .0011), .0007, 0, [hole]), o.glow); g.position.x = m.position.x; g.userData.formMade = 1; C.holder.add(g); } }
+        if (hub) { const add = (geo, mat, x, rx, ry, rz) => { const h = new THREE.Mesh(geo, mat); h.rotation.set(rx, ry, rz); h.position.set(x, hub.cy, hub.cz); h.userData.formMade = 1; C.holder.add(h); return h; }, xf = C.x + sx * (C.w / 2 + .0004), acc = o.mat || C.mesh.material;
+          add(new THREE.CylinderGeometry(hub.r * .2, hub.r * .26, .005, 20), o.glow || acc, xf + sx * .0018, 0, 0, Math.PI / 2);   // the hub
+          add(new THREE.TorusGeometry(hub.r * .9, hub.r * .045, 6, 36), acc, xf + sx * .0012, 0, Math.PI / 2, 0);   // a raised rim
+          for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, sp = add(new THREE.BoxGeometry(.0016, .0018, hub.r * .5), acc, xf + sx * .001, a, 0, 0); sp.position.y += Math.sin(a) * hub.r * .47; sp.position.z += Math.cos(a) * hub.r * .47; } } } };
     K.choreo = (col, o) => K.mat('ch' + col + (o && o.add ? 'a' : ''), () => choreoMat(col, o));
     K.wake = (o, fn) => K.live(o, (ob, t, dt, st) => fn(ob, t, st || ST_REST));
     K.part = name => parts[name] || null;

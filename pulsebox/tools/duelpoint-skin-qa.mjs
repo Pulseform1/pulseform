@@ -61,9 +61,10 @@ await p.evaluate(LIM => {
         const len = (e - s) * .001; if (R[s] < before / 1.6 && R[s] < after / 1.6 && len < LIM.neck && len >= .003) { res.necks.push({ at: +((z0 + s * .001) * 1000).toFixed(0), len: +(len * 1000).toFixed(0), r: +(R[s] * 1000).toFixed(1), around: [+(before * 1000).toFixed(1), +(after * 1000).toFixed(1)] }); s = e; } }
       // a comb (heat-sink fins, teeth): three or more short dips at a steady pitch is a pattern, not a gap
       { const N = res.necks, keep = []; for (let i = 0; i < N.length; i++) { let j = i; while (j + 1 < N.length && N[j + 1].at - N[j].at <= 12 && N[j + 1].len <= 6) j++; if (j - i >= 2 && N[i].len <= 6) { res.combs = (res.combs || 0) + (j - i + 1); i = j; } else keep.push(N[i]); } res.necks = keep; }
-      // the muzzle end: straight down the middle (left and right the same) over its first 40 mm, the barrel itself (within
+      // the muzzle end: straight down the middle (left and right the same) over its first 12 mm (the muzzle cap: a sleeve
+      // twisted on purpose further back is not a crooked barrel), the barrel itself (within
       // 22 mm of its line: an ornament off to one side, a lure or a card, is not a crooked barrel)
-      for (let s = 0; s < 40 && s <= n; s++) if (X1[s] > X0[s]) res.crook = Math.max(res.crook, Math.abs((X0[s] + X1[s]) / 2));
+      for (let s = 0; s < 12 && s <= n; s++) if (X1[s] > X0[s]) res.crook = Math.max(res.crook, Math.abs((X0[s] + X1[s]) / 2));
       res.crook = +(res.crook * 1000).toFixed(2);
     }
     // size against the plain weapon
