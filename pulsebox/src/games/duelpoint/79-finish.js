@@ -250,3 +250,70 @@
       P.show(P.motes, HOT, .9 * live); s.mo.forEach((q, i) => { const a = q.a + t * q.w, r = q.r * (1 - cage * .6), y = up ? q.y + (t - 1.0) * q.v * 3 : q.y * (.5 + .5 * rise); P.mote(i, c[0] + Math.cos(a) * r, fy + .2 + y, c[2] + Math.sin(a) * r); });
       if (t > 1.0 && t < 1.06) P.flash(c, G, 7);
     } };
+
+  /* ---- Spectrum: Prism Break ----
+     Liquid light gathers them up. Drops of chrome rain upward out of the floor in winding streams and pool at their heart
+     in a bubble of liquid colour that wobbles and swells, its colour running through the rainbow; then it bursts: a splash
+     of drops thrown out and falling, a fine spray, and ripples running out across the floor one after another. */
+  let SPH = null; const sphHue = () => SPH || (SPH = Array.from({ length: 24 }, (_, i) => '#' + new THREE.Color().setHSL(i / 24, 1, .62).getHexString()));   // (made on first use: the 3D library loads after this file)
+  FINALE.spectrum = { dur: 1.5,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring;
+      s.sh = []; for (let i = 0; i < P.n.shards; i++) s.sh.push({ a: s.R(TAU), r: .7 + s.R(.9), d: s.R(.3), sz: .022 + s.R(.02), w: 1 + s.R(2), v: 1.4 + s.R(2.4), up: 1.2 + s.R(2.4) });
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), v: 2.5 + s.R(4), up: s.R(3) - .4 }); },
+    step(P, t, c, s) {
+      const ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY, H24 = sphHue(), hue = k => H24[Math.floor((((k % 1) + 1) % 1) * 24) % 24];
+      const gather = ease(t / .55), swell = ease((t - .4) / .5), burst = t > .95, out = ease((t - .95) / .5), cy = c[1] + .05, col = hue(t * .8), col2 = hue(t * .8 + .5);
+      // the drops: up out of the floor in winding streams to the heart; at the burst, thrown out and falling to the floor
+      P.show(P.shards, col, burst ? 1 - ease((t - 1.2) / .3) : Math.min(1, t * 6));
+      s.sh.forEach((q, i) => { if (!burst) { const k = cl((t - q.d) / .55, 0, 1), f = ease(k), r = q.r * (1 - f), a = q.a + f * q.w * 2.2; P.shard(i, c[0] + Math.cos(a) * r, lp(fy + .05, cy, f), c[2] + Math.sin(a) * r, k > 0 ? q.sz * (1 - .6 * f) + .0001 : .0001, 0, a, 1.6); }
+        else { const u = t - .95; P.shard(i, c[0] + Math.cos(q.a) * q.v * u, Math.max(fy + .02, cy + q.up * u - 4.9 * u * u), c[2] + Math.sin(q.a) * q.v * u, q.sz * (1 - out * .5), u * 6, q.a, 1.3); } });
+      // the bubble: liquid colour wobbling as it swells, two bands of colour running round its skin
+      const br = burst ? 0 : (.1 + .4 * swell) * gather, wb = Math.sin(t * 13) * .1 * swell, wb2 = Math.sin(t * 9 + 1) * .08 * swell;
+      P.show(P.core, col, burst ? 0 : .45 * gather).scale.set(Math.max(.001, br * (1 + wb)), Math.max(.001, br * (1 - wb)), Math.max(.001, br * (1 + wb2))); P.core.position.set(c[0], cy, c[2]);
+      P.show(P.ring, col2, burst ? 0 : gather).scale.setScalar(Math.max(.001, br * 1.03)); P.ring.position.set(c[0], cy, c[2]); P.ring.rotation.set(t * 2, t * 1.3, 0);
+      P.show(P.ring2, col, burst ? 0 : .8 * gather).scale.setScalar(Math.max(.001, br * 1.06)); P.ring2.position.set(c[0], cy, c[2]); P.ring2.rotation.set(-t * 1.6, .5, t);
+      P.show(P.halo, col2, burst ? .9 * (1 - out) : .55 * swell).scale.setScalar(.4 + 1.6 * swell + (burst ? 1.4 * out : 0)); P.halo.position.set(c[0], cy, c[2]);
+      P.show(P.dark, null, 0); P.show(P.beam, null, 0);
+      // the spray
+      P.show(P.motes, '#ffffff', burst ? 1 - out : 0);
+      s.mo.forEach((q, i) => { const u = Math.max(0, t - .95); P.mote(i, c[0] + Math.cos(q.a) * q.v * u, Math.max(fy + .02, cy + q.up * u - 4.9 * u * u), c[2] + Math.sin(q.a) * q.v * u); });
+      // the ripples, one after another
+      [0, .12, .24].forEach((d, j) => { const k = ease((t - .95 - d) / .5), m = P.floor[j]; P.show(m, hue(t * .8 + j * .3), burst && t > .95 + d && k < 1 ? .8 * (1 - k) : 0).scale.setScalar(.3 + 5 * k); m.position.set(c[0], fy + .04 + j * .005, c[2]); m.rotation.set(-Math.PI / 2, 0, 0); });
+      if (t > .95 && t < 1.01) P.flash(c, '#ff5ac8', 8);
+    } };
+
+  /* ---- Eclipse: Totality ----
+     The sun goes out over them. A gold sun stands up behind them, facing you; a black moon slides across it until only a
+     burning ring is left, the diamond ring flashes on its edge, and the corona bursts out round the dark in long uneven
+     streamers that turn slowly; then the corona is drawn back in, the dark closes to a point, and a ring of gold burns out
+     across the floor. */
+  FINALE.eclipse = { dur: 1.6,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring;
+      s.sh = []; for (let i = 0; i < P.n.shards; i++) s.sh.push({ a: i / P.n.shards * TAU + s.R(.12), L: (.45 + s.R(1.1)) * (i % 3 ? .55 : 1), w: .02 + s.R(.025), sp: s.R(.3) - .15 });
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: .45 + s.R(.4), v: .3 + s.R(.9) }); },
+    step(P, t, c, s) {
+      const GOLD = '#ffb02a', HOT = '#fff0c4', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY, sc = new THREE.Vector3(c[0], c[1] + .25, c[2]);
+      const rise = ease(t / .3), cover = ease((t - .2) / .5), burst = ease((t - .72) / .25), end = ease((t - 1.2) / .35), live = 1 - end, R = .42 * rise * (1 - end * .95);
+      const tv = new THREE.Vector3().subVectors(X.camera.position, sc).normalize();   // (the moon passes on your side of the sun)
+      // the sun, and at the last moment the diamond ring: a bead of white light on the moon's edge
+      const dr = t > .6 && t < .86 ? Math.sin((t - .6) / .26 * Math.PI) : 0;
+      if (dr > 0) { P.show(P.core, HOT, dr).scale.setScalar(.03 + .07 * dr); P.core.position.copy(sc).addScaledVector(P.right, -R * .92).addScaledVector(P.up, R * .36).addScaledVector(tv, R * 1.15); }
+      else { P.show(P.core, GOLD, t < .6 ? rise * (1 - .8 * cover) : 0).scale.setScalar(Math.max(.001, R)); P.core.position.copy(sc); }
+      P.show(P.halo, GOLD, (.6 * rise * (1 - .7 * cover) + .95 * burst) * live).scale.setScalar(.6 + 2 * rise + 1.6 * burst); P.halo.position.copy(sc);
+      // the moon: in from the side, across, stopping dead over the sun; at the end it closes to a point
+      P.show(P.dark, null, Math.min(1, cover * 3)).scale.setScalar(Math.max(.001, R * 1.02)); P.dark.position.copy(sc).addScaledVector(P.right, lp(2.4, 0, cover) * .42).addScaledVector(tv, .04);
+      // the burning ring round the dark, and the corona: long uneven streamers in the plane facing you, turning slowly
+      P.show(P.ring, GOLD, burst * live).scale.setScalar(Math.max(.001, R * 1.05)); P.ring.position.copy(sc).addScaledVector(tv, R * 1.1); P.ring.quaternion.copy(P.halo.quaternion);
+      P.show(P.ring2, HOT, .8 * burst * live).scale.setScalar(Math.max(.001, R * 1.12)); P.ring2.position.copy(sc).addScaledVector(tv, R * 1.1); P.ring2.quaternion.copy(P.halo.quaternion);
+      P.show(P.shards, GOLD, burst * live);
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), D = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+      s.sh.forEach((q, i) => { const a = q.a + t * q.sp, L = q.L * burst * (1 - end) * (1 + .15 * Math.sin(t * 5 + i)) + .0001; D.copy(P.right).multiplyScalar(Math.cos(a)).addScaledVector(P.up, Math.sin(a)).normalize();
+        V.copy(sc).addScaledVector(D, R * 1.02 + L / 2).addScaledVector(tv, R * .5); Q.setFromUnitVectors(Y, D); Sc.set(q.w * (1 - end), L / 2, q.w * .3); M4.compose(V, Q, Sc); P.shards.setMatrixAt(i, M4); });
+      // gold dust drifting off the corona
+      P.show(P.motes, GOLD, .8 * burst * live);
+      s.mo.forEach((q, i) => { const d = (q.r + (t - .72) * q.v) * R / .42, x = Math.cos(q.a) * d, y = Math.sin(q.a) * d; P.mote(i, sc.x + P.right.x * x + P.up.x * y, sc.y + P.right.y * x + P.up.y * y, sc.z + P.right.z * x + P.up.z * y); });
+      // and when it closes, a ring of gold burns out across the floor
+      const r1 = ease((t - 1.3) / .3); P.show(P.floor[0], GOLD, t > 1.3 && r1 < 1 ? .9 * (1 - r1) : 0).scale.setScalar(.4 + 7 * r1); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[1], null, 0); P.show(P.floor[2], null, 0); P.show(P.beam, null, 0);
+      if (t > .7 && t < .76) P.flash(c, GOLD, 7);
+    } };

@@ -14,7 +14,7 @@ await p.evaluate(() => { const t = GAME.test; t.CFG.sites = 1; t.menuPlay(5); t.
 await p.waitForTimeout(1500);
 // the other players are hidden, and the finisher goes where you look, short of the first wall, so nothing stands in front of it
 const at = await p.evaluate(line => { const t = GAME.test, X = t.X, me = t.M.fs[0], cam = X.camera, V = cam.position.constructor, d = new V(); t.UI.armory = false;
-  setInterval(() => X.agents.forEach(A => { A.visible = false; }), 4);
+  const r0 = X.renderer.render.bind(X.renderer); X.renderer.render = (sc, c) => { X.agents.forEach(A => { A.visible = false; }); r0(sc, c); };   // (hidden right before every frame, after the game has placed them)
   cam.getWorldDirection(d); d.y = 0; d.normalize(); let dist = 8; const ray = new (window.THREE.Raycaster)(new V(cam.position.x, cam.position.y - .4, cam.position.z), d, .1, 12); ray.camera = cam; const hit = ray.intersectObjects(X.scene.children, true).find(h => h.object.isMesh && h.object.visible); if (hit) dist = Math.max(3, Math.min(8, hit.distance - 1.2));
   const x = me.x + d.x * dist, z = me.z + d.z * dist; window.DPFIN.hold(0); window.DPFIN.play(line, x, me.y || 0, z); return [x, z, dist]; }, LINE);
 const frames = [];
