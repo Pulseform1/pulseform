@@ -1,0 +1,162 @@
+{
+ "title": "test-three",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Jay's mom failed her driving test twice. Both times on parallel parking.",
+   "cap": "Jay's mom *failed* her driving test *twice.* Both times on *parallel parking.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Jay's mom failed her driving test twice. Both times on parallel parking. Parking."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "days",
+   "text": "Test number three was Friday. She had four days.",
+   "cap": "Test number three was *Friday.* She had *four days.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.57,
+   "dia": "Test number three was Friday. She had four days. Days."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "game",
+   "text": "So Jay showed her Park It. A game where every parking spot gets tighter.",
+   "cap": "So Jay showed her *Park It.* A game where every parking spot gets *tighter.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.22,
+   "dia": "So Jay showed her Park It. A game where every parking spot gets tighter. Tighter."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "game",
+   "text": "Turn the wheel all the way. Back in slow. Straighten out at the very last second.",
+   "cap": "Turn the wheel *all the way.* Back in *slow.* Straighten out at the *very last second.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.88,
+   "dia": "Turn the wheel all the way. Back in slow. Straighten out at the very last second. Second."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "game",
+   "text": "She played every night. Level ninety-nine was one inch longer than the car.",
+   "cap": "She played every night. *Level 99* was *one inch* longer than the car.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.89,
+   "dia": "She played every night. Level ninety-nine was one inch longer than the car. Car."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "friday",
+   "text": "Friday. The examiner pointed at the smallest gap on the whole street.",
+   "cap": "*Friday.* The examiner pointed at the *smallest gap* on the whole street.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Friday. The examiner pointed at the smallest gap on the whole street. Street."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "park",
+   "text": "One move. Perfect.",
+   "cap": "*One move.* *Perfect.*",
+   "gap": 1.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.59,
+   "dia": "One move. Perfect. Perfect."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "end",
+   "text": "She passed. Now she parks backwards everywhere, just to show off.",
+   "cap": "She *passed.* Now she parks *backwards* everywhere, just to *show off.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.23,
+   "dia": "She passed. Now she parks backwards everywhere, just to show off. Off."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "end",
+   "text": "Could you park it? Comment it.",
+   "cap": "Could *you* park it? *Comment it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "COULD YOU PARK IT?",
+   "fx": "",
+   "dur": 2.58,
+   "dia": "Could you park it? Comment it. It."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "cta",
+   "text": "Park It is one of tons of free games on Pulsebox. Driving, racing, puzzles, sports.",
+   "cap": "*Park It* is one of *tons of free games* on Pulsebox. Driving, racing, puzzles, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.55,
+   "dia": "Park It is one of tons of free games on Pulsebox. Driving, racing, puzzles, sports. Sports."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}

@@ -1,0 +1,162 @@
+{
+ "title": "four-minutes",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Jay had four minutes to type a five hundred word essay. And he typed with two fingers.",
+   "cap": "Jay had *four minutes* to type a *500 word* essay. And he typed with *two fingers.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 6.21,
+   "dia": "Jay had four minutes to type a five hundred word essay. And he typed with two fingers. Fingers."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "rewind",
+   "text": "Okay, rewind. Two months ago, Jay typed twelve words a minute.",
+   "cap": "Okay, *rewind.* Two months ago, Jay typed *12 words a minute.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.23,
+   "dia": "Okay, rewind. Two months ago, Jay typed twelve words a minute. Minute."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "game",
+   "text": "Then he found Key Rush. Words fly at your ship, and you type them to blast them.",
+   "cap": "Then he found *Key Rush.* Words fly at your ship, and you *type them to blast them.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 6.21,
+   "dia": "Then he found Key Rush. Words fly at your ship, and you type them to blast them. Them."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "game",
+   "text": "Rule one, eyes on the screen, not the keys. Rule two, never stop moving.",
+   "cap": "Rule one, *eyes on the screen,* not the keys. Rule two, *never stop moving.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.22,
+   "dia": "Rule one, eyes on the screen, not the keys. Rule two, never stop moving. Moving."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "game",
+   "text": "Every night, the words came faster. Thirty. Sixty. A hundred.",
+   "cap": "Every night, the words came *faster.* *30.* *60.* *100.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.9,
+   "dia": "Every night, the words came faster. Thirty. Sixty. A hundred. Hundred."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "back",
+   "text": "So, four minutes left. Jay cracked his knuckles.",
+   "cap": "So, *four minutes* left. Jay *cracked his knuckles.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.24,
+   "dia": "So, four minutes left. Jay cracked his knuckles. Knuckles."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "type",
+   "text": "Five hundred words. Two minutes and forty seconds.",
+   "cap": "*500 words.* *Two minutes and forty seconds.*",
+   "gap": 4.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.24,
+   "dia": "Five hundred words. Two minutes and forty seconds. Seconds."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "class",
+   "text": "His teacher thought he cheated. So he did it again, in front of the whole class.",
+   "cap": "His teacher thought he *cheated.* So he did it again, *in front of the whole class.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.88,
+   "dia": "His teacher thought he cheated. So he did it again, in front of the whole class. Class."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "class",
+   "text": "How fast do you type? Comment it.",
+   "cap": "How fast do *you* type? *Comment it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "HOW FAST DO YOU TYPE?",
+   "fx": "",
+   "dur": 2.91,
+   "dia": "How fast do you type? Comment it. It."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "cta",
+   "text": "Key Rush is one of tons of free games on Pulsebox. Typing, racing, puzzles, sports.",
+   "cap": "*Key Rush* is one of *tons of free games* on Pulsebox. Typing, racing, puzzles, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.55,
+   "dia": "Key Rush is one of tons of free games on Pulsebox. Typing, racing, puzzles, sports. Sports."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}

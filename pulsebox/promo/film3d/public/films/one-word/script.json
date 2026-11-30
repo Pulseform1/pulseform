@@ -1,0 +1,162 @@
+{
+ "title": "one-word",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Maya was one word away from winning the whole spelling bee. The word was onomatopoeia.",
+   "cap": "Maya was *one word* away from winning the whole spelling bee. The word was *onomatopoeia.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.55,
+   "dia": "Maya was one word away from winning the whole spelling bee. The word was onomatopoeia. Onomatopoeia."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "before",
+   "text": "Two weeks ago, she couldn't even spell Wednesday.",
+   "cap": "Two weeks ago, she couldn't even spell *Wednesday.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.24,
+   "dia": "Two weeks ago, she couldn't even spell Wednesday. Wednesday."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "game",
+   "text": "Then she found Letter Drop. Letters fall from the sky, and you catch them in order.",
+   "cap": "Then she found *Letter Drop.* Letters fall from the sky, and you catch them *in order.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.88,
+   "dia": "Then she found Letter Drop. Letters fall from the sky, and you catch them in order. Order."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "game",
+   "text": "Miss one, and you start over. So she stopped guessing, and started hearing the pieces.",
+   "cap": "Miss one, and you *start over.* So she stopped guessing, and started *hearing the pieces.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.55,
+   "dia": "Miss one, and you start over. So she stopped guessing, and started hearing the pieces. Pieces."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "game",
+   "text": "Break the word into chunks. Then catch them, one at a time.",
+   "cap": "Break the word into *chunks.* Then catch them, *one at a time.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Break the word into chunks. Then catch them, one at a time. Time."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "spell",
+   "text": "So on that stage, she closed her eyes and spelled it, one chunk at a time.",
+   "cap": "So on that stage, she *closed her eyes* and spelled it, *one chunk at a time.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.88,
+   "dia": "So on that stage, she closed her eyes and spelled it, one chunk at a time. Time."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "win",
+   "text": "The judge paused. Then she nodded.",
+   "cap": "The judge *paused.* Then she *nodded.*",
+   "gap": 5.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.58,
+   "dia": "The judge paused. Then she nodded. Nodded."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "win",
+   "text": "Champion. The trophy is taller than she is.",
+   "cap": "*Champion.* The trophy is *taller than she is.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.24,
+   "dia": "Champion. The trophy is taller than she is. Is."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "win",
+   "text": "What word would get you? Comment it.",
+   "cap": "What word would get *you?* *Comment it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "WHAT WORD WOULD GET YOU?",
+   "fx": "",
+   "dur": 2.91,
+   "dia": "What word would get you? Comment it. It."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "cta",
+   "text": "Letter Drop is one of tons of free games on Pulsebox. Words, racing, puzzles, sports.",
+   "cap": "*Letter Drop* is one of *tons of free games* on Pulsebox. Words, racing, puzzles, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.55,
+   "dia": "Letter Drop is one of tons of free games on Pulsebox. Words, racing, puzzles, sports. Sports."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}
