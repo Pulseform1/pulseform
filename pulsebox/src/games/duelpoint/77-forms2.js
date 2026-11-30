@@ -200,9 +200,29 @@
   function edgeLit(m, col, k = 1, p = 2.6) { m.onBeforeCompile = sh => { sh.uniforms.uEdge = { value: flc(col).multiplyScalar(k) };
       sh.fragmentShader = 'uniform vec3 uEdge;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ' + p.toFixed(1) + ');\n  gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
     m.customProgramCacheKey = () => 'edge' + col + k + p; return m; }
-  const vlObs = () => fmat('voidline', 'obs3' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#100c1a'), emissive: flc('#1c0c33'), emissiveIntensity: 1 }) : edgeLit(fphys({ color: flc('#07050c'), roughness: .08, metalness: .3, clearcoat: 1, clearcoatRoughness: .03, emissive: flc('#2a1250'), emissiveIntensity: .3, ei: 1.5 }), VL.col, .3, 3.6));
-  const vlGm = () => fmat('voidline', 'gm2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#4a4262'), emissive: flc('#120e1e') }) : fstd({ color: flc('#2e2844'), metalness: .86, roughness: .26, ei: 1.6 }));
-  const vlSat = () => fmat('voidline', 'sat2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#1a1626') }) : fstd({ color: flc('#1c1828'), metalness: .5, roughness: .62, ei: .8 }));
+  /* A surface of its own for a material, worked into its colour in the shader: o.dif changes sd (the colour) using vSP
+     (where on the gun, in metres), vSN (which way the face points), noise (sN, sF), a face's own flat coordinates (sUV)
+     and cells (sCell); o.emi is a glow added after the light (it may use what o.dif worked out); o.edge the edge light,
+     [colour, strength, power]. Full quality only: the fast look keeps its plain stand-in. */
+  const SURF_GLSL = `varying vec3 vSP;
+varying vec3 vSN;
+float sH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(sH(i), sH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sH(i + vec3(0.0, 1.0, 0.0)), sH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(sH(i + vec3(0.0, 0.0, 1.0)), sH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sH(i + vec3(0.0, 1.0, 1.0)), sH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
+float sF(vec3 p) { return sN(p) * .5 + sN(p * 2.03 + 1.7) * .3 + sN(p * 4.01 + 3.1) * .2; }
+vec2 sUV(float k) { vec3 a = abs(vSN); return (a.y > a.x && a.y > a.z ? vSP.zx : a.x > a.z ? vSP.zy : vSP.xy) * k; }
+float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(sH(vec3(i + g, 1.0)), sH(vec3(i + g, 7.0))); d = min(d, length(g + o - f)); } return d; }
+`;
+  function surfMat(m, o) { const e = o.edge ? flc(o.edge[0]).multiplyScalar(o.edge[1]) : null;
+    m.onBeforeCompile = sh => { if (e) sh.uniforms.uEdge = { value: e };
+      sh.vertexShader = 'varying vec3 vSP;\nvarying vec3 vSN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSP = position;\n  vSN = objectNormal;');
+      sh.fragmentShader = (e ? 'uniform vec3 uEdge;\n' : '') + SURF_GLSL + sh.fragmentShader
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec3 sd = diffuse;\n  ' + o.dif + '\n  vec4 diffuseColor = vec4( sd, opacity );')
+        .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', (o.emi ? 'outgoingLight += ' + o.emi + ';\n  ' : '') + (e ? 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ' + o.edge[2].toFixed(2) + ');\n  ' : '') + 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
+    m.customProgramCacheKey = () => 'surf' + o.key; return m; }
+  const vlObs = () => fmat('voidline', 'obs4' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#100c1a'), emissive: flc('#1c0c33'), emissiveIntensity: 1 }) : surfMat(fphys({ color: flc('#07050c'), roughness: .08, metalness: .3, clearcoat: 1, clearcoatRoughness: .03, emissive: flc('#2a1250'), emissiveIntensity: .3, ei: 1.5 }), { key: 'vlobs', edge: [VL.col, .3, 3.6],   // (violet smoke swirling in the depths of the obsidian)
+    dif: 'float vw = sF(vSP * 11.0), n1 = sF(vSP * 26.0 + vec3(vw * 2.2, vw * 1.4, 0.0)); sd = sd * (.65 + .7 * n1) + vec3(.06, .012, .13) * smoothstep(.45, .82, n1);', emi: 'vec3(.24, .06, .46) * pow(smoothstep(.55, .88, n1), 2.0) * .32' }));
+  const vlGm = () => fmat('voidline', 'gm3' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#4a4262'), emissive: flc('#120e1e') }) : surfMat(fstd({ color: flc('#2e2844'), metalness: .86, roughness: .26, ei: 1.6 }), { key: 'vlgm', dif: 'sd *= .78 + .42 * sN(vec3(sUV(1.0).y * 1500.0, sUV(1.0).y * 40.0, sUV(1.0).x * 22.0));' }));
+  const vlSat = () => fmat('voidline', 'sat3' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#1a1626') }) : surfMat(fstd({ color: flc('#1c1828'), metalness: .5, roughness: .62, ei: .8 }), { key: 'vlsat', dif: 'sd = sd * (.78 + .44 * sF(vSP * 90.0)) + vec3(.02, .008, .035) * sF(vSP * 20.0);' }));
   function vlMats(K) {
     return { obs: vlObs(), gm: vlGm(), sat: vlSat(), vi: K.choreo(VL.col), lens: K.mat('lens2', () => K.low ? new THREE.MeshBasicMaterial({ color: flc('#05030a') }) : voidLensMat()) };
   }
