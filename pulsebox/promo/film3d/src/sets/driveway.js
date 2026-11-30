@@ -11,11 +11,11 @@ const std = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness:
 function tex(draw, w = 512, h = 512, rep = null) { const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; }
 export const RIM = new THREE.Vector3(0, 3.05, -4.45);
 
-export function createDriveway() {
-  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xffb89a, 25, 90);
+export function createDriveway({ day = false } = {}) {
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(day ? 0xcfe4ff : 0xffb89a, 25, 90);
   const camera = new THREE.PerspectiveCamera(45, 1080 / 1920, 0.05, 300);
-  scene.add(gradientSky([[0, "#ffd8a0"], [0.42, "#ff9a7a"], [0.52, "#d86a8a"], [0.7, "#6a4a9a"], [1, "#2a2a5a"]], { radius: 200 }));
-  const sunG = glowSprite(0xffd08a, 40, 0.9); sunG.position.set(-90, 14, 60); scene.add(sunG);
+  const skyN = gradientSky([[0, "#ffd8a0"], [0.42, "#ff9a7a"], [0.52, "#d86a8a"], [0.7, "#6a4a9a"], [1, "#2a2a5a"]], { radius: 200 }), skyD = gradientSky([[0, "#e8f4ff"], [0.45, "#a8d4ff"], [0.6, "#6ab0ff"], [1, "#2a70d8"]], { radius: 200 }); scene.add(skyN, skyD); skyN.visible = !day; skyD.visible = day;
+  const sunG = glowSprite(0xffd08a, 40, 0.9); sunG.position.set(-90, 14, 60); scene.add(sunG); sunG.visible = !day;
   // ground: concrete driveway, lawn, the street
   const lawn = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), std(0xffffff, { map: tex((g, w, h) => { g.fillStyle = "#4a7a2e"; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${40 + Math.random() * 60},${90 + Math.random() * 70},${30 + Math.random() * 30},.6)`; g.fillRect(Math.random() * w, Math.random() * h, 1, 3 + Math.random() * 4); } }, 512, 512, [40, 40]), roughness: 0.95 })); lawn.rotation.x = -Math.PI / 2; lawn.receiveShadow = true; scene.add(lawn);
   const conc = std(0xffffff, { map: tex((g, w, h) => { g.fillStyle = "#b8b2aa"; g.fillRect(0, 0, w, h); for (let i = 0; i < 6000; i++) { const k = Math.random(); g.fillStyle = `rgba(${150 + k * 60},${145 + k * 60},${140 + k * 55},.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = "rgba(60,55,50,.5)"; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }, 256, 256, [2, 4]), roughness: 0.85 });
@@ -43,8 +43,8 @@ export function createDriveway() {
     const lf = new THREE.Mesh(new THREE.IcosahedronGeometry(1.4 + Math.random(), 1), std(0x3a6a2a, { flatShading: true })); lf.position.set(x, h * 0.6, z); lf.scale.y = 1.2; lf.castShadow = true; scene.add(lf); }
   for (let i = 0; i < 6; i++) { const nb = new THREE.Mesh(new THREE.BoxGeometry(9, 4, 7), std([0xc8b8a8, 0xa8b8c8, 0xd8c8a0][i % 3])); nb.position.set(-22 + (i % 3) * 22 + (i > 2 ? 0 : -2), 2, i > 2 ? 24 : -12); scene.add(nb); }
   // light: low warm sun, a cool sky fill
-  const sun = new THREE.DirectionalLight(0xffc890, 2.6); sun.position.set(-14, 6, 10); sun.target.position.set(0, 0, -2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 50 }); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
-  scene.add(new THREE.HemisphereLight(0xa8a0d8, 0x5a4a3a, 0.9));
+  const sun = new THREE.DirectionalLight(day ? 0xfff4e0 : 0xffc890, day ? 3.0 : 2.6); sun.position.set(...(day ? [-8, 16, 8] : [-14, 6, 10])); sun.target.position.set(0, 0, -2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 50 }); sun.shadow.bias = -0.0005; scene.add(sun, sun.target);
+  const hemi = new THREE.HemisphereLight(day ? 0xcfe4ff : 0xa8a0d8, 0x5a4a3a, day ? 1.2 : 0.9); scene.add(hemi);
   // people and the ball
   const jay = makeJay(); scene.add(jay.root); const maya = makeJay({ variant: "maya" }); scene.add(maya.root);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 24), new THREE.MeshStandardMaterial({ map: tex((g, w, h) => { g.fillStyle = "#e8742a"; g.fillRect(0, 0, w, h); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.strokeStyle = "#1a0c06"; g.lineWidth = 6; for (const x of [0, w / 4, w / 2, (3 * w) / 4]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); }, 256, 128), roughness: 0.75 }));
@@ -59,7 +59,8 @@ export function createDriveway() {
       else { const q = k - 1; if (kind === "make") ball.position.set(RIM.x, RIM.y - q * 2.6 - q * q * 3, RIM.z); else if (kind === "rim") ball.position.set(RIM.x + q * 0.8, RIM.y + 0.1 + q * 1.4 - q * q * 4.5, RIM.z + 0.22 + q * 2.4); else ball.position.set(end.x + q * 0.3, Math.max(0.12, end.y - q * 4), end.z + q * 1.5); }
       ball.rotation.x = -k * 12;
     },
-    update(t, { swish = 0 } = {}) { setNet(swish); },
+    // dusk 0..1: day turning to sunset (for a set made with day: true)
+    update(t, { swish = 0, dusk = 0 } = {}) { setNet(swish); if (day) { skyD.visible = dusk < 0.5; skyN.visible = dusk >= 0.5; sun.color.setRGB(1, lerp(0.96, 0.78, dusk), lerp(0.88, 0.56, dusk)); sun.position.set(-8 - dusk * 6, lerp(16, 6, dusk), 8 + dusk * 2); scene.fog.color.setRGB(lerp(0.81, 1, dusk), lerp(0.89, 0.72, dusk), lerp(1, 0.6, dusk)); } },
   };
   return set;
 }
