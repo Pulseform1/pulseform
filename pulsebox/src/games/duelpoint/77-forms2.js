@@ -10,7 +10,7 @@
 
   // the side outline (z, y) of some meshes, in holder's frame: drawn into a grid of cells a little under a millimetre,
   // small gaps closed, the outer edge traced and simplified. Returns { pts, x0, x1 } or null
-  function sideOutline(meshes, holder, res = .0007) {
+  function sideOutline(meshes, holder, res = .0007, open = 0) {
     holder.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), T = [];
     let x0 = 9, x1 = -9, z0 = 9, z1 = -9, y0 = 9, y1 = -9;
@@ -33,6 +33,8 @@
     // close gaps of a cell or two (dilate twice, erode twice)
     const step = (src, on) => { const out = new Uint8Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { let any = 0, all = 1; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = src[(y + dy) * W + x + dx]; any |= q; all &= q; } out[y * W + x] = on ? any : all; } return out; };
     grid = step(step(step(step(grid, 1), 1), 0), 0);
+    // and small bumps taken off (a magazine's rubber ribs): its cover runs clean past them
+    for (let i = 0; i < open; i++) grid = step(grid, 0); for (let i = 0; i < open; i++) grid = step(grid, 1);
     const path = gridTrace(grid, W, H); if (!path) return null;
     if (path.length < 6) return null;
     const toM = ([x, y]) => [z0 + (x - pad + .5) * res, y0 + (y - pad + .5) * res];
@@ -72,6 +74,13 @@
   // the leftmost and rightmost z of a loop at height y
   function polyZRange(P, y) { const Q = polyYRange(P.map(([z, w]) => [w, z]), y); return Q; }
   function polyYRange(P, z) { let lo = Infinity, hi = -Infinity; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[0] - z) * (b[0] - z) > 0 || a[0] === b[0]) continue; const y = lp(a[1], b[1], (z - a[0]) / (b[0] - a[0])); lo = Math.min(lo, y); hi = Math.max(hi, y); } return lo < hi ? [lo, hi] : null; }
+  // does a loop cross itself
+  function polySelfX(P) { const n = P.length, X2 = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
+    for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) { if (i === 0 && j === n - 1) continue; if (X2(P[i], P[(i + 1) % n], P[j], P[(j + 1) % n])) return true; } return false; }
+  // the convex hull of a loop (Andrew's monotone chain), counter-clockwise
+  function polyHull(P) { const Q = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+    for (const p of Q) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); } for (const p of Q.slice().reverse()) { while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+    return lo.slice(0, -1).concat(up.slice(0, -1)); }
   const polyArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
   const polyCCW = P => polyArea(P) < 0 ? P.slice().reverse() : P;
   // grown outward by d (shrunk when d < 0), each corner pushed along the bisector of its two edges
@@ -123,7 +132,7 @@
       root.traverse(o => { if (!o.isMesh || o.userData.live || o.userData.formMade || o.userData.acc || (o.material && o.material.transparent)) return; if (zone === 'mag' || o.userData.zone === zone) out.push(o); }); return out; };
     // the side outline of a zone (holes and all), in the frame of what holds it
     K.outline = zone => { const holder = zone === 'mag' ? parts.mag : G, M = zoneMeshes(zone); if (!holder || !M.length) return null;
-      const S = sideOutline(M, holder); if (!S) return null; return Object.assign(S, { holder, meshes: M, zone }); };
+      const S = sideOutline(M, holder, .0007, zone === 'mag' ? 3 : 0); if (!S) return null; return Object.assign(S, { holder, meshes: M, zone }); };
     // what the outline covered is taken away (never seen, so never drawn)
     K.drop = O => { if (O) for (const q of O.meshes) if (q.parent) { q.parent.remove(q); q.geometry.dispose(); } };
     // a cover over an outline, a hair bigger than it: facet cuts it in flat facets, edit(P) reshapes it, holes adds windows
@@ -152,15 +161,18 @@
       const body = []; G.traverse(o => { if (o.isMesh && !skip.has(o) && !o.userData.acc && !o.userData.live && !o.userData.formMade && !(o.material && o.material.transparent)) body.push(o); });
       const ray = new THREE.Raycaster(); K.lowAt = z => { ray.set(fv(0, K.by - .5, z), fv(0, 1, 0)); const h = ray.intersectObjects(body, false)[0]; return h && h.point.y < K.by ? h.point.y : null; }; }
     // a recessed panel inside a cover, on both faces, and a lit line round it (inset: how far in from the edge)
-    K.inlay = (C, o = {}) => { if (!C) return; const ins = o.inset == null ? .003 : o.inset, P1 = polyGrow(C.pts, -ins), P2 = polyGrow(C.pts, -ins - (o.line || .0011));
+    K.inlay = (C, o = {}) => { if (!C) return; const ins = o.inset == null ? .003 : o.inset; let P1 = polyGrow(C.pts, -ins), P2 = polyGrow(C.pts, -ins - (o.line || .0011));
+      // an inset that folds over itself (round a notch) would fill the panel wrongly: then the panel follows the hull
+      if (polySelfX(P2) || polySelfX(P1)) { const Hh = polyHull(C.pts); P1 = polyGrow(Hh, -ins); P2 = polyGrow(Hh, -ins - (o.line || .0011)); }
       // on a drum, a ring (the hub's middle left in the cover's own colour), a hub on each face
-      let hole = null, hub = null; if (C.round) { const zs = C.pts.map(p => p[0]), ys = C.pts.map(p => p[1]), cz = (Math.min(...zs) + Math.max(...zs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, r = (Math.max(...zs) - Math.min(...zs)) / 2;
+      let hole = null, hub = null; if (C.round) { const zs = C.pts.map(p => p[0]), ys = C.pts.map(p => p[1]), cz = (Math.min(...zs) + Math.max(...zs)) / 2, r = (Math.max(...zs) - Math.min(...zs)) / 2, cy = Math.min(...ys) + r;   // (the drum's own circle: from its bottom, not the neck above it)
         hole = Array.from({ length: 24 }, (_, i) => [cz + Math.cos(-i / 24 * TAU) * r * .74, cy + Math.sin(-i / 24 * TAU) * r * .74]); hub = { cz, cy, r }; }
       for (const sx of [-1, 1]) {
         if (o.mat) { const m = new THREE.Mesh(formExtrude(P2, .0008, .0002, hole ? [hole] : null), o.mat); m.position.x = C.x + sx * (C.w / 2 + .00025); m.userData.formMade = 1; C.holder.add(m); }
         if (o.glow) { const m = new THREE.Mesh(formExtrude(P1, .0007, 0, [P2]), o.glow); m.position.x = C.x + sx * (C.w / 2 + .0004); m.userData.formMade = 1; C.holder.add(m);
           if (hole) { const g = new THREE.Mesh(formExtrude(polyGrow(hole, .0011), .0007, 0, [hole]), o.glow); g.position.x = m.position.x; g.userData.formMade = 1; C.holder.add(g); } }
-        if (hub) { const add = (geo, mat, x, rx, ry, rz) => { const h = new THREE.Mesh(geo, mat); h.rotation.set(rx, ry, rz); h.position.set(x, hub.cy, hub.cz); h.userData.formMade = 1; C.holder.add(h); return h; }, xf = C.x + sx * (C.w / 2 + .0004), acc = o.mat || C.mesh.material;
+        if (hub && o.drum) o.drum(hub, sx, C.x + sx * (C.w / 2 + .0004), C.holder);   // (a line's own face for a drum)
+        else if (hub) { const add = (geo, mat, x, rx, ry, rz) => { const h = new THREE.Mesh(geo, mat); h.rotation.set(rx, ry, rz); h.position.set(x, hub.cy, hub.cz); h.userData.formMade = 1; C.holder.add(h); return h; }, xf = C.x + sx * (C.w / 2 + .0004), acc = o.mat || C.mesh.material;
           add(new THREE.CylinderGeometry(hub.r * .2, hub.r * .26, .005, 20), o.glow || acc, xf + sx * .0018, 0, 0, Math.PI / 2);   // the hub
           add(new THREE.TorusGeometry(hub.r * .9, hub.r * .045, 6, 36), acc, xf + sx * .0012, 0, Math.PI / 2, 0);   // a raised rim
           for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, sp = add(new THREE.BoxGeometry(.0016, .0018, hub.r * .5), acc, xf + sx * .001, a, 0, 0); sp.position.y += Math.sin(a) * hub.r * .47; sp.position.z += Math.cos(a) * hub.r * .47; } } } };
@@ -170,6 +182,11 @@
     // the plain weapon's name printed on its side: a body of its own carries no factory print
     K.dropDecals = () => { const D = new Set(Object.values(DECAL)), out = []; G.traverse(o => { if (o.isMesh && D.has(o.material)) out.push(o); }); for (const o of out) { o.parent.remove(o); o.geometry.dispose(); } };
   });
+
+  // pieces on a drum magazine's face: centred on its hub (h: cz, cy, r), standing out toward sx from the face at xf
+  const dPut = (H, geo, mat, x, h, live) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, h.cy, h.cz); m.userData.formMade = 1; if (live) { m.userData.live = true; m.userData.anim = live; } H.add(m); return m; };
+  const dSlab = (P, th) => formExtrude(formFlat(P), th, 0);
+  const dRing = (r, t, seg = 40) => new THREE.TorusGeometry(r, t, 6, seg).rotateY(Math.PI / 2), dDisc = (r, th, seg = 32) => new THREE.CylinderGeometry(r, r, th, seg).rotateZ(Math.PI / 2);
 
   /* ---------- VOIDLINE (Mythic) ----------
      Theme: a weapon cut from a shard of night that holds a sealed singularity. Hollow, humming, endless.
@@ -311,7 +328,11 @@
       slab([[zF + .003, yM + .009], [zB - .001, yM + .009], [zB + .016, yM - .02], [lp(zF, zB, .45), yM - .006]], gC.w * .86); }
     else K.inlay(gC, { inset: .0028, glow: VM.vi });
     // the magazine: gunmetal cut in facets, a black-glass panel, and a fang at its foot (on a sidearm, the grip's point)
-    const mC = K.cover(K.outline('mag'), { mat: VM.gm, facet: .0022 }); K.inlay(mC, { inset: .0035, mat: VM.obs, glow: VM.vi });
+    const mC = K.cover(K.outline('mag'), { mat: VM.gm, facet: .0022 }); K.inlay(mC, { inset: .0035, mat: VM.obs, glow: VM.vi,
+      // a drum holds the singularity: a lens of nothing in black glass, an accretion ring turning round it
+      drum: (h, sx, xf, H) => { dPut(H, dDisc(h.r * .66, .003), VM.obs, xf + sx * .0012, h); dPut(H, dRing(h.r * .9, h.r * .05), VM.gm, xf + sx * .0012, h);
+        const ln = dPut(H, new THREE.SphereGeometry(h.r * .38, 20, 12, 0, Math.PI).rotateY(sx > 0 ? Math.PI / 2 : -Math.PI / 2), VM.lens, xf + sx * .0026, h, (o, t) => { if (o.material.userData.tick) o.material.userData.tick(t); });
+        dPut(H, dRing(h.r * .55, h.r * .035), VM.vi, xf + sx * .0034, h, (o, t) => { o.rotation.x = t * 1.6 * sx; o.scale.set(1, .45, 1); }); } });
     if (mC) { const P = mC.pts, yM = Math.min(...P.map(p => p[1])), bot = P.filter(p => p[1] < yM + .007), zF = Math.min(...bot.map(p => p[0])), zB = Math.max(...bot.map(p => p[0]));
       const T = pistol ? [[zF + .002, yM + .009], [zB, yM + .009], [zB + .014, yM - .02], [lp(zF, zB, .35), yM - .005]] : [[zF - .001, yM + .009], [zB + .001, yM + .009], [zB - .005, yM - .004], [zF - .016, yM - .026]];
       slab(T, mC.w * .86, { holder: mC.holder, x: mC.x }); }
