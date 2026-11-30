@@ -114,3 +114,50 @@ export function createPark() {
   return { scene, camera, bloom: { strength: 0.3, radius: 0.5, threshold: 0.9 },
     update(t, { dusk = 0 } = {}) { nm.opacity = dusk; sun.color.copy(cD).lerp(cN, dusk); sun.intensity = lerp(3.0, 2.4, dusk); sun.position.set(lerp(-8, -16, dusk), lerp(16, 5, dusk), lerp(8, 10, dusk)); hemi.intensity = lerp(1.2, 0.85, dusk); scene.fog.color.copy(fD).lerp(fN, dusk); } };
 }
+
+// the spelling bee: a school auditorium. A raised stage (y 0.9) with red curtains and a banner, the mic, a spotlight
+// on the speller, the judges' table below the stage, rows of seated kids and parents. makeTrophy(): a gold cup.
+export function makeTrophy() {
+  const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xf2c23a, metalness: 0.85, roughness: 0.25 });
+  const pts = [[0.0, 0], [0.16, 0], [0.16, 0.06], [0.06, 0.1], [0.04, 0.32], [0.06, 0.36], [0.2, 0.42], [0.24, 0.62], [0.25, 0.7], [0.0, 0.7]].map(([x, y]) => new THREE.Vector2(x, y));
+  const cup = new THREE.Mesh(new THREE.LatheGeometry(pts, 32), gold); cup.castShadow = true; g.add(cup);
+  for (const s of [-1, 1]) { const h = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 20, Math.PI), gold); h.position.set(0.25 * s, 0.56, 0); h.rotation.z = s > 0 ? -Math.PI / 2 : Math.PI / 2; g.add(h); }
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.5 })); base.position.y = -0.06; g.add(base);
+  return g;
+}
+export function createStage() {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0e0a12); scene.fog = new THREE.Fog(0x0e0a12, 12, 30);
+  const camera = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.05, 100);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), std(0x5a3a2a, { roughness: 0.7 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const wood = std(0xffffff, { roughness: 0.45, map: tex((c, w, h) => { for (let x = 0; x < w; x += 32) { c.fillStyle = `hsl(28,${45 + (x % 3) * 5}%,${38 + ((x / 32) % 4) * 3}%)`; c.fillRect(x, 0, 32, h); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(x, 0, 2, h); } }, 512, 512, [4, 2]) });
+  box(14, 0.9, 5, wood, 0, 0.45, -2.5, scene); box(14, 0.9, 0.05, std(0x2a1a12), 0, 0.45, 0.01, scene);
+  const curtain = std(0xffffff, { roughness: 0.9, map: tex((c, w, h) => { for (let x = 0; x < w; x++) { const k = 0.5 + 0.5 * Math.sin(x / w * Math.PI * 28); c.fillStyle = `rgb(${120 + k * 70},${12 + k * 14},${24 + k * 18})`; c.fillRect(x, 0, 1, h); } }, 1024, 64) });
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(14, 6), curtain); back.position.set(0, 3.9, -4.9); scene.add(back);
+  for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 6.5), curtain); side.position.set(5.9 * s, 4.1, -0.3); scene.add(side); }
+  const valance = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.2), curtain); valance.position.set(0, 6.6, -0.2); scene.add(valance);
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), std(0xffffff, { map: tex((c, w, h) => { c.fillStyle = "#1a3a8a"; c.fillRect(0, 0, w, h); c.strokeStyle = "#f2c23a"; c.lineWidth = 10; c.strokeRect(8, 8, w - 16, h - 16); c.fillStyle = "#f2c23a"; c.font = "bold 92px Georgia, serif"; c.textAlign = "center"; c.fillText("SPELLING BEE FINALS", w / 2, 118); }, 1024, 160) })); banner.position.set(0, 5.4, -4.85); scene.add(banner);
+  // the mic
+  const mic = new THREE.Group(); mic.position.set(0, 0.9, -1.0); scene.add(mic); const metal = std(0x2a2a30, { metalness: 0.8, roughness: 0.3 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.25, 8), metal); pole.position.y = 0.62; mic.add(pole); const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 20), metal); mic.add(foot);
+  const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.08, 4, 10), std(0x1a1a1e, { metalness: 0.5 })); head.position.set(0, 1.28, 0.05); head.rotation.x = 1.0; mic.add(head);
+  // the judges' table (in front of the stage, stage left), three judges' chairs
+  const table = new THREE.Group(); table.position.set(-3.6, 0, 2.4); table.rotation.y = 0.35; scene.add(table);
+  box(2.6, 0.06, 0.8, std(0xe8e4dc), 0, 0.76, 0, table); box(2.6, 0.7, 0.04, std(0x1a3a8a), 0, 0.4, 0.4, table);
+  const bell = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd8b04a, { metalness: 0.8, roughness: 0.3 })); bell.position.set(0.6, 0.79, 0.1); table.add(bell);
+  // the audience: rows of chairs and seated people
+  const people = makeCrowd(36), seats = [];
+  people.forEach((p, i) => { const r = Math.floor(i / 9), c = i % 9; const x = -4 + c * 1.0 + (r % 2) * 0.3, z = 4.2 + r * 1.3; box(0.5, 0.45, 0.5, std(0x2a2a3a), x, 0.225, z, scene); p.g.position.set(x, -p.h * 0.18, z + 0.05); p.g.rotation.y = Math.PI; p.legs.forEach((l) => (l.visible = false)); scene.add(p.g); seats.push(p); });
+  // light: a dim house, warm stage wash, a spotlight on the speller
+  scene.add(new THREE.HemisphereLight(0x8a7aa8, 0x2a1a12, 0.45));
+  const wash = new THREE.DirectionalLight(0xffe0c0, 0.8); wash.position.set(2, 8, 6); wash.target.position.set(0, 0.9, -2); scene.add(wash, wash.target);
+  const spot = new THREE.SpotLight(0xfff2dc, 60, 16, 0.32, 0.5, 1.2); spot.position.set(0, 8, 3.5); spot.target.position.set(0, 0.9, -1.4); spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); scene.add(spot, spot.target);
+  const house = new THREE.PointLight(0xffd8b0, 4, 12, 1.5); house.position.set(0, 4, 7); scene.add(house);
+  const maya = makeJay({ variant: "maya" }); scene.add(maya.root);
+  const judge = makeJay({ variant: "maya" }); judge.root.scale.setScalar(1.12); scene.add(judge.root);
+  const cardi = new THREE.MeshPhysicalMaterial({ color: 0x2f6a5a, roughness: 0.9, sheen: 1, sheenColor: new THREE.Color(0x7ab8a8) }), gray = std(0x9a9aa2, { roughness: 0.6 });
+  judge.root.traverse((o) => { if (!o.isMesh) return; const hx = o.material?.color?.getHex(); if (hx === 0x7a4dff) o.material = cardi; else if (hx === 0x2b1a12) o.material = gray; });
+  const glasses = new THREE.Group(); judge.J.head.add(glasses); for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.01, 6, 20), std(0x1a1a1a)); r.position.set(0.1 * s, 0.03, 0.27); glasses.add(r); }
+  const trophy = makeTrophy(); scene.add(trophy); trophy.visible = false;
+  return { scene, camera, maya, judge, trophy, people: seats, mic, spot, house, bloom: { strength: 0.35, radius: 0.5, threshold: 0.85 },
+    update(t, { house: hv = 1, spot: sv = 1 } = {}) { house.intensity = 4 * hv; spot.intensity = 60 * sv; seats.forEach((p, i) => { p.g.rotation.z = Math.sin(t * 0.8 + i) * 0.02; }); } };
+}
