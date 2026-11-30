@@ -33,7 +33,7 @@
 
   function initGfx() {
     loadSave();
-    const low = CFG.quality === 'low' || (CFG.quality !== 'high' && (isTouch() || lowEnd()));
+    const low = CFG.quality === 'low' || (CFG.quality !== 'high' && (isTouch() || lowEnd() || CFG.qAuto === 'low'));
     if (low && !isTouch()) { GAME.maxDpr = 1.25; dispatchEvent(new Event('resize')); }   // the HUD's own canvas too: fewer pixels to clear and draw each frame
     const glc = document.createElement('canvas'); glc.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;background:#0c1016';
     const cv2 = document.getElementById('cv'); cv2.parentNode.insertBefore(glc, cv2);
@@ -46,7 +46,7 @@
     const hemi = new THREE.HemisphereLight('#dfeeff', '#8a7a66', low ? .72 : .5); scene.add(hemi);
     const sun = new THREE.DirectionalLight('#fff0d8', low ? 1.15 : 1.3); sun.position.set(MW / 2 + SUN[0] * 90, SUN[1] * 90, MH / 2 + SUN[2] * 90); sun.target.position.set(MW / 2, 0, MH / 2); scene.add(sun, sun.target);
     if (!low) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = -46; sc.right = 46; sc.top = 40; sc.bottom = -40; sc.near = 20; sc.far = 190; sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sc.updateProjectionMatrix(); }
-    X = { hemi, sun, renderer, scene, camera, glc, low, pr, basePr: pr, aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), t: 0, slow: 0, agents: new Map(), camY: EYE, flashT: 0, shake: 0 };
+    X = { hemi, sun, renderer, scene, camera, glc, low, pr, basePr: pr, builtAt: performance.now(), aniso: Math.min(8, renderer.capabilities.getMaxAnisotropy()), t: 0, slow: 0, agents: new Map(), camY: EYE, flashT: 0, shake: 0 };
     // a small reflection map for metal: sky above, warm ground below, three bright panels
     { const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene();
       es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, map: canvasTex(16, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#e4f0ff'); gr.addColorStop(.46, '#a9c3dd'); gr.addColorStop(.52, '#7e7f83'); gr.addColorStop(1, '#2b2c30'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) })));
@@ -99,6 +99,16 @@
   }
   // keep the frame rate on slow phones: if frames run long for a while, draw fewer pixels (never fewer than the screen's own)
   // (and if that is not enough, the shadows go: they draw every fighter and gun a second time)
+  // AUTO found this device too slow for the sharp look: shadows off (every material is remade once), the simpler light,
+  // the screen's own pixels at most, and it is remembered, so the next visit starts fast (Settings > Picture quality to change)
+  function goFast() {
+    const R = X.renderer; X.low = true; X.slow = 0; X.fast = 0;
+    if (R.shadowMap.enabled) { R.shadowMap.enabled = false; X.sun.castShadow = false; X.shadowEvery = 0; R.shadowMap.autoUpdate = true; X.scene.traverse(o => { const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(q => { q.needsUpdate = true; }); }); }
+    X.hemi.intensity = Math.max(X.hemi.intensity, .72);
+    X.pr = Math.min(X.pr, 1); X.basePr = X.pr; R.setPixelRatio(X.pr); R.setSize(innerWidth, innerHeight, false);
+    if (!isTouch()) { GAME.maxDpr = 1.25; dispatchEvent(new Event('resize')); }
+    CFG.qAuto = 'low'; saveAll(); toast('FAST GRAPHICS ON: THIS DEVICE WAS STRUGGLING');
+  }
   function tunePixels(dt) {
     // on low quality (a cheap laptop) it is finer: an eighth at a time, down to 0.6 in a big fight, and back up after a few
     // smooth seconds, so a quiet moment looks sharp again
@@ -107,8 +117,13 @@
       const set = v => { X.pr = v; X.renderer.setPixelRatio(v); X.renderer.setSize(innerWidth, innerHeight, false); X.slow = 0; X.fast = 0; };
       if (X.slow > 1 && X.pr > .61) set(Math.max(.6, X.pr - .125)); else if (X.fast > 5 && X.pr < X.basePr - .01) set(Math.min(X.basePr, X.pr + .125));
     } else {
-    if (dt > .034) X.slow += dt; else X.slow = Math.max(0, X.slow - dt * .5);
-    if (X.slow > 1.2 && X.pr > .8) { X.pr = Math.max(.75, X.pr - .25); X.renderer.setPixelRatio(X.pr); X.renderer.setSize(innerWidth, innerHeight, false); X.slow = 0; }
+    // (the first seconds after a map is built are left out: the shaders being made there are a one-off, not a slow device)
+    const warm = performance.now() - (X.builtAt || 0) > 5000;
+    if (dt > .034 && warm) X.slow += dt; else X.slow = Math.max(0, X.slow - dt * .5);
+    // on AUTO: fewer pixels first, down to the screen's own; still slow there, and this device gets the fast look for good
+    if (X.slow > 1.2 && X.pr > 1.01) { X.pr = Math.max(1, X.pr - .25); X.renderer.setPixelRatio(X.pr); X.renderer.setSize(innerWidth, innerHeight, false); X.slow = 0; }
+    else if (X.slow > 2 && CFG.quality !== 'high') goFast();
+    else if (X.slow > 1.2 && X.pr > .8 && CFG.quality === 'high') { X.pr = Math.max(.75, X.pr - .25); X.renderer.setPixelRatio(X.pr); X.renderer.setSize(innerWidth, innerHeight, false); X.slow = 0; }
     // (turning shadows off outright rebuilt every shader in the scene at once, a freeze of seconds on a slow laptop just
     // when it was already struggling: instead they are drawn every third frame, which changes no shader)
     else if (X.slow > 2 && X.renderer.shadowMap.enabled && !X.shadowEvery) { X.shadowEvery = 3; X.renderer.shadowMap.autoUpdate = false; X.slow = 0; }
