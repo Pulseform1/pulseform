@@ -27,6 +27,9 @@ comment prompts ("COMMENT BELOW") along the way.
 | **Test Three** | `out/pulsebox-test-three.mp4` | `out/test-three-9x16.png`, `out/test-three-16x9.png` |
 | **One Word** | `out/pulsebox-one-word.mp4` | `out/one-word-9x16.png`, `out/one-word-16x9.png` |
 | **Four Minutes** | `out/pulsebox-four-minutes.mp4` | `out/four-minutes-9x16.png`, `out/four-minutes-16x9.png` |
+| **Player Two** | `out/pulsebox-player-two.mp4` | `out/player-two-9x16.png`, `out/player-two-16x9.png` |
+| **Tiny** | `out/pulsebox-tiny.mp4` | `out/tiny-9x16.png`, `out/tiny-16x9.png` |
+| **Glitch** | `out/pulsebox-glitch.mp4` | `out/glitch-9x16.png`, `out/glitch-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -159,6 +162,17 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   The auditorium (curtains, spotlight, judges, audience, trophy) is `createStage()` in `src/sets/everyday.js`.
 - **Four Minutes**: 500 words in four minutes, typed with two fingers. Key Rush; he types it in 2:40, then again in
   front of the whole class.
+
+**The story films** (a hook that makes no sense yet in the first second, rising stakes, a twist that asks for a comment):
+- **Player Two**: a meteor crashes into Jay's yard, and it's buzzing: a game controller. One press, every screen on Earth
+  says PLAYER 2 CONNECTED, and a ship the size of a city comes down for one race (Hyperlane) with the planet at stake. He
+  wins by one inch through a gap only a human would try; then PLAYER 3 FOUND, and another meteor. Props in `src/sets/scifi.js`.
+- **Tiny**: Jay is one inch tall and the cat just saw him. Shrink Ray's DO NOT PRESS button; the desk is a city; he types
+  U-N-D-O by jumping on the keys while the cat pounces; then Maya is one inch tall. The cat, keyboard and desk clutter are
+  in `src/sets/tiny.js` (the camera's near plane drops to 2 mm for the one-inch shots).
+- **Glitch**: half of Jay's house is deleted (a clipping plane sweeps through it, a void grid behind; screen tears are
+  drawn by copying bands of the finished frame sideways). The mailman loops, the wall says LOADING, a save point freezes
+  the world, PLAYER ONE HAS LEFT THE GAME; the driveway is on a monitor, and the kid holding the controller is Jay.
 
 ## Layout
 
