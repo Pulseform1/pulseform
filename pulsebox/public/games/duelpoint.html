@@ -5881,14 +5881,14 @@ const GAME = {
   function gunModel(k, opts = {}) {
     const sk = skinOfId(opts.skin), line = sk && sk.k === k ? sk.line : null;
     const W = GUNS[k], m = gmats(k, line), G = new THREE.Group(), cast = !!opts.cast, parts = {};
-    let T = G, len = .5, port = [.02, .03, 0], sight = .09, sup = [0, -.05, -.3], pistolHold = false, bore = null, ACC = 0, vgrip = false, angled = false;
+    let T = G, len = .5, port = [.02, .03, 0], sight = .09, sup = [0, -.05, -.3], pistolHold = false, bore = null, ACC = 0, ZN = 0, vgrip = false, angled = false;
     // where the body is (a top line's form is fitted to it), and which parts are fittings rather than body: sights, rails,
     // grips, lights and bipods, which a form leaves standing where they are
     const A = { by: .03 }, accy = f => { ACC = 1; f(); ACC = 0; };
     // the bore: the height of the barrel's axis and the very front of the gun (its muzzle device included), and how thick the
     // muzzle end is. Skins and the muzzle flash are placed from it, so they sit on the barrel whatever is screwed on the end.
     const setBore = (y, z, r) => { if (!bore || z < bore.z) bore = { y, z, r }; };
-    const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (ACC) o.userData.acc = 1; T.add(o); return o; };
+    const add = (geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); if (ACC) o.userData.acc = 1; if (ZN) o.userData.zone = ZN; T.add(o); return o; };
     const box = (w, h, d, mat, x, y, z, rx = 0, ry = 0, rz = 0) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, rx, ry, rz);
     const rbox = (w, h, d, mat, x, y, z, r = .004, rx = 0, rz = 0) => {
       const s = new THREE.Shape(), a = w / 2 - r, b = h / 2 - r; s.moveTo(-a, -h / 2); s.lineTo(a, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -b); s.lineTo(w / 2, b); s.quadraticCurveTo(w / 2, h / 2, a, h / 2); s.lineTo(-a, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, b); s.lineTo(-w / 2, -b); s.quadraticCurveTo(-w / 2, -h / 2, -a, -h / 2);
@@ -5951,15 +5951,16 @@ const GAME = {
       else { ring(r, .002, z + .002, m.steel, y); disc(r * .62, 0, y, z - .0005, m.hole); }
     };
     const GRIP = [[-.01, -.03], [.03, -.03], ['q', .048, -.07, .058, -.116], ['q', .06, -.13, .047, -.13], [.016, -.13], ['q', .005, -.13, .004, -.118], ['q', -.002, -.078, -.02, -.058]];
-    const pistolGrip = (mat = m.poly) => { side(GRIP, .032, mat, 0, .008); for (let i = 0; i < 4; i++) box(.0335, .003, .028, m.rubber, 0, -.062 - i * .014, .024 + i * .006, -.28); };
+    const zone = (o, z) => { o.userData.zone = z; return o; };
+    const pistolGrip = (mat = m.poly) => { zone(side(GRIP, .032, mat, 0, .008), 'grip'); for (let i = 0; i < 4; i++) zone(box(.0335, .003, .028, m.rubber, 0, -.062 - i * .014, .024 + i * .006, -.28), 'grip'); };
 
     /* ---- pistols: Pip, Wasp (compensator, red dot, long magazine), Quill (suppressor) ---- */
     const pistol = o => {
       Object.assign(A, { fam: 'pistol', by: .034, rf: -.175, rb: .05, top: .053, hw: .015 });
       len = o.supp ? .37 : o.comp ? .236 : .207; port = [.012, .05, -.045]; sight = o.rdot ? .07 : .058; pistolHold = true;
-      side([[-.175, .015], [-.175, -.006], [-.09, -.006], [-.083, -.046], ['q', -.081, -.056, -.069, -.056], [-.02, -.056], ['q', -.008, -.056, -.005, -.044], [.022, -.116], ['q', .024, -.124, .034, -.124], [.058, -.122], ['q', .068, -.12, .066, -.108], ['q', .058, -.06, .045, -.028], [.056, -.012], [.066, .002], [.048, .015]], .028, m.fin, 0, .006,
-        [[[-.075, -.012], [-.075, -.043], ['q', -.075, -.049, -.069, -.049], [-.022, -.049], ['q', -.014, -.049, -.014, -.04], [-.016, -.012]]]);
-      side([[.002, -.032], [.03, -.106], [.056, -.106], ['q', .05, -.062, .036, -.03]], .0312, m.poly, 0, .003);   // grip panels
+      zone(side([[-.175, .015], [-.175, -.006], [-.09, -.006], [-.083, -.046], ['q', -.081, -.056, -.069, -.056], [-.02, -.056], ['q', -.008, -.056, -.005, -.044], [.022, -.116], ['q', .024, -.124, .034, -.124], [.058, -.122], ['q', .068, -.12, .066, -.108], ['q', .058, -.06, .045, -.028], [.056, -.012], [.066, .002], [.048, .015]], .028, m.fin, 0, .006,
+        [[[-.075, -.012], [-.075, -.043], ['q', -.075, -.049, -.069, -.049], [-.022, -.049], ['q', -.014, -.049, -.014, -.04], [-.016, -.012]]]), 'frame');
+      zone(side([[.002, -.032], [.03, -.106], [.056, -.106], ['q', .05, -.062, .036, -.03]], .0312, m.poly, 0, .003), 'grip');   // grip panels
       side([[-.04, -.014], [-.047, -.04], [-.041, -.043], [-.034, -.016]], .007, m.steel, 0, .0015);   // trigger
       accy(() => rail(-.168, -.095, -.012, .02)); pin(.004, -.03, .028); pin(.004, .012, .028); rbox(.004, .007, .026, m.steel, -.0148, .02, -.01, .002);
       if (o.light) accy(() => { rbox(.025, .024, .052, m.poly, 0, -.029, -.14, .006); disc(.0085, 0, -.029, -.1665, m.lamp); ring(.0095, .0018, -.166, m.steel, -.029); rbox(.006, .008, .012, m.acc, .0135, -.03, -.12, .002); });
@@ -6012,13 +6013,14 @@ const GAME = {
       if (mz + tipL < hz) { tube(br, mz + tipL - .004, hz, m.steel, BY); if (hz - mz - tipL > .1) { rbox(.022, .03, .028, m.dark, 0, BY + .006, hz - .05, .005); rbox(.008, .014, .012, m.dark, 0, BY + .026, hz - .05, .002); } }
       muzzle(o.tip, mz, BY, br, o.sl);
       // stock
-      const sb = rb;
+      const sb = rb; ZN = 'stock';   // (the stock's meshes are tagged: a top line may give it a cover of its own)
       if (o.stock === 'ar') { tube(.0145, sb, sb + .2, m.metal, .026); side([[sb + .07, .052], [sb + .28, .056], [sb + .295, .05], [sb + .3, -.066], [sb + .286, -.078], [sb + .22, -.05], ['q', sb + .13, -.014, sb + .07, .0]], .04, m.poly, 0, .009, [[[sb + .19, .012], [sb + .25, -.03], [sb + .268, -.022], [sb + .268, .02]]]); rbox(.043, .13, .016, m.rubber, 0, -.01, sb + .303, .006); rbox(.03, .014, .1, o.cheek || m.fin, 0, .061, sb + .19, .005); }
       else if (o.stock === 'skel') { tube(.012, sb, sb + .27, m.metal, .034); side([[sb + .02, -.012], [sb + .27, -.062], [sb + .27, -.048], [sb + .02, .002]], .014, m.metal, 0, .004); rbox(.03, .135, .02, m.rubber, 0, -.008, sb + .28, .007); rbox(.026, .016, .12, o.cheek || m.fin, 0, .05, sb + .17, .006); }
       else if (o.stock === 'wire') { for (const sx of [-.016, .016]) tube(.0034, sb - .04, sb + (o.short ? .1 : .18), m.steel, .006, sx, 8); rbox(.04, .02, .024, m.metal, 0, .006, sb + .008, .005); rbox(.042, .07, .014, m.rubber, 0, -.008, sb + (o.short ? .104 : .184), .006); }
       else if (o.stock === 'fixed') { side([[sb, .05], [sb + .25, .058], [sb + .27, .05], [sb + .27, -.068], [sb + .25, -.076], [sb + .13, -.05], ['q', sb + .05, -.03, sb, -.02]], .042, m.poly, 0, .009, [[[sb + .06, .03], [sb + .06, -.008], [sb + .19, -.042], [sb + .23, -.03], [sb + .23, .034]]]); rbox(.046, .13, .016, m.rubber, 0, -.008, sb + .277, .006); }
       else if (o.stock === 'thumb') { side([[sb, .042], [sb + .03, .05], [sb + .29, .054], [sb + .31, .046], [sb + .31, -.07], [sb + .29, -.08], [sb + .14, -.07], ['q', sb + .1, -.07, sb + .08, -.04], ['q', sb + .04, -.03, sb, -.024]], .044, o.cheek || m.fin, 0, .01, [[[sb + .1, .022], [sb + .12, -.04], [sb + .2, -.048], [sb + .22, .024]]]); rbox(.048, .13, .016, m.rubber, 0, -.012, sb + .317, .006); }
       else if (o.stock === 'heavy') { side([[sb, .05], [sb + .27, .062], [sb + .29, .054], [sb + .29, -.074], [sb + .27, -.08], [sb + .2, -.07], ['q', sb + .1, -.05, sb, -.03]], .05, m.poly, 0, .01); rbox(.054, .14, .016, m.rubber, 0, -.008, sb + .297, .006); rbox(.02, .01, .1, m.steel, 0, .07, sb + .16, .004); }
+      ZN = 0;
       // what the support hand holds
       ACC = 1;
       if (o.fore === 'vgrip') { const z = lp(hz, rf, .42); vtube(.0155, hb - .09, hb + .004, m.poly, 0, z, .019); vtube(.0195, hb - .098, hb - .084, m.acc, 0, z); for (let i = 0; i < 3; i++) ring(.0172, .0016, z, m.rubber, hb - .03 - i * .018).rotation.x = Math.PI / 2; sup = [0, hb - .05, z]; vgrip = true; }
@@ -6062,7 +6064,7 @@ const GAME = {
       if (o.auto) {
         side([[-.15, .05], [-.4, .05], [-.42, .036], [-.42, -.03], [-.4, -.04], [-.15, -.04]], .054, m.poly, 0, .008); for (let z = -.36; z < -.18; z += .045) for (const sx of [-1, 1]) rbox(.004, .014, .028, m.hole, sx * .027, .004, z, .002);
         accy(() => { rail(-.4, .1, .058); for (const sx of [-.009, .009]) rbox(.004, .02, .006, m.dark, sx, .074, .08, .001); ring(.008, .0022, .08, m.dark, .086); }); pistolGrip();
-        side([[.13, .05], [.36, .06], [.38, .052], [.38, -.07], [.36, -.078], [.24, -.05], ['q', .16, -.03, .13, -.02]], .044, m.poly, 0, .009, [[[.18, .028], [.2, -.012], [.31, -.04], [.33, .03]]]); rbox(.048, .13, .016, m.rubber, 0, -.008, .387, .006);
+        ZN = 'stock'; side([[.13, .05], [.36, .06], [.38, .052], [.38, -.07], [.36, -.078], [.24, -.05], ['q', .16, -.03, .13, -.02]], .044, m.poly, 0, .009, [[[.18, .028], [.2, -.012], [.31, -.04], [.33, .03]]]); rbox(.048, .13, .016, m.rubber, 0, -.008, .387, .006); ZN = 0;
         decal('THRESHER', '12 GA · AUTO', .12, .03, .0236, .02, -.06);
         T = parts.mag = group(0, -.1, -.115); add(new THREE.CylinderGeometry(.064, .064, .05, 26), m.poly, 0, -.022, 0, 0, 0, Math.PI / 2); for (const sx of [-.0255, .0255]) { add(new THREE.TorusGeometry(.05, .004, 6, 26), m.acc, sx, -.022, 0, 0, Math.PI / 2, 0); add(new THREE.CylinderGeometry(.02, .02, .003, 14), m.dark, sx * 1.02, -.022, 0, 0, 0, Math.PI / 2); } rbox(.03, .06, .042, m.poly, 0, .04, 0, .004); T = G; sup = [0, -.058, -.3];
       } else {
@@ -6070,7 +6072,7 @@ const GAME = {
         for (const z of [-len + .11, -.2]) rbox(.026, .07, .014, m.dark, 0, BY - .02, z, .006);
         accy(() => { for (const sx of [-.009, .009]) rbox(.004, .018, .006, m.dark, sx, .062, .1, .001); ring(.008, .0022, .1, m.dark, .074); });
         // wooden stock with a pistol-grip wrist, and a rubber pad
-        side([[.12, .04], [.2, .044], [.44, .05], [.45, .04], [.45, -.098], [.43, -.104], [.3, -.076], ['q', .2, -.05, .15, -.062], ['q', .11, -.075, .07, -.118], [.03, -.118], ['q', .02, -.08, .03, -.03], [.12, -.024]], .046, m.fin, 0, .011); rbox(.05, .15, .018, m.rubber, 0, -.028, .458, .006);
+        ZN = 'stock'; side([[.12, .04], [.2, .044], [.44, .05], [.45, .04], [.45, -.098], [.43, -.104], [.3, -.076], ['q', .2, -.05, .15, -.062], ['q', .11, -.075, .07, -.118], [.03, -.118], ['q', .02, -.08, .03, -.03], [.12, -.024]], .046, m.fin, 0, .011); rbox(.05, .15, .018, m.rubber, 0, -.028, .458, .006); ZN = 0;
         // shells on the side
         accy(() => { rbox(.006, .044, .104, m.dark, -.0258, .008, -.03, .002); for (let i = 0; i < 4; i++) { const sz = -.066 + i * .024; vtube(.0095, -.012, .03, m.shell, -.0338, sz); vtube(.0098, -.02, -.01, m.brass, -.0338, sz); } });
         decal(o.name || 'BREAKER', o.sub || '12 GA · PUMP', .13, .032, .0236, .012, -.005);
@@ -6084,16 +6086,16 @@ const GAME = {
       lathe([[-.24, .012], [-.24, big ? .0235 : .0205], [.1, big ? .0235 : .0205], [.12, .014], [.12, .008]], m.metal, BY, 0, 20); rbox(.002, .014, .07, m.hole, big ? .0228 : .0198, BY + .004, .02, .002);
       if (big) {
         side([[-.56, .008], [-.56, -.038], [-.24, -.046], [.02, -.04], [.012, -.034], [.004, -.07], [-.062, -.07], ['q', -.071, -.07, -.071, -.06], [-.074, -.034], [-.23, -.03], [-.23, .012]], .056, m.fin, 0, .008, [[[-.064, -.04], [-.064, -.057], ['q', -.064, -.063, -.058, -.063], [-.005, -.063], ['q', .001, -.063, .001, -.056], [-.001, -.04]]]);
-        side([[.0, .016], [.13, .016], [.2, .05], [.5, .058], [.52, .05], [.52, -.094], [.5, -.102], [.3, -.08], ['q', .26, -.02, .2, -.02], [.14, -.03], [.06, -.118], [.03, -.118], ['q', .02, -.08, .024, -.034], [.0, -.03]], .05, m.fin, 0, .011, [[[.1, -.01], [.07, -.09], [.2, -.062], ['q', .22, -.02, .16, -.006]]]);
-        rbox(.054, .15, .018, m.rubber, 0, -.022, .528, .006); rbox(.05, .022, .15, m.acc, 0, .068, .37, .008); accy(() => { vtube(.007, -.16, -.1, m.dark, 0, .44); vtube(.012, -.168, -.158, m.rubber, 0, .44); });
+        ZN = 'stock'; side([[.0, .016], [.13, .016], [.2, .05], [.5, .058], [.52, .05], [.52, -.094], [.5, -.102], [.3, -.08], ['q', .26, -.02, .2, -.02], [.14, -.03], [.06, -.118], [.03, -.118], ['q', .02, -.08, .024, -.034], [.0, -.03]], .05, m.fin, 0, .011, [[[.1, -.01], [.07, -.09], [.2, -.062], ['q', .22, -.02, .16, -.006]]]);
+        rbox(.054, .15, .018, m.rubber, 0, -.022, .528, .006); ZN = 0; rbox(.05, .022, .15, m.acc, 0, .068, .37, .008); accy(() => { vtube(.007, -.16, -.1, m.dark, 0, .44); vtube(.012, -.168, -.158, m.rubber, 0, .44); });
         lathe([[-.95, .0155], [-.56, .0185], [-.24, .0205]], m.steel, BY, 0, 16); for (let a = 0; a < 6; a++) { const t = a / 6 * TAU; box(.0035, .0035, .5, m.dark, Math.cos(t) * .0178, BY + Math.sin(t) * .0178, -.6); }
         muzzle('brake', -len, BY, .0155); accy(() => { for (const sx of [-.014, .014]) { tube(.0045, -.76, -.54, m.poly, -.055, sx, 8); rbox(.009, .012, .02, m.rubber, sx, -.055, -.765, .003); } rbox(.036, .02, .03, m.dark, 0, -.046, -.53, .004); });
         for (let z = -.5; z < -.28; z += .05) for (const sx of [-1, 1]) rbox(.004, .012, .03, m.hole, sx * .028, -.012, z, .002);
         accy(() => { rail(-.2, .1, .054, .026); scope(-.34, .17, .112, .024, .037); }); decal('LONGBOW', '.338 · BOLT', .13, .033, .0285, -.008, .33); sup = [0, -.05, -.42];
       } else {
         side([[-.5, .01], [-.5, -.028], [-.3, -.036], [.02, -.036], [.01, -.04], [.004, -.07], [-.062, -.07], ['q', -.071, -.07, -.071, -.06], [-.074, -.036], [-.2, -.03], [-.2, .012]], .048, m.fin, 0, .01, [[[-.064, -.042], [-.064, -.057], ['q', -.064, -.063, -.058, -.063], [-.005, -.063], ['q', .001, -.063, .001, -.056], [-.001, -.042]]]);
-        side([[.0, .014], [.12, .014], [.17, .042], [.43, .034], [.45, .026], [.45, -.092], [.43, -.098], [.25, -.06], ['q', .16, -.04, .12, -.06], ['q', .09, -.09, .07, -.116], [.03, -.116], ['q', .018, -.08, .024, -.036], [.0, -.034]], .046, m.fin, 0, .012);
-        rbox(.05, .13, .016, m.rubber, 0, -.03, .457, .006); lathe([[-.95, .0115], [-.5, .0135], [-.24, .017]], m.steel, BY, 0, 14); muzzle('crown', -len, BY, .0115);
+        ZN = 'stock'; side([[.0, .014], [.12, .014], [.17, .042], [.43, .034], [.45, .026], [.45, -.092], [.43, -.098], [.25, -.06], ['q', .16, -.04, .12, -.06], ['q', .09, -.09, .07, -.116], [.03, -.116], ['q', .018, -.08, .024, -.036], [.0, -.034]], .046, m.fin, 0, .012);
+        rbox(.05, .13, .016, m.rubber, 0, -.03, .457, .006); ZN = 0; lathe([[-.95, .0115], [-.5, .0135], [-.24, .017]], m.steel, BY, 0, 14); muzzle('crown', -len, BY, .0115);
         accy(() => scope(-.25, .11, .104, .02, .028)); decal('KITE', '.308 · BOLT', .1, .025, .0245, -.012, -.3); sup = [0, -.044, -.34];
       }
       side([[-.03, -.038], [-.037, -.055], [-.031, -.058], [-.024, -.04]], .008, m.steel, 0, .0015); Object.assign(A, { fam: 'long', rf: -.24, rb: big ? .12 : .1, top: BY + (big ? .0235 : .0205), hw: big ? .025 : .022, hz: -.24, sb: big ? .13 : .12, bolt: 1 });
@@ -6109,7 +6111,7 @@ const GAME = {
     else if (k === 'stub') {   // sawn-off double: two short barrels that break open, a wooden forend and a bird's-head grip
       len = .36; port = null; sight = .06; Object.assign(A, { fam: 'stub', by: .032 });
       side([[-.07, .052], [.04, .052], ['q', .062, .046, .058, .02], [.048, -.004], [-.07, -.004]], .058, m.metal, 0, .008);
-      side([[.004, -.002], [.05, .004], ['q', .1, -.026, .094, -.096], ['q', .09, -.126, .062, -.12], ['q', .034, -.114, .03, -.07], [.018, -.03]], .036, m.fin, 0, .012);
+      zone(side([[.004, -.002], [.05, .004], ['q', .1, -.026, .094, -.096], ['q', .09, -.126, .062, -.12], ['q', .034, -.114, .03, -.07], [.018, -.03]], .036, m.fin, 0, .012), 'grip');
       guardLoop(-.035, -.006); for (const sx of [-.011, .011]) side([[.03, .05], [.044, .072], [.052, .066], [.042, .05]], .008, m.steel, sx, .002); pin(.02, -.05, .058, .005);
       decal('STUB', '12 GA · 2 RD', .07, .0175, .0292, .03, -.008);
       T = parts.brk = group(0, .02, -.06);
@@ -6136,7 +6138,7 @@ const GAME = {
       for (const sx of [-.0045, .0045]) rbox(.004, .009, .008, m.dark, sx, .0625, .014, .001); rbox(.016, .004, .016, m.dark, 0, .06, .016, .001);   // adjustable rear sight
       decal('HAMMER', '.44 · 6 RD', .085, .02, .0123, .023, -.17);
       // grip: rubber, finger grooves down the front strap, a medallion
-      side([[.03, .004], [.058, .01], ['q', .078, -.004, .084, -.04], ['q', .09, -.08, .082, -.104], ['q', .076, -.116, .06, -.114], [.048, -.112], ['q', .038, -.108, .038, -.098], ['q', .04, -.088, .034, -.082], ['q', .029, -.075, .033, -.066], ['q', .037, -.058, .031, -.052], ['q', .025, -.045, .028, -.036], [.026, -.016]], .034, m.fin, 0, .009);
+      zone(side([[.03, .004], [.058, .01], ['q', .078, -.004, .084, -.04], ['q', .09, -.08, .082, -.104], ['q', .076, -.116, .06, -.114], [.048, -.112], ['q', .038, -.108, .038, -.098], ['q', .04, -.088, .034, -.082], ['q', .029, -.075, .033, -.066], ['q', .037, -.058, .031, -.052], ['q', .025, -.045, .028, -.036], [.026, -.016]], .034, m.fin, 0, .009), 'grip');
       add(new THREE.CylinderGeometry(.0055, .0055, .0355, 16), m.acc, 0, -.042, .062, 0, 0, Math.PI / 2);
       // hammer (cocks back and falls each shot) and trigger (pulled each shot)
       T = parts.ham = group(0, .044, .034);
@@ -6190,7 +6192,7 @@ const GAME = {
     if (k === 'pip' || k === 'wasp' || k === 'quill' || k === 'hammer' || k === 'knife' || (GUNS[k].cat === 'Sidearm' && k !== 'stub')) pistolHold = true;
 
     if (bore && -bore.z > len) len = -bore.z;   // a muzzle device past the barrel's end: the gun is that long
-    if (line) { const K2 = skinKit(G, k, line, m, len, bore, Object.assign(A, { sight }), parts);
+    if (line) { const K2 = skinKit(G, k, line, m, len, bore, Object.assign(A, { sight, sup, vgrip }), parts);
       // the Stub's barrels break open to reload: what a skin put on them goes with them (rings and collars; not the drifting bits)
       if (K2 && parts.brk) { G.updateMatrixWorld(true); for (const o of [...K2.children]) if (o.position.z < -.075 && (!o.userData.anim || o.geometry && o.geometry.type === 'TorusGeometry')) parts.brk.attach(o); } }
     const grip = k === 'knife' ? [0, 0, .045] : k === 'hammer' ? [0, -.055, .052] : k === 'stub' ? [0, -.058, .05] : pistolHold ? [0, -.062, .026] : k === 'breaker' ? [0, -.07, .05] : k === 'kite' || k === 'longbow' ? [0, -.072, .046] : [0, -.076, .026];
@@ -6239,7 +6241,7 @@ const GAME = {
     return G;
   }
   gmats.band = {}; gmats.hands = {};
-  function viewGun(k, op, skin) { return gunModel(k, { hands: true, op, skin }); }
+  function viewGun(k, op, skin) { const G = gunModel(k, { hands: true, op, skin }); choreoOwn(G); return G; }
   // a gun model that is finished with: free the shapes it alone owns (materials and textures are shared and cached;
   // shapes marked shared, like the skin effects', stay), and hand back any reload rig still on it
   function disposeGun(G) { if (!G) return; if (INS.rig && INS.rig.gun === G) insEnd(); if (G.userData.rig) rfxDrop(G.userData.rig); G.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); const ct = G.userData.parts && G.userData.parts.counter; if (ct && ct.t) ct.t.dispose(); }
@@ -6401,7 +6403,7 @@ const GAME = {
      proportion, and fitted to every weapon by measuring that weapon's body first (sights, rails, grips, lights and bipods
      are fittings, not body: they stay standing where they were), so one design sits snug on a pistol and on a sniper.
      FORMS[line] = { gun(K), knife(H) }: K carries the measured zones and the tools below, H the knife's own tools. */
-  const FORMS = {}, FENV = {}, FMAT = {};
+  const FORMS = {}, FENV = {}, FMAT = {}, FORM_EXT = [];   // FORM_EXT: more tools for K (77-forms2)
   const fv = (x, y, z) => new THREE.Vector3(x, y, z), flc = c => new THREE.Color(c).convertSRGBToLinear();
   const fss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
@@ -6576,6 +6578,7 @@ const GAME = {
       // where a flat piece lies against the body's side between z0 and z1: its x at each end and the yaw that lays it along
       side: (Q, z0, z1, sx, lift = 0) => { const x0 = K.half(Q, z0) + .0022 + lift, x1 = K.half(Q, z1) + .0022 + lift; return { x: sx * (x0 + x1) / 2, yaw: sx * Math.atan2(x1 - x0, z1 - z0) }; },
     };
+    for (const f of FORM_EXT) f(K, G, parts);
     F.gun(K);
     { const acc = []; G.traverse(o => { if (o.isMesh && o.userData.acc) { const b = new THREE.Box3().setFromObject(o); if (b.min.y > by + .012 && Math.abs((b.min.x + b.max.x) / 2) < .03) acc.push(b); } });
       const ceilY = (A.sight || .09) - .003, v = new THREE.Vector3(), inv = new THREE.Matrix4(), made = []; G.traverse(o => { if (o.isMesh && o.userData.formMade && !o.userData.live) made.push(o); }); G.updateMatrixWorld(true);
@@ -6585,8 +6588,8 @@ const GAME = {
           for (const b of acc) if (v.x > b.min.x - .0002 && v.x < b.max.x + .0002 && v.z > b.min.z - .0002 && v.z < b.max.z + .0002 && y > b.min.y - .0003 && y < b.max.y) y = b.min.y - .0003;
           if (y !== v.y) { v.y = y; v.applyMatrix4(inv); pa.setXYZ(i, v.x, v.y, v.z); ch = true; } }
         if (ch) { pa.needsUpdate = true; o.geometry.computeVertexNormals(); } } }
-    G.userData.formRoot = Kg; G.userData.formBy = by;
-    { const F = Z.fore, zs = K.at(F, .42), top = Math.min(K.top(F, zs), K.cap(F, zs)) + .003, room = (K.sight - .016) - top, hw = K.half(F, zs) + .0022, R = F.r0 + .01;
+    G.userData.formRoot = Kg; G.userData.formBy = by; G.userData.formZ = Z;
+    if (!FORMS[line].v2) { const F = Z.fore, zs = K.at(F, .42), top = Math.min(K.top(F, zs), K.cap(F, zs)) + .003, room = (K.sight - .016) - top, hw = K.half(F, zs) + .0022, R = F.r0 + .01;
       const z1 = K.at(F, .32), z2 = K.at(F, .1), ring = by + R * 1.08 < Math.min(K.sight - .016, K.cap(F, z1), K.cap(F, z2));
       if (room > .058) G.userData.formAt = { x: 0, y: top + .029, z: zs, hw, R, z1, z2, ring, med: R * 1.5 };
       else { const x = -(hw + .03); G.userData.formAt = { x, y: by + .002, z: zs, hw, R, z1, z2, ring, side: true, med: Math.min(R * 1.5, 2 * (K.sight - .007 - by)) };
@@ -7095,6 +7098,332 @@ const GAME = {
     side([[-.02, .018], ['q', -.1, .036, -.2, .02], [-.25, .002], ['q', -.2, -.02, -.1, -.022], ['q', -.04, -.016, -.02, -.012]], .0085, m.fin, 0, .0015);
     for (let i = 0; i < 5; i++) { const z = -.05 - i * .036; side([[z, -.004], [z - .006, .008], [z - .012, -.004], [z - .009, -.004], [z - .006, .003], [z - .003, -.004]], .0092, rune, 0, 0); }
     rbox(.04, .04, .016, stone, 0, .002, -.014, .001); kGrip(H, stone, { wrap: m.fin }); rbox(.03, .03, .022, stone, 0, -.001, .11, .001); } });
+  /* ---------- 77 forms2: the new style for Mythic and Paragon lines (tools/duelpoint-skin-process.md) ----------
+     More tools for a line's gun(K), on top of 77-forms:
+       K.wrap(zone)    a cover traced from the side outline of a part of the weapon (the grip, the magazine), so every
+                       weapon's own shape gets its own cover, a hair bigger than what it hides
+       K.inlay(c, o)   a recessed panel inside a cover, on both faces, and a lit outline round it
+       K.choreo(col)   the choreography glow: on your own gun it lights piece by piece, back to front, as you draw it,
+                       drains while the magazine is out, and sends a wave of light up the barrel when it seats
+       K.wake(o, fn)   a piece that moves with the gun's state: fn(o, t, st), st = { draw 0..1, reload 0..1 or -1, seat }
+     Everything is measured from the weapon, so one design fits a pistol and a sniper alike. */
+
+  // the side outline (z, y) of some meshes, in holder's frame: drawn into a grid of cells a little under a millimetre,
+  // small gaps closed, the outer edge traced and simplified. Returns { pts, x0, x1 } or null
+  function sideOutline(meshes, holder, res = .0007) {
+    holder.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), T = [];
+    let x0 = 9, x1 = -9, z0 = 9, z1 = -9, y0 = 9, y1 = -9;
+    for (const o of meshes) {
+      o.updateMatrixWorld(true); M4.multiplyMatrices(inv, o.matrixWorld); const g = o.geometry, pa = g.attributes.position, ix = g.index, n = ix ? ix.count : pa.count, P = new Float32Array(pa.count * 2);
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(M4); P[i * 2] = v.z; P[i * 2 + 1] = v.y; x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      for (let t = 0; t < n; t += 3) T.push(P, ix ? ix.getX(t) : t, ix ? ix.getX(t + 1) : t + 1, ix ? ix.getX(t + 2) : t + 2);
+    }
+    if (!T.length) return null;
+    const pad = 3, W = Math.ceil((z1 - z0) / res) + pad * 2, H = Math.ceil((y1 - y0) / res) + pad * 2; if (W * H > 4e6) return null;
+    let grid = new Uint8Array(W * H); const gz = z => (z - z0) / res + pad, gy = y => (y - y0) / res + pad;
+    for (let i = 0; i < T.length; i += 4) {
+      const P = T[i], a = T[i + 1] * 2, b = T[i + 2] * 2, c = T[i + 3] * 2, ax = gz(P[a]), ay = gy(P[a + 1]), bx = gz(P[b]), by = gy(P[b + 1]), cx = gz(P[c]), cy = gy(P[c + 1]);
+      const ar = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (Math.abs(ar) < 1e-6) continue; const s = ar > 0 ? 1 : -1;
+      const la = Math.hypot(cx - bx, cy - by) || 1, lb = Math.hypot(ax - cx, ay - cy) || 1, lc = Math.hypot(bx - ax, by - ay) || 1;
+      const mnx = Math.max(0, Math.floor(Math.min(ax, bx, cx))), mxx = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))), mny = Math.max(0, Math.floor(Math.min(ay, by, cy))), mxy = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy)));
+      for (let y = mny; y <= mxy; y++) for (let x = mnx; x <= mxx; x++) { const px = x + .5, py = y + .5;
+        if (s * ((bx - px) * (cy - py) - (by - py) * (cx - px)) / la >= -.55 && s * ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / lb >= -.55 && s * ((ax - px) * (by - py) - (ay - py) * (bx - px)) / lc >= -.55) grid[y * W + x] = 1; }
+    }
+    // close gaps of a cell or two (dilate twice, erode twice)
+    const step = (src, on) => { const out = new Uint8Array(W * H); for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { let any = 0, all = 1; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const q = src[(y + dy) * W + x + dx]; any |= q; all &= q; } out[y * W + x] = on ? any : all; } return out; };
+    grid = step(step(step(step(grid, 1), 1), 0), 0);
+    const path = gridTrace(grid, W, H); if (!path) return null;
+    if (path.length < 6) return null;
+    const toM = ([x, y]) => [z0 + (x - pad + .5) * res, y0 + (y - pad + .5) * res];
+    // holes (a trigger guard, a thumbhole): empty cells the outside cannot reach, each traced the same way
+    const out = new Uint8Array(W * H), st = []; for (let x = 0; x < W; x++) st.push(x, (H - 1) * W + x); for (let y = 0; y < H; y++) st.push(y * W, y * W + W - 1);
+    while (st.length) { const i = st.pop(); if (out[i] || grid[i]) continue; out[i] = 1; const x = i % W, y = (i / W) | 0; if (x > 0) st.push(i - 1); if (x < W - 1) st.push(i + 1); if (y > 0) st.push(i - W); if (y < H - 1) st.push(i + W); }
+    const seen = new Uint8Array(W * H), holes = [];
+    for (let i = 0; i < W * H; i++) { if (grid[i] || out[i] || seen[i]) continue; const comp = [], q = [i]; seen[i] = 1;
+      while (q.length) { const j = q.pop(); comp.push(j); const x = j % W, y = (j / W) | 0; for (const n of [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, y > 0 ? j - W : -1, y < H - 1 ? j + W : -1]) if (n >= 0 && !grid[n] && !out[n] && !seen[n]) { seen[n] = 1; q.push(n); } }
+      if (comp.length < 60) continue; const hg = new Uint8Array(W * H); for (const j of comp) hg[j] = 1; const hp = gridTrace(hg, W, H); if (hp && hp.length >= 6) holes.push(polyCCW(gridSimp(hp).map(toM))); }
+    return { pts: polyCCW(gridSimp(path).map(toM)), holes, x0, x1, z0, z1, y0, y1 };
+  }
+  // the outer edge of the filled cells of a grid (Moore tracing, from the lowest, leftmost filled cell)
+  function gridTrace(grid, W, H) {
+    let s0 = -1; for (let i = 0; i < W * H && s0 < 0; i++) if (grid[i]) s0 = i; if (s0 < 0) return null;
+    const D = [[1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1], [0, 1], [1, 1]], on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x];
+    let px = s0 % W, py = Math.floor(s0 / W), c = 4; const sx = px, sy = py, path = [[px, py]];
+    for (let it = 0; it < 200000; it++) {
+      let i = 0, d = 0; for (; i < 8; i++) { d = (c + 1 + i) % 8; if (on(px + D[d][0], py + D[d][1])) break; } if (i === 8) break;
+      const qx = px + D[d][0], qy = py + D[d][1], bx = px + D[(d + 7) % 8][0] - qx, by = py + D[(d + 7) % 8][1] - qy;
+      c = D.findIndex(e => e[0] === bx && e[1] === by); px = qx; py = qy;
+      if (px === sx && py === sy) break; path.push([px, py]);
+    }
+    return path;
+  }
+  // simplified (Ramer-Douglas-Peucker), a closed loop in two halves
+  const rdp = (P, eps) => { if (P.length < 3) return P; const [a, b] = [P[0], P[P.length - 1]]; let dm = 0, im = 0; const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-9;
+    for (let i = 1; i < P.length - 1; i++) { const d = Math.abs((b[0] - a[0]) * (a[1] - P[i][1]) - (a[0] - P[i][0]) * (b[1] - a[1])) / L; if (d > dm) { dm = d; im = i; } }
+    return dm > eps ? rdp(P.slice(0, im + 1), eps).slice(0, -1).concat(rdp(P.slice(im), eps)) : [a, b]; };
+  const gridSimp = (path, eps = 1.1) => { const half = Math.floor(path.length / 2); return rdp(path.slice(0, half + 1), eps).slice(0, -1).concat(rdp(path.slice(half).concat([path[0]]), eps).slice(0, -1)); };
+  // cut in flat facets: the loop simplified to within eps, then grown by as much, so the facets still cover what they cut across
+  function polyFacet(P, eps) { let far = 0, fi = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[0][0], P[i][1] - P[0][1]); if (d > far) { far = d; fi = i; } }
+    const Q = rdp(P.slice(0, fi + 1), eps).slice(0, -1).concat(rdp(P.slice(fi).concat([P[0]]), eps).slice(0, -1)); return Q.length >= 3 ? polyGrow(Q, eps * .85) : P; }
+  // the lowest and highest y of a loop at z (where a vertical line crosses it), or null
+  // is a point (z, y) inside a loop
+  const polyIn = (P, [z, y]) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && z < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  // the leftmost and rightmost z of a loop at height y
+  function polyZRange(P, y) { const Q = polyYRange(P.map(([z, w]) => [w, z]), y); return Q; }
+  function polyYRange(P, z) { let lo = Infinity, hi = -Infinity; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[0] - z) * (b[0] - z) > 0 || a[0] === b[0]) continue; const y = lp(a[1], b[1], (z - a[0]) / (b[0] - a[0])); lo = Math.min(lo, y); hi = Math.max(hi, y); } return lo < hi ? [lo, hi] : null; }
+  const polyArea = P => { let a = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+  const polyCCW = P => polyArea(P) < 0 ? P.slice().reverse() : P;
+  // grown outward by d (shrunk when d < 0), each corner pushed along the bisector of its two edges
+  function polyGrow(P, d) {
+    P = polyCCW(P); const n = P.length, out = [];
+    for (let i = 0; i < n; i++) { const a = P[(i + n - 1) % n], b = P[i], c = P[(i + 1) % n];
+      let e1x = b[0] - a[0], e1y = b[1] - a[1], e2x = c[0] - b[0], e2y = c[1] - b[1]; const l1 = Math.hypot(e1x, e1y) || 1, l2 = Math.hypot(e2x, e2y) || 1;
+      const n1 = [e1y / l1, -e1x / l1], n2 = [e2y / l2, -e2x / l2]; let bx = n1[0] + n2[0], by = n1[1] + n2[1]; const bl = Math.hypot(bx, by) || 1; bx /= bl; by /= bl;
+      const k = d / Math.max(.4, bx * n1[0] + by * n1[1]); out.push([b[0] + bx * k, b[1] + by * k]); }
+    return out;
+  }
+
+  /* ---- the choreography glow ---- */
+  function choreoMat(col, o = {}) {
+    const m = new THREE.MeshBasicMaterial({ color: flc(col), toneMapped: false, transparent: !!o.add, blending: o.add ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !o.add });
+    m.userData = { choreoBase: 1, cu: new THREE.Vector4(1, 1, -9, .06), cz: new THREE.Vector2(.3, -.8), inv: new THREE.Matrix4() };
+    m.onBeforeCompile = choreoHook; m.customProgramCacheKey = () => 'choreo' + (o.add ? 'a' : 's');
+    return m;
+  }
+  function choreoHook(sh) {
+    const u = this.userData; sh.uniforms.uCh = { value: u.cu }; sh.uniforms.uChZ = { value: u.cz }; sh.uniforms.uChInv = { value: u.inv };
+    sh.vertexShader = 'uniform mat4 uChInv;\nvarying float vChZ;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vChZ = (uChInv * modelMatrix * vec4(transformed, 1.0)).z;');
+    sh.fragmentShader = 'uniform vec4 uCh;\nuniform vec2 uChZ;\nvarying float vChZ;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );',
+      `vec4 diffuseColor = vec4( diffuse, opacity );
+       float chF = mix(uChZ.x, uChZ.y, uCh.x), chLit = smoothstep(chF - .025, chF, vChZ), chEdge = exp(-pow((vChZ - chF) / .014, 2.0)) * step(uCh.x, .999);
+       float chP = exp(-pow((vChZ - uCh.z) / uCh.w, 2.0));
+       diffuseColor.rgb *= chLit * uCh.y + chEdge * 1.8 + chP * 1.7;`);
+  }
+  // your own gun gets its own copies, so lighting it up never lights anyone else's
+  function choreoOwn(G) {
+    const own = new Map();
+    G.traverse(o => { if (!o.isMesh || !o.material || !o.material.userData || !o.material.userData.choreoBase) return; let c = own.get(o.material);
+      if (!c) { c = o.material.clone(); c.onBeforeCompile = choreoHook; c.customProgramCacheKey = o.material.customProgramCacheKey; c.userData = { choreoBase: 1, cu: new THREE.Vector4(1, 1, -9, .06), cz: new THREE.Vector2(.3, -.8), inv: new THREE.Matrix4() }; own.set(o.material, c); }
+      o.material = c; });
+    if (!own.size) return;
+    const len = G.userData.len || .5; G.userData.choreo = [...own.values()]; for (const c of G.userData.choreo) c.userData.cz.set(Math.min(.42, .12 + len * .32), -len - .01);
+  }
+  function choreoTick(G, st, dt) {
+    const d = st.draw, r = st.reload; let wake = 1, lev = 1, pz = -9;
+    if (d < 1) { wake = sm(cl((d - .05) / .8, 0, 1)); lev = .55 + .45 * sm(cl((d - .6) / .35, 0, 1)); }
+    if (r >= 0) { const out = sm(cl((r - .06) / .18, 0, 1)) * (1 - sm(cl((r - .76) / .08, 0, 1))); lev = 1 - .88 * out; const w = cl((r - .78) / .18, 0, 1); if (w > 0 && w < 1) pz = lp(G.userData.choreo[0].userData.cz.x, G.userData.choreo[0].userData.cz.y, w); }
+    G.updateMatrixWorld(); for (const m of G.userData.choreo) { m.userData.cu.set(wake, lev, pz, .05); m.userData.inv.copy(G.matrixWorld).invert(); }
+  }
+
+  /* ---- the extra tools ---- */
+  FORM_EXT.push((K, G, parts) => {
+    // the meshes of a zone: 'grip' and 'frame' are tagged by the weapon's builder; 'mag' is everything in the magazine
+    const zoneMeshes = zone => { const out = [], root = zone === 'mag' ? parts.mag : G; if (!root) return out;
+      root.traverse(o => { if (!o.isMesh || o.userData.live || o.userData.formMade || o.userData.acc || (o.material && o.material.transparent)) return; if (zone === 'mag' || o.userData.zone === zone) out.push(o); }); return out; };
+    // the side outline of a zone (holes and all), in the frame of what holds it
+    K.outline = zone => { const holder = zone === 'mag' ? parts.mag : G, M = zoneMeshes(zone); if (!holder || !M.length) return null;
+      const S = sideOutline(M, holder); if (!S) return null; return Object.assign(S, { holder, meshes: M, zone }); };
+    // what the outline covered is taken away (never seen, so never drawn)
+    K.drop = O => { if (O) for (const q of O.meshes) if (q.parent) { q.parent.remove(q); q.geometry.dispose(); } };
+    // a cover over an outline, a hair bigger than it: facet cuts it in flat facets, edit(P) reshapes it, holes adds windows
+    K.cover = (O, o = {}) => { if (!O) return null;
+      const gap = o.gap == null ? .0012 : o.gap; let P = polyGrow(O.pts, gap + .00035); if (o.facet) P = polyFacet(P, o.facet); if (o.edit) P = o.edit(P, O);
+      const H = (o.noHoles ? [] : O.holes.map(h => polyGrow(h, -(gap + .00035)))).concat(o.holes || []), w = o.w || (O.x1 - O.x0) + gap * 2, bev = o.bev == null ? Math.min(.0022, w * .2) : o.bev;
+      const m = new THREE.Mesh(formExtrude(P, w, bev, H.length ? H : null), o.mat); m.position.x = (O.x0 + O.x1) / 2; m.userData.formMade = 1; O.holder.add(m);
+      if (o.keep !== true) { K.drop(O);
+        // and whatever sat sealed inside what it covered (a screw, a medallion), which a window would leave in the air
+        const inv = new THREE.Matrix4().copy(O.holder.matrixWorld).invert(), b = new THREE.Box3(), out = [];
+        O.holder.traverse(q => { if (!q.isMesh || q === m || q.userData.formMade || q.userData.acc || q.userData.live) return; b.setFromObject(q).applyMatrix4(inv);
+          if (b.min.x > O.x0 - .004 && b.max.x < O.x1 + .004 && [[b.min.z, b.min.y], [b.max.z, b.min.y], [b.max.z, b.max.y], [b.min.z, b.max.y]].every(p => polyIn(O.pts, p))) out.push(q); });
+        for (const q of out) { q.parent.remove(q); q.geometry.dispose(); } }
+      return { mesh: m, pts: P, holes: H, w, x: m.position.x, holder: O.holder, zone: O.zone, bev }; };
+    K.wrap = (zone, o = {}) => K.cover(K.outline(zone), o);
+    // a slab drawn in a holder's own frame (a cover's, say), outline in (z, y)
+    K.slabIn = (holder, P, w, mat, x = 0, bev = Math.min(.0014, w * .26)) => { const m = new THREE.Mesh(formExtrude(formFlat(P), w, bev), mat); m.position.x = x; m.userData.formMade = 1; holder.add(m); return m; };
+    // a horizontal slab (a fin): outline in (z, x), th thick, at height y
+    K.flatH = (P, th, mat, y, part, bev = Math.min(.0008, th * .3)) => { const g = formExtrude(formFlat(P), th, bev); g.rotateZ(-Math.PI / 2); return K.mesh(g, mat, 0, y, 0, 0, 0, 0, part); };
+    // fittings under the body (a light, a bipod, a foregrip): pieces hung under the gun keep clear of them
+    K.accBelow = []; G.traverse(o => { if (o.isMesh && o.userData.acc) { const b = new THREE.Box3().setFromObject(o); if (b.max.y < K.by - .004 && Math.abs((b.min.x + b.max.x) / 2) < .05) K.accBelow.push(b); } });
+    // the lowest point of the body at z, straight down the middle (the bottom of a barrel, a handguard, a tube magazine)
+    { const skip = new Set(); for (const n of ['mag', 'pump', 'bolt', 'boltL', 'slide']) if (parts[n]) parts[n].traverse(o => skip.add(o));
+      const body = []; G.traverse(o => { if (o.isMesh && !skip.has(o) && !o.userData.acc && !o.userData.live && !o.userData.formMade && !(o.material && o.material.transparent)) body.push(o); });
+      const ray = new THREE.Raycaster(); K.lowAt = z => { ray.set(fv(0, K.by - .5, z), fv(0, 1, 0)); const h = ray.intersectObjects(body, false)[0]; return h && h.point.y < K.by ? h.point.y : null; }; }
+    // a recessed panel inside a cover, on both faces, and a lit line round it (inset: how far in from the edge)
+    K.inlay = (C, o = {}) => { if (!C) return; const ins = o.inset == null ? .003 : o.inset, P1 = polyGrow(C.pts, -ins), P2 = polyGrow(C.pts, -ins - (o.line || .0011));
+      for (const sx of [-1, 1]) {
+        if (o.mat) { const m = new THREE.Mesh(formExtrude(P2, .0008, .0002), o.mat); m.position.x = C.x + sx * (C.w / 2 + .00025); m.userData.formMade = 1; C.holder.add(m); }
+        if (o.glow) { const m = new THREE.Mesh(formExtrude(P1, .0007, 0, [P2]), o.glow); m.position.x = C.x + sx * (C.w / 2 + .0004); m.userData.formMade = 1; C.holder.add(m); } } };
+    K.choreo = (col, o) => K.mat('ch' + col + (o && o.add ? 'a' : ''), () => choreoMat(col, o));
+    K.wake = (o, fn) => K.live(o, (ob, t, dt, st) => fn(ob, t, st || ST_REST));
+    K.part = name => parts[name] || null;
+    // the plain weapon's name printed on its side: a body of its own carries no factory print
+    K.dropDecals = () => { const D = new Set(Object.values(DECAL)), out = []; G.traverse(o => { if (o.isMesh && D.has(o.material)) out.push(o); }); for (const o of out) { o.parent.remove(o); o.geometry.dispose(); } };
+  });
+
+  /* ---------- VOIDLINE (Mythic) ----------
+     Theme: a weapon cut from a shard of night that holds a sealed singularity. Hollow, humming, endless.
+     Materials: black glass (deep clearcoat, a violet glow far inside it), violet-grey gunmetal, violet light.
+     Signature: the singularity, a lens of nothing in each flank of the receiver with an accretion ring that never stops.
+     The moment: drawn, the light runs from the singularity out to the muzzle and the rings spin up from nothing; on a
+     reload the light drains into it, and a wave runs up the barrel when the magazine seats. Finisher: Event Horizon. */
+  const VL = { col: '#b46bff', hot: '#e9d6ff' };
+  const lowNow = () => !!(X && X.low);
+  // an edge light: a material glows in col where its surface turns away from you, so a dark piece still shows its shape
+  function edgeLit(m, col, k = 1, p = 2.6) { m.onBeforeCompile = sh => { sh.uniforms.uEdge = { value: flc(col).multiplyScalar(k) };
+      sh.fragmentShader = 'uniform vec3 uEdge;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ' + p.toFixed(1) + ');\n  gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
+    m.customProgramCacheKey = () => 'edge' + col + k + p; return m; }
+  const vlObs = () => fmat('voidline', 'obs3' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#1a1428'), emissive: flc('#24103f'), emissiveIntensity: 1 }) : edgeLit(fphys({ color: flc('#120d1f'), roughness: .08, metalness: .3, clearcoat: 1, clearcoatRoughness: .03, emissive: flc('#2a1250'), emissiveIntensity: .45, ei: 1.7 }), VL.col, .3, 3.6));
+  const vlGm = () => fmat('voidline', 'gm2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#4a4262'), emissive: flc('#120e1e') }) : fstd({ color: flc('#3a3352'), metalness: .86, roughness: .26, ei: 1.7 }));
+  const vlSat = () => fmat('voidline', 'sat2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#1a1626') }) : fstd({ color: flc('#1c1828'), metalness: .5, roughness: .62, ei: .8 }));
+  function vlMats(K) {
+    return { obs: vlObs(), gm: vlGm(), sat: vlSat(), vi: K.choreo(VL.col), lens: K.mat('lens2', () => K.low ? new THREE.MeshBasicMaterial({ color: flc('#05030a') }) : voidLensMat()) };
+  }
+  // a lens of nothing: black at the heart, a violet rim that swirls, brighter at the edge you see past
+  function voidLensMat() {
+    const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uC: { value: flc(VL.col) } }, toneMapped: false,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec2 vU; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); vU = position.xy; gl_Position = projectionMatrix * mv; }',
+      fragmentShader: `uniform float uT; uniform vec3 uC; varying vec3 vN; varying vec3 vV; varying vec2 vU;
+        void main(){ float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float a = atan(vU.y, vU.x); float sw = 0.5 + 0.5 * sin(a * 3.0 - uT * 2.2 + f * 9.0);
+          vec3 c = uC * (pow(f, 2.2) * (1.4 + sw * 1.2)) + vec3(0.9, 0.85, 1.0) * pow(f, 7.0) * 1.5; gl_FragColor = vec4(c, 1.0); }` });
+    m.userData.tick = t => { m.uniforms.uT.value = t; }; return m;
+  }
+  // a slab of black glass, outline in (z, y), with a rim of violet light just outside its edge (o: x, part, holder, rim)
+  function vlSlab(K, VM, P, w, o = {}) {
+    const bev = Math.min(.0014, w * .26), x = o.x || 0, R = polyGrow(formFlat(P), bev * .8 + .0013), rw = Math.max(.0014, w * .34);
+    const m = o.holder ? K.slabIn(o.holder, P, w, o.mat || VM.obs, x, bev) : K.extrude(P, w, o.mat || VM.obs, x, bev, o.part);
+    if (o.rim !== false) { if (o.holder) K.slabIn(o.holder, R, rw, VM.vi, x, 0); else K.extrude(R, rw, VM.vi, x, 0, o.part); }
+    return m;
+  }
+  /* the keel: a blade of black glass hung under the body from zb (the back) to zf (the front). Its top edge is sunk into
+     whatever is lowest there (a barrel, a handguard, a tube magazine); its bottom edge is cut in facets, deepest two thirds
+     of the way back, with a fracture step, rising to the prow: a point that juts past the muzzle, under the bore */
+  function vlKeel(K, VM, zb, zf, o) {
+    const L = zb - zf, d = o.depth, sink = o.sink || .0025, n = Math.max(8, Math.round(L / .012)), top = [];
+    for (let i = 0; i <= n; i++) { const z = lp(zb, zf, i / n), lo = K.lowAt(z); top.push([z, Math.min((lo == null ? K.bot(o.Q, z) - .0016 : lo) + sink, K.by - K.boreR - .0025)]); }
+    const yAt = z => { for (let i = 0; i < n; i++) { const a = top[i], b = top[i + 1]; if (z <= a[0] && z >= b[0]) return lp(a[1], b[1], (a[0] - z) / (a[0] - b[0] || 1)); } return top[n][1]; };
+    const yD = Math.min(yAt(zb), yAt(lp(zf, zb, .7))) - d, lo = (z, y) => [z, Math.min(y, yAt(z) - d * .32)], yP = o.prow ? o.yP : yAt(zf) - d * .4;
+    const P = top.slice(); if (o.prow) P.push([zf - o.prow, yP]);
+    P.push(lo(zf + L * .24, lp(yP, yD, .56)), lo(zf + L * .29, lp(yP, yD, .43)), lo(zf + L * .7, yD), lo(zb - L * .03, yD + d * .42), [zb, yAt(zb) - d * .2]);
+    return vlSlab(K, VM, P, o.w, { part: o.part });
+  }
+  // swept fins on both flanks of a run of the body, from z0 (the front of the root) to z1, reaching out by reach
+  function vlFins(K, VM, Q, z0, z1, reach, y, part) {
+    const L = z1 - z0, root = []; for (let i = 0; i <= 6; i++) { const z = lp(z1, z0, i / 6); root.push([z, K.half(Q, z) + .0002]); }
+    const out = Math.max(K.half(Q, z0), K.half(Q, z1)) + .0016;
+    for (const sx of [-1, 1]) { const P = root.concat([[z0 + L * .8, out + reach], [z0 + L * .9, out + reach * .5]]).map(([z, x]) => [z, x * sx]);
+      K.flatH(P, .0026, VM.obs, y, part); K.flatH(polyGrow(P, .0012), .0011, VM.vi, y, part); }
+  }
+  FORMS.voidline = { v2: 1,
+  // what the covers leave in sight takes the line's colours: steel and fittings in violet gunmetal, plastic and rubber in black
+  pal(M2) { const obs = vlObs(), gm = vlGm(), sat = vlSat(); Object.assign(M2, { steel: gm, metal: gm, dark: sat, poly: obs, rubber: sat, fin: obs }); if (M2.wood) M2.wood = obs; if (M2.grip) M2.grip = sat; },
+  /* The outline is broken on purpose (the owner's standard): a weapon cut from a shard of night. A keel blade hangs under
+     the barrel and ends in a prow past the muzzle; two fangs flank the muzzle; fins sweep back off the flanks; the stock is
+     split open into a fork with a spike at each end; the grip and the magazine are cut in facets and come to points. */
+  gun(K) {
+    const { Z, by, fam, A } = K, F = Z.fore, R = Z.recv, VM = vlMats(K), pistol = fam === 'pistol', small = pistol || fam === 'rev' || fam === 'stub';
+    const slab = (P, w, o) => vlSlab(K, VM, P, w, o); K.dropDecals();
+    // the sleeve: an eight-sided shard of black glass, cut by violet seams, gunmetal collars at both ends
+    const st = { n: 5.5, sides: 8, rot: Math.PI / 8, off: .0016 }; K.loft(F, st, VM.obs);
+    const seams = small ? [.3, .62] : [.2, .4, .6, .8]; for (const u of seams) { const z = K.at(F, u); K.band(F, z - .0009, z + .0009, .0004, VM.vi, st); }
+    K.band(F, K.at(F, .965), F.z1 - .0005, .0009, VM.gm, st); K.band(F, F.z0 + .004, F.z0 + .011, .0011, VM.gm, st);
+    // the muzzle: a gunmetal crown that flares, a violet ring at the bore, and a fang either side reaching past it
+    K.muzzle([[0, .0007], [.006, .0024], [.016, .0028], [.024, .0012]], VM.gm);
+    K.mesh(new THREE.TorusGeometry(K.boreR + .0016, .0007, 6, 24), VM.vi, 0, by, K.tip - .0012, 0, 0, 0, F.part);
+    for (const sx of [-1, 1]) { const p = K.surf(F, F.E[0].z, sx > 0 ? -.3 : Math.PI + .3, .0006); K.shard(VM.gm, p[0] + sx * .0012, p[1], K.tip - .004, small ? .013 : .018, small ? .0022 : .0028, Math.PI / 2, 0, sx * .16, F.part); }
+    // the keel and its prow
+    const yP = by - (F.r0 || .014) - .003;
+    if (fam === 'long') {
+      let zb = Math.min(A.sup ? A.sup[2] - (A.vgrip ? .04 : .062) : K.at(F, .55), Z.pump ? Z.pump.z0 - .008 : 9, F.z1 - .02), zf = K.tip + .004;
+      for (const b of K.accBelow) if (b.max.z > zf && b.min.z < zb) { if (zb - b.max.z > b.min.z - zf) zf = b.max.z + .008; else zb = b.min.z - .008; }
+      const L = zb - zf; if (L > .08) vlKeel(K, VM, zb, zf, { Q: F, depth: cl(L * .13, .022, .052), w: .0075, prow: zf < K.tip + .01 ? .021 : 0, yP });
+      vlFins(K, VM, F, K.at(F, .05), K.at(F, cl(.11 / (F.z1 - F.z0), .2, .34)), cl((F.z1 - F.z0) * .02, .007, .012), by - .001, F.part);
+      // a chin under the front of the receiver, ahead of the magazine, raked forward like the keel
+      if (R && !Z.pump) { const za = R.z0 + .014, zc = R.z0 - .036, y0 = K.lowAt(za) == null ? K.bot(R, za) : K.lowAt(za), y1 = K.lowAt(zc) == null ? y0 : Math.max(y0, K.lowAt(zc));
+        if (!K.accBelow.some(b => b.max.z > zc - .01 && b.min.z < za)) slab([[za, y0 + .004], [zc, y1 + .003], [zc - .012, y1 - .022], [zc + .012, y1 - .016], [za, y0 - .006]], .011); }
+    } else if (fam === 'rev' || fam === 'stub') {
+      const zb = fam === 'stub' ? Math.min(A.sup[2] - .062, F.z1 - .02) : F.z1 - .004, zf = K.tip + .004;
+      vlKeel(K, VM, zb, zf, { Q: F, depth: cl((zb - zf) * .15, .02, .034), w: .0065, prow: .015, yP, part: F.part });
+      vlFins(K, VM, F, K.at(F, .05), K.at(F, .36), .007, by - .001, F.part);
+    } else if (pistol) {
+      // the slide comes to a prow under the muzzle, and sweeps back into a tail over your hand
+      const z0 = F.z0, yb = K.bot(F, z0) - .0016, z1 = F.z1, yt = Math.min(K.top(F, z1), K.cap(F, z1)), yb1 = K.bot(F, z1);
+      slab([[z0 + .034, yb + .004], [z0 + .002, yb + .004], [z0 - .014, yP], [z0 + .009, yb - .0085], [z0 + .028, yb - .0035]], .012, { part: F.part });
+      slab([[z1 - .024, lp(yb1, yt, .78)], [z1 + .022, lp(yb1, yt, .6)], [z1 + .003, lp(yb1, yt, .34)], [z1 - .024, lp(yb1, yt, .3)]], .017, { part: F.part });
+      vlFins(K, VM, F, K.at(F, .04), K.at(F, .36), .0065, by - .002, F.part);
+      // and the frame grows a keel of its own under the dust cover, where no light is fitted
+      const zb = -.094, zf = R.z0 - .001; if (!K.accBelow.some(b => b.max.z > zf - .02 && b.min.z < zb)) vlKeel(K, VM, zb, zf, { Q: R, depth: .024, w: .0065, prow: .012, yP: K.bot(R, zf) - .004, sink: .003 });
+    }
+    if (R) {
+      // the receiver: a wedge, swept forward along the top, the back cut away at an angle
+      K.shell(R, [[0, .06], [0, .74], [.1, .95], [.6, 1], [.88, .9], [1, .62], [1, .06]], VM.obs);
+      // gunmetal flank plates with a chevron cut, and violet circuit lines that run back from the singularity
+      K.plate(R, [[.06, .12], [.42, .12], [.5, .4], [.42, .68], [.06, .68]], VM.gm, { th: .0012, gap: .0024 });
+      K.plate(R, [[.5, .2], [.95, .2], [.95, .26], [.56, .26]], VM.vi, { th: .0006, gap: .0034 });
+      K.plate(R, [[.5, .74], [.86, .74], [.86, .79], [.55, .79]], VM.vi, { th: .0006, gap: .0034 });
+      // the singularity: a gunmetal bezel on each flank, the lens of nothing in it, an accretion ring that spins
+      const zc = K.at(R, small ? .38 : .3), yc = lp(K.bot(R, zc), K.top(R, zc), .46), rad = cl((K.top(R, zc) - K.bot(R, zc)) * .27, .006, .0135), xo = R.wMax + .0024 + .0012;
+      for (const sx of [-1, 1]) {
+        K.mesh(new THREE.TorusGeometry(rad, rad * .2, 10, 32), VM.gm, sx * (xo + .0004), yc, zc, 0, Math.PI / 2, 0);
+        const ln = K.mesh(new THREE.SphereGeometry(rad * .86, 24, 16, 0, Math.PI), VM.lens, sx * (xo - .0006), yc, zc, 0, sx > 0 ? Math.PI / 2 : -Math.PI / 2, 0);
+        K.wake(ln, (o, t) => { if (o.material.userData.tick) o.material.userData.tick(t); });
+        const ring = K.mesh(new THREE.TorusGeometry(rad * 1.32, rad * .07, 6, 40), VM.vi, sx * (xo + .0016), yc, zc, 0, Math.PI / 2, 0);
+        ring.scale.set(1, .38, 1); let spin = 0;
+        K.wake(ring, (o, t, s) => { const up = sm(cl((s.draw - .2) / .6, 0, 1)), dr = s.reload >= 0 ? 1 - .8 * sm(cl((s.reload - .05) / .2, 0, 1)) * (1 - sm(cl((s.reload - .76) / .1, 0, 1))) : 1;
+          spin += (.6 + 4.2 * up * dr) * .016; o.rotation.set(spin * sx, Math.PI / 2, 0); const k = .5 + .5 * up * dr + (s.seat || 0) * .35; o.scale.set(k, .38 * k, k); });
+      }
+    }
+    // the stock
+    const so = K.outline('stock');
+    if (so && so.z0 > R.z1 - .03) {
+      // a stock of its own: split open into a fork, a spike reaching back off the top and one down off the heel
+      const zA = Math.min(so.z0, R.z1) - .012, zB = so.z1, L = zB - zA, rT = Math.min(K.top(R, R.z1), K.cap(R, R.z1)) - .003, rB = K.bot(R, R.z1) + .004;
+      const yT = Math.max(so.y1, rT - .004), yB = Math.min(so.y0, rB - .05), tl = q => lp(rT, yT, q), bl = q => lp(rB, yB, q);
+      const P = [[zA, rT], [zA + L * .5, tl(.5) + .002], [zB + .018, yT + .012], [zB - .006, yT - .011], [zB + .004, lp(yT, yB, .5)], [zB - .001, yB + .008], [zB - .012, yB - .024], [zA + L * .6, bl(.6) - .004], [zA + L * .18, bl(.18)], [zA, rB]];
+      const Wn = [[zA + L * .2, tl(.2) - .013], [zB - .026, yT - .016], [zB - .026, yB + .026], [zA + L * .52, bl(.52) + .014]];
+      K.drop(so); K.extrude(P, .03, VM.obs, 0, .0022, null, [Wn]); K.extrude(polyGrow(P, .0032), .0016, VM.vi, 0, 0, null, [polyGrow(Wn, -.0032)]);
+      K.extrude([[zB - .012, yT - .008], [zB + .006, yT - .009], [zB + .007, yB + .006], [zB - .012, yB + .012]], .034, VM.gm, 0, .002);
+    } else if (so) {
+      // a stock that carries the grip: cut in facets, a window through the butt, a spike off the top and the heel
+      const C = K.cover(so, { mat: VM.obs, facet: .003, edit: (P, O) => P }), z1 = so.z1, zw0 = lp(so.z0, z1, .58), zw1 = z1 - .028, r0 = polyYRange(C.pts, zw0), r1 = polyYRange(C.pts, zw1);
+      if (r0 && r1 && r0[1] - r0[0] > .05 && r1[1] - r1[0] > .05) { C.mesh.geometry.dispose(); C.mesh.geometry = formExtrude(C.pts, C.w, C.bev, C.holes.concat([[[zw0, r0[0] + .02], [zw1, r1[0] + .018], [zw1, r1[1] - .015], [zw0 + .02, r0[1] - .016]]])); }
+      const t1 = polyYRange(C.pts, z1 - .01) || [so.y0, so.y1];
+      slab([[z1 - .05, t1[1] - .002], [z1 + .016, t1[1] + .012], [z1 - .004, t1[1] - .014]], C.w * .7);
+      slab([[z1 - .004, t1[0] + .016], [z1 - .014, t1[0] - .022], [z1 - .05, t1[0] + .004]], C.w * .7);
+    }
+    if (Z.pump) { K.loft(Z.pump, st, VM.obs); for (const u of [.25, .75]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .001, z + .001, .0005, VM.vi, st); } }
+    // the grip: black glass cut in facets, an inlaid violet line, a point off its heel
+    const gO = K.outline('grip'); let gW = null;
+    if (gO && !pistol) { const P = polyGrow(gO.pts, .0016), yT = Math.max(...P.map(p => p[1])), yM = Math.min(...P.map(p => p[1])), ya = yT - (yT - yM) * .3, yb = yM + (yT - yM) * .24, a = polyZRange(P, ya), c = polyZRange(P, yb);
+      if (a && c && a[1] - a[0] > .03 && c[1] - c[0] > .03) gW = [[a[0] + .009, ya], [a[1] - .008, ya], [c[1] - .008, yb], [c[0] + .009, yb]]; }
+    const gC = K.cover(gO, { mat: VM.obs, facet: .0024, holes: gW ? [gW] : null }); if (gC && gW) K.extrude(polyGrow(gW, .0012), gC.w - .003, VM.vi, gC.x, 0, null, [polyGrow(gW, -.0009)]);   // (the window's walls glow)
+    if (gC && !pistol) { const P = gC.pts, yM = Math.min(...P.map(p => p[1])), bot = P.filter(p => p[1] < yM + .007), zF = Math.min(...bot.map(p => p[0])), zB = Math.max(...bot.map(p => p[0]));
+      slab([[zF + .003, yM + .009], [zB - .001, yM + .009], [zB + .016, yM - .02], [lp(zF, zB, .45), yM - .006]], gC.w * .86); }
+    else K.inlay(gC, { inset: .0028, glow: VM.vi });
+    // the magazine: gunmetal cut in facets, a black-glass panel, and a fang at its foot (on a sidearm, the grip's point)
+    const mC = K.cover(K.outline('mag'), { mat: VM.gm, facet: .0022 }); K.inlay(mC, { inset: .0035, mat: VM.obs, glow: VM.vi });
+    if (mC) { const P = mC.pts, yM = Math.min(...P.map(p => p[1])), bot = P.filter(p => p[1] < yM + .007), zF = Math.min(...bot.map(p => p[0])), zB = Math.max(...bot.map(p => p[0]));
+      const T = pistol ? [[zF + .002, yM + .009], [zB, yM + .009], [zB + .014, yM - .02], [lp(zF, zB, .35), yM - .005]] : [[zF - .001, yM + .009], [zB + .001, yM + .009], [zB - .005, yM - .004], [zF - .016, yM - .026]];
+      slab(T, mC.w * .86, { holder: mC.holder, x: mC.x }); }
+  },
+  /* the knife, a night talon: a black-glass blade that curves down to a hooked point, shards breaking off its spine, a
+     crack of light through it; a crescent guard that sweeps forward above and below the hand, holding the singularity;
+     a forked pommel */
+  blade: 'night talon',
+  knife(H) { const { side, rbox } = H, obs = vlObs(), gm = vlGm(), vi = kM(H, 'vi2', () => choreoMat(VL.col)), hot = kM(H, 'hot2', () => choreoMat(VL.hot)), lens = kM(H, 'lens2', () => voidLensMat());
+    side([[-.01, .014], [-.07, .02], [-.13, .018], [-.185, .006], [-.225, -.014], [-.247, -.031], [-.214, -.019], [-.17, -.012], [-.1, -.0145], [-.04, -.0165], [-.01, -.0125]], .007, obs, 0, .0018);
+    for (const P of [[[-.036, .0165], [-.026, .031], [-.058, .0185]], [[-.077, .0185], [-.066, .034], [-.1, .0195]], [[-.12, .0165], [-.11, .029], [-.142, .0155]]]) side(P, .0056, gm, 0, .0009);
+    kEdge(H, [[-.012, -.0128], [-.04, -.0168], [-.1, -.0148], [-.17, -.0124], [-.214, -.0192], [-.245, -.0302]], .0019, .0076, vi);
+    side([[-.028, .0045], [-.12, .0042], [-.175, -.001], [-.2, -.009], [-.17, -.0006], [-.12, .0018], [-.028, .0022]], .0074, vi, 0, 0);
+    // the crescent guard, the singularity in it, the ring that turns round it
+    side([[.004, .02], [-.004, .034], [-.024, .05], [-.016, .03], [-.016, -.026], [-.028, -.046], [-.004, -.032], [.004, -.016]], .018, gm, 0, .003);
+    for (const sx of [-1, 1]) { const ln = H.add(new THREE.SphereGeometry(.0068, 20, 12, 0, Math.PI), lens, sx * .0094, .0005, -.008, 0, sx > 0 ? Math.PI / 2 : -Math.PI / 2, 0); H.live(ln, (o, t) => { if (o.material.userData.tick) o.material.userData.tick(t); });
+      H.add(new THREE.TorusGeometry(.0078, .0014, 8, 28), gm, sx * .0096, .0005, -.008, 0, Math.PI / 2, 0); }
+    const ring = H.add(new THREE.TorusGeometry(.021, .0009, 6, 36), hot, 0, .0005, -.008, Math.PI / 2, 0, 0); H.live(ring, (o, t) => { o.rotation.set(Math.PI / 2 + Math.sin(t * .7) * .3, 0, t * 2.4); });
+    kGrip(H, obs, { wrap: gm }); rbox(.0262, .004, .09, vi, 0, -.0185, .055, .001);
+    // the forked pommel
+    side([[.098, .013], [.132, .024], [.118, .004], [.136, -.028], [.098, -.015]], .02, gm, 0, .003); side([[.104, .0125], [.124, .019], [.112, .002], [.104, -.004]], .0206, vi, 0, 0);
+  } };
   /* ---------- 77 skin effects: the glow the newer lines wear, every reload effect, the Paragon sounds ----------
      Cheap enough for an iPad. A line's glow materials and textures are made once and shared by every gun that wears it
      (so the whole line breathes and flows together, driven once a frame); its static glowing parts are merged into the
@@ -7619,6 +7948,7 @@ const GAME = {
       M2.fin = phys({ map: T.map, emissive: lc('#ffffff'), emissiveMap: T.em, emissiveIntensity: vo ? 1.5 : 1.1, roughness: vo ? .25 : .3, metalness: vo ? .6 : .1, clearcoat: 1, clearcoatRoughness: .05 });
       M2.metal = std({ color: lc(vo ? '#2a2440' : '#e3b341'), metalness: 1, roughness: .2 }, 1.6); M2.acc = std({ color: lc(L.alt), emissive: lc(L.alt), emissiveIntensity: .6, metalness: .6, roughness: .3 }, 1); M2.glow = new THREE.MeshBasicMaterial({ color: lc(L.alt), toneMapped: false });
       const em = T.em; SKIN_LIVE.push(t => { em.offset.x = (t * (vo ? .12 : .05)) % 1; }); }
+    if (FORMS[line] && FORMS[line].pal) FORMS[line].pal(M2, base, k);
     if (L.pat) {   // a painted line: the finish by rarity, a glow where the pattern lights up, a living finish at the top
       const o = { map: T.map, roughness: L.metal ? .28 : tier >= 2 ? .34 : .62, metalness: L.metal || (tier >= 2 ? .2 : .05) };
       if (T.em) Object.assign(o, { emissive: lc('#ffffff'), emissiveMap: T.em, emissiveIntensity: tier >= 3 ? 1.25 : 1 });
@@ -7716,7 +8046,8 @@ const GAME = {
   const KNIFE_SHAPE = { dune: 'kukri', nightshift: 'tanto', tidewater: 'kukri', circuit: 'tanto', glacier: 'crystal', aurum: 'ornate', inferno: 'cleaver', storm: 'coil', voidline: 'energy', solaris: 'energy', starforge: 'cleaver', riftborn: 'energy', glyphbound: 'ornate', permafrost: 'crystal', holoform: 'energy' };
   for (const [k, L] of Object.entries(LINES)) if (L.pat && !KNIFE_SHAPE[k]) KNIFE_SHAPE[k] = ['tanto', 'kukri', 'cleaver', 'coil', 'energy', 'energy'][RARITY[L.r].tier];
   // call every moving part's anim under a gun (first person or a rival's)
-  function animKit(G, dt) { if (!G) return; let A = G.userData.kitAnims; if (!A) { A = G.userData.kitAnims = []; G.traverse(o => { if (o.userData.anim) A.push(o); }); } const t = X.t; for (const o of A) o.userData.anim(o, t, dt); }
+  const ST_REST = { draw: 1, reload: -1, seat: 0 };
+  function animKit(G, dt) { if (!G) return; let A = G.userData.kitAnims; if (!A) { A = G.userData.kitAnims = []; G.traverse(o => { if (o.userData.anim) A.push(o); }); } const t = X.t, st = G.userData.st || ST_REST; for (const o of A) o.userData.anim(o, t, dt, st); if (G.userData.choreo) choreoTick(G, st, dt); }
 
   /* ---------- kill effects: what a Legendary or Mythic (and the Epics) does to the rival it finishes ---------- */
   function buildKillFx() {
@@ -8100,6 +8431,7 @@ const GAME = {
     X.view.rotation.set(rk * 1.6 + RK[3] + seat * .05 - raise * .7 - X.runK * .14 - dry * .035 + climb * .2, .02 + RK[4] + X.lag + X.runK * .38 - sideK * .35, RK[5] + raise * .35 + X.lag * .6 + X.runK * .26 - sideK * .3);
     { const bo = X.viewGun.userData.bore; X.mflash.position.set(0, bo ? bo.y : .025, -(X.viewGun.userData.len || .5) - .03); } X.mflash.visible = X.flashT > 0 && !G.melee; X.mflash.rotation.z = Math.random() * 3; X.mflash.scale.setScalar(G.cat === 'Sniper' || G.cat === 'Shotgun' ? 1.5 : G.cat === 'Sidearm' ? .8 : 1);
     viewAnim(P, G, dt, { draw: chamber, insp: X.inspT > 0 ? 1 - X.inspT / (X.inspD || INSP_D) : -1 });
+    X.viewGun.userData.st = { draw: X.drawT > 0 ? dq : 1, reload: rt, seat };   // for the skin's own equip and reload moves (animKit)
     { const pb = X.viewGun.userData.parts.boltL; if (pb) { X.view.rotation.z += pb.rotation.z * .14; X.view.position.y -= pb.rotation.z * .012; } }   // working a bolt rolls the rifle
     // the knife turns over in the fingers as it is drawn, and twice when you look it over: the blade rolls about its own
     // length while the hand and arm stay where they are (the hand is turned back by the same amount)

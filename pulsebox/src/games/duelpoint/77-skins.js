@@ -171,6 +171,7 @@
       M2.fin = phys({ map: T.map, emissive: lc('#ffffff'), emissiveMap: T.em, emissiveIntensity: vo ? 1.5 : 1.1, roughness: vo ? .25 : .3, metalness: vo ? .6 : .1, clearcoat: 1, clearcoatRoughness: .05 });
       M2.metal = std({ color: lc(vo ? '#2a2440' : '#e3b341'), metalness: 1, roughness: .2 }, 1.6); M2.acc = std({ color: lc(L.alt), emissive: lc(L.alt), emissiveIntensity: .6, metalness: .6, roughness: .3 }, 1); M2.glow = new THREE.MeshBasicMaterial({ color: lc(L.alt), toneMapped: false });
       const em = T.em; SKIN_LIVE.push(t => { em.offset.x = (t * (vo ? .12 : .05)) % 1; }); }
+    if (FORMS[line] && FORMS[line].pal) FORMS[line].pal(M2, base, k);
     if (L.pat) {   // a painted line: the finish by rarity, a glow where the pattern lights up, a living finish at the top
       const o = { map: T.map, roughness: L.metal ? .28 : tier >= 2 ? .34 : .62, metalness: L.metal || (tier >= 2 ? .2 : .05) };
       if (T.em) Object.assign(o, { emissive: lc('#ffffff'), emissiveMap: T.em, emissiveIntensity: tier >= 3 ? 1.25 : 1 });
@@ -268,7 +269,8 @@
   const KNIFE_SHAPE = { dune: 'kukri', nightshift: 'tanto', tidewater: 'kukri', circuit: 'tanto', glacier: 'crystal', aurum: 'ornate', inferno: 'cleaver', storm: 'coil', voidline: 'energy', solaris: 'energy', starforge: 'cleaver', riftborn: 'energy', glyphbound: 'ornate', permafrost: 'crystal', holoform: 'energy' };
   for (const [k, L] of Object.entries(LINES)) if (L.pat && !KNIFE_SHAPE[k]) KNIFE_SHAPE[k] = ['tanto', 'kukri', 'cleaver', 'coil', 'energy', 'energy'][RARITY[L.r].tier];
   // call every moving part's anim under a gun (first person or a rival's)
-  function animKit(G, dt) { if (!G) return; let A = G.userData.kitAnims; if (!A) { A = G.userData.kitAnims = []; G.traverse(o => { if (o.userData.anim) A.push(o); }); } const t = X.t; for (const o of A) o.userData.anim(o, t, dt); }
+  const ST_REST = { draw: 1, reload: -1, seat: 0 };
+  function animKit(G, dt) { if (!G) return; let A = G.userData.kitAnims; if (!A) { A = G.userData.kitAnims = []; G.traverse(o => { if (o.userData.anim) A.push(o); }); } const t = X.t, st = G.userData.st || ST_REST; for (const o of A) o.userData.anim(o, t, dt, st); if (G.userData.choreo) choreoTick(G, st, dt); }
 
   /* ---------- kill effects: what a Legendary or Mythic (and the Epics) does to the rival it finishes ---------- */
   function buildKillFx() {

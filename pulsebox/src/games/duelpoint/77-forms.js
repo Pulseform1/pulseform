@@ -5,7 +5,7 @@
      proportion, and fitted to every weapon by measuring that weapon's body first (sights, rails, grips, lights and bipods
      are fittings, not body: they stay standing where they were), so one design sits snug on a pistol and on a sniper.
      FORMS[line] = { gun(K), knife(H) }: K carries the measured zones and the tools below, H the knife's own tools. */
-  const FORMS = {}, FENV = {}, FMAT = {};
+  const FORMS = {}, FENV = {}, FMAT = {}, FORM_EXT = [];   // FORM_EXT: more tools for K (77-forms2)
   const fv = (x, y, z) => new THREE.Vector3(x, y, z), flc = c => new THREE.Color(c).convertSRGBToLinear();
   const fss = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 
@@ -180,6 +180,7 @@
       // where a flat piece lies against the body's side between z0 and z1: its x at each end and the yaw that lays it along
       side: (Q, z0, z1, sx, lift = 0) => { const x0 = K.half(Q, z0) + .0022 + lift, x1 = K.half(Q, z1) + .0022 + lift; return { x: sx * (x0 + x1) / 2, yaw: sx * Math.atan2(x1 - x0, z1 - z0) }; },
     };
+    for (const f of FORM_EXT) f(K, G, parts);
     F.gun(K);
     { const acc = []; G.traverse(o => { if (o.isMesh && o.userData.acc) { const b = new THREE.Box3().setFromObject(o); if (b.min.y > by + .012 && Math.abs((b.min.x + b.max.x) / 2) < .03) acc.push(b); } });
       const ceilY = (A.sight || .09) - .003, v = new THREE.Vector3(), inv = new THREE.Matrix4(), made = []; G.traverse(o => { if (o.isMesh && o.userData.formMade && !o.userData.live) made.push(o); }); G.updateMatrixWorld(true);
@@ -189,8 +190,8 @@
           for (const b of acc) if (v.x > b.min.x - .0002 && v.x < b.max.x + .0002 && v.z > b.min.z - .0002 && v.z < b.max.z + .0002 && y > b.min.y - .0003 && y < b.max.y) y = b.min.y - .0003;
           if (y !== v.y) { v.y = y; v.applyMatrix4(inv); pa.setXYZ(i, v.x, v.y, v.z); ch = true; } }
         if (ch) { pa.needsUpdate = true; o.geometry.computeVertexNormals(); } } }
-    G.userData.formRoot = Kg; G.userData.formBy = by;
-    { const F = Z.fore, zs = K.at(F, .42), top = Math.min(K.top(F, zs), K.cap(F, zs)) + .003, room = (K.sight - .016) - top, hw = K.half(F, zs) + .0022, R = F.r0 + .01;
+    G.userData.formRoot = Kg; G.userData.formBy = by; G.userData.formZ = Z;
+    if (!FORMS[line].v2) { const F = Z.fore, zs = K.at(F, .42), top = Math.min(K.top(F, zs), K.cap(F, zs)) + .003, room = (K.sight - .016) - top, hw = K.half(F, zs) + .0022, R = F.r0 + .01;
       const z1 = K.at(F, .32), z2 = K.at(F, .1), ring = by + R * 1.08 < Math.min(K.sight - .016, K.cap(F, z1), K.cap(F, z2));
       if (room > .058) G.userData.formAt = { x: 0, y: top + .029, z: zs, hw, R, z1, z2, ring, med: R * 1.5 };
       else { const x = -(hw + .03); G.userData.formAt = { x, y: by + .002, z: zs, hw, R, z1, z2, ring, side: true, med: Math.min(R * 1.5, 2 * (K.sight - .007 - by)) };
