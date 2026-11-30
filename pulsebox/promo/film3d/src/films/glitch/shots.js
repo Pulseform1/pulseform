@@ -42,7 +42,7 @@ export function makeShots(renderer, tl) {
   mail.root.traverse((o) => { if (o.isMesh && o.material?.color?.getHex() === 0x1f2b48) { o.material = o.material.clone(); o.material.color.set(0x5a7aa8); } });
   const bag = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.14), new THREE.MeshStandardMaterial({ color: 0x6a4a2a, roughness: 0.8 })); bag.position.set(0.3, 0.95, 0); mail.root.add(bag);
   const LOOP = 2.6;
-  function mailman(t, lt, { frozen = null } = {}) { const tt = frozen ?? lt, k = (tt % LOOP) / LOOP, x = lerp(-4.5, 4.5, k); mail.root.visible = true; mail.root.position.set(x, 0, 11.2); mail.root.rotation.set(0, Math.PI / 2, 0); pose(mail, "walk", t, { phase: k * 18, yaw: -1.2, pitch: 0 });
+  function mailman(t, lt, { frozen = null } = {}) { const tt = frozen ?? lt, k = (tt % LOOP) / LOOP, x = lerp(-2.6, 2.6, k); mail.root.visible = true; mail.root.position.set(x, 0, 11.2); mail.root.rotation.set(0, Math.PI / 2, 0); pose(mail, "walk", t, { phase: k * 18, yaw: 1.2, pitch: 0 });
     if (k > 0.42 && k < 0.62) { const w = Math.sin((k - 0.42) / 0.2 * Math.PI); mail.J["shoulder-1"].rotation.set(-2.6 * w, 0, -0.4 * w); mail.J["elbow-1"].rotation.x = -0.6; } return k; }
   function jayAt(t, mode = "stand", at = V(-1.2, 0, 4.5), yaw = Math.PI) { J.root.visible = true; J.root.position.copy(at); J.root.rotation.set(0, yaw, 0); if (mode === "jump") pose(J, "jump", t); else if (mode === "reach") { pose(J, "stand", t, { pitch: -0.3 }); J.J.shoulder1.rotation.set(-1.6, 0, 0.2); J.J.elbow1.rotation.x = -0.1; } else pose(J, "stand", t, { pitch: mode === "up" ? -0.75 : 0, yaw: mode === "street" ? -0.6 : 0 }); }
   // the LOADING sign on the wall
@@ -72,7 +72,7 @@ export function makeShots(renderer, tl) {
     "loop"(lt, s, t) {   // the mailman walks by... again... again; same wave, same smile
       D.update(t, {}); cut(2.6 + Math.sin(t * 40) * 0.03, t); loading(t, 0); crystal.visible = false; const k = mailman(t, lt + 0.4); const n = Math.floor((lt + 0.4) / LOOP) + 1;
       jayAt(t, "street", V(-2.6, 0, 4.2), 0.35); const L3 = s.L("n03");
-      if (lt < L3) { aim(D.camera, V(-0.8, 1.7, 0.5), V(0, 1.2, 11.2), 62); }
+      if (lt < L3) { aim(D.camera, V(-0.4, 1.6, 3.6), V(0, 1.15, 11.2), 56); }
       else { const m = mail.root.position; aim(D.camera, V(m.x + 0.4, 1.75, m.z - 1.5), V(m.x, 1.75, m.z), 34); }
       hand(D.camera, 0.004, t); const snap = (lt + 0.4) % LOOP < 0.12;
       return { set: D, fx: { vignette: 0.35 }, state: { draw: (g) => { tear(g, snap ? 1 : 0, Math.floor(t * 12)); if (lt > 0.5) { g.save(); g.fillStyle = "rgba(0,0,0,.6)"; rr(g, W - 330, 250, 270, 120, 26); g.fill(); g.font = "700 72px 'Chakra Petch', monospace"; g.textAlign = "center"; g.fillStyle = "#1aff7a"; g.fillText(`x${n}`, W - 195, 335); g.restore(); } } } };
