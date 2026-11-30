@@ -13,7 +13,7 @@ DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=580a5e3    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages, Teams (seasons, Scout Tokens, team mini-games)
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow, glossier look
-DPF=15df7b5   # Duelpoint: Glyphbound in brighter colours (jade stone, gold veins); the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
+DPF=b944bf9   # Duelpoint: real surfaces on the skins' black and grey materials; Glyphbound in brighter colours (jade stone, gold veins); the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
