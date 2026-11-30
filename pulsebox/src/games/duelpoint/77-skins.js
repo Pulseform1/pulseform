@@ -156,6 +156,9 @@
     const L = LINES[line], T = skinTex(line), env = (m, ei) => { if (X && X.env) { m.envMap = X.env; m.envMapIntensity = ei; } return m; }, tier = RARITY[L.r].tier, lc = c => new THREE.Color(c).convertSRGBToLinear();
     const M2 = Object.assign({}, base);
     const phys = o => env(new THREE.MeshPhysicalMaterial(o), .9), std = (o, ei = .7) => env(new THREE.MeshStandardMaterial(o), ei);
+    // a line in the new style (77-forms2, 77-forms3) brings its own materials, made once and shared by every gun: nothing
+    // below may touch them (the sRGB step at the end would darken a shared one again for every gun built)
+    if (FORMS[line] && FORMS[line].pal) { FORMS[line].pal(M2, base, k); return SKMAT[key] = M2; }
     M2.acc = std({ color: lc(L.alt), roughness: .4, metalness: .45 }, .8);   // accents take the line's second colour unless the line says otherwise below
     if (line === 'dune') M2.fin = std({ map: T.map, roughness: .78, metalness: .05 }, .4);
     else if (line === 'nightshift') M2.fin = std({ map: T.map, roughness: .86, metalness: .05 }, .3);
@@ -171,7 +174,6 @@
       M2.fin = phys({ map: T.map, emissive: lc('#ffffff'), emissiveMap: T.em, emissiveIntensity: vo ? 1.5 : 1.1, roughness: vo ? .25 : .3, metalness: vo ? .6 : .1, clearcoat: 1, clearcoatRoughness: .05 });
       M2.metal = std({ color: lc(vo ? '#2a2440' : '#e3b341'), metalness: 1, roughness: .2 }, 1.6); M2.acc = std({ color: lc(L.alt), emissive: lc(L.alt), emissiveIntensity: .6, metalness: .6, roughness: .3 }, 1); M2.glow = new THREE.MeshBasicMaterial({ color: lc(L.alt), toneMapped: false });
       const em = T.em; SKIN_LIVE.push(t => { em.offset.x = (t * (vo ? .12 : .05)) % 1; }); }
-    if (FORMS[line] && FORMS[line].pal) FORMS[line].pal(M2, base, k);
     if (L.pat) {   // a painted line: the finish by rarity, a glow where the pattern lights up, a living finish at the top
       const o = { map: T.map, roughness: L.metal ? .28 : tier >= 2 ? .34 : .62, metalness: L.metal || (tier >= 2 ? .2 : .05) };
       if (T.em) Object.assign(o, { emissive: lc('#ffffff'), emissiveMap: T.em, emissiveIntensity: tier >= 3 ? 1.25 : 1 });

@@ -173,8 +173,8 @@
   function edgeLit(m, col, k = 1, p = 2.6) { m.onBeforeCompile = sh => { sh.uniforms.uEdge = { value: flc(col).multiplyScalar(k) };
       sh.fragmentShader = 'uniform vec3 uEdge;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ' + p.toFixed(1) + ');\n  gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
     m.customProgramCacheKey = () => 'edge' + col + k + p; return m; }
-  const vlObs = () => fmat('voidline', 'obs3' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#1a1428'), emissive: flc('#24103f'), emissiveIntensity: 1 }) : edgeLit(fphys({ color: flc('#120d1f'), roughness: .08, metalness: .3, clearcoat: 1, clearcoatRoughness: .03, emissive: flc('#2a1250'), emissiveIntensity: .45, ei: 1.7 }), VL.col, .3, 3.6));
-  const vlGm = () => fmat('voidline', 'gm2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#4a4262'), emissive: flc('#120e1e') }) : fstd({ color: flc('#3a3352'), metalness: .86, roughness: .26, ei: 1.7 }));
+  const vlObs = () => fmat('voidline', 'obs3' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#100c1a'), emissive: flc('#1c0c33'), emissiveIntensity: 1 }) : edgeLit(fphys({ color: flc('#07050c'), roughness: .08, metalness: .3, clearcoat: 1, clearcoatRoughness: .03, emissive: flc('#2a1250'), emissiveIntensity: .3, ei: 1.5 }), VL.col, .3, 3.6));
+  const vlGm = () => fmat('voidline', 'gm2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#4a4262'), emissive: flc('#120e1e') }) : fstd({ color: flc('#2e2844'), metalness: .86, roughness: .26, ei: 1.6 }));
   const vlSat = () => fmat('voidline', 'sat2' + (lowNow() ? 'L' : ''), () => lowNow() ? new THREE.MeshLambertMaterial({ color: flc('#1a1626') }) : fstd({ color: flc('#1c1828'), metalness: .5, roughness: .62, ei: .8 }));
   function vlMats(K) {
     return { obs: vlObs(), gm: vlGm(), sat: vlSat(), vi: K.choreo(VL.col), lens: K.mat('lens2', () => K.low ? new THREE.MeshBasicMaterial({ color: flc('#05030a') }) : voidLensMat()) };
@@ -216,7 +216,7 @@
   }
   FORMS.voidline = { v2: 1,
   // what the covers leave in sight takes the line's colours: steel and fittings in violet gunmetal, plastic and rubber in black
-  pal(M2) { const obs = vlObs(), gm = vlGm(), sat = vlSat(); Object.assign(M2, { steel: gm, metal: gm, dark: sat, poly: obs, rubber: sat, fin: obs }); if (M2.wood) M2.wood = obs; if (M2.grip) M2.grip = sat; },
+  pal(M2) { const obs = vlObs(), gm = vlGm(), sat = vlSat(); Object.assign(M2, { steel: gm, metal: gm, dark: sat, poly: obs, rubber: sat, fin: obs, acc: gm, glow: fmat('voidline', 'glowB', () => fsolid(VL.col)) }); if (M2.wood) M2.wood = obs; if (M2.grip) M2.grip = sat; },
   /* The outline is broken on purpose (the owner's standard): a weapon cut from a shard of night. A keel blade hangs under
      the barrel and ends in a prow past the muzzle; two fangs flank the muzzle; fins sweep back off the flanks; the stock is
      split open into a fork with a spike at each end; the grip and the magazine are cut in facets and come to points. */

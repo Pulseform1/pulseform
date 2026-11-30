@@ -11,8 +11,12 @@ await p.goto('file://' + path.resolve('public/games/duelpoint.html')); await p.w
 await p.evaluate(() => { GAME.test.X.low = false; });
 await p.click('#bPlay'); await p.evaluate(() => { GAME.test.UI.noSel = true; }); await p.waitForTimeout(500);
 await p.evaluate(() => { const t = GAME.test; t.CFG.sites = 1; t.menuPlay(5); t.skipLoad(); t.UI.armory = false; });
-await p.waitForTimeout(1500); await p.evaluate(() => { GAME.test.UI.armory = false; });
-const at = await p.evaluate(line => { const t = GAME.test, me = t.M.fs[0], cam = t.X.camera, d = new t.X.camera.position.constructor(); cam.getWorldDirection(d); d.y = 0; d.normalize(); const x = me.x + d.x * 5, z = me.z + d.z * 5; window.DPFIN.hold(0); window.DPFIN.play(line, x, me.y || 0, z); return [x, z]; }, LINE);
+await p.waitForTimeout(1500);
+// the other players are hidden, and the finisher goes where you look, short of the first wall, so nothing stands in front of it
+const at = await p.evaluate(line => { const t = GAME.test, X = t.X, me = t.M.fs[0], cam = X.camera, V = cam.position.constructor, d = new V(); t.UI.armory = false;
+  setInterval(() => X.agents.forEach(A => { A.visible = false; }), 4);
+  cam.getWorldDirection(d); d.y = 0; d.normalize(); let dist = 8; const ray = new (window.THREE.Raycaster)(new V(cam.position.x, cam.position.y - .4, cam.position.z), d, .1, 12); ray.camera = cam; const hit = ray.intersectObjects(X.scene.children, true).find(h => h.object.isMesh && h.object.visible); if (hit) dist = Math.max(3, Math.min(8, hit.distance - 1.2));
+  const x = me.x + d.x * dist, z = me.z + d.z * dist; window.DPFIN.hold(0); window.DPFIN.play(line, x, me.y || 0, z); return [x, z, dist]; }, LINE);
 const frames = [];
-for (const tt of [.15, .45, .8, 1.0, 1.12, 1.35]) { await p.evaluate(tt => window.DPFIN.hold(tt), tt); await p.waitForTimeout(700); const f = `${OUT}-${String(tt).replace('.', '')}.png`; await p.screenshot({ path: f, clip: { x: 240, y: 120, width: 800, height: 500 } }); frames.push(f); }
+for (const tt of (process.argv[4] || '.15,.45,.8,1.0,1.12,1.35').split(',').map(Number)) { await p.evaluate(tt => window.DPFIN.hold(tt), tt); await p.waitForTimeout(700); const f = `${OUT}-${String(tt).replace('.', '')}.png`; await p.screenshot({ path: f, clip: { x: 340, y: 90, width: 640, height: 400 } }); frames.push(f); }
 console.log(JSON.stringify(at), errs.slice(0, 4)); await b.close();
