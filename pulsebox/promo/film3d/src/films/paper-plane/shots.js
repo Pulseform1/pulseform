@@ -116,7 +116,7 @@ export function makeShots(renderer, tl) {
     "monday"(lt, s, t) {   // Monday: double or nothing; Maya holds up ten; the plane with its paperclip
       C.update(t); const hp = jay(t, 0); place(hp, V(0, 0.1, -1)); const mh = maya(t, "bill"); bill.visible = true; bill.scale.set(1.3, 1.3, 1); bill.position.copy(mh).add(V(0, 0.06, 0.05)); kidsLook(C.jay.root.position);
       const k = ease(clamp(lt / s.dur)), td = wordT("n06", /^double/i);
-      if (lt < td - s.t0) aim(C.camera, V(lerp(2.7, 2.5, k), 1.6, lerp(2.2, 2.0, k)), V(0.6, 1.35, 0.4), 52);
+      if (lt < td - s.t0) aim(C.camera, V(lerp(1.7, 1.5, k), lerp(1.8, 1.75, k), lerp(1.4, 1.7, k)), V(0.15, 1.55, 3.7), 42);
       else aim(C.camera, V(1.35, 1.7, 4.7), V(1.3, 1.4, -3.2), 32);
       hand(C.camera, 0.003, t);
       return { set: C, fx: { vignette: 0.45 }, state: { slams: [{ text: "MONDAY", t: s.t0 + s.lead, until: td - 0.1, color: "#ffffff", y: 520, px: 140 }, { text: "DOUBLE OR NOTHING", t: td, color: "#ffe14a", y: 520, px: 96 }] } };
@@ -129,7 +129,7 @@ export function makeShots(renderer, tl) {
       void n7; const p = curve.getPoint(Math.min(u, 1)), q = curve.getPoint(Math.min(u + 0.01, 1)), dir = u < 1 ? q.clone().sub(p) : V(0.4, -0.6, 0); if (u < 1) place(p, dir); else { plane.position.copy(curve.getPoint(1)).add(V(0.02, 0.02, 0)); plane.lookAt(plane.position.clone().add(V(0.5, -0.8, 0.05))); }
       kidsLook(p); const splash = lt > tCof ? lt - tCof : -1; C.update(t, { splash });
       if (lt < tPr - 0.2) { const d = dir.clone().normalize(); const sd = d.clone().cross(V(0, 1, 0)).normalize(); aim(C.camera, p.clone().sub(d.clone().multiplyScalar(0.95)).add(sd.multiplyScalar(0.32)).add(V(0, 0.1, 0)), p.clone().add(d.multiplyScalar(2)).add(V(0, 0.25, 0)), 58); }
-      else { const k = ease(clamp((lt - tPr + 0.2) / 2.5)); aim(C.camera, V(lerp(18.55, 18.75, k), lerp(1.12, 1.05, k), lerp(-2.25, -2.35, k)), V(19.3, 0.92, -2.85), 46); }
+      else { const k = ease(clamp((lt - tPr + 0.2) / 2.5)); aim(C.camera, V(lerp(20.1, 20.0, k), lerp(1.2, 1.12, k), lerp(-1.75, -1.9, k)), V(19.2, 0.96, -2.85), 50); }
       hand(C.camera, 0.003, t);
       return { set: C, fx: { vignette: 0.45, flash: splash >= 0 ? clamp(1 - splash / 0.25) * 0.15 : 0 }, state: { slams: [{ text: "SPLASH!", t: s.t0 + tCof + 0.05, color: "#c88a4a", y: 520, px: 160 }] } };
     },
