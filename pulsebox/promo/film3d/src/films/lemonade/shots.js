@@ -121,7 +121,7 @@ export function makeShots(renderer, tl) {
         return { set: P, fx: { vignette: 0.4 }, state: { slams: [{ text: "98°F", t: th, until: s.t0 + n5 - 0.2, color: "#ff8a3a", y: 520, px: 170 }] } }; }
       lilyAt(t, { wave: 1 }); const k = ease(clamp((lt - n5) / (s.dur - n5))); aim(P.camera, V(lerp(0.35, 0.2, k), lerp(1.0, 1.05, k), lerp(-3.0, -2.6, k)), V(0, lerp(0.75, 0.9, k), 0.2), 46); hand(P.camera, 0.003, t);
       const t3 = wordT("n05", /^three/i);
-      return { set: P, fx: { vignette: 0.4 }, state: { slams: [{ text: "$3", t: t3, color: "#5ee08a", y: 560, px: 220 }] } };
+      return { set: P, fx: { vignette: 0.4 }, state: { slams: [{ text: "$3", t: t3, color: "#5ee08a", y: 1180, px: 220 }] } };
     },
     "rush"(lt, s, t) {   // the game ends; the line; by sunset, $437 (Jay can't believe it); "what would you sell?"
       const n7 = s.L("n07"), e1 = s.L("e01"), tS = wordT("n07", /^sunset/i) - s.t0, t437 = wordT("n07", /^dollars/i) - s.t0;
