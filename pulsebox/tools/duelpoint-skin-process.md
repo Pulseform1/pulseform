@@ -18,6 +18,10 @@ The outline must change a lot, not just the paint (the owner, Nov 30: "break the
 own way to do it: blades or keels hung under the barrel, fangs or prongs round the muzzle, fins off the flanks, a stock
 split open or reshaped, grips and magazines cut to a new shape, with windows and points. Compare it side by side with
 the plain gun (the checker's `compare` sheet): if the outline still reads as the plain gun, it is not done.
+The body itself must be the line's own too, not only the add-ons (the owner, Nov 30: two lines looked the same under
+their colours): the barrel sleeve's profile (stepped, twisted, faceted, square...), the grip and the magazine each get a
+shape no other line uses. Put each new line beside the others before sending it: if two match with the colour taken
+away, change one. A drum magazine keeps reading as a drum (rim, spokes, hub), never one flat panel.
 Rules that keep it fair (no skin may help or hurt):
 - it may stand out past the plain weapon, within limits: at most 12% (or 60 mm) longer, 45% taller, 40 mm wider;
 - nothing more than 30 mm in front of the muzzle, and only off to the sides or below, never across the bore;
