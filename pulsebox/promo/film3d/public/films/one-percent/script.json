@@ -1,0 +1,123 @@
+{
+ "title": "one-percent",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Only one percent of people can clear this board.",
+   "cap": "Only *1%* of people can clear this *board.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.2,
+   "dia": "Only one percent of people can clear this board. Board."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "board",
+   "text": "Three pieces. You have to use all three. You get ten seconds. Go.",
+   "cap": "*Three pieces.* You have to use all three. You get *ten seconds.* Go.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.4,
+   "dia": "Three pieces. You have to use all three. You get ten seconds. Go. Go."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "wrong",
+   "text": "Time's up. Most people put the long piece down first... and get stuck.",
+   "cap": "*Time's up.* Most people put the long piece down first... and get *stuck.*",
+   "gap": 10.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.4,
+   "dia": "Time's up. Most people put the long piece down first... and get stuck. Stuck."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "trick",
+   "text": "The trick is the little square. Corner first. Then the L. Then the long piece slides right in.",
+   "cap": "The trick is the *little square.* Corner first. Then the L. Then the long piece *slides right in.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.9,
+   "dia": "The trick is the little square. Corner first. Then the L. Then the long piece slides right in. In."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "trick",
+   "text": "Three lines at once. Combo.",
+   "cap": "*Three lines* at once. *Combo.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Three lines at once. Combo. Combo."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "trick",
+   "text": "How long did it take you? Comment it.",
+   "cap": "How long did it take you? *Comment it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "HOW LONG DID IT TAKE YOU?",
+   "fx": "",
+   "dur": 2.9,
+   "dia": "How long did it take you? Comment it. It."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "cta",
+   "text": "Block Blast is one of tons of free games on Pulsebox. Puzzles, racing, heists, sports.",
+   "cap": "*Block Blast* is one of *tons of free games* on Pulsebox. Puzzles, racing, heists, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.0,
+   "dia": "Block Blast is one of tons of free games on Pulsebox. Puzzles, racing, heists, sports. Sports."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.1,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}

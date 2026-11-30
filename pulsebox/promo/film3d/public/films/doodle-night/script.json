@@ -1,0 +1,175 @@
+{
+ "title": "doodle-night",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Maya drew this. Jay guessed... toaster.",
+   "cap": "Maya drew this. Jay guessed... *toaster.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "Maya drew this. Jay guessed... toaster. Toaster."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "reveal",
+   "text": "It's a giraffe. Obviously.",
+   "cap": "It's a *giraffe.* Obviously.",
+   "gap": 2.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.7,
+   "dia": "It's a giraffe. Obviously. Obviously."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "night",
+   "text": "It was game night at Maya's. Doodle Guess. Draw it, guess it... laugh at it.",
+   "cap": "It was *game night* at Maya's. *Doodle Guess.* Draw it, guess it... *laugh at it.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.0,
+   "dia": "It was game night at Maya's. Doodle Guess. Draw it, guess it... laugh at it. It."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "volcano",
+   "text": "Jay's turn. His word was volcano.",
+   "cap": "Jay's turn. His word was *volcano.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "Jay's turn. His word was volcano. Volcano."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "volcano",
+   "text": "Maya guessed ice cream. Then mountain. Then... angry mountain.",
+   "cap": "Maya guessed *ice cream.* Then *mountain.* Then... *angry mountain.*",
+   "gap": 2.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.2,
+   "dia": "Maya guessed ice cream. Then mountain. Then... angry mountain. Mountain."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "volcano",
+   "text": "Angry mountain counted.",
+   "cap": "*Angry mountain* counted.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.4,
+   "dia": "Angry mountain counted. Counted."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "last",
+   "text": "Last round. Tie game. Maya's word was... Jay.",
+   "cap": "Last round. *Tie game.* Maya's word was... *Jay.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.9,
+   "dia": "Last round. Tie game. Maya's word was... Jay. Jay."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "last",
+   "text": "Jay guessed potato with headphones.",
+   "cap": "Jay guessed *potato with headphones.*",
+   "gap": 2.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.0,
+   "dia": "Jay guessed potato with headphones. Headphones."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "last",
+   "text": "She won anyway.",
+   "cap": "She *won* anyway.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.4,
+   "dia": "She won anyway. Anyway."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "last",
+   "text": "What would you draw? Comment it.",
+   "cap": "What would *you* draw? *Comment it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "WHAT WOULD YOU DRAW?",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "What would you draw? Comment it. It."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "cta",
+   "text": "Doodle Guess is one of tons of free games on Pulsebox. Drawing, racing, puzzles, sports.",
+   "cap": "*Doodle Guess* is one of *tons of free games* on Pulsebox. Drawing, racing, puzzles, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.0,
+   "dia": "Doodle Guess is one of tons of free games on Pulsebox. Drawing, racing, puzzles, sports. Sports."
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer... with your friends.",
+   "cap": "Free at *box.pulseform.org.* Play it on a computer... *with your friends.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.0,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer... with your friends. Friends."
+  }
+ ]
+}

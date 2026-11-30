@@ -1,0 +1,188 @@
+{
+ "title": "paper-plane",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "Maya bet Jay five dollars his paper plane couldn't make it across the room.",
+   "cap": "Maya bet Jay *five dollars* his paper plane couldn't make it *across the room.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.7,
+   "dia": "Maya bet Jay five dollars his paper plane couldn't make it across the room. Room."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "flop",
+   "text": "It went two feet. Into his own shoe.",
+   "cap": "It went *two feet.* Into his own *shoe.*",
+   "gap": 1.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.9,
+   "dia": "It went two feet. Into his own shoe. Shoe."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "game",
+   "text": "So that night, he played Paper Plane Glide. And he learned three things.",
+   "cap": "So that night, he played *Paper Plane Glide.* And he learned *three things.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.4,
+   "dia": "So that night, he played Paper Plane Glide. And he learned three things. Things."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "game",
+   "text": "One. Throw it level, not up.",
+   "cap": "*One.* Throw it *level,* not up.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "One. Throw it level, not up. Up."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "game",
+   "text": "Two. A little weight in the nose.",
+   "cap": "*Two.* A little weight in the *nose.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.6,
+   "dia": "Two. A little weight in the nose. Nose."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "game",
+   "text": "Three. Let it glide. Don't force it.",
+   "cap": "*Three.* Let it *glide.* Don't force it.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.6,
+   "dia": "Three. Let it glide. Don't force it. It."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "monday",
+   "text": "Monday. Double or nothing.",
+   "cap": "*Monday.* Double or *nothing.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.7,
+   "dia": "Monday. Double or nothing. Nothing."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "flight",
+   "text": "It flew across the room... out the door... down the hall...",
+   "cap": "It flew *across the room...* out the door... *down the hall...*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.8,
+   "dia": "It flew across the room... out the door... down the hall... Hall."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "flight",
+   "text": "And right into the principal's coffee.",
+   "cap": "And right into the *principal's coffee.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "And right into the principal's coffee. Coffee."
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "shot": "end",
+   "text": "He won ten dollars. And detention.",
+   "cap": "He won *ten dollars.* And *detention.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "He won ten dollars. And detention. Detention."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "end",
+   "text": "Was it worth it? Comment it.",
+   "cap": "Was it *worth it?* Comment it.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "WAS IT WORTH IT?",
+   "fx": "",
+   "dur": 2.3,
+   "dia": "Was it worth it? Comment it. It."
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "shot": "cta",
+   "text": "Paper Plane Glide is one of tons of free games on Pulsebox. Flying, racing, puzzles, sports.",
+   "cap": "*Paper Plane Glide* is one of *tons of free games* on Pulsebox. Flying, racing, puzzles, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.3,
+   "dia": "Paper Plane Glide is one of tons of free games on Pulsebox. Flying, racing, puzzles, sports. Sports."
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.1,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}
