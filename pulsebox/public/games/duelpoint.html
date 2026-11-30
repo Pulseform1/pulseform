@@ -7760,6 +7760,137 @@ const GAME = {
     rbox(.03, .05, .012, alu, 0, .0, -.012, .002); rbox(.031, .008, .0125, rgb, 0, .018, -.012, .001);
     kGrip(H, dk, { wrap: alu }); rbox(.028, .03, .014, alu, 0, -.001, .108, .003);
   } };
+
+  /* ---------- CELESTIAL (Mythic) ----------
+     Theme: an astronomer's instrument that learned to fire. Precise, calm, turning like the heavens.
+     Materials: white porcelain, lapis (deep blue enamel), gold, starlight.
+     The big move: an armillary sphere. Gold rings stand round the gun's body, set at angles to each other, and turn
+     slowly round the barrel's line with lapis planets riding them (circles round that line, so they never rise into the
+     line you aim along). Then a crescent moon for a stock, a four-pointed star at the muzzle, a crescent at each foot.
+     The moment: drawn, the rings spin up and settle; on a reload they slow almost to a stop, and swing round when it seats.
+     Finisher: Constellation. */
+  const CE = { col: '#ffd46a', hot: '#fff6dc' };
+  const cePorc = () => lineMat('celestial', 'po3', () => fphys({ color: flc('#f2efe8'), roughness: .22, metalness: 0, clearcoat: 1, clearcoatRoughness: .06, ei: 1.1 }), () => new THREE.MeshLambertMaterial({ color: flc('#ece9e2') }));
+  const ceLapis = () => lineMat('celestial', 'la3', () => fphys({ color: flc('#1b2f7a'), roughness: .28, metalness: .2, clearcoat: 1, clearcoatRoughness: .1, ei: 1.3 }), () => new THREE.MeshLambertMaterial({ color: flc('#203580') }));
+  const ceGold = () => lineMat('celestial', 'au3', () => fstd({ color: flc('#f2c04a'), metalness: 1, roughness: .2, ei: 1.7 }), () => new THREE.MeshLambertMaterial({ color: flc('#d8a83e'), emissive: flc('#2a1c06') }));
+  FORMS.celestial = { v2: 1,
+  pal(M2) { const po = cePorc(), la = ceLapis(), au = ceGold(); Object.assign(M2, { steel: au, metal: au, dark: la, poly: po, rubber: la, fin: po, acc: au, glow: fmat('celestial', 'glowB', () => fsolid(CE.col)) }); if (M2.wood) M2.wood = po; if (M2.grip) M2.grip = la; },
+  gun(K) {
+    const { Z, A, by, fam } = K, F = Z.fore, R = Z.recv, pistol = fam === 'pistol', small = pistol || fam === 'rev' || fam === 'stub';
+    const po = cePorc(), la = ceLapis(), au = ceGold(), star = K.choreo(CE.col), hot = K.choreo(CE.hot); K.dropDecals();
+    const st = { n: 2.4, sides: 28, off: .0018 }; K.loft(F, st, po);
+    for (const u of small ? [.3, .66] : [.2, .45, .7]) { const z = K.at(F, u); K.band(F, z - .003, z + .003, .0008, la, st); K.band(F, z - .0008, z + .0008, .0016, au, st); }
+    // the muzzle: a gold collar and a four-pointed star standing round it (its upper point stops under the sight line)
+    K.muzzle(small ? [[0, .001], [.008, .0026], [.018, .0022], [.026, .001]] : [[0, .001], [.008, .0026], [.016, .0024], [.026, .0065], [.036, .0095], [.046, .0095]], au);
+    { const zs = K.tip + .012, r0 = Math.max(F.r0 || .014, K.rM + .003), L4 = Math.min(pistol ? .013 : small ? .018 : .026, (K.bb.max.x - K.bb.min.x + .034) / 2 - r0), up = Math.min(L4 * .55, K.ceil(F, zs) - by - r0 - .002), P = [];
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = i % 4 === 0 ? (i === 4 ? Math.max(.002, up) / L4 : 1) : i % 2 === 0 ? .32 : .16; P.push([Math.cos(a) * (r0 + L4 * k), Math.sin(a) * (r0 + L4 * k)]); }
+      const sh = new THREE.Shape(P.map(([a, b]) => new THREE.Vector2(a, b))); sh.holes.push(new THREE.Path().absarc(0, 0, r0 - .001, 0, TAU, true));
+      K.mesh(new THREE.ExtrudeGeometry(sh, { depth: .0022, bevelEnabled: false }), au, 0, by, zs, 0, 0, 0, F.part); K.mesh(new THREE.TorusGeometry(r0 + .002, .0011, 6, 32), star, 0, by, zs - .0004, 0, 0, 0, F.part); }
+    // the armillary: rings round the barrel's line, where the body is slim enough to stand inside them, clear of your hands
+    { const Rr = Math.min(pistol ? cl(K.sight - by - .006, .016, .022) : small ? cl(K.sight - by - .008, .02, .032) : cl(K.sight - by - .012, .03, .044), (K.bb.max.x - K.bb.min.x + .036) / 2), sup = A.sup ? A.sup[2] : null;   // (no wider than the gun by more than the allowance)
+      const rad = z => { const t = Math.min(K.top(F, z), K.cap(F, z)) - by + .002, b = by - K.bot(F, z) + .002, w = K.half(F, z) + .002; return Math.max(Math.hypot(w, t), Math.hypot(w, b)); };
+      let zc = null; for (let i = 0; i <= 40; i++) { const z = lp(F.z1 - .04, F.z0 + .03, i / 40); if (sup != null && !pistol && Math.abs(z - sup) < .08) continue; if (rad(z) < Rr - .005 && rad(z - .02) < Rr - .005 && rad(z + .02) < Rr - .005) { zc = z; break; } }
+      if (zc != null) { const tilts = small ? [-.5, .5] : [-.55, 0, .55], rings = [];
+        for (let i = 0; i < tilts.length; i++) { const g = K.group(0, by, zc, F.part), r = Rr * (1 - i * .06), m = new THREE.Mesh(new THREE.TorusGeometry(r, small ? .0018 : .0026, 6, 56), au); g.add(m); m.rotation.y = tilts[i]; m.userData.live = true;
+          const pl = new THREE.Mesh(new THREE.SphereGeometry(small ? .0042 : .0062, 12, 8), i === 1 ? star : la); pl.position.set(r * Math.cos(i * 2.1), r * Math.sin(i * 2.1), 0); pl.userData.live = true; m.add(pl);
+          g.userData.live = true; rings.push(g); let ang = i * 1.3;
+          K.wake(g, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)), dr = q.reload >= 0 ? 1 - .92 * sm(cl((q.reload - .04) / .15, 0, 1)) * (1 - sm(cl((q.reload - .76) / .08, 0, 1))) : 1; ang += (.25 + (1.6 + i * .4) * up * dr + (q.seat || 0) * 5) * .016 * (i % 2 ? -1 : 1); o.rotation.z = ang; }); }
+        K.mesh(new THREE.TorusGeometry(Math.max(rad(zc) - .001, .006), .0016, 6, 32), au, 0, by, zc, 0, 0, 0, F.part); } }
+    if (R) { K.shell(R, [[0, .05], [0, .82], ['q', .03, 1, .2, 1], [.8, 1], ['q', .97, 1, 1, .82], [1, .05]], po);
+      K.plate(R, [[.05, .3], ['q', .5, .5, .95, .3], [.95, .36], ['q', .5, .56, .05, .36]], au, { th: .0012, gap: .0024 });
+      for (const [u, v, r] of [[.25, .62, .7], [.4, .72, .5], [.55, .58, .8], [.7, .7, .5], [.82, .55, .6]]) K.plate(R, fStar(4, .024 * r, .008 * r).map(([a, b]) => [u + a, v + b * 1.6]), star, { th: .0006, gap: .0034 }); }
+    // the stock: a crescent moon, its horns reaching back, lapis inside a porcelain rim
+    const S = fStock(K);
+    if (S && !S.grip) { const { zA, zB, L, rT, rB, yT, yB, tl, bl } = S, yc = (yT + yB) / 2, H = yT - yB;
+      const P = [[zA, rT], ['q', zA + L * .55, yT + H * .12, zB + .016, yT + .01], ['q', zA + L * .7, lp(yT, yc, .55), zA + L * .62, yc], ['q', zA + L * .7, lp(yB, yc, .55), zB + .012, yB - .012], ['q', zA + L * .5, yB - H * .1, zA, rB]];
+      fSlab(K, P, .026, po, star, { bev: .003 }); fSlab(K, [[zA + L * .3, tl(.3) - .004], ['q', zA + L * .56, yT + H * .02, zB - .006, yT - .002], ['q', zA + L * .62, lp(yT, yc, .5), zA + L * .54, yc], ['q', zA + L * .62, lp(yB, yc, .5), zB - .006, yB - .002], ['q', zA + L * .5, yB + H * .02, zA + L * .3, bl(.3) + .004]], .0275, la, null, { bev: .001 }); }
+    else if (S && S.grip) { const C = fGripStock(K, S.so, po, { window: (z0, z1, r0, r1) => [[z1, r1[1] - .014], ['q', lp(z0, z1, .3), r0[1] - .006, z0, lp(r0[0], r0[1], .5)], ['q', lp(z0, z1, .3), r0[0] + .006, z1, r1[0] + .016], ['q', lp(z0, z1, .62), lp(r1[0], r1[1], .5), z1, r1[1] - .014]] });
+      if (C.win) K.extrude(polyGrow(formFlat(C.win), .0013), C.w - .003, au, C.x, 0, null, [polyGrow(formFlat(C.win), -.0009)]); }
+    if (Z.pump) { K.loft(Z.pump, st, la); for (const u of [.2, .8]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .0012, z + .0012, .0009, au, st); } }
+    const gC = K.cover(K.outline('grip'), { mat: la }); K.inlay(gC, { inset: .003, glow: star });
+    const cres = (f, r) => [[f.zB - r * .2, f.yM + .006], ['q', f.zB + r * .6, f.yM - r * .3, f.zB - r * .2, f.yM - r * 1.1], ['q', f.zB - r * .1, f.yM - r * .4, f.zF + r * .2, f.yM + .002]];
+    if (gC && !pistol) { const f = fFoot(gC); fSlab(K, cres(f, cl((f.zB - f.zF) * .55, .012, .02)), gC.w * .8, au, null); }
+    const mC = K.cover(K.outline('mag'), { mat: po }); K.inlay(mC, { inset: .0035, mat: la, glow: star });
+    if (mC) { const f = fFoot(mC); fSlab(K, cres(f, cl((f.zB - f.zF) * .6, .012, .022)), mC.w * .84, au, star, { holder: mC.holder, x: mC.x }); }
+  },
+  /* the knife, a crescent: a porcelain blade curved like the new moon, edged in gold, a star at its guard */
+  blade: 'new moon',
+  knife(H) { const { side } = H, po = cePorc(), la = ceLapis(), au = ceGold(), star = kM(H, 'st3', () => choreoMat(CE.col));
+    side([[-.01, .016], ['q', -.13, .04, -.24, -.006], ['q', -.15, .016, -.01, -.014]], .0066, po, 0, .0016);
+    kEdge(H, [[-.012, -.0122], [-.08, -.003], [-.16, .004], [-.238, -.0055]], .0018, .0072, au);
+    side(fStar(4, .03, .008).map(([a, b]) => [-.012 + a * .6, b + .001]), .01, au, 0, .001); H.add(new THREE.SphereGeometry(.0065, 14, 10), star, 0, .001, -.012);
+    kGrip(H, la, { wrap: au }); side([[.1, .012], ['q', .124, .016, .126, -.004], ['q', .118, .008, .1, -.012]], .02, au, 0, .002);
+  } };
+
+  /* ---------- GHOSTFIRE (Mythic) ----------
+     Theme: a weapon that is always burning and never warm. Haunted, restless, quiet.
+     Materials: blackened iron, pale bone cloth, and cold green spirit flame (see-through, it lights nothing).
+     The big move: it is on fire. Tongues of spirit flame stream back off its top and flanks as if it were moving fast,
+     a long tail of flame trails behind the stock, and a lantern hangs on its left flank with a cold flame inside.
+     The stock's outline is a flame; the grip is wrapped like a relic. Nothing hung under the barrel.
+     The moment: drawn, the lantern's flame catches and the green seams light back to front; on a reload the light drains,
+     and the lantern flares when it seats. The flames never stop moving.
+     Finisher: Soul Lantern. */
+  const GF = { col: '#7dff9a', hot: '#eafff0' };
+  const gfIron = () => lineMat('ghostfire', 'ir3', () => edgeLit(fstd({ color: flc('#141c1a'), metalness: .75, roughness: .42, ei: 1.2 }), GF.col, .18, 3.4), () => new THREE.MeshLambertMaterial({ color: flc('#18201e') }));
+  const gfCloth = () => lineMat('ghostfire', 'cl3', () => fstd({ color: flc('#cfd6c8'), metalness: 0, roughness: .85 }), () => new THREE.MeshLambertMaterial({ color: flc('#c8cfc0') }));
+  // spirit flame: one material for every flame on every gun, so they all merge into one draw; they waver and flicker in the
+  // shader (a time ticked by any gun that carries them)
+  const gfFlame = () => fmat('ghostfire', 'fl4', () => { const m = new THREE.MeshBasicMaterial({ color: flc('#3dff72'), transparent: true, opacity: .62, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), uT = { value: 0 };
+    m.onBeforeCompile = sh => { sh.uniforms.uT = uT; sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed.y += sin(uT * 11.0 + position.z * 80.0) * 0.0014; transformed.z += sin(uT * 7.0 + position.y * 90.0) * 0.0022; transformed.x += sin(uT * 9.0 + position.z * 60.0) * 0.0008;');
+      sh.fragmentShader = 'uniform float uT;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity * (0.8 + 0.2 * sin(uT * 17.0 + gl_FragCoord.y * 0.05)) );'); };
+    m.customProgramCacheKey = () => 'gflame'; m.userData.tick = t => { uT.value = t; }; return m; });
+  // a tongue of flame, its base at (0, 0), rising h and leaning back (lean: how far back its tip goes, +z)
+  const flameP = (h, bw, lean) => [[-bw / 2, 0], ['q', -bw * .7, h * .42, lean * .35 - bw * .1, h * .62], ['q', lean * .7, h * .86, lean, h], ['q', lean * .35 + bw * .35, h * .52, bw * .5, h * .22], [bw / 2, 0]];
+  FORMS.ghostfire = { v2: 1,
+  pal(M2) { const ir = gfIron(), cl2 = gfCloth(); Object.assign(M2, { steel: ir, metal: ir, dark: ir, poly: ir, rubber: cl2, fin: ir, acc: ir, glow: fmat('ghostfire', 'glowB', () => fsolid(GF.col)) }); if (M2.wood) M2.wood = ir; if (M2.grip) M2.grip = cl2; },
+  gun(K) {
+    const { Z, by, fam } = K, F = Z.fore, R = Z.recv, pistol = fam === 'pistol', small = pistol || fam === 'rev' || fam === 'stub';
+    const ir = gfIron(), cl2 = gfCloth(), fl = gfFlame(), gl = K.choreo(GF.col), hot = K.choreo(GF.hot); K.dropDecals();
+    const st = { n: 3, sides: 10, off: .0018 }; K.loft(F, st, ir);
+    for (const u of small ? [.3, .65] : [.18, .4, .62, .84]) { const z = K.at(F, u); K.band(F, z - .004, z + .004, .0008, cl2, st); K.band(F, z - .0006, z + .0006, .0014, gl, st); }
+    K.muzzle([[0, .0012], [.006, .003], [.02, .0024], [.03, .001]], ir);
+    K.mesh(new THREE.TorusGeometry(K.boreR + .0018, .0009, 6, 24), gl, 0, by, K.tip - .0012, 0, 0, 0, F.part);
+    // the flames: tongues streaming back off the top flanks (beside the rail, under the sight line) and off the muzzle
+    const flame = (x, y0, z, h, bw, lean, ph, part) => K.mesh(formExtrude(formFlat(flameP(h, bw, lean)), .0012, 0), fl, x, y0, z, 0, 0, 0, part);
+    { const n = small ? 5 : 9, room = K.sight - .008;
+      for (let i = 0; i < n; i++) { const u = lp(.12, .86, i / (n - 1)), z = K.at(F, u), y0 = Math.min(K.top(F, z), K.cap(F, z)) - .003, h = Math.min(Math.min(room, K.ceil(F, z) - .002, K.ceil(F, z + .02) - .002) - y0, (small ? .026 : .042) * (.6 + .4 * i / (n - 1))), x = K.half(F, z) + .001;
+        if (h > .006) for (const sx of [-1, 1]) flame(sx * x, y0, z, h, h * .8, h * 1.5, i * 1.7 + sx, F.part); }
+      for (const sx of [-1, 1]) flame(sx * ((F.r0 || .014) - .002), by - .004, K.tip + .006, small ? .018 : .028, small ? .011 : .016, small ? .03 : .05, sx * 2, F.part); }
+    // the lantern: an iron cage on the left flank, a cold flame burning in it
+    { const Q = R || F, zc = R ? K.at(R, small ? .3 : .2) : K.at(F, .6), y1 = Math.min(K.top(Q, zc), K.cap(Q, zc)) - .004, y0 = Math.max(K.bot(Q, zc) + .004, y1 - (small ? .032 : .044)), rr = small ? .0085 : .011, x = -(Q.wMax + .002 + rr);
+      for (const y of [y0, y1]) K.mesh(new THREE.CylinderGeometry(rr * 1.15, rr * 1.15, .003, 12), ir, x, y, zc, 0, 0, 0, Q.part);
+      for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + .4; K.mesh(new THREE.BoxGeometry(.0018, y1 - y0, .0018), ir, x + Math.cos(a) * rr, (y0 + y1) / 2, zc + Math.sin(a) * rr, 0, 0, 0, Q.part); }
+      K.mesh(new THREE.BoxGeometry(.006, .004, rr * 1.4), ir, x + rr * .9, y1 - .002, zc, 0, 0, 0, Q.part);
+      flame(x, y0 + .002, zc, (y1 - y0) * .78, rr * 1.1, rr * .4, 3.3, Q.part).rotation.y = Math.PI / 2;
+      const core = K.mesh(new THREE.SphereGeometry(rr * .4, 12, 8), hot, x, y0 + (y1 - y0) * .3, zc, 0, 0, 0, Q.part); K.wake(core, (o, t, q) => { fl.userData.tick(t); o.scale.setScalar((q.draw < 1 ? q.draw : 1) * (.85 + .15 * Math.sin(t * 13)) + (q.seat || 0) * .6); }); }
+    if (R) { K.shell(R, [[0, .05], [0, .76], ['q', .1, 1, .36, .96], ['q', .62, 1.02, .88, .92], ['q', 1, .85, 1, .6], [1, .05]], ir);
+      K.plate(R, [[.08, .18], ['q', .35, .5, .5, .3], ['q', .7, .15, .92, .4], [.92, .46], ['q', .7, .22, .52, .38], ['q', .32, .58, .08, .24]], gl, { th: .0006, gap: .0032 }); }
+    // the stock: its outline a flame licking back, and a tail of spirit fire trailing behind it
+    const S = fStock(K);
+    if (S && !S.grip) { const { zA, zB, L, rT, rB, yT, yB, tl, bl } = S;
+      const P = [[zA, rT], ['q', zA + L * .4, tl(.4) + .008, zA + L * .62, tl(.6) - .002], ['q', zA + L * .82, yT + .008, zB + .02, yT + .014], ['q', zB - .006, lp(yT, yB, .3), zB + .01, lp(yT, yB, .55)], ['q', zB - .01, lp(yT, yB, .75), zB + .004, yB - .004], ['q', zA + L * .6, bl(.6) - .004, zA + L * .45, bl(.5) + .006], ['q', zA + L * .25, bl(.3) - .006, zA, rB]];
+      const W = [[zA + L * .18, lp(tl(.18), bl(.18), .3)], ['q', zA + L * .5, tl(.5) - .016, zB - .03, lp(yT, yB, .3)], ['q', zA + L * .62, lp(yT, yB, .62), zA + L * .2, lp(tl(.2), bl(.2), .66)]];
+      fSlab(K, P, .026, ir, gl, { holes: [W], bev: .0025 });
+      for (const [q, k] of [[.12, 1], [.42, .8], [.72, .62]]) flame(0, lp(yT, yB, q), zB - .004, .11 * k, .03 * k, -.02 * k, q * 7, null).rotation.x = Math.PI / 2 - .22; }   // (the comet's tail: up is turned to point back)
+    else if (S && S.grip) { const C = fGripStock(K, S.so, ir); if (C.win) K.extrude(polyGrow(formFlat(C.win), .0013), C.w - .003, gl, C.x, 0, null, [polyGrow(formFlat(C.win), -.0009)]); for (const [q, k] of [[.25, 1], [.65, .7]]) flame(0, lp(C.butt[1], C.butt[0], q), C.z1 - .004, .1 * k, .03 * k, -.02 * k, q * 5, null).rotation.x = Math.PI / 2 - .22; }
+    if (Z.pump) { K.loft(Z.pump, st, ir); for (const u of [.25, .5, .75]) { const z = K.at(Z.pump, u); K.band(Z.pump, z - .003, z + .003, .0008, cl2, st); } }
+    // the grip, wrapped like a relic in pale cloth bands; a green seam
+    const gC = K.cover(K.outline('grip'), { mat: cl2 }); K.inlay(gC, { inset: .003, mat: ir, glow: gl });
+    if (gC) { const P = gC.pts, yT2 = Math.max(...P.map(p => p[1])), yM = Math.min(...P.map(p => p[1])); for (let i = 1; i < 5; i++) { const y = lp(yM, yT2, i / 5.4), r = polyZRange(P, y); if (r) K.slabIn(gC.holder, [[r[0] - .001, y - .002], [r[1] + .001, y - .0035], [r[1] + .001, y + .0005], [r[0] - .001, y + .002]], gC.w + .0016, ir, gC.x, 0); } }
+    const mC = K.cover(K.outline('mag'), { mat: ir }); K.inlay(mC, { inset: .0035, mat: cl2, glow: gl });
+    if (mC) { const f = fFoot(mC); const m = K.slabIn(mC.holder, flameP(.016, .014, -.006).map(([a, b]) => a === 'q' ? a : [a, b]).filter(p => p !== 'q').length ? formFlat(flameP(.016, (f.zB - f.zF) * .8, (f.zB - f.zF) * .2)).map(([a, b]) => [(f.zF + f.zB) / 2 + a, f.yM + .004 - b]) : [], .0014, fl, mC.x, 0); }
+  },
+  /* the knife, a kris of cold fire: a wavy iron blade with a green edge, flames licking up off its spine */
+  blade: 'cold kris',
+  knife(H) { const { side } = H, ir = gfIron(), cl2 = gfCloth(), gl = kM(H, 'gl3', () => choreoMat(GF.col)), fl = gfFlame();
+    const P = [[-.01, .014]]; for (let i = 1; i <= 7; i++) { const z = -.01 - i * .03, w = .014 * (1 - i / 9); P.push(['q', z + .015, (i % 2 ? .006 : -.004) + w, z, w * (i % 2 ? .6 : 1.1)]); } P.push([-.24, -.002]);
+    for (let i = 7; i >= 1; i--) { const z = -.01 - i * .03, w = .014 * (1 - i / 9); P.push(['q', z + .015, (i % 2 ? -.006 : .004) - w, z, -w * (i % 2 ? 1.1 : .6)]); } P.push([-.01, -.013]);
+    side(P, .0064, ir, 0, .0014); side([[-.03, .003], [-.2, .0], [-.03, -.002]], .007, gl, 0, 0);
+    for (let i = 0; i < 4; i++) { const z = -.04 - i * .045, m = H.add(formExtrude(formFlat(flameP(.02 - i * .003, .012, .022)), .001, 0), fl, 0, .012 - i * .002, z); H.live(m, (o, t) => o.scale.set(1, 1 + .15 * Math.sin(t * 9 + i), 1)); }
+    side([[.004, .02], [-.012, .03], [-.016, .016], [-.016, -.016], [-.012, -.028], [.004, -.02]], .018, ir, 0, .002);
+    kGrip(H, cl2, { wrap: ir }); side([[.1, .012], ['q', .118, .02, .124, .0], ['q', .118, -.016, .1, -.012]], .02, ir, 0, .002);
+  } };
   /* ---------- 77 skin effects: the glow the newer lines wear, every reload effect, the Paragon sounds ----------
      Cheap enough for an iPad. A line's glow materials and textures are made once and shared by every gun that wears it
      (so the whole line breathes and flows together, driven once a frame); its static glowing parts are merged into the
@@ -8307,7 +8438,7 @@ const GAME = {
   }
   // a line's parts, sized from the gun: bb is the gun's box, len its barrel, ax the barrel's axis height
   function skinKit(G, k, line, m, len, bore, A, parts) {
-    const L = LINES[line], tier = RARITY[L.r].tier, gl = !!L.gk; if (k === 'knife') { if (gl) knifeGlow(G, line); return; } if (tier < 1) return;
+    const L = LINES[line], tier = RARITY[L.r].tier, gl = !!L.gk; if (k === 'knife') { if (gl && !(FORMS[line] && FORMS[line].v2)) knifeGlow(G, line); return; }   // (a new-style line's knife is its own) if (tier < 1) return;
     const form = formKit(G, k, line, m, A, parts || {}, len, bore);   // a top line builds its own body (77-forms); the painted kit below stays off
     G.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(G), top = bb.max.y, ax = bore ? bore.y : .025, tip = bore ? bore.z : -len, lc = c => new THREE.Color(c).convertSRGBToLinear();
     // the gun's own surface under a point along it (so parts sit on the barrel, not up at the height of the sight)
@@ -9609,6 +9740,50 @@ const GAME = {
       const r1 = ease((t - .88) / .45); P.show(P.floor[1], CY, boom && r1 < 1 ? 1 - r1 : 0).scale.setScalar(.4 + 8 * r1); P.floor[1].position.set(c[0], fy + .05, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, 0);
       P.show(P.floor[2], null, 0);
       if (t > .87 && t < .93) P.flash(c, CY, 6);
+    } };
+
+  /* ---- Celestial: Constellation ----
+     Stars wink on round them one by one, in the plane facing you, a ring of the heavens behind them; then the stars are
+     drawn in to their heart, a new star is born there, and it flares in a four-pointed burst; stardust falls. */
+  FINALE.celestial = { dur: 1.5,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; for (let i = 0; i < P.n.shards; i++) { const a = s.R(TAU), r = .35 + s.R(.85); s.sh.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * .9 + .1, on: i / P.n.shards * .5, sz: .02 + s.R(.025) }); }
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ x: s.R(2) - 1, z: s.R(2) - 1, y: s.R(1.2), v: .3 + s.R(.6) }); },
+    step(P, t, c, s) {
+      const AU = '#ffd46a', HOT = '#fff6dc', BLUE = '#6a8cff', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const pull = ease((t - .6) / .3), born = t > .88, fl = ease((t - .88) / .55), live = born ? 1 - fl : 1;
+      P.show(P.ring2, BLUE, .5 * ease(t / .3) * (1 - pull)).scale.setScalar(1.25); P.ring2.position.set(c[0], c[1] + .1, c[2]); P.ring2.quaternion.copy(P.halo.quaternion);
+      P.show(P.shards, HOT, 1 * live);
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3();
+      s.sh.forEach((q, i) => { let x, y, sz, along = null;
+        if (!born) { const k = ease((t - q.on) / .12), tw = 1 + .35 * Math.sin(t * 20 + i); x = q.x * (1 - pull); y = q.y * (1 - pull); sz = q.sz * k * tw * (1 - pull * .6); }
+        else { const arm = i % 4, d = (.2 + (i >> 2) / (P.n.shards / 4) * 1.4) * fl; x = arm === 0 ? d : arm === 2 ? -d : 0; y = arm === 1 ? d : arm === 3 ? -d : 0; sz = .035 * (1 - fl); along = arm % 2 ? P.up : P.right; }
+        V.set(c[0], c[1] + .1, c[2]).addScaledVector(P.right, x).addScaledVector(P.up, y); if (along) Q.setFromUnitVectors(Y, along); else Q.copy(P.halo.quaternion); Sc.set(sz, sz * (along ? 3 : 1.4), sz * .3); M4.compose(V, Q, Sc); P.shards.setMatrixAt(i, M4); });
+      P.show(P.core, HOT, (pull * .9 + (born ? .9 * (1 - fl) : 0))).scale.setScalar(Math.max(.001, .14 * pull + (born ? .12 * Math.sin(fl * Math.PI) : 0))); P.core.position.set(c[0], c[1] + .1, c[2]);
+      P.show(P.halo, AU, .7 * pull * live + (born && fl < .4 ? .5 : 0)).scale.setScalar(.4 + 1.4 * pull + (born ? 1.2 * fl : 0)); P.halo.position.set(c[0], c[1] + .1, c[2]);
+      P.show(P.ring, AU, born ? 1 - fl : 0).scale.setScalar(.2 + 1.5 * fl); P.ring.position.set(c[0], c[1] + .1, c[2]); P.ring.quaternion.copy(P.halo.quaternion);
+      const r1 = ease((t - .9) / .5); P.show(P.floor[0], AU, born && r1 < 1 ? .8 * (1 - r1) : 0).scale.setScalar(.4 + 6 * r1); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[1], null, 0); P.show(P.floor[2], null, 0); P.show(P.dark, null, 0); P.show(P.beam, null, 0);
+      P.show(P.motes, AU, born ? 1 - fl * .6 : .3 * ease(t / .3)); s.mo.forEach((q, i) => P.mote(i, c[0] + q.x, c[1] + .6 + q.y - (born ? (t - .88) * q.v * 2 : 0), c[2] + q.z));
+      if (t > .88 && t < .94) P.flash(c, AU, 7);
+    } };
+
+  /* ---- Ghostfire: Soul Lantern ----
+     A cold green wisp rises out of them, swaying, the dead sparks of them circling it; a lantern's cage of green light
+     closes round it, the flame gutters, then it goes up in a column of spirit fire and the sparks rise after it. */
+  FINALE.ghostfire = { dur: 1.55,
+    start(P, c, s) { P.floor[0].material.map = P.S.portal; s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: .2 + s.R(.7), y: s.R(1.6), w: 1 + s.R(2), v: .8 + s.R(1.6) }); },
+    step(P, t, c, s) {
+      const G = '#7dff9a', HOT = '#eafff0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const rise = ease(t / .5), cage = ease((t - .45) / .4), up = t > 1.0, go = ease((t - 1.0) / .5), live = up ? 1 - go : 1;
+      const wy = c[1] - .3 + .75 * rise + (up ? 2.5 * go * go : 0), wx = .08 * Math.sin(t * 6) * (1 - cage);
+      P.show(P.core, HOT, rise * live).scale.setScalar(Math.max(.001, .12 * rise * (1 - cage * .4) + .02 * Math.sin(t * 17))); P.core.position.set(c[0], wy, c[2]).addScaledVector(P.right, wx);
+      P.show(P.halo, G, .8 * rise * live).scale.setScalar(.5 + .9 * rise - .4 * cage); P.halo.position.copy(P.core.position);
+      for (const [m, k, sp] of [[P.ring, 1, 1], [P.ring2, .82, -1.4]]) { P.show(m, G, cage * live).scale.set(Math.max(.001, lp(.9, .32, cage) * k), Math.max(.001, lp(1.1, .5, cage) * k), 1); m.position.copy(P.core.position); m.rotation.set(0, t * 2 * sp, 0); }
+      P.show(P.beam, G, up ? .75 * (1 - go) : 0).scale.set(.14 * (1 - go * .7), Math.max(.001, 6 * ease((t - 1.0) / .15)), .14 * (1 - go * .7)); P.beam.position.set(c[0], wy + 3 * ease((t - 1.0) / .15), c[2]);
+      P.show(P.floor[0], G, .55 * rise * (1 - go)).scale.setScalar(.4 + 2 * rise); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 3);
+      P.show(P.floor[1], null, 0); P.show(P.floor[2], null, 0); P.show(P.dark, null, 0); P.show(P.shards, null, 0);
+      P.show(P.motes, HOT, .9 * live); s.mo.forEach((q, i) => { const a = q.a + t * q.w, r = q.r * (1 - cage * .6), y = up ? q.y + (t - 1.0) * q.v * 3 : q.y * (.5 + .5 * rise); P.mote(i, c[0] + Math.cos(a) * r, fy + .2 + y, c[2] + Math.sin(a) * r); });
+      if (t > 1.0 && t < 1.06) P.flash(c, G, 7);
     } };
   /* ---------- 79 kit effects: what the newer operatives' abilities look like ----------
      Everything here is unlit and made up front in small pools (buildKitFx), so nothing new has to compile in the middle of

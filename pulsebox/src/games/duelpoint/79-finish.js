@@ -206,3 +206,47 @@
       P.show(P.floor[2], null, 0);
       if (t > .87 && t < .93) P.flash(c, CY, 6);
     } };
+
+  /* ---- Celestial: Constellation ----
+     Stars wink on round them one by one, in the plane facing you, a ring of the heavens behind them; then the stars are
+     drawn in to their heart, a new star is born there, and it flares in a four-pointed burst; stardust falls. */
+  FINALE.celestial = { dur: 1.5,
+    start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; for (let i = 0; i < P.n.shards; i++) { const a = s.R(TAU), r = .35 + s.R(.85); s.sh.push({ x: Math.cos(a) * r, y: Math.sin(a) * r * .9 + .1, on: i / P.n.shards * .5, sz: .02 + s.R(.025) }); }
+      s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ x: s.R(2) - 1, z: s.R(2) - 1, y: s.R(1.2), v: .3 + s.R(.6) }); },
+    step(P, t, c, s) {
+      const AU = '#ffd46a', HOT = '#fff6dc', BLUE = '#6a8cff', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const pull = ease((t - .6) / .3), born = t > .88, fl = ease((t - .88) / .55), live = born ? 1 - fl : 1;
+      P.show(P.ring2, BLUE, .5 * ease(t / .3) * (1 - pull)).scale.setScalar(1.25); P.ring2.position.set(c[0], c[1] + .1, c[2]); P.ring2.quaternion.copy(P.halo.quaternion);
+      P.show(P.shards, HOT, 1 * live);
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), D = new THREE.Vector3();
+      s.sh.forEach((q, i) => { let x, y, sz, along = null;
+        if (!born) { const k = ease((t - q.on) / .12), tw = 1 + .35 * Math.sin(t * 20 + i); x = q.x * (1 - pull); y = q.y * (1 - pull); sz = q.sz * k * tw * (1 - pull * .6); }
+        else { const arm = i % 4, d = (.2 + (i >> 2) / (P.n.shards / 4) * 1.4) * fl; x = arm === 0 ? d : arm === 2 ? -d : 0; y = arm === 1 ? d : arm === 3 ? -d : 0; sz = .035 * (1 - fl); along = arm % 2 ? P.up : P.right; }
+        V.set(c[0], c[1] + .1, c[2]).addScaledVector(P.right, x).addScaledVector(P.up, y); if (along) Q.setFromUnitVectors(Y, along); else Q.copy(P.halo.quaternion); Sc.set(sz, sz * (along ? 3 : 1.4), sz * .3); M4.compose(V, Q, Sc); P.shards.setMatrixAt(i, M4); });
+      P.show(P.core, HOT, (pull * .9 + (born ? .9 * (1 - fl) : 0))).scale.setScalar(Math.max(.001, .14 * pull + (born ? .12 * Math.sin(fl * Math.PI) : 0))); P.core.position.set(c[0], c[1] + .1, c[2]);
+      P.show(P.halo, AU, .7 * pull * live + (born && fl < .4 ? .5 : 0)).scale.setScalar(.4 + 1.4 * pull + (born ? 1.2 * fl : 0)); P.halo.position.set(c[0], c[1] + .1, c[2]);
+      P.show(P.ring, AU, born ? 1 - fl : 0).scale.setScalar(.2 + 1.5 * fl); P.ring.position.set(c[0], c[1] + .1, c[2]); P.ring.quaternion.copy(P.halo.quaternion);
+      const r1 = ease((t - .9) / .5); P.show(P.floor[0], AU, born && r1 < 1 ? .8 * (1 - r1) : 0).scale.setScalar(.4 + 6 * r1); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, 0);
+      P.show(P.floor[1], null, 0); P.show(P.floor[2], null, 0); P.show(P.dark, null, 0); P.show(P.beam, null, 0);
+      P.show(P.motes, AU, born ? 1 - fl * .6 : .3 * ease(t / .3)); s.mo.forEach((q, i) => P.mote(i, c[0] + q.x, c[1] + .6 + q.y - (born ? (t - .88) * q.v * 2 : 0), c[2] + q.z));
+      if (t > .88 && t < .94) P.flash(c, AU, 7);
+    } };
+
+  /* ---- Ghostfire: Soul Lantern ----
+     A cold green wisp rises out of them, swaying, the dead sparks of them circling it; a lantern's cage of green light
+     closes round it, the flame gutters, then it goes up in a column of spirit fire and the sparks rise after it. */
+  FINALE.ghostfire = { dur: 1.55,
+    start(P, c, s) { P.floor[0].material.map = P.S.portal; s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: .2 + s.R(.7), y: s.R(1.6), w: 1 + s.R(2), v: .8 + s.R(1.6) }); },
+    step(P, t, c, s) {
+      const G = '#7dff9a', HOT = '#eafff0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const rise = ease(t / .5), cage = ease((t - .45) / .4), up = t > 1.0, go = ease((t - 1.0) / .5), live = up ? 1 - go : 1;
+      const wy = c[1] - .3 + .75 * rise + (up ? 2.5 * go * go : 0), wx = .08 * Math.sin(t * 6) * (1 - cage);
+      P.show(P.core, HOT, rise * live).scale.setScalar(Math.max(.001, .12 * rise * (1 - cage * .4) + .02 * Math.sin(t * 17))); P.core.position.set(c[0], wy, c[2]).addScaledVector(P.right, wx);
+      P.show(P.halo, G, .8 * rise * live).scale.setScalar(.5 + .9 * rise - .4 * cage); P.halo.position.copy(P.core.position);
+      for (const [m, k, sp] of [[P.ring, 1, 1], [P.ring2, .82, -1.4]]) { P.show(m, G, cage * live).scale.set(Math.max(.001, lp(.9, .32, cage) * k), Math.max(.001, lp(1.1, .5, cage) * k), 1); m.position.copy(P.core.position); m.rotation.set(0, t * 2 * sp, 0); }
+      P.show(P.beam, G, up ? .75 * (1 - go) : 0).scale.set(.14 * (1 - go * .7), Math.max(.001, 6 * ease((t - 1.0) / .15)), .14 * (1 - go * .7)); P.beam.position.set(c[0], wy + 3 * ease((t - 1.0) / .15), c[2]);
+      P.show(P.floor[0], G, .55 * rise * (1 - go)).scale.setScalar(.4 + 2 * rise); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 3);
+      P.show(P.floor[1], null, 0); P.show(P.floor[2], null, 0); P.show(P.dark, null, 0); P.show(P.shards, null, 0);
+      P.show(P.motes, HOT, .9 * live); s.mo.forEach((q, i) => { const a = q.a + t * q.w, r = q.r * (1 - cage * .6), y = up ? q.y + (t - 1.0) * q.v * 3 : q.y * (.5 + .5 * rise); P.mote(i, c[0] + Math.cos(a) * r, fy + .2 + y, c[2] + Math.sin(a) * r); });
+      if (t > 1.0 && t < 1.06) P.flash(c, G, 7);
+    } };

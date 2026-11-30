@@ -194,7 +194,7 @@
   }
   // a line's parts, sized from the gun: bb is the gun's box, len its barrel, ax the barrel's axis height
   function skinKit(G, k, line, m, len, bore, A, parts) {
-    const L = LINES[line], tier = RARITY[L.r].tier, gl = !!L.gk; if (k === 'knife') { if (gl) knifeGlow(G, line); return; } if (tier < 1) return;
+    const L = LINES[line], tier = RARITY[L.r].tier, gl = !!L.gk; if (k === 'knife') { if (gl && !(FORMS[line] && FORMS[line].v2)) knifeGlow(G, line); return; }   // (a new-style line's knife is its own) if (tier < 1) return;
     const form = formKit(G, k, line, m, A, parts || {}, len, bore);   // a top line builds its own body (77-forms); the painted kit below stays off
     G.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(G), top = bb.max.y, ax = bore ? bore.y : .025, tip = bore ? bore.z : -len, lc = c => new THREE.Color(c).convertSRGBToLinear();
     // the gun's own surface under a point along it (so parts sit on the barrel, not up at the height of the sight)
