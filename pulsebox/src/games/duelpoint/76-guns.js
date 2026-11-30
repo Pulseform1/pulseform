@@ -186,9 +186,9 @@
     }
     for (const [mat, list] of by) {
       let n = 0; for (const g of list) n += g.attributes.position.count;
-      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2); let at = 0;
-      for (const g of list) { P.set(g.attributes.position.array, at * 3); N.set(g.attributes.normal.array, at * 3); if (g.attributes.uv) U.set(g.attributes.uv.array, at * 2); at += g.attributes.position.count; g.dispose(); }
-      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      const P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2), C = mat.vertexColors ? new Float32Array(n * 3).fill(1) : null; let at = 0;   // (C: a colour per corner, kept for a material that uses them)
+      for (const g of list) { P.set(g.attributes.position.array, at * 3); N.set(g.attributes.normal.array, at * 3); if (g.attributes.uv) U.set(g.attributes.uv.array, at * 2); if (C && g.attributes.color) C.set(g.attributes.color.array, at * 3); at += g.attributes.position.count; g.dispose(); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); if (C) geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
       const m = new THREE.Mesh(geo, mat); m.castShadow = !!cast; m.userData.baked = true; group.add(m);
     }
   }

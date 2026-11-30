@@ -324,7 +324,7 @@
      glows hotter; on the third it is white, a pool of molten light spreads under them and embers rise off it. */
   FINALE.starforge = { dur: 1.6,
     start(P, c, s) { P.floor[0].material.map = P.S.portal;
-      s.sh = []; for (let i = 0; i < P.n.shards; i++) { const a = s.R(TAU), up = .4 + s.R(1); s.sh.push({ blow: i % 3, vx: Math.cos(a) * (1.2 + s.R(2.4)), vz: Math.sin(a) * (1.2 + s.R(2.4)), vy: 1.2 + up * 2.4, sz: .012 + s.R(.014) }); }
+      s.sh = []; for (let i = 0; i < P.n.shards; i++) { const a = s.R(TAU), up = .4 + s.R(1); s.sh.push({ blow: i % 3, vx: Math.cos(a) * (1.2 + s.R(2.4)), vz: Math.sin(a) * (1.2 + s.R(2.4)), vy: 1.2 + up * 2.4, sz: .022 + s.R(.022) }); }
       s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: s.R(.9), v: .4 + s.R(1.2), y: s.R(1) }); },
     step(P, t, c, s) {
       const OR = '#ff8a2a', HOT = '#ffe2b0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY, B = [.32, .66, 1.0];
@@ -332,7 +332,7 @@
       // the hammer: a block of light dropping onto them before each blow, lifting after it
       const next = B.find(b => t <= b + .1); let hy = 3;
       if (next != null) { const u = t - (next - .16); hy = u < 0 ? 2.2 + Math.max(0, -u) * 2 : u < .16 ? lp(2.2, 0, ease(u / .16)) : lp(0, 1.4, ease((u - .16) / .3)); }
-      P.show(P.beam, HOT, next != null && t > .12 ? .85 : 0).scale.set(.34, .42, .34); P.beam.position.set(c[0], c[1] + .35 + hy, c[2]);
+      P.show(P.beam, OR, next != null && t > .12 ? 1 : 0).scale.set(.42, .5, .42); P.beam.position.set(c[0], c[1] + .35 + hy, c[2]);
       // the heart of them, hotter with each blow
       P.show(P.core, heat >= 3 ? HOT : OR, (.25 + .25 * heat) * live).scale.setScalar(Math.max(.001, .08 + .05 * heat + (since < .15 ? .1 * (1 - since / .15) : 0))); P.core.position.set(c[0], c[1], c[2]);
       P.show(P.halo, OR, ((since < .3 ? .9 * (1 - since / .3) : 0) + .2 * heat) * live).scale.setScalar(.6 + .5 * heat + (since < .3 ? 1.2 * since / .3 : 0)); P.halo.position.set(c[0], c[1], c[2]);
@@ -396,7 +396,7 @@
       // the tablets: rising one by one into a ring round them, orbiting; then slammed in and down
       P.show(P.shards, AU, live);
       const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sc = new THREE.Vector3();
-      s.sh.forEach((q, i) => { const k = ease((t - q.on) / .25), a = q.a + t * (q.ring ? .9 : -.7), R = (q.ring ? 1.05 : .8) * (1 - slam * .88), y = lp(fy + .05, c[1] + (q.ring ? .25 : -.15), k) - slam * .6 * (q.ring ? 1 : .6), sz = .05 * k * (1 - shut);
+      s.sh.forEach((q, i) => { const k = ease((t - q.on) / .25), a = q.a + t * (q.ring ? .9 : -.7), R = (q.ring ? 1.05 : .8) * (1 - slam * .88), y = lp(fy + .05, c[1] + (q.ring ? .25 : -.15), k) - slam * .6 * (q.ring ? 1 : .6), sz = .075 * k * (1 - shut);
         V.set(c[0] + Math.cos(a) * R, Math.max(fy + .03, y), c[2] + Math.sin(a) * R); Q.setFromEuler(E.set(0, -a + Math.PI / 2, 0)); Sc.set(Math.max(.0001, sz), Math.max(.0001, sz * 1.6), Math.max(.0001, sz * .2)); M4.compose(V, Q, Sc); P.shards.setMatrixAt(i, M4); });
       // the seal: a gold flash where it closes, a ring of light out over the floor
       P.show(P.core, HOT, t > 1.05 && t < 1.3 ? 1 - (t - 1.05) / .25 : 0).scale.setScalar(.12 + .3 * shut); P.core.position.set(c[0], fy + .2, c[2]);
