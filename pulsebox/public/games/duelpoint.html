@@ -13123,16 +13123,16 @@ const GAME = {
       g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 14 * u, ly + 18 * u, cw - 28 * u, 7 * u); g.fillStyle = fl > 0 ? GOLD : lvCol(L.l); g.fillRect(x + 14 * u, ly + 18 * u, (cw - 28 * u) * L.into / L.need, 7 * u);
       tx(g, `${L.into} / ${L.need} XP`, x + cw - 14 * u, ly + 37 * u, 10 * u, DIM, 'right', 800); }
     // the season pass, its rewards, the challenges
-    { const S = seasonNow(), x = panel(2, 'CHALLENGES', GOLD), px = lp(R.pass.xp0, R.pass.xp1, e), tier = Math.min(PASS_TIERS, Math.floor(px / PASS_XP)), into = tier >= PASS_TIERS ? PASS_XP : px % PASS_XP;
-      if (false) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 14 * u, y0 + 38 * u, cw - 28 * u, 7 * u); g.fillStyle = GOLD; g.fillRect(x + 14 * u, y0 + 38 * u, (cw - 28 * u) * into / PASS_XP, 7 * u);
-      tx(g, tier >= PASS_TIERS ? 'COMPLETE' : `${Math.round(into)} / ${PASS_XP} XP TO TIER ${tier + 1}`, x + cw - 14 * u, y0 + 56 * u, 10 * u, DIM, 'right', 800); }   // (the pass bar is gone)
-      let y = y0 + 38 * u; const got = R.got.filter(q => q.tier <= tier || e >= 1);
+    { const S = seasonNow(), x = panel(2, `SEASON ${S.n} PASS`, GOLD), px = lp(R.pass.xp0, R.pass.xp1, e), tier = Math.min(PASS_TIERS, Math.floor(px / PASS_XP)), into = tier >= PASS_TIERS ? PASS_XP : px % PASS_XP;
+      tx(g, 'TIER ' + tier, x + cw - 14 * u, y0 + 20 * u, 12 * u, BONE, 'right', 900); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 14 * u, y0 + 38 * u, cw - 28 * u, 7 * u); g.fillStyle = GOLD; g.fillRect(x + 14 * u, y0 + 38 * u, (cw - 28 * u) * into / PASS_XP, 7 * u);
+      tx(g, tier >= PASS_TIERS ? 'COMPLETE' : `${Math.round(into)} / ${PASS_XP} XP TO TIER ${tier + 1}`, x + cw - 14 * u, y0 + 56 * u, 10 * u, DIM, 'right', 800);
+      let y = y0 + 72 * u; const got = R.got.filter(q => q.tier <= tier || e >= 1);
       if (R.got.length) { tx(g, 'UNLOCKED', x + 14 * u, y + 6 * u, 10 * u, GOLD, 'left', 900); y += 16 * u; const n = Math.min(R.got.length, 4), tw = (cw - 28 * u - (n - 1) * 6 * u) / n, th = Math.min(74 * u, (y1 - y) * .42);
         R.got.slice(0, n).forEach((q, i) => { const on = got.includes(q); g.save(); g.globalAlpha = on ? 1 : .25; rewardTile(g, q.rw, x + 14 * u + i * (tw + 6 * u), y, tw, th, u, on ? 'got' : 'far'); g.restore(); }); y += th + 6 * u;
-        if (R.got.length > n) { tx(g, `+ ${R.got.length - n} more, in your locker`, x + 14 * u, y + 6 * u, 10 * u, DIM, 'left', 800); y += 16 * u; } y += 4 * u; }
+        if (R.got.length > n) { tx(g, `+ ${R.got.length - n} more, on the PASS page`, x + 14 * u, y + 6 * u, 10 * u, DIM, 'left', 800); y += 16 * u; } y += 4 * u; }
       const mv = R.ch.moved; if (mv.length && y + 44 * u < y1) { tx(g, 'CHALLENGES', x + 14 * u, y + 6 * u, 10 * u, DIM, 'left', 900); y += 16 * u; const rh = cl((y1 - 10 * u - y) / Math.min(mv.length, 4) - 5 * u, 24 * u, 40 * u), n = Math.max(0, Math.floor((y1 - 6 * u - y) / (rh + 5 * u)));
         mv.slice().sort((a, b) => (b.at >= b.n) - (a.at >= a.n)).slice(0, n).forEach((c, i) => challengeRow(g, c, x + 10 * u, y + i * (rh + 5 * u), cw - 20 * u, rh, u, lp(c.from, c.at, e))); }
-      else if (!R.got.length && !mv.length) para(g, 'New challenges every day.', x + 14 * u, y + 14 * u, cw - 28 * u, 11 * u, DIM); }
+      else if (!R.got.length && !mv.length) para(g, 'Challenges and pass rewards are on the PASS page.', x + 14 * u, y + 14 * u, cw - 28 * u, 11 * u, DIM); }
     const bw = Math.min(210 * u, (W - 60 * u) / 3 - 10 * u), by = V.y1 - bh - 12 * u;
     btn(g, 640 - bw * 1.5 - 10 * u, by, bw, bh, M.fromQueue ? 'FIND ANOTHER' : M.online ? 'BACK TO THE ROOM' : 'PLAY AGAIN', () => { if (M.fromQueue) { const n = M.fromQueue; toMenu(); queueStart(n); } else if (M.online) { toMenu(); openParty(); } else play(soloOpts()); }, { on: true, fill: FOE, px: 16 * u });
     btn(g, 640 - bw / 2, by, bw, bh, 'SCOREBOARD', overNext, { px: 16 * u }); btn(g, 640 + bw / 2 + 10 * u, by, bw, bh, 'MENU', toMenu, { px: 16 * u });
@@ -13329,8 +13329,8 @@ const GAME = {
      and the bots, then the big PLAY button takes you to agent select. Friends go through the party. */
   // the bar along the top: PLAY as a wide tab hanging from the middle, the other pages either side of it, and on the right
   // the daily spin, your card and your coins. (The crosshair has its own button on the Settings page.)
-  const MENU_TABS = [['home', 'PLAY'], ['agents', 'AGENTS'], ['store', 'STORE'], ['locker', 'LOCKER'], ['crosshair', 'CROSSHAIR'], ['career', 'CAREER'], ['settings', 'SETTINGS']];
-  const NAV_L = [['agents', 'AGENTS'], ['locker', 'LOCKER'], ['career', 'CAREER']], NAV_R = [['store', 'STORE'], ['settings', 'SETTINGS']];
+  const MENU_TABS = [['home', 'PLAY'], ['agents', 'AGENTS'], ['store', 'STORE'], ['pass', 'PASS'], ['locker', 'LOCKER'], ['crosshair', 'CROSSHAIR'], ['career', 'CAREER'], ['settings', 'SETTINGS']];
+  const NAV_L = [['agents', 'AGENTS'], ['locker', 'LOCKER'], ['career', 'CAREER']], NAV_R = [['pass', 'PASS'], ['store', 'STORE'], ['settings', 'SETTINGS']];
   // a small line icon for each page of the menu
   function navIcon(g, k, cx, cy, s, col) {
     g.save(); g.translate(cx, cy); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1.3, s * .13); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -13421,7 +13421,7 @@ const GAME = {
     if (UI.panel === 'crosshair') return drawXhair(g, VN, W, u);
     if (UI.panel === 'keys') return drawKeys(g, VN, W, u);
     if (UI.panel === 'career') return drawCareer(g, VN, W, u);
-    if (UI.panel === 'pass') UI.panel = 'home';   // (the season pass is gone)
+    if (UI.panel === 'pass') return drawPass(g, VN, W, u);
     drawPlay(g, VN, W, H2, u);
   }
   // a little plan for a mode card: the site diamonds with their letters, joined by lanes
@@ -13562,9 +13562,9 @@ const GAME = {
         tx(g, 'RANK  ' + vsLabel(CFG.size), fx + 48 * u, ry + 17 * u, 10 * u, DIM, 'left', 900); tx(g, pl ? rankLabel(S.rv).toUpperCase() : `PLACING ${S.n}/${PLACE_N}`, fx + 48 * u, ry + 34 * u, 13 * u, pl ? rankOf(S.rv).T.col : BONE, 'left', 900);
         tx(g, hr ? 'LADDER →' : 'LADDER', fx + fp - 12 * u, ry + rkH / 2, 10 * u, hr ? BONE : DIM, 'right', 900); }
       // the season and today
-      { const sy0 = y0 + frH + gp + rkH + gp, P = myPass(), tier = passTier(), frac = tier >= PASS_TIERS ? 1 : (P.xp % PASS_XP) / PASS_XP, se = seasonNow(), C = myChallenges().filter(c => !c.weekly).slice(0, 3), hot = false && zone(fx, sy0, fp, seH, () => {});
+      { const sy0 = y0 + frH + gp + rkH + gp, P = myPass(), tier = passTier(), frac = tier >= PASS_TIERS ? 1 : (P.xp % PASS_XP) / PASS_XP, se = seasonNow(), C = myChallenges().filter(c => !c.weekly).slice(0, 3), hot = zone(fx, sy0, fp, seH, () => { UI.panel = 'pass'; click(); });
         rr(g, fx, sy0, fp, seH, 10, 'rgba(12,16,22,.85)', hot ? 'rgba(239,233,220,.45)' : 'rgba(239,233,220,.12)', 1.5);
-        tx(g, "TODAY'S CHALLENGES", fx + 12 * u, sy0 + 16 * u, 10.5 * u, GOLD, 'left', 900);
+        tx(g, `SEASON ${se.n}  ·  TIER ${tier}`, fx + 12 * u, sy0 + 16 * u, 10.5 * u, GOLD, 'left', 900); rr(g, fx + 12 * u, sy0 + 27 * u, fp - 24 * u, 5 * u, 2.5 * u, 'rgba(255,255,255,.08)'); if (frac > 0) rr(g, fx + 12 * u, sy0 + 27 * u, Math.max(5 * u, (fp - 24 * u) * frac), 5 * u, 2.5 * u, GOLD);
         const rh2 = (touch ? 21 : 17) * u, rws = Math.max(0, Math.min(C.length, Math.floor((seH - 44 * u) / rh2)));
         C.slice(0, rws).forEach((c, i) => { const yy = sy0 + 48 * u + i * rh2, cnt = `${c.at}/${c.n}`; g.font = `800 ${fitPx(g, 9.5 * u)}px ${FONT}`; const cntW = g.measureText(cnt).width; g.font = `700 ${fitPx(g, 10 * u)}px ${FONT}`; let s2 = (c.done ? '✓ ' : '') + c.words; const room = fp - 24 * u - cntW - 10 * u;
           if (g.measureText(s2).width > room) { while (s2.length > 4 && g.measureText(s2 + '…').width > room) s2 = s2.slice(0, -1); s2 += '…'; } tx(g, s2, fx + 12 * u, yy, 10 * u, c.done ? DIM : '#c9cfd8', 'left', 700); tx(g, cnt, fx + fp - 12 * u, yy, 9.5 * u, DIM, 'right', 800); }); } }
@@ -14397,7 +14397,7 @@ const GAME = {
     const touch = isTouch(), cw0 = Math.min(560 * u, x1 - x0), chh = (touch ? 64 : 92) * u, cy = ty + (touch ? 36 : 44) * u;   // (a phone: a shorter card and more columns, so the rows stay big enough to tap)
     playerCard(g, x0, cy, cw0, chh, u, { name: MP.name || 'You', op: CFG.op, lv: c.lv, title: c.title, banner: c.banner, edge: BONE });
     if (SH.msg && performance.now() - SH.msg.t0 < 2600) fitTx(g, SH.msg.s, x0 + cw0 + 20 * u, cy + chh / 2, 13 * u, SH.msg.good ? YOU : GOLD, 'left', 800, x1 - x0 - cw0 - 20 * u);
-    const lockMsg = what => { SH.msg = { s: `${what} is not in the store right now`, t0: performance.now() }; click(false); };
+    const lockMsg = what => { SH.msg = { s: `${what} comes from the season pass: see the PASS page`, t0: performance.now() }; click(false); };
     // the two lists: titles on the left, banners on the right
     const top = cy + chh + (touch ? 22 : 26) * u, gap = 26 * u, lw = (x1 - x0 - gap) * .58, rx = x0 + lw + gap, rw = x1 - rx, avail = V.y1 - 14 * u - top - 18 * u;
     const nT = owned.t.size, nB = [...owned.b].filter(k => BANNERS[k]).length;

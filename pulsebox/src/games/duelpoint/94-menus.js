@@ -78,8 +78,8 @@
      and the bots, then the big PLAY button takes you to agent select. Friends go through the party. */
   // the bar along the top: PLAY as a wide tab hanging from the middle, the other pages either side of it, and on the right
   // the daily spin, your card and your coins. (The crosshair has its own button on the Settings page.)
-  const MENU_TABS = [['home', 'PLAY'], ['agents', 'AGENTS'], ['store', 'STORE'], ['locker', 'LOCKER'], ['crosshair', 'CROSSHAIR'], ['career', 'CAREER'], ['settings', 'SETTINGS']];
-  const NAV_L = [['agents', 'AGENTS'], ['locker', 'LOCKER'], ['career', 'CAREER']], NAV_R = [['store', 'STORE'], ['settings', 'SETTINGS']];
+  const MENU_TABS = [['home', 'PLAY'], ['agents', 'AGENTS'], ['store', 'STORE'], ['pass', 'PASS'], ['locker', 'LOCKER'], ['crosshair', 'CROSSHAIR'], ['career', 'CAREER'], ['settings', 'SETTINGS']];
+  const NAV_L = [['agents', 'AGENTS'], ['locker', 'LOCKER'], ['career', 'CAREER']], NAV_R = [['pass', 'PASS'], ['store', 'STORE'], ['settings', 'SETTINGS']];
   // a small line icon for each page of the menu
   function navIcon(g, k, cx, cy, s, col) {
     g.save(); g.translate(cx, cy); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = Math.max(1.3, s * .13); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -170,7 +170,7 @@
     if (UI.panel === 'crosshair') return drawXhair(g, VN, W, u);
     if (UI.panel === 'keys') return drawKeys(g, VN, W, u);
     if (UI.panel === 'career') return drawCareer(g, VN, W, u);
-    if (UI.panel === 'pass') UI.panel = 'home';   // (the season pass is gone)
+    if (UI.panel === 'pass') return drawPass(g, VN, W, u);
     drawPlay(g, VN, W, H2, u);
   }
   // a little plan for a mode card: the site diamonds with their letters, joined by lanes
@@ -311,9 +311,9 @@
         tx(g, 'RANK  ' + vsLabel(CFG.size), fx + 48 * u, ry + 17 * u, 10 * u, DIM, 'left', 900); tx(g, pl ? rankLabel(S.rv).toUpperCase() : `PLACING ${S.n}/${PLACE_N}`, fx + 48 * u, ry + 34 * u, 13 * u, pl ? rankOf(S.rv).T.col : BONE, 'left', 900);
         tx(g, hr ? 'LADDER →' : 'LADDER', fx + fp - 12 * u, ry + rkH / 2, 10 * u, hr ? BONE : DIM, 'right', 900); }
       // the season and today
-      { const sy0 = y0 + frH + gp + rkH + gp, P = myPass(), tier = passTier(), frac = tier >= PASS_TIERS ? 1 : (P.xp % PASS_XP) / PASS_XP, se = seasonNow(), C = myChallenges().filter(c => !c.weekly).slice(0, 3), hot = false && zone(fx, sy0, fp, seH, () => {});
+      { const sy0 = y0 + frH + gp + rkH + gp, P = myPass(), tier = passTier(), frac = tier >= PASS_TIERS ? 1 : (P.xp % PASS_XP) / PASS_XP, se = seasonNow(), C = myChallenges().filter(c => !c.weekly).slice(0, 3), hot = zone(fx, sy0, fp, seH, () => { UI.panel = 'pass'; click(); });
         rr(g, fx, sy0, fp, seH, 10, 'rgba(12,16,22,.85)', hot ? 'rgba(239,233,220,.45)' : 'rgba(239,233,220,.12)', 1.5);
-        tx(g, "TODAY'S CHALLENGES", fx + 12 * u, sy0 + 16 * u, 10.5 * u, GOLD, 'left', 900);
+        tx(g, `SEASON ${se.n}  ·  TIER ${tier}`, fx + 12 * u, sy0 + 16 * u, 10.5 * u, GOLD, 'left', 900); rr(g, fx + 12 * u, sy0 + 27 * u, fp - 24 * u, 5 * u, 2.5 * u, 'rgba(255,255,255,.08)'); if (frac > 0) rr(g, fx + 12 * u, sy0 + 27 * u, Math.max(5 * u, (fp - 24 * u) * frac), 5 * u, 2.5 * u, GOLD);
         const rh2 = (touch ? 21 : 17) * u, rws = Math.max(0, Math.min(C.length, Math.floor((seH - 44 * u) / rh2)));
         C.slice(0, rws).forEach((c, i) => { const yy = sy0 + 48 * u + i * rh2, cnt = `${c.at}/${c.n}`; g.font = `800 ${fitPx(g, 9.5 * u)}px ${FONT}`; const cntW = g.measureText(cnt).width; g.font = `700 ${fitPx(g, 10 * u)}px ${FONT}`; let s2 = (c.done ? '✓ ' : '') + c.words; const room = fp - 24 * u - cntW - 10 * u;
           if (g.measureText(s2).width > room) { while (s2.length > 4 && g.measureText(s2 + '…').width > room) s2 = s2.slice(0, -1); s2 += '…'; } tx(g, s2, fx + 12 * u, yy, 10 * u, c.done ? DIM : '#c9cfd8', 'left', 700); tx(g, cnt, fx + fp - 12 * u, yy, 9.5 * u, DIM, 'right', 800); }); } }

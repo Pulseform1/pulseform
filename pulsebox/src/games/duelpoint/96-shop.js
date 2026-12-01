@@ -236,7 +236,7 @@
     const touch = isTouch(), cw0 = Math.min(560 * u, x1 - x0), chh = (touch ? 64 : 92) * u, cy = ty + (touch ? 36 : 44) * u;   // (a phone: a shorter card and more columns, so the rows stay big enough to tap)
     playerCard(g, x0, cy, cw0, chh, u, { name: MP.name || 'You', op: CFG.op, lv: c.lv, title: c.title, banner: c.banner, edge: BONE });
     if (SH.msg && performance.now() - SH.msg.t0 < 2600) fitTx(g, SH.msg.s, x0 + cw0 + 20 * u, cy + chh / 2, 13 * u, SH.msg.good ? YOU : GOLD, 'left', 800, x1 - x0 - cw0 - 20 * u);
-    const lockMsg = what => { SH.msg = { s: `${what} is not in the store right now`, t0: performance.now() }; click(false); };
+    const lockMsg = what => { SH.msg = { s: `${what} comes from the season pass: see the PASS page`, t0: performance.now() }; click(false); };
     // the two lists: titles on the left, banners on the right
     const top = cy + chh + (touch ? 22 : 26) * u, gap = 26 * u, lw = (x1 - x0 - gap) * .58, rx = x0 + lw + gap, rw = x1 - rx, avail = V.y1 - 14 * u - top - 18 * u;
     const nT = owned.t.size, nB = [...owned.b].filter(k => BANNERS[k]).length;
