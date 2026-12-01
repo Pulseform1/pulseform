@@ -6240,7 +6240,7 @@ const GAME = {
     bake(G, cast);
     if (parts.mag) { G.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(parts.mag); parts.mag.userData.bot = bb.min.y - parts.mag.position.y; parts.mag.userData.hw = (bb.max.x - bb.min.x) / 2; }
     if (parts.bolt && A.fam === 'long' && !parts.boltL) parts.bolt.userData.grab = A.sideHandle ? [-(A.hw || .022) - .012, .032, -.006, .058] : [0, (A.top || .06) + .003, (A.rb || .1), (A.hw || .022) + .054];
-    if (famOn()) vegify(G, k, parts, bore, grip, SIGHTS, sight);   // (family friendly: fruit and vegetables)
+    if (famOn()) { const vs = vegify(G, k, parts, bore, grip, SIGHTS, sight, { sup, vgrip, pistolHold }); if (vs && vs.sup) sup = vs.sup; }   // (the support hand moves to the fruit's underside)   // (family friendly: fruit and vegetables)
     G.userData.len = len; G.userData.port = port; G.userData.sight = sight; G.userData.parts = parts; G.userData.k = k; G.userData.grip = grip; G.userData.sup = sup; G.userData.pistolHold = pistolHold; G.userData.vgrip = vgrip; G.userData.angled = angled; G.userData.line = line; G.userData.bore = bore;
     if (opts.flash) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.starT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(.4); sp.position.set(0, bore ? bore.y : .03, -len - .06); sp.visible = false; G.add(sp); G.userData.flash = sp; }
     return G;
@@ -6457,7 +6457,7 @@ const GAME = {
     return grp; }
   const vLine = (z0, y0, z1, y1) => t => [0, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t];
   const vCurve = (a, b, c) => t => { const u = 1 - t; return [0, u * u * a[0] + 2 * u * t * b[0] + t * t * c[0], u * u * a[1] + 2 * u * t * b[1] + t * t * c[1]]; };   // ([y, z] points)
-  function vegify(G, k, parts, bore, grip, sights = [], sightY = .09) {
+  function vegify(G, k, parts, bore, grip, sights = [], sightY = .09, H = {}) {
     const def = VEG_OF[k] || { b: 'cucumber' }, keep = new Set(); for (const n of ['rhand', 'lhand']) if (parts[n]) parts[n].traverse(o => keep.add(o));
     G.updateMatrixWorld(true); const bb = new THREE.Box3(), mb = new THREE.Box3(), gone = [], inMag = o => { for (let q = o; q; q = q.parent) if (q === parts.mag) return true; return false; };
     G.traverse(o => { if (keep.has(o) || !(o.isMesh || o.isPoints || o.isSprite || o.isLine)) return; if (o.isMesh) { bb.expandByObject(o); if (parts.mag && inMag(o)) mb.expandByObject(o); } gone.push(o); });
@@ -6468,6 +6468,11 @@ const GAME = {
     // the body: along the barrel; a banana or a chili bends down at the back into the grip
     if (V.bend) G.add(vegPiece(def.b, vCurve([by, zf], [by + .004, gz + .004], [gy - .045, gz + .03]), R, L, true));
     else G.add(vegPiece(def.b, vLine(zf, by, zb - (V.leaf === 'top' || V.leaf === 'husk' ? L * .14 : 0), by), R, L, true));
+    // the support hand: under the fruit where it held the handguard (a front grip becomes a little carrot it holds instead)
+    let sup2 = null; const lh = parts.lhand;
+    if (lh && H.sup && !H.pistolHold && !V.bend && k !== 'knife') { const zb2 = zb - (V.leaf === 'top' || V.leaf === 'husk' ? L * .14 : 0), t = cl((H.sup[2] - zf) / (zb2 - zf), 0, 1), under = by - R * (V.fat || 1) * V.r(t);
+      if (H.vgrip) G.add(vegPiece('carrot', vLine(H.sup[2], under + .004, H.sup[2] + .01, H.sup[1] - .04), .012, under - H.sup[1] + .04));
+      else { sup2 = [H.sup[0], under - .011, H.sup[2]]; lh.position.set(sup2[0], sup2[1], sup2[2]); if (lh.userData.p0) lh.userData.p0.copy(lh.position); } }
     if (def.g && grip && k !== 'knife') G.add(vegPiece(def.g, vLine(gz - .004, by - R * .4, gz + .022, gy - .05), L > .5 ? .019 : .015, (by - gy) + .05));
     // the magazine: a bunch hanging in the magazine's place, so a reload still pulls it out and puts it back
     if (def.m && parts.mag && !mb.isEmpty()) { const c = mb.getCenter(new THREE.Vector3()), s = mb.getSize(new THREE.Vector3()), lc = parts.mag.worldToLocal(c.clone()), n = def.m === 'grapes' ? 9 : 6, rr = Math.max(.007, Math.min(s.x, s.z) * .38);
@@ -6481,6 +6486,7 @@ const GAME = {
           for (let i = 0; i < 6; i++) { const sg = new THREE.Mesh(new THREE.BoxGeometry(r * .06, r * .9, .0004), vegMat('limeS', { color: flc('#f4fbe0') })); sg.position.set(0, S.y, z - (z === S.z0 ? .0004 : -.0004)); sg.rotation.z = i / 6 * Math.PI; G.add(sg); } }
         stalk(S.z0 + L2 * .25, S.y - r); stalk(S.z1 - L2 * .25, S.y - r); }
       else { const ring = new THREE.Mesh(new THREE.TorusGeometry(.015, .0038, 8, 22), vegMat('onion', { color: flc('#a8326e'), roughness: .3 })); ring.position.set(0, sightY, S.z); G.add(ring); const inner = new THREE.Mesh(new THREE.TorusGeometry(.011, .0016, 6, 22), vegMat('onionW', { color: flc('#f3e6f0') })); inner.position.set(0, sightY, S.z); G.add(inner); stalk(S.z, sightY - .018); }
+    return { sup: sup2 };
   }
 
   /* Family friendly for everyone: the game's owner turns it on for every player with a code (only the code's fingerprint
