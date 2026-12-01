@@ -200,29 +200,14 @@
   function edgeLit(m, col, k = 1, p = 2.6) { m.onBeforeCompile = sh => { sh.uniforms.uEdge = { value: flc(col).multiplyScalar(k) };
       sh.fragmentShader = 'uniform vec3 uEdge;\n' + sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ' + p.toFixed(1) + ');\n  gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
     m.customProgramCacheKey = () => 'edge' + col + k + p; return m; }
-  /* A surface of its own for a material, worked into its colour in the shader: o.dif changes sd (the colour) using vSP
-     (where on the gun, in metres), vSN (which way the face points), noise (sN, sF), a face's own flat coordinates (sUV)
-     and cells (sCell); o.emi is a glow added after the light (it may use what o.dif worked out); o.edge the edge light,
-     [colour, strength, power]. Full quality only: the fast look keeps its plain stand-in. */
-  const SURF_GLSL = `varying vec3 vSP;
-varying vec3 vSN;
-float sH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float sN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(sH(i), sH(i + vec3(1.0, 0.0, 0.0)), f.x), mix(sH(i + vec3(0.0, 1.0, 0.0)), sH(i + vec3(1.0, 1.0, 0.0)), f.x), f.y), mix(mix(sH(i + vec3(0.0, 0.0, 1.0)), sH(i + vec3(1.0, 0.0, 1.0)), f.x), mix(sH(i + vec3(0.0, 1.0, 1.0)), sH(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z); }
-float sF(vec3 p) { return sN(p) * .5 + sN(p * 2.03 + 1.7) * .3 + sN(p * 4.01 + 3.1) * .2; }
-vec2 sUV(float k) { vec3 a = abs(vSN); return (a.y > a.x && a.y > a.z ? vSP.zx : a.x > a.z ? vSP.zy : vSP.xy) * k; }
-float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(sH(vec3(i + g, 1.0)), sH(vec3(i + g, 7.0))); d = min(d, length(g + o - f)); } return d; }
-`;
-  function surfMat(m, o) { const e = o.edge ? flc(o.edge[0]).multiplyScalar(o.edge[1]) : null;
-    m.onBeforeCompile = sh => { if (e) sh.uniforms.uEdge = { value: e };
-      sh.vertexShader = 'varying vec3 vSP;\nvarying vec3 vSN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSP = position;\n  vSN = objectNormal;');
-      sh.fragmentShader = (e ? 'uniform vec3 uEdge;\n' : '') + SURF_GLSL + sh.fragmentShader
-        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec3 sd = diffuse;\n  ' + o.dif + '\n  vec4 diffuseColor = vec4( sd, opacity );')
-        .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', (o.emi ? 'outgoingLight += ' + o.emi + ';\n  ' : '') + (e ? 'outgoingLight += uEdge * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ' + o.edge[2].toFixed(2) + ');\n  ' : '') + 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );'); };
-    m.customProgramCacheKey = () => 'surf' + o.key; return m; }
-  /* The fast look's grain: the same surfaces painted into a small tile once (128 by 128, wrapping), laid on by the guns'
-     box UVs (rep tiles to the metre). fn(u, v, T) gives [colour, glow] at each point, sRGB 0..1 (glow may be null);
-     A tile with no glow anywhere gets no glow map. T has tileable noise (vn: value noise, periods p by q; fb: three octaves; cell: distance to the nearest of p by p
-     jittered points), h a hash, sm smoothstep, mix and hex. One texture lookup a pixel: cheap even on a slow machine. */
+  /* Paint, not texture (the owner's call, Dec 1): each material of a Mythic or Paragon line is a clean, glossy coat of one
+     rich colour (PAINT, by its key), reflecting the room; only the edge light stays. The fast look gets the same colour as
+     a shiny coat with no image on it. */
+  const PAINT = { vlobs: ['#2c1656', '#160830'], vlgm: ['#5a5078', '#100c1c'], vlsat: ['#221a38'], abch: ['#4a0a16', '#1c0206'], abir: ['#46323a'], ocgl: ['#0e3040', '#03141c'], ocal: ['#bfc7d1'], ocdk: ['#232a3a'],
+    gfir: ['#174a3a', '#04180f'], ecbk: ['#17110a', '#0c0602'], sfir: ['#5a3e2e'], sftp: null, rfgl: ['#1e1238', '#071824'], rfdk: ['#2a2240'], gbst: ['#8d8a83'], gbau: ['#ffc43a', '#4a3208'] };
+  function surfMat(m, o) { const P = PAINT[o.key]; if (P) m.color = flc(P[0]); if (P && P[1] && m.emissive) { m.emissive = flc(P[1]); m.emissiveIntensity = 1; }
+    if ('clearcoat' in m) { m.clearcoat = Math.max(m.clearcoat || 0, .9); m.clearcoatRoughness = .08; } m.roughness = Math.min(m.roughness, .3);
+    return o.edge ? edgeLit(m, o.edge[0], o.edge[1], o.edge[2]) : m; }
   /* How far out what a skin has built so far reaches round the bore, between z0 and z1: r(a) in direction a across the
      barrel (0 = right, a quarter turn = up). Things set round the muzzle (a halo, a star, a corona, a bait) stand clear of
      it instead of cutting through the muzzle's collar or the slide. */
@@ -230,19 +215,7 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
     for (const o0 of K.made) o0.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || o.geometry.type === 'CircleGeometry') return; m.multiplyMatrices(inv, o.matrixWorld); const pa = o.geometry.attributes.position;
       for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m); if (v.z < z0 || v.z > z1) continue; const dy = v.y - by, r = Math.hypot(v.x, dy), b = (Math.floor((Math.atan2(dy, v.x) / TAU + 1) * n)) % n; if (r > R[b]) R[b] = r; } });
     return a => { const b = (Math.floor(((a / TAU) % 1 + 1) * n)) % n; return Math.max(R[(b + n - 1) % n], R[b], R[(b + 1) % n]); }; }
-  const LOWT = {};
-  function lowSurf(key, rep, fn) { if (LOWT[key]) return LOWT[key];
-    const N = 128, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; }, cA = mk(), cB = mk(), gA = cA.getContext('2d'), gB = cB.getContext('2d'), A = gA.createImageData(N, N), B = gB.createImageData(N, N);
-    const h = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, wr = (a, p) => ((a % p) + p) % p;
-    const vn0 = (x, y, px, py, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), a = (i, j) => h(wr(xi + i, px), wr(yi + j, py), s); return lp(lp(a(0, 0), a(1, 0), ux), lp(a(0, 1), a(1, 1), ux), uy); };
-    const T = { h, vn: (u, v, p, q, s) => vn0(u * p, v * q, p, q, s), fb: (u, v, p, s) => vn0(u * p, v * p, p, p, s) * .5 + vn0(u * p * 2, v * p * 2, p * 2, p * 2, s + 1) * .3 + vn0(u * p * 4, v * p * 4, p * 4, p * 4, s + 2) * .2,
-      cell: (u, v, p) => { const x = u * p, y = v * p, xi = Math.floor(x), yi = Math.floor(y); let d = 9; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = wr(xi + i, p), cy = wr(yi + j, p); d = Math.min(d, Math.hypot(xi + i + h(cx, cy, 1) - x, yi + j + h(cx, cy, 7) - y)); } return d; },
-      sm: (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix: (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), hex: s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255), k: (c, f) => c.map(x => x * f), add: (a, b, f = 1) => a.map((x, i) => x + b[i] * f) };
-    let glow = false; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = fn(x / N, y / N, T), o = (y * N + x) * 4; if (r[1]) glow = true; for (let k = 0; k < 3; k++) { A.data[o + k] = cl(r[0][k], 0, 1) * 255; B.data[o + k] = r[1] ? cl(r[1][k], 0, 1) * 255 : 0; } A.data[o + 3] = B.data[o + 3] = 255; }
-    gA.putImageData(A, 0, 0); gB.putImageData(B, 0, 0);
-    const tx = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.encoding = THREE.sRGBEncoding; return t; };
-    return LOWT[key] = { map: tx(cA), emissiveMap: glow ? tx(cB) : null }; }
-  const lowMat = (key, rep, fn, o = {}) => { const t = lowSurf(key, rep, fn); return new THREE.MeshLambertMaterial(Object.assign({ color: 0xffffff, map: t.map }, t.emissiveMap ? { emissive: 0xffffff, emissiveMap: t.emissiveMap } : {}, o)); };   // (no glow drawn: no second lookup)
+  const lowMat = (key, rep, fn, o = {}) => { const P = PAINT[key] || ['#888888']; return new THREE.MeshPhongMaterial(Object.assign({ color: flc(P[0]), emissive: flc(P[1] || '#000000'), specular: flc('#5a5a5a'), shininess: 60 }, o)); };   // (a shiny coat of one colour: no image, no lookup)
   const vlObs = () => fmat('voidline', 'obs4' + (lowNow() ? 'L' : ''), () => lowNow() ? lowMat('vlobs', 8, (u, v, T) => { const n = T.fb(u, v, 4, 1), k = T.sm(.42, .85, n); return [T.k(T.mix(T.hex('#0e0a18'), T.hex('#3d1d70'), k), .75 + .5 * T.fb(u, v, 12, 3)), T.k(T.hex('#3a1475'), k * k * .7)]; }) : surfMat(fphys({ color: flc('#07050c'), roughness: .08, metalness: .3, clearcoat: 1, clearcoatRoughness: .03, emissive: flc('#2a1250'), emissiveIntensity: .3, ei: 1.5 }), { key: 'vlobs', edge: [VL.col, .3, 3.6],   // (violet smoke swirling in the depths of the obsidian)
     dif: 'float vw = sF(vSP * 11.0), n1 = sF(vSP * 26.0 + vec3(vw * 2.2, vw * 1.4, 0.0)); sd = sd * (.65 + .7 * n1) + vec3(.06, .012, .13) * smoothstep(.45, .82, n1);', emi: 'vec3(.24, .06, .46) * pow(smoothstep(.55, .88, n1), 2.0) * .32' }));
   const vlGm = () => fmat('voidline', 'gm3' + (lowNow() ? 'L' : ''), () => lowNow() ? lowMat('vlgm', 10, (u, v, T) => [T.k(T.hex('#4a4262'), .72 + .5 * T.vn(u, v, 6, 128, 2)), T.hex('#120e1e')]) : surfMat(fstd({ color: flc('#2e2844'), metalness: .86, roughness: .26, ei: 1.6 }), { key: 'vlgm', dif: 'sd *= .78 + .42 * sN(vec3(sUV(1.0).y * 1500.0, sUV(1.0).y * 40.0, sUV(1.0).x * 22.0));' }));
