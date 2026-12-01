@@ -135,16 +135,16 @@
       g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 14 * u, ly + 18 * u, cw - 28 * u, 7 * u); g.fillStyle = fl > 0 ? GOLD : lvCol(L.l); g.fillRect(x + 14 * u, ly + 18 * u, (cw - 28 * u) * L.into / L.need, 7 * u);
       tx(g, `${L.into} / ${L.need} XP`, x + cw - 14 * u, ly + 37 * u, 10 * u, DIM, 'right', 800); }
     // the season pass, its rewards, the challenges
-    { const S = seasonNow(), x = panel(2, `SEASON ${S.n} PASS`, GOLD), px = lp(R.pass.xp0, R.pass.xp1, e), tier = Math.min(PASS_TIERS, Math.floor(px / PASS_XP)), into = tier >= PASS_TIERS ? PASS_XP : px % PASS_XP;
-      tx(g, 'TIER ' + tier, x + cw - 14 * u, y0 + 20 * u, 12 * u, BONE, 'right', 900); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 14 * u, y0 + 38 * u, cw - 28 * u, 7 * u); g.fillStyle = GOLD; g.fillRect(x + 14 * u, y0 + 38 * u, (cw - 28 * u) * into / PASS_XP, 7 * u);
-      tx(g, tier >= PASS_TIERS ? 'COMPLETE' : `${Math.round(into)} / ${PASS_XP} XP TO TIER ${tier + 1}`, x + cw - 14 * u, y0 + 56 * u, 10 * u, DIM, 'right', 800);
-      let y = y0 + 72 * u; const got = R.got.filter(q => q.tier <= tier || e >= 1);
+    { const S = seasonNow(), x = panel(2, 'CHALLENGES', GOLD), px = lp(R.pass.xp0, R.pass.xp1, e), tier = Math.min(PASS_TIERS, Math.floor(px / PASS_XP)), into = tier >= PASS_TIERS ? PASS_XP : px % PASS_XP;
+      if (false) { g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + 14 * u, y0 + 38 * u, cw - 28 * u, 7 * u); g.fillStyle = GOLD; g.fillRect(x + 14 * u, y0 + 38 * u, (cw - 28 * u) * into / PASS_XP, 7 * u);
+      tx(g, tier >= PASS_TIERS ? 'COMPLETE' : `${Math.round(into)} / ${PASS_XP} XP TO TIER ${tier + 1}`, x + cw - 14 * u, y0 + 56 * u, 10 * u, DIM, 'right', 800); }   // (the pass bar is gone)
+      let y = y0 + 38 * u; const got = R.got.filter(q => q.tier <= tier || e >= 1);
       if (R.got.length) { tx(g, 'UNLOCKED', x + 14 * u, y + 6 * u, 10 * u, GOLD, 'left', 900); y += 16 * u; const n = Math.min(R.got.length, 4), tw = (cw - 28 * u - (n - 1) * 6 * u) / n, th = Math.min(74 * u, (y1 - y) * .42);
         R.got.slice(0, n).forEach((q, i) => { const on = got.includes(q); g.save(); g.globalAlpha = on ? 1 : .25; rewardTile(g, q.rw, x + 14 * u + i * (tw + 6 * u), y, tw, th, u, on ? 'got' : 'far'); g.restore(); }); y += th + 6 * u;
-        if (R.got.length > n) { tx(g, `+ ${R.got.length - n} more, on the PASS page`, x + 14 * u, y + 6 * u, 10 * u, DIM, 'left', 800); y += 16 * u; } y += 4 * u; }
+        if (R.got.length > n) { tx(g, `+ ${R.got.length - n} more, in your locker`, x + 14 * u, y + 6 * u, 10 * u, DIM, 'left', 800); y += 16 * u; } y += 4 * u; }
       const mv = R.ch.moved; if (mv.length && y + 44 * u < y1) { tx(g, 'CHALLENGES', x + 14 * u, y + 6 * u, 10 * u, DIM, 'left', 900); y += 16 * u; const rh = cl((y1 - 10 * u - y) / Math.min(mv.length, 4) - 5 * u, 24 * u, 40 * u), n = Math.max(0, Math.floor((y1 - 6 * u - y) / (rh + 5 * u)));
         mv.slice().sort((a, b) => (b.at >= b.n) - (a.at >= a.n)).slice(0, n).forEach((c, i) => challengeRow(g, c, x + 10 * u, y + i * (rh + 5 * u), cw - 20 * u, rh, u, lp(c.from, c.at, e))); }
-      else if (!R.got.length && !mv.length) para(g, 'Challenges and pass rewards are on the PASS page.', x + 14 * u, y + 14 * u, cw - 28 * u, 11 * u, DIM); }
+      else if (!R.got.length && !mv.length) para(g, 'New challenges every day.', x + 14 * u, y + 14 * u, cw - 28 * u, 11 * u, DIM); }
     const bw = Math.min(210 * u, (W - 60 * u) / 3 - 10 * u), by = V.y1 - bh - 12 * u;
     btn(g, 640 - bw * 1.5 - 10 * u, by, bw, bh, M.fromQueue ? 'FIND ANOTHER' : M.online ? 'BACK TO THE ROOM' : 'PLAY AGAIN', () => { if (M.fromQueue) { const n = M.fromQueue; toMenu(); queueStart(n); } else if (M.online) { toMenu(); openParty(); } else play(soloOpts()); }, { on: true, fill: FOE, px: 16 * u });
     btn(g, 640 - bw / 2, by, bw, bh, 'SCOREBOARD', overNext, { px: 16 * u }); btn(g, 640 + bw / 2 + 10 * u, by, bw, bh, 'MENU', toMenu, { px: 16 * u });
