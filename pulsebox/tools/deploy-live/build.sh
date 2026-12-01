@@ -71,6 +71,7 @@ open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
 python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips up top, slim cards, fewer rows and no repeats
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
+python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
 REV=$REV DP=$DP PPG2=$PPG2 python3 - <<'EOF'

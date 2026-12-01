@@ -244,17 +244,21 @@
     const vent = L => { const key = 'vent' + Math.round(L * 1000); if (!GMAT[key]) { const t = gunTex().holes.clone(); t.needsUpdate = true; t.repeat.set(4, Math.max(2, Math.round(L / .024))); GMAT[key] = new THREE.MeshStandardMaterial({ color: '#ffffff', map: t, bumpMap: t, bumpScale: BUMP * 2, metalness: .7, roughness: .4, envMap: X && X.env, envMapIntensity: .8 }); GMAT[key].userData.keepUV = true; GMAT[key].userData.gk = key; } return GMAT[key]; };
     const group = (x, y, z, rx = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = rx; g.userData.p0 = g.position.clone(); G.add(g); return g; };
     // sights and gadgets
+    const SIGHTS = [];   // (where the sights are, for family friendly mode's own)
     const holo = (z, y) => {   // a window sight: hooded frame, glass, a ring reticle
+      SIGHTS.push({ t: 'ring', z: z - .018 });
       rbox(.034, .012, .056, m.dark, 0, y + .006, z, .003); frame(.038, .042, y + .033, .0036, z - .024, z + .02, m.dark);
       box(.03, .031, .0012, m.glass, 0, y + .033, z - .02); add(new THREE.TorusGeometry(.0046, .0007, 6, 20), m.red, 0, y + .033, z - .018); add(new THREE.SphereGeometry(.0009, 6, 6), m.red, 0, y + .033, z - .018);
       vtube(.005, y + .056, y + .062, m.poly, 0, z + .01); rbox(.006, .012, .016, m.poly, .021, y + .03, z + .012, .002);
     };
     const prism = (z, y, long) => {   // a boxy magnified sight you look straight through
+      SIGHTS.push({ t: 'ring', z });
       const L = long ? .1 : .07; rbox(.03, .012, L * .7, m.dark, 0, y + .006, z, .003); frame(.044, .052, y + .036, .005, z - L / 2, z + L / 2, m.dark); for (const dz of [-L / 2 + .004, L / 2 - .004]) box(.033, .036, .0012, m.glass, 0, y + .034, z + dz);
       add(new THREE.SphereGeometry(.0011, 8, 6), m.red, 0, y + .034, z - L / 2 + .008); for (const [w2, h2, dx, dy] of [[.006, .0008, -.006, 0], [.006, .0008, .006, 0], [.0008, .006, 0, -.006]]) box(w2, h2, .0005, m.red, dx, y + .034 + dy, z - L / 2 + .008);
       vtube(.008, y + .061, y + .07, m.acc, 0, z); rbox(.01, .014, .02, m.acc, .0245, y + .034, z, .003);
     };
     const scope = (z0, z1, y, r, bell) => {   // a tube scope: flared bells at both ends, turrets, mounting rings, coated lenses
+      SIGHTS.push({ t: 'scope', z0, z1, y, r });
       lathe([[z0, bell * .86], [z0, bell], [z0 + .045, bell], [z0 + .1, r], [z1 - .075, r], [z1 - .03, r * 1.28], [z1, r * 1.28], [z1, r * 1.1]], m.metal, y, 0, 24);
       disc(bell * .88, 0, y, z0 + .004, m.lens); disc(r * 1.12, 0, y, z1 - .004, m.lens, true); ring(bell * 1.005, .0028, z0 + .012, m.glow, y); ring(r * 1.3, .003, z1 - .012, m.rubber, y);
       const zt = lp(z0, z1, .52); vtube(.013, y + r, y + r + .028, m.acc, 0, zt); vtube(.0145, y + r + .028, y + r + .034, m.dark, 0, zt); add(new THREE.CylinderGeometry(.013, .013, .026, 14), m.acc, r + .013, y, zt, 0, 0, Math.PI / 2);
@@ -293,7 +297,7 @@
       for (let i = 0; i < 6; i++) box(.0312, .024, .0026, m.dark, 0, .033, .032 - i * .0068, 0, 0, 0); for (let i = 0; i < 4; i++) box(.0312, .018, .0026, m.dark, 0, .036, -.157 - i * .0068);
       rbox(.014, .003, .036, m.hole, .004, .0532, -.045, .001); rbox(.012, .0025, .09, m.dark, 0, .054, -.12, .001);
       ACC = 1; rbox(.005, .008, .008, m.dark, 0, .058, -.19, .0015); add(new THREE.SphereGeometry(.0018, 6, 6), m.tritium, 0, .0595, -.1858);
-      if (o.rdot) { rbox(.024, .008, .036, m.dark, 0, .0565, -.008, .003); frame(.028, .026, .072, .0032, -.026, .006, m.dark); box(.02, .016, .001, m.glass, 0, .0715, -.02); add(new THREE.SphereGeometry(.0009, 6, 6), m.red, 0, .0715, -.019); }
+      if (o.rdot) { SIGHTS.push({ t: 'ring', z: -.008 }); rbox(.024, .008, .036, m.dark, 0, .0565, -.008, .003); frame(.028, .026, .072, .0032, -.026, .006, m.dark); box(.02, .016, .001, m.glass, 0, .0715, -.02); add(new THREE.SphereGeometry(.0009, 6, 6), m.red, 0, .0715, -.019); }
       else { rbox(.021, .009, .008, m.dark, 0, .058, .03, .0015); for (const sx of [-.0058, .0058]) add(new THREE.SphereGeometry(.0018, 6, 6), m.tritium, sx, .059, .0343); }
       ACC = 0;
       if (o.cuts) { for (let i = 0; i < 3; i++) rbox(.012, .004, .022, m.hole, 0, .0535, -.07 - i * .032, .001); for (const sx of [-1, 1]) rbox(.0012, .004, .16, m.glow, sx * .0152, .041, -.09, .0004); }
@@ -558,7 +562,7 @@
     bake(G, cast);
     if (parts.mag) { G.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(parts.mag); parts.mag.userData.bot = bb.min.y - parts.mag.position.y; parts.mag.userData.hw = (bb.max.x - bb.min.x) / 2; }
     if (parts.bolt && A.fam === 'long' && !parts.boltL) parts.bolt.userData.grab = A.sideHandle ? [-(A.hw || .022) - .012, .032, -.006, .058] : [0, (A.top || .06) + .003, (A.rb || .1), (A.hw || .022) + .054];
-    if (CFG.family) vegify(G, k, parts, bore, grip);   // (family friendly: fruit and vegetables)
+    if (famOn()) vegify(G, k, parts, bore, grip, SIGHTS, sight);   // (family friendly: fruit and vegetables)
     G.userData.len = len; G.userData.port = port; G.userData.sight = sight; G.userData.parts = parts; G.userData.k = k; G.userData.grip = grip; G.userData.sup = sup; G.userData.pistolHold = pistolHold; G.userData.vgrip = vgrip; G.userData.angled = angled; G.userData.line = line; G.userData.bore = bore;
     if (opts.flash) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.starT, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(.4); sp.position.set(0, bore ? bore.y : .03, -len - .06); sp.visible = false; G.add(sp); G.userData.flash = sp; }
     return G;

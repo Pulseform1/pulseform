@@ -424,14 +424,14 @@
     if (f.alive && U.deadArms) { U.deadArms = false; U.gk = ''; }   // (back on their feet: the arms take the gun again)
     if ((U.gk !== fk || U.gsk !== fsk) && !U.deadArms) {   // a gun once built for this fighter is kept, outline and all: switching back to it costs nothing
       U.gsk = fsk; while (U.gunHold.children.length) U.gunHold.remove(U.gunHold.children[0]);
-      const GC = U.gunCache || (U.gunCache = new Map()), gkey = fk + '|' + fsk + (CFG.family ? 'F' : ''); let gm = GC.get(gkey);
+      const GC = U.gunCache || (U.gunCache = new Map()), gkey = fk + '|' + fsk + (famOn() ? 'F' : ''); let gm = GC.get(gkey);
       if (!gm) { gm = gunModel(fk, { cast: false, flash: true, skin: fsk }); gm.scale.setScalar(GUN3P); gm.userData.cachedGun = true; gunRear(gm); GC.set(gkey, gm); if (GC.size > 6) GC.delete(GC.keys().next().value); }
       else { GC.delete(gkey); GC.set(gkey, gm); gm.traverse(o => { if (o.userData.isOL) o.visible = !!U.olOn; }); }
       U.gunHold.add(gm); U.gk = fk; U.flash = gm.userData.flash; U.pose(gm.userData); }
     // and the guns in its other slots are built ahead, one gun a frame across the whole field, so a swap or a buy never builds one mid-fight
     if (agentWarmT !== X.t && f.guns) for (const sl of [1, 2, 3]) { const k = f.guns[sl]; if (!k || !GUNS[k]) continue; const sk2 = skinFor(f, k) || '', GC = U.gunCache || (U.gunCache = new Map());
-      if (GC.has(k + '|' + sk2 + (CFG.family ? 'F' : ''))) continue; agentWarmT = X.t; const g2 = gunModel(k, { cast: false, flash: true, skin: sk2 }); g2.scale.setScalar(GUN3P); g2.userData.cachedGun = true; gunRear(g2);
-      g2.traverse(o => { if (o.isMesh && o.geometry && !(o.material && o.material.transparent)) olNormals(o.geometry); }); GC.set(k + '|' + sk2 + (CFG.family ? 'F' : ''), g2); if (GC.size > 6) GC.delete(GC.keys().next().value); break; }
+      if (GC.has(k + '|' + sk2 + (famOn() ? 'F' : ''))) continue; agentWarmT = X.t; const g2 = gunModel(k, { cast: false, flash: true, skin: sk2 }); g2.scale.setScalar(GUN3P); g2.userData.cachedGun = true; gunRear(g2);
+      g2.traverse(o => { if (o.isMesh && o.geometry && !(o.material && o.material.transparent)) olNormals(o.geometry); }); GC.set(k + '|' + sk2 + (famOn() ? 'F' : ''), g2); if (GC.size > 6) GC.delete(GC.keys().next().value); break; }
     A.visible = !M || duelOk(viewer(), f); A.position.set(ipos(f, 'x'), ipos(f, 'y'), ipos(f, 'z')); A.rotation.y = f.yaw;   // (a Duel Field hides those in it from everyone else, and everyone else from them)
     { const P = M ? me() : null, foeSide = !!P && f.team !== P.team, op = f.cloak > 0 && f.alive ? (foeSide ? .07 : .35) : 1; U.cop = lp(U.cop == null ? 1 : U.cop, op, Math.min(1, dt * 10));
       // the fade goes on this fighter's own copies of its materials (everyone playing the same operative shares the
