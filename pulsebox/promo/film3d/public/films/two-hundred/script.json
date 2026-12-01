@@ -1,0 +1,175 @@
+{
+ "title": "two-hundred",
+ "voices": {
+  "N": {
+   "engine": "dia",
+   "prompt": "narrator-dia.wav",
+   "level": -22,
+   "takes": 1,
+   "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "shot": "hook",
+   "text": "This ice cream truck is going two hundred miles an hour. And Jay is hanging off the back.",
+   "cap": "This *ice cream truck* is going *200 miles an hour.* And Jay is *hanging off the back.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 6.54,
+   "dia": "This ice cream truck is going two hundred miles an hour. And Jay is hanging off the back. Back."
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "shot": "street",
+   "text": "Ten minutes ago, it was parked on his street, playing that song.",
+   "cap": "Ten minutes ago, it was parked on his street, playing *that song.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Ten minutes ago, it was parked on his street, playing that song. Song."
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "shot": "street",
+   "text": "Jay ran out with his last five dollars, and the truck took off.",
+   "cap": "Jay ran out with his *last five dollars*... and the truck *took off.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.89,
+   "dia": "Jay ran out with his last five dollars, and the truck took off. Off."
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "shot": "street",
+   "text": "So he grabbed the back. And the driver hit the gas.",
+   "cap": "So he *grabbed the back.* And the driver *hit the gas.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.23,
+   "dia": "So he grabbed the back. And the driver hit the gas. Gas."
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "shot": "chase",
+   "text": "Through the city. Past the cops. Through a red light that turned green just in time.",
+   "cap": "Through the *city.* Past the *cops.* Through a red light that turned *green just in time.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.88,
+   "dia": "Through the city. Past the cops. Through a red light that turned green just in time. Time."
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "shot": "chase",
+   "text": "Who drives an ice cream truck like this?",
+   "cap": "Who drives an ice cream truck *like this?*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.24,
+   "dia": "Who drives an ice cream truck like this? This."
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "shot": "stop",
+   "text": "Then it stopped. The window slid open. It was his grandma.",
+   "cap": "Then it *stopped.* The window slid open. It was his *grandma.*",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.23,
+   "dia": "Then it stopped. The window slid open. It was his grandma. Grandma."
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "shot": "stop",
+   "text": "She handed him a rocket pop and said: you were slow today.",
+   "cap": "She handed him a *rocket pop* and said: you were *slow today.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "She handed him a rocket pop and said: you were slow today. Today."
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "shot": "twist",
+   "text": "Same time tomorrow? Faster.",
+   "cap": "*Same time tomorrow?* *Faster.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.92,
+   "dia": "Same time tomorrow? Faster. Faster."
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "shot": "twist",
+   "text": "Would you hold on? Comment it.",
+   "cap": "Would *you* hold on? *Comment it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "WOULD YOU HOLD ON?",
+   "fx": "",
+   "dur": 2.58,
+   "dia": "Would you hold on? Comment it. It."
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "shot": "cta",
+   "text": "Getaway Heat is one of tons of free games on Pulsebox. Racing, driving, puzzles, sports.",
+   "cap": "*Getaway Heat* is one of *tons of free games* on Pulsebox. Racing, driving, puzzles, sports.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.55,
+   "dia": "Getaway Heat is one of tons of free games on Pulsebox. Racing, driving, puzzles, sports. Sports."
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}

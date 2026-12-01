@@ -1,0 +1,201 @@
+{
+ "title": "except-me",
+ "voices": {
+  "J": {
+   "engine": "dia",
+   "prompt": "jay-dia.wav",
+   "promptText": "[S1] Dude, this game gets me every single time. (laughs) Okay. One more level.",
+   "level": -21,
+   "takes": 1
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "j01",
+   "who": "J",
+   "shot": "town",
+   "text": "In this town, everyone sucks at video games.",
+   "cap": "In this town, *everyone* sucks at video games.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.24,
+   "dia": "In this town, everyone sucks at video games. Games."
+  },
+  {
+   "id": "j02",
+   "who": "J",
+   "shot": "me",
+   "text": "Except for me.",
+   "cap": "*Except for me.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 1.59,
+   "dia": "Except for me. Me."
+  },
+  {
+   "id": "j03",
+   "who": "J",
+   "shot": "fails",
+   "text": "My neighbor rage quit Block Blast. Twice. In one minute.",
+   "cap": "My neighbor *rage quit* Block Blast. *Twice.* In *one minute.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.9,
+   "dia": "My neighbor rage quit Block Blast. Twice. In one minute. Minute."
+  },
+  {
+   "id": "j04",
+   "who": "J",
+   "shot": "fails",
+   "text": "My uncle thinks the controller is a TV remote.",
+   "cap": "My uncle thinks the controller is a *TV remote.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.57,
+   "dia": "My uncle thinks the controller is a TV remote. Remote."
+  },
+  {
+   "id": "j05",
+   "who": "J",
+   "shot": "fails",
+   "text": "And Maya jumps in real life when her car jumps.",
+   "cap": "And Maya *jumps in real life* when her car jumps.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.9,
+   "dia": "And Maya jumps in real life when her car jumps. Jumps."
+  },
+  {
+   "id": "j06",
+   "who": "J",
+   "shot": "grind",
+   "text": "Me? I've been grinding Pulsebox.",
+   "cap": "Me? I've been *grinding Pulsebox.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.25,
+   "dia": "Me? I've been grinding Pulsebox. Pulsebox."
+  },
+  {
+   "id": "j07",
+   "who": "J",
+   "shot": "bars",
+   "text": "Hyperlane, I don't brake, I just drift.",
+   "cap": "*Hyperlane,* I don't brake, I just *drift.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.91,
+   "dia": "Hyperlane, I don't brake, I just drift. Drift."
+  },
+  {
+   "id": "j08",
+   "who": "J",
+   "shot": "bars",
+   "text": "Block Blast, three lines, that's a gift.",
+   "cap": "*Block Blast,* three lines, that's a *gift.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 2.91,
+   "dia": "Block Blast, three lines, that's a gift. Gift."
+  },
+  {
+   "id": "j09",
+   "who": "J",
+   "shot": "bars",
+   "text": "Flop Hoops, top of the jump, nothing but net.",
+   "cap": "*Flop Hoops,* top of the jump, *nothing but net.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.57,
+   "dia": "Flop Hoops, top of the jump, nothing but net. Net."
+  },
+  {
+   "id": "j10",
+   "who": "J",
+   "shot": "bars",
+   "text": "Key Rush, a hundred words, and I'm not sweating yet.",
+   "cap": "*Key Rush,* a hundred words, and I'm *not sweating yet.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.9,
+   "dia": "Key Rush, a hundred words, and I'm not sweating yet. Yet."
+  },
+  {
+   "id": "j11",
+   "who": "J",
+   "shot": "prove",
+   "text": "So if you think you're better than me... prove it.",
+   "cap": "So if you think you're better than me... *prove it.*",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 3.9,
+   "dia": "So if you think you're better than me... prove it. It."
+  },
+  {
+   "id": "e01",
+   "who": "J",
+   "shot": "prove",
+   "text": "Drop your best game in the comments. I'll wait.",
+   "cap": "Drop your *best game* in the comments. *I'll wait.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "THINK YOU'RE BETTER?",
+   "fx": "",
+   "dur": 3.57,
+   "dia": "Drop your best game in the comments. I'll wait. Wait."
+  },
+  {
+   "id": "n90",
+   "who": "J",
+   "shot": "cta",
+   "text": "Pulsebox is one of tons of free games on Pulsebox. Racing, puzzles, sports, horror.",
+   "cap": "*Pulsebox* is one of *tons of free games* on Pulsebox. Racing, puzzles, sports, horror.",
+   "gap": 0.8,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 5.22,
+   "dia": "Pulsebox is one of tons of free games on Pulsebox. Racing, puzzles, sports, horror. Horror."
+  },
+  {
+   "id": "n91",
+   "who": "J",
+   "shot": "cta",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "fx": "",
+   "dur": 4.56,
+   "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
+  }
+ ]
+}
