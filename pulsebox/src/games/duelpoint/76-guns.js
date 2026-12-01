@@ -577,7 +577,7 @@
   // store or the locker never freezes; the rest fill in over the next few frames, and most are made ahead of time anyway)
   const ICONB = { f: -1, n: 0 };
   function gunIcon(k, skin, ahead) {
-    const ik = skin ? k + '|' + skin : k; if (ICON[ik] !== undefined) return ICON[ik];
+    const ik = (skin ? k + '|' + skin : k) + (famOn() ? '|F' : ''); if (ICON[ik] !== undefined) return ICON[ik];
     if (!X || !ready) return null;
     const fr = X.frameN || 0; if (ICONB.f !== fr) { ICONB.f = fr; ICONB.n = 0; } if (ICONB.n >= 1 && !ahead) return null; ICONB.n++;
     try {

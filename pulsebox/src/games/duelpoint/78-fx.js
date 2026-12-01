@@ -405,7 +405,7 @@
     // floor copies are built by then) and again just before it goes live (after the last buys). A material seen for the first
     // time mid-fight (a gun or skin someone switched to, a floor gun, a sprite) would otherwise compile on the spot and hitch.
     if (M && M.phase === 'buy' && M.mode !== 'range') { const el = BUY_T - M.t, st = M.t < 3 ? 2 : el > 1.5 ? 1 : 0, wk = M.round + ':' + st; if (st && X.warmK !== wk) { X.warmK = wk; warmRound(); } }
-    if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk; if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
+    if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk + (famOn() ? 'F' : ''); if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
     for (const d of L) {
       seen.add(d.id); let o = X.lootObjs.get(d.id);
       if (!o) { const pk = d.k + '|' + (d.sk || '') + (famOn() ? 'F' : ''); let pr = X.lootProto.get(pk); if (!pr) { pr = gunModel(d.k, { skin: d.sk || '' }); X.lootProto.set(pk, pr); }   // (in the skin it was dropped in)

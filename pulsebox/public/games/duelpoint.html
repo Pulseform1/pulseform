@@ -6255,7 +6255,7 @@ const GAME = {
   // store or the locker never freezes; the rest fill in over the next few frames, and most are made ahead of time anyway)
   const ICONB = { f: -1, n: 0 };
   function gunIcon(k, skin, ahead) {
-    const ik = skin ? k + '|' + skin : k; if (ICON[ik] !== undefined) return ICON[ik];
+    const ik = (skin ? k + '|' + skin : k) + (famOn() ? '|F' : ''); if (ICON[ik] !== undefined) return ICON[ik];
     if (!X || !ready) return null;
     const fr = X.frameN || 0; if (ICONB.f !== fr) { ICONB.f = fr; ICONB.n = 0; } if (ICONB.n >= 1 && !ahead) return null; ICONB.n++;
     try {
@@ -9803,7 +9803,7 @@ const GAME = {
     // floor copies are built by then) and again just before it goes live (after the last buys). A material seen for the first
     // time mid-fight (a gun or skin someone switched to, a floor gun, a sprite) would otherwise compile on the spot and hitch.
     if (M && M.phase === 'buy' && M.mode !== 'range') { const el = BUY_T - M.t, st = M.t < 3 ? 2 : el > 1.5 ? 1 : 0, wk = M.round + ':' + st; if (st && X.warmK !== wk) { X.warmK = wk; warmRound(); } }
-    if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk; if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
+    if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk + (famOn() ? 'F' : ''); if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
     for (const d of L) {
       seen.add(d.id); let o = X.lootObjs.get(d.id);
       if (!o) { const pk = d.k + '|' + (d.sk || '') + (famOn() ? 'F' : ''); let pr = X.lootProto.get(pk); if (!pr) { pr = gunModel(d.k, { skin: d.sk || '' }); X.lootProto.set(pk, pr); }   // (in the skin it was dropped in)
@@ -14170,7 +14170,7 @@ const GAME = {
   function renderGunShow(dt) {
     const id = SH.reveal ? SH.reveal.id : SH.show || (UI.panel === 'locker' && SH.lview === 'gun' ? (SH.lsel || STATS.equip[SH.locker] || 'std:' + SH.locker) : null); if (!id) return false;   // (the locker's loadout grid has no gun turning behind it)
     const S = gunShowScene(), sk = skinOfId(id), k = sk ? sk.k : id.split(':')[1];
-    if (S.key !== id) { if (S.pivot) { S.scene.remove(S.pivot); disposeGun(S.model); } S.model = gunModel(k, { skin: sk ? id : null }); S.pivot = new THREE.Group(); S.pivot.add(S.model); S.scene.add(S.pivot); S.key = id; S.model.userData.kitAnims = null; S.fake = null;
+    if (S.key !== id + (famOn() ? '|F' : '')) { if (S.pivot) { S.scene.remove(S.pivot); disposeGun(S.model); } S.model = gunModel(k, { skin: sk ? id : null }); S.pivot = new THREE.Group(); S.pivot.add(S.model); S.scene.add(S.pivot); S.key = id + (famOn() ? "|F" : ""); S.model.userData.kitAnims = null; S.fake = null;
       const bb = new THREE.Box3().setFromObject(S.model), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); S.model.position.copy(c).negate(); S.size = Math.max(sz.z, sz.y * 2.2, .25); S.t0 = performance.now();
       if (!SH.demo || SH.demo.id !== id) SH.demo = sk && sk.L.rl && k !== 'knife' && !SH.reveal ? { id, t0: performance.now() + 1100 } : null; }   // a skin with a reload effect plays it once, soon after it opens
     const rv = SH.reveal, rt = rv ? (performance.now() - rv.t0) / 1000 : 9, spinRate = rv ? .5 + 7 * Math.max(0, 1 - rt / 1.6) : .55;

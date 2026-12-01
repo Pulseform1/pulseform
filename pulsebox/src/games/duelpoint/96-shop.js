@@ -18,7 +18,7 @@
   function renderGunShow(dt) {
     const id = SH.reveal ? SH.reveal.id : SH.show || (UI.panel === 'locker' && SH.lview === 'gun' ? (SH.lsel || STATS.equip[SH.locker] || 'std:' + SH.locker) : null); if (!id) return false;   // (the locker's loadout grid has no gun turning behind it)
     const S = gunShowScene(), sk = skinOfId(id), k = sk ? sk.k : id.split(':')[1];
-    if (S.key !== id) { if (S.pivot) { S.scene.remove(S.pivot); disposeGun(S.model); } S.model = gunModel(k, { skin: sk ? id : null }); S.pivot = new THREE.Group(); S.pivot.add(S.model); S.scene.add(S.pivot); S.key = id; S.model.userData.kitAnims = null; S.fake = null;
+    if (S.key !== id + (famOn() ? '|F' : '')) { if (S.pivot) { S.scene.remove(S.pivot); disposeGun(S.model); } S.model = gunModel(k, { skin: sk ? id : null }); S.pivot = new THREE.Group(); S.pivot.add(S.model); S.scene.add(S.pivot); S.key = id + (famOn() ? "|F" : ""); S.model.userData.kitAnims = null; S.fake = null;
       const bb = new THREE.Box3().setFromObject(S.model), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()); S.model.position.copy(c).negate(); S.size = Math.max(sz.z, sz.y * 2.2, .25); S.t0 = performance.now();
       if (!SH.demo || SH.demo.id !== id) SH.demo = sk && sk.L.rl && k !== 'knife' && !SH.reveal ? { id, t0: performance.now() + 1100 } : null; }   // a skin with a reload effect plays it once, soon after it opens
     const rv = SH.reveal, rt = rv ? (performance.now() - rv.t0) / 1000 : 9, spinRate = rv ? .5 + 7 * Math.max(0, 1 - rt / 1.6) : .55;
