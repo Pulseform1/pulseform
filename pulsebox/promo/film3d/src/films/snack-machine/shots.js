@@ -72,7 +72,7 @@ export function makeShots(renderer, tl) {
     },
     "find"(lt, s, t) {   // Jay walks up the hallway; it was not there yesterday
       C.update(t); reset(); flood(0, t); swimmers(t, 0); J.root.visible = true; screen(t, "", "TYPE ANYTHING"); const k = clamp(lt / (s.dur - 0.5));
-      jayAt(t, V(lerp(8, TYPE_AT.x - 0.8, ease(k)), 0, HZ + 0.2), Math.PI / 2, k < 1 ? "walk" : "up", t * 5); aim(C.camera, V(MX - 0.8, 1.4, -1.95), V(J.root.position.x, 1.2, HZ), 50); hand(C.camera, 0.004, t);
+      jayAt(t, V(lerp(9, MX - 1.0, ease(k)), 0, HZ + 0.25), Math.PI / 2, k < 1 ? "walk" : "up", t * 5); aim(C.camera, V(J.root.position.x - 2.6, 1.7, -2.2), V(MX, 1.1, -3.4), 48); hand(C.camera, 0.004, t);
       return { set: C, fx: { vignette: 0.45 }, state: { slams: [{ text: "NOT THERE YESTERDAY", t: wordT("n01", /^not$/i), color: "#ffe14a", y: 520, px: 90 }] } };
     },
     "wish"(lt, s, t) {   // ONE DOLLAR -> a hundred; PIZZA -> a pizza; INFINITE SNACKS
@@ -97,7 +97,7 @@ export function makeShots(renderer, tl) {
     "stop"(lt, s, t) {   // he wades through the chips and types STOP
       C.update(t); reset(); flood(1.35, t, 0); swimmers(t, 1.35); const tS = wordT("n08", /^stop/i) - s.t0; screen(t, lt > tS - 0.5 ? typed("STOP", tS - 0.5, lt, 0.12) : "", "TYPE ANYTHING");
       const k = clamp(lt / (tS - 0.6)); J.root.visible = true; const wp = V(lerp(MX - 2.6, TYPE_AT.x, ease(k)), 0, lerp(-2.3, TYPE_AT.z, ease(k))); jayAt(t, wp, k < 1 ? Math.PI / 2 : TYPE_YAW, k < 1 ? "walk" : "type", t * 3);
-      aim(C.camera, V(MX - 2.0, 1.6, -1.85), V(MX + 0.1, 1.1, -3.2), 54); hand(C.camera, 0.004, t);
+      aim(C.camera, V(MX - 2.0, 2.1, -1.85), V(MX + 0.1, 1.3, -3.2), 54); hand(C.camera, 0.004, t);
       return { set: C, fx: { vignette: 0.45 }, state: { draw: (g) => { if (lt > tS - 0.5) readout(g, typed("STOP", tS - 0.5, lt, 0.12), "TYPE ANYTHING"); } } };
     },
     "twist"(lt, s, t) {   // OUT OF SNACKS; the machine stands up and walks away down the hall
@@ -105,7 +105,7 @@ export function makeShots(renderer, tl) {
       const tu = wordT("n09", /^stood/i) - s.t0, tw = wordT("n09", /^walked/i) - s.t0, up = ease(clamp((lt - tu) / 0.8)), walk = clamp((lt - tw) / 3.5);
       legs.forEach((l, i) => { l.visible = up > 0; l.position.y = up * 0.8; l.rotation.x = walk > 0 ? Math.sin(t * 6 + i * Math.PI) * 0.5 : 0; }); body.position.y = up * 0.8 + (walk > 0 ? Math.abs(Math.sin(t * 6)) * 0.05 : 0);
       M.rotation.y = lerp(0, -Math.PI / 2, ease(clamp((lt - tw) / 0.6))); M.position.set(MX - walk * 9, 0, lerp(-3.7, HZ, ease(clamp((lt - tw) / 0.6)))); body.rotation.z = walk > 0 ? Math.sin(t * 6) * 0.06 : 0;
-      if (lt < tw) aim(C.camera, V(MX - 1.8, 1.5, -1.85), V(MX, lerp(1.1, 1.6, up), -3.6), 56); else aim(C.camera, V(MX + 0.3, 2.5, -2.1), V(M.position.x, 1.5, HZ), 52);
+      if (lt < tw) aim(C.camera, V(MX - 1.9, 2.15, -1.85), V(MX, lerp(1.35, 1.75, up), -3.6), 56); else aim(C.camera, V(MX + 0.3, 2.5, -2.1), V(M.position.x, 1.5, HZ), 52);
       hand(C.camera, 0.004, t);
       return { set: C, fx: { vignette: 0.45 }, state: { draw: (g) => { if (lt < tu) readout(g, "OUT OF SNACKS", ":("); }, slams: [{ text: "IT WALKED AWAY.", t: s.t0 + tw + 0.3, until: s.t0 + s.L("e01") - 0.2, color: "#ffe14a", y: 520, px: 110 }] } };
     },
