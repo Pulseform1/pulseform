@@ -13329,7 +13329,7 @@ const GAME = {
      and the bots, then the big PLAY button takes you to agent select. Friends go through the party. */
   // the bar along the top: PLAY as a wide tab hanging from the middle, the other pages either side of it, and on the right
   // the daily spin, your card and your coins. (The crosshair has its own button on the Settings page.)
-  const MENU_TABS = [['home', 'PLAY'], ['agents', 'AGENTS'], ['store', 'STORE'], ['pass', 'PASS'], ['locker', 'LOCKER'], ['crosshair', 'CROSSHAIR'], ['career', 'CAREER'], ['settings', 'SETTINGS']];
+  const MENU_TABS = [['home', 'PLAY'], ['agents', 'AGENTS'], ['store', 'STORE'], ['pass', 'PASS'], ['locker', 'LOCKER'], ['crosshair', 'CROSSHAIR'], ['settings', 'SETTINGS']];
   const NAV_L = [['agents', 'AGENTS'], ['locker', 'LOCKER'], ['career', 'CAREER']], NAV_R = [['pass', 'PASS'], ['store', 'STORE'], ['settings', 'SETTINGS']];
   // a small line icon for each page of the menu
   function navIcon(g, k, cx, cy, s, col) {
@@ -13346,63 +13346,29 @@ const GAME = {
      the daily spin, your card (your agent in a ring that fills with your level's XP) and your coins. PLAY hangs below the
      bar and says so when you are in a party or searching. It shrinks in steps on narrow screens. */
   function drawTopBar(g, V, u) {
-    const h = 60 * u, W = V.x1 - V.x0, x0 = V.x0 + 60 / pxPer() + 20 * u, mid = 640, t = performance.now() / 1000;
-    const go = k => { if (k === 'agents') { if (screen === 'party') UI.returnTo = 'party'; openSelect(null); } else { UI.panel = k; SH.show = null; UI.returnTo = null; screen = k === 'home' && MP.online() && !M ? 'party' : 'menu'; } click(); };
-    // the bar: dark glass, lighter at the top, a hairline under it
-    { const gr = g.createLinearGradient(0, V.y0, 0, V.y0 + h); gr.addColorStop(0, 'rgba(20,25,34,.97)'); gr.addColorStop(1, 'rgba(8,10,14,.95)'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, W, h);
-      g.fillStyle = 'rgba(239,233,220,.1)'; g.fillRect(V.x0, V.y0 + h - 1, W, 1); }
-    // what fits: less space round each tab, then no icons, then no name on the left, then a narrower PLAY and shorter words, then smaller
-    let cardX = V.x1 - 352 * u, slim = false, px = 11 * u, pad = 15 * u, logo = true, pw = 176 * u, NL = NAV_L, NR = NAV_R;
-    const need = L2 => { g.font = `900 ${fitPx(g, px)}px ${FONT}`; return L2.reduce((a, [, n]) => a + Math.max(g.measureText(n).width, 18 * u) + pad * 2, 0); };
-    const fits = () => need(NL) <= mid - pw / 2 - 8 * u - (logo ? x0 + 160 * u : x0 + 40 * u) && need(NR) <= cardX - 6 * u - (mid + pw / 2 + 8 * u);
-    if (!fits()) pad = 12 * u; if (!fits()) pad = 9 * u; if (!fits()) logo = false; if (!fits()) { pw = 124 * u; NR = NAV_R.map(([k, n]) => [k, k === 'settings' ? 'SETUP' : n]); } if (!fits()) { slim = true; cardX = V.x1 - 216 * u; } while (!fits() && px > 8 * u) px -= .5 * u;   // (slim: your card is just its picture)
-    // the mark: two chevrons facing each other (the duel) round a point, and the name
-    { const cx = x0 + 15 * u, cy = V.y0 + h / 2, r = 13 * u; g.lineWidth = 3.2 * u; g.lineCap = 'butt'; g.lineJoin = 'miter';
-      g.strokeStyle = YOU; g.beginPath(); g.moveTo(cx - r * .25, cy - r); g.lineTo(cx - r, cy); g.lineTo(cx - r * .25, cy + r); g.stroke();
-      g.strokeStyle = FOE; g.beginPath(); g.moveTo(cx + r * .25, cy - r); g.lineTo(cx + r, cy); g.lineTo(cx + r * .25, cy + r); g.stroke();
-      g.fillStyle = BONE; g.beginPath(); g.moveTo(cx, cy - 4.2 * u); g.lineTo(cx + 4.2 * u, cy); g.lineTo(cx, cy + 4.2 * u); g.lineTo(cx - 4.2 * u, cy); g.closePath(); g.fill();
-      if (logo) { tx(g, 'DUEL', x0 + 36 * u, cy + 1, 18 * u, BONE, 'left', 900); g.font = `900 ${fitPx(g, 18 * u)}px ${FONT}`; tx(g, 'POINT', x0 + 36 * u + g.measureText('DUEL').width + 1, cy + 1, 18 * u, FOE, 'left', 900); } }
-    // the pages
-    const tabs = (L2, x, dir) => { g.font = `900 ${fitPx(g, px)}px ${FONT}`; const ws = L2.map(([, n]) => Math.max(g.measureText(n).width, 18 * u) + pad * 2); if (dir < 0) x -= ws.reduce((a, b) => a + b, 0);
-      L2.forEach(([k, n], i) => { const tw = ws[i], on = UI.panel === k || (k === 'settings' && (UI.panel === 'crosshair' || UI.panel === 'keys')), hot = zone(x, V.y0, tw, h, () => go(k)), sk = 8 * u;
-        if (on || hot) { g.beginPath(); g.moveTo(x + sk, V.y0 + 5 * u); g.lineTo(x + tw, V.y0 + 5 * u); g.lineTo(x + tw - sk, V.y0 + h - 5 * u); g.lineTo(x, V.y0 + h - 5 * u); g.closePath(); g.fillStyle = on ? 'rgba(244,63,63,.16)' : 'rgba(239,233,220,.07)'; g.fill(); }
-        const col = on ? BONE : hot ? '#dfe4ec' : DIM;
-        navIcon(g, k, x + tw / 2, V.y0 + 21 * u, 15 * u, on ? FOE : col); tx(g, n, x + tw / 2, V.y0 + 43 * u, px, col, 'center', 900);   // the icon over its word
-        if (on) { g.save(); g.shadowColor = FOE; g.shadowBlur = 10 * u; g.fillStyle = FOE; g.fillRect(x + pad * .6, V.y0 + h - 3 * u, tw - pad * 1.2, 3 * u); g.restore(); }
-        if (k === 'pass') { const fr = passTier() >= PASS_TIERS ? 1 : (myPass().xp % PASS_XP) / PASS_XP, bw = tw - pad * 2, by = V.y0 + 51 * u; g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(x + pad, by, bw, 2 * u); g.fillStyle = GOLD; g.fillRect(x + pad, by, bw * fr, 2 * u); }   // how far through this tier of the pass
-        x += tw; }); };
-    tabs(NL, mid - pw / 2 - 8 * u, -1); tabs(NR, mid + pw / 2 + 8 * u, 1);
-    // PLAY: hangs below the bar, lit when you are on it, a slow sheen across it
-    { const ph = h + 12 * u, onP = UI.panel === 'home' || screen === 'party', hotP = zone(mid - pw / 2, V.y0, pw, ph, () => go('home')), sk = 18 * u, inParty = MP.online(), search = !!QUE.mode && !QUE.found;
-      const path = () => { g.beginPath(); g.moveTo(mid - pw / 2, V.y0); g.lineTo(mid + pw / 2, V.y0); g.lineTo(mid + pw / 2 - sk, V.y0 + ph); g.lineTo(mid - pw / 2 + sk, V.y0 + ph); g.closePath(); };
-      g.save(); if (onP) { g.shadowColor = 'rgba(244,63,63,.75)'; g.shadowBlur = 22 * u; } path();
-      const gr = g.createLinearGradient(0, V.y0, 0, V.y0 + ph); if (onP) { gr.addColorStop(0, '#ff5a52'); gr.addColorStop(1, '#d42c2c'); } else { gr.addColorStop(0, hotP ? 'rgba(244,63,63,.42)' : 'rgba(244,63,63,.22)'); gr.addColorStop(1, hotP ? 'rgba(244,63,63,.28)' : 'rgba(244,63,63,.1)'); }
-      g.fillStyle = gr; g.fill(); g.restore();
-      g.save(); path(); g.clip(); const k = (t * .4) % 2.2 - .4, shx = mid - pw / 2 + k * pw, sg = g.createLinearGradient(shx - 40 * u, 0, shx + 40 * u, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, onP ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.1)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(mid - pw / 2, V.y0, pw, ph);
-      g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(mid - pw / 2, V.y0, pw, 2 * u); g.restore();
-      path(); g.strokeStyle = onP ? 'rgba(255,255,255,.4)' : FOE; g.lineWidth = 1.5; g.stroke();
-      const sub = search ? 'SEARCHING' : inParty ? 'IN A PARTY' : '', big = Math.min(26 * u, pw * .17);
-      tx(g, 'PLAY', mid, V.y0 + ph / 2 + (sub ? -6 * u : 1), big, onP ? INK : BONE, 'center', 900);
-      if (sub) { g.globalAlpha = search ? .65 + .35 * Math.sin(t * 5) : 1; tx(g, sub, mid, V.y0 + ph / 2 + 15 * u, 9.5 * u, onP ? 'rgba(12,16,22,.85)' : GOLD, 'center', 900); g.globalAlpha = 1; } }
+    const h = 56 * u, W = V.x1 - V.x0, x0 = V.x0 + 60 / pxPer() + 20 * u;
+    g.fillStyle = 'rgba(8,10,14,.94)'; g.fillRect(V.x0, V.y0, W, h); g.fillStyle = 'rgba(239,233,220,.08)'; g.fillRect(V.x0, V.y0 + h - 1, W, 1);
+    // the tabs sit between the name and your card, each as wide as its word: when they do not fit, less space round each,
+    // then no name (a narrow phone), then the two long words shortened
+    const cardX = V.x1 - 352 * u; g.font = `900 ${fitPx(g, 13 * u)}px ${FONT}`;   // (room for the daily spin's wheel beside your card)
+    let logo = true, pad = 14 * u, names = MENU_TABS.map(t => t[1]);
+    const left = () => logo ? x0 + 148 * u : x0 + 4 * u, room = () => cardX - 8 * u - left(), widths = () => names.map(n => g.measureText(n).width + pad * 2), need = () => widths().reduce((a, b) => a + b, 0);
+    if (need() > room()) pad = 7 * u; if (need() > room()) logo = false; if (need() > room()) names = MENU_TABS.map(([k, n]) => ({ crosshair: 'XHAIR', settings: 'SETUP' })[k] || n);
+    if (logo) { g.fillStyle = FOE; g.fillRect(x0, V.y0 + 17 * u, 4 * u, 22 * u); tx(g, 'DUELPOINT', x0 + 12 * u, V.y0 + h / 2 + 1, 19 * u, BONE, 'left', 900); }
+    g.font = `900 ${fitPx(g, 13 * u)}px ${FONT}`;   // (the tabs' own size again: the name just drawn left a bigger one set)
+    const ws = widths(); let x = left() + Math.max(0, Math.min((room() - need()) / 2, 640 - need() / 2 - left()));
+    MENU_TABS.forEach(([k], i) => { const tw = ws[i], n = names[i], on = UI.panel === k, hot = zone(x, V.y0, tw, h, () => { if (k === 'agents') openSelect(null); else { UI.panel = k; SH.show = null; UI.returnTo = null; } click(); });
+      tx(g, n, x + tw / 2, V.y0 + h / 2 + 1, 13 * u, on ? BONE : hot ? '#d5dbe4' : DIM, 'center', 900); if (on) { g.fillStyle = FOE; g.fillRect(x + pad, V.y0 + h - 4 * u, tw - pad * 2, 3 * u); } x += tw; });
     // the daily spin: a little wheel beside your card, with a dot while today's spin is waiting
-    { const s = 38 * u, wx = cardX + 2 * u, wy = V.y0 + (h - s) / 2, hot = zone(wx, wy, s, s, openWheel), ready = wheelReady(), c = wx + s / 2, cy2 = wy + s / 2, rr2 = s * .36, t2 = K.t || 0;
-      g.beginPath(); g.arc(c, cy2, s / 2, 0, TAU); g.fillStyle = hot ? 'rgba(255,214,102,.18)' : 'rgba(255,255,255,.05)'; g.fill(); g.strokeStyle = hot || ready ? GOLD : 'rgba(239,233,220,.2)'; g.lineWidth = 1.5; g.stroke();
+    { const s = 40 * u, wx = V.x1 - 342 * u, wy = V.y0 + 8 * u, hot = zone(wx, wy, s, s, openWheel), ready = wheelReady(), c = wx + s / 2, cy2 = wy + s / 2, rr2 = s * .38, t2 = K.t || 0;
+      rr(g, wx, wy, s, s, 8, hot ? 'rgba(255,214,102,.18)' : 'rgba(255,255,255,.05)', hot || ready ? GOLD : 'rgba(239,233,220,.2)', 1.5);
       const cols = ['#a7b1bd', '#4fa3ff', '#b56bff', '#ffb020', '#ff5ac8', '#c6ff3a']; for (let i = 0; i < 6; i++) { const a0 = t2 * (ready ? .8 : 0) + i * TAU / 6; g.beginPath(); g.moveTo(c, cy2); g.arc(c, cy2, rr2, a0, a0 + TAU / 6); g.closePath(); g.fillStyle = cols[i]; g.fill(); }
-      g.fillStyle = INK; g.beginPath(); g.arc(c, cy2, rr2 * .3, 0, TAU); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.moveTo(c, wy + 7 * u); g.lineTo(c - 4 * u, wy + 1 * u); g.lineTo(c + 4 * u, wy + 1 * u); g.closePath(); g.fill();
-      if (ready) { g.fillStyle = FOE; g.beginPath(); g.arc(wx + s - 5 * u, wy + 6 * u, 5 * u, 0, TAU); g.fill(); } }
-    // your card: your agent in a ring that fills as you earn this level's XP; a click opens your career
-    { const L = levelOf(STATS.xp | 0), lv = L.l, r = 18 * u, cx = cardX + 50 * u + r + 3 * u, cy = V.y0 + h / 2, op = OPS[CFG.op] || OPS.vex;
-      g.font = `900 ${fitPx(g, 13 * u)}px ${FONT}`; const nm = (MP.name || 'You').toUpperCase(), cw = slim ? r * 2 + 8 * u : r * 2 + 16 * u + Math.max(g.measureText(nm).width, 70 * u), hot = zone(cx - r - 4 * u, V.y0 + 6 * u, cw, h - 12 * u, () => go('career'));
-      if (hot) rr(g, cx - r - 6 * u, V.y0 + 6 * u, cw + 4 * u, h - 12 * u, 24 * u, 'rgba(239,233,220,.07)', null);
-      g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.clip(); portraitTile(g, CFG.op, cx - r, cy - r, r * 2, r * 2, { r: 0 }); g.restore();
-      g.lineWidth = 3 * u; g.strokeStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(cx, cy, r + 2.5 * u, 0, TAU); g.stroke();
-      g.strokeStyle = lvCol(lv); g.lineCap = 'round'; g.beginPath(); g.arc(cx, cy, r + 2.5 * u, -Math.PI / 2, -Math.PI / 2 + TAU * cl(L.into / L.need, .02, 1)); g.stroke(); g.lineCap = 'butt';
-      if (!slim) { tx(g, nm, cx + r + 12 * u, cy - 8 * u, 13 * u, BONE, 'left', 900);
-        const ls = 'LV ' + lv; g.font = `900 ${fitPx(g, 9.5 * u)}px ${FONT}`; const lw = g.measureText(ls).width + 10 * u; rr(g, cx + r + 12 * u, cy + 2 * u, lw, 15 * u, 4 * u, 'rgba(255,255,255,.08)', null); tx(g, ls, cx + r + 12 * u + lw / 2, cy + 10 * u, 9.5 * u, lvCol(lv), 'center', 900);
-        tx(g, op.n, cx + r + 18 * u + lw, cy + 10 * u, 10 * u, op.col, 'left', 800); } }
-    // your coins: a pill that opens the store
-    { g.font = `800 ${fitPx(g, 16 * u)}px ${FONT}`; const cw = g.measureText(String(STATS.coins)).width + 16 * u * 1.5 + 22 * u, cx = V.x1 - 14 * u - cw, ch = 30 * u, cy = V.y0 + (h - ch) / 2, hot = zone(cx, cy, cw, ch, () => go('store'));
-      rr(g, cx, cy, cw, ch, ch / 2, hot ? 'rgba(255,201,74,.2)' : 'rgba(255,201,74,.09)', hot ? COIN : 'rgba(255,201,74,.35)', 1.5); coinTag(g, cx + cw - 12 * u, V.y0 + h / 2 + 1, 16 * u, STATS.coins); }
+      g.fillStyle = INK; g.beginPath(); g.arc(c, cy2, rr2 * .3, 0, TAU); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.moveTo(c, wy + 4 * u); g.lineTo(c - 4 * u, wy - 1 * u); g.lineTo(c + 4 * u, wy - 1 * u); g.closePath(); g.fill();
+      if (ready) { g.fillStyle = FOE; g.beginPath(); g.arc(wx + s - 4 * u, wy + 5 * u, 5 * u, 0, TAU); g.fill(); } }
+    const px = V.x1 - 290 * u; portraitTile(g, CFG.op, px, V.y0 + 8 * u, 40 * u, 40 * u, { r: 4 });
+    // your photo, your name and the operative you play (your rank is on the career page and the play page: click it there for the ladder)
+    { const op = OPS[CFG.op] || OPS.vex; tx(g, (MP.name || 'You').toUpperCase(), px + 50 * u, V.y0 + 21 * u, 13 * u, BONE, 'left', 900); const lv = myLevel(), ls = 'LV ' + lv; tx(g, ls, px + 50 * u, V.y0 + 38 * u, 10 * u, lvCol(lv), 'left', 900); const lw = g.measureText(ls).width; tx(g, '·  ' + op.n, px + 56 * u + lw, V.y0 + 38 * u, 10 * u, op.col, 'left', 800); }
+    coinTag(g, V.x1 - 22 * u, V.y0 + h / 2, 17 * u, STATS.coins);
     return h;
   }
   function drawMenu(g) {
@@ -13420,7 +13386,7 @@ const GAME = {
     if (UI.panel === 'settings') return drawSettings(g, VN, W, u);
     if (UI.panel === 'crosshair') return drawXhair(g, VN, W, u);
     if (UI.panel === 'keys') return drawKeys(g, VN, W, u);
-    if (UI.panel === 'career') return drawCareer(g, VN, W, u);
+    if (UI.panel === 'career') UI.panel = 'home';   // (no career page now)
     if (UI.panel === 'pass') return drawPass(g, VN, W, u);
     drawPlay(g, VN, W, H2, u);
   }
@@ -13431,98 +13397,62 @@ const GAME = {
     const dia = (x, y, L) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y - s * .45); g.lineTo(x + s * .45, y); g.lineTo(x, y + s * .45); g.lineTo(x - s * .45, y); g.closePath(); g.fill(); if (L) tx(g, L, x, y + 1, s * .42, INK, 'center', 900); };
     if (two) { dia(cx + s * 1.1, cy - s * .9, 'A'); dia(cx + s * 1.1, cy + s * .9, 'B'); } else dia(cx + s * .7, cy, '');
   }
-  /* ---- the Play page: a lobby ----
-     Along the top, the kinds of match (Standard, Swift, Ranked, Online, Practice) with a line on what each is. In the middle,
-     the team as tall cards: yours in the centre (your operative full length with your best rifle, your banner, level, name
-     and title: a click changes operative), your bot teammates either side (a click opens a party instead, to bring friends).
-     Under them the few settings the mode has, and START. In the corners: today's challenges and the season pass on the
-     left, your rank and the way to play with friends on the right. */
-  const MENU_TIPS = ['Stand still to shoot straight: sprays climb, so pull down.', 'Run with the knife out, then crouch, to slide.', 'Defenders can walk onto their sites during the buy phase.',
-    'Ready an ability with its key, then click to use it.', 'Every key can be changed in Settings, under Keybinds.', 'Two losses in a row still pays for most of a full buy.', 'J, or the middle mouse button, pings a spot for your team.'];
-  function menuHero() {
-    if (!X || !ready) return null;
-    const eq = STATS.equip || {}, gk = Object.keys(eq).find(k => GUNS[k] && GUNS[k].slot === 1 && eq[k]) || 'lancer';
-    const f = { op: CFG.op, guns: { 1: gk, 2: 'pip', 3: 'knife' }, skins: eq[gk] ? { [gk]: eq[gk] } : {} }, key = heroKey(f);
-    if (X.heroes && X.heroes.has(key)) return X.heroes.get(key);
-    if (UI.heroWait !== key) { UI.heroWait = key; return null; }   // (the page shows first; the picture is made the frame after)
-    try { return heroRender(f); } catch (e) { console.warn(e); (X.heroes = X.heroes || new Map()).set(key, null); return null; }
-  }
-  const LOBBY_MODES = [['standard', 'STANDARD'], ['swift', 'SWIFT'], ['ranked', 'RANKED'], ['online', 'ONLINE'], ['practice', 'PRACTICE']];
-  const lobbyMode = () => LOBBY_MODES.some(m => m[0] === CFG.lmode) ? CFG.lmode : CFG.queue === 'ranked' ? 'ranked' : CFG.sites === 1 ? 'swift' : 'standard';
-  function setLobbyMode(k) {
-    CFG.lmode = k; if (k === 'standard') { CFG.sites = 2; CFG.queue = 'unrated'; } else if (k === 'swift') { CFG.sites = 1; CFG.queue = 'unrated'; } else if (k === 'ranked') { CFG.sites = 2; CFG.queue = 'ranked'; }
-    if (k !== 'online' && QUE.mode) queueStop(); saveAll(); click();
-  }
-  // a setting as a pill: its name small above, its value, and arrows either side (each half of the pill steps one way)
-  function stepPill(g, x, y, w, h, u, name, opts, cur, set) {
-    const i = Math.max(0, opts.findIndex(o => o[0] === cur)), step = d => { set(opts[(i + d + opts.length) % opts.length][0]); saveAll(); click(); };
-    const hl = zone(x, y, w / 2, h, () => step(-1)), hr = zone(x + w / 2, y, w / 2, h, () => step(1));
-    rr(g, x, y, w, h, h / 2, 'rgba(12,16,22,.82)', hl || hr ? 'rgba(239,233,220,.5)' : 'rgba(239,233,220,.16)', 1.5);
-    tx(g, name, x + w / 2, y + h * .3, 9 * u, DIM, 'center', 900); tx(g, opts[i][1], x + w / 2, y + h * .66, 13.5 * u, BONE, 'center', 900);
-    tx(g, '‹', x + 14 * u, y + h / 2, 18 * u, hl ? BONE : DIM, 'center', 700); tx(g, '›', x + w - 14 * u, y + h / 2, 18 * u, hr ? BONE : DIM, 'center', 700);
-  }
-  // a card in the lobby. o: { me, op, art, name, title, lv, banner, label, hover, fn, empty, searching }
-  function lobbyCard(g, x, y, w, h, u, o, t) {
-    const O = OPS[o.op] || OPS.vex, hot = zone(x, y, w, h, o.fn);
-    bannerBg(g, x, y, w, h, o.banner || 'plain', 10);
-    g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 10); else g.rect(x, y, w, h); g.clip();
-    if (o.me) { const gr = g.createRadialGradient(x + w / 2, y + h * .86, 4, x + w / 2, y + h * .7, h * .62); gr.addColorStop(0, O.col + '88'); gr.addColorStop(.5, O.col + '22'); gr.addColorStop(1, O.col + '00'); g.fillStyle = gr; g.fillRect(x, y, w, h);
-      g.save(); g.translate(x + w * .14, y + h * .95); g.rotate(-Math.PI / 2); const px = Math.min(w * .34, 110 * u); g.font = `900 ${px}px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = O.col; g.globalAlpha = .18; g.fillText(O.n, 0, 0); g.restore(); g.globalAlpha = 1;
-      if (o.art) { const k = Math.min(w * 1.04 / o.art.width, h * .93 / o.art.height), dw = o.art.width * k, dh = o.art.height * k; g.drawImage(o.art, x + (w - dw) / 2, y + h - dh - h * .02 + Math.sin(t * 1.3) * 1.5 * u, dw, dh); }
-      else portraitTile(g, o.op, x + w * .18, y + h * .3, w * .64, w * .64, { r: 6 }); }
-    else { // an empty seat: a dark figure, or the search going on
-      g.fillStyle = 'rgba(0,0,0,.32)'; const cx = x + w / 2, hy = y + h * .36; g.beginPath(); g.arc(cx, hy, w * .14, 0, TAU); g.fill(); g.beginPath(); if (g.roundRect) g.roundRect(cx - w * .3, hy + w * .2, w * .6, h, w * .16); else g.rect(cx - w * .3, hy + w * .2, w * .6, h); g.fill();
-      if (o.searching) { const a = t * 3; g.strokeStyle = GOLD; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, hy, w * .2, a, a + 1.8); g.stroke(); } }
-    { const gr = g.createLinearGradient(0, y + h * .66, 0, y + h); gr.addColorStop(0, 'rgba(7,9,13,0)'); gr.addColorStop(1, 'rgba(7,9,13,.92)'); g.fillStyle = gr; g.fillRect(x, y + h * .66, w, h * .34); }
-    if (hot && o.hover) { g.fillStyle = 'rgba(7,9,13,.55)'; g.fillRect(x, y, w, h); tx(g, o.hover, x + w / 2, y + h * .45, Math.min(13 * u, w * .09), BONE, 'center', 900); }
-    g.restore();
-    rr(g, x, y, w, h, 10, null, o.me ? (hot ? BONE : 'rgba(239,233,220,.6)') : hot ? 'rgba(239,233,220,.5)' : 'rgba(239,233,220,.16)', o.me ? 2 : 1.5);
-    if (o.me) { g.fillStyle = O.col; g.fillRect(x + 10, y, w - 20, 3 * u); }
-    const fs = Math.min(17 * u, w * .1);
-    if (o.lv) { const ls = 'LV ' + o.lv; g.font = `900 ${fitPx(g, 10 * u)}px ${FONT}`; const lw = g.measureText(ls).width + 14 * u; rr(g, x + 10 * u, y + 12 * u, lw, 18 * u, 9 * u, 'rgba(7,9,13,.75)', lvCol(o.lv), 1); tx(g, ls, x + 10 * u + lw / 2, y + 21 * u, 10 * u, lvCol(o.lv), 'center', 900); }
-    if (o.me) tx(g, O.n, x + w - 10 * u, y + 21 * u, 10 * u, O.col, 'right', 900);
-    tx(g, o.name, x + w / 2, y + h - (o.title || o.label ? 34 : 20) * u, fs, o.empty ? DIM : BONE, 'center', 900);
-    if (o.title || o.label) tx(g, o.title || o.label, x + w / 2, y + h - 15 * u, Math.min(11 * u, w * .075), o.title ? GOLD : DIM, 'center', 800);
-  }
+  /* ---- the Play page (the owner's pick, Dec 1: the earlier layout back) ----
+     Two big mode cards (Standard, Swift), the match settings in rows, strict teacher mode; on the right your agent,
+     friends, the online queue, the range and PLAY. Your rank sits by the queue row (click it for the ladder). */
   function drawPlay(g, V, W, H, u) {
-    const touch = isTouch(), t = performance.now() / 1000, mode = lobbyMode(), ranked = mode === 'ranked', online = mode === 'online', practice = mode === 'practice';
-    const L = V.x0 + 60 / pxPer() + 20 * u, R = V.x1 - 24 * u, T = V.y0 + 22 * u, B = V.y1 - 16 * u, fp = cl((R - L) * .25, 220 * u, 300 * u), fx = R - fp, mid = (L + fx - 20 * u) / 2;   // (fx: the friends column)
-    { const gr = g.createRadialGradient(mid, (T + B) / 2, H * .15, mid, (T + B) / 2, W * .7); gr.addColorStop(0, 'rgba(7,9,13,.25)'); gr.addColorStop(1, 'rgba(7,9,13,.8)'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, W, H); }
-    // the kinds of match
-    { g.font = `900 ${fitPx(g, 15 * u)}px ${FONT}`; const pad = 20 * u, ws = LOBBY_MODES.map(([, n]) => g.measureText(n).width + pad * 2), tot = ws.reduce((a, b) => a + b, 0); let x = mid - tot / 2; const ty = T + 12 * u;
-      LOBBY_MODES.forEach(([k, n], i) => { const on = mode === k, hot = zone(x, ty - 18 * u, ws[i], 36 * u, () => setLobbyMode(k)); tx(g, n, x + ws[i] / 2, ty, 15 * u, on ? BONE : hot ? '#d5dbe4' : DIM, 'center', 900);
-        if (on) { g.fillStyle = k === 'ranked' ? GOLD : k === 'online' ? GOLD : YOU; g.fillRect(x + pad, ty + 14 * u, ws[i] - pad * 2, 3 * u); } x += ws[i]; });
-      g.fillStyle = 'rgba(239,233,220,.1)'; g.fillRect(mid - tot / 2, ty + 17 * u, tot, 1);
-      const nOf = k => MAPS.filter(m => ((m.sites | 0) >= 2 ? 2 : 1) === k && !m.hidden).length;
-      const desc = { standard: `Two or three sites  ·  plant, hold, retake  ·  ${nOf(2)} maps  ·  with bots`, swift: `One site  ·  short, sharp rounds  ·  ${nOf(1)} maps  ·  with bots`, ranked: 'Your rank on the line  ·  first to 5  ·  sides swap at the half',
-        online: 'Real players, anywhere  ·  unrated', practice: 'The range: every gun, moving targets, no clock' }[mode];
-      tx(g, desc, mid, ty + 38 * u, 12 * u, '#aeb6c2', 'center', 700); }
-    // the team
-    const n = practice ? 1 : online ? (CFG.oq === 2 ? 2 : 1) : teamSize(CFG.size), stripH = practice ? 0 : tapH(44, 44), startH = tapH(62, 54);
-    const startY = B - startH, stripY = startY - 14 * u - stripH, cy0 = T + 70 * u, teachH = tapH(42, 38), teachY = (practice ? startY : stripY) - 10 * u - teachH, cy1 = teachY - 10 * u;   // (teachY: the strict teacher button, between the team and the settings)
-    let ch = Math.min(470 * u, cy1 - cy0), cw = ch * .45; const gap = 16 * u, maxW = fx - 20 * u - L; if (n * cw + (n - 1) * gap > maxW) { cw = (maxW - (n - 1) * gap) / n; ch = Math.min(ch, cw / .45); }
-    const cy = cy0 + (cy1 - cy0 - ch) / 2, order = [0, 1, -1, 2, -2].slice(0, n), art = menuHero(), mc = myCard(), diffN = CFG.diff === 'auto' ? (ranked ? DIFF[botLevelFor(rankStrength(CFG.size))].n : rankName(STATS.rating)) : DIFF[CFG.diff].n;
-    order.forEach((slot, i) => { const x = mid - cw / 2 + slot * (cw + gap);
-      if (i === 0) lobbyCard(g, x, cy, cw, ch, u, { me: true, op: CFG.op, art, name: (MP.name || 'You').toUpperCase(), title: mc.title, lv: mc.lv, banner: mc.banner, hover: 'CHANGE AGENT', fn: () => openSelect(null) }, t);
-      else if (online) lobbyCard(g, x, cy, cw, ch, u, { empty: true, searching: !!QUE.mode, name: QUE.mode ? 'SEARCHING' + '.'.repeat(1 + Math.floor(t * 2) % 3) : 'TEAMMATE', label: 'from the queue', fn: () => {} }, t);
-      else { lobbyCard(g, x, cy, cw, ch, u, { empty: true, name: 'BOT', label: diffN.toUpperCase() + ' BOT', lv: 0, banner: 'plain', hover: '+  PLAY WITH A FRIEND', fn: () => openParty() }, t); } });
-    // the settings this mode has
-    if (!practice) { const items = online ? [['MATCH', [[1, '1V1 DUEL'], [2, '2V2 TEAMS']], CFG.oq === 2 ? 2 : 1, v => { CFG.oq = v; }]]
-        : [['TEAM SIZE', [[1, '1V1'], [2, '2V2'], [3, '3V3'], [4, '4V4'], [5, '5V5']], teamSize(CFG.size), v => { CFG.size = v; }],
-          ...(ranked ? [] : [['ROUNDS', MATCH_LENS.map(k => [k, 'FIRST TO ' + k]), winOf(CFG.win), v => { CFG.win = v; }]]),
-          ['BOTS', [['auto', 'AUTO'], ...DIFF.map((d, i) => [i, d.n.toUpperCase()])], CFG.diff, v => { CFG.diff = v; }]];
-      const pw = Math.min(176 * u, (maxW - 20 * u) / items.length - 10 * u), pg = 10 * u, tot = items.length * pw + (items.length - 1) * pg; let x = mid - tot / 2;
-      for (const [nm, opts, cur, set] of items) { stepPill(g, x, stripY, pw, stripH, u, nm, opts, cur, set); x += pw + pg; } }
-    // START
-    { const sw = Math.min(400 * u, maxW - 40 * u), sx = mid - sw / 2, searching = online && QUE.mode;
-      const label = searching ? 'CANCEL' : 'START', sub = searching ? `SEARCHING ${QUE.mode}V${QUE.mode}  ·  ${Math.floor((performance.now() - QUE.t0) / 60000)}:${String(Math.floor((performance.now() - QUE.t0) / 1000) % 60).padStart(2, '0')}`
-        : practice ? 'THE RANGE' : online ? `${CFG.oq === 2 ? '2V2' : '1V1'}  ·  ONLINE` : `${LOBBY_MODES.find(m => m[0] === mode)[1]}  ·  ${vsLabel(CFG.size)}  ·  ${diffN.toUpperCase()} BOTS`;
-      const go = () => { if (searching) return queueStop(); if (practice) return play({ mode: 'range' }); if (online) return queueStart(CFG.oq === 2 ? 2 : 1); menuPlay(teamSize(CFG.size)); };
-      btn(g, sx, startY, sw, startH, label, go, { on: true, fill: searching ? GOLD : FOE, solid: true, col: INK, px: Math.min(30 * u, startH * .44), sub }); zones[zones.length - 1].prime = true;
-      g.save(); g.beginPath(); if (g.roundRect) g.roundRect(sx, startY, sw, startH, Math.min(10, startH / 4)); else g.rect(sx, startY, sw, startH); g.clip();
-      const k = (t * .45) % 1.6 - .3, shx = sx + k * sw, gr = g.createLinearGradient(shx - 50 * u, 0, shx + 50 * u, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(sx, startY, sw, startH); g.restore(); }
+    const x0 = V.x0 + 60 / pxPer() + 20 * u, touch = isTouch(), O = OPS[CFG.op] || OPS.vex, sites = CFG.sites === 1 ? 1 : 2, top = V.y0 + 46 * u;
+    tx(g, 'CHOOSE A MODE', x0, V.y0 + 26 * u, 12 * u, DIM, 'left', 900);
+    const modes = [{ k: 2, n: 'STANDARD', sub: 'TWO OR THREE SITES', d: 'Big maps, two or three sites, a twist on each.', col: '#ff9a3c', maps: '6 MAPS · 100-105 S ROUNDS' },
+      { k: 1, n: 'SWIFT', sub: 'ONE SITE', d: 'One site, three ways in, a twist on each.', col: YOU, maps: '7 MAPS · 80-90 S ROUNDS' }];
+    const rw = 330 * u, cw = Math.min(330 * u, (V.x1 - x0 - rw - 70 * u) / 2 - 8 * u), ch = Math.max(96 * u, Math.min(touch ? 210 * u : 250 * u, H * (touch ? .33 : .4), V.y1 - top - (12 * u + 4 * tapH(34) + 3 * 14 * u + 8 * u + tapH(42, 38) + 14 * u)));   // short enough that the four rows and the strict teacher button below fit
+    modes.forEach((md, i) => {
+      const x = x0 + i * (cw + 16 * u), on = sites === md.k, hot = zone(x, top, cw, ch, () => { CFG.sites = md.k; CFG.lmode = null; saveAll(); click(); });
+      g.save(); g.beginPath(); if (g.roundRect) g.roundRect(x, top, cw, ch, 10); else g.rect(x, top, cw, ch); g.clip();
+      const gr = g.createLinearGradient(x, top + ch, x + cw, top); gr.addColorStop(0, md.col + (on ? '55' : '22')); gr.addColorStop(1, 'rgba(14,18,26,.94)'); g.fillStyle = 'rgba(14,18,26,.94)'; g.fillRect(x, top, cw, ch); g.fillStyle = gr; g.fillRect(x, top, cw, ch);
+      g.strokeStyle = 'rgba(255,255,255,.04)'; g.lineWidth = 1; g.beginPath(); for (let k = -ch; k < cw; k += 12) { g.moveTo(x + k, top + ch); g.lineTo(x + k + ch, top); } g.stroke();
+      modeGlyph(g, x + cw * .6, top + ch * .4, Math.min(38 * u, ch * .15), md.k === 2, md.col); g.restore();
+      rr(g, x, top, cw, ch, 10, null, on ? md.col : hot ? 'rgba(239,233,220,.5)' : 'rgba(239,233,220,.14)', on ? 3 : 1.5);
+      tx(g, md.sub, x + 18 * u, top + 24 * u, 11 * u, md.col, 'left', 900); tx(g, md.n, x + 16 * u, top + ch - (touch ? 50 : 92) * u, 34 * u, BONE, 'left', 900);
+      // on a phone the words come out too big for the card (and ran over the TEAM SIZE row): the name, the sites and the maps say enough
+      if (!touch) para(g, md.d, x + 18 * u, top + ch - 62 * u, cw - 36 * u, 12 * u, '#c9cfd8'); tx(g, md.maps, x + 18 * u, top + ch - 16 * u, 10 * u, DIM, 'left', 800);
+      if (on && cw >= 300 * u) tx(g, '✓ SELECTED', x + cw - 16 * u, top + 24 * u, 11 * u, md.col, 'right', 900);
+    });
+    // team size and the bots
+    let y = top + ch + 12 * u + tapH(34) / 2; const lw = cw * 2 + 16 * u;
+    tx(g, 'TEAM SIZE', x0, y, 12 * u, DIM, 'left', 900); choice(g, x0 + 110 * u, y - tapH(34) / 2, lw - 110 * u, tapH(34), [[5, '5V5'], [4, '4V4'], [3, '3V3'], [2, '2V2'], [1, '1V1 · DUEL']], teamSize(CFG.size), v => { CFG.size = v; saveAll(); }); y += tapH(34) + 14 * u;
+    const ranked = CFG.queue === 'ranked';
+    { const S = rankedOf(CFG.size), bx = x0 + lw - tapH(34), by0 = y - tapH(34) / 2, hov = zone(bx, by0, tapH(34), tapH(34), () => { UI.rankScale = teamSize(CFG.size); });
+      rr(g, bx, by0, tapH(34), tapH(34), 6, hov ? 'rgba(255,255,255,.12)' : 'rgba(255,255,255,.05)', 'rgba(239,233,220,.22)', 1); tierBadge(g, bx + tapH(34) / 2, y - 2 * u, tapH(34) * .3, S.rv, placed(S)); }   // your rank: click for the ladder
+    tx(g, 'QUEUE', x0, y, 12 * u, DIM, 'left', 900); choice(g, x0 + 110 * u, y - tapH(34) / 2, lw - 110 * u - tapH(34) - 8 * u, tapH(34), [['unrated', 'UNRATED'], ['ranked', 'RANKED  ·  ' + (placed(rankedOf(CFG.size)) ? rankLabel(rankedOf(CFG.size).rv).toUpperCase() : rankedOf(CFG.size).n + '/' + PLACE_N)]], CFG.queue, v => { CFG.queue = v; CFG.lmode = null; saveAll(); }); y += tapH(34) + 14 * u;
+    if (ranked) { tx(g, 'ROUNDS', x0, y, 12 * u, DIM, 'left', 900); rr(g, x0 + 110 * u, y - tapH(34) / 2, lw - 110 * u, tapH(34), 6, 'rgba(255,214,102,.08)', 'rgba(255,214,102,.35)', 1); tx(g, 'RANKED IS FIRST TO 5  ·  SIDES SWAP AT THE HALF  ·  OVERTIME AT 4–4  ·  BEAT BOTS ABOVE YOUR RANK TO CLIMB FASTER', x0 + 110 * u + (lw - 110 * u) / 2, y, Math.min(11.5 * u, (lw - 110 * u) / 70), GOLD, 'center', 800); }
+    else choice(g, x0 + 110 * u, y - tapH(34) / 2, lw - 110 * u, tapH(34), MATCH_LENS.map(w => [w, `FIRST TO ${w}`]), winOf(CFG.win), v => { CFG.win = v; saveAll(); });
+    if (!ranked) tx(g, 'ROUNDS', x0, y, 12 * u, DIM, 'left', 900); y += tapH(34) + 14 * u;
+    tx(g, 'BOT LEVEL', x0, y, 12 * u, DIM, 'left', 900); choice(g, x0 + 110 * u, y - tapH(34) / 2, lw - 110 * u, tapH(34), [['auto', 'AUTO'], ...DIFF.map((d, i) => [i, d.n.toUpperCase()])], CFG.diff, v => { CFG.diff = v; }); y += tapH(34) + 14 * u;
+    // strict teacher mode, under the settings
+    teacherBtn(g, x0, y - 4 * u, lw, tapH(42, 38), u, performance.now() / 1000); y += tapH(42, 38) + 10 * u;
+    if (!touch && y + 70 * u < V.y1) { tx(g, 'HOW IT PLAYS', x0, y + 6 * u, 11 * u, DIM, 'left', 900); ['Stand still to shoot straight. Sprays climb: pull down.', 'Knife (3): run faster, crouch to slide  ·  Shift: walk  ·  B: armory  ·  F: use  ·  T: drop gun  ·  H: drop charge  ·  Q E X: abilities  ·  J: ping'].reduce((yy, l) => para(g, l, x0, yy, lw, 11.5 * u, '#aeb6c2') + 4 * u, y + 26 * u); }   // wrapped to the left column, clear of PLAY
+    // the right column: your operative, friends, practice
+    const rx = V.x1 - rw - 30 * u; let ry = top;
+    { const h = 120 * u, hot = zone(rx, ry, rw, h, () => openSelect(null)); rr(g, rx, ry, rw, h, 10, 'rgba(14,18,26,.94)', hot ? O.col : 'rgba(239,233,220,.14)', hot ? 2 : 1.5);
+      portraitTile(g, CFG.op, rx + 10 * u, ry + 10 * u, h - 20 * u, h - 20 * u, { r: 6 }); tx(g, 'YOUR OPERATIVE', rx + h + 4 * u, ry + 24 * u, 10 * u, DIM, 'left', 900); tx(g, O.n, rx + h + 2 * u, ry + 54 * u, 28 * u, BONE, 'left', 900);
+      tx(g, `${O.q.n} · ${O.e.n}`, rx + h + 4 * u, ry + 80 * u, 12 * u, O.col, 'left', 800); tx(g, hot ? 'CHANGE →' : 'CHANGE', rx + rw - 14 * u, ry + h - 16 * u, 10 * u, hot ? O.col : DIM, 'right', 900); ry += h + 14 * u; }
+    // a short screen (a phone on its side): the queue shares the friends card, so PLAY stays on screen
+    const tight = ry + (104 + 14 + 96 + 14 + 12 + 72) * u + tapH(42) > V.y1 - 4 * u;
+    { const h = 104 * u, bw = tight ? (rw - 40 * u) / 2 : rw - 32 * u; rr(g, rx, ry, rw, h, 10, 'rgba(14,18,26,.94)', 'rgba(239,233,220,.14)', 1.5); tx(g, 'PLAY WITH FRIENDS', rx + 16 * u, ry + 24 * u, 12 * u, YOU, 'left', 900); tx(g, tight ? 'up to ten' : 'up to ten, your teams, your rules', rx + 16 * u, ry + 44 * u, 11 * u, '#aeb6c2', 'left', 700);
+      btn(g, rx + 16 * u, ry + 56 * u, bw, 36 * u, MP.online() ? (tight ? 'PARTY · ' : 'BACK TO YOUR PARTY · ') + MP.code : 'OPEN A PARTY', () => openParty(), { on: true, fill: YOU, solid: true, col: INK, px: 14 * u });
+      if (tight) { tx(g, 'FIND A MATCH', rx + rw - 16 * u, ry + 24 * u, 12 * u, GOLD, 'right', 900); tx(g, 'anyone · unrated', rx + rw - 16 * u, ry + 44 * u, 11 * u, '#aeb6c2', 'right', 700); drawQueueMini(g, rx + 24 * u + bw, ry + 56 * u, bw, 36 * u, u); }
+      ry += h + 14 * u; }
+    if (!tight) ry += drawQueueCard(g, rx, ry, rw, u) + 14 * u;   // the global queue: 1v1 or 2v2 against anyone
+    btn(g, rx, ry, (rw - 10 * u) / 2, tapH(42), 'PRACTICE RANGE', () => play({ mode: 'range' }), { px: 13 * u }); btn(g, rx + (rw + 10 * u) / 2, ry, (rw - 10 * u) / 2, tapH(42), 'ARMORY', () => { play({ mode: 'range' }); openArmory(true); }, { px: 13 * u, sub: 'try every gun' });
+    // PLAY
+    const lvl = (CFG.diff === 'auto' ? (CFG.queue === 'ranked' ? DIFF[botLevelFor(rankStrength(CFG.size))].n : rankName(STATS.rating)) : DIFF[CFG.diff].n) + ' bots', ph = 72 * u, below = ry + tapH(42) + 12 * u, roomy = V.y1 - ph - 64 * u >= below, pyy = roomy ? V.y1 - ph - 64 * u : below, pw = roomy ? rw : rw - 84 * u;   // clear of the sound button in the corner, and of the buttons above
+    btn(g, rx, pyy, pw, ph, 'PLAY', () => menuPlay(teamSize(CFG.size)), { on: true, fill: FOE, solid: true, col: INK, px: 36 * u, sub: `${CFG.queue === 'ranked' ? 'RANKED' : sites === 2 ? 'STANDARD' : 'SWIFT'} · ${vsLabel(CFG.size)}` + (roomy ? ` · ${lvl}` : '') }); zones[zones.length - 1].prime = true;
+    if (!touch && roomy) tx(g, KNAV.on ? 'Arrow keys move · Enter selects · Esc goes back' : 'Enter plays · the arrow keys work here too', rx + pw / 2, pyy - 12 * u, 10 * u, DIM, 'center', 700);
+  }
     // strict teacher mode: a bright button under START, framed by fruit with googly eyes, a box you tick to turn it on
-    { const sw = Math.min(460 * u, maxW), sx = mid - sw / 2, bh = teachH, by2 = teachY, on = famOn(), hot = zone(sx, by2, sw, bh, () => { if (FAM.on) { toast('ON FOR EVERYONE RIGHT NOW'); return; } CFG.family = !CFG.family; saveAll(); toast(CFG.family ? 'STRICT TEACHER MODE ON' : 'STRICT TEACHER MODE OFF'); });
+  function teacherBtn(g, sx, by2, sw, bh, u, t) {
+    { const on = famOn(), hot = zone(sx, by2, sw, bh, () => { if (FAM.on) { toast('ON FOR EVERYONE RIGHT NOW'); return; } CFG.family = !CFG.family; saveAll(); toast(CFG.family ? 'STRICT TEACHER MODE ON' : 'STRICT TEACHER MODE OFF'); });
       const gr2 = g.createLinearGradient(sx, 0, sx + sw, 0); gr2.addColorStop(0, '#2f7a2e'); gr2.addColorStop(.5, on ? '#4fae3a' : '#3a8a32'); gr2.addColorStop(1, '#2f7a2e');
       rr(g, sx, by2, sw, bh, 12 * u, gr2, hot ? '#ffe36a' : '#ffd84a', hot ? 3 : 2);
       const face = (fx, fy, r, col, kind, wob) => { g.save(); g.translate(fx, fy); g.rotate(Math.sin(t * 2 + wob) * .12); g.fillStyle = col; g.beginPath();
@@ -13534,41 +13464,6 @@ const GAME = {
       const bx = sx + fr * 5.4, bs = bh * .46; rr(g, bx, cy3 - bs / 2, bs, bs, 5 * u, on ? '#ffd84a' : 'rgba(255,255,255,.9)', '#1d1830', 2);
       if (on) { g.strokeStyle = '#1d1830'; g.lineWidth = 3.5 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx + bs * .22, cy3); g.lineTo(bx + bs * .43, cy3 + bs * .22); g.lineTo(bx + bs * .8, cy3 - bs * .25); g.stroke(); g.lineCap = 'butt'; }
       const tx0 = bx + bs + 10 * u, tw2 = sx + sw - fr * 5.4 - tx0; tx(g, 'ENABLE STRICT TEACHER MODE', tx0 + tw2 / 2, cy3 + 1, Math.min(17 * u, tw2 / 15), '#fff8d8', 'center', 900); }
-    // the right-hand column: friends (most of it), your rank, the season and today's challenges
-    { const colH = B - T + 6 * u, y0 = T - 6 * u, rkH = 50 * u, seH = Math.min(112 * u, Math.max(70 * u, colH * .2)), gp = 10 * u, frH = colH - rkH - seH - gp * 2;
-      // friends
-      { const on = MP.online(), ps = on ? MP.players() : [], hot = zone(fx, y0, fp, frH, () => openParty(on ? null : 'join'));   // (anywhere on the panel but CREATE: straight to joining)
-        g.save(); rr(g, fx, y0, fp, frH, 12, null, null); g.clip(); g.fillStyle = 'rgba(10,22,24,.9)'; g.fillRect(fx, y0, fp, frH);
-        { const gr = g.createRadialGradient(fx + fp * .5, y0 + frH, 10, fx + fp * .5, y0 + frH * .7, frH * .9); gr.addColorStop(0, 'rgba(53,224,200,.32)'); gr.addColorStop(1, 'rgba(53,224,200,0)'); g.fillStyle = gr; g.fillRect(fx, y0, fp, frH); }
-        g.globalAlpha = .06; g.fillStyle = YOU; for (let i = -2; i < 6; i++) { const bx = fx + i * 60 * u + (t * 8 * u) % (60 * u); g.beginPath(); g.moveTo(bx, y0 + frH); g.lineTo(bx + frH * .5, y0); g.lineTo(bx + frH * .5 + 18 * u, y0); g.lineTo(bx + 18 * u, y0 + frH); g.closePath(); g.fill(); } g.globalAlpha = 1; g.restore();
-        rr(g, fx, y0, fp, frH, 12, null, hot ? YOU : 'rgba(53,224,200,.45)', hot ? 2.5 : 1.5); g.fillStyle = YOU; g.fillRect(fx + 12, y0, fp - 24, 3 * u);
-        let yy = y0 + 28 * u; tx(g, 'PLAY WITH FRIENDS', fx + 16 * u, yy, Math.min(19 * u, fp * .072), BONE, 'left', 900); yy += 20 * u;
-        { g.font = `800 ${fitPx(g, 10.5 * u)}px ${FONT}`; const sub = on ? [`YOUR PARTY  ·  CODE ${MP.code}`, `CODE ${MP.code}`] : ['Up to 10 players  ·  your teams, your rules', 'Up to 10 players', '1v1 to 5v5'], s3 = sub.find(q => g.measureText(q).width <= fp - 32 * u) || sub[sub.length - 1]; tx(g, s3, fx + 16 * u, yy, 10.5 * u, on ? GOLD : '#9fd8cf', 'left', 800); } yy += 18 * u;
-        // the seats: you, your friends, and the empty ones waiting
-        const bh1 = tapH(48, 46), bh2 = tapH(36, 40), btnH = on ? bh1 : bh1 + 8 * u + bh2, seatRoom = y0 + frH - 14 * u - btnH - 12 * u - yy, sz = Math.min(46 * u, (fp - 32 * u - 4 * 8 * u) / 5), rows = seatRoom >= sz * 2 + 10 * u ? 2 : seatRoom >= sz ? 1 : 0;
-        if (rows) { const sy = yy + (seatRoom - (rows * sz + (rows - 1) * 10 * u)) / 2; for (let i = 0; i < rows * 5; i++) { const cx = fx + 16 * u + (i % 5) * (sz + 8 * u) + sz / 2, cyy = sy + Math.floor(i / 5) * (sz + 10 * u) + sz / 2, p = on ? ps[i] : i === 0 ? { me: true } : null;
-          g.beginPath(); g.arc(cx, cyy, sz / 2, 0, TAU); g.fillStyle = p ? 'rgba(14,18,26,.95)' : 'rgba(255,255,255,.04)'; g.fill(); g.strokeStyle = p ? YOU : 'rgba(159,216,207,.35)'; g.lineWidth = 1.5; if (!p) g.setLineDash([4, 4]); g.stroke(); g.setLineDash([]);
-          if (p) { const op = p.me || (on && p.id === MP.id) ? CFG.op : (PARTY.prof.get(p.id) || {}).op || 'vex'; g.save(); g.beginPath(); g.arc(cx, cyy, sz / 2 - 2, 0, TAU); g.clip(); portraitTile(g, op, cx - sz / 2, cyy - sz / 2, sz, sz, { r: 0 }); g.restore();
-            if (on && p.id === MP.hostId) tx(g, '★', cx + sz * .36, cyy - sz * .34, 10 * u, GOLD, 'center', 900); }
-          else tx(g, '+', cx, cyy + 1, sz * .42, 'rgba(159,216,207,.7)', 'center', 700); } }
-        // what to do
-        let by2 = y0 + frH - 14 * u - btnH;
-        if (on) btn(g, fx + 14 * u, by2, fp - 28 * u, bh1, 'OPEN YOUR PARTY', () => openParty(), { on: true, fill: YOU, solid: true, col: INK, px: Math.min(16 * u, fp * .06), sub: `${ps.length} IN  ·  ${PARTY.set.sites === 1 ? 'ONE SITE' : 'TWO SITES'}  ·  ${vsLabel(PARTY.set.size)}` });
-        else { btn(g, fx + 14 * u, by2, fp - 28 * u, bh1, 'CREATE A PARTY', () => openParty('creating'), { on: true, fill: YOU, solid: true, col: INK, px: Math.min(16 * u, fp * .06), sub: 'invite with a code or a link' }); by2 += bh1 + 8 * u;
-          btn(g, fx + 14 * u, by2, fp - 28 * u, bh2, 'JOIN WITH A CODE', () => openParty('join'), { px: Math.min(13 * u, fp * .05), edge: 'rgba(53,224,200,.6)' }); } }
-      // your rank at this size
-      { const ry = y0 + frH + gp, S = rankedOf(CFG.size), pl = placed(S), hr = zone(fx, ry, fp, rkH, () => { UI.rankScale = teamSize(CFG.size); click(); });
-        rr(g, fx, ry, fp, rkH, 10, 'rgba(12,16,22,.85)', hr ? 'rgba(239,233,220,.45)' : 'rgba(239,233,220,.12)', 1.5); tierBadge(g, fx + 26 * u, ry + rkH / 2, 14 * u, S.rv, pl);
-        tx(g, 'RANK  ' + vsLabel(CFG.size), fx + 48 * u, ry + 17 * u, 10 * u, DIM, 'left', 900); tx(g, pl ? rankLabel(S.rv).toUpperCase() : `PLACING ${S.n}/${PLACE_N}`, fx + 48 * u, ry + 34 * u, 13 * u, pl ? rankOf(S.rv).T.col : BONE, 'left', 900);
-        tx(g, hr ? 'LADDER →' : 'LADDER', fx + fp - 12 * u, ry + rkH / 2, 10 * u, hr ? BONE : DIM, 'right', 900); }
-      // the season and today
-      { const sy0 = y0 + frH + gp + rkH + gp, P = myPass(), tier = passTier(), frac = tier >= PASS_TIERS ? 1 : (P.xp % PASS_XP) / PASS_XP, se = seasonNow(), C = myChallenges().filter(c => !c.weekly).slice(0, 3), hot = zone(fx, sy0, fp, seH, () => { UI.panel = 'pass'; click(); });
-        rr(g, fx, sy0, fp, seH, 10, 'rgba(12,16,22,.85)', hot ? 'rgba(239,233,220,.45)' : 'rgba(239,233,220,.12)', 1.5);
-        tx(g, `SEASON ${se.n}  ·  TIER ${tier}`, fx + 12 * u, sy0 + 16 * u, 10.5 * u, GOLD, 'left', 900); rr(g, fx + 12 * u, sy0 + 27 * u, fp - 24 * u, 5 * u, 2.5 * u, 'rgba(255,255,255,.08)'); if (frac > 0) rr(g, fx + 12 * u, sy0 + 27 * u, Math.max(5 * u, (fp - 24 * u) * frac), 5 * u, 2.5 * u, GOLD);
-        const rh2 = (touch ? 21 : 17) * u, rws = Math.max(0, Math.min(C.length, Math.floor((seH - 44 * u) / rh2)));
-        C.slice(0, rws).forEach((c, i) => { const yy = sy0 + 48 * u + i * rh2, cnt = `${c.at}/${c.n}`; g.font = `800 ${fitPx(g, 9.5 * u)}px ${FONT}`; const cntW = g.measureText(cnt).width; g.font = `700 ${fitPx(g, 10 * u)}px ${FONT}`; let s2 = (c.done ? '✓ ' : '') + c.words; const room = fp - 24 * u - cntW - 10 * u;
-          if (g.measureText(s2).width > room) { while (s2.length > 4 && g.measureText(s2 + '…').width > room) s2 = s2.slice(0, -1); s2 += '…'; } tx(g, s2, fx + 12 * u, yy, 10 * u, c.done ? DIM : '#c9cfd8', 'left', 700); tx(g, cnt, fx + fp - 12 * u, yy, 9.5 * u, DIM, 'right', 800); }); } }
-    if (!touch) tx(g, 'TIP  ·  ' + MENU_TIPS[Math.floor(t / 8) % MENU_TIPS.length], mid, B + 9 * u, 9.5 * u, DIM, 'center', 700);
   }
   function drawSettings(g, V, W, u) {
     const w = Math.min(W - 80, 760 * u), x = 640 - w / 2; let y = V.y0 + 24 * u;
