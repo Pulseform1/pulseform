@@ -300,7 +300,7 @@
 
     // your gun
     const vsk = skinFor(P, G.k) || '';
-    if (X.viewKey !== G.k + P.op + vsk) { X.inspT = 0; if (X.viewGun) X.view.remove(X.viewGun); X.viewGun = viewGun(G.k, P.op, vsk); if (G.melee) X.viewGun.scale.setScalar(1.35); X.view.add(X.viewGun); X.viewKey = G.k + P.op + vsk; X.viewGun.add(X.mflash); X.drawD = Math.max(.35, (G.equip || .75) * .7); X.drawT = X.drawD; X.recP = X.recV = 0; }
+    if (X.viewKey !== G.k + P.op + vsk + (CFG.family ? 'F' : '')) { X.inspT = 0; if (X.viewGun) X.view.remove(X.viewGun); X.viewGun = viewGun(G.k, P.op, vsk); if (G.melee) X.viewGun.scale.setScalar(1.35); X.view.add(X.viewGun); X.viewKey = G.k + P.op + vsk + (CFG.family ? 'F' : ''); X.viewGun.add(X.mflash); X.drawD = Math.max(.35, (G.equip || .75) * .7); X.drawT = X.drawD; X.recP = X.recV = 0; }
     // drawing: the gun comes up from below, then the class's chambering action (slide, charging handle, pump, bolt, cylinder; the knife flips)
     X.drawT = Math.max(0, (X.drawT || 0) - dt); const dq = 1 - X.drawT / (X.drawD || .35), raise = X.drawT > 0 ? 1 - sm(cl(dq / .5, 0, 1)) : 0, chamber = X.drawT > 0 && dq > .42 ? cl((dq - .42) / .52, 0, 1) : -1;
     // recoil on a spring: each shot kicks it, it settles by itself (sub-stepped so a slow frame cannot blow it up)
@@ -408,7 +408,7 @@
     if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk; if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
     for (const d of L) {
       seen.add(d.id); let o = X.lootObjs.get(d.id);
-      if (!o) { const pk = d.k + '|' + (d.sk || ''); let pr = X.lootProto.get(pk); if (!pr) { pr = gunModel(d.k, { skin: d.sk || '' }); X.lootProto.set(pk, pr); }   // (in the skin it was dropped in)
+      if (!o) { const pk = d.k + '|' + (d.sk || '') + (CFG.family ? 'F' : ''); let pr = X.lootProto.get(pk); if (!pr) { pr = gunModel(d.k, { skin: d.sk || '' }); X.lootProto.set(pk, pr); }   // (in the skin it was dropped in)
         o = new THREE.Group(); const gm = pr.clone(); gm.rotation.set(0, 0, Math.PI / 2); gm.position.y = .07; o.add(gm); const ring = new THREE.Mesh(X.lootRing.g, X.lootRing.m); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; o.add(ring);
         o.rotation.y = (d.x * 7.3 + d.z * 3.1) % TAU; X.scene.add(o); X.lootObjs.set(d.id, o); }
       o.visible = true; o.position.set(d.x, d.y, d.z);
