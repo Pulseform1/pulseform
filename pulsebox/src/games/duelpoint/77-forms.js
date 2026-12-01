@@ -130,9 +130,14 @@
     const Kg = new THREE.Group(); G.add(Kg);
     { const f = Z.fore.E[0]; Z.fore.r0 = Math.max(f.w, Math.abs(Math.min(f.t, f.cap) - by), Math.abs(by - f.b)) + .0022; }
     const holder = part => part && parts[part] ? parts[part] : Kg;
-    const put = (o, part) => { o.userData.formMade = 1; if (part && parts[part]) { Kg.add(o); o.updateMatrixWorld(true); parts[part].attach(o); } else Kg.add(o); return o; };
+    const made = [], put = (o, part) => { o.userData.formMade = 1; made.push(o); if (part && parts[part]) { Kg.add(o); o.updateMatrixWorld(true); parts[part].attach(o); } else Kg.add(o); return o; };
     const K = {
-      k, line, m, A, fam, by, tip, rM, len, Z, bb, L: LINES[line], low: !!(X && X.low),
+      k, line, m, A, fam, by, tip, rM, len, Z, bb, L: LINES[line], low: !!(X && X.low), Kg, made,
+      // take away the plain gun's small parts (not its accessories) that sit inside a ball the skin puts there (x, y, z, radius
+      // R), so none of them pokes out through its skin
+      clearIn: (x, y, z, R) => { const c = new THREE.Vector3(x, y, z), bx = new THREE.Box3(), s = new THREE.Vector3(), q = new THREE.Vector3(), gone = []; Kg.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(Kg.matrixWorld).invert();
+        G.traverse(o => { if (!o.isMesh || o.userData.formMade || o.userData.acc || !o.geometry) return; bx.setFromObject(o).applyMatrix4(inv); bx.getSize(s); bx.getCenter(q); if (q.distanceTo(c) < R && Math.max(s.x, s.y, s.z) < R * 2) gone.push(o); });
+        for (const o of gone) o.parent.remove(o); return gone.length; },
       sight: A.sight || .09, boreR: cl(rM * .42, .0042, .0072), boreM: FMAT.bore || (FMAT.bore = new THREE.MeshBasicMaterial({ color: 0x000000 })),
       // the highest a piece may stand at z: under any fitting there, and below the line you aim along (in front of the eye)
       ceil: (Q, z) => Math.min(capAt(Q.E, z), (A.sight || .09) - .004),

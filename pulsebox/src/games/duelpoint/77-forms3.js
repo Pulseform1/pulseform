@@ -81,7 +81,8 @@
     // the muzzle, and the halo: a gold ring standing round it, open at the top (the sight line stays clear), held on
     // three spokes, rays fanned out below it, a ring of sunlight inside it
     K.muzzle(small ? [[0, .001], [.008, .0026], [.02, .0022], [.034, .003], [.046, .004]] : [[0, .001], [.008, .0026], [.016, .0024], [.026, .0065], [.036, .0095], [.046, .0095]], gold);   // (the collar runs back and flares to meet the body)
-    { const zh = K.tip + .016, r0 = Math.max(F.r0 || .014, K.rM + .003), Rh = pistol ? Math.min(r0 + .009, (K.bb.max.x - K.bb.min.x + .034) / 2 - .004) : small ? r0 + .01 : cl(r0 + .016, .03, .036), gap = pistol ? 3.2 : 1.5, a0 = Math.PI / 2 + gap / 2, arc = TAU - gap;
+    { const zh = K.tip + .016, r0 = Math.max(F.r0 || .014, K.rM + .003), gap = pistol ? 3.2 : 1.5, a0 = Math.PI / 2 + gap / 2, arc = TAU - gap; let Rh = pistol ? Math.min(r0 + .009, (K.bb.max.x - K.bb.min.x + .034) / 2 - .004) : small ? r0 + .01 : cl(r0 + .016, .03, .036);
+      { const O = outlineAt(K, zh - .005, zh + .005); let need = 0; for (let i = 0; i <= 24; i++) need = Math.max(need, O(a0 + arc * i / 24)); Rh = Math.max(Rh, need + (small ? .0022 : .0028) + .0012); }   // (clear of the collar and the slide all round, not cut through them)
       const ring = K.mesh(new THREE.TorusGeometry(Rh, small ? .0022 : .0028, 8, 48, arc), gold, 0, by, zh, 0, 0, a0, F.part);
       K.mesh(new THREE.TorusGeometry(Rh - (small ? .0042 : .0055), small ? .0009 : .0011, 6, 48, arc), sun, 0, by, zh, 0, 0, a0, F.part);
       for (const a of pistol ? [-Math.PI / 2] : [-Math.PI / 2, -Math.PI / 2 - 1.15, -Math.PI / 2 + 1.15]) { const rm = (r0 - .002 + Rh) / 2, L = Rh - r0 + .004; K.mesh(new THREE.BoxGeometry(.0024, L, .003), gold, Math.cos(a) * rm, by + Math.sin(a) * rm, zh, 0, 0, a - Math.PI / 2, F.part); }
@@ -171,8 +172,8 @@
     for (const u of small ? [.28, .6] : [.16, .34, .55, .76]) { const z = K.at(F, u); K.band(F, z - .0007, z + .0007, .0005, red, st); K.band(F, z + .002, z + .006, .0009, ch, st); }
     // the muzzle: a bone collar and fangs round it, reaching forward (none over the top)
     K.muzzle([[0, .0012], [.006, .003], [.016, .0018], [.024, .0006]], bone);
-    const rr = Math.max(F.r0 - .0006, K.rM + .0042);   // (outside the bore and its muzzle device)
-    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .42, p = [Math.cos(a) * rr, by + Math.sin(a) * rr], Lt = (small ? .0075 : .0095) * (1 - Math.abs(i - 3) * .12);
+    const rr = Math.max(F.r0 - .0006, K.rM + .0042), Of = outlineAt(K, K.tip - .004, K.tip + .003);   // (outside the bore and its muzzle device, on the collar's face)
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .42, ra = Math.max(K.rM + .0042, Math.min(rr, Of(a) - .0009)), p = [Math.cos(a) * ra, by + Math.sin(a) * ra], Lt = (small ? .0075 : .0095) * (1 - Math.abs(i - 3) * .12);
       K.shard(bone, p[0], p[1], K.tip - Lt * .45, Lt, small ? .0016 : .002, Math.PI / 2, 0, 0, F.part); }
     // the maw: a short bone jaw under the muzzle, a gap of teeth between it and the gun, a barb hooked back under it
     let U = fUnder(K), flank = 0;
@@ -203,7 +204,9 @@
         for (let i = 0; i <= n; i++) { const q = i / n, z = lp(za, zb, q), hk = 1 - Math.abs(q - .35) * .75, yt = lp(b0(z), yTop, hk) + .002; K.extrude([[z - .0026, b0(z) - .002], [z - .0006, b0(z) - .002], [z - .0012, yt + .0035], [z - .0022, yt + .0035]], .0032, bone, x, 0, F.part); } } }
     // the lure: a stalk that arches out of the left flank and dangles a red bait beside the muzzle
     { const lo = small, Q0 = lo && R ? R : F, z0 = lo ? (R ? R.z0 + .016 : K.at(F, .8)) : K.at(F, .42), x0 = -(Q0.wMax + .002), y0 = lo ? lp(K.bot(Q0, z0), Math.min(K.top(Q0, z0), K.cap(Q0, z0)), .7) : Math.min(K.top(F, z0), K.cap(F, z0)) - .004;
-      const z1 = K.tip + .022, x1 = -((F.r0 || .014) + (lo ? .007 : .016)), y1 = lo ? by - .014 : by + .004, yA = lo ? y0 + .006 : Math.min(K.sight - .01, y0 + .03);   // (on a sidearm it hangs low off the left of the frame, clear of the top)
+      const z1 = K.tip + .022, y1 = lo ? by - .014 : by + .004; let x1 = -((F.r0 || .014) + (lo ? .007 : .016));
+      { const O = outlineAt(K, z1 - .008, z1 + .008); for (let j = 0; j < 2; j++) { const d = O(Math.atan2(y1 - by, x1)) + .0058 + .0014; if (Math.hypot(x1, y1 - by) < d) x1 = -Math.sqrt(Math.max(d * d - (y1 - by) ** 2, 0)); } }   // (the bait hangs clear of the collar)
+      const yA = lo ? y0 + .006 : Math.min(K.sight - .01, y0 + .03);   // (on a sidearm it hangs low off the left of the frame, clear of the top)
       K.tubeAlong([[x0, y0, z0], [x0 - .01, yA, lp(z0, z1, .3)], [x1 - .004, yA - .004, lp(z0, z1, .7)], [x1, y1 + .02, z1 + .004], [x1, y1 + .008, z1]], .0016, bone, 24, 5, F.part);
       const bait = K.mesh(new THREE.SphereGeometry(.0058, 14, 10), red, x1, y1, z1, 0, 0, 0, F.part); K.mesh(new THREE.ConeGeometry(.0024, .009, 6), bone, x1, y1 + .0075, z1, 0, 0, 0, F.part);
       K.wake(bait, (o, t, q) => { const k = .85 + .15 * Math.sin(t * 2.2) + (q.seat || 0) * .5; o.scale.setScalar(k * (q.draw < 1 ? .4 + .6 * q.draw : 1)); }); }
@@ -416,10 +419,15 @@
       secs.forEach((q, i) => { if (i) lip(secs[i - 1], q.za + .0006, au, .0016); lip(q, lp(q.za, q.zb, .5), la, .0008); }); }
     // the muzzle: a gold collar and a four-pointed star standing round it (its upper point stops under the sight line)
     K.muzzle(small ? [[0, .001], [.008, .0026], [.018, .0022], [.026, .001]] : [[0, .001], [.008, .0026], [.016, .0024], [.026, .0065], [.036, .0095], [.046, .0095]], au);
-    { const zs = K.tip + .012, r0 = Math.max(F.r0 || .014, K.rM + .003), L4 = Math.min(pistol ? .013 : small ? .018 : .026, (K.bb.max.x - K.bb.min.x + .034) / 2 - r0), up = Math.min(L4 * .55, K.ceil(F, zs) - by - r0 - .002), P = [];
-      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = i % 4 === 0 ? (i === 4 ? Math.max(.002, up) / L4 : 1) : i % 2 === 0 ? .32 : .16; P.push([Math.cos(a) * (r0 + L4 * k), Math.sin(a) * (r0 + L4 * k)]); }
-      const sh = new THREE.Shape(P.map(([a, b]) => new THREE.Vector2(a, b))); sh.holes.push(new THREE.Path().absarc(0, 0, r0 - .001, 0, TAU, true));
-      K.mesh(new THREE.ExtrudeGeometry(sh, { depth: .0022, bevelEnabled: false }), au, 0, by, zs, 0, 0, 0, F.part); K.mesh(new THREE.TorusGeometry(r0 + .002, .0011, 6, 32), star, 0, by, zs - .0004, 0, 0, 0, F.part); }
+    { const zs = K.tip + .012, r0 = Math.max(F.r0 || .014, K.rM + .003), O = outlineAt(K, zs - .004, zs + .0062), hb = a => Math.max(r0 - .001, O(a) + .0005), fits = [...Array(32)].every((_, i) => O(i / 32 * TAU) < r0 - .0015);   // (the opening hugs whatever it stands round)
+      const L4 = Math.max(.004, Math.min(pistol ? .013 : small ? .018 : .026, (K.bb.max.x - K.bb.min.x + .034) / 2 - hb(0) - .001, (K.bb.max.x - K.bb.min.x + .034) / 2 - hb(Math.PI) - .001)), up = Math.min(L4 * .55, K.ceil(F, zs) - by - hb(Math.PI / 2) - .003), P = [], Hh = [];
+      for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, k = i % 4 === 0 ? (i === 4 ? Math.max(.002, up) / L4 : 1) : i % 2 === 0 ? .32 : .16, r = hb(a) + .001 + L4 * k; P.push([Math.cos(a) * r, Math.sin(a) * r]); }
+      for (let i = 0; i < 48; i++) { const a = -i / 48 * TAU; Hh.push(new THREE.Vector2(Math.cos(a) * hb(a), Math.sin(a) * hb(a))); }
+      const sh = new THREE.Shape(P.map(([a, b]) => new THREE.Vector2(a, b))); sh.holes.push(fits ? new THREE.Path().absarc(0, 0, r0 - .001, 0, TAU, true) : new THREE.Path(Hh));
+      K.mesh(new THREE.ExtrudeGeometry(sh, { depth: .0022, bevelEnabled: false }), au, 0, by, zs, 0, 0, 0, F.part);
+      if (fits) K.mesh(new THREE.TorusGeometry(r0 + .002, .0011, 6, 32), star, 0, by, zs - .0004, 0, 0, 0, F.part);
+      else { const Ro2 = [], Ri2 = []; for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = hb(a); Ro2.push(new THREE.Vector2(Math.cos(a) * (r + .0024), Math.sin(a) * (r + .0024))); Ri2.push(new THREE.Vector2(Math.cos(-a) * (hb(-a) + .0008), Math.sin(-a) * (hb(-a) + .0008))); }
+        const rs = new THREE.Shape(Ro2); rs.holes.push(new THREE.Path(Ri2)); K.mesh(new THREE.ExtrudeGeometry(rs, { depth: .0005, bevelEnabled: false }), star, 0, by, zs - .0005, 0, 0, 0, F.part); } }
     // the armillary: rings round the barrel's line, where the body is slim enough to stand inside them, clear of your hands
     { const Rr = Math.min(pistol ? cl(K.sight - by - .006, .016, .022) : small ? cl(K.sight - by - .008, .02, .032) : cl(K.sight - by - .012, .03, .044), (K.bb.max.x - K.bb.min.x + .036) / 2), sup = A.sup ? A.sup[2] : null;   // (no wider than the gun by more than the allowance)
       const rad = z => { const t = Math.min(K.top(F, z), K.cap(F, z)) - by + .002, b = by - K.bot(F, z) + .002, w = K.half(F, z) + .002; return Math.max(Math.hypot(w, t), Math.hypot(w, b)); };
@@ -678,8 +686,10 @@
     // the black sun: a black orb, a corona of gold streamers round it reaching out along its equator (none above the
     // sight line, none past the allowance in front), a burning limb on each side, the bright bead of the diamond ring
     const orb = (zc, yo, Ro, zMin, zBore) => { const up = Math.min(fRoom(K) - yo, Ro * 1.6), C = [], H = [];
-      K.mesh(new THREE.SphereGeometry(Ro, 28, 18), bk, 0, yo, zc, 0, 0, 0, F.part);
-      for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, eq = Math.pow(Math.abs(Math.cos(a)), 3), k = i % 2 ? .08 : .2 + .75 * eq * (i % 4 ? .55 : 1) + .1 * Math.sin(i * 2.7), r = Ro * (1.04 + k); const yy = yo + Math.min(Math.sin(a) * r, up); C.push([Math.max(yy > by - .011 ? zBore : zMin, zc + Math.cos(a) * r), yy]); H.push([zc + Math.cos(-a) * Ro * .9, yo + Math.sin(-a) * Ro * .9]); }
+      K.mesh(new THREE.SphereGeometry(Ro, 28, 18), bk, 0, yo, zc, 0, 0, 0, F.part); K.clearIn(0, yo, zc, Ro);   // (a suppressor's rings no longer poke out through it)
+      for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, eq = Math.pow(Math.abs(Math.cos(a)), 3), k = i % 2 ? .08 : .2 + .75 * eq * (i % 4 ? .55 : 1) + .1 * Math.sin(i * 2.7); let r = Ro * (1.04 + k);
+        for (let j = 0; j < 2; j++) { const yy = yo + Math.min(Math.sin(a) * r, up), lim = yy > by - .011 ? zBore : zMin; if (Math.cos(a) < 0 && zc + Math.cos(a) * r < lim) r = Math.max(Ro * 1.04, (zc - lim) / -Math.cos(a)); }   // (a streamer that would pass its limit is shorter, still pointed)
+        const yy = yo + Math.min(Math.sin(a) * r, up); C.push([Math.max(yy > by - .011 ? zBore : zMin, zc + Math.cos(a) * r), yy]); H.push([zc + Math.cos(-a) * Ro * .9, yo + Math.sin(-a) * Ro * .9]); }
       const co = K.mesh(formExtrude(C, Ro * .5, 0, [H]), fire, 0, 0, 0, 0, 0, 0, F.part);
       K.wake(co, (o, t, q) => { const up2 = sm(cl((q.draw - .1) / .6, 0, 1)), dim = q.reload >= 0 ? 1 - .6 * sm(cl((q.reload - .05) / .15, 0, 1)) * (1 - sm(cl((q.reload - .76) / .08, 0, 1))) : 1; o.visible = up2 * dim > .2; });
       for (const sx of [-1, 1]) K.mesh(new THREE.TorusGeometry(Ro * 1.005, .0013, 6, 48), fire, sx * .0006, yo, zc, 0, Math.PI / 2, 0, F.part);
@@ -687,7 +697,7 @@
     // a sidearm wears it on its nose, hung under the bore so its top meets the sight line, the muzzle standing out of its face
     // (nothing of it in the bore's way)
     if (small) { const Ro = Math.min(pistol ? .028 : .03, (K.bb.max.x - K.bb.min.x + .036) / 2 - .002), yo = Math.min(by, fRoom(K) - Ro), dy = by - yo, zc = K.tip + Math.sqrt(Math.max(0, Ro * Ro - Math.max(0, dy - .008) ** 2)) + .0068;   // (its face clear of the bore and a little round it)
-      orb(zc, yo, Ro, K.tip - .024, K.tip + .005); }
+      orb(zc, yo, Ro, K.tip - .0015, K.tip + .005); }   // (nothing of it past the muzzle's face)
     // a long gun carries it threaded on its barrel
     else { const Ro2 = Math.min(.034, (K.bb.max.x - K.bb.min.x + .036) / 2 - .002), sup = A.sup ? A.sup[2] : null, pz = Z.pump ? [Z.pump.z0 - .03, Z.pump.z1 + .03] : null; let yo = by;
       // (threaded where the barrel is slim and clear of your hands; centred on the body there, sat low where the sight line is close)

@@ -83,9 +83,9 @@
       g.setAttribute('position', new THREE.BufferAttribute(pa, 3)); const pts = new THREE.Points(g, fmat('starforge', 'emb4', () => new THREE.PointsMaterial({ color: flc(SF.hot), size: .0032, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false })));
       pts.frustumCulled = false; K.group(0, 0, 0, F.part).add(pts);
       K.wake(pts, (o, t, q) => { const on = q.draw < 1 ? q.draw : 1; for (let i = 0; i < n; i++) { const [a, ph, sp] = sd[i], u = (t * .55 * sp + ph) % 1, rr = r0 + u * .004; pa[i * 3] = Math.cos(a) * rr * (1 + u); pa[i * 3 + 1] = by + Math.sin(a) * rr + u * .016 * on; pa[i * 3 + 2] = K.tip - .002 + u * u * .01; } g.attributes.position.needsUpdate = true; o.material.opacity = .95 * on; }); }
-    if (pistol) {   // the anvil: a shroud over the slide, its face flat along the top, its horn reaching forward over the muzzle (clear
-      // of the bore), a heel standing out behind; a molten line round its edge
-      const zf = Math.max(F.z0, (R ? R.z0 : F.z0) - .032), z1 = F.z1, yt = z => Math.min(K.top(F, z), K.cap(F, z)) - .0006, yb = z => K.bot(F, z) + .0012, ft = Math.min(.013, (yt(zf) - by) - .006), hz = K.tip - .021;
+    if (pistol) {   // the anvil: a shroud over the slide, its face flat along the top, its horn running forward to the muzzle's face
+      // (clear of the bore), a heel standing out behind; a molten line round its edge
+      const zf = Math.max(F.z0, (R ? R.z0 : F.z0) - .032), z1 = F.z1, yt = z => Math.min(K.top(F, z), K.cap(F, z)) - .0006, yb = z => K.bot(F, z) + .0012, ft = Math.min(.013, (yt(zf) - by) - .006), hz = K.tip + .0015;   // (the horn ends at the muzzle's face, its bevel and molten rim included, not past it)
       // (the body, then the face: a thick plate along the top, wider than the body, running out into the horn and the heel)
       fSlab(K, [[zf + .003, yt(zf + .003) - ft + .001], [zf + .003, yb(zf + .003)], [z1 - .003, yb(z1 - .003)], [z1 - .003, yt(z1 - .003) - ft + .001]], (F.wMax + .0016) * 2, ir, null, { part: F.part, bev: .0012 });
       // (the horn's underside stays clear of the bore in front of the muzzle)
@@ -289,7 +289,7 @@
         for (const e of es) { w = Math.max(w, e.w); t = Math.max(t, e.t); bt = Math.min(bt, e.b); cap = Math.min(cap, e.cap); }
         const m = .002 + i * .0016; w = Math.max(w + m, pw + .0016); t = Math.max(t + m, pt + .0016); bt = Math.min(bt - m, pb - .0016); pw = w; pt = t; pb = bt; secs.push({ za: K.at(F, a), zb: K.at(F, b), w, t, b: bt, cap }); }
       const E2 = [], s0 = secs[0], pz = Math.min(s0.za + (small ? .02 : .032), lp(s0.za, s0.zb, .45)), tipR = Math.max(K.rM, K.boreR) + .0026;
-      E2.push({ z: s0.za, w: tipR, t: by + tipR, b: by - tipR, cap: s0.cap }, { z: pz, w: s0.w, t: s0.t, b: s0.b, cap: s0.cap });
+      E2.push({ z: s0.za, w: Math.min(tipR, s0.w), t: Math.min(by + tipR, s0.t), b: Math.max(by - tipR, s0.b), cap: s0.cap }, { z: pz, w: s0.w, t: s0.t, b: s0.b, cap: s0.cap });   // (a wide double bore no longer flares the point out past the stone behind it)
       secs.forEach((q, i) => { const z0 = i ? q.za + .004 : pz + .0008; if (i) E2.push({ z: q.za + .0008, w: secs[i - 1].w - .0016, t: secs[i - 1].t - .0016, b: secs[i - 1].b + .0016, cap: q.cap }); E2.push({ z: z0, w: q.w, t: q.t, b: q.b, cap: q.cap }, { z: q.zb, w: q.w, t: q.t, b: q.b, cap: q.cap }); });
       // (the pyramid at the point is gilded, as they were; the blocks behind it stone)
       fLoftE(K, F, E2.slice(0, 2), st, au); K.mesh(formLoft(E2.slice(1), st, 0, by, null), sto, 0, 0, 0, 0, 0, 0, F.part);

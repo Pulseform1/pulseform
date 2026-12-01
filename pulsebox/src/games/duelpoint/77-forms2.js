@@ -223,6 +223,13 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
      box UVs (rep tiles to the metre). fn(u, v, T) gives [colour, glow] at each point, sRGB 0..1 (glow may be null);
      A tile with no glow anywhere gets no glow map. T has tileable noise (vn: value noise, periods p by q; fb: three octaves; cell: distance to the nearest of p by p
      jittered points), h a hash, sm smoothstep, mix and hex. One texture lookup a pixel: cheap even on a slow machine. */
+  /* How far out what a skin has built so far reaches round the bore, between z0 and z1: r(a) in direction a across the
+     barrel (0 = right, a quarter turn = up). Things set round the muzzle (a halo, a star, a corona, a bait) stand clear of
+     it instead of cutting through the muzzle's collar or the slide. */
+  function outlineAt(K, z0, z1, n = 72) { const R = new Float32Array(n), v = new THREE.Vector3(), m = new THREE.Matrix4(), by = K.by; K.Kg.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(K.Kg.matrixWorld).invert();
+    for (const o0 of K.made) o0.traverse(o => { if (!o.isMesh || !o.geometry || !o.geometry.attributes.position || o.geometry.type === 'CircleGeometry') return; m.multiplyMatrices(inv, o.matrixWorld); const pa = o.geometry.attributes.position;
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m); if (v.z < z0 || v.z > z1) continue; const dy = v.y - by, r = Math.hypot(v.x, dy), b = (Math.floor((Math.atan2(dy, v.x) / TAU + 1) * n)) % n; if (r > R[b]) R[b] = r; } });
+    return a => { const b = (Math.floor(((a / TAU) % 1 + 1) * n)) % n; return Math.max(R[(b + n - 1) % n], R[b], R[(b + 1) % n]); }; }
   const LOWT = {};
   function lowSurf(key, rep, fn) { if (LOWT[key]) return LOWT[key];
     const N = 128, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; }, cA = mk(), cB = mk(), gA = cA.getContext('2d'), gB = cB.getContext('2d'), A = gA.createImageData(N, N), B = gB.createImageData(N, N);
@@ -294,7 +301,7 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
     // the muzzle: a gunmetal crown that flares, a violet ring at the bore, and a fang either side reaching past it
     K.muzzle([[0, .0007], [.006, .0024], [.016, .0028], [.024, .0012]], VM.gm);
     K.mesh(new THREE.TorusGeometry(K.boreR + .0016, .0007, 6, 24), VM.vi, 0, by, K.tip - .0012, 0, 0, 0, F.part);
-    for (const sx of [-1, 1]) { const p = K.surf(F, F.E[0].z, sx > 0 ? -.3 : Math.PI + .3, .0006); K.shard(VM.gm, p[0] + sx * .0012, p[1], K.tip - .004, small ? .013 : .018, small ? .0022 : .0028, Math.PI / 2, 0, sx * .16, F.part); }
+    for (const sx of [-1, 1]) { const p = K.surf(F, F.E[0].z, sx > 0 ? -.3 : Math.PI + .3, .0006); K.shard(VM.gm, p[0] + sx * .0012, p[1], small ? K.tip + .0105 : K.tip - .004, small ? .013 : .018, small ? .0022 : .0028, Math.PI / 2, 0, sx * .16, F.part); }
     // the keel and its prow
     const yP = by - (F.r0 || .014) - .003;
     if (fam === 'long') {
