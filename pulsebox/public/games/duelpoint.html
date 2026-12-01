@@ -8521,7 +8521,10 @@ const GAME = {
     const st = { n: 2.4, sides: 6, rot: Math.PI / 6, off: .0048, flat: true }, E = F.E, at = z => ({ z, w: envAt(E, z, 'w'), t: envAt(E, z, 't'), b: envAt(E, z, 'b'), cap: capAt(E, z) });
     // the tear: where the barrel breaks (ahead of your hand), g wide
     const sup = A.sup ? A.sup[2] : null, g = pistol ? .014 : small ? .018 : .03, zr = cl(pistol ? K.at(F, .4) : small ? K.at(F, .5) : sup != null ? Math.min(sup - .085, K.at(F, .55)) : K.at(F, .45), F.z0 + .05 + g, F.z1 - .03 - g), za = zr - g / 2, zb = zr + g / 2;
-    { const Ef = E.filter(e => e.z < za - .001).concat([at(za)]), Eb = [at(zb)].concat(E.filter(e => e.z > zb + .001));
+    // (on a long gun the front piece is one straight bar of glass, as big as the torn end, so the barrel stays straight: it
+    // used to follow the gun in from the handguard to the thin barrel, and bent)
+    const Ef0 = E.filter(e => e.z < za - .001), s0 = at(za), cap0 = Math.min(s0.cap, ...Ef0.map(e => e.cap));
+    { const Ef = small ? Ef0.concat([s0]) : [{ z: E[0].z, w: s0.w, t: Math.min(s0.t, cap0), b: s0.b, cap: cap0 }, { z: za, w: s0.w, t: Math.min(s0.t, cap0), b: s0.b, cap: cap0 }], Eb = [at(zb)].concat(E.filter(e => e.z > zb + .001));
       fLoftE(K, F, Ef, st, gl); K.mesh(formLoft(Eb, st, 0, by, null), gl, 0, 0, 0, 0, 0, 0, F.part);
       // the torn ends: broken glass teeth round each, pointing into the gap, a violet fringe of light on each lip
       const T = [], half = e => ({ w: e.w + .0042, h: (Math.min(e.t, e.cap) - e.b) / 2 + .0042, yc: (Math.min(e.t, e.cap) + e.b) / 2 }), ef = half(at(za)), eb = half(at(zb)), nT = small ? 5 : 7;
@@ -8534,7 +8537,7 @@ const GAME = {
       K.mesh(formLoft([at(za - .002), at(zb + .002)], { n: 2.4, sides: 6, rot: Math.PI / 6, off: .0027, flat: true }, 0, by, null), hot, 0, 0, 0, 0, 0, 0, F.part);
       // (a slit of light standing through the gun at the tear, its edges ragged: violet at its fringe, then cyan, white at its
       // heart; a sidearm's runs on down through the frame)
-      const y0 = yc - hh * (pistol ? 3.4 : small ? 1.7 : 2), y1 = Math.min(yc + hh * (small ? 1.6 : 1.9), K.ceil(F, zr) - .003), wx = Math.max(ef.w, eb.w);
+      const y1 = Math.min(yc + hh * (small ? 1.6 : 1.9), K.ceil(F, zr) - .003), y0 = pistol ? yc - hh * 3.4 : yc - Math.max(y1 - yc, hh * 1.3), wx = Math.max(ef.w, eb.w);   // (even above and below the barrel, as far as the sight line lets it reach)
       const slit = (kw, xw, mat, sd) => { const B = [], ya = lp(yc, y0, .55 + .45 * kw), yb = lp(yc, y1, .55 + .45 * kw); for (let i = 0; i <= 12; i++) { const q = i / 12, k = Math.sin(q * Math.PI); B.push([-g * (.03 + .34 * kw * k * (.6 + .4 * ((i * 7 + sd) % 3) / 2)), lp(ya, yb, q)]); } for (let i = 12; i >= 0; i--) { const q = i / 12, k = Math.sin(q * Math.PI); B.push([g * (.03 + .34 * kw * k * (.6 + .4 * ((i * 5 + sd) % 3) / 2)), lp(ya, yb, q)]); }
         const m = K.mesh(formExtrude(B, xw * 2, 0), mat, 0, 0, zr, 0, 0, 0, F.part); K.wake(m, (o, t, q) => { const op = sm(cl((q.draw - .05) / .5, 0, 1)), nar = q.reload >= 0 ? 1 - .8 * sm(cl((q.reload - .05) / .15, 0, 1)) * (1 - sm(cl((q.reload - .76) / .08, 0, 1))) : 1; o.visible = op * nar > .1 + .25 * (1 - kw); o.scale.z = .85 + .15 * Math.sin(t * 9 + sd) * kw; }); };
       slit(1, wx + .0022, vi, 0); slit(.62, wx + .0028, rift, 1); slit(.26, wx + .0034, hot, 2);
