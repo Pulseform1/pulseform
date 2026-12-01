@@ -112,7 +112,7 @@ export function makeShots(renderer, tl) {
       // Maya: her car jumps, she jumps off the floor
       const hj = clamp((lt - L5 - wordT("j05", /^jumps$/i) + s.t0 + L5) / 0.7); tvC.g.fillStyle = "#3a2a6a"; tvC.g.fillRect(0, 0, 640, 384); tvC.g.fillStyle = "#ff3df0"; tvC.g.fillRect(0, 300, 640, 84); tvC.g.fillStyle = "#ff7a1a"; const cy = 260 - Math.sin(clamp((lt - L5) / 1.5) * Math.PI) * 120; tvC.g.fillRect(260, cy, 120, 40); tvC.t.needsUpdate = true;
       maya.root.visible = true; maya.root.position.set(1.2, Math.sin(clamp((lt - L5 - 0.6) / 0.6) * Math.PI) * 0.45, 0.9); maya.root.rotation.set(0, Math.PI / 2, 0); pose(maya, lt > L5 + 0.6 && lt < L5 + 1.2 ? "jump" : "stand", t, { pitch: 0 }); if (!(lt > L5 + 0.6 && lt < L5 + 1.2)) armsOut(maya); pad.group.visible = true; holdPad(maya, pad, t); void hj;
-      aim(R.camera, V(2.8, 1.45, 3.1), V(1.2, 1.2, 0.8), 54); hand(R.camera, 0.004, t);
+      aim(R.camera, V(3.1, 1.7, 3.6), V(1.2, 1.45, 0.8), 60); hand(R.camera, 0.004, t);
       return { set: R, fx: { vignette: 0.45 }, state: { slams: [{ text: "IRL JUMP", t: s.t0 + L5 + 0.6, color: "#b98aff", y: 520, px: 140 }] } };
     },
     "grind"(lt, s, t) {   // "Me? I've been grinding Pulsebox." 3 AM at the desk; the beat drops on Pulsebox
@@ -132,7 +132,7 @@ export function makeShots(renderer, tl) {
     },
     "prove"(lt, s, t) {   // he leans in and points at you: prove it
       B.update(t, { lampOn: 1, led: 1, room: 1 }); fill.intensity = 7; const tp = wordT("j11", /^prove/i) - s.t0; smug(t, lt > tp - 0.3 ? "point" : "shrug");
-      const k = ease(clamp(lt / (tp + 0.4))); aim(B.camera, V(lerp(1.3, 0.85, k), lerp(1.45, 1.42, k), lerp(1.3, 0.55, k)), V(0.4, 1.38, -0.2), lerp(40, 36, k)); hand(B.camera, 0.003, t);
+      const k = ease(clamp(lt / (tp + 0.4))); aim(B.camera, V(lerp(1.4, 1.15, k), lerp(1.45, 1.45, k), lerp(1.5, 1.05, k)), V(0.4, 1.4, -0.2), lerp(42, 38, k)); hand(B.camera, 0.003, t);
       return { set: B, fx: { vignette: 0.5 }, state: { slams: [{ text: "PROVE IT.", t: s.t0 + tp, until: s.t0 + s.L("e01") - 0.2, color: "#ffe14a", y: 520, px: 160 }] } };
     },
     "cta"(lt, s, t) {
