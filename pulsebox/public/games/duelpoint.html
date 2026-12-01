@@ -13023,7 +13023,7 @@ const GAME = {
     return X.hs = { scene, cam, rimL, rimR, rt, buf: new Uint8Array(w * h * 4), big, bg: big.getContext('2d'), img: big.getContext('2d').createImageData(w, h) };
   }
   const heroGun = f => f.guns[1] || f.guns[2] || 'pip';
-  const heroKey = f => { const g1 = heroGun(f); return f.op + '|' + g1 + '|' + ((f.skins && f.skins[g1]) || ''); };
+  const heroKey = f => { const g1 = heroGun(f); return f.op + '|' + g1 + '|' + ((f.skins && f.skins[g1]) || '') + (famOn() ? '|F' : ''); };
   const heroArt = f => (X && X.heroes && X.heroes.get(heroKey(f))) || null;
   function heroRender(f) {
     const key = heroKey(f); X.heroes = X.heroes || new Map(); if (X.heroes.has(key)) return X.heroes.get(key);
