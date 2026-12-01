@@ -411,7 +411,7 @@ export function makeShots(renderer, tl) {
       let post = {};
       if (lt < Le - s.t0 - 0.1) { const k = ease(clamp(u / (Le - s.t0 - tSec - 1.0))); aim(A.camera, V(lerp(-6, -3.5, k), lerp(SY + 1.2, SY + 2.2, k), lerp(9, 6.5, k)), V(-1.9, SY + 1.9, -0.5), 44); hand(A.camera, 0.008, t); }
       else {   // "did his dad let him win?": his dad's face, a small smile, a wink
-        const le = Le - s.t0, zd = headOf(D), k = ease(clamp((lt - le) / (s.dur - le))); post = look(A.camera, zd.clone().add(V(lerp(-0.35, -0.2, k), 0.02, lerp(1.1, 0.9, k))), zd, 30, 0.003, 0.012);
+        const le = Le - s.t0, zd = headOf(D), k = ease(clamp((lt - le) / (s.dur - le))); post = look(A.camera, zd.clone().add(V(lerp(-0.35, -0.2, k), 0.02, lerp(1.25, 1.0, k))), zd, 46, 0.003, 0.012);
         const tW = wordT("e01", /^win/i) - s.t0; if (lt > tW && lt < tW + 0.45) { D.J.eye1.scale.y = 0.12; }
       }
       return { set: A, post, fx: { vignette: 0.45 }, state: { draw: (g) => live(g, t, 2000000 + Math.floor(t * 731)) } };

@@ -205,8 +205,8 @@ export function createArena(renderer) {
   const backBeams = [];
   for (let i = 0; i < 8; i++) { const col = i % 2 ? 0x3de0ff : 0xff3df0, b = makeBeam(col, 60, 2.2); b.position.set(-11 + i * (22 / 7), STAGE_Y + 0.6, -6.2); scene.add(b); backBeams.push(b); }
   // the follow spot from the back of the arena
-  const follow = new THREE.SpotLight(0xfff4e6, 0, 140, 0.05, 0.45, 2); follow.position.set(0, 30, 60); scene.add(follow, follow.target);
-  const followBeam = makeBeam(0xfff4e6, 70, 2.4); followBeam.position.copy(follow.position); scene.add(followBeam);
+  const follow = new THREE.SpotLight(0xfff4e6, 0, 80, 0.09, 0.45, 2); follow.position.set(0, 30, 60); scene.add(follow, follow.target);
+  const followBeam = makeBeam(0xfff4e6, 36, 2.6); followBeam.position.copy(follow.position); scene.add(followBeam);
   followBeam.material.uniforms.k.value = 0;
 
   // ---- light
@@ -281,7 +281,7 @@ export function createArena(renderer) {
         aimBeam(beams[i], dir); beams[i].material.uniforms.k.value = beamK * 0.42; h.lens.material.color.set(h.col).multiplyScalar(0.3 + beamK * 0.7); });
       backBeams.forEach((b, i) => { const ph = t * 0.35 + i * 0.7; aimBeam(b, V(Math.sin(ph) * 0.45 + (i - 3.5) * 0.06, 0.75, 0.9 + Math.cos(ph) * 0.2)); b.material.uniforms.k.value = beamK * 0.2; });
       // follow spot
-      follow.intensity = followAt ? 22000 : 0; followBeam.material.uniforms.k.value = followAt ? 0.35 : 0; if (followAt) { follow.target.position.copy(followAt); aimBeam(followBeam, followAt.clone().sub(follow.position)); }
+      follow.intensity = followAt ? 3000 : 0; followBeam.material.uniforms.k.value = followAt ? 0.3 : 0; if (followAt) { follow.position.set(followAt.x * 0.4, 24, 22); followBeam.position.copy(follow.position); follow.target.position.copy(followAt); follow.target.updateMatrixWorld(); aimBeam(followBeam, followAt.clone().sub(follow.position)); }
       // crowd
       hemi.intensity = 0.2 + 0.35 * house; crowdWash.forEach((l, i) => (l.intensity = 480 * house * (0.75 + 0.25 * Math.sin(t * 0.7 + i * 2))));
       for (let i = 0; i < N; i++) {
@@ -299,7 +299,7 @@ export function createArena(renderer) {
       // pyro
       pyro.forEach((py, j) => { const u = pyroT, k = u < 0 ? 0 : u < 0.15 ? u / 0.15 : clamp(1 - (u - 0.15) / 1.1);
         py.flames.forEach((f, i) => { const h = i / 8, w = (1 - h * 0.6) * 1.6 * k; f.position.set(Math.sin(t * 40 + i * 3 + j) * 0.1, h * 6.5 * (0.6 + 0.4 * k), 0); f.scale.set(w * 2.4, w * 3.2, 1); f.material.opacity = k * (0.9 - h * 0.5); f.material.color.setHSL(0.07 - h * 0.03, 1, 0.55); f.visible = k > 0.01; });
-        py.l.intensity = 900 * k; });
+        py.l.intensity = 280 * k; });
       // sparks: fountains along the stage front (gold rain)
       sparks.visible = sparkT >= 0; if (sparkT >= 0) { const env = clamp(sparkT / 0.3) * clamp((6 - sparkT) / 1.5);
         for (let i = 0; i < SP; i++) { const s = spSeed[i], life = 1.4, u = ((sparkT + s[0] * life) % life) / life, x0 = -11 + Math.floor(s[1] * 8) * (22 / 7), vx = (s[2] - 0.5) * 2.2, vy = 6 + s[3] * 4;
