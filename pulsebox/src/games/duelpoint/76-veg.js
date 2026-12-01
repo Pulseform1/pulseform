@@ -87,8 +87,6 @@
   function famOn() { return !!(FAM_FORCE || CFG.family || FAM.on); }
   const famWeb = () => /^https?:$/.test(location.protocol);
   function famGot(r, mine) { if (!r || typeof r.on !== 'boolean') return; const was = FAM.on; FAM.on = r.on; FAM.at = r.at || 0;
-    let seen = 0; try { seen = +localStorage.getItem('dp-family-seen') || 0; } catch (e) {}
-    if (FAM.on && (mine || FAM.at > seen)) { try { localStorage.setItem('dp-family-seen', String(FAM.at)); } catch (e) {} famAnnounce(); }
     if (was !== FAM.on && typeof toast === 'function' && !mine) toast(FAM.on ? 'FAMILY FRIENDLY MODE IS ON' : 'FAMILY FRIENDLY MODE IS OFF'); }
   async function famPoll() { if (!famWeb()) return; try { const r = await fetch('/api/family', { cache: 'no-store' }); if (r.ok) famGot(await r.json()); } catch (e) {} }
   if (typeof window !== 'undefined') { setTimeout(famPoll, 4000); setInterval(famPoll, 45000); }
@@ -109,9 +107,13 @@
       const id = cx.createImageData(cw, ch); for (let y = 0; y < ch; y++) id.data.set(buf.subarray((ch - 1 - y) * cw * 4, (ch - y) * cw * 4), y * cw * 4); cx.putImageData(id, 0, 0); g.drawImage(cv, (i % 3) * cw, Math.floor(i / 3) * ch); }); }
     catch (e) {} finally { FAM_FORCE = false; R0.setClearColor(cc, ca); rt.dispose(); }
     return out; }
+  // the notice: every player sees it once, the next time they open the game, and never again
+  const famSeen = () => { try { return !!localStorage.getItem('dp-teacher-note'); } catch (e) { return true; } };
+  if (typeof window !== 'undefined') setTimeout(function famFirst() { if (famSeen()) return; if (!(X && X.renderer) || typeof GAME === 'undefined' || !GAME.test || !GAME.test.ready()) { setTimeout(famFirst, 1500); return; } famAnnounce(); }, 2500);
   function famAnnounce() {
     if (!(X && X.renderer)) { setTimeout(famAnnounce, 1500); return; }
-    if (document.getElementById('famNote')) return;
+    if (document.getElementById('famNote') || famSeen()) return;
+    try { localStorage.setItem('dp-teacher-note', '1'); } catch (e) {}
     const d = document.createElement('div'); d.id = 'famNote';
     d.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(10,8,20,.82);font-family:system-ui,sans-serif;animation:famIn .5s ease-out';
     const st = document.createElement('style'); st.textContent = '@keyframes famIn{0%{opacity:0;transform:scale(1.08)}40%{opacity:1}100%{transform:none}}@keyframes famFlash{0%,100%{box-shadow:0 0 0 0 #ffd84a00}50%{box-shadow:0 0 40px 6px #ffd84a}}'; d.appendChild(st);
