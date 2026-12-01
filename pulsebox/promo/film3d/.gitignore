@@ -3,3 +3,5 @@ dist/
 out/*.wav
 out/*-raw.mp4
 out/seg/
+src/films/zz-dev/
+public/films/zz-dev/

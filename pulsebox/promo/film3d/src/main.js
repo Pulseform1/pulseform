@@ -5,6 +5,9 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { Muxer, ArrayBufferTarget } from "mp4-muxer";
 import { drawOverlay, captionWords } from "./overlay.js";
 import { renderAudio, toWav } from "./audio.js";
@@ -45,8 +48,37 @@ async function boot() {
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   const composer = new EffectComposer(renderer); composer.setSize(W, H);
   const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); composer.addPass(rp);
+  // opt-in film passes (a set's `post` or a shot's `post`; films that ask for nothing render exactly as before):
+  //   ao: {intensity, radius}      ambient occlusion: contact shadows where things meet
+  //   dof: {focus, aperture, maxblur}  depth of field (focus = metres from the camera)
+  //   grade: {grain, ca, warm}     film grain, a touch of lens colour fringing at the edges, a warm/teal split
+  const hideFx = (scene, cache) => scene.traverse((o) => { cache.set(o, o.visible); if (o.isPoints || o.isLine || o.isSprite || o.userData.noAO || (o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) o.visible = false; });
+  const showFx = (scene, cache) => { scene.traverse((o) => { if (cache.has(o)) o.visible = cache.get(o); }); cache.clear(); };
+  // a guard right after the scene render: a light sitting on a surface can make a pixel infinite (or NaN), and the
+  // blur passes would smear it into black blocks; clamp it to a very bright but finite value
+  const sane = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: "uniform sampler2D tDiffuse; varying vec2 vUv; void main() { vec4 c = texture2D(tDiffuse, vUv); if (any(isnan(c)) || any(isinf(c))) c = vec4(16.0, 16.0, 16.0, 1.0); gl_FragColor = min(c, vec4(64.0)); }" });
+  sane.enabled = false; composer.addPass(sane);
+  const gtao = new GTAOPass(new THREE.Scene(), new THREE.PerspectiveCamera(), W, H); gtao.enabled = false; composer.addPass(gtao);
+  gtao.overrideVisibility = function () { hideFx(this.scene, this._visibilityCache); }; gtao.restoreVisibility = function () { showFx(this.scene, this._visibilityCache); };
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.8, 0.5, 0.6); composer.addPass(bloom);
+  const bokeh = new BokehPass(new THREE.Scene(), new THREE.PerspectiveCamera(), { focus: 5, aperture: 0.002, maxblur: 0.008 }); bokeh.enabled = false; composer.addPass(bokeh);
+  { const render = bokeh.render.bind(bokeh), cache = new Map(); bokeh.render = (...a) => { hideFx(bokeh.scene, cache); try { render(...a); } finally { showFx(bokeh.scene, cache); } }; }
   composer.addPass(new OutputPass());
+  const grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, ca, warm; varying vec2 vUv;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        vec2 d = vUv - 0.5; float r2 = dot(d, d); vec2 o = d * r2 * ca * 0.02;
+        vec3 c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b);
+        float l = dot(c, vec3(0.299, 0.587, 0.114));
+        c = mix(c, c * mix(vec3(0.94, 1.0, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.15, 0.75, l)), warm);   // cool shadows, warm highlights
+        float n = h(vUv * vec2(1080.0, 1920.0) + fract(time * 7.13) * 100.0) - 0.5; c += n * grain * (0.6 + 0.4 * (1.0 - l));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }); grade.enabled = false; composer.addPass(grade);
   const route = makeShots(renderer, tl);
 
   function frame(time) {
@@ -55,6 +87,14 @@ async function boot() {
     rp.scene = r.set.scene; rp.camera = r.set.camera;
     const b = { ...r.set.bloom, ...(r.bloom || {}) }; bloom.strength = window.noBloom ? 0 : b.strength * 0.55; bloom.radius = b.radius * 0.8; bloom.threshold = Math.max(0.85, b.threshold);
     renderer.toneMappingExposure = (r.exposure ?? r.set.exposure ?? 1) * 0.94;
+    const post = window.noPost ? {} : { ...(r.set.post || {}), ...(r.post || {}) };
+    sane.enabled = !!(post.ao || post.dof || post.grade);
+    gtao.enabled = !!post.ao; if (gtao.enabled) {
+      gtao.scene = r.set.scene; gtao.camera = r.set.camera; gtao.blendIntensity = post.ao.intensity ?? 1;
+      const key = `${post.ao.radius ?? 0.5}|${post.ao.scale ?? 1}`; if (gtao._key !== key) { gtao._key = key; gtao.updateGtaoMaterial({ radius: post.ao.radius ?? 0.5, distanceExponent: 1.5, thickness: post.ao.thickness ?? 1, scale: post.ao.scale ?? 1, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); }
+    }
+    bokeh.enabled = !!post.dof; if (bokeh.enabled) { bokeh.scene = r.set.scene; bokeh.camera = r.set.camera; const u = bokeh.uniforms; u.focus.value = post.dof.focus; u.aperture.value = post.dof.aperture ?? 0.002; u.maxblur.value = post.dof.maxblur ?? 0.008; }
+    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; }
     composer.render();
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (r.fx?.chroma) {   // a glitchy colour split

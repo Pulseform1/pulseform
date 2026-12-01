@@ -30,7 +30,7 @@ import os; SEED = int(os.environ.get("DIA_SEED", "100"))   # change it to get di
 proc = AutoProcessor.from_pretrained(CK); model = DiaForConditionalGeneration.from_pretrained(CK, torch_dtype=torch.float32).eval()
 asr = WhisperModel("base.en", device="cpu", compute_type="int8")
 
-NUM = {"seventy-seven": "77", "seventy-one": "71", "forty-seven": "47", "two forty-seven": "2 47", "three-oh-two": "3 02", "three-oh-seven": "3 07", "ninety-nine": "99", "four hundred thirty-seven": "437", "two hundred": "200", "ninety": "90", "twenty": "20", "nine": "9", "ten": "10", "forty-six": "46", "thirty": "30", "twelve": "12", "ninety-eight": "98", "a hundred": "100", "one hundred": "100", "eighty-four thousand": "84000", "one": "1", "eleven": "11", "two": "2", "three": "3", "five": "5", "irongramps": "iron gramps", "five hundred": "500", "sixty": "60", "four": "4", "forty": "40"}
+NUM = {"seventy-seven": "77", "seventy-one": "71", "forty-seven": "47", "two forty-seven": "2 47", "three-oh-two": "3 02", "three-oh-seven": "3 07", "ninety-nine": "99", "four hundred thirty-seven": "437", "two hundred": "200", "ninety": "90", "twenty": "20", "nine": "9", "ten": "10", "forty-six": "46", "thirty": "30", "twelve": "12", "ninety-eight": "98", "a hundred": "100", "one hundred": "100", "eighty-four thousand": "84000", "one": "1", "eleven": "11", "two": "2", "three": "3", "five": "5", "irongramps": "iron gramps", "five hundred": "500", "sixty": "60", "four": "4", "forty": "40", "forty-eight thousand": "48 000", "five thousand": "5 000", "twenty thousand": "20 000", "seven": "7", "six": "6", "zero": "zero"}
 def norm(s):   # compare what was said with what was meant: no tags, times and numbers as digits, the web address as one word
     s = re.sub(r"\([^)]*\)", " ", s.lower()).replace("box dot pulseform dot org", "boxpulseformorg").replace("box.pulseform.org", "boxpulseformorg")
     s = re.sub(r"(\d)[:.](\d\d)", r"\1 \2", s)
@@ -64,6 +64,35 @@ def cut(w, sr, want):   # keep up to the end of the last expected word (Dia some
     lively = float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 10 else 0.0   # pitch movement in semitones: flat reads sound bored
     return w, difflib.SequenceMatcher(None, heard, want).ratio(), " ".join(heard), tail, lively
 
+def heard_ratio(w, sr, want):
+    import librosa
+    y16 = librosa.resample(w.astype(np.float32), orig_sr=sr, target_sr=16000)
+    words = [x for s in asr.transcribe(y16, beam_size=5, word_timestamps=True)[0] for x in s.words]
+    return words, difflib.SequenceMatcher(None, norm(" ".join(x.word for x in words)), want).ratio()
+
+def tailtrim(w, sr, want):   # drop the start of a repeated last word (the extra word in `dia` that keeps Dia from clipping)
+    """Only when the whole line was clearly heard before it: find the first word at which the transcript already says the
+    full line (ratio >= 0.97); if a short silence and then another burst of sound follow it, cut in that silence. The cut
+    is checked again with whisper and undone if anything of the line went missing."""
+    words, full = heard_ratio(w, sr, want)
+    if not words or full < 0.9: return w
+    k = next((i for i in range(len(words)) if difflib.SequenceMatcher(None, norm(" ".join(x.word for x in words[:i + 1])), want).ratio() >= max(0.97, full - 0.005)), None)
+    if k is None: return w
+    end = words[k].end; n = int(sr * 0.02); peak = np.abs(w).max() + 1e-9
+    env = np.array([20 * np.log10(np.sqrt(np.mean(w[i:i + n] ** 2)) / peak + 1e-9) for i in range(0, len(w) - n, n)])
+    i0 = int((end + 0.04) / 0.02); quiet = None; cut = None
+    for i in range(i0, len(env)):
+        if env[i] < -38 and quiet is None: quiet = i
+        elif env[i] >= -38 and quiet is not None and (i - quiet) * 0.02 < 0.06: quiet = None   # a dip inside the word's own decay
+        if quiet is not None and (i - quiet) * 0.02 >= 0.06 and i + 4 <= len(env) and min(env[i:i + 4]) > -28: cut = (quiet + 3) * 0.02; break   # a real word (80 ms+), not a t/k release
+    if cut is None and k + 1 < len(words): cut = max(end + 0.08, (end + words[k + 1].start) / 2)
+    if cut is None or cut >= len(w) / sr - 0.05: return w
+    t = w[: int(cut * sr)].copy(); f = int(sr * 0.04); t[-f:] *= np.linspace(1, 0, f)
+    _, after = heard_ratio(t, sr, want)
+    if after + 0.02 < full: return w
+    print(f"    trimmed tail at {cut:.2f}s ({len(w)/sr:.2f}s -> {len(t)/sr:.2f}s, heard {full:.2f} -> {after:.2f})", flush=True)
+    return t
+
 def respace(w, sr, step):   # a countdown: each word on its own beat, `step` seconds apart (a line's "space")
     import librosa
     y16 = librosa.resample(w.astype(np.float32), orig_sr=sr, target_sr=16000)
@@ -92,6 +121,8 @@ for spk, v in script["voices"].items():
         for seed in range(max(4, takes)):
             w, sr = take(pw.astype(np.float32), v["promptText"], line.get("dia", line["text"]), SEED + seed * 7 + len(line["id"]), int((len(want) * 0.6 + 3.5) * 86))
             w, score, heard, tail, lively = cut(w, sr, want)
+            if os.environ.get("DIA_TAILTRIM", "1") == "1" and score >= 0.9:
+                w = tailtrim(w, sr, want); n_ = int(sr * 0.12); tail = 20 * np.log10(np.sqrt(np.mean(w[-n_:] ** 2)) / (np.abs(w).max() + 1e-9) + 1e-9)
             print(f"  {line['id']} seed {seed}: {score:.2f} {len(w)/sr:.2f}s tail {tail:.0f}dB lively {lively:.2f} \"{heard}\"", flush=True)
             if tail > -30 and not os.environ.get("DIA_NOTAIL"): score -= 0.15   # clipped ending (DIA_NOTAIL=1: a hiss like "wins" is not a cut)
             if not best or score > best[1]: best = (w, score, sr)
