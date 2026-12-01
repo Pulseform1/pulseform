@@ -248,7 +248,7 @@
       tx(g, desc, mid, ty + 38 * u, 12 * u, '#aeb6c2', 'center', 700); }
     // the team
     const n = practice ? 1 : online ? (CFG.oq === 2 ? 2 : 1) : teamSize(CFG.size), stripH = practice ? 0 : tapH(44, 44), startH = tapH(62, 54);
-    const startY = B - startH, stripY = startY - 14 * u - stripH, cy0 = T + 70 * u, cy1 = (practice ? startY : stripY) - 16 * u;
+    const startY = B - startH, stripY = startY - 14 * u - stripH, cy0 = T + 70 * u, teachH = tapH(42, 38), teachY = (practice ? startY : stripY) - 10 * u - teachH, cy1 = teachY - 10 * u;   // (teachY: the strict teacher button, between the team and the settings)
     let ch = Math.min(470 * u, cy1 - cy0), cw = ch * .45; const gap = 16 * u, maxW = fx - 20 * u - L; if (n * cw + (n - 1) * gap > maxW) { cw = (maxW - (n - 1) * gap) / n; ch = Math.min(ch, cw / .45); }
     const cy = cy0 + (cy1 - cy0 - ch) / 2, order = [0, 1, -1, 2, -2].slice(0, n), art = menuHero(), mc = myCard(), diffN = CFG.diff === 'auto' ? (ranked ? DIFF[botLevelFor(rankStrength(CFG.size))].n : rankName(STATS.rating)) : DIFF[CFG.diff].n;
     order.forEach((slot, i) => { const x = mid - cw / 2 + slot * (cw + gap);
@@ -270,6 +270,19 @@
       btn(g, sx, startY, sw, startH, label, go, { on: true, fill: searching ? GOLD : FOE, solid: true, col: INK, px: Math.min(30 * u, startH * .44), sub }); zones[zones.length - 1].prime = true;
       g.save(); g.beginPath(); if (g.roundRect) g.roundRect(sx, startY, sw, startH, Math.min(10, startH / 4)); else g.rect(sx, startY, sw, startH); g.clip();
       const k = (t * .45) % 1.6 - .3, shx = sx + k * sw, gr = g.createLinearGradient(shx - 50 * u, 0, shx + 50 * u, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.22)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(sx, startY, sw, startH); g.restore(); }
+    // strict teacher mode: a bright button under START, framed by fruit with googly eyes, a box you tick to turn it on
+    { const sw = Math.min(460 * u, maxW), sx = mid - sw / 2, bh = teachH, by2 = teachY, on = famOn(), hot = zone(sx, by2, sw, bh, () => { if (FAM.on) { toast('ON FOR EVERYONE RIGHT NOW'); return; } CFG.family = !CFG.family; saveAll(); toast(CFG.family ? 'STRICT TEACHER MODE ON' : 'STRICT TEACHER MODE OFF'); });
+      const gr2 = g.createLinearGradient(sx, 0, sx + sw, 0); gr2.addColorStop(0, '#2f7a2e'); gr2.addColorStop(.5, on ? '#4fae3a' : '#3a8a32'); gr2.addColorStop(1, '#2f7a2e');
+      rr(g, sx, by2, sw, bh, 12 * u, gr2, hot ? '#ffe36a' : '#ffd84a', hot ? 3 : 2);
+      const face = (fx, fy, r, col, kind, wob) => { g.save(); g.translate(fx, fy); g.rotate(Math.sin(t * 2 + wob) * .12); g.fillStyle = col; g.beginPath();
+          if (kind === 'banana') { g.ellipse(0, 0, r * 1.25, r * .6, -.35, 0, TAU); } else if (kind === 'carrot') { g.moveTo(-r * .7, -r * .8); g.lineTo(r * .7, -r * .8); g.lineTo(0, r * 1.1); g.closePath(); } else g.arc(0, 0, r, 0, TAU);
+          g.fill(); if (kind === 'carrot' || kind === 'apple') { g.fillStyle = '#3fae2e'; g.beginPath(); g.ellipse(r * .2, -r * 1.05, r * .35, r * .15, -.5, 0, TAU); g.fill(); }
+          for (const ex of [-r * .32, r * .32]) { g.fillStyle = '#fff'; g.beginPath(); g.arc(ex, -r * .15, r * .3, 0, TAU); g.fill(); g.fillStyle = '#111'; g.beginPath(); g.arc(ex + Math.sin(t * 3 + wob) * r * .1, -r * .1, r * .14, 0, TAU); g.fill(); }
+          g.strokeStyle = '#111'; g.lineWidth = Math.max(1, r * .1); g.beginPath(); g.arc(0, r * .2, r * .32, .2, Math.PI - .2); g.stroke(); g.restore(); };
+      const fr = bh * .32, cy3 = by2 + bh / 2; face(sx + fr * 1.4, cy3, fr, '#f6d83c', 'banana', 0); face(sx + fr * 3.7, cy3, fr, '#e8352a', 'apple', 1.3); face(sx + sw - fr * 1.4, cy3, fr, '#f07a1e', 'carrot', 2.1); face(sx + sw - fr * 3.7, cy3, fr, '#8a3fae', 'grape', 3.4);
+      const bx = sx + fr * 5.4, bs = bh * .46; rr(g, bx, cy3 - bs / 2, bs, bs, 5 * u, on ? '#ffd84a' : 'rgba(255,255,255,.9)', '#1d1830', 2);
+      if (on) { g.strokeStyle = '#1d1830'; g.lineWidth = 3.5 * u; g.lineCap = 'round'; g.beginPath(); g.moveTo(bx + bs * .22, cy3); g.lineTo(bx + bs * .43, cy3 + bs * .22); g.lineTo(bx + bs * .8, cy3 - bs * .25); g.stroke(); g.lineCap = 'butt'; }
+      const tx0 = bx + bs + 10 * u, tw2 = sx + sw - fr * 5.4 - tx0; tx(g, 'ENABLE STRICT TEACHER MODE', tx0 + tw2 / 2, cy3 + 1, Math.min(17 * u, tw2 / 15), '#fff8d8', 'center', 900); }
     // the right-hand column: friends (most of it), your rank, the season and today's challenges
     { const colH = B - T + 6 * u, y0 = T - 6 * u, rkH = 50 * u, seH = Math.min(112 * u, Math.max(70 * u, colH * .2)), gp = 10 * u, frH = colH - rkH - seH - gp * 2;
       // friends
