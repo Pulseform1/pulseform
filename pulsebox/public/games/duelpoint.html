@@ -524,7 +524,7 @@ const GAME = {
     ghostfire: PL('Ghostfire', 'mythic', 'Pale spirit flame that burns cold and never lights anything it touches.', '#08100e', '#7dff9a', 'spirit', { glow: 1, live: 'pulse', fx: { tracer: '#b0ffc4', muzzle: '#eafff0', idle: 'embers' }, kill: { kind: 'flame', col: '#7dff9a', col2: '#eafff0' }, emblem: { shape: 'flame', col: '#eafff0', glow: '#4aff7a' }, sound: 'void', gk: { strips: 2, rings: 2, cell: 1, sight: 1, muzzle: 1, pts: 'wisps', c2: '#eafff0' }, rl: { kind: 'flame', col: '#7dff9a', col2: '#eafff0' } }),
     starforge: PL('Starforge', 'paragon', 'Blackened iron split by white-hot plasma, forged in the heart of a dying star.', '#110d0b', '#ff8a2a', 'forge', { glow: 1, live: 'surge', metal: .5, fx: { tracer: '#ffd27a', muzzle: '#fff3d6', idle: 'motes' }, kill: { kind: 'nova', col: '#ff8a2a', col2: '#fff3d6' }, emblem: { shape: 'star', col: '#fff3d6', glow: '#ff8a2a' }, sound: 'forge', gk: { strips: 3, rings: 3, cell: 2, sight: 1, muzzle: 1, pts: 'sparks', sig: 'star', c2: '#fff3d6' }, rl: { kind: 'forge', col: '#ff8a2a', col2: '#fff3d6' } }),
     riftborn: PL('Riftborn', 'paragon', 'Black glass torn open onto somewhere else. The light leaks through the cracks.', '#07060d', '#9a5bff', 'rift', { glow: 1, live: 'flowpulse', fx: { tracer: '#c49aff', muzzle: '#c0faff', idle: 'motes' }, kill: { kind: 'rift', col: '#9a5bff', col2: '#3af0ff' }, emblem: { shape: 'fang', col: '#eafcff', glow: '#9a5bff' }, sound: 'rift', gk: { strips: 3, rings: 2, cell: 1, sight: 1, muzzle: 1, pts: 'pixels', sig: 'rift', c2: '#3af0ff' }, rl: { kind: 'rift', col: '#9a5bff', col2: '#3af0ff' } }),
-    glyphbound: PL('Glyphbound', 'paragon', 'Old dark stone carved with golden runes that wake in your hands and remember every shot.', '#17191d', '#ffd04a', 'runes', { glow: 1, live: 'flowpulse', fx: { tracer: '#ffe490', muzzle: '#d0fff0', idle: 'motes' }, kill: { kind: 'glyph', col: '#ffd04a', col2: '#3affd0' }, emblem: { shape: 'crown', col: '#fff6d8', glow: '#ffd04a' }, sound: 'glyph', gk: { strips: 2, rings: 2, cell: 1, sight: 1, muzzle: 1, pts: 'runes', sig: 'glyph', c2: '#3affd0' }, rl: { kind: 'glyph', col: '#ffd04a', col2: '#3affd0' } }),
+    glyphbound: PL('Glyphbound', 'paragon', 'Old dark stone carved with golden runes that wake in your hands and remember every shot.', '#17191d', '#ffd04a', 'runes', { glow: 1, live: 'flowpulse', fx: { tracer: '#ffe490', muzzle: '#fff4d8', idle: 'motes' }, kill: { kind: 'glyph', col: '#ffd04a', col2: '#ffe9a8' }, emblem: { shape: 'crown', col: '#fff6d8', glow: '#ffd04a' }, sound: 'glyph', gk: { strips: 2, rings: 2, cell: 1, sight: 1, muzzle: 1, pts: 'runes', sig: 'glyph', c2: '#ffe9a8' }, rl: { kind: 'glyph', col: '#ffd04a', col2: '#ffe9a8' } }),
   });
   // every Epic and up reloads with an effect that fits it: the older lines get theirs here
   for (const [l, kind, col, col2] of [['circuit', 'snap', '#4dff9a', '#c8ffe0'], ['tidewater', 'snap', '#7fd8ff', '#ffffff'], ['glacier', 'frost', '#bfe8ff', '#ffffff'], ['aurum', 'gold', '#ffd24a', '#fff3c4'], ['inferno', 'flame', '#ff7a2a', '#ffd27a'], ['storm', 'bolt', '#8fe6ff', '#ffffff'],
@@ -5919,7 +5919,7 @@ const GAME = {
       for (const s of [1, -1]) add(new THREE.PlaneGeometry(w, h), mat, sx * s, y, z, 0, s * Math.PI / 2, 0);
     };
     // vented shroud: holes kept round by scaling the pattern to the tube (8 rows round it, one every 2.4 cm along it)
-    const vent = L => { const key = 'vent' + Math.round(L * 1000); if (!GMAT[key]) { const t = gunTex().holes.clone(); t.needsUpdate = true; t.repeat.set(4, Math.max(2, Math.round(L / .024))); GMAT[key] = new THREE.MeshStandardMaterial({ color: '#ffffff', map: t, bumpMap: t, bumpScale: BUMP * 2, metalness: .7, roughness: .4, envMap: X && X.env, envMapIntensity: .8 }); GMAT[key].userData.keepUV = true; } return GMAT[key]; };
+    const vent = L => { const key = 'vent' + Math.round(L * 1000); if (!GMAT[key]) { const t = gunTex().holes.clone(); t.needsUpdate = true; t.repeat.set(4, Math.max(2, Math.round(L / .024))); GMAT[key] = new THREE.MeshStandardMaterial({ color: '#ffffff', map: t, bumpMap: t, bumpScale: BUMP * 2, metalness: .7, roughness: .4, envMap: X && X.env, envMapIntensity: .8 }); GMAT[key].userData.keepUV = true; GMAT[key].userData.gk = key; } return GMAT[key]; };
     const group = (x, y, z, rx = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.x = rx; g.userData.p0 = g.position.clone(); G.add(g); return g; };
     // sights and gadgets
     const holo = (z, y) => {   // a window sight: hooded frame, glass, a ring reticle
@@ -6411,7 +6411,8 @@ const GAME = {
   function formBody(G, parts) {
     const on = new Map(); for (const [n, p] of Object.entries(parts)) if (p && p.isObject3D) p.traverse(o => on.set(o, n));
     const out = { fixed: [], slide: [], pump: [], brk: [] };
-    G.traverse(o => { if (!o.isMesh || o.userData.acc || o.userData.live || (o.material && (o.material.transparent || o.material.userData.keepUV))) return; const n = on.get(o); if (n == null) out.fixed.push(o); else if (out[n]) out[n].push(o); });
+    // (a vented shroud is body: the skin wraps it; decals and other parts that keep their own pattern are not)
+    G.traverse(o => { if (!o.isMesh || o.userData.acc || o.userData.live || (o.material && (o.material.transparent || (o.material.userData.keepUV && !/^vent/.test(o.material.userData.gk || ''))))) return; const n = on.get(o); if (n == null) out.fixed.push(o); else if (out[n]) out[n].push(o); });
     return out;
   }
   /* The body's cross-section at steps along z, from z0 (the front) to z1: its top t and bottom b down the middle and its
@@ -6996,7 +6997,7 @@ const GAME = {
 
   // Glyphbound: old dark stone, squared and carved in courses, gold runes set into its flanks, a squared stone collar
   // at the muzzle and the circles of runes turning round the barrel
-  FORMS.glyphbound = { gk: { pts: 'runes', sig: 'glyph', sight: 1, muzzle: 1, c2: '#3affd0' }, gun(K) {
+  FORMS.glyphbound = { gk: { pts: 'runes', sig: 'glyph', sight: 1, muzzle: 1, c2: '#ffe9a8' }, gun(K) {
     const { Z, m, by } = K, F = Z.fore, stone = K.mat('stone', () => fstd({ color: flc('#2a2c30'), roughness: .85, metalness: .05, flatShading: true, ei: .4 })), rune = K.mat('rune', () => fsolid('#ffd04a'));
     const st = { n: 6, sides: 4, flat: true, rot: Math.PI / 4, off: .003 }; K.loft(F, st, m.fin);
     const L = Math.abs(F.z1 - F.z0), nc = Math.max(2, Math.round(L / .05)); for (let i = 1; i < nc; i++) { const z = K.at(F, i / nc); K.band(F, z - .0016, z + .0016, .0012, stone, st); }
@@ -7710,7 +7711,7 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
         for (let i = 0; i <= n; i++) { const q = i / n, z = lp(za, zb, q), hk = 1 - Math.abs(q - .35) * .75, yt = lp(b0(z), yTop, hk) + .002; K.extrude([[z - .0026, b0(z) - .002], [z - .0006, b0(z) - .002], [z - .0012, yt + .0035], [z - .0022, yt + .0035]], .0032, bone, x, 0, F.part); } } }
     // the lure: a stalk that arches out of the left flank and dangles a red bait beside the muzzle
     { const lo = small, Q0 = lo && R ? R : F, z0 = lo ? (R ? R.z0 + .016 : K.at(F, .8)) : K.at(F, .42), x0 = -(Q0.wMax + .002), y0 = lo ? lp(K.bot(Q0, z0), Math.min(K.top(Q0, z0), K.cap(Q0, z0)), .7) : Math.min(K.top(F, z0), K.cap(F, z0)) - .004;
-      const z1 = K.tip + .022, y1 = lo ? by - .014 : by + .004; let x1 = -((F.r0 || .014) + (lo ? .007 : .016));
+      const z1 = K.tip + (lo ? .022 : .04), y1 = lo ? by - .014 : by + .004; let x1 = -((F.r0 || .014) + (lo ? .007 : .016));
       { const O = outlineAt(K, z1 - .008, z1 + .008); for (let j = 0; j < 2; j++) { const d = O(Math.atan2(y1 - by, x1)) + .0058 + .0014; if (Math.hypot(x1, y1 - by) < d) x1 = -Math.sqrt(Math.max(d * d - (y1 - by) ** 2, 0)); } }   // (the bait hangs clear of the collar)
       const yA = lo ? y0 + .006 : Math.min(K.sight - .01, y0 + .03);   // (on a sidearm it hangs low off the left of the frame, clear of the top)
       K.tubeAlong([[x0, y0, z0], [x0 - .01, yA, lp(z0, z1, .3)], [x1 - .004, yA - .004, lp(z0, z1, .7)], [x1, y1 + .02, z1 + .004], [x1, y1 + .008, z1]], .0016, bone, 24, 5, F.part);
@@ -8500,14 +8501,14 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
   /* ---------- GLYPHBOUND (Paragon) ----------
      Theme: a relic cut from a standing stone, carved with runes that wake in your hands and remember every shot. Ancient,
      heavy, patient.
-     Materials: grey carved stone (cut in flat faces), old gold in the carving, rune light (amber gold, a sea-green ring).
+     Materials: grey carved stone (cut in flat faces), old gold in the carving, rune light (amber gold, a pale gold ring).
      Shape language: carved stone blocks, monoliths, runes; square, chamfered, stepped.
      The outline: the barrel is an obelisk lying down, stacked stone blocks tapering to a pyramid point at the muzzle, runes
      glowing in the grooves between the blocks; a ring of rune tablets orbits it on a tilt; the stock is a stone tablet,
      lines of runes cut right through it; a sidearm's grip is a slab of stone, its muzzle ringed by orbiting runes.
      The moment: drawn, the runes light one by one and the ring spins up; on a reload the ring stops and the runes go dim,
      and all of it flares when it seats. Finisher: the Seal, a circle of runes closes over them. */
-  const GB = { col: '#ffd04a', c2: '#3affd0' };
+  const GB = { col: '#ffd04a', c2: '#ffe9a8' };   // (no green anywhere: the owner wants it stone and gold)
   // the stone: grey stone with a grain at three sizes worked into its colour, weathered paler in patches, a faint gold light
   // at its edges (the noise runs on the shape's own coordinates, so it stays put on the gun)
   const gbStone = () => lineMat('glyphbound', 'st6', () => { const m = fstd({ color: flc('#77746e'), metalness: .06, roughness: .62, flatShading: true, ei: 1.1 }), e = flc(GB.col).multiplyScalar(.24);
@@ -8566,7 +8567,7 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
         K.wake(ring, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)), dr = q.reload >= 0 ? 1 - sm(cl((q.reload - .04) / .12, 0, 1)) * (1 - sm(cl((q.reload - .78) / .08, 0, 1))) : 1; ang += (.15 + 1.4 * up * dr + (q.seat || 0) * 6) * .016; o.rotation.z = ang; }); } }
     if (R) { K.shell(R, [[0, .05], [0, .9], [.05, 1], [.95, 1], [1, .9], [1, .05]], sto, { bev: .0008 });
       K.plate(R, [[.08, .2], [.92, .2], [.92, .24], [.08, .24]], au, { th: .0008, gap: .0028 });
-      // a line of runes along the receiver, and a medallion: a disc of stone in a gold rim, a circle of runes round a sea-green seal
+      // a line of runes along the receiver, and a medallion: a disc of stone in a gold rim, a circle of runes round a pale gold seal
       const xr = R.wMax + .0028, zq = K.at(R, pistol ? .45 : .4), yq = lp(K.bot(R, zq), Math.min(K.top(R, zq), K.cap(R, zq)), .62), hq = Math.min((Math.min(K.top(R, zq), K.cap(R, zq)) - K.bot(R, zq)) * .22, .011);
       const RN = gbRow(53, K.at(R, .1), K.at(R, pistol ? .62 : .58), yq, hq * .62, hq, .001);
       const zs = K.at(R, pistol ? .8 : .78), hs = Math.min(K.top(R, zs), K.cap(R, zs)) - K.bot(R, zs), ys = lp(K.bot(R, zs), Math.min(K.top(R, zs), K.cap(R, zs)), .5), rs = cl(hs * .3, .008, .015);
@@ -10646,11 +10647,11 @@ float sCell(vec2 p) { vec2 i = floor(p), f = fract(p); float d = 1.5; for (int y
     start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; const n = P.n.shards; for (let i = 0; i < n; i++) s.sh.push({ a: i / n * TAU, on: (i / n) * .55, ring: i % 2 });
       s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: s.R(1.2), y: .5 + s.R(1.6), v: .3 + s.R(.8) }); },
     step(P, t, c, s) {
-      const AU = '#ffd04a', SEA = '#3affd0', HOT = '#fff4d0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const AU = '#ffd04a', PALE = '#ffe9a8', HOT = '#fff4d0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
       const draw = ease(t / .4), slam = ease((t - .98) / .12), shut = ease((t - 1.08) / .3), end = ease((t - 1.25) / .35), live = 1 - end;
-      // the circles on the floor: gold, turning; sea-green inside it, turning the other way; they close to a point
+      // the circles on the floor: gold, turning; pale gold inside it, turning the other way; they close to a point
       P.show(P.floor[0], AU, .85 * draw * live).scale.setScalar(Math.max(.001, 2.6 * draw * (1 - shut * .95))); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 1.2);
-      P.show(P.floor[1], SEA, .7 * draw * live).scale.setScalar(Math.max(.001, 1.7 * draw * (1 - shut * .95))); P.floor[1].position.set(c[0], fy + .045, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, -t * 1.8);
+      P.show(P.floor[1], PALE, .7 * draw * live).scale.setScalar(Math.max(.001, 1.7 * draw * (1 - shut * .95))); P.floor[1].position.set(c[0], fy + .045, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, -t * 1.8);
       // the tablets: rising one by one into a ring round them, orbiting; then slammed in and down
       P.show(P.shards, AU, live);
       const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sc = new THREE.Vector3();

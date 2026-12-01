@@ -204,7 +204,7 @@
         for (let i = 0; i <= n; i++) { const q = i / n, z = lp(za, zb, q), hk = 1 - Math.abs(q - .35) * .75, yt = lp(b0(z), yTop, hk) + .002; K.extrude([[z - .0026, b0(z) - .002], [z - .0006, b0(z) - .002], [z - .0012, yt + .0035], [z - .0022, yt + .0035]], .0032, bone, x, 0, F.part); } } }
     // the lure: a stalk that arches out of the left flank and dangles a red bait beside the muzzle
     { const lo = small, Q0 = lo && R ? R : F, z0 = lo ? (R ? R.z0 + .016 : K.at(F, .8)) : K.at(F, .42), x0 = -(Q0.wMax + .002), y0 = lo ? lp(K.bot(Q0, z0), Math.min(K.top(Q0, z0), K.cap(Q0, z0)), .7) : Math.min(K.top(F, z0), K.cap(F, z0)) - .004;
-      const z1 = K.tip + .022, y1 = lo ? by - .014 : by + .004; let x1 = -((F.r0 || .014) + (lo ? .007 : .016));
+      const z1 = K.tip + (lo ? .022 : .04), y1 = lo ? by - .014 : by + .004; let x1 = -((F.r0 || .014) + (lo ? .007 : .016));
       { const O = outlineAt(K, z1 - .008, z1 + .008); for (let j = 0; j < 2; j++) { const d = O(Math.atan2(y1 - by, x1)) + .0058 + .0014; if (Math.hypot(x1, y1 - by) < d) x1 = -Math.sqrt(Math.max(d * d - (y1 - by) ** 2, 0)); } }   // (the bait hangs clear of the collar)
       const yA = lo ? y0 + .006 : Math.min(K.sight - .01, y0 + .03);   // (on a sidearm it hangs low off the left of the frame, clear of the top)
       K.tubeAlong([[x0, y0, z0], [x0 - .01, yA, lp(z0, z1, .3)], [x1 - .004, yA - .004, lp(z0, z1, .7)], [x1, y1 + .02, z1 + .004], [x1, y1 + .008, z1]], .0016, bone, 24, 5, F.part);

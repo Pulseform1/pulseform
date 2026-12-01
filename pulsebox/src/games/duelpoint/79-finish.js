@@ -388,11 +388,11 @@
     start(P, c, s) { P.floor[0].material.map = P.S.ring; s.sh = []; const n = P.n.shards; for (let i = 0; i < n; i++) s.sh.push({ a: i / n * TAU, on: (i / n) * .55, ring: i % 2 });
       s.mo = []; for (let i = 0; i < P.n.motes; i++) s.mo.push({ a: s.R(TAU), r: s.R(1.2), y: .5 + s.R(1.6), v: .3 + s.R(.8) }); },
     step(P, t, c, s) {
-      const AU = '#ffd04a', SEA = '#3affd0', HOT = '#fff4d0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
+      const AU = '#ffd04a', PALE = '#ffe9a8', HOT = '#fff4d0', ease = q => q <= 0 ? 0 : q >= 1 ? 1 : q * q * (3 - 2 * q), fy = s.floorY;
       const draw = ease(t / .4), slam = ease((t - .98) / .12), shut = ease((t - 1.08) / .3), end = ease((t - 1.25) / .35), live = 1 - end;
-      // the circles on the floor: gold, turning; sea-green inside it, turning the other way; they close to a point
+      // the circles on the floor: gold, turning; pale gold inside it, turning the other way; they close to a point
       P.show(P.floor[0], AU, .85 * draw * live).scale.setScalar(Math.max(.001, 2.6 * draw * (1 - shut * .95))); P.floor[0].position.set(c[0], fy + .04, c[2]); P.floor[0].rotation.set(-Math.PI / 2, 0, t * 1.2);
-      P.show(P.floor[1], SEA, .7 * draw * live).scale.setScalar(Math.max(.001, 1.7 * draw * (1 - shut * .95))); P.floor[1].position.set(c[0], fy + .045, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, -t * 1.8);
+      P.show(P.floor[1], PALE, .7 * draw * live).scale.setScalar(Math.max(.001, 1.7 * draw * (1 - shut * .95))); P.floor[1].position.set(c[0], fy + .045, c[2]); P.floor[1].rotation.set(-Math.PI / 2, 0, -t * 1.8);
       // the tablets: rising one by one into a ring round them, orbiting; then slammed in and down
       P.show(P.shards, AU, live);
       const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Sc = new THREE.Vector3();

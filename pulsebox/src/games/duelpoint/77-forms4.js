@@ -250,14 +250,14 @@
   /* ---------- GLYPHBOUND (Paragon) ----------
      Theme: a relic cut from a standing stone, carved with runes that wake in your hands and remember every shot. Ancient,
      heavy, patient.
-     Materials: grey carved stone (cut in flat faces), old gold in the carving, rune light (amber gold, a sea-green ring).
+     Materials: grey carved stone (cut in flat faces), old gold in the carving, rune light (amber gold, a pale gold ring).
      Shape language: carved stone blocks, monoliths, runes; square, chamfered, stepped.
      The outline: the barrel is an obelisk lying down, stacked stone blocks tapering to a pyramid point at the muzzle, runes
      glowing in the grooves between the blocks; a ring of rune tablets orbits it on a tilt; the stock is a stone tablet,
      lines of runes cut right through it; a sidearm's grip is a slab of stone, its muzzle ringed by orbiting runes.
      The moment: drawn, the runes light one by one and the ring spins up; on a reload the ring stops and the runes go dim,
      and all of it flares when it seats. Finisher: the Seal, a circle of runes closes over them. */
-  const GB = { col: '#ffd04a', c2: '#3affd0' };
+  const GB = { col: '#ffd04a', c2: '#ffe9a8' };   // (no green anywhere: the owner wants it stone and gold)
   // the stone: grey stone with a grain at three sizes worked into its colour, weathered paler in patches, a faint gold light
   // at its edges (the noise runs on the shape's own coordinates, so it stays put on the gun)
   const gbStone = () => lineMat('glyphbound', 'st6', () => { const m = fstd({ color: flc('#77746e'), metalness: .06, roughness: .62, flatShading: true, ei: 1.1 }), e = flc(GB.col).multiplyScalar(.24);
@@ -316,7 +316,7 @@
         K.wake(ring, (o, t, q) => { const up = sm(cl((q.draw - .1) / .6, 0, 1)), dr = q.reload >= 0 ? 1 - sm(cl((q.reload - .04) / .12, 0, 1)) * (1 - sm(cl((q.reload - .78) / .08, 0, 1))) : 1; ang += (.15 + 1.4 * up * dr + (q.seat || 0) * 6) * .016; o.rotation.z = ang; }); } }
     if (R) { K.shell(R, [[0, .05], [0, .9], [.05, 1], [.95, 1], [1, .9], [1, .05]], sto, { bev: .0008 });
       K.plate(R, [[.08, .2], [.92, .2], [.92, .24], [.08, .24]], au, { th: .0008, gap: .0028 });
-      // a line of runes along the receiver, and a medallion: a disc of stone in a gold rim, a circle of runes round a sea-green seal
+      // a line of runes along the receiver, and a medallion: a disc of stone in a gold rim, a circle of runes round a pale gold seal
       const xr = R.wMax + .0028, zq = K.at(R, pistol ? .45 : .4), yq = lp(K.bot(R, zq), Math.min(K.top(R, zq), K.cap(R, zq)), .62), hq = Math.min((Math.min(K.top(R, zq), K.cap(R, zq)) - K.bot(R, zq)) * .22, .011);
       const RN = gbRow(53, K.at(R, .1), K.at(R, pistol ? .62 : .58), yq, hq * .62, hq, .001);
       const zs = K.at(R, pistol ? .8 : .78), hs = Math.min(K.top(R, zs), K.cap(R, zs)) - K.bot(R, zs), ys = lp(K.bot(R, zs), Math.min(K.top(R, zs), K.cap(R, zs)), .5), rs = cl(hs * .3, .008, .015);

@@ -13,7 +13,8 @@
   function formBody(G, parts) {
     const on = new Map(); for (const [n, p] of Object.entries(parts)) if (p && p.isObject3D) p.traverse(o => on.set(o, n));
     const out = { fixed: [], slide: [], pump: [], brk: [] };
-    G.traverse(o => { if (!o.isMesh || o.userData.acc || o.userData.live || (o.material && (o.material.transparent || o.material.userData.keepUV))) return; const n = on.get(o); if (n == null) out.fixed.push(o); else if (out[n]) out[n].push(o); });
+    // (a vented shroud is body: the skin wraps it; decals and other parts that keep their own pattern are not)
+    G.traverse(o => { if (!o.isMesh || o.userData.acc || o.userData.live || (o.material && (o.material.transparent || (o.material.userData.keepUV && !/^vent/.test(o.material.userData.gk || ''))))) return; const n = on.get(o); if (n == null) out.fixed.push(o); else if (out[n]) out[n].push(o); });
     return out;
   }
   /* The body's cross-section at steps along z, from z0 (the front) to z1: its top t and bottom b down the middle and its
@@ -598,7 +599,7 @@
 
   // Glyphbound: old dark stone, squared and carved in courses, gold runes set into its flanks, a squared stone collar
   // at the muzzle and the circles of runes turning round the barrel
-  FORMS.glyphbound = { gk: { pts: 'runes', sig: 'glyph', sight: 1, muzzle: 1, c2: '#3affd0' }, gun(K) {
+  FORMS.glyphbound = { gk: { pts: 'runes', sig: 'glyph', sight: 1, muzzle: 1, c2: '#ffe9a8' }, gun(K) {
     const { Z, m, by } = K, F = Z.fore, stone = K.mat('stone', () => fstd({ color: flc('#2a2c30'), roughness: .85, metalness: .05, flatShading: true, ei: .4 })), rune = K.mat('rune', () => fsolid('#ffd04a'));
     const st = { n: 6, sides: 4, flat: true, rot: Math.PI / 4, off: .003 }; K.loft(F, st, m.fin);
     const L = Math.abs(F.z1 - F.z0), nc = Math.max(2, Math.round(L / .05)); for (let i = 1; i < nc; i++) { const z = K.at(F, i / nc); K.band(F, z - .0016, z + .0016, .0012, stone, st); }
