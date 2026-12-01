@@ -30,6 +30,10 @@ comment prompts ("COMMENT BELOW") along the way.
 | **Player Two** | `out/pulsebox-player-two.mp4` | `out/player-two-9x16.png`, `out/player-two-16x9.png` |
 | **Tiny** | `out/pulsebox-tiny.mp4` | `out/tiny-9x16.png`, `out/tiny-16x9.png` |
 | **Glitch** | `out/pulsebox-glitch.mp4` | `out/glitch-9x16.png`, `out/glitch-16x9.png` |
+| **Except Me** | `out/pulsebox-except-me.mp4` | `out/except-me-9x16.png`, `out/except-me-16x9.png` |
+| **Upside Down** | `out/pulsebox-upside-down.mp4` | `out/upside-down-9x16.png`, `out/upside-down-16x9.png` |
+| **Snack Machine** | `out/pulsebox-snack-machine.mp4` | `out/snack-machine-9x16.png`, `out/snack-machine-16x9.png` |
+| **200 MPH** | `out/pulsebox-two-hundred.mp4` | `out/two-hundred-9x16.png`, `out/two-hundred-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -173,6 +177,15 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
 - **Glitch**: half of Jay's house is deleted (a clipping plane sweeps through it, a void grid behind; screen tears are
   drawn by copying bands of the finished frame sideways). The mailman loops, the wall says LOADING, a save point freezes
   the world, PLAYER ONE HAS LEFT THE GAME; the driveway is on a monitor, and the kid holding the controller is Jay.
+- **Except Me**: told by Jay himself (his Dia voice, not the narrator). "In this town, everyone sucks at video games...
+  except for me." The town fails (a rage quit, the controller used as a TV remote, an IRL jump), then a four-bar Pulsebox
+  freestyle with every cut on the boom-bap beat, and "prove it."
+- **Upside Down**: gravity flips at 3:00 (everything falls up, the camera rolls 180); the principal is playing Flip Run
+  and every death flips gravity; Jay beats it in one try; "now do level two."
+- **Snack Machine**: a vending machine that gives you anything you type; INFINITE SNACKS floods the hallway (an
+  instanced snack pile) and kids swim to class; STOP; it stands up and walks away.
+- **200 MPH**: Jay hanging off the back of an ice cream truck through the neon city; the driver is his grandma ("you
+  were slow today... same time tomorrow? Faster."). The truck and Grandma are in `src/sets/icecream.js`.
 
 ## Layout
 
