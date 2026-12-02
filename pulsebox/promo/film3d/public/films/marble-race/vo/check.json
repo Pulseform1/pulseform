@@ -110,5 +110,13 @@
   "wp": 0.39,
   "rate": 3.55,
   "heard": "orbit hop the hollow is catching up this is going to be close"
+ },
+ "r13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.33,
+  "heard": "photo finish"
  }
 }
