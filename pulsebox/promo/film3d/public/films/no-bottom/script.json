@@ -35,7 +35,7 @@
    "cap": "They lowered *five hundred feet* of rope. It never touched *anything.*",
    "gap": 0.35,
    "mood": "",
-   "dur": 3.682
+   "dur": 3.762
   },
   {
    "id": "h03",
@@ -75,7 +75,7 @@
    "cap": "*Ten feet.* Twenty. The tiles just *kept going.*",
    "gap": 0.7,
    "mood": "",
-   "dur": 3.213
+   "dur": 3.293
   },
   {
    "id": "n04",
@@ -85,7 +85,7 @@
    "cap": "At fifty feet, a *ladder* on the wall. Going *down.*",
    "gap": 0.55,
    "mood": "",
-   "dur": 2.993
+   "dur": 3.053
   },
   {
    "id": "n05",
@@ -115,7 +115,7 @@
    "cap": "Then the lights came on *below her.* One by one.",
    "gap": 0.7,
    "mood": "",
-   "dur": 3.368
+   "dur": 3.408
   },
   {
    "id": "n08",
@@ -125,7 +125,7 @@
    "cap": "And on the walls... *handprints.* Hundreds. All going *down.*",
    "gap": 0.6,
    "mood": "",
-   "dur": 3.32
+   "dur": 3.74
   },
   {
    "id": "n09",
@@ -145,7 +145,7 @@
    "cap": "*One minute* of air left. She looked down, one last time.",
    "gap": 0.7,
    "mood": "",
-   "dur": 3.83
+   "dur": 3.95
   },
   {
    "id": "n11",
@@ -165,7 +165,7 @@
    "cap": "She swam *through it*, and came up...",
    "gap": 0.5,
    "mood": "",
-   "dur": 2.058
+   "dur": 2.258
   },
   {
    "id": "n13",
@@ -205,7 +205,7 @@
    "cap": "On the wall, a *missing poster.* With *her face.*",
    "gap": 0.7,
    "mood": "",
-   "dur": 2.794
+   "dur": 3.214
   },
   {
    "id": "n17",
@@ -235,7 +235,7 @@
    "cap": "Then, behind her... the water *moved.*",
    "gap": 0.8,
    "mood": "",
-   "dur": 2.117
+   "dur": 2.457
   },
   {
    "id": "n20",
@@ -255,7 +255,7 @@
    "cap": "Would *you* go down? *Comment.*",
    "gap": 1.0,
    "mood": "",
-   "dur": 1.599
+   "dur": 1.699
   },
   {
    "id": "n90",
@@ -264,7 +264,8 @@
    "shot": "cta",
    "cap": "*Pulsebox* has *tons of free games.* Racing, puzzles, sports, horror.",
    "gap": 0.8,
-   "mood": ""
+   "mood": "",
+   "dur": 4.582
   },
   {
    "id": "n91",
@@ -273,7 +274,8 @@
    "shot": "cta",
    "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
    "gap": 0.3,
-   "mood": ""
+   "mood": "",
+   "dur": 3.651
   }
  ]
 }

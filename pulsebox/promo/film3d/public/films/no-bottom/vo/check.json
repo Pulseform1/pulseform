@@ -190,5 +190,21 @@
   "wp": 0.8,
   "rate": 4.07,
   "heard": "would you go down comment"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.87,
+  "heard": "pulse box has tons of free games racing puzzles sports horror"
+ },
+ "n91": {
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.26,
+  "rate": 3.74,
+  "heard": "free at box dot pulse form dot org play it on a computer"
  }
 }

@@ -62,7 +62,7 @@ export async function createPool(renderer) {
   }
   const poolTile = tileSet(false);
   const deckTile = pbr("long_white_tiles", [1, 1], { color: 0xe6e6e2, roughness: 0.3, envMapIntensity: 0.8 });
-  const wallM = pbr("painted_concrete", [1, 1], { color: 0xc8ccd0, roughness: 0.85 });
+  const wallM = pbr("concrete_wall_008", [1, 1], { color: 0xc4c8cc, roughness: 0.85, envMapIntensity: 0.35 });
   const ruinTile = tileSet(true);
   const ruinDeck = pbr("worn_tile_floor", [1, 1], { roughness: 0.85 });
   const ruinWall = pbr("concrete_wall_008", [1, 1], { roughness: 0.95 });
@@ -89,7 +89,7 @@ export async function createPool(renderer) {
     for (const y of [1.2, 3.6, 6.0, HH - 1.0]) { const b = new THREE.Mesh(new THREE.BoxGeometry(HZ * 2, 0.1, 0.14), mullM); b.position.set(0, y, 0.05); east.add(b); } }
   // ceiling: steel trusses over concrete, and its ruined twin with holes punched through
   const ceil = slab(HX * 2, HZ * 2, wallM, 3); ceil.rotation.x = Math.PI / 2; ceil.position.y = HH; ceil.userData.mat = "wall"; hall.add(ceil);
-  const holes = [[-3, -9, 3.2, 4.5], [4, 2, 2.6, 3.5], [-5, 10, 2.2, 2.6]];
+  const holes = [[-4.5, -3, 3.2, 4.5], [4, 4, 2.6, 3.5], [-5, 11, 2.2, 2.6]];   // none over the deep end: no sunbeam haze across the black square
   const ruinCeil = (() => { const s = new THREE.Shape(); s.moveTo(-HX, -HZ); s.lineTo(HX, -HZ); s.lineTo(HX, HZ); s.lineTo(-HX, HZ); s.lineTo(-HX, -HZ);
     holes.forEach(([x, z, w, d]) => { const p = new THREE.Path(); for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI * 2, r = 1 + Math.sin(i * 2.7) * 0.18; const px = x + Math.cos(a) * w / 2 * r, pz = z + Math.sin(a) * d / 2 * r; i ? p.lineTo(px, pz) : p.moveTo(px, pz); } s.holes.push(p); });
     const g = new THREE.ShapeGeometry(s); g.rotateX(Math.PI / 2); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3, uv.getY(i) / 3); g.setAttribute("uv1", g.attributes.uv);
@@ -220,7 +220,7 @@ export async function createPool(renderer) {
         float rip = 0.5 + 0.5 * (n.x + n2.y); vec3 c = mix(glow * 0.12, glow * (0.5 + rip * 0.6), win);
         gl_FragColor = vec4(c * k, 0.92); }` }));
   under.rotation.x = -Math.PI / 2; under.position.y = WATER_Y - 0.002; under.userData.noAO = true; under.visible = false; scene.add(under);
-  const blackWater = new THREE.Mesh(new THREE.PlaneGeometry(SW, SDz, 64, 64), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.1, metalness: 0.0, clearcoat: 0.5, clearcoatRoughness: 0.05, envMapIntensity: 0.12, normalMap: nm1, normalScale: new THREE.Vector2(0.06, 0.06) }));
+  const blackWater = new THREE.Mesh(new THREE.PlaneGeometry(SW, SDz, 64, 64), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.035, metalness: 0.0, clearcoat: 0, envMapIntensity: 0.05, normalMap: nm1, normalScale: new THREE.Vector2(0.06, 0.06) }));
   blackWater.rotation.x = -Math.PI / 2; blackWater.position.set(0, DEEP_Y - 0.02, (SH.z0 + SH.z1) / 2); blackWater.visible = false; scene.add(blackWater);
   { const p = blackWater.geometry.attributes.position; blackWater.userData.base = Float32Array.from(p.array); }
 
@@ -322,7 +322,7 @@ export async function createPool(renderer) {
       specks.visible = underwater; if (underwater) { pSeed.forEach((s, i) => { pp[i * 3] = camera.position.x + (((s[0] * 8 + t * 0.03) % 8) - 4); pp[i * 3 + 1] = camera.position.y + (((s[1] * 8 + t * 0.05) % 8) - 4); pp[i * 3 + 2] = camera.position.z + (((s[2] * 8 - t * 0.02) % 8) - 4); }); pGeo.attributes.position.needsUpdate = true; }
       // the black water: a slow swell, or rings spreading (ripple: 0..1 progress, from its middle)
       if (blackWater.visible) { const p = blackWater.geometry.attributes.position, b0 = blackWater.userData.base; for (let i = 0; i < p.count; i++) { const x = b0[i * 3], y = b0[i * 3 + 1], r = Math.hypot(x, y); const ring = ripple > 0 ? Math.sin(r * 9 - ripple * 30) * 0.012 * Math.exp(-Math.abs(r - ripple * 3.2) * 2.5) * (1 - ripple * 0.5) : 0; p.setZ(i, ring + Math.sin(x * 2 + t * 0.6) * Math.cos(y * 2.3 - t * 0.4) * 0.003); } p.needsUpdate = true; blackWater.geometry.computeVertexNormals(); }
-      sunBeams.forEach((b) => (b.material.uniforms.k.value = e === "ruin" ? 0.22 : 0));
+      sunBeams.forEach((b) => (b.material.uniforms.k.value = e === "ruin" ? 0.16 : 0));
       if (e === "ruin") { dSeed.forEach((s, i) => { const h = holes[i % 3]; dp[i * 3] = h[0] + 2 * ((s[0] * 7 + t * 0.02) % 1 - 0.5) * 2 + 1.2; dp[i * 3 + 1] = DEEP_Y + ((s[1] * 11 + t * 0.03) % 11); dp[i * 3 + 2] = h[1] + 2 * ((s[2] * 5 - t * 0.015) % 1 - 0.5) * 2; }); dGeo.attributes.position.needsUpdate = true; }
       for (const l of [sun, moon, hemi, glowWater, dive, lowGlow, exitL, ...wl, ...shaftLights, ...surfLamps.map((x) => x.l)]) l.visible = l.intensity > 0;   // lights that are off cost nothing
     },

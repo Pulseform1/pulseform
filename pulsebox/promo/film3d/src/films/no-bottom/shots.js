@@ -106,9 +106,9 @@ export async function makeShots(renderer, tl) {
       if (lt > tPull + 0.32) P.reel.visible = false;
       ropeDown(lt < tPull ? 0.6 : 0, pk, -60);
       const sw = spoolW();
-      if (lt < tP - 0.1) { aim(cam, sw.clone().add(V(0.75, 0.3, 0.55)), sw.clone().add(V(0, -0.1, 0.6)), 40); hand(cam, 0.004, t); return { set: P, post: POST({ dof: { focus: 0.9, aperture: 0.01, maxblur: 0.014 } }), exposure: 1.2, fx: { vignette: 0.55 } }; }
+      if (lt < tP - 0.1) { aim(cam, sw.clone().add(V(0.9, 0.25, 0.9)), sw.clone().add(V(-0.1, -0.25, 0.7)), 42); hand(cam, 0.004, t); return { set: P, post: POST({ dof: { focus: 0.9, aperture: 0.01, maxblur: 0.014 } }), exposure: 1.2, fx: { vignette: 0.55 } }; }
       // low on the deck at the edge: the rope over the coping into the glowing water, the reel beyond
-      aim(cam, V(1.7, 0.22, -PL / 2 + 0.35), V(0.7, 0.1, -PL / 2 - 0.9), 46); if (lt > tPull) shake(cam, 0.03 * clamp(1 - (lt - tPull) / 0.6), t);
+      aim(cam, V(2.6, 0.45, -PL / 2 - 0.4), V(0.6, 0.2, -PL / 2 - 0.6), 50);   // from the side: the reel, the rope over the coping, the glowing water if (lt > tPull) shake(cam, 0.03 * clamp(1 - (lt - tPull) / 0.6), t);
       return { set: P, post: POST({ dof: { focus: 1.2, aperture: 0.006, maxblur: 0.012 } }), exposure: 1.2, fx: { vignette: 0.55, flash: lt > tPull && lt < tPull + 0.06 ? 0.12 : 0 } };
     },
     "maya"(lt, s, t) {   // at the edge of the deep end at night, the light in her hand; then in: down through the surface in a burst of bubbles
@@ -233,7 +233,7 @@ export async function makeShots(renderer, tl) {
       const tM = word("n19", /^moved/i, s); base(t, { era: "ruin", ripple: clamp((lt - tM + 0.6) / 2.2) });
       P.reel.visible = false; P.knot.visible = false;
       const hip = V(SH.x0 + 0.55, DEEP_Y - 0.45, SZ + 0.4); mayaRim(t, hip, V(-1, 0, 0));
-      const hp = headW(); aim(cam, hp.clone().add(V(-1.3, 0.95, 0.3)), V(0.4, DEEP_Y - 0.1, SZ - 0.1), 46); hand(cam, 0.003, t);   // her face; the black water behind her
+      const hp = headW(); aim(cam, hp.clone().add(V(-0.9, 2.0, 0.5)), V(0.5, DEEP_Y, SZ - 0.1), 50); hand(cam, 0.003, t);   // her face; the black water behind her
       return { set: P, post: POST({ dof: { focus: 2.2, aperture: 0.006, maxblur: 0.012 } }), exposure: 1.0, fx: { vignette: 0.55 } };
     },
     "prints"(lt, s, t) {   // wet prints on the dry tiles: out of the water, one after another, toward us. Something came up with her.
@@ -260,6 +260,7 @@ export async function makeShots(renderer, tl) {
     return (ctaCache = { freeText: "TONS OF FREE GAMES", chips: [["RACING", "#ff3df0"], ["PUZZLES", "#4fa8ff"], ["SPORTS", "#3dff7a"], ["HORROR", "#ff4a4a"]], t17: a.t, tFree: wt(a, /^tons|free/i), genres: [/racing/i, /puzzles/i, /sports/i, /horror/i].map((re) => wt(a, re)), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
   }
   const route = (sh, lt, t) => { maya.root.visible = false; P.prints.forEach((m) => (m.visible = false)); P.bubbles([]); P.reel.position.set(0.9, 0, -PL / 2 - 1.2); P.reel.rotation.set(0, 0, 0);
+    if (["up", "ruin", "poster", "maya2", "ripple", "prints"].includes(sh.id)) P.setRope([V(0, -300, 0), V(0, -301, 0)]);   // no rope thirty years on
     const r = S[sh.id](lt, sh, t);
     if (r.set === P) { cam.updateMatrixWorld(true); const keep = { reel: P.reel.visible, knot: P.knot.visible }; P.update(t, P._last); Object.assign(P.reel, { visible: keep.reel }); P.knot.visible = keep.knot; }   // again, now the camera is where the shot put it (under water or not)
     return r; };
