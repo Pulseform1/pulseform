@@ -35,6 +35,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **Snack Machine** | `out/pulsebox-snack-machine.mp4` | `out/snack-machine-9x16.png`, `out/snack-machine-16x9.png` |
 | **200 MPH** | `out/pulsebox-two-hundred.mp4` | `out/two-hundred-9x16.png`, `out/two-hundred-16x9.png` |
 | **ZERO** | `out/pulsebox-zero.mp4` | `out/zero-9x16.png`, `out/zero-16x9.png` |
+| **LAST PLAYER** | `out/pulsebox-last-player.mp4` | `out/last-player-9x16.png`, `out/last-player-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -187,6 +188,13 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   instanced snack pile) and kids swim to class; STOP; it stands up and walks away.
 - **200 MPH**: Jay hanging off the back of an ice cream truck through the neon city; the driver is his grandma ("you
   were slow today... same time tomorrow? Faster."). The truck and Grandma are in `src/sets/icecream.js`.
+- **LAST PLAYER** (photoreal): every night at 3 AM an arcade machine appears in the same alley, and it isn't plugged in.
+  Maya goes to see it; the lights die behind her, the security camera turns to watch her, the screen knows her name,
+  the game is this alley with her in it, the high scores are the names on the missing posters; in the black glass,
+  it's standing right behind her. Built from real assets instead of primitives: Poly Haven's CC0 photoscanned "hidden
+  alley" kit, a night HDRI, PBR asphalt with mirror puddles (`src/sets/alley.js`), and Mixamo characters animated by
+  Mixamo clips retargeted in world space between differently exported rigs. Fetch the assets first (about 135 MB,
+  kept out of git): `python3 tools/fetch_assets.py last-player` (manifest: `tools/assets/last-player.json`).
 - **ZERO**: two million people are watching the Hyperlane World Finals when Jay's controller dies. Three months
   earlier he was ranked 48,000 and a faceless player, ZERO, beat him every night by exactly one second. At the final
   ZERO walks across the stage, hands him a spare controller and takes off the mask: his dad, deployed overseas for a
