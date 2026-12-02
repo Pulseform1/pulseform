@@ -5,7 +5,7 @@
    "engine": "dia",
    "prompt": "narrator-dia.wav",
    "level": -22,
-   "takes": 2,
+   "takes": 1,
    "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
   }
  },
@@ -38,9 +38,10 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.0,
+   "dur": 1.76,
    "dia": "And it isn't even plugged in. In.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n01",
@@ -93,7 +94,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "And the camera on the wall turned, to watch her. Her.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n05",
@@ -120,7 +122,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "Then the screen changed. Free play, Maya. Maya.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n07",
@@ -160,7 +163,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "Then someone else walked into the game. Right behind her. Her.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n10",
@@ -174,7 +178,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "She turned around. Nobody was there. There.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n11",
@@ -188,7 +193,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "On the screen, it was closer. Closer.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n12",
@@ -215,7 +221,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "The same names from every missing poster in this alley. Alley.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n14",
@@ -255,7 +262,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "New high score. Score.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n17",
@@ -269,7 +277,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "The screen went black. And in the glass, she saw it, standing right behind her. Her.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n18",
@@ -283,7 +292,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "At 3:01, the alley was empty. No arcade. No Maya. Just her phone, face down in the rain. Rain.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "n19",
@@ -310,7 +320,8 @@
    "fx": "",
    "dur": 3.0,
    "dia": "And there's a new name at the top. Top.",
-   "slow": true
+   "slow": true,
+   "takes": 2
   },
   {
    "id": "e01",
