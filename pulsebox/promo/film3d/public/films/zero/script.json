@@ -5,7 +5,7 @@
    "engine": "dia",
    "prompt": "narrator-dia.wav",
    "level": -22,
-   "takes": 3,
+   "takes": 2,
    "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
   }
  },
@@ -25,7 +25,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.82,
+   "dur": 2.9,
    "dia": "Two million people are watching. And Jay's controller just died. Died."
   },
   {
@@ -64,7 +64,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.16,
+   "dur": 4.64,
    "dia": "Every night, the same player showed up in his race. Name: Zero. No picture. No voice. Voice."
   },
   {
@@ -90,7 +90,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.467,
+   "dur": 2.76,
    "dia": "So Jay grinded. Every night. Every lap. Lap."
   },
   {
@@ -103,7 +103,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.151,
+   "dur": 3.371,
    "dia": "Forty-eight thousand. Five thousand. Five hundred. Number two. Two."
   },
   {
@@ -155,7 +155,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.199,
+   "dur": 3.799,
    "dia": "Zero walked out in a mask, and didn't say a single word. Word."
   },
   {
@@ -168,7 +168,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.778,
+   "dur": 4.378,
    "dia": "Lap one: Zero. Lap two: Jay. Final lap: dead even. Even."
   },
   {
@@ -181,7 +181,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.889,
+   "dur": 3.289,
    "dia": "And then, with half a lap to go, his controller died. Died."
   },
   {
@@ -194,7 +194,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.737,
+   "dur": 2.857,
    "dia": "Ten seconds to reconnect. Seven. Six. Five. Five."
   },
   {
@@ -261,7 +261,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.26,
+   "dur": 6.275,
    "dia": "And every single night... from the other side of the world... he logged in. Just to race his son. Son.",
    "slow": true
   },
@@ -288,7 +288,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.361,
+   "dur": 4.14,
    "dia": "Final lap. Two million people. And Jay won, by exactly one second. Second."
   },
   {
@@ -301,7 +301,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 2.676,
+   "dur": 3.096,
    "dia": "So, did his dad let him win? Comment what you think. Think."
   },
   {
@@ -314,7 +314,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 4.628,
+   "dur": 4.54,
    "dia": "Hyperlane is one of tons of free games on Pulsebox. Racing, driving, puzzles, sports. Sports."
   },
   {
@@ -327,7 +327,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.415,
+   "dur": 3.0,
    "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
   }
  ]
