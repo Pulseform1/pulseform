@@ -254,7 +254,8 @@
    "shot": "prints",
    "cap": "Would *you* go down? *Comment.*",
    "gap": 1.0,
-   "mood": ""
+   "mood": "",
+   "dur": 1.599
   },
   {
    "id": "n90",

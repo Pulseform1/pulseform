@@ -182,5 +182,13 @@
   "wp": 0.75,
   "rate": 3.73,
   "heard": "something came up with her"
+ },
+ "e01": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.07,
+  "heard": "would you go down comment"
  }
 }
