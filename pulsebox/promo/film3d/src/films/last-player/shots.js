@@ -59,14 +59,15 @@ export async function makeShots(renderer, tl) {
   // ---------------------------------------------------------------- the screen: a tiny pixel game (160x120, scaled up crisp)
   const low = document.createElement("canvas"); low.width = 160; low.height = 120; const lg = low.getContext("2d"); const SG = arc.screenC.getContext("2d");
   const px = (txt, x, y, col, size = 8, align = "center") => { lg.font = `700 ${size}px monospace`; lg.textAlign = align; lg.textBaseline = "middle"; lg.fillStyle = col; lg.fillText(txt, Math.round(x), Math.round(y)); };
-  function sprite(x, y, kind, frame = 0) {   // a little person (Maya: headphones), or it (tall, black, two white eyes)
-    x = Math.round(x); y = Math.round(y);
+  function sprite(x, y, kind, frame = 0) {   // a little person (Maya: headphones), or it (tall, black, two white eyes), drawn at 2x
+    x = Math.round(x); y = Math.round(y); lg.save(); lg.translate(x, y); lg.scale(2, 2); lg.translate(-x, -y);
     if (kind === "maya") { lg.fillStyle = "#2a3a5a"; lg.fillRect(x - 1, y - 2, 3, 4); lg.fillStyle = "#7a4a3a"; lg.fillRect(x - 1, y - 5, 3, 3); lg.fillStyle = "#ff3a5a"; lg.fillRect(x - 2, y - 5, 1, 2); lg.fillRect(x + 2, y - 5, 1, 2); lg.fillStyle = "#1a2030"; lg.fillRect(x - 1, y + 2, 1, 2 + (frame & 1)); lg.fillRect(x + 1, y + 2, 1, 3 - (frame & 1)); }
     else { lg.fillStyle = "#000"; lg.fillRect(x - 2, y - 9, 5, 14); lg.fillRect(x - 1, y - 11, 3, 2); lg.fillStyle = "#e8eaff"; lg.fillRect(x - 1, y - 9, 1, 1); lg.fillRect(x + 1, y - 9, 1, 1); }
+    lg.restore();
   }
   function alleyPixels(t, { mayaX = 80, mayaY = 30, it = null, glitch = 0 } = {}) {
     lg.fillStyle = "#0a0a12"; lg.fillRect(0, 0, 160, 120);
-    lg.fillStyle = "#1a1418"; lg.fillRect(42, 0, 76, 120);   // the alley floor
+    lg.fillStyle = "#221a20"; lg.fillRect(42, 0, 76, 120); for (let i = 0; i < 7; i++) { lg.fillStyle = "rgba(90,110,160,.12)"; lg.fillRect(50 + (i * 23) % 60, (i * 41) % 110, 10 + (i % 3) * 4, 4); }   // the alley floor, puddles
     for (let y = 0; y < 120; y += 6) for (let x = 0; x < 42; x += 8) { lg.fillStyle = (x / 8 + y / 6) % 2 ? "#4a2420" : "#3a1c1a"; lg.fillRect(x + ((y / 6) % 2) * 4, y, 7, 5); lg.fillRect(118 + x + ((y / 6) % 2) * 4, y, 7, 5); }
     for (let i = 0; i < 9; i++) { lg.fillStyle = "rgba(120,150,200,.25)"; const ry = (i * 37 + t * 60) % 120, rx = 44 + (i * 53) % 72; lg.fillRect(rx, ry, 1, 3); }   // rain
     lg.fillStyle = "#3a1aff"; lg.fillRect(74, 14, 12, 9); lg.fillStyle = "#ff3a7a"; lg.fillRect(75, 15, 10, 2); lg.fillStyle = `rgba(150,110,255,${0.25 + 0.1 * Math.sin(t * 8)})`; lg.fillRect(70, 22, 20, 8);   // the arcade
@@ -129,6 +130,11 @@ export async function makeShots(renderer, tl) {
   const word = (id, re, s) => wordT(id, re) - s.t0;
 
   // ---------------------------------------------------------------- the shots
+  function scareFrame(u, t) {   // it: right behind her (the whip, the face), then black
+    fig.root.position.z = -8.75; fig.root.updateMatrixWorld(true); const fh = fig.bones.Head.getWorldPosition(V(0, 0, 0));
+    fig.rim.intensity = 1.2; fig.bones.Head.rotation.z += Math.sin(u * 40) * 0.12 * clamp(1 - u / 0.5); fig.bones.Head.rotation.x -= 0.15 * easeOut(clamp(u / 0.15)); fig.root.updateMatrixWorld(true); const fc = fh.clone().add(V(0, 0.12, -0.04)); aim(cam, fc.clone().add(V(0.05, -0.03, -lerp(0.75, 0.48, easeOut(clamp(u / 0.25))))), fc, 44); shake(cam, 0.02 * clamp(1 - u / 0.6), t);
+    return { set: A, post: POST(), fx: { flash: u < 0.07 ? 0.5 : 0, red: u < 0.5 ? 0.12 : 0, vignette: 0.7, black: u > 0.75 ? 1 : 0 } };
+  }
   const base = (t, o = {}) => { A.update(t, o); arc.set(t, o.arc || {}); phone.group.visible = !!o.phone; fig.root.visible = !!o.fig; };
   const POST = (o = {}) => ({ ...A.post, ...o });
   const S = {
@@ -165,7 +171,7 @@ export async function makeShots(renderer, tl) {
       const z = lerp(-5.5, -8.5, clamp(lt / s.dur)), p = V(0.2, 0, z);
       base(t, { arc: { on: 1 }, lampOn: [0, 0, 1] }); mayaWalk(t, p, Math.PI, 1); screen("attract", t);
       const cm = A.props.cam; cm.rotation.y = -Math.PI / 2 - 0.6 + turn * 0.9; cm.rotation.x = turn * 0.25;
-      if (lt < tW - 0.15) { aim(cam, V(3.25, 3.25, -0.15), V(4.0, 3.45, -1.0), 30); hand(cam, 0.002, t); return { set: A, post: POST({ dof: { focus: 1.1, aperture: 0.01, maxblur: 0.012 } }), fx: { vignette: 0.55 } }; }
+      if (lt < tW - 0.15) { const cw = A.props.cam.getWorldPosition(V(0, 0, 0)).add(V(0, 0.1, 0)); aim(cam, cw.clone().add(V(-0.62, -0.12, 0.5)), cw, 26); hand(cam, 0.0015, t); return { set: A, post: POST({ dof: { focus: 0.8, aperture: 0.01, maxblur: 0.012 } }), exposure: 1.4, fx: { vignette: 0.5 } }; }
       aim(cam, V(3.9, 3.3, -1.0), p.clone().add(V(0, 0.9, 0)), 50);
       return { set: A, post: POST({ grade: { grain: 0.02, cctv: 1 }, ao: null }), fx: { vignette: 0.35 }, state: { draw: (g) => cctvHud(g, "CAM 03 · ALLEY B", 3 * 3600 + 7 * 60 + lt, t) } };
     },
@@ -197,7 +203,7 @@ export async function makeShots(renderer, tl) {
         return { set: A, post: POST({ dof: { focus: cam.position.distanceTo(stickW), aperture: 0.008, maxblur: 0.014 } }), fx: { vignette: 0.5 } };
       }
       // straight at the screen: the pixel alley fills the frame
-      maya.root.visible = false; const push = ease(clamp((lt - (isN11 ? 0 : L9)) / 2.5)); aim(cam, screenW.clone().add(V(0, 0.05 - push * 0.02, lerp(0.95, 0.7, push))), screenW, 30); hand(cam, 0.0015, t); if (isN11) shake(cam, 0.0015, t);
+      maya.root.visible = false; const push = ease(clamp((lt - (isN11 ? 0 : L9)) / 2.5)); aim(cam, screenW.clone().add(V(0, 0.05 - push * 0.02, lerp(1.05, 0.85, push))), screenW, 30); hand(cam, 0.0015, t); if (isN11) shake(cam, 0.0015, t);
       return { set: A, post: POST({ ao: null }), fx: { vignette: 0.6, chroma: isN11 && Math.sin(t * 20) > 0.7 ? 0.25 : 0 }, state: { slams: lt > tB ? [slam("RIGHT BEHIND HER.", s.t0 + tB, s.t1, "#ff4a6a", 1180, 80)] : [] } };
     },
     "look"(lt, s, t) {   // she turns around: nobody; a rat bolts past her feet
@@ -214,7 +220,7 @@ export async function makeShots(renderer, tl) {
       const isRule = s.lines[0].id === "n14";
       base(t, { arc: { on: 1 }, lampOn: [0, 0, 1] }); mayaPlay(t, {});
       if (isRule) screen("rules", t); else screen("scores", t, { k: clamp((lt - word("n12", /^names/i, s) + 0.2) / 2.2) });
-      maya.root.visible = false; const push = ease(clamp(lt / s.dur)); aim(cam, screenW.clone().add(V(0.02, 0.04, lerp(0.85, 0.66, push))), screenW, 30); hand(cam, 0.0015, t);
+      maya.root.visible = false; const push = ease(clamp(lt / s.dur)); aim(cam, screenW.clone().add(V(0.02, 0.05, lerp(1.12, 0.98, push))), screenW, 30); hand(cam, 0.0015, t);
       return { set: A, post: POST({ ao: null }), fx: { vignette: 0.6 } };
     },
     "posters"(lt, s, t) {   // the same names on the missing posters on the wall
@@ -230,14 +236,14 @@ export async function makeShots(renderer, tl) {
       if (lt < L16 - 0.05) screen("play", t, { score, mayaX: 80 + Math.sin(t * 9) * 8, mayaY: 30, it: { x: 80, y: lerp(70, 38, prog) }, glitch: prog > 0.7 ? 0.4 : 0 }); else screen("newhigh", t);
       arc.stick.rotation.z = -Math.sin(t * 9) * 0.35;
       const cut = Math.floor(lt / 0.6) % 3;
-      if (lt >= L16 - 0.05) { maya.root.visible = false; aim(cam, screenW.clone().add(V(0, 0.03, 0.72)), screenW, 30); }
+      if (lt >= L16 - 0.05) { maya.root.visible = false; aim(cam, screenW.clone().add(V(0, 0.05, 1.08)), screenW, 30); }
       else if (cut === 0) { const hp = headW(); aim(cam, V(-0.45, 1.64, -10.05), hp, 32); shake(cam, 0.002, t); }
       else if (cut === 1) { aim(cam, V(-0.2, 1.32, -9.5), stickW, 32); shake(cam, 0.002, t); }
       else { maya.root.visible = false; aim(cam, screenW.clone().add(V(0.05, 0.05, 0.75)), screenW, 32); }
       return { set: A, post: POST({ dof: { focus: 0.8, aperture: 0.005, maxblur: 0.01 } }), fx: { vignette: 0.6, flash: lt > L16 && lt < L16 + 0.08 ? 0.12 : 0 }, state: { slams: lt > tF ? [slam("FASTER.", s.t0 + tF, s.t0 + L16 - 0.1, "#ffffff", 1180, 90)] : [] } };
     },
     "reflect"(lt, s, t) {   // the screen goes black: in the glass, her face... and it, right behind her; the scare
-      const tS = word("n17", /^saw/i, s), tSt = word("n17", /^standing/i, s), scare = tSt + 0.55;
+      const tS = word("n17", /^saw/i, s), l17 = line("n17"), scare = l17.t + l17.edur - s.t0 + 0.08;
       base(t, { arc: { on: 1, off: 1 }, lampOn: [0, 0, 1], fig: true }); screen("newhigh", t);
       mayaPlay(t, {}); const hp = headW();
       fig.root.position.set(0.55, 0, -8.55); fig.root.rotation.set(0, Math.PI, 0); fig.set({ idle: 1 }, t * 0.3);
@@ -246,15 +252,15 @@ export async function makeShots(renderer, tl) {
         fig.root.visible = lt > tS - 0.4; fig.rim.intensity = 0.6 * clamp((lt - tS + 0.4) / 0.6);
         return { set: A, post: POST({ dof: { focus: cam.position.distanceTo(hp), aperture: 0.004, maxblur: 0.008 }, grade: { grain: 0.04, ca: 1.2, warm: 0.1 } }), exposure: 0.5, fx: { mirror: true, vignette: 0.85 }, state: { draw: (g) => glass(g, t) } };
       }
-      // it: right behind her (the whip, the face)
-      const u = lt - scare; fig.root.position.z = -8.75; const fh = fig.bones.Head.getWorldPosition(V(0, 0, 0));
-      fig.rim.intensity = 1.2; fig.bones.Head.rotation.z += Math.sin(u * 40) * 0.12 * clamp(1 - u / 0.5); fig.bones.Head.rotation.x -= 0.15 * easeOut(clamp(u / 0.15)); fig.root.updateMatrixWorld(true); const fc = fh.clone().add(V(0, 0.12, -0.04)); aim(cam, fc.clone().add(V(0.05, -0.03, -lerp(0.75, 0.48, easeOut(clamp(u / 0.25))))), fc, 44); shake(cam, 0.02 * clamp(1 - u / 0.6), t);
-      return { set: A, post: POST(), fx: { flash: u < 0.07 ? 0.5 : 0, red: u < 0.5 ? 0.12 : 0, vignette: 0.7, black: u > 0.75 ? 1 : 0 } };
+      return scareFrame(lt - scare, t);
     },
-    "after"(lt, s, t) {   // 03:01: the alley is empty. Just her phone, face down in the rain.
+    "after"(lt, s, t) {   // the scare spills over the cut; then 03:01: the alley is empty. Just her phone, face down in the rain.
+      const l17 = line("n17"), u0 = s.t0 + lt - (l17.t + l17.edur + 0.08); if (u0 < 0.85) { base(t, { arc: { on: 1, off: 1 }, lampOn: [0, 0, 1], fig: true }); mayaPlay(t, {}); fig.root.position.set(0.55, 0, -8.55); fig.root.rotation.set(0, Math.PI, 0); fig.set({ idle: 1 }, t * 0.3); return scareFrame(u0, t); }
+      const lt2 = lt;
+
       base(t, { arc: { on: 0 }, lampOn: [0, 0, 1], phone: true }); maya.root.visible = false; phone.group.position.set(0.5, 0.002, -9.4); phone.group.rotation.y = 0.4;
       const L2 = word("n18", /^phone/i, s);
-      if (lt < L2 - 0.2) { aim(cam, V(3.7, 4.1, 1.2), V(0.2, 0.4, -10), 54); return { set: A, post: POST({ grade: { grain: 0.02, cctv: 1 }, ao: null }), fx: { vignette: 0.35, black: clamp(1 - lt / 0.4) }, state: { draw: (g) => cctvHud(g, "CAM 03 · ALLEY B", 3 * 3600 + 60 + lt, t) } }; }
+      if (lt < L2 - 0.2) { aim(cam, V(3.7, 4.1, 1.2), V(0.2, 0.4, -10), 54); return { set: A, post: POST({ grade: { grain: 0.02, cctv: 1 }, ao: null }), fx: { vignette: 0.35, black: clamp(1 - (lt - 1.05) / 0.45) }, state: { draw: (g) => cctvHud(g, "CAM 03 · ALLEY B", 3 * 3600 + 60 + lt, t) } }; }
       const p = phone.group.position, k = ease(clamp((lt - L2 + 0.2) / (s.dur - L2 + 0.2)));
       aim(cam, p.clone().add(V(lerp(0.5, 0.3, k), lerp(0.2, 0.12, k), lerp(0.45, 0.3, k))), p, 34); hand(cam, 0.002, t);
       return { set: A, post: POST({ dof: { focus: cam.position.distanceTo(p), aperture: 0.012, maxblur: 0.014 } }), fx: { vignette: 0.55 } };
@@ -265,7 +271,7 @@ export async function makeShots(renderer, tl) {
       if (lt < L20 - 0.1) { screen("attract", t); aim(cam, V(-4.2, 4.3, -15.0), V(-1.2, 0.4, -22.5), 50);
         return { set: A, post: POST({ grade: { grain: 0.02, cctv: 1 }, ao: null }), fx: { vignette: 0.35 }, state: { draw: (g) => cctvHud(g, "CAM 07 · ALLEY F", 2 * 3600 + 59 * 60 + 59 + lt, t, { glitch: lt > tA && lt < tA + 0.5 ? 1 : 0 }) } }; }
       screen("scoresNext", t, { k: clamp((lt - L20) / 0.8) }); const sw = arc.group.localToWorld(V(0, 1.33, arc.D / 2 - 0.28)), k = ease(clamp((lt - L20) / (s.dur - L20)));
-      aim(cam, sw.clone().add(V(0.0, lerp(0.06, 0.09, k), lerp(1.05, 0.72, k))), sw.clone().add(V(-0.03, lerp(0, 0.06, k), 0)), 30);
+      aim(cam, sw.clone().add(V(0.0, lerp(0.06, 0.08, k), lerp(1.15, 0.92, k))), sw.clone().add(V(-0.02, lerp(0, 0.04, k), 0)), 30);
       return { set: A, post: POST({ ao: null }), fx: { vignette: 0.6 } };
     },
     "cta"(lt, s, t) {

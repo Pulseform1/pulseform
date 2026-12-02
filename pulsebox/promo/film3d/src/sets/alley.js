@@ -223,14 +223,14 @@ export function makeArcade() {
         gl_FragColor = vec4(c, 1.0); }` });
   const screenG = new THREE.Group(); screenG.position.set(0, 1.33, D / 2 - 0.3); screenG.rotation.x = -0.16; g.add(screenG);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42, 16, 12), crt); scr.position.z = 0.01; screenG.add(scr);
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.46), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.18, envMapIntensity: 1.6, clearcoat: 1 })); glass.position.z = 0.03; glass.userData.noAO = true; screenG.add(glass);
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.46), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.12, metalness: 0, transparent: true, opacity: 0.14, envMapIntensity: 1.2, clearcoat: 0.6, clearcoatRoughness: 0.15 })); glass.position.z = 0.03; glass.userData.noAO = true; screenG.add(glass);
   const bezel = new THREE.Mesh(new THREE.BoxGeometry(W - 0.02, 0.56, 0.04), paint); bezel.position.set(0, 0, -0.02); screenG.add(bezel);
   // marquee: a lit sign at the top
   const mqC = canvas(1024, 256), mg = mqC.getContext("2d"); { const gr2 = mg.createLinearGradient(0, 0, 1024, 0); gr2.addColorStop(0, "#2a0618"); gr2.addColorStop(0.5, "#14052a"); gr2.addColorStop(1, "#06162a"); mg.fillStyle = gr2; mg.fillRect(0, 0, 1024, 256);
     mg.font = "900 150px Inter, sans-serif"; mg.textAlign = "center"; mg.textBaseline = "middle"; mg.shadowColor = "#ff2a6a"; mg.shadowBlur = 40; mg.fillStyle = "#ffd6e6"; mg.fillText("LAST PLAYER", 512, 136); }
   const mqM = new THREE.MeshBasicMaterial({ map: ctex(mqC), color: 0xffffff }); const mq = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.04, 0.18), mqM); mq.position.set(0, 1.72, D / 2 - 0.08); mq.rotation.x = -0.12; g.add(mq);
-  const screenLight = new THREE.PointLight(0x9a6aff, 1.6, 4.5, 2); screenLight.position.set(0, 1.35, D / 2 + 0.25); g.add(screenLight);
-  const marqueeLight = new THREE.PointLight(0xff3a7a, 0.8, 3, 2); marqueeLight.position.set(0, 1.75, D / 2 + 0.2); g.add(marqueeLight);
+  const screenLight = new THREE.PointLight(0x9a6aff, 1.6, 4.5, 2); screenLight.position.set(0, 0.95, D / 2 + 0.7); g.add(screenLight);
+  const marqueeLight = new THREE.PointLight(0xff3a7a, 0.8, 3, 2); marqueeLight.position.set(0, 2.05, D / 2 + 0.45); g.add(marqueeLight);
   // the power cord, unplugged, lying in the wet
   const cordPts = [V(0.25, 0.05, -D / 2), V(0.48, 0.01, -D / 2 - 0.12), V(0.62, 0.01, 0), V(0.7, 0.01, D / 2 + 0.32), V(0.52, 0.012, D / 2 + 0.78)];
   const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 64, 0.007, 8), new THREE.MeshPhysicalMaterial({ color: 0x101012, roughness: 0.25, clearcoat: 1 })); g.add(cord);
@@ -292,6 +292,8 @@ export async function createAlley(renderer) {
   ubox2.position.set(3.95, 0, -3.3); ubox2.rotation.y = -Math.PI / 2; scene.add(ubox2);
   ac.position.set(-4.0, 3.2, -3.5); ac.rotation.y = Math.PI / 2; scene.add(ac);
   cam.position.set(4.0, 3.4, -1.0); cam.rotation.y = -Math.PI / 2 - 0.6; scene.add(cam);
+  const camLed = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialGlow("255,40,40"), color: 0xff3030, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); camLed.scale.setScalar(0.06); camLed.position.set(0.06, 0.13, 0.12); camLed.userData.noAO = true; cam.add(camLed);
+  const camKey = new THREE.SpotLight(0xd6e4ff, 6, 3, 0.5, 0.6, 1.5); camKey.position.set(3.2, 3.9, 0.2); camKey.target = cam; scene.add(camKey);
   slight.position.set(4.0, 3.0, -10.5); slight.rotation.y = -Math.PI / 2; scene.add(slight);
   fence.position.set(0, 0, -26); scene.add(fence);
   shutter.position.set(4.05, 0, -12.5); shutter.rotation.y = -Math.PI / 2; scene.add(shutter);

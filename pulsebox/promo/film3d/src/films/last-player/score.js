@@ -64,11 +64,11 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     riser(ctx, sfx, L16 - 1.6, 1.6, 0.06);
     [72, 76, 79, 84, 83].forEach((m, i) => chip(L16 + i * 0.11, m, 0.18, 1.3)); chip(L16 + 0.6, 82, 0.6, 1.3, "square", -40); }
   // ===== the black glass: everything stops; the reflection; the sting
-  { const s = S.reflect, tSt = wordT("n17", /^standing/i), scare = tSt + 0.55;
+  { const s = S.reflect, l17 = line("n17"), scare = l17.t + l17.edur + 0.08;
     tone(ctx, sfx, { t: s.t0, dur: 0.15, freq: 90, glideTo: 40, gain: 0.08 }); tone(ctx, sfx, { t: s.t0, dur: 2.2, freq: 15600, glideTo: 9000, gain: 0.004, release: 2 }); click(ctx, sfx, s.t0, 0.3);   // the CRT dying
     tone(ctx, music, { t: s.t0 + 0.5, dur: scare - s.t0 - 0.5, freq: mtof(28), type: "sawtooth", gain: 0.03, cutoff: 200, cutoffTo: 900, attack: 1.5, release: 0.05 });
     tone(ctx, music, { t: wordT("n17", /^saw/i), dur: scare - wordT("n17", /^saw/i), freq: mtof(80), glideTo: mtof(86), gain: 0.008, attack: 0.5, release: 0.02 });
-    sting(scare, 1.2); }
+    sting(scare, 2.6); impact(ctx, big, scare + 0.02, 0.6); for (let k = 0; k < 3; k++) hiss(ctx, sfx, { t: scare + k * 0.05, dur: 0.5, gain: 0.18, type: "bandpass", freq: 900 + k * 700, q: 0.7, release: 0.4 }); }
   // ===== 03:01: the empty alley; the phone
   { const tPh = wordT("n18", /^phone/i); tone(ctx, sfx, { t: tPh + 0.2, dur: 0.35, freq: 160, type: "square", gain: 0.012, cutoff: 600 }); tone(ctx, sfx, { t: tPh + 0.75, dur: 0.35, freq: 160, type: "square", gain: 0.012, cutoff: 600 }); }   // it buzzes, face down
   // ===== tonight: a different alley; her name at the top
