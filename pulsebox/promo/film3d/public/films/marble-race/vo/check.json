@@ -134,5 +134,13 @@
   "wp": 0.41,
   "rate": 3.31,
   "heard": "the hollow winds from dead last"
+ },
+ "e1": {
+  "note": "clean slowed x1.05",
+  "lit": 0.983,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.95,
+  "heard": "who did you pick comment your marbl"
  }
 }
