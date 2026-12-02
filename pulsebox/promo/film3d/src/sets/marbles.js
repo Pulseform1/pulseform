@@ -43,11 +43,11 @@ function makeMarble(name) {
   const L = LOOK[name], g = new THREE.Group();
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, thickness: 2, ior: 1.52, roughness: 0.02, metalness: 0, attenuationColor: new THREE.Color(L.tint), attenuationDistance: L.dist, specularIntensity: 1, envMapIntensity: 1.25, clearcoat: 0.3 });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), glass); ball.castShadow = true; g.add(ball);
-  const vane = new THREE.Mesh(vaneGeo(), new THREE.MeshPhysicalMaterial({ color: L.vane, roughness: 0.35, emissive: L.vane, emissiveIntensity: name === "The Hollow" ? 0.6 : 0.12, side: THREE.DoubleSide }));
+  const vane = new THREE.Mesh(vaneGeo(), new THREE.MeshPhysicalMaterial({ color: L.vane, roughness: 0.35, emissive: L.vane, emissiveIntensity: name === "The Hollow" ? 1.3 : 0.12, side: THREE.DoubleSide }));
   g.add(vane);
   // a faint core of colour so even a far-away marble reads as its colour
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16), new THREE.MeshStandardMaterial({ color: L.tint, roughness: 0.5, emissive: L.tint, emissiveIntensity: name === "The Hollow" ? 0.05 : 0.08 })); g.add(core);
-  if (name === "The Hollow") { glass.attenuationDistance = 0.45; glass.color.set(0x8a80a0); }
+  if (name === "The Hollow") { glass.attenuationDistance = 0.6; glass.color.set(0xb0a6c8); glass.clearcoat = 1; glass.envMapIntensity = 1.8; }
   return { group: g, glass, vane, name, look: L };
 }
 
@@ -66,8 +66,10 @@ export async function createMarbleSet(renderer) {
   const paint = new THREE.MeshStandardMaterial({ color: 0x5d7a90, roughness: 0.78, normalMap: ply.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughnessMap: ply.roughnessMap });
   const red = new THREE.MeshStandardMaterial({ color: 0xc81d25, roughness: 0.45 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 1, roughness: 0.22 });
-  const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, thickness: 0.35, ior: 1.49, roughness: 0.04, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide, envMapIntensity: 1.1, specularIntensity: 1 });
-  const funnelM = acrylic.clone(); funnelM.attenuationColor = new THREE.Color(0xbfe6ff); funnelM.attenuationDistance = 6; funnelM.thickness = 0.5;
+  // clear acrylic: a thin transparent sheet with real reflections (not "transmission": a transmissive sheet would hide the
+  // glass marbles behind it, because transmissive things can't see each other)
+  const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xeef6ff, transparent: true, opacity: 0.07, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.0, specularIntensity: 1, side: THREE.DoubleSide, depthWrite: false });
+  const funnelM = acrylic.clone(); funnelM.color.set(0xcfeaff); funnelM.opacity = 0.11;
   const concrete = pbr("concrete_floor_02", [60, 60], { roughness: 0.9 });
   const MAT = { wood: maple, plywood: ply, red, brass, acrylic, concrete, oak };
   const uvScale = (geo, s) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * s, uv.getY(i) * s); };
@@ -86,7 +88,7 @@ export async function createMarbleSet(renderer) {
       if (p.name === "floor") continue;
       const geo = new THREE.BoxGeometry(p.h.x * 2, p.h.y * 2, p.h.z * 2); uvScale(geo, Math.max(p.h.x, p.h.y, p.h.z) / 12);
       mesh = new THREE.Mesh(geo, p.mat === "wood" ? oak : MAT[p.mat] || oak); mesh.position.copy(p.c); mesh.rotation.set(...p.rot);
-      if (p.kinematic) { gateMesh = mesh; const gm = acrylic.clone(); gm.attenuationColor = new THREE.Color(0xff3040); gm.attenuationDistance = 0.9; gm.thickness = 0.6; mesh.material = gm; }
+      if (p.kinematic) { gateMesh = mesh; const gm = acrylic.clone(); gm.color.set(0xff2a3a); gm.opacity = 0.45; mesh.material = gm; }
     } else if (p.kind === "peg") { mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, p.hl * 2, 20), brass); mesh.position.copy(p.c); mesh.rotation.x = Math.PI / 2; }
     else if (p.kind === "post") { mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, p.hl * 2, 32), oak); mesh.position.copy(p.c); }
     if (!mesh) continue;

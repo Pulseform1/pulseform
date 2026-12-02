@@ -41,8 +41,8 @@ export async function makeShots(renderer, tl) {
     },
     go(lt, s, st) {       // the gate drops; low and close, the pack spills out toward us
       const tO = wordT("r1", /off/i) - s.t0, k = ease(clamp((lt - tO) / (s.dur - tO)));
-      const look = LV(V(0, 232.6, -25), mean(leaders(st, 4), st, 0.35), clamp(k * 1.3));
-      aim(cam, V(lerp(3, 14, k), lerp(262, 252, k), lerp(-11, 10, k)), look, 38); hand(cam, 0.04, lt);
+      const look = LV(V(0, 233.5, -27.5), mean(leaders(st, 4), st, 0.35), clamp(k * 1.3));
+      aim(cam, V(lerp(2, 14, k), lerp(258, 252, k), lerp(-19, 10, k)), look, 38); hand(cam, 0.04, lt);
       return { labels: [], fx: { flash: clamp(1 - Math.abs(lt - tO) / 0.12) * 0.25 }, post: dof(cam.position.distanceTo(look)) };
     },
     zig(lt, s, st) {      // down the zigzag, the leaders in frame
@@ -57,8 +57,9 @@ export async function makeShots(renderer, tl) {
       return { labels: ["The Hollow"], last: true, post: dof(cam.position.distanceTo(c)) };
     },
     vortex(lt, s, st) {   // above the funnel: the pack goes round and round
-      const k = ease(clamp(lt / s.dur)), a = lerp(-0.35, 0.25, k), c = FUN.c;
-      const look = c.clone().add(V(0, -3, 0)); aim(cam, c.clone().add(V(Math.sin(a) * 34, lerp(36, 30, k), Math.cos(a) * 34)), look, 38); hand(cam, 0.05, lt);
+      const k = ease(clamp(lt / s.dur)), a = lerp(-0.3, 0.3, k), c = FUN.c;
+      const look = LV(c.clone().add(V(0, -3, 0)), mean(leaders(st, 4), st, 0.6), 0.6);
+      aim(cam, look.clone().add(V(Math.sin(a) * 26, 28, Math.cos(a) * 26)), look, 36); hand(cam, 0.05, lt);
       return { labels: [], post: dof(cam.position.distanceTo(look), 0.0003) };
     },
     spin(lt, s, st) {     // closer: The Hollow, still circling after the others have gone
@@ -74,8 +75,8 @@ export async function makeShots(renderer, tl) {
       return { labels: ["Hyperlane"], post: dof(cam.position.distanceTo(hy), 0.0003) };
     },
     out1(lt, s, st) {     // tight on the right-hand OUT slot: Hyperlane drops in
-      const x = slotX(PL.out[1]), hy = S("Hyperlane", st, 0.06), k = ease(clamp(lt / s.dur));
-      const look = LV(V(x, 119, 1), V(x, hy.y, 1), 0.5); aim(cam, V(x - 3, lerp(124, 121, k), 42), look, 30); hand(cam, 0.03, lt);
+      const x = slotX(PL.out[1]), hy = S("Hyperlane", st, 0.06), k = ease(clamp((st - 10.97) / 0.26));
+      const look = LV(V(x, 119, 1), V(x + 1, 101.5, 12), k); aim(cam, LV(V(x - 2.5, 122, 40), V(x + 0.5, 126, 36), k), look, 32); hand(cam, 0.03, lt);
       return { labels: ["Hyperlane"], post: dof(cam.position.distanceTo(hy), 0.0005) };
     },
     out2(lt, s, st) {     // the bottom of the board: Block Blast, then Sky Ace, into the left slot
@@ -84,8 +85,8 @@ export async function makeShots(renderer, tl) {
       return { labels: ["Block Blast", "Sky Ace"].filter((n) => P(n, st).y > 96), post: dof(60, 0.0003) };
     },
     wall(lt, s, st) {     // replay: The Hollow skims straight down the right wall of the board
-      const h = S("The Hollow", st, 0.1);
-      const look = h.clone().add(V(-1, -2, 0)); aim(cam, h.clone().add(V(-3, 3, 28)), look, 32); hand(cam, 0.03, lt);
+      const h = S("The Hollow", st, 0.22), look = V(lerp(h.x, 6, 0.18), h.y - 2, 0);
+      aim(cam, V(look.x - 2, look.y + 4, 52), look, 34); hand(cam, 0.03, lt);
       return { labels: ["The Hollow"], replay: true, post: dof(cam.position.distanceTo(h), 0.0005) };
     },
     helix(lt, s, st) {    // the helix: Orbit Hop in front, The Hollow right behind
@@ -94,8 +95,8 @@ export async function makeShots(renderer, tl) {
       return { labels: ["Orbit Hop", "The Hollow"], post: dof(cam.position.distanceTo(V(22, c.y, 0)), 0.0003) };
     },
     jump(lt, s, st) {     // side-on to the jump: they fly across the gap
-      const k = ease(clamp(lt / s.dur)), look = V(lerp(-9, -12, k), 63, -24);
-      aim(cam, V(lerp(-8, -12, k), 70, 50), look, 40); hand(cam, 0.03, lt);
+      const k = ease(clamp(lt / s.dur)), look = V(lerp(-11, -13, k), 63, -24);
+      aim(cam, V(lerp(-10, -13, k), 70, 52), look, 40); hand(cam, 0.03, lt);
       return { labels: ["Orbit Hop", "The Hollow", "Pocket Bowl"].filter((n) => { const p = P(n, st); return p.x < 6 && p.x > -30 && p.y < 72; }), post: dof(74, 0.0002) };
     },
     final(lt, s, st) {    // the run-in: ahead of them, looking back up the straight
@@ -116,7 +117,7 @@ export async function makeShots(renderer, tl) {
     },
     win(lt, s, st) {      // The Hollow, the winner
       const h = S("The Hollow", st, 0.35), k = ease(clamp(lt / s.dur));
-      aim(cam, h.clone().add(V(lerp(10, 6, k), lerp(5, 3.5, k), lerp(14, 9, k))), h, 32); hand(cam, 0.03, lt);
+      aim(cam, h.clone().add(V(lerp(14, 9, k), lerp(7, 4.5, k), lerp(-10, -7, k))), h.clone().add(V(0, 0.5, 0)), 32); hand(cam, 0.03, lt);
       return { labels: ["The Hollow"], winner: true, confetti: true, post: dof(cam.position.distanceTo(h), 0.0008) };
     },
     pick(lt, s, st) {     // the whole wall again, softly drifting, under the results
@@ -256,7 +257,7 @@ export async function makeShots(renderer, tl) {
     const showBoard = !["lineup", "tower", "pick", "replay", "win"].includes(sh.id), replay = o.replay || hs > st + 0.05 && !o.freeze;
     const draw = (g) => {
       if (o.labels.length) labels(g, t, st, o.labels, o);
-      if (showBoard) board(g, t, o.freeze ? st : hs, { labels: o.labels, replay, slow: !o.freeze && rate > 0 && rate < 0.6, alpha: 1 });
+      if (showBoard) board(g, t, o.freeze ? st : hs, { labels: o.labels, replay, slow: !o.freeze && st > sim.gateT && rate > 0 && rate < 0.6, alpha: 1 });
       if (o.pick) pickBanner(g, t, lt);
       if (o.photoLine) photoLine(g, st);
       if (o.margin) marginCard(g, t, lt);
@@ -265,7 +266,7 @@ export async function makeShots(renderer, tl) {
       if (o.results) results(g, t, lt);
       if (sh.id === "out1" && tOut.Hyperlane) slam(g, t, tOut.Hyperlane, "OUT!", "HYPERLANE", "#ff2a3d");
       if (sh.id === "out2") { slam(g, t, tOut["Block Blast"], "OUT!", "BLOCK BLAST", "#ff2a3d"); slam(g, t, tOut["Sky Ace"], "OUT!", "SKY ACE", "#ff2a3d"); }
-      if (o.winner) { const k = easeBack(clamp((lt - 0.2) / 0.4)); g.save(); g.translate(W / 2, 700); g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      if (o.winner) { const k = easeBack(clamp((lt - 0.2) / 0.4)); g.save(); g.translate(W / 2, 560); g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
         g.font = "400 160px 'Luckiest Guy', sans-serif"; g.lineWidth = 24; g.strokeStyle = "#0b0d1a"; g.strokeText("WINNER!", 0, 0); g.fillStyle = "#ffd23d"; g.shadowColor = "#ffd23d"; g.shadowBlur = 40; g.fillText("WINNER!", 0, 0); g.restore(); }
     };
     const fx = { vignette: 0.42, ...(o.fx || {}) };

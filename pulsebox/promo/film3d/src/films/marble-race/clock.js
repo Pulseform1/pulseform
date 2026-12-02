@@ -17,8 +17,8 @@ export function makeClock(tl) {
     last: span(5.0, 7.45),
     vortex: span(7.45, 8.7),
     spin: span(8.7, 10.15),
-    plinko: span(10.15, 10.95),
-    out1: span(10.95, 11.3),
+    plinko: span(10.15, 10.9),
+    out1: span(10.9, 11.32),
     out2: span(11.3, 11.85),
     wall: span(11.22, 11.8),                    // a replay: The Hollow's own trip through plinko
     helix: span(11.85, 14.42),
