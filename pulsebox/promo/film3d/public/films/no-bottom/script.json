@@ -234,7 +234,8 @@
    "shot": "ripple",
    "cap": "Then, behind her... the water *moved.*",
    "gap": 0.8,
-   "mood": ""
+   "mood": "",
+   "dur": 2.117
   },
   {
    "id": "n20",
@@ -243,7 +244,8 @@
    "shot": "prints",
    "cap": "Something came up *with her.*",
    "gap": 0.5,
-   "mood": ""
+   "mood": "",
+   "dur": 1.617
   },
   {
    "id": "e01",

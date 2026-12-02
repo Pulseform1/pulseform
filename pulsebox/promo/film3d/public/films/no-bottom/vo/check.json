@@ -166,5 +166,21 @@
   "wp": 0.68,
   "rate": 3.7,
   "heard": "shed been down for two minutes"
+ },
+ "n19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.21,
+  "heard": "then behind her the water moved"
+ },
+ "n20": {
+  "note": "clean slowed x1.18",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.73,
+  "heard": "something came up with her"
  }
 }
