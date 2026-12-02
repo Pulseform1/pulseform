@@ -433,7 +433,7 @@ export function makeShots(renderer, tl) {
     return (ctaCache = { freeText: "TONS OF FREE GAMES", chips: [["RACING", "#ff3df0"], ["DRIVING", "#ff8a3a"], ["PUZZLES", "#4fa8ff"], ["SPORTS", "#3dff7a"]], t17: a.t, tFree: wt(a, /^tons|free/i), genres: [/racing/i, /driving/i, /puzzles/i, /sports/i].map((re) => wt(a, re)), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
   }
   void scrNow; void makePad; void easeOut;
-  const route = (sh, lt, t) => { hideMon = false; flip(false); D.mask.position.set(0, 0, 0); D.mask.rotation.set(0, 0, 0); maskProp.visible = false; const r = S[sh.id](lt, sh, t); for (const pd of Object.values(A.pods)) { pd.mon.visible = pd.stand.visible = pd.scr.visible = !hideMon; } return r; };
+  const route = (sh, lt, t) => { hideMon = false; flip(false); D.mask.position.set(0, 0, 0); D.mask.rotation.set(0, 0, 0); maskProp.visible = false; const r = S[sh.id](lt, sh, t); D.syncMask(); for (const pd of Object.values(A.pods)) { pd.mon.visible = pd.stand.visible = pd.scr.visible = !hideMon; } return r; };
   route.sets = { A, hl, bed, bar, cta };
   return route;
 }

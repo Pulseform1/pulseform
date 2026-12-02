@@ -104,6 +104,9 @@ export function makeDad({ outfit = "zero" } = {}) {
   const visorGlow = glowSprite(0xdfe6ff, 0.9, 0.18); visorGlow.position.set(0, 0.04, 0.36); mask.add(visorGlow);
   mask.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   rig.root.scale.setScalar(1.12);
+  // the hair (not the brows) pokes through the helmet: shown only when the mask is off (shots.js calls syncMask)
+  const brows = [rig.J.brow1, rig.J["brow-1"]], hair = H.children.filter((o) => o.isMesh && o.material === m.hair && !brows.includes(o));
+  rig.syncMask = () => hair.forEach((o) => (o.visible = !mask.visible));
   rig.mask = mask; rig.maskParts = { shell, visor, visorGlow };
   return rig;
 }
