@@ -1,0 +1,5 @@
+{
+ "models": [["cardboard_box_01", "1k"], ["spray_paint_bottles_02", "1k"], ["WoodenTable_01", "1k"]],
+ "textures": [["plywood", "2k"], ["white_maple_veneer", "2k"], ["oak_veneer_01", "2k"], ["concrete_floor_02", "2k"]],
+ "hdris": [["carpentry_shop_01", "2k"], ["small_workshop", "2k"], ["artist_workshop", "2k"]]
+}

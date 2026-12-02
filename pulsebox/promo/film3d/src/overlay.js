@@ -24,7 +24,8 @@ function grain(g, t) {
 }
 function vignette(g, a = 0.55) { const v = g.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = v; g.fillRect(0, 0, W, H); }
 
-function drawCaption(g, tl, t) {
+function drawCaption(g, tl, t, state = {}) {
+  if (state.cta && t >= state.cta.t17 - 0.1) return;   // the ending card carries its own words; captions would sit on top of it
   const line = tl.lines.find((l) => t >= l.t - 0.05 && t < l.t + l.edur + 0.35);
   if (!line) return;
   const words = line.words, cur = words.reduce((c, w, i) => (t >= w.t ? i : c), -1);
@@ -32,8 +33,9 @@ function drawCaption(g, tl, t) {
   const y = H * 0.75, size = 92;
   g.save(); g.textBaseline = "middle"; g.lineJoin = "round";
   const font = (s) => `900 ${s}px 'Inter', sans-serif`;
-  g.font = font(size); const space = g.measureText(" ").width;
-  const ws = chunk.map((i) => g.measureText(words[i].w.toUpperCase()).width);
+  // each word gets room for its outline and its pop (it grows ~8% when spoken), plus a real gap, so words never touch
+  g.font = font(size); const space = Math.max(g.measureText(" ").width, size * 0.3) + size * 0.2;
+  const ws = chunk.map((i) => g.measureText(words[i].w.toUpperCase()).width * 1.08);
   let total = ws.reduce((a, b) => a + b, 0) + space * (chunk.length - 1), sz = size;
   if (total > 960) { sz = size * 960 / total; total = 960; g.font = font(sz); }
   let x = (W - total) / 2;
@@ -238,5 +240,5 @@ export function drawOverlay(g, tl, t, fx = {}, state = {}) {
   if (state.cta) drawCta(g, t, state.cta);
   if (state.draw) { g.save(); state.draw(g, t); g.restore(); }   // a film's own HUD (camera timestamps, game UI)
   drawPrompt(g, tl, t);
-  drawCaption(g, tl, t);
+  drawCaption(g, tl, t, state);
 }

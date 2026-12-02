@@ -1,0 +1,241 @@
+{
+ "title": "marble-race",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.9,
+   "cfg": 0.35,
+   "rate": 4.0,
+   "takes": 3,
+   "level": -18
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.7
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Pick a marble. Quick, before the gate drops!",
+   "shot": "lineup",
+   "cap": "Pick a *marble.* Quick, before the *gate drops!*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "Pick your marble",
+   "dur": 2.52
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Eight marbles. One giant track. Only one winner.",
+   "shot": "tower",
+   "cap": "*8 marbles.* One giant track. Only *ONE* winner.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "r1",
+   "who": "N",
+   "text": "And they're off!",
+   "shot": "go",
+   "cap": "And they're *OFF!*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.13
+  },
+  {
+   "id": "r2",
+   "who": "N",
+   "text": "Block Blast takes the lead! Hyperlane right behind!",
+   "shot": "zig",
+   "cap": "*Block Blast* takes the lead! *Hyperlane* right behind!",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "r3",
+   "who": "N",
+   "text": "And The Hollow? Dead last. Forget The Hollow.",
+   "shot": "last",
+   "cap": "And *The Hollow?* Dead last. *Forget* The Hollow.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "r4",
+   "who": "N",
+   "text": "Into the vortex! Round and round and round!",
+   "shot": "vortex",
+   "cap": "Into the *VORTEX!* Round and round and round!",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "r5",
+   "who": "N",
+   "text": "The Hollow is still spinning!",
+   "shot": "spin",
+   "cap": "The Hollow is *STILL* spinning!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.69
+  },
+  {
+   "id": "r6",
+   "who": "N",
+   "text": "Hyperlane leads into plinko. Red slots mean you're out!",
+   "shot": "plinko",
+   "cap": "*Hyperlane* leads into *plinko.* Red slots mean you're *OUT!*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "r7",
+   "who": "N",
+   "text": "No! Hyperlane is out! The leader is out!",
+   "shot": "out1",
+   "cap": "*NO!* Hyperlane is *OUT!* The leader is *OUT!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "r8",
+   "who": "N",
+   "text": "Block Blast, out! Sky Ace, out!",
+   "shot": "out2",
+   "cap": "*Block Blast,* OUT! *Sky Ace,* OUT!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.97
+  },
+  {
+   "id": "r9",
+   "who": "N",
+   "text": "But look at The Hollow! Straight down the wall!",
+   "shot": "wall",
+   "cap": "But look at *The Hollow!* Straight down the *wall!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "r10",
+   "who": "N",
+   "text": "Orbit Hop leads, and The Hollow is second!",
+   "shot": "helix",
+   "cap": "*Orbit Hop* leads... and The Hollow is *SECOND!*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "r11",
+   "who": "N",
+   "text": "Here comes the jump!",
+   "shot": "jump",
+   "cap": "Here comes the *JUMP!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.41
+  },
+  {
+   "id": "r12",
+   "who": "N",
+   "text": "Orbit Hop! The Hollow is catching up! This is gonna be close!",
+   "shot": "final",
+   "cap": "*Orbit Hop!* The Hollow is *catching up!* This is gonna be *close!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.63
+  },
+  {
+   "id": "r13",
+   "who": "N",
+   "text": "Photo finish!",
+   "shot": "photo",
+   "cap": "*PHOTO FINISH!*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.86
+  },
+  {
+   "id": "r14",
+   "who": "N",
+   "text": "By six thousandths of a second.",
+   "shot": "replay",
+   "cap": "By *six thousandths* of a second.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.97
+  },
+  {
+   "id": "r15",
+   "who": "N",
+   "text": "The Hollow wins! From dead last!",
+   "shot": "win",
+   "cap": "*The Hollow WINS!* From *dead last!*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.97
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Who did you pick? Comment your marble!",
+   "shot": "pick",
+   "cap": "Who did *you* pick? *Comment* your marble!",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "Who did you pick?",
+   "dur": 2.24
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Every marble is a free game on Pulsebox. Racing, puzzles, sports, horror.",
+   "shot": "cta",
+   "cap": "Every marble is a *free game* on *Pulsebox.* Racing, puzzles, sports, horror.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.63
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.63
+  }
+ ]
+}
