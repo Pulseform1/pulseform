@@ -126,5 +126,13 @@
   "wp": 0.61,
   "rate": 3.9,
   "heard": "by six thousands of a second"
+ },
+ "r15": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.31,
+  "heard": "the hollow winds from dead last"
  }
 }
