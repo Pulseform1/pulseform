@@ -5,7 +5,7 @@
    "engine": "dia",
    "prompt": "narrator-dia.wav",
    "level": -22,
-   "takes": 2,
+   "takes": 3,
    "promptText": "[S1] At two forty-seven in the morning, a number he didn't know sent him a text. Jay was playing The Endless Halls. The game where the tall man only moves when you look away."
   }
  },
@@ -228,39 +228,42 @@
    "who": "N",
    "shot": "mask",
    "text": "It was his dad.",
-   "cap": "It was *his dad.*",
+   "cap": "It was... *his dad.*",
    "gap": 0.9,
    "mood": "",
    "prompt": "",
    "fx": "",
    "dur": 0.872,
-   "dia": "It was his dad. Dad."
+   "dia": "It was... his dad. Dad.",
+   "slow": true
   },
   {
    "id": "n16",
    "who": "N",
    "shot": "story",
    "text": "He'd been deployed overseas for a whole year. He landed that morning.",
-   "cap": "He'd been *deployed overseas* for a whole year. He *landed that morning.*",
+   "cap": "He'd been *deployed overseas*... for a whole year. He *landed that morning.*",
    "gap": 0.7,
    "mood": "",
    "prompt": "",
    "fx": "",
    "dur": 2.691,
-   "dia": "He'd been deployed overseas for a whole year. He landed that morning. Morning."
+   "dia": "He'd been deployed overseas... for a whole year. He landed that morning. Morning.",
+   "slow": true
   },
   {
    "id": "n17",
    "who": "N",
    "shot": "story",
    "text": "And every single night, from the other side of the world, he logged in, just to race his son.",
-   "cap": "And every single night, from the *other side of the world*, he logged in... just to *race his son.*",
+   "cap": "And every single night... from the *other side of the world*... he logged in. Just to *race his son.*",
    "gap": 0.45,
    "mood": "",
    "prompt": "",
    "fx": "",
    "dur": 4.26,
-   "dia": "And every single night, from the other side of the world, he logged in, just to race his son. Son."
+   "dia": "And every single night... from the other side of the world... he logged in. Just to race his son. Son.",
+   "slow": true
   },
   {
    "id": "n18",
@@ -324,7 +327,7 @@
    "mood": "",
    "prompt": "",
    "fx": "",
-   "dur": 3.0,
+   "dur": 3.415,
    "dia": "Free at box dot pulseform dot org. Play it on a computer. Computer."
   }
  ]
