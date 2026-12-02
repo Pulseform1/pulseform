@@ -1,0 +1,98 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.42,
+  "heard": "pick a marble quick before the gate drops"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.89,
+  "heard": "eight marbles one giant track only one winner"
+ },
+ "r1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.95,
+  "heard": "and theyre off"
+ },
+ "r2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.23,
+  "heard": "block blast takes the lead hyper lane right behind"
+ },
+ "r3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.21,
+  "heard": "and the hollow dead last forget the hollow"
+ },
+ "r4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.19,
+  "heard": "into the vortex round and round and round"
+ },
+ "r5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.21,
+  "heard": "the hollow is still spinning"
+ },
+ "r6": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 3.18,
+  "heard": "hyperlane leads into plinco red slots mean youre out"
+ },
+ "r7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 2.84,
+  "heard": "no hyperlane is out the leader is out"
+ },
+ "r8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.74,
+  "heard": "block blast out sky ace out"
+ },
+ "r9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.12,
+  "heard": "but look at the hollow straight down the wall"
+ },
+ "r10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 2.84,
+  "heard": "orbit hop leads and the hollow is second"
+ }
+}
