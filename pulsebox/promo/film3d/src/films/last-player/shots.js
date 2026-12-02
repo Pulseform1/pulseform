@@ -140,8 +140,8 @@ export async function makeShots(renderer, tl) {
     },
     "cord"(lt, s, t) {   // the plug lying in the wet, the cabinet glowing beyond it
       base(t, { arc: { on: 1 } }); maya.root.visible = false; screen("attract", t);
-      const p = arc.group.localToWorld(arc.cordEnd.clone()), k = ease(clamp(lt / s.dur)), dir = screenW.clone().sub(p).setY(0).normalize();
-      aim(cam, p.clone().addScaledVector(dir, -lerp(0.55, 0.4, k)).add(V(0.06, lerp(0.15, 0.11, k), 0)), p.clone().addScaledVector(dir, 0.25).add(V(0, 0.07, 0)), 34); hand(cam, 0.002, t);
+      const p = arc.group.localToWorld(arc.cordEnd.clone()), k = ease(clamp(lt / s.dur));
+      aim(cam, p.clone().add(V(lerp(0.2, 0.16, k), lerp(0.07, 0.06, k), lerp(0.7, 0.55, k))), LV(p, screenW, 0.27), 56); hand(cam, 0.0015, t);
       return { set: A, post: POST({ dof: { focus: cam.position.distanceTo(p), aperture: 0.012, maxblur: 0.014 } }), fx: { vignette: 0.5 } };
     },
     "walk"(lt, s, t) {   // the crane down through the rain; Maya walks in; the lights die behind her
@@ -205,10 +205,10 @@ export async function makeShots(renderer, tl) {
       base(t, { arc: { on: 1 }, lampOn: [0, 0, 1] }); screen("game", t, { it: { x: 80, y: 88 } });
       mayaStand(t, PLAY, Math.PI + turn * Math.PI * 0.95, { idle: 1 }); B.Head.rotation.y += turn * 0.15;
       const rat = A.props.rat, rk = clamp((lt - tN - 0.2) / 0.55); rat.visible = rk > 0 && rk < 1; rat.position.set(lerp(-1.6, 2.4, rk), 0, -8.8); rat.rotation.y = Math.PI / 2;
-      if (lt < tN - 0.05) { const hp = headW(); aim(cam, V(-0.45, 1.66, -10.05), hp, 34); hand(cam, 0.003, t); return { set: A, post: POST({ dof: { focus: cam.position.distanceTo(hp), aperture: 0.006, maxblur: 0.012 } }), fx: { vignette: 0.55 } }; }
+      if (lt < tN - 0.05) { const hp = headW(); aim(cam, V(0.85, 1.62, -8.35), hp, 34); hand(cam, 0.003, t); return { set: A, post: POST({ dof: { focus: cam.position.distanceTo(hp), aperture: 0.006, maxblur: 0.012 } }), fx: { vignette: 0.55 } }; }
       // her view: the empty alley in the rain, the dead lights, the steam; the rat
       aim(cam, V(0.4, 1.55, -9.4), V(-0.2, 1.1, 3), 46); hand(cam, 0.006, t); if (rk > 0 && rk < 0.4) shake(cam, 0.01 * (1 - rk / 0.4), t);
-      return { set: A, post: POST(), fx: { vignette: 0.6 } };
+      return { set: A, post: POST(), exposure: 1.35, fx: { vignette: 0.6 } };
     },
     "score"(lt, s, t) {   // the high scores (names and years); the rule
       const isRule = s.lines[0].id === "n14";

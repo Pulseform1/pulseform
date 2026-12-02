@@ -232,9 +232,9 @@ export function makeArcade() {
   const screenLight = new THREE.PointLight(0x9a6aff, 1.6, 4.5, 2); screenLight.position.set(0, 1.35, D / 2 + 0.25); g.add(screenLight);
   const marqueeLight = new THREE.PointLight(0xff3a7a, 0.8, 3, 2); marqueeLight.position.set(0, 1.75, D / 2 + 0.2); g.add(marqueeLight);
   // the power cord, unplugged, lying in the wet
-  const cordPts = [V(0.25, 0.05, -D / 2), V(0.4, 0.01, -D / 2 - 0.3), V(0.7, 0.01, -D / 2 - 0.2), V(1.0, 0.01, -D / 2 + 0.3), V(1.2, 0.012, -D / 2 + 0.75)];
+  const cordPts = [V(0.25, 0.05, -D / 2), V(0.48, 0.01, -D / 2 - 0.12), V(0.62, 0.01, 0), V(0.7, 0.01, D / 2 + 0.32), V(0.52, 0.012, D / 2 + 0.78)];
   const cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 64, 0.007, 8), new THREE.MeshPhysicalMaterial({ color: 0x101012, roughness: 0.25, clearcoat: 1 })); g.add(cord);
-  const plug = new THREE.Group(); plug.position.copy(cordPts[4]); plug.rotation.y = 0.6; g.add(plug);
+  const plug = new THREE.Group(); plug.position.copy(cordPts[4]); plug.rotation.y = -0.9; g.add(plug);
   const pb = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.022, 0.05, 2, 0.006), new THREE.MeshPhysicalMaterial({ color: 0x101012, roughness: 0.3, clearcoat: 1 })); plug.add(pb);
   for (const s of [-1, 1]) { const prong = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.02), new THREE.MeshStandardMaterial({ color: 0xc8b070, metalness: 1, roughness: 0.25 })); prong.position.set(0.007 * s, 0, 0.033); plug.add(prong); }
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -320,6 +320,11 @@ export async function createAlley(renderer) {
   const steamT = ctex(noiseCanvas(128, 6, 11, 3)); steamT.colorSpace = THREE.NoColorSpace;
   const steam = []; for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: radialGlow("200,210,225"), alphaMap: steamT, transparent: true, depthWrite: false, opacity: 0.0, color: 0x8a96a8 })); s.userData.noAO = true; s.userData.seed = Math.random(); scene.add(s); steam.push(s); }
 
+  // splashes: little rings blooming on the wet ground around wherever the camera is looking
+  const ringT = (() => { const c = canvas(64, 64), g = c.getContext("2d"); g.strokeStyle = "rgba(255,255,255,1)"; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 26, 0, 7); g.stroke(); return ctex(c); })();
+  const SPL = 260, spl = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringT, color: 0x9aa8c0, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }), SPL);
+  spl.frustumCulled = false; spl.userData.noAO = true; scene.add(spl); const splSeed = Array.from({ length: SPL }, () => [Math.random(), Math.random(), Math.random()]);
+  const m4 = new THREE.Matrix4(), qf = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), focus = V(0, 0, 0), dir = V(0, 0, 0);
   return {
     scene, camera, lamps, sec, fire, puddles, rain, props, ground,
     bloom: { strength: 0.55, radius: 0.6, threshold: 0.8 },
@@ -334,6 +339,11 @@ export async function createAlley(renderer) {
       eSeed.forEach((e, i) => { const k = (t * (0.25 + e[2] * 0.3) + e[0]) % 1; ep.set([2.9 + Math.sin(t * 2 + i) * 0.15 * k + (e[1] - 0.5) * 0.3, 0.95 + k * 2.4, -7.2 + Math.cos(t * 1.7 + i) * 0.15 * k], i * 3); }); eGeo.attributes.position.needsUpdate = true; embers.material.opacity = fireOn;
       sec.intensity = 45 * secOn;
       puddles.material.uniforms.time.value = t;
+      camera.getWorldDirection(dir); const d = dir.y < -0.05 ? Math.min(6, -camera.position.y / dir.y) : 3; focus.copy(camera.position).addScaledVector(dir, d).setY(0.006);
+      const R = 0.35 + camera.position.y * 0.9;
+      splSeed.forEach((e, i) => { const k = (t * (1.6 + e[2]) + e[0] * 7) % 1, x = focus.x + (e[0] - 0.5) * 2 * R + Math.sin(Math.floor(t * (1.6 + e[2]) + e[0] * 7) * 12.9 + i) * R * 0.5, z = focus.z + (e[1] - 0.5) * 2 * R + Math.cos(Math.floor(t * (1.6 + e[2]) + e[0] * 7) * 7.3 + i) * R * 0.5;
+        const sz = (0.01 + k * 0.07) * (0.6 + e[2]) * rainAmt; m4.compose(V(x, 0.006, z), qf, V(sz, sz, sz)); spl.setMatrixAt(i, m4); });
+      spl.instanceMatrix.needsUpdate = true; spl.material.opacity = 0.35 * rainAmt;
       steam.forEach((s, i) => { const k = ((t * 0.18 + s.userData.seed) % 1); s.position.set(0.6 + Math.sin(t * 0.7 + i) * 0.25 * k + k * 0.4, 0.1 + k * 2.6, -4.5 + Math.cos(t * 0.5 + i) * 0.2 * k); s.scale.setScalar(0.6 + k * 2.4); s.material.opacity = Math.sin(k * Math.PI) * 0.22; s.material.rotation = t * 0.1 + i; });
     },
   };
