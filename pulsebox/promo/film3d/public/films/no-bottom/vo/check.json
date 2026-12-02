@@ -150,5 +150,21 @@
   "wp": 0.66,
   "rate": 3.72,
   "heard": "on the wall a missing poster with her face"
+ },
+ "n17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.09,
+  "heard": "missing since nineteen ninety six"
+ },
+ "n18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.7,
+  "heard": "shed been down for two minutes"
  }
 }

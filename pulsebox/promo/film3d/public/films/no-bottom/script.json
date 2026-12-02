@@ -214,7 +214,8 @@
    "shot": "poster",
    "cap": "Missing since *1996.*",
    "gap": 0.35,
-   "mood": ""
+   "mood": "",
+   "dur": 2.245
   },
   {
    "id": "n18",
@@ -223,7 +224,8 @@
    "shot": "maya2",
    "cap": "She'd been down for *two minutes.*",
    "gap": 0.6,
-   "mood": ""
+   "mood": "",
+   "dur": 1.997
   },
   {
    "id": "n19",
