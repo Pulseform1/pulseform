@@ -17,7 +17,7 @@ export const LOOK = {
   "The Hollow":  { tint: 0x2a1f3a, vane: 0x9a5cff, hud: "#b48cff", dist: 0.5 },
 };
 
-function stencil(text, { w = 1024, h = 256, color = "rgba(20,18,16,.86)", font = "900 170px 'Inter', sans-serif" } = {}) {   // spray-painted stencil lettering
+function stencil(text, { w = 1024, h = 256, color = "rgba(244,240,230,.9)", font = "900 170px 'Inter', sans-serif" } = {}) {   // spray-painted stencil lettering
   const c = canvas(w, h), g = c.getContext("2d");
   g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color;
   g.shadowColor = color; g.shadowBlur = 6; g.fillText(text, w / 2, h / 2 + 6);
@@ -53,7 +53,7 @@ function makeMarble(name) {
 
 export async function createMarbleSet(renderer) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.3, 4000);
-  const env = await hdri(renderer, scene, "carpentry_shop_01_2k.hdr"); env.apply(scene, 1.0, 1.0, 0.0);
+  const env = await hdri(renderer, scene, "carpentry_shop_01_2k.hdr"); env.apply(scene, 1.0, 0.55, 0.28);
   scene.backgroundRotation = new THREE.Euler(0, 1.2, 0); scene.environmentRotation = new THREE.Euler(0, 1.2, 0);
   const sim = await (await fetch("./films/marble-race/sim.json")).json();
   const C = buildCourse();
@@ -62,6 +62,8 @@ export async function createMarbleSet(renderer) {
   const maple = pbr("white_maple_veneer", [1, 1], { roughness: 0.55, color: 0xf2e6d2 }); maple.side = THREE.DoubleSide;
   const oak = pbr("oak_veneer_01", [1, 1], { roughness: 0.6 }); oak.side = THREE.DoubleSide;
   const ply = pbr("plywood", [1, 1], { roughness: 0.75 });
+  // the wall board: MDF painted a deep slate blue (bright glass and pale maple read against it; the grain shows through faintly)
+  const paint = new THREE.MeshStandardMaterial({ color: 0x5d7a90, roughness: 0.78, normalMap: ply.normalMap, normalScale: new THREE.Vector2(0.3, 0.3), roughnessMap: ply.roughnessMap });
   const red = new THREE.MeshStandardMaterial({ color: 0xc81d25, roughness: 0.45 });
   const brass = new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 1, roughness: 0.22 });
   const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, thickness: 0.35, ior: 1.49, roughness: 0.04, metalness: 0, transparent: true, opacity: 1, side: THREE.DoubleSide, envMapIntensity: 1.1, specularIntensity: 1 });
@@ -84,7 +86,7 @@ export async function createMarbleSet(renderer) {
       if (p.name === "floor") continue;
       const geo = new THREE.BoxGeometry(p.h.x * 2, p.h.y * 2, p.h.z * 2); uvScale(geo, Math.max(p.h.x, p.h.y, p.h.z) / 12);
       mesh = new THREE.Mesh(geo, p.mat === "wood" ? oak : MAT[p.mat] || oak); mesh.position.copy(p.c); mesh.rotation.set(...p.rot);
-      if (p.kinematic) gateMesh = mesh;
+      if (p.kinematic) { gateMesh = mesh; const gm = acrylic.clone(); gm.attenuationColor = new THREE.Color(0xff3040); gm.attenuationDistance = 0.9; gm.thickness = 0.6; mesh.material = gm; }
     } else if (p.kind === "peg") { mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, p.hl * 2, 20), brass); mesh.position.copy(p.c); mesh.rotation.x = Math.PI / 2; }
     else if (p.kind === "post") { mesh = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r, p.hl * 2, 32), oak); mesh.position.copy(p.c); }
     if (!mesh) continue;
@@ -93,8 +95,8 @@ export async function createMarbleSet(renderer) {
   }
 
   // the wall board behind everything, and the floor
-  const board = new THREE.Mesh(new THREE.BoxGeometry(150, 230, 1.5), ply); board.position.set(-8, 128, -31.5); board.receiveShadow = true; scene.add(board);
-  { const uv = board.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 3.2, uv.getY(i) * 5); }
+  const board = new THREE.Mesh(new THREE.BoxGeometry(150, 268, 1.5), paint); board.position.set(-8, 132, -31.5); board.receiveShadow = true; scene.add(board);
+  { const uv = board.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 10.7); }
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), concrete); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   // stand-off dowels from the board to the track (every ~16 units along each channel's outside edge)
   const dowelM = oak, dowels = [];
@@ -111,17 +113,18 @@ export async function createMarbleSet(renderer) {
   const sign = (txt, x, y, w = 40, o = {}) => { const d = decal(stencil(txt, o), w, w / 4); d.position.set(x, y, -30.7); scene.add(d); return d; };
   sign("START", 0, 243, 34); sign("THE VORTEX", -26, 196, 44); sign("PLINKO", 0, 164, 34); sign("THE HELIX", 22, 122, 34); sign("THE JUMP", -10, 86, 36);
   sign("8 MARBLES · 1 WINNER", 0, 252.5, 60, { font: "900 120px 'Inter', sans-serif" });
+  const finish = new THREE.Group(); scene.add(finish);
   // finish: a checkered strip across the channel floor, and a little banner over it
   { const c = canvas(512, 64), g = c.getContext("2d"); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? "#111" : "#f4f4f4"; g.fillRect(i * 32, j * 32, 32, 32); }
     const fz = C.finishZ, q = C.land.frames[C.land.frames.findIndex((f) => f.p.z >= fz)];
     const strip = decal(ctex(c), (q.hw + 0.05) * 2, 1.6); strip.position.copy(q.p).addScaledVector(q.n, 0.03); strip.lookAt(strip.position.clone().add(q.n)); strip.rotateZ(0); scene.add(strip);
     // banner posts and cloth
     const postL = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 16, 12), oak), postR = postL.clone();
-    postL.position.copy(q.p).add(V(-(q.hw + 1.3), 7, 0)); postR.position.copy(q.p).add(V(q.hw + 1.3, 7, 0)); scene.add(postL, postR);
+    postL.position.copy(q.p).add(V(-(q.hw + 1.3), 7, 0)); postR.position.copy(q.p).add(V(q.hw + 1.3, 7, 0)); finish.add(postL, postR);
     const bc = canvas(1024, 192), bg = bc.getContext("2d"); bg.fillStyle = "#111"; bg.fillRect(0, 0, 1024, 192); for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) if ((i + j) % 2 === 0) { bg.fillStyle = "#eee"; bg.fillRect(i * 32, j * 24 + 144, 32, 24); }
     bg.font = "900 120px 'Inter', sans-serif"; bg.fillStyle = "#fff"; bg.textAlign = "center"; bg.textBaseline = "middle"; bg.fillText("FINISH", 512, 74);
     const banner = new THREE.Mesh(new THREE.PlaneGeometry((q.hw + 1.3) * 2, 3.6), new THREE.MeshStandardMaterial({ map: ctex(bc), roughness: 0.8, side: THREE.DoubleSide }));
-    banner.position.copy(q.p).add(V(0, 13.2, 0)); scene.add(banner); }
+    banner.position.copy(q.p).add(V(0, 13.2, 0)); finish.add(banner); }
   // the red OUT slots: "OUT" on the deflectors, red stickers above the slots on the clear front
   PL.out.forEach((j) => { const d = decal(stencil("OUT", { color: "rgba(255,255,255,.95)", font: "900 200px 'Inter', sans-serif" }), 3.6, 0.9); const box = course.getObjectByName(`out${j}`); d.position.copy(box.position); d.quaternion.copy(box.quaternion); d.rotateX(-Math.PI / 2); d.position.y += 0.2; d.translateZ(0.01); scene.add(d);
     const st = decal(stencil("OUT", { color: "rgba(230,25,35,.95)", font: "900 200px 'Inter', sans-serif" }), 3.6, 0.9); st.position.set(slotX(j), PL.yBot + 4.2, PL.gap + 0.62); scene.add(st); });
@@ -161,6 +164,12 @@ export async function createMarbleSet(renderer) {
       .sort((a, b) => (a.out ? 1 : 0) - (b.out ? 1 : 0) || (a.out && b.out ? b.out.t - a.out.t : 0) || (a.fin !== null && b.fin !== null ? a.fin - b.fin : a.fin !== null ? -1 : b.fin !== null ? 1 : b.prog - a.prog));
   }
   const byName = (n) => marbles[sim.names.indexOf(n)];
+  // where marble i was at sim time st (no scene changes): for cameras and labels
+  function posAt(i, st, out = new THREE.Vector3()) { if (typeof i === "string") i = sim.names.indexOf(i);
+    const f = clamp(st * PF, 0, sim.pose.length - 1.001), j = Math.floor(f), k = f - j, A = sim.pose[j], B = sim.pose[j + 1], o = i * 7;
+    return out.set(lerp(A[o], B[o], k), lerp(A[o + 1], B[o + 1], k), lerp(A[o + 2], B[o + 2], k)); }
+  // a steadied position: the average over the last `w` seconds of sim time (a camera operator's lag)
+  function smoothAt(i, st, w = 0.3, n = 9) { const s = new THREE.Vector3(), v = new THREE.Vector3(); for (let j = 0; j < n; j++) s.add(posAt(i, st - (w * j) / (n - 1), v)); return s.multiplyScalar(1 / n); }
   race(0);
-  return { scene, camera, C, sim, marbles, byName, race, standings, shadowAt, sun, board, course, bloom: { strength: 0.25, radius: 0.4, threshold: 0.92 }, exposure: 1.0 };
+  return { finish, scene, camera, C, sim, marbles, byName, race, standings, posAt, smoothAt, LOOK, shadowAt, sun, board, course, bloom: { strength: 0.25, radius: 0.4, threshold: 0.92 }, exposure: 1.0 };
 }
