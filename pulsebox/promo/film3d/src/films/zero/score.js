@@ -112,7 +112,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     // the line in slow motion: everything drops to a hum, then the hit
     tone(ctx, music, { t: tWon - 0.08, dur: tSec - tWon + 0.4, freq: mtof(74), glideTo: mtof(79), gain: 0.012, attack: 0.1, release: 0.1 }); hiss(ctx, sfx, { t: tWon - 0.08, dur: tSec - tWon + 0.3, gain: 0.03, type: "lowpass", freq: 500, attack: 0.1 });
     impact(ctx, big, tSec + 0.05, 0.4); tone(ctx, big, { t: tSec + 0.05, dur: 2, freq: mtof(29), gain: 0.2, release: 1.8 }); chime(ctx, sfx, tSec + 0.1, 0.04);
-    const tE = tSec + 1.0; pyroBoom(tE); pyroBoom(tE + 0.4); cheer(tE, s.t1 - tE, 1.5); anthem(tE, Le - 0.1, { g: 1.1, prog: PROG_MAJ });
+    const tE = tSec + 1.0; pyroBoom(tE); pyroBoom(tE + 0.4); cheer(tE, Le - tE + 0.6, 7); anthem(tE, Le - 0.1, { g: 4, prog: PROG_MAJ }); crowd(Le - 0.1, s.t1 - Le, 1.2, 0.3, 0.8);
     for (let i = 0; i < 10; i++) hiss(ctx, sfx, { t: tE + i * 0.15, dur: 1.4, gain: 0.018, type: "highpass", freq: 5000, release: 1.2 });
     // the question: the crowd far away, the piano
     pianoTheme(Le - 0.1, s.t1 + 0.6, 0.9); crowd(Le, s.t1 - Le, 0.5, 0.5, 0.5); }
