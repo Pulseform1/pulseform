@@ -28,6 +28,10 @@ const GAME = {
     { k: 'n0', n: '0° NEEDLE', p: 3.2, r: 11, col: '#ff4d6d', cost: 700 },
     { k: 'soap', n: 'SOAP', p: 0, r: 52, col: '#c88aff', cost: 400, soap: true },
   ];
+  const GUNS = [{ k: 'classic', n: 'Classic', cost: 0, c: ['#ffd23f', '#e8b020'] }, { k: 'chrome', n: 'Chrome', cost: 600, c: ['#f4f8ff', '#8a96a8'] }, { k: 'neon', n: 'Neon', cost: 1500, c: ['#ff3fa8', '#9a2cff'], glow: '#ff5ac8' },
+    { k: 'gold', n: 'Solid Gold', cost: 8000, c: ['#fff2a0', '#d89a1a'], glow: '#ffd23f' }, { k: 'cosmic', n: 'Cosmic', cost: 15000, c: ['#3a2a8a', '#0a0a2a'], glow: '#8a7aff', stars: 1 }];
+  const FX = [{ k: 'crystal', n: 'Crystal water', cost: 0, d: 'clear and bright' }, { k: 'rainbow', n: 'Rainbow jet', cost: 2000, d: 'every colour at once' }, { k: 'glitter', n: 'Glitter mist', cost: 3500, d: 'sparkles where it lands' },
+    { k: 'bubbles', n: 'Bubble party', cost: 5000, d: 'bubbles everywhere' }, { k: 'lava', n: 'Lava hose', cost: 12000, d: 'molten orange (it is still water)' }];
   const PSI = [{ n: 'Starter washer', m: 1, cost: 0 }, { n: 'Pro washer', m: 1.3, cost: 1200 }, { n: 'Industrial washer', m: 1.65, cost: 6000 }, { n: 'Hydro-blaster 9000', m: 2.1, cost: 20000 }];
   const BIZ = [
     { k: 'helper', n: 'Hire an assistant', max: 2, cost: [2500, 12000], d: 'Cleans on his own while you work' },
@@ -51,12 +55,13 @@ const GAME = {
     { n: 'Hilltop Mansion', pay: 18000, par: 220, rep: 14, art: 'mansion', parts: [['Roofs', 60, 20, 1080, 140, 'moss', .95], ['Facade', 80, 140, 1040, 340, 'grime', .95], ['Columns', 420, 150, 360, 330, 'rust', .7], ['Windows', 120, 180, 960, 200, 'dust', .7], ['Graffiti', 120, 400, 220, 70, 'paint', .8], ['Fountain', 880, 400, 200, 80, 'moss', .9]] },
   ];
   /* ---------- state ---------- */
+  let style = { gun: 'classic', fx: 'crystal' }, ownStyle = { classic: 1, crystal: 1 }, shopTab = 'gear', shines = [], glints = [];
   let mode = 'board', J = null, sel = 0, cash = 150, earned = 0, rep = 0, own = { n40: 1, n25: 1 }, psi = 0, biz = {}, noz = 1, t = 0, aim = { x: 640, y: 360 }, spraying = false, keySpray = false;
   let grid = null, hard = null, soapT = null, part = null, totals = null, start = 0, jt = 0, drops = [], msgs = [], done = {}, res = null, partDone = null, helper = null, botT = 0, hiss = 0, img = null, gctx = null, gcan = null, art = null, tough = 0;
   let GRAIN = null, gfull = null, dirt = null, g0 = null, scan = null, sctx = null, simg = null;
   let wet = null, wimg = null, wcan = null, wctx = null, tint = null, solid = null, artSh = null, runs = [], mist = [], bubbles = [], pres = 0, last = null;   // (the washing's look: wet sheen, dirty runoff, mist, soap bubbles, the pump's pressure)
   const SV = () => { const s = K.save; if (!s.cw2) s.cw2 = { cash: 150, earned: 0, rep: 0, own: { n40: 1, n25: 1 }, psi: 0, biz: {}, done: {} }; return s.cw2; };
-  const save = () => { Object.assign(SV(), { cash, earned, rep, own, psi, biz, done }); K.persist(); };
+  const save = () => { Object.assign(SV(), { cash, earned, rep, own, psi, biz, done, style, ownStyle }); K.persist(); };
   const lv = k => biz[k] || 0, say = (s, c = '#fff') => { msgs.push({ s, c, t: 0 }); if (msgs.length > 3) msgs.shift(); };
   /* ---------- building a job: the picture, then the grime over it ---------- */
   function startJob(i) {
@@ -139,7 +144,7 @@ const GAME = {
     return { cleaned, blocked };
   }
   function checkParts() {
-    J.parts.forEach((P, k) => { if (!partDone[k] && partPct(k) >= .985) { partDone[k] = true; for (let i2 = 0; i2 < part.length; i2++) if (part[i2] === k) { grid[i2] = 0; paintCell(i2); } say(P[0] + ' clean! ✓', '#5cf28a'); K.chime(659, [0, 4, 7]); K.burst(SX + P[1] + P[3] / 2, SY + P[2] + P[4] / 2, ['#fff', '#5ad8ff', '#ffd23f'], 30, 380, { life: .7 }); } });
+    J.parts.forEach((P, k) => { if (!partDone[k] && partPct(k) >= .985) { partDone[k] = true; for (let i2 = 0; i2 < part.length; i2++) if (part[i2] === k) { grid[i2] = 0; paintCell(i2); } say(P[0] + ' clean! ✓', '#5cf28a'); shines.push({ x: SX + P[1], y: SY + P[2], w: P[3], h: P[4], t: 0 }); for (let q = 0; q < 14; q++) glints.push({ x: SX + P[1] + R() * P[3], y: SY + P[2] + R() * P[4], t: -R() * .8, s: 6 + R() * 10 }); K.chime(659, [0, 4, 7]); K.burst(SX + P[1] + P[3] / 2, SY + P[2] + P[4] / 2, ['#fff', '#5ad8ff', '#ffd23f'], 30, 380, { life: .7 }); } });
     if (partDone.every(Boolean) && mode === 'job') finish(true);
   }
   function finish(auto) {
@@ -165,6 +170,10 @@ const GAME = {
     if (k.startsWith('nz')) { const i = +k.slice(2); if (mode === 'job') return pickNoz(i); const N = NOZ[i]; if (own[N.k]) return; if (cash < N.cost) { say('Not enough cash', '#ff8a8a'); return; } cash -= N.cost; own[N.k] = 1; K.chime(660, [0, 4, 7]); save(); return; }
     if (k === 'psi') { const P = PSI[psi + 1]; if (!P) return; if (cash < P.cost) { say('Not enough cash', '#ff8a8a'); return; } cash -= P.cost; psi++; K.chime(660, [0, 4, 7]); save(); return; }
     if (k.startsWith('bz')) { const B = BIZ[+k.slice(2)], l = lv(B.k); if (l >= B.max) return; if (cash < B.cost[l]) { say('Not enough cash', '#ff8a8a'); return; } cash -= B.cost[l]; biz[B.k] = l + 1; K.chime(660, [0, 4, 7]); save(); return; }
+    if (k === 'tabgear' || k === 'tabstyle') { shopTab = k.slice(3); K.sfx(600, .05, 'triangle', .05); return; }
+    if (k.startsWith('sg') || k.startsWith('sf')) { const L = k.startsWith('sg') ? GUNS : FX, it = L[+k.slice(2)], slot = k.startsWith('sg') ? 'gun' : 'fx';
+      if (!ownStyle[it.k]) { if (cash < it.cost) { say('Not enough cash', '#ff8a8a'); return; } cash -= it.cost; ownStyle[it.k] = 1; K.chime(784, [0, 4, 7, 12]); K.burst(1030, 300, ['#ffd23f', '#5ad8ff', '#fff'], 30, 300); }
+      style[slot] = it.k; save(); K.sfx(700, .06, 'triangle', .05); return; }
     if (k === 'finish') return finish(false);
     if (k === 'quit') { mode = 'board'; J = null; return; }
     if (k === 'board') { mode = 'board'; J = null; if (Object.keys(done).length >= JOBS.length && !SV().ended) { SV().ended = 1; save(); K.score = Math.round(earned); K.over({ title: 'Cloudwash empire!', text: `Every client is sparkling. Earned ${money(earned)}.` }); } return; }
@@ -172,7 +181,7 @@ const GAME = {
   }
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
-    const S = SV(); cash = S.cash; earned = S.earned || 0; rep = S.rep || 0; own = { ...S.own }; psi = S.psi || 0; biz = { ...(S.biz || {}) }; done = { ...(S.done || {}) }; mode = 'board'; J = null; msgs = []; noz = 1;
+    const S = SV(); cash = S.cash; earned = S.earned || 0; rep = S.rep || 0; own = { ...S.own }; psi = S.psi || 0; biz = { ...(S.biz || {}) }; done = { ...(S.done || {}) }; style = { gun: 'classic', fx: 'crystal', ...(S.style || {}) }; ownStyle = { classic: 1, crystal: 1, ...(S.ownStyle || {}) }; mode = 'board'; J = null; msgs = []; noz = 1;
     sel = Math.max(0, JOBS.findIndex((j, i) => !done[i] && rep >= j.rep)); if (sel < 0) sel = 0;
     if (K.bot) { own = { n40: 1, n25: 1, n15: 1, turbo: 1, n0: 1, soap: 1 }; psi = 2; startJob([8, 4, 5, 11, 10][Math.floor(R() * 5)]); }
   };
@@ -187,7 +196,9 @@ const GAME = {
       const rr0 = N.r * (1 + lv('tank') * .15), from = last || aim, dist = Math.hypot(aim.x - from.x, aim.y - from.y), steps = Math.max(1, Math.min(12, Math.ceil(dist / (rr0 * .45)))); let r = { cleaned: 0, blocked: 0 };
       for (let k = 1; k <= steps; k++) { const q = spray(lp(from.x, aim.x, k / steps), lp(from.y, aim.y, k / steps), N, dt * (.35 + .65 * pres) / steps, power); r.cleaned += q.cleaned; r.blocked = Math.max(r.blocked, q.blocked); }
       last = { x: aim.x, y: aim.y };
-      for (let k = 0; k < (N.soap ? 1 : 4); k++) { const a = R() * TAU, sp = (N.soap ? 40 : 120 + N.p * 60) * (.4 + R() * .6); mist.push({ x: aim.x + Math.cos(a) * rr0 * .5, y: aim.y + Math.sin(a) * rr0 * .35, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6 - 40, t: 0, s: 6 + R() * 12 }); }
+      if (style.fx === 'glitter' && !N.soap) for (let k = 0; k < 2; k++) glints.push({ x: aim.x + (R() - .5) * rr0 * 2, y: aim.y + (R() - .5) * rr0 * 1.4, t: 0, s: 4 + R() * 6, small: 1 });
+      if (style.fx === 'bubbles' && bubbles.length < 220) for (let k = 0; k < 2; k++) bubbles.push({ x: aim.x + (R() - .5) * rr0 * 2, y: aim.y + (R() - .5) * rr0 * 1.4, r: 3 + R() * 9, t: 0, life: 1 + R() * 1.6 });
+      for (let k = 0; k < (N.soap ? 1 : 3 + psi); k++) { const a = R() * TAU, sp = (N.soap ? 40 : 120 + N.p * 60) * (.4 + R() * .6); mist.push({ x: aim.x + Math.cos(a) * rr0 * .5, y: aim.y + Math.sin(a) * rr0 * .35, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * .6 - 40, t: 0, s: 6 + R() * 12, h: R() * 360 }); }
       if (N.soap && bubbles.length < 160) for (let k = 0; k < 3; k++) bubbles.push({ x: aim.x + (R() - .5) * rr0 * 1.6, y: aim.y + (R() - .5) * rr0 * 1.2, r: 3 + R() * 7, t: 0, life: 1.5 + R() * 2 });
       if (r.blocked > 6 && r.cleaned < .02) { tough += dt; if (tough > .6) { tough = -2; say(N.soap ? '' : 'Too tough for this nozzle! Try a stronger one, or SOAP first.', '#ffb36a'); } }
       if ((hiss -= dt) <= 0) { hiss = .09; K.noise(.11, .025, N.soap ? 1600 : 3000 + N.p * 400); }
@@ -195,6 +206,7 @@ const GAME = {
     } else last = null;
     for (const m of mist) { m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= .94; m.vy = m.vy * .94 + 30 * dt; m.s += dt * 40; } mist = mist.filter(m => m.t < .55); if (mist.length > 220) mist.splice(0, mist.length - 220);
     for (const b of bubbles) { b.t += dt; b.y += 6 * dt; } bubbles = bubbles.filter(b => b.t < b.life);
+    for (const q of shines) q.t += dt; shines = shines.filter(q => q.t < 1.1); for (const q of glints) q.t += dt; glints = glints.filter(q => q.t < 1); if (glints.length > 160) glints.splice(0, glints.length - 160);
     for (const u2 of runs) { u2.t += dt; u2.y += u2.v * dt; u2.v *= .995; } runs = runs.filter(u2 => u2.t < 2.4 && u2.y < SY + SH);
     // the wet sheen dries off
     if (wet) { const d = wimg.data; for (let i2 = 0; i2 < wet.length; i2++) { if (wet[i2] > 0) wet[i2] = Math.max(0, wet[i2] - dt * .28); const o = i2 * 4, w = wet[i2]; d[o] = 18; d[o + 1] = 40; d[o + 2] = 70; d[o + 3] = w * 70; } wctx.putImageData(wimg, 0, 0); }
@@ -270,6 +282,8 @@ const GAME = {
     { const fg = gfull.getContext('2d'); fg.globalCompositeOperation = 'copy'; fg.drawImage(dirt, 0, 0); fg.globalCompositeOperation = 'destination-in'; fg.imageSmoothingEnabled = true; fg.drawImage(gcan, 0, 0, SW, SH); fg.globalCompositeOperation = 'source-atop'; fg.globalAlpha = .6; fg.fillStyle = GRAIN; fg.fillRect(0, 0, SW, SH); fg.globalAlpha = 1; fg.globalCompositeOperation = 'source-over'; g.drawImage(gfull, SX, SY); }
     sctx.putImageData(simg, 0, 0); g.drawImage(scan, SX, SY, SW, SH);
     g.restore();
+    for (const q of shines) { g.save(); g.beginPath(); g.rect(q.x, q.y, q.w, q.h); g.clip(); const k = q.t / 1.1, sx = q.x - 200 + (q.w + 400) * k, sg = g.createLinearGradient(sx - 90, q.y, sx + 90, q.y + q.h * .3); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, `rgba(255,255,255,${.55 * (1 - k * .5)})`); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(q.x, q.y, q.w, q.h); g.restore(); }
+    for (const q of glints) { if (q.t < 0) continue; const a = Math.sin(Math.min(1, q.t) * Math.PI), s2 = q.s * a; g.save(); g.translate(q.x, q.y); g.rotate(q.t * 2); g.fillStyle = q.small ? `hsla(${(q.x * 3) % 360},100%,85%,${a})` : `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(0, -s2); g.lineTo(s2 * .22, -s2 * .22); g.lineTo(s2, 0); g.lineTo(s2 * .22, s2 * .22); g.lineTo(0, s2); g.lineTo(-s2 * .22, s2 * .22); g.lineTo(-s2, 0); g.lineTo(-s2 * .22, -s2 * .22); g.fill(); g.restore(); }
     // dirty water running down from what you just cleaned, and soap suds
     for (const u2 of runs) { const a = Math.min(1, (2.4 - u2.t) * 1.2); g.strokeStyle = u2.c + (.55 * a) + ')'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(u2.x, Math.max(u2.y0, u2.y - 40)); g.lineTo(u2.x, u2.y); g.stroke(); g.fillStyle = u2.c + (.7 * a) + ')'; g.beginPath(); g.arc(u2.x, u2.y, 2.6, 0, TAU); g.fill(); } g.lineCap = 'butt';
     for (const b of bubbles) { const a = Math.min(1, (b.life - b.t) * 1.5); g.strokeStyle = `rgba(255,255,255,${.85 * a})`; g.fillStyle = `rgba(230,215,255,${.35 * a})`; g.lineWidth = 1.4; g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill(); g.stroke(); g.fillStyle = `rgba(255,255,255,${.9 * a})`; g.beginPath(); g.arc(b.x - b.r * .35, b.y - b.r * .35, b.r * .25, 0, TAU); g.fill(); }
@@ -277,23 +291,27 @@ const GAME = {
     if (helper) { g.fillStyle = '#ff9a3a'; g.beginPath(); g.arc(helper.x, helper.y - 6, 10, 0, TAU); g.fill(); g.strokeStyle = 'rgba(190,232,255,.7)'; g.lineWidth = 3; g.beginPath(); g.arc(helper.x, helper.y, 18 + Math.sin(t * 20) * 3, 0, TAU); g.stroke(); }
     // the jet, from the washer at the bottom
     const N = NOZ[noz], on = spraying || keySpray;
-    const ox = 640 + (aim.x - 640) * .3, oy = 740, a = Math.atan2(aim.y - oy, aim.x - ox), tipX = ox + Math.cos(a) * 150, tipY = oy + Math.sin(a) * 150, rr0 = N.r * (1 + lv('tank') * .15);
+    const ox = 640 + (aim.x - 640) * .3, oy = 606, a = Math.atan2(aim.y - oy, aim.x - ox), tipX = ox + Math.cos(a) * 150, tipY = oy + Math.sin(a) * 150, rr0 = N.r * (1 + lv('tank') * .15);
     if (on && pres > .05) {
-      const nx = -Math.sin(a), ny = Math.cos(a), needle = N.r < 15, w0 = 3, w1 = needle ? 5 : rr0 * (N.soap ? 1.3 : .95) * pres;
-      const jg = g.createLinearGradient(tipX, tipY, aim.x, aim.y); jg.addColorStop(0, N.soap ? 'rgba(240,225,255,.95)' : 'rgba(245,252,255,.95)'); jg.addColorStop(1, N.soap ? 'rgba(220,200,255,.35)' : 'rgba(200,235,255,.3)');
+      const nx = -Math.sin(a), ny = Math.cos(a), needle = N.r < 15, w0 = 3 + psi * .6, w1 = needle ? 5 + psi : rr0 * (N.soap ? 1.3 : .95 + psi * .05) * pres;
+      if (psi >= 2 && !N.soap) { g.save(); g.shadowColor = style.fx === 'lava' ? '#ff7a2a' : '#bfe8ff'; g.shadowBlur = 8 + psi * 4; g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 4; g.beginPath(); g.moveTo(tipX, tipY); g.lineTo(aim.x, aim.y); g.stroke(); g.restore(); }
+      const fx = style.fx, hu = (t * 120) % 360, jetC = (a1, a2) => fx === 'lava' ? [`rgba(255,200,90,${a1})`, `rgba(255,90,30,${a2})`] : fx === 'rainbow' ? [`hsla(${hu},100%,80%,${a1})`, `hsla(${(hu + 180) % 360},100%,65%,${a2})`] : null;
+      const jg = g.createLinearGradient(tipX, tipY, aim.x, aim.y); jg.addColorStop(0, N.soap ? 'rgba(240,225,255,.95)' : 'rgba(245,252,255,.95)'); jg.addColorStop(1, N.soap ? 'rgba(220,200,255,.35)' : 'rgba(200,235,255,.3)');; { const jc = !N.soap && jetC(.95, .4 + psi * .08); if (jc) { jg.addColorStop(0, jc[0]); jg.addColorStop(1, jc[1]); } if (fx === 'rainbow' && !N.soap) for (let q = 1; q < 6; q++) jg.addColorStop(q / 6, `hsla(${(hu + q * 60) % 360},100%,72%,.8)`); }
       g.fillStyle = jg; g.beginPath(); g.moveTo(tipX + nx * w0, tipY + ny * w0); g.lineTo(aim.x + nx * w1, aim.y + ny * w1); g.lineTo(aim.x - nx * w1, aim.y - ny * w1); g.lineTo(tipX - nx * w0, tipY - ny * w0); g.closePath(); g.fill();
       g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 1.4; for (let k = 0; k < (needle ? 1 : 5); k++) { const f = needle ? 0 : (((k * 37 + Math.floor(t * 40) * 13) % 100) / 50 - 1) * .9; g.beginPath(); g.moveTo(tipX + nx * w0 * f, tipY + ny * w0 * f); g.lineTo(aim.x + nx * w1 * f, aim.y + ny * w1 * f); g.stroke(); }
       if (needle) { g.save(); g.shadowColor = '#bfe8ff'; g.shadowBlur = 10; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(tipX, tipY); g.lineTo(aim.x, aim.y); g.stroke(); g.restore(); }
       const sp = g.createRadialGradient(aim.x, aim.y, 0, aim.x, aim.y, rr0 * 1.15); sp.addColorStop(0, N.soap ? 'rgba(245,235,255,.55)' : 'rgba(255,255,255,.55)'); sp.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sp; g.beginPath(); g.ellipse(aim.x, aim.y, rr0 * 1.15, rr0 * .85, 0, 0, TAU); g.fill();
     }
-    for (const m of mist) { const al = (1 - m.t / .55) * .45; g.fillStyle = N.soap ? `rgba(240,230,255,${al})` : `rgba(235,248,255,${al})`; g.beginPath(); g.arc(m.x, m.y, m.s * .5, 0, TAU); g.fill(); }
+    for (const m of mist) { const al = (1 - m.t / .55) * .45; g.fillStyle = N.soap ? `rgba(240,230,255,${al})` : style.fx === 'rainbow' ? `hsla(${m.h},100%,75%,${al})` : style.fx === 'lava' ? `rgba(255,${150 + (m.h % 80) | 0},70,${al})` : `rgba(235,248,255,${al})`; g.beginPath(); g.arc(m.x, m.y, m.s * .5, 0, TAU); g.fill(); }
     for (const d of drops) { g.globalAlpha = 1 - d.t / .6; g.fillStyle = d.c; g.beginPath(); g.arc(d.x, d.y, 2.4, 0, TAU); g.fill(); } g.globalAlpha = 1;
     g.setLineDash([6, 6]); g.lineDashOffset = -t * 30; g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.beginPath(); g.arc(aim.x, aim.y, rr0, 0, TAU); g.stroke(); g.setLineDash([]);
     // the hose up from the washer, the gun, the wand and its nozzle
-    g.strokeStyle = '#1e2430'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(640, 760); g.quadraticCurveTo(ox - 60, 760, ox - Math.cos(a) * 10, oy - Math.sin(a) * 10); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.stroke();
+    g.strokeStyle = '#1e2430'; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(640, 720); g.quadraticCurveTo(ox - 60, 720, ox - Math.cos(a) * 10, oy - Math.sin(a) * 10); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 3; g.stroke();
     g.save(); g.translate(ox, oy); g.rotate(a);
     g.fillStyle = '#c9ced6'; g.fillRect(30, -4, 112, 8); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(30, -4, 112, 2);
-    g.fillStyle = '#ffd23f'; g.beginPath(); g.roundRect(-30, -14, 66, 28, 8); g.fill(); g.fillStyle = '#1e2430'; g.beginPath(); g.roundRect(-24, 10, 18, 34, 6); g.fill(); g.fillRect(4, 12, 6, 14);
+    { const G2 = GUNS.find(q => q.k === style.gun) || GUNS[0], bg = g.createLinearGradient(0, -14, 0, 14); bg.addColorStop(0, G2.c[0]); bg.addColorStop(1, G2.c[1]); g.save(); if (G2.glow) { g.shadowColor = G2.glow; g.shadowBlur = 14 + 4 * Math.sin(t * 4); } g.fillStyle = bg; g.beginPath(); g.roundRect(-30, -14, 66, 28, 8); g.fill(); g.restore();
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(-24, -11, 54, 3); if (G2.stars) for (let q = 0; q < 6; q++) { g.fillStyle = `rgba(255,255,255,${.5 + .5 * Math.sin(t * 5 + q)})`; g.fillRect(-24 + q * 10, -6 + (q * 7 % 12), 2, 2); } }
+    g.fillStyle = '#1e2430'; g.beginPath(); g.roundRect(-24, 10, 18, 34, 6); g.fill(); g.fillRect(4, 12, 6, 14);
     g.fillStyle = N.col; g.beginPath(); g.roundRect(138, -7, 18, 14, 4); g.fill(); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.5; g.stroke();
     g.restore(); g.lineCap = 'butt';
     // top bar: job, progress, parts
@@ -322,16 +340,32 @@ const GAME = {
       tx(g, open ? money(Jb.pay * (done[i] ? .6 : 1) * (1 + lv('ads') * .15)) : `needs ${Jb.rep}★`, x + 14, y + 111, D(18), open ? '#5cf28a' : '#5a7a9a', 'left');
       tx(g, done[i] ? '★'.repeat(done[i]) + '☆'.repeat(3 - done[i]) : open ? 'NEW' : '', x + 166, y + 111, D(15), done[i] ? '#ffd23f' : '#5ad8ff', 'right'); });
     // the shop
-    rr(g, 820, 96, 420, 500, 16, 'rgba(0,0,0,.3)', 'rgba(255,255,255,.12)', 2); tx(g, 'EQUIPMENT & BUSINESS', 1030, 120, D(20), '#ffd23f');
+    rr(g, 820, 96, 420, 500, 16, 'rgba(0,0,0,.3)', 'rgba(255,255,255,.12)', 2);
+    for (const [k2, lab, x2] of [['gear', 'GEAR & BUSINESS', 834], ['style', 'STYLE ✨', 1032]]) { const b2 = { x: x2, y: 104, w: 194, h: 32 }, on = shopTab === k2; btn['tab' + k2] = b2; rr(g, b2.x, b2.y, b2.w, b2.h, 10, on ? '#ffd23f' : 'rgba(255,255,255,.06)', on ? null : 'rgba(255,255,255,.15)', 2); tx(g, lab, b2.x + b2.w / 2, b2.y + 17, D(16), on ? '#0e2238' : '#ffd23f'); }
+    if (shopTab === 'style') drawStyle(g); else {
     const nx = PSI[psi + 1]; const pb = { x: 834, y: 140, w: 392, h: 50 }; btn.psi = pb; rr(g, pb.x, pb.y, pb.w, pb.h, 10, 'rgba(255,255,255,.06)', nx && cash >= nx.cost ? '#ffd23f' : 'rgba(255,255,255,.12)', 2); tx(g, nx ? 'Upgrade: ' + nx.n : PSI[psi].n + ' (best)', pb.x + 12, pb.y + 17, D(15), '#fff', 'left'); tx(g, `power ×${PSI[psi].m}${nx ? ' → ×' + nx.m : ''}`, pb.x + 12, pb.y + 36, F(12), '#9fd0f0', 'left'); tx(g, nx ? money(nx.cost) : 'MAX', pb.x + pb.w - 12, pb.y + 25, D(17), nx ? (cash >= nx.cost ? '#ffd23f' : '#ff8a8a') : '#5cf28a', 'right');
     NOZ.forEach((N, i) => { if (!N.cost) return; const b = { x: 834 + ((i - 2) % 2) * 198, y: 200 + Math.floor((i - 2) / 2) * 56, w: 192, h: 50 }; btn['nz' + i] = b; const has = own[N.k]; rr(g, b.x, b.y, b.w, b.h, 10, has ? 'rgba(92,242,138,.12)' : 'rgba(255,255,255,.06)', !has && cash >= N.cost ? '#ffd23f' : 'rgba(255,255,255,.12)', 2); tx(g, N.n, b.x + 10, b.y + 17, D(14), N.col, 'left'); tx(g, has ? 'OWNED' : money(N.cost), b.x + 10, b.y + 36, F(12), has ? '#5cf28a' : cash >= N.cost ? '#ffd23f' : '#ff8a8a', 'left'); tx(g, N.soap ? 'for graffiti' : 'power ' + N.p, b.x + b.w - 10, b.y + 25, F(11), '#9fd0f0', 'right'); });
     BIZ.forEach((B, i) => { const l = lv(B.k), max = l >= B.max, c = max ? 0 : B.cost[l], b = { x: 834, y: 320 + i * 58, w: 392, h: 52 }; btn['bz' + i] = b; rr(g, b.x, b.y, b.w, b.h, 10, max ? 'rgba(92,242,138,.12)' : 'rgba(255,255,255,.06)', !max && cash >= c ? '#ffd23f' : 'rgba(255,255,255,.12)', 2); tx(g, B.n, b.x + 12, b.y + 18, D(15), '#fff', 'left'); tx(g, B.d, b.x + 12, b.y + 37, F(12), '#9fd0f0', 'left'); tx(g, max ? 'MAX' : money(c), b.x + b.w - 12, b.y + 26, D(17), max ? '#5cf28a' : cash >= c ? '#ffd23f' : '#ff8a8a', 'right'); });
-    tx(g, 'Tip: moss and rust need 15° or stronger. Graffiti: SOAP, then rinse.', 1030, 512, F(13), '#9fd0f0');
+    tx(g, 'Tip: moss and rust need 15° or stronger. Graffiti: SOAP, then rinse.', 1030, 512, F(13), '#9fd0f0'); }
     const Jb = JOBS[sel];
     button(g, 'go', 40, 520, 560, 88, rep >= Jb.rep ? `START: ${Jb.n.toUpperCase()}` : `NEEDS ${Jb.rep}★`, rep >= Jb.rep ? '#5ad8ff' : 'rgba(255,255,255,.15)', rep >= Jb.rep ? `${Jb.parts.length} parts · par ${Jb.par}s` : 'Earn stars on smaller jobs', rep >= Jb.rep ? '#0e2238' : '#cfe8ff');
     if (rep >= Jb.rep) { g.save(); g.beginPath(); g.roundRect(40, 520, 560, 88, 14); g.clip(); const k = (t * .4) % 1.6 - .3, shx = 40 + k * 560, sg = g.createLinearGradient(shx - 60, 0, shx + 60, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(.5, 'rgba(255,255,255,.35)'); sg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = sg; g.fillRect(40, 520, 560, 88); g.restore(); }
     button(g, 'retire', 620, 534, 180, 60, 'SELL UP', 'rgba(255,255,255,.15)', 'end the game', '#fff');
     tx(g, 'Every new client earns 1-3★: get it all clean, and fast.', 420, 632, F(14), '#cfe8ff');
+  }
+  function drawStyle(g) {
+    tx(g, 'SPRAY GUN', 846, 156, D(15), '#cfe8ff', 'left');
+    GUNS.forEach((G2, i) => { const b = { x: 834 + (i % 3) * 132, y: 168 + Math.floor(i / 3) * 70, w: 126, h: 62 }, has = ownStyle[G2.k], on = style.gun === G2.k; btn['sg' + i] = b;
+      rr(g, b.x, b.y, b.w, b.h, 10, on ? 'rgba(255,210,63,.18)' : 'rgba(255,255,255,.06)', on ? '#ffd23f' : !has && cash >= G2.cost ? '#5cf28a' : 'rgba(255,255,255,.12)', on ? 3 : 2);
+      const sg = g.createLinearGradient(0, b.y + 10, 0, b.y + 30); sg.addColorStop(0, G2.c[0]); sg.addColorStop(1, G2.c[1]); g.save(); if (G2.glow) { g.shadowColor = G2.glow; g.shadowBlur = 10; } rr(g, b.x + 12, b.y + 12, 40, 18, 5, sg); g.restore(); rr(g, b.x + 16, b.y + 28, 9, 14, 3, '#1e2430'); rr(g, b.x + 50, b.y + 18, 18, 5, 2, '#c9ced6');
+      tx(g, G2.n, b.x + 120, b.y + 20, D(14), '#fff', 'right'); tx(g, on ? 'ON' : has ? 'owned' : money(G2.cost), b.x + 120, b.y + 44, F(13), on ? '#ffd23f' : has ? '#5cf28a' : cash >= G2.cost ? '#5cf28a' : '#ff8a8a', 'right'); });
+    tx(g, 'WATER', 846, 318, D(15), '#cfe8ff', 'left');
+    FX.forEach((F2, i) => { const b = { x: 834 + (i % 2) * 198, y: 330 + Math.floor(i / 2) * 58, w: 192, h: 52 }, has = ownStyle[F2.k], on = style.fx === F2.k; btn['sf' + i] = b;
+      rr(g, b.x, b.y, b.w, b.h, 10, on ? 'rgba(90,216,255,.18)' : 'rgba(255,255,255,.06)', on ? '#5ad8ff' : !has && cash >= F2.cost ? '#5cf28a' : 'rgba(255,255,255,.12)', on ? 3 : 2);
+      const sw = g.createLinearGradient(b.x + 10, 0, b.x + 44, 0); if (F2.k === 'rainbow') for (let q = 0; q <= 6; q++) sw.addColorStop(q / 6, `hsl(${(t * 60 + q * 60) % 360},100%,70%)`); else if (F2.k === 'lava') { sw.addColorStop(0, '#ffd86a'); sw.addColorStop(1, '#ff4a1a'); } else if (F2.k === 'glitter') { sw.addColorStop(0, '#fff'); sw.addColorStop(1, '#ffd23f'); } else if (F2.k === 'bubbles') { sw.addColorStop(0, '#e8d8ff'); sw.addColorStop(1, '#bfe8ff'); } else { sw.addColorStop(0, '#ffffff'); sw.addColorStop(1, '#8ad0f0'); }
+      g.fillStyle = sw; g.beginPath(); g.moveTo(b.x + 10, b.y + 26); g.lineTo(b.x + 44, b.y + 12); g.lineTo(b.x + 44, b.y + 40); g.closePath(); g.fill();
+      tx(g, F2.n, b.x + 52, b.y + 17, D(14), '#fff', 'left'); tx(g, on ? 'ON' : has ? F2.d : money(F2.cost), b.x + 52, b.y + 38, F(12), on ? '#5ad8ff' : has ? '#9fd0f0' : cash >= F2.cost ? '#5cf28a' : '#ff8a8a', 'left'); });
+    tx(g, 'Looks only: it is all still water. Tap one you own to wear it.', 1030, 512, F(13), '#9fd0f0');
   }
   function drawResult(g) {
     drawJob(g); g.fillStyle = 'rgba(8,20,36,.75)'; g.fillRect(K.view.x0, K.view.y0, K.view.x1 - K.view.x0, K.view.y1 - K.view.y0);
