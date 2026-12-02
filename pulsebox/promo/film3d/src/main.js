@@ -66,20 +66,28 @@ async function boot() {
   { const render = bokeh.render.bind(bokeh), cache = new Map(); bokeh.render = (...a) => { hideFx(bokeh.scene, cache); try { render(...a); } finally { showFx(bokeh.scene, cache); } }; }
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 }, cctv: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, ca, warm; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, ca, warm, cctv; varying vec2 vUv;
       float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 d = vUv - 0.5; float r2 = dot(d, d); vec2 o = d * r2 * ca * 0.02;
-        vec3 c = vec3(texture2D(tDiffuse, vUv + o).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - o).b);
+        vec2 uv = vUv; if (cctv > 0.0) uv = 0.5 + d * (1.0 - cctv * 0.22 * r2);   // a security camera's wide lens
+        vec3 c = vec3(texture2D(tDiffuse, uv + o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - o).b);
         float l = dot(c, vec3(0.299, 0.587, 0.114));
         c = mix(c, c * mix(vec3(0.94, 1.0, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.15, 0.75, l)), warm);   // cool shadows, warm highlights
         float n = h(vUv * vec2(1080.0, 1920.0) + fract(time * 7.13) * 100.0) - 0.5; c += n * grain * (0.6 + 0.4 * (1.0 - l));
+        if (cctv > 0.0) {   // CCTV: washed-out grey-green, blocky noise, rolling scan bars, soft focus
+          float bl = 0.0; for (int i = -2; i <= 2; i++) bl += dot(texture2D(tDiffuse, uv + vec2(float(i) * 0.0016, 0.0)).rgb, vec3(0.3, 0.59, 0.11)); bl /= 5.0;
+          vec3 m = vec3(0.82, 0.95, 0.86) * (pow(bl, 0.85) * 1.15 + 0.035);
+          float bn = h(floor(vUv * vec2(270.0, 480.0)) + fract(time * 13.7) * 51.0) - 0.5; m += bn * 0.085;
+          m *= 0.93 + 0.07 * sin(vUv.y * 1100.0) ; m *= 1.0 - 0.06 * smoothstep(0.0, 0.08, abs(fract(vUv.y * 0.7 - time * 0.13) - 0.5));
+          c = mix(c, m, cctv);
+        }
         gl_FragColor = vec4(c, 1.0);
       }`,
   }); grade.enabled = false; composer.addPass(grade);
-  const route = makeShots(renderer, tl);
+  const route = await makeShots(renderer, tl);   // a film may load models first (async)
 
   function frame(time) {
     const shot = shots.find((s) => time >= s.t0 && time < s.t1) || shots[shots.length - 1];
@@ -94,13 +102,14 @@ async function boot() {
       const key = `${post.ao.radius ?? 0.5}|${post.ao.scale ?? 1}`; if (gtao._key !== key) { gtao._key = key; gtao.updateGtaoMaterial({ radius: post.ao.radius ?? 0.5, distanceExponent: 1.5, thickness: post.ao.thickness ?? 1, scale: post.ao.scale ?? 1, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); }
     }
     bokeh.enabled = !!post.dof; if (bokeh.enabled) { bokeh.scene = r.set.scene; bokeh.camera = r.set.camera; const u = bokeh.uniforms; u.focus.value = post.dof.focus; u.aperture.value = post.dof.aperture ?? 0.002; u.maxblur.value = post.dof.maxblur ?? 0.008; }
-    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; }
+    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; u.cctv.value = post.grade.cctv ?? 0; }
     composer.render();
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (r.fx?.chroma) {   // a glitchy colour split
       const d = r.fx.chroma * 18; g.globalCompositeOperation = "source-over"; g.drawImage(glCanvas, 0, 0);
       g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; g.drawImage(glCanvas, d, 0); g.drawImage(glCanvas, -d, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-    } else g.drawImage(glCanvas, 0, 0);
+    } else if (r.fx?.mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(glCanvas, 0, 0); g.restore(); }   // seen in a mirror / dark glass
+    else g.drawImage(glCanvas, 0, 0);
     if (!window.noOverlay) drawOverlay(g, tl, time, r.fx || {}, r.state || {});
     else if (r.state?.draw) { g.save(); r.state.draw(g, time); g.restore(); }
   }
