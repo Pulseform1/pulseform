@@ -36,6 +36,8 @@ comment prompts ("COMMENT BELOW") along the way.
 | **200 MPH** | `out/pulsebox-two-hundred.mp4` | `out/two-hundred-9x16.png`, `out/two-hundred-16x9.png` |
 | **ZERO** | `out/pulsebox-zero.mp4` | `out/zero-9x16.png`, `out/zero-16x9.png` |
 | **LAST PLAYER** | `out/pulsebox-last-player.mp4` | `out/last-player-9x16.png`, `out/last-player-16x9.png` |
+| **TRAIL CAM** | `out/pulsebox-trail-cam.mp4` | `out/trail-cam-9x16.png`, `out/trail-cam-16x9.png` |
+| **NO BOTTOM** | `out/pulsebox-no-bottom.mp4` | `out/no-bottom-9x16.png`, `out/no-bottom-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -188,6 +190,27 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   instanced snack pile) and kids swim to class; STOP; it stands up and walks away.
 - **200 MPH**: Jay hanging off the back of an ice cream truck through the neon city; the driver is his grandma ("you
   were slow today... same time tomorrow? Faster."). The truck and Grandma are in `src/sets/icecream.js`.
+- **TRAIL CAM** (photoreal): a trail camera took 400 photos in one night; the first is a deer, the last is inside
+  Dale's house. Photo 40: something between the trees, too tall for a deer. 150: peering round a trunk right beside the
+  lens. 201: taken from somewhere else (the empty strap on the tree): it took the camera and kept shooting: the trail,
+  the road, his cabin, his window, Dale asleep. Next morning the camera's back on its tree. That night the laptop
+  beeps: photo 401, Dale at the laptop right now, from inside the room. He turns around. 402. `src/sets/forest.js`: a
+  pine wood from Poly Haven's CC0 "pine forest" scans (firs, ferns, mossy rocks, stumps, roots; the saplings slimmed by
+  `tools/slim_assets.mjs`), procedural trunks with dead lower branches, a cabin and its room (bed, desk, laptop,
+  lantern scans); everything scattered is drawn instanced, in 16 m squares so off-screen ones are skipped. Night
+  photos are lit only by the camera's own flash and graded as infrared (`grade.ir` in `src/main.js`), with the
+  camera's info strip burned in. Dale is the Ready Player Me sample avatar (bearded, in a hat) with his clothes
+  re-tinted, moved by the robot's Mixamo clips (`clipsFor(..., { align: true })` first lines its A-pose limbs up with
+  the T-pose). The thing has a sculpted face (eye sockets and mouth pressed into the mesh) with eyeshine.
+- **NO BOTTOM** (photoreal): the deep end of this pool has no bottom; 500 feet of rope never touched anything, then
+  something pulled it. Maya goes down at midnight: 10 feet, 20, a ladder going down, HALFWAY painted on the tiles, the
+  lights coming on below her, hundreds of handprints all pointing down, the rope tied to a rung in a perfect knot. Below
+  the lights, a surface; she swims through it and comes up in the deep end of the same pool, thirty years later:
+  drained, leaves, the roof fallen in, only the deep end still full: one black square. Her missing poster is on the
+  wall (its photo is rendered from the scene, with a flash). Behind her the water moves, and wet handprints walk out
+  of it. `src/sets/pool.js`: one natatorium in two eras (tonight's reflecting/refracting water, glowing pool lamps;
+  the ruin's grime, leaves, holes in the roof and sunbeams), an endless tiled shaft, generated mosaic tiles (the
+  scanned ones are striped and shimmer), and `grade.water` for the underwater colour.
 - **LAST PLAYER** (photoreal): every night at 3 AM an arcade machine appears in the same alley, and it isn't plugged in.
   Maya goes to see it; the lights die behind her, the security camera turns to watch her, the screen knows her name,
   the game is this alley with her in it, the high scores are the names on the missing posters; in the black glass,
@@ -240,6 +263,14 @@ uv pip install chatterbox-tts==0.1.7 faster-whisper "setuptools<81"
 python tools/voices_chatterbox.py one-life            # about 15 minutes on 4 CPU cores
 ```
 
+- **TRAIL CAM**, **NO BOTTOM** (and every narrator from here on): the same narrator voice, read by Chatterbox cloning
+  `voices/refs/narrator-dia.wav` (`python tools/voices_narrator.py <film>`), because Dia made him choke: it copies its
+  voice prompt's pace (~270 words a minute, so lines came out at 240-390), it half-repeats the padding word added to
+  stop it clipping, and silences spliced in right after a breath sound like a gulp. Every take is now checked by
+  `tools/vocheck.py` against a literal, letter-by-letter transcript (wav2vec2 CTC, no language model, so it writes
+  down the stutter or the swallowed syllable that whisper papers over): any wrong, extra or missing sound and the take
+  is thrown away. Of the clean takes the clearest wins, and if it still rushes it's slowed by up to 18% with Rubber
+  Band (pitch and formants kept) and checked again. `python tools/vocheck.py <film>` reports on any film's lines.
 - **Unknown Number**, **The Vault**, **Iron Gramps**, **Loop 47**, **The Floor Is Lava**, **Still Here**, **Dead Air**, **11:11**, **Check In**, **Keep It Lit** and the everyday films: [Dia](https://github.com/nari-labs/dia) (Apache-2.0), which performs lines like a person would,
   with real breaths, nervous laughs and gasps. Jay's voice prompt (`voices/refs/jay-dia.wav`) was generated by Dia from
   a random seed; the narrator's (`voices/refs/narrator-dia.wav`) is two of his earlier Chatterbox lines, so he keeps the

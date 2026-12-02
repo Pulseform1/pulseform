@@ -162,7 +162,7 @@ export async function makeShots(renderer, tl) {
   // its finger over the lens (blurred by being far too close)
   const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.16, 6, 12), it.face.material.clone()); finger.material.map = null; finger.material.color.set(0xd8d0c8); sc.add(finger);
   // a trunk right beside the camera for photo 150 (it hides behind it)
-  const peekTrunk = F.trunkMeshes[5].clone(); peekTrunk.visible = false; sc.add(peekTrunk);
+  const peekTrunk = F.trunkMeshes[1].clone(); peekTrunk.visible = false; sc.add(peekTrunk);
   function treeNear(p) { let best = null, bd = 1e9; for (const t of F.trees) { const d = Math.hypot(t.x - p.x, t.z - p.z); if (d < bd) { bd = d; best = t; } } return V(best.x, gY(best.x, best.z), best.z); }
 
   function photo(n, lt, t, { zoom = 0.035, flash = 1 } = {}) {
