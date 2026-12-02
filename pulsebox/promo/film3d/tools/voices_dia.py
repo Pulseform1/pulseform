@@ -118,7 +118,7 @@ for spk, v in script["voices"].items():
     for line in script["lines"]:
         if line["who"] != spk or (only and line["id"] not in only): continue
         want = norm(line["text"]); text = v["promptText"].rstrip() + " " + line.get("dia", line["text"])
-        best = None; takes = v.get("takes", 1); good = []
+        best = None; takes = line.get("takes", v.get("takes", 1)); good = []
         for seed in range(max(4, takes)):
             w, sr = take(pw.astype(np.float32), v["promptText"], line.get("dia", line["text"]), SEED + seed * 7 + len(line["id"]), int((len(want) * 0.6 + 3.5) * 86))
             w, score, heard, tail, lively = cut(w, sr, want)
