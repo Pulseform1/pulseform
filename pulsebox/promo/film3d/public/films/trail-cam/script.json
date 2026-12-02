@@ -1,0 +1,271 @@
+{
+ "title": "trail-cam",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.55,
+   "cfg": 0.4,
+   "rate": 3.7,
+   "takes": 3,
+   "level": -20
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "text": "This trail camera took four hundred photos in one night.",
+   "shot": "hook",
+   "cap": "This trail camera took *400 photos* in one night.",
+   "gap": 0,
+   "mood": "",
+   "dur": 3.109
+  },
+  {
+   "id": "h02",
+   "who": "N",
+   "text": "The first one is a deer. The last one is inside his house.",
+   "shot": "hook",
+   "cap": "The first one is *a deer.* The last one is *inside his house.*",
+   "gap": 0.35,
+   "mood": "",
+   "dur": 3.954
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "text": "Dale strapped it to a tree a mile from his cabin, and forgot about it for a week.",
+   "shot": "strap",
+   "cap": "Dale strapped it to a tree a mile from his cabin, and forgot about it *for a week.*",
+   "gap": 0.8,
+   "mood": "",
+   "dur": 5.097
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "text": "Then he checked the card.",
+   "shot": "laptop",
+   "cap": "Then he checked *the card.*",
+   "gap": 0.4,
+   "mood": "",
+   "dur": 1.554
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "text": "Photo one. A deer.",
+   "shot": "p1",
+   "cap": "Photo one. *A deer.*",
+   "gap": 0.55,
+   "mood": "",
+   "dur": 1.427
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "text": "Photo forty. Something between the trees. Too tall to be a deer.",
+   "shot": "p40",
+   "cap": "Photo forty. Something between the trees. *Too tall* to be a deer.",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 3.644
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "text": "Photo ninety. Closer.",
+   "shot": "p90",
+   "cap": "Photo ninety. *Closer.*",
+   "gap": 0.55,
+   "mood": "",
+   "dur": 1.641
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "text": "Photo one fifty. It was looking right at the camera.",
+   "shot": "p150",
+   "cap": "Photo one fifty. It was looking *right at the camera.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 3.354
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "text": "Photo two hundred. Nothing. It was gone.",
+   "shot": "p200",
+   "cap": "Photo two hundred. *Nothing.* It was gone.",
+   "gap": 0.7,
+   "mood": "",
+   "dur": 2.902
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "text": "But photo two-oh-one was taken from somewhere else.",
+   "shot": "p201",
+   "cap": "But photo two-oh-one was taken from *somewhere else.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 2.631
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "text": "It had taken the camera.",
+   "shot": "p201",
+   "cap": "It had *taken the camera.*",
+   "gap": 0.5,
+   "mood": "",
+   "dur": 1.519
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "text": "And it kept taking pictures.",
+   "shot": "pwalk",
+   "cap": "And it kept *taking pictures.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 1.741
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "text": "Of the trail. Of the road. Of his cabin, from the trees.",
+   "shot": "pwalk",
+   "cap": "Of the trail. Of the road. Of *his cabin*, from the trees.",
+   "gap": 0.4,
+   "mood": "",
+   "dur": 3.877
+  },
+  {
+   "id": "n12",
+   "who": "N",
+   "text": "Of his window.",
+   "shot": "pwindow",
+   "cap": "Of *his window.*",
+   "gap": 0.45,
+   "mood": "",
+   "dur": 1.093
+  },
+  {
+   "id": "n13",
+   "who": "N",
+   "text": "Photo four hundred. Dale. Asleep. From the foot of his bed.",
+   "shot": "p400",
+   "cap": "Photo four hundred. *Dale. Asleep.* From the foot of *his bed.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 4.056
+  },
+  {
+   "id": "n14",
+   "who": "N",
+   "text": "The next morning, the camera was back on its tree.",
+   "shot": "tree",
+   "cap": "The next morning, the camera was *back on its tree.*",
+   "gap": 0.9,
+   "mood": "",
+   "dur": 2.679
+  },
+  {
+   "id": "n15",
+   "who": "N",
+   "text": "Strapped in. Exactly how he'd left it.",
+   "shot": "tree",
+   "cap": "Strapped in. Exactly how *he'd left it.*",
+   "gap": 0.4,
+   "mood": "",
+   "dur": 2.568
+  },
+  {
+   "id": "n16",
+   "who": "N",
+   "text": "That's when the laptop beeped.",
+   "shot": "laptop2",
+   "cap": "That's when the laptop *beeped.*",
+   "gap": 0.9,
+   "mood": "",
+   "dur": 1.531
+  },
+  {
+   "id": "n17",
+   "who": "N",
+   "text": "A new photo had just been taken. Photo four oh one.",
+   "shot": "laptop2",
+   "cap": "A *new photo* had just been taken. Photo four oh one.",
+   "gap": 0.45,
+   "mood": "",
+   "dur": 3.649
+  },
+  {
+   "id": "n18",
+   "who": "N",
+   "text": "It was Dale. At the laptop. Right now.",
+   "shot": "p401",
+   "cap": "It was Dale. At the laptop. *Right now.*",
+   "gap": 0.5,
+   "mood": "",
+   "dur": 2.522
+  },
+  {
+   "id": "n19",
+   "who": "N",
+   "text": "Taken from inside the room.",
+   "shot": "p401",
+   "cap": "Taken from *inside the room.*",
+   "gap": 0.4,
+   "mood": "",
+   "dur": 1.439
+  },
+  {
+   "id": "n20",
+   "who": "N",
+   "text": "The camera's still out there. Still taking pictures.",
+   "shot": "after",
+   "cap": "The camera's still out there. *Still taking pictures.*",
+   "gap": 2.4,
+   "mood": "",
+   "dur": 2.759
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "text": "Would you look at the next one? Comment.",
+   "shot": "after",
+   "cap": "Would *you* look at the *next one?* Comment.",
+   "gap": 0.8,
+   "mood": "",
+   "dur": 2.276
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Pulsebox has tons of free games. Racing, puzzles, sports, horror.",
+   "shot": "cta",
+   "cap": "*Pulsebox* has *tons of free games.* Racing, puzzles, sports, horror.",
+   "gap": 0.8,
+   "mood": "",
+   "dur": 4.582
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "dur": 3.651
+  }
+ ]
+}

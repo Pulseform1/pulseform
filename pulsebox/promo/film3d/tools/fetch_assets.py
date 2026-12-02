@@ -10,7 +10,7 @@ Manifest entries (all free to use):
               -> public/assets/three/<name>
 Files that are already there are skipped.
 """
-import json, sys, urllib.request
+import json, sys, time, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,7 +23,13 @@ def get(url, dest):
     dest = Path(dest)
     if dest.exists() and dest.stat().st_size > 0: return
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r: data = r.read()
+    for attempt in range(5):   # big files over a flaky connection: try again
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=180) as r: data = r.read()
+            break
+        except Exception as e:
+            if attempt == 4: raise
+            print(f"  retry {url} ({e})", flush=True); time.sleep(2 * (attempt + 1))
     tmp = dest.with_suffix(dest.suffix + ".part"); tmp.write_bytes(data); tmp.rename(dest)
     print(f"  {dest.relative_to(ROOT)}  {len(data) // 1024} KB", flush=True)
 

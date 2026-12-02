@@ -1,0 +1,274 @@
+{
+ "title": "no-bottom",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.55,
+   "cfg": 0.4,
+   "rate": 3.7,
+   "takes": 3,
+   "level": -20
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "text": "The deep end of this pool has no bottom.",
+   "shot": "hook",
+   "cap": "The deep end of this pool has *no bottom.*",
+   "gap": 0,
+   "mood": "",
+   "dur": 2.692
+  },
+  {
+   "id": "h02",
+   "who": "N",
+   "text": "They lowered five hundred feet of rope. It never touched anything.",
+   "shot": "rope",
+   "cap": "They lowered *five hundred feet* of rope. It never touched *anything.*",
+   "gap": 0.35,
+   "mood": "",
+   "dur": 3.682
+  },
+  {
+   "id": "h03",
+   "who": "N",
+   "text": "Then something pulled it.",
+   "shot": "rope",
+   "cap": "Then something *pulled it.*",
+   "gap": 0.45,
+   "mood": "",
+   "dur": 1.557
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "text": "Maya could hold her breath for two minutes.",
+   "shot": "maya",
+   "cap": "Maya could hold her breath for *two minutes.*",
+   "gap": 0.8,
+   "mood": "",
+   "dur": 2.78
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "text": "So at midnight, she went down to look.",
+   "shot": "maya",
+   "cap": "So at midnight, she went down *to look.*",
+   "gap": 0.35,
+   "mood": "",
+   "dur": 2.507
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "text": "Ten feet. Twenty. The tiles just kept going.",
+   "shot": "descend",
+   "cap": "*Ten feet.* Twenty. The tiles just *kept going.*",
+   "gap": 0.7,
+   "mood": "",
+   "dur": 3.213
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "text": "At fifty feet, a ladder on the wall. Going down.",
+   "shot": "ladder",
+   "cap": "At fifty feet, a *ladder* on the wall. Going *down.*",
+   "gap": 0.55,
+   "mood": "",
+   "dur": 2.993
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "text": "At a hundred, a word painted on the tiles.",
+   "shot": "halfway",
+   "cap": "At a hundred, a word painted on the tiles.",
+   "gap": 0.55,
+   "mood": "",
+   "dur": 2.982
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "text": "Halfway.",
+   "shot": "halfway",
+   "cap": "*HALFWAY.*",
+   "gap": 0.35,
+   "mood": "",
+   "dur": 0.694
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "text": "Then the lights came on below her. One by one.",
+   "shot": "lights",
+   "cap": "Then the lights came on *below her.* One by one.",
+   "gap": 0.7,
+   "mood": "",
+   "dur": 3.368
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "text": "And on the walls, handprints. Hundreds. All going down.",
+   "shot": "hands",
+   "cap": "And on the walls... *handprints.* Hundreds. All going *down.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 3.32
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "text": "Then she found the rope. Tied to the ladder. In a perfect knot.",
+   "shot": "knot",
+   "cap": "Then she found *the rope.* Tied to the ladder. In a *perfect knot.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 3.521
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "text": "One minute of air left. She looked down, one last time.",
+   "shot": "lookdown",
+   "cap": "*One minute* of air left. She looked down, one last time.",
+   "gap": 0.7,
+   "mood": "",
+   "dur": 3.83
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "text": "Below the lights, there was a surface. Like the top of a pool.",
+   "shot": "surface",
+   "cap": "Below the lights, there was a *surface.* Like the top of a pool.",
+   "gap": 0.55,
+   "mood": "",
+   "dur": 4.275
+  },
+  {
+   "id": "n12",
+   "who": "N",
+   "text": "She swam through it, and came up.",
+   "shot": "through",
+   "cap": "She swam *through it*, and came up...",
+   "gap": 0.5,
+   "mood": "",
+   "dur": 2.058
+  },
+  {
+   "id": "n13",
+   "who": "N",
+   "text": "In the deep end. Of the same pool.",
+   "shot": "up",
+   "cap": "...in the *deep end.* Of the *same pool.*",
+   "gap": 0.2,
+   "mood": "",
+   "dur": 2.389
+  },
+  {
+   "id": "n14",
+   "who": "N",
+   "text": "But the pool was dry. Leaves everywhere. The roof had fallen in.",
+   "shot": "ruin",
+   "cap": "But the pool was *dry.* Leaves everywhere. The roof had *fallen in.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 3.393
+  },
+  {
+   "id": "n15",
+   "who": "N",
+   "text": "Only the deep end had water. One black square.",
+   "shot": "ruin",
+   "cap": "Only the deep end had water. *One black square.*",
+   "gap": 0.45,
+   "mood": "",
+   "dur": 3.303
+  },
+  {
+   "id": "n16",
+   "who": "N",
+   "text": "On the wall, a missing poster. With her face.",
+   "shot": "poster",
+   "cap": "On the wall, a *missing poster.* With *her face.*",
+   "gap": 0.7,
+   "mood": "",
+   "dur": 2.794
+  },
+  {
+   "id": "n17",
+   "who": "N",
+   "text": "Missing since nineteen ninety-six.",
+   "shot": "poster",
+   "cap": "Missing since *1996.*",
+   "gap": 0.35,
+   "mood": ""
+  },
+  {
+   "id": "n18",
+   "who": "N",
+   "text": "She'd been down for two minutes.",
+   "shot": "maya2",
+   "cap": "She'd been down for *two minutes.*",
+   "gap": 0.6,
+   "mood": ""
+  },
+  {
+   "id": "n19",
+   "who": "N",
+   "text": "Then, behind her, the water moved.",
+   "shot": "ripple",
+   "cap": "Then, behind her... the water *moved.*",
+   "gap": 0.8,
+   "mood": ""
+  },
+  {
+   "id": "n20",
+   "who": "N",
+   "text": "Something came up with her.",
+   "shot": "prints",
+   "cap": "Something came up *with her.*",
+   "gap": 0.5,
+   "mood": ""
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "text": "Would you go down? Comment.",
+   "shot": "prints",
+   "cap": "Would *you* go down? *Comment.*",
+   "gap": 1.0,
+   "mood": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Pulsebox has tons of free games. Racing, puzzles, sports, horror.",
+   "shot": "cta",
+   "cap": "*Pulsebox* has *tons of free games.* Racing, puzzles, sports, horror.",
+   "gap": 0.8,
+   "mood": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": ""
+  }
+ ]
+}

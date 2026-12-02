@@ -80,7 +80,7 @@ function beam(color, len, r) {
 // Retarget a clip between two T-posed rigs with the same bone names but different rest orientations: for every frame,
 // each target bone's world rotation = source world rotation x inverse(source bind world) x target bind world; locals
 // follow down the hierarchy. The hips also carry the source's up-down bob, scaled to the target's height.
-function retarget(tgtMesh, srcRoot, srcMesh, clip, fps = 30) {
+function retarget(tgtMesh, srcRoot, srcMesh, clip, fps = 30, align = false) {
   const key = (n) => n.replace(/^mixamorig:?/, "");
   const sb = Object.fromEntries(srcMesh.skeleton.bones.map((b) => [key(b.name), b])), tb = tgtMesh.skeleton.bones;
   // the glTF rest transforms are the T-pose (skeleton.pose() would rebuild the hips in world units under a scaled parent)
@@ -89,6 +89,11 @@ function retarget(tgtMesh, srcRoot, srcMesh, clip, fps = 30) {
   const q0s = {}, q0t = {}; srcRoot.updateMatrixWorld(true); for (const n in sb) q0s[n] = sb[n].getWorldQuaternion(new THREE.Quaternion());
   const tk = (b) => key(b.name);
   let tr = tgtMesh; while (tr.parent) tr = tr.parent; tr.updateMatrixWorld(true); tb.forEach((b) => (q0t[b.name] = b.getWorldQuaternion(new THREE.Quaternion())));
+  if (align) {   // the target rests in a different pose (an A-pose): line its limbs up with the source's T-pose first
+    const wp = (b) => b.getWorldPosition(new THREE.Vector3()); srcRoot.updateMatrixWorld(true);
+    tb.forEach((b) => { const n = tk(b); if (!/^(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg)$/.test(n)) return; const s = sb[n]; const ct = b.children.find((c) => c.isBone), cs = s && s.children.find((c) => c.isBone); if (!s || !ct || !cs) return;
+      const dT = wp(ct).sub(wp(b)).normalize(), dS = wp(cs).sub(wp(s)).normalize(); q0t[b.name] = new THREE.Quaternion().setFromUnitVectors(dT, dS).multiply(q0t[b.name]); });
+  }
   const hipS = sb.Hips, hipT = tb.find((b) => key(b.name) === "Hips"), hy0 = hipS.getWorldPosition(new THREE.Vector3()).y, ht0 = hipT.getWorldPosition(new THREE.Vector3());
   const ratio = ht0.y / Math.max(0.01, hy0), hipLocal0 = hipT.position.clone();
   const mixer = new THREE.AnimationMixer(srcRoot), act = mixer.clipAction(clip); act.play();
@@ -117,9 +122,9 @@ export async function loadCast() {
   return { michelle: mi, xbot: xb, soldier: so, rpm, anims: [[xb, xb.animations], [so, so.animations]] };
 }
 // clips for one character, retargeted from the robot's and the soldier's sets (walk, idle, run, sneak_pose, sad_pose, agree, headShake)
-export function clipsFor(cast, gltf) {
+export function clipsFor(cast, gltf, { align = false } = {}) {
   const tgt = skinnedOf(gltf.scene), clips = {};
-  for (const [g, list] of cast.anims) { const src = skinnedOf(g.scene); for (const c of list) { const k = c.name.toLowerCase(); if (clips[k] || k === "tpose") continue; clips[k] = retarget(tgt, g.scene, src, c); } }
+  for (const [g, list] of cast.anims) { const src = skinnedOf(g.scene); for (const c of list) { const k = c.name.toLowerCase(); if (clips[k] || k === "tpose") continue; clips[k] = retarget(tgt, g.scene, src, c, 30, align); } }
   return clips;
 }
 // Maya's outfit for a rainy night: the yellow trousers become dark denim, the red lenses smoked (a pass over the

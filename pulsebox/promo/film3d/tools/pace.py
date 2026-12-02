@@ -52,16 +52,17 @@ for line in script["lines"]:
         if not need: continue
         gap0, gap1 = words[i].end, words[i + 1].start; gap = gap1 - gap0
         if gap >= need: continue
-        # cut in the quietest 20 ms near the gap (whisper's word edges drift by a tenth of a second or so), and only
-        # where it really is quiet: never inside a word
-        a, b = max(at + 1, int((gap0 - 0.1) * sr)), min(len(w) - 1, int((gap1 + 0.1) * sr))
+        # cut in real silence (whisper's word edges drift by a tenth of a second or so, so search around the gap),
+        # at the FIRST quiet moment after the word: a breath before the next word stays right in front of it. (Cutting
+        # after the breath left "inhale... silence... word", which sounds like the narrator choking.)
+        a, b = max(at + 1, int((gap0 - 0.08) * sr)), min(len(w) - 1, int((gap1 + 0.1) * sr))
         n = int(sr * 0.02); pk = np.abs(w).max() + 1e-9
         if b - a < n * 2: continue
         js = list(range(a, b - n, n // 2)); e = [20 * np.log10(np.sqrt(np.mean(w[j:j + n] ** 2)) / pk + 1e-9) for j in js]
-        quiet = [k for k, v in enumerate(e) if v < -34]
+        quiet = [k for k in range(len(e) - 1) if e[k] < -40 and e[k + 1] < -40]   # 30 ms of real quiet, never inside a word
         if not quiet: continue
-        c = js[quiet[-1]] + n // 2   # the last quiet moment before the next word: a final t or k stays with its word
-        f = int(sr * 0.012); seg = w[at:c].copy()
+        c = js[quiet[0]] + n // 2   # a final t or k (its burst is louder than -40 dB) stays with its word
+        f = int(sr * 0.02); seg = w[at:c].copy()
         if len(seg) > f: seg[-f:] *= np.linspace(1, 0, f)
         pieces += [seg, np.zeros(int(sr * (need - max(0, gap))))]; added += need - max(0, gap); at = c
         nxt = w[c:c + f]; w = w.copy(); w[c:c + len(nxt)] *= np.linspace(0, 1, len(nxt))

@@ -66,9 +66,9 @@ async function boot() {
   { const render = bokeh.render.bind(bokeh), cache = new Map(); bokeh.render = (...a) => { hideFx(bokeh.scene, cache); try { render(...a); } finally { showFx(bokeh.scene, cache); } }; }
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 }, cctv: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 }, cctv: { value: 0 }, ir: { value: 0 }, water: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, ca, warm, cctv; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, ca, warm, cctv, ir, water; varying vec2 vUv;
       float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 d = vUv - 0.5; float r2 = dot(d, d); vec2 o = d * r2 * ca * 0.02;
@@ -83,6 +83,18 @@ async function boot() {
           float bn = h(floor(vUv * vec2(270.0, 480.0)) + fract(time * 13.7) * 51.0) - 0.5; m += bn * 0.085;
           m *= 0.93 + 0.07 * sin(vUv.y * 1100.0) ; m *= 1.0 - 0.06 * smoothstep(0.0, 0.08, abs(fract(vUv.y * 0.7 - time * 0.13) - 0.5));
           c = mix(c, m, cctv);
+        }
+        if (water > 0.0) {   // under water: red goes first, then green; what's left is a deep teal, softer and murkier
+          float wl = dot(c, vec3(0.3, 0.59, 0.11)); vec3 wt = vec3(wl * 0.18 + c.r * 0.12, c.g * 0.78 + wl * 0.12, c.b * 0.92 + wl * 0.18) + vec3(0.0, 0.012, 0.02);
+          c = mix(c, wt, water);
+        }
+        if (ir > 0.0) {   // a trail camera's infrared night photo: monochrome, hot near the flash, soft, noisy, a cheap sensor's faint tint
+          float bl = 0.0; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) bl += dot(texture2D(tDiffuse, uv + vec2(float(i), float(j)) * 0.0011).rgb, vec3(0.33, 0.45, 0.22)); bl /= 9.0;
+          float v = pow(clamp(bl, 0.0, 4.0), 0.78) * 1.08; v = v / (1.0 + v * 0.25);
+          float bn = h(floor(vUv * vec2(540.0, 960.0)) + fract(time * 3.1) * 37.0) - 0.5; v += bn * 0.07 * (0.4 + 0.6 * (1.0 - v)); v += (h(vUv * 811.0 + time) - 0.5) * 0.04;
+          vec3 m = vec3(v) * vec3(0.97, 1.0, 0.95) + vec3(0.012, 0.014, 0.012);
+          m *= 1.0 - 0.55 * smoothstep(0.25, 0.75, length((vUv - 0.5) * vec2(1.0, 0.75)));
+          c = mix(c, m, ir);
         }
         gl_FragColor = vec4(c, 1.0);
       }`,
@@ -102,7 +114,7 @@ async function boot() {
       const key = `${post.ao.radius ?? 0.5}|${post.ao.scale ?? 1}`; if (gtao._key !== key) { gtao._key = key; gtao.updateGtaoMaterial({ radius: post.ao.radius ?? 0.5, distanceExponent: 1.5, thickness: post.ao.thickness ?? 1, scale: post.ao.scale ?? 1, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); }
     }
     bokeh.enabled = !!post.dof; if (bokeh.enabled) { bokeh.scene = r.set.scene; bokeh.camera = r.set.camera; const u = bokeh.uniforms; u.focus.value = post.dof.focus; u.aperture.value = post.dof.aperture ?? 0.002; u.maxblur.value = post.dof.maxblur ?? 0.008; }
-    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; u.cctv.value = post.grade.cctv ?? 0; }
+    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; u.cctv.value = post.grade.cctv ?? 0; u.ir.value = post.grade.ir ?? 0; u.water.value = post.grade.water ?? 0; }
     composer.render();
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (r.fx?.chroma) {   // a glitchy colour split
