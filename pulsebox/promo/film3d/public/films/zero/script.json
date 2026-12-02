@@ -297,7 +297,7 @@
    "shot": "win",
    "text": "So, did his dad let him win? Comment what you think.",
    "cap": "So... did his dad *let him win?* *Comment what you think.*",
-   "gap": 0.8,
+   "gap": 3.2,
    "mood": "",
    "prompt": "",
    "fx": "",

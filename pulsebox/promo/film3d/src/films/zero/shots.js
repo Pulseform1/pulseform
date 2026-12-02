@@ -136,7 +136,7 @@ export function makeShots(renderer, tl) {
   // a camera with depth of field on what it looks at
   const CU = 1.85;   // the rigs have big heads and hands: close-ups sit this much further back than the offsets say
   let hideMon = false;
-  const look = (cam, pos0, at, fov0, ap = 0.0025, maxblur = 0.009) => { hideMon = true; const fov = Math.max(fov0, 38); const pos = at.clone().add(pos0.clone().sub(at).multiplyScalar(CU)); aim(cam, pos, at, fov); return { dof: { focus: pos.distanceTo(at), aperture: ap * 0.8, maxblur } }; };
+  const look = (cam, pos0, at, fov0, ap = 0.0025, maxblur = 0.009) => { hideMon = true; const fov = Math.max(fov0, 44); const pos = at.clone().add(pos0.clone().sub(at).multiplyScalar(CU)); aim(cam, pos, at, fov); return { dof: { focus: pos.distanceTo(at), aperture: ap * 0.8, maxblur } }; };
 
   // ---------------------------------------------------------------- 2D overlays
   const live = (g, t, viewers = 2000000, a = 1) => { g.save(); g.globalAlpha = a; g.fillStyle = "rgba(10,10,14,.72)"; rr(g, 60, 150, 470, 82, 41); g.fill();
@@ -228,7 +228,7 @@ export function makeShots(renderer, tl) {
       const tBeat = wordT("n03", /^beat/i) - s.t0, tSec = wordT("n03", /^exactly/i) - s.t0;
       if (lt < L3 - 0.1) {   // the black car slides up beside him
         const k = clamp(lt / 1.6); race(t, { dist: t * 60, jz: 0, rz: lerp(9, 0.2, ease(k)) }); const j = hl.jayCar.position;
-        aim(hl.camera, V(j.x - 2.2, 1.5, j.z + 5.5), V(j.x + 1.2, 0.7, j.z - 2), 50); hand(hl.camera, 0.01, t);
+        aim(hl.camera, V(0.2, 2.1, j.z + 7.0), V(0.4, 0.6, j.z - 4), 50); hand(hl.camera, 0.01, t);
         return { set: hl, post: { grade: { grain: 0.03, ca: 0.5 } }, fx: { vignette: 0.5 }, state: { draw: (g) => profile(g, t, s.t0 + tName - 0.1, s.t0 + tPic, s.t0 + tVoice) } };
       }
       if (lt < tSec - 0.05) {   // night after night: three finishes, ZERO first each time
@@ -280,7 +280,7 @@ export function makeShots(renderer, tl) {
         stage(t, { wallMode: "intro", crowd: 1, beams: 1, beamMode: "sweep", house: 0.55, phones: 1, sparkT: lt, pyroT: lt - 0.1 });
         jaySit(lt, { pitch: -0.05 }); D.root.position.set(30, -50, 0); A.dadPad.group.position.set(0, -50, 0);
         const k = ease(clamp(lt / (L9 - 0.1))); aim(A.camera, V(lerp(14, 4, k), lerp(26, 9, k), lerp(52, 26, k)), V(0, lerp(4, 6, k), -4), lerp(56, 48, k)); hand(A.camera, 0.02, t);
-        return { set: A, fx: { vignette: 0.45, flash: lt < 0.12 ? 0.18 : 0 }, state: { slams: [slam("20,000 FANS", wordT("n08", /^people/i) - 0.3, wordT("n08", /^two/i) - 0.05, "#ffffff", 560, 130), slam("2,000,000 ONLINE", wordT("n08", /^two/i), s.t0 + L9 - 0.1, "#ffd23d", 560, 110)], draw: (g) => live(g, t, 2000000 + Math.floor(t * 731)) } };
+        return { set: A, fx: { vignette: 0.45, flash: lt < 0.12 ? 0.18 : 0 }, state: { slams: [slam("20,000 FANS", wordT("n08", /^people/i) - 0.3, wordT("n08", /^two/i) - 0.05, "#ffffff", 1180, 130), slam("2,000,000 ONLINE", wordT("n08", /^two/i), s.t0 + L9 - 0.1, "#ffd23d", 1180, 110)], draw: (g) => live(g, t, 2000000 + Math.floor(t * 731)) } };
       }
       // ZERO walks out from the right under the follow spot, sits; the camera ends on the mask
       const u = lt - L9, walkEnd = tMask - L9 + 0.9, kw = clamp(u / walkEnd), from = V(11, SY, -1.6), to = V(3.6, SY, -1.2);
@@ -371,7 +371,7 @@ export function makeShots(renderer, tl) {
         let post;
         if (lt < tLand - 0.1) { const k = ease(clamp(lt / (tLand - 0.1))); aim(bar.camera, V(lerp(-1.4, -1.15, k), lerp(1.8, 1.7, k), lerp(-1.75, -1.85, k)), V(0.45, 1.5, -1.0), 52); post = { dof: { focus: bar.camera.position.distanceTo(V(0.4, 1.6, -1.0)), aperture: 0.0015, maxblur: 0.006 } }; }
         else if (lt < L17 - 0.1) { aim(bar.camera, V(-2.3, 2.2, 2.3), V(0.0, 1.0, -1.1), 46); post = {}; }
-        else if (lt < tSon - 0.1) { const hd = headOf(bar.dad), k = ease(clamp((lt - L17) / (tSon - L17))); aim(bar.camera, V(lerp(1.35, 1.2, k), hd.y + 0.02, -1.9), hd.clone().add(V(0, -0.05, 0)), 56); post = { dof: { focus: bar.camera.position.distanceTo(hd), aperture: 0.002, maxblur: 0.008 } }; }
+        else if (lt < tSon - 0.1) { const hd = headOf(bar.dad), k = ease(clamp((lt - L17) / (tSon - L17))); aim(bar.camera, V(lerp(-1.0, -0.8, k), hd.y + 0.15, -1.95), hd.clone().add(V(0.05, -0.12, 0)), 56); post = { dof: { focus: bar.camera.position.distanceTo(hd), aperture: 0.002, maxblur: 0.008 } }; }
         else { const k = ease(clamp((lt - tSon) / (L18 - tSon))), ph = V(0.98, 1.3, -1.985); aim(bar.camera, V(lerp(1.35, 1.02, k), lerp(1.4, 1.31, k), lerp(-0.85, -1.62, k)), ph, 40); post = { dof: { focus: bar.camera.position.distanceTo(ph), aperture: 0.003, maxblur: 0.01 } }; }
         hand(bar.camera, 0.003, t);
         return { set: bar, post: { ...bar.post, ...post }, fx: { vignette: 0.6 }, state: { slams: [slam("1 YEAR AWAY", s.t0 + s.lead + 0.3, s.t0 + tLand - 0.15, "#ffffff", 560, 110)], draw: (g) => { if (lt > tLand - 0.1 && lt < L17 - 0.1) boarding(g, t, s.t0 + tLand - 0.1); if (lt > tOther - 0.4 && lt < tSon - 0.1) miles(g, t, s.t0 + tOther - 0.4); } } };
@@ -407,11 +407,11 @@ export function makeShots(renderer, tl) {
       A.sparePad.group.position.set(-3.75, SY + 0.9, 0.35); A.dadPad.group.position.set(3.4, SY + 0.9, 0.35);
       J.root.position.set(-2.4, SY, 0.3); J.root.rotation.set(0, 0.35, 0); pose(J, "stand", lt, { smile: 1, pitch: -0.25 }); for (const sd of [-1, 1]) { J.J["shoulder" + sd].rotation.set(-2.75 + Math.sin(t * 6 + sd) * 0.1, 0, 0.3 * sd); J.J["elbow" + sd].rotation.x = -0.25; }
       J.root.position.y += Math.max(0, Math.sin(lt * 7)) * 0.08;
-      D.root.position.set(-1.35, SY, -0.2); D.root.rotation.set(0, -0.55, 0); pose(D, "stand", lt, { smile: 0.75, pitch: 0.05, yaw: -0.35 }); D.J.shoulder1.rotation.set(-1.2, 0, -0.55); D.J.elbow1.rotation.x = -0.4;
+      D.root.position.set(-1.35, SY, -0.2); D.root.rotation.set(0, -0.55, 0); const ask = lt > Le - 0.1; pose(D, "stand", lt, { smile: ask ? 0.4 : 0.75, pitch: 0.05, yaw: ask ? 0.5 : -0.35 }); D.J.shoulder1.rotation.set(-1.2, 0, -0.55); D.J.elbow1.rotation.x = -0.4;
       let post = {};
-      if (lt < Le - s.t0 - 0.1) { const k = ease(clamp(u / (Le - s.t0 - tSec - 1.0))); aim(A.camera, V(lerp(-6, -3.5, k), lerp(SY + 1.2, SY + 2.2, k), lerp(9, 6.5, k)), V(-1.9, SY + 1.9, -0.5), 44); hand(A.camera, 0.008, t); }
+      if (!ask) { const k = ease(clamp(u / (Le - tSec - 1.0))); aim(A.camera, V(lerp(-4.2, -3.0, k), lerp(SY + 1.2, SY + 2.2, k), lerp(9, 6.5, k)), V(-1.9, SY + 1.9, -0.5), 44); hand(A.camera, 0.008, t); }
       else {   // "did his dad let him win?": his dad's face, a small smile, a wink
-        const le = Le - s.t0, zd = headOf(D), k = ease(clamp((lt - le) / (s.dur - le))); post = look(A.camera, zd.clone().add(V(lerp(-0.35, -0.2, k), 0.02, lerp(1.25, 1.0, k))), zd, 46, 0.003, 0.012);
+        const zd = headOf(D), k = ease(clamp((lt - Le) / (s.dur - Le))); post = look(A.camera, zd.clone().add(V(lerp(0.15, 0.08, k), 0.04, lerp(1.15, 0.95, k))), zd, 46, 0.003, 0.012);
         const tW = wordT("e01", /^win/i) - s.t0; if (lt > tW && lt < tW + 0.45) { D.J.eye1.scale.y = 0.12; }
       }
       return { set: A, post, fx: { vignette: 0.45 }, state: { draw: (g) => live(g, t, 2000000 + Math.floor(t * 731)) } };
@@ -433,7 +433,7 @@ export function makeShots(renderer, tl) {
     return (ctaCache = { freeText: "TONS OF FREE GAMES", chips: [["RACING", "#ff3df0"], ["DRIVING", "#ff8a3a"], ["PUZZLES", "#4fa8ff"], ["SPORTS", "#3dff7a"]], t17: a.t, tFree: wt(a, /^tons|free/i), genres: [/racing/i, /driving/i, /puzzles/i, /sports/i].map((re) => wt(a, re)), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
   }
   void scrNow; void makePad; void easeOut;
-  const route = (sh, lt, t) => { hideMon = false; D.mask.position.set(0, 0, 0); D.mask.rotation.set(0, 0, 0); maskProp.visible = false; const r = S[sh.id](lt, sh, t); for (const pd of Object.values(A.pods)) { pd.mon.visible = pd.stand.visible = pd.scr.visible = !hideMon; } return r; };
+  const route = (sh, lt, t) => { hideMon = false; flip(false); D.mask.position.set(0, 0, 0); D.mask.rotation.set(0, 0, 0); maskProp.visible = false; const r = S[sh.id](lt, sh, t); for (const pd of Object.values(A.pods)) { pd.mon.visible = pd.stand.visible = pd.scr.visible = !hideMon; } return r; };
   route.sets = { A, hl, bed, bar, cta };
   return route;
 }

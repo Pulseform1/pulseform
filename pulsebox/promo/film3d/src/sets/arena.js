@@ -299,7 +299,7 @@ export function createArena(renderer) {
       // pyro
       pyro.forEach((py, j) => { const u = pyroT, k = u < 0 ? 0 : u < 0.15 ? u / 0.15 : clamp(1 - (u - 0.15) / 1.1);
         py.flames.forEach((f, i) => { const h = i / 8, w = (1 - h * 0.6) * 1.6 * k; f.position.set(Math.sin(t * 40 + i * 3 + j) * 0.1, h * 6.5 * (0.6 + 0.4 * k), 0); f.scale.set(w * 2.4, w * 3.2, 1); f.material.opacity = k * (0.9 - h * 0.5); f.material.color.setHSL(0.07 - h * 0.03, 1, 0.55); f.visible = k > 0.01; });
-        py.l.intensity = 280 * k; });
+        py.l.intensity = 60 * k; });
       // sparks: fountains along the stage front (gold rain)
       sparks.visible = sparkT >= 0; if (sparkT >= 0) { const env = clamp(sparkT / 0.3) * clamp((6 - sparkT) / 1.5);
         for (let i = 0; i < SP; i++) { const s = spSeed[i], life = 1.4, u = ((sparkT + s[0] * life) % life) / life, x0 = -11 + Math.floor(s[1] * 8) * (22 / 7), vx = (s[2] - 0.5) * 2.2, vy = 6 + s[3] * 4;
@@ -358,7 +358,7 @@ export function createBarracks() {
   const lampM = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, metalness: 0.6, roughness: 0.4 });
   const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.45, 8), lampM); arm.position.set(0, 0.22, 0); arm.rotation.z = 0.3; lampG.add(arm);
   const shade = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 20, 1, true), lampM); shade.position.set(-0.07, 0.44, 0.04); shade.rotation.z = -0.7; lampG.add(shade);
-  const lamp = new THREE.SpotLight(0xffb070, 16, 5, 0.9, 0.6, 1.4); lamp.position.set(-0.27, 1.25, -1.6); lamp.target.position.set(0.3, 0.8, -1.4); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); scene.add(lamp, lamp.target);
+  const lamp = new THREE.SpotLight(0xffb070, 16, 5, 0.9, 0.6, 1.4); lamp.position.set(-0.27, 1.25, -1.6); lamp.target.position.set(0.4, 1.2, -1.1); lamp.castShadow = true; lamp.shadow.mapSize.set(1024, 1024); scene.add(lamp, lamp.target);
   // the bunk and a locker, a duffel bag
   const metal = new THREE.MeshStandardMaterial({ color: 0x3a4030, metalness: 0.5, roughness: 0.6 });
   const bunk = new THREE.Group(); bunk.position.set(-2.2, 0, 0.6); room.add(bunk);
@@ -377,6 +377,6 @@ export function createBarracks() {
   { const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.45), metal); seat.position.y = 0.5; chair.add(seat); const bk = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.03), metal); bk.position.set(0, 0.8, 0.22); chair.add(bk); }
   const pad = makePad({ led: 0xe8ecff }); scene.add(pad.group);
   return { scene, camera, dad, pad, lapScrM, photoC, photoT, lapGlow, chair, bloom: { strength: 0.45, radius: 0.5, threshold: 0.85 }, post: { ao: { intensity: 1, radius: 0.35 }, grade: { grain: 0.045, ca: 0.4, warm: 0.7 } },
-    update(t, { screen = null } = {}) { if (screen && lapScrM.map !== screen) { lapScrM.map = screen; lapScrM.needsUpdate = true; } lapGlow.intensity = 3.2 + Math.sin(t * 9) * 0.15; },
+    update(t, { screen = null } = {}) { if (screen && lapScrM.map !== screen) { lapScrM.map = screen; lapScrM.needsUpdate = true; } lapGlow.intensity = 5 + Math.sin(t * 9) * 0.2; },
   };
 }
