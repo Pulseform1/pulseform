@@ -129,7 +129,7 @@ for spk, v in script["voices"].items():
             if not best or score > best[1]: best = (w, score, sr)
             if score >= 0.95: good.append((lively, w, score, sr))
             if len(good) >= takes: break
-        if good: _, w, score, sr = max(good, key=lambda g: len(g[1]) if line.get("slow") else g[0]); best = (w, score, sr)   # of the clean, correct takes: the liveliest read ("slow": the most unhurried one)
+        if good: _, w, score, sr = max(good, key=lambda g: (g[2] >= 0.99, len(g[1])) if line.get("slow") else (0, g[0])); best = (w, score, sr)   # of the clean, correct takes: the liveliest read ("slow": the most unhurried one)
         w, score, sr = best
         if line.get("space"): w = respace(w, sr, line["space"])
         w = level(w, sr, v.get("level", -19) - (2 if line.get("mood") == "whisper" else 0)); sf.write(fdir / "vo" / f"{line['id']}.wav", w, sr); line["dur"] = round(len(w) / sr, 3)
