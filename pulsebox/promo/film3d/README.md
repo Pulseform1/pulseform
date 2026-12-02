@@ -38,6 +38,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LAST PLAYER** | `out/pulsebox-last-player.mp4` | `out/last-player-9x16.png`, `out/last-player-16x9.png` |
 | **TRAIL CAM** | `out/pulsebox-trail-cam.mp4` | `out/trail-cam-9x16.png`, `out/trail-cam-16x9.png` |
 | **NO BOTTOM** | `out/pulsebox-no-bottom.mp4` | `out/no-bottom-9x16.png`, `out/no-bottom-16x9.png` |
+| **MARBLE RACE** | `out/pulsebox-marble-race.mp4` | `out/marble-race-9x16.png`, `out/marble-race-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -211,6 +212,21 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   of it. `src/sets/pool.js`: one natatorium in two eras (tonight's reflecting/refracting water, glowing pool lamps;
   the ruin's grime, leaves, holes in the roof and sunbeams), an endless tiled shaft, generated mosaic tiles (the
   scanned ones are striped and shimmer), and `grade.water` for the underwater colour.
+- **MARBLE RACE** (real physics): eight glass marbles, each named after a free Pulsebox game, race down a wall-sized
+  marble run in a workshop: a zigzag, THE VORTEX (a clear funnel), PLINKO with two red OUT slots, THE HELIX, THE JUMP,
+  and a photo finish. Nothing is animated by hand. `tools/marblesim.mjs` runs the race in Rapier (real gravity, glass
+  on maple/brass/acrylic friction and bounce, CCD) on the same course geometry the renderer draws
+  (`src/sets/marbletrack.js`), searches hundreds of random starts for the most dramatic race (lead changes, OUTs, a
+  late pass, the closest finish), and records every marble's pose at 120 fps plus every impact to
+  `public/films/marble-race/sim.json`. The chosen race (seed 119): Hyperlane leads into plinko and drops into an OUT
+  slot, The Hollow runs dead last for eleven seconds, skims straight down the wall of the plinko board into second,
+  and wins on the line by 0.006 s. The narrator (hyped and reactive) calls what actually happened.
+  `src/films/marble-race/clock.js` maps film time to race time (slow motion, the freeze on the line, a replay), so
+  the pictures, the live leaderboard (it never runs backwards during a replay) and the sound agree; `score.js` turns
+  the recorded impacts into glass clicks, maple knocks and brass pings, slowed and pitched down in slow motion.
+  To re-run the race: `node tools/marblesim.mjs search 1 400`, then `node tools/marblesim.mjs run <seed>
+  public/films/marble-race/sim.json` (the commentary is written for seed 119). Assets: `python3 tools/fetch_assets.py
+  marble-race`.
 - **LAST PLAYER** (photoreal): every night at 3 AM an arcade machine appears in the same alley, and it isn't plugged in.
   Maya goes to see it; the lights die behind her, the security camera turns to watch her, the screen knows her name,
   the game is this alley with her in it, the high scores are the names on the missing posters; in the black glass,
