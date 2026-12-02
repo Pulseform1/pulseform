@@ -34,6 +34,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **Upside Down** | `out/pulsebox-upside-down.mp4` | `out/upside-down-9x16.png`, `out/upside-down-16x9.png` |
 | **Snack Machine** | `out/pulsebox-snack-machine.mp4` | `out/snack-machine-9x16.png`, `out/snack-machine-16x9.png` |
 | **200 MPH** | `out/pulsebox-two-hundred.mp4` | `out/two-hundred-9x16.png`, `out/two-hundred-16x9.png` |
+| **ZERO** | `out/pulsebox-zero.mp4` | `out/zero-9x16.png`, `out/zero-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -186,6 +187,15 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   instanced snack pile) and kids swim to class; STOP; it stands up and walks away.
 - **200 MPH**: Jay hanging off the back of an ice cream truck through the neon city; the driver is his grandma ("you
   were slow today... same time tomorrow? Faster."). The truck and Grandma are in `src/sets/icecream.js`.
+- **ZERO**: two million people are watching the Hyperlane World Finals when Jay's controller dies. Three months
+  earlier he was ranked 48,000 and a faceless player, ZERO, beat him every night by exactly one second. At the final
+  ZERO walks across the stage, hands him a spare controller and takes off the mask: his dad, deployed overseas for a
+  year, home that morning, who had logged in every night from the other side of the world just to race his son.
+  `src/sets/arena.js` has the stadium (a tiered bowl of thousands of instanced fans with phone lights, the LED wall
+  showing the race live, ribbon boards, moving-head beams through haze, a follow spot, pyro, sparks, confetti), the
+  game pad whose light bar dies, Dad with the ZERO helmet, and the barracks. It is the first film to use the film
+  passes: a set or shot can return `post: { ao, dof, grade }` (ambient occlusion, depth of field, grain and a
+  warm/teal grade); films that don't ask render exactly as before.
 
 ## Layout
 
@@ -227,6 +237,10 @@ python tools/voices_chatterbox.py one-life            # about 15 minutes on 4 CP
   a random seed; the narrator's (`voices/refs/narrator-dia.wav`) is two of his earlier Chatterbox lines, so he keeps the
   same deep voice with a more human delivery. Neither is a real person's voice. `python tools/voices_dia.py
   unknown-number` re-voices every line (about 20x real time on 4 CPU cores).
+  The tool trims a repeated last word only when whisper heard the whole line before it (and undoes the trim if any
+  of the line went missing); a line with `"slow": true` keeps its most unhurried good take. `python tools/pace.py
+  <film>` then lengthens the pauses at each line's punctuation (a caption's `...` asks for a held beat), cutting only
+  in real silence and keeping the untouched takes in `vo/raw/`.
 
 ## Recorded sound effects
 
