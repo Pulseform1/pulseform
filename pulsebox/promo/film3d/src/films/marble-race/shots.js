@@ -258,9 +258,9 @@ export async function makeShots(renderer, tl) {
     const draw = (g) => {
       if (o.labels.length) labels(g, t, st, o.labels, o);
       if (showBoard) board(g, t, o.freeze ? st : hs, { labels: o.labels, replay, slow: !o.freeze && st > sim.gateT && rate > 0 && rate < 0.6, alpha: 1 });
-      if (o.pick) pickBanner(g, t, lt);
+      if (o.pick && !window.thumb) pickBanner(g, t, lt);   // (window.thumb: a clean frame for the thumbnail)
       if (o.photoLine) photoLine(g, st);
-      if (o.margin) marginCard(g, t, lt);
+      if (o.margin && !window.thumb) marginCard(g, t, lt);
       if (o.freeze && !o.margin) { g.save(); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 10; g.strokeRect(24, 24, W - 48, H - 48); g.restore(); }
       if (o.confetti) confetti(g, lt);
       if (o.results) results(g, t, lt);
