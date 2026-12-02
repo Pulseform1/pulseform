@@ -85,8 +85,8 @@ export async function makeShots(renderer, tl) {
       return { labels: ["Block Blast", "Sky Ace"].filter((n) => P(n, st).y > 96), post: dof(60, 0.0003) };
     },
     wall(lt, s, st) {     // replay: The Hollow skims straight down the right wall of the board
-      const h = S("The Hollow", st, 0.22), look = V(lerp(h.x, 6, 0.18), h.y - 2, 0);
-      aim(cam, V(look.x - 2, look.y + 4, 52), look, 34); hand(cam, 0.03, lt);
+      const h = S("The Hollow", st + 0.05, 0.12), look = V(lerp(h.x, 6, 0.15), h.y - 1, 0);
+      aim(cam, V(look.x - 2, look.y + 4, 52), look, 38); hand(cam, 0.03, lt);
       return { labels: ["The Hollow"], replay: true, post: dof(cam.position.distanceTo(h), 0.0005) };
     },
     helix(lt, s, st) {    // the helix: Orbit Hop in front, The Hollow right behind
@@ -106,7 +106,7 @@ export async function makeShots(renderer, tl) {
       return { labels: ["Orbit Hop", "The Hollow", "Pocket Bowl"].filter((n) => P(n, st).z > c.z - 14), post: dof(cam.position.distanceTo(c), 0.0004) };
     },
     photo(lt, s, st) {    // on the line, side-on, slowing to a freeze
-      M.finish.visible = false; const look = V(-54.2, 49.8, 60); aim(cam, V(-41, 55, 60.3), look, lerp(26, 22, ease(clamp(lt / s.dur))));
+      M.finish.visible = false; const look = V(-54.2, 50, 60); aim(cam, V(-53.6, 54.5, 76), look, lerp(24, 20, ease(clamp(lt / s.dur))));
       const frz = st >= FREEZE - 1e-4, tF = clock.tWhen("photo", FREEZE - 1e-4) - s.t0;
       return { labels: frz ? ["The Hollow", "Orbit Hop"] : [], freeze: frz, fx: { flash: frz ? clamp(1 - (lt - tF) / 0.25) * 0.9 : 0 }, post: dof(cam.position.distanceTo(look), 0.0006) };
     },
@@ -254,7 +254,7 @@ export async function makeShots(renderer, tl) {
     cam.updateMatrixWorld(); cam.updateProjectionMatrix();
     M.shadowAt(cam.position.clone().lerp(o.post && o.post.dof ? cam.position.clone().add(cam.getWorldDirection(V(0, 0, 0)).multiplyScalar(o.post.dof.focus)) : V(-8, 132, 0), 1), o.post && o.post.dof ? Math.max(30, o.post.dof.focus * 0.9) : 170);
     M.finish.visible = !["photo", "replay"].includes(sh.id);
-    const showBoard = !["lineup", "tower", "pick", "replay", "win"].includes(sh.id), replay = o.replay || hs > st + 0.05 && !o.freeze;
+    const showBoard = !["lineup", "tower", "pick", "replay", "win"].includes(sh.id) && !o.freeze, replay = o.replay || hs > st + 0.05 && !o.freeze;
     const draw = (g) => {
       if (o.labels.length) labels(g, t, st, o.labels, o);
       if (showBoard) board(g, t, o.freeze ? st : hs, { labels: o.labels, replay, slow: !o.freeze && st > sim.gateT && rate > 0 && rate < 0.6, alpha: 1 });
