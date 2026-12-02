@@ -94,5 +94,13 @@
   "wp": 0.41,
   "rate": 2.84,
   "heard": "orbit hop leads and the hollow is second"
+ },
+ "r11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 5.26,
+  "heard": "here comes the jump"
  }
 }
