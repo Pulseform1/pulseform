@@ -18,21 +18,30 @@ export const LOOK = {
   "Sky Ace":     { body: 0x8fe3ff, dark: "#145a78", hud: "#9fe8ff" },
   "Pocket Bowl": { body: 0xff8a1e, dark: "#6e3600", hud: "#ff9a3a" },
   "The Hollow":  { body: 0x5b3d8f, dark: "#1c0f33", hud: "#b48cff" },
+  // Cube Chaos adds eight more
+  "Pizza Empire": { body: 0xffe2a8, dark: "#7a4a10", hud: "#ffd9a0" },
+  "Tank Trouble": { body: 0x6f9a3a, dark: "#26380d", hud: "#8fc24a" },
+  "Cluck Launch": { body: 0xfdfdfd, dark: "#6a5a4a", hud: "#ffffff" },
+  "Fruit Frenzy": { body: 0x3dffc8, dark: "#0a6a50", hud: "#5dffd0" },
+  "Heist Crew":   { body: 0x434a63, dark: "#0d0f18", hud: "#a3acd0" },
+  "Flop Hoops":   { body: 0xc9a0ff, dark: "#4a2a7a", hud: "#d2b0ff" },
+  "Tiny Kingdom": { body: 0x00b3a4, dark: "#004a44", hud: "#21d8c7" },
+  "Sea Battle":   { body: 0xa8743f, dark: "#3a2210", hud: "#d39a5e" },
 };
 
 // ------------------------------------------------------------------ toon materials + outlines
-const GRAD = (() => { const d = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
-const toon = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...o });
+export const GRAD = (() => { const d = new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]); const t = new THREE.DataTexture(d, 3, 1); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+export const toon = (color, o = {}) => new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...o });
 const INK = new THREE.Color(0x1a1030);
-function outlineMat(thick, color = INK) {
+export function outlineMat(thick, color = INK) {
   return new THREE.ShaderMaterial({ uniforms: { thick: { value: thick }, color: { value: new THREE.Color(color) } }, side: THREE.BackSide,
     vertexShader: "uniform float thick; void main(){ vec3 p = position + normal * thick; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }",
     fragmentShader: "uniform vec3 color; void main(){ gl_FragColor = vec4(color, 1.0); }" });
 }
-function inked(geo, mat, thick = 0.035) { const g = new THREE.Group(), m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m, new THREE.Mesh(geo, outlineMat(thick))); g.main = m; return g; }
+export function inked(geo, mat, thick = 0.035) { const g = new THREE.Group(), m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true; g.add(m, new THREE.Mesh(geo, outlineMat(thick))); g.main = m; return g; }
 
 // ------------------------------------------------------------------ the faces (a canvas per cube, redrawn each frame)
-function drawFace(g, f, L) {
+export function drawFace(g, f, L) {
   const S = 256; g.clearRect(0, 0, S, S); g.lineJoin = "round"; g.lineCap = "round";
   const ink = "#160c26", ey = 104 + (f.squint || 0) * 6, ex = 56, px = (f.lookX || 0) * 9, py = (f.lookY || 0) * 7;
   // cheeks
@@ -106,6 +115,42 @@ function hat(name, L) {
   } else if (name === "Pocket Bowl") { // a football helmet: shell, stripe and face mask
     add(new THREE.SphereGeometry(0.66, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), toon(0xffffff), 0, 0.25, -0.05);
     add(new RoundedBoxGeometry(0.16, 0.1, 1.2, 2, 0.04), toon(0x1f4dff), 0, 0.86, -0.05, 0.015);
+  } else if (name === "Pizza Empire") {   // a slice of pizza, worn like a flat cap
+    const sh = new THREE.Shape(); sh.moveTo(-0.5, -0.42); sh.lineTo(0.5, -0.42); sh.lineTo(0, 0.62); sh.closePath();
+    const sl = add(new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), toon(0xffc23d), 0, y0 + 0.05, 0.05, 0.02);
+    sl.rotation.x = -Math.PI / 2 + 0.12;
+    const crust = add(new THREE.CapsuleGeometry(0.09, 0.95, 4, 10), toon(0xc8782a), 0, y0 + 0.12, 0.44, 0.02); crust.rotation.z = Math.PI / 2;
+    for (const [x, z] of [[-0.18, 0.2], [0.17, 0.18], [0, -0.15]]) add(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 16), toon(0xe0322a), x, y0 + 0.19, z, 0.012);
+  } else if (name === "Tank Trouble") {   // a little tank turret with a barrel
+    add(new THREE.SphereGeometry(0.4, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x4d6b25), 0, y0 - 0.02, -0.05);
+    const gun = add(new THREE.CylinderGeometry(0.07, 0.08, 0.75, 12), toon(0x3a521b), 0, y0 + 0.2, 0.38, 0.02); gun.rotation.x = Math.PI / 2 - 0.15;
+    add(new THREE.CylinderGeometry(0.1, 0.1, 0.12, 12), toon(0x2a3a12), 0, y0 + 0.26, 0.76, 0.015).rotation.x = Math.PI / 2 - 0.15;
+  } else if (name === "Cluck Launch") {   // a chicken comb and two tiny wings
+    for (const [z, r] of [[0.22, 0.16], [0, 0.2], [-0.22, 0.16]]) add(new THREE.SphereGeometry(r, 16, 12), toon(0xff2a2a), 0, y0 + 0.08 + r * 0.6, z, 0.018);
+    for (const s of [-1, 1]) { const wg = add(new THREE.SphereGeometry(0.3, 16, 12), toon(0xfdfdfd), s * 0.62, 0.05, -0.05, 0.025); wg.scale.set(0.35, 0.8, 1); wg.rotation.z = s * 0.4; g.wings = (g.wings || []).concat(wg); }
+  } else if (name === "Fruit Frenzy") {   // a pair of cherries on a stalk
+    for (const s of [-1, 1]) { add(new THREE.SphereGeometry(0.2, 18, 14), toon(0xff1f4a), s * 0.2, y0 + 0.2, 0.05, 0.02); const st = add(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 6), toon(0x2f8a1a), s * 0.1, y0 + 0.52, 0.02, 0.01); st.rotation.z = -s * 0.42; }
+    const leaf = add(new THREE.SphereGeometry(0.16, 12, 8), toon(0x4fd33a), 0.12, y0 + 0.78, 0, 0.012); leaf.scale.set(1.3, 0.35, 0.7);
+  } else if (name === "Heist Crew") {     // a black beanie with a rolled brim
+    add(new THREE.SphereGeometry(0.58, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x15161f), 0, y0 - 0.12, 0);
+    add(new THREE.TorusGeometry(0.58, 0.1, 10, 32), toon(0x22232f), 0, y0 - 0.1, 0, 0.02).rotation.x = Math.PI / 2;
+    add(new THREE.SphereGeometry(0.12, 12, 10), toon(0x22232f), 0, y0 + 0.5, 0, 0.015);
+  } else if (name === "Flop Hoops") {     // a basketball balanced on a sweatband
+    const bc = canvas(256, 128), bg = bc.getContext("2d"); bg.fillStyle = "#ff7a1a"; bg.fillRect(0, 0, 256, 128); bg.strokeStyle = "#1a1030"; bg.lineWidth = 6;
+    for (const x of [64, 192]) { bg.beginPath(); bg.moveTo(x, 0); bg.lineTo(x, 128); bg.stroke(); } bg.beginPath(); bg.moveTo(0, 64); bg.lineTo(256, 64); bg.stroke();
+    for (const x of [0, 128]) { bg.beginPath(); bg.ellipse(x + 64, 64, 40, 64, 0, 0, 7); bg.stroke(); }
+    const ball = add(new THREE.SphereGeometry(0.34, 24, 16), toon(0xffffff, { map: ctex(bc) }), 0, y0 + 0.36, 0, 0.02); g.spin = ball;
+    add(new RoundedBoxGeometry(1.26, 0.16, 1.26, 2, 0.06), toon(0xffffff), 0, 0.42, 0, 0.02);
+    add(new RoundedBoxGeometry(1.27, 0.05, 1.27, 2, 0.02), toon(0xff2a3d), 0, 0.42, 0, 0.01);
+  } else if (name === "Tiny Kingdom") {   // a gold crown with gems
+    add(new THREE.CylinderGeometry(0.4, 0.38, 0.24, 24, 1, true), toon(0xffc61a, { side: THREE.DoubleSide }), 0, y0 + 0.12, 0, 0.02);
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; add(new THREE.ConeGeometry(0.1, 0.24, 8), toon(0xffc61a), Math.cos(a) * 0.36, y0 + 0.36, Math.sin(a) * 0.36, 0.012);
+      add(new THREE.SphereGeometry(0.05, 8, 6), toon([0xff2a5a, 0x2ad1ff, 0x9dff3a][k % 3]), Math.cos(a) * 0.41, y0 + 0.13, Math.sin(a) * 0.41, 0.008); }
+  } else if (name === "Sea Battle") {     // a pirate captain's hat
+    const crown = add(new THREE.SphereGeometry(0.42, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x15121c), 0, y0 - 0.02, 0); crown.scale.set(1, 0.85, 0.9);
+    const brim = add(new THREE.CylinderGeometry(0.8, 0.44, 0.34, 3, 1, true), toon(0x15121c, { side: THREE.DoubleSide }), 0, y0 + 0.12, 0, 0.02); brim.rotation.y = Math.PI / 2;
+    add(new THREE.TorusGeometry(0.44, 0.03, 6, 3), toon(0xffc61a), 0, y0 + 0.02, 0, 0.008).rotation.set(Math.PI / 2, 0, Math.PI / 2);
+    const skull = add(new THREE.SphereGeometry(0.09, 12, 10), toon(0xffffff), 0, y0 + 0.2, 0.37, 0.01); skull.scale.z = 0.5;
   } else if (name === "The Hollow") {  // a pointy dark hood
     add(new THREE.ConeGeometry(0.55, 1.1, 24), toon(0x2a1a48), 0, y0 + 0.52, -0.05).rotation.x = -0.12;
     add(new THREE.TorusGeometry(0.55, 0.07, 8, 28), toon(0x2a1a48), 0, y0 + 0.02, -0.02).rotation.x = Math.PI / 2;
@@ -113,7 +158,7 @@ function hat(name, L) {
   return g;
 }
 
-function makeCube(name) {
+export function makeCube(name) {
   const L = LOOK[name], root = new THREE.Group(), body = new THREE.Group(); root.add(body);   // root: position + squash (world up); body: rotation
   const box = inked(new RoundedBoxGeometry(1.2, 1.2, 1.2, 5, 0.17), toon(L.body), 0.045); body.add(box);
   const c = canvas(256, 256), g = c.getContext("2d"), tex = ctex(c);
