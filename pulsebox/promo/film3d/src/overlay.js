@@ -24,8 +24,26 @@ function grain(g, t) {
 }
 function vignette(g, a = 0.55) { const v = g.createRadialGradient(W / 2, H / 2, H * 0.28, W / 2, H / 2, H * 0.72); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, `rgba(0,0,0,${a})`); g.fillStyle = v; g.fillRect(0, 0, W, H); }
 
+// storybook captions: one or two lowercase words at a time, soft white with a dark edge and shadow, mid-screen
+function drawStoryCaption(g, tl, t, state) {
+  const line = tl.lines.find((l) => t >= l.t - 0.05 && t < l.t + l.edur + 0.25);
+  if (!line) return;
+  const words = line.words, cur = Math.max(0, words.reduce((c, w, i) => (t >= w.t ? i : c), 0));
+  // chunks of up to 2 words, broken after punctuation
+  const ch = []; let c0 = []; words.forEach((w, i) => { c0.push(i); if (c0.length >= 2 || /[.,!?…:]$/.test(w.w)) { ch.push(c0); c0 = []; } }); if (c0.length) ch.push(c0);
+  const chunk = ch.find((c) => c.includes(cur)) || ch[0];
+  const txt = chunk.filter((i) => i <= cur).map((i) => words[i].w).join(" ").toLowerCase(), hot = chunk.some((i) => i <= cur && words[i].hot);
+  const k = clamp((t - words[chunk[0]].t) / 0.12), size = 104, y = state.capY ?? H * 0.6;
+  g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; let sz = size; g.font = `900 ${sz}px Nunito, sans-serif`;
+  while (g.measureText(txt).width > 940 && sz > 50) { sz -= 4; g.font = `900 ${sz}px Nunito, sans-serif`; }
+  g.translate(W / 2, y); const s = 0.86 + 0.14 * easeBack(k); g.scale(s, s); g.globalAlpha = clamp(k * 2);
+  g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 18; g.shadowOffsetY = 6; g.lineWidth = sz * 0.17; g.strokeStyle = "rgba(20,16,30,.92)"; g.strokeText(txt, 0, 0);
+  g.shadowColor = "transparent"; g.fillStyle = hot && state.capHot !== false ? (state.capHotColor || "#ffe27a") : "#ffffff"; g.fillText(txt, 0, 0);
+  g.restore();
+}
 function drawCaption(g, tl, t, state = {}) {
-  if (state.cta && t >= state.cta.t17 - 0.1) return;   // the ending card carries its own words; captions would sit on top of it
+  if (state.cta && t >= state.cta.t17 - 0.1) return;
+  if (state.capStyle === "story") return drawStoryCaption(g, tl, t, state);   // the ending card carries its own words; captions would sit on top of it
   const line = tl.lines.find((l) => t >= l.t - 0.05 && t < l.t + l.edur + 0.35);
   if (!line) return;
   const words = line.words, cur = words.reduce((c, w, i) => (t >= w.t ? i : c), -1);
@@ -226,7 +244,7 @@ function drawAchieve(g, t, a) {
 
 export function drawOverlay(g, tl, t, fx = {}, state = {}) {
   if (fx.chroma) { /* drawn by caller */ }
-  grain(g, t); vignette(g, fx.vignette ?? 0.55);
+  if (fx.grain !== 0) grain(g, t); vignette(g, fx.vignette ?? 0.55);
   if (fx.black) { g.fillStyle = `rgba(0,0,0,${clamp(fx.black)})`; g.fillRect(0, 0, W, H); }
   if (fx.flash) { g.fillStyle = `rgba(255,255,255,${clamp(fx.flash) * 0.82})`; g.fillRect(0, 0, W, H); }
   if (fx.red) { g.fillStyle = `rgba(255,20,60,${clamp(fx.red)})`; g.fillRect(0, 0, W, H); }

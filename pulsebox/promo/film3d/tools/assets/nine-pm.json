@@ -1,0 +1,8 @@
+{
+  "textures": [["cobblestone_floor_08", "2k"], ["rectangular_paving", "1k"], ["red_slate_roof_tiles_01", "1k"], ["clay_roof_tiles_02", "1k"],
+    ["yellow_plaster", "1k"], ["white_plaster_02", "1k"], ["sparse_grass", "1k"], ["roof_planks", "1k"], ["blue_plaster_wall", "1k"],
+    ["brick_wall_02", "1k"], ["weathered_plank_siding", "1k"], ["wood_plank_wall", "1k"], ["old_wood_floor", "1k"]],
+  "hdris": [["qwantani_late_afternoon_puresky", "2k"], ["qwantani_dusk_2_puresky", "2k"], ["qwantani_night_puresky", "2k"]],
+  "models": [["Rockingchair_01", "1k"], ["wooden_barrels_01", "1k"], ["wooden_crate_01", "1k"], ["potted_plant_02", "1k"], ["planter_box_01", "1k"],
+    ["wooden_bucket_01", "1k"], ["street_lamp_02", "1k"], ["painted_wooden_bench", "1k"], ["fire_hydrant", "1k"], ["wooden_lantern_01", "1k"], ["vintage_grandfather_clock_01", "1k"]]
+}

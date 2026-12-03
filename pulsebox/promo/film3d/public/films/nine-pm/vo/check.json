@@ -1,0 +1,98 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.55,
+  "heard": "this town shuts off every light at exactly nine oclock"
+ },
+ "h2": {
+  "note": "clean slowed x1.13",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.53,
+  "heard": "and nobody will tell you why"
+ },
+ "s1": {
+  "note": "clean slowed x1.18",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.98,
+  "rate": 3.6,
+  "heard": "milo found that out the day he moved in"
+ },
+ "s2": {
+  "note": "clean slowed x1.18",
+  "lit": 0.975,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.48,
+  "heard": "he asked the baker she flipped her sign it closed"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 3.98,
+  "heard": "he asked the sheriff the sheriff pulled the blinds"
+ },
+ "s4": {
+  "note": "clean slowed x1.07",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.47,
+  "heard": "he asked his grandma she said bedtime at eight forty five"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 4.15,
+  "heard": "so at eight fifty nine milo climbed out the window"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.49,
+  "heard": "nine oclock every light in town went out"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.7,
+  "heard": "except one"
+ },
+ "s8": {
+  "note": "clean slowed x1.13",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.53,
+  "heard": "the town hall door was open just a crack"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 2.53,
+  "heard": "inside was the entire town"
+ },
+ "s10": {
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.7,
+  "heard": "the baker the sheriff the mayor"
+ }
+}

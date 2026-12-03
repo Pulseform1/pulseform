@@ -1,0 +1,285 @@
+{
+ "title": "Lights Out at Nine",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.55,
+   "cfg": 0.45,
+   "rate": 3.5,
+   "takes": 3,
+   "level": -18
+  }
+ },
+ "duck": {
+  "music": 0.35,
+  "sfx": 0.7
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "This town shuts off every light at exactly nine o'clock.",
+   "shot": "nine",
+   "cap": "This town shuts off every light at exactly *nine* *o'clock.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.997
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And nobody will tell you why.",
+   "shot": "nine",
+   "cap": "And *nobody* will tell you *why.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.966
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Milo found that out the day he moved in.",
+   "shot": "arrive",
+   "cap": "*Milo* found that out the day he moved in.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.766
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "He asked the baker. She flipped her sign to closed.",
+   "shot": "baker",
+   "cap": "He asked the *baker.* She flipped her sign to *closed.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.469
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "He asked the sheriff. The sheriff pulled the blinds.",
+   "shot": "sheriff",
+   "cap": "He asked the *sheriff.* The sheriff pulled the *blinds.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.481
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "He asked his grandma. She said, bedtime. At eight forty-five.",
+   "shot": "grandma",
+   "cap": "He asked his *grandma.* She said, *bedtime.* At *8:45.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.649
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "So at eight fifty-nine, Milo climbed out the window.",
+   "shot": "window",
+   "cap": "So at *8:59,* Milo climbed out the *window.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.743
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Nine o'clock. Every light in town went out.",
+   "shot": "dark",
+   "cap": "*9:00.* Every light in town went *out.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.737
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Except one.",
+   "shot": "glow",
+   "cap": "Except *one.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.008
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "The town hall door was open. Just a crack.",
+   "shot": "door",
+   "cap": "The town hall door was *open.* Just a *crack.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.126
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Inside... was the entire town.",
+   "shot": "reveal",
+   "cap": "Inside... was the *entire* *town.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.221
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "The baker. The sheriff. The mayor.",
+   "shot": "who",
+   "cap": "The *baker.* The *sheriff.* The *mayor.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.402
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "All racing in the same free game. Hyperlane, on Pulsebox.",
+   "shot": "screens",
+   "cap": "All racing in the same *free* *game.* *Hyperlane,* on *Pulsebox.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.5999999999999996
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And in the champion's chair, unbeaten for nine years...",
+   "shot": "champ",
+   "cap": "And in the *champion's* *chair,* unbeaten for *nine* *years...*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.2399999999999998
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "was his grandma.",
+   "shot": "spin",
+   "cap": "was his *grandma.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.08
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Every head turned. The room went silent.",
+   "shot": "stare",
+   "cap": "Every head *turned.* The room went *silent.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.52
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Milo sat down at the last empty computer.",
+   "shot": "sit",
+   "cap": "Milo sat down at the *last* *empty* *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.88
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "One race. Grandma against Milo.",
+   "shot": "race",
+   "cap": "*One* *race.* Grandma against *Milo.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.7999999999999998
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Final lap. She's ahead. He's right behind her.",
+   "shot": "lap",
+   "cap": "*Final* *lap.* She's *ahead.* He's right *behind* her.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.88
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Milo wins. By one tenth of a second.",
+   "shot": "finish",
+   "cap": "*Milo* *wins.* By *one* *tenth* of a second.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.88
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "And now, Grandma goes to bed at eight forty-five. To practice.",
+   "shot": "twist",
+   "cap": "And now, Grandma goes to bed at *8:45.* To *practice.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.96
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Who wins the rematch? Comment Grandma or Milo.",
+   "shot": "pick",
+   "cap": "Who wins the *rematch?* Comment *Grandma* or *Milo.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "Grandma or Milo?",
+   "dur": 2.88
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Every game in their tournament is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Every game in their tournament is *free* on *Pulsebox.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.2399999999999998
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.32
+  }
+ ]
+}
