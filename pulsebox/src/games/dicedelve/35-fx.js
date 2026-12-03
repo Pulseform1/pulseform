@@ -3,7 +3,7 @@
   const mc = e => ({ x: e.x, y: e.y - mh(e) * .5 }), hand = () => ({ x: HX + hxOff + 64, y: HY - 118 });
   function launch(k, e) {
     if (!e) return; const c = mc(e), h = hand();
-    castC = FT[k].c; if (k === 'atk') { hxGoal = e.x - 150 * e.sz - HX; heroAct('slash', .42); later(.3, () => { hxGoal = 0; }); K.sfx(300, .08, 'sawtooth', .05, 500); return; }
+    castC = FT[k].c; if (k === 'atk') { hxGoal = e.x - (e.boss ? 300 : 150 * e.sz) - HX; heroAct('slash', .42); later(.3, () => { hxGoal = 0; }); K.sfx(300, .08, 'sawtooth', .05, 500); return; }
     heroAct(k === 'prc' ? 'raise' : 'cast', .45);
     if (k === 'fire') { K.sfx(180, .3, 'sawtooth', .05, 300); orb({ k: 'ball', x0: h.x, y0: h.y, x1: c.x, y1: c.y, d: FLY.fire, arc: 30, r: 4, c: '#ff9a2a', c2: '#fff6a8', trail: (x, y) => { for (let i = 0; i < 2; i++) part({ x: x + (R() - .5) * 12, y: y + (R() - .5) * 12, vx: -60 + R() * 40, vy: -40 - R() * 60, k: 'flame', max: .3 + R() * .2, s: R() < .5 ? 2 : 1, g: -80 }); } }); }
     else if (k === 'frost') { K.sfx(1400, .2, 'triangle', .04, -900); orb({ k: 'lance', x0: h.x, y0: h.y, x1: c.x, y1: c.y, d: FLY.frost, trail: (x, y) => { if (R() < .7) part({ x, y, vx: (R() - .5) * 60, vy: (R() - .5) * 60, c: pick(['#ffffff', FT.frost.c, '#5ac8ff']), max: .35, k: R() < .3 ? 'shard' : 'sq', g: 30 }); } }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; part({ x: c.x + Math.cos(a) * 90, y: c.y + Math.sin(a) * 70, vx: -Math.cos(a) * 280, vy: -Math.sin(a) * 220, c: FT.frost.c, k: 'shard', max: .3, g: 0 }); } }

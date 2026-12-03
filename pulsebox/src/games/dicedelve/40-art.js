@@ -55,7 +55,7 @@
   /* ---------- the monsters ---------- */
   // how tall each kind stands, in stage pixels at normal size (for where its words and effects go)
   const TOP = { skel: 40, rat: 16, ghoul: 30, robe: 33, witch: 45, priest: 46, shroom: 33, puff: 25, brute: 37, bat: 34, imp: 35, beast: 31, golem: 37, yeti: 42, wraith: 42, shard: 34, wyrm: 41, eye: 34, knight: 45, worm: 35 };
-  const mh = e => (TOP[e.sh] || 36) * e.sz * U + (e.boss && (e.sh === 'skel' || e.sh === 'wraith') ? 24 : 0);
+  const mh = e => e.boss && BOSSH[e.k] ? BOSSH[e.k] * U : (TOP[e.sh] || 36) * e.sz * U;
   function monArt(x, e, fr) {
     const sh = e.sh, c = e.c, d = shade(c, -.38), boss = e.boss;
     if (sh === 'skel') { const jaw = fr % 2;
@@ -161,6 +161,7 @@
       for (const [bx, by] of [[-8, -31], [-5, -31], [-6, -33]]) ell(x, bx, by, 1.8, 1.4, '#ffb0d8'); dt2(x, -6, -28, '#ffe23a'); }
   }
   function monSprite(e, white, frO, dnO) {
+    if (e.boss && BOSSH[e.k]) return bossSprite(e, white, frO != null ? frO : Math.floor(t * 3.2 + e.seed) % 4, dnO != null ? dnO : e.down && !e.dead ? 1 : 0);
     const sz = e.sz, fr = frO != null ? frO : Math.floor(t * (e.sh === 'bat' ? 10 : 4.5) + e.seed) % 4, W = Math.ceil(60 * sz) + 6, H = Math.ceil(58 * sz) + 6, dn = dnO != null ? dnO : e.down && !e.dead ? 1 : 0;
     return sprite(`m|${e.k}|${sz}|${fr}|${white ? 1 : 0}|${dn}|${e.wk || ''}`, W, H, x => { x.translate(W / 2, H - 3); if (dn) { if (e.sh === 'rat') { x.translate(0, -12 * sz); x.scale(1, -1); } else if (e.sh === 'worm') { x.scale(1, .45); } else { if (['bat', 'eye', 'wraith', 'shard'].includes(e.sh)) x.translate(0, 14 * sz); x.translate(-10 * sz, 0); x.rotate(1.2); } } x.scale(sz, sz); monArt(x, e, fr); }, { white });
   }
@@ -176,8 +177,9 @@
     let sx = Math.round(e.x / U), sy = Math.round(e.y / U);
     if (e.lunge > 0) sx -= Math.round(Math.sin(e.lunge / .32 * Math.PI) * 16);
     if (e.jolt > 0) sx += (Math.floor(t * 40) % 2 ? 1 : -1) * Math.ceil(e.jolt * 5);
-    if (!e.dead) shadow(sx, sy, Math.round(11 * sz), 2);
-    if (e.wk && !e.dead && !e.down) glow(sx - 2, sy - Math.round((TOP[e.sh] - 6) * sz), 13, FT[e.wk].c, .55 + .2 * Math.sin(t * 4), 10);
+    if (e.boss && !e.dead) bossAura(e, sx, sy);
+    if (!e.dead) shadow(sx, sy, Math.round(11 * sz), e.boss ? 4 : 2);
+    if (e.wk && !e.dead && !e.down && !e.boss) glow(sx - 2, sy - Math.round((TOP[e.sh] - 6) * sz), 13, FT[e.wk].c, .55 + .2 * Math.sin(t * 4), 10);
     if (e.dead) dissolve(spr, sx - W / 2, sy - H + 3, 1 - e.die); else p.drawImage(spr, sx - W / 2, sy - H + 3);
     if (e.down && !e.dead) for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3, x = sx + 8 * sz + Math.cos(a) * 9 * sz, y = sy - 14 * sz + Math.sin(a) * 3; PR(x - 1, y, 3, 1, '#ffd23f'); PR(x, y - 1, 1, 3, '#ffd23f'); }
     if (e.big && !e.dead && !e.down && Math.floor(t * 8) % 2) { const c = mc(e); PRing(c.x / U, c.y / U, 16 * sz + Math.sin(t * 9) * 2, '#ff5a6a'); }

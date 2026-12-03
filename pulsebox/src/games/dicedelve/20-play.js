@@ -64,10 +64,12 @@
   function mkEnemy(k, f, elite) { const M = MON[k], lf = (f - 1) % 5, lo = loopOf(f), bi = Math.floor((f - 1) / 5), hs = M.boss ? 1 + lo * 1.1 : (1 + lf * .12) * (1 + bi * .27), ds = M.boss ? 1 + lo * .55 : (1 + lf * .07) * (1 + bi * .2);
     const mercy = M.boss ? Math.max(.6, 1 - .08 * ((S.tries || {})[k] || 0)) : 1, hp = Math.round(M.hp * hs * (elite ? 1.7 : 1) * mercy * (M.boss ? HPB : HPX));
     return { k, n: (elite ? 'Elite ' : '') + M.n, sh: M.sh, c: M.c, hp, max: hp, blk: 0, str: 0, psn: 0, ds: ds * (elite ? 1.3 : 1), mv: null, mi: Math.floor(R() * M.mv.length), boss: !!M.boss, elite, hit: 0, lunge: 0, dead: false, x: 0, y: 0, die: 0,
-      down: false, crack: 0, chill: 0, keep: false, omT: -1, wk: M.shift ? pick(EL) : null, sz: M.boss ? 1.5 : elite ? 1.18 : 1, seed: R() * 9 }; }
+      down: false, crack: 0, chill: 0, keep: false, omT: -1, wk: M.shift ? pick(EL) : null, sz: M.boss ? 2.4 : elite ? 1.18 : 1, seed: R() * 9 }; }
   // monsters hit harder than they used to, because a weak spot now gives you a whole extra roll
   const HPX = 1.35, HPB = 1.45;
-  function place() { const L = C.en.filter(e => !e.dead).sort((a, b) => b.boss - a.boss), P = SPOTS[Math.min(3, L.length)] || SPOTS[3], order = L.length === 3 ? [1, 0, 2] : L.length === 2 ? [1, 0] : [0];
+  // a boss stands at the back right, filling the room; anything it brings stands in front of it
+  function place() { if (C.en.some(e => e.boss && !e.dead)) { let j = 0; const F = [[700, 490], [830, 500]]; for (const e of C.en.filter(e => !e.dead)) { const p = e.boss ? [990, 478] : F[j++] || [640, 490]; e.tx = p[0]; e.ty = p[1]; if (!e.x) { e.x = p[0] + 320; e.y = p[1]; } } return; }
+    const L = C.en.filter(e => !e.dead).sort((a, b) => b.boss - a.boss), P = SPOTS[Math.min(3, L.length)] || SPOTS[3], order = L.length === 3 ? [1, 0, 2] : L.length === 2 ? [1, 0] : [0];
     L.forEach((e, i) => { const p = P[order[i]] || [700 + i * 120, 470]; e.tx = p[0]; e.ty = p[1]; if (!e.x) { e.x = p[0] + 320; e.y = p[1]; } }); }
   function fight(kind) {
     const f = run.f, B = bioOf(f), en = [];
@@ -295,6 +297,7 @@
         if (b > c.bi) { c.bi = b; K.sfx(900 + R() * 500, .03, 'square', .035); K.noise(.025, .04, 2600); if (c.px) uiBurst(c.px, c.py + 40, ['#6a5e88', '#4e3c72'], 3); }
         if (c.spin <= 0 && !c.done) { c.done = true; K.sfx(520 + c.fi * 40, .05, 'square', .05); } }
       if (C.phase === 'roll' && C.told !== C.rollN && C.dice.every(c => !(c.spin > 0))) { C.told = C.rollN; callRoll(); } for (const e of C.en) { e.hs = e.hs == null || e.hp > e.hs ? e.hp : e.hs + (e.hp - e.hs) * Math.min(1, dt * (e.hit > 0 ? 0 : 3)); e.hit = Math.max(0, e.hit - dt); e.jolt = Math.max(0, (e.jolt || 0) - dt); e.lunge = Math.max(0, e.lunge - dt); if (e.dead) e.die = Math.max(0, e.die - dt * 1.4); e.x += ((e.tx || e.x) - e.x) * Math.min(1, dt * 6); e.y += ((e.ty || e.y) - e.y) * Math.min(1, dt * 6); } }
+    if (C && mode === 'combat') for (const e of C.en) if (e.boss) bossShed(e, dt);
     tickFx(dt); warmTick();
   };
   // the attract demo: locks what helps against its target, rerolls the rest, takes every rush

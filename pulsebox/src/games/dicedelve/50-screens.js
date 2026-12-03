@@ -39,7 +39,7 @@
   function monUI(g, e) {
     const cx = sn(e.x), top = e.y - mh(e), multi = alive().length > 1, me = target() === e;
     btns.push({ x: e.x - 76 * e.sz, y: top - 70, w: 152 * e.sz, h: e.y - top + 150, fn: () => { const i = C.en.indexOf(e); if (i >= 0 && C.tgt !== i) { C.tgt = i; K.sfx(500, .04, 'square', .04); } } });
-    const iy = sn(Math.max(150, top - 34)); intentBubble(g, e, cx, iy);
+    const iy = e.boss ? 210 : sn(Math.max(150, top - 34)); intentBubble(g, e, e.boss ? cx - 200 : cx, iy);
     if (multi && me && C.phase !== 'enemy') { const by = iy - 44 + (Math.floor(t * 4) % 2) * 4; poly(g, [[cx - 16, by - 12], [cx + 16, by - 12], [cx, by + 6]], INK, U); poly(g, [[cx - 10, by - 8], [cx + 10, by - 8], [cx, by + 2]], HI, U); }
     let y = sn(e.y + 6); const bw = e.boss ? 236 : 148;
     tx(g, e.n, cx, y + 8, fit(g, e.n, BF, e.boss ? 22 : 18, 196), e.boss ? HI : e.elite ? '#ff8ac0' : TXT, 'center', -2);

@@ -15,11 +15,11 @@
     const vg2 = g.createLinearGradient(0, 0, 0, 600); vg2.addColorStop(0, 'rgba(8,5,12,.92)'); vg2.addColorStop(.26, 'rgba(8,5,12,.15)'); vg2.addColorStop(.7, 'rgba(8,5,12,0)'); vg2.addColorStop(1, 'rgba(8,5,12,.85)'); g.fillStyle = vg2; g.fillRect(0, 0, 600, 600);
     // speed lines behind the hero's leap
     g.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 12; i++) g.fillRect(-40 + (i * 53) % 240, 210 + i * 17, 120 + (i * 37) % 90, 4);
-    const B = mkEnemy('boneking', 5); B.seed = 0; const bs = monSprite(B, false, 1, 0); spiky(g, 462, 212, 92, INK, 12, .2); spiky(g, 462, 212, 84, '#e8402a', 12, .2); spiky(g, 462, 212, 70, '#ffd23f', 12, .4);
-    g.drawImage(bs, 600 - bs.width * 3.6 + 30, 545 - bs.height * 3.6, bs.width * 3.6, bs.height * 3.6);
+    const B = mkEnemy('boneking', 5); B.seed = 0; const bs = monSprite(B, false, 1, 0); spiky(g, 500, 236, 80, INK, 12, .2); spiky(g, 500, 236, 72, '#e8402a', 12, .2); spiky(g, 500, 236, 60, '#ffd23f', 12, .4);
+    g.drawImage(bs, 450 - bs.width / 2 * 3.8, 612 - (bs.height - 3) * 3.8, bs.width * 3.8, bs.height * 3.8);
     const hs = heroSprite('slash', false, '', 1); g.drawImage(hs, -66, 460 - hs.height * 4, hs.width * 4, hs.height * 4);
     // the slash
-    tx(g, 'WEAK!', 462, 214, HF(30), INK, 'center', 0); tx(g, 'WEAK!', 459, 210, HF(30), '#ffffff', 'center', 0);
+    tx(g, 'WEAK!', 500, 238, HF(26), INK, 'center', 0); tx(g, 'WEAK!', 497, 234, HF(26), '#ffffff', 'center', 0);
     // dice tumbling through the front
     const D = [[mkDie('ember', 5, 2, 1), 0, 96, 512, -.42, 104], [mkDie('blade', 5, 3, 2), 2, 300, 540, .22, 120], [mkDie('storm', 5, 1, 1), 0, 500, 506, -.18, 100]];
     for (const [d, fi, x, y, r, s] of D) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - s / 2 + 8, y + s / 2 + 4, s - 8, 10); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 3; i++) g.fillRect(x - s - 40 - i * 30, y - 20 + i * 16, 50 + i * 10, 4); g.save(); g.translate(x, y); g.rotate(r); g.drawImage(faceCV(g, d, fi, s), -s * .78, -s * .78, s * 1.56, s * 1.56); g.restore(); }
