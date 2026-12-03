@@ -61,6 +61,11 @@ def tail_db(w, sr):   # loud right at the very end = cut off mid-word
 def merit(r, td):   # higher is better: exact and confident first, then not rushed
     return r["lit"] * 4 + min(r["wp"], 0.6) - max(0.0, r["rate"] - 4.2) * 0.4 - (0.5 if td > -26 else 0)
 
+def lively(w, sr):   # how much the pitch moves (semitones SD): a speaker setting "lively" prefers the most animated clean take
+    import librosa
+    f0, _, _ = librosa.pyin(w.astype(np.float32), fmin=60, fmax=320, sr=sr, frame_length=1024); f0 = f0[~np.isnan(f0)]
+    return float(np.std(12 * np.log2(f0 / np.median(f0)))) if len(f0) > 10 else 0.0
+
 for line in script["lines"]:
     v = dict(script["voices"].get(line["who"], {}))
     if v.get("engine") != "narrator" or (only and line["id"] not in only): continue
@@ -75,12 +80,13 @@ for line in script["lines"]:
         w = trim(w, tts.sr); r = vocheck.check(w, tts.sr, line["text"]); td = tail_db(w, tts.sr)
         ok = r["lit"] >= 0.95 and not r["extra"] and r["wp"] >= 0.05 and td < -22
         print(f"  {line['id']} take {k + 1}: {'clean' if ok else 'reject'} lit {r['lit']:.2f} wp {r['wp']:.2f} rate {r['rate']:.2f} tail {td:.0f}dB extra {r['extra']} | {r['heard']}", flush=True)
-        allt.append((merit(r, td), w, r)); (clean.append((merit(r, td), w, r)) if ok else None)
+        mm = merit(r, td) + (min(lively(w, tts.sr), 4.5) * 0.12 if v.get("lively") else 0)
+        allt.append((mm, w, r)); (clean.append((mm, w, r)) if ok else None)
         if len(clean) >= want_takes: break
     m, w, r = max(clean or allt, key=lambda x: x[0])
     note = "clean" if clean else "BEST-OF-REJECTS"
     if r["rate"] > target * 1.03:   # still hurried: slow it a little, then make sure it still reads cleanly
-        kk = min(1.18, r["rate"] / target); w2 = stretch(w, tts.sr, kk); r2 = vocheck.check(w2, tts.sr, line["text"])
+        kk = min(v.get("maxStretch", 1.18), r["rate"] / target); w2 = stretch(w, tts.sr, kk); r2 = vocheck.check(w2, tts.sr, line["text"])
         if r2["lit"] >= r["lit"] - 0.02 and not r2["extra"]: w, r = w2, r2; note += f" slowed x{kk:.2f}"
     w = level(w, tts.sr, v.get("level", -20) - (2 if line.get("mood") == "whisper" else 0))
     raw = fdir / "vo" / "raw" / f"{line['id']}.wav"

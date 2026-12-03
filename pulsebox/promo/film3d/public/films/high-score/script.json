@@ -1,0 +1,309 @@
+{
+ "title": "The Score Nobody Could Beat",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.7,
+   "takes": 3,
+   "level": -18,
+   "maxStretch": 1.06,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.35,
+  "sfx": 0.7
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "This high score hasn't been beaten in forty years.",
+   "shot": "hook",
+   "cap": "This high score hasn't been beaten in *forty* *years.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And nobody in town knows who set it.",
+   "shot": "hook",
+   "cap": "And *nobody* in town knows who *set* *it.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.2857142857142856
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "The mayor tried.",
+   "shot": "mayor",
+   "cap": "The *mayor* tried.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.8571428571428571
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "The sheriff tried.",
+   "shot": "sheriff",
+   "cap": "The *sheriff* tried.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.8571428571428571
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Even the dog tried.",
+   "shot": "dog",
+   "cap": "Even the *dog* tried.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.1428571428571428
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Then a girl named Rosie moved to town.",
+   "shot": "arrive",
+   "cap": "Then a girl named *Rosie* moved to town.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.2857142857142856
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "She played that machine every single day. All summer long.",
+   "shot": "summer",
+   "cap": "She played that machine *every* *single* *day.* All summer long.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.857142857142857
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "And every day, Gus the cook watched. He never said a word.",
+   "shot": "gus",
+   "cap": "And every day, *Gus* the cook watched. He never said a *word.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.4285714285714284
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "On the last night of summer, in the middle of a storm,",
+   "shot": "storm",
+   "cap": "On the *last* *night* of summer, in the middle of a *storm,*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.4285714285714284
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "she was one hundred points away from the record.",
+   "shot": "close",
+   "cap": "she was *one* *hundred* *points* away from the record.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5714285714285716
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Then the power went out.",
+   "shot": "outage",
+   "cap": "Then the power went *out.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.4285714285714286
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Her best run ever. Gone.",
+   "shot": "gone",
+   "cap": "Her best run ever. *Gone.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.4285714285714286
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Then, in the dark, someone sat down next to her.",
+   "shot": "sitdown",
+   "cap": "Then, in the dark, *someone* sat down next to her.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.857142857142857
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "It was Gus. He ran a cable from his old truck, and handed her one coin.",
+   "shot": "truck",
+   "cap": "It was *Gus.* He ran a cable from his old *truck,* and handed her *one* *coin.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.571428571428571
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Word got around. The whole town came out in the storm to watch.",
+   "shot": "crowd",
+   "cap": "Word got around. The *whole* *town* came out in the storm to watch.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.7142857142857144
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "One last run. No mistakes.",
+   "shot": "run",
+   "cap": "One *last* *run.* No mistakes.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.4285714285714286
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Closer. Closer.",
+   "shot": "closer",
+   "cap": "*Closer.* *Closer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.5714285714285714
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "One million!",
+   "shot": "million",
+   "cap": "*One* *million!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.5714285714285714
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Then the screen showed whose record she had just broken.",
+   "shot": "table",
+   "cap": "Then the screen showed *whose* record she had just broken.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.857142857142857
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "It was Gus. For forty years, he'd been waiting for someone to beat him.",
+   "shot": "gusrec",
+   "cap": "It was *Gus.* For *forty* *years,* he'd been waiting for someone to *beat* *him.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.0
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "And for the first time anyone could remember, Gus spoke.",
+   "shot": "word",
+   "cap": "And for the first time anyone could remember, Gus *spoke.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.857142857142857
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "But the next morning, there was a brand new top score.",
+   "shot": "morning",
+   "cap": "But the next morning, there was a *brand* *new* top score.",
+   "gap": 0.9,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.142857142857143
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "One million and ten. And Gus swears it wasn't him.",
+   "shot": "denial",
+   "cap": "*One* *million* *and* *ten.* And Gus swears it *wasn't* *him.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.857142857142857
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "So who beat Rosie? Comment your guess.",
+   "shot": "lineup",
+   "cap": "So who beat *Rosie?* Comment your *guess.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "Who beat Rosie?",
+   "dur": 2.0
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Neon Serpent, and tons more games, are free on Pulsebox.",
+   "shot": "cta",
+   "cap": "*Neon* *Serpent,* and tons more games, are *free* on *Pulsebox.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.857142857142857
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.4285714285714284
+  }
+ ]
+}
