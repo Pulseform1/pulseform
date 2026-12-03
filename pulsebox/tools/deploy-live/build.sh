@@ -15,7 +15,7 @@ PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear
 CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow, glossier look
 DPF=7eaa502   # Duelpoint: more to see past the walls on every map; the menu back to the earlier layout (no Career, no Pass), livelier; hands hold the fruit in strict teacher mode; Riftborn straight barrels and an even rift; locker and store pictures follow strict teacher mode; strict teacher mode (fruit guns, a menu button, a code to turn it on for everyone, a one-time notice), glossy paint on the Mythic and Paragon skins, shrouds wrapped; nothing pokes past or through a sidearm's muzzle; the skins' surfaces in the fast look too; Glyphbound in grey stone with gold veins; real surfaces on the skins' black and grey materials; the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
-DDV=4e1e5b6   # Dicedelve: a new game, dice dungeon crawler (page, media and hub entry)
+DDV=13acf3b   # Dicedelve: pixel-art revamp, weak spots, ONE MORE, ALL-IN RUSH (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -61,7 +61,7 @@ import os, json
 DIR=os.environ['DIR']; p='public/index.html'; s=open(p,encoding='utf8').read()
 k="  {\n    id: 'paper-plane-glide',"; s=s.replace(k, open(DIR+'/ppg2-entry.txt',encoding='utf8').read()+k)
 k="  {\n    id: 'paper-plane-glide-2',"; s=s.replace(k, open(DIR+'/dp-entry.txt',encoding='utf8').read()+k)
-k="  {\n    id: 'mythic-armies',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/dd-entry.txt',encoding='utf8').read()+k)   # Dicedelve, newest first
+k="  {\n    id: 'mythic-armies',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/dd-entry-v2.txt',encoding='utf8').read()+k)   # Dicedelve, newest first
 h=open(os.environ['REPO']+'/pulsebox/public/index.html',encoding='utf8').read()   # hub cloud-save guard from the branch
 i=h.index("  const mine = k => k && !k.startsWith('firebase:')"); j=h.index("  function localData()")
 i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index("  function localData()"); s=s[:i2]+h[i:j]+s[j2:]
