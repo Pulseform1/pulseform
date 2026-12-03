@@ -10,7 +10,11 @@ const VEHICLES = [
   { id: 'pickup', name: 'Buckaroo Pickup', desc: 'Big open bed. Fast. Packages love to fly out.', speed: 27, accel: 10, turn: 1.9, grip: 6.5, cap: 5, susp: .75, bounce: .3, step: .6, open: 1.1, big: true, mass: 3.2, price: 1500, lvl: 3, w: 2.2, l: 4.8, h: 2, wheel: .5, eng: [48, 'sawtooth'], seat: [-.45, .55, .65] },
   { id: 'truck', name: 'Boxy Hauler', desc: 'A mini delivery truck with a huge box. Heavy steering.', speed: 21, accel: 6.5, turn: 1.45, grip: 7, cap: 10, susp: .45, bounce: .15, step: .6, open: .12, big: true, mass: 5, price: 3000, lvl: 5, w: 2.5, l: 5.8, h: 3.1, wheel: .55, eng: [40, 'sawtooth'], seat: [-.5, .95, 1.9] },
   { id: 'sports', name: 'Comet GT', desc: 'Low, loud and very fast. Tiny trunk.', speed: 42, accel: 18, turn: 2.2, grip: 8.5, cap: 2, susp: .3, bounce: .15, step: .35, open: .35, mass: 2.4, price: 6000, lvl: 7, w: 2.1, l: 4.4, h: 1.3, wheel: .42, eng: [75, 'sawtooth'], seat: [-.42, .15, -.1] },
-  { id: 'monster', name: 'Mega Stomper', desc: 'Giant tyres, springy suspension, climbs anything.', speed: 26, accel: 11, turn: 1.8, grip: 6, cap: 4, susp: 1.4, bounce: .55, step: 1.3, open: .9, big: true, mass: 6, price: 9000, lvl: 9, w: 3.2, l: 4.6, h: 3.4, wheel: 1.05, eng: [36, 'sawtooth'], seat: [-.45, 1.85, .4] }
+  { id: 'monster', name: 'Mega Stomper', desc: 'Giant tyres, springy suspension, climbs anything.', speed: 26, accel: 11, turn: 1.8, grip: 6, cap: 4, susp: 1.4, bounce: .55, step: 1.3, open: .9, big: true, mass: 6, price: 9000, lvl: 9, w: 3.2, l: 4.6, h: 3.4, wheel: 1.05, eng: [36, 'sawtooth'], seat: [-.45, 1.85, .4] },
+  { id: 'roadster', name: 'Sunburst Roadster', desc: 'Open-top luxury cruiser. Wind in your hair, packages in your lap.', speed: 45, accel: 19, turn: 2.4, grip: 9, cap: 2, susp: .3, bounce: .12, step: .35, open: .5, mass: 2.2, price: 15000, lvl: 8, w: 2.0, l: 4.2, h: 1.2, wheel: .42, eng: [82, 'sawtooth'], seat: [-.4, .12, -.2], lux: 1 },
+  { id: 'phantom', name: 'Nightglide RS', desc: 'A stealthy coupe with a huge rear wing. Sticks to corners.', speed: 48, accel: 21, turn: 2.5, grip: 10, cap: 2, susp: .25, bounce: .1, step: .35, open: .3, mass: 2.4, price: 25000, lvl: 10, w: 2.1, l: 4.5, h: 1.2, wheel: .44, eng: [70, 'sawtooth'], seat: [-.42, .12, -.1], lux: 1 },
+  { id: 'hyper', name: 'Voltwing Hyper', desc: 'Wedge-shaped hypercar with glowing fins. Ridiculous acceleration.', speed: 51, accel: 25, turn: 2.5, grip: 10, cap: 2, susp: .22, bounce: .1, step: .3, open: .3, mass: 2.3, price: 40000, lvl: 12, w: 2.2, l: 4.6, h: 1.1, wheel: .44, eng: [110, 'square'], seat: [-.4, .08, .05], lux: 1 },
+  { id: 'aurum', name: 'Aurum Imperial', desc: 'Solid-gold-trimmed megacar. The fastest, flashiest ride in Bumbleton Bay.', speed: 54, accel: 27, turn: 2.6, grip: 11, cap: 3, susp: .22, bounce: .1, step: .35, open: .25, mass: 2.6, price: 75000, lvl: 15, w: 2.2, l: 4.8, h: 1.2, wheel: .46, eng: [62, 'sawtooth'], seat: [-.42, .12, -.1], lux: 1 }
 ];
 const VEH = Object.fromEntries(VEHICLES.map(v => [v.id, v]));
 
@@ -109,6 +113,8 @@ const ACHIEVEMENTS = [
   { id: 'rich', name: 'Tycoon', desc: 'Earn $25,000 in total.', icon: '💰' },
   { id: 'lvl10', name: 'Big Shot', desc: 'Reach level 10.', icon: '🎖' },
   { id: 'fleet', name: 'Fleet Owner', desc: 'Own 5 vehicles.', icon: '🚚' },
+  { id: 'baller', name: 'Big Spender', desc: 'Buy a luxury sports car.', icon: '🏎' },
+  { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
   { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
   { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },
   { id: 'ducks', name: 'Duck Whisperer', desc: 'Bonk 20 giant rubber ducks.', icon: '🦆' },

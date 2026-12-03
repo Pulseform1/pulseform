@@ -5,7 +5,7 @@ const vm = (c, o = {}) => { const k = c + JSON.stringify(o); return VMAT[k] || (
 const GLASS = () => vm(0x3c5a8a, { rough: .15 });
 function paintOf(def, paintId) {
   const p = COS[paintId];
-  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'] }[def.id];
+  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'], roadster: ['#ffb627', '#3a1f0b'], phantom: ['#1b1e2e', '#7cf0ff'], hyper: ['#2de0a5', '#0d1b2a'], aurum: ['#ffd24a', '#1a1a1a'] }[def.id];
   if (!p || !p.c1) return { c1: base[0], c2: base[1], pat: 0, metal: 0 };
   return { c1: p.c1, c2: p.c2, pat: p.pat || 0, metal: p.metal || 0 };
 }
@@ -95,6 +95,52 @@ function vehicleModel(def, paintId) {
       for (const s of [-1, 1]) { add(roundedBox(.45, .1, .1, .04, 1), lightM, s * .62, .85, 2.2); add(roundedBox(.45, .1, .06, .04, 1), tailM, s * .62, .85, -2.2); }
       wheel(.98, 1.4, .42, true, .35); wheel(-.98, 1.4, .42, true, .35); wheel(.98, -1.35, .44, false, .4); wheel(-.98, -1.35, .44, false, .4);
       slots.push(V3(-.4, .8, -1.7), V3(.4, .8, -1.7)); cargoVisible = false; break;
+    }
+    case 'roadster': case 'phantom': case 'hyper': case 'aurum': {
+      const id = def.id, L = def.l, W = def.w, glowM = vm(id === 'hyper' ? 0x6dfff0 : 0x7cf0ff, { emissive: id === 'hyper' ? 0x2de0c0 : 0x3ab8ff }), gold = vm(0xffcc33, { rough: .2, metal: .85 });
+      const accent = id === 'aurum' ? gold : trim;
+      // low body with a sculpted nose and tail
+      add(roundedBox(W, .5, L, .26, 2), paint, 0, .62, 0);
+      add(roundedBox(W * .92, .24, L * .3, .12, 2), paint, 0, .9, L * .28, 1, 1, 1, -.1);
+      add(roundedBox(W * .96, .3, L * .24, .12, 2), paint, 0, .92, -L * .33);
+      for (const s of [-1, 1]) add(roundedBox(.22, .3, L * .26, .1, 1), paint, s * (W / 2 - .02), .82, -L * .2);
+      if (id === 'roadster') {
+        add(roundedBox(1.6, .4, .08, .05, 1), GLASS(), 0, 1.08, .55, 1, 1, 1, -.55);
+        add(roundedBox(1.5, .22, 1.2, .1, 1), vm(0x5a2e14, { rough: .7 }), 0, .92, -.35);
+        for (const s of [-1, 1]) add(roundedBox(.5, .45, .14, .07, 1), vm(0x5a2e14, { rough: .7 }), s * .38, 1.12, -.85);
+        for (const s of [-1, 1]) add(sphereGeo(8), paint, s * .38, 1.08, -1.25, .3, .3, .45);
+      } else {
+        const cab = id === 'hyper' ? .32 : .38;
+        add(roundedBox(1.55, cab, 1.7, .16, 2), GLASS(), 0, .87 + cab / 2 + .02, -.15, 1, 1, 1, id === 'hyper' ? -.06 : 0);
+        add(roundedBox(1.6, .07, 1.2, .04, 1), paint, 0, .9 + cab + .02, -.3);
+      }
+      if (id === 'phantom' || id === 'aurum') {
+        add(roundedBox(W * .95, .07, .5, .03, 1), accent, 0, 1.45, -L / 2 + .25);
+        for (const s of [-1, 1]) add(BX, accent, s * .65, 1.2, -L / 2 + .3, .08, .48, .28);
+      }
+      if (id === 'hyper') {
+        for (const s of [-1, 1]) { add(roundedBox(.08, .55, 1.1, .04, 1), paint, s * .55, 1.18, -L / 2 + .7, 1, 1, 1, .25); add(BX, glowM, s * .555, 1.18, -L / 2 + .7, .1, .06, 1.0, .25); }
+        add(BX, glowM, 0, .55, L / 2 + .01, W * .8, .05, .03);
+        for (const s of [-1, 1]) add(BX, glowM, s * (W / 2 + .01), .5, 0, .02, .05, L * .8);
+      }
+      if (id === 'phantom') for (const s of [-1, 1]) add(BX, glowM, s * (W / 2 + .01), .45, 0, .02, .04, L * .75);
+      if (id === 'aurum') {
+        add(BX, gold, 0, .92, 0, .35, .02, L * .95);
+        for (const s of [-1, 1]) add(BX, gold, s * (W / 2 + .01), .62, 0, .02, .08, L * .9);
+        add(roundedBox(.9, .22, .06, .05, 1), gold, 0, .6, L / 2 + .01);
+        add(sphereGeo(10), gold, 0, 1.02, L / 2 - .25, .12, .12, .12);
+      }
+      decals(W, .5, L, .62);
+      for (const s of [-1, 1]) {
+        add(roundedBox(.5, .08, .08, .04, 1), lightM, s * (W / 2 - .35), .78, L / 2 + .01);
+        add(roundedBox(.55, .08, .05, .04, 1), tailM, s * (W / 2 - .35), .8, -L / 2 - .01);
+        add(cylGeo(10), chrome, s * .3, .45, -L / 2 - .05, .08, .12, .08, Math.PI / 2);
+      }
+      const r = def.wheel, fz = L / 2 - .85, rz = -L / 2 + .9;
+      wheel(W / 2 - .1, fz, r, true, .36); wheel(-W / 2 + .1, fz, r, true, .36); wheel(W / 2 - .1, rz, r + .02, false, .44); wheel(-W / 2 + .1, rz, r + .02, false, .44);
+      if (id === 'aurum') for (const wh of wheels) for (const c of wh.spin.children) if (c.material === chrome) c.material = gold;
+      slots.push(V3(-.4, .8, -L / 2 + .5), V3(.4, .8, -L / 2 + .5)); if (def.cap > 2) slots.push(V3(0, .8, L / 2 - .5));
+      cargoVisible = false; break;
     }
     case 'monster': {
       add(roundedBox(2.4, .9, 4.4, .35, 2), paint, 0, 2.35, 0); add(roundedBox(2.2, 1.0, 1.7, .4, 2), paint, 0, 3.15, .45);

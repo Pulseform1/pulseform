@@ -53,10 +53,10 @@ const SCREENS = {
   mp: () => NET.screen(),
   garage(o) {
     const sel = UI.tab.veh || S.veh, d = VEH[sel], owned = S.own.veh.includes(sel), L = lvl();
-    const cards = VEHICLES.map(v => { const own = S.own.veh.includes(v.id), lock = v.lvl > L; return `<button class="card ${v.id === sel ? 'sel' : ''} ${lock ? 'locked' : ''}" data-act="vsel" data-v="${v.id}">${S.veh === v.id ? '<span class="tag">IN USE</span>' : ''}<h3>${v.name}</h3><span>${own ? 'Owned' : lock ? `🔒 Level ${v.lvl}` : `<span class="price">${money(v.price)}</span>`}</span></button>`; }).join('');
+    const cards = VEHICLES.map(v => { const own = S.own.veh.includes(v.id), lock = v.lvl > L; return `<button class="card ${v.id === sel ? 'sel' : ''} ${lock ? 'locked' : ''}" data-act="vsel" data-v="${v.id}">${S.veh === v.id ? '<span class="tag">IN USE</span>' : ''}${v.lux ? '<span class="tag lux">LUXURY</span>' : ''}<h3>${v.name}</h3><span>${own ? 'Owned' : lock ? `🔒 Level ${v.lvl}` : `<span class="price">${money(v.price)}</span>`}</span></button>`; }).join('');
     const paints = COSMETICS.filter(c => c.t === 'paint').map(p => { const own = S.own.cos.includes(p.id), on = (S.paint[sel] || 'p_factory') === p.id; const c = p.c1 || paintOf(d, null).c1; return `<button class="${on ? 'on' : ''}" title="${p.name}${own ? '' : ' (buy in the Shop)'}" data-act="paint" data-p="${p.id}" style="background:${c};${own ? '' : 'opacity:.35'}"></button>`; }).join('');
     const body = `<div class="grid">${cards}</div><div class="note" style="margin-top:12px"><b>${d.name}</b>: ${d.desc}</div>
-      ${statBar('Top speed', d.speed / 42)}${statBar('Acceleration', d.accel / 18)}${statBar('Handling', d.turn / 3.1)}${statBar('Storage', (d.cap + up('rack')) / 12)}${statBar('Suspension', d.susp / 1.4)}
+      ${statBar('Top speed', d.speed / 54)}${statBar('Acceleration', d.accel / 27)}${statBar('Handling', d.turn / 3.1)}${statBar('Storage', (d.cap + up('rack')) / 12)}${statBar('Suspension', d.susp / 1.4)}
       <div class="row" style="margin-top:6px;font-size:14px">Carries ${d.cap + up('rack')} slots${d.big ? ' · fits furniture' : ''} · ${d.open >= 1 ? 'open cargo (spills!)' : d.open < .3 ? 'enclosed cargo' : 'semi-open cargo'}</div>
       <h3 style="margin:12px 0 6px">Paint</h3><div class="color-row">${paints}</div>`;
     const foot = owned ? (S.veh === sel ? `<button class="btn ghost" data-act="back">Done</button>` : `<button class="btn teal" data-act="vuse" data-v="${sel}">${o.inGame ? 'Swap to this vehicle' : 'Use this vehicle'}</button>`) : d.lvl > L ? `<button class="btn" disabled>Reach level ${d.lvl}</button>` : `<button class="btn" data-act="vbuy" data-v="${sel}" ${S.m < d.price ? 'disabled' : ''}>Buy for ${money(d.price)}</button>`;
@@ -163,7 +163,7 @@ const ACT = {
   menu: () => { endGame(false); },
   take: d => { const j = (NET.active ? NET.boardJobs() : G.board).find(x => x.id === +d.j); if (j && acceptJob(j)) { if (!NET.active) renderScreen(); toast(`Job taken: ${PKG[j.type].name} to ${j.dest.place}. It's on the loading pad!`, 'good', PKG[j.type].icon); } },
   vsel: d => { UI.tab.veh = d.v; renderScreen(); previewVehicle(d.v); },
-  vbuy: d => { const v = VEH[d.v]; if (S.m >= v.price && !S.own.veh.includes(v.id) && v.lvl <= lvl()) { S.m -= v.price; S.own.veh.push(v.id); sfx('coin'); toast(`You bought the ${v.name}!`, 'good', '🚚'); if (S.own.veh.length >= 5) achieve('fleet'); saveNow(); renderScreen(); } },
+  vbuy: d => { const v = VEH[d.v]; if (S.m >= v.price && !S.own.veh.includes(v.id) && v.lvl <= lvl()) { S.m -= v.price; S.own.veh.push(v.id); sfx('coin'); toast(`You bought the ${v.name}!`, 'good', '🚚'); if (S.own.veh.length >= 5) achieve('fleet'); if (v.lux) achieve('baller'); if (VEHICLES.every(x => !x.lux || S.own.veh.includes(x.id))) achieve('supercars'); saveNow(); renderScreen(); } },
   vuse: d => { S.veh = d.v; saveNow(); if (G.playing) { swapVehicle(d.v); closeScreen(); } else { renderScreen(); previewVehicle(d.v); } },
   paint: d => { const sel = UI.tab.veh || S.veh; if (!S.own.cos.includes(d.p)) { toast('Buy this paint in the Shop first.', '', '🎨'); return; } S.paint[sel] = d.p; saveNow(); renderScreen(); previewVehicle(sel); if (G.playing && G.myVehicle && G.myVehicle.def.id === sel) swapVehicle(sel, true); },
   ctab: d => { UI.tab.char = d.t; renderScreen(); },

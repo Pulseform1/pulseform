@@ -95,6 +95,7 @@ input, select { font-family: inherit; }
 .card .sw { height: 56px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; }
 .card .price { font-weight: 700; color: var(--orange2); }
 .card .tag { position: absolute; top: 8px; right: 8px; background: var(--teal); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.card .tag.lux { top: auto; bottom: 8px; background: linear-gradient(90deg,#ffcc33,#ff8a1f); color: #1d2347; }
 .mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
 .mode { border-radius: 22px; padding: 16px; color: #fff; text-align: left; box-shadow: 0 6px 0 rgba(0,0,0,.18); min-height: 150px; display: flex; flex-direction: column; gap: 6px; transition: transform .1s; }
 .mode:hover { transform: translateY(-3px) rotate(-.5deg); }
@@ -425,7 +426,11 @@ const VEHICLES = [
   { id: 'pickup', name: 'Buckaroo Pickup', desc: 'Big open bed. Fast. Packages love to fly out.', speed: 27, accel: 10, turn: 1.9, grip: 6.5, cap: 5, susp: .75, bounce: .3, step: .6, open: 1.1, big: true, mass: 3.2, price: 1500, lvl: 3, w: 2.2, l: 4.8, h: 2, wheel: .5, eng: [48, 'sawtooth'], seat: [-.45, .55, .65] },
   { id: 'truck', name: 'Boxy Hauler', desc: 'A mini delivery truck with a huge box. Heavy steering.', speed: 21, accel: 6.5, turn: 1.45, grip: 7, cap: 10, susp: .45, bounce: .15, step: .6, open: .12, big: true, mass: 5, price: 3000, lvl: 5, w: 2.5, l: 5.8, h: 3.1, wheel: .55, eng: [40, 'sawtooth'], seat: [-.5, .95, 1.9] },
   { id: 'sports', name: 'Comet GT', desc: 'Low, loud and very fast. Tiny trunk.', speed: 42, accel: 18, turn: 2.2, grip: 8.5, cap: 2, susp: .3, bounce: .15, step: .35, open: .35, mass: 2.4, price: 6000, lvl: 7, w: 2.1, l: 4.4, h: 1.3, wheel: .42, eng: [75, 'sawtooth'], seat: [-.42, .15, -.1] },
-  { id: 'monster', name: 'Mega Stomper', desc: 'Giant tyres, springy suspension, climbs anything.', speed: 26, accel: 11, turn: 1.8, grip: 6, cap: 4, susp: 1.4, bounce: .55, step: 1.3, open: .9, big: true, mass: 6, price: 9000, lvl: 9, w: 3.2, l: 4.6, h: 3.4, wheel: 1.05, eng: [36, 'sawtooth'], seat: [-.45, 1.85, .4] }
+  { id: 'monster', name: 'Mega Stomper', desc: 'Giant tyres, springy suspension, climbs anything.', speed: 26, accel: 11, turn: 1.8, grip: 6, cap: 4, susp: 1.4, bounce: .55, step: 1.3, open: .9, big: true, mass: 6, price: 9000, lvl: 9, w: 3.2, l: 4.6, h: 3.4, wheel: 1.05, eng: [36, 'sawtooth'], seat: [-.45, 1.85, .4] },
+  { id: 'roadster', name: 'Sunburst Roadster', desc: 'Open-top luxury cruiser. Wind in your hair, packages in your lap.', speed: 45, accel: 19, turn: 2.4, grip: 9, cap: 2, susp: .3, bounce: .12, step: .35, open: .5, mass: 2.2, price: 15000, lvl: 8, w: 2.0, l: 4.2, h: 1.2, wheel: .42, eng: [82, 'sawtooth'], seat: [-.4, .12, -.2], lux: 1 },
+  { id: 'phantom', name: 'Nightglide RS', desc: 'A stealthy coupe with a huge rear wing. Sticks to corners.', speed: 48, accel: 21, turn: 2.5, grip: 10, cap: 2, susp: .25, bounce: .1, step: .35, open: .3, mass: 2.4, price: 25000, lvl: 10, w: 2.1, l: 4.5, h: 1.2, wheel: .44, eng: [70, 'sawtooth'], seat: [-.42, .12, -.1], lux: 1 },
+  { id: 'hyper', name: 'Voltwing Hyper', desc: 'Wedge-shaped hypercar with glowing fins. Ridiculous acceleration.', speed: 51, accel: 25, turn: 2.5, grip: 10, cap: 2, susp: .22, bounce: .1, step: .3, open: .3, mass: 2.3, price: 40000, lvl: 12, w: 2.2, l: 4.6, h: 1.1, wheel: .44, eng: [110, 'square'], seat: [-.4, .08, .05], lux: 1 },
+  { id: 'aurum', name: 'Aurum Imperial', desc: 'Solid-gold-trimmed megacar. The fastest, flashiest ride in Bumbleton Bay.', speed: 54, accel: 27, turn: 2.6, grip: 11, cap: 3, susp: .22, bounce: .1, step: .35, open: .25, mass: 2.6, price: 75000, lvl: 15, w: 2.2, l: 4.8, h: 1.2, wheel: .46, eng: [62, 'sawtooth'], seat: [-.42, .12, -.1], lux: 1 }
 ];
 const VEH = Object.fromEntries(VEHICLES.map(v => [v.id, v]));
 
@@ -524,6 +529,8 @@ const ACHIEVEMENTS = [
   { id: 'rich', name: 'Tycoon', desc: 'Earn $25,000 in total.', icon: '💰' },
   { id: 'lvl10', name: 'Big Shot', desc: 'Reach level 10.', icon: '🎖' },
   { id: 'fleet', name: 'Fleet Owner', desc: 'Own 5 vehicles.', icon: '🚚' },
+  { id: 'baller', name: 'Big Spender', desc: 'Buy a luxury sports car.', icon: '🏎' },
+  { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
   { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
   { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },
   { id: 'ducks', name: 'Duck Whisperer', desc: 'Bonk 20 giant rubber ducks.', icon: '🦆' },
@@ -2243,7 +2250,7 @@ const vm = (c, o = {}) => { const k = c + JSON.stringify(o); return VMAT[k] || (
 const GLASS = () => vm(0x3c5a8a, { rough: .15 });
 function paintOf(def, paintId) {
   const p = COS[paintId];
-  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'] }[def.id];
+  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'], roadster: ['#ffb627', '#3a1f0b'], phantom: ['#1b1e2e', '#7cf0ff'], hyper: ['#2de0a5', '#0d1b2a'], aurum: ['#ffd24a', '#1a1a1a'] }[def.id];
   if (!p || !p.c1) return { c1: base[0], c2: base[1], pat: 0, metal: 0 };
   return { c1: p.c1, c2: p.c2, pat: p.pat || 0, metal: p.metal || 0 };
 }
@@ -2333,6 +2340,52 @@ function vehicleModel(def, paintId) {
       for (const s of [-1, 1]) { add(roundedBox(.45, .1, .1, .04, 1), lightM, s * .62, .85, 2.2); add(roundedBox(.45, .1, .06, .04, 1), tailM, s * .62, .85, -2.2); }
       wheel(.98, 1.4, .42, true, .35); wheel(-.98, 1.4, .42, true, .35); wheel(.98, -1.35, .44, false, .4); wheel(-.98, -1.35, .44, false, .4);
       slots.push(V3(-.4, .8, -1.7), V3(.4, .8, -1.7)); cargoVisible = false; break;
+    }
+    case 'roadster': case 'phantom': case 'hyper': case 'aurum': {
+      const id = def.id, L = def.l, W = def.w, glowM = vm(id === 'hyper' ? 0x6dfff0 : 0x7cf0ff, { emissive: id === 'hyper' ? 0x2de0c0 : 0x3ab8ff }), gold = vm(0xffcc33, { rough: .2, metal: .85 });
+      const accent = id === 'aurum' ? gold : trim;
+      // low body with a sculpted nose and tail
+      add(roundedBox(W, .5, L, .26, 2), paint, 0, .62, 0);
+      add(roundedBox(W * .92, .24, L * .3, .12, 2), paint, 0, .9, L * .28, 1, 1, 1, -.1);
+      add(roundedBox(W * .96, .3, L * .24, .12, 2), paint, 0, .92, -L * .33);
+      for (const s of [-1, 1]) add(roundedBox(.22, .3, L * .26, .1, 1), paint, s * (W / 2 - .02), .82, -L * .2);
+      if (id === 'roadster') {
+        add(roundedBox(1.6, .4, .08, .05, 1), GLASS(), 0, 1.08, .55, 1, 1, 1, -.55);
+        add(roundedBox(1.5, .22, 1.2, .1, 1), vm(0x5a2e14, { rough: .7 }), 0, .92, -.35);
+        for (const s of [-1, 1]) add(roundedBox(.5, .45, .14, .07, 1), vm(0x5a2e14, { rough: .7 }), s * .38, 1.12, -.85);
+        for (const s of [-1, 1]) add(sphereGeo(8), paint, s * .38, 1.08, -1.25, .3, .3, .45);
+      } else {
+        const cab = id === 'hyper' ? .32 : .38;
+        add(roundedBox(1.55, cab, 1.7, .16, 2), GLASS(), 0, .87 + cab / 2 + .02, -.15, 1, 1, 1, id === 'hyper' ? -.06 : 0);
+        add(roundedBox(1.6, .07, 1.2, .04, 1), paint, 0, .9 + cab + .02, -.3);
+      }
+      if (id === 'phantom' || id === 'aurum') {
+        add(roundedBox(W * .95, .07, .5, .03, 1), accent, 0, 1.45, -L / 2 + .25);
+        for (const s of [-1, 1]) add(BX, accent, s * .65, 1.2, -L / 2 + .3, .08, .48, .28);
+      }
+      if (id === 'hyper') {
+        for (const s of [-1, 1]) { add(roundedBox(.08, .55, 1.1, .04, 1), paint, s * .55, 1.18, -L / 2 + .7, 1, 1, 1, .25); add(BX, glowM, s * .555, 1.18, -L / 2 + .7, .1, .06, 1.0, .25); }
+        add(BX, glowM, 0, .55, L / 2 + .01, W * .8, .05, .03);
+        for (const s of [-1, 1]) add(BX, glowM, s * (W / 2 + .01), .5, 0, .02, .05, L * .8);
+      }
+      if (id === 'phantom') for (const s of [-1, 1]) add(BX, glowM, s * (W / 2 + .01), .45, 0, .02, .04, L * .75);
+      if (id === 'aurum') {
+        add(BX, gold, 0, .92, 0, .35, .02, L * .95);
+        for (const s of [-1, 1]) add(BX, gold, s * (W / 2 + .01), .62, 0, .02, .08, L * .9);
+        add(roundedBox(.9, .22, .06, .05, 1), gold, 0, .6, L / 2 + .01);
+        add(sphereGeo(10), gold, 0, 1.02, L / 2 - .25, .12, .12, .12);
+      }
+      decals(W, .5, L, .62);
+      for (const s of [-1, 1]) {
+        add(roundedBox(.5, .08, .08, .04, 1), lightM, s * (W / 2 - .35), .78, L / 2 + .01);
+        add(roundedBox(.55, .08, .05, .04, 1), tailM, s * (W / 2 - .35), .8, -L / 2 - .01);
+        add(cylGeo(10), chrome, s * .3, .45, -L / 2 - .05, .08, .12, .08, Math.PI / 2);
+      }
+      const r = def.wheel, fz = L / 2 - .85, rz = -L / 2 + .9;
+      wheel(W / 2 - .1, fz, r, true, .36); wheel(-W / 2 + .1, fz, r, true, .36); wheel(W / 2 - .1, rz, r + .02, false, .44); wheel(-W / 2 + .1, rz, r + .02, false, .44);
+      if (id === 'aurum') for (const wh of wheels) for (const c of wh.spin.children) if (c.material === chrome) c.material = gold;
+      slots.push(V3(-.4, .8, -L / 2 + .5), V3(.4, .8, -L / 2 + .5)); if (def.cap > 2) slots.push(V3(0, .8, L / 2 - .5));
+      cargoVisible = false; break;
     }
     case 'monster': {
       add(roundedBox(2.4, .9, 4.4, .35, 2), paint, 0, 2.35, 0); add(roundedBox(2.2, 1.0, 1.7, .4, 2), paint, 0, 3.15, .45);
@@ -3971,10 +4024,10 @@ const SCREENS = {
   mp: () => NET.screen(),
   garage(o) {
     const sel = UI.tab.veh || S.veh, d = VEH[sel], owned = S.own.veh.includes(sel), L = lvl();
-    const cards = VEHICLES.map(v => { const own = S.own.veh.includes(v.id), lock = v.lvl > L; return `<button class="card ${v.id === sel ? 'sel' : ''} ${lock ? 'locked' : ''}" data-act="vsel" data-v="${v.id}">${S.veh === v.id ? '<span class="tag">IN USE</span>' : ''}<h3>${v.name}</h3><span>${own ? 'Owned' : lock ? `🔒 Level ${v.lvl}` : `<span class="price">${money(v.price)}</span>`}</span></button>`; }).join('');
+    const cards = VEHICLES.map(v => { const own = S.own.veh.includes(v.id), lock = v.lvl > L; return `<button class="card ${v.id === sel ? 'sel' : ''} ${lock ? 'locked' : ''}" data-act="vsel" data-v="${v.id}">${S.veh === v.id ? '<span class="tag">IN USE</span>' : ''}${v.lux ? '<span class="tag lux">LUXURY</span>' : ''}<h3>${v.name}</h3><span>${own ? 'Owned' : lock ? `🔒 Level ${v.lvl}` : `<span class="price">${money(v.price)}</span>`}</span></button>`; }).join('');
     const paints = COSMETICS.filter(c => c.t === 'paint').map(p => { const own = S.own.cos.includes(p.id), on = (S.paint[sel] || 'p_factory') === p.id; const c = p.c1 || paintOf(d, null).c1; return `<button class="${on ? 'on' : ''}" title="${p.name}${own ? '' : ' (buy in the Shop)'}" data-act="paint" data-p="${p.id}" style="background:${c};${own ? '' : 'opacity:.35'}"></button>`; }).join('');
     const body = `<div class="grid">${cards}</div><div class="note" style="margin-top:12px"><b>${d.name}</b>: ${d.desc}</div>
-      ${statBar('Top speed', d.speed / 42)}${statBar('Acceleration', d.accel / 18)}${statBar('Handling', d.turn / 3.1)}${statBar('Storage', (d.cap + up('rack')) / 12)}${statBar('Suspension', d.susp / 1.4)}
+      ${statBar('Top speed', d.speed / 54)}${statBar('Acceleration', d.accel / 27)}${statBar('Handling', d.turn / 3.1)}${statBar('Storage', (d.cap + up('rack')) / 12)}${statBar('Suspension', d.susp / 1.4)}
       <div class="row" style="margin-top:6px;font-size:14px">Carries ${d.cap + up('rack')} slots${d.big ? ' · fits furniture' : ''} · ${d.open >= 1 ? 'open cargo (spills!)' : d.open < .3 ? 'enclosed cargo' : 'semi-open cargo'}</div>
       <h3 style="margin:12px 0 6px">Paint</h3><div class="color-row">${paints}</div>`;
     const foot = owned ? (S.veh === sel ? `<button class="btn ghost" data-act="back">Done</button>` : `<button class="btn teal" data-act="vuse" data-v="${sel}">${o.inGame ? 'Swap to this vehicle' : 'Use this vehicle'}</button>`) : d.lvl > L ? `<button class="btn" disabled>Reach level ${d.lvl}</button>` : `<button class="btn" data-act="vbuy" data-v="${sel}" ${S.m < d.price ? 'disabled' : ''}>Buy for ${money(d.price)}</button>`;
@@ -4081,7 +4134,7 @@ const ACT = {
   menu: () => { endGame(false); },
   take: d => { const j = (NET.active ? NET.boardJobs() : G.board).find(x => x.id === +d.j); if (j && acceptJob(j)) { if (!NET.active) renderScreen(); toast(`Job taken: ${PKG[j.type].name} to ${j.dest.place}. It's on the loading pad!`, 'good', PKG[j.type].icon); } },
   vsel: d => { UI.tab.veh = d.v; renderScreen(); previewVehicle(d.v); },
-  vbuy: d => { const v = VEH[d.v]; if (S.m >= v.price && !S.own.veh.includes(v.id) && v.lvl <= lvl()) { S.m -= v.price; S.own.veh.push(v.id); sfx('coin'); toast(`You bought the ${v.name}!`, 'good', '🚚'); if (S.own.veh.length >= 5) achieve('fleet'); saveNow(); renderScreen(); } },
+  vbuy: d => { const v = VEH[d.v]; if (S.m >= v.price && !S.own.veh.includes(v.id) && v.lvl <= lvl()) { S.m -= v.price; S.own.veh.push(v.id); sfx('coin'); toast(`You bought the ${v.name}!`, 'good', '🚚'); if (S.own.veh.length >= 5) achieve('fleet'); if (v.lux) achieve('baller'); if (VEHICLES.every(x => !x.lux || S.own.veh.includes(x.id))) achieve('supercars'); saveNow(); renderScreen(); } },
   vuse: d => { S.veh = d.v; saveNow(); if (G.playing) { swapVehicle(d.v); closeScreen(); } else { renderScreen(); previewVehicle(d.v); } },
   paint: d => { const sel = UI.tab.veh || S.veh; if (!S.own.cos.includes(d.p)) { toast('Buy this paint in the Shop first.', '', '🎨'); return; } S.paint[sel] = d.p; saveNow(); renderScreen(); previewVehicle(sel); if (G.playing && G.myVehicle && G.myVehicle.def.id === sel) swapVehicle(sel, true); },
   ctab: d => { UI.tab.char = d.t; renderScreen(); },
