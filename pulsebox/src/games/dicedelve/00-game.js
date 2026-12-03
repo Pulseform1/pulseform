@@ -20,6 +20,7 @@ const GAME = {
     'Your weapons are dice. Swords slash, flames burn, frost chills, bolts shock through armour, drops poison.',
     'Tap dice to lock the good ones, REROLL the rest, then ATTACK. Every monster shows what it will do next.',
     'Hit a WEAK spot to knock a monster DOWN and get ONE MORE roll. Knock them all down for an ALL-IN RUSH.',
+    'Your dice are d20s: a natural 20 doubles that die. Elites and bosses give relics that last the trip.',
     'At the stairs, go deeper or head home to bank your gold. Sleep at the inn, forge better dice, buy armour.',
   ],
   skins: [{ name: 'Classic', price: 0 }],

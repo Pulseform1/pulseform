@@ -3,7 +3,7 @@
   const mc = e => ({ x: e.x, y: e.y - mh(e) * .5 }), hand = () => ({ x: HX + hxOff + 64, y: HY - 118 });
   function launch(k, e) {
     if (!e) return; const c = mc(e), h = hand();
-    castC = FT[k].c; if (k === 'atk') { hxGoal = e.x - 150 * e.sz - HX; heroAct('slash', .42); later(.3, () => { hxGoal = 0; }); K.sfx(300, .08, 'sawtooth', .05, 500); return; }
+    castC = FT[k].c; if (k === 'atk') { hxGoal = e.x - (e.boss ? 300 : 150 * e.sz) - HX; heroAct('slash', .42); later(.3, () => { hxGoal = 0; }); K.sfx(300, .08, 'sawtooth', .05, 500); return; }
     heroAct(k === 'prc' ? 'raise' : 'cast', .45);
     if (k === 'fire') { K.sfx(180, .3, 'sawtooth', .05, 300); orb({ k: 'ball', x0: h.x, y0: h.y, x1: c.x, y1: c.y, d: FLY.fire, arc: 30, r: 4, c: '#ff9a2a', c2: '#fff6a8', trail: (x, y) => { for (let i = 0; i < 2; i++) part({ x: x + (R() - .5) * 12, y: y + (R() - .5) * 12, vx: -60 + R() * 40, vy: -40 - R() * 60, k: 'flame', max: .3 + R() * .2, s: R() < .5 ? 2 : 1, g: -80 }); } }); }
     else if (k === 'frost') { K.sfx(1400, .2, 'triangle', .04, -900); orb({ k: 'lance', x0: h.x, y0: h.y, x1: c.x, y1: c.y, d: FLY.frost, trail: (x, y) => { if (R() < .7) part({ x, y, vx: (R() - .5) * 60, vy: (R() - .5) * 60, c: pick(['#ffffff', FT.frost.c, '#5ac8ff']), max: .35, k: R() < .3 ? 'shard' : 'sq', g: 30 }); } }); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; part({ x: c.x + Math.cos(a) * 90, y: c.y + Math.sin(a) * 70, vx: -Math.cos(a) * 280, vy: -Math.sin(a) * 220, c: FT.frost.c, k: 'shard', max: .3, g: 0 }); } }
@@ -39,6 +39,30 @@
   function fxDeath(e) { const c = mc(e); for (let i = 0; i < 40 * e.sz; i++) part({ x: c.x + (R() - .5) * 90 * e.sz, y: c.y + (R() - .5) * 100 * e.sz, vx: (R() - .5) * 260, vy: -100 - R() * 260, k: 'sq', s: R() < .3 ? 2 : 1, c: pick([e.c, shade(e.c, -.4), shade(e.c, .4), '#ffffff']), max: .9, g: 500, drag: 1 }); part({ x: c.x, y: c.y, k: 'ring', r0: 3, r1: 15 * e.sz, c: shade(e.c, .4), max: .28 }); }
   // the rush: every die drops out of the sky onto the fallen, bursting in its own colour
   function fxRush() { const L = alive(); if (!L.length) return; C.dice.forEach((c, i) => { const e = L[i % L.length], m = mc(e), col = FT[dieEl(c.d)] ? FT[dieEl(c.d)].c : '#ffd23f'; later(i * .14, () => orb({ k: 'die', x0: m.x - 260 + R() * 120, y0: K.view.y0 - 40, x1: m.x + (R() - .5) * 60, y1: m.y + (R() - .5) * 40, d: .32, c: col, trail: (x, y) => part({ x, y, c: col, k: 'sq', max: .25, g: 0 }), hit: () => { fxBoom(m.x + (R() - .5) * 50, m.y + (R() - .5) * 40, ['#ffffff', col, shade(col, -.3), '#ffd23f'], .9); K.sfx(120 + i * 30, .12, 'square', .07, -60); K.shake(5); } })); }); }
+  let IMP = null;
+  const punch = (e, d = .075) => { IMP = { e, t, d }; };
+  function drawImpact(g) { if (!IMP || t - IMP.t > IMP.d) return; const v = K.view; g.fillStyle = 'rgba(0,0,0,.88)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, 560 - v.y0); g.imageSmoothingEnabled = false;
+    const sil = (spr, wx, wy, ax, ay) => g.drawImage(spr, (Math.round(wx / U) - ax) * U, (Math.round(wy / U) - ay) * U, spr.width * U, spr.height * U);
+    if (IMP.e && !IMP.e.dead) { const s2 = monSprite(IMP.e, true); sil(s2, IMP.e.x, IMP.e.y, s2.width / 2, s2.height - 3); } sil(heroSprite(heroPose(), true), HX + hxOff, HY, 38, 66);
+    g.fillStyle = '#ffffff'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + IMP.t, cx2 = IMP.e ? IMP.e.x : 640, cy2 = IMP.e ? mc(IMP.e).y : 300; g.save(); g.translate(cx2, cy2); g.rotate(a); g.fillRect(140, -2, 500, 4); g.restore(); } }
+  // light bursting out of a hit
+  const rays = (x, y, c, r1 = 40, n = 10, max = .5) => part({ x, y, k: 'ray', c, c2: '#ffffff', r1, n, a0: R() * TAU, max });
+  // a shockwave running out along the floor
+  const quake = (x, y, c, r1 = 70) => { part({ x, y, k: 'gring', r0: 4, r1, c, max: .5 }); part({ x, y, k: 'gring', r0: 2, r1: r1 * .6, c: '#ffffff', max: .35 }); for (let i = 0; i < 14; i++) { const s = R() < .5 ? -1 : 1; part({ x: x + s * R() * 120, y: y - 4, vx: s * (80 + R() * 200), vy: -80 - R() * 160, c: pick(['#8a8098', '#5a5068', c]), k: 'sq', s: 2, max: .6, g: 600, drag: 1 }); } };
+  // each boss hits in its own way
+  function bossAttackFx(e) { const c = mc(e), hx = HX + hxOff, hy = HY - 90;
+    if (e.k === 'boneking') { part({ x: hx + 10, y: hy, k: 'arc', r: 34, a0: -2.8, sw: 3.2, c: '#b83af0', max: .3, th: 7 }); part({ x: hx + 4, y: hy + 6, k: 'arc', r: 26, a0: -2.6, sw: 2.8, c: '#f0b0ff', max: .26, th: 4 }); burst(hx, hy, ['#efe6d0', '#b83af0', '#ffffff'], 18, 500, { k: 'ln', g: 0, max: .3 }); }
+    else if (e.k === 'mother') { for (let i = 0; i < 26; i++) part({ x: c.x - 200, y: c.y - 30 + (R() - .5) * 60, vx: -(500 + R() * 400), vy: (R() - .5) * 160, c: pick(['#5affd0', '#3ab88a', '#c8fff0', '#1a6a4a']), k: 'sq', s: 2 + (R() < .3 ? 1 : 0), max: .55, g: 0, drag: 1.5 }); later(.25, () => burst(hx, hy, ['#5affd0', '#3ab88a'], 20, 260, { g: -20, s: 2, max: .8 })); }
+    else if (e.k === 'golem') { quake(e.x - 200, e.y - 4, '#ff6a2a', 110); later(.12, () => { quake(hx, HY - 4, '#ff6a2a', 60); for (let i = 0; i < 16; i++) part({ x: hx + (R() - .5) * 90, y: HY - 6, vx: (R() - .5) * 80, vy: -300 - R() * 300, k: 'flame', s: 2, max: .6, g: 600 }); }); K.shake(12); }
+    else if (e.k === 'wyrm') { for (let i = 0; i < 30; i++) later(i * .008, () => part({ x: c.x - 300, y: c.y - 110, vx: -(700 + R() * 300), vy: 60 + (R() - .5) * 220, c: pick(['#ffffff', '#9ad8ff', '#7affff']), k: R() < .4 ? 'shard' : 'sq', s: 2, max: .55, g: 0 })); later(.3, () => { rays(hx, hy, '#9ad8ff', 30, 8, .4); fxFreeze(); }); }
+    else if (e.k === 'crown') { part({ x: hx, y: hy, x0: c.x - 10, y0: c.y - 160, k: 'beam', c: '#b07aff', th: 7, max: .35 }); rays(hx, hy, '#b07aff', 36, 12, .45); burst(hx, hy, ['#b07aff', '#ffffff', '#3a1460'], 20, 420, { k: 'star', g: 0, max: .4 }); }
+  }
+  // a boss's death: bursts all over it, then a white blast, rays and a long shake
+  function bossDeath(e) { const c = mc(e), hh = mh(e); for (let i = 0; i < 12; i++) later(i * .1, () => { fxBoom(c.x + (R() - .5) * 220, c.y + (R() - .5) * hh * .8, ['#ffffff', BAURA[e.k] || '#ffd23f', '#ffd23f', '#ff6a2a'], 1.1); K.shake(8); K.sfx(80 + i * 15, .2, 'sawtooth', .07, -40); });
+    later(1.25, () => { K.flash('#ffffff', .9); K.shake(18); punch(null, .1); rays(c.x, c.y, BAURA[e.k] || '#ffd23f', 110, 16, 1.2); rays(c.x, c.y, '#ffffff', 70, 8, .9); quake(c.x, e.y - 4, BAURA[e.k] || '#ffd23f', 160); for (let i = 0; i < 60; i++) part({ x: c.x + (R() - .5) * 160, y: c.y + (R() - .5) * 200, vx: (R() - .5) * 700, vy: -200 - R() * 500, k: 'sq', s: 2, c: pick([e.c, shade(e.c, -.4), '#ffffff', BAURA[e.k] || '#fff']), max: 1.4, g: 700, drag: .6 }); K.noise(.8, .15, 200); }); }
+  // the entrance: the floor shakes, dust rises, lightning shows its shape
+  function bossEnter(e) { for (let i = 0; i < 8; i++) later(i * .18, () => { K.shake(4 + i); part({ x: e.x + (R() - .5) * 300, y: e.y - 4, vx: 0, vy: -40, k: 'gring', r0: 2, r1: 30, c: '#8a8098', max: .5 }); });
+    later(1.5, () => { K.flash('#ffffff', .6); punch(e, .1); quake(e.x, e.y - 4, BAURA[e.k] || '#ffffff', 150); rays(mc(e).x, mc(e).y, BAURA[e.k] || '#ffffff', 90, 14, .8); K.sfx(55, 1, 'sawtooth', .12, -20); }); }
   /* ---------- pops, banners, cut-ins and the wipe ---------- */
   function pop(x, y, s, c = '#fff', size = 24, o = {}) { if (o.burst) for (const q of POPS) if (q.o.burst && q.t < .5 && Math.abs(q.x - x) < 240 && Math.abs(q.y - y) < 70) y = q.y - 74; POPS.push({ x, y, s, c, size, t: 0, o, life: o.life || (o.burst ? 1.15 : o.dmg ? .9 : 1.05) }); if (POPS.length > 30) POPS.shift(); }
   const banner = (s, c) => { BAN = { s, c, t: 0 }; };
