@@ -124,7 +124,8 @@ export async function makeShots(renderer, tl) {
 
   // ------------------------------------------------------------------ the film moment at which match time x is shown (first shot that shows it)
   const showAt = (x, onlyIn = null) => { for (const s of tl.shots) { if (onlyIn && !onlyIn.includes(s.id)) continue; const f = clock.M[s.id]; if (!f) continue; if (f(0, s) <= x && f(s.dur, s) >= x) return clock.tWhen(s.id, x); } return null; };
-  const OUTS = names.map((n, i) => ({ n, i, t: S.outT[i] })).filter((o) => isFinite(o.t)).map((o) => ({ ...o, ft: showAt(o.t) })).filter((o) => o.ft !== null);
+  const OUTS = names.map((n, i) => ({ n, i, t: S.outT[i] })).filter((o) => isFinite(o.t)).map((o) => ({ ...o, ft: showAt(o.t) })).filter((o) => o.ft !== null)
+    .map((o) => { const s = tl.shots.find((s) => s.t0 <= o.ft && o.ft < s.t0 + s.dur); return { ...o, end: s ? s.t0 + s.dur : Infinity }; });   // a slam never carries across a cut
   OUTS.forEach((o) => { o.row = OUTS.filter((p) => p.ft < o.ft && o.ft - p.ft < 1.4).length; });
   const BONKS = []; names.forEach((n, i) => S.ev[i].bar.filter((h) => h.imp > 3.2).forEach((h) => { const ft = showAt(h.t); if (ft !== null) BONKS.push({ n, i, t: h.t, ft, imp: h.imp }); }));
 
@@ -175,9 +176,9 @@ export async function makeShots(renderer, tl) {
       if (o.winner && n === "Cart Rush") { g.fillStyle = "#ffd21f"; g.font = F(900, 26); g.textAlign = "center"; g.fillText("CHAMPION", bx + (tw + 36) / 2, by - 24); }
     });
   }
-  function slam(g, t, t0, text, sub, col, row = 0) {   // a big stamped OUT!, with the cube's name under it
-    const k = t - t0; if (k < 0 || k > 1.6) return;
-    const a = Math.min(clamp(k / 0.06), clamp((1.6 - k) / 0.3)), sc = 1 + 1.6 * Math.pow(clamp(1 - k / 0.14), 2);
+  function slam(g, t, t0, text, sub, col, row = 0, end = Infinity) {   // a big stamped OUT!, with the cube's name under it
+    const k = t - t0; if (k < 0 || k > 1.6 || t >= end) return;
+    const a = Math.min(clamp(k / 0.06), clamp((1.6 - k) / 0.3), clamp((end - t) / 0.1)), sc = 1 + 1.6 * Math.pow(clamp(1 - k / 0.14), 2);
     g.save(); g.globalAlpha = a; g.translate(W / 2 + (k < 0.2 ? Math.sin(k * 150) * 8 : 0), 700 + row * 300); g.scale(sc, sc); g.rotate(row ? 0.05 : -0.06);
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = "400 180px 'Luckiest Guy', sans-serif";
     g.lineWidth = 26; g.strokeStyle = "#160c26"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0);
@@ -258,7 +259,7 @@ export async function makeShots(renderer, tl) {
       if (showBoard) board(g, t, hs, { slow: st > 2.5 && rate > 0 && rate < 0.6 });
       if (o.pick && !window.thumb) pickBanner(g, t, lt);
       (o.bonk || []).forEach((n) => BONKS.filter((b) => b.n === n).forEach((b) => bonk(g, t, b, st)));
-      OUTS.forEach((q) => slam(g, t, q.ft, "OUT!", q.n.toUpperCase(), "#ff2a3d", q.row));
+      OUTS.forEach((q) => slam(g, t, q.ft, "OUT!", q.n.toUpperCase(), "#ff2a3d", q.row, q.end));
       if (sh.id === "edge" && !window.thumb) edgeCard(g, t, lt, clock.tWhen("edge", 23.8) - sh.t0);
       if (o.confetti) confetti(g, lt);
       if (o.results) results(g, t, lt);

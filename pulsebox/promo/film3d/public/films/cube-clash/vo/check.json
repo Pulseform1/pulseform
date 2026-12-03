@@ -6,5 +6,149 @@
   "wp": 0.61,
   "rate": 3.78,
   "heard": "pick a cube quick before the bar starts spinning"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.54,
+  "heard": "eight cubes one giant spinning bar get knocked off youre out"
+ },
+ "r1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.73,
+  "heard": "and here comes the bar"
+ },
+ "r2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.84,
+  "heard": "jump jump everybody jump"
+ },
+ "r3": {
+  "note": "clean",
+  "lit": 0.973,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.97,
+  "heard": "wo orbithop takes a huge hit and its still in"
+ },
+ "r4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 3.57,
+  "heard": "pocket bowl barely survives that one"
+ },
+ "r5": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.74,
+  "heard": "o the bar smashes block blast right into it"
+ },
+ "r6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.87,
+  "heard": "both of them out two for one"
+ },
+ "r7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.66,
+  "heard": "neon drop too slow out"
+ },
+ "r8": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.05,
+  "heard": "hyperline and skyace both gone"
+ },
+ "r9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.21,
+  "heard": "three left and that bar keeps getting faster"
+ },
+ "r10": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 4.14,
+  "heard": "cart rushket smacked to the edge hanging on its still in"
+ },
+ "r11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.8,
+  "heard": "the hollow out its down to two"
+ },
+ "r12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.42,
+  "heard": "cart rush versus orbit hop who misses first"
+ },
+ "r13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.35,
+  "heard": "orbit hop no orbit hop is out"
+ },
+ "r14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.31,
+  "heard": "cart rush wins from hanging off the edge to champion"
+ },
+ "e1": {
+  "note": "clean slowed x1.18",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 4.14,
+  "heard": "who did you pick comment your cube"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.991,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 3.21,
+  "heard": "every cube is a free game on pulse box racing puzzle sports horror"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.69,
+  "heard": "free at box dot pulse form dot org played on a computer"
  }
 }
