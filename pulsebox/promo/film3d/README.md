@@ -40,6 +40,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **NO BOTTOM** | `out/pulsebox-no-bottom.mp4` | `out/no-bottom-9x16.png`, `out/no-bottom-16x9.png` |
 | **MARBLE RACE** | `out/pulsebox-marble-race.mp4` | `out/marble-race-9x16.png`, `out/marble-race-16x9.png` |
 | **CUBE CLASH** | `out/pulsebox-cube-clash.mp4` | `out/cube-clash-9x16.png`, `out/cube-clash-16x9.png` |
+| **CUBE CHAOS** | `out/pulsebox-cube-chaos.mp4` | `out/cube-chaos-9x16.png`, `out/cube-chaos-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -244,6 +245,22 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   squash-and-stretch from the motion. `score.js` makes every jump a boing, every bar hit a bonk, every fall a slide
   whistle into a splash, over a marimba tune. Re-run: `node tools/cubesim.mjs search 1 400`, then
   `node tools/cubesim.mjs run <seed> public/films/cube-clash/sim.json` (the commentary is written for seed 181).
+- **CUBE CHAOS** (cartoon, real physics, the bigger sequel to Cube Clash): sixteen cubes, each a free Pulsebox game
+  (the eight from Cube Clash plus Pizza Empire's pizza slice, Tank Trouble's turret, Cluck Launch's comb and wings,
+  Fruit Frenzy's cherries, Heist Crew's beanie, Flop Hoops' spinning basketball, Tiny Kingdom's crown and Sea Battle's
+  pirate hat), on a bigger platform built from 82 ring tiles. Every few seconds a new hazard joins the sweeper bar:
+  beach balls rain down aimed at cubes, tiles flash, shake and fall out of the floor, a giant Pulsebox mega ball
+  drops from the sky, and in sudden death everything speeds up. `tools/chaossim.mjs` plays the match in Rapier: the
+  cubes jump the bar, run off flashing tiles, dodge balls, leap gaps and shove each other. It records poses, tiles,
+  balls, hits, jumps and splashes to `public/films/cube-chaos/sim.json`. The chosen match (seed 160) opens cold on
+  the mega ball wiping out 4 cubes in 1 second, then rewinds the tape. Last time's champ Cart Rush jumps gap after
+  gap and still goes out; Heist Crew shoves Hyperlane off and gets launched by the mega ball; Tiny Kingdom and Sea
+  Battle knock each other off; and new cube Fruit Frenzy, 3 cm from the edge in round three, wins.
+  `src/films/cube-chaos/clock.js` maps film time to match time (slow motion, fast-forward, the rewind) so pictures and
+  sound always agree. `score.js` plays every jump, bonk, ball boing, tile crack, splash and mega-ball boom at the
+  moment it's on screen, over a marimba tune that goes up a key every round, with air horns, a kids' crowd, a sad
+  trombone for the champ and a fanfare. Re-run: `node tools/chaossim.mjs search 1 400`, then
+  `node tools/chaossim.mjs run <seed> public/films/cube-chaos/sim.json` (the commentary is written for seed 160).
 - **LAST PLAYER** (photoreal): every night at 3 AM an arcade machine appears in the same alley, and it isn't plugged in.
   Maya goes to see it; the lights die behind her, the security camera turns to watch her, the screen knows her name,
   the game is this alley with her in it, the high scores are the names on the missing posters; in the black glass,
