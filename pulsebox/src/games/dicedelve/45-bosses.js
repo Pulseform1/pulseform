@@ -102,8 +102,8 @@
   }
   // each boss is drawn smaller or larger so it stands its BOSSH tall
   const BOSSK = { boneking: .86, mother: .98, golem: .9, wyrm: .82, crown: .7 };
-  function bossSprite(e, white, fr, dn) {
-    return sprite(`B|${e.k}|${fr}|${white ? 1 : 0}|${dn}|${e.wk || ''}`, BW, BH, x => { x.translate(BW / 2, BH - 3); if (dn) { x.translate(10, 4); x.rotate(.28); } x.scale(BOSSK[e.k], BOSSK[e.k]); bossArt(x, e, fr); }, { white });
+  function bossSprite(e, white, fr, dn, pz = 'idle') {
+    return sprite(`B|${e.k}|${fr}|${white ? 1 : 0}|${dn}|${e.wk || ''}|${pz}`, BW, BH, x => { x.translate(BW / 2, BH - 3); if (dn) { x.translate(10, 4); x.rotate(.28); } else if (pz !== 'idle' && pz !== 'land') { const m = MP[pz]; x.rotate(m[0] * .4); x.scale(1 + (m[1] - 1) * .4, 1 + (m[2] - 1) * .4); } x.scale(BOSSK[e.k], BOSSK[e.k]); bossArt(x, e, fr); }, { white });
   }
   // the dread around a boss: a slow pulse of light in its colour, and what it sheds into the air
   const BAURA = { boneking: '#b83af0', mother: '#3affb0', golem: '#ff6a2a', wyrm: '#7ad8ff', crown: '#b07aff' };

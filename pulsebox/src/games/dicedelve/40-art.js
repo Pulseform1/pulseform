@@ -8,16 +8,22 @@
   function crownArt(x, cx, cy, w, gem) { fp(x, [[cx - w, cy + 2], [cx - w, cy - 4], [cx - w * .45, cy - 1], [cx, cy - 6], [cx + w * .45, cy - 1], [cx + w, cy - 4], [cx + w, cy + 2]], '#ffd23f'); dt2(x, cx - 1, cy - 2, gem || '#ff3a3a', 2); dt2(x, cx - w + 1, cy, '#7ad8ff'); dt2(x, cx + w - 2, cy, '#7ad8ff'); }
   /* ---------- the hero ---------- */
   // poses: sword angle, where the sword hand is, a lean, the shield brought forward, lying down
-  const HPOSE = { idle: { sw: -1.05, hx: 9, hy: -19 }, guard: { sw: -1.05, hx: 9, hy: -19, guard: 1 }, wind: { sw: -2.5, hx: 2, hy: -30, lean: -1 }, slash: { sw: .55, hx: 11, hy: -21, lean: 2 }, follow: { sw: .25, hx: 10, hy: -19, lean: 1 },
+  const HPOSE = { run: { sw: -.5, hx: 10, hy: -21, lean: 3 }, crouch: { sw: -2.3, hx: 0, hy: -27, lean: -2, by: 3 }, kneel: { sw: -.3, hx: 10, hy: -13, lean: -1, by: 5 }, idle: { sw: -1.05, hx: 9, hy: -19 }, guard: { sw: -1.05, hx: 9, hy: -19, guard: 1 }, wind: { sw: -2.5, hx: 2, hy: -30, lean: -1 }, slash: { sw: .55, hx: 11, hy: -21, lean: 2, smear: 1 }, follow: { sw: .25, hx: 10, hy: -19, lean: 1 },
     cast: { sw: -.12, hx: 12, hy: -24, lean: 1 }, raise: { sw: -1.57, hx: 7, hy: -33 }, hurt: { sw: -.7, hx: 7, hy: -19, lean: -2 }, win: { sw: -1.57, hx: 7, hy: -35 }, dead: { sw: -1.05, hx: 9, hy: -19, down: 1 } };
   const HS = 1.25;
   let castC = '#ffffff';
   function heroArt(x, o) {
     const A = S.armor, steel = A.body ? RARC[A.body.r] : '#9a8a7a', helm = A.head ? RARC[A.head.r] : '#b4b4c0', boot = A.feet ? RARC[A.feet.r] : '#7a5a3e', cape = '#c8402a', L = o.lean || 0, cf = o.cf || 0;
     x.save(); x.scale(HS, HS); if (o.down) { x.translate(20, 0); x.rotate(-Math.PI / 2); }
+    // idle breathing and running: frames move the body and the legs
+    const lf = o.lf || 0, idleF = !o.run && o.run !== 0 && !o.by, by = (o.by || 0) + (o.breath ? [0, 0, 1, 1][lf] : 0) + (o.run != null ? [0, -1, 0, -1][o.run] : 0), sw0 = o.sw + (o.breath ? [0, .04, .08, .04][lf] : 0);
     // the cape
-    fp(x, [[-2 + L, -27], [-9 + L, -22], [-14 - cf, -6 + cf * .5], [-8 - cf * .5, -3], [-5 + L, -12], [3 + L, -24]], shade(cape, -.15));
-    if (!o.bust) { rb(x, -5, -12, 4, 8, '#3a2c4a'); rb(x, 2, -12, 4, 8, '#3a2c4a'); rb(x, -6, -5, 5, 5, boot, 1); rb(x, 2, -5, 6, 5, boot, 1); }
+    x.save(); x.translate(0, by); fp(x, [[-2 + L, -27], [-9 + L, -22], [-14 - cf - (o.run != null ? 3 : 0), -6 + cf * .5 - (o.run != null ? 4 : 0)], [-8 - cf * .5, -3], [-5 + L, -12], [3 + L, -24]], shade(cape, -.15)); x.restore();
+    if (!o.bust) { const G = o.run != null ? [[-3, 2, 3, 0], [0, 0, 0, 1], [3, 0, -3, 2], [0, 1, 0, 0]][o.run] : o.by >= 3 ? [-2, 0, 2, 0] : [0, 0, 0, 0], kn = o.by >= 3 ? 3 : 0;
+      rb(x, -5 + G[0], -12 + kn - G[1], 4, 8 - kn, '#3a2c4a'); rb(x, 2 + G[2], -12 + kn - G[3], 4, 8 - kn, '#3a2c4a'); rb(x, -6 + G[0], -5 - G[1], 5, 5, boot, 1); rb(x, 2 + G[2], -5 - G[3], 6, 5, boot, 1); }
+    x.translate(0, by); o = Object.assign({}, o, { sw: sw0 });
+    // the smear: one frame of the blade's whole path, the old pixel-art way of drawing a fast swing
+    if (o.smear) { x.save(); x.translate(4 + L, -24); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.arc(0, 0, 28, -2.7, .7); x.arc(0, 0, 19, .7, -2.7, true); x.closePath(); x.fill(); x.fillStyle = '#ffd8c0'; x.beginPath(); x.arc(0, 0, 21, -2.4, .6); x.arc(0, 0, 18, .6, -2.4, true); x.closePath(); x.fill(); x.restore(); }
     // the body
     const tg = x.createLinearGradient(-7, -28, 8, -10); tg.addColorStop(0, shade(steel, .35)); tg.addColorStop(1, shade(steel, -.4)); rb(x, -7 + L, -27, 15, 16, tg, 3);
     dt2(x, L, -25, shade(steel, -.5), 1, 11); rb(x, -7 + L, -13, 15, 2, '#6a4a2a'); dt2(x, L, -13, '#ffd23f', 2);
@@ -35,19 +41,22 @@
   }
   function heroPose() {
     const k = hA.k, f = Math.min(1, hA.t / hA.d); if (hA.hold) return hA.hold;
-    if (k === 'slash') return f < .3 ? 'wind' : f < .62 ? 'slash' : 'follow';
+    if (k === 'dead') return hA.t < .35 ? 'kneel' : 'dead';
+    if (k === 'slash') return f < .14 ? 'crouch' : f < .4 ? 'run' : f < .64 ? 'slash' : 'follow';
+    if (Math.abs(hxV) > 250 && k !== 'rush' && k !== 'hurt') return 'run';
     if (k === 'rush') return f < .45 ? 'raise' : 'slash';
     if (HPOSE[k] && k !== 'idle') return k;
     return mode === 'combat' && C && C.pblk > 0 ? 'guard' : 'idle';
   }
-  function heroSprite(pose, white, sol, cfO, glowO) {
-    const A = S.armor, cf = cfO != null ? cfO : Math.floor(t * 6) % 3, glow = glowO != null ? glowO : pose === 'cast' ? castC : '', key = `h|${pose}|${cf}|${white ? 1 : 0}|${sol || ''}|${glow}|${A.body ? A.body.r : -1}${A.head ? A.head.r : -1}${A.feet ? A.feet.r : -1}`;
-    return sprite(key, 84, 72, x => { x.translate(38, 66); heroArt(x, Object.assign({ cf, glow }, HPOSE[pose])); }, { white, solid: sol });
+  const heroFrame = pose => pose === 'run' ? Math.floor(t * 12) % 4 : pose === 'idle' || pose === 'guard' ? Math.floor(t * 3.2) % 4 : 0;
+  function heroSprite(pose, white, sol, cfO, glowO, lfO) {
+    const A = S.armor, cf = cfO != null ? cfO : Math.floor(t * 6) % 3, lf = lfO != null ? lfO : heroFrame(pose), glow = glowO != null ? glowO : pose === 'cast' ? castC : '', key = `h|${pose}|${cf}|${lf}|${white ? 1 : 0}|${sol || ''}|${glow}|${A.body ? A.body.r : -1}${A.head ? A.head.r : -1}${A.feet ? A.feet.r : -1}`;
+    return sprite(key, 84, 72, x => { x.translate(38, 66); heroArt(x, Object.assign({ cf, glow, lf, breath: pose === 'idle' || pose === 'guard', run: pose === 'run' ? lf : null }, HPOSE[pose])); }, { white, solid: sol });
   }
   // a shadow under anything standing: a dithered oval
   function shadow(cx, cy, rx, ry = 2) { p.fillStyle = dp('#000000', 10); for (let y = -ry; y <= ry; y++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - y * y / (ry * ry + .3)))); p.fillRect(Math.round(cx) - w, Math.round(cy) + y, w * 2 + 1, 1); } }
   function drawHero(wx, wy) {
-    const pose = heroPose(), sx = Math.round(wx / U), bob = (pose === 'idle' || pose === 'guard') && Math.floor(t * 2.4) % 2 ? 1 : 0, hop = pose === 'win' ? -Math.abs(Math.round(Math.sin(t * 9) * 2)) : hA.k === 'rush' && hA.t < 1.1 ? -Math.round(Math.sin(Math.min(1, hA.t / 1.1) * Math.PI) * 8) : 0, sy = Math.round(wy / U);
+    const pose = heroPose(), sx = Math.round(wx / U), bob = 0, hop = pose === 'win' ? -Math.abs(Math.round(Math.sin(t * 9) * 2)) : hA.k === 'rush' && hA.t < 1.1 ? -Math.round(Math.sin(Math.min(1, hA.t / 1.1) * Math.PI) * 8) : 0, sy = Math.round(wy / U);
     shadow(sx, sy, 10, 2);
     if (Math.abs(hxV) > 500) for (let i = 2; i >= 1; i--) { const gh = heroSprite(pose, false, i === 1 ? '#7ad8ff' : '#3a6aa8'); p.globalAlpha = .55; p.drawImage(gh, sx - 38 - Math.round(hxV / U * .03 * i), sy - 66 + bob + hop); p.globalAlpha = 1; }
     p.drawImage(heroSprite(pose, heroHit > .12), sx - 38, sy - 66 + bob + hop);
@@ -160,14 +169,18 @@
       ell(x, -10, -26, 2.8, 3, '#2a0a1a'); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; dt2(x, -10 + Math.cos(a) * 2.2, -26 + Math.sin(a) * 2.6, '#ffffff'); }
       for (const [bx, by] of [[-8, -31], [-5, -31], [-6, -33]]) ell(x, bx, by, 1.8, 1.4, '#ffb0d8'); dt2(x, -6, -28, '#ffe23a'); }
   }
-  function monSprite(e, white, frO, dnO) {
-    if (e.boss && BOSSH[e.k]) return bossSprite(e, white, frO != null ? frO : Math.floor(t * 3.2 + e.seed) % 4, dnO != null ? dnO : e.down && !e.dead ? 1 : 0);
-    const sz = e.sz, fr = frO != null ? frO : Math.floor(t * (e.sh === 'bat' ? 10 : 4.5) + e.seed) % 4, W = Math.ceil(60 * sz) + 6, H = Math.ceil(58 * sz) + 6, dn = dnO != null ? dnO : e.down && !e.dead ? 1 : 0;
-    return sprite(`m|${e.k}|${sz}|${fr}|${white ? 1 : 0}|${dn}|${e.wk || ''}`, W, H, x => { x.translate(W / 2, H - 3); if (dn) { if (e.sh === 'rat') { x.translate(0, -12 * sz); x.scale(1, -1); } else if (e.sh === 'worm') { x.scale(1, .45); } else { if (['bat', 'eye', 'wraith', 'shard'].includes(e.sh)) x.translate(0, 14 * sz); x.translate(-10 * sz, 0); x.rotate(1.2); } } x.scale(sz, sz); monArt(x, e, fr); }, { white });
+  // how a monster holds itself this moment: rear back before it strikes, lunge and stretch into the hit, recoil when hit, squash on landing
+  const MP = { idle: [0, 1, 1], wind: [.14, 1.08, .9], atk: [-.2, 1.15, .9], hit: [.17, .93, 1.05], land: [0, 1.24, .76] };
+  function monPose(e) { if (e.dead) return e.die > (e.boss ? 1 : .75) ? 'hit' : 'idle'; if (e.land > 0) return 'land'; if (e.lunge > 0) { const f = 1 - e.lunge / .32; return f < .35 ? 'wind' : f < .78 ? 'atk' : 'idle'; } return e.jolt > .12 ? 'hit' : 'idle'; }
+  function monSprite(e, white, frO, dnO, pzO) {
+    const pz = pzO || monPose(e);
+    if (e.boss && BOSSH[e.k]) return bossSprite(e, white, frO != null ? frO : Math.floor(t * 3.2 + e.seed) % 4, dnO != null ? dnO : e.down && !e.dead ? 1 : 0, pz);
+    const sz = e.sz, fr = frO != null ? frO : Math.floor(t * (e.sh === 'bat' ? 10 : 4.5) + e.seed) % 4, W = Math.ceil(60 * sz) + 18, H = Math.ceil(58 * sz) + 14, dn = dnO != null ? dnO : e.down && !e.dead ? 1 : 0;
+    return sprite(`m|${e.k}|${sz}|${fr}|${white ? 1 : 0}|${dn}|${e.wk || ''}|${pz}`, W, H, x => { x.translate(W / 2, H - 3); if (!dn && pz !== 'idle') { const m = MP[pz]; x.rotate(m[0]); x.scale(m[1], m[2]); } if (dn) { if (e.sh === 'rat') { x.translate(0, -12 * sz); x.scale(1, -1); } else if (e.sh === 'worm') { x.scale(1, .45); } else { if (['bat', 'eye', 'wraith', 'shard'].includes(e.sh)) x.translate(0, 14 * sz); x.translate(-10 * sz, 0); x.rotate(1.2); } } x.scale(sz, sz); monArt(x, e, fr); }, { white });
   }
   let WARM = [];
-  function warmMon(e) { for (const dn of [0, 1]) for (const w of [0, 1]) for (let fr = 0; fr < 4; fr++) WARM.push(() => monSprite(e, w, fr, dn)); }
-  function warmHero() { for (const pose in HPOSE) for (let cf = 0; cf < 3; cf++) { WARM.push(() => heroSprite(pose, false, '', cf)); if (pose === 'hurt' || pose === 'idle' || pose === 'guard') WARM.push(() => heroSprite(pose, true, '', cf)); if (pose === 'cast') for (const k of EL) WARM.push(() => heroSprite(pose, false, '', cf, FT[k].c)); } }
+  function warmMon(e) { for (const dn of [0, 1]) for (const w of [0, 1]) for (let fr = 0; fr < 4; fr++) WARM.push(() => monSprite(e, w, fr, dn, 'idle')); for (const pz of ['wind', 'atk', 'hit', 'land']) for (let fr = 0; fr < 4; fr++) WARM.push(() => monSprite(e, pz === 'hit', fr, 0, pz)); }
+  function warmHero() { for (const pose in HPOSE) for (let cf = 0; cf < 3; cf++) { for (let lf = 1; lf < (['idle', 'guard', 'run'].includes(pose) ? 4 : 1); lf++) WARM.push(() => heroSprite(pose, false, '', cf, null, lf)); WARM.push(() => heroSprite(pose, false, '', cf, null, 0)); if (pose === 'hurt' || pose === 'idle' || pose === 'guard') WARM.push(() => heroSprite(pose, true, '', cf)); if (pose === 'cast') for (const k of EL) WARM.push(() => heroSprite(pose, false, '', cf, FT[k].c)); } }
   function warmTick() { const t0 = performance.now(); while (WARM.length && performance.now() - t0 < 4) WARM.shift()(); }
   const tmpC = document.createElement('canvas'), tmpX = tmpC.getContext('2d');
   function dissolve(spr, x, y, f) { if (tmpC.width !== spr.width || tmpC.height !== spr.height) { tmpC.width = spr.width; tmpC.height = spr.height; } tmpX.globalCompositeOperation = 'copy'; tmpX.drawImage(spr, 0, 0); tmpX.globalCompositeOperation = 'destination-out'; tmpX.fillStyle = dp('#000000', Math.round(f * 16)); tmpX.fillRect(0, 0, spr.width, spr.height); tmpX.globalCompositeOperation = 'source-over'; p.drawImage(tmpC, x, y); }
@@ -175,11 +188,12 @@
     if (e.dead && e.die <= 0) return;
     const spr = monSprite(e, e.hit > .12 || (e.dead && (e.boss ? e.die > 1 && Math.floor(t * 14) % 3 === 0 : e.die > .75))), W = spr.width, H = spr.height, sz = e.sz;
     let sx = Math.round(e.x / U), sy = Math.round(e.y / U);
-    if (e.lunge > 0) sx -= Math.round(Math.sin(e.lunge / .32 * Math.PI) * 16);
+    if (e.lunge > 0) { const f = 1 - e.lunge / .32; sx += Math.round(f < .35 ? 3 * f / .35 : -18 * Math.sin((f - .35) / .65 * Math.PI) * (e.boss ? .6 : 1)); }
+    if (e.dy < 0) sy += Math.round(e.dy / U);
     if (e.jolt > 0) sx += (Math.floor(t * 40) % 2 ? 1 : -1) * Math.ceil(e.jolt * 5);
     if (e.dead && e.boss && e.die > 1) sx += (Math.floor(t * 30) % 2 ? 2 : -2);
     if (e.boss && !e.dead) bossAura(e, sx, sy);
-    if (!e.dead) shadow(sx, sy, Math.round(11 * sz), e.boss ? 4 : 2);
+    if (!e.dead) shadow(sx, Math.round(e.y / U), Math.max(3, Math.round(11 * sz * (1 - Math.min(.7, -(e.dy || 0) / 400)))), e.boss ? 4 : 2);
     if (e.wk && !e.dead && !e.down && !e.boss) glow(sx - 2, sy - Math.round((TOP[e.sh] - 6) * sz), 13, FT[e.wk].c, .55 + .2 * Math.sin(t * 4), 10);
     if (e.dead) dissolve(spr, sx - W / 2, sy - H + 3, 1 - e.die); else p.drawImage(spr, sx - W / 2, sy - H + 3);
     if (e.down && !e.dead) for (let i = 0; i < 3; i++) { const a = t * 5 + i * TAU / 3, x = sx + 8 * sz + Math.cos(a) * 9 * sz, y = sy - 14 * sz + Math.sin(a) * 3; PR(x - 1, y, 3, 1, '#ffd23f'); PR(x, y - 1, 1, 3, '#ffd23f'); }
