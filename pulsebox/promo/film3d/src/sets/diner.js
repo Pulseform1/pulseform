@@ -321,8 +321,9 @@ export async function createDiner(renderer) {
 
   // ------------------------------------------------------------------ moods
   // light({ mood: 'day' | 'night' | 'storm' | 'dark', power 0..1, bolt 0..1 (a lightning flash), screen 0..1, rain 0..1, t })
+  let curMood = "night";
   function light({ mood = "night", power = 1, bolt = 0, screen = 1, rain = 0, t = 0 } = {}) {
-    const day = mood === "day", p = mood === "dark" ? 0 : power;
+    const day = mood === "day", p = mood === "dark" ? 0 : power; curMood = mood;
     pendants.forEach((q) => (q.L.intensity = 9 * p)); ceilLamps.forEach((L) => (L.intensity = (day ? 2 : 4) * p)); lampM.emissiveIntensity = 3 * p;
     kitchen.intensity = 4 * p; kitM.emissiveIntensity = 0.6 * p; neonM.emissiveIntensity = 2.2 * p * (p < 1 ? 1 : 0.95 + 0.05 * Math.sin(t * 40)); jukeGlow.emissiveIntensity = 1.4 * p; openSign.material.emissiveIntensity = 0.15 * p;
     hemi.intensity = day ? 0.9 : lerp(0.07, 0.55, p) + bolt * 1.4; hemi.color.set(day ? 0xfff4e4 : p > 0.2 ? 0xfff0e0 : 0x8aa0d8);
@@ -333,5 +334,5 @@ export async function createDiner(renderer) {
     scene.environmentIntensity = day ? 0.45 : lerp(0.06, 0.32, p) + bolt * 0.4;
   }
   light();
-  return { scene, camera, bloom: { strength: 0.75, radius: 0.5, threshold: 0.85 }, exposure: 1, post: {}, light, cab, crate, crate2, stools, booths, pendants, clock, setClock, cal, setCalendar, door, juke, flash, flash2, coin, cable, scrLight, sun, hemi, kitchen, X0, X1, Z0, Z1, HH, cZ, cH, cX0, cX1 };
+  return { scene, camera, bloom: { strength: 0.75, radius: 0.5, threshold: 0.85 }, exposure: 1, post: {}, light, get mood() { return curMood; }, cab, crate, crate2, stools, booths, pendants, clock, setClock, cal, setCalendar, door, juke, flash, flash2, coin, cable, scrLight, sun, hemi, kitchen, X0, X1, Z0, Z1, HH, cZ, cH, cX0, cX1 };
 }

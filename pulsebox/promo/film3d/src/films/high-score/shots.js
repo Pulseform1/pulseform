@@ -181,7 +181,7 @@ export async function makeShots(renderer, tl) {
       stormIn(lt, [s.dur * 0.8]); const k = ease(clamp(lt / s.dur));
       scr({ mode: "game", t: lt + 300, score: lerp(999620, 999890, sm(0, 0.7, lt / s.dur)) });
       aim(cam, V(4.42, lerp(1.5, 1.46, k), lerp(-2.55, -2.8, k)), SCR, 40); hand(cam, 0.003, lt);
-      return { draw: tag("100 POINTS TO GO", sm(s.dur * 0.35, s.dur * 0.5, lt), 330, "#3dff7a") };
+      return { draw: tag("100 POINTS TO GO", sm(s.dur * 0.35, s.dur * 0.5, lt), 215, "#3dff7a") };
     },
     // 10. the power goes out
     outage(lt, s) {
@@ -277,10 +277,10 @@ export async function makeShots(renderer, tl) {
       tint = screenTint(lt, 0.5);
       if (part === 1) { crowdPose(lt, "tense"); P(gus, { pos: GUS_CROWD, heading: headTo(GUS_CROWD, SCR), expr: "worried", armA: [1.5, 1, 2.3], armB: [1.4, 1, 2.4], props: {} });
         aim(cam, V(3.8, 1.6, -1.15), V(2.95, 1.55, -2.95), 38); return { fx: { vignette: 0.6 }, post: dofTo(GUS_CROWD, 0.0008) }; }
-      P(dog, { pos: V(3.9, 0, -2.6), heading: -2.6, sit: 1, coverEyes: sm(s.dur * 0.7, s.dur * 0.8, lt), expr: "worried", wagAmt: 0.1 });
+      P(dog, { pos: V(3.9, 0, -2.6), heading: headTo(V(3.9, 0, -2.6), V(2.85, 0, -4.25)) - 1.0, sit: 1, coverEyes: sm(s.dur * 0.7, s.dur * 0.8, lt), expr: "worried", wagAmt: 0.1 });
       crowdPose(lt, "tense");
-      aim(cam, V(3.6, 0.55, -1.75), V(3.9, 0.45, -2.6), 40);
-      return { fx: { vignette: 0.6 }, post: dof(0.9, 0.0009) };
+      aim(cam, V(2.85, 0.85, -4.25), V(4.2, 0.6, -2.8), 50);
+      return { fx: { vignette: 0.6 }, post: dofTo(V(3.9, 0, -2.6), 0.0009) };
     },
     // 17. ONE MILLION: the lights come back on and the diner explodes
     million(lt, s) {
@@ -319,8 +319,8 @@ export async function makeShots(renderer, tl) {
       D.light({ mood: "storm", t: tt, rain: 1, screen: 1 }); D.cable.set(1);
       crowdPose(lt, "turn"); const tB = s.E("s19") - 0.15, b = sm(tB, tB + 0.18, lt);
       P(gus, { pos: GUS_CROWD, heading: headTo(GUS_CROWD, CRATE), expr: lt > tB ? "happy" : "neutral", hatOff: 1, talk: lt > tB && lt < tB + 0.5 ? (Math.sin((lt - tB) * 22) + 1) / 2 : 0, look: [0.6, 0], armA: [1.2, 0.5, 1.6], props: {} });
-      aim(cam, V(3.45, 1.65, -1.25), V(2.95, 1.62, -2.95), 34);
-      return { post: dof(1.75, 0.0008), draw: say(gus, "Finally.", b, { dx: 40 }) };
+      aim(cam, V(3.7, 1.6, -0.55), V(2.95, 1.5, -2.95), 36);
+      return { post: dofTo(GUS_CROWD, 0.0008), draw: say(gus, "Finally.", b, { dx: 40 }) };
     },
     // 21. the next morning: a brand new top score
     morning(lt, s) {
@@ -344,7 +344,7 @@ export async function makeShots(renderer, tl) {
       if (lt < tE + 0.35) {
         P(gus, { pos: GUS_BAR, heading: -0.5, expr: "whistle", look: [-0.5, 0.8], headTilt: Math.sin(lt * 2) * 0.15, props: { A: "glass", B: "rag" }, armA: [0.9, 1, 1.5 + Math.sin(lt * 7) * 0.25], armB: [0.85, 1, 1.4] });
         aim(cam, V(0.85, 1.6, -0.4), V(1.95, 1.5, -2.9), 36);
-        return { post: dof(2.2, 0.0007), draw: say(gus, "Wasn't me.", sm(tG + 0.5, tG + 0.7, lt), { dx: -60, tail: -1 }) };
+        return { exposure: 0.85, post: dofTo(GUS_BAR, 0.0007), draw: say(gus, "Wasn't me.", sm(tG + 0.5, tG + 0.7, lt), { dx: -60, tail: -1 }) };
       }
       // ...and the dog, sitting by the machine, licking its lips
       P(dog, { pos: V(4.95, 0, -3.25), heading: -1.4, sit: 1, expr: "suspicious", wag: 4, wagAmt: 0.6, look: [1, 0] });
@@ -381,14 +381,15 @@ export async function makeShots(renderer, tl) {
       return { set: cta, fx: { flash: clamp(1 - lt / 0.3) * 0.2, vignette: 0.5 }, state: { cta: ctaTimes() } };
     }
     reset(); cam = D.camera; tt = t;
-    queue = []; dropBlockers = sh.id === "gusrec" || sh.id === "word";
+    queue = []; dropBlockers = sh.id === "gusrec" || sh.id === "word" || sh.id === "closer";
     const o = (SH[sh.id] || SH.hook)(lt, sh, t) || {};
     const camF = (o.set || D).camera, cp = camF.position;
     const fwd = camF.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
     queue.forEach(([c, a]) => { c.pose(camF, a); const p = c.root.position, dx = p.x - cp.x, dz = p.z - cp.z, d = dx * fwd.x + dz * fwd.z, side = Math.abs(dx * fwd.z - dz * fwd.x);
       if (Math.hypot(dx, dz) < 0.75 || (dropBlockers && a.drop && d > 0 && d < 2.2 && side < 0.45)) c.root.visible = false; });
     const cut = clamp(1 - lt / 0.1);
-    return { set: o.set || D, exposure: o.exposure, post: o.post || {}, fx: { grain: 0, vignette: 0.32, black: cut * 0.3, ...(o.fx || {}) }, state: { capStyle: "story", capY: o.capY, draw: o.draw } };
+    const dayIn = (o.set || D) === D && D.mood === "day";
+    return { set: o.set || D, exposure: o.exposure ?? (dayIn ? 0.9 : undefined), bloom: o.bloom || (dayIn ? { strength: 0.3 } : undefined), post: o.post || {}, fx: { grain: 0, vignette: 0.32, black: cut * 0.3, ...(o.fx || {}) }, state: { capStyle: "story", capY: o.capY, draw: o.draw } };
   };
   route.sets = { D, T, cta, rosie, gus, dog };
   return route;

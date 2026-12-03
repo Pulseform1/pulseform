@@ -8,12 +8,12 @@
   "heard": "this high score hasnt been beaten in forty years"
  },
  "h2": {
-  "note": "BEST-OF-REJECTS slowed x1.06",
-  "lit": 0.912,
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.57,
-  "rate": 3.77,
-  "heard": "and nobody in town knows who said it"
+  "wp": 0.27,
+  "rate": 3.81,
+  "heard": "and nobody in town knows whose score it is"
  },
  "s1": {
   "note": "clean",
@@ -110,5 +110,101 @@
   "wp": 0.47,
   "rate": 4.09,
   "heard": "it was gus he ran a cable from his old truck and handed her one coin"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 4.59,
+  "heard": "word got around the whole town came out in the storm to watch"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.57,
+  "heard": "one last run no mistakes"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 1.74,
+  "heard": "closer closer"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 2.86,
+  "heard": "one million"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.21,
+  "heard": "then the screen showed whose record she had just broken"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.79,
+  "heard": "it was gus for forty years hed been waiting for someone to beat him"
+ },
+ "s19": {
+  "note": "clean slowed x1.04",
+  "lit": 0.989,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.72,
+  "heard": "anfor the first time anyone could remember gus spoke"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.78,
+  "heard": "but the next morning there was a brand new topscore"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.29,
+  "heard": "one million and ten and gus swears it wasnt him"
+ },
+ "e1": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.949,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.66,
+  "heard": "so who beat rosy comment your guess"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.45,
+  "heard": "neon serpent and tonsmore games are free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.64,
+  "heard": "free at box dot pulse form dot org play it on a computer"
  }
 }
