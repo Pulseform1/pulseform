@@ -1,0 +1,230 @@
+{
+ "title": "cube-clash",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.9,
+   "cfg": 0.35,
+   "rate": 4.0,
+   "takes": 3,
+   "level": -18
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.7
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Pick a cube. Quick, before the bar starts spinning!",
+   "shot": "lineup",
+   "cap": "Pick a *cube.* Quick, before the bar starts *spinning!*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.253
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Eight cubes. One giant spinning bar. Get knocked off, you're out.",
+   "shot": "arena",
+   "cap": "*8 cubes.* One giant *spinning bar.* Get knocked off, you're *OUT.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.898
+  },
+  {
+   "id": "r1",
+   "who": "N",
+   "text": "Here it comes!",
+   "shot": "go",
+   "cap": "Here it *comes!*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.318
+  },
+  {
+   "id": "r2",
+   "who": "N",
+   "text": "Jump! Jump! Everybody jump!",
+   "shot": "jumps",
+   "cap": "*JUMP!* Jump! Everybody *JUMP!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.64
+  },
+  {
+   "id": "r3",
+   "who": "N",
+   "text": "Whoa! Orbit Hop takes a huge hit... and it's still in!",
+   "shot": "orbit",
+   "cap": "*WHOA!* Orbit Hop takes a *huge hit...* and it's *still in!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.898
+  },
+  {
+   "id": "r4",
+   "who": "N",
+   "text": "Pocket Bowl barely survives that one...",
+   "shot": "pocket",
+   "cap": "*Pocket Bowl* barely survives that one...",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.285
+  },
+  {
+   "id": "r5",
+   "who": "N",
+   "text": "Oh! The bar smashes Block Blast right into it!",
+   "shot": "smash",
+   "cap": "*OH!* The bar smashes *Block Blast* right into it!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.253
+  },
+  {
+   "id": "r6",
+   "who": "N",
+   "text": "Both of them, out! Two for one!",
+   "shot": "twofer",
+   "cap": "Both of them, *OUT!* Two for one!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.608
+  },
+  {
+   "id": "r7",
+   "who": "N",
+   "text": "Neon Drop, too slow! Out!",
+   "shot": "neon",
+   "cap": "*Neon Drop,* too slow! *OUT!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.963
+  },
+  {
+   "id": "r8",
+   "who": "N",
+   "text": "Hyperlane and Sky Ace! Both gone!",
+   "shot": "double",
+   "cap": "*Hyperlane* AND *Sky Ace!* Both *gone!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.285
+  },
+  {
+   "id": "r9",
+   "who": "N",
+   "text": "Three left. And that bar keeps getting faster.",
+   "shot": "three",
+   "cap": "*Three left.* And that bar keeps getting *faster.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.931
+  },
+  {
+   "id": "r10",
+   "who": "N",
+   "text": "Cart Rush gets smacked to the edge... hanging on... it's still in!",
+   "shot": "edge",
+   "cap": "*Cart Rush* gets smacked to the *edge...* hanging on... it's *still in!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.221
+  },
+  {
+   "id": "r11",
+   "who": "N",
+   "text": "The Hollow, out! It's down to two!",
+   "shot": "hollow",
+   "cap": "*The Hollow,* OUT! It's down to *TWO!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.608
+  },
+  {
+   "id": "r12",
+   "who": "N",
+   "text": "Cart Rush versus Orbit Hop. Who misses first?",
+   "shot": "duel",
+   "cap": "*Cart Rush* versus *Orbit Hop.* Who misses *first?*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.931
+  },
+  {
+   "id": "r13",
+   "who": "N",
+   "text": "Orbit Hop... no! Orbit Hop is out!",
+   "shot": "final",
+   "cap": "Orbit Hop... *NO!* Orbit Hop is *OUT!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.608
+  },
+  {
+   "id": "r14",
+   "who": "N",
+   "text": "Cart Rush wins! From hanging off the edge, to champion!",
+   "shot": "win",
+   "cap": "*CART RUSH WINS!* From hanging off the edge... to *champion!*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.576
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Who did you pick? Comment your cube!",
+   "shot": "pick",
+   "cap": "Who did *you* pick? *Comment* your cube!",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "Who did you pick?",
+   "dur": 2.608
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Every cube is a free game on Pulsebox. Racing, puzzles, sports, horror.",
+   "shot": "cta",
+   "cap": "Every cube is a *free game* on *Pulsebox.* Racing, puzzles, sports, horror.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.221
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.221
+  }
+ ]
+}
