@@ -16,7 +16,7 @@ CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pi
 DPF=7eaa502   # Duelpoint: more to see past the walls on every map; the menu back to the earlier layout (no Career, no Pass), livelier; hands hold the fruit in strict teacher mode; Riftborn straight barrels and an even rift; locker and store pictures follow strict teacher mode; strict teacher mode (fruit guns, a menu button, a code to turn it on for everyone, a one-time notice), glossy paint on the Mythic and Paragon skins, shrouds wrapped; nothing pokes past or through a sidearm's muzzle; the skins' surfaces in the fast look too; Glyphbound in grey stone with gold veins; real surfaces on the skins' black and grey materials; the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
 DDV=13acf3b   # Dicedelve: pixel-art revamp, weak spots, ONE MORE, ALL-IN RUSH (page, media and hub entry)
-DDI=86b9c31882a97665dbac3f2c8e8a263c1967c098   # Delivery Disaster: page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
+DDI=871ae398442b51becfb42dba67495aeb37916718   # Delivery Disaster: page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
