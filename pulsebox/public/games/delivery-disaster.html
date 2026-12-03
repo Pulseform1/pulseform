@@ -4433,12 +4433,14 @@ function loop(t) {
   U.time.value += dt;
   inputFrame();
   const live = G.playing && !G.paused;
+  let simSteps = 0;
   if (live) {
     G.clock += dt;
     runTick(dt);
     PH.acc += dt; let n = 0;
     while (PH.acc >= PH.step && n < 3) { prof('sim', () => stepSim(PH.step)); PH.acc -= PH.step; n++; }
     if (n === 3) PH.acc = 0;
+    simSteps = n;
     cameraUpdate(dt);
     prof('hud', () => updateHUD(dt));
     NET.update(dt);
@@ -4460,7 +4462,8 @@ function loop(t) {
   G.sun.target.position.set(Math.round(tgt.x), 0, Math.round(tgt.z)); G.sun.position.copy(G.sun.target.position).addScaledVector(G.sunDir, 120);
   if (G.sky) G.sky.position.copy(f);
   prof('render', () => G.renderer.render(G.scene, G.camera));
-  IN.endFrame();
+  // keep key taps until a sim step has seen them (fast screens skip steps on some frames)
+  if (!live || simSteps > 0) IN.endFrame();
   musicTick();
   const js = performance.now() - t0;
   if (raw > 0 && raw < 2) { STATS.frames.push(raw * 1000); STATS.js.push(js); } if (STATS.frames.length > 600) { STATS.frames.shift(); STATS.js.shift(); }
