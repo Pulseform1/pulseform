@@ -262,6 +262,7 @@ function driveUpdate(dt) {
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
   if (v.def.pedal) { const ph = v.wheelRot * 1.4; P.rig.p.legL.rotation.x = -1 + Math.sin(ph) * .6; P.rig.p.legR.rotation.x = -1 - Math.sin(ph) * .6; P.rig.p.armL.rotation.x = P.rig.p.armR.rotation.x = -1.1; }
+  for (const j of activeJobs()) if (j.pkg && j.pkg.veh === v && j.dest && Math.hypot(v.pos.x - j.dest.x, v.pos.z - j.dest.z) < 30) { P.prompts.push(['⏹', 'Stop by the customer to deliver']); break; }
   P.prompts.push(['E', 'Get out']); if (v.stuckT > 1.5 || Math.abs(v.roll) > .9) P.prompts.push(['R', 'Reset vehicle']);
   if (IN.pressed('KeyE')) { exitVehicle(); return; }
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }

@@ -3179,10 +3179,17 @@ function jobFail(job, why) {
 }
 function checkDeliveries() {
   for (const job of activeJobs()) {
-    const p = job.pkg; if (!p || p.state === 'gone' || p.state === 'cargo') continue;
+    const p = job.pkg; if (!p || p.state === 'gone') continue;
     if (p.net && p.net.remote) continue;
-    const d = job.dest, pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
-    if (dist < 3 && Math.abs(pos.y - d.y) < 2.6) deliver(job, p);
+    const d = job.dest;
+    if (p.state === 'cargo') {
+      // pull up next to the customer and slow down: the parcel is handed over straight from your vehicle
+      const v = p.veh; if (!v || v !== G.myVehicle) continue;
+      if (Math.hypot(v.pos.x - d.x, v.pos.z - d.z) < 9 && Math.abs(v.pos.y - d.y) < 3 && v.speed < 5) { v.unload(p); p.mesh.position.set(d.x, d.y + 1, d.z); deliver(job, p); }
+      continue;
+    }
+    const pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
+    if (dist < 3.5 && Math.abs(pos.y - d.y) < 2.6) deliver(job, p);
   }
 }
 function payFor(job, p, elapsed) {
@@ -3558,6 +3565,7 @@ function driveUpdate(dt) {
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
   if (v.def.pedal) { const ph = v.wheelRot * 1.4; P.rig.p.legL.rotation.x = -1 + Math.sin(ph) * .6; P.rig.p.legR.rotation.x = -1 - Math.sin(ph) * .6; P.rig.p.armL.rotation.x = P.rig.p.armR.rotation.x = -1.1; }
+  for (const j of activeJobs()) if (j.pkg && j.pkg.veh === v && j.dest && Math.hypot(v.pos.x - j.dest.x, v.pos.z - j.dest.z) < 30) { P.prompts.push(['⏹', 'Stop by the customer to deliver']); break; }
   P.prompts.push(['E', 'Get out']); if (v.stuckT > 1.5 || Math.abs(v.roll) > .9) P.prompts.push(['R', 'Reset vehicle']);
   if (IN.pressed('KeyE')) { exitVehicle(); return; }
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }
@@ -4730,6 +4738,7 @@ Object.assign(DD, {
   takeType: type => { let j = G.board.find(x => x.type === type); if (!j) { j = makeJob(); j.type = type; G.board.push(j); } return acceptJob(j); },
   tp: (x, z) => { const P = G.player; P.pos.set(x, groundAt(x, z, 60), z); P.vel.set(0, 0, 0); },
   grab: () => { const j = G.track || activeJobs()[0]; if (!j || !j.pkg) return false; const p = j.pkg; if (p.state === 'cargo') { p.veh.unload(p); } else pkgFreeze(p); p.state = 'held'; G.player.held = p; if (!p.pickT) p.pickT = G.clock; if (NET.active) NET.hold(p); return true; },
+  park: () => { const j = G.track || activeJobs()[0], v = G.myVehicle; if (!j || !v) return false; const d = j.dest; v.pos.set(d.x + Math.sin(d.yaw) * 5, groundAt(d.x, d.z, 60) + .05, d.z + Math.cos(d.yaw) * 5); v.vel.set(0, 0, 0); return true; },
   toDest: () => { const j = G.track || activeJobs()[0]; if (!j) return false; const d = j.dest; DD.tp(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5); return true; },
   drive: () => { if (G.player.state !== 'drive') enterVehicle(G.myVehicle); return G.player.state; },
   exit: () => { if (G.player.state === 'drive') exitVehicle(); return G.player.state; },

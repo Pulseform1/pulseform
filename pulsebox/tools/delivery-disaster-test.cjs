@@ -122,6 +122,11 @@ async function loop(browser) {
   s = await st(p);
   check(s.money > m0 && s.run.del === 1, `delivering pays (+$${s.money - m0})`);
   await shot(p, 'delivery');
+  { const m1 = (await st(p)).money; await p.evaluate(() => { const v = DD.state().vehicle; DD.tp(v.x - 3, v.z); }); await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
+    await p.evaluate(() => DD.take()); await p.waitForTimeout(300); const s2 = await st(p);
+    await p.evaluate(() => DD.park()); await p.waitForTimeout(800); const s3 = await st(p);
+    check(s2.jobs.length === 1 && s2.jobs[0].pkg === 'cargo' && s3.jobs.length === 0 && s3.money > m1 && s3.player.state === 'drive', `stopping the van by the customer delivers from the van (+$${s3.money - m1})`);
+    await p.keyboard.press('KeyE'); await p.waitForTimeout(300); }
   for (const e of ['lowgrav', 'balls', 'wind', 'carts', 'slip', 'jam', 'bouncy', 'ducks', 'malf', 'boost']) {
     await p.evaluate(id => DD.event(id), e); await p.waitForTimeout(1200);
     s = await st(p); check(s.event === e, `chaos event ${e} runs`);

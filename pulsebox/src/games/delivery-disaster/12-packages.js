@@ -217,10 +217,17 @@ function jobFail(job, why) {
 }
 function checkDeliveries() {
   for (const job of activeJobs()) {
-    const p = job.pkg; if (!p || p.state === 'gone' || p.state === 'cargo') continue;
+    const p = job.pkg; if (!p || p.state === 'gone') continue;
     if (p.net && p.net.remote) continue;
-    const d = job.dest, pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
-    if (dist < 3 && Math.abs(pos.y - d.y) < 2.6) deliver(job, p);
+    const d = job.dest;
+    if (p.state === 'cargo') {
+      // pull up next to the customer and slow down: the parcel is handed over straight from your vehicle
+      const v = p.veh; if (!v || v !== G.myVehicle) continue;
+      if (Math.hypot(v.pos.x - d.x, v.pos.z - d.z) < 9 && Math.abs(v.pos.y - d.y) < 3 && v.speed < 5) { v.unload(p); p.mesh.position.set(d.x, d.y + 1, d.z); deliver(job, p); }
+      continue;
+    }
+    const pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
+    if (dist < 3.5 && Math.abs(pos.y - d.y) < 2.6) deliver(job, p);
   }
 }
 function payFor(job, p, elapsed) {
