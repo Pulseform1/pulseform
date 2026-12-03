@@ -42,6 +42,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **CUBE CLASH** | `out/pulsebox-cube-clash.mp4` | `out/cube-clash-9x16.png`, `out/cube-clash-16x9.png` |
 | **CUBE CHAOS** | `out/pulsebox-cube-chaos.mp4` | `out/cube-chaos-9x16.png`, `out/cube-chaos-16x9.png` |
 | **LIGHTS OUT AT NINE** | `out/pulsebox-nine-pm.mp4` | `out/nine-pm-9x16.png`, `out/nine-pm-16x9.png` |
+| **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -262,6 +263,20 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   moment it's on screen, over a marimba tune that goes up a key every round, with air horns, a kids' crowd, a sad
   trombone for the champ and a fanfare. Re-run: `node tools/chaossim.mjs search 1 400`, then
   `node tools/chaossim.mjs run <seed> public/films/cube-chaos/sim.json` (the commentary is written for seed 160).
+- **THE SCORE NOBODY COULD BEAT** (2D cartoon people in a 3D world): the NEON SERPENT machine in Gus's diner has
+  had the same top score for forty years; the mayor, the sheriff and even the dog have tried. Rosie, new in town, plays
+  it all summer. On the last night of summer, in a storm, she is a hundred points from the record when the power goes
+  out. Gus, the cook who never says a word, runs a cable from his truck, hands her a coin, and the whole town comes to
+  watch her hit one million. The record she broke was his ("Finally."). Next morning the top score is one million and
+  ten, and Gus swears it wasn't him. The people are flat, hand-drawn cartoons (`src/sets/toon2d.js`): each is a canvas
+  redrawn every frame from a little 2D rig (bendy rubber-hose limbs posed in 3D body space, a walk/run cycle with real
+  foot contact, arm swing that lags the legs, breathing, blinking, squash and a dozen expressions), shown on a card
+  that turns to the camera and casts a shadow, so they turn smoothly from front to profile to back inside fully 3D sets:
+  the diner with its arcade cabinet and live canvas screen, storm moods and a power cut (`src/sets/diner.js`), and the
+  town from Lights Out at Nine with rain, lightning and Gus's pickup. The narrator is Chatterbox with a new deeper
+  Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
+  `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
+  Assets: `python3 tools/fetch_assets.py high-score`.
 - **LIGHTS OUT AT NINE** (storybook 3D cartoon, set in a little mountain town): in Millbrook every light goes out at
   exactly nine and nobody will tell new kid Milo why. The baker flips her sign to CLOSED, the sheriff pulls the blinds,
   Grandma says "bedtime, at 8:45". At 8:59 he climbs out of his window; at nine the bell rings and the town goes dark

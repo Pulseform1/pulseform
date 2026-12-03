@@ -94,5 +94,21 @@
   "wp": 0.88,
   "rate": 2.53,
   "heard": "her best run ever gone"
+ },
+ "s11": {
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.85,
+  "heard": "then in the dark some one sat down next to her"
+ },
+ "s12": {
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 4.09,
+  "heard": "it was gus he ran a cable from his old truck and handed her one coin"
  }
 }

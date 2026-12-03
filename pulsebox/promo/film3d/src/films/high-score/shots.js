@@ -67,13 +67,13 @@ export async function makeShots(renderer, tl) {
   const storm = (lt, bolts = [], o = {}) => {
     T.setMood("night"); const f = flashAt(lt, bolts);
     T.lights({ windows: { diner: o.dinerLit ?? 1, houseS: 0.6, store: 0.5, post: 0.4, bakery: 0.3 }, lampsOn: o.lamps ?? 1, near: o.near || V(-3, 0, 3) });
-    T.scene.fog.color.set(0x141a2c); T.scene.fog.near = 14; T.scene.fog.far = 90;
+    T.scene.fog.color.set(0x141a2c); T.scene.fog.near = 14; T.scene.fog.far = 90; T.scene.backgroundIntensity = 0.1 + f * 0.6;
     T.sun.intensity = 0.25 + f * 6; T.sun.color.set(0xb8c8ff); T.scene.environmentIntensity = 0.25 + f * 0.8;
     T.M.cobble.roughness = 0.25; T.M.pave.roughness = 0.3;
     bolt.visible = f > 0.25; bolt.material.opacity = f;
     R.update(lt, cam.position, { k: 1 }); return f;
   };
-  const calm = () => { T.M.cobble.roughness = 1; T.M.pave.roughness = 1; bolt.visible = false; R.lines.visible = false; };
+  const calm = () => { T.scene.backgroundIntensity = 1; T.M.cobble.roughness = 1; T.M.pave.roughness = 1; bolt.visible = false; R.lines.visible = false; };
 
   // ------------------------------------------------------------------ 2D bits
   const CONF = Array.from({ length: 160 }, (_, i) => ({ x: Math.random() * W, v: 300 + Math.random() * 420, s: 12 + Math.random() * 14, c: ["#ff4fb8", "#3df0ff", "#ffe27a", "#3dff7a", "#ffffff"][i % 5], r: Math.random() * TAU, w: 2 + Math.random() * 5, d: Math.random() * 0.5 }));
@@ -212,7 +212,7 @@ export async function makeShots(renderer, tl) {
       const hp = w.pos.clone().add(V(0.2, lerp(1.0, 0.7, seat), 0.15)); D.flash.position.copy(hp); D.flash.intensity = 30; D.flash.target.position.copy(seat > 0.5 ? V(4.0, 0, -2.6) : w.pos.clone().add(V(Math.sin(w.heading) * 2, 0, Math.cos(w.heading) * 2)));
       tint = darkTint(0, 0.35); P(gus, { ...w, heading: seat > 0.5 ? -0.2 : w.heading, sit: seat, seatH: 0.34, expr: "neutral", props: { A: "flashlight" }, armA: [lerp(1.1, 0.7, seat), 1, 0.4] });
       tint = darkTint(0, 0.2); P(rosie, { pos: CRATE.clone().add(V(0, -0.34, 0.12)), heading: 0, sit: 1, seatH: 0.34, expr: lt > s.dur * 0.4 ? "worried" : "tears", look: lt > s.dur * 0.4 ? [-1, 0.2] : [0, -0.3], nod: lt > s.dur * 0.4 ? 0 : -0.4, armA: [0.35, 1, 1.6], armB: [0.35, 1, 1.6] });
-      aim(cam, V(4.1, 1.1, -0.75), V(3.95, 0.9, -3.2), 46);
+      aim(cam, V(lerp(4.7, 4.3, sm(0, s.dur, lt)), 1.25, lerp(0.3, -0.5, sm(0, s.dur, lt))), V(3.75, 0.85, -2.9), 46);
       return { fx: { vignette: 0.7 }, post: dofTo(CRATE, 0.0006) };
     },
     // 13. the cable from his truck, through the rain; one coin
