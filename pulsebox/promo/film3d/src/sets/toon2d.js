@@ -50,15 +50,43 @@ function partQuad(a, c, b, f) { const q0 = [lerp(a[0], c[0], f), lerp(a[1], c[1]
 function ell(g, x, y, rx, ry, fill, ol = 0.016, rot = 0) { g.beginPath(); g.ellipse(x, y, Math.max(rx, 0.0001), Math.max(ry, 0.0001), rot, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } if (ol) { g.strokeStyle = INK; g.lineWidth = ol; g.stroke(); } }
 
 // ------------------------------------------------------------------ one character
-export function makeToon(spec, { scale = 1, shadow = true } = {}) {
+export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {}) {
   const S = typeof spec === "string" ? PEOPLE[spec] : spec;
   const c = document.createElement("canvas"); c.width = CW; c.height = CH; const g = c.getContext("2d");
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.04, side: THREE.DoubleSide, depthWrite: true });
-  const wM = CW / PPM, hM = CH / PPM, geo = new THREE.PlaneGeometry(wM, hM); geo.translate(0, hM / 2 - FOOT / PPM, 0);
+  const wM = CW / PPM, hM = CH / PPM, geo = new THREE.PlaneGeometry(wM, hM, 24, 12); geo.translate(0, hM / 2 - FOOT / PPM, 0);
   const card = new THREE.Mesh(geo, mat); card.castShadow = true; card.renderOrder = 2;
   card.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
   const root = new THREE.Group(); root.add(card); root.scale.setScalar(scale);
+  // paper mode (opts.paper): the card can stop turning to the camera and stay a flat sheet in the world (p.flat =
+  // { yaw, bend }), with a proper back view drawn on its other side; and any character can turn to paper (p.paperK)
+  let backCard = null, bg2 = null, btex = null, bgeo = null, wasFlat = false, bent = 0;
+  const base = Float32Array.from(geo.attributes.position.array);
+  if (paper) {
+    const bc = document.createElement("canvas"); bc.width = CW; bc.height = CH; bg2 = bc.getContext("2d");
+    btex = new THREE.CanvasTexture(bc); btex.colorSpace = THREE.SRGBColorSpace; btex.anisotropy = 8;
+    bgeo = geo.clone(); backCard = new THREE.Mesh(bgeo, new THREE.MeshBasicMaterial({ map: btex, transparent: true, alphaTest: 0.04, side: THREE.FrontSide }));
+    backCard.castShadow = true; backCard.renderOrder = 2; backCard.visible = false; backCard.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: btex, alphaTest: 0.5 });
+    root.add(backCard);
+  }
+  const bendTo = (k) => {   // curl the sheet: its sides (and top) come forward toward whatever it faces
+    if (Math.abs(k - bent) < 1e-4) return; bent = k;
+    for (const [G, sg] of [[geo, 1], [bgeo, -1]]) { if (!G) continue; const a = G.attributes.position;
+      for (let i = 0; i < a.count; i++) { const x = base[i * 3], y = base[i * 3 + 1], u = x / (wM / 2), v = clamp((y + FOOT / PPM) / hM);
+        a.setZ(i, sg * k * (u * u * 0.32 + v * v * v * 0.22)); }
+      a.needsUpdate = true; G.computeBoundingSphere(); }
+  };
+  const pc = document.createElement("canvas"); pc.width = CW; pc.height = CH; const pg = pc.getContext("2d");
+  const hatch = Array.from({ length: 70 }, (_, i) => [((i * 97) % 100) / 100 * CW * 1.4 - CW * 0.2, ((i * 61) % 100) / 100 * CH, 30 + ((i * 37) % 50)]);
+  function sketch(src) {   // the drawing as an unfinished pencil sketch on paper (same silhouette)
+    pg.setTransform(1, 0, 0, 1, 0, 0); pg.globalCompositeOperation = "source-over"; pg.globalAlpha = 1; pg.filter = "none"; pg.clearRect(0, 0, CW, CH);
+    pg.drawImage(src, 0, 0); pg.globalCompositeOperation = "source-in"; pg.fillStyle = "#f2ede0"; pg.fillRect(0, 0, CW, CH);
+    pg.globalCompositeOperation = "source-atop"; pg.filter = "grayscale(1) contrast(2.4) brightness(1.3)"; pg.globalAlpha = 0.55; pg.drawImage(src, 0, 0); pg.filter = "none";
+    pg.globalAlpha = 1; pg.strokeStyle = "rgba(70,70,80,0.16)"; pg.lineWidth = 2; pg.beginPath();
+    for (const [x, y, l] of hatch) for (let k = 0; k < 4; k++) { pg.moveTo(x + k * 7, y); pg.lineTo(x + k * 7 + l * 0.7, y - l); }
+    pg.stroke(); pg.globalCompositeOperation = "source-over"; return pc;
+  }
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false, opacity: 0.5 }));
   sh.rotation.x = -Math.PI / 2; sh.position.y = 0.012; sh.scale.set((S.hw || 0.2) * 3.2 + 0.3, (S.hw || 0.2) * 2.2 + 0.2, 1); sh.visible = shadow; sh.renderOrder = 1; root.add(sh);
   const seed = [...(S.name || S.hair || "x")].reduce((a, ch) => a + ch.charCodeAt(0), 0) + (S.h * 100 | 0);
@@ -76,8 +104,11 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     // turn: from heading relative to the camera, unless given
     const cp = cam.getWorldPosition(new THREE.Vector3()), wp = root.getWorldPosition(new THREE.Vector3());
     const toCam = new THREE.Vector3(cp.x - wp.x, 0, cp.z - wp.z).normalize();
-    card.rotation.y = Math.atan2(toCam.x, toCam.z);
-    let dir = p.dir, back = p.back;
+    const flat = paper && p.flat;
+    card.rotation.y = flat ? flat.yaw : Math.atan2(toCam.x, toCam.z);
+    if (!!flat !== wasFlat) { wasFlat = !!flat; mat.side = flat ? THREE.FrontSide : THREE.DoubleSide; mat.needsUpdate = true; backCard.visible = !!flat; }
+    bendTo(flat ? flat.bend || 0 : 0);
+    let dir = flat ? 0 : p.dir, back = flat ? false : p.back;
     if (dir === undefined) {
       const hd = p.heading ?? 0, f = new THREE.Vector3(Math.sin(hd), 0, Math.cos(hd));
       const right = new THREE.Vector3(toCam.z, 0, -toCam.x);   // screen right as seen from the camera
@@ -87,7 +118,16 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     }
     T.last = { ...p, dir, back };
     draw(g, S, { ...p, dir, back: !!back, t, seed });
+    if (p.paperK > 0) {   // turning to paper, from the feet up (a ragged pencil line)
+      const pk = sketch(c), top = CH - FOOT - clamp(p.paperK) * (S.h * PPM * 1.12 + 40);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.moveTo(0, CH);
+      for (let x = 0; x <= CW; x += 24) g.lineTo(x, top + Math.sin(x * 0.05 + t * 3) * 14 + Math.sin(x * 0.13) * 8);
+      g.lineTo(CW, CH); g.closePath(); g.clip(); g.drawImage(pk, 0, 0); g.restore();
+    }
     tex.needsUpdate = true;
+    if (flat) { backCard.rotation.y = flat.yaw + Math.PI; draw(bg2, S, { ...p, dir: 0, back: true, t, seed, expr: "neutral" });
+      if (p.paperK > 0) { bg2.save(); bg2.setTransform(1, 0, 0, 1, 0, 0); bg2.clearRect(0, 0, CW, CH); bg2.drawImage(sketch(c), 0, 0); bg2.restore(); }
+      btex.needsUpdate = true; if (p.tint !== undefined) backCard.material.color.set(p.tint); }
     if (p.tint !== undefined) mat.color.set(p.tint);
     sh.visible = shadow && !(p.noShadow); sh.material.opacity = (p.shadowK ?? 0.5) * (1 - clamp((p.jump || 0) * 1.5, 0, 0.7));
     return T;
@@ -206,7 +246,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     if (S.apron) { const aw = ww * 1.3 * (0.75 + 0.25 * cs); g.fillStyle = S.apron; g.beginPath(); g.roundRect(cx - aw / 2, yb - 0.12, aw, (yt - yb) * 0.75 + 0.12, 0.04); g.fill(); g.strokeStyle = "rgba(0,0,0,0.12)"; g.lineWidth = 0.01; g.stroke();
       g.fillStyle = "rgba(160,110,60,0.25)"; ell(g, cx - aw * 0.2, yb + 0.12, 0.03, 0.02, "rgba(170,120,70,0.25)", 0); ell(g, cx + aw * 0.15, yb + 0.25, 0.02, 0.014, "rgba(170,120,70,0.22)", 0);
       g.strokeStyle = S.apron; g.lineWidth = 0.025; g.beginPath(); g.moveTo(cx - aw * 0.4, yb + (yt - yb) * 0.72); g.lineTo(cx - aw * 0.25, yt + 0.02); g.moveTo(cx + aw * 0.4, yb + (yt - yb) * 0.72); g.lineTo(cx + aw * 0.25, yt + 0.02); g.stroke(); }
-    if (S.raincoat) { g.fillStyle = shade(S.raincoat, 0.85); for (let k = 0; k < 4; k++) ell(g, cx, lerp(yb + 0.08, yt - 0.08, k / 3), 0.018, 0.018, "#2a2a2a", 0); }
+    if (S.raincoat && !back) { g.fillStyle = shade(S.raincoat, 0.85); for (let k = 0; k < 4; k++) ell(g, cx, lerp(yb + 0.08, yt - 0.08, k / 3), 0.018, 0.018, "#2a2a2a", 0); }
     if (S.jacket && !back) { g.fillStyle = "#ffffff"; g.beginPath(); g.moveTo(cx - 0.05, yt); g.lineTo(cx + 0.05, yt); g.lineTo(cx, yt - 0.16); g.closePath(); g.fill(); }
     if (S.sash && !back) { g.save(); g.translate(cx, lerp(yb, yt, 0.55)); g.rotate(-0.75); g.fillStyle = "#e83a4a"; g.fillRect(-0.4, -0.04, 0.8, 0.08); g.restore(); }
     if (S.star && !back) { const sx = cx + sn * 0.0 - 0.07 * cs, sy = lerp(yb, yt, 0.7); g.fillStyle = "#ffd23d"; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.018 : 0.042, a = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(sx + Math.cos(a) * r, sy - Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.008; g.stroke(); }
@@ -226,7 +266,8 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     // ears
     if (!S.noEars) { const ex = back ? 0 : 1; for (const s of [-1, 1]) { const vis = Math.abs(turn) < 0.25 ? 1 : (Math.sign(turn) === -s ? 1 : 0); if (!vis && !back) continue;
       const x = cx + s * R * (0.98 - Math.abs(turn) * 0.5) - turn * R * 0.35; ell(g, x, cy - R * 0.05, R * 0.17, R * 0.22, S.skin); ell(g, x, cy - R * 0.05, R * 0.08, R * 0.12, shade(S.skin, 0.85), 0); } }
-    if (S.hair && S.hair !== "bald" && S.hair !== "sides") drawHair(g, S, C, R, turn, back, "under", t);
+    if (S.hat === "hood" && !back && (p.hatOff ?? 0) < 1) { g.fillStyle = shade(S.raincoat || "#f2c23a", 0.8); g.beginPath(); g.ellipse(cx, cy - R * 0.06, R * 1.16, R * 1.14, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.016; g.stroke(); }
+    if (S.hair && S.hair !== "bald" && S.hair !== "sides" && S.hat !== "hood") drawHair(g, S, C, R, turn, back, "under", t);
     // the head: a slightly squashed ball, a jaw for some
     g.beginPath(); if (S.jaw) { g.moveTo(cx - R, cy + R * 0.1); g.bezierCurveTo(cx - R, cy + R * 1.25, cx + R, cy + R * 1.25, cx + R, cy + R * 0.1); g.bezierCurveTo(cx + R * 0.98, cy - R * 0.75, cx + R * 0.4, cy - R * 1.02, cx, cy - R * 1.02); g.bezierCurveTo(cx - R * 0.4, cy - R * 1.02, cx - R * 0.98, cy - R * 0.75, cx - R, cy + R * 0.1); }
     else g.ellipse(cx, cy, R, R * 0.96, 0, 0, TAU);
@@ -235,6 +276,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     if (S.stubble && !back) { g.fillStyle = "rgba(60,40,30,0.18)"; g.beginPath(); g.ellipse(cx + turn * R * 0.3, cy - R * 0.55, R * 0.7, R * 0.4, 0, 0, TAU); g.fill(); }
     g.restore(); g.strokeStyle = INK; g.lineWidth = 0.016; g.stroke();
     if (back) { drawHair(g, S, C, R, turn, true, "over", t); if (hatOff < 1) { g.save(); g.translate(0, hatOff * 0.6); drawHat(g, S, C, R, turn, true, p); g.restore(); } g.restore(); return; }
+    if (S.creepy) { creepyFace(g, S, p, C, R, turn, t); if (hatOff < 1) drawHat(g, S, C, R, turn, false, p); g.restore(); return; }
     // face
     const fx = cx + turn * R * 0.5, ey = cy + R * 0.08, sp = R * 0.34 * (1 - Math.abs(turn) * 0.3);
     const blink = p.blink !== false && ((t + seed * 0.37) % 3.6) < 0.11;
@@ -283,6 +325,23 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     g.restore();
   }
 
+  // the thirteenth camper's face: black eyes with a pin-prick of light, no brows, a smile far too wide; 'scream' opens it
+  function creepyFace(g, S, p, [cx, cy], R, turn, t) {
+    const ex = p.expr || "smile", scream = ex === "scream", fx = cx + turn * R * 0.5, ey = cy + R * 0.12, sp = R * 0.37 * (1 - Math.abs(turn) * 0.3);
+    const look = p.look || [0, 0], big = scream ? 1.35 : 1;
+    for (const s of [-1, 1]) { const x = fx + s * sp;
+      ell(g, x, ey - R * 0.04, R * 0.24 * big, R * 0.3 * big, "rgba(70,55,85,0.28)", 0);
+      ell(g, x, ey, R * 0.15 * big, R * 0.21 * big, "#07050a", 0.012);
+      ell(g, x + look[0] * R * 0.05 - R * 0.03, ey + R * 0.07 + look[1] * R * 0.04, R * 0.024, R * 0.024, "#ffffff", 0); }
+    const my = cy - R * 0.45, mw = R * 0.66;
+    if (scream) { ell(g, fx, my - R * 0.25, R * 0.36, R * 0.62, "#0a0508", 0.016); ell(g, fx, my - R * 0.5, R * 0.18, R * 0.25, "#3a0a12", 0); return; }
+    const open = clamp(p.talk ?? 0) * 0.1;
+    g.beginPath(); g.moveTo(fx - mw, my + R * 0.16); g.quadraticCurveTo(fx, my - R * 0.42 - open, fx + mw, my + R * 0.16); g.quadraticCurveTo(fx, my - R * 0.12, fx - mw, my + R * 0.16); g.closePath();
+    g.fillStyle = "#2a0a10"; g.fill(); g.save(); g.clip(); g.fillStyle = "#f4f0e4"; g.fillRect(fx - mw, my - R * 0.2, mw * 2, R * 0.12);
+    g.strokeStyle = INK; g.lineWidth = 0.007; g.beginPath(); for (let k = -6; k <= 6; k++) { g.moveTo(fx + k * mw / 7, my - R * 0.3); g.lineTo(fx + k * mw / 7, my - R * 0.06); } g.stroke(); g.restore();
+    g.strokeStyle = INK; g.lineWidth = 0.014; g.beginPath(); g.moveTo(fx - mw, my + R * 0.16); g.quadraticCurveTo(fx, my - R * 0.42 - open, fx + mw, my + R * 0.16); g.quadraticCurveTo(fx, my - R * 0.12, fx - mw, my + R * 0.16); g.stroke();
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(fx + s * mw, my + R * 0.16); g.lineTo(fx + s * (mw + R * 0.06), my + R * 0.24); g.stroke(); }
+  }
   function drawMouth(g, S, ex, talk, x, y, w, t) {
     g.strokeStyle = INK; g.lineWidth = 0.016; g.lineCap = "round";
     const open = talk > 0.05 ? talk : ({ shocked: 0.8, surprised: 0.55, scared: 0.45, cheer: 0.85, laugh: 0.8, amazed: 0.6, cry: 0.4 }[ex] || 0);
@@ -342,7 +401,10 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     if (k === "cap") { const c = col || "#e83a4a"; g.fillStyle = c; g.beginPath(); g.ellipse(cx + ox, cy + R * 0.55, R * 1.0, R * 0.62, 0, Math.PI, 0, true); g.fill(); g.stroke(); g.beginPath(); g.ellipse(cx + (back ? -1 : 1) * Math.sign(turn || 1) * R * (0.4 + Math.abs(turn) * 0.6) + ox, cy + R * 0.55, R * 0.7, R * 0.12, 0, 0, TAU); g.fill(); g.stroke(); return; }
     if (k === "beanie") { const c = col || "#3a8ee8"; g.fillStyle = c; g.beginPath(); g.ellipse(cx + ox, cy + R * 0.45, R * 1.03, R * 0.75, 0, Math.PI, 0, true); g.fill(); g.stroke(); g.fillStyle = shade(c, 0.8); g.beginPath(); g.roundRect(cx - R * 1.05 + ox, cy + R * 0.35, R * 2.1, R * 0.22, 0.02); g.fill(); g.stroke(); ell(g, cx + ox, cy + R * 1.25, R * 0.16, R * 0.16, "#fff"); return; }
     if (k === "bucket") { const c = col || "#f2c23a"; g.fillStyle = c; g.beginPath(); g.moveTo(cx - R * 1.25 + ox, cy + R * 0.55); g.lineTo(cx + R * 1.25 + ox, cy + R * 0.55); g.lineTo(cx + R * 0.8 + ox, cy + R * 1.15); g.lineTo(cx - R * 0.8 + ox, cy + R * 1.15); g.closePath(); g.fill(); g.stroke(); return; }
-    if (k === "hood") { const c = S.raincoat || col; g.fillStyle = c; g.beginPath(); g.ellipse(cx, cy + R * 0.1, R * 1.18, R * 1.1, 0, -0.3, Math.PI + 0.3, false); g.fill(); g.stroke(); }
+    if (k === "hood") { const c = S.raincoat || col; g.fillStyle = c;
+      if (back) { g.beginPath(); g.ellipse(cx, cy - R * 0.02, R * 1.16, R * 1.12, 0, 0, TAU); g.fill(); g.stroke(); g.strokeStyle = shade(c, 0.7); g.lineWidth = 0.01; g.beginPath(); g.moveTo(cx, cy + R * 1.05); g.quadraticCurveTo(cx + R * 0.1, cy, cx, cy - R * 0.9); g.stroke(); }
+      else { const ox = turn * R * 0.35; g.beginPath(); g.ellipse(cx, cy - R * 0.02, R * 1.16, R * 1.12, 0, 0, TAU); g.ellipse(cx + ox, cy - R * 0.08, R * 0.86, R * 0.9, 0, 0, TAU, true); g.fill("evenodd"); g.stroke();
+        g.beginPath(); g.ellipse(cx + ox, cy - R * 0.08, R * 0.86, R * 0.9, 0, 0, TAU); g.strokeStyle = shade(c, 0.6); g.lineWidth = 0.02; g.stroke(); } }
   }
 
   function drawProp(g, prop, h, ang, t) {

@@ -43,6 +43,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **CUBE CHAOS** | `out/pulsebox-cube-chaos.mp4` | `out/cube-chaos-9x16.png`, `out/cube-chaos-16x9.png` |
 | **LIGHTS OUT AT NINE** | `out/pulsebox-nine-pm.mp4` | `out/nine-pm-9x16.png`, `out/nine-pm-16x9.png` |
 | **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
+| **THE THIRTEENTH CAMPER** | `out/pulsebox-thirteenth.mp4` | `out/thirteenth-9x16.png`, `out/thirteenth-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -277,6 +278,18 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
   `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
   Assets: `python3 tools/fetch_assets.py high-score`.
+- **THE THIRTEENTH CAMPER** (horror, 2D people in 3D sets): every night at Camp Pinewood the counselor counts twelve
+  kids and gets to thirteen. The extra kid wears a yellow raincoat, never eats, never talks, never blinks, and he is in a
+  camp photo from 1987, the same age. At 3 a.m. Milo follows his footprints into the woods and walks around him: the kid
+  doesn't turn, because from the side he is a flat sheet of paper, and from the front he is smiling. The paper bends
+  toward Milo. Milo runs back and makes the counselor count: twelve, everyone's here. Except Milo, by the door, whose
+  hands are turning to paper. The toon rig gained a paper mode (`makeToon(spec, { paper: true })`): a pose with
+  `flat: { yaw, bend }` stops the card turning to the camera, shows a back face, and curls the sheet; `paperK` redraws
+  the character as a pencil sketch from the feet up; `creepy: true` gives black pinprick eyes and an over-wide grin. The
+  bunkhouse (`src/sets/camp.js`) has twelve bunks, the window bunk, the counselor's cot, a hinged door, a curtain and
+  the cork board with a 1987 photo drawn from the toon renders; the woods are the Trail Cam forest. The score is a music
+  box playing a camp song that drifts out of tune, ticks for the count, leaves underfoot, paper rustles and a scream.
+  Assets: `python3 tools/fetch_assets.py thirteenth`.
 - **LIGHTS OUT AT NINE** (storybook 3D cartoon, set in a little mountain town): in Millbrook every light goes out at
   exactly nine and nobody will tell new kid Milo why. The baker flips her sign to CLOSED, the sheriff pulls the blinds,
   Grandma says "bedtime, at 8:45". At 8:59 he climbs out of his window; at nine the bell rings and the town goes dark

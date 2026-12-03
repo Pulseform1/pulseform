@@ -1,0 +1,322 @@
+{
+ "title": "The Thirteenth Camper",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "maxStretch": 1.08,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.35,
+  "sfx": 0.7
+ },
+ "sfx": [
+  "scream"
+ ],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Every night at Camp Pinewood, the counselor counts twelve kids.",
+   "shot": "hook",
+   "cap": "Every night at Camp Pinewood, the counselor counts *twelve* *kids.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.366
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And every night, he gets to thirteen.",
+   "shot": "hook",
+   "cap": "And every night, he gets to *thirteen.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.32
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Milo noticed the extra kid on the very first day.",
+   "shot": "arrive",
+   "cap": "Milo noticed the *extra* *kid* on the very first day.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.165
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Yellow raincoat. Never ate. Never talked. Never blinked.",
+   "shot": "never",
+   "cap": "*Yellow* *raincoat.* Never ate. Never talked. Never *blinked.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.609
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "And nobody knew his name.",
+   "shot": "name",
+   "cap": "And *nobody* knew his *name.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.434
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Then Milo found an old camp photo, from nineteen eighty-seven.",
+   "shot": "photo",
+   "cap": "Then Milo found an old camp photo, from *1987.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.374
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Same raincoat. Same smile. Same kid.",
+   "shot": "same",
+   "cap": "*Same* raincoat. *Same* smile. *Same* *kid.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.17
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "That night, Milo woke up at three a.m.",
+   "shot": "wake",
+   "cap": "That night, Milo woke up at *3* *a.m.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "The bunk by the window was empty.",
+   "shot": "empty",
+   "cap": "The bunk by the window was *empty.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.49
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "So he grabbed a flashlight, and followed the footprints into the woods.",
+   "shot": "follow",
+   "cap": "So he grabbed a flashlight, and followed the *footprints* into the *woods.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.05
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "The kid was standing at the edge of the trees, facing away.",
+   "shot": "edge",
+   "cap": "The kid was standing at the edge of the trees, *facing* *away.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.05
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Milo walked around him, to see his face.",
+   "shot": "around",
+   "cap": "Milo walked around him, to see his *face.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "But the kid didn't turn.",
+   "shot": "noturn",
+   "cap": "But the kid *didn't* *turn.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.86
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "From the side, he was as thin as a sheet of paper.",
+   "shot": "thin",
+   "cap": "From the side, he was as thin as a sheet of *paper.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.05
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "And from the front, he was smiling.",
+   "shot": "front",
+   "cap": "And from the front, he was *smiling.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.49
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Then the paper bent toward Milo.",
+   "shot": "bend",
+   "cap": "Then the paper *bent* toward *Milo.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.17
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Milo ran.",
+   "shot": "ran",
+   "cap": "Milo *ran.*",
+   "gap": 1.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.93
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "He burst into the cabin, and begged the counselor to count.",
+   "shot": "burst",
+   "cap": "He burst into the cabin, and begged the counselor to *count.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.74
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "One. Two. Three.",
+   "shot": "count",
+   "cap": "*One.* *Two.* *Three.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.24
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Eleven. Twelve.",
+   "shot": "twelve",
+   "cap": "*Eleven.* *Twelve.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.93
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Twelve kids. Everyone's here.",
+   "shot": "here",
+   "cap": "*Twelve* *kids.* Everyone's here.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.55
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "But Milo was still standing by the door.",
+   "shot": "door",
+   "cap": "But *Milo* was still standing by the *door.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.8
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "He looked down at his hands. They were paper.",
+   "shot": "hands",
+   "cap": "He looked down at his hands. They were *paper.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.11
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "Next summer, the counselor will get to thirteen again.",
+   "shot": "next",
+   "cap": "Next summer, the counselor will get to *thirteen* *again.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.11
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Would you have followed him into the woods? Comment below.",
+   "shot": "ask",
+   "cap": "Would you have *followed* *him* into the woods? *Comment* *below.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "Would you follow him?",
+   "dur": 3.42
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more scary games? Pulsebox has tons of free horror games.",
+   "shot": "cta",
+   "cap": "Want more *scary* *games?* Pulsebox has tons of *free* *horror* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.74
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.05
+  }
+ ]
+}
