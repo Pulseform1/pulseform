@@ -29,7 +29,7 @@
     stage(); p.drawImage(dungeonBack(run.f), pox, poy); dungeonLive(run.f);
     const L = C.en.slice().sort((a, b) => a.y - b.y); let done = false;
     for (const e of L) { if (!done && e.y > HY) { drawHero(HX + hxOff, HY); done = true; } drawMon(e); } if (!done) drawHero(HX + hxOff, HY);
-    drawPX(); vignette(); stageOut(g);
+    drawPX(); vignette(); stageOut(g); drawImpact(g);
     if (BARE) return;
     for (const e of C.en) if (!e.dead) monUI(g, e);
     hud(g, true); chips(g); tray(g); relicRow(g, 160);

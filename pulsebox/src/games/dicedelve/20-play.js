@@ -78,7 +78,7 @@
     C = { en, kind, dice: S.dice.map(d => ({ d, fi: 0, lock: false, spin: 0, cursed: false })), rr: 0, phase: 'busy', tgt: 0, pblk: 0, ppsn: 0, curse: 0, frozen: 0, turn: 0, om: false, chain: 0 };
     if (kind === 'boss') { C.bossK = en[0].k; C.bossN = en[0].n; }
     en.forEach(intent); place(); WARM = []; en.forEach(warmMon); MON[en[0].k].mv.forEach(m => { if (m[0] === 'summon') warmMon(mkEnemy(m[1], f)); }); mode = 'combat'; heroAct('idle'); hxOff = hxGoal = 0; wipe();
-    if (kind === 'boss') { const tr = (S.tries || {})[en[0].k] || 0; cut('boss', 2.2, { n: en[0].n, f, tr }); if (tr) say(`${en[0].n} is still hurt from your last fight (-${Math.round(Math.min(.4, tr * .08) * 100)}% HP)`, '#ffb36a'); K.shake(8); K.sfx(70, .9, 'sawtooth', .1, -30); after(2.2, pTurn); }
+    if (kind === 'boss') { const tr = (S.tries || {})[en[0].k] || 0; cut('boss', 2.2, { n: en[0].n, f, tr }); bossEnter(en[0]); if (tr) say(`${en[0].n} is still hurt from your last fight (-${Math.round(Math.min(.4, tr * .08) * 100)}% HP)`, '#ffb36a'); K.shake(8); K.sfx(70, .9, 'sawtooth', .1, -30); after(2.2, pTurn); }
     else { if (kind === 'elite') say('An elite blocks the way!', '#ff5a8a'); after(.75, pTurn); }
   }
   const DMG = ['atk', 'multi', 'drain', 'explode'];
@@ -165,6 +165,7 @@
     return got;
   }
   function weak(e) {
+    { const c = mc(e); rays(c.x, c.y, '#ffe23a', e.boss ? 70 : 44, 12, .5); punch(e); }
     const hy = Math.max(150, e.y - mh(e) - 8); pop(e.x, hy, 'WEAK!', '#ffe23a', 30, { burst: 1 }); stop = Math.max(stop, .06); K.shake(7); K.sfx(880, .12, 'square', .07, 400); K.sfx(1320, .1, 'square', .05, 0, .06);
     if (has('fang')) healHero(2);
     if (!S.tipW && !e.boss) { S.tipW = 1; say('A weak spot! It is knocked DOWN, and you get ONE MORE roll.', '#ffe23a'); }
@@ -191,7 +192,7 @@
     if (!C || C.phase !== 'rush') return; C.phase = 'busy'; const dm = rushDmg();
     cut('rush', 1.0); heroAct('rush', 2.1); K.sfx(220, .5, 'sawtooth', .07, 600);
     after(1.0, () => fxRush());
-    after(.95, () => { for (const e of alive()) hurtEnemy(e, dm, true, 'rush'); K.flash('#fff', .5); K.shake(14); stop = .08; K.noise(.5, .12, 300); K.sfx(70, .7, 'sawtooth', .1, -40); pop(640, 250, 'ALL-IN RUSH  ' + dm, '#ffd23f', 28, { burst: 2 }); });
+    after(.95, () => { for (const e of alive()) hurtEnemy(e, dm, true, 'rush'); K.flash('#fff', .5); K.shake(14); punch(null, .1); for (const e of alive()) { rays(mc(e).x, mc(e).y, '#ffd23f', 60, 12, .7); quake(e.x, e.y - 4, '#ffd23f', 90); } stop = .08; K.noise(.5, .12, 300); K.sfx(70, .7, 'sawtooth', .1, -40); pop(640, 250, 'ALL-IN RUSH  ' + dm, '#ffd23f', 28, { burst: 2 }); });
     after(.7, () => { place(); if (!alive().length) return win(); enemyTurn(); });
   }
   /* ---------- hits ---------- */
@@ -202,7 +203,7 @@
     if (left > 0) { pop(e.x + (R() - .5) * 40, e.y - 128, String(left), k && FT[k] ? FT[k].c : '#ffd23f', left >= 20 ? 34 : 26, { dmg: 1 }); K.sfx(140, .1, 'square', .08, -60); }
     if (e.hp <= 0) kill(e); return left;
   }
-  function kill(e) { e.dead = true; e.hp = 0; e.die = 1; S.kills[e.k] = (S.kills[e.k] || 0) + 1; bounty('kill', e.k); if (e.elite) bounty('elite'); fxDeath(e); K.sfx(90, .3, 'sawtooth', .07, -50); 
+  function kill(e) { e.dead = true; e.hp = 0; e.die = 1; if (e.boss) { e.die = 2.4; bossDeath(e); } else if (e.elite) { punch(e); rays(mc(e).x, mc(e).y, '#ffffff', 50, 10, .6); } S.kills[e.k] = (S.kills[e.k] || 0) + 1; bounty('kill', e.k); if (e.elite) bounty('elite'); fxDeath(e); K.sfx(90, .3, 'sawtooth', .07, -50); 
     if (!S.seen[e.k]) { S.seen[e.k] = 1; const g = gain(10); say(`New in your bestiary: ${MON[e.k].n} (+${g} gold)`, '#7ad8ff'); } }
   function hurtHero(d, nob, kind) { let left = d;
     if (!nob && C.pblk > 0) { const b = Math.min(C.pblk, left); C.pblk -= b; left -= b; if (b) { K.sfx(420, .06, 'triangle', .07); pop(HX + 50, HY - 190, 'BLOCKED ' + b, FT.blk.c, 14); fxShield(); } }
@@ -222,7 +223,8 @@
     if (e.down) { e.down = false; e.keep = true; pop(e.x, e.y - 104, 'GETS UP', '#c8c0d8', 12); K.sfx(260, .12, 'triangle', .05, 140); return; }
     const m = e.mv, k = m[0], v = mvVal(e, m); if (DMG.includes(k)) e.chill = 0;
     if (e.boss && !e.rage && e.hp < e.max / 2) { e.rage = true; e.str += 3; say(`${e.n} is enraged!`, '#ff5a8a'); K.shake(6); }
-    const hit = dd => { e.lunge = .32; fxClaw(e); const got = hurtHero(dd); if (got > 0 && H.thorns) hurtEnemy(e, H.thorns, true); return got; };
+    if (e.boss && (DMG.includes(k) || k === 'psn' || k === 'burn')) bossAttackFx(e);
+    const hit = dd => { e.lunge = .32; fxClaw(e); if (e.big || dd >= 14) punch(e, .07); const got = hurtHero(dd); if (got > 0 && H.thorns) hurtEnemy(e, H.thorns, true); return got; };
     if (k === 'atk') hit(v);
     else if (k === 'multi') { for (let i = 0; i < (m[2] || 2); i++) after(i ? .17 : 0, () => { if (!e.dead && S.hp > 0) hit(v); }); }
     else if (k === 'blk') { e.blk += v; pop(e.x, e.y - 120, '+' + v + ' BLOCK', FT.blk.c, 14); fxGuard(e); }
@@ -230,7 +232,7 @@
     else if (k === 'buff') { e.str += v; fxBuff(e); pop(e.x, e.y - 120, 'STRONGER +' + v, '#ff9a3a', 14); }
     else if (k === 'curse') { C.curse += v; fxCurse(e); pop(HX, HY - 160, 'CURSED!', FT.psn.c, 16); }
     else if (k === 'freeze') { C.frozen += v; fxFreeze(); pop(HX, HY - 160, 'FROZEN!', '#9ad8ff', 16); }
-    else if (k === 'charge') { e.charged = true; fxCharge(e); pop(e.x, e.y - 120, 'CHARGING!', '#ff5a6a', 18); K.sfx(200, .5, 'sawtooth', .06, 200); }
+    else if (k === 'charge') { e.charged = true; fxCharge(e); if (e.boss) { for (let i = 0; i < 3; i++) later(i * .15, () => part({ x: mc(e).x, y: mc(e).y, k: 'ring', r0: 60, r1: 6, c: '#ff5a6a', max: .4, th: 2 })); K.shake(6); } pop(e.x, e.y - 120, 'CHARGING!', '#ff5a6a', 18); K.sfx(200, .5, 'sawtooth', .06, 200); }
     else if (k === 'heal') { e.hp = Math.min(e.max, e.hp + v); fxHealE(e); pop(e.x, e.y - 120, '+' + v, FT.hp.c, 20); }
     else if (k === 'drain') { const got = hit(v); e.hp = Math.min(e.max, e.hp + Math.max(2, got)); fxDrain(e); }
     else if (k === 'explode') { hit(v); kill(e); fxBoom(e.x, e.y - 40, ['#fff6c8', '#ffd23f', '#ff6a2a', '#8a2a1a'], 1.6); K.shake(12); }
@@ -238,7 +240,7 @@
     else if (k === 'summon') { const n = mkEnemy(m[1], run.f); n.hp = n.max = Math.round(n.max * .6); n.ds *= .8; n.x = e.x; n.y = e.y; intent(n); C.en.push(n); place(); fxSmoke(e.x, e.y); pop(e.x, e.y - 120, 'SUMMONS!', '#ff9a3a', 16); }
   }
   function win() {
-    if (!C || C.phase === 'won') return; C.phase = 'won'; heroAct('win', 1.6);
+    if (!C || C.phase === 'won') return; if (C.kind === 'boss' && !C.bossWait) { C.bossWait = 1; C.phase = 'busy'; after(1.75, win); return; } C.phase = 'won'; heroAct('win', 1.6);
     let g = 0, xp = 0; for (const e of C.en) { const M = MON[e.k]; g += M.g * (e.elite ? 2 : 1) * e.ds; xp += M.xp * (e.elite ? 2 : 1) * e.ds; }
     g = gain(Math.round(g * (.85 + R() * .3))); xp = Math.round(xp); S.xp += xp; let up = false; while (S.xp >= xpNeed(S.lv)) { S.xp -= xpNeed(S.lv); S.lv++; up = true; }
     if (up) { S.hp += 4; say(`Level up! You are level ${S.lv}: +4 max HP.`, '#5cf28a'); K.chime(523, [0, 4, 7, 12, 16]); }
@@ -296,7 +298,7 @@
     if (C) { for (const c of C.dice) { if (!(c.spin > 0)) continue; c.spin = Math.max(0, c.spin - dt); const m = dieMotion(c), b = m ? Math.floor(Math.pow(m.f, .8) * BOUNCES) : BOUNCES;
         if (b > c.bi) { c.bi = b; K.sfx(900 + R() * 500, .03, 'square', .035); K.noise(.025, .04, 2600); if (c.px) uiBurst(c.px, c.py + 40, ['#6a5e88', '#4e3c72'], 3); }
         if (c.spin <= 0 && !c.done) { c.done = true; K.sfx(520 + c.fi * 40, .05, 'square', .05); } }
-      if (C.phase === 'roll' && C.told !== C.rollN && C.dice.every(c => !(c.spin > 0))) { C.told = C.rollN; callRoll(); } for (const e of C.en) { e.hs = e.hs == null || e.hp > e.hs ? e.hp : e.hs + (e.hp - e.hs) * Math.min(1, dt * (e.hit > 0 ? 0 : 3)); e.hit = Math.max(0, e.hit - dt); e.jolt = Math.max(0, (e.jolt || 0) - dt); e.lunge = Math.max(0, e.lunge - dt); if (e.dead) e.die = Math.max(0, e.die - dt * 1.4); e.x += ((e.tx || e.x) - e.x) * Math.min(1, dt * 6); e.y += ((e.ty || e.y) - e.y) * Math.min(1, dt * 6); } }
+      if (C.phase === 'roll' && C.told !== C.rollN && C.dice.every(c => !(c.spin > 0))) { C.told = C.rollN; callRoll(); } for (const e of C.en) { e.hs = e.hs == null || e.hp > e.hs ? e.hp : e.hs + (e.hp - e.hs) * Math.min(1, dt * (e.hit > 0 ? 0 : 3)); e.hit = Math.max(0, e.hit - dt); e.jolt = Math.max(0, (e.jolt || 0) - dt); e.lunge = Math.max(0, e.lunge - dt); if (e.dead) e.die = Math.max(0, e.die - dt * (e.boss ? 1 : 1.4)); e.x += ((e.tx || e.x) - e.x) * Math.min(1, dt * 6); e.y += ((e.ty || e.y) - e.y) * Math.min(1, dt * 6); } }
     if (C && mode === 'combat') for (const e of C.en) if (e.boss) bossShed(e, dt);
     tickFx(dt); warmTick();
   };

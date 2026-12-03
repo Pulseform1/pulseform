@@ -173,10 +173,11 @@
   function dissolve(spr, x, y, f) { if (tmpC.width !== spr.width || tmpC.height !== spr.height) { tmpC.width = spr.width; tmpC.height = spr.height; } tmpX.globalCompositeOperation = 'copy'; tmpX.drawImage(spr, 0, 0); tmpX.globalCompositeOperation = 'destination-out'; tmpX.fillStyle = dp('#000000', Math.round(f * 16)); tmpX.fillRect(0, 0, spr.width, spr.height); tmpX.globalCompositeOperation = 'source-over'; p.drawImage(tmpC, x, y); }
   function drawMon(e) {
     if (e.dead && e.die <= 0) return;
-    const spr = monSprite(e, e.hit > .12 || (e.dead && e.die > .75)), W = spr.width, H = spr.height, sz = e.sz;
+    const spr = monSprite(e, e.hit > .12 || (e.dead && (e.boss ? e.die > 1 && Math.floor(t * 14) % 3 === 0 : e.die > .75))), W = spr.width, H = spr.height, sz = e.sz;
     let sx = Math.round(e.x / U), sy = Math.round(e.y / U);
     if (e.lunge > 0) sx -= Math.round(Math.sin(e.lunge / .32 * Math.PI) * 16);
     if (e.jolt > 0) sx += (Math.floor(t * 40) % 2 ? 1 : -1) * Math.ceil(e.jolt * 5);
+    if (e.dead && e.boss && e.die > 1) sx += (Math.floor(t * 30) % 2 ? 2 : -2);
     if (e.boss && !e.dead) bossAura(e, sx, sy);
     if (!e.dead) shadow(sx, sy, Math.round(11 * sz), e.boss ? 4 : 2);
     if (e.wk && !e.dead && !e.down && !e.boss) glow(sx - 2, sy - Math.round((TOP[e.sh] - 6) * sz), 13, FT[e.wk].c, .55 + .2 * Math.sin(t * 4), 10);
