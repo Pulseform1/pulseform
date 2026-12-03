@@ -234,7 +234,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     g.save(); g.clip(); const gr = g.createLinearGradient(cx - R, 0, cx + R, 0); gr.addColorStop(0, "rgba(255,255,255,0.12)"); gr.addColorStop(0.6, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(120,40,40,0.18)"); g.fillStyle = gr; g.fillRect(cx - R, cy - R, R * 2, R * 2);
     if (S.stubble && !back) { g.fillStyle = "rgba(60,40,30,0.18)"; g.beginPath(); g.ellipse(cx + turn * R * 0.3, cy - R * 0.55, R * 0.7, R * 0.4, 0, 0, TAU); g.fill(); }
     g.restore(); g.strokeStyle = INK; g.lineWidth = 0.016; g.stroke();
-    if (back) { drawHair(g, S, C, R, turn, true, "over", t); if (!hatOff) drawHat(g, S, C, R, turn, true, p); g.restore(); return; }
+    if (back) { drawHair(g, S, C, R, turn, true, "over", t); if (hatOff < 1) { g.save(); g.translate(0, hatOff * 0.6); drawHat(g, S, C, R, turn, true, p); g.restore(); } g.restore(); return; }
     // face
     const fx = cx + turn * R * 0.5, ey = cy + R * 0.08, sp = R * 0.34 * (1 - Math.abs(turn) * 0.3);
     const blink = p.blink !== false && ((t + seed * 0.37) % 3.6) < 0.11;
@@ -260,7 +260,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
       g.restore(); g.strokeStyle = INK; g.lineWidth = 0.014; g.beginPath(); g.ellipse(x, y, rx * big, ry * big, 0, 0, TAU); g.stroke();
       if (S.lashes) { g.lineWidth = 0.012; g.beginPath(); g.moveTo(x + s * rx * 0.7, y + ry * 0.75); g.lineTo(x + s * rx * 1.15, y + ry * 1.05); g.stroke(); }
       if (S.glasses) { g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.arc(x, y, ry * 1.45, 0, TAU); g.stroke(); if (s === 1) { g.beginPath(); g.moveTo(x - ry * 1.45 - sp * 2 + ry * 2.9, y); g.lineTo(x - ry * 1.45, y); g.stroke(); } }
-      if (ex === "tears" || ex === "cry") { g.fillStyle = "rgba(120,200,255,0.85)"; g.beginPath(); g.moveTo(x - rx * 0.3, y - ry); g.quadraticCurveTo(x - rx * 0.6, y - ry * 2.2 - ((t * 0.5) % 0.1), x - rx * 0.2, y - ry * 2.6); g.lineTo(x, y - ry); g.fill(); }
+      if (ex === "tears" || ex === "cry" || p.tear) { g.fillStyle = "rgba(120,200,255,0.85)"; g.beginPath(); g.moveTo(x - rx * 0.3, y - ry); g.quadraticCurveTo(x - rx * 0.6, y - ry * 2.2 - ((t * 0.5) % 0.1), x - rx * 0.2, y - ry * 2.6); g.lineTo(x, y - ry); g.fill(); }
     }
     // brows
     const browY = ey + eyeR * 1.45, bw = eyeR * (S.brows === "bushy" ? 1.15 : 0.9), bt = S.brows === "bushy" ? 0.04 : S.brows === "thick" ? 0.026 : 0.016;
@@ -306,7 +306,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     if (st === "puffs") {
       if (layer === "under") { const bounce = Math.sin(t * 6) * 0.004; blobs([[cx - R * 1.0 + ox, cy + R * 0.55 + bounce, R * 0.42], [cx + R * 1.0 + ox, cy + R * 0.55 - bounce, R * 0.42]]); return; }
       if (layer === "over") { g.save(); g.beginPath(); g.ellipse(cx, cy, R * 1.02, R * 0.98, 0, 0, TAU); g.clip(); g.fillStyle = c;
-        if (back) { g.fillRect(cx - R * 2, cy - R * 0.4, R * 4, R * 3); } else { g.beginPath(); g.moveTo(cx - R * 1.1, cy + R * 0.1); for (let k = 0; k <= 6; k++) { const x = cx - R * 1.05 + (k / 6) * R * 2.1 + turn * R * 0.25; g.quadraticCurveTo(x - R * 0.12, cy + R * (k % 2 ? 0.45 : 0.62), x, cy + R * 0.48 + (k % 2) * 0.03); } g.lineTo(cx + R * 1.2, cy + R * 1.2); g.lineTo(cx - R * 1.2, cy + R * 1.2); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.014; g.stroke(); }
+        if (back) { g.fillRect(cx - R * 2, cy - R * 0.72, R * 4, R * 3); g.strokeStyle = shade(c, 0.8); g.lineWidth = 0.012; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(cx + k * R * 0.3, cy + R * 0.7); g.quadraticCurveTo(cx + k * R * 0.38, cy, cx + k * R * 0.3, cy - R * 0.6); g.stroke(); } } else { g.beginPath(); g.moveTo(cx - R * 1.1, cy + R * 0.1); for (let k = 0; k <= 6; k++) { const x = cx - R * 1.05 + (k / 6) * R * 2.1 + turn * R * 0.25; g.quadraticCurveTo(x - R * 0.12, cy + R * (k % 2 ? 0.45 : 0.62), x, cy + R * 0.48 + (k % 2) * 0.03); } g.lineTo(cx + R * 1.2, cy + R * 1.2); g.lineTo(cx - R * 1.2, cy + R * 1.2); g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.014; g.stroke(); }
         g.restore(); g.beginPath(); g.ellipse(cx, cy, R, R * 0.96, 0, 0, TAU); g.strokeStyle = INK; g.lineWidth = 0.016; g.stroke(); }
       return;
     }
@@ -321,7 +321,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     if (layer === "under") { if (st === "bun") blobs([[cx + ox * 0.5, cy + R * 1.08, R * 0.38]]); if (st === "curly") blobs([[cx - R * 0.8, cy + R * 0.5, R * 0.35], [cx + R * 0.8, cy + R * 0.5, R * 0.35], [cx, cy + R * 0.85, R * 0.42], [cx - R * 0.45, cy + R * 0.8, R * 0.38], [cx + R * 0.45, cy + R * 0.8, R * 0.38]]); return; }
     // the hair cap over the top of the head
     g.save(); g.beginPath(); g.ellipse(cx, cy, R * 1.03, R * 0.99, 0, 0, TAU); g.clip(); g.fillStyle = c;
-    const line = back ? -R * 0.3 : st === "spiky" ? R * 0.45 : st === "short" ? R * 0.5 : R * 0.4;
+    const line = back ? -R * 0.68 : st === "spiky" ? R * 0.45 : st === "short" ? R * 0.5 : R * 0.4;
     g.beginPath(); g.moveTo(cx - R * 1.2, cy + line); if (back) g.lineTo(cx + R * 1.2, cy + line);
     else if (st === "spiky") { for (let k = 0; k <= 5; k++) g.lineTo(cx - R * 1.1 + k * R * 0.44 + ox, cy + line + (k % 2 ? 0.06 : -0.02)); }
     else { g.quadraticCurveTo(cx - R * 0.2 + turn * R * 0.5, cy + line - R * 0.25, cx + R * 0.35 + turn * R * 0.4, cy + line + R * 0.05); g.quadraticCurveTo(cx + R * 0.8, cy + line - R * 0.1, cx + R * 1.2, cy + line - R * 0.35); }
@@ -360,6 +360,7 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
   function drawDog(g, S, p) {
     const t = p.t, s = p.dir >= 0 ? 1 : -1, amt = p.amt ?? 0, ph = (p.walk ?? 0) * TAU, sit = p.sit ?? 0;
     g.save(); g.scale(s, 1);
+    if (p.beg) { g.translate(-0.2, 0.04); g.rotate(p.beg * 0.95); g.translate(0.2, -0.04); }
     const c = S.coat, dk = shade(c, 0.78), bodyY = lerp(0.36, 0.3, sit) + Math.abs(Math.sin(ph)) * 0.02 * amt + (p.jump || 0);
     const leg = (x, i, front) => { const q = ph + i * Math.PI, sw = Math.sin(q) * 0.45 * amt; const top = [x, bodyY - 0.02], len = front ? 0.3 : lerp(0.3, 0.12, sit);
       const foot = [x + Math.sin(sw) * len, Math.max(0.03, bodyY - Math.cos(sw) * len - (p.jump || 0)) - (p.jump || 0) * 0]; curve(g, top, [(top[0] + foot[0]) / 2 + 0.02, (top[1] + foot[1]) / 2], foot, 0.07, i ? dk : c); ell(g, foot[0] + 0.02, foot[1], 0.045, 0.028, i ? dk : c, 0.014); };
@@ -373,12 +374,14 @@ export function makeToon(spec, { scale = 1, shadow = true } = {}) {
     // head
     const hx = 0.32, hy = bodyY + 0.24 + (p.nod || 0) * 0.04 + sit * 0.06, tilt = p.headTilt || 0;
     g.save(); g.translate(hx, hy); g.rotate(-tilt);
-    ell(g, 0.07, -0.05, 0.13, 0.08, shade(c, 1.05), 0.016);   // muzzle
+    ell(g, 0.1, -0.075, 0.095, 0.065, shade(c, 1.05), 0.016);   // muzzle
     ell(g, 0, 0, 0.16, 0.15, c, 0.016);
-    ell(g, 0.19, -0.03, 0.045, 0.035, INK, 0);   // nose
+    ell(g, 0.185, -0.045, 0.04, 0.032, INK, 0);   // nose
     const ex = p.expr || "neutral", blink = ((t + 1.3) % 3.1) < 0.1;
     if (blink || ex === "happy") { g.strokeStyle = INK; g.lineWidth = 0.014; g.beginPath(); g.arc(0.06, 0.04, 0.03, 0.2, Math.PI - 0.2); g.stroke(); }
     else { ell(g, 0.06, 0.04, 0.035, 0.042, "#fff", 0.012); ell(g, 0.07 + (p.look ? p.look[0] * 0.01 : 0), 0.035, 0.022, 0.026, INK, 0); ell(g, 0.078, 0.045, 0.008, 0.008, "#fff", 0); }
+    if (ex === "suspicious" && !blink) { g.fillStyle = c; g.fillRect(0.01, 0.045, 0.1, 0.05); g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.moveTo(0.015, 0.048); g.lineTo(0.11, 0.042); g.stroke(); }
+    if (p.coverEyes) { const k = p.coverEyes; ell(g, lerp(0.15, 0.06, k), lerp(-0.2, 0.04, k), 0.06, 0.05, c, 0.014, 0.4); }
     if (ex === "sad" || ex === "worried") { g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.moveTo(0.02, 0.1); g.lineTo(0.1, 0.08); g.stroke(); }
     if (p.talk || ex === "happy" || ex === "cheer") { g.fillStyle = "#e8707a"; g.beginPath(); g.ellipse(0.1, -0.12, 0.03, 0.05 + (p.talk || 0) * 0.03, 0.2, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.01; g.stroke(); }
     // ears flop

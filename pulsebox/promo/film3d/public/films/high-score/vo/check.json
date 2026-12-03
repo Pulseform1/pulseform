@@ -1,0 +1,98 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.66,
+  "heard": "this high score hasnt been beaten in forty years"
+ },
+ "h2": {
+  "note": "BEST-OF-REJECTS slowed x1.06",
+  "lit": 0.912,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.77,
+  "heard": "and nobody in town knows who said it"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 4.17,
+  "heard": "the mayor tried"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.49,
+  "heard": "the sheriff tried"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.08,
+  "heard": "even the dog tried"
+ },
+ "s4": {
+  "note": "clean slowed x1.06",
+  "lit": 0.983,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.21,
+  "heard": "then a girl named rose moved to town"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.7,
+  "heard": "she played that machine every single day all summer long"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.1,
+  "heard": "and every day gus the cook watched he never said a word"
+ },
+ "s7": {
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.76,
+  "heard": "on the last night of summer in the middle of a storm"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.69,
+  "heard": "she was one hundred points away from the record"
+ },
+ "s9": {
+  "note": "clean slowed x1.06",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 4.03,
+  "heard": "then the power went out"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 2.53,
+  "heard": "her best run ever gone"
+ }
+}
