@@ -5,6 +5,20 @@ of eight vehicles and get them to the customer's door in one piece, while chaos 
 runaway carts…) make it harder. Single player (Career, Free Roam, Time Attack, Chaos Mode) and online rooms for up
 to 4 players (co-op or competitive). All names, characters, art, sound and music are original and generated in code.
 
+## Round 2 additions
+
+- Look: 12-minute day/night cycle (sunrise/sunset skies, moon, stars), lit windows, glowing street lights, headlights
+  and tail lights, neon shop signs, rain showers (Medium and up), baked ground occlusion, a rim light on characters and
+  vehicles (High/Ultra), traffic lights that traffic obeys, parked cars, rooftop units, bins and planters, skid marks,
+  dust/exhaust, speed lines, money and stunt pop-ups, dizzy stars and open-mouth faces. Night deliveries pay +20%.
+- Fun: stunt combos (flips, rolls, spins, air time, drifts, near misses, ragdoll flights) paid in cash; nitro;
+  trampolines, boost pads, ramps, the Beach Cannon and the Catapult; hold F to aim and throw parcels (doorstep-toss bonus);
+  VIP parcels, 3-stop routes, runaway parcels, races against the rival Turbo Totes; 25 golden packages; 3 daily
+  challenges; delivery streak; customer reactions and style tips; emotes (1/2/3), per-vehicle horns (H) and photo mode (P).
+- Online: horns, emotes and stunt names are relayed (`emote` messages now carry a short cleaned label `s`); the room
+  accepts the three VIP parcel types. Special job kinds, golden packages and dailies are single-player.
+- Save is now version 2; `MIGRATE[1]` adds the new fields and keeps everything from round 1.
+
 ## Build
 
     node tools/build-delivery-disaster.mjs          # -> public/games/delivery-disaster.html (one self-contained page)
@@ -43,8 +57,10 @@ The mp test reuses a server already on port 8799 (`DD_PORT`) or starts the wrang
 |---|---|
 | WASD / arrows: move, drive | Left joystick: move; push up for gas, down to brake |
 | Mouse: camera (click to lock the pointer), wheel: zoom | Drag on the right half: camera |
-| Space: jump, handbrake when driving | JUMP (BRAKE when driving) |
-| Shift: sprint, horn when driving (H also honks) | RUN (HORN when driving) |
+| Space: jump, handbrake when driving (+A/D in the air: barrel roll) | JUMP (BRAKE when driving) |
+| Shift: sprint, nitro when driving; H: horn | RUN (NITRO when driving), HONK |
+| W/S in the air: flip, A/D in the air: spin | joystick in the air |
+| Hold F: aim and throw; 1/2/3: wave/dance/flop; P: photo mode | hold F; 😀 dances; Photo mode in the pause menu |
 | E: enter/exit vehicle, job board, garage, ride with a friend | E |
 | F: pick up, drop, load into / unload from your vehicle | F |
 | R: reset a stuck vehicle, call your vehicle, get up | R |

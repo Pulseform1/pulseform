@@ -90,6 +90,7 @@ const NET = {
       }
       case 'ev': if (G.playing) startEvent(m.id, { dur: m.dur, malf: m.malf, ang: m.ang }); break;
       case 'evEnd': if (G.eventId) endEvent(); break;
+      case 'emote': { const r = this.remotes.get(m.id); if (!r) break; if (m.e === 1) r.rig.wave = 1.8; if (m.e === 2) r.rig.dance = 3; if (m.e === 4) sfx('honk', { pos: r.veh ? r.veh.pos : r.pos }); if (m.e === 5 && m.s) worldPop(r.pos.clone().add(V3(0, 3.2, 0)), `${esc(r.name)}: ${esc(m.s)}`, 'stunt', 1.3, 1.5); break; }
       case 'left': { const r = this.remotes.get(m.id); if (r) { toast(`${r.name} left the room.`, '', '👋'); this.dropRemote(r); this.remotes.delete(m.id); } break; }
       case 'end': this.finish(m); break;
     }

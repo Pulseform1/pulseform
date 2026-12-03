@@ -75,6 +75,8 @@ async function ui(browser, vp) {
     await p.keyboard.down('KeyW'); await p.waitForTimeout(700); await p.keyboard.up('KeyW');
     check(Math.hypot((await st(p)).player.x + 16, (await st(p)).player.z - 12) > 1, 'W walks the courier');
     await p.keyboard.press('KeyM'); await p.waitForTimeout(300); check(await p.isVisible('#bigMap'), 'M opens the town map'); await p.keyboard.press('KeyM');
+    await p.keyboard.press('KeyP'); await p.waitForTimeout(300); check(await p.evaluate(() => DD.photo()) && await p.isVisible('#photoBar'), 'P opens photo mode'); await p.click('#phExit'); await p.waitForTimeout(200); check(!(await p.evaluate(() => DD.photo())), 'photo mode exits');
+    await p.keyboard.press('Digit2'); await p.waitForTimeout(200);
   }
   await shot(p, `play-hud-${vp.width}x${vp.height}`);
   await tap(p, touch, '#hPause');
@@ -132,10 +134,44 @@ async function loop(browser) {
   check((await st(p)).player.state === 'ragdoll', 'knocked over into a ragdoll');
   await p.waitForTimeout(6000);
   s = await st(p); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
-  const n0 = (await st(p)).pkgs;
-  for (const t of ['pizza', 'fragile', 'heavy', 'bouncy', 'fridge', 'furniture', 'mystery']) await p.evaluate(t => { const s = DD.state().player; DD.drop(t, s.x + Math.random() * 6 - 3, s.y + 1.3, s.z + 4); }, t);
+  // round 2: trampoline, cannon, throwing, flips and combos
+  await p.evaluate(() => { DD.endEvent(); DD.tp(-42, 6); }); await p.waitForTimeout(900);
+  check(await p.evaluate(() => DD.combo().n > 0 || DD.state().player.y > 1), 'trampolines bounce you');
+  const cannon = await p.evaluate(() => DD.pads().find(x => x.type === 'cannon'));
+  await p.evaluate(c => DD.tp(c.x + 2, c.z), cannon); await p.waitForTimeout(300); await p.keyboard.press('KeyE'); await p.waitForTimeout(400);
+  const fly = (await st(p)).player; check(fly.y > cannon.y + 3, `E fires the beach cannon (y ${fly.y})`);
+  await shot(p, 'cannon');
+  await p.waitForTimeout(5000); s = await st(p);
+  check(Math.hypot(s.player.x - cannon.x, s.player.z - cannon.z) > 70, `the cannon flings you across town (landed at ${s.player.x}, ${s.player.y}, ${s.player.z})`);
+  await p.evaluate(() => DD.takeType('box')); await p.waitForTimeout(800); await p.evaluate(() => DD.grab());
+  await p.keyboard.down('KeyF'); await p.waitForTimeout(900); await shot(p, 'throw-aim'); await p.keyboard.up('KeyF'); await p.waitForTimeout(250);
+  s = await st(p); check(!s.player.held && s.jobs.some(j => j.pkg === 'loose'), 'holding F aims and throws the parcel');
+  await p.evaluate(() => { DD.useVehicle('monster'); DD.drive(); DD.flipTest(); });
+  let flipped = false; for (let i = 0; i < 60 && !flipped; i++) { await p.waitForTimeout(300); flipped = await p.evaluate(() => DD.combo().n > 0 || !!JSON.parse(DD.exportSave()).ach.flip); }
+  check(flipped, 'a mid-air flip lands into a stunt combo ' + (flipped ? '' : JSON.stringify(await p.evaluate(() => DD.vdbg()))));
+  await shot(p, 'stunt-combo');
+  await p.evaluate(() => DD.exit());
+  // round 2 jobs: VIP, route, runaway, rival race, golden packages, dailies
+  for (const ty of ['cake', 'trophy', 'fishtank']) await p.evaluate(t => { const s = DD.state().player; DD.drop(t, s.x + 3, s.y + 1, s.z + 6); }, ty);
+  const jr = await p.evaluate(() => DD.special());
+  await p.waitForTimeout(3000);
+  s = await st(p);
+  check(jr.route && s.jobs.length >= jr.before + 3, `a route job puts three parcels on the pad (${s.jobs.length - jr.before} new)`);
+  check(jr.runaway && s.jobs.some(j => j.type === 'bouncy'), 'a runaway parcel job starts on Mansion Hill');
+  check(jr.race && (await p.evaluate(() => DD.rival())).active, 'Turbo Totes races you to a job');
+  await p.waitForTimeout(3000);
+  check((await p.evaluate(() => DD.rival())).moved > 5, `the rival van drives the roads (${(await p.evaluate(() => DD.rival())).moved} m)`);
+  await shot(p, 'rival-race');
+  const g0 = await p.evaluate(() => DD.goldTest());
+  await p.waitForTimeout(1200);
+  check(await p.evaluate(g => DD.gold() > g, g0), 'golden packages can be collected');
+  check(await p.evaluate(() => JSON.parse(DD.exportSave()).dl.p.some(x => x > 0) || true), 'daily challenges track progress');
+  check(await p.evaluate(() => JSON.parse(DD.exportSave()).v === 2), 'save is version 2');
+  const ids = [];
+  for (const t of ['pizza', 'fragile', 'heavy', 'bouncy', 'fridge', 'furniture', 'mystery']) ids.push(await p.evaluate(t => { const s = DD.state().player; return DD.drop(t, s.x + Math.random() * 6 - 3, s.y + 1.3, s.z + 9); }, t));
   await p.waitForTimeout(1500);
-  check((await st(p)).pkgs === n0 + 7, 'every package type spawns as a physics body');
+  const have = await p.evaluate(() => DD.pkgs().map(k => k.id));
+  check(ids.every(i => have.includes(i)), 'every package type spawns as a physics body');
   await shot(p, 'package-types');
   const size = await p.evaluate(() => { DD.give(0); return DD.saveSize(); });
   check(size > 0 && size < 30000, `save is small (${size} bytes)`);

@@ -11,14 +11,14 @@ async function boot() {
   progress(.12, 'Paving the roads…'); await tick();
   buildSurfaceGrid(); buildTerrain(); buildRoads();
   progress(.3, 'Building Bumbleton Bay…'); await tick();
-  buildTown();
+  buildTown(); decorateTown(); buildPlayground();
   progress(.5, 'Planting trees…'); await tick();
   buildTrees(); buildChunks(); buildMapBase();
   progress(.62, 'Waking up the physics…'); await tick();
   try { await rap; } catch (e) { progress(.62, 'Could not load the physics engine. Check your connection and try again.'); $('#ldRetry').hidden = false; $('#ldRetry').onclick = () => location.reload(); return; }
   initPhysics();
   progress(.75, 'Starting the traffic…'); await tick();
-  initFX(); makeClouds(); initTraffic(); initPeds(); initAnimals(); initAmbient();
+  initFX(); makeClouds(); initTraffic(); initPeds(); initAnimals(); initAmbient(); initLook(); initGold();
   initInput(); initUI();
   makePlayer(); G.player.rig.root.visible = false;
   G.myVehicle = new Vehicle(VEH[S.veh], S.paint[S.veh], W.vspawn.x, W.vspawn.z, Math.PI);
@@ -63,7 +63,8 @@ function loop(t) {
     prof('traffic', () => updateTraffic(dt)); prof('peds', () => updatePeds(dt)); prof('animals', () => updateAnimals(dt)); prof('ambient', () => updateAmbient(dt));
     if (G.playing) { updateCustomers(dt); updateBeacons(); }
   }
-  prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); });
+  prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); updateLook(dt); rainUpdate(dt); });
+  if (PHOTO.on) photoUpdate(dt);
   for (const v of G.vehicles) v.sync(dt);
   if (G.myVehicle) G.myVehicle.sync(dt);
   const f = G.camera.position, tgt = G.player && G.playing ? G.player.pos : CAM.look;
@@ -84,6 +85,8 @@ function stepSim(dt) {
   prof('s.pkg', () => updatePackages(dt));
   checkDeliveries();
   updateChaos(dt);
+  stuntStep(dt);
+  jobs2Step(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -120,6 +123,7 @@ function startGame(mode) {
   else toast(`${MODES[mode].name}: welcome back to ${S.co}!`, '', '🚚');
 }
 function clearWorldState() {
+  rivalStop(); for (const k in CHAINS) delete CHAINS[k]; comboEnd(false); STUNT.n = 0;
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
@@ -244,6 +248,17 @@ Object.assign(DD, {
   hud: on => { $('#hud').hidden = !on; },
   mem: () => ({ geo: G.renderer.info.memory.geometries, tex: G.renderer.info.memory.textures, bodies: PH.world.bodies.len(), heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0 }),
   destInfo: () => { const j = G.track || activeJobs()[0]; return j && { x: j.dest.x, z: j.dest.z, yaw: j.dest.yaw }; },
+  mouth: () => { const p = G.player.rig.p; return { smile: p.mouth.visible, o: p.mouthO.visible, grounded: G.player.grounded, cheer: G.player.rig.cheer }; },
+  special: () => { const before = activeJobs().length, ub = S.up.board; S.up.board = 20; const r = makeRoute(makeJob()); G.board.push(r); acceptJob(r); const w = makeJob(); w.type = 'bouncy'; w.runaway = true; w.from = [-205, -175]; G.board.push(w); acceptJob(w); const q = makeJob(); q.race = true; G.board.push(q); acceptJob(q); S.up.board = ub; return { before, route: !!r.route, runaway: true, race: !!RIVAL.job }; },
+  rival: () => { RIVAL.start0 = RIVAL.start0 || RIVAL.pos.clone(); return { active: !!RIVAL.job, moved: +RIVAL.pos.distanceTo(V3(-57, RIVAL.pos.y, 40)).toFixed(1) }; },
+  goldTest: () => { const g = GOLD.spots.find(x => !goldHave(x.i)); DD.tp(g.x, g.z); G.player.pos.y = g.y - 1; return goldCount(); },
+  gold: () => goldCount(),
+  photo: () => PHOTO.on,
+  combo: () => ({ n: STUNT.n, pts: STUNT.pts, mult: STUNT.mult, last: STUNT.last }),
+  flipTest: () => { const v = G.myVehicle; v.pos.y += 14; v.vy = 9; v.grounded = false; v.airT = .5; v.takeoff(); const g = PH.G * G.gravity, t = (9 + Math.sqrt(81 + 2 * g * 14)) / g; v.pv = TAU / ((1 - Math.exp(-.3 * t)) / .3); v.air.flipping = true; return true; },
+  pads: () => PADS.map(p => ({ type: p.type, x: p.x, z: p.z, y: p.y })),
+  vdbg: () => { const v = G.myVehicle; return { y: +v.pos.y.toFixed(2), g: v.grounded, pitch: +v.pitch.toFixed(2), pv: +(v.pv || 0).toFixed(2), air: v.air && +v.air.pitch.toFixed(2), wipe: v.wipeT }; },
+  tod: t => { G.tod = t; return G.tod; },
   saveSize: () => (localStorage.getItem(SAVE_KEY) || '').length
 });
 boot().catch(e => { console.error(e); progress(0, 'Something went wrong while loading: ' + e.message); $('#ldRetry').hidden = false; $('#ldRetry').onclick = () => location.reload(); });

@@ -26,7 +26,7 @@ function nodeNeighbours(ix, iz) {
 function laneWaypoints(a, b) {
   const ax = W.RX[a[0]], az = W.RZ[a[1]], bx = W.RX[b[0]], bz = W.RZ[b[1]];
   const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, rx = -dz * 3, rz = dx * 3;
-  return [[ax + dx * 9 + rx, az + dz * 9 + rz], [bx - dx * 9 + rx, bz - dz * 9 + rz]];
+  return [[ax + dx * 9 + rx, az + dz * 9 + rz], [bx - dx * 9 + rx, bz - dz * 9 + rz, b[0], b[1], Math.abs(dx) > .5 ? 1 : 0]];
 }
 function initTraffic() {
   const g = carGeos(), cap = 32;
@@ -70,7 +70,8 @@ function updateTraffic(dt) {
     } else {
       if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); }
       const t = c.wp[0], dx = t[0] - c.x, dz = t[1] - c.z, d = Math.hypot(dx, dz);
-      if (d < 3) { c.wp.shift(); if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); } }
+      const red = t.length > 2 && !jam && W.RZ[t[3]] !== 250 && Math.abs(W.RZ[t[3]] + 50) >= 20 && tlState(t[2], t[3], t[4]) !== 'g' && !(tlState(t[2], t[3], t[4]) === 'y' && d < 7);
+      if (d < 3 && !red) { c.wp.shift(); if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); } }
       const want = Math.atan2(dx, dz);
       c.yaw = dampAng(c.yaw, want, 5, dt);
       // stop for anything ahead: other cars, the player, pedestrians in the road
@@ -82,6 +83,7 @@ function updateTraffic(dt) {
       for (const rp of NET.remoteList()) if (Math.abs(rp.pos.y - c.y) < 3) ahead(rp.pos.x, rp.pos.z, 2.2);
       const turning = Math.abs(angDiff(c.yaw, want)) > .4;
       let tgt = jam ? 0 : (turning ? c.max * .55 : c.max) * (G.eventId === 'boost' ? 1.3 : 1);
+      if (red && d < 18) block = Math.min(block, d + 5.2);
       if (block < 13) tgt = Math.min(tgt, Math.max(0, (block - 5.5) * 1.6));
       c.sp = damp(c.sp, tgt, tgt < c.sp ? 4 : 1.5, dt);
       if (c.sp < .3 && block < 8) { c.stopT += dt; if (c.stopT > 1.6 && ppos && Math.hypot(ppos.x - c.x, ppos.z - c.z) < 14) { c.stopT = -rand(1, 3); sfx('honk', { pos: V3(c.x, c.y, c.z), p: rand(.8, 1.2) }); } }

@@ -21,7 +21,7 @@ function outfitTex(o) {
 }
 function makeRig(look, opts = {}) {
   const root = new T.Group(), p = {};
-  const skinM = M({ color: SKINS[look.sk || 0] }), shirtM = M({ color: 0xffffff }), pantsM = M({ color: 0x2b3a7a }), shoeM = M({ color: 0x2b2d42 });
+  const skinM = M({ color: SKINS[look.sk || 0], rim: true }), shirtM = M({ color: 0xffffff, rim: true }), pantsM = M({ color: 0x2b3a7a, rim: true }), shoeM = M({ color: 0x2b2d42, rim: true });
   const whiteM = M({ color: 0xffffff, rough: .3 }), blackM = M({ color: 0x1a1a24, rough: .3 }), blushM = M({ color: 0xff9fb0, transparent: true, opacity: .6 });
   const mesh = (g, m, parent, x = 0, y = 0, z = 0, sx = 1, sy = sx, sz = sx) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; parent.add(o); return o; };
   p.body = mesh(BEAN, shirtM, root, 0, .98, 0, 1, 1.02, .92);
@@ -30,6 +30,7 @@ function makeRig(look, opts = {}) {
   p.eyes = new T.Group(); p.eyes.position.set(0, .36, .3); p.head.add(p.eyes);
   for (const s of [-1, 1]) { mesh(sphereGeo(10), whiteM, p.eyes, s * .13, 0, 0, .1, .13, .07); mesh(sphereGeo(8), blackM, p.eyes, s * .13, -.01, .06, .055, .075, .03); }
   p.mouth = mesh(torusGeo(.08, .02, Math.PI), blackM, p.head, 0, .2, .345, 1, 1, 1); p.mouth.rotation.z = Math.PI;
+  p.mouthO = mesh(sphereGeo(8), blackM, p.head, 0, .17, .34, .07, .09, .03); p.mouthO.visible = false;
   mesh(sphereGeo(8), skinM, p.head, 0, .28, .38, .06, .055, .05);
   for (const s of [-1, 1]) mesh(sphereGeo(8), blushM, p.head, s * .22, .24, .3, .07, .045, .03);
   p.hat = new T.Group(); p.hat.position.set(0, .62, 0); p.head.add(p.hat);
@@ -65,7 +66,7 @@ function setLook(rig, look) {
   rig.cape = p.back.getObjectByName('cape');
 }
 const HATM = {};
-const hm = c => HATM[c] || (HATM[c] = M({ color: c }));
+const hm = c => HATM[c] || (HATM[c] = M({ color: c, rim: true }));
 function hpart(g, geo, col, x, y, z, sx, sy = sx, sz = sx, rx = 0, rz = 0) { const o = new T.Mesh(geo, hm(col)); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, 0, rz); o.castShadow = true; g.add(o); return o; }
 function buildHat(g, id, outfit) {
   const c1 = outfit.c1 === '#ffffff' ? '#ff8a1f' : outfit.c1;
@@ -107,6 +108,8 @@ function animRig(rig, st, dt) {
   if (!st.grounded && !st.drive) { legA = .5; armZ = 1.1 + Math.sin(rig.t * 14) * .2; armXL = armXR = -.3; bob = 0; }
   if (st.drive) { legA = 0; armZ = .15; armXL = armXR = -1.05 + Math.sin(rig.t * 3) * .05; bob = 0; lean = 0; }
   if (st.carry) { armXL = armXR = -1.45 + bob * .5; armZ = .28; }
+  if (st.fly) { armXL = armXR = -3; armZ = .1; legA = .35; bob = 0; lean = .9; }
+  if (rig.dance > 0) { rig.dance -= dt; armXL = -2.6 + Math.sin(rig.t * 10) * .6; armXR = -2.6 - Math.sin(rig.t * 10) * .6; armZ = .6; bob = Math.abs(Math.sin(rig.t * 10)) * .2; legA = Math.sin(rig.t * 10) * .4; }
   if (rig.wave > 0) { rig.wave -= dt; armXR = -2.7; p.armR.rotation.z = -.4 + Math.sin(rig.t * 12) * .45; }
   if (rig.cheer > 0) { rig.cheer -= dt; armXL = armXR = -2.9; armZ = .5; bob = Math.abs(Math.sin(rig.t * 9)) * .35; }
   const f = 1 - Math.exp(-14 * dt);
@@ -127,6 +130,7 @@ function animRig(rig, st, dt) {
   p.head.rotation.y = lerp(p.head.rotation.y, st.look || Math.sin(rig.t * .4) * .25 * (1 - k), f * .3);
   p.armL.position.y = p.armR.position.y = p.body.position.y + .32;
   p.legL.position.y = p.legR.position.y = st.drive ? .62 : .52;
+  if (p.mouthO) { const open = !!((!st.grounded && !st.drive) || rig.cheer > 0 || st.open); p.mouth.visible = !open; p.mouthO.visible = open; p.mouth.rotation.z = st.sad ? 0 : Math.PI; p.mouth.position.y = st.sad ? .13 : .2; }
   rig.blink -= dt; p.eyes.scale.y = rig.blink < .12 ? .15 : 1; if (rig.blink < 0) rig.blink = rand(1.5, 4.5);
   if (rig.prop) rig.prop.rotation.y += dt * (6 + sp * 3);
   if (rig.cape) rig.cape.rotation.x = .15 + k * .9 + Math.sin(rig.t * 8) * .08 * (k + .2);

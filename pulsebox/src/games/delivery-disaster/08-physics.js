@@ -15,7 +15,9 @@ function initPhysics() {
   }
   const sg = groups(GRP.STATIC, GRP.PKG | GRP.HAZ | GRP.RAG);
   w.createCollider(R.ColliderDesc.heightfield(n, n, hs, { x: HF.size, y: 1, z: HF.size }).setCollisionGroups(sg).setFriction(.8), fixed);
+  // poles, hydrants, bins and tree trunks only block the player and vehicles (our own grid), not Rapier bodies
   for (const b of W.boxes) {
+    if (b.kind === 'pole' || b.kind === 'tree') continue;
     if (b.kind === 'wall') { w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg), fixed); continue; }
     w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg).setFriction(.7), fixed);
   }

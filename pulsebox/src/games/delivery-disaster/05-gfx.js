@@ -29,8 +29,8 @@ function initRenderer() {
   scene.fog = new T.Fog(0xbfe6ff, 120, 450);
   const cam = G.camera = new T.PerspectiveCamera(62, innerWidth / innerHeight, .3, 900);
   cam.position.set(0, 60, 120);
-  const hemi = new T.HemisphereLight(0xe6f4ff, 0x9fc47a, .58); scene.add(hemi);
-  const amb = new T.AmbientLight(0xffffff, .1); scene.add(amb);
+  const hemi = G.hemi = new T.HemisphereLight(0xe6f4ff, 0x9fc47a, .58); scene.add(hemi);
+  const amb = G.amb = new T.AmbientLight(0xffffff, .1); scene.add(amb);
   const sun = G.sun = new T.DirectionalLight(0xfff1d6, .74);
   sun.position.set(60, 100, 40); scene.add(sun); scene.add(sun.target);
   sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
@@ -70,8 +70,10 @@ function M(o) {
   const make = std => {
     const p = { color: o.color === undefined ? 0xffffff : o.color, vertexColors: !!o.vc, transparent: !!o.transparent, opacity: o.opacity === undefined ? 1 : o.opacity, side: o.side || T.FrontSide, map: o.map || null, depthWrite: o.depthWrite !== false };
     if (o.emissive) p.emissive = new T.Color(o.emissive);
+    if (o.emissiveMap) p.emissiveMap = o.emissiveMap;
     const m = std ? new T.MeshStandardMaterial(Object.assign(p, { roughness: o.rough === undefined ? .62 : o.rough, metalness: o.metal || 0 })) : new T.MeshLambertMaterial(p);
     if (o.hook) { m.onBeforeCompile = o.hook; m.customProgramCacheKey = () => o.key || 'h'; }
+    else if (o.rim) { m.onBeforeCompile = rimHook; m.customProgramCacheKey = () => 'rim'; }
     m.userData.pair = rec;
     return m;
   };
@@ -105,8 +107,16 @@ transformed.z += cos(ph * 0.83) * sw * ${(amt * .6).toFixed(3)} * uWind;`);
   };
 }
 function facadeHook(sh) {
-  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tx = texture2D(map, vUv);
-diffuseColor.rgb *= mix(vColor, tx.rgb, tx.a);`);
+  sh.uniforms.uNight = U.night;
+  sh.fragmentShader = 'uniform float uNight;\n' + sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `vec4 tx = texture2D(map, vUv);
+diffuseColor.rgb *= mix(vColor, tx.rgb, tx.a);
+float wl = step(0.45, fract(sin(dot(floor(vUv), vec2(12.9898, 78.233))) * 43758.5453));
+vec3 winGlow = vec3(1.0, 0.8, 0.45) * tx.a * wl * uNight * 0.95;`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += winGlow;');
+}
+// a soft cartoon rim light on characters and vehicles (Standard materials, so High and Ultra)
+function rimHook(sh) {
+  if (!sh.fragmentShader.includes('vViewPosition')) return;
+  sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', 'float rimF = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.6);\noutgoingLight += rimF * 0.28 * vec3(1.0, 0.96, 0.88);\ngl_FragColor = vec4( outgoingLight, diffuseColor.a );');
 }
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -175,6 +185,15 @@ class Builder {
     return this;
   }
   get empty() { return this.vc === 0; }
+  // baked contact shadow: walls darken where they meet the ground
+  ao() {
+    const P = this.p, N = this.n, C = this.c;
+    for (let i = 0; i < this.vc; i++) {
+      if (Math.abs(N[i * 3 + 1]) > .6) continue;
+      const h = P[i * 3 + 1] - terrainH(P[i * 3], P[i * 3 + 2]), f = .58 + .42 * smooth(0, 2.4, h);
+      C[i * 3] *= f; C[i * 3 + 1] *= f; C[i * 3 + 2] *= f;
+    }
+  }
   build() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3));
@@ -226,7 +245,7 @@ function updateClouds(dt) {
 }
 function waterMaterial(deep, shallow) {
   const uniforms = T.UniformsUtils.merge([T.UniformsLib.fog, { uDeep: { value: new T.Color(deep) }, uShallow: { value: new T.Color(shallow) } }]);
-  uniforms.uTime = U.time;
+  uniforms.uTime = U.time; uniforms.uLight = U.light;
   return new T.ShaderMaterial({
     uniforms, fog: true, transparent: true,
     vertexShader: `uniform float uTime; varying vec3 vW; varying float vH;
@@ -236,13 +255,14 @@ float h = sin(w.x*0.13+uTime*1.2)*0.16 + sin(w.z*0.19+uTime*0.9)*0.13 + sin((w.x
 w.y += h; vH = h; vW = w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-    fragmentShader: `uniform vec3 uDeep; uniform vec3 uShallow; uniform float uTime; varying vec3 vW; varying float vH;
+    fragmentShader: `uniform vec3 uDeep; uniform vec3 uShallow; uniform float uTime; uniform float uLight; varying vec3 vW; varying float vH;
 #include <common>
 #include <fog_pars_fragment>
 void main(){ float k = clamp(vH*2.2+0.45,0.0,1.0); vec3 col = mix(uDeep,uShallow,k);
 float sp = pow(max(0.0, sin(vW.x*0.7+uTime*2.1)*sin(vW.z*0.6-uTime*1.6)), 28.0);
 float rip = smoothstep(0.75, 1.0, sin(vW.x*0.35 + vW.z*0.2 + uTime*1.5 + sin(vW.z*0.3)*2.0));
 col += sp*0.7 + rip*0.08;
+col *= uLight;
 gl_FragColor = vec4(col, 0.9);
 #include <fog_fragment>
 }`

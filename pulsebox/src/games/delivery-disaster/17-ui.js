@@ -47,6 +47,7 @@ const SCREENS = {
     const best = S.lb.ta[0] ? money(S.lb.ta[0][0]) : '—', cbest = S.lb.chaos[0] ? money(S.lb.chaos[0][0]) : '—';
     const card = (id, extra) => `<button class="mode" style="background:${MODES[id].col}" data-act="start" data-m="${id}"><b>${MODES[id].name}</b><span>${MODES[id].desc}</span><em>${extra}</em></button>`;
     return wrap(panel('Choose a mode', `<div class="mode-grid">${card('career', `Level ${lvl()} · ${fmt(S.st.del)} delivered`)}${card('free', 'No timers')}${card('time', 'Best ' + best)}${card('chaos', 'Best ' + cbest)}</div>
+      ${DAILY.html()}
       <p class="note">All modes earn money and XP for your company. Walk to the <b>Job Board</b> at the depot to take jobs.</p>`));
   },
   mp: () => NET.screen(),
@@ -91,7 +92,7 @@ const SCREENS = {
     let body;
     if (tab === 'ta') body = rows(S.lb.ta, 'No Time Attack runs yet. Five minutes, as much cash as you can!');
     else if (tab === 'chaos') body = rows(S.lb.chaos, 'No Chaos Mode shifts yet. Your best shift is saved when you quit to the menu.');
-    else if (tab === 'career') body = `<table class="lb">${[['Company', esc(S.co)], ['Level', lvl()], ['Packages delivered', fmt(S.st.del)], ['Total earned', money(S.st.earned)], ['Best single delivery', money(S.st.best)], ['Times knocked over', fmt(S.st.rag)], ['Rubber ducks bonked', fmt(S.st.ducks)], ['Vehicles owned', `${S.own.veh.length}/${VEHICLES.length}`], ['Cosmetics owned', `${S.own.cos.length - 5}/${COSMETICS.length - 5}`], ['Online wins', S.lb.wins], ['Online co-op deliveries', S.lb.coop]].map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}</table>`;
+    else if (tab === 'career') body = `<table class="lb">${[['Company', esc(S.co)], ['Level', lvl()], ['Packages delivered', fmt(S.st.del)], ['Total earned', money(S.st.earned)], ['Best single delivery', money(S.st.best)], ['Times knocked over', fmt(S.st.rag)], ['Rubber ducks bonked', fmt(S.st.ducks)], ['Vehicles owned', `${S.own.veh.length}/${VEHICLES.length}`], ['Cosmetics owned', `${S.own.cos.length - 5}/${COSMETICS.length - 5}`], ['Golden packages', `${goldCount()}/25`], ['Best streak now', S.streak || 0], ['Races won', S.st.rival || 0], ['Stunts', fmt(S.st.stunts || 0)], ['Online wins', S.lb.wins], ['Online co-op deliveries', S.lb.coop]].map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}</table>`;
     else body = `<div class="grid">${ACHIEVEMENTS.map(a => `<div class="card ${S.ach[a.id] ? 'sel' : 'locked'}"><div class="sw" style="background:${S.ach[a.id] ? '#fff3d6' : '#eee'}">${S.ach[a.id] ? a.icon : '🔒'}</div><h3 style="font-size:15px">${a.name}</h3><span style="font-size:13px">${a.desc}</span></div>`).join('')}</div>`;
     const tabs = `<div class="tabs">${[['ta', 'Time Attack'], ['chaos', 'Chaos Mode'], ['career', 'Career stats'], ['ach', `Achievements ${Object.keys(S.ach).length}/${ACHIEVEMENTS.length}`]].map(([t, l]) => `<button class="tab ${tab === t ? 'on' : ''}" data-act="ltab" data-t="${t}">${l}</button>`).join('')}</div>`;
     return wrap(panel('Leaderboards', tabs + body + '<p class="note">Scores are saved on this device.</p>'));
@@ -103,6 +104,7 @@ const SCREENS = {
     const body = `<div class="field"><label>Graphics</label>${seg('q', [['auto', `Auto (${PRESETS[G.autoQ].name})`], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']])}</div>
       ${sl('mv', 'Master volume', 0, 1, .05)}${sl('mu', 'Music', 0, 1, .05)}${sl('sx', 'Sound effects', 0, 1, .05)}${sl('sens', 'Camera sensitivity', .3, 2.5, .05)}
       <div class="field"><label>Invert camera up/down</label>${seg('inv', [[0, 'Off'], [1, 'On']])}</div>
+      <div class="field"><label>Day and night cycle</label>${seg('dn', [[1, 'On'], [0, 'Always day']])}</div>
       <div class="field"><label>Camera shake</label>${seg('shake', [[1, 'On'], [0, 'Off']])}</div>
       <div class="field"><label>Chaos events in Free Roam</label>${seg('frc', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Show frame rate</label>${seg('fps', [[0, 'Off'], [1, 'On']])}</div>
@@ -115,10 +117,12 @@ const SCREENS = {
   howto() {
     const pk = PKG_IDS.map(k => `<li><span class="pk-ic" style="background:${PKG[k].col === '#e9f6ff' ? '#3aa0ff' : PKG[k].col}">${PKG[k].icon}</span> <b>${PKG[k].name}</b> (level ${PKG[k].lvl}): ${PKG[k].tip}</li>`).join('');
     const body = `<div class="howto"><h3>The job</h3><p>You work for <b>${esc(S.co)}</b>. Walk to the <b>Job Board</b> at the depot and take jobs. Each package appears on the yellow loading pad. Pick it up, load it into your vehicle (or carry it), and drop it inside the glowing ring at the customer's door. Pay depends on speed, condition, difficulty and the job's bonus challenge.</p>
-      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · horn when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
+      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
       <h3>Touch (iPad and phones)</h3><p>Left thumb: joystick to move or steer (push up for gas, down to brake). Drag anywhere on the right to look. Buttons: <b>JUMP</b> (brake when driving), <b>RUN</b> (horn when driving), <b>E</b> interact, <b>F</b> pick up, <b>R</b> reset, <b>MAP</b>. The <b>II</b> button pauses.</p>
       <h3>Packages</h3><ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px">${pk}</ul>
       <h3>Vehicles</h3><p>Every vehicle handles differently. Open beds and scooters spill packages on hard bumps; vans and trucks are enclosed. Furniture only fits in big vehicles. Buy more in the Garage.</p>
+      <h3>Stunts and the playground</h3><p>In the air, <b>W/S</b> flips, <b>A/D</b> spins and <b>Space + A/D</b> barrel-rolls. Flips, spins, air time, drifts, near misses and ragdoll flights build a combo; keep it going and the bonus is paid in cash. Land wheels-down or you wipe out. Trampolines, boost pads, ramps, the <b>Beach Cannon</b> and the construction <b>Catapult</b> (press E) send you flying, sometimes onto rooftops.</p>
+      <h3>Special jobs</h3><p><b>VIP</b> parcels pay big but must stay upright. <b>Routes</b> have three stops. <b>Runaway</b> parcels bolt down Mansion Hill. <b>Race</b> jobs pit you against Turbo Totes. Deliveries at night pay 20% more, clean deliveries build a streak, and there are 3 daily challenges and 25 hidden golden packages.</p>
       <h3>Chaos events</h3><p>Every so often something ridiculous happens: low gravity, a windstorm, runaway shopping carts, giant rubber ducks… Watch the banner and adapt.</p>
       <h3>Modes</h3><p><b>Career</b>: open-ended, grow your company. <b>Free Roam</b>: no clocks. <b>Time Attack</b>: five minutes, best total is saved. <b>Chaos Mode</b>: constant events, pay x1.5. <b>Online</b>: up to 4 couriers in co-op or competitive rooms.</p></div>`;
     return wrap(panel('How to play', body));
@@ -128,14 +132,15 @@ const SCREENS = {
     return wrap(panel('Paused', `<div class="mm-list" style="width:100%">
       <button class="btn big" data-act="resume">Resume</button>
       <button class="btn" data-act="go" data-s="garage" data-ig="1">Garage (swap vehicle)</button>
+      <button class="btn" data-act="photo">📸 Photo mode</button>
       <button class="btn" data-act="go" data-s="settings">Settings</button>
       <button class="btn" data-act="go" data-s="howto">How to play</button>
       <button class="btn" data-act="quit">${NET.active ? 'Leave room' : 'Quit to menu'}</button></div>
-      ${r ? `<p class="note">This shift: ${money(r.earned)} from ${r.del} deliveries.</p>` : ''}`, '', 'narrow'));
+      ${r ? `<p class="note">This shift: ${money(r.earned)} from ${r.del} deliveries.</p>` : ''}${DAILY.html()}`, '', 'narrow'));
   },
   board() {
     const jobs = NET.active ? NET.boardJobs() : G.board, act = activeJobs().length, max = maxJobs();
-    const rows = jobs.map(j => { const t = PKG[j.type], D = DISTRICTS[j.dest.dist]; return `<div class="card" style="display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center"><span class="pk-ic" style="width:40px;height:40px;font-size:22px;background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><div><b>${esc(t.name)}</b> → ${esc(j.dest.place)} <span style="color:#7b5cff">${'★'.repeat(j.stars)}</span><br><span style="font-size:13px">${esc(j.dest.who)}, ${esc(j.dest.addr)} · ${esc(D.name)} · ${Math.round(j.dist)}m${MODES[G.mode].jobTimers ? ' · ' + mmss(j.tl) : ''}</span><br><span style="font-size:13px;color:#e86f00">Bonus: ${esc(j.chText)}</span></div><div style="text-align:right"><b style="font-size:20px;color:#2a9d50">~${money(j.base)}</b><br><button class="btn sm teal" data-act="take" data-j="${j.id}" ${act >= max ? 'disabled' : ''}>${j.owner ? 'Taken' : 'Take job'}</button></div></div>`; }).join('');
+    const rows = jobs.map(j => { const t = PKG[j.type], D = DISTRICTS[j.dest.dist]; return `<div class="card" style="display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center"><span class="pk-ic" style="width:40px;height:40px;font-size:22px;background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><div>${t.vip ? '<span class="jtag vip">VIP</span>' : ''}${j.route ? '<span class="jtag">ROUTE x3</span>' : ''}${j.runaway ? '<span class="jtag run">RUNAWAY</span>' : ''}${j.race ? '<span class="jtag race">RACE</span>' : ''}<b>${esc(t.name)}</b> → ${esc(j.dest.place)}${j.route ? ' + 2 more' : ''} <span style="color:#7b5cff">${'★'.repeat(j.stars)}</span><br><span style="font-size:13px">${esc(j.dest.who)}, ${esc(j.dest.addr)} · ${esc(D.name)} · ${Math.round(j.dist)}m${MODES[G.mode].jobTimers ? ' · ' + mmss(j.tl) : ''}</span><br><span style="font-size:13px;color:#e86f00">Bonus: ${esc(j.chText)}</span></div><div style="text-align:right"><b style="font-size:20px;color:#2a9d50">~${money(j.base)}</b><br><button class="btn sm teal" data-act="take" data-j="${j.id}" ${act >= max ? 'disabled' : ''}>${j.owner ? 'Taken' : 'Take job'}</button></div></div>`; }).join('');
     return wrap(panel(`Job Board <span style="font-size:15px;margin-left:8px">${act}/${max} active</span>`, `<div style="display:flex;flex-direction:column;gap:10px">${rows || '<p class="note">No jobs right now.</p>'}</div><p class="note">Pay shown is the base rate. Speed, condition and the bonus challenge change the final amount. Higher levels unlock new package types and neighbourhoods.</p>`, `<button class="btn ghost" data-act="back">Close</button>`));
   },
   results(o) {
@@ -153,6 +158,7 @@ const ACT = {
   },
   start: d => { closeScreenSilently(); startGame(d.m); },
   resume: () => closeScreen(),
+  photo: () => photoMode(true),
   quit: () => { if (NET.active) NET.leave(false); endGame(true); },
   menu: () => { endGame(false); },
   take: d => { const j = (NET.active ? NET.boardJobs() : G.board).find(x => x.id === +d.j); if (j && acceptJob(j)) { if (!NET.active) renderScreen(); toast(`Job taken: ${PKG[j.type].name} to ${j.dest.place}. It's on the loading pad!`, 'good', PKG[j.type].icon); } },
@@ -183,6 +189,8 @@ function initUI() {
   $('#hMap').addEventListener('click', () => { if (G.playing) toggleMap(true); });
   $('#bigMapClose').addEventListener('click', () => toggleMap(false));
   bus.on('key', code => {
+    if (PHOTO.on) return;
+    if (code === 'KeyP' && G.playing && !UI.screen) { photoMode(true); return; }
     if (!G.playing) { if (code === 'Escape' && UI.screen && UI.screen !== 'main') ACT.back(); return; }
     if (code === 'Escape') { if (!$('#bigMap').hidden) toggleMap(false); else if (UI.screen) ACT.back(); else openScreen('pause'); }
     if (code === 'KeyM' && !UI.screen) toggleMap();
