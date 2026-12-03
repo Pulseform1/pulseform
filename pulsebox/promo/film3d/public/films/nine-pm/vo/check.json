@@ -166,5 +166,29 @@
   "wp": 0.65,
   "rate": 3.43,
   "heard": "and now grandma goes to bed at eight forty five to practice"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 3.16,
+  "heard": "who wins the re match comment grandma or milo"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.06,
+  "heard": "every game in their tournament is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.88,
+  "heard": "free at box dot pulse form dot org play it on a computer"
  }
 }

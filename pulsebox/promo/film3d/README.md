@@ -41,6 +41,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **MARBLE RACE** | `out/pulsebox-marble-race.mp4` | `out/marble-race-9x16.png`, `out/marble-race-16x9.png` |
 | **CUBE CLASH** | `out/pulsebox-cube-clash.mp4` | `out/cube-clash-9x16.png`, `out/cube-clash-16x9.png` |
 | **CUBE CHAOS** | `out/pulsebox-cube-chaos.mp4` | `out/cube-chaos-9x16.png`, `out/cube-chaos-16x9.png` |
+| **LIGHTS OUT AT NINE** | `out/pulsebox-nine-pm.mp4` | `out/nine-pm-9x16.png`, `out/nine-pm-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -261,6 +262,15 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   moment it's on screen, over a marimba tune that goes up a key every round, with air horns, a kids' crowd, a sad
   trombone for the champ and a fanfare. Re-run: `node tools/chaossim.mjs search 1 400`, then
   `node tools/chaossim.mjs run <seed> public/films/cube-chaos/sim.json` (the commentary is written for seed 160).
+- **LIGHTS OUT AT NINE** (storybook 3D cartoon, set in a little mountain town): in Millbrook every light goes out at
+  exactly nine and nobody will tell new kid Milo why. The baker flips her sign to CLOSED, the sheriff pulls the blinds,
+  Grandma says "bedtime, at 8:45". At 8:59 he climbs out of his window; at nine the bell rings and the town goes dark
+  except the town hall, where the whole town is racing each other at Hyperlane on Pulsebox in a nightly tournament.
+  The champion's chair spins round: it's Grandma. Milo beats her by a tenth of a second, and now she goes to bed at
+  8:45 to practise. Round-headed townsfolk with drawn-on faces (`src/sets/folk.js`), the town and the town hall
+  (`src/sets/town.js`, CC0 Poly Haven textures and props via `tools/assets/nine-pm.json`), lowercase storybook captions
+  (`capStyle: "story"`, Nunito), and a score of pizzicato and glockenspiel by day, a town bell and lights clunking off
+  one by one at nine, crickets, keyboard clatter, synthwave race music and a cheering crowd.
 - **LAST PLAYER** (photoreal): every night at 3 AM an arcade machine appears in the same alley, and it isn't plugged in.
   Maya goes to see it; the lights die behind her, the security camera turns to watch her, the screen knows her name,
   the game is this alley with her in it, the high scores are the names on the missing posters; in the black glass,
