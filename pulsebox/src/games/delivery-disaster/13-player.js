@@ -156,7 +156,7 @@ function visitDistrict() {
 function interactions() {
   const P = G.player, v = G.myVehicle;
   const dv = v ? Math.hypot(P.pos.x - v.pos.x, P.pos.z - v.pos.z) : 99;
-  const nearV = v && dv < Math.max(3.5, v.def.l / 2 + 2) && Math.abs(P.pos.y - v.pos.y) < 2.5;
+  const nearV = v && dv < Math.max(4.5, v.def.l / 2 + 3) && Math.abs(P.pos.y - v.pos.y) < 3;
   const nearBoard = Math.hypot(P.pos.x - W.board.x, P.pos.z - W.board.z) < 4 && P.pos.y < 3;
   const nearGarage = Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 5 && P.pos.y < 3;
   let rideTarget = null;
@@ -170,7 +170,7 @@ function interactions() {
   else if (rideTarget) P.prompts.push(['E', `Ride with ${rideTarget.name}`]);
   if (IN.pressed('KeyE')) {
     if (cannon) fireCannon(cannon);
-    else if (nearBoard) openBoard();
+    else if (nearBoard) openScreen('board', { inGame: true });
     else if (nearGarage) openScreen('garage', { inGame: true });
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);

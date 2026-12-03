@@ -96,8 +96,9 @@ async function loop(browser) {
   const { p, ctx, errors } = await newPage(browser, VPS[0]);
   await p.evaluate(() => { DD.wipe(); DD.quality('medium'); DD.start('career'); });
   await p.waitForTimeout(600);
-  await p.evaluate(() => DD.open('board'));
-  await p.waitForTimeout(200);
+  await p.evaluate(() => DD.tp(-6, 28)); await p.waitForTimeout(300);
+  await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
+  check((await st(p)).screen === 'board', 'E at the job board opens it');
   await p.click('[data-act="take"]');
   await p.waitForTimeout(1500);
   let s = await st(p);

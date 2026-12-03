@@ -17,6 +17,12 @@ function inputFrame() {
   if (IN.stick.id !== null) { x = IN.stick.x; y = IN.stick.y; }
   IN.move.x = x; IN.move.y = y;
 }
+// the letter typed also counts (other keyboard layouts), and Enter works as E
+function keyAlias(e) {
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') return 'KeyE';
+  if (e.key && e.key.length === 1 && /[a-z]/i.test(e.key)) return 'Key' + e.key.toUpperCase();
+  return null;
+}
 function initInput() {
   const typing = e => e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
   addEventListener('keydown', e => {
@@ -25,9 +31,11 @@ function initInput() {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     IN.press(e.code);
+    const alt = keyAlias(e);
+    if (alt && alt !== e.code) IN.press(alt);
     bus.emit('key', e.code);
   });
-  addEventListener('keyup', e => IN.release(e.code));
+  addEventListener('keyup', e => { IN.release(e.code); const alt = keyAlias(e); if (alt) IN.release(alt); });
   addEventListener('blur', () => IN.reset());
   const cv = $('#gl');
   cv.addEventListener('mousedown', e => {
