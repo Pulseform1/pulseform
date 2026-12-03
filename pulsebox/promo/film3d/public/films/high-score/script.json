@@ -35,7 +35,7 @@
    "who": "N",
    "text": "And nobody in town knows whose score it is.",
    "shot": "hook",
-   "cap": "And *nobody* in town knows who *set* *it.*",
+   "cap": "And *nobody* in town knows whose *score* it *is.*",
    "gap": 0,
    "mood": "",
    "prompt": "",
