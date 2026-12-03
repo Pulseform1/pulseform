@@ -1,0 +1,42 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.95,
+  "heard": "four cubes gone in one second"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.88,
+  "heard": "wait let me rewind"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 2.27,
+  "heard": "sixteen cubes one survivor pick yours right now"
+ },
+ "h4": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.35,
+  "heard": "and cart rushes back last times champion"
+ },
+ "r1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.78,
+  "heard": "round one the spinning bar"
+ }
+}

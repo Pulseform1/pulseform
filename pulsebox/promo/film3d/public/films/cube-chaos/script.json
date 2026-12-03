@@ -1,0 +1,274 @@
+{
+ "title": "cube-chaos",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.9,
+   "cfg": 0.35,
+   "rate": 4.0,
+   "takes": 3,
+   "level": -18
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.7
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Four cubes, gone in one second!",
+   "shot": "coldopen",
+   "cap": "*Four* cubes, gone in *one second!*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.833
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Wait. Let me rewind.",
+   "shot": "rewind",
+   "cap": "Wait. Let me *rewind.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.394
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Sixteen cubes. One survivor. Pick yours, right now!",
+   "shot": "lineup",
+   "cap": "*Sixteen* cubes. *One* survivor. Pick yours, *right now!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.959
+  },
+  {
+   "id": "h4",
+   "who": "N",
+   "text": "And Cart Rush is back. Last time's champion!",
+   "shot": "champ",
+   "cap": "And *Cart Rush* is back. Last time's *champion!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.96
+  },
+  {
+   "id": "r1",
+   "who": "N",
+   "text": "Round one. The spinning bar!",
+   "shot": "bar",
+   "cap": "Round one. The *spinning bar!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.08
+  },
+  {
+   "id": "r2",
+   "who": "N",
+   "text": "Round two. It's raining beach balls!",
+   "shot": "rain",
+   "cap": "Round two. It's raining *beach balls!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.168
+  },
+  {
+   "id": "r3",
+   "who": "N",
+   "text": "Neon Drop gets bonked right off the edge!",
+   "shot": "neon",
+   "cap": "*Neon Drop* gets *bonked* right off the edge!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.774
+  },
+  {
+   "id": "r4",
+   "who": "N",
+   "text": "And Heist Crew just shoved Hyperlane off!",
+   "shot": "shove",
+   "cap": "And *Heist Crew* just *shoved* Hyperlane off!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.471
+  },
+  {
+   "id": "r5",
+   "who": "N",
+   "text": "Round three. The floor is falling apart!",
+   "shot": "floor",
+   "cap": "Round three. The floor is *falling apart!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.471
+  },
+  {
+   "id": "r6",
+   "who": "N",
+   "text": "Fruit Frenzy is three centimeters from falling!",
+   "shot": "edge",
+   "cap": "*Fruit Frenzy* is *three centimeters* from falling!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.471
+  },
+  {
+   "id": "r7",
+   "who": "N",
+   "text": "The Hollow drops straight through the floor!",
+   "shot": "hole",
+   "cap": "*The Hollow* drops straight *through the floor!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.471
+  },
+  {
+   "id": "r8",
+   "who": "N",
+   "text": "Cart Rush jumps the gap! The champ's still got it!",
+   "shot": "gap",
+   "cap": "*Cart Rush* jumps the gap! The champ's *still got it!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.38
+  },
+  {
+   "id": "r9",
+   "who": "N",
+   "text": "Round four. Oh no. That's a mega ball.",
+   "shot": "megawarn",
+   "cap": "Round four. Oh no. That's a *mega ball.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.774
+  },
+  {
+   "id": "r10",
+   "who": "N",
+   "text": "Tiny Kingdom and Sea Battle knock each other off!",
+   "shot": "mutual",
+   "cap": "*Tiny Kingdom* and *Sea Battle* knock *each other* off!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.077
+  },
+  {
+   "id": "r11",
+   "who": "N",
+   "text": "And the mega ball launches Heist Crew. Karma!",
+   "shot": "mega",
+   "cap": "And the mega ball *launches* Heist Crew. *Karma!*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.774
+  },
+  {
+   "id": "r12",
+   "who": "N",
+   "text": "No way! Cart Rush is out! The champ is done!",
+   "shot": "champout",
+   "cap": "*No way!* Cart Rush is *out!* The champ is *done!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.38
+  },
+  {
+   "id": "r13",
+   "who": "N",
+   "text": "Final two. Fruit Frenzy versus Flop Hoops!",
+   "shot": "duel",
+   "cap": "Final two. *Fruit Frenzy* versus *Flop Hoops!*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.471
+  },
+  {
+   "id": "r14",
+   "who": "N",
+   "text": "Sudden death! Everything goes crazy!",
+   "shot": "sudden",
+   "cap": "*Sudden death!* Everything goes *crazy!*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.865
+  },
+  {
+   "id": "r15",
+   "who": "N",
+   "text": "Flop Hoops... is gone!",
+   "shot": "final",
+   "cap": "*Flop Hoops...* is *gone!*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.562
+  },
+  {
+   "id": "r16",
+   "who": "N",
+   "text": "Fruit Frenzy wins! The brand new cube takes it all!",
+   "shot": "win",
+   "cap": "*Fruit Frenzy wins!* The brand new cube takes it *all!*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.38
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Did your cube survive? Comment your pick!",
+   "shot": "pick",
+   "cap": "Did *your* cube survive? *Comment* your pick!",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "Did your cube survive?",
+   "dur": 2.471
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Every cube is a free game on Pulsebox. Racing, puzzles, sports, horror.",
+   "shot": "cta",
+   "cap": "Every cube is a *free game* on Pulsebox. Racing, puzzles, sports, horror.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.986
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.986
+  }
+ ]
+}
