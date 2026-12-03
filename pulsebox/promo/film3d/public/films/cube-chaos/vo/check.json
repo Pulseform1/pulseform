@@ -38,5 +38,149 @@
   "wp": 0.63,
   "rate": 2.78,
   "heard": "round one the spinning bar"
+ },
+ "r2": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 2.99,
+  "heard": "round to its raining beach balls"
+ },
+ "r3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.33,
+  "heard": "neon drop gets bonked right off the edge"
+ },
+ "r4": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.54,
+  "heard": "and his crew just shoved hyperlane off"
+ },
+ "r5": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.87,
+  "heard": "round three the floors falling apart"
+ },
+ "r6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.68,
+  "heard": "fruit frenzy is three centimeters from falling"
+ },
+ "r7": {
+  "note": "clean slowed x1.12",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.25,
+  "rate": 3.98,
+  "heard": "the hollow drop straight through the floor"
+ },
+ "r8": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 4.08,
+  "heard": "cartrush jumps the gap the chaps still got it"
+ },
+ "r9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 2.9,
+  "heard": "round four oh no thats a mega ball"
+ },
+ "r10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.37,
+  "heard": "tiny kingdom and sea battle knock each other off"
+ },
+ "r11": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.51,
+  "heard": "and the megabal launches heist crew karma"
+ },
+ "r12": {
+  "note": "clean",
+  "lit": 0.969,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.6,
+  "heard": "no way cart rushes out the champ is done"
+ },
+ "r13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.75,
+  "heard": "final two fruit frenzy versus flop hoops"
+ },
+ "r14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 2.26,
+  "heard": "sudden death everything goes crazy"
+ },
+ "r15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.39,
+  "heard": "flop hoops is gone"
+ },
+ "r16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.72,
+  "heard": "fruit frenzy wins the brand new cube takes it all"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 4.0,
+  "heard": "did your cube survive comment your pick"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.991,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 3.21,
+  "heard": "every cube is a free game on pulse box racing puzzle sports horror"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.93,
+  "heard": "free at box dot pulse form dot org played on a computer"
  }
 }
