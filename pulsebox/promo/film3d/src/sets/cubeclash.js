@@ -208,7 +208,7 @@ export async function createCubeClash() {
   for (const s of [-1, 1]) { const end = inked(new THREE.SphereGeometry(0.46, 22, 14), toon(0xffd21f), 0.04); end.position.x = s * A.barL; sweeper.add(end); }
   const smearTex = (() => { const c = canvas(256, 8), g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, "rgba(255,255,255,.75)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 8); return ctex(c); })();
   const smearM = new THREE.MeshBasicMaterial({ map: smearTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0 });
-  for (const s of [0, Math.PI]) { const sm = new THREE.Mesh(smearGeo(A.hub, A.barL + 0.4, 0.55), smearM); sm.rotation.y = s; sweeper.add(sm); const sm2 = sm.clone(); sm2.position.y = 0.28; sweeper.add(sm2); const sm3 = sm.clone(); sm3.position.y = -0.28; sweeper.add(sm3); }
+  for (const s of [0, Math.PI]) { const sm = new THREE.Mesh(smearGeo(A.hub, A.barL + 0.4, 0.55), smearM); sm.rotation.y = s; sweeper.add(sm); }
 
   // ---------------------------------------------------------------- far away: clouds, islands, a Pulsebox blimp
   const cloudM = toon(0xffffff, { emissive: 0x6080a0, emissiveIntensity: 0.25 });
@@ -279,7 +279,7 @@ export async function createCubeClash() {
   const p = new THREE.Vector3(), pv = new THREE.Vector3();
   function play(st, t = st) {
     const th = barAt(st), w = omegaAt(st);
-    sweeper.rotation.y = -th; pcube.rotation.y = -th * 0.25 + 0.6; smearM.opacity = clamp((w - 0.9) / 2.2) * 0.55;
+    sweeper.rotation.y = -th; pcube.rotation.y = -th * 0.25 + 0.6; smearM.opacity = clamp((w - 0.9) / 2.2) * 0.35;
     seaU.time.value = t;
     blimp.position.set(Math.cos(t * 0.03 + 2.2) * 95, 34, Math.sin(t * 0.03 + 2.2) * 95 - 20); blimp.rotation.y = -(t * 0.03 + 2.2) - Math.PI / 2 + Math.PI;
     for (let i = 0; i < N; i++) {
@@ -303,11 +303,12 @@ export async function createCubeClash() {
       const f = { t: st, mood: "idle", blink: (st * 0.9 + i * 0.37) % 3.1 < 0.12, lookX: Math.sin(st * 0.7 + i * 2) * 0.6, lookY: 0 };
       const r = Math.hypot(p.x, p.z), phi = Math.atan2(p.z, p.x), hw = 0.6 / Math.max(r, 1);
       const dF = (((phi - th - hw) % Math.PI) + Math.PI) % Math.PI, tF = w > 0.05 ? dF / w : 99;
-      if (st >= outT[i]) f.mood = st > splT[i] + 0.15 ? "float" : "out";
+      if (st >= outT[i] || r > A.R + 0.15) f.mood = st > splT[i] + 0.15 ? "float" : "out";
       else if (recent(ev[i].bar, st, 0.55) !== null || recent(ev[i].bump, st, 0.45) !== null) f.mood = "hit";
       else if (i === winner && st > endT + 0.4) f.mood = "win";
       else if (p.y > 0.8) f.mood = "jump";
       else if (tF < 0.45) { f.mood = "scared"; f.lookX = -0.9; }
+      if (window.thumbFace && window.thumbFace[c.name]) f.mood = window.thumbFace[c.name];
       const key = `${f.mood}${f.blink}${Math.round(f.lookX * 8)}${f.mood === "scared" ? Math.round(st * 70) % 6 : ""}`;
       if (key !== c.last) { drawFace(c.g, f, c.L); c.tex.needsUpdate = true; c.last = key; }
       if (c.hat.spin) c.hat.spin.rotation.y = st * (c.name === "Sky Ace" ? 22 : 2.2);

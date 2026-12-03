@@ -46,7 +46,7 @@ export async function makeShots(renderer, tl) {
   // ------------------------------------------------------------------ the shots: f(lt, s, st) -> { labels, post, ... }
   const SH = {
     lineup(lt, s, st) {   // all eight, from above, turning slowly
-      const k = ease(clamp(lt / s.dur)), az = lerp(1.05, 1.3, k); wide(az, lerp(42, 39, k), 1.08, 34, V(-Math.cos(az) * 3.2, 0.4, -Math.sin(az) * 3.2));
+      const k = ease(clamp(lt / s.dur)), az = lerp(1.05, 1.3, k); wide(az, lerp(44, 41, k), 0.92, 34, V(-Math.cos(az) * 2.2, 0.4, -Math.sin(az) * 2.2));
       return { labels: names, pick: true };
     },
     arena(lt, s, st) {    // pull out: the platform floating over the sea
@@ -77,7 +77,7 @@ export async function makeShots(renderer, tl) {
       return { labels: ["Pocket Bowl", "Block Blast"], bonk: ["Block Blast", "Pocket Bowl"] };
     },
     twofer(lt, s, st) {   // both of them over the side and into the sea
-      knock(["Pocket Bowl", "Block Blast"], st, { dist: 17, height: 3.4, lt, fov: 40 });
+      knock(["Pocket Bowl", "Block Blast"], st, { dist: 24, height: 8, lt, fov: 42, lag: 0.3 });
       return { labels: ["Pocket Bowl", "Block Blast"], bonk: ["Block Blast"] };
     },
     neon(lt, s, st) {
@@ -95,8 +95,8 @@ export async function makeShots(renderer, tl) {
     edge(lt, s, st) {     // Cart Rush, smacked right to the rim. Low, from outside, the sea below
       const pe = -3.07, E = V(Math.cos(pe) * 8.85, 0.6, Math.sin(pe) * 8.85), out = V(Math.cos(pe), 0, Math.sin(pe)), tan = V(-Math.sin(pe), 0, Math.cos(pe));
       const k = clamp((st - 22.9) / 0.75), kk = k * k * (3 - 2 * k), c = SM("Cart Rush", st, 0.12);
-      const look = c.clone().lerp(E.clone().add(V(0, 0.1, 0)), 0.5 * kk).add(V(0, lerp(0.6, -0.2, kk), 0));
-      const p0 = E.clone().addScaledVector(out, 15).addScaledVector(tan, 6).add(V(0, 8, 0)), p1 = E.clone().addScaledVector(out, 4.6).addScaledVector(tan, 2.4).add(V(0, 0.9, 0));
+      const look = c.clone().lerp(E.clone().addScaledVector(out, 1.2), 0.5 * kk).add(V(0, lerp(0.6, -0.9, kk), 0));
+      const p0 = E.clone().addScaledVector(out, 15).addScaledVector(tan, 6).add(V(0, 8, 0)), p1 = E.clone().addScaledVector(out, 3.4).addScaledVector(tan, -7.2).add(V(0, 1.5, 0));
       aim(cam, p0.lerp(p1, kk), look, lerp(40, 38, kk)); hand(cam, 0.03, lt);
       return { labels: ["Cart Rush"], bonk: ["Cart Rush"], post: kk > 0.5 ? dof(cam.position.distanceTo(c), 0.0005) : {} };
     },
@@ -204,7 +204,7 @@ export async function makeShots(renderer, tl) {
   }
   function edgeCard(g, t, lt, k0) {   // how close Cart Rush came
     const k = easeBack(clamp((lt - k0) / 0.35)); if (k <= 0) return;
-    g.save(); g.translate(W / 2, 470); g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle";
+    g.save(); g.translate(W / 2, 1210); g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle";
     g.fillStyle = "rgba(22,12,38,.85)"; rr(g, -300, -100, 600, 200, 28); g.fill(); g.strokeStyle = "#ffd21f"; g.lineWidth = 5; rr(g, -300, -100, 600, 200, 28); g.stroke();
     g.font = F(900, 30); g.fillStyle = "#ffd21f"; g.fillText("FROM FALLING OFF", 0, -48); g.font = "400 96px 'Luckiest Guy', sans-serif"; g.fillStyle = "#fff"; g.fillText("14 CM", 0, 30);
     g.restore();
@@ -253,6 +253,7 @@ export async function makeShots(renderer, tl) {
     S.shadowAt(V(0, 0, 0), 14);
     const showBoard = !["lineup", "arena", "pick", "win"].includes(sh.id);
     const draw = (g) => {
+      if (window.thumb) return;   // a clean frame, for the thumbnail
       if (o.labels.length) labels(g, t, st, o.labels, o);
       if (showBoard) board(g, t, hs, { slow: st > 2.5 && rate > 0 && rate < 0.6 });
       if (o.pick && !window.thumb) pickBanner(g, t, lt);

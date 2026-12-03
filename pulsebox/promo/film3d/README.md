@@ -39,6 +39,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **TRAIL CAM** | `out/pulsebox-trail-cam.mp4` | `out/trail-cam-9x16.png`, `out/trail-cam-16x9.png` |
 | **NO BOTTOM** | `out/pulsebox-no-bottom.mp4` | `out/no-bottom-9x16.png`, `out/no-bottom-16x9.png` |
 | **MARBLE RACE** | `out/pulsebox-marble-race.mp4` | `out/marble-race-9x16.png`, `out/marble-race-16x9.png` |
+| **CUBE CLASH** | `out/pulsebox-cube-clash.mp4` | `out/cube-clash-9x16.png`, `out/cube-clash-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -227,6 +228,22 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   To re-run the race: `node tools/marblesim.mjs search 1 400`, then `node tools/marblesim.mjs run <seed>
   public/films/marble-race/sim.json` (the commentary is written for seed 119). Assets: `python3 tools/fetch_assets.py
   marble-race`.
+- **CUBE CLASH** (cartoon, real physics): eight cute cartoon cubes, each one a free Pulsebox game with a hat to match
+  (Hyperlane's racing spoiler, Neon Drop's glowing antenna, Block Blast's puzzle blocks, Orbit Hop's little planet,
+  Cart Rush's traffic cone, Sky Ace's propeller cap, Pocket Bowl's football helmet, The Hollow's dark hood), stand on a
+  round game-show platform floating over a toon sea. A candy-striped sweeper bar spins out of a pillar topped with the
+  Pulsebox cube, faster and faster: jump it or get knocked into the sea. `tools/cubesim.mjs` plays the match in Rapier:
+  each cube decides when to jump from when the bar will reach it, with its own nerves (reaction-time spread that gets
+  worse as the match goes on) and the odd brain freeze, wanders to new spots, panic-jumps when caught, and rights
+  itself like a weeble. It searches hundreds of matches for the best one and records poses at 120 fps, the bar angle,
+  every jump, hit and splash to `public/films/cube-clash/sim.json`. The chosen match (seed 181): Orbit Hop survives a
+  monster hit, the bar smashes Block Blast into Pocket Bowl and both go over, Neon Drop, Hyperlane and Sky Ace go, and
+  Cart Rush is smacked across the platform to 14 cm from falling off, hangs on, and beats Orbit Hop in the final duel.
+  The look (`src/sets/cubeclash.js`): toon shading with ink outlines, faces drawn live (blinks, scared eyes when the bar
+  is close, a grin in the air, > < when hit, X eyes going over, a swim ring once they're in the water),
+  squash-and-stretch from the motion. `score.js` makes every jump a boing, every bar hit a bonk, every fall a slide
+  whistle into a splash, over a marimba tune. Re-run: `node tools/cubesim.mjs search 1 400`, then
+  `node tools/cubesim.mjs run <seed> public/films/cube-clash/sim.json` (the commentary is written for seed 181).
 - **LAST PLAYER** (photoreal): every night at 3 AM an arcade machine appears in the same alley, and it isn't plugged in.
   Maya goes to see it; the lights die behind her, the security camera turns to watch her, the screen knows her name,
   the game is this alley with her in it, the high scores are the names on the missing posters; in the black glass,
