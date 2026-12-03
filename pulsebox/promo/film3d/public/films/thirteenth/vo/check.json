@@ -1,0 +1,50 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 0.952,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.25,
+  "heard": "every night at camp pine wood the councillor counts twelve kids"
+ },
+ "h2": {
+  "note": "clean slowed x1.08",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.76,
+  "heard": "and every night he gets to thirteen"
+ },
+ "s1": {
+  "note": "clean slowed x1.08",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.6,
+  "heard": "milo noticed the extra kid on the very first day"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 2.61,
+  "heard": "yellow raincoat never ate never talked never blinked"
+ },
+ "s3": {
+  "note": "clean slowed x1.08",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.39,
+  "heard": "and nobody knew his name"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.96,
+  "heard": "then milo found an old camp photo from nineteen eighty seven"
+ }
+}
