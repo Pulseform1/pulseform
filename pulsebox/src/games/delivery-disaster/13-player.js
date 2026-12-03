@@ -170,7 +170,7 @@ function interactions() {
   else if (rideTarget) P.prompts.push(['E', `Ride with ${rideTarget.name}`]);
   if (IN.pressed('KeyE')) {
     if (cannon) fireCannon(cannon);
-    else if (nearBoard) openBoard();
+    else if (nearBoard) openScreen('board', { inGame: true });
     else if (nearGarage) openScreen('garage', { inGame: true });
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);
