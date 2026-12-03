@@ -41,12 +41,8 @@ if (!ONLY || ONLY === 'shots' || ONLY === 'cover') {
   await p.evaluate(() => { const T = GAME.test, B = T.C().en[0]; T.face(0, 5); T.face(1, 5); T.face(2, 0); T.face(3, 5); T.quiet(); T.attack(); T.hold(330, 'raise'); for (let i = 0; i < 9; i++) { B.hit = 0; window.__step(1); } T.quiet(); B.hit = 0; window.__step(1); }); await snap('cover');
   ff('-i', path.join(TMP, 'weak.png'), '-vf', 'scale=960:540:flags=neighbor', '-q:v', '2', path.join(OUT, 'dicedelve-shot1.jpg'));
   ff('-i', path.join(TMP, 'town.png'), '-vf', 'scale=960:540:flags=neighbor', '-q:v', '2', path.join(OUT, 'dicedelve-shot2.jpg'));
-  // the cover: square, the hero and the boss in the middle, the name in the game's own pixel font
-  const png = fs.readFileSync(path.join(TMP, 'cover.png')).toString('base64');
-  const jpg = await p.evaluate(async src => { const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 600; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 470, 6, 660, 660, 0, 0, 600, 600);
-    g.fillStyle = 'rgba(12,8,18,.84)'; g.fillRect(0, 456, 600, 144); g.fillStyle = '#ffb43a'; g.fillRect(0, 450, 600, 6);
-    const t2 = (s, x, y, px, c, o) => { g.font = `${px}px "Press Start 2P"`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#0c0812'; for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [o, o], [-o, -o], [o, -o], [-o, o], [o, o * 2], [0, o * 2]]) g.fillText(s, x + dx, y + dy); g.fillStyle = c; g.fillText(s, x, y); };
-    t2('DICEDELVE', 300, 512, 48, '#ffd23f', 5); t2('HIT THEM WHERE IT HURTS', 300, 566, 16, '#ffffff', 3); return c.toDataURL('image/jpeg', .9); }, png);
+  // the cover: composed in the page from the game's own art (GAME.test.coverArt), in its own pixel font
+  const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 600; GAME.test.coverArt(c); return c.toDataURL('image/jpeg', .92); });
   fs.writeFileSync(path.join(OUT, 'dicedelve-cover.jpg'), Buffer.from(jpg.split(',')[1], 'base64'));
   await p.context().close();
 }

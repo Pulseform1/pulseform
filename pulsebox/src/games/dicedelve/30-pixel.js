@@ -27,7 +27,11 @@
   function dp(c, lv) { lv = cl(Math.round(lv), 0, 16); const k = c + lv; if (PAT[k]) return PAT[k]; const cv = document.createElement('canvas'); cv.width = cv.height = 4; const x = cv.getContext('2d'); x.fillStyle = c; for (let i = 0; i < 16; i++) if (BAYER[i] < lv) x.fillRect(i % 4, i >> 2, 1, 1); return PAT[k] = patX.createPattern(cv, 'repeat'); }
   const PDR = (x, y, w, h, c, lv) => { p.fillStyle = dp(c, lv); p.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   // a soft light, in rings of dither that thicken towards the middle
-  function glow(cx, cy, r, c, k = 1, ry) { ry = ry || r; for (let i = 4; i >= 1; i--) { const f = i / 4; p.fillStyle = dp(c, (5 - i) * 2.2 * k); const rx2 = Math.round(r * f), ry2 = Math.round(ry * f); for (let y = -ry2; y <= ry2; y++) { const w = Math.round(rx2 * Math.sqrt(Math.max(0, 1 - y * y / (ry2 * ry2 + .01)))); p.fillRect(Math.round(cx) - w, Math.round(cy) + y, w * 2 + 1, 1); } } }
+  const GLC = new Map();
+  function glow(cx, cy, r, c, k = 1, ry) { ry = Math.round(ry || r); r = Math.round(r); k = Math.round(k * 20) / 20; const key = r + '|' + ry + '|' + c + '|' + k; let cv = GLC.get(key);
+    if (!cv) { if (GLC.size > 300) GLC.delete(GLC.keys().next().value); cv = document.createElement('canvas'); cv.width = r * 2 + 1; cv.height = ry * 2 + 1; const keep = p; p = cv.getContext('2d'); glowRaw(r, ry, r, c, k, ry); p = keep; GLC.set(key, cv); }
+    p.drawImage(cv, Math.round(cx) - r, Math.round(cy) - ry); }
+  function glowRaw(cx, cy, r, c, k = 1, ry) { ry = ry || r; for (let i = 4; i >= 1; i--) { const f = i / 4; p.fillStyle = dp(c, (5 - i) * 2.2 * k); const rx2 = Math.round(r * f), ry2 = Math.round(ry * f); for (let y = -ry2; y <= ry2; y++) { const w = Math.round(rx2 * Math.sqrt(Math.max(0, 1 - y * y / (ry2 * ry2 + .01)))); p.fillRect(Math.round(cx) - w, Math.round(cy) + y, w * 2 + 1, 1); } } }
   /* ---------- the UI: pixel boxes, slabs, text and buttons ---------- */
   const INK = '#0c0812', P0 = '#140f1f', P1 = '#1e1630', P2 = '#2b2044', EDGE = '#4e3c72', HI = '#ffd23f', AMB = '#ffb43a', CY = '#7ad8ff', TXT = '#f4ecff', DIM = '#a99dc2', MUT = '#6c5f88';
   const notch = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x + U, y, w - U * 2, h); g.fillRect(x, y + U, w, h - U * 2); };
@@ -41,15 +45,28 @@
   function slab(g, x, y, w, h, c, k = .3) { g.fillStyle = c; x = sn(x); y = sn(y); w = sn(w); for (let i = 0; i < h; i += U) { g.fillRect(x + sn((h - i) * k), y + i, w, U); } }
   function slabO(g, x, y, w, h, c, k = .3, edge) { slab(g, x - U, y - U, w + U * 2, h + U * 2, INK, k); if (edge) { slab(g, x, y, w, h, edge, k); slab(g, x + U, y + U, w - U * 2, h - U * 2, c, k); } else slab(g, x, y, w, h, c, k); }
   // text: an outline of o pixels and a hard drop shadow, or just the shadow when o < 0
+  const TXC = new Map(); let fontsOK = false;
+  try { document.fonts.ready.then(() => { fontsOK = document.fonts.check('16px "Press Start 2P"'); TXC.clear(); }); document.fonts.addEventListener('loadingdone', () => { fontsOK = document.fonts.check('16px "Press Start 2P"'); TXC.clear(); }); } catch (e) {}
   function tx(g, s, x, y, font, c, al = 'center', o = 0) {
-    g.font = font; g.textAlign = al; g.textBaseline = 'middle'; s = String(s);
+    s = String(s); if (!s) return;
+    if (fontsOK) { const k = Math.max(1, Math.min(3, g.getTransform().a)), key = s + '|' + font + '|' + c + '|' + o + '|' + k.toFixed(2); let e = TXC.get(key);
+      if (e) { TXC.delete(key); TXC.set(key, e); }
+      else { if (TXC.size > 600) TXC.delete(TXC.keys().next().value); g.font = font; const w = g.measureText(s).width, px = parseInt(font, 10) || 16, pad = Math.abs(o) * 2 + 4, h = px * 1.5 + pad * 2, cv = document.createElement('canvas'); cv.width = Math.ceil((w + pad * 2) * k); cv.height = Math.ceil(h * k);
+        const x2 = cv.getContext('2d'); x2.scale(k, k); txRaw(x2, s, pad, h / 2, font, c, 'left', o); e = { cv, w, pad, h, k }; TXC.set(key, e); }
+      const left = al === 'center' ? x - e.w / 2 : al === 'right' ? x - e.w : x; g.drawImage(e.cv, left - e.pad, y - e.h / 2, e.cv.width / e.k, e.cv.height / e.k); return; }
+    txRaw(g, s, x, y, font, c, al, o);
+  }
+  function txRaw(g, s, x, y, font, c, al = 'center', o = 0) {
+    g.font = font; g.textAlign = al; g.textBaseline = 'middle';
     if (o > 0) { g.fillStyle = INK; g.fillText(s, x, y + o * 2); g.fillText(s, x + o, y + o * 2); for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [o, o], [-o, -o], [o, -o], [-o, o]]) g.fillText(s, x + dx, y + dy); }
     else if (o < 0) { g.fillStyle = INK; g.fillText(s, x - o, y - o); }
     g.fillStyle = c; g.fillText(s, x, y);
   }
   // the biggest size (from px down) at which s fits in w
-  function fit(g, s, mk, px, w, min = 8) { g.font = mk(px); while (px > min && g.measureText(s).width > w) { px -= 2; g.font = mk(px); } return mk(px); }
-  function bar(g, x, y, w, h, f, c, back = '#2a1830') { x = sn(x); y = sn(y); w = sn(w); h = sn(h); notch(g, x, y, w, h, INK); g.fillStyle = back; g.fillRect(x + U, y + U, w - U * 2, h - U * 2); const fw = sn((w - U * 2) * cl(f, 0, 1)); if (fw > 0) { g.fillStyle = c; g.fillRect(x + U, y + U, fw, h - U * 2); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + U, y + U, fw, U); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + U, y + h - U * 2, fw, U); } }
+  const FITC = new Map();
+  function fit(g, s, mk, px, w, min = 8) { const key = s + '|' + mk(px) + '|' + Math.round(w); const hit = FITC.get(key); if (hit) return hit; if (FITC.size > 800) FITC.clear(); const r = fit0(g, s, mk, px, w, min); FITC.set(key, r); return r; }
+  function fit0(g, s, mk, px, w, min = 8) { g.font = mk(px); while (px > min && g.measureText(s).width > w) { px -= 2; g.font = mk(px); } return mk(px); }
+  function bar(g, x, y, w, h, f, c, back = '#2a1830', ghost, inc) { x = sn(x); y = sn(y); w = sn(w); h = sn(h); notch(g, x, y, w, h, INK); g.fillStyle = back; g.fillRect(x + U, y + U, w - U * 2, h - U * 2); if (ghost > f) { g.fillStyle = '#ffffff'; g.fillRect(x + U, y + U, sn((w - U * 2) * cl(ghost, 0, 1)), h - U * 2); } const fw = sn((w - U * 2) * cl(f, 0, 1)); if (fw > 0) { g.fillStyle = c; g.fillRect(x + U, y + U, fw, h - U * 2); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x + U, y + U, fw, U); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(x + U, y + h - U * 2, fw, U); } if (inc > 0 && fw > 0) { const iw = Math.min(fw, sn((w - U * 2) * inc)), ix = x + U + fw - iw; for (let i = 0; i < iw; i += U * 2) { g.fillStyle = Math.floor((i / U + t * 6) / 2) % 2 ? '#ff2a3a' : '#7a0a1a'; g.fillRect(ix + i, y + U, Math.min(U * 2, iw - i), h - U * 2); } } }
   function btn(g, x, y, w, h, label, fn, o = {}) {
     const dis = o.dis; if (fn || o.why) btns.push({ x, y, w, h, fn: dis ? () => { if (o.why) say(o.why, '#ff8a8a'); K.sfx(150, .08, 'square', .04); } : fn });
     x = sn(x); y = sn(y); w = sn(w); h = sn(h); const c = dis ? '#3a3248' : o.col || AMB, tc = dis ? '#8a8098' : o.tc || INK, hot = o.hot && !dis && Math.floor(t * 3) % 2;
@@ -107,7 +124,7 @@
   // Hard edges, a few shades per colour, a lit top edge, a shaded bottom edge and a dark outline. Each pose is made once.
   const SPR = new Map();
   function sprite(key, w, h, draw, o = {}) {
-    let c = SPR.get(key); if (c) return c; if (SPR.size > 700) SPR.clear();
+    let c = SPR.get(key); if (c) return c; if (SPR.size > 1500) for (let i = 0; i < 50; i++) SPR.delete(SPR.keys().next().value);
     c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.lineCap = 'round'; x.lineJoin = 'round';
     draw(x); crunch(x, w, h, o); SPR.set(key, c); return c;
   }
