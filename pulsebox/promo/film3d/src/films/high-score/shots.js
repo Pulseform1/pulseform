@@ -223,7 +223,7 @@ export async function makeShots(renderer, tl) {
         const f = storm(lt, [tH * 0.5], { near: V(-5, 0, 4) }), k = clamp(lt / tH);
         const w = walkTo(V(-6.2, 0.15, 3.4), DOOR, k * 1.05, 0.6); tint = new THREE.Color(0x8a96c0).lerp(new THREE.Color(0xffffff), f).getHex();
         P(gusR, { ...w, expr: "determined", armA: [1.2, 1, 0.6], armB: [0.4, -0.5, 0.4], props: { A: "cable" } }); outCable.set(k);
-        aim(cam, V(lerp(-9.0, -6.5, k), 1.35, -0.6), V(lerp(-6.6, -4.0, k), 1.25, 4.6), 42); hand(cam, 0.02, lt);
+        aim(cam, V(lerp(-9.6, -7.0, k), 2.4, -2.4), V(lerp(-6.4, -4.0, k), 1.0, 4.4), 42); hand(cam, 0.02, lt);
         return { set: T, fx: { flash: f * 0.3, vignette: 0.55 } };
       }
       const l2 = lt - tH, boot = l2 > 0.55;
