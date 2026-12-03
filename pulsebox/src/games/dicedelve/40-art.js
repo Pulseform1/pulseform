@@ -13,30 +13,44 @@
   const HS = 1.25;
   let castC = '#ffffff';
   function heroArt(x, o) {
-    const A = S.armor, steel = A.body ? RARC[A.body.r] : '#9a8a7a', helm = A.head ? RARC[A.head.r] : '#b4b4c0', boot = A.feet ? RARC[A.feet.r] : '#7a5a3e', cape = '#c8402a', L = o.lean || 0, cf = o.cf || 0;
+    const A = S.armor, steel = A.body ? RARC[A.body.r] : '#a8a0a0', helm = A.head ? RARC[A.head.r] : '#b8b8c8', boot = A.feet ? RARC[A.feet.r] : '#7a5a3e', cape = '#b8322a', lining = '#4a1424', tab = '#2a3a8a', gold = '#ffd23f', L = o.lean || 0, cf = o.cf || 0, dk = shade(steel, -.45), lt = shade(steel, .45);
     x.save(); x.scale(HS, HS); if (o.down) { x.translate(20, 0); x.rotate(-Math.PI / 2); }
-    // idle breathing and running: frames move the body and the legs
-    const lf = o.lf || 0, idleF = !o.run && o.run !== 0 && !o.by, by = (o.by || 0) + (o.breath ? [0, 0, 1, 1][lf] : 0) + (o.run != null ? [0, -1, 0, -1][o.run] : 0), sw0 = o.sw + (o.breath ? [0, .04, .08, .04][lf] : 0);
-    // the cape
-    x.save(); x.translate(0, by); fp(x, [[-2 + L, -27], [-9 + L, -22], [-14 - cf - (o.run != null ? 3 : 0), -6 + cf * .5 - (o.run != null ? 4 : 0)], [-8 - cf * .5, -3], [-5 + L, -12], [3 + L, -24]], shade(cape, -.15)); x.restore();
-    if (!o.bust) { const G = o.run != null ? [[-3, 2, 3, 0], [0, 0, 0, 1], [3, 0, -3, 2], [0, 1, 0, 0]][o.run] : o.by >= 3 ? [-2, 0, 2, 0] : [0, 0, 0, 0], kn = o.by >= 3 ? 3 : 0;
-      rb(x, -5 + G[0], -12 + kn - G[1], 4, 8 - kn, '#3a2c4a'); rb(x, 2 + G[2], -12 + kn - G[3], 4, 8 - kn, '#3a2c4a'); rb(x, -6 + G[0], -5 - G[1], 5, 5, boot, 1); rb(x, 2 + G[2], -5 - G[3], 6, 5, boot, 1); }
+    const lf = o.lf || 0, run = o.run, by = (o.by || 0) + (o.breath ? [0, 0, 1, 1][lf] : 0) + (run != null ? [0, -1, 0, -1][run] : 0), sw0 = o.sw + (o.breath ? [0, .04, .08, .04][lf] : 0), wind = run != null ? 4 : 0;
+    // the cape: red outside, dark lining, a ragged hem that streams back when running
+    x.save(); x.translate(0, by);
+    fp(x, [[-3 + L, -29], [-10 + L, -24], [-16 - cf - wind, -8 - wind], [-13 - cf * .5 - wind, -4 - wind * .5], [-10, -6], [-7, -2], [-4 + L, -12], [3 + L, -26]], lining);
+    fp(x, [[-1 + L, -29], [-8 + L, -23], [-13 - cf - wind, -9 - wind], [-11 - wind * .6, -5 - wind * .4], [-8, -7], [-5 + L, -14], [3 + L, -26]], cape);
+    x.restore();
+    // legs: thigh plates, knee cops, greaves and boots
+    if (!o.bust) { const G = run != null ? [[-3, 2, 3, 0], [0, 0, 0, 1], [3, 0, -3, 2], [0, 1, 0, 0]][run] : o.by >= 3 ? [-2, 0, 2, 0] : [0, 0, 0, 0], kn = o.by >= 3 ? 3 : 0;
+      for (const [lx, lift, c2] of [[2 + G[2], G[3], dk], [-5 + G[0], G[1], steel]]) { rb(x, lx, -14 + kn - lift, 4, 7 - kn, c2, 1); ell(x, lx + 2, -7 + kn - lift, 2.4, 2, lt); rb(x, lx, -7 - lift, 4, 4, c2); rb(x, lx - 1, -4 - lift, 7, 4, boot, 1); dt2(x, lx - 1, -4 - lift, shade(boot, .35), 7, 1); } }
     x.translate(0, by); o = Object.assign({}, o, { sw: sw0 });
-    // the smear: one frame of the blade's whole path, the old pixel-art way of drawing a fast swing
     if (o.smear) { x.save(); x.translate(4 + L, -24); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.arc(0, 0, 28, -2.7, .7); x.arc(0, 0, 19, .7, -2.7, true); x.closePath(); x.fill(); x.fillStyle = '#ffd8c0'; x.beginPath(); x.arc(0, 0, 21, -2.4, .6); x.arc(0, 0, 18, .6, -2.4, true); x.closePath(); x.fill(); x.restore(); }
-    // the body
-    const tg = x.createLinearGradient(-7, -28, 8, -10); tg.addColorStop(0, shade(steel, .35)); tg.addColorStop(1, shade(steel, -.4)); rb(x, -7 + L, -27, 15, 16, tg, 3);
-    dt2(x, L, -25, shade(steel, -.5), 1, 11); rb(x, -7 + L, -13, 15, 2, '#6a4a2a'); dt2(x, L, -13, '#ffd23f', 2);
-    // the shield on the near arm
-    const sx = -9 + L + (o.guard ? 9 : 0), sy = -24 - (o.guard ? 2 : 0); fp(x, [[sx, sy], [sx + 8, sy], [sx + 8, sy + 7], [sx + 4, sy + 12], [sx, sy + 7]], '#2a3a78'); rb(x, sx + 1, sy + 1, 3, 6, '#4a6ad8'); rb(x, sx + 3, sy + 1, 2, 9, '#ffd23f'); rb(x, sx + 1, sy + 4, 6, 2, '#ffd23f');
-    // the head
-    const hg = x.createLinearGradient(0, -41, 0, -27); hg.addColorStop(0, shade(helm, .35)); hg.addColorStop(1, shade(helm, -.35)); rb(x, -6 + L, -40, 13, 13, hg, 4);
-    rb(x, -1 + L, -35, 9, 3, '#120a18'); dt2(x, 2 + L, -34, '#ffe23a', 2, 1); dt2(x, 5 + L, -34, '#ffe23a', 2, 1);
-    fp(x, [[L, -40], [-6 + L, -45], [-11 + L - cf, -41], [-5 + L, -41.5], [-1 + L, -38]], cape);
-    // the sword arm and the sword
-    sk(x, [[4 + L, -24], [o.hx + L, o.hy]], shade(steel, -.2), 3);
-    x.save(); x.translate(o.hx + L, o.hy); x.rotate(o.sw); rb(x, -3, -1, 3, 2, '#5a3a2a'); rb(x, 0, -3, 2, 6, '#ffd23f'); rb(x, 2, -1.2, 18, 2.4, '#e8eef4'); rb(x, 2, .2, 18, 1, '#9aa8c0'); fp(x, [[20, -1.2], [23.5, 0], [20, 1.2]], '#e8eef4');
-    if (o.glow) { ell(x, 22, 0, 3.4, 3.4, o.glow); ell(x, 22, 0, 1.6, 1.6, '#ffffff'); }
+    // hip plates and the breastplate, a blue tabard with a gold die on it, a belt
+    fp(x, [[-7 + L, -15], [-8 + L, -10], [-3 + L, -10], [-2 + L, -15]], dk); fp(x, [[3 + L, -15], [3 + L, -10], [8 + L, -10], [7 + L, -15]], dk);
+    const tg = x.createLinearGradient(-7, -30, 8, -12); tg.addColorStop(0, lt); tg.addColorStop(1, shade(steel, -.35)); fp(x, [[-7 + L, -29], [8 + L, -29], [7 + L, -15], [-6 + L, -15]], tg);
+    rb(x, -3 + L, -27, 7, 16, tab); fp(x, [[-3 + L, -11], [4 + L, -11], [.5 + L, -8]], tab); rb(x, -1.5 + L, -24, 4, 4, '#f4ecdc'); dt2(x, -1 + L, -24, '#120a18'); dt2(x, 1 + L, -22, '#120a18'); dt2(x, L, -23, gold);
+    rb(x, -7 + L, -16, 15, 2.4, '#5a3a22'); rb(x, -1 + L, -16.4, 3, 3, gold); rb(x, 5 + L, -15, 2, 3, '#7a5032');
+    rb(x, -5 + L, -31, 11, 3, dk, 1);
+    // shoulders: layered plates
+    ell(x, 6 + L, -28, 4, 3, dk); for (const [yy, rr2, c2] of [[-28, 5.5, steel], [-27, 4.6, lt], [-26, 4, steel]]) ell(x, -4 + L, yy, rr2, rr2 * .62, c2); sk(x, [[-9 + L, -27], [1 + L, -27]], dk, .8);
+    // the shield: a heater with a rim and the die emblem
+    const sx = -10 + L + (o.guard ? 10 : 0), sy = -26 - (o.guard ? 2 : 0);
+    fp(x, [[sx, sy], [sx + 10, sy], [sx + 10, sy + 8], [sx + 5, sy + 14], [sx, sy + 8]], lt); fp(x, [[sx + 1, sy + 1], [sx + 9, sy + 1], [sx + 9, sy + 7.6], [sx + 5, sy + 12.6], [sx + 1, sy + 7.6]], '#22306e');
+    fp(x, [[sx + 1, sy + 1], [sx + 5, sy + 1], [sx + 5, sy + 12.6], [sx + 1, sy + 7.6]], '#33449a'); rb(x, sx + 3, sy + 3.5, 4.4, 4.4, gold); dt2(x, sx + 4, sy + 4.5, '#120a18'); dt2(x, sx + 6, sy + 6.5, '#120a18');
+    // the great helm: crest ridge, T visor with burning eyes, breathing holes, rim; a long plume
+    fp(x, [[L, -43], [-7 + L, -49], [-14 + L - cf, -44 - wind * .5], [-12 + L - cf, -41], [-6 + L, -43.5], [-1 + L, -40]], shade(cape, -.2)); fp(x, [[L, -43], [-6 + L, -48], [-11 + L - cf, -44], [-5 + L, -44], [-1 + L, -41]], cape);
+    const hg = x.createLinearGradient(0, -45, 0, -29); hg.addColorStop(0, shade(helm, .45)); hg.addColorStop(1, shade(helm, -.4)); rb(x, -6 + L, -44, 14, 15, hg, 4);
+    rb(x, -1 + L, -45, 4, 15, shade(helm, .55), 1); rb(x, -6 + L, -31, 14, 2.4, shade(helm, -.45), 1);
+    rb(x, 0 + L, -39, 9, 2.2, '#0c0610'); rb(x, 3.5 + L, -39, 2, 6, '#0c0610'); dt2(x, 1 + L, -38.6, '#ffe23a', 2, 1); dt2(x, 6 + L, -38.6, '#ffe23a', 2, 1);
+    for (const [hx2, hy2] of [[6, -34], [6, -32.5], [4.5, -33.5]]) dt2(x, hx2 + L, hy2, '#2a2030');
+    // the sword arm, a gauntlet, the sword: fuller, curved guard, wrapped grip, a gem in the pommel
+    sk(x, [[4 + L, -26], [o.hx + L, o.hy]], dk, 3.2); ell(x, o.hx + L, o.hy, 2.4, 2.2, lt);
+    x.save(); x.translate(o.hx + L, o.hy); x.rotate(o.sw);
+    rb(x, -4, -1.3, 4, 2.6, '#5a3a2a'); ell(x, -4.8, 0, 1.6, 1.6, '#ff3a5a');
+    fp(x, [[.4, -4], [2.2, -3.4], [2.2, 3.4], [.4, 4], [1.2, 0]], gold);
+    rb(x, 2, -1.4, 19, 2.8, '#eef4fa'); rb(x, 3, -.3, 17, .9, '#9aa8c0'); rb(x, 2, .9, 19, .6, '#c8d0dc'); fp(x, [[21, -1.4], [25, 0], [21, 1.4]], '#eef4fa');
+    if (o.glow) { ell(x, 23, 0, 3.6, 3.6, o.glow); ell(x, 23, 0, 1.7, 1.7, '#ffffff'); }
     x.restore(); x.restore();
   }
   function heroPose() {
