@@ -88,6 +88,7 @@ const GAME = {
     'Your weapons are dice. Swords slash, flames burn, frost chills, bolts shock through armour, drops poison.',
     'Tap dice to lock the good ones, REROLL the rest, then ATTACK. Every monster shows what it will do next.',
     'Hit a WEAK spot to knock a monster DOWN and get ONE MORE roll. Knock them all down for an ALL-IN RUSH.',
+    'Your dice are d20s: a natural 20 doubles that die. Elites and bosses give relics that last the trip.',
     'At the stairs, go deeper or head home to bank your gold. Sleep at the inn, forge better dice, buy armour.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
@@ -194,10 +195,20 @@ const GAME = {
   let S = null;
   const SV = () => { const s = K.save; if (!s.dd) s.dd = NEW(); return s.dd; }, save = () => { if (!K.bot) K.persist(); };
   const report = () => { K.score = S.deep; try { if (!K.bot && S.deep > 0 && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: S.deep }, location.origin); } catch (e) {} };
+  /* ---------- relics: they last until you go home (or fall) ---------- */
+  const RELICS = {
+    whet: { n: 'Whetstone', d: 'Slash faces +1', ic: 'atk' }, ember: { n: 'Ember Heart', d: 'Fire splash hits the others in full', ic: 'fire' },
+    rime: { n: 'Rime Lens', d: 'Frost faces also give 2 block', ic: 'frost' }, rod: { n: 'Storm Rod', d: 'Shock faces +2', ic: 'prc' },
+    gland: { n: 'Venom Gland', d: 'Poison you deal +50%', ic: 'psn' }, fang: { n: 'Vampire Fang', d: 'Heal 2 on every weak hit', ic: 'drain' },
+    glass: { n: 'Hourglass', d: '+1 reroll every turn', ic: 'up' }, clover: { n: 'Lucky Clover', d: 'A 19 counts as a natural 20', ic: 'crit' },
+    keg: { n: 'Powder Keg', d: 'ALL-IN RUSH deals +50%', ic: 'explode' }, shell: { n: 'Turtle Shell', d: '+3 block every turn', ic: 'blk' },
+    purse: { n: 'Fat Purse', d: '+25% gold this trip', ic: 'coin' }, bell: { n: 'Echo Bell', d: 'Every ONE MORE heals 3', ic: 'hp' },
+  };
+  const has = k => !!(run && run.relics && run.relics.includes(k)), natAt = () => has('clover') ? 19 : 20;
   /* ---------- the hero's numbers ---------- */
   function hero() { const H = { max: 30 + (S.lv - 1) * 4, blk: 0, rr: 2, regen: 0, thorns: 0, gold: 0, steal: 0 };
     for (const sl of SLOTS) { const A = S.armor[sl]; if (A) for (const [k, v] of Object.entries(A.s)) H[k === 'hp' ? 'max' : k] += v; }
-    if (run) { H.max += run.bl.hp; H.blk += run.bl.blk; H.rr += run.bl.rr; H.gold += run.bl.gold; } return H; }
+    if (run) { H.max += run.bl.hp; H.blk += run.bl.blk; H.rr += run.bl.rr; H.gold += run.bl.gold; if (has('glass')) H.rr++; if (has('shell')) H.blk += 3; if (has('purse')) H.gold += 25; } return H; }
   const xpNeed = lv => 15 + lv * lv * 7;
   /* ---------- state ---------- */
   let mode = 'town', panel = null, run = null, C = null, doors = [], loot = null, event = null, sel = null, t = 0, Q = [], qi = -1, msgs = [], rolled = null, botT = 0, stop = 0;
@@ -218,7 +229,7 @@ const GAME = {
   const bounty = (tp, k, n = 1) => { for (const b of S.bounties) { if (b.claimed || b.tp !== tp) continue; if (tp === 'kill' && b.k !== k) continue; if (tp === 'floor') b.at = Math.max(b.at, n); else b.at = Math.min(b.n, b.at + n); } };
   function sleep() { const H = hero(); S.hp = H.max; S.day++; restock(); fillBounties(); save(); cut('sleep', 1.5); say('You sleep like a rock. HP full, the shops have new stock.', '#5cf28a'); K.chime(392, [0, 4, 7, 12]); }
   /* ---------- the run ---------- */
-  function enter(f) { run = { f, room: 0, gold: 0, bl: { hp: 0, blk: 0, rr: 0, gold: 0 }, earned: 0 }; if (f > S.deep) { S.deep = f; bounty('floor', null, f); report(); } panel = null; mode = 'map'; newDoors(); if (S.hp < 1) S.hp = 1; K.sfx(180, .4, 'sawtooth', .06, -60); wipe(); }
+  function enter(f) { run = { f, room: 0, gold: 0, bl: { hp: 0, blk: 0, rr: 0, gold: 0 }, earned: 0, relics: [] }; if (f > S.deep) { S.deep = f; bounty('floor', null, f); report(); } panel = null; mode = 'map'; newDoors(); if (S.hp < 1) S.hp = 1; K.sfx(180, .4, 'sawtooth', .06, -60); wipe(); }
   function newDoors() {
     const f = run.f;
     if (isBoss(f)) { doors = ['boss']; return; }
@@ -230,7 +241,7 @@ const GAME = {
     if (k === 'mystery') k = pick(['fight', 'treasure', 'idol', 'fountain', 'camp']);
     if (k === 'fight' || k === 'elite' || k === 'boss') return fight(k);
     wipe();
-    if (k === 'treasure') { const g = gain(Math.round((14 + run.f * 5) * (.8 + R() * .5))); event = { k: 'treasure', txt: `A chest! +${g} gold.` }; if (R() < .55) lootOffer(1, 0); else mode = 'event'; K.chime(659, [0, 4, 7]); return; }
+    if (k === 'treasure') { const g = gain(Math.round((14 + run.f * 5) * (.8 + R() * .5))); event = { k: 'treasure', txt: `A chest! +${g} gold.` }; if (R() < .2) relicOffer(() => { event = null; nextRoom(); }); else if (R() < .55) lootOffer(1, 0); else mode = 'event'; K.chime(659, [0, 4, 7]); return; }
     if (k === 'camp') { event = { k: 'camp' }; mode = 'event'; return; }
     if (k === 'shrine') { const B = [['rr', 1, '+1 reroll every turn'], ['hp', 8, '+8 max HP (and heal 8)'], ['blk', 2, '+2 block every turn'], ['gold', 30, '+30% gold'], ['heal', 0, 'heal to full']]; const a = pick(B); let b = pick(B); while (b === a) b = pick(B); event = { k: 'shrine', opts: [a, b] }; mode = 'event'; return; }
     if (k === 'idol') { event = { k: 'idol' }; mode = 'event'; return; }
@@ -249,7 +260,7 @@ const GAME = {
     return { k, n: (elite ? 'Elite ' : '') + M.n, sh: M.sh, c: M.c, hp, max: hp, blk: 0, str: 0, psn: 0, ds: ds * (elite ? 1.3 : 1), mv: null, mi: Math.floor(R() * M.mv.length), boss: !!M.boss, elite, hit: 0, lunge: 0, dead: false, x: 0, y: 0, die: 0,
       down: false, crack: 0, chill: 0, keep: false, omT: -1, wk: M.shift ? pick(EL) : null, sz: M.boss ? 1.5 : elite ? 1.18 : 1, seed: R() * 9 }; }
   // monsters hit harder than they used to, because a weak spot now gives you a whole extra roll
-  const HPX = 1.3, HPB = 1.2;
+  const HPX = 1.35, HPB = 1.45;
   function place() { const L = C.en.filter(e => !e.dead).sort((a, b) => b.boss - a.boss), P = SPOTS[Math.min(3, L.length)] || SPOTS[3], order = L.length === 3 ? [1, 0, 2] : L.length === 2 ? [1, 0] : [0];
     L.forEach((e, i) => { const p = P[order[i]] || [700 + i * 120, 470]; e.tx = p[0]; e.ty = p[1]; if (!e.x) { e.x = p[0] + 320; e.y = p[1]; } }); }
   function fight(kind) {
@@ -280,7 +291,7 @@ const GAME = {
   let kFlash = {};
   function learn(e, el) { if (MON[e.k].shift) return; const kn = S.know[e.k] = S.know[e.k] || {}; if (!kn[el]) { kn[el] = affOf(e, el) || '-'; kFlash[e.k + el] = t; } }
   /* ---------- the player's turn ---------- */
-  function rollOne(c, thr, del = 0) { c.fi = Math.floor(R() * 6); c.dur = (thr ? .8 : .62) + R() * .22; c.del = del; c.spin = c.dur + del; c.thr = thr; c.turns = (thr ? 4 : 2) + Math.floor(R() * 3); c.sd = Math.floor(R() * 5); c.bi = 0; c.done = false; }
+  function rollOne(c, thr, del = 0) { c.side = 1 + Math.floor(R() * 20); c.fi = (c.side - 1) % 6; c.nat = c.side >= natAt(); c.dur = (thr ? .72 : .55) + R() * .2; c.del = del; c.spin = c.dur + del; c.thr = thr; c.turns = (thr ? 4 : 2) + Math.floor(R() * 3); c.sd = Math.floor(R() * 5); c.bi = 0; c.done = false; }
   // where a rolling die is: how far it still has to travel, how high it bounces, how far it has tumbled
   const BOUNCES = 3;
   function dieMotion(c) { if (!(c.spin > 0) || !c.dur) return null; const el = Math.max(0, c.dur + c.del - c.spin), f = Math.min(1, el / c.dur), e = 1 - Math.pow(1 - f, 2.2);
@@ -300,13 +311,14 @@ const GAME = {
   function reroll() { if (!C || C.phase !== 'roll' || C.rr <= 0) return; const free = C.dice.filter(c => !c.lock); if (!free.length) { say('Unlock a die to reroll it', '#ffb36a'); return; } C.rr--; free.forEach((c, i) => rollOne(c, false, i * .05)); K.noise(.08, .05, 1400); C.rollN = (C.rollN || 0) + 1; C.told = 0; }
   function totals() {
     const T = { atk: 0, fire: 0, frost: 0, prc: 0, psn: 0, blk: 0, hp: 0, coin: 0, crit: 0 }, N = { atk: 0, fire: 0, frost: 0, prc: 0, psn: 0, blk: 0, hp: 0, coin: 0 }, combo = [];
-    for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t === 'x' || !(F.t in T)) continue; if (F.t === 'crit') { T.crit++; continue; } T[F.t] += F.v; N[F.t]++; }
+    for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t === 'x' || !(F.t in T)) continue; const m2 = c.nat ? 2 : 1; if (F.t === 'crit') { T.crit += m2; continue; } T[F.t] += (F.v + (F.t === 'atk' && has('whet') ? 1 : 0) + (F.t === 'prc' && has('rod') ? 2 : 0)) * m2; N[F.t]++; if (F.t === 'frost' && has('rime')) T.blk += 2 * m2; }
     for (const k in N) if (N[k] >= 3) { const m = 1 + (N[k] - 2) * .5; T[k] = Math.round(T[k] * m); combo.push(`${N[k] >= 5 ? 'JACKPOT' : N[k] + ' of a kind'} ${FT[k].n} ×${m}`); }
     if (T.crit) { const m = 1 + T.crit; for (const k of ['atk', 'fire', 'frost', 'prc']) T[k] *= m; combo.push(`Crit ×${m}`); }
     return { T, combo };
   }
   // a roll worth shouting about: three or more of a kind, or faces that hit the target's weak spot
-  function callRoll() { const N = {}; for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t !== 'x' && F.t !== 'crit') N[F.t] = (N[F.t] || 0) + 1; }
+  function callRoll() { const nats = C.dice.filter(c => c.nat && !c.cursed); if (nats.length) { pop(640, 470, nats.length > 1 ? `NAT 20 x${nats.length}!` : 'NAT 20!', '#ffd23f', 26, { burst: 2 }); K.chime(784, [0, 4, 7, 12, 19]); K.shake(5); nats.forEach(c => { c.glow = t; }); }
+    const N = {}; for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t !== 'x' && F.t !== 'crit') N[F.t] = (N[F.t] || 0) + 1; }
     let best = null; for (const k in N) if (N[k] >= 3 && (!best || N[k] > N[best])) best = k;
     if (best) { pop(640, 520, N[best] >= 5 ? 'JACKPOT!' : N[best] >= 4 ? '4 OF A KIND!' : '3 OF A KIND!', FT[best].c, 22, { burst: 1 }); K.chime(523, [0, 4, 7, 12]); K.shake(N[best] >= 4 ? 6 : 3); C.dice.forEach(c => { if (c.d.f[c.fi].t === best) c.glow = t; }); return; }
     const e = target(); if (e && C.dice.some(c => !c.cursed && EL.includes(c.d.f[c.fi].t) && known(e, c.d.f[c.fi].t) === 'w')) K.sfx(1046, .08, 'square', .05); }
@@ -331,14 +343,14 @@ const GAME = {
   function impact(k, amt, aim) {
     const e = aim && !aim.dead ? aim : target(); if (!e) return 0;
     let dealt = strike(e, k, amt, false);
-    if (k === 'fire') for (const o of alive()) if (o !== e) dealt += strike(o, k, Math.max(1, Math.floor(amt / 2)), true);
+    if (k === 'fire') for (const o of alive()) if (o !== e) dealt += strike(o, k, has('ember') ? amt : Math.max(1, Math.floor(amt / 2)), true);
     return dealt;
   }
   function strike(e, k, amt, splash) {
     if (e.dead) return 0; const a = affOf(e, k); learn(e, k); fxHit(e, k, splash);
     if (a === 'n') { pop(e.x, e.y - 90, 'NULL', '#b8b0c8', 18); fxNull(e); K.sfx(220, .1, 'triangle', .05, -60); return 0; }
-    const v = Math.max(1, Math.round(amt * (a === 'w' ? 1.5 : a === 'r' ? .5 : 1))); let got = 0;
-    if (k === 'psn') { e.psn += v; pop(e.x + 34, e.y - 120, '+' + v + ' VENOM', FT.psn.c, 14); e.hit = .15; }
+    let v = Math.max(1, Math.round(amt * (a === 'w' ? 1.5 : a === 'r' ? .5 : 1))); let got = 0;
+    if (k === 'psn') { const v0 = v; v = has('gland') ? Math.round(v0 * 1.5) : v0; e.psn += v; pop(e.x + 34, e.y - 120, '+' + v + ' VENOM', FT.psn.c, 14); e.hit = .15; }
     else { got = hurtEnemy(e, v, k === 'prc', k); if (k === 'frost' && !e.dead) e.chill = 1; }
     if (a === 'r') pop(e.x - 46, e.y - 64, 'RESIST', '#9ab4d0', 12);
     if (a === 'w') weak(e);
@@ -346,6 +358,7 @@ const GAME = {
   }
   function weak(e) {
     const hy = Math.max(150, e.y - mh(e) - 8); pop(e.x, hy, 'WEAK!', '#ffe23a', 30, { burst: 1 }); stop = Math.max(stop, .06); K.shake(7); K.sfx(880, .12, 'square', .07, 400); K.sfx(1320, .1, 'square', .05, 0, .06);
+    if (has('fang')) healHero(2);
     if (!S.tipW && !e.boss) { S.tipW = 1; say('A weak spot! It is knocked DOWN, and you get ONE MORE roll.', '#ffe23a'); }
     if (!S.tipB && e.boss) { S.tipB = 1; say('Bosses crack on weak spots: three cracks and it is DOWN.', '#ffb43a'); }
     if (e.dead) { C.om = true; return; }
@@ -360,18 +373,18 @@ const GAME = {
     if (C.om) { C.om = false; C.chain++; if (alive().every(e => e.down)) { C.phase = 'rush'; K.sfx(660, .3, 'square', .06, 300); K.shake(5); return; } return oneMore(); }
     enemyTurn();
   }
-  function oneMore() { C.phase = 'busy'; retarget(); if (C.chain >= 2) { const g = gain(3 * C.chain); pop(640, 200, `CHAIN x${C.chain}  +${g}G`, '#ffd23f', 20); } cut('more', 1.05, { chain: C.chain }); K.sfx(523, .1, 'square', .07); K.sfx(784, .16, 'square', .07, 0, .1); after(1.05, () => { if (!C) return; C.rr = hero().rr; rollAll(); }); }
+  function oneMore() { C.phase = 'busy'; retarget(); if (C.chain >= 2) { const g = gain(3 * C.chain); pop(640, 200, `CHAIN x${C.chain}  +${g}G`, '#ffd23f', 20); } cut('more', .85, { chain: C.chain }); if (has('bell')) healHero(3); K.sfx(523, .1, 'square', .07); K.sfx(784, .16, 'square', .07, 0, .1); after(.8, () => { if (!C) return; C.rr = hero().rr; rollAll(); }); }
   const more = () => { if (C && C.phase === 'rush') oneMore(); };
   function flee() { if (!C || C.phase !== 'roll') return; if (!C.runAsk || t - C.runAsk > 3) { C.runAsk = t; say(`Tap RUN again to escape (you drop ${Math.ceil(run.gold / 4)} gold).`, '#ffb36a'); return; }
     run.gold -= Math.ceil(run.gold / 4); const boss = C.kind === 'boss'; C = null; Q = []; K.sfx(300, .3, 'triangle', .06, -200); if (boss) { say('You run all the way home.', '#ffb36a'); goHome(); } else { say('You escape to the next room.', '#ffb36a'); nextRoom(); } }
   // ALL-IN RUSH: every die you carry crashes down on the fallen, each with the best it can hit for
-  const rushDmg = () => Math.round(C.dice.reduce((a, c) => a + Math.max(1, ...c.d.f.filter(f => EL.includes(f.t)).map(f => f.v)), 0) * 1.25);
+  const rushDmg = () => Math.round(C.dice.reduce((a, c) => a + Math.max(1, ...c.d.f.filter(f => EL.includes(f.t)).map(f => f.v)), 0) * 1.25 * (has('keg') ? 1.5 : 1));
   function rush() {
     if (!C || C.phase !== 'rush') return; C.phase = 'busy'; const dm = rushDmg();
-    cut('rush', 1.2); heroAct('rush', 2.4); K.sfx(220, .5, 'sawtooth', .07, 600);
-    after(1.2, () => fxRush());
-    after(1.05, () => { for (const e of alive()) hurtEnemy(e, dm, true, 'rush'); K.flash('#fff', .5); K.shake(14); stop = .08; K.noise(.5, .12, 300); K.sfx(70, .7, 'sawtooth', .1, -40); pop(640, 250, 'ALL-IN RUSH  ' + dm, '#ffd23f', 28, { burst: 2 }); });
-    after(.9, () => { place(); if (!alive().length) return win(); enemyTurn(); });
+    cut('rush', 1.0); heroAct('rush', 2.1); K.sfx(220, .5, 'sawtooth', .07, 600);
+    after(1.0, () => fxRush());
+    after(.95, () => { for (const e of alive()) hurtEnemy(e, dm, true, 'rush'); K.flash('#fff', .5); K.shake(14); stop = .08; K.noise(.5, .12, 300); K.sfx(70, .7, 'sawtooth', .1, -40); pop(640, 250, 'ALL-IN RUSH  ' + dm, '#ffd23f', 28, { burst: 2 }); });
+    after(.7, () => { place(); if (!alive().length) return win(); enemyTurn(); });
   }
   /* ---------- hits ---------- */
   function hurtEnemy(e, d, pierce, k) {
@@ -390,9 +403,9 @@ const GAME = {
   function healHero(h) { const H = hero(), b = S.hp; S.hp = Math.min(H.max, S.hp + h); if (S.hp > b) { pop(HX + 20, HY - 170, '+' + (S.hp - b), FT.hp.c, 22); fxHeal(); } }
   /* ---------- the monsters' turn ---------- */
   function enemyTurn() {
-    C.phase = 'enemy'; banner('ENEMY TURN', '#ff5a6a'); const H = hero(); let d = .62;
-    for (const e of alive()) { after(d, () => act(e, H)); d = .58; }
-    after(.6, endRound);
+    C.phase = 'enemy'; banner('ENEMY TURN', '#ff5a6a'); const H = hero(); let d = .5;
+    for (const e of alive()) { after(d, () => act(e, H)); d = e.down ? .25 : .45; }
+    after(.45, endRound);
   }
   function endRound() { if (!C) return; if (S.hp <= 0) return lose(); if (!alive().length) return win(); C.en.forEach(e => { if (!e.dead) { if (e.keep) e.keep = false; else intent(e); } }); C.en = C.en.filter(e => !e.dead || e.die > 0); place(); pTurn(); }
   function act(e, H) {
@@ -423,11 +436,14 @@ const GAME = {
     if (up) { S.hp += 4; say(`Level up! You are level ${S.lv}: +4 max HP.`, '#5cf28a'); K.chime(523, [0, 4, 7, 12, 16]); }
     K.chime(659, [0, 4, 7]); cut('win', up ? 1.8 : 1.2, { g, xp, up: up ? S.lv : 0 }); for (const e of C.en) for (let i = 0; i < 5; i++) { const sx = e.x + (R() - .5) * 60, sy = e.y - 60 - R() * 60, d = .55 + R() * .35; PU.push({ x: sx, y: sy, vx: (1030 - sx) / d, vy: (44 - sy) / d, c: pick(['#ffd23f', '#ffc23a', '#fff6a8']), life: 0, max: d, s: 2, g: 0, drag: 0 }); }
     if (C.kind === 'boss') { if (S.tries) delete S.tries[C.bossK]; S.bosses = Math.max(S.bosses, Math.floor(run.f / 5)); bounty('boss'); K.shake(10); say(`${C.bossN} is defeated! A checkpoint opens on floor ${run.f + 1}, and the forge learns a new metal.`, '#ffd23f'); }
-    save(); after(up ? 1.85 : 1.25, () => { if (!C) return; if (C.kind === 'boss' || C.kind === 'elite') lootOffer(3, C.kind === 'boss' ? 2 : 1); else if (R() < .32) lootOffer(2, 0); else nextRoom(); });
+    save(); after(up ? 1.6 : 1.0, () => { if (!C) return; const k = C.kind; if (k === 'boss' || k === 'elite') relicOffer(() => lootOffer(3, k === 'boss' ? 2 : 1)); else if (R() < .32) lootOffer(2, 0); else if (R() < .06) relicOffer(nextRoom); else nextRoom(); });
   }
   function lose() { if (!C || C.phase === 'lost') return; C.phase = 'lost'; if (C.kind === 'boss') { S.tries = S.tries || {}; S.tries[C.bossK] = (S.tries[C.bossK] || 0) + 1; }
     Q = [{ t: 1.5, fn: () => { mode = 'dead'; wipe(); } }]; qi = -1; heroAct('dead', 99); stop = .1; K.shake(12); K.sfx(60, 1.2, 'sawtooth', .1, -30); }
   function wake() { const kept = Math.floor(run.gold / 2); S.gold += kept; S.hp = hero().max; S.day++; restock(); fillBounties(); say(`You wake at the inn. You kept ${kept} gold. Your gear is safe.`, '#ffd23f'); run = null; C = null; mode = 'town'; panel = null; heroAct('idle'); save(); wipe(); }
+  let relics = null, relicNext = null, relicT = 0;
+  function relicOffer(next) { const free = Object.keys(RELICS).filter(k => !has(k)); if (!free.length) return next(); relics = free.sort(() => R() - .5).slice(0, 3); relicNext = next; relicT = t; mode = 'relic'; wipe(); K.chime(392, [0, 7, 12, 19]); }
+  function takeRelic(k) { if (!relics) return; run.relics.push(k); say(`${RELICS[k].n}: ${RELICS[k].d} (until you go home)`, '#ffd23f'); K.chime(659, [0, 4, 7, 12]); uiBurst(640, 360, ['#ffd23f', '#ffffff'], 30); relics = null; const n = relicNext; relicNext = null; n(); }
   function lootOffer(n, bump) { const q = Math.min(5, Math.floor((run.f - 1) / 5) + (bump > 1 ? 1 : 0)); loot = []; for (let i = 0; i < n; i++) loot.push(R() < .55 ? { die: genDie(q, bump) } : { arm: genArmor(q, null, bump) }); mode = 'loot'; lootT = t; for (let i = 0; i < n; i++) later(.15 + i * .14, () => K.sfx(660 + i * 120, .06, 'square', .05)); wipe(); }
   function takeLoot(L) {
     if (L.die) { const free = S.dice.length < S.slots; if (free) S.dice.push(L.die); else if (S.bag.length < 8) S.bag.push(L.die); else { const g = gain(15); say(`Your bag is full: sold for ${g} gold`, '#ffb36a'); } if (free || S.bag.length <= 8) say(`${L.die.n} ${free ? 'equipped' : 'is in your bag (swap it in at the forge)'}`, '#7ad8ff'); }
@@ -483,6 +499,7 @@ const GAME = {
     if (mode === 'combat' && C && C.phase === 'rush') return rush();
     if (mode === 'combat' && C && C.phase === 'roll') { lockSmart(); if (C.rr > 0 && C.dice.some(c => !c.lock)) reroll(); else attack(); return; }
     if (mode === 'loot' && loot) return takeLoot(loot[0]);
+    if (mode === 'relic' && relics) return takeRelic(relics[0]);
     if (mode === 'map') return openDoor(doors.includes('fight') ? 'fight' : doors[0]);
     if (mode === 'event') { if (event.k === 'camp') { healHero(Math.round(hero().max * .35)); } event = null; return nextRoom(); }
     if (mode === 'stairs') return run.f % 5 === 4 ? goHome() : deeper();
@@ -1091,6 +1108,15 @@ const GAME = {
     box(g, 996, 10, 272, 76, { fill: P0 }); icon(g, 'coin', 1030, 44, 3); tx(g, String(inRun ? run.gold : S.gold), 1060, 38, HF(24), FT.coin.c, 'left', 3); tx(g, inRun ? 'CARRIED' : 'BANKED', 1060, 68, HF(10), DIM, 'left'); tx(g, `BEST ${S.deep || '-'}`, 1252, 68, HF(10), DIM, 'right');
   }
   // the hero's troubles and comforts, under the plate
+  // relics: gold-framed badges; tap one to be reminded what it does
+  function relicBadge(g, k, x, y, s) { x = sn(x); y = sn(y); notch(g, x - s / 2, y - s / 2, s, s, INK); notch(g, x - s / 2 + U, y - s / 2 + U, s - U * 2, s - U * 2, HI); notch(g, x - s / 2 + U * 2, y - s / 2 + U * 2, s - U * 4, s - U * 4, '#3a2c18'); icon(g, RELICS[k].ic, x, y, s >= 80 ? 6 : 2); }
+  function relicRow(g, y) { if (!run || !run.relics || !run.relics.length) return; run.relics.forEach((k, i) => { const x = 1240 - i * 44; relicBadge(g, k, x, y, 40); btns.push({ x: x - 20, y: y - 20, w: 40, h: 40, fn: () => say(`${RELICS[k].n}: ${RELICS[k].d}`, '#ffd23f') }); }); }
+  function drawRelic(g) {
+    drawBack(g); panelBox(g, 'CHOOSE A RELIC', 'A relic bends the rules for the rest of this trip. It is lost when you go home or fall.', { edge: HI }); const n = relics.length, w = 300, gap = 30, x0 = 640 - (n * w + (n - 1) * gap) / 2;
+    relics.forEach((k, i) => { const kk = cl((t - relicT - .1 - i * .14) / .25, 0, 1); if (kk <= 0) return; const x = x0 + i * (w + gap), y = 190 + sn((1 - kk) * (1 - kk) * 420), N = RELICS[k].n.toUpperCase();
+      box(g, x, y, w, 340, { fill: P1, edge: HI }); relicBadge(g, k, x + w / 2, y + 90, 104); tx(g, N, x + w / 2, y + 180, fit(g, N, HF, 18, w - 30), HI, 'center', 2); tx(g, RELICS[k].d, x + w / 2, y + 218, fit(g, RELICS[k].d, BF, 20, w - 24), TXT);
+      btns.push({ x, y, w, h: 250, fn: () => takeRelic(k) }); btn(g, x + 40, y + 256, w - 80, 60, 'TAKE', () => takeRelic(k), { col: '#5cf28a', px: 20 }); });
+  }
   function chips(g) {
     const L = []; if (C.pblk > 0) L.push(['blk', C.pblk]); if (C.ppsn > 0) L.push(['psn', C.ppsn]); if (C.curse) L.push(['skull', C.curse]); if (C.frozen) L.push(['frost', C.frozen]);
     L.forEach(([k, v], i) => { const x = 60 + i * 84, y = 94; box(g, x, y, 76, 40, { fill: P0, edge: k === 'blk' ? FT.blk.c : k === 'psn' ? FT.psn.c : k === 'frost' ? FT.frost.c : '#c07aff', sh: false }); icon(g, k, x + 22, y + 20, 2, k === 'skull' ? '#d8b0ff' : undefined); tx(g, String(v), x + 52, y + 22, HF(14), '#ffffff', 'center', 2); });
@@ -1104,7 +1130,7 @@ const GAME = {
     drawPX(); vignette(); stageOut(g);
     if (BARE) return;
     for (const e of C.en) if (!e.dead) monUI(g, e);
-    hud(g, true); chips(g); tray(g);
+    hud(g, true); chips(g); tray(g); relicRow(g, 160);
     if (C && C.phase === 'roll') btn(g, 1164, 96, 100, 40, C.runAsk && t - C.runAsk < 3 ? 'SURE?' : 'RUN', flee, { col: '#5a5068', tc: '#ffffff', px: 12 });
     if (C.phase === 'rush') { const y = 196, bob = Math.floor(t * 3) % 2 * 4; slabO(g, 300, y - 50 + bob, 680, 100, '#3a0e1a', .3, HI); tx(g, 'EVERY FOE IS DOWN!', 660, y - 16 + bob, HF(28), HI, 'center', 4); tx(g, 'ALL-IN RUSH hits them all, or roll ONE MORE time', 660, y + 26 + bob, BF(22), '#ffffff', 'center', -2); }
   }
@@ -1144,7 +1170,7 @@ const GAME = {
     const v = K.view, ty = 560, rz = C.phase === 'rush', rolling = C.phase === 'roll';
     box(g, 12, ty, 1256, Math.max(152, Math.min(v.y1 - 4, 900) - ty), { fill: P0 });
     if (rolling && C.dice.some(c => c.spin > 0)) tx(g, 'ROLLING...', 640, ty + 22, HF(12), DIM, 'center', 2); else if (rolling) preview(g, 640, ty + 22); else if (rz) tx(g, 'EVERY FOE IS DOWN!', 640, ty + 22, HF(14), HI, 'center', 2); else tx(g, C.phase === 'enemy' ? 'ENEMY TURN' : '', 640, ty + 22, HF(12), MUT, 'center');
-    const n = C.dice.length, s = 88, gap = 20, w = n * s + (n - 1) * gap, x0 = 640 - w / 2 + s / 2, e = target();
+    const n = C.dice.length, s = 96, gap = 22, w = n * s + (n - 1) * gap, x0 = 640 - w / 2 + s / 2, e = target();
     C.dice.forEach((c, i) => { const x = x0 + i * (s + gap), y = ty + 100, F = c.d.f[c.fi], a = rolling && e && !c.cursed && EL.includes(F.t) ? known(e, F.t) : null;
       const mv = c.spin > 0; drawDie(g, c.d, c.fi, x, y, s, { c, lock: c.lock, cursed: c.cursed && !mv, hint: mv ? null : a, dim: C.phase === 'enemy' });
       if (rolling) btns.push({ x: x - s / 2, y: y - s / 2 - 10, w: s, h: s + 18, fn: () => { if (c.cursed) return; c.lock = !c.lock; K.sfx(c.lock ? 700 : 500, .04, 'square', .04); } }); });
@@ -1165,35 +1191,44 @@ const GAME = {
     if (cs) tx(g, cs, x, y + 1, BF(18), HI, 'left', -2);
   }
   /* ---------- dice and cards ---------- */
-  // a die's face drawn once into its own canvas (at the screen's pixel scale), for the tumbling dice to stretch
+  // A twenty-sided die seen face-on: a hexagon outline, ten facets lit from the top left in the die's element colour,
+  // and the rolled face (its picture and number) on the front triangle. rot turns the whole die; sq squashes it on landing.
+  function d20(g, cx, cy, s, o) {
+    const R = s / 2, rot = o.rot || 0, sq = o.sq || 1, P = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 3 + rot; return [cx + Math.cos(a) * r * (2 - sq), cy + Math.sin(a) * r * sq]; };
+    const V = [0, 1, 2, 3, 4, 5].map(i => P(i, R)), T = [0, 2, 4].map(i => P(i, R * .66)), body = o.cursed ? '#3a2448' : shade(FT[dieEl(o.d)].c, -.42), u = 2;
+    poly(g, [0, 1, 2, 3, 4, 5].map(i => P(i, R + 6)), INK, u); poly(g, [0, 1, 2, 3, 4, 5].map(i => P(i, R + 3)), o.lock ? HI : o.nat ? '#fff6a8' : RARC[o.d.r], u);
+    const F = [[V[0], V[1], T[0]], [V[1], T[1], T[0]], [V[1], V[2], T[1]], [V[2], V[3], T[1]], [V[3], T[2], T[1]], [V[3], V[4], T[2]], [V[4], V[5], T[2]], [V[5], T[0], T[2]], [V[5], V[0], T[0]]];
+    for (const f of F) { const mx = (f[0][0] + f[1][0] + f[2][0]) / 3 - cx, my = (f[0][1] + f[1][1] + f[2][1]) / 3 - cy, l = Math.cos(Math.atan2(my, mx) + 2.36); poly(g, f, shade(body, l > 0 ? l * .5 : l * .45), u); }
+    poly(g, T, o.cursed ? '#4a3058' : o.nat ? '#ffe9a0' : '#f4ecdc', u);
+    g.strokeStyle = 'rgba(12,8,18,.75)'; g.lineWidth = 2; g.beginPath(); for (const f of F) { g.moveTo(f[0][0], f[0][1]); g.lineTo(f[1][0], f[1][1]); g.lineTo(f[2][0], f[2][1]); g.closePath(); } g.stroke();
+    const ps = s >= 80 ? 2 : 1, F2 = o.F;
+    if (o.cursed) icon(g, 'skull', cx, cy - 2, ps, '#d8b0ff');
+    else if (F2) { icon(g, F2.t, cx, cy - (s >= 60 ? 7 : 4), ps); if (F2.t !== 'x') tx(g, F2.t === 'crit' ? 'x2' : String(o.nat && F2.t !== 'crit' ? F2.v * 2 : F2.v), cx, cy + (s >= 60 ? 13 : 8), HF(s >= 80 ? 12 : 8), o.nat ? '#c83a1a' : INK, 'center', 0); }
+    if (o.side && s >= 60) { const f = F[1], mx = (f[0][0] + f[1][0] + f[2][0]) / 3, my = (f[0][1] + f[1][1] + f[2][1]) / 3; tx(g, String(o.side), mx + 2, my, HF(8), o.side >= 20 || o.nat ? HI : '#ffffff', 'center', 2); }
+    if (o.lock && !o.cursed) icon(g, 'lock', cx + R * .62, cy - R * .72, 2);
+  }
+  // a die's face drawn once into its own canvas (at the screen's pixel scale), for the cover art
   const DFC = new Map();
   function faceCV(g, d, fi, s) { const k = Math.max(1, Math.min(3, g.getTransform().a)), F = d.f[fi] || d.f[0], key = d.n + '|' + d.r + '|' + fi + '|' + F.t + F.v + '|' + s + '|' + k.toFixed(2); let cv = DFC.get(key);
-    if (!cv) { if (DFC.size > 200) DFC.delete(DFC.keys().next().value); cv = document.createElement('canvas'); cv.width = Math.ceil(s * k); cv.height = Math.ceil(s * k); const x = cv.getContext('2d'); x.scale(k, k); x.imageSmoothingEnabled = false; drawDie0(x, d, fi, s / 2, s / 2, s, { flat: 1 }); DFC.set(key, cv); } return cv; }
+    if (!cv) { if (DFC.size > 200) DFC.delete(DFC.keys().next().value); cv = document.createElement('canvas'); cv.width = Math.ceil(s * 1.2 * k); cv.height = Math.ceil(s * 1.2 * k); const x = cv.getContext('2d'); x.scale(k, k); x.imageSmoothingEnabled = false; d20(x, s * .6, s * .6, s, { d, F, side: fi + 15 }); DFC.set(key, cv); } return cv; }
   function drawDie(g, d, fi, x, y, s, o = {}) {
     const c = o.c, m = c && dieMotion(c);
-    if (!m) { if (c && c.glow && t - c.glow < 1.4) { const k = Math.floor((t - c.glow) * 10) % 2, X = sn(x - s / 2) - U * 2, Y = sn(y - s / 2) - U * 2 - (o.lock ? U * 2 : 0) - (t - c.glow < .3 ? U * 3 : 0); notch(g, X, Y, s + U * 4, s + U * 4, k ? '#ffffff' : FT[d.f[fi].t].c); y -= t - c.glow < .3 ? U * 3 : 0; } return drawDie0(g, d, fi, x, y, s, o); }
-    const h = m.h, x2 = x + m.dx, sq = h < 10 && m.f < .94 ? 1 - .14 * (1 - h / 10) : 1, w = s * (2 - sq), hh = s * sq, a = m.a, j = Math.floor(a), r = a - j, fOut = faceSeq(c, j), fIn = faceSeq(c, j + 1);
+    if (!m) { const gl = c && c.glow && t - c.glow < 1.4, hop = gl && t - c.glow < .3 ? U * 3 : 0; if (gl && Math.floor((t - c.glow) * 10) % 2) poly(g, [0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return [x + Math.cos(a) * (s / 2 + 12), y - hop - (o.lock ? U * 2 : 0) + Math.sin(a) * (s / 2 + 12)]; }), FT[d.f[fi].t].c, 2);
+      return drawDie0(g, d, fi, x, y - hop, s, Object.assign({ side: c && c.side, nat: c && c.nat }, o)); }
+    const h = m.h, x2 = x + m.dx, sq = h < 10 && m.f < .94 ? 1 - .16 * (1 - h / 10) : 1, j = Math.floor(m.a), fc = faceSeq(c, j);
     // the shadow stays on the tray and shrinks as the die flies up
-    const sw = s * (1 - Math.min(.5, h / 320)); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(sn(x2 - sw / 2) + U, sn(y + s / 2 - U * 2), sn(sw), U * 3);
-    g.save(); g.translate(x2, y + s / 2 - h); g.rotate(Math.sin(m.f * 9 + c.sd) * .22 * (1 - m.f) * (c.thr ? 1 : .5)); g.imageSmoothingEnabled = false;
-    // rolling to the right: the face coming up enters on the left, the one going over leaves on the right
-    const wIn = Math.round(w * Math.sin(r * Math.PI / 2)), wOut = Math.round(w - wIn), top = -hh;
-    if (wIn > 1) { g.drawImage(faceCV(g, d, fIn, s), -w / 2, top, wIn, hh); g.fillStyle = `rgba(12,8,18,${.45 * (1 - r)})`; g.fillRect(-w / 2, top, wIn, hh); }
-    if (wOut > 1) { g.drawImage(faceCV(g, d, fOut, s), -w / 2 + wIn, top, wOut, hh); g.fillStyle = `rgba(12,8,18,${.45 * r})`; g.fillRect(-w / 2 + wIn, top, wOut, hh); }
-    g.fillStyle = INK; if (wIn > 1 && wOut > 1) g.fillRect(-w / 2 + wIn - 2, top, 4, hh);
-    g.restore(); c.px = x2; c.py = y;
+    const sw = s * (1 - Math.min(.5, h / 320)); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(sn(x2 - sw * .4), sn(y + s * .42), sn(sw * .8), U * 2);
+    // tumbling: it spins as it flies, slowing to a stop; the faces flick past as it turns over
+    d20(g, x2, y - h, s, { d, F: d.f[fc], side: 1 + ((fc * 7 + j * 3 + c.sd) % 20), rot: (1 - m.f) * (1 - m.f) * (c.thr ? 9 : 5) * (c.sd % 2 ? 1 : -1), sq });
+    c.px = x2; c.py = y;
   }
   function drawDie0(g, d, fi, x, y, s, o = {}) {
-    const face = d.f[fi] || d.f[0] || d.f[0], rc = RARC[d.r], lift = o.lock ? U * 2 : 0, X = sn(x - s / 2), Y0 = sn(y - s / 2), Y = Y0 - lift;
-    if (!o.flat) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(X + U, Y0 + U * 2, s, s); }
-    notch(g, X, Y, s, s, INK); notch(g, X + U, Y + U, s - U * 2, s - U * 2, o.lock ? HI : rc); notch(g, X + U * 2, Y + U * 2, s - U * 4, s - U * 4, o.cursed ? '#3a2448' : '#f4ecdc');
-    g.fillStyle = o.cursed ? '#4a3058' : '#ffffff'; g.fillRect(X + U * 3, Y + U * 2, s - U * 6, U); g.fillStyle = o.cursed ? '#2a1838' : '#d6c8b2'; g.fillRect(X + U * 3, Y + s - U * 3, s - U * 6, U); g.fillRect(X + s - U * 3, Y + U * 3, U, s - U * 6);
-    if (s >= 48) { const gc = FT[dieEl(d)].c; g.fillStyle = INK; g.fillRect(X + U * 2, Y + U * 2, U * 3, U * 3); g.fillStyle = gc; g.fillRect(X + U * 2, Y + U * 2, U * 2, U * 2); }
-    if (o.cursed) { icon(g, 'skull', x, Y + s * .44, Math.max(2, Math.round(s / 30)), '#d8b0ff'); g.fillStyle = '#7a6a8a'; for (let i = U * 2; i < s - U * 2; i += U * 3) g.fillRect(X + i, Y + s * .74 + ((i / U) % 2 ? 0 : U), U * 2, U); }
-    else { const ps = Math.max(1, Math.round(s / 26)); icon(g, face.t, x, Y + s * .4, ps); if (face.t !== 'x') tx(g, face.t === 'crit' ? 'x2' : String(face.v), x, Y + s * .8, HF(Math.max(8, Math.round(s / 16) * 4)), INK); }
-    if (o.lock && !o.cursed) icon(g, 'lock', X + s - U * 2, Y + U * 2, Math.max(2, Math.round(s / 40)));
-    if (o.hint && o.hint !== '-') { const tg = o.hint === 'w' ? ['WEAK', '#ffe23a', '#c8202a'] : o.hint === 'r' ? ['HALF', '#e8f0ff', '#4a5a8a'] : ['NULL', '#e8e0f0', '#3a3448']; const bw = 56, bx = sn(x - bw / 2), by = Y - 16 - (o.hint === 'w' && Math.floor(t * 4) % 2 ? U : 0); notch(g, bx, by, bw, 20, INK); g.fillStyle = tg[2]; g.fillRect(bx + U, by + U, bw - U * 2, 12); tx(g, tg[0], x, by + 11, HF(8), tg[1]); }
-    if (o.dim) { g.fillStyle = 'rgba(12,8,18,.5)'; g.fillRect(X, Y, s, s); }
+    const F = d.f[fi] || d.f[0], lift = o.lock ? U * 2 : 0, Y = y - lift;
+    if (!o.flat) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(sn(x - s * .4), sn(y + s * .42), sn(s * .8), U * 2); }
+    d20(g, x, Y, s, { d, F, side: o.side, lock: o.lock, cursed: o.cursed, nat: o.nat });
+    if (o.nat && !o.cursed) tx(g, 'NAT 20', x, Y + s / 2 + 6, HF(8), HI, 'center', 2);
+    if (o.hint && o.hint !== '-') { const tg = o.hint === 'w' ? ['WEAK', '#ffe23a', '#c8202a'] : o.hint === 'r' ? ['HALF', '#e8f0ff', '#4a5a8a'] : ['NULL', '#e8e0f0', '#3a3448']; const bw = 56, bx = sn(x - bw / 2), by = Y - s / 2 - 22 - (o.hint === 'w' && Math.floor(t * 4) % 2 ? U : 0); notch(g, bx, by, bw, 20, INK); g.fillStyle = tg[2]; g.fillRect(bx + U, by + U, bw - U * 2, 12); tx(g, tg[0], x, by + 11, HF(8), tg[1]); }
+    if (o.dim) poly(g, [0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return [x + Math.cos(a) * (s / 2 + 6), Y + Math.sin(a) * (s / 2 + 6)]; }), 'rgba(12,8,18,.5)', 2);
   }
   function faceStrip(g, d, x, y, w) {
     const fs = sn(Math.min(44, w / 6 - 4)), gap = (w - fs * 6) / 5, ps = fs >= 36 ? 2 : 1;
@@ -1237,7 +1272,7 @@ const GAME = {
   function drawMap(g) {
     const B = bioOf(run.f), D = doorSpots();
     stage(); p.drawImage(dungeonBack(run.f), pox, poy); dungeonLive(run.f); for (const d of D) doorArt(d, B); drawPX(); vignette(); stageOut(g);
-    hud(g, true);
+    hud(g, true); relicRow(g, 186);
     const title = isBoss(run.f) ? `FLOOR ${run.f}: THE GUARDIAN` : `ROOM ${run.room + 1} OF 3`; slabO(g, 340, 112, 400, 44, P0, .3, isBoss(run.f) ? '#ff5a6a' : EDGE); tx(g, title, 560, 135, HF(16), '#ffffff', 'center', -2);
     { const a0 = Math.floor((run.f - 1) / 5) * 5; box(g, 776, 110, 300, 50, { fill: P0, sh: false }); tx(g, 'TO BOSS', 836, 136, HF(8), DIM, 'center'); for (let i = 1; i <= 5; i++) { const f = a0 + i, x = 870 + i * 32; if (i === 5) icon(g, 'crown', x, 135, 2, f === run.f ? undefined : '#ff8a8a'); else { notch(g, x - 10, 127, 20, 16, f === run.f ? '#ffffff' : INK); g.fillStyle = f < run.f ? B.light : f === run.f ? HI : '#2a2040'; g.fillRect(x - 6, 131, 12, 8); } } }
     for (const d of D) { const R0 = d.k === 'boss' ? { n: MON[B.boss].n, c: '#ff5a6a', d: "the floor's guardian" } : ROOMS[d.k], cx = d.x + d.w / 2;
@@ -1366,7 +1401,7 @@ const GAME = {
   /* ---------- the frame ---------- */
   GAME.draw = g => {
     btns = []; g.imageSmoothingEnabled = false;
-    if (mode === 'town') drawTown(g); else if (mode === 'map') drawMap(g); else if (mode === 'combat') drawCombat(g); else if (mode === 'event') drawEvent(g); else if (mode === 'loot') drawLoot(g); else if (mode === 'stairs') drawStairs(g); else if (mode === 'dead') drawDead(g);
+    if (mode === 'relic') drawRelic(g); else if (mode === 'town') drawTown(g); else if (mode === 'map') drawMap(g); else if (mode === 'combat') drawCombat(g); else if (mode === 'event') drawEvent(g); else if (mode === 'loot') drawLoot(g); else if (mode === 'stairs') drawStairs(g); else if (mode === 'dead') drawDead(g);
     drawPops(g); drawPU(g); drawBanner(g); drawCut(g);
     msgs.forEach((m, i) => { const a = Math.min(1, (3.6 - m.t) * 2); if (a <= 0) return; g.globalAlpha = a; g.font = BF(20); const w = Math.min(1120, g.measureText(m.s).width + 48), y = 160 + i * 46; box(g, 640 - w / 2, y - 20, w, 40, { fill: P0, edge: m.c, sh: false }); tx(g, m.s, 640, y + 1, fit(g, m.s, BF, 20, w - 24), m.c); g.globalAlpha = 1; });
     drawWipe(g);
@@ -1387,7 +1422,7 @@ const GAME = {
     tx(g, 'WEAK!', 462, 214, HF(30), INK, 'center', 0); tx(g, 'WEAK!', 459, 210, HF(30), '#ffffff', 'center', 0);
     // dice tumbling through the front
     const D = [[mkDie('ember', 5, 2, 1), 0, 96, 512, -.42, 104], [mkDie('blade', 5, 3, 2), 2, 300, 540, .22, 120], [mkDie('storm', 5, 1, 1), 0, 500, 506, -.18, 100]];
-    for (const [d, fi, x, y, r, s] of D) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - s / 2 + 8, y + s / 2 + 4, s - 8, 10); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 3; i++) g.fillRect(x - s - 40 - i * 30, y - 20 + i * 16, 50 + i * 10, 4); g.save(); g.translate(x, y); g.rotate(r); g.drawImage(faceCV(g, d, fi, s), -s / 2, -s / 2, s, s); g.restore(); }
+    for (const [d, fi, x, y, r, s] of D) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x - s / 2 + 8, y + s / 2 + 4, s - 8, 10); g.fillStyle = 'rgba(255,255,255,.22)'; for (let i = 0; i < 3; i++) g.fillRect(x - s - 40 - i * 30, y - 20 + i * 16, 50 + i * 10, 4); g.save(); g.translate(x, y); g.rotate(r); g.drawImage(faceCV(g, d, fi, s), -s * .78, -s * .78, s * 1.56, s * 1.56); g.restore(); }
     tx(g, 'DICEDELVE', 300, 60, HF(52), '#ffd23f', 'center', 6); tx(g, 'HIT THEM WHERE IT HURTS', 300, 116, HF(16), '#ffffff', 'center', 3);
     g.restore();
   }
@@ -1395,7 +1430,7 @@ const GAME = {
     coverArt,
     st: () => ({ q: Q.length, q0: Q[0] && +Q[0].t.toFixed(2), mode, panel, f: run && run.f, room: run && run.room, hp: S.hp, gold: S.gold, carried: run && run.gold, lv: S.lv, deep: S.deep, bosses: S.bosses, dice: S.dice.map(d => d.n), phase: C && C.phase, en: C && C.en.map(e => [e.n, e.hp, e.mv && e.mv[0], e.down ? 'down' : '']), rr: C && C.rr, doors: doors.slice(), chain: C && C.chain }),
     S: () => S, C: () => C, flee, enter, openDoor, attack, reroll, nextRoom, deeper, goHome, sleep, rush, more, wake, forgeRoll: (i, el) => { if (el) S.fel = el; forgeRoll(FORGE[i]); }, mon: () => MON, bio: () => BIO, takeLoot: i => loot && takeLoot(loot[i]), setGold: v => { S.gold = v; }, quiet: () => { msgs = []; },
-    lock: i => { if (C && C.dice[i]) C.dice[i].lock = !C.dice[i].lock; }, lockGood: () => { if (C) lockSmart(); }, event: () => event, totals: () => C && totals(), target: i => { if (C) C.tgt = i; }, panel: k => { panel = k; }, bare: v => { BARE = v; }, die: (k, v, r, q) => mkDie(k, v, r, q), hold: (x, pose) => { hxOff = hxGoal = x; hA = { k: 'hold', t: 0, d: 999, hold: pose }; }, spawn: (ks, f = 3) => { enter(f); fight('fight'); C.en = ks.map(k => mkEnemy(k, f)); C.en.forEach(intent); place(); }, face: (i, fi) => { if (C && C.dice[i]) { C.dice[i].fi = fi; C.dice[i].spin = 0; } }, fx: () => ({ px: PX.length, orbs: ORBS.length, pops: POPS.length, cut: CUT && CUT.k }),
+    lock: i => { if (C && C.dice[i]) C.dice[i].lock = !C.dice[i].lock; }, lockGood: () => { if (C) lockSmart(); }, event: () => event, totals: () => C && totals(), target: i => { if (C) C.tgt = i; }, panel: k => { panel = k; }, bare: v => { BARE = v; }, die: (k, v, r, q) => mkDie(k, v, r, q), hold: (x, pose) => { hxOff = hxGoal = x; hA = { k: 'hold', t: 0, d: 999, hold: pose }; }, spawn: (ks, f = 3) => { enter(f); fight('fight'); C.en = ks.map(k => mkEnemy(k, f)); C.en.forEach(intent); place(); }, face: (i, fi) => { if (C && C.dice[i]) { C.dice[i].fi = fi; C.dice[i].side = fi + 1; C.dice[i].nat = false; C.dice[i].spin = 0; } }, relic: k => { if (run) run.relics.push(k); }, takeRelic: i => relics && takeRelic(relics[i]), relics: () => relics, offerRelic: () => relicOffer(nextRoom), fx: () => ({ px: PX.length, orbs: ORBS.length, pops: POPS.length, cut: CUT && CUT.k }),
   };
 })();
 

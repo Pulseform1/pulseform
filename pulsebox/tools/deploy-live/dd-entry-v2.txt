@@ -17,6 +17,8 @@
       'Swords slash, flames burn (and splash), frost chills, bolts shock through block, drops poison.',
       'Hit a WEAK spot to knock a monster DOWN and get ONE MORE roll. Knock them all down for an ALL-IN RUSH.',
       'Each monster\'s row shows what you have learned: W weak, R resists, N does nothing, ? not tried yet.',
+      'Your dice are twenty-sided: roll a natural 20 and that die counts double.',
+      'Elites and bosses offer relics: pick one, and it bends the rules until you go home.',
       'At the stairs, go deeper or head home. Falling costs half the gold you carry, never your gear.',
       'In town: sleep at the inn, forge dice of the element you need, buy armour, and claim bounties.'
     ]

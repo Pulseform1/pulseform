@@ -1,10 +1,20 @@
   let S = null;
   const SV = () => { const s = K.save; if (!s.dd) s.dd = NEW(); return s.dd; }, save = () => { if (!K.bot) K.persist(); };
   const report = () => { K.score = S.deep; try { if (!K.bot && S.deep > 0 && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: S.deep }, location.origin); } catch (e) {} };
+  /* ---------- relics: they last until you go home (or fall) ---------- */
+  const RELICS = {
+    whet: { n: 'Whetstone', d: 'Slash faces +1', ic: 'atk' }, ember: { n: 'Ember Heart', d: 'Fire splash hits the others in full', ic: 'fire' },
+    rime: { n: 'Rime Lens', d: 'Frost faces also give 2 block', ic: 'frost' }, rod: { n: 'Storm Rod', d: 'Shock faces +2', ic: 'prc' },
+    gland: { n: 'Venom Gland', d: 'Poison you deal +50%', ic: 'psn' }, fang: { n: 'Vampire Fang', d: 'Heal 2 on every weak hit', ic: 'drain' },
+    glass: { n: 'Hourglass', d: '+1 reroll every turn', ic: 'up' }, clover: { n: 'Lucky Clover', d: 'A 19 counts as a natural 20', ic: 'crit' },
+    keg: { n: 'Powder Keg', d: 'ALL-IN RUSH deals +50%', ic: 'explode' }, shell: { n: 'Turtle Shell', d: '+3 block every turn', ic: 'blk' },
+    purse: { n: 'Fat Purse', d: '+25% gold this trip', ic: 'coin' }, bell: { n: 'Echo Bell', d: 'Every ONE MORE heals 3', ic: 'hp' },
+  };
+  const has = k => !!(run && run.relics && run.relics.includes(k)), natAt = () => has('clover') ? 19 : 20;
   /* ---------- the hero's numbers ---------- */
   function hero() { const H = { max: 30 + (S.lv - 1) * 4, blk: 0, rr: 2, regen: 0, thorns: 0, gold: 0, steal: 0 };
     for (const sl of SLOTS) { const A = S.armor[sl]; if (A) for (const [k, v] of Object.entries(A.s)) H[k === 'hp' ? 'max' : k] += v; }
-    if (run) { H.max += run.bl.hp; H.blk += run.bl.blk; H.rr += run.bl.rr; H.gold += run.bl.gold; } return H; }
+    if (run) { H.max += run.bl.hp; H.blk += run.bl.blk; H.rr += run.bl.rr; H.gold += run.bl.gold; if (has('glass')) H.rr++; if (has('shell')) H.blk += 3; if (has('purse')) H.gold += 25; } return H; }
   const xpNeed = lv => 15 + lv * lv * 7;
   /* ---------- state ---------- */
   let mode = 'town', panel = null, run = null, C = null, doors = [], loot = null, event = null, sel = null, t = 0, Q = [], qi = -1, msgs = [], rolled = null, botT = 0, stop = 0;
@@ -25,7 +35,7 @@
   const bounty = (tp, k, n = 1) => { for (const b of S.bounties) { if (b.claimed || b.tp !== tp) continue; if (tp === 'kill' && b.k !== k) continue; if (tp === 'floor') b.at = Math.max(b.at, n); else b.at = Math.min(b.n, b.at + n); } };
   function sleep() { const H = hero(); S.hp = H.max; S.day++; restock(); fillBounties(); save(); cut('sleep', 1.5); say('You sleep like a rock. HP full, the shops have new stock.', '#5cf28a'); K.chime(392, [0, 4, 7, 12]); }
   /* ---------- the run ---------- */
-  function enter(f) { run = { f, room: 0, gold: 0, bl: { hp: 0, blk: 0, rr: 0, gold: 0 }, earned: 0 }; if (f > S.deep) { S.deep = f; bounty('floor', null, f); report(); } panel = null; mode = 'map'; newDoors(); if (S.hp < 1) S.hp = 1; K.sfx(180, .4, 'sawtooth', .06, -60); wipe(); }
+  function enter(f) { run = { f, room: 0, gold: 0, bl: { hp: 0, blk: 0, rr: 0, gold: 0 }, earned: 0, relics: [] }; if (f > S.deep) { S.deep = f; bounty('floor', null, f); report(); } panel = null; mode = 'map'; newDoors(); if (S.hp < 1) S.hp = 1; K.sfx(180, .4, 'sawtooth', .06, -60); wipe(); }
   function newDoors() {
     const f = run.f;
     if (isBoss(f)) { doors = ['boss']; return; }
@@ -37,7 +47,7 @@
     if (k === 'mystery') k = pick(['fight', 'treasure', 'idol', 'fountain', 'camp']);
     if (k === 'fight' || k === 'elite' || k === 'boss') return fight(k);
     wipe();
-    if (k === 'treasure') { const g = gain(Math.round((14 + run.f * 5) * (.8 + R() * .5))); event = { k: 'treasure', txt: `A chest! +${g} gold.` }; if (R() < .55) lootOffer(1, 0); else mode = 'event'; K.chime(659, [0, 4, 7]); return; }
+    if (k === 'treasure') { const g = gain(Math.round((14 + run.f * 5) * (.8 + R() * .5))); event = { k: 'treasure', txt: `A chest! +${g} gold.` }; if (R() < .2) relicOffer(() => { event = null; nextRoom(); }); else if (R() < .55) lootOffer(1, 0); else mode = 'event'; K.chime(659, [0, 4, 7]); return; }
     if (k === 'camp') { event = { k: 'camp' }; mode = 'event'; return; }
     if (k === 'shrine') { const B = [['rr', 1, '+1 reroll every turn'], ['hp', 8, '+8 max HP (and heal 8)'], ['blk', 2, '+2 block every turn'], ['gold', 30, '+30% gold'], ['heal', 0, 'heal to full']]; const a = pick(B); let b = pick(B); while (b === a) b = pick(B); event = { k: 'shrine', opts: [a, b] }; mode = 'event'; return; }
     if (k === 'idol') { event = { k: 'idol' }; mode = 'event'; return; }
@@ -56,7 +66,7 @@
     return { k, n: (elite ? 'Elite ' : '') + M.n, sh: M.sh, c: M.c, hp, max: hp, blk: 0, str: 0, psn: 0, ds: ds * (elite ? 1.3 : 1), mv: null, mi: Math.floor(R() * M.mv.length), boss: !!M.boss, elite, hit: 0, lunge: 0, dead: false, x: 0, y: 0, die: 0,
       down: false, crack: 0, chill: 0, keep: false, omT: -1, wk: M.shift ? pick(EL) : null, sz: M.boss ? 1.5 : elite ? 1.18 : 1, seed: R() * 9 }; }
   // monsters hit harder than they used to, because a weak spot now gives you a whole extra roll
-  const HPX = 1.3, HPB = 1.2;
+  const HPX = 1.35, HPB = 1.45;
   function place() { const L = C.en.filter(e => !e.dead).sort((a, b) => b.boss - a.boss), P = SPOTS[Math.min(3, L.length)] || SPOTS[3], order = L.length === 3 ? [1, 0, 2] : L.length === 2 ? [1, 0] : [0];
     L.forEach((e, i) => { const p = P[order[i]] || [700 + i * 120, 470]; e.tx = p[0]; e.ty = p[1]; if (!e.x) { e.x = p[0] + 320; e.y = p[1]; } }); }
   function fight(kind) {
@@ -87,7 +97,7 @@
   let kFlash = {};
   function learn(e, el) { if (MON[e.k].shift) return; const kn = S.know[e.k] = S.know[e.k] || {}; if (!kn[el]) { kn[el] = affOf(e, el) || '-'; kFlash[e.k + el] = t; } }
   /* ---------- the player's turn ---------- */
-  function rollOne(c, thr, del = 0) { c.fi = Math.floor(R() * 6); c.dur = (thr ? .8 : .62) + R() * .22; c.del = del; c.spin = c.dur + del; c.thr = thr; c.turns = (thr ? 4 : 2) + Math.floor(R() * 3); c.sd = Math.floor(R() * 5); c.bi = 0; c.done = false; }
+  function rollOne(c, thr, del = 0) { c.side = 1 + Math.floor(R() * 20); c.fi = (c.side - 1) % 6; c.nat = c.side >= natAt(); c.dur = (thr ? .72 : .55) + R() * .2; c.del = del; c.spin = c.dur + del; c.thr = thr; c.turns = (thr ? 4 : 2) + Math.floor(R() * 3); c.sd = Math.floor(R() * 5); c.bi = 0; c.done = false; }
   // where a rolling die is: how far it still has to travel, how high it bounces, how far it has tumbled
   const BOUNCES = 3;
   function dieMotion(c) { if (!(c.spin > 0) || !c.dur) return null; const el = Math.max(0, c.dur + c.del - c.spin), f = Math.min(1, el / c.dur), e = 1 - Math.pow(1 - f, 2.2);
@@ -107,13 +117,14 @@
   function reroll() { if (!C || C.phase !== 'roll' || C.rr <= 0) return; const free = C.dice.filter(c => !c.lock); if (!free.length) { say('Unlock a die to reroll it', '#ffb36a'); return; } C.rr--; free.forEach((c, i) => rollOne(c, false, i * .05)); K.noise(.08, .05, 1400); C.rollN = (C.rollN || 0) + 1; C.told = 0; }
   function totals() {
     const T = { atk: 0, fire: 0, frost: 0, prc: 0, psn: 0, blk: 0, hp: 0, coin: 0, crit: 0 }, N = { atk: 0, fire: 0, frost: 0, prc: 0, psn: 0, blk: 0, hp: 0, coin: 0 }, combo = [];
-    for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t === 'x' || !(F.t in T)) continue; if (F.t === 'crit') { T.crit++; continue; } T[F.t] += F.v; N[F.t]++; }
+    for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t === 'x' || !(F.t in T)) continue; const m2 = c.nat ? 2 : 1; if (F.t === 'crit') { T.crit += m2; continue; } T[F.t] += (F.v + (F.t === 'atk' && has('whet') ? 1 : 0) + (F.t === 'prc' && has('rod') ? 2 : 0)) * m2; N[F.t]++; if (F.t === 'frost' && has('rime')) T.blk += 2 * m2; }
     for (const k in N) if (N[k] >= 3) { const m = 1 + (N[k] - 2) * .5; T[k] = Math.round(T[k] * m); combo.push(`${N[k] >= 5 ? 'JACKPOT' : N[k] + ' of a kind'} ${FT[k].n} ×${m}`); }
     if (T.crit) { const m = 1 + T.crit; for (const k of ['atk', 'fire', 'frost', 'prc']) T[k] *= m; combo.push(`Crit ×${m}`); }
     return { T, combo };
   }
   // a roll worth shouting about: three or more of a kind, or faces that hit the target's weak spot
-  function callRoll() { const N = {}; for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t !== 'x' && F.t !== 'crit') N[F.t] = (N[F.t] || 0) + 1; }
+  function callRoll() { const nats = C.dice.filter(c => c.nat && !c.cursed); if (nats.length) { pop(640, 470, nats.length > 1 ? `NAT 20 x${nats.length}!` : 'NAT 20!', '#ffd23f', 26, { burst: 2 }); K.chime(784, [0, 4, 7, 12, 19]); K.shake(5); nats.forEach(c => { c.glow = t; }); }
+    const N = {}; for (const c of C.dice) { if (c.cursed) continue; const F = c.d.f[c.fi]; if (F.t !== 'x' && F.t !== 'crit') N[F.t] = (N[F.t] || 0) + 1; }
     let best = null; for (const k in N) if (N[k] >= 3 && (!best || N[k] > N[best])) best = k;
     if (best) { pop(640, 520, N[best] >= 5 ? 'JACKPOT!' : N[best] >= 4 ? '4 OF A KIND!' : '3 OF A KIND!', FT[best].c, 22, { burst: 1 }); K.chime(523, [0, 4, 7, 12]); K.shake(N[best] >= 4 ? 6 : 3); C.dice.forEach(c => { if (c.d.f[c.fi].t === best) c.glow = t; }); return; }
     const e = target(); if (e && C.dice.some(c => !c.cursed && EL.includes(c.d.f[c.fi].t) && known(e, c.d.f[c.fi].t) === 'w')) K.sfx(1046, .08, 'square', .05); }
@@ -138,14 +149,14 @@
   function impact(k, amt, aim) {
     const e = aim && !aim.dead ? aim : target(); if (!e) return 0;
     let dealt = strike(e, k, amt, false);
-    if (k === 'fire') for (const o of alive()) if (o !== e) dealt += strike(o, k, Math.max(1, Math.floor(amt / 2)), true);
+    if (k === 'fire') for (const o of alive()) if (o !== e) dealt += strike(o, k, has('ember') ? amt : Math.max(1, Math.floor(amt / 2)), true);
     return dealt;
   }
   function strike(e, k, amt, splash) {
     if (e.dead) return 0; const a = affOf(e, k); learn(e, k); fxHit(e, k, splash);
     if (a === 'n') { pop(e.x, e.y - 90, 'NULL', '#b8b0c8', 18); fxNull(e); K.sfx(220, .1, 'triangle', .05, -60); return 0; }
-    const v = Math.max(1, Math.round(amt * (a === 'w' ? 1.5 : a === 'r' ? .5 : 1))); let got = 0;
-    if (k === 'psn') { e.psn += v; pop(e.x + 34, e.y - 120, '+' + v + ' VENOM', FT.psn.c, 14); e.hit = .15; }
+    let v = Math.max(1, Math.round(amt * (a === 'w' ? 1.5 : a === 'r' ? .5 : 1))); let got = 0;
+    if (k === 'psn') { const v0 = v; v = has('gland') ? Math.round(v0 * 1.5) : v0; e.psn += v; pop(e.x + 34, e.y - 120, '+' + v + ' VENOM', FT.psn.c, 14); e.hit = .15; }
     else { got = hurtEnemy(e, v, k === 'prc', k); if (k === 'frost' && !e.dead) e.chill = 1; }
     if (a === 'r') pop(e.x - 46, e.y - 64, 'RESIST', '#9ab4d0', 12);
     if (a === 'w') weak(e);
@@ -153,6 +164,7 @@
   }
   function weak(e) {
     const hy = Math.max(150, e.y - mh(e) - 8); pop(e.x, hy, 'WEAK!', '#ffe23a', 30, { burst: 1 }); stop = Math.max(stop, .06); K.shake(7); K.sfx(880, .12, 'square', .07, 400); K.sfx(1320, .1, 'square', .05, 0, .06);
+    if (has('fang')) healHero(2);
     if (!S.tipW && !e.boss) { S.tipW = 1; say('A weak spot! It is knocked DOWN, and you get ONE MORE roll.', '#ffe23a'); }
     if (!S.tipB && e.boss) { S.tipB = 1; say('Bosses crack on weak spots: three cracks and it is DOWN.', '#ffb43a'); }
     if (e.dead) { C.om = true; return; }
@@ -167,18 +179,18 @@
     if (C.om) { C.om = false; C.chain++; if (alive().every(e => e.down)) { C.phase = 'rush'; K.sfx(660, .3, 'square', .06, 300); K.shake(5); return; } return oneMore(); }
     enemyTurn();
   }
-  function oneMore() { C.phase = 'busy'; retarget(); if (C.chain >= 2) { const g = gain(3 * C.chain); pop(640, 200, `CHAIN x${C.chain}  +${g}G`, '#ffd23f', 20); } cut('more', 1.05, { chain: C.chain }); K.sfx(523, .1, 'square', .07); K.sfx(784, .16, 'square', .07, 0, .1); after(1.05, () => { if (!C) return; C.rr = hero().rr; rollAll(); }); }
+  function oneMore() { C.phase = 'busy'; retarget(); if (C.chain >= 2) { const g = gain(3 * C.chain); pop(640, 200, `CHAIN x${C.chain}  +${g}G`, '#ffd23f', 20); } cut('more', .85, { chain: C.chain }); if (has('bell')) healHero(3); K.sfx(523, .1, 'square', .07); K.sfx(784, .16, 'square', .07, 0, .1); after(.8, () => { if (!C) return; C.rr = hero().rr; rollAll(); }); }
   const more = () => { if (C && C.phase === 'rush') oneMore(); };
   function flee() { if (!C || C.phase !== 'roll') return; if (!C.runAsk || t - C.runAsk > 3) { C.runAsk = t; say(`Tap RUN again to escape (you drop ${Math.ceil(run.gold / 4)} gold).`, '#ffb36a'); return; }
     run.gold -= Math.ceil(run.gold / 4); const boss = C.kind === 'boss'; C = null; Q = []; K.sfx(300, .3, 'triangle', .06, -200); if (boss) { say('You run all the way home.', '#ffb36a'); goHome(); } else { say('You escape to the next room.', '#ffb36a'); nextRoom(); } }
   // ALL-IN RUSH: every die you carry crashes down on the fallen, each with the best it can hit for
-  const rushDmg = () => Math.round(C.dice.reduce((a, c) => a + Math.max(1, ...c.d.f.filter(f => EL.includes(f.t)).map(f => f.v)), 0) * 1.25);
+  const rushDmg = () => Math.round(C.dice.reduce((a, c) => a + Math.max(1, ...c.d.f.filter(f => EL.includes(f.t)).map(f => f.v)), 0) * 1.25 * (has('keg') ? 1.5 : 1));
   function rush() {
     if (!C || C.phase !== 'rush') return; C.phase = 'busy'; const dm = rushDmg();
-    cut('rush', 1.2); heroAct('rush', 2.4); K.sfx(220, .5, 'sawtooth', .07, 600);
-    after(1.2, () => fxRush());
-    after(1.05, () => { for (const e of alive()) hurtEnemy(e, dm, true, 'rush'); K.flash('#fff', .5); K.shake(14); stop = .08; K.noise(.5, .12, 300); K.sfx(70, .7, 'sawtooth', .1, -40); pop(640, 250, 'ALL-IN RUSH  ' + dm, '#ffd23f', 28, { burst: 2 }); });
-    after(.9, () => { place(); if (!alive().length) return win(); enemyTurn(); });
+    cut('rush', 1.0); heroAct('rush', 2.1); K.sfx(220, .5, 'sawtooth', .07, 600);
+    after(1.0, () => fxRush());
+    after(.95, () => { for (const e of alive()) hurtEnemy(e, dm, true, 'rush'); K.flash('#fff', .5); K.shake(14); stop = .08; K.noise(.5, .12, 300); K.sfx(70, .7, 'sawtooth', .1, -40); pop(640, 250, 'ALL-IN RUSH  ' + dm, '#ffd23f', 28, { burst: 2 }); });
+    after(.7, () => { place(); if (!alive().length) return win(); enemyTurn(); });
   }
   /* ---------- hits ---------- */
   function hurtEnemy(e, d, pierce, k) {
@@ -197,9 +209,9 @@
   function healHero(h) { const H = hero(), b = S.hp; S.hp = Math.min(H.max, S.hp + h); if (S.hp > b) { pop(HX + 20, HY - 170, '+' + (S.hp - b), FT.hp.c, 22); fxHeal(); } }
   /* ---------- the monsters' turn ---------- */
   function enemyTurn() {
-    C.phase = 'enemy'; banner('ENEMY TURN', '#ff5a6a'); const H = hero(); let d = .62;
-    for (const e of alive()) { after(d, () => act(e, H)); d = .58; }
-    after(.6, endRound);
+    C.phase = 'enemy'; banner('ENEMY TURN', '#ff5a6a'); const H = hero(); let d = .5;
+    for (const e of alive()) { after(d, () => act(e, H)); d = e.down ? .25 : .45; }
+    after(.45, endRound);
   }
   function endRound() { if (!C) return; if (S.hp <= 0) return lose(); if (!alive().length) return win(); C.en.forEach(e => { if (!e.dead) { if (e.keep) e.keep = false; else intent(e); } }); C.en = C.en.filter(e => !e.dead || e.die > 0); place(); pTurn(); }
   function act(e, H) {
@@ -230,11 +242,14 @@
     if (up) { S.hp += 4; say(`Level up! You are level ${S.lv}: +4 max HP.`, '#5cf28a'); K.chime(523, [0, 4, 7, 12, 16]); }
     K.chime(659, [0, 4, 7]); cut('win', up ? 1.8 : 1.2, { g, xp, up: up ? S.lv : 0 }); for (const e of C.en) for (let i = 0; i < 5; i++) { const sx = e.x + (R() - .5) * 60, sy = e.y - 60 - R() * 60, d = .55 + R() * .35; PU.push({ x: sx, y: sy, vx: (1030 - sx) / d, vy: (44 - sy) / d, c: pick(['#ffd23f', '#ffc23a', '#fff6a8']), life: 0, max: d, s: 2, g: 0, drag: 0 }); }
     if (C.kind === 'boss') { if (S.tries) delete S.tries[C.bossK]; S.bosses = Math.max(S.bosses, Math.floor(run.f / 5)); bounty('boss'); K.shake(10); say(`${C.bossN} is defeated! A checkpoint opens on floor ${run.f + 1}, and the forge learns a new metal.`, '#ffd23f'); }
-    save(); after(up ? 1.85 : 1.25, () => { if (!C) return; if (C.kind === 'boss' || C.kind === 'elite') lootOffer(3, C.kind === 'boss' ? 2 : 1); else if (R() < .32) lootOffer(2, 0); else nextRoom(); });
+    save(); after(up ? 1.6 : 1.0, () => { if (!C) return; const k = C.kind; if (k === 'boss' || k === 'elite') relicOffer(() => lootOffer(3, k === 'boss' ? 2 : 1)); else if (R() < .32) lootOffer(2, 0); else if (R() < .06) relicOffer(nextRoom); else nextRoom(); });
   }
   function lose() { if (!C || C.phase === 'lost') return; C.phase = 'lost'; if (C.kind === 'boss') { S.tries = S.tries || {}; S.tries[C.bossK] = (S.tries[C.bossK] || 0) + 1; }
     Q = [{ t: 1.5, fn: () => { mode = 'dead'; wipe(); } }]; qi = -1; heroAct('dead', 99); stop = .1; K.shake(12); K.sfx(60, 1.2, 'sawtooth', .1, -30); }
   function wake() { const kept = Math.floor(run.gold / 2); S.gold += kept; S.hp = hero().max; S.day++; restock(); fillBounties(); say(`You wake at the inn. You kept ${kept} gold. Your gear is safe.`, '#ffd23f'); run = null; C = null; mode = 'town'; panel = null; heroAct('idle'); save(); wipe(); }
+  let relics = null, relicNext = null, relicT = 0;
+  function relicOffer(next) { const free = Object.keys(RELICS).filter(k => !has(k)); if (!free.length) return next(); relics = free.sort(() => R() - .5).slice(0, 3); relicNext = next; relicT = t; mode = 'relic'; wipe(); K.chime(392, [0, 7, 12, 19]); }
+  function takeRelic(k) { if (!relics) return; run.relics.push(k); say(`${RELICS[k].n}: ${RELICS[k].d} (until you go home)`, '#ffd23f'); K.chime(659, [0, 4, 7, 12]); uiBurst(640, 360, ['#ffd23f', '#ffffff'], 30); relics = null; const n = relicNext; relicNext = null; n(); }
   function lootOffer(n, bump) { const q = Math.min(5, Math.floor((run.f - 1) / 5) + (bump > 1 ? 1 : 0)); loot = []; for (let i = 0; i < n; i++) loot.push(R() < .55 ? { die: genDie(q, bump) } : { arm: genArmor(q, null, bump) }); mode = 'loot'; lootT = t; for (let i = 0; i < n; i++) later(.15 + i * .14, () => K.sfx(660 + i * 120, .06, 'square', .05)); wipe(); }
   function takeLoot(L) {
     if (L.die) { const free = S.dice.length < S.slots; if (free) S.dice.push(L.die); else if (S.bag.length < 8) S.bag.push(L.die); else { const g = gain(15); say(`Your bag is full: sold for ${g} gold`, '#ffb36a'); } if (free || S.bag.length <= 8) say(`${L.die.n} ${free ? 'equipped' : 'is in your bag (swap it in at the forge)'}`, '#7ad8ff'); }
@@ -290,6 +305,7 @@
     if (mode === 'combat' && C && C.phase === 'rush') return rush();
     if (mode === 'combat' && C && C.phase === 'roll') { lockSmart(); if (C.rr > 0 && C.dice.some(c => !c.lock)) reroll(); else attack(); return; }
     if (mode === 'loot' && loot) return takeLoot(loot[0]);
+    if (mode === 'relic' && relics) return takeRelic(relics[0]);
     if (mode === 'map') return openDoor(doors.includes('fight') ? 'fight' : doors[0]);
     if (mode === 'event') { if (event.k === 'camp') { healHero(Math.round(hero().max * .35)); } event = null; return nextRoom(); }
     if (mode === 'stairs') return run.f % 5 === 4 ? goHome() : deeper();

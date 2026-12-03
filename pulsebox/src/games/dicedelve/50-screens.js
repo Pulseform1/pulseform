@@ -10,6 +10,15 @@
     box(g, 996, 10, 272, 76, { fill: P0 }); icon(g, 'coin', 1030, 44, 3); tx(g, String(inRun ? run.gold : S.gold), 1060, 38, HF(24), FT.coin.c, 'left', 3); tx(g, inRun ? 'CARRIED' : 'BANKED', 1060, 68, HF(10), DIM, 'left'); tx(g, `BEST ${S.deep || '-'}`, 1252, 68, HF(10), DIM, 'right');
   }
   // the hero's troubles and comforts, under the plate
+  // relics: gold-framed badges; tap one to be reminded what it does
+  function relicBadge(g, k, x, y, s) { x = sn(x); y = sn(y); notch(g, x - s / 2, y - s / 2, s, s, INK); notch(g, x - s / 2 + U, y - s / 2 + U, s - U * 2, s - U * 2, HI); notch(g, x - s / 2 + U * 2, y - s / 2 + U * 2, s - U * 4, s - U * 4, '#3a2c18'); icon(g, RELICS[k].ic, x, y, s >= 80 ? 6 : 2); }
+  function relicRow(g, y) { if (!run || !run.relics || !run.relics.length) return; run.relics.forEach((k, i) => { const x = 1240 - i * 44; relicBadge(g, k, x, y, 40); btns.push({ x: x - 20, y: y - 20, w: 40, h: 40, fn: () => say(`${RELICS[k].n}: ${RELICS[k].d}`, '#ffd23f') }); }); }
+  function drawRelic(g) {
+    drawBack(g); panelBox(g, 'CHOOSE A RELIC', 'A relic bends the rules for the rest of this trip. It is lost when you go home or fall.', { edge: HI }); const n = relics.length, w = 300, gap = 30, x0 = 640 - (n * w + (n - 1) * gap) / 2;
+    relics.forEach((k, i) => { const kk = cl((t - relicT - .1 - i * .14) / .25, 0, 1); if (kk <= 0) return; const x = x0 + i * (w + gap), y = 190 + sn((1 - kk) * (1 - kk) * 420), N = RELICS[k].n.toUpperCase();
+      box(g, x, y, w, 340, { fill: P1, edge: HI }); relicBadge(g, k, x + w / 2, y + 90, 104); tx(g, N, x + w / 2, y + 180, fit(g, N, HF, 18, w - 30), HI, 'center', 2); tx(g, RELICS[k].d, x + w / 2, y + 218, fit(g, RELICS[k].d, BF, 20, w - 24), TXT);
+      btns.push({ x, y, w, h: 250, fn: () => takeRelic(k) }); btn(g, x + 40, y + 256, w - 80, 60, 'TAKE', () => takeRelic(k), { col: '#5cf28a', px: 20 }); });
+  }
   function chips(g) {
     const L = []; if (C.pblk > 0) L.push(['blk', C.pblk]); if (C.ppsn > 0) L.push(['psn', C.ppsn]); if (C.curse) L.push(['skull', C.curse]); if (C.frozen) L.push(['frost', C.frozen]);
     L.forEach(([k, v], i) => { const x = 60 + i * 84, y = 94; box(g, x, y, 76, 40, { fill: P0, edge: k === 'blk' ? FT.blk.c : k === 'psn' ? FT.psn.c : k === 'frost' ? FT.frost.c : '#c07aff', sh: false }); icon(g, k, x + 22, y + 20, 2, k === 'skull' ? '#d8b0ff' : undefined); tx(g, String(v), x + 52, y + 22, HF(14), '#ffffff', 'center', 2); });
@@ -23,7 +32,7 @@
     drawPX(); vignette(); stageOut(g);
     if (BARE) return;
     for (const e of C.en) if (!e.dead) monUI(g, e);
-    hud(g, true); chips(g); tray(g);
+    hud(g, true); chips(g); tray(g); relicRow(g, 160);
     if (C && C.phase === 'roll') btn(g, 1164, 96, 100, 40, C.runAsk && t - C.runAsk < 3 ? 'SURE?' : 'RUN', flee, { col: '#5a5068', tc: '#ffffff', px: 12 });
     if (C.phase === 'rush') { const y = 196, bob = Math.floor(t * 3) % 2 * 4; slabO(g, 300, y - 50 + bob, 680, 100, '#3a0e1a', .3, HI); tx(g, 'EVERY FOE IS DOWN!', 660, y - 16 + bob, HF(28), HI, 'center', 4); tx(g, 'ALL-IN RUSH hits them all, or roll ONE MORE time', 660, y + 26 + bob, BF(22), '#ffffff', 'center', -2); }
   }
@@ -63,7 +72,7 @@
     const v = K.view, ty = 560, rz = C.phase === 'rush', rolling = C.phase === 'roll';
     box(g, 12, ty, 1256, Math.max(152, Math.min(v.y1 - 4, 900) - ty), { fill: P0 });
     if (rolling && C.dice.some(c => c.spin > 0)) tx(g, 'ROLLING...', 640, ty + 22, HF(12), DIM, 'center', 2); else if (rolling) preview(g, 640, ty + 22); else if (rz) tx(g, 'EVERY FOE IS DOWN!', 640, ty + 22, HF(14), HI, 'center', 2); else tx(g, C.phase === 'enemy' ? 'ENEMY TURN' : '', 640, ty + 22, HF(12), MUT, 'center');
-    const n = C.dice.length, s = 88, gap = 20, w = n * s + (n - 1) * gap, x0 = 640 - w / 2 + s / 2, e = target();
+    const n = C.dice.length, s = 96, gap = 22, w = n * s + (n - 1) * gap, x0 = 640 - w / 2 + s / 2, e = target();
     C.dice.forEach((c, i) => { const x = x0 + i * (s + gap), y = ty + 100, F = c.d.f[c.fi], a = rolling && e && !c.cursed && EL.includes(F.t) ? known(e, F.t) : null;
       const mv = c.spin > 0; drawDie(g, c.d, c.fi, x, y, s, { c, lock: c.lock, cursed: c.cursed && !mv, hint: mv ? null : a, dim: C.phase === 'enemy' });
       if (rolling) btns.push({ x: x - s / 2, y: y - s / 2 - 10, w: s, h: s + 18, fn: () => { if (c.cursed) return; c.lock = !c.lock; K.sfx(c.lock ? 700 : 500, .04, 'square', .04); } }); });
@@ -84,35 +93,44 @@
     if (cs) tx(g, cs, x, y + 1, BF(18), HI, 'left', -2);
   }
   /* ---------- dice and cards ---------- */
-  // a die's face drawn once into its own canvas (at the screen's pixel scale), for the tumbling dice to stretch
+  // A twenty-sided die seen face-on: a hexagon outline, ten facets lit from the top left in the die's element colour,
+  // and the rolled face (its picture and number) on the front triangle. rot turns the whole die; sq squashes it on landing.
+  function d20(g, cx, cy, s, o) {
+    const R = s / 2, rot = o.rot || 0, sq = o.sq || 1, P = (i, r) => { const a = -Math.PI / 2 + i * Math.PI / 3 + rot; return [cx + Math.cos(a) * r * (2 - sq), cy + Math.sin(a) * r * sq]; };
+    const V = [0, 1, 2, 3, 4, 5].map(i => P(i, R)), T = [0, 2, 4].map(i => P(i, R * .66)), body = o.cursed ? '#3a2448' : shade(FT[dieEl(o.d)].c, -.42), u = 2;
+    poly(g, [0, 1, 2, 3, 4, 5].map(i => P(i, R + 6)), INK, u); poly(g, [0, 1, 2, 3, 4, 5].map(i => P(i, R + 3)), o.lock ? HI : o.nat ? '#fff6a8' : RARC[o.d.r], u);
+    const F = [[V[0], V[1], T[0]], [V[1], T[1], T[0]], [V[1], V[2], T[1]], [V[2], V[3], T[1]], [V[3], T[2], T[1]], [V[3], V[4], T[2]], [V[4], V[5], T[2]], [V[5], T[0], T[2]], [V[5], V[0], T[0]]];
+    for (const f of F) { const mx = (f[0][0] + f[1][0] + f[2][0]) / 3 - cx, my = (f[0][1] + f[1][1] + f[2][1]) / 3 - cy, l = Math.cos(Math.atan2(my, mx) + 2.36); poly(g, f, shade(body, l > 0 ? l * .5 : l * .45), u); }
+    poly(g, T, o.cursed ? '#4a3058' : o.nat ? '#ffe9a0' : '#f4ecdc', u);
+    g.strokeStyle = 'rgba(12,8,18,.75)'; g.lineWidth = 2; g.beginPath(); for (const f of F) { g.moveTo(f[0][0], f[0][1]); g.lineTo(f[1][0], f[1][1]); g.lineTo(f[2][0], f[2][1]); g.closePath(); } g.stroke();
+    const ps = s >= 80 ? 2 : 1, F2 = o.F;
+    if (o.cursed) icon(g, 'skull', cx, cy - 2, ps, '#d8b0ff');
+    else if (F2) { icon(g, F2.t, cx, cy - (s >= 60 ? 7 : 4), ps); if (F2.t !== 'x') tx(g, F2.t === 'crit' ? 'x2' : String(o.nat && F2.t !== 'crit' ? F2.v * 2 : F2.v), cx, cy + (s >= 60 ? 13 : 8), HF(s >= 80 ? 12 : 8), o.nat ? '#c83a1a' : INK, 'center', 0); }
+    if (o.side && s >= 60) { const f = F[1], mx = (f[0][0] + f[1][0] + f[2][0]) / 3, my = (f[0][1] + f[1][1] + f[2][1]) / 3; tx(g, String(o.side), mx + 2, my, HF(8), o.side >= 20 || o.nat ? HI : '#ffffff', 'center', 2); }
+    if (o.lock && !o.cursed) icon(g, 'lock', cx + R * .62, cy - R * .72, 2);
+  }
+  // a die's face drawn once into its own canvas (at the screen's pixel scale), for the cover art
   const DFC = new Map();
   function faceCV(g, d, fi, s) { const k = Math.max(1, Math.min(3, g.getTransform().a)), F = d.f[fi] || d.f[0], key = d.n + '|' + d.r + '|' + fi + '|' + F.t + F.v + '|' + s + '|' + k.toFixed(2); let cv = DFC.get(key);
-    if (!cv) { if (DFC.size > 200) DFC.delete(DFC.keys().next().value); cv = document.createElement('canvas'); cv.width = Math.ceil(s * k); cv.height = Math.ceil(s * k); const x = cv.getContext('2d'); x.scale(k, k); x.imageSmoothingEnabled = false; drawDie0(x, d, fi, s / 2, s / 2, s, { flat: 1 }); DFC.set(key, cv); } return cv; }
+    if (!cv) { if (DFC.size > 200) DFC.delete(DFC.keys().next().value); cv = document.createElement('canvas'); cv.width = Math.ceil(s * 1.2 * k); cv.height = Math.ceil(s * 1.2 * k); const x = cv.getContext('2d'); x.scale(k, k); x.imageSmoothingEnabled = false; d20(x, s * .6, s * .6, s, { d, F, side: fi + 15 }); DFC.set(key, cv); } return cv; }
   function drawDie(g, d, fi, x, y, s, o = {}) {
     const c = o.c, m = c && dieMotion(c);
-    if (!m) { if (c && c.glow && t - c.glow < 1.4) { const k = Math.floor((t - c.glow) * 10) % 2, X = sn(x - s / 2) - U * 2, Y = sn(y - s / 2) - U * 2 - (o.lock ? U * 2 : 0) - (t - c.glow < .3 ? U * 3 : 0); notch(g, X, Y, s + U * 4, s + U * 4, k ? '#ffffff' : FT[d.f[fi].t].c); y -= t - c.glow < .3 ? U * 3 : 0; } return drawDie0(g, d, fi, x, y, s, o); }
-    const h = m.h, x2 = x + m.dx, sq = h < 10 && m.f < .94 ? 1 - .14 * (1 - h / 10) : 1, w = s * (2 - sq), hh = s * sq, a = m.a, j = Math.floor(a), r = a - j, fOut = faceSeq(c, j), fIn = faceSeq(c, j + 1);
+    if (!m) { const gl = c && c.glow && t - c.glow < 1.4, hop = gl && t - c.glow < .3 ? U * 3 : 0; if (gl && Math.floor((t - c.glow) * 10) % 2) poly(g, [0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return [x + Math.cos(a) * (s / 2 + 12), y - hop - (o.lock ? U * 2 : 0) + Math.sin(a) * (s / 2 + 12)]; }), FT[d.f[fi].t].c, 2);
+      return drawDie0(g, d, fi, x, y - hop, s, Object.assign({ side: c && c.side, nat: c && c.nat }, o)); }
+    const h = m.h, x2 = x + m.dx, sq = h < 10 && m.f < .94 ? 1 - .16 * (1 - h / 10) : 1, j = Math.floor(m.a), fc = faceSeq(c, j);
     // the shadow stays on the tray and shrinks as the die flies up
-    const sw = s * (1 - Math.min(.5, h / 320)); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(sn(x2 - sw / 2) + U, sn(y + s / 2 - U * 2), sn(sw), U * 3);
-    g.save(); g.translate(x2, y + s / 2 - h); g.rotate(Math.sin(m.f * 9 + c.sd) * .22 * (1 - m.f) * (c.thr ? 1 : .5)); g.imageSmoothingEnabled = false;
-    // rolling to the right: the face coming up enters on the left, the one going over leaves on the right
-    const wIn = Math.round(w * Math.sin(r * Math.PI / 2)), wOut = Math.round(w - wIn), top = -hh;
-    if (wIn > 1) { g.drawImage(faceCV(g, d, fIn, s), -w / 2, top, wIn, hh); g.fillStyle = `rgba(12,8,18,${.45 * (1 - r)})`; g.fillRect(-w / 2, top, wIn, hh); }
-    if (wOut > 1) { g.drawImage(faceCV(g, d, fOut, s), -w / 2 + wIn, top, wOut, hh); g.fillStyle = `rgba(12,8,18,${.45 * r})`; g.fillRect(-w / 2 + wIn, top, wOut, hh); }
-    g.fillStyle = INK; if (wIn > 1 && wOut > 1) g.fillRect(-w / 2 + wIn - 2, top, 4, hh);
-    g.restore(); c.px = x2; c.py = y;
+    const sw = s * (1 - Math.min(.5, h / 320)); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(sn(x2 - sw * .4), sn(y + s * .42), sn(sw * .8), U * 2);
+    // tumbling: it spins as it flies, slowing to a stop; the faces flick past as it turns over
+    d20(g, x2, y - h, s, { d, F: d.f[fc], side: 1 + ((fc * 7 + j * 3 + c.sd) % 20), rot: (1 - m.f) * (1 - m.f) * (c.thr ? 9 : 5) * (c.sd % 2 ? 1 : -1), sq });
+    c.px = x2; c.py = y;
   }
   function drawDie0(g, d, fi, x, y, s, o = {}) {
-    const face = d.f[fi] || d.f[0] || d.f[0], rc = RARC[d.r], lift = o.lock ? U * 2 : 0, X = sn(x - s / 2), Y0 = sn(y - s / 2), Y = Y0 - lift;
-    if (!o.flat) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(X + U, Y0 + U * 2, s, s); }
-    notch(g, X, Y, s, s, INK); notch(g, X + U, Y + U, s - U * 2, s - U * 2, o.lock ? HI : rc); notch(g, X + U * 2, Y + U * 2, s - U * 4, s - U * 4, o.cursed ? '#3a2448' : '#f4ecdc');
-    g.fillStyle = o.cursed ? '#4a3058' : '#ffffff'; g.fillRect(X + U * 3, Y + U * 2, s - U * 6, U); g.fillStyle = o.cursed ? '#2a1838' : '#d6c8b2'; g.fillRect(X + U * 3, Y + s - U * 3, s - U * 6, U); g.fillRect(X + s - U * 3, Y + U * 3, U, s - U * 6);
-    if (s >= 48) { const gc = FT[dieEl(d)].c; g.fillStyle = INK; g.fillRect(X + U * 2, Y + U * 2, U * 3, U * 3); g.fillStyle = gc; g.fillRect(X + U * 2, Y + U * 2, U * 2, U * 2); }
-    if (o.cursed) { icon(g, 'skull', x, Y + s * .44, Math.max(2, Math.round(s / 30)), '#d8b0ff'); g.fillStyle = '#7a6a8a'; for (let i = U * 2; i < s - U * 2; i += U * 3) g.fillRect(X + i, Y + s * .74 + ((i / U) % 2 ? 0 : U), U * 2, U); }
-    else { const ps = Math.max(1, Math.round(s / 26)); icon(g, face.t, x, Y + s * .4, ps); if (face.t !== 'x') tx(g, face.t === 'crit' ? 'x2' : String(face.v), x, Y + s * .8, HF(Math.max(8, Math.round(s / 16) * 4)), INK); }
-    if (o.lock && !o.cursed) icon(g, 'lock', X + s - U * 2, Y + U * 2, Math.max(2, Math.round(s / 40)));
-    if (o.hint && o.hint !== '-') { const tg = o.hint === 'w' ? ['WEAK', '#ffe23a', '#c8202a'] : o.hint === 'r' ? ['HALF', '#e8f0ff', '#4a5a8a'] : ['NULL', '#e8e0f0', '#3a3448']; const bw = 56, bx = sn(x - bw / 2), by = Y - 16 - (o.hint === 'w' && Math.floor(t * 4) % 2 ? U : 0); notch(g, bx, by, bw, 20, INK); g.fillStyle = tg[2]; g.fillRect(bx + U, by + U, bw - U * 2, 12); tx(g, tg[0], x, by + 11, HF(8), tg[1]); }
-    if (o.dim) { g.fillStyle = 'rgba(12,8,18,.5)'; g.fillRect(X, Y, s, s); }
+    const F = d.f[fi] || d.f[0], lift = o.lock ? U * 2 : 0, Y = y - lift;
+    if (!o.flat) { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(sn(x - s * .4), sn(y + s * .42), sn(s * .8), U * 2); }
+    d20(g, x, Y, s, { d, F, side: o.side, lock: o.lock, cursed: o.cursed, nat: o.nat });
+    if (o.nat && !o.cursed) tx(g, 'NAT 20', x, Y + s / 2 + 6, HF(8), HI, 'center', 2);
+    if (o.hint && o.hint !== '-') { const tg = o.hint === 'w' ? ['WEAK', '#ffe23a', '#c8202a'] : o.hint === 'r' ? ['HALF', '#e8f0ff', '#4a5a8a'] : ['NULL', '#e8e0f0', '#3a3448']; const bw = 56, bx = sn(x - bw / 2), by = Y - s / 2 - 22 - (o.hint === 'w' && Math.floor(t * 4) % 2 ? U : 0); notch(g, bx, by, bw, 20, INK); g.fillStyle = tg[2]; g.fillRect(bx + U, by + U, bw - U * 2, 12); tx(g, tg[0], x, by + 11, HF(8), tg[1]); }
+    if (o.dim) poly(g, [0, 1, 2, 3, 4, 5].map(i => { const a = -Math.PI / 2 + i * Math.PI / 3; return [x + Math.cos(a) * (s / 2 + 6), Y + Math.sin(a) * (s / 2 + 6)]; }), 'rgba(12,8,18,.5)', 2);
   }
   function faceStrip(g, d, x, y, w) {
     const fs = sn(Math.min(44, w / 6 - 4)), gap = (w - fs * 6) / 5, ps = fs >= 36 ? 2 : 1;
@@ -156,7 +174,7 @@
   function drawMap(g) {
     const B = bioOf(run.f), D = doorSpots();
     stage(); p.drawImage(dungeonBack(run.f), pox, poy); dungeonLive(run.f); for (const d of D) doorArt(d, B); drawPX(); vignette(); stageOut(g);
-    hud(g, true);
+    hud(g, true); relicRow(g, 186);
     const title = isBoss(run.f) ? `FLOOR ${run.f}: THE GUARDIAN` : `ROOM ${run.room + 1} OF 3`; slabO(g, 340, 112, 400, 44, P0, .3, isBoss(run.f) ? '#ff5a6a' : EDGE); tx(g, title, 560, 135, HF(16), '#ffffff', 'center', -2);
     { const a0 = Math.floor((run.f - 1) / 5) * 5; box(g, 776, 110, 300, 50, { fill: P0, sh: false }); tx(g, 'TO BOSS', 836, 136, HF(8), DIM, 'center'); for (let i = 1; i <= 5; i++) { const f = a0 + i, x = 870 + i * 32; if (i === 5) icon(g, 'crown', x, 135, 2, f === run.f ? undefined : '#ff8a8a'); else { notch(g, x - 10, 127, 20, 16, f === run.f ? '#ffffff' : INK); g.fillStyle = f < run.f ? B.light : f === run.f ? HI : '#2a2040'; g.fillRect(x - 6, 131, 12, 8); } } }
     for (const d of D) { const R0 = d.k === 'boss' ? { n: MON[B.boss].n, c: '#ff5a6a', d: "the floor's guardian" } : ROOMS[d.k], cx = d.x + d.w / 2;
