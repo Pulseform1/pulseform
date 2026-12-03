@@ -1,0 +1,24 @@
+  {
+    id: 'delivery-disaster',
+    title: 'Delivery Disaster',
+    category: 'Action',
+    kind: 'Delivery chaos · 3D open town · Solo or online with up to 4 friends',
+    tags: ['Driving', 'Open world', 'Play with friends', 'Police chases', 'Sports cars'],
+    badge: 'NEW',
+    file: 'games/delivery-disaster.html',
+    cover: 'media/delivery-disaster-cover.jpg',
+    video: 'media/delivery-disaster-trailer.mp4',
+    shots: ['media/delivery-disaster-shot1.jpg', 'media/delivery-disaster-shot2.jpg'],
+    aspect: 16 / 9,
+    immersive: true,
+    pitch: 'Pizza, parcels and total chaos. Get it there in one piece, and maybe lose the cops.',
+    blurb: 'A wobbly 3D cartoon delivery game set in the open seaside town of Bumbleton Bay. Take jobs from the Job Board, load the package and race it across town by van, scooter, truck or one of the sports cars you save up for, from the Sunburst Roadster to the gold Aurum Imperial. Harder jobs pay more: rush orders, long hauls, VIP parcels and runaway packages earn up to five stars. Chaos events like beach ball storms hit the streets mid-run, and if you smash, crash or knock people over, the police come after you. Lose them or get busted and pay a fine. Play solo, or online with up to 4 friends.',
+    how: [
+      'Walk up to the Job Board and press E to pick a job. More stars means more pay.',
+      'The package loads straight into your vehicle. Press E to get in, then follow the arrow.',
+      'WASD or arrows to drive, Space for the handbrake, Shift for nitro. Press M or tap MAP to see the whole town.',
+      'Drive carefully: the package takes damage when you crash, and damaged parcels pay less.',
+      'Cause chaos and you get wanted stars. Get away from the cops until the stars fade, or get busted and pay a fine.',
+      'Spend your money in the Garage on faster vans and expensive sports cars.'
+    ]
+  },

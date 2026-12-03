@@ -22,3 +22,9 @@ To ship a change:
    and check it matches.
 
 Game pages are served `no-cache`, so players always get the newest page.
+
+Durable Object migrations on the live site: v1 to v9 (through Arrowwood), then v11 (Delivery Disaster's
+`DeliveryRoom`, added by build.sh to the worktree's wrangler.toml). Stillwater's v10 is NOT live. Wrangler only
+applies migrations listed after the last applied tag, so when Stillwater ships, give it a new tag after v11
+(for example v12) on the live build instead of v10, or it will be skipped.
+Delivery Disaster's media is pinned to its commit (`DDI` in build.sh), so that commit must be pushed before a deploy.
