@@ -11,7 +11,7 @@
                        E Tripwire: a wire across a doorway; a rival who crosses it sets off a burst (48).
      The things they leave in the world live in M.kit and are stepped by stepKits. Like damage, every effect on a fighter
      is worked out on that fighter's own device: a trap or mine that goes off there tells the others, so all screens agree. */
-  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [] };
+  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [] };
   const freshKit = () => Object.assign(Object.fromEntries(Object.keys(KIT_N).map(k => [k, []])), { held: {} });   // (held: a picked-up sentry's health, for when it goes down again)
   const enemyOf = (a, b) => a.team !== b.team;
   const kitId = (f, k) => f.key + ':' + k + ':' + M.round;
@@ -37,7 +37,7 @@
     const K2 = M.kit || (M.kit = freshKit());
     if (key === 'novaq') { f.surge = 3.5; return true; }
     if (key === 'novae') { K2.waves.push({ x: d.x, y: d.y, z: d.z, t: .45, by: f }); return true; }
-    if (key === 'wraithq') { f.cloak = 5; return true; }
+    if (key === 'wraithq') { f.cloak = 4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
     if (key === 'talonq') { K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, stuck: -1, pulses: 0, by: f }); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
@@ -53,6 +53,7 @@
     if (key === 'wraithx') { f.cloak = 8; f.phase = 8; if (f === me()) say('PHASE', OPS.wraith.col); return true; }
     if (key === 'talonx') { f.volley = { n: 3, t: .35 }; if (f === me()) say('PIERCER', OPS.talon.col); return true; }
     if (key === 'emberx') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, big: true }); return true; }
+    if (key.startsWith('meridian')) return meridianApply(f, key, d);   // (49: Prime Meridian)
     if (key.endsWith('c') || key.startsWith('vanta') || key.startsWith('tessel')) return kitApply2(f, key, d);
     if (key === 'axiomx') { K2.locks.push({ x: d.x, z: d.z, y: hAt(d.x, d.z), t: 2.5, T: 2.5, R: 14, by: f }); if (me().team !== f.team && Math.hypot(me().x - d.x, me().z - d.z) < 18) say('LOCKDOWN INCOMING', WARN); return true; }
     return false;
@@ -128,7 +129,7 @@
         D.stuck += dt;
         if ((D.pulses === 0 && D.stuck > .35) || (D.pulses === 1 && D.stuck > 2.1)) {
           D.pulses++; emit('dartPulse', D);
-          for (const v of M.fs) if (v.alive && enemyOf(D.by, v)) { const d = Math.hypot(v.x - D.x, v.z - D.z); if (d < 16 && los(D.x, D.y, D.z, v.x, eyeY(v) - .1, v.z) >= Math.hypot(d, eyeY(v) - D.y) - .5) { v.reveal = Math.max(v.reveal, 2.2); if (v === me()) say('YOU ARE REVEALED', WARN); } }
+          for (const v of M.fs) if (v.alive && enemyOf(D.by, v)) { const d = Math.hypot(v.x - D.x, v.z - D.z); if (d < 14 && los(D.x, D.y, D.z, v.x, eyeY(v) - .1, v.z) >= Math.hypot(d, eyeY(v) - D.y) - .5) { v.reveal = Math.max(v.reveal, 1.8); if (v === me()) say('YOU ARE REVEALED', WARN); } }
         }
       }
     }
@@ -142,7 +143,7 @@
     K2.bombs = K2.bombs.filter(B => !B.done);
     for (const F of K2.fires) {
       F.t -= dt; F.tick -= dt; if (F.tick > 1e-6) continue; F.tick += .25;
-      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 7.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
+      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 10.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
     }
     K2.fires = K2.fires.filter(F => F.t > 0);
     stepLock(dt);   // (48: Sentry, Tripwire, Slow Field canisters, Snare, Ward Beacon)

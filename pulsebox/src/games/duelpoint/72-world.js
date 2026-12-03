@@ -27,6 +27,7 @@
     if (s.castShadow) { const sc = s.shadow.camera, hw = Math.max(46, MW * .72), hh = Math.max(40, MH * .9); sc.left = -hw; sc.right = hw; sc.top = hh; sc.bottom = -hh; sc.far = 190 + MW; sc.updateProjectionMatrix(); }
   }
   function buildWorld() {
+    if (X) X.builtAt = performance.now();
     const TH = THEMES[MAP.theme] || THEMES.harbor, W = X.world = new THREE.Group(); X.scene.add(W); X.theme = TH;
     X.scene.background = new THREE.Color(TH.fog); X.scene.fog.color.set(TH.fog); X.scene.fog.far = TH.far; X.scene.fog.near = TH.far * .2;
     if (X.hemi) { X.hemi.color.set(TH.hemi[0]); X.hemi.groundColor.set(TH.hemi[1]); X.sun.color.set(TH.sun[0]); X.sun.intensity = TH.sun[1] * (X.low ? .9 : 1); }
@@ -361,6 +362,7 @@
     const lh = new THREE.Group(); for (let s = 0; s < 5; s++) { const seg = new THREE.Mesh(new THREE.CylinderGeometry(2.1 - s * .22, 2.32 - s * .22, 4, 16), lam(s % 2 ? '#c8463c' : '#f2efe6')); seg.position.y = 2 + s * 4; lh.add(seg); }
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 1.8, 12), new THREE.MeshBasicMaterial({ color: '#fff3c4' })); cap.position.y = 20.9; lh.add(cap); const hat = new THREE.Mesh(new THREE.ConeGeometry(1.7, 1.6, 12), dark); hat.position.y = 22.6; lh.add(hat); lh.position.set(-22, -1.4, -78); W.add(lh);
     for (const z of [MH * .23, MH * .77]) { const ox = MW - 64; box(.9, 30, .9, dark, 72 + ox, 15, z - 3); box(.9, 30, .9, dark, 72 + ox, 15, z + 3); box(1.2, 1.2, 7.4, dark, 72 + ox, 29.4, z); box(26, 1.1, 1.1, lam('#c9862e'), 62 + ox, 30.4, z); box(.2, 9, .2, dark, 52 + ox, 25.5, z); }
+    scenery(W, TH);   // (the harbour's extra detail round it: sceneryMore)
     buildMech(W, TH);
   }
   /* The sites. A site's middle (the average of its cells) often lands in a wall, a container, tall grass or under a roof,
@@ -559,6 +561,60 @@
     const put = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); W.add(o); return o; };
     try { sceneryIn(W, TH, lam, bas, put); } finally { W.traverse(o => { if (o.isMesh) o.material.userData.keepUV = true; }); bake(W, false); }
   }
+  /* More to look at past the walls (Dec 2): a closer ring of small things and a few landmarks per theme. All of it still
+     merges into one mesh per colour, so it adds triangles, not draws. ring(n, r0, r1, fn) as in sceneryIn. */
+  function sceneryMore(t, ring, put, lam, bas) {
+    const rnd = (a, b) => a + Math.random() * (b - a), roofP = (w, h, d, m, x, y, z, ry = 0) => { const g = new THREE.CylinderGeometry(0, w * .72, h, 4, 1); g.rotateY(Math.PI / 4); g.scale(1, 1, d / w); const o = put(g, m, x, y + h / 2, z); o.rotation.y = ry; return o; };
+    const house = (x, z, w, h, d, wall, roofC, ry) => { const b = put(new THREE.BoxGeometry(w, h, d), lam(wall), x, h / 2, z); b.rotation.y = ry; roofP(w * 1.15, h * .6, d * 1.15, lam(roofC), x, h, z, ry); put(new THREE.BoxGeometry(w * .2, h * .35, .2), lam('#3a2a20'), x + Math.sin(ry) * d * .51, h * .18, z + Math.cos(ry) * d * .51).rotation.y = ry; };
+    if (t === 'neon') {
+      // low shops at street level, each with a glowing sign and a lit front; billboards on posts; street lights
+      ring(22, 34, 60, (x, z, i) => { const w = rnd(6, 10), h = rnd(4, 7), c = ['#ff3ea5', '#3df2ff', '#ffd23f', '#7c5cff', '#5cff9a'][i % 5]; put(new THREE.BoxGeometry(w, h, w), lam('#2a2838'), x, h / 2, z); put(new THREE.BoxGeometry(w * .7, 1, .3), bas(c), x, h + .6, z); put(new THREE.BoxGeometry(w * .8, h * .45, w * 1.02), bas('#ffcf7a'), x, h * .3, z); });
+      ring(8, 60, 100, (x, z, i) => { const c = ['#ff3ea5', '#3df2ff', '#ffd23f', '#7c5cff'][i % 4]; put(new THREE.CylinderGeometry(.4, .4, 14, 6), lam('#22202e'), x, 7, z); const bb = put(new THREE.BoxGeometry(16, 7, .6), bas(c), x, 16, z); bb.rotation.y = Math.atan2(MW / 2 - x, MH / 2 - z); put(new THREE.BoxGeometry(14, 5, .7), lam('#1a1a26'), x, 16, z).rotation.y = bb.rotation.y; });
+      ring(30, 28, 40, (x, z) => { put(new THREE.CylinderGeometry(.12, .15, 6, 5), lam('#3a3448'), x, 3, z); put(new THREE.SphereGeometry(.45, 6, 4), bas('#fff2c8'), x, 6.2, z); });
+    } else if (t === 'snow') {
+      // cabins with snowy roofs and chimneys, radio masts with red lights, frozen ponds, snow drifts
+      ring(9, 50, 90, (x, z) => { const ry = rnd(0, TAU), w = rnd(5, 7); house(x, z, w, 3.6, w * .8, '#7a5236', '#f4f8fb', ry); put(new THREE.BoxGeometry(.8, 2, .8), lam('#5a5a62'), x + 1.2, 4.6, z); put(new THREE.BoxGeometry(1.1, .4, 1.1), lam('#ffffff'), x + 1.2, 5.7, z); });
+      ring(4, 80, 130, (x, z) => { const h = rnd(26, 40); for (const [dx, dz] of [[-1, -1], [1, -1], [0, 1]]) put(new THREE.CylinderGeometry(.12, .25, h, 4), lam('#a8b0bc'), x + dx * 1.2, h / 2, z + dz * 1.2); for (let y = 4; y < h; y += 4) put(new THREE.TorusGeometry(1.3, .08, 3, 3), lam('#a8b0bc'), x, y, z).rotation.x = Math.PI / 2; put(new THREE.SphereGeometry(.5, 6, 4), bas('#ff3a3a'), x, h + .5, z); });
+      ring(6, 45, 100, (x, z) => { const p2 = put(new THREE.CircleGeometry(rnd(6, 14), 14), lam('#bfe2f2', { emissive: LC('#203848') }), x, .03, z); p2.rotation.x = -Math.PI / 2; });
+      ring(40, 30, 70, (x, z) => { const d = put(new THREE.SphereGeometry(rnd(1.5, 4), 7, 5), lam('#ffffff'), x, -.4, z); d.scale.set(1.6, .35, 1); d.rotation.y = rnd(0, 3); });
+    } else if (t === 'desert') {
+      // palms round little oases, cacti, striped tents, rock arches
+      ring(7, 46, 100, (x, z) => { const pool = put(new THREE.CircleGeometry(rnd(4, 7), 14), lam('#3aa8b8', { emissive: LC('#0a2a30') }), x, .04, z); pool.rotation.x = -Math.PI / 2;
+        for (let k = 0; k < 3; k++) { const px = x + rnd(-6, 6), pz = z + rnd(-6, 6), h = rnd(7, 11), lean = rnd(-.25, .25); const tr = put(new THREE.CylinderGeometry(.25, .4, h, 6), lam('#8a6a42'), px, h / 2, pz); tr.rotation.z = lean;
+          for (let f = 0; f < 6; f++) { const fr = put(new THREE.ConeGeometry(.6, 5, 4), lam('#3f8a34'), px - Math.sin(lean) * h * .5 + Math.cos(f) * 1.8, h - .2, pz + Math.sin(f) * 1.8); fr.rotation.set(Math.sin(f) * 1.3, 0, -Math.cos(f) * 1.3); } } });
+      ring(26, 30, 80, (x, z) => { const h = rnd(2.5, 5); put(new THREE.CylinderGeometry(.45, .5, h, 7), lam('#4f8a3a'), x, h / 2, z); for (const sx of [-1, 1]) { if (Math.random() < .7) { const ay = rnd(h * .35, h * .7); put(new THREE.CylinderGeometry(.3, .3, 1.2, 6), lam('#4f8a3a'), x + sx * .8, ay, z).rotation.z = Math.PI / 2; put(new THREE.CylinderGeometry(.3, .3, 1.6, 6), lam('#4f8a3a'), x + sx * 1.3, ay + .8, z); } } });
+      ring(6, 40, 70, (x, z, i) => { const c = ['#c8463c', '#3a6ad8', '#e0a030'][i % 3]; put(new THREE.ConeGeometry(3.4, 4.5, 6), lam(c), x, 2.25, z); put(new THREE.ConeGeometry(3.45, 1.5, 6), lam('#f2e6c8'), x, 1.9, z); put(new THREE.CylinderGeometry(.08, .08, 6.5, 4), lam('#5a4026'), x, 3.2, z); });
+      ring(3, 90, 140, (x, z) => { const a = put(new THREE.TorusGeometry(12, 3.4, 6, 14, Math.PI), lam('#c8864e'), x, 0, z); a.rotation.y = rnd(0, TAU); });
+    } else if (t === 'jungle') {
+      // stepped temple ruins in the trees, flowers on the floor, vines hanging
+      ring(4, 70, 120, (x, z) => { for (let k = 0; k < 5; k++) put(new THREE.BoxGeometry(22 - k * 4, 3, 22 - k * 4), lam(k % 2 ? '#7a8068' : '#6a7058'), x, 1.5 + k * 3, z); put(new THREE.BoxGeometry(4, 4, 4), lam('#5a604a'), x, 17, z); for (let k = 0; k < 8; k++) put(new THREE.SphereGeometry(rnd(1, 2.2), 6, 4), lam('#3f8a34'), x + rnd(-9, 9), rnd(2, 14), z + rnd(-9, 9)); });
+      ring(90, 30, 60, (x, z, i) => { put(new THREE.SphereGeometry(.35, 5, 4), lam(['#ff4a7a', '#ffd23f', '#ff8a3a', '#c86aff'][i % 4]), x, .35, z); });
+      ring(40, 40, 90, (x, z) => { const l = rnd(4, 9); put(new THREE.CylinderGeometry(.07, .07, l, 3), lam('#2f5a24'), x, 14 - l / 2, z); });
+    } else if (t === 'lava') {
+      // lava falls glowing down dark rock, black spires with hot cracks, gantries with lamps
+      ring(6, 90, 140, (x, z) => { const h = rnd(20, 34), ry = Math.atan2(MW / 2 - x, MH / 2 - z); put(new THREE.PlaneGeometry(rnd(3, 6), h), bas('#ff7a2a'), x, h / 2 - 1, z).rotation.y = ry; put(new THREE.BoxGeometry(10, h + 6, 6), lam('#2a2020'), x - Math.sin(ry) * 3.5, (h + 6) / 2 - 1, z - Math.cos(ry) * 3.5).rotation.y = ry; });
+      ring(20, 50, 110, (x, z) => { const h = rnd(6, 20); put(new THREE.ConeGeometry(rnd(1.5, 3.5), h, 5), lam('#1e1818'), x, h / 2 - 1, z); put(new THREE.ConeGeometry(.6, h * .3, 4), bas('#ff5a10'), x + .4, h * .15, z); });
+      ring(5, 36, 50, (x, z) => { for (const dx of [-4, 4]) put(new THREE.BoxGeometry(.6, 12, .6), lam('#3a3030'), x + dx, 6, z); put(new THREE.BoxGeometry(9, .6, 2), lam('#4a3a32'), x, 12, z); for (const dx of [-3, 0, 3]) put(new THREE.SphereGeometry(.4, 5, 4), bas('#ffcf6a'), x + dx, 11.4, z); });
+    } else if (t === 'autumn') {
+      // a red barn and a windmill, fences along the fields, pumpkins, cider barrels
+      ring(3, 60, 110, (x, z, i) => { if (i === 0) { const ry = rnd(0, TAU); house(x, z, 12, 7, 9, '#a8322a', '#5a4a40', ry); put(new THREE.BoxGeometry(4, 5, .3), lam('#f2efe6'), x + Math.sin(ry) * 4.6, 2.5, z + Math.cos(ry) * 4.6).rotation.y = ry; }
+        else { put(new THREE.CylinderGeometry(2, 3, 14, 8), lam('#e8dcc0'), x, 7, z); put(new THREE.ConeGeometry(2.8, 3, 8), lam('#7a4a32'), x, 15.5, z); for (let k = 0; k < 4; k++) put(new THREE.BoxGeometry(.6, 9, .2), lam('#f2efe6'), x, 13.5, z + 2.4).rotation.z = k * Math.PI / 2 + .4; } });
+      ring(14, 40, 80, (x, z) => { const ry = rnd(0, TAU), len = rnd(8, 16); for (const y of [.6, 1.2]) put(new THREE.BoxGeometry(len, .15, .12), lam('#8a6a48'), x, y, z).rotation.y = ry; for (let k = 0; k <= 4; k++) { const d = (k / 4 - .5) * len; put(new THREE.BoxGeometry(.18, 1.5, .18), lam('#7a5a3a'), x + Math.cos(ry) * d, .75, z - Math.sin(ry) * d); } });
+      ring(40, 30, 60, (x, z) => { const r = rnd(.35, .7); put(new THREE.SphereGeometry(r, 8, 6), lam('#e8741e'), x, r * .8, z).scale.y = .78; put(new THREE.CylinderGeometry(.05, .07, .3, 4), lam('#4a6a2a'), x, r * 1.5, z); });
+      ring(10, 32, 50, (x, z) => { put(new THREE.CylinderGeometry(.7, .7, 1.6, 10), lam('#8a5a32'), x, .8, z); for (const y of [.35, 1.25]) put(new THREE.TorusGeometry(.72, .05, 3, 12), lam('#4a4a50'), x, y, z).rotation.x = Math.PI / 2; });
+    } else if (t === 'space') {
+      // drifting asteroids, satellites with panels, docking lights
+      ring(30, 60, 200, (x, z) => { const r = rnd(1, 6), a = put(new THREE.DodecahedronGeometry(r, 0), lam('#6a6058'), x, rnd(-30, 30), z); a.rotation.set(rnd(0, 3), rnd(0, 3), rnd(0, 3)); a.scale.set(1, rnd(.6, 1), rnd(.7, 1.2)); });
+      ring(5, 80, 140, (x, z) => { const y = rnd(10, 40); put(new THREE.BoxGeometry(2, 2, 3), lam('#c8d0e0'), x, y, z); for (const sx of [-1, 1]) put(new THREE.BoxGeometry(7, .1, 2.4), lam('#2a4a8a', { emissive: LC('#0a1a40') }), x + sx * 4.6, y, z); put(new THREE.CylinderGeometry(0, .9, .8, 8), lam('#e8e8ee'), x, y + 1.4, z); });
+      ring(24, 34, 40, (x, z, i) => put(new THREE.BoxGeometry(.5, .5, .5), bas(i % 3 ? '#38e8ff' : '#ff8a3d'), x, .2, z));
+    } else if (t === 'harbor') {
+      // past the sea wall boats at anchor; on the land side warehouses and stacked containers
+      ring(30, 40, 120, (x, z, i) => { const north = z < MH / 2 - 20;
+        if (north) { if (i % 2) return; const w = rnd(3, 5), ry = rnd(0, TAU); put(new THREE.BoxGeometry(w * 2.6, 1.4, w), lam(['#a23b34', '#2f5f9a', '#efeae0'][i % 3]), x, -.6, z).rotation.y = ry; put(new THREE.BoxGeometry(w * .9, 1.6, w * .7), lam('#f2efe6'), x, 1, z).rotation.y = ry; put(new THREE.CylinderGeometry(.08, .08, 6, 4), lam('#3a3f48'), x, 3, z); return; }
+        if (i % 3 === 0) { const w = rnd(14, 22), h = rnd(8, 12); put(new THREE.BoxGeometry(w, h, 10), lam('#8a96a4'), x, h / 2, z); roofP(w * 1.1, 2.5, 11, lam('#5a6470'), x, h, z); }
+        else for (let k = 0; k < 3; k++) put(new THREE.BoxGeometry(6, 2.6, 2.4), lam(['#c84a3a', '#3a7ac8', '#e8a030', '#3a9a6a'][(i + k) % 4]), x, 1.3 + k * 2.6, z + (k % 2) * .4); });
+    }
+  }
   function sceneryIn(W, TH, lam, bas, put) {
     // scenery stands on rings round the map, pushed out on the bigger maps so none of it ends up inside the walls
     const ex = Math.max(0, MW / 2 - 32, (MH / 2 - 22) / .8), ring = (n, r0, r1, fn) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + Math.random() * .2, r = r0 + ex + Math.random() * (r1 - r0); fn(MW / 2 + Math.cos(a) * r, MH / 2 + Math.sin(a) * r * .8, i); } };
@@ -604,4 +660,5 @@
       ring(8, 90, 150, (x, z, i) => { const len = 30 + Math.random() * 30, y = 6 + Math.random() * 20, a = Math.random() * TAU; const tr = put(new THREE.BoxGeometry(len, 1, 1), lam('#5a6680'), x, y, z); tr.rotation.y = a;
         for (let k = 0; k < 2; k++) { const d = (k - .5) * len * .5; const mo = put(new THREE.CylinderGeometry(2.4, 2.4, 9, 12), lam('#c8d0e0'), x + Math.cos(a) * d, y - 2.6, z - Math.sin(a) * d); mo.rotation.z = Math.PI / 2; mo.rotation.y = a; put(new THREE.BoxGeometry(.5, .5, .5), bas(k ? '#ff8a3d' : '#38e8ff'), x + Math.cos(a) * d, y + .8, z - Math.sin(a) * d); } });   // the station's other arms, hung with modules
     }
+    sceneryMore(t, ring, put, lam, bas);
   }

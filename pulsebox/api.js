@@ -280,7 +280,7 @@ function cleanCard(c) {
   if (!Array.isArray(c.r) || c.r.length !== 6) return null;
   const L = c.look && typeof c.look === 'object' ? c.look : {}, aw = c.aw && typeof c.aw === 'object' ? c.aw : {};
   const look = { skin: int(L.skin, 0, 7, 2), hair: int(L.hair, 0, 7, 0), hc: int(L.hc, 0, 7, 0), c1: int(L.c1, 0, 11, 0), c2: int(L.c2, 0, 11, 1), build: int(L.build, 0, 2, 1), acc: int(L.acc, 0, 7, 0), num: int(L.num, 0, 99, 23) };
-  return { id: c.id, name, sport: c.sport, look, r: c.r.map(v => int(v, 30, 99, 50)), O: int(c.O, 30, 99, 50), legacy: int(c.legacy, 0, 5000, 0), tier: String(c.tier || '').replace(/[^A-Za-z ]/g, '').slice(0, 16),
+  return { id: c.id, name, sport: c.sport, look, r: c.r.map(v => int(v, 30, 105, 50)), O: int(c.O, 30, 105, 50), legacy: int(c.legacy, 0, 5000, 0), tier: String(c.tier || '').replace(/[^A-Za-z ]/g, '').slice(0, 16),
     trait: String(c.trait || '').replace(/[^a-z]/g, '').slice(0, 12), seasons: int(c.seasons, 0, 30, 0), aw: { mvp: int(aw.mvp, 0, 30, 0), champ: int(aw.champ, 0, 30, 0), fmvp: int(aw.fmvp, 0, 30, 0), star: int(aw.star, 0, 30, 0), dpoy: int(aw.dpoy, 0, 30, 0) } };
 }
 // Ratings: a thumbs up or down per person per game (v = 1, -1, or 0 to take it back). Totals come back in /api/stats.
@@ -475,8 +475,8 @@ export class Stats {
       if (sub === 'top') return json({ top: this.sql.exec(`SELECT * FROM arena ${sport ? 'WHERE sport = ?' : ''} ORDER BY rating DESC, w DESC LIMIT 10`, ...(sport ? [sport] : [])).toArray().map(row) });
       if (sub === 'mine') return json({ mine: this.sql.exec('SELECT * FROM arena WHERE who = ? ORDER BY upd DESC', h).toArray().map(row) });
       // match: someone else's legend near your rating, same sport if there is one; a little randomness so it isn't always the same face
-      const me = this.sql.exec('SELECT rating FROM arena WHERE id = ?', q.get('id') || '').toArray()[0], rt = me ? me.rating : 1000;
-      for (const [cond, args] of [['sport = ? AND ABS(rating - ?) <= 250', [sport, rt]], ['sport = ?', [sport]], ['1 = 1', []]]) {
+      const me = this.sql.exec('SELECT rating, ovr FROM arena WHERE id = ?', q.get('id') || '').toArray()[0], rt = me ? me.rating : 1000, bey = me && me.ovr >= 100 ? 1 : 0;   // legends past 99 meet each other first
+      for (const [cond, args] of [['sport = ? AND (ovr >= 100) = ? AND ABS(rating - ?) <= 250', [sport, bey, rt]], ['sport = ? AND (ovr >= 100) = ?', [sport, bey]], ['sport = ? AND ABS(rating - ?) <= 250', [sport, rt]], ['sport = ?', [sport]], ['1 = 1', []]]) {
         if (!sport && cond !== '1 = 1') continue;
         const pool = this.sql.exec(`SELECT * FROM arena WHERE who != ? AND ${cond} ORDER BY upd DESC LIMIT 40`, h, ...args).toArray();
         if (pool.length) return json({ opp: row(pool[Math.floor(Math.random() * pool.length)]) });

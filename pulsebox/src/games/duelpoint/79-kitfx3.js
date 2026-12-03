@@ -44,6 +44,7 @@
       const path = flat(new THREE.PlaneGeometry(1, .07), basic(col, { opacity: .3 })), mk = mark(); path.geometry.translate(.5, 0, 0); path.position.y = .04; g.add(path, mk); g.userData = { posts, path, mk }; K3.dLines.push(add(g)); }
     K3.tRing = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: ringT, color: '#ffffff', transparent: true, depthWrite: false, depthTest: false, toneMapped: false }))); K3.tRing.renderOrder = 7; K3.tWarn = new THREE.Color(WARN); K3.tOk = new THREE.Color('#ffffff');
     buildKitFx4();   // (79-kitfx4: holding a site)
+    buildKitFx5();   // (79-kitfx5: Prime Meridian)
   }
   // place a curtain (a group whose +x runs from a to b) on a line
   function setLine(g, ax, az, bx, bz, y, h) { const len = Math.hypot(bx - ax, bz - az); g.position.set(ax, y, az); g.rotation.y = Math.atan2(-(bz - az), bx - ax); return len; }
@@ -76,6 +77,7 @@
     for (; n < K3.glares.length; n++) K3.glares[n].visible = false;
     dormantFx(K3, K2);
     kitFx4(dt);   // (79-kitfx4: holding a site)
+    kitFx5(dt);   // (79-kitfx5: Prime Meridian)
   }
   // Tessel's dormant devices, and the ring on the one under her crosshair
   const DFP = [0, 0, 0];
@@ -93,7 +95,7 @@
     const st = P.op === 'tessel' && P.alive && P === viewer() ? tesselState(P) : null, R0 = K3.tRing; R0.visible = !!st;
     if (st) { devPt(P.tlD, P.tlI, DFP); const go = st === 'ok' && M.phase === 'live'; R0.position.set(DFP[0], DFP[1], DFP[2]); R0.scale.setScalar((.45 + P.tlDist * .025) * (1 + .08 * Math.sin(X.t * 8))); R0.material.color.copy(go ? K3.tOk : K3.tWarn); R0.material.opacity = go ? .95 : .7; R0.material.rotation = X.t * .8; }
   }
-  function hideKitFx3() { const K3 = X && X.kf3; if (!K3) return; for (const k of ['lines', 'lenses', 'floors', 'glares', 'dLens', 'dLines']) for (const m of K3[k]) m.visible = false; K3.tRing.visible = false; hidePreviewTessel(); hideKitFx4(); }
+  function hideKitFx3() { const K3 = X && X.kf3; if (!K3) return; for (const k of ['lines', 'lenses', 'floors', 'glares', 'dLens', 'dLines']) for (const m of K3[k]) m.visible = false; K3.tRing.visible = false; hidePreviewTessel(); hideKitFx4(); hideKitFx5(); }
   // the moments
   const fx3 = () => X && ready && X.kf3 && M;
   on('lightline', L => { if (!fx3()) return; const c = OPS.tessel.col; burst('ring', L.ax, L.y, L.az, c, 1.6, .45); burst('ring', L.bx, L.y, L.bz, c, 1.6, .45);

@@ -1,11 +1,14 @@
-/* Flop Hoops: two-on-two floppy physics basketball with one button per team, in the spirit of Basket Random.
+/* Flop Hoops: two-on-two floppy physics basketball with one button per team.
    Press your button: your two players jump and swing their arms. Grab the ball by touching it; press again and the
    swing throws it. Every point changes the rules: the ball, the players, the gravity, the floor. First to 5.
-   Play the computer, or two people on one device (W and Up arrow, or the left and right halves of the screen). */
+   Play the computer, or two people on one device (W and Up arrow, or the left and right halves of the screen).
+   Jump with the ball next to the hoop to DUNK; a basket from far out counts 2; score twice in a row and you are ON FIRE
+   (your shots find the rim). Against the CPU: three levels (Rookie is the default), a comeback boost when you are 2 down,
+   and tips on screen for your first games. */
 const GAME = {
   id: 'flop-hoops', title: 'Flop Hoops', tagline: 'One button. Floppy players. Random rules.',
   font: 'Lilita One', accent: '#ff7a1a', accent2: '#29e0ff', bg: '#1a2a48', noSkins: true, noHud: true, scoreLabel: 'Points',
-  how: ['One button per team: press it to jump and swing. Touch the ball to grab it (press near a loose ball to reach for it), press again to shoot.', 'Player 1: W, or tap the left half. Player 2: Up arrow, or tap the right half.', 'Every point the rules change. First to 5 wins.'],
+  how: ['One button per team: press it to jump and swing. Touch the ball to grab it (press near a loose ball to reach for it), press again to shoot.', 'Next to the hoop with the ball? Press to jump and DUNK it. Shots from far out count 2. Score twice in a row and you are ON FIRE.', 'Player 1: W, or tap the left half. Player 2: Up arrow, or tap the right half.', 'Every point the rules change. First to 5 wins.'],
   skins: [{ name: 'Classic', price: 0 }],
 };
 (() => {
@@ -24,6 +27,7 @@ const GAME = {
     { id: 'bouncy', name: 'Super Bouncy', sub: 'The ball has opinions', ball: { r: 16, m: .8, b: .98 }, g: 1700, size: 1 },
   ];
   const COL = [['#ff7a1a', '#7a2a0a', '#ffd23f'], ['#29a8ff', '#0a2a5a', '#e8f4ff']];
+  let diff = 0, streak = [0, 0], fire = [false, false], callout = null, lastPress = [0, 0], hint = null, stats = { shots: [0, 0], made: [0, 0], dunks: 0, deep: 0 };
   let rel = [0, 0], mode = 'menu', cpu = true, score, mod, P, ball, press, flash, banner, t, wait, hover, botT = 0, winner, hold = [0, 0], menuSel = 0, posed = false;
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -51,15 +55,17 @@ const GAME = {
     banner = { t: 0, name: mod.name, sub: mod.sub }; wait = 1.4; press = [false, false];
     K.sfx(880, .08, 'square', .05); K.sfx(1100, .08, 'square', .05, 0, .1);
   }
-  function startMatch(c) { cpu = c; score = [0, 0]; winner = null; mode = 'play'; newPoint(); }
+  function startMatch(c) { cpu = c; streak = [0, 0]; fire = [false, false]; callout = null; hint = null; stats = { shots: [0, 0], made: [0, 0], dunks: 0, deep: 0 }; score = [0, 0]; winner = null; mode = 'play'; newPoint(); }
 
   /* ---------- the button ---------- */
   // close to your own hoop with the ball you jump a fade-away, so you are not standing under the rim
   function push(team) {
     if (mode !== 'play' || wait > 0) return;
-    press[team] = true;
+    press[team] = true; lastPress[team] = t;
     for (const p of P) if (p.team === team) {
-      if (p.ground) { const ours = ball.holder && ball.holder.team === team, tx = ours ? HOOP[team].x : ball.x + (HOOP[team].x > ball.x ? -30 : 30), close = ours && Math.abs(HOOP[team].x - p.x) < 330, dir = (tx > p.x ? 1 : -1) * (close ? -1 : 1); p.vy = -(560 + rnd(0, 120)) * Math.sqrt(mod.g / 1700) * (p.s > 1 ? .92 : 1); p.vx += dir * (close ? rnd(40, 110) : rnd(120, 230)); p.w += dir * rnd(2.2, 3.6); p.ground = false; }
+      const hx = HOOP[team].x, dunkIt = p.ground && ball.holder === p && Math.abs(hx - p.x) < 210;
+      if (dunkIt) { const g = mod.g, vy = 830 * Math.sqrt(g / 1700) * (p.s < 1 ? 1.15 : 1), ta = vy / g; p.vy = -vy; p.vx = (hx - HOOP[team].dir * 8 - p.x) / ta; p.dunk = true; p.ground = false; p.w += (hx > p.x ? 1 : -1) * 1.5; }
+      else if (p.ground) { const ours = ball.holder && ball.holder.team === team, tx = ours ? HOOP[team].x : ball.x + (HOOP[team].x > ball.x ? -30 : 30), close = ours && Math.abs(HOOP[team].x - p.x) < 330, dir = (tx > p.x ? 1 : -1) * (close ? -1 : 1); p.vy = -(560 + rnd(0, 120)) * Math.sqrt(mod.g / 1700) * (p.s > 1 ? .92 : 1); p.vx += dir * (close ? rnd(40, 110) : rnd(120, 230)); p.w += dir * rnd(2.2, 3.6); p.ground = false; }
       p.armV = 9;
     }
     K.sfx(team ? 520 : 440, .05, 'square', .05, 120);
@@ -68,7 +74,8 @@ const GAME = {
       if (best) { const k = 900 * help(team); ball.vx = ball.vx * .3 + (best.x - ball.x) / bd * k; ball.vy = ball.vy * .3 + (best.y - ball.y) / bd * k; ball.last = -1; } }
   }
   function release(team) { press[team] = false; }
-  const help = team => cpu && team === 1 ? .55 : 1;
+  const human = team => !cpu || team === 0;
+  const help = team => cpu && team === 1 ? [.48, .55, .72][diff] : cpu && score && score[1] - score[0] >= 2 ? 1.2 : 1;
   // the computer's button presses: down now, up after a moment (on the game clock, not a timer)
   function tap(team, d) { if (press[team]) return; push(team); rel[team] = d; }
 
@@ -80,8 +87,9 @@ const GAME = {
     const stand = p.ground ? 34 - (mod.ice ? 14 : 0) : 7;
     p.w += (Math.sin(p.a) * 6 - p.a * stand) * dt - p.w * (p.ground ? 3.2 : .6) * dt; p.a += p.w * dt; if (Math.abs(p.a) > .95) { p.a = Math.sign(p.a) * .95; p.w *= -.3; }
     // the arm swings up while the button is held, then falls
+    if (p.dunk) { p.arm = 1; p.armV = 0; }
     p.arm += p.armV * dt; p.armV -= 22 * dt; if (press[p.team]) p.armV += 10 * dt; if (p.arm < 0) { p.arm = 0; p.armV = 0; } if (p.arm > 1) { p.arm = 1; p.armV = Math.min(0, p.armV); }
-    if (p.y >= FLOOR) { if (!p.ground && p.vy > 200) bounce(p.vy * .3); p.y = FLOOR; p.vy = 0; p.ground = true; p.vx *= mod.ice ? .995 : .86; }
+    if (p.y >= FLOOR) { if (!p.ground) p.dunk = false; if (!p.ground && p.vy > 200) bounce(p.vy * .3); p.y = FLOOR; p.vy = 0; p.ground = true; p.vx *= mod.ice ? .995 : .86; }
     else p.ground = false;
     if (p.x < LW + 20) { p.x = LW + 20; p.vx = Math.abs(p.vx) * .4; } if (p.x > RW - 20) { p.x = RW - 20; p.vx = -Math.abs(p.vx) * .4; }
     p.face = HOOP[p.team].x > p.x ? 1 : -1;
@@ -103,10 +111,11 @@ const GAME = {
     if (B.holder) {
       const p = B.holder, j = joints(p); B.x = j.hand.x; B.y = j.hand.y; B.vx = p.vx; B.vy = p.vy;
       // the throw: when the swinging arm passes the top, the ball flies toward the hoop, more or less
+      if (p.dunk) { const h = HOOP[p.team]; if (!p.ground && Math.abs(B.x - h.x) < RIM + 34 && B.y < HOOPY + 16 && B.y > HOOPY - 150) { B.holder = null; p.hold = false; p.dunk = false; p.vy = Math.min(p.vy, -60); B.x = h.x; B.y = HOOPY + 8; B.vx = 0; B.vy = 260; B.last = p.team; return scored(p.team, 'dunk'); } return; }
       if (p.arm > .82 && p.armV > 0) {
         const h = HOOP[p.team], dx = h.x + h.dir * 4 - B.x, dy = HOOPY - B.y, T = clamp(Math.abs(dx) / 620, Math.abs(dx) < 260 ? .8 : .55, 1.25), g = mod.g * (B.m < .5 ? .75 : 1);
-        const hp = help(p.team), aim = hp === 1 ? rnd(.95, 1.05) : rnd(.86, 1.12); B.vx = dx / T * aim + p.vx * .15; B.vy = (dy - .5 * g * T * T) / T * (hp === 1 ? rnd(.97, 1.03) : rnd(.92, 1.06)); B.shot = p.team;
-        if (B.m > 2) { B.vx *= .8; B.vy *= .85; }
+        const hp = help(p.team), hot = fire[p.team], aim = hot ? 1 : human(p.team) ? rnd(.97, 1.03) : rnd(.86, 1.12); B.vx = dx / T * aim + p.vx * .15; B.vy = (dy - .5 * g * T * T) / T * (hot ? 1 : human(p.team) ? rnd(.985, 1.015) : rnd(.92, 1.06)); B.shot = p.team; B.from = Math.abs(h.x - B.x); B.rim = 0; B.board = 0; stats.shots[p.team]++;
+        if (B.m > 2) { B.vx *= .9; B.vy *= .93; }
         B.holder = null; p.hold = false; B.cd = .35; B.last = p.team; K.sfx(330, .1, 'square', .06, 260);
       }
       return;
@@ -116,12 +125,12 @@ const GAME = {
     if (B.x < LW + B.r) { B.x = LW + B.r; B.vx = Math.abs(B.vx) * B.b; } if (B.x > RW - B.r) { B.x = RW - B.r; B.vx = -Math.abs(B.vx) * B.b; }
     if (B.y < 20 + B.r) { B.y = 20 + B.r; B.vy = Math.abs(B.vy) * B.b; }
     // a friendly rim: a shot coming down near the hoop it was aimed at bends toward the middle
-    if (B.shot != null) { const h = HOOP[B.shot], dx = h.x - B.x; if (B.vy > 0 && Math.abs(dx) < RIM * 2.6 && B.y < HOOPY + 4 && B.y > HOOPY - 220) { B.vx += dx * 7 * help(B.shot) * dt * 2; B.vx *= 1 - 1.5 * dt; } if (B.y > HOOPY + 60) B.shot = null; }
+    if (B.shot != null) { const h = HOOP[B.shot], dx = h.x - B.x, hot = fire[B.shot] ? 1.8 : 1, hu = human(B.shot) ? 1.3 : 1; if (B.vy > 0 && Math.abs(dx) < RIM * 2.6 * hu * hot && B.y < HOOPY + 4 && B.y > HOOPY - 240) { B.vx += dx * 7 * Math.min(1.25, help(B.shot)) * hu * hot * dt * 2; B.vx *= 1 - 1.5 * dt; } if (B.y > HOOPY + 60) B.shot = null; }
     // hoops: the front of the rim and the backboard bounce the ball; dropping through the middle scores
     for (const [team, h] of HOOP.entries()) {
       const front = h.x - h.dir * RIM, back = h.x + h.dir * (RIM + 4);
-      if (B.vy > -60) bounceOff(front, HOOPY, Math.hypot(B.x - front, B.y - HOOPY), B.r + 4);   // the rim only catches a ball on its way down
-      const bb = segHit(B.x, B.y, back + h.dir * 10, HOOPY - 110, back + h.dir * 10, HOOPY + 20); bounceOff(bb.cx, bb.cy, bb.d, B.r + 5);
+      if (B.vy > -60 && bounceOff(front, HOOPY, Math.hypot(B.x - front, B.y - HOOPY), B.r + 4)) B.rim = 1;   // the rim only catches a ball on its way down
+      const bb = segHit(B.x, B.y, back + h.dir * 10, HOOPY - 110, back + h.dir * 10, HOOPY + 20); if (bounceOff(bb.cx, bb.cy, bb.d, B.r + 5)) B.board = 1;
       if (B.vy > 0 && Math.abs(B.x - h.x) < RIM - B.r * .4 && B.y > HOOPY - 6 && B.y - B.vy * dt <= HOOPY - 6) return scored(team);
     }
     // a loose ball is easy to pick back up: slow balls drift toward the nearest hand, low balls get scooped by the body,
@@ -138,16 +147,22 @@ const GAME = {
       bounceOff(body.cx, body.cy, body.d, B.r + 13 * p.s, p.vx, p.vy, .5);
       bounceOff(j.head.x, j.head.y, Math.hypot(B.x - j.head.x, B.y - j.head.y), B.r + 14 * p.s, p.vx, p.vy, .6);
       const hp = help(p.team), scoop = low && spd < 520 && (body.d < B.r + 34 * p.s * hp || Math.hypot(B.x - p.x, B.y - (p.y - 20)) < B.r + 44 * p.s * hp);
-      if (B.cd <= 0 && (Math.hypot(B.x - j.hand.x, B.y - j.hand.y) < B.r + (hp === 1 ? 40 : 26) * p.s || scoop)) {
+      if (B.cd <= 0 && (Math.hypot(B.x - j.hand.x, B.y - j.hand.y) < B.r + (hp >= 1 ? 40 * hp : 26) * p.s || scoop)) {
         if (B.holder && B.holder !== p) continue;
-        B.holder = p; p.hold = true; B.cd = .2; B.last = p.team; B.shot = null; K.sfx(260, .06, 'triangle', .08); break;
+        B.holder = p; p.hold = true; B.cd = .2; B.last = p.team; B.shot = null; B.from = 0; K.sfx(260, .06, 'triangle', .08); break;
       }
     }
   }
-  function scored(team) {
+  const CALL = { dunk: ['SLAM DUNK!', '#ffd23f'], deep: ['FROM DOWNTOWN! +2', '#7dfcff'], bank: ['BANK SHOT!', '#fff'], swish: ['SWISH!', '#fff'], bucket: ['BUCKET!', '#fff'] };
+  function scored(team, how) {
+    const B = ball, kind = how || (B.from > 640 && B.last === team ? 'deep' : B.board && B.last === team ? 'bank' : !B.rim && B.last === team && B.from > 0 ? 'swish' : 'bucket'), pts = kind === 'deep' ? 2 : 1;
+    stats.made[team]++; if (kind === 'dunk') stats.dunks++; if (kind === 'deep') stats.deep++;
+    streak[team]++; streak[1 - team] = 0; const lit = !fire[team] && streak[team] >= 2 && !(cpu && team === 1 && diff === 0); if (streak[team] >= 2 && !(cpu && team === 1 && diff === 0)) fire[team] = true; fire[1 - team] = false;
+    callout = { t: 0, kind, team, lit }; if (kind === 'dunk') { K.shake(18); K.sfx(90, .4, 'sawtooth', .1, -40); } if (lit) K.chime(659, [0, 4, 7, 12, 16]);
+    score[team] += pts - 1;
     score[team]++; netK[team] = 1; swish(); K.shake(10); flash = { t: 0, team }; K.burst(HOOP[team].x, HOOPY + 20, [COL[team][0], '#fff', '#ffd23f'], 30, 420);
     if (team === 0 || !cpu) K.add(10);
-    if (score[team] >= 5) { winner = team; mode = 'won'; t = 0; buzzer(); if (team === 0 || !cpu) K.add(50); return; }
+    if (score[team] >= 5) { winner = team; mode = 'won'; t = 0; buzzer(); if (team === 0 || !cpu) K.add(50); try { K.save.fhPlayed = (K.save.fhPlayed || 0) + 1; K.persist(); } catch (e) {} return; }
     mode = 'scored'; t = 0;
   }
   // a stolen ball: anyone else's hand on it while it is held knocks it loose
@@ -244,6 +259,7 @@ const GAME = {
   function drawBall(g) {
     const B = ball, beach = mod.id === 'beach', bowl = mod.id === 'bowling', sp = Math.hypot(B.vx, B.vy);
     if (sp > 700 && !B.holder) { for (let i = 1; i <= 5; i++) { g.fillStyle = `rgba(255,${beach ? 255 : 160},60,${.16 - i * .025})`; g.beginPath(); g.arc(B.x - B.vx * i * .012, B.y - B.vy * i * .012, B.r * (1 - i * .1), 0, 7); g.fill(); } }
+    const ft = B.holder ? B.holder.team : B.shot; if (ft != null && fire[ft]) { g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const a = t * 9 + i * 2.1, rr2 = B.r * (1.1 - i * .07), ox = -B.vx * i * .006 + Math.sin(a) * 4, oy = -B.vy * i * .006 - i * 3 + Math.cos(a) * 3; g.fillStyle = `rgba(255,${120 + i * 14},40,${.32 - i * .03})`; g.beginPath(); g.arc(B.x + ox, B.y + oy, rr2, 0, 7); g.fill(); } g.restore(); }
     g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(B.x, FLOOR + 4, B.r * clamp(1 - (FLOOR - B.y) / 900, .3, 1), 5, 0, 0, 7); g.fill();
     g.save(); g.translate(B.x, B.y); g.rotate(B.spin);
     if (beach) { for (let i = 0; i < 6; i++) { g.fillStyle = ['#ff4a4a', '#fff', '#3a8aff', '#fff', '#ffd23f', '#fff'][i]; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, B.r, i * Math.PI / 3, (i + 1) * Math.PI / 3); g.fill(); } }
@@ -256,24 +272,29 @@ const GAME = {
   function scoreboard(g) {
     rr(g, 496, 4, 288, 66, 14, '#0a0c18'); rr(g, 500, 8, 280, 58, 12, '#1a1e34'); rr(g, 510, 16, 110, 42, 8, COL[0][0]); rr(g, 660, 16, 110, 42, 8, COL[1][0]); rr(g, 510, 16, 110, 16, [8, 8, 0, 0], 'rgba(255,255,255,.18)'); rr(g, 660, 16, 110, 16, [8, 8, 0, 0], 'rgba(255,255,255,.18)');
     tx(g, String(score[0]), 565, 38, `34px ${FD}`, '#fff'); tx(g, String(score[1]), 715, 38, `34px ${FD}`, '#fff'); tx(g, 'to 5', 640, 38, `16px ${FD}`, '#9fb0d0');
+    for (const tm of [0, 1]) { const x = tm ? 715 : 565; if (fire[tm]) tx(g, '🔥 ON FIRE', x, 86, `22px ${FD}`, '#ff8a2e', 'center', ['#141420', 5]); else if (tm === 0 && cpu && score[1] - score[0] >= 2 && mode === 'play') tx(g, 'COMEBACK BOOST', x, 86, `18px ${FD}`, '#5cf28a', 'center', ['#141420', 5]); }
     tx(g, cpu ? 'YOU' : 'P1  (W)', 420, 38, `22px ${FD}`, COL[0][0], 'right'); tx(g, cpu ? 'CPU' : 'P2  (↑)', 860, 38, `22px ${FD}`, COL[1][0], 'left');
   }
-  const BT = { cpu: { x: 340, y: 380, w: 600, h: 96 }, two: { x: 340, y: 496, w: 600, h: 96 } };
+  const BT = { cpu: { x: 340, y: 380, w: 600, h: 96 }, two: { x: 340, y: 496, w: 600, h: 96 } }, LV = [['ROOKIE', '#5cf28a'], ['PRO', '#ffd23f'], ['ALL-STAR', '#ff5f6a']], BL = [0, 1, 2].map(i => ({ x: 358 + i * 192, y: 300, w: 180, h: 46 }));
   function menu(g) {
     court(g); g.fillStyle = 'rgba(10,14,30,.55)'; g.fillRect(K.view.x0, 0, K.view.x1 - K.view.x0, 720);
-    tx(g, 'FLOP HOOPS', 640, 150, `110px ${FD}`, '#ffd23f', 'center', ['#1a1a2a', 14]);
-    tx(g, 'One button. Floppy players. Random rules.', 640, 236, `800 24px ${FB}`, '#fff');
-    tx(g, 'Every point the game changes: beach ball, moon gravity, ice floor...', 640, 280, `700 19px ${FB}`, '#cfd8f0');
+    tx(g, 'FLOP HOOPS', 640, 132, `110px ${FD}`, '#ffd23f', 'center', ['#1a1a2a', 14]);
+    tx(g, 'One button. Floppy players. Random rules. Dunk it!', 640, 210, `800 24px ${FB}`, '#fff');
+    tx(g, 'Every point the game changes: beach ball, moon gravity, ice floor...', 640, 246, `700 19px ${FB}`, '#cfd8f0');
+    tx(g, 'CPU LEVEL', 640, 284, `800 14px ${FB}`, '#9fb0d0');
+    BL.forEach((b, i) => { const on = diff === i, hv = hover === 'lv' + i; rr(g, b.x, b.y + 4, b.w, b.h, 23, 'rgba(0,0,0,.35)'); rr(g, b.x, b.y - (hv ? 2 : 0), b.w, b.h, 23, on ? LV[i][1] : 'rgba(20,28,52,.92)'); if (!on) { g.strokeStyle = hv ? LV[i][1] : 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.beginPath(); g.roundRect(b.x, b.y - (hv ? 2 : 0), b.w, b.h, 23); g.stroke(); } tx(g, LV[i][0], b.x + b.w / 2, b.y + 24 - (hv ? 2 : 0), `26px ${FD}`, on ? '#141420' : '#fff'); });
     for (const [k, b] of Object.entries(BT)) { const hv = hover === k; rr(g, b.x, b.y + 6, b.w, b.h, 18, 'rgba(0,0,0,.35)'); rr(g, b.x, b.y + (hv ? 3 : 0), b.w, b.h, 18, k === 'cpu' ? '#ff7a1a' : '#29a8ff'); tx(g, k === 'cpu' ? '1 PLAYER  vs  CPU' : '2 PLAYERS  ·  ONE DEVICE', 640, b.y + 40 + (hv ? 3 : 0), `38px ${FD}`, '#fff', 'center', ['rgba(0,0,0,.25)', 6]); tx(g, k === 'cpu' ? 'Your button: W, Space, or tap anywhere' : 'P1: W or tap left  ·  P2: Up arrow or tap right', 640, b.y + 74 + (hv ? 3 : 0), `800 17px ${FB}`, '#fff'); }
   }
   /* ---------- kit hooks ---------- */
-  GAME.reset = () => { posed = false; t = 0; hold = [0, 0]; if (K.bot) startMatch(true); else { mode = 'menu'; score = [0, 0]; mod = MODS[0]; } };
+  function setDiff(i) { diff = i; K.sfx(600 + i * 120, .05, 'square', .05); try { K.save.fhDiff = i; K.persist(); } catch (e) {} }
+  GAME.reset = () => { try { diff = K.save.fhDiff != null ? K.save.fhDiff : 0; } catch (e) { diff = 0; } posed = false; t = 0; hold = [0, 0]; if (K.bot) startMatch(true); else { mode = 'menu'; score = [0, 0]; mod = MODS[0]; } };
   GAME.update = dt => {
     t += dt; netK = netK.map(k => Math.max(0, k - dt * 1.4)); if (mode === 'menu') return;
     dt = Math.min(dt, 1 / 30);
     if (banner && (banner.t += dt) > 2.2) banner = null;
-    if (mode === 'scored') { if (t > 1.6) { mode = 'play'; newPoint(); } else { for (const p of P) stepPlayer(p, dt); } return; }
-    if (mode === 'won') { for (const p of P) stepPlayer(p, dt); if (t > 2.4 && !posed) { K.over({ title: cpu ? (winner === 0 ? 'You win!' : 'The CPU wins') : `Player ${winner + 1} wins!`, text: `Final score ${score[0]} - ${score[1]}. Every point played under different rules.`, delay: 100 }); mode = 'done'; } return; }
+    if (callout) callout.t += dt;
+    if (mode === 'scored') { if (t > 1.9) { mode = 'play'; newPoint(); } else { const sl = t < .8 ? .35 : 1, h = dt * sl; for (const p of P) stepPlayer(p, h); const B = ball; if (!B.holder) { B.vy += mod.g * h; B.x += B.vx * h * .4; B.y += B.vy * h; if (B.y > FLOOR - B.r) { B.y = FLOOR - B.r; B.vy = -Math.abs(B.vy) * .45; } } } return; }
+    if (mode === 'won') { for (const p of P) stepPlayer(p, dt); if (t > 2.4 && !posed) { K.over({ title: cpu ? (winner === 0 ? 'You win!' : 'The CPU wins') : `Player ${winner + 1} wins!`, text: `Final score ${score[0]} - ${score[1]}${cpu ? ' on ' + LV[diff][0] : ''}. ${stats.dunks ? stats.dunks + (stats.dunks > 1 ? ' dunks' : ' dunk') + '. ' : ''}${cpu && winner === 0 && diff < 2 ? 'Ready for ' + LV[diff + 1][0] + '?' : 'Every point played under different rules.'}`, delay: 100 }); mode = 'done'; } return; }
     if (mode !== 'play') return;
     for (const tm of [0, 1]) if (rel[tm] > 0 && (rel[tm] -= dt) <= 0) release(tm);
     if (wait > 0) { wait -= dt; return; }
@@ -282,10 +303,10 @@ const GAME = {
     if (cpu && !K.bot) cpuThink(dt);
   };
   function cpuThink(dt) {
-    if ((botT -= dt) > 0) return; botT = rnd(.12, .3);
+    if ((botT -= dt) > 0) return; botT = [rnd(.2, .38), rnd(.12, .3), rnd(.08, .2)][diff];
     const mine = P.filter(p => p.team === 1), B = ball, held = B.holder && B.holder.team === 1, near = mine.some(p => Math.hypot(p.x - B.x, (p.y - p.L) - B.y) < 170);
-    if (held && Math.abs(B.x - HOOP[1].x) < 700 && Math.random() < .5) tap(1, .26);
-    else if (!held && (near ? Math.random() < .55 : Math.random() < .3)) tap(1, .2);
+    if (held && Math.abs(B.x - HOOP[1].x) < 700 && Math.random() < [.42, .5, .65][diff]) tap(1, .26);
+    else if (!held && (near ? Math.random() < [.5, .55, .7][diff] : Math.random() < [.25, .3, .38][diff])) tap(1, .2);
   }
   GAME.draw = g => {
     if (mode === 'menu') return menu(g);
@@ -293,20 +314,29 @@ const GAME = {
     g.save(); g.beginPath(); g.rect(K.view.x0, FLOOR + 4, K.view.x1 - K.view.x0, 720); g.clip(); g.translate(0, FLOOR * 2 + 8); g.scale(1, -1); g.globalAlpha = mod.ice ? .3 : .16; for (const p of P) drawPlayer(g, p, true); drawBall(g); g.restore(); g.globalAlpha = 1;
     for (const p of P) drawPlayer(g, p); drawBall(g); hoopFront(g); scoreboard(g);
     if (banner) { const a = Math.min(1, banner.t * 4, (2.2 - banner.t) * 3); g.globalAlpha = Math.max(0, a); rr(g, 390, 250, 500, 120, 18, 'rgba(10,14,30,.85)'); tx(g, banner.name.toUpperCase(), 640, 296, `48px ${FD}`, '#ffd23f'); tx(g, banner.sub, 640, 340, `800 20px ${FB}`, '#fff'); g.globalAlpha = 1; }
-    if (mode === 'scored' || mode === 'won' || mode === 'done') { const tm = flash.team, w = mode !== 'scored'; tx(g, w ? (cpu ? (tm === 0 ? 'YOU WIN!' : 'CPU WINS') : `PLAYER ${tm + 1} WINS!`) : 'BUCKET!', 640, 200, `${w ? 96 : 84}px ${FD}`, COL[tm][0], 'center', ['#141420', 12]); }
+    if (mode === 'scored' || mode === 'won' || mode === 'done') { const tm = flash.team, w = mode !== 'scored', C = callout ? CALL[callout.kind] : CALL.bucket, e = callout ? callout.t : 1, sc = w ? 1 : 1 + Math.max(0, .25 - e) * 2.4;
+      g.save(); g.translate(640, 200); g.scale(sc, sc); g.rotate(w ? 0 : -.04); tx(g, w ? (cpu ? (tm === 0 ? 'YOU WIN!' : 'CPU WINS') : `PLAYER ${tm + 1} WINS!`) : C[0], 0, 0, `${w ? 96 : callout && callout.kind === 'dunk' ? 96 : 84}px ${FD}`, w || C[1] === '#fff' ? COL[tm][0] : C[1], 'center', ['#141420', 12]); g.restore();
+      if (!w && callout && callout.lit) tx(g, '🔥 ON FIRE! 🔥', 640, 286, `52px ${FD}`, '#ff8a2e', 'center', ['#141420', 10]);
+      if (w) tx(g, `Dunks ${stats.dunks}  ·  Long shots ${stats.deep}`, 640, 270, `800 22px ${FB}`, '#fff', 'center', ['rgba(0,0,0,.5)', 5]); }
+    if (cpu && mode === 'play' && wait <= 0 && !K.bot && !posed && (K.save.fhPlayed || 0) < 2) {
+      const B = ball, idle = t - lastPress[0]; let ht = null, hp = null;
+      if (B.holder && B.holder.team === 0 && idle > .8) { ht = Math.abs(HOOP[0].x - B.holder.x) < 210 ? 'TAP to DUNK!' : 'TAP to SHOOT!'; hp = B.holder; }
+      else if (!B.holder && idle > 1.1) { let bd = 260; for (const q of P) if (q.team === 0) { const j = joints(q), dd = Math.hypot(B.x - j.hand.x, B.y - j.hand.y); if (dd < bd) { bd = dd; hp = q; } } if (hp) ht = 'TAP to grab it!'; }
+      if (ht) { const j = joints(hp), y = Math.max(70, j.head.y - 70) + Math.sin(t * 8) * 6; tx(g, ht, j.head.x, y - 30, `30px ${FD}`, '#ffd23f', 'center', ['#141420', 7]); g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(j.head.x - 14, y - 6); g.lineTo(j.head.x + 14, y - 6); g.lineTo(j.head.x, y + 14); g.fill(); }
+    }
     if (wait > 0 && mode === 'play') tx(g, wait > .7 ? 'READY' : 'GO!', 640, 420, `64px ${FD}`, '#fff', 'center', ['#141420', 10]);
     if (mode === 'play' && score[0] + score[1] === 0 && wait <= 0 && t < 30 && !K.bot) tx(g, cpu ? 'Press W, Space or tap: jump and swing. Touch the ball to grab it, press again to throw!' : 'P1: W or tap the left half  ·  P2: Up arrow or tap the right half', 640, 690, `800 18px ${FB}`, '#fff', 'center', ['rgba(0,0,0,.5)', 5]);
   };
   const side = x => cpu ? 0 : x < 640 ? 0 : 1;
   GAME.down = (x, y) => {
     K.audio && K.audio();
-    if (mode === 'menu') { if (x >= BT.cpu.x && x <= BT.cpu.x + BT.cpu.w && y >= BT.cpu.y && y <= BT.cpu.y + BT.cpu.h) startMatch(true); if (x >= BT.two.x && x <= BT.two.x + BT.two.w && y >= BT.two.y && y <= BT.two.y + BT.two.h) startMatch(false); return; }
+    if (mode === 'menu') { BL.forEach((b, i) => { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) setDiff(i); }); if (x >= BT.cpu.x && x <= BT.cpu.x + BT.cpu.w && y >= BT.cpu.y && y <= BT.cpu.y + BT.cpu.h) startMatch(true); if (x >= BT.two.x && x <= BT.two.x + BT.two.w && y >= BT.two.y && y <= BT.two.y + BT.two.h) startMatch(false); return; }
     const s = side(x); hold[s] = 1; push(s);
   };
   GAME.up = (x) => { const s = side(x); hold[s] = 0; release(s); };
-  GAME.move = (x, y) => { if (mode !== 'menu') return; hover = null; for (const [k, b] of Object.entries(BT)) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) hover = k; const c = document.getElementById('cv'); if (c) c.style.cursor = hover ? 'pointer' : 'default'; };
+  GAME.move = (x, y) => { if (mode !== 'menu') return; hover = null; for (const [k, b] of Object.entries(BT)) if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) hover = k; BL.forEach((b, i) => { if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) hover = 'lv' + i; }); const c = document.getElementById('cv'); if (c) c.style.cursor = hover ? 'pointer' : 'default'; };
   GAME.key = (c, d) => {
-    if (mode === 'menu') { if (d && (c === 'Digit1' || c === 'Enter' || c === 'Space')) startMatch(true); if (d && c === 'Digit2') startMatch(false); return; }
+    if (mode === 'menu') { if (d && (c === 'ArrowLeft' || c === 'ArrowRight')) setDiff(clamp(diff + (c === 'ArrowLeft' ? -1 : 1), 0, 2)); if (d && (c === 'Digit1' || c === 'Enter' || c === 'Space')) startMatch(true); if (d && c === 'Digit2') startMatch(false); return; }
     const team = c === 'KeyW' || (cpu && c === 'Space') ? 0 : c === 'ArrowUp' && !cpu ? 1 : c === 'ArrowUp' && cpu ? 0 : -1;
     if (team < 0) return; if (d) push(team); else release(team);
   };
@@ -317,5 +347,5 @@ const GAME = {
       if ((held && Math.random() < .5) || (!held && Math.random() < (near ? .55 : .3))) tap(tm, .24); }
   };
   GAME.pose = () => { posed = true; startMatch(true); wait = 0; banner = null; score = [3, 2]; mod = MODS[1]; P = [mkPlayer(0, 0), mkPlayer(0, 1), mkPlayer(1, 0), mkPlayer(1, 1)]; P[0].x = 980; P[0].y = 470; P[0].a = .5; P[0].arm = .9; P[0].ground = false; P[2].x = 1060; P[2].a = -.4; P[2].arm = .6; P[1].x = 700; P[1].a = .3; P[3].x = 560; P[3].a = -.6; ball = { x: 1090, y: 250, vx: 0, vy: 0, r: 36, m: .35, b: .85, holder: null, cd: 0, spin: .4, last: 0 }; };
-  GAME.test = { B: () => ball, P: () => P, setMode: m => { mode = m; wait = 0; }, step: dt => { for (const p of P) stepPlayer(p, dt); stepBall(dt); }, press: (tm, d) => d ? push(tm) : release(tm), st: () => ({ mode, score, mod: mod && mod.id, ball: ball && { x: Math.round(ball.x), y: Math.round(ball.y), held: !!ball.holder } }), start: startMatch, sim: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { GAME.bot(dt); GAME.update(dt); } } };
+  GAME.test = { B: () => ball, P: () => P, setMode: m => { mode = m; wait = 0; }, step: dt => { for (const p of P) stepPlayer(p, dt); stepBall(dt); }, press: (tm, d) => d ? push(tm) : release(tm), diff: n => { diff = n; }, st: () => ({ mode, score, stats, fire, diff, mod: mod && mod.id, ball: ball && { x: Math.round(ball.x), y: Math.round(ball.y), held: !!ball.holder } }), start: startMatch, sim: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) { GAME.bot(dt); GAME.update(dt); } } };
 })();

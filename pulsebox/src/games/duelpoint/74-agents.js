@@ -15,6 +15,7 @@
     axiom: { suit: '#25303e', plate: '#d9dde3', cloth: '#5aa0ff', skin: '#8a5a3c', wide: 1.05 },
     vanta: { suit: '#1a1522', plate: '#3a2f4a', cloth: '#e25cff', skin: '#c89478', wide: .97 },
     tessel: { suit: '#2b2430', plate: '#ebe2e8', cloth: '#ff9ec7', skin: '#a8705a', wide: .97 },
+    meridian: { suit: '#2a3138', plate: '#e4eaec', cloth: '#3fbf92', skin: '#8e979f', wide: 1.02 },   // a robot: white plating over graphite joints, mint light
   };
   // the agents' materials: fabric with a woven grain, armour plates with panel lines and worn edges, skin, rubber and
   // trim, all lit by the map's reflections. Made once per operative and shared by every copy.
@@ -27,7 +28,10 @@
   }
   function agentMats(id, kit, op) {
     if (AGM[id]) return AGM[id]; const T = agentTex(), env = m => { if (X.env) { m.envMap = X.env; m.envMapIntensity = .7; } return m; };
-    const st = (c, o) => env(new THREE.MeshStandardMaterial(Object.assign({ color: LC(c) }, o)));
+    // on low quality (cheap laptops, phones) the same colours and textures with simple lighting: far less work for every pixel of
+    // a fighter, which counts most in 4v4 and 5v5. The plates keep a little of their shine as a faint self-light
+    const st = (c, o) => X.low ? new THREE.MeshLambertMaterial({ color: LC(c), map: o.map || null, emissive: o.emissive || (o.metalness > .3 ? LC(c).multiplyScalar(.08) : 0), emissiveIntensity: o.emissiveIntensity != null ? o.emissiveIntensity : 1 })
+      : env(new THREE.MeshStandardMaterial(Object.assign({ color: LC(c) }, o)));
     return AGM[id] = { suit: st(kit.suit, { map: T.fab, roughness: .88, metalness: 0 }), plate: st(kit.plate, { map: T.plate, roughness: .42, metalness: .35 }), cloth: st(kit.cloth, { map: T.fab, roughness: .82, metalness: 0 }),
       skin: st(kit.skin, { roughness: .62, metalness: 0 }), trim: st(kit.cloth, { map: T.plate, roughness: .5, metalness: .3 }), dark: st('#15171c', { roughness: .6, metalness: .25 }), acc: st(op.col, { roughness: .35, metalness: .5, emissive: LC(op.col), emissiveIntensity: .12 }),
       metal: st('#9aa3ad', { roughness: .3, metalness: .9 }), glow: new THREE.MeshBasicMaterial({ color: LC(op.col), toneMapped: false, side: THREE.DoubleSide }) };
@@ -111,6 +115,8 @@
         add(cyl(.13, .11, .06, 6), M.plate, -.29 * w, .6, 0, 0, 0, .55); add(cyl(.135, .135, .012, 6, 1, true), M.glow, -.29 * w, .6, 0, 0, 0, .55); }   // one heavy hex plate on the left shoulder
       else if (f.op === 'tessel') { add(rb(.2, .32, .1, .03), M.plate, 0, .37, .2); add(rb(.022, .26, .012, .006), M.glow, 0, .37, .256); add(rb(.16, .02, .012, .006), M.glow, 0, .5, .256);   // a slim projector on the back, a line of light down it
         for (const sx of [-1, 1]) { add(cyl(.014, .014, .1, 8), M.dark, sx * .07, .565, .2); add(new THREE.OctahedronGeometry(.026), M.glow, sx * .07, .635, .2); } }   // and two short pylons tipped with diamonds of light
+      else if (f.op === 'meridian') { add(rb(.24, .3, .13, .04), M.plate, 0, .37, .2); add(new THREE.TorusGeometry(.06, .011, 8, 24), M.glow, 0, .39, .268); add(rb(.07, .012, .012, .005), M.glow, 0, .39, .268);   // a med unit on the back: a ring of light with a pulse line across it
+        for (const sx of [-1, 1]) { add(cyl(.022, .022, .26, 10), M.metal, sx * .1, .37, .27); add(rb(.05, .03, .03, .01), M.dark, sx * .1, .52, .25); } add(rb(.18, .02, .02, .008), M.glow, 0, .22, .268); }   // two coolant rails and a strip of light at its foot
       else if (f.op === 'axiom') { add(rb(.26, .3, .14, .035), M.suit, 0, .37, .2); add(rb(.2, .06, .02, .01), M.glow, 0, .44, .275); add(cyl(.008, .008, .36, 6), M.dark, -.09, .66, .22); add(sph(.018, 8, 6), M.glow, -.09, .845, .22); }
     }
     // coat tails that swing as they run (Vex only)
@@ -214,6 +220,15 @@
       for (const sx of [-1, 1]) { add(cyl(.034, .034, .014, 18), M.plate, sx * .157, .004, .02, 0, 0, Q); add(cyl(.02, .02, .018, 14), M.glow, sx * .158, .004, .02, 0, 0, Q); }
       const dR = .12; for (const [mx, my, rz] of [[1, 1, -1], [-1, 1, 1], [1, -1, 1], [-1, -1, -1]]) add(new THREE.BoxGeometry(dR * Math.SQRT2, .012, .012), M.glow, mx * dR / 2, .07 + my * dR / 2, .215, 0, 0, rz * Math.PI / 4);
       add(new THREE.OctahedronGeometry(.022), M.glow, 0, .07, .215); add(cyl(.011, .014, .06, 8), M.plate, 0, .07, .188, Q, 0, 0);   // the diamond's stem, from the back of the helm
+    } else if (f.op === 'meridian') {   // THE LIFELINE: a robot's head, a rounded white box with a dark screen for a face, two square eyes and a pulse line of light, ear discs and an antenna
+      add(rb(.27, .26, .27, .07), M.plate, 0, .02, .006);
+      add(rb(.21, .12, .02, .03), M.dark, 0, .012, -.128); for (const sx of [-1, 1]) add(rb(.034, .03, .008, .006), M.glow, sx * .048, .03, -.14);
+      for (const [x, y, w] of [[-.06, -.018, .03], [-.02, -.006, .012], [0, -.03, .012], [.022, -.002, .012], [.06, -.018, .03]]) add(rb(w, .006, .006, .002), M.glow, x, y, -.14);   // the pulse line
+      add(rb(.22, .012, .23, .004), M.acc, 0, .152, .006);   // a seam round the crown
+      for (const sx of [-1, 1]) { add(cyl(.05, .05, .028, 18), M.metal, sx * .142, .0, .01, 0, 0, Q); add(cyl(.028, .028, .032, 14), M.glow, sx * .145, .0, .01, 0, 0, Q); }   // ear discs
+      add(cyl(.006, .006, .12, 6), M.metal, .07, .2, .04); add(sph(.017, 10, 8), M.glow, .07, .265, .04);   // the antenna
+      for (let i = 0; i < 3; i++) add(rb(.05, .006, .012, .002), M.dark, 0, -.085 - i * .016, -.128);   // vents under the screen
+      add(cyl(.06, .07, .07, 12), M.metal, 0, -.14, .01);   // the neck joint
     } else if (f.op === 'axiom') {   // THE ENGINEER: a ribbed hard hat with a lamp, a face shield of blue light, ear defenders and a boom mic
       add(turn([[0, .178], [.1, .17], [.152, .112], [.165, .04], [.168, .02], [.206, .006], [.206, -.007], [0, -.007]], 22), M.plate, 0, .018, 0);
       { const prof = [[.163, .03], [.157, .09], [.135, .14], [.1, .175], [.05, .19], [0, .194]], pts = [...prof.map(([r, y]) => [-r, y]), ...prof.slice(0, -1).reverse().map(([r, y]) => [r, y])];   // three ribs over the crown, following its curve; the middle one in his colour
@@ -409,14 +424,14 @@
     if (f.alive && U.deadArms) { U.deadArms = false; U.gk = ''; }   // (back on their feet: the arms take the gun again)
     if ((U.gk !== fk || U.gsk !== fsk) && !U.deadArms) {   // a gun once built for this fighter is kept, outline and all: switching back to it costs nothing
       U.gsk = fsk; while (U.gunHold.children.length) U.gunHold.remove(U.gunHold.children[0]);
-      const GC = U.gunCache || (U.gunCache = new Map()), gkey = fk + '|' + fsk; let gm = GC.get(gkey);
+      const GC = U.gunCache || (U.gunCache = new Map()), gkey = fk + '|' + fsk + (famOn() ? 'F' : ''); let gm = GC.get(gkey);
       if (!gm) { gm = gunModel(fk, { cast: false, flash: true, skin: fsk }); gm.scale.setScalar(GUN3P); gm.userData.cachedGun = true; gunRear(gm); GC.set(gkey, gm); if (GC.size > 6) GC.delete(GC.keys().next().value); }
       else { GC.delete(gkey); GC.set(gkey, gm); gm.traverse(o => { if (o.userData.isOL) o.visible = !!U.olOn; }); }
       U.gunHold.add(gm); U.gk = fk; U.flash = gm.userData.flash; U.pose(gm.userData); }
     // and the guns in its other slots are built ahead, one gun a frame across the whole field, so a swap or a buy never builds one mid-fight
     if (agentWarmT !== X.t && f.guns) for (const sl of [1, 2, 3]) { const k = f.guns[sl]; if (!k || !GUNS[k]) continue; const sk2 = skinFor(f, k) || '', GC = U.gunCache || (U.gunCache = new Map());
-      if (GC.has(k + '|' + sk2)) continue; agentWarmT = X.t; const g2 = gunModel(k, { cast: false, flash: true, skin: sk2 }); g2.scale.setScalar(GUN3P); g2.userData.cachedGun = true; gunRear(g2);
-      g2.traverse(o => { if (o.isMesh && o.geometry && !(o.material && o.material.transparent)) olNormals(o.geometry); }); GC.set(k + '|' + sk2, g2); if (GC.size > 6) GC.delete(GC.keys().next().value); break; }
+      if (GC.has(k + '|' + sk2 + (famOn() ? 'F' : ''))) continue; agentWarmT = X.t; const g2 = gunModel(k, { cast: false, flash: true, skin: sk2 }); g2.scale.setScalar(GUN3P); g2.userData.cachedGun = true; gunRear(g2);
+      g2.traverse(o => { if (o.isMesh && o.geometry && !(o.material && o.material.transparent)) olNormals(o.geometry); }); GC.set(k + '|' + sk2 + (famOn() ? 'F' : ''), g2); if (GC.size > 6) GC.delete(GC.keys().next().value); break; }
     A.visible = !M || duelOk(viewer(), f); A.position.set(ipos(f, 'x'), ipos(f, 'y'), ipos(f, 'z')); A.rotation.y = f.yaw;   // (a Duel Field hides those in it from everyone else, and everyone else from them)
     { const P = M ? me() : null, foeSide = !!P && f.team !== P.team, op = f.cloak > 0 && f.alive ? (foeSide ? .07 : .35) : 1; U.cop = lp(U.cop == null ? 1 : U.cop, op, Math.min(1, dt * 10));
       // the fade goes on this fighter's own copies of its materials (everyone playing the same operative shares the

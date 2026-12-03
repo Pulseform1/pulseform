@@ -94,7 +94,7 @@
     const S = UI.sel; if (!S || S.locked) return; const taken = selTaken(S), keys = Object.keys(OPS).filter(k => !taken.includes(k)), i = keys.indexOf(S.op);
     if (c === 'ArrowRight' || c === 'ArrowDown') S.op = keys[(i + 1) % keys.length];
     else if (c === 'ArrowLeft' || c === 'ArrowUp') S.op = keys[(i - 1 + keys.length) % keys.length];
-    else if (/^Digit[0-9]$/.test(c)) { const k = Object.keys(OPS)[(+c.slice(5) + 9) % 10];   // (0 is the tenth)
+    else if (/^Digit[0-9]$/.test(c) || c === 'Minus') { const k = Object.keys(OPS)[c === 'Minus' ? 10 : (+c.slice(5) + 9) % 10];   // (0 is the tenth, - the eleventh)
       if (k && !taken.includes(k)) S.op = k; }
     else if (c === 'Enter' || c === 'Space') lockIn();
     else if (c === 'Escape' && !S.online) { UI.sel = null; if (UI.returnTo === 'party') { UI.returnTo = null; screen = 'party'; } else { screen = 'menu'; UI.panel = 'home'; } }
@@ -138,7 +138,7 @@
     else btn(g, V.x1 - 130 * u, V.y0 + 9 * u, 110 * u, 36 * u, 'BACK', () => selectKey('Escape'), { px: 13 * u });
     // the operative: name, role, story, and what Q, E and the ultimate (X) do
     { const pop = smooth(cl((now - (S.pickT || S.t0)) / 260, 0, 1)), cx = x0 + 20 * u, cy = V.y0 + 150 * u; g.save(); g.globalAlpha = .4 + .6 * pop;
-      tx(g, O.role.toUpperCase(), cx, cy - 40 * u, 13 * u, O.col, 'left', 900); tx(g, O.n, cx - 4 * u, cy + 8 * u, 74 * u, BONE, 'left', 900);
+      tx(g, O.role.toUpperCase(), cx, cy - 40 * u, 13 * u, O.col, 'left', 900); tx(g, O.n, cx - 4 * u, cy + 8 * u, (O.n.length > 10 ? 50 : 74) * u, BONE, 'left', 900);
       let y = para(g, O.bio || '', cx, cy + 56 * u, 320 * u, 14 * u, '#c9cfd8') + 18 * u;
       for (const [key, a] of [['C', O.c], ['Q', O.q], ['E', O.e], ['X', O.x]]) { rr(g, cx, y - 17 * u, 34 * u, 34 * u, 6, 'rgba(12,16,22,.85)', O.col, 2); abIcon(g, ABICON[S.op + key.toLowerCase()] || 'orb', cx + 17 * u, y, 10 * u, BONE, O.col); rr(g, cx + 22 * u, y + 8 * u, 14 * u, 13 * u, 3, O.col); tx(g, key, cx + 29 * u, y + 14.5 * u, 9.5 * u, INK, 'center', 900);
         tx(g, a.n.toUpperCase(), cx + 46 * u, y - 4 * u, 15 * u, BONE, 'left', 900); y = para(g, a.d, cx + 46 * u, y + 14 * u, 290 * u, 12 * u, '#b9c0cc') + 12 * u; }
@@ -151,8 +151,8 @@
       const o = OPS[k], x = rx0 + i * (tw + 8 * u), on = S.op === k, gone = taken.includes(k), hot = !S.locked && !gone && zone(x, ry, tw, th, () => { if (S.op !== k) { S.op = k; S.pickT = performance.now(); click(); } });
       const lift = on ? 6 * u : hot ? 3 * u : 0;
       if (on) { g.save(); g.shadowColor = o.col; g.shadowBlur = 18 * u; g.fillStyle = o.col; g.fillRect(x + 4, ry - lift + 4, tw - 8, th - 8); g.restore(); }
-      portraitTile(g, k, x, ry - lift, tw, th, { on, hot, r: 6, dead: gone }); tx(g, gone ? 'TAKEN' : o.n, x + tw / 2, ry - lift + th + 12 * u, 10 * u, on ? o.col : DIM, 'center', 800);
-      if (!touch && i < 10) tx(g, String((i + 1) % 10), x + 9 * u, ry - lift + 11 * u, 9 * u, DIM, 'center', 800);
+      portraitTile(g, k, x, ry - lift, tw, th, { on, hot, r: 6, dead: gone }); tx(g, gone ? 'TAKEN' : o.short || o.n, x + tw / 2, ry - lift + th + 12 * u, 10 * u, on ? o.col : DIM, 'center', 800);
+      if (!touch && i < 11) tx(g, i === 10 ? '-' : String((i + 1) % 10), x + 9 * u, ry - lift + 11 * u, 9 * u, DIM, 'center', 800);
     });
     // lock in
     { const bw = 220 * u, bh = 60 * u, bx = V.x1 - bw - 40 * u, by = ry - bh - 24 * u, locked = !!S.locked;   // above the roster, clear of the corner

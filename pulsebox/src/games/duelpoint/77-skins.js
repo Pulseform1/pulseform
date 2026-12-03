@@ -156,6 +156,9 @@
     const L = LINES[line], T = skinTex(line), env = (m, ei) => { if (X && X.env) { m.envMap = X.env; m.envMapIntensity = ei; } return m; }, tier = RARITY[L.r].tier, lc = c => new THREE.Color(c).convertSRGBToLinear();
     const M2 = Object.assign({}, base);
     const phys = o => env(new THREE.MeshPhysicalMaterial(o), .9), std = (o, ei = .7) => env(new THREE.MeshStandardMaterial(o), ei);
+    // a line in the new style (77-forms2, 77-forms3) brings its own materials, made once and shared by every gun: nothing
+    // below may touch them (the sRGB step at the end would darken a shared one again for every gun built)
+    if (FORMS[line] && FORMS[line].pal) { FORMS[line].pal(M2, base, k); return SKMAT[key] = M2; }
     M2.acc = std({ color: lc(L.alt), roughness: .4, metalness: .45 }, .8);   // accents take the line's second colour unless the line says otherwise below
     if (line === 'dune') M2.fin = std({ map: T.map, roughness: .78, metalness: .05 }, .4);
     else if (line === 'nightshift') M2.fin = std({ map: T.map, roughness: .86, metalness: .05 }, .3);
@@ -191,7 +194,7 @@
   }
   // a line's parts, sized from the gun: bb is the gun's box, len its barrel, ax the barrel's axis height
   function skinKit(G, k, line, m, len, bore, A, parts) {
-    const L = LINES[line], tier = RARITY[L.r].tier, gl = !!L.gk; if (k === 'knife') { if (gl) knifeGlow(G, line); return; } if (tier < 1) return;
+    const L = LINES[line], tier = RARITY[L.r].tier, gl = !!L.gk; if (k === 'knife') { if (gl && !(FORMS[line] && FORMS[line].v2)) knifeGlow(G, line); return; }   // (a new-style line's knife is its own) if (tier < 1) return;
     const form = formKit(G, k, line, m, A, parts || {}, len, bore);   // a top line builds its own body (77-forms); the painted kit below stays off
     G.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(G), top = bb.max.y, ax = bore ? bore.y : .025, tip = bore ? bore.z : -len, lc = c => new THREE.Color(c).convertSRGBToLinear();
     // the gun's own surface under a point along it (so parts sit on the barrel, not up at the height of the sight)
@@ -216,7 +219,7 @@
         for (const sx of [-1, 1]) { const xs = sideX(y, zq, sx); if (xs != null) add(new THREE.BoxGeometry(.0026, hgt, len), m.acc, sx * (xs + .0013), y, zq); } }
       if (tier >= 2 && !form) { const zq = along(.3 + pk(3, 21) * .05), y = ax - .007 - pk(2, 23) * .003; for (const sx of [-1, 1]) { const xs = sideX(y, zq, sx); if (xs != null) add(new THREE.BoxGeometry(.002, .005, L0 * (.22 + pk(3, 25) * .05)), m.glow, sx * (xs + .001), y, zq); }
         const cl2 = .016 + pk(3, 27) * .007; add(new THREE.CylinderGeometry(rM + .0025, rM + .0025, cl2, 16, 1, true), m.acc, 0, ax, tip + cl2 / 2 + .0005, Math.PI / 2); }   // a collar flush with the muzzle
-      if (tier >= 3 && !(gl && L.gk.pts)) { const id = L.fx && L.fx.idle;
+      if (tier >= 3 && !(gl && L.gk.pts) && !(FORMS[line] && FORMS[line].v2)) { const id = L.fx && L.fx.idle;   // (a line with a body of its own brings its own life; the old drifting particles stay off it)
         if (id === 'embers') for (let i = 0; i < 8; i++) { const z0 = along(.5 + R() * .4); live(add(new THREE.PlaneGeometry(.006, .006), glowM(i % 2 ? '#ffd27a' : L.alt), 0, topAt(z0), z0), (o, t, dt) => { const u = o.userData; u.k = (u.k == null ? R() : u.k) + dt * .6; if (u.k > 1) { u.k = 0; u.x = (R() - .5) * .02; } o.position.y = topAt(z0) + u.k * .07; o.position.x = (u.x || 0) + Math.sin(u.k * 9) * .004; o.material.opacity = 1 - u.k; }); }
         else if (id === 'motes') for (let i = 0; i < 6; i++) live(add(new THREE.PlaneGeometry(.005, .005), glowM(i % 2 ? '#ffffff' : L.alt), 0, 0, 0), (o, t) => { const a = t * 1.2 + i * TAU / 6; o.position.set(Math.cos(a) * .045, ax + Math.sin(a * 1.3) * .03, along(.55) + Math.sin(a) * .05); });
         else if (id === 'arcs') for (let i = 0; i < 2; i++) { const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(18), 3)); const ln = new THREE.Line(g2, new THREE.LineBasicMaterial({ color: lc(L.alt), transparent: true, opacity: .9 })); K2.add(ln); ln.userData.live = true;
@@ -268,7 +271,8 @@
   const KNIFE_SHAPE = { dune: 'kukri', nightshift: 'tanto', tidewater: 'kukri', circuit: 'tanto', glacier: 'crystal', aurum: 'ornate', inferno: 'cleaver', storm: 'coil', voidline: 'energy', solaris: 'energy', starforge: 'cleaver', riftborn: 'energy', glyphbound: 'ornate', permafrost: 'crystal', holoform: 'energy' };
   for (const [k, L] of Object.entries(LINES)) if (L.pat && !KNIFE_SHAPE[k]) KNIFE_SHAPE[k] = ['tanto', 'kukri', 'cleaver', 'coil', 'energy', 'energy'][RARITY[L.r].tier];
   // call every moving part's anim under a gun (first person or a rival's)
-  function animKit(G, dt) { if (!G) return; let A = G.userData.kitAnims; if (!A) { A = G.userData.kitAnims = []; G.traverse(o => { if (o.userData.anim) A.push(o); }); } const t = X.t; for (const o of A) o.userData.anim(o, t, dt); }
+  const ST_REST = { draw: 1, reload: -1, seat: 0 };
+  function animKit(G, dt) { if (!G) return; let A = G.userData.kitAnims; if (!A) { A = G.userData.kitAnims = []; G.traverse(o => { if (o.userData.anim) A.push(o); }); } const t = X.t, st = G.userData.st || ST_REST; for (const o of A) o.userData.anim(o, t, dt, st); if (G.userData.choreo) choreoTick(G, st, dt); }
 
   /* ---------- kill effects: what a Legendary or Mythic (and the Epics) does to the rival it finishes ---------- */
   function buildKillFx() {

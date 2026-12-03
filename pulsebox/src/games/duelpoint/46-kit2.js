@@ -20,6 +20,7 @@
   function kitAim2(f, key, d, S, alt) {
     const e = eyeY(f), lob = (sp, up) => ({ x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 });
     if (key.startsWith('tessel')) return tesselAim(f, key, d, S, alt);   // (47: Tessel)
+    if (key.startsWith('meridian')) return meridianAim(f, key, d, S, alt);   // (49: Prime Meridian)
     if (key === 'vexc') return lob(alt ? 8 : 15, alt ? 2 : 3);
     if (key === 'talonc') return lob(alt ? 11 : 19, 2);
     if (key === 'axiomc') return lob(alt ? 8 : 14, 3);
@@ -163,14 +164,16 @@
       if (!f.alive || !o || !o.alive || o.gone || f.gone || o.duel !== D || M.phase !== 'live') { f.duel = null; if (o && o.duel === D) o.duel = null; emit('duelEnd', D, f.alive ? f : o && o.alive ? o : null); continue; }
       if (!f.net) { const dx = f.x - D.x, dz = f.z - D.z, L = Math.hypot(dx, dz), R2 = D.r - RAD; if (L > R2) { const k = R2 / L, nx = D.x + dx * k, nz = D.z + dz * k; if (!blocked(nx, nz, f.y)) { f.x = nx; f.z = nz; } f.vx *= .3; f.vz *= .3; } } }
     stepTessel(dt);   // (47: Lightlines, Lull, Glasshouse)
+    stepMeridian(dt);   // (49: packs, links, repair beams, failsafes)
   }
   // where a lobbed thing lands
   function lobLand(B) {
     const K2 = M.kit, x = B.x, z = B.z, y = hAt(x, z);
     if (B.k.startsWith('tessel')) { tesselLand(B, x, z); return; }   // (47: Bloom and Lull)
-    if (B.k === 'vexc') { const G2 = { x, y: Math.max(y, B.y), z, t: 3.5, by: B.by }; K2.glooms.push(G2); emit('gloomPop', G2);
-      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.z - z); if (d > 6 || los(x, G2.y + .4, z, v.x, eyeY(v), v.z, false) < Math.hypot(d, eyeY(v) - G2.y - .4) - .4) continue; v.murk = 3.5; if (v === me()) say('GLOOM', OPS.vex.col); } }
+    if (B.k === 'meridianc') { meridianLand(B, x, z); return; }   // (49: a Mend Pack)
+    if (B.k === 'vexc') { const G2 = { x, y: Math.max(y, B.y), z, t: 4.5, by: B.by }; K2.glooms.push(G2); emit('gloomPop', G2);
+      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.z - z); if (d > 7 || los(x, G2.y + .4, z, v.x, eyeY(v), v.z, false) < Math.hypot(d, eyeY(v) - G2.y - .4) - .4) continue; v.murk = 4.5; if (v === me()) say('GLOOM', OPS.vex.col); } }
     if (B.k === 'talonc') { emit('shockPop', { x, y: B.y, z, by: B.by });
-      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.y + .9 - B.y, v.z - z); if (d > 3.5 || los(x, B.y + .2, z, v.x, v.y + .9, v.z, false) < d - .5) continue; applyDamage(v, Math.round(45 * cl(1.25 - d / 3.5, .3, 1)), B.by, false, 'shockbolt'); } }
+      for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.y + .9 - B.y, v.z - z); if (d > 3.5 || los(x, B.y + .2, z, v.x, v.y + .9, v.z, false) < d - .5) continue; applyDamage(v, Math.round(36 * cl(1.25 - d / 3.5, .3, 1)), B.by, false, 'shockbolt'); } }
     if (B.k === 'axiomc') placeCan(B, x, y, z);   // (48: it waits where it lands)
   }

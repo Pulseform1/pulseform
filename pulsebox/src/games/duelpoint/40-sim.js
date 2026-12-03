@@ -107,7 +107,7 @@
     // running is loud: a footstep every stride, which bots hear and the other player's speakers play
     if (f.ground && v > 3.6 && f.crouch < .5 && !(f.cloak > 0)) { f.footT -= dt; if (f.footT <= 0) { f.footT = f.sprinting ? .29 : .36; f.step = f.sprinting ? .7 : .5; emit('step', f); } }
     if (f.step > 0) f.step -= dt;
-    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 20 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
+    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 15 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
   }
@@ -276,7 +276,8 @@
     if (by && by !== v && !duelOk(v, by)) return;   // in a Duel Field, only the other one in it can hurt you
     if (v.ward > 0 && by && by !== v && dmg > 0) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
-    if (v.guard > 0) dmg *= .5;   // Bulwark
+    if (v.guard > 0) dmg *= .65;   // Bulwark
+    dmg *= linkCut(v);   // Prime Meridian's Link (49)
     // tagged: a bullet (or the knife) that lands slows you for a moment, harder from the heavy hitters, so running out into
     // fire is punished and the one holding the angle gets the next shot
     { const TG = GUNS[wk]; if (TG) { v.tagT = .32; v.tagK = Math.min(v.tagT > 0 && v.tagK ? v.tagK : 1, TAGK[TG.cat] || .6); } }
@@ -284,6 +285,7 @@
     if (v === me()) { M.hurt = 1; M.hurtDir = Math.atan2(by.x - v.x, by.z - v.z); }
     if (v.bot) v.bot.hitBy = { x: by.x, z: by.z, t: M.time };
     emit('hurt', v, by, dmg, head, leg);
+    if (v.hp <= 0 && failsafe(v)) return;   // Prime Meridian's Failsafe: up again at 60 (49)
     if (v.hp <= 0) { v.hp = 0; die(v, by, head, wk); }
   }
   on('hurt', (v, by, dmg, head, leg) => { if (!M || !v || !by || v === by) return; const L = M.dlog || (M.dlog = {}), r = L[by.key + '>' + v.key] || (L[by.key + '>' + v.key] = { d: 0, n: 0, h: 0, l: 0 }); r.d += Math.min(dmg, 150); r.n++; if (head) r.h++; else if (leg) r.l++; });
@@ -304,7 +306,7 @@
   on('planted', f => { if (f && f.stat) f.stat.pl = (f.stat.pl || 0) + 1; }); on('defused', f => { if (f && f.stat) f.stat.df = (f.stat.df || 0) + 1; });
   // Nova lives on momentum: every kill fills one Surge slot back up (to the most she can carry). Run on the killer's own
   // device: offline that is where the kill happens; online the kill is worked out on the victim's and this runs when word arrives
-  function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < OPS.nova.q.max) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
+  function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < 1) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
   function die(v, by, head, wk) {
     if (!v.alive) return;
     v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
@@ -338,7 +340,7 @@
     if (a.flash > .5 || !duelOk(a, b)) return false; const ea = eyeY(a), d = Math.hypot(b.x - a.x, b.z - a.z);
     if (a.murk > 0 && d > 5) return false;   // Gloom: nothing past 5 m
     if (b.phase > 0 && !(b.kick > 0)) return false;   // Phase: unseen even up close
-    if (b.cloak > 0 && d > 5 && !(b.kick > 0)) return false;   // Shroud
+    if (b.cloak > 0 && d > 7 && !(b.kick > 0)) return false;   // Shroud
     if (M.storm > .05 && d > lp(200, STORM_SIGHT, M.storm)) return false;   // a sandstorm: nobody sees far
     for (const hy of [eyeY(b) - .05, b.y + .9]) { const L = Math.hypot(d, hy - ea); if (los(a.x, ea, a.z, b.x, hy, b.z) >= L - .25) return true; }
     return false;
@@ -349,7 +351,7 @@
      world); a left click uses it, a right click uses its other way (a short lob, a wall turned the other way, a flash bent
      right); the key again, a gun key or a reload puts it away. A few are used the moment the key is pressed (a dash, a heal,
      a burst of speed). Bots and the other players' devices use them straight away. */
-  const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae']);
+  const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
   const tetherBack = (f, k) => k === 'c' && ((f.op === 'wraith' && !!f.tether) || (f.op === 'iris' && !!irisEye(f)));
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
@@ -399,7 +401,7 @@
     const key = f.op + k;
     if (key === 'vexq' && !f.net) f.dash = { t: .17, dx: d.dx, dz: d.dz };
     if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
-    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 2.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
+    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 3.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
     if (key === 'irise') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
     if (key === 'bastionq') placeRampart(f, d);   // (48: it has health now, and Bastion can reinforce it)
     if (key === 'bastione') f.heal = { t: 3 };
@@ -456,9 +458,10 @@
   }
   function popFlare(fl) {
     for (const f of M.fs) {
-      if (!f.alive || f.net) continue; const ex = f.x, ey = eyeY(f), ez = f.z, dx = fl.x - ex, dy = fl.y - ey, dz = fl.z - ez, L = Math.hypot(dx, dy, dz) || .01;
+      if (!f.alive || f.net || (f === fl.by && f.bot)) continue;   // (a bot turns away from its own flash, as a player would)
+      const ex = f.x, ey = eyeY(f), ez = f.z, dx = fl.x - ex, dy = fl.y - ey, dz = fl.z - ez, L = Math.hypot(dx, dy, dz) || .01;
       if (L > 26 || los(ex, ey, ez, fl.x, fl.y, fl.z) < L - .3) continue;
-      const v = viewDir(f.yaw, f.pitch), dot = (v[0] * dx + v[1] * dy + v[2] * dz) / L; f.flash = Math.max(f.flash, dot > .5 ? 2.4 : dot > 0 ? 1.2 : .35);
+      const v = viewDir(f.yaw, f.pitch), dot = (v[0] * dx + v[1] * dy + v[2] * dz) / L; f.flash = Math.max(f.flash, dot > .5 ? 2.9 : dot > 0 ? 1.45 : .4); if (fl.by && fl.by.op === 'iris' && dot > 0 && fl.by.team !== f.team) f.exposed = Math.max(f.exposed || 0, 2);
     }
     emit('flarePop', fl);
   }
@@ -645,7 +648,7 @@
       f.spent = {}; f.throwT = 0;   // your loadout, fresh every round
       Object.assign(f, { x: p[0], z: p[1], y: 0, vx: 0, vy: 0, vz: 0, hp: 100, alive: true, ground: true, crouch: 0, flash: 0, reveal: 0, heal: null, dash: null, surge: 0, cloak: 0, daze: 0, snare: 0, plant: 0, defuse: 0, scoped: 0, reloadT: 0, fireT: 0, spray: 0, burst: null, swing: null, autoReload: 0, ready: false, spent: {}, pitch: 0 });
       f.ab.e = OPS[f.op].e.max || 1; if (n === 1 || n === HALF() + 1 || ot === 1) { f.ab.q = 0; f.ab.c = 0; } if (n === 1) f.ult = 0;
-      Object.assign(f, { rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0 });
+      Object.assign(f, { rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
       Object.assign(f, { guard: 0, od: 0, phase: 0, lock: 0, chan: null, volley: null, orbT: 0 });
       for (const s of [1, 2]) if (f.guns[s]) giveAmmo(f, f.guns[s]); f.slot = f.guns[1] ? 1 : 2;
       f.yaw = spawnYaw(f, side); f.padT = f.tpCD = f.padCD = 0; if (f.gone) f.alive = false;

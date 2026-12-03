@@ -79,17 +79,18 @@
       case 'kd': { const s2 = typeof m.id === 'string' && M.kit && (M.kit.sentries.find(q => q.id === m.id) || M.kit.beacons.find(q => q.id === m.id)), d = +m.d; if (s2 && d > 0 && d <= 300) hurtSentry(s2, d, true); break; }   // someone shot a sentry or a Ward Beacon
       case 'tt': { const D = typeof m.id === 'string' && M.kit && M.kit.devs.find(q => q.id === m.id); if (D && D.by === F && F.alive && M.phase === 'live' && devReach(D, F) < TRIG.r + 6) fireDev(D, true); break; }   // Tessel fired one of her devices (hers, live, and near enough)
       case 'kb': if (typeof m.id === 'string') kitBreak(m.id.slice(0, 64), true); break;   // someone shot out a dormant device or a trap
-      case 'pk': { const k = m.k === 'q' || m.k === 'e' ? m.k : null, K2 = M.kit, D = k && typeof m.id === 'string' && K2 && [...K2.sentries, ...K2.wires, ...K2.snares].find(q => q.id === m.id); if (D && D.by === F) pickUp(F, k, D, true); break; }   // a device picked back up
+      case 'pk': { const k = m.k === 'q' || m.k === 'e' ? m.k : null, K2 = M.kit, D = k && typeof m.id === 'string' && K2 && [...K2.sentries, ...K2.wires, ...K2.snares].find(q => q.id === m.id); if (D && D.by === F) { pickUp(F, k, D, true); break; }
+        const L = !k && M.loot && M.loot.find(q => q.id === String(m.id)); if (L) takeLoot(F, L, true); break; }   // a device picked back up, or (no q/e) a gun picked up off the floor: both travel as 'pk'
       case 'rf': { const w = typeof m.id === 'string' && M.walls.find(q => q.id === m.id); if (w && w.by === F) reinforce(w, true); break; }   // a Rampart reinforced
       case 'wd': { const w = typeof m.id === 'string' && M.walls.find(q => q.id === m.id), d = +m.d; if (w && d > 0 && d <= 300) hurtWall(w, d, true); break; }   // someone shot a Rampart
       case 'nd': F.smokes = Math.max(0, (F.smokes || 0) - 1); F.throwT = .6; addNade({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz }); emit('throw', F); break;
       case 'pl': if (!M.planted) plantAt(m.x, m.z, F); break;
       case 'df': defuseDone(F); break;
       case 'dh': if (M.planted) M.planted.half = true; break;   // a defuse got halfway
+      case 'mp': { const P = typeof m.id === 'string' && M.kit && M.kit.packs && M.kit.packs.find(q => q.id === m.id); if (P) takePack(P, F, true); break; }   // a Mend Pack taken (by the sender's fighter)
       case 'pg': if (F.team === me().team) ping(F, true, { x: +m.x, y: +m.y, z: +m.z }); break;   // a teammate's ping
       case 'rdy': F.ready = true; break;
       case 'dp': if (GUNS[m.k]) addLoot({ id: String(m.id), k: m.k, x: +m.x, z: +m.z, m: m.m | 0, r: m.r | 0, by: F.key, fo: m.fo ? String(m.fo) : '', sk: typeof m.sk === 'string' && skinOfId(m.sk) ? m.sk : '' }); break;   // a gun put on the floor
-      case 'pk': { const d = M.loot && M.loot.find(q => q.id === String(m.id)); if (d) takeLoot(F, d, true); break; }   // and picked up
       case 'cc': {   // the charge changed hands. Two people grabbing it at once: the lower key keeps it, the same on every device
         const nk = String(m.k || ''), c = M.charge, mine = c && c.k && M.byKey[c.k] && !M.byKey[c.k].net && M.time - c.at < 1;
         if (nk && mine && c.k !== nk && c.k < nk) break;

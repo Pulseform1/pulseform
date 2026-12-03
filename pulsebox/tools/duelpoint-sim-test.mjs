@@ -394,7 +394,7 @@ function kitChecks() {
   T.setInput(() => I);
   [M, P, F] = setup('ember'); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = -.12; T.ability(P, 'q'); let landed = 0; for (let i = 0; i < 120 && !M.kit.fires.length; i++) { T.tick(DT); landed += DT; }
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
-  ok(fire && hp0 - F.hp >= 28 && hp0 - F.hp <= 32, 'Ember Ignite: the pool burns for 30 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
+  ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
   ok(M.smokes.length === 3 && M.smokes.every(q => q.heat) && !T.canSee(P, F), 'Ember Heat Haze: three clouds in a line that block sight', `${M.smokes.length} clouds`);
   [M, P, F] = setup('axiom'); Object.assign(F, { x: 52, z: 3 }); T.ability(P, 'q'); run(3);
@@ -514,7 +514,7 @@ function kit2Checks() {
   section('abilities: C Q E X, readied then used; every C; Vanta');
   let I = idle(); T.setInput(() => I);
   const ops = Object.keys(T.OPS);
-  ok(ops.length === 10 && ops.every(k => T.OPS[k].c && T.OPS[k].c.cost > 0 && T.OPS[k].c.max >= 1 && T.OPS[k].q && T.OPS[k].e && T.OPS[k].x), 'ten agents, each with C, Q, E and X', ops.join(' '));
+  ok(ops.length === 11 && ops.every(k => T.OPS[k].c && T.OPS[k].c.cost > 0 && T.OPS[k].c.max >= 1 && T.OPS[k].q && T.OPS[k].e && T.OPS[k].x), 'eleven agents, each with C, Q, E and X', ops.join(' '));
   const setup = (op, size = 1) => { T.seed(11); T.startMatch({ mode: 'bot', diff: 0, map: 0, size }); T.skipLoad(); const M = T.M, P = T.me(); P.op = op; M.phase = 'live'; M.t = 80; for (const f of M.fs) if (f !== P) { f.bot.dummy = true; } P.ab = { c: 2, q: 2, e: 1 }; P.ult = 9; Object.assign(P, { x: 40, z: 3, y: T.hAt(40, 3), yaw: -Math.PI / 2, pitch: -.03, vx: 0, vz: 0 }); return [M, P, T.foe()]; };
   const pin = (F, x, z) => Object.assign(F, { x, z, y: T.hAt(x, z), vx: 0, vz: 0, px: x, pz: z });
   const runPinned = (s, F, x, z) => { for (let i = 0; i < Math.round(s * 60); i++) { if (F) pin(F, x, z); T.tick(DT); } };
@@ -574,7 +574,7 @@ function kit2Checks() {
     Object.assign(P, { x: P.duel.x + P.duel.r + 5 }); T.tick(DT); ok(Math.hypot(P.x - P.duel.x, P.z - P.duel.z) <= P.duel.r + .01, 'and neither gets out'); T.applyDamage(tgt, 200, P, true, 'pip'); T.tick(DT);
     ok(!P.duel && !tgt.alive, 'one falls: the dome is gone'); }
   // Tessel: Lightline, Lull, Bloom, Glasshouse
-  { const O = T.OPS.tessel; ok(O && O.c.cost === 150 && O.c.max === 2 && O.q.cost === 200 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 7 && O.col !== '#ff4655', 'Tessel: Bloom 150 (two), Lull 200 (two), Lightline back 40 s after use, Glasshouse 7 points'); }
+  { const O = T.OPS.tessel; ok(O && O.c.cost === 100 && O.c.max === 2 && O.q.cost === 200 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 5 && O.col !== '#ff4655', 'Tessel: Bloom 100 (two), Lull 200 (two), Lightline back 40 s after use, Glasshouse 5 points'); }
   [M, P, F] = setup('tessel'); pin(F, 56, 3);
   { const seen0 = T.canSee(P, F) && T.canSee(F, P); ok(T.ability(P, 'e', true), 'Lightline: the other click sets it across your view'); const D0 = M.kit.devs[0]; runPinned(.5, F, 56, 3);
     ok(D0 && D0.k === 'e' && !M.kit.lines.length && T.canSee(P, F), 'it waits, dormant: no curtain yet, and nothing blocked');
@@ -847,6 +847,35 @@ function lockChecks() {
     const keys = ['axiomq', 'axiome', 'axiomc', 'bastionq', 'bastionc', 'talone', 'tesselq', 'tessele'];
     ok(!err && keys.every(k => used[k] > 0), 'bot matches with Axiom, Bastion, Talon and Tessel run without errors, and use the rebuilt tools', keys.map(k => `${k} ${used[k] || 0}`).join(', ')); }
 }
+// Prime Meridian: the pack heals who walks over it, Link cuts damage, the beam heals, Second Wind brings a teammate back
+// (or arms the Failsafe), and bot matches with her in them run clean
+function meridianChecks() {
+  section('Prime Meridian');
+  let I = idle(); T.setInput(() => I);
+  const aimAt = (f, p) => { const o = [f.x, T.eyeY(f), f.z], dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); f.yaw = Math.atan2(-dx, -dz); f.pitch = Math.asin(dy / L); };
+  const setup = size => { T.seed(5); T.startMatch({ mode: 'bot', diff: 0, map: 0, size }); T.skipLoad(); const M = T.M, P = T.me(); P.op = 'meridian'; M.phase = 'live'; M.t = 80; for (const f of M.fs) if (f !== P) f.bot.dummy = true;
+    P.ab = { c: 2, q: 1, e: 1 }; P.ult = 9; const mate = M.fs.find(f => f !== P && f.team === P.team), foe = M.fs.find(f => f.team !== P.team);
+    Object.assign(P, { x: 40, z: 3, y: T.hAt(40, 3), vx: 0, vz: 0 }); if (mate) Object.assign(mate, { x: 46, z: 3, y: T.hAt(46, 3), vx: 0, vz: 0 }); return [M, P, mate, foe]; };
+  let [M, P, mate, foe] = setup(2);
+  mate.hp = 50; M.kit.lobs.push({ k: 'meridianc', x: mate.x, y: mate.y + .4, z: mate.z, vx: 0, vy: -1, vz: 0, t: 0, by: P, bounce: 0, id: 'tp' }); run(1.2);
+  ok(mate.hp === 80 && M.kit.packs.length === 0, 'Mend Pack: a teammate who walks over it is healed 30, and it is gone', `hp ${mate.hp}, packs ${M.kit.packs.length}`);
+  aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); const okQ = T.ability(P, 'q'); mate.hp = 100; mate.sh = 0; T.applyDamage(mate, 50, foe, false, 'vesper');
+  ok(okQ && mate.linkT > 0 && mate.hp === 70, 'Link: the teammate aimed at takes 40% less damage', `hp ${mate.hp}, link ${mate.linkT && mate.linkT.toFixed(1)}`);
+  mate.hp = 40; P.ab.e = 1; aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); T.ability(P, 'e'); run(6.2);
+  ok(mate.hp >= 98, 'Repair Beam: 60 health over 6 s', `hp ${mate.hp.toFixed(0)}`);
+  mate.hp = 100; mate.sh = 0; mate.linkT = 0; T.applyDamage(mate, 300, foe, true, 'vesper'); const down = !mate.alive; T.ability(P, 'x');
+  ok(down && mate.alive && mate.hp === 60 && P.ult === 0, 'Second Wind: a fallen teammate is back where they fell, with 60 health', `down ${down}, alive ${mate.alive}, hp ${mate.hp}`);
+  [M, P, mate, foe] = setup(1); T.ability(P, 'q'); P.sh = 0; T.applyDamage(P, 50, foe, false, 'vesper');
+  ok(P.linkT > 0 && P.hp === 65, 'alone, Link links her (30% less)', `hp ${P.hp}`);
+  P.hp = 100; T.ability(P, 'x'); T.applyDamage(P, 300, foe, true, 'vesper');
+  ok(P.alive && P.hp === 60 && !(P.fsafe > 0), 'alone, Second Wind arms a Failsafe: the hit that would down her leaves her at 60', `alive ${P.alive}, hp ${P.hp}`);
+  T.applyDamage(P, 300, foe, true, 'vesper'); ok(!P.alive, 'the Failsafe works once');
+  // bots with her: matches finish, and she uses all four
+  const used = {}; T.on('ability', (f, k) => { if (f.op === 'meridian') used[k] = (used[k] || 0) + 1; }); let err = 0, done = 0;
+  for (let n = 0; n < 6; n++) { try { T.seed(n * 313 + 9); T.startMatch({ mode: 'demo', map: n % T.MAPS.length, size: 2 }); const M2 = T.M; M2.fs.forEach((f, i) => { if (i % 2 === 0) f.op = 'meridian'; if (f.bot) f.bot.diff = 1; });
+    for (let i = 0; i < 60 * 60 * 25 && !M2.over; i++) T.tick(DT); if (M2.over) done++; } catch (e2) { err++; console.log(e2.stack.split('\n').slice(0, 4).join(' | ')); } }
+  ok(!err && done === 6 && used.c && used.q && used.e && used.x, 'bot matches with Prime Meridian finish, and she uses C, Q, E and X', `${done}/6, ${JSON.stringify(used)}`);
+}
 function ultChecks() {
   section('abilities and ultimates');
   let I = idle(); T.setInput(() => I);
@@ -874,7 +903,7 @@ function ultChecks() {
   ok(Math.hypot(P.x - to[0], P.z - to[1]) < 3, 'Vex Nightwalk: a second of gathering, then out where you aimed', `${P.x.toFixed(1)}, ${P.z.toFixed(1)} vs ${to.map(v => v.toFixed(1))}`);
   [M, P, F] = setup('iris'); Object.assign(F, { x: 33, z: 15 }); T.ability(P, 'x'); ok(F.reveal >= 5, 'Iris Allsight: every rival shows through walls', F.reveal.toFixed(1));
   [M, P, F] = setup('bastion'); P.hp = 40; T.ability(P, 'x'); const h0 = P.hp, s0 = P.sh; T.applyDamage(P, 40, F, false, 'quill');
-  ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 20, 'Bastion Bulwark: full health, a heavy shield, half damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);
+  ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 26, 'Bastion Bulwark: full health, a heavy shield, 35% less damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);
   [M, P, F] = setup('nova', 'vesper'); T.ability(P, 'x'); I = { ...idle(), mz: 1 }; run(.8); const G = T.M.fs[0]; ok(P.od > 0 && T.moveErr(P, { acc: { walk: 3, run: 6, jump: 9 } }) === 0, 'Nova Overdrive: running no longer throws your aim', `od ${P.od.toFixed(1)}, ${Math.hypot(P.vx, P.vz).toFixed(1)} m/s`); I = idle();
   [M, P, F] = setup('wraith'); Object.assign(F, { x: P.x + 2.5, z: P.z, yaw: T.yawTo(P.x + 2.5, P.z, P.x, P.z) }); const seen0 = T.canSee(F, P); T.ability(P, 'x'); const seen1 = T.canSee(F, P);
   ok(seen0 && !seen1 && P.phase > 0, 'Wraith Phase: unseen even close up', `before ${seen0}, after ${seen1}`);
@@ -942,6 +971,7 @@ else if (arg === 'progress') progressChecks();
 else if (arg === 'kit2') kit2Checks();
 else if (arg === 'lock') lockChecks();
 else if (arg === 'copperleaf') copperleafChecks();
-else { mapChecks(); gunplayChecks(); firstShotChecks(); hitboxChecks(); moveChecks(); loadChecks(); kitChecks(); ultChecks(); skinChecks(); progressChecks(); kit2Checks(); lockChecks(); teamChecks(7); teamChecks(6, 3); teamChecks(8, 4); matchChecks(20); twoSiteChecks(12); copperleafChecks(); }
+else if (arg === 'meridian') meridianChecks();
+else { mapChecks(); gunplayChecks(); firstShotChecks(); hitboxChecks(); moveChecks(); loadChecks(); kitChecks(); ultChecks(); skinChecks(); progressChecks(); kit2Checks(); lockChecks(); meridianChecks(); teamChecks(7); teamChecks(6, 3); teamChecks(8, 4); matchChecks(20); twoSiteChecks(12); copperleafChecks(); }
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');
 process.exit(failed ? 1 : 0);

@@ -132,7 +132,7 @@
   on('boom', (x, z) => { if (X && ready) { X.boom.position.set(x, .5, z); X.boom.visible = true; X.boomT = .7; X.shake = .5; X.flashL.position.set(x, 2, z); X.flashL.intensity = 30; } });
   on('round', () => { if (X && ready) for (const m of X.marks) m.visible = false; });
   // a skin with a kill effect plays it on the rival it finishes
-  on('kill', (v, by, head, wk) => { if (!X || !ready || !by || v === by) return; const sk = skinOfId(skinFor(by, wk)); if (sk) killFx(v, sk.line); });
+  on('kill', (v, by, head, wk) => { if (!X || !ready || !by || v === by) return; const sk = skinOfId(skinFor(by, wk)); if (sk && !(FINALE[sk.line] && by.team !== v.team && isFinalKill(v) && finisher(v, sk.line))) killFx(v, sk.line); });   // (the kill that ends the round plays the line's finisher, 79-finish)
   on('land', f => { if (X && M && f === me()) X.dip = .09; });
   /* ---- abilities: your off hand comes into view and does the thing, in your operative's colours. Each ability is one of a
      few gestures: throw (up with a glowing charge, wound back, flung down the view), place (down to the floor ahead, set
@@ -140,7 +140,8 @@
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
   const AB_KIND = { vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
     novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'throw', talone: 'place', talonx: 'push',
-    emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place' };
+    emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place',
+    meridianc: 'throw', meridianq: 'pulse', meridiane: 'heal', meridianx: 'heal' };
   const AB_D = { throw: .62, place: .7, push: .55, pulse: .72, heal: .8, dash: .36, surge: .6 };
   on('ability', (f, k) => { f.castK = AB_KIND[f.op + k] || 'push'; f.castD = AB_D[f.castK]; f.castT = f.castD; f.castBig = k === 'x'; });
   // the hand itself: a sleeve, a glove, fingers and thumb, a charge of light in the palm and a ring for bursts (one per operative, kept)
@@ -260,7 +261,7 @@
     return K[K.length - 1].slice(1);
   }
   function renderFrame(dt) {
-    if (!X || !ready) return; const cam = X.camera; X.t += dt; X.frameN = (X.frameN || 0) + 1; iconsAhead(dt); audioFrame(); tunePixels(dt); skinTick(dt); if (X.seaT) { X.seaT.offset.x = X.t * .003; X.seaT.offset.y = X.t * .0016; } mechFrame(dt);
+    if (!X || !ready) return; const cam = X.camera; X.t += dt; X.frameN = (X.frameN || 0) + 1; if (!X.portraitsDone && X.frameN > 1) { try { if (!portraitStep()) X.portraitsDone = 1; } catch (e) { X.portraitsDone = 1; console.warn(e); } } iconsAhead(dt); audioFrame(); tunePixels(dt); skinTick(dt); if (X.seaT) { X.seaT.offset.x = X.t * .003; X.seaT.offset.y = X.t * .0016; } mechFrame(dt);
     const live = M && (screen === 'play' || (screen === 'over' && posed)) && !loadingNow();
     if (!live) {   // behind the menus: a slow flight round the site
       if (screen === 'over' && M && M.prog && !(M.overStage | 0) && heroWork()) return;   // (93-after: the line-up's pictures, one a frame)
@@ -299,7 +300,7 @@
 
     // your gun
     const vsk = skinFor(P, G.k) || '';
-    if (X.viewKey !== G.k + P.op + vsk) { X.inspT = 0; if (X.viewGun) X.view.remove(X.viewGun); X.viewGun = viewGun(G.k, P.op, vsk); if (G.melee) X.viewGun.scale.setScalar(1.35); X.view.add(X.viewGun); X.viewKey = G.k + P.op + vsk; X.viewGun.add(X.mflash); X.drawD = Math.max(.35, (G.equip || .75) * .7); X.drawT = X.drawD; X.recP = X.recV = 0; }
+    if (X.viewKey !== G.k + P.op + vsk + (famOn() ? 'F' : '')) { X.inspT = 0; if (X.viewGun) X.view.remove(X.viewGun); X.viewGun = viewGun(G.k, P.op, vsk); if (G.melee) X.viewGun.scale.setScalar(1.35); X.view.add(X.viewGun); X.viewKey = G.k + P.op + vsk + (famOn() ? 'F' : ''); X.viewGun.add(X.mflash); X.drawD = Math.max(.35, (G.equip || .75) * .7); X.drawT = X.drawD; X.recP = X.recV = 0; }
     // drawing: the gun comes up from below, then the class's chambering action (slide, charging handle, pump, bolt, cylinder; the knife flips)
     X.drawT = Math.max(0, (X.drawT || 0) - dt); const dq = 1 - X.drawT / (X.drawD || .35), raise = X.drawT > 0 ? 1 - sm(cl(dq / .5, 0, 1)) : 0, chamber = X.drawT > 0 && dq > .42 ? cl((dq - .42) / .52, 0, 1) : -1;
     // recoil on a spring: each shot kicks it, it settles by itself (sub-stepped so a slow frame cannot blow it up)
@@ -324,6 +325,7 @@
     X.view.rotation.set(rk * 1.6 + RK[3] + seat * .05 - raise * .7 - X.runK * .14 - dry * .035 + climb * .2, .02 + RK[4] + X.lag + X.runK * .38 - sideK * .35, RK[5] + raise * .35 + X.lag * .6 + X.runK * .26 - sideK * .3);
     { const bo = X.viewGun.userData.bore; X.mflash.position.set(0, bo ? bo.y : .025, -(X.viewGun.userData.len || .5) - .03); } X.mflash.visible = X.flashT > 0 && !G.melee; X.mflash.rotation.z = Math.random() * 3; X.mflash.scale.setScalar(G.cat === 'Sniper' || G.cat === 'Shotgun' ? 1.5 : G.cat === 'Sidearm' ? .8 : 1);
     viewAnim(P, G, dt, { draw: chamber, insp: X.inspT > 0 ? 1 - X.inspT / (X.inspD || INSP_D) : -1 });
+    X.viewGun.userData.st = { draw: X.drawT > 0 ? dq : 1, reload: rt, seat };   // for the skin's own equip and reload moves (animKit)
     { const pb = X.viewGun.userData.parts.boltL; if (pb) { X.view.rotation.z += pb.rotation.z * .14; X.view.position.y -= pb.rotation.z * .012; } }   // working a bolt rolls the rifle
     // the knife turns over in the fingers as it is drawn, and twice when you look it over: the blade rolls about its own
     // length while the hand and arm stay where they are (the hand is turned back by the same amount)
@@ -376,7 +378,7 @@
     X.charge.visible = !!M.planted && !(M.phase === 'end' && M.last && M.last.why === 'boom');
     if (M.planted) { const C = M.planted, lit = !M.defused && C.beep > Math.max(.06, cl(C.t / 12, .12, 1) - .08); X.charge.position.set(C.x, C.y, C.z); X.chargePL.position.set(C.x, C.y + .7, C.z); X.chargeLamp.material.color.set(M.defused ? YOU : lit ? WARN : '#401018'); X.chargePL.intensity = lit && X.charge.visible ? 2.4 : 0; }
     else X.chargePL.intensity = 0;
-    kitFx(dt); kitFx2(dt); stepKillFx(dt); animKit(X.viewGun, dt); lootFx(dt);
+    kitFx(dt); kitFx2(dt); stepKillFx(dt); stepFinisher(dt); animKit(X.viewGun, dt); lootFx(dt);
     const fl = M.flares[0]; X.flareBall.visible = !!fl; if (fl) X.flareBall.position.set(fl.x, fl.y, fl.z);
     // tracers, sparks, lights fading
     for (const t of X.tracers) { const u = t.userData; if (!u.live) continue; u.age += dt;
@@ -403,10 +405,10 @@
     // floor copies are built by then) and again just before it goes live (after the last buys). A material seen for the first
     // time mid-fight (a gun or skin someone switched to, a floor gun, a sprite) would otherwise compile on the spot and hitch.
     if (M && M.phase === 'buy' && M.mode !== 'range') { const el = BUY_T - M.t, st = M.t < 3 ? 2 : el > 1.5 ? 1 : 0, wk = M.round + ':' + st; if (st && X.warmK !== wk) { X.warmK = wk; warmRound(); } }
-    if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk; if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
+    if (M && M.phase === 'buy') for (const f of M.fs) { const k = f.guns[1] || (f.guns[2] !== 'pip' && f.guns[2]); const sk = (k && skinFor(f, k)) || '', pk = k + '|' + sk + (famOn() ? 'F' : ''); if (k && GUNS[k] && !X.lootProto.has(pk)) { X.lootProto.set(pk, gunModel(k, { skin: sk })); break; } }
     for (const d of L) {
       seen.add(d.id); let o = X.lootObjs.get(d.id);
-      if (!o) { const pk = d.k + '|' + (d.sk || ''); let pr = X.lootProto.get(pk); if (!pr) { pr = gunModel(d.k, { skin: d.sk || '' }); X.lootProto.set(pk, pr); }   // (in the skin it was dropped in)
+      if (!o) { const pk = d.k + '|' + (d.sk || '') + (famOn() ? 'F' : ''); let pr = X.lootProto.get(pk); if (!pr) { pr = gunModel(d.k, { skin: d.sk || '' }); X.lootProto.set(pk, pr); }   // (in the skin it was dropped in)
         o = new THREE.Group(); const gm = pr.clone(); gm.rotation.set(0, 0, Math.PI / 2); gm.position.y = .07; o.add(gm); const ring = new THREE.Mesh(X.lootRing.g, X.lootRing.m); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; o.add(ring);
         o.rotation.y = (d.x * 7.3 + d.z * 3.1) % TAU; X.scene.add(o); X.lootObjs.set(d.id, o); }
       o.visible = true; o.position.set(d.x, d.y, d.z);

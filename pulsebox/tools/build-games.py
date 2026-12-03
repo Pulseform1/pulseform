@@ -73,6 +73,8 @@ for path in sorted(games, key=lambda q: os.path.splitext(os.path.basename(q))[0]
     title = re.search(r"title: '([^']+)'", js).group(1)
     font = re.search(r"font: '([^']+)'", js).group(1)
     fam = urllib.parse.quote_plus(font)
+    # a big library the game loads itself (three.js): start fetching it with the page, not after the game's code has run
+    pre = ''.join(f'<link rel="preload" href="{u}" as="script">\n' for u in dict.fromkeys(re.findall(r"https://cdnjs\.cloudflare\.com/ajax/libs/three\.js/[^'\"\s]+\.js", js)))
     html = f'''<!doctype html>
 <html lang="en">
 <head>
@@ -82,7 +84,7 @@ for path in sorted(games, key=lambda q: os.path.splitext(os.path.basename(q))[0]
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family={fam}&family=Nunito:wght@600;700;800;900&display=swap">
-<style>
+{pre}<style>
 {kit_css}</style>
 </head>
 <body>
