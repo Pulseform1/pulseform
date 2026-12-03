@@ -114,7 +114,8 @@ import { Elite, eliteGate } from './elite.js';
 import { Players } from './players.js';
 import { ArrowwoodRoom, ArrowwoodBank } from './arrowwood-rooms.js';
 import { StillwaterRoom } from './stillwater-rooms.js';
-export { Saves, Stats, Rooms, Bugs, HollowRooms, ArcadeRooms, Elite, Players, ArrowwoodRoom, ArrowwoodBank, StillwaterRoom };
+import { DeliveryRoom, deliveryApi } from './delivery-rooms.js';
+export { Saves, Stats, Rooms, Bugs, HollowRooms, ArcadeRooms, Elite, Players, ArrowwoodRoom, ArrowwoodBank, StillwaterRoom, DeliveryRoom };
 const GAME_IDS = %s;
 const ELITE = %s, ELITE_IDS = %s;
 
@@ -130,6 +131,8 @@ export default {
       const { success } = await env.API_LIMIT.limit({ key: ip });
       if (!success) { console.log(JSON.stringify({ rateLimited: ip, path, country: request.cf && request.cf.country, asn: request.cf && request.cf.asn, ua: (request.headers.get('user-agent') || '').slice(0, 120) })); return new Response(JSON.stringify({ error: 'slow down' }), { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '60', 'x-content-type-options': 'nosniff' } }); }
     }
+    // DELIVERY DISASTER rooms (delivery-rooms.js): /api/delivery/ws, one Durable Object per room code
+    if (path === '/api/delivery/ws' && env.DELIVERY) return deliveryApi(request, env, new URL(request.url));
     return api(request, env, ctx, GAME_IDS, ELITE);
   }
 };
@@ -155,7 +158,8 @@ import { Elite, eliteGate } from './elite.js';
 import { Players } from './players.js';
 import { ArrowwoodRoom, ArrowwoodBank } from './arrowwood-rooms.js';
 import { StillwaterRoom } from './stillwater-rooms.js';
-export { Saves, Stats, Rooms, Bugs, HollowRooms, ArcadeRooms, Elite, Players, ArrowwoodRoom, ArrowwoodBank, StillwaterRoom };
+import { DeliveryRoom, deliveryApi } from './delivery-rooms.js';
+export { Saves, Stats, Rooms, Bugs, HollowRooms, ArcadeRooms, Elite, Players, ArrowwoodRoom, ArrowwoodBank, StillwaterRoom, DeliveryRoom };
 const GAME_IDS = %s;
 const ELITE = %s, ELITE_IDS = %s;
 const FILES = %s;
@@ -170,6 +174,7 @@ export default {
         if (!success) console.log(JSON.stringify({ rateLimited: ip, path: new URL(request.url).pathname, country: request.cf && request.cf.country, asn: request.cf && request.cf.asn, ua: (request.headers.get('user-agent') || '').slice(0, 120) }));
         if (!success) return new Response(JSON.stringify({ error: 'slow down' }), { status: 429, headers: { 'content-type': 'application/json', 'retry-after': '60' } });
       }
+      if (new URL(request.url).pathname === '/api/delivery/ws' && env.DELIVERY) return deliveryApi(request, env, new URL(request.url));
       return api(request, env, ctx, GAME_IDS, ELITE);
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
