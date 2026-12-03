@@ -70,7 +70,7 @@
       const b = bust(), s = big ? 9 : 7, bx = sn(150 + dx + (big ? 40 : 0) + T2 * 30), by = sn(y - b.height * s / 2 - 20); g.imageSmoothingEnabled = false; g.drawImage(b, bx, by, b.width * s, b.height * s);
       const shk = T2 < .5 ? sn((R() - .5) * 8) : 0;
       if (big) { tx(g, 'ALL-IN', 820 + dx + shk, y - 50, HF(56), '#ffd23f', 'center', 6); tx(g, 'RUSH!', 860 + dx - shk, y + 40, HF(72), '#ff5a3a', 'center', 6); }
-      else tx(g, 'ONE MORE!', 800 + dx + shk, y + 4, HF(56), '#ffffff', 'center', 6);
+      else { tx(g, 'ONE MORE!', 800 + dx + shk, y + 4, HF(56), '#ffffff', 'center', 6); if (CUT.o.chain >= 2) tx(g, `CHAIN x${CUT.o.chain}`, 1010 + dx, y + 66, HF(20), '#ffd23f', 'center', 4); }
       return;
     }
     if (k === 'boss') { const inn = Math.min(1, T2 / .3), out = f > .85 ? (f - .85) / .15 : 0, hb = sn(110 * inn * (1 - out));
@@ -78,7 +78,7 @@
       if (T2 > .25 && out < 1) { const dx = sn(-1400 * Math.max(0, 1 - (T2 - .25) / .2) + 1600 * out); slabO(g, v.x0 - 80 + dx, 250, W2 + 160, 150, '#8a1a2a', .35, '#ff5a6a');
         tx(g, `FLOOR ${CUT.o.f} GUARDIAN`, 640 + dx, 286, HF(20), '#ffb43a', 'center', 3); const n = CUT.o.n.toUpperCase(), shown = n.slice(0, Math.floor(Math.max(0, T2 - .45) * 30)); tx(g, shown, 640 + dx, 346, fit(g, n, HF, 44, 1100), '#ffffff', 'center', 5); }
       return; }
-    if (k === 'win') { const inn = Math.min(1, T2 / .16), out = f > .8 ? (f - .8) / .2 : 0, dx = sn(-1400 * (1 - inn) + 1500 * out); slabO(g, v.x0 - 60 + dx, 230, W2 + 120, 110, P0, .5, '#ffd23f'); tx(g, 'VICTORY!', 640 + dx, 272, HF(48), '#ffd23f', 'center', 5); if (CUT.o.g != null) tx(g, `+${CUT.o.g} GOLD    +${CUT.o.xp} XP`, 640 + dx, 318, HF(16), '#ffffff', 'center', 3);
+    if (k === 'win') { const inn = Math.min(1, T2 / .16), out = f > .8 ? (f - .8) / .2 : 0, dx = sn(-1400 * (1 - inn) + 1500 * out); slabO(g, v.x0 - 60 + dx, 230, W2 + 120, 110, P0, .5, '#ffd23f'); tx(g, 'VICTORY!', 640 + dx, 272, HF(48), '#ffd23f', 'center', 5); if (CUT.o.g != null) tx(g, `+${CUT.o.g} GOLD    +${CUT.o.xp} XP`, 640 + dx, 318, HF(16), '#ffffff', 'center', 3); if (CUT.o.up && T2 > .5) { const d2 = sn(Math.max(0, 1 - (T2 - .5) / .15) * 1400); slabO(g, 340 + d2, 360, 600, 64, '#123a24', .4, '#5cf28a'); tx(g, `LEVEL UP!  LV ${CUT.o.up}  +4 MAX HP`, 650 + d2, 393, HF(18), '#5cf28a', 'center', 3); }
       if (Math.floor(T2 * 20) % 3 === 0 && T2 < .9) uiBurst(640 + (R() - .5) * 700, 280, ['#ffd23f', '#ffffff', '#ffb43a'], 3); return; }
     if (k === 'sleep') { const a = f < .3 ? f / .3 : f > .75 ? (1 - f) / .25 : 1; g.fillStyle = `rgba(8,6,24,${.92 * a})`; g.fillRect(v.x0, v.y0, W2, v.y1 - v.y0); g.globalAlpha = a; icon(g, 'moon', 640, 280, 8); for (let i = 0; i < 3; i++) tx(g, 'Z', 720 + i * 40, sn(250 - i * 40 - T2 * 30), HF(24 + i * 8), '#bfb8ff', 'center', 3); tx(g, f > .55 ? 'A NEW DAY' : 'GOOD NIGHT', 640, 400, HF(28), '#ffd23f', 'center', 4); g.globalAlpha = 1; }
   }

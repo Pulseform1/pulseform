@@ -40,8 +40,8 @@
     if (HPOSE[k] && k !== 'idle') return k;
     return mode === 'combat' && C && C.pblk > 0 ? 'guard' : 'idle';
   }
-  function heroSprite(pose, white, sol) {
-    const A = S.armor, cf = Math.floor(t * 6) % 3, glow = pose === 'cast' ? castC : '', key = `h|${pose}|${cf}|${white ? 1 : 0}|${sol || ''}|${glow}|${A.body ? A.body.r : -1}${A.head ? A.head.r : -1}${A.feet ? A.feet.r : -1}`;
+  function heroSprite(pose, white, sol, cfO, glowO) {
+    const A = S.armor, cf = cfO != null ? cfO : Math.floor(t * 6) % 3, glow = glowO != null ? glowO : pose === 'cast' ? castC : '', key = `h|${pose}|${cf}|${white ? 1 : 0}|${sol || ''}|${glow}|${A.body ? A.body.r : -1}${A.head ? A.head.r : -1}${A.feet ? A.feet.r : -1}`;
     return sprite(key, 84, 72, x => { x.translate(38, 66); heroArt(x, Object.assign({ cf, glow }, HPOSE[pose])); }, { white, solid: sol });
   }
   // a shadow under anything standing: a dithered oval
@@ -160,10 +160,14 @@
       ell(x, -10, -26, 2.8, 3, '#2a0a1a'); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; dt2(x, -10 + Math.cos(a) * 2.2, -26 + Math.sin(a) * 2.6, '#ffffff'); }
       for (const [bx, by] of [[-8, -31], [-5, -31], [-6, -33]]) ell(x, bx, by, 1.8, 1.4, '#ffb0d8'); dt2(x, -6, -28, '#ffe23a'); }
   }
-  function monSprite(e, white) {
-    const sz = e.sz, fr = Math.floor(t * (e.sh === 'bat' ? 10 : 4.5) + e.seed) % 4, W = Math.ceil(60 * sz) + 6, H = Math.ceil(58 * sz) + 6, dn = e.down && !e.dead ? 1 : 0;
+  function monSprite(e, white, frO, dnO) {
+    const sz = e.sz, fr = frO != null ? frO : Math.floor(t * (e.sh === 'bat' ? 10 : 4.5) + e.seed) % 4, W = Math.ceil(60 * sz) + 6, H = Math.ceil(58 * sz) + 6, dn = dnO != null ? dnO : e.down && !e.dead ? 1 : 0;
     return sprite(`m|${e.k}|${sz}|${fr}|${white ? 1 : 0}|${dn}|${e.wk || ''}`, W, H, x => { x.translate(W / 2, H - 3); if (dn) { if (e.sh === 'rat') { x.translate(0, -12 * sz); x.scale(1, -1); } else if (e.sh === 'worm') { x.scale(1, .45); } else { if (['bat', 'eye', 'wraith', 'shard'].includes(e.sh)) x.translate(0, 14 * sz); x.translate(-10 * sz, 0); x.rotate(1.2); } } x.scale(sz, sz); monArt(x, e, fr); }, { white });
   }
+  let WARM = [];
+  function warmMon(e) { for (const dn of [0, 1]) for (const w of [0, 1]) for (let fr = 0; fr < 4; fr++) WARM.push(() => monSprite(e, w, fr, dn)); }
+  function warmHero() { for (const pose in HPOSE) for (let cf = 0; cf < 3; cf++) { WARM.push(() => heroSprite(pose, false, '', cf)); if (pose === 'hurt' || pose === 'idle' || pose === 'guard') WARM.push(() => heroSprite(pose, true, '', cf)); if (pose === 'cast') for (const k of EL) WARM.push(() => heroSprite(pose, false, '', cf, FT[k].c)); } }
+  function warmTick() { const t0 = performance.now(); while (WARM.length && performance.now() - t0 < 4) WARM.shift()(); }
   const tmpC = document.createElement('canvas'), tmpX = tmpC.getContext('2d');
   function dissolve(spr, x, y, f) { if (tmpC.width !== spr.width || tmpC.height !== spr.height) { tmpC.width = spr.width; tmpC.height = spr.height; } tmpX.globalCompositeOperation = 'copy'; tmpX.drawImage(spr, 0, 0); tmpX.globalCompositeOperation = 'destination-out'; tmpX.fillStyle = dp('#000000', Math.round(f * 16)); tmpX.fillRect(0, 0, spr.width, spr.height); tmpX.globalCompositeOperation = 'source-over'; p.drawImage(tmpC, x, y); }
   function drawMon(e) {
