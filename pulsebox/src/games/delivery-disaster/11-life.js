@@ -211,7 +211,7 @@ function hidePed(i) { _pm.makeScale(0, 0, 0); LIFE.pb.setMatrixAt(i, _pm); LIFE.
 function initAnimals() {
   const dogG = mergeParts([[capsuleGeo(.28, .5, 8), mtx(0, .55, 0, 0, 1, 1, 1, Math.PI / 2), 0xffffff], [sphereGeo(10), mtx(0, .85, .55, 0, .26, .24, .26), 0xffffff], [sphereGeo(8), mtx(0, .8, .8, 0, .1, .08, .1), 0x2b2d42],
     [sphereGeo(6), mtx(.17, 1.02, .5, 0, .08, .16, .05, 0, .3), 0x8a5a3a], [sphereGeo(6), mtx(-.17, 1.02, .5, 0, .08, .16, .05, 0, -.3), 0x8a5a3a], [cylGeo(6), mtx(0, .8, -.55, 0, .05, .45, .05, -.8), 0xffffff],
-    ...[[.15, .3], [-.15, .3], [.15, -.3], [-.15, -.3]].map(([x, z]) => [cylGeo(6), mtx(x, .2, z, 0, .07, .4, .07), 0xffffff]), [sphereGeo(6), mtx(.09, .92, .76, 0, .04), 0x111111], [sphereGeo(6), mtx(-.09, .92, .76, 0, .04), 0x111111]]);
+    ...[[.15, .3], [-.15, .3], [.15, -.3], [-.15, -.3]].map(([x, z]) => [cylGeo(6), mtx(x, .2, z, 0, .07, .4, .07), 0xffffff]), [sphereGeo(6), mtx(.09, .93, .78, 0, .045, .05, .03), 0x111111], [sphereGeo(6), mtx(-.09, .93, .78, 0, .045, .05, .03), 0x111111]]);
   LIFE.dogMesh = new T.InstancedMesh(dogG, M({ vc: true }), 12); LIFE.dogMesh.castShadow = true; LIFE.dogMesh.frustumCulled = false; G.scene.add(LIFE.dogMesh);
   const dc = [0xc98b56, 0xf3e2c0, 0x5a3b2e, 0xffffff, 0x2b2d42, 0xe0a050];
   for (let i = 0; i < 12; i++) {
@@ -219,7 +219,7 @@ function initAnimals() {
     const d = { x: rand(zone[0], zone[1]), z: rand(zone[2], zone[3]), y: 0, yaw: 0, sp: 0, zone, tx: 0, tz: 0, t: 0, hop: rand(0, 6), barkT: 0 };
     d.tx = d.x; d.tz = d.z; LIFE.dogs.push(d); LIFE.dogMesh.setColorAt(i, tmpC.set(dc[i % dc.length]));
   }
-  const birdG = mergeParts([[sphereGeo(8), mtx(0, 0, 0, 0, .18, .16, .28), 0xffffff], [sphereGeo(8), mtx(0, .12, .2, 0, .12), 0xffffff], [coneGeo(6), mtx(0, .1, .36, 0, .04, .1, .04, Math.PI / 2), 0xffb030], [BX, mtx(0, .02, 0, 0, .8, .03, .18), 0xdddddd]]);
+  const birdG = mergeParts([[sphereGeo(8), mtx(0, 0, 0, 0, .18, .16, .28), 0xffffff], [sphereGeo(8), mtx(0, .12, .2, 0, .12, .12, .12), 0xffffff], [coneGeo(6), mtx(0, .1, .36, 0, .04, .1, .04, Math.PI / 2), 0xffb030], [BX, mtx(0, .02, 0, 0, .8, .03, .18), 0xdddddd]]);
   LIFE.birdMesh = new T.InstancedMesh(birdG, M({ vc: true }), 24); LIFE.birdMesh.frustumCulled = false; G.scene.add(LIFE.birdMesh);
   for (let i = 0; i < 24; i++) {
     const gull = i < 12, b = gull ? { gull, cx: rand(230, 300), cz: rand(-200, 220), r: rand(10, 30), h: rand(12, 26), a: rand(0, TAU), sp: rand(.3, .6) } : { gull, hx: rand(-140, 110), hz: rand(-250, -110), fly: 0, a: rand(0, TAU) };
