@@ -102,13 +102,11 @@ async function loop(browser) {
   await p.click('[data-act="take"]');
   await p.waitForTimeout(1500);
   let s = await st(p);
-  check(s.jobs.length === 1 && s.jobs[0].pkg === 'loose', 'job board button takes a job and the package lands on the pad');
-  check(s.jobs[0].cond >= 95, 'package lands gently');
+  check(s.jobs.length === 1 && s.jobs[0].pkg === 'cargo' && s.vehicle.cargo === 1, 'taking a job loads the package straight into the van');
+  check(s.jobs[0].cond >= 95, 'package arrives undamaged');
   await p.keyboard.press('Escape');
-  await p.evaluate(() => { const k = DD.pkgs()[0]; DD.tp(k.x, k.z - 1.2); });
-  await p.waitForTimeout(300); await p.keyboard.press('KeyF'); await p.waitForTimeout(300);
-  s = await st(p); if (process.env.DD_DEBUG) console.log(JSON.stringify(s));
-  check(!!s.player.held, 'F picks the package up');
+  await p.evaluate(() => DD.grab()); await p.waitForTimeout(200);
+  check(!!(await st(p)).player.held, 'package can be taken back out');
   await p.evaluate(() => { const v = DD.state().vehicle; DD.tp(v.x, v.z - 4); }); await p.waitForTimeout(300);
   await p.keyboard.press('KeyF'); await p.waitForTimeout(300);
   check((await st(p)).vehicle.cargo === 1, 'F loads it into the van');
@@ -134,7 +132,7 @@ async function loop(browser) {
   await p.evaluate(() => DD.knock()); await p.waitForTimeout(300);
   check((await st(p)).player.state === 'ragdoll', 'knocked over into a ragdoll');
   await p.waitForTimeout(6000);
-  s = await st(p); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
+  s = await st(p); if (process.env.DD_DEBUG) console.log('DBG', JSON.stringify(s.player), JSON.stringify(await p.evaluate(() => DD.police())), s.screen, s.paused); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
   // round 2: trampoline, cannon, throwing, flips and combos
   await p.evaluate(() => { DD.endEvent(); DD.tp(-42, 6); }); await p.waitForTimeout(900);
   check(await p.evaluate(() => DD.combo().n > 0 || DD.state().player.y > 1), 'trampolines bounce you');

@@ -5,7 +5,7 @@ const vm = (c, o = {}) => { const k = c + JSON.stringify(o); return VMAT[k] || (
 const GLASS = () => vm(0x3c5a8a, { rough: .15 });
 function paintOf(def, paintId) {
   const p = COS[paintId];
-  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'], roadster: ['#ffb627', '#3a1f0b'], phantom: ['#1b1e2e', '#7cf0ff'], hyper: ['#2de0a5', '#0d1b2a'], aurum: ['#ffd24a', '#1a1a1a'] }[def.id];
+  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'], cop: ['#ffffff', '#1d2347'], roadster: ['#ffb627', '#3a1f0b'], phantom: ['#1b1e2e', '#7cf0ff'], hyper: ['#2de0a5', '#0d1b2a'], aurum: ['#ffd24a', '#1a1a1a'] }[def.id];
   if (!p || !p.c1) return { c1: base[0], c2: base[1], pat: 0, metal: 0 };
   return { c1: p.c1, c2: p.c2, pat: p.pat || 0, metal: p.metal || 0 };
 }
@@ -140,6 +140,18 @@ function vehicleModel(def, paintId) {
       wheel(W / 2 - .1, fz, r, true, .36); wheel(-W / 2 + .1, fz, r, true, .36); wheel(W / 2 - .1, rz, r + .02, false, .44); wheel(-W / 2 + .1, rz, r + .02, false, .44);
       if (id === 'aurum') for (const wh of wheels) for (const c of wh.spin.children) if (c.material === chrome) c.material = gold;
       slots.push(V3(-.4, .8, -L / 2 + .5), V3(.4, .8, -L / 2 + .5)); if (def.cap > 2) slots.push(V3(0, .8, L / 2 - .5));
+      cargoVisible = false; break;
+    }
+    case 'cop': {
+      add(roundedBox(2.1, .7, 4.5, .3, 2), paint, 0, .78, 0);
+      add(roundedBox(2.12, .36, 1.5, .12, 1), trim, 0, .7, .2);
+      add(roundedBox(1.8, .62, 2.1, .25, 2), GLASS(), 0, 1.42, -.25); add(roundedBox(1.85, .12, 1.9, .06, 1), paint, 0, 1.78, -.3);
+      add(roundedBox(1.3, .16, .36, .06, 1), dark, 0, 1.9, -.2);
+      const red = vm(0xff2a3a, { emissive: 0xff1020 }), blue = vm(0x2a6bff, { emissive: 0x1040ff });
+      body.userData.lbR = add(roundedBox(.58, .2, .32, .08, 1), red, -.33, 2.02, -.2); body.userData.lbB = add(roundedBox(.58, .2, .32, .08, 1), blue, .33, 2.02, -.2);
+      add(roundedBox(1.6, .3, .2, .1, 1), dark, 0, .6, 2.3);
+      for (const s of [-1, 1]) { add(roundedBox(.45, .14, .1, .05, 1), lightM, s * .65, .95, 2.24); add(roundedBox(.45, .14, .06, .05, 1), tailM, s * .65, .95, -2.25); }
+      wheel(1, 1.45, .42, true, .36); wheel(-1, 1.45, .42, true, .36); wheel(1, -1.45, .42, false, .36); wheel(-1, -1.45, .42, false, .36);
       cargoVisible = false; break;
     }
     case 'monster': {

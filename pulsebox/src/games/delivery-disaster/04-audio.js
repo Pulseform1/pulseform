@@ -36,7 +36,7 @@ function sfx(name, o = {}) {
   const c = AU.ctx, t = c.currentTime;
   let v = o.v === undefined ? 1 : o.v;
   if (o.pos && G.camera) { const d = G.camera.position.distanceTo(o.pos); v *= clamp(1.4 - d / 45, 0, 1); if (v < .03) return; }
-  const minGap = { step: .06, impact: .05, bonk: .08, squeak: .05, coin: .03, honk: .25, glass: .1 }[name] || 0;
+  const minGap = { step: .06, impact: .05, bonk: .08, squeak: .05, coin: .03, honk: .25, glass: .1, siren: .8 }[name] || 0;
   if (minGap) { if (t - (AU.last[name] || 0) < minGap) return; AU.last[name] = t; }
   const p = o.p || 1;
   switch (name) {
@@ -56,6 +56,7 @@ function sfx(name, o = {}) {
     case 'deliver': [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .22, .22 * v, null, t + i * .08)); tone('sine', 262, 262, .5, .2 * v, null, t); break;
     case 'level': [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .16, .1 * v, null, t + i * .1)); break;
     case 'ach': [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, .3, .18 * v, null, t + i * .09)); break;
+    case 'siren': { const o2 = tone('sawtooth', 640, 640, .9, .07 * v, null, t, .05); o2.frequency.setValueAtTime(640, t); o2.frequency.linearRampToValueAtTime(1020, t + .45); o2.frequency.linearRampToValueAtTime(640, t + .9); break; }
     case 'honk': tone('square', 370 * p, 360 * p, .32, .12 * v, null, t, .02); tone('square', 466 * p, 455 * p, .32, .1 * v, null, t, .02); break;
     case 'splash': noiseHit(.6, .5 * v, 'lowpass', 2500, 250, null, t); tone('sine', 300, 80, .3, .2 * v, null, t); break;
     case 'squeak': { const o2 = tone('sine', 1100, 1500, .18, .25 * v, null, t); o2.frequency.setValueAtTime(1500, t + .09); o2.frequency.exponentialRampToValueAtTime(900, t + .18); break; }

@@ -61,6 +61,7 @@ function drawMarkers(g, s, big) {
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
   for (const rp of NET.remoteList()) dot(rp.pos.x, rp.pos.z, 6, rp.col || '#ff6fae');
   if (RIVAL.job) dot(RIVAL.pos.x, RIVAL.pos.z, big ? 7 : 6, '#e63946', '#fff', 3);
+  for (const c of POL.cars) dot(c.pos.x, c.pos.z, big ? 7 : 6, (G.clock * 4 | 0) % 2 ? '#2a6bff' : '#ff2a3a', '#fff', 2);
 }
 function drawMinimap() {
   const cv = $('#miniMap'), g = cv.getContext('2d'), P = G.player; if (!P || !HUD.base) return;
@@ -118,6 +119,7 @@ function markerEl(i) {
 const projV = V3();
 function updateHUD(dt) {
   const P = G.player; if (!P) return;
+  { const w = $('#hWanted'), k = POL.stars ? '🚨 ' + '★'.repeat(POL.stars) + '<i>' + '★'.repeat(5 - POL.stars) + '</i>' : ''; if (w.dataset.k !== k) { w.dataset.k = k; w.innerHTML = k; w.hidden = !k; document.body.classList.toggle('wanted', !!k); } }
   if (S.m !== HUD.money) { HUD.money = S.m; }
   HUD.shownMoney = Math.abs(HUD.shownMoney - S.m) < 1 ? S.m : lerp(HUD.shownMoney, S.m, 1 - Math.exp(-6 * dt));
   const mt = fmt(HUD.shownMoney); if ($('#hMoney').textContent !== mt) $('#hMoney').textContent = mt;

@@ -233,6 +233,12 @@ function updateAnimals(dt) {
     const d = LIFE.dogs[i];
     if (i >= n) { LIFE.dogMesh.setMatrixAt(i, _pm.makeScale(0, 0, 0)); continue; }
     d.t -= dt;
+    if (d.fly) {
+      const f = d.fly; f.t += dt; f.vy -= 22 * dt; d.x += f.vx * dt; d.z += f.vz * dt; d.y += f.vy * dt; f.rot += f.spin * dt;
+      const gy = groundAt(d.x, d.z, d.y + 1); if (d.y <= gy && f.vy < 0) { d.y = gy; f.vy *= -.3; f.vx *= .5; f.vz *= .5; if (f.t > .8) d.fly = null; }
+      dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(f.rot, d.yaw, f.rot * .5); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); LIFE.dogMesh.setMatrixAt(i, dummy.matrix); continue;
+    }
+    { const v = pl && pl.vehicle; if (v && v.speed > 6 && Math.abs(v.pos.y - d.y) < 2.5) { const ox = d.x - v.pos.x, oz = d.z - v.pos.z, dd = Math.hypot(ox, oz); if (dd < v.def.w / 2 + .9) { d.fly = { t: 0, vx: v.vel.x * .7 + ox / (dd || 1) * 3, vz: v.vel.z * .7 + oz / (dd || 1) * 3, vy: 5 + v.speed * .2, rot: 0, spin: rand(-9, 9) }; sfx('squeak', { pos: V3(d.x, 1, d.z) }); puff(V3(d.x, d.y + .6, d.z), 5, 0xffffff); bus.emit('animalHit'); } } }
     const pd = pl ? Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) : 99;
     if (pd < 14 && pd > 2.2 && !pl.vehicle) { d.tx = pl.pos.x; d.tz = pl.pos.z; if ((d.barkT -= dt) < 0) { d.barkT = rand(1.5, 4); sfx('pop', { pos: V3(d.x, 1, d.z), v: .4 }); } }
     else if (d.t < 0) { d.t = rand(2, 6); d.tx = rand(d.zone[0], d.zone[1]); d.tz = rand(d.zone[2], d.zone[3]); }

@@ -90,6 +90,7 @@ function stepSim(dt) {
   updateChaos(dt);
   stuntStep(dt);
   jobs2Step(dt);
+  policeStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -130,7 +131,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  polReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -241,6 +242,8 @@ Object.assign(DD, {
   prof: on => { PROF.on = on !== false; const n = STATS.js.length || 1, o = {}; for (const k in PROF.t) o[k] = +(PROF.t[k] / n).toFixed(2); return o; },
   wipe: () => { localStorage.removeItem(SAVE_KEY); S = freshSave(); },
   setTime: s => { if (G.run) G.run.start = G.clock - (G.run.limit - s); },
+  police: () => ({ stars: POL.stars, heat: +POL.heat.toFixed(2), cars: POL.cars.map(c => ({ x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), sp: +c.sp.toFixed(1) })), busted: S.st.busted || 0 }),
+  heat: n => addHeat(n, 'Test'),
   give: (m, xp) => { S.m += m || 0; if (xp) addXP(xp); },
   useVehicle: id => { if (!S.own.veh.includes(id)) S.own.veh.push(id); S.veh = id; swapVehicle(id); const v = G.myVehicle; v.pos.set(W.vspawn.x, groundAt(W.vspawn.x, W.vspawn.z, 5), W.vspawn.z); v.yaw = Math.PI; v.vel.set(0, 0, 0); return v.def.id; },
   chaosIn: s => { CHAOS.next = G.clock + s; },

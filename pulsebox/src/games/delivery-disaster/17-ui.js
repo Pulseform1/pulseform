@@ -105,6 +105,7 @@ const SCREENS = {
       ${sl('mv', 'Master volume', 0, 1, .05)}${sl('mu', 'Music', 0, 1, .05)}${sl('sx', 'Sound effects', 0, 1, .05)}${sl('sens', 'Camera sensitivity', .3, 2.5, .05)}
       <div class="field"><label>Invert camera up/down</label>${seg('inv', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Day and night cycle</label>${seg('dn', [[1, 'On'], [0, 'Always day']])}</div>
+      <div class="field"><label>Police chases</label>${seg('police', [[1, 'On'], [0, 'Off']])}</div>
       <div class="field"><label>Camera shake</label>${seg('shake', [[1, 'On'], [0, 'Off']])}</div>
       <div class="field"><label>Chaos events in Free Roam</label>${seg('frc', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Show frame rate</label>${seg('fps', [[0, 'Off'], [1, 'On']])}</div>
@@ -140,7 +141,7 @@ const SCREENS = {
   },
   board() {
     const jobs = NET.active ? NET.boardJobs() : G.board, act = activeJobs().length, max = maxJobs();
-    const rows = jobs.map(j => { const t = PKG[j.type], D = DISTRICTS[j.dest.dist]; return `<div class="card" style="display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center"><span class="pk-ic" style="width:40px;height:40px;font-size:22px;background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><div>${t.vip ? '<span class="jtag vip">VIP</span>' : ''}${j.route ? '<span class="jtag">ROUTE x3</span>' : ''}${j.runaway ? '<span class="jtag run">RUNAWAY</span>' : ''}${j.race ? '<span class="jtag race">RACE</span>' : ''}<b>${esc(t.name)}</b> → ${esc(j.dest.place)}${j.route ? ' + 2 more' : ''} <span style="color:#7b5cff">${'★'.repeat(j.stars)}</span><br><span style="font-size:13px">${esc(j.dest.who)}, ${esc(j.dest.addr)} · ${esc(D.name)} · ${Math.round(j.dist)}m${MODES[G.mode].jobTimers ? ' · ' + mmss(j.tl) : ''}</span><br><span style="font-size:13px;color:#e86f00">Bonus: ${esc(j.chText)}</span></div><div style="text-align:right"><b style="font-size:20px;color:#2a9d50">~${money(j.base)}</b><br><button class="btn sm teal" data-act="take" data-j="${j.id}" ${act >= max ? 'disabled' : ''}>${j.owner ? 'Taken' : 'Take job'}</button></div></div>`; }).join('');
+    const rows = jobs.map(j => { const t = PKG[j.type], D = DISTRICTS[j.dest.dist]; return `<div class="card" style="display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center"><span class="pk-ic" style="width:40px;height:40px;font-size:22px;background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><div>${j.vip ? '<span class="jtag vip">VIP</span>' : ''}${j.rush ? '<span class="jtag run">RUSH</span>' : ''}${j.haul ? '<span class="jtag">LONG HAUL</span>' : ''}${j.route ? '<span class="jtag">ROUTE x3</span>' : ''}${j.runaway ? '<span class="jtag run">RUNAWAY</span>' : ''}${j.race ? '<span class="jtag race">RACE</span>' : ''}<b>${esc(t.name)}</b> → ${esc(j.dest.place)}${j.route ? ' + 2 more' : ''} <span style="color:#7b5cff">${'★'.repeat(j.stars)}</span><br><span style="font-size:13px">${esc(j.dest.who)}, ${esc(j.dest.addr)} · ${esc(D.name)} · ${Math.round(j.dist)}m${MODES[G.mode].jobTimers ? ' · ' + mmss(j.tl) : ''}</span><br><span style="font-size:13px;color:#e86f00">Bonus: ${esc(j.chText)}</span></div><div style="text-align:right"><b style="font-size:20px;color:#2a9d50">~${money(j.base)}</b><br><button class="btn sm teal" data-act="take" data-j="${j.id}" ${act >= max ? 'disabled' : ''}>${j.owner ? 'Taken' : 'Take job'}</button></div></div>`; }).join('');
     return wrap(panel(`Job Board <span style="font-size:15px;margin-left:8px">${act}/${max} active</span>`, `<div style="display:flex;flex-direction:column;gap:10px">${rows || '<p class="note">No jobs right now.</p>'}</div><p class="note">Pay shown is the base rate. Speed, condition and the bonus challenge change the final amount. Higher levels unlock new package types and neighbourhoods.</p>`, `<button class="btn ghost" data-act="back">Close</button>`));
   },
   results(o) {
@@ -161,7 +162,7 @@ const ACT = {
   photo: () => photoMode(true),
   quit: () => { if (NET.active) NET.leave(false); endGame(true); },
   menu: () => { endGame(false); },
-  take: d => { const j = (NET.active ? NET.boardJobs() : G.board).find(x => x.id === +d.j); if (j && acceptJob(j)) { if (!NET.active) renderScreen(); toast(`Job taken: ${PKG[j.type].name} to ${j.dest.place}. It's on the loading pad!`, 'good', PKG[j.type].icon); } },
+  take: d => { const j = (NET.active ? NET.boardJobs() : G.board).find(x => x.id === +d.j); if (j && acceptJob(j)) { if (!NET.active) renderScreen(); toast(j.autoLoaded ? `Job taken: ${PKG[j.type].name} to ${j.dest.place}. Loaded straight into your ${G.myVehicle.def.name}!` : `Job taken: ${PKG[j.type].name} to ${j.dest.place}. It's on the loading pad!`, 'good', PKG[j.type].icon); } },
   vsel: d => { UI.tab.veh = d.v; renderScreen(); previewVehicle(d.v); },
   vbuy: d => { const v = VEH[d.v]; if (S.m >= v.price && !S.own.veh.includes(v.id) && v.lvl <= lvl()) { S.m -= v.price; S.own.veh.push(v.id); sfx('coin'); toast(`You bought the ${v.name}!`, 'good', '🚚'); if (S.own.veh.length >= 5) achieve('fleet'); if (v.lux) achieve('baller'); if (VEHICLES.every(x => !x.lux || S.own.veh.includes(x.id))) achieve('supercars'); saveNow(); renderScreen(); } },
   vuse: d => { S.veh = d.v; saveNow(); if (G.playing) { swapVehicle(d.v); closeScreen(); } else { renderScreen(); previewVehicle(d.v); } },
@@ -187,6 +188,7 @@ function initUI() {
   $('#hJobs').addEventListener('click', e => { const el = e.target.closest('[data-j]'); if (!el) return; const j = activeJobs().find(x => x.id === +el.dataset.j); if (j) { G.track = j; HUD.jobsKey = ''; sfx('ui'); } });
   $('#hPause').addEventListener('click', () => { if (G.playing) openScreen('pause'); });
   $('#hMap').addEventListener('click', () => { if (G.playing) toggleMap(true); });
+  $('#hMapBtn').addEventListener('click', e => { e.stopPropagation(); if (G.playing) { sfx('ui'); toggleMap(true); } });
   $('#bigMapClose').addEventListener('click', () => toggleMap(false));
   bus.on('key', code => {
     if (PHOTO.on) return;

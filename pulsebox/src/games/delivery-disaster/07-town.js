@@ -278,7 +278,8 @@ function warehouseHQ() {
 // ---------- construction site ----------
 function constructionSite() {
   const ox = -120, oz = 180, base = terrainH(ox, oz);
-  put('road', FLAT, mtx(-150, terrainH(-150, 185) + .06, 185, 0, 170, 1, 56), 0xc99a62);
+  // the dirt lot stops at the sidewalks instead of covering the roads that cross it
+  for (const [x0, x1] of [[-231.4, -158.6], [-141.4, -68.6]]) put('road', FLAT, mtx((x0 + x1) / 2, terrainH((x0 + x1) / 2, 185) + .06, 185, 0, x1 - x0, 1, 211.4 - 158.6), 0xc99a62);
   // an unfinished building: walkable floors linked by ramps, delivery spot on top
   const fl = [0, 4.5, 9, 13.5], rampZ = [0, oz + 6.5, oz + 2.5];
   const slab = (x0, x1, z0, z1, y) => { put('plain', rb(x1 - x0, .5, z1 - z0, .1), mtx((x0 + x1) / 2, y, (z0 + z1) / 2), 0xb9b4aa); addBox(x0, x1, z0, z1, y - .5, y + .25, 'b'); };
@@ -336,7 +337,7 @@ function park() {
   for (const s of [-1, 1]) put('detail', BX, mtx(-14, .8, 110 + s * 1.5, 0, 44, .1, .1), 0x8a5a3a);
   W.anim.push({ t: 'ducks', x: -14, z: 110 });
   const pathC = 0xf0e0b8;
-  for (const [x, z, w, d] of [[-14, 78, 70, 4], [75, 110, 4, 66], [-14, 185, 4, 62], [75, 185, 66, 4]]) put('road', FLAT, mtx(x, terrainH(x, z) + .06, z, 0, w, 1, d), pathC);
+  for (const [x, z, w, d] of [[-14, 78, 70, 4], [75, 110, 4, 66], [-14, 185, 4, 52.8], [75, 185, 66, 4]]) put('road', FLAT, mtx(x, terrainH(x, z) + .06, z, 0, w, 1, d), pathC);
   // playground (north-east park block)
   const px = 75, pz = 105;
   put('road', FLAT, mtx(px, .07, pz, 0, 34, 1, 26), 0xffe4a8);

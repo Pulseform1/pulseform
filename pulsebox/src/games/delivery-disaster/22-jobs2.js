@@ -5,10 +5,16 @@ const CHAINS = {}; let CHAIN_ID = 1;
 function makeBoardJob() {
   const j = makeJob(), L = lvl(), r = Math.random();
   if (NET.active) return j;
-  if (L >= 3 && r < .12) { const t = pick(['cake', 'trophy', 'fishtank']); return retype(j, t, { vip: true, tl: Math.round(j.tl * .85) }); }
-  if (L >= 2 && r < .22) return makeRoute(j);
-  if (L >= 2 && r < .3) { const from = pick([[-205, -175], [-160, -230], [-235, -120]]); return Object.assign(retype(j, 'bouncy'), { runaway: true, from, chText: 'Catch it! It ran off up Mansion Hill', base: Math.round(j.base * 1.6), stars: Math.min(5, j.stars + 1), tl: j.tl + 40 }); }
-  if (r < .5) { j.race = true; j.chText = 'Race Turbo Totes there: win +40%'; }
+  if (L >= 3 && r < .12) { const t = pick(['cake', 'trophy', 'fishtank']); return bumpStars(retype(j, t, { vip: true, tl: Math.round(j.tl * .85) }), 1); }
+  if (L >= 2 && r < .22) return bumpStars(makeRoute(j), j.route ? 1 : 0);
+  if (L >= 2 && r < .3) { const from = pick([[-205, -175], [-160, -230], [-235, -120]]); return Object.assign(bumpStars(retype(j, 'bouncy'), 1), { runaway: true, from, chText: 'Catch it! It ran off up Mansion Hill', base: Math.round(j.base * 1.6), tl: j.tl + 40 }); }
+  if (r < .4) { j.rush = true; j.tl = Math.round(j.tl * .6); j.cold = j.tl * 1.15; j.chText = 'Rush order: beat the short timer'; return bumpStars(j, 1); }
+  if (L >= 2 && r < .5) {
+    // long haul: the farthest unlocked address, big pay
+    const far = unlockedDests().filter(d => !d.special).sort((a, b) => Math.hypot(b.x - W.dock.x, b.z - W.dock.z) - Math.hypot(a.x - W.dock.x, a.z - W.dock.z))[Math.floor(Math.random() * 3)];
+    if (far) { const d0 = j.dist; j.dest = far; j.dist = Math.hypot(far.x - W.dock.x, far.z - W.dock.z); j.base = Math.round(j.base * (30 + j.dist * .34) / (30 + d0 * .34)); j.tl = Math.round(j.tl * (28 + j.dist / 6.5) / (28 + d0 / 6.5)); j.cold = j.tl * 1.15; j.haul = true; j.chText = j.dest.special || CHALLENGES[j.ch].text; return bumpStars(j, 1); }
+  }
+  if (r < .62) { j.race = true; j.chText = 'Race Turbo Totes there: win +40%'; }
   return j;
 }
 function retype(j, type, extra) { j.type = type; const t = PKG[type]; j.base = Math.round(j.base * t.pay / (PKG.box.pay)); if (t.upright && j.ch === 'foot') j.ch = 'gentle'; j.chText = j.dest.special || CHALLENGES[j.ch].text; return Object.assign(j, extra || {}); }

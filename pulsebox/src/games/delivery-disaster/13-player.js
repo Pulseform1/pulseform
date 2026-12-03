@@ -176,7 +176,7 @@ function interactions() {
     else if (rideTarget) startRide(rideTarget);
   }
   // F
-  const near = nearestPkg(2.4);
+  const near = nearestPkg(3.4);
   if (P.held) {
     const nearRear = v && (Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8 || dv < v.def.l / 2 + .8);
     if (P.aiming && P.aimT > .25) P.prompts.push(['F', 'Release to throw']);

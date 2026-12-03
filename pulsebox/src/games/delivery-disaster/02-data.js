@@ -114,6 +114,8 @@ const ACHIEVEMENTS = [
   { id: 'lvl10', name: 'Big Shot', desc: 'Reach level 10.', icon: '🎖' },
   { id: 'fleet', name: 'Fleet Owner', desc: 'Own 5 vehicles.', icon: '🚚' },
   { id: 'baller', name: 'Big Spender', desc: 'Buy a luxury sports car.', icon: '🏎' },
+  { id: 'escape', name: 'Clean Getaway', desc: 'Lose a police chase.', icon: '😎' },
+  { id: 'busted', name: 'Busted', desc: 'Get caught by the police.', icon: '🚔' },
   { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
   { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
   { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },

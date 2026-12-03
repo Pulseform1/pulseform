@@ -164,7 +164,7 @@ function put(kind, geo, m, color, uv) { const e = m.elements; chunkOf(e[12], e[1
 function buildTerrain() {
   const n = 120, size = 600, g = new T.PlaneGeometry(size, size, n, n); g.rotateX(-Math.PI / 2);
   const p = g.attributes.position, cols = new Float32Array(p.count * 3), c = new T.Color();
-  const pal = { grass: new T.Color(0x8fd16a), grass2: new T.Color(0x7cc45c), sand: new T.Color(0xffe2a0), wet: new T.Color(0xd9c088), dirt: new T.Color(0xc99a62), pave: new T.Color(0xc9c4ba), bank: new T.Color(0x9cc070), park: new T.Color(0x86d86a), mans: new T.Color(0x9ad877) };
+  const pal = { grass: new T.Color(0x8fd16a), grass2: new T.Color(0x7cc45c), sand: new T.Color(0xffe2a0), wet: new T.Color(0xd9c088), dirt: new T.Color(0xc99a62), pave: new T.Color(0xc9c4ba), bank: new T.Color(0x9cc070), park: new T.Color(0x86d86a), mans: new T.Color(0x9ad877), kerb: new T.Color(0xbab3a6) };
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), h = terrainH(x, z); p.setY(i, h);
     const d = districtAt(x, z), nz = hash2(Math.floor(x / 6), Math.floor(z / 6));
@@ -176,6 +176,7 @@ function buildTerrain() {
     else if (d === 'mansion') c.copy(pal.mans);
     else c.copy(nz > .5 ? pal.grass : pal.grass2);
     if (Math.abs(x) > 296 || Math.abs(z) > 296) c.copy(pal.grass2);
+    if (h >= W.water + .4 && (onRoadX(x, z, 3) !== null || onRoadZ(x, z, 3) !== null)) c.copy(pal.kerb);
     c.offsetHSL(0, 0, (nz - .5) * .04);
     cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
   }
@@ -213,7 +214,7 @@ function buildRoads() {
   const RW = W.RW, hw = RW / 2, asph = 0x5a6078, walk = 0xc9c3b6, curb = 0xbab3a6, line = 0xffd23f, white = 0xffffff;
   const box = roundedBox(1, 1, 1, .02, 1), flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const strip = (x0, z0, x1, z1, w, y, col, kind = 'road') => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 6)), ang = Math.atan2(x1 - x0, z1 - z0);
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 2.5)), ang = Math.atan2(x1 - x0, z1 - z0);
     for (let i = 0; i < n; i++) {
       const t0 = i / n, t1 = (i + 1) / n, xa = lerp(x0, x1, t0), za = lerp(z0, z1, t0), xb = lerp(x0, x1, t1), zb = lerp(z0, z1, t1);
       const xm = (xa + xb) / 2, zm = (za + zb) / 2, ya = terrainH(xa, za), yb = terrainH(xb, zb);
@@ -221,12 +222,15 @@ function buildRoads() {
       put(kind, flat, mtx(xm, (ya + yb) / 2 + y, zm, ang, w, 1, len / n + .05, pitch), col);
     }
   };
+  // sidewalks stop at the crossing roads instead of running across them
+  const gaps = (a, b, cross) => { const out = []; let c = a; for (const r of cross.filter(r => r - hw > a && r + hw < b).sort((m, n) => m - n)) { if (r - hw - c > .5) out.push([c, r - hw]); c = r + hw; } if (b - c > .5) out.push([c, b]); return out; };
   // N-S roads (skip the river; bridges cover it)
   for (const x of W.RX) {
     const segs = [[-266, -66], [-34, 291]];
     for (const [a, b] of segs) {
+      strip(x, a, x, b, RW + 5.6, .025, curb);
       strip(x, a, x, b, RW, .05, asph);
-      for (const s of [-1, 1]) strip(x + s * (hw + 1.3), a, x + s * (hw + 1.3), b, 2.6, .16, walk);
+      for (const [c, d] of gaps(a, b, W.RZ)) for (const s of [-1, 1]) strip(x + s * (hw + 1.3), c, x + s * (hw + 1.3), d, 2.6, .16, walk);
       for (let z = a + 4; z < b - 4; z += 8) {
         if (W.RZ.some(rz => Math.abs(z - rz) < 9)) continue;
         put('road', flat, mtx(x, terrainH(x, z) + .08, z, 0, .25, 1, 3.4), line);
@@ -234,8 +238,9 @@ function buildRoads() {
     }
   }
   for (const z of W.RZ) {
+    strip(-246, z, 211, z, RW + 5.6, .025, curb);
     strip(-246, z, 211, z, RW, .055, asph);
-    for (const s of [-1, 1]) strip(-246, z + s * (hw + 1.3), 211, z + s * (hw + 1.3), 2.6, .165, walk);
+    for (const [c, d] of gaps(-246, 211, W.RX)) for (const s of [-1, 1]) strip(c, z + s * (hw + 1.3), d, z + s * (hw + 1.3), 2.6, .165, walk);
     for (let x = -242; x < 208; x += 8) {
       if (W.RX.some(rx => Math.abs(x - rx) < 9)) continue;
       put('road', flat, mtx(x, terrainH(x, z) + .085, z, Math.PI / 2, .25, 1, 3.4), line);
