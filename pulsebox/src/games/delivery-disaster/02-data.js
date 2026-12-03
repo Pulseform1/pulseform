@@ -17,12 +17,15 @@ const VEH = Object.fromEntries(VEHICLES.map(v => [v.id, v]));
 // mass kg, frag damage multiplier, pay multiplier, slots in a vehicle, carry slows walking
 const PKG = {
   box: { name: 'Parcel', icon: '📦', col: '#c9915a', size: [.7, .55, .6], mass: 4, frag: 1, rest: .2, pay: 1, slots: 1, lvl: 1, tip: 'A normal box. Try not to drop it from a bridge.' },
-  pizza: { name: 'Hot Pizza', icon: '🍕', col: '#f0533a', size: [.8, .16, .8], mass: 1.5, frag: 1.1, rest: .1, pay: 1.35, slots: 1, lvl: 1, hot: true, tip: 'Time-sensitive and must stay flat. Tilting it slides the toppings off.' },
+  pizza: { name: 'Hot Pizza', icon: '🍕', col: '#f0533a', size: [.8, .16, .8], mass: 1.5, frag: 1.1, rest: .1, pay: 1.35, slots: 1, lvl: 1, hot: true, upright: true, tip: 'Time-sensitive and must stay flat. Tilting it slides the toppings off.' },
   fragile: { name: 'Fragile Glass', icon: '🍷', col: '#7fd3ff', size: [.6, .7, .6], mass: 3, frag: 3.2, rest: .05, pay: 1.6, slots: 1, lvl: 2, tip: 'Breaks easily. Gentle landings only.' },
   heavy: { name: 'Heavy Crate', icon: '🏋', col: '#7a8096', size: [.85, .8, .85], mass: 60, frag: .35, rest: .02, pay: 1.5, slots: 1, lvl: 2, carry: .6, tip: 'Tough but heavy: you walk slowly and jump low while carrying it.' },
   bouncy: { name: 'Bouncy Box', icon: '🏀', col: '#ff6fae', size: [.9, .9, .9], ball: .45, mass: 2, frag: .1, rest: .9, pay: 1.3, slots: 1, lvl: 3, tip: 'Nearly unbreakable, but it bounces away if you drop it.' },
   fridge: { name: 'Ice Cream Cooler', icon: '🍦', col: '#e9f6ff', size: [.75, .6, .6], mass: 6, frag: 1, rest: .1, pay: 1.5, slots: 1, lvl: 3, cold: true, tip: 'Refrigerated: deliver before the cold timer runs out or it melts.' },
   furniture: { name: 'Comfy Couch', icon: '🛋', col: '#8a6cff', size: [2, .85, .9], mass: 40, frag: .7, rest: .05, pay: 2.1, slots: 2, big: true, lvl: 4, carry: .5, tip: 'Oversized: needs a van, pickup, truck or monster truck, and uses two slots.' },
+  cake: { name: 'Wedding Cake', icon: '🎂', col: '#ffc6de', size: [.8, 1.05, .8], mass: 5, frag: 2, rest: .05, pay: 2.6, slots: 1, lvl: 3, upright: true, vip: true, tip: 'VIP: three tiers of fragile frosting. Keep it upright and gentle.' },
+  trophy: { name: 'Giant Trophy', icon: '🏆', col: '#ffcc33', size: [.8, 1.4, .8], mass: 25, frag: .7, rest: .1, pay: 2.3, slots: 1, lvl: 3, carry: .7, vip: true, tip: 'VIP: heavy, shiny and on a tight schedule.' },
+  fishtank: { name: 'Fish Tank', icon: '🐠', col: '#6fd6f0', size: [1.1, .8, .7], mass: 18, frag: 1.6, rest: .05, pay: 2.5, slots: 1, lvl: 3, upright: true, carry: .75, vip: true, tip: 'VIP: water sloshes out if you tilt it. The fish are counting on you.' },
   mystery: { name: 'Mystery Box', icon: '❓', col: '#b04cff', size: [.65, .65, .65], mass: 3, frag: 1, rest: .3, pay: 1.7, slots: 1, lvl: 5, tip: 'Nobody knows what is inside. Expect strange side effects.' }
 };
 const PKG_IDS = Object.keys(PKG);
@@ -113,6 +116,17 @@ const ACHIEVEMENTS = [
   { id: 'splash', name: 'Splashdown', desc: 'Fall into the water.', icon: '🌊' },
   { id: 'mansion', name: 'Upper Crust', desc: 'Deliver to Mansion Hill.', icon: '🏰' },
   { id: 'tourist', name: 'Tourist', desc: 'Visit all nine districts.', icon: '📸' },
+  { id: 'flip', name: 'Flipping Fantastic', desc: 'Land a flip or barrel roll in a vehicle.', icon: '🔄' },
+  { id: 'combo', name: 'Combo King', desc: 'Reach a x10 stunt combo.', icon: '🔥' },
+  { id: 'cannon', name: 'Human Cannonball', desc: 'Launch yourself from the beach cannon or the catapult.', icon: '💥' },
+  { id: 'toss', name: 'Doorstep Toss', desc: 'Throw a parcel straight into a delivery ring.', icon: '🎯' },
+  { id: 'gold', name: 'Gold Rush', desc: 'Find all 25 golden packages.', icon: '🥇' },
+  { id: 'rival', name: 'Rival Crusher', desc: 'Beat Turbo Totes in 5 races.', icon: '🏁' },
+  { id: 'daily', name: 'Daily Grinder', desc: 'Finish all three daily challenges in a day.', icon: '📅' },
+  { id: 'streak', name: 'On a Roll', desc: 'Make 10 clean deliveries in a row.', icon: '🔥' },
+  { id: 'vip', name: 'VIP Service', desc: 'Deliver 3 VIP parcels.', icon: '💎' },
+  { id: 'route', name: 'Route Master', desc: 'Complete a 3-stop route.', icon: '🗺' },
+  { id: 'runaway', name: 'Gotcha!', desc: 'Catch and deliver a runaway parcel.', icon: '🏃' },
   { id: 'coop', name: 'Team Player', desc: 'Complete a delivery in an online co-op room.', icon: '🤝' },
   { id: 'comp', name: 'Top Courier', desc: 'Win an online competitive match.', icon: '👑' }
 ];

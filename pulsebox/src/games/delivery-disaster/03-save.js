@@ -1,9 +1,10 @@
 // Save: one localStorage key, a compact versioned object (well under 30 KB). MIGRATE upgrades older saves step by step,
 // so a cloud copy written by an older build can be loaded too. DD.exportSave()/DD.importSave() are the hooks for cloud sync.
 const SAVE_KEY = 'deliveryDisaster';
-const SAVE_V = 1;
+const SAVE_V = 2;
 const MIGRATE = {
-  // 1: s => { ...change s from v1 to v2...; return s; }
+  // v1 (round 1) -> v2: golden packages, daily challenges and the delivery streak; everything else is kept
+  1: s => { s.gold = s.gold || 0; s.dl = s.dl || { d: 0, p: [0, 0, 0], c: 0 }; s.streak = s.streak || 0; if (s.set && s.set.dn === undefined) s.set.dn = 1; return s; }
 };
 function freshSave() {
   return {
@@ -13,8 +14,8 @@ function freshSave() {
     up: {}, ach: {},
     st: { del: 0, earned: 0, rag: 0, ducks: 0, mys: 0, ev: 0, dist: 0, best: 0, time: 0, ta: 0 },
     lb: { ta: [], chaos: [], wins: 0, coop: 0 },
-    set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0 },
-    tut: 0
+    set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1 },
+    tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0
   };
 }
 function sanitizeSave(s) {

@@ -39,7 +39,7 @@ function playerUpdate(dt) {
   const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
   const slip = G.eventId === 'slip' ? .18 : 1, acc = (P.grounded ? 38 : 9) * slip;
   const tx = wx * top * ml, tz = wz * top * ml;
-  P.vel.x = damp(P.vel.x, tx, acc / Math.max(top, 1), dt); P.vel.z = damp(P.vel.z, tz, acc / Math.max(top, 1), dt);
+  if (!P.launched) { P.vel.x = damp(P.vel.x, tx, acc / Math.max(top, 1), dt); P.vel.z = damp(P.vel.z, tz, acc / Math.max(top, 1), dt); }
   if (G.eventId === 'wind') { P.vel.x += U.windDir.value.x * dt * 3; P.vel.z += U.windDir.value.y * dt * 3; }
   if (ml > .1) P.yaw = dampAng(P.yaw, Math.atan2(wx, wz), 12, dt);
   // jump
@@ -49,7 +49,7 @@ function playerUpdate(dt) {
     P.vel.y = 8.6 * (ht && ht.carry ? .7 : 1) * (myst === 'floaty' ? 1.5 : 1) * (G.gravity < 1 ? 1.1 : 1);
     P.jumpBuf = 0; P.coyote = 0; P.grounded = false; sfx('jump'); rig.squash = -.3;
   }
-  P.vel.y -= PH.G * G.gravity * dt * (P.vel.y < 0 ? 1.25 : 1);
+  P.vel.y -= PH.G * G.gravity * dt * (P.vel.y < 0 && !P.launched ? 1.25 : 1);
   P.pos.x += P.vel.x * dt; P.pos.z += P.vel.z * dt; P.pos.y += P.vel.y * dt;
   // walls
   const c = collideCircle(P.pos.x, P.pos.z, .45, P.pos.y, 2);
@@ -64,7 +64,9 @@ function playerUpdate(dt) {
   if (P.pos.y <= g + .02 || (P.grounded && P.pos.y - g < .35 && P.vel.y <= 0)) {
     if (!P.grounded) {
       const fall = -P.vel.y;
-      if (fall > 18 && G.gravity >= 1) { P.pos.y = g; knockPlayer(V3(P.vel.x * .5, 3, P.vel.z * .5), 'fall'); toast('SPLAT! Nice landing.', '', '🤕'); return; }
+      if (P.launched) { P.launched = false; P.rig.squash = .7; shake(.6); puff(P.pos, 12, 0xe8dcc0, { sp: 4 }); comboAdd('SUPERHERO LANDING', 160); }
+      else if (padAt('tramp', P.pos.x, P.pos.z, g)) { P.vel.y = Math.max(15, fall * .85); P.pos.y = g + .1; sfx('boing'); comboAdd('BOING', 40); return; }
+      else if (fall > 18 && G.gravity >= 1) { P.pos.y = g; knockPlayer(V3(P.vel.x * .5, 3, P.vel.z * .5), 'fall'); toast('SPLAT! Nice landing.', '', '🤕'); return; }
       if (fall > 4) { sfx('land', { v: clamp(fall / 14, .3, 1) }); rig.squash = clamp(fall / 16, .1, .6); puff(P.pos, 3, 0xe8dcc0, { s: .3 }); }
     }
     P.pos.y = g; P.vel.y = Math.max(0, P.vel.y); P.grounded = true; P.coyote = .12;
@@ -80,8 +82,11 @@ function playerUpdate(dt) {
   if (P.state !== 'walk') return;
   kinMove(P.kin, P.pos.x, P.pos.y + 1, P.pos.z, P.yaw);
   rig.root.position.copy(P.pos); rig.root.rotation.set(0, P.yaw, 0);
-  animRig(rig, { speed: P.hspeed, grounded: P.grounded, carry: !!held, sprint }, dt);
+  animRig(rig, { speed: P.hspeed, grounded: P.grounded, carry: !!held, sprint, fly: P.launched, sad: P.sadT > 0 }, dt);
+  if (P.sadT > 0) P.sadT -= dt;
   interactions();
+  aimUpdate(dt);
+  emoteUpdate(dt);
   visitDistrict();
 }
 function hazardsHitPlayer() {
@@ -117,6 +122,7 @@ function knockPlayer(vel, why) {
   P.state = 'ragdoll'; P.ragT = 0; P.rd = ragdoll(P.rig, vel, 7);
   sfx('bonk', { p: rand(.9, 1.2) }); shake(.5); puff(P.pos.clone().add(V3(0, 1, 0)), 6, 0xffffff);
   S.st.rag++; if (S.st.rag >= 25) achieve('ragdoll');
+  P.launched = false; P.aiming = false; P.ragFrom = P.pos.clone();
   bus.emit('ragdoll', why);
 }
 function standUp() {
@@ -125,7 +131,8 @@ function standUp() {
   P.pos.set(q.x, 0, q.z);
   const c = collideCircle(P.pos.x, P.pos.z, .5, q.y - .5, 2); P.pos.x = c.x; P.pos.z = c.z;
   P.pos.y = groundAt(P.pos.x, P.pos.z, q.y + .5, 1.2);
-  P.vel.set(0, 0, 0); P.state = 'walk'; P.rig.squash = .5; P.grounded = true;
+  P.vel.set(0, 0, 0); P.state = 'walk'; P.rig.squash = .5; P.grounded = true; P.dizzy = 2.6;
+  if (P.ragFrom) { const dd = Math.hypot(P.pos.x - P.ragFrom.x, P.pos.z - P.ragFrom.z); if (dd > 5) comboAdd(`RAGDOLL ${Math.round(dd)}m`, Math.round(dd * 14)); P.ragFrom = null; }
   P.rig.root.position.copy(P.pos); P.rig.root.rotation.set(0, P.yaw, 0);
   sfx('pop');
 }
@@ -155,12 +162,15 @@ function interactions() {
   let rideTarget = null;
   for (const rp of NET.remoteList()) if (rp.veh && rp.driving && Math.hypot(P.pos.x - rp.veh.pos.x, P.pos.z - rp.veh.pos.z) < rp.veh.def.l / 2 + 1.5) rideTarget = rp;
   // E
-  if (nearBoard) P.prompts.push(['E', 'Job board']);
+  const cannon = nearCannon();
+  if (cannon) P.prompts.push(['E', `Launch from the ${cannon.name}!`]);
+  else if (nearBoard) P.prompts.push(['E', 'Job board']);
   else if (nearGarage) P.prompts.push(['E', 'Garage: switch vehicle']);
   else if (nearV) P.prompts.push(['E', `Drive ${v.def.name}`]);
   else if (rideTarget) P.prompts.push(['E', `Ride with ${rideTarget.name}`]);
   if (IN.pressed('KeyE')) {
-    if (nearBoard) openBoard();
+    if (cannon) fireCannon(cannon);
+    else if (nearBoard) openBoard();
     else if (nearGarage) openScreen('garage', { inGame: true });
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);
@@ -169,14 +179,9 @@ function interactions() {
   const near = nearestPkg(2.4);
   if (P.held) {
     const nearRear = v && (Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8 || dv < v.def.l / 2 + .8);
-    if (nearRear) P.prompts.push(['F', `Load into ${v.def.name} (${v.used}/${v.cap})`]); else P.prompts.push(['F', 'Drop ' + PKG[P.held.type].name]);
-    if (IN.pressed('KeyF')) {
-      if (nearRear) {
-        const r = v.load(P.held);
-        if (r === 'ok') { P.held.handOnly = false; P.held = null; sfx('load'); }
-        else { toast(r === 'big' ? `A ${PKG[P.held.type].name} won't fit in the ${v.def.name}. Use a van, pickup, truck or monster truck.` : `The ${v.def.name} is full.`, 'bad', '📦'); sfx('error'); }
-      } else dropHeld();
-    }
+    if (P.aiming && P.aimT > .25) P.prompts.push(['F', 'Release to throw']);
+    else if (nearRear) P.prompts.push(['F', `Load into ${v.def.name} (${v.used}/${v.cap}) · hold to throw`]); else P.prompts.push(['F', 'Drop · hold F to throw']);
+    if (IN.pressed('KeyF')) { P.aiming = true; P.aimT = 0; P.tap = nearRear ? 'load' : 'drop'; }
   } else {
     const rear = v && v.cargo.length && Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8;
     if (near) P.prompts.push(['F', 'Pick up ' + PKG[near.type].name]);
@@ -189,6 +194,12 @@ function interactions() {
   // R: bring your vehicle to you
   if (v && dv > 40) P.prompts.push(['R', 'Call your vehicle']);
   if (IN.pressed('KeyR') && v && dv > 12) callVehicle();
+}
+function loadHeld() {
+  const P = G.player, v = G.myVehicle; if (!P.held || !v) return;
+  const r = v.load(P.held);
+  if (r === 'ok') { P.held.handOnly = false; P.held = null; sfx('load'); }
+  else { toast(r === 'big' ? `A ${PKG[P.held.type].name} won't fit in the ${v.def.name}. Use a van, pickup, truck or monster truck.` : `The ${v.def.name} is full.`, 'bad', '📦'); sfx('error'); }
 }
 function nearestPkg(r) {
   const P = G.player; let best = null, bd = r;
@@ -206,6 +217,7 @@ function pickUp(p) {
   if (p.job && p.job.state === 'active') G.track = p.job;
   sfx('pickup'); P.rig.squash = .2;
   if (p.type === 'mystery') mysteryOpen(p);
+  if (p.runaway && !p.caught) { p.caught = true; comboAdd('GOTCHA!', 200); }
   if (NET.active) NET.hold(p);
 }
 function dropHeld(vel) {
@@ -246,7 +258,7 @@ function exitVehicle() {
 function driveUpdate(dt) {
   const P = G.player, v = P.vehicle;
   v.input.thr = clamp(IN.move.y, -1, 1); v.input.steer = clamp(IN.move.x, -1, 1); v.input.hb = IN.down('Space');
-  if ((IN.pressed('ShiftLeft') || IN.pressed('KeyH') || IN.pressed('ShiftRight')) && !G.paused) sfx('honk', { p: v.def.id === 'bike' ? 2.2 : v.def.id === 'monster' ? .7 : 1 });
+  if (IN.pressed('KeyH') && !G.paused) honk(v);
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
   if (v.def.pedal) { const ph = v.wheelRot * 1.4; P.rig.p.legL.rotation.x = -1 + Math.sin(ph) * .6; P.rig.p.legR.rotation.x = -1 - Math.sin(ph) * .6; P.rig.p.armL.rotation.x = P.rig.p.armR.rotation.x = -1.1; }

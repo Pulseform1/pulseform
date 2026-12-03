@@ -30,7 +30,7 @@ function showPayCard(job, p, pay, xp) {
   let el = $('#deliverPop'); if (!el) { el = document.createElement('div'); el.id = 'deliverPop'; document.body.appendChild(el); }
   const pct = v => Math.round(v * 100) + '%';
   el.innerHTML = `<div class="dp"><div>Delivered to ${esc(job.dest.who)}!</div><div class="amt">+${money(pay.total)}</div><div class="stars">${'★'.repeat(pay.stars)}${'☆'.repeat(3 - pay.stars)}</div>
-  <div class="paycard"><div class="lines"><div><span>Condition ${Math.round(p.cond)}%</span><b>x${pay.condF.toFixed(2)}</b></div>${pay.speedF !== 1 ? `<div><span>Speed</span><b>x${pay.speedF.toFixed(2)}</b></div>` : ''}${pay.heatF !== 1 ? `<div><span>Pizza heat ${pct(p.heat)}</span><b>x${pay.heatF.toFixed(2)}</b></div>` : ''}${pay.myst !== 1 ? `<div><span>${pay.myst > 1 ? 'Mystery jackpot!' : 'Paid in coupons…'}</span><b>x${pay.myst}</b></div>` : ''}${pay.modeM !== 1 ? `<div><span>Chaos pay</span><b>x${pay.modeM}</b></div>` : ''}<div><span>${esc(job.chText)}</span><b>${pay.chOk ? '+' + pct(pay.ch.bonus) : '✗'}</b></div><div><span>XP</span><b>+${xp}</b></div></div></div></div>`;
+  <div class="paycard"><div class="lines"><div><span>Condition ${Math.round(p.cond)}%</span><b>x${pay.condF.toFixed(2)}</b></div>${pay.speedF !== 1 ? `<div><span>Speed</span><b>x${pay.speedF.toFixed(2)}</b></div>` : ''}${pay.heatF !== 1 ? `<div><span>Pizza heat ${pct(p.heat)}</span><b>x${pay.heatF.toFixed(2)}</b></div>` : ''}${pay.myst !== 1 ? `<div><span>${pay.myst > 1 ? 'Mystery jackpot!' : 'Paid in coupons…'}</span><b>x${pay.myst}</b></div>` : ''}${pay.modeM !== 1 ? `<div><span>Chaos pay</span><b>x${pay.modeM}</b></div>` : ''}${pay.tossF > 1 ? `<div><span>Doorstep toss!</span><b>x1.25</b></div>` : ''}${pay.nightF > 1.01 ? `<div><span>Night shift</span><b>x${pay.nightF.toFixed(2)}</b></div>` : ''}<div><span>${esc(job.chText)}</span><b>${pay.chOk ? '+' + pct(pay.ch.bonus) : '✗'}</b></div><div><span>XP</span><b>+${xp}</b></div></div></div></div>`;
   clearTimeout(showPayCard.t); showPayCard.t = setTimeout(() => { const d = el.querySelector('.dp'); if (d) d.classList.add('out'); setTimeout(() => { el.innerHTML = ''; }, 400); }, 3400);
 }
 // minimap base: drawn once from the surface grid and buildings
@@ -60,6 +60,7 @@ function drawMarkers(g, s, big) {
   for (const p of PK.list) if (p.state === 'loose' && p.job && p.job.state === 'active') { const [mx, my] = mapPt(p.mesh.position.x, p.mesh.position.z); g.fillStyle = '#c9915a'; g.fillRect(mx - 3 / s, my - 3 / s, 6 / s, 6 / s); }
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
   for (const rp of NET.remoteList()) dot(rp.pos.x, rp.pos.z, 6, rp.col || '#ff6fae');
+  if (RIVAL.job) dot(RIVAL.pos.x, RIVAL.pos.z, big ? 7 : 6, '#e63946', '#fff', 3);
 }
 function drawMinimap() {
   const cv = $('#miniMap'), g = cv.getContext('2d'), P = G.player; if (!P || !HUD.base) return;
@@ -141,7 +142,8 @@ function updateHUD(dt) {
     let h = jobs.map(j => {
       const p = j.pkg, t = PKG[j.type], left = j.tl - (G.clock - j.t0), dist = Math.round(Math.hypot(j.dest.x - P.pos.x, j.dest.z - P.pos.z));
       const where = p && p.state === 'cargo' ? 'in vehicle' : p && p.state === 'held' ? 'in hands' : 'on the ground';
-      const extra = t.hot && p ? ` · ${Math.round(p.heat * 100)}% hot` : t.cold && p ? ` · ${Math.max(0, Math.ceil(p.cold))}s cold` : '';
+      const race = RIVAL.job === j ? ` · 🏁 rival ${Math.round(rivalLeft())}m` : j.raceLost ? ' · rival won' : '';
+      const extra = race + (t.hot && p ? ` · ${Math.round(p.heat * 100)}% hot` : t.cold && p ? ` · ${Math.max(0, Math.ceil(p.cold))}s cold` : '');
       return `<div class="job ${G.track === j ? 'track' : ''}" data-j="${j.id}"><span class="pk-ic" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><span class="jn">${esc(j.dest.place)}</span><span class="jt ${timed && left < 15 ? 'warn' : ''}">${timed ? (left > 0 ? mmss(left) : 'LATE') : dist + 'm'}</span><span class="jd">${esc(t.name)} · ${where}${extra}${timed ? ' · ' + dist + 'm' : ''}</span><span class="jc"><i style="width:${p ? p.cond : 0}%;background:${p && p.cond < 40 ? '#f0533a' : p && p.cond < 75 ? '#ffd23f' : '#4cc95a'}"></i></span></div>`;
     }).join('');
     if (!jobs.length) h = `<div class="job objective"><span class="pk-ic" style="background:#ff8a1f">📋</span><span class="jn">${P.held ? 'Drop that and grab a job' : 'Go to the Job Board at the depot (E)'}</span></div>`;
@@ -159,12 +161,12 @@ function updateHUD(dt) {
   // speedometer and cargo
   const v = P.state === 'drive' ? P.vehicle : null, sp = $('#hSpeed');
   if (v) {
-    sp.hidden = false; $('#hKmh').textContent = Math.round(v.speed * 3.6); speedoDraw(v);
+    sp.hidden = false; $('#hKmh').textContent = Math.round(v.speed * 3.6); speedoDraw(v); $('#hNitro').style.width = (v.nitro * 100).toFixed(0) + '%';
     const ck = v.cargo.map(p => p.type).join(',') + v.cap;
     if (sp.dataset.k !== ck) { sp.dataset.k = ck; let h = ''; for (const p of v.cargo) { const t = PKG[p.type]; h += `<span class="full" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span>`; if (t.slots > 1) h += `<span class="full" style="background:${t.col}"></span>`; } for (let i = v.used; i < v.cap; i++) h += '<span></span>'; $('#hCargo').innerHTML = h; }
   } else sp.hidden = true;
   // touch labels follow context
-  if (IS_TOUCH) { const d = P.state === 'drive'; $('#tJump').textContent = d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = d ? 'HORN' : 'RUN'; }
+  if (IS_TOUCH) { const d = P.state === 'drive'; $('#tJump').textContent = d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; }
   // minimap
   HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle

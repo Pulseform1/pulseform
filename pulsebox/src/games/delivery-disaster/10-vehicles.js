@@ -1,7 +1,7 @@
 // Vehicles: eight rounded cartoon rides with their own handling, suspension and cargo space.
 // Driving uses our own arcade physics (tight and predictable); the body is also a kinematic Rapier body that shoves things.
 const VMAT = {};
-const vm = (c, o = {}) => { const k = c + JSON.stringify(o); return VMAT[k] || (VMAT[k] = M(Object.assign({ color: c }, o))); };
+const vm = (c, o = {}) => { const k = c + JSON.stringify(o); return VMAT[k] || (VMAT[k] = M(Object.assign({ color: c, rim: !o.emissive }, o))); };
 const GLASS = () => vm(0x3c5a8a, { rough: .15 });
 function paintOf(def, paintId) {
   const p = COS[paintId];
@@ -121,6 +121,7 @@ class Vehicle {
     this.sy = 0; this.sv = 0; this.sp = 0; this.spv = 0; this.sr = 0; this.srv = 0; this.wheelRot = 0; this.prevY = this.pos.y;
     this.hb = false; this.input = { thr: 0, steer: 0, hb: false };
     this.kin = PH.world ? kinBody('box', [def.w / 2, Math.min(def.h, 2.2) / 2, def.l / 2]) : null;
+    this.air = { yaw: 0, pitch: 0, roll: 0, flipping: false }; this.pv = 0; this.rv = 0; this.wipeT = 0; this.nitro = 1; this.nitroOn = false;
     this.stuckT = 0; this.puffT = 0; this.malfT = 0; this.honkT = 0; this.waterT = 0;
     this.sync(1);
   }
@@ -133,7 +134,7 @@ class Vehicle {
   }
   update(dt) {
     const d = this.def, inp = this.input, ev = G.eventId;
-    const boost = ev === 'boost' ? 1.5 : 1, slip = ev === 'slip' ? .22 : 1;
+    const boost = ev === 'boost' ? 1.5 : 1, slip = (ev === 'slip' ? .22 : 1) * rainGrip();
     let steerIn = inp.steer, thr = inp.thr;
     if (this.driver && ev === 'malf') {
       const mf = G.malf;
@@ -161,7 +162,11 @@ class Vehicle {
       this.vel.set(f2.x * vF - f2.z * vR, 0, f2.z * vF + f2.x * vR);
       if (inp.hb && Math.abs(vR) > 3 && (this.puffT -= dt) < 0) { this.puffT = .05; puff(tmpV3.copy(this.pos).addScaledVector(f2, -d.l / 2), 1, 0xdddddd, { s: .6 }); }
     } else {
-      this.yaw -= this.steer * .9 * dt;
+      // air control: W/S flips, A/D spins, Space + A/D barrel-rolls
+      const hb = inp.hb && this.driver;
+      this.pv = (this.pv || 0) + (this.airT > .35 ? thr * 4.5 : 0) * dt; this.rv = (this.rv || 0) + (hb ? -steerIn * 6 * dt : 0);
+      const yv = hb ? 0 : this.steer * 2.6;
+      this.yaw -= yv * dt; this.air.yaw += Math.abs(yv * dt);
       this.vel.multiplyScalar(Math.exp(-.08 * dt));
     }
     this.pos.x += this.vel.x * dt; this.pos.z += this.vel.z * dt;
@@ -174,7 +179,7 @@ class Vehicle {
     const tp = Math.atan2(((hBL + hBR) - (hFL + hFR)) / 2, hl * 2), tr = Math.atan2(((hFL + hBL) - (hFR + hBR)) / 2, hw * 2);
     const gsc = G.gravity;
     if (this.grounded) {
-      if (hc < this.pos.y - .45 && hc < this.pos.y - Math.abs(vF) * .04) { this.grounded = false; this.vy = (this.pos.y - this.prevY) / dt; this.airT = 0; }
+      if (hc < this.pos.y - .45 && hc < this.pos.y - Math.abs(vF) * .04) { this.grounded = false; this.vy = (this.pos.y - this.prevY) / dt; this.airT = 0; this.takeoff(); }
       else {
         this.prevY = this.pos.y; this.pos.y = hc;
         this.pitch = damp(this.pitch, tp, 12, dt); this.roll = damp(this.roll, tr, 12, dt);
@@ -183,9 +188,11 @@ class Vehicle {
     if (!this.grounded) {
       this.prevY = this.pos.y;
       this.vy -= PH.G * gsc * dt; this.pos.y += this.vy * dt; this.airT += dt;
-      this.pitch = damp(this.pitch, clamp(-this.vy * .03, -.5, .5), 2, dt); this.roll = damp(this.roll, 0, 2, dt);
+      if (Math.abs(this.pv) + Math.abs(this.rv) > .4 || this.air.flipping) { this.air.flipping = true; this.pitch += this.pv * dt; this.roll += this.rv * dt; this.air.pitch += Math.abs(this.pv * dt); this.air.roll += Math.abs(this.rv * dt); this.pv *= Math.exp(-.3 * dt); this.rv *= Math.exp(-.3 * dt); }
+      else { this.pitch = damp(this.pitch, clamp(-this.vy * .03, -.5, .5), 2, dt); this.roll = damp(this.roll, 0, 2, dt); }
       if (this.pos.y <= hc) {
         const imp = -this.vy; this.pos.y = hc;
+        if (this.land(imp)) return;
         if (this.driver === G.player && this.airT > 2.5) achieve('air');
         if (imp > 6 && d.bounce > .3) { this.vy = imp * d.bounce * .45; } else { this.grounded = true; this.vy = 0; }
         this.sv -= imp * .12 * d.susp;
@@ -244,7 +251,7 @@ class Vehicle {
   }
   cargoTick(dt) {
     const tilt = Math.max(Math.abs(this.pitch + this.sp), Math.abs(this.roll + this.sr));
-    for (const p of this.cargo) if (PKG[p.type].hot && tilt > .35) damagePkg(p, dt * 18, 'tilt');
+    for (const p of this.cargo) if (PKG[p.type].upright && tilt > .35) damagePkg(p, dt * 18, 'tilt');
     if (G.eventId === 'bouncy' && this.mdl.cargoVisible && Math.random() < dt * .15 * this.speed / 10) this.eject(pick(this.cargo), 8);
   }
   eject(p, imp) {

@@ -8,7 +8,7 @@
 // Messages are small JSON objects with a `t` field (see handle() below). States are rebroadcast ~12 times a second.
 const MAX_PAYLOAD = 4096, MAX_PLAYERS = 4, MAX_PER_IP = 4, RATE = 60, SNAP_MS = 83, EMPTY_MS = 30000, MAX_OPEN = 12;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const TYPES = ['box', 'pizza', 'fragile', 'heavy', 'bouncy', 'fridge', 'furniture', 'mystery'];
+const TYPES = ['box', 'pizza', 'fragile', 'heavy', 'bouncy', 'fridge', 'furniture', 'mystery', 'cake', 'trophy', 'fishtank'];
 const EVENTS = ['lowgrav', 'balls', 'wind', 'carts', 'slip', 'jam', 'bouncy', 'ducks', 'malf', 'boost'];
 const MALF = ['reverse', 'hop', 'horn', 'sneeze'];
 const MODES = { coop: { dur: 480 }, comp: { dur: 300 } };
@@ -156,7 +156,7 @@ export class DeliveryRoom {
         }
         break;
       }
-      case 'emote': this.broadcast({ t: 'emote', id: me.id, e: fin(m.e, 0, 5) | 0 }); break;
+      case 'emote': this.broadcast({ t: 'emote', id: me.id, e: fin(m.e, 0, 5) | 0, s: typeof m.s === 'string' ? m.s.replace(/[\p{C}<>&]/gu, '').slice(0, 24) : '' }); break;
     }
   }
   leave(peer) {

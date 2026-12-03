@@ -25,9 +25,11 @@
   <div id="hJobs"></div>
   <div id="hPrompt"></div>
   <div id="hHeld" hidden><span id="hHeldName"></span><span class="cond"><i id="hHeldCond"></i></span></div>
-  <div id="hSpeed" hidden><div class="dial"><canvas id="speedo" width="150" height="150"></canvas><b id="hKmh">0</b><small>km/h</small></div><div id="hCargo"></div></div>
+  <div id="hSpeed" hidden><div class="dial"><canvas id="speedo" width="150" height="150"></canvas><b id="hKmh">0</b><small>km/h</small><span class="nitro"><i id="hNitro"></i></span></div><div id="hCargo"></div></div>
   <div id="hArrow"><i></i><b id="hArrowD"></b></div>
   <div id="hFps" hidden></div>
+  <div id="speedLines"></div>
+  <div id="combo" hidden></div>
   <button class="hbtn" id="hPause" aria-label="Pause">II</button>
 </div>
 <div id="touch" hidden>
@@ -40,6 +42,8 @@
     <button id="tGrab" class="tb" data-k="KeyF">F</button>
     <button id="tReset" class="tb small" data-k="KeyR">R</button>
     <button id="tMap" class="tb small" data-k="KeyM">MAP</button>
+    <button id="tHorn" class="tb small" data-k="KeyH">HONK</button>
+    <button id="tEmote" class="tb small" data-k="Digit2">😀</button>
   </div>
 </div>
 <div id="bigMap" hidden><canvas id="bigMapC" width="900" height="900"></canvas><div class="bm-legend"></div><button class="btn" id="bigMapClose">Close map</button></div>

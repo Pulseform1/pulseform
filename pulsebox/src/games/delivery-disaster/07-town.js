@@ -504,6 +504,7 @@ function buildTown() {
 function homesRow(k, r) { for (let x = k.x0 + 11; x <= k.x1 - 11; x += 21) homeLot(x, (k.z0 + k.z1) / 2, k.z1 < -50 ? Math.PI : 0, r, 3); }
 function lamp(x, z) {
   const y = terrainH(x, z);
+  (W.lamps = W.lamps || []).push({ x, y, z });
   put('detail', cylGeo(8), mtx(x, y + 2.6, z, 0, .12, 5.2, .12), 0x3d405b);
   put('detail', sphereGeo(8), mtx(x, y + 5.3, z, 0, .45, .45, .45), 0xfff4c2);
   addBox(x - .18, x + .18, z - .18, z + .18, y - 1, y + 5, 'pole');
@@ -559,11 +560,13 @@ function buildChunks() {
   const mats = {
     plain: M({ vc: true }), detail: M({ vc: true }), road: M({ vc: true, rough: .9 }),
     office: M({ vc: true, map: office, hook: facadeHook, key: 'facade', rough: .35 }), home: M({ vc: true, map: home, hook: facadeHook, key: 'facade' }),
-    sign: M({ map: (SIGNS.tex = new T.CanvasTexture(SIGNS.canvas)), transparent: true })
+    sign: M({ map: (SIGNS.tex = new T.CanvasTexture(SIGNS.canvas)), transparent: true, emissiveMap: SIGNS.tex })
   };
+  G.signMat = mats.sign;
   G.chunkMeshes = [];
   for (const c of W.chunks.values()) for (const k in c.b) {
     if (c.b[k].empty) continue;
+    if (k === 'plain' || k === 'home' || k === 'office') c.b[k].ao();
     const mesh = new T.Mesh(c.b[k].build(), mats[k]);
     mesh.castShadow = k === 'plain' || k === 'office' || k === 'home';
     mesh.receiveShadow = k !== 'sign';
