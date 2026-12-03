@@ -297,11 +297,12 @@ export async function makeShots(renderer, tl) {
     },
     // 16. run
     ran(lt, s) {
-      forestMood("moon"); const k = clamp(lt / s.dur), p0 = G(-15.6, -41.2), p1 = G(-9.6, -42.0), mp = walkTo(p0, p1, k, 0.75);
+      const bs = tl.shots.find((x) => x.id === "bend"); if (lt < s.lead - 0.12) return SH.bend(lt + bs.dur, bs);   // the scare plays out in the pause before "Milo ran."
+      lt -= s.lead - 0.12; forestMood("moon"); const k = clamp(lt / s.dur), p0 = G(-15.6, -41.2), p1 = G(-9.6, -42.0), mp = walkTo(p0, p1, k, 0.75);
       const hp = mp.pos.clone().add(V(0.25, 0.75, 0.1)); torch(F, hp, hp.clone().add(V(2.5, -0.7 + Math.sin(lt * 9) * 0.5, Math.sin(lt * 7) * 1.2)), 1);
       P(miloF, { ...mp, run: 1, walk: mp.walk, expr: "scared", props: { B: "flashlight" }, tint: 0x6a78a4, t: lt, look: [-1, 0] });
       aim(cam, V(mp.pos.x + 2.8, mp.pos.y + 1.1, -41.6 + Math.sin(lt * 2) * 0.2), mp.pos.clone().add(V(0, 0.75, 0)), 40); shake(cam, 0.012, lt);
-      return { fx: { vignette: 0.7, black: clamp(1 - lt / 0.15) }, post: {} };
+      return { fx: { vignette: 0.7, black: clamp(1 - lt / 0.12) }, post: {} };
     },
     // 17. the door bangs open; the counselor sits up
     burst(lt, s) {
@@ -387,8 +388,8 @@ export async function makeShots(renderer, tl) {
     if (twelve) P(thirC, seatPose(WINTOP, lt, { expr: "smile", blink: false, look: [1, -0.2] }));
     P(counC, { pos: V(3.75, 0.47, 1.15), heading: -Math.PI / 2 - 0.4, sit: 1, seatH: 0.02, legs: [[1.5, 0.05], [1.5, 0.05]], expr: "sleepy", armB: [1.3, 1, 0.2], props: { B: "flashlight" }, t: lt });
     const tag = (n, i) => (g) => { const a = clamp((lt - times[i]) / 0.15); if (a <= 0) return; const p = nums[i] === 11 ? thirC.headWorld().add(V(0, 0.42, 0)) : tg(i).add(V(0, 0.55, 0)), [x, y] = toScreen(p); g.save(); g.globalAlpha = a; g.font = `900 ${80 * (0.7 + 0.3 * easeBack(a))}px Nunito, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 12; g.strokeStyle = "rgba(10,8,20,0.9)"; g.strokeText(String(n + 1), x, y); g.fillStyle = "#fff"; g.fillText(String(n + 1), x, y); g.restore(); };
-    if (on13) { const k = ease(sm(times[cur], s.dur, lt)); aim(cam, V(lerp(2.6, 0.2, k), lerp(1.6, 1.9, k), lerp(0.9, 0.3, k)), V(-3.55, lerp(1.6, 2.1, k), 0.05), lerp(42, 30, k)); }
-    else { const lk = tg(cur - 1).lerp(tg(cur), sm(0, 0.3, cur < 0 ? 0 : lt - times[cur])); aim(cam, twelve ? V(2.6, 1.6, 0.9) : V(3.9, 1.75, 0.75), lk.add(V(0, 0.3, 0)), 40); }
+    if (on13) { const k = ease(sm(times[cur], s.dur, lt)); aim(cam, V(lerp(2.6, 0.2, k), lerp(1.6, 1.9, k), lerp(0.3, 0.15, k)), V(-3.55, lerp(1.6, 2.1, k), 0.05), lerp(42, 30, k)); }
+    else { const lk = tg(cur - 1).lerp(tg(cur), sm(0, 0.3, cur < 0 ? 0 : lt - times[cur])); aim(cam, twelve ? V(2.6, 1.6, 0.3) : V(3.9, 1.75, 0.75), lk.add(V(0, 0.3, 0)), 40); }
     return { draw: both(...nums.map((n, i) => tag(n, i))), post: on13 ? dofTo(WINTOP.seat, 0.0005) : {}, fx: { vignette: 0.6 } };
   }
 

@@ -66,7 +66,7 @@ export function score({ ctx, music, sfx, big, tl, dur, sample }) {
     tone(ctx, sfx, { t: b.t0 + 0.2, dur: tS - b.t0 - 0.2, freq: 70, glideTo: 55, type: "sawtooth", gain: 0.012, cutoff: 400, attack: 0.6, release: 0.05 });
     riser(ctx, music, b.t0 + 0.1, tS - b.t0 - 0.12, 0.09); scream(tS, { g: 1.3, rate: 1.04, sub: 27 }); rustle(tS, 0.4, 1.6); }
   // ===== run: feet pounding, breathing, the heart
-  { const r = shot("ran"); for (let t = r.t0 + 0.1; t < r.t1; t += 0.24) leaves(t, 1.3); for (let t = r.t0; t < r.t1; t += 0.5) breath(t, 0.35, 1.6); for (let t = r.t0; t < r.t1; t += 0.42) heartbeat(ctx, sfx, t, 0.24); }
+  { const r = shot("ran"), r0 = r.t0 + r.lead - 0.12; for (let t = r0 + 0.1; t < r.t1; t += 0.24) leaves(t, 1.3); for (let t = r0; t < r.t1; t += 0.5) breath(t, 0.35, 1.6); for (let t = r0; t < r.t1; t += 0.42) heartbeat(ctx, sfx, t, 0.24); }
   // ===== the door bangs open; the counselor; the count, a tick per number; twelve is a low note
   { const b = shot("burst"); impact(ctx, big, b.t0 + 0.05, 0.5); tone(ctx, big, { t: b.t0 + 0.05, dur: 0.4, freq: 90, glideTo: 50, gain: 0.25, release: 0.3 }); click(ctx, sfx, b.t0 + 0.05, 0.3); hiss(ctx, sfx, { t: b.t0 + 0.25, dur: 0.15, gain: 0.04, type: "lowpass", freq: 1200 });
     for (let t = b.t0 + 0.3; t < b.t1 * 0.5 + b.t0 * 0.5; t += 0.5) breath(t, 0.35, 1.3); night(b.t0, E("hands"), 0.5); drone(b.t0 + 0.5, E("hands") + 0.4, 0.7, 26);
