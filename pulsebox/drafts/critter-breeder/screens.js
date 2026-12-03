@@ -2,10 +2,14 @@
 'use strict';
 const lowres = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d', { willReadFrequently: true })]; };
 const blit = (g, cv, x, y, s) => { g.imageSmoothingEnabled = false; g.drawImage(cv, x, y, cv.width * s, cv.height * s); };
-const PICK = { // hand-picked seeds and parts for the mock-ups
-  hero: () => gen(4242, { body: 10, eyes: 4, mouth: 1, horn: 11, tail: 8, back: 5, pat: 9, el: 0, pal: 2, mut: 0 }),
-  team: () => [gen(11, { body: 2, eyes: 4, mouth: 1, horn: 1, tail: 1, back: 1, el: 0, pal: 0, pat: 3, mut: 0 }), gen(12, { body: 4, eyes: 1, mouth: 3, horn: 8, tail: 6, back: 3, el: 3, pal: 9, pat: 1, mut: 0 }), gen(13, { body: 11, eyes: 5, mouth: 4, horn: 6, tail: 4, back: 0, el: 4, pal: 13, pat: 6, mut: 0 })],
-  foes: () => [gen(21, { body: 9, eyes: 6, mouth: 5, horn: 3, tail: 7, back: 6, el: 6, pal: 18, pat: 8, mut: 0 }), gen(22, { body: 5, eyes: 9, mouth: 0, horn: 12, tail: 0, back: 4, el: 6, pal: 19, pat: 9, mut: 0 }), gen(23, { body: 6, eyes: 10, mouth: 5, horn: 3, tail: 9, back: 2, el: 6, pal: 20, pat: 3, mut: 0 })],
+const PICK = { // hand-picked critters for the mock-ups
+  hero: () => gen(4242, { body: 'drake', eyes: 'flare', mouth: 'jagged', horn: 'bull', tail: 'flame', back: 'bat', pat: 'veins', el: 0, pal: 0, mut: 1 }),
+  team: () => [gen(11, { body: 'beast', eyes: 'burn', mouth: 'fangs', horn: 'bull', tail: 'spike', back: 'spines', pat: 'stripes', el: 0, pal: 0, mut: 0 }),
+    gen(12, { body: 'raptor', eyes: 'slit', mouth: 'hook', horn: 'fin', tail: 'plumes', back: 'bladewings', pat: 'plates', el: 3, pal: 9, mut: 0 }),
+    gen(13, { body: 'spikeshell', eyes: 'glare', mouth: 'tusks', horn: 'lance', tail: 'club', back: 'none', pat: 'scales', el: 4, pal: 13, mut: 0 })],
+  foes: () => [gen(21, { body: 'wraith', eyes: 'hollow', mouth: 'maw', horn: 'halo', tail: 'whip', back: 'flames', pat: 'runes', el: 6, pal: 18, mut: 0 }),
+    gen(22, { body: 'brute', eyes: 'visor', mouth: 'stitched', horn: 'crown', tail: 'none', back: 'orbit', pat: 'veins', el: 6, pal: 19, mut: 0 }),
+    gen(23, { body: 'cobra', eyes: 'six', mouth: 'fangs', horn: 'none', tail: 'stinger', back: 'bat', pat: 'stripes', el: 6, pal: 20, mut: 0 })],
 };
 
 /* ---------- 1. the sheet ---------- */
@@ -193,7 +197,7 @@ function wheel(g, cx, cy, r, ang, o = {}) {
 function breed(g) {
   room(g, '#3a1238', '#140818');
   g.fillStyle = 'rgba(255,120,200,.08)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(640, 250, 120 + i * 60, 0, TAU); g.fill(); }
-  const mom = gen(51, { body: 3, el: 1, pal: 3, horn: 8, tail: 5, eyes: 4, mouth: 1, back: 1, pat: 6, mut: 0 }), dad = gen(52, { body: 10, el: 0, pal: 0, horn: 1, tail: 8, eyes: 1, mouth: 5, back: 2, pat: 9, mut: 0 });
+  const mom = gen(51, { body: 'cobra', el: 1, pal: 3, horn: 'fin', tail: 'fishfin', eyes: 'slit', mouth: 'fangs', back: 'spines', pat: 'scales', mut: 0 }), dad = gen(52, { body: 'drake', el: 0, pal: 0, horn: 'bull', tail: 'flame', eyes: 'glare', mouth: 'maw', back: 'bat', pat: 'veins', mut: 0 });
   for (const [c, x, lab, col] of [[mom, 70, 'MOM', '#3a8aff'], [dad, 930, 'DAD', '#ff8a2a']]) { box(g, x, 40, 280, 300, { edge: col, fill: '#1a1228' }); tierTag(g, c.tier, x + 140, 58); drawCritter(g, c, x + 140, 280, 4, { flip: x > 600 }); tx(g, c.name, x + 140, 312, BF(26), '#ffffff', 'center', 3); tx(g, lab, x + 140, 20, HF(16), col, 'center', 4); }
   // the egg in the middle, with hearts and a DNA swirl
   const eg = crunchSmall(40, 50, x => { fp(x, [[20, 2], [32, 16], [35, 32], [30, 44], [20, 48], [10, 44], [5, 32], [8, 16]], '#fff2dc'); fp(x, [[20, 2], [32, 16], [35, 32], [20, 30]], '#ffe0f0'); ell(x, 13, 16, 2.6, 5, '#ffffff'); ell(x, 24, 30, 4, 3, '#ff9ac8'); ell(x, 14, 36, 3, 2.4, '#a8f0ff'); sk(x, [[12, 22], [17, 27], [14, 31]], '#5a3a4a', 1); });
@@ -241,7 +245,7 @@ function appraise(g) {
   tx(g, 'OLD OCULUS', 290, 690, HF(16), GOLD, 'center', 3);
   // speech bubble
   box(g, 360, 30, 500, 150, { edge: '#ffffff', fill: '#fff8ec' }); fp(g, [[420, 184], [460, 184], [380, 230]], INK); fp(g, [[426, 178], [454, 178], [392, 218]], '#fff8ec');
-  tx(g, '"Hoo! Crystal spires on a', 610, 72, BF(26), INK, 'center', 0, false); tx(g, 'fire drake? Splendid. And', 610, 106, BF(26), INK, 'center', 0, false); tx(g, 'those wings... magnificent!"', 610, 140, BF(26), INK, 'center', 0, false);
+  tx(g, '"Hoo! Bull horns AND bat', 610, 72, BF(26), INK, 'center', 0, false); tx(g, 'wings on a fire drake? And', 610, 106, BF(26), INK, 'center', 0, false); tx(g, 'those veins... terrifying!"', 610, 140, BF(26), INK, 'center', 0, false);
   // the appraisal card
   const c = PICK.hero(), T = TIERS[c.tier];
   box(g, 880, 30, 370, 660, { edge: T.c, fill: '#1a1228' });
@@ -259,7 +263,7 @@ function appraise(g) {
   // the notes under the bubble
   box(g, 560, 250, 290, 370, { edge: '#a08a60', fill: '#f4e8cc' });
   tx(g, 'NOTES', 705, 282, HF(14), '#5a3a22', 'center', 0, false);
-  [['Drake body', '+1', '#2a8a3a'], ['Crystal spires', '+2', '#2a8a3a'], ['Crystal wings', '+2', '#2a8a3a'], ['Fire match', '+1', '#2a8a3a'], ['Magma veins', '+1', '#2a8a3a'], ['Low speed', '-1', '#b03a3a'], ['Great stats', '+2', '#2a8a3a']].forEach(([n, v, c2], i) => { tx(g, n, 584, 320 + i * 40, BF(22), '#3a2414', 'left', 0, false); tx(g, v, 826, 320 + i * 40, HF(14), c2, 'right', 0, false); g.fillStyle = 'rgba(90,58,34,.25)'; g.fillRect(584, 338 + i * 40, 242, 2); });
+  [['Drake body', '+1', '#2a8a3a'], ['Bull horns', '+1', '#2a8a3a'], ['Bat wings', '+2', '#2a8a3a'], ['Fire match', '+1', '#2a8a3a'], ['Magma veins', '+1', '#2a8a3a'], ['Low speed', '-1', '#b03a3a'], ['Great stats', '+2', '#2a8a3a']].forEach(([n, v, c2], i) => { tx(g, n, 584, 320 + i * 40, BF(22), '#3a2414', 'left', 0, false); tx(g, v, 826, 320 + i * 40, HF(14), c2, 'right', 0, false); g.fillStyle = 'rgba(90,58,34,.25)'; g.fillRect(584, 338 + i * 40, 242, 2); });
 }
 
 /* ---------- 7. the tower battle ---------- */
