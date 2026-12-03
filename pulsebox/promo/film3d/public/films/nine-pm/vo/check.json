@@ -94,5 +94,77 @@
   "wp": 0.61,
   "rate": 3.7,
   "heard": "the baker the sheriff the mayor"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.11,
+  "heard": "all racing in the same free game hyperlane on pulse box"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.56,
+  "heard": "and in the champions chair unbeaten for nine years"
+ },
+ "s13": {
+  "note": "clean slowed x1.18",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.66,
+  "heard": "was his grandma"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.63,
+  "heard": "every head turned the room went silent"
+ },
+ "s15": {
+  "note": "clean slowed x1.08",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.97,
+  "rate": 3.54,
+  "heard": "milo sat down at the last empty computer"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 2.46,
+  "heard": "one race grandma against milo"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.56,
+  "heard": "final lap shes ahead hes right behind her"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.48,
+  "heard": "milo wins by one tenth of a second"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.43,
+  "heard": "and now grandma goes to bed at eight forty five to practice"
  }
 }

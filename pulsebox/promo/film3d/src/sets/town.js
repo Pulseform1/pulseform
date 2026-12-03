@@ -83,7 +83,7 @@ function building(M, o) {
   for (let f = 0; f < fl; f++) for (let c = 0; c < cols; c++) {
     const wx = (-w / 2) + (w / (cols)) * (c + 0.5);
     if (f === 0 && o.shop) continue;
-    if (f === 0 && Math.abs(wx - door.x) < 1.3) continue;
+    if (f === 0 && Math.abs(wx - door.x) < door.w / 2 + (o.winW ?? 1.1) / 2 + 0.15) continue;
     const ww = o.winW ?? 1.1, wh = o.winH ?? 1.5, wy = f * 3.1 + 0.95;
     wins.push({ x: wx, y: wy, w: ww, h: wh, f, c }); windowShape(sh, wx - ww / 2, wy, ww, wh);
   }
@@ -358,9 +358,9 @@ export async function createTown(renderer) {
   let mood = "day";
   function setMood(m) {
     mood = m; const k = skies[m];
-    if (m === "day") { k.apply(scene, 0.85, 1, 0); sun.color.set(0xfff0d8); sun.intensity = 3.4; hemi.intensity = 0.55; scene.fog.color.set(0xbcd6ec); scene.fog.near = 120; scene.fog.far = 520; cloudM.color.set(0xffffff); cloudM.emissiveIntensity = 0.25; }
-    if (m === "dusk") { k.apply(scene, 0.7, 1, 0); sun.color.set(0xffa060); sun.intensity = 2.0; hemi.intensity = 0.3; scene.fog.color.set(0xd8a090); scene.fog.near = 90; scene.fog.far = 420; cloudM.color.set(0xffc0a0); cloudM.emissiveIntensity = 0.15; }
-    if (m === "night") { k.apply(scene, 0.45, 0.6, 0); sun.color.set(0x9ab8ff); sun.intensity = 0.7; hemi.intensity = 0.16; scene.fog.color.set(0x18223c); scene.fog.near = 60; scene.fog.far = 380; cloudM.color.set(0x404a66); cloudM.emissiveIntensity = 0.0; }
+    if (m === "day") { k.apply(scene, 0.85, 1, 0); sun.color.set(0xfff0d8); sun.intensity = 3.4; hemi.intensity = 0.55; scene.fog.color.set(0xbcd6ec); scene.fog.near = 120; scene.fog.far = 520; cloudM.visible = true; cloudM.color.set(0xffffff); cloudM.emissiveIntensity = 0.25; }
+    if (m === "dusk") { k.apply(scene, 0.7, 1, 0); sun.color.set(0xffa060); sun.intensity = 2.0; hemi.intensity = 0.3; scene.fog.color.set(0xd8a090); scene.fog.near = 90; scene.fog.far = 420; cloudM.visible = true; cloudM.color.set(0xffc0a0); cloudM.emissiveIntensity = 0.15; }
+    if (m === "night") { k.apply(scene, 0.45, 0.6, 0); sun.color.set(0x9ab8ff); sun.intensity = 0.7; hemi.intensity = 0.16; scene.fog.color.set(0x18223c); scene.fog.near = 60; scene.fog.far = 380; cloudM.visible = false; }
   }
   const sunDir = { day: V(-0.55, 0.62, 0.55), dusk: V(-0.85, 0.22, 0.45), night: V(0.4, 0.75, 0.5) };
   function focus(x, z, rad = 22) { sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; sc.updateProjectionMatrix(); sun.target.position.set(x, 0, z); sun.position.copy(sun.target.position).addScaledVector(sunDir[mood].clone().normalize(), 70); }
