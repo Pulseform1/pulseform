@@ -1,0 +1,154 @@
+// Game data: vehicles, package types, districts, cosmetics, upgrades, achievements and chaos events. All original.
+
+// speed m/s, accel m/s², turn rad/s, grip (sideways damping), cap cargo slots, susp suspension softness, bounce landing bounce,
+// step how tall a ledge it climbs, open how exposed the cargo is (chance packages fly out), big carries furniture
+const VEHICLES = [
+  { id: 'van', name: 'Parcel Van', desc: 'Trusty, roomy and boxy. The company workhorse.', speed: 24, accel: 9, turn: 1.9, grip: 7, cap: 6, susp: .55, bounce: .2, step: .55, open: .25, big: true, mass: 3, price: 0, lvl: 1, w: 2.2, l: 4.6, h: 2.4, wheel: .45, eng: [55, 'sawtooth'], seat: [0, .5, .9] },
+  { id: 'bike', name: 'Pedal Pusher', desc: 'Leg-powered. Slow, nimble and wobbly with one basket.', speed: 11, accel: 7, turn: 3.1, grip: 9, cap: 1, susp: .9, bounce: .25, step: .35, open: 1, mass: .4, price: 0, lvl: 1, w: .6, l: 1.8, h: 1.1, wheel: .36, lean: 1, pedal: 1, eng: [0, ''], seat: [0, .7, -.15] },
+  { id: 'scooter', name: 'Zippy Scooter', desc: 'Buzzy, quick off the line, leans into corners.', speed: 19, accel: 11, turn: 2.8, grip: 8, cap: 2, susp: .8, bounce: .3, step: .4, open: 1, mass: .7, price: 250, lvl: 1, w: .7, l: 1.9, h: 1.2, wheel: .3, lean: 1, eng: [130, 'square'], seat: [0, .72, -.2] },
+  { id: 'cart', name: 'Putt-Putt Cart', desc: 'A bouncy little golf cart with a rear rack.', speed: 13, accel: 8, turn: 2.4, grip: 7.5, cap: 3, susp: 1, bounce: .45, step: .45, open: .8, mass: 1.2, price: 400, lvl: 1, w: 1.5, l: 2.6, h: 1.9, wheel: .32, eng: [90, 'triangle'], seat: [-.3, .45, .1] },
+  { id: 'pickup', name: 'Buckaroo Pickup', desc: 'Big open bed. Fast. Packages love to fly out.', speed: 27, accel: 10, turn: 1.9, grip: 6.5, cap: 5, susp: .75, bounce: .3, step: .6, open: 1.1, big: true, mass: 3.2, price: 1500, lvl: 3, w: 2.2, l: 4.8, h: 2, wheel: .5, eng: [48, 'sawtooth'], seat: [-.45, .55, .65] },
+  { id: 'truck', name: 'Boxy Hauler', desc: 'A mini delivery truck with a huge box. Heavy steering.', speed: 21, accel: 6.5, turn: 1.45, grip: 7, cap: 10, susp: .45, bounce: .15, step: .6, open: .12, big: true, mass: 5, price: 3000, lvl: 5, w: 2.5, l: 5.8, h: 3.1, wheel: .55, eng: [40, 'sawtooth'], seat: [-.5, .95, 1.9] },
+  { id: 'sports', name: 'Comet GT', desc: 'Low, loud and very fast. Tiny trunk.', speed: 42, accel: 18, turn: 2.2, grip: 8.5, cap: 2, susp: .3, bounce: .15, step: .35, open: .35, mass: 2.4, price: 6000, lvl: 7, w: 2.1, l: 4.4, h: 1.3, wheel: .42, eng: [75, 'sawtooth'], seat: [-.42, .15, -.1] },
+  { id: 'monster', name: 'Mega Stomper', desc: 'Giant tyres, springy suspension, climbs anything.', speed: 26, accel: 11, turn: 1.8, grip: 6, cap: 4, susp: 1.4, bounce: .55, step: 1.3, open: .9, big: true, mass: 6, price: 9000, lvl: 9, w: 3.2, l: 4.6, h: 3.4, wheel: 1.05, eng: [36, 'sawtooth'], seat: [-.45, 1.85, .4] }
+];
+const VEH = Object.fromEntries(VEHICLES.map(v => [v.id, v]));
+
+// mass kg, frag damage multiplier, pay multiplier, slots in a vehicle, carry slows walking
+const PKG = {
+  box: { name: 'Parcel', icon: '📦', col: '#c9915a', size: [.7, .55, .6], mass: 4, frag: 1, rest: .2, pay: 1, slots: 1, lvl: 1, tip: 'A normal box. Try not to drop it from a bridge.' },
+  pizza: { name: 'Hot Pizza', icon: '🍕', col: '#f0533a', size: [.8, .16, .8], mass: 1.5, frag: 1.1, rest: .1, pay: 1.35, slots: 1, lvl: 1, hot: true, tip: 'Time-sensitive and must stay flat. Tilting it slides the toppings off.' },
+  fragile: { name: 'Fragile Glass', icon: '🍷', col: '#7fd3ff', size: [.6, .7, .6], mass: 3, frag: 3.2, rest: .05, pay: 1.6, slots: 1, lvl: 2, tip: 'Breaks easily. Gentle landings only.' },
+  heavy: { name: 'Heavy Crate', icon: '🏋', col: '#7a8096', size: [.85, .8, .85], mass: 60, frag: .35, rest: .02, pay: 1.5, slots: 1, lvl: 2, carry: .6, tip: 'Tough but heavy: you walk slowly and jump low while carrying it.' },
+  bouncy: { name: 'Bouncy Box', icon: '🏀', col: '#ff6fae', size: [.9, .9, .9], ball: .45, mass: 2, frag: .1, rest: .9, pay: 1.3, slots: 1, lvl: 3, tip: 'Nearly unbreakable, but it bounces away if you drop it.' },
+  fridge: { name: 'Ice Cream Cooler', icon: '🍦', col: '#e9f6ff', size: [.75, .6, .6], mass: 6, frag: 1, rest: .1, pay: 1.5, slots: 1, lvl: 3, cold: true, tip: 'Refrigerated: deliver before the cold timer runs out or it melts.' },
+  furniture: { name: 'Comfy Couch', icon: '🛋', col: '#8a6cff', size: [2, .85, .9], mass: 40, frag: .7, rest: .05, pay: 2.1, slots: 2, big: true, lvl: 4, carry: .5, tip: 'Oversized: needs a van, pickup, truck or monster truck, and uses two slots.' },
+  mystery: { name: 'Mystery Box', icon: '❓', col: '#b04cff', size: [.65, .65, .65], mass: 3, frag: 1, rest: .3, pay: 1.7, slots: 1, lvl: 5, tip: 'Nobody knows what is inside. Expect strange side effects.' }
+};
+const PKG_IDS = Object.keys(PKG);
+
+const DISTRICTS = {
+  warehouse: { name: 'Depot Yard', col: '#e8c27a', pay: 1, lvl: 1 },
+  homes: { name: 'Maplewood Homes', col: '#b6e38a', pay: 1, lvl: 1 },
+  market: { name: 'Market Street', col: '#ffcf8a', pay: 1.1, lvl: 1 },
+  park: { name: 'Sunny Park', col: '#7fd36b', pay: 1.1, lvl: 2 },
+  beach: { name: 'Bumbleton Beach', col: '#ffe6a3', pay: 1.25, lvl: 3 },
+  downtown: { name: 'Downtown Heights', col: '#b9c3e6', pay: 1.35, lvl: 4 },
+  industry: { name: 'Gearworks', col: '#c8c0b0', pay: 1.3, lvl: 4 },
+  build: { name: 'Hardhat Site', col: '#f0b060', pay: 1.5, lvl: 5 },
+  mansion: { name: 'Mansion Hill', col: '#d7b7ff', pay: 1.8, lvl: 7 }
+};
+
+const COSMETICS = [
+  { id: 'o_classic', t: 'outfit', name: 'Classic Courier', price: 0, lvl: 1, c1: '#ff8a1f', c2: '#2b3a7a', pat: 0 },
+  { id: 'o_hivis', t: 'outfit', name: 'Hi-Vis Hero', price: 300, lvl: 1, c1: '#d8ff3a', c2: '#3a3f55', pat: 1 },
+  { id: 'o_tropic', t: 'outfit', name: 'Tropical Shirt', price: 450, lvl: 2, c1: '#22c3b4', c2: '#f3e2b5', pat: 2 },
+  { id: 'o_pjs', t: 'outfit', name: 'Comfy Pajamas', price: 500, lvl: 2, c1: '#9fc8ff', c2: '#9fc8ff', pat: 3 },
+  { id: 'o_chef', t: 'outfit', name: 'Chef Whites', price: 650, lvl: 3, c1: '#ffffff', c2: '#3b3b48', pat: 0 },
+  { id: 'o_tux', t: 'outfit', name: 'Fancy Tux', price: 900, lvl: 4, c1: '#26283a', c2: '#26283a', pat: 4 },
+  { id: 'o_hero', t: 'outfit', name: 'Super Courier', price: 1200, lvl: 5, c1: '#3a7bff', c2: '#e83f2f', pat: 5 },
+  { id: 'o_space', t: 'outfit', name: 'Moon Walker', price: 1600, lvl: 6, c1: '#f2f4ff', c2: '#c9cde6', pat: 6 },
+  { id: 'o_ninja', t: 'outfit', name: 'Night Shadow', price: 2000, lvl: 8, c1: '#2c2350', c2: '#1a1530', pat: 0 },
+  { id: 'h_cap', t: 'hat', name: 'Courier Cap', price: 0, lvl: 1 },
+  { id: 'h_none', t: 'hat', name: 'No Hat', price: 0, lvl: 1 },
+  { id: 'h_hard', t: 'hat', name: 'Hard Hat', price: 200, lvl: 1 },
+  { id: 'h_party', t: 'hat', name: 'Party Cone', price: 250, lvl: 1 },
+  { id: 'h_beanie', t: 'hat', name: 'Pom Beanie', price: 300, lvl: 2 },
+  { id: 'h_cowboy', t: 'hat', name: 'Ranch Hat', price: 500, lvl: 2 },
+  { id: 'h_prop', t: 'hat', name: 'Propeller Cap', price: 600, lvl: 3 },
+  { id: 'h_chef', t: 'hat', name: 'Chef Puff', price: 650, lvl: 3 },
+  { id: 'h_top', t: 'hat', name: 'Top Hat', price: 800, lvl: 4 },
+  { id: 'h_cone', t: 'hat', name: 'Traffic Cone', price: 900, lvl: 4 },
+  { id: 'h_pizza', t: 'hat', name: 'Pizza Slice', price: 1100, lvl: 5 },
+  { id: 'h_horns', t: 'hat', name: 'Horned Helmet', price: 1400, lvl: 6 },
+  { id: 'h_crown', t: 'hat', name: 'Royal Crown', price: 3000, lvl: 10 },
+  { id: 'a_none', t: 'acc', name: 'Nothing', price: 0, lvl: 1 },
+  { id: 'a_shades', t: 'acc', name: 'Cool Shades', price: 250, lvl: 1 },
+  { id: 'a_bow', t: 'acc', name: 'Bow Tie', price: 300, lvl: 1 },
+  { id: 'a_stache', t: 'acc', name: 'Big Mustache', price: 400, lvl: 2 },
+  { id: 'a_pack', t: 'acc', name: 'Courier Backpack', price: 550, lvl: 2 },
+  { id: 'a_phones', t: 'acc', name: 'Headphones', price: 700, lvl: 3 },
+  { id: 'a_scarf', t: 'acc', name: 'Cozy Scarf', price: 750, lvl: 4 },
+  { id: 'a_cape', t: 'acc', name: 'Hero Cape', price: 1500, lvl: 6 },
+  { id: 'p_factory', t: 'paint', name: 'Factory Fresh', price: 0, lvl: 1, c1: null },
+  { id: 'p_sun', t: 'paint', name: 'Sunburst', price: 300, lvl: 1, c1: '#ffd23f', c2: '#ff8a1f' },
+  { id: 'p_gum', t: 'paint', name: 'Bubblegum', price: 400, lvl: 2, c1: '#ff8fc8', c2: '#ffffff' },
+  { id: 'p_mint', t: 'paint', name: 'Mint Chip', price: 400, lvl: 2, c1: '#8ff0c8', c2: '#5a3b2e' },
+  { id: 'p_night', t: 'paint', name: 'Midnight', price: 700, lvl: 3, c1: '#2a2f5c', c2: '#7b5cff' },
+  { id: 'p_lime', t: 'paint', name: 'Zesty Lime', price: 700, lvl: 4, c1: '#9be22d', c2: '#1d2347' },
+  { id: 'p_dots', t: 'paint', name: 'Polka Party', price: 1000, lvl: 5, c1: '#ffffff', c2: '#ff6fae', pat: 1 },
+  { id: 'p_flame', t: 'paint', name: 'Hot Streak', price: 1400, lvl: 6, c1: '#1d2347', c2: '#ff8a1f', pat: 2 },
+  { id: 'p_gold', t: 'paint', name: 'Solid Gold', price: 4000, lvl: 10, c1: '#ffcc33', c2: '#c98a00', metal: 1 }
+];
+const COS = Object.fromEntries(COSMETICS.map(c => [c.id, c]));
+const SKINS = ['#ffd9b8', '#f5c49c', '#e0a878', '#c68a5a', '#9a6440', '#6e4428', '#9fe0ff', '#b7f59a'];
+
+const UPGRADES = [
+  { id: 'board', name: 'Bigger Job Board', desc: 'Hold more jobs at once.', icon: '📋', cost: [300, 900, 2200], fx: l => `${2 + l} jobs at a time` },
+  { id: 'rack', name: 'Roof Racks', desc: 'Every vehicle carries more.', icon: '🧳', cost: [800, 2600], fx: l => `+${l} cargo slot${l === 1 ? '' : 's'}` },
+  { id: 'straps', name: 'Cargo Straps', desc: 'Packages fly out of vehicles less.', icon: '🪢', cost: [400, 1200, 2600], fx: l => `${l * 25}% fewer spills` },
+  { id: 'wrap', name: 'Bubble Wrap', desc: 'Every package takes less damage.', icon: '🫧', cost: [500, 1400, 3000], fx: l => `${l * 18}% less damage` },
+  { id: 'express', name: 'Express Permits', desc: 'Longer delivery time limits.', icon: '⏱', cost: [600, 1800], fx: l => `+${l * 20}% time` },
+  { id: 'logo', name: 'Fancy Logo', desc: 'Customers tip more for a famous brand.', icon: '⭐', cost: [1000, 3000, 7000], fx: l => `+${l * 10}% pay` }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first', name: 'First Drop', desc: 'Deliver your first package.', icon: '📦' },
+  { id: 'd10', name: 'Regular Route', desc: 'Deliver 10 packages.', icon: '🗺' },
+  { id: 'd50', name: 'Parcel Pro', desc: 'Deliver 50 packages.', icon: '🏅' },
+  { id: 'd150', name: 'Legendary Courier', desc: 'Deliver 150 packages.', icon: '🏆' },
+  { id: 'perfect', name: 'Not a Scratch', desc: 'Deliver Fragile Glass in 98% condition or better.', icon: '🍷' },
+  { id: 'pizza', name: 'Piping Hot', desc: 'Deliver a pizza that is still 80% hot.', icon: '🍕' },
+  { id: 'speedy', name: 'Speed Demon', desc: 'Deliver a package within 30 seconds of picking it up.', icon: '⚡' },
+  { id: 'air', name: 'Frequent Flyer', desc: 'Stay airborne in a vehicle for 2.5 seconds.', icon: '🛫' },
+  { id: 'ragdoll', name: 'Ragdoll Royalty', desc: 'Get knocked over 25 times.', icon: '🤸' },
+  { id: 'chaos', name: 'Seen It All', desc: 'Live through every kind of chaos event.', icon: '🌪' },
+  { id: 'rich', name: 'Tycoon', desc: 'Earn $25,000 in total.', icon: '💰' },
+  { id: 'lvl10', name: 'Big Shot', desc: 'Reach level 10.', icon: '🎖' },
+  { id: 'fleet', name: 'Fleet Owner', desc: 'Own 5 vehicles.', icon: '🚚' },
+  { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
+  { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },
+  { id: 'ducks', name: 'Duck Whisperer', desc: 'Bonk 20 giant rubber ducks.', icon: '🦆' },
+  { id: 'mystery', name: 'Curiosity', desc: 'Deliver 5 Mystery Boxes.', icon: '❓' },
+  { id: 'splash', name: 'Splashdown', desc: 'Fall into the water.', icon: '🌊' },
+  { id: 'mansion', name: 'Upper Crust', desc: 'Deliver to Mansion Hill.', icon: '🏰' },
+  { id: 'tourist', name: 'Tourist', desc: 'Visit all nine districts.', icon: '📸' },
+  { id: 'coop', name: 'Team Player', desc: 'Complete a delivery in an online co-op room.', icon: '🤝' },
+  { id: 'comp', name: 'Top Courier', desc: 'Win an online competitive match.', icon: '👑' }
+];
+
+const EVENTS = [
+  { id: 'lowgrav', name: 'Low Gravity!', icon: '🪐', sub: 'Everything is floaty. Big jumps, slow landings.', dur: 22 },
+  { id: 'balls', name: 'Beach Ball Bonanza', icon: '🏐', sub: 'Giant beach balls are bouncing through town!', dur: 26 },
+  { id: 'wind', name: 'Windstorm', icon: '🌬', sub: 'Hold on to your packages!', dur: 24 },
+  { id: 'carts', name: 'Runaway Carts', icon: '🛒', sub: 'Shopping carts on the loose. Dodge!', dur: 24 },
+  { id: 'slip', name: 'Slippery Roads', icon: '🧼', sub: 'Someone spilled soap everywhere. Brake early!', dur: 24 },
+  { id: 'jam', name: 'Traffic Jam', icon: '🚦', sub: 'Every car in town just stopped. Honk honk!', dur: 22 },
+  { id: 'bouncy', name: 'Super-Bouncy Packages', icon: '🎾', sub: 'Packages bounce like rubber balls.', dur: 22 },
+  { id: 'ducks', name: 'Rubber Duck Rain', icon: '🦆', sub: 'Giant rubber ducks are falling from the sky!', dur: 24 },
+  { id: 'malf', name: 'Vehicle Malfunction', icon: '🔧', sub: '', dur: 20 },
+  { id: 'boost', name: 'Speed Boost', icon: '🚀', sub: 'Everyone is extra zoomy for a while!', dur: 18 }
+];
+const MALFUNCTIONS = [
+  { id: 'reverse', sub: 'Your steering is backwards!' },
+  { id: 'hop', sub: 'Your suspension keeps hopping!' },
+  { id: 'horn', sub: 'Your horn is stuck!' },
+  { id: 'sneeze', sub: 'Your engine sneezes random bursts of speed!' }
+];
+
+const MODES = {
+  career: { name: 'Career', desc: 'Grow Hustle & Co. from one van to a delivery empire. Earn, level up and unlock.', col: 'linear-gradient(135deg,#ff8a1f,#ffb347)', chaos: [80, 140], timer: 0, jobTimers: true },
+  free: { name: 'Free Roam', desc: 'No clocks. Explore Bumbleton Bay, drive everything, deliver at your own pace.', col: 'linear-gradient(135deg,#22c3b4,#4cc95a)', chaos: null, timer: 0, jobTimers: false },
+  time: { name: 'Time Attack', desc: 'Five minutes on the clock. Earn as much as you can.', col: 'linear-gradient(135deg,#3aa0ff,#7b5cff)', chaos: [55, 75], timer: 300, jobTimers: true },
+  chaos: { name: 'Chaos Mode', desc: 'Events every few seconds and pay x1.5. Pure mayhem.', col: 'linear-gradient(135deg,#ff6fae,#b04cff)', chaos: [18, 26], timer: 0, jobTimers: true, payMult: 1.5 },
+  coop: { name: 'Online Co-op', desc: 'Up to 4 couriers share jobs and one team wallet.', col: '', chaos: [50, 70], timer: 480, jobTimers: true, online: true },
+  comp: { name: 'Online Competitive', desc: 'Grab jobs before your rivals. Most money wins.', col: '', chaos: [45, 65], timer: 300, jobTimers: true, online: true }
+};
+
+const STREETS_X = ['Juniper Ave', 'Birch Ave', 'Cedar Ave', 'Maple Ave', 'Willow Ave', 'Shoreline Dr'];
+const STREETS_Z = ['Summit Rd', 'Skyline Blvd', 'Tower St', 'Riverside St', 'Main St', 'Parkway', 'Gravel Ln', 'Harbor Rd'];
+const NAME_A = ['Mrs.', 'Mr.', 'Dr.', 'Captain', 'Auntie', 'Professor', 'Grandpa', 'Sir', 'Madame', 'Coach', 'Lady', 'Uncle'];
+const NAME_B = ['Puddle', 'Bumble', 'Wobble', 'Noodle', 'Pickle', 'Fizz', 'Waffle', 'Snuggle', 'Jiggle', 'Crumble', 'Doodle', 'Muffin', 'Tinker', 'Giggle', 'Sprocket', 'Biscuit'];
+const NAME_C = ['worth', 'foot', 'ton', 'by', 'bottom', 'wick', 'stone', 'berry', 'sworth', 'snout', 'pants', 'whistle', 'field', 'nose'];
+const SHOP_NAMES = ["Doughy's Pizza", 'Bun Voyage Burgers', 'Noodle Noggin', 'Sundae Funday', 'Bean Me Up Coffee', 'Gizmo Garage', 'Petal Pushers', 'Bookworm Burrow', 'Snack Attack', 'Sprocket Bikes', 'Taco Tumble', 'Sock Hop Shoes', 'Pet Palace', 'Toy Tornado', 'Donut Disturb', 'Fresh Squeeze'];
+const COMPANY_DEFAULT = 'Hustle & Co.';

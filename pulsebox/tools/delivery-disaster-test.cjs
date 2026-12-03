@@ -1,0 +1,219 @@
+// End-to-end checks for DELIVERY DISASTER (public/games/delivery-disaster.html, built by tools/build-delivery-disaster.mjs).
+//   node tools/delivery-disaster-test.cjs [ui|loop|perf|mp|proto|all]     (DD_PAGE=path tests another build)
+// ui:    every menu button and screen at 1280x720, 844x390 (touch) and 390x844 (touch), failing on page or console errors
+// loop:  the delivery loop: take a job, pick up, load the van, drive, deliver, get paid; every chaos event; ragdoll; save
+// perf:  frame times on the Low and Medium presets with 4x CPU throttling (CDP Emulation.setCPUThrottlingRate)
+// mp:    real multiplayer through `npx wrangler dev` (local): 3 pages join one room, co-op shared delivery, competitive scores
+// proto: the Durable Object room logic in Node with fake sockets (no wrangler needed)
+// Headless Chromium renders WebGL in software (SwiftShader), so frame times here are far slower than on real GPUs.
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+const PAGE = 'file://' + (process.env.DD_PAGE ? path.resolve(process.env.DD_PAGE) : path.resolve(__dirname, '../public/games/delivery-disaster.html'));
+const SHOTS = process.env.DD_SHOTS || '';
+const mode = process.argv[2] || 'all';
+const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' } : undefined;
+const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+const VPS = [{ width: 1280, height: 720 }, { width: 844, height: 390, touch: true }, { width: 390, height: 844, touch: true }];
+let failures = 0;
+function check(cond, msg) { if (!cond) { failures++; console.log('  FAIL', msg); } else console.log('  ok  ', msg); }
+const shot = async (p, name) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+
+async function newPage(browser, vp, url) {
+  const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, hasTouch: !!vp.touch, isMobile: !!vp.touch, deviceScaleFactor: 1 });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  p.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  await p.goto(url || PAGE);
+  await p.waitForFunction(() => window.DD && DD.ready, null, { timeout: 120000 });
+  return { p, ctx, errors };
+}
+const st = p => p.evaluate(() => DD.state());
+const tap = async (p, touch, sel) => { if (touch) await p.tap(sel); else await p.click(sel); await p.waitForTimeout(150); };
+
+async function ui(browser, vp) {
+  const touch = !!vp.touch;
+  console.log(`\n== ui ${vp.width}x${vp.height}${touch ? ' (touch)' : ''}`);
+  const { p, ctx, errors } = await newPage(browser, vp);
+  await p.evaluate(() => DD.wipe());
+  check((await st(p)).screen === 'main', 'main menu shows over the live town');
+  await shot(p, `menu-${vp.width}x${vp.height}`);
+  const screens = [['play', '.mode'], ['garage', '[data-act="vsel"]'], ['char', '[data-act="wear"]'], ['shop', '[data-act="stab"]'], ['lb', '[data-act="ltab"]'], ['settings', '[data-slider]'], ['howto', '.howto'], ['mp', '.panel']];
+  for (const [s, sel] of screens) {
+    await tap(p, touch, `[data-act="go"][data-s="${s}"]`);
+    check(await p.$(sel) !== null, `${s} screen opens`);
+    if (s === 'garage') { await p.evaluate(() => DD.give(500)); await tap(p, touch, '[data-act="vsel"][data-v="scooter"]'); await tap(p, touch, '[data-act="vbuy"][data-v="scooter"]'); check(await p.evaluate(() => JSON.parse(DD.exportSave()).own.veh.includes('scooter')), 'garage buys the scooter'); await tap(p, touch, '[data-act="vuse"][data-v="scooter"]'); check(await p.evaluate(() => JSON.parse(DD.exportSave()).veh === 'scooter'), 'garage selects it'); await tap(p, touch, '[data-act="vsel"][data-v="van"]'); await tap(p, touch, '[data-act="vuse"][data-v="van"]'); }
+    if (s === 'char') { await tap(p, touch, '[data-act="ctab"][data-t="hat"]'); await tap(p, touch, '[data-act="wear"][data-c="h_none"]'); await tap(p, touch, '[data-act="ctab"][data-t="skin"]'); await tap(p, touch, '[data-act="skin"][data-i="2"]'); }
+    if (s === 'shop') { for (const t of ['hat', 'acc', 'paint', 'up', 'outfit']) await tap(p, touch, `[data-act="stab"][data-t="${t}"]`); await p.evaluate(() => DD.give(5000)); await tap(p, touch, '[data-act="stab"][data-t="hat"]'); await tap(p, touch, '[data-act="cbuy"][data-c="h_hard"]'); check(await p.evaluate(() => JSON.parse(DD.exportSave()).own.cos.includes('h_hard')), 'shop purchase saves'); await tap(p, touch, '[data-act="stab"][data-t="up"]'); await tap(p, touch, '[data-act="upbuy"][data-u="board"]'); check(await p.evaluate(() => JSON.parse(DD.exportSave()).up.board === 1), 'company upgrade bought'); }
+    if (s === 'lb') for (const t of ['chaos', 'career', 'ach', 'ta']) await tap(p, touch, `[data-act="ltab"][data-t="${t}"]`);
+    if (s === 'settings') { await tap(p, touch, '[data-act="set"][data-k="q"][data-v="low"]'); check((await st(p)).quality === 'low', 'graphics preset applies'); await tap(p, touch, '[data-act="set"][data-k="q"][data-v="auto"]'); await tap(p, touch, '[data-act="set"][data-k="fps"][data-v="1"]'); await tap(p, touch, '[data-act="set"][data-k="fps"][data-v="0"]'); }
+    if (s === 'play') { await shot(p, `play-${vp.width}x${vp.height}`); }
+    await shot(p, `${s}-${vp.width}x${vp.height}`);
+    await tap(p, touch, '[data-act="back"]');
+    check((await st(p)).screen === 'main', `${s} closes back to the menu`);
+  }
+  await tap(p, touch, '[data-act="go"][data-s="play"]');
+  await tap(p, touch, '[data-act="start"][data-m="free"]');
+  await p.waitForTimeout(800);
+  let s = await st(p);
+  check(s.playing && s.mode === 'free', 'Free Roam starts from the mode cards');
+  check(await p.isVisible('#hud'), 'HUD visible');
+  if (touch) { check(await p.isVisible('#tJump') && await p.isVisible('#tStick'), 'touch controls visible'); }
+  // touch joystick and buttons actually drive the player
+  if (touch) {
+    const box = await p.locator('#tStick').boundingBox();
+    const x0 = (await st(p)).player;
+    await p.evaluate(({ x, y }) => { const z = document.querySelector('#tStickZone'); const mk = (type, cx, cy) => { const t = new Touch({ identifier: 7, target: z, clientX: cx, clientY: cy }); z.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); }; mk('touchstart', x, y); mk('touchmove', x, y - 60); window.__endStick = () => mk('touchend', x, y - 60); }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    await p.waitForTimeout(900);
+    await p.evaluate(() => window.__endStick());
+    const x1 = (await st(p)).player;
+    check(Math.hypot(x1.x - x0.x, x1.z - x0.z) > 1, 'virtual joystick moves the courier');
+    await p.tap('#tJump'); await p.waitForTimeout(150);
+    await p.tap('#tMap'); await p.waitForTimeout(300); check(await p.isVisible('#bigMap'), 'MAP button opens the town map'); await shot(p, `map-${vp.width}x${vp.height}`); await p.tap('#bigMapClose');
+  } else {
+    await p.keyboard.down('KeyW'); await p.waitForTimeout(700); await p.keyboard.up('KeyW');
+    check(Math.hypot((await st(p)).player.x + 16, (await st(p)).player.z - 12) > 1, 'W walks the courier');
+    await p.keyboard.press('KeyM'); await p.waitForTimeout(300); check(await p.isVisible('#bigMap'), 'M opens the town map'); await p.keyboard.press('KeyM');
+  }
+  await shot(p, `play-hud-${vp.width}x${vp.height}`);
+  await tap(p, touch, '#hPause');
+  check((await st(p)).screen === 'pause', 'pause opens');
+  await tap(p, touch, '[data-act="go"][data-s="settings"]'); await tap(p, touch, '[data-act="back"]');
+  check((await st(p)).screen === 'pause', 'settings returns to pause');
+  await tap(p, touch, '[data-act="go"][data-s="garage"]'); await tap(p, touch, '[data-act="back"]');
+  await tap(p, touch, '[data-act="resume"]'); check(!(await st(p)).paused, 'resume works');
+  await tap(p, touch, '#hPause'); await tap(p, touch, '[data-act="quit"]');
+  check((await st(p)).screen === 'main' && !(await st(p)).playing, 'quit returns to the main menu');
+  check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await ctx.close();
+}
+
+async function loop(browser) {
+  console.log('\n== delivery loop 1280x720');
+  const { p, ctx, errors } = await newPage(browser, VPS[0]);
+  await p.evaluate(() => { DD.wipe(); DD.quality('medium'); DD.start('career'); });
+  await p.waitForTimeout(600);
+  await p.evaluate(() => DD.open('board'));
+  await p.waitForTimeout(200);
+  await p.click('[data-act="take"]');
+  await p.waitForTimeout(1500);
+  let s = await st(p);
+  check(s.jobs.length === 1 && s.jobs[0].pkg === 'loose', 'job board button takes a job and the package lands on the pad');
+  check(s.jobs[0].cond >= 95, 'package lands gently');
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => { const k = DD.pkgs()[0]; DD.tp(k.x, k.z - 1.2); });
+  await p.waitForTimeout(300); await p.keyboard.press('KeyF'); await p.waitForTimeout(300);
+  s = await st(p); if (process.env.DD_DEBUG) console.log(JSON.stringify(s));
+  check(!!s.player.held, 'F picks the package up');
+  await p.evaluate(() => { const v = DD.state().vehicle; DD.tp(v.x, v.z - 4); }); await p.waitForTimeout(300);
+  await p.keyboard.press('KeyF'); await p.waitForTimeout(300);
+  check((await st(p)).vehicle.cargo === 1, 'F loads it into the van');
+  await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
+  check((await st(p)).player.state === 'drive', 'E enters the van');
+  await p.keyboard.down('KeyW'); await p.waitForTimeout(2000); s = await st(p); await p.keyboard.up('KeyW');
+  check(s.vehicle.speed > 3, `W accelerates the van (${s.vehicle.speed} m/s)`);
+  await shot(p, 'driving');
+  await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
+  check((await st(p)).player.state === 'walk', 'E gets out');
+  await p.evaluate(() => DD.grab()); const m0 = (await st(p)).money;
+  await p.evaluate(() => DD.toDest()); await p.waitForTimeout(700);
+  s = await st(p);
+  check(s.money > m0 && s.run.del === 1, `delivering pays (+$${s.money - m0})`);
+  await shot(p, 'delivery');
+  for (const e of ['lowgrav', 'balls', 'wind', 'carts', 'slip', 'jam', 'bouncy', 'ducks', 'malf', 'boost']) {
+    await p.evaluate(id => DD.event(id), e); await p.waitForTimeout(1200);
+    s = await st(p); check(s.event === e, `chaos event ${e} runs`);
+    if (e === 'ducks' || e === 'balls') await shot(p, 'chaos-' + e);
+  }
+  await p.evaluate(() => DD.endEvent());
+  const before = (await st(p)).player;
+  await p.evaluate(() => DD.knock()); await p.waitForTimeout(300);
+  check((await st(p)).player.state === 'ragdoll', 'knocked over into a ragdoll');
+  await p.waitForTimeout(6000);
+  s = await st(p); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
+  const n0 = (await st(p)).pkgs;
+  for (const t of ['pizza', 'fragile', 'heavy', 'bouncy', 'fridge', 'furniture', 'mystery']) await p.evaluate(t => { const s = DD.state().player; DD.drop(t, s.x + Math.random() * 6 - 3, s.y + 1.3, s.z + 4); }, t);
+  await p.waitForTimeout(1500);
+  check((await st(p)).pkgs === n0 + 7, 'every package type spawns as a physics body');
+  await shot(p, 'package-types');
+  const size = await p.evaluate(() => { DD.give(0); return DD.saveSize(); });
+  check(size > 0 && size < 30000, `save is small (${size} bytes)`);
+  await p.reload(); await p.waitForFunction(() => window.DD && DD.ready, null, { timeout: 120000 });
+  check((await st(p)).money === s.money || (await st(p)).money > 0, 'progress survives a reload');
+  check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await ctx.close();
+}
+
+async function modes(browser) {
+  console.log('\n== modes, vehicles and progression 1280x720');
+  const { p, ctx, errors } = await newPage(browser, VPS[0]);
+  await p.evaluate(() => { DD.wipe(); DD.quality('low'); DD.start('time'); });
+  await p.waitForTimeout(800);
+  let s = await st(p);
+  check(s.run.timeLeft > 290 && s.run.timeLeft <= 300, `Time Attack starts a 5:00 clock (${Math.round(s.run.timeLeft)}s)`);
+  await p.evaluate(() => DD.give(0, 0)); await p.evaluate(() => DD.setTime(1)); await p.waitForTimeout(2500);
+  s = await st(p);
+  check(s.screen === 'results' && !s.playing, 'Time Attack ends with a results screen');
+  await shot(p, 'results');
+  check(await p.evaluate(() => JSON.parse(DD.exportSave()).lb.ta.length === 1), 'run saved to the local leaderboard');
+  await p.click('[data-act="menu"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => DD.start('chaos')); await p.evaluate(() => DD.chaosIn(.5)); await p.waitForTimeout(2500);
+  check(!!(await st(p)).event, 'Chaos Mode fires events on its own');
+  await shot(p, 'chaos-mode');
+  await p.evaluate(() => DD.endEvent());
+  for (const v of ['van', 'bike', 'scooter', 'cart', 'pickup', 'truck', 'sports', 'monster']) {
+    await p.evaluate(v => { DD.useVehicle(v); DD.drive(); DD.keys(['KeyW'], true); }, v);
+    let top = 0; for (let i = 0; i < 4; i++) { await p.waitForTimeout(450); s = await st(p); top = Math.max(top, s.vehicle.speed); }
+    await p.evaluate(() => { DD.keys(['KeyW'], false); DD.exit(); });
+    check(s.vehicle.id === v && top > 2, `${v} drives (top ${top} m/s)`);
+  }
+  const cycle = async () => { for (let i = 0; i < 4; i++) { await p.evaluate(() => { DD.click('quit'); DD.start('chaos'); DD.take(); DD.event('balls'); DD.useVehicle(['van', 'pickup', 'monster', 'bike'][Math.floor(Math.random() * 4)]); }); await p.waitForTimeout(1500); await p.evaluate(() => DD.knock()); await p.waitForTimeout(600); } await p.evaluate(() => DD.click('quit')); await p.waitForTimeout(1500); return p.evaluate(() => DD.mem()); };
+  await cycle(); await cycle(); const m1 = await cycle(), m2 = await cycle();
+  check(m2.geo - m1.geo <= 3 && m2.tex - m1.tex <= 1 && m2.bodies - m1.bodies <= 2, `no leaks across start/quit cycles once caches are warm (geometries ${m1.geo}->${m2.geo}, textures ${m1.tex}->${m2.tex}, physics bodies ${m1.bodies}->${m2.bodies}, JS heap ${m1.heap}->${m2.heap} MB)`);
+  await p.evaluate(() => DD.start('career'));
+  await p.evaluate(() => { DD.give(0, 60000); });
+  s = await st(p); check(s.lvl >= 10, `XP levels you up (level ${s.lvl})`);
+  check(await p.evaluate(() => Object.keys(JSON.parse(DD.exportSave()).ach).length) >= 1, 'achievements unlock');
+  check(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
+  await ctx.close();
+}
+
+async function perf(browser) {
+  for (const q of ['low', 'medium']) {
+    console.log(`\n== perf ${q}, 1280x720, 4x CPU throttle`);
+    const { p, ctx } = await newPage(browser, VPS[0]);
+    const cdp = await ctx.newCDPSession(p);
+    await p.evaluate(q => { DD.quality(q); DD.start('free'); }, q);
+    await p.waitForTimeout(1500);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const run = async (label, setup, ms) => {
+      await p.evaluate(setup); await p.waitForTimeout(1500); await p.evaluate(() => { DD.prof(true); DD.resetFrames(); }); await p.waitForTimeout(ms);
+      const f = await p.evaluate(() => DD.frames()), s = await st(p);
+      const pr = await p.evaluate(() => DD.prof());
+      console.log(`  ${label}: frame avg ${f.avg.toFixed(1)} ms (p95 ${f.p95.toFixed(1)}), JS per frame avg ${f.jsAvg.toFixed(1)} ms (p95 ${f.jsP95.toFixed(1)}), ${s.draws} draws, ${Math.round(s.tris / 1000)}k tris`);
+      console.log('    JS ms per frame by system: ' + Object.entries(pr).map(([k, v]) => k + ' ' + v).join(', '));
+      return f;
+    };
+    await run('walking at the depot', () => {}, 6000);
+    await run('driving downtown', () => { DD.drive(); DD.keys(['KeyW'], true); }, 6000);
+    await run('chaos: beach balls', () => { DD.keys(['KeyW'], false); DD.event('balls'); }, 6000);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await ctx.close();
+  }
+}
+module.exports = { newPage, check };
+(async () => {
+  const browser = await chromium.launch({ args: ARGS, proxy });
+  try {
+    if (mode === 'ui' || mode === 'all') for (const vp of (process.env.DD_VP ? VPS.filter(v => `${v.width}x${v.height}` === process.env.DD_VP) : VPS)) await ui(browser, vp);
+    if (mode === 'loop' || mode === 'all') await loop(browser);
+    if (mode === 'modes' || mode === 'all') await modes(browser);
+    if (mode === 'perf' || mode === 'all') await perf(browser);
+    if (mode === 'mp' || mode === 'all') await require('./delivery-disaster-mp.cjs').mp(browser, { newPage, check, st, shot });
+    if (mode === 'proto' || mode === 'all') await require('./delivery-disaster-mp.cjs').proto(check);
+  } catch (e) { failures++; console.log('  FAIL exception', e.message); }
+  await browser.close();
+  console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
+  process.exit(failures ? 1 : 0);
+})();

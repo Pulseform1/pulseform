@@ -120,3 +120,12 @@ class_name = "StillwaterRoom"
 [[migrations]]
 tag = "v10"
 new_sqlite_classes = ["StillwaterRoom"]
+
+# DELIVERY DISASTER (delivery-rooms.js): one Durable Object per room code relays and scores up to 4 couriers
+[[durable_objects.bindings]]
+name = "DELIVERY"
+class_name = "DeliveryRoom"
+
+[[migrations]]
+tag = "v11"
+new_sqlite_classes = ["DeliveryRoom"]

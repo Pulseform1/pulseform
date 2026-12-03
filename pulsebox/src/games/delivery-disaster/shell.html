@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Delivery Disaster</title>
+<meta name="description" content="Delivery Disaster: a wobbly 3D cartoon delivery game. Load packages, pick a ride, survive chaos events and get every parcel across Bumbleton Bay in one piece. Solo or online with up to 4 friends.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!--STYLE-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="loading"><div class="ld-box"><div class="ld-logo"><span>DELIVERY</span><span>DISASTER</span></div><div class="ld-van"></div><div class="ld-bar"><i id="ldBar"></i></div><div class="ld-msg" id="ldMsg">Warming up the delivery van…</div><button class="btn big" id="ldRetry" hidden>Try again</button></div></div>
+<div id="hud" hidden>
+  <div id="hTopL">
+    <div class="pill money"><i class="coin"></i><b id="hMoney">0</b></div>
+    <div class="pill lvl"><span class="badge" id="hLvl">1</span><span class="xpbar"><i id="hXp"></i></span></div>
+  </div>
+  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div></div>
+  <div id="hMap"><canvas id="miniMap" width="180" height="180"></canvas><b class="north">N</b></div>
+  <div id="hJobs"></div>
+  <div id="hPrompt"></div>
+  <div id="hHeld" hidden><span id="hHeldName"></span><span class="cond"><i id="hHeldCond"></i></span></div>
+  <div id="hSpeed" hidden><div class="dial"><canvas id="speedo" width="150" height="150"></canvas><b id="hKmh">0</b><small>km/h</small></div><div id="hCargo"></div></div>
+  <div id="hArrow"><i></i><b id="hArrowD"></b></div>
+  <div id="hFps" hidden></div>
+  <button class="hbtn" id="hPause" aria-label="Pause">II</button>
+</div>
+<div id="touch" hidden>
+  <div id="tStickZone"><div id="tStick"><i></i></div></div>
+  <div id="tLook"></div>
+  <div id="tBtns">
+    <button id="tJump" class="tb big" data-k="Space">JUMP</button>
+    <button id="tSprint" class="tb" data-k="ShiftLeft">RUN</button>
+    <button id="tUse" class="tb" data-k="KeyE">E</button>
+    <button id="tGrab" class="tb" data-k="KeyF">F</button>
+    <button id="tReset" class="tb small" data-k="KeyR">R</button>
+    <button id="tMap" class="tb small" data-k="KeyM">MAP</button>
+  </div>
+</div>
+<div id="bigMap" hidden><canvas id="bigMapC" width="900" height="900"></canvas><div class="bm-legend"></div><button class="btn" id="bigMapClose">Close map</button></div>
+<div id="banner" hidden><div class="bn-in"><div class="bn-icon" id="bnIcon"></div><div><div class="bn-kick">CHAOS EVENT!</div><div class="bn-name" id="bnName"></div><div class="bn-sub" id="bnSub"></div></div></div></div>
+<div id="menu"></div>
+<div id="modal" hidden></div>
+<div id="toasts"></div>
+<div id="flash"></div>
+<!--SCRIPT-->
+</body>
+</html>
