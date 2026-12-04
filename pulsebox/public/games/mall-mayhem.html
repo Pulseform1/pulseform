@@ -2435,7 +2435,8 @@ function endMatch() {
 // Online play over the site's shared room relay (/api/room/CODE, the Rooms Durable Object in api.js): up to 8 players,
 // 4-character codes, and a host chosen by the server (it moves to the next player if the host leaves).
 // The host runs the rules, the bots and the minigame things; every player moves their own character and sends it 15x a second.
-const WSHOST = /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.host : 'box.pulseform.org';
+// the relay lives on box.pulseform.org; local files and the workers.dev testing site use it from there
+const WSHOST = /(^|\.)pulseform\.org$/.test(location.hostname) ? location.host : 'box.pulseform.org';
 const NET = { ws: null, code: '', id: 0, hostId: 0, peers: new Map(), stT: 0, snapT: 0, lobby: null, pub: false, status: 'off', inMatch: false, retry: 0 };
 const PUBLIC_CODES = ['MMQ1', 'MMQ2', 'MMQ3', 'MMQ4', 'MMQ5', 'MMQ6', 'MMQ7', 'MMQ8'];
 const CHATS = ['Nice one!', 'Oops!', 'Come at me!', 'GG!', 'Help!', 'Watch this!', 'So close!', 'Rematch?', 'LOL', 'Follow me!'];
