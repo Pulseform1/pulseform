@@ -45,6 +45,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
 | **THE THIRTEENTH CAMPER** | `out/pulsebox-thirteenth.mp4` | `out/thirteenth-9x16.png`, `out/thirteenth-16x9.png` |
 | **3:07** | `out/pulsebox-three-oh-seven.mp4` | `out/three-oh-seven-9x16.png`, `out/three-oh-seven-16x9.png` |
+| **THE PIE THIEF** | `out/pulsebox-pie-thief.mp4` | `out/pie-thief-9x16.png`, `out/pie-thief-16x9.png` |
 | **ONE BARK** | `out/pulsebox-one-bark.mp4` | `out/one-bark-9x16.png`, `out/one-bark-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
@@ -280,6 +281,12 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
   `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
   Assets: `python3 tools/fetch_assets.py high-score`.
+- **THE PIE THIEF** (2D people in 3D sets, a cozy mystery with a heart): every night one slice of pie vanishes from
+  Gus's locked diner, and the door never opens. His granddaughter Rosie rules out the sheriff and the mayor, then sets a
+  trap: flour on the floor, a bell on the door, a stake-out in a booth. At three in the morning the bell never rings, but
+  tiny footprints lead to the window, where a soaked little boy is eating pie in the rain. Gus is already behind her: he
+  has been leaving the window open all along. The next night the door is open and the sign says THE PIE THIEF EATS FREE.
+  New: the diner at night (rain, lightning, the flour trail with footprints, the window that opens) and a flashlight.
 - **ONE BARK** (2D people in 3D sets, a funny one with a heart): Sam's shelter dog barks every time someone tells a
   lie, and the town is full of liars: the mayor who never missed a day, the teacher's "easy" test, the bully's "wasn't
   me", Gus's "fresh this morning" pie (three barks). The mayor calls a meeting to ban the dog, everyone says yes, and the

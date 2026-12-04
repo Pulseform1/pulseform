@@ -348,10 +348,10 @@ export async function makeShots(renderer, tl) {
       dark(lt, []); setFlour(1, true); pie.set(6);
       const R = V(-2.45, 0, -0.35), k = ease(clamp(lt / s.dur));
       P(rosie, { pos: R, heading: 0.2, crouch: 0.5, expr: "surprised", props: { B: "flashlight" }, armB: [0.6, 1, 0.2], look: [0, -0.6], tint: 0x9aaad0 });
-      torch(R.clone().add(V(0.1, 0.8, 0.2)), V(FL.x, 0, lerp(0.4, 1.6, k)));
+      torch(R.clone().add(V(0.1, 0.8, 0.2)), V(FL.x, 0, lerp(0.4, 1.6, k)), 0.3);
       const tt2 = wordAt(s, "s11", /^tiny/i, 0.7);
       aim(cam, V(lerp(-3.5, -3.3, k), lerp(0.75, 0.55, k), lerp(-0.2, 0.25, k)), V(FL.x, 0.0, lerp(0.9, 1.25, k)), lt > tt2 ? 30 : 40);
-      return { post: dofTo(V(FL.x, 0, 1.1), 0.0005), fx: { vignette: 0.55 } };
+      return { exposure: 0.8, post: dofTo(V(FL.x, 0, 1.1), 0.0005), fx: { vignette: 0.6 } };
     },
     // 14. they didn't go to the door. They went to the window. (open a crack, the curtains blowing in)
     window(lt, s) {
@@ -422,13 +422,13 @@ export async function makeShots(renderer, tl) {
     },
     // 21. he wasn't losing a slice every night. He was leaving one (Gus sets a slice on the sill, earlier that night)
     leaving(lt, s) {
-      night({ power: 0.35, rain: 1 }); setWindow(sm(0.2, 1.2, lt)); setFlour(0); pie.set(7);
+      night({ power: 0.22, rain: 1 }); setWindow(sm(0.2, 1.2, lt)); setFlour(0); pie.set(7);
       const G = V(-3.35, 0, 3.75), put = sm(0.6, 1.3, lt);
       sillSlice.visible = put > 0.6; P(gus, { pos: G, heading: 0, expr: "happy", props: put < 0.6 ? { A: "slice" } : {}, armA: [lerp(0.8, 1.2, put), 1, lerp(1.2, 0.4, put)], look: [0, -0.4] });
       const tl2 = wordAt(s, "s19", /^leaving/i, 0.65);
       swap(clamp(lt / 0.3) * (lt < s.dur ? 1 : 0), clamp((lt - tl2 + 0.15) / 0.6));
       aim(cam, V(-2.3, 1.5, 0.9), V(-3.35, 1.1, Z1), 44);
-      return { exposure: 0.82, post: dofTo(V(-3.4, 0.9, Z1 - 0.2), 0.0005), fx: { vignette: 0.45 } };
+      return { exposure: 0.72, post: dofTo(V(-3.4, 0.9, Z1 - 0.2), 0.0005), fx: { vignette: 0.45 } };
     },
     // 22. then Rosie had an even better idea
     idea(lt, s) {
