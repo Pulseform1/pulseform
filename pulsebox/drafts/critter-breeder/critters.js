@@ -183,9 +183,12 @@ const MUT = [
 ];
 const SLOTS = [['body', BODY], ['eyes', EYES], ['mouth', MOUTH], ['horn', HORN], ['tail', TAIL], ['back', BACK], ['pat', PAT], ['el', ELEM], ['pal', PAL], ['mut', MUT]];
 const SLOTN = { body: 'Body', eyes: 'Eyes', mouth: 'Mouth', horn: 'Head', tail: 'Tail', back: 'Back', pat: 'Pattern', pal: 'Colours', el: 'Element', mut: 'Mutation' };
+// nine tiers, each ten times rarer than the one before. A tier's number is real: "1 in 100,000" means one critter
+// in a hundred thousand is this rare or rarer. The top four sit above Legendary and each has its own look.
 const TIERS = [
-  { n: 'COMMON', c: '#b8b8c8', at: 0 }, { n: 'UNCOMMON', c: '#5ae07a', at: 40 }, { n: 'RARE', c: '#3ab8ff', at: 250 }, { n: 'EPIC', c: '#b05aff', at: 1500 },
-  { n: 'LEGENDARY', c: '#ffb43a', at: 9000 }, { n: 'MYTHIC', c: '#ff5aa8', at: 60000 }, { n: 'COSMIC', c: '#7affea', at: 400000 },
+  { n: 'COMMON', c: '#b8b8c8', at: 1 }, { n: 'UNCOMMON', c: '#5ae07a', at: 10 }, { n: 'RARE', c: '#3ab8ff', at: 100 }, { n: 'EPIC', c: '#b05aff', at: 1e3 },
+  { n: 'LEGENDARY', c: '#ffb43a', at: 1e4 }, { n: 'MYTHIC', c: '#ff5aa8', at: 1e5 }, { n: 'CELESTIAL', c: '#fff2b0', at: 1e6, grad: ['#ffffff', '#fff2b0', '#ffd23f', '#fff2b0'] },
+  { n: 'COSMIC', c: '#7affea', at: 1e7, grad: ['#5a2aff', '#b05aff', '#7affea', '#5a2aff'] }, { n: 'PRIMORDIAL', c: '#ff3a3a', at: 1e8, grad: ['#ff3a3a', '#ffb43a', '#ffe23a', '#5ae07a', '#3ab8ff', '#b05aff', '#ff3a3a'] },
 ];
 const PREFIX = { fire: ['Blaze', 'Cinder', 'Inferno', 'Scorch'], tide: ['Riptide', 'Brine', 'Surge', 'Maelstrom'], leaf: ['Thorn', 'Bramble', 'Venom', 'Briar'], storm: ['Volt', 'Thunder', 'Tempest', 'Storm'],
   stone: ['Crag', 'Boulder', 'Granite', 'Quake'], frost: ['Rime', 'Glacier', 'Blizzard', 'Frost'], shadow: ['Gloom', 'Umbra', 'Hex', 'Dread'], light: ['Halo', 'Solar', 'Radiant', 'Dawn'] };
@@ -194,14 +197,13 @@ const SUFFIX = { ooze: ['maw', 'gulp', 'mire'], beast: ['fang', 'hound', 'jaw'],
 const ABIL = { bull: 'Horn Charge', lance: 'Lance Strike', antlers: 'Antler Toss', ram: 'Skull Bash', crystal: 'Shard Storm', flame: 'Fire Crown', crown: 'Royal Roar', halo: 'Doom Halo', antennae: 'Static Ping', fin: 'Crest Slash', blade: 'Ear Blades', bonecrest: 'Bone Rush', mohawk: 'Spike Rush',
   spike: 'Tail Whip', club: 'Club Smash', stinger: 'Venom Sting', scythe: 'Reap', flame_t: 'Tail Blaze', bolt: 'Bolt Lash', chain: 'Chain Lash', plumes: 'Blade Gust', whip: 'Lash', thorn: 'Thorn Lash', fishfin: 'Razor Splash' };
 
-function wpick(R, list) { const tot = list.reduce((s, q) => s + q.w, 0); let r = R() * tot; for (let i = 0; i < list.length; i++) { r -= list[i].w; if (r <= 0) return i; } return list.length - 1; }
+function wpick(R, list, luck = 0) { const W = list.map(q => Math.pow(q.w, 1 - luck)), tot = W.reduce((s, v) => s + v, 0); let r = R() * tot; for (let i = 0; i < W.length; i++) { r -= W[i]; if (r <= 0) return i; } return W.length - 1; }
 // a new critter; force sets any part, by index or by key
-function gen(seed, force = {}) {
+function gen(seed, force = {}, luck = 0) {
   const R = mulberry(seed * 7919 + 13), c = { seed };
-  for (const [k, L] of SLOTS) { const f = force[k]; c[k] = f != null ? (typeof f === 'string' ? L.findIndex(q => q.k === f) : f) : k === 'pal' ? wpick(R, PAL.map((q, i) => ({ w: palW(i, c.el) }))) : wpick(R, L); }
+  for (const [k, L] of SLOTS) { const f = force[k]; c[k] = f != null ? (typeof f === 'string' ? L.findIndex(q => q.k === f) : f) : k === 'pal' ? wpick(R, PAL.map((q, i) => ({ w: palW(i, c.el) })), luck) : wpick(R, L, luck); }
   // odds: how many critters you would make, on average, to get one this rare
-  let odds = 1; for (const [k, L] of SLOTS) { if (k === 'mut') continue; const mx = Math.max(...L.map(q => q.w)), w = k === 'pal' ? palW(c.pal, c.el) : L[c[k]].w; odds *= Math.pow(mx / w, k === 'pal' ? .55 : .8); }
-  odds *= MUT[c.mut].x; c.odds = Math.max(1, Math.round(odds));
+  c.odds = oddsOf(c);
   c.tier = 0; TIERS.forEach((t, i) => { if (c.odds >= t.at) c.tier = i; });
   const B = BODY[c.body], boost = 1 + c.tier * .06 + (c.mut ? .1 : 0);
   c.stats = B.st.map(v => Math.round(cl(v * (.7 + R() * .6) * boost, 5, 140)));
@@ -210,7 +212,27 @@ function gen(seed, force = {}) {
   if (!c.abil.length) c.abil = [{ fire: 'Ember Spit', tide: 'Riptide', leaf: 'Vine Snap', storm: 'Zap', stone: 'Rock Throw', frost: 'Ice Breath', shadow: 'Hex Bolt', light: 'Flash' }[E.k]];
   return c;
 }
-const fmtOdds = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n.toLocaleString('en-US');
+const fmtOdds = n => Math.round(n).toLocaleString('en-US');
+/* ---------- true odds ----------
+   A critter's rarity score is how unlikely its parts are: the sum over its slots of log(most common weight / its weight).
+   The slots are rolled independently, so the exact spread of scores over every possible critter is the convolution of
+   each slot's own spread. Its tail gives the true share of critters at least this rare: odds = 1 / that share. */
+const OBIN = .02;
+function slotSpread(k, L) {
+  if (k === 'pal') { const tot = PAL.slice(0, 3).reduce((s, q) => s + q.w, 0) + 21 * .35; return [...PAL.slice(0, 3).map(q => [Math.log(10 / q.w), q.w / tot]), [Math.log(10 / .35), 21 * .35 / tot]]; }
+  const mx = Math.max(...L.map(q => q.w)), tot = L.reduce((s, q) => s + q.w, 0); return L.map(q => [Math.log(mx / q.w), q.w / tot]);
+}
+const SCORE = k => (c, L) => k === 'pal' ? Math.log(10 / palW(c.pal, c.el)) : Math.log(Math.max(...L.map(q => q.w)) / L[c[k]].w);
+const OTAIL = (() => {
+  let dist = [1];
+  for (const [k, L] of SLOTS) { const sp = slotSpread(k, L), mxb = Math.max(...sp.map(q => Math.round(q[0] / OBIN))), nd = new Float64Array(dist.length + mxb);
+    for (let i = 0; i < dist.length; i++) if (dist[i]) for (const [v, p] of sp) nd[i + Math.round(v / OBIN)] += dist[i] * p; dist = nd; }
+  const t = new Float64Array(dist.length + 1); for (let i = dist.length - 1; i >= 0; i--) t[i] = t[i + 1] + dist[i]; return t;
+})();
+const oddsAt = score => 1 / OTAIL[Math.min(OTAIL.length - 2, Math.round(score / OBIN))];
+function oddsOf(c) { let sc = 0; for (const [k, L] of SLOTS) sc += SCORE(k)(c, L); return Math.max(1, Math.round(oddsAt(sc))); }
+// the chance one hatch lands in each tier (from the same exact spread)
+function tierChances() { const out = []; for (let t = 0; t < TIERS.length; t++) { const share = s0 => { let lo = 0; while (lo < OTAIL.length - 1 && 1 / OTAIL[lo] < s0) lo++; return OTAIL[lo]; }; out.push(share(TIERS[t].at) - (t + 1 < TIERS.length ? share(TIERS[t + 1].at) : 0)); } return out; }
 
 /* ---------- the crunch: vector to pixel art ---------- */
 // o.rim: element light on the far (right) edge, like a backlight; o.ol: the outline colour
@@ -232,7 +254,7 @@ function mutate(x, m, w, h) {
   const ramps = { crystal: ['#1a3a6a', '#3a8ad0', '#8ad8ff', '#e8ffff'], shadow: ['#08040e', '#1e1030', '#3a1e5a', '#6a3aa0'], gold: ['#5a2a08', '#b06a10', '#ffc23a', '#fff2a8'], void: ['#000000', '#0a0a16', '#16162a', '#2a2a48'] };
   for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 110) continue; const L = (d[i] * .3 + d[i + 1] * .55 + d[i + 2] * .15) / 255, y = (i / 4 / w | 0), xx = (i / 4) % w;
     let c;
-    if (m.k === 'rainbow') { const hue = ((y * 9 + xx * 4) % 360); c = hsl(hue, .85, .3 + L * .45); }
+    if (m.k === 'rainbow') { const hue = ((y * 7 + xx * 3) % 360); c = hsl(hue, .8, .08 + L * .72); }
     else { const r = ramps[m.k]; c = rgb(r[Math.min(3, Math.floor(L * 4.2))]); }
     d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
   x.putImageData(im, 0, 0);
