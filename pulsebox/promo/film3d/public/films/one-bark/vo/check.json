@@ -1,0 +1,252 @@
+{
+ "n90": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.36,
+  "sim": 0.907,
+  "pesq": 3.64,
+  "heard": "want more gaims like this pulse box has tons of free games"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.74,
+  "sim": 0.907,
+  "pesq": 3.98,
+  "heard": "free at box dot pulse form dot org play it on a computer"
+ },
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.95,
+  "rate": 3.29,
+  "sim": 0.901,
+  "pesq": 4.05,
+  "heard": "this dog barks every single time someone tells a lie"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.96,
+  "sim": 0.889,
+  "pesq": 3.65,
+  "heard": "and this whole town is full of liars"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 3.77,
+  "sim": 0.913,
+  "pesq": 3.82,
+  "heard": "sam got him from the shelter nobody else wanted him"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.9,
+  "sim": 0.852,
+  "pesq": 3.95,
+  "heard": "they said he barked at everyone"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.91,
+  "rate": 3.01,
+  "sim": 0.885,
+  "pesq": 4.02,
+  "heard": "then sam figured out why"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 4.17,
+  "sim": 0.92,
+  "pesq": 3.93,
+  "heard": "the mayor told the whole town hed never miss ta day of work"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 4.4,
+  "sim": 0.834,
+  "pesq": 3.81,
+  "heard": "the teacher said the test would be easy"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.7,
+  "sim": 0.871,
+  "pesq": 4.16,
+  "heard": "the bully said he didnt take anybodys lunch"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 4.21,
+  "sim": 0.894,
+  "pesq": 3.54,
+  "heard": "gus said his pie was baked fresh this morning"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 4.33,
+  "sim": 0.893,
+  "pesq": 4.18,
+  "heard": "pretty soon the whole town was scared of one little dog"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.82,
+  "sim": 0.938,
+  "pesq": 4.0,
+  "heard": "so the mayor called a town meeting to ban him forever"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 4.02,
+  "sim": 0.884,
+  "pesq": 3.87,
+  "heard": "he asked everyone do you want this dog gone"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 4.11,
+  "sim": 0.904,
+  "pesq": 3.83,
+  "heard": "and the whole town said yes"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.43,
+  "sim": 0.885,
+  "pesq": 3.56,
+  "heard": "the dog barked and barked and barked"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.42,
+  "sim": 0.921,
+  "pesq": 3.95,
+  "heard": "every single one of them was lying they loved him"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.23,
+  "sim": 0.819,
+  "pesq": 3.34,
+  "heard": "so the dog stayed"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 4.6,
+  "sim": 0.903,
+  "pesq": 4.05,
+  "heard": "that night sams mom asked him how he liked the new town"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.06,
+  "sim": 0.914,
+  "pesq": 3.62,
+  "heard": "sam said its fine im fine"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.81,
+  "sim": 0.903,
+  "pesq": 3.89,
+  "heard": "and for the first time ever the dog barked at sam"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.57,
+  "sim": 0.922,
+  "pesq": 3.75,
+  "heard": "he wasnt fine he missed his friends his mam just hugged him"
+ },
+ "s23": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 4.48,
+  "sim": 0.896,
+  "pesq": 4.06,
+  "heard": "the next morning the bully was at the door"
+ },
+ "s24": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 5.56,
+  "sim": 0.904,
+  "pesq": 3.75,
+  "heard": "he said i dont want to be your friend or anything"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.95,
+  "sim": 0.864,
+  "pesq": 4.04,
+  "heard": "what lie would this dog catch you telling come and below"
+ }
+}

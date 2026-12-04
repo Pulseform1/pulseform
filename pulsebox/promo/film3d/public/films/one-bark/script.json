@@ -1,0 +1,360 @@
+{
+ "title": "ONE BARK",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [
+  "bark",
+  "bark2"
+ ],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "This dog barks every single time someone tells a lie.",
+   "shot": "hook",
+   "cap": "This dog *barks* every single time someone tells a *lie.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.274
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And this whole town is full of liars.",
+   "shot": "hook2",
+   "cap": "And this whole town is *full of liars.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.944
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Sam got him from the shelter. Nobody else wanted him.",
+   "shot": "adopt",
+   "cap": "*Sam* got him from the shelter. *Nobody* else wanted him.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.586
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "They said he barked at everyone.",
+   "shot": "adopt",
+   "cap": "They said he barked at *everyone.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.843
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Then Sam figured out why.",
+   "shot": "why",
+   "cap": "Then Sam figured out *why.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.046
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The mayor told the whole town he'd never missed a day of work.",
+   "shot": "mayor",
+   "cap": "The *mayor* told the whole town he'd never missed a day of work.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.392
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Bark.",
+   "shot": "mayorbark",
+   "cap": "*BARK.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.95,
+   "silent": true
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "The teacher said the test would be easy.",
+   "shot": "teacher",
+   "cap": "The *teacher* said the test would be *easy.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.143
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Bark.",
+   "shot": "teacherbark",
+   "cap": "*BARK.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.95,
+   "silent": true
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "The bully said he didn't take anybody's lunch.",
+   "shot": "bully",
+   "cap": "The *bully* said he didn't take anybody's *lunch.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.415
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Bark.",
+   "shot": "bullybark",
+   "cap": "*BARK.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.95,
+   "silent": true
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Gus said his pie was baked fresh this morning.",
+   "shot": "gus",
+   "cap": "*Gus* said his pie was baked *fresh* this morning.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.387
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Bark. Bark. Bark.",
+   "shot": "gusbark",
+   "cap": "*BARK. BARK. BARK.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.7,
+   "silent": true
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Pretty soon, the whole town was scared of one little dog.",
+   "shot": "scared",
+   "cap": "Pretty soon, the whole town was *scared* of one little dog.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.815
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "So the mayor called a town meeting, to ban him forever.",
+   "shot": "poster",
+   "cap": "So the mayor called a *town meeting,* to *ban him* forever.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.352
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "He asked everyone, do you want this dog gone?",
+   "shot": "meeting",
+   "cap": "He asked everyone, do you want this dog *gone?*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.549
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "And the whole town said yes.",
+   "shot": "yes",
+   "cap": "And the whole town said *yes.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.8
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "The dog barked. And barked. And barked.",
+   "shot": "barkbark",
+   "cap": "The dog *barked.* And *barked.* And *barked.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.297
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Every single one of them was lying. They loved him.",
+   "shot": "liars",
+   "cap": "Every single one of them was *lying.* They *loved* him.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.3
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "So the dog stayed.",
+   "shot": "stayed",
+   "cap": "So the dog *stayed.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.63
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "That night, Sam's mom asked him how he liked the new town.",
+   "shot": "porch",
+   "cap": "That night, Sam's *mom* asked him how he liked the *new town.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.0
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Sam said, it's fine. I'm fine.",
+   "shot": "fine",
+   "cap": "Sam said, it's *fine.* I'm *fine.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.279
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "And for the first time ever, the dog barked at Sam.",
+   "shot": "sambark",
+   "cap": "And for the *first time ever,* the dog barked at *Sam.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.24
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "He wasn't fine. He missed his friends. His mom just hugged him.",
+   "shot": "hug",
+   "cap": "He *wasn't* fine. He missed his *friends.* His mom just *hugged* him.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.92
+  },
+  {
+   "id": "s23",
+   "who": "N",
+   "text": "The next morning, the bully was at the door.",
+   "shot": "door",
+   "cap": "The next morning, the *bully* was at the door.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.297
+  },
+  {
+   "id": "s24",
+   "who": "N",
+   "text": "He said, I don't want to be your friend or anything.",
+   "shot": "door2",
+   "cap": "He said, I *don't* want to be your *friend* or anything.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.252
+  },
+  {
+   "id": "s25",
+   "who": "N",
+   "text": "Bark.",
+   "shot": "lastbark",
+   "cap": "*BARK.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.1,
+   "silent": true
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "What lie would this dog catch you telling? Comment below.",
+   "shot": "ask",
+   "cap": "What lie would this dog catch *you* telling? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.081
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}
