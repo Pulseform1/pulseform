@@ -11,13 +11,13 @@
  },
  "h2": {
   "note": "clean",
-  "lit": 0.966,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.66,
-  "rate": 3.98,
-  "sim": 0.845,
-  "pesq": 3.38,
-  "heard": "and niko is the only one who can move"
+  "wp": 0.52,
+  "rate": 4.13,
+  "sim": 0.839,
+  "pesq": 3.61,
+  "heard": "and leo is the only one who can move"
  },
  "s1": {
   "note": "clean",
@@ -90,13 +90,33 @@
   "heard": "then one day at three o seven there was a note on his desk"
  },
  "s8": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.941,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.38,
-  "rate": 3.53,
-  "sim": 0.847,
-  "pesq": 3.28,
-  "heard": "it said i see you niko"
+  "wp": 0.54,
+  "rate": 3.75,
+  "sim": 0.858,
+  "pesq": 3.54,
+  "heard": "it said i see you leo"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.63,
+  "sim": 0.871,
+  "pesq": 3.67,
+  "heard": "but nobody else could move so who wrote it"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.43,
+  "sim": 0.876,
+  "pesq": 4.13,
+  "heard": "the next day there was another one"
  }
 }
