@@ -233,10 +233,35 @@
     if (UI.opts === 'xh') return drawXhair(g, V, W, u);
     if (UI.opts === 'keys') return drawKeys(g, V, W, u);
     const w = Math.min(W - 80, 760 * u), x = 640 - w / 2, row = tapH(44, 38) + 8 * u; let y = V.y0 + 24 * u;
-    tx(g, 'SETTINGS', x, y + 24 * u, 36 * u, BONE, 'left'); btn(g, x + w - 150 * u, y, 150 * u, tapH(46), 'CLOSE', () => openOpts(false), { on: true, fill: YOU, px: 17 * u, sub: isTouch() ? '' : 'or press O' }); y += tapH(46) + 22 * u;
+    tx(g, 'SETTINGS', x, y + 24 * u, 36 * u, BONE, 'left'); btn(g, x + w - 150 * u, y, 150 * u, tapH(46), UI.pause ? 'BACK' : 'CLOSE', () => openOpts(false), { on: true, fill: YOU, px: 17 * u, sub: isTouch() ? '' : 'or press Esc' }); y += tapH(46) + 22 * u;
     y = setRows(g, x, y, w, controlRows(false), V.y1 - tapH(46) - 24 * u);
     btn(g, x, y, Math.min(w, 260 * u), tapH(46), 'CROSSHAIR', () => { UI.opts = 'xh'; }, { px: 16 * u });
     if (!isTouch()) btn(g, x + Math.min(w, 260 * u) + 12 * u, y, Math.min(w, 260 * u), tapH(46), 'KEYBINDS', () => { UI.opts = 'keys'; }, { px: 16 * u });
+  }
+  // the pause menu (Escape, or the pause button on a phone): offline the match waits under it, online it keeps going
+  function openPause(on) {
+    if (!!UI.pause === !!on) return; UI.pause = !!on; UI.pauseT = performance.now(); UI.opts = false; UI.bindWait = null;
+    if (on) { keys = {}; mouse.l = mouse.tap = false; releaseMouse(); } else if (!UI.armory && playing()) grabMouse();
+  }
+  // leave the match for the lobby (online that means leaving the room: the others see you go, as if you had dropped)
+  function leaveMatch() { const net = M && M.online && !M.fromQueue && MP.online(); UI.pause = false; UI.opts = false; if (net) MP.leave(); toMenu(); }
+  // leave the match, come out of full screen and go back to the Duelpoint title
+  function closeGame() {
+    leaveMatch();
+    try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {}
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+    try { const b = document.getElementById('bMenu'); if (b) b.click(); } catch (e) {}
+  }
+  function drawPause(g) {
+    const V = K.view, W = V.x1 - V.x0, H = V.y1 - V.y0, u = uiScale(), k = Math.min(1, (performance.now() - (UI.pauseT || 0)) / 160), e = 1 - (1 - k) * (1 - k);
+    g.save(); g.globalAlpha = e; g.fillStyle = 'rgba(12,16,22,.82)'; g.fillRect(V.x0, V.y0, W, H); zone(V.x0, V.y0, W, H, () => {});
+    const w = Math.min(W - 60, 380 * u), x = 640 - w / 2, h = tapH(54), gap = 12 * u, y0 = 360 - (h * 4 + gap * 3) / 2 + (1 - e) * 24 * u;
+    tx(g, 'PAUSED', 640, y0 - 52 * u, 40 * u, BONE, 'center', 900);
+    if (M && M.online) tx(g, 'THE MATCH KEEPS GOING', 640, y0 - 22 * u, 12 * u, GOLD, 'center', 800);
+    const rows = [['RESUME', () => openPause(false), { on: true, fill: YOU }], ['SETTINGS', () => { UI.opts = 'main'; }, {}],
+      ['LEAVE MATCH', leaveMatch, { col: FOE, edge: FOE }], ['CLOSE GAME', closeGame, { sub: 'leaves full screen too' }]];
+    rows.forEach(([l, fn, o], i) => btn(g, x, y0 + i * (h + gap), w, h, l, fn, Object.assign({ px: 19 * u }, o)));
+    g.restore();
   }
   // keybinds: a button for each action showing its key; click it, then press the key you want (Escape keeps the old one).
   // A key already in use swaps over, so no key ever does two things.

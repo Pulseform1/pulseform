@@ -22,6 +22,7 @@
     if (label) { const p0 = o.px || h * .42; g.font = `700 ${p0}px ${FONT}`; const lw = g.measureText(label).width, room = w - Math.min(16, w * .12); if (lw > room) o = Object.assign({}, o, { px: p0 * room / lw }); }
     if (o.sub) { g.font = `700 ${fitPx(g, (o.px || h * .42) * .5)}px ${FONT}`; if (g.measureText(o.sub).width > w - 10) o = Object.assign({}, o, { sub: null }); }   // (small print that cannot fit is left off)
     const hot = zone(x, y, w, h, () => { click(!o.off); if (!o.off) fn(); }) && !o.off;
+    if (label && zones.length) zones[zones.length - 1].label = label;
     rr(g, x, y, w, h, Math.min(10, h / 4), o.on ? (o.fill || FOE) : hot ? 'rgba(239,233,220,.16)' : o.fill && !o.on && o.solid ? o.fill : 'rgba(12,16,22,.72)', o.on ? null : hot ? BONE : o.edge || 'rgba(239,233,220,.28)');
     tx(g, label, x + w / 2, y + h / 2 - (o.sub ? h * .13 : 0), o.px || h * .42, o.off ? '#5a6272' : o.on ? INK : o.col || BONE);
     if (o.sub) tx(g, o.sub, x + w / 2, y + h * .74, (o.px || h * .42) * .5, o.on || (o.solid && !hot) ? 'rgba(12,16,22,.75)' : DIM);
@@ -761,12 +762,8 @@
     if (touch && !UI.armory && !demo) drawTouch(g, u);
     if (canBuy() && !UI.armory && !demo && P.alive && !UI.switched) { const w = 190 * u, h = tapH(46); btn(g, 640 - w / 2, V.y0 + 132 * u, w, h, touch ? 'ARMORY' : 'ARMORY  (B)', () => openArmory(true), { px: 17 * u, col: GOLD, edge: GOLD }); }
     if (UI.armory) drawArmory(g);
-    if (!touch && !UI.armory && !UI.opts && !demo && !locked() && K.state === 'play') { g.fillStyle = 'rgba(12,16,22,.45)'; g.fillRect(V.x0, V.y0, W, H); tx(g, 'CLICK TO AIM', 640, 330, 34, BONE); tx(g, 'Esc pauses  ·  O settings', 640, 372, 15, DIM); }
-    // settings: a gear under the pause button (when the mouse is free, or on a phone), and the panel itself
-    if (!demo && !UI.opts && !UI.armory && (touch || !locked())) { const s = 40 / pxPer(), gx = V.x0 + 12 / pxPer(), gy = V.y0 + 58 / pxPer(), cx = gx + s / 2, cy2 = gy + s / 2;
-      rr(g, gx, gy, s, s, s * .22, 'rgba(12,16,22,.6)'); g.fillStyle = BONE; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? s * .3 : s * .37; g.lineTo(cx + Math.cos(a) * r, cy2 + Math.sin(a) * r); } g.fill();
-      g.fillStyle = 'rgba(12,16,22,.9)'; g.beginPath(); g.arc(cx, cy2, s * .12, 0, TAU); g.fill(); zone(gx, gy, s, s, () => openOpts(true)); }
-    if (UI.opts) drawOpts(g);
+    if (!touch && !UI.armory && !UI.opts && !UI.pause && !demo && !locked() && K.state === 'play') { g.fillStyle = 'rgba(12,16,22,.45)'; g.fillRect(V.x0, V.y0, W, H); tx(g, 'CLICK TO AIM', 640, 330, 34, BONE); tx(g, 'Esc pauses', 640, 372, 15, DIM); }
+    if (UI.opts) drawOpts(g); else if (UI.pause) drawPause(g);
   }
   function drawTouch(g, u) {
     const V = K.view;

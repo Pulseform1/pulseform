@@ -1,14 +1,14 @@
   /* ---------- 99 main: the kit's hooks, moving between screens, demo and cover-art modes, the test handle ---------- */
   let booted = false, acc = 0, lastDraw = 0;
   function toMenu() { if (M && M.ranked && !M.over && M.mode !== 'demo' && M.round > 0) rankedLeft(); if (M && M.fromQueue && MP.online()) MP.leave();   // (strangers from the queue: the room closes behind you, it never becomes a party)
-    UI.trying = null; M = null; screen = 'menu'; UI.panel = 'home'; UI.armory = false; resetInput(); releaseMouse(); MP.hide(); }
+    UI.trying = null; UI.pause = false; M = null; screen = 'menu'; UI.panel = 'home'; UI.armory = false; resetInput(); releaseMouse(); MP.hide(); }
   // in a party you wait together: no range, practice or bot match on your own until you leave it (the party's own match starts online)
   function partyBlocks(o) { if (!MP.online() || (o && (o.mode === 'online' || o.mode === 'demo'))) return false; screen = 'party'; UI.panel = 'home'; UI.sel = null; PARTY.status = 'You are in a party: leave it to play on your own.'; return true; }
-  function play(o) { if (partyBlocks(o)) return; resetInput(); UI.lastSide = null; UI.switched = null; UI.armory = false; UI.pick = null; MP.hide(); acc = 0; startMatch(o); screen = 'play'; if (!UI.armory) grabMouse(); }
+  function play(o) { if (partyBlocks(o)) return; resetInput(); UI.pause = false; UI.lastSide = null; UI.switched = null; UI.armory = false; UI.pick = null; MP.hide(); acc = 0; startMatch(o); screen = 'play'; if (!UI.armory) grabMouse(); }
   // a bot match from the menu: agent select first (the tests can skip it)
   const soloOpts = () => { const size = teamSize(CFG.size), ranked = CFG.queue === 'ranked'; return { mode: 'bot', diff: ranked && CFG.diff === 'auto' ? botLevelFor(rankStrength(size)) : CFG.diff, size, sites: CFG.sites, ranked }; };
   function menuPlay(size, select = true) { if (partyBlocks(null)) return; if (size) { CFG.size = size; saveAll(); } const o = soloOpts(); if (select) openSelect(o); else play(o); }
-  on('matchStart', () => { resetInput(); acc = 0; screen = 'play'; UI.lastSide = null; UI.switched = null; });   // an online match began (60-net started it)
+  on('matchStart', () => { resetInput(); UI.pause = false; acc = 0; screen = 'play'; UI.lastSide = null; UI.switched = null; });   // an online match began (60-net started it)
   // each round opens on the armory, after the loading screen or the switching-sides band if there is one
   on('round', n => {
     UI.armory = false; UI.pick = null; UI.pendingArmory = false; if (M.mode === 'demo' || M.mode === 'range') return;
@@ -46,8 +46,11 @@
 
   // online, the match never pauses (the others are still playing, and the host runs the clock and the bots): losing focus
   // keeps it running, and Escape opens the settings over it instead of the kit's pause screen
-  Object.defineProperty(GAME, 'noPause', { get: () => !!(M && M.online) || MP.online(), configurable: true });
-  GAME.onPause = () => { try { if (document.hasFocus() && screen === 'play' && M && !M.over) openOpts(true); } catch (e) {} };
+  // the kit's own pause screen is never used: Escape and the pause button open ours (94-menus drawPause). P does nothing,
+  // and an online match only opens it on a press, not when the window loses focus
+  Object.defineProperty(GAME, 'noPause', { get: () => true, configurable: true });
+  let keyPAt = -1e9; if (typeof addEventListener === 'function') addEventListener('keydown', e => { if (e.code === 'KeyP') keyPAt = performance.now(); }, true);
+  GAME.onPause = () => { try { if (performance.now() - keyPAt < 200) return; if (screen === 'play' && M && !M.over && M.mode !== 'demo' && (!M.online || document.hasFocus())) openPause(true); } catch (e) {} };
   // a hidden tab gets no animation frames, but an online match must not stop (the host runs the clock and the bots):
   // while hidden, a timer keeps it going, and any keys held when you left are let go
   { let hidT = 0; setInterval(() => {
@@ -57,7 +60,7 @@
     }, 250); }
   GAME.reset = () => {
     if (!booted) { booted = true; loadSave(); }
-    resetInput(); posed = false; UI.armory = false; UI.panel = 'home'; acc = 0; MP.hide();
+    resetInput(); posed = false; UI.armory = false; UI.pause = false; UI.panel = 'home'; acc = 0; MP.hide();
     if (K.bot) { if (DEMO) { startMatch({ mode: 'demo' }); screen = 'play'; } else { M = null; screen = 'menu'; } return; }   // behind the title card, or a trailer
     M = null; screen = 'menu';
     if (/[?&]room=/.test(location.search)) openParty();   // arrived from an invite: straight to the party
@@ -67,12 +70,15 @@
     if (screen !== 'play' || !M || posed) return;
     if (M.phase === 'live' && M.planted && !M.defused && M.planted.t <= 10 && M.planted.t > 0 && !M.planted.ten) { M.planted.ten = true; if (typeof playMoment === 'function' && M.mode !== 'range' && M.mode !== 'demo') playMoment('ten'); }   // ten seconds left on the charge
     if (UI.startSnd && !loadingNow()) { UI.startSnd = false; if (M.phase === 'buy' && typeof playMoment === 'function') playMoment('start'); }
-    if (UI.pendingArmory && !loadingNow() && !UI.switched) { UI.pendingArmory = false; if (M.phase === 'buy') openArmory(true); }
+    if (UI.pendingArmory && !UI.pause && !loadingNow() && !UI.switched) { UI.pendingArmory = false; if (M.phase === 'buy') openArmory(true); }
+    if (UI.pause && !M.online && !M.over) return;   // offline, the pause menu holds the match still
     acc += Math.min(dt, .1); let n = 0; while (acc >= 1 / 60 && n++ < 5) { for (const f of M.fs) { f.px = f.x; f.py = f.y; f.pz = f.z; } tick(1 / 60); acc -= 1 / 60; }
     tickA = cl(acc * 60, 0, 1);
     if (M.over && M.mode === 'demo') startMatch({ mode: 'demo' });
   };
-  GAME.esc = () => { if (UI.tedit) { closeTouchEdit(); return true; } if (WH.open) { if (!WH.spin) WH.open = false; return true; } if (UI.rankScale) { UI.rankScale = null; return true; }
+  GAME.esc = () => { if (UI.bindWait) { UI.bindWait = null; return true; } if (UI.tedit) { closeTouchEdit(); return true; }
+    // in a match Escape opens the pause menu (and steps back out of settings or the armory first); it never leaves full screen
+    if (screen === 'play' && M && M.mode !== 'demo') { if (UI.opts) { if (UI.opts !== 'main') UI.opts = 'main'; else openOpts(false); } else if (UI.pause) { if (performance.now() - UI.pauseT > 350) openPause(false); } else if (UI.armory) openArmory(false); else openPause(true); return true; } if (WH.open) { if (!WH.spin) WH.open = false; return true; } if (UI.rankScale) { UI.rankScale = null; return true; }
     if (screen === 'select') { selectKey('Escape'); return true; }
     if (screen === 'party') { if (!MP.online()) { screen = 'menu'; UI.panel = 'home'; } return true; }
     if (screen === 'menu' && (UI.panel === 'store' || UI.panel === 'locker')) { if (SH.reveal) SH.reveal = null; else if (SH.show) { SH.show = null; if (UI.returnTo === 'pass') { UI.returnTo = null; UI.panel = 'pass'; } } else if (UI.panel === 'locker' && (SH.lview === 'gun' || SH.lview === 'card')) { SH.lview = 'grid'; SH.lsel = null; } else UI.panel = 'home'; return true; } if (screen === 'menu' && UI.panel !== 'home') { UI.panel = 'home'; return true; } return false; };
@@ -113,6 +119,7 @@
   };
   // for the browser tests
   GAME.test = {
+    tapLabel: l => { for (let i = zones.length - 1; i >= 0; i--) if (zones[i].label === l) { zones[i].fn(); return true; } return false; },
     famAnnounce, famGot, FAM,
     get M() { return M; }, get X() { return X; }, get screen() { return screen; }, PS, STATS, seasonNow, myPass, passTier, passRewards, buyPremium, myChallenges, levelOf, myCard, overNext, matchAwards, payProgress, heroArt, heroRender, get baked() { return baked; }, OPS, fighter, miniMap, resetMini, loadMap, get MAPN() { return MAPS.length; }, get banner() { return banner; }, EMB, readyAb, castReady, abData, killBanner: (n, pin, wk) => { banner = { t0: performance.now(), n, head: true, name: 'Kestrel', em: wk && typeof wk === 'object' ? wk : killEmblem(wk || 'pip'), pin }; }, get ptr() { return ptr; }, mech: () => ({ TPS, PADS, GATES, BRKS, VENTS, navCells, GRASS, ICE, LOWG, BELT, GW, GH, NC, hAt, los, setGate, setWall }), hurt: (v, n, by, h) => applyDamage(v, n, by, h, 'vesper'), get MAP() { return MAP; }, SITES, MAPS, mapPool, loadingNow, skipLoad, CFG, UI, GUNS, TS, zones, ready: () => ready,
     st: () => M && { screen, mode: M.mode, phase: M.phase, round: M.round, t: +M.t.toFixed(1), wins: M.wins, planted: !!M.planted, over: M.over, armory: UI.armory, fs: M.fs.map(f => ({ n: f.name, side: sideOf(f), hp: Math.ceil(f.hp), sh: f.sh, alive: f.alive, x: +f.x.toFixed(1), z: +f.z.toFixed(1), y: +f.y.toFixed(2), gun: gun(f).k, cr: f.credits, k: f.stat.k })) },

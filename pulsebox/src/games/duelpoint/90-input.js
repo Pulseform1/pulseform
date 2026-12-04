@@ -48,7 +48,7 @@
     try { const q = trackpad() ? c.requestPointerLock() : c.requestPointerLock({ unadjustedMovement: true }); if (q && q.catch) q.catch(() => { try { c.requestPointerLock(); } catch (e) {} }); } catch (e) { try { c.requestPointerLock(); } catch (e2) {} }
     if (CFG.full && document.fullscreenEnabled && !document.fullscreenElement) try { const q = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (q && q.then) q.then(() => { try { const k = navigator.keyboard; if (k && k.lock) k.lock().catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
   }
-  function openOpts(on) { if (!!UI.opts === !!on) return; UI.opts = on ? 'main' : false; if (on) releaseMouse(); else if (!UI.armory && playing()) grabMouse(); }
+  function openOpts(on) { if (!!UI.opts === !!on) return; UI.opts = on ? 'main' : false; if (on) releaseMouse(); else if (!UI.armory && !UI.pause && playing()) grabMouse(); }
   function releaseMouse() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
   const playing = () => M && screen === 'play' && K.state === 'play' && !M.over;
   // The armory never lets go of the mouse: while it is open a cursor of our own moves over it (so closing it, by hand or
@@ -65,7 +65,7 @@
   const BINDS = [['fwd', 'Forward', 'KeyW'], ['back', 'Back', 'KeyS'], ['left', 'Left', 'KeyA'], ['right', 'Right', 'KeyD'], ['jump', 'Jump', 'Space'], ['crouch', 'Crouch', 'ControlLeft'], ['walk', 'Walk', 'ShiftLeft'],
     ['use', 'Use / plant / defuse', 'KeyF'], ['fire', 'Fire (key)', 'KeyV'], ['reload', 'Reload', 'KeyR'], ['s1', 'Main gun', 'Digit1'], ['s2', 'Sidearm', 'Digit2'], ['s3', 'Knife', 'Digit3'],
     ['nade', 'Grenade', 'KeyG'], ['abc', 'Ability C', 'KeyC'], ['abq', 'Ability Q', 'KeyQ'], ['abe', 'Ability E', 'KeyE'], ['abx', 'Ultimate', 'KeyX'], ['trig', 'Trigger device (Tessel)', 'Digit4'],
-    ['inspect', 'Inspect', 'KeyY'], ['drop', 'Drop gun', 'KeyT'], ['dropc', 'Drop charge', 'KeyH'], ['ping', 'Ping', 'KeyJ'], ['armory', 'Armory', 'KeyB'], ['opts', 'Settings', 'KeyO']];
+    ['inspect', 'Inspect', 'KeyY'], ['drop', 'Drop gun', 'KeyT'], ['dropc', 'Drop charge', 'KeyH'], ['ping', 'Ping', 'KeyJ'], ['armory', 'Armory', 'KeyB']];
   const BIND_DEF = Object.fromEntries(BINDS.map(b => [b[0], b[2]]));
   const bindOf = id => (CFG.binds && CFG.binds[id]) || BIND_DEF[id];
   function remapKey(c) {
@@ -95,16 +95,15 @@
     if (!d) return;
     if (screen === 'select') return selectKey(raw);
     const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[raw];
-    if (screen === 'menu' || screen === 'over' || (screen === 'play' && (UI.armory || UI.opts))) {
+    if (screen === 'menu' || screen === 'over' || (screen === 'play' && (UI.armory || UI.opts || UI.pause))) {
       if (arrow) return navMove(arrow[0], arrow[1]);
       if ((raw === 'Enter' || raw === 'Space') && navGo()) return;
       if (raw === 'Escape' && screen === 'menu' && UI.panel !== 'home') { UI.panel = 'home'; KNAV.on = false; return; }
     }
     if (screen === 'menu') { if (raw === 'Enter' && UI.panel === 'home') menuPlay(); return; }
     if (screen === 'over') { if (raw === 'Enter') toMenu(); return; }
-    if (!playing()) return; const P = me();
+    if (!playing() || UI.pause) return; const P = me();
     if (c === 'Space' && !P.alive && UI.spec && M.mode !== 'range') { nextSpec(); return; }   // dead: Space moves to the next teammate
-    if (c === 'KeyO') return openOpts(!UI.opts);
     if (c === 'KeyB' && canBuy()) return openArmory(!UI.armory);
     if (UI.armory) return;
     if (c === 'KeyR') reload(P); else if (c === 'Digit1') switchTo(P, 1); else if (c === 'Digit2') switchTo(P, 2); else if (c === 'Digit3') switchTo(P, 3);
@@ -114,6 +113,8 @@
     else if (c === 'KeyT') dropHeld(P); else if (c === 'KeyH') dropCharge(P); else if (c === 'KeyJ') ping(P);   // drop the gun in your hand, or the charge, for a teammate
   }
   if (typeof document !== 'undefined') {
+    // the browser lets go of the mouse on Escape when not in full screen (the key itself may never reach us): that pauses too
+    document.addEventListener('pointerlockchange', () => { if (!locked() && playing() && !UI.pause && !UI.opts && !UI.armory && M.mode !== 'demo' && !isTouch() && !K.bot) openPause(true); });
     // while you play, keys the game uses (and Ctrl combinations, since Ctrl crouches) do not reach the browser
     addEventListener('keydown', e => { if (playing() && (e.ctrlKey || e.altKey || KM[remapKey(e.code)] || /^(Key[BRQEFYOXTHJC]|Digit[1-4]|Tab)$/.test(remapKey(e.code) || '') || (CFG.binds && Object.values(CFG.binds).includes(e.code)))) e.preventDefault(); }, true);
     document.addEventListener('mousemove', e => { if (!locked() || !playing()) return; if (Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return;   // some browsers send a wild jump when the lock starts
