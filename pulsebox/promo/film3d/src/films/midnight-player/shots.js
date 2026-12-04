@@ -28,7 +28,7 @@ export async function makeShots(renderer, tl) {
   // the flashlight: a real spot in the library, carried by Pip
   const torchL = new THREE.SpotLight(0xfff0c8, 0, 8, 0.36, 0.55, 1.3); L.scene.add(torchL, torchL.target);
   const torch = (from, to, k = 1) => { torchL.position.copy(from); torchL.target.position.copy(to); torchL.intensity = 30 * k; };
-  Wd.onReset(() => { sils.walt.visible = sils.pip.visible = false; torchL.intensity = 0; L.note.visible = false; L.chair2.visible = false; L.chair2.position.copy(L.CHAIR2); L.cbox.visible = false; L.setClock(9, 0, 0); });
+  Wd.onReset(() => { sils.walt.visible = sils.pip.visible = false; torchL.intensity = 0; L.note.visible = false; L.chair2.visible = false; L.chair2.position.copy(L.CHAIR2); L.cbox.visible = false; L.lamp.visible = true; L.setClock(9, 0, 0); });
 
   // ------------------------------------------------------------------ shot helpers
   const libIn = (m = "day", o) => { const cam = Wd.scene(L); L.setMood(m, o); return cam; };
@@ -145,10 +145,10 @@ export async function makeShots(renderer, tl) {
       const on = clamp((lt - a - 0.3) / 0.6); L.screen.draw({ mode: on > 0 ? "site" : "off", t: lt, power: on, crt: 0.3 }); lib.screenOn = on; lib.glow = on;
       hiding({ expr: "shock", look: [0.1, 0.5], tint: "#9aa8e0" });
       if (lt < b) { const k = ease(clamp((lt - a) / (b - a))); seated(waltHi, { back: true, tint: SIL });
-        aim(cam, V(lerp(0.95, 0.8, k), 1.6, lerp(2.7, 2.4, k)), V(0.05, 0.9, -0.85), 42); return { post: dofTo(seatHead(waltHi), 0.0008), exposure: 1.2 }; }
+        aim(cam, V(lerp(1.15, 1.0, k), 1.85, lerp(3.4, 3.1, k)), V(0.0, 0.95, -0.9), 42); return { post: dofTo(seatHead(waltHi), 0.0008), exposure: 1.2 }; }
       const u = (lt - b) / 0.9; seated(waltHi, { back: true, tint: SIL, armA: [1.55 + Math.sin(lt * 14) * 0.06, 0.5], armB: [1.55 + Math.sin(lt * 14) * 0.06, 0.5] });
       const hp = seatHead(waltHi); [0, 0.3].forEach((d, i) => burst(hp.clone().add(V(i ? 0.18 : -0.18, -0.38, -0.25)), (u - d * 1.2) * 1.6));
-      aim(cam, hp.clone().add(V(0.6, 0.2, 1.4)), hp.clone().add(V(-0.1, -0.22, -0.4)), 42);
+      aim(cam, hp.clone().add(V(0.8, 0.3, 2.0)), hp.clone().add(V(-0.05, -0.25, -0.5)), 42);
       return { post: dofTo(hp, 0.001), exposure: 1.2 };
     },
     // 12. Pip jumped out. It was Walt.
@@ -191,15 +191,15 @@ export async function makeShots(renderer, tl) {
     // 15. Pip didn't laugh. She pulled up a second chair.
     chair(lt, s, t, lib) {
       const cam = libIn("night"); Wd.setTint(NIGHT); lib.screenOn = 1; lib.glow = 1; L.screen.draw({ mode: "site", t: lt, crt: 0.3 }); const c = wordAt(s, "s13", /^she$/i, 0.42);
-      if (lt < c) { const k = ease(clamp(lt / c)); P(pipHi, { pos: V(0.85, 0, -0.35), expr: lt > c * 0.45 ? "smile" : "neutral", look: [-0.4, 0], tint: "#d6dcf8" });
+      if (lt < c) { const k = ease(clamp(lt / c)); P(pipHi, { pos: V(1.3, 0, -0.25), expr: lt > c * 0.45 ? "smile" : "neutral", look: [-0.4, 0], tint: "#d6dcf8" });
         seated(waltHi, { tint: "#d6dcf8", expr: "worried", look: [0.4, 0] });
-        aim(cam, V(lerp(1.75, 1.55, k), 1.05, lerp(0.95, 0.75, k)), head(pipHi).add(V(0, -0.05, 0)), 36); return { post: dofTo(head(pipHi), 0.0014), exposure: 1.15 }; }
+        aim(cam, V(lerp(2.6, 2.4, k), 1.3, lerp(1.5, 1.3, k)), V(1.02, 1.0, -0.25), 40); return { post: dofTo(head(pipHi), 0.0009), exposure: 1.15 }; }
       const k = clamp((lt - c) / (s.dur - c)), m = ease(clamp(k / 0.65)); L.chair2.visible = true; lib.lampOn = ease(clamp((k - 0.7) / 0.2));
-      L.chair2.position.copy(L.CHAIR2).add(V(lerp(1.2, 0, m), 0, lerp(0.5, 0, m)));
+      L.chair2.position.copy(L.CHAIR2).add(V(lerp(0.85, 0, m), 0, lerp(-0.2, 0, m)));
       if (k < 0.75) P(pipHi, { pos: L.chair2.position.clone().add(V(0.38, 0, 0.12)), expr: "happy", walk: m * 3, amt: 0.6, armA: [1.2, 0.3], dir: -1, tint: "#d6dcf8" });
       else seated(pipHi, { expr: "happy", tint: "#e6e2f0" }, L.CHAIR2);
       seated(waltHi, { tint: "#e6e2f0", expr: k > 0.6 ? "smile" : "surprised", look: [0.5, 0] });
-      aim(cam, V(lerp(1.55, 1.4, k), 1.85, lerp(-2.0, -1.8, k)), V(0.4, 0.78, 0.15), 46);
+      aim(cam, V(lerp(3.1, 2.9, k), 1.6, lerp(1.0, 0.85, k)), V(0.6, 0.8, -0.05), 50);
       return { post: dofTo(V(0.35, 1.0, 0.05), 0.0009), exposure: 1.15 };
     },
     // 16. They played until the sun came up.
@@ -228,7 +228,7 @@ export async function makeShots(renderer, tl) {
       const c = wordAt(s, "s16", /^bring/i, 0.45);
       if (lt < c) { const cam = libIn("morning"); L.note.visible = true; const np = L.note.position.clone(), k = ease(clamp(lt / c));
         aim(cam, np.clone().add(V(0.02, lerp(0.42, 0.36, k), lerp(0.28, 0.22, k))), np, 30); return { post: dofTo(np, 0.0026, 0.014), capY: H * 0.8 }; }
-      const cam = libIn("day"), k = ease(clamp((lt - c) / (s.dur - c))); L.chair2.visible = true; lib.screenOn = 1; lib.glow = 0.5;
+      const cam = libIn("day"), k = ease(clamp((lt - c) / (s.dur - c))); L.chair2.visible = true; L.lamp.visible = false; lib.screenOn = 1; lib.glow = 0.5;
       L.screen.draw({ mode: "turbo", t: lt * 1.5, crt: 0.3 });
       seated(waltHi, { expr: "laugh", props: { B: "chips" }, armB: [0.6, 1.2], armA: [0.9, 1.5] }); seated(pipHi, { expr: "happy", armA: [0.9, 1.5], armB: [0.8, 1.5], bounce: Math.abs(Math.sin(lt * 7)) * 0.03 }, L.CHAIR2);
       P(librarian, { pos: V(1.45, 0, 0.85), expr: "smile", props: { A: "chips" }, armA: [0.6, 1.1], look: [-0.5, -0.2] });

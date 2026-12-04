@@ -28,5 +28,165 @@
   "sim": 0.913,
   "pesq": 3.93,
   "heard": "every morning the librarian finds the computer still warm"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.94,
+  "sim": 0.901,
+  "pesq": 3.85,
+  "heard": "and another game beaten on pulse box"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.06,
+  "sim": 0.938,
+  "pesq": 3.86,
+  "heard": "monday it was sky derby tuesday night market wednesday three games and one night"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.45,
+  "sim": 0.882,
+  "pesq": 4.06,
+  "heard": "the whole town blamed the kids"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 4.33,
+  "sim": 0.892,
+  "pesq": 3.94,
+  "heard": "but pip had been home in bed so she set a trap"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 4.26,
+  "sim": 0.904,
+  "pesq": 3.71,
+  "heard": "tin cans on a string across the door and she hid under the desk"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.26,
+  "sim": 0.881,
+  "pesq": 3.93,
+  "heard": "at midnight the clock struck twelve"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.93,
+  "sim": 0.902,
+  "pesq": 3.52,
+  "heard": "nothing then the back window creaked open"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.69,
+  "sim": 0.909,
+  "pesq": 3.91,
+  "heard": "someone climbed in sat down and cracked their knuckles"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.95,
+  "sim": 0.878,
+  "pesq": 3.58,
+  "heard": "pip jumped out it was walt"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.94,
+  "sim": 0.924,
+  "pesq": 3.55,
+  "heard": "hed been sneaking into practice for a whole month"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.8,
+  "sim": 0.923,
+  "pesq": 3.86,
+  "heard": "because every saturday pip played games all by herself and he wanted to be good enough to play with her"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 4.35,
+  "sim": 0.882,
+  "pesq": 4.07,
+  "heard": "pip didnt laugh she pulled up a second chair"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 4.43,
+  "sim": 0.867,
+  "pesq": 3.93,
+  "heard": "they played until the sun came up"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.39,
+  "sim": 0.905,
+  "pesq": 4.16,
+  "heard": "next morning the librarian found the computer warm again and a note"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 2.22,
+  "sim": 0.872,
+  "pesq": 3.85,
+  "heard": "saturday brings nacks"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 4.15,
+  "sim": 0.904,
+  "pesq": 3.75,
+  "heard": "who would you stay up all night playing games with comment below"
  }
 }

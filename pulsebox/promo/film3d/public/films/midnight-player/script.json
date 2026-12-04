@@ -60,7 +60,8 @@
    "cap": "And another game *beaten* on *Pulsebox.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.379
   },
   {
    "id": "s3",
@@ -70,7 +71,8 @@
    "cap": "Monday, it was *Sky Derby.* Tuesday, *Night Market.* Wednesday, *three games* in one night.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.237
   },
   {
    "id": "s4",
@@ -80,7 +82,8 @@
    "cap": "The whole town blamed *the kids.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.029
   },
   {
    "id": "s5",
@@ -90,7 +93,8 @@
    "cap": "But Pip had been *home in bed.* So she set a *trap.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.102
   },
   {
    "id": "s6",
@@ -100,7 +104,8 @@
    "cap": "*Tin cans* on a string across the door. And she hid *under the desk.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.675
   },
   {
    "id": "s7",
@@ -110,7 +115,8 @@
    "cap": "At *midnight,* the clock struck *twelve.*",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.208
   },
   {
    "id": "s8",
@@ -120,7 +126,8 @@
    "cap": "*Nothing.* Then, the back window *creaked open.*",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.868
   },
   {
    "id": "s9",
@@ -130,7 +137,8 @@
    "cap": "Someone *climbed in,* sat down, and *cracked their knuckles.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.717
   },
   {
    "id": "s10",
@@ -140,7 +148,8 @@
    "cap": "Pip *jumped out.* It was *Walt.*",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.063
   },
   {
    "id": "s11",
@@ -150,7 +159,8 @@
    "cap": "He'd been sneaking in to *practice* for a *whole month.*",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.786
   },
   {
    "id": "s12",
@@ -160,7 +170,8 @@
    "cap": "Because every Saturday, Pip played games *all by herself,* and he wanted to be good enough to *play with her.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.735
   },
   {
    "id": "s13",
@@ -170,7 +181,8 @@
    "cap": "Pip didn't laugh. She pulled up a *second chair.*",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.432
   },
   {
    "id": "s14",
@@ -180,7 +192,8 @@
    "cap": "They played until the *sun came up.*",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.681
   },
   {
    "id": "s15",
@@ -190,7 +203,8 @@
    "cap": "Next morning, the librarian found the computer warm again, and *a note.*",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.909
   },
   {
    "id": "s16",
@@ -200,7 +214,8 @@
    "cap": "*Saturday.* *Bring snacks.*",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.861
   },
   {
    "id": "e1",
@@ -210,7 +225,8 @@
    "cap": "Who would *you* stay up all night playing games with? *Comment below.*",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.311
   },
   {
    "id": "n90",
