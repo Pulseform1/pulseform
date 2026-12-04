@@ -118,5 +118,125 @@
   "sim": 0.88,
   "pesq": 3.66,
   "heard": "then a little girl named pip knocked on his door"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.87,
+  "sim": 0.9,
+  "pesq": 3.66,
+  "heard": "she was holding a dusty old box with junes name on it"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.72,
+  "sim": 0.913,
+  "pesq": 3.93,
+  "heard": "shed found it at the back of the general store"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.99,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.34,
+  "sim": 0.921,
+  "pesq": 3.9,
+  "heard": "inside was a music box pip wound it up and it played june song"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 3.47,
+  "sim": 0.857,
+  "pesq": 4.02,
+  "heard": "walts chin started to wobble"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.48,
+  "sim": 0.884,
+  "pesq": 4.04,
+  "heard": "and one single tear rolled down his cheek"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.33,
+  "sim": 0.875,
+  "pesq": 3.95,
+  "heard": "then the sky went dark"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 3.44,
+  "sim": 0.891,
+  "pesq": 3.45,
+  "heard": "and for the first time in three years it rained"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.88,
+  "sim": 0.905,
+  "pesq": 4.1,
+  "heard": "the whole town ran outside and danced in the street"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.61,
+  "sim": 0.923,
+  "pesq": 4.01,
+  "heard": "and walt sat on his porch crying and laughing at the same time"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.14,
+  "sim": 0.904,
+  "pesq": 3.75,
+  "heard": "now every year on junes birthday pip plays him the song"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 2.99,
+  "sim": 0.853,
+  "pesq": 3.49,
+  "heard": "and dry creek has never been dry since"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 4.18,
+  "sim": 0.878,
+  "pesq": 3.94,
+  "heard": "whats the one thing that would make you cry comment below"
  }
 }

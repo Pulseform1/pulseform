@@ -49,6 +49,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **OPERATION DRAWER** | `out/pulsebox-the-drawer.mp4` | `out/the-drawer-9x16.png`, `out/the-drawer-16x9.png` |
 | **THE PIE THIEF** | `out/pulsebox-pie-thief.mp4` | `out/pie-thief-9x16.png`, `out/pie-thief-16x9.png` |
 | **ONE BARK** | `out/pulsebox-one-bark.mp4` | `out/one-bark-9x16.png`, `out/one-bark-16x9.png` |
+| **ONE TEAR** | `out/pulsebox-one-tear.mp4` | `out/one-tear-9x16.png`, `out/one-tear-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -297,6 +298,18 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Jenny Park, grade 5". Then Miss Park walks in with her coffee: "Took you long enough." She'd been waiting thirty years
   for someone to crack it. She gives everything back, plugs in the old game, they all play, and then: detention. New:
   the classroom set with the combination drawer, crew name cards and the heist timer.
+- **ONE TEAR** (drawn people in a real 3D valley town, a funny one that turns tender): in Dry Creek it only rains when
+  old Walt cries, and he hasn't cried in three years, not since his wife June passed away. The town tries everything:
+  the baker chops a hundred onions in front of him (the baker cries), the fiddler plays the saddest song ever written
+  (Walt falls asleep), they hold a funeral for the sheriff's goldfish (Walt brings popcorn). Then little Pip knocks on
+  his door with June's dusty music box, found behind the general store. It plays June's song, his chin wobbles, one
+  tear falls, and for the first time in three years it rains; the town dances in the street. Every year on June's
+  birthday Pip plays him the song. New: `src/sets/paperfolk.js` (white-headed drawn townsfolk with half-lidded faces,
+  bean bodies, ink legs and hats, real cast shadows and depth of field) and `src/sets/valley.js` (a valley town with
+  false-front shops, a stage, a well, a church, a farmhouse on the hill, a graveyard, a dry riverbed and bridge,
+  cornfields that die and come back green, heightfield mountains, rain and dust), a 3D music box with a turning
+  dancer, and opt-in MSAA plus card-aware depth of field in `main.js`. The score is a sleepy porch folk tune, comic
+  stings for each attempt, June's song as a music-box waltz, thunder and real-sounding rain, then the whole band.
 - **THE PIE THIEF** (2D people in 3D sets, a cozy mystery with a heart): every night one slice of pie vanishes from
   Gus's locked diner, and the door never opens. His granddaughter Rosie rules out the sheriff and the mayor, then sets a
   trap: flour on the floor, a bell on the door, a stake-out in a booth. At three in the morning the bell never rings, but

@@ -58,17 +58,30 @@ export async function makeShots(renderer, tl) {
   { const soil = pbr("farm_soil", [1, 1], { roughness: 1, ao: false }); const mound = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 10, 0, TAU, 0, Math.PI / 2), soil); mound.scale.set(1, 0.32, 0.6); mound.receiveShadow = true; fishGrave.add(mound);
     const stick = std(0xd8b88a, 0.8); const a = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.26, 0.012), stick); a.position.set(0, 0.16, -0.12); const b = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.018, 0.012), stick); b.position.set(0, 0.21, -0.12); a.castShadow = b.castShadow = true; fishGrave.add(a, b);
     const c = crate1.clone(); c.position.set(0.75, 0, -0.1); c.scale.setScalar(0.7); fishGrave.add(c);
-    const bowlG = new THREE.Mesh(new THREE.SphereGeometry(0.14, 24, 16), new THREE.MeshStandardMaterial({ color: 0xdfeef4, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.35, envMapIntensity: 2 })); bowlG.position.set(0.75, 0.62, -0.1); fishGrave.add(bowlG);
+    { const cv = document.createElement("canvas"); cv.width = 320; cv.height = 400; const g = cv.getContext("2d");   // a framed portrait of the goldfish, with a black ribbon
+      g.fillStyle = "#3a2416"; g.fillRect(0, 0, 320, 400); g.fillStyle = "#cfe6ee"; g.fillRect(26, 26, 268, 348);
+      g.lineWidth = 9; g.strokeStyle = "#1d1b1f"; g.lineJoin = "round"; g.fillStyle = "#f08a2a";
+      g.beginPath(); g.ellipse(150, 210, 78, 52, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(222, 210); g.lineTo(282, 160); g.quadraticCurveTo(262, 210, 282, 260); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(130, 160); g.quadraticCurveTo(160, 118, 196, 168); g.fill(); g.stroke();
+      g.fillStyle = "#fff"; g.beginPath(); g.arc(108, 198, 15, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#1d1b1f"; g.beginPath(); g.arc(104, 198, 6, 0, 7); g.fill();
+      g.lineWidth = 6; g.beginPath(); g.arc(92, 226, 9, 0.2, 2.6); g.stroke();
+      g.fillStyle = "#1d1b1f"; g.beginPath(); g.moveTo(240, 0); g.lineTo(320, 0); g.lineTo(320, 80); g.closePath(); g.fill();
+      g.font = "bold 40px 'DejaVu Serif', serif"; g.textAlign = "center"; g.fillText("BUBBLES", 160, 340);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const pic = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.4, 0.025), [std(0x3a2416), std(0x3a2416), std(0x3a2416), std(0x3a2416), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.55 }), std(0x3a2416)]);
+      pic.position.set(0.75, 0.53 + 0.2, -0.05); pic.rotation.x = -0.12; pic.castShadow = true; fishGrave.add(pic);
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.36, 0.02), std(0x3a2416)); leg.position.set(0.75, 0.68, -0.16); leg.rotation.x = 0.4; fishGrave.add(leg); }
     for (let i = 0; i < 5; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), std([0xf4e05a, 0xe86a8a, 0xffffff][i % 3], 0.8)); f.position.set(-0.2 + i * 0.1, 0.06, 0.18 + (i % 2) * 0.05); fishGrave.add(f); } }
   // behind the general store: crates and a barrel where Pip found the box
   const BACK = V(-12.5, 0, -21.4);
-  place(crate2, at(BACK.x - 1.4, BACK.z - 0.3), 0.4, 1.1); place(crate1.clone(), at(BACK.x + 1.3, BACK.z - 0.2), -0.3, 1.0); place(barrel, at(BACK.x + 2.3, BACK.z + 0.4), 0, 1);
+  place(crate2, at(BACK.x - 0.95, BACK.z + 1.35), 0.25, 1.0); place(crate1.clone(), at(BACK.x + 0.85, BACK.z + 1.4), -0.2, 0.9); place(barrel, at(BACK.x + 1.7, BACK.z + 1.6), 0, 1);
   place(lantern, porch(1.4, 0.4).add(V(0, 0, 0)), 0, 1);
 
   // June's music box: a little wooden box with a lid that opens, a brass comb and drum, a tiny dancer, a crank
   const mbox = new THREE.Group(); dress.add(mbox); mbox.visible = false;
   const mlid = new THREE.Group();
-  { const wood = pbr("oak_veneer_01", [0.3, 0.3], { roughness: 0.32, ao: false }); wood.color = new THREE.Color(0x9a6040); const brass = std(0xd4a84a, 0.28, { metalness: 0.9 }), velvet = std(0x8a1e2a, 0.95);
+  { const wood = pbr("oak_veneer_01", [0.3, 0.3], { roughness: 1.0, ao: false, envMapIntensity: 0.6 }); wood.color = new THREE.Color(0x9a6040); const brass = std(0xd4a84a, 0.28, { metalness: 0.9 }), velvet = std(0x8a1e2a, 0.95);
     const W0 = 0.2, D0 = 0.14, H0 = 0.085;
     const base = new THREE.Mesh(new THREE.BoxGeometry(W0, H0, D0), wood); base.position.y = H0 / 2; base.castShadow = base.receiveShadow = true; mbox.add(base);
     const inner = new THREE.Mesh(new THREE.BoxGeometry(W0 - 0.02, 0.004, D0 - 0.02), velvet); inner.position.y = H0 + 0.001; mbox.add(inner);
@@ -97,7 +110,8 @@ export async function makeShots(renderer, tl) {
     const dustT = new THREE.CanvasTexture(dustC); dustT.colorSpace = THREE.SRGBColorSpace;
     const dust = new THREE.Mesh(new THREE.PlaneGeometry(W0, D0), new THREE.MeshStandardMaterial({ map: dustT, transparent: true, roughness: 1, depthWrite: false })); dust.rotation.x = -Math.PI / 2; dust.position.set(0, 0.021, D0 / 2); mlid.add(dust); mbox.userData.dust = dust;
   }
-  const setBox = (p, ry, open, spin, s = 1, dusty = 0) => { mbox.visible = true; mbox.position.copy(p); mbox.rotation.y = ry; mbox.scale.setScalar(s); mlid.rotation.x = -open * 1.75; mbox.userData.dancer.rotation.y = spin * 6; mbox.userData.dancer.visible = open > 0.6; mbox.userData.crank.rotation.x = spin * 9; mbox.userData.dust.material.opacity = dusty; };
+  const works = []; mbox.traverse((o) => o.isMesh && o.parent === mbox && o.position.y > 0.088 && works.push(o));
+  const setBox = (p, ry, open, spin, s = 1, dusty = 0) => { mbox.visible = true; works.forEach((o) => (o.visible = open > 0.15)); mbox.position.copy(p); mbox.rotation.y = ry; mbox.scale.setScalar(s); mlid.rotation.x = -open * 1.75; mbox.userData.dancer.rotation.y = spin * 6; mbox.userData.dancer.visible = open > 0.6; mbox.userData.crank.rotation.x = spin * 9; mbox.userData.dust.material.opacity = dusty; };
 
   const chair = T.props.chair; chair.position.copy(porch(-1.15, 1.35)); chair.rotation.y = F.rotation.y; chair.scale.setScalar(1);
   const SEAT = () => porch(-1.15, 1.7);
@@ -108,13 +122,14 @@ export async function makeShots(renderer, tl) {
   const dof = (focus, aperture = 0.0009, maxblur = 0.011) => ({ dof: { focus, aperture, maxblur } });
   const dofTo = (v, aperture = 0.0009, maxblur = 0.011) => dof(cam.position.distanceTo(v), aperture, maxblur);
   const head = (c) => c.group.position.clone().add(V(0, c.spec.h - c.spec.headR * 0.9, 0));
-  const zzz = (c, lt) => draws.push((g) => { const [x, y] = toScreen(head(c).add(V(0.15, 0.3, 0))); g.save(); g.font = "400 64px 'Luckiest Guy', Nunito"; g.textAlign = "center"; g.lineJoin = "round";
-    for (let i = 0; i < 3; i++) { const k = ((lt * 0.6 + i / 3) % 1), s = 0.6 + k * 0.7; g.globalAlpha = Math.sin(k * Math.PI); g.lineWidth = 10; g.strokeStyle = "#1d1b1f"; g.font = `400 ${50 * s}px 'Luckiest Guy', Nunito`; g.strokeText("Z", x + k * 70 + Math.sin(k * 6) * 10, y - k * 160); g.fillStyle = "#ffffff"; g.fillText("Z", x + k * 70 + Math.sin(k * 6) * 10, y - k * 160); } g.restore(); });
+  const zzz = (c, lt) => draws.push((g) => { const [x, y] = toScreen(head(c).add(V(0.22, -0.05, 0))); g.save(); g.font = "400 64px 'Luckiest Guy', Nunito"; g.textAlign = "center"; g.lineJoin = "round";
+    for (let i = 0; i < 3; i++) { const k = ((lt * 0.6 + i / 3) % 1), s = 0.6 + k * 0.7; g.globalAlpha = Math.sin(k * Math.PI); g.lineWidth = 10; g.strokeStyle = "#1d1b1f"; g.font = `400 ${80 * s}px 'Luckiest Guy', Nunito`; g.strokeText("Z", x + k * 70 + Math.sin(k * 6) * 10, y - k * 160); g.fillStyle = "#ffffff"; g.fillText("Z", x + k * 70 + Math.sin(k * 6) * 10, y - k * 160); } g.restore(); });
   const notes = (p, lt, k = 1) => draws.push((g) => { const [x, y] = toScreen(p); g.save(); g.textAlign = "center"; g.lineJoin = "round";
     for (let i = 0; i < 5; i++) { const u = ((lt * 0.42 + i / 5) % 1), s = 0.7 + u * 0.6; g.globalAlpha = Math.sin(u * Math.PI) * k; g.font = `900 ${64 * s}px 'DejaVu Sans', sans-serif`; const nx = x + Math.sin(u * 5 + i * 2) * 120 + (i - 2) * 30, ny = y - u * 420;
       g.lineWidth = 8; g.strokeStyle = "#1d1b1f"; g.strokeText(i % 2 ? "♪" : "♫", nx, ny); g.fillStyle = "#fff6dc"; g.fillText(i % 2 ? "♪" : "♫", nx, ny); } g.restore(); });
   // the lightning: a flash on the light and the sky
   const lightning = (lt, times) => { let f = 0; for (const s of times) { const d = lt - s; if (d >= 0 && d < 0.6) f = Math.max(f, (d < 0.08 ? 1 : d < 0.16 ? 0.25 : d < 0.24 ? 0.9 : Math.exp(-(d - 0.24) * 9) * 0.8)); } T.flash.intensity = f * 6; return f; };
+  const mournRow = (cry, lt = 0) => mourners.slice(0, 7).forEach((c, i) => P(c, { pos: at(GF.x - 1.9 + i * 0.62 + (i % 2) * 0.1, GF.z - 1.55 - (i % 2) * 0.55), expr: cry ? "cry" : "sad", tears: cry ? 0.7 + (i % 3) * 0.15 : 0, bounce: cry ? Math.abs(Math.sin(lt * 9 + i)) * 0.02 : 0, props: cry && i % 3 === 1 ? { A: "hanky" } : {}, armA: cry && i % 3 === 1 ? [2.4, 1.8] : null }));
   const crowdPose = (list, o = {}) => list.forEach(([c, x, z, extra]) => P(c, { pos: at(x, z), expr: "neutral", ...o, ...(extra || {}) }));
 
   // ------------------------------------------------------------------ the shots
@@ -156,10 +171,11 @@ export async function makeShots(renderer, tl) {
         return { post: dofTo(at(-20.5, 25.6, 1.4), 0.0009) };
       }
       // the riverbed, cracked dry, under the old bridge
-      T.focus(-58, 0, 25); const k = clamp((lt - c2) / (s.dur - c2));
-      P(pip, { pos: at(-57.6, 4.2), expr: "bored", props: { A: "bucket" }, look: [0.2, -0.2] });
-      aim(cam, V(lerp(-55.5, -55.9, k), Y(-56, 9) + 0.8, 9.8), V(-58.5, -0.6, 0), 44);
-      return { post: dofTo(at(-57.6, 4.2, 0.8), 0.001) };
+      T.focus(-55, 12, 20); const k = clamp((lt - c2) / (s.dur - c2));
+      const RX = (z) => -58 + Math.sin(z * 0.025) * 7 + Math.sin(z * 0.061) * 2.5, px = RX(13) - 0.2, by = Y(px, 13);
+      P(pip, { pos: at(px, 13), expr: "bored", props: { A: "bucket" }, look: [-0.2, -0.3] });
+      aim(cam, V(px + lerp(1.6, 1.3, k), by + 2.3, lerp(19.5, 18.8, k)), V(px - 0.3, by + 0.75, 11.5), 42);
+      return { post: dofTo(at(px, 13, 0.8), 0.0006) };
     },
     // 4. That man is Walt. He hasn't cried since his wife, June, passed away.
     walt(lt, s) {
@@ -173,8 +189,9 @@ export async function makeShots(renderer, tl) {
       // the grave on the hill under the old tree
       const G = T.juneStone.getWorldPosition(new THREE.Vector3()); T.focus(G.x, G.z, 15); const k = clamp((lt - c) / (s.dur - c));
       P(walt, { pos: at(G.x + 0.95, G.z + 0.4), expr: "sad", hatOff: 1, props: { A: "flower" }, armA: [0.5, 0.4], look: [-0.5, -0.4] });
-      aim(cam, V(G.x + lerp(0.7, 0.55, k), G.y + 1.25, G.z + lerp(3.2, 2.8, k)), V(G.x + 0.45, G.y + 0.95, G.z), 44);
-      return { post: dofTo(V(G.x + 0.6, G.y + 1.2, G.z + 0.6), 0.0011), fx: { vignette: 0.4 } };
+      const gy = Y(G.x + 0.95, G.z + 0.4);
+      aim(cam, V(G.x + lerp(0.6, 0.5, k), gy + 1.2, G.z + lerp(4.3, 3.8, k)), V(G.x + 0.45, gy + 0.95, G.z + 0.2), 44);
+      return { post: dofTo(head(walt), 0.001), fx: { vignette: 0.4 } };
     },
     // 5. So the whole town tried to make him cry. The baker chopped a hundred onions, right in front of him.
     onions(lt, s) {
@@ -183,7 +200,7 @@ export async function makeShots(renderer, tl) {
       P(baker, { pos: bp, expr: "determined", props: { B: "knife", A: "onion" }, armB: [0.9 + chop * 0.5, 0.9], armA: [0.6, 0.9], look: [0.6, -0.4] });
       P(walt, { pos: wp, sit: 0.5, expr: "neutral", look: [-0.6, 0] });
       crowdPose([[crowd[7], BAK.x - 3.6, BAK.z - 2.6, { expr: "look", look: [0.5, 0] }], [crowd[8], BAK.x + 3.6, BAK.z - 2.3, { expr: "look", look: [-0.5, 0] }], [crowd[3], BAK.x - 2.4, BAK.z - 3.6], [mayor, BAK.x + 0.9, BAK.z - 3.4, { expr: "determined" }]]);
-      onions.forEach((o, i) => (o.visible = i >= Math.floor(k * 8)));
+      onions.forEach((o, i) => (o.visible = i < 22 - Math.floor(k * 8)));
       aim(cam, V(BAK.x + lerp(0.5, 0.25, k), 1.25, BAK.z + lerp(7.6, 6.6, k)), V(BAK.x + 0.3, 1.0, BAK.z - 0.3), 40);
       return { post: dofTo(V(BAK.x + 0.4, 1.1, BAK.z), 0.0009) };
     },
@@ -193,7 +210,7 @@ export async function makeShots(renderer, tl) {
       const bp = at(BAK.x - 0.6, BAK.z - 0.75), wp = at(BAK.x + 1.25, BAK.z + 0.75);
       P(baker, { pos: bp, expr: "cry", tears: clamp(lt / 0.6), props: { B: "knife", A: "hanky" }, armB: [0.5 + chop * 0.3, 0.9], armA: [2.3, 1.9], tilt: Math.sin(lt * 14) * 0.04 });
       P(walt, { pos: wp, sit: 0.5, expr: "neutral", look: [-0.2, 0] });
-      onions.forEach((o, i) => (o.visible = i >= 8));
+      onions.forEach((o, i) => (o.visible = i < 14));
       crowdPose([[crowd[7], BAK.x - 3.6, BAK.z - 2.6, { expr: "cry", tears: 0.7 }], [crowd[8], BAK.x + 3.6, BAK.z - 2.3, { expr: "sad", tears: 0.4 }]]);
       if (lt < c) { aim(cam, V(BAK.x - 0.45, 1.5, BAK.z + 2.4), V(BAK.x - 0.6, 1.45, BAK.z - 0.75), 38); return { post: dofTo(head(baker), 0.0011) }; }
       aim(cam, V(BAK.x + 1.15, 1.1, BAK.z + 3.4), V(BAK.x + 1.25, 1.15, BAK.z + 0.75), 36);
@@ -224,22 +241,24 @@ export async function makeShots(renderer, tl) {
     // 9. They even held a funeral for the sheriff's goldfish.
     funeral(lt, s) {
       T.setMood("sun"); T.focus(GF.x, GF.z, 15); const k = ease(clamp(lt / s.dur));
-      P(sheriff, { pos: at(GF.x - 0.7, GF.z - 0.4), expr: "sad", hatOff: 1, props: { A: "matchbox" }, armA: [1.0, 1.0], look: [0.3, -0.6] });
-      P(mayor, { pos: at(GF.x + 1.6, GF.z - 0.9), expr: "sad", hatOff: 1, props: { B: "paper" }, armB: [1.0, 1.1] });
-      mourners.slice(0, 6).forEach((c, i) => P(c, { pos: at(GF.x - 3.2 + i * 1.25, GF.z - 2.4 - (i % 2) * 0.6), expr: "sad" }));
-      aim(cam, V(GF.x + lerp(0.4, 0.1, k), Y(GF.x, GF.z) + 0.8, GF.z + lerp(4.2, 3.4, k)), V(GF.x, Y(GF.x, GF.z) + 0.75, GF.z - 1), 42);
-      return { post: dofTo(at(GF.x - 0.2, GF.z - 0.4, 0.9), 0.001), fx: { vignette: 0.4 } };
+      const gy = Y(GF.x, GF.z);
+      P(sheriff, { pos: at(GF.x - 0.6, GF.z - 0.45), expr: "sad", hatOff: 1, props: { A: "hanky" }, armA: [0.5, 0.6], look: [0.3, -0.6] });
+      P(mayor, { pos: at(GF.x + 0.5, GF.z - 0.75), expr: "sad", hatOff: 1, props: { B: "paper" }, armB: [1.0, 1.1], look: [0, -0.3] });
+      mournRow(0);
+      aim(cam, V(GF.x + lerp(0.25, 0.1, k), gy + 1.05, GF.z + lerp(5.8, 5.0, k)), V(GF.x + 0.1, gy + 0.9, GF.z - 1.2), 44);
+      return { post: dofTo(at(GF.x - 0.2, GF.z - 0.4, 0.9), 0.0008), fx: { vignette: 0.4 } };
     },
     // 10. Everybody sobbed. Walt brought snacks.
     funeral2(lt, s) {
       T.setMood("sun"); T.focus(GF.x, GF.z, 15); const c = wordAt(s, "s8", /^walt/i, 0.5);
-      P(sheriff, { pos: at(GF.x - 0.7, GF.z - 0.4), expr: "cry", tears: 1, hatOff: 1, props: { A: "hanky" }, armA: [2.4, 1.8], bounce: Math.abs(Math.sin(lt * 10)) * 0.02 });
-      P(mayor, { pos: at(GF.x + 1.6, GF.z - 0.9), expr: "cry", tears: 1, hatOff: 1, props: { A: "hanky" }, armA: [2.4, 1.8] });
-      mourners.slice(0, 6).forEach((c, i) => P(c, { pos: at(GF.x - 3.2 + i * 1.25, GF.z - 2.4 - (i % 2) * 0.6), expr: "cry", tears: 0.7 + (i % 3) * 0.15, bounce: Math.abs(Math.sin(lt * 9 + i)) * 0.02 }));
-      const eat = Math.sin(lt * 3) > 0.3;
-      P(walt, { pos: at(GF.x + 2.9, GF.z + 0.4), expr: "neutral", props: { A: "popcorn" }, armA: [0.7, 1.0], armB: eat ? [2.0, 2.4] : [0.3, 0.8], talk: eat ? 0.6 : 0, look: [-0.6, 0] });
-      if (lt < c) { aim(cam, V(GF.x - 0.6, 1.0, GF.z + 3.4), V(GF.x - 0.4, 1.2, GF.z - 1.2), 42); return { post: dofTo(head(sheriff), 0.001) }; }
-      aim(cam, V(GF.x + 2.2, 1.15, GF.z + 3.1), V(GF.x + 2.8, 1.25, GF.z + 0.4), 36);
+      const gy = Y(GF.x, GF.z);
+      P(sheriff, { pos: at(GF.x - 0.6, GF.z - 0.45), expr: "cry", tears: 1, hatOff: 1, props: { A: "hanky" }, armA: [2.4, 1.8], bounce: Math.abs(Math.sin(lt * 10)) * 0.02 });
+      P(mayor, { pos: at(GF.x + 0.5, GF.z - 0.75), expr: "cry", tears: 1, hatOff: 1, props: { A: "hanky" }, armA: [2.4, 1.8] });
+      mournRow(1, lt);
+      const eat = Math.sin(lt * 3) > 0.3, wx = GF.x + 1.5;
+      P(walt, { pos: at(wx, GF.z + 0.35), expr: "neutral", props: { A: "popcorn" }, armA: [0.45, 0.9], armB: eat ? [2.0, 2.4] : [0.3, 0.8], talk: eat ? 0.6 : 0, look: [-0.6, 0] });
+      if (lt < c) { aim(cam, V(GF.x - 0.45, gy + 1.15, GF.z + 3.0), V(GF.x - 0.5, gy + 1.15, GF.z - 0.6), 42); return { post: dofTo(head(sheriff), 0.001) }; }
+      aim(cam, V(wx - 0.4, gy + 1.15, GF.z + 3.6), V(wx - 0.3, gy + 1.15, GF.z + 0.35), 40);
       return { post: dofTo(head(walt), 0.0012) };
     },
     // 11. Walt just smiled and said, sorry, folks. I don't think I can cry anymore.
@@ -268,16 +287,16 @@ export async function makeShots(renderer, tl) {
       P(pipHi, { pos: pp, expr: "smile", look: [-0.6, 0.6], armA: [0.75, 1.3], armB: [0.75, 1.3] });
       const bx = pp.clone().add(V(0, 0.5, 0)).add(F.localToWorld(V(0, 0, 1)).sub(F.position).normalize().multiplyScalar(0.12));
       setBox(bx, F.rotation.y, 0, 0, 1, 1);
-      aim(cam, porch(lerp(0.75, 0.55, k), lerp(3.4, 2.9, k), 1.55), porch(0.15, 1.0, 1.45), 36);
+      aim(cam, porch(lerp(0.75, 0.55, k), lerp(3.7, 3.25, k), 1.75), porch(0.1, 0.9, 1.68), 38);
       return { post: dofTo(bx, 0.0016, 0.013) };
     },
     // 14. She'd found it at the back of the general store.
     found(lt, s) {
       T.setMood("sun"); T.focus(BACK.x, BACK.z, 12); const k = ease(clamp(lt / s.dur));
       const pp = at(BACK.x - 0.1, BACK.z + 0.9), lift = sm(0.25, 0.6, k);
-      P(pip, { pos: pp, expr: lift > 0.5 ? "surprised" : "look", crouch: 1 - lift, props: { A: "junebox" }, armA: [lerp(0.4, 2.3, lift), lerp(1.2, 1.4, lift)], look: [0, -0.6 + lift] });
+      P(pip, { pos: pp, expr: lift > 0.5 ? "surprised" : "look", crouch: 1 - lift, props: { A: "junebox" }, armA: [lerp(0.35, 1.15, lift), lerp(0.7, 1.3, lift)], armB: [lerp(0.35, 1.1, lift), lerp(0.7, 1.4, lift)], look: [0, -0.6 + lift * 0.8] });
       T.dust.update(tt, cam, 1);
-      aim(cam, V(BACK.x + lerp(0.7, 0.4, k), 0.85, BACK.z - lerp(3.6, 3.0, k)), V(BACK.x - 0.1, 0.75, BACK.z + 1.0), 40);
+      aim(cam, V(BACK.x + lerp(0.5, 0.25, k), 1.0, BACK.z - lerp(3.4, 2.7, k)), V(BACK.x - 0.05, 0.75, BACK.z + 1.0), 42);
       return { post: dofTo(head(pip), 0.0011), exposure: 0.92, fx: { vignette: 0.45 } };
     },
     // 15. Inside was a music box. Pip wound it up, and it played June's song.
@@ -302,7 +321,7 @@ export async function makeShots(renderer, tl) {
     chin(lt, s) {
       T.setMood("gold"); T.focus(F.position.x, F.position.z, 10); const k = ease(clamp(lt / s.dur)), wp = porch(-0.2, 0.6);
       P(waltHi, { pos: wp, expr: "wobble", wobble: sm(0.2, 1.2, lt), look: [0.1, -0.2] });
-      aim(cam, porch(-0.15, lerp(2.0, 1.55, k), 2.05), head(waltHi).add(V(0, -0.08, 0)), 30);
+      aim(cam, porch(-0.15, lerp(2.5, 2.05, k), 2.05), head(waltHi).add(V(0, -0.1, 0)), 30);
       notes(porch(0.2, 1.7, 0.7), lt + 3, 0.4);
       return { post: dofTo(head(waltHi), 0.0016, 0.013), fx: { vignette: 0.45 } };
     },
@@ -311,7 +330,7 @@ export async function makeShots(renderer, tl) {
       T.setMood("gold"); T.focus(F.position.x, F.position.z, 10); const k = ease(clamp(lt / s.dur)), wp = porch(-0.2, 0.6);
       P(waltHi, { pos: wp, expr: "wobble", wobble: 0.6, drop: clamp((lt - 0.4) / (s.dur - 0.6)), look: [0.1, -0.2] });
       const hp = head(waltHi);
-      aim(cam, hp.clone().add(F.localToWorld(V(0.05, 0, lerp(0.95, 0.75, k))).sub(F.position)).add(V(0, -0.03, 0)), hp.clone().add(V(0.02, -0.05, 0)), 28);
+      aim(cam, hp.clone().add(F.localToWorld(V(0.05, 0, lerp(1.35, 1.1, k))).sub(F.position)).add(V(0, -0.03, 0)), hp.clone().add(V(0.02, -0.05, 0)), 28);
       return { post: dofTo(hp, 0.0018, 0.013), fx: { vignette: 0.5 } };
     },
     // 18. Then, the sky went dark.
@@ -331,7 +350,7 @@ export async function makeShots(renderer, tl) {
       P(clerk, { pos: V(-16.4, 0.45, -5.5), expr: flip > 0.5 ? "laugh" : "surprised", armA: [lerp(0.3, 2.4, flip), 1.0], look: [-0.6, 0.4] });
       T.rain.update(tt, cam, 1);
       const k = ease(clamp(lt / s.dur));
-      aim(cam, V(lerp(-16.6, -16.9, k), 1.5, lerp(0.6, -0.6, k)), B.clone().add(V(0.4, -0.3, 0)), 38);
+      aim(cam, V(lerp(-17.2, -17.45, k), lerp(1.7, 1.75, k), lerp(3.3, 2.5, k)), B.clone().add(V(0, -0.3, 0)), 40);
       return { post: dofTo(B, 0.0008), exposure: 1.05 };
     },
     // 20. The whole town ran outside and danced in the street.
@@ -350,21 +369,21 @@ export async function makeShots(renderer, tl) {
       const seat = SEAT(); P(walt, { pos: seat, sit: 0.45, expr: "laugh", tears: 1, bounce: Math.abs(Math.sin(lt * 8)) * 0.015, look: [0, 0.2] });
       P(pip, { pos: porch(-0.15, 2.0), expr: "happy", props: { A: "junebox" }, armA: [0.7, 1.1] });
       T.rain.update(tt, cam, 1);
-      aim(cam, porch(lerp(-0.4, -0.6, k), lerp(6.2, 5.4, k), 1.5), porch(-0.8, 1.7, 1.4), 38);
+      aim(cam, porch(lerp(-0.6, -0.66, k), lerp(6.7, 6.0, k), 1.5), porch(-0.64, 1.8, 1.35), 38);
       return { post: dofTo(head(walt), 0.0011), exposure: 1.1 };
     },
     // 22. Now, every year on June's birthday, Pip plays him the song. (a year later: green)
     green(lt, s) {
       T.setMood("green"); const G = T.juneStone.getWorldPosition(new THREE.Vector3()); T.focus(G.x, G.z, 14); const k = ease(clamp(lt / s.dur));
-      P(walt, { pos: at(G.x + 0.95, G.z + 0.45), expr: "smile", hatOff: 1, look: [-0.5, -0.3] });
-      P(pip, { pos: at(G.x - 0.55, G.z + 0.6), crouch: 0.5, expr: "happy", look: [0.3, -0.3] });
+      P(walt, { pos: at(G.x + 0.62, G.z - 0.1), expr: "smile", hatOff: 1, look: [-0.5, -0.3] });
+      P(pip, { pos: at(G.x - 0.38, G.z + 0.6), crouch: 0.5, expr: "happy", look: [0.3, -0.3] });
       const bx = at(G.x + 0.15, G.z + 0.7); setBox(bx, 0.3, 1, lt, 1.4, 0); notes(bx.clone().add(V(0, 0.15, 0)), lt);
-      aim(cam, V(G.x + lerp(0.35, 0.2, k), G.y + 1.2, G.z + lerp(3.3, 2.9, k)), V(G.x + 0.2, G.y + 0.8, G.z), 46);
+      const gy = Y(G.x + 0.2, G.z + 0.5); aim(cam, V(G.x + lerp(0.16, 0.12, k), gy + 1.25, G.z + lerp(3.2, 2.95, k)), V(G.x + 0.12, gy + 0.9, G.z + 0.2), 56);
       return { post: dofTo(head(walt), 0.0009) };
     },
     // 23. And Dry Creek has never been dry since. (tall green corn, the river running)
     corn(lt, s) {
-      T.setMood("green"); T.focus(-20, 30, 40); T.drawDays(0); const k = ease(clamp(lt / s.dur));
+      T.setMood("green"); T.focus(-20, 30, 40); T.drawDays(0); const k = ease(clamp(lt / s.dur)); T.grass.visible = false;
       P(pip, { pos: at(-6.5, 25.0), expr: "happy", armA: [2.5, 0.3], armB: [2.5, 0.3], bounce: Math.max(0, Math.sin(lt * 7)) * 0.1 });
       P(walt, { pos: at(-5.2, 24.6), expr: "smile" });
       aim(cam, V(lerp(-2, -4, k), lerp(1.4, 9, k), lerp(20.5, 14, k)), V(lerp(-6, -14, k), lerp(1.5, 2, k), lerp(26, 60, k)), 46);
@@ -375,7 +394,7 @@ export async function makeShots(renderer, tl) {
       T.setMood("green"); T.focus(F.position.x, F.position.z, 14); const k = ease(clamp(lt / s.dur));
       const seat = SEAT(); P(walt, { pos: seat, sit: 0.45, expr: "smile", armB: [2.4 + Math.sin(lt * 6) * 0.25, 0.4] });
       P(pip, { pos: porch(-0.1, 2.1), expr: "happy", armA: [2.5 + Math.sin(lt * 7) * 0.25, 0.4] });
-      aim(cam, porch(lerp(-0.4, -0.6, k), lerp(6.0, 5.2, k), 1.5), porch(-0.7, 1.8, 1.4), 38);
+      aim(cam, porch(lerp(-0.6, -0.66, k), lerp(6.7, 6.0, k), 1.5), porch(-0.64, 1.8, 1.35), 38);
       return { post: dofTo(head(walt), 0.001) };
     },
   };
@@ -389,6 +408,8 @@ export async function makeShots(renderer, tl) {
     return (ctaCache = { freeText: "TONS OF FREE GAMES", chips: [["ARCADE", "#3dff7a"], ["PUZZLES", "#4fa8ff"], ["RACING", "#ff3df0"], ["STORY", "#ffcf4a"]], t17: a.t, tFree: g, genres: [0, 1, 2, 3].map((i) => g + 0.25 + i * 0.22), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
   }
 
+  // captions sit low where the faces (the chin, the tear) are the whole point
+  const CAPY = { onions2: 0.84, smiles: 0.82, box: 0.48, chin: 0.86, tear: 0.86, town: 0.86, green: 0.86 };
   const route = (sh, lt, t) => {
     if (sh.id === "cta") {
       const L = sh.L("n91"), popK = clamp((lt - L) / 0.35) * clamp((L + 0.7 - lt) / 0.35);
@@ -397,7 +418,7 @@ export async function makeShots(renderer, tl) {
       aim(cta.camera, V(Math.sin(a) * r, lerp(2.2, 2.7, k), Math.cos(a) * r), V(0, lerp(2.0, 2.4, k), 0), 42);
       return { set: cta, fx: { flash: clamp(1 - lt / 0.3) * 0.2, vignette: 0.5 }, state: { cta: ctaTimes() } };
     }
-    tt = t; queue = []; draws = []; mbox.visible = false; T.flash.intensity = 0; onions.forEach((o) => (o.visible = true));
+    tt = t; queue = []; draws = []; mbox.visible = false; T.grass.visible = true; T.flash.intensity = 0; onions.forEach((o) => (o.visible = true));
     T.well.userData.bucket.position.y = 1.0; T.well.userData.rope.scale.y = 1; T.drawDays(1095);
     const o = (SH[sh.id] || SH.hook)(lt, sh, t) || {};
     all.forEach((c) => (c.group.visible = false));
@@ -408,7 +429,7 @@ export async function makeShots(renderer, tl) {
     if (sh.id !== "thunder") T.mill.userData.wheel.rotation.z = t * 1.2;
     const cut = clamp(1 - lt / 0.1), dr = draws.slice();
     return { set: T.set, exposure: o.exposure ?? 1, bloom: o.bloom, post: o.post || {}, fx: { grain: 0.018, vignette: 0.28, black: cut * 0.25, ...(o.fx || {}) },
-      state: { capStyle: "story", capY: o.capY ?? H * 0.62, draw: dr.length ? (g) => dr.forEach((f) => f(g)) : null } };
+      state: { capStyle: "story", capY: o.capY ?? H * (CAPY[sh.id] ?? 0.62), draw: dr.length ? (g) => dr.forEach((f) => f(g)) : null } };
   };
   route.sets = { T, cta, walt, pip };
   return route;

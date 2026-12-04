@@ -51,7 +51,7 @@ function landMap() {
   // the fields (rows of soil)
   g.fillStyle = "rgb(0,255,0)"; for (const [x0, z0, x1, z1] of [[-66, 26, -6, 112], [6, 26, 66, 112]]) { const a = P(x0, z0), b = P(x1, z1); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }
   // the riverbed
-  g.strokeStyle = "rgb(0,0,255)"; g.lineWidth = 12 * px; g.beginPath(); for (let z = -210; z <= 210; z += 4) { const p = P(RIVER_X(z), z); z === -210 ? g.moveTo(...p) : g.lineTo(...p); } g.stroke();
+  g.strokeStyle = "rgb(0,0,255)"; g.lineWidth = 17 * px; g.beginPath(); for (let z = -210; z <= 210; z += 4) { const p = P(RIVER_X(z), z); z === -210 ? g.moveTo(...p) : g.lineTo(...p); } g.stroke();
   g.filter = "none"; g.globalCompositeOperation = "source-over";
   const t = ctex(c, false); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return { tex: t, size: SZ };
 }
@@ -83,7 +83,7 @@ function terrain(L) {
       vec3 greenG = tri(tGreen, wp, 2.6) * vec3(0.9, 1.05, 0.82);
       vec3 dirt = tri(tDirt, wp, 3.5) * vec3(1.35, 1.18, 1.0);
       vec3 road = tri(tRoad, wp, 4.0) * vec3(1.04, 0.98, 0.9);
-      vec3 crack = tri(tCrack, wp, 4.5);
+      vec3 crack = tri(tCrack, wp, 3.0);
       vec3 soil = tri(tSoil, vec2(wp.x, wp.y), 3.0);
       // dry: patchy withered grass and bare dirt; green: thick grass
       float bare = smoothstep(0.45, 0.7, n1 * 0.7 + n2 * 0.3 + (1.0 - n3) * 0.25 - 0.1);
@@ -117,7 +117,7 @@ function mountains() {
     const x = p.getX(i) + 30, z = p.getZ(i), r = Math.hypot(x - 30, z), a = Math.atan2(z, x - 30);
     const mask = smooth(420, 1300, r), big = 0.75 + 0.35 * Math.sin(a * 2 + 1.3) + 0.15 * Math.sin(a * 5 + 0.7);
     let h = (H(x, z) - 0.33) * 760 * mask * big + smooth(250, 600, r) * 18 * fbm(x * 0.006, z * 0.006, 3);
-    h = Math.max(h, -20) + (r < 700 ? (heightAt(x, z) - 0.6) * (1 - smooth(300, 700, r)) : 0);
+    h = Math.max(h, -20) + (r < 700 ? (heightAt(x, z) - lerp(6, 0.6, smooth(380, 650, r))) * (1 - smooth(300, 700, r)) : 0);   // sunk under the valley floor (its coarse grid would poke up through the riverbed)
     p.setXYZ(i, x, h, z); uv.setXY(i, x / 45, z / 45);
   }
   geo.computeVertexNormals();
@@ -327,9 +327,9 @@ function farmhouse(M) {   // Walt's: a two-storey white farmhouse with a deep po
   // porch
   const pd = 3.2, dh = 0.55; g.add(box(w + 1, dh, pd, M.deck, 0, dh / 2, pd / 2, 2)); g.add(box(w + 1, 0.06, pd, M.deck, 0, dh + 0.03, pd / 2, 1.6));
   for (let k = 0; k < 3; k++) g.add(box(2.2, 0.15, 0.36, M.deck, 0, dh - 0.12 - k * 0.15, pd + 0.18 + k * 0.32, 1.6));
-  for (let i = 0; i < 5; i++) { const x = -w / 2 - 0.3 + (i * (w + 0.6)) / 4; g.add(box(0.2, 2.9, 0.2, trim, x, dh + 1.45, pd - 0.15, 1.5)); }
+  for (const x of [-w / 2 - 0.3, -3.55, -1.85, 1.85, 3.55, w / 2 + 0.3]) g.add(box(0.2, 2.9, 0.2, trim, x, dh + 1.45, pd - 0.15, 1.5));   // posts flank the steps
   const pr = box(w + 1.4, 0.12, pd + 0.4, roof, 0, dh + 3.05, pd / 2 - 0.1, 2.5); pr.rotation.x = 0.16; g.add(pr);
-  for (const s of [-1, 1]) { g.add(box(w / 2 - 1.4, 0.08, 0.08, trim, s * (w / 4 + 0.9), dh + 0.95, pd - 0.15)); for (let i = 0; i < 9; i++) g.add(box(0.05, 0.9, 0.05, trim, s * (1.3 + i * 0.45), dh + 0.48, pd - 0.15)); }
+  for (const s of [-1, 1]) { g.add(box(w / 2 - 1.65, 0.08, 0.08, trim, s * 3.525, dh + 0.95, pd - 0.15)); for (let i = 0; i < 9; i++) g.add(box(0.05, 0.9, 0.05, trim, s * (2.07 + i * 0.385), dh + 0.48, pd - 0.15)); }
   return g;
 }
 function fence(M, pts, { h = 1.1, gap = 2.4, picket = false, color = 0xb8a68a } = {}) {   // split rail or white picket, along a path

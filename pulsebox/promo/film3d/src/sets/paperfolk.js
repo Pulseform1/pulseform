@@ -198,7 +198,7 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
   }
 
   function pose(o = {}) {
-    Object.assign(P, { walk: 0, amt: 0, look: [0, 0], expr: "neutral", talk: 0, armA: null, armB: null, tilt: 0, sit: 0, props: {}, tears: 0, drop: -1, wobble: 0, bounce: 0, crouch: 0, umbrella: 0, hatOff: 0 }, o);
+    Object.assign(P, { walk: 0, amt: 0, look: [0, 0], expr: "neutral", talk: 0, dir: 1, blink: true, tint: null, armA: null, armB: null, tilt: 0, sit: 0, props: {}, tears: 0, drop: -1, wobble: 0, bounce: 0, crouch: 0, umbrella: 0, hatOff: 0 }, o);
     if (o.pos) group.position.copy(o.pos);
     group.visible = o.visible ?? true;
     draw(P); tex.needsUpdate = true;
@@ -303,8 +303,8 @@ function face(g, p, S, hr, t) {
   g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = lw;
   const mY = -u * 0.43;
   if (p.wobble > 0) {   // the chin going: a wavy, pressed mouth that trembles
-    g.beginPath(); const w = u * 0.17; for (let i = 0; i <= 10; i++) { const k = i / 10, x = -w / 2 + k * w, y = mY + Math.sin(k * Math.PI * 3 + t * 30 * p.wobble) * u * 0.025 * p.wobble - Math.sin(k * Math.PI) * u * 0.03; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
-    g.lineWidth = lw * 0.8; g.beginPath(); g.arc(0, mY - u * 0.13 + Math.sin(t * 40) * u * 0.008 * p.wobble, u * 0.07, Math.PI * 1.15, Math.PI * 1.85); g.stroke();   // the chin dimple
+    g.beginPath(); const w = u * 0.17; for (let i = 0; i <= 10; i++) { const k = i / 10, x = -w / 2 + k * w, y = mY + Math.sin(k * Math.PI * 3 + t * 30 * p.wobble) * u * 0.025 * p.wobble + Math.sin(k * Math.PI) * u * 0.035; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    g.lineWidth = lw * 0.8; g.beginPath(); g.arc(0, mY - u * 0.2 + Math.sin(t * 40) * u * 0.008 * p.wobble, u * 0.06, Math.PI * 0.2, Math.PI * 0.8); g.stroke();   // the chin dimple
   } else if (ex === "smile" || ex === "happy" || ex === "peace") { g.beginPath(); g.arc(0, mY + u * 0.08, u * 0.12, Math.PI * 1.2, Math.PI * 1.8); g.stroke(); }
   else if (ex === "laugh" || talk > 0.55) { g.beginPath(); g.ellipse(0, mY, u * (ex === "laugh" ? 0.12 : 0.06), u * (ex === "laugh" ? 0.1 : 0.03 + talk * 0.06), 0, 0, TAU); g.fill(); }
   else if (ex === "sad" || ex === "cry") { g.beginPath(); g.arc(0, mY - u * 0.12, u * 0.12, Math.PI * 0.25, Math.PI * 0.75); g.stroke(); if (ex === "cry") { g.beginPath(); g.ellipse(0, mY - u * 0.03, u * 0.08, u * 0.05, 0, 0, TAU); g.fill(); } }
@@ -393,7 +393,13 @@ function drawProps(g, p, qa, qb, S, t) {
       case "onion": g.beginPath(); g.moveTo(0, 0.1); g.bezierCurveTo(0.08, 0.06, 0.07, -0.05, 0, -0.05); g.bezierCurveTo(-0.07, -0.05, -0.08, 0.06, 0, 0.1); ink("#d8a24a"); g.strokeStyle = "#a8722a"; g.lineWidth = 0.004; g.beginPath(); g.moveTo(0, 0.09); g.lineTo(0, -0.04); g.stroke(); break;
       case "halfonion": g.beginPath(); g.arc(0, 0.02, 0.06, 0, Math.PI); g.closePath(); ink("#f4ecd0"); g.strokeStyle = "#d8c890"; g.lineWidth = 0.004; for (const r of [0.02, 0.035, 0.05]) { g.beginPath(); g.arc(0, 0.02, r, 0, Math.PI); g.stroke(); } break;
       case "knife": g.beginPath(); g.rect(-0.012, -0.02, 0.024, 0.07); ink("#5a3a26"); g.beginPath(); g.moveTo(-0.014, 0.05); g.lineTo(-0.014, 0.2); g.quadraticCurveTo(0.03, 0.15, 0.016, 0.05); g.closePath(); ink("#d8dce2"); break;
-      case "fiddle": g.rotate(0.9); g.beginPath(); g.ellipse(0, 0.1, 0.08, 0.06, 0, 0, TAU); g.ellipse(0, 0.2, 0.065, 0.05, 0, 0, TAU); ink("#a4522a"); g.beginPath(); g.rect(-0.01, 0.24, 0.02, 0.14); ink("#3a2216"); break;
+      case "fiddle": { g.translate(0.1, -0.06); g.rotate(1.25); const bodyP = () => { g.beginPath(); g.moveTo(0, -0.02); g.bezierCurveTo(0.1, -0.02, 0.1, 0.1, 0.055, 0.13); g.bezierCurveTo(0.04, 0.15, 0.04, 0.17, 0.06, 0.19); g.bezierCurveTo(0.09, 0.25, 0.05, 0.29, 0, 0.29); g.bezierCurveTo(-0.05, 0.29, -0.09, 0.25, -0.06, 0.19); g.bezierCurveTo(-0.04, 0.17, -0.04, 0.15, -0.055, 0.13); g.bezierCurveTo(-0.1, 0.1, -0.1, -0.02, 0, -0.02); g.closePath(); };
+        bodyP(); const gr = g.createRadialGradient(-0.02, 0.08, 0.01, 0, 0.12, 0.16); gr.addColorStop(0, "#e0903e"); gr.addColorStop(1, "#8a3c18"); g.fillStyle = gr; g.fill(); g.lineWidth = lw; g.strokeStyle = INK; g.stroke();
+        g.strokeStyle = INK; g.lineWidth = 0.006; for (const sx of [-1, 1]) { g.beginPath(); g.moveTo(sx * 0.03, 0.07); g.bezierCurveTo(sx * 0.045, 0.1, sx * 0.015, 0.13, sx * 0.03, 0.16); g.stroke(); }
+        g.beginPath(); g.rect(-0.012, 0.0, 0.024, 0.012); ink("#2a1a12");   // the bridge... and the chinrest end
+        g.beginPath(); g.moveTo(-0.014, 0.1); g.lineTo(-0.011, 0.42); g.lineTo(0.011, 0.42); g.lineTo(0.014, 0.1); g.closePath(); ink("#241612");
+        g.beginPath(); g.arc(0.004, 0.445, 0.024, 0, TAU); ink("#8a3c18"); g.beginPath(); g.arc(0.004, 0.445, 0.01, 0, TAU); g.lineWidth = 0.005; g.stroke();
+        g.strokeStyle = "rgba(240,232,210,0.85)"; g.lineWidth = 0.0025; for (const sx of [-0.006, 0.006]) { g.beginPath(); g.moveTo(sx, 0.01); g.lineTo(sx * 0.7, 0.42); g.stroke(); } break; }
       case "bow": g.rotate(-0.4 + Math.sin(t * 6) * 0.35); inkLine(g, [[-0.02, 0], [0.38, 0.02]], 0.008); g.strokeStyle = "#e8e0d0"; g.lineWidth = 0.004; g.beginPath(); g.moveTo(0.0, 0.012); g.lineTo(0.36, 0.03); g.stroke(); break;
       case "paper": g.rotate(-0.1); g.beginPath(); g.rect(-0.2, -0.03, 0.38, 0.27); ink("#efe8d4"); g.fillStyle = "#3a3430"; g.fillRect(-0.17, 0.17, 0.32, 0.035); for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(58,52,48,0.45)"; g.fillRect(-0.17, 0.12 - i * 0.025, i % 3 === 2 ? 0.18 : 0.32, 0.008); } break;
       case "box": g.beginPath(); g.rect(-0.1, -0.03, 0.2, 0.12); ink("#8a4a2a"); g.beginPath(); g.rect(-0.1, 0.09, 0.2, 0.04); ink("#a65e34"); g.fillStyle = "#e8c34a"; g.beginPath(); g.arc(0, 0.04, 0.012, 0, TAU); g.fill(); break;

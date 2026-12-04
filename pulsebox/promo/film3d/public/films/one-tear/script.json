@@ -1,297 +1,309 @@
 {
- "title": "ONE TEAR",
- "voices": {
-  "N": {
-   "engine": "narrator",
-   "ref": "narrator-onyx.wav",
-   "ex": 0.7,
-   "cfg": 0.3,
-   "rate": 3.4,
-   "takes": 3,
-   "level": -18,
-   "lively": true
-  }
- },
- "duck": {
-  "music": 0.4,
-  "sfx": 0.75
- },
- "sfx": [],
- "lines": [
-  {
-   "id": "h1",
-   "who": "N",
-   "text": "In Dry Creek, it only rains when one man cries.",
-   "shot": "hook",
-   "cap": "In *Dry Creek,* it only rains when *one man cries.*",
-   "gap": 0,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.352
+  "title": "ONE TEAR",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "ex": 0.7,
+      "cfg": 0.3,
+      "rate": 3.4,
+      "takes": 3,
+      "level": -18,
+      "lively": true
+    }
   },
-  {
-   "id": "h2",
-   "who": "N",
-   "text": "And he hasn't cried in three years.",
-   "shot": "hook2",
-   "cap": "And he hasn't cried in *three years.*",
-   "gap": 0.25,
-   "mood": "",
-   "prompt": "",
-   "dur": 1.904
+  "duck": {
+    "music": 0.4,
+    "sfx": 0.75
   },
-  {
-   "id": "s1",
-   "who": "N",
-   "text": "The wells dried up. The corn died. Even the river turned to dust.",
-   "shot": "dry",
-   "cap": "The wells *dried up.* The corn *died.* Even the river turned to *dust.*",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.861
-  },
-  {
-   "id": "s2",
-   "who": "N",
-   "text": "That man is Walt. He hasn't cried since his wife, June, passed away.",
-   "shot": "walt",
-   "cap": "That man is *Walt.* He hasn't cried since his wife, *June,* passed away.",
-   "gap": 0.4,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.87
-  },
-  {
-   "id": "s3",
-   "who": "N",
-   "text": "So the whole town tried to make him cry. The baker chopped a hundred onions, right in front of him.",
-   "shot": "onions",
-   "cap": "So the whole town tried to *make him cry.* The baker chopped a *hundred onions,* right in front of him.",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.63
-  },
-  {
-   "id": "s4",
-   "who": "N",
-   "text": "The baker cried. Walt didn't.",
-   "shot": "onions2",
-   "cap": "The *baker* cried. Walt *didn't.*",
-   "gap": 0.25,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.031
-  },
-  {
-   "id": "s5",
-   "who": "N",
-   "text": "The fiddler played the saddest song ever written.",
-   "shot": "fiddle",
-   "cap": "The fiddler played the *saddest song* ever written.",
-   "gap": 0.4,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.379
-  },
-  {
-   "id": "s6",
-   "who": "N",
-   "text": "Half the town cried. Walt fell asleep.",
-   "shot": "fiddle2",
-   "cap": "Half the town *cried.* Walt fell *asleep.*",
-   "gap": 0.25,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.218
-  },
-  {
-   "id": "s7",
-   "who": "N",
-   "text": "They even held a funeral for the sheriff's goldfish.",
-   "shot": "funeral",
-   "cap": "They even held a *funeral* for the sheriff's *goldfish.*",
-   "gap": 0.4,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.442
-  },
-  {
-   "id": "s8",
-   "who": "N",
-   "text": "Everybody sobbed. Walt brought snacks.",
-   "shot": "funeral2",
-   "cap": "Everybody *sobbed.* Walt brought *snacks.*",
-   "gap": 0.25,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.577
-  },
-  {
-   "id": "s9",
-   "who": "N",
-   "text": "Walt just smiled and said, sorry, folks. I don't think I can cry anymore.",
-   "shot": "smiles",
-   "cap": "Walt just *smiled* and said, sorry, folks. I don't think I *can cry* anymore.",
-   "gap": 0.4,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.989
-  },
-  {
-   "id": "s10",
-   "who": "N",
-   "text": "Then a little girl named Pip knocked on his door.",
-   "shot": "pip",
-   "cap": "Then a little girl named *Pip* knocked on his door.",
-   "gap": 0.5,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.762
-  },
-  {
-   "id": "s11",
-   "who": "N",
-   "text": "She was holding a dusty old box with June's name on it.",
-   "shot": "box",
-   "cap": "She was holding a dusty old box with *June's name* on it.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "She'd found it at the back of the general store.",
-   "shot": "found",
-   "cap": "She'd found it at the back of the *general store.*",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s13",
-   "who": "N",
-   "text": "Inside was a music box. Pip wound it up, and it played June's song.",
-   "shot": "song",
-   "cap": "Inside was a *music box.* Pip wound it up, and it played *June's song.*",
-   "gap": 0.4,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s14",
-   "who": "N",
-   "text": "Walt's chin started to wobble.",
-   "shot": "chin",
-   "cap": "Walt's chin started to *wobble.*",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s15",
-   "who": "N",
-   "text": "And one single tear rolled down his cheek.",
-   "shot": "tear",
-   "cap": "And *one single tear* rolled down his cheek.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s16",
-   "who": "N",
-   "text": "Then, the sky went dark.",
-   "shot": "thunder",
-   "cap": "Then, the sky went *dark.*",
-   "gap": 0.5,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s17",
-   "who": "N",
-   "text": "And for the first time in three years, it rained.",
-   "shot": "rain",
-   "cap": "And for the first time in *three years,* it *rained.*",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s18",
-   "who": "N",
-   "text": "The whole town ran outside and danced in the street.",
-   "shot": "town",
-   "cap": "The whole town ran outside and *danced* in the street.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s19",
-   "who": "N",
-   "text": "And Walt sat on his porch, crying and laughing at the same time.",
-   "shot": "laugh",
-   "cap": "And Walt sat on his porch, *crying* and *laughing* at the same time.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s20",
-   "who": "N",
-   "text": "Now, every year on June's birthday, Pip plays him the song.",
-   "shot": "green",
-   "cap": "Now, every year on *June's birthday,* Pip plays him *the song.*",
-   "gap": 0.55,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s21",
-   "who": "N",
-   "text": "And Dry Creek has never been dry since.",
-   "shot": "corn",
-   "cap": "And Dry Creek has *never* been dry since.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "e1",
-   "who": "N",
-   "text": "What's the one thing that would make you cry? Comment below.",
-   "shot": "ask",
-   "cap": "What's the *one thing* that would make *you* cry? *Comment below.*",
-   "gap": 0.6,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "n90",
-   "who": "N",
-   "text": "Want more games like this? Pulsebox has tons of free games.",
-   "shot": "cta",
-   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
-   "gap": 0.2,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.578
-  },
-  {
-   "id": "n91",
-   "who": "N",
-   "text": "Free at box dot pulseform dot org. Play it on a computer.",
-   "shot": "cta",
-   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
-   "gap": 0,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.541
-  }
- ],
- "msaa": 4
+  "sfx": [],
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "In Dry Creek, it only rains when one man cries.",
+      "shot": "hook",
+      "cap": "In *Dry Creek,* it only rains when *one man cries.*",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.352
+    },
+    {
+      "id": "h2",
+      "who": "N",
+      "text": "And he hasn't cried in three years.",
+      "shot": "hook2",
+      "cap": "And he hasn't cried in *three years.*",
+      "gap": 0.25,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.904
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "The wells dried up. The corn died. Even the river turned to dust.",
+      "shot": "dry",
+      "cap": "The wells *dried up.* The corn *died.* Even the river turned to *dust.*",
+      "gap": 0.45,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.101
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "That man is Walt. He hasn't cried since his wife, June, passed away.",
+      "shot": "walt",
+      "cap": "That man is *Walt.* He hasn't cried since his wife, *June,* passed away.",
+      "gap": 0.4,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.05
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "So the whole town tried to make him cry. The baker chopped a hundred onions, right in front of him.",
+      "shot": "onions",
+      "cap": "So the whole town tried to *make him cry.* The baker chopped a *hundred onions,* right in front of him.",
+      "gap": 0.45,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.63
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "The baker cried. Walt didn't.",
+      "shot": "onions2",
+      "cap": "The *baker* cried. Walt *didn't.*",
+      "gap": 0.25,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.071
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "The fiddler played the saddest song ever written.",
+      "shot": "fiddle",
+      "cap": "The fiddler played the *saddest song* ever written.",
+      "gap": 0.4,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.379
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "Half the town cried. Walt fell asleep.",
+      "shot": "fiddle2",
+      "cap": "Half the town *cried.* Walt fell *asleep.*",
+      "gap": 0.25,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.218
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "They even held a funeral for the sheriff's goldfish.",
+      "shot": "funeral",
+      "cap": "They even held a *funeral* for the sheriff's *goldfish.*",
+      "gap": 0.4,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.442
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "Everybody sobbed. Walt brought snacks.",
+      "shot": "funeral2",
+      "cap": "Everybody *sobbed.* Walt brought *snacks.*",
+      "gap": 0.25,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.737
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Walt just smiled and said, sorry, folks. I don't think I can cry anymore.",
+      "shot": "smiles",
+      "cap": "Walt just *smiled* and said, sorry, folks. I don't think I *can cry* anymore.",
+      "gap": 0.4,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.989
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Then a little girl named Pip knocked on his door.",
+      "shot": "pip",
+      "cap": "Then a little girl named *Pip* knocked on his door.",
+      "gap": 0.5,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.762
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "She was holding a dusty old box with June's name on it.",
+      "shot": "box",
+      "cap": "She was holding a dusty old box with *June's name* on it.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.191
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "She'd found it at the back of the general store.",
+      "shot": "found",
+      "cap": "She'd found it at the back of the *general store.*",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.33
+    },
+    {
+      "id": "s13",
+      "who": "N",
+      "text": "Inside was a music box. Pip wound it up, and it played June's song.",
+      "shot": "song",
+      "cap": "Inside was a *music box.* Pip wound it up, and it played *June's song.*",
+      "gap": 0.4,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.68
+    },
+    {
+      "id": "s14",
+      "who": "N",
+      "text": "Walt's chin started to wobble.",
+      "shot": "chin",
+      "cap": "Walt's chin started to *wobble.*",
+      "gap": 0.7,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.618
+    },
+    {
+      "id": "s15",
+      "who": "N",
+      "text": "And one single tear rolled down his cheek.",
+      "shot": "tear",
+      "cap": "And *one single tear* rolled down his cheek.",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.561
+    },
+    {
+      "id": "s16",
+      "who": "N",
+      "text": "Then, the sky went dark.",
+      "shot": "thunder",
+      "cap": "Then, the sky went *dark.*",
+      "gap": 0.95,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.719
+    },
+    {
+      "id": "s17",
+      "who": "N",
+      "text": "And for the first time in three years, it rained.",
+      "shot": "rain",
+      "cap": "And for the first time in *three years,* it *rained.*",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.28
+    },
+    {
+      "id": "s18",
+      "who": "N",
+      "text": "The whole town ran outside and danced in the street.",
+      "shot": "town",
+      "cap": "The whole town ran outside and *danced* in the street.",
+      "gap": 0.6,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.815
+    },
+    {
+      "id": "s19",
+      "who": "N",
+      "text": "And Walt sat on his porch, crying and laughing at the same time.",
+      "shot": "laugh",
+      "cap": "And Walt sat on his porch, *crying* and *laughing* at the same time.",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.981
+    },
+    {
+      "id": "s20",
+      "who": "N",
+      "text": "Now, every year on June's birthday, Pip plays him the song.",
+      "shot": "green",
+      "cap": "Now, every year on *June's birthday,* Pip plays him *the song.*",
+      "gap": 0.55,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.12
+    },
+    {
+      "id": "s21",
+      "who": "N",
+      "text": "And Dry Creek has never been dry since.",
+      "shot": "corn",
+      "cap": "And Dry Creek has *never* been dry since.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.035
+    },
+    {
+      "id": "e1",
+      "who": "N",
+      "text": "What's the one thing that would make you cry? Comment below.",
+      "shot": "ask",
+      "cap": "What's the *one thing* that would make *you* cry? *Comment below.*",
+      "gap": 0.6,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.071
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Want more games like this? Pulsebox has tons of free games.",
+      "shot": "cta",
+      "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+      "gap": 0.2,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.578
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Free at box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.541
+    }
+  ],
+  "msaa": 4
 }
