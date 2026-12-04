@@ -56,7 +56,7 @@ function setLook(rig, look) {
   rig.look = Object.assign({}, look);
   const o = COS[look.o] || COS.o_classic, p = rig.p;
   const shirt = rig.mats.shirtM;
-  for (const m of [shirt.userData.pair.lam, shirt.userData.pair.std]) if (m) { m.map = outfitTex(o); m.needsUpdate = true; }
+  for (const m of [shirt.userData.pair.lam, shirt.userData.pair.std, shirt.userData.pair.toon]) if (m) { m.map = outfitTex(o); m.needsUpdate = true; }
   shirt.userData.pair.o.map = outfitTex(o);
   matColor(rig.mats.pantsM, o.c2); matColor(rig.mats.skinM, SKINS[look.sk || 0] || SKINS[0]);
   for (const k of ['armL', 'armR']) p[k].children[0].material = hm(o.c1);

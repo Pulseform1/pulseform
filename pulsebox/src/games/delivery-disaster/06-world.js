@@ -209,17 +209,32 @@ function buildTerrain() {
   G.water = [sea, riv, pond];
 }
 
+// the height of the drawn terrain mesh (5 m triangles) at a point, so flat things laid on the ground never sink into it
+function meshH(x, z) {
+  const c = 5, gx = (x + 300) / c, gz = (z + 300) / c, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+  if (ix < 0 || iz < 0 || ix >= 120 || iz >= 120) return terrainH(x, z);
+  const h = (i, k) => terrainH(i * c - 300, k * c - 300), a = h(ix, iz), b = h(ix + 1, iz), d = h(ix, iz + 1), e = h(ix + 1, iz + 1);
+  return Math.max(lerp(lerp(a, b, fx), lerp(d, e, fx), fz), fx + fz < 1 ? a + (b - a) * fx + (d - a) * fz : e + (d - e) * (1 - fx) + (b - e) * (1 - fz));
+}
+const roadY = (x, z) => Math.max(terrainH(x, z), meshH(x, z)) + .02;
 // roads, sidewalks, markings and bridges
 function buildRoads() {
   const RW = W.RW, hw = RW / 2, asph = 0x5a6078, walk = 0xc9c3b6, curb = 0xbab3a6, line = 0xffd23f, white = 0xffffff;
   const box = roundedBox(1, 1, 1, .02, 1), flat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  // continuous ribbons (no seams between pieces) that follow the ground across their width and never dip under the terrain mesh
   const strip = (x0, z0, x1, z1, w, y, col, kind = 'road') => {
-    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 2.5)), ang = Math.atan2(x1 - x0, z1 - z0);
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n, t1 = (i + 1) / n, xa = lerp(x0, x1, t0), za = lerp(z0, z1, t0), xb = lerp(x0, x1, t1), zb = lerp(z0, z1, t1);
-      const xm = (xa + xb) / 2, zm = (za + zb) / 2, ya = terrainH(xa, za), yb = terrainH(xb, zb);
-      const pitch = Math.atan2(ya - yb, len / n);
-      put(kind, flat, mtx(xm, (ya + yb) / 2 + y, zm, ang, w, 1, len / n + .05, pitch), col);
+    const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(len / 2.5)), ux = (x1 - x0) / len, uz = (z1 - z0) / len, sx = uz * w / 2, sz = -ux * w / 2;
+    for (let s0 = 0; s0 < n; s0 += 10) {
+      const s1 = Math.min(n, s0 + 10), tm = (s0 + s1) / 2 / n, cx = lerp(x0, x1, tm), cz = lerp(z0, z1, tm), cy = roadY(cx, cz);
+      const pos = [], idx = [];
+      for (let i = s0; i <= s1; i++) {
+        const t = i / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t);
+        for (const k of [-1, 1]) { const vx = x + sx * k, vz = z + sz * k; pos.push(vx - cx, roadY(vx, vz) + y - cy, vz - cz); }
+        if (i > s0) { const b = (i - s0) * 2; idx.push(b - 2, b - 1, b, b - 1, b + 1, b); }
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) { const q = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = q; } g.setIndex(idx); g.computeVertexNormals(); }
+      put(kind, g, mtx(cx, cy, cz), col);
     }
   };
   // sidewalks stop at the crossing roads instead of running across them
@@ -229,21 +244,21 @@ function buildRoads() {
     const segs = [[-266, -66], [-34, 291]];
     for (const [a, b] of segs) {
       strip(x, a, x, b, RW + 5.6, .025, curb);
-      strip(x, a, x, b, RW, .05, asph);
+      strip(x, a, x, b, RW, .06, asph);
       for (const [c, d] of gaps(a, b, W.RZ)) for (const s of [-1, 1]) strip(x + s * (hw + 1.3), c, x + s * (hw + 1.3), d, 2.6, .16, walk);
       for (let z = a + 4; z < b - 4; z += 8) {
         if (W.RZ.some(rz => Math.abs(z - rz) < 9)) continue;
-        put('road', flat, mtx(x, terrainH(x, z) + .08, z, 0, .25, 1, 3.4), line);
+        put('road', flat, mtx(x, roadY(x, z) + .09, z, 0, .25, 1, 3.4), line);
       }
     }
   }
   for (const z of W.RZ) {
     strip(-246, z, 211, z, RW + 5.6, .025, curb);
-    strip(-246, z, 211, z, RW, .055, asph);
+    strip(-246, z, 211, z, RW, .065, asph);
     for (const [c, d] of gaps(-246, 211, W.RX)) for (const s of [-1, 1]) strip(c, z + s * (hw + 1.3), d, z + s * (hw + 1.3), 2.6, .165, walk);
     for (let x = -242; x < 208; x += 8) {
       if (W.RX.some(rx => Math.abs(x - rx) < 9)) continue;
-      put('road', flat, mtx(x, terrainH(x, z) + .085, z, Math.PI / 2, .25, 1, 3.4), line);
+      put('road', flat, mtx(x, roadY(x, z) + .095, z, Math.PI / 2, .25, 1, 3.4), line);
     }
   }
   // crosswalks
@@ -251,7 +266,7 @@ function buildRoads() {
     for (const [dx, dz, rot] of [[0, -hw - 3, 0], [0, hw + 3, 0], [-hw - 3, 0, 1], [hw + 3, 0, 1]]) {
       for (let k = -2; k <= 2; k++) {
         const px = x + dx + (rot ? 0 : k * 2.2), pz = z + dz + (rot ? k * 2.2 : 0);
-        put('road', flat, mtx(px, terrainH(px, pz) + .09, pz, rot ? Math.PI / 2 : 0, 1.1, 1, 3.4), white);
+        put('road', flat, mtx(px, roadY(px, pz) + .1, pz, rot ? Math.PI / 2 : 0, 1.1, 1, 3.4), white);
       }
     }
   }

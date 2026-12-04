@@ -104,7 +104,7 @@ function stuntStep(dt) {
     if (P.boostT) { P.boostT = Math.max(0, P.boostT - dt); }
   }
   const v = P.state === 'drive' ? P.vehicle : null;
-  if (v) {
+  if (v && !v.def.fly) {
     // nitro: hold Shift (RUN on touch)
     const want = (IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.touchSprint) && v.nitro > .02 && v.input.thr >= 0;
     v.nitroOn = want;

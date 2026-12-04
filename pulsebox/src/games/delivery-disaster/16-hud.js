@@ -71,7 +71,8 @@ function drawMarkers(g, s, big) {
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
   for (const rp of NET.remoteList()) dot(rp.pos.x, rp.pos.z, 6, rp.col || '#ff6fae');
   if (RIVAL.job) dot(RIVAL.pos.x, RIVAL.pos.z, big ? 7 : 6, '#e63946', '#fff', 3);
-  for (const c of POL.cars) dot(c.pos.x, c.pos.z, big ? 7 : 6, (G.clock * 4 | 0) % 2 ? '#2a6bff' : '#ff2a3a', '#fff', 2);
+  for (const h of HELI.cops) if (!h.down) dot(h.pos.x, h.pos.z, big ? 9 : 7, '#ffd23f', '#1d2347', 2);
+  for (const c of POL.cars) dot(c.pos.x, c.pos.z, big ? 7 : 6, c.patrol ? '#1d3f8f' : (G.clock * 4 | 0) % 2 ? '#2a6bff' : '#ff2a3a', '#fff', 2);
 }
 function drawMinimap() {
   const cv = $('#miniMap'), g = cv.getContext('2d'), P = G.player; if (!P || !HUD.base) return;
@@ -207,7 +208,7 @@ function updateHUD(dt) {
     if (sp.dataset.k !== ck) { sp.dataset.k = ck; let h = ''; for (const p of v.cargo) { const t = PKG[p.type]; h += `<span class="full" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span>`; if (t.slots > 1) h += `<span class="full" style="background:${t.col}"></span>`; } for (let i = v.used; i < v.cap; i++) h += '<span></span>'; $('#hCargo').innerHTML = h; }
   } else sp.hidden = true;
   // touch labels follow context
-  if (IS_TOUCH) { const d = P.state === 'drive'; $('#tJump').textContent = d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; }
+  if (IS_TOUCH) { const d = P.state === 'drive', fly = d && P.vehicle && P.vehicle.def.fly; $('#tJump').textContent = fly ? 'UP' : d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = fly ? 'DOWN' : d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; }
   // minimap
   pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle

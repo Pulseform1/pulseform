@@ -261,11 +261,12 @@ function exitVehicle() {
 function driveUpdate(dt) {
   const P = G.player, v = P.vehicle;
   v.input.thr = clamp(IN.move.y, -1, 1); v.input.steer = clamp(IN.move.x, -1, 1); v.input.hb = IN.down('Space');
+  if (v.def.fly) { v.input.lift = (IN.down('Space') ? 1 : 0) - (IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.touchSprint ? 1 : 0); v.input.hb = false; if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']); }
   if (IN.pressed('KeyH') && !G.paused) honk(v);
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
   if (v.def.pedal) { const ph = v.wheelRot * 1.4; P.rig.p.legL.rotation.x = -1 + Math.sin(ph) * .6; P.rig.p.legR.rotation.x = -1 - Math.sin(ph) * .6; P.rig.p.armL.rotation.x = P.rig.p.armR.rotation.x = -1.1; }
-  for (const j of activeJobs()) if (j.pkg && j.pkg.veh === v && j.dest && Math.hypot(v.pos.x - j.dest.x, v.pos.z - j.dest.z) < 30) { P.prompts.push(['⏹', 'Stop by the customer to deliver']); break; }
+  for (const j of activeJobs()) if (j.pkg && j.pkg.veh === v && j.dest && Math.hypot(v.pos.x - j.dest.x, v.pos.z - j.dest.z) < 30) { P.prompts.push(['⏹', 'Stop by the customer or walk up to them to deliver']); break; }
   P.prompts.push(['E', 'Get out']); if (v.stuckT > 1.5 || Math.abs(v.roll) > .9) P.prompts.push(['R', 'Reset vehicle']);
   if (IN.pressed('KeyE')) { exitVehicle(); return; }
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }

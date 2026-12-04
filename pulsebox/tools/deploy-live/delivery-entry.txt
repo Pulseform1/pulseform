@@ -12,14 +12,14 @@
     aspect: 16 / 9,
     immersive: true,
     pitch: 'Pizza, parcels and total chaos. Get it there in one piece, and maybe lose the cops.',
-    blurb: 'A wobbly 3D cartoon delivery game set in the open seaside town of Bumbleton Bay. Take jobs from the Job Board, load the package and race it across town by van, scooter, truck or one of the sports cars you save up for, from the Sunburst Roadster to the gold Aurum Imperial. Harder jobs pay more: rush orders, long hauls, VIP parcels and runaway packages earn up to five stars. Chaos events like beach ball storms hit the streets mid-run, and if you smash, crash or knock people over, the police come after you. Lose them or get busted and pay a fine. Ka-Blam Arms sells 20 guns, from a pocket pistol to a rocket launcher that blows cars sky high (blood can be switched off in Settings). Play solo, or online with up to 4 friends.',
+    blurb: 'A wobbly 3D cartoon delivery game set in the open seaside town of Bumbleton Bay. Take jobs from the Job Board, load the package and race it across town by van, scooter, truck or one of the sports cars you save up for, from the Sunburst Roadster to the gold Aurum Imperial. Harder jobs pay more: rush orders, long hauls, VIP parcels and runaway packages earn up to five stars. Chaos events like beach ball storms hit the streets mid-run, and if a cop sees you smash, crash or knock people over, the police come after you, with helicopters at high wanted levels. Lose them or get busted and pay a fine. Ka-Blam Arms sells 20 guns, from a pocket pistol to a rocket launcher that blows cars sky high (blood can be switched off in Settings). Play solo, or online with up to 4 friends.',
     how: [
       'Walk up to the Job Board and press E to pick a job. More stars means more pay.',
       'The package loads straight into your vehicle. Press E to get in, then follow the arrow.',
       'WASD or arrows to drive, Space for the handbrake, Shift for nitro. Press M or tap MAP to see the whole town.',
       'Drive carefully: the package takes damage when you crash, and damaged parcels pay less.',
-      'Cause chaos and you get wanted stars. Get away from the cops until the stars fade, or get busted and pay a fine.',
-      'Spend your money in the Garage on faster vans and expensive sports cars.',
+      'Cause chaos where a cop can see it and you get wanted stars. At four stars police helicopters join in. Lose them, or get busted and pay a fine.',
+      'Spend your money in the Garage on faster vans, sports cars and the SkyHopper helicopter (Space climbs, Shift drops).',
       'Buy guns at Ka-Blam Arms. Left click shoots, hold right click to aim (or punch with your fists), Q switches weapon, T reloads. Tap the big map to drop a pin.'
     ]
   },

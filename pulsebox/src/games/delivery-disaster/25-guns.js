@@ -72,28 +72,123 @@ function buildGunShop() {
 }
 
 // ---------- gun models ----------
+// gun models: built from real-looking parts (slide, frame, grips, rails, sights, mags, stocks, scopes) in gunmetal, polymer and wood,
+// with the gun's colour used as an accent. Z is forward, the bore sits at y .09 and the grip is at the origin.
+const GMAT = {};
+const gmat = (k, c, o) => GMAT[k + c] || (GMAT[k + c] = M(Object.assign({ color: c }, o)));
 function gunModel(g) {
-  const grp = new T.Group(), dark = M({ color: 0x2b2d42, rough: .35, metal: .4 }), acc = M({ color: g.col, rough: .4 }), L = g.len;
-  const box = (w, h, d, x, y, z, m) => { const o = new T.Mesh(BX, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = true; grp.add(o); return o; };
-  const cyl = (r, len, x, y, z, m) => { const o = new T.Mesh(cylGeo(10), m); o.scale.set(r * 2, len, r * 2); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); grp.add(o); return o; };
-  let muzzle = L * .85;
-  if (g.id === 'rpg') {
-    cyl(.075, L, 0, .12, L * .3, acc); const head = new T.Mesh(new T.ConeGeometry(.11, .3, 10), M({ color: 0x6b705c })); head.rotation.x = Math.PI / 2; head.position.set(0, .12, L * .8 + .14); grp.add(head);
-    box(.05, .16, .06, 0, -.02, 0, dark); box(.05, .14, .06, 0, -.01, L * .35, dark); muzzle = L * .8 + .3;
+  const grp = new T.Group(), L = g.len, id = g.id;
+  const metal = gmat('m', 0x34373d, { rough: .32, metal: .55 }), steel = gmat('s', 0x7d838c, { rough: .28, metal: .7 }), poly = gmat('p', 0x222327, { rough: .75 });
+  const wood = gmat('w', 0x7a4526, { rough: .6 }), acc = gmat('a', g.col, { rough: .45, metal: .2 }), glass = gmat('g', 0x1a3550, { rough: .1, metal: .3 });
+  const box = (w, h, d, x, y, z, m, rx = 0, ry = 0, rz = 0) => { const o = new T.Mesh(BX, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; grp.add(o); return o; };
+  const cyl = (r, len, x, y, z, m, seg = 12, top = 1, par = grp) => { const o = new T.Mesh(cylGeo(seg, top), m); o.scale.set(r, len, r); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; };
+  const cylX = (r, len, x, y, z, m) => { const o = cyl(r, len, x, y, z, m); o.rotation.set(0, 0, Math.PI / 2); return o; };
+  const B = .09;
+  // shared bits
+  const grip = (m, x = 0, z = -.03, h = .14) => { box(.042, h, .062, x, B - .1 - h * .3, z, m, -.28); box(.046, .02, .066, x, B - .1 - h * .78, z - h * .2, m, -.28); };
+  const guard = (z0, z1) => { box(.012, .008, z1 - z0, 0, B - .118, (z0 + z1) / 2, metal); box(.012, .04, .008, 0, B - .1, z1, metal); box(.008, .035, .008, 0, B - .095, (z0 + z1) / 2 - .005, steel, -.3); };
+  const sights = (zr, zf, y) => { box(.03, .014, .014, 0, y + .008, zr, metal); box(.006, .016, .008, 0, y + .01, zf, metal); };
+  const rail = (z0, z1, y) => { box(.03, .012, z1 - z0, 0, y, (z0 + z1) / 2, metal); for (let z = z0 + .015; z < z1; z += .03) box(.034, .008, .012, 0, y + .008, z, metal); };
+  const mag = (z, h, m, curve = 0, w = .034) => {
+    // straight, or curved forward like a real rifle mag: short overlapping segments along an arc
+    const n = curve ? 6 : 1, seg = h / n; let y = B - .1, zz = z;
+    for (let i = 0; i < n; i++) { const a = curve * 2 * (i + .5) / n, dy = Math.cos(a) * seg, dz = Math.sin(a) * seg; box(w, seg + .01, .05, 0, y - dy / 2, zz + dz / 2, m, a); y -= dy; zz += dz; }
+  };
+  const scope = (z, len, y = B + .085) => {
+    cyl(.022, len, 0, y, z, metal); cyl(.034, .07, 0, y, z + len / 2 - .02, metal, 14, .65); cyl(.03, .05, 0, y, z - len / 2 + .02, metal, 14, 1.2);
+    cyl(.026, .004, 0, y, z + len / 2 + .015, glass); cyl(.018, .03, 0, y + .025, z, metal); cyl(.014, .03, .025, y, z, metal).rotation.set(0, 0, Math.PI / 2);
+    for (const s of [-1, 1]) box(.02, y - B - .035, .02, 0, (y + B + .035) / 2 - .005, z + s * len * .28, metal);
+  };
+  const bipod = (z) => { for (const s of [-1, 1]) box(.012, .2, .012, s * .035, B - .12, z, metal, .3, 0, s * .2); box(.03, .02, .03, 0, B - .025, z - .02, metal); };
+  let muzzle = L * .85, spinner = null;
+  if (id === 'rpg') {
+    cyl(.068, L, 0, B + .03, L * .3, acc, 16);
+    cyl(.08, .14, 0, B + .03, L * .3 - L / 2 + .07, metal, 16, .85);
+    cyl(.072, .05, 0, B + .03, L * .3 + L / 2 - .02, metal, 16);
+    cyl(.05, .2, 0, B + .03, L * .8 + .1, gmat('r', 0x5c6146, { rough: .5 }), 14);
+    const head = new T.Mesh(new T.ConeGeometry(.085, .28, 14), gmat('r2', 0x4b5137, { rough: .5 })); head.rotation.x = Math.PI / 2; head.position.set(0, B + .03, L * .8 + .34); grp.add(head);
+    cyl(.088, .1, 0, B + .03, L * .8 + .17, gmat('r2', 0x4b5137, { rough: .5 }), 14, .9);
+    grip(poly, 0, -.02); grip(poly, 0, L * .32, .12); box(.035, .06, .05, .07, B + .1, L * .18, metal); box(.01, .03, .01, .07, B + .145, L * .18 + .02, glass);
+    muzzle = L * .8 + .45;
   } else if (g.spin) {
-    box(.16, .16, .35, 0, .08, .05, acc); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; cyl(.022, L * .8, Math.cos(a) * .06, .1 + Math.sin(a) * .06, L * .5, dark); }
-    box(.04, .16, .05, 0, -.04, -.02, dark);
+    spinner = new T.Group(); spinner.position.set(0, B, 0); grp.add(spinner);
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; cyl(.016, L * .85, Math.cos(a) * .052, Math.sin(a) * .052, L * .5, steel, 8, 1, spinner); }
+    for (const z of [L * .3, L * .62, L * .9]) cyl(.075, .02, 0, 0, z, metal, 14, 1, spinner);
+    cyl(.07, .26, 0, B, .02, acc, 14); cyl(.06, .12, 0, B, -.17, metal, 14);
+    box(.12, .14, .16, 0, B - .12, .04, metal); box(.11, .05, .14, 0, B - .02, .04, poly);
+    box(.03, .03, .22, 0, B + .1, 0, poly); box(.03, .06, .03, 0, B + .07, -.09, poly); box(.03, .06, .03, 0, B + .07, .09, poly);
+    grip(poly, 0, -.12); box(.1, .08, .12, -.1, B - .14, .02, gmat('am', 0x4b5320, { rough: .7 }));
+    muzzle = L * .93;
+  } else if (g.kind === 'Pistol' || id === 'twinbuzz' || id === 'flare') {
+    const sl = id === 'flare' ? acc : id === 'popper' ? steel : metal, fr = id === 'compact' ? acc : poly;
+    if (id === 'flare') { cyl(.03, L * .75, 0, B, L * .4, acc, 14); cyl(.036, .05, 0, B, L * .75, metal); box(.05, .05, .1, 0, B - .02, .0, acc); }
+    else {
+      box(.046, .052, L, 0, B + .012, L * .38, sl);
+      for (let i = 0; i < 4; i++) box(.048, .038, .006, 0, B + .016, L * .38 - L / 2 + .015 + i * .014, metal);
+      cyl(.012, .02, 0, B + .004, L * .38 + L / 2 + .005, steel);
+      box(.04, .035, L * .82, 0, B - .035, L * .36, fr); sights(L * .38 - L / 2 + .02, L * .38 + L / 2 - .02, B + .038);
+      box(.034, .012, L * .35, 0, B - .058, L * .55, metal);
+    }
+    guard(.0, .07); grip(fr === acc ? acc : poly, 0, -.025);
+    if (id === 'twinbuzz') { mag(-.035, .2, metal); box(.012, .05, .03, -.025, B + .02, -.05, metal); }
+    else box(.036, .012, .056, 0, B - .205, -.06, metal, -.28);
+    muzzle = id === 'flare' ? L * .8 : L * .38 + L / 2 + .02;
+  } else if (id === 'thunder') {
+    cyl(.022, L * .58, 0, B + .012, L * .55, steel, 12); box(.03, .028, L * .5, 0, B - .012, L * .55, steel);
+    box(.008, .022, .02, 0, B + .042, L * .55 + L * .27, steel);
+    cyl(.055, .09, 0, B - .005, .07, steel, 6); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + .5; cyl(.012, .092, Math.cos(a) * .045, B - .005 + Math.sin(a) * .045, .07, metal, 6); }
+    box(.04, .06, .17, 0, B - .01, .07, steel).scale.set(.034, .03, .17); box(.034, .05, .05, 0, B + .02, -.005, steel);
+    box(.012, .03, .03, 0, B + .05, -.02, metal, .5);
+    guard(.03, .1); box(.046, .15, .066, 0, B - .13, -.03, wood, -.38); box(.05, .02, .07, 0, B - .2, -.065, wood, -.38);
+    muzzle = L * .55 + L * .29 + .01;
+  } else if (g.pel) {
+    const dbl = id === 'double', st = id === 'sweeper' ? poly : wood;
+    if (dbl) { for (const s of [-1, 1]) cyl(.022, L * .62, s * .023, B + .005, L * .52, steel, 12); box(.01, .02, L * .6, 0, B + .03, L * .52, metal); }
+    else { cyl(.022, L * .64, 0, B + .01, L * .5, metal, 12); cyl(.018, L * .5, 0, B - .035, L * .44, metal, 10); }
+    box(.054, .08, .2, 0, B - .01, .07, dbl ? steel : metal);
+    if (id === 'breeze') { cyl(.032, .2, 0, B - .035, L * .45, gmat('ps', 0x3a2a20, { rough: .7 }), 10); for (let i = 0; i < 5; i++) cyl(.034, .008, 0, B - .035, L * .37 + i * .035, metal, 10); }
+    if (dbl) box(.06, .04, .22, 0, B - .04, L * .3, wood);
+    if (id === 'sweeper') { cylX(.09, .06, 0, B - .12, .12, metal); cylX(.03, .07, 0, B - .12, .12, acc); rail(.0, .2, B + .05); }
+    else sights(.0, L * .82, B + .03);
+    guard(.0, .08); box(.044, .12, .06, 0, B - .1, -.035, st, -.5);
+    box(.05, .08, .32, 0, B - .06, -.24, st, .12); box(.052, .1, .03, 0, B - .08, -.4, gmat('bp', 0x1a1a1a, { rough: .9 }), .12);
+    if (!dbl) box(.004, .03, .5, .03, B - .02, L * .3, acc);
+    muzzle = L * .5 + L * .32 + .01; if (dbl) muzzle = L * .52 + L * .31;
   } else {
-    const long = L > .6;
-    box(.08, .12, L * .6, 0, .07, L * .2, acc);
-    cyl(g.proj ? .05 : g.pel ? .032 : .022, L * .45, 0, .09, L * .6, dark);
-    if (g.id === 'double') cyl(.032, L * .45, .065, .09, L * .6, dark);
-    box(.06, .16, .07, 0, -.04, -.02, dark);
-    if (long) box(.07, .12, .3, 0, .04, -.2, acc);
-    if (g.mag > 6 && !g.pel && !g.proj) box(.05, g.mag >= 100 ? .16 : .14, .08, 0, -.04, L * .25, dark);
-    if (g.scope) cyl(.035, .3, 0, .19, L * .25, dark);
+    const sniper = !!g.scope, lmg = id === 'buzzsaw', gl = id === 'thumper', woody = id === 'ranger' || id === 'bulldog';
+    const fur = woody ? wood : poly, bar = sniper ? .016 : .014;
+    if (gl) {
+      cyl(.045, L * .45, 0, B + .01, L * .58, metal, 14); cyl(.05, .03, 0, B + .01, L * .8, steel, 14);
+      cyl(.085, .16, 0, B - .03, .12, acc, 12); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; cyl(.022, .165, Math.cos(a) * .055, B - .03 + Math.sin(a) * .055, .12, metal, 8); }
+      box(.05, .05, .32, 0, B + .065, .14, metal); grip(poly, 0, -.04); guard(-.01, .06); box(.04, .1, .05, 0, B - .08, L * .45, poly, .2);
+      box(.03, .06, .3, 0, B - .02, -.22, metal); box(.05, .1, .03, 0, B - .04, -.38, poly);
+      muzzle = L * .82;
+    } else {
+      // receiver, handguard, barrel, muzzle device
+      box(.05, .06, .26, 0, B + .005, .04, metal); box(.046, .05, .2, 0, B - .045, .03, id === 'patrol' ? acc : metal);
+      rail(-.08, .17 + (sniper ? 0 : .05), B + .043);
+      const hgL = L * (sniper ? .3 : .34); box(.054, .062, hgL, 0, B, .17 + hgL / 2, woody ? wood : sniper ? fur : metal);
+      if (!woody && !sniper) for (let i = 0; i < 4; i++) box(.056, .014, .028, 0, B + .015, .2 + i * hgL / 4.4, poly);
+      const bEnd = L * .82; cyl(bar, bEnd - .17 - hgL, 0, B + .005, .17 + hgL + (bEnd - .17 - hgL) / 2, steel, 10);
+      cyl(bar * 1.9, .07, 0, B + .005, bEnd, metal, id === 'hammer' ? 6 : 10);
+      if (id === 'hammer') for (const s of [-1, 1]) box(.01, .02, .04, s * .03, B + .005, bEnd, metal);
+      if (!sniper && !lmg) { box(.008, .05, .012, 0, B + .04, .17 + hgL + .01, metal); box(.02, .02, .02, 0, B + .02, .17 + hgL + .01, metal); }
+      // mag, grip, stock
+      if (sniper) { box(.036, .06, .07, 0, B - .09, .07, metal); cyl(.012, .05, .04, B + .02, -.03, steel).rotation.set(0, 0, Math.PI / 2); const k = new T.Mesh(sphereGeo(8), steel); k.scale.setScalar(.016); k.position.set(.068, B + .015, -.03); grp.add(k); }
+      else if (lmg) { box(.1, .13, .11, -.03, B - .11, .07, gmat('lm', 0x4b5320, { rough: .7 })); box(.06, .05, .16, 0, B + .06, .1, metal); box(.02, .05, .02, 0, B + .1, .06, poly); }
+      else mag(.07, .17, id === 'bulldog' ? acc : metal, .22);
+      grip(fur, 0, -.04); guard(-.02, .045);
+      if (sniper) { box(.052, .09, .34, 0, B - .04, -.24, fur); box(.04, .03, .16, 0, B + .03, -.24, fur); box(.054, .12, .03, 0, B - .05, -.41, gmat('bp', 0x1a1a1a, { rough: .9 })); }
+      else if (id === 'pusher' || id === 'hornet') { box(.012, .012, .2, .02, B - .01, -.18, metal); box(.012, .012, .2, -.02, B - .01, -.18, metal); box(.05, .08, .015, 0, B - .03, -.28, poly); }
+      else { cyl(.02, .2, 0, B - .005, -.18, metal); box(.05, .1, .2, 0, B - .04, -.25, fur, .08); box(.052, .11, .025, 0, B - .05, -.36, gmat('bp', 0x1a1a1a, { rough: .9 }), .08); }
+      if (id === 'hornet') box(.03, .08, .035, 0, B - .07, .26, poly, .2);
+      if (sniper) scope(.06, L * .32);
+      else if (id === 'patrol' || id === 'ranger') { box(.04, .035, .05, 0, B + .07, .05, metal); cyl(.018, .002, 0, B + .07, .077, glass); }
+      if (g.scope && id !== 'longshot' || lmg) bipod(L * .55);
+      muzzle = bEnd + .04;
+    }
   }
-  const m = new T.Object3D(); m.position.set(0, .1, muzzle); grp.add(m); grp.userData.muzzle = m;
+  const m = new T.Object3D(); m.position.set(0, B + .01, muzzle); grp.add(m); grp.userData.muzzle = m; grp.userData.spinner = spinner;
   return grp;
 }
 function syncGunModel() {
@@ -115,6 +210,18 @@ function rayCyl(o, d, cx, cy, cz, r, h) {
   const b = wx * d.x + wz * d.z, c = wx * wx + wz * wz - r * r, disc = b * b - dd * c; if (disc < 0) return Infinity;
   const t = (-b - Math.sqrt(disc)) / dd; if (t < 0) return Infinity;
   const y = o.y + d.y * t; return y >= cy && y <= cy + h ? t : Infinity;
+}
+// ray vs a car-shaped box turned by yaw (hw/hl half width/length, h height from cy); Infinity on a miss
+function rayBox(o, d, cx, cy, cz, yaw, hw, h, hl) {
+  const c = Math.cos(yaw), s = Math.sin(yaw), wx = o.x - cx, wz = o.z - cz;
+  const lo = [wx * c - wz * s, o.y - cy, wx * s + wz * c], ld = [d.x * c - d.z * s, d.y, d.x * s + d.z * c], mn = [-hw, 0, -hl], mx = [hw, h, hl];
+  let t0 = 0, t1 = Infinity;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(ld[i]) < 1e-8) { if (lo[i] < mn[i] || lo[i] > mx[i]) return Infinity; continue; }
+    let a = (mn[i] - lo[i]) / ld[i], b = (mx[i] - lo[i]) / ld[i]; if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a); t1 = Math.min(t1, b); if (t0 > t1) return Infinity;
+  }
+  return t0;
 }
 function bleed(p, dir, n) {
   n = Math.max(2, Math.round(n * G.quality.parts));
@@ -162,7 +269,7 @@ function damageCar(c, dmg, dir, isCop) {
   const pos = isCop ? c.pos : V3(c.x, c.y, c.z);
   spawnFX(FX.puff, { x: pos.x - dir.x, y: pos.y + 1, z: pos.z - dir.z, vx: rand(-2, 2), vy: rand(1, 3), vz: rand(-2, 2), life: .25, s: .12, g: -10, col: 0xffd23f });
   sfx('impact', { pos, p: rand(1.6, 2.2), v: .5 });
-  if (isCop) addHeat(.6, 'You shot at the police');
+  if (isCop) addHeat(.6, 'You shot at the police', null);
   if (isCop ? c.wreck : c.knock || c.swerve) return;
   if (!c.hitMax) c.hitMax = isCop ? 7 + (Math.random() * 2 | 0) : 5 + (Math.random() * 2 | 0);
   c.hits = (c.hits || 0) + (dmg >= 120 ? 2 : 1);
@@ -172,7 +279,7 @@ function crashCop(c, dir) {
   const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sp = Math.max(8, c.sp || 0);
   c.wreck = { t: 0, vx: fx * sp * .8 + dir.x * 3, vz: fz * sp * .8 + dir.z * 3, vy: 3, roll: 0, rs: Math.random() < .4 ? rand(-6, 6) : 0, crash: true, spin: rand(-4, 4) };
   sfx('crash', { pos: c.pos }); shake(.15);
-  addHeat(3, 'You crashed a police car');
+  addHeat(3, 'You crashed a police car', null);
 }
 function blowCar(c, from, power) {
   if (c.knock && c.knock.boom) return;
@@ -185,7 +292,7 @@ function wreckCop(c, from) {
   if (c.wreck) return;
   const ox = c.pos.x - from.x, oz = c.pos.z - from.z, d = Math.hypot(ox, oz) || 1;
   c.wreck = { t: 0, vx: ox / d * 8, vz: oz / d * 8, vy: 12, roll: 0, rs: rand(-6, 6) };
-  addHeat(4, 'You blew up a police car'); achieve('kaboom');
+  addHeat(4, 'You blew up a police car', null); achieve('kaboom');
 }
 // boom: knocks and kills people, flings dogs, blows up cars and cop cars, throws you if you're too close
 function explodeAt(at, r, why) {
@@ -201,12 +308,13 @@ function explodeAt(at, r, why) {
   for (const dg of LIFE.dogs) { const dx = dg.x - at.x, dz = dg.z - at.z, d = Math.hypot(dx, dz); if (d < r) hurtDog(dg, V3(dx / (d || 1), 0, dz / (d || 1)), 10, true); }
   const n = Math.min(LIFE.cars.length, G.quality.cars);
   for (let i = 0; i < n; i++) { const c = LIFE.cars[i], d = Math.hypot(c.x - at.x, c.z - at.z); if (d < r + 1 && Math.abs(c.y - at.y) < r) { blowCar(c, at, 4 + (1 - d / (r + 1)) * 8); blown++; } }
-  for (const c of POL.cars) if (Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < r + 1.2) wreckCop(c, at);
+  for (const c of POL.cars) if (Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < r + 1.2 && Math.abs(c.pos.y - at.y) < r + 1) wreckCop(c, at);
+  heliBlast(at, r);
   const P = G.player, pd = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
   if (P.state === 'walk' && pd < r * .5) { const k = 1 - pd / (r * .5); knockPlayer(V3((P.pos.x - at.x) / (pd || 1) * 9 * k, 6 + 8 * k, (P.pos.z - at.z) / (pd || 1) * 9 * k), 'boom'); }
   const v = G.myVehicle; if (v) { const vd = Math.hypot(v.pos.x - at.x, v.pos.z - at.z); if (vd < r) { v.vel.x += (v.pos.x - at.x) / (vd || 1) * 8; v.vel.z += (v.pos.z - at.z) / (vd || 1) * 8; v.vy = (v.vy || 0) + 5; v.crash(14); } }
-  if (blown) { addHeat(2 * blown, 'You blew up a car'); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car') achieve('kaboom'); }
-  else addHeat(.8, 'Explosions in town');
+  if (blown) { addHeat(2 * blown, 'You blew up a car', at); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car') achieve('kaboom'); }
+  else addHeat(.8, 'Explosions in town', at);
 }
 
 // ---------- shooting ----------
@@ -240,14 +348,16 @@ function fireGun(g) {
     for (const p of LIFE.peds) { if (p.rag) continue; const t = rayCyl(_o, d, p.x, p.y, p.z, .42, 2); if (t < best) { best = t; hit = ['ped', p]; } }
     for (const dg of LIFE.dogs) { if (dg.dead || dg.mi >= (dg.cat ? 8 : 12)) continue; const t = dg.cat ? rayCyl(_o, d, dg.x, dg.y, dg.z, .38, .75) : rayCyl(_o, d, dg.x, dg.y, dg.z, .5, 1); if (t < best) { best = t; hit = ['dog', dg]; } }
     const n = Math.min(LIFE.cars.length, G.quality.cars);
-    for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayCyl(_o, d, c.x, c.y, c.z, 1.2, 1.6); if (t < best) { best = t; hit = ['car', c]; } }
-    for (const c of POL.cars) { if (c.wreck) continue; const t = rayCyl(_o, d, c.pos.x, c.pos.y, c.pos.z, 1.4, 1.8); if (t < best) { best = t; hit = ['cop', c]; } }
+    for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayBox(_o, d, c.x, c.y, c.z, c.yaw, 1.1, 1.7, 2.3); if (t < best) { best = t; hit = ['car', c]; } }
+    for (const c of POL.cars) { if (c.wreck) continue; const t = rayBox(_o, d, c.pos.x, c.pos.y, c.pos.z, c.yaw, 1.15, 1.9, 2.35); if (t < best) { best = t; hit = ['cop', c]; } }
+    for (const h of HELI.cops) { if (h.down) continue; const t = rayHeli(_o, d, h); if (t < best) { best = t; hit = ['heli', h]; } }
     const end = _o.clone().addScaledVector(d, best);
     if (k < 3) tracer(_m, end);
     if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
     const dmg = g.dmg;
     if (hit[0] === 'ped') hurtPed(hit[1], d, { dead: true, force: 3 + dmg * .04, up: 2 + dmg * .02 });
     else if (hit[0] === 'dog') hurtDog(hit[1], d, 3 + dmg * .02, true);
+    else if (hit[0] === 'heli') heliDamage(hit[1], dmg, d);
     else if (!carHit.has(hit[1])) { carHit.add(hit[1]); damageCar(hit[1], dmg, d, hit[0] === 'cop'); }
   }
 }
@@ -266,8 +376,9 @@ function stepShots(dt) {
     let hitT = rayFrac(a.x, a.y, a.z, s.p.x, s.p.y, s.p.z) < 1 ? 0 : -1;
     if (hitT < 0) {
       for (const p of LIFE.peds) if (!p.rag && rayCyl(a, dir, p.x, p.y, p.z, .5, 2) < len) hitT = 0;
-      for (const c of LIFE.cars) if (rayCyl(a, dir, c.x, c.y, c.z, 1.3, 1.7) < len) hitT = 0;
-      for (const c of POL.cars) if (!c.wreck && rayCyl(a, dir, c.pos.x, c.pos.y, c.pos.z, 1.5, 1.9) < len) hitT = 0;
+      for (const c of LIFE.cars) if (rayBox(a, dir, c.x, c.y, c.z, c.yaw, 1.2, 1.8, 2.4) < len) hitT = 0;
+      for (const h of HELI.cops) if (!h.down && rayHeli(a, dir, h) < len) hitT = 0;
+      for (const c of POL.cars) if (!c.wreck && rayBox(a, dir, c.pos.x, c.pos.y, c.pos.z, c.yaw, 1.25, 2, 2.45) < len) hitT = 0;
     }
     if (hitT >= 0 || s.t > 5) {
       G.scene.remove(s.mesh); WP.shots.splice(WP.shots.indexOf(s), 1);
@@ -328,6 +439,7 @@ function weaponsStep(dt) {
   if (IN.pressed('KeyT') && WP.mag[g.id] < g.mag) { WP.reload = g.rel; sfx('drop', { p: .8 }); return; }
   const trig = IN.down('Mouse0'), tap = IN.pressed('Mouse0');
   if (g.spin) WP.spin = trig ? Math.min(1, WP.spin + dt * 2.2) : Math.max(0, WP.spin - dt * 1.5);
+  if (WP.model && WP.model.userData.spinner) WP.model.userData.spinner.rotation.z += WP.spin * dt * 40;
   const want = g.auto ? trig : tap;
   if (want && WP.cd <= 0 && (!g.spin || WP.spin >= .99)) {
     if (WP.mag[g.id] <= 0) { WP.reload = g.rel; sfx('drop', { p: .8 }); return; }

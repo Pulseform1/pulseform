@@ -93,7 +93,7 @@ function initLook() {
   // dizzy stars
   const ds = new T.Group(); for (let i = 0; i < 3; i++) { const s = new T.Mesh(new T.OctahedronGeometry(.11), new T.MeshBasicMaterial({ color: 0xffd23f })); ds.add(s); } LOOK.dizzy = ds;
 }
-function setEmissive(m, hex) { const r = m && m.userData && m.userData.pair; for (const k of ['lam', 'std']) if (r && r[k]) r[k].emissive.setHex(hex); if (r) r.o.emissive = hex; }
+function setEmissive(m, hex) { const r = m && m.userData && m.userData.pair; for (const k of ['lam', 'std', 'toon']) if (r && r[k]) r[k].emissive.setHex(hex); if (r) r.o.emissive = hex; }
 function updateLook(dt) {
   // time of day
   if (S.set.dn !== 0) G.tod = (G.tod + dt / LOOK.day) % 1; else G.tod = .45;

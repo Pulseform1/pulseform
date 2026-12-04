@@ -99,10 +99,11 @@ async function loop(browser) {
   await p.evaluate(() => DD.tp(-6, 28)); await p.waitForTimeout(300);
   await p.keyboard.press('KeyE'); await p.waitForTimeout(300);
   check((await st(p)).screen === 'board', 'E at the job board opens it');
+  await p.evaluate(() => DD.noFoot());
   await p.click('[data-act="take"]');
   await p.waitForTimeout(1500);
   let s = await st(p);
-  check(s.jobs.length === 1 && s.jobs[0].pkg === 'cargo' && s.vehicle.cargo === 1, 'taking a job loads the package straight into the van');
+  check(s.jobs.length === 1 && s.jobs[0].pkg === 'cargo' && s.vehicle.cargo === 1, 'taking a job loads the package straight into the van' + (process.env.DD_DEBUG ? JSON.stringify([s.jobs, s.vehicle, s.player]) : ''));
   check(s.jobs[0].cond >= 95, 'package arrives undamaged');
   await p.keyboard.press('Escape');
   await p.evaluate(() => DD.grab()); await p.waitForTimeout(200);
@@ -139,16 +140,21 @@ async function loop(browser) {
   await p.waitForTimeout(6000);
   s = await st(p); if (process.env.DD_DEBUG) console.log('DBG', JSON.stringify(s.player), JSON.stringify(await p.evaluate(() => DD.police())), s.screen, s.paused); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
   // weapons: the gun shop, shooting, punching, the RPG, people replaced, police stars
+  for (let k = 0; k < 40 && (await st(p)).player.state !== 'walk'; k++) await p.waitForTimeout(500);
   await p.evaluate(() => DD.tp(48.5, 31)); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForTimeout(400);
   check((await st(p)).screen === 'guns', 'E at Ka-Blam Arms opens the gun shop');
   await p.click('[data-act="back"]'); await p.waitForTimeout(300);
   await p.evaluate(() => { DD.give(60000, 0); DD.arm('patrol'); DD.tp(-16, 8); DD.aim(.22); }); await p.waitForTimeout(700);
   check((await p.evaluate(() => DD.weapons())).out, 'a bought gun is in your hands');
+  await p.evaluate(() => DD.copsAway());
   let pi = await p.evaluate(() => DD.pedAhead(4)); await p.waitForTimeout(100);
   await p.mouse.move(480, 270); await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(250);
   let w = await p.evaluate(() => DD.weapons());
   check(await p.evaluate(i => DD.pedRag(i), pi) && w.kills >= 1 && w.mag < 30, `shooting someone knocks them down (${w.mag}/30 left)`);
-  check((await p.evaluate(() => DD.police())).stars >= 1, 'shooting someone brings the police');
+  check((await p.evaluate(() => DD.police())).stars === 0, 'no police around to see it: no wanted stars');
+  await p.evaluate(() => DD.copNear()); pi = await p.evaluate(() => DD.pedAhead(4)); await p.waitForTimeout(100);
+  await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(250);
+  check((await p.evaluate(() => DD.police())).stars >= 1, 'shooting someone in front of a cop brings the police');
   await p.keyboard.press('KeyQ'); await p.waitForTimeout(600);
   check(!(await p.evaluate(() => DD.weapons())).out, 'Q puts the gun away (fists)');
   pi = await p.evaluate(() => DD.pedAhead(1.1)); await p.waitForTimeout(100);
@@ -165,9 +171,13 @@ async function loop(browser) {
   await p.evaluate(() => { DD.calm(); DD.heat(2.5); }); check((await p.evaluate(() => DD.police())).stars === 1, 'one bad act is only one star');
   await p.evaluate(() => DD.heat(9)); check((await p.evaluate(() => DD.police())).stars === 4, 'a rampage is four stars, not five');
   await p.evaluate(() => { DD.calm(); DD.arm('patrol'); }); for (let k = 0; k < 20 && !(await p.evaluate(() => DD.weapons().out)); k++) await p.waitForTimeout(250);
-  await p.mouse.move(480, 270); await p.mouse.down({ button: 'right' }); await p.waitForTimeout(600); { const a = await p.evaluate(() => DD.adsState()); if (process.env.DD_DEBUG) console.log('ADS', JSON.stringify(a), JSON.stringify(await p.evaluate(() => DD.weapons())), JSON.stringify((await st(p)).player), (await st(p)).screen, (await st(p)).paused); check(a.ads > .9 && a.fov < 50, `right click aims a gun (fov ${a.fov.toFixed(0)})`); } await p.mouse.up({ button: 'right' }); await p.waitForTimeout(300);
+  await p.mouse.move(480, 270); await p.mouse.down({ button: 'right' }); await p.waitForTimeout(600); for (let k = 0; k < 10 && (await p.evaluate(() => DD.adsState())).ads < .95; k++) await p.waitForTimeout(250); { const a = await p.evaluate(() => DD.adsState()); if (process.env.DD_DEBUG) console.log('ADS', JSON.stringify(a), JSON.stringify(await p.evaluate(() => DD.weapons())), JSON.stringify((await st(p)).player), (await st(p)).screen, (await st(p)).paused); check(a.ads > .9 && a.fov < 50, `right click aims a gun (fov ${a.fov.toFixed(0)})`); } await p.mouse.up({ button: 'right' }); await p.waitForTimeout(300);
   check(await p.evaluate(() => DD.hitCar(4)) === 'driving' && await p.evaluate(() => { const r = []; for (let k = 0; k < 8; k++) r.push(DD.hitCar(6)); return r.every(x => x === 'swerve'); }), 'a car shot 5 or 6 times swerves off to crash');
   check(await p.evaluate(() => DD.killAnimal(false) && DD.killAnimal(true)), 'shooting a dog or a cat kills it');
+  check(await p.evaluate(() => DD.hitCop(9)), 'shooting a police car makes it crash');
+  await p.evaluate(() => { DD.calm(); DD.heat(15); }); { let h = []; for (let k = 0; k < 40 && !h.length; k++) { await p.waitForTimeout(400); h = await p.evaluate(() => DD.helis()); } check(h.length > 0 && h[0].y > 15, 'five stars sends a police helicopter'); }
+  await p.evaluate(() => DD.shootHeli()); { let h = []; for (let k = 0; k < 40 && !h.some(q => q.landed); k++) { await p.waitForTimeout(300); h = await p.evaluate(() => DD.helis()); } check(h.some(q => q.landed), 'a shot-down helicopter crashes and blows up'); }
+  await p.evaluate(() => DD.calm());
   { const pn = await p.evaluate(() => DD.pin(120, -40)); const gone = await p.evaluate(() => DD.pin(121, -41)); check(pn && pn.beam && !gone, 'a map pin shows a beam and tapping it again removes it'); }
   check(await p.evaluate(() => { const l = DD.chaosPool(); return !l.includes('ducks') && !l.includes('balls') && l.length > 3; }), 'career has no rubber duck or beach ball rain');
   await p.evaluate(() => { DD.calm(); DD.arm('popper'); }); await p.keyboard.press('KeyQ'); await p.waitForTimeout(200);

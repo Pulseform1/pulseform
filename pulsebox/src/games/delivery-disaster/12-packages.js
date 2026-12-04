@@ -220,14 +220,20 @@ function checkDeliveries() {
     const p = job.pkg; if (!p || p.state === 'gone') continue;
     if (p.net && p.net.remote) continue;
     const d = job.dest;
+    const P = G.player, onFoot = P && P.state === 'walk', pd = P ? Math.hypot(P.pos.x - d.x, P.pos.z - d.z) : 99, pNear = onFoot && pd < 5.5 && Math.abs(P.pos.y - d.y) < 4;
     if (p.state === 'cargo') {
-      // pull up next to the customer and slow down: the parcel is handed over straight from your vehicle
-      const v = p.veh; if (!v || v !== G.myVehicle) continue;
-      if (Math.hypot(v.pos.x - d.x, v.pos.z - d.z) < 9 && Math.abs(v.pos.y - d.y) < 3 && v.speed < 5) { v.unload(p); p.mesh.position.set(d.x, d.y + 1, d.z); deliver(job, p); }
+      // pull up near the customer and slow down, or walk up to them while the parcel is still in your vehicle:
+      // either way it is handed over (the van has to be parked somewhere close by)
+      const v = p.veh; if (!v) continue;
+      const vd = Math.hypot(v.pos.x - d.x, v.pos.z - d.z);
+      const byVan = P && P.state === 'drive' && P.vehicle === v && vd < 15 && Math.abs(v.pos.y - d.y) < 6 && v.speed < 6;
+      const walked = pNear && vd < 90;
+      if (byVan || walked) { v.unload(p); p.mesh.position.set(d.x, d.y + 1, d.z); deliver(job, p); }
       continue;
     }
+    if (p.state === 'held' && pNear) { deliver(job, p); continue; }
     const pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
-    if (dist < 3.5 && Math.abs(pos.y - d.y) < 2.6) deliver(job, p);
+    if (dist < 4.5 && Math.abs(pos.y - d.y) < 3.5) deliver(job, p);
   }
 }
 function payFor(job, p, elapsed) {

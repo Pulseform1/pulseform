@@ -90,7 +90,7 @@ function stepSim(dt) {
   updateChaos(dt);
   stuntStep(dt);
   jobs2Step(dt);
-  policeStep(dt);
+  policeStep(dt); heliStep(dt);
   weaponsStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
@@ -256,7 +256,13 @@ Object.assign(DD, {
   wipe: () => { localStorage.removeItem(SAVE_KEY); S = freshSave(); },
   setTime: s => { if (G.run) G.run.start = G.clock - (G.run.limit - s); },
   police: () => ({ stars: POL.stars, heat: +POL.heat.toFixed(2), cars: POL.cars.map(c => ({ x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), sp: +c.sp.toFixed(1) })), busted: S.st.busted || 0 }),
-  heat: n => addHeat(n, 'Test'),
+  heat: n => addHeat(n, 'Test', null),
+  copNear: () => { const P = G.player, c = copCar(); c.patrol = true; c.pos.set(P.pos.x + 12, groundAt(P.pos.x + 12, P.pos.z, P.pos.y + 3), P.pos.z); c.yaw = 0; c.wp = [[P.pos.x + 12, P.pos.z + 400]]; return true; },
+  hitCop: n => { DD.copNear(); const c = POL.cars[POL.cars.length - 1], P = G.player, o = V3(P.pos.x, P.pos.y + 1.4, P.pos.z); for (let k = 0; k < n; k++) { const d = V3(c.pos.x, c.pos.y + .9, c.pos.z).sub(o).normalize(); if (rayBox(o, d, c.pos.x, c.pos.y, c.pos.z, c.yaw, 1.15, 1.9, 2.35) === Infinity) return false; damageCar(c, 30, d, true); } return !!c.wreck; },
+  noFoot: () => { for (const j of G.board) if (j.ch === 'foot') j.ch = 'gentle'; return true; },
+  helis: () => HELI.cops.map(h => ({ x: +h.pos.x.toFixed(1), y: +h.pos.y.toFixed(1), z: +h.pos.z.toFixed(1), hp: h.hp, down: !!h.down, landed: !!(h.down && h.down.landed) })),
+  shootHeli: () => { const h = HELI.cops.find(q => !q.down); if (!h) return false; heliDamage(h, 9999, V3(1, 0, 0)); return true; },
+  copsAway: () => { for (const c of POL.cars.slice()) freeCop(c); return true; },
   give: (m, xp) => { S.m += m || 0; if (xp) addXP(xp); },
   useVehicle: id => { if (!S.own.veh.includes(id)) S.own.veh.push(id); S.veh = id; swapVehicle(id); const v = G.myVehicle; v.pos.set(W.vspawn.x, groundAt(W.vspawn.x, W.vspawn.z, 5), W.vspawn.z); v.yaw = Math.PI; v.vel.set(0, 0, 0); return v.def.id; },
   chaosIn: s => { CHAOS.next = G.clock + s; },

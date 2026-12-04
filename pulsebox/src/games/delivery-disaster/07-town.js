@@ -10,6 +10,14 @@ const BX = new T.BoxGeometry(1, 1, 1), FLAT = new T.PlaneGeometry(1, 1).rotateX(
 const PRISM = (() => { const g = new T.CylinderGeometry(1, 1, 1, 3, 1).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, .5, 0).scale(1, 1 / 1.5, 1 / 1.732).toNonIndexed(); g.computeVertexNormals(); return g; })();
 const rb = (w, h, d, r = .3) => { const q = v => Math.max(.2, Math.round(v * 4) / 4); return roundedBox(q(w), q(h), q(d), r, 1); };
 // local-to-world helpers for a building facing direction ry (local +z is its front)
+// Level a building site: sit on the highest ground under the footprint, with a plinth down to the lowest.
+function siteBase(cx, cz, ry, w, d, col = 0xcbc2b0) {
+  const c = Math.cos(ry), s = Math.sin(ry), g = (x, z) => Math.max(terrainH(x, z), meshH(x, z));
+  let hi = g(cx, cz), lo = hi;
+  for (const a of [-.5, -.25, 0, .25, .5]) for (const b of [-.5, -.25, 0, .25, .5]) { const lx = a * w, lz = b * d, h = g(cx + lx * c + lz * s, cz - lx * s + lz * c); hi = Math.max(hi, h); lo = Math.min(lo, h); }
+  if (hi - lo > .12) put('plain', BX, mtx(cx, (hi + lo - .8) / 2, cz, ry, w + .7, hi - lo + .8, d + .7), col);
+  return hi;
+}
 function frame(cx, cz, ry, base) {
   const c = Math.cos(ry), s = Math.sin(ry);
   return {
@@ -67,7 +75,7 @@ function forBlocks(fn) {
 // ---------- houses ----------
 function house(cx, cz, ry, r) {
   const w = 9 + r() * 4, d = 8 + r() * 3, floors = r() < .45 ? 2 : 1, h = floors * 3.4 + .5, rh = 2.4 + r() * 1.2;
-  const base = terrainH(cx, cz), f = frame(cx, cz, ry, base);
+  const base = siteBase(cx, cz, ry, w + .4, d + .4), f = frame(cx, cz, ry, base);
   const col = PAL.house[Math.floor(r() * PAL.house.length)], roof = PAL.roof[Math.floor(r() * PAL.roof.length)], door = PAL.door[Math.floor(r() * PAL.door.length)];
   put('plain', BX, f.m(0, -.5, 0, w + .4, 1.4, d + .4), 0xd9d2c4);
   put('home', rb(w, h, d, .45), f.m(0, h / 2, 0), col, { tw: 2.7, th: 3.4, y0: base + .3 });
@@ -122,7 +130,7 @@ function roofProp(f, kind, y) {
   if (kind === 'burger') { put('plain', sphereGeo(12), f.m(0, y + 2.6, 0, 2, 1.1, 2), 0xe0a050); put('plain', cylGeo(14), f.m(0, y + 1.9, 0, 2.05, .45, 2.05), 0x6b3e26); put('plain', cylGeo(14), f.m(0, y + 2.2, 0, 2.15, .15, 2.15), 0x6ab04c); put('plain', cylGeo(14), f.m(0, y + 1.5, 0, 1.95, .45, 1.95), 0xe0a050); }
 }
 function shop(cx, cz, ry, r, name, w) {
-  const d = 12 + r() * 3, floors = 1 + Math.floor(r() * 3), h = 4.4 + (floors - 1) * 3.3, base = terrainH(cx, cz), f = frame(cx, cz, ry, base);
+  const d = 12 + r() * 3, floors = 1 + Math.floor(r() * 3), h = 4.4 + (floors - 1) * 3.3, base = siteBase(cx, cz, ry, w, d), f = frame(cx, cz, ry, base);
   const col = PAL.shop[Math.floor(r() * PAL.shop.length)], aw = PAL.door[Math.floor(r() * 8)];
   put('plain', rb(w, 4.6, d, .3), f.m(0, 2.3, 0), col);
   if (floors > 1) put('home', rb(w - .3, h - 4.4, d - .3, .4), f.m(0, 4.4 + (h - 4.4) / 2, 0), new T.Color(col).lerp(new T.Color(0xffffff), .35).getHex(), { tw: 3, th: 3.3, y0: base + 4.4 });
@@ -153,7 +161,7 @@ function marketBlock(b, r) {
 
 // ---------- downtown towers ----------
 function tower(cx, cz, w, d, h, r, name) {
-  const base = terrainH(cx, cz), f = frame(cx, cz, 0, base), col = PAL.tower[Math.floor(r() * PAL.tower.length)];
+  const base = siteBase(cx, cz, 0, w + .6, d + .6), f = frame(cx, cz, 0, base), col = PAL.tower[Math.floor(r() * PAL.tower.length)];
   const round = r() < .25;
   if (round) put('office', cylGeo(20), f.m(0, h / 2, 0, w / 2, h, w / 2), col, { tw: 3.4, th: 3.6, y0: base + 4 });
   else put('office', rb(w, h, d, 1.4), f.m(0, h / 2, 0), col, { tw: 3.4, th: 3.6, y0: base + 4 });
@@ -196,7 +204,7 @@ function plaza(x, z) {
 const MANSION_NAMES = ['Gilded Gables', 'Velvet Manor', 'Chateau Chonk', 'Pinnacle Palace', 'Marble Mews', 'Swanky Acres', 'Lavish Lodge', 'Fancypants Hall'];
 let mansionN = 0;
 function mansion(cx, cz, ry, r) {
-  const base = terrainH(cx, cz), f = frame(cx, cz, ry, base), col = ['#fff1e6', '#ffe5ec', '#e8e3ff', '#fffbd6', '#e3fff4'][Math.floor(r() * 5)];
+  const base = siteBase(cx, cz, ry, 30, 22), f = frame(cx, cz, ry, base), col = ['#fff1e6', '#ffe5ec', '#e8e3ff', '#fffbd6', '#e3fff4'][Math.floor(r() * 5)];
   const w = 24, d = 14, h = 8.5;
   put('plain', rb(w + 6, 4, d + 8, .3), f.m(0, -1.6, 0), 0xe9e1d0);
   put('home', rb(w, h, d, .5), f.m(0, h / 2 + .4, 0), col, { tw: 3.2, th: 4.2, y0: base });
@@ -559,7 +567,7 @@ function buildChunks() {
   const office = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = 'rgba(80,130,200,1)'; g.fillRect(6, 8, 52, 46); const gr = g.createLinearGradient(6, 8, 58, 54); gr.addColorStop(0, '#bfe3ff'); gr.addColorStop(.5, '#6fa8e8'); gr.addColorStop(1, '#4a7cc4'); g.fillStyle = gr; g.fillRect(8, 10, 48, 42); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(12, 14, 8, 30); }, true);
   const home = canvasTex(64, 64, (g) => { g.clearRect(0, 0, 64, 64); g.fillStyle = '#ffffff'; g.fillRect(16, 14, 32, 36); g.fillStyle = '#8fc6f0'; g.fillRect(20, 18, 11, 13); g.fillRect(33, 18, 11, 13); g.fillRect(20, 33, 11, 13); g.fillRect(33, 33, 11, 13); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(22, 19, 3, 10); }, true);
   const mats = {
-    plain: M({ vc: true }), detail: M({ vc: true }), road: M({ vc: true, rough: .9 }),
+    plain: M({ vc: true }), detail: M({ vc: true }), road: M({ vc: true, rough: .9, po: 1 }),
     office: M({ vc: true, map: office, hook: facadeHook, key: 'facade', rough: .35 }), home: M({ vc: true, map: home, hook: facadeHook, key: 'facade' }),
     sign: M({ map: (SIGNS.tex = new T.CanvasTexture(SIGNS.canvas)), transparent: true, emissiveMap: SIGNS.tex })
   };

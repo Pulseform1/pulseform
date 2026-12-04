@@ -5,7 +5,7 @@ const vm = (c, o = {}) => { const k = c + JSON.stringify(o); return VMAT[k] || (
 const GLASS = () => vm(0x3c5a8a, { rough: .15 });
 function paintOf(def, paintId) {
   const p = COS[paintId];
-  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'], cop: ['#ffffff', '#1d2347'], roadster: ['#ffb627', '#3a1f0b'], phantom: ['#1b1e2e', '#7cf0ff'], hyper: ['#2de0a5', '#0d1b2a'], aurum: ['#ffd24a', '#1a1a1a'] }[def.id];
+  const base = { van: ['#ffffff', '#ff8a1f'], bike: ['#22c3b4', '#1d2347'], scooter: ['#ff6fae', '#ffffff'], cart: ['#9be22d', '#ffffff'], pickup: ['#3aa0ff', '#1d2347'], truck: ['#ffd23f', '#ff8a1f'], sports: ['#e63946', '#1d2347'], monster: ['#7b5cff', '#ffd23f'], cop: ['#ffffff', '#1d2347'], roadster: ['#ffb627', '#3a1f0b'], phantom: ['#1b1e2e', '#7cf0ff'], hyper: ['#2de0a5', '#0d1b2a'], aurum: ['#ffd24a', '#1a1a1a'], heli: ['#ff8a1f', '#2b2d42'], copheli: ['#f4f6fb', '#1d2347'] }[def.police ? 'copheli' : def.id];
   if (!p || !p.c1) return { c1: base[0], c2: base[1], pat: 0, metal: 0 };
   return { c1: p.c1, c2: p.c2, pat: p.pat || 0, metal: p.metal || 0 };
 }
@@ -29,6 +29,7 @@ function vehicleModel(def, paintId) {
   };
   let seat = V3(...def.seat), cargoVisible = true, rear = -def.l / 2 - .6;
   switch (def.id) {
+    case 'heli': heliBuild({ add, body, paint, trim, dark, chrome, lightM, tailM, slots, police: def.police }); cargoVisible = false; rear = -2; break;
     case 'van': {
       add(roundedBox(2.15, 1.9, 4.5, .45, 2), paint, 0, 1.5, -.05);
       add(roundedBox(2.05, .9, 1.2, .35, 2), paint, 0, 1.0, 2.05);
@@ -191,6 +192,7 @@ class Vehicle {
     G.scene.remove(this.mdl.group); removeBody(this.kin); this.kin = null;
   }
   update(dt) {
+    if (this.def.fly) return heliFly(this, dt);
     const d = this.def, inp = this.input, ev = G.eventId;
     const boost = ev === 'boost' ? 1.5 : 1, slip = (ev === 'slip' ? .22 : 1) * rainGrip();
     let steerIn = inp.steer, thr = inp.thr;
