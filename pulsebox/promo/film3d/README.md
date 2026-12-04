@@ -45,6 +45,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
 | **THE THIRTEENTH CAMPER** | `out/pulsebox-thirteenth.mp4` | `out/thirteenth-9x16.png`, `out/thirteenth-16x9.png` |
 | **3:07** | `out/pulsebox-three-oh-seven.mp4` | `out/three-oh-seven-9x16.png`, `out/three-oh-seven-16x9.png` |
+| **THE LAST HOUSE** | `out/pulsebox-last-house.mp4` | `out/last-house-9x16.png`, `out/last-house-16x9.png` |
 | **OPERATION DRAWER** | `out/pulsebox-the-drawer.mp4` | `out/the-drawer-9x16.png`, `out/the-drawer-16x9.png` |
 | **THE PIE THIEF** | `out/pulsebox-pie-thief.mp4` | `out/pie-thief-9x16.png`, `out/pie-thief-16x9.png` |
 | **ONE BARK** | `out/pulsebox-one-bark.mp4` | `out/one-bark-9x16.png`, `out/one-bark-16x9.png` |
@@ -282,6 +283,13 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
   `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
   Assets: `python3 tools/fetch_assets.py high-score`.
+- **THE LAST HOUSE** (2D people in 3D sets, a Halloween ghost story with a warm ending): nobody has lived in the last
+  house on Main Street for forty years, but this Halloween its porch light comes on and every kid dares Mia to knock.
+  The steps creak, the door opens, and a kind old man gives her the biggest candy bar she's ever seen, asks if the old
+  candy shop is still open, and says "Happy Halloween." Back at the street her friends stare: who were you talking to?
+  The light is off, the door is boarded shut, and the wrapper says BEST BEFORE OCT 1984. Next Halloween she comes back
+  with every kid in town, and the porch light is on again. New: the house at night (porch lantern, boards, cobwebs,
+  pumpkins, low fog) and the costumes in `src/sets/toon2d.js`.
 - **OPERATION DRAWER** (2D people in 3D sets, a classroom heist comedy): whatever goes in Miss Park's drawer never comes
   out, and when Ben's phone goes in, he puts a crew together: Ivy the brains, Max the distraction (cries on command),
   Lily who fits anywhere, and Theo, never caught because he's never done anything. Recess gives them four minutes. The
