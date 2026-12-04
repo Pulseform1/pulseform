@@ -37,7 +37,8 @@
    "cap": "Today, *five kids* are going to *break into it.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.586
   },
   {
    "id": "s1",
@@ -47,7 +48,8 @@
    "cap": "On Monday, *Ben's phone* went in the drawer.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.64
   },
   {
    "id": "s2",
@@ -69,7 +71,8 @@
    "cap": "So Ben put together a *crew.*",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.925
   },
   {
    "id": "s4",
@@ -79,7 +82,8 @@
    "cap": "*Ivy.* The *brains.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.96
   },
   {
    "id": "s5",
@@ -89,7 +93,8 @@
    "cap": "*Max.* The *distraction.* He can cry on *command.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.803
   },
   {
    "id": "s6",
@@ -99,7 +104,8 @@
    "cap": "*Lily.* Small enough to fit *anywhere.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.451
   },
   {
    "id": "s7",
@@ -109,7 +115,8 @@
    "cap": "And *Theo.* He's never been caught. Mostly because he's never done *anything.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.76
   },
   {
    "id": "s8",
@@ -119,7 +126,8 @@
    "cap": "The *plan.* Every day at recess, Miss Park goes to get *coffee.*",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.732
   },
   {
    "id": "s9",
@@ -129,7 +137,8 @@
    "cap": "That gives them *four minutes.*",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.7
   },
   {
    "id": "s10",
@@ -139,7 +148,8 @@
    "cap": "*Recess.* Miss Park *leaves.* *Go.*",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.727
   },
   {
    "id": "s11",
@@ -149,7 +159,8 @@
    "cap": "Max starts *crying* in the hallway.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.917
   },
   {
    "id": "s12",
@@ -159,7 +170,8 @@
    "cap": "Theo watches the *door.*",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.336
   },
   {
    "id": "s13",
@@ -169,7 +181,8 @@
    "cap": "Lily *crawls* under every desk in the room.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.312
   },
   {
    "id": "s14",
@@ -179,7 +192,8 @@
    "cap": "And Ivy cracks the *lock.* The code is Miss Park's *birthday.* It's *always* the birthday.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.519
   },
   {
    "id": "s15",
@@ -189,7 +203,8 @@
    "cap": "The drawer *opens.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.029
   },
   {
    "id": "s16",
@@ -199,7 +214,8 @@
    "cap": "Inside is every phone, every toy, every note, from the last *thirty years.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.28
   },
   {
    "id": "s17",
@@ -209,7 +225,8 @@
    "cap": "A *yo-yo* from *1994.* A note that says, *Mister Davis is bald.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.764
   },
   {
    "id": "s18",
@@ -219,7 +236,8 @@
    "cap": "And at the very bottom, an old *game* with a tag on it. Taken from *Jenny Park, grade five.*",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.357
   },
   {
    "id": "s19",
@@ -229,7 +247,8 @@
    "cap": "Then the door *opens.*",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.745
   },
   {
    "id": "s20",

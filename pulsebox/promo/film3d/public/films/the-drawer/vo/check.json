@@ -28,5 +28,195 @@
   "sim": 0.889,
   "pesq": 4.09,
   "heard": "miss park has a drawer whatever goes in never comes out"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 4.07,
+  "sim": 0.831,
+  "pesq": 4.0,
+  "heard": "today five kids are going to break into it"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 3.72,
+  "sim": 0.888,
+  "pesq": 3.48,
+  "heard": "on monday bens phone went in the drawer"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.8,
+  "sim": 0.877,
+  "pesq": 3.71,
+  "heard": "so ben put together a crew"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.48,
+  "sim": 0.823,
+  "pesq": 4.08,
+  "heard": "ivy the brains"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.8,
+  "sim": 0.906,
+  "pesq": 3.68,
+  "heard": "max the distraction he can cry on command"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.93,
+  "sim": 0.898,
+  "pesq": 3.81,
+  "heard": "lily small enough to fit anywhere"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.55,
+  "sim": 0.92,
+  "pesq": 4.15,
+  "heard": "and theo hes never been caught mostly because hes never done anything"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.55,
+  "sim": 0.896,
+  "pesq": 3.83,
+  "heard": "the plan every day at recess miss park goes to get coffee"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.68,
+  "sim": 0.871,
+  "pesq": 4.12,
+  "heard": "that gives them four minutes"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 2.28,
+  "sim": 0.888,
+  "pesq": 3.56,
+  "heard": "recess miss park leaves go"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.95,
+  "sim": 0.893,
+  "pesq": 3.91,
+  "heard": "maxtarts crying in the hallway"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.77,
+  "sim": 0.828,
+  "pesq": 4.02,
+  "heard": "theo watches the door"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.96,
+  "sim": 0.906,
+  "pesq": 4.07,
+  "heard": "lily crawls under every desk in the room"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.29,
+  "rate": 3.61,
+  "sim": 0.92,
+  "pesq": 3.9,
+  "heard": "and ivy cracks the lock the code is miss parts birthday its always the birthday"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 4.05,
+  "sim": 0.811,
+  "pesq": 4.01,
+  "heard": "the drawer opens"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.36,
+  "sim": 0.907,
+  "pesq": 3.93,
+  "heard": "inside is every phone every toy every note from the last thirty years"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.34,
+  "rate": 3.79,
+  "sim": 0.919,
+  "pesq": 3.59,
+  "heard": "a yoyo from nineteen ninety four a note that says mister davis is bald"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.75,
+  "sim": 0.935,
+  "pesq": 4.08,
+  "heard": "and at the very bottom an old game with a tag on it taken from jenny park grade five"
+ },
+ "s19": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 2.82,
+  "sim": 0.795,
+  "pesq": 3.82,
+  "heard": "then the door opens"
  }
 }
