@@ -49,7 +49,7 @@
    "gap": 0.35,
    "mood": "",
    "prompt": "",
-   "dur": 3.014
+   "dur": 3.154
   },
   {
    "id": "s2",
@@ -93,7 +93,7 @@
    "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 2.327
+   "dur": 2.347
   },
   {
    "id": "s6",
@@ -103,7 +103,8 @@
    "cap": "So Rosie set a *trap.*",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.697
   },
   {
    "id": "s7",
@@ -113,7 +114,8 @@
    "cap": "*Flour* on the floor. A *bell* on the door.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.736
   },
   {
    "id": "s8",
@@ -123,7 +125,8 @@
    "cap": "And she *hid* in a booth, all night long.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.62
   },
   {
    "id": "s9",
@@ -133,7 +136,8 @@
    "cap": "At *three* in the morning, the bell *never rang.*",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.639
   },
   {
    "id": "s10",
@@ -143,7 +147,8 @@
    "cap": "But the pie was *gone.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.351
   },
   {
    "id": "s11",
@@ -153,7 +158,8 @@
    "cap": "There were *footprints* in the flour. *Tiny* ones.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.359
   },
   {
    "id": "s12",
@@ -163,7 +169,8 @@
    "cap": "They didn't go to the door. They went to the *window.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.48
   },
   {
    "id": "s13",
@@ -173,7 +180,8 @@
    "cap": "Outside, in the *rain,* a little *boy* was eating pie with his hands.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.943
   },
   {
    "id": "s14",
@@ -183,7 +191,8 @@
    "cap": "He was *soaking wet.* Like he hadn't eaten in *days.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.957
   },
   {
    "id": "s15",
@@ -193,7 +202,8 @@
    "cap": "Rosie turned around to go wake up *Gus.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.011
   },
   {
    "id": "s16",
@@ -203,7 +213,8 @@
    "cap": "But Gus was *already there.* Standing right *behind* her.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.889
   },
   {
    "id": "s17",
@@ -213,7 +224,8 @@
    "cap": "He'd *known* the whole time.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.477
   },
   {
    "id": "s18",
@@ -223,7 +235,8 @@
    "cap": "He said, who do you think *leaves that window open?*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.827
   },
   {
    "id": "s19",
@@ -233,7 +246,8 @@
    "cap": "Gus wasn't *losing* a slice every night. He was *leaving* one.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.96
   },
   {
    "id": "s20",
@@ -243,7 +257,8 @@
    "cap": "Then Rosie had an even *better* idea.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.087
   },
   {
    "id": "s21",
@@ -253,7 +268,8 @@
    "cap": "The next night, the window was *closed.* But the door was *open.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.673
   },
   {
    "id": "s22",
@@ -263,7 +279,8 @@
    "cap": "And there was a sign on the counter. *The pie thief eats free.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.668
   },
   {
    "id": "s23",
@@ -273,7 +290,8 @@
    "cap": "Now he sits on the stool by the *window,* every single night.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.817
   },
   {
    "id": "s24",
@@ -283,7 +301,8 @@
    "cap": "And there are still *eight* slices. Gus just bakes *two pies.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.744
   },
   {
    "id": "e1",
@@ -293,7 +312,8 @@
    "cap": "Would *you* have caught the pie thief? *Comment below.*",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.911
   },
   {
    "id": "n90",

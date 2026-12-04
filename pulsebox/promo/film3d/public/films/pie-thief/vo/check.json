@@ -88,5 +88,205 @@
   "sim": 0.849,
   "pesq": 4.06,
   "heard": "the mayor hes allurgic to apples"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.62,
+  "sim": 0.802,
+  "pesq": 3.75,
+  "heard": "so rosie set a trap"
+ },
+ "s7": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.949,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 4.0,
+  "sim": 0.854,
+  "pesq": 3.9,
+  "heard": "flower on the floor a bell on the door"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.78,
+  "sim": 0.917,
+  "pesq": 3.98,
+  "heard": "and she hid in a booth all night long"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.93,
+  "sim": 0.919,
+  "pesq": 4.03,
+  "heard": "at three in the morning the bell never rang"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 4.81,
+  "sim": 0.843,
+  "pesq": 3.57,
+  "heard": "but the pie was gone"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.9,
+  "sim": 0.905,
+  "pesq": 4.34,
+  "heard": "there were footprints in the flower tiny ones"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 5.37,
+  "sim": 0.876,
+  "pesq": 4.19,
+  "heard": "they didnt go to the door they went to the window"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.95,
+  "rate": 3.65,
+  "sim": 0.906,
+  "pesq": 3.91,
+  "heard": "outside in the rain a little boy was eating pie with his hands"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.07,
+  "sim": 0.898,
+  "pesq": 3.95,
+  "heard": "he was soaking wet like he hadnt eaten in days"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.76,
+  "sim": 0.828,
+  "pesq": 3.81,
+  "heard": "rosie turned around to go wake up gus"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.46,
+  "sim": 0.899,
+  "pesq": 3.59,
+  "heard": "but gus was already there standing right behind her"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.97,
+  "sim": 0.866,
+  "pesq": 3.93,
+  "heard": "hed known the whole time"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 4.08,
+  "sim": 0.877,
+  "pesq": 3.85,
+  "heard": "he said who do you think leaves that window open"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.23,
+  "rate": 3.12,
+  "sim": 0.915,
+  "pesq": 3.8,
+  "heard": "gus wasnt losing a slice every night he was leaving one"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.89,
+  "sim": 0.883,
+  "pesq": 4.05,
+  "heard": "then rose had an even better idea"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.47,
+  "sim": 0.907,
+  "pesq": 3.86,
+  "heard": "the next night the window was closed but the door was open"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 4.02,
+  "sim": 0.912,
+  "pesq": 3.92,
+  "heard": "and there was a sign on the counter the pie thief eats free"
+ },
+ "s23": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.41,
+  "sim": 0.914,
+  "pesq": 3.64,
+  "heard": "now he sits on the stool by the window every single night"
+ },
+ "s24": {
+  "note": "clean",
+  "lit": 0.989,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.7,
+  "sim": 0.893,
+  "pesq": 3.47,
+  "heard": "and therere still eight slices gus just bakes two pies"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 0.963,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.9,
+  "sim": 0.865,
+  "pesq": 3.96,
+  "heard": "would you have caught the pie thief come it below"
  }
 }
