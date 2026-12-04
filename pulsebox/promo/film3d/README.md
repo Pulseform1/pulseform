@@ -45,6 +45,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
 | **THE THIRTEENTH CAMPER** | `out/pulsebox-thirteenth.mp4` | `out/thirteenth-9x16.png`, `out/thirteenth-16x9.png` |
 | **3:07** | `out/pulsebox-three-oh-seven.mp4` | `out/three-oh-seven-9x16.png`, `out/three-oh-seven-16x9.png` |
+| **ONE BARK** | `out/pulsebox-one-bark.mp4` | `out/one-bark-9x16.png`, `out/one-bark-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -279,6 +280,13 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
   `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
   Assets: `python3 tools/fetch_assets.py high-score`.
+- **ONE BARK** (2D people in 3D sets, a funny one with a heart): Sam's shelter dog barks every time someone tells a
+  lie, and the town is full of liars: the mayor who never missed a day, the teacher's "easy" test, the bully's "wasn't
+  me", Gus's "fresh this morning" pie (three barks). The mayor calls a meeting to ban the dog, everyone says yes, and the
+  dog barks at every one of them, so he stays. That night Sam tells his mom "I'm fine" and the dog barks at Sam for the
+  first time. Next morning the bully is at the door: "I don't want to be your friend or anything." Bark. New: the dog
+  rig in `src/sets/toon2d.js` (`DOG`), a comic "BARK!" burst, the town hall meeting and Sam's porch. The barks are real
+  recordings (see Recorded sound effects).
 - **3:07** (2D people in 3D sets, a mystery with a twist): every day at 3:07 the whole world stops for one minute and
   Leo is the only one who can move. He ties the bully's shoelaces together and puts the mayor's hat on a dog, until a
   note appears on his desk: "I SEE YOU, LEO." The next one says "TOMORROW. 3:07. THE CROSSWALK." A girl is frozen in the
@@ -389,6 +397,9 @@ Unknown Number's kitchen crash (`public/films/unknown-number/sfx/pans.wav`) is l
 pots, pans and lids falling and clattering, all CC0 (public domain) clips from [FSD50K](https://zenodo.org/record/4060432)
 / Freesound: 113208, 12833, 321643, 146335, 51105, 321203, 336521. A film lists its recorded effects in script.json
 (`"sfx": ["pans"]`) and its score plays them with `sample(name, time, { gain, pan })`.
+
+One Bark's dog (`public/films/one-bark/sfx/bark.wav`, `bark2.wav`) is two CC0 dog-bark clips from FSD50K /
+Freesound: 118963 and 118961.
 
 ## Make a film
 
