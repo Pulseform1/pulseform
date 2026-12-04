@@ -56,7 +56,7 @@
   function lvFurnAt(L, x, y) { for (let i = 0; i < L.lvF.length; i++) { const f = L.lvF[i], b = f.pieces[0]; if (x > b.x - .05 && x < b.x + f.w + .05 && y > b.y - .05 && y < b.y + f.d + .05) return i; } return -1; }
   function lvSafe(f, T) { return f.never ? 99 : f.t0 - T; }
   defMG({
-    id: 'lava', name: 'The Floor Is Lava', store: 'furniture',
+    jumpAid: true, zoom: 0.9, id: 'lava', name: 'The Floor Is Lava', store: 'furniture',
     blurb: 'The showroom floor is molten! Hop between sofas, beds and tables as they sink.',
     how: 'Jump with SPACE · glowing furniture sinks soon · E shoves · last one standing wins',
     dur: LV_DUR, teams: true, shove: true, events: ['lowgrav'], size: [26, 26], bg: ['#3a0f1e', '#7a2a12'], actLabel: 'SHOVE', scoreLabel: 'seconds survived',

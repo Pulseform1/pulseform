@@ -103,5 +103,5 @@ function menuScene() {
   G.players = []; G.me = null;
   for (let i = 0; i < 6; i++) { const sp = MALL.spawns[i % MALL.spawns.length]; const p = makePlayer({ id: 200 + i, name: BOT_NAMES[i], bot: true, look: BOT_LOOKS(), col: PLAYER_COLS[i] }); p.x = sp[0] + R() * 4; p.y = sp[1] + R() * 4; p.stats = { shoves: 0, shoved: 0, falls: 0, golds: 0, jumps: 0, coins: 0, mgwins: 0 }; G.players.push(p); }
   G.menuCam = { a: R() * TAU };
-  G.camFocus = null; G.camFixed = [MALL.w * .4, MALL.h * .5]; G.camSnap = true; G.cam.zoom = .9;
+  G.camFocus = null; G.camFixed = [MALL.w * .4, MALL.h * .5]; G.camSnap = true;
 }

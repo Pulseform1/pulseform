@@ -49,7 +49,7 @@
     }
   }
   defMG({
-    id: 'obstacle', name: 'Showroom Scramble', store: 'furniture',
+    jumpAid: true, zoom: 0.8, id: 'obstacle', name: 'Showroom Scramble', store: 'furniture',
     blurb: 'Race the furniture obstacle course: bouncy beds, swinging lamps and a long drop.',
     how: 'SPACE jumps · beds bounce you high · dodge the lamps · falls send you to your checkpoint',
     dur: 75, teams: true, shove: true, events: ['lowgrav'], size: [40, 31], bg: ['#2b1f4f', '#6b4a8f'], actLabel: 'SHOVE', scoreLabel: 'course points',

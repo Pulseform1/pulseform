@@ -51,6 +51,7 @@ function drawScene() {
   }
   // see-through outline so you never lose yourself behind a shelf
   if (G.me && !G.me.out) { c.globalAlpha = .28; drawChar(c, G.me); c.globalAlpha = 1; }
+  if (G.mg && G.mg.jumpAid && G.me && !G.me.out) drawJumpAid(c, G.me);
   if (G.mg && G.mg.drawTop) G.mg.drawTop(G, c);
   for (const e of G.events) if (e.def.drawTop) e.def.drawTop(e, c);
   drawFx(c);
@@ -93,9 +94,56 @@ function updateCamera(dt) {
   const cam = G.cam; let tx, ty, tz = 0;
   const focus = G.camFocus || (G.me && !G.me.out ? G.me : G.spectate || G.players.find(p => !p.out));
   if (G.camFixed) { tx = G.camFixed[0]; ty = G.camFixed[1]; }
-  else if (focus) { tx = focus.x + focus.vx * .18; ty = focus.y + focus.vy * .18; tz = Math.max(0, focus.z * .6); }
+  else if (focus) { const lead = G.mg && G.mg.jumpAid ? .55 : .18; tx = focus.x + focus.vx * lead; ty = focus.y + focus.vy * lead; tz = Math.max(0, focus.z * .6); }
   else if (G.level) { tx = G.level.w / 2; ty = G.level.h / 2; }
   else return;
-  if (G.camSnap) { cam.x = tx; cam.y = ty; cam.z = tz; G.camSnap = false; }
+  const zt = (V.baseZoom || cam.zoom) * camZoomMul();
+  if (G.camSnap) { cam.x = tx; cam.y = ty; cam.z = tz; cam.zoom = zt; G.camSnap = false; }
+  if (Math.abs(cam.zoom - zt) > .002) cam.zoom = damp(cam.zoom, zt, 4, dt); else cam.zoom = zt;
   cam.x = damp(cam.x, tx, 5, dt); cam.y = damp(cam.y, ty, 5, dt); cam.z = damp(cam.z, tz, 3, dt);
+}
+// Jump guide for parkour games: where you will land (a ring, red over a drop), the arc on the way, and a
+// line from your feet straight down. On the ground it shows faintly where a jump right now would take you.
+const _arc = [];
+function predictLanding(p, fromGround) {
+  const L = G.level, inp = p.input, top = (inp.sprint && p.stamina > .05 ? 7.4 : 5.2) * (p.speedMul || 1);
+  let x = p.x, y = p.y, z = p.z, vx = p.vx, vy = p.vy, vz = fromGround ? 8.6 * (G.grav < 1 ? 1.05 : 1) : p.vz;
+  const tvx = inp.mx * top, tvy = inp.my * top, dt = 1 / 30;
+  _arc.length = 0;
+  for (let i = 0; i < 90; i++) {
+    if (inp.mx || inp.my) { vx = damp(vx, tvx, 5.5 * (p.ctrlMul == null ? 1 : p.ctrlMul), dt); vy = damp(vy, tvy, 5.5 * (p.ctrlMul == null ? 1 : p.ctrlMul), dt); }
+    vz -= 24 * G.grav * dt; x += vx * dt; y += vy * dt; const nz = z + vz * dt;
+    const [g] = groundAt(L, x, y, Math.max(z, nz), p.r || .34);
+    if (nz <= g && vz <= 0) return { x, y, z: g, safe: true };
+    z = nz; if (i % 2 === 0) _arc.push(x, y, z);
+    if (z < L.killZ) return { x, y, z: Math.max(L.killZ, -2), safe: false };
+  }
+  return null;
+}
+function drawJumpAid(c, p) {
+  const air = !p.onGround;
+  if (!air && !(p.input.mx || p.input.my)) return;
+  const land = predictLanding(p, !air);
+  const a = air ? 1 : .35, pulse = .85 + Math.sin(G.t * 10) * .15;
+  c.save();
+  // the arc
+  c.fillStyle = `rgba(255,255,255,${.75 * a})`;
+  for (let i = 0; i < _arc.length; i += 3) { c.beginPath(); c.arc(isoX(_arc[i], _arc[i + 1]), isoY(_arc[i], _arc[i + 1], _arc[i + 2]), 2.2, 0, TAU); c.fill(); }
+  if (air) {
+    // a line straight down from your feet to whatever is under you
+    const [gz] = groundAt(G.level, p.x, p.y, p.z + .1, .1);
+    const bz = gz > -50 ? gz : G.level.killZ;
+    c.strokeStyle = gz > -50 ? 'rgba(255,255,255,.7)' : 'rgba(255,90,90,.8)'; c.lineWidth = 1.5; c.setLineDash([4, 4]);
+    c.beginPath(); c.moveTo(isoX(p.x, p.y), isoY(p.x, p.y, p.z)); c.lineTo(isoX(p.x, p.y), isoY(p.x, p.y, bz)); c.stroke(); c.setLineDash([]);
+    if (gz > -50) { c.fillStyle = 'rgba(30,15,70,.45)'; ellipse(c, p.x, p.y, gz, .3, .3); c.fill(); }
+  }
+  if (land) {
+    const col = land.safe ? '#3fe0b0' : '#ff6a5a';
+    c.globalAlpha = a; c.lineWidth = 3; c.strokeStyle = col;
+    ellipse(c, land.x, land.y, land.z, .5 * pulse, .5 * pulse); c.stroke();
+    c.globalAlpha = a * .3; c.fillStyle = col; ellipse(c, land.x, land.y, land.z, .5 * pulse, .5 * pulse); c.fill();
+    c.globalAlpha = a;
+    if (!land.safe) { const sx = isoX(land.x, land.y), sy = isoY(land.x, land.y, land.z); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 6, sy - 6); c.lineTo(sx + 6, sy + 6); c.moveTo(sx + 6, sy - 6); c.lineTo(sx - 6, sy + 6); c.stroke(); }
+  }
+  c.restore();
 }

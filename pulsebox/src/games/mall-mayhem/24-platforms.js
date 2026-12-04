@@ -79,7 +79,7 @@
     return 99;
   }
   defMG({
-    id: 'platforms', name: 'Surge Station', store: 'electronics',
+    jumpAid: true, zoom: 0.85, id: 'platforms', name: 'Surge Station', store: 'electronics',
     blurb: 'Hop between moving gadgets over the void and grab every battery you can.',
     how: 'SPACE jumps · grab batteries · dodge power cuts, diving lifts and bass drops · 3 falls and you\'re out',
     dur: 70, teams: true, shove: true, events: ['lowgrav'], size: [28, 28], bg: ['#0d1b3d', '#23407a'], actLabel: 'SHOVE', scoreLabel: 'batteries',

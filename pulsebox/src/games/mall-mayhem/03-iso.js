@@ -11,9 +11,11 @@ function resize() {
   cv.style.width = V.W + 'px'; cv.style.height = V.H + 'px';
   // zoom: about 15 tiles across a phone, 22 across a laptop
   const across = clamp(V.W / 58, 13, 24);
-  G.cam.zoom = (V.W / (across * IW * 2)) * (G.zoomMul || 1);
+  V.baseZoom = V.W / (across * IW * 2); G.cam.zoom = V.baseZoom * camZoomMul();
 }
 addEventListener('resize', resize);
+// parkour games pull the camera back a little so you can see the next jump
+function camZoomMul() { return G.screen === 'game' && G.mg && G.mg.zoom ? G.mg.zoom : 1; }
 const isoX = (x, y) => (x - y) * IW;
 const isoY = (x, y, z = 0) => (x + y) * IH - z * ZPX;
 // apply the camera to the context, so draw code can work in iso pixels

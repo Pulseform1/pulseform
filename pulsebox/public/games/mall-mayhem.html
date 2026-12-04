@@ -691,9 +691,11 @@ function resize() {
   cv.style.width = V.W + 'px'; cv.style.height = V.H + 'px';
   // zoom: about 15 tiles across a phone, 22 across a laptop
   const across = clamp(V.W / 58, 13, 24);
-  G.cam.zoom = (V.W / (across * IW * 2)) * (G.zoomMul || 1);
+  V.baseZoom = V.W / (across * IW * 2); G.cam.zoom = V.baseZoom * camZoomMul();
 }
 addEventListener('resize', resize);
+// parkour games pull the camera back a little so you can see the next jump
+function camZoomMul() { return G.screen === 'game' && G.mg && G.mg.zoom ? G.mg.zoom : 1; }
 const isoX = (x, y) => (x - y) * IW;
 const isoY = (x, y, z = 0) => (x + y) * IH - z * ZPX;
 // apply the camera to the context, so draw code can work in iso pixels
@@ -1610,6 +1612,7 @@ function drawScene() {
   }
   // see-through outline so you never lose yourself behind a shelf
   if (G.me && !G.me.out) { c.globalAlpha = .28; drawChar(c, G.me); c.globalAlpha = 1; }
+  if (G.mg && G.mg.jumpAid && G.me && !G.me.out) drawJumpAid(c, G.me);
   if (G.mg && G.mg.drawTop) G.mg.drawTop(G, c);
   for (const e of G.events) if (e.def.drawTop) e.def.drawTop(e, c);
   drawFx(c);
@@ -1652,11 +1655,58 @@ function updateCamera(dt) {
   const cam = G.cam; let tx, ty, tz = 0;
   const focus = G.camFocus || (G.me && !G.me.out ? G.me : G.spectate || G.players.find(p => !p.out));
   if (G.camFixed) { tx = G.camFixed[0]; ty = G.camFixed[1]; }
-  else if (focus) { tx = focus.x + focus.vx * .18; ty = focus.y + focus.vy * .18; tz = Math.max(0, focus.z * .6); }
+  else if (focus) { const lead = G.mg && G.mg.jumpAid ? .55 : .18; tx = focus.x + focus.vx * lead; ty = focus.y + focus.vy * lead; tz = Math.max(0, focus.z * .6); }
   else if (G.level) { tx = G.level.w / 2; ty = G.level.h / 2; }
   else return;
-  if (G.camSnap) { cam.x = tx; cam.y = ty; cam.z = tz; G.camSnap = false; }
+  const zt = (V.baseZoom || cam.zoom) * camZoomMul();
+  if (G.camSnap) { cam.x = tx; cam.y = ty; cam.z = tz; cam.zoom = zt; G.camSnap = false; }
+  if (Math.abs(cam.zoom - zt) > .002) cam.zoom = damp(cam.zoom, zt, 4, dt); else cam.zoom = zt;
   cam.x = damp(cam.x, tx, 5, dt); cam.y = damp(cam.y, ty, 5, dt); cam.z = damp(cam.z, tz, 3, dt);
+}
+// Jump guide for parkour games: where you will land (a ring, red over a drop), the arc on the way, and a
+// line from your feet straight down. On the ground it shows faintly where a jump right now would take you.
+const _arc = [];
+function predictLanding(p, fromGround) {
+  const L = G.level, inp = p.input, top = (inp.sprint && p.stamina > .05 ? 7.4 : 5.2) * (p.speedMul || 1);
+  let x = p.x, y = p.y, z = p.z, vx = p.vx, vy = p.vy, vz = fromGround ? 8.6 * (G.grav < 1 ? 1.05 : 1) : p.vz;
+  const tvx = inp.mx * top, tvy = inp.my * top, dt = 1 / 30;
+  _arc.length = 0;
+  for (let i = 0; i < 90; i++) {
+    if (inp.mx || inp.my) { vx = damp(vx, tvx, 5.5 * (p.ctrlMul == null ? 1 : p.ctrlMul), dt); vy = damp(vy, tvy, 5.5 * (p.ctrlMul == null ? 1 : p.ctrlMul), dt); }
+    vz -= 24 * G.grav * dt; x += vx * dt; y += vy * dt; const nz = z + vz * dt;
+    const [g] = groundAt(L, x, y, Math.max(z, nz), p.r || .34);
+    if (nz <= g && vz <= 0) return { x, y, z: g, safe: true };
+    z = nz; if (i % 2 === 0) _arc.push(x, y, z);
+    if (z < L.killZ) return { x, y, z: Math.max(L.killZ, -2), safe: false };
+  }
+  return null;
+}
+function drawJumpAid(c, p) {
+  const air = !p.onGround;
+  if (!air && !(p.input.mx || p.input.my)) return;
+  const land = predictLanding(p, !air);
+  const a = air ? 1 : .35, pulse = .85 + Math.sin(G.t * 10) * .15;
+  c.save();
+  // the arc
+  c.fillStyle = `rgba(255,255,255,${.75 * a})`;
+  for (let i = 0; i < _arc.length; i += 3) { c.beginPath(); c.arc(isoX(_arc[i], _arc[i + 1]), isoY(_arc[i], _arc[i + 1], _arc[i + 2]), 2.2, 0, TAU); c.fill(); }
+  if (air) {
+    // a line straight down from your feet to whatever is under you
+    const [gz] = groundAt(G.level, p.x, p.y, p.z + .1, .1);
+    const bz = gz > -50 ? gz : G.level.killZ;
+    c.strokeStyle = gz > -50 ? 'rgba(255,255,255,.7)' : 'rgba(255,90,90,.8)'; c.lineWidth = 1.5; c.setLineDash([4, 4]);
+    c.beginPath(); c.moveTo(isoX(p.x, p.y), isoY(p.x, p.y, p.z)); c.lineTo(isoX(p.x, p.y), isoY(p.x, p.y, bz)); c.stroke(); c.setLineDash([]);
+    if (gz > -50) { c.fillStyle = 'rgba(30,15,70,.45)'; ellipse(c, p.x, p.y, gz, .3, .3); c.fill(); }
+  }
+  if (land) {
+    const col = land.safe ? '#3fe0b0' : '#ff6a5a';
+    c.globalAlpha = a; c.lineWidth = 3; c.strokeStyle = col;
+    ellipse(c, land.x, land.y, land.z, .5 * pulse, .5 * pulse); c.stroke();
+    c.globalAlpha = a * .3; c.fillStyle = col; ellipse(c, land.x, land.y, land.z, .5 * pulse, .5 * pulse); c.fill();
+    c.globalAlpha = a;
+    if (!land.safe) { const sx = isoX(land.x, land.y), sy = isoY(land.x, land.y, land.z); c.strokeStyle = col; c.lineWidth = 3; c.beginPath(); c.moveTo(sx - 6, sy - 6); c.lineTo(sx + 6, sy + 6); c.moveTo(sx + 6, sy - 6); c.lineTo(sx - 6, sy + 6); c.stroke(); }
+  }
+  c.restore();
 }
 
 /* ===== 10-mall.js ===== */
@@ -2957,7 +3007,7 @@ function menuScene() {
   G.players = []; G.me = null;
   for (let i = 0; i < 6; i++) { const sp = MALL.spawns[i % MALL.spawns.length]; const p = makePlayer({ id: 200 + i, name: BOT_NAMES[i], bot: true, look: BOT_LOOKS(), col: PLAYER_COLS[i] }); p.x = sp[0] + R() * 4; p.y = sp[1] + R() * 4; p.stats = { shoves: 0, shoved: 0, falls: 0, golds: 0, jumps: 0, coins: 0, mgwins: 0 }; G.players.push(p); }
   G.menuCam = { a: R() * TAU };
-  G.camFocus = null; G.camFixed = [MALL.w * .4, MALL.h * .5]; G.camSnap = true; G.cam.zoom = .9;
+  G.camFocus = null; G.camFixed = [MALL.w * .4, MALL.h * .5]; G.camSnap = true;
 }
 
 /* ===== 20-cartrace.js ===== */
@@ -3303,7 +3353,7 @@ function menuScene() {
   function lvFurnAt(L, x, y) { for (let i = 0; i < L.lvF.length; i++) { const f = L.lvF[i], b = f.pieces[0]; if (x > b.x - .05 && x < b.x + f.w + .05 && y > b.y - .05 && y < b.y + f.d + .05) return i; } return -1; }
   function lvSafe(f, T) { return f.never ? 99 : f.t0 - T; }
   defMG({
-    id: 'lava', name: 'The Floor Is Lava', store: 'furniture',
+    jumpAid: true, zoom: 0.9, id: 'lava', name: 'The Floor Is Lava', store: 'furniture',
     blurb: 'The showroom floor is molten! Hop between sofas, beds and tables as they sink.',
     how: 'Jump with SPACE · glowing furniture sinks soon · E shoves · last one standing wins',
     dur: LV_DUR, teams: true, shove: true, events: ['lowgrav'], size: [26, 26], bg: ['#3a0f1e', '#7a2a12'], actLabel: 'SHOVE', scoreLabel: 'seconds survived',
@@ -3771,7 +3821,7 @@ function menuScene() {
     }
   }
   defMG({
-    id: 'obstacle', name: 'Showroom Scramble', store: 'furniture',
+    jumpAid: true, zoom: 0.8, id: 'obstacle', name: 'Showroom Scramble', store: 'furniture',
     blurb: 'Race the furniture obstacle course: bouncy beds, swinging lamps and a long drop.',
     how: 'SPACE jumps · beds bounce you high · dodge the lamps · falls send you to your checkpoint',
     dur: 75, teams: true, shove: true, events: ['lowgrav'], size: [40, 31], bg: ['#2b1f4f', '#6b4a8f'], actLabel: 'SHOVE', scoreLabel: 'course points',
@@ -4005,7 +4055,7 @@ function menuScene() {
     return 99;
   }
   defMG({
-    id: 'platforms', name: 'Surge Station', store: 'electronics',
+    jumpAid: true, zoom: 0.85, id: 'platforms', name: 'Surge Station', store: 'electronics',
     blurb: 'Hop between moving gadgets over the void and grab every battery you can.',
     how: 'SPACE jumps · grab batteries · dodge power cuts, diving lifts and bass drops · 3 falls and you\'re out',
     dur: 70, teams: true, shove: true, events: ['lowgrav'], size: [28, 28], bg: ['#0d1b3d', '#23407a'], actLabel: 'SHOVE', scoreLabel: 'batteries',
