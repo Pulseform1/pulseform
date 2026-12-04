@@ -1,0 +1,214 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.57,
+  "sim": 0.872,
+  "pesq": 4.18,
+  "heard": "dry creek has exactly one computer"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 5.15,
+  "sim": 0.883,
+  "pesq": 4.16,
+  "heard": "and theres a line around the block to use it"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 5.03,
+  "sim": 0.893,
+  "pesq": 4.23,
+  "heard": "it showed up at the library on a monday and nobody knew what to do with it"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.62,
+  "sim": 0.932,
+  "pesq": 3.87,
+  "heard": "then pip found pulse box tons of free games right there on the screen"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.69,
+  "sim": 0.912,
+  "pesq": 3.96,
+  "heard": "by tuesday the sheriff was racing cars instead of chasing them"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.95,
+  "rate": 3.92,
+  "sim": 0.875,
+  "pesq": 3.85,
+  "heard": "by wednesday the baker forgot the bread in the oven"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.96,
+  "sim": 0.935,
+  "pesq": 4.21,
+  "heard": "the mayor said games were a waste of time then he played until two in the morning"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.72,
+  "sim": 0.92,
+  "pesq": 3.86,
+  "heard": "and the line got longer every single day"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 4.0,
+  "sim": 0.901,
+  "pesq": 3.62,
+  "heard": "so the town held a meeting unplud the computer"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.63,
+  "sim": 0.909,
+  "pesq": 3.94,
+  "heard": "everybody voted yes even the mayor who was still holding the mouse"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 4.46,
+  "sim": 0.836,
+  "pesq": 3.51,
+  "heard": "but pip had an idea"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.9,
+  "sim": 0.91,
+  "pesq": 4.01,
+  "heard": "at the town fair she hooked the computer up to a giant screen"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.56,
+  "sim": 0.928,
+  "pesq": 3.82,
+  "heard": "one game everybody plays the winner decides what happens to the computer"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 4.06,
+  "sim": 0.878,
+  "pesq": 3.78,
+  "heard": "the sheriff went out first then the baker then the mayor"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.94,
+  "sim": 0.895,
+  "pesq": 3.62,
+  "heard": "in the end it was just pip and old walt"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.95,
+  "rate": 3.52,
+  "sim": 0.884,
+  "pesq": 3.58,
+  "heard": "walt had never touched a computer in his life"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.5,
+  "extra": [
+   "walee come"
+  ],
+  "wp": 0.1,
+  "rate": 2.5,
+  "sim": 0.7,
+  "pesq": 4.08,
+  "heard": "he walee come"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 0.963,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.23,
+  "sim": 0.889,
+  "pesq": 3.63,
+  "heard": "and wald said the computer stays"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.38,
+  "sim": 0.87,
+  "pesq": 4.18,
+  "heard": "thenext week the town bought ten more"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.15,
+  "sim": 0.91,
+  "pesq": 3.75,
+  "heard": "now dry creek has eleven computers and theyre still a line"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.89,
+  "sim": 0.893,
+  "pesq": 3.85,
+  "heard": "which game would you wait in line for comment below"
+ }
+}

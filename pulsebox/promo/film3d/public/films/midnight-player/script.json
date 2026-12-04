@@ -1,0 +1,237 @@
+{
+ "title": "THE MIDNIGHT PLAYER",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Every night at midnight, someone plays games on the library computer.",
+   "shot": "hook",
+   "cap": "Every night at *midnight,* someone plays games on the *library computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.809
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And the library is locked.",
+   "shot": "locked",
+   "cap": "And the library is *locked.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.871
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Every morning, the librarian finds the computer still warm.",
+   "shot": "warm",
+   "cap": "Every morning, the librarian finds the computer *still warm.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "And another game beaten on Pulsebox.",
+   "shot": "win",
+   "cap": "And another game *beaten* on *Pulsebox.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Monday, it was Sky Derby. Tuesday, Night Market. Wednesday, three games in one night.",
+   "shot": "list",
+   "cap": "Monday, it was *Sky Derby.* Tuesday, *Night Market.* Wednesday, *three games* in one night.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The whole town blamed the kids.",
+   "shot": "blame",
+   "cap": "The whole town blamed *the kids.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "But Pip had been home in bed. So she set a trap.",
+   "shot": "trap",
+   "cap": "But Pip had been *home in bed.* So she set a *trap.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Tin cans on a string across the door. And she hid under the desk.",
+   "shot": "cans",
+   "cap": "*Tin cans* on a string across the door. And she hid *under the desk.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "At midnight, the clock struck twelve.",
+   "shot": "midnight",
+   "cap": "At *midnight,* the clock struck *twelve.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Nothing. Then, the back window creaked open.",
+   "shot": "window",
+   "cap": "*Nothing.* Then, the back window *creaked open.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Someone climbed in, sat down, and cracked their knuckles.",
+   "shot": "climb",
+   "cap": "Someone *climbed in,* sat down, and *cracked their knuckles.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Pip jumped out. It was Walt.",
+   "shot": "walt",
+   "cap": "Pip *jumped out.* It was *Walt.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "He'd been sneaking in to practice for a whole month.",
+   "shot": "month",
+   "cap": "He'd been sneaking in to *practice* for a *whole month.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Because every Saturday, Pip played games all by herself, and he wanted to be good enough to play with her.",
+   "shot": "why",
+   "cap": "Because every Saturday, Pip played games *all by herself,* and he wanted to be good enough to *play with her.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Pip didn't laugh. She pulled up a second chair.",
+   "shot": "chair",
+   "cap": "Pip didn't laugh. She pulled up a *second chair.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "They played until the sun came up.",
+   "shot": "sunrise",
+   "cap": "They played until the *sun came up.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Next morning, the librarian found the computer warm again, and a note.",
+   "shot": "note",
+   "cap": "Next morning, the librarian found the computer warm again, and *a note.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Saturday. Bring snacks.",
+   "shot": "note2",
+   "cap": "*Saturday.* *Bring snacks.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Who would you stay up all night playing games with? Comment below.",
+   "shot": "ask",
+   "cap": "Who would *you* stay up all night playing games with? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}

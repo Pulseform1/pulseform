@@ -50,6 +50,8 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE PIE THIEF** | `out/pulsebox-pie-thief.mp4` | `out/pie-thief-9x16.png`, `out/pie-thief-16x9.png` |
 | **ONE BARK** | `out/pulsebox-one-bark.mp4` | `out/one-bark-9x16.png`, `out/one-bark-16x9.png` |
 | **ONE TEAR** | `out/pulsebox-one-tear.mp4` | `out/one-tear-9x16.png`, `out/one-tear-16x9.png` |
+| **ONE COMPUTER** | `out/pulsebox-one-computer.mp4` | `out/one-computer-9x16.png`, `out/one-computer-16x9.png` |
+| **THE MIDNIGHT PLAYER** | `out/pulsebox-midnight-player.mp4` | `out/midnight-player-9x16.png`, `out/midnight-player-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -310,6 +312,24 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   cornfields that die and come back green, heightfield mountains, rain and dust), a 3D music box with a turning
   dancer, and opt-in MSAA plus card-aware depth of field in `main.js`. The score is a sleepy porch folk tune, comic
   stings for each attempt, June's song as a music-box waltz, thunder and real-sounding rain, then the whole band.
+- **ONE COMPUTER** (Dry Creek again, built around Pulsebox): the town has exactly one computer, at the library, and
+  there's a line around the block to use it. Pip finds Pulsebox, and soon the sheriff is racing cars instead of chasing
+  them, the baker burns the bread and the mayor, who said games were a waste of time, plays until two in the morning.
+  The town votes to unplug it (the mayor still holding the mouse). Pip's idea: at the fair she puts it on a giant
+  screen, one game of Sky Stack, winner decides. The sheriff, the baker and the mayor go out; it's Pip against old
+  Walt, who has never touched a computer. He wins: "The computer stays." Next week the town buys ten more, and there's
+  still a line. New: `src/sets/library.js` (the library room with shelves, a regulator clock, a calendar, a back
+  window that opens, tin cans, and a beige computer whose CRT draws a working Pulsebox site and its games), the shared
+  `src/sets/drycreek.js` (the cast walking between the town and the library, the library front with glowing windows
+  and a padlock, the line), a fair stage with a giant screen and a chalkboard, and a lab of eleven computers.
+- **THE MIDNIGHT PLAYER** (Dry Creek, a cozy mystery): every night at midnight someone plays games on the library
+  computer, and the library is locked. Every morning it's still warm, with another game beaten on Pulsebox (Monday Sky
+  Derby, Tuesday Night Market, Wednesday three in one night). The town blames the kids, so Pip sets a trap: tin cans
+  across the door, and she hides under the desk with a flashlight. The clock strikes twelve, the back window creaks
+  open, a dark figure climbs in, sits down and cracks his knuckles. It's Walt. He's been practising for a month,
+  because every Saturday Pip plays alone and he wanted to be good enough to play with her. She pulls up a second
+  chair; they play until sunrise. Next morning there's a note: "Saturday. Bring snacks." The score is a tiptoe
+  music-box tune with crickets, an owl, clock bongs, a long creak and knuckle cracks, turning into a warm guitar.
 - **THE PIE THIEF** (2D people in 3D sets, a cozy mystery with a heart): every night one slice of pie vanishes from
   Gus's locked diner, and the door never opens. His granddaughter Rosie rules out the sheriff and the mayor, then sets a
   trap: flour on the floor, a bell on the door, a stake-out in a booth. At three in the morning the bell never rings, but

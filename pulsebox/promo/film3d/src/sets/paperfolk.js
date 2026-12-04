@@ -45,6 +45,8 @@ export const FOLK = {
     hat: "chef", hatC: "#f6f4ee", mustache: "#5a3a26", hair: "none" },
   sheriff: { h: 1.8, headR: 0.215, bw: 0.33, bh: 0.62, top: "#b9925a", bottom: "#4a3a2e", split: 0.42, pattern: "star", patC: "#e8c34a",
     hat: "cowboy", hatC: "#6a4a2e", band: "#3a2a1e", mustache: "#4a3226" },
+  librarian: { h: 1.66, headR: 0.21, bw: 0.32, bh: 0.6, top: "#8a5a7a", bottom: "#3a3446", split: 0.36, pattern: "buttons", patC: "#f2e6d8",
+    hat: "none", hair: "bun", hairC: "#7a4a2e", glasses: "#3a2a22" },
   clerk: { h: 1.72, headR: 0.21, bw: 0.3, bh: 0.6, top: "#c8323a", bottom: "#24304a", split: 0.36, pattern: "stripes", patC: "#f4efe6",
     hat: "boater", hatC: "#e6cf8a", band: "#24304a", hair: "tuft", hairC: "#d8783a" },
 };
@@ -191,14 +193,20 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
     if (S.hair === "sides") { g.fillStyle = S.hairC; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * hr * 0.98, hr * 0.12, hr * 0.2, hr * 0.38, 0, 0, TAU); g.fill(); } }
     if (S.hair === "bangs" || S.hair === "pigtails" || S.hair === "bun") { g.fillStyle = S.hairC; g.beginPath(); g.moveTo(-hr * 1.1, hr * 0.2); g.quadraticCurveTo(-hr * 0.5, hr * 0.62, 0, hr * 0.5); g.quadraticCurveTo(hr * 0.5, hr * 0.66, hr * 1.1, hr * 0.2); g.lineTo(hr * 1.1, hr * 1.2); g.lineTo(-hr * 1.1, hr * 1.2); g.closePath(); g.fill(); }
     g.restore();
+    if (p.back) {   // seen from behind: the hair (or a plain head) and no face
+      g.save(); circlePath(g, 0, 0, hr, W, 11); g.clip();
+      if (S.hair && S.hair !== "none") { g.fillStyle = S.hairC; g.beginPath(); g.moveTo(-hr * 1.2, -hr * 0.35); g.quadraticCurveTo(0, -hr * 0.1, hr * 1.2, -hr * 0.35); g.lineTo(hr * 1.2, hr * 1.3); g.lineTo(-hr * 1.2, hr * 1.3); g.closePath(); g.fill(); }
+      
+      g.restore();
+    }
     circlePath(g, 0, 0, hr, W, 11); g.lineWidth = lw * 1.05; g.strokeStyle = INK; g.stroke();
-    face(g, p, S, hr, t);
+    if (!p.back) face(g, p, S, hr, t);
     hat(g, S, hr, lw, p);
     g.restore();
   }
 
   function pose(o = {}) {
-    Object.assign(P, { walk: 0, amt: 0, look: [0, 0], expr: "neutral", talk: 0, dir: 1, blink: true, tint: null, armA: null, armB: null, tilt: 0, sit: 0, props: {}, tears: 0, drop: -1, wobble: 0, bounce: 0, crouch: 0, umbrella: 0, hatOff: 0 }, o);
+    Object.assign(P, { walk: 0, amt: 0, look: [0, 0], expr: "neutral", talk: 0, dir: 1, blink: true, tint: null, armA: null, armB: null, tilt: 0, sit: 0, props: {}, tears: 0, drop: -1, wobble: 0, bounce: 0, crouch: 0, umbrella: 0, hatOff: 0, torch: 0, back: false }, o);
     if (o.pos) group.position.copy(o.pos);
     group.visible = o.visible ?? true;
     draw(P); tex.needsUpdate = true;
@@ -282,6 +290,10 @@ function face(g, p, S, hr, t) {
     // a faint under-eye line on the old folk
     if (S.old) { g.lineWidth = lw * 0.6; g.globalAlpha = 0.6; g.beginPath(); g.arc(x, eyeY - u * 0.02, u * 0.13, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); g.globalAlpha = 1; }
   }
+  // round glasses
+  if (S.glasses) { g.strokeStyle = S.glasses; g.lineWidth = lw * 1.15; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * eyeX, eyeY, u * 0.2, 0, TAU); g.stroke(); }
+    g.beginPath(); g.moveTo(-eyeX + u * 0.2, eyeY + u * 0.02); g.quadraticCurveTo(0, eyeY + u * 0.07, eyeX - u * 0.2, eyeY + u * 0.02); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = lw * 0.6; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * eyeX, eyeY, u * 0.15, Math.PI * 0.6, Math.PI * 0.85); g.stroke(); } g.strokeStyle = INK; }
   // brows
   if (S.brows || ex === "sad" || ex === "worried" || ex === "angry" || ex === "wobble" || ex === "determined") {
     g.strokeStyle = S.brows && S.brows !== true ? S.brows : INK; g.lineWidth = lw * (S.old ? 1.8 : 1.2);
@@ -416,6 +428,18 @@ function drawProps(g, p, qa, qb, S, t) {
         g.save(); g.scale(0.001, -0.001); g.fillStyle = "#f2e6c8"; g.font = "bold 52px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("JUNE", 0, -35); g.restore();
         g.fillStyle = "rgba(220,210,190,0.5)"; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(-0.11 + ((i * 37) % 22) / 100, -0.03 + ((i * 53) % 17) / 100, 0.008, 0, TAU); g.fill(); } break; }
       case "matchbox": g.beginPath(); g.rect(-0.07, -0.02, 0.14, 0.06); ink("#e8dcc0"); g.fillStyle = "#c84a3a"; g.fillRect(-0.06, -0.01, 0.12, 0.012); inkLine(g, [[0, 0.04], [0, 0.11]], 0.006, "#4a7a3a"); g.beginPath(); g.arc(0, 0.12, 0.02, 0, TAU); ink("#f4e05a"); break;
+      case "mouse": g.rotate(0.2); g.beginPath(); g.ellipse(0, 0.02, 0.04, 0.06, 0, 0, TAU); ink("#e6dcc4"); inkLine(g, [[-0.03, 0.035], [0.03, 0.035]], 0.004); inkLine(g, [[0, 0.035], [0, 0.08]], 0.004);
+        g.strokeStyle = "#3a3632"; g.lineWidth = 0.006; g.beginPath(); g.moveTo(0, 0.08); g.bezierCurveTo(0.02, 0.2, -0.12, 0.12, -0.1, -0.12); g.stroke(); break;
+      case "note": g.rotate(-0.12); g.beginPath(); g.rect(-0.1, -0.02, 0.2, 0.14); ink("#f6f0dc"); g.fillStyle = "rgba(58,52,48,0.55)"; for (let i = 0; i < 3; i++) g.fillRect(-0.075, 0.08 - i * 0.03, i === 2 ? 0.08 : 0.15, 0.008); break;
+      case "chips": g.rotate(0.15); g.beginPath(); g.moveTo(-0.08, -0.04); g.lineTo(-0.085, 0.16); g.lineTo(0.085, 0.16); g.lineTo(0.08, -0.04); g.closePath(); ink("#e8483a"); g.fillStyle = "#f4d23a"; g.beginPath(); g.arc(0, 0.06, 0.04, 0, TAU); g.fill();
+        for (const [x, y] of [[-0.03, 0.19], [0.02, 0.2], [0.05, 0.18]]) { g.beginPath(); g.ellipse(x, y, 0.025, 0.018, x * 9, 0, TAU); ink("#f4c84a"); } break;
+      case "flashlight": g.rotate(-1.2); g.beginPath(); g.rect(-0.018, -0.03, 0.036, 0.15); ink("#3a3e46"); g.beginPath(); g.moveTo(-0.028, 0.12); g.lineTo(0.028, 0.12); g.lineTo(0.022, 0.16); g.lineTo(-0.022, 0.16); g.closePath(); ink("#c8ccd2");
+        if (p.torch) { g.globalAlpha = 0.35 * p.torch; const gr = g.createLinearGradient(0, 0.16, 0, 0.9); gr.addColorStop(0, "rgba(255,246,200,0.9)"); gr.addColorStop(1, "rgba(255,246,200,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(-0.02, 0.16); g.lineTo(-0.22, 0.9); g.lineTo(0.22, 0.9); g.lineTo(0.02, 0.16); g.closePath(); g.fill(); g.globalAlpha = 1; } break;
+      case "sack": g.rotate(0.3); g.beginPath(); g.moveTo(-0.02, 0.0); g.quadraticCurveTo(-0.16, -0.05, -0.13, -0.2); g.quadraticCurveTo(0, -0.28, 0.13, -0.2); g.quadraticCurveTo(0.16, -0.05, 0.02, 0.0); g.closePath(); ink("#c8b088");
+        g.save(); g.scale(0.001, -0.001); g.fillStyle = "#3a6a3a"; g.font = "bold 110px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("$", 0, 140); g.restore(); inkLine(g, [[-0.03, 0.0], [0.03, 0.01]], 0.012, "#8a6a3a"); break;
+      case "placard": { g.translate(0, 0.02); inkLine(g, [[0, -0.1], [0, 0.55]], 0.016, "#8a6a3a"); g.translate(0, 0.55); g.rotate(p.placardTilt || 0); g.beginPath(); g.rect(-0.26, -0.02, 0.52, 0.3); ink("#f6f0e0");
+        const txt = p.placard || "!"; g.save(); g.scale(0.001, -0.001); g.fillStyle = p.placardC || "#c8323a"; let fs = 120; g.font = `bold ${fs}px 'Luckiest Guy', sans-serif`; const lines = txt.split("\n"); const mw = Math.max(...lines.map((l) => g.measureText(l).width)); fs = Math.min(fs, 120 * 470 / mw, lines.length > 1 ? 105 : 200); g.font = `bold ${fs}px 'Luckiest Guy', sans-serif`;
+        g.textAlign = "center"; g.textBaseline = "middle"; lines.forEach((l, i) => g.fillText(l, 0, -130 + (i - (lines.length - 1) / 2) * fs * 1.05)); g.restore(); break; }
       case "flower": inkLine(g, [[0, 0], [0.01, 0.2]], 0.008, "#4a7a3a"); g.translate(0.01, 0.22); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.26) * 0.03, Math.sin(i * 1.26) * 0.03, 0.025, 0, TAU); ink("#f4e05a"); } g.beginPath(); g.arc(0, 0, 0.02, 0, TAU); ink("#c8642a"); break;
     }
     g.restore();

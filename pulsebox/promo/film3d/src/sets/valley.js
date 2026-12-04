@@ -425,6 +425,7 @@ export async function createValley(renderer) {
     sun: await hdri(renderer, scene, "kloofendal_48d_partly_cloudy_puresky_4k.hdr"),
     storm: await hdri(renderer, scene, "kloofendal_overcast_puresky_2k.hdr"),
     gold: await hdri(renderer, scene, "qwantani_late_afternoon_puresky_2k.hdr"),
+    night: await hdri(renderer, scene, "qwantani_night_puresky_2k.hdr"),
   };
   const M = materials(); M.stoneLight = new THREE.MeshStandardMaterial({ color: 0xbab6ae, roughness: 0.92, normalMap: new THREE.TextureLoader().load("./assets/tex/concrete_wall_008/nor_gl.jpg"), normalScale: new THREE.Vector2(0.4, 0.4) });   // smooth grey headstones
   // light: the sun (shadows follow the action) and a sky fill
@@ -530,7 +531,10 @@ export async function createValley(renderer) {
     } else if (m === "storm" || m === "flash") {
       setSky("storm", rot, { env: o.env ?? 0.42, bg: o.bg ?? 0.32 }); sun.intensity = o.sunI ?? 0.25; sun.color.set(0xc8d0dc); hemi.intensity = 0.55; hemi.color.set(0x9aa8b8); scene.fog.color.set(0x56606a); scene.fog.density = o.fog ?? 0.0032;
     }
-    if (m !== "storm" && m !== "flash") hemi.color.set(0xcfe0ff);
+    if (m === "night") {   // moonlight: a cool, dim key from high in the south-east, a deep blue fill
+      setSky("night", rot, { env: o.env ?? 0.35, bg: o.bg ?? 0.55 }); sun.intensity = o.sunI ?? 0.55; sun.color.set(0x9ab0e0); hemi.intensity = 0.14; hemi.color.set(0x5a6a9a); hemi.groundColor.set(0x1a1a24); scene.fog.color.set(0x0c1424); scene.fog.density = o.fog ?? 0.0022;
+    } else hemi.groundColor.set(0x8a7a5a);
+    if (m !== "storm" && m !== "flash" && m !== "night") hemi.color.set(0xcfe0ff);
     T.U.wet.value = o.wet ?? (m === "storm" || m === "flash" ? 1 : m === "green" ? 0.25 : 0);
     T.U.green.value = o.green ?? (m === "green" ? 1 : 0);
     T.U.water.value = o.water ?? (m === "green" ? 1 : 0);
@@ -546,6 +550,6 @@ export async function createValley(renderer) {
   }
   setMood("sun"); focus(0, 0);
   const set = { scene, camera, exposure: 1, bloom: { strength: 0.25, radius: 0.4, threshold: 0.9 }, post: {} };
-  return { ...set, set, sun, hemi, flash, setMood, focus, sunDir, heightAt, rain, dust, drawDays: setDays, shops, props, mill, farm, stage: stg, well: wl, juneStone, river, terrain: T, M, sites: SITES, town, grass,
+  return { ...set, set, daysBoard: board, sun, hemi, flash, setMood, focus, sunDir, heightAt, rain, dust, drawDays: setDays, shops, props, mill, farm, stage: stg, well: wl, juneStone, river, terrain: T, M, sites: SITES, town, grass,
     get mood() { return mood; }, signTex, mesh, box, std };
 }

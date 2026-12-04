@@ -1,0 +1,276 @@
+{
+ "title": "ONE COMPUTER",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Dry Creek has exactly one computer.",
+   "shot": "hook",
+   "cap": "Dry Creek has exactly *one computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.086
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And there's a line around the block to use it.",
+   "shot": "line",
+   "cap": "And there's a *line around the block* to use it.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.056
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "It showed up at the library on a Monday, and nobody knew what to do with it.",
+   "shot": "arrive",
+   "cap": "It showed up at the *library* on a Monday, and *nobody* knew what to do with it.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.52
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Then Pip found Pulsebox. Tons of free games, right there on the screen.",
+   "shot": "found",
+   "cap": "Then Pip found *Pulsebox.* Tons of *free games,* right there on the screen.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.219
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "By Tuesday, the sheriff was racing cars instead of chasing them.",
+   "shot": "sheriff",
+   "cap": "By Tuesday, the sheriff was *racing cars* instead of *chasing them.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.158
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "By Wednesday, the baker forgot the bread in the oven.",
+   "shot": "baker",
+   "cap": "By Wednesday, the baker forgot the *bread* in the *oven.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.993
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "The mayor said games were a waste of time. Then he played until two in the morning.",
+   "shot": "mayor",
+   "cap": "The mayor said games were a *waste of time.* Then he played until *two in the morning.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.595
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "And the line got longer every single day.",
+   "shot": "line2",
+   "cap": "And the line got *longer* every single day.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.171
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "So the town held a meeting. Unplug the computer.",
+   "shot": "meeting",
+   "cap": "So the town held a *meeting.* *Unplug* the computer.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.777
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Everybody voted yes. Even the mayor, who was still holding the mouse.",
+   "shot": "vote",
+   "cap": "Everybody voted *yes.* Even the mayor, who was *still holding the mouse.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.805
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "But Pip had an idea.",
+   "shot": "idea",
+   "cap": "But Pip had an *idea.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.45
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "At the town fair, she hooked the computer up to a giant screen.",
+   "shot": "screen",
+   "cap": "At the town fair, she hooked the computer up to a *giant screen.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.739
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "One game. Everybody plays. The winner decides what happens to the computer.",
+   "shot": "rules",
+   "cap": "*One game.* *Everybody* plays. The *winner* decides what happens to the computer.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.86
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "The sheriff went out first. Then the baker. Then the mayor.",
+   "shot": "out",
+   "cap": "The sheriff went out *first.* Then the *baker.* Then the *mayor.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.401
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "In the end, it was just Pip, and old Walt.",
+   "shot": "final",
+   "cap": "In the end, it was just *Pip,* and *old Walt.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.772
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Walt had never touched a computer in his life.",
+   "shot": "never",
+   "cap": "Walt had *never* touched a computer in his life.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.869
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "And he won.",
+   "shot": "won",
+   "cap": "And he *won.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.087
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "And Walt said, the computer stays.",
+   "shot": "stays",
+   "cap": "And Walt said, the computer *stays.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.241
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "The next week, the town bought ten more.",
+   "shot": "ten",
+   "cap": "The next week, the town bought *ten more.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.67
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Now Dry Creek has eleven computers. And there's still a line.",
+   "shot": "still",
+   "cap": "Now Dry Creek has *eleven* computers. And there's *still a line.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.008
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Which game would you wait in line for? Comment below.",
+   "shot": "ask",
+   "cap": "Which game would *you* wait in line for? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.077
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}
