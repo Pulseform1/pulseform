@@ -26,6 +26,11 @@ export const PEOPLE = {
   gus: { h: 1.86, headR: 0.3, sw: 0.27, ww: 0.33, hw: 0.27, belly: 0.13, skin: "#eab48e", hair: "sides", hairC: "#c9c4c0", shirt: "#f4f1ea", pants: "#3a3a48", shoes: "#2a2224", apron: "#ffffff", hat: "paper", mustache: "#d9d4d0", brows: "bushy", cheeks: true, sleeves: "rolled", nose: "big" },
   mayor: { h: 1.48, headR: 0.29, sw: 0.22, ww: 0.27, hw: 0.24, belly: 0.1, skin: "#f1c39d", hair: "short", hairC: "#5a3a2a", shirt: "#6b3fa0", pants: "#3a2a5a", shoes: "#1e1a24", hat: "top", sash: "MAYOR", glasses: true, bowtie: "#ffd23d", sleeves: "long", jacket: true },
   sheriff: { h: 1.84, headR: 0.28, sw: 0.23, ww: 0.19, hw: 0.19, belly: 0, skin: "#d8a27c", hair: "short", hairC: "#3a2a1e", shirt: "#c9a46a", pants: "#6a4a2e", shoes: "#4a2e1e", hat: "cowboy", star: true, sleeves: "long", jaw: true, brows: "thick", stubble: true },
+  nico: { h: 1.3, headR: 0.26, sw: 0.18, ww: 0.16, hw: 0.17, belly: 0, skin: "#f1c39d", hair: "spiky", hairC: "#4a2e1e", shirt: "#e0443a", hoodie: true, pants: "#35507a", shoes: "#f4f0e8", freckles: true, cheeks: true, sleeves: "long", watch: "#ffcc22", watchCrack: true },
+  oldnico: { h: 1.66, headR: 0.27, sw: 0.21, ww: 0.2, hw: 0.2, belly: 0.03, skin: "#ecbf9a", hair: "spiky", hairC: "#e8e6e2", shirt: "#c8483c", hoodie: true, pants: "#5a5a68", shoes: "#6a4a3a", freckles: true, sleeves: "long", watch: "#ffcc22", watchCrack: true, glasses: true, brows: "bushy", mustache: null },
+  girl: { h: 1.0, headR: 0.24, sw: 0.15, ww: 0.14, hw: 0.15, belly: 0, skin: "#c98e64", hair: "puffs", hairC: "#2a1e1a", shirt: "#9a5ae8", pants: "#f2a0c0", shoes: "#e83a4a", cheeks: true, lashes: true, sleeves: "short", backpack: "#3ac6c6" },
+  bully: { h: 1.52, headR: 0.27, sw: 0.25, ww: 0.24, hw: 0.22, belly: 0.04, skin: "#f6c9a4", hair: "short", hairC: "#c9a24a", shirt: "#4a5a6a", pants: "#2e3a4a", shoes: "#2a2224", sleeves: "short", brows: "thick", jaw: true, hat: "cap", hatC: "#2a8a4a" },
+  teacher: { h: 1.7, headR: 0.27, sw: 0.2, ww: 0.17, hw: 0.21, belly: 0, skin: "#8e5a3c", hair: "bun", hairC: "#1a1a2a", shirt: "#3a8a7a", pants: "#3a3a48", shoes: "#3a2a24", lashes: true, glasses: true, sleeves: "long", lips: true, cheeks: true },
   mom: { h: 1.66, headR: 0.27, sw: 0.19, ww: 0.16, hw: 0.2, belly: 0, skin: "#f6c9a4", hair: "bob", hairC: "#e4562b", shirt: "#f2a33a", pants: "#3a4a6a", shoes: "#6a3a2a", lashes: true, cheeks: true, sleeves: "long", lips: true },
 };
 // townsfolk for crowds: mix and match
@@ -200,6 +205,11 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
       curve(g, a, c, h, armW, S.skin);
       const [q0, m] = partQuad(a, c, h, sleeve); curve(g, a, q0, m, armW + 0.012, S.jacket ? S.shirt : S.raincoat || S.shirt, 0);
       if (S.sleeves === "rolled") { g.save(); g.lineCap = "round"; g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.moveTo(m[0] - 0.035, m[1] - 0.005); g.lineTo(m[0] + 0.035, m[1] + 0.005); g.stroke(); g.restore(); }
+      // a wristwatch on the left wrist (S.watch = strap colour; S.watchCrack draws the crack)
+      if (S.watch && A.which === 1) { const [, wq] = partQuad(a, c, h, 0.86), wa = Math.atan2(h[1] - e[1], h[0] - e[0]);
+        g.save(); g.translate(wq[0], wq[1]); g.rotate(wa); g.fillStyle = S.watch; g.strokeStyle = INK; g.lineWidth = 0.01; g.beginPath(); g.roundRect(-0.022, -armW * 0.62, 0.044, armW * 1.24, 0.012); g.fill(); g.stroke();
+        if (!back) { ell(g, 0, 0, 0.03, 0.03, "#f4f6f8", 0.01); if (S.watchCrack) { g.strokeStyle = INK; g.lineWidth = 0.005; g.beginPath(); g.moveTo(-0.022, 0.014); g.lineTo(0.004, -0.004); g.lineTo(0.02, -0.018); g.stroke(); } }
+        g.restore(); }
       // mitten hand with a thumb
       const ang = Math.atan2(h[1] - e[1], h[0] - e[0]);
       ell(g, h[0], h[1], 0.058, 0.052, S.skin, 0.016, ang);
@@ -234,6 +244,8 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
       g.quadraticCurveTo(0, yb - 0.035, -hw * 0.95, yb); g.closePath();
     };
     const top = S.raincoat || S.shirt;
+    if (S.backpack && !back) { g.fillStyle = shade(S.backpack, 0.8); g.beginPath(); g.roundRect(-ww * 1.05, lerp(yb, yt, 0.25), ww * 2.1, (yt - yb) * 0.7, 0.05); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.014; g.stroke(); }
+    if (S.hoodie && !back) { g.fillStyle = shade(top, 0.78); g.beginPath(); g.ellipse(shX, yt + 0.035, sw * 0.82, 0.085, 0, 0, TAU); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.014; g.stroke(); }
     path(); g.fillStyle = top; g.fill();
     g.save(); path(); g.clip();
     const cx = sn * ww * 0.55 * (back ? -1 : 1) + xm;   // the front centre line
@@ -251,6 +263,11 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
     if (S.sash && !back) { g.save(); g.translate(cx, lerp(yb, yt, 0.55)); g.rotate(-0.75); g.fillStyle = "#e83a4a"; g.fillRect(-0.4, -0.04, 0.8, 0.08); g.restore(); }
     if (S.star && !back) { const sx = cx + sn * 0.0 - 0.07 * cs, sy = lerp(yb, yt, 0.7); g.fillStyle = "#ffd23d"; g.beginPath(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.018 : 0.042, a = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(sx + Math.cos(a) * r, sy - Math.sin(a) * r); } g.closePath(); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.008; g.stroke(); }
     if (S.buttons && !back) for (let k = 0; k < 3; k++) ell(g, cx, lerp(yb + 0.1, yt - 0.06, k / 2), 0.012, 0.012, INK, 0);
+    if (S.hoodie && !back) { const pw = ww * 1.1 * (0.7 + 0.3 * cs), py = lerp(yb, yt, 0.12); g.fillStyle = shade(top, 0.88); g.beginPath(); g.moveTo(cx - pw / 2, py); g.lineTo(cx + pw / 2, py); g.lineTo(cx + pw * 0.38, py + (yt - yb) * 0.32); g.lineTo(cx - pw * 0.38, py + (yt - yb) * 0.32); g.closePath(); g.fill(); g.strokeStyle = shade(top, 0.6); g.lineWidth = 0.01; g.stroke();
+      g.strokeStyle = "#f4f0e8"; g.lineWidth = 0.012; for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(cx + s2 * 0.035, yt - 0.01); g.lineTo(cx + s2 * 0.04, yt - 0.13); g.stroke(); ell(g, cx + s2 * 0.04, yt - 0.135, 0.008, 0.008, "#f4f0e8", 0); } }
+    if (S.hoodie && back) { g.fillStyle = shade(top, 0.82); g.beginPath(); g.moveTo(-sw * 0.55 + shX, yt + 0.02); g.quadraticCurveTo(shX, yt + 0.08, sw * 0.55 + shX, yt + 0.02); g.quadraticCurveTo(sw * 0.3 + shX, yt - 0.2, shX, yt - 0.24); g.quadraticCurveTo(-sw * 0.3 + shX, yt - 0.2, -sw * 0.55 + shX, yt + 0.02); g.fill(); g.strokeStyle = shade(top, 0.55); g.lineWidth = 0.012; g.stroke(); }
+    if (S.backpack && back) { g.fillStyle = S.backpack; g.beginPath(); g.roundRect(cx - ww * 0.75, lerp(yb, yt, 0.12), ww * 1.5, (yt - yb) * 0.78, 0.06); g.fill(); g.strokeStyle = INK; g.lineWidth = 0.014; g.stroke(); g.fillStyle = shade(S.backpack, 0.82); g.beginPath(); g.roundRect(cx - ww * 0.5, lerp(yb, yt, 0.18), ww, (yt - yb) * 0.3, 0.04); g.fill(); g.stroke(); }
+    if (S.backpack && !back) { g.strokeStyle = shade(S.backpack, 0.75); g.lineWidth = 0.03; for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(cx + s2 * sw * 0.55, yt); g.lineTo(cx + s2 * sw * 0.62, lerp(yb, yt, 0.35)); g.stroke(); } }
     // a soft shadow down the side away from the light, and a highlight
     const gr = g.createLinearGradient(-0.4, 0, 0.4, 0); gr.addColorStop(0, "rgba(255,255,255,0.10)"); gr.addColorStop(0.55, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(40,20,60,0.22)");
     g.fillStyle = gr; g.fillRect(-1, yb - 0.2, 2, 2); g.restore();
@@ -416,6 +433,12 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
     if (prop === "cable") { g.strokeStyle = "#1a1a1a"; g.lineWidth = 0.03; g.beginPath(); g.moveTo(h[0], h[1]); g.quadraticCurveTo(h[0] + 0.3, h[1] - 0.6, h[0] + 0.9, h[1] - 0.9); g.stroke(); ell(g, h[0], h[1] + 0.03, 0.025, 0.04, "#e83a4a", 0.01); return; }
     if (prop === "box") { g.fillStyle = "#c8a070"; g.strokeStyle = INK; g.lineWidth = 0.014; g.beginPath(); g.roundRect(h[0] - 0.2, h[1] - 0.05, 0.4, 0.28, 0.02); g.fill(); g.stroke(); g.fillStyle = "#e8d8b0"; g.fillRect(h[0] - 0.03, h[1] - 0.05, 0.06, 0.28); return; }
     if (prop === "backpack") return;
+    if (prop === "cane") { g.strokeStyle = INK; g.lineWidth = 0.034; g.lineCap = "round"; g.beginPath(); g.moveTo(h[0] + 0.02, h[1]); g.lineTo(h[0] + 0.05, 0.0); g.stroke(); g.strokeStyle = "#7a4a2a"; g.lineWidth = 0.02; g.stroke();
+      g.beginPath(); g.arc(h[0] - 0.02, h[1] + 0.01, 0.045, -0.2, Math.PI * 1.05, true); g.strokeStyle = INK; g.lineWidth = 0.034; g.stroke(); g.strokeStyle = "#7a4a2a"; g.lineWidth = 0.02; g.stroke(); return; }
+    if (prop === "note") { g.save(); g.translate(h[0], h[1] + 0.04); g.rotate(ang * 0.2 - 0.15); g.fillStyle = "#ffe066"; g.strokeStyle = INK; g.lineWidth = 0.008; g.fillRect(-0.06, -0.04, 0.12, 0.12); g.strokeRect(-0.06, -0.04, 0.12, 0.12);
+      g.strokeStyle = "rgba(40,40,90,0.7)"; g.lineWidth = 0.006; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(-0.04, 0.05 - k * 0.03); g.lineTo(0.035 - (k === 2 ? 0.03 : 0), 0.05 - k * 0.03); g.stroke(); } g.restore(); return; }
+    if (prop === "tophat") { g.save(); g.translate(h[0], h[1] + 0.05); g.fillStyle = "#1e1a24"; g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.ellipse(0, 0, 0.17, 0.03, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-0.1, 0, 0.2, 0.18, 0.01); g.fill(); g.stroke(); g.fillStyle = "#e83a4a"; g.fillRect(-0.1, 0.015, 0.2, 0.03); g.restore(); return; }
+    if (prop === "ball") { ell(g, h[0], h[1] + 0.06, 0.09, 0.09, "#e8423a", 0.012); g.strokeStyle = "#fff"; g.lineWidth = 0.012; g.beginPath(); g.arc(h[0], h[1] + 0.06, 0.06, 0.4, 2.2); g.stroke(); return; }
   }
 
   // ---------------------------------------------------------------- the dog
@@ -423,8 +446,9 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
     const t = p.t, s = p.dir >= 0 ? 1 : -1, amt = p.amt ?? 0, ph = (p.walk ?? 0) * TAU, sit = p.sit ?? 0;
     g.save(); g.scale(s, 1);
     if (p.beg) { g.translate(-0.2, 0.04); g.rotate(p.beg * 0.95); g.translate(0.2, -0.04); }
+    if (p.leap) { g.translate(0, p.leap * 0.55); g.rotate(p.leap * 0.32); }
     const c = S.coat, dk = shade(c, 0.78), bodyY = lerp(0.36, 0.3, sit) + Math.abs(Math.sin(ph)) * 0.02 * amt + (p.jump || 0);
-    const leg = (x, i, front) => { const q = ph + i * Math.PI, sw = Math.sin(q) * 0.45 * amt; const top = [x, bodyY - 0.02], len = front ? 0.3 : lerp(0.3, 0.12, sit);
+    const leg = (x, i, front) => { const q = ph + i * Math.PI, sw = p.leap ? (front ? 0.9 : -0.9) * p.leap : Math.sin(q) * 0.45 * amt; const top = [x, bodyY - 0.02], len = front ? 0.3 : lerp(0.3, 0.12, sit);
       const foot = [x + Math.sin(sw) * len, Math.max(0.03, bodyY - Math.cos(sw) * len - (p.jump || 0)) - (p.jump || 0) * 0]; curve(g, top, [(top[0] + foot[0]) / 2 + 0.02, (top[1] + foot[1]) / 2], foot, 0.07, i ? dk : c); ell(g, foot[0] + 0.02, foot[1], 0.045, 0.028, i ? dk : c, 0.014); };
     leg(-0.22, 1, false); leg(0.2, 0, true);
     // tail
@@ -449,6 +473,7 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
     // ears flop
     const flop = Math.sin(t * 5) * 0.08 * (amt + 0.3) + (ex === "sad" ? 0.5 : 0);
     g.fillStyle = dk; g.strokeStyle = INK; g.lineWidth = 0.014; g.beginPath(); g.ellipse(-0.08, 0.02, 0.06, 0.14, 0.4 + flop, 0, TAU); g.fill(); g.stroke();
+    if (p.tophat) { g.save(); g.translate(-0.01, 0.13); g.rotate(0.12); g.fillStyle = "#1e1a24"; g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.ellipse(0, 0, 0.15, 0.028, 0, 0, TAU); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-0.09, 0, 0.18, 0.17, 0.01); g.fill(); g.stroke(); g.fillStyle = "#e83a4a"; g.fillRect(-0.09, 0.012, 0.18, 0.028); g.restore(); }
     if (p.sunglasses) { g.fillStyle = "#111"; g.beginPath(); g.roundRect(0.0, 0.01, 0.13, 0.06, 0.02); g.fill(); g.strokeStyle = "#111"; g.lineWidth = 0.012; g.beginPath(); g.moveTo(0, 0.04); g.lineTo(-0.1, 0.06); g.stroke(); }
     g.restore();
     g.restore();

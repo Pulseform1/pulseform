@@ -21,7 +21,7 @@ const W = 1080, H = 1920, FPS = 30;
 async function boot() {
   // seeded randomness: every page load builds exactly the same world, so a render can resume part-way
   { let s = 20241123; Math.random = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646; }
-  await Promise.all(["900 40px Inter", "700 40px 'Chakra Petch'", "400 40px 'Luckiest Guy'", "600 40px Inter", "400 40px Creepster", "900 40px Nunito", "800 40px Nunito"].map((f) => document.fonts.load(f)));
+  await Promise.all(["900 40px Inter", "700 40px 'Chakra Petch'", "400 40px 'Luckiest Guy'", "600 40px Inter", "400 40px Creepster", "900 40px Nunito", "800 40px Nunito", "400 40px 'Permanent Marker'"].map((f) => document.fonts.load(f)));
   const base = `./films/${FILM}`, script = await (await fetch(`${base}/script.json`)).json();
   const { makeShots } = await SHOTS[`./films/${FILM}/shots.js`](), { score } = await SCORES[`./films/${FILM}/score.js`]();
   const RATE = script.rates || {};   // some voices play slowed down (and so take longer)
@@ -66,13 +66,18 @@ async function boot() {
   { const render = bokeh.render.bind(bokeh), cache = new Map(); bokeh.render = (...a) => { hideFx(bokeh.scene, cache); try { render(...a); } finally { showFx(bokeh.scene, cache); } }; }
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 }, cctv: { value: 0 }, ir: { value: 0 }, water: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 }, cctv: { value: 0 }, ir: { value: 0 }, water: { value: 0 },
+      freeze: { value: 0 }, wave: { value: -1 }, waveMode: { value: 1 }, waveC: { value: new THREE.Vector2(0.5, 0.5) }, tMask: { value: null }, useMask: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float time, grain, ca, warm, cctv, ir, water; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D tDiffuse, tMask; uniform float time, grain, ca, warm, cctv, ir, water, freeze, wave, waveMode, useMask; uniform vec2 waveC; varying vec2 vUv;
       float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 d = vUv - 0.5; float r2 = dot(d, d); vec2 o = d * r2 * ca * 0.02;
         vec2 uv = vUv; if (cctv > 0.0) uv = 0.5 + d * (1.0 - cctv * 0.22 * r2);   // a security camera's wide lens
+        // time stopping: a ripple runs out from waveC; inside it the world goes still and grey (waveMode 1) or comes back (-1)
+        float fz = freeze, ring = 0.0;
+        if (wave >= 0.0) { vec2 wd = (vUv - waveC) * vec2(1.0, 1.7778); float wr = length(wd); ring = exp(-pow((wr - wave) / 0.035, 2.0));
+          uv += normalize(wd + 1e-5) * ring * 0.012 * vec2(1.0, 0.5625); float inside = smoothstep(wave + 0.02, wave - 0.02, wr); fz *= waveMode > 0.0 ? inside : 1.0 - inside; }
         vec3 c = vec3(texture2D(tDiffuse, uv + o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - o).b);
         float l = dot(c, vec3(0.299, 0.587, 0.114));
         c = mix(c, c * mix(vec3(0.94, 1.0, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.15, 0.75, l)), warm);   // cool shadows, warm highlights
@@ -96,9 +101,30 @@ async function boot() {
           m *= 1.0 - 0.55 * smoothstep(0.25, 0.75, length((vUv - 0.5) * vec2(1.0, 0.75)));
           c = mix(c, m, ir);
         }
+        if (fz > 0.0 || ring > 0.0) {   // the still world: colour drains to a cold grey, except whoever can still move (tMask)
+          float m = useMask > 0.5 ? texture2D(tMask, vUv).r : 0.0, k = fz * (1.0 - m);
+          float gl = dot(c, vec3(0.299, 0.587, 0.114)); vec3 still = vec3(gl) * vec3(0.84, 0.93, 1.1); still = (still - 0.5) * 1.08 + 0.5;
+          c = mix(c, still, 0.86 * k); c *= 1.0 - 0.18 * k * smoothstep(0.2, 0.75, length(d * vec2(1.0, 0.6)));
+          c += vec3(0.55, 0.8, 1.0) * ring * 0.35 * (1.0 - m);
+        }
         gl_FragColor = vec4(c, 1.0);
       }`,
   }); grade.enabled = false; composer.addPass(grade);
+  // the mask of whoever is still moving while time is stopped (r.keep: their cards): white where they are, black elsewhere,
+  // and hidden behind anything in front of them. Everything is drawn black (cut-out cards keep their cut-out shape), then
+  // the kept cards white, depth-tested against that.
+  const maskRT = new THREE.WebGLRenderTarget(W / 2, H / 2, { depthBuffer: true }), blackM = new THREE.MeshBasicMaterial({ color: 0x000000 }), mats = new Map(), cut = new Map();
+  const cutM = (m, color) => { const key = m.uuid + color; if (!cut.has(key)) cut.set(key, new THREE.MeshBasicMaterial({ color, map: m.map, alphaTest: Math.max(0.3, m.alphaTest), side: m.side })); return cut.get(key); };
+  function renderMask(scene, camera, keep) {
+    const kept = new Set(); keep.forEach((o) => o.traverse((x) => kept.add(x)));
+    const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null;
+    scene.traverse((o) => { if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return; mats.set(o, [o.material, o.visible]);
+      if (o.isPoints || o.isLine || o.isSprite || (o.material && o.material.transparent && !o.material.map)) { o.visible = false; return; }
+      const m = Array.isArray(o.material) ? o.material[0] : o.material; o.material = kept.has(o) ? cutM(m, 0xffffff) : m && m.map && m.alphaTest > 0 ? cutM(m, 0x000000) : blackM; });
+    const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(maskRT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(scene, camera);
+    renderer.setRenderTarget(null); renderer.toneMapping = tm;
+    mats.forEach(([m, v], o) => { o.material = m; o.visible = v; }); mats.clear(); scene.background = bg; scene.fog = fog;
+  }
   const route = await makeShots(renderer, tl);   // a film may load models first (async)
 
   function frame(time) {
@@ -114,7 +140,9 @@ async function boot() {
       const key = `${post.ao.radius ?? 0.5}|${post.ao.scale ?? 1}`; if (gtao._key !== key) { gtao._key = key; gtao.updateGtaoMaterial({ radius: post.ao.radius ?? 0.5, distanceExponent: 1.5, thickness: post.ao.thickness ?? 1, scale: post.ao.scale ?? 1, samples: 16 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 }); }
     }
     bokeh.enabled = !!post.dof; if (bokeh.enabled) { bokeh.scene = r.set.scene; bokeh.camera = r.set.camera; const u = bokeh.uniforms; u.focus.value = post.dof.focus; u.aperture.value = post.dof.aperture ?? 0.002; u.maxblur.value = post.dof.maxblur ?? 0.008; }
-    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; u.cctv.value = post.grade.cctv ?? 0; u.ir.value = post.grade.ir ?? 0; u.water.value = post.grade.water ?? 0; }
+    grade.enabled = !!post.grade; if (grade.enabled) { const u = grade.uniforms; u.time.value = time; u.grain.value = post.grade.grain ?? 0.04; u.ca.value = post.grade.ca ?? 0; u.warm.value = post.grade.warm ?? 0; u.cctv.value = post.grade.cctv ?? 0; u.ir.value = post.grade.ir ?? 0; u.water.value = post.grade.water ?? 0;
+      u.freeze.value = post.grade.freeze ?? 0; u.wave.value = post.grade.wave ?? -1; u.waveMode.value = post.grade.waveMode ?? 1; u.waveC.value.set(...(post.grade.waveC || [0.5, 0.5]));
+      u.useMask.value = 0; if ((u.freeze.value > 0 || u.wave.value >= 0) && r.keep && r.keep.length) { renderMask(r.set.scene, r.set.camera, r.keep); u.tMask.value = maskRT.texture; u.useMask.value = 1; } }
     composer.render();
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (r.fx?.chroma) {   // a glitchy colour split

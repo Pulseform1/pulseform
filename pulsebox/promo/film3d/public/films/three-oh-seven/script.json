@@ -1,0 +1,363 @@
+{
+ "title": "3:07",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Every day at three-oh-seven, the whole world stops for one minute.",
+   "shot": "hook",
+   "cap": "Every day at *3:07,* the whole world *stops* for one minute.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.617
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And Nico is the only one who can move.",
+   "shot": "hook",
+   "cap": "And *Nico* is the only one who can *move.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.557
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "It started the day his watch cracked. It's been stuck on three-oh-seven ever since.",
+   "shot": "crack",
+   "cap": "It started the day his watch *cracked.* It's been stuck on *3:07* ever since.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.974
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Birds stuck in the sky. Rain hanging in the air.",
+   "shot": "still",
+   "cap": "*Birds* stuck in the sky. *Rain* hanging in the air.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.892
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Sixty seconds that belonged only to him.",
+   "shot": "alone",
+   "cap": "*Sixty* *seconds* that belonged only to *him.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.358
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "So he tied the bully's shoelaces together.",
+   "shot": "laces",
+   "cap": "So he tied the bully's *shoelaces* *together.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.275
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "He put the mayor's hat on a dog.",
+   "shot": "hat",
+   "cap": "He put the mayor's hat on a *dog.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.151
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "And nobody ever noticed.",
+   "shot": "never",
+   "cap": "And *nobody* ever *noticed.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.572
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then one day, at three-oh-seven, there was a note on his desk.",
+   "shot": "note",
+   "cap": "Then one day, at *3:07,* there was a *note* on his desk.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.44
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "It said, I see you, Nico.",
+   "shot": "noteclose",
+   "cap": "It said, *\"I* *see* *you,* *Nico.\"*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.921
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "But nobody else could move. So who wrote it?",
+   "shot": "who",
+   "cap": "But *nobody* else could move. So *who* *wrote* *it?*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "The next day, there was another one.",
+   "shot": "note2",
+   "cap": "The next day, there was *another* *one.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Tomorrow. Three-oh-seven. The crosswalk.",
+   "shot": "note2close",
+   "cap": "*Tomorrow.* *3:07.* The *crosswalk.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "So the second the world stopped, Nico ran.",
+   "shot": "run",
+   "cap": "So the second the world stopped, Nico *ran.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "A little girl, frozen in the middle of the road.",
+   "shot": "girl",
+   "cap": "A little *girl,* frozen in the middle of the *road.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "And a truck, frozen two feet away.",
+   "shot": "truck",
+   "cap": "And a *truck,* frozen *two* *feet* *away.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Nico had forty seconds left.",
+   "shot": "timer",
+   "cap": "Nico had *forty* *seconds* left.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "He dragged her back, one step at a time.",
+   "shot": "pull",
+   "cap": "He dragged her back, *one* *step* at a time.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Then, across the street, something else moved.",
+   "shot": "moved",
+   "cap": "Then, across the street, something else *moved.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "An old man. Watching him. Smiling.",
+   "shot": "oldman",
+   "cap": "An *old* *man.* Watching him. *Smiling.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "He waved, and on his wrist was a yellow watch.",
+   "shot": "wave",
+   "cap": "He waved, and on his wrist was a *yellow* *watch.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Cracked glass. Stuck on three-oh-seven.",
+   "shot": "watch2",
+   "cap": "*Cracked* *glass.* Stuck on *3:07.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "Then the minute ended.",
+   "shot": "restart",
+   "cap": "Then the minute *ended.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "The girl was safe. And the old man was gone.",
+   "shot": "safe",
+   "cap": "The girl was *safe.* And the old man was *gone.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s23",
+   "who": "N",
+   "text": "That's when Nico knew who wrote the notes.",
+   "shot": "knew",
+   "cap": "That's when Nico knew who wrote the *notes.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s24",
+   "who": "N",
+   "text": "It was him. Sixty years from now.",
+   "shot": "himself",
+   "cap": "It was *him.* *Sixty* *years* from now.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s25",
+   "who": "N",
+   "text": "That night, he found one more note in his pocket.",
+   "shot": "pocket",
+   "cap": "That night, he found *one* *more* *note* in his pocket.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "s26",
+   "who": "N",
+   "text": "Don't waste the minute. Someone always needs it.",
+   "shot": "lastnote",
+   "cap": "*\"Don't* *waste* *the* *minute.* Someone *always* *needs* *it.\"*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "What would you do with one frozen minute? Comment below.",
+   "shot": "ask",
+   "cap": "What would *you* do with one *frozen* *minute?* *Comment* *below.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "What would you do?",
+   "dur": 2.5
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.5
+  }
+ ]
+}
