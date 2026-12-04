@@ -1,0 +1,22 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.26,
+  "sim": 0.925,
+  "pesq": 4.04,
+  "heard": "every night at midnight someone plays games on the library computer"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.25,
+  "sim": 0.861,
+  "pesq": 4.22,
+  "heard": "and the library is locked"
+ }
+}
