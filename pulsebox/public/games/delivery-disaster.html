@@ -322,6 +322,23 @@ body.touch #combo { bottom: calc(300px + var(--safe-b)); }
 #hWanted i { font-style: normal; color: rgba(255,255,255,.25); }
 @keyframes wantedPulse { from { box-shadow: 0 0 0 3px #ff2a3a, 0 4px 0 rgba(29,35,71,.25); } to { box-shadow: 0 0 0 3px #2a6bff, 0 4px 0 rgba(29,35,71,.25); } }
 body.wanted #toasts { top: calc(112px + var(--safe-t)); }
+/* weapons: crosshair, weapon readout, touch fire buttons */
+#xhair { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; transition: transform .06s; }
+#xhair i { position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgba(29,35,71,.75); border-radius: 2px; }
+#xhair i:nth-child(1) { left: 14px; top: 0; width: 2px; height: 9px; }
+#xhair i:nth-child(2) { left: 14px; bottom: 0; width: 2px; height: 9px; }
+#xhair i:nth-child(3) { top: 14px; left: 0; width: 9px; height: 2px; }
+#xhair i:nth-child(4) { top: 14px; right: 0; width: 9px; height: 2px; }
+#xhair.kick { transform: scale(1.45); }
+#hWeap { position: absolute; right: calc(18px + var(--safe-r)); bottom: calc(18px + var(--safe-b)); background: rgba(255,255,255,.92); border-radius: 16px; padding: 8px 14px; display: flex; flex-direction: column; align-items: flex-end; box-shadow: 0 3px 0 rgba(29,35,71,.2); font-size: 14px; line-height: 1.25; }
+#hWeap b { font-size: 15px; }
+#hWeap span { font-size: 20px; font-weight: 700; color: var(--orange); }
+#hWeap small { font-size: 11px; opacity: .6; }
+body.touch #hWeap { right: auto; left: calc(16px + var(--safe-l, 0px)); bottom: auto; top: calc(120px + var(--safe-t)); }
+#tFire { right: 0; bottom: 168px; background: rgba(224,70,78,.95); color: #fff; font-size: 14px; }
+#tPunch { right: 80px; bottom: 150px; font-size: 20px; }
+#tGun { right: 170px; bottom: 14px; }
+body:not(.armed) #tFire, body:not(.armed) #tGun { display: none; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -343,6 +360,8 @@ body.wanted #toasts { top: calc(112px + var(--safe-t)); }
   <div id="hFps" hidden></div>
   <div id="speedLines"></div>
   <div id="combo" hidden></div>
+  <div id="xhair" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="hWeap" hidden></div>
   <button class="hbtn" id="hPause" aria-label="Pause">II</button>
   <button class="hbtn maplbl" id="hMapBtn" aria-label="Open the town map">🗺 MAP <kbd>M</kbd></button>
 </div>
@@ -354,6 +373,9 @@ body.wanted #toasts { top: calc(112px + var(--safe-t)); }
     <button id="tSprint" class="tb" data-k="ShiftLeft">RUN</button>
     <button id="tUse" class="tb" data-k="KeyE">E</button>
     <button id="tGrab" class="tb" data-k="KeyF">F</button>
+    <button id="tFire" class="tb" data-k="Mouse0">FIRE</button>
+    <button id="tPunch" class="tb small" data-k="Mouse2">👊</button>
+    <button id="tGun" class="tb small" data-k="KeyQ">GUN</button>
     <button id="tReset" class="tb small" data-k="KeyR">R</button>
     <button id="tMap" class="tb small" data-k="KeyM">MAP</button>
     <button id="tHorn" class="tb small" data-k="KeyH">HONK</button>
@@ -541,6 +563,9 @@ const ACHIEVEMENTS = [
   { id: 'baller', name: 'Big Spender', desc: 'Buy a luxury sports car.', icon: '🏎' },
   { id: 'escape', name: 'Clean Getaway', desc: 'Lose a police chase.', icon: '😎' },
   { id: 'busted', name: 'Busted', desc: 'Get caught by the police.', icon: '🚔' },
+  { id: 'armed', name: 'Armed Delivery', desc: 'Buy a gun at Ka-Blam Arms.', icon: '🔫' },
+  { id: 'arsenal', name: 'The Whole Arsenal', desc: 'Own all 20 guns.', icon: '🎖' },
+  { id: 'kaboom', name: 'KA-BLAM!', desc: 'Blow up a car or a police cruiser.', icon: '💥' },
   { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
   { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
   { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },
@@ -600,6 +625,31 @@ const NAME_C = ['worth', 'foot', 'ton', 'by', 'bottom', 'wick', 'stone', 'berry'
 const SHOP_NAMES = ["Doughy's Pizza", 'Bun Voyage Burgers', 'Noodle Noggin', 'Sundae Funday', 'Bean Me Up Coffee', 'Gizmo Garage', 'Petal Pushers', 'Bookworm Burrow', 'Snack Attack', 'Sprocket Bikes', 'Taco Tumble', 'Sock Hop Shoes', 'Pet Palace', 'Toy Tornado', 'Donut Disturb', 'Fresh Squeeze'];
 const COMPANY_DEFAULT = 'Hustle & Co.';
 
+// the 20 guns sold at Ka-Blam Arms (weapons code in 25-guns.js). dmg per bullet (pellet), rps shots a second, boom = blast radius
+const GUNS = [
+  { id: 'popper', name: 'Pocket Popper', kind: 'Pistol', price: 250, lvl: 1, dmg: 34, rps: 4, spread: .012, mag: 10, rel: 1, len: .3, col: 0x8d99ae },
+  { id: 'compact', name: 'Courier Compact', kind: 'Pistol', price: 600, lvl: 2, dmg: 40, rps: 5, spread: .01, mag: 15, rel: 1.1, len: .34, col: 0xff8a1f },
+  { id: 'thunder', name: 'Thunder Revolver', kind: 'Revolver', price: 1200, lvl: 3, dmg: 95, rps: 1.6, spread: .006, mag: 6, rel: 1.8, len: .42, col: 0xc9a227 },
+  { id: 'twinbuzz', name: 'Twin Buzz', kind: 'Machine pistol', price: 1800, lvl: 3, dmg: 22, rps: 14, spread: .04, mag: 24, rel: 1.3, len: .36, col: 0x7b5cff, auto: 1 },
+  { id: 'pusher', name: 'Parcel Pusher', kind: 'SMG', price: 2600, lvl: 4, dmg: 26, rps: 11, spread: .03, mag: 30, rel: 1.6, len: .5, col: 0x22c3b4, auto: 1 },
+  { id: 'hornet', name: 'Hornet SMG', kind: 'SMG', price: 3800, lvl: 5, dmg: 28, rps: 13, spread: .025, mag: 36, rel: 1.7, len: .55, col: 0xffd23f, auto: 1 },
+  { id: 'breeze', name: 'Breezeblock Pump', kind: 'Shotgun', price: 3000, lvl: 4, dmg: 18, pel: 8, rps: 1.1, spread: .09, mag: 6, rel: 2.4, len: .85, col: 0x8b5a2b },
+  { id: 'double', name: 'Double Trouble', kind: 'Double-barrel', price: 4200, lvl: 5, dmg: 20, pel: 10, rps: 2.5, spread: .11, mag: 2, rel: 1.8, len: .8, col: 0x5c3a1e },
+  { id: 'sweeper', name: 'Street Sweeper', kind: 'Auto shotgun', price: 9000, lvl: 7, dmg: 16, pel: 8, rps: 4, spread: .1, mag: 12, rel: 2.6, len: .9, col: 0x3d405b, auto: 1 },
+  { id: 'ranger', name: 'Ranger Carbine', kind: 'Rifle', price: 5000, lvl: 5, dmg: 45, rps: 6, spread: .008, mag: 20, rel: 1.9, len: .8, col: 0x6b8f71 },
+  { id: 'patrol', name: 'Patrol Rifle', kind: 'Assault rifle', price: 7500, lvl: 6, dmg: 40, rps: 9, spread: .014, mag: 30, rel: 2, len: .85, col: 0x1d2347, auto: 1 },
+  { id: 'bulldog', name: 'Bulldog Assault', kind: 'Assault rifle', price: 11000, lvl: 7, dmg: 48, rps: 10, spread: .018, mag: 30, rel: 2.1, len: .9, col: 0xa0522d, auto: 1 },
+  { id: 'longshot', name: 'Longshot Marksman', kind: 'Marksman rifle', price: 9000, lvl: 6, dmg: 85, rps: 2.2, spread: .003, mag: 10, rel: 2.2, len: 1, col: 0x4a5759, scope: 1 },
+  { id: 'feather', name: 'Featherweight Sniper', kind: 'Sniper', price: 14000, lvl: 7, dmg: 150, rps: 1.1, spread: .001, mag: 5, rel: 2.4, len: 1.1, col: 0xdfe3ea, scope: 1 },
+  { id: 'hammer', name: 'Hammerhead .50', kind: 'Heavy sniper', price: 15000, lvl: 8, dmg: 400, rps: .8, spread: .001, mag: 5, rel: 3, len: 1.25, col: 0x2b2d42, scope: 1 },
+  { id: 'buzzsaw', name: 'Buzzsaw LMG', kind: 'Light machine gun', price: 16000, lvl: 8, dmg: 42, rps: 12, spread: .03, mag: 100, rel: 4, len: 1, col: 0x556b2f, auto: 1 },
+  { id: 'spinstorm', name: 'Spinstorm Minigun', kind: 'Minigun', price: 22000, lvl: 9, dmg: 30, rps: 24, spread: .045, mag: 300, rel: 5, len: .95, col: 0x9aa4b8, auto: 1, spin: 1 },
+  { id: 'flare', name: 'Flare Popper', kind: 'Flare gun', price: 2200, lvl: 3, boom: 3, rps: 1, spread: 0, mag: 1, rel: 1.6, len: .36, col: 0xff6fae, proj: { v: 40, g: 6 } },
+  { id: 'thumper', name: 'Thumper', kind: 'Grenade launcher', price: 18000, lvl: 8, boom: 7, rps: 1.4, spread: 0, mag: 6, rel: 2.8, len: .7, col: 0x6b705c, proj: { v: 30, g: 14 } },
+  { id: 'rpg', name: 'Ka-Blam RPG', kind: 'Rocket launcher', price: 25000, lvl: 10, boom: 9, rps: .7, spread: 0, mag: 1, rel: 2.6, len: 1.25, col: 0x4c7a3d, proj: { v: 52, g: 0 } }
+];
+const GUN = Object.fromEntries(GUNS.map(g => [g.id, g]));
+
 /* ===== 03-save.js ===== */
 // Save: one localStorage key, a compact versioned object (well under 30 KB). MIGRATE upgrades older saves step by step,
 // so a cloud copy written by an older build can be loaded too. DD.exportSave()/DD.importSave() are the hooks for cloud sync.
@@ -612,12 +662,12 @@ const MIGRATE = {
 function freshSave() {
   return {
     v: SAVE_V, m: 150, xp: 0, co: COMPANY_DEFAULT, nm: 'Courier',
-    own: { veh: ['van', 'bike'], cos: ['o_classic', 'h_cap', 'h_none', 'a_none', 'p_factory'] },
+    own: { veh: ['van', 'bike'], cos: ['o_classic', 'h_cap', 'h_none', 'a_none', 'p_factory'], guns: [] }, gun: '',
     look: { o: 'o_classic', h: 'h_cap', a: 'a_none', sk: 0 }, paint: {}, veh: 'van',
     up: {}, ach: {},
     st: { del: 0, earned: 0, rag: 0, ducks: 0, mys: 0, ev: 0, dist: 0, best: 0, time: 0, ta: 0 },
     lb: { ta: [], chaos: [], wins: 0, coop: 0 },
-    set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1, police: 1 },
+    set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1, police: 1, blood: 1 },
     tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0
   };
 }
@@ -629,6 +679,8 @@ function sanitizeSave(s) {
   s.own.veh = s.own.veh.filter(id => VEH[id]); if (!s.own.veh.includes('van')) s.own.veh.unshift('van');
   s.own.cos = s.own.cos.filter(id => COS[id]); for (const c of d.own.cos) if (!s.own.cos.includes(c)) s.own.cos.push(c);
   if (!VEH[s.veh] || !s.own.veh.includes(s.veh)) s.veh = 'van';
+  s.own.guns = Array.isArray(s.own.guns) ? s.own.guns.filter((id, i, a) => GUN[id] && a.indexOf(id) === i) : [];
+  if (s.gun && !s.own.guns.includes(s.gun)) s.gun = '';
   for (const k of ['o', 'h', 'a']) if (!COS[s.look[k]] || !s.own.cos.includes(s.look[k])) s.look[k] = d.look[k];
   s.m = Math.max(0, Math.floor(+s.m || 0)); s.xp = Math.max(0, Math.floor(+s.xp || 0));
   s.co = String(s.co).slice(0, 24) || COMPANY_DEFAULT; s.nm = String(s.nm).slice(0, 16) || 'Courier';
@@ -698,7 +750,7 @@ function sfx(name, o = {}) {
   const c = AU.ctx, t = c.currentTime;
   let v = o.v === undefined ? 1 : o.v;
   if (o.pos && G.camera) { const d = G.camera.position.distanceTo(o.pos); v *= clamp(1.4 - d / 45, 0, 1); if (v < .03) return; }
-  const minGap = { step: .06, impact: .05, bonk: .08, squeak: .05, coin: .03, honk: .25, glass: .1, siren: .8 }[name] || 0;
+  const minGap = { step: .06, impact: .05, bonk: .08, squeak: .05, coin: .03, honk: .25, glass: .1, siren: .8, punch: .1 }[name] || 0;
   if (minGap) { if (t - (AU.last[name] || 0) < minGap) return; AU.last[name] = t; }
   const p = o.p || 1;
   switch (name) {
@@ -719,6 +771,10 @@ function sfx(name, o = {}) {
     case 'level': [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .16, .1 * v, null, t + i * .1)); break;
     case 'ach': [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, .3, .18 * v, null, t + i * .09)); break;
     case 'siren': { const o2 = tone('sawtooth', 640, 640, .9, .07 * v, null, t, .05); o2.frequency.setValueAtTime(640, t); o2.frequency.linearRampToValueAtTime(1020, t + .45); o2.frequency.linearRampToValueAtTime(640, t + .9); break; }
+    case 'shot': noiseHit(o.big ? .22 : .1, (o.big ? .55 : .4) * v, 'lowpass', 5200 * p, 500, null, t, .7); tone('square', 190 * p, 50, o.big ? .16 : .08, (o.big ? .3 : .2) * v, null, t); noiseHit(.04, .25 * v, 'highpass', 3000, 3000, null, t); break;
+    case 'boom': noiseHit(1.1, .9 * v, 'lowpass', 1800, 90, null, t, .6); tone('sine', 90, 28, .9, .8 * v, null, t); tone('square', 60, 30, .4, .25 * v, null, t); break;
+    case 'whoosh': noiseHit(.5, .3 * v, 'bandpass', 600, 2400, null, t, 1.5); break;
+    case 'punch': noiseHit(.07, .45 * v, 'lowpass', 1200, 300, null, t); tone('sine', 160, 60, .12, .5 * v, null, t); break;
     case 'honk': tone('square', 370 * p, 360 * p, .32, .12 * v, null, t, .02); tone('square', 466 * p, 455 * p, .32, .1 * v, null, t, .02); break;
     case 'splash': noiseHit(.6, .5 * v, 'lowpass', 2500, 250, null, t); tone('sine', 300, 80, .3, .2 * v, null, t); break;
     case 'squeak': { const o2 = tone('sine', 1100, 1500, .18, .25 * v, null, t); o2.frequency.setValueAtTime(1500, t + .09); o2.frequency.exponentialRampToValueAtTime(900, t + .18); break; }
@@ -2692,7 +2748,8 @@ function updateTraffic(dt) {
     if (c.knock) {
       const k = c.knock; k.t += dt; k.vy -= PH.G * dt; c.x += k.vx * dt; c.z += k.vz * dt; c.y += k.vy * dt; c.yaw += k.spin * dt; k.roll += k.rs * dt;
       const g = groundAt(c.x, c.z, c.y + 1); if (c.y < g) { c.y = g; k.vy = Math.abs(k.vy) > 3 ? -k.vy * .35 : 0; k.vx *= .7; k.vz *= .7; k.spin *= .7; k.rs *= .6; k.roll = damp(k.roll, Math.round(k.roll / Math.PI) * Math.PI, 3, dt); }
-      if (k.t > 3.5) { c.knock = null; c.sp = 0; if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
+      if (k.boom && Math.random() < dt * 14) puff(V3(c.x, c.y + 1.2, c.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.2 });
+      if (k.t > (k.boom ? 8 : 3.5)) { c.knock = null; c.sp = 0; c.hp = 100; if (k.boom) LIFE.carMesh.setColorAt(c.i, tmpC.set(c.col)); if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
     } else {
       if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); }
       const t = c.wp[0], dx = t[0] - c.x, dz = t[1] - c.z, d = Math.hypot(dx, dz);
@@ -2752,7 +2809,7 @@ function initPeds() {
   const r = rng(11);
   for (let i = 0; i < cap; i++) {
     const look = { o: pick(COSMETICS.filter(c => c.t === 'outfit')).id, h: r() < .4 ? 'h_cap' : 'h_none', a: 'a_none', sk: Math.floor(r() * 6) };
-    const o = COS[look.o], p = { i, look, x: 0, y: 0, z: 0, yaw: 0, sp: 0, phase: r() * 10, wait: 0, tx: 0, tz: 0, zone: null, rag: null, wave: 0, dodge: 0 };
+    const o = COS[look.o], p = { i, look, x: 0, y: 0, z: 0, yaw: 0, sp: 0, phase: r() * 10, wait: 0, tx: 0, tz: 0, zone: null, rag: null, wave: 0, dodge: 0, flee: 0 };
     const kind = i % 7;
     if (kind === 5) p.zone = [222, 250, -240, 270];
     else if (kind === 6) p.zone = [-52, 112, 78, 212];
@@ -2775,15 +2832,37 @@ function pedTarget(p) {
   const n = pick(opts.length ? opts : [[c[0], c[1], c[2], c[3]]]);
   p.corner = n; p.tx = n[0]; p.tz = n[1];
 }
-function knockPed(p, vel) {
+// o: { dead, quiet (no police heat from here), force (make room by clearing the oldest ragdoll) }
+function knockPed(p, vel, o = {}) {
   if (p.rag) return;
-  const active = LIFE.peds.filter(q => q.rag).length;
-  if (active >= 3) { p.dodge = 1; return; }
+  const rags = LIFE.peds.filter(q => q.rag);
+  if (rags.length >= 6) {
+    if (!o.force) { p.dodge = 1; return; }
+    rags.sort((a, b) => b.rag.t - a.rag.t); endPedRag(rags[0]);
+  }
   const rig = getRig(p.look);
   rig.root.position.set(p.x, p.y, p.z); rig.root.rotation.set(0, p.yaw, 0); rig.root.updateMatrixWorld(true);
-  p.rag = { rig, rd: ragdoll(rig, vel, 6), t: 0 };
-  sfx('bonk', { pos: V3(p.x, p.y + 1, p.z), p: rand(.9, 1.3) }); puff(V3(p.x, p.y + 1, p.z), 5, 0xffffff);
-  bus.emit('pedHit');
+  p.rag = { rig, rd: ragdoll(rig, vel, 6), t: 0, dead: !!o.dead, lie: 0 };
+  if (o.dead) { rig.p.eyes.scale.y = .15; rig.p.mouthO.visible = true; rig.p.mouth.visible = false; }
+  if (!o.quiet) { sfx('bonk', { pos: V3(p.x, p.y + 1, p.z), p: rand(.9, 1.3) }); puff(V3(p.x, p.y + 1, p.z), 5, 0xffffff); bus.emit('pedHit'); }
+}
+// someone who was hurt or killed is cleared away and a different person walks in somewhere out of sight
+function endPedRag(p) {
+  const q = ragdollPos(p.rag.rd); puff(V3(q.x, q.y + .3, q.z), 4, 0xffffff);
+  ragdollEnd(p.rag.rd); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
+  respawnPed(p);
+}
+function respawnPed(p) {
+  const look = { o: pick(COSMETICS.filter(c => c.t === 'outfit')).id, h: Math.random() < .4 ? 'h_cap' : 'h_none', a: 'a_none', sk: randi(0, SKINS.length - 1) };
+  p.look = look; const o = COS[look.o], cam = G.camera.position;
+  for (let k = 0; k < 10; k++) {
+    if (p.zone) { p.x = rand(p.zone[0], p.zone[1]); p.z = rand(p.zone[2], p.zone[3]); }
+    else { const c = randomCorner(); p.x = c[0]; p.z = c[1]; p.corner = c; }
+    if (Math.hypot(p.x - cam.x, p.z - cam.z) > 45) break;
+  }
+  p.y = groundAt(p.x, p.z, 30); p.wait = 0; p.flee = 0; p.dodge = 0; p.sp = 0; pedTarget(p);
+  LIFE.pb.setColorAt(p.i, tmpC.set(o.c1)); LIFE.ph.setColorAt(p.i, tmpC.set(SKINS[look.sk])); LIFE.phat.setColorAt(p.i, tmpC.set(pick(['#ff8a1f', '#3aa0ff', '#ff6fae', '#22c3b4'])));
+  LIFE.pl.setColorAt(p.i * 2, tmpC.set(o.c2)); LIFE.pl.setColorAt(p.i * 2 + 1, tmpC.set(o.c2));
 }
 const _pm = new T.Matrix4();
 function updatePeds(dt) {
@@ -2792,10 +2871,9 @@ function updatePeds(dt) {
   for (let i = 0; i < n; i++) {
     const p = LIFE.peds[i];
     if (p.rag) {
-      p.rag.t += dt; ragdollSync(p.rag.rd);
-      if (p.rag.t > 3.2 && ragdollSpeed(p.rag.rd) < 1.2 || p.rag.t > 7) {
-        const q = ragdollPos(p.rag.rd); p.x = q.x; p.z = q.z; p.y = groundAt(p.x, p.z, q.y + 1); ragdollEnd(p.rag.rd); freeRig(p.rag.rig); p.rag = null; puff(V3(p.x, p.y + .5, p.z), 4, 0xffffff);
-      }
+      const r = p.rag; r.t += dt; ragdollSync(r.rd);
+      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if (r.dead && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
+      if (r.lie && r.t - r.lie > (r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
     if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
@@ -2805,6 +2883,8 @@ function updatePeds(dt) {
     if (p.wait > 0) { p.wait -= dt; p.sp = damp(p.sp, 0, 6, dt); if (near < 6) p.yaw = dampAng(p.yaw, Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z), 4, dt); }
     else if (d < .8) { p.wait = rand(.5, 4); pedTarget(p); if (near < 9 && Math.random() < .5) p.wave = 1.6; }
     else { p.yaw = dampAng(p.yaw, Math.atan2(dx, dz), 6, dt); p.sp = damp(p.sp, wind ? 3 : 1.6, 3, dt); }
+    // panicking after gunfire: run away from the player
+    if (p.flee > 0 && pl) { p.flee -= dt; p.wait = 0; p.yaw = dampAng(p.yaw, Math.atan2(p.x - pl.pos.x, p.z - pl.pos.z), 8, dt); p.sp = damp(p.sp, 4.6, 4, dt); if (p.flee <= 0) pedTarget(p); }
     if (wind) { p.x += U.windDir.value.x * dt * 1.2; p.z += U.windDir.value.y * dt * 1.2; }
     p.x += Math.sin(p.yaw) * p.sp * dt; p.z += Math.cos(p.yaw) * p.sp * dt;
     // vehicles: get out of the way or get bonked
@@ -3462,6 +3542,7 @@ function interactions() {
   const nearV = v && dv < Math.max(4.5, v.def.l / 2 + 3) && Math.abs(P.pos.y - v.pos.y) < 3;
   const nearBoard = Math.hypot(P.pos.x - W.board.x, P.pos.z - W.board.z) < 4 && P.pos.y < 3;
   const nearGarage = Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 5 && P.pos.y < 3;
+  const nearGuns = Math.hypot(P.pos.x - W.gunshop.x, P.pos.z - W.gunshop.z) < 3.6 && P.pos.y < 3;
   let rideTarget = null;
   for (const rp of NET.remoteList()) if (rp.veh && rp.driving && Math.hypot(P.pos.x - rp.veh.pos.x, P.pos.z - rp.veh.pos.z) < rp.veh.def.l / 2 + 1.5) rideTarget = rp;
   // E
@@ -3469,12 +3550,14 @@ function interactions() {
   if (cannon) P.prompts.push(['E', `Launch from the ${cannon.name}!`]);
   else if (nearBoard) P.prompts.push(['E', 'Job board']);
   else if (nearGarage) P.prompts.push(['E', 'Garage: switch vehicle']);
+  else if (nearGuns) P.prompts.push(['E', 'Ka-Blam Arms: buy guns']);
   else if (nearV) P.prompts.push(['E', `Drive ${v.def.name}`]);
   else if (rideTarget) P.prompts.push(['E', `Ride with ${rideTarget.name}`]);
   if (IN.pressed('KeyE')) {
     if (cannon) fireCannon(cannon);
     else if (nearBoard) openScreen('board', { inGame: true });
     else if (nearGarage) openScreen('garage', { inGame: true });
+    else if (nearGuns) openScreen('guns', { inGame: true });
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);
   }
@@ -3604,7 +3687,11 @@ function cameraUpdate(dt) {
   let tx, ty, tz, dist, follow = null;
   if (P.state === 'drive') { const v = P.vehicle; tx = v.pos.x; ty = v.pos.y + v.def.h * .75 + 1; tz = v.pos.z; dist = 6 + v.def.l * .9; follow = v; }
   else if (P.state === 'ride' && P.ride && P.ride.veh) { const v = P.ride.veh; tx = v.pos.x; ty = v.pos.y + v.def.h * .75 + 1; tz = v.pos.z; dist = 6 + v.def.l * .9; }
-  else { tx = P.pos.x; ty = P.pos.y + 1.7; tz = P.pos.z; dist = 6.2; }
+  else {
+    tx = P.pos.x; ty = P.pos.y + 1.7; tz = P.pos.z; dist = 6.2;
+    // gun out: over the right shoulder, a little closer, so the crosshair is clear of your head
+    if (gunOut()) { tx -= Math.cos(CAM.yaw) * .8; tz += Math.sin(CAM.yaw) * .8; ty += .2; dist = 4.3; }
+  }
   dist *= CAM.zoom * (innerWidth < innerHeight ? 1.45 : 1);
   const lk = IN.consumeLook();
   const sens = S.set.sens * (IN.touchLook ? 1 : 1);
@@ -3785,8 +3872,10 @@ function initInput() {
     if (!G.playing || G.paused || IS_TOUCH) return;
     if (document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
     IN.drag = true;
+    // left click shoots, right click punches (read as Mouse0 / Mouse2)
+    IN.press('Mouse' + e.button);
   });
-  addEventListener('mouseup', () => { IN.drag = false; });
+  addEventListener('mouseup', e => { IN.drag = false; IN.release('Mouse' + e.button); });
   addEventListener('mousemove', e => {
     if (!G.playing || G.paused) return;
     if (document.pointerLockElement === cv || IN.drag) { IN.look.x += e.movementX || 0; IN.look.y += e.movementY || 0; }
@@ -3887,6 +3976,7 @@ function drawMarkers(g, s, big) {
   const P = G.player, jobs = activeJobs();
   const dot = (x, z, r, fill, stroke = '#fff', lw = 2) => { const [mx, my] = mapPt(x, z); g.beginPath(); g.arc(mx, my, r / s, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(); };
   dot(W.board.x, W.board.z, big ? 7 : 5, '#ff8a1f');
+  dot(W.gunshop.x + 6, W.gunshop.z, big ? 6 : 4, '#e0464e');
   if (G.myVehicle) dot(G.myVehicle.pos.x, G.myVehicle.pos.z, big ? 6 : 5, '#3aa0ff');
   for (const p of PK.list) if (p.state === 'loose' && p.job && p.job.state === 'active') { const [mx, my] = mapPt(p.mesh.position.x, p.mesh.position.z); g.fillStyle = '#c9915a'; g.fillRect(mx - 3 / s, my - 3 / s, 6 / s, 6 / s); }
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
@@ -3929,7 +4019,7 @@ function drawBigMap() {
   g.translate(mx, my); g.rotate(-(P.state === 'drive' ? P.vehicle.yaw : P.yaw) + Math.PI);
   g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
   g.restore();
-  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
+  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span><span>🔴 Ka-Blam Arms (guns)</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
 }
 function toggleMap(on) {
   const el = $('#bigMap'); on = on === undefined ? el.hidden : on;
@@ -4137,6 +4227,7 @@ const SCREENS = {
       <div class="field"><label>Invert camera up/down</label>${seg('inv', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Day and night cycle</label>${seg('dn', [[1, 'On'], [0, 'Always day']])}</div>
       <div class="field"><label>Police chases</label>${seg('police', [[1, 'On'], [0, 'Off']])}</div>
+      <div class="field"><label>Blood</label>${seg('blood', [[1, 'On'], [0, 'Off (confetti)']])}</div>
       <div class="field"><label>Camera shake</label>${seg('shake', [[1, 'On'], [0, 'Off']])}</div>
       <div class="field"><label>Chaos events in Free Roam</label>${seg('frc', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Show frame rate</label>${seg('fps', [[0, 'Off'], [1, 'On']])}</div>
@@ -4149,7 +4240,7 @@ const SCREENS = {
   howto() {
     const pk = PKG_IDS.map(k => `<li><span class="pk-ic" style="background:${PKG[k].col === '#e9f6ff' ? '#3aa0ff' : PKG[k].col}">${PKG[k].icon}</span> <b>${PKG[k].name}</b> (level ${PKG[k].lvl}): ${PKG[k].tip}</li>`).join('');
     const body = `<div class="howto"><h3>The job</h3><p>You work for <b>${esc(S.co)}</b>. Walk to the <b>Job Board</b> at the depot and take jobs. Each package appears on the yellow loading pad. Pick it up, load it into your vehicle (or carry it), and drop it inside the glowing ring at the customer's door. Pay depends on speed, condition, difficulty and the job's bonus challenge.</p>
-      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
+      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Punch</span><kbd>Q</kbd><span>Switch weapon</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
       <h3>Touch (iPad and phones)</h3><p>Left thumb: joystick to move or steer (push up for gas, down to brake). Drag anywhere on the right to look. Buttons: <b>JUMP</b> (brake when driving), <b>RUN</b> (horn when driving), <b>E</b> interact, <b>F</b> pick up, <b>R</b> reset, <b>MAP</b>. The <b>II</b> button pauses.</p>
       <h3>Packages</h3><ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px">${pk}</ul>
       <h3>Vehicles</h3><p>Every vehicle handles differently. Open beds and scooters spill packages on hard bumps; vans and trucks are enclosed. Furniture only fits in big vehicles. Buy more in the Garage.</p>
@@ -4185,7 +4276,7 @@ const ACT = {
   go: d => openScreen(d.s, { inGame: G.playing, fromPause: UI.screen === 'pause' }),
   back() {
     if (UI.screen === 'char' || UI.screen === 'garage') { if (!G.playing) G.menuView = 'fly'; }
-    if (G.playing) { if (UI.screen === 'board') closeScreen(); else if (UI.screen === 'pause') closeScreen(); else if (UI.opts.inGame && UI.screen !== 'garage') openScreen('pause'); else if (UI.screen === 'garage' && UI.opts.fromPause) openScreen('pause'); else closeScreen(); }
+    if (G.playing) { if (UI.screen === 'board' || UI.screen === 'guns') closeScreen(); else if (UI.screen === 'pause') closeScreen(); else if (UI.opts.inGame && UI.screen !== 'garage') openScreen('pause'); else if (UI.screen === 'garage' && UI.opts.fromPause) openScreen('pause'); else closeScreen(); }
     else openScreen(UI.screen === 'lobby' ? 'mp' : 'main');
   },
   start: d => { closeScreenSilently(); startGame(d.m); },
@@ -4523,7 +4614,7 @@ async function boot() {
   progress(.12, 'Paving the roads…'); await tick();
   buildSurfaceGrid(); buildTerrain(); buildRoads();
   progress(.3, 'Building Bumbleton Bay…'); await tick();
-  buildTown(); decorateTown(); buildPlayground();
+  buildTown(); decorateTown(); buildPlayground(); buildGunShop();
   progress(.5, 'Planting trees…'); await tick();
   buildTrees(); buildChunks(); buildMapBase();
   progress(.62, 'Waking up the physics…'); await tick();
@@ -4565,7 +4656,7 @@ function loop(t) {
     if (n === 3) PH.acc = 0;
     simSteps = n;
     cameraUpdate(dt);
-    prof('hud', () => updateHUD(dt));
+    prof('hud', () => { updateHUD(dt); weaponsHud(); });
     NET.update(dt);
     adaptQuality(dt);
   } else if (!G.playing) {
@@ -4603,6 +4694,7 @@ function stepSim(dt) {
   stuntStep(dt);
   jobs2Step(dt);
   policeStep(dt);
+  weaponsStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -4643,7 +4735,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  polReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  polReset(); weaponsReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -4739,6 +4831,12 @@ Object.assign(DD, {
   tp: (x, z) => { const P = G.player; P.pos.set(x, groundAt(x, z, 60), z); P.vel.set(0, 0, 0); },
   grab: () => { const j = G.track || activeJobs()[0]; if (!j || !j.pkg) return false; const p = j.pkg; if (p.state === 'cargo') { p.veh.unload(p); } else pkgFreeze(p); p.state = 'held'; G.player.held = p; if (!p.pickT) p.pickT = G.clock; if (NET.active) NET.hold(p); return true; },
   park: () => { const j = G.track || activeJobs()[0], v = G.myVehicle; if (!j || !v) return false; const d = j.dest; v.pos.set(d.x + Math.sin(d.yaw) * 5, groundAt(d.x, d.z, 60) + .05, d.z + Math.cos(d.yaw) * 5); v.vel.set(0, 0, 0); return true; },
+  arm: id => { if (!GUN[id]) return false; if (!S.own.guns.includes(id)) S.own.guns.push(id); S.gun = id; return true; },
+  weapons: () => ({ gun: S.gun, own: S.own.guns.slice(), mag: WP.mag[S.gun], out: gunOut(), kills: S.st.kills || 0, rag: LIFE.peds.filter(p => p.rag).length }),
+  pedAhead: d => { const p = LIFE.peds.find(q => !q.rag); const f = G.camera.getWorldDirection(V3()); f.y = 0; f.normalize(); p.x = CAM.look.x + f.x * d; p.z = CAM.look.z + f.z * d; p.y = groundAt(p.x, p.z, 5); p.wait = 9; p.sp = 0; p.flee = 0; return p.i; },
+  pedRag: i => !!LIFE.peds[i].rag,
+  aim: pitch => { CAM.pitch = pitch; return true; },
+  calm: () => { polReset(); return true; },
   toDest: () => { const j = G.track || activeJobs()[0]; if (!j) return false; const d = j.dest; DD.tp(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5); return true; },
   drive: () => { if (G.player.state !== 'drive') enterVehicle(G.myVehicle); return G.player.state; },
   exit: () => { if (G.player.state === 'drive') exitVehicle(); return G.player.state; },
@@ -5423,12 +5521,15 @@ const rainGrip = () => 1 - RAIN.k * .25;
 // if they box you in while you're slow or on foot you're BUSTED and fined. Get far enough away for long enough and they give up.
 const COP_DEF = { id: 'cop', name: 'Police Cruiser', w: 2.1, l: 4.5, h: 2, wheel: .42, seat: [-.45, .5, .3] };
 const POL = { heat: 0, stars: 0, cars: [], pool: [], seenT: 0, sirenT: 0, bustT: 0, cool: 0, bustedT: 0, msgT: 0 };
+// heat needed for each star: five stars takes a real rampage
+const STAR_AT = [0, .01, 3, 6.5, 10, 14];
+const starsFor = h => { let s = 0; for (let i = 1; i < STAR_AT.length; i++) if (h >= STAR_AT[i]) s = i; return s; };
 const polOn = () => G.playing && !NET.active && G.mode !== 'coop' && G.mode !== 'comp' && S.set.police !== 0;
 function addHeat(n, why) {
   if (!polOn() || POL.bustedT > 0) return;
   const before = POL.stars;
-  POL.heat = Math.min(10, POL.heat + n); POL.seenT = 0;
-  POL.stars = Math.min(5, Math.ceil(POL.heat / 2));
+  POL.heat = Math.min(17, POL.heat + n); POL.seenT = 0;
+  POL.stars = starsFor(POL.heat);
   if (POL.stars > before) {
     if (before === 0) { toast(`🚨 ${why}! The police are after you. Lose them or pay up.`, 'bad', '🚓'); sfx('siren'); }
     else toast(`Wanted level ${'★'.repeat(POL.stars)}`, 'bad', '🚓');
@@ -5440,6 +5541,8 @@ bus.on('carHit', () => addHeat(1, 'You smashed into traffic'));
 function copCar() {
   const c = POL.pool.pop() || { mdl: vehicleModel(COP_DEF, null), pos: V3(), yaw: 0, sp: 0, wp: [], repath: 0, spin: 0, stuck: 0 };
   c.sp = 0; c.wp = []; c.repath = 0; c.spin = 0; c.stuck = 0; c.flash = Math.random() * 2;
+  if (c.wreck) { c.mdl.group.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; }
+  c.hp = 160;
   G.scene.add(c.mdl.group); POL.cars.push(c); return c;
 }
 function freeCop(c) { G.scene.remove(c.mdl.group); POL.cars.splice(POL.cars.indexOf(c), 1); POL.pool.push(c); }
@@ -5463,15 +5566,16 @@ function policeStep(dt) {
   const pv = P.state === 'drive' ? G.myVehicle : null, tgt = pv ? pv.pos : P.pos, tspeed = pv ? Math.abs(pv.speed) : P.hspeed || 0;
   if (POL.bustedT > 0) { POL.bustedT -= dt; }
   // how many cruisers this wanted level brings
-  const want = POL.bustedT > 0 ? 0 : [0, 1, 2, 2, 3, 4][POL.stars];
-  if (POL.cars.length < want && Math.random() < dt * .8) spawnCop(tgt.x, tgt.z);
+  const want = POL.bustedT > 0 ? 0 : [0, 1, 2, 3, 4, 6][POL.stars];
+  if (POL.cars.filter(c => !c.wreck).length < want && Math.random() < dt * (.8 + POL.stars * .25)) spawnCop(tgt.x, tgt.z);
   // escaping: no cruiser close for a while cools you down
-  let nearest = 999; for (const c of POL.cars) nearest = Math.min(nearest, Math.hypot(c.pos.x - tgt.x, c.pos.z - tgt.z));
+  let nearest = 999; for (const c of POL.cars) if (!c.wreck) nearest = Math.min(nearest, Math.hypot(c.pos.x - tgt.x, c.pos.z - tgt.z));
   if (POL.heat > 0) {
     POL.seenT += dt;
-    const lose = nearest > 55 ? 1 : nearest > 30 ? .35 : 0;
-    if (POL.seenT > 4) POL.heat = Math.max(0, POL.heat - dt * lose * .45);
-    const st = Math.ceil(POL.heat / 2);
+    // harder to shake them: you need real distance, for longer, and high wanted levels cool down slowly
+    const lose = nearest > 80 ? 1 : nearest > 50 ? .3 : 0;
+    if (POL.seenT > 7) POL.heat = Math.max(0, POL.heat - dt * lose * .34 / (1 + POL.stars * .15));
+    const st = starsFor(POL.heat);
     if (st < POL.stars) { POL.stars = st; if (st === 0) { toast('You lost the police. Phew!', 'good', '😎'); achieve('escape'); } }
   }
   if (POL.stars > 0 && (POL.sirenT -= dt) < 0 && nearest < 80) { POL.sirenT = .95; sfx('siren', { pos: POL.cars.length ? POL.cars[0].pos : tgt, v: .8 }); }
@@ -5482,6 +5586,16 @@ function policeStep(dt) {
   for (const c of POL.cars.slice()) copStep(c, dt, tgt, pv);
 }
 function copStep(c, dt, tgt, pv) {
+  if (c.wreck) {
+    // blown up: flung into the air, then burns out and is towed away
+    const w = c.wreck; w.t += dt; w.vy -= PH.G * dt; c.pos.x += w.vx * dt; c.pos.z += w.vz * dt; c.pos.y += w.vy * dt; w.roll += w.rs * dt;
+    const gy = groundAt(c.pos.x, c.pos.z, c.pos.y + 1); if (c.pos.y < gy) { c.pos.y = gy; w.vy = Math.abs(w.vy) > 3 ? -w.vy * .3 : 0; w.vx *= .6; w.vz *= .6; w.rs *= .5; w.roll = damp(w.roll, Math.round(w.roll / Math.PI) * Math.PI, 3, dt); }
+    if (Math.random() < dt * 12) puff(V3(c.pos.x, c.pos.y + 1.3, c.pos.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.3 });
+    const g = c.mdl.group; g.position.copy(c.pos); g.rotation.set(0, c.yaw, w.roll, 'YXZ');
+    if (!w.dark) { w.dark = true; g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.userData.c0 = o.material.color.getHex(); o.material = o.material.clone(); o.material.color.multiplyScalar(.25); } }); }
+    if (w.t > 9) { g.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; c.hp = 160; freeCop(c); }
+    return;
+  }
   const leaving = POL.stars === 0 || POL.bustedT > 0;
   const d = Math.hypot(tgt.x - c.pos.x, tgt.z - c.pos.z);
   if (leaving && (d > 70 || (c.leaveT = (c.leaveT || 0) + dt) > 12)) { c.leaveT = 0; freeCop(c); return; }
@@ -5529,6 +5643,314 @@ function busted() {
   POL.heat = 0; POL.stars = 0;
   if (S.st.busted >= 1) achieve('busted');
 }
+
+/* ===== 25-guns.js ===== */
+// Weapons: the Ka-Blam Arms gun shop (20 guns), shooting (left click), punching (right click), blood, explosions that
+// blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon. Police hate all of it.
+const BLOOD = [0x9e0b0f, 0xc0151d, 0x7a0a0e, 0xb0141a];
+const WP = { cd: 0, mag: {}, reload: 0, spin: 0, punchT: 0, punchCd: 0, model: null, modelId: '', flashT: 0, kick: 0, shots: [], pools: [], tracers: [], flash: null, poolGeo: null };
+W.gunshop = { x: 48.5, z: 31 };
+const bloodOn = () => S.set.blood !== 0;
+const gunOut = () => { const P = G.player; return !!(S.gun && GUN[S.gun] && P && P.state === 'walk' && !P.held && !PHOTO.on); };
+
+// ---------- the shop building, across the road from the depot ----------
+function buildGunShop() {
+  const x0 = 52, x1 = 66, z0 = 24, z1 = 38, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  put('plain', rb(x1 - x0, 6, z1 - z0, .4), mtx(cx, 3, cz), 0x3d2b2b);
+  put('plain', rb(x1 - x0 + .4, .6, z1 - z0 + .4, .2), mtx(cx, 6.2, cz), 0x1d2347);
+  put('plain', rb(.3, 3.2, 4, .1), mtx(x0 - .1, 1.6, cz), 0x1a1a24);
+  put('detail', BX, mtx(x0 - .2, 1.6, cz, 0, .05, 2.8, 3.4), 0x4a5a78);
+  for (const dz of [-4.6, 4.6]) put('detail', BX, mtx(x0 - .2, 2.4, cz + dz, 0, .05, 1.8, 2.6), 0x9fc3e8);
+  put('plain', rb(1.6, .2, 13, .1), mtx(x0 - .9, 4.3, cz, 0, 1, 1, 1, 0, -.25), 0xe0464e);
+  put('sign', signSlot('KA-BLAM ARMS', '#1d2347', '#ffd23f'), mtx(x0 - .25, 5.3, cz, -Math.PI / 2, 9, 1.6, 1));
+  put('plain', rb(3.2, .12, 3.2, .05), mtx(W.gunshop.x, .1, W.gunshop.z), 0xe0464e);
+  addBox(x0, x1, z0, z1, -1, 6.6);
+}
+
+// ---------- gun models ----------
+function gunModel(g) {
+  const grp = new T.Group(), dark = M({ color: 0x2b2d42, rough: .35, metal: .4 }), acc = M({ color: g.col, rough: .4 }), L = g.len;
+  const box = (w, h, d, x, y, z, m) => { const o = new T.Mesh(BX, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = true; grp.add(o); return o; };
+  const cyl = (r, len, x, y, z, m) => { const o = new T.Mesh(cylGeo(10), m); o.scale.set(r * 2, len, r * 2); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); grp.add(o); return o; };
+  let muzzle = L * .85;
+  if (g.id === 'rpg') {
+    cyl(.075, L, 0, .12, L * .3, acc); const head = new T.Mesh(new T.ConeGeometry(.11, .3, 10), M({ color: 0x6b705c })); head.rotation.x = Math.PI / 2; head.position.set(0, .12, L * .8 + .14); grp.add(head);
+    box(.05, .16, .06, 0, -.02, 0, dark); box(.05, .14, .06, 0, -.01, L * .35, dark); muzzle = L * .8 + .3;
+  } else if (g.spin) {
+    box(.16, .16, .35, 0, .08, .05, acc); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; cyl(.022, L * .8, Math.cos(a) * .06, .1 + Math.sin(a) * .06, L * .5, dark); }
+    box(.04, .16, .05, 0, -.04, -.02, dark);
+  } else {
+    const long = L > .6;
+    box(.08, .12, L * .6, 0, .07, L * .2, acc);
+    cyl(g.proj ? .05 : g.pel ? .032 : .022, L * .45, 0, .09, L * .6, dark);
+    if (g.id === 'double') cyl(.032, L * .45, .065, .09, L * .6, dark);
+    box(.06, .16, .07, 0, -.04, -.02, dark);
+    if (long) box(.07, .12, .3, 0, .04, -.2, acc);
+    if (g.mag > 6 && !g.pel && !g.proj) box(.05, g.mag >= 100 ? .16 : .14, .08, 0, -.04, L * .25, dark);
+    if (g.scope) cyl(.035, .3, 0, .19, L * .25, dark);
+  }
+  const m = new T.Object3D(); m.position.set(0, .1, muzzle); grp.add(m); grp.userData.muzzle = m;
+  return grp;
+}
+function syncGunModel() {
+  const P = G.player; if (!P) return;
+  const want = gunOut() ? S.gun : '';
+  if (want === WP.modelId) return;
+  if (WP.model) { WP.model.parent && WP.model.parent.remove(WP.model); WP.model = null; }
+  WP.modelId = want;
+  if (!want) return;
+  WP.model = gunModel(GUN[want]); WP.model.position.set(0, -.56, .02); WP.model.rotation.x = Math.PI / 2; WP.model.scale.setScalar(1.5);
+  P.rig.p.armR.add(WP.model);
+}
+
+// ---------- helpers ----------
+// ray against an upright cylinder: returns the distance along the (unit) ray, or Infinity
+function rayCyl(o, d, cx, cy, cz, r, h) {
+  const wx = o.x - cx, wz = o.z - cz, dd = d.x * d.x + d.z * d.z; if (dd < 1e-6) return Infinity;
+  const b = wx * d.x + wz * d.z, c = wx * wx + wz * wz - r * r, disc = b * b - dd * c; if (disc < 0) return Infinity;
+  const t = (-b - Math.sqrt(disc)) / dd; if (t < 0) return Infinity;
+  const y = o.y + d.y * t; return y >= cy && y <= cy + h ? t : Infinity;
+}
+function bleed(p, dir, n) {
+  n = Math.max(2, Math.round(n * G.quality.parts));
+  for (let i = 0; i < n; i++) spawnFX(FX.puff, { x: p.x, y: p.y, z: p.z, vx: dir.x * rand(1, 4) + rand(-1.5, 1.5), vy: rand(.5, 3.5), vz: dir.z * rand(1, 4) + rand(-1.5, 1.5), life: rand(.35, .8), s: rand(.06, .14), g: -16, drag: .6, col: bloodOn() ? pick(BLOOD) : pick(CONFETTI) });
+}
+function bloodPool(x, z, size) {
+  if (!bloodOn()) return;
+  if (!WP.poolGeo) WP.poolGeo = new T.CircleGeometry(1, 18).rotateX(-Math.PI / 2);
+  let q = WP.pools.length >= 24 ? WP.pools.shift() : null;
+  if (!q) { const m = new T.Mesh(WP.poolGeo, new T.MeshBasicMaterial({ color: 0x6e0a0e, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.renderOrder = 1; q = { m }; G.scene.add(m); }
+  q.t = 0; q.size = size * rand(.8, 1.2); q.m.position.set(x + rand(-.2, .2), groundAt(x, z, 50) + .04, z + rand(-.2, .2)); q.m.scale.setScalar(.01); q.m.visible = true; q.m.material.opacity = .85;
+  WP.pools.push(q);
+}
+function tracer(a, b, col) {
+  let t = WP.tracers.find(q => q.t >= q.life);
+  if (!t) { if (WP.tracers.length >= 12) return; const m = new T.Mesh(BX, new T.MeshBasicMaterial({ color: 0xfff1a8, transparent: true, opacity: .9 })); G.scene.add(m); t = { m }; WP.tracers.push(t); }
+  const len = a.distanceTo(b); t.t = 0; t.life = .06; t.m.visible = true; t.m.material.color.set(col || 0xfff1a8);
+  t.m.position.copy(a).lerp(b, .5); t.m.lookAt(b); t.m.scale.set(.035, .035, len);
+}
+function muzzlePos(out) { if (WP.model) WP.model.userData.muzzle.getWorldPosition(out); else out.copy(G.player.pos).add(V3(0, 1.3, 0)); return out; }
+
+// ---------- people, dogs, cars ----------
+function hurtPed(p, dir, o) {
+  if (p.rag) return false;
+  const at = V3(p.x, p.y + 1.25, p.z);
+  bleed(at, dir, o.dead ? 14 : 5);
+  if (o.dead) bloodPool(p.x + dir.x * .6, p.z + dir.z * .6, rand(.7, 1.1));
+  knockPed(p, V3(dir.x * o.force, o.up, dir.z * o.force), { dead: o.dead, quiet: true, force: true });
+  if (o.dead) { addHeat(2.5, 'You shot someone'); S.st.kills = (S.st.kills || 0) + 1; if (S.st.kills >= 1) achieve('armed'); }
+  else addHeat(1.2, 'You punched someone');
+  sfx('bonk', { pos: at, p: rand(.7, 1) });
+  return true;
+}
+function hurtDog(d, dir, power) {
+  if (d.fly) return;
+  d.fly = { t: 0, vx: dir.x * power, vz: dir.z * power, vy: 4 + power * .3, rot: 0, spin: rand(-9, 9) };
+  bleed(V3(d.x, d.y + .6, d.z), dir, 6); sfx('squeak', { pos: V3(d.x, 1, d.z) });
+  addHeat(2, 'You hurt a dog');
+}
+function damageCar(c, dmg, dir, isCop) {
+  c.hp = (c.hp === undefined ? (isCop ? 160 : 100) : c.hp) - dmg;
+  const pos = isCop ? c.pos : V3(c.x, c.y, c.z);
+  spawnFX(FX.puff, { x: pos.x - dir.x, y: pos.y + 1, z: pos.z - dir.z, vx: rand(-2, 2), vy: rand(1, 3), vz: rand(-2, 2), life: .25, s: .12, g: -10, col: 0xffd23f });
+  sfx('impact', { pos, p: rand(1.6, 2.2), v: .5 });
+  if (isCop) addHeat(.6, 'You shot at the police');
+  if (c.hp <= 0) explodeAt(V3(pos.x, pos.y + .8, pos.z), 5, 'car');
+}
+function blowCar(c, from, power) {
+  if (c.knock && c.knock.boom) return;
+  const ox = c.x - from.x, oz = c.z - from.z, d = Math.hypot(ox, oz) || 1;
+  c.knock = { t: 0, vx: ox / d * power * .45, vz: oz / d * power * .45, vy: 9 + power * .6, spin: rand(-5, 5), roll: 0, rs: rand(-7, 7), boom: true };
+  c.hp = 100; c.burnT = 5;
+  LIFE.carMesh.setColorAt(c.i, tmpC.set(0x222222));
+}
+function wreckCop(c, from) {
+  if (c.wreck) return;
+  const ox = c.pos.x - from.x, oz = c.pos.z - from.z, d = Math.hypot(ox, oz) || 1;
+  c.wreck = { t: 0, vx: ox / d * 8, vz: oz / d * 8, vy: 12, roll: 0, rs: rand(-6, 6) };
+  addHeat(4, 'You blew up a police car'); achieve('kaboom');
+}
+// boom: knocks and kills people, flings dogs, blows up cars and cop cars, throws you if you're too close
+function explodeAt(at, r, why) {
+  sfx('boom', { pos: at }); shake(clamp(1.2 - G.player.pos.distanceTo(at) / 40, .1, 1));
+  for (let i = 0; i < Math.round(22 * G.quality.parts) + 6; i++) spawnFX(FX.puff, { x: at.x, y: at.y, z: at.z, vx: rand(-1, 1) * r * 1.2, vy: rand(1, 2.5) * r * .8, vz: rand(-1, 1) * r * 1.2, life: rand(.4, .9), s: rand(.07, .14) * r, grow: 1.5, drag: 2.5, col: pick([0xff8a1f, 0xffd23f, 0xff5a1f, 0xfff1a8]) });
+  for (let i = 0; i < Math.round(14 * G.quality.parts) + 4; i++) spawnFX(FX.puff, { x: at.x, y: at.y + .5, z: at.z, vx: rand(-1, 1) * r * .5, vy: rand(1, 3), vz: rand(-1, 1) * r * .5, life: rand(1.2, 2.2), s: rand(.09, .16) * r, grow: 1.2, drag: 1.5, col: pick([0x3a3a3a, 0x555555, 0x6b6b6b]) });
+  let blown = 0;
+  for (const p of LIFE.peds) {
+    if (p.rag) continue;
+    const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz);
+    if (d < r && Math.abs(p.y - at.y) < r) { const k = 1 - d / r; hurtPed(p, V3(dx / (d || 1), 0, dz / (d || 1)), { dead: true, force: 6 + k * 14, up: 6 + k * 10 }); }
+  }
+  for (const dg of LIFE.dogs) { const dx = dg.x - at.x, dz = dg.z - at.z, d = Math.hypot(dx, dz); if (d < r) hurtDog(dg, V3(dx / (d || 1), 0, dz / (d || 1)), 10); }
+  const n = Math.min(LIFE.cars.length, G.quality.cars);
+  for (let i = 0; i < n; i++) { const c = LIFE.cars[i], d = Math.hypot(c.x - at.x, c.z - at.z); if (d < r + 1 && Math.abs(c.y - at.y) < r) { blowCar(c, at, 4 + (1 - d / (r + 1)) * 8); blown++; } }
+  for (const c of POL.cars) if (Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < r + 1.2) wreckCop(c, at);
+  const P = G.player, pd = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
+  if (P.state === 'walk' && pd < r * .5) { const k = 1 - pd / (r * .5); knockPlayer(V3((P.pos.x - at.x) / (pd || 1) * 9 * k, 6 + 8 * k, (P.pos.z - at.z) / (pd || 1) * 9 * k), 'boom'); }
+  const v = G.myVehicle; if (v) { const vd = Math.hypot(v.pos.x - at.x, v.pos.z - at.z); if (vd < r) { v.vel.x += (v.pos.x - at.x) / (vd || 1) * 8; v.vel.z += (v.pos.z - at.z) / (vd || 1) * 8; v.vy = (v.vy || 0) + 5; v.crash(14); } }
+  if (blown) { addHeat(2 * blown, 'You blew up a car'); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car') achieve('kaboom'); }
+  else addHeat(.8, 'Explosions in town');
+}
+
+// ---------- shooting ----------
+const _o = V3(), _d = V3(), _m = V3(), _e = V3();
+function fireGun(g) {
+  const cam = G.camera, P = G.player;
+  cam.getWorldDirection(_d);
+  _o.copy(CAM.look);
+  muzzlePos(_m);
+  WP.kick = Math.min(1, WP.kick + (g.pel ? .6 : g.dmg > 90 || g.proj ? .8 : .25));
+  if (S.set.shake) { CAM.pitch = clamp(CAM.pitch - (g.pel || g.dmg > 90 ? .02 : .006), -.35, 1.25); CAM.yaw += rand(-.004, .004); }
+  WP.flashT = .05;
+  sfx('shot', { p: g.proj ? .6 : g.dmg > 140 ? .55 : g.pel ? .7 : g.len < .45 ? 1.3 : 1, big: g.pel || g.dmg > 90 ? 1 : 0, v: .9 });
+  if (g.proj) {
+    // aim the projectile from the muzzle at the point under the crosshair
+    const far = rayFrac(_o.x, _o.y, _o.z, _o.x + _d.x * 120, _o.y + _d.y * 120, _o.z + _d.z * 120) * 120;
+    _e.copy(_o).addScaledVector(_d, Math.max(4, far)); const dir = _e.clone().sub(_m).normalize();
+    WP.shots.push({ g, p: _m.clone(), v: dir.multiplyScalar(g.proj.v), t: 0, mesh: shotMesh(g) });
+    if (g.id === 'rpg') sfx('whoosh', { pos: _m });
+    return;
+  }
+  // gunshots scare people and the police notice
+  for (const p of LIFE.peds) if (!p.rag && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 35) p.flee = rand(5, 9);
+  if (POL.heat < 2.6) addHeat(.12, 'Gunshots reported');
+  for (let k = 0; k < (g.pel || 1); k++) {
+    const s = g.spread * (1 + WP.spin * .3) * (P.hspeed > 6 ? 1.8 : 1);
+    const d = _d.clone(); d.x += rand(-s, s); d.y += rand(-s, s) * .7; d.z += rand(-s, s); d.normalize();
+    const range = g.scope ? 400 : g.pel ? 60 : 180;
+    let best = rayFrac(_o.x, _o.y, _o.z, _o.x + d.x * range, _o.y + d.y * range, _o.z + d.z * range) * range, hit = null;
+    for (const p of LIFE.peds) { if (p.rag) continue; const t = rayCyl(_o, d, p.x, p.y, p.z, .42, 2); if (t < best) { best = t; hit = ['ped', p]; } }
+    for (const dg of LIFE.dogs) { const t = rayCyl(_o, d, dg.x, dg.y, dg.z, .5, 1); if (t < best) { best = t; hit = ['dog', dg]; } }
+    const n = Math.min(LIFE.cars.length, G.quality.cars);
+    for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayCyl(_o, d, c.x, c.y, c.z, 1.2, 1.6); if (t < best) { best = t; hit = ['car', c]; } }
+    for (const c of POL.cars) { if (c.wreck) continue; const t = rayCyl(_o, d, c.pos.x, c.pos.y, c.pos.z, 1.4, 1.8); if (t < best) { best = t; hit = ['cop', c]; } }
+    const end = _o.clone().addScaledVector(d, best);
+    if (k < 3) tracer(_m, end);
+    if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
+    const dmg = g.dmg;
+    if (hit[0] === 'ped') hurtPed(hit[1], d, { dead: true, force: 3 + dmg * .04, up: 2 + dmg * .02 });
+    else if (hit[0] === 'dog') hurtDog(hit[1], d, 4 + dmg * .03);
+    else if (hit[0] === 'car') damageCar(hit[1], dmg, d, false);
+    else damageCar(hit[1], dmg, d, true);
+  }
+}
+function shotMesh(g) {
+  const m = new T.Mesh(g.id === 'rpg' ? new T.ConeGeometry(.1, .45, 8).rotateX(Math.PI / 2) : sphereGeo(8), new T.MeshBasicMaterial({ color: g.id === 'flare' ? 0xff6fae : g.id === 'rpg' ? 0x6b705c : 0x3d405b }));
+  if (g.id !== 'rpg') m.scale.setScalar(g.id === 'flare' ? .12 : .1);
+  G.scene.add(m); return m;
+}
+function stepShots(dt) {
+  for (const s of WP.shots.slice()) {
+    s.t += dt; s.v.y -= s.g.proj.g * dt;
+    const a = s.p.clone(); s.p.addScaledVector(s.v, dt);
+    s.mesh.position.copy(s.p); s.mesh.lookAt(s.p.clone().add(s.v));
+    if (s.g.id !== 'thumper') puff(s.p, 1, s.g.id === 'flare' ? 0xff6fae : 0xdddddd, { sp: .2, up: .2, life: s.g.id === 'rpg' ? .9 : .4 });
+    const len = a.distanceTo(s.p), dir = s.p.clone().sub(a).normalize();
+    let hitT = rayFrac(a.x, a.y, a.z, s.p.x, s.p.y, s.p.z) < 1 ? 0 : -1;
+    if (hitT < 0) {
+      for (const p of LIFE.peds) if (!p.rag && rayCyl(a, dir, p.x, p.y, p.z, .5, 2) < len) hitT = 0;
+      for (const c of LIFE.cars) if (rayCyl(a, dir, c.x, c.y, c.z, 1.3, 1.7) < len) hitT = 0;
+      for (const c of POL.cars) if (!c.wreck && rayCyl(a, dir, c.pos.x, c.pos.y, c.pos.z, 1.5, 1.9) < len) hitT = 0;
+    }
+    if (hitT >= 0 || s.t > 5) {
+      G.scene.remove(s.mesh); WP.shots.splice(WP.shots.indexOf(s), 1);
+      explodeAt(a, s.g.boom, s.g.id);
+    }
+  }
+}
+
+// ---------- punching ----------
+function punch() {
+  const P = G.player; WP.punchT = .28; WP.punchCd = .45; sfx('jump', { p: .6, v: .5 });
+  const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
+  P.yaw = CAM.yaw;
+  let hitSomething = false;
+  for (const p of LIFE.peds) {
+    if (p.rag) continue;
+    const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz);
+    if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .35 && Math.abs(p.y - P.pos.y) < 1.5) { hurtPed(p, V3(fx, 0, fz), { dead: false, force: 6, up: 3.5 }); hitSomething = true; break; }
+  }
+  if (!hitSomething) for (const dg of LIFE.dogs) { const dx = dg.x - P.pos.x, dz = dg.z - P.pos.z, d = Math.hypot(dx, dz); if (d < 1.6 && (dx * fx + dz * fz) / (d || 1) > .35) { hurtDog(dg, V3(fx, 0, fz), 5); hitSomething = true; break; } }
+  if (hitSomething) { sfx('punch', { pos: P.pos }); shake(.15); }
+}
+
+// ---------- per-step update (called from stepSim) ----------
+function weaponsStep(dt) {
+  const P = G.player; if (!P) return;
+  syncGunModel();
+  WP.cd -= dt; WP.punchCd -= dt; WP.flashT -= dt; WP.kick = damp(WP.kick, 0, 10, dt);
+  stepShots(dt);
+  for (const t of WP.tracers) { t.t += dt; t.m.visible = t.t < t.life; }
+  for (const q of WP.pools) { q.t += dt; q.m.scale.setScalar(Math.min(q.size, .1 + q.t * .7)); if (q.t > 25) q.m.material.opacity = Math.max(0, .85 - (q.t - 25) / 5); q.m.visible = q.t < 30; }
+  if (P.state !== 'walk') { WP.reload = 0; WP.spin = 0; return; }
+  // Q: fists, then each gun you own
+  if (IN.pressed('KeyQ')) {
+    const list = [''].concat(GUNS.filter(g => S.own.guns.includes(g.id)).map(g => g.id));
+    if (list.length < 2) toast('Buy a gun at Ka-Blam Arms (the red shop across from the depot).', '', '🔫');
+    else { S.gun = list[(list.indexOf(S.gun) + 1) % list.length]; WP.reload = 0; sfx('load', { p: .7 }); saveSoon(); }
+  }
+  // right click: punch
+  if (IN.pressed('Mouse2') && WP.punchCd <= 0 && !P.held) punch();
+  if (WP.punchT > 0) { WP.punchT -= dt; const a = P.rig.p.armL; a.rotation.x = -1.55; a.rotation.z = -.35; }
+  const g = gunOut() ? GUN[S.gun] : null;
+  if (!g) { WP.spin = 0; return; }
+  if (WP.mag[g.id] === undefined) WP.mag[g.id] = g.mag;
+  // aim: face where the camera looks, gun arm up (both arms for long guns)
+  P.yaw = dampAng(P.yaw, CAM.yaw, 18, dt);
+  const ar = P.rig.p.armR, al = P.rig.p.armL, aimX = -1.5 + CAM.pitch * .6 - WP.kick * .35;
+  ar.rotation.x = aimX; ar.rotation.z = .05;
+  if (g.len > .45 && WP.punchT <= 0) { al.rotation.x = aimX + .05; al.rotation.z = -.62; }
+  if (WP.reload > 0) {
+    WP.reload -= dt; ar.rotation.x = -.9;
+    if (WP.reload <= 0) { WP.mag[g.id] = g.mag; sfx('load'); }
+    return;
+  }
+  if (IN.pressed('KeyT') && WP.mag[g.id] < g.mag) { WP.reload = g.rel; sfx('drop', { p: .8 }); return; }
+  const trig = IN.down('Mouse0'), tap = IN.pressed('Mouse0');
+  if (g.spin) WP.spin = trig ? Math.min(1, WP.spin + dt * 2.2) : Math.max(0, WP.spin - dt * 1.5);
+  const want = g.auto ? trig : tap;
+  if (want && WP.cd <= 0 && (!g.spin || WP.spin >= .99)) {
+    if (WP.mag[g.id] <= 0) { WP.reload = g.rel; sfx('drop', { p: .8 }); return; }
+    WP.mag[g.id]--; WP.cd = 1 / g.rps; fireGun(g);
+    if (WP.mag[g.id] <= 0) WP.reload = g.rel;
+  }
+}
+function weaponsReset() {
+  for (const s of WP.shots) G.scene.remove(s.mesh); WP.shots.length = 0;
+  for (const q of WP.pools) q.m.visible = false;
+  WP.reload = 0; WP.spin = 0; WP.cd = 0;
+}
+
+// ---------- HUD: crosshair and weapon readout ----------
+let _wpHud = '';
+function weaponsHud() {
+  const g = gunOut() ? GUN[S.gun] : null, xh = $('#xhair'), wl = $('#hWeap'); if (!xh || !wl) return;
+  document.body.classList.toggle('armed', S.own.guns.length > 0);
+  const key = !G.playing || UI.screen ? '' : g ? `${g.id}|${WP.mag[g.id]}|${WP.reload > 0 ? 1 : 0}` : G.player && G.player.state === 'walk' && S.own.guns.length ? 'fists' : '';
+  xh.hidden = !g || !G.playing; if (g) xh.classList.toggle('kick', WP.kick > .3);
+  if (key === _wpHud) return; _wpHud = key;
+  wl.hidden = !key;
+  if (!key) return;
+  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Q switch · T reload</small>` : `<b>👊 Fists</b><small>Q for your guns</small>`;
+}
+
+// ---------- the shop screen ----------
+SCREENS.guns = () => {
+  const sel = UI.tab.gun || GUNS[0].id, g = GUN[sel], L = lvl();
+  const cards = GUNS.map(x => { const own = S.own.guns.includes(x.id), lock = x.lvl > L; return `<button class="card ${x.id === sel ? 'sel' : ''} ${lock ? 'locked' : ''}" data-act="gsel" data-g="${x.id}">${S.gun === x.id ? '<span class="tag">EQUIPPED</span>' : ''}<h3>${x.name}</h3><span>${x.kind}</span><span>${own ? 'Owned' : lock ? `🔒 Level ${x.lvl}` : `<span class="price">${money(x.price)}</span>`}</span></button>`; }).join('');
+  const dmg = g.boom ? 1 : clamp(g.dmg * (g.pel || 1) / 400, .05, 1), rate = clamp(g.rps / 24, .05, 1), acc = g.boom ? .7 : clamp(1 - g.spread * 9, .05, 1);
+  const body = `<div class="grid">${cards}</div><div class="note" style="margin-top:12px"><b>${g.name}</b> · ${g.kind}${g.boom ? ' · explodes and blows up cars' : g.pel ? ` · ${g.pel} pellets a shot` : ''}${g.auto ? ' · hold to fire' : ''}${g.spin ? ' (spins up first)' : ''}</div>
+    ${statBar('Damage', dmg)}${statBar('Fire rate', rate)}${statBar('Accuracy', acc)}${statBar('Magazine', clamp(g.mag / 100, .03, 1))}
+    <p class="note" style="font-size:13px">Left click shoots, right click punches, Q switches weapon, T reloads. Shooting people brings the police.</p>`;
+  const own = S.own.guns.includes(sel);
+  const foot = own ? (S.gun === sel ? `<button class="btn ghost" data-act="gequip" data-g="">Put it away</button>` : `<button class="btn teal" data-act="gequip" data-g="${sel}">Equip</button>`) : g.lvl > L ? `<button class="btn" disabled>Reach level ${g.lvl}</button>` : `<button class="btn" data-act="gbuy" data-g="${sel}" ${S.m < g.price ? 'disabled' : ''}>Buy for ${money(g.price)}</button>`;
+  return wrap(panel(`Ka-Blam Arms <span class="pill money" style="font-size:16px;margin-left:8px"><i class="coin"></i><b>${fmt(S.m)}</b></span>`, body, foot));
+};
+Object.assign(ACT, {
+  gsel: d => { UI.tab.gun = d.g; renderScreen(); },
+  gbuy: d => { const g = GUN[d.g]; if (!g || S.own.guns.includes(g.id) || S.m < g.price || g.lvl > lvl()) return; S.m -= g.price; S.own.guns.push(g.id); S.gun = g.id; sfx('coin'); toast(`You bought the ${g.name}! Press Q to switch weapons.`, 'good', '🔫'); achieve('armed'); if (S.own.guns.length >= GUNS.length) achieve('arsenal'); saveNow(); renderScreen(); },
+  gequip: d => { S.gun = d.g && S.own.guns.includes(d.g) ? d.g : ''; sfx('load', { p: .7 }); saveSoon(); renderScreen(); }
+});
 
 })();
 </script>

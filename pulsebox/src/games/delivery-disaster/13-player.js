@@ -159,6 +159,7 @@ function interactions() {
   const nearV = v && dv < Math.max(4.5, v.def.l / 2 + 3) && Math.abs(P.pos.y - v.pos.y) < 3;
   const nearBoard = Math.hypot(P.pos.x - W.board.x, P.pos.z - W.board.z) < 4 && P.pos.y < 3;
   const nearGarage = Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 5 && P.pos.y < 3;
+  const nearGuns = Math.hypot(P.pos.x - W.gunshop.x, P.pos.z - W.gunshop.z) < 3.6 && P.pos.y < 3;
   let rideTarget = null;
   for (const rp of NET.remoteList()) if (rp.veh && rp.driving && Math.hypot(P.pos.x - rp.veh.pos.x, P.pos.z - rp.veh.pos.z) < rp.veh.def.l / 2 + 1.5) rideTarget = rp;
   // E
@@ -166,12 +167,14 @@ function interactions() {
   if (cannon) P.prompts.push(['E', `Launch from the ${cannon.name}!`]);
   else if (nearBoard) P.prompts.push(['E', 'Job board']);
   else if (nearGarage) P.prompts.push(['E', 'Garage: switch vehicle']);
+  else if (nearGuns) P.prompts.push(['E', 'Ka-Blam Arms: buy guns']);
   else if (nearV) P.prompts.push(['E', `Drive ${v.def.name}`]);
   else if (rideTarget) P.prompts.push(['E', `Ride with ${rideTarget.name}`]);
   if (IN.pressed('KeyE')) {
     if (cannon) fireCannon(cannon);
     else if (nearBoard) openScreen('board', { inGame: true });
     else if (nearGarage) openScreen('garage', { inGame: true });
+    else if (nearGuns) openScreen('guns', { inGame: true });
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);
   }
@@ -301,7 +304,11 @@ function cameraUpdate(dt) {
   let tx, ty, tz, dist, follow = null;
   if (P.state === 'drive') { const v = P.vehicle; tx = v.pos.x; ty = v.pos.y + v.def.h * .75 + 1; tz = v.pos.z; dist = 6 + v.def.l * .9; follow = v; }
   else if (P.state === 'ride' && P.ride && P.ride.veh) { const v = P.ride.veh; tx = v.pos.x; ty = v.pos.y + v.def.h * .75 + 1; tz = v.pos.z; dist = 6 + v.def.l * .9; }
-  else { tx = P.pos.x; ty = P.pos.y + 1.7; tz = P.pos.z; dist = 6.2; }
+  else {
+    tx = P.pos.x; ty = P.pos.y + 1.7; tz = P.pos.z; dist = 6.2;
+    // gun out: over the right shoulder, a little closer, so the crosshair is clear of your head
+    if (gunOut()) { tx -= Math.cos(CAM.yaw) * .8; tz += Math.sin(CAM.yaw) * .8; ty += .2; dist = 4.3; }
+  }
   dist *= CAM.zoom * (innerWidth < innerHeight ? 1.45 : 1);
   const lk = IN.consumeLook();
   const sens = S.set.sens * (IN.touchLook ? 1 : 1);

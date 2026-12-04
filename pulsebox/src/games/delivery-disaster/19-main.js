@@ -11,7 +11,7 @@ async function boot() {
   progress(.12, 'Paving the roads…'); await tick();
   buildSurfaceGrid(); buildTerrain(); buildRoads();
   progress(.3, 'Building Bumbleton Bay…'); await tick();
-  buildTown(); decorateTown(); buildPlayground();
+  buildTown(); decorateTown(); buildPlayground(); buildGunShop();
   progress(.5, 'Planting trees…'); await tick();
   buildTrees(); buildChunks(); buildMapBase();
   progress(.62, 'Waking up the physics…'); await tick();
@@ -53,7 +53,7 @@ function loop(t) {
     if (n === 3) PH.acc = 0;
     simSteps = n;
     cameraUpdate(dt);
-    prof('hud', () => updateHUD(dt));
+    prof('hud', () => { updateHUD(dt); weaponsHud(); });
     NET.update(dt);
     adaptQuality(dt);
   } else if (!G.playing) {
@@ -91,6 +91,7 @@ function stepSim(dt) {
   stuntStep(dt);
   jobs2Step(dt);
   policeStep(dt);
+  weaponsStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -131,7 +132,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  polReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  polReset(); weaponsReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -227,6 +228,12 @@ Object.assign(DD, {
   tp: (x, z) => { const P = G.player; P.pos.set(x, groundAt(x, z, 60), z); P.vel.set(0, 0, 0); },
   grab: () => { const j = G.track || activeJobs()[0]; if (!j || !j.pkg) return false; const p = j.pkg; if (p.state === 'cargo') { p.veh.unload(p); } else pkgFreeze(p); p.state = 'held'; G.player.held = p; if (!p.pickT) p.pickT = G.clock; if (NET.active) NET.hold(p); return true; },
   park: () => { const j = G.track || activeJobs()[0], v = G.myVehicle; if (!j || !v) return false; const d = j.dest; v.pos.set(d.x + Math.sin(d.yaw) * 5, groundAt(d.x, d.z, 60) + .05, d.z + Math.cos(d.yaw) * 5); v.vel.set(0, 0, 0); return true; },
+  arm: id => { if (!GUN[id]) return false; if (!S.own.guns.includes(id)) S.own.guns.push(id); S.gun = id; return true; },
+  weapons: () => ({ gun: S.gun, own: S.own.guns.slice(), mag: WP.mag[S.gun], out: gunOut(), kills: S.st.kills || 0, rag: LIFE.peds.filter(p => p.rag).length }),
+  pedAhead: d => { const p = LIFE.peds.find(q => !q.rag); const f = G.camera.getWorldDirection(V3()); f.y = 0; f.normalize(); p.x = CAM.look.x + f.x * d; p.z = CAM.look.z + f.z * d; p.y = groundAt(p.x, p.z, 5); p.wait = 9; p.sp = 0; p.flee = 0; return p.i; },
+  pedRag: i => !!LIFE.peds[i].rag,
+  aim: pitch => { CAM.pitch = pitch; return true; },
+  calm: () => { polReset(); return true; },
   toDest: () => { const j = G.track || activeJobs()[0]; if (!j) return false; const d = j.dest; DD.tp(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5); return true; },
   drive: () => { if (G.player.state !== 'drive') enterVehicle(G.myVehicle); return G.player.state; },
   exit: () => { if (G.player.state === 'drive') exitVehicle(); return G.player.state; },

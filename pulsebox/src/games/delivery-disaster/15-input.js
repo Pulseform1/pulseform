@@ -43,8 +43,10 @@ function initInput() {
     if (!G.playing || G.paused || IS_TOUCH) return;
     if (document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
     IN.drag = true;
+    // left click shoots, right click punches (read as Mouse0 / Mouse2)
+    IN.press('Mouse' + e.button);
   });
-  addEventListener('mouseup', () => { IN.drag = false; });
+  addEventListener('mouseup', e => { IN.drag = false; IN.release('Mouse' + e.button); });
   addEventListener('mousemove', e => {
     if (!G.playing || G.paused) return;
     if (document.pointerLockElement === cv || IN.drag) { IN.look.x += e.movementX || 0; IN.look.y += e.movementY || 0; }

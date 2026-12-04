@@ -56,6 +56,7 @@ function drawMarkers(g, s, big) {
   const P = G.player, jobs = activeJobs();
   const dot = (x, z, r, fill, stroke = '#fff', lw = 2) => { const [mx, my] = mapPt(x, z); g.beginPath(); g.arc(mx, my, r / s, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(); };
   dot(W.board.x, W.board.z, big ? 7 : 5, '#ff8a1f');
+  dot(W.gunshop.x + 6, W.gunshop.z, big ? 6 : 4, '#e0464e');
   if (G.myVehicle) dot(G.myVehicle.pos.x, G.myVehicle.pos.z, big ? 6 : 5, '#3aa0ff');
   for (const p of PK.list) if (p.state === 'loose' && p.job && p.job.state === 'active') { const [mx, my] = mapPt(p.mesh.position.x, p.mesh.position.z); g.fillStyle = '#c9915a'; g.fillRect(mx - 3 / s, my - 3 / s, 6 / s, 6 / s); }
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
@@ -98,7 +99,7 @@ function drawBigMap() {
   g.translate(mx, my); g.rotate(-(P.state === 'drive' ? P.vehicle.yaw : P.yaw) + Math.PI);
   g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
   g.restore();
-  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
+  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span><span>🔴 Ka-Blam Arms (guns)</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
 }
 function toggleMap(on) {
   const el = $('#bigMap'); on = on === undefined ? el.hidden : on;

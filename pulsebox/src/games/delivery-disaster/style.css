@@ -310,3 +310,20 @@ body.touch #combo { bottom: calc(300px + var(--safe-b)); }
 #hWanted i { font-style: normal; color: rgba(255,255,255,.25); }
 @keyframes wantedPulse { from { box-shadow: 0 0 0 3px #ff2a3a, 0 4px 0 rgba(29,35,71,.25); } to { box-shadow: 0 0 0 3px #2a6bff, 0 4px 0 rgba(29,35,71,.25); } }
 body.wanted #toasts { top: calc(112px + var(--safe-t)); }
+/* weapons: crosshair, weapon readout, touch fire buttons */
+#xhair { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; transition: transform .06s; }
+#xhair i { position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgba(29,35,71,.75); border-radius: 2px; }
+#xhair i:nth-child(1) { left: 14px; top: 0; width: 2px; height: 9px; }
+#xhair i:nth-child(2) { left: 14px; bottom: 0; width: 2px; height: 9px; }
+#xhair i:nth-child(3) { top: 14px; left: 0; width: 9px; height: 2px; }
+#xhair i:nth-child(4) { top: 14px; right: 0; width: 9px; height: 2px; }
+#xhair.kick { transform: scale(1.45); }
+#hWeap { position: absolute; right: calc(18px + var(--safe-r)); bottom: calc(18px + var(--safe-b)); background: rgba(255,255,255,.92); border-radius: 16px; padding: 8px 14px; display: flex; flex-direction: column; align-items: flex-end; box-shadow: 0 3px 0 rgba(29,35,71,.2); font-size: 14px; line-height: 1.25; }
+#hWeap b { font-size: 15px; }
+#hWeap span { font-size: 20px; font-weight: 700; color: var(--orange); }
+#hWeap small { font-size: 11px; opacity: .6; }
+body.touch #hWeap { right: auto; left: calc(16px + var(--safe-l, 0px)); bottom: auto; top: calc(120px + var(--safe-t)); }
+#tFire { right: 0; bottom: 168px; background: rgba(224,70,78,.95); color: #fff; font-size: 14px; }
+#tPunch { right: 80px; bottom: 150px; font-size: 20px; }
+#tGun { right: 170px; bottom: 14px; }
+body:not(.armed) #tFire, body:not(.armed) #tGun { display: none; }

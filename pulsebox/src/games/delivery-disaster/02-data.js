@@ -116,6 +116,9 @@ const ACHIEVEMENTS = [
   { id: 'baller', name: 'Big Spender', desc: 'Buy a luxury sports car.', icon: '🏎' },
   { id: 'escape', name: 'Clean Getaway', desc: 'Lose a police chase.', icon: '😎' },
   { id: 'busted', name: 'Busted', desc: 'Get caught by the police.', icon: '🚔' },
+  { id: 'armed', name: 'Armed Delivery', desc: 'Buy a gun at Ka-Blam Arms.', icon: '🔫' },
+  { id: 'arsenal', name: 'The Whole Arsenal', desc: 'Own all 20 guns.', icon: '🎖' },
+  { id: 'kaboom', name: 'KA-BLAM!', desc: 'Blow up a car or a police cruiser.', icon: '💥' },
   { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
   { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
   { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },
@@ -174,3 +177,28 @@ const NAME_B = ['Puddle', 'Bumble', 'Wobble', 'Noodle', 'Pickle', 'Fizz', 'Waffl
 const NAME_C = ['worth', 'foot', 'ton', 'by', 'bottom', 'wick', 'stone', 'berry', 'sworth', 'snout', 'pants', 'whistle', 'field', 'nose'];
 const SHOP_NAMES = ["Doughy's Pizza", 'Bun Voyage Burgers', 'Noodle Noggin', 'Sundae Funday', 'Bean Me Up Coffee', 'Gizmo Garage', 'Petal Pushers', 'Bookworm Burrow', 'Snack Attack', 'Sprocket Bikes', 'Taco Tumble', 'Sock Hop Shoes', 'Pet Palace', 'Toy Tornado', 'Donut Disturb', 'Fresh Squeeze'];
 const COMPANY_DEFAULT = 'Hustle & Co.';
+
+// the 20 guns sold at Ka-Blam Arms (weapons code in 25-guns.js). dmg per bullet (pellet), rps shots a second, boom = blast radius
+const GUNS = [
+  { id: 'popper', name: 'Pocket Popper', kind: 'Pistol', price: 250, lvl: 1, dmg: 34, rps: 4, spread: .012, mag: 10, rel: 1, len: .3, col: 0x8d99ae },
+  { id: 'compact', name: 'Courier Compact', kind: 'Pistol', price: 600, lvl: 2, dmg: 40, rps: 5, spread: .01, mag: 15, rel: 1.1, len: .34, col: 0xff8a1f },
+  { id: 'thunder', name: 'Thunder Revolver', kind: 'Revolver', price: 1200, lvl: 3, dmg: 95, rps: 1.6, spread: .006, mag: 6, rel: 1.8, len: .42, col: 0xc9a227 },
+  { id: 'twinbuzz', name: 'Twin Buzz', kind: 'Machine pistol', price: 1800, lvl: 3, dmg: 22, rps: 14, spread: .04, mag: 24, rel: 1.3, len: .36, col: 0x7b5cff, auto: 1 },
+  { id: 'pusher', name: 'Parcel Pusher', kind: 'SMG', price: 2600, lvl: 4, dmg: 26, rps: 11, spread: .03, mag: 30, rel: 1.6, len: .5, col: 0x22c3b4, auto: 1 },
+  { id: 'hornet', name: 'Hornet SMG', kind: 'SMG', price: 3800, lvl: 5, dmg: 28, rps: 13, spread: .025, mag: 36, rel: 1.7, len: .55, col: 0xffd23f, auto: 1 },
+  { id: 'breeze', name: 'Breezeblock Pump', kind: 'Shotgun', price: 3000, lvl: 4, dmg: 18, pel: 8, rps: 1.1, spread: .09, mag: 6, rel: 2.4, len: .85, col: 0x8b5a2b },
+  { id: 'double', name: 'Double Trouble', kind: 'Double-barrel', price: 4200, lvl: 5, dmg: 20, pel: 10, rps: 2.5, spread: .11, mag: 2, rel: 1.8, len: .8, col: 0x5c3a1e },
+  { id: 'sweeper', name: 'Street Sweeper', kind: 'Auto shotgun', price: 9000, lvl: 7, dmg: 16, pel: 8, rps: 4, spread: .1, mag: 12, rel: 2.6, len: .9, col: 0x3d405b, auto: 1 },
+  { id: 'ranger', name: 'Ranger Carbine', kind: 'Rifle', price: 5000, lvl: 5, dmg: 45, rps: 6, spread: .008, mag: 20, rel: 1.9, len: .8, col: 0x6b8f71 },
+  { id: 'patrol', name: 'Patrol Rifle', kind: 'Assault rifle', price: 7500, lvl: 6, dmg: 40, rps: 9, spread: .014, mag: 30, rel: 2, len: .85, col: 0x1d2347, auto: 1 },
+  { id: 'bulldog', name: 'Bulldog Assault', kind: 'Assault rifle', price: 11000, lvl: 7, dmg: 48, rps: 10, spread: .018, mag: 30, rel: 2.1, len: .9, col: 0xa0522d, auto: 1 },
+  { id: 'longshot', name: 'Longshot Marksman', kind: 'Marksman rifle', price: 9000, lvl: 6, dmg: 85, rps: 2.2, spread: .003, mag: 10, rel: 2.2, len: 1, col: 0x4a5759, scope: 1 },
+  { id: 'feather', name: 'Featherweight Sniper', kind: 'Sniper', price: 14000, lvl: 7, dmg: 150, rps: 1.1, spread: .001, mag: 5, rel: 2.4, len: 1.1, col: 0xdfe3ea, scope: 1 },
+  { id: 'hammer', name: 'Hammerhead .50', kind: 'Heavy sniper', price: 15000, lvl: 8, dmg: 400, rps: .8, spread: .001, mag: 5, rel: 3, len: 1.25, col: 0x2b2d42, scope: 1 },
+  { id: 'buzzsaw', name: 'Buzzsaw LMG', kind: 'Light machine gun', price: 16000, lvl: 8, dmg: 42, rps: 12, spread: .03, mag: 100, rel: 4, len: 1, col: 0x556b2f, auto: 1 },
+  { id: 'spinstorm', name: 'Spinstorm Minigun', kind: 'Minigun', price: 22000, lvl: 9, dmg: 30, rps: 24, spread: .045, mag: 300, rel: 5, len: .95, col: 0x9aa4b8, auto: 1, spin: 1 },
+  { id: 'flare', name: 'Flare Popper', kind: 'Flare gun', price: 2200, lvl: 3, boom: 3, rps: 1, spread: 0, mag: 1, rel: 1.6, len: .36, col: 0xff6fae, proj: { v: 40, g: 6 } },
+  { id: 'thumper', name: 'Thumper', kind: 'Grenade launcher', price: 18000, lvl: 8, boom: 7, rps: 1.4, spread: 0, mag: 6, rel: 2.8, len: .7, col: 0x6b705c, proj: { v: 30, g: 14 } },
+  { id: 'rpg', name: 'Ka-Blam RPG', kind: 'Rocket launcher', price: 25000, lvl: 10, boom: 9, rps: .7, spread: 0, mag: 1, rel: 2.6, len: 1.25, col: 0x4c7a3d, proj: { v: 52, g: 0 } }
+];
+const GUN = Object.fromEntries(GUNS.map(g => [g.id, g]));

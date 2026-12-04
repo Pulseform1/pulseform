@@ -106,6 +106,7 @@ const SCREENS = {
       <div class="field"><label>Invert camera up/down</label>${seg('inv', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Day and night cycle</label>${seg('dn', [[1, 'On'], [0, 'Always day']])}</div>
       <div class="field"><label>Police chases</label>${seg('police', [[1, 'On'], [0, 'Off']])}</div>
+      <div class="field"><label>Blood</label>${seg('blood', [[1, 'On'], [0, 'Off (confetti)']])}</div>
       <div class="field"><label>Camera shake</label>${seg('shake', [[1, 'On'], [0, 'Off']])}</div>
       <div class="field"><label>Chaos events in Free Roam</label>${seg('frc', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Show frame rate</label>${seg('fps', [[0, 'Off'], [1, 'On']])}</div>
@@ -118,7 +119,7 @@ const SCREENS = {
   howto() {
     const pk = PKG_IDS.map(k => `<li><span class="pk-ic" style="background:${PKG[k].col === '#e9f6ff' ? '#3aa0ff' : PKG[k].col}">${PKG[k].icon}</span> <b>${PKG[k].name}</b> (level ${PKG[k].lvl}): ${PKG[k].tip}</li>`).join('');
     const body = `<div class="howto"><h3>The job</h3><p>You work for <b>${esc(S.co)}</b>. Walk to the <b>Job Board</b> at the depot and take jobs. Each package appears on the yellow loading pad. Pick it up, load it into your vehicle (or carry it), and drop it inside the glowing ring at the customer's door. Pay depends on speed, condition, difficulty and the job's bonus challenge.</p>
-      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
+      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Punch</span><kbd>Q</kbd><span>Switch weapon</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
       <h3>Touch (iPad and phones)</h3><p>Left thumb: joystick to move or steer (push up for gas, down to brake). Drag anywhere on the right to look. Buttons: <b>JUMP</b> (brake when driving), <b>RUN</b> (horn when driving), <b>E</b> interact, <b>F</b> pick up, <b>R</b> reset, <b>MAP</b>. The <b>II</b> button pauses.</p>
       <h3>Packages</h3><ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px">${pk}</ul>
       <h3>Vehicles</h3><p>Every vehicle handles differently. Open beds and scooters spill packages on hard bumps; vans and trucks are enclosed. Furniture only fits in big vehicles. Buy more in the Garage.</p>
@@ -154,7 +155,7 @@ const ACT = {
   go: d => openScreen(d.s, { inGame: G.playing, fromPause: UI.screen === 'pause' }),
   back() {
     if (UI.screen === 'char' || UI.screen === 'garage') { if (!G.playing) G.menuView = 'fly'; }
-    if (G.playing) { if (UI.screen === 'board') closeScreen(); else if (UI.screen === 'pause') closeScreen(); else if (UI.opts.inGame && UI.screen !== 'garage') openScreen('pause'); else if (UI.screen === 'garage' && UI.opts.fromPause) openScreen('pause'); else closeScreen(); }
+    if (G.playing) { if (UI.screen === 'board' || UI.screen === 'guns') closeScreen(); else if (UI.screen === 'pause') closeScreen(); else if (UI.opts.inGame && UI.screen !== 'garage') openScreen('pause'); else if (UI.screen === 'garage' && UI.opts.fromPause) openScreen('pause'); else closeScreen(); }
     else openScreen(UI.screen === 'lobby' ? 'mp' : 'main');
   },
   start: d => { closeScreenSilently(); startGame(d.m); },

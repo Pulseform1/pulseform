@@ -66,7 +66,8 @@ function updateTraffic(dt) {
     if (c.knock) {
       const k = c.knock; k.t += dt; k.vy -= PH.G * dt; c.x += k.vx * dt; c.z += k.vz * dt; c.y += k.vy * dt; c.yaw += k.spin * dt; k.roll += k.rs * dt;
       const g = groundAt(c.x, c.z, c.y + 1); if (c.y < g) { c.y = g; k.vy = Math.abs(k.vy) > 3 ? -k.vy * .35 : 0; k.vx *= .7; k.vz *= .7; k.spin *= .7; k.rs *= .6; k.roll = damp(k.roll, Math.round(k.roll / Math.PI) * Math.PI, 3, dt); }
-      if (k.t > 3.5) { c.knock = null; c.sp = 0; if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
+      if (k.boom && Math.random() < dt * 14) puff(V3(c.x, c.y + 1.2, c.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.2 });
+      if (k.t > (k.boom ? 8 : 3.5)) { c.knock = null; c.sp = 0; c.hp = 100; if (k.boom) LIFE.carMesh.setColorAt(c.i, tmpC.set(c.col)); if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
     } else {
       if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); }
       const t = c.wp[0], dx = t[0] - c.x, dz = t[1] - c.z, d = Math.hypot(dx, dz);
@@ -126,7 +127,7 @@ function initPeds() {
   const r = rng(11);
   for (let i = 0; i < cap; i++) {
     const look = { o: pick(COSMETICS.filter(c => c.t === 'outfit')).id, h: r() < .4 ? 'h_cap' : 'h_none', a: 'a_none', sk: Math.floor(r() * 6) };
-    const o = COS[look.o], p = { i, look, x: 0, y: 0, z: 0, yaw: 0, sp: 0, phase: r() * 10, wait: 0, tx: 0, tz: 0, zone: null, rag: null, wave: 0, dodge: 0 };
+    const o = COS[look.o], p = { i, look, x: 0, y: 0, z: 0, yaw: 0, sp: 0, phase: r() * 10, wait: 0, tx: 0, tz: 0, zone: null, rag: null, wave: 0, dodge: 0, flee: 0 };
     const kind = i % 7;
     if (kind === 5) p.zone = [222, 250, -240, 270];
     else if (kind === 6) p.zone = [-52, 112, 78, 212];
@@ -149,15 +150,37 @@ function pedTarget(p) {
   const n = pick(opts.length ? opts : [[c[0], c[1], c[2], c[3]]]);
   p.corner = n; p.tx = n[0]; p.tz = n[1];
 }
-function knockPed(p, vel) {
+// o: { dead, quiet (no police heat from here), force (make room by clearing the oldest ragdoll) }
+function knockPed(p, vel, o = {}) {
   if (p.rag) return;
-  const active = LIFE.peds.filter(q => q.rag).length;
-  if (active >= 3) { p.dodge = 1; return; }
+  const rags = LIFE.peds.filter(q => q.rag);
+  if (rags.length >= 6) {
+    if (!o.force) { p.dodge = 1; return; }
+    rags.sort((a, b) => b.rag.t - a.rag.t); endPedRag(rags[0]);
+  }
   const rig = getRig(p.look);
   rig.root.position.set(p.x, p.y, p.z); rig.root.rotation.set(0, p.yaw, 0); rig.root.updateMatrixWorld(true);
-  p.rag = { rig, rd: ragdoll(rig, vel, 6), t: 0 };
-  sfx('bonk', { pos: V3(p.x, p.y + 1, p.z), p: rand(.9, 1.3) }); puff(V3(p.x, p.y + 1, p.z), 5, 0xffffff);
-  bus.emit('pedHit');
+  p.rag = { rig, rd: ragdoll(rig, vel, 6), t: 0, dead: !!o.dead, lie: 0 };
+  if (o.dead) { rig.p.eyes.scale.y = .15; rig.p.mouthO.visible = true; rig.p.mouth.visible = false; }
+  if (!o.quiet) { sfx('bonk', { pos: V3(p.x, p.y + 1, p.z), p: rand(.9, 1.3) }); puff(V3(p.x, p.y + 1, p.z), 5, 0xffffff); bus.emit('pedHit'); }
+}
+// someone who was hurt or killed is cleared away and a different person walks in somewhere out of sight
+function endPedRag(p) {
+  const q = ragdollPos(p.rag.rd); puff(V3(q.x, q.y + .3, q.z), 4, 0xffffff);
+  ragdollEnd(p.rag.rd); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
+  respawnPed(p);
+}
+function respawnPed(p) {
+  const look = { o: pick(COSMETICS.filter(c => c.t === 'outfit')).id, h: Math.random() < .4 ? 'h_cap' : 'h_none', a: 'a_none', sk: randi(0, SKINS.length - 1) };
+  p.look = look; const o = COS[look.o], cam = G.camera.position;
+  for (let k = 0; k < 10; k++) {
+    if (p.zone) { p.x = rand(p.zone[0], p.zone[1]); p.z = rand(p.zone[2], p.zone[3]); }
+    else { const c = randomCorner(); p.x = c[0]; p.z = c[1]; p.corner = c; }
+    if (Math.hypot(p.x - cam.x, p.z - cam.z) > 45) break;
+  }
+  p.y = groundAt(p.x, p.z, 30); p.wait = 0; p.flee = 0; p.dodge = 0; p.sp = 0; pedTarget(p);
+  LIFE.pb.setColorAt(p.i, tmpC.set(o.c1)); LIFE.ph.setColorAt(p.i, tmpC.set(SKINS[look.sk])); LIFE.phat.setColorAt(p.i, tmpC.set(pick(['#ff8a1f', '#3aa0ff', '#ff6fae', '#22c3b4'])));
+  LIFE.pl.setColorAt(p.i * 2, tmpC.set(o.c2)); LIFE.pl.setColorAt(p.i * 2 + 1, tmpC.set(o.c2));
 }
 const _pm = new T.Matrix4();
 function updatePeds(dt) {
@@ -166,10 +189,9 @@ function updatePeds(dt) {
   for (let i = 0; i < n; i++) {
     const p = LIFE.peds[i];
     if (p.rag) {
-      p.rag.t += dt; ragdollSync(p.rag.rd);
-      if (p.rag.t > 3.2 && ragdollSpeed(p.rag.rd) < 1.2 || p.rag.t > 7) {
-        const q = ragdollPos(p.rag.rd); p.x = q.x; p.z = q.z; p.y = groundAt(p.x, p.z, q.y + 1); ragdollEnd(p.rag.rd); freeRig(p.rag.rig); p.rag = null; puff(V3(p.x, p.y + .5, p.z), 4, 0xffffff);
-      }
+      const r = p.rag; r.t += dt; ragdollSync(r.rd);
+      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if (r.dead && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
+      if (r.lie && r.t - r.lie > (r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
     if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
@@ -179,6 +201,8 @@ function updatePeds(dt) {
     if (p.wait > 0) { p.wait -= dt; p.sp = damp(p.sp, 0, 6, dt); if (near < 6) p.yaw = dampAng(p.yaw, Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z), 4, dt); }
     else if (d < .8) { p.wait = rand(.5, 4); pedTarget(p); if (near < 9 && Math.random() < .5) p.wave = 1.6; }
     else { p.yaw = dampAng(p.yaw, Math.atan2(dx, dz), 6, dt); p.sp = damp(p.sp, wind ? 3 : 1.6, 3, dt); }
+    // panicking after gunfire: run away from the player
+    if (p.flee > 0 && pl) { p.flee -= dt; p.wait = 0; p.yaw = dampAng(p.yaw, Math.atan2(p.x - pl.pos.x, p.z - pl.pos.z), 8, dt); p.sp = damp(p.sp, 4.6, 4, dt); if (p.flee <= 0) pedTarget(p); }
     if (wind) { p.x += U.windDir.value.x * dt * 1.2; p.z += U.windDir.value.y * dt * 1.2; }
     p.x += Math.sin(p.yaw) * p.sp * dt; p.z += Math.cos(p.yaw) * p.sp * dt;
     // vehicles: get out of the way or get bonked

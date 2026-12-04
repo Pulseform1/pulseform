@@ -138,6 +138,33 @@ async function loop(browser) {
   check((await st(p)).player.state === 'ragdoll', 'knocked over into a ragdoll');
   await p.waitForTimeout(6000);
   s = await st(p); if (process.env.DD_DEBUG) console.log('DBG', JSON.stringify(s.player), JSON.stringify(await p.evaluate(() => DD.police())), s.screen, s.paused); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
+  // weapons: the gun shop, shooting, punching, the RPG, people replaced, police stars
+  await p.evaluate(() => DD.tp(48.5, 31)); await p.waitForTimeout(400); await p.keyboard.press('KeyE'); await p.waitForTimeout(400);
+  check((await st(p)).screen === 'guns', 'E at Ka-Blam Arms opens the gun shop');
+  await p.click('[data-act="back"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => { DD.give(60000, 0); DD.arm('patrol'); DD.tp(-16, 8); DD.aim(.22); }); await p.waitForTimeout(700);
+  check((await p.evaluate(() => DD.weapons())).out, 'a bought gun is in your hands');
+  let pi = await p.evaluate(() => DD.pedAhead(4)); await p.waitForTimeout(100);
+  await p.mouse.move(480, 270); await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(250);
+  let w = await p.evaluate(() => DD.weapons());
+  check(await p.evaluate(i => DD.pedRag(i), pi) && w.kills >= 1 && w.mag < 30, `shooting someone knocks them down (${w.mag}/30 left)`);
+  check((await p.evaluate(() => DD.police())).stars >= 1, 'shooting someone brings the police');
+  await p.keyboard.press('KeyQ'); await p.waitForTimeout(600);
+  check(!(await p.evaluate(() => DD.weapons())).out, 'Q puts the gun away (fists)');
+  pi = await p.evaluate(() => DD.pedAhead(1.1)); await p.waitForTimeout(100);
+  await p.mouse.down({ button: 'right' }); await p.waitForTimeout(120); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(250);
+  check(await p.evaluate(i => DD.pedRag(i), pi), 'right click punches someone over');
+  for (let k = 0; k < 30 && await p.evaluate(i => DD.pedRag(i), pi); k++) await p.waitForTimeout(500);
+  check(!(await p.evaluate(i => DD.pedRag(i), pi)), 'someone who was hurt is replaced by a new person');
+  await p.evaluate(() => { DD.calm(); DD.arm('rpg'); DD.aim(.22); }); await p.waitForTimeout(600);
+  pi = await p.evaluate(() => DD.pedAhead(9)); await p.waitForTimeout(100);
+  await p.mouse.down(); await p.waitForTimeout(100); await p.mouse.up();
+  for (let k = 0; k < 12 && !await p.evaluate(i => DD.pedRag(i), pi); k++) await p.waitForTimeout(250);
+  if (process.env.DD_DEBUG) console.log('RPGDBG', JSON.stringify(await p.evaluate(() => DD.weapons())), JSON.stringify((await st(p)).player), await p.evaluate(() => DD.state().screen));
+  check(await p.evaluate(i => DD.pedRag(i), pi), 'the RPG blows people over');
+  await p.evaluate(() => { DD.calm(); DD.heat(2.5); }); check((await p.evaluate(() => DD.police())).stars === 1, 'one bad act is only one star');
+  await p.evaluate(() => DD.heat(9)); check((await p.evaluate(() => DD.police())).stars === 4, 'a rampage is four stars, not five');
+  await p.evaluate(() => { DD.calm(); DD.arm('popper'); }); await p.keyboard.press('KeyQ'); await p.waitForTimeout(200);
   // round 2: trampoline, cannon, throwing, flips and combos
   await p.evaluate(() => { DD.endEvent(); DD.tp(-42, 6); }); await p.waitForTimeout(900);
   check(await p.evaluate(() => DD.combo().n > 0 || DD.state().player.y > 1), 'trampolines bounce you');

@@ -9,12 +9,12 @@ const MIGRATE = {
 function freshSave() {
   return {
     v: SAVE_V, m: 150, xp: 0, co: COMPANY_DEFAULT, nm: 'Courier',
-    own: { veh: ['van', 'bike'], cos: ['o_classic', 'h_cap', 'h_none', 'a_none', 'p_factory'] },
+    own: { veh: ['van', 'bike'], cos: ['o_classic', 'h_cap', 'h_none', 'a_none', 'p_factory'], guns: [] }, gun: '',
     look: { o: 'o_classic', h: 'h_cap', a: 'a_none', sk: 0 }, paint: {}, veh: 'van',
     up: {}, ach: {},
     st: { del: 0, earned: 0, rag: 0, ducks: 0, mys: 0, ev: 0, dist: 0, best: 0, time: 0, ta: 0 },
     lb: { ta: [], chaos: [], wins: 0, coop: 0 },
-    set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1, police: 1 },
+    set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1, police: 1, blood: 1 },
     tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0
   };
 }
@@ -26,6 +26,8 @@ function sanitizeSave(s) {
   s.own.veh = s.own.veh.filter(id => VEH[id]); if (!s.own.veh.includes('van')) s.own.veh.unshift('van');
   s.own.cos = s.own.cos.filter(id => COS[id]); for (const c of d.own.cos) if (!s.own.cos.includes(c)) s.own.cos.push(c);
   if (!VEH[s.veh] || !s.own.veh.includes(s.veh)) s.veh = 'van';
+  s.own.guns = Array.isArray(s.own.guns) ? s.own.guns.filter((id, i, a) => GUN[id] && a.indexOf(id) === i) : [];
+  if (s.gun && !s.own.guns.includes(s.gun)) s.gun = '';
   for (const k of ['o', 'h', 'a']) if (!COS[s.look[k]] || !s.own.cos.includes(s.look[k])) s.look[k] = d.look[k];
   s.m = Math.max(0, Math.floor(+s.m || 0)); s.xp = Math.max(0, Math.floor(+s.xp || 0));
   s.co = String(s.co).slice(0, 24) || COMPANY_DEFAULT; s.nm = String(s.nm).slice(0, 16) || 'Courier';

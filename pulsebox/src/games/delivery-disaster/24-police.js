@@ -2,12 +2,15 @@
 // if they box you in while you're slow or on foot you're BUSTED and fined. Get far enough away for long enough and they give up.
 const COP_DEF = { id: 'cop', name: 'Police Cruiser', w: 2.1, l: 4.5, h: 2, wheel: .42, seat: [-.45, .5, .3] };
 const POL = { heat: 0, stars: 0, cars: [], pool: [], seenT: 0, sirenT: 0, bustT: 0, cool: 0, bustedT: 0, msgT: 0 };
+// heat needed for each star: five stars takes a real rampage
+const STAR_AT = [0, .01, 3, 6.5, 10, 14];
+const starsFor = h => { let s = 0; for (let i = 1; i < STAR_AT.length; i++) if (h >= STAR_AT[i]) s = i; return s; };
 const polOn = () => G.playing && !NET.active && G.mode !== 'coop' && G.mode !== 'comp' && S.set.police !== 0;
 function addHeat(n, why) {
   if (!polOn() || POL.bustedT > 0) return;
   const before = POL.stars;
-  POL.heat = Math.min(10, POL.heat + n); POL.seenT = 0;
-  POL.stars = Math.min(5, Math.ceil(POL.heat / 2));
+  POL.heat = Math.min(17, POL.heat + n); POL.seenT = 0;
+  POL.stars = starsFor(POL.heat);
   if (POL.stars > before) {
     if (before === 0) { toast(`🚨 ${why}! The police are after you. Lose them or pay up.`, 'bad', '🚓'); sfx('siren'); }
     else toast(`Wanted level ${'★'.repeat(POL.stars)}`, 'bad', '🚓');
@@ -19,6 +22,8 @@ bus.on('carHit', () => addHeat(1, 'You smashed into traffic'));
 function copCar() {
   const c = POL.pool.pop() || { mdl: vehicleModel(COP_DEF, null), pos: V3(), yaw: 0, sp: 0, wp: [], repath: 0, spin: 0, stuck: 0 };
   c.sp = 0; c.wp = []; c.repath = 0; c.spin = 0; c.stuck = 0; c.flash = Math.random() * 2;
+  if (c.wreck) { c.mdl.group.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; }
+  c.hp = 160;
   G.scene.add(c.mdl.group); POL.cars.push(c); return c;
 }
 function freeCop(c) { G.scene.remove(c.mdl.group); POL.cars.splice(POL.cars.indexOf(c), 1); POL.pool.push(c); }
@@ -42,15 +47,16 @@ function policeStep(dt) {
   const pv = P.state === 'drive' ? G.myVehicle : null, tgt = pv ? pv.pos : P.pos, tspeed = pv ? Math.abs(pv.speed) : P.hspeed || 0;
   if (POL.bustedT > 0) { POL.bustedT -= dt; }
   // how many cruisers this wanted level brings
-  const want = POL.bustedT > 0 ? 0 : [0, 1, 2, 2, 3, 4][POL.stars];
-  if (POL.cars.length < want && Math.random() < dt * .8) spawnCop(tgt.x, tgt.z);
+  const want = POL.bustedT > 0 ? 0 : [0, 1, 2, 3, 4, 6][POL.stars];
+  if (POL.cars.filter(c => !c.wreck).length < want && Math.random() < dt * (.8 + POL.stars * .25)) spawnCop(tgt.x, tgt.z);
   // escaping: no cruiser close for a while cools you down
-  let nearest = 999; for (const c of POL.cars) nearest = Math.min(nearest, Math.hypot(c.pos.x - tgt.x, c.pos.z - tgt.z));
+  let nearest = 999; for (const c of POL.cars) if (!c.wreck) nearest = Math.min(nearest, Math.hypot(c.pos.x - tgt.x, c.pos.z - tgt.z));
   if (POL.heat > 0) {
     POL.seenT += dt;
-    const lose = nearest > 55 ? 1 : nearest > 30 ? .35 : 0;
-    if (POL.seenT > 4) POL.heat = Math.max(0, POL.heat - dt * lose * .45);
-    const st = Math.ceil(POL.heat / 2);
+    // harder to shake them: you need real distance, for longer, and high wanted levels cool down slowly
+    const lose = nearest > 80 ? 1 : nearest > 50 ? .3 : 0;
+    if (POL.seenT > 7) POL.heat = Math.max(0, POL.heat - dt * lose * .34 / (1 + POL.stars * .15));
+    const st = starsFor(POL.heat);
     if (st < POL.stars) { POL.stars = st; if (st === 0) { toast('You lost the police. Phew!', 'good', '😎'); achieve('escape'); } }
   }
   if (POL.stars > 0 && (POL.sirenT -= dt) < 0 && nearest < 80) { POL.sirenT = .95; sfx('siren', { pos: POL.cars.length ? POL.cars[0].pos : tgt, v: .8 }); }
@@ -61,6 +67,16 @@ function policeStep(dt) {
   for (const c of POL.cars.slice()) copStep(c, dt, tgt, pv);
 }
 function copStep(c, dt, tgt, pv) {
+  if (c.wreck) {
+    // blown up: flung into the air, then burns out and is towed away
+    const w = c.wreck; w.t += dt; w.vy -= PH.G * dt; c.pos.x += w.vx * dt; c.pos.z += w.vz * dt; c.pos.y += w.vy * dt; w.roll += w.rs * dt;
+    const gy = groundAt(c.pos.x, c.pos.z, c.pos.y + 1); if (c.pos.y < gy) { c.pos.y = gy; w.vy = Math.abs(w.vy) > 3 ? -w.vy * .3 : 0; w.vx *= .6; w.vz *= .6; w.rs *= .5; w.roll = damp(w.roll, Math.round(w.roll / Math.PI) * Math.PI, 3, dt); }
+    if (Math.random() < dt * 12) puff(V3(c.pos.x, c.pos.y + 1.3, c.pos.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.3 });
+    const g = c.mdl.group; g.position.copy(c.pos); g.rotation.set(0, c.yaw, w.roll, 'YXZ');
+    if (!w.dark) { w.dark = true; g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.userData.c0 = o.material.color.getHex(); o.material = o.material.clone(); o.material.color.multiplyScalar(.25); } }); }
+    if (w.t > 9) { g.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; c.hp = 160; freeCop(c); }
+    return;
+  }
   const leaving = POL.stars === 0 || POL.bustedT > 0;
   const d = Math.hypot(tgt.x - c.pos.x, tgt.z - c.pos.z);
   if (leaving && (d > 70 || (c.leaveT = (c.leaveT || 0) + dt) > 12)) { c.leaveT = 0; freeCop(c); return; }
