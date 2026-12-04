@@ -22,9 +22,9 @@
   {
    "id": "h1",
    "who": "N",
-   "text": "Dry Creek has exactly one computer.",
+   "text": "This town has exactly one computer.",
    "shot": "hook",
-   "cap": "Dry Creek has exactly *one computer.*",
+   "cap": "This town has exactly *one computer.*",
    "gap": 0,
    "mood": "",
    "prompt": "",
@@ -231,9 +231,9 @@
   {
    "id": "s18",
    "who": "N",
-   "text": "Now Dry Creek has eleven computers. And there's still a line.",
+   "text": "Now the town has eleven computers. And there's still a line.",
    "shot": "still",
-   "cap": "Now Dry Creek has *eleven* computers. And there's *still a line.*",
+   "cap": "Now the town has *eleven* computers. And there's *still a line.*",
    "gap": 0.35,
    "mood": "",
    "prompt": "",

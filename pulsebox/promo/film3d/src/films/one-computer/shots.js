@@ -1,10 +1,10 @@
-// ONE COMPUTER. Dry Creek has exactly one computer, at the library, and there's a line around the block to use it.
+// ONE COMPUTER. This town has exactly one computer, at the library, and there's a line around the block to use it.
 // It showed up on a Monday and nobody knew what to do with it, until Pip found Pulsebox: tons of free games. The
 // sheriff races cars instead of chasing them (a robber runs past the window), the baker forgets the bread (smoke
 // pours out of the bakery), the mayor calls it a waste of time and plays until 2 AM. The town votes to unplug it;
 // even the mayor, still holding the mouse. Pip's idea: at the fair she hooks it up to a giant screen. One game (Sky
 // Stack), everybody plays, the winner decides. The sheriff, the baker, the mayor go out. It's Pip and old Walt, who
-// has never touched a computer. He wins. "The computer stays." Next week the town buys ten more. Dry Creek has
+// has never touched a computer. He wins. "The computer stays." Next week the town buys ten more. The town has
 // eleven computers now, and there's still a line.
 import * as THREE from "three";
 import { makeWorld, W, H, TAU, sm, std } from "../../sets/drycreek.js";
@@ -96,7 +96,7 @@ export async function makeShots(renderer, tl) {
   const fairCrowd = (o = {}, n = 12) => crowd.slice(0, n).forEach((c, i) => { const r = Math.floor(i / 6), x = S.x - 3.6 + (i % 6) * 1.45 + (r % 2) * 0.6, z = S.z + 4.6 + r * 1.3; P(c, { pos: at(x, z), expr: "look", look: [0, 0.4], ...o, ...(typeof o.fn === "function" ? o.fn(i) : {}) }); });
 
   const SH = {
-    // 1. Dry Creek has exactly one computer.
+    // 1. This town has exactly one computer.
     hook(lt, s, t, lib) {
       const cam = libIn("day"), k = ease(clamp(lt / s.dur));
       L.screen.draw({ mode: "site", t: lt, hover: 2, scroll: 0, cursor: [0.62, 0.56] }); lib.screenOn = 1; lib.glow = 0.3;
@@ -290,7 +290,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(lerp(3.9, 3.6, k), lerp(2.3, 2.0, k), lerp(3.3, 2.9, k)), V(lerp(-0.4, -0.8, k), 1.0, -0.6), 48);
       return { post: dof(lerp(4.6, 4.4, k), 0.0005, 0.008) };
     },
-    // 20. Now Dry Creek has eleven computers. And there's still a line.
+    // 20. Now the town has eleven computers. And there's still a line.
     still(lt, s) {
       const cam = out("green"); T.focus(-26, -4, 24); const c = wordAt(s, "s18", /^and$/i, 0.5); elevenB.visible = true;
       lineUp(34, { spacing: 0.85 }); lineUp(12, { spacing: 0.85, start: 34 * 0.85, people: crowd });

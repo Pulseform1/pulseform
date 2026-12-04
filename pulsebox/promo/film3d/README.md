@@ -312,7 +312,7 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   cornfields that die and come back green, heightfield mountains, rain and dust), a 3D music box with a turning
   dancer, and opt-in MSAA plus card-aware depth of field in `main.js`. The score is a sleepy porch folk tune, comic
   stings for each attempt, June's song as a music-box waltz, thunder and real-sounding rain, then the whole band.
-- **ONE COMPUTER** (Dry Creek again, built around Pulsebox): the town has exactly one computer, at the library, and
+- **ONE COMPUTER** (same drawn-people style, its own story, built around Pulsebox): a small town has exactly one computer, at the library, and
   there's a line around the block to use it. Pip finds Pulsebox, and soon the sheriff is racing cars instead of chasing
   them, the baker burns the bread and the mayor, who said games were a waste of time, plays until two in the morning.
   The town votes to unplug it (the mayor still holding the mouse). Pip's idea: at the fair she puts it on a giant
@@ -320,9 +320,9 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Walt, who has never touched a computer. He wins: "The computer stays." Next week the town buys ten more, and there's
   still a line. New: `src/sets/library.js` (the library room with shelves, a regulator clock, a calendar, a back
   window that opens, tin cans, and a beige computer whose CRT draws a working Pulsebox site and its games), the shared
-  `src/sets/drycreek.js` (the cast walking between the town and the library, the library front with glowing windows
+  `src/sets/drycreek.js` (the valley town and library together: the cast walking between the town and the library, the library front with glowing windows
   and a padlock, the line), a fair stage with a giant screen and a chalkboard, and a lab of eleven computers.
-- **THE MIDNIGHT PLAYER** (Dry Creek, a cozy mystery): every night at midnight someone plays games on the library
+- **THE MIDNIGHT PLAYER** (same style, a cozy mystery of its own): every night at midnight someone plays games on the library
   computer, and the library is locked. Every morning it's still warm, with another game beaten on Pulsebox (Monday Sky
   Derby, Tuesday Night Market, Wednesday three in one night). The town blames the kids, so Pip sets a trap: tin cans
   across the door, and she hides under the desk with a flashlight. The clock strikes twelve, the back window creaks

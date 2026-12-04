@@ -1,4 +1,4 @@
-// THE MIDNIGHT PLAYER. Every night at midnight someone plays games on the Dry Creek library computer, and the library
+// THE MIDNIGHT PLAYER. Every night at midnight someone plays games on the town library computer, and the library
 // is locked. Every morning the librarian finds the computer still warm and another game beaten on Pulsebox (Monday
 // Sky Derby, Tuesday Night Market, Wednesday three in one night). The town blames the kids. Pip, who was home in bed,
 // sets a trap: tin cans across the door, and she hides under the desk with a flashlight. Midnight. The back window
