@@ -28,5 +28,225 @@
   "sim": 0.887,
   "pesq": 4.22,
   "heard": "nobody tricker treats at the last house on main street"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.36,
+  "sim": 0.856,
+  "pesq": 4.18,
+  "heard": "because nobody has lived there for forty years"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.27,
+  "sim": 0.904,
+  "pesq": 3.97,
+  "heard": "but this halloween its porch light turned on"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.51,
+  "sim": 0.916,
+  "pesq": 4.2,
+  "heard": "every kid in town dared mea to knock"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.23,
+  "rate": 3.44,
+  "sim": 0.909,
+  "pesq": 3.73,
+  "heard": "so she walked up the steps every single one creaked"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.52,
+  "sim": 0.884,
+  "pesq": 3.97,
+  "heard": "before she could knock the door opened"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 4.72,
+  "sim": 0.907,
+  "pesq": 4.03,
+  "heard": "an old man in a sweater was holding a bowl of candy"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.9,
+  "sim": 0.905,
+  "pesq": 3.68,
+  "heard": "he said youre the first one in a very long time"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.68,
+  "sim": 0.874,
+  "pesq": 3.75,
+  "heard": "he gave her the biggest candy bar shed ever seen"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.973,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 4.52,
+  "sim": 0.847,
+  "pesq": 3.88,
+  "heard": "then he asked is the old canny shop still open"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 4.26,
+  "sim": 0.866,
+  "pesq": 3.95,
+  "heard": "mea said it closed before she was born"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.14,
+  "rate": 3.26,
+  "sim": 0.896,
+  "pesq": 3.9,
+  "heard": "he just smiled and said happy halloween"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.23,
+  "sim": 0.831,
+  "pesq": 3.88,
+  "heard": "and the door closed"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.93,
+  "rate": 4.3,
+  "sim": 0.908,
+  "pesq": 3.91,
+  "heard": "mia ran back to her friends but they were staring at her"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.32,
+  "rate": 3.89,
+  "sim": 0.845,
+  "pesq": 4.13,
+  "heard": "they said who were you talking to"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 4.1,
+  "sim": 0.874,
+  "pesq": 3.99,
+  "heard": "mea turned around the porch light was off"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 3.65,
+  "sim": 0.877,
+  "pesq": 3.91,
+  "heard": "and the door was boarded shut like it had been for forty years"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 5.38,
+  "sim": 0.876,
+  "pesq": 4.26,
+  "heard": "then she looked at her candy bar"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.83,
+  "sim": 0.877,
+  "pesq": 4.05,
+  "heard": "the wrapper said best before october nineteen eighty four"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 3.5,
+  "sim": 0.878,
+  "pesq": 3.82,
+  "heard": "mea never told anybody what she saw"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.69,
+  "sim": 0.898,
+  "pesq": 3.9,
+  "heard": "but the next halloween she came back with every kid in town"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 4.38,
+  "sim": 0.902,
+  "pesq": 4.11,
+  "heard": "and the porch light was on again"
+ },
+ "e1": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.897,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.92,
+  "sim": 0.902,
+  "pesq": 4.08,
+  "heard": "would you have not comment below"
  }
 }
