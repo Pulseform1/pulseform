@@ -1,6 +1,6 @@
 // 3:07 sound. Normal time is a light, plucky clock tune (pizzicato bass, glockenspiel, a woodblock tick-tock) over a
 // living town or a buzzing class. When the world stops, a deep "whoomp" sucks the sound away and leaves a thin high
-// hum, a slow clock tick and whatever Nico does (his steps, a muffled sneaky tune while he plays pranks). When the
+// hum, a slow clock tick and whatever Leo does (his steps, a muffled sneaky tune while he plays pranks). When the
 // world starts again, a reverse rush and a slam bring everything back. The notes get a dark sting; the crosswalk is a
 // pulsing race against the stopwatch with a heartbeat; the old man brings a quiet piano; the truck roars and blasts
 // its horn when time restarts; the reveal swells; the porch at dusk has crickets and the theme on a warm piano.
@@ -106,7 +106,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   if (S.never) { const s = S.never, half = s.dur * 0.5, tU = s.t0 + 0.15;
     unfreeze(tU, 0.8); street(tU + 0.05, s.t0 + half); woof(tU + 0.3, 0.07); theme(tU, end(s), 0.8, 112);
     const tc = s.t0 + half; classroom(tc, end(s)); thud(tc + 0.55, 0.25); laugh(tc + 0.7, 1.4, 0.04); tone(ctx, sfx, { t: tc + 0.3, dur: 0.3, freq: 600, glideTo: 220, type: "triangle", gain: 0.03, release: 0.2 }); }
-  // 8-10. 3:07 again; a note. "I see you, Nico." who wrote it?
+  // 8-10. 3:07 again; a note. "I see you, Leo." who wrote it?
   if (S.note) { const s = S.note, tf = wordT(s, "s7", /^3:07|^three/i, 0.35) - 0.05;
     classroom(s.t0, tf); theme(s.t0, tf, 0.7, 104, 2200); freeze(tf); frozenBed(tf + 0.3, end(s)); }
   if (S.noteclose) { const s = S.noteclose; sting(s.t0 + 0.08); frozenBed(s.t0, end(s), 0.6); }

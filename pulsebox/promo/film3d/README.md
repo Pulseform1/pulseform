@@ -44,6 +44,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LIGHTS OUT AT NINE** | `out/pulsebox-nine-pm.mp4` | `out/nine-pm-9x16.png`, `out/nine-pm-16x9.png` |
 | **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
 | **THE THIRTEENTH CAMPER** | `out/pulsebox-thirteenth.mp4` | `out/thirteenth-9x16.png`, `out/thirteenth-16x9.png` |
+| **3:07** | `out/pulsebox-three-oh-seven.mp4` | `out/three-oh-seven-9x16.png`, `out/three-oh-seven-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
@@ -278,6 +279,19 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
   `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
   Assets: `python3 tools/fetch_assets.py high-score`.
+- **3:07** (2D people in 3D sets, a mystery with a twist): every day at 3:07 the whole world stops for one minute and
+  Leo is the only one who can move. He ties the bully's shoelaces together and puts the mayor's hat on a dog, until a
+  note appears on his desk: "I SEE YOU, LEO." The next one says "TOMORROW. 3:07. THE CROSSWALK." A girl is frozen in the
+  road two feet from a truck; Leo drags her back with the stopwatch running out, and across the street an old man is
+  moving too, waving, with the same cracked yellow watch. It was Leo, sixty years from now. The last note: "Don't waste
+  the minute. Someone always needs it." The freeze is a grade in `main.js` (`post.grade.freeze/wave/waveMode/waveC`): a
+  ripple, then the frame goes cold grey except the meshes a shot lists in `keep`, drawn into a half-res mask. New: the
+  classroom (`src/sets/school.js`: desks found by raycast, a chalkboard, a working wall clock, per-desk sticky notes in
+  Permanent Marker), the toon watch (`watch`, `watchCrack`), hoodies, backpacks, a top-hat dog, and a drawn wrist insert.
+  The score is a plucky clock tune by day, a whoomp into a high hum and slow ticks when time stops, a heartbeat race at
+  the crosswalk, a truck roar and horn when time restarts, and the theme on a porch piano at dusk. The narrator is the
+  onyx reference voiced with no time-stretch at all; every take must pass PESQ >= 3 and a speaker-match gate so the
+  voice stays the same from line to line. Assets: `python3 tools/fetch_assets.py three-oh-seven`.
 - **THE THIRTEENTH CAMPER** (horror, 2D people in 3D sets): every night at Camp Pinewood the counselor counts twelve
   kids and gets to thirteen. The extra kid wears a yellow raincoat, never eats, never talks, never blinks, and he is in a
   camp photo from 1987, the same age. At 3 a.m. Milo follows his footprints into the woods and walks around him: the kid

@@ -1,10 +1,10 @@
-// 3:07. Every day at 3:07 the whole world stops for one minute, and Nico is the only one who can move. It started the
+// 3:07. Every day at 3:07 the whole world stops for one minute, and Leo is the only one who can move. It started the
 // day his watch cracked; it has been stuck on 3:07 ever since. Birds hang in the sky, rain hangs in the air, and he
 // spends the minute on mischief (the bully's shoelaces, the mayor's hat on a dog). Then a note on his desk: "I see you,
-// Nico." Nobody else can move, so who wrote it? The next note sends him to the crosswalk, where a little girl is frozen
+// Leo." Nobody else can move, so who wrote it? The next note sends him to the crosswalk, where a little girl is frozen
 // in front of a truck; he drags her back with seconds to spare, and across the street an old man is moving too. He
 // waves, and on his wrist is a yellow watch with the same crack, stuck on 3:07. The minute ends, the truck roars past,
-// the old man is gone. It was Nico, sixty years from now. That night: "Don't waste the minute. Someone always needs it."
+// the old man is gone. It was Leo, sixty years from now. That night: "Don't waste the minute. Someone always needs it."
 // The look: when time stops a ripple runs out over the frame and the world drains to a cold grey; whoever can still
 // move (r.keep: their cards) stays in full colour (src/main.js grade: freeze / wave / mask).
 // Flat 2D cartoon people (src/sets/toon2d.js) in 3D sets: the town (src/sets/town.js) and a classroom (src/sets/school.js).
@@ -175,7 +175,7 @@ export async function makeShots(renderer, tl) {
 
   // ------------------------------------------------------------------ the shots
   const SH = {
-    // 1. the hook: a busy street; at "stops" a ripple, and everything freezes but Nico, walking toward us
+    // 1. the hook: a busy street; at "stops" a ripple, and everything freezes but Leo, walking toward us
     hook(lt, s) {
       day(-8, 0); T.setClock(3, 7); const tf = wordAt(s, "h1", /^stops/i, 0.4) - 0.05, st = stopAt(lt, tf, 1, [0.5, 0.42]);
       const u = Math.min(lt, tf); FT = tf;
@@ -192,7 +192,7 @@ export async function makeShots(renderer, tl) {
       walkers.slice(0, 10).forEach((c, i) => { const sd = i % 2 ? 1 : -1, x = -15 + i * 2.1 + (i % 3) * 0.4, dir = i % 3 === 1 ? -1 : 1;
         f(c, { pos: V(x + dir * u * 0.9, Y, sd * (4.6 + (i % 2) * 1.0)), heading: dir > 0 ? Math.PI / 2 : -Math.PI / 2, walk: u * 1.7 + i * 0.31, amt: 1, t: u + i, props: i === 3 ? { A: "umbrella" } : i === 6 ? { A: "box" } : {}, armA: i === 6 ? [1.0, 1, 1.5] : undefined, armB: i === 6 ? [1.0, 1, 1.5] : undefined }); });
       setBirds(u, true, V(-2, 0, 0));
-      // Nico keeps walking toward us; on "only one who can move" he stops, looks at us and waves
+      // Leo keeps walking toward us; on "only one who can move" he stops, looks at us and waves
       const t2 = s.L("h2"), wk = clamp(lt / (t2 + 0.6));
       const n = walkTo(V(-3.0, ROAD, 0.4), V(-8.9, ROAD, 0.4), wk, 0.5);
       const wave = sm(t2 + 0.6, t2 + 0.9, lt);
@@ -214,7 +214,7 @@ export async function makeShots(renderer, tl) {
       keep = [ins];
       return { set: S, post: { ...dof(0.6, 0.0014, 0.012), grade: { grain: 0.015, ...st.g } }, fx: { flash: lt > tc && lt < tc + 0.12 ? 0.25 : 0 } };
     },
-    // 3. birds stuck in the sky, rain hanging in the air; Nico pokes a drop and it moves
+    // 3. birds stuck in the sky, rain hanging in the air; Leo pokes a drop and it moves
     still(lt, s) {
       day(-6, 0); FT = 3;
       const C = V(-6.5, ROAD, 0.6); setBirds(1.6, true, V(-3.5, 0.6, 2.6));
@@ -306,16 +306,16 @@ export async function makeShots(renderer, tl) {
       classPose(st.frozen);
       const look = sm(tf + 0.6, tf + 1.1, lt);
       P(nicoS, { pos: NSEAT, heading: Math.PI, sit: 1, seatH: 0.46, expr: look > 0.5 ? "surprised" : "bored", look: [0, lerp(0, -1, look)], nod: -0.4 * look, armA: [0.8, 1, 1.4], armB: [0.8, 1, 1.4] });
-      const nt = S.setNote(S.NICO, lt >= tf ? [{ t: "I SEE", px: 100 }, { t: "YOU,", px: 100 }, { t: "NICO.", px: 100 }] : null);
+      const nt = S.setNote(S.NICO, lt >= tf ? [{ t: "I SEE", px: 100 }, { t: "YOU,", px: 100 }, { t: "LEO.", px: 110 }] : null);
       keep = lt >= tf ? [nicoS.card, nt] : [nicoS.card];
       const k = ease(clamp(lt / s.dur));
       aim(cam, V(lerp(-3.55, -3.4, k), lerp(1.5, 1.4, k), lerp(-0.7, -0.45, k)), V(-2.4, 0.9, 0.85), lerp(42, 36, k));
       return { set: S, post: { ...dofTo(V(-2.4, 0.8, 0.8), 0.0006), grade: { grain: 0.015, ...st.g } } };
     },
-    // 9. "I see you, Nico."
+    // 9. "I see you, Leo."
     noteclose(lt, s) {
       room("mon"); FT = 1; classPose(true);
-      const nt = S.setNote(S.NICO, [{ t: "I SEE", px: 100 }, { t: "YOU,", px: 100 }, { t: "NICO.", px: 100 }]);
+      const nt = S.setNote(S.NICO, [{ t: "I SEE", px: 100 }, { t: "YOU,", px: 100 }, { t: "LEO.", px: 110 }]);
       const k = ease(clamp(lt / s.dur));
       aim(cam, V(NDESK.x - 0.02 + Math.sin(k * 0.6) * 0.02, NDESK.y + lerp(0.38, 0.3, k), NDESK.z + 0.18), V(NDESK.x - 0.02, NDESK.y, NDESK.z + 0.05), 34);
       cam.rotateZ(lerp(-0.12, 0.05, k));
@@ -325,7 +325,7 @@ export async function makeShots(renderer, tl) {
     // 10. nobody else could move. so who wrote it?
     who(lt, s) {
       room("mon"); FT = 1; classPose(true);
-      S.setNote(S.NICO, [{ t: "I SEE", px: 100 }, { t: "YOU,", px: 100 }, { t: "NICO.", px: 100 }]);
+      S.setNote(S.NICO, [{ t: "I SEE", px: 100 }, { t: "YOU,", px: 100 }, { t: "LEO.", px: 110 }]);
       const C = V(-1.75, 0, 1.45), turn = Math.sin(lt * 1.1) * 1.4;
       P(nicoS, { pos: C, heading: Math.PI * 0.5 + turn, expr: lt > s.dur * 0.5 ? "worried" : "suspicious", look: [Math.sin(lt * 1.6) * 0.8, 0.1], props: { A: "note" }, armA: [1.3, 1, 1.3] });
       keep = [nicoS.card];
@@ -354,7 +354,7 @@ export async function makeShots(renderer, tl) {
       keep = [nt];
       return { set: S, post: { ...dofTo(nt.position, 0.0012), grade: { grain: 0.015, ...frozenFx } } };
     },
-    // 13. so the second the world stopped, Nico ran (down the frozen street)
+    // 13. so the second the world stopped, Leo ran (down the frozen street)
     run(lt, s) {
       day(-10, 0); const tf = 0.25, st = stopAt(lt, tf, 1, [0.5, 0.35]); FT = tf;
       const k = clamp(lt / s.dur), a = V(-22, ROAD, 1.0), b = V(-11, ROAD, 0.6), r = walkTo(a, b, k, 0.9);
@@ -491,7 +491,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(XW + 0.9, 1.3, 6.4), V(lerp(-4.6, -3.4, k), 1.15, -5.0), lerp(30, 28, k));
       return { set: T, post: dofTo(V(-3.4, 1, -5.2), 0.0004) };
     },
-    // 24. that's when Nico knew who wrote the notes (he looks at his own watch)
+    // 24. that's when Leo knew who wrote the notes (he looks at his own watch)
     knew(lt, s) {
       day(-4, 2); const N = V(XW + 0.35, Y, 4.8), lk = sm(0.2, 0.7, lt);
       P(nico, { pos: N, heading: Math.PI + 0.35, expr: lt > s.dur * 0.6 ? "amazed" : "surprised", look: [0.2, lerp(0, -0.9, lk)], nod: -0.3 * lk, armB: [lerp(0.4, 1.7, lk), 1, lerp(0.4, 2.0, lk)] });
@@ -499,7 +499,7 @@ export async function makeShots(renderer, tl) {
       keep = [];
       return { set: T, post: dofTo(V(XW + 0.33, 1.1, 4.8), 0.0008) };
     },
-    // 25. it was him. sixty years from now. (Nico's face dissolves into the old man's)
+    // 25. it was him. sixty years from now. (Leo's face dissolves into the old man's)
     himself(lt, s) {
       day(-4, 2); const N = V(XW + 0.35, Y, 4.8), tS = s.dur * 0.42, isOld = lt > tS;
       if (!isOld) P(nico, { pos: N, heading: Math.PI + 0.25, expr: "amazed", look: [0.1, 0.1] });
@@ -529,7 +529,7 @@ export async function makeShots(renderer, tl) {
       keep = [];
       return { set: T, exposure: 0.95, post: dof(0.42, 0.0016, 0.012) };
     },
-    // 28. the next day, 3:07: the ripple again, and Nico runs off into the stopped town
+    // 28. the next day, 3:07: the ripple again, and Leo runs off into the stopped town
     ask(lt, s) {
       day(-8, 0); const tf = 0.35, st = stopAt(lt, tf, 1, [0.5, 0.3]); FT = tf;
       walkers.slice(0, 12).forEach((c, i) => { const sd = i % 2 ? 1 : -1; (st.frozen ? still : P)(c, { pos: V(-14 + i * 1.9 + Math.min(lt, tf), Y, sd * (4.7 + (i % 3) * 0.5)), heading: i % 3 === 1 ? -Math.PI / 2 : Math.PI / 2, walk: Math.min(lt, tf) * 1.7 + i * 0.37, amt: 1, t: Math.min(lt, tf) + i }); });
