@@ -65,36 +65,113 @@
   }
 
   /* ---------- the hatch machine ---------- */
-  function reelSym(g, i, cx, cy, a = 1) { const s = SYM[i], ik = { egg: 'egg', coin: 'coin', clover: 'clover', shard: 'shard', star: 'star' }[s.k]; g.globalAlpha = a; ico(g, ik, cx, cy - 10, 4.4); tx(g, s.n, cx, cy + 40, HF(10), s.k === 'clover' ? '#5ae07a' : s.k === 'star' ? GOLD : s.k === 'shard' ? '#ff9ae8' : s.k === 'coin' ? '#ffc23a' : '#e8e0d0', 'center', 2, false); g.globalAlpha = 1; }
+  const SYMI = { egg: 'egg', coin: 'coin', clover: 'clover', shard: 'shard', star: 'star', crown: 'crown', wild: 'wild' };
+  const RAINBOW = ['#ff3a3a', '#ffb43a', '#ffe23a', '#5ae07a', '#3ab8ff', '#b05aff'];
+  // one symbol tile on a reel: a coloured plate, a big icon, its name; o.blur stretches it while the reel flies
+  function reelTile(g, i, cx, cy, o = {}) {
+    const s = SYM[i], w = 126, h = 90; g.save(); g.globalAlpha = o.a == null ? 1 : o.a;
+    if (o.blur) { g.translate(cx, cy); g.scale(1, 1 + o.blur); g.translate(-cx, -cy); }
+    notch(g, cx - w / 2 - 3, cy - h / 2 - 3, w + 6, h + 6, 6, INK); notch(g, cx - w / 2, cy - h / 2, w, h, 4, s.k === 'wild' ? RAINBOW[Math.floor(t * 8 + cx) % 6] : s.c);
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(cx - w / 2 + 4, cy - h / 2 + 4, w - 8, 6); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(cx - w / 2 + 4, cy + h / 2 - 12, w - 8, 8);
+    if (o.glow) { g.strokeStyle = Math.floor(t * 10) % 2 ? '#ffffff' : GOLD; g.lineWidth = 6; g.strokeRect(cx - w / 2 - 6, cy - h / 2 - 6, w + 12, h + 12); }
+    ico(g, SYMI[s.k], cx, cy - 10 + (o.glow ? Math.round(Math.sin(t * 12) * 2) * 2 : 0), 4); tx(g, s.n, cx, cy + 31, HF(10), INK, 'center', 0, false);
+    g.restore();
+  }
+  function bulbs(g, x0, y0, x1, y1, n, phase, cols) { for (let i = 0; i < n; i++) { const f = i / (n - 1), x = lp(x0, x1, f), y = lp(y0, y1, f), on = (i + phase) % 3 === 0; ell(g, x, y, 7, 7, INK); ell(g, x, y, 5, 5, on ? cols[i % cols.length] : shade(cols[i % cols.length], -.65)); if (on) ell(g, x - 1.5, y - 1.5, 1.6, 1.6, '#ffffff'); } }
   function drawHatch(g) {
-    room(g, '#2a0e3a', '#12061e'); rays(g, 640, 300, '#ff9ae8', 18, 900, t * .05, .06);
-    box(g, 380, 76, 520, 70, { edge: GOLD, fill: '#c8304a' }); for (let i = 0; i < 16; i++) { g.fillStyle = (i + Math.floor(t * 6)) % 2 ? '#7affea' : '#fff2a8'; g.fillRect(394 + i * 32, 82, 10, 8); g.fillRect(394 + i * 32, 132, 10, 8); }
-    tx(g, 'HATCH-O-MATIC', 640, 112, HF(26), '#ffffff', 'center', 4);
-    box(g, 330, 160, 620, 400, { edge: '#ff5a7a', fill: '#9a1a3a' });
-    box(g, 370, 186, 540, 230, { edge: GOLD, fill: '#1a0a14', sh: false });
-    for (let r = 0; r < 3; r++) { const cx = 460 + r * 180, x0 = cx - 78; g.fillStyle = '#fff8ec'; g.fillRect(x0, 200, 156, 202); g.save(); g.beginPath(); g.rect(x0, 200, 156, 202); g.clip();
-      const pos = HS.reels[r], base = Math.floor(pos), fr = pos - base, n = SYM.length; for (let k = -1; k <= 2; k++) { const idx = ((base + k) % n + n) % n, yy = 300 + (k - fr) * 104; reelSym(g, idx, cx, yy, k === 0 && !fr ? 1 : .5); }
-      if (!HS.stop[r] && HS.spin) { g.fillStyle = 'rgba(255,248,236,.45)'; for (let y = 200; y < 402; y += 8) g.fillRect(x0, y, 156, 4); }
-      const sh = g.createLinearGradient(0, 200, 0, 402); sh.addColorStop(0, 'rgba(0,0,0,.6)'); sh.addColorStop(.28, 'rgba(0,0,0,0)'); sh.addColorStop(.72, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = sh; g.fillRect(x0, 200, 156, 202); g.restore();
-      if (r < 2) { g.fillStyle = INK; g.fillRect(x0 + 156, 200, 12, 202); } }
-    fp(g, [[372, 290], [386, 300], [372, 310]], GOLD); fp(g, [[908, 290], [894, 300], [908, 310]], GOLD);
-    if (HS.spin && HS.near && HS.stop[1] && !HS.stop[2]) { g.strokeStyle = Math.floor(t * 10) % 2 ? '#ff7ae0' : '#ffffff'; g.lineWidth = 6; g.strokeRect(737, 195, 166, 212); tx(g, '!!', 820, 172, HF(22), '#ff7ae0', 'center', 4); }
-    box(g, 380, 432, 520, 108, { edge: '#5a1a2a', fill: '#2a0a14', sh: false });
-    if (HS.spin) tx(g, 'SPINNING...', 640, 486, HF(18), '#ffe066', 'center', 3);
-    else if (HS.msg) tx(g, HS.msg, 640, 486, HF(HS.msg.length > 28 ? 12 : 16), '#7affea', 'center', 3);
-    else { tx(g, 'CLOVER = LUCK   STAR x3 = x100', 640, 470, HF(11), '#ffd0ec', 'center', 2, false); tx(g, 'COINS & SHARDS are yours to keep', 640, 500, BF(20), '#ffb4f0', 'center', 2, false); }
-    // lever
-    const lv = HS.spin ? Math.min(1, HS.t * 6) : 0; g.fillStyle = INK; g.fillRect(950, 300, 40, 40); g.fillStyle = '#c0c8d8'; g.fillRect(958, 200 + lv * 90, 16, 120 - lv * 90); ell(g, 966, 190 + lv * 90, 28, 28, INK); ell(g, 966, 190 + lv * 90, 24, 24, '#ff5aa8'); ell(g, 958, 182 + lv * 90, 8, 8, '#ffd0ec'); hot(930, 150, 80, 200, pull);
-    // odds, luck, pity
-    box(g, 24, 86, 284, 474, { edge: '#7a5ac0', fill: '#1a1228' }); tx(g, 'ODDS PER PULL', 166, 114, HF(12), '#ffffff', 'center', 3);
-    TC.forEach((p, i) => { const T = TIERS[i], y = 138 + i * 46, f = tierFill(g, T, 46, 140); g.fillStyle = f; g.fillRect(46, y, 12, 12); tx(g, T.n, 68, y + 7, HF(10), f, 'left', 0, false); tx(g, '1 IN ' + fmtOdds(1 / p), 288, y + 27, HF(9), i >= 5 ? '#ffffff' : '#c8c0e0', 'right', 0, false); });
-    box(g, 980, 160, 270, 160, { edge: '#7affea', fill: '#0e1e22' }); tx(g, 'YOUR LUCK', 1115, 190, HF(12), '#7affea', 'center', 2); tx(g, 'x' + potM(), 1115, 244, HF(40), '#ffffff', 'center', 5); tx(g, S.pot ? S.pot.n + ' hatches left' : 'buy brews at the Market', 1115, 296, BF(19), '#c8fff4', 'center', 0, false);
-    box(g, 980, 340, 270, 200, { edge: '#ff7ae0', fill: '#1a1228' }); tx(g, 'EPIC OR BETTER', 1115, 372, HF(11), '#ffb4f0', 'center', 0, false); tx(g, 'GUARANTEED IN', 1115, 394, HF(11), '#ffb4f0', 'center', 0, false); tx(g, String(Math.max(1, 30 - S.pity)), 1115, 442, HF(40), '#ffffff', 'center', 4);
-    for (let i = 0; i < 10; i++) { g.fillStyle = i < Math.floor(S.pity / 3) ? '#ff7ae0' : '#3a2050'; g.fillRect(1004 + i * 23, 488, 19, 24); }
-    const free = freeLeft() > 0; btn(g, 470, 594, 340, 92, '', free ? '#5ae07a' : '#ff5aa8'); hot(470, 594, 340, 100, pull);
-    if (free) tx(g, 'FREE PULL!', 640, 640, HF(26), '#ffffff', 'center', 4); else { tx(g, 'PULL!', 600, 640, HF(30), '#ffffff', 'center', 4); ico(g, 'coin', 712, 640, 2.5); tx(g, String(PULL), 762, 642, HF(18), '#ffe066', 'center', 3); }
-    if (!HS.spin) for (let i = 0; i < 10; i++) spark(g, 340 + (i * 97 + t * 40) % 600, 168 + (i * 53) % 30, 4, i % 2 ? '#fff2a8' : '#7affea');
-    topBar(g, 'HATCH');
+    const W = HS.win, big = W && W.t < 3 ? W.big : 0, gold = HS.spin || HS.hatchIn > 0 ? HS.gold : goldenNext(), L = luckNow();
+    // the room: dark velvet, light beams, the machine spotlit
+    const bg = g.createLinearGradient(0, 0, 0, 720); bg.addColorStop(0, big >= 2 ? '#3a0a3a' : '#20082e'); bg.addColorStop(1, '#0a0410'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+    for (let i = 0; i < 9; i++) { g.fillStyle = i % 2 ? 'rgba(255,120,220,.05)' : 'rgba(120,220,255,.05)'; g.beginPath(); g.moveTo(640 + Math.sin(t * .4 + i) * 60, -20); g.lineTo(i * 160 - 40, 720); g.lineTo(i * 160 + 50, 720); g.fill(); }
+    if (big) { (big >= 3 ? RAINBOW : [GOLD, '#ffffff']).forEach((c, i) => rays(g, 640, 300, c, 10, 1000, t * .6 + i * .5, .1)); }
+    const sp = g.createRadialGradient(640, 330, 40, 640, 330, 420); sp.addColorStop(0, 'rgba(255,220,240,.16)'); sp.addColorStop(1, 'rgba(255,220,240,0)'); g.fillStyle = sp; g.fillRect(200, 0, 880, 720);
+    // the dome on top, with the egg glowing your luck
+    const lc = L >= 100 ? RAINBOW[Math.floor(t * 6) % 6] : L >= 25 ? GOLD : L >= 5 ? '#7affea' : L >= 2 ? '#5ae07a' : '#ffffff';
+    const dg = g.createRadialGradient(640, 120, 5, 640, 120, 120); dg.addColorStop(0, lc + 'cc'); dg.addColorStop(1, lc + '00'); g.fillStyle = dg; g.fillRect(500, 0, 280, 240);
+    ell(g, 640, 118, 74, 70, INK); ell(g, 640, 118, 68, 64, 'rgba(160,230,255,.22)');
+    egg(g, 640, 172, 3.2, 0, '#fff', HS.spin ? Math.sin(t * 50) * 3 : 0);
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(612, 92, 12, 26, -.5, 0, TAU); g.fill();
+    // the cabinet: chrome rim, candy body, gold trim, columns of lights
+    const ch = g.createLinearGradient(318, 0, 962, 0); ch.addColorStop(0, '#7a7a9a'); ch.addColorStop(.15, '#f0f0ff'); ch.addColorStop(.5, '#9a9ab8'); ch.addColorStop(.85, '#f0f0ff'); ch.addColorStop(1, '#6a6a8a');
+    notch(g, 310, 176, 660, 432, 16, INK); notch(g, 316, 182, 648, 420, 12, ch);
+    const bd = g.createLinearGradient(0, 190, 0, 600); bd.addColorStop(0, gold ? '#e8a020' : '#e8305a'); bd.addColorStop(1, gold ? '#7a4a08' : '#6a0a2a'); notch(g, 330, 196, 620, 392, 10, bd);
+    g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(340, 200, 600, 26);
+    const ph = big ? Math.floor(t * 24) : HS.spin ? Math.floor(t * 14) : Math.floor(t * 4), bc = big >= 3 ? RAINBOW : gold ? [GOLD, '#ffffff'] : [GOLD, '#7affea', '#ff9ae8'];
+    bulbs(g, 344, 240, 344, 580, 10, ph, bc); bulbs(g, 936, 240, 936, 580, 10, ph + 1, bc);
+    // the marquee
+    box(g, 420, 186, 440, 56, { edge: GOLD, fill: gold ? '#7a4a08' : '#3a0a1a', sh: false }); bulbs(g, 432, 182, 848, 182, 15, ph, bc);
+    tx(g, gold ? 'GOLDEN SPIN!' : 'HATCH-O-MATIC', 640, 216, HF(gold ? 22 : 24), gold ? (Math.floor(t * 6) % 2 ? GOLD : '#ffffff') : '#ffffff', 'center', 4);
+    // the reels
+    notch(g, 362, 254, 556, 222, 8, INK); const rg = g.createLinearGradient(0, 258, 0, 470); rg.addColorStop(0, '#2a1a2a'); rg.addColorStop(.5, '#fff8ec'); rg.addColorStop(1, '#2a1a2a');
+    const n = SYM.length, landed = !HS.spin && HS.res, winSym = W && W.triple;
+    HS.reels.forEach((r, i) => { const cx = 460 + i * 180, x0 = cx - 82; g.fillStyle = gold ? '#fff0c8' : '#fbf4ea'; g.fillRect(x0, 260, 164, 210); g.save(); g.beginPath(); g.rect(x0, 260, 164, 210); g.clip();
+      const base = Math.floor(r.pos), fr = r.pos - base, fast = !r.stop && r.v > 8;
+      for (let k = -1; k <= 2; k++) { const idx = ((base + k) % n + n) % n, yy = 365 + (k - fr) * 104, center = Math.abs(yy - 365) < 8 && !HS.spin;
+        reelTile(g, idx, cx, yy, { a: Math.abs(yy - 365) < 52 ? 1 : .55, blur: fast ? .35 : 0, glow: center && landed && W && (W.lines.length && (winSym ? true : ['clover', 'crown', 'coin', 'shard', 'wild'].includes(SYM[idx].k))) }); }
+      if (fast) { g.fillStyle = 'rgba(255,255,255,.35)'; for (let y = 260; y < 470; y += 10) g.fillRect(x0, y + (t * 900 % 10), 164, 3); }
+      const sh = g.createLinearGradient(0, 260, 0, 470); sh.addColorStop(0, 'rgba(10,0,10,.75)'); sh.addColorStop(.26, 'rgba(0,0,0,0)'); sh.addColorStop(.74, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(10,0,10,.75)'); g.fillStyle = sh; g.fillRect(x0, 260, 164, 210);
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x0 + 10, 262, 18, 206); g.restore(); if (i < 2) { g.fillStyle = INK; g.fillRect(x0 + 164, 260, 16, 210); } });
+    // the near miss: the last reel throbs
+    if (HS.spin && HS.near && HS.reels[1].land && !HS.reels[2].land) { const pulse = .5 + Math.sin(t * 16) * .5; g.strokeStyle = `rgba(255,90,170,${.5 + pulse * .5})`; g.lineWidth = 8; g.strokeRect(730, 252, 180, 226); tx(g, '!!', 944, 300 + pulse * 4, HF(26), '#ff7ae0', 'center', 4); }
+    g.fillStyle = W && W.lines.length && !HS.spin ? (Math.floor(t * 8) % 2 ? '#ffffff' : GOLD) : 'rgba(255,210,63,.45)'; g.fillRect(366, 363, 548, 4); fp(g, [[352, 352], [372, 365], [352, 378]], GOLD); fp(g, [[928, 352], [908, 365], [928, 378]], GOLD);
+    // the message window
+    notch(g, 378, 488, 524, 64, 6, INK); notch(g, 382, 492, 516, 56, 4, '#14060e');
+    if (HS.spin) tx(g, HS.near && HS.reels[1].land ? 'COME ON...!' : 'SPINNING...', 640, 521, HF(17), '#ffe066', 'center', 3);
+    else if (W && W.lines.length) { const s2 = W.lines.join('  '); tx(g, s2, 640, 521, HF(s2.length > 36 ? 10 : s2.length > 26 ? 12 : 15), big >= 2 ? RAINBOW[Math.floor(t * 8) % 6] : '#7affea', 'center', 3); }
+    else if (W) tx(g, 'NO MATCH... THE EGG HATCHES!', 640, 521, HF(12), '#c8b0c8', 'center', 2);
+    else tx(g, 'WILD = ANY   3 CROWNS = LEGENDARY!', 640, 521, HF(11), '#ffd0ec', 'center', 2, false);
+    // the coin tray
+    notch(g, 450, 566, 380, 46, 6, INK); const tg = g.createLinearGradient(0, 570, 0, 612); tg.addColorStop(0, '#1a0a14'); tg.addColorStop(1, '#5a4a5a'); notch(g, 454, 570, 372, 38, 4, tg);
+    // the lever: pulled down, then springing back
+    const lk = HS.spin ? (HS.lever < .15 ? HS.lever / .15 : Math.max(0, 1 - (HS.lever - .15) / .3)) : 0, ky = 250 + lk * 150;
+    notch(g, 968, 380, 40, 60, 6, INK); g.fillStyle = '#9a9ab8'; g.fillRect(972, 384, 32, 52); g.fillStyle = INK; g.fillRect(982, ky, 14, 410 - ky); g.fillStyle = '#e8ecf4'; g.fillRect(984, ky, 6, 410 - ky);
+    ell(g, 989, ky - 6, 30, 30, INK); ell(g, 989, ky - 6, 25, 25, '#ff3a6a'); ell(g, 981, ky - 14, 8, 8, '#ffd0dc'); hot(950, 200, 80, 260, () => pull());
+    // left: what pays (or the odds)
+    box(g, 16, 86, 286, 470, { edge: '#7a5ac0', fill: '#160e26' });
+    const tab = HS.tab || 'pays'; [['pays', 'PAYS'], ['odds', 'ODDS']].forEach(([k, n2], i) => { const x = 28 + i * 136; notch(g, x, 98, 128, 38, 4, tab === k ? '#7a5ac0' : '#2a2040'); tx(g, n2, x + 64, 118, HF(12), tab === k ? '#ffffff' : '#8a80a0', 'center', 0, false); hot(x, 98, 128, 38, () => { HS.tab = k; }); });
+    if (tab === 'pays') [['wild', 'LUCK x500', RAINBOW[Math.floor(t * 6) % 6]], ['star', 'LUCK x100', GOLD], ['crown', 'LEGENDARY+', '#ffb43a'], ['clover', 'LUCK x25', '#5ae07a'], ['coin', (600 * BETS[bet]) + ' COINS', '#ffe066'], ['shard', '6 SHARDS', '#ff9ae8'], ['egg', 'TWIN EGGS', '#fff2dc']].forEach(([k, s2, c], i) => {
+      const y = 166 + i * 50; for (let j = 0; j < 3; j++) ico(g, SYMI[k], 44 + j * 30, y, 1.6); tx(g, s2, 288, y + 1, HF(10), c, 'right', 0, false); });
+    if (tab === 'pays') { tx(g, 'ONE CLOVER: LUCK x2', 160, 524, HF(8), '#9affb0', 'center', 0, false); tx(g, 'ONE CROWN: RARE+ EGG', 160, 542, HF(8), '#ffd8a0', 'center', 0, false); }
+    else TC.forEach((p, i) => { const T = TIERS[i], y = 152 + i * 44, f = tierFill(g, T, 40, 140); g.fillStyle = f; g.fillRect(36, y, 12, 12); tx(g, T.n, 58, y + 7, HF(10), f, 'left', 0, false); tx(g, '1 IN ' + fmtOdds(1 / p), 290, y + 26, HF(9), i >= 5 ? '#ffffff' : '#c8c0e0', 'right', 0, false); });
+    // right: your luck, piece by piece, and the hot streak
+    box(g, 1010, 86, 256, 290, { edge: '#7affea', fill: '#0c1c20' }); tx(g, 'YOUR LUCK', 1138, 112, HF(12), '#7affea', 'center', 2);
+    tx(g, 'x' + fmtOdds(L), 1138, 158, HF(L >= 1000 ? 24 : 34), lc, 'center', 5);
+    luckParts().forEach(([n2, m], i) => { const y = 206 + i * 32, on = m > 1; tx(g, n2, 1030, y, HF(9), on ? '#c8fff4' : '#4a6a6a', 'left', 0, false); tx(g, 'x' + m, 1246, y, HF(11), on ? '#ffffff' : '#4a6a6a', 'right', 0, false);
+      if (n2 === 'LUCKY HOUR' && on) { const s2 = Math.ceil(luckyLeft()); tx(g, Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'), 1190, y, HF(9), '#7affea', 'right', 0, false); } });
+    box(g, 1010, 392, 256, 164, { edge: '#ff7a3a', fill: '#1e0c0a' }); const hot2 = Math.min(30, S.pity); tx(g, 'HOT STREAK', 1138, 418, HF(12), '#ffb07a', 'center', 2);
+    notch(g, 1028, 438, 220, 30, 4, INK); const fl = g.createLinearGradient(1032, 0, 1244, 0); fl.addColorStop(0, '#ffe23a'); fl.addColorStop(.5, '#ff7a1a'); fl.addColorStop(1, '#e8203a'); g.fillStyle = fl; g.fillRect(1032, 442, 212 * hot2 / 30, 22);
+    for (const [m, at] of [['x1.5', 5], ['x2', 10], ['x3', 20]]) { const x = 1032 + 212 * at / 30; g.fillStyle = INK; g.fillRect(x - 1, 438, 3, 30); tx(g, m, x, 482, HF(8), S.pity >= at ? '#ffe066' : '#6a4a3a', 'center', 0, false); }
+    if (hot2 >= 5) for (let i = 0; i < 5; i++) { const x = 1032 + (212 * hot2 / 30) * (i + .5) / 5; fp(g, [[x - 6, 442], [x, 430 - Math.sin(t * 10 + i) * 6], [x + 6, 442]], i % 2 ? '#ffe23a' : '#ff7a1a'); }
+    tx(g, 'EPIC+ GUARANTEED IN ' + Math.max(1, 30 - S.pity), 1138, 512, HF(9), '#ffd0b0', 'center', 0, false); tx(g, gold ? 'THIS SPIN IS GOLDEN!' : 'GOLDEN SPIN IN ' + (9 - S.pulls % 10 + 1), 1138, 536, HF(9), GOLD, 'center', 0, false);
+    // the bet, PULL and x5
+    const free = freeLeft() > 0;
+    BETS.forEach((b, i) => { const x = 40 + i * 92, on = bet === i; notch(g, x - 3, 597, 86, 74, 6, INK); notch(g, x, 600, 80, 68, 4, on ? GOLD : '#3a2a4a'); tx(g, 'x' + b, x + 40, 624, HF(16), on ? INK : '#c8b0d8', 'center', 0, false); tx(g, fmtOdds(PULL * b), x + 40, 652, HF(8), on ? '#5a3a08' : '#8a7a9a', 'center', 0, false); hot(x, 600, 80, 68, () => { if (HS.spin) return; bet = i; K.sfx(600 + i * 200, .06, 'square', .05); }); });
+    tx(g, 'BET', 168, 588, HF(9), '#c8b0d8', 'center', 0, false);
+    const busy = HS.spin || HS.hatchIn > 0, pc = free ? '#5ae07a' : '#ff3a8a';
+    btn(g, 470, 622, 340, 82, '', busy ? '#5a3a5a' : pc); hot(470, 622, 340, 90, () => pull());
+    if (free) tx(g, 'FREE PULL!', 640, 664, HF(24), '#ffffff', 'center', 4); else { tx(g, 'PULL!', 596, 664, HF(28), '#ffffff', 'center', 4); ico(g, 'coin', 700, 664, 2.2); tx(g, fmtOdds(PULL * BETS[bet]), 760, 666, HF(13), '#ffe066', 'center', 3); }
+    btn(g, 840, 630, 150, 74, '', busy ? '#5a3a5a' : '#b05aff'); hot(840, 630, 150, 80, () => pull(null, 5)); tx(g, 'x5 PULL', 915, 655, HF(13), '#ffffff', 'center', 3); tx(g, fmtOdds(PULL * BETS[bet] * 5), 915, 682, HF(9), '#ffe066', 'center', 2, false);
+    if (luckyLeft() > 0) { const s2 = Math.ceil(luckyLeft()); box(g, 470, 4, 340, 40, { edge: '#7affea', fill: '#0e3a3a', sh: false }); tx(g, 'LUCKY HOUR x2   ' + Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'), 640, 25, HF(12), Math.floor(t * 3) % 2 ? '#7affea' : '#ffffff', 'center', 2); }
+    // the big win stamp
+    if (big >= 2) { const k = W.t, s3 = Math.min(1, k * 5) * (1 + Math.sin(k * 10) * .04); g.save(); g.translate(640, 330); g.rotate(-.06); g.scale(s3, s3); const s4 = W.triple === 'wild' ? 'MEGA WILD!' : W.triple === 'star' ? 'SUPER JACKPOT!' : W.triple === 'crown' ? 'ROYAL FLUSH!' : 'JACKPOT!';
+      g.font = HF(40); const w = g.measureText(s4).width + 60; box(g, -w / 2, -42, w, 84, { edge: '#ffffff', fill: big >= 3 ? '#7a0a5a' : '#c8304a' }); tx(g, s4, 0, 4, HF(40), big >= 3 ? RAINBOW[Math.floor(t * 10) % 6] : GOLD, 'center', 6); g.restore(); }
+    drawUP(g); topBar(g, 'HATCH');
+  }
+  function drawUP(g) { for (const p of UP) { const a = Math.min(1, (p.m - p.l) * 3); g.globalAlpha = a; if (p.k === 'coin') { const w = Math.abs(Math.cos(p.l * 9)) * 9 + 3; g.fillStyle = INK; g.fillRect(Math.round(p.x - w / 2) - 2, Math.round(p.y) - 9, w + 4, 18); g.fillStyle = '#ffc23a'; g.fillRect(Math.round(p.x - w / 2), Math.round(p.y) - 7, w, 14); g.fillStyle = '#fff2a8'; g.fillRect(Math.round(p.x - w / 2), Math.round(p.y) - 7, Math.max(2, w / 3), 14); } else { g.fillStyle = p.c; g.fillRect(Math.round(p.x / 4) * 4, Math.round(p.y / 4) * 4, 8, 8); } } g.globalAlpha = 1; }
+  // a multi-hatch: the eggs crack one after another, the rarest last
+  function drawMulti(g) {
+    if (!MS) return; const bg = g.createLinearGradient(0, 0, 0, 720); bg.addColorStop(0, '#20082e'); bg.addColorStop(1, '#08040e'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720); stars(g, 80, 9, 720);
+    const n = MS.ids.length, per = Math.min(5, n), rows = Math.ceil(n / per), cw = 220, ch = rows > 1 ? 210 : 330;
+    tx(g, 'x' + n + ' HATCH!', 640, 100, HF(30), '#ffffff', 'center', 5);
+    MS.ids.forEach((id, i) => { const c = crit(rec(id)); if (!c) return; const T = TIERS[c.tier], col = i % per, row = Math.floor(i / per), x = 640 - per * cw / 2 + col * cw + 8, y = 150 + row * (ch + 14), open = i < MS.opened;
+      if (!open) { const near = MS.t > .5 + i * .42 - .25; box(g, x, y, cw - 16, ch, { edge: '#4a3a6a', fill: '#160e24', sh: false }); egg(g, x + (cw - 16) / 2, y + ch / 2 + 70, 4, near ? 2 : 0, near ? T.c : '#ffffff', near ? Math.sin(t * 50) * 3 : Math.sin(t * 3 + i) * 2); return; }
+      if (c.tier >= 3) rays(g, x + (cw - 16) / 2, y + ch / 2, T.grad ? T.grad[0] : T.c, 10, 200, t * .4 + i, .2);
+      miniCard(g, c, x, y, cw - 16, ch, null); if (c.tier >= 3) tierTag(g, c.tier, x + (cw - 16) / 2, y - 12, 'center', 9); tx(g, '1 IN ' + fmtOdds(c.odds), x + (cw - 16) / 2, y + ch + 14, HF(9), tierFill(g, T, x, cw), 'center', 2, false); });
+    if (MS.opened >= n && MS.t > n * .42 + .9) { const best = MS.ids[n - 1], bc = crit(rec(best));
+      button(g, 250, 640, 300, 64, bc.tier >= 3 ? 'SEE ' + TIERS[bc.tier].n : 'SEE THE BEST', '#ffb43a', () => { multiDone('hatch'); REVQ.push({ id: best, from: 'hatch' }); startReveal(); }, { font: HF(13) });
+      button(g, 570, 640, 260, 64, 'AGAIN x5', '#b05aff', () => { multiDone('hatch'); pull(null, 5); }, { font: HF(15) }); button(g, 850, 640, 180, 64, 'DONE', '#5a4a8a', () => multiDone('hatch'), { font: HF(15) }); }
+    else if (MS.t > .6) hot(0, 0, 1280, 720, () => { MS.t = Math.max(MS.t, (MS.opened + .99) * .42 + .08); });
+    drawUP(g); topBar(g, '');
   }
   let TC = null;
 
@@ -175,37 +252,56 @@
   }
 
   /* ---------- the breeding den ---------- */
-  function wheel(g, cx, cy, r, ang, res, lock, spinning) {
-    const segs = [['MOM', '#3a8aff', .44], ['DAD', '#ff8a2a', .44], ['MUT', '#b05aff', .12]];
+  function wheel(g, cx, cy, r, ang, res, lock, spinning, act, sup) {
+    const mp = sup ? .3 : .1, segs = [['MOM', '#3a8aff', (1 - mp) / 2], ['DAD', '#ff8a2a', (1 - mp) / 2], ['MUT', '#b05aff', mp]];
+    if (act) { const gl = g.createRadialGradient(cx, cy, r * .6, cx, cy, r * 1.6); gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(cx - r * 2, cy - r * 2, r * 4, r * 4); }
     g.fillStyle = INK; g.beginPath(); g.arc(cx, cy, r + 7, 0, TAU); g.fill();
     const draw = (a0, alpha) => { g.globalAlpha = alpha; let a = a0; for (let rep = 0; rep < 2; rep++) for (const [n, c, f] of segs) { const da = f * Math.PI; g.fillStyle = c; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a, a + da); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, a, a + da * .5); g.closePath(); g.fill();
-      if (alpha === 1 && f > .2) { tx(g, n, cx + Math.cos(a + da / 2) * r * .62, cy + Math.sin(a + da / 2) * r * .62, HF(8), '#ffffff', 'center', 2, false); } a += da; } g.globalAlpha = 1; };
-    if (spinning) for (let k = 3; k >= 1; k--) draw(ang - k * .14, .25); draw(ang, 1);
+      if (alpha === 1 && f > .2 && r > 40) tx(g, n, cx + Math.cos(a + da / 2) * r * .62, cy + Math.sin(a + da / 2) * r * .62, HF(8), '#ffffff', 'center', 2, false); a += da; } g.globalAlpha = 1; };
+    if (spinning) for (let k = 3; k >= 1; k--) draw(ang - k * .16, .22); draw(ang, 1);
+    for (let i = 0; i < 12; i++) { const a = i * TAU / 12; ell(g, cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3), 2.4, 2.4, (i + Math.floor(t * 8)) % 4 === 0 && act ? '#ffffff' : '#6a5a7a'); }
     ell(g, cx, cy, 12, 12, INK); ell(g, cx, cy, 8, 8, GOLD);
-    fp(g, [[cx - 14, cy - r - 20], [cx + 14, cy - r - 20], [cx, cy - r + 6]], INK); fp(g, [[cx - 9, cy - r - 16], [cx + 9, cy - r - 16], [cx, cy - r]], '#ffffff');
-    if (lock) { g.fillStyle = 'rgba(12,8,22,.6)'; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); ico(g, 'lock', cx, cy - 8, 3); tx(g, lock, cx, cy + 38, HF(10), lock === 'MOM' ? '#7ab8ff' : '#ffb06a', 'center', 2); }
-    if (res) { const c = res === 'MOM' ? '#3a8aff' : res === 'DAD' ? '#ff8a2a' : '#b05aff'; g.font = HF(10); const w = g.measureText(res).width + 20; notch(g, cx - w / 2 - 3, cy + r + 10, w + 6, 28, 4, INK); notch(g, cx - w / 2, cy + r + 13, w, 22, 3, c); tx(g, res === 'MUTATE' ? 'MUTATE!' : res, cx, cy + r + 25, HF(10), '#ffffff', 'center', 0, false); }
+    fp(g, [[cx - 14, cy - r - 20], [cx + 14, cy - r - 20], [cx, cy - r + 6]], INK); fp(g, [[cx - 9, cy - r - 16], [cx + 9, cy - r - 16], [cx, cy - r]], act ? GOLD : '#ffffff');
+    if (lock) { g.fillStyle = 'rgba(12,8,22,.6)'; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); ico(g, 'lock', cx, cy - 8, 3); tx(g, lock, cx, cy + 30, HF(10), lock === 'MOM' ? '#7ab8ff' : '#ffb06a', 'center', 2); }
+    if (res) { const c = res === 'MOM' ? '#3a8aff' : res === 'DAD' ? '#ff8a2a' : '#b05aff'; g.font = HF(10); const s2 = res === 'MUTATE' ? 'MUTATE!' : res, w = g.measureText(s2).width + 20; notch(g, cx - w / 2 - 3, cy + r + 10, w + 6, 28, 4, INK); notch(g, cx - w / 2, cy + r + 13, w, 22, 3, c); tx(g, s2, cx, cy + r + 25, HF(10), '#ffffff', 'center', 0, false); }
   }
+  // where a result sits on the wheel: the pointer is at the top
+  const restAng = (res, sup) => { const mp = sup ? .3 : .1, h = (1 - mp) / 2, mid = res === 'MOM' ? h / 2 : res === 'DAD' ? h + h / 2 : 2 * h + mp / 2; return -Math.PI / 2 - mid * Math.PI; };
   function drawBreed(g) {
-    room(g, '#3a1238', '#140818'); g.fillStyle = 'rgba(255,120,200,.07)'; for (let i = 0; i < 6; i++) { g.beginPath(); g.arc(640, 250, 110 + i * 60, 0, TAU); g.fill(); }
+    const spin = BR.phase === 'spin', A = crit(rec(BR.a)), Bc = crit(rec(BR.b));
+    const bg = g.createLinearGradient(0, 0, 0, 720); bg.addColorStop(0, BR.mutT > 0 ? '#4a1060' : '#3a1238'); bg.addColorStop(1, '#120614'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+    g.fillStyle = 'rgba(255,120,200,.06)'; for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(640, 240, 90 + i * 56 + (spin ? (t * 60) % 56 : 0), 0, TAU); g.fill(); }
     topBar(g, 'BREEDING DEN');
-    const A = crit(rec(BR.a)), Bc = crit(rec(BR.b));
-    for (const [c, x, lab, col, side] of [[A, 60, 'MOM', '#3a8aff', 'a'], [Bc, 940, 'DAD', '#ff8a2a', 'b']]) {
-      tx(g, lab, x + 140, 98, HF(16), col, 'center', 4);
-      if (c) miniCard(g, c, x, 116, 280, 250, BR.phase === 'pick' ? () => { picker = { title: 'CHOOSE ' + lab, fn: id => { BR[side] = id; } }; } : null, { sel: false });
-      else { box(g, x, 116, 280, 250, { edge: col, fill: '#1a1228' }); tx(g, '+', x + 140, 220, HF(60), col, 'center', 5); tx(g, 'TAP TO CHOOSE', x + 140, 320, HF(11), '#ffffff', 'center', 2, false); hot(x, 116, 280, 250, () => { picker = { title: 'CHOOSE ' + lab, fn: id => { BR[side] = id; } }; }); } }
-    // the egg
-    const glow = g.createRadialGradient(640, 230, 10, 640, 230, 170); glow.addColorStop(0, 'rgba(255,180,230,.55)'); glow.addColorStop(1, 'rgba(255,180,230,0)'); g.fillStyle = glow; g.fillRect(460, 60, 360, 340);
-    egg(g, 640, 360, 6, BR.phase === 'spin' ? Math.floor(BR.t * 2) : 0, '#ff9ac8', BR.phase === 'spin' ? Math.sin(t * 40) * 4 : 0);
-    for (const [a, b, s] of [[500, 160, 3], [780, 190, 2.5], [540, 330, 2], [740, 330, 3]]) ico(g, 'heart', a, b + Math.sin(t * 3 + a) * 6, s);
-    box(g, 30, 420, 1220, 214, { edge: '#ff7ac8', fill: '#1e0c22' });
-    WHEELS.forEach(([k, n], i) => { const cx = 106 + i * 152, cy = 516, w = BR.wh && BR.phase === 'spin' ? BR.wh[i] : null;
-      let ang = w ? w.ang : -Math.PI / 2 + i * .3; if (w && w.done) ang = -Math.PI / 2 - ({ MOM: .22, DAD: .66, MUTATE: .94 }[w.res]) * Math.PI;
-      wheel(g, cx, cy, 52, ang, w && w.done ? w.res : null, BR.phase === 'pick' ? BR.lock[k] : null, w && !w.done); tx(g, n, cx, 452, HF(9), '#ffd0ec', 'center', 2, false);
-      if (BR.phase === 'pick') hot(cx - 60, cy - 70, 120, 130, () => cycleLock(k)); });
-    const locks = Object.keys(BR.lock).length;
-    if (BR.phase === 'pick') { tx(g, 'TAP A WHEEL TO LOCK IT TO MOM OR DAD (1 SHARD EACH)', 640, 610, HF(10), '#ffd0ec', 'center', 2, false);
-      button(g, 420, 646, 440, 60, '', '#ff5aa8', breed); tx(g, 'BREED', 560, 678, HF(20), '#ffffff', 'center', 3); ico(g, 'coin', 664, 676, 2); tx(g, String(BREED), 712, 678, HF(13), '#ffe066', 'center', 3); if (locks) { ico(g, 'shard', 770, 676, 2); tx(g, String(locks), 806, 678, HF(13), '#ffb4f0', 'center', 3); } }
+    for (const [c, x, lab, col, side] of [[A, 40, 'MOM', '#3a8aff', 'a'], [Bc, 980, 'DAD', '#ff8a2a', 'b']]) {
+      tx(g, lab, x + 130, 96, HF(16), col, 'center', 4);
+      if (c) { miniCard(g, c, x, 114, 260, 236, spin ? null : () => { picker = { title: 'CHOOSE ' + lab, fn: id => { BR[side] = id; } }; }); tx(g, '1 IN ' + fmtOdds(c.odds), x + 130, 368, HF(9), tierFill(g, TIERS[c.tier], x, 260), 'center', 2, false); }
+      else { box(g, x, 114, 260, 236, { edge: col, fill: '#1a1228' }); tx(g, '+', x + 130, 210, HF(60), col, 'center', 5); tx(g, 'TAP TO CHOOSE', x + 130, 310, HF(11), '#ffffff', 'center', 2, false); hot(x, 114, 260, 236, () => { picker = { title: 'CHOOSE ' + lab, fn: id => { BR[side] = id; } }; }); } }
+    // hearts drift from both parents to the middle while the wheels spin
+    if (spin) for (let i = 0; i < 8; i++) { const f = (t * .6 + i / 8) % 1, sd = i % 2, x = lp(sd ? 960 : 320, 640, f), y = 230 + Math.sin(f * Math.PI * 2 + i) * 30 - Math.sin(f * Math.PI) * 60; g.globalAlpha = Math.sin(f * Math.PI); ico(g, 'heart', x, y, 2.2); g.globalAlpha = 1; }
+    // the middle: an egg, then the baby assembling
+    const gl = g.createRadialGradient(640, 250, 10, 640, 250, 200); gl.addColorStop(0, BR.mutT > 0 ? 'rgba(190,120,255,.7)' : 'rgba(255,180,230,.5)'); gl.addColorStop(1, 'rgba(255,180,230,0)'); g.fillStyle = gl; g.fillRect(420, 40, 440, 420);
+    const baby = spin ? babyNow() : null;
+    if (baby) { const sc = 4.4 + (BR.mutT > 0 ? Math.sin(t * 40) * .15 : 0); if (BR.mutT > 0) rays(g, 640, 250, '#b05aff', 14, 300, t * 2, .3);
+      drawCritter(g, baby.c, 640, 380, sc, baby.colours ? { auraA: .3 } : { solid: '#4a3a66', aura: false, eyeGlow: false });
+      if (!baby.colours) tx(g, '?', 640, 250, HF(40), '#8a7aaa', 'center', 4);
+      if (BR.mutT > 0) stamp(g, 'MUTATION!', 640, 120, -.06, HF(26), '#ffffff', '#ffffff', '#7a1aa0'); }
+    else egg(g, 640, 380, 5.5, 0, '#ff9ac8', Math.sin(t * 2.4) * 2);
+    // the forecast
+    const fc = !spin && forecast();
+    if (fc) { box(g, 430, 394, 420, 64, { edge: '#ff9ac8', fill: '#1e0c22', sh: false }); tx(g, 'BEATS BOTH PARENTS: ' + Math.round(fc.beat * 100) + '%', 640, 414, HF(11), fc.beat > .3 ? '#9affb0' : '#ffd0ec', 'center', 0, false); tx(g, 'DREAM BABY: 1 IN ' + fmtOdds(fc.dream), 640, 440, HF(10), '#ffe066', 'center', 0, false); }
+    else if (!spin) tx(g, 'CHOOSE A MOM AND A DAD', 640, 426, HF(13), '#ffd0ec', 'center', 3);
+    // the wheels
+    box(g, 26, 466, 1228, 168, { edge: '#ff7ac8', fill: '#1e0c22' });
+    WHEELS.forEach(([k, n], i) => { const cx = 102 + i * 154, cy = 556, w = spin && BR.wh ? BR.wh[i] : null, act = w && !w.done && (i === 0 || BR.wh[i - 1].done);
+      const ang = w ? (w.done ? restAng(w.res, BR.sup) : w.ang) : -Math.PI / 2 + i * .4 + t * .2;
+      g.save(); if (act) { g.translate(cx, cy); g.scale(1.12, 1.12); g.translate(-cx, -cy); } wheel(g, cx, cy, 46, ang, w && w.done ? w.res : null, !spin ? BR.lock[k] : null, w && !w.done, act, BR.sup); g.restore();
+      tx(g, n, cx, 484, HF(9), act ? '#ffffff' : '#ffd0ec', 'center', 2, false);
+      if (!spin) hot(cx - 60, cy - 70, 120, 130, () => cycleLock(k)); });
+    if (!spin) {
+      tx(g, 'TAP A WHEEL TO LOCK IT TO MOM OR DAD (1 SHARD)', 640, 622, HF(9), '#ffd0ec', 'center', 2, false);
+      const su = BR.sup; notch(g, 236, 642, 300, 66, 6, INK); notch(g, 240, 646, 292, 58, 4, su ? '#b05aff' : '#3a2050'); tx(g, (su ? 'ON: ' : '') + 'SUPER BREED', 386, 666, HF(12), '#ffffff', 'center', 2, false); tx(g, 'MUTATIONS x3   ' + SUPER + ' SHARDS', 386, 690, HF(8), su ? '#ffe0ff' : '#a08ab0', 'center', 0, false); hot(240, 646, 292, 58, () => { BR.sup = !BR.sup; K.sfx(su ? 400 : 800, .08, 'square', .05); });
+      const locks = Object.keys(BR.lock).length + (BR.sup ? SUPER : 0); btn(g, 560, 644, 480, 64, '', '#ff3a8a'); hot(560, 644, 480, 72, breed); tx(g, 'BREED!', 700, 677, HF(22), '#ffffff', 'center', 4); ico(g, 'coin', 830, 676, 2); tx(g, String(BREED), 880, 678, HF(13), '#ffe066', 'center', 3); if (locks) { ico(g, 'shard', 944, 676, 2); tx(g, String(locks), 984, 678, HF(13), '#ffb4f0', 'center', 3); } }
+    drawUP(g);
   }
 
   /* ---------- the appraiser ---------- */

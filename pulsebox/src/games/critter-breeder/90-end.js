@@ -2,7 +2,7 @@
   TC = tierChances();
   GAME.draw = g => {
     btns = []; g.imageSmoothingEnabled = false;
-    if (mode === 'town') drawTown(g); else if (mode === 'hatch') drawHatch(g); else if (mode === 'reveal') drawReveal(g); else if (mode === 'nest') drawNest(g); else if (mode === 'breed') drawBreed(g);
+    if (mode === 'town') drawTown(g); else if (mode === 'hatch') drawHatch(g); else if (mode === 'multi') drawMulti(g); else if (mode === 'reveal') drawReveal(g); else if (mode === 'nest') drawNest(g); else if (mode === 'breed') drawBreed(g);
     else if (mode === 'appraise') drawAppraise(g); else if (mode === 'tower') drawTower(g); else if (mode === 'battle') drawBattle(g); else if (mode === 'market') drawMarket(g); else if (mode === 'dex') drawDex(g);
     drawPicker(g); drawMsgs(g);
   };
@@ -29,7 +29,7 @@
   GAME.test = {
     coverArt, S: () => S, B: () => B, mode: () => mode, go, pull, hatch, startBattle, special, breed, openAppraise, addCrit, crit, rec, gen, TIERS, LUCKP,
     st: () => ({ mode, coins: S.coins, shards: S.shards, n: S.crits.length, team: S.team.slice(), floor: S.floor, best: S.best, pity: S.pity, rev: REV && { id: REV.id, shown: REV.shown, t: +REV.t.toFixed(2) }, hs: { spin: HS.spin, res: HS.res, msg: HS.msg }, battle: B && { over: B.over && B.over.win, t: +B.t.toFixed(1), team: B.team.map(u => u.hp), foes: B.foes.map(u => u.hp) } }),
-    setBreed: (a, b) => { BR.a = a; BR.b = b; }, revealDone, quiet: () => { msgs = []; },
+    setBreed: (a, b) => { BR.a = a; BR.b = b; }, setBet: i => { bet = i; }, BR: () => BR, HS: () => HS, MS: () => MS, revealDone, quiet: () => { msgs = []; },
     // fight a floor at full speed without drawing: returns true for a win
     simFight: (f, daily) => { startBattle(f, daily); if (!B) return null; B.auto = true; for (let i = 0; i < 20000 && !B.over; i++) tickBattle(1 / 30); return B.over ? B.over.win : null; },
     setTeam: ids => { S.team = ids; }, nextEgg: (seed, lk, f) => { PICKNEXT = [seed, lk, f]; }, findTier, forceReveal: (id, from) => { REVQ.push({ id, from: from || 'hatch' }); startReveal(); },

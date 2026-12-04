@@ -32,48 +32,103 @@
   function buyPot(p) { if (p.coins && S.coins < p.coins) return say('Not enough coins', '#ff8a8a'); if (p.shards && S.shards < p.shards) return say('Not enough shards', '#ff8a8a'); if (p.coins) S.coins -= p.coins; if (p.shards) S.shards -= p.shards; givePot(p.m, p.hatches); K.chime(660); save(); }
   function givePot(m, n) { if (S.pot && S.pot.n > 0 && S.pot.m > m) S.pot.n += Math.ceil(n * m / S.pot.m); else if (S.pot && S.pot.n > 0 && S.pot.m === m) S.pot.n += n; else S.pot = { m, n }; say('LUCK x' + S.pot.m + ' for ' + S.pot.n + ' hatches!', '#7affea'); }
 
-  /* ---------- the hatch machine: three reels, then an egg ---------- */
-  const SYM = [{ k: 'egg', n: 'EGG', w: 40 }, { k: 'coin', n: 'COINS', w: 22 }, { k: 'clover', n: 'LUCK', w: 18 }, { k: 'shard', n: 'SHARD', w: 10 }, { k: 'star', n: 'STAR', w: 10 }];
-  const PULL = 100;
-  let PICKNEXT = null;
-  let HS = { reels: [0, 0, 0], stop: [0, 0, 0], spin: false, t: 0, res: null, near: false, msg: '' };
+  /* ---------- the hatch machine: three reels, a bet, a hot streak, golden spins, lucky hours ----------
+     A WILD stands in for any symbol. Three of a kind pays big (three WILDS: luck x500); single clovers, crowns,
+     coins and shards pay on their own. Luck multiplies: the bet, the hot streak, a brew, a golden spin, a lucky hour. */
+  const SYM = [{ k: 'egg', n: 'EGG', w: 32, c: '#ffe8d0' }, { k: 'coin', n: 'COINS', w: 22, c: '#ffe8a0' }, { k: 'clover', n: 'LUCK', w: 18, c: '#c8ffd0' }, { k: 'shard', n: 'SHARD', w: 10, c: '#ffd0f0' },
+    { k: 'star', n: 'STAR', w: 7, c: '#fff4a8' }, { k: 'crown', n: 'CROWN', w: 5, c: '#ffd8a0' }, { k: 'wild', n: 'WILD', w: 5, c: '#ffffff' }];
+  const PULL = 100, BETS = [1, 3, 10];
+  let PICKNEXT = null, bet = 0, UP = [], MS = null;
+  const mkReel = i => ({ pos: i * 2 + 1, v: 0, stop: 1, land: 1, from: 0, to: 0, t0: 0 });
+  let HS = { reels: [mkReel(0), mkReel(1), mkReel(2)], spin: false, t: 0, res: null, near: false, msg: '', win: null, n: 1, bet: 1 };
   const freeLeft = () => { if (S.freeDay !== today()) { S.freeDay = today(); S.free = Math.max(S.free, 1); } return S.free; };
-  function pull(force) {
-    if (HS.spin || REVQ.length) return;
-    const free = freeLeft() > 0; if (!free && S.coins < PULL) { say('Not enough coins: climb the tower for more!', '#ff8a8a'); K.sfx(150, .1, 'square', .05); return; }
-    if (free) S.free--; else S.coins -= PULL;
-    const res = force || [0, 1, 2].map(() => wpick(R, SYM)); HS = { reels: HS.reels, stop: [0, 0, 0], spin: true, t: 0, res, near: res[0] === res[1] && res[0] !== 0, msg: '' };
-    HS.stopAt = [.75, 1.15, HS.near ? 2.4 : 1.55]; HS.pick = PICKNEXT; PICKNEXT = null; K.sfx(220, .12, 'sawtooth', .06, 300); save();
+  // the hot streak: every hatch below Epic heats it up; Epic or better cools it; at 30 an Epic is guaranteed
+  const streakM = () => S.pity >= 20 ? 3 : S.pity >= 10 ? 2 : S.pity >= 5 ? 1.5 : 1;
+  const goldenNext = () => S.pulls % 10 === 9;
+  const luckyLeft = () => Math.max(0, ((S.lucky || 0) - Date.now()) / 1000);
+  function luckParts() { const gold = HS.spin || HS.hatchIn > 0 ? HS.gold : goldenNext(); return [['BET', HS.spin || HS.hatchIn > 0 ? HS.bet : BETS[bet]], ['HOT STREAK', streakM()], ['BREW', potM()], ['GOLDEN SPIN', gold ? 2 : 1], ['LUCKY HOUR', luckyLeft() > 0 ? 2 : 1]]; }
+  const luckNow = () => luckParts().reduce((a, q) => a * q[1], 1);
+  function coinShower(n, x = 640, y = 560) { for (let i = 0; i < n; i++) UP.push({ k: 'coin', x: x + (R() - .5) * 200, y, vx: (R() - .5) * 500, vy: -300 - R() * 600, g: 1300, l: 0, m: 1.4 + R() * .8, floor: 604 + R() * 10 }); K.sfx(1320, .05, 'square', .04); K.sfx(1760, .06, 'square', .04, 0, .07); }
+  function sparks(x, y, cols, n, sp = 500) { for (let i = 0; i < n; i++) { const a = R() * TAU, v = sp * (.3 + R() * .7); UP.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, g: 700, l: 0, m: .5 + R() * .6, c: pick(cols) }); } }
+  function pull(force, n = 1) {
+    if (HS.spin || HS.hatchIn > 0 || REVQ.length || MS) return;
+    const free = n === 1 && freeLeft() > 0, b = free ? 1 : BETS[bet], cost = PULL * b * n;
+    if (!free && S.coins < cost) { say(n > 1 || b > 1 ? 'Not enough coins for that bet' : 'Not enough coins: climb the tower for more!', '#ff8a8a'); K.sfx(150, .1, 'square', .05); return; }
+    if (free) S.free--; else S.coins -= cost;
+    const res = force || [0, 1, 2].map(() => wpick(R, SYM)), k0 = SYM[res[0]].k, k1 = SYM[res[1]].k;
+    const near = (k0 === k1 || k0 === 'wild' || k1 === 'wild') && !['egg', 'coin'].includes(k0 === 'wild' ? k1 : k0);
+    HS = { reels: HS.reels, spin: true, t: 0, res, near, msg: '', win: null, n, gold: goldenNext(), bet: b, pick: PICKNEXT, lever: 0 };
+    HS.stopAt = [.8, 1.3, near ? 3.1 : 1.8]; PICKNEXT = null;
+    HS.reels.forEach((r, i) => { r.stop = 0; r.land = 0; r.v = 16 + i * 1.5 + R() * 2; });
+    if (!K.bot && !S.lucky || (S.lucky && luckyLeft() <= 0)) { if (!K.bot && R() < .04) { S.lucky = Date.now() + 120000; HS.luckyNew = 1; } }
+    K.sfx(180, .18, 'sawtooth', .06, 260); K.noise && K.noise(.08, .05, 600); save();
   }
   function tickHatch(dt) {
-    if (!HS.spin) return; HS.t += dt;
-    for (let i = 0; i < 3; i++) { if (HS.stop[i]) continue; HS.reels[i] += dt * (i === 2 && HS.near && HS.t > 1.4 ? 5 : 14); if (Math.floor(HS.reels[i] * 2) !== Math.floor((HS.reels[i] - dt * 14) * 2)) K.sfx(700 + i * 120, .02, 'square', .02);
-      if (HS.t >= HS.stopAt[i]) { HS.stop[i] = 1; HS.reels[i] = HS.res[i]; K.sfx(330 + i * 110, .08, 'square', .06); K.shake(2); } }
-    if (HS.stop.every(Boolean) && HS.spin) { HS.spin = false; payReels(); }
+    for (const p of UP) { p.l += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.floor && p.y > p.floor) { p.y = p.floor; p.vy *= -.35; p.vx *= .5; } } UP = UP.filter(p => p.l < p.m);
+    if (HS.win) HS.win.t += dt; HS.lever = (HS.lever || 0) + dt;
+    if (HS.hatchIn > 0) { HS.hatchIn -= dt; if (HS.hatchIn <= 0) { const a = HS.hatchArgs; HS.hatchArgs = null; hatch(a[0], a[1], a[2], a[3]); } }
+    if (!HS.spin) return; HS.t += dt; const n = SYM.length;
+    HS.reels.forEach((r, i) => {
+      if (!r.stop) {
+        const slow = i === 2 && HS.near && HS.t > HS.stopAt[1] + .15;   // the near miss: the last reel crawls, heart pounding
+        if (slow) r.v = Math.max(3.2, r.v - dt * 16); const before = Math.floor(r.pos); r.pos += r.v * dt;
+        if (Math.floor(r.pos) !== before) K.sfx(slow ? 520 : 760 + i * 90, .02, 'square', slow ? .05 : .02);
+        if (slow && Math.floor(HS.t * 2.6) !== Math.floor((HS.t - dt) * 2.6)) { K.sfx(70, .1, 'sine', .1); K.shake(1.5); }
+        if (HS.t >= HS.stopAt[i]) { r.stop = 1; r.from = r.pos; let to = Math.ceil(r.pos) + 1; while (((to % n) + n) % n !== HS.res[i]) to++; r.to = to; r.t0 = HS.t; }
+      } else if (!r.land) { const k = Math.min(1, (HS.t - r.t0) / .34), c1 = 1.9, e = 1 + (c1 + 1) * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); r.pos = r.from + (r.to - r.from) * e;
+        if (k >= 1) { r.land = 1; r.pos = r.to; K.sfx(260 + i * 120, .1, 'square', .07); K.noise && K.noise(.04, .06, 1500); K.shake(3); sparks(460 + i * 180, 345, ['#ffffff', SYM[HS.res[i]].c], 6, 260); } }
+    });
+    if (HS.reels.every(r => r.land)) { HS.spin = false; payReels(); }
   }
   function payReels() {
-    const r = HS.res.map(i => SYM[i].k), n = k => r.filter(q => q === k).length; let mult = 1, twins = false, msg = [];
-    const cl2 = n('clover'); if (cl2 === 3) { mult = 25; msg.push('JACKPOT! LUCK x25'); } else if (cl2) { mult = cl2 === 2 ? 4 : 2; msg.push('LUCK x' + mult); }
-    if (n('star') === 3) { mult = 100; msg = ['SUPER JACKPOT! LUCK x100']; }
-    const co = n('coin'); if (co) { const g2 = co === 3 ? 600 : co * 40; S.coins += g2; msg.push('+' + g2 + ' COINS'); }
-    const sh = n('shard'); if (sh) { const g2 = sh === 3 ? 6 : sh; S.shards += g2; msg.push('+' + g2 + ' SHARD' + (g2 > 1 ? 'S' : '')); }
-    if (n('egg') === 3) { twins = true; msg.push('TWIN EGGS!'); }
-    if (msg.length) { HS.msg = msg.join('  '); K.chime(mult >= 25 ? 784 : 523); if (mult >= 25) K.shake(8); } else HS.msg = '';
-    hatch(mult, twins ? 2 : 1, 0, HS.pick);
+    const r = HS.res.map(i => SYM[i].k), nw = r.filter(k => k === 'wild').length, base = r.filter(k => k !== 'wild'), cnt = k => r.filter(q => q === k).length;
+    const triple = nw === 3 ? 'wild' : base.every(k => k === base[0]) ? base[0] : null, gm = HS.gold ? 2 : 1, bm = HS.bet;
+    let mult = 1, eggs = 1, minT = 0, lines = [], big = 0;
+    if (triple === 'wild') { mult = 500; minT = 4; lines.push('MEGA WILD!  LEGENDARY+  LUCK x500'); big = 3; }
+    else if (triple === 'star') { mult = 100; minT = 3; lines.push('SUPER JACKPOT!  EPIC+  LUCK x100'); big = 3; }
+    else if (triple === 'crown') { mult = 10; minT = 4; lines.push('ROYAL FLUSH!  LEGENDARY+ EGG'); big = 3; }
+    else if (triple === 'clover') { mult = 25; minT = 2; lines.push('JACKPOT!  RARE+  LUCK x25'); big = 2; }
+    else if (triple === 'coin') { const g2 = 600 * bm * gm; S.coins += g2; lines.push('COIN JACKPOT!  +' + fmtOdds(g2)); big = 2; coinShower(46); }
+    else if (triple === 'shard') { const g2 = 6 * gm; S.shards += g2; lines.push('SHARD JACKPOT!  +' + g2); big = 2; }
+    else if (triple === 'egg') { eggs = 2; lines.push('TWIN EGGS!'); big = 1; }
+    if (!triple || triple === 'egg') {
+      const c = cnt('clover'); if (c) { mult *= c === 2 ? 4 : 2; lines.push('LUCK x' + (c === 2 ? 4 : 2)); }
+      const cr = cnt('crown'); if (cr) { minT = Math.max(minT, cr + 1); lines.push((cr === 2 ? 'EPIC' : 'RARE') + '+ EGG'); }
+      const co = cnt('coin'); if (co) { const g2 = co * 40 * bm * gm; S.coins += g2; lines.push('+' + fmtOdds(g2) + ' COINS'); coinShower(co * 9); }
+      const sh = cnt('shard'); if (sh) { S.shards += sh * gm; lines.push('+' + sh * gm + ' SHARD' + (sh * gm > 1 ? 'S' : '')); }
+      if (nw) { mult *= 2; lines.push('WILD  LUCK x2'); }
+    }
+    if (gm > 1 && lines.length) lines.push('(GOLDEN x2)');
+    HS.win = { t: 0, big, triple, lines }; HS.msg = lines.join('   ');
+    if (big >= 2) { K.chime(784, [0, 4, 7, 12, 16, 19, 24]); K.shake(big >= 3 ? 14 : 9); sparks(640, 300, ['#ffd23f', '#ffffff', '#ff5aa8', '#7affea'], big >= 3 ? 90 : 50, 900); }
+    else if (big === 1 || lines.length) { K.chime(523, [0, 4, 7]); sparks(640, 345, ['#ffffff', '#ffd23f'], 16, 400); } else K.sfx(140, .12, 'triangle', .05);
+    if (HS.luckyNew) { HS.luckyNew = 0; say('LUCKY HOUR!  LUCK x2 for 2 minutes!', '#7affea'); K.chime(988, [0, 7, 12]); }
+    const tot = mult * bm * streakM() * gm * (luckyLeft() > 0 ? 2 : 1);
+    HS.hatchIn = big >= 3 ? 2.2 : big >= 2 ? 1.7 : lines.length ? 1 : .55; HS.hatchArgs = [tot, eggs * HS.n, minT, HS.pick];
   }
-  // hatch n critters at a luck multiplier; potions and the pity counter join in
+  // hatch n critters at a luck multiplier; brews and the hot streak join in
   function hatch(mult, n = 1, minTier = 0, pick) {
     const pm = potM(); if (S.pot && S.pot.n > 0) { S.pot.n--; if (!S.pot.n) S.pot = null; }
-    for (let k = 0; k < n; k++) {
-      S.pulls++; S.pity++; const m = mult * pm; let seed = R() * 2 ** 31 | 0, lk = LUCKP(m), c = gen(seed, {}, lk);
-      if (pick) { seed = pick[0]; lk = pick[1]; c = gen(seed, pick[2] || {}, lk); }   // (the trailer chooses its egg)
-      const need = Math.max(minTier, S.pity >= 30 ? 3 : 0);
-      if (c.tier < need) { for (let i = 0; i < 4000 && c.tier < need; i++) { seed = R() * 2 ** 31 | 0; lk = LUCKP(m) + .3 + i * .0005; c = gen(seed, {}, lk); } }
-      if (c.tier >= 3) S.pity = 0;
-      const r = addCrit(seed, pick && pick[2] || {}, lk); REVQ.push({ id: r.id, from: 'hatch', mult: m });
-    }
-    save(); startReveal();
+    const ids = [];
+    for (let k = 0; k < n; k++) hatchOne(mult * pm, minTier, ids, pick);
+    if (n >= 5 && !ids.some(q => crit(rec(q.id)).tier >= 2)) { const last = ids.pop(), r0 = rec(last.id); S.crits = S.crits.filter(q => q !== r0); CACHE.delete(last.id); S.pity--; S.pulls--; const keep = S.pot; hatchOne(last.mult, 2, ids); S.pot = keep; }
+    save();
+    if (n > 1) { const list = ids.map(q => q.id).sort((a, b) => crit(rec(a)).odds - crit(rec(b)).odds); MS = { ids: list, t: 0, opened: 0 }; mode = 'multi'; return; }   // a multi-hatch: the rarest opens last
+    for (const q of ids) REVQ.push({ id: q.id, from: 'hatch', mult: q.mult }); startReveal();
   }
+  function hatchOne(m, minTier, ids, pick) {
+    S.pulls++; S.pity++; let seed = R() * 2 ** 31 | 0, lk = LUCKP(m), c = gen(seed, {}, lk);
+    if (pick) { seed = pick[0]; lk = pick[1]; c = gen(seed, pick[2] || {}, lk); }   // (the trailer chooses its egg)
+    const need = Math.max(minTier, S.pity >= 30 ? 3 : 0);
+    if (c.tier < need) { for (let i = 0; i < 4000 && c.tier < need; i++) { seed = R() * 2 ** 31 | 0; lk = LUCKP(m) + .3 + i * .0005; c = gen(seed, {}, lk); } }
+    if (c.tier >= 3) S.pity = 0;
+    const r = addCrit(seed, pick && pick[2] || {}, lk); ids.push({ id: r.id, mult: m });
+  }
+  function tickMulti(dt) {
+    if (!MS) return; MS.t += dt; const k = Math.floor((MS.t - .5) / .42) + 1;
+    if (k > MS.opened && MS.opened < MS.ids.length) { const c = crit(rec(MS.ids[MS.opened])); MS.opened++; K.sfx(300 + c.tier * 120, .08, 'square', .06); if (c.tier >= 3) { K.chime(523 * Math.pow(2, c.tier / 8), [0, 4, 7, 12]); K.shake(3 + c.tier); } }
+  }
+  function multiDone(to) { MS = null; mode = to || 'hatch'; }
 
   /* ---------- the reveal: an egg cracks; the rare ones get a cutscene first ---------- */
   let REVQ = [], REV = null;
@@ -86,29 +141,48 @@
   }
   function revealDone(to) { REV = null; if (REVQ.length) return startReveal(); mode = to || 'hatch'; }
 
-  /* ---------- breeding: two parents, a roulette wheel per part ---------- */
+  /* ---------- breeding: two parents, a roulette wheel per part; the baby assembles as the wheels stop ---------- */
   const WHEELS = [['body', 'BODY'], ['eyes', 'EYES'], ['horn', 'HEAD'], ['tail', 'TAIL'], ['back', 'BACK'], ['pat', 'PATTERN'], ['pal', 'COLOURS'], ['el', 'ELEMENT']];
-  const BREED = 250;
-  let BR = { a: 0, b: 0, lock: {}, wh: null, t: 0, phase: 'pick' };
-  function breedCost() { return BREED + Object.keys(BR.lock).length * 0; }
+  const BREED = 250, SUPER = 2;
+  let BR = { a: 0, b: 0, lock: {}, wh: null, t: 0, phase: 'pick', sup: false };
   function cycleLock(k) { if (BR.phase !== 'pick') return; const cur = BR.lock[k]; BR.lock[k] = cur === undefined ? 'MOM' : cur === 'MOM' ? 'DAD' : undefined; if (BR.lock[k] === undefined) delete BR.lock[k]; K.sfx(500, .05, 'square', .04); }
+  // one child's parts and how each wheel landed (rnd: the random source, so the forecast can sample)
+  function childParts(A, Bc, rnd, sup, lock = {}) {
+    const f = {}, res = {}, mp = sup ? .3 : .1;
+    for (const [k] of WHEELS) { const L = SLOTS.find(q => q[0] === k)[1]; const v = lock[k] || (rnd() < mp ? 'MUTATE' : rnd() < .5 ? 'MOM' : 'DAD'); res[k] = v;
+      f[k] = v === 'MOM' ? A[k] : v === 'DAD' ? Bc[k] : wpick(rnd, k === 'pal' ? PAL.map((q, i) => ({ w: palW(i, A.el) })) : L, LUCKP(sup ? 60 : 6)); }
+    f.mouth = f.eyes === A.eyes ? A.mouth : Bc.mouth;
+    f.mut = A.mut && A.mut === Bc.mut ? A.mut : (A.mut || Bc.mut) && rnd() < .25 ? (A.mut || Bc.mut) : wpick(rnd, MUT, LUCKP(sup ? 30 : 3));
+    return { f, res };
+  }
+  // the forecast: 300 imagined children; how often one beats both parents, and the rarest one seen
+  function forecast() {
+    const A = crit(rec(BR.a)), Bc = crit(rec(BR.b)); if (!A || !Bc || BR.a === BR.b) return null; const key = [BR.a, BR.b, BR.sup, JSON.stringify(BR.lock)].join('|'); if (BR.fcKey === key) return BR.fc;
+    const rnd = mulberry(BR.a * 31 + BR.b * 7 + (BR.sup ? 99 : 0)), top = Math.max(A.odds, Bc.odds); let beat = 0, dream = 1;
+    for (let i = 0; i < 300; i++) { const { f } = childParts(A, Bc, rnd, BR.sup, BR.lock); const o = oddsOf(f); if (o > top) beat++; if (o > dream) dream = o; }
+    BR.fcKey = key; BR.fc = { beat: beat / 300, dream }; return BR.fc;
+  }
   function breed() {
     const A = crit(rec(BR.a)), Bc = crit(rec(BR.b)); if (!A || !Bc) return say('Pick a mom and a dad first', '#ff8a8a'); if (BR.a === BR.b) return say('Pick two different critters', '#ff8a8a');
-    const locks = Object.keys(BR.lock).length; if (S.coins < BREED) return say('Breeding costs ' + BREED + ' coins', '#ff8a8a'); if (S.shards < locks) return say('Each locked wheel costs a shard', '#ff8a8a');
-    S.coins -= BREED; S.shards -= locks;
-    const f = {}, wh = [];
-    for (const [k] of WHEELS) { const L = SLOTS.find(q => q[0] === k)[1], lock = BR.lock[k]; let res = lock || (R() < .45 ? 'MOM' : R() < .82 ? 'DAD' : 'MUTATE'); if (!lock && res === 'MUTATE' && R() < .2) res = 'MOM';
-      f[k] = res === 'MOM' ? A[k] : res === 'DAD' ? Bc[k] : wpick(R, k === 'pal' ? PAL.map((q, i) => ({ w: palW(i, f.el != null ? f.el : A.el) })) : L, LUCKP(6));
-      wh.push({ k, res, ang: R() * TAU, v: 16 + R() * 6 }); }
-    f.mouth = f.eyes === A.eyes ? A.mouth : Bc.mouth;
-    f.mut = A.mut && A.mut === Bc.mut ? A.mut : (A.mut || Bc.mut) && R() < .25 ? (A.mut || Bc.mut) : wpick(R, MUT, LUCKP(3));
-    BR.child = addCrit(R() * 2 ** 31 | 0, f, 0).id; BR.wh = wh; BR.t = 0; BR.phase = 'spin'; K.sfx(260, .15, 'sawtooth', .06, 200); save();
+    const sh = Object.keys(BR.lock).length + (BR.sup ? SUPER : 0); if (S.coins < BREED) return say('Breeding costs ' + BREED + ' coins', '#ff8a8a'); if (S.shards < sh) return say('Not enough shards for that', '#ff8a8a');
+    S.coins -= BREED; S.shards -= sh;
+    const { f, res } = childParts(A, Bc, R, BR.sup, BR.lock);
+    BR.child = addCrit(R() * 2 ** 31 | 0, f, 0).id; BR.f = f; BR.wh = WHEELS.map(([k], i) => ({ k, res: res[k], ang: R() * TAU, v: 14 + R() * 4, at: 1 + i * .62 })); BR.t = 0; BR.phase = 'spin'; BR.mutT = 0; BR.known = 0;
+    K.sfx(260, .2, 'sawtooth', .06, 200); save();
   }
-  const RES_A = { MOM: .5, DAD: 2.1, MUTATE: 3.0 };   // where each result sits on the wheel (radians from the top), roughly
   function tickBreed(dt) {
-    if (BR.phase !== 'spin') return; BR.t += dt; let all = true;
-    BR.wh.forEach((w, i) => { const stopAt = .9 + i * .28; if (BR.t < stopAt) { w.ang += w.v * dt; all = false; } else if (!w.done) { w.done = true; K.sfx(300 + i * 60, .06, 'square', .05); if (w.res === 'MUTATE') { K.chime(700, [0, 7, 12]); K.shake(3); } } });
-    if (all && BR.t > .9 + WHEELS.length * .28 + .5) { BR.phase = 'pick'; REVQ.push({ id: BR.child, from: 'breed' }); startReveal(); }
+    if (BR.phase !== 'spin') return; BR.t += dt; BR.mutT = Math.max(0, BR.mutT - dt);
+    BR.wh.forEach((w, i) => { if (w.done) return; const left = w.at - BR.t; w.ang += w.v * dt * (left < .35 ? Math.max(.15, left / .35) : 1);
+      if (left <= 0) { w.done = true; BR.known = i + 1; K.sfx(320 + i * 70, .08, 'square', .06); K.shake(2); sparks(106 + i * 152, 540, [w.res === 'MOM' ? '#7ab8ff' : w.res === 'DAD' ? '#ffb06a' : '#d0a0ff', '#ffffff'], 10, 300);
+        if (w.res === 'MUTATE') { BR.mutT = .7; BR.mutK = w.k; K.chime(700, [0, 6, 12, 18]); K.shake(6); sparks(640, 260, ['#b05aff', '#ff7ae0', '#ffffff'], 40, 700); } } });
+    if (BR.wh.every(w => w.done) && BR.t > BR.wh[BR.wh.length - 1].at + 1.1) { BR.phase = 'pick'; BR.wh = null; REVQ.push({ id: BR.child, from: 'breed' }); startReveal(); }
+  }
+  // the baby so far: parts whose wheel has landed, plain parts for the rest (a mutation flickers through options first)
+  function babyNow() {
+    if (!BR.f || !BR.known) return null; const f = { body: BR.f.body, eyes: 0, mouth: 0, horn: 0, tail: 0, back: 0, pat: 0, el: BR.f.el, pal: BR.f.pal, mut: 0 };
+    WHEELS.slice(0, BR.known).forEach(([k]) => { f[k] = BR.f[k]; }); if (BR.known >= 2) f.mouth = BR.f.mouth;
+    if (BR.mutT > 0 && BR.mutK) { const L = SLOTS.find(q => q[0] === BR.mutK)[1]; f[BR.mutK] = Math.floor(t * 14) % L.length; }
+    return { c: gen(1, f), colours: BR.known >= 7 };
   }
 
   /* ---------- the appraiser ---------- */
@@ -238,7 +312,7 @@
 
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
-    S = SV(); CACHE.clear(); mode = 'town'; msgs = []; REVQ = []; REV = null; B = null; AP = null; detail = 0; picker = null; HS = { reels: [0, 1, 2], stop: [1, 1, 1], spin: false, t: 0, res: null, near: false, msg: '' };
+    S = SV(); CACHE.clear(); mode = 'town'; msgs = []; REVQ = []; REV = null; B = null; AP = null; detail = 0; picker = null; HS = { reels: [mkReel(0), mkReel(1), mkReel(2)], spin: false, t: 0, res: null, near: false, msg: '', win: null, n: 1, bet: 1 }; MS = null; UP = [];
     S.crits = S.crits.filter(r => r && r.seed != null); S.team = S.team.map(id => rec(id) ? id : 0);
     if (!S.crits.length && !K.bot) mode = 'hatch';   // the first hatch is one tap away
     if (K.bot) { S = NEW(); S.coins = 1e6; S.free = 0; S.freeDay = today(); for (let i = 0; i < 3; i++) { const r = addCrit(900 + i, {}, LUCKP(40)); r.lv = 8; S.team[i] = r.id; } S.floor = 6; mode = 'hatch'; botStep = 0; }
@@ -247,12 +321,13 @@
   let botStep = 0;
   GAME.update = dt => {
     t += dt; for (const m of msgs) m.t += dt; msgs = msgs.filter(m => m.t < 3.4);
-    tickHatch(dt); tickReveal(dt); tickBreed(dt); tickBattle(dt); if (AP) AP.t += dt;
+    tickHatch(dt); tickMulti(dt); tickReveal(dt); tickBreed(dt); tickBattle(dt); if (AP) AP.t += dt;
   };
   // the attract demo: pulls the machine, shows off the hatch, then fights a floor
   GAME.bot = dt => {
     if ((botT -= dt) > 0) return; botT = .8;
-    if (mode === 'hatch' && !HS.spin) { if (botStep++ % 4 === 3) { startBattle(S.floor); B.auto = true; B.spd = 1; } else pull(); return; }
+    if (mode === 'hatch' && !HS.spin && !(HS.hatchIn > 0)) { const st = botStep++ % 6; if (st === 5) { startBattle(S.floor); B.auto = true; B.spd = 1; } else if (st === 3) { bet = 1; pull(null, 5); bet = 0; } else pull(); return; }
+    if (mode === 'multi' && MS && MS.opened >= MS.ids.length && MS.t > MS.ids.length * .42 + 2.5) return multiDone('hatch');
     if (mode === 'reveal' && REV && REV.shown && REV.t - REV.st > 1.6) return revealDone('hatch');
     if (mode === 'battle' && B && B.over && B.over.t > 2) { B = null; mode = 'hatch'; }
   };
