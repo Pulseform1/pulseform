@@ -10,12 +10,14 @@ const MODES = {
 function makeLocalPlayer() {
   return makePlayer({ id: G.myId || 1, name: S.nm, local: true, look: Object.assign({}, S.look), col: BODY_COLS[S.look.col] || PLAYER_COLS[0] });
 }
+const BOT_SK = { chill: .22, normal: .45, ruthless: .85 };
+function botSkillBase() { return BOT_SK[S.set.bots] || BOT_SK.normal; }
 function addBots(n, seed) {
   const r = seed != null ? rng(seed) : R, used = new Set(G.players.map(p => p.name));
   for (let i = 0; i < n; i++) {
     let nm; do { nm = r.pick(BOT_NAMES); } while (used.has(nm) && used.size < BOT_NAMES.length); used.add(nm);
     const bp = makePlayer({ id: 100 + G.players.length, name: nm, bot: true, look: BOT_LOOKS(), col: PLAYER_COLS[G.players.length % 8] });
-    bp.bot_.skill = clamp((S.set.botSkill == null ? .7 : S.set.botSkill) + (r() - .5) * .3, .3, 1);
+    bp.bot_.skill = clamp(botSkillBase() + (r() - .5) * .2, .12, 1);
     G.players.push(bp);
   }
 }

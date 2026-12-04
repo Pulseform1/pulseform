@@ -3,7 +3,7 @@ const ui = $('#ui');
 function setScreen(n) {
   G.screen = n;
   document.body.dataset.screen = n;
-  $('#touch').hidden = !(n === 'game' && G.touch);
+  showCtl();
   if (n === 'menu') { G.match = null; G.mg = null; menuScene(); MUSIC.play('menu'); }
   if (n === 'lobby') { menuScene(); MUSIC.play('menu'); }
   renderScreen();
@@ -12,9 +12,11 @@ let UIS = { tab: 'outfit', modeSel: 'mayhem', lb: 'mayhem', help: 'controls', ch
 function renderScreen() {
   const n = G.screen;
   if (n === 'game') { ui.innerHTML = ''; return; }
+  const fk = navKey(document.activeElement);
   const f = SCREENS[n]; ui.innerHTML = f ? f() : '';
   ui.querySelectorAll('canvas[data-look]').forEach(cv => portrait(cv, JSON.parse(cv.dataset.look), cv.dataset.col, cv.dataset.pose || 'idle'));
   if (SCREENS[n + 'After']) SCREENS[n + 'After']();
+  if (kbNav) navFocus(ui, fk);
 }
 // a character drawn into a small canvas (menus, lobby, summary)
 const _pp = makePlayer({});
@@ -30,7 +32,10 @@ function portrait(cv, look, col, pose = 'idle', t = 0) {
 const btn = (act, label, cls = '', extra = '') => `<button class="btn ${cls}" data-a="${act}" ${extra}>${label}</button>`;
 const lookAttr = (look, col, pose) => `data-look='${esc(JSON.stringify(look))}' data-col="${esc(col)}" ${pose ? `data-pose="${pose}"` : ''}`;
 function profileChip() { const L = levelOf(S.xp); return `<div class="chip prof"><canvas class="mini" ${lookAttr(S.look, BODY_COLS[S.look.col])}></canvas><div><b>${esc(S.nm)}</b><span class="lvl">LV ${L.lvl}</span><span class="xpb"><i style="width:${L.into / L.need * 100}%"></i></span></div></div><div class="chip bucks"><i class="buck"></i>${fmt(S.bucks)}</div>`; }
-const LOGO = `<div class="logo"><div class="lg1">${'MALL'.split('').map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</div><div class="lg2">${'MAYHEM'.split('').map((c, i) => `<span style="--i:${i + 4}">${c}</span>`).join('')}</div><div class="lg-tag">Shop. Drop. Chaos.</div></div>`;
+// the title: MALL on a neon sign with chasing bulbs, MAYHEM in bouncy letters that a runaway shopping cart bowls through
+// every few seconds, a price tag on the M, a CHAOS sale sticker and the tagline printed on a receipt
+const CART_SVG = '<svg viewBox="0 0 64 48" aria-hidden="true"><path d="M3 7h8l6 23h33" fill="none" stroke="#1e1740" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 12h44l-7 18H18z" fill="#3d8bff" stroke="#1e1740" stroke-width="4" stroke-linejoin="round"/><path d="M27 13l2 16M40 13l-1 16" stroke="#1e1740" stroke-width="2.5" opacity=".5"/><rect x="24" y="2" width="11" height="11" rx="2" fill="#ff5fa2" stroke="#1e1740" stroke-width="3" transform="rotate(-12 29 7)"/><rect x="38" y="4" width="9" height="9" rx="2" fill="#ffd23f" stroke="#1e1740" stroke-width="3" transform="rotate(10 42 8)"/><circle cx="22" cy="40" r="5" fill="#ffd23f" stroke="#1e1740" stroke-width="3"/><circle cx="46" cy="40" r="5" fill="#ffd23f" stroke="#1e1740" stroke-width="3"/></svg>';
+const LOGO = `<div class="logo"><div class="lg-sign"><div class="lg1">${'MALL'.split('').map((c, i) => `<span class="n${i}">${c}</span>`).join('')}</div></div><div class="lg2">${'MAYHEM'.split('').map((c, i) => `<span class="lt" style="--i:${i}"><b>${c}</b>${i ? '' : '<i class="lg-ptag">$0.99</i>'}</span>`).join('')}<div class="lg-cart"><div class="lg-cw">${CART_SVG}</div><i class="lg-dust"></i></div></div><div class="lg-burst"><b>100%</b><small>CHAOS</small></div><div class="lg-tag"><span>Shop. Drop. Chaos.</span></div></div>`;
 const SCREENS = {
   boot: () => '',
   menu() {
@@ -53,7 +58,7 @@ const SCREENS = {
     const sel = UIS.modeSel, m = MODES[sel];
     const opts = sel === 'party' || sel === 'mayhem' || sel === 'team' ? `<div class="opts"><label>Players <select id="oPl">${[4, 6, 8].map(n => `<option ${(S.set.players || 6) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       ${sel !== 'mayhem' ? `<label>Rounds <select id="oRd">${[3, 5, 8].map(n => `<option ${(S.set.rounds || 5) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
-      <label>Bots <select id="oSk">${[['0.45', 'Chill'], ['0.7', 'Normal'], ['0.95', 'Ruthless']].map(([v, n]) => `<option value="${v}" ${String(S.set.botSkill || .7) === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>` : '';
+      <label>Bots <select id="oSk">${[['chill', 'Chill'], ['normal', 'Normal'], ['ruthless', 'Ruthless']].map(([v, n]) => `<option value="${v}" ${(S.set.bots || 'normal') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>` : '';
     const extra = sel === 'daily' ? `<p class="note">Today's best: <b>${S.daily.day === dayKey() ? fmt(S.daily.best) : 0}</b>. Everyone gets the same five rounds and the same rivals today.</p>` : sel === 'endless' ? `<p class="note">Best: <b>${fmt(S.st.endlessbest || 0)}</b></p>` : '';
     return panel('Game Modes', `<div class="modes">${Object.entries(MODES).map(([k, v]) => `<button class="mode ${k === sel ? 'on' : ''}" data-a="msel" data-m="${k}"><span class="mi">${v.icon}</span><b>${v.name}</b></button>`).join('')}</div>
       <div class="mdesc"><h3>${m.icon} ${m.name}</h3><p>${m.desc}</p>${opts}${extra}</div>`, btn('startMode', `Start ${m.name}`, 'big pink'));
@@ -133,7 +138,7 @@ const SCREENS = {
   howto() {
     const t = UIS.help;
     let body = '';
-    if (t === 'controls') body = `<div class="ctl"><div><h3>Keyboard</h3><p><kbd>WASD</kbd>/<kbd>Arrows</kbd> move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · <kbd>E</kbd> grab, use and shove · <kbd>1</kbd>–<kbd>6</kbd> quick chat · <kbd>Esc</kbd> pause</p></div><div><h3>Touch</h3><p>Drag anywhere on the left to move. <b>JUMP</b>, <b>GRAB</b> and <b>RUN</b> are on the right. The GRAB button changes name to match what it does in each minigame.</p></div><div><h3>The E button</h3><p>It does what makes sense: grab a cart, pick up an item, tag a player, play an arcade machine. When there's nothing to use, it's a shove that bonks people over.</p></div></div>`;
+    if (t === 'controls') body = `<div class="ctl"><div><h3>Keyboard</h3><p><kbd>WASD</kbd>/<kbd>Arrows</kbd> move · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · <kbd>E</kbd> grab, use and shove · <kbd>1</kbd>–<kbd>6</kbd> quick chat · <kbd>Esc</kbd> pause. Menus: <kbd>Arrows</kbd> pick, <kbd>Enter</kbd> press, <kbd>Esc</kbd> back</p></div><div><h3>Mouse</h3><p>Hold the <b>left button</b> to walk toward the pointer (point far away to run). <b>Right-click</b> to jump. Click the <b>JUMP</b>, <b>GRAB</b> and <b>RUN</b> buttons that appear in the corner.</p></div><div><h3>Touch</h3><p>Drag anywhere on the left to move. <b>JUMP</b>, <b>GRAB</b> and <b>RUN</b> are on the right. The GRAB button changes name to match what it does in each minigame.</p></div><div><h3>The E button</h3><p>It does what makes sense: grab a cart, pick up an item, tag a player, play an arcade machine. When there's nothing to use, it's a shove that bonks people over.</p></div></div>`;
     else if (t === 'modes') body = Object.values(MODES).map(m => `<div class="hm"><b>${m.icon} ${m.name}</b><span>${m.desc}</span></div>`).join('') + `<div class="hm"><b>🎯 Mayhem Points</b><span>Win rounds for big points (500 for 1st). Coins, golden deals and chaos give more. Most points when the mall closes wins.</span></div>`;
     else if (t === 'games') body = `<div class="mglist">${MG_LIST.map(d => `<div class="hm"><b>${esc(d.name)}</b><span>${esc(d.blurb)} <i>${esc(d.how)}</i></span></div>`).join('')}</div>`;
     else body = `<div class="mglist">${Object.values(EVENTS).map(e => `<div class="hm"><b style="color:${e.col}">${e.name}</b><span>${e.desc}</span></div>`).join('')}</div>`;
@@ -164,7 +169,7 @@ ui.addEventListener('click', e => {
     case 'msel': UIS.modeSel = b.dataset.m; renderScreen(); break;
     case 'startMode': {
       const pl = $('#oPl'), rd = $('#oRd'), sk = $('#oSk');
-      if (pl) S.set.players = +pl.value; if (rd) S.set.rounds = +rd.value; if (sk) S.set.botSkill = +sk.value; saveSoon();
+      if (pl) S.set.players = +pl.value; if (rd) S.set.rounds = +rd.value; if (sk) S.set.bots = sk.value; saveSoon();
       startMatch(UIS.modeSel, {}); break;
     }
     case 'quick': quickPlay(); break;
@@ -235,14 +240,57 @@ function showResults(res) {
 }
 function hideResults() { const e = $('#mgRes'); if (e) e.remove(); }
 bus.on('roundDone', res => showResults(res));
-bus.on('go', () => { banner('GO!', '', '#3fe0b0'); sfx('go'); tip('first'); });
+bus.on('go', () => { sfx('go'); tip('first'); });
 function togglePause(on) {
   G.paused = on == null ? !G.paused : on;
   let el = $('#pause');
   if (!G.paused) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'pause'; document.body.appendChild(el); }
   el.innerHTML = `<div class="panel narrow"><div class="ph"><h2>${G.online ? 'Menu' : 'Paused'}</h2></div><div class="pb"><div class="mbtns">${btn('resume', 'Resume', 'big pink')}${btn('pset', 'Settings')}${btn('quit', G.online ? 'Leave room' : 'Quit to menu', 'ghost')}</div>${G.online ? '<p class="note">Online games keep running while this is open.</p>' : ''}</div></div>`;
+  if (kbNav) navFocus(el);
   el.onclick = e => { const b = e.target.closest('[data-a]'); if (b) ui.dispatchEvent(new MouseEvent('click', { bubbles: true })) || null; };
 }
 // pause menu buttons live outside #ui, so route them here
 document.addEventListener('click', e => { const b = e.target.closest('#pause [data-a]'); if (!b) return; sfx('ui'); const a = b.dataset.a; if (a === 'resume') togglePause(false); else if (a === 'pset') { togglePause(false); G.match = G.match; setScreen('settings'); } else if (a === 'quit') { togglePause(false); if (G.online) leaveRoom(true); G.match = null; G.mg = null; hideIntro(); hideResults(); setScreen('menu'); } });
+
+// keyboard-only menus: arrow keys move between buttons, Enter or Space presses, Esc goes back, Left/Right change a dropdown
+let kbNav = false;
+addEventListener('mousedown', () => { if (kbNav) { kbNav = false; document.body.classList.remove('kb'); } }, true);
+const navKey = el => el && el.dataset ? [el.dataset.a, el.dataset.t, el.dataset.m, el.dataset.i, el.dataset.id, el.id].join('|') : '';
+function navLayer() { const p = $('#pause'); if (p) return p; return G.screen === 'game' ? null : ui; }
+function navItems(root) { return [...root.querySelectorAll('button:not([disabled]),select,input')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); }
+function navFocus(root, key) {
+  const items = navItems(root); if (!items.length) return;
+  const el = (key && items.find(e => navKey(e) === key)) || root.querySelector('.btn.big:not([disabled])') || items.find(e => e.dataset.a !== 'back') || items[0];
+  el.focus({ preventScroll: true }); el.scrollIntoView({ block: 'nearest' });
+}
+addEventListener('keydown', e => {
+  const root = navLayer(); if (!root) return;
+  const k = e.key, act = document.activeElement, inRoot = act && act !== root && root.contains(act);
+  const D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, d = D[k];
+  if (k === 'Escape') {
+    if (G.screen === 'game') return;
+    const x = root.querySelector('[data-a="back"]'); if (x) { e.preventDefault(); x.click(); }
+    return;
+  }
+  if (k === 'Tab') { kbNav = true; document.body.classList.add('kb'); return; }
+  if ((k === 'Enter' || k === ' ') && !inRoot) { e.preventDefault(); kbNav = true; document.body.classList.add('kb'); navFocus(root); return; }
+  if (!d) return;
+  if (inRoot && act.tagName === 'INPUT' && d[0]) return;
+  if (inRoot && act.tagName === 'SELECT' && d[0]) {
+    e.preventDefault(); const i = clamp(act.selectedIndex + d[0], 0, act.options.length - 1);
+    if (i !== act.selectedIndex) { act.selectedIndex = i; act.dispatchEvent(new Event('input', { bubbles: true })); act.dispatchEvent(new Event('change', { bubbles: true })); sfx('tick'); }
+    return;
+  }
+  e.preventDefault(); kbNav = true; document.body.classList.add('kb');
+  if (!inRoot) { navFocus(root); return; }
+  const a = act.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bs = 1e9;
+  for (const el of navItems(root)) {
+    if (el === act) continue;
+    const r = el.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay, along = dx * d[0] + dy * d[1];
+    if (along <= 4) continue;
+    const sc = along + Math.abs(dx * d[1] + dy * d[0]) * 2.5; if (sc < bs) { bs = sc; best = el; }
+  }
+  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: 'nearest' }); sfx('tick'); }
+});

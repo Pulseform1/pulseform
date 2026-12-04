@@ -3,6 +3,7 @@ const hudEl = $('#hud');
 let hudKey = '', hudT = 0, chatOpen = false;
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return `${(s / 60) | 0}:${String(s % 60).padStart(2, '0')}`; };
 function hudUpdate(dt) {
+  cdTick(dt);
   hudT -= dt; if (hudT > 0) return; hudT = .1;
   if (G.screen !== 'game' || !G.level) { if (hudKey) { hudEl.innerHTML = ''; hudKey = ''; } return; }
   const M = G.match, s = G.s || {}, me = G.me, inMg = !!G.mg;
@@ -29,8 +30,6 @@ function hudUpdate(dt) {
   // top right: menu and chat
   parts.push(`<div class="tr"><button class="hbtn" data-h="chat" aria-label="Quick chat">💬</button><button class="hbtn" data-h="pause" aria-label="Menu">II</button></div>`);
   if (chatOpen) parts.push(`<div class="qcm">${CHATS.map((c, i) => `<button class="chipb" data-h="say" data-i="${i}">${i < 9 ? `<kbd>${i + 1}</kbd>` : ''}${esc(c)}</button>`).join('')}</div>`);
-  // centre: countdown
-  if (inMg && s.phase === 'count') parts.push(`<div class="count" data-n="${Math.ceil(s.t)}">${Math.ceil(s.t) || 'GO'}</div>`);
   // bottom: what E does right now, or spectating
   let prompt = '';
   if (me && me.out && inMg && s.phase === 'play') { const sp = G.spectate && !G.spectate.out ? G.spectate : null; prompt = `<div class="spec">You're out! Spectating <b>${sp ? esc(sp.name) : 'the action'}</b><button class="hbtn sm" data-h="spec">Next ▸</button></div>`; }
@@ -48,6 +47,30 @@ function hudUpdate(dt) {
   if (html !== hudKey) { hudKey = html; hudEl.innerHTML = html; }
   if (G.touch) { const b = $('#bAct'); const lbl = G.roam ? 'GRAB' : (G.mg && G.mg.actLabel) || 'GRAB'; if (b.textContent !== lbl) b.textContent = lbl; }
 }
+// the big countdown before each round (3-2-1-GO) and before the next challenge in Mayhem Mode (5..1).
+// It lives in its own element so HUD redraws never restart its animations.
+const cdEl = document.createElement('div'); cdEl.id = 'cd'; document.body.appendChild(cdEl);
+const CD_COLS = ['#3fe0b0', '#ffd23f', '#ff9a2e', '#ff5fa2', '#3d8bff', '#8a5cff'];
+let cdKey = '', cdGoT = 0;
+function cdShow(key, txt, col, top, sub, go) {
+  cdKey = key; cdEl.style.setProperty('--c', col);
+  cdEl.innerHTML = `<div class="cd-bg"></div><div class="cd-rays"></div>${go ? '' : '<div class="cd-ring"></div>'}<div class="cd-wave"></div><div class="cd-wave w2"></div><div class="cd-txt"><div class="cd-top">${esc(top)}</div><div class="cd-num ${go ? 'go' : ''}">${esc(txt)}</div>${sub ? `<div class="cd-sub">${esc(sub)}</div>` : ''}</div>`;
+  cdEl.className = 'on' + (go ? ' go' : '');
+}
+function cdHide() { if (!cdKey) return; cdKey = ''; cdEl.className = ''; cdEl.innerHTML = ''; }
+function cdTick(dt) {
+  if (cdKey === 'go') { cdGoT -= dt; if (cdGoT <= 0 || G.screen !== 'game') cdHide(); return; }
+  const s = G.s || {};
+  let n = 0, kind = '', top = '', sub = '';
+  if (G.screen === 'game' && G.mg && s.phase === 'count') { n = Math.max(1, Math.ceil(s.t)); kind = 'r'; top = 'GET READY!'; sub = G.mg.name; }
+  else if (G.screen === 'game' && G.roam === 'mayhem' && G.match && G.roamT > 0 && G.roamT <= 5) { n = Math.ceil(G.roamT); kind = 'm'; top = 'NEXT CHALLENGE IN'; sub = 'Grab what you can!'; }
+  if (!n) { cdHide(); return; }
+  const key = kind + n; if (key === cdKey) return;
+  cdShow(key, String(n), CD_COLS[Math.min(n, 5)], top, sub);
+  sfx('beep', { p: n === 1 ? 1.5 : n === 2 ? 1.25 : 1 }); sfx('bonk', { p: .6 + (5 - n) * .08 });
+  shake(.12 + (n === 1 ? .1 : 0));
+}
+bus.on('go', () => { cdShow('go', 'GO!', '#3fe0b0', '', '', true); cdGoT = .95; sfx('cheer'); shake(.35); });
 hudEl.addEventListener('click', e => {
   const b = e.target.closest('[data-h]'); if (!b) return; AU.init();
   const h = b.dataset.h;

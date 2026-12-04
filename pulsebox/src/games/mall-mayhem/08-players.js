@@ -90,7 +90,7 @@ function doAct(p) {
   if (mg && mg.shove === false) return;
   if (!mg && G.roam && roamAct(p)) return;
   if (p.shoveCd > 0) return;
-  p.shoveT = .22; p.shoveCd = .9; p.hit_ = {};
+  p.shoveT = .22; p.shoveCd = p.bot ? 2.4 - p.bot_.skill * 1.3 : .9; p.hit_ = {};
   p.vx = Math.cos(p.face) * 11; p.vy = Math.sin(p.face) * 11; if (p.onGround) p.vz = 2.5;
   setPose(p, 'push', .35);
   if (p.local) sfx('swish'); else sfxAt('swish', p.x, p.y, { v: .5 });
@@ -154,5 +154,8 @@ function botSeek(G, p, tx, ty, o = {}) {
 function applyBotInput(p, inp) {
   const o = p.input, j = !!inp.jump, a = !!inp.act;
   o.jumpP = j && !o.jump; o.actP = a && !o.act; o.jump = j; o.act = a;
-  o.mx = clamp(inp.mx || 0, -1, 1); o.my = clamp(inp.my || 0, -1, 1); o.sprint = !!inp.sprint;
+  // bots are a touch slower than people and only sprint some of the time, more often the better they are
+  const sk = p.bot_.skill, pace = .74 + .26 * sk;
+  o.mx = clamp(inp.mx || 0, -1, 1) * pace; o.my = clamp(inp.my || 0, -1, 1) * pace;
+  o.sprint = !!inp.sprint && (G.t * .23 + p.id * .37) % 1 < .25 + sk * .6;
 }
