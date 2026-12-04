@@ -49,13 +49,13 @@ function loop(t) {
     G.clock += dt;
     runTick(dt);
     PH.acc += dt; let n = 0;
-    while (PH.acc >= PH.step && n < 3) { prof('sim', () => stepSim(PH.step)); PH.acc -= PH.step; n++; }
+    while (PH.acc >= PH.step && n < 3) { smoothSnap(); prof('sim', () => stepSim(PH.step)); PH.acc -= PH.step; n++; }
     if (n === 3) PH.acc = 0;
-    simSteps = n;
-    cameraUpdate(dt);
+    simSteps = n; smoothAlpha(n);
+    smoothView(() => cameraUpdate(dt));
     prof('hud', () => { updateHUD(dt); weaponsHud(); });
     NET.update(dt);
-    adaptQuality(dt);
+    adaptQuality(dt); dynRes(dt);
   } else if (!G.playing) {
     G.clock += dt;
     menuCamera(dt);
@@ -65,10 +65,9 @@ function loop(t) {
     prof('traffic', () => updateTraffic(dt)); prof('peds', () => updatePeds(dt)); prof('animals', () => updateAnimals(dt)); prof('ambient', () => updateAmbient(dt));
     if (G.playing) { updateCustomers(dt); updateBeacons(); }
   }
-  prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); updateLook(dt); rainUpdate(dt); });
+  prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); updateLook(dt); rainUpdate(dt); smashFrame(dt); });
   if (PHOTO.on) photoUpdate(dt);
-  for (const v of G.vehicles) v.sync(dt);
-  if (G.myVehicle) G.myVehicle.sync(dt);
+  smoothView(() => { for (const v of G.vehicles) v.sync(dt); if (G.myVehicle) G.myVehicle.sync(dt); });
   const f = G.camera.position, tgt = G.player && G.playing ? G.player.pos : CAM.look;
   G.sun.target.position.set(Math.round(tgt.x), 0, Math.round(tgt.z)); G.sun.position.copy(G.sun.target.position).addScaledVector(G.sunDir, 120);
   if (G.sky) G.sky.position.copy(f);
@@ -82,6 +81,7 @@ function loop(t) {
 function stepSim(dt) {
   prof('s.player', () => playerUpdate(dt));
   const v = G.myVehicle;
+  smashCheck(dt);
   prof('s.veh', () => { if (v) { if (!v.driver) { v.input.thr = 0; v.input.steer = 0; v.input.hb = true; } v.update(dt); } });
   for (const o of G.vehicles) o.update(dt);
   prof('s.rapier', () => PH.world.step());
@@ -108,6 +108,7 @@ function startGame(mode) {
   audioInit();
   G.mode = mode; G.playing = true; G.paused = false;
   clearWorldState();
+  smashReset();
   const m = MODES[mode];
   G.run = { mode, earned: 0, del: 0, events: 0, spills: 0, start: G.clock, limit: m.timer || 0, timeLeft: m.timer ? m.timer : null };
   const P = G.player; P.rig.root.visible = true;

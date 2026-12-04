@@ -19,7 +19,20 @@ to 4 players (co-op or competitive). All names, characters, art, sound and music
   accepts the three VIP parcel types. Special job kinds, golden packages and dailies are single-player.
 - Save is now version 2; `MIGRATE[1]` adds the new fields and keeps everything from round 1.
 
-## Build
+## Destruction and smoother motion
+
+- `27-smash.js`: hit a street lamp or hydrant at 22+ km/h and it snaps off as a Rapier body (a hydrant leaves a
+  fountain); crates on market, downtown, industry, warehouse, building-site and beach pavements burst into planks,
+  barrels and cones scatter. Houses hit at 45+ km/h collapse into flying wall panels, roof slabs, the door, the chimney
+  and bricks, leave rubble, and add police heat. Lamps, hydrants and houses are merged into chunk meshes, so the town
+  records each one's vertex ranges (`propStart`/`propEnd`, `houseStart`/`houseEnd`) and smashing folds them away and
+  sinks their collision box (and a house's Rapier collider). Everything mends once you are far away; a new game resets
+  it. Combos pay: LAMP SMASH, HYDRANT POP, CRATE SMASH, STRIKE!, BARREL ROLL, HOUSE DEMOLISHED!.
+- `28-smooth.js`: the player, vehicles and camera are drawn blended between the last two physics steps, so the 30 Hz
+  simulation on Low (and 60 Hz on fast screens) no longer stutters; physics keeps the true positions. Low also scales
+  its resolution (100% down to 70%) to hold about 45+ frames a second.
+- Test hooks: `DD.smash()`, `DD.smashAim(kind, x, z)` (lamp, hydrant, crates, barrels, cones), `DD.houseAim(x, z)`.
+
 
     node tools/build-delivery-disaster.mjs          # -> public/games/delivery-disaster.html (one self-contained page)
     node tools/build-delivery-disaster.mjs --out /tmp/x.html

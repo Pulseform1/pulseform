@@ -19,7 +19,7 @@ function initPhysics() {
   for (const b of W.boxes) {
     if (b.kind === 'pole' || b.kind === 'tree') continue;
     if (b.kind === 'wall') { w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg), fixed); continue; }
-    w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg).setFriction(.7), fixed);
+    b.col = w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg).setFriction(.7), fixed);
   }
   for (const d of W.decks) {
     const len = d.a1 - d.a0, ang = Math.atan2(d.yB - d.yA, len), hl = Math.hypot(len, d.yB - d.yA) / 2, mid = (d.a0 + d.a1) / 2, my = (d.yA + d.yB) / 2;
