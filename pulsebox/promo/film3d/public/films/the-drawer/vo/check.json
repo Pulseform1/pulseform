@@ -18,5 +18,15 @@
   "sim": 0.907,
   "pesq": 3.98,
   "heard": "free at box dot pulse form dot org play it on a computer"
+ },
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.49,
+  "sim": 0.889,
+  "pesq": 4.09,
+  "heard": "miss park has a drawer whatever goes in never comes out"
  }
 }
