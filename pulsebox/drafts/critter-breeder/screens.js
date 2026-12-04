@@ -12,6 +12,8 @@ const PICK = { // hand-picked critters for the mock-ups
     gen(23, { body: 'cobra', eyes: 'six', mouth: 'fangs', horn: 'none', tail: 'stinger', back: 'bat', pat: 'stripes', el: 6, pal: 20, mut: 0 })],
 };
 
+function findTier(t, force = {}, s0 = 1) { const luck = [0, .6, 1, 1.3, 1.6, 1.9, 2.1, 2.4, 2.7][t]; for (let sd = s0; sd < s0 + 40000; sd++) { const c = gen(sd, force, luck); if (c.tier === t) return c; } return gen(s0, force); }
+
 /* ---------- 1. the sheet ---------- */
 function sheet(g) {
   const cv = g.canvas; cv.width = 1280; cv.height = 1080; const bg = g.createLinearGradient(0, 0, 0, 1080); bg.addColorStop(0, '#1a1030'); bg.addColorStop(1, '#0c0818'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 1080);
@@ -22,7 +24,7 @@ function sheet(g) {
     box(g, x - 72, y - 136, 144, 190, { edge: T.c, fill: '#1c1430', sh: false });
     drawCritter(g, c, x, y - 6, 3);
     tx(g, c.name, x, y + 14, BF(20), '#ffffff', 'center', 2, false);
-    tx(g, T.n, x, y + 36, HF(9), T.c, 'center', 2, false);
+    tx(g, T.n, x, y + 32, HF(9), tierFill(g, T, x - 60, 120), 'center', 2, false); tx(g, '1 IN ' + fmtOdds(c.odds), x, y + 47, HF(8), '#c8c0e0', 'center', 0, false);
     ico(g, ELEM[c.el].k, x - 56, y - 118, 1.5);
   }
 }
@@ -151,8 +153,8 @@ function hatch(g) {
   // egg on top in a dome
   const eg = crunchSmall(32, 40, x => { fp(x, [[16, 2], [26, 14], [28, 26], [24, 35], [16, 38], [8, 35], [4, 26], [6, 14]], '#fff2dc'); ell(x, 11, 14, 2.4, 4, '#ffffff'); ell(x, 20, 24, 3, 2, '#ffb4e0'); ell(x, 12, 29, 2, 1.6, '#a8f0ff'); ell(x, 22, 13, 1.6, 1.4, '#ffd23f'); });
   // left: odds; right: bonus table and pity
-  box(g, 30, 130, 270, 400, { edge: '#7a5ac0', fill: '#1a1228' }); tx(g, 'ODDS', 165, 166, HF(16), '#ffffff', 'center', 3);
-  [['COMMON', 52], ['UNCOMMON', 27], ['RARE', 13], ['EPIC', 5.5], ['LEGENDARY', 2], ['MYTHIC', .45], ['COSMIC', .05]].forEach(([n, p], i) => { const T = TIERS[i]; g.fillStyle = T.c; g.fillRect(52, 196 + i * 46, 14, 14); tx(g, n, 76, 204 + i * 46, HF(11), T.c, 'left', 0, false); tx(g, p + '%', 280, 204 + i * 46, HF(11), '#ffffff', 'right', 0, false); });
+  box(g, 24, 112, 284, 448, { edge: '#7a5ac0', fill: '#1a1228' }); tx(g, 'ODDS PER PULL', 166, 142, HF(13), '#ffffff', 'center', 3);
+  tierChances().forEach((p, i) => { const T = TIERS[i], y = 170 + i * 42, f = tierFill(g, T, 46, 140); g.fillStyle = f; g.fillRect(46, y, 12, 12); tx(g, T.n, 68, y + 7, HF(10), f, 'left', 0, false); tx(g, '1 IN ' + fmtOdds(1 / p), 288, y + 26, HF(9), i >= 5 ? '#ffffff' : '#c8c0e0', 'right', 0, false); if (i < 8) { g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(46, y + 36, 242, 2); } });
   box(g, 980, 330, 270, 200, { edge: '#ff7ae0', fill: '#1a1228' }); tx(g, 'EPIC OR BETTER', 1115, 362, HF(11), '#ffb4f0', 'center', 0, false); tx(g, 'GUARANTEED IN', 1115, 384, HF(11), '#ffb4f0', 'center', 0, false); tx(g, '7', 1115, 430, HF(40), '#ffffff', 'center', 4);
   for (let i = 0; i < 10; i++) { g.fillStyle = i < 7 ? '#3a2050' : '#ff7ae0'; g.fillRect(1004 + i * 23, 476, 19, 24); }
   // pull button and coins
@@ -162,19 +164,21 @@ function hatch(g) {
 }
 
 /* ---------- 4. the rarity reveal ---------- */
-function reveal(g) {
-  const c = PICK.hero(), T = TIERS[c.tier];
-  const bg = g.createRadialGradient(640, 340, 20, 640, 340, 760); bg.addColorStop(0, shade(T.c, -.35)); bg.addColorStop(.5, '#2a1030'); bg.addColorStop(1, '#0a0412'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
-  rays(g, 640, 360, T.c, 22, 1000, .3, .22); rays(g, 640, 360, '#ffffff', 11, 700, .1, .1);
+function reveal(g, c = PICK.hero()) {
+  const T = TIERS[c.tier], top = c.tier >= 6;
+  const bg = g.createRadialGradient(640, 340, 20, 640, 340, 760); bg.addColorStop(0, top ? '#3a0a14' : shade(T.c, -.35)); bg.addColorStop(.5, top ? '#12040c' : '#2a1030'); bg.addColorStop(1, '#05020a'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
+  if (top) { stars(g, 140, 4, 720, ['#ffffff', '#7affea', '#ffd23f', '#ff7ae0']); (T.grad || [T.c]).forEach((col, i) => rays(g, 640, 360, col, 9, 1100, .3 + i * .7, .2)); }
+  else { rays(g, 640, 360, T.c, 22, 1000, .3, .22); } rays(g, 640, 360, '#ffffff', 11, 700, .1, .1);
+  if (c.tier >= 8) { const R2 = mulberry(4); for (let i = 0; i < 9; i++) { const y = R2() * 720 | 0, h = 6 + R2() * 22 | 0, dx = (R2() - .5) * 60 | 0; g.drawImage(g.canvas, 0, y, 1280, h, dx, y, 1280, h); g.fillStyle = T.grad[i % T.grad.length]; g.globalAlpha = .25; g.fillRect(0, y, 1280, 2); g.globalAlpha = 1; } g.strokeStyle = '#ffffff'; g.lineWidth = 4; for (const [a, b] of [[[640, 360], [420, 120]], [[640, 360], [930, 90]], [[640, 360], [1110, 560]], [[640, 360], [190, 600]]]) { const R3 = mulberry(a[0] + b[0]); g.beginPath(); g.moveTo(...a); for (let k = 1; k <= 6; k++) g.lineTo(a[0] + (b[0] - a[0]) * k / 6 + (R3() - .5) * 40, a[1] + (b[1] - a[1]) * k / 6 + (R3() - .5) * 40); g.stroke(); } }
   const rg = g.createRadialGradient(640, 380, 10, 640, 380, 260); rg.addColorStop(0, 'rgba(255,240,200,.55)'); rg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = rg; g.fillRect(380, 120, 520, 520);
   // egg shell pieces flying
   const R = mulberry(9); for (let i = 0; i < 9; i++) { const a = R() * TAU, d = 240 + R() * 120; g.save(); g.translate(640 + Math.cos(a) * d, 380 + Math.sin(a) * d * .6); g.rotate(R() * 3); fp(g, [[-22, 14], [-6, -18], [4, -4], [14, -20], [24, 14]], INK); fp(g, [[-16, 10], [-6, -10], [4, 2], [14, -12], [18, 10]], '#fff2dc'); g.fillStyle = '#ffb4e0'; g.fillRect(-2, 2, 8, 6); g.restore(); }
   for (let i = 0; i < 26; i++) spark(g, 120 + R() * 1040, 100 + R() * 540, R() < .3 ? 8 : 4, R() < .5 ? T.c : '#ffffff');
   // banner
-  g.save(); g.translate(640, 70); g.rotate(-.03); box(g, -330, -44, 660, 88, { edge: T.c, fill: shade(T.c, -.55) }); tx(g, T.n + '!', 0, 4, HF(46), T.c, 'center', 6); g.restore();
+  g.save(); g.translate(640, 70); g.rotate(-.03); box(g, -360, -44, 720, 88, { edge: T.c, fill: top ? '#0a0410' : shade(T.c, -.55) }); tx(g, T.n + '!', 0, 4, HF(46), tierFill(g, T, -330, 660), 'center', 6); g.restore();
   drawCritter(g, c, 640, 520, 7.5, { auraA: .5 });
   // the odds
-  box(g, 455, 548, 370, 64, { edge: '#ffffff', fill: '#14081e' }); tx(g, 'ONLY 1 IN ' + fmtOdds(c.odds), 640, 582, HF(20), '#ffffff', 'center', 3);
+  g.font = HF(20); const ow = Math.max(370, g.measureText('ONLY 1 IN ' + fmtOdds(c.odds)).width + 60); box(g, 640 - ow / 2, 548, ow, 64, { edge: top ? T.c : '#ffffff', fill: '#14081e' }); tx(g, 'ONLY 1 IN ' + fmtOdds(c.odds), 640, 582, HF(20), top ? tierFill(g, T, 640 - ow / 2, ow) : '#ffffff', 'center', 3);
   tx(g, c.name.toUpperCase(), 640, 140, HF(26), '#ffffff', 'center', 5);
   // part chips
   const parts = [['body', BODY], ['horn', HORN], ['back', BACK], ['tail', TAIL], ['pat', PAT]]; parts.forEach(([k, L], i) => { const P = L[c[k]], mx = Math.max(...L.map(q => q.w)), od = Math.round(mx / P.w), x = 70, y = 200 + i * 78;
@@ -296,3 +300,19 @@ function battle(g) {
 const SCENES = { sheet, hub, hatch, reveal, breed, appraise, battle };
 (async () => { await document.fonts.load('16px "Press Start 2P"'); await document.fonts.load('bold 16px "Pixelify Sans"');
   const g = document.getElementById('cv').getContext('2d'); const s = new URLSearchParams(location.search).get('s') || 'sheet'; g.canvas.width = 1280; g.canvas.height = 720; g.imageSmoothingEnabled = false; SCENES[s](g); window.DONE = true; })();
+
+/* ---------- the tier ladder: one critter of every tier, with its real odds ---------- */
+function tiers(g) {
+  const bg = g.createLinearGradient(0, 0, 1280, 0); bg.addColorStop(0, '#120c20'); bg.addColorStop(1, '#2a0a1a'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720); stars(g, 90, 8, 720);
+  tx(g, 'NINE TIERS  -  EACH 10x RARER', 640, 40, HF(20), '#ffffff', 'center', 4);
+  const bodies = ['ooze', 'beetle', 'stalker', 'raptor', 'drake', 'cobra', 'wraith', 'brute', 'drake'], muts = [0, 0, 0, 0, 0, 4, 2, 6, 5], els = [0, 2, 1, 3, 0, 4, 5, 6, 0];
+  for (let t = 0; t < 9; t++) { const c = findTier(t, { body: bodies[t], mut: muts[t], el: els[t] }, 300 + t * 7), T = TIERS[t], x = 16 + t * 140, h = 360 + t * 26, y = 690 - h;
+    box(g, x, y, 128, h, { edge: T.c, fill: t >= 6 ? '#0a0410' : '#1a1228', sh: false }); if (T.grad) { g.save(); g.globalAlpha = .25; g.fillStyle = tierFill(g, T, x, 128); g.fillRect(x + 6, y + 6, 116, h - 12); g.restore(); }
+    if (t >= 4) rays(g, x + 64, y + 120, T.grad ? T.grad[0] : T.c, 10, 100, t, .25);
+    drawCritter(g, c, x + 64, y + 176, 2.5, { auraA: .25 + t * .05 });
+    g.font = HF(10); tx(g, T.n, x + 64, y + 204, HF(t === 8 ? 9 : 10), tierFill(g, T, x + 4, 120), 'center', 2, false);
+    tx(g, t ? '1 IN' : 'ALMOST', x + 64, y + 230, HF(9), '#c8c0e0', 'center', 0, false); tx(g, t ? fmtOdds(T.at) : 'ALL', x + 64, y + 250, HF(t >= 7 ? 9 : 11), '#ffffff', 'center', 2, false);
+    tx(g, c.name, x + 64, y + 282, BF(18), '#ffffff', 'center', 2, false); }
+}
+function reveal2(g) { reveal(g, findTier(8, { body: 'drake', mut: 5, back: 'bat', horn: 'crown' }, 900)); }
+Object.assign(SCENES, { tiers, reveal2 });
