@@ -17,7 +17,7 @@ DPF=7eaa502   # Duelpoint: more to see past the walls on every map; the menu bac
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
 DDV=28b4443   # Dicedelve: d20s, relics, bosses, VFX, animations, new knight (page, media and hub entry)
 DDI=0dd3d85f5a60c2ddc1277a8f4eeec4f8bde783ed   # Delivery Disaster: page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
-CBV=dbac5e6   # Critter Breeder: page, media and hub entry
+CBV=b2d3dbb   # Critter Breeder: slot machine and breeding revamp (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
