@@ -334,5 +334,5 @@ export async function createDiner(renderer) {
     scene.environmentIntensity = day ? 0.45 : lerp(0.06, 0.32, p) + bolt * 0.4;
   }
   light();
-  return { scene, camera, bloom: { strength: 0.75, radius: 0.5, threshold: 0.85 }, exposure: 1, post: {}, light, get mood() { return curMood; }, cab, crate, crate2, stools, booths, pendants, clock, setClock, cal, setCalendar, door, juke, flash, flash2, coin, cable, scrLight, sun, hemi, kitchen, X0, X1, Z0, Z1, HH, cZ, cH, cX0, cX1 };
+  return { scene, camera, bloom: { strength: 0.75, radius: 0.5, threshold: 0.85 }, exposure: 1, post: {}, light, get mood() { return curMood; }, cab, pie, openSign, crate, crate2, stools, booths, pendants, clock, setClock, cal, setCalendar, door, juke, flash, flash2, coin, cable, scrLight, sun, hemi, kitchen, X0, X1, Z0, Z1, HH, cZ, cH, cX0, cX1 };
 }

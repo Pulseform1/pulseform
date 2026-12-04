@@ -425,6 +425,26 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
   }
 
   function drawProp(g, prop, h, ang, t) {
+    g.lineWidth = 0.012; g.strokeStyle = INK;
+    if (prop === "bone") { g.save(); g.translate(h[0], h[1] + 0.04); g.rotate(0.5); g.fillStyle = "#fbf4e2"; g.beginPath(); g.roundRect(-0.08, -0.018, 0.16, 0.036, 0.01); g.fill(); g.stroke(); for (const s of [-1, 1]) for (const u of [-1, 1]) ell(g, s * 0.085, u * 0.02, 0.026, 0.026, "#fbf4e2", 0.012); g.fillStyle = "#fbf4e2"; g.fillRect(-0.08, -0.016, 0.16, 0.032); g.restore(); return; }
+    if (prop === "muffin") { g.fillStyle = "#e86a8a"; g.beginPath(); g.moveTo(h[0] - 0.05, h[1] + 0.06); g.lineTo(h[0] + 0.05, h[1] + 0.06); g.lineTo(h[0] + 0.035, h[1] - 0.01); g.lineTo(h[0] - 0.035, h[1] - 0.01); g.closePath(); g.fill(); g.stroke(); ell(g, h[0], h[1] + 0.08, 0.062, 0.042, "#c8823a", 0.012); ell(g, h[0] + 0.01, h[1] + 0.1, 0.012, 0.012, "#e83a4a", 0); return; }
+    if (prop === "lunchbox") { g.fillStyle = "#e84a5a"; g.beginPath(); g.roundRect(h[0] - 0.12, h[1] - 0.1, 0.24, 0.17, 0.02); g.fill(); g.stroke(); g.fillStyle = "#ffd23d"; g.fillRect(h[0] - 0.09, h[1] - 0.06, 0.18, 0.05); g.strokeStyle = INK; g.beginPath(); g.arc(h[0], h[1] + 0.07, 0.04, Math.PI, 0); g.stroke(); return; }
+    if (prop === "pie") { ell(g, h[0], h[1] + 0.02, 0.15, 0.04, "#f4f4f0", 0.012); g.fillStyle = "#d89a4a"; g.beginPath(); g.ellipse(h[0], h[1] + 0.045, 0.12, 0.05, 0, Math.PI, 0); g.lineTo(h[0] + 0.12, h[1] + 0.03); g.ellipse(h[0], h[1] + 0.03, 0.12, 0.035, 0, 0, Math.PI); g.fill(); g.stroke();
+      g.strokeStyle = "#a8682a"; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(h[0] + k * 0.04, h[1] + 0.07); g.lineTo(h[0] + k * 0.04 + 0.02, h[1] + 0.035); g.stroke(); } return; }
+    if (prop === "slice") { g.fillStyle = "#d89a4a"; g.beginPath(); g.moveTo(h[0] - 0.07, h[1] + 0.02); g.lineTo(h[0] + 0.08, h[1] + 0.07); g.lineTo(h[0] + 0.08, h[1] + 0.0); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#c83a4a"; g.fillRect(h[0] + 0.02, h[1] + 0.005, 0.055, 0.025); return; }
+    if (prop === "candy") { g.save(); g.translate(h[0], h[1] + 0.05); g.rotate(ang * 0.15 - 0.2); g.fillStyle = "#6a3a9a"; g.beginPath(); g.roundRect(-0.13, -0.045, 0.26, 0.09, 0.012); g.fill(); g.stroke(); g.fillStyle = "#ffd23d"; g.fillRect(-0.07, -0.03, 0.14, 0.06); g.fillStyle = "#e83a4a"; g.font = "900 0.045px Nunito"; g.textAlign = "center"; g.textBaseline = "middle"; g.scale(1, -1); g.fillText("YUM", 0, 0.004); g.restore(); return; }
+    if (prop === "flour") { // a paper sack of flour (a blue band, a white puff at the open top)
+      g.fillStyle = "#f4ecd8"; g.beginPath(); g.moveTo(h[0] - 0.08, h[1] - 0.04); g.lineTo(h[0] + 0.08, h[1] - 0.04); g.lineTo(h[0] + 0.095, h[1] + 0.2); g.lineTo(h[0] - 0.095, h[1] + 0.2); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = "#3a6ec8"; g.fillRect(h[0] - 0.088, h[1] + 0.04, 0.176, 0.05); ell(g, h[0], h[1] + 0.22, 0.09, 0.035, "#ffffff", 0.008); ell(g, h[0] + 0.04, h[1] + 0.25, 0.04, 0.03, "#ffffff", 0); }
+    if (prop === "bowl") { g.fillStyle = "#ff8a2a"; g.beginPath(); g.ellipse(h[0], h[1] + 0.06, 0.17, 0.05, 0, 0, TAU); g.fill(); g.stroke(); for (const [x, y, c2] of [[-0.08, 0.08, "#e83a4a"], [0, 0.1, "#3ac6c6"], [0.08, 0.08, "#ffd23d"], [-0.03, 0.095, "#9a5ae8"], [0.05, 0.1, "#4ac86a"]]) ell(g, h[0] + x, h[1] + y, 0.03, 0.022, c2, 0.008);
+      g.fillStyle = "#ff8a2a"; g.beginPath(); g.moveTo(h[0] - 0.17, h[1] + 0.06); g.quadraticCurveTo(h[0], h[1] - 0.12, h[0] + 0.17, h[1] + 0.06); g.closePath(); g.fill(); g.stroke(); return; }
+    if (prop === "pail") { g.fillStyle = "#ff8a2a"; ell(g, h[0], h[1] - 0.1, 0.1, 0.09, "#ff8a2a", 0.012); g.fillStyle = INK; g.beginPath(); g.moveTo(h[0] - 0.05, h[1] - 0.08); g.lineTo(h[0] - 0.02, h[1] - 0.06); g.lineTo(h[0] - 0.05, h[1] - 0.05); g.fill(); g.beginPath(); g.moveTo(h[0] + 0.05, h[1] - 0.08); g.lineTo(h[0] + 0.02, h[1] - 0.06); g.lineTo(h[0] + 0.05, h[1] - 0.05); g.fill();
+      g.beginPath(); g.moveTo(h[0] - 0.05, h[1] - 0.13); g.lineTo(h[0] + 0.05, h[1] - 0.13); g.lineTo(h[0], h[1] - 0.15); g.fill(); g.strokeStyle = INK; g.beginPath(); g.moveTo(h[0] - 0.08, h[1] - 0.06); g.quadraticCurveTo(h[0], h[1] + 0.03, h[0] + 0.08, h[1] - 0.06); g.stroke(); return; }
+    if (prop === "coffee") { g.fillStyle = "#f4f0e8"; g.beginPath(); g.moveTo(h[0] - 0.04, h[1] + 0.1); g.lineTo(h[0] + 0.04, h[1] + 0.1); g.lineTo(h[0] + 0.03, h[1] - 0.02); g.lineTo(h[0] - 0.03, h[1] - 0.02); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#8a5a3a"; g.fillRect(h[0] - 0.038, h[1] + 0.03, 0.076, 0.03); g.fillStyle = "#3a2a24"; g.fillRect(h[0] - 0.045, h[1] + 0.095, 0.09, 0.02); return; }
+    if (prop === "phone") { g.fillStyle = "#2a2a34"; g.beginPath(); g.roundRect(h[0] - 0.035, h[1] - 0.02, 0.07, 0.13, 0.012); g.fill(); g.stroke(); g.fillStyle = "#6ad0ff"; g.fillRect(h[0] - 0.026, h[1] - 0.008, 0.052, 0.1); return; }
+    if (prop === "yoyo") { g.strokeStyle = INK; g.lineWidth = 0.006; g.beginPath(); g.moveTo(h[0], h[1]); const yy = h[1] - 0.18 - Math.sin(t * 6) * 0.08; g.lineTo(h[0], yy); g.stroke(); ell(g, h[0], yy, 0.045, 0.045, "#3ae86a", 0.012); return; }
+    if (prop === "magnifier") { g.save(); g.translate(h[0], h[1]); g.rotate(ang - Math.PI / 2 + 0.4); g.strokeStyle = INK; g.lineWidth = 0.03; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 0.12); g.stroke(); g.strokeStyle = "#7a4a2a"; g.lineWidth = 0.018; g.stroke(); ell(g, 0, 0.19, 0.075, 0.075, "rgba(200,235,255,0.55)", 0.02); g.restore(); return; }
+    if (prop === "game") { g.fillStyle = "#c8c8c0"; g.beginPath(); g.roundRect(h[0] - 0.06, h[1] - 0.06, 0.12, 0.19, 0.015); g.fill(); g.stroke(); g.fillStyle = "#8ab070"; g.fillRect(h[0] - 0.042, h[1] + 0.04, 0.084, 0.07); ell(g, h[0] + 0.03, h[1] - 0.025, 0.012, 0.012, "#c8323a", 0.006); ell(g, h[0] - 0.03, h[1] - 0.025, 0.014, 0.006, INK, 0); return; }
     if (prop === "coin") { ell(g, h[0], h[1] + 0.05, 0.035, 0.035, "#ffd23d", 0.012); g.fillStyle = "#e8a82a"; g.beginPath(); g.arc(h[0], h[1] + 0.05, 0.02, 0, TAU); g.fill(); return; }
     if (prop === "glass") { g.fillStyle = "rgba(200,235,255,0.75)"; g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.roundRect(h[0] - 0.04, h[1] - 0.01, 0.08, 0.13, 0.01); g.fill(); g.stroke(); return; }
     if (prop === "rag") { g.fillStyle = "#e8e0c8"; g.strokeStyle = INK; g.lineWidth = 0.012; g.beginPath(); g.moveTo(h[0] - 0.05, h[1]); g.quadraticCurveTo(h[0], h[1] + 0.05 + Math.sin(t * 8) * 0.01, h[0] + 0.06, h[1] - 0.02); g.lineTo(h[0] + 0.02, h[1] - 0.09); g.closePath(); g.fill(); g.stroke(); return; }
@@ -458,8 +478,15 @@ export function makeToon(spec, { scale = 1, shadow = true, paper = false } = {})
     g.save(); g.beginPath(); g.ellipse(-0.02, bodyY + 0.05 - sit * 0.06, 0.34, 0.16, sit * 0.5, 0, TAU); g.clip(); ell(g, 0.05, bodyY + 0.12, 0.12, 0.08, S.patch || shade(c, 0.9), 0); g.restore();
     leg(-0.18, 0, false); leg(0.24, 1, true);
     // head
-    const hx = 0.32, hy = bodyY + 0.24 + (p.nod || 0) * 0.04 + sit * 0.06, tilt = p.headTilt || 0;
+    const bk = clamp(p.bark || 0), hx = 0.32, hy = bodyY + 0.24 + (p.nod || 0) * 0.04 + sit * 0.06 + bk * 0.02, tilt = (p.headTilt || 0) - bk * 0.3;
     g.save(); g.translate(hx, hy); g.rotate(-tilt);
+    if (bk > 0) {   // barking: the jaw drops open (a dark mouth, a pink tongue, a lower jaw)
+      g.save(); g.translate(0.02, -0.1); g.rotate(-0.6 * bk);
+      g.fillStyle = "#5a1a24"; g.strokeStyle = INK; g.lineWidth = 0.014; g.beginPath(); g.moveTo(0, 0.03); g.lineTo(0.19, 0.03 + 0.11 * bk); g.lineTo(0.19, -0.01); g.quadraticCurveTo(0.1, -0.05, 0, -0.01); g.closePath(); g.fill(); g.stroke();
+      ell(g, 0.1, -0.005, 0.05, 0.022, "#e8707a", 0.01);
+      ell(g, 0.1, -0.03, 0.095, 0.03, shade(c, 1.05), 0.016);
+      g.restore();
+    }
     ell(g, 0.1, -0.075, 0.095, 0.065, shade(c, 1.05), 0.016);   // muzzle
     ell(g, 0, 0, 0.16, 0.15, c, 0.016);
     ell(g, 0.185, -0.045, 0.04, 0.032, INK, 0);   // nose
