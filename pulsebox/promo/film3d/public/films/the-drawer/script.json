@@ -105,7 +105,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 2.451
+   "dur": 2.511
   },
   {
    "id": "s7",
@@ -116,7 +116,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 3.76
+   "dur": 3.88
   },
   {
    "id": "s8",
@@ -127,7 +127,7 @@
    "gap": 0.45,
    "mood": "",
    "prompt": "",
-   "dur": 3.732
+   "dur": 3.932
   },
   {
    "id": "s9",
@@ -193,7 +193,7 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 4.519
+   "dur": 4.879
   },
   {
    "id": "s15",
@@ -215,7 +215,7 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 4.28
+   "dur": 4.48
   },
   {
    "id": "s17",
@@ -226,7 +226,7 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 4.764
+   "dur": 4.844
   },
   {
    "id": "s18",
@@ -237,7 +237,7 @@
    "gap": 0.35,
    "mood": "",
    "prompt": "",
-   "dur": 5.357
+   "dur": 5.537
   },
   {
    "id": "s19",
@@ -258,7 +258,8 @@
    "cap": "*Miss Park.* Holding her coffee. Looking at all *five* of them.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.056
   },
   {
    "id": "s21",
@@ -268,7 +269,8 @@
    "cap": "And she says, *took you long enough.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.122
   },
   {
    "id": "s22",
@@ -278,7 +280,8 @@
    "cap": "She's been waiting *thirty years* for someone to crack it. Because *she never could.*",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.577
   },
   {
    "id": "s23",
@@ -288,7 +291,8 @@
    "cap": "She gave *everything* back. Then she plugged in the old *game,* and they *all played.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.597
   },
   {
    "id": "s24",
@@ -298,7 +302,8 @@
    "cap": "Then she gave all five of them *detention.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.36
   },
   {
    "id": "e1",
@@ -308,7 +313,8 @@
    "cap": "Which one would *you* be in the crew? *Comment below.*",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.917
   },
   {
    "id": "n90",

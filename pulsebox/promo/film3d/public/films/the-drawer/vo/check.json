@@ -218,5 +218,65 @@
   "sim": 0.795,
   "pesq": 3.82,
   "heard": "then the door opens"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.07,
+  "sim": 0.881,
+  "pesq": 3.68,
+  "heard": "miss park holding her coffee looking at all five of them"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.95,
+  "sim": 0.862,
+  "pesq": 3.45,
+  "heard": "and she says took you long enough"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.65,
+  "sim": 0.931,
+  "pesq": 4.08,
+  "heard": "shes been waiting thirty years for someone to crack it because she never could"
+ },
+ "s23": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.63,
+  "sim": 0.901,
+  "pesq": 4.02,
+  "heard": "she gave everything back then she plugged in the old game and they all played"
+ },
+ "s24": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 4.08,
+  "sim": 0.861,
+  "pesq": 4.1,
+  "heard": "then she gave all five of them detention"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 0.961,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 3.85,
+  "sim": 0.911,
+  "pesq": 3.92,
+  "heard": "which one would you be in the crew commed below"
  }
 }
