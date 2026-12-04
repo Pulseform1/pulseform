@@ -75,9 +75,10 @@
   const PV_R = { vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
   function previewFrame(P) {
     const K = X.kf2; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; hidePreviewTessel();
+    X.pvMini = null;   // (the same spot, for the minimap: 92-hud draws it while you aim)
     if (!P || !P.alive || !P.rdy || P.net) return; const key = P.op + P.rdy, kind = PV[key]; if (!kind) return;
     const d = abData(P, P.rdy, false), col = (OPS[P.op] || OPS.vex).col, pulse = .75 + .25 * Math.sin(X.t * 6), R = PV_R[key] || 1;
-    const ring = (x, y, z, r, bad) => { K.pvRing.visible = K.pvDisc.visible = true; K.pvRing.position.set(x, y + .04, z); K.pvDisc.position.set(x, y + .035, z); K.pvRing.scale.setScalar(r); K.pvDisc.scale.setScalar(r); K.pvRing.material.color.set(bad ? WARN : col); K.pvDisc.material.color.set(bad ? WARN : col); K.pvRing.material.opacity = .95 * pulse; K.pvRing.rotation.z = X.t * .5; };
+    const ring = (x, y, z, r, bad) => { X.pvMini = { x, z, r, col: bad ? WARN : col }; K.pvRing.visible = K.pvDisc.visible = true; K.pvRing.position.set(x, y + .04, z); K.pvDisc.position.set(x, y + .035, z); K.pvRing.scale.setScalar(r); K.pvDisc.scale.setScalar(r); K.pvRing.material.color.set(bad ? WARN : col); K.pvDisc.material.color.set(bad ? WARN : col); K.pvRing.material.opacity = .95 * pulse; K.pvRing.rotation.z = X.t * .5; };
     if (!d) { const S = castShot(P, viewDir(P.yaw, P.pitch)); K.pvMark.visible = true; K.pvMark.position.set(S.end[0], S.end[1], S.end[2]); K.pvMark.material.color.set(WARN); return; }   // nowhere it can go
     if (kind === 'spot') ring(d.x, hAt(d.x, d.z), d.z, R);
     else if (kind === 'self') ring(P.x, P.y, P.z, R);
@@ -93,6 +94,7 @@
       if (landed && kind === 'lob') ring(x, hAt(x, z), z, R); else if (landed) { K.pvMark.visible = true; K.pvMark.position.set(x, y, z); K.pvMark.material.color.set(col); } }
     else if (kind === 'wall' || kind === 'haze' || kind === 'front') {
       let cx, cz, w, h = 3, ax; if (kind === 'wall') { cx = d.x; cz = d.z; ax = d.ax; w = 5.2; } else if (kind === 'haze') { cx = d.x; cz = d.z; ax = Math.abs(d.pz) > Math.abs(d.px) ? 1 : 0; w = 9.4; h = 2.6; } else { cx = d.x + (d.ax ? d.dir * 1.2 : 0); cz = d.z + (d.ax ? 0 : d.dir * 1.2); ax = d.ax; w = 6; }
+      X.pvMini = { x: cx, z: cz, w: ax ? .5 : w, d: ax ? w : .5, col };
       K.pvWall.visible = true; K.pvWall.position.set(cx, hAt(cx, cz) + h / 2, cz); K.pvWall.scale.set(ax ? .12 : w, h, ax ? w : .12); K.pvWall.material.uniforms.col.value.set(col); K.pvWall.material.uniforms.op.value = .45 + .15 * pulse;
       if (kind === 'front') { const L = 14, ex = cx + (d.ax ? d.dir * L : 0), ez = cz + (d.ax ? 0 : d.dir * L); K.pvBeam.visible = true; K.pvBeam.position.set(cx, hAt(cx, cz) + .05, cz); K.pvBeam.lookAt(ex, hAt(cx, cz) + .05, ez); K.pvBeam.scale.set(3, 3, L); K.pvBeam.material.color.set(col); K.pvBeam.material.opacity = .45; } }
     else if (kind === 'line' || kind === 'house') previewTessel(P, d, kind, col, pulse);

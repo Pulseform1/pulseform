@@ -144,12 +144,12 @@
   // where each touch button sits by default (round the right thumb, in the HUD's units) and how big. Settings > Button
   // layout moves and sizes them (CFG.tlay: per button an offset from here, in the HUD's units, and a size), so a layout
   // holds on any screen; it is saved with the other settings, which go to your account
-  const TOUCH_KEYS = ['fire', 'alt', 'jump', 'crouch', 'reload', 'swap', 'c', 'q', 'e', 'x', 'nade', 'use', 'drop', 'trig'];
+  const TOUCH_KEYS = ['fire', 'alt', 'jump', 'crouch', 'reload', 'swap', 'c', 'q', 'e', 'x', 'nade', 'use', 'drop', 'trig', 'insp'];
   function touchHome(k) {
     const V = K.view, u = uiScale(), fx = V.x1 - 150 * u, fy = V.y1 - 150 * u;
     if (k === 'move') return [V.x0 + 170 * u, V.y1 - 150 * u, 62];
     return { fire: [fx, fy, 62], alt: [fx - 22 * u, fy - 116 * u, 38], jump: [fx + 104 * u, fy - 44 * u, 38], crouch: [fx + 100 * u, fy + 66 * u, 36], reload: [fx - 110 * u, fy + 56 * u, 36], swap: [fx + 72 * u, fy - 128 * u, 36],
-      c: [fx - 282 * u, fy - 60 * u, 34], q: [fx - 118 * u, fy - 46 * u, 38], x: [fx - 290 * u, fy + 30 * u, 36], e: [fx - 204 * u, fy + 4 * u, 38], nade: [fx - 196 * u, fy - 104 * u, 34], use: [640, V.y1 - 200 * u, 58], drop: [fx - 300 * u, fy - 150 * u, 32], trig: [fx - 110 * u, fy - 192 * u, 40] }[k];
+      c: [fx - 282 * u, fy - 60 * u, 34], q: [fx - 118 * u, fy - 46 * u, 38], x: [fx - 290 * u, fy + 30 * u, 36], e: [fx - 204 * u, fy + 4 * u, 38], nade: [fx - 196 * u, fy - 104 * u, 34], use: [640, V.y1 - 200 * u, 58], drop: [fx - 300 * u, fy - 150 * u, 32], trig: [fx - 110 * u, fy - 192 * u, 40], insp: [V.x1 - 36 * u, V.y0 + 250 * u, 27] }[k];   // (inspect: small, up on the right edge out of the thumbs' way)
   }
   const touchSize = k => (((CFG.tlay || {})[k] || {}).s) || 1;
   function touchAt(k) {
@@ -175,6 +175,7 @@
       { k: 'nade', ...at('nade'), t: 'SMOKE ' + (P.smokes || 0), show: P.alive && live && P.smokes > 0, off: !(P.smokes > 0), col: NADE.col },
       { k: 'use', ...at('use'), t: P.nearLoot ? (lootFree(P) ? 'PICK UP' : 'SWAP GUN') : orbNear ? 'TAKE ORB' : canUse ? (sideOf(P) === 'att' ? 'PLANT' : 'DEFUSE') : 'DOOR', show: canUse || (P.alive && !!P.nearLoot) || (live && P.alive && (orbNear || doorNear)), col: P.nearLoot ? BONE : orbNear ? op.col : FOE },
       { k: 'trig', ...at('trig'), t: 'TRIGGER', show: P.alive && live && P.op === 'tessel' && tesselState(P) === 'ok', col: op.col },   // (only while a dormant device can be fired)
+      { k: 'insp', ...at('insp'), t: 'INSPECT', show: P.alive && !!X && !P.rdy, col: DIM },
       { k: 'drop', ...at('drop'), t: carries(P) && !M.planted ? 'DROP ◆' : 'DROP', show: P.alive && M.mode !== 'range' && M.phase !== 'end' && ((carries(P) && !M.planted) || (M.phase === 'buy' && !!(P.guns[1] || P.guns[2] !== 'pip'))), col: carries(P) ? GOLD : BONE },
     ].filter(b => b.show);
   }
@@ -185,7 +186,7 @@
       else if (b.k === 'alt') altAction(P); else if (b.k === 'reload') reload(P); else if (b.k === 'swap') cycleWeapon(P); else if (b.k === 'crouch') { if (canSlide(me())) TS.slideAt = performance.now(); else TS.crouch = !TS.crouch; }
       // an ability button readies it (FIRE uses it, the alt button its other way; tap again to put it away)
       else if (b.k === 'c' || b.k === 'q' || b.k === 'e' || b.k === 'x') readyAb(P, b.k);
-      else if (b.k === 'trig') tesselTrigger(P); else if (b.k === 'nade') throwNade(P); else if (b.k === 'drop') { if (!(carries(P) && dropCharge(P))) dropHeld(P); } else TS.held.set(id, b.k);   // (USE and JUMP are held)
+      else if (b.k === 'insp') { if (X && P.alive && P.reloadT <= 0) startInspect(P); } else if (b.k === 'trig') tesselTrigger(P); else if (b.k === 'nade') throwNade(P); else if (b.k === 'drop') { if (!(carries(P) && dropCharge(P))) dropHeld(P); } else TS.held.set(id, b.k);   // (USE and JUMP are held)
       return;
     }
     if (M && screen === 'play' && !me().alive && UI.spec && X && M.mode !== 'range') { nextSpec(); return; }   // dead: a tap moves to the next teammate
