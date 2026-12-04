@@ -9,7 +9,7 @@ const MIGRATE = {
 function freshSave() {
   return {
     v: SAVE_V, m: 150, xp: 0, co: COMPANY_DEFAULT, nm: 'Courier',
-    own: { veh: ['van', 'bike'], cos: ['o_classic', 'h_cap', 'h_none', 'a_none', 'p_factory'], guns: [] }, gun: '',
+    own: { veh: ['van', 'bike'], cos: ['o_classic', 'h_cap', 'h_none', 'a_none', 'p_factory'], guns: [] }, gun: '', hol: false,
     look: { o: 'o_classic', h: 'h_cap', a: 'a_none', sk: 0 }, paint: {}, veh: 'van',
     up: {}, ach: {},
     st: { del: 0, earned: 0, rag: 0, ducks: 0, mys: 0, ev: 0, dist: 0, best: 0, time: 0, ta: 0 },
@@ -28,6 +28,7 @@ function sanitizeSave(s) {
   if (!VEH[s.veh] || !s.own.veh.includes(s.veh)) s.veh = 'van';
   s.own.guns = Array.isArray(s.own.guns) ? s.own.guns.filter((id, i, a) => GUN[id] && a.indexOf(id) === i) : [];
   if (s.gun && !s.own.guns.includes(s.gun)) s.gun = '';
+  s.hol = !!s.hol;
   for (const k of ['o', 'h', 'a']) if (!COS[s.look[k]] || !s.own.cos.includes(s.look[k])) s.look[k] = d.look[k];
   s.m = Math.max(0, Math.floor(+s.m || 0)); s.xp = Math.max(0, Math.floor(+s.xp || 0));
   s.co = String(s.co).slice(0, 24) || COMPANY_DEFAULT; s.nm = String(s.nm).slice(0, 16) || 'Courier';

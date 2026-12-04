@@ -208,7 +208,7 @@ function updateHUD(dt) {
     if (sp.dataset.k !== ck) { sp.dataset.k = ck; let h = ''; for (const p of v.cargo) { const t = PKG[p.type]; h += `<span class="full" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span>`; if (t.slots > 1) h += `<span class="full" style="background:${t.col}"></span>`; } for (let i = v.used; i < v.cap; i++) h += '<span></span>'; $('#hCargo').innerHTML = h; }
   } else sp.hidden = true;
   // touch labels follow context
-  if (IS_TOUCH) { const d = P.state === 'drive', fly = d && P.vehicle && P.vehicle.def.fly; $('#tJump').textContent = fly ? 'UP' : d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = fly ? 'DOWN' : d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; }
+  if (IS_TOUCH) { const d = P.state === 'drive', fly = d && P.vehicle && P.vehicle.def.fly; $('#tJump').textContent = fly ? 'UP' : d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = fly ? 'DOWN' : d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; $('#tHide').textContent = S.hol ? 'DRAW' : 'HIDE'; }
   // minimap
   pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle

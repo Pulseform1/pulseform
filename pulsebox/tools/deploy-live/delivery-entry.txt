@@ -20,6 +20,6 @@
       'Drive carefully: the package takes damage when you crash, and damaged parcels pay less.',
       'Cause chaos where a cop can see it and you get wanted stars. At four stars police helicopters join in. Lose them, or get busted and pay a fine.',
       'Spend your money in the Garage on faster vans, sports cars and the SkyHopper helicopter (Space climbs, Shift drops).',
-      'Buy guns at Ka-Blam Arms. Left click shoots, hold right click to aim (or punch with your fists), Q switches weapon, T reloads. Tap the big map to drop a pin.'
+      'Buy guns at Ka-Blam Arms. Left click shoots, hold right click to aim (or punch with your fists), Q switches weapon, G hides it from the police, I opens your gun bag, T reloads. Tap the big map to drop a pin.'
     ]
   },

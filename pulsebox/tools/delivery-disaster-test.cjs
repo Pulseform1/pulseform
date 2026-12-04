@@ -155,8 +155,8 @@ async function loop(browser) {
   await p.evaluate(() => DD.copNear()); pi = await p.evaluate(() => DD.pedAhead(4)); await p.waitForTimeout(100);
   await p.mouse.down(); await p.waitForTimeout(120); await p.mouse.up(); await p.waitForTimeout(250);
   check((await p.evaluate(() => DD.police())).stars >= 1, 'shooting someone in front of a cop brings the police');
-  await p.keyboard.press('KeyQ'); await p.waitForTimeout(600);
-  check(!(await p.evaluate(() => DD.weapons())).out, 'Q puts the gun away (fists)');
+  await p.keyboard.press('KeyG'); await p.waitForTimeout(600);
+  check(!(await p.evaluate(() => DD.weapons())).out, 'G puts the gun away (fists)');
   pi = await p.evaluate(() => DD.pedAhead(1.1)); await p.waitForTimeout(100);
   await p.mouse.down({ button: 'right' }); await p.waitForTimeout(120); await p.mouse.up({ button: 'right' }); await p.waitForTimeout(250);
   check(await p.evaluate(i => DD.pedRag(i), pi), 'right click punches someone over');
@@ -175,6 +175,12 @@ async function loop(browser) {
   check(await p.evaluate(() => DD.hitCar(4)) === 'driving' && await p.evaluate(() => { const r = []; for (let k = 0; k < 8; k++) r.push(DD.hitCar(6)); return r.every(x => x === 'swerve'); }), 'a car shot 5 or 6 times swerves off to crash');
   check(await p.evaluate(() => DD.killAnimal(false) && DD.killAnimal(true)), 'shooting a dog or a cat kills it');
   check(await p.evaluate(() => DD.hitCop(9)), 'shooting a police car makes it crash');
+  await p.evaluate(() => { DD.calm(); DD.copsAway(); DD.arm('popper'); DD.arm('hornet'); }); await p.waitForTimeout(300);
+  await p.keyboard.press('KeyG'); await p.waitForTimeout(300); { const w = await p.evaluate(() => DD.weapons()); check(w.hol && !w.out, 'G hides your gun'); }
+  await p.keyboard.press('KeyI'); await p.waitForTimeout(500); check((await st(p)).screen === 'inv', 'I opens your gun bag');
+  await p.click('[data-act="ginv"][data-g="popper"]'); await p.waitForTimeout(400); { const w = await p.evaluate(() => DD.weapons()); check(w.gun === 'popper' && w.out && !(await st(p)).screen, 'picking a gun in the bag puts it in your hand'); }
+  await p.evaluate(() => DD.copNear()); { let s5 = 0; for (let k = 0; k < 16 && !s5; k++) { await p.waitForTimeout(300); s5 = (await p.evaluate(() => DD.police())).stars; } check(s5 >= 1, 'a cop who sees your gun out gives you a star'); }
+  await p.evaluate(() => { DD.calm(); DD.copsAway(); });
   { const r = await p.evaluate(() => DD.bumpParked()); check(r.moved > .2 && r.alarm && r.rocking, `bumping a parked car shoves it, rocks it and sets off its alarm (${r.moved} m)`); }
   await p.evaluate(() => { DD.calm(); DD.heat(15); }); { let h = []; for (let k = 0; k < 40 && !h.length; k++) { await p.waitForTimeout(400); h = await p.evaluate(() => DD.helis()); } check(h.length > 0 && h[0].y > 15, 'five stars sends a police helicopter'); }
   await p.evaluate(() => DD.shootHeli()); { let h = []; for (let k = 0; k < 40 && !h.some(q => q.landed); k++) { await p.waitForTimeout(300); h = await p.evaluate(() => DD.helis()); } check(h.some(q => q.landed), 'a shot-down helicopter crashes and blows up'); }

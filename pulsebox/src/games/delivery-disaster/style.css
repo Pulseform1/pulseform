@@ -326,7 +326,12 @@ body.touch #hWeap { right: auto; left: calc(16px + var(--safe-l, 0px)); bottom: 
 #tFire { right: 0; bottom: 168px; background: rgba(224,70,78,.95); color: #fff; font-size: 14px; }
 #tPunch { right: 80px; bottom: 150px; font-size: 20px; }
 #tGun { right: 170px; bottom: 14px; }
-body:not(.armed) #tFire, body:not(.armed) #tGun { display: none; }
+body:not(.armed) #tFire, body:not(.armed) #tGun, body:not(.armed) #tHide, body:not(.armed) #tBag { display: none; }
+#tHide { right: 250px; bottom: 14px; }
+#tBag { right: 330px; bottom: 14px; font-size: 20px; }
+.invg { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.invc img { width: 100%; height: 76px; object-fit: contain; display: block; margin: -4px 0 4px; }
+.invc .ammo { font-weight: 700; color: var(--orange); }
 #xhair.ads { transform: scale(.6); }
 #scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 34vmin, rgba(10,12,20,.94) 34.4vmin); }
 #scope::before, #scope::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(10,12,20,.85); }
@@ -339,3 +344,5 @@ body:not(.armed) #tFire, body:not(.armed) #tGun { display: none; }
 .gunprev span { position: absolute; left: 10px; bottom: 6px; font-size: 11px; opacity: .5; pointer-events: none; z-index: 1; }
 .gunstats { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
 @media (max-width: 640px) { .gunsel { flex-direction: column; } .gunprev { min-height: 160px; } }
+body.touch #hWeap small { display: none; }
+@media (max-height: 500px) { body.touch #tFire { right: 290px; bottom: 100px; } body.touch #tPunch { right: 380px; bottom: 120px; } }

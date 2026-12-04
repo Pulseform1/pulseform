@@ -1,10 +1,11 @@
 // Weapons: the Ka-Blam Arms gun shop (20 guns), shooting (left click), punching (right click), blood, explosions that
-// blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon. Police hate all of it.
+// blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon, G hides it, I opens the bag. Police hate all of it.
 const BLOOD = [0x9e0b0f, 0xc0151d, 0x7a0a0e, 0xb0141a];
 const WP = { ads: 0, cd: 0, mag: {}, reload: 0, spin: 0, punchT: 0, punchCd: 0, model: null, modelId: '', flashT: 0, kick: 0, shots: [], pools: [], tracers: [], flash: null, poolGeo: null };
 W.gunshop = { x: 48.5, z: 31 };
 const bloodOn = () => S.set.blood !== 0;
-const gunOut = () => { const P = G.player; return !!(S.gun && GUN[S.gun] && P && P.state === 'walk' && !P.held && !PHOTO.on); };
+const gunOut = () => { const P = G.player; return !!(S.gun && GUN[S.gun] && !S.hol && P && P.state === 'walk' && !P.held && !PHOTO.on); };
+// conceal (G) hides the gun you have selected: no gun in your hand, nobody panics and cops won't notice it
 
 // ---------- the shop building, across the road from the depot ----------
 function buildGunShop() {
@@ -411,12 +412,14 @@ function weaponsStep(dt) {
   for (const t of WP.tracers) { t.t += dt; t.m.visible = t.t < t.life; }
   for (const q of WP.pools) { q.t += dt; q.m.scale.setScalar(Math.min(q.size, .1 + q.t * .7)); if (q.t > 25) q.m.material.opacity = Math.max(0, .85 - (q.t - 25) / 5); q.m.visible = q.t < 30; }
   if (P.state !== 'walk') { WP.reload = 0; WP.spin = 0; return; }
-  // Q: fists, then each gun you own
+  // Q: next gun you own (draws it if it was hidden). G: conceal or draw. I: inventory
   if (IN.pressed('KeyQ')) {
-    const list = [''].concat(GUNS.filter(g => S.own.guns.includes(g.id)).map(g => g.id));
-    if (list.length < 2) toast('Buy a gun at Ka-Blam Arms (the red shop across from the depot).', '', '🔫');
-    else { S.gun = list[(list.indexOf(S.gun) + 1) % list.length]; WP.reload = 0; sfx('load', { p: .7 }); saveSoon(); }
+    const list = GUNS.filter(g => S.own.guns.includes(g.id)).map(g => g.id);
+    if (!list.length) toast('Buy a gun at Ka-Blam Arms (the red shop across from the depot).', '', '🔫');
+    else { S.gun = S.hol && S.gun ? S.gun : list[(list.indexOf(S.gun) + 1) % list.length]; S.hol = false; WP.reload = 0; sfx('load', { p: .7 }); saveSoon(); }
   }
+  if (IN.pressed('KeyG') && S.gun && GUN[S.gun]) setConceal(!S.hol);
+  brandishStep(dt);
   // right click: punch
   // right click: aim down the sights with a gun out, punch with your fists
   const gOut = gunOut();
@@ -458,15 +461,68 @@ let _wpHud = '';
 function weaponsHud() {
   const g = gunOut() ? GUN[S.gun] : null, xh = $('#xhair'), wl = $('#hWeap'); if (!xh || !wl) return;
   document.body.classList.toggle('armed', S.own.guns.length > 0);
-  const key = !G.playing || UI.screen ? '' : g ? `${g.id}|${WP.mag[g.id]}|${WP.reload > 0 ? 1 : 0}` : G.player && G.player.state === 'walk' && S.own.guns.length ? 'fists' : '';
+  const key = !G.playing || UI.screen ? '' : g ? `${g.id}|${WP.mag[g.id]}|${WP.reload > 0 ? 1 : 0}` : G.player && G.player.state === 'walk' && S.own.guns.length ? 'fists' + S.hol + S.gun : '';
   const scoped = !!(g && g.scope && WP.ads > .85 && G.playing && !UI.screen), sc = $('#scope'); if (sc) sc.hidden = !scoped;
   xh.hidden = !g || !G.playing || scoped; if (g) { xh.classList.toggle('kick', WP.kick > .3); xh.classList.toggle('ads', WP.ads > .5); }
   const tp = $('#tPunch'); if (tp) { const t = g ? '🎯' : '👊'; if (tp.textContent !== t) tp.textContent = t; }
   if (key === _wpHud) return; _wpHud = key;
   wl.hidden = !key;
   if (!key) return;
-  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Right click aim · Q switch · T reload</small>` : `<b>👊 Fists</b><small>Q for your guns</small>`;
+  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Right click aim · Q switch · G hide · I bag · T reload</small>` : S.hol && GUN[S.gun] ? `<b>🧥 ${esc(GUN[S.gun].name)} hidden</b><small>G draw · I bag · Q next</small>` : `<b>👊 Fists</b><small>Q for your guns · I bag</small>`;
 }
+
+// ---------- concealing, being seen with a gun, and the inventory bag ----------
+function setConceal(on) {
+  S.hol = on; WP.reload = 0; WP.ads = 0; saveSoon();
+  sfx(on ? 'drop' : 'load', { p: on ? 1.3 : .7, v: .6 });
+  toast(on ? `${GUN[S.gun].name} hidden. Cops won't notice it.` : `${GUN[S.gun].name} out.`, '', on ? '🧥' : '🔫');
+}
+// a gun in your hand scares people nearby, and a cop who sees it for a moment gives you a star
+function brandishStep(dt) {
+  if ((WP.seeT = (WP.seeT || 0) - dt) > 0) return; WP.seeT = .25;
+  if (!gunOut()) { WP.brand = 0; return; }
+  const P = G.player;
+  for (const p of LIFE.peds) if (!p.rag && !p.flee && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 9) p.flee = rand(3, 6);
+  if (!polOn() || POL.stars > 0 || POL.bustedT > 0) { WP.brand = 0; return; }
+  if (copSees(P.pos)) {
+    WP.brand = (WP.brand || 0) + .25;
+    if (WP.brand === .25 && !S.st.holTip) { S.st.holTip = 1; toast('A cop is looking. Press G to hide your gun.', '', '👮'); }
+    if (WP.brand >= 1.75) { WP.brand = 0; addHeat(1.2, 'A cop saw your gun', null); }
+  } else WP.brand = Math.max(0, (WP.brand || 0) - .25);
+}
+// small pictures of each gun for the bag, drawn once by a tiny offscreen renderer
+function gunThumb(id) {
+  WP.thumbs = WP.thumbs || {};
+  if (WP.thumbs[id]) return WP.thumbs[id];
+  if (!WP.thumbR) {
+    try { WP.thumbR = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return ''; }
+    WP.thumbR.setSize(240, 120, false);
+    const sc = WP.thumbS = new T.Scene(); sc.add(new T.HemisphereLight(0xffffff, 0x8a7a66, 1)); const dl = new T.DirectionalLight(0xffffff, 1.3); dl.position.set(2, 3, 2.5); sc.add(dl);
+    WP.thumbC = new T.PerspectiveCamera(26, 2, .05, 50); WP.thumbC.position.set(-2.6, .35, 0); WP.thumbC.lookAt(0, 0, 0);
+  }
+  const m = gunModel(GUN[id]), bb = new T.Box3().setFromObject(m), c = bb.getCenter(V3()), sz = bb.getSize(V3());
+  const holder = new T.Group(); m.position.sub(c); holder.add(m); holder.scale.setScalar(1 / Math.max(sz.x, sz.y, sz.z, .3)); WP.thumbS.add(holder);
+  WP.thumbR.render(WP.thumbS, WP.thumbC); WP.thumbs[id] = WP.thumbR.domElement.toDataURL(); WP.thumbS.remove(holder);
+  return WP.thumbs[id];
+}
+function openInventory() {
+  if (!S.own.guns.length) { toast('Your bag is empty. Buy guns at Ka-Blam Arms.', '', '🎒'); return; }
+  openScreen('inv', { inGame: true });
+}
+SCREENS.inv = () => {
+  const own = GUNS.filter(g => S.own.guns.includes(g.id));
+  const cards = own.map((g, i) => { const cur = S.gun === g.id, mag = WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id];
+    return `<button class="card invc ${cur ? 'sel' : ''}" data-act="ginv" data-g="${g.id}">${cur ? `<span class="tag">${S.hol ? 'HIDDEN' : 'IN HAND'}</span>` : ''}<img alt="" data-thumb="${g.id}"><h3>${esc(g.name)}</h3><span>${g.kind}</span><span class="ammo">${g.boom ? '💥 ' : ''}${mag} / ${g.mag}</span></button>`; }).join('');
+  const body = `<p class="note">Pick a gun to hold. Hidden guns can't be seen by the police, and people won't run from you.</p><div class="grid invg">${cards}</div>`;
+  const foot = `<button class="btn ghost" data-act="gfists">👊 Fists (hide gun)</button>${S.gun ? `<button class="btn teal" data-act="ghide">${S.hol ? '🔫 Draw' : '🧥 Conceal'} ${esc(GUN[S.gun].name)}</button>` : ''}`;
+  return wrap(panel(`🎒 Your bag <span class="pill" style="font-size:14px;margin-left:8px">${own.length} gun${own.length === 1 ? '' : 's'}</span>`, body, foot));
+};
+SCREENS.invAfter = () => { for (const im of document.querySelectorAll('img[data-thumb]')) { const u = gunThumb(im.dataset.thumb); if (u) im.src = u; } };
+bus.on('key', code => {
+  if (code !== 'KeyI' || PHOTO.on) return;
+  if (UI.screen === 'inv') closeScreen();
+  else if (G.playing && !UI.screen && G.player && G.player.state === 'walk') openInventory();
+});
 
 // ---------- the shop screen ----------
 SCREENS.guns = () => {
@@ -476,9 +532,9 @@ SCREENS.guns = () => {
   const body = `<div class="gunsel"><div class="gunprev" id="gunPrev"><span>Drag to turn it</span></div><div class="gunstats"><div class="note"><b>${g.name}</b> · ${g.kind}${g.boom ? ' · explodes and blows up cars' : g.pel ? ` · ${g.pel} pellets a shot` : ''}${g.auto ? ' · hold to fire' : ''}${g.spin ? ' (spins up first)' : ''}${g.scope ? ' · scope' : ''}</div>
     ${statBar('Damage', dmg)}${statBar('Fire rate', rate)}${statBar('Accuracy', acc)}${statBar('Magazine', clamp(g.mag / 100, .03, 1))}</div></div>
     <div class="grid">${cards}</div>
-    <p class="note" style="font-size:13px">Left click shoots, hold right click to aim (punch with fists), Q switches weapon, T reloads. Shooting people brings the police.</p>`;
+    <p class="note" style="font-size:13px">Left click shoots, hold right click to aim (punch with fists), Q switches weapon, G hides it, I opens your bag, T reloads. Own as many guns as you like. If a cop sees you shooting, or even holding a gun, the police come.</p>`;
   const own = S.own.guns.includes(sel);
-  const foot = own ? (S.gun === sel ? `<button class="btn ghost" data-act="gequip" data-g="">Put it away</button>` : `<button class="btn teal" data-act="gequip" data-g="${sel}">Equip</button>`) : g.lvl > L ? `<button class="btn" disabled>Reach level ${g.lvl}</button>` : `<button class="btn" data-act="gbuy" data-g="${sel}" ${S.m < g.price ? 'disabled' : ''}>Buy for ${money(g.price)}</button>`;
+  const foot = own ? (S.gun === sel && !S.hol ? `<button class="btn ghost" data-act="gequip" data-g="">Conceal it</button>` : `<button class="btn teal" data-act="gequip" data-g="${sel}">Equip</button>`) : g.lvl > L ? `<button class="btn" disabled>Reach level ${g.lvl}</button>` : `<button class="btn" data-act="gbuy" data-g="${sel}" ${S.m < g.price ? 'disabled' : ''}>Buy for ${money(g.price)}</button>`;
   return wrap(panel(`Ka-Blam Arms <span class="pill money" style="font-size:16px;margin-left:8px"><i class="coin"></i><b>${fmt(S.m)}</b></span>`, body, foot));
 };
 // a turning 3D look at the selected gun, drawn by a small second renderer that is kept and reused
@@ -519,6 +575,10 @@ SCREENS.gunsAfter = () => {
 };
 Object.assign(ACT, {
   gsel: d => { UI.tab.gun = d.g; renderScreen(); },
-  gbuy: d => { const g = GUN[d.g]; if (!g || S.own.guns.includes(g.id) || S.m < g.price || g.lvl > lvl()) return; S.m -= g.price; S.own.guns.push(g.id); S.gun = g.id; sfx('coin'); toast(`You bought the ${g.name}! Press Q to switch weapons.`, 'good', '🔫'); achieve('armed'); if (S.own.guns.length >= GUNS.length) achieve('arsenal'); saveNow(); renderScreen(); },
-  gequip: d => { S.gun = d.g && S.own.guns.includes(d.g) ? d.g : ''; sfx('load', { p: .7 }); saveSoon(); renderScreen(); }
+  gbuy: d => { const g = GUN[d.g]; if (!g || S.own.guns.includes(g.id) || S.m < g.price || g.lvl > lvl()) return; S.m -= g.price; S.own.guns.push(g.id); S.gun = g.id; S.hol = false; sfx('coin'); toast(`You bought the ${g.name}! It's in your bag (I). G hides it.`, 'good', '🔫'); achieve('armed'); if (S.own.guns.length >= GUNS.length) achieve('arsenal'); saveNow(); renderScreen(); },
+  gequip: d => { if (d.g && S.own.guns.includes(d.g)) { S.gun = d.g; S.hol = false; } else S.hol = true; sfx('load', { p: .7 }); saveSoon(); renderScreen(); },
+  // inventory: pick a gun to hold, or hide it
+  ginv: d => { if (!S.own.guns.includes(d.g)) return; S.gun = d.g; S.hol = false; WP.reload = 0; sfx('load', { p: .7 }); saveSoon(); closeScreen(); },
+  ghide: () => { if (S.gun) setConceal(!S.hol); closeScreen(); },
+  gfists: () => { if (S.gun) setConceal(true); closeScreen(); }
 });
