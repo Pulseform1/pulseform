@@ -3977,6 +3977,12 @@ function drawMarkers(g, s, big) {
   const dot = (x, z, r, fill, stroke = '#fff', lw = 2) => { const [mx, my] = mapPt(x, z); g.beginPath(); g.arc(mx, my, r / s, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(); };
   dot(W.board.x, W.board.z, big ? 7 : 5, '#ff8a1f');
   dot(W.gunshop.x + 6, W.gunshop.z, big ? 6 : 4, '#e0464e');
+  // an upright label beside the gun shop's dot (the minimap rotates, so undo its turn)
+  { const [mx, my] = mapPt(W.gunshop.x + 6, W.gunshop.z), txt = big ? '🔫 GUN SHOP' : '🔫 GUNS', fs = big ? 22 : 11;
+    g.save(); g.translate(mx, my); if (!big) g.rotate(-(CAM.yaw - Math.PI)); g.scale(1 / s, 1 / s);
+    g.font = `700 ${fs}px Fredoka, sans-serif`; const w = g.measureText(txt).width + 10, h = fs + 6, ox = big ? 10 : 7;
+    g.fillStyle = '#e0464e'; g.beginPath(); g.roundRect ? g.roundRect(ox, -h / 2, w, h, h / 2) : g.rect(ox, -h / 2, w, h); g.fill();
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, ox + 5, 1); g.restore(); }
   if (G.myVehicle) dot(G.myVehicle.pos.x, G.myVehicle.pos.z, big ? 6 : 5, '#3aa0ff');
   for (const p of PK.list) if (p.state === 'loose' && p.job && p.job.state === 'active') { const [mx, my] = mapPt(p.mesh.position.x, p.mesh.position.z); g.fillStyle = '#c9915a'; g.fillRect(mx - 3 / s, my - 3 / s, 6 / s, 6 / s); }
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
@@ -4111,6 +4117,7 @@ function updateHUD(dt) {
     if (!tr && dist > 220) continue;
     showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr);
   }
+  if (P.state === 'walk') { const dist = Math.hypot(W.gunshop.x - P.pos.x, W.gunshop.z - P.pos.z); if (dist > 6 && dist < 160) showAt(W.gunshop.x + 4, 8, W.gunshop.z, `🔫 Gun shop · ${Math.round(dist)}m`, '#e0464e', false); }
   if (!jobs.length && P.state === 'walk') { const dist = Math.hypot(W.board.x - P.pos.x, W.board.z - P.pos.z); if (dist > 5) showAt(W.board.x, 5, W.board.z, `Job board · ${Math.round(dist)}m`, '#ff8a1f', true); }
   if (G.myVehicle && P.state === 'walk' && (P.held || jobs.some(j => j.pkg && j.pkg.state === 'cargo'))) { const vv = G.myVehicle.pos, dist = Math.hypot(vv.x - P.pos.x, vv.z - P.pos.z); if (dist > 8 && dist < 150) showAt(vv.x, vv.y + G.myVehicle.def.h + 1, vv.z, `${G.myVehicle.def.name} · ${Math.round(dist)}m`, '#3aa0ff', false); }
   for (const rp of NET.remoteList()) { const dd = Math.hypot(rp.pos.x - P.pos.x, rp.pos.z - P.pos.z); if (dd < 120) showAt(rp.pos.x, rp.pos.y + 3, rp.pos.z, rp.name, rp.col, false); }
