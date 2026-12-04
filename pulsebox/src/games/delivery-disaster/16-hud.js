@@ -56,11 +56,23 @@ function drawMarkers(g, s, big) {
   const P = G.player, jobs = activeJobs();
   const dot = (x, z, r, fill, stroke = '#fff', lw = 2) => { const [mx, my] = mapPt(x, z); g.beginPath(); g.arc(mx, my, r / s, 0, TAU); g.fillStyle = fill; g.fill(); g.lineWidth = lw / s; g.strokeStyle = stroke; g.stroke(); };
   dot(W.board.x, W.board.z, big ? 7 : 5, '#ff8a1f');
+  dot(W.gunshop.x + 6, W.gunshop.z, big ? 6 : 4, '#e0464e');
+  // an upright label beside the gun shop's dot (the minimap rotates, so undo its turn)
+  { const [mx, my] = mapPt(W.gunshop.x + 6, W.gunshop.z), txt = big ? '🔫 GUN SHOP' : '🔫 GUNS', fs = big ? 22 : 11;
+    g.save(); g.translate(mx, my); if (!big) g.rotate(-(CAM.yaw - Math.PI)); g.scale(1 / s, 1 / s);
+    g.font = `700 ${fs}px Fredoka, sans-serif`; const w = g.measureText(txt).width + 10, h = fs + 6, ox = big ? 10 : 7;
+    g.fillStyle = '#e0464e'; g.beginPath(); g.roundRect ? g.roundRect(ox, -h / 2, w, h, h / 2) : g.rect(ox, -h / 2, w, h); g.fill();
+    g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, ox + 5, 1); g.restore(); }
   if (G.myVehicle) dot(G.myVehicle.pos.x, G.myVehicle.pos.z, big ? 6 : 5, '#3aa0ff');
+  if (HUD.pin) { const [mx, my] = mapPt(HUD.pin.x, HUD.pin.z); g.save(); g.translate(mx, my); if (!big) g.rotate(-(CAM.yaw - Math.PI)); g.scale(1 / s, 1 / s); const k = big ? 1.4 : 1;
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-9 * k, -10 * k, -9 * k, -22 * k, 0, -22 * k); g.bezierCurveTo(9 * k, -22 * k, 9 * k, -10 * k, 0, 0); g.fillStyle = '#b04cff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.beginPath(); g.arc(0, -15 * k, 3.2 * k, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.restore(); }
   for (const p of PK.list) if (p.state === 'loose' && p.job && p.job.state === 'active') { const [mx, my] = mapPt(p.mesh.position.x, p.mesh.position.z); g.fillStyle = '#c9915a'; g.fillRect(mx - 3 / s, my - 3 / s, 6 / s, 6 / s); }
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
   for (const rp of NET.remoteList()) dot(rp.pos.x, rp.pos.z, 6, rp.col || '#ff6fae');
   if (RIVAL.job) dot(RIVAL.pos.x, RIVAL.pos.z, big ? 7 : 6, '#e63946', '#fff', 3);
+  for (const h of HELI.cops) if (!h.down) dot(h.pos.x, h.pos.z, big ? 9 : 7, '#ffd23f', '#1d2347', 2);
+  for (const c of POL.cars) dot(c.pos.x, c.pos.z, big ? 7 : 6, c.patrol ? '#1d3f8f' : (G.clock * 4 | 0) % 2 ? '#2a6bff' : '#ff2a3a', '#fff', 2);
 }
 function drawMinimap() {
   const cv = $('#miniMap'), g = cv.getContext('2d'), P = G.player; if (!P || !HUD.base) return;
@@ -77,6 +89,12 @@ function drawMinimap() {
     const d = G.track.dest, dx = d.x - px, dz = d.z - pz, th = CAM.yaw - Math.PI;
     let sx = (dx * Math.cos(th) - dz * Math.sin(th)) * s, sy = (dx * Math.sin(th) + dz * Math.cos(th)) * s; const l = Math.hypot(sx, sy), R = W2 / 2 - 10;
     if (l > R) { sx *= R / l; sy *= R / l; g.beginPath(); g.arc(W2 / 2 + sx, W2 / 2 + sy, 7, 0, TAU); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); }
+  }
+  // the map pin clamped to the rim too
+  if (HUD.pin) {
+    const dx = HUD.pin.x - px, dz = HUD.pin.z - pz, th = CAM.yaw - Math.PI;
+    let sx = (dx * Math.cos(th) - dz * Math.sin(th)) * s, sy = (dx * Math.sin(th) + dz * Math.cos(th)) * s; const l = Math.hypot(sx, sy), R = W2 / 2 - 10;
+    if (l > R) { sx *= R / l; sy *= R / l; g.beginPath(); g.arc(W2 / 2 + sx, W2 / 2 + sy, 6, 0, TAU); g.fillStyle = '#b04cff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); }
   }
   g.save(); g.translate(W2 / 2, W2 / 2); g.rotate(CAM.yaw - (P.state === 'drive' ? P.vehicle.yaw : P.yaw));
   g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.restore();
@@ -97,7 +115,30 @@ function drawBigMap() {
   g.translate(mx, my); g.rotate(-(P.state === 'drive' ? P.vehicle.yaw : P.yaw) + Math.PI);
   g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
   g.restore();
-  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
+  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span><span>🔴 Ka-Blam Arms (guns)</span><span>📍 ${HUD.pin ? 'Your pin (tap it to remove)' : 'Tap the map to drop a pin'}</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
+}
+// map pin: tap the big map to drop one (tap it again to take it away); a tall beam of light marks it in town
+function setPin(x, z) {
+  if (HUD.pin && (x === undefined || Math.hypot(HUD.pin.x - x, HUD.pin.z - z) < 14)) { HUD.pin = null; sfx('ui', { p: .8 }); }
+  else if (x !== undefined) { HUD.pin = { x: clamp(x, -295, 295), z: clamp(z, -295, 295) }; sfx('pop'); }
+  pinBeam();
+}
+function pinBeam() {
+  if (!HUD.beam) {
+    const grp = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0xa83dff, transparent: true, opacity: .5, depthWrite: false, side: T.DoubleSide, fog: false });
+    const beam = new T.Mesh(new T.CylinderGeometry(.9, .9, 160, 16, 1, true), mat); beam.position.y = 80; grp.add(beam);
+    const core = new T.Mesh(new T.CylinderGeometry(.3, .3, 160, 10, 1, true), mat.clone()); core.material.opacity = .85; core.material.color.set(0xe6c4ff); core.position.y = 80; grp.add(core);
+    const ring = new T.Mesh(new T.RingGeometry(1.4, 2.2, 32).rotateX(-Math.PI / 2), mat.clone()); ring.position.y = .15; grp.add(ring);
+    grp.renderOrder = 3; grp.userData = { beam, core, ring }; HUD.beam = grp; G.scene.add(grp);
+  }
+  HUD.beam.visible = !!HUD.pin;
+  if (HUD.pin) HUD.beam.position.set(HUD.pin.x, groundAt(HUD.pin.x, HUD.pin.z, 80), HUD.pin.z);
+}
+function pinStep(dt) {
+  if (!HUD.pin || !HUD.beam) return;
+  const P = G.player, px = P.state === 'drive' ? P.vehicle.pos.x : P.pos.x, pz = P.state === 'drive' ? P.vehicle.pos.z : P.pos.z, d = Math.hypot(HUD.pin.x - px, HUD.pin.z - pz);
+  const u = HUD.beam.userData, t = G.clock; u.beam.material.opacity = .45 + Math.sin(t * 3) * .1; u.ring.scale.setScalar(1 + (t * .8 % 1) * 1.5); u.ring.material.opacity = .8 * (1 - t * .8 % 1);
+  if (d < 7) { HUD.pin = null; pinBeam(); toast('You reached your pin', 'good', '📍'); sfx('coin', { p: 1.3 }); }
 }
 function toggleMap(on) {
   const el = $('#bigMap'); on = on === undefined ? el.hidden : on;
@@ -118,6 +159,7 @@ function markerEl(i) {
 const projV = V3();
 function updateHUD(dt) {
   const P = G.player; if (!P) return;
+  { const w = $('#hWanted'), k = POL.stars ? '🚨 ' + '★'.repeat(POL.stars) + '<i>' + '★'.repeat(5 - POL.stars) + '</i>' : ''; if (w.dataset.k !== k) { w.dataset.k = k; w.innerHTML = k; w.hidden = !k; document.body.classList.toggle('wanted', !!k); } }
   if (S.m !== HUD.money) { HUD.money = S.m; }
   HUD.shownMoney = Math.abs(HUD.shownMoney - S.m) < 1 ? S.m : lerp(HUD.shownMoney, S.m, 1 - Math.exp(-6 * dt));
   const mt = fmt(HUD.shownMoney); if ($('#hMoney').textContent !== mt) $('#hMoney').textContent = mt;
@@ -166,9 +208,9 @@ function updateHUD(dt) {
     if (sp.dataset.k !== ck) { sp.dataset.k = ck; let h = ''; for (const p of v.cargo) { const t = PKG[p.type]; h += `<span class="full" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span>`; if (t.slots > 1) h += `<span class="full" style="background:${t.col}"></span>`; } for (let i = v.used; i < v.cap; i++) h += '<span></span>'; $('#hCargo').innerHTML = h; }
   } else sp.hidden = true;
   // touch labels follow context
-  if (IS_TOUCH) { const d = P.state === 'drive'; $('#tJump').textContent = d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; }
+  if (IS_TOUCH) { const d = P.state === 'drive', fly = d && P.vehicle && P.vehicle.def.fly; $('#tJump').textContent = fly ? 'UP' : d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = fly ? 'DOWN' : d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; $('#tHide').textContent = S.hol ? 'DRAW' : 'HIDE'; }
   // minimap
-  HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
+  pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle
   const cam = G.camera, w = innerWidth, h = innerHeight;
   let mi = 0; const arrow = $('#hArrow'); arrow.style.display = 'none';
@@ -188,6 +230,8 @@ function updateHUD(dt) {
     if (!tr && dist > 220) continue;
     showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr);
   }
+  if (HUD.pin) { const dist = Math.hypot(HUD.pin.x - P.pos.x, HUD.pin.z - P.pos.z); showAt(HUD.pin.x, (HUD.beam ? HUD.beam.position.y : 0) + 4, HUD.pin.z, `📍 Pin · ${Math.round(dist)}m`, '#b04cff', false); }
+  if (P.state === 'walk') { const dist = Math.hypot(W.gunshop.x - P.pos.x, W.gunshop.z - P.pos.z); if (dist > 6 && dist < 160) showAt(W.gunshop.x + 4, 8, W.gunshop.z, `🔫 Gun shop · ${Math.round(dist)}m`, '#e0464e', false); }
   if (!jobs.length && P.state === 'walk') { const dist = Math.hypot(W.board.x - P.pos.x, W.board.z - P.pos.z); if (dist > 5) showAt(W.board.x, 5, W.board.z, `Job board · ${Math.round(dist)}m`, '#ff8a1f', true); }
   if (G.myVehicle && P.state === 'walk' && (P.held || jobs.some(j => j.pkg && j.pkg.state === 'cargo'))) { const vv = G.myVehicle.pos, dist = Math.hypot(vv.x - P.pos.x, vv.z - P.pos.z); if (dist > 8 && dist < 150) showAt(vv.x, vv.y + G.myVehicle.def.h + 1, vv.z, `${G.myVehicle.def.name} · ${Math.round(dist)}m`, '#3aa0ff', false); }
   for (const rp of NET.remoteList()) { const dd = Math.hypot(rp.pos.x - P.pos.x, rp.pos.z - P.pos.z); if (dd < 120) showAt(rp.pos.x, rp.pos.y + 3, rp.pos.z, rp.name, rp.col, false); }

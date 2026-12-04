@@ -11,7 +11,7 @@ async function boot() {
   progress(.12, 'Paving the roads…'); await tick();
   buildSurfaceGrid(); buildTerrain(); buildRoads();
   progress(.3, 'Building Bumbleton Bay…'); await tick();
-  buildTown(); decorateTown(); buildPlayground();
+  buildTown(); decorateTown(); buildPlayground(); buildGunShop();
   progress(.5, 'Planting trees…'); await tick();
   buildTrees(); buildChunks(); buildMapBase();
   progress(.62, 'Waking up the physics…'); await tick();
@@ -53,7 +53,7 @@ function loop(t) {
     if (n === 3) PH.acc = 0;
     simSteps = n;
     cameraUpdate(dt);
-    prof('hud', () => updateHUD(dt));
+    prof('hud', () => { updateHUD(dt); weaponsHud(); });
     NET.update(dt);
     adaptQuality(dt);
   } else if (!G.playing) {
@@ -90,6 +90,8 @@ function stepSim(dt) {
   updateChaos(dt);
   stuntStep(dt);
   jobs2Step(dt);
+  policeStep(dt); heliStep(dt);
+  weaponsStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -130,7 +132,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  polReset(); weaponsReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -225,6 +227,18 @@ Object.assign(DD, {
   takeType: type => { let j = G.board.find(x => x.type === type); if (!j) { j = makeJob(); j.type = type; G.board.push(j); } return acceptJob(j); },
   tp: (x, z) => { const P = G.player; P.pos.set(x, groundAt(x, z, 60), z); P.vel.set(0, 0, 0); },
   grab: () => { const j = G.track || activeJobs()[0]; if (!j || !j.pkg) return false; const p = j.pkg; if (p.state === 'cargo') { p.veh.unload(p); } else pkgFreeze(p); p.state = 'held'; G.player.held = p; if (!p.pickT) p.pickT = G.clock; if (NET.active) NET.hold(p); return true; },
+  park: () => { const j = G.track || activeJobs()[0], v = G.myVehicle; if (!j || !v) return false; const d = j.dest; v.pos.set(d.x + Math.sin(d.yaw) * 5, groundAt(d.x, d.z, 60) + .05, d.z + Math.cos(d.yaw) * 5); v.vel.set(0, 0, 0); return true; },
+  arm: id => { if (!GUN[id]) return false; if (!S.own.guns.includes(id)) S.own.guns.push(id); S.gun = id; S.hol = false; return true; },
+  weapons: () => ({ hol: S.hol,  gun: S.gun, own: S.own.guns.slice(), mag: WP.mag[S.gun], out: gunOut(), kills: S.st.kills || 0, rag: LIFE.peds.filter(p => p.rag).length }),
+  pedAhead: d => { const p = LIFE.peds.find(q => !q.rag); const f = G.camera.getWorldDirection(V3()); f.y = 0; f.normalize(); p.x = CAM.look.x + f.x * d; p.z = CAM.look.z + f.z * d; p.y = groundAt(p.x, p.z, 5); p.wait = 9; p.sp = 0; p.flee = 0; return p.i; },
+  pedRag: i => !!LIFE.peds[i].rag,
+  aim: pitch => { CAM.pitch = pitch; return true; },
+  calm: () => { polReset(); return true; },
+  adsState: () => ({ ads: WP.ads, fov: G.camera.fov }),
+  pin: (x, z) => { setPin(x, z); return HUD.pin && { x: HUD.pin.x, z: HUD.pin.z, beam: !!(HUD.beam && HUD.beam.visible) }; },
+  chaosPool: () => chaosPool().map(e => e.id),
+  hitCar: n => { const c = LIFE.cars.find(c => !c.knock && !c.swerve && !c.hwy); if (!c) return null; for (let k = 0; k < n; k++) damageCar(c, 30, V3(0, 0, 1), false); return c.swerve ? 'swerve' : 'driving'; },
+  killAnimal: cat => { const d = LIFE.dogs.find(d => !!d.cat === !!cat && !d.dead); if (!d) return false; hurtDog(d, V3(1, 0, 0), 5, true); return !!d.dead; },
   toDest: () => { const j = G.track || activeJobs()[0]; if (!j) return false; const d = j.dest; DD.tp(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5); return true; },
   drive: () => { if (G.player.state !== 'drive') enterVehicle(G.myVehicle); return G.player.state; },
   exit: () => { if (G.player.state === 'drive') exitVehicle(); return G.player.state; },
@@ -241,6 +255,15 @@ Object.assign(DD, {
   prof: on => { PROF.on = on !== false; const n = STATS.js.length || 1, o = {}; for (const k in PROF.t) o[k] = +(PROF.t[k] / n).toFixed(2); return o; },
   wipe: () => { localStorage.removeItem(SAVE_KEY); S = freshSave(); },
   setTime: s => { if (G.run) G.run.start = G.clock - (G.run.limit - s); },
+  police: () => ({ stars: POL.stars, heat: +POL.heat.toFixed(2), cars: POL.cars.map(c => ({ x: +c.pos.x.toFixed(1), z: +c.pos.z.toFixed(1), sp: +c.sp.toFixed(1) })), busted: S.st.busted || 0 }),
+  heat: n => addHeat(n, 'Test', null),
+  copNear: () => { const P = G.player, c = copCar(); c.patrol = true; c.pos.set(P.pos.x + 12, groundAt(P.pos.x + 12, P.pos.z, P.pos.y + 3), P.pos.z); c.yaw = 0; c.wp = [[P.pos.x + 12, P.pos.z + 400]]; return true; },
+  hitCop: n => { DD.copNear(); const c = POL.cars[POL.cars.length - 1], P = G.player, o = V3(P.pos.x, P.pos.y + 1.4, P.pos.z); for (let k = 0; k < n; k++) { const d = V3(c.pos.x, c.pos.y + .9, c.pos.z).sub(o).normalize(); if (rayBox(o, d, c.pos.x, c.pos.y, c.pos.z, c.yaw, 1.15, 1.9, 2.35) === Infinity) return false; damageCar(c, 30, d, true); } return !!c.wreck; },
+  noFoot: () => { for (const j of G.board) if (j.ch === 'foot') j.ch = 'gentle'; return true; },
+  bumpParked: () => { const P = G.player, c = LOOK.parked.reduce((b, q) => Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < Math.hypot(b.x - P.pos.x, b.z - P.pos.z) ? q : b); const x0 = c.x; DD.tp(c.x + 6, c.z + 6); parkedHit(c, 8, 1, 0); return { moved: +(x0 - c.x).toFixed(2), alarm: c.alarm > 0, rocking: PARK_ACT.has(c) }; },
+  helis: () => HELI.cops.map(h => ({ x: +h.pos.x.toFixed(1), y: +h.pos.y.toFixed(1), z: +h.pos.z.toFixed(1), hp: h.hp, down: !!h.down, landed: !!(h.down && h.down.landed) })),
+  shootHeli: () => { const h = HELI.cops.find(q => !q.down); if (!h) return false; heliDamage(h, 9999, V3(1, 0, 0)); return true; },
+  copsAway: () => { for (const c of POL.cars.slice()) freeCop(c); return true; },
   give: (m, xp) => { S.m += m || 0; if (xp) addXP(xp); },
   useVehicle: id => { if (!S.own.veh.includes(id)) S.own.veh.push(id); S.veh = id; swapVehicle(id); const v = G.myVehicle; v.pos.set(W.vspawn.x, groundAt(W.vspawn.x, W.vspawn.z, 5), W.vspawn.z); v.yaw = Math.PI; v.vel.set(0, 0, 0); return v.def.id; },
   chaosIn: s => { CHAOS.next = G.clock + s; },

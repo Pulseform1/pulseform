@@ -16,6 +16,7 @@ CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pi
 DPF=7eaa502   # Duelpoint: more to see past the walls on every map; the menu back to the earlier layout (no Career, no Pass), livelier; hands hold the fruit in strict teacher mode; Riftborn straight barrels and an even rift; locker and store pictures follow strict teacher mode; strict teacher mode (fruit guns, a menu button, a code to turn it on for everyone, a one-time notice), glossy paint on the Mythic and Paragon skins, shrouds wrapped; nothing pokes past or through a sidearm's muzzle; the skins' surfaces in the fast look too; Glyphbound in grey stone with gold veins; real surfaces on the skins' black and grey materials; the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
 DDV=28b4443   # Dicedelve: d20s, relics, bosses, VFX, animations, new knight (page, media and hub entry)
+DDI=dbc62d25933389166ff3e8409786920feb0c0694   # Delivery Disaster: page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -55,6 +56,19 @@ git checkout $CC -- public/games/combo-cubes.html
 git checkout $DPF -- public/games/duelpoint.html
 git checkout $FH -- public/games/flop-hoops.html
 git checkout $CWH -- public/games/cloudwash.html
+git checkout $DDI -- public/games/delivery-disaster.html public/media/delivery-disaster-cover.jpg public/media/delivery-disaster-shot1.jpg public/media/delivery-disaster-shot2.jpg public/media/delivery-disaster-trailer.mp4 delivery-rooms.js
+DELIVERY=1 python3 - <<'PYEOF'
+# Delivery Disaster's rooms: import, export and route DeliveryRoom in the worker, and bind it with its own migration
+p='build-worker.py'; s=open(p).read()
+a="import { ArrowwoodRoom, ArrowwoodBank } from './arrowwood-rooms.js';\n"; assert s.count(a)==2
+s=s.replace(a, a+"import { DeliveryRoom, deliveryApi } from './delivery-rooms.js';\n").replace('ArrowwoodRoom, ArrowwoodBank };', 'ArrowwoodRoom, ArrowwoodBank, DeliveryRoom };')
+a='      return api(request, env, ctx, GAME_IDS, ELITE);\n    }\n    if (request.method'; assert s.count(a)==1
+s=s.replace(a, "      if (new URL(request.url).pathname === '/api/delivery/ws' && env.DELIVERY) return deliveryApi(request, env, new URL(request.url));\n"+a)
+open(p,'w').write(s)
+p='wrangler.toml'; s=open(p).read(); assert 'DeliveryRoom' not in s and 'tag = "v9"' in s and 'tag = "v10"' not in s
+s=s.rstrip('\n')+'\n\n# DELIVERY DISASTER (delivery-rooms.js): one Durable Object per room code relays and scores up to 4 couriers\n[[durable_objects.bindings]]\nname = "DELIVERY"\nclass_name = "DeliveryRoom"\n\n[[migrations]]\ntag = "v11"\nnew_sqlite_classes = ["DeliveryRoom"]\n'
+open(p,'w').write(s)
+PYEOF
 git checkout $DDV -- public/games/dicedelve.html public/media/dicedelve-cover.jpg public/media/dicedelve-shot1.jpg public/media/dicedelve-shot2.jpg public/media/dicedelve-trailer.mp4
 DIR="$DIR" REPO="$REPO" python3 - <<'EOF'
 import os, json
@@ -62,6 +76,7 @@ DIR=os.environ['DIR']; p='public/index.html'; s=open(p,encoding='utf8').read()
 k="  {\n    id: 'paper-plane-glide',"; s=s.replace(k, open(DIR+'/ppg2-entry.txt',encoding='utf8').read()+k)
 k="  {\n    id: 'paper-plane-glide-2',"; s=s.replace(k, open(DIR+'/dp-entry.txt',encoding='utf8').read()+k)
 k="  {\n    id: 'mythic-armies',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/dd-entry-v2.txt',encoding='utf8').read()+k)   # Dicedelve, newest first
+k="  {\n    id: 'dicedelve',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/delivery-entry.txt',encoding='utf8').read()+k)   # Delivery Disaster, newest first
 h=open(os.environ['REPO']+'/pulsebox/public/index.html',encoding='utf8').read()   # hub cloud-save guard from the branch
 i=h.index("  const mine = k => k && !k.startsWith('firebase:')"); j=h.index("  function localData()")
 i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index("  function localData()"); s=s[:i2]+h[i:j]+s[j2:]
@@ -71,7 +86,7 @@ for a,b in [("      if (str !== JSON.stringify(cloud.data || {})) t = (await cal
 s=s.replace('Ten agents with ultimates','Eleven agents with ultimates').replace('one of ten agents','one of eleven agents')   # Duelpoint's eleventh agent
 open(p,'w',encoding='utf8').write(s)
 p='public/games-added.json'; d=json.loads(open(p).read())
-d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00'})
+d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00'})
 open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
 python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips up top, slim cards, fewer rows and no repeats
@@ -79,19 +94,19 @@ python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, le
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
-REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV python3 - <<'EOF'
+REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI python3 - <<'EOF'
 import os, json
 p='worker.js'; s=open(p).read(); a="const get = () => fetch(CDN + path,"; assert s.count(a)==1
 pins={'/media/duelpoint-cover.jpg':'ed0a37a950df281bbc0bd44da610d13a7a2963ec','/media/duelpoint-trailer.mp4':'6b256f1914ad74332a06f0dbad37d14a32eea970'}
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
-    pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']
+    pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']
 # media comes from jsDelivr pinned to a commit; jsDelivr refuses some files (repo over its 50 MB limit), so GitHub raw is the fallback
 s=s.replace(a, "const PIN = "+json.dumps(pins)+"; const RAW = 'https://raw.githubusercontent.com/Pulseform1/pulseform/' + (PIN[path] || '63ae631d026740a47a509a8088592691589f3470') + '/pulsebox/public'; const getRaw = () => fetch(RAW + path, { headers: range ? { range } : {}, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '300-599': 0 } } }); const get = () => fetch((PIN[path] ? CDN.replace('63ae631d026740a47a509a8088592691589f3470', PIN[path]) : CDN) + path,")
 b="let upstream = await get(); if (!upstream.ok && upstream.status !== 416) upstream = await get();"; assert s.count(b)==1
 s=s.replace(b, b+" if (!upstream.ok && upstream.status !== 416) upstream = await getRaw();")
 s=s.replace('media/duelpoint-trailer.mp4?v=ed0a37a9','media/duelpoint-trailer.mp4?v=6b256f19')
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
-    s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8]))
+    s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8])).replace('media/delivery-disaster-%s?v=ed0a37a9'%m,'media/delivery-disaster-%s?v=%s'%(m,os.environ['DDI'][:8]))
 open(p,'w').write(s)
 EOF
 python3 "$DIR/seo-worker.py" worker.js

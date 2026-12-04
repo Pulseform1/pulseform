@@ -168,6 +168,9 @@ kbd { background: #fff; border-radius: 8px; padding: 2px 8px; box-shadow: 0 3px 
 #hArrow i { position: absolute; inset: 8px; background: var(--orange); clip-path: polygon(50% 0, 100% 70%, 62% 60%, 62% 100%, 38% 100%, 38% 60%, 0 70%); filter: drop-shadow(0 2px 0 var(--ink)); }
 #hArrow b { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); text-align: center; color: #fff; font-size: 13px; background: rgba(29,35,71,.82); border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
 #hFps { position: absolute; bottom: calc(4px + var(--safe-b)); left: calc(6px + var(--safe-l)); font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000; }
+.hbtn.maplbl { right: calc(66px + var(--safe-r)); width: auto; padding: 0 14px; border-radius: 99px; font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+.hbtn.maplbl kbd { font: inherit; font-size: 11px; background: var(--ink); color: #fff; border-radius: 5px; padding: 1px 5px; }
+body.touch .hbtn.maplbl kbd { display: none; }
 .hbtn { position: absolute; top: calc(196px + var(--safe-t)); right: calc(14px + var(--safe-r)); width: 44px; height: 44px; border-radius: 50%; background: #fff; font-weight: 700; box-shadow: 0 4px 0 rgba(29,35,71,.25); pointer-events: auto; font-size: 16px; }
 .marker3d { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 700; color: #fff; font-size: 13px; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; transform: translate(-50%, -100%); }
 .marker3d .mk { display: block; margin: 0 auto 2px; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
@@ -302,3 +305,44 @@ body.touch #combo { bottom: calc(300px + var(--safe-b)); }
 .dailies div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 2px dashed #f1e6c8; }
 .dailies div.done { color: #2a9d50; } .dailies em { font-style: normal; font-weight: 700; } .dailies small { display: block; margin-top: 6px; color: var(--ink2); }
 #photoBar { position: fixed; z-index: 30; left: 50%; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; background: rgba(29,35,71,.8); color: #fff; border-radius: 99px; padding: 8px 10px 8px 18px; font-size: 14px; max-width: 96vw; flex-wrap: wrap; justify-content: center; }
+
+#hWanted { margin-top: 6px; background: #1d2347; color: #ffd23f; font-weight: 800; font-size: 18px; letter-spacing: 2px; padding: 3px 14px; border-radius: 99px; box-shadow: 0 4px 0 rgba(29,35,71,.25); animation: wantedPulse .6s ease-in-out infinite alternate; }
+#hWanted i { font-style: normal; color: rgba(255,255,255,.25); }
+@keyframes wantedPulse { from { box-shadow: 0 0 0 3px #ff2a3a, 0 4px 0 rgba(29,35,71,.25); } to { box-shadow: 0 0 0 3px #2a6bff, 0 4px 0 rgba(29,35,71,.25); } }
+body.wanted #toasts { top: calc(112px + var(--safe-t)); }
+/* weapons: crosshair, weapon readout, touch fire buttons */
+#xhair { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; pointer-events: none; transition: transform .06s; }
+#xhair i { position: absolute; background: #fff; box-shadow: 0 0 0 1.5px rgba(29,35,71,.75); border-radius: 2px; }
+#xhair i:nth-child(1) { left: 14px; top: 0; width: 2px; height: 9px; }
+#xhair i:nth-child(2) { left: 14px; bottom: 0; width: 2px; height: 9px; }
+#xhair i:nth-child(3) { top: 14px; left: 0; width: 9px; height: 2px; }
+#xhair i:nth-child(4) { top: 14px; right: 0; width: 9px; height: 2px; }
+#xhair.kick { transform: scale(1.45); }
+#hWeap { position: absolute; right: calc(18px + var(--safe-r)); bottom: calc(18px + var(--safe-b)); background: rgba(255,255,255,.92); border-radius: 16px; padding: 8px 14px; display: flex; flex-direction: column; align-items: flex-end; box-shadow: 0 3px 0 rgba(29,35,71,.2); font-size: 14px; line-height: 1.25; }
+#hWeap b { font-size: 15px; }
+#hWeap span { font-size: 20px; font-weight: 700; color: var(--orange); }
+#hWeap small { font-size: 11px; opacity: .6; }
+body.touch #hWeap { right: auto; left: calc(16px + var(--safe-l, 0px)); bottom: auto; top: calc(120px + var(--safe-t)); }
+#tFire { right: 0; bottom: 168px; background: rgba(224,70,78,.95); color: #fff; font-size: 14px; }
+#tPunch { right: 80px; bottom: 150px; font-size: 20px; }
+#tGun { right: 170px; bottom: 14px; }
+body:not(.armed) #tFire, body:not(.armed) #tGun, body:not(.armed) #tHide, body:not(.armed) #tBag { display: none; }
+#tHide { right: 250px; bottom: 14px; }
+#tBag { right: 330px; bottom: 14px; font-size: 20px; }
+.invg { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.invc img { width: 100%; height: 76px; object-fit: contain; display: block; margin: -4px 0 4px; }
+.invc .ammo { font-weight: 700; color: var(--orange); }
+#xhair.ads { transform: scale(.6); }
+#scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 34vmin, rgba(10,12,20,.94) 34.4vmin); }
+#scope::before, #scope::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(10,12,20,.85); }
+#scope::before { width: 68vmin; height: 2px; margin: -1px 0 0 -34vmin; }
+#scope::after { width: 2px; height: 68vmin; margin: -34vmin 0 0 -1px; }
+#bigMapC { cursor: crosshair; }
+.gunsel { display: flex; gap: 14px; align-items: stretch; margin-bottom: 12px; }
+.gunprev { position: relative; flex: 1.2; min-height: 190px; border-radius: 18px; background: radial-gradient(circle at 50% 45%, #fffaf0 0, #f3e6c8 60%, #e0cfa8 100%); overflow: hidden; box-shadow: inset 0 -4px 0 rgba(29,35,71,.08); }
+.gunprev canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gunprev span { position: absolute; left: 10px; bottom: 6px; font-size: 11px; opacity: .5; pointer-events: none; z-index: 1; }
+.gunstats { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+@media (max-width: 640px) { .gunsel { flex-direction: column; } .gunprev { min-height: 160px; } }
+body.touch #hWeap small { display: none; }
+@media (max-height: 500px) { body.touch #tFire { right: 290px; bottom: 100px; } body.touch #tPunch { right: 380px; bottom: 120px; } }

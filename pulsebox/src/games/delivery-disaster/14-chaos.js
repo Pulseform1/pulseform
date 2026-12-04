@@ -8,6 +8,8 @@ function scheduleNext() {
   const r = rangeS || [90, 150];
   CHAOS.next = G.clock + rand(r[0], r[1]);
 }
+// career skips the rubber duck rain and the beach ball storm
+const chaosPool = () => G.mode === 'career' ? EVENTS.filter(e => e.id !== 'ducks' && e.id !== 'balls') : EVENTS;
 function startEvent(id, o = {}) {
   if (G.eventId) endEvent();
   const def = EVT[id]; if (!def) return;
@@ -34,7 +36,7 @@ function endEvent() {
 }
 function updateChaos(dt) {
   if (!G.playing) return;
-  if (!NET.active && CHAOS.next && G.clock > CHAOS.next && !G.eventId) { startEvent(pick(EVENTS).id); scheduleNext(); }
+  if (!NET.active && CHAOS.next && G.clock > CHAOS.next && !G.eventId) { startEvent(pick(chaosPool()).id); scheduleNext(); }
   if (!NET.active && !CHAOS.next) scheduleNext();
   if (G.eventId) {
     CHAOS.t += dt; CHAOS.spawnT -= dt;

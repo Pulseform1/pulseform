@@ -147,6 +147,10 @@ const CHALLENGES = {
   special: { text: '', bonus: .5, ok: () => true },
   chaos: { text: 'Chaos courier: deliver during a chaos event', bonus: .4, ok: () => !!G.eventId }
 };
+// harder jobs pay a lot more: pay multiplier by difficulty stars
+const STAR_PAY = [1, 1, 1.4, 1.9, 2.6, 3.6];
+// raise a job's difficulty by n stars and scale its pay to match
+function bumpStars(j, n) { const s0 = j.stars, s1 = clamp(s0 + n, 1, 5); j.base = Math.round(j.base * STAR_PAY[s1] / STAR_PAY[s0]); j.stars = s1; return j; }
 function unlockedTypes() { const L = lvl(); return PKG_IDS.filter(k => PKG[k].lvl <= L); }
 function unlockedDests() { const L = lvl(); return W.dests.filter(d => DISTRICTS[d.dist] && DISTRICTS[d.dist].lvl <= L && d.dist !== 'warehouse'); }
 function makeJob(r) {
@@ -163,12 +167,13 @@ function makeJob(r) {
   if (ch === 'foot' && dist > 160) ch = 'speedy';
   const base = Math.round((30 + dist * .34) * t.pay * D.pay * (dest.special ? 1.3 : 1));
   const stars = clamp(Math.round(1 + dist / 140 + (t.frag > 2 || t.mass > 30 ? 1 : 0) + (D.pay > 1.3 ? 1 : 0) + (dest.special ? 1 : 0)), 1, 5);
-  return { id: JOB_ID++, type, dest, dist, base, tl, cold: tl * 1.15, ch, chText: dest.special || CHALLENGES[ch].text, stars, state: 'board', t0: 0, pkg: null, owner: null, net: false };
+  return { id: JOB_ID++, type, dest, dist, base: Math.round(base * STAR_PAY[stars]), tl, cold: tl * 1.15, ch, chText: dest.special || CHALLENGES[ch].text, stars, state: 'board', t0: 0, pkg: null, owner: null, net: false };
 }
 function refillBoard() {
   if (NET.active) return;
   G.board = G.board.filter(j => j.state === 'board');
-  while (G.board.length < 6) G.board.push(makeBoardJob());
+  while (G.board.length < 8) G.board.push(makeBoardJob());
+  G.board.sort((a, b) => a.stars - b.stars);
 }
 const maxJobs = () => 2 + up('board');
 const activeJobs = () => G.jobs.filter(j => j.state === 'active');
@@ -178,10 +183,19 @@ function acceptJob(job) {
   job.state = 'active'; job.t0 = G.clock; G.jobs.push(job);
   G.board.splice(G.board.indexOf(job), 1);
   spawnJobPkg(job);
+  autoLoad(job);
   jobAccepted(job);
   refillBoard(); sfx('ui');
   G.track = job;
   return true;
+}
+// easy loading: a new job's package goes straight into your vehicle when it fits (not for hand-delivery or runaway jobs)
+function autoLoad(job) {
+  const p = job.pkg, v = G.myVehicle;
+  if (!p || !v || job.runaway || job.ch === 'foot') return false;
+  pkgFreeze(p);
+  if (v.load(p) !== 'ok') { pkgLoose(p, p.mesh.position.clone(), V3(0, -1, 0)); return false; }
+  p.handOnly = false; job.autoLoaded = true; return true;
 }
 function spawnJobPkg(job) {
   const p = newPkg(job.type, job); job.pkg = p;
@@ -203,10 +217,23 @@ function jobFail(job, why) {
 }
 function checkDeliveries() {
   for (const job of activeJobs()) {
-    const p = job.pkg; if (!p || p.state === 'gone' || p.state === 'cargo') continue;
+    const p = job.pkg; if (!p || p.state === 'gone') continue;
     if (p.net && p.net.remote) continue;
-    const d = job.dest, pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
-    if (dist < 3 && Math.abs(pos.y - d.y) < 2.6) deliver(job, p);
+    const d = job.dest;
+    const P = G.player, onFoot = P && P.state === 'walk', pd = P ? Math.hypot(P.pos.x - d.x, P.pos.z - d.z) : 99, pNear = onFoot && pd < 5.5 && Math.abs(P.pos.y - d.y) < 4;
+    if (p.state === 'cargo') {
+      // pull up near the customer and slow down, or walk up to them while the parcel is still in your vehicle:
+      // either way it is handed over (the van has to be parked somewhere close by)
+      const v = p.veh; if (!v) continue;
+      const vd = Math.hypot(v.pos.x - d.x, v.pos.z - d.z);
+      const byVan = P && P.state === 'drive' && P.vehicle === v && vd < 15 && Math.abs(v.pos.y - d.y) < 6 && v.speed < 6;
+      const walked = pNear && vd < 90;
+      if (byVan || walked) { v.unload(p); p.mesh.position.set(d.x, d.y + 1, d.z); deliver(job, p); }
+      continue;
+    }
+    if (p.state === 'held' && pNear) { deliver(job, p); continue; }
+    const pos = p.mesh.position, dist = Math.hypot(pos.x - d.x, pos.z - d.z);
+    if (dist < 4.5 && Math.abs(pos.y - d.y) < 3.5) deliver(job, p);
   }
 }
 function payFor(job, p, elapsed) {

@@ -1,9 +1,9 @@
 // Rendering: renderer, graphics presets, materials, rounded geometry, a geometry merger, sky, clouds, water and particles.
 const PRESETS = {
   low: { name: 'Low', pr: .65, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 14, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
-  medium: { name: 'Medium', pr: .9, shadow: 1024, std: 0, far: 450, fogN: 110, fogF: 430, peds: 26, cars: 16, animals: 14, grass: 900, detail: 120, trees: .75, clouds: 10, parts: .8 },
-  high: { name: 'High', pr: 1.25, shadow: 2048, std: 1, far: 650, fogN: 160, fogF: 620, peds: 40, cars: 24, animals: 22, grass: 2600, detail: 190, trees: 1, clouds: 14, parts: 1 },
-  ultra: { name: 'Ultra', pr: 2, shadow: 4096, std: 1, far: 900, fogN: 230, fogF: 880, peds: 56, cars: 32, animals: 30, grass: 5200, detail: 320, trees: 1, clouds: 18, parts: 1 }
+  medium: { name: 'Medium', pr: .9, shadow: 1024, std: 0, toon: 1, far: 450, fogN: 110, fogF: 430, peds: 26, cars: 16, animals: 14, grass: 900, detail: 120, trees: .75, clouds: 10, parts: .8 },
+  high: { name: 'High', pr: 1.25, shadow: 2048, std: 1, toon: 1, far: 650, fogN: 160, fogF: 620, peds: 40, cars: 24, animals: 22, grass: 2600, detail: 190, trees: 1, clouds: 14, parts: 1 },
+  ultra: { name: 'Ultra', pr: 2, shadow: 4096, std: 1, toon: 1, far: 900, fogN: 230, fogF: 880, peds: 56, cars: 32, animals: 30, grass: 5200, detail: 320, trees: 1, clouds: 18, parts: 1 }
 };
 const QORDER = ['low', 'medium', 'high', 'ultra'];
 function autoQuality(gl) {
@@ -66,29 +66,39 @@ function applyQuality(id) {
 
 // materials: each look has a Lambert (cheap) and a Standard (nicer) version; presets swap between them
 const MATS = [];
+// cartoon shading: light falls off in a few flat bands instead of a smooth gradient (Medium and up)
+let TOON_GRAD = null;
+function toonGrad() {
+  if (TOON_GRAD) return TOON_GRAD;
+  const v = [118, 168, 214, 255], d = new Uint8Array(v.length * 4); v.forEach((x, i) => d.set([x, x, x, 255], i * 4));
+  const t = new T.DataTexture(d, v.length, 1, T.RGBAFormat); t.minFilter = t.magFilter = T.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return (TOON_GRAD = t);
+}
+const matKind = () => !G.quality ? 'lam' : G.quality.toon ? 'toon' : G.quality.std ? 'std' : 'lam';
 function M(o) {
-  const make = std => {
+  const make = kind => { const std = kind === 'std';
     const p = { color: o.color === undefined ? 0xffffff : o.color, vertexColors: !!o.vc, transparent: !!o.transparent, opacity: o.opacity === undefined ? 1 : o.opacity, side: o.side || T.FrontSide, map: o.map || null, depthWrite: o.depthWrite !== false };
     if (o.emissive) p.emissive = new T.Color(o.emissive);
     if (o.emissiveMap) p.emissiveMap = o.emissiveMap;
-    const m = std ? new T.MeshStandardMaterial(Object.assign(p, { roughness: o.rough === undefined ? .62 : o.rough, metalness: o.metal || 0 })) : new T.MeshLambertMaterial(p);
+    if (o.po) Object.assign(p, { polygonOffset: true, polygonOffsetFactor: -o.po, polygonOffsetUnits: -o.po * 2 });
+    const m = kind === 'toon' ? new T.MeshToonMaterial(Object.assign(p, { gradientMap: toonGrad() })) : std ? new T.MeshStandardMaterial(Object.assign(p, { roughness: o.rough === undefined ? .62 : o.rough, metalness: o.metal || 0 })) : new T.MeshLambertMaterial(p);
     if (o.hook) { m.onBeforeCompile = o.hook; m.customProgramCacheKey = () => o.key || 'h'; }
     else if (o.rim) { m.onBeforeCompile = rimHook; m.customProgramCacheKey = () => 'rim'; }
     m.userData.pair = rec;
     return m;
   };
-  const rec = { o, lam: null, std: null, make };
-  rec.lam = make(false);
+  const rec = { o, lam: null, std: null, toon: null, make };
+  rec.lam = make('lam');
   MATS.push(rec);
-  return G.quality && G.quality.std ? (rec.std = make(true)) : rec.lam;
+  const k = matKind(); return rec[k] || (rec[k] = make(k));
 }
 function swapMaterials() {
   if (!G.scene) return;
-  const std = !!G.quality.std;
-  const sw = m => { const r = m && m.userData && m.userData.pair; if (!r) return m; if (std) return r.std || (r.std = r.make(true)); return r.lam; };
+  const k = matKind();
+  const sw = m => { const r = m && m.userData && m.userData.pair; if (!r) return m; return r[k] || (r[k] = r.make(k)); };
   G.scene.traverse(o => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(sw) : sw(o.material); });
 }
-function matColor(m, c) { const r = m.userData.pair; if (r) { for (const k of ['lam', 'std']) if (r[k]) r[k].color.set(c); r.o.color = c; } else m.color.set(c); }
+function matColor(m, c) { const r = m.userData.pair; if (r) { for (const k of ['lam', 'std', 'toon']) if (r[k]) r[k].color.set(c); r.o.color = c; } else m.color.set(c); }
 
 // shader hooks: foliage sway and window masks
 function swayHook(amt, off) {

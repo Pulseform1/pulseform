@@ -20,7 +20,7 @@
     <div class="pill money"><i class="coin"></i><b id="hMoney">0</b></div>
     <div class="pill lvl"><span class="badge" id="hLvl">1</span><span class="xpbar"><i id="hXp"></i></span></div>
   </div>
-  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div></div>
+  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div id="hWanted" hidden></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div></div>
   <div id="hMap"><canvas id="miniMap" width="180" height="180"></canvas><b class="north">N</b></div>
   <div id="hJobs"></div>
   <div id="hPrompt"></div>
@@ -30,7 +30,11 @@
   <div id="hFps" hidden></div>
   <div id="speedLines"></div>
   <div id="combo" hidden></div>
+  <div id="scope" hidden></div>
+  <div id="xhair" hidden><i></i><i></i><i></i><i></i></div>
+  <div id="hWeap" hidden></div>
   <button class="hbtn" id="hPause" aria-label="Pause">II</button>
+  <button class="hbtn maplbl" id="hMapBtn" aria-label="Open the town map">🗺 MAP <kbd>M</kbd></button>
 </div>
 <div id="touch" hidden>
   <div id="tStickZone"><div id="tStick"><i></i></div></div>
@@ -40,6 +44,11 @@
     <button id="tSprint" class="tb" data-k="ShiftLeft">RUN</button>
     <button id="tUse" class="tb" data-k="KeyE">E</button>
     <button id="tGrab" class="tb" data-k="KeyF">F</button>
+    <button id="tFire" class="tb" data-k="Mouse0">FIRE</button>
+    <button id="tPunch" class="tb small" data-k="Mouse2">👊</button>
+    <button id="tGun" class="tb small" data-k="KeyQ">GUN</button>
+    <button id="tHide" class="tb small" data-k="KeyG">HIDE</button>
+    <button id="tBag" class="tb small" data-k="KeyI">🎒</button>
     <button id="tReset" class="tb small" data-k="KeyR">R</button>
     <button id="tMap" class="tb small" data-k="KeyM">MAP</button>
     <button id="tHorn" class="tb small" data-k="KeyH">HONK</button>

@@ -159,6 +159,7 @@ function interactions() {
   const nearV = v && dv < Math.max(4.5, v.def.l / 2 + 3) && Math.abs(P.pos.y - v.pos.y) < 3;
   const nearBoard = Math.hypot(P.pos.x - W.board.x, P.pos.z - W.board.z) < 4 && P.pos.y < 3;
   const nearGarage = Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 5 && P.pos.y < 3;
+  const nearGuns = Math.hypot(P.pos.x - W.gunshop.x, P.pos.z - W.gunshop.z) < 3.6 && P.pos.y < 3;
   let rideTarget = null;
   for (const rp of NET.remoteList()) if (rp.veh && rp.driving && Math.hypot(P.pos.x - rp.veh.pos.x, P.pos.z - rp.veh.pos.z) < rp.veh.def.l / 2 + 1.5) rideTarget = rp;
   // E
@@ -166,17 +167,19 @@ function interactions() {
   if (cannon) P.prompts.push(['E', `Launch from the ${cannon.name}!`]);
   else if (nearBoard) P.prompts.push(['E', 'Job board']);
   else if (nearGarage) P.prompts.push(['E', 'Garage: switch vehicle']);
+  else if (nearGuns) P.prompts.push(['E', 'Ka-Blam Arms: buy guns']);
   else if (nearV) P.prompts.push(['E', `Drive ${v.def.name}`]);
   else if (rideTarget) P.prompts.push(['E', `Ride with ${rideTarget.name}`]);
   if (IN.pressed('KeyE')) {
     if (cannon) fireCannon(cannon);
     else if (nearBoard) openScreen('board', { inGame: true });
     else if (nearGarage) openScreen('garage', { inGame: true });
+    else if (nearGuns) openScreen('guns', { inGame: true });
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);
   }
   // F
-  const near = nearestPkg(2.4);
+  const near = nearestPkg(3.4);
   if (P.held) {
     const nearRear = v && (Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8 || dv < v.def.l / 2 + .8);
     if (P.aiming && P.aimT > .25) P.prompts.push(['F', 'Release to throw']);
@@ -258,10 +261,12 @@ function exitVehicle() {
 function driveUpdate(dt) {
   const P = G.player, v = P.vehicle;
   v.input.thr = clamp(IN.move.y, -1, 1); v.input.steer = clamp(IN.move.x, -1, 1); v.input.hb = IN.down('Space');
+  if (v.def.fly) { v.input.lift = (IN.down('Space') ? 1 : 0) - (IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.touchSprint ? 1 : 0); v.input.hb = false; if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']); }
   if (IN.pressed('KeyH') && !G.paused) honk(v);
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
   if (v.def.pedal) { const ph = v.wheelRot * 1.4; P.rig.p.legL.rotation.x = -1 + Math.sin(ph) * .6; P.rig.p.legR.rotation.x = -1 - Math.sin(ph) * .6; P.rig.p.armL.rotation.x = P.rig.p.armR.rotation.x = -1.1; }
+  for (const j of activeJobs()) if (j.pkg && j.pkg.veh === v && j.dest && Math.hypot(v.pos.x - j.dest.x, v.pos.z - j.dest.z) < 30) { P.prompts.push(['⏹', 'Stop by the customer or walk up to them to deliver']); break; }
   P.prompts.push(['E', 'Get out']); if (v.stuckT > 1.5 || Math.abs(v.roll) > .9) P.prompts.push(['R', 'Reset vehicle']);
   if (IN.pressed('KeyE')) { exitVehicle(); return; }
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }
@@ -300,10 +305,17 @@ function cameraUpdate(dt) {
   let tx, ty, tz, dist, follow = null;
   if (P.state === 'drive') { const v = P.vehicle; tx = v.pos.x; ty = v.pos.y + v.def.h * .75 + 1; tz = v.pos.z; dist = 6 + v.def.l * .9; follow = v; }
   else if (P.state === 'ride' && P.ride && P.ride.veh) { const v = P.ride.veh; tx = v.pos.x; ty = v.pos.y + v.def.h * .75 + 1; tz = v.pos.z; dist = 6 + v.def.l * .9; }
-  else { tx = P.pos.x; ty = P.pos.y + 1.7; tz = P.pos.z; dist = 6.2; }
+  else {
+    tx = P.pos.x; ty = P.pos.y + 1.7; tz = P.pos.z; dist = 6.2;
+    // gun out: over the right shoulder, a little closer, so the crosshair is clear of your head
+    if (gunOut()) { tx -= Math.cos(CAM.yaw) * .8; tz += Math.sin(CAM.yaw) * .8; ty += .2; dist = 4.3; }
+  }
   dist *= CAM.zoom * (innerWidth < innerHeight ? 1.45 : 1);
+  // right click aim: pull in tight over the shoulder, zoom the lens (much more with a scope) and slow the look down
+  const ads = P.state === 'walk' ? WP.ads : 0, scoped = ads > 0 && S.gun && GUN[S.gun] && GUN[S.gun].scope;
+  if (ads > .01) { dist = lerp(dist, 3.1, ads); const o = .55 * ads; tx -= Math.cos(CAM.yaw) * o; tz += Math.sin(CAM.yaw) * o; ty += .15 * ads; }
   const lk = IN.consumeLook();
-  const sens = S.set.sens * (IN.touchLook ? 1 : 1);
+  const sens = S.set.sens * lerp(1, scoped ? .35 : .6, ads);
   if (lk.x || lk.y) { CAM.yaw -= lk.x * .0032 * sens; CAM.pitch = clamp(CAM.pitch + lk.y * .0028 * sens * (S.set.inv ? -1 : 1), -.35, 1.25); CAM.idle = 0; }
   else CAM.idle += dt;
   if (follow && CAM.idle > .9 && follow.speed > 2.5) {
@@ -321,6 +333,6 @@ function cameraUpdate(dt) {
   cam.position.set(px, py, pz);
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.5); const s = CAM.shake * .35; cam.position.x += rand(-s, s); cam.position.y += rand(-s, s); cam.position.z += rand(-s, s); }
   cam.lookAt(CAM.look);
-  const spd = P.state === 'drive' ? P.vehicle.speed : 0, fov = (innerWidth < innerHeight ? 72 : 62) + clamp(spd - 10, 0, 30) * .35 + (G.eventId === 'boost' ? 6 : 0);
-  if (Math.abs(cam.fov - fov) > .1) { cam.fov = damp(cam.fov, fov, 3, dt); cam.updateProjectionMatrix(); }
+  const spd = P.state === 'drive' ? P.vehicle.speed : 0, fov = ((innerWidth < innerHeight ? 72 : 62) + clamp(spd - 10, 0, 30) * .35 + (G.eventId === 'boost' ? 6 : 0)) * lerp(1, scoped ? .3 : .68, ads);
+  if (Math.abs(cam.fov - fov) > .1) { cam.fov = damp(cam.fov, fov, ads > .01 || CAM.adsFov ? 14 : 3, dt); CAM.adsFov = ads > .01 || (CAM.adsFov && Math.abs(cam.fov - fov) > 1); cam.updateProjectionMatrix(); }
 }

@@ -66,7 +66,23 @@ function updateTraffic(dt) {
     if (c.knock) {
       const k = c.knock; k.t += dt; k.vy -= PH.G * dt; c.x += k.vx * dt; c.z += k.vz * dt; c.y += k.vy * dt; c.yaw += k.spin * dt; k.roll += k.rs * dt;
       const g = groundAt(c.x, c.z, c.y + 1); if (c.y < g) { c.y = g; k.vy = Math.abs(k.vy) > 3 ? -k.vy * .35 : 0; k.vx *= .7; k.vz *= .7; k.spin *= .7; k.rs *= .6; k.roll = damp(k.roll, Math.round(k.roll / Math.PI) * Math.PI, 3, dt); }
-      if (k.t > 3.5) { c.knock = null; c.sp = 0; if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
+      if (k.boom && Math.random() < dt * 14) puff(V3(c.x, c.y + 1.2, c.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.2 });
+      if (k.smoke && Math.random() < dt * 9) puff(V3(c.x + Math.sin(c.yaw) * 1.4, c.y + 1, c.z + Math.cos(c.yaw) * 1.4), 1, pick([0x555555, 0x777777, 0x999999]), { up: 1.8, life: 1.4 });
+      if (k.t > (k.boom ? 8 : k.smoke ? 8 : 3.5)) { c.knock = null; c.sp = 0; c.hits = 0; if (k.boom) LIFE.carMesh.setColorAt(c.i, tmpC.set(c.col)); if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
+    } else if (c.swerve) {
+      // shot up: the driver loses control, swerves off the lane and crashes into whatever is there
+      const w = c.swerve; w.t += dt; c.yaw += w.side * dt * (1.2 + w.t * 1.6); c.sp = Math.max(c.sp, 8 - w.t);
+      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.x += fx * c.sp * dt; c.z += fz * c.sp * dt; c.y = damp(c.y, groundAt(c.x, c.z, c.y + 1.2), 12, dt);
+      if (Math.random() < dt * 10) puff(V3(c.x - fx * 1.6, c.y + .3, c.z - fz * 1.6), 1, 0xdddddd, { up: .5, life: .6 });
+      if (!w.honk) { w.honk = 1; sfx('honk', { pos: V3(c.x, c.y, c.z), p: 1.3 }); }
+      let hitWall = rayFrac(c.x, c.y + .8, c.z, c.x + fx * 2.4, c.y + .8, c.z + fz * 2.4) < 1;
+      for (let j = 0; j < n && !hitWall; j++) if (j !== i) { const o = LIFE.cars[j]; if (Math.hypot(o.x - c.x, o.z - c.z) < 3) hitWall = true; }
+      if (hitWall || w.t > 1.3) {
+        const flip = Math.random() < .35;
+        c.knock = { t: 0, vx: fx * c.sp * (hitWall ? .1 : .7), vz: fz * c.sp * (hitWall ? .1 : .7), vy: flip ? 6 : 2.5, spin: w.side * rand(2.5, 5), roll: 0, rs: flip ? w.side * rand(5, 8) : 0, smoke: true };
+        c.swerve = null; sfx('crash', { pos: V3(c.x, c.y, c.z) }); puff(V3(c.x + fx * 1.8, c.y + .8, c.z + fz * 1.8), 8, 0xbbbbbb); shake(.1);
+        if (typeof addHeat === 'function') addHeat(1.5, 'You made a car crash');
+      }
     } else {
       if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); }
       const t = c.wp[0], dx = t[0] - c.x, dz = t[1] - c.z, d = Math.hypot(dx, dz);
@@ -126,7 +142,7 @@ function initPeds() {
   const r = rng(11);
   for (let i = 0; i < cap; i++) {
     const look = { o: pick(COSMETICS.filter(c => c.t === 'outfit')).id, h: r() < .4 ? 'h_cap' : 'h_none', a: 'a_none', sk: Math.floor(r() * 6) };
-    const o = COS[look.o], p = { i, look, x: 0, y: 0, z: 0, yaw: 0, sp: 0, phase: r() * 10, wait: 0, tx: 0, tz: 0, zone: null, rag: null, wave: 0, dodge: 0 };
+    const o = COS[look.o], p = { i, look, x: 0, y: 0, z: 0, yaw: 0, sp: 0, phase: r() * 10, wait: 0, tx: 0, tz: 0, zone: null, rag: null, wave: 0, dodge: 0, flee: 0 };
     const kind = i % 7;
     if (kind === 5) p.zone = [222, 250, -240, 270];
     else if (kind === 6) p.zone = [-52, 112, 78, 212];
@@ -149,15 +165,37 @@ function pedTarget(p) {
   const n = pick(opts.length ? opts : [[c[0], c[1], c[2], c[3]]]);
   p.corner = n; p.tx = n[0]; p.tz = n[1];
 }
-function knockPed(p, vel) {
+// o: { dead, quiet (no police heat from here), force (make room by clearing the oldest ragdoll) }
+function knockPed(p, vel, o = {}) {
   if (p.rag) return;
-  const active = LIFE.peds.filter(q => q.rag).length;
-  if (active >= 3) { p.dodge = 1; return; }
+  const rags = LIFE.peds.filter(q => q.rag);
+  if (rags.length >= 6) {
+    if (!o.force) { p.dodge = 1; return; }
+    rags.sort((a, b) => b.rag.t - a.rag.t); endPedRag(rags[0]);
+  }
   const rig = getRig(p.look);
   rig.root.position.set(p.x, p.y, p.z); rig.root.rotation.set(0, p.yaw, 0); rig.root.updateMatrixWorld(true);
-  p.rag = { rig, rd: ragdoll(rig, vel, 6), t: 0 };
-  sfx('bonk', { pos: V3(p.x, p.y + 1, p.z), p: rand(.9, 1.3) }); puff(V3(p.x, p.y + 1, p.z), 5, 0xffffff);
-  bus.emit('pedHit');
+  p.rag = { rig, rd: ragdoll(rig, vel, 6), t: 0, dead: !!o.dead, lie: 0 };
+  if (o.dead) { rig.p.eyes.scale.y = .15; rig.p.mouthO.visible = true; rig.p.mouth.visible = false; }
+  if (!o.quiet) { sfx('bonk', { pos: V3(p.x, p.y + 1, p.z), p: rand(.9, 1.3) }); puff(V3(p.x, p.y + 1, p.z), 5, 0xffffff); bus.emit('pedHit'); }
+}
+// someone who was hurt or killed is cleared away and a different person walks in somewhere out of sight
+function endPedRag(p) {
+  const q = ragdollPos(p.rag.rd); puff(V3(q.x, q.y + .3, q.z), 4, 0xffffff);
+  ragdollEnd(p.rag.rd); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
+  respawnPed(p);
+}
+function respawnPed(p) {
+  const look = { o: pick(COSMETICS.filter(c => c.t === 'outfit')).id, h: Math.random() < .4 ? 'h_cap' : 'h_none', a: 'a_none', sk: randi(0, SKINS.length - 1) };
+  p.look = look; const o = COS[look.o], cam = G.camera.position;
+  for (let k = 0; k < 10; k++) {
+    if (p.zone) { p.x = rand(p.zone[0], p.zone[1]); p.z = rand(p.zone[2], p.zone[3]); }
+    else { const c = randomCorner(); p.x = c[0]; p.z = c[1]; p.corner = c; }
+    if (Math.hypot(p.x - cam.x, p.z - cam.z) > 45) break;
+  }
+  p.y = groundAt(p.x, p.z, 30); p.wait = 0; p.flee = 0; p.dodge = 0; p.sp = 0; pedTarget(p);
+  LIFE.pb.setColorAt(p.i, tmpC.set(o.c1)); LIFE.ph.setColorAt(p.i, tmpC.set(SKINS[look.sk])); LIFE.phat.setColorAt(p.i, tmpC.set(pick(['#ff8a1f', '#3aa0ff', '#ff6fae', '#22c3b4'])));
+  LIFE.pl.setColorAt(p.i * 2, tmpC.set(o.c2)); LIFE.pl.setColorAt(p.i * 2 + 1, tmpC.set(o.c2));
 }
 const _pm = new T.Matrix4();
 function updatePeds(dt) {
@@ -166,10 +204,9 @@ function updatePeds(dt) {
   for (let i = 0; i < n; i++) {
     const p = LIFE.peds[i];
     if (p.rag) {
-      p.rag.t += dt; ragdollSync(p.rag.rd);
-      if (p.rag.t > 3.2 && ragdollSpeed(p.rag.rd) < 1.2 || p.rag.t > 7) {
-        const q = ragdollPos(p.rag.rd); p.x = q.x; p.z = q.z; p.y = groundAt(p.x, p.z, q.y + 1); ragdollEnd(p.rag.rd); freeRig(p.rag.rig); p.rag = null; puff(V3(p.x, p.y + .5, p.z), 4, 0xffffff);
-      }
+      const r = p.rag; r.t += dt; ragdollSync(r.rd);
+      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if (r.dead && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
+      if (r.lie && r.t - r.lie > (r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
     if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
@@ -179,6 +216,8 @@ function updatePeds(dt) {
     if (p.wait > 0) { p.wait -= dt; p.sp = damp(p.sp, 0, 6, dt); if (near < 6) p.yaw = dampAng(p.yaw, Math.atan2(pl.pos.x - p.x, pl.pos.z - p.z), 4, dt); }
     else if (d < .8) { p.wait = rand(.5, 4); pedTarget(p); if (near < 9 && Math.random() < .5) p.wave = 1.6; }
     else { p.yaw = dampAng(p.yaw, Math.atan2(dx, dz), 6, dt); p.sp = damp(p.sp, wind ? 3 : 1.6, 3, dt); }
+    // panicking after gunfire: run away from the player
+    if (p.flee > 0 && pl) { p.flee -= dt; p.wait = 0; p.yaw = dampAng(p.yaw, Math.atan2(p.x - pl.pos.x, p.z - pl.pos.z), 8, dt); p.sp = damp(p.sp, 4.6, 4, dt); if (p.flee <= 0) pedTarget(p); }
     if (wind) { p.x += U.windDir.value.x * dt * 1.2; p.z += U.windDir.value.y * dt * 1.2; }
     p.x += Math.sin(p.yaw) * p.sp * dt; p.z += Math.cos(p.yaw) * p.sp * dt;
     // vehicles: get out of the way or get bonked
@@ -217,7 +256,19 @@ function initAnimals() {
   for (let i = 0; i < 12; i++) {
     const zone = i % 3 === 0 ? [-52, 112, 78, 212] : i % 3 === 1 ? [-235, -70, -30, 140] : [130, 200, 80, 210];
     const d = { x: rand(zone[0], zone[1]), z: rand(zone[2], zone[3]), y: 0, yaw: 0, sp: 0, zone, tx: 0, tz: 0, t: 0, hop: rand(0, 6), barkT: 0 };
-    d.tx = d.x; d.tz = d.z; LIFE.dogs.push(d); LIFE.dogMesh.setColorAt(i, tmpC.set(dc[i % dc.length]));
+    d.tx = d.x; d.tz = d.z; d.mi = i; LIFE.dogs.push(d); LIFE.dogMesh.setColorAt(i, tmpC.set(dc[i % dc.length]));
+  }
+  // cats: smaller, pointy ears, tail up, and they run away from you
+  const catG = mergeParts([[capsuleGeo(.16, .38, 8), mtx(0, .34, 0, 0, 1, 1, 1, Math.PI / 2), 0xffffff], [sphereGeo(10), mtx(0, .55, .34, 0, .17, .16, .16), 0xffffff],
+    [coneGeo(4), mtx(.09, .71, .34, 0, .06, .12, .05), 0xffffff], [coneGeo(4), mtx(-.09, .71, .34, 0, .06, .12, .05), 0xffffff], [sphereGeo(6), mtx(0, .52, .5, 0, .03, .025, .02), 0xff8fa3],
+    [cylGeo(6), mtx(0, .55, -.38, 0, .035, .5, .035, -.35), 0xffffff], ...[[.09, .2], [-.09, .2], [.09, -.2], [-.09, -.2]].map(([x, z]) => [cylGeo(6), mtx(x, .12, z, 0, .045, .25, .045), 0xffffff]),
+    [sphereGeo(6), mtx(.06, .59, .49, 0, .035, .04, .02), 0x2f6b2f], [sphereGeo(6), mtx(-.06, .59, .49, 0, .035, .04, .02), 0x2f6b2f]]);
+  LIFE.catMesh = new T.InstancedMesh(catG, M({ vc: true }), 8); LIFE.catMesh.castShadow = true; LIFE.catMesh.frustumCulled = false; G.scene.add(LIFE.catMesh);
+  const cc = [0xe08a3c, 0x8d8d96, 0x2b2b30, 0xf4efe6, 0xc9a27a, 0x5c4a3d];
+  for (let i = 0; i < 8; i++) {
+    const zone = i % 2 ? [-52, 112, 78, 212] : [-235, -70, -30, 140];
+    const d = { cat: true, mi: i, x: rand(zone[0], zone[1]), z: rand(zone[2], zone[3]), y: 0, yaw: 0, sp: 0, zone, tx: 0, tz: 0, t: 0, hop: rand(0, 6), barkT: 0 };
+    d.tx = d.x; d.tz = d.z; LIFE.dogs.push(d); LIFE.catMesh.setColorAt(i, tmpC.set(cc[i % cc.length]));
   }
   const birdG = mergeParts([[sphereGeo(8), mtx(0, 0, 0, 0, .18, .16, .28), 0xffffff], [sphereGeo(8), mtx(0, .12, .2, 0, .12, .12, .12), 0xffffff], [coneGeo(6), mtx(0, .1, .36, 0, .04, .1, .04, Math.PI / 2), 0xffb030], [BX, mtx(0, .02, 0, 0, .8, .03, .18), 0xdddddd]]);
   LIFE.birdMesh = new T.InstancedMesh(birdG, M({ vc: true }), 24); LIFE.birdMesh.frustumCulled = false; G.scene.add(LIFE.birdMesh);
@@ -228,22 +279,38 @@ function initAnimals() {
   }
 }
 function updateAnimals(dt) {
-  const n = Math.min(12, Math.ceil(G.quality.animals / 2)), pl = G.player;
-  for (let i = 0; i < 12; i++) {
-    const d = LIFE.dogs[i];
-    if (i >= n) { LIFE.dogMesh.setMatrixAt(i, _pm.makeScale(0, 0, 0)); continue; }
+  const n = Math.min(12, Math.ceil(G.quality.animals / 2)), nc = Math.min(8, Math.ceil(G.quality.animals / 3)), pl = G.player;
+  for (const d of LIFE.dogs) {
+    const mesh = d.cat ? LIFE.catMesh : LIFE.dogMesh, i = d.mi;
+    if (i >= (d.cat ? nc : n)) { mesh.setMatrixAt(i, _pm.makeScale(0, 0, 0)); continue; }
     d.t -= dt;
+    if (d.fly) {
+      const f = d.fly; f.t += dt; f.vy -= 22 * dt; d.x += f.vx * dt; d.z += f.vz * dt; d.y += f.vy * dt; f.rot += f.spin * dt;
+      const gy = groundAt(d.x, d.z, d.y + 1); if (d.y <= gy && f.vy < 0) { d.y = gy; f.vy *= -.3; f.vx *= .5; f.vz *= .5; if (f.t > .8) { d.fly = null; if (d.dead && typeof bloodPool === 'function') bloodPool(d.x, d.z, d.cat ? .45 : .6); } }
+      dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(f.rot, d.yaw, f.rot * .5); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); continue;
+    }
+    if (d.dead) {
+      // lies on its side, then a new one wanders in somewhere else
+      d.dead += dt;
+      if (d.dead > 12) { animalRespawn(d); continue; }
+      dummy.position.set(d.x, d.y + (d.cat ? .16 : .28), d.z); dummy.rotation.set(0, d.yaw, Math.PI / 2, 'YXZ'); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); continue;
+    }
+    { const v = pl && pl.vehicle; if (v && v.speed > 6 && Math.abs(v.pos.y - d.y) < 2.5) { const ox = d.x - v.pos.x, oz = d.z - v.pos.z, dd = Math.hypot(ox, oz); if (dd < v.def.w / 2 + .9) { d.fly = { t: 0, vx: v.vel.x * .7 + ox / (dd || 1) * 3, vz: v.vel.z * .7 + oz / (dd || 1) * 3, vy: 5 + v.speed * .2, rot: 0, spin: rand(-9, 9) }; sfx('squeak', { pos: V3(d.x, 1, d.z) }); puff(V3(d.x, d.y + .6, d.z), 5, 0xffffff); bus.emit('animalHit'); } } }
     const pd = pl ? Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) : 99;
-    if (pd < 14 && pd > 2.2 && !pl.vehicle) { d.tx = pl.pos.x; d.tz = pl.pos.z; if ((d.barkT -= dt) < 0) { d.barkT = rand(1.5, 4); sfx('pop', { pos: V3(d.x, 1, d.z), v: .4 }); } }
+    if (d.cat) {
+      if (pd < 6 && !pl.vehicle) { const k = 6 / (pd || 1); d.tx = d.x + (d.x - pl.pos.x) * k; d.tz = d.z + (d.z - pl.pos.z) * k; d.t = rand(1, 2); if ((d.barkT -= dt) < 0) { d.barkT = rand(2, 5); sfx('squeak', { pos: V3(d.x, 1, d.z), p: 1.6, v: .35 }); } }
+      else if (d.t < 0) { d.t = rand(3, 8); d.tx = rand(d.zone[0], d.zone[1]); d.tz = rand(d.zone[2], d.zone[3]); }
+    } else if (pd < 14 && pd > 2.2 && !pl.vehicle) { d.tx = pl.pos.x; d.tz = pl.pos.z; if ((d.barkT -= dt) < 0) { d.barkT = rand(1.5, 4); sfx('pop', { pos: V3(d.x, 1, d.z), v: .4 }); } }
     else if (d.t < 0) { d.t = rand(2, 6); d.tx = rand(d.zone[0], d.zone[1]); d.tz = rand(d.zone[2], d.zone[3]); }
     const dx = d.tx - d.x, dz = d.tz - d.z, dd = Math.hypot(dx, dz);
-    d.sp = damp(d.sp, dd > 1.5 ? (pd < 14 ? 6 : 2.5) : 0, 3, dt);
+    d.sp = damp(d.sp, dd > 1.5 ? (d.cat ? (pd < 6 ? 5 : 1.6) : pd < 14 ? 6 : 2.5) : 0, 3, dt);
     if (dd > .5) d.yaw = dampAng(d.yaw, Math.atan2(dx, dz), 6, dt);
     d.x += Math.sin(d.yaw) * d.sp * dt; d.z += Math.cos(d.yaw) * d.sp * dt;
     d.y = groundAt(d.x, d.z, d.y + 1); d.hop += dt * (4 + d.sp * 2);
     dummy.position.set(d.x, d.y + Math.abs(Math.sin(d.hop)) * .12 * clamp(d.sp, 0, 1), d.z); dummy.rotation.set(0, d.yaw, Math.sin(d.hop * 2) * .05); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-    LIFE.dogMesh.setMatrixAt(i, dummy.matrix);
+    mesh.setMatrixAt(i, dummy.matrix);
   }
+  LIFE.catMesh.instanceMatrix.needsUpdate = true;
   LIFE.dogMesh.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < LIFE.birds.length; i++) {
     const b = LIFE.birds[i];
@@ -260,6 +327,15 @@ function updateAnimals(dt) {
     dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, flap); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); LIFE.birdMesh.setMatrixAt(i, dummy.matrix);
   }
   LIFE.birdMesh.instanceMatrix.needsUpdate = true;
+}
+
+// a dead dog or cat is replaced by a new one somewhere you can't see
+function animalRespawn(d) {
+  const cp = G.camera.position;
+  for (let k = 0; k < 12; k++) { d.x = rand(d.zone[0], d.zone[1]); d.z = rand(d.zone[2], d.zone[3]); if (Math.hypot(d.x - cp.x, d.z - cp.z) > 45) break; }
+  d.y = groundAt(d.x, d.z, 60); d.tx = d.x; d.tz = d.z; d.dead = 0; d.fly = null; d.sp = 0; d.t = 0;
+  const cols = d.cat ? [0xe08a3c, 0x8d8d96, 0x2b2b30, 0xf4efe6, 0xc9a27a, 0x5c4a3d] : [0xc98b56, 0xf3e2c0, 0x5a3b2e, 0xffffff, 0x2b2d42, 0xe0a050], mesh = d.cat ? LIFE.catMesh : LIFE.dogMesh;
+  mesh.setColorAt(d.mi, tmpC.set(pick(cols))); mesh.instanceColor.needsUpdate = true;
 }
 
 // ---------- animated landmarks ----------
