@@ -18,5 +18,15 @@
   "sim": 0.861,
   "pesq": 4.22,
   "heard": "and the library is locked"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.06,
+  "sim": 0.913,
+  "pesq": 3.93,
+  "heard": "every morning the librarian finds the computer still warm"
  }
 }
