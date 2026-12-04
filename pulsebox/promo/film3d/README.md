@@ -45,6 +45,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE SCORE NOBODY COULD BEAT** | `out/pulsebox-high-score.mp4` | `out/high-score-9x16.png`, `out/high-score-16x9.png` |
 | **THE THIRTEENTH CAMPER** | `out/pulsebox-thirteenth.mp4` | `out/thirteenth-9x16.png`, `out/thirteenth-16x9.png` |
 | **3:07** | `out/pulsebox-three-oh-seven.mp4` | `out/three-oh-seven-9x16.png`, `out/three-oh-seven-16x9.png` |
+| **OPERATION DRAWER** | `out/pulsebox-the-drawer.mp4` | `out/the-drawer-9x16.png`, `out/the-drawer-16x9.png` |
 | **THE PIE THIEF** | `out/pulsebox-pie-thief.mp4` | `out/pie-thief-9x16.png`, `out/pie-thief-16x9.png` |
 | **ONE BARK** | `out/pulsebox-one-bark.mp4` | `out/one-bark-9x16.png`, `out/one-bark-16x9.png` |
 
@@ -281,6 +282,13 @@ small dark room (per-line settings in a line's `spooky` field; the untouched tak
   Kokoro-made reference (`voices/refs/narrator-onyx.wav`, chosen by pitch range and SQUIM quality), voiced with
   `"lively": true` (takes with more pitch movement win) and `"maxStretch": 1.06` so lines keep their natural pace.
   Assets: `python3 tools/fetch_assets.py high-score`.
+- **OPERATION DRAWER** (2D people in 3D sets, a classroom heist comedy): whatever goes in Miss Park's drawer never comes
+  out, and when Ben's phone goes in, he puts a crew together: Ivy the brains, Max the distraction (cries on command),
+  Lily who fits anywhere, and Theo, never caught because he's never done anything. Recess gives them four minutes. The
+  code is Miss Park's birthday; inside is thirty years of confiscated stuff, down to an old game tagged "Taken from
+  Jenny Park, grade 5". Then Miss Park walks in with her coffee: "Took you long enough." She'd been waiting thirty years
+  for someone to crack it. She gives everything back, plugs in the old game, they all play, and then: detention. New:
+  the classroom set with the combination drawer, crew name cards and the heist timer.
 - **THE PIE THIEF** (2D people in 3D sets, a cozy mystery with a heart): every night one slice of pie vanishes from
   Gus's locked diner, and the door never opens. His granddaughter Rosie rules out the sheriff and the mayor, then sets a
   trap: flour on the floor, a bell on the door, a stake-out in a booth. At three in the morning the bell never rings, but
