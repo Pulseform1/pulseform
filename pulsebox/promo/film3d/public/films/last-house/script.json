@@ -1,0 +1,274 @@
+{
+ "title": "THE LAST HOUSE",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Nobody trick-or-treats at the last house on Main Street.",
+   "shot": "hook",
+   "cap": "*Nobody* trick-or-treats at the *last house* on Main Street.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Because nobody has lived there for forty years.",
+   "shot": "hook2",
+   "cap": "Because *nobody* has lived there for *forty years.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "But this Halloween, its porch light turned on.",
+   "shot": "light",
+   "cap": "But this *Halloween,* its porch light *turned on.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Every kid in town dared Mia to knock.",
+   "shot": "dare",
+   "cap": "Every kid in town *dared Mia* to knock.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "So she walked up the steps. Every single one creaked.",
+   "shot": "steps",
+   "cap": "So she walked up the *steps.* Every single one *creaked.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Before she could knock, the door opened.",
+   "shot": "door",
+   "cap": "Before she could *knock,* the door *opened.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "An old man in a sweater was holding a bowl of candy.",
+   "shot": "oldman",
+   "cap": "An *old man* in a sweater was holding a bowl of *candy.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "He said, you're the first one in a very long time.",
+   "shot": "first",
+   "cap": "He said, you're the *first one* in a very *long time.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "He gave her the biggest candy bar she'd ever seen.",
+   "shot": "bar",
+   "cap": "He gave her the *biggest* candy bar she'd ever seen.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Then he asked, is the old candy shop still open?",
+   "shot": "shop",
+   "cap": "Then he asked, is the old *candy shop* still open?",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Mia said it closed before she was born.",
+   "shot": "closed",
+   "cap": "Mia said it *closed* before she was born.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "He just smiled, and said, happy Halloween.",
+   "shot": "smile",
+   "cap": "He just *smiled,* and said, *happy Halloween.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "And the door closed.",
+   "shot": "shut",
+   "cap": "And the door *closed.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Mia ran back to her friends. But they were staring at her.",
+   "shot": "back",
+   "cap": "Mia ran back to her friends. But they were *staring* at her.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "They said, who were you talking to?",
+   "shot": "who",
+   "cap": "They said, *who were you talking to?*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Mia turned around. The porch light was off.",
+   "shot": "dark",
+   "cap": "Mia turned around. The porch light was *off.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "And the door was boarded shut. Like it had been for forty years.",
+   "shot": "boards",
+   "cap": "And the door was *boarded shut.* Like it had been for *forty years.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Then she looked at her candy bar.",
+   "shot": "wrapper",
+   "cap": "Then she looked at her *candy bar.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "The wrapper said, best before, October nineteen eighty-four.",
+   "shot": "date",
+   "cap": "The wrapper said, *best before, October 1984.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Mia never told anybody what she saw.",
+   "shot": "year",
+   "cap": "Mia never told *anybody* what she saw.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "But the next Halloween, she came back. With every kid in town.",
+   "shot": "next",
+   "cap": "But the next Halloween, she came *back.* With *every kid in town.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "And the porch light was on again.",
+   "shot": "again",
+   "cap": "And the porch light was *on again.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Would you have knocked? Comment below.",
+   "shot": "ask",
+   "cap": "Would *you* have knocked? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}

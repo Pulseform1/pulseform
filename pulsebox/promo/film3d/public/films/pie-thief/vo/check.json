@@ -1,0 +1,92 @@
+{
+ "n90": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.36,
+  "sim": 0.907,
+  "pesq": 3.64,
+  "heard": "want more gaims like this pulse box has tons of free games"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.74,
+  "sim": 0.907,
+  "pesq": 3.98,
+  "heard": "free at box dot pulse form dot org play it on a computer"
+ },
+ "h1": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.64,
+  "sim": 0.915,
+  "pesq": 3.81,
+  "heard": "every night one slice of pie disappears from a lock diner"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.8,
+  "sim": 0.898,
+  "pesq": 4.14,
+  "heard": "and the door is never opened"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 4.07,
+  "sim": 0.91,
+  "pesq": 3.93,
+  "heard": "gus counts the slices every night before he locks up eight"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.26,
+  "sim": 0.882,
+  "pesq": 3.45,
+  "heard": "and every morning there are seven"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.21,
+  "sim": 0.862,
+  "pesq": 3.82,
+  "heard": "so his granddaughter rose took the case"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 4.35,
+  "sim": 0.902,
+  "pesq": 3.35,
+  "heard": "was it the sheriff hed been out of town all week"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.963,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.51,
+  "sim": 0.849,
+  "pesq": 4.06,
+  "heard": "the mayor hes allurgic to apples"
+ }
+}

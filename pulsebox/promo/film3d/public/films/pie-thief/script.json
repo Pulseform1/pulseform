@@ -1,0 +1,321 @@
+{
+ "title": "THE PIE THIEF",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Every night, one slice of pie disappears from a locked diner.",
+   "shot": "hook",
+   "cap": "Every night, one slice of *pie* disappears from a *locked* diner.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.264
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And the door is never opened.",
+   "shot": "hook2",
+   "cap": "And the door is *never opened.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.845
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Gus counts the slices every night before he locks up. Eight.",
+   "shot": "count",
+   "cap": "*Gus* counts the slices every night before he locks up. *Eight.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.014
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "And every morning, there are seven.",
+   "shot": "morning",
+   "cap": "And every morning, there are *seven.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.212
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "So his granddaughter Rosie took the case.",
+   "shot": "rosie",
+   "cap": "So his granddaughter *Rosie* took the case.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.499
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Was it the sheriff? He'd been out of town all week.",
+   "shot": "sheriff",
+   "cap": "Was it the *sheriff?* He'd been out of town all week.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.884
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "The mayor? He's allergic to apples.",
+   "shot": "mayor",
+   "cap": "The *mayor?* He's *allergic* to apples.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.327
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "So Rosie set a trap.",
+   "shot": "trap",
+   "cap": "So Rosie set a *trap.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Flour on the floor. A bell on the door.",
+   "shot": "flour",
+   "cap": "*Flour* on the floor. A *bell* on the door.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "And she hid in a booth, all night long.",
+   "shot": "hide",
+   "cap": "And she *hid* in a booth, all night long.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "At three in the morning, the bell never rang.",
+   "shot": "three",
+   "cap": "At *three* in the morning, the bell *never rang.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "But the pie was gone.",
+   "shot": "gone",
+   "cap": "But the pie was *gone.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "There were footprints in the flour. Tiny ones.",
+   "shot": "prints",
+   "cap": "There were *footprints* in the flour. *Tiny* ones.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "They didn't go to the door. They went to the window.",
+   "shot": "window",
+   "cap": "They didn't go to the door. They went to the *window.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Outside, in the rain, a little boy was eating pie with his hands.",
+   "shot": "boy",
+   "cap": "Outside, in the *rain,* a little *boy* was eating pie with his hands.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "He was soaking wet. Like he hadn't eaten in days.",
+   "shot": "soaked",
+   "cap": "He was *soaking wet.* Like he hadn't eaten in *days.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Rosie turned around to go wake up Gus.",
+   "shot": "turn",
+   "cap": "Rosie turned around to go wake up *Gus.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "But Gus was already there. Standing right behind her.",
+   "shot": "gusthere",
+   "cap": "But Gus was *already there.* Standing right *behind* her.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "He'd known the whole time.",
+   "shot": "knew",
+   "cap": "He'd *known* the whole time.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "He said, who do you think leaves that window open?",
+   "shot": "who",
+   "cap": "He said, who do you think *leaves that window open?*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Gus wasn't losing a slice every night. He was leaving one.",
+   "shot": "leaving",
+   "cap": "Gus wasn't *losing* a slice every night. He was *leaving* one.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Then Rosie had an even better idea.",
+   "shot": "idea",
+   "cap": "Then Rosie had an even *better* idea.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "The next night, the window was closed. But the door was open.",
+   "shot": "sign",
+   "cap": "The next night, the window was *closed.* But the door was *open.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "And there was a sign on the counter. The pie thief eats free.",
+   "shot": "eatsfree",
+   "cap": "And there was a sign on the counter. *The pie thief eats free.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s23",
+   "who": "N",
+   "text": "Now he sits on the stool by the window, every single night.",
+   "shot": "stool",
+   "cap": "Now he sits on the stool by the *window,* every single night.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s24",
+   "who": "N",
+   "text": "And there are still eight slices. Gus just bakes two pies.",
+   "shot": "eight",
+   "cap": "And there are still *eight* slices. Gus just bakes *two pies.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Would you have caught the pie thief? Comment below.",
+   "shot": "ask",
+   "cap": "Would *you* have caught the pie thief? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}

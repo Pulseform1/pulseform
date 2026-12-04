@@ -1,0 +1,316 @@
+{
+ "title": "OPERATION DRAWER",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Miss Park has a drawer. Whatever goes in, never comes out.",
+   "shot": "hook",
+   "cap": "Miss Park has a *drawer.* Whatever goes in, *never* comes out.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Today, five kids are going to break into it.",
+   "shot": "hook2",
+   "cap": "Today, *five kids* are going to *break into it.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "On Monday, Ben's phone went in the drawer.",
+   "shot": "phone",
+   "cap": "On Monday, *Ben's phone* went in the drawer.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Click.",
+   "shot": "lock",
+   "cap": "*CLICK.*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.8,
+   "silent": true
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "So Ben put together a crew.",
+   "shot": "crew",
+   "cap": "So Ben put together a *crew.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Ivy. The brains.",
+   "shot": "ivy",
+   "cap": "*Ivy.* The *brains.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Max. The distraction. He can cry on command.",
+   "shot": "max",
+   "cap": "*Max.* The *distraction.* He can cry on *command.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Lily. Small enough to fit anywhere.",
+   "shot": "lily",
+   "cap": "*Lily.* Small enough to fit *anywhere.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "And Theo. He's never been caught. Mostly because he's never done anything.",
+   "shot": "theo",
+   "cap": "And *Theo.* He's never been caught. Mostly because he's never done *anything.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "The plan. Every day at recess, Miss Park goes to get coffee.",
+   "shot": "plan",
+   "cap": "The *plan.* Every day at recess, Miss Park goes to get *coffee.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "That gives them four minutes.",
+   "shot": "four",
+   "cap": "That gives them *four minutes.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Recess. Miss Park leaves. Go.",
+   "shot": "go",
+   "cap": "*Recess.* Miss Park *leaves.* *Go.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Max starts crying in the hallway.",
+   "shot": "maxcry",
+   "cap": "Max starts *crying* in the hallway.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Theo watches the door.",
+   "shot": "theodoor",
+   "cap": "Theo watches the *door.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Lily crawls under every desk in the room.",
+   "shot": "lilycrawl",
+   "cap": "Lily *crawls* under every desk in the room.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "And Ivy cracks the lock. The code is Miss Park's birthday. It's always the birthday.",
+   "shot": "code",
+   "cap": "And Ivy cracks the *lock.* The code is Miss Park's *birthday.* It's *always* the birthday.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "The drawer opens.",
+   "shot": "open",
+   "cap": "The drawer *opens.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Inside is every phone, every toy, every note, from the last thirty years.",
+   "shot": "inside",
+   "cap": "Inside is every phone, every toy, every note, from the last *thirty years.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "A yo-yo from nineteen ninety-four. A note that says, Mister Davis is bald.",
+   "shot": "yoyo",
+   "cap": "A *yo-yo* from *1994.* A note that says, *Mister Davis is bald.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "And at the very bottom, an old game with a tag on it. Taken from Jenny Park, grade five.",
+   "shot": "bottom",
+   "cap": "And at the very bottom, an old *game* with a tag on it. Taken from *Jenny Park, grade five.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Then the door opens.",
+   "shot": "door",
+   "cap": "Then the door *opens.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Miss Park. Holding her coffee. Looking at all five of them.",
+   "shot": "caught",
+   "cap": "*Miss Park.* Holding her coffee. Looking at all *five* of them.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "And she says, took you long enough.",
+   "shot": "took",
+   "cap": "And she says, *took you long enough.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "She's been waiting thirty years for someone to crack it. Because she never could.",
+   "shot": "thirty",
+   "cap": "She's been waiting *thirty years* for someone to crack it. Because *she never could.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s23",
+   "who": "N",
+   "text": "She gave everything back. Then she plugged in the old game, and they all played.",
+   "shot": "play",
+   "cap": "She gave *everything* back. Then she plugged in the old *game,* and they *all played.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s24",
+   "who": "N",
+   "text": "Then she gave all five of them detention.",
+   "shot": "detention",
+   "cap": "Then she gave all five of them *detention.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Which one would you be in the crew? Comment below.",
+   "shot": "ask",
+   "cap": "Which one would *you* be in the crew? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}
