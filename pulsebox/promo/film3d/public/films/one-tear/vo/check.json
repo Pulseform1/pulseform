@@ -1,0 +1,122 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.41,
+  "sim": 0.912,
+  "pesq": 4.07,
+  "heard": "in dry creek it only rains when one man cries"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 4.43,
+  "sim": 0.873,
+  "pesq": 3.9,
+  "heard": "and he hasnt cried in three years"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.65,
+  "sim": 0.903,
+  "pesq": 3.99,
+  "heard": "the wells dried up the corn died even the river turned to dust"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.55,
+  "sim": 0.904,
+  "pesq": 4.0,
+  "heard": "that man is walt he hasnt cried since his wife june passed away"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 4.6,
+  "sim": 0.917,
+  "pesq": 3.92,
+  "heard": "so the whole town tried to make him cry the baker chopped a hundred onions right in front of him"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 2.92,
+  "sim": 0.826,
+  "pesq": 4.13,
+  "heard": "the baker cried walt didnt"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.67,
+  "sim": 0.894,
+  "pesq": 4.06,
+  "heard": "the fiddler played the saddest song ever written"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.78,
+  "sim": 0.884,
+  "pesq": 4.07,
+  "heard": "half the town cried walt fell asleep"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 4.09,
+  "sim": 0.888,
+  "pesq": 3.79,
+  "heard": "they even held a funeral for the sheriffs goldfish"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 2.28,
+  "sim": 0.892,
+  "pesq": 3.91,
+  "heard": "everybody sobbed walt brought snacks"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.21,
+  "rate": 4.22,
+  "sim": 0.904,
+  "pesq": 3.98,
+  "heard": "wald just smiled and said sorry folks i dont think i can cry any more"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 4.18,
+  "sim": 0.88,
+  "pesq": 3.66,
+  "heard": "then a little girl named pip knocked on his door"
+ }
+}

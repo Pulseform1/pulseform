@@ -46,7 +46,8 @@ async function boot() {
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
-  const composer = new EffectComposer(renderer); composer.setSize(W, H);
+  // a film can ask for multisampling (script.json "msaa": 4): smooth edges on cut-out characters (alpha to coverage)
+  const composer = new EffectComposer(renderer, script.msaa ? new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: script.msaa }) : undefined); composer.setSize(W, H);
   const rp = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()); composer.addPass(rp);
   // opt-in film passes (a set's `post` or a shot's `post`; films that ask for nothing render exactly as before):
   //   ao: {intensity, radius}      ambient occlusion: contact shadows where things meet
@@ -63,7 +64,18 @@ async function boot() {
   gtao.overrideVisibility = function () { hideFx(this.scene, this._visibilityCache); }; gtao.restoreVisibility = function () { showFx(this.scene, this._visibilityCache); };
   const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.8, 0.5, 0.6); composer.addPass(bloom);
   const bokeh = new BokehPass(new THREE.Scene(), new THREE.PerspectiveCamera(), { focus: 5, aperture: 0.002, maxblur: 0.008 }); bokeh.enabled = false; composer.addPass(bokeh);
-  { const render = bokeh.render.bind(bokeh), cache = new Map(); bokeh.render = (...a) => { hideFx(bokeh.scene, cache); try { render(...a); } finally { showFx(bokeh.scene, cache); } }; }
+  { const render = bokeh.render.bind(bokeh), cache = new Map();
+    // cut-out things (flat characters, grass cards) carry their own depth material (userData.cutDepth: alpha-tested), so
+    // the depth of field sees their outline and not the whole card: after the depth render, draw just them again
+    const cutPass = (renderer, scene, camera) => { const cuts = [], vis = new Map(); scene.traverse((o) => { if (o.userData.cutDepth) cuts.push(o); });
+      if (!cuts.length) return; const on = new Set(); cuts.forEach((o) => { for (let p = o; p; p = p.parent) on.add(p); });
+      scene.traverse((o) => { vis.set(o, o.visible); if (!on.has(o) && !(o.parent && o.parent.userData.cutDepth)) o.visible = false; });
+      cuts.forEach((o) => { o.userData._m = o.material; o.material = o.userData.cutDepth; });
+      const ov = scene.overrideMaterial, bg = scene.background; scene.overrideMaterial = null; scene.background = null; renderer.render(scene, camera); scene.overrideMaterial = ov; scene.background = bg;
+      cuts.forEach((o) => { o.material = o.userData._m; }); scene.traverse((o) => { if (vis.has(o)) o.visible = vis.get(o); }); };
+    bokeh.render = (rr, ...a) => { hideFx(bokeh.scene, cache); const r0 = rr.render; let first = true;
+      rr.render = function (sc, cam) { r0.call(this, sc, cam); if (first && sc === bokeh.scene) { first = false; rr.render = r0; showFx(bokeh.scene, cache); cutPass(rr, sc, cam); hideFx(bokeh.scene, cache); } };
+      try { render(rr, ...a); } finally { rr.render = r0; showFx(bokeh.scene, cache); } }; }
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 }, grain: { value: 0 }, ca: { value: 0 }, warm: { value: 0 }, cctv: { value: 0 }, ir: { value: 0 }, water: { value: 0 },
