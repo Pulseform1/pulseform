@@ -175,6 +175,7 @@ async function loop(browser) {
   check(await p.evaluate(() => DD.hitCar(4)) === 'driving' && await p.evaluate(() => { const r = []; for (let k = 0; k < 8; k++) r.push(DD.hitCar(6)); return r.every(x => x === 'swerve'); }), 'a car shot 5 or 6 times swerves off to crash');
   check(await p.evaluate(() => DD.killAnimal(false) && DD.killAnimal(true)), 'shooting a dog or a cat kills it');
   check(await p.evaluate(() => DD.hitCop(9)), 'shooting a police car makes it crash');
+  { const r = await p.evaluate(() => DD.bumpParked()); check(r.moved > .2 && r.alarm && r.rocking, `bumping a parked car shoves it, rocks it and sets off its alarm (${r.moved} m)`); }
   await p.evaluate(() => { DD.calm(); DD.heat(15); }); { let h = []; for (let k = 0; k < 40 && !h.length; k++) { await p.waitForTimeout(400); h = await p.evaluate(() => DD.helis()); } check(h.length > 0 && h[0].y > 15, 'five stars sends a police helicopter'); }
   await p.evaluate(() => DD.shootHeli()); { let h = []; for (let k = 0; k < 40 && !h.some(q => q.landed); k++) { await p.waitForTimeout(300); h = await p.evaluate(() => DD.helis()); } check(h.some(q => q.landed), 'a shot-down helicopter crashes and blows up'); }
   await p.evaluate(() => DD.calm());

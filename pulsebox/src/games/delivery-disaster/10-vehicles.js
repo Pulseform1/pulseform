@@ -261,16 +261,17 @@ class Vehicle {
     }
     // collisions with buildings: a row of circles along the body
     const n = Math.max(1, Math.round(d.l / d.w)), r = d.w / 2 * .95;
-    let px = 0, pz = 0, hit = 0, nx = 0, nz = 0;
+    let px = 0, pz = 0, hit = 0, nx = 0, nz = 0, parkHit = null;
     for (let i = 0; i < n; i++) {
       const off = n === 1 ? 0 : -d.l / 2 + r + i * (d.l - 2 * r) / (n - 1), cx = this.pos.x + ff.x * off, cz = this.pos.z + ff.z * off;
       const c = collideCircle(cx, cz, r, this.pos.y + d.step - .45, d.h);
-      if (c.hit) { px += c.x - cx; pz += c.z - cz; nx += c.nx; nz += c.nz; hit++; }
+      if (c.hit) { px += c.x - cx; pz += c.z - cz; nx += c.nx; nz += c.nz; hit++; if (c.box && c.box.park) parkHit = c.box.park; }
     }
     if (hit) {
       this.pos.x += px / hit; this.pos.z += pz / hit;
       const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
       const imp = -(this.vel.x * nx + this.vel.z * nz);
+      if (parkHit && this.driver) parkedHit(parkHit, imp, nx, nz);
       if (imp > 0) { this.vel.x += nx * imp * 1.3; this.vel.z += nz * imp * 1.3; this.vel.multiplyScalar(.92); }
       if (imp > 4) this.crash(imp);
       if (thr !== 0 && this.speed < .6) this.stuckT += dt; else this.stuckT = 0;

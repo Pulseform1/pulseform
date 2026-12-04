@@ -41,6 +41,7 @@ function sfx(name, o = {}) {
   const p = o.p || 1;
   switch (name) {
     case 'step': noiseHit(.06, .12 * v, 'bandpass', (o.surf === 'wood' ? 900 : o.surf === 'sand' ? 500 : o.surf === 'grass' ? 1400 : 2200) * rand(.85, 1.15), 300, null, t, 1.2); break;
+    case 'alarm': tone('square', 1250 * p, 980 * p, .3, .1 * v, null, t, .01); tone('sawtooth', 625 * p, 490 * p, .3, .05 * v, null, t, .01); break;
     case 'chop': tone('sine', 85 * p, 45 * p, .07, .32 * v, null, t); noiseHit(.06, .16 * v, 'lowpass', 420 * p, 140, null, t); break;
     case 'jump': tone('sine', 300 * p, 700 * p, .16, .25 * v, null, t); break;
     case 'land': tone('sine', 160, 60, .14, .35 * v, null, t); noiseHit(.08, .12 * v, 'lowpass', 800, 200, null, t); break;

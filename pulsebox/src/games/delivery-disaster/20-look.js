@@ -23,11 +23,11 @@ function decorateTown() {
   const okPark = (x, z) => { const d = districtAt(x, z); return (d === 'homes' || d === 'market' || d === 'downtown') && !inRiver(z) && Math.abs(z - 250) > 12; };
   for (const rz of W.RZ) for (let x = -232; x < 200; x += 13) {
     if (W.RX.some(rx => Math.abs(x - rx) < 15) || r() < .55) continue;
-    for (const s of [-1, 1]) { const z = rz + s * 4.9; if (!okPark(x, z) || r() < .4) continue; LOOK.parked.push({ x, z, y: terrainH(x, z), yaw: s > 0 ? Math.PI / 2 : -Math.PI / 2 }); addBox(x - 2.1, x + 2.1, z - 1, z + 1, terrainH(x, z) - 1, terrainH(x, z) + 1.6, 'car'); }
+    for (const s of [-1, 1]) { const z = rz + s * 4.9; if (!okPark(x, z) || r() < .4) continue; const pc = { x, z, y: terrainH(x, z), yaw: s > 0 ? Math.PI / 2 : -Math.PI / 2 }; LOOK.parked.push(pc); (pc.box = addBox(x - 2.1, x + 2.1, z - 1, z + 1, terrainH(x, z) - 1, terrainH(x, z) + 1.6, 'car')).park = pc; }
   }
   for (const rx of W.RX) for (let z = -250; z < 280; z += 13) {
     if (W.RZ.some(rz => Math.abs(z - rz) < 15) || Math.abs(z + 50) < 22 || r() < .6) continue;
-    for (const s of [-1, 1]) { const x = rx + s * 4.9; if (!okPark(x, z) || r() < .4) continue; LOOK.parked.push({ x, z, y: terrainH(x, z), yaw: s > 0 ? Math.PI : 0 }); addBox(x - 1, x + 1, z - 2.1, z + 2.1, terrainH(x, z) - 1, terrainH(x, z) + 1.6, 'car'); }
+    for (const s of [-1, 1]) { const x = rx + s * 4.9; if (!okPark(x, z) || r() < .4) continue; const pc = { x, z, y: terrainH(x, z), yaw: s > 0 ? Math.PI : 0 }; LOOK.parked.push(pc); (pc.box = addBox(x - 1, x + 1, z - 2.1, z + 2.1, terrainH(x, z) - 1, terrainH(x, z) + 1.6, 'car')).park = pc; }
   }
   // traffic lights: two poles per crossing, one for each direction of travel
   W.RX.forEach((x, ix) => W.RZ.forEach((z, iz) => {
@@ -85,6 +85,7 @@ function initLook() {
     ...[[.82, 1.25], [-.82, 1.25], [.82, -1.25], [-.82, -1.25]].map(([x, z]) => [cylGeo(8), mtx(x, .38, z, 0, .38, .3, .38, 0, Math.PI / 2), 0x2b2d42])]);
   const n = LOOK.parked.length, pm = new T.InstancedMesh(pg, M({ vc: true, rough: .4 }), n);
   LOOK.parked.forEach((c, i) => { tmpM.compose(tmpV.set(c.x, c.y, c.z), tmpQ.setFromAxisAngle(UP, c.yaw), tmpV2.set(1, 1, 1)); pm.setMatrixAt(i, tmpM); pm.setColorAt(i, tmpC.set(CAR_COLS[Math.floor(hash2(c.x, c.z) * CAR_COLS.length)])); });
+  LOOK.parked.forEach((c, i) => { c.i = i; c.col = pm.instanceColor ? new T.Color().fromArray(pm.instanceColor.array, i * 3) : null; });
   pm.castShadow = true; G.scene.add(pm); LOOK.parkedMesh = pm;
   // skid marks
   LOOK.skid = new T.InstancedMesh(new T.PlaneGeometry(.34, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x1d1f2a, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 260);
@@ -94,7 +95,48 @@ function initLook() {
   const ds = new T.Group(); for (let i = 0; i < 3; i++) { const s = new T.Mesh(new T.OctahedronGeometry(.11), new T.MeshBasicMaterial({ color: 0xffd23f })); ds.add(s); } LOOK.dizzy = ds;
 }
 function setEmissive(m, hex) { const r = m && m.userData && m.userData.pair; for (const k of ['lam', 'std', 'toon']) if (r && r[k]) r[k].emissive.setHex(hex); if (r) r.o.emissive = hex; }
+// parked cars: bump one and it rocks on its springs, slides over a little where you hit it, and its alarm goes off
+const PARK_ACT = new Set(), _pq = new T.Quaternion(), _pq2 = new T.Quaternion(), _pax = new T.Vector3();
+function parkedHit(c, imp, nx, nz) {
+  if (imp < 1.2 || (c.hitT || 0) > 0) return;
+  c.hitT = .35;
+  // the normal points from the parked car towards you, so it gets shoved the other way
+  const push = clamp(imp * .09, .12, 1.6);
+  const dx = -nx * push, dz = -nz * push;
+  c.x += dx; c.z += dz; c.yaw += rand(-1, 1) * Math.min(.3, imp * .02);
+  const b = c.box; b.x0 += dx; b.x1 += dx; b.z0 += dz; b.z1 += dz; gridAdd(b, b.x0, b.x1, b.z0, b.z1);
+  c.y = terrainH(c.x, c.z);
+  // tip away from the hit, then spring back
+  c.tax = nz; c.taz = -nx; c.tv = (c.tv || 0) + clamp(imp * .05, .25, 1.4); c.ta = c.ta || 0;
+  if (!c.alarm || c.alarm < 3) { c.alarm = 9; c.beepT = 0; c.beep = 0; addHeat(.5, 'A car alarm went off', V3(c.x, c.y, c.z)); }
+  sfx(imp > 6 ? 'crash' : 'impact', { pos: V3(c.x, c.y + .8, c.z), v: clamp(imp / 10, .3, 1) });
+  puff(V3(c.x - dx * 1.5, c.y + .8, c.z - dz * 1.5), Math.min(6, 1 + imp * .4), 0xffffff, { sp: 2 });
+  PARK_ACT.add(c);
+}
+function parkedStep(dt) {
+  const pm = LOOK.parkedMesh; if (!pm || !PARK_ACT.size) return;
+  let colors = false;
+  for (const c of PARK_ACT) {
+    c.hitT = Math.max(0, (c.hitT || 0) - dt);
+    // spring rock
+    c.tv += (-90 * c.ta - 5 * c.tv) * dt; c.ta += c.tv * dt;
+    // alarm: two-tone whoop and flashing lights
+    if (c.alarm > 0) {
+      c.alarm -= dt;
+      if ((c.beepT -= dt) < 0) { c.beepT = .32; c.beep ^= 1; sfx('alarm', { pos: V3(c.x, c.y + 1, c.z), p: c.beep ? 1.25 : 1 }); }
+      if (c.col) { pm.setColorAt(c.i, c.beep ? tmpC.copy(c.col).lerp(WHITE_C, .55) : c.col); colors = true; }
+      if (c.alarm <= 0 && c.col) { pm.setColorAt(c.i, c.col); colors = true; }
+    }
+    _pax.set(c.tax || 1, 0, c.taz || 0).normalize();
+    _pq.setFromAxisAngle(_pax, c.ta); _pq2.setFromAxisAngle(UP, c.yaw); _pq.multiply(_pq2);
+    tmpM.compose(tmpV.set(c.x, c.y, c.z), _pq, tmpV2.set(1, 1, 1)); pm.setMatrixAt(c.i, tmpM);
+    if (c.alarm <= 0 && Math.abs(c.ta) < .002 && Math.abs(c.tv) < .01 && c.hitT <= 0) PARK_ACT.delete(c);
+  }
+  pm.instanceMatrix.needsUpdate = true; if (colors && pm.instanceColor) pm.instanceColor.needsUpdate = true;
+}
+const WHITE_C = new T.Color(0xfff6c8);
 function updateLook(dt) {
+  parkedStep(dt);
   // time of day
   if (S.set.dn !== 0) G.tod = (G.tod + dt / LOOK.day) % 1; else G.tod = .45;
   const ang = (G.tod - .25) * TAU, el = Math.sin(ang);
