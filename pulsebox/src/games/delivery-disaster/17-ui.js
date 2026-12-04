@@ -25,12 +25,23 @@ function renderScreen() {
 }
 const wrap = (inner, clear) => `<div class="scr ${clear ? 'clear' : ''}">${inner}</div>`;
 const statBar = (label, v) => `<div class="stat"><span>${label}</span><span class="bar"><i style="width:${clamp(v, 0, 1) * 100}%"></i></span></div>`;
+const MM_PARCELS = [0, 1, 2, 3, 4, 5, 6].map(i => `<i style="--x:${[8, 22, 37, 55, 68, 81, 93][i]}%;--d:${[11, 14, 9, 13, 10, 15, 12][i]}s;--w:${[-4, -9, -2, -7, -11, -5, -1][i]}s;--s:${[1, .7, 1.2, .8, 1.1, .6, .9][i]}">${['📦', '📦', '📦', '✉️', '📦', '🎁', '📦'][i]}</i>`).join('');
+function ddLogo() {
+  const jx = [-9, 6, -4, 8, -6, 5, -8, 7], jy = [-7, 5, -10, 4, -6, 9, -4, 6], jr = [-14, 10, -8, 16, -12, 9, -15, 11];
+  const word = (t, cls, tilt) => t.split('').map((c, i) => `<span class="lt ${cls}${i}" style="--jx:${jx[i]}px;--jy:${jy[i]}px;--jr:${jr[i]}deg;--t:${tilt[i]}deg;--dl:${i * .05}s"><span class="g" data-c="${c}">${c}</span></span>`).join('');
+  return `<div class="dlogo" aria-label="Delivery Disaster">
+    <div class="dl-tape"><span>CAUTION ◆ FRAGILE ◆ THIS SIDE UP ◆ CAUTION ◆ FRAGILE ◆ THIS SIDE UP ◆</span></div>
+    <div class="dl-box"><div class="dl-w1">${word('DELIVERY', 'a', [-4, 3, -2, 5, -3, 2, -5, 4])}</div><i class="dl-ptape"></i></div>
+    <div class="dl-w2">${word('DISASTER', 'b', [-6, 0, 4, 0, -3, 0, 7, 0])}<i class="dl-chip c1"></i><i class="dl-chip c2"></i><i class="dl-chip c3"></i></div>
+    <div class="dl-stamp">FRAGILE</div><div class="dl-dust"><i></i><i></i><i></i><i></i></div>
+  </div>`;
+}
 const SCREENS = {
   main() {
     const L = levelOf(S.xp);
-    const logo = t => t.split('').map((c, i) => `<span class="ch" style="animation-delay:${i * .08}s">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
-    return `<div class="mm"><div class="logo"><span class="l1">${logo('DELIVERY')}</span><span class="l2">${logo('DISASTER')}</span></div>
-    <div class="mm-list">
+    return `<div class="mm"><div class="mm-burst"></div><div class="mm-parcels">${MM_PARCELS}</div>
+    <div class="mm-hero">${ddLogo()}<div class="mm-tag">Deliver it. <s>In one piece.</s> Mostly.</div><div class="mm-new"><b>NEW!</b><span>Helicopters<br>Gun bag</span></div></div>
+    <div class="mm-list mm-main">
       <button class="btn big" data-act="go" data-s="play"><span class="ic">${ICONS.play}</span>Play</button>
       <button class="btn" data-act="go" data-s="mp"><span class="ic">${ICONS.mp}</span>Multiplayer</button>
       <button class="btn" data-act="go" data-s="garage"><span class="ic">${ICONS.garage}</span>Garage</button>
