@@ -1,0 +1,102 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 0.99,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.9,
+  "sim": 0.904,
+  "pesq": 4.05,
+  "heard": "every day at three o seven the whole world stops for one minute"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.98,
+  "sim": 0.845,
+  "pesq": 3.38,
+  "heard": "and niko is the only one who can move"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.992,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.6,
+  "sim": 0.906,
+  "pesq": 3.92,
+  "heard": "it started the day his watch cracked its been stuck on three o seven ever since"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.75,
+  "sim": 0.911,
+  "pesq": 4.07,
+  "heard": "birds stuck in the sky rain hanging in the air"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.3,
+  "sim": 0.898,
+  "pesq": 3.66,
+  "heard": "sixty seconds that belonged only to him"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.57,
+  "sim": 0.844,
+  "pesq": 3.73,
+  "heard": "so he tied the bullys shoe laces together"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 4.21,
+  "sim": 0.888,
+  "pesq": 4.05,
+  "heard": "he put the mayors hat on a dog"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.23,
+  "sim": 0.852,
+  "pesq": 3.77,
+  "heard": "and nobody ever noticed"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.989,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 4.56,
+  "sim": 0.912,
+  "pesq": 3.83,
+  "heard": "then one day at three o seven there was a note on his desk"
+ },
+ "s8": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.941,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.53,
+  "sim": 0.847,
+  "pesq": 3.28,
+  "heard": "it said i see you niko"
+ }
+}
