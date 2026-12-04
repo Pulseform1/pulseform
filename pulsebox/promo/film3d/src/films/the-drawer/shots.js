@@ -316,7 +316,7 @@ export async function makeShots(renderer, tl) {
     },
     // 17. the drawer opens (from inside it, looking up at five faces in the gold light)
     open(lt, s) {
-      room({ h: 10, m: 3 }); setLock([0, 6, 1, 2], true); const k = ease(clamp(lt / 1.2)); setDrawer(k); glow.intensity = 2.5 * k;
+      room({ h: 10, m: 3 }); setLock([0, 6, 1, 2], true); const k = ease(clamp(lt / 1.2)); setDrawer(k); glow.intensity = 0.7 * k;
       const D = V(TD.x + 0.35, 0.6, TD.z - 0.47 * k);
       const F = [[ivy, -0.3, -0.55, 0.4], [ben, 0.05, -0.62, 0.55], [max, 0.4, -0.6, 0.45], [lily, -0.05, -0.42, 0.0], [theo, 0.22, -0.95, 0.75]];
       F.forEach(([c, dx, dz, cr], i) => P(c, { pos: V(D.x + dx, 0, D.z + dz), heading: 0, crouch: cr, expr: k > 0.6 ? "amazed" : "surprised", look: [0, -0.7], tint: 0xffe8b8, t: tt + i, lean: 0.15 }));
@@ -325,7 +325,7 @@ export async function makeShots(renderer, tl) {
     },
     // 18. inside: every phone, every toy, every note, from the last thirty years (straight down into it)
     inside(lt, s) {
-      room({ h: 10, m: 3 }); setDrawer(1); glow.intensity = 2.0; setLock([0, 6, 1, 2], true);
+      room({ h: 10, m: 3 }); setDrawer(1); glow.intensity = 1.2; setLock([0, 6, 1, 2], true);
       const k = ease(clamp(lt / s.dur)), D = V(TD.x + 0.35, 0.6, TD.z - 0.47);
       aim(cam, V(D.x + lerp(0.02, -0.02, k), lerp(1.45, 1.1, k), D.z - 0.02), V(D.x, 0.5, D.z + 0.0), 50);
       cam.up.set(0, 0, 1); cam.lookAt(D.x, 0.5, D.z); cam.up.set(0, 1, 0);
