@@ -18,5 +18,15 @@
   "sim": 0.907,
   "pesq": 3.98,
   "heard": "free at box dot pulse form dot org play it on a computer"
+ },
+ "h1": {
+  "note": "clean",
+  "lit": 0.978,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.85,
+  "sim": 0.887,
+  "pesq": 4.22,
+  "heard": "nobody tricker treats at the last house on main street"
  }
 }
