@@ -164,6 +164,12 @@ async function loop(browser) {
   check(await p.evaluate(i => DD.pedRag(i), pi), 'the RPG blows people over');
   await p.evaluate(() => { DD.calm(); DD.heat(2.5); }); check((await p.evaluate(() => DD.police())).stars === 1, 'one bad act is only one star');
   await p.evaluate(() => DD.heat(9)); check((await p.evaluate(() => DD.police())).stars === 4, 'a rampage is four stars, not five');
+  await p.evaluate(() => { DD.calm(); DD.arm('patrol'); }); for (let k = 0; k < 20 && !(await p.evaluate(() => DD.weapons().out)); k++) await p.waitForTimeout(250);
+  await p.mouse.move(480, 270); await p.mouse.down({ button: 'right' }); await p.waitForTimeout(600); { const a = await p.evaluate(() => DD.adsState()); if (process.env.DD_DEBUG) console.log('ADS', JSON.stringify(a), JSON.stringify(await p.evaluate(() => DD.weapons())), JSON.stringify((await st(p)).player), (await st(p)).screen, (await st(p)).paused); check(a.ads > .9 && a.fov < 50, `right click aims a gun (fov ${a.fov.toFixed(0)})`); } await p.mouse.up({ button: 'right' }); await p.waitForTimeout(300);
+  check(await p.evaluate(() => DD.hitCar(4)) === 'driving' && await p.evaluate(() => { const r = []; for (let k = 0; k < 8; k++) r.push(DD.hitCar(6)); return r.every(x => x === 'swerve'); }), 'a car shot 5 or 6 times swerves off to crash');
+  check(await p.evaluate(() => DD.killAnimal(false) && DD.killAnimal(true)), 'shooting a dog or a cat kills it');
+  { const pn = await p.evaluate(() => DD.pin(120, -40)); const gone = await p.evaluate(() => DD.pin(121, -41)); check(pn && pn.beam && !gone, 'a map pin shows a beam and tapping it again removes it'); }
+  check(await p.evaluate(() => { const l = DD.chaosPool(); return !l.includes('ducks') && !l.includes('balls') && l.length > 3; }), 'career has no rubber duck or beach ball rain');
   await p.evaluate(() => { DD.calm(); DD.arm('popper'); }); await p.keyboard.press('KeyQ'); await p.waitForTimeout(200);
   // round 2: trampoline, cannon, throwing, flips and combos
   await p.evaluate(() => { DD.endEvent(); DD.tp(-42, 6); }); await p.waitForTimeout(900);

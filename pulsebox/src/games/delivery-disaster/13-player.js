@@ -310,8 +310,11 @@ function cameraUpdate(dt) {
     if (gunOut()) { tx -= Math.cos(CAM.yaw) * .8; tz += Math.sin(CAM.yaw) * .8; ty += .2; dist = 4.3; }
   }
   dist *= CAM.zoom * (innerWidth < innerHeight ? 1.45 : 1);
+  // right click aim: pull in tight over the shoulder, zoom the lens (much more with a scope) and slow the look down
+  const ads = P.state === 'walk' ? WP.ads : 0, scoped = ads > 0 && S.gun && GUN[S.gun] && GUN[S.gun].scope;
+  if (ads > .01) { dist = lerp(dist, 3.1, ads); const o = .55 * ads; tx -= Math.cos(CAM.yaw) * o; tz += Math.sin(CAM.yaw) * o; ty += .15 * ads; }
   const lk = IN.consumeLook();
-  const sens = S.set.sens * (IN.touchLook ? 1 : 1);
+  const sens = S.set.sens * lerp(1, scoped ? .35 : .6, ads);
   if (lk.x || lk.y) { CAM.yaw -= lk.x * .0032 * sens; CAM.pitch = clamp(CAM.pitch + lk.y * .0028 * sens * (S.set.inv ? -1 : 1), -.35, 1.25); CAM.idle = 0; }
   else CAM.idle += dt;
   if (follow && CAM.idle > .9 && follow.speed > 2.5) {
@@ -329,6 +332,6 @@ function cameraUpdate(dt) {
   cam.position.set(px, py, pz);
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.5); const s = CAM.shake * .35; cam.position.x += rand(-s, s); cam.position.y += rand(-s, s); cam.position.z += rand(-s, s); }
   cam.lookAt(CAM.look);
-  const spd = P.state === 'drive' ? P.vehicle.speed : 0, fov = (innerWidth < innerHeight ? 72 : 62) + clamp(spd - 10, 0, 30) * .35 + (G.eventId === 'boost' ? 6 : 0);
-  if (Math.abs(cam.fov - fov) > .1) { cam.fov = damp(cam.fov, fov, 3, dt); cam.updateProjectionMatrix(); }
+  const spd = P.state === 'drive' ? P.vehicle.speed : 0, fov = ((innerWidth < innerHeight ? 72 : 62) + clamp(spd - 10, 0, 30) * .35 + (G.eventId === 'boost' ? 6 : 0)) * lerp(1, scoped ? .3 : .68, ads);
+  if (Math.abs(cam.fov - fov) > .1) { cam.fov = damp(cam.fov, fov, ads > .01 || CAM.adsFov ? 14 : 3, dt); CAM.adsFov = ads > .01 || (CAM.adsFov && Math.abs(cam.fov - fov) > 1); cam.updateProjectionMatrix(); }
 }

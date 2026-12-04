@@ -23,7 +23,7 @@ function copCar() {
   const c = POL.pool.pop() || { mdl: vehicleModel(COP_DEF, null), pos: V3(), yaw: 0, sp: 0, wp: [], repath: 0, spin: 0, stuck: 0 };
   c.sp = 0; c.wp = []; c.repath = 0; c.spin = 0; c.stuck = 0; c.flash = Math.random() * 2;
   if (c.wreck) { c.mdl.group.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; }
-  c.hp = 160;
+  c.hits = 0; c.hitMax = 0;
   G.scene.add(c.mdl.group); POL.cars.push(c); return c;
 }
 function freeCop(c) { G.scene.remove(c.mdl.group); POL.cars.splice(POL.cars.indexOf(c), 1); POL.pool.push(c); }
@@ -69,12 +69,12 @@ function policeStep(dt) {
 function copStep(c, dt, tgt, pv) {
   if (c.wreck) {
     // blown up: flung into the air, then burns out and is towed away
-    const w = c.wreck; w.t += dt; w.vy -= PH.G * dt; c.pos.x += w.vx * dt; c.pos.z += w.vz * dt; c.pos.y += w.vy * dt; w.roll += w.rs * dt;
+    const w = c.wreck; w.t += dt; w.vy -= PH.G * dt; if (w.spin) { c.yaw += w.spin * dt; w.spin = damp(w.spin, 0, 1.2, dt); } c.pos.x += w.vx * dt; c.pos.z += w.vz * dt; c.pos.y += w.vy * dt; w.roll += w.rs * dt;
     const gy = groundAt(c.pos.x, c.pos.z, c.pos.y + 1); if (c.pos.y < gy) { c.pos.y = gy; w.vy = Math.abs(w.vy) > 3 ? -w.vy * .3 : 0; w.vx *= .6; w.vz *= .6; w.rs *= .5; w.roll = damp(w.roll, Math.round(w.roll / Math.PI) * Math.PI, 3, dt); }
-    if (Math.random() < dt * 12) puff(V3(c.pos.x, c.pos.y + 1.3, c.pos.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.3 });
+    if (Math.random() < dt * (w.crash ? 8 : 12)) puff(V3(c.pos.x, c.pos.y + 1.3, c.pos.z), 1, w.crash ? pick([0x555555, 0x777777, 0x999999]) : pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.3 });
     const g = c.mdl.group; g.position.copy(c.pos); g.rotation.set(0, c.yaw, w.roll, 'YXZ');
-    if (!w.dark) { w.dark = true; g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.userData.c0 = o.material.color.getHex(); o.material = o.material.clone(); o.material.color.multiplyScalar(.25); } }); }
-    if (w.t > 9) { g.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; c.hp = 160; freeCop(c); }
+    if (!w.dark && !w.crash) { w.dark = true; g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.userData.c0 = o.material.color.getHex(); o.material = o.material.clone(); o.material.color.multiplyScalar(.25); } }); }
+    if (w.t > 9) { g.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; freeCop(c); }
     return;
   }
   const leaving = POL.stars === 0 || POL.bustedT > 0;

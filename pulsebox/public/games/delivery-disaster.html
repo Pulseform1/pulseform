@@ -339,6 +339,18 @@ body.touch #hWeap { right: auto; left: calc(16px + var(--safe-l, 0px)); bottom: 
 #tPunch { right: 80px; bottom: 150px; font-size: 20px; }
 #tGun { right: 170px; bottom: 14px; }
 body:not(.armed) #tFire, body:not(.armed) #tGun { display: none; }
+#xhair.ads { transform: scale(.6); }
+#scope { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at 50% 50%, transparent 0 34vmin, rgba(10,12,20,.94) 34.4vmin); }
+#scope::before, #scope::after { content: ''; position: absolute; left: 50%; top: 50%; background: rgba(10,12,20,.85); }
+#scope::before { width: 68vmin; height: 2px; margin: -1px 0 0 -34vmin; }
+#scope::after { width: 2px; height: 68vmin; margin: -34vmin 0 0 -1px; }
+#bigMapC { cursor: crosshair; }
+.gunsel { display: flex; gap: 14px; align-items: stretch; margin-bottom: 12px; }
+.gunprev { position: relative; flex: 1.2; min-height: 190px; border-radius: 18px; background: radial-gradient(circle at 50% 45%, #fffaf0 0, #f3e6c8 60%, #e0cfa8 100%); overflow: hidden; box-shadow: inset 0 -4px 0 rgba(29,35,71,.08); }
+.gunprev canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.gunprev span { position: absolute; left: 10px; bottom: 6px; font-size: 11px; opacity: .5; pointer-events: none; z-index: 1; }
+.gunstats { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+@media (max-width: 640px) { .gunsel { flex-direction: column; } .gunprev { min-height: 160px; } }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -360,6 +372,7 @@ body:not(.armed) #tFire, body:not(.armed) #tGun { display: none; }
   <div id="hFps" hidden></div>
   <div id="speedLines"></div>
   <div id="combo" hidden></div>
+  <div id="scope" hidden></div>
   <div id="xhair" hidden><i></i><i></i><i></i><i></i></div>
   <div id="hWeap" hidden></div>
   <button class="hbtn" id="hPause" aria-label="Pause">II</button>
@@ -2749,7 +2762,22 @@ function updateTraffic(dt) {
       const k = c.knock; k.t += dt; k.vy -= PH.G * dt; c.x += k.vx * dt; c.z += k.vz * dt; c.y += k.vy * dt; c.yaw += k.spin * dt; k.roll += k.rs * dt;
       const g = groundAt(c.x, c.z, c.y + 1); if (c.y < g) { c.y = g; k.vy = Math.abs(k.vy) > 3 ? -k.vy * .35 : 0; k.vx *= .7; k.vz *= .7; k.spin *= .7; k.rs *= .6; k.roll = damp(k.roll, Math.round(k.roll / Math.PI) * Math.PI, 3, dt); }
       if (k.boom && Math.random() < dt * 14) puff(V3(c.x, c.y + 1.2, c.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.2 });
-      if (k.t > (k.boom ? 8 : 3.5)) { c.knock = null; c.sp = 0; c.hp = 100; if (k.boom) LIFE.carMesh.setColorAt(c.i, tmpC.set(c.col)); if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
+      if (k.smoke && Math.random() < dt * 9) puff(V3(c.x + Math.sin(c.yaw) * 1.4, c.y + 1, c.z + Math.cos(c.yaw) * 1.4), 1, pick([0x555555, 0x777777, 0x999999]), { up: 1.8, life: 1.4 });
+      if (k.t > (k.boom ? 8 : k.smoke ? 8 : 3.5)) { c.knock = null; c.sp = 0; c.hits = 0; if (k.boom) LIFE.carMesh.setColorAt(c.i, tmpC.set(c.col)); if (c.wp.length) { const p = c.wp[0]; c.x = p[0]; c.z = p[1]; } puff(V3(c.x, c.y, c.z), 8, 0xffffff); }
+    } else if (c.swerve) {
+      // shot up: the driver loses control, swerves off the lane and crashes into whatever is there
+      const w = c.swerve; w.t += dt; c.yaw += w.side * dt * (1.2 + w.t * 1.6); c.sp = Math.max(c.sp, 8 - w.t);
+      const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); c.x += fx * c.sp * dt; c.z += fz * c.sp * dt; c.y = damp(c.y, groundAt(c.x, c.z, c.y + 1.2), 12, dt);
+      if (Math.random() < dt * 10) puff(V3(c.x - fx * 1.6, c.y + .3, c.z - fz * 1.6), 1, 0xdddddd, { up: .5, life: .6 });
+      if (!w.honk) { w.honk = 1; sfx('honk', { pos: V3(c.x, c.y, c.z), p: 1.3 }); }
+      let hitWall = rayFrac(c.x, c.y + .8, c.z, c.x + fx * 2.4, c.y + .8, c.z + fz * 2.4) < 1;
+      for (let j = 0; j < n && !hitWall; j++) if (j !== i) { const o = LIFE.cars[j]; if (Math.hypot(o.x - c.x, o.z - c.z) < 3) hitWall = true; }
+      if (hitWall || w.t > 1.3) {
+        const flip = Math.random() < .35;
+        c.knock = { t: 0, vx: fx * c.sp * (hitWall ? .1 : .7), vz: fz * c.sp * (hitWall ? .1 : .7), vy: flip ? 6 : 2.5, spin: w.side * rand(2.5, 5), roll: 0, rs: flip ? w.side * rand(5, 8) : 0, smoke: true };
+        c.swerve = null; sfx('crash', { pos: V3(c.x, c.y, c.z) }); puff(V3(c.x + fx * 1.8, c.y + .8, c.z + fz * 1.8), 8, 0xbbbbbb); shake(.1);
+        if (typeof addHeat === 'function') addHeat(1.5, 'You made a car crash');
+      }
     } else {
       if (!c.wp.length) { if (c.hwy) hwyPath(c); else carNext(c); }
       const t = c.wp[0], dx = t[0] - c.x, dz = t[1] - c.z, d = Math.hypot(dx, dz);
@@ -2923,7 +2951,19 @@ function initAnimals() {
   for (let i = 0; i < 12; i++) {
     const zone = i % 3 === 0 ? [-52, 112, 78, 212] : i % 3 === 1 ? [-235, -70, -30, 140] : [130, 200, 80, 210];
     const d = { x: rand(zone[0], zone[1]), z: rand(zone[2], zone[3]), y: 0, yaw: 0, sp: 0, zone, tx: 0, tz: 0, t: 0, hop: rand(0, 6), barkT: 0 };
-    d.tx = d.x; d.tz = d.z; LIFE.dogs.push(d); LIFE.dogMesh.setColorAt(i, tmpC.set(dc[i % dc.length]));
+    d.tx = d.x; d.tz = d.z; d.mi = i; LIFE.dogs.push(d); LIFE.dogMesh.setColorAt(i, tmpC.set(dc[i % dc.length]));
+  }
+  // cats: smaller, pointy ears, tail up, and they run away from you
+  const catG = mergeParts([[capsuleGeo(.16, .38, 8), mtx(0, .34, 0, 0, 1, 1, 1, Math.PI / 2), 0xffffff], [sphereGeo(10), mtx(0, .55, .34, 0, .17, .16, .16), 0xffffff],
+    [coneGeo(4), mtx(.09, .71, .34, 0, .06, .12, .05), 0xffffff], [coneGeo(4), mtx(-.09, .71, .34, 0, .06, .12, .05), 0xffffff], [sphereGeo(6), mtx(0, .52, .5, 0, .03, .025, .02), 0xff8fa3],
+    [cylGeo(6), mtx(0, .55, -.38, 0, .035, .5, .035, -.35), 0xffffff], ...[[.09, .2], [-.09, .2], [.09, -.2], [-.09, -.2]].map(([x, z]) => [cylGeo(6), mtx(x, .12, z, 0, .045, .25, .045), 0xffffff]),
+    [sphereGeo(6), mtx(.06, .59, .49, 0, .035, .04, .02), 0x2f6b2f], [sphereGeo(6), mtx(-.06, .59, .49, 0, .035, .04, .02), 0x2f6b2f]]);
+  LIFE.catMesh = new T.InstancedMesh(catG, M({ vc: true }), 8); LIFE.catMesh.castShadow = true; LIFE.catMesh.frustumCulled = false; G.scene.add(LIFE.catMesh);
+  const cc = [0xe08a3c, 0x8d8d96, 0x2b2b30, 0xf4efe6, 0xc9a27a, 0x5c4a3d];
+  for (let i = 0; i < 8; i++) {
+    const zone = i % 2 ? [-52, 112, 78, 212] : [-235, -70, -30, 140];
+    const d = { cat: true, mi: i, x: rand(zone[0], zone[1]), z: rand(zone[2], zone[3]), y: 0, yaw: 0, sp: 0, zone, tx: 0, tz: 0, t: 0, hop: rand(0, 6), barkT: 0 };
+    d.tx = d.x; d.tz = d.z; LIFE.dogs.push(d); LIFE.catMesh.setColorAt(i, tmpC.set(cc[i % cc.length]));
   }
   const birdG = mergeParts([[sphereGeo(8), mtx(0, 0, 0, 0, .18, .16, .28), 0xffffff], [sphereGeo(8), mtx(0, .12, .2, 0, .12, .12, .12), 0xffffff], [coneGeo(6), mtx(0, .1, .36, 0, .04, .1, .04, Math.PI / 2), 0xffb030], [BX, mtx(0, .02, 0, 0, .8, .03, .18), 0xdddddd]]);
   LIFE.birdMesh = new T.InstancedMesh(birdG, M({ vc: true }), 24); LIFE.birdMesh.frustumCulled = false; G.scene.add(LIFE.birdMesh);
@@ -2934,28 +2974,38 @@ function initAnimals() {
   }
 }
 function updateAnimals(dt) {
-  const n = Math.min(12, Math.ceil(G.quality.animals / 2)), pl = G.player;
-  for (let i = 0; i < 12; i++) {
-    const d = LIFE.dogs[i];
-    if (i >= n) { LIFE.dogMesh.setMatrixAt(i, _pm.makeScale(0, 0, 0)); continue; }
+  const n = Math.min(12, Math.ceil(G.quality.animals / 2)), nc = Math.min(8, Math.ceil(G.quality.animals / 3)), pl = G.player;
+  for (const d of LIFE.dogs) {
+    const mesh = d.cat ? LIFE.catMesh : LIFE.dogMesh, i = d.mi;
+    if (i >= (d.cat ? nc : n)) { mesh.setMatrixAt(i, _pm.makeScale(0, 0, 0)); continue; }
     d.t -= dt;
     if (d.fly) {
       const f = d.fly; f.t += dt; f.vy -= 22 * dt; d.x += f.vx * dt; d.z += f.vz * dt; d.y += f.vy * dt; f.rot += f.spin * dt;
-      const gy = groundAt(d.x, d.z, d.y + 1); if (d.y <= gy && f.vy < 0) { d.y = gy; f.vy *= -.3; f.vx *= .5; f.vz *= .5; if (f.t > .8) d.fly = null; }
-      dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(f.rot, d.yaw, f.rot * .5); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); LIFE.dogMesh.setMatrixAt(i, dummy.matrix); continue;
+      const gy = groundAt(d.x, d.z, d.y + 1); if (d.y <= gy && f.vy < 0) { d.y = gy; f.vy *= -.3; f.vx *= .5; f.vz *= .5; if (f.t > .8) { d.fly = null; if (d.dead && typeof bloodPool === 'function') bloodPool(d.x, d.z, d.cat ? .45 : .6); } }
+      dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(f.rot, d.yaw, f.rot * .5); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); continue;
+    }
+    if (d.dead) {
+      // lies on its side, then a new one wanders in somewhere else
+      d.dead += dt;
+      if (d.dead > 12) { animalRespawn(d); continue; }
+      dummy.position.set(d.x, d.y + (d.cat ? .16 : .28), d.z); dummy.rotation.set(0, d.yaw, Math.PI / 2, 'YXZ'); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); continue;
     }
     { const v = pl && pl.vehicle; if (v && v.speed > 6 && Math.abs(v.pos.y - d.y) < 2.5) { const ox = d.x - v.pos.x, oz = d.z - v.pos.z, dd = Math.hypot(ox, oz); if (dd < v.def.w / 2 + .9) { d.fly = { t: 0, vx: v.vel.x * .7 + ox / (dd || 1) * 3, vz: v.vel.z * .7 + oz / (dd || 1) * 3, vy: 5 + v.speed * .2, rot: 0, spin: rand(-9, 9) }; sfx('squeak', { pos: V3(d.x, 1, d.z) }); puff(V3(d.x, d.y + .6, d.z), 5, 0xffffff); bus.emit('animalHit'); } } }
     const pd = pl ? Math.hypot(pl.pos.x - d.x, pl.pos.z - d.z) : 99;
-    if (pd < 14 && pd > 2.2 && !pl.vehicle) { d.tx = pl.pos.x; d.tz = pl.pos.z; if ((d.barkT -= dt) < 0) { d.barkT = rand(1.5, 4); sfx('pop', { pos: V3(d.x, 1, d.z), v: .4 }); } }
+    if (d.cat) {
+      if (pd < 6 && !pl.vehicle) { const k = 6 / (pd || 1); d.tx = d.x + (d.x - pl.pos.x) * k; d.tz = d.z + (d.z - pl.pos.z) * k; d.t = rand(1, 2); if ((d.barkT -= dt) < 0) { d.barkT = rand(2, 5); sfx('squeak', { pos: V3(d.x, 1, d.z), p: 1.6, v: .35 }); } }
+      else if (d.t < 0) { d.t = rand(3, 8); d.tx = rand(d.zone[0], d.zone[1]); d.tz = rand(d.zone[2], d.zone[3]); }
+    } else if (pd < 14 && pd > 2.2 && !pl.vehicle) { d.tx = pl.pos.x; d.tz = pl.pos.z; if ((d.barkT -= dt) < 0) { d.barkT = rand(1.5, 4); sfx('pop', { pos: V3(d.x, 1, d.z), v: .4 }); } }
     else if (d.t < 0) { d.t = rand(2, 6); d.tx = rand(d.zone[0], d.zone[1]); d.tz = rand(d.zone[2], d.zone[3]); }
     const dx = d.tx - d.x, dz = d.tz - d.z, dd = Math.hypot(dx, dz);
-    d.sp = damp(d.sp, dd > 1.5 ? (pd < 14 ? 6 : 2.5) : 0, 3, dt);
+    d.sp = damp(d.sp, dd > 1.5 ? (d.cat ? (pd < 6 ? 5 : 1.6) : pd < 14 ? 6 : 2.5) : 0, 3, dt);
     if (dd > .5) d.yaw = dampAng(d.yaw, Math.atan2(dx, dz), 6, dt);
     d.x += Math.sin(d.yaw) * d.sp * dt; d.z += Math.cos(d.yaw) * d.sp * dt;
     d.y = groundAt(d.x, d.z, d.y + 1); d.hop += dt * (4 + d.sp * 2);
     dummy.position.set(d.x, d.y + Math.abs(Math.sin(d.hop)) * .12 * clamp(d.sp, 0, 1), d.z); dummy.rotation.set(0, d.yaw, Math.sin(d.hop * 2) * .05); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-    LIFE.dogMesh.setMatrixAt(i, dummy.matrix);
+    mesh.setMatrixAt(i, dummy.matrix);
   }
+  LIFE.catMesh.instanceMatrix.needsUpdate = true;
   LIFE.dogMesh.instanceMatrix.needsUpdate = true;
   for (let i = 0; i < LIFE.birds.length; i++) {
     const b = LIFE.birds[i];
@@ -2972,6 +3022,15 @@ function updateAnimals(dt) {
     dummy.position.set(x, y, z); dummy.rotation.set(0, yaw, flap); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); LIFE.birdMesh.setMatrixAt(i, dummy.matrix);
   }
   LIFE.birdMesh.instanceMatrix.needsUpdate = true;
+}
+
+// a dead dog or cat is replaced by a new one somewhere you can't see
+function animalRespawn(d) {
+  const cp = G.camera.position;
+  for (let k = 0; k < 12; k++) { d.x = rand(d.zone[0], d.zone[1]); d.z = rand(d.zone[2], d.zone[3]); if (Math.hypot(d.x - cp.x, d.z - cp.z) > 45) break; }
+  d.y = groundAt(d.x, d.z, 60); d.tx = d.x; d.tz = d.z; d.dead = 0; d.fly = null; d.sp = 0; d.t = 0;
+  const cols = d.cat ? [0xe08a3c, 0x8d8d96, 0x2b2b30, 0xf4efe6, 0xc9a27a, 0x5c4a3d] : [0xc98b56, 0xf3e2c0, 0x5a3b2e, 0xffffff, 0x2b2d42, 0xe0a050], mesh = d.cat ? LIFE.catMesh : LIFE.dogMesh;
+  mesh.setColorAt(d.mi, tmpC.set(pick(cols))); mesh.instanceColor.needsUpdate = true;
 }
 
 // ---------- animated landmarks ----------
@@ -3693,8 +3752,11 @@ function cameraUpdate(dt) {
     if (gunOut()) { tx -= Math.cos(CAM.yaw) * .8; tz += Math.sin(CAM.yaw) * .8; ty += .2; dist = 4.3; }
   }
   dist *= CAM.zoom * (innerWidth < innerHeight ? 1.45 : 1);
+  // right click aim: pull in tight over the shoulder, zoom the lens (much more with a scope) and slow the look down
+  const ads = P.state === 'walk' ? WP.ads : 0, scoped = ads > 0 && S.gun && GUN[S.gun] && GUN[S.gun].scope;
+  if (ads > .01) { dist = lerp(dist, 3.1, ads); const o = .55 * ads; tx -= Math.cos(CAM.yaw) * o; tz += Math.sin(CAM.yaw) * o; ty += .15 * ads; }
   const lk = IN.consumeLook();
-  const sens = S.set.sens * (IN.touchLook ? 1 : 1);
+  const sens = S.set.sens * lerp(1, scoped ? .35 : .6, ads);
   if (lk.x || lk.y) { CAM.yaw -= lk.x * .0032 * sens; CAM.pitch = clamp(CAM.pitch + lk.y * .0028 * sens * (S.set.inv ? -1 : 1), -.35, 1.25); CAM.idle = 0; }
   else CAM.idle += dt;
   if (follow && CAM.idle > .9 && follow.speed > 2.5) {
@@ -3712,8 +3774,8 @@ function cameraUpdate(dt) {
   cam.position.set(px, py, pz);
   if (CAM.shake > 0) { CAM.shake = Math.max(0, CAM.shake - dt * 2.5); const s = CAM.shake * .35; cam.position.x += rand(-s, s); cam.position.y += rand(-s, s); cam.position.z += rand(-s, s); }
   cam.lookAt(CAM.look);
-  const spd = P.state === 'drive' ? P.vehicle.speed : 0, fov = (innerWidth < innerHeight ? 72 : 62) + clamp(spd - 10, 0, 30) * .35 + (G.eventId === 'boost' ? 6 : 0);
-  if (Math.abs(cam.fov - fov) > .1) { cam.fov = damp(cam.fov, fov, 3, dt); cam.updateProjectionMatrix(); }
+  const spd = P.state === 'drive' ? P.vehicle.speed : 0, fov = ((innerWidth < innerHeight ? 72 : 62) + clamp(spd - 10, 0, 30) * .35 + (G.eventId === 'boost' ? 6 : 0)) * lerp(1, scoped ? .3 : .68, ads);
+  if (Math.abs(cam.fov - fov) > .1) { cam.fov = damp(cam.fov, fov, ads > .01 || CAM.adsFov ? 14 : 3, dt); CAM.adsFov = ads > .01 || (CAM.adsFov && Math.abs(cam.fov - fov) > 1); cam.updateProjectionMatrix(); }
 }
 
 /* ===== 14-chaos.js ===== */
@@ -3727,6 +3789,8 @@ function scheduleNext() {
   const r = rangeS || [90, 150];
   CHAOS.next = G.clock + rand(r[0], r[1]);
 }
+// career skips the rubber duck rain and the beach ball storm
+const chaosPool = () => G.mode === 'career' ? EVENTS.filter(e => e.id !== 'ducks' && e.id !== 'balls') : EVENTS;
 function startEvent(id, o = {}) {
   if (G.eventId) endEvent();
   const def = EVT[id]; if (!def) return;
@@ -3753,7 +3817,7 @@ function endEvent() {
 }
 function updateChaos(dt) {
   if (!G.playing) return;
-  if (!NET.active && CHAOS.next && G.clock > CHAOS.next && !G.eventId) { startEvent(pick(EVENTS).id); scheduleNext(); }
+  if (!NET.active && CHAOS.next && G.clock > CHAOS.next && !G.eventId) { startEvent(pick(chaosPool()).id); scheduleNext(); }
   if (!NET.active && !CHAOS.next) scheduleNext();
   if (G.eventId) {
     CHAOS.t += dt; CHAOS.spawnT -= dt;
@@ -3872,7 +3936,7 @@ function initInput() {
     if (!G.playing || G.paused || IS_TOUCH) return;
     if (document.pointerLockElement !== cv && cv.requestPointerLock) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
     IN.drag = true;
-    // left click shoots, right click punches (read as Mouse0 / Mouse2)
+    // left click shoots, right click aims with a gun or punches with fists (read as Mouse0 / Mouse2)
     IN.press('Mouse' + e.button);
   });
   addEventListener('mouseup', e => { IN.drag = false; IN.release('Mouse' + e.button); });
@@ -3984,6 +4048,9 @@ function drawMarkers(g, s, big) {
     g.fillStyle = '#e0464e'; g.beginPath(); g.roundRect ? g.roundRect(ox, -h / 2, w, h, h / 2) : g.rect(ox, -h / 2, w, h); g.fill();
     g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(txt, ox + 5, 1); g.restore(); }
   if (G.myVehicle) dot(G.myVehicle.pos.x, G.myVehicle.pos.z, big ? 6 : 5, '#3aa0ff');
+  if (HUD.pin) { const [mx, my] = mapPt(HUD.pin.x, HUD.pin.z); g.save(); g.translate(mx, my); if (!big) g.rotate(-(CAM.yaw - Math.PI)); g.scale(1 / s, 1 / s); const k = big ? 1.4 : 1;
+    g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-9 * k, -10 * k, -9 * k, -22 * k, 0, -22 * k); g.bezierCurveTo(9 * k, -22 * k, 9 * k, -10 * k, 0, 0); g.fillStyle = '#b04cff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+    g.beginPath(); g.arc(0, -15 * k, 3.2 * k, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.restore(); }
   for (const p of PK.list) if (p.state === 'loose' && p.job && p.job.state === 'active') { const [mx, my] = mapPt(p.mesh.position.x, p.mesh.position.z); g.fillStyle = '#c9915a'; g.fillRect(mx - 3 / s, my - 3 / s, 6 / s, 6 / s); }
   for (const j of jobs) dot(j.dest.x, j.dest.z, (G.track === j ? 9 : 6) * (big ? 1.2 : 1), PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, G.track === j ? '#1d2347' : '#fff', 3);
   for (const rp of NET.remoteList()) dot(rp.pos.x, rp.pos.z, 6, rp.col || '#ff6fae');
@@ -4006,6 +4073,12 @@ function drawMinimap() {
     let sx = (dx * Math.cos(th) - dz * Math.sin(th)) * s, sy = (dx * Math.sin(th) + dz * Math.cos(th)) * s; const l = Math.hypot(sx, sy), R = W2 / 2 - 10;
     if (l > R) { sx *= R / l; sy *= R / l; g.beginPath(); g.arc(W2 / 2 + sx, W2 / 2 + sy, 7, 0, TAU); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); }
   }
+  // the map pin clamped to the rim too
+  if (HUD.pin) {
+    const dx = HUD.pin.x - px, dz = HUD.pin.z - pz, th = CAM.yaw - Math.PI;
+    let sx = (dx * Math.cos(th) - dz * Math.sin(th)) * s, sy = (dx * Math.sin(th) + dz * Math.cos(th)) * s; const l = Math.hypot(sx, sy), R = W2 / 2 - 10;
+    if (l > R) { sx *= R / l; sy *= R / l; g.beginPath(); g.arc(W2 / 2 + sx, W2 / 2 + sy, 6, 0, TAU); g.fillStyle = '#b04cff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); }
+  }
   g.save(); g.translate(W2 / 2, W2 / 2); g.rotate(CAM.yaw - (P.state === 'drive' ? P.vehicle.yaw : P.yaw));
   g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3); g.lineTo(-7, 7); g.closePath(); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); g.restore();
   const th = CAM.yaw - Math.PI, nb = $('#hMap .north'), Rr = cv.clientWidth / 2 - 9;
@@ -4025,7 +4098,30 @@ function drawBigMap() {
   g.translate(mx, my); g.rotate(-(P.state === 'drive' ? P.vehicle.yaw : P.yaw) + Math.PI);
   g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 6); g.lineTo(0, 3); g.lineTo(-6, 6); g.closePath(); g.fillStyle = '#ff8a1f'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
   g.restore();
-  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span><span>🔴 Ka-Blam Arms (guns)</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
+  $('.bm-legend').innerHTML = `<span>🟠 You</span><span>🔵 Your vehicle</span><span>📋 Job board</span><span>🔴 Ka-Blam Arms (guns)</span><span>📍 ${HUD.pin ? 'Your pin (tap it to remove)' : 'Tap the map to drop a pin'}</span>${activeJobs().map(j => `<span>${PKG[j.type].icon} ${esc(j.dest.place)}</span>`).join('')}`;
+}
+// map pin: tap the big map to drop one (tap it again to take it away); a tall beam of light marks it in town
+function setPin(x, z) {
+  if (HUD.pin && (x === undefined || Math.hypot(HUD.pin.x - x, HUD.pin.z - z) < 14)) { HUD.pin = null; sfx('ui', { p: .8 }); }
+  else if (x !== undefined) { HUD.pin = { x: clamp(x, -295, 295), z: clamp(z, -295, 295) }; sfx('pop'); }
+  pinBeam();
+}
+function pinBeam() {
+  if (!HUD.beam) {
+    const grp = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0xa83dff, transparent: true, opacity: .5, depthWrite: false, side: T.DoubleSide, fog: false });
+    const beam = new T.Mesh(new T.CylinderGeometry(.9, .9, 160, 16, 1, true), mat); beam.position.y = 80; grp.add(beam);
+    const core = new T.Mesh(new T.CylinderGeometry(.3, .3, 160, 10, 1, true), mat.clone()); core.material.opacity = .85; core.material.color.set(0xe6c4ff); core.position.y = 80; grp.add(core);
+    const ring = new T.Mesh(new T.RingGeometry(1.4, 2.2, 32).rotateX(-Math.PI / 2), mat.clone()); ring.position.y = .15; grp.add(ring);
+    grp.renderOrder = 3; grp.userData = { beam, core, ring }; HUD.beam = grp; G.scene.add(grp);
+  }
+  HUD.beam.visible = !!HUD.pin;
+  if (HUD.pin) HUD.beam.position.set(HUD.pin.x, groundAt(HUD.pin.x, HUD.pin.z, 80), HUD.pin.z);
+}
+function pinStep(dt) {
+  if (!HUD.pin || !HUD.beam) return;
+  const P = G.player, px = P.state === 'drive' ? P.vehicle.pos.x : P.pos.x, pz = P.state === 'drive' ? P.vehicle.pos.z : P.pos.z, d = Math.hypot(HUD.pin.x - px, HUD.pin.z - pz);
+  const u = HUD.beam.userData, t = G.clock; u.beam.material.opacity = .45 + Math.sin(t * 3) * .1; u.ring.scale.setScalar(1 + (t * .8 % 1) * 1.5); u.ring.material.opacity = .8 * (1 - t * .8 % 1);
+  if (d < 7) { HUD.pin = null; pinBeam(); toast('You reached your pin', 'good', '📍'); sfx('coin', { p: 1.3 }); }
 }
 function toggleMap(on) {
   const el = $('#bigMap'); on = on === undefined ? el.hidden : on;
@@ -4097,7 +4193,7 @@ function updateHUD(dt) {
   // touch labels follow context
   if (IS_TOUCH) { const d = P.state === 'drive'; $('#tJump').textContent = d ? 'BRAKE' : 'JUMP'; $('#tSprint').textContent = d ? 'NITRO' : 'RUN'; $('#tHorn').hidden = !d; $('#tEmote').hidden = d; }
   // minimap
-  HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
+  pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle
   const cam = G.camera, w = innerWidth, h = innerHeight;
   let mi = 0; const arrow = $('#hArrow'); arrow.style.display = 'none';
@@ -4117,6 +4213,7 @@ function updateHUD(dt) {
     if (!tr && dist > 220) continue;
     showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr);
   }
+  if (HUD.pin) { const dist = Math.hypot(HUD.pin.x - P.pos.x, HUD.pin.z - P.pos.z); showAt(HUD.pin.x, (HUD.beam ? HUD.beam.position.y : 0) + 4, HUD.pin.z, `📍 Pin · ${Math.round(dist)}m`, '#b04cff', false); }
   if (P.state === 'walk') { const dist = Math.hypot(W.gunshop.x - P.pos.x, W.gunshop.z - P.pos.z); if (dist > 6 && dist < 160) showAt(W.gunshop.x + 4, 8, W.gunshop.z, `🔫 Gun shop · ${Math.round(dist)}m`, '#e0464e', false); }
   if (!jobs.length && P.state === 'walk') { const dist = Math.hypot(W.board.x - P.pos.x, W.board.z - P.pos.z); if (dist > 5) showAt(W.board.x, 5, W.board.z, `Job board · ${Math.round(dist)}m`, '#ff8a1f', true); }
   if (G.myVehicle && P.state === 'walk' && (P.held || jobs.some(j => j.pkg && j.pkg.state === 'cargo'))) { const vv = G.myVehicle.pos, dist = Math.hypot(vv.x - P.pos.x, vv.z - P.pos.z); if (dist > 8 && dist < 150) showAt(vv.x, vv.y + G.myVehicle.def.h + 1, vv.z, `${G.myVehicle.def.name} · ${Math.round(dist)}m`, '#3aa0ff', false); }
@@ -4247,7 +4344,7 @@ const SCREENS = {
   howto() {
     const pk = PKG_IDS.map(k => `<li><span class="pk-ic" style="background:${PKG[k].col === '#e9f6ff' ? '#3aa0ff' : PKG[k].col}">${PKG[k].icon}</span> <b>${PKG[k].name}</b> (level ${PKG[k].lvl}): ${PKG[k].tip}</li>`).join('');
     const body = `<div class="howto"><h3>The job</h3><p>You work for <b>${esc(S.co)}</b>. Walk to the <b>Job Board</b> at the depot and take jobs. Each package appears on the yellow loading pad. Pick it up, load it into your vehicle (or carry it), and drop it inside the glowing ring at the customer's door. Pay depends on speed, condition, difficulty and the job's bonus challenge.</p>
-      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Punch</span><kbd>Q</kbd><span>Switch weapon</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
+      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Hold to aim a gun (punch with your fists)</span><kbd>Q</kbd><span>Switch weapon</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map (tap it to drop a pin)</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
       <h3>Touch (iPad and phones)</h3><p>Left thumb: joystick to move or steer (push up for gas, down to brake). Drag anywhere on the right to look. Buttons: <b>JUMP</b> (brake when driving), <b>RUN</b> (horn when driving), <b>E</b> interact, <b>F</b> pick up, <b>R</b> reset, <b>MAP</b>. The <b>II</b> button pauses.</p>
       <h3>Packages</h3><ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px">${pk}</ul>
       <h3>Vehicles</h3><p>Every vehicle handles differently. Open beds and scooters spill packages on hard bumps; vans and trucks are enclosed. Furniture only fits in big vehicles. Buy more in the Garage.</p>
@@ -4319,6 +4416,7 @@ function initUI() {
   $('#hMap').addEventListener('click', () => { if (G.playing) toggleMap(true); });
   $('#hMapBtn').addEventListener('click', e => { e.stopPropagation(); if (G.playing) { sfx('ui'); toggleMap(true); } });
   $('#bigMapClose').addEventListener('click', () => toggleMap(false));
+  $('#bigMapC').addEventListener('click', e => { const cv = $('#bigMapC'), r = cv.getBoundingClientRect(), b = parseFloat(getComputedStyle(cv).borderLeftWidth) || 0; const fx = (e.clientX - r.left - b) / (r.width - b * 2), fz = (e.clientY - r.top - b) / (r.height - b * 2); setPin(fx * 600 - 300, fz * 600 - 300); drawBigMap(); });
   bus.on('key', code => {
     if (PHOTO.on) return;
     if (code === 'KeyP' && G.playing && !UI.screen) { photoMode(true); return; }
@@ -4844,6 +4942,11 @@ Object.assign(DD, {
   pedRag: i => !!LIFE.peds[i].rag,
   aim: pitch => { CAM.pitch = pitch; return true; },
   calm: () => { polReset(); return true; },
+  adsState: () => ({ ads: WP.ads, fov: G.camera.fov }),
+  pin: (x, z) => { setPin(x, z); return HUD.pin && { x: HUD.pin.x, z: HUD.pin.z, beam: !!(HUD.beam && HUD.beam.visible) }; },
+  chaosPool: () => chaosPool().map(e => e.id),
+  hitCar: n => { const c = LIFE.cars.find(c => !c.knock && !c.swerve && !c.hwy); if (!c) return null; for (let k = 0; k < n; k++) damageCar(c, 30, V3(0, 0, 1), false); return c.swerve ? 'swerve' : 'driving'; },
+  killAnimal: cat => { const d = LIFE.dogs.find(d => !!d.cat === !!cat && !d.dead); if (!d) return false; hurtDog(d, V3(1, 0, 0), 5, true); return !!d.dead; },
   toDest: () => { const j = G.track || activeJobs()[0]; if (!j) return false; const d = j.dest; DD.tp(d.x + Math.sin(d.yaw) * 1.5, d.z + Math.cos(d.yaw) * 1.5); return true; },
   drive: () => { if (G.player.state !== 'drive') enterVehicle(G.myVehicle); return G.player.state; },
   exit: () => { if (G.player.state === 'drive') exitVehicle(); return G.player.state; },
@@ -5549,7 +5652,7 @@ function copCar() {
   const c = POL.pool.pop() || { mdl: vehicleModel(COP_DEF, null), pos: V3(), yaw: 0, sp: 0, wp: [], repath: 0, spin: 0, stuck: 0 };
   c.sp = 0; c.wp = []; c.repath = 0; c.spin = 0; c.stuck = 0; c.flash = Math.random() * 2;
   if (c.wreck) { c.mdl.group.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; }
-  c.hp = 160;
+  c.hits = 0; c.hitMax = 0;
   G.scene.add(c.mdl.group); POL.cars.push(c); return c;
 }
 function freeCop(c) { G.scene.remove(c.mdl.group); POL.cars.splice(POL.cars.indexOf(c), 1); POL.pool.push(c); }
@@ -5595,12 +5698,12 @@ function policeStep(dt) {
 function copStep(c, dt, tgt, pv) {
   if (c.wreck) {
     // blown up: flung into the air, then burns out and is towed away
-    const w = c.wreck; w.t += dt; w.vy -= PH.G * dt; c.pos.x += w.vx * dt; c.pos.z += w.vz * dt; c.pos.y += w.vy * dt; w.roll += w.rs * dt;
+    const w = c.wreck; w.t += dt; w.vy -= PH.G * dt; if (w.spin) { c.yaw += w.spin * dt; w.spin = damp(w.spin, 0, 1.2, dt); } c.pos.x += w.vx * dt; c.pos.z += w.vz * dt; c.pos.y += w.vy * dt; w.roll += w.rs * dt;
     const gy = groundAt(c.pos.x, c.pos.z, c.pos.y + 1); if (c.pos.y < gy) { c.pos.y = gy; w.vy = Math.abs(w.vy) > 3 ? -w.vy * .3 : 0; w.vx *= .6; w.vz *= .6; w.rs *= .5; w.roll = damp(w.roll, Math.round(w.roll / Math.PI) * Math.PI, 3, dt); }
-    if (Math.random() < dt * 12) puff(V3(c.pos.x, c.pos.y + 1.3, c.pos.z), 1, pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.3 });
+    if (Math.random() < dt * (w.crash ? 8 : 12)) puff(V3(c.pos.x, c.pos.y + 1.3, c.pos.z), 1, w.crash ? pick([0x555555, 0x777777, 0x999999]) : pick([0xff8a1f, 0x444444, 0x666666]), { up: 2.5, life: 1.3 });
     const g = c.mdl.group; g.position.copy(c.pos); g.rotation.set(0, c.yaw, w.roll, 'YXZ');
-    if (!w.dark) { w.dark = true; g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.userData.c0 = o.material.color.getHex(); o.material = o.material.clone(); o.material.color.multiplyScalar(.25); } }); }
-    if (w.t > 9) { g.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; c.hp = 160; freeCop(c); }
+    if (!w.dark && !w.crash) { w.dark = true; g.traverse(o => { if (o.isMesh && o.material && o.material.color) { o.userData.c0 = o.material.color.getHex(); o.material = o.material.clone(); o.material.color.multiplyScalar(.25); } }); }
+    if (w.t > 9) { g.traverse(o => { if (o.isMesh && o.userData.c0 !== undefined) o.material.color.setHex(o.userData.c0); }); c.wreck = null; freeCop(c); }
     return;
   }
   const leaving = POL.stars === 0 || POL.bustedT > 0;
@@ -5655,23 +5758,74 @@ function busted() {
 // Weapons: the Ka-Blam Arms gun shop (20 guns), shooting (left click), punching (right click), blood, explosions that
 // blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon. Police hate all of it.
 const BLOOD = [0x9e0b0f, 0xc0151d, 0x7a0a0e, 0xb0141a];
-const WP = { cd: 0, mag: {}, reload: 0, spin: 0, punchT: 0, punchCd: 0, model: null, modelId: '', flashT: 0, kick: 0, shots: [], pools: [], tracers: [], flash: null, poolGeo: null };
+const WP = { ads: 0, cd: 0, mag: {}, reload: 0, spin: 0, punchT: 0, punchCd: 0, model: null, modelId: '', flashT: 0, kick: 0, shots: [], pools: [], tracers: [], flash: null, poolGeo: null };
 W.gunshop = { x: 48.5, z: 31 };
 const bloodOn = () => S.set.blood !== 0;
 const gunOut = () => { const P = G.player; return !!(S.gun && GUN[S.gun] && P && P.state === 'walk' && !P.held && !PHOTO.on); };
 
 // ---------- the shop building, across the road from the depot ----------
 function buildGunShop() {
-  const x0 = 52, x1 = 66, z0 = 24, z1 = 38, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  put('plain', rb(x1 - x0, 6, z1 - z0, .4), mtx(cx, 3, cz), 0x3d2b2b);
-  put('plain', rb(x1 - x0 + .4, .6, z1 - z0 + .4, .2), mtx(cx, 6.2, cz), 0x1d2347);
-  put('plain', rb(.3, 3.2, 4, .1), mtx(x0 - .1, 1.6, cz), 0x1a1a24);
-  put('detail', BX, mtx(x0 - .2, 1.6, cz, 0, .05, 2.8, 3.4), 0x4a5a78);
-  for (const dz of [-4.6, 4.6]) put('detail', BX, mtx(x0 - .2, 2.4, cz + dz, 0, .05, 1.8, 2.6), 0x9fc3e8);
-  put('plain', rb(1.6, .2, 13, .1), mtx(x0 - .9, 4.3, cz, 0, 1, 1, 1, 0, -.25), 0xe0464e);
-  put('sign', signSlot('KA-BLAM ARMS', '#1d2347', '#ffd23f'), mtx(x0 - .25, 5.3, cz, -Math.PI / 2, 9, 1.6, 1));
-  put('plain', rb(3.2, .12, 3.2, .05), mtx(W.gunshop.x, .1, W.gunshop.z), 0xe0464e);
-  addBox(x0, x1, z0, z1, -1, 6.6);
+  const x0 = 52, x1 = 66, z0 = 24, z1 = 38, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, fx = x0 - .2, W_ = -Math.PI / 2;
+  // clear the trees off the lot and the forecourt (their trunks stop blocking too)
+  const clear = (x, z) => x > 37 && x < 72 && z > 15 && z < 47;
+  W.trees = W.trees.filter(t => !clear(t.x, t.z));
+  for (const b of W.boxes) if (b.kind === 'tree' && clear((b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2)) { b.y0 = -60; b.y1 = -59; }
+  // forecourt: paving, kerb, bollards, planters, benches and lamps
+  put('plain', BX, mtx(45, .04, cz, 0, 14, .1, 20), 0xcfc8ba);
+  for (let z = z0 - 2.5; z <= z1 + 2.5; z += 2) put('detail', BX, mtx(45, .07, z, 0, 13.8, .02, .06), 0xb3ab9c);
+  put('plain', BX, mtx(38.1, .12, cz, 0, .3, .24, 20), 0xe9e4da);
+  for (const z of [z0 + 1, z0 + 4, z1 - 4, z1 - 1]) { put('detail', cylGeo(10), mtx(39.2, .5, z, 0, .32, 1, .32), 0xffd23f); put('detail', BX, mtx(39.2, .75, z, 0, .34, .14, .34), 0x2b2d42); addBox(39, 39.4, z - .2, z + .2, -1, 1, 'pole'); }
+  for (const z of [z0 - .4, z1 + .4]) {
+    put('detail', rb(2.2, .9, 2.2, .2), mtx(49, .45, z), 0x8a8f9a);
+    put('detail', sphereGeo(10), mtx(49, 1.4, z, 0, 1.1, .9, 1.1), 0x4f9d3a); put('detail', sphereGeo(8), mtx(48.6, 1.9, z + .3, 0, .6, .5, .6), 0x5fb04a);
+    addBox(47.9, 50.1, z - 1.1, z + 1.1, -1, 1.6, 'low');
+  }
+  bench(44, z0 - 1, Math.PI / 2); bench(44, z1 + 1, Math.PI / 2);
+  lamp(40.5, z0 - 2); lamp(40.5, z1 + 2);
+  // the building: stone plinth, burgundy walls, dark corner posts, a navy cornice with a gold stripe
+  put('plain', rb(x1 - x0 + .5, 1.2, z1 - z0 + .5, .15), mtx(cx, .6, cz), 0x6b6f7a);
+  put('plain', rb(x1 - x0, 6.6, z1 - z0, .3), mtx(cx, 3.3, cz), 0xb5404f);
+  for (const [x, z] of [[x0, z0], [x0, z1], [x1, z0], [x1, z1]]) put('plain', BX, mtx(x, 3.5, z, 0, .9, 7, .9), 0x4a4e6a);
+  put('plain', rb(x1 - x0 + 1, .8, z1 - z0 + 1, .15), mtx(cx, 7, cz), 0x1d2347);
+  put('detail', BX, mtx(cx, 6.5, cz, 0, x1 - x0 + 1.05, .2, z1 - z0 + 1.05), 0xffd23f);
+  put('plain', BX, mtx(cx, 6.6, cz, 0, x1 - x0 - .6, .2, z1 - z0 - .6), 0x3d405b);
+  // brick courses on the side walls
+  for (let y = 1.6; y < 6.2; y += .55) for (const z of [z0 - .04, z1 + .04]) put('detail', BX, mtx(cx, y, z, 0, x1 - x0 - .9, .05, .04), 0x93303d);
+  // the shop front (west): dark frame, two big lit display windows with guns on show, a glass door with a gold handle
+  put('plain', BX, mtx(fx + .05, 2.6, cz, 0, .3, 3.6, 12), 0x2b2d42);
+  for (const dz of [-3.5, 3.5]) {
+    put('sign', signSlot(' ', '#ffe7a3', '#ffe7a3'), mtx(fx - .14, 2.55, cz + dz, W_, 3.4, 2.6, 1));
+    put('detail', BX, mtx(fx - .2, 1.2, cz + dz, 0, .12, .16, 3.6), 0x2b2d42);
+    put('detail', BX, mtx(fx - .2, 3.9, cz + dz, 0, .12, .16, 3.6), 0x2b2d42);
+    put('detail', BX, mtx(fx - .2, 2.55, cz + dz, 0, .1, 2.7, .1), 0x2b2d42);
+    // guns hung in the window: a rifle and a pistol on each side
+    put('detail', BX, mtx(fx - .25, 3.05, cz + dz - .8, 0, .06, .16, 1.3), 0x2b2d42); put('detail', BX, mtx(fx - .25, 2.9, cz + dz - .35, 0, .06, .3, .1), 0x2b2d42); put('detail', BX, mtx(fx - .25, 3, cz + dz - 1.45, 0, .06, .22, .3), 0x8a5a3a);
+    put('detail', BX, mtx(fx - .25, 2.1, cz + dz + .8, 0, .06, .14, .6), 0x2b2d42); put('detail', BX, mtx(fx - .25, 1.88, cz + dz + .62, 0, .06, .32, .14, 0, .25), 0x2b2d42);
+  }
+  put('plain', BX, mtx(fx - .05, 1.6, cz, 0, .1, 3.2, 2.4), 0x2b2d42);
+  put('detail', BX, mtx(fx - .14, 1.75, cz, 0, .06, 2.7, 1.9), 0x9fc3e8);
+  put('detail', BX, mtx(fx - .22, 1.6, cz + .65, 0, .1, .7, .1), 0xffd23f);
+  // red and white striped awning over the whole front
+  for (let i = 0; i < 12; i++) put('plain', BX, mtx(fx - 1.05, 4.55, cz - 6 + (i + .5), 0, 2.1, .14, 1.02, 0, .3), i % 2 ? 0xffffff : 0xe0464e);
+  put('detail', BX, mtx(fx - 2.05, 4.2, cz, 0, .08, .45, 12), 0xe0464e);
+  // the big sign, an OPEN sign and a giant gold revolver on the roof
+  put('plain', rb(.4, 1.9, 10.2, .12), mtx(fx + .1, 5.55, cz), 0x1d2347);
+  put('sign', signSlot('KA-BLAM ARMS', '#1d2347', '#ffd23f'), mtx(fx - .3, 5.55, cz, W_, 9.6, 1.7, 1));
+  put('sign', signSlot('OPEN', '#2b2d42', '#ff5a6e'), mtx(fx - .2, 3.5, cz + 1.6, W_, .9, .32, 1));
+  { const gx = cx - 1, gy = 8.6, gold = 0xffd23f, dk = 0x2b2d42;
+    put('plain', BX, mtx(gx, gy + .55, cz - 1.6, 0, .7, .7, 6.4), gold);
+    put('plain', cylGeo(14), mtx(gx, gy + .2, cz + 1.4, 0, 1.6, .9, 1.6, Math.PI / 2), gold);
+    put('detail', cylGeo(10), mtx(gx, gy + .55, cz - 4.8, 0, .35, .35, .35, Math.PI / 2), dk);
+    put('plain', BX, mtx(gx, gy + .1, cz + 2.6, 0, .75, 1, 1.6), gold);
+    put('plain', rb(.7, 3, 1.3, .3), mtx(gx, gy - 1.2, cz + 3.6, 0, 1, 1, 1, -.35), 0x8a5a3a);
+    put('detail', BX, mtx(gx, gy - .6, cz + 2.2, 0, .3, .9, .12), dk);
+    put('detail', BX, mtx(gx, gy + 1.05, cz + 3.2, 0, .3, .5, .3, .5), dk);
+    for (const z of [cz - 3, cz + 3]) put('detail', BX, mtx(gx, 7.9, z, 0, .25, 1.2, .25), dk);
+  }
+  // shooting-range targets painted on the north wall
+  for (const [x, y] of [[cx - 3.5, 3.4], [cx + 3.5, 3.4]]) for (const [r, c] of [[1.3, 0xffffff], [1, 0xe0464e], [.66, 0xffffff], [.33, 0xe0464e]]) put('detail', cylGeo(18), mtx(x, y, z0 - .06 - r * .01, 0, r * 2, .04 + (1.3 - r) * .05, r * 2, Math.PI / 2), c);
+  put('plain', rb(3.2, .12, 3.2, .05), mtx(W.gunshop.x, .12, W.gunshop.z), 0xe0464e);
+  addBox(x0, x1, z0, z1, -1, 7.4);
 }
 
 // ---------- gun models ----------
@@ -5703,6 +5857,7 @@ function syncGunModel() {
   const P = G.player; if (!P) return;
   const want = gunOut() ? S.gun : '';
   if (want === WP.modelId) return;
+  WP.reload = 0; WP.spin = 0;
   if (WP.model) { WP.model.parent && WP.model.parent.remove(WP.model); WP.model = null; }
   WP.modelId = want;
   if (!want) return;
@@ -5750,25 +5905,37 @@ function hurtPed(p, dir, o) {
   sfx('bonk', { pos: at, p: rand(.7, 1) });
   return true;
 }
-function hurtDog(d, dir, power) {
-  if (d.fly) return;
-  d.fly = { t: 0, vx: dir.x * power, vz: dir.z * power, vy: 4 + power * .3, rot: 0, spin: rand(-9, 9) };
-  bleed(V3(d.x, d.y + .6, d.z), dir, 6); sfx('squeak', { pos: V3(d.x, 1, d.z) });
-  addHeat(2, 'You hurt a dog');
+// dogs and cats: a punch sends them flying, a bullet or a blast kills them (a new one turns up later)
+function hurtDog(d, dir, power, kill) {
+  if (d.dead || (d.fly && !kill)) return;
+  d.fly = { t: 0, vx: dir.x * power, vz: dir.z * power, vy: (kill ? 2.5 : 4) + power * .3, rot: 0, spin: rand(-9, 9) };
+  bleed(V3(d.x, d.y + (d.cat ? .4 : .6), d.z), dir, kill ? 10 : 6); sfx('squeak', { pos: V3(d.x, 1, d.z), p: d.cat ? 1.5 : 1 });
+  const who = d.cat ? 'a cat' : 'a dog';
+  if (kill) { d.dead = .001; S.st.pets = (S.st.pets || 0) + 1; addHeat(2.5, 'You killed ' + who); }
+  else addHeat(2, 'You hurt ' + who);
 }
+// cars: around 5 or 6 shots and the driver loses it, swerves off and crashes (cop cars take a few more)
 function damageCar(c, dmg, dir, isCop) {
-  c.hp = (c.hp === undefined ? (isCop ? 160 : 100) : c.hp) - dmg;
   const pos = isCop ? c.pos : V3(c.x, c.y, c.z);
   spawnFX(FX.puff, { x: pos.x - dir.x, y: pos.y + 1, z: pos.z - dir.z, vx: rand(-2, 2), vy: rand(1, 3), vz: rand(-2, 2), life: .25, s: .12, g: -10, col: 0xffd23f });
   sfx('impact', { pos, p: rand(1.6, 2.2), v: .5 });
   if (isCop) addHeat(.6, 'You shot at the police');
-  if (c.hp <= 0) explodeAt(V3(pos.x, pos.y + .8, pos.z), 5, 'car');
+  if (isCop ? c.wreck : c.knock || c.swerve) return;
+  if (!c.hitMax) c.hitMax = isCop ? 7 + (Math.random() * 2 | 0) : 5 + (Math.random() * 2 | 0);
+  c.hits = (c.hits || 0) + (dmg >= 120 ? 2 : 1);
+  if (c.hits >= c.hitMax) { c.hits = 0; c.hitMax = 0; if (isCop) crashCop(c, dir); else c.swerve = { t: 0, side: Math.random() < .5 ? -1 : 1 }; }
+}
+function crashCop(c, dir) {
+  const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw), sp = Math.max(8, c.sp || 0);
+  c.wreck = { t: 0, vx: fx * sp * .8 + dir.x * 3, vz: fz * sp * .8 + dir.z * 3, vy: 3, roll: 0, rs: Math.random() < .4 ? rand(-6, 6) : 0, crash: true, spin: rand(-4, 4) };
+  sfx('crash', { pos: c.pos }); shake(.15);
+  addHeat(3, 'You crashed a police car');
 }
 function blowCar(c, from, power) {
   if (c.knock && c.knock.boom) return;
   const ox = c.x - from.x, oz = c.z - from.z, d = Math.hypot(ox, oz) || 1;
   c.knock = { t: 0, vx: ox / d * power * .45, vz: oz / d * power * .45, vy: 9 + power * .6, spin: rand(-5, 5), roll: 0, rs: rand(-7, 7), boom: true };
-  c.hp = 100; c.burnT = 5;
+  c.swerve = null; c.hits = 0; c.burnT = 5;
   LIFE.carMesh.setColorAt(c.i, tmpC.set(0x222222));
 }
 function wreckCop(c, from) {
@@ -5788,7 +5955,7 @@ function explodeAt(at, r, why) {
     const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz);
     if (d < r && Math.abs(p.y - at.y) < r) { const k = 1 - d / r; hurtPed(p, V3(dx / (d || 1), 0, dz / (d || 1)), { dead: true, force: 6 + k * 14, up: 6 + k * 10 }); }
   }
-  for (const dg of LIFE.dogs) { const dx = dg.x - at.x, dz = dg.z - at.z, d = Math.hypot(dx, dz); if (d < r) hurtDog(dg, V3(dx / (d || 1), 0, dz / (d || 1)), 10); }
+  for (const dg of LIFE.dogs) { const dx = dg.x - at.x, dz = dg.z - at.z, d = Math.hypot(dx, dz); if (d < r) hurtDog(dg, V3(dx / (d || 1), 0, dz / (d || 1)), 10, true); }
   const n = Math.min(LIFE.cars.length, G.quality.cars);
   for (let i = 0; i < n; i++) { const c = LIFE.cars[i], d = Math.hypot(c.x - at.x, c.z - at.z); if (d < r + 1 && Math.abs(c.y - at.y) < r) { blowCar(c, at, 4 + (1 - d / (r + 1)) * 8); blown++; } }
   for (const c of POL.cars) if (Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < r + 1.2) wreckCop(c, at);
@@ -5821,13 +5988,14 @@ function fireGun(g) {
   // gunshots scare people and the police notice
   for (const p of LIFE.peds) if (!p.rag && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 35) p.flee = rand(5, 9);
   if (POL.heat < 2.6) addHeat(.12, 'Gunshots reported');
+  const carHit = new Set();
   for (let k = 0; k < (g.pel || 1); k++) {
-    const s = g.spread * (1 + WP.spin * .3) * (P.hspeed > 6 ? 1.8 : 1);
+    const s = g.spread * (1 - WP.ads * (g.scope ? .9 : .55)) * (1 + WP.spin * .3) * (P.hspeed > 6 ? 1.8 : 1);
     const d = _d.clone(); d.x += rand(-s, s); d.y += rand(-s, s) * .7; d.z += rand(-s, s); d.normalize();
     const range = g.scope ? 400 : g.pel ? 60 : 180;
     let best = rayFrac(_o.x, _o.y, _o.z, _o.x + d.x * range, _o.y + d.y * range, _o.z + d.z * range) * range, hit = null;
     for (const p of LIFE.peds) { if (p.rag) continue; const t = rayCyl(_o, d, p.x, p.y, p.z, .42, 2); if (t < best) { best = t; hit = ['ped', p]; } }
-    for (const dg of LIFE.dogs) { const t = rayCyl(_o, d, dg.x, dg.y, dg.z, .5, 1); if (t < best) { best = t; hit = ['dog', dg]; } }
+    for (const dg of LIFE.dogs) { if (dg.dead || dg.mi >= (dg.cat ? 8 : 12)) continue; const t = dg.cat ? rayCyl(_o, d, dg.x, dg.y, dg.z, .38, .75) : rayCyl(_o, d, dg.x, dg.y, dg.z, .5, 1); if (t < best) { best = t; hit = ['dog', dg]; } }
     const n = Math.min(LIFE.cars.length, G.quality.cars);
     for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayCyl(_o, d, c.x, c.y, c.z, 1.2, 1.6); if (t < best) { best = t; hit = ['car', c]; } }
     for (const c of POL.cars) { if (c.wreck) continue; const t = rayCyl(_o, d, c.pos.x, c.pos.y, c.pos.z, 1.4, 1.8); if (t < best) { best = t; hit = ['cop', c]; } }
@@ -5836,9 +6004,8 @@ function fireGun(g) {
     if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
     const dmg = g.dmg;
     if (hit[0] === 'ped') hurtPed(hit[1], d, { dead: true, force: 3 + dmg * .04, up: 2 + dmg * .02 });
-    else if (hit[0] === 'dog') hurtDog(hit[1], d, 4 + dmg * .03);
-    else if (hit[0] === 'car') damageCar(hit[1], dmg, d, false);
-    else damageCar(hit[1], dmg, d, true);
+    else if (hit[0] === 'dog') hurtDog(hit[1], d, 3 + dmg * .02, true);
+    else if (!carHit.has(hit[1])) { carHit.add(hit[1]); damageCar(hit[1], dmg, d, hit[0] === 'cop'); }
   }
 }
 function shotMesh(g) {
@@ -5877,7 +6044,7 @@ function punch() {
     const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .35 && Math.abs(p.y - P.pos.y) < 1.5) { hurtPed(p, V3(fx, 0, fz), { dead: false, force: 6, up: 3.5 }); hitSomething = true; break; }
   }
-  if (!hitSomething) for (const dg of LIFE.dogs) { const dx = dg.x - P.pos.x, dz = dg.z - P.pos.z, d = Math.hypot(dx, dz); if (d < 1.6 && (dx * fx + dz * fz) / (d || 1) > .35) { hurtDog(dg, V3(fx, 0, fz), 5); hitSomething = true; break; } }
+  if (!hitSomething) for (const dg of LIFE.dogs) { if (dg.dead) continue; const dx = dg.x - P.pos.x, dz = dg.z - P.pos.z, d = Math.hypot(dx, dz); if (d < 1.6 && (dx * fx + dz * fz) / (d || 1) > .35) { hurtDog(dg, V3(fx, 0, fz), 5); hitSomething = true; break; } }
   if (hitSomething) { sfx('punch', { pos: P.pos }); shake(.15); }
 }
 
@@ -5897,9 +6064,12 @@ function weaponsStep(dt) {
     else { S.gun = list[(list.indexOf(S.gun) + 1) % list.length]; WP.reload = 0; sfx('load', { p: .7 }); saveSoon(); }
   }
   // right click: punch
-  if (IN.pressed('Mouse2') && WP.punchCd <= 0 && !P.held) punch();
+  // right click: aim down the sights with a gun out, punch with your fists
+  const gOut = gunOut();
+  WP.ads = damp(WP.ads, gOut && IN.down('Mouse2') && WP.reload <= 0 ? 1 : 0, 14, dt);
+  if (!gOut && IN.pressed('Mouse2') && WP.punchCd <= 0 && !P.held) punch();
   if (WP.punchT > 0) { WP.punchT -= dt; const a = P.rig.p.armL; a.rotation.x = -1.55; a.rotation.z = -.35; }
-  const g = gunOut() ? GUN[S.gun] : null;
+  const g = gOut ? GUN[S.gun] : null;
   if (!g) { WP.spin = 0; return; }
   if (WP.mag[g.id] === undefined) WP.mag[g.id] = g.mag;
   // aim: face where the camera looks, gun arm up (both arms for long guns)
@@ -5925,7 +6095,7 @@ function weaponsStep(dt) {
 function weaponsReset() {
   for (const s of WP.shots) G.scene.remove(s.mesh); WP.shots.length = 0;
   for (const q of WP.pools) q.m.visible = false;
-  WP.reload = 0; WP.spin = 0; WP.cd = 0;
+  WP.reload = 0; WP.spin = 0; WP.cd = 0; WP.ads = 0;
 }
 
 // ---------- HUD: crosshair and weapon readout ----------
@@ -5934,11 +6104,13 @@ function weaponsHud() {
   const g = gunOut() ? GUN[S.gun] : null, xh = $('#xhair'), wl = $('#hWeap'); if (!xh || !wl) return;
   document.body.classList.toggle('armed', S.own.guns.length > 0);
   const key = !G.playing || UI.screen ? '' : g ? `${g.id}|${WP.mag[g.id]}|${WP.reload > 0 ? 1 : 0}` : G.player && G.player.state === 'walk' && S.own.guns.length ? 'fists' : '';
-  xh.hidden = !g || !G.playing; if (g) xh.classList.toggle('kick', WP.kick > .3);
+  const scoped = !!(g && g.scope && WP.ads > .85 && G.playing && !UI.screen), sc = $('#scope'); if (sc) sc.hidden = !scoped;
+  xh.hidden = !g || !G.playing || scoped; if (g) { xh.classList.toggle('kick', WP.kick > .3); xh.classList.toggle('ads', WP.ads > .5); }
+  const tp = $('#tPunch'); if (tp) { const t = g ? '🎯' : '👊'; if (tp.textContent !== t) tp.textContent = t; }
   if (key === _wpHud) return; _wpHud = key;
   wl.hidden = !key;
   if (!key) return;
-  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Q switch · T reload</small>` : `<b>👊 Fists</b><small>Q for your guns</small>`;
+  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Right click aim · Q switch · T reload</small>` : `<b>👊 Fists</b><small>Q for your guns</small>`;
 }
 
 // ---------- the shop screen ----------
@@ -5946,12 +6118,49 @@ SCREENS.guns = () => {
   const sel = UI.tab.gun || GUNS[0].id, g = GUN[sel], L = lvl();
   const cards = GUNS.map(x => { const own = S.own.guns.includes(x.id), lock = x.lvl > L; return `<button class="card ${x.id === sel ? 'sel' : ''} ${lock ? 'locked' : ''}" data-act="gsel" data-g="${x.id}">${S.gun === x.id ? '<span class="tag">EQUIPPED</span>' : ''}<h3>${x.name}</h3><span>${x.kind}</span><span>${own ? 'Owned' : lock ? `🔒 Level ${x.lvl}` : `<span class="price">${money(x.price)}</span>`}</span></button>`; }).join('');
   const dmg = g.boom ? 1 : clamp(g.dmg * (g.pel || 1) / 400, .05, 1), rate = clamp(g.rps / 24, .05, 1), acc = g.boom ? .7 : clamp(1 - g.spread * 9, .05, 1);
-  const body = `<div class="grid">${cards}</div><div class="note" style="margin-top:12px"><b>${g.name}</b> · ${g.kind}${g.boom ? ' · explodes and blows up cars' : g.pel ? ` · ${g.pel} pellets a shot` : ''}${g.auto ? ' · hold to fire' : ''}${g.spin ? ' (spins up first)' : ''}</div>
-    ${statBar('Damage', dmg)}${statBar('Fire rate', rate)}${statBar('Accuracy', acc)}${statBar('Magazine', clamp(g.mag / 100, .03, 1))}
-    <p class="note" style="font-size:13px">Left click shoots, right click punches, Q switches weapon, T reloads. Shooting people brings the police.</p>`;
+  const body = `<div class="gunsel"><div class="gunprev" id="gunPrev"><span>Drag to turn it</span></div><div class="gunstats"><div class="note"><b>${g.name}</b> · ${g.kind}${g.boom ? ' · explodes and blows up cars' : g.pel ? ` · ${g.pel} pellets a shot` : ''}${g.auto ? ' · hold to fire' : ''}${g.spin ? ' (spins up first)' : ''}${g.scope ? ' · scope' : ''}</div>
+    ${statBar('Damage', dmg)}${statBar('Fire rate', rate)}${statBar('Accuracy', acc)}${statBar('Magazine', clamp(g.mag / 100, .03, 1))}</div></div>
+    <div class="grid">${cards}</div>
+    <p class="note" style="font-size:13px">Left click shoots, hold right click to aim (punch with fists), Q switches weapon, T reloads. Shooting people brings the police.</p>`;
   const own = S.own.guns.includes(sel);
   const foot = own ? (S.gun === sel ? `<button class="btn ghost" data-act="gequip" data-g="">Put it away</button>` : `<button class="btn teal" data-act="gequip" data-g="${sel}">Equip</button>`) : g.lvl > L ? `<button class="btn" disabled>Reach level ${g.lvl}</button>` : `<button class="btn" data-act="gbuy" data-g="${sel}" ${S.m < g.price ? 'disabled' : ''}>Buy for ${money(g.price)}</button>`;
   return wrap(panel(`Ka-Blam Arms <span class="pill money" style="font-size:16px;margin-left:8px"><i class="coin"></i><b>${fmt(S.m)}</b></span>`, body, foot));
+};
+// a turning 3D look at the selected gun, drawn by a small second renderer that is kept and reused
+SCREENS.gunsAfter = () => {
+  const box = $('#gunPrev'), g = GUN[UI.tab.gun || GUNS[0].id]; if (!box || !g) return;
+  let pv = WP.prev;
+  if (!pv) {
+    let r; try { r = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
+    const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 2, .05, 50);
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a7a66, .9)); const dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(2, 3, 2.5); scene.add(dl);
+    const rim = new T.DirectionalLight(0xffd23f, .7); rim.position.set(-2, 1, -2); scene.add(rim);
+    const holder = new T.Group(); scene.add(holder);
+    pv = WP.prev = { r, scene, cam, holder, id: '', rot: .6, drag: null, run: false };
+    const el = r.domElement;
+    el.addEventListener('pointerdown', e => { pv.drag = e.clientX; el.setPointerCapture && el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { if (pv.drag !== null) { pv.rot += (e.clientX - pv.drag) * .012; pv.drag = e.clientX; } });
+    el.addEventListener('pointerup', () => { pv.drag = null; }); el.addEventListener('pointercancel', () => { pv.drag = null; });
+  }
+  box.appendChild(pv.r.domElement);
+  const w = box.clientWidth || 320, h = box.clientHeight || 180;
+  pv.r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); pv.r.setSize(w, h, false); pv.cam.aspect = w / h; pv.cam.updateProjectionMatrix();
+  if (pv.id !== g.id) {
+    pv.id = g.id; pv.holder.clear();
+    const m = gunModel(g), bb = new T.Box3().setFromObject(m), c = bb.getCenter(V3()), sz = bb.getSize(V3());
+    m.position.sub(c); const k = 1 / Math.max(sz.x, sz.y, sz.z, .3); pv.holder.scale.setScalar(k); pv.holder.add(m);
+  }
+  pv.cam.position.set(0, .2, 1.45 * Math.max(1, 1.6 / pv.cam.aspect)); pv.cam.lookAt(0, 0, 0);
+  if (pv.run) return; pv.run = true;
+  let last = performance.now();
+  const tick = now => {
+    if (UI.screen !== 'guns' || !pv.r.domElement.isConnected) { pv.run = false; return; }
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (pv.drag === null) pv.rot += dt * .7;
+    pv.holder.rotation.set(.12, pv.rot, 0); pv.r.render(pv.scene, pv.cam);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 };
 Object.assign(ACT, {
   gsel: d => { UI.tab.gun = d.g; renderScreen(); },
