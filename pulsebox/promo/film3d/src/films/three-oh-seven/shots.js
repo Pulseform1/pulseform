@@ -138,7 +138,7 @@ export async function makeShots(renderer, tl) {
     insert.visible = true; insert.position.copy(cam.position).add(cam.getWorldDirection(new THREE.Vector3()).multiplyScalar(dist)); insert.quaternion.copy(cam.quaternion); return insert;
   };
   // a note held up close (3D, for the porch)
-  const handNote = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshStandardMaterial({ roughness: 0.85, map: noteTex([{ t: "DON'T WASTE", px: 66 }, { t: "THE MINUTE.", px: 66 }, { t: "SOMEONE", px: 58 }, { t: "ALWAYS NEEDS IT.", px: 50 }, { t: "— N", px: 60 }], { px: 66 }) }));
+  const handNote = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), new THREE.MeshStandardMaterial({ roughness: 0.85, map: noteTex([{ t: "DON'T WASTE", px: 66 }, { t: "THE MINUTE.", px: 66 }, { t: "SOMEONE", px: 58 }, { t: "ALWAYS NEEDS IT.", px: 50 }, { t: "— L", px: 60 }], { px: 66 }) }));
   handNote.visible = false; T.scene.add(handNote);
 
   // ------------------------------------------------------------------ time

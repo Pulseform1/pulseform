@@ -118,5 +118,195 @@
   "sim": 0.876,
   "pesq": 4.13,
   "heard": "the next day there was another one"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 3.03,
+  "sim": 0.874,
+  "pesq": 4.2,
+  "heard": "to morrow three o seven the cross walk"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.59,
+  "sim": 0.879,
+  "pesq": 3.99,
+  "heard": "so the second the world stopped leo ran"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 5.0,
+  "sim": 0.877,
+  "pesq": 4.06,
+  "heard": "a little girl frozen in the middle of the road"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.32,
+  "sim": 0.877,
+  "pesq": 3.82,
+  "heard": "and a truck frozen two feet away"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.93,
+  "rate": 3.25,
+  "sim": 0.882,
+  "pesq": 4.19,
+  "heard": "leo had forty seconds left"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 4.02,
+  "sim": 0.872,
+  "pesq": 3.96,
+  "heard": "he dragged her back one step at a time"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.14,
+  "sim": 0.895,
+  "pesq": 3.59,
+  "heard": "then across the street something else moved"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 2.7,
+  "sim": 0.866,
+  "pesq": 4.07,
+  "heard": "an old man watching him smiling"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 4.03,
+  "sim": 0.891,
+  "pesq": 3.9,
+  "heard": "he waved and on his wrist was a yellow watch"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.66,
+  "sim": 0.858,
+  "pesq": 3.86,
+  "heard": "cracked glass stuck on three o seven"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.39,
+  "sim": 0.855,
+  "pesq": 3.93,
+  "heard": "then the minute ended"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 4.27,
+  "sim": 0.875,
+  "pesq": 4.1,
+  "heard": "the girl was safe and the old man was gone"
+ },
+ "s23": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 3.7,
+  "sim": 0.907,
+  "pesq": 3.94,
+  "heard": "thats when leo knew who wrote the notes"
+ },
+ "s24": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.55,
+  "sim": 0.874,
+  "pesq": 4.03,
+  "heard": "it was him sixty years from now"
+ },
+ "s25": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.73,
+  "sim": 0.898,
+  "pesq": 3.65,
+  "heard": "that night he found one more note in his pocket"
+ },
+ "s26": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.48,
+  "sim": 0.903,
+  "pesq": 3.99,
+  "heard": "dont waste the minute someone always needs it"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 0.989,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 3.53,
+  "sim": 0.92,
+  "pesq": 3.99,
+  "heard": "what would you do with one frozen minute commet below"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.36,
+  "sim": 0.907,
+  "pesq": 3.64,
+  "heard": "want more gaims like this pulse box has tons of free games"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.74,
+  "sim": 0.907,
+  "pesq": 3.98,
+  "heard": "free at box dot pulse form dot org play it on a computer"
  }
 }
