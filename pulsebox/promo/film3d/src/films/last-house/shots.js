@@ -324,8 +324,8 @@ export async function makeShots(renderer, tl) {
     again(lt, s) {
       night(); const on = wordAt(s, "s20", /^on/i, 0.5) - 0.2, u = lt - on; setPorch(u < 0 ? 0 : u < 0.4 ? (Math.sin(u * 60) > 0 ? 1 : 0.2) : 1);
       gift.forEach((p) => (p.visible = true));
-      const op = sm(on + 0.6, on + 1.2, lt); setDoor(op);
-      if (op > 0.3) P(old, { pos: OLD_AT, heading: Math.PI, expr: "happy", props: { A: "bowl" }, armB: [2.4 + Math.sin(lt * 6) * 0.2, 0.4, 0.4] });
+      const op = sm(on + 0.25, on + 0.7, lt); setDoor(op);
+      if (op > 0.15) P(old, { pos: OLD_AT, heading: Math.PI, expr: "happy", props: { A: "bowl" }, armB: [2.4 + Math.sin(lt * 6) * 0.2, 0.4, 0.4] });
       kids.slice(0, 8).forEach((c, i) => { const p = V(-15.6 + (i % 4) * 1.0, Y, 3.2 - Math.floor(i / 4) * 0.7); P(c, { pos: p, heading: headTo(p, DOOR), props: { A: "pail" }, expr: u > 0.2 ? ["cheer", "amazed", "laugh", "cheer"][i % 4] : "happy", armA: u > 0.3 && i % 2 ? [2.6, 0.3, 0.4] : undefined, jump: u > 0.3 ? Math.abs(Math.sin(lt * 6 + i)) * 0.08 : 0, t: tt + i }); });
       P(mia, { pos: V(-14.05, Y, 3.55), heading: headTo(V(-14.05, Y, 3.55), DOOR), props: { A: "pail" }, expr: u > 0.2 ? "cheer" : "happy", armA: u > 0.3 ? [2.6, 0.3, 0.4] : undefined });
       const k = ease(clamp(lt / s.dur)); aim(cam, V(-14.1, lerp(3.0, 2.6, k), lerp(-1.4, -0.6, k)), V(-14.0, 1.5, 5.6), 50);
@@ -333,9 +333,10 @@ export async function makeShots(renderer, tl) {
     },
     // 23. would you have knocked?
     ask(lt, s) {
-      night(); setPorch(1); gift.forEach((p) => (p.visible = true));
-      const M = V(-14.0, Y, 2.9); P(mia, { pos: M, heading: Math.PI + 0.15, props: { A: "pail" }, expr: "grin", armB: [1.4 + Math.sin(lt * 5) * 0.1, 1, 0.4], look: [0, 0.1] });
-      const k = ease(clamp(lt / s.dur)); aim(cam, V(-14.15, 1.0, lerp(1.1, 1.5, k)), V(-14.0, 1.35, 4.5), 46);
+      night(); setPorch(1); gift.forEach((p) => (p.visible = true)); setDoor(1);
+      P(old, { pos: OLD_AT, heading: Math.PI, expr: "happy", props: { A: "bowl" }, armB: [2.4 + Math.sin(lt * 6) * 0.2, 0.4, 0.4] });
+      const M = V(-14.6, Y, 2.9); P(mia, { pos: M, heading: Math.PI + 0.15, props: { A: "pail" }, expr: "grin", armB: [1.4 + Math.sin(lt * 5) * 0.1, 1, 0.4], look: [0, 0.1] });
+      const k = ease(clamp(lt / s.dur)); aim(cam, V(-14.35, 1.05, lerp(1.0, 1.35, k)), V(-14.32, 1.35, 4.5), 52);
       return { set: T, post: dofTo(M.clone().add(V(0, 0.9, 0)), 0.0006), fx: { vignette: 0.45 } };
     },
   };
