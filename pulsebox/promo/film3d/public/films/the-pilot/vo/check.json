@@ -131,5 +131,35 @@
   "sim": 0.885,
   "pesq": 4.07,
   "heard": "last week i asked him if he misses the real sky"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.76,
+  "sim": 0.896,
+  "pesq": 4.11,
+  "heard": "he smiled folded a little plane out of my home work and threw it"
+ },
+ "s13": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.943,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 3.45,
+  "sim": 0.896,
+  "pesq": 4.06,
+  "heard": "kid he said i never stop flying"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 4.25,
+  "sim": 0.909,
+  "pesq": 3.76,
+  "heard": "who taught you your first game tell me in the commons"
  }
 }

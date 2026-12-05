@@ -50,7 +50,7 @@
    "gap": 0.45,
    "mood": "",
    "prompt": "",
-   "dur": 4.441
+   "dur": 4.481
   },
   {
    "id": "s2",
@@ -116,7 +116,7 @@
    "gap": 0.45,
    "mood": "",
    "prompt": "",
-   "dur": 3.692
+   "dur": 3.832
   },
   {
    "id": "s8",
@@ -138,7 +138,7 @@
    "gap": 0.45,
    "mood": "",
    "prompt": "",
-   "dur": 3.92
+   "dur": 4.22
   },
   {
    "id": "s10",
@@ -160,7 +160,7 @@
    "gap": 0.45,
    "mood": "",
    "prompt": "",
-   "dur": 3.15
+   "dur": 3.309
   },
   {
    "id": "s12",
@@ -170,7 +170,8 @@
    "cap": "He smiled, folded a little plane out of *my homework,* and *threw it.*",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.748
   },
   {
    "id": "s13",
@@ -180,7 +181,10 @@
    "cap": "*\"Kid,\"* he said, *\"I never stopped flying.\"*",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.53,
+   "extra": 18,
+   "takes": 2
   },
   {
    "id": "e1",
@@ -190,7 +194,8 @@
    "cap": "Who taught *you* your first game? *Tell me in the comments.*",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.153
   },
   {
    "id": "n90",

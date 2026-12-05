@@ -182,7 +182,7 @@ export async function makeShots(renderer, tl) {
     far(lt, s) {   // the distance keeps climbing; my jaw drops
       const m = wordAt(s, "s6", /^ever/i, 0.55), dist = Math.round(lerp(240, 4120, ease(clamp(lt / (m + 0.4)))));
       lapOn(GLIDE(lt + 9, { dist, best: dist > 980 ? dist : 980 }));
-      if (lt < m) { SCREEN(ease(clamp(lt / m))); K.lines(SCRP().add(V(0.1, 0.05, 0)), lt, 0.8, "#ffd23d"); return { post: scrPost(), capY: H * 0.78 }; }
+      if (lt < m) { const kk = ease(clamp(lt / m)); camR(LAP.clone().add(V(lerp(0.04, 0.05, kk), lerp(0.37, 0.34, kk), lerp(0.66, 0.55, kk))), SCRP().add(V(0.042, 0.02, 0)), 40); return { post: scrPost(), capY: H * 0.78 }; }
       const k = ease(clamp((lt - m) / (s.dur - m)));
       ACROSS(k, 44);
       P(gramps, { pos: GP.clone().add(V(0, 0, -0.07)), sit: SIT, expr: "determined", look: [0, -0.45], tilt: -Math.sin(lt * 1.6) * 0.12, ...PLAY(lt), ...NOCAP });
@@ -242,7 +242,7 @@ export async function makeShots(renderer, tl) {
         P(gramps, { pos: BENCHG, sit: G.benchY - 0.02, back: true, look: [0, 0.2], ...CAP }); P(kid, { pos: BENCHK, sit: G.benchY - 0.02, back: true, look: [-0.3, 0.1] });
         return { post: dofTo(V(0, 1.1, 0.4), 0.0005, 0.006), capY: H * 0.24 }; }
       const k2 = ease(clamp((lt - a) / (s.dur - a)));
-      camG(V(lerp(0.15, 0.05, k2), 1.15, lerp(-1.9, -1.6, k2)), V(0.02, 1.1, 0.42), 40);
+      camG(V(lerp(0.1, 0.03, k2), lerp(1.2, 1.17, k2), lerp(-2.6, -2.3, k2)), V(0.02, 1.15, 0.42), 48);
       P(gramps, { pos: BENCHG, sit: G.benchY - 0.02, expr: "neutral", look: [0.1, 0.25], armA: [0.3, 0.6], armB: [0.3, 0.6], ...CAP });
       P(kid, { pos: BENCHK, sit: G.benchY - 0.02, expr: "worried", look: [-0.55, 0.1], talk: 0.6, armA: [0.3, 0.6], armB: [0.3, 0.6] });
       return { post: dofTo(V(0.02, 1.1, 0.42), 0.0009, 0.009), capY: H * 0.76 };
@@ -267,7 +267,7 @@ export async function makeShots(renderer, tl) {
       const T0 = throwT(), u = Math.max(0.8, T0 != null ? t - T0 : 4.5 + lt), p = flyPlane(u), nv = wordAt(s, "s13", /^never/i, 0.5);
       if (lt < nv - 0.35) { const q = flight(u + 0.6), c = p.clone().add(V(0.03, 0.14, 1.3)); camG(c, p.clone().add(V(0.0, 0.02, -2.5)), 40); return { post: dofTo(p, 0.0003, 0.004), bloom: { strength: 0.6, radius: 0.7, threshold: 0.8 }, capY: H * 0.76 }; }
       const k = ease(clamp((lt - nv) / (s.dur - nv)));
-      camG(V(lerp(-0.25, -0.3, k), lerp(1.12, 1.1, k), lerp(-0.95, -0.75, k)), sHead(gramps, BENCHG, G.benchY - 0.02).add(V(0.05, 0.0, 0)), 40);
+      camG(V(lerp(-0.2, -0.27, k), lerp(1.15, 1.12, k), lerp(-1.35, -1.12, k)), sHead(gramps, BENCHG, G.benchY - 0.02).add(V(0.0, -0.04, 0)), 40);
       P(gramps, { pos: BENCHG, sit: G.benchY - 0.02, expr: "smile", look: [0.05, 0.75], armA: [0.3, 0.6], armB: [0.3, 0.6], ...CAP });
       P(kid, { pos: BENCHK, sit: G.benchY - 0.02, expr: "happy", look: [-0.5, 0.3], armA: [0.3, 0.6], armB: [0.3, 0.6] });
       K.sparkle(sHead(gramps, BENCHG, G.benchY - 0.02).add(V(0.1, 0.35, 0)), lt, 0.8);
