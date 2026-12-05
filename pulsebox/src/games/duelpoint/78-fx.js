@@ -379,7 +379,9 @@
     if (M.planted) { const C = M.planted, lit = !M.defused && C.beep > Math.max(.06, cl(C.t / 12, .12, 1) - .08); X.charge.position.set(C.x, C.y, C.z); X.chargePL.position.set(C.x, C.y + .7, C.z); X.chargeLamp.material.color.set(M.defused ? YOU : lit ? WARN : '#401018'); X.chargePL.intensity = lit && X.charge.visible ? 2.4 : 0; }
     else X.chargePL.intensity = 0;
     kitFx(dt); kitFx2(dt); stepKillFx(dt); stepFinisher(dt); animKit(X.viewGun, dt); lootFx(dt);
-    const fl = M.flares[0]; X.flareBall.visible = !!fl; if (fl) X.flareBall.position.set(fl.x, fl.y, fl.z);
+    const fl = M.flares[0]; X.flareBall.visible = !!fl; if (fl) { X.flareBall.position.set(fl.x, fl.y, fl.z);   // (a thrown Flare: sparks behind it in flight; once it has hit something, it pulses faster and swells as it nears going off)
+      const lit = fl.fuse >= 0 ? 1 - fl.fuse / 1.25 : 0; X.flareBall.scale.setScalar(1 + lit * .8 + (lit ? Math.sin(X.t * (12 + lit * 30)) * .25 : 0));
+      if (fl.vx != null && !fl.rest && Math.random() < .7) spark([fl.x, fl.y, fl.z], [rnd(-.4, .4), rnd(-.2, .5), rnd(-.4, .4)], '#fff6d6', .25); }
     // tracers, sparks, lights fading
     for (const t of X.tracers) { const u = t.userData; if (!u.live) continue; u.age += dt;
       const head = Math.min(u.L, u.s0 + 620 * u.age), tail = Math.max(u.s0, head - u.len);

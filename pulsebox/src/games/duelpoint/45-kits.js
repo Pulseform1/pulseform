@@ -56,7 +56,7 @@
     if (key === 'axiome') return placeWire(f, d);   // (48)
     // the ultimates
     if (key === 'vexx') { f.chan = { t: 1.1, T: 1.1, x: d.x, z: d.z, fx: f.x, fz: f.z }; if (f === me()) say('NIGHTWALK', OPS.vex.col); return true; }
-    if (key === 'irisx') { for (const q of M.fs) if (enemyOf(f, q)) q.reveal = Math.max(q.reveal, 6); if (me().team !== f.team) say('ALLSIGHT: YOU ARE SEEN', WARN); else if (f === me()) say('ALLSIGHT', OPS.iris.col); return true; }
+    if (key === 'irisx') { for (const q of M.fs) if (enemyOf(f, q)) q.reveal = Math.max(q.reveal, 6); for (const q of M.fs) if (enemyOf(f, q)) q.seenUlt = true; if (f === me()) say('ALLSIGHT', OPS.iris.col); return true; }   // (the rivals: YOU ARE SEEN, flashing red until it wears off: 92-hud)
     if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 8; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
     if (key === 'novax') { f.surge = 10; f.od = 10; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
     if (key === 'wraithx') { f.cloak = 8; f.phase = 8; if (f === me()) say('PHASE', OPS.wraith.col); return true; }

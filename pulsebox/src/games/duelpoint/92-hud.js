@@ -664,7 +664,7 @@
       if (P.sh) { g.fillStyle = '#7fc8ff'; g.fillRect(104, -22, 128 * P.sh / 50, 6); tx(g, String(P.sh), 104 + 128 * P.sh / 50 + 6, -19, 11, '#7fc8ff', 'left'); }
       // the abilities, the way the genre lays them out: C and Q (bought, their charges as pips), E (the signature, free each
       // round; some come back, the wait shown round it), X (the ultimate, its points round a ring). The readied one lifts and glows.
-      const op = OPS[P.op], slot = (key, k, x, w) => { const ult = k === 'x', n = ult ? 0 : P.ab[k] | 0, c2 = ultCost(P), pts = Math.min(c2, P.ult | 0), have = ult ? pts >= c2 : n > 0 || (k === 'c' && (!!P.tether || !!irisEye(P))), on = have && M.mode !== 'demo', rdy = P.rdy === k, lift = rdy ? -7 : 0, A = ult ? op.x : op[k];
+      const op = OPS[P.op], slot = (key, k, x, w) => { const ult = k === 'x', n = ult ? 0 : P.ab[k] | 0, c2 = ultCost(P), pts = Math.min(c2, P.ult | 0), have = ult ? pts >= c2 : n > 0 || (k === 'c' && (!!P.tether)), on = have && M.mode !== 'demo', rdy = P.rdy === k, lift = rdy ? -7 : 0, A = ult ? op.x : op[k];
         const pulse = (ult && have) || rdy ? .55 + .45 * Math.sin(K.t * (rdy ? 9 : 5)) : 0;
         g.save(); g.translate(0, lift); rr(g, x, -62, w, 62, 8, rdy ? 'rgba(20,24,34,.92)' : on ? GLASS : 'rgba(12,16,22,.4)', on ? op.col : 'rgba(255,255,255,.12)', rdy ? 2.5 + pulse * 1.5 : ult && have ? 2 + pulse * 2 : 1.5);
         if (rdy) { const gr = g.createLinearGradient(0, -62, 0, 0); gr.addColorStop(0, op.col + '00'); gr.addColorStop(1, op.col + '55'); g.fillStyle = gr; g.fillRect(x + 2, -60, w - 4, 58); }
@@ -763,6 +763,11 @@
     }
     if (UI.board && !UI.armory && !UI.opts && !range && !demo) drawBoard(g, V, u);
     if (CFG.fps && UI.fps) tx(g, Math.round(UI.fps) + ' FPS', V.x0 + 24, V.y1 - (touch ? 200 : 96) * u, 12 * u, UI.fps < 40 ? WARN : DIM, 'left', 800);
+    // --- seen by Iris: a small SHOWN while a ping or her Watcher shows you; her ultimate: YOU ARE SEEN, flashing red until it wears off
+    //     (halfway between the middle of the screen and the bottom)
+    if (P.alive && P.reveal > 0 && !demo) { const sy = (360 + V.y1) / 2;
+      if (P.seenUlt) { const on = Math.floor(performance.now() / 200) % 2 === 0; tx(g, 'YOU ARE SEEN', 640, sy, 24 * u, on ? WARN : '#8a2424', 'center', 900); }
+      else if (P.shownAt != null && M.time - P.shownAt < 1.1) { const a = cl((1.1 - (M.time - P.shownAt)) / .25, 0, 1), k = cl((M.time - P.shownAt) / .12, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'SHOWN', 640, sy, 15 * u * (1.25 - .25 * k), WARN, 'center', 900); g.restore(); } }
     // --- touch controls
     if (touch && !UI.armory && !demo) drawTouch(g, u);
     if (canBuy() && !UI.armory && !demo && P.alive && !UI.switched) { const w = 190 * u, h = tapH(46); btn(g, 640 - w / 2, V.y0 + 132 * u, w, h, touch ? 'ARMORY' : 'ARMORY  (B)', () => openArmory(true), { px: 17 * u, col: GOLD, edge: GOLD }); }

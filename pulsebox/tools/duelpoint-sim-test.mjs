@@ -537,12 +537,24 @@ function kit2Checks() {
   const runLob = (s, F) => { landAt = null; for (let i = 0; i < Math.round(s * 60); i++) { if (landAt) pin(F, landAt[0] + .8, landAt[1]); else pin(F, 20, 40); T.tick(DT); } };
   [M, P, F] = setup('vex'); P.pitch = .1; T.ability(P, 'c', false); T.on('gloomPop', g => { if (T.M === M) pin(F, g.x + .8, g.z); }); runLob(2, F);
   ok(F.murk > 0, 'Gloom: a rival where it bursts sees only 5 m', 'murk ' + F.murk.toFixed(1));
-  [M, P, F] = setup('iris'); pin(F, 50, 3); P.pitch = -.7; T.ability(P, 'c', false); P.pitch = 0; const eye = M.kit.eyes[0]; if (eye) { eye.x = 40; eye.z = 3; eye.y = 1.5; eye.yaw = -Math.PI / 2; } runPinned(1.5, F, 50, 3);
-  ok(eye && !(F.reveal > 0), 'Watcher: placed, it sleeps (unseen, marking nobody)', eye ? 'reveal ' + (F.reveal || 0).toFixed(1) : 'no eye placed');
-  ok(T.ability(P, 'c', false) && eye && eye.act > 0, 'the C key again wakes it, free', eye ? 'awake ' + (eye.act || 0).toFixed(1) + ' s' : '');
-  runPinned(1, F, 50, 3); ok(eye && F.reveal > 0, 'awake, a rival in its view is marked', eye ? 'reveal ' + F.reveal.toFixed(1) : '');
-  { P.z += 6; const dx = eye.x - F.x, dy = eye.y - T.eyeY(F), dz = eye.z - F.z, L = Math.hypot(dx, dy, dz), S = T.castShot(F, [dx / L, dy / L, dz / L]); P.z -= 6; ok(S.eye === eye, 'awake, a rival can shoot it', S.eye ? 'hit' : 'missed at ' + S.dist.toFixed(1)); }
-  runPinned(20, F, 50, 3); ok(M.kit.eyes.includes(eye), 'it lasts past the old 20 s limit', M.kit.eyes.length + ' eyes');
+  // Iris's Watcher: thrown, it lands (stuck to a wall, or hovering), pings at once and twice more 3 s apart (1 s each), then fades
+  [M, P, F] = setup('iris'); pin(F, 50, 3); P.pitch = .05; T.ability(P, 'c', false); P.pitch = 0; const eye = M.kit.eyes[0];
+  { const fly0 = !!(eye && eye.fly); for (let i = 0; i < 180 && eye && eye.fly; i++) { pin(F, 50, 3); T.tick(DT); }
+    ok(fly0 && eye && !eye.fly && (eye.mode === 'wall' || eye.mode === 'hover'), 'Watcher: thrown on an arc, it lands stuck to a wall or hovering', eye ? eye.mode : 'no eye');
+    if (eye) { Object.assign(eye, { x: 40, z: 3, y: 1.5, ty: 1.5, mode: 'hover', pings: 0, next: 0, fade: 0 }); F.reveal = 0; runPinned(.1, F, 50, 3); }
+    ok(eye && eye.pings === 1 && F.reveal > 0 && F.reveal <= 1, 'it pings at once: a rival it sees is shown for 1 s', eye ? 'reveal ' + F.reveal.toFixed(2) : '');
+    { P.z += 6; const dx = eye.x - F.x, dy = eye.y - T.eyeY(F), dz = eye.z - F.z, L = Math.hypot(dx, dy, dz), S = T.castShot(F, [dx / L, dy / L, dz / L]); P.z -= 6; ok(S.eye === eye, 'a rival can shoot it', S.eye ? 'hit' : 'missed at ' + S.dist.toFixed(1)); }
+    runPinned(1.1, F, 50, 3); ok(!(F.reveal > 0), 'and after 1 s they are hidden again');
+    runPinned(2, F, 50, 3); const p2 = eye.pings; runPinned(3, F, 50, 3); ok(p2 === 2 && eye.pings === 3, 'it pings twice more, 3 s apart', `${p2}, then ${eye.pings}`);
+    ok(M.kit.eyes.includes(eye), 'still there just after its last ping'); runPinned(2, F, 50, 3); ok(!M.kit.eyes.includes(eye), 'then it fades away', M.kit.eyes.length + ' eyes'); }
+  // Iris's Flare: thrown, it bounces once and goes off 1.25 s after its first hit; into the open sky, after 4 s
+  { let popAt = null, popped = null; T.on('flarePop', q => { popped = q; popAt = T.M.time; });
+    [M, P, F] = setup('iris'); P.pitch = -.45; T.ability(P, 'e', false); const fl = M.flares[0]; let hitAt = null;
+    for (let i = 0; i < 360 && popped !== fl; i++) { T.tick(DT); if (hitAt == null && fl && fl.hits > 0) hitAt = M.time; }
+    ok(fl && fl.vx != null && hitAt != null && popped === fl && Math.abs(popAt - hitAt - 1.25) < .05, 'Flare: thrown, it goes off 1.25 s after it first hits something', hitAt != null && popAt != null ? (popAt - hitAt).toFixed(2) + ' s' : 'no hit');
+    [M, P, F] = setup('iris'); P.pitch = 1.5; T.ability(P, 'e', false); const fl2 = M.flares[0], t0 = M.time; popped = null; if (fl2) fl2.vy = 40;   // (high into the open sky: nothing to hit for 4 s)
+    for (let i = 0; i < 360 && popped !== fl2; i++) T.tick(DT);
+    ok(fl2 && popped === fl2 && fl2.hits === 0 && Math.abs(popAt - t0 - 4) < .05, 'thrown at nothing, it goes off after 4 s', popAt != null ? (popAt - t0).toFixed(2) + ' s, ' + (fl2 && fl2.hits) + ' hits' : ''); }
   [M, P, F] = setup('bastion'); P.sh = 0; T.ability(P, 'c', false); runPinned(1, null); ok(P.sh === 15, 'Ward Beacon: 15 shield a moment after it is set', 'shield ' + P.sh);
   [M, P, F] = setup('nova'); const y0 = P.y; T.ability(P, 'c', false); let top = y0; for (let i = 0; i < 40; i++) { T.tick(DT); top = Math.max(top, P.y); } ok(top - y0 > 2, 'Updraft: up more than 2 m', (top - y0).toFixed(1) + ' m');
   // and onto the tallest boxes: stand beside a 3.2 m box, Propulsion, drift onto it, and stay up there

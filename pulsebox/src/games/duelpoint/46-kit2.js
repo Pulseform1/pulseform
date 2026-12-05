@@ -24,8 +24,7 @@
     if (key === 'vexc') return lob(alt ? 8 : 15, alt ? 2 : 3);
     if (key === 'talonc') return lob(alt ? 11 : 19, 2);
     if (key === 'axiomc') return lob(alt ? 8 : 14, 3);
-    if (key === 'irisc') { if (S.dist > 22) return null; const n = S.n, flat = Math.abs(n[1]) > .7, back = flat ? [-d[0], -d[2]] : [n[0], n[2]];   // on a wall it looks out of it; on the floor, back at you
-      return { x: S.end[0] + n[0] * .08, y: Math.max(S.end[1] + n[1] * .08, hAt(S.end[0], S.end[2]) + .15), z: S.end[2] + n[2] * .08, yaw: yawTo(0, 0, back[0], back[1]) }; }
+    if (key === 'irisc') return lob(alt ? 8 : 15, alt ? 2 : 3);   // Watcher: thrown on an arc (the other click: a short lob)
     if (key === 'bastionc' || key === 'wraithc') return { x: f.x, y: f.y, z: f.z };
     if (key === 'novac' || key === 'vantae') return {};
     if (key === 'emberc') {   // ahead (as far as is open, up to 5 m), then round the corner (up to 4 m)
@@ -59,8 +58,9 @@
     const K2 = M.kit;
     if (key.startsWith('tessel')) return tesselApply(f, key, d);   // (47: Tessel)
     if (key === 'vexc' || key === 'talonc' || key === 'axiomc') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false; K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: key === 'talonc' ? 1 : 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : kitId(f, 'c') }); return true; }
-    if (key === 'irisc') { if (d.act) { const W = irisEye(f); if (W) { W.act = EYE_ON; W.tick = .15; emit('eyeWake', W); } return true; }
-      K2.eyes = K2.eyes.filter(W => W.by !== f); K2.eyes.push({ id: kitId(f, 'c') + ':' + (K2.eyeN = (K2.eyeN || 0) + 1), x: d.x, y: d.y, z: d.z, yaw: d.yaw, act: 0, cd: 0, tick: 0, by: f, seen: 0 }); return true; }   // (it stays, asleep, until woken or shot)
+    if (key === 'irisc') { if (![d.x, d.y, d.z].every(finite)) return false; const thrown = [d.vx, d.vy, d.vz].every(finite);
+      K2.eyes = K2.eyes.filter(W => W.by !== f); const W = { id: kitId(f, 'c') + ':' + (K2.eyeN = (K2.eyeN || 0) + 1), x: d.x, y: d.y, z: d.z, vx: thrown ? d.vx : 0, vy: thrown ? d.vy : 0, vz: thrown ? d.vz : 0, t: 0, fly: thrown, mode: thrown ? null : 'hover', ty: d.y, yaw: finite(d.yaw) ? d.yaw : f.yaw, pings: 0, next: .15, fade: 0, by: f, seen: 0 };
+      if (thrown) W.yaw = yawTo(0, 0, d.vx, d.vz); K2.eyes.push(W); if (!thrown) emit('eyeLand', W); return true; }   // (a bot sets one hovering where it stands)
     if (key === 'bastionc') return placeBeacon(f, d);   // (48)
     // (Propulsion: high enough to land on a shipping container, 3 m)
     if (key === 'novac') {   // Propulsion: 13 m/s up. A second within 3 s of the first (in the air, or off a box the first put her on) lifts her
@@ -98,11 +98,16 @@
       if (!on) continue; v.exposed = 4; emit('sundered', v, { by: f }); if (v === me()) say('EXPOSED', WARN);
       if (first && first.v === v) applyDamage(v, first.head ? 200 : first.leg ? 30 : 45, f, first.head, 'sunder', first.leg); }
   }
-  /* Iris's Watcher: fixed where she aims, it stays the whole round, asleep and unseen by rivals. The C key again wakes it
-     for EYE_ON seconds: it looks out (marking rivals in its view every second), glows, and can be shot out with one hit;
-     then it rests EYE_REST seconds before it can wake again. */
-  const EYE_ON = 6, EYE_REST = 6;
+  /* Iris's Watcher: a big eye thrown on an arc. On a wall it sticks there, looking out; anywhere else (the floor, a box,
+     the ceiling, or nothing in 3 s) it hovers about head high, turning slowly. It pings at once: every rival it can see
+     is shown for EYE_SHOW s; then twice more, EYE_GAP s apart, and after the third it fades away. One hit puts it out. */
+  const EYE_GAP = 3, EYE_SHOW = 1, EYE_PINGS = 3, EYE_FADE = 1.8;
   function irisEye(f) { return M && M.kit ? M.kit.eyes.find(W => W.by === f && !W.down) : null; }
+  // what the eye can see: on a wall, everything in front of it; hovering, all the way round
+  function eyePing(W) { let n = 0;
+    for (const v of M.fs) { if (!v.alive || !enemyOf(W.by, v) || !duelOk(W.by, v)) continue; const dd = Math.hypot(v.x - W.x, v.z - W.z); if (dd > 30 || (W.mode === 'wall' && Math.abs(angDiff(yawTo(W.x, W.z, v.x, v.z), W.yaw)) > 1.45)) continue;
+      if (los(W.x, W.y, W.z, v.x, eyeY(v) - .1, v.z) < Math.hypot(dd, eyeY(v) - .1 - W.y) - .4) continue; v.reveal = Math.max(v.reveal, EYE_SHOW); v.shownAt = M.time; n++; }
+    W.seen = n; emit('eyeSpot', W); }
   function breakEye(W, fromNet) { const K2 = M.kit; if (!K2 || W.down) return; W.down = true; K2.eyes = K2.eyes.filter(q => q !== W); emit('eyeDown', W); if (!fromNet) net({ t: 'ed', id: W.id }); }
   const placeFront = w => { const F = w.front, cx = F.x + (F.ax ? F.dir * F.s : 0), cz = F.z + (F.ax ? 0 : F.dir * F.s), half = 3, th = .16;
     if (F.ax) { w.x0 = cx - th; w.x1 = cx + th; w.z0 = cz - half; w.z1 = cz + half; } else { w.x0 = cx - half; w.x1 = cx + half; w.z0 = cz - th; w.z1 = cz + th; } };
@@ -140,11 +145,23 @@
     // Slow Field: everyone the other side inside it, slowed while there
     for (const F of K2.fields) { F.t -= dt; for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 2) { if (!(v.slowF > 0) && v === me()) say('SLOWED', WARN); v.slowF = .2; } }
     K2.fields = K2.fields.filter(F => F.t > 0);
-    // Watcher: a look every 1.6 s; rivals in its view are marked
-    for (const W of K2.eyes) { if (!(W.act > 0)) { W.cd = Math.max(0, (W.cd || 0) - dt); continue; } W.act -= dt; if (W.act <= 0) { W.act = 0; W.cd = EYE_REST; emit('eyeSleep', W); continue; } if ((W.tick -= dt) > 0) continue; W.tick = 1; let n = 0;
-      for (const v of M.fs) { if (!v.alive || !enemyOf(W.by, v) || !duelOk(W.by, v)) continue; const dd = Math.hypot(v.x - W.x, v.z - W.z); if (dd > 25 || Math.abs(angDiff(yawTo(W.x, W.z, v.x, v.z), W.yaw)) > .9) continue;
-        if (los(W.x, W.y, W.z, v.x, eyeY(v) - .1, v.z) < Math.hypot(dd, eyeY(v) - .1 - W.y) - .4) continue; v.reveal = Math.max(v.reveal, 1.4); n++; if (v === me()) say('A WATCHER SEES YOU', WARN); }
-      W.seen = n; if (n) emit('eyeSpot', W); }
+    // Watcher: flies, lands (a wall: stuck; anything else: it hovers), then pings three times and fades
+    for (const W of K2.eyes) {
+      W.t += dt;
+      if (W.fly) {
+        W.vy -= LOB_G * dt; const sp = Math.hypot(W.vx, W.vy, W.vz) || 1, step = sp * dt, dx = W.vx / sp, dy = W.vy / sp, dz = W.vz / sp, hit = rayGrid(W.x, W.y, W.z, dx, dy, dz, step + .05);
+        if (hit < step + .05) { const back = Math.max(0, hit - .1); W.x += dx * back; W.y += dy * back; W.z += dz * back; const n = rayN; W.fly = false; W.next = .15;
+          if (Math.abs(n[1]) < .5) { W.mode = 'wall'; W.yaw = yawTo(0, 0, n[0], n[2]); W.x += n[0] * .32; W.z += n[2] * .32; W.ty = W.y; }   // stuck on the wall (its back against it), looking out
+          else { W.mode = 'hover'; const up = rayGrid(W.x, W.y + .05, W.z, 0, 1, 0, 2.2); W.ty = n[1] > 0 ? W.y + Math.max(.3, Math.min(1.5, up - .5)) : W.y - .55; }
+          emit('eyeLand', W); }
+        else if (W.t > 3) { W.fly = false; W.mode = 'hover'; W.ty = W.y; W.next = .15; emit('eyeLand', W); }
+        else { W.x += W.vx * dt; W.y += W.vy * dt; W.z += W.vz * dt; }
+        continue;
+      }
+      if (W.mode === 'hover') { W.y += (W.ty - W.y) * Math.min(1, dt * 4); W.yaw += dt * .8; }   // (rising to its height, turning slowly to look round)
+      if (W.pings < EYE_PINGS) { if ((W.next -= dt) <= 0) { eyePing(W); W.pings++; W.next = EYE_GAP; } }
+      else if ((W.fade += dt) >= EYE_FADE) { W.down = true; emit('eyeGone', W); }
+    }
     K2.eyes = K2.eyes.filter(W => !W.down);
     // (Ward Beacon: 48)
     // Phase Front: rolls out 14 m, through walls and all, then holds

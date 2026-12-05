@@ -139,7 +139,6 @@
   }
   // every operative's C, and Vanta's kit
   function kitBot2(f, B, P, side, sees, engaged, fresh, near, dE, e, dt) {
-    if (f.op === 'iris') { const W = irisEye(f); if (W && !W.act && !W.cd && !sees && R() < dt * .3) ability(f, 'c'); }   // (wakes its Watcher now and then, to look)
     const ey = eyeY(f), there = P.path && !P.path.length, holdLook = P.look || (B.last ? [B.last.x, B.last.z] : null), last = fresh && B.last ? B.last : null, roll = R() < dt * 1.2;
     const lob = (k, tx, tz) => { const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), T = cl(d / 13, .45, 1.1), y0 = ey - .1, ty = hAt(tx, tz) + .1; botCast(f, k, { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + LOB_G / 2 * T * T) / T, vz: dz / T }); };
     if (f.ab.c) {
@@ -162,6 +161,8 @@
     if (f.op === 'meridian') meridianBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt, last, roll);   // (49)
   }
   // use an ability at a chosen place, without having to look there first
+  // a Flare thrown to arrive at a point (it flies on from there until it hits something, then goes off)
+  function flareToss(f, x, y, z, sp = 16) { const e = eyeY(f), dx = x - f.x, dy = y - e, dz = z - f.z, L = Math.hypot(dx, dy, dz) || 1, T = L / sp; return { x: f.x + dx / L * .4, y: e + dy / L * .4, z: f.z + dz / L * .4, vx: dx / T, vy: dy / T + FLARE_G * T / 2, vz: dz / T }; }
   function botCast(f, k, data) { if (!hasAb(f, k) || M.phase !== 'live' || f.lock > 0 || f.chan || pkWait(f, k)) return; if (data && data.id == null) data.id = f.key + ':' + k + ':' + M.round + ':' + Math.round(M.time * 100); spendAb(f, k); applyAbility(f, k, data); net({ t: 'ab', k, d: data, f: f.key }); }
   // the ultimate, when there is a reason for it
   function botUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt) {
@@ -347,7 +348,7 @@
       if (f.op === 'vex' && f.ab.e && side === 'att' && P.k === 'push' && near < 22 && !sees) { const h = pick(HOLDS.filter(q => q.lane === P.lane || q.lane === 'any')); if (Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 24) botCast(f, 'e', { x: h.p[0], z: h.p[1] }); }
       if (f.op === 'vex' && f.ab.q && engaged && f.hp < 45 && Math.hypot(f.vx, f.vz) > 2) ability(f, 'q');
       if (f.op === 'iris' && f.ab.q && (side === 'att' ? near < 26 : M.t < roundT() - 10 || fresh)) ability(f, 'q');
-      if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', { x: B.last.x, y: hAt(B.last.x, B.last.z) + 1.6, z: B.last.z });
+      if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', flareToss(f, B.last.x, hAt(B.last.x, B.last.z) + 1.6, B.last.z));
       if (f.op === 'bastion' && f.ab.q && engaged && f.hp < 70 && dE > 5 && !rampOf(f)) ability(f, 'q');
       if (f.op === 'bastion' && f.ab.e && f.hp < 60 && !sees) ability(f, 'e');
       kitBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt); kitBot2(f, B, P, side, sees, engaged, fresh, near, dE, e, dt); lockBot(f, B, P, side, sees, P.path && !P.path.length, P.look || (B.last ? [B.last.x, B.last.z] : null), dt);

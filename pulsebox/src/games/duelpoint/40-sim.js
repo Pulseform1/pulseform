@@ -111,6 +111,7 @@
     if (f.step > 0) f.step -= dt;
     if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 15 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+    if (f.seenUlt && !(f.reveal > 0)) f.seenUlt = false;   // (Allsight's warning lasts as long as it shows you)
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
   }
 
@@ -177,7 +178,7 @@
     const o = [f.x, eyeY(f), f.z]; let dist = rayGrid(o[0], o[1], o[2], d[0], d[1], d[2], 140), hit = null, wall = null; const n = [rayN[0], rayN[1], rayN[2]];
     for (const w of M.walls) { const t = rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]); if (t > 0 && t < dist) { dist = t; wall = w; n[0] = -Math.sign(d[0]) * (w.x1 - w.x0 < 1 ? 1 : 0); n[1] = 0; n[2] = -Math.sign(d[2]) * (w.x1 - w.x0 < 1 ? 0 : 1); } }
     let sentry = null, eye = null; for (const b of sentryBoxes(f)) { const t = rayBox(o, d, b.mn, b.mx); if (t > 0 && t < dist) { dist = t; sentry = b.s; wall = null; } }   // an enemy sentry is in the way
-    if (M.kit) for (const W of M.kit.eyes) if (W.act > 0 && enemyOf(W.by, f)) { const t = raySphere(o, d, [W.x, W.y, W.z], .3); if (t > 0 && t < dist) { dist = t; sentry = null; eye = W; wall = null; } }   // an enemy Watcher, awake
+    if (M.kit) for (const W of M.kit.eyes) if (!W.fly && !W.down && W.pings < EYE_PINGS && enemyOf(W.by, f)) { const t = raySphere(o, d, [W.x, W.y, W.z], .45); if (t > 0 && t < dist) { dist = t; sentry = null; eye = W; wall = null; } }   // an enemy Watcher, watching
     for (const v of M.fs) if (v.team !== f.team && v.alive && duelOk(f, v)) {   // whichever part of them the bullet meets first (a Duel Field keeps its two to themselves)
       const hb = hitboxes(v), th = raySphere(o, d, hb.head, hb.hr), tb = rayFrame(o, d, hb, hb.body), ta = rayFrame(o, d, hb, hb.arms);
       const tbody = tb > 0 && (ta <= 0 || tb <= ta) ? tb : ta, near = th > 0 && (tbody <= 0 || th <= tbody) ? th : tbody;
@@ -355,7 +356,7 @@
      a burst of speed). Bots and the other players' devices use them straight away. */
   const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
-  const tetherBack = (f, k) => k === 'c' && ((f.op === 'wraith' && !!f.tether) || (f.op === 'iris' && !!irisEye(f)));
+  const tetherBack = (f, k) => k === 'c' && f.op === 'wraith' && !!f.tether;
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
   const hasAb = (f, k) => k === 'x' ? f.ult >= ultCost(f) : (f.ab[k] | 0) > 0;
   function spendAb(f, k) { if (k === 'x') { f.ult = 0; emit('ultUsed', f); } else { f.ab[k] = Math.max(0, (f.ab[k] | 0) - 1); if (k === 'e') { f.eT = 0; f.eK = 0; } } }
@@ -369,10 +370,10 @@
     const d = viewDir(f.yaw, f.pitch), key = f.op + k, S = castShot(f, d); let data = {};
     if (key === 'vexq') { let dx = f.vx, dz = f.vz; const L = Math.hypot(dx, dz); if (L < .5) { dx = -Math.sin(f.yaw); dz = -Math.cos(f.yaw); } else { dx /= L; dz /= L; } data = { dx, dz }; }
     if (key === 'vexe') { const dd = Math.max(1, Math.min(S.hit ? 24 : S.dist, 24) - .6); data = { x: f.x + d[0] * dd, z: f.z + d[2] * dd }; }
-    if (key === 'irise') { const dd = Math.max(.5, Math.min((S.hit ? 12 : S.dist) - .6, 12)); data = { x: f.x + d[0] * dd, y: eyeY(f) + d[1] * dd, z: f.z + d[2] * dd }; }
+    if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.5 : 1.5), vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
     if (key === 'bastionq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); data = { x: f.x + fx * 2.6, z: f.z + fz * 2.6, ax: (Math.abs(fx) > Math.abs(fz) ? 1 : 0) ^ (alt ? 1 : 0) }; }   // the other click: along your view
     if (k === 'x' || k === 'c' || !['vex', 'iris', 'bastion'].includes(f.op)) data = kitAim(f, key, d, S, alt);
-    if (tetherBack(f, k)) { const W = f.op === 'iris' ? irisEye(f) : null; data = !W ? { back: 1, free: 1 } : W.act > 0 || W.cd > 0 ? { fail: 1 } : { act: 1, free: 1 }; }   // (an eye already awake, or resting, will not wake)
+    if (tetherBack(f, k)) data = { back: 1, free: 1 };
     return data;
   }
   function ability(f, k, alt) {
@@ -403,8 +404,8 @@
     const key = f.op + k;
     if (key === 'vexq' && !f.net) f.dash = { t: .17, dx: d.dx, dz: d.dz };
     if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
-    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 3.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
-    if (key === 'irise') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
+    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) { q.reveal = Math.max(q.reveal, 1); q.shownAt = M.time; } if (f === me()) say(M.fs.length > 2 ? 'RIVALS SHOWN' : 'RIVAL SHOWN', YOU); }   // (the rivals see a small SHOWN: 92-hud)
+    if (key === 'irise') { const thrown = [d.vx, d.vy, d.vz].every(Number.isFinite), fl = thrown ? { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: FLARE_LIFE, fuse: -1, hits: 0, by: f } : { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
     if (key === 'bastionq') placeRampart(f, d);   // (48: it has health, and cracks as it loses it)
     if (key === 'bastione') f.heal = { t: 3 };
     kitApply(f, key, d);
@@ -457,6 +458,18 @@
       if (n.t > NADE.fuse || n.rest > .3) { n.done = true; const s = { x: n.x, z: n.z, y: Math.max(0, n.y - .1), r: 0, R: NADE.R, t: NADE.T, T: NADE.T, grey: 1 }; M.smokes.push(s); emit('smoke', s); emit('nadePop', s); }
     }
     if (M.nades.length) M.nades = M.nades.filter(n => !n.done);
+  }
+  /* Iris's Flare: a solid thing in the air. It bounces once off whatever it hits first and goes off FLARE_FUSE s after that
+     first hit (resting where it next lands, if it lands first); thrown at nothing, it goes off after FLARE_LIFE s */
+  const FLARE_LIFE = 4, FLARE_FUSE = 1.25, FLARE_G = 11;
+  function stepFlare(fl, dt) {
+    if (fl.fuse >= 0) { fl.fuse -= dt; if (fl.fuse <= 0) { fl.t = 0; return; } } else fl.t -= dt;   // (once it has hit something, only its fuse counts)
+    if (fl.rest) return;
+    fl.vy -= FLARE_G * dt; const sp = Math.hypot(fl.vx, fl.vy, fl.vz) || 1, step = sp * dt, dx = fl.vx / sp, dy = fl.vy / sp, dz = fl.vz / sp, hit = rayGrid(fl.x, fl.y, fl.z, dx, dy, dz, step + .05);
+    if (hit < step + .05) { const b = Math.max(0, hit - .08); fl.x += dx * b; fl.y += dy * b; fl.z += dz * b; fl.hits++;
+      if (fl.hits === 1) { const n = rayN, dot = fl.vx * n[0] + fl.vy * n[1] + fl.vz * n[2]; fl.vx = (fl.vx - 2 * dot * n[0]) * .5; fl.vy = (fl.vy - 2 * dot * n[1]) * .5; fl.vz = (fl.vz - 2 * dot * n[2]) * .5; fl.fuse = FLARE_FUSE; emit('flareBounce', fl); }
+      else { fl.rest = true; fl.vx = fl.vy = fl.vz = 0; } }
+    else { fl.x += fl.vx * dt; fl.y += fl.vy * dt; fl.z += fl.vz * dt; }
   }
   function popFlare(fl) {
     for (const f of M.fs) {
@@ -791,7 +804,7 @@
     stepNades(dt); stepKits(dt); for (const f of M.fs) if (f.throwT > 0) f.throwT -= dt;
     for (const s of M.smokes) { s.t -= dt; s.r = s.t > s.T - .6 ? lp(0, s.R, (s.T - s.t) / .6) : s.t < 1 ? s.R * Math.max(0, s.t) : s.R; } M.smokes = M.smokes.filter(s => s.t > 0);
     for (const w of M.walls) { w.t -= dt; w.grow = Math.min(1, w.grow + dt * 4); } M.walls = M.walls.filter(w => w.t > 0);
-    for (const fl of M.flares) { fl.t -= dt; if (fl.t <= 0) popFlare(fl); } M.flares = M.flares.filter(fl => fl.t > 0);
+    for (const fl of M.flares) { if (fl.vx != null) stepFlare(fl, dt); else fl.t -= dt; if (fl.t <= 0) popFlare(fl); } M.flares = M.flares.filter(fl => fl.t > 0);
     for (const k of M.feed) k.t += dt; M.feed = M.feed.filter(k => k.t < 6).slice(0, 4);
     if (M.say) { M.say.t += dt; if (M.say.t > 2.6) M.say = null; }
     if (M.deathInfo) M.deathInfo.t += dt;

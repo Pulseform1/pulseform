@@ -54,7 +54,7 @@
   const CLASSES = [['Sidearm', 'Sidearms'], ['SMG', 'SMGs'], ['Shotgun', 'Shotguns'], ['Rifle', 'Rifles'], ['Sniper', 'Snipers'], ['Heavy', 'Heavy'], ['Shield', 'Shields']];
   const OPS = {
     vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Dash 6 m the way you are moving.' }, e: { n: 'Veil', d: 'Throw a smoke cloud that blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
-    iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 3 s.' }, e: { n: 'Flare', d: 'A flash that blinds whoever is looking at it, and Exposes them (25% more damage) for 2 s.' } },
+    iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 1 s.' }, e: { n: 'Flare', d: 'Thrown: it bounces once and goes off 1.25 s after it first hits something (4 s if it hits nothing), blinding whoever looks at it and Exposing them (25% more damage) for 2 s.' } },
     bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health, and cracks apart as it is shot.' }, e: { n: 'Patch', d: 'Heal 45 health over 3 s.' } },
     nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3.5 s of speed, and your sprays settle twice as fast.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
     wraith: { n: 'WRAITH', role: 'Phantom', col: '#a9b8ff', bio: 'Nobody has seen Wraith arrive. That is the point.', q: { n: 'Shroud', d: 'Nearly invisible beyond 7 m and silent for 4 s. Firing ends it.' }, e: { n: 'Mirage', d: 'A copy of you runs ahead for 4 s. Rivals see a real Wraith; whoever shoots it, or stares it down, is blinded and marked.' } },
@@ -68,7 +68,7 @@
   /* C: the second bought ability (cheaper, a smaller trick), one per operative */
   const ABC_KIT = {
     vex: [{ n: 'Gloom', d: 'Lob an orb that bursts into dark: rivals caught can see only 5 m for 4.5 s.' }, 200, 1],
-    iris: [{ n: 'Watcher', d: 'Fix an eye where you aim: it stays all round, asleep and unseen. Press C again to wake it for 6 s: it marks rivals in its view, and they can see it and shoot it out.' }, 200, 1],
+    iris: [{ n: 'Watcher', d: 'Throw a big eye: on a wall it sticks, anywhere else it hovers and looks round. It shows every rival it sees at once, then twice more 3 s apart (1 s each), then fades. One shot puts it out.' }, 200, 1],
     bastion: [{ n: 'Ward Beacon', d: 'Set a beacon for 20 s: you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
     nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 100, 2],
     wraith: [{ n: 'Tether', d: 'Leave an anchor at your feet; press again later to step back to it.' }, 200, 1],
