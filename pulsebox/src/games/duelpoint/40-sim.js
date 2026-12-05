@@ -413,7 +413,8 @@
   }
   // your key: ready it (or use it, for the quick ones); pressed again, it is put away
   function readyAb(f, k) {
-    if (f.veil && k === 'x') { veilBack(f, 'cancel'); return true; }   // Nightwalk: the key again while veiled goes back (the ultimate is still spent)
+    if (f.veil && k === 'x') { veilBack(f, 'cancel'); return true; }
+    if (f.op === 'tessel' && !f.rdy && tesselRepress(f, k)) return true;   // Tessel: the key again sets off what she has waiting (47)   // Nightwalk: the key again while veiled goes back (the ultimate is still spent)
     if (f === me() && !f.bot && (f.op + k === 'vexe' || f.op + k === 'vexx') && typeof openVexMap === 'function') return openVexMap(f, k);   // Veil and Nightwalk: chosen on the map
     if (f.rdy === k) { unready(f); return true; }
     if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up (48)

@@ -64,6 +64,11 @@
     K.sunders = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), streak = new THREE.Mesh(new THREE.CylinderGeometry(.03, .09, 2.4, 8, 1, true), basic(OPS.vanta.col)); streak.geometry.rotateX(Math.PI / 2); const head = sprite('#ffffff', .7), halo = sprite(OPS.vanta.col, 1.8); g.add(streak, head, halo); K.sunders.push(add(g)); }
     K.beams = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 8, 1, true), basic(OPS.vanta.col)); m.geometry.translate(0, .5, 0); m.geometry.rotateX(Math.PI / 2); m.userData.t = 9; K.beams.push(add(m)); }
     K.flights = []; for (let i = 0; i < 2; i++) { const s = sprite('#fff6d6', .5); s.userData.t = 9; K.flights.push(add(s)); }
+    // Tessel's Bloom: a pink flower the size of a head, six petals closed in a bud round a gold heart; opened, the petals
+    // spread flat and it flashes
+    { const petalG = new THREE.SphereGeometry(.1, 10, 8); petalG.scale(.75, .3, 1.5); petalG.translate(0, 0, .13); const petalM = new THREE.MeshLambertMaterial({ color: '#ff8fc4', emissive: '#8a2a5a', emissiveIntensity: .5 }), heartM = new THREE.MeshBasicMaterial({ color: '#ffd76a' });
+      K.flowers = []; for (let i = 0; i < 6; i++) { const g = new THREE.Group(), petals = []; for (let k = 0; k < 6; k++) { const pv = new THREE.Group(), m = new THREE.Mesh(petalG, petalM); pv.rotation.y = k * TAU / 6; const tilt = new THREE.Group(); tilt.add(m); pv.add(tilt); g.add(pv); petals.push(tilt); }
+        const heart = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), heartM), stem = new THREE.Mesh(new THREE.CylinderGeometry(.015, .02, .12, 6), new THREE.MeshLambertMaterial({ color: '#4a8a3a' })); stem.position.y = -.06; heart.position.y = .03; const flash = sprite('#ffffff', 1); flash.position.y = .1; g.add(heart, stem, flash); g.userData = { petals, flash }; K.flowers.push(add(g)); } }
     // Ember's Firewall: two sheets of rolling flame (a dense one behind, a bright one in front) over a burning strip, with
     // flames licking up along its top; and Inferno's magma gobs in flight
     { const fT = canvasTex(256, 128, (g, w, h) => { let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const bg = g.createLinearGradient(0, h, 0, 0); bg.addColorStop(0, 'rgba(255,200,90,1)'); bg.addColorStop(.45, 'rgba(255,90,15,.97)'); bg.addColorStop(.85, 'rgba(150,25,0,.75)'); bg.addColorStop(1, 'rgba(60,8,0,0)'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -98,7 +103,7 @@
   function burst(kind, x, y, z, col, r, T, h) { const K = X && X.kf2; if (!K) return; K.bursts.push({ kind, x, y, z, col, r, T, t: 0, h: h || 3 }); }
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
   const PV = { axiomq: 'sentry', talonx: 'bow', vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'lob', wraithc: 'floor',
-    emberq: 'lob', emberx: 'lob', vexc: 'beam', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
+    emberq: 'lob', emberx: 'lob', vexc: 'beam', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', tesselc: 'eye', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
     tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
   const PV_R = { vexq: .9, irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
   function previewFrame(P) {
@@ -150,6 +155,10 @@
     for (const m of X.kf2mats) m.uniforms.t.value = X.t;
     const list = (pool, items, fn) => pool.forEach((m, i) => { const it = items && items[i]; m.visible = !!it; if (it) fn(m, it, i); });
     previewFrame(P);
+    { const up = X._up || (X._up = new THREE.Vector3(0, 1, 0)), nv = X._nv || (X._nv = new THREE.Vector3());
+      list(K.flowers, K2.flowers.filter(F => F.by.team === P.team || F.pop >= 0 || Math.hypot(F.x - P.x, F.z - P.z) < 40), (g, F) => { const u = g.userData, o = F.pop < 0 ? 0 : sm(Math.min(1, F.pop / FLOWER.open)), gone = F.pop > FLOWER.open ? 1 - (F.pop - FLOWER.open) / (FLOWER.gone - FLOWER.open) : 1, born = sm(Math.min(1, F.t / .3));
+        g.position.set(F.x, F.y, F.z); nv.set(F.nx, F.ny, F.nz).normalize(); g.quaternion.setFromUnitVectors(up, nv); g.scale.setScalar(Math.max(.01, 1.7 * born * (F.pop > FLOWER.open ? gone : 1 + .06 * Math.sin(X.t * 3))));
+        for (const p of u.petals) p.rotation.x = lp(-1.25, -.05, o) + (F.pop < 0 ? Math.sin(X.t * 2) * .04 : 0); u.flash.visible = F.pop >= 0; if (F.pop >= 0) { const q = F.pop < FLOWER.open ? o * .4 : Math.max(0, gone); u.flash.scale.setScalar(.5 + (F.pop >= FLOWER.open ? 6 * (1 - gone) + 1.5 : o)); u.flash.material.opacity = q; } }); }
     list(K.fwalls, K2.fwalls, (g, W) => { const u = g.userData, rise = sm(cl((W.T - W.t) / .45, 0, 1)) * cl(W.t / .6, 0, 1), H = 3.2 * rise, L = FWALL.len, yaw = Math.atan2(-W.pz, W.px);   // (it bursts up out of the floor and sinks away at the end)
       g.position.set(W.x, W.y, W.z); g.rotation.y = yaw; for (const m of [u.back, u.front]) { m.scale.set(L, Math.max(.01, H), 1); m.position.y = H / 2; } u.front.position.z = .08;
       u.back.material.map.offset.x = (X.t * .12) % 1; u.front.material.map.offset.x = (-X.t * .2) % 1; u.front.material.opacity = .55 + .2 * Math.sin(X.t * 9); u.base.scale.set(L, 1.2, 1); u.base.material.opacity = .5 * rise;
@@ -232,7 +241,7 @@
       else if (X.murkBase) { const B = X.murkBase; fog.near = B.near; fog.far = B.far; fog.color.copy(B.col); if (B.bg) X.scene.background.copy(B.bg); X.murkBase = null; } }
     kitFx3(dt);   // (79-kitfx3: Tessel)
   }
-  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps', 'shades', 'veils', 'fwalls', 'blobs', 'nullbs']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
+  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps', 'shades', 'veils', 'fwalls', 'blobs', 'nullbs', 'flowers']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
   // the moments
   const fxOk = () => X && ready && X.kf2 && M;
   const OPC = op => (OPS[op] || OPS.vex).col;
@@ -275,6 +284,8 @@
   on('nullified', v => { if (!fxOk()) return; for (let i = 0; i < 16; i++) spark([v.x + rnd(-.3, .3), v.y + rnd(.3, 1.8), v.z + rnd(-.3, .3)], [rnd(-1.5, 1.5), rnd(-1, 2), rnd(-1.5, 1.5)], i % 2 ? '#b06bff' : '#ffffff', .4); });
   on('hexGone', h => { if (!fxOk()) return; burst('shell', h.x, h.y, h.z, '#ffffff', .6, .25); for (let i = 0; i < 10; i++) spark([h.x, h.y, h.z], [rnd(-2, 2), rnd(-1, 2), rnd(-2, 2)], OPS.vanta.col, .35); });
   on('overcharge', f => { if (!fxOk()) return; burst('shell', f.x, f.y + 1.05, f.z, OPS.vanta.col, 1, .35); burst('ring', f.x, f.y + .05, f.z, OPS.vanta.col, 1.4, .35); });
+  on('flowerSet', F => { if (!fxOk()) return; for (let i = 0; i < 6; i++) spark([F.x, F.y, F.z], [rnd(-1, 1) + F.nx, rnd(-1, 1) + F.ny, rnd(-1, 1) + F.nz], '#ff9ec7', .3); });
+  on('flowerBreak', F => { if (!fxOk()) return; for (let i = 0; i < 14; i++) spark([F.x, F.y, F.z], [rnd(-2, 2), rnd(-1, 2), rnd(-2, 2)], i % 2 ? '#ff8fc4' : '#ffd76a', .45); });
   on('ballHit', (B, Z) => { if (!fxOk()) return; burst('ring', B.x, B.y, B.z, '#fffbe0', .6, .2); for (let i = 0; i < 10; i++) spark([B.x, B.y, B.z], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? '#fffbe0' : OPS.nova.col, .25); });
   on('zapShock', Z => { if (!fxOk()) return; burst('ring', Z.x, Z.y + .05, Z.z, OPS.nova.col, Z.r * 1.15, .4); burst('shell', Z.x, Z.y + .2, Z.z, '#fffbe0', Z.r * .55, .3); burst('pillar', Z.x, Z.y, Z.z, OPS.nova.col, Z.r * .35, .3, 1.6);
     for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, r = Math.random() * Z.r; spark([Z.x + Math.cos(a) * r, Z.y + .1, Z.z + Math.sin(a) * r], [rnd(-1, 1), rnd(2, 6), rnd(-1, 1)], i % 3 ? OPS.nova.col : '#ffffff', .35); }

@@ -82,7 +82,9 @@
       case 'ed': { const W = M.kit && M.kit.eyes.find(q => q.id === m.id); if (W) breakEye(W, true); break; }   // someone shot out a Watcher
       case 'lz': { const Z = typeof m.id === 'string' && M.kit && M.kit.lenses && M.kit.lenses.find(q => q.id === m.id); if (Z) breakLens(Z, true); break; }   // someone shot out a Lull lens
       case 'kd': { const s2 = typeof m.id === 'string' && M.kit && (M.kit.sentries.find(q => q.id === m.id) || M.kit.beacons.find(q => q.id === m.id)), d = +m.d; if (s2 && d > 0 && d <= 300) hurtSentry(s2, d, true); break; }   // someone shot a sentry or a Ward Beacon
-      case 'tt': { const D = typeof m.id === 'string' && M.kit && M.kit.devs.find(q => q.id === m.id); if (D && D.by === F && F.alive && M.phase === 'live' && devReach(D, F) < TRIG.r + 6) fireDev(D, true); break; }   // Tessel fired one of her devices (hers, live, and near enough)
+      case 'tt': { const D = typeof m.id === 'string' && M.kit && M.kit.devs.find(q => q.id === m.id); if (D && D.by === F && F.alive && M.phase === 'live' && devReach(D, F) < TRIG.r + 6) fireDev(D, true); break; }
+      case 'fo': { const Fl = M.kit && M.kit.flowers.find(q => q.id === m.id); if (Fl && Fl.by === F) flowerPop(Fl, true); break; }   // Tessel opened a Bloom
+      case 'fb': { const Fl = M.kit && M.kit.flowers.find(q => q.id === m.id); if (Fl) flowerBreak(Fl, true); break; }   // someone shot a Bloom   // Tessel fired one of her devices (hers, live, and near enough)
       case 'kb': if (typeof m.id === 'string') kitBreak(m.id.slice(0, 64), true); break;   // someone shot out a dormant device or a trap
       case 'pk': { const k = m.k === 'q' || m.k === 'e' ? m.k : null, K2 = M.kit, D = k && typeof m.id === 'string' && K2 && [...K2.sentries, ...K2.wires, ...K2.snares].find(q => q.id === m.id); if (D && D.by === F) { pickUp(F, k, D, true); break; }
         const L = !k && M.loot && M.loot.find(q => q.id === String(m.id)); if (L) takeLoot(F, L, true); break; }   // a device picked back up, or (no q/e) a gun picked up off the floor: both travel as 'pk'

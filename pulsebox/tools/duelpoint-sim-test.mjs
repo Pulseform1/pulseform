@@ -634,9 +634,10 @@ function kit2Checks() {
   ok(Z && F.slowF > 0, 'Lull: a rival near the lens moves at half speed', 'slow ' + (F.slowF || 0).toFixed(2));
   if (Z) { const o = [F.x, T.eyeY(F), F.z], dx = Z.x - o[0], dy = Z.y + .28 - o[1], dz = Z.z - o[2], L = Math.hypot(dx, dy, dz), S = { o, d: [dx / L, dy / L, dz / L], dist: 99 }; ok(!T.lensShot(P, S) && T.lensShot(F, S) && !M.kit.lenses.length, 'one bullet from a rival breaks the lens (not one of Tessel\'s own)'); }
   [M, P, F] = setup('tessel'); T.ability(P, 'q', false); runLob(2, F); if (M.kit.devs[0]) fireAt(P, M.kit.devs[0]); const nZ = M.kit.lenses.length; runPinned(7.2, null); ok(nZ === 1 && !M.kit.lenses.length, 'a lens left alone lasts 7 s'); ok(T.ability(P, 'q', false) && !T.ability(P, 'q', false) && !P.ab.q, 'two Lulls, and no more');
-  [M, P, F] = setup('tessel'); P.pitch = -.05; T.ability(P, 'c', false); runLob(2, F); runPinned(.8, null);
-  { const s = M.smokes.find(q => q.glare); if (s) { const dx = s.x - P.x, dz = s.z - P.z, L = Math.hypot(dx, dz); pin(F, s.x + dx / L * 6, s.z + dz / L * 6); }
-    ok(s && s.R === 3.4 && s.T === 9 && !T.canSee(P, F), 'Bloom: a globe of glare where it lands, that blocks sight', s ? `${Math.hypot(s.x - P.x, s.z - P.z).toFixed(1)} m out` : 'none'); }
+  // Bloom: a flower on the surface you aim at (or the far side of the wall); C again opens it and it flashes those who look at it
+  [M, P, F] = setup('tessel'); P.ab.c = 2; pin(F, 48, 3); P.yaw = T.yawTo(P.x, P.z, 60, 3); P.pitch = -.1; T.ability(P, 'c', false); { const Fl = M.kit.flowers[0]; ok(Fl && Fl.pop < 0, 'Bloom: a closed flower set where you aim', Fl ? Math.hypot(Fl.x - P.x, Fl.z - P.z).toFixed(1) + ' m out' : 'none');
+    F.yaw = T.yawTo(F.x, F.z, Fl.x, Fl.z); F.pitch = Math.atan2(Fl.y - T.eyeY(F), Math.hypot(Fl.x - F.x, Fl.z - F.z)); F.flash = 0; const n0 = P.ab.c; ok(T.readyAb(P, 'c') && P.ab.c === n0 && Fl.pop >= 0, 'C again opens it (no charge spent)'); runPinned(.5, F, 48, 3); ok(F.flash > 1, 'and it flashes a rival looking at it', 'flash ' + F.flash.toFixed(2)); runPinned(1, F, 48, 3); ok(!M.kit.flowers.length, 'then it is gone');
+    T.ability(P, 'c', false); const F2 = M.kit.flowers[0]; pin(F, 48, 3); F.fireT = 0; ok(F2 && F2.pop < 0, 'another set'); }
   [M, P, F] = setup('tessel'); pin(F, 48, 3); { const o = [P.x, T.eyeY(P), P.z], dy = F.y + 1 - o[1]; P.pitch = Math.atan2(dy, 8); }
   ok(T.ability(P, 'x', false) && M.kit.houses.length === 1 && M.kit.lines.length === 4 && P.ult === 0, 'Glasshouse: four Lightlines round the spot you point at', M.kit.houses[0] && `at ${M.kit.houses[0].x.toFixed(1)}, ${M.kit.houses[0].z.toFixed(1)}`);
   runPinned(.5, F, 48, 3); ok(F.slowF > 0 && !T.canSee(P, F), 'a rival inside is slowed, and cannot see out', 'slow ' + (F.slowF || 0).toFixed(2));
@@ -811,9 +812,9 @@ function lockChecks() {
   // too far, out of sight
   [M, P, F] = setup('tessel'); P.pitch = -.3; T.ability(P, 'q', false); lobbed(M, 3); D = M.kit.devs[0];
   if (D) { Object.assign(D, { x: 61.5, z: 3, y: T.hAt(61.5, 3) }); aimAt(P, pt(D)); T.tick(DT);
-    ok(T.tesselState(P) === 'far' && !T.tesselTrigger(P) && M.kit.devs.length === 1, 'more than 20 m away: refused (TOO FAR), and it stays set', Math.hypot(D.x - P.x, D.z - P.z).toFixed(1) + ' m');
+    ok(T.tesselState(P) === 'ok' && T.tesselTrigger(P) && !M.kit.devs.length, 'no distance limit: a device far away still fires', Math.hypot(D.x - P.x, D.z - P.z).toFixed(1) + ' m'); M.kit.devs.push(D);
     Object.assign(D, { x: 50, z: 3, y: T.hAt(50, 3) }); M.walls.push({ x0: 44.7, x1: 45.3, z0: 0, z1: 8, t: 99, grow: 1 }); aimAt(P, pt(D)); T.tick(DT);
-    ok(T.tesselState(P) === 'ok' && T.tesselTrigger(P) && !M.kit.devs.length && M.kit.lenses.length === 1, 'behind a wall, in reach: it still fires', 'state ' + T.tesselState(P)); M.walls.length = 0; }
+    ok(T.tesselState(P) === 'ok' && T.tesselTrigger(P) && !M.kit.devs.length && M.kit.lenses.length >= 1, 'behind a wall, in reach: it still fires', 'state ' + T.tesselState(P)); M.walls.length = 0; }
   // a rival shoots a dormant one out
   [M, P, F] = setup('tessel'); P.pitch = -.3; T.ability(P, 'q', false); lobbed(M, 3); D = M.kit.devs[0];
   if (D) { pin(F, D.x + 6, D.z); const S0 = (() => { const o = [P.x, T.eyeY(P), P.z], p = pt(D), dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); return { o, d: [dx / L, dy / L, dz / L], dist: 99 }; })();
