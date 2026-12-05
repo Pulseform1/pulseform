@@ -309,6 +309,8 @@
     hiss(o, .6 + t * .2, .08, 'highpass', 6000, .05); if (t >= 3) { tone(o, 98, 1, 'sine', .3, -20, 0); hiss(o, 1.2, .1, 'bandpass', 2400, .3, 2); } });
   // the things the newer operatives leave in the world
   const at = (x, y, z) => ({ x, y: y - 1, z });
+  cue('ballHit', B => { const o = outFor(at(B.x, B.y, B.z), 1); tone(o, 1400, .08, 'square', .04, -900); hiss(o, .12, .2, 'highpass', 3000); });
+  cue('zapShock', Z => { const o = outFor(at(Z.x, Z.y, Z.z), 1.2); tone(o, 110, .35, 'sawtooth', .14, -40); hiss(o, .3, .32, 'bandpass', 1400, 0, .7); tone(o, 2400, .18, 'square', .04, -1800, .01); });
   cue('wavePop', w => { const o = outFor(at(w.x, w.y, w.z), 1.3); tone(o, 90, .45, 'sine', .5, -50); hiss(o, .35, .35, 'bandpass', 900, 0, .8); tone(o, 1800, .3, 'sawtooth', .05, -1400, .02); });
   cue('decoyPop', () => { const o = outFor(null); hiss(o, .3, .2, 'highpass', 3500); tone(o, 1400, .3, 'triangle', .08, -1000); });
   cue('lureStep', L => { const o = outFor(at(L.x, hAt(L.x, L.z) + 1, L.z)); hiss(o, .06, .32, 'lowpass', 420); tone(o, 95, .05, 'sine', .14, -30); });

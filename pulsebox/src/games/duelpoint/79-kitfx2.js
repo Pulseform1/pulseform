@@ -57,6 +57,12 @@
     K.sunders = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), streak = new THREE.Mesh(new THREE.CylinderGeometry(.03, .09, 2.4, 8, 1, true), basic(OPS.vanta.col)); streak.geometry.rotateX(Math.PI / 2); const head = sprite('#ffffff', .7), halo = sprite(OPS.vanta.col, 1.8); g.add(streak, head, halo); K.sunders.push(add(g)); }
     K.beams = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 8, 1, true), basic(OPS.vanta.col)); m.geometry.translate(0, .5, 0); m.geometry.rotateX(Math.PI / 2); m.userData.t = 9; K.beams.push(add(m)); }
     K.flights = []; for (let i = 0; i < 2; i++) { const s = sprite('#fff6d6', .5); s.userData.t = 9; K.flights.push(add(s)); }
+    // Shockwave: the ball (a white-hot core in a yellow glow, crackling) and the live circles it leaves on the ground
+    { const NC = OPS.nova.col, bolt = n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#fffbe0', transparent: true, toneMapped: false, depthWrite: false })); l.frustumCulled = false; return l; };
+      K.nballs = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), basic('#fffbe6')), shell = new THREE.Mesh(new THREE.SphereGeometry(.24, 18, 12), energyMat(NC, { hex: 3, rim: 1.4, base: .25 })), halo = sprite(NC, 1.3), bolts = [bolt(7), bolt(7), bolt(7)];
+        g.add(core, shell, halo, ...bolts); g.userData = { core, shell, halo, bolts }; K.nballs.push(add(g)); }
+      K.nzaps = []; for (let i = 0; i < 6; i++) { const g = new THREE.Group(), disc = flat(new THREE.CircleGeometry(1, 48), basic(NC, { opacity: .2, blending: THREE.NormalBlending })), ring = flat(new THREE.RingGeometry(.93, 1, 64), basic(NC)), dash = flat(new THREE.RingGeometry(.72, .78, 48, 1, 0, TAU * .7), basic('#fffbe0', { opacity: .6 })), arcs = [bolt(9), bolt(9), bolt(9), bolt(9)];
+        disc.position.y = .02; ring.position.y = dash.position.y = .03; g.add(disc, ring, dash, ...arcs); g.userData = { disc, ring, dash, arcs }; K.nzaps.push(add(g)); } }
     // bursts: rings across the floor, shells that swell and fade, pillars of light (a pool each)
     K.bRings = []; for (let i = 0; i < 8; i++) K.bRings.push(add(flat(new THREE.RingGeometry(.86, 1, 48), basic('#ffffff'))));
     K.bShells = []; for (let i = 0; i < 6; i++) K.bShells.push(add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), energyMat('#ffffff', { hex: 5, rim: 1.2, base: .1 }))));
@@ -70,7 +76,7 @@
   function burst(kind, x, y, z, col, r, T, h) { const K = X && X.kf2; if (!K) return; K.bursts.push({ kind, x, y, z, col, r, T, t: 0, h: h || 3 }); }
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
   const PV = { vexe: 'spot', irise: 'mark', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'floor', wraithc: 'floor',
-    emberq: 'lob', emberx: 'lob', vexc: 'lob', talonc: 'lob', axiomc: 'lob', novae: 'mark', talonq: 'dart', irisc: 'eye', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
+    emberq: 'lob', emberx: 'lob', vexc: 'lob', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', irisc: 'eye', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
     tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
   const PV_R = { vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
   function previewFrame(P) {
@@ -86,12 +92,12 @@
     else if (kind === 'mark') { K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.5 * pulse + .2); if (key === 'novae') ring(d.x, d.y - 1, d.z, R); }
     else if (kind === 'eye') { K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.6 * pulse); }
     else if (kind === 'lob' || kind === 'dart') {   // the throw, flown ahead: dots along its path, a ring where it comes down
-      const pos = K.pvArc.geometry.attributes.position, g2 = kind === 'dart' ? 4 : key === 'emberq' || key === 'emberx' ? 14 : LOB_G; let x = d.x, y = d.y, z = d.z, vx = d.vx, vy = d.vy, vz = d.vz, n = 0, landed = false, bounce = key === 'talonc' ? 1 : 0;
+      const pos = K.pvArc.geometry.attributes.position, g2 = kind === 'dart' ? 4 : key === 'emberq' || key === 'emberx' ? 14 : LOB_G; let x = d.x, y = d.y, z = d.z, vx = d.vx, vy = d.vy, vz = d.vz, n = 0, landed = false, bounce = key === 'talonc' ? 1 : key === 'novae' ? 2 : 0, rb = key === 'novae' ? .72 : .45, first = null;
       for (let s = 0; s < 160 && n < 40; s++) { const dt2 = 1 / 40; vy -= g2 * dt2; const sp = Math.hypot(vx, vy, vz) || 1, st = sp * dt2, hit = rayGrid(x, y, z, vx / sp, vy / sp, vz / sp, st + .05);
-        if (hit < st + .05) { x += vx / sp * Math.max(0, hit - .08); y += vy / sp * Math.max(0, hit - .08); z += vz / sp * Math.max(0, hit - .08); if (bounce-- > 0 && kind !== 'dart') { const nn = rayN, dot = vx * nn[0] + vy * nn[1] + vz * nn[2]; vx = (vx - 2 * dot * nn[0]) * .45; vy = (vy - 2 * dot * nn[1]) * .45; vz = (vz - 2 * dot * nn[2]) * .45; continue; } landed = true; break; }
+        if (hit < st + .05) { x += vx / sp * Math.max(0, hit - .08); y += vy / sp * Math.max(0, hit - .08); z += vz / sp * Math.max(0, hit - .08); if (!first) first = [x, y, z]; if (bounce-- > 0 && kind !== 'dart') { const nn = rayN, dot = vx * nn[0] + vy * nn[1] + vz * nn[2]; vx = (vx - 2 * dot * nn[0]) * rb; vy = (vy - 2 * dot * nn[1]) * rb; vz = (vz - 2 * dot * nn[2]) * rb; if (key === 'novae' && nn[1] > .5) vy = Math.max(vy, 4.2); continue; } landed = true; break; }
         x += vx * dt2; y += vy * dt2; z += vz * dt2; if (s % 2 === 0) { pos.setXYZ(n++, x, y, z); } }
       for (let i = n; i < 40; i++) pos.setXYZ(i, x, y, z); pos.needsUpdate = true; K.pvArc.visible = true; K.pvArc.material.color.set(col); K.pvArc.material.opacity = .9;
-      if (landed && kind === 'lob') ring(x, hAt(x, z), z, R); else if (landed) { K.pvMark.visible = true; K.pvMark.position.set(x, y, z); K.pvMark.material.color.set(col); } }
+      if (key === 'novae' && first) ring(first[0], groundAt(first[0], first[2], first[1] + .1), first[2], R); else if (landed && kind === 'lob') ring(x, hAt(x, z), z, R); else if (landed) { K.pvMark.visible = true; K.pvMark.position.set(x, y, z); K.pvMark.material.color.set(col); } }
     else if (kind === 'wall' || kind === 'haze' || kind === 'front') {
       let cx, cz, w, h = 3, ax; if (kind === 'wall') { cx = d.x; cz = d.z; ax = d.ax; w = 5.2; } else if (kind === 'haze') { cx = d.x; cz = d.z; ax = Math.abs(d.pz) > Math.abs(d.px) ? 1 : 0; w = 9.4; h = 2.6; } else { cx = d.x + (d.ax ? d.dir * 1.2 : 0); cz = d.z + (d.ax ? 0 : d.dir * 1.2); ax = d.ax; w = 6; }
       X.pvMini = { x: cx, z: cz, w: ax ? .5 : w, d: ax ? w : .5, col };
@@ -111,6 +117,14 @@
     for (const m of X.kf2mats) m.uniforms.t.value = X.t;
     const list = (pool, items, fn) => pool.forEach((m, i) => { const it = items && items[i]; m.visible = !!it; if (it) fn(m, it, i); });
     previewFrame(P);
+    // Shockwave: the ball flies crackling; each circle it leaves hums until its shock goes, then flares out
+    const jag = (l, pts) => { const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const p = pts[Math.min(i, pts.length - 1)]; a.setXYZ(i, p[0], p[1], p[2]); } a.needsUpdate = true; };
+    list(K.nballs, K2.balls, (g, B) => { const u = g.userData, fl = .85 + Math.random() * .3; g.position.set(B.x, B.y, B.z); u.core.scale.setScalar(fl); u.shell.scale.setScalar(1 + Math.sin(X.t * 30) * .08); u.halo.material.opacity = .5 + Math.random() * .35;
+      for (const l of u.bolts) { let a = Math.random() * TAU, b = Math.random() * TAU; const pts = []; for (let i = 0; i < 7; i++) { const r = .15 + i * .07; a += rnd(-.7, .7); b += rnd(-.5, .5); pts.push([Math.cos(a) * Math.cos(b) * r, Math.sin(b) * r, Math.sin(a) * Math.cos(b) * r]); } jag(l, pts); l.material.opacity = Math.random() < .25 ? 0 : .9; } });
+    list(K.nzaps, K2.zaps, (g, Z) => { const u = g.userData, grow = sm(cl(Z.t / .22, 0, 1)), out = Z.shot ? cl(Z.after / .7, 0, 1) : 0, r = Z.r * grow * (1 + out * .25);
+      g.position.set(Z.x, Z.y, Z.z); u.disc.scale.setScalar(r); u.ring.scale.setScalar(r); u.dash.scale.setScalar(r); u.dash.rotation.z = X.t * (Z.k % 2 ? -1.6 : 1.6);
+      const hum = Z.shot ? 1 - out : .55 + .2 * Math.sin(X.t * 22 + Z.k); u.ring.material.opacity = hum; u.disc.material.opacity = (Z.shot ? .4 * (1 - out) : .2 + .06 * Math.sin(X.t * 9)); u.dash.material.opacity = .55 * (1 - out);
+      for (const l of u.arcs) { if (Z.shot && out > .5) { l.visible = false; continue; } l.visible = Math.random() < (Z.shot ? .95 : .55); if (!l.visible) continue; let a = Math.random() * TAU, rr2 = Math.random() * r * .9; const pts = []; for (let i = 0; i < 9; i++) { a += rnd(-.35, .35); rr2 = cl(rr2 + rnd(-.4, .4), 0, r); pts.push([Math.cos(a) * rr2, .05 + Math.random() * (Z.shot ? .5 : .12), Math.sin(a) * rr2]); } jag(l, pts); l.material.opacity = Z.shot ? 1 - out : .8; } });
     list(K.fronts, M.walls.filter(w => w.front), (g, w) => { const F = w.front, cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2, fade = F.hold > 4.4 ? (5 - F.hold) / .6 : 1, k = Math.min(1, w.grow);
       g.position.set(cx, hAt(F.x, F.z), cz); g.rotation.y = F.ax ? Math.PI / 2 : 0; g.scale.set(1, k, 1); g.userData.m.material.uniforms.op.value = .85 * fade; g.userData.m.material.uniforms.pulse.value = Math.max(0, g.userData.m.material.uniforms.pulse.value - dt * 3); g.userData.edge.material.opacity = g.userData.foot.material.opacity = fade; });
     // the Duel Field: a dome where it stands; inside, the dome's dark is the world outside going dim
@@ -158,7 +172,7 @@
       else if (X.murkBase) { const B = X.murkBase; fog.near = B.near; fog.far = B.far; fog.color.copy(B.col); if (B.bg) X.scene.background.copy(B.bg); X.murkBase = null; } }
     kitFx3(dt);   // (79-kitfx3: Tessel)
   }
-  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
+  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
   // the moments
   const fxOk = () => X && ready && X.kf2 && M;
   const OPC = op => (OPS[op] || OPS.vex).col;
@@ -169,7 +183,14 @@
     for (let i = 0; i < 26; i++) spark([S.x, S.y + .2, S.z], [rnd(-6, 6), rnd(1, 6), rnd(-6, 6)], i % 3 ? '#e8ffd0' : '#ffffff', .5); });
   on('lobBounce', B => { if (!fxOk()) return; for (let i = 0; i < 8; i++) spark([B.x, B.y, B.z], [rnd(-2, 2), rnd(.5, 3), rnd(-2, 2)], '#e8ffd0', .3); });
   on('beaconPop', B => { if (!fxOk()) return; burst('pillar', B.x, B.y, B.z, OPS.bastion.col, .9, .9, 4.5); burst('ring', B.x, B.y, B.z, OPS.bastion.col, 6.5, .8); for (const f of M.fs) if (f.alive && f.team === B.by.team && Math.hypot(f.x - B.x, f.z - B.z) < 6) burst('shell', f.x, f.y + 1, f.z, '#7fc8ff', 1.1, .6); });
-  on('updraft', f => { if (!fxOk()) return; const y = hAt(f.x, f.z); burst('ring', f.x, y, f.z, OPS.nova.col, 2.4, .45); burst('ring', f.x, y + .4, f.z, '#ffffff', 1.6, .35); burst('pillar', f.x, y, f.z, OPS.nova.col, .45, .4, 3); for (let i = 0; i < 14; i++) spark([f.x + rnd(-.4, .4), y + .1, f.z + rnd(-.4, .4)], [rnd(-1, 1), rnd(4, 9), rnd(-1, 1)], '#fff6c0', .5); });
+  // Propulsion: a small burst right at her feet (a tight ring and a puff of light that kicks outward and down)
+  on('updraft', f => { if (!fxOk()) return; const y = f.y; burst('ring', f.x, y + .05, f.z, OPS.nova.col, 1.1, .32); burst('ring', f.x, y + .2, f.z, '#ffffff', .7, .22); burst('shell', f.x, y + .1, f.z, OPS.nova.col, .55, .25);
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; spark([f.x + Math.cos(a) * .15, y + .08, f.z + Math.sin(a) * .15], [Math.cos(a) * rnd(2.5, 4.5), rnd(-.5, 1.2), Math.sin(a) * rnd(2.5, 4.5)], i % 2 ? '#fff6c0' : OPS.nova.col, .3); }
+    for (let i = 0; i < 6; i++) spark([f.x + rnd(-.1, .1), y + .1, f.z + rnd(-.1, .1)], [rnd(-.4, .4), rnd(-3, -1), rnd(-.4, .4)], '#ffffff', .2); });
+  on('ballHit', (B, Z) => { if (!fxOk()) return; burst('ring', B.x, B.y, B.z, '#fffbe0', .6, .2); for (let i = 0; i < 10; i++) spark([B.x, B.y, B.z], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? '#fffbe0' : OPS.nova.col, .25); });
+  on('zapShock', Z => { if (!fxOk()) return; burst('ring', Z.x, Z.y + .05, Z.z, OPS.nova.col, Z.r * 1.15, .4); burst('shell', Z.x, Z.y + .2, Z.z, '#fffbe0', Z.r * .55, .3); burst('pillar', Z.x, Z.y, Z.z, OPS.nova.col, Z.r * .35, .3, 1.6);
+    for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, r = Math.random() * Z.r; spark([Z.x + Math.cos(a) * r, Z.y + .1, Z.z + Math.sin(a) * r], [rnd(-1, 1), rnd(2, 6), rnd(-1, 1)], i % 3 ? OPS.nova.col : '#ffffff', .35); }
+    if (X.flashL) { X.flashL.position.set(Z.x, Z.y + 1, Z.z); X.flashL.intensity = 7; } });
   on('tetherSet', f => { if (!fxOk()) return; burst('ring', f.x, hAt(f.x, f.z), f.z, OPS.wraith.col, 1.4, .5); });
   on('tetherBack', (f, a, b) => { if (!fxOk()) return; for (const p of [a, b]) { const y = hAt(p[0], p[1]); burst('pillar', p[0], y, p[1], OPS.wraith.col, .7, .5, 2.6); burst('ring', p[0], y, p[1], '#dfe6ff', 2, .5); for (let i = 0; i < 14; i++) spark([p[0], y + rnd(.2, 2), p[1]], [rnd(-1, 1), rnd(-.5, 1.5), rnd(-1, 1)], '#c8d2ff', .6); } });
   on('curveFlash', (f, d) => { if (!fxOk()) return; const s = X.kf2.flights.find(q => q.userData.t > .55) || X.kf2.flights[0]; Object.assign(s.userData, { t: 0, d, x0: f.x, y0: eyeY(f) - .1, z0: f.z }); });

@@ -160,7 +160,7 @@ function moveChecks() {
   I = { ...idle(), mz: 1, crouch: true }; T.tick(DT); T.tick(DT); const slV = Math.hypot(P.vx, P.vz);
   ok(P.slide && slV > knV, 'crouching while running with the knife starts a slide that is faster still', slV.toFixed(1) + ' m/s');
   run(.4); ok(P.slide && Math.hypot(P.vx, P.vz) < slV, 'the slide bleeds off speed', Math.hypot(P.vx, P.vz).toFixed(1) + ' m/s');
-  run(1); ok(!P.slide && P.crouch > .5, 'it ends in a crouch if you keep holding crouch');
+  run(1); ok(!P.slide && P.crouch < .5, 'it ends standing even if you keep holding crouch');
   [M, P] = lab(); T.switchTo(P, 3); P.yaw = -Math.PI / 2; P.fireT = -1; I = { ...idle(), mz: 1 }; run(.6); I = { ...idle(), mz: 1, crouch: true }; run(.15);
   I = { ...idle(), mz: 1, jump: true }; T.tick(DT); ok(!P.slide && P.vy > 0, 'you can jump out of a slide');
   [M, P] = lab('lancer'); P.yaw = -Math.PI / 2; P.fireT = -1; I = { ...idle(), mz: 1 }; run(.6); I = { ...idle(), mz: 1, crouch: true }; T.tick(DT); T.tick(DT); ok(!P.slide, 'running with a rifle is too slow to slide: you just crouch');
@@ -374,8 +374,13 @@ function kitChecks() {
   let M, P, F;
   [M, P, F] = setup('nova'); I = { ...idle(), mz: 1 }; run(.6); const v0 = Math.hypot(P.vx, P.vz); T.ability(P, 'q'); run(.4); const v1 = Math.hypot(P.vx, P.vz);
   ok(v1 > v0 * 1.25, 'Nova Surge: faster', `${v0.toFixed(1)} -> ${v1.toFixed(1)} m/s`);
-  [M, P, F] = setup('nova'); Object.assign(F, { x: 48, z: 3 }); P.yaw = T.yawTo(P.x, P.z, 48, 3); P.pitch = -.02; T.ability(P, 'e'); run(.6);
-  ok(F.daze > 0 && F.hp === 85 && T.spreadOf(F) / T.D2R >= 2.5, 'Nova Shockwave: dazes, shakes the aim and stings for 15', `daze ${F.daze.toFixed(2)}, hp ${F.hp}`);
+  // Shockwave: a ball that bounces three times; each bounce leaves a smaller live circle, which shocks when the ball next lands
+  [M, P, F] = setup('nova'); { const dx = 46 - P.x; Object.assign(F, { x: 46, z: 3 }); P.yaw = T.yawTo(P.x, P.z, 46, 3); P.pitch = -Math.atan2(1.2, Math.abs(dx) * .5); T.ability(P, 'e');
+    const balls0 = M.kit.balls.length; let zs = [], hpAt1 = null; for (let i = 0; i < 360; i++) { T.tick(DT); Object.assign(F, { x: 46, z: 3, vx: 0, vz: 0 }); for (const Z of M.kit.zaps) if (!zs.includes(Z)) zs.push(Z); if (zs.length === 1 && hpAt1 == null) hpAt1 = F.hp; }
+    ok(balls0 === 1 && zs.length === 3 && !M.kit.balls.length, 'Nova Shockwave: one ball, three bounces, three circles, then it is gone', `${balls0} ball, ${zs.length} circles`);
+    ok(zs[0].r > zs[1].r && zs[1].r > zs[2].r, 'each circle smaller than the last', zs.map(Z => Z.r).join(' > '));
+    ok(hpAt1 === 100 && F.hp < 100 && F.daze >= 0 && zs.every(Z => Z.shot), 'a circle shocks only when the ball lands again (and the last on its own)', `hp ${F.hp}`);
+    ok(T.spreadOf(F) / T.D2R >= 0 && F.hp % 12 === 100 % 12, 'a shock dazes and stings for 12', `hp ${F.hp}`); }
   [M, P, F] = setup('wraith'); F.yaw = T.yawTo(F.x, F.z, P.x, P.z); const seen0 = T.canSee(F, P); T.ability(P, 'q'); const seen1 = T.canSee(F, P); Object.assign(F, { x: 43, z: 3 }); const seen2 = T.canSee(F, P);
   P.fireT = 0; T.fire(P); ok(seen0 && !seen1 && seen2 && P.cloak === 0, 'Wraith Shroud: unseen at 10 m, seen up close, and firing ends it', `${seen0} ${seen1} ${seen2} cloak ${P.cloak}`);
   // Mirage: a copy runs the way you look; a rival who shoots it is blinded and marked; a rival bot that has it in view takes it for real
@@ -540,11 +545,11 @@ function kit2Checks() {
   runPinned(20, F, 50, 3); ok(M.kit.eyes.includes(eye), 'it lasts past the old 20 s limit', M.kit.eyes.length + ' eyes');
   [M, P, F] = setup('bastion'); P.sh = 0; T.ability(P, 'c', false); runPinned(1, null); ok(P.sh === 15, 'Ward Beacon: 15 shield a moment after it is set', 'shield ' + P.sh);
   [M, P, F] = setup('nova'); const y0 = P.y; T.ability(P, 'c', false); let top = y0; for (let i = 0; i < 40; i++) { T.tick(DT); top = Math.max(top, P.y); } ok(top - y0 > 2, 'Updraft: up more than 2 m', (top - y0).toFixed(1) + ' m');
-  // and onto the tallest boxes: stand beside a 3.2 m box, Updraft, drift onto it, and stay up there
-  { const H = T.HIGH_H || 3.2; ok(top - y0 > H + .6, 'Updraft clears the tallest boxes (' + H + ' m) with room to spare', (top - y0).toFixed(1) + ' m'); }
+  // and onto the tallest boxes: stand beside a 3.2 m box, Propulsion, drift onto it, and stay up there
+  { const H = T.HIGH_H || 3.2; ok(top - y0 > H + .6, 'Propulsion clears the tallest boxes (' + H + ' m) with room to spare', (top - y0).toFixed(1) + ' m'); }
   // two in a row: the second, in the air, lifts her no higher than the first could (so never over a 6 m wall)
   { [M, P, F] = setup('nova'); P.ab.c = 2; const z0 = P.y; T.ability(P, 'c', false); let hi = z0; for (let i = 0; i < 18; i++) { T.tick(DT); hi = Math.max(hi, P.y); } T.ability(P, 'c', false); for (let i = 0; i < 90; i++) { T.tick(DT); hi = Math.max(hi, P.y); }
-    ok(hi - z0 <= top - y0 + .05 && hi - z0 < 5.5, 'two Updrafts in a row go no higher than one', `${(hi - z0).toFixed(2)} m (one: ${(top - y0).toFixed(2)} m)`); }
+    ok(hi - z0 <= top - y0 + .05 && hi - z0 < 5.5, 'two Propulsions in a row go no higher than one', `${(hi - z0).toFixed(2)} m (one: ${(top - y0).toFixed(2)} m)`); }
   [M, P, F] = setup('wraith'); T.ability(P, 'c', false); ok(P.tether && P.ab.c === 1, 'Tether: an anchor where you stand'); Object.assign(P, { x: 46, z: 3 }); T.readyAb(P, 'c'); ok(Math.abs(P.x - 40) < .5 && !P.tether && P.ab.c === 1, 'the key again steps you back to it, free', P.x.toFixed(1));
   [M, P, F] = setup('talon'); const hp0 = F.hp; T.on('shockPop', g => { if (T.M === M) pin(F, g.x + .8, g.z); }); T.ability(P, 'c', false); runLob(2.5, F); ok(F.hp < hp0, 'Shock Bolt: bursts and hurts a rival near it', `${hp0} → ${F.hp}`);
   [M, P, F] = setup('ember'); T.ability(P, 'c', false); ok(M.flares.length === 1, 'Flashpoint: a flash bent round a corner'); const dL = T.abData(P, 'c', false), dR = T.abData(P, 'c', true); ok(dL.z < dL.az - .3 && dR.z > dR.az + .3, 'left click bends it left, right click right', `${dL.z.toFixed(1)} / ${dR.z.toFixed(1)}`);

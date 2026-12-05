@@ -2,7 +2,7 @@
      VEX     C Gloom: a lobbed orb that bursts into dark; rivals caught see only 5 m for 3.5 s.
      IRIS    C Watcher: an eye fixed where you aim (up to 22 m); for 20 s it marks rivals who walk into its view.
      BASTION C Ward Beacon: set at your feet, it stays and pulses shield into teammates near it (48).
-     NOVA    C Updraft: straight up, high enough for a ledge.
+     NOVA    C Propulsion: straight up, high enough for a ledge.
      WRAITH  C Tether: an anchor at your feet; the key again steps you back to it (free), any time that round.
      TALON   C Shock Bolt: bounces once, then bursts for up to 45 within 3.5 m.
      EMBER   C Flashpoint: a flash that flies ahead and bends round the corner, left (left click) or right (right click).
@@ -62,8 +62,8 @@
     if (key === 'irisc') { if (d.act) { const W = irisEye(f); if (W) { W.act = EYE_ON; W.tick = .15; emit('eyeWake', W); } return true; }
       K2.eyes = K2.eyes.filter(W => W.by !== f); K2.eyes.push({ id: kitId(f, 'c') + ':' + (K2.eyeN = (K2.eyeN || 0) + 1), x: d.x, y: d.y, z: d.z, yaw: d.yaw, act: 0, cd: 0, tick: 0, by: f, seen: 0 }); return true; }   // (it stays, asleep, until woken or shot)
     if (key === 'bastionc') return placeBeacon(f, d);   // (48)
-    // (Updraft: high enough to land on a shipping container, 3 m)
-    if (key === 'novac') {   // Updraft: 13 m/s up. A second within 3 s of the first (in the air, or off a box the first put her on) lifts her
+    // (Propulsion: high enough to land on a shipping container, 3 m)
+    if (key === 'novac') {   // Propulsion: 13 m/s up. A second within 3 s of the first (in the air, or off a box the first put her on) lifts her
       // no higher than the first could from where it started, and one cast in the air no higher than one from the floor below: two in a row never clear a wall
       if (!f.net) { const chain = f.updAt != null && f.updAt <= M.time && M.time - f.updAt < 3, base = chain ? f.updFrom : f.ground ? f.y : groundAt(f.x, f.z, f.y);
         if (!chain) f.updFrom = base; f.updAt = M.time; const need = base + 13 * 13 / (2 * GRAV) - f.y;

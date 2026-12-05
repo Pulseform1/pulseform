@@ -11,14 +11,14 @@
                        E Tripwire: a wire across a doorway; a rival who crosses it sets off a burst (48).
      The things they leave in the world live in M.kit and are stepped by stepKits. Like damage, every effect on a fighter
      is worked out on that fighter's own device: a trap or mine that goes off there tells the others, so all screens agree. */
-  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [] };
+  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [], balls: [], zaps: [] };
   const freshKit = () => Object.assign(Object.fromEntries(Object.keys(KIT_N).map(k => [k, []])), { held: {} });   // (held: a picked-up sentry's health, for when it goes down again)
   const enemyOf = (a, b) => a.team !== b.team;
   const kitId = (f, k) => f.key + ':' + k + ':' + M.round;
   // where an ability goes, worked out on the caster's device; returns the data every device applies
   function kitAim(f, key, d, S, alt) {
     const e = eyeY(f), reach = (max, back = .6) => Math.max(1, Math.min(S.hit ? max : S.dist, max) - back);
-    if (key === 'novae') { const dd = Math.max(1, Math.min(S.dist, 18) - .4); return { x: f.x + d[0] * dd, y: e + d[1] * dd, z: f.z + d[2] * dd }; }   // aimed at a rival, it goes off on them
+    if (key === 'novae') { const sp = alt ? 9 : 16; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.2 : 2.8), vz: d[2] * sp + f.vz * .3 }; }   // Shockwave: a ball thrown along the view (the other click: a short lob)
     if (key === 'wraithe') { const L = Math.hypot(d[0], d[2]) || 1; return { x: f.x, z: f.z, dx: d[0] / L, dz: d[2] / L }; }   // Mirage: it runs the way you look
     if (key === 'talonq') return { x: f.x + d[0] * .5, y: e + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * 42, vy: d[1] * 42 + 1.5, vz: d[2] * 42 };
     if (key === 'talone') { const dd = Math.min(reach(SNARE.reach, .4), SNARE.reach); return { x: f.x - Math.sin(f.yaw) * dd, z: f.z - Math.cos(f.yaw) * dd }; }
@@ -32,11 +32,20 @@
     if (key === 'axiomx') return { x: f.x, z: f.z };
     const r = kitAim2(f, key, d, S, alt); return r === undefined ? {} : r;   // (46: the C abilities and Vanta)
   }
+  // Shockwave's circles: biggest first. A shock: rivals inside, in sight of its middle, are dazed and stung
+  const ZAP_R = [4.5, 3.6, 2.8], ZAP_DMG = 12;
+  function zapShock(Z) {
+    Z.shot = true; Z.after = 0;
+    for (const v of localFs()) { if (!v.alive || !enemyOf(Z.by, v) || Math.hypot(v.x - Z.x, v.z - Z.z) > Z.r || Math.abs(v.y - Z.y) > 2.2) continue;
+      if (los(Z.x, Z.y + .5, Z.z, v.x, v.y + 1, v.z, false) < Math.hypot(v.x - Z.x, v.y + .5 - Z.y, v.z - Z.z) - .4) continue;
+      v.daze = Math.max(v.daze, 2); applyDamage(v, ZAP_DMG, Z.by, false, 'shockwave'); if (v === me()) say('SHOCKED', WARN); }
+    emit('zapShock', Z);
+  }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
     const K2 = M.kit || (M.kit = freshKit());
     if (key === 'novaq') { f.surge = 3.5; return true; }
-    if (key === 'novae') { K2.waves.push({ x: d.x, y: d.y, z: d.z, t: .45, by: f }); return true; }
+    if (key === 'novae') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(Number.isFinite)) return false; const B = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, n: 0, by: f }; K2.balls.push(B); emit('ballThrow', B); return true; }
     if (key === 'wraithq') { f.cloak = 4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
     if (key === 'talonq') { K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, stuck: -1, pulses: 0, by: f }); return true; }
@@ -109,6 +118,23 @@
       emit('wavePop', w);
     }
     K2.waves = K2.waves.filter(w => w.t > 0);
+    // Shockwave: an electric ball that bounces three times. Each surface it hits leaves a live circle on the ground below
+    // (each smaller than the last); a circle lets its shock go when the ball hits the next surface, and the third, with the
+    // ball gone, a moment after it lands. The same steps on every device; a shock is felt on the victim's own device.
+    for (const B of K2.balls) {
+      B.t += dt; B.vy -= LOB_G * dt; const sp = Math.hypot(B.vx, B.vy, B.vz) || 1, step = sp * dt, dx = B.vx / sp, dy = B.vy / sp, dz = B.vz / sp, hit = rayGrid(B.x, B.y, B.z, dx, dy, dz, step + .05);
+      if (hit < step + .05 || B.t > 5) {
+        B.x += dx * Math.max(0, hit - .1); B.y += dy * Math.max(0, hit - .1); B.z += dz * Math.max(0, hit - .1);
+        const prev = K2.zaps.find(Z => Z.ball === B && !Z.shot); if (prev) zapShock(prev);
+        const Z = { x: B.x, z: B.z, y: groundAt(B.x, B.z, B.y + .1), r: ZAP_R[Math.min(2, B.n)], t: 0, k: B.n, ball: B, by: B.by, shot: false, after: 0 }; K2.zaps.push(Z); B.n++; emit('ballHit', B, Z);
+        if (B.n >= 3 || B.t > 5) { B.done = true; Z.fuse = .45; continue; }
+        const n = rayN, dot = B.vx * n[0] + B.vy * n[1] + B.vz * n[2]; B.vx = (B.vx - 2 * dot * n[0]) * .72; B.vy = (B.vy - 2 * dot * n[1]) * .72; B.vz = (B.vz - 2 * dot * n[2]) * .72;
+        if (n[1] > .5) B.vy = Math.max(B.vy, 4.2);   // (off the floor it always hops up again, so every bounce is a clear one)
+      } else { B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; }
+    }
+    K2.balls = K2.balls.filter(B => !B.done);
+    for (const Z of K2.zaps) { Z.t += dt; if (!Z.shot && ((Z.fuse != null && (Z.fuse -= dt) <= 0) || Z.t > 6)) zapShock(Z); if (Z.shot) Z.after += dt; }
+    K2.zaps = K2.zaps.filter(Z => !Z.shot || Z.after < .7);
     // Mirage: the copy runs on (stopping at a wall), and a rival bot that has it in view for a moment takes it for real and fires on it
     for (const D of K2.decoys) { D.t -= dt; if (D.popped) continue; const nx = D.x + D.dx * SPD * .95 * dt, nz = D.z + D.dz * SPD * .95 * dt;
       if (!blocked(nx, nz, D.y) && Math.abs(hAt(nx, nz) - D.y) < STEP + .05) { D.x = nx; D.z = nz; D.y = hAt(nx, nz); D.walkT += dt * SPD; D.moving = true; } else D.moving = false;
