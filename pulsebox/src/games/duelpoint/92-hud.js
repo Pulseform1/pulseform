@@ -278,8 +278,7 @@
       txo(g, 'EXPOSED', cx, V.y0 + 120 * u, 13 * u, OPS.vanta.col, u); }
     if (P.ward > 0) { const a = .22 + .1 * Math.sin(t * 4); g.strokeStyle = `rgba(226,92,255,${a})`; g.lineWidth = 1.5 * u; const s2 = 28 * u;
       for (let i = 0; i < 2; i++) for (let j = 0; j < 12; j++) { const x = i ? V.x1 - s2 * .9 : V.x0 + s2 * .9, y = V.y0 + H * .15 + j * s2 * 1.55; g.beginPath(); for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3; g.lineTo(x + Math.cos(an) * s2 * .8, y + Math.sin(an) * s2 * .8); } g.closePath(); g.stroke(); }
-      txo(g, '◆ WARD', V.x0 + 330 * u, V.y1 - 100 * u, 11 * u, OPS.vanta.col, u); }
-    if (P.over > 0) txo(g, `OVERCHARGE  ${Math.ceil(P.over)}`, cx, V.y1 - 150 * u, 12 * u, OPS.vanta.col, u);
+    }
     if (P.duel) { const D = P.duel; g.fillStyle = 'rgba(80,10,90,.16)'; g.fillRect(V.x0, V.y0, W, H); edge('#2a0a30', .7, .4);
       const o = D.a === P ? D.b : D.a; txo(g, 'DUEL FIELD', cx, V.y0 + 150 * u, 18 * u, OPS.vanta.col, u); txo(g, `${o ? o.name.toUpperCase() : ''}  ·  UNTIL ONE FALLS`, cx, V.y0 + 174 * u, 12 * u, BONE, u); }   // (below the round's own hints)
   }
@@ -785,6 +784,9 @@
       for (let i = 0; i < n; i++) { const sx = x0 + i * (sw + gap), f0 = cl(q * n - i, 0, 1); rr(g, sx, y0, sw, bh, 4 * u, 'rgba(10,12,18,.75)', 'rgba(239,233,220,.3)', 1); if (f0 > 0) { g.fillStyle = col; g.globalAlpha = full ? .7 + .3 * Math.sin(performance.now() / 40) : 1; g.fillRect(sx + 1.5, y0 + 1.5, (sw - 3) * f0, bh - 3); g.globalAlpha = 1; }
         if (k !== 'x') tx(g, i === 0 ? 'NO BOUNCE' : i + (i === 1 ? ' BOUNCE' : ' BOUNCES'), sx + sw / 2, y0 + bh + 10 * u, 9 * u, q * n >= i && q * n < i + 1 ? BONE : DIM, 'center', 800); }
       tx(g, k === 'x' ? (full ? 'LET GO!' : (P.ultBow ? P.ultBow.left : 3) + ' SHOTS  ·  HOLD TO DRAW (LET GO EARLY AND IT STARTS AGAIN)') : P.draw ? 'LET GO TO SHOOT' : 'HOLD TO DRAW', 640, y0 - 10 * u, 10 * u, full ? col : DIM, 'center', 900); }
+    // Overcharge: the meter running down; Vanta's colour while the shield holds, another once it has broken
+    if (P.alive && P.over > 0 && !demo) { const bw = 200 * u, y0 = V.y1 - (touch ? 250 : 120) * u, on = P.ward > 0, col = on ? OPS.vanta.col : '#c98a5a';
+      tx(g, on ? 'SHIELD UP' : 'SHIELD BROKEN  ·  A KILL DROPS A MEDALLION', 640, y0 - 10 * u, 10 * u, col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 8 * u, 4 * u, 'rgba(10,12,18,.8)', col, 1.2); g.fillStyle = col; g.fillRect(640 - bw / 2 + 2, y0 + 2, (bw - 4) * P.over / OVER.T, 8 * u - 4); }
     // a Snare stuck on you: a full meter that empties while you hold F
     if (P.alive && P.leech && !demo) { const L = P.leech, r = 1 - L.p / SNARE.pull, bw = 260 * u, y0 = V.y1 - (touch ? 230 : 150) * u;
       tx(g, touch ? 'HOLD USE TO REMOVE' : keyLabel('use') + ' TO REMOVE', 640, y0 - 12 * u, 14 * u, OPS.talon.col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 12 * u, 5 * u, 'rgba(10,12,18,.8)', 'rgba(123,214,90,.7)', 1.5);

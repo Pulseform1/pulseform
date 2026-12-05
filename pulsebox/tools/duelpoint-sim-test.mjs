@@ -538,7 +538,7 @@ function kit2Checks() {
   // the flow
   let [M, P, F] = setup('vanta'); T.readyAb(P, 'q');
   ok(P.rdy === 'q' && P.ab.q === 2, 'Q readies the ability: nothing is spent yet'); I = Object.assign(idle(), { fire: true }); T.tick(DT); I = idle(); T.tick(DT);
-  ok(!P.rdy && P.ab.q === 1 && M.kit.sunders.length === 1, 'a click uses it (one charge spent) and puts it away'); T.readyAb(P, 'c'); T.readyAb(P, 'c');
+  ok(!P.rdy && P.ab.q === 1 && M.kit.nulls.length === 1, 'a click uses it (one charge spent) and puts it away'); T.readyAb(P, 'c'); T.readyAb(P, 'c');
   ok(!P.rdy && P.ab.c === 2, 'the key again puts it away, unspent'); T.readyAb(P, 'q'); T.switchTo(P, 2); ok(!P.rdy, 'drawing a gun puts it away too');
   [M, P, F] = setup('nova'); T.readyAb(P, 'q'); ok(!P.rdy && P.ab.q === 1 && P.surge > 0, 'the quick ones (Surge) go the moment the key is pressed');
   [M, P, F] = setup('bastion'); T.readyAb(P, 'q'); T.castReady(P, true); const w0 = M.walls[0]; ok(w0 && (w0.x1 - w0.x0) > 3, 'the other click uses its other way: the Rampart turned along your view', w0 && `${(w0.x1 - w0.x0).toFixed(1)} by ${(w0.z1 - w0.z0).toFixed(1)}`);
@@ -589,22 +589,25 @@ function kit2Checks() {
   [M, P, F] = setup('axiom'); T.ability(P, 'c', false); runLob(3, F); ok(F.slowF > 0, 'Slow Field: the canister waits, and a rival who comes near opens it: slowed', 'slow ' + (F.slowF || 0).toFixed(2));
   // Vanta
   [M, P, F] = setup('vanta'); pin(F, 48, 3); { const aimAt = (q, hy) => { const o = [P.x, T.eyeY(P), P.z], dx = q.x - o[0], dy = hy - o[1], dz = q.z - o[2], L = Math.hypot(dx, dy, dz); P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.asin(dy / L); };
-    aimAt(F, F.y + 1); const hp00 = F.hp; T.ability(P, 'q', false); ok(F.exposed > 0 && F.hp < hp00 && F.alive, 'Sunder: instant; the rival it meets is hit and Exposed at once', `${hp00} → ${F.hp}`);
-    runPinned(.6, F, 48, 3); const hpa = F.hp; T.applyDamage(F, 20, P, false, 'pip'); ok(F.exposed > 0 && Math.round(hpa - F.hp) === 25, 'an Exposed rival takes 25% more', `${(hpa - F.hp).toFixed(0)} from 20`);
-    [M, P, F] = setup('vanta'); pin(F, 48, 3); const hb = T.hitboxes(F); aimAt(F, hb.head[1]); P.ab.q = 2; T.ability(P, 'q', false); ok(!F.alive, 'a Sunder to the head kills', F.alive ? 'hp ' + F.hp : 'dead'); }
+    aimAt(F, F.y + 1); const hp00 = F.hp; T.ability(P, 'q', false); runPinned(1, F, 48, 3); ok(F.null > 0 && F.hp === hp00 && F.alive, 'Sunder: a shield-beam that flies through and nullifies the rival it passes (no harm)', `null ${(F.null || 0).toFixed(1)}, hp ${hp00} → ${F.hp}`);
+    F.ab = { c: 1, q: 1, e: 1 }; ok(!T.ability(F, 'q', false), 'nullified, they cannot use abilities'); runPinned(4, F, 48, 3); ok(!(F.null > 0), 'for 4.5 s'); }
+
   [M, P, F] = setup('vanta'); T.ability(P, 'c', false); const fw = M.walls.find(w => w.front); runPinned(1.5, null);
   ok(fw && fw.front.s > 3 && fw.front.s < 4.6, 'Phase Front rolls slowly (about 2.6 m a second)', fw && fw.front.s.toFixed(1) + ' m in 1.5 s');
   ok(fw && fw.soft && fw.front.s > 3 && !T.blocked((fw.x0 + fw.x1) / 2, (fw.z0 + fw.z1) / 2, P.y), 'Phase Front: a wall that rolls out ahead, and you can walk through it', fw && 'rolled ' + fw.front.s.toFixed(1) + ' m');
   { pin(F, 56, 3); const S = T.castShot(P, T.viewDir(-Math.PI / 2, 0)); ok(!S.hit && S.dist < 15, 'it stops bullets', 'a shot stops at ' + S.dist.toFixed(1) + ' m'); }
-  { const F2 = fw.front, cx = (fw.x0 + fw.x1) / 2, cz = (fw.z0 + fw.z1) / 2, ax = F2.ax, dir = F2.dir; F.reveal = 0; pin(F, ax ? cx + dir * 2.5 : cx, ax ? cz : cz + dir * 2.5); T.tick(1 / 60); ok(F.reveal > 0, 'a rival just ahead of the wall is shown through it', 'reveal ' + (F.reveal || 0).toFixed(2));
-    F.reveal = 0; pin(F, ax ? cx + dir * 9 : cx, ax ? cz : cz + dir * 9); for (let i = 0; i < 30; i++) T.tick(1 / 60); ok(!(F.reveal > 0), 'one far beyond it is not'); }
+  { const F2 = fw.front, cx = F2.x + F2.dx * F2.s, cz = F2.z + F2.dz * F2.s; F.reveal = 0; pin(F, cx + F2.dx * 2.5, cz + F2.dz * 2.5); T.tick(1 / 60); ok(F.reveal > 0, 'a rival just ahead of the wall is shown through it', 'reveal ' + (F.reveal || 0).toFixed(2));
+    F.reveal = 0; pin(F, cx + F2.dx * 9, cz + F2.dz * 9); for (let i = 0; i < 30; i++) T.tick(1 / 60); ok(!(F.reveal > 0), 'one far beyond it is not'); }
   [M, P, F] = setup('vanta'); pin(F, 48, 3); T.ability(P, 'e', false); ok(P.over > 0 && !P.ab.e, 'Overcharge: on, for 12 s'); T.applyDamage(F, 300, P, true, 'pip');
   ok(M.kit.hexes.length === 1 && P.eK === 1, 'a kill leaves a charge where they fell (and counts toward the next Overcharge)'); const h = M.kit.hexes[0], S2 = { o: [P.x, T.eyeY(P), P.z], d: (() => { const dx = h.x - P.x, dy = h.y - T.eyeY(P), dz = h.z - P.z, L = Math.hypot(dx, dy, dz); return [dx / L, dy / L, dz / L]; })(), dist: 99 };
   ok(T.hexShot(P, S2) && P.ward > 0 && !M.kit.hexes.length, 'shooting the charge gives a ward'); M.phase = 'live'; const hpb = P.hp; F.alive = true; F.hp = 100; T.applyDamage(P, 60, F, false, 'pip'); ok(P.hp === hpb && !(P.ward > 0), 'the ward stops the next hit, whatever it was');
+  [M, P, F] = setup('vanta'); M.phase = 'live'; T.ability(P, 'e', false); { const sh = P.ward > 0, hp0 = P.hp; T.applyDamage(P, 30, F, false, 'vesper'); const tanked = P.hp === hp0 && !(P.ward > 0) && P.over > 11; T.applyDamage(P, 30, F, false, 'vesper');
+    ok(sh && tanked && P.hp < hp0, 'Overcharge: a shield at once that takes one gunshot; the meter runs on', `hp ${hp0} → ${P.hp}, meter ${P.over.toFixed(1)}`); P.hp = 100; runPinned(12.2, null); ok(!(P.over > 0) && !(P.ward > 0), 'after 12 s it is all gone'); }
   // the Duel Field, in a 2v2
   [M, P, F] = setup('vanta', 2); const foes = M.fs.filter(f => f.team !== P.team), mate = M.fs.find(f => f !== P && f.team === P.team), tgt = foes[0], other = foes[1];
   pin(tgt, 47, 3); P.pitch = Math.atan2(tgt.y + 1.1 - T.eyeY(P), 7); T.ability(P, 'x', false);
   ok(P.duel && tgt.duel === P.duel, 'Duel Field: pointed at a rival, it seals you both in a dome', P.duel ? 'radius ' + P.duel.r.toFixed(1) : 'no duel');
+  if (P.duel) { T.tick(1 / 60); ok(tgt.null > 0 && !T.ability(tgt, 'q', false), 'the rival in it is nullified while it lasts'); }
   if (P.duel) { pin(other, 44, 3); pin(mate, 43, 3.5); const hp1 = tgt.hp, hp2 = P.hp;
     T.applyDamage(tgt, 30, mate, false, 'pip'); T.applyDamage(P, 30, other, false, 'pip'); ok(tgt.hp === hp1 && P.hp === hp2, 'nobody outside can hurt the two inside');
     ok(!T.canSee(other, P) && !T.canSee(P, other) && !T.duelOk(mate, tgt), 'nor see them, nor be seen');

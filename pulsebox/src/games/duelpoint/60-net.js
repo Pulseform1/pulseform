@@ -73,6 +73,7 @@
       case 'sh': { const s = M.kit && M.kit.snares.find(q => q.id === m.id); if (s) { s.hp = (s.hp == null ? SNARE.hp : s.hp) - 1; s.hitT = .2; emit('snareHit', s); } break; }   // a Snare shot (not yet broken)
       case 'th': { const Q = M.byKey[m.o]; if (Q) hurtTether(Q, true); break; }   // someone shot a Wraith's Tether box
       case 'dk': { const D = M.kit && M.kit.decoys.find(q => q.id === m.id); if (D) decoyPop(D, M.byKey[m.v] || null, true); break; }
+      case 'hd': { const h = M.kit && M.kit.hexes.find(q => q.id === m.id); if (h) dropHex(h, true); break; }   // a rival shot out Vanta's medallion
       case 'hx': { const F2 = M.byKey[m.f], h = M.kit && M.kit.hexes.find(q => q.id === m.id); if (F2 && h) takeHex(F2, h, true); else if (F2) F2.ward = 20; break; }
       case 'ab': if (!(m.d && m.d.free)) spendAb(F, m.k); applyAbility(F, m.k, m.d || {}); break;
       case 'vb': if (F.veil) veilBack(F, m.w ? 'shot' : 'cancel', true); break;   // a Nightwalk ended early on its owner's device

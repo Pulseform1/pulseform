@@ -32,7 +32,7 @@
       const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw), side = alt ? 1 : -1, sx = Math.cos(f.yaw) * side, sz = -Math.sin(f.yaw) * side;
       const a = Math.max(1, Math.min(5, los(f.x, e, f.z, f.x + fx * 5, e, f.z + fz * 5) - .4)), ax = f.x + fx * a, az = f.z + fz * a, b = Math.max(.5, Math.min(4, los(ax, e, az, ax + sx * 4, e, az + sz * 4) - .4));
       return { ax, az, x: ax + sx * b, y: e + .3, z: az + sz * b }; }
-    if (key === 'vantac') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw), ax = Math.abs(fx) >= Math.abs(fz) ? 1 : 0, dir = ax ? Math.sign(fx) : Math.sign(fz); return { x: f.x + (ax ? dir * 1.2 : 0), z: f.z + (ax ? 0 : dir * 1.2), ax, dir }; }
+    if (key === 'vantac') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); return { x: f.x + fx * 1.2, z: f.z + fz * 1.2, dx: fx, dz: fz }; }   // Phase Front: it rolls the way you aim, at any angle
     if (key === 'vantaq') return { x: f.x + d[0] * .6, y: e + d[1] * .6, z: f.z + d[2] * .6, dx: d[0], dy: d[1], dz: d[2] };
     if (key === 'vantax') { const Z = duelZone(f, d); return { t: Z.t ? Z.t.key : '', px: r2(Z.p[0]), py: r2(Z.p[1]), pz: r2(Z.p[2]), fail: !Z.t }; }   // (nobody in the circle: it is not spent)
     return undefined;
@@ -77,13 +77,14 @@
       if (![d.x, d.z].every(finite)) return false; f.tether = { x: d.x, z: d.z, y: groundAt(d.x, d.z, (finite(d.y) ? d.y : 0) + .1), hp: TETHER_HP, hitT: 0 }; emit('tetherSet', f); return true; }
     if (key === 'emberc') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); emit('curveFlash', f, d); return true; }
     if (key === 'vantac') {   // the wall: a thin slab across the way it rolls, 6 m wide and 3 m tall
-      const w = { x0: 0, x1: 0, z0: 0, z1: 0, t: 99, grow: 0, soft: true, front: { x: d.x, z: d.z, ax: d.ax, dir: d.dir, s: 0, hold: 0, by: f } }; placeFront(w); M.walls.push(w); emit('front', w); return true; }
-    if (key === 'vantaq') { sunderNow(f, d); K2.sunders.push({ x: d.x, y: d.y, z: d.z, dx: d.dx, dy: d.dy, dz: d.dz, s: 35, by: f, hit: [], t: .3 }); emit('sunder', f, d); return true; }
-    if (key === 'vantae') { f.over = 12; emit('overcharge', f); return true; }
+      let dx = d.dx, dz = d.dz; if (![dx, dz].every(finite)) { dx = d.ax ? d.dir : 0; dz = d.ax ? 0 : d.dir; } const L = Math.hypot(dx, dz); if (!(L > 0) || ![d.x, d.z].every(finite)) return false; dx /= L; dz /= L;
+      const w = { x0: 0, x1: 0, z0: 0, z1: 0, t: 99, grow: 0, soft: true, front: { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), dx, dz, s: 0, hold: 0, by: f } }; placeFront(w); M.walls.push(w); emit('front', w); return true; }
+    if (key === 'vantaq') { if (![d.x, d.y, d.z, d.dx, d.dy, d.dz].every(finite)) return false; const B = { x: d.x, y: d.y, z: d.z, dx: d.dx, dy: d.dy, dz: d.dz, s: 0, by: f, hit: {} }; K2.nulls.push(B); emit('nullGo', B); return true; }   // Sunder: a warped shield of light flying through walls; rivals it passes are nullified
+    if (key === 'vantae') { f.over = OVER.T; f.ward = OVER.T; emit('overcharge', f); return true; }   // Overcharge: a shield at once, and a 12 s meter
     if (key === 'vantax') {
       const v = d.t && M.byKey[d.t]; emit('duelZone', f, d);
       if (v && v.alive && f.alive && !v.duel && !f.duel && (d.px == null || Math.hypot(v.x - d.px, v.z - d.pz) < DUEL_R + 3)) { const mx = (f.x + v.x) / 2, mz = (f.z + v.z) / 2, r = Math.max(7.5, Math.hypot(f.x - v.x, f.z - v.z) / 2 + 3), D = { id: f.key + '>' + v.key + ':' + M.round, x: mx, z: mz, r, until: M.time + 12, a: f, b: v };
-        f.duel = v.duel = D; f.scoped = v.scoped = 0; emit('duelStart', D); }
+        D.by = f; f.duel = v.duel = D; f.scoped = v.scoped = 0; emit('duelStart', D); }
       else if (f === me()) say('THE BEAM MET NOBODY', DIM);
       return true; }
     return false;
@@ -112,18 +113,30 @@
       if (los(W.x, W.y, W.z, v.x, eyeY(v) - .1, v.z) < Math.hypot(dd, eyeY(v) - .1 - W.y) - .4) continue; v.reveal = Math.max(v.reveal, EYE_SHOW); v.shownAt = M.time; n++; }
     W.seen = n; emit('eyeSpot', W); }
   function breakEye(W, fromNet) { const K2 = M.kit; if (!K2 || W.down) return; W.down = true; K2.eyes = K2.eyes.filter(q => q !== W); emit('eyeDown', W); if (!fromNet) net({ t: 'ed', id: W.id }); }
-  const placeFront = w => { const F = w.front, cx = F.x + (F.ax ? F.dir * F.s : 0), cz = F.z + (F.ax ? 0 : F.dir * F.s), half = 3, th = .16;
-    if (F.ax) { w.x0 = cx - th; w.x1 = cx + th; w.z0 = cz - half; w.z1 = cz + half; } else { w.x0 = cx - half; w.x1 = cx + half; w.z0 = cz - th; w.z1 = cz + th; } };
+  /* Phase Front: a tall face FRONT.half each side of its line and a wing at each end swept back 45° toward Vanta. It rolls
+     the way she aimed; x0..z1 hold the box round all of it */
+  const FRONT = { half: 3, wing: 2.4, h: 7, len: 14, v: 2.6 };
+  function frontSegs(F) { const cx = F.x + F.dx * F.s, cz = F.z + F.dz * F.s, px = -F.dz, pz = F.dx, h = FRONT.half, c = Math.SQRT1_2 * FRONT.wing;
+    const ax = cx - px * h, az = cz - pz * h, bx = cx + px * h, bz = cz + pz * h;
+    return [[ax, az, bx, bz], [bx, bz, bx + px * c - F.dx * c, bz + pz * c - F.dz * c], [ax, az, ax - px * c - F.dx * c, az - pz * c - F.dz * c]]; }
+  const placeFront = w => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const sg of frontSegs(w.front)) { x0 = Math.min(x0, sg[0], sg[2]); x1 = Math.max(x1, sg[0], sg[2]); z0 = Math.min(z0, sg[1], sg[3]); z1 = Math.max(z1, sg[1], sg[3]); } w.x0 = x0; w.x1 = x1; w.z0 = z0; w.z1 = z1; };
   // Overcharge's charge, shot: the shooter's own device decides, and tells the others
   function hexShot(f, S) {
     const K2 = M.kit; if (!K2 || !K2.hexes.length) return false;
-    for (const h of K2.hexes) { if (h.by !== f) continue; const t = raySphere(S.o, S.d, [h.x, h.y, h.z], .42); if (t > 0 && t < S.dist + .3) { takeHex(f, h, false); return true; } }
+    for (const h of K2.hexes) { const mine = h.by === f; if (!mine && !enemyOf(h.by, f)) continue; const t = raySphere(S.o, S.d, [h.x, h.y, h.z], .42); if (t > 0 && t < S.dist + .3) { if (mine) takeHex(f, h, false); else dropHex(h, false); return true; } }   // (her own shot takes it; a rival's shot breaks it)
     return false;
   }
-  function takeHex(f, h, fromNet) { const K2 = M.kit; K2.hexes = K2.hexes.filter(q => q !== h); f.ward = 20; emit('wardOn', f, h); if (!fromNet) net({ t: 'hx', id: h.id, f: f.key }); }
+  function takeHex(f, h, fromNet) { const K2 = M.kit; K2.hexes = K2.hexes.filter(q => q !== h); f.over = OVER.T; f.ward = OVER.T; emit('wardOn', f, h); if (!fromNet) net({ t: 'hx', id: h.id, f: f.key }); }   // the shield back, the meter full again
+  function dropHex(h, fromNet) { const K2 = M.kit; if (!K2.hexes.includes(h)) return; K2.hexes = K2.hexes.filter(q => q !== h); emit('hexGone', h); if (!fromNet) net({ t: 'hd', id: h.id }); }
+  /* Overcharge: OVER.T s of meter; the shield takes one gunshot and breaks (the meter runs on, another colour); a kill
+     while the meter runs drops a medallion; Vanta's shot into it brings the shield back and fills the meter again */
+  const OVER = { T: 12, medal: 6 };
+  // Sunder: a warped shield of light NULLB.v m/s, NULLB.len m, NULLB.r wide each side, through anything; rivals it passes cannot use abilities for NULL_T s
+  const NULLB = { v: 18, len: 30, r: 1.8 };
+  function nullify(v) { v.null = Math.max(v.null || 0, NULL_T); v.nullAt = M.time; if (v.rdy) unready(v); emit('nullified', v); }
   on('kill', (v, by) => {
     if (!M || !by || !v || by === v || by.op !== 'vanta' || by.team === v.team || M.mode === 'demo') return; const K2 = M.kit || (M.kit = freshKit());
-    if (by.over > 0) { const h = { id: v.key + ':' + M.round + ':' + Math.round(M.time * 10), x: v.x, y: v.y + 1.25, z: v.z, t: 3, by }; K2.hexes.push(h); emit('hex', h); }
+    if (by.over > 0) { const id = v.key + ':' + M.round + ':' + Math.round(M.time * 10), a = (Math.abs(Math.sin(v.x * 12.9898 + v.z * 78.233 + M.round)) * 43758.5453) % TAU; const h = { id, x: v.x, y: v.y + 1.25, z: v.z, vx: Math.cos(a) * 2.6, vy: 3.4, vz: Math.sin(a) * 2.6, t: OVER.medal, by }; K2.hexes.push(h); emit('hex', h); }   // (it pops out of them a random way)
     if ((by.ab.e | 0) < 1 && !by.net) { by.eK = (by.eK | 0) + 1; if (by.eK >= OPS.vanta.e.kills) { by.ab.e = 1; by.eK = 0; emit('abBack', by, 'e'); } }
   });
   function stepKits2(dt) {
@@ -177,13 +190,21 @@
     // Phase Front: rolls out 14 m, through walls and all, then holds
     for (const w of M.walls) { const F = w.front; if (!F) continue;
       // rivals just ahead of it (within its width, up to 5 m in front) stay shown to Vanta's side through it
-      { const cx = F.x + (F.ax ? F.dir * F.s : 0), cz = F.z + (F.ax ? 0 : F.dir * F.s); for (const q of M.fs) { if (!q.alive || q.team === F.by.team) continue; const ahead = (F.ax ? q.x - cx : q.z - cz) * F.dir, side = Math.abs(F.ax ? q.z - cz : q.x - cx); if (ahead > -.3 && ahead < 5 && side < 3.3) q.reveal = Math.max(q.reveal || 0, .25); } }
-      if (F.s < 14 && !F.stop) { const was = F.s, step = dt * 2.6; F.s = Math.min(14, F.s + step); const cx = F.x + (F.ax ? F.dir * F.s : 0), cz = F.z + (F.ax ? 0 : F.dir * F.s); placeFront(w); }   // (it rolls through walls)
+      { const cx = F.x + F.dx * F.s, cz = F.z + F.dz * F.s; for (const q of M.fs) { if (!q.alive || q.team === F.by.team) continue; const rx = q.x - cx, rz = q.z - cz, ahead = rx * F.dx + rz * F.dz, side = Math.abs(rx * -F.dz + rz * F.dx); if (ahead > -.3 && ahead < 5 && side < FRONT.half + .3) q.reveal = Math.max(q.reveal || 0, .25); } }
+      if (F.s < FRONT.len && !F.stop) { F.s = Math.min(FRONT.len, F.s + dt * FRONT.v); placeFront(w); }   // (it rolls through walls)
       else { F.hold += dt; if (F.hold >= 5) w.t = 0; } }
     // Sunder: flies 40 m/s for 35 m through anything; rivals it passes are Exposed
     for (const B of K2.sunders) if ((B.t -= dt) <= 0) B.done = true;   // (the bolt is instant: this is only how long it shows)
     K2.sunders = K2.sunders.filter(B => !B.done);
-    for (const h of K2.hexes) h.t -= dt; K2.hexes = K2.hexes.filter(h => h.t > 0);
+    for (const h of K2.hexes) { h.t -= dt; if (h.vy != null && !h.rest) { h.vy -= 9 * dt; const nx = h.x + h.vx * dt, nz = h.z + h.vz * dt, ny = h.y + h.vy * dt; if (solidAt(nx, nz, ny - .3)) { h.vx = h.vz = 0; } else { h.x = nx; h.z = nz; } h.y = ny; const g0 = hAt(h.x, h.z) + .9; if (h.vy < 0 && h.y <= g0) { h.y = g0; h.rest = true; } } }   // (the medallion pops out, falls and floats there)
+    K2.hexes = K2.hexes.filter(h => h.t > 0);
+    for (const f of M.fs) { if (f.over > 0 && f.ward > f.over) f.ward = f.over; if (!(f.over > 0) && f.op === 'vanta') f.ward = 0; }   // (the shield ends with the meter)
+    for (const B of K2.nulls) { const s0 = B.s; B.s = Math.min(NULLB.len, B.s + NULLB.v * dt); const steps = Math.max(1, Math.ceil((B.s - s0) / .5));
+      for (let n = 1; n <= steps; n++) { const s = s0 + (B.s - s0) * n / steps, px = B.x + B.dx * s, py = B.y + B.dy * s, pz = B.z + B.dz * s;
+        for (const v of localFs()) { if (!enemyOf(B.by, v) || B.hit[v.key]) continue; const cy = cl(py, v.y + .2, eyeY(v)); if (Math.hypot(v.x - px, cy - py, v.z - pz) > NULLB.r) continue; B.hit[v.key] = 1; nullify(v); } }
+      if (B.s >= NULLB.len) B.done = true; }
+    K2.nulls = K2.nulls.filter(B => !B.done);
+    for (const q of M.fs) { const D = q.duel; if (D && D.by && q.alive && enemyOf(D.by, q)) { if (!(q.null > 0)) q.nullAt = M.time; q.null = Math.max(q.null || 0, .25); } }   // Duel Field: the rival in it is nullified while it lasts
     // a bot with Overcharge takes its charge a moment after the kill
     for (const h of K2.hexes) if (h.by.bot && !h.by.net && h.t < 2.5 && h.by.alive) { takeHex(h.by, h, false); break; }
     // Duel Field: kept inside; over when one falls, leaves, or the time runs out

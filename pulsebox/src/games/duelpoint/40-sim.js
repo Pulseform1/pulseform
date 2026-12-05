@@ -173,6 +173,15 @@
     if (!b) return -1; const r0 = Math.cos(hb.yaw), r2 = -Math.sin(hb.yaw), f0 = -Math.sin(hb.yaw), f2 = -Math.cos(hb.yaw), ox = o[0] - hb.x, oz = o[2] - hb.z;
     return rayBox([ox * r0 + oz * r2, o[1], ox * f0 + oz * f2], [d[0] * r0 + d[2] * r2, d[1], d[0] * f0 + d[2] * f2], [b[0], b[1], b[2]], [b[3], b[4], b[5]]);
   }
+  // a wall a ray meets: a Rampart is a box; Vanta's Phase Front is three upright panels (a face and two wings), tested each
+  function wallRay(o, d, w) {
+    if (!w.front) return rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]);
+    let best = -1; const H = FRONT.h * Math.min(1, w.grow), y0 = w.front.y || 0;
+    for (const sg of frontSegs(w.front)) { const ex = sg[2] - sg[0], ez = sg[3] - sg[1], den = d[0] * ez - d[2] * ex; if (Math.abs(den) < 1e-9) continue;
+      const qx = sg[0] - o[0], qz = sg[1] - o[2], t = (qx * ez - qz * ex) / den, u = (qx * d[2] - qz * d[0]) / den; if (t <= 0 || u < 0 || u > 1) continue;
+      const y = o[1] + d[1] * t - y0; if (y < 0 || y > H) continue; if (best < 0 || t < best) best = t; }
+    return best;
+  }
   /* things in the world a bullet can hit and hurt that are not fighters: each kit adds a list-maker here, giving for
      shooter f the shapes it could hit ({ c, r } a ball or { mn, mx } a box) and what a hit does (on the shooter's device:
      the hit function tells the others) */
@@ -184,7 +193,7 @@
   // a bullet from f's eyes along d: what it meets first (the world, a Rampart, or the rival)
   function castShot(f, d) {
     const o = [f.x, eyeY(f), f.z]; let dist = rayGrid(o[0], o[1], o[2], d[0], d[1], d[2], 140), hit = null, wall = null; const n = [rayN[0], rayN[1], rayN[2]];
-    for (const w of M.walls) { const t = rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]); if (t > 0 && t < dist) { dist = t; wall = w; n[0] = -Math.sign(d[0]) * (w.x1 - w.x0 < 1 ? 1 : 0); n[1] = 0; n[2] = -Math.sign(d[2]) * (w.x1 - w.x0 < 1 ? 0 : 1); } }
+    for (const w of M.walls) { const t = wallRay(o, d, w); if (t > 0 && t < dist) { dist = t; wall = w; n[0] = -Math.sign(d[0]) * (w.x1 - w.x0 < 1 ? 1 : 0); n[1] = 0; n[2] = -Math.sign(d[2]) * (w.x1 - w.x0 < 1 ? 0 : 1); } }
     let sentry = null, eye = null; for (const b of sentryBoxes(f)) { const t = rayBox(o, d, b.mn, b.mx); if (t > 0 && t < dist) { dist = t; sentry = b.s; wall = null; } }   // an enemy sentry is in the way
     if (M.kit) for (const W of M.kit.eyes) if (!W.fly && !W.down && W.pings < EYE_PINGS && enemyOf(W.by, f)) { const t = raySphere(o, d, [W.x, W.y, W.z], .45); if (t > 0 && t < dist) { dist = t; sentry = null; eye = W; wall = null; } }   // an enemy Watcher, watching
     for (const v of M.fs) if (v.team !== f.team && v.alive && duelOk(f, v)) {   // whichever part of them the bullet meets first (a Duel Field keeps its two to themselves)
@@ -289,7 +298,7 @@
     if (!v.alive || M.phase === 'end') return;
     if (v.veil && by && by !== v && dmg > 0) { veilBack(v, 'shot'); return; }   // Nightwalk: shot while veiled, the shade breaks and Vex is back where it started
     if (by && by !== v && !duelOk(v, by)) return;   // in a Duel Field, only the other one in it can hurt you
-    if (v.ward > 0 && by && by !== v && dmg > 0) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
+    if (v.ward > 0 && by && by !== v && dmg > 0 && GUNS[wk]) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
     if (v.guard > 0) dmg *= .65;   // Bulwark
     dmg *= linkCut(v);   // Prime Meridian's Link (49)
@@ -343,7 +352,7 @@
   function los(ax, ay, az, bx, by, bz, smoke = true) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1e-6, d = [dx / L, dy / L, dz / L], o = [ax, ay, az];
     let t = rayGrid(ax, ay, az, d[0], d[1], d[2], L);
-    for (const w of M.walls) { const tw = rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]); if (tw > 0 && tw < t) t = tw; }
+    for (const w of M.walls) { const tw = wallRay(o, d, w); if (tw > 0 && tw < t) t = tw; }
     if (smoke && M.kit && M.kit.lines && M.kit.lines.length) t = lineT(o, d, t);   // a Lightline: sight stops at it (bullets do not)
     if (smoke) for (const s of M.smokes) { if (s.r < 1.5) continue; if (Math.hypot(ax - s.x, az - s.z) < s.r) return 0; const ts = raySphere(o, d, [s.x, s.y + 1.3, s.z], s.r * .92); if (ts > 0 && ts < t) t = ts; }
     if (smoke && mechOf() === 'grass') for (let q = 1.4; q < t - 1.4; q += .45) { const y = ay + d[1] * q, k = idx(Math.floor((ax + d[0] * q) / CS), Math.floor((az + d[2] * q) / CS)); if (k >= 0 && GRASS[k] && y < GRASS_H) { t = q; break; } }   // tall grass hides; bullets go through
