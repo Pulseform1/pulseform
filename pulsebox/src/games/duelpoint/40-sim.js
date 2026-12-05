@@ -173,6 +173,14 @@
     if (!b) return -1; const r0 = Math.cos(hb.yaw), r2 = -Math.sin(hb.yaw), f0 = -Math.sin(hb.yaw), f2 = -Math.cos(hb.yaw), ox = o[0] - hb.x, oz = o[2] - hb.z;
     return rayBox([ox * r0 + oz * r2, o[1], ox * f0 + oz * f2], [d[0] * r0 + d[2] * r2, d[1], d[0] * f0 + d[2] * f2], [b[0], b[1], b[2]], [b[3], b[4], b[5]]);
   }
+  /* things in the world a bullet can hit and hurt that are not fighters: each kit adds a list-maker here, giving for
+     shooter f the shapes it could hit ({ c, r } a ball or { mn, mx } a box) and what a hit does (on the shooter's device:
+     the hit function tells the others) */
+  const SHOT_PROPS = [];
+  function propShot(f, S, G) {
+    let best = null, bt = S.dist; for (const fn of SHOT_PROPS) for (const q of fn(f)) { const t = q.r != null ? raySphere(S.o, S.d, q.c, q.r) : rayBox(S.o, S.d, q.mn, q.mx); if (t > 0 && t < bt) { bt = t; best = q; } }
+    if (!best) return false; const at = [S.o[0] + S.d[0] * bt, S.o[1] + S.d[1] * bt, S.o[2] + S.d[2] * bt]; emit('shot', f, Object.assign({}, S, { dist: bt, end: at, hit: null }), true); best.hit(f, G, at, bt); return true;
+  }
   // a bullet from f's eyes along d: what it meets first (the world, a Rampart, or the rival)
   function castShot(f, d) {
     const o = [f.x, eyeY(f), f.z]; let dist = rayGrid(o[0], o[1], o[2], d[0], d[1], d[2], 140), hit = null, wall = null; const n = [rayN[0], rayN[1], rayN[2]];
@@ -213,6 +221,7 @@
       if (p === 0 && !f.net && M.kit && M.kit.decoys.length && decoyShot(f, S)) continue;   // Mirage: the shot hit the copy
       if (p === 0 && !f.net && M.kit && M.kit.lenses && M.kit.lenses.length && lensShot(f, S)) continue;   // Lull: the shot broke the lens
       if (p === 0 && !f.net && M.kit && trapShot(f, S, G)) continue;   // a rival's trap or device: one bullet breaks most of them (48)
+      if (p === 0 && !f.net && M.kit && propShot(f, S, G)) continue;   // anything else a rival left that a bullet can hit (SHOT_PROPS)
       emit('shot', f, S, p === 0);
       if (S.hit && !f.net) { landed = true; damage(S.hit.f, dmgAt(G, S.dist, S.hit.head ? 1 : S.hit.leg ? 3 : 2), f, S.hit.head, G.k, S.hit.leg); }
       else if (S.sentry && !f.net) hurtSentry(S.sentry, dmgAt(G, S.dist, 2), false);
@@ -374,7 +383,7 @@
     if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.5 : 1.5), vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
     if (key === 'bastionq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); data = { x: f.x + fx * 2.6, z: f.z + fz * 2.6, ax: (Math.abs(fx) > Math.abs(fz) ? 1 : 0) ^ (alt ? 1 : 0) }; }   // the other click: along your view
     if (k === 'x' || k === 'c' || !['vex', 'iris', 'bastion'].includes(f.op)) data = kitAim(f, key, d, S, alt);
-    if (tetherBack(f, k)) data = { back: 1, free: 1 };
+    if (tetherBack(f, k)) { const T = f.tether; if (Math.hypot(T.x - f.x, T.z - f.z) > TETHER_R) { data = { fail: 1 }; f.tooFarAt = M.time; } else data = { back: 1, free: 1 }; }   // Tether: only within 30 m of the box
     if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; f.vpick = null; }   // (picked on Vex's map: 93-vexmap)
     return data;
   }

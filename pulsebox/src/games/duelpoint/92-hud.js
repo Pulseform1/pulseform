@@ -261,6 +261,7 @@
     if (P.murk > 0) { const k = Math.min(1, P.murk / .4, (3.5 - P.murk) / .2 + .3); edge('#0c0714', .95 * k, .12); }
     // Vex's Blink: the dark closes in round the middle as he sinks, opens out as he rises; while it still holds him, a ring
     // round the crosshair runs down the moment before he can act
+    if (P.tpAt != null && M.time - P.tpAt < .45) { const q = 1 - (M.time - P.tpAt) / .45; edge('#1a1f3a', .9 * sm(q), lp(.45, .05, sm(q))); }   // Tether: arriving, the dark opens out
     if (P.blink) { const q = sm(1 - P.blink.t / P.blink.T); edge('#140a24', .98 * q, lp(.45, .02, q)); g.save(); g.globalAlpha = q * .9; g.strokeStyle = OPS.vex.col; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, lp(160, 14, q) * u, t * 6, t * 6 + 4.4); g.stroke(); g.restore(); }
     if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q)));
       g.save(); g.strokeStyle = 'rgba(143,107,255,.35)'; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, 22 * u, 0, TAU); g.stroke(); g.strokeStyle = OPS.vex.col; g.beginPath(); g.arc(cx, cy, 22 * u, -Math.PI / 2, -Math.PI / 2 + TAU * r); g.stroke(); g.restore(); }
@@ -728,7 +729,7 @@
     }
     // --- banners
     if (TOAST) { const t = (performance.now() - TOAST.at) / 1000; if (t > 4) TOAST = null; else { g.globalAlpha = cl(Math.min(t * 4, (4 - t) * 2), 0, 1); rr(g, 640 - 230 * u, V.y0 + 64 * u, 460 * u, 34 * u, 8, 'rgba(12,16,22,.85)', GOLD, 1.5); tx(g, TOAST.s, 640, V.y0 + 81 * u, 15 * u, BONE); g.globalAlpha = 1; } }
-    if (M.say) { const a = Math.min(1, M.say.t * 5, (2.6 - M.say.t) * 3); g.globalAlpha = cl(a, 0, 1); tx(g, M.say.s, 640, 170, 30 * u, M.say.c); g.globalAlpha = 1; }
+    if (M.say && !(P.mirageT > M.time)) { const a = Math.min(1, M.say.t * 5, (2.6 - M.say.t) * 3); g.globalAlpha = cl(a, 0, 1); tx(g, M.say.s, 640, 170, 30 * u, M.say.c); g.globalAlpha = 1; }
     // the connection: yours dropped (the game keeps going while it gets back in), or someone else's
     if (M.online && (M.dropped || MP.rejoining)) { const p = .6 + .4 * Math.sin(K.t * 6); rr(g, 640 - 170 * u, 118 * u, 340 * u, 34 * u, 8, 'rgba(12,16,22,.85)', GOLD, 1.5); tx(g, 'CONNECTION LOST · RECONNECTING', 640, 135 * u, 14 * u, GOLD, 'center', 900); g.globalAlpha = 1; void p; }
     else if (M.online) { const dc = M.fs.find(f => f.dc && !f.gone); if (dc) { const left = Math.max(0, Math.ceil(DC_WAIT - (M.time - dc.dc))); tx(g, `${dc.name.toUpperCase()} LOST CONNECTION · WAITING ${left} s`, 640, 135 * u, 14 * u, GOLD, 'center', 900); } }
@@ -775,7 +776,8 @@
     if (CFG.fps && UI.fps) tx(g, Math.round(UI.fps) + ' FPS', V.x0 + 24, V.y1 - (touch ? 200 : 96) * u, 12 * u, UI.fps < 40 ? WARN : DIM, 'left', 800);
     // --- seen by Iris: a small SHOWN while a ping or her Watcher shows you; her ultimate: YOU ARE SEEN, flashing red until it wears off
     //     (halfway between the middle of the screen and the bottom)
-    if (P.alive && P.reveal > 0 && !demo) { const sy = (360 + V.y1) / 2;
+    if (P.alive && P.tooFarAt != null && M.time - P.tooFarAt < 1.2 && !demo) { const a = cl((1.2 - (M.time - P.tooFarAt)) / .3, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'TOO FAR', 640, (360 + V.y1) / 2, 15 * u, '#5ab4ff', 'center', 900); g.restore(); }   // Tether: more than 30 m from its box
+    if (P.alive && P.reveal > 0 && !demo && !(P.mirageT > M.time)) { const sy = (360 + V.y1) / 2;
       if (P.seenUlt) { const on = Math.floor(performance.now() / 200) % 2 === 0; tx(g, 'YOU ARE SEEN', 640, sy, 24 * u, on ? WARN : '#8a2424', 'center', 900); }
       else if (P.shownAt != null && M.time - P.shownAt < 1.1) { const a = cl((1.1 - (M.time - P.shownAt)) / .25, 0, 1), k = cl((M.time - P.shownAt) / .12, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'SHOWN', 640, sy, 15 * u * (1.25 - .25 * k), WARN, 'center', 900); g.restore(); } }
     // --- touch controls

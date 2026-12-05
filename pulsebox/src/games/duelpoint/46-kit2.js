@@ -73,8 +73,8 @@
         if (f.ground && !chain) f.vy = 13; else if (need > 0) f.vy = Math.max(f.vy, Math.sqrt(2 * GRAV * need)); f.ground = false; }
       emit('updraft', f); return true; }
     if (key === 'wraithc') {
-      if (d.back) { const T = f.tether; f.tether = null; if (T) { const from = [f.x, f.z]; if (!f.net) { f.x = T.x; f.z = T.z; f.y = hAt(T.x, T.z); f.vx = f.vz = f.vy = 0; } emit('tetherBack', f, from, [T.x, T.z]); } return true; }
-      f.tether = { x: d.x, z: d.z, y: hAt(d.x, d.z) }; emit('tetherSet', f); return true; }
+      if (d.back) { const T = f.tether; f.tether = null; if (T) { const from = [f.x, f.z]; if (!f.net) { f.x = T.x; f.z = T.z; f.y = T.y; f.vx = f.vz = f.vy = 0; } f.tpAt = M.time; emit('tetherBack', f, from, [T.x, T.z]); } return true; }
+      if (![d.x, d.z].every(finite)) return false; f.tether = { x: d.x, z: d.z, y: groundAt(d.x, d.z, (finite(d.y) ? d.y : 0) + .1), hp: TETHER_HP, hitT: 0 }; emit('tetherSet', f); return true; }
     if (key === 'emberc') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); emit('curveFlash', f, d); return true; }
     if (key === 'vantac') {   // the wall: a thin slab across the way it rolls, 6 m wide and 3 m tall
       const w = { x0: 0, x1: 0, z0: 0, z1: 0, t: 99, grow: 0, soft: true, front: { x: d.x, z: d.z, ax: d.ax, dir: d.dir, s: 0, hold: 0, by: f } }; placeFront(w); M.walls.push(w); emit('front', w); return true; }
@@ -193,6 +193,11 @@
     stepTessel(dt);   // (47: Lightlines, Lull, Glasshouse)
     stepMeridian(dt);   // (49: packs, links, repair beams, failsafes)
   }
+  /* Wraith's Tether: a small cursed box set at her feet. Rivals see it, and TETHER_HP bullets break it. The C key again,
+     within TETHER_R of it, steps her back to it (further than that: TOO FAR, and nothing is spent) */
+  const TETHER_R = 30, TETHER_HP = 3;
+  function hurtTether(q, fromNet) { const T = q.tether; if (!T) return; T.hp--; T.hitT = .2; emit('tetherHit', q, T); if (T.hp <= 0) { q.tether = null; emit('tetherDown', q, T); if (q === me()) say('TETHER BROKEN', WARN); } if (!fromNet) net({ t: 'th', o: q.key }); }
+  SHOT_PROPS.push(f => { const out = []; for (const q of M.fs) if (q.tether && q.team !== f.team) { const T = q.tether; out.push({ c: [T.x, T.y + .32, T.z], r: .34, hit: () => hurtTether(q, false) }); } return out; });
   // where a lobbed thing lands
   const SHADE = { v: 16, len: 32, r: 2.2, T: 3 };   // Gloom: speed (m/s), how far, how wide (each side of its line), how long it lasts
   function lobLand(B) {

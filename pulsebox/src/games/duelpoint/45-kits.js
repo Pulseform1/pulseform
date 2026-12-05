@@ -46,7 +46,7 @@
     const K2 = M.kit || (M.kit = freshKit());
     if (key === 'novaq') { f.surge = 3.5; return true; }
     if (key === 'novae') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(Number.isFinite)) return false; const B = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, n: 0, by: f }; K2.balls.push(B); emit('ballThrow', B); return true; }
-    if (key === 'wraithq') { f.cloak = 4; return true; }
+    if (key === 'wraithq') { f.cloak = 3.4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
     if (key === 'talonq') { K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, stuck: -1, pulses: 0, by: f }); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
@@ -70,7 +70,7 @@
   }
   // Mirage popped by whoever shot it (or a bot that fell for it): they are blinded and marked; decided where they are run
   function decoyPop(D, v, fromNet) { if (!D || D.popped) return; D.popped = true; D.t = 0; emit('decoyPop', D, v);
-    if (v && !v.net) { v.flash = Math.max(v.flash, 1.8); v.reveal = Math.max(v.reveal, 2.5); }   // (no message: the flash says it)
+    if (v && !v.net) { v.flash = Math.max(v.flash, 1.8); v.reveal = Math.max(v.reveal, 2.5); v.mirageT = M.time + 1.8; if (v === me()) M.say = null; }   // (no message: the flash says it, and it wipes what was on the screen)
     if (!fromNet) net({ t: 'dk', id: D.id, v: v ? v.key : '' }); }
   // a shot at the copy: a box the size of a fighter where it stands
   function decoyShot(f, S) { const K2 = M.kit; if (!K2 || !K2.decoys.length) return false;
