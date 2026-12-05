@@ -182,7 +182,7 @@ function knockPed(p, vel, o = {}) {
 // someone who was hurt or killed is cleared away and a different person walks in somewhere out of sight
 function endPedRag(p) {
   const q = ragdollPos(p.rag.rd); puff(V3(q.x, q.y + .3, q.z), 4, 0xffffff);
-  ragdollEnd(p.rag.rd); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
+  ragdollEnd(p.rag.rd); goreClean(p.rag.rig); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
   respawnPed(p);
 }
 function respawnPed(p) {
@@ -205,8 +205,9 @@ function updatePeds(dt) {
     const p = LIFE.peds[i];
     if (p.rag) {
       const r = p.rag; r.t += dt; ragdollSync(r.rd);
-      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if (r.dead && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
-      if (r.lie && r.t - r.lie > (r.dead ? 7 : 1.5)) endPedRag(p);
+      if (r.g) goreStep(p, dt);
+      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if ((r.dead || r.g) && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
+      if (r.lie && r.t - r.lie > (r.g ? 14 : r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
     if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
@@ -382,7 +383,7 @@ function initAmbient() {
     } else if (a.t === 'ducks') {
       root.position.y = W.water + .1; const ducks = [];
       for (let i = 0; i < 6; i++) { const d = new T.Group(); root.add(d); add(sphereGeo(8), vm(0xffd23f), d, 0, 0, 0, .35, .28, .45); add(sphereGeo(8), vm(0xffd23f), d, 0, .3, .28, .2); add(coneGeo(6), vm(0xff8a1f), d, 0, .28, .5, .07, .16, .07, Math.PI / 2); ducks.push(d); }
-      upd = t => ducks.forEach((d, i) => { const a2 = t * .2 + i * 1.05, r = 9 + (i % 3) * 4; d.position.set(Math.cos(a2) * r * 1.2, Math.sin(t * 2 + i) * .05, Math.sin(a2) * r); d.rotation.y = -a2; });
+      upd = t => ducks.forEach((d, i) => { const a2 = t * .2 + i * 1.05, r = 7 + (i % 3) * 3.5; d.position.set(Math.cos(a2) * r * 1.2, Math.sin(t * 2 + i) * .05, Math.sin(a2) * r); d.rotation.y = -a2; });
     } else if (a.t === 'boat') {
       root.position.y = W.water;
       add(roundedBox(2.6, 1.2, 6, .5, 2), vm(a.c), root, 0, .2, 0); add(roundedBox(1.8, 1.3, 2, .3, 1), vm(0xffffff), root, 0, 1.2, -.6); add(cylGeo(6), vm(0xdddddd), root, 0, 3.5, .8, .08, 5, .08);

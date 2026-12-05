@@ -342,9 +342,29 @@ function constructionSite() {
 // ---------- park and playground ----------
 function park() {
   // pond footbridge, benches, gazebo, playground, sports field
-  addDeck('x', 110, 1.6, -36, 8, .3, .3, .4, 'wood');
-  put('plain', rb(44, .35, 3.2, .1), mtx(-14, .18, 110), 0xc98b56);
-  for (const s of [-1, 1]) put('detail', BX, mtx(-14, .8, 110 + s * 1.5, 0, 44, .1, .1), 0x8a5a3a);
+  addDeck('x', 110, 1.6, -42, 14, .3, .3, .4, 'wood');
+  put('plain', rb(56, .35, 3.2, .1), mtx(-14, .18, 110), 0xc98b56);
+  for (const s of [-1, 1]) put('detail', BX, mtx(-14, .8, 110 + s * 1.5, 0, 56, .1, .1), 0x8a5a3a);
+  for (let x = -38; x <= 10; x += 8) for (const s of [-1, 1]) put('plain', cylGeo(8), mtx(x, -.9, 110 + s * 1.4, 0, .16, 2.2, .16), 0x8a5a3a);
+  // a smooth rim of rounded stones around the pond, with reeds and lily pads
+  { const pr = W.pondR, rr = rng(1107), stone = [0x9a9a92, 0xb3b0a6, 0x86847c, 0xa8a196];
+    for (let k = 0; k < 150; k++) {
+      const a = k / 150 * TAU, x = -14 + Math.cos(a) * pr * 1.25, z = 110 + Math.sin(a) * pr;
+      if (Math.abs(z - 110) < 2.4) continue;
+      const s = .75 + rr() * .45; put('plain', sphereGeo(8), mtx(x + (rr() - .5) * .4, .05, z + (rr() - .5) * .4, rr() * 6, s * 1.3, s * .55, s), stone[k % 4]);
+    }
+    for (let k = 0; k < 26; k++) {
+      const a = rr() * TAU, f = .86 + rr() * .06, x = -14 + Math.cos(a) * pr * 1.25 * f, z = 110 + Math.sin(a) * pr * f;
+      if (Math.abs(z - 110) < 4) continue;
+      for (let j = 0; j < 5; j++) { const h = 1.1 + rr() * .9, ox = (rr() - .5) * 1.4, oz = (rr() - .5) * 1.4; put('detail', cylGeo(5), mtx(x + ox, W.water + h / 2, z + oz, 0, .05, h, .05, (rr() - .5) * .3, (rr() - .5) * .3), 0x5d8f3a); if (j < 2) put('detail', capsuleGeo(.07, .28, 6), mtx(x + ox, W.water + h + .1, z + oz), 0x7a4a2a); }
+    }
+    for (let k = 0; k < 18; k++) {
+      const a = rr() * TAU, f = .3 + rr() * .55, x = -14 + Math.cos(a) * pr * 1.25 * f, z = 110 + Math.sin(a) * pr * f;
+      if (Math.abs(z - 110) < 3) continue;
+      put('detail', cylGeo(14), mtx(x, W.water + .27, z, rr() * 6, .5 + rr() * .4, .02, .5 + rr() * .4), 0x4f9e3a);
+      if (k % 4 === 0) put('detail', sphereGeo(8), mtx(x + .15, W.water + .34, z, 0, .14, .1, .14), 0xffc6de);
+    }
+  }
   W.anim.push({ t: 'ducks', x: -14, z: 110 });
   const pathC = 0xf0e0b8;
   for (const [x, z, w, d] of [[-14, 78, 70, 4], [75, 110, 4, 66], [-14, 185, 4, 52.8], [75, 185, 66, 4]]) put('road', FLAT, mtx(x, terrainH(x, z) + .06, z, 0, w, 1, d), pathC);

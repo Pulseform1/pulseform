@@ -183,7 +183,7 @@ function emote(e) {
   if (e === 3) { knockPlayer(V3(Math.sin(P.yaw) * 2.5, 3.5, Math.cos(P.yaw) * 2.5), 'flop'); return; }
   if (NET.active) NET.send({ t: 'emote', e });
 }
-function emoteUpdate() { for (const [k, e] of [['Digit1', 1], ['Digit2', 2], ['Digit3', 3]]) if (IN.pressed(k)) emote(e); }
+function emoteUpdate() { if (gunOut()) return; for (const [k, e] of [['Digit1', 1], ['Digit2', 2], ['Digit3', 3]]) if (IN.pressed(k)) emote(e); }
 const HORNS = { van: 1, bike: 2.4, scooter: 1.7, cart: 1.4, pickup: .85, truck: .6, sports: 1.25, monster: .5 };
 function honk(v) {
   if (v.def.id === 'bike') { sfx('pop', { p: 2 }); sfx('pop', { p: 2.4 }); } else if (v.def.id === 'cart') { sfx('squeak'); sfx('honk', { p: 1.4, v: .6 }); } else sfx('honk', { p: HORNS[v.def.id] || 1 });

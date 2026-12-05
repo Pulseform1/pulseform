@@ -3,7 +3,7 @@
 // W.RZW: the east-west streets run west to here, so the far-west houses and Mansion Hill face a road
 const W = {
   half: 300, water: -.6, cell: 16, grid: new Map(), boxes: [], decks: [], q: 0, dests: [], trees: [], chunks: new Map(),
-  RX: [-240, -150, -60, 30, 120, 205], RZ: [-260, -180, -100, -10, 70, 150, 220, 285], RW: 12, RZW: -288,
+  RX: [-240, -150, -60, 30, 120, 205], RZ: [-260, -180, -100, -10, 70, 150, 220, 285], RW: 12, RZW: -288, pondR: 19.3,
   BX: [-300, -240, -150, -60, 30, 120, 205], BZ: [-300, -260, -180, -100, -10, 70, 150, 220, 285, 300],
   spawn: { x: -16, z: 12 }, show: { x: -12, z: 16 }, dock: { x: -30, z: 30 }, board: { x: -6, z: 31 }, garage: { x: 14, z: 34 }, vspawn: { x: 12, z: 22 },
   anim: []
@@ -18,7 +18,7 @@ function terrainH(x, z) {
   const rz = Math.abs(z + 50);
   if (x < 268) h -= 3.8 * smooth(15, 9, rz);
   const pd = Math.hypot((x + 14) * .8, z - 110);
-  h -= 2.6 * smooth(24, 14, pd);
+  h -= 2.6 * smooth(20.5, 17.5, pd);
   if (x > 236) h -= (x - 236) * .045;
   const e = Math.max(-x - 288, z - 292, -z - 288, 0);
   if (e > 0) { const fade = smooth(250, 196, x); h += fade * (e * .32 + (Math.sin(x * .023) * Math.sin(z * .019) * 9 + 6) * smooth(0, 60, e)); }
@@ -205,7 +205,8 @@ function buildTerrain() {
   const wm = waterMaterial(0x2b8fd6, 0x6fd6f0);
   const sea = new T.Mesh(new T.PlaneGeometry(1400, 1800, 70, 90).rotateX(-Math.PI / 2), wm); sea.position.set(236 + 700, W.water, 0); G.scene.add(sea);
   const riv = new T.Mesh(new T.PlaneGeometry(560, 30, 112, 6).rotateX(-Math.PI / 2), wm); riv.position.set(-12, W.water, -50); G.scene.add(riv);
-  const pond = new T.Mesh(new T.CircleGeometry(26, 28).rotateX(-Math.PI / 2), wm); pond.position.set(-14, W.water, 110); pond.scale.set(1.25, 1, 1); G.scene.add(pond);
+  // the pond: a smooth oval exactly inside its stone rim (the bank drops steeply under the stones, so no jagged shoreline shows)
+  const pond = new T.Mesh(new T.CircleGeometry(W.pondR, 96).rotateX(-Math.PI / 2), wm); pond.position.set(-14, W.water + .25, 110); pond.scale.set(1.25, 1, 1); G.scene.add(pond);
   G.water = [sea, riv, pond];
 }
 
