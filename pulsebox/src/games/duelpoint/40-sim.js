@@ -550,8 +550,8 @@
     const press = I.use && !f.useHeld; let gated = false;
     if (press && GATES.length && f.alive && !f.plant && !f.defuse) { const g = gateNear(f); if (g >= 0) { toggleGate(g, f); gated = true; } }   // a gate's switch
     if (press && !gated && f.op === 'tessel' && !f.net && f.alive && M.phase === 'live' && !f.plant && !f.defuse && tesselState(f) === 'ok' && tesselTrigger(f)) { gated = true; f.useLock = true; }   // F on a dormant device of Tessel's, under the crosshair: it fires (as the Trigger key does)
-    f.useHeld = !!I.use;
-    if (stepLoot(f, I, press && !gated && !(f.plant > 0) && !(f.defuse > 0))) f.useLock = true;   // F swapped a gun: that press plants nothing
+    f.useHeld = !!I.use; const pickPress = I.pick && !f.pickHeld; f.pickHeld = !!I.pick;
+    if (stepLoot(f, I, pickPress && !gated && !(f.plant > 0) && !(f.defuse > 0))) f.useLock = true;   // H picked up or swapped a gun (a phone's USE too): that press plants nothing
     if (f.useLock) { if (!I.use) f.useLock = false; else I = Object.assign({}, I, { use: false }); }
     if (M.phase !== 'live' || !f.alive || M.mode === 'range') { f.plant = f.defuse = 0; f.orbT = 0; return; }
     // an ultimate orb: stand over it and hold F for a second

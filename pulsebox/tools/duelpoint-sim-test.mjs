@@ -197,14 +197,14 @@ function knifeWallChecks() {
   for (const pitch of [-.35, .3]) { T.setWall(0, true); const h0 = B.hp; P.pitch = pitch; P.fireT = -1; T.fire(P); ok(h0 - B.hp >= 60, `a swing looking ${pitch < 0 ? 'down' : 'up'} at it (${pitch} rad) still cuts the wall`, `${h0} → ${B.hp}`); }
   P.pitch = 0;
 }
-// a rifle on the floor: look at it in reach and press F; the charge going down pings the attackers; Nova's kills give a Surge back
+// a rifle on the floor: look at it in reach and press H; the charge going down pings the attackers; Nova's kills give a Surge back
 function pickupPingNovaChecks() {
   let I = idle(); T.setInput(() => I);
   let [M, P, F] = lab('lancer'); P.yaw = -Math.PI / 2; I = idle(); T.tick(DT);
   const d = T.lootAt(F, 'vesper', P.x + 2, P.z, 30, 60); T.tick(DT);
   ok(d && P.nearLoot && P.nearLoot.id === d.id && P.guns[1] === 'lancer', 'look at a rifle on the floor two metres off: it is offered (not taken)', d ? d.k : 'none');
-  I = { ...idle(), use: true }; T.tick(DT); I = idle(); T.tick(DT);
-  ok(P.guns[1] === 'vesper' && !M.loot.some(q => q.id === d.id), 'press F and it is yours', P.guns[1]);
+  I = { ...idle(), pick: true }; T.tick(DT); I = idle(); T.tick(DT);
+  ok(P.guns[1] === 'vesper' && !M.loot.some(q => q.id === d.id), 'press H and it is yours', P.guns[1]);
   { const old = M.loot.find(q => q.k === 'lancer'); ok(old && Math.hypot(old.x - d.x, old.z - d.z) < .3, 'and the rifle you had goes on the floor right where that one lay', old ? `${old.k} at ${Math.hypot(old.x - d.x, old.z - d.z).toFixed(2)} m` : 'none'); }
   P.yaw = Math.PI / 2; const d2 = T.lootAt(F, 'mako', P.x + 2, P.z, 24, 48); T.tick(DT); ok(!P.nearLoot, 'a gun behind you is not offered', String(!!P.nearLoot));
   [M, P, F] = lab(); P.yaw = -Math.PI / 2; I = idle(); const d3 = T.lootAt(F, 'vesper', P.x, P.z, 30, 60); T.tick(DT); T.tick(DT);
@@ -213,8 +213,8 @@ function pickupPingNovaChecks() {
   [M, P, F] = lab('lancer'); P.yaw = -Math.PI / 2; I = idle(); F.hp = 1; F.sh = 0; T.applyDamage(F, 50, P, false, 'lancer'); for (let i = 0; i < 3; i++) T.tick(DT);
   { const d4 = T.lootAt(F, 'vesper', P.x + 2, P.z, 30, 60); T.tick(DT);
     ok(M.phase === 'end' && P.nearLoot && P.nearLoot.id === d4.id, 'after the round is won, a rifle on the floor is still offered', `${M.phase} ${P.nearLoot ? P.nearLoot.k : 'none'}`);
-    I = { ...idle(), use: true }; T.tick(DT); I = idle(); T.tick(DT);
-    ok(P.guns[1] === 'vesper', 'press F and you take it, round over or not', String(P.guns[1]));
+    I = { ...idle(), pick: true }; T.tick(DT); I = idle(); T.tick(DT);
+    ok(P.guns[1] === 'vesper', 'press H and you take it, round over or not', String(P.guns[1]));
     let n = 0; while (M.phase === 'end' && n++ < 2000) T.tick(DT);
     ok(M.phase === 'buy' && P.guns[1] === 'vesper', 'and you start the next round with it', `${M.phase} ${P.guns[1]}`); }
   [M, P, F] = lab(); M.chargePing = null; T.setCharge(null, P.x + 5, P.z, false, P);
@@ -563,7 +563,7 @@ function kit2Checks() {
     [M, P, F] = setup('iris'); P.pitch = 1.5; T.ability(P, 'e', false); const fl2 = M.flares[0], t0 = M.time; popped = null; if (fl2) fl2.vy = 40;   // (high into the open sky: nothing to hit for 4 s)
     for (let i = 0; i < 360 && popped !== fl2; i++) T.tick(DT);
     ok(fl2 && popped === fl2 && fl2.hits === 0 && Math.abs(popAt - t0 - 4) < .05, 'thrown at nothing, it goes off after 4 s', popAt != null ? (popAt - t0).toFixed(2) + ' s, ' + (fl2 && fl2.hits) + ' hits' : ''); }
-  [M, P, F] = setup('bastion'); P.sh = 0; T.ability(P, 'c', false); runPinned(1, null); ok(P.sh === 15, 'Ward Beacon: 15 shield a moment after it is set', 'shield ' + P.sh);
+  [M, P, F] = setup('bastion'); P.sh = 0; P.pitch = -.4; T.ability(P, 'c', false); const bLob = M.kit.lobs.length; runPinned(1.6, null); { const B = M.kit.beacons[0]; ok(bLob === 1 && B && Math.hypot(B.x - P.x, B.z - P.z) < 7 && P.sh === 15, 'Ward Beacon: tossed a short way, then 15 shield a moment after it lands', 'shield ' + P.sh + (B ? ', ' + Math.hypot(B.x - P.x, B.z - P.z).toFixed(1) + ' m' : ', no beacon')); }
   [M, P, F] = setup('nova'); const y0 = P.y; T.ability(P, 'c', false); let top = y0; for (let i = 0; i < 40; i++) { T.tick(DT); top = Math.max(top, P.y); } ok(top - y0 > 2, 'Updraft: up more than 2 m', (top - y0).toFixed(1) + ' m');
   // and onto the tallest boxes: stand beside a 3.2 m box, Propulsion, drift onto it, and stay up there
   { const H = T.HIGH_H || 3.2; ok(top - y0 > H + .6, 'Propulsion clears the tallest boxes (' + H + ' m) with room to spare', (top - y0).toFixed(1) + ' m'); }
@@ -860,7 +860,7 @@ function lockChecks() {
   [M, P, F] = setup('bastion', true); { let okR = false; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { P.yaw = yaw; if (T.ability(P, 'q')) { okR = true; break; } } ok(okR && M.walls.length === 1 && M.walls[0].hp === T.RAMP.hp, 'Rampart: can go up in the buy phase, on your side of the barrier'); }
   [M, P, F] = setup('bastion', true); P.sh = 0; T.ability(P, 'c'); runPinned(2, null); ok(M.kit.beacons.length === 1 && P.sh === 0, 'Ward Beacon: set in the buy phase, it waits');
   M.phase = 'live'; M.t = 80; runPinned(1, null); const s1 = P.sh; runPinned(4.1, null); ok(s1 === 15 && P.sh === 25, 'live, +15 shield, then +5 every 2 s', `${s1} then ${P.sh}`); runPinned(20, null); ok(P.sh <= 50 && !M.kit.beacons.length, 'up to 50, and it is gone after 20 s', 'shield ' + P.sh);
-  [M, P, F] = setup('bastion'); T.ability(P, 'c'); { const B = M.kit.beacons[0]; pin(F, P.x + 8, P.z); shootAt(F, [B.x, B.y + .5, B.z]); const one = M.kit.beacons.length; F.fireT = 0; shootAt(F, [B.x, B.y + .5, B.z]); ok(one === 1 && !M.kit.beacons.length, 'two rifle shots put it out (60 health)'); }
+  [M, P, F] = setup('bastion'); P.pitch = -.4; T.ability(P, 'c'); runPinned(1.2, null); { const B = M.kit.beacons[0]; pin(F, P.x + 8, P.z); shootAt(F, [B.x, B.y + .5, B.z]); const one = M.kit.beacons.length; F.fireT = 0; shootAt(F, [B.x, B.y + .5, B.z]); ok(one === 1 && !M.kit.beacons.length, 'two rifle shots put it out (60 health)'); }
   // ---- Talon Snare: shot, it lets go; picked up
   [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; runPinned(1, null); runPinned(.3, F, s.x, s.z); ok(s.sprung === F.key && F.snare > 0, 'Snare: sprung by a rival');
     pin(F, s.x + 1.5, s.z); shootAt(F, [s.x, s.y + .1, s.z]); ok(!M.kit.snares.length && F.snare <= .2, 'a bullet into it breaks it and frees them', 'snare ' + F.snare.toFixed(2)); }

@@ -138,7 +138,7 @@
      few gestures: throw (up with a glowing charge, wound back, flung down the view), place (down to the floor ahead, set
      it, back), push (palm out, a ring of light bursts off it), pulse (palm up, the charge swells and rings out), heal (to
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
-  const AB_KIND = { vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
+  const AB_KIND = { bastionc: 'throw', vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
     novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'throw', talone: 'place', talonx: 'push',
     emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place',
     meridianc: 'throw', meridianq: 'pulse', meridiane: 'heal', meridianx: 'heal' };
@@ -374,7 +374,8 @@
     const NS = M.nades || []; while (X.nadeObjs.length < NS.length) { const o = X.nadeMk(); X.scene.add(o); X.nadeObjs.push(o); }
     X.nadeObjs.forEach((o, i) => { const n = NS[i]; o.visible = !!n; if (n) { o.position.set(n.x, n.y, n.z); o.rotation.set(n.spin, n.spin * .6, 0); } });
     while (X.walls.length < M.walls.length) addWall();
-    X.walls.forEach((m, i) => { const w = M.walls[i]; m.visible = !!w && !w.front; if (w) { m.scale.set(w.x1 - w.x0, 3 * w.grow + .01, w.z1 - w.z0); m.position.set((w.x0 + w.x1) / 2, 1.5 * w.grow, (w.z0 + w.z1) / 2); } });
+    X.walls.forEach((m, i) => { const w = M.walls[i]; m.visible = !!w && !w.front; if (w) { const e = Math.min(1 - Math.pow(1 - w.grow, 3), w.t > 0 ? Math.min(1, w.t / .35) : 0);   // (it rises fast and settles, and sinks away at the end)
+      m.scale.set(w.x1 - w.x0, 3 * e + .01, w.z1 - w.z0); m.position.set((w.x0 + w.x1) / 2, 1.5 * e, (w.z0 + w.z1) / 2); } });
     X.charge.visible = !!M.planted && !(M.phase === 'end' && M.last && M.last.why === 'boom');
     if (M.planted) { const C = M.planted, lit = !M.defused && C.beep > Math.max(.06, cl(C.t / 12, .12, 1) - .08); X.charge.position.set(C.x, C.y, C.z); X.chargePL.position.set(C.x, C.y + .7, C.z); X.chargeLamp.material.color.set(M.defused ? YOU : lit ? WARN : '#401018'); X.chargePL.intensity = lit && X.charge.visible ? 2.4 : 0; }
     else X.chargePL.intensity = 0;

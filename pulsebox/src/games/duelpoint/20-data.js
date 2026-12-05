@@ -69,7 +69,7 @@
   const ABC_KIT = {
     vex: [{ n: 'Gloom', d: 'Send a wide shadow straight ahead, through walls: every rival it passes can see only 5 m for 3 s.' }, 200, 1],
     iris: [{ n: 'Watcher', d: 'Throw a big eye: on a wall it sticks, anywhere else it hovers and looks round. It shows every rival it sees at once, then twice more 3 s apart (1 s each), then fades. One shot puts it out.' }, 200, 1],
-    bastion: [{ n: 'Ward Beacon', d: 'Set a beacon for 20 s: you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
+    bastion: [{ n: 'Ward Beacon', d: 'Toss a beacon a short way (it lasts 20 s): you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
     nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 100, 2],
     wraith: [{ n: 'Tether', d: 'Leave an anchor at your feet; press again later to step back to it.' }, 200, 1],
     talon: [{ n: 'Shock Bolt', d: 'A bolt that bounces once, then bursts for up to 36.' }, 150, 2],

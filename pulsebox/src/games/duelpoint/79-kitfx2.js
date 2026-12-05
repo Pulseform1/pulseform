@@ -80,7 +80,7 @@
   // a burst: kind 'ring' | 'shell' | 'pillar', where, colour, size, how long
   function burst(kind, x, y, z, col, r, T, h) { const K = X && X.kf2; if (!K) return; K.bursts.push({ kind, x, y, z, col, r, T, t: 0, h: h || 3 }); }
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
-  const PV = { vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'floor', wraithc: 'floor',
+  const PV = { vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'lob', wraithc: 'floor',
     emberq: 'lob', emberx: 'lob', vexc: 'beam', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
     tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
   const PV_R = { vexq: .9, irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
@@ -173,6 +173,7 @@
     list(K.bShells, byKind('shell'), (m, b) => { const q = b.t / b.T, e = 1 - Math.pow(1 - q, 2.5); m.position.set(b.x, b.y, b.z); m.scale.setScalar(.2 + e * b.r); m.material.uniforms.col.value.set(b.col); m.material.uniforms.op.value = 1 - q; m.material.uniforms.pulse.value = (1 - q) * .4; });
     list(K.bPillars, byKind('pillar'), (m, b) => { const q = b.t / b.T; m.position.set(b.x, b.y, b.z); m.scale.set(b.r * (1 - q * .5), b.h * Math.min(1, q * 5), b.r * (1 - q * .5)); m.material.uniforms.col.value.set(b.col); m.material.uniforms.op.value = 1 - q; });
     // other players holding an ability ready: it glows in their off hand
+    for (const f of M.fs) if (f.heal && f.alive && Math.random() < .45) { const a = Math.random() * TAU; spark([ipos(f, 'x') + Math.cos(a) * .35, ipos(f, 'y') + rnd(.2, 1.4), ipos(f, 'z') + Math.sin(a) * .35], [0, rnd(.8, 1.6), 0], Math.random() < .5 ? '#7dff9a' : '#d8ffe0', .5); }   // (Patch: green motes rising round whoever is healing)
     list(K.rdy, M.fs.filter(f => f !== Vw && f.alive && f.rdy && duelOk(Vw, f) && (f.team === P.team || canSee(P, f) || f.reveal > 0)), (s, f) => { const y = f.yaw, rx = Math.cos(y), rz = -Math.sin(y), fx = -Math.sin(y), fz = -Math.cos(y); s.position.set(ipos(f, 'x') - rx * .24 + fx * .38, ipos(f, 'y') + 1.2 + lp(0, -.4, f.crouch), ipos(f, 'z') - rz * .24 + fz * .38);   // (in the off hand: left of them and ahead)
       s.material.color.set((OPS[f.op] || OPS.vex).col); s.scale.setScalar(.35 + .1 * Math.sin(X.t * 12)); });
     // Mirage: each copy drawn as the operative itself, running (the red edge a rival gets, too), shimmering as it fades
@@ -216,6 +217,9 @@
   on('veilBack', (f, at, to) => { if (!fxOk()) return; burst('shell', at[0], hAt(at[0], at[1]) + 1, at[1], '#2a1848', 1.2, .3); vexPuff(at[0], hAt(at[0], at[1]), at[1], 16, 2); burst('ring', to[0], hAt(to[0], to[1]) + .05, to[1], OPS.vex.col, 1.4, .35); });
   on('veilDone', f => { if (!fxOk()) return; burst('ring', f.x, f.y + .05, f.z, OPS.vex.col, 1.8, .4); burst('pillar', f.x, f.y, f.z, OPS.vex.col, .5, .35, 2.6); vexPuff(f.x, f.y, f.z, 14, 2); });
   on('shaded', (v, G2) => { if (fxOk()) vexPuff(v.x, v.y + 1, v.z, 10, 1); });
+  // Bastion: the Rampart bursts up out of the floor in a ring of dust; Patch glows green up the body while it heals; Bulwark rings out gold
+  on('wall', w => { if (!fxOk() || w.front) return; const cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2, y = hAt(cx, cz); burst('ring', cx, y + .05, cz, OPS.bastion.col, 3, .4); for (let i = 0; i < 18; i++) spark([lp(w.x0, w.x1, Math.random()), y + .1, lp(w.z0, w.z1, Math.random())], [rnd(-1.5, 1.5), rnd(1, 3), rnd(-1.5, 1.5)], i % 2 ? '#c8b89a' : OPS.bastion.col, .5); });
+  on('ability', (f, k) => { if (!fxOk() || f.op !== 'bastion') return; if (k === 'x') { burst('shell', f.x, f.y + 1, f.z, OPS.bastion.col, 1.6, .45); burst('ring', f.x, f.y + .05, f.z, '#ffe2a8', 2.4, .5); } if (k === 'e') burst('ring', f.x, f.y + .05, f.z, '#7dff9a', 1.2, .4); });
   on('ballHit', (B, Z) => { if (!fxOk()) return; burst('ring', B.x, B.y, B.z, '#fffbe0', .6, .2); for (let i = 0; i < 10; i++) spark([B.x, B.y, B.z], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? '#fffbe0' : OPS.nova.col, .25); });
   on('zapShock', Z => { if (!fxOk()) return; burst('ring', Z.x, Z.y + .05, Z.z, OPS.nova.col, Z.r * 1.15, .4); burst('shell', Z.x, Z.y + .2, Z.z, '#fffbe0', Z.r * .55, .3); burst('pillar', Z.x, Z.y, Z.z, OPS.nova.col, Z.r * .35, .3, 1.6);
     for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, r = Math.random() * Z.r; spark([Z.x + Math.cos(a) * r, Z.y + .1, Z.z + Math.sin(a) * r], [rnd(-1, 1), rnd(2, 6), rnd(-1, 1)], i % 3 ? OPS.nova.col : '#ffffff', .35); }
