@@ -170,6 +170,8 @@ function swapVehicle(id, keepPos) {
   let x = W.vspawn.x, z = W.vspawn.z, yaw = Math.PI;
   if (old && (keepPos || G.playing)) { x = old.pos.x; z = old.pos.z; yaw = old.yaw; }
   if (G.playing && !keepPos && P && Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 12) { x = W.vspawn.x; z = W.vspawn.z; }
+  // swapped from somewhere else in town (V): the new one is dropped on the road nearest to you
+  else if (G.playing && !keepPos && P && !driving && Math.hypot(P.pos.x - x, P.pos.z - z) > 25) { const rp = nearestRoadPoint(P.pos.x, P.pos.z); x = rp.x; z = rp.z; yaw = rp.yaw; }
   if (driving) exitVehicle();
   const nv = new Vehicle(VEH[id], S.paint[id], x, z, yaw);
   if (old) {

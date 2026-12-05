@@ -155,6 +155,22 @@ function initPeds() {
   }
 }
 function randomCorner() { const ix = randi(0, W.RX.length - 1), iz = randi(0, W.RZ.length - 1); return [W.RX[ix] + (Math.random() < .5 ? -8.2 : 8.2), W.RZ[iz] + (Math.random() < .5 ? -8.2 : 8.2), ix, iz]; }
+// a street corner 40-100 m from the camera, preferably behind or beside it so nobody pops in on screen
+function nearCorner(p, cam) {
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  let best = null, bs = -1e9;
+  W.RX.forEach((rx, ix) => { if (Math.abs(rx - cam.x) > 110) return; W.RZ.forEach((rz, iz) => {
+    if (Math.abs(rz - cam.z) > 110) return;
+    for (const sx of [-8.2, 8.2]) for (const sz of [-8.2, 8.2]) {
+      const c = [rx + sx, rz + sz, ix, iz], dx = c[0] - cam.x, dz = c[1] - cam.z, d = Math.hypot(dx, dz);
+      if (d < 40 || d > 100) continue;
+      const sc = -(dx * fx + dz * fz) / d + Math.random() * 1.2;
+      if (sc > bs) { bs = sc; best = c; }
+    }
+  }); });
+  if (!best) return;
+  p.x = best[0]; p.z = best[1]; p.corner = best; p.y = groundAt(p.x, p.z, 30); p.wait = 0; p.flee = 0; p.sp = 0; pedTarget(p);
+}
 function pedTarget(p) {
   if (p.zone) { p.tx = rand(p.zone[0], p.zone[1]); p.tz = rand(p.zone[2], p.zone[3]); return; }
   const c = p.corner, sx = Math.sign(c[0] - W.RX[c[2]]), sz = Math.sign(c[1] - W.RZ[c[3]]);
@@ -201,6 +217,7 @@ const _pm = new T.Matrix4();
 function updatePeds(dt) {
   const n = Math.min(LIFE.peds.length, G.quality.peds), pl = G.player, wind = G.eventId === 'wind';
   const cam = G.camera.position;
+  let moved = false;
   for (let i = 0; i < n; i++) {
     const p = LIFE.peds[i];
     if (p.rag) {
@@ -210,7 +227,11 @@ function updatePeds(dt) {
       if (r.lie && r.t - r.lie > (r.g ? 14 : r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
-    if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
+    const cd = Math.hypot(p.x - cam.x, p.z - cam.z);
+    // people far from you walk on to a street corner near you instead (one per frame), so the streets around you,
+    // and below you on a rooftop, always have people on them
+    if (cd > 115 && !p.zone && !moved) { moved = true; nearCorner(p, cam); hidePed(i); continue; }
+    if (cd > 150) { hidePed(i); continue; }
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
     let near = 99;
     if (pl) near = Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z);

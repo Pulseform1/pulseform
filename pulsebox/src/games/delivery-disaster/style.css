@@ -232,6 +232,9 @@ kbd { background: #fff; border-radius: 8px; padding: 2px 8px; box-shadow: 0 3px 
 .hbtn.maplbl { right: calc(66px + var(--safe-r)); width: auto; padding: 0 14px; border-radius: 99px; font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
 .hbtn.maplbl kbd { font: inherit; font-size: 11px; background: var(--ink); color: #fff; border-radius: 5px; padding: 1px 5px; }
 body.touch .hbtn.maplbl kbd { display: none; }
+.hbtn.garlbl { margin-top: 52px; }
+body.touch .hbtn.garlbl { width: 44px; padding: 0; justify-content: center; font-size: 18px; }
+body.touch .hbtn.garlbl span { display: none; }
 .hbtn { position: absolute; top: calc(196px + var(--safe-t)); right: calc(14px + var(--safe-r)); width: 44px; height: 44px; border-radius: 50%; background: #fff; font-weight: 700; box-shadow: 0 4px 0 rgba(29,35,71,.25); pointer-events: auto; font-size: 16px; }
 .marker3d { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 700; color: #fff; font-size: 13px; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; transform: translate(-50%, -100%); }
 .marker3d .mk { display: block; margin: 0 auto 2px; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2); }

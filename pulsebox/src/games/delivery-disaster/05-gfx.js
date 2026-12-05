@@ -1,6 +1,6 @@
 // Rendering: renderer, graphics presets, materials, rounded geometry, a geometry merger, sky, clouds, water and particles.
 const PRESETS = {
-  low: { name: 'Low', pr: .75, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 14, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
+  low: { name: 'Low', pr: .75, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 18, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
   medium: { name: 'Medium', pr: 1, shadow: 1024, std: 0, toon: 1, far: 450, fogN: 110, fogF: 430, peds: 26, cars: 16, animals: 14, grass: 900, detail: 120, trees: .75, clouds: 10, parts: .8 },
   high: { name: 'High', pr: 1.5, shadow: 2048, std: 1, toon: 1, far: 650, fogN: 160, fogF: 620, peds: 40, cars: 24, animals: 22, grass: 2600, detail: 190, trees: 1, clouds: 14, parts: 1 },
   ultra: { name: 'Ultra', pr: 2, shadow: 4096, std: 1, toon: 1, far: 900, fogN: 230, fogF: 880, peds: 56, cars: 32, animals: 30, grass: 5200, detail: 320, trees: 1, clouds: 18, parts: 1 }

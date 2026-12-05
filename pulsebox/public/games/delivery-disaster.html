@@ -244,6 +244,9 @@ kbd { background: #fff; border-radius: 8px; padding: 2px 8px; box-shadow: 0 3px 
 .hbtn.maplbl { right: calc(66px + var(--safe-r)); width: auto; padding: 0 14px; border-radius: 99px; font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
 .hbtn.maplbl kbd { font: inherit; font-size: 11px; background: var(--ink); color: #fff; border-radius: 5px; padding: 1px 5px; }
 body.touch .hbtn.maplbl kbd { display: none; }
+.hbtn.garlbl { margin-top: 52px; }
+body.touch .hbtn.garlbl { width: 44px; padding: 0; justify-content: center; font-size: 18px; }
+body.touch .hbtn.garlbl span { display: none; }
 .hbtn { position: absolute; top: calc(196px + var(--safe-t)); right: calc(14px + var(--safe-r)); width: 44px; height: 44px; border-radius: 50%; background: #fff; font-weight: 700; box-shadow: 0 4px 0 rgba(29,35,71,.25); pointer-events: auto; font-size: 16px; }
 .marker3d { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 700; color: #fff; font-size: 13px; text-shadow: 0 2px 0 var(--ink); white-space: nowrap; transform: translate(-50%, -100%); }
 .marker3d .mk { display: block; margin: 0 auto 2px; width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.2); }
@@ -452,6 +455,7 @@ body.touch #hWeap small { display: none; }
   <div id="hWeap" hidden></div>
   <button class="hbtn" id="hPause" aria-label="Pause">II</button>
   <button class="hbtn maplbl" id="hMapBtn" aria-label="Open the town map">🗺 MAP <kbd>M</kbd></button>
+  <button class="hbtn maplbl garlbl" id="hGarBtn" aria-label="Open the garage">🚚 <span>GARAGE</span> <kbd>V</kbd></button>
 </div>
 <div id="touch" hidden>
   <div id="tStickZone"><div id="tStick"><i></i></div></div>
@@ -1016,7 +1020,7 @@ function musicTick() {
 /* ===== 05-gfx.js ===== */
 // Rendering: renderer, graphics presets, materials, rounded geometry, a geometry merger, sky, clouds, water and particles.
 const PRESETS = {
-  low: { name: 'Low', pr: .75, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 14, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
+  low: { name: 'Low', pr: .75, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 18, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
   medium: { name: 'Medium', pr: 1, shadow: 1024, std: 0, toon: 1, far: 450, fogN: 110, fogF: 430, peds: 26, cars: 16, animals: 14, grass: 900, detail: 120, trees: .75, clouds: 10, parts: .8 },
   high: { name: 'High', pr: 1.5, shadow: 2048, std: 1, toon: 1, far: 650, fogN: 160, fogF: 620, peds: 40, cars: 24, animals: 22, grass: 2600, detail: 190, trees: 1, clouds: 14, parts: 1 },
   ultra: { name: 'Ultra', pr: 2, shadow: 4096, std: 1, toon: 1, far: 900, fogN: 230, fogF: 880, peds: 56, cars: 32, animals: 30, grass: 5200, detail: 320, trees: 1, clouds: 18, parts: 1 }
@@ -3077,6 +3081,22 @@ function initPeds() {
   }
 }
 function randomCorner() { const ix = randi(0, W.RX.length - 1), iz = randi(0, W.RZ.length - 1); return [W.RX[ix] + (Math.random() < .5 ? -8.2 : 8.2), W.RZ[iz] + (Math.random() < .5 ? -8.2 : 8.2), ix, iz]; }
+// a street corner 40-100 m from the camera, preferably behind or beside it so nobody pops in on screen
+function nearCorner(p, cam) {
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  let best = null, bs = -1e9;
+  W.RX.forEach((rx, ix) => { if (Math.abs(rx - cam.x) > 110) return; W.RZ.forEach((rz, iz) => {
+    if (Math.abs(rz - cam.z) > 110) return;
+    for (const sx of [-8.2, 8.2]) for (const sz of [-8.2, 8.2]) {
+      const c = [rx + sx, rz + sz, ix, iz], dx = c[0] - cam.x, dz = c[1] - cam.z, d = Math.hypot(dx, dz);
+      if (d < 40 || d > 100) continue;
+      const sc = -(dx * fx + dz * fz) / d + Math.random() * 1.2;
+      if (sc > bs) { bs = sc; best = c; }
+    }
+  }); });
+  if (!best) return;
+  p.x = best[0]; p.z = best[1]; p.corner = best; p.y = groundAt(p.x, p.z, 30); p.wait = 0; p.flee = 0; p.sp = 0; pedTarget(p);
+}
 function pedTarget(p) {
   if (p.zone) { p.tx = rand(p.zone[0], p.zone[1]); p.tz = rand(p.zone[2], p.zone[3]); return; }
   const c = p.corner, sx = Math.sign(c[0] - W.RX[c[2]]), sz = Math.sign(c[1] - W.RZ[c[3]]);
@@ -3123,6 +3143,7 @@ const _pm = new T.Matrix4();
 function updatePeds(dt) {
   const n = Math.min(LIFE.peds.length, G.quality.peds), pl = G.player, wind = G.eventId === 'wind';
   const cam = G.camera.position;
+  let moved = false;
   for (let i = 0; i < n; i++) {
     const p = LIFE.peds[i];
     if (p.rag) {
@@ -3132,7 +3153,11 @@ function updatePeds(dt) {
       if (r.lie && r.t - r.lie > (r.g ? 14 : r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
-    if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
+    const cd = Math.hypot(p.x - cam.x, p.z - cam.z);
+    // people far from you walk on to a street corner near you instead (one per frame), so the streets around you,
+    // and below you on a rooftop, always have people on them
+    if (cd > 115 && !p.zone && !moved) { moved = true; nearCorner(p, cam); hidePed(i); continue; }
+    if (cd > 150) { hidePed(i); continue; }
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
     let near = 99;
     if (pl) near = Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z);
@@ -3943,7 +3968,13 @@ function exitVehicle() {
 function driveUpdate(dt) {
   const P = G.player, v = P.vehicle;
   v.input.thr = clamp(IN.move.y, -1, 1); v.input.steer = clamp(IN.move.x, -1, 1); v.input.hb = IN.down('Space');
-  if (v.def.fly) { v.input.lift = (IN.down('Space') ? 1 : 0) - (IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.touchSprint ? 1 : 0); v.input.hb = false; if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']); }
+  if (v.def.fly) {
+    // down: Shift, C or Ctrl (Shift alone is awkward on some keyboards), or the RUN button on touch
+    const dn = IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.down('KeyC') || IN.down('ControlLeft') || IN.down('ControlRight') || IN.touchSprint;
+    v.input.lift = (IN.down('Space') ? 1 : 0) - (dn ? 1 : 0); v.input.hb = false;
+    if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']);
+    else P.prompts.push([IS_TOUCH ? 'JUMP / RUN' : 'Space / C', 'Fly up / down']);
+  }
   if (IN.pressed('KeyH') && !G.paused) honk(v);
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
@@ -4605,7 +4636,7 @@ const SCREENS = {
   howto() {
     const pk = PKG_IDS.map(k => `<li><span class="pk-ic" style="background:${PKG[k].col === '#e9f6ff' ? '#3aa0ff' : PKG[k].col}">${PKG[k].icon}</span> <b>${PKG[k].name}</b> (level ${PKG[k].lvl}): ${PKG[k].tip}</li>`).join('');
     const body = `<div class="howto"><h3>The job</h3><p>You work for <b>${esc(S.co)}</b>. Walk to the <b>Job Board</b> at the depot and take jobs. Each package appears on the yellow loading pad. Pick it up, load it into your vehicle (or carry it), and drop it inside the glowing ring at the customer's door. Pay depends on speed, condition, difficulty and the job's bonus challenge.</p>
-      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Hold to aim a gun (punch with your fists)</span><kbd>Q</kbd><span>Switch weapon</span><kbd>G</kbd><span>Hide or draw your gun (cops only react to guns they can see)</span><kbd>I</kbd><span>Gun bag: pick which of your guns to hold</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map (tap it to drop a pin)</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
+      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Hold to aim a gun (punch with your fists)</span><kbd>Q · 1–9</kbd><span>Switch weapon (number keys pick a gun while one is out, 0 puts it away)</span><kbd>G</kbd><span>Hide or draw your gun (cops only react to guns they can see)</span><kbd>I</kbd><span>Gun bag: pick which of your guns to hold</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map (tap it to drop a pin)</span><kbd>V</kbd><span>Garage: swap vehicle from anywhere</span><kbd>Space · C</kbd><span>Helicopter: fly up · fly down (Shift or Ctrl also go down)</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
       <h3>Touch (iPad and phones)</h3><p>Left thumb: joystick to move or steer (push up for gas, down to brake). Drag anywhere on the right to look. Buttons: <b>JUMP</b> (brake when driving), <b>RUN</b> (horn when driving), <b>E</b> interact, <b>F</b> pick up, <b>R</b> reset, <b>MAP</b>. The <b>II</b> button pauses.</p>
       <h3>Packages</h3><ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px">${pk}</ul>
       <h3>Vehicles</h3><p>Every vehicle handles differently. Open beds and scooters spill packages on hard bumps; vans and trucks are enclosed. Furniture only fits in big vehicles. Buy more in the Garage, including the SkyHopper helicopter: Space climbs, Shift drops, W/S tilt, A/D turn.</p><h3>Police</h3><p>Cops only come after you if one sees what you did. Patrol cars cruise the roads (dark blue on the map). At four stars helicopters join the chase. Shoot them down and they crash in flames.</p>
@@ -4677,6 +4708,7 @@ function initUI() {
   $('#hPause').addEventListener('click', () => { if (G.playing) openScreen('pause'); });
   $('#hMap').addEventListener('click', () => { if (G.playing) toggleMap(true); });
   $('#hMapBtn').addEventListener('click', e => { e.stopPropagation(); if (G.playing) { sfx('ui'); toggleMap(true); } });
+  $('#hGarBtn').addEventListener('click', e => { e.stopPropagation(); if (G.playing && !UI.screen) { sfx('ui'); openGarage(); } });
   $('#bigMapClose').addEventListener('click', () => toggleMap(false));
   $('#bigMapC').addEventListener('click', e => { const cv = $('#bigMapC'), r = cv.getBoundingClientRect(), b = parseFloat(getComputedStyle(cv).borderLeftWidth) || 0; const fx = (e.clientX - r.left - b) / (r.width - b * 2), fz = (e.clientY - r.top - b) / (r.height - b * 2); setPin(fx * 600 - 300, fz * 600 - 300); drawBigMap(); });
   bus.on('key', code => {
@@ -4685,6 +4717,7 @@ function initUI() {
     if (!G.playing) { if (code === 'Escape' && UI.screen && UI.screen !== 'main') ACT.back(); return; }
     if (code === 'Escape') { if (!$('#bigMap').hidden) toggleMap(false); else if (UI.screen) ACT.back(); else openScreen('pause'); }
     if (code === 'KeyM' && !UI.screen) toggleMap();
+    if (code === 'KeyV' && !UI.screen && $('#bigMap').hidden) openGarage();
     if (code === 'Tab' && !UI.screen) { const a = activeJobs(); if (a.length) { G.track = a[(a.indexOf(G.track) + 1) % a.length]; HUD.jobsKey = ''; sfx('ui'); } }
   });
 }
@@ -4714,6 +4747,13 @@ function previewChar(on) {
   if (on) turntable(true);
   if (on && !pv.rig.root.parent) G.scene.add(pv.rig.root);
   if (!on && pv.rig.root.parent) G.scene.remove(pv.rig.root);
+}
+
+// the garage opens from anywhere while playing (V or the GARAGE button); a swapped vehicle is delivered next to you
+function openGarage() {
+  if (!G.playing || PHOTO.on) return;
+  if (G.player && G.player.state === 'drive' && G.myVehicle && G.myVehicle.def.fly && !G.myVehicle.grounded) { toast('Land first, then open the garage.', '', '🚁'); return; }
+  openScreen('garage', { inGame: true });
 }
 
 /* ===== 18-net.js ===== */
@@ -5140,6 +5180,8 @@ function swapVehicle(id, keepPos) {
   let x = W.vspawn.x, z = W.vspawn.z, yaw = Math.PI;
   if (old && (keepPos || G.playing)) { x = old.pos.x; z = old.pos.z; yaw = old.yaw; }
   if (G.playing && !keepPos && P && Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 12) { x = W.vspawn.x; z = W.vspawn.z; }
+  // swapped from somewhere else in town (V): the new one is dropped on the road nearest to you
+  else if (G.playing && !keepPos && P && !driving && Math.hypot(P.pos.x - x, P.pos.z - z) > 25) { const rp = nearestRoadPoint(P.pos.x, P.pos.z); x = rp.x; z = rp.z; yaw = rp.yaw; }
   if (driving) exitVehicle();
   const nv = new Vehicle(VEH[id], S.paint[id], x, z, yaw);
   if (old) {

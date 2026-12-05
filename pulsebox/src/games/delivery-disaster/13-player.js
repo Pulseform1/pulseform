@@ -265,7 +265,13 @@ function exitVehicle() {
 function driveUpdate(dt) {
   const P = G.player, v = P.vehicle;
   v.input.thr = clamp(IN.move.y, -1, 1); v.input.steer = clamp(IN.move.x, -1, 1); v.input.hb = IN.down('Space');
-  if (v.def.fly) { v.input.lift = (IN.down('Space') ? 1 : 0) - (IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.touchSprint ? 1 : 0); v.input.hb = false; if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']); }
+  if (v.def.fly) {
+    // down: Shift, C or Ctrl (Shift alone is awkward on some keyboards), or the RUN button on touch
+    const dn = IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.down('KeyC') || IN.down('ControlLeft') || IN.down('ControlRight') || IN.touchSprint;
+    v.input.lift = (IN.down('Space') ? 1 : 0) - (dn ? 1 : 0); v.input.hb = false;
+    if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']);
+    else P.prompts.push([IS_TOUCH ? 'JUMP / RUN' : 'Space / C', 'Fly up / down']);
+  }
   if (IN.pressed('KeyH') && !G.paused) honk(v);
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
