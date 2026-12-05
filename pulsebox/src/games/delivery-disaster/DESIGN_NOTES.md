@@ -42,3 +42,27 @@ houses. What it lacks, measured against the core: (a) the goal is not readable e
 (principle 3), (d) things break but rarely set each other off (principle 7). So the order is: clarity first (it is the
 foundation the jokes stand on), then detours, then chain reactions and new events, then multiplayer mischief, then
 feedback polish. Resisting the urge to add menus, currencies or tutorials: none of those are in the core.
+
+### Checkpoint 1 (after the guide and the detours)
+The guide is one line and one beam, numbered 1 to 4. It replaced a toast and a card rather than adding to them: clarity
+came from removing things. The detours kept the rule that mattered most: no menu, ever. The grandma is not a prompt
+with three buttons, she is a slow person in the road, and wait / honk / walk her over / drive through / shoot are all
+verbs the player already had. What I caught myself doing wrong: (a) writing the "good" outcomes with cash and the "bad"
+ones with only a penalty. That punishes disaster, against principle 1, so every bad outcome now pays in combo points and
+a headline, and the Menace end of the meter has its own perk. (b) Explaining jokes in the verdict lines. Cut to one dry
+sentence each. (c) A banner so big it hid the very thing it announced. Shrunk. The trolley problem's best outcome
+(park your own van in front of it) came from asking "what would a player try that the designer did not offer?", which is
+the question those developers keep asking.
+
+### Checkpoint 2 (after barrels, new events, coworkers, crash feedback)
+Principle 7 was the weakest part of the game, so the barrels do almost nothing on their own: they listen to every
+explosion. A rocket, a meteor, a blown-up car or a rammed rival van can all start a chain the player did not plan,
+which is the point. The three new events were chosen for different verbs: meteors ask you to steer (red rings are fair
+warning), the twister asks you to flee or to choose the ride (it pays a combo for being picked up), the chickens ask you
+to brace. None of them touches the objective line. Coworkers: friendly fire is now physical (vans bounce off each
+other, the faster one gets the credit and a call-out above their head) but recovery is seconds, and the one who gets
+run over is paid "injury pay", so being the victim is also a joke you are in on (principle 3). Crash feedback went into
+sparks, smoke and a bumper bouncing down the road, not into a health bar: damage is only a look, and it heals at the
+depot. Left alone on purpose: ragdoll folding, vans landing on roofs, parcels orbiting things (principle 6).
+Not done, and why: a crash replay camera (it takes control away for seconds, against principle 8) and a new sky
+(risky for Low-quality frame rate; the money was better spent on things that collide).

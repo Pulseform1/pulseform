@@ -119,6 +119,8 @@ const ACHIEVEMENTS = [
   { id: 'busted', name: 'Busted', desc: 'Get caught by the police.', icon: '🚔' },
   { id: 'armed', name: 'Armed Delivery', desc: 'Buy a gun at Ka-Blam Arms.', icon: '🔫' },
   { id: 'arsenal', name: 'The Whole Arsenal', desc: 'Own all 20 guns.', icon: '🎖' },
+  { id: 'chain', name: 'Domino Effect', desc: 'Set off a chain of 4 exploding barrels.', icon: '🛢' },
+  { id: 'hr', name: 'Human Resources', desc: 'Ram or run over your coworkers 10 times.', icon: '🚑' },
   { id: 'kaboom', name: 'KA-BLAM!', desc: 'Blow up a car or a police cruiser.', icon: '💥' },
   { id: 'detour', name: 'Scenic Route', desc: 'Settle 10 detours, one way or another.', icon: '🚧' },
   { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
@@ -154,7 +156,10 @@ const EVENTS = [
   { id: 'bouncy', name: 'Super-Bouncy Packages', icon: '🎾', sub: 'Packages bounce like rubber balls.', dur: 22 },
   { id: 'ducks', name: 'Rubber Duck Rain', icon: '🦆', sub: 'Giant rubber ducks are falling from the sky!', dur: 24 },
   { id: 'malf', name: 'Vehicle Malfunction', icon: '🔧', sub: '', dur: 20 },
-  { id: 'boost', name: 'Speed Boost', icon: '🚀', sub: 'Everyone is extra zoomy for a while!', dur: 18 }
+  { id: 'boost', name: 'Speed Boost', icon: '🚀', sub: 'Everyone is extra zoomy for a while!', dur: 18 },
+  { id: 'meteors', name: 'Meteor Shower', icon: '☄️', sub: 'Stay out of the red rings!', dur: 22 },
+  { id: 'tornado', name: 'Twister!', icon: '🌪', sub: 'It is coming for you. Drive, or enjoy the ride.', dur: 24 },
+  { id: 'stampede', name: 'Chicken Stampede', icon: '🐔', sub: 'Giant chickens. Nobody knows why. Brace.', dur: 22 }
 ];
 const MALFUNCTIONS = [
   { id: 'reverse', sub: 'Your steering is backwards!' },

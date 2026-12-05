@@ -161,3 +161,15 @@ and two screenshots to `public/media/`. Suggested entry:
 
 The game id `delivery-disaster` must also be one of the hub's game ids (they come from `GAMES` via `build-worker.py`)
 for play stats to count.
+
+## Chaos update (guide, detours, mayhem)
+
+- `29-guide.js`: the one-line "what next" guide (steps 1 to 4), with an arrow and beam on the thing it means.
+- `30-detours.js`: roadside situations with no menu. The outcome is what the player physically does. Each outcome
+  moves the conscience meter (`S.kar`, Town Saint at +40 pays 12% more, Town Menace at -40 gets 25% bigger combos).
+  Test hooks: `DD.detour(id, metresAhead)`, `DD.detState()`, `DD.detIds()`, `DD.detours(false)` to switch them off.
+- `31-mayhem.js`: explosive barrels that chain off any explosion, the meteor / twister / chicken stampede events (also
+  listed in `delivery-rooms.js` so online rooms roll them), coworker ramming and run-overs (credited through the
+  existing `emote` message, no protocol change), and crash sparks, smoke and loose parts. Hooks: `DD.barrels()`,
+  `DD.popBarrel(i)`, `DD.mayhem()`.
+- `DESIGN_NOTES.md` holds the inspiration core and the reflection checkpoints for this update.
