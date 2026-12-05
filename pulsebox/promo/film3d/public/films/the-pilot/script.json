@@ -176,15 +176,13 @@
   {
    "id": "s13",
    "who": "N",
-   "text": "Kid, he said, I never stopped flying.",
+   "text": "Kid, he said, I never stop flying.",
    "shot": "sky",
-   "cap": "*\"Kid,\"* he said, *\"I never stopped flying.\"*",
+   "cap": "*\"Kid,\"* he said, *\"I never stop flying.\"*",
    "gap": 0.45,
    "mood": "",
    "prompt": "",
-   "dur": 2.53,
-   "extra": 18,
-   "takes": 2
+   "dur": 2.53
   },
   {
    "id": "e1",

@@ -263,7 +263,7 @@ export async function makeShots(renderer, tl) {
       P(kid, { pos: BENCHK, sit: G.benchY - 0.02, back: true, look: [-0.2, 0.5] });
       return { post: dofTo(p || V(0, 1.6, -3), 0.0004, 0.005), capY: H * 0.24 };
     },
-    sky(lt, s, t) {   // the plane glides into the sunset; "Kid," he says, "I never stopped flying." He is looking up.
+    sky(lt, s, t) {   // the plane glides into the sunset; "Kid," he says, "I never stop flying." He is looking up.
       const T0 = throwT(), u = Math.max(0.8, T0 != null ? t - T0 : 4.5 + lt), p = flyPlane(u), nv = wordAt(s, "s13", /^never/i, 0.5);
       if (lt < nv - 0.35) { const q = flight(u + 0.6), c = p.clone().add(V(0.03, 0.14, 1.3)); camG(c, p.clone().add(V(0.0, 0.02, -2.5)), 40); return { post: dofTo(p, 0.0003, 0.004), bloom: { strength: 0.6, radius: 0.7, threshold: 0.8 }, capY: H * 0.76 }; }
       const k = ease(clamp((lt - nv) / (s.dur - nv)));

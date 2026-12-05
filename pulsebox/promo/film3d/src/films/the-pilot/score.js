@@ -5,7 +5,7 @@
 // arpeggio as the distance climbs. The door: a door swinging open, footsteps. The room watching: a murmur, then
 // laughs and claps for each turn. Three o'clock: the grandfather clock strikes three, and a jaunty little march for
 // flight school. Sunset: evening birds and crickets, the paper folded, a whoosh as it's thrown, and the full theme
-// soaring as it glides into the sun. "I never stopped flying": the lead on its own, then the end card.
+// soaring as it glides into the sun. "I never stop flying": the lead on its own, then the end card.
 import { mtof, rnd, tone, hiss, pad, piano, impact, whoosh, click, riser, kick, hat, chime, ping, bird } from "../../audio.js";
 
 export function score({ ctx, music, sfx, big, tl, dur }) {
@@ -81,7 +81,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const sp = span("bench", "throw"); if (sp) { crickets(sp[0], sp[1] + 0.5); for (let t = sp[0] + 0.4; t < sp[1]; t += 1.3 + rnd() * 1.2) bird(ctx, sfx, t, 0.008); wind(sp[0], sp[1] - sp[0], 0.006, 400); strings(sp[0], sp[1] - sp[0] + 0.5, [50, 57, 62, 66, 69], 0.01, 1100); } }
   if (S.bench) { const s = S.bench; [[0.3, 74], [1.3, 73], [2.3, 69]].forEach(([o, m]) => keys(s.t0 + o, m, 0.03, 3)); }
   if (S.throw) { const s = S.throw, fo = wordT(s, "s12", /^folded/i, 0.3), th = wordT(s, "s12", /^threw/i, 0.78); paper(fo, Math.max(0.4, th - fo - 0.4), 0.012); whoosh(ctx, sfx, th + 0.05, 0.9, 0.03); riser(ctx, sfx, th - 0.3, end(s) - th + 0.5, 0.012); keys(s.t0 + 0.2, 66, 0.03, 3); }
-  // the plane into the sun; "I never stopped flying"
+  // the plane into the sun; "I never stop flying"
   if (S.sky) { const s = S.sky, n = wordT(s, "s13", /^never/i, 0.5); theme(s.t0, (S.ask ? end(S.ask) : end(s)) + 0.4, { g: 1, bpm: 84, perc: false }); wind(s.t0, s.dur, 0.012, 700); impact(ctx, big, s.t0, 0.1); chime(ctx, sfx, n, 0.02); }
   if (S.ask) { const s = S.ask; crickets(s.t0, end(s), 0.004); }
   if (S.cta) { const c = S.cta; impact(ctx, big, c.t0, 0.16); theme(c.t0 + 0.3, dur - 0.4, { g: 0.85, bpm: 92, perc: true }); chime(ctx, sfx, c.t0 + 0.2, 0.03); }
