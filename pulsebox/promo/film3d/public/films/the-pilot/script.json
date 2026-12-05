@@ -1,0 +1,218 @@
+{
+ "title": "THE PILOT",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "My grandpa flew airplanes for forty-one years.",
+   "shot": "hook",
+   "cap": "My grandpa flew *airplanes* for *forty-one years.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.277
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Then one day, they told him he could never fly again.",
+   "shot": "grounded",
+   "cap": "Then one day, they told him he could *never fly again.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.323
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "He moved into Sunny Pines. He stopped talking about the sky. He stopped looking up.",
+   "shot": "pines",
+   "cap": "He moved into *Sunny Pines.* He stopped talking about the sky. He *stopped looking up.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.441
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "So one Saturday, I brought my laptop and found box dot pulseform dot org.",
+   "shot": "laptop",
+   "cap": "So one Saturday, I brought my laptop and found *box.pulseform.org.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.88
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Tons of free games. I picked one just for him. Paper Plane Glide.",
+   "shot": "pick",
+   "cap": "Tons of *free games.* I picked one *just for him.* *Paper Plane Glide.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.297
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "He took one look at it and said, that's a toy.",
+   "shot": "toy",
+   "cap": "He took one look at it and said, *\"That's a toy.\"*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.517
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Then he leaned in. He read the wind. He banked into every turn like it was real.",
+   "shot": "fly",
+   "cap": "Then he *leaned in.* He *read the wind.* He banked into every turn *like it was real.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.682
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "He flew farther than I had ever seen anyone fly.",
+   "shot": "far",
+   "cap": "He flew *farther* than I had ever seen *anyone* fly.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.938
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "The next Saturday, he was waiting at the door. Did you bring the laptop?",
+   "shot": "door",
+   "cap": "The next Saturday, he was *waiting at the door.* *\"Did you bring the laptop?\"*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.692
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Soon, the whole room was watching over his shoulder.",
+   "shot": "watch",
+   "cap": "Soon, the *whole room* was watching over his shoulder.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.686
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Then Mrs. Hill wanted a turn. Then Mr. Ortiz. Then the nurses.",
+   "shot": "turns",
+   "cap": "Then *Mrs. Hill* wanted a turn. Then *Mr. Ortiz.* Then *the nurses.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.92
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Now, every afternoon at three, Grandpa gives flying lessons.",
+   "shot": "lessons",
+   "cap": "Now, every afternoon at *three,* Grandpa gives *flying lessons.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.6
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Last week, I asked him if he misses the real sky.",
+   "shot": "bench",
+   "cap": "Last week, I asked him if he misses the *real sky.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.15
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "He smiled, folded a little plane out of my homework, and threw it.",
+   "shot": "throw",
+   "cap": "He smiled, folded a little plane out of *my homework,* and *threw it.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Kid, he said, I never stopped flying.",
+   "shot": "sky",
+   "cap": "*\"Kid,\"* he said, *\"I never stopped flying.\"*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Who taught you your first game? Tell me in the comments.",
+   "shot": "ask",
+   "cap": "Who taught *you* your first game? *Tell me in the comments.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}

@@ -27,7 +27,7 @@ async function boot() {
   const RATE = script.rates || {};   // some voices play slowed down (and so take longer)
   // ---- timeline
   let t = 0.15;
-  script.lines.forEach((l, i) => { if (i) t += l.gap || 0; l.t = t; l.rate = RATE[l.who] || 1; l.edur = (l.dur ?? (l.text.split(/\s+/).length / 2.9 + 0.3)) / l.rate; t += l.edur; });   // (a line not voiced yet: an estimate)
+  script.lines.forEach((l, i) => { if (i) t += l.gap || 0; l.t = t; l.rate = RATE[l.who] || 1; l.edur = (l.dur || (l.text.split(/\s+/).length / 2.9 + 0.3)) / l.rate; t += l.edur; });   // (a line not voiced yet: an estimate)
   script.lines.forEach((l) => (l.words = captionWords(l)));
   const duration = t + 1.1;
   const shots = [];

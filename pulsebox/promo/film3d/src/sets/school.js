@@ -178,5 +178,5 @@ export async function createSchool(renderer) {
   const setDust = (t) => { dseed.forEach(([a, b, c], i) => { dpos[i * 3] = X0 + 0.3 + a * 5 + Math.sin(t * 0.3 + i) * 0.05; dpos[i * 3 + 1] = 0.3 + ((b + t * 0.01) % 1) * 2.6; dpos[i * 3 + 2] = Z0 + 1 + c * 8 + Math.cos(t * 0.2 + i) * 0.05; }); dgeo.attributes.position.needsUpdate = true; };
   setDust(0);
 
-  return { scene, camera, bloom: { strength: 0.35, radius: 0.5, threshold: 0.9 }, exposure: 1, post: {}, desks, NICO, setNote, note, setClock, drawBoard, board, clock, tdesk, door, sun, hemi, X0, X1, Z0, Z1, setDust };
+  return { scene, camera, sky, fill, fill2, panelGlow, HH, SILL, HEAD, WZ, bloom: { strength: 0.35, radius: 0.5, threshold: 0.9 }, exposure: 1, post: {}, desks, NICO, setNote, note, setClock, drawBoard, board, clock, tdesk, door, sun, hemi, X0, X1, Z0, Z1, setDust };
 }

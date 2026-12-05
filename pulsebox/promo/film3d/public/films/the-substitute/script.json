@@ -1,0 +1,254 @@
+{
+ "title": "THE SUBSTITUTE",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "ex": 0.7,
+   "cfg": 0.3,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -18,
+   "lively": true
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Our substitute teacher made us a deal.",
+   "shot": "hook",
+   "cap": "Our substitute teacher made us *a deal.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.53
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Beat her at one game, and nobody gets homework for a whole week.",
+   "shot": "deal",
+   "cap": "Beat her at *one game,* and nobody gets *homework* for a *whole week.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.537
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "She pulled down the big screen and typed in box dot pulseform dot org.",
+   "shot": "screen",
+   "cap": "She pulled down the big screen and typed in *box.pulseform.org.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.0
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Tons of free games. We could pick any game we wanted. Best score wins.",
+   "shot": "rules",
+   "cap": "Tons of *free games.* We could pick *any game* we wanted. *Best score wins.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.446
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Jake went first. Penalty Shootout. She scored every single kick.",
+   "shot": "jake",
+   "cap": "Jake went first. *Penalty Shootout.* She scored *every single kick.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.885
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The twins picked Turbo Laps. She beat their time by eleven seconds.",
+   "shot": "twins",
+   "cap": "The twins picked *Turbo Laps.* She beat their time by *eleven seconds.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.041
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Lily picked Flop Hoops. She lost forty-one to three.",
+   "shot": "lily",
+   "cap": "Lily picked *Flop Hoops.* She lost *forty-one to three.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.257
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "By lunch, every single kid in the class had lost.",
+   "shot": "lunch",
+   "cap": "By lunch, *every single kid* in the class had *lost.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.28
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Except Theo. Theo never raised his hand. Not once, all year.",
+   "shot": "theo",
+   "cap": "Except *Theo.* Theo never raised his hand. *Not once, all year.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.881
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Then, with one minute left in the day, his hand went up.",
+   "shot": "hand",
+   "cap": "Then, with *one minute left* in the day, *his hand went up.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.042
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Everybody turned around. He picked Combo Cubes.",
+   "shot": "pick",
+   "cap": "Everybody turned around. He picked *Combo Cubes.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.57
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "She took the lead early. Then Theo got a combo. Then a bigger one.",
+   "shot": "duel",
+   "cap": "She took the lead early. Then Theo got a *combo.* Then a *bigger one.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.749
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "With three seconds left, he hit the biggest combo anyone had ever seen.",
+   "shot": "combo",
+   "cap": "With *three seconds left,* he hit the *biggest combo* anyone had ever seen.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.372
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And somehow, Theo won. By one single point.",
+   "shot": "won",
+   "cap": "And somehow, *Theo won.* By *one single point.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "She shook his hand and said, a deal is a deal. No homework, all week.",
+   "shot": "shake",
+   "cap": "She shook his hand and said, *\"A deal is a deal.\"* *No homework,* all week.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.947
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "That night, there was one light still on in the whole school.",
+   "shot": "night",
+   "cap": "That night, there was *one light* still on in the whole school.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.082
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "It was her. Alone, at the big screen, playing Combo Cubes. Practicing.",
+   "shot": "practice",
+   "cap": "It was *her.* Alone, at the big screen, playing *Combo Cubes.* *Practicing.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 5.22
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "And on the board, she had written two words. Rematch. Monday.",
+   "shot": "rematch",
+   "cap": "And on the board, she had written two words. *Rematch. Monday.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.9
+  },
+  {
+   "id": "e1",
+   "who": "N",
+   "text": "Would you take her deal? Which game would you pick? Comment below.",
+   "shot": "ask",
+   "cap": "Would *you* take her deal? Which game would you pick? *Comment below.*",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.76
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Want more games like this? Pulsebox has tons of free games.",
+   "shot": "cta",
+   "cap": "Want more *games* like this? Pulsebox has tons of *free* *games.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.578
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Free at box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Free at *box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.541
+  }
+ ]
+}

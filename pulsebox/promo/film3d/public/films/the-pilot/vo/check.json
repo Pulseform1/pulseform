@@ -1,0 +1,135 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 4.04,
+  "sim": 0.895,
+  "pesq": 3.95,
+  "heard": "my grandpa flew airplanes for forty one years"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 3.59,
+  "sim": 0.933,
+  "pesq": 3.68,
+  "heard": "then one day they told him he could never fly again"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.66,
+  "sim": 0.911,
+  "pesq": 3.92,
+  "heard": "he moved into sunny pines he stopped talking about the sky he stopped looking up"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.19,
+  "sim": 0.927,
+  "pesq": 3.95,
+  "heard": "so one saturday i brought my lap top and found box dot pulse form dot org"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.51,
+  "sim": 0.916,
+  "pesq": 4.05,
+  "heard": "tons of free games i picked one just for him paper plaing glide"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 4.91,
+  "sim": 0.903,
+  "pesq": 3.95,
+  "heard": "he took one look at it and said thats a toy"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.91,
+  "sim": 0.923,
+  "pesq": 3.69,
+  "heard": "then he leaned in he read the wind he banked into every turn like it was real"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.79,
+  "sim": 0.902,
+  "pesq": 3.74,
+  "heard": "he flew farther than i had ever seen anyone fly"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 4.28,
+  "sim": 0.924,
+  "pesq": 4.33,
+  "heard": "the next saturday he was waiting at the door did you bring the laptop"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.99,
+  "rate": 4.0,
+  "sim": 0.898,
+  "pesq": 3.53,
+  "heard": "soon the whole room was watching over his shoulder"
+ },
+ "s9": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.869,
+  "extra": [
+   "missus",
+   "mister ortes"
+  ],
+  "wp": 0.79,
+  "rate": 3.66,
+  "sim": 0.906,
+  "pesq": 3.94,
+  "heard": "then missus hill wanted a turn then mister ortes then the nurses"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.9,
+  "sim": 0.923,
+  "pesq": 4.02,
+  "heard": "now every afternoon at three grandpa gives flying lessons"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.87,
+  "sim": 0.885,
+  "pesq": 4.07,
+  "heard": "last week i asked him if he misses the real sky"
+ }
+}

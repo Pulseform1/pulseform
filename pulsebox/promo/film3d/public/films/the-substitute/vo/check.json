@@ -1,0 +1,192 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.18,
+  "sim": 0.884,
+  "pesq": 4.1,
+  "heard": "our substitute teacher made us a deal"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.94,
+  "sim": 0.889,
+  "pesq": 4.21,
+  "heard": "beat her at one game and nobody gets home work for a whole week"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.7,
+  "sim": 0.913,
+  "pesq": 3.9,
+  "heard": "she pulled down the big screen and typed in box dot pulse form dot org"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 3.46,
+  "sim": 0.928,
+  "pesq": 4.03,
+  "heard": "tons of free games we could pick any game we wanted best score wins"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.94,
+  "sim": 0.919,
+  "pesq": 4.11,
+  "heard": "jake went first penalty shoot out she scored every single kick"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.42,
+  "sim": 0.933,
+  "pesq": 3.84,
+  "heard": "the twins picked turbolaps she beat their time by eleven seconds"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.32,
+  "sim": 0.907,
+  "pesq": 4.12,
+  "heard": "lily picked flop hoops she lost forty one to three"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 3.27,
+  "sim": 0.902,
+  "pesq": 3.93,
+  "heard": "by lunch every single kid in the class had lost"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.49,
+  "sim": 0.927,
+  "pesq": 3.66,
+  "heard": "except theo theo never raised his hand not once all year"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 4.21,
+  "sim": 0.899,
+  "pesq": 3.97,
+  "heard": "then with one minute left in the day his hand went up"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.23,
+  "sim": 0.9,
+  "pesq": 3.85,
+  "heard": "everybody turned around he picked combo cubes"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 4.24,
+  "sim": 0.921,
+  "pesq": 3.96,
+  "heard": "she took the lead early then theo got a combo then a bigger one"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.21,
+  "sim": 0.94,
+  "pesq": 3.91,
+  "heard": "with three seconds left he hit the biggest combo anyone had ever seen"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 2.52,
+  "sim": 0.92,
+  "pesq": 3.6,
+  "heard": "and somehow theo won by one single point"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.09,
+  "rate": 4.23,
+  "sim": 0.887,
+  "pesq": 4.0,
+  "heard": "she shook his hand and said a deal is a deal no home work all week"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.26,
+  "sim": 0.916,
+  "pesq": 4.13,
+  "heard": "that night there was one light still on in the whole school"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 2.79,
+  "sim": 0.924,
+  "pesq": 3.5,
+  "heard": "it was her alone at the big screen playing combo cubes practising"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.47,
+  "sim": 0.917,
+  "pesq": 3.91,
+  "heard": "and on the board she had written two words re match monday"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 0.99,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.82,
+  "sim": 0.897,
+  "pesq": 4.11,
+  "heard": "would you take her deal which game would you pick commet below"
+ }
+}
