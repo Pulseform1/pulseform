@@ -393,9 +393,21 @@ function kitChecks() {
   ok(D1.popped && F.flash > 1, 'a rival bot that has it in view falls for it, and is blinded', `popped ${D1.popped}, flash ${F.flash.toFixed(1)}`);
   [M, P, F] = setup('talon'); P.yaw = T.yawTo(P.x, P.z, 61, 3); P.pitch = .05; T.ability(P, 'q'); run(1);
   ok(M.kit.darts.length === 1 && M.kit.darts[0].stuck >= 0 && F.reveal > 0, 'Talon Recon Dart: sticks and reveals the rival', `stuck ${M.kit.darts[0] && M.kit.darts[0].stuck.toFixed(2)}, reveal ${F.reveal.toFixed(2)}`);
+  // the bows: hold to draw, let go to shoot; a short pull is slow and drops, a full one flies flat and bounces twice
+  { const shot = (k, hold) => { [M, P, F] = setup('talon'); P.ab.c = 1; P.guns[1] = 'vesper'; P.slot = 2; T.readyAb(P, k); T.setInput(f => f === P ? { ...idle(), fire: true } : I); run(hold); T.setInput(f => f === P ? idle() : I); T.tick(DT); T.setInput(() => I); return k === 'q' ? M.kit.darts[0] : M.kit.lobs[0]; };
+    const a = shot('q', .2), sa = a && Math.hypot(a.vx, a.vy, a.vz), ba = a && a.b; const b = shot('q', 1.4), sb = b && Math.hypot(b.vx, b.vy, b.vz), bb = b && b.b, gun = P.slot, rdy = P.rdy;
+    ok(a && b && ba === 0 && bb === 2 && sb > sa * 2 && b.g < a.g, 'Recon Dart from a bow: a short pull, slow with no bounce; a full one, fast, flat, two bounces', `${sa && sa.toFixed(0)} m/s b${ba} vs ${sb && sb.toFixed(0)} m/s b${bb}`);
+    ok(gun === 1 && !rdy, 'then the bow goes away and the main gun comes back out', 'slot ' + gun);
+    const c1 = shot('c', .3), c2 = shot('c', 1.1); ok(c1 && c2 && c1.bounce === 0 && c2.bounce === 1, 'Shock Dart: the same, up to one bounce', `${c1 && c1.bounce} / ${c2 && c2.bounce}`); }
+  // the ult bow: 2 s to full; let go early and nothing happens; full, a blast; put away before the first shot, the ult is kept
+  { [M, P, F] = setup('talon'); P.ult = T.ultCost(P); T.readyAb(P, 'x'); const hold = s => { T.setInput(f => f === P ? { ...idle(), fire: true } : I); run(s); T.setInput(f => f === P ? idle() : I); T.tick(DT); T.setInput(() => I); };
+    hold(1); ok(P.ult === T.ultCost(P) && P.rdy === 'x' && !M.kit.bolts.length, 'ult bow: let go before it is full and nothing goes (it starts again)');
+    T.readyAb(P, 'x'); ok(!P.rdy && P.ult === T.ultCost(P), 'put away before shooting: the ult is kept');
+    T.readyAb(P, 'x'); hold(2.1); ok(P.ult < T.ultCost(P) && M.kit.bolts.length === 1 && P.rdy === 'x' && P.ultBow && P.ultBow.left === 2, 'full: a blast, the ult is spent, two shots left and the bow stays up', JSON.stringify({ u: P.ult, b: M.kit.bolts.length, r: P.rdy, ub: P.ultBow }));
+    T.readyAb(P, 'x'); ok(!P.rdy && !P.ultBow && !T.hasAb(P, 'x'), 'put away after a shot: the rest is gone'); }
   [M, P, F] = setup('talon'); T.ability(P, 'e'); const sn = M.kit.snares[0]; run(1); Object.assign(F, { x: sn.x + 3, z: sn.z, bot: null, local: true }); T.setInput(f => f === F ? { ...idle(), mx: 0, mz: 1 } : I); F.yaw = T.yawTo(F.x, F.z, sn.x - 3, sn.z); run(.8);
-  ok(F.snare > 0 && F.reveal > 0 && M.kit.snares.length === 1 && M.kit.snares[0].sprung === F.key && Math.hypot(F.vx, F.vz) < 2.2, 'Talon Snare: the first rival over it is slowed, revealed and leashed', `snare ${F.snare.toFixed(2)}, speed ${Math.hypot(F.vx, F.vz).toFixed(1)}`);
-  run(1.5); ok(Math.hypot(F.x - sn.x, F.z - sn.z) <= T.SNARE.leash + .05, 'the leash holds them within 2.2 m of it', Math.hypot(F.x - sn.x, F.z - sn.z).toFixed(2) + ' m');
+  ok(F.leech && F.snare > 0 && F.reveal > 0 && !M.kit.snares.length && Math.hypot(F.vx, F.vz) < 4.6, 'Talon Snare (a wider trap): the first rival over it gets it stuck on them, pinged and slowed, and the trap is gone', `snare ${F.snare.toFixed(2)}, speed ${Math.hypot(F.vx, F.vz).toFixed(1)}`);
+  T.setInput(f => f === F ? { ...idle(), use: true } : I); run(1.5); const still = !!F.leech; run(1.7); ok(still && !F.leech && !(F.snare > .01), 'F held for 3 s pulls it out', `after 1.5 s: ${still}`); T.setInput(() => I);
   T.setInput(() => I);
   [M, P, F] = setup('ember'); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = -.12; T.ability(P, 'q'); let landed = 0; for (let i = 0; i < 120 && !M.kit.fires.length; i++) { T.tick(DT); landed += DT; }
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
@@ -864,8 +876,8 @@ function lockChecks() {
   [M, P, F] = setup('bastion'); P.pitch = -.4; T.ability(P, 'c'); runPinned(1.2, null); { const B = M.kit.beacons[0]; pin(F, P.x + 8, P.z); shootAt(F, [B.x, B.y + .5, B.z]); const one = M.kit.beacons.length; F.fireT = 0; shootAt(F, [B.x, B.y + .5, B.z]); ok(one === 1 && !M.kit.beacons.length, 'two rifle shots put it out (60 health)'); }
   [M, P, F] = setup('wraith'); T.ability(P, 'c', false); { const box = P.tether; pin(F, box.x + 8, box.z); let n = 0; for (let i = 0; i < 3; i++) { F.fireT = 0; shootAt(F, [box.x, box.y + .32, box.z]); if (P.tether) n++; } ok(box && n === 2 && !P.tether, 'Wraith Tether: rivals can shoot the box, and 3 shots break it', n + ' shots left it standing'); }
   // ---- Talon Snare: shot, it lets go; picked up
-  [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; runPinned(1, null); runPinned(.3, F, s.x, s.z); ok(s.sprung === F.key && F.snare > 0, 'Snare: sprung by a rival');
-    pin(F, s.x + 1.5, s.z); shootAt(F, [s.x, s.y + .1, s.z]); ok(!M.kit.snares.length && F.snare <= .2, 'a bullet into it breaks it and frees them', 'snare ' + F.snare.toFixed(2)); }
+  [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; runPinned(1, null); pin(F, s.x + 4, s.z); let n = 0; for (let k = 0; k < 3; k++) { F.fireT = 0; shootAt(F, [s.x, s.y + .1, s.z]); if (M.kit.snares.includes(s)) n++; }
+    ok(n === 2 && !M.kit.snares.length, 'Snare: 3 shots break it', n + ' shots left it'); }
   [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; Object.assign(P, { x: s.x - 1, z: s.z }); ok(T.readyAb(P, 'e') && !M.kit.snares.length && P.ab.e === 1, 'the E key again beside it picks it up'); }
   // ---- bots on the site-holders: no errors, and the rebuilt tools get used
   { const used = {}; T.on('ability', (f, k) => { if (f.bot) used[f.op + k] = (used[f.op + k] || 0) + 1; }); let err = 0, done = 0; const ops = ['axiom', 'bastion', 'talon', 'tessel'];

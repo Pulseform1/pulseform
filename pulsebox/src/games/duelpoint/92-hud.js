@@ -776,6 +776,17 @@
     if (CFG.fps && UI.fps) tx(g, Math.round(UI.fps) + ' FPS', V.x0 + 24, V.y1 - (touch ? 200 : 96) * u, 12 * u, UI.fps < 40 ? WARN : DIM, 'left', 800);
     // --- seen by Iris: a small SHOWN while a ping or her Watcher shows you; her ultimate: YOU ARE SEEN, flashing red until it wears off
     //     (halfway between the middle of the screen and the bottom)
+    // Talon's bows: the draw meter under the crosshair, in sections (none, 1 and 2 bounces; the Shock Dart none and 1; the
+    // ultimate one long one that must fill)
+    if (P.alive && P.op === 'talon' && (P.rdy === 'q' || P.rdy === 'c' || P.rdy === 'x') && !demo) { const k = P.rdy, n = k === 'q' ? 3 : k === 'c' ? 2 : 1, q = P.draw ? Math.min(1, P.draw.t / DRAW_T[k]) : 0, full = k === 'x' && q >= 1;
+      const bw = (k === 'x' ? 300 : 240) * u, bh = 12 * u, gap = 4 * u, x0 = 640 - bw / 2 + (full ? (Math.random() - .5) * 3 * u : 0), y0 = 360 + 70 * u, sw = (bw - gap * (n - 1)) / n, col = k === 'c' ? '#d8ffb0' : k === 'x' ? '#ff3a2a' : OPS.talon.col;
+      for (let i = 0; i < n; i++) { const sx = x0 + i * (sw + gap), f0 = cl(q * n - i, 0, 1); rr(g, sx, y0, sw, bh, 4 * u, 'rgba(10,12,18,.75)', 'rgba(239,233,220,.3)', 1); if (f0 > 0) { g.fillStyle = col; g.globalAlpha = full ? .7 + .3 * Math.sin(performance.now() / 40) : 1; g.fillRect(sx + 1.5, y0 + 1.5, (sw - 3) * f0, bh - 3); g.globalAlpha = 1; }
+        if (k !== 'x') tx(g, i === 0 ? 'NO BOUNCE' : i + (i === 1 ? ' BOUNCE' : ' BOUNCES'), sx + sw / 2, y0 + bh + 10 * u, 9 * u, q * n >= i && q * n < i + 1 ? BONE : DIM, 'center', 800); }
+      tx(g, k === 'x' ? (full ? 'LET GO!' : (P.ultBow ? P.ultBow.left : 3) + ' SHOTS  ·  HOLD TO DRAW (LET GO EARLY AND IT STARTS AGAIN)') : P.draw ? 'LET GO TO SHOOT' : 'HOLD TO DRAW', 640, y0 - 10 * u, 10 * u, full ? col : DIM, 'center', 900); }
+    // a Snare stuck on you: a full meter that empties while you hold F
+    if (P.alive && P.leech && !demo) { const L = P.leech, r = 1 - L.p / SNARE.pull, bw = 260 * u, y0 = V.y1 - (touch ? 230 : 150) * u;
+      tx(g, touch ? 'HOLD USE TO REMOVE' : keyLabel('use') + ' TO REMOVE', 640, y0 - 12 * u, 14 * u, OPS.talon.col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 12 * u, 5 * u, 'rgba(10,12,18,.8)', 'rgba(123,214,90,.7)', 1.5);
+      g.fillStyle = OPS.talon.col; g.fillRect(640 - bw / 2 + 2, y0 + 2, (bw - 4) * r, 12 * u - 4); }
     if (P.alive && P.tooFarAt != null && M.time - P.tooFarAt < 1.2 && !demo) { const a = cl((1.2 - (M.time - P.tooFarAt)) / .3, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'TOO FAR', 640, (360 + V.y1) / 2, 15 * u, '#5ab4ff', 'center', 900); g.restore(); }   // Tether: more than 30 m from its box
     if (P.alive && P.reveal > 0 && !demo && !(P.mirageT > M.time)) { const sy = (360 + V.y1) / 2;
       if (P.seenUlt) { const on = Math.floor(performance.now() / 200) % 2 === 0; tx(g, 'YOU ARE SEEN', 640, sy, 24 * u, on ? WARN : '#8a2424', 'center', 900); }

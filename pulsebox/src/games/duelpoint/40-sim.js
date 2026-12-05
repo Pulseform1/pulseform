@@ -73,7 +73,7 @@
     if (f.slideStand && !I.crouch) f.slideStand = false;
     f.crouch = cl(f.crouch + ((I.crouch && !f.slideStand) || f.slide ? 1 : -1) * dt * 8, 0, 1);
     let sp = (f.sprinting ? SPRINT : f.crouch > .5 ? CSPD : I.walk ? WALK : SPD) * G.spd; if (f.scoped) sp *= G.scope ? .55 : .76;
-    sp *= (f.od > 0 ? 1.38 : f.surge > 0 ? 1.3 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? .35 : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
+    sp *= (f.od > 0 ? 1.38 : f.surge > 0 ? 1.3 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? (f.leech ? SNARE.slow : .35) : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
     if (f.tagT > 0) { sp *= lp(1, f.tagK || 1, cl(f.tagT / .12, 0, 1)); f.tagT -= dt; if (f.tagT <= 0) f.tagK = 1; }   // tagged (eases off over its last moment)
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); let wx = -s * I.mz + c * I.mx, wz = -c * I.mz - s * I.mx; const L = Math.hypot(wx, wz); if (L > 1) { wx /= L; wz /= L; }
     if (frozen) wx = wz = 0;
@@ -322,7 +322,7 @@
   function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < 1) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
   function die(v, by, head, wk) {
     if (!v.alive) return;
-    v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.blink = null; v.veil = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
+    v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.blink = null; v.veil = null; v.leech = null; v.ultBow = null; v.draw = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
     ultGain(v, 1); if (by.team !== v.team) ultGain(by, 1);
     if (!by.net && by.team !== v.team) by.credits = Math.min(CASH.cap, by.credits + CASH.kill);
     // Nova lives on momentum: every kill hands back one Surge (up to the most she can carry)
@@ -364,11 +364,11 @@
      world); a left click uses it, a right click uses its other way (a short lob, a wall turned the other way, a flash bent
      right); the key again, a gun key or a reload puts it away. A few are used the moment the key is pressed (a dash, a heal,
      a burst of speed). Bots and the other players' devices use them straight away. */
-  const AB_NOW = new Set(['irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
+  const AB_NOW = new Set(['irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
   const tetherBack = (f, k) => k === 'c' && f.op === 'wraith' && !!f.tether;
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
-  const hasAb = (f, k) => k === 'x' ? f.ult >= ultCost(f) : (f.ab[k] | 0) > 0;
+  const hasAb = (f, k) => k === 'x' ? f.ult >= ultCost(f) || !!(f.ultBow && f.ultBow.left > 0) : (f.ab[k] | 0) > 0;   // (Talon's ult bow, once its first shot is gone, still has shots)
   function spendAb(f, k) { if (k === 'x') { f.ult = 0; emit('ultUsed', f); } else { f.ab[k] = Math.max(0, (f.ab[k] | 0) - 1); if (k === 'e') { f.eT = 0; f.eK = 0; } } }
   function ultGain(f, n) { if (!M || M.mode === 'range' || !f || !OPS[f.op]) return; const c = ultCost(f), was = f.ult | 0; f.ult = Math.min(c, was + n); if (was < c && f.ult >= c) emit('ultReady', f); }
   // in the buy phase you can set up: move, wall off, place a trap, a turret, a smoke or an eye (no ultimates, nothing that
@@ -404,14 +404,28 @@
   function readyAb(f, k) {
     if (f.veil && k === 'x') { veilBack(f, 'cancel'); return true; }   // Nightwalk: the key again while veiled goes back (the ultimate is still spent)
     if (f === me() && !f.bot && (f.op + k === 'vexe' || f.op + k === 'vexx') && typeof openVexMap === 'function') return openVexMap(f, k);   // Veil and Nightwalk: chosen on the map
-    if (f.rdy === k) { f.rdy = null; emit('abReady', f, null); return true; }
+    if (f.rdy === k) { unready(f); return true; }
     if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up (48)
     if (abInstant(f, k)) { if (f.rdy) { f.rdy = null; emit('abReady', f, null); } return ability(f, k, false); }
     if (abBlocked(f, k) || !hasAb(f, k) || pkWait(f, k)) { emit('abNo', f, k); if (f === me() && pkWait(f, k)) say('READY AGAIN IN ' + Math.ceil(pkWait(f, k)) + ' s', DIM); return false; }
     f.rdy = k; f.scoped = 0; f.burst = null; f.reloadT = 0; f.autoReload = 0; emit('abReady', f, k); return true;
   }
-  function unready(f) { if (f && f.rdy) { f.rdy = null; emit('abReady', f, null); } }
-  function castReady(f, alt) { const k = f.rdy; if (!k) return false; f.rdy = null; f.noFire = true; const ok = ability(f, k, alt); emit('abReady', f, null); return ok; }
+  function unready(f) { if (f && f.rdy) { if (f.rdy === 'x' && f.ultBow) f.ultBow = null; f.rdy = null; f.draw = null; emit('abReady', f, null); } }   // (the ult bow put away after a shot: the rest of it is gone)
+  function castReady(f, alt) { const k = f.rdy; if (!k) return false; f.rdy = null; f.noFire = true; const ok = ability(f, k, alt); if (!f.rdy) emit('abReady', f, null);
+    if (ok && f.op === 'talon' && (k === 'q' || k === 'c') && f.guns[1] && f.slot !== 1) switchTo(f, 1);   // the bow goes away and the main gun comes back out
+    return ok; }
+  /* Talon's bows: Recon Dart (Q) and Shock Dart (C) are drawn, not thrown. Hold the trigger to pull: the longer, the faster
+     and flatter the shot, and the more it bounces (Recon: up to 2, a third of the draw each; Shock: up to 1, half each).
+     The ultimate is a heavy bow: 2 s to full, released early it starts again; full, a blast through up to 4 walls. */
+  const DRAW_T = { q: 1.2, c: 1, x: 2 };
+  const drawB = (k, q) => k === 'q' ? (q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2) : k === 'c' ? (q < .5 ? 0 : 1) : 0;
+  function stepDraw(f, I, dt) {
+    const k = f.rdy, bow = f.op === 'talon' && (k === 'q' || k === 'c' || k === 'x'); if (!bow) { f.draw = null; return false; }
+    if (I.fire) { if (!f.draw || f.draw.k !== k) f.draw = { k, t: 0 }; f.draw.t += dt; f.drawQ = Math.min(1, f.draw.t / DRAW_T[k]); return true; }
+    if (f.draw) { const q = Math.min(1, f.draw.t / DRAW_T[k]); f.draw = null; f.drawQ = q; if (k !== 'x' || q >= 1) castReady(f, false); else f.drawQ = 0; }   // (the ult bow let go early: nothing, and it starts again)
+    else f.drawQ = 0;
+    return true;
+  }
   // the effect itself, the same whether it was your key press, a bot's choice, or a message from the other player
   function applyAbility(f, k, d) {
     const key = f.op + k;
@@ -556,6 +570,7 @@
   }
   /* ---------- the charge ---------- */
   function stepObjective(f, I, dt) {
+    if (f.leech && !f.net) I = stepLeech(f, I, dt);   // a Snare on you: F pulls it out (48)
     const press = I.use && !f.useHeld; let gated = false;
     if (press && GATES.length && f.alive && !f.plant && !f.defuse) { const g = gateNear(f); if (g >= 0) { toggleGate(g, f); gated = true; } }   // a gate's switch
     if (press && !gated && f.op === 'tessel' && !f.net && f.alive && M.phase === 'live' && !f.plant && !f.defuse && tesselState(f) === 'ok' && tesselTrigger(f)) { gated = true; f.useLock = true; }   // F on a dormant device of Tessel's, under the crosshair: it fires (as the Trigger key does)
@@ -698,7 +713,7 @@
       f.spent = {}; f.throwT = 0;   // your loadout, fresh every round
       Object.assign(f, { x: p[0], z: p[1], y: 0, vx: 0, vy: 0, vz: 0, hp: 100, alive: true, ground: true, crouch: 0, flash: 0, reveal: 0, heal: null, dash: null, surge: 0, cloak: 0, daze: 0, snare: 0, plant: 0, defuse: 0, scoped: 0, reloadT: 0, fireT: 0, spray: 0, burst: null, swing: null, autoReload: 0, ready: false, spent: {}, pitch: 0 });
       f.ab.e = OPS[f.op].e.max || 1; if (n === 1 || n === HALF() + 1 || ot === 1) { f.ab.q = 0; f.ab.c = 0; } if (n === 1) f.ult = 0;
-      Object.assign(f, { blink: null, blinkLock: 0, veil: null, rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
+      Object.assign(f, { leech: null, ultBow: null, draw: null, drawQ: 0, blink: null, blinkLock: 0, veil: null, rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
       Object.assign(f, { guard: 0, od: 0, phase: 0, lock: 0, chan: null, volley: null, orbT: 0 });
       for (const s of [1, 2]) if (f.guns[s]) giveAmmo(f, f.guns[s]); f.slot = f.guns[1] ? 1 : 2;
       f.yaw = spawnYaw(f, side); f.padT = f.tpCD = f.padCD = 0; if (f.gone) f.alive = false;
@@ -827,7 +842,8 @@
       let I = !f.alive ? NEUTRAL : f.bot ? botThink(f, dt) : readInput(f);
       if (f.chan || f.lock > 0 || f.blink || f.blinkLock > 0 || f.veil) { I = Object.assign({}, I, { fire: false, press: false, rapid: false, use: false }); if (f.chan || f.blink || f.veil) Object.assign(I, { mx: 0, mz: 0, jump: false, sprint: false, crouch: false }); }   // (Blink's wind-up and Nightwalk's veil hold you still; after a Blink, a moment before you can use anything)
       const held = !!I.fire;   // the trigger as pressed, before a readied ability takes it
-      if (f.rdy) { if (!f.alive || (!hasAb(f, f.rdy) && !tetherBack(f, f.rdy))) unready(f); else { const press = I.fire && !f.semiHeld; f.semiHeld = !!I.fire; I = Object.assign({}, I, { fire: false, spin: false }); if (press) castReady(f, false); } }   // a readied ability takes the trigger
+      if (f.rdy && !f.bot && f.op === 'talon' && stepDraw(f, I, dt)) { I = Object.assign({}, I, { fire: false, press: false, rapid: false, spin: false }); f.semiHeld = true; }   // a bow being drawn
+      else if (f.rdy) { if (!f.alive || (!hasAb(f, f.rdy) && !tetherBack(f, f.rdy))) unready(f); else { const press = I.fire && !f.semiHeld; f.semiHeld = !!I.fire; I = Object.assign({}, I, { fire: false, spin: false }); if (press) castReady(f, false); } }   // a readied ability takes the trigger
       if (f.noFire) { if (!held) f.noFire = false; else I = Object.assign({}, I, { fire: false, press: false, rapid: false }); }   // (the click that used it does not then fire the gun)
       stepBody(f, I, dt); stepGun(f, dt); stepObjective(f, I, dt);
       if (I.fire && f.sprinting) { f.sprinting = false; f.fireT = Math.max(f.fireT, .1); }

@@ -138,12 +138,34 @@
      few gestures: throw (up with a glowing charge, wound back, flung down the view), place (down to the floor ahead, set
      it, back), push (palm out, a ring of light bursts off it), pulse (palm up, the charge swells and rings out), heal (to
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
+  /* Talon's bows, held up in front when a dart or the ultimate is readied: two curved limbs, a grip, the string pulled back
+     with the draw and the arrow riding on it (the ultimate's bow is bigger, red-lit, and shakes with the strain when full) */
+  function makeBow(big) {
+    const g = new THREE.Group(), s = big ? 1.35 : 1, wood = new THREE.MeshStandardMaterial({ color: big ? '#2a1f1a' : '#3b2a1e', roughness: .6, metalness: .2 }), trim = new THREE.MeshBasicMaterial({ color: big ? '#ff3a2a' : OPS.talon.col, toneMapped: false });
+    for (const sg of [1, -1]) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, .02 * sg, 0), new THREE.Vector3(0, .14 * sg * s, -.07 * s), new THREE.Vector3(0, .26 * sg * s, .02 * s)); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, .011 * s, 6), wood)); const tip = new THREE.Mesh(new THREE.SphereGeometry(.014 * s, 8, 6), trim); tip.position.set(0, .26 * sg * s, .02 * s); g.add(tip); }
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(.028 * s, .07 * s, .03 * s), trim); g.add(grip);
+    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const string = new THREE.Line(sg2, new THREE.LineBasicMaterial({ color: '#f2eadf' })); string.frustumCulled = false; g.add(string);
+    const arrow = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(.004 * s, .004 * s, .42 * s, 6), wood); shaft.rotation.x = Math.PI / 2; const head = new THREE.Mesh(new THREE.ConeGeometry(.012 * s, .05 * s, 8), trim); head.rotation.x = -Math.PI / 2; head.position.z = -.23 * s;
+    const glowH = new THREE.Mesh(new THREE.SphereGeometry(.02 * s, 8, 6), new THREE.MeshBasicMaterial({ color: big ? '#ff3a2a' : OPS.talon.col, transparent: true, opacity: .6, toneMapped: false })); glowH.position.z = -.24 * s; arrow.add(shaft, head, glowH);
+    g.add(arrow); g.userData = { string, arrow, head, glowH, s, trim }; g.visible = false; return g;
+  }
+  function bowFrame(P, dt) {
+    const k = P.rdy, on = P.alive && P.op === 'talon' && (k === 'q' || k === 'c' || k === 'x') && !P.veil;
+    if (!X.bows) { X.bows = { s: makeBow(false), b: makeBow(true) }; X.vroot.add(X.bows.s, X.bows.b); }
+    X.bowK = lp(X.bowK || 0, on ? 1 : 0, Math.min(1, dt * 10)); const big = (on ? k : X.bowLast) === 'x'; if (on) X.bowLast = k;
+    const B = big ? X.bows.b : X.bows.s, O = big ? X.bows.s : X.bows.b; O.visible = false; B.visible = X.bowK > .02; if (X.bowK >= .5) X.view.visible = false;
+    if (!B.visible) return; const u = B.userData, s = u.s, e = sm(X.bowK), q = P.draw ? Math.min(1, P.draw.t / DRAW_T[P.draw.k]) : 0, full = big && q >= 1, sh = full ? .004 : q * .0012;
+    B.scale.setScalar(big ? .5 : .4); B.position.set(-.1 + (Math.random() - .5) * sh, lp(-.4, -.07, e) + (Math.random() - .5) * sh, -.4 - (big ? .04 : 0)); B.rotation.set(0, .08, lp(.6, .22, e) + Math.sin(X.t * 1.4) * .01);
+    const pull = .02 * s + q * .2 * s, a = u.string.geometry.attributes.position; a.setXYZ(0, 0, .26 * s, .02 * s); a.setXYZ(1, 0, 0, pull); a.setXYZ(2, 0, -.26 * s, .02 * s); a.needsUpdate = true;
+    u.arrow.position.set(0, 0, pull - .21 * s + .02); u.arrow.visible = !(P.castT > 0 && P.castK === 'bow'); const col = k === 'c' ? '#d8ffb0' : big ? '#ff3a2a' : OPS.talon.col; u.trim.color.set(col); u.glowH.material.color.set(col); u.glowH.material.opacity = .3 + .7 * q * (full ? .7 + .3 * Math.sin(X.t * 30) : 1); u.glowH.scale.setScalar(1 + q * 1.5);
+  }
   const AB_KIND = { bastionc: 'throw', vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
-    novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'throw', talone: 'place', talonx: 'push',
+    novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'push', talone: 'place', talonx: 'push', talonc: 'push',
     emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place',
     meridianc: 'throw', meridianq: 'pulse', meridiane: 'heal', meridianx: 'heal' };
   const AB_D = { throw: .62, place: .7, push: .55, pulse: .72, heal: .8, dash: .36, surge: .6 };
-  on('ability', (f, k) => { f.castK = AB_KIND[f.op + k] || 'push'; f.castD = AB_D[f.castK]; f.castT = f.castD; f.castBig = k === 'x'; });
+  on('ability', (f, k) => { if (f.op === 'talon' && k !== 'e') return;   // (Talon's bows shoot: no off-hand gesture)
+    f.castK = AB_KIND[f.op + k] || 'push'; f.castD = AB_D[f.castK]; f.castT = f.castD; f.castBig = k === 'x'; });
   // the hand itself: a sleeve, a glove, fingers and thumb, a charge of light in the palm and a ring for bursts (one per operative, kept)
   function abHand(op) {
     X.abHands = X.abHands || {}; if (X.abHands[op]) return X.abHands[op];
@@ -175,6 +197,7 @@
   function abKey(kind, q) { const K2 = AB_KF[kind], o = [0, 0, 0, 0, 0, 0]; let i = 0; while (i < K2.length - 2 && q > K2[i + 1][0]) i++;
     const a = K2[i], b = K2[i + 1], t = sm(cl((q - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)); for (let j = 0; j < 6; j++) o[j] = lp(a[j + 1], b[j + 1], t); return o; }
   function abHandFrame(P, dt) {
+    if (P.op === 'talon' && (P.rdy === 'q' || P.rdy === 'c' || P.rdy === 'x')) { for (const k in X.abHands) { const h = X.abHands[k]; h.H.visible = h.orb.visible = h.ring.visible = h.arm.visible = false; } if (X.abL) X.abL.intensity = 0; return; }   // (a bow is up instead)
     const live = P.alive && P.castT > 0 && P.castK && !(P.scoped && gun(P).scope), hold = !live && P.alive && (X.rdyK || 0) > .02, R = abHand(P.op);
     for (const k in X.abHands) { const h = X.abHands[k]; if (h !== R || (!live && !hold)) { h.H.visible = h.orb.visible = h.ring.visible = h.arm.visible = false; } }
     if (X.abL) X.abL.intensity = 0;
@@ -357,6 +380,7 @@
     // a readied ability: the gun drops away and turns aside, out of the off hand's way
     X.rdyK = lp(X.rdyK || 0, P.alive && P.rdy && !(P.castT > 0) ? 1 : 0, Math.min(1, dt * 12)); if (X.rdyK > .001) { const k = sm(X.rdyK); X.view.position.y -= .075 * k; X.view.position.x += .04 * k; X.view.rotation.x -= .42 * k; X.view.rotation.z += .26 * k; }
     abHandFrame(P, dt); if (P.castT > 0) P.castT -= dt;
+    bowFrame(P, dt);
 
     // the rival
     for (const [f, A] of X.agents) if (!f.decoy && !M.fs.includes(f)) {   // (a Mirage copy is kept: 79-kitfx2 uses it again)
@@ -394,7 +418,7 @@
 
     if (X.camHook) X.camHook(cam);   // the map checks: a camera of their own (an overhead view)
     X.renderer.render(X.scene, cam);
-    if (X.view.visible) {   // your gun, over the world, with its own depth
+    if (X.view.visible || (X.bows && (X.bows.s.visible || X.bows.b.visible))) {   // your gun (or a bow), over the world, with its own depth
       X.vroot.position.copy(cam.position); X.vroot.quaternion.copy(cam.quaternion); updateCasings(dt); updateDrops(dt); insLight();
       aimArms(X.viewGun); const ac = X.renderer.autoClear; X.renderer.autoClear = false; X.renderer.clearDepth(); X.renderer.render(X.vscene, cam); X.renderer.autoClear = ac;
     }

@@ -22,7 +22,7 @@
     if (key.startsWith('tessel')) return tesselAim(f, key, d, S, alt);   // (47: Tessel)
     if (key.startsWith('meridian')) return meridianAim(f, key, d, S, alt);   // (49: Prime Meridian)
     if (key === 'vexc') { const L = Math.hypot(d[0], d[1], d[2]) || 1; return { x: f.x, y: e - .15, z: f.z, dx: d[0] / L, dy: d[1] / L, dz: d[2] / L }; }   // Gloom: straight along the view, through everything
-    if (key === 'talonc') return lob(alt ? 11 : 19, 2);
+    if (key === 'talonc') { const q = finite(f.drawQ) ? f.drawQ : 1, sp = lp(10, 30, q); return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp, vy: d[1] * sp + lp(2, .6, q), vz: d[2] * sp, g: lp(16, 4, q), b: drawB('c', q) }; }   // Shock Dart: drawn like the Recon Dart, up to 1 bounce
     if (key === 'axiomc') return lob(alt ? 8 : 14, 3);
     if (key === 'irisc') return lob(alt ? 8 : 15, alt ? 2 : 3);   // Watcher: thrown on an arc (the other click: a short lob)
     if (key === 'bastionc') return lob(alt ? 4 : 7.5, alt ? 2 : 3.2);   // Ward Beacon: thrown, a short underhand arc (the other click: a shorter one)
@@ -60,7 +60,7 @@
     if (key.startsWith('tessel')) return tesselApply(f, key, d);   // (47: Tessel)
     if (key === 'vexc') { let dx = d.dx, dy = d.dy, dz = d.dz; if (![dx, dy, dz].every(finite)) { dx = d.vx; dy = d.vy; dz = d.vz; } const L = Math.hypot(dx, dy, dz); if (![d.x, d.y, d.z].every(finite) || !(L > 0)) return false;
       const G2 = { x: d.x, y: d.y, z: d.z, dx: dx / L, dy: dy / L, dz: dz / L, s: 0, by: f, hit: {} }; K2.shades.push(G2); emit('shadeGo', G2); return true; }
-    if (key === 'talonc' || key === 'axiomc') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false; K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: key === 'talonc' ? 1 : 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : kitId(f, 'c') }); return true; }
+    if (key === 'talonc' || key === 'axiomc') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false; if (key === 'talonc') emit('bowShot', f, 'c'); K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, g: key === 'talonc' && finite(d.g) ? cl(d.g, 2, 20) : 0, rb: key === 'talonc' ? .7 : .45, bounce: key === 'talonc' ? (d.b != null ? cl(d.b | 0, 0, 1) : 1) : 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : kitId(f, 'c') }); return true; }
     if (key === 'irisc') { if (![d.x, d.y, d.z].every(finite)) return false; const thrown = [d.vx, d.vy, d.vz].every(finite);
       K2.eyes = K2.eyes.filter(W => W.by !== f); const W = { id: kitId(f, 'c') + ':' + (K2.eyeN = (K2.eyeN || 0) + 1), x: d.x, y: d.y, z: d.z, vx: thrown ? d.vx : 0, vy: thrown ? d.vy : 0, vz: thrown ? d.vz : 0, t: 0, fly: thrown, mode: thrown ? null : 'hover', ty: d.y, yaw: finite(d.yaw) ? d.yaw : f.yaw, pings: 0, next: .15, fade: 0, by: f, seen: 0 };
       if (thrown) W.yaw = yawTo(0, 0, d.vx, d.vz); K2.eyes.push(W); if (!thrown) emit('eyeLand', W); return true; }   // (a bot sets one hovering where it stands)
@@ -136,10 +136,10 @@
     }
     // the lobbed ones: Gloom, Shock Bolt (one bounce), Slow Field
     for (const B of K2.lobs) {
-      B.t += dt; B.vy -= LOB_G * dt; const sp = Math.hypot(B.vx, B.vy, B.vz) || 1, step = sp * dt, dx = B.vx / sp, dy = B.vy / sp, dz = B.vz / sp, hit = rayGrid(B.x, B.y, B.z, dx, dy, dz, step + .05);
+      B.t += dt; B.vy -= (B.g || LOB_G) * dt; const sp = Math.hypot(B.vx, B.vy, B.vz) || 1, step = sp * dt, dx = B.vx / sp, dy = B.vy / sp, dz = B.vz / sp, hit = rayGrid(B.x, B.y, B.z, dx, dy, dz, step + .05);
       if (hit < step + .05 || B.t > 3) {
         B.x += dx * Math.max(0, hit - .08); B.y += dy * Math.max(0, hit - .08); B.z += dz * Math.max(0, hit - .08);
-        if (B.bounce > 0 && B.t <= 3) { B.bounce--; const n = rayN, dot = B.vx * n[0] + B.vy * n[1] + B.vz * n[2]; B.vx = (B.vx - 2 * dot * n[0]) * .45; B.vy = (B.vy - 2 * dot * n[1]) * .45; B.vz = (B.vz - 2 * dot * n[2]) * .45; emit('lobBounce', B); continue; }
+        if (B.bounce > 0 && B.t <= 3) { B.bounce--; const n = rayN, dot = B.vx * n[0] + B.vy * n[1] + B.vz * n[2]; const rb = B.rb || .45; B.vx = (B.vx - 2 * dot * n[0]) * rb; B.vy = (B.vy - 2 * dot * n[1]) * rb; B.vz = (B.vz - 2 * dot * n[2]) * rb; emit('lobBounce', B); continue; }
         B.done = true; lobLand(B);
       } else { B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; }
     }

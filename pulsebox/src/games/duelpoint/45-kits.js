@@ -20,7 +20,8 @@
     const e = eyeY(f), reach = (max, back = .6) => Math.max(1, Math.min(S.hit ? max : S.dist, max) - back);
     if (key === 'novae') { const sp = alt ? 9 : 16; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.2 : 2.8), vz: d[2] * sp + f.vz * .3 }; }   // Shockwave: a ball thrown along the view (the other click: a short lob)
     if (key === 'wraithe') { const L = Math.hypot(d[0], d[2]) || 1; return { x: f.x, z: f.z, dx: d[0] / L, dz: d[2] / L }; }   // Mirage: it runs the way you look
-    if (key === 'talonq') return { x: f.x + d[0] * .5, y: e + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * 42, vy: d[1] * 42 + 1.5, vz: d[2] * 42 };
+    if (key === 'talonq') { const q = finite(f.drawQ) ? f.drawQ : 1, sp = lp(14, 46, q); return { x: f.x + d[0] * .5, y: e + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp, vy: d[1] * sp + lp(1.5, .5, q), vz: d[2] * sp, g: lp(16, 2.5, q), b: drawB('q', q) }; }   // drawn: faster, flatter and bouncier the longer the pull
+    if (key === 'talonx') return bowPath(f, d);
     if (key === 'talone') { const dd = Math.min(reach(SNARE.reach, .4), SNARE.reach); return { x: f.x - Math.sin(f.yaw) * dd, z: f.z - Math.cos(f.yaw) * dd }; }
     if (key === 'emberq') { const sp = alt ? 8.5 : 15; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + (alt ? 2.2 : 3), vz: d[2] * sp + f.vz * .4 }; }   // the other click: a short underhand lob
     if (key === 'embere') { const dd = Math.min(reach(10), 10); return { x: f.x + d[0] * dd, z: f.z + d[2] * dd, px: Math.cos(f.yaw), pz: -Math.sin(f.yaw) }; }
@@ -41,6 +42,21 @@
       v.daze = Math.max(v.daze, 2); applyDamage(v, ZAP_DMG, Z.by, false, 'shockwave'); if (v === me()) say('SHOCKED', WARN); }
     emit('zapShock', Z);
   }
+  /* Talon's ult bow: the shot goes along the aim through up to BOW_WALLS walls (the outline while drawing shows where), and
+     everyone of the other side within BOW_R of that line is hit for BOW_DMG */
+  const BOW_SHOTS = 3, BOW_WALLS = 4, BOW_R = .9, BOW_DMG = 150, BOW_L = 90;
+  function bowPath(f, d) {
+    const o = [f.x, eyeY(f) - .05, f.z]; let s = 0, walls = 0, inside = false, L = BOW_L;
+    while (s < BOW_L) { s += .25; const x = o[0] + d[0] * s, y = o[1] + d[1] * s, z = o[2] + d[2] * s, solid = y < 0 || solidAt(x, z, y - .05);
+      if (solid && !inside) { walls++; if (walls > BOW_WALLS) { L = s; break; } } inside = solid; }
+    return { x: o[0], y: o[1], z: o[2], dx: d[0], dy: d[1], dz: d[2], L };
+  }
+  function bowBlast(f, d) {
+    const K2 = M.kit, o = [d.x, d.y, d.z], dir = [d.dx, d.dy, d.dz]; K2.bolts.push({ a: o, b: [o[0] + dir[0] * d.L, o[1] + dir[1] * d.L, o[2] + dir[2] * d.L], t: .7, by: f, big: true }); emit('bowBlast', f, o, dir, d.L);
+    for (const v of localFs()) { if (!enemyOf(f, v)) continue;
+      for (const hy of [eyeY(v) - .05, v.y + 1.05, v.y + .5]) { const px = v.x - o[0], py = hy - o[1], pz = v.z - o[2], along = px * dir[0] + py * dir[1] + pz * dir[2]; if (along < 0 || along > d.L) continue;
+        if (Math.hypot(px - dir[0] * along, py - dir[1] * along, pz - dir[2] * along) < BOW_R) { applyDamage(v, BOW_DMG, f, false, 'piercer'); break; } } }
+  }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
     const K2 = M.kit || (M.kit = freshKit());
@@ -48,7 +64,7 @@
     if (key === 'novae') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(Number.isFinite)) return false; const B = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, n: 0, by: f }; K2.balls.push(B); emit('ballThrow', B); return true; }
     if (key === 'wraithq') { f.cloak = 3.4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
-    if (key === 'talonq') { K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, stuck: -1, pulses: 0, by: f }); return true; }
+    if (key === 'talonq') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite)) return false; K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, g: finite(d.g) ? cl(d.g, 1, 20) : 4, b: cl(d.b | 0, 0, 2), stuck: -1, pulses: 0, by: f }); emit('bowShot', f, 'q'); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
     if (key === 'emberq') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f }); return true; }
     if (key === 'embere') { for (const o of [-2.6, 0, 2.6]) { const x = d.x + d.px * o, z = d.z + d.pz * o, s = { x, z, y: hAt(x, z) > 2 ? 0 : hAt(x, z), r: 0, R: 2.1, t: 10, T: 10, heat: 1 }; M.smokes.push(s); emit('smoke', s); } return true; }
@@ -61,7 +77,9 @@
     if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 8; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
     if (key === 'novax') { f.surge = 10; f.od = 10; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
     if (key === 'wraithx') { f.cloak = 8; f.phase = 8; if (f === me()) say('PHASE', OPS.wraith.col); return true; }
-    if (key === 'talonx') { f.volley = { n: 3, t: .35 }; if (f === me()) say('PIERCER', OPS.talon.col); return true; }
+    if (key === 'talonx') { if (![d.x, d.y, d.z, d.dx, d.dy, d.dz, d.L].every(finite)) return false;
+      if (!f.bot && !f.ultBow) f.ultBow = { left: BOW_SHOTS, until: M.time + 12 }; if (f.ultBow) { f.ultBow.left--; if (f.ultBow.left <= 0) f.ultBow = null; else if (!f.net) f.rdy = 'x'; }   // (three shots; the bow stays up for the next)
+      bowBlast(f, d); return true; }
     if (key === 'emberx') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, big: true }); return true; }
     if (key.startsWith('meridian')) return meridianApply(f, key, d);   // (49: Prime Meridian)
     if (key.endsWith('c') || key.startsWith('vanta') || key.startsWith('tessel')) return kitApply2(f, key, d);
@@ -103,6 +121,7 @@
     for (const f of M.fs) { const V = f.veil; if (!V) continue; if (!f.alive) { f.veil = null; continue; } if ((V.t -= dt) > 0) continue; f.veil = null; emit('veilDone', f); }
     for (const f of M.fs) if (f.chan && (f.chan.t -= dt) <= 0) { const c = f.chan; f.chan = null; if (!f.alive) continue; const from = [f.x, f.z];
       if (!f.net) { f.x = c.x; f.z = c.z; f.y = hAt(c.x, c.z); f.vx = f.vz = f.vy = 0; } emit('nightwalk', f, from, [c.x, c.z]); }
+    for (const f of M.fs) if (f.ultBow && (M.time > f.ultBow.until || !f.alive)) { f.ultBow = null; if (f.rdy === 'x') f.rdy = null; f.draw = null; }   // (the ult bow lasts 12 s from its first shot)
     // Piercer: three bolts along the aim, a second apart, straight through walls
     for (const f of M.fs) { const V = f.volley; if (!V) continue; if (!f.alive) { f.volley = null; continue; } if ((V.t -= dt) > 0) continue;
       V.n--; V.t = 1; if (V.n <= 0) f.volley = null;
@@ -153,8 +172,9 @@
     // Recon Dart: flies, sticks, pulses twice
     for (const D of K2.darts) {
       if (D.stuck < 0) {
-        D.vy -= 4 * dt; const sp = Math.hypot(D.vx, D.vy, D.vz), step = sp * dt, dx = D.vx / sp, dy = D.vy / sp, dz = D.vz / sp, hit = rayGrid(D.x, D.y, D.z, dx, dy, dz, step + .05);
-        if (hit < step + .05) { D.x += dx * Math.max(0, hit - .05); D.y += dy * Math.max(0, hit - .05); D.z += dz * Math.max(0, hit - .05); D.stuck = 0; D.n = [rayN[0], rayN[1], rayN[2]]; emit('dartStick', D); }
+        D.vy -= (D.g || 4) * dt; const sp = Math.hypot(D.vx, D.vy, D.vz), step = sp * dt, dx = D.vx / sp, dy = D.vy / sp, dz = D.vz / sp, hit = rayGrid(D.x, D.y, D.z, dx, dy, dz, step + .05);
+        if (hit < step + .05 && D.b > 0) { D.b--; const back = Math.max(0, hit - .06), n = rayN, dot = D.vx * n[0] + D.vy * n[1] + D.vz * n[2]; D.x += dx * back; D.y += dy * back; D.z += dz * back; D.vx = (D.vx - 2 * dot * n[0]) * .75; D.vy = (D.vy - 2 * dot * n[1]) * .75; D.vz = (D.vz - 2 * dot * n[2]) * .75; emit('dartBounce', D); }   // (a drawn dart: off the wall and on)
+        else if (hit < step + .05) { D.x += dx * Math.max(0, hit - .05); D.y += dy * Math.max(0, hit - .05); D.z += dz * Math.max(0, hit - .05); D.stuck = 0; D.n = [rayN[0], rayN[1], rayN[2]]; emit('dartStick', D); }
         else { D.x += D.vx * dt; D.y += D.vy * dt; D.z += D.vz * dt; if (D.y < -5) D.stuck = 99; }
       } else {
         D.stuck += dt;

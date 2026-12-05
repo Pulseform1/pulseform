@@ -123,7 +123,7 @@
         const o = SITES.length > 1 ? SITES[RSITE[P.lane] || 0].c : pick(HOLDS).look, dx = o[0] - f.x, dz = o[1] - f.z, L = Math.hypot(dx, dz) || 1; botCast(f, 'e', { x: f.x, z: f.z, dx: dx / L, dz: dz / L }); }   // Mirage: a copy runs ahead of the push
     } else if (f.op === 'talon') {
       if (f.ab.q && !sees && ((side === 'att' && P.k === 'push' && near < 26 && near > 8) || (side === 'def' && there && M.t < roundT() - 10))) {
-        const tg = side === 'att' ? siteOfPlan(P, f) : holdLook; if (tg) { const dx = tg[0] - f.x, dz = tg[1] - f.z, dy = hAt(tg[0], tg[1]) + 2.4 - ey, L = Math.hypot(dx, dy, dz) || 1; botCast(f, 'q', { x: f.x, y: ey, z: f.z, vx: dx / L * 42, vy: dy / L * 42 + 1.5, vz: dz / L * 42 }); } }
+        const tg = side === 'att' ? siteOfPlan(P, f) : holdLook; if (tg) { const dx = tg[0] - f.x, dz = tg[1] - f.z, dy = hAt(tg[0], tg[1]) + 2.4 - ey, L = Math.hypot(dx, dy, dz) || 1; botCast(f, 'q', { x: f.x, y: ey, z: f.z, vx: dx / L * 42, vy: dy / L * 42 + 1.5, vz: dz / L * 42, g: 4, b: 0 }); } }
       if (f.ab.e && there && ((side === 'def' && P.k === 'hold' && holdLook) || (side === 'att' && P.k === 'post' && M.planted))) {
         const tg = side === 'def' ? holdLook : [M.planted.x, M.planted.z], dx = tg[0] - f.x, dz = tg[1] - f.z, L = Math.hypot(dx, dz) || 1, dd = Math.min(4, L * .5); botCast(f, 'e', { x: f.x + dx / L * dd, z: f.z + dz / L * dd }); }
     } else if (f.op === 'ember') {
@@ -171,7 +171,7 @@
     else if (op === 'iris' && chance && (push && near < 30 || retake || (side === 'def' && fresh && !sees))) botCast(f, 'x', {});
     else if (op === 'bastion' && engaged && f.hp < 50) botCast(f, 'x', {});
     else if ((op === 'nova' || op === 'wraith') && !sees && chance && (push && near < 26 || retake)) botCast(f, 'x', {});
-    else if (op === 'talon' && fresh && !sees && dE < 40 && Math.abs(angDiff(yawTo(f.x, f.z, B.last.x, B.last.z), f.yaw)) < .1) botCast(f, 'x', {});
+    else if (op === 'talon' && fresh && !sees && dE < 40 && Math.abs(angDiff(yawTo(f.x, f.z, B.last.x, B.last.z), f.yaw)) < .1) botCast(f, 'x', bowPath(f, viewDir(f.yaw, f.pitch)));   // (a bot looses the ult bow once)
     else if (op === 'ember' && fresh && !sees && dE > 6 && dE < 24 && chance) { const tx = B.last.x, tz = B.last.z, dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), T = cl(d / 14, .5, 1.2), y0 = eyeY(f) - .1, ty = hAt(tx, tz) + .1; botCast(f, 'x', { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + 7 * T * T) / T, vz: dz / T }); }
     else if (op === 'vanta' && sees && e && e.alive && !e.duel && dE < 30 && R() < dt * 2) botCast(f, 'x', { t: e.key, px: e.x, py: e.y, pz: e.z });
     else if (op === 'tessel') tesselUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt);   // (47)
