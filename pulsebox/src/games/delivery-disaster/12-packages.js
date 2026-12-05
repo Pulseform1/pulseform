@@ -246,7 +246,7 @@ function payFor(job, p, elapsed) {
   const myst = job.type === 'mystery' ? (job.mystMul || (job.mystMul = pick([.6, 1, 1.4, 2, 2.6]))) : 1;
   const modeM = (MODES[G.mode] && MODES[G.mode].payMult) || 1;
   const nightF = 1 + .2 * smooth(.3, .7, U.night.value), tossF = p.thrown && p.state === 'loose' ? 1.25 : 1;
-  const total = Math.round(job.base * condF * speedF * heatF * myst * nightF * tossF * extraPay(job) * (1 + up('logo') * .1) * modeM * (1 + (chOk ? ch.bonus : 0)));
+  const total = Math.round(job.base * condF * speedF * heatF * myst * nightF * tossF * extraPay(job) * karmaPay() * (1 + up('logo') * .1) * modeM * (1 + (chOk ? ch.bonus : 0)));
   const stars = 1 + (p.cond >= 85 ? 1 : 0) + (speedF >= 1 ? 1 : 0);
   return { total, condF, speedF, heatF, chOk, ch, myst, stars, modeM, nightF, tossF };
 }

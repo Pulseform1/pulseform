@@ -102,8 +102,8 @@ function updateHazards(dt) {
 }
 function clearHazards() { for (const h of CHAOS.haz) h.life = 0; updateHazards(0); }
 function showBanner(def, sub) {
-  const b = $('#banner'); $('#bnIcon').textContent = def.icon; $('#bnName').textContent = def.name; $('#bnSub').textContent = sub;
-  b.hidden = false; b.classList.remove('out');
+  const b = $('#banner'); $('#bnIcon').textContent = def.icon; $('#bnName').textContent = def.name; $('#bnSub').textContent = sub; b.querySelector('.bn-kick').textContent = 'CHAOS EVENT!';
+  b.hidden = false; b.classList.remove('out'); b.classList.remove('detour');
   clearTimeout(showBanner.t1); clearTimeout(showBanner.t2);
   showBanner.t1 = setTimeout(() => b.classList.add('out'), 2800);
   showBanner.t2 = setTimeout(() => { b.hidden = true; }, 3250);

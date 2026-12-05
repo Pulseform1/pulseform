@@ -261,7 +261,7 @@ body.touch #hSpeed { right: auto; left: 50%; transform: translateX(-50%) scale(.
 .bm-legend { color: #fff; font-size: 14px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
 /* chaos banner */
-#banner { position: fixed; top: 22%; left: 0; right: 0; z-index: 25; display: flex; justify-content: center; pointer-events: none; }
+#banner { position: fixed; top: max(22%, 100px); left: 0; right: 0; z-index: 25; display: flex; justify-content: center; pointer-events: none; }
 .bn-in { display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; padding: 16px 28px 16px 18px; border-radius: 28px; box-shadow: 0 8px 0 rgba(29,35,71,.35), 0 20px 40px rgba(0,0,0,.25); border: 5px solid #fff; animation: bannerIn .6s cubic-bezier(.2, 1.6, .4, 1), bannerWob 1.2s .6s infinite ease-in-out; max-width: 92vw; }
 #banner.out .bn-in { animation: bannerOut .4s forwards ease-in; }
 @keyframes bannerIn { from { transform: scale(.2) rotate(-14deg); opacity: 0; } }
@@ -426,3 +426,16 @@ body.touch #hWeap small { display: none; }
 .howrow span { background: rgba(255,138,31,.12); border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 1.25; }
 .howrow b { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); color: #fff; align-items: center; justify-content: center; margin-right: 6px; font-size: 12px; }
 @media (max-width: 700px) { #hGuide { font-size: 12px; padding: 4px 10px 4px 6px; } #hGuide .gdots i { width: 16px; height: 16px; font-size: 10px; } #hGuide .gtip { font-size: 11px; } .howrow { grid-template-columns: repeat(2, 1fr); } .howrow span { font-size: 12px; padding: 6px 8px; } }
+
+/* conscience meter and detour banners */
+.pill.kar { padding: 3px 10px 3px 6px; gap: 6px; font-size: 18px; align-self: flex-start; }
+.pill.kar i { position: relative; display: block; width: 74px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #e0464e, #d9dbe4 50%, #4cc95a); }
+.pill.kar i b { position: absolute; top: -3px; width: 6px; height: 14px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px #fff; transition: left .5s; }
+.pill.kar.saint { box-shadow: 0 0 0 3px #4cc95a, 0 3px 0 rgba(29,35,71,.2); } .pill.kar.menace { box-shadow: 0 0 0 3px #e0464e, 0 3px 0 rgba(29,35,71,.2); }
+#banner.detour { top: max(17%, 100px); }
+#banner.detour .bn-in { background: linear-gradient(135deg, #2b2d42, #7b5cff); padding: 9px 20px 9px 11px; gap: 11px; border-width: 4px; border-radius: 22px; animation: bannerIn .5s cubic-bezier(.2, 1.6, .4, 1); }
+#banner.detour .bn-icon { animation: none; font-size: 38px; width: 54px; height: 54px; }
+#banner.detour .bn-kick { font-size: 12px; letter-spacing: 2px; }
+#banner.detour .bn-name { font-size: clamp(17px, 3.2vw, 26px); }
+#banner.detour .bn-sub { max-width: min(76vw, 500px); font-size: 14px; margin-top: 2px; }
+@media (max-width: 700px) { .pill.kar i { width: 48px; } .pill.kar { font-size: 14px; } }
