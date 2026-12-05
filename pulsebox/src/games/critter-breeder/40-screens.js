@@ -136,7 +136,7 @@
     // right: your luck, piece by piece, and the hot streak
     box(g, 1010, 86, 256, 290, { edge: '#7affea', fill: '#0c1c20' }); tx(g, 'YOUR LUCK', 1138, 112, HF(12), '#7affea', 'center', 2);
     tx(g, 'x' + fmtOdds(L), 1138, 158, HF(L >= 1000 ? 24 : 34), lc, 'center', 5);
-    luckParts().forEach(([n2, m], i) => { const y = 206 + i * 32, on = m > 1; tx(g, n2, 1030, y, HF(9), on ? '#c8fff4' : '#4a6a6a', 'left', 0, false); tx(g, 'x' + m, 1246, y, HF(11), on ? '#ffffff' : '#4a6a6a', 'right', 0, false);
+    luckParts().forEach(([n2, m], i) => { const y = 200 + i * 29, on = m > 1; tx(g, n2, 1030, y, HF(9), on ? '#c8fff4' : '#4a6a6a', 'left', 0, false); tx(g, 'x' + m, 1246, y, HF(11), on ? '#ffffff' : '#4a6a6a', 'right', 0, false);
       if (n2 === 'LUCKY HOUR' && on) { const s2 = Math.ceil(luckyLeft()); tx(g, Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'), 1190, y, HF(9), '#7affea', 'right', 0, false); } });
     box(g, 1010, 392, 256, 164, { edge: '#ff7a3a', fill: '#1e0c0a' }); const hot2 = Math.min(30, S.pity); tx(g, 'HOT STREAK', 1138, 418, HF(12), '#ffb07a', 'center', 2);
     notch(g, 1028, 438, 220, 30, 4, INK); const fl = g.createLinearGradient(1032, 0, 1244, 0); fl.addColorStop(0, '#ffe23a'); fl.addColorStop(.5, '#ff7a1a'); fl.addColorStop(1, '#e8203a'); g.fillStyle = fl; g.fillRect(1032, 442, 212 * hot2 / 30, 22);
@@ -452,11 +452,12 @@
   function drawMarket(g) {
     room(g, '#0e2a2a', '#061212'); topBar(g, 'MARKET');
     tx(g, 'LUCK BREWS', 640, 120, HF(22), '#7affea', 'center', 4); tx(g, 'Luck makes rare parts more likely. It lasts a number of hatches.', 640, 160, BF(24), '#c8fff4', 'center', 2, false);
-    POTS.forEach((p, i) => { const x = 90 + i * 380, y = 200, c = ['#5ae07a', '#3ab8ff', '#b05aff'][i]; box(g, x, y, 340, 420, { edge: c, fill: '#0e1c1e' });
-      const bob = Math.sin(t * 2 + i) * 6; ell(g, x + 170, y + 150 + bob, 60, 64, INK); ell(g, x + 170, y + 150 + bob, 54, 58, shade(c, -.2)); ell(g, x + 152, y + 128 + bob, 14, 18, 'rgba(255,255,255,.5)'); g.fillStyle = INK; g.fillRect(x + 150, y + 70 + bob, 40, 34); g.fillStyle = '#c8a070'; g.fillRect(x + 154, y + 72 + bob, 32, 26);
-      tx(g, 'x' + p.m, x + 170, y + 156 + bob, HF(26), '#ffffff', 'center', 4);
-      tx(g, p.n, x + 170, y + 256, HF(16), c, 'center', 3); tx(g, 'LUCK x' + p.m + ' for ' + p.hatches + ' hatches', x + 170, y + 292, BF(22), '#ffffff', 'center', 0, false);
-      button(g, x + 40, y + 330, 260, 66, '', c, () => buyPot(p)); ico(g, p.coins ? 'coin' : 'shard', x + 110, y + 364, 2.4); tx(g, String(p.coins || p.shards), x + 200, y + 366, HF(18), '#ffffff', 'center', 3); });
+    POTS.forEach((p, i) => { const x = 40 + i * 244, y = 200, W = 220, cx = x + W / 2, c = ['#5ae07a', '#3ab8ff', '#b05aff', '#ff5aa8', '#ffb43a'][i]; box(g, x, y, W, 420, { edge: c, fill: '#0e1c1e' });
+      const bob = Math.sin(t * 2 + i) * 6, sz = i >= 3 ? 1.12 : 1; ell(g, cx, y + 150 + bob, 60 * sz, 64 * sz, INK); ell(g, cx, y + 150 + bob, 54 * sz, 58 * sz, shade(c, -.2)); ell(g, cx - 18, y + 128 + bob, 14, 18, 'rgba(255,255,255,.5)'); g.fillStyle = INK; g.fillRect(cx - 20, y + 70 + bob, 40, 34); g.fillStyle = '#c8a070'; g.fillRect(cx - 16, y + 72 + bob, 32, 26);
+      if (i >= 3) for (let k = 0; k < 5; k++) { const a2 = t * 1.3 + k * 1.26, r2 = 74 + Math.sin(t * 3 + k) * 6, on = (Math.sin(t * 5 + k * 2) + 1) / 2; g.globalAlpha = on; g.fillStyle = k % 2 ? '#ffffff' : c; g.fillRect(cx + Math.cos(a2) * r2 - 3, y + 150 + bob + Math.sin(a2) * r2 - 3, 6, 6); g.globalAlpha = 1; }
+      tx(g, 'x' + p.m, cx, y + 156 + bob, HF(p.m >= 1000 ? 20 : 24), '#ffffff', 'center', 4);
+      tx(g, p.n, cx, y + 252, HF(13), c, 'center', 3); tx(g, 'LUCK x' + p.m, cx, y + 284, BF(22), '#ffffff', 'center', 0, false); tx(g, 'for ' + p.hatches + ' hatch' + (p.hatches > 1 ? 'es' : ''), cx, y + 308, BF(20), '#c8fff4', 'center', 0, false);
+      button(g, x + 24, y + 330, W - 48, 66, '', c, () => buyPot(p)); ico(g, p.coins ? 'coin' : 'shard', x + 70, y + 364, 2.2); tx(g, String(p.coins || p.shards), x + 140, y + 366, HF(16), '#ffffff', 'center', 3); });
   }
 
   /* ---------- the critterdex ---------- */

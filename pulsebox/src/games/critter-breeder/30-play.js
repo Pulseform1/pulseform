@@ -28,7 +28,8 @@
 
   /* ---------- luck ---------- */
   const potM = () => S.pot && S.pot.n > 0 ? S.pot.m : 1;
-  const POTS = [{ k: 'brew', n: 'LUCKY BREW', m: 2, hatches: 10, coins: 300 }, { k: 'mega', n: 'MEGA BREW', m: 5, hatches: 5, shards: 3 }, { k: 'cosmic', n: 'COSMIC BREW', m: 25, hatches: 3, shards: 12 }];
+  const POTS = [{ k: 'brew', n: 'LUCKY BREW', m: 2, hatches: 10, coins: 300 }, { k: 'mega', n: 'MEGA BREW', m: 5, hatches: 5, shards: 3 }, { k: 'cosmic', n: 'COSMIC BREW', m: 25, hatches: 3, shards: 12 },
+    { k: 'galaxy', n: 'GALAXY BREW', m: 100, hatches: 3, shards: 35 }, { k: 'prime', n: 'PRIMAL ELIXIR', m: 1000, hatches: 1, shards: 90 }];
   function buyPot(p) { if (p.coins && S.coins < p.coins) return say('Not enough coins', '#ff8a8a'); if (p.shards && S.shards < p.shards) return say('Not enough shards', '#ff8a8a'); if (p.coins) S.coins -= p.coins; if (p.shards) S.shards -= p.shards; givePot(p.m, p.hatches); K.chime(660); save(); }
   function givePot(m, n) { if (S.pot && S.pot.n > 0 && S.pot.m > m) S.pot.n += Math.ceil(n * m / S.pot.m); else if (S.pot && S.pot.n > 0 && S.pot.m === m) S.pot.n += n; else S.pot = { m, n }; say('LUCK x' + S.pot.m + ' for ' + S.pot.n + ' hatches!', '#7affea'); }
 
@@ -45,8 +46,9 @@
   // the hot streak: every hatch below Epic heats it up; Epic or better cools it; at 30 an Epic is guaranteed
   const streakM = () => S.pity >= 20 ? 3 : S.pity >= 10 ? 2 : S.pity >= 5 ? 1.5 : 1;
   const goldenNext = () => S.pulls % 10 === 9;
+  const towerM = () => Math.max(1, Math.round(1 + (S.best || 0)));
   const luckyLeft = () => Math.max(0, ((S.lucky || 0) - Date.now()) / 1000);
-  function luckParts() { const gold = HS.spin || HS.hatchIn > 0 ? HS.gold : goldenNext(); return [['BET', HS.spin || HS.hatchIn > 0 ? HS.bet : BETS[bet]], ['HOT STREAK', streakM()], ['BREW', potM()], ['GOLDEN SPIN', gold ? 2 : 1], ['LUCKY HOUR', luckyLeft() > 0 ? 2 : 1]]; }
+  function luckParts() { const gold = HS.spin || HS.hatchIn > 0 ? HS.gold : goldenNext(); return [['BET', HS.spin || HS.hatchIn > 0 ? HS.bet : BETS[bet]], ['HOT STREAK', streakM()], ['BREW', potM()], ['GOLDEN SPIN', gold ? 2 : 1], ['LUCKY HOUR', luckyLeft() > 0 ? 2 : 1], ['TOWER BONUS', towerM()]]; }
   const luckNow = () => luckParts().reduce((a, q) => a * q[1], 1);
   function coinShower(n, x = 640, y = 560) { for (let i = 0; i < n; i++) UP.push({ k: 'coin', x: x + (R() - .5) * 200, y, vx: (R() - .5) * 500, vy: -300 - R() * 600, g: 1300, l: 0, m: 1.4 + R() * .8, floor: 604 + R() * 10 }); K.sfx(1320, .05, 'square', .04); K.sfx(1760, .06, 'square', .04, 0, .07); }
   function sparks(x, y, cols, n, sp = 500) { for (let i = 0; i < n; i++) { const a = R() * TAU, v = sp * (.3 + R() * .7); UP.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, g: 700, l: 0, m: .5 + R() * .6, c: pick(cols) }); } }
@@ -103,7 +105,7 @@
     if (big >= 2) { K.chime(784, [0, 4, 7, 12, 16, 19, 24]); K.shake(big >= 3 ? 14 : 9); sparks(640, 300, ['#ffd23f', '#ffffff', '#ff5aa8', '#7affea'], big >= 3 ? 90 : 50, 900); }
     else if (big === 1 || lines.length) { K.chime(523, [0, 4, 7]); sparks(640, 345, ['#ffffff', '#ffd23f'], 16, 400); } else K.sfx(140, .12, 'triangle', .05);
     if (HS.luckyNew) { HS.luckyNew = 0; say('LUCKY HOUR!  LUCK x2 for 2 minutes!', '#7affea'); K.chime(988, [0, 7, 12]); }
-    const tot = mult * bm * streakM() * gm * (luckyLeft() > 0 ? 2 : 1);
+    const tot = mult * bm * streakM() * gm * (luckyLeft() > 0 ? 2 : 1) * towerM();
     HS.hatchIn = big >= 3 ? 2.2 : big >= 2 ? 1.7 : lines.length ? 1 : .55; HS.hatchArgs = [tot, eggs * HS.n, minT, HS.pick];
   }
   // hatch n critters at a luck multiplier; brews and the hot streak join in
@@ -294,7 +296,7 @@
     if (win) {
       const first = !B.daily && f >= S.floor; o.coins = Math.round((60 + f * 15) * (first ? 1 : .5)); o.xp = 25 + f * 6;
       if (B.daily) { o.coins = 400 + S.best * 20; o.shards = 3; S.daily = today(); o.egg = 1; }
-      else if (f % 10 === 0 && first) { o.shards = 2 + f / 10; o.pot = f >= 50 ? [5, 5] : [2, 10]; }
+      else if (f % 10 === 0 && first) { o.shards = 2 + f / 10; o.pot = f >= 100 ? [100, 2] : f >= 80 ? [25, 3] : f >= 50 ? [5, 5] : [2, 10]; }
       S.coins += o.coins; S.shards += o.shards; if (o.pot) givePot(o.pot[0], o.pot[1]);
       if (first) { S.floor = f + 1; S.best = Math.max(S.best, f); report(); }
       K.chime(523, [0, 4, 7, 12, 16]);

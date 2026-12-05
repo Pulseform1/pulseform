@@ -88,6 +88,7 @@ const GAME = {
     'Breed two critters on the roulette wheels. Old Oculus the owl rates any critter out of ten stars.',
     'Climb the Critter Tower with a team of three. Battles are automatic: tap a glowing card for a SPECIAL MOVE.',
     'Bosses give shards and luck potions. Beat the daily boss for a guaranteed Epic egg.',
+    'The higher your best tower floor, the luckier the Hatch Machine: TOWER BONUS adds luck for every floor.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
 };
@@ -633,7 +634,8 @@ const GAME = {
 
   /* ---------- luck ---------- */
   const potM = () => S.pot && S.pot.n > 0 ? S.pot.m : 1;
-  const POTS = [{ k: 'brew', n: 'LUCKY BREW', m: 2, hatches: 10, coins: 300 }, { k: 'mega', n: 'MEGA BREW', m: 5, hatches: 5, shards: 3 }, { k: 'cosmic', n: 'COSMIC BREW', m: 25, hatches: 3, shards: 12 }];
+  const POTS = [{ k: 'brew', n: 'LUCKY BREW', m: 2, hatches: 10, coins: 300 }, { k: 'mega', n: 'MEGA BREW', m: 5, hatches: 5, shards: 3 }, { k: 'cosmic', n: 'COSMIC BREW', m: 25, hatches: 3, shards: 12 },
+    { k: 'galaxy', n: 'GALAXY BREW', m: 100, hatches: 3, shards: 35 }, { k: 'prime', n: 'PRIMAL ELIXIR', m: 1000, hatches: 1, shards: 90 }];
   function buyPot(p) { if (p.coins && S.coins < p.coins) return say('Not enough coins', '#ff8a8a'); if (p.shards && S.shards < p.shards) return say('Not enough shards', '#ff8a8a'); if (p.coins) S.coins -= p.coins; if (p.shards) S.shards -= p.shards; givePot(p.m, p.hatches); K.chime(660); save(); }
   function givePot(m, n) { if (S.pot && S.pot.n > 0 && S.pot.m > m) S.pot.n += Math.ceil(n * m / S.pot.m); else if (S.pot && S.pot.n > 0 && S.pot.m === m) S.pot.n += n; else S.pot = { m, n }; say('LUCK x' + S.pot.m + ' for ' + S.pot.n + ' hatches!', '#7affea'); }
 
@@ -650,8 +652,9 @@ const GAME = {
   // the hot streak: every hatch below Epic heats it up; Epic or better cools it; at 30 an Epic is guaranteed
   const streakM = () => S.pity >= 20 ? 3 : S.pity >= 10 ? 2 : S.pity >= 5 ? 1.5 : 1;
   const goldenNext = () => S.pulls % 10 === 9;
+  const towerM = () => Math.max(1, Math.round(1 + (S.best || 0)));
   const luckyLeft = () => Math.max(0, ((S.lucky || 0) - Date.now()) / 1000);
-  function luckParts() { const gold = HS.spin || HS.hatchIn > 0 ? HS.gold : goldenNext(); return [['BET', HS.spin || HS.hatchIn > 0 ? HS.bet : BETS[bet]], ['HOT STREAK', streakM()], ['BREW', potM()], ['GOLDEN SPIN', gold ? 2 : 1], ['LUCKY HOUR', luckyLeft() > 0 ? 2 : 1]]; }
+  function luckParts() { const gold = HS.spin || HS.hatchIn > 0 ? HS.gold : goldenNext(); return [['BET', HS.spin || HS.hatchIn > 0 ? HS.bet : BETS[bet]], ['HOT STREAK', streakM()], ['BREW', potM()], ['GOLDEN SPIN', gold ? 2 : 1], ['LUCKY HOUR', luckyLeft() > 0 ? 2 : 1], ['TOWER BONUS', towerM()]]; }
   const luckNow = () => luckParts().reduce((a, q) => a * q[1], 1);
   function coinShower(n, x = 640, y = 560) { for (let i = 0; i < n; i++) UP.push({ k: 'coin', x: x + (R() - .5) * 200, y, vx: (R() - .5) * 500, vy: -300 - R() * 600, g: 1300, l: 0, m: 1.4 + R() * .8, floor: 604 + R() * 10 }); K.sfx(1320, .05, 'square', .04); K.sfx(1760, .06, 'square', .04, 0, .07); }
   function sparks(x, y, cols, n, sp = 500) { for (let i = 0; i < n; i++) { const a = R() * TAU, v = sp * (.3 + R() * .7); UP.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 200, g: 700, l: 0, m: .5 + R() * .6, c: pick(cols) }); } }
@@ -708,7 +711,7 @@ const GAME = {
     if (big >= 2) { K.chime(784, [0, 4, 7, 12, 16, 19, 24]); K.shake(big >= 3 ? 14 : 9); sparks(640, 300, ['#ffd23f', '#ffffff', '#ff5aa8', '#7affea'], big >= 3 ? 90 : 50, 900); }
     else if (big === 1 || lines.length) { K.chime(523, [0, 4, 7]); sparks(640, 345, ['#ffffff', '#ffd23f'], 16, 400); } else K.sfx(140, .12, 'triangle', .05);
     if (HS.luckyNew) { HS.luckyNew = 0; say('LUCKY HOUR!  LUCK x2 for 2 minutes!', '#7affea'); K.chime(988, [0, 7, 12]); }
-    const tot = mult * bm * streakM() * gm * (luckyLeft() > 0 ? 2 : 1);
+    const tot = mult * bm * streakM() * gm * (luckyLeft() > 0 ? 2 : 1) * towerM();
     HS.hatchIn = big >= 3 ? 2.2 : big >= 2 ? 1.7 : lines.length ? 1 : .55; HS.hatchArgs = [tot, eggs * HS.n, minT, HS.pick];
   }
   // hatch n critters at a luck multiplier; brews and the hot streak join in
@@ -899,7 +902,7 @@ const GAME = {
     if (win) {
       const first = !B.daily && f >= S.floor; o.coins = Math.round((60 + f * 15) * (first ? 1 : .5)); o.xp = 25 + f * 6;
       if (B.daily) { o.coins = 400 + S.best * 20; o.shards = 3; S.daily = today(); o.egg = 1; }
-      else if (f % 10 === 0 && first) { o.shards = 2 + f / 10; o.pot = f >= 50 ? [5, 5] : [2, 10]; }
+      else if (f % 10 === 0 && first) { o.shards = 2 + f / 10; o.pot = f >= 100 ? [100, 2] : f >= 80 ? [25, 3] : f >= 50 ? [5, 5] : [2, 10]; }
       S.coins += o.coins; S.shards += o.shards; if (o.pot) givePot(o.pot[0], o.pot[1]);
       if (first) { S.floor = f + 1; S.best = Math.max(S.best, f); report(); }
       K.chime(523, [0, 4, 7, 12, 16]);
@@ -1074,7 +1077,7 @@ const GAME = {
     // right: your luck, piece by piece, and the hot streak
     box(g, 1010, 86, 256, 290, { edge: '#7affea', fill: '#0c1c20' }); tx(g, 'YOUR LUCK', 1138, 112, HF(12), '#7affea', 'center', 2);
     tx(g, 'x' + fmtOdds(L), 1138, 158, HF(L >= 1000 ? 24 : 34), lc, 'center', 5);
-    luckParts().forEach(([n2, m], i) => { const y = 206 + i * 32, on = m > 1; tx(g, n2, 1030, y, HF(9), on ? '#c8fff4' : '#4a6a6a', 'left', 0, false); tx(g, 'x' + m, 1246, y, HF(11), on ? '#ffffff' : '#4a6a6a', 'right', 0, false);
+    luckParts().forEach(([n2, m], i) => { const y = 200 + i * 29, on = m > 1; tx(g, n2, 1030, y, HF(9), on ? '#c8fff4' : '#4a6a6a', 'left', 0, false); tx(g, 'x' + m, 1246, y, HF(11), on ? '#ffffff' : '#4a6a6a', 'right', 0, false);
       if (n2 === 'LUCKY HOUR' && on) { const s2 = Math.ceil(luckyLeft()); tx(g, Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0'), 1190, y, HF(9), '#7affea', 'right', 0, false); } });
     box(g, 1010, 392, 256, 164, { edge: '#ff7a3a', fill: '#1e0c0a' }); const hot2 = Math.min(30, S.pity); tx(g, 'HOT STREAK', 1138, 418, HF(12), '#ffb07a', 'center', 2);
     notch(g, 1028, 438, 220, 30, 4, INK); const fl = g.createLinearGradient(1032, 0, 1244, 0); fl.addColorStop(0, '#ffe23a'); fl.addColorStop(.5, '#ff7a1a'); fl.addColorStop(1, '#e8203a'); g.fillStyle = fl; g.fillRect(1032, 442, 212 * hot2 / 30, 22);
@@ -1390,11 +1393,12 @@ const GAME = {
   function drawMarket(g) {
     room(g, '#0e2a2a', '#061212'); topBar(g, 'MARKET');
     tx(g, 'LUCK BREWS', 640, 120, HF(22), '#7affea', 'center', 4); tx(g, 'Luck makes rare parts more likely. It lasts a number of hatches.', 640, 160, BF(24), '#c8fff4', 'center', 2, false);
-    POTS.forEach((p, i) => { const x = 90 + i * 380, y = 200, c = ['#5ae07a', '#3ab8ff', '#b05aff'][i]; box(g, x, y, 340, 420, { edge: c, fill: '#0e1c1e' });
-      const bob = Math.sin(t * 2 + i) * 6; ell(g, x + 170, y + 150 + bob, 60, 64, INK); ell(g, x + 170, y + 150 + bob, 54, 58, shade(c, -.2)); ell(g, x + 152, y + 128 + bob, 14, 18, 'rgba(255,255,255,.5)'); g.fillStyle = INK; g.fillRect(x + 150, y + 70 + bob, 40, 34); g.fillStyle = '#c8a070'; g.fillRect(x + 154, y + 72 + bob, 32, 26);
-      tx(g, 'x' + p.m, x + 170, y + 156 + bob, HF(26), '#ffffff', 'center', 4);
-      tx(g, p.n, x + 170, y + 256, HF(16), c, 'center', 3); tx(g, 'LUCK x' + p.m + ' for ' + p.hatches + ' hatches', x + 170, y + 292, BF(22), '#ffffff', 'center', 0, false);
-      button(g, x + 40, y + 330, 260, 66, '', c, () => buyPot(p)); ico(g, p.coins ? 'coin' : 'shard', x + 110, y + 364, 2.4); tx(g, String(p.coins || p.shards), x + 200, y + 366, HF(18), '#ffffff', 'center', 3); });
+    POTS.forEach((p, i) => { const x = 40 + i * 244, y = 200, W = 220, cx = x + W / 2, c = ['#5ae07a', '#3ab8ff', '#b05aff', '#ff5aa8', '#ffb43a'][i]; box(g, x, y, W, 420, { edge: c, fill: '#0e1c1e' });
+      const bob = Math.sin(t * 2 + i) * 6, sz = i >= 3 ? 1.12 : 1; ell(g, cx, y + 150 + bob, 60 * sz, 64 * sz, INK); ell(g, cx, y + 150 + bob, 54 * sz, 58 * sz, shade(c, -.2)); ell(g, cx - 18, y + 128 + bob, 14, 18, 'rgba(255,255,255,.5)'); g.fillStyle = INK; g.fillRect(cx - 20, y + 70 + bob, 40, 34); g.fillStyle = '#c8a070'; g.fillRect(cx - 16, y + 72 + bob, 32, 26);
+      if (i >= 3) for (let k = 0; k < 5; k++) { const a2 = t * 1.3 + k * 1.26, r2 = 74 + Math.sin(t * 3 + k) * 6, on = (Math.sin(t * 5 + k * 2) + 1) / 2; g.globalAlpha = on; g.fillStyle = k % 2 ? '#ffffff' : c; g.fillRect(cx + Math.cos(a2) * r2 - 3, y + 150 + bob + Math.sin(a2) * r2 - 3, 6, 6); g.globalAlpha = 1; }
+      tx(g, 'x' + p.m, cx, y + 156 + bob, HF(p.m >= 1000 ? 20 : 24), '#ffffff', 'center', 4);
+      tx(g, p.n, cx, y + 252, HF(13), c, 'center', 3); tx(g, 'LUCK x' + p.m, cx, y + 284, BF(22), '#ffffff', 'center', 0, false); tx(g, 'for ' + p.hatches + ' hatch' + (p.hatches > 1 ? 'es' : ''), cx, y + 308, BF(20), '#c8fff4', 'center', 0, false);
+      button(g, x + 24, y + 330, W - 48, 66, '', c, () => buyPot(p)); ico(g, p.coins ? 'coin' : 'shard', x + 70, y + 364, 2.2); tx(g, String(p.coins || p.shards), x + 140, y + 366, HF(16), '#ffffff', 'center', 3); });
   }
 
   /* ---------- the critterdex ---------- */

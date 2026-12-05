@@ -20,6 +20,7 @@ const GAME = {
     'Breed two critters on the roulette wheels. Old Oculus the owl rates any critter out of ten stars.',
     'Climb the Critter Tower with a team of three. Battles are automatic: tap a glowing card for a SPECIAL MOVE.',
     'Bosses give shards and luck potions. Beat the daily boss for a guaranteed Epic egg.',
+    'The higher your best tower floor, the luckier the Hatch Machine: TOWER BONUS adds luck for every floor.',
   ],
   skins: [{ name: 'Classic', price: 0 }],
 };
