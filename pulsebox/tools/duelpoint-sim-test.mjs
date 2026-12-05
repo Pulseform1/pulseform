@@ -956,9 +956,9 @@ function ultChecks() {
   [M, P, F] = setup('ember'); Object.assign(F, { x: P.x + 9, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 9, P.z] } }); P.yaw = T.yawTo(P.x, P.z, F.x, F.z); P.pitch = -.12; T.ability(P, 'x'); run(3);
   ok(F.hp < 100 || !F.alive, 'Ember Inferno: a great blaze where it lands', `rival ${Math.round(F.hp)} hp`);
   { const fires = M.kit.fires.length; ok(fires >= 7, 'then magma erupts and throws six small fires round it', fires + ' fires'); const F0 = M.kit.fires[0]; Object.assign(P, { x: F0.x, z: F0.z, y: F0.y, hp: 40 }); run(1); ok(P.hp > 45, 'Ember standing in his own fire heals', 'hp ' + Math.round(P.hp)); }
-  [M, P, F] = setup('axiom'); Object.assign(F, { x: P.x + 9, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 9, P.z] } }); T.ability(P, 'x'); run(3);
-  ok(F.lock > 0 && F.snare > 0, 'Axiom Lockdown: rivals in range are held', `lock ${F.lock.toFixed(1)}`);
-  const sh0 = F.stat.shots; F.fireT = 0; F.bot = null; F.local = false; T.setInput(f => f === F ? { ...idle(), fire: true } : idle()); run(.5); ok(F.stat.shots === sh0, 'held, a rival cannot fire', F.stat.shots - sh0); T.setInput(() => I);
+  [M, P, F] = setup('axiom'); Object.assign(F, { x: P.x + 15, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 15, P.z] } }); F.guns[1] = 'vesper'; F.slot = 1; T.giveAmmo(F, 'vesper'); F.ab = { c: 1, q: 1, e: 1 }; T.ability(P, 'x'); run(5); const early = !(F.hack > 0) && M.kit.locks.length === 1; run(5.2);
+  ok(early && F.hack > 0 && F.slot !== 1 && !M.kit.locks.length, 'Axiom Lockdown: a 10 s count, then rivals within 20 m are hacked (main gun put away) and the device is gone', `hack ${(F.hack || 0).toFixed(1)}, slot ${F.slot}`); ok(!T.ability(F, 'q'), 'hacked, a rival cannot use abilities');
+  F.bot = null; F.local = false; T.setInput(f => f === F ? { ...idle(), fire: true } : idle()); T.switchTo && T.switchTo(F, 1); run(.3); ok(F.slot !== 1, 'nor take the main gun out', 'slot ' + F.slot); T.setInput(() => I); run(7); ok(!(F.hack > 0), 'after 7 s it wears off');
 }
 
 function hitboxChecks() {

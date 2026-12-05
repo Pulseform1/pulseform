@@ -198,6 +198,7 @@
   function fire(f, alt) {
     const G = gun(f), A = f.ammo[G.k];
     if (!f.alive || f.fireT > 0 || f.reloadT > 0 || f.burst || (M.phase === 'buy' && M.mode !== 'range') || f.plant > 0 || f.defuse > 0) return false;
+    if (f.hack > 0 && f.slot === 1) { f.fireT = .2; emit('dry', f); return false; }   // hacked: the main gun will not fire
     if (G.melee) return melee(f, alt === 'heavy');
     if (!A || A.mag <= 0) { if (A && A.res > 0) reload(f); else { f.fireT = .25; emit('dry', f); } return false; }
     if (G.burst && !alt) { f.burst = { n: Math.min(A.mag, G.burst), gap: G.bgap, t: 0, err: G.berr || 0 }; f.fireT = 60 / G.rpm; stepBurst(f, 0); return true; }   // burst guns: every pull is a burst
@@ -265,7 +266,8 @@
     if (f.fireT < -.05 && !f.burst && f.spray > 0) { const from = f.sprayFrom || (f.sprayFrom = f.spray);
       f.spray = Math.max(0, f.spray - dt * (f.surge > 0 ? 2 : 1) * Math.max(from, G.acc.free + 1 + (G.acc.inc ? G.acc.max / G.acc.inc : 4)) / G.acc.recov); if (!f.spray) f.sprayFrom = 0; }
   }
-  function switchTo(f, slot) { unready(f); if (!f.guns[slot] || f.slot === slot || !f.alive) return; f.slot = slot; f.reloadT = 0; f.autoReload = 0; f.scoped = 0; f.burst = null; f.spray = 0; f.fireT = Math.max(f.fireT, GUNS[f.guns[slot]].equip * .7); emit('swap', f); }
+  // (hacked by Lockdown: the main gun stays put away)
+  function switchTo(f, slot) { unready(f); if (!f.guns[slot] || f.slot === slot || !f.alive) return; if (slot === 1 && f.hack > 0) { emit('abNo', f, 'x'); return; } f.slot = slot; f.reloadT = 0; f.autoReload = 0; f.scoped = 0; f.burst = null; f.spray = 0; f.fireT = Math.max(f.fireT, GUNS[f.guns[slot]].equip * .7); emit('swap', f); }
   const cycleWeapon = (f, dir = 1) => { const order = [1, 2, 3].filter(s => f.guns[s]); switchTo(f, order[(order.indexOf(f.slot) + (dir > 0 ? 1 : order.length - 1)) % order.length]); };
   // the alternate fire: scope a sniper (twice for the Longbow's 5x), aim down sights, the Pip's burst, the knife's stab
   function altAction(f) {
@@ -374,7 +376,7 @@
   // in the buy phase you can set up: move, wall off, place a trap, a turret, a smoke or an eye (no ultimates, nothing that
   // harms, blinds or scouts); what is placed at a spot must be on your side of the barrier
   const BUY_AB = new Set(['vexq', 'vexe', 'irisc', 'bastionq', 'bastione', 'bastionc', 'novac', 'novaq', 'wraithc', 'wraithq', 'talone', 'embere', 'axiomq', 'axiome', 'axiomc', 'vantac', 'vantae', 'tessele', 'tesselq']);
-  const abBlocked = (f, k) => !f.alive || !M || (M.phase !== 'live' && !(k && M.phase === 'buy' && M.mode !== 'range' && M.mode !== 'demo' && !loadingNow() && BUY_AB.has(f.op + k))) || f.plant > 0 || f.defuse > 0 || f.lock > 0 || !!f.chan || !!f.blink || f.blinkLock > 0 || !!f.veil;
+  const abBlocked = (f, k) => !f.alive || !M || (M.phase !== 'live' && !(k && M.phase === 'buy' && M.mode !== 'range' && M.mode !== 'demo' && !loadingNow() && BUY_AB.has(f.op + k))) || f.plant > 0 || f.defuse > 0 || f.lock > 0 || !!f.chan || !!f.blink || f.blinkLock > 0 || !!f.veil || f.hack > 0 || f.null > 0;   // (hacked by Lockdown, or nullified by Vanta: no abilities)
   // where it goes, worked out on the user's device (the same sum the preview shows)
   function abData(f, k, alt) {
     const d = viewDir(f.yaw, f.pitch), key = f.op + k, S = castShot(f, d); let data = {};

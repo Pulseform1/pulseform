@@ -61,6 +61,9 @@
      little each quarter second he stands in it */
   const FWALL = { len: 9.4, thick: .7, T: 10, dmg: 3 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
   function emberHeal(v) { if (v.op !== 'ember' || !v.alive || v.hp >= 100) return; v.hp = Math.min(100, v.hp + EMBER_HEAL); v.healFx = M.time; }
+  /* Axiom's Lockdown: R is how far the bubble reaches, wind the count, T how long a rival stays hacked */
+  const HACK = { R: 20, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
+  function hackFighter(v) { v.hack = HACK.T; v.hackAt = M.time; v.scoped = 0; v.burst = null; if (v.rdy) unready(v); if (v.slot === 1 && !v.net) switchTo(v, v.guns[2] ? 2 : 3); emit('hacked', v); }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
     const K2 = M.kit || (M.kit = freshKit());
@@ -88,7 +91,7 @@
     if (key === 'emberx') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, big: true }); return true; }
     if (key.startsWith('meridian')) return meridianApply(f, key, d);   // (49: Prime Meridian)
     if (key.endsWith('c') || key.startsWith('vanta') || key.startsWith('tessel')) return kitApply2(f, key, d);
-    if (key === 'axiomx') { K2.locks.push({ x: d.x, z: d.z, y: hAt(d.x, d.z), t: 2.5, T: 2.5, R: 14, by: f }); if (me().team !== f.team && Math.hypot(me().x - d.x, me().z - d.z) < 18) say('LOCKDOWN INCOMING', WARN); return true; }
+    if (key === 'axiomx') { if (![d.x, d.z].every(finite)) return false; K2.locks.push({ x: d.x, z: d.z, y: hAt(d.x, d.z), t: HACK.wind, T: HACK.wind, R: HACK.R, by: f, sec: Math.ceil(HACK.wind) }); if (me().team !== f.team && Math.hypot(me().x - d.x, me().z - d.z) < HACK.R + 6) say('LOCKDOWN INCOMING', WARN); return true; }
     return false;
   }
   // Mirage popped by whoever shot it (or a bot that fell for it): they are blinded and marked; decided where they are run
@@ -117,7 +120,7 @@
   function sentryBoxes(f) { return M.kit ? M.kit.sentries.filter(s => enemyOf(s.by, f)).map(s => ({ s, mn: [s.x - .28, s.y, s.z - .28], mx: [s.x + .28, s.y + .95, s.z + .28] })) : []; }
   function stepKits(dt) {
     const K2 = M.kit || (M.kit = freshKit());
-    for (const f of M.fs) for (const k of ['surge', 'cloak', 'daze', 'snare', 'guard', 'od', 'phase', 'lock', 'blinkLock']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+    for (const f of M.fs) for (const k of ['surge', 'cloak', 'daze', 'snare', 'guard', 'od', 'phase', 'lock', 'blinkLock', 'hack', 'null']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     stepKits2(dt);   // (46: the C abilities and Vanta)
     // Nightwalk: a second gathering the dark, then out of it at the far end
     // Blink: the wind-up, then there; Nightwalk: the veil runs out and Vex is really there
@@ -136,8 +139,10 @@
           const cx = px - d[0] * along, cy = py - d[1] * along, cz = pz - d[2] * along; if (Math.hypot(cx, cy, cz) < .55) { damage(v, 75, f, false, 'piercer'); break; } } } }
     K2.bolts = K2.bolts.filter(B => (B.t -= dt) > 0);
     // Lockdown: a short wind-up, then every rival in range is held
-    for (const L of K2.locks) if ((L.t -= dt) <= 0) {
-      for (const v of localFs()) { if (!enemyOf(L.by, v) || Math.hypot(v.x - L.x, v.z - L.z) > L.R) continue; v.lock = 4; v.snare = Math.max(v.snare, 4); v.reveal = Math.max(v.reveal, 2); v.scoped = 0; v.chan = null; if (v === me()) say('LOCKED DOWN', WARN); }
+    // Lockdown: a 10 s count with a wave out to the edge each second; at nought a great wave, and every rival inside is
+    // hacked for HACK.T s: no main gun, no abilities. The device is gone with it
+    for (const L of K2.locks) { L.t -= dt; const sec = Math.ceil(L.t); if (sec < L.sec && L.t > 0) { L.sec = sec; emit('hackWave', L); } if (L.t > 0) continue;
+      for (const v of localFs()) { if (!enemyOf(L.by, v) || Math.hypot(v.x - L.x, v.z - L.z) > L.R || Math.abs(v.y - L.y) > 8) continue; hackFighter(v); }
       L.done = true; emit('lockPop', L);
     }
     K2.locks = K2.locks.filter(L => !L.done);

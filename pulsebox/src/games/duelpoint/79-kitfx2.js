@@ -93,13 +93,14 @@
   // a burst: kind 'ring' | 'shell' | 'pillar', where, colour, size, how long
   function burst(kind, x, y, z, col, r, T, h) { const K = X && X.kf2; if (!K) return; K.bursts.push({ kind, x, y, z, col, r, T, t: 0, h: h || 3 }); }
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
-  const PV = { talonx: 'bow', vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'lob', wraithc: 'floor',
+  const PV = { axiomq: 'sentry', talonx: 'bow', vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'lob', wraithc: 'floor',
     emberq: 'lob', emberx: 'lob', vexc: 'beam', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
     tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
   const PV_R = { vexq: .9, irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
   function previewFrame(P) {
     const K = X.kf2; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; hidePreviewTessel();
     K.pvBeam.material.depthTest = true; K.pvBeam.renderOrder = 0;   // (only the ult bow's outline shows through the walls)
+    if (K.ghost) K.ghost.visible = K.ghostArc.visible = K.ghostEdge.visible = false;
     X.pvMini = null;   // (the same spot, for the minimap: 92-hud draws it while you aim)
     if (!P || !P.alive || !P.rdy || P.net) return; const key = P.op + P.rdy, kind = PV[key]; if (!kind) return;
     const d = abData(P, P.rdy, false), col = (OPS[P.op] || OPS.vex).col, pulse = .75 + .25 * Math.sin(X.t * 6), R = PV_R[key] || 1;
@@ -123,6 +124,10 @@
       X.pvMini = { x: cx, z: cz, w: ax ? .5 : w, d: ax ? w : .5, col };
       K.pvWall.visible = true; K.pvWall.position.set(cx, hAt(cx, cz) + h / 2, cz); K.pvWall.scale.set(ax ? .12 : w, h, ax ? w : .12); K.pvWall.material.uniforms.col.value.set(col); K.pvWall.material.uniforms.op.value = .45 + .15 * pulse;
       if (kind === 'front') { const L = 14, ex = cx + (d.ax ? d.dir * L : 0), ez = cz + (d.ax ? 0 : d.dir * L); K.pvBeam.visible = true; K.pvBeam.position.set(cx, hAt(cx, cz) + .05, cz); K.pvBeam.lookAt(ex, hAt(cx, cz) + .05, ez); K.pvBeam.scale.set(3, 3, L); K.pvBeam.material.color.set(col); K.pvBeam.material.opacity = .45; } }
+    else if (kind === 'sentry') { if (!K.ghost && X.kf && X.kf.sentries[0]) { const gm = new THREE.MeshBasicMaterial({ color: '#9fd0ff', transparent: true, opacity: .45, depthWrite: false, toneMapped: false }); K.ghost = X.kf.sentries[0].clone(true); K.ghost.traverse(o => { if (o.isMesh) o.material = gm; }); K.ghost.userData.gm = gm;
+        K.ghostArc = flat(new THREE.CircleGeometry(1, 40, -SENTRY.arc, SENTRY.arc * 2), basic('#5aa0ff', { opacity: .16 })); K.ghostEdge = flat(new THREE.RingGeometry(.97, 1, 40, 1, -SENTRY.arc, SENTRY.arc * 2), basic('#9fd0ff', { opacity: .5 })); X.scene.add(K.ghost, K.ghostArc, K.ghostEdge); }
+      if (K.ghost) { const y = hAt(d.x, d.z); K.ghost.visible = K.ghostArc.visible = K.ghostEdge.visible = true; K.ghost.position.set(d.x, y, d.z); K.ghost.rotation.y = d.yaw; K.ghost.userData.gm.opacity = .35 + .15 * pulse;
+        for (const m of [K.ghostArc, K.ghostEdge]) { m.position.set(d.x, y + .04, d.z); m.scale.setScalar(SENTRY.range); m.rotation.z = d.yaw + Math.PI / 2; } } }
     else if (kind === 'bow') { const q = P.draw ? Math.min(1, P.draw.t / DRAW_T.x) : 0, c = X.camera.position, v = viewDir(P.yaw, P.pitch), sx = c.x + v[0] * .8, sy = c.y - .2 + v[1] * .8, sz = c.z + v[2] * .8;   // the ult bow: a red outline along the shot, through up to 4 walls, brighter as it draws
       K.pvBeam.visible = q > 0; K.pvBeam.position.set(sx, sy, sz); K.pvBeam.lookAt(c.x + v[0] * d.L, c.y + v[1] * d.L, c.z + v[2] * d.L); K.pvBeam.scale.set(1.5 + 3 * q, 1.5 + 3 * q, d.L); K.pvBeam.material.color.set('#ff3a2a'); K.pvBeam.material.depthTest = false; K.pvBeam.renderOrder = 5; K.pvBeam.material.opacity = (.25 + .6 * q) * (q >= 1 ? .8 + .2 * Math.sin(X.t * 30) : 1); }
     else if (kind === 'line' || kind === 'house') previewTessel(P, d, kind, col, pulse);
@@ -254,6 +259,10 @@
   // Ember: the Firewall bursts up in a line of flame; Inferno's eruption
   on('fwall', W => { if (!fxOk()) return; for (let i = 0; i < 16; i++) { const o = (i / 15 - .5) * FWALL.len; spark([W.x + W.px * o, W.y + .1, W.z + W.pz * o], [rnd(-.5, .5), rnd(3, 6), rnd(-.5, .5)], i % 2 ? '#ffd07a' : '#ff5a14', .6); } });
   on('magma', G2 => { if (!fxOk()) return; burst('pillar', G2.x, G2.y, G2.z, '#ff5a14', 1.1, .6, 5); burst('shell', G2.x, G2.y + .5, G2.z, '#ffb050', 2.6, .45); burst('ring', G2.x, G2.y + .05, G2.z, '#ff7a2a', 7, .6); for (let i = 0; i < 30; i++) spark([G2.x, G2.y + .3, G2.z], [rnd(-4, 4), rnd(4, 10), rnd(-4, 4)], i % 3 ? '#ff6a1a' : '#ffe2a0', .8); if (X.flashL) { X.flashL.position.set(G2.x, G2.y + 1, G2.z); X.flashL.intensity = 12; } });
+  // Axiom's Lockdown: a wave out to the edge each second, and at nought one great wave
+  on('hackWave', L => { if (!fxOk()) return; burst('ring', L.x, L.y + .08, L.z, '#5aa0ff', L.R, .9); });
+  on('lockPop', L => { if (!fxOk()) return; burst('ring', L.x, L.y + .08, L.z, '#9fd0ff', L.R * 1.05, .55); burst('ring', L.x, L.y + 1.5, L.z, '#5aa0ff', L.R, .7); burst('shell', L.x, L.y + 1, L.z, '#5aa0ff', L.R * .9, .6); burst('pillar', L.x, L.y, L.z, '#9fd0ff', .8, .5, 6); });
+  on('hacked', v => { if (!fxOk()) return; for (let i = 0; i < 14; i++) spark([v.x, v.y + rnd(.4, 1.7), v.z], [rnd(-2, 2), rnd(0, 2), rnd(-2, 2)], i % 2 ? '#ffffff' : '#5aa0ff', .45); });
   on('ballHit', (B, Z) => { if (!fxOk()) return; burst('ring', B.x, B.y, B.z, '#fffbe0', .6, .2); for (let i = 0; i < 10; i++) spark([B.x, B.y, B.z], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? '#fffbe0' : OPS.nova.col, .25); });
   on('zapShock', Z => { if (!fxOk()) return; burst('ring', Z.x, Z.y + .05, Z.z, OPS.nova.col, Z.r * 1.15, .4); burst('shell', Z.x, Z.y + .2, Z.z, '#fffbe0', Z.r * .55, .3); burst('pillar', Z.x, Z.y, Z.z, OPS.nova.col, Z.r * .35, .3, 1.6);
     for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, r = Math.random() * Z.r; spark([Z.x + Math.cos(a) * r, Z.y + .1, Z.z + Math.sin(a) * r], [rnd(-1, 1), rnd(2, 6), rnd(-1, 1)], i % 3 ? OPS.nova.col : '#ffffff', .35); }

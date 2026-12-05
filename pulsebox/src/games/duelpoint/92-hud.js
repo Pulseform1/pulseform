@@ -689,6 +689,7 @@
         if (rdy) tx(g, A.n.toUpperCase(), x + w / 2, -74, 11, op.col, 'center', 900);
         g.restore(); };
       slot(keyLabel('abc'), 'c', 262, 70); slot(keyLabel('abq'), 'q', 338, 70); slot(keyLabel('abe'), 'e', 414, 70); slot(keyLabel('abx'), 'x', 490, 78);
+      glitchFx(g, 258, -66, 316, 70, P);   // (hacked or nullified: the abilities are scrambled)
       if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${P.rdy.toUpperCase()} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
       if (P.smokes > 0) { const x = 578, on = P.smokes > 0; rr(g, x, -58, 86, 58, 8, on ? GLASS : 'rgba(12,16,22,.4)', on ? NADE.col : 'rgba(255,255,255,.12)'); tx(g, 'SMOKE ×' + (P.smokes || 0), x + 43, -38, 14, on ? BONE : '#5a6272'); tx(g, 'G', x + 43, -16, 12, on ? NADE.col : '#5a6272'); }
       g.restore();
@@ -696,8 +697,9 @@
       if (G.melee) tx(g, '—', -150, -28, 34, BONE); else { tx(g, String(A.mag), -150, -28, 42, A.mag ? BONE : WARN, 'right'); tx(g, '/ ' + A.res, -140, -22, 18, DIM, 'left'); }
       tx(g, G.n.toUpperCase(), -14, -38, 15, G.col, 'right'); tx(g, G.cat.toUpperCase(), -14, -18, 11, DIM, 'right');
       [1, 2, 3].forEach((s, i) => { const k = P.guns[s], y = -78 - (2 - i) * 24; if (!k) return; const on = P.slot === s; rr(g, -150, y - 10, 150, 21, 5, on ? 'rgba(239,233,220,.24)' : 'rgba(12,16,22,.7)'); tx(g, String(s), -140, y + 1, 12, on ? GOLD : DIM, 'left'); tx(g, GUNS[k].n.toUpperCase(), -10, y + 1, 12, on ? BONE : '#b9c0cc', 'right'); });
+      if (P.guns[1]) glitchFx(g, -152, -138, 154, 25, P, true);   // (hacked: the main gun's row scrambled)
       if (canBuy()) tx(g, `◈ ${P.credits}`, -14, -170, 20, GOLD, 'right');
-      if (carries(P) && !M.planted) { const y = -78 - 3 * 24; rr(g, -150, y - 10, 150, 21, 5, 'rgba(255,214,102,.2)', GOLD, 1); tx(g, '◆', -140, y + 1, 12, GOLD, 'left'); tx(g, 'CHARGE  ·  H DROPS', -10, y + 1, 11, GOLD, 'right'); }
+      if (carries(P) && !M.planted) { const y = -78 - 3 * 24; rr(g, -150, y - 10, 150, 21, 5, 'rgba(255,214,102,.2)', GOLD, 1); tx(g, '◆', -140, y + 1, 12, GOLD, 'left'); tx(g, 'CHARGE  ·  ' + keyLabel('dropc') + ' DROPS', -10, y + 1, 11, GOLD, 'right'); }
       g.restore();
     }
     if (touch && canBuy()) tx(g, `◈ ${P.credits}`, 640, V.y1 - 66 * u, 17 * u, GOLD);
@@ -787,6 +789,11 @@
     if (P.alive && P.leech && !demo) { const L = P.leech, r = 1 - L.p / SNARE.pull, bw = 260 * u, y0 = V.y1 - (touch ? 230 : 150) * u;
       tx(g, touch ? 'HOLD USE TO REMOVE' : keyLabel('use') + ' TO REMOVE', 640, y0 - 12 * u, 14 * u, OPS.talon.col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 12 * u, 5 * u, 'rgba(10,12,18,.8)', 'rgba(123,214,90,.7)', 1.5);
       g.fillStyle = OPS.talon.col; g.fillRect(640 - bw / 2 + 2, y0 + 2, (bw - 4) * r, 12 * u - 4); }
+    if (P.alive && P.hackAt != null && M.time - P.hackAt < 1.6 && !demo) { const a = cl((1.6 - (M.time - P.hackAt)) / .3, 0, 1), j = (Math.random() - .5) * 4 * u * a; g.save(); g.globalAlpha = a; tx(g, 'HACKED!', 640 + j, (360 + V.y1) / 2, 17 * u, '#5aa0ff', 'center', 900); g.restore(); }
+    if (P.alive && P.nullAt != null && M.time - P.nullAt < 1.6 && !demo) { const a = cl((1.6 - (M.time - P.nullAt)) / .3, 0, 1), j = (Math.random() - .5) * 4 * u * a; g.save(); g.globalAlpha = a; tx(g, 'NULLIFIED', 640 + j, (360 + V.y1) / 2 + (P.hackAt != null && M.time - P.hackAt < 1.6 ? 22 * u : 0), 15 * u, '#b06bff', 'center', 900); g.restore(); }
+    // Lockdown counting down: a big number at the top for everyone near it (and Axiom's side anywhere)
+    if (M.kit && M.kit.locks.length && !demo) { const L = M.kit.locks[0]; if (L.by.team === P.team || Math.hypot(P.x - L.x, P.z - L.z) < L.R + 15) { const n = Math.max(0, Math.ceil(L.t)), fr = L.t - Math.floor(L.t), pop = 1 + .25 * Math.max(0, fr - .75) * 4;
+        tx(g, 'LOCKDOWN', 640, V.y0 + 92 * u, 12 * u, L.by.team === P.team ? '#5aa0ff' : WARN, 'center', 900); tx(g, String(n), 640, V.y0 + 126 * u, 50 * u * pop, L.by.team === P.team ? '#5aa0ff' : WARN, 'center', 900); } }
     if (P.alive && P.tooFarAt != null && M.time - P.tooFarAt < 1.2 && !demo) { const a = cl((1.2 - (M.time - P.tooFarAt)) / .3, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'TOO FAR', 640, (360 + V.y1) / 2, 15 * u, '#5ab4ff', 'center', 900); g.restore(); }   // Tether: more than 30 m from its box
     if (P.alive && P.reveal > 0 && !demo && !(P.mirageT > M.time)) { const sy = (360 + V.y1) / 2;
       if (P.seenUlt) { const on = Math.floor(performance.now() / 200) % 2 === 0; tx(g, 'YOU ARE SEEN', 640, sy, 24 * u, on ? WARN : '#8a2424', 'center', 900); }
@@ -799,12 +806,22 @@
     if (UI.vmap && !UI.opts && !UI.pause) drawVexMap(g);
     if (UI.opts) drawOpts(g); else if (UI.pause) drawPause(g);
   }
+  /* the scrambled look over what you cannot use: hacked by Lockdown (blue), nullified by Vanta (purple); it settles away as
+     the effect wears off. gunOnly: just the hack (Vanta leaves guns alone) */
+  function glitchFx(g, x, y, w, h, P, gunOnly) {
+    const fade = (v, T) => v > 0 ? Math.min(1, v / .5, (T - v) / .2 + .2) : 0, hk = fade(P.hack || 0, HACK.T), nl = gunOnly ? 0 : fade(P.null || 0, NULL_T);
+    for (const [a, col, lab] of [[hk, '#5aa0ff', 'HACKED'], [nl, '#b06bff', 'NULLIFIED']]) { if (a <= .01) continue; const t = performance.now();
+      g.save(); g.globalAlpha = a; g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = 'rgba(8,6,18,.6)'; g.fillRect(x, y, w, h);
+      for (let i = 0; i < 9; i++) { const yy = y + (Math.sin(t / 70 + i * 12.7) * .5 + .5) * h, hh = 1.5 + (i % 3) * 2.5, sx = Math.sin(t / 45 + i * 3.1) * w * .12; g.globalAlpha = a * (.25 + .5 * (((i * 37 + (t / 55 | 0)) % 7) / 7)); g.fillStyle = i % 4 ? col : '#ffffff'; g.fillRect(x + sx, yy, w, hh); }
+      g.globalAlpha = a; tx(g, lab, x + w / 2 + (Math.random() - .5) * 3, y + h / 2, Math.min(13, h * .34), col, 'center', 900); g.restore(); }
+  }
   function drawTouch(g, u) {
     const V = K.view;
     for (const b of touchButtons()) {
       const held = (b.k === 'fire' && TS.fire != null) || [...TS.held.values()].includes(b.k) || b.on, c = b.col || BONE;
       g.fillStyle = held ? 'rgba(255,138,61,.6)' : 'rgba(12,16,22,.55)'; g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill();
       g.strokeStyle = b.off ? 'rgba(255,255,255,.18)' : b.k === 'fire' ? FOE : c; g.globalAlpha = b.off ? 1 : .8; g.lineWidth = 2.5 * u; g.stroke(); g.globalAlpha = 1;
+      if (b.k.length === 1 && 'cqex'.includes(b.k)) glitchFx(g, b.x - b.r, b.y - b.r * .55, b.r * 2, b.r * 1.1, me());
       tx(g, b.t, b.x, b.y, Math.min((b.k === 'fire' || b.k === 'use' ? 17 : b.t.length > 5 ? 10.5 : 12.5) * u * Math.max(.75, Math.min(1.35, b.r / ((b.k === 'fire' ? 62 : b.k === 'use' ? 58 : 37) * u))), b.r * 2.6 / Math.max(3, b.t.length)), b.off ? '#5a6272' : BONE);
     }
     if (TS.stick) {

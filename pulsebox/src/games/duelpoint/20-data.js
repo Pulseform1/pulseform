@@ -96,7 +96,7 @@
     wraith: { n: 'Phase', d: 'Gone for 8 s: unseen even up close, and silent. Firing brings you back.', pts: 6 },
     talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 2 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
     ember: { n: 'Inferno', d: 'Lob a great fireball: a 5.5 m puddle of fire, then magma erupts from it and throws six small fires round it. Burns rivals; heals you.', pts: 6 },
-    axiom: { n: 'Lockdown', d: 'Plant a device; 2.5 s later every rival within 14 m is held: slowed, and unable to fire or use abilities, for 4 s.', pts: 7 },
+    axiom: { n: 'Lockdown', d: 'Plant a device: a 20 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 7 },
     vanta: { n: 'Duel Field', d: 'Point at a spot: the rival nearest it, within 5 m, is pulled into a dome with you until one of you falls. Nobody else sees in, shoots in or gets in.', pts: 7 },
     meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 7 },
     tessel: { n: 'Glasshouse', d: 'Point at a spot up to 30 m away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 5 },
