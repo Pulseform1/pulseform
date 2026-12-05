@@ -14,7 +14,10 @@
     if (!X.lootDummy && X.lootRing) { X.lootDummy = new THREE.Mesh(X.lootRing.g, X.lootRing.m); X.lootDummy.visible = false; X.scene.add(X.lootDummy); }   // the floor gun's ring, and the charge in your hands, ready before they first appear
     if (!X.vcharge && X.chargeCopy) { X.vcharge = X.chargeCopy(); X.vcharge.scale.setScalar(.42); X.vcharge.visible = false; X.vroot.add(X.vcharge); }
     if (!X.smokes.length) addSmoke(); if (!X.walls.length) addWall(); if (!X.nadeObjs.length) { const o = X.nadeMk(); o.visible = false; X.scene.add(o); X.nadeObjs.push(o); }
+    // every pooled effect is hidden until it is needed: show them all for the compile, so none compiles mid-round
+    const hid = []; for (const sc of [X.scene, X.vscene]) sc.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
     try { X.renderer.compile(X.scene, X.camera); X.renderer.compile(X.vscene, X.camera); } catch (e) { console.warn(e); }
+    for (const o of hid) o.visible = false;
   }
   function warmRound() {
     if (!X || !X.renderer) return; const t0 = performance.now();
