@@ -272,6 +272,12 @@ function driveUpdate(dt) {
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }
   const rpm = clamp(Math.abs(v.speed) / v.def.speed, 0, 1);
   engineSet(v.def, rpm, Math.abs(v.input.thr));
+  // tyres squeal when you stomp the brakes at speed or slide sideways
+  if (!v.def.fly && !v.def.pedal) {
+    const f = v.fwd(tmpV), vF = v.vel.x * f.x + v.vel.z * f.z, vR = Math.abs(v.vel.x * -f.z + v.vel.z * f.x);
+    const sk = v.grounded ? Math.max(v.input.thr < 0 && vF > 6 ? clamp((vF - 6) / 14, 0, 1) : 0, v.input.hb && Math.abs(vF) > 4 ? .6 : 0, clamp((vR - 4) / 8, 0, 1)) : 0;
+    skidSet(sk);
+  } else skidSet(0);
   visitDistrict();
 }
 function callVehicle() {

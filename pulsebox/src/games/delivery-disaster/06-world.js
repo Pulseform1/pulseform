@@ -12,14 +12,13 @@ const SURF_NAME = ['grass', 'road', 'walk', 'sand', 'water', 'wood', 'dirt', 'pa
 
 function terrainH(x, z) {
   let h = 0;
-  const md = Math.hypot((x + 225) * .85, z + 190);
-  h += 13 * smooth(135, 35, md);
+  // the town itself is flat, so buildings, cars and props all sit level on the ground; only the river, the pond, the
+  // beach and the hills outside the town change height
   const rz = Math.abs(z + 50);
   if (x < 268) h -= 3.8 * smooth(15, 9, rz);
   const pd = Math.hypot((x + 14) * .8, z - 110);
   h -= 2.6 * smooth(24, 14, pd);
   if (x > 236) h -= (x - 236) * .045;
-  if (x > -245 && x < -160 && z > 158 && z < 215) h += 3.2 * smooth(16, 4, Math.hypot(x + 200, z - 186)) + 1.6 * smooth(10, 3, Math.hypot(x + 172, z - 200));
   const e = Math.max(-x - 288, z - 292, -z - 288, 0);
   if (e > 0) { const fade = smooth(250, 196, x); h += fade * (e * .32 + (Math.sin(x * .023) * Math.sin(z * .019) * 9 + 6) * smooth(0, 60, e)); }
   return Math.max(h, -7);

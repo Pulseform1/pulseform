@@ -322,19 +322,19 @@ function constructionSite() {
     else { addDeck('z', x, 3, z - len, z, y + .05, y + hgt, 1, 'dirt'); put('plain', rb(6, .6, len + .5, .2), mtx(x, y + hgt / 2 - .1, z - len / 2, 0, 1, 1, 1, -Math.atan2(hgt, len)), 0xb07a46); }
   }
   // site office, cones, barriers, pipes, porta-loo, cement mixer
-  const of = frame(-75, 160, -Math.PI / 2, terrainH(-75, 160));
+  const of = frame(-76, 166, -Math.PI / 2, terrainH(-76, 166));
   put('plain', rb(10, 3, 4, .4), of.m(0, 1.7, 0), 0xf0f0f0); put('plain', rb(10.2, .3, 4.2, .1), of.m(0, 3.3, 0), 0x3aa0ff); put('plain', rb(1.2, 2.2, .2), of.m(2, 1.3, 2), 0x3aa0ff);
   of.box(-5, 5, -2, 2, -1, 3.4); addDest(of, 2, 3.8, 'Site Office', 'door');
-  for (let k = 0; k < 24; k++) { const x = rand(-235, -70), z = rand(155, 215), y = terrainH(x, z); if (Math.abs(x - ox) < 16 && Math.abs(z - oz) < 13) continue; put('detail', coneGeo(10), mtx(x, y + .4, z, 0, .3, .8, .3), 0xff8a1f); }
+  for (let k = 0; k < 24; k++) { const x = rand(-235, -70), z = rand(160, 215), y = terrainH(x, z); if ((Math.abs(x - ox) < 16 && Math.abs(z - oz) < 13) || onRoadX(x, z, 4) !== null || onRoadZ(x, z, 4) !== null) continue; put('detail', coneGeo(10), mtx(x, y + .4, z, 0, .3, .8, .3), 0xff8a1f); }
   for (let k = 0; k < 5; k++) { put('plain', cylGeo(12), mtx(-225 + k * 1.3, terrainH(-225, 200) + .6 + (k > 2 ? 1.1 : 0), 200, 0, .6, 6, .6, 0, Math.PI / 2), 0x8a8f9a); }
   addBox(-229, -217, 197, 203, -1, 2.2, 'low');
   put('plain', rb(1.4, 2.4, 1.4, .3), mtx(-95, terrainH(-95, 160) + 1.2, 160), 0x22c3b4); addBox(-95.7, -94.3, 159.3, 160.7, -1, 2.4, 'b');
-  const mx = -150, mz = 165, my = terrainH(mx, mz);
+  const mx = -192, mz = 172, my = terrainH(mx, mz);
   put('plain', rb(3, 1.6, 7, .4), mtx(mx, my + 1.2, mz), 0xffd23f); put('plain', rb(2.8, 2.2, 2.4, .5), mtx(mx, my + 1.8, mz - 3.6), 0xffd23f);
   for (const [dx, dz] of [[-1.5, -2.5], [1.5, -2.5], [-1.5, 2.5], [1.5, 2.5]]) put('plain', cylGeo(12), mtx(mx + dx, my + .6, mz + dz, 0, .6, .5, .6, 0, Math.PI / 2), 0x1d2347);
   addBox(mx - 1.6, mx + 1.6, mz - 5, mz + 3.6, my - 1, my + 3, 'b');
   W.anim.push({ t: 'mixer', x: mx, y: my + 2.4, z: mz + 1.4 });
-  for (const [x0, x1, z0, z1] of [[-236, -170, 152.5, 153], [-130, -70, 152.5, 153]]) { put('detail', BX, mtx((x0 + x1) / 2, .9 + terrainH((x0 + x1) / 2, z0), (z0 + z1) / 2, 0, x1 - x0, 1.8, .1), 0xa8b0bc); addBox(x0, x1, z0, z1, -1, 1.9, 'low'); }
+  for (const [x0, x1, z0, z1] of [[-231, -170, 159.4, 159.9], [-130, -69, 159.4, 159.9]]) { put('detail', BX, mtx((x0 + x1) / 2, .9 + terrainH((x0 + x1) / 2, z0), (z0 + z1) / 2, 0, x1 - x0, 1.8, .1), 0xa8b0bc); addBox(x0, x1, z0, z1, -1, 1.9, 'low'); }
 }
 
 // ---------- park and playground ----------

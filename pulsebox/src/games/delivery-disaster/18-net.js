@@ -4,7 +4,7 @@
 const NET = {
   ws: null, active: false, avail: null, status: '', id: null, code: '', room: null, host: false, offset: 0, remotes: new Map(), jobs: new Map(),
   sendT: 0, refillT: 0, pending: new Map(), lastErr: '', connecting: false,
-  url() { const q = QS.get('mpserver'); if (q) return q; if (!/^https?:$/.test(location.protocol)) return null; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/delivery/ws'; },
+  url() { const q = QS.get('mpserver'); if (q) return q; if (!/^https?:$/.test(location.protocol)) return null; if (location.protocol === 'https:' && !/(^|\.)pulseform\.org$/.test(location.hostname) && /\.workers\.dev$/.test(location.hostname)) return 'wss://box.pulseform.org/api/delivery/ws'; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/delivery/ws'; },
   serverNow() { return Date.now() + this.offset; },
   remoteList() { return this._list || (this._list = []); },
   async probe(rerender) {

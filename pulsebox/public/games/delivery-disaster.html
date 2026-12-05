@@ -815,6 +815,16 @@ function audioInit() {
   const len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   AU.noise = buf; AU.on = true;
+  // a generated outdoor reverb with a few slap-back echoes off the buildings, for shots, explosions and crashes
+  const sr = ctx.sampleRate, ir = ctx.createBuffer(2, Math.floor(sr * 2.2), sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d2 = ir.getChannelData(ch);
+    for (let i = 0; i < d2.length; i++) { const tt = i / sr; d2[i] = (Math.random() * 2 - 1) * Math.pow(1 - tt / 2.2, 4) * .5 * Math.min(1, tt / .01); }
+    for (const [at, a] of [[.09 + ch * .02, .7], [.21 + ch * .03, .45], [.38, .25]]) { const i0 = Math.floor(at * sr); for (let i = 0; i < 600; i++) d2[i0 + i] += (Math.random() * 2 - 1) * a * (1 - i / 600); }
+  }
+  AU.verb = ctx.createConvolver(); AU.verb.buffer = ir; AU.verbIn = ctx.createGain(); AU.verbIn.gain.value = .5;
+  AU.verbIn.connect(AU.verb); AU.verb.connect(AU.fx);
+  AU.shape = shaperCurve(2.5); AU.shapeHard = shaperCurve(6);
   audioVolumes();
   if (AU.musicOn) AU.nextT = ctx.currentTime + .1;
 }
@@ -834,26 +844,53 @@ function noiseHit(dur, vol, ftype, f0, f1, dest, t, q = 1) {
   s.buffer = AU.noise; s.loop = true; f.type = ftype; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
   env(g, t, .004, vol, dur); s.connect(f); f.connect(g); g.connect(dest || AU.fx); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
 }
+function shaperCurve(k) { const n = 1024, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); } return cv; }
+// a per-sound output: dry to the effects bus, some of it into the reverb, and muffled with distance like real sound
+function outBus(wet, dist, life = 3) {
+  const c = AU.ctx, g = c.createGain(), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = clamp(20000 - dist * 260, 1400, 20000); lp.Q.value = .5;
+  g.connect(lp); lp.connect(AU.fx);
+  let snd = null; if (wet && AU.verbIn) { snd = c.createGain(); snd.gain.value = wet * clamp(.6 + dist / 60, .6, 1.6); lp.connect(snd); snd.connect(AU.verbIn); }
+  setTimeout(() => { try { g.disconnect(); lp.disconnect(); if (snd) snd.disconnect(); } catch (e) {} }, life * 1000);
+  return g;
+}
+// a held voice with a flat body (horns, sirens, alarms): oscillators through a drive and a brassy filter
+function heldVoice(freqs, type, dur, vol, out, t, fc = 1600, q = .8, drive = true) {
+  const c = AU.ctx, g = c.createGain(), f = c.createBiquadFilter(), hp = c.createBiquadFilter(), ws = c.createWaveShaper(), os = [];
+  f.type = 'bandpass'; f.frequency.value = fc; f.Q.value = q; hp.type = 'highpass'; hp.frequency.value = 250;
+  ws.curve = drive ? AU.shape : shaperCurve(1); ws.oversample = '2x';
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .015); g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + .05);
+  for (const fr of freqs) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(fr, t); o.f0 = fr; o.connect(ws); o.start(t); o.stop(t + dur + .1); os.push(o); }
+  ws.connect(f); f.connect(hp); hp.connect(g); g.connect(out);
+  return os;
+}
 // positional-ish: quieter with distance from the listener
 function sfx(name, o = {}) {
   if (!AU.on || !AU.ctx || AU.ctx.state !== 'running') return;
   const c = AU.ctx, t = c.currentTime;
   let v = o.v === undefined ? 1 : o.v;
-  if (o.pos && G.camera) { const d = G.camera.position.distanceTo(o.pos); v *= clamp(1.4 - d / 45, 0, 1); if (v < .03) return; }
+  let dist = 0;
+  const loud = { shot: 1, boom: 1, siren: 1, alarm: 1 }[name], far = name === 'boom' ? 140 : loud ? 90 : 45;
+  if (o.pos && G.camera) { dist = G.camera.position.distanceTo(o.pos); v *= clamp(1.4 - dist / far, 0, 1); if (v < .03) return; }
   const minGap = { step: .06, impact: .05, bonk: .08, squeak: .05, coin: .03, honk: .25, glass: .1, siren: .8, punch: .1 }[name] || 0;
   if (minGap) { if (t - (AU.last[name] || 0) < minGap) return; AU.last[name] = t; }
   const p = o.p || 1;
   switch (name) {
     case 'step': noiseHit(.06, .12 * v, 'bandpass', (o.surf === 'wood' ? 900 : o.surf === 'sand' ? 500 : o.surf === 'grass' ? 1400 : 2200) * rand(.85, 1.15), 300, null, t, 1.2); break;
-    case 'alarm': tone('square', 1250 * p, 980 * p, .3, .1 * v, null, t, .01); tone('sawtooth', 625 * p, 490 * p, .3, .05 * v, null, t, .01); break;
+    case 'alarm': { const ob = outBus(.15, dist, 1); const os = heldVoice([900 * p, 903 * p], 'sawtooth', .27, .09 * v, ob, t, 1900, .7); for (const o2 of os) o2.frequency.linearRampToValueAtTime(o2.f0 * 2.1, t + .27); break; }
     case 'chop': tone('sine', 85 * p, 45 * p, .07, .32 * v, null, t); noiseHit(.06, .16 * v, 'lowpass', 420 * p, 140, null, t); break;
     case 'jump': tone('sine', 300 * p, 700 * p, .16, .25 * v, null, t); break;
     case 'land': tone('sine', 160, 60, .14, .35 * v, null, t); noiseHit(.08, .12 * v, 'lowpass', 800, 200, null, t); break;
     case 'bonk': tone('sine', 900 * p, 140 * p, .35, .4 * v, null, t); tone('triangle', 1400 * p, 1300 * p, .08, .2 * v, null, t); break;
     case 'boing': { const ob = tone('sine', 220 * p, 520 * p, .45, .35 * v, null, t); const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 18; lg.gain.value = 40; l.connect(lg); lg.connect(ob.frequency); l.start(t); l.stop(t + .5); break; }
-    case 'impact': tone('sine', 140 * p, 45, .22, .5 * v, null, t); noiseHit(.12, .3 * v, 'lowpass', 1500, 200, null, t); break;
-    case 'crash': tone('square', 120, 40, .3, .2 * v, null, t); noiseHit(.35, .45 * v, 'lowpass', 3000, 300, null, t); break;
-    case 'glass': noiseHit(.25, .3 * v, 'highpass', 4000, 6000, null, t); for (let i = 0; i < 5; i++) tone('sine', rand(2200, 4200), rand(2000, 4000), .25, .1 * v, null, t + i * .03); break;
+    case 'impact': { const ob = outBus(.12, dist, 1.5); tone('sine', 120 * p, 42, .2, .55 * v, ob, t, .002); noiseHit(.14, .32 * v, 'lowpass', 1200, 180, ob, t, .7); noiseHit(.03, .12 * v, 'bandpass', 2400, 1800, ob, t, 2); break; }
+    case 'crash': { const ob = outBus(.35, dist, 2.5);
+      tone('sine', 105, 36, .32, .75 * v, ob, t, .002); noiseHit(.5, .5 * v, 'lowpass', 4200, 420, ob, t, .6);
+      for (let i = 0; i < 7; i++) noiseHit(rand(.05, .22), rand(.14, .28) * v, 'bandpass', rand(800, 3600), rand(500, 2400), ob, t + rand(0, .22), 5);
+      for (const fr of [517, 1183, 1871, 2707]) tone('triangle', fr * rand(.9, 1.1), fr * rand(.8, .92), rand(.4, .9), .035 * v, ob, t + .01);
+      for (let i = 0; i < 7; i++) tone('sine', rand(2800, 5600), rand(2600, 5200), .1, .045 * v, ob, t + .04 + Math.random() * .45);
+      break; }
+    case 'glass': { const ob = outBus(.2, dist, 1.5); noiseHit(.05, .35 * v, 'highpass', 3000, 3000, ob, t); noiseHit(.3, .18 * v, 'highpass', 5000, 7000, ob, t + .02); for (let i = 0; i < 9; i++) tone('sine', rand(2400, 6000), rand(2200, 5800), rand(.06, .2), .07 * v, ob, t + Math.random() * .35); break; }
     case 'door': noiseHit(.05, .25 * v, 'bandpass', 2500, 1500, null, t, 3); tone('sine', 120, 70, .18, .3 * v, null, t + .05); break;
     case 'pickup': tone('triangle', 440, 880, .1, .25 * v, null, t); break;
     case 'drop': tone('triangle', 600, 250, .12, .25 * v, null, t); break;
@@ -862,12 +899,24 @@ function sfx(name, o = {}) {
     case 'deliver': [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, .22, .22 * v, null, t + i * .08)); tone('sine', 262, 262, .5, .2 * v, null, t); break;
     case 'level': [392, 523, 659, 784, 659, 784, 1047].forEach((f, i) => tone('square', f, f, .16, .1 * v, null, t + i * .1)); break;
     case 'ach': [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, .3, .18 * v, null, t + i * .09)); break;
-    case 'siren': { const o2 = tone('sawtooth', 640, 640, .9, .07 * v, null, t, .05); o2.frequency.setValueAtTime(640, t); o2.frequency.linearRampToValueAtTime(1020, t + .45); o2.frequency.linearRampToValueAtTime(640, t + .9); break; }
-    case 'shot': noiseHit(o.big ? .22 : .1, (o.big ? .55 : .4) * v, 'lowpass', 5200 * p, 500, null, t, .7); tone('square', 190 * p, 50, o.big ? .16 : .08, (o.big ? .3 : .2) * v, null, t); noiseHit(.04, .25 * v, 'highpass', 3000, 3000, null, t); break;
-    case 'boom': noiseHit(1.1, .9 * v, 'lowpass', 1800, 90, null, t, .6); tone('sine', 90, 28, .9, .8 * v, null, t); tone('square', 60, 30, .4, .25 * v, null, t); break;
+    case 'siren': { const ob = outBus(.25, dist, 1.5); const os = heldVoice([620, 623], 'sawtooth', .92, .075 * v, ob, t, 1300, .6); for (const o2 of os) { o2.frequency.linearRampToValueAtTime(o2.f0 * 2.25, t + .46); o2.frequency.linearRampToValueAtTime(o2.f0, t + .92); } break; }
+    case 'shot': { const ob = outBus(o.big ? .7 : .55, dist, 2.5), big = o.big;
+      noiseHit(.012, .95 * v, 'highpass', 800, 800, ob, t, .5);
+      noiseHit(big ? .1 : .055, .75 * v, 'lowpass', 7500 * p, 1200, ob, t, .7);
+      tone('sine', 155 * p, 42, big ? .24 : .13, .75 * v, ob, t, .001);
+      noiseHit(big ? .4 : .22, .38 * v, 'lowpass', 900 * p, 150, ob, t + .004, .8);
+      if (dist > 35) noiseHit(.6, .2 * v, 'lowpass', 600, 120, ob, t + .03, .6);
+      noiseHit(.02, .07 * v, 'bandpass', 3600, 3000, ob, t + .07, 6);
+      break; }
+    case 'boom': { const ob = outBus(.9, dist, 4);
+      noiseHit(.035, 1 * v, 'lowpass', 9000, 2500, ob, t, .5);
+      noiseHit(2, .95 * v, 'lowpass', 2600, 60, ob, t, .7);
+      tone('sine', 72, 22, 1.5, 1 * v, ob, t, .002); tone('sine', 46, 18, 2, .7 * v, ob, t, .01);
+      for (let i = 0; i < 16; i++) noiseHit(.03, rand(.08, .25) * v, 'bandpass', rand(1500, 5000), rand(800, 3000), ob, t + .15 + Math.random() * 1.4, 3);
+      break; }
     case 'whoosh': noiseHit(.5, .3 * v, 'bandpass', 600, 2400, null, t, 1.5); break;
-    case 'punch': noiseHit(.07, .45 * v, 'lowpass', 1200, 300, null, t); tone('sine', 160, 60, .12, .5 * v, null, t); break;
-    case 'honk': tone('square', 370 * p, 360 * p, .32, .12 * v, null, t, .02); tone('square', 466 * p, 455 * p, .32, .1 * v, null, t, .02); break;
+    case 'punch': { const ob = outBus(.08, dist, 1); noiseHit(.06, .5 * v, 'lowpass', 1400, 260, ob, t); tone('sine', 150, 55, .11, .55 * v, ob, t, .001); break; }
+    case 'honk': { const ob = outBus(.18, dist, 1.5); heldVoice([405 * p, 508 * p], 'sawtooth', .42, .11 * v, ob, t, 1500, .7); break; }
     case 'splash': noiseHit(.6, .5 * v, 'lowpass', 2500, 250, null, t); tone('sine', 300, 80, .3, .2 * v, null, t); break;
     case 'squeak': { const o2 = tone('sine', 1100, 1500, .18, .25 * v, null, t); o2.frequency.setValueAtTime(1500, t + .09); o2.frequency.exponentialRampToValueAtTime(900, t + .18); break; }
     case 'whoosh': noiseHit(.45, .35 * v, 'bandpass', 300, 2500, null, t, 2); break;
@@ -880,25 +929,52 @@ function sfx(name, o = {}) {
     case 'cluck': tone('square', 700, 500, .08, .12 * v, null, t); tone('square', 800, 600, .06, .1 * v, null, t + .1); break;
   }
 }
-// engine: one persistent voice that follows the driven vehicle
+// engine: one persistent voice that follows the driven vehicle. Firing pulses (a sawtooth and its half-order), a little
+// intake noise, an amplitude chug at the firing rate and a soft drive give it a real motor's growl instead of a buzz.
 function engineSet(def, rpm, load) {
   if (!AU.on) return;
   const c = AU.ctx;
   if (!def || !def.eng[0]) { if (AU.eng) { AU.eng.g.gain.setTargetAtTime(0, c.currentTime, .08); } return; }
   if (!AU.eng || AU.eng.id !== def.id) {
-    if (AU.eng) { const old = AU.eng; old.g.gain.setTargetAtTime(0, c.currentTime, .05); setTimeout(() => { try { old.o1.stop(); old.o2.stop(); } catch (e) {} }, 400); }
-    const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-    o1.type = def.eng[1]; o2.type = 'triangle'; f.type = 'lowpass'; f.Q.value = 4; g.gain.value = 0;
-    o1.connect(f); o2.connect(f); f.connect(g); g.connect(AU.fx); o1.start(); o2.start();
-    AU.eng = { id: def.id, o1, o2, f, g };
+    if (AU.eng) { const old = AU.eng; old.g.gain.setTargetAtTime(0, c.currentTime, .05); setTimeout(() => { try { for (const n of old.src) n.stop(); old.g.disconnect(); } catch (e) {} }, 400); }
+    const o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), ns = c.createBufferSource(), bp = c.createBiquadFilter();
+    const mix = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), ws = c.createWaveShaper(), f = c.createBiquadFilter(), g = c.createGain();
+    const g1 = c.createGain(), g2 = c.createGain(), g3 = c.createGain(), gn = c.createGain();
+    o1.type = def.eng[1] === 'triangle' ? 'triangle' : 'sawtooth'; o2.type = 'sawtooth'; o3.type = 'square';
+    g1.gain.value = .45; g2.gain.value = .55; g3.gain.value = def.eng[1] === 'square' ? .2 : .08; gn.gain.value = .5;
+    ns.buffer = AU.noise; ns.loop = true; bp.type = 'bandpass'; bp.Q.value = 1.2;
+    o1.connect(g1); o2.connect(g2); o3.connect(g3); ns.connect(bp); bp.connect(gn);
+    for (const n of [g1, g2, g3, gn]) n.connect(mix);
+    am.gain.value = .7; lg.gain.value = .3; lfo.connect(lg); lg.connect(am.gain);
+    ws.curve = AU.shape; ws.oversample = '2x'; f.type = 'lowpass'; f.Q.value = 1.5; g.gain.value = 0;
+    mix.connect(am); am.connect(ws); ws.connect(f); f.connect(g); g.connect(AU.fx);
+    const src = [o1, o2, o3, ns, lfo]; for (const n of src) n.start();
+    AU.eng = { id: def.id, o1, o2, o3, lfo, bp, f, g, src };
   }
-  const e = AU.eng, t = c.currentTime, base = def.eng[0];
-  e.o1.frequency.setTargetAtTime(base * (1 + rpm * 2.2), t, .05);
-  e.o2.frequency.setTargetAtTime(base * .5 * (1 + rpm * 2.2) * 1.01, t, .05);
-  e.f.frequency.setTargetAtTime(300 + rpm * 1400 + load * 600, t, .05);
-  e.g.gain.setTargetAtTime(.05 + load * .06 + rpm * .03, t, .06);
+  const e = AU.eng, t = c.currentTime, fr = def.eng[0] * (1 + rpm * 2.2);
+  e.o1.frequency.setTargetAtTime(fr, t, .05);
+  e.o2.frequency.setTargetAtTime(fr * .5 * 1.004, t, .05);
+  e.o3.frequency.setTargetAtTime(fr * 2, t, .05);
+  e.lfo.frequency.setTargetAtTime(fr * .5, t, .05);
+  e.bp.frequency.setTargetAtTime(fr * 4 + 300, t, .05);
+  e.f.frequency.setTargetAtTime(320 + rpm * 1700 + load * 900, t, .05);
+  e.g.gain.setTargetAtTime(.055 + load * .065 + rpm * .035, t, .06);
 }
-function engineStop() { if (AU.eng && AU.ctx) { AU.eng.g.gain.setTargetAtTime(0, AU.ctx.currentTime, .08); } }
+function engineStop() { if (AU.eng && AU.ctx) { AU.eng.g.gain.setTargetAtTime(0, AU.ctx.currentTime, .08); } skidSet(0); }
+// tyre squeal under hard braking or a slide: a narrow band of noise plus a wavering whine
+function skidSet(v) {
+  if (!AU.on || !AU.ctx) return;
+  const c = AU.ctx;
+  if (!AU.skid) {
+    if (!v) return;
+    const s2 = c.createBufferSource(), f = c.createBiquadFilter(), o = c.createOscillator(), og = c.createGain(), l = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+    s2.buffer = AU.noise; s2.loop = true; f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = 9;
+    o.type = 'triangle'; o.frequency.value = 1180; og.gain.value = .25; l.frequency.value = 11; lg.gain.value = 70; l.connect(lg); lg.connect(o.frequency);
+    s2.connect(f); f.connect(g); o.connect(og); og.connect(g); g.gain.value = 0; g.connect(AU.fx);
+    s2.start(); o.start(); l.start(); AU.skid = { g };
+  }
+  AU.skid.g.gain.setTargetAtTime(clamp(v, 0, 1) * .22, c.currentTime, .05);
+}
 function windSet(v) {
   if (!AU.on) return;
   const c = AU.ctx;
@@ -938,9 +1014,9 @@ function musicTick() {
 /* ===== 05-gfx.js ===== */
 // Rendering: renderer, graphics presets, materials, rounded geometry, a geometry merger, sky, clouds, water and particles.
 const PRESETS = {
-  low: { name: 'Low', pr: .65, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 14, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
-  medium: { name: 'Medium', pr: .9, shadow: 1024, std: 0, toon: 1, far: 450, fogN: 110, fogF: 430, peds: 26, cars: 16, animals: 14, grass: 900, detail: 120, trees: .75, clouds: 10, parts: .8 },
-  high: { name: 'High', pr: 1.25, shadow: 2048, std: 1, toon: 1, far: 650, fogN: 160, fogF: 620, peds: 40, cars: 24, animals: 22, grass: 2600, detail: 190, trees: 1, clouds: 14, parts: 1 },
+  low: { name: 'Low', pr: .75, shadow: 0, std: 0, far: 300, fogN: 60, fogF: 280, peds: 14, cars: 10, animals: 8, grass: 0, detail: 70, trees: .45, clouds: 6, parts: .5 },
+  medium: { name: 'Medium', pr: 1, shadow: 1024, std: 0, toon: 1, far: 450, fogN: 110, fogF: 430, peds: 26, cars: 16, animals: 14, grass: 900, detail: 120, trees: .75, clouds: 10, parts: .8 },
+  high: { name: 'High', pr: 1.5, shadow: 2048, std: 1, toon: 1, far: 650, fogN: 160, fogF: 620, peds: 40, cars: 24, animals: 22, grass: 2600, detail: 190, trees: 1, clouds: 14, parts: 1 },
   ultra: { name: 'Ultra', pr: 2, shadow: 4096, std: 1, toon: 1, far: 900, fogN: 230, fogF: 880, peds: 56, cars: 32, animals: 30, grass: 5200, detail: 320, trees: 1, clouds: 18, parts: 1 }
 };
 const QORDER = ['low', 'medium', 'high', 'ultra'];
@@ -958,7 +1034,7 @@ const U = { time: { value: 0 }, wind: { value: 1 }, windDir: { value: new T.Vect
 
 function initRenderer() {
   const canvas = $('#gl');
-  const r = new T.WebGLRenderer({ canvas, antialias: !IS_TOUCH && devicePixelRatio < 2, powerPreference: 'high-performance', stencil: false });
+  const r = new T.WebGLRenderer({ canvas, antialias: devicePixelRatio < 2.5, powerPreference: 'high-performance', stencil: false });
   G.renderer = r;
   r.setClearColor(0x9fd8ff);
   r.shadowMap.type = T.PCFSoftShadowMap;
@@ -1071,7 +1147,7 @@ function canvasTex(w, h, draw, repeat) {
   draw(c.getContext('2d'), w, h);
   const t = new T.CanvasTexture(c);
   if (repeat) { t.wrapS = t.wrapT = T.RepeatWrapping; }
-  t.anisotropy = 4;
+  t.anisotropy = G.renderer ? Math.min(8, G.renderer.capabilities.getMaxAnisotropy()) : 4;
   return t;
 }
 
@@ -1273,14 +1349,13 @@ const SURF_NAME = ['grass', 'road', 'walk', 'sand', 'water', 'wood', 'dirt', 'pa
 
 function terrainH(x, z) {
   let h = 0;
-  const md = Math.hypot((x + 225) * .85, z + 190);
-  h += 13 * smooth(135, 35, md);
+  // the town itself is flat, so buildings, cars and props all sit level on the ground; only the river, the pond, the
+  // beach and the hills outside the town change height
   const rz = Math.abs(z + 50);
   if (x < 268) h -= 3.8 * smooth(15, 9, rz);
   const pd = Math.hypot((x + 14) * .8, z - 110);
   h -= 2.6 * smooth(24, 14, pd);
   if (x > 236) h -= (x - 236) * .045;
-  if (x > -245 && x < -160 && z > 158 && z < 215) h += 3.2 * smooth(16, 4, Math.hypot(x + 200, z - 186)) + 1.6 * smooth(10, 3, Math.hypot(x + 172, z - 200));
   const e = Math.max(-x - 288, z - 292, -z - 288, 0);
   if (e > 0) { const fade = smooth(250, 196, x); h += fade * (e * .32 + (Math.sin(x * .023) * Math.sin(z * .019) * 9 + 6) * smooth(0, 60, e)); }
   return Math.max(h, -7);
@@ -1900,19 +1975,19 @@ function constructionSite() {
     else { addDeck('z', x, 3, z - len, z, y + .05, y + hgt, 1, 'dirt'); put('plain', rb(6, .6, len + .5, .2), mtx(x, y + hgt / 2 - .1, z - len / 2, 0, 1, 1, 1, -Math.atan2(hgt, len)), 0xb07a46); }
   }
   // site office, cones, barriers, pipes, porta-loo, cement mixer
-  const of = frame(-75, 160, -Math.PI / 2, terrainH(-75, 160));
+  const of = frame(-76, 166, -Math.PI / 2, terrainH(-76, 166));
   put('plain', rb(10, 3, 4, .4), of.m(0, 1.7, 0), 0xf0f0f0); put('plain', rb(10.2, .3, 4.2, .1), of.m(0, 3.3, 0), 0x3aa0ff); put('plain', rb(1.2, 2.2, .2), of.m(2, 1.3, 2), 0x3aa0ff);
   of.box(-5, 5, -2, 2, -1, 3.4); addDest(of, 2, 3.8, 'Site Office', 'door');
-  for (let k = 0; k < 24; k++) { const x = rand(-235, -70), z = rand(155, 215), y = terrainH(x, z); if (Math.abs(x - ox) < 16 && Math.abs(z - oz) < 13) continue; put('detail', coneGeo(10), mtx(x, y + .4, z, 0, .3, .8, .3), 0xff8a1f); }
+  for (let k = 0; k < 24; k++) { const x = rand(-235, -70), z = rand(160, 215), y = terrainH(x, z); if ((Math.abs(x - ox) < 16 && Math.abs(z - oz) < 13) || onRoadX(x, z, 4) !== null || onRoadZ(x, z, 4) !== null) continue; put('detail', coneGeo(10), mtx(x, y + .4, z, 0, .3, .8, .3), 0xff8a1f); }
   for (let k = 0; k < 5; k++) { put('plain', cylGeo(12), mtx(-225 + k * 1.3, terrainH(-225, 200) + .6 + (k > 2 ? 1.1 : 0), 200, 0, .6, 6, .6, 0, Math.PI / 2), 0x8a8f9a); }
   addBox(-229, -217, 197, 203, -1, 2.2, 'low');
   put('plain', rb(1.4, 2.4, 1.4, .3), mtx(-95, terrainH(-95, 160) + 1.2, 160), 0x22c3b4); addBox(-95.7, -94.3, 159.3, 160.7, -1, 2.4, 'b');
-  const mx = -150, mz = 165, my = terrainH(mx, mz);
+  const mx = -192, mz = 172, my = terrainH(mx, mz);
   put('plain', rb(3, 1.6, 7, .4), mtx(mx, my + 1.2, mz), 0xffd23f); put('plain', rb(2.8, 2.2, 2.4, .5), mtx(mx, my + 1.8, mz - 3.6), 0xffd23f);
   for (const [dx, dz] of [[-1.5, -2.5], [1.5, -2.5], [-1.5, 2.5], [1.5, 2.5]]) put('plain', cylGeo(12), mtx(mx + dx, my + .6, mz + dz, 0, .6, .5, .6, 0, Math.PI / 2), 0x1d2347);
   addBox(mx - 1.6, mx + 1.6, mz - 5, mz + 3.6, my - 1, my + 3, 'b');
   W.anim.push({ t: 'mixer', x: mx, y: my + 2.4, z: mz + 1.4 });
-  for (const [x0, x1, z0, z1] of [[-236, -170, 152.5, 153], [-130, -70, 152.5, 153]]) { put('detail', BX, mtx((x0 + x1) / 2, .9 + terrainH((x0 + x1) / 2, z0), (z0 + z1) / 2, 0, x1 - x0, 1.8, .1), 0xa8b0bc); addBox(x0, x1, z0, z1, -1, 1.9, 'low'); }
+  for (const [x0, x1, z0, z1] of [[-231, -170, 159.4, 159.9], [-130, -69, 159.4, 159.9]]) { put('detail', BX, mtx((x0 + x1) / 2, .9 + terrainH((x0 + x1) / 2, z0), (z0 + z1) / 2, 0, x1 - x0, 1.8, .1), 0xa8b0bc); addBox(x0, x1, z0, z1, -1, 1.9, 'low'); }
 }
 
 // ---------- park and playground ----------
@@ -2653,11 +2728,11 @@ class Vehicle {
     const maxS = d.speed * boost;
     if (this.grounded) {
       const acc = d.accel * (ev === 'boost' ? 1.4 : 1) * (slip < 1 ? .55 : 1);
-      if (thr > 0) { if (vF < -.5) vF += 26 * thr * dt * slip; else vF += acc * thr * (1 - Math.pow(clamp(vF / maxS, 0, 1), 2)) * dt; }
-      else if (thr < 0) { if (vF > .5) vF -= 24 * -thr * dt * (slip < 1 ? .35 : 1); else vF = Math.max(-maxS * .4, vF - acc * .65 * -thr * dt); }
+      if (thr > 0) { if (vF < -.5) vF += 46 * thr * dt * slip; else vF += acc * thr * (1 - Math.pow(clamp(vF / maxS, 0, 1), 2)) * dt; }
+      else if (thr < 0) { if (vF > .5) vF -= (40 + Math.min(vF, 30) * .4) * -thr * dt * (slip < 1 ? .35 : 1); else vF = Math.max(-maxS * .4, vF - acc * .65 * -thr * dt); }
       const roll = (thr === 0 ? 3 : .5) * dt * (slip < 1 ? .3 : 1);
       vF -= Math.sign(vF) * Math.min(Math.abs(vF), roll);
-      if (inp.hb) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 7 * dt);
+      if (inp.hb) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 20 * dt * (slip < 1 ? .5 : 1));
       const k = clamp(Math.abs(vF) / 5, 0, 1) * (1 - .38 * clamp(Math.abs(vF) / maxS, 0, 1));
       this.yawVel = this.steer * d.turn * k * Math.sign(vF || 1) * (inp.hb ? 1.45 : 1);
       this.yaw -= this.yawVel * dt;
@@ -3835,6 +3910,12 @@ function driveUpdate(dt) {
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }
   const rpm = clamp(Math.abs(v.speed) / v.def.speed, 0, 1);
   engineSet(v.def, rpm, Math.abs(v.input.thr));
+  // tyres squeal when you stomp the brakes at speed or slide sideways
+  if (!v.def.fly && !v.def.pedal) {
+    const f = v.fwd(tmpV), vF = v.vel.x * f.x + v.vel.z * f.z, vR = Math.abs(v.vel.x * -f.z + v.vel.z * f.x);
+    const sk = v.grounded ? Math.max(v.input.thr < 0 && vF > 6 ? clamp((vF - 6) / 14, 0, 1) : 0, v.input.hb && Math.abs(vF) > 4 ? .6 : 0, clamp((vR - 4) / 8, 0, 1)) : 0;
+    skidSet(sk);
+  } else skidSet(0);
   visitDistrict();
 }
 function callVehicle() {
@@ -4595,7 +4676,7 @@ function previewChar(on) {
 const NET = {
   ws: null, active: false, avail: null, status: '', id: null, code: '', room: null, host: false, offset: 0, remotes: new Map(), jobs: new Map(),
   sendT: 0, refillT: 0, pending: new Map(), lastErr: '', connecting: false,
-  url() { const q = QS.get('mpserver'); if (q) return q; if (!/^https?:$/.test(location.protocol)) return null; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/delivery/ws'; },
+  url() { const q = QS.get('mpserver'); if (q) return q; if (!/^https?:$/.test(location.protocol)) return null; if (location.protocol === 'https:' && !/(^|\.)pulseform\.org$/.test(location.hostname) && /\.workers\.dev$/.test(location.hostname)) return 'wss://box.pulseform.org/api/delivery/ws'; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/api/delivery/ws'; },
   serverNow() { return Date.now() + this.offset; },
   remoteList() { return this._list || (this._list = []); },
   async probe(rerender) {
