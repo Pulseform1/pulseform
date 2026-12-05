@@ -349,7 +349,6 @@
       if (f.op === 'iris' && f.ab.q && (side === 'att' ? near < 26 : M.t < roundT() - 10 || fresh)) ability(f, 'q');
       if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', { x: B.last.x, y: hAt(B.last.x, B.last.z) + 1.6, z: B.last.z });
       if (f.op === 'bastion' && f.ab.q && engaged && f.hp < 70 && dE > 5 && !rampOf(f)) ability(f, 'q');
-      if (f.op === 'bastion') { const w = rampOf(f); if (w && w.hp < w.max * .45) kitAltTry(f, 'q'); }   // (a Rampart being shot through: reinforce it)
       if (f.op === 'bastion' && f.ab.e && f.hp < 60 && !sees) ability(f, 'e');
       kitBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt); kitBot2(f, B, P, side, sees, engaged, fresh, near, dE, e, dt); lockBot(f, B, P, side, sees, P.path && !P.path.length, P.look || (B.last ? [B.last.x, B.last.z] : null), dt);
       if (hasAb(f, 'x')) botUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt);

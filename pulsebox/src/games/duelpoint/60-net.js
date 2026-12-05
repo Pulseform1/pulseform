@@ -81,7 +81,6 @@
       case 'kb': if (typeof m.id === 'string') kitBreak(m.id.slice(0, 64), true); break;   // someone shot out a dormant device or a trap
       case 'pk': { const k = m.k === 'q' || m.k === 'e' ? m.k : null, K2 = M.kit, D = k && typeof m.id === 'string' && K2 && [...K2.sentries, ...K2.wires, ...K2.snares].find(q => q.id === m.id); if (D && D.by === F) { pickUp(F, k, D, true); break; }
         const L = !k && M.loot && M.loot.find(q => q.id === String(m.id)); if (L) takeLoot(F, L, true); break; }   // a device picked back up, or (no q/e) a gun picked up off the floor: both travel as 'pk'
-      case 'rf': { const w = typeof m.id === 'string' && M.walls.find(q => q.id === m.id); if (w && w.by === F) reinforce(w, true); break; }   // a Rampart reinforced
       case 'wd': { const w = typeof m.id === 'string' && M.walls.find(q => q.id === m.id), d = +m.d; if (w && d > 0 && d <= 300) hurtWall(w, d, true); break; }   // someone shot a Rampart
       case 'nd': F.smokes = Math.max(0, (F.smokes || 0) - 1); F.throwT = .6; addNade({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz }); emit('throw', F); break;
       case 'pl': if (!M.planted) plantAt(m.x, m.z, F); break;

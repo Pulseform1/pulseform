@@ -826,11 +826,10 @@ function lockChecks() {
   // ---- Axiom Slow Field canister: a bullet breaks it before it opens
   [M, P, F] = setup('axiom'); P.pitch = -.3; T.ability(P, 'c'); lobbed(M, 3); { const C = M.kit.cans[0]; ok(C && !M.kit.fields.length, 'Slow Field: the canister waits where it lands');
     if (C) { pin(F, C.x + 8, C.z); shootAt(F, [C.x, C.y + .2, C.z]); runPinned(1.5, null); ok(!M.kit.cans.length && !M.kit.fields.length, 'one bullet breaks it, and no field opens'); } }
-  // ---- Bastion Rampart: rivals' bullets wear it down; reinforced once
+  // ---- Bastion Rampart: rivals' bullets wear it down (no reinforcing)
   [M, P, F] = setup('bastion'); T.ability(P, 'q'); runPinned(.5, null); let w = M.walls[0]; pin(F, 50, 3);
   if (w) { for (let i = 0; i < 3; i++) shootAt(F, [(w.x0 + w.x1) / 2, 1.4, (w.z0 + w.z1) / 2]); ok(w.hp === T.RAMP.hp - 120 && M.walls.includes(w), 'Rampart: 500 health; three rifle shots take 120', 'hp ' + w.hp);
-    const t0 = w.t; w.hp = 100; ok(T.readyAb(P, 'q') && w.hp === T.RAMP.hp && w.t > t0 + 7 && w.re, 'the Q key again near it reinforces it: full health and 8 s more');
-    w.hp = 100; T.readyAb(P, 'q'); ok(w.hp === 100, 'only once'); P.rdy = null;
+    const t0 = w.t; w.hp = 100; T.readyAb(P, 'q'); ok(w.hp === 100 && w.t <= t0 && !w.re, 'the Q key again near it no longer reinforces it'); P.rdy = null;
     T.hurtWall(w, 200, false); runPinned(.1, null); ok(!M.walls.includes(w), 'worn to nothing, it falls'); }
   // ---- Bastion Ward Beacon: waits through the buy phase, then pulses shield; a few shots put it out
   [M, P, F] = setup('bastion', true); { let okR = false; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { P.yaw = yaw; if (T.ability(P, 'q')) { okR = true; break; } } ok(okR && M.walls.length === 1 && M.walls[0].hp === T.RAMP.hp, 'Rampart: can go up in the buy phase, on your side of the barrier'); }

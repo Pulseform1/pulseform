@@ -11,7 +11,7 @@
              C Slow Field: the canister waits where it lands. Armed after 1 s, a rival within 3.5 m opens the 5 m field
                (half speed, 6 s). It blinks; rivals see it within 12 m, and one bullet breaks it.
      BASTION Q Rampart: 500 health and 20 s. Rivals' bullets wear it down (body damage), and the wall shows it on its faces (cracks, dead panels, holes): what is
-               left. The Q key again within 4.5 m reinforces it, once: full health and 8 s more.
+               left.
              C Ward Beacon: it stays (20 s of the live round) and pulses: +15 shield at once to teammates within 6 m, then
                +5 every 2 s, up to 50. A tall amber light anyone can see; 60 health.
      TALON   E Snare: set on the floor where you aim, up to 8 m. The first rival over it is leashed to it: they cannot get
@@ -70,7 +70,7 @@
     K2.snares.push({ id: devId(f, 'e', d), x: d.x, z: d.z, y: hAt(d.x, d.z), arm: SNARE.arm, by: f, sprung: '', t: 0 }); return true;
   }
 
-  /* ---- the key again: pick it up (Sentry, Tripwire, Snare) or reinforce it (Rampart) ---- */
+  /* ---- the key again: pick it up (Sentry, Tripwire, Snare) ---- */
   const near2 = (f, x, z, r) => Math.hypot(x - f.x, z - f.z) < r;
   function pickDev(f, k) {
     const K2 = M && M.kit; if (!K2 || !f.alive) return null; const key = f.op + k, O = OPS[f.op], mx = k === 'e' ? 1 : (O && O[k] && O[k].max) || 1; if ((f.ab[k] | 0) >= mx) return null;
@@ -88,19 +88,16 @@
     if (f === me()) say((O && O[k] ? O[k].n.toUpperCase() : 'IT') + ' PICKED UP', O ? O.col : BONE);
     if (!fromNet) net({ t: 'pk', k, id: D.id, f: f.key }); return true;
   }
-  function reinforce(w, fromNet) { if (!w || w.re || !(w.hp > 0)) return false; w.re = 1; w.hp = w.max; w.t += RAMP.more; emit('wallMend', w); if (w.by === me()) say('RAMPART REINFORCED', OPS.bastion.col); if (!fromNet) net({ t: 'rf', id: w.id, f: w.by.key }); return true; }
   // (from readyAb: true if the key press was used this way)
   function kitAltTry(f, k) {
     if (!M || !f || !f.alive || abBlocked(f, k)) return false;
     const D = pickDev(f, k); if (D) return pickUp(f, k, D, false);
-    if (k === 'q' && f.op === 'bastion') { const w = rampOf(f); if (w) return reinforce(w, false); }
     return false;
   }
-  // the hint for it, under the crosshair ('' when there is nothing to pick up or reinforce)
+  // the hint for it, under the crosshair ('' when there is nothing to pick up)
   function kitAltHint(f, keyOf) {
     if (!M || !f || !f.alive || (M.phase !== 'live' && M.phase !== 'buy')) return '';
     for (const k of ['q', 'e']) if (pickDev(f, k)) return keyOf(k) + ' · PICK UP ' + OPS[f.op][k].n.toUpperCase();
-    if (rampOf(f)) return keyOf('q') + ' · REINFORCE RAMPART';
     return '';
   }
 

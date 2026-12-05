@@ -389,7 +389,7 @@
   // your key: ready it (or use it, for the quick ones); pressed again, it is put away
   function readyAb(f, k) {
     if (f.rdy === k) { f.rdy = null; emit('abReady', f, null); return true; }
-    if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up, or reinforce it (48)
+    if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up (48)
     if (abInstant(f, k)) { if (f.rdy) { f.rdy = null; emit('abReady', f, null); } return ability(f, k, false); }
     if (abBlocked(f, k) || !hasAb(f, k) || pkWait(f, k)) { emit('abNo', f, k); if (f === me() && pkWait(f, k)) say('READY AGAIN IN ' + Math.ceil(pkWait(f, k)) + ' s', DIM); return false; }
     f.rdy = k; f.scoped = 0; f.burst = null; f.reloadT = 0; f.autoReload = 0; emit('abReady', f, k); return true;
@@ -403,7 +403,7 @@
     if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
     if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 3.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
     if (key === 'irise') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
-    if (key === 'bastionq') placeRampart(f, d);   // (48: it has health now, and Bastion can reinforce it)
+    if (key === 'bastionq') placeRampart(f, d);   // (48: it has health, and cracks as it loses it)
     if (key === 'bastione') f.heal = { t: 3 };
     kitApply(f, key, d);
     f.stat.ab = (f.stat.ab || 0) + 1; emit('ability', f, k);
