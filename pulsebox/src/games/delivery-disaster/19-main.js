@@ -84,7 +84,7 @@ function stepSim(dt) {
   const v = G.myVehicle;
   prof('s.veh', () => { if (v) { if (!v.driver) { v.input.thr = 0; v.input.steer = 0; v.input.hb = true; } v.update(dt); } });
   for (const o of G.vehicles) o.update(dt);
-  prof('s.rapier', () => PH.world.step());
+  prof('s.rapier', physStep);
   prof('s.pkg', () => updatePackages(dt));
   checkDeliveries();
   updateChaos(dt);
@@ -208,14 +208,19 @@ function menuCamera(dt) {
 }
 // automatic preset: if frames are slow for a while, step down once or twice
 const AQ = { t: 0, n: 0, sum: 0, steps: 0 };
+// auto graphics: step the preset down when the game runs slow, and on any preset render fewer pixels while it is
+// still slow (resolution comes back once it is smooth again)
 function adaptQuality(dt) {
-  if (S.set.q !== 'auto' || AQ.steps >= 2) return;
   AQ.t += dt; AQ.sum += dt; AQ.n++;
-  if (AQ.t > 6) {
-    const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
-    const i = QORDER.indexOf(G.quality.id);
-    if (avg > 1 / 26 && i > 0) { G.autoQ = QORDER[i - 1]; applyQuality('auto'); AQ.steps++; toast(`Graphics set to ${G.quality.name} for smoother play.`, '', '⚙'); }
-  }
+  if (AQ.t < 3) return;
+  const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
+  const i = QORDER.indexOf(G.quality.id);
+  if (S.set.q === 'auto' && AQ.steps < 2 && avg > 1 / 26 && i > 0) { G.autoQ = QORDER[i - 1]; applyQuality('auto'); AQ.steps++; toast(`Graphics set to ${G.quality.name} for smoother play.`, '', '⚙'); return; }
+  const ps = G.prScale || 1;
+  let np = ps;
+  if (avg > 1 / 30) np = Math.max(.55, ps * .85);
+  else if (avg < 1 / 52 && ps < 1) np = Math.min(1, ps + .1);
+  if (Math.abs(np - ps) > .01) { G.prScale = np; onResize(); }
 }
 
 // test hooks

@@ -243,6 +243,8 @@ function updatePeds(dt) {
     }
   }
   for (let i = n; i < LIFE.peds.length; i++) hidePed(i);
+  // only draw as many people as this quality level walks around (the rest of the pool is never sent to the GPU)
+  LIFE.pb.count = LIFE.ph.count = LIFE.pf.count = LIFE.phat.count = n; LIFE.pl.count = n * 2;
   for (const m of [LIFE.pb, LIFE.ph, LIFE.pf, LIFE.phat, LIFE.pl]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 function hidePed(i) { _pm.makeScale(0, 0, 0); LIFE.pb.setMatrixAt(i, _pm); LIFE.ph.setMatrixAt(i, _pm); LIFE.pf.setMatrixAt(i, _pm); LIFE.phat.setMatrixAt(i, _pm); LIFE.pl.setMatrixAt(i * 2, _pm); LIFE.pl.setMatrixAt(i * 2 + 1, _pm); }

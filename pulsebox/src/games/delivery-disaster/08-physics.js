@@ -29,6 +29,17 @@ function initPhysics() {
     cd.setTranslation((d.axis === 'x' ? mid : d.c) + off.x, my + off.y, (d.axis === 'x' ? d.c : mid) + off.z).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setCollisionGroups(sg).setFriction(.7);
     w.createCollider(cd, fixed);
   }
+  w.step();
+}
+// most of the time nothing loose is moving (no parcels in the air, no ragdolls, no beach balls), and stepping the whole
+// world for a dozen kinematic cars is wasted work. Then the kinematic bodies are just placed where they are going.
+// While everything loose is asleep the world still steps now and then so a car driving into a parcel wakes it up.
+function physStep() {
+  const w = PH.world; let dyn = 0, awake = 0;
+  w.bodies.forEach(b => { if (b.isDynamic()) { dyn++; if (!b.isSleeping()) awake++; } });
+  PH.idle = awake ? 0 : (PH.idle || 0) + 1;
+  if (awake || (dyn && PH.idle % 3 === 0)) { w.step(); return; }
+  w.bodies.forEach(b => { if (b.isKinematic()) { b.setTranslation(b.nextTranslation(), false); b.setRotation(b.nextRotation(), false); } });
 }
 // a moving solid (player, vehicle, traffic car) that pushes dynamic bodies
 function kinBody(shape, dims) {
