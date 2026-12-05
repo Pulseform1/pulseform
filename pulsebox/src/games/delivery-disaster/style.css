@@ -194,6 +194,8 @@ kbd { background: #fff; border-radius: 8px; padding: 2px 8px; box-shadow: 0 3px 
 #hTimer { font-size: 32px; font-weight: 700; color: #fff; text-shadow: 0 3px 0 var(--ink), 0 0 12px rgba(0,0,0,.3); min-height: 8px; }
 #hTimer.low { color: var(--yellow); animation: pulse .5s infinite alternate; }
 @keyframes pulse { to { transform: scale(1.1); } }
+#hGig { background: var(--ink); color: #fff; font-size: 15px; padding: 5px 14px; border-radius: 99px; box-shadow: 0 3px 0 rgba(0,0,0,.25); max-width: 92vw; text-align: center; }
+#hGig b { color: #ffd23f; } #hGig b.bad { color: #ff7a7a; }
 #hEvent { display: flex; align-items: center; gap: 6px; background: var(--pink); color: #fff; border-radius: 99px; padding: 4px 14px; font-size: 15px; position: relative; overflow: hidden; box-shadow: 0 3px 0 #d84f8c; }
 #hEvBar { position: absolute; left: 0; bottom: 0; height: 4px; background: #fff; opacity: .8; }
 #hMap { position: absolute; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r)); width: 180px; height: 180px; border-radius: 50%; overflow: hidden; border: 5px solid #fff; box-shadow: 0 5px 0 rgba(29,35,71,.25); background: #9fd67a; pointer-events: auto; cursor: pointer; }

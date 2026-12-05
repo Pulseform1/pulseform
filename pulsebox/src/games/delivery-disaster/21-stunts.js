@@ -77,8 +77,8 @@ function buildPlayground() {
   // boost pads on long straights and on the highway
   addPad('boost', 30 - 3, 110, { yaw: 0 }); addPad('boost', 205 - 3, -180, { yaw: 0 }); addPad('boost', -100, 150 + 3, { yaw: Math.PI / 2 });
   addPad('boost', -60, 253, { yaw: Math.PI / 2, y: 8 }); addPad('boost', 60, 247, { yaw: -Math.PI / 2, y: 8 }); addPad('boost', -150 + 3, -200, { yaw: Math.PI });
-  // jump ramps
-  addRamp(-24, 76, 'x', 1, 9, 2.4); addRamp(240, -40, 'z', 1, 10, 2.8, 0x22c3b4); addRamp(-40, 236, 'x', -1, 10, 2.6); addRamp(150, 150, 'z', -1, 9, 2.4, 0xff6fae);
+  // jump ramps: all off the roads (two in Sunny Park's south-east field, one on the beach, one by the Gearworks)
+  addRamp(55, 170, 'x', 1, 9, 2.4); addRamp(240, -40, 'z', 1, 10, 2.8, 0x22c3b4); addRamp(-40, 236, 'x', -1, 10, 2.6); addRamp(55, 200, 'x', 1, 9, 2.4, 0xff6fae);
   // the beach cannon and the construction catapult
   const c = { type: 'cannon', x: 236, z: 96, y: terrainH(236, 96), r: 3, target: V3(110, groundAt(110, 53, 200, 300) + .6, 53), name: 'Beach Cannon' };
   PADS.push(c);

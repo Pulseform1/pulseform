@@ -18,7 +18,7 @@ async function boot() {
   try { await rap; } catch (e) { progress(.62, 'Could not load the physics engine. Check your connection and try again.'); $('#ldRetry').hidden = false; $('#ldRetry').onclick = () => location.reload(); return; }
   initPhysics();
   progress(.75, 'Starting the traffic…'); await tick();
-  initFX(); makeClouds(); initTraffic(); initPeds(); initAnimals(); initAmbient(); initLook(); initGold();
+  initFX(); makeClouds(); initTraffic(); initPeds(); initAnimals(); initAmbient(); initLook(); initGold(); initGigs();
   initInput(); initUI();
   makePlayer(); G.player.rig.root.visible = false;
   G.myVehicle = new Vehicle(VEH[S.veh], S.paint[S.veh], W.vspawn.x, W.vspawn.z, Math.PI);
@@ -92,6 +92,7 @@ function stepSim(dt) {
   jobs2Step(dt);
   policeStep(dt); heliStep(dt);
   weaponsStep(dt);
+  gigStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -118,7 +119,7 @@ function startGame(mode) {
   if (!G.myVehicle || G.myVehicle.def.id !== S.veh) swapVehicle(S.veh);
   const v = G.myVehicle; v.pos.set(W.vspawn.x, 0, W.vspawn.z); v.pos.y = groundAt(v.pos.x, v.pos.z, 5); v.yaw = 0; v.vel.set(0, 0, 0);
   if (!NET.active) refillBoard();
-  chaosReset(); scheduleNext();
+  chaosReset(); scheduleNext(); gigReset();
   $('#hud').hidden = false; $('#touch').hidden = !IS_TOUCH;
   previewVehicle(null); previewChar(false); turntable(false);
   musicStart('game'); AU.beat = 0;
@@ -132,7 +133,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  polReset(); weaponsReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  polReset(); weaponsReset(); chaosReset(); gigReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -276,6 +277,8 @@ Object.assign(DD, {
   destInfo: () => { const j = G.track || activeJobs()[0]; return j && { x: j.dest.x, z: j.dest.z, yaw: j.dest.yaw }; },
   mouth: () => { const p = G.player.rig.p; return { smile: p.mouth.visible, o: p.mouthO.visible, grounded: G.player.grounded, cheer: G.player.rig.cheer }; },
   special: () => { const before = activeJobs().length, ub = S.up.board; S.up.board = 20; const r = makeRoute(makeJob()); G.board.push(r); acceptJob(r); const w = makeJob(); w.type = 'bouncy'; w.runaway = true; w.from = [-205, -175]; G.board.push(w); acceptJob(w); const q = makeJob(); q.race = true; G.board.push(q); acceptJob(q); S.up.board = ub; return { before, route: !!r.route, runaway: true, race: !!RIVAL.job }; },
+  gig: id => { if (id) { GIG.block = null; gigStart(id); } const o = GIG.on; return o ? { id: o.id, t: +o.t.toFixed(1), stage: o.stage, cps: o.cps && o.cps.length, i: o.i, hits: o.hits, thrown: o.thrown, got: o.got, fare: o.fare, discs: GIG.discs.length } : null; },
+  gigEnd: () => gigEnd(null),
   rival: () => { RIVAL.start0 = RIVAL.start0 || RIVAL.pos.clone(); return { active: !!RIVAL.job, moved: +RIVAL.pos.distanceTo(V3(-57, RIVAL.pos.y, 40)).toFixed(1) }; },
   goldTest: () => { const g = GOLD.spots.find(x => !goldHave(x.i)); DD.tp(g.x, g.z); G.player.pos.y = g.y - 1; return goldCount(); },
   gold: () => goldCount(),

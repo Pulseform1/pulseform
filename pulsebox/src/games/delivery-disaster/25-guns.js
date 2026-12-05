@@ -297,6 +297,7 @@ function wreckCop(c, from) {
 }
 // boom: knocks and kills people, flings dogs, blows up cars and cop cars, throws you if you're too close
 function explodeAt(at, r, why) {
+  if (GIG.discs.length) skeetBlast(at, r);
   sfx('boom', { pos: at }); shake(clamp(1.2 - G.player.pos.distanceTo(at) / 40, .1, 1));
   for (let i = 0; i < Math.round(22 * G.quality.parts) + 6; i++) spawnFX(FX.puff, { x: at.x, y: at.y, z: at.z, vx: rand(-1, 1) * r * 1.2, vy: rand(1, 2.5) * r * .8, vz: rand(-1, 1) * r * 1.2, life: rand(.4, .9), s: rand(.07, .14) * r, grow: 1.5, drag: 2.5, col: pick([0xff8a1f, 0xffd23f, 0xff5a1f, 0xfff1a8]) });
   for (let i = 0; i < Math.round(14 * G.quality.parts) + 4; i++) spawnFX(FX.puff, { x: at.x, y: at.y + .5, z: at.z, vx: rand(-1, 1) * r * .5, vy: rand(1, 3), vz: rand(-1, 1) * r * .5, life: rand(1.2, 2.2), s: rand(.09, .16) * r, grow: 1.2, drag: 1.5, col: pick([0x3a3a3a, 0x555555, 0x6b6b6b]) });
@@ -339,7 +340,8 @@ function fireGun(g) {
   }
   // gunshots scare people and the police notice
   for (const p of LIFE.peds) if (!p.rag && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 35) p.flee = rand(5, 9);
-  if (POL.heat < 2.6) addHeat(.12, 'Gunshots reported');
+  const atRange = GIG.on && GIG.on.id === 'skeet';
+  if (POL.heat < 2.6 && !atRange) addHeat(.12, 'Gunshots reported');
   const carHit = new Set();
   for (let k = 0; k < (g.pel || 1); k++) {
     const s = g.spread * (1 - WP.ads * (g.scope ? .9 : .55)) * (1 + WP.spin * .3) * (P.hspeed > 6 ? 1.8 : 1);
@@ -352,11 +354,13 @@ function fireGun(g) {
     for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayBox(_o, d, c.x, c.y, c.z, c.yaw, 1.1, 1.7, 2.3); if (t < best) { best = t; hit = ['car', c]; } }
     for (const c of POL.cars) { if (c.wreck) continue; const t = rayBox(_o, d, c.pos.x, c.pos.y, c.pos.z, c.yaw, 1.15, 1.9, 2.35); if (t < best) { best = t; hit = ['cop', c]; } }
     for (const h of HELI.cops) { if (h.down) continue; const t = rayHeli(_o, d, h); if (t < best) { best = t; hit = ['heli', h]; } }
+    if (atRange) { const t = skeetRay(_o, d); if (t < best) { best = t; hit = ['disc', GIG.rayHit]; } }
     const end = _o.clone().addScaledVector(d, best);
     if (k < 3) tracer(_m, end);
     if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
     const dmg = g.dmg;
-    if (hit[0] === 'ped') hurtPed(hit[1], d, { dead: true, force: 3 + dmg * .04, up: 2 + dmg * .02 });
+    if (hit[0] === 'disc') skeetHit(hit[1]);
+    else if (hit[0] === 'ped') hurtPed(hit[1], d, { dead: true, force: 3 + dmg * .04, up: 2 + dmg * .02 });
     else if (hit[0] === 'dog') hurtDog(hit[1], d, 3 + dmg * .02, true);
     else if (hit[0] === 'heli') heliDamage(hit[1], dmg, d);
     else if (!carHit.has(hit[1])) { carHit.add(hit[1]); damageCar(hit[1], dmg, d, hit[0] === 'cop'); }
@@ -483,7 +487,7 @@ function brandishStep(dt) {
   if (!gunOut()) { WP.brand = 0; return; }
   const P = G.player;
   for (const p of LIFE.peds) if (!p.rag && !p.flee && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 9) p.flee = rand(3, 6);
-  if (!polOn() || POL.stars > 0 || POL.bustedT > 0) { WP.brand = 0; return; }
+  if (!polOn() || POL.stars > 0 || POL.bustedT > 0 || (GIG.on && GIG.on.id === 'skeet')) { WP.brand = 0; return; }
   if (copSees(P.pos)) {
     WP.brand = (WP.brand || 0) + .25;
     if (WP.brand === .25 && !S.st.holTip) { S.st.holTip = 1; toast('A cop is looking. Press G to hide your gun.', '', '👮'); }

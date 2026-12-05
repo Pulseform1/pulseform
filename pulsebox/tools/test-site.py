@@ -1,13 +1,18 @@
 """Builds a testing site for games that are not on Pulsebox yet: a small Worker of its own on workers.dev (separate from
 the pulsebox Worker and box.pulseform.org), each page tagged TEST SITE and kept out of search engines, with a plain list
 of the games at /.
-  python3 tools/test-site.py <out-dir> <worker-name> public/games/<page>.html [...]
+  python3 tools/test-site.py <out-dir> <worker-name> public/games/<page>.html [...] [--inject <page>.html=<script>.js ...]
 then in out-dir:  npx wrangler deploy
+--inject adds a test-only script to one page of the testing site (for example tools/dd-test-money.js); the game build
+itself is never changed.
 The pages are packed into worker.js (static asset uploads are refused through the session proxy, as for Pulsebox)."""
 import json, os, re, sys, html
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out, name, pages = sys.argv[1], sys.argv[2], sys.argv[3:]
+args = sys.argv[1:]; inject = {}
+while '--inject' in args:
+    i = args.index('--inject'); page, js = args[i + 1].split('=', 1); inject.setdefault(page, []).append(js); del args[i:i + 2]
+out, name, pages = args[0], args[1], args[2:]
 assert re.fullmatch(r'[a-z0-9-]{3,40}', name) and pages, 'usage: test-site.py <out-dir> <worker-name> <pages...>'
 os.makedirs(out, exist_ok=True)
 TAG = ('<div style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:99999;background:#f2b33d;color:#1a1200;'
@@ -16,7 +21,8 @@ files, links = {}, []
 for p in pages:
     s = open(os.path.join(HERE, p) if not os.path.isabs(p) else p, encoding='utf-8').read()
     s = re.sub(r'<meta charset="?utf-8"?>', lambda m: m.group(0) + '\n<meta name="robots" content="noindex,nofollow">', s, count=1, flags=re.I)
-    s = s.replace('</body>', TAG + '\n</body>', 1)
+    extra = ''.join('<script>\n%s\n</script>\n' % open(os.path.join(HERE, j) if not os.path.isabs(j) else j, encoding='utf-8').read() for j in inject.get(os.path.basename(p), []))
+    s = s.replace('</body>', TAG + '\n' + extra + '</body>', 1)
     base = os.path.basename(p); files['/' + base] = s
     t = re.search(r'<title>([^<]*)</title>', s); links.append((base, t.group(1) if t else base))
 files['/index.html'] = ('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'

@@ -1,8 +1,9 @@
 // The town of Bumbleton Bay: terrain, roads, collision (boxes and sloped decks in a spatial grid) and the district map.
 // x runs west to east, z runs north to south. The warehouse is near the middle, the sea to the east.
+// W.RZW: the east-west streets run west to here, so the far-west houses and Mansion Hill face a road
 const W = {
   half: 300, water: -.6, cell: 16, grid: new Map(), boxes: [], decks: [], q: 0, dests: [], trees: [], chunks: new Map(),
-  RX: [-240, -150, -60, 30, 120, 205], RZ: [-260, -180, -100, -10, 70, 150, 220, 285], RW: 12,
+  RX: [-240, -150, -60, 30, 120, 205], RZ: [-260, -180, -100, -10, 70, 150, 220, 285], RW: 12, RZW: -288,
   BX: [-300, -240, -150, -60, 30, 120, 205], BZ: [-300, -260, -180, -100, -10, 70, 150, 220, 285, 300],
   spawn: { x: -16, z: 12 }, show: { x: -12, z: 16 }, dock: { x: -30, z: 30 }, board: { x: -6, z: 31 }, garage: { x: 14, z: 34 }, vspawn: { x: 12, z: 22 },
   anim: []
@@ -122,7 +123,7 @@ function districtAt(x, z) {
   return x < -240 ? 'homes' : x < -60 ? 'build' : x < 120 ? 'park' : 'homes';
 }
 const onRoadX = (x, z, pad = 0) => { for (const rx of W.RX) if (Math.abs(x - rx) < W.RW / 2 + pad && z > -266 - pad && z < 291 + pad) return rx; return null; };
-const onRoadZ = (x, z, pad = 0) => { for (const rz of W.RZ) if (Math.abs(z - rz) < W.RW / 2 + pad && x > -246 - pad && x < 211 + pad) return rz; return null; };
+const onRoadZ = (x, z, pad = 0) => { for (const rz of W.RZ) if (Math.abs(z - rz) < W.RW / 2 + pad && x > W.RZW - pad && x < 211 + pad) return rz; return null; };
 const inRiver = z => Math.abs(z + 50) < 15;
 
 // a 2 m surface grid for footsteps, grass placement, slipping and the map
@@ -252,10 +253,10 @@ function buildRoads() {
     }
   }
   for (const z of W.RZ) {
-    strip(-246, z, 211, z, RW + 5.6, .025, curb);
-    strip(-246, z, 211, z, RW, .065, asph);
-    for (const [c, d] of gaps(-246, 211, W.RX)) for (const s of [-1, 1]) strip(c, z + s * (hw + 1.3), d, z + s * (hw + 1.3), 2.6, .165, walk);
-    for (let x = -242; x < 208; x += 8) {
+    strip(W.RZW, z, 211, z, RW + 5.6, .025, curb);
+    strip(W.RZW, z, 211, z, RW, .065, asph);
+    for (const [c, d] of gaps(W.RZW, 211, W.RX)) for (const s of [-1, 1]) strip(c, z + s * (hw + 1.3), d, z + s * (hw + 1.3), 2.6, .165, walk);
+    for (let x = W.RZW + 4; x < 208; x += 8) {
       if (W.RX.some(rx => Math.abs(x - rx) < 9)) continue;
       put('road', flat, mtx(x, roadY(x, z) + .095, z, Math.PI / 2, .25, 1, 3.4), line);
     }

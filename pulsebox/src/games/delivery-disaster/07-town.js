@@ -58,9 +58,11 @@ function addDest(f, lx, lz, place, kind, extra) {
   const d = Object.assign({ id: W.dests.length, x, z, y: groundAt(x, z, f.base + 4), yaw: f.ry, place, addr: addressFor(x, z), who: customerName(), dist: districtAt(x, z), kind: kind || 'door' }, extra || {});
   W.dests.push(d); return d;
 }
+// open ground kept free of trees: the jump ramps in Sunny Park and where they land
+const TREE_FREE = [[44, 102, 164, 176], [44, 102, 194, 206]];
 function tree(x, z, type, s, col) {
   const y = terrainH(x, z);
-  if (y < W.water + .2) return;
+  if (y < W.water + .2 || TREE_FREE.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3])) return;
   W.trees.push({ x, z, y, type, s: s || rand(.85, 1.25), c: col });
   if (type !== 3) addBox(x - .45, x + .45, z - .45, z + .45, y - 1, y + 4 * (s || 1), 'tree');
 }
@@ -504,8 +506,8 @@ function buildTown() {
   warehouseHQ(); constructionSite(); park(); beach();
   // street lamps and hydrants along every road
   for (const x of W.RX) for (let z = -255; z < 285; z += 32) { if (inRiver(z) || W.RZ.some(rz => Math.abs(z - rz) < 10)) continue; lamp(x + 8.2, z); if ((z / 32 | 0) % 3 === 0) hydrant(x - 8, z + 6); }
-  for (const z of W.RZ) for (let x = -235; x < 205; x += 32) { if (W.RX.some(rx => Math.abs(x - rx) < 10)) continue; lamp(x, z - 8.2); }
-  for (let k = 0; k < 140; k++) { const x = rand(-298, -246), z = rand(-298, 298); if (districtAt(x, z) === 'homes' && hash2(x | 0, z | 0) < .5) continue; tree(x, z, r() < .5 ? 1 : 0, rand(1, 1.6)); }
+  for (const z of W.RZ) for (let x = W.RZW + 9; x < 205; x += 32) { if (W.RX.some(rx => Math.abs(x - rx) < 10)) continue; lamp(x, z - 8.2); }
+  for (let k = 0; k < 140; k++) { const x = rand(-298, -246), z = rand(-298, 298); if ((districtAt(x, z) === 'homes' && hash2(x | 0, z | 0) < .5) || onRoadZ(x, z, 5) !== null) continue; tree(x, z, r() < .5 ? 1 : 0, rand(1, 1.6)); }
   for (let k = 0; k < 80; k++) { const x = rand(-240, 200), z = rand(-298, -268); tree(x, z, r() < .6 ? 1 : 0, rand(1.1, 1.7)); }
   for (let k = 0; k < 60; k++) { const x = rand(-240, 200), z = rand(-66, -34); if (Math.abs(z + 50) < 11 || onRoadX(x, z, 4) !== null) continue; tree(x, z, k % 4 ? 0 : 4, rand(.8, 1.2)); }
   addBox(-306, -300, -320, 320, -20, 60, 'wall'); addBox(-320, 360, -306, -300, -20, 60, 'wall'); addBox(-320, 360, 300, 306, -20, 60, 'wall'); addBox(360, 366, -320, 320, -20, 60, 'wall');
