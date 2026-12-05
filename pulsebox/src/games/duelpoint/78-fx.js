@@ -399,7 +399,7 @@
     const NS = M.nades || []; while (X.nadeObjs.length < NS.length) { const o = X.nadeMk(); X.scene.add(o); X.nadeObjs.push(o); }
     X.nadeObjs.forEach((o, i) => { const n = NS[i]; o.visible = !!n; if (n) { o.position.set(n.x, n.y, n.z); o.rotation.set(n.spin, n.spin * .6, 0); } });
     while (X.walls.length < M.walls.length) addWall();
-    X.walls.forEach((m, i) => { const w = M.walls[i]; m.visible = !!w && !w.front; if (w) { const e = Math.min(1 - Math.pow(1 - w.grow, 3), w.t > 0 ? Math.min(1, w.t / .35) : 0);   // (it rises fast and settles, and sinks away at the end)
+    X.walls.forEach((m, i) => { const w = M.walls[i]; m.visible = !!w && !w.front && !w.gem; if (w && !w.gem) { const e = Math.min(1 - Math.pow(1 - w.grow, 3), w.t > 0 ? Math.min(1, w.t / .35) : 0);   // (it rises fast and settles, and sinks away at the end)
       m.scale.set(w.x1 - w.x0, 3 * e + .01, w.z1 - w.z0); m.position.set((w.x0 + w.x1) / 2, 1.5 * e, (w.z0 + w.z1) / 2); } });
     X.charge.visible = !!M.planted && !(M.phase === 'end' && M.last && M.last.why === 'boom');
     if (M.planted) { const C = M.planted, lit = !M.defused && C.beep > Math.max(.06, cl(C.t / 12, .12, 1) - .08); X.charge.position.set(C.x, C.y, C.z); X.chargePL.position.set(C.x, C.y + .7, C.z); X.chargeLamp.material.color.set(M.defused ? YOU : lit ? WARN : '#401018'); X.chargePL.intensity = lit && X.charge.visible ? 2.4 : 0; }

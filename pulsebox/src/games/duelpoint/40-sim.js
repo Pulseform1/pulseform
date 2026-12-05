@@ -39,7 +39,7 @@
   /* ---------- the body ---------- */
   const solidAt = (x, z, feet) => {
     if (hMove(x, z) > feet + STEP) return true;
-    for (const w of M.walls) if (!w.soft && x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && feet < 3 * w.grow) return true;   // (Phase Front is soft: it stops bullets, not feet)
+    for (const w of M.walls) if (!w.soft && !w.gem && x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && feet < 3 * w.grow) return true;   // (a gem wall is ground: hMove)   // (Phase Front is soft: it stops bullets, not feet)
     return false;
   };
   const RING = [[RAD, 0], [-RAD, 0], [0, RAD], [0, -RAD], [RAD * .7, RAD * .7], [-RAD * .7, RAD * .7], [RAD * .7, -RAD * .7], [-RAD * .7, -RAD * .7]];
@@ -175,7 +175,7 @@
   }
   // a wall a ray meets: a Rampart is a box; Vanta's Phase Front is three upright panels (a face and two wings), tested each
   function wallRay(o, d, w) {
-    if (!w.front) return rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]);
+    if (!w.front) return rayBox(o, d, [w.x0, w.y || 0, w.z0], [w.x1, (w.y || 0) + (w.h || 3) * w.grow, w.z1]);
     let best = -1; const H = FRONT.h * Math.min(1, w.grow), y0 = w.front.y || 0;
     for (const sg of frontSegs(w.front)) { const ex = sg[2] - sg[0], ez = sg[3] - sg[1], den = d[0] * ez - d[2] * ex; if (Math.abs(den) < 1e-9) continue;
       const qx = sg[0] - o[0], qz = sg[1] - o[2], t = (qx * ez - qz * ex) / den, u = (qx * d[2] - qz * d[0]) / den; if (t <= 0 || u < 0 || u > 1) continue;
@@ -236,7 +236,7 @@
       if (S.hit && !f.net) { landed = true; damage(S.hit.f, dmgAt(G, S.dist, S.hit.head ? 1 : S.hit.leg ? 3 : 2), f, S.hit.head, G.k, S.hit.leg); }
       else if (S.sentry && !f.net) hurtSentry(S.sentry, dmgAt(G, S.dist, 2), false);
       else if (S.eye && !f.net) breakEye(S.eye, false);   // one hit puts a Watcher out
-      else if (S.wall && !f.net && S.wall.hp != null && enemyOf(S.wall.by, f)) hurtWall(S.wall, dmgAt(G, S.dist, 2), false);   // a rival's Rampart takes the shot (48)
+      else if (S.wall && !f.net && S.wall.hp != null && (S.wall.gem || enemyOf(S.wall.by, f))) hurtWall(S.wall, dmgAt(G, S.dist, 2), false);   // a rival's Rampart takes the shot (48)
       else if (!S.hit && !f.net && BRKS.length) { const e = S.end, k = idx(Math.floor((e[0] + S.d[0] * .06) / CS), Math.floor((e[2] + S.d[2] * .06) / CS)); if (k >= 0 && BRKX[k] >= 0) hitWall(BRKX[k], dmgAt(G, S.dist, 2), f); }   // a breakable wall
     }
     if (landed) f.stat.hits++;
@@ -301,7 +301,7 @@
     if (v.ward > 0 && by && by !== v && dmg > 0 && GUNS[wk]) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
     if (v.guard > 0) dmg *= .65;   // Bulwark
-    dmg *= linkCut(v);   // Prime Meridian's Link (49)
+    dmg *= linkCut(v);   // Meridian's Link (49)
     // tagged: a bullet (or the knife) that lands slows you for a moment, harder from the heavy hitters, so running out into
     // fire is punished and the one holding the angle gets the next shot
     { const TG = GUNS[wk]; if (TG) { v.tagT = .32; v.tagK = Math.min(v.tagT > 0 && v.tagK ? v.tagK : 1, TAGK[TG.cat] || .6); } }
@@ -309,7 +309,7 @@
     if (v === me()) { M.hurt = 1; M.hurtDir = Math.atan2(by.x - v.x, by.z - v.z); }
     if (v.bot) v.bot.hitBy = { x: by.x, z: by.z, t: M.time };
     emit('hurt', v, by, dmg, head, leg);
-    if (v.hp <= 0 && failsafe(v)) return;   // Prime Meridian's Failsafe: up again at 60 (49)
+    if (v.hp <= 0 && failsafe(v)) return;   // Meridian's Failsafe: up again at 60 (49)
     if (v.hp <= 0) { v.hp = 0; die(v, by, head, wk); }
   }
   on('hurt', (v, by, dmg, head, leg) => { if (!M || !v || !by || v === by) return; const L = M.dlog || (M.dlog = {}), r = L[by.key + '>' + v.key] || (L[by.key + '>' + v.key] = { d: 0, n: 0, h: 0, l: 0 }); r.d += Math.min(dmg, 150); r.n++; if (head) r.h++; else if (leg) r.l++; });
@@ -375,7 +375,7 @@
      world); a left click uses it, a right click uses its other way (a short lob, a wall turned the other way, a flash bent
      right); the key again, a gun key or a reload puts it away. A few are used the moment the key is pressed (a dash, a heal,
      a burst of speed). Bots and the other players' devices use them straight away. */
-  const AB_NOW = new Set(['irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
+  const AB_NOW = new Set(['irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'vantae', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
   const tetherBack = (f, k) => k === 'c' && f.op === 'wraith' && !!f.tether;
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
@@ -866,7 +866,7 @@
     }
     stepNades(dt); stepKits(dt); for (const f of M.fs) if (f.throwT > 0) f.throwT -= dt;
     for (const s of M.smokes) { s.t -= dt; s.r = s.t > s.T - .6 ? lp(0, s.R, (s.T - s.t) / .6) : s.t < 1 ? s.R * Math.max(0, s.t) : s.R; } M.smokes = M.smokes.filter(s => s.t > 0);
-    for (const w of M.walls) { w.t -= dt; w.grow = Math.min(1, w.grow + dt * 4); } M.walls = M.walls.filter(w => w.t > 0);
+    for (const w of M.walls) { w.t -= dt; w.grow = Math.min(1, w.grow + dt * (w.gem ? 2.6 : 4)); } M.walls = M.walls.filter(w => w.t > 0); GEMW = M.walls.filter(w => w.gem);   // (a gem wall rises a little slower, lifting whoever stands where it grows)
     for (const fl of M.flares) { if (fl.vx != null) stepFlare(fl, dt); else fl.t -= dt; if (fl.t <= 0) popFlare(fl); } M.flares = M.flares.filter(fl => fl.t > 0);
     for (const k of M.feed) k.t += dt; M.feed = M.feed.filter(k => k.t < 6).slice(0, 4);
     if (M.say) { M.say.t += dt; if (M.say.t > 2.6) M.say = null; }

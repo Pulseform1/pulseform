@@ -255,7 +255,7 @@
     if (key === 'vantaq') { tone(o, 1800, .25, 'sawtooth', .07, -1500); hiss(o, .2, .14, 'highpass', 2500); return; }
     if (key === 'vantae') { tone(o, 440, .4, 'triangle', .09, 440); tone(o, 880, .3, 'sine', .06, 0, .15); return; }
     if (key === 'vantax') { tone(o, 90, 1.2, 'sawtooth', .16, -40); tone(o, 1200, .5, 'sine', .1, -900); hiss(o, 1, .14, 'bandpass', 500); return; }
-    // Prime Meridian: soft electronic chirps; a rising synth sweep for Second Wind
+    // Meridian: soft electronic chirps; a rising synth sweep for Second Wind
     if (key === 'meridianc') { hiss(o, .14, .1, 'bandpass', 1400); tone(o, 880, .12, 'square', .03, 220); return; }
     if (key === 'meridianq') { tone(o, 660, .18, 'square', .04); tone(o, 990, .22, 'square', .035, 0, .09); return; }
     if (key === 'meridiane') { tone(o, 520, .6, 'sine', .07, 260); tone(o, 1040, .5, 'triangle', .03, 520, .05); return; }

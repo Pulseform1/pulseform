@@ -20,7 +20,7 @@
   function kitAim2(f, key, d, S, alt) {
     const e = eyeY(f), lob = (sp, up) => ({ x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 });
     if (key.startsWith('tessel')) return tesselAim(f, key, d, S, alt);   // (47: Tessel)
-    if (key.startsWith('meridian')) return meridianAim(f, key, d, S, alt);   // (49: Prime Meridian)
+    if (key.startsWith('meridian')) return meridianAim(f, key, d, S, alt);   // (49: Meridian)
     if (key === 'vexc') { const L = Math.hypot(d[0], d[1], d[2]) || 1; return { x: f.x, y: e - .15, z: f.z, dx: d[0] / L, dy: d[1] / L, dz: d[2] / L }; }   // Gloom: straight along the view, through everything
     if (key === 'talonc') { const q = finite(f.drawQ) ? f.drawQ : 1, sp = lp(10, 30, q); return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp, vy: d[1] * sp + lp(2, .6, q), vz: d[2] * sp, g: lp(16, 4, q), b: drawB('c', q) }; }   // Shock Dart: drawn like the Recon Dart, up to 1 bounce
     if (key === 'axiomc') return lob(alt ? 8 : 14, 3);
@@ -224,7 +224,7 @@
   function lobLand(B) {
     const K2 = M.kit, x = B.x, z = B.z, y = hAt(x, z);
     if (B.k.startsWith('tessel')) { tesselLand(B, x, z); return; }   // (47: Bloom and Lull)
-    if (B.k === 'meridianc') { meridianLand(B, x, z); return; }   // (49: a Mend Pack)
+    if (B.k === 'meridianq') { meridianLand(B, x, z); return; }   // (49: a Slow Orb)
     if (B.k === 'vexc') { const G2 = { x, y: Math.max(y, B.y), z, t: 4.5, by: B.by }; K2.glooms.push(G2); emit('gloomPop', G2);
       for (const v of localFs()) { if (!enemyOf(B.by, v)) continue; const d = Math.hypot(v.x - x, v.z - z); if (d > 7 || los(x, G2.y + .4, z, v.x, eyeY(v), v.z, false) < Math.hypot(d, eyeY(v) - G2.y - .4) - .4) continue; v.murk = 4.5; if (v === me()) say('GLOOM', OPS.vex.col); } }
     if (B.k === 'talonc') { emit('shockPop', { x, y: B.y, z, by: B.by });

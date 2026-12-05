@@ -89,7 +89,7 @@
       if (!f.bot && !f.ultBow) f.ultBow = { left: BOW_SHOTS, until: M.time + 12 }; if (f.ultBow) { f.ultBow.left--; if (f.ultBow.left <= 0) f.ultBow = null; else if (!f.net) f.rdy = 'x'; }   // (three shots; the bow stays up for the next)
       bowBlast(f, d); return true; }
     if (key === 'emberx') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, big: true }); return true; }
-    if (key.startsWith('meridian')) return meridianApply(f, key, d);   // (49: Prime Meridian)
+    if (key.startsWith('meridian')) return meridianApply(f, key, d);   // (49: Meridian)
     if (key.endsWith('c') || key.startsWith('vanta') || key.startsWith('tessel')) return kitApply2(f, key, d);
     if (key === 'axiomx') { if (![d.x, d.z].every(finite)) return false; K2.locks.push({ x: d.x, z: d.z, y: hAt(d.x, d.z), t: HACK.wind, T: HACK.wind, R: HACK.R, by: f, sec: Math.ceil(HACK.wind) }); if (me().team !== f.team && Math.hypot(me().x - d.x, me().z - d.z) < HACK.R + 6) say('LOCKDOWN INCOMING', WARN); return true; }
     return false;

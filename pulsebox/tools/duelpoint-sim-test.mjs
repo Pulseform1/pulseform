@@ -889,26 +889,26 @@ function lockChecks() {
     const keys = ['axiomq', 'axiome', 'axiomc', 'bastionq', 'bastionc', 'talone', 'tesselq', 'tessele'];
     ok(!err && keys.every(k => used[k] > 0), 'bot matches with Axiom, Bastion, Talon and Tessel run without errors, and use the rebuilt tools', keys.map(k => `${k} ${used[k] || 0}`).join(', ')); }
 }
-// Prime Meridian: the pack heals who walks over it, Link cuts damage, the beam heals, Second Wind brings a teammate back
+// Meridian: the pack heals who walks over it, Link cuts damage, the beam heals, Second Wind brings a teammate back
 // (or arms the Failsafe), and bot matches with her in them run clean
 function meridianChecks() {
-  section('Prime Meridian');
+  section('Meridian');
   let I = idle(); T.setInput(() => I);
   const aimAt = (f, p) => { const o = [f.x, T.eyeY(f), f.z], dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); f.yaw = Math.atan2(-dx, -dz); f.pitch = Math.asin(dy / L); };
   const setup = size => { T.seed(5); T.startMatch({ mode: 'bot', diff: 0, map: 0, size }); T.skipLoad(); const M = T.M, P = T.me(); P.op = 'meridian'; M.phase = 'live'; M.t = 80; for (const f of M.fs) if (f !== P) f.bot.dummy = true;
     P.ab = { c: 2, q: 1, e: 1 }; P.ult = 9; const mate = M.fs.find(f => f !== P && f.team === P.team), foe = M.fs.find(f => f.team !== P.team);
     Object.assign(P, { x: 40, z: 3, y: T.hAt(40, 3), vx: 0, vz: 0 }); if (mate) Object.assign(mate, { x: 46, z: 3, y: T.hAt(46, 3), vx: 0, vz: 0 }); return [M, P, mate, foe]; };
   let [M, P, mate, foe] = setup(2);
-  mate.hp = 50; M.kit.lobs.push({ k: 'meridianc', x: mate.x, y: mate.y + .4, z: mate.z, vx: 0, vy: -1, vz: 0, t: 0, by: P, bounce: 0, id: 'tp' }); run(1.2);
-  ok(mate.hp === 80 && M.kit.packs.length === 0, 'Mend Pack: a teammate who walks over it is healed 30, and it is gone', `hp ${mate.hp}, packs ${M.kit.packs.length}`);
-  aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); const okQ = T.ability(P, 'q'); mate.hp = 100; mate.sh = 0; T.applyDamage(mate, 50, foe, false, 'vesper');
-  ok(okQ && mate.linkT > 0 && mate.hp === 70, 'Link: the teammate aimed at takes 40% less damage', `hp ${mate.hp}, link ${mate.linkT && mate.linkT.toFixed(1)}`);
-  mate.hp = 40; P.ab.e = 1; aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); T.ability(P, 'e'); run(6.2);
+  // Gem Wall: four chunks rise where she aims, lifting whoever stands there; each breaks on its own after 450
+  { const wx = mate.x - 2, wz = mate.z; aimAt(P, [wx, T.hAt(wx, wz) + .1, wz]); P.vpick = null; const okC = T.ability(P, 'c', false); const gw = M.walls.filter(w => w.gem); const inWall = gw[1]; if (inWall) Object.assign(foe, { x: (inWall.x0 + inWall.x1) / 2, z: (inWall.z0 + inWall.z1) / 2, y: inWall.y, vx: 0, vz: 0, vy: 0, bot: { diff: 0, dummy: true, home: [(inWall.x0 + inWall.x1) / 2, (inWall.z0 + inWall.z1) / 2] } }); run(1); ok(okC && gw.length === 4 && gw.every(w => w.hp === 450), 'Gem Wall: four chunks of 450 each', gw.length + ' chunks'); if (inWall) ok(foe.y >= inWall.y + inWall.h - .05, 'whoever stands where it rises is lifted onto it', 'y ' + foe.y.toFixed(2)); const c0 = gw[0]; T.hurtWall(c0, 450, false); run(.1); ok(!M.walls.includes(c0) && M.walls.filter(w => w.gem).length === 3, 'a chunk broken on its own; the others stand'); }
+  // Slow Orb: thrown; where it lands gem ice slows rivals for 10 s
+  { P.ab.q = 1; aimAt(P, [foe.x = 52, T.hAt(52, 3), foe.z = 3]); Object.assign(foe, { y: T.hAt(52, 3), vx: 0, vz: 0 }); T.ability(P, 'q', false); run(2); const ice = M.kit.fields.find(F => F.ice); if (ice) Object.assign(foe, { x: ice.x + .5, z: ice.z, y: ice.y, vx: 0, vz: 0 }); run(.3); ok(ice && foe.slowF > 0, 'Slow Orb: thrown, gem ice where it lands, and a rival on it is slowed', ice ? Math.hypot(ice.x - P.x, ice.z - P.z).toFixed(1) + ' m out' : 'none'); run(9); ok(!M.kit.fields.some(F => F.ice), 'it melts after 10 s'); }
+  M.walls.length = 0; mate.hp = 40; P.ab.e = 1; aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); T.ability(P, 'e'); run(6.2);
   ok(mate.hp >= 98, 'Repair Beam: 60 health over 6 s', `hp ${mate.hp.toFixed(0)}`);
   mate.hp = 100; mate.sh = 0; mate.linkT = 0; T.applyDamage(mate, 300, foe, true, 'vesper'); const down = !mate.alive; T.ability(P, 'x');
   ok(down && mate.alive && mate.hp === 60 && P.ult === 0, 'Second Wind: a fallen teammate is back where they fell, with 60 health', `down ${down}, alive ${mate.alive}, hp ${mate.hp}`);
-  [M, P, mate, foe] = setup(1); T.ability(P, 'q'); P.sh = 0; T.applyDamage(P, 50, foe, false, 'vesper');
-  ok(P.linkT > 0 && P.hp === 65, 'alone, Link links her (30% less)', `hp ${P.hp}`);
+  [M, P, mate, foe] = setup(1); P.hp = 40; P.rdy = 'e'; T.castReady ? T.castReady(P, true) : T.ability(P, 'e', true); run(3);
+  ok(P.hp > 55, 'Repair Beam, right click: she heals herself', `hp ${Math.round(P.hp)}`); [M, P, mate, foe] = setup(1); P.ab.e = 1; ok(!T.ability(P, 'e', false), 'left click with no teammate in sight: nothing spent');
   P.hp = 100; T.ability(P, 'x'); T.applyDamage(P, 300, foe, true, 'vesper');
   ok(P.alive && P.hp === 60 && !(P.fsafe > 0), 'alone, Second Wind arms a Failsafe: the hit that would down her leaves her at 60', `alive ${P.alive}, hp ${P.hp}`);
   T.applyDamage(P, 300, foe, true, 'vesper'); ok(!P.alive, 'the Failsafe works once');
@@ -916,7 +916,7 @@ function meridianChecks() {
   const used = {}; T.on('ability', (f, k) => { if (f.op === 'meridian') used[k] = (used[k] || 0) + 1; }); let err = 0, done = 0;
   for (let n = 0; n < 6; n++) { try { T.seed(n * 313 + 9); T.startMatch({ mode: 'demo', map: n % T.MAPS.length, size: 2 }); const M2 = T.M; M2.fs.forEach((f, i) => { if (i % 2 === 0) f.op = 'meridian'; if (f.bot) f.bot.diff = 1; });
     for (let i = 0; i < 60 * 60 * 25 && !M2.over; i++) T.tick(DT); if (M2.over) done++; } catch (e2) { err++; console.log(e2.stack.split('\n').slice(0, 4).join(' | ')); } }
-  ok(!err && done === 6 && used.c && used.q && used.e && used.x, 'bot matches with Prime Meridian finish, and she uses C, Q, E and X', `${done}/6, ${JSON.stringify(used)}`);
+  ok(!err && done === 6 && used.c && used.q && used.e && used.x, 'bot matches with Meridian finish, and she uses C, Q, E and X', `${done}/6, ${JSON.stringify(used)}`);
 }
 function ultChecks() {
   section('abilities and ultimates');

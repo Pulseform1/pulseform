@@ -195,7 +195,10 @@
     const i = Math.floor(x / CS), j = Math.floor(z / CS), k = idx(i, j); if (k < 0) return 0;
     return CAX[k] ? lp(CH[k], CB[k], z / CS - j) : CH[k];
   }
-  const hMove = (x, z) => { const k = idx(Math.floor(x / CS), Math.floor(z / CS)); return k < 0 || FENCE[k] ? 99 : hAt(x, z); };
+  // GEMW: Meridian's gem walls standing now (49 keeps it), whose chunks are ground to stand on and solid to walk into
+  let GEMW = [];
+  const hMove = (x, z) => { const k = idx(Math.floor(x / CS), Math.floor(z / CS)); if (k < 0 || FENCE[k]) return 99; let h = hAt(x, z);
+    for (let i = 0; i < GEMW.length; i++) { const w = GEMW[i]; if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1) h = Math.max(h, w.y + w.h * w.grow); } return h; };
   // which site a point is on: 0 (A, or the only site), 1 (B), or -1
   const siteAt = (x, z) => { const c = chAt(Math.floor(x / CS), Math.floor(z / CS)); return c === 'o' ? 0 : c === 'q' ? 1 : c === 'r' ? 2 : -1; };
   const onSite = (x, z) => siteAt(x, z) >= 0;

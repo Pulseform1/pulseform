@@ -54,7 +54,7 @@
           g.strokeStyle = 'rgba(255,200,110,.75)'; for (let k = 0; k < 1 + st * 2; k++) crack(g, rr() * w, rr() * h, 4 + st * 2, rr() * Math.PI * 2, 1.8, 1);   // hot edges glowing in the cracks
         } });
       K4.cracks = [null, stage(1), stage(2), stage(3), stage(4), stage(5), stage(6)];   // (six steps: it looks worse every 15% it loses)
-      K4.dmg = []; for (let i = 0; i < 4; i++) { const g = new THREE.Group(), mk = () => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: K4.cracks[3], transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      K4.dmg = []; for (let i = 0; i < 10; i++) { const g = new THREE.Group(), mk = () => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: K4.cracks[3], transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         const a = mk(), b = mk(); b.rotation.y = Math.PI; g.add(a, b); g.userData = { a, b }; K4.dmg.push(add(g)); } }
     // a sprung Snare's leash
     K4.leashes = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1, 6, 1, true), basic(OPS.talon.col, { opacity: .85 })); m.geometry.translate(0, .5, 0); K4.leashes.push(add(m)); }
@@ -81,8 +81,8 @@
     for (; n < K4.beacons.length; n++) K4.beacons[n].visible = false;
     // a Rampart's damage on its faces: none, cracked (75%), dead panels (50%), holed (25%); a hit makes it flicker
     n = 0; for (const w of M.walls) { if (w.hp == null || n >= K4.dmg.length) continue; const q = Math.max(0, w.hp / w.max), st = q > .9 ? 0 : Math.min(6, Math.ceil((.9 - q) / .15)); if (!st || w.grow < .2) continue;
-      const g = K4.dmg[n++], u = g.userData, along = w.x1 - w.x0 < 1, L = along ? w.z1 - w.z0 : w.x1 - w.x0, T = along ? w.x1 - w.x0 : w.z1 - w.z0, H = 3 * w.grow, op = w.hitT > 0 ? 1 : .9;
-      g.visible = true; g.position.set((w.x0 + w.x1) / 2, H / 2, (w.z0 + w.z1) / 2); g.rotation.y = along ? Math.PI / 2 : 0;
+      const g = K4.dmg[n++], u = g.userData, along = w.x1 - w.x0 < w.z1 - w.z0, L = along ? w.z1 - w.z0 : w.x1 - w.x0, T = along ? w.x1 - w.x0 : w.z1 - w.z0, H = (w.h || 3) * w.grow, op = w.hitT > 0 ? 1 : .9;
+      g.visible = true; g.position.set((w.x0 + w.x1) / 2, (w.y || 0) + H / 2, (w.z0 + w.z1) / 2); g.rotation.y = along ? Math.PI / 2 : 0;
       for (const m of [u.a, u.b]) { if (m.material.map !== K4.cracks[st]) { m.material.map = K4.cracks[st]; } m.scale.set(L, H, 1); m.position.z = (m === u.a ? 1 : -1) * (T / 2 + .006); m.material.opacity = op; } }
     for (; n < K4.dmg.length; n++) K4.dmg[n].visible = false;
     n = 0; for (const s of K2.snares) { if (!s.sprung || n >= K4.leashes.length) continue; const v = M.byKey[s.sprung]; if (!v || !v.alive) continue; const m = K4.leashes[n++], vx = ipos(v, 'x') - s.x, vy = ipos(v, 'y') + .9 - s.y - .12, vz = ipos(v, 'z') - s.z, L = Math.hypot(vx, vy, vz) || 1;

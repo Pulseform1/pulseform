@@ -171,7 +171,7 @@
   const ABICON = { vexc: 'orb', vexq: 'dash', vexe: 'smoke', vexx: 'portal', irisc: 'eye', irisq: 'wave', irise: 'flash', irisx: 'eye', bastionc: 'beacon', bastionq: 'wall', bastione: 'heart', bastionx: 'shield',
     novac: 'up', novaq: 'bolt', novae: 'wave', novax: 'bolt', wraithc: 'anchor', wraithq: 'shroud', wraithe: 'twin', wraithx: 'ghost', talonc: 'spark', talonq: 'arrow', talone: 'trap', talonx: 'arrow',
     emberc: 'flash', emberq: 'flame', embere: 'smoke', emberx: 'flame', axiomc: 'rings', axiomq: 'turret', axiome: 'wire', axiomx: 'hex', vantac: 'wall', vantaq: 'pierce', vantae: 'hex', vantax: 'duel',
-    tesselc: 'bloom', tesselq: 'lull', tessele: 'lightline', tesselx: 'glasshouse', meridianc: 'pack', meridianq: 'link', meridiane: 'mend', meridianx: 'revive' };
+    tesselc: 'bloom', tesselq: 'lull', tessele: 'lightline', tesselx: 'glasshouse', meridianc: 'wall', meridianq: 'orb', meridiane: 'mend', meridianx: 'revive' };
   // what the other click does, for the hint under the bar
   const ABALT = { novae: 'A SHORT LOB', vexc: 'A SHORT LOB', talonc: 'A SHORT LOB', axiomc: 'A SHORT LOB', emberq: 'A SHORT LOB', emberx: 'A SHORT LOB', emberc: 'BENT RIGHT', bastionq: 'TURNED ALONG YOUR VIEW', tesselc: 'A SHORT LOB', tesselq: 'A SHORT LOB', tessele: 'ACROSS YOUR VIEW', meridianc: 'A SHORT LOB' };
   function abIcon(g, kind, cx, cy, r, col, acc) {
@@ -209,7 +209,7 @@
     else if (kind === 'lull') { P2([[-.5, -.85], [.5, -.85], [-.5, .45], [.5, .45]], true); g.stroke(); g.save(); g.globalAlpha *= .7; P2([[-.22, .1], [.22, .1], [0, -.18]], true); g.fill(); g.restore(); g.strokeStyle = acc; g.beginPath(); g.ellipse(0, .72 * r, .85 * r, .18 * r, 0, 0, TAU); g.stroke(); }
     else if (kind === 'lightline') { P2([[-.85, .75], [.85, .35]]); g.stroke(); g.save(); g.globalAlpha *= .45; P2([[-.85, .75], [.85, .35], [.85, -.65], [-.85, -.85]], true); g.fill(); g.restore(); for (const q of [-.42, .02, .45]) { const yb = .75 - (q + .85) / 1.7 * .4, yt = -.85 + (q + .85) / 1.7 * .2; P2([[q, yb], [q, yt]]); g.stroke(); } }
     else if (kind === 'glasshouse') { const T2 = [[0, -.15], [.85, .2], [0, .55], [-.85, .2]]; P2(T2, true); g.stroke(); P2(T2.map(([a, b]) => [a, b - .7]), true); g.stroke(); for (const [a, b] of T2) { P2([[a, b], [a, b - .7]]); g.stroke(); } g.save(); g.globalAlpha *= .4; P2([[0, -.15], [.85, .2], [.85, -.5], [0, -.85], [-.85, -.5], [-.85, .2]], true); g.fill(); g.restore(); }
-    // Prime Meridian's: a case with a pulse line (Mend Pack), two figures tethered (Link), a beam into a figure (Repair Beam), a figure rising in a column (Second Wind)
+    // Meridian's: a case with a pulse line (Mend Pack), two figures tethered (Link), a beam into a figure (Repair Beam), a figure rising in a column (Second Wind)
     else if (kind === 'pack') { g.strokeRect(-.8 * r, -.45 * r, 1.6 * r, 1.05 * r); g.fillRect(-.25 * r, -.72 * r, .5 * r, .2 * r); g.strokeStyle = acc; P2([[-.6, .1], [-.25, .1], [-.1, -.25], [.1, .4], [.25, .1], [.6, .1]]); g.stroke(); }
     else if (kind === 'link') { for (const x of [-.6, .6]) { C(x, -.4, .2); g.fill(); P2([[x - .25, .8], [x, .0], [x + .25, .8]]); g.stroke(); } g.strokeStyle = acc; g.setLineDash([.14 * r, .1 * r]); P2([[-.38, -.4], [.38, -.4]]); g.stroke(); g.setLineDash([]); }
     else if (kind === 'mend') { C(.5, -.45, .2); g.fill(); P2([[.25, .85], [.5, .0], [.75, .85]]); g.stroke(); g.strokeStyle = acc; P2([[-.9, -.2], [.2, -.2]]); g.stroke(); C(-.9, -.2, .14); g.fill(); }
@@ -630,7 +630,7 @@
       const tile = (q, x, col, ours) => {
         const w = tw, h = 50, up = q.alive;
         portraitTile(g, q.op, x - w / 2, 0, w, h, { dead: !up, bar: col, r: 3, on: q === P && up });
-        // Prime Meridian reads her teammates at a glance: a thicker bar in the rings' colours, the number on the tile, and a
+        // Meridian reads her teammates at a glance: a thicker bar in the rings' colours, the number on the tile, and a
         // tile that pulses red when they are low
         if (ours && up && P.op === 'meridian' && q !== P) { const hp = cl(q.hp / 100, 0, 1), low = hp <= .3, c = hp > .6 ? OPS.meridian.col : hp > .3 ? '#ffc24a' : '#ff5a3c', beat = .5 + .5 * Math.sin(M.time * 9);
           if (low) { g.fillStyle = `rgba(255,70,40,${(.18 + .22 * beat).toFixed(2)})`; g.fillRect(x - w / 2, 0, w, h); g.strokeStyle = c; g.lineWidth = 1.5 + 1.5 * beat; g.strokeRect(x - w / 2 + .5, .5, w - 1, h - 1); }
@@ -784,6 +784,14 @@
       for (let i = 0; i < n; i++) { const sx = x0 + i * (sw + gap), f0 = cl(q * n - i, 0, 1); rr(g, sx, y0, sw, bh, 4 * u, 'rgba(10,12,18,.75)', 'rgba(239,233,220,.3)', 1); if (f0 > 0) { g.fillStyle = col; g.globalAlpha = full ? .7 + .3 * Math.sin(performance.now() / 40) : 1; g.fillRect(sx + 1.5, y0 + 1.5, (sw - 3) * f0, bh - 3); g.globalAlpha = 1; }
         if (k !== 'x') tx(g, i === 0 ? 'NO BOUNCE' : i + (i === 1 ? ' BOUNCE' : ' BOUNCES'), sx + sw / 2, y0 + bh + 10 * u, 9 * u, q * n >= i && q * n < i + 1 ? BONE : DIM, 'center', 800); }
       tx(g, k === 'x' ? (full ? 'LET GO!' : (P.ultBow ? P.ultBow.left : 3) + ' SHOTS  ·  HOLD TO DRAW (LET GO EARLY AND IT STARTS AGAIN)') : P.draw ? 'LET GO TO SHOOT' : 'HOLD TO DRAW', 640, y0 - 10 * u, 10 * u, full ? col : DIM, 'center', 900); }
+    // Meridian's Repair Beam readied: the two ways to use it, each with its picture
+    if (P.alive && P.op === 'meridian' && P.rdy === 'e' && !demo) { const col = OPS.meridian.col, cw = 120 * u, ch = 92 * u, y0 = 360 + 64 * u, ally = merTarget(P, MER.mend.reach);
+      const fig = (cx, cy, s, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx, cy - s * .55, s * .26, 0, TAU); g.fill(); g.beginPath(); g.moveTo(cx - s * .42, cy + s * .5); g.quadraticCurveTo(cx, cy - s * .35, cx + s * .42, cy + s * .5); g.closePath(); g.fill(); };
+      const plus = (cx, cy, s) => { g.fillStyle = col; g.fillRect(cx - s * .12, cy - s * .4, s * .24, s * .8); g.fillRect(cx - s * .4, cy - s * .12, s * .8, s * .24); };
+      [[-1, isTouch() ? 'FIRE' : 'LEFT CLICK', 'A TEAMMATE', !!ally], [1, isTouch() ? 'ALT' : 'RIGHT CLICK', 'YOURSELF', true]].forEach(([sd, key, who, ok]) => { const x = 640 + sd * (cw / 2 + 8 * u) - cw / 2;
+        rr(g, x, y0, cw, ch, 8 * u, 'rgba(10,16,20,.8)', ok ? col : 'rgba(255,255,255,.2)', 1.5); g.save(); g.globalAlpha = ok ? 1 : .4;
+        if (sd < 0) { fig(x + cw * .36, y0 + ch * .4, 22 * u, BONE); fig(x + cw * .6, y0 + ch * .42, 22 * u, '#9fb3c8'); plus(x + cw * .82, y0 + ch * .22, 16 * u); } else { fig(x + cw * .45, y0 + ch * .4, 26 * u, BONE); plus(x + cw * .72, y0 + ch * .22, 16 * u); }
+        tx(g, key, x + cw / 2, y0 + ch - 24 * u, 9 * u, DIM, 'center', 900); tx(g, ok ? who : 'NOBODY IN SIGHT', x + cw / 2, y0 + ch - 11 * u, 10 * u, ok ? col : DIM, 'center', 900); g.restore(); }); }
     // Overcharge: the meter running down; Vanta's colour while the shield holds, another once it has broken
     if (P.alive && P.over > 0 && !demo) { const bw = 200 * u, y0 = V.y1 - (touch ? 250 : 120) * u, on = P.ward > 0, col = on ? OPS.vanta.col : '#c98a5a';
       tx(g, on ? 'SHIELD UP' : 'SHIELD BROKEN  ·  A KILL DROPS A MEDALLION', 640, y0 - 10 * u, 10 * u, col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 8 * u, 4 * u, 'rgba(10,12,18,.8)', col, 1.2); g.fillStyle = col; g.fillRect(640 - bw / 2 + 2, y0 + 2, (bw - 4) * P.over / OVER.T, 8 * u - 4); }
