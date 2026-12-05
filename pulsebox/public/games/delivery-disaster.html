@@ -7602,10 +7602,14 @@ Object.assign(DD, { detour: (id, far) => { const P = G.player, c = P.state === '
 const MAY = { brl: [], fuse: [], chain: 0, chainT: 0, met: [], metT: 0, tw: null, herd: [], herdT: 0, deb: [], ramT: 0, overT: {}, dmg: 0, smokeT: 0, lift: 0, mats: {} };
 const mmat = (c, o) => MAY.mats[c] || (MAY.mats[c] = new T.MeshBasicMaterial(Object.assign({ color: c }, o || {})));
 // ---------- explosive barrels ----------
+// one mesh per barrel (a red drum, its bands baked into vertex colours) so forty of them cost forty draws at most
 function barrelMesh() {
-  const g = new T.Group();
-  dmesh(g, cylGeo(10), 0xe0464e, 0, .55, 0, .42, 1.1, .42); dmesh(g, cylGeo(10), 0x2b2d42, 0, .3, 0, .44, .08, .44); dmesh(g, cylGeo(10), 0x2b2d42, 0, .8, 0, .44, .08, .44); dmesh(g, BX, 0xffd23f, 0, .55, .41, .3, .3, .03);
-  return g;
+  if (!MAY.bGeo) {
+    const g = new T.CylinderGeometry(.42, .42, 1.1, 12, 6), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color();
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), band = Math.abs(y - .25) < .06 || Math.abs(y + .25) < .06; c.set(band ? 0x2b2d42 : Math.abs(p.getX(i)) < .16 && p.getZ(i) > .3 && Math.abs(y) < .14 ? 0xffd23f : 0xe0464e); col.set([c.r, c.g, c.b], i * 3); }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); g.translate(0, .55, 0); MAY.bGeo = g; MAY.bMat = M({ color: 0xffffff, rough: .5 }); MAY.bMat.vertexColors = true;
+  }
+  const m = new T.Mesh(MAY.bGeo, MAY.bMat); m.castShadow = true; return m;
 }
 function barrelsInit() {
   if (MAY.brl.length) return;
@@ -7635,6 +7639,8 @@ function barrelsStep(dt) {
   if (MAY.chainT > 0) MAY.chainT -= dt;
   for (let i = MAY.fuse.length - 1; i >= 0; i--) { const f = MAY.fuse[i]; if ((f.t -= dt) <= 0) { MAY.fuse.splice(i, 1); barrelBoom(f.b); } }
   for (const b of MAY.brl) {
+    const far = Math.abs(P.pos.x - b.x) > 110 || Math.abs(P.pos.z - b.z) > 110;
+    if (far) { if (b.m.visible && b.t <= 0) b.m.visible = false; continue; } else if (!b.m.visible && b.t <= 0 && !b.fuse) b.m.visible = true;
     if (b.t > 0) { b.t -= dt; if (b.t <= 0 && Math.hypot(P.pos.x - b.x, P.pos.z - b.z) > 30) b.m.visible = true; else if (b.t <= 0) b.t = 3; continue; }
     if (b.fuse) { b.m.scale.setScalar(1 + Math.sin(G.clock * 40) * .08); continue; }
     if (v && Math.abs(v.pos.x - b.x) < 3 && Math.abs(v.pos.z - b.z) < 3 && Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < v.def.w / 2 + .75 && Math.abs(v.pos.y - b.y) < 2.5) { if (v.speed > 5) barrelPop(b, 0); else { const dx = v.pos.x - b.x, dz = v.pos.z - b.z, d = Math.hypot(dx, dz) || 1, r = v.def.w / 2 + .75; v.pos.x = b.x + dx / d * r; v.pos.z = b.z + dz / d * r; } }
