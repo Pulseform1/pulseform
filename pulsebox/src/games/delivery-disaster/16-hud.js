@@ -188,7 +188,7 @@ function updateHUD(dt) {
       const extra = race + (t.hot && p ? ` · ${Math.round(p.heat * 100)}% hot` : t.cold && p ? ` · ${Math.max(0, Math.ceil(p.cold))}s cold` : '');
       return `<div class="job ${G.track === j ? 'track' : ''}" data-j="${j.id}"><span class="pk-ic" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><span class="jn">${esc(j.dest.place)}</span><span class="jt ${timed && left < 15 ? 'warn' : ''}">${timed ? (left > 0 ? mmss(left) : 'LATE') : dist + 'm'}</span><span class="jd">${esc(t.name)} · ${where}${extra}${timed ? ' · ' + dist + 'm' : ''}</span><span class="jc"><i style="width:${p ? p.cond : 0}%;background:${p && p.cond < 40 ? '#f0533a' : p && p.cond < 75 ? '#ffd23f' : '#4cc95a'}"></i></span></div>`;
     }).join('');
-    if (!jobs.length) h = `<div class="job objective"><span class="pk-ic" style="background:#ff8a1f">📋</span><span class="jn">${P.held ? 'Drop that and grab a job' : 'Go to the Job Board at the depot (E)'}</span></div>`;
+    if (!jobs.length) h = '';
     $('#hJobs').innerHTML = h;
   }
   // prompts
@@ -212,6 +212,7 @@ function updateHUD(dt) {
   // minimap
   pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle
+  guideStep(dt);
   const cam = G.camera, w = innerWidth, h = innerHeight;
   let mi = 0; const arrow = $('#hArrow'); arrow.style.display = 'none';
   const showAt = (x, y, z, label, col, edge) => {
@@ -228,11 +229,11 @@ function updateHUD(dt) {
   for (const j of jobs) {
     const d = j.dest, dist = Math.hypot(d.x - P.pos.x, d.z - P.pos.z), tr = G.track === j;
     if (!tr && dist > 220) continue;
-    showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr);
+    showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr && !GUIDE.own);
   }
   if (HUD.pin) { const dist = Math.hypot(HUD.pin.x - P.pos.x, HUD.pin.z - P.pos.z); showAt(HUD.pin.x, (HUD.beam ? HUD.beam.position.y : 0) + 4, HUD.pin.z, `📍 Pin · ${Math.round(dist)}m`, '#b04cff', false); }
   if (P.state === 'walk') { const dist = Math.hypot(W.gunshop.x - P.pos.x, W.gunshop.z - P.pos.z); if (dist > 6 && dist < 160) showAt(W.gunshop.x + 4, 8, W.gunshop.z, `🔫 Gun shop · ${Math.round(dist)}m`, '#e0464e', false); }
-  if (!jobs.length && P.state === 'walk') { const dist = Math.hypot(W.board.x - P.pos.x, W.board.z - P.pos.z); if (dist > 5) showAt(W.board.x, 5, W.board.z, `Job board · ${Math.round(dist)}m`, '#ff8a1f', true); }
+  guideMarker(showAt, P);
   if (G.myVehicle && P.state === 'walk' && (P.held || jobs.some(j => j.pkg && j.pkg.state === 'cargo'))) { const vv = G.myVehicle.pos, dist = Math.hypot(vv.x - P.pos.x, vv.z - P.pos.z); if (dist > 8 && dist < 150) showAt(vv.x, vv.y + G.myVehicle.def.h + 1, vv.z, `${G.myVehicle.def.name} · ${Math.round(dist)}m`, '#3aa0ff', false); }
   for (const rp of NET.remoteList()) { const dd = Math.hypot(rp.pos.x - P.pos.x, rp.pos.z - P.pos.z); if (dd < 120) showAt(rp.pos.x, rp.pos.y + 3, rp.pos.z, rp.name, rp.col, false); }
   for (let i = mi; i < HUD.markers.length; i++) HUD.markers[i].style.display = 'none';

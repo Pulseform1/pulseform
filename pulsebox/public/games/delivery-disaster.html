@@ -424,6 +424,20 @@ body:not(.armed) #tFire, body:not(.armed) #tGun, body:not(.armed) #tHide, body:n
 @media (max-width: 640px) { .gunsel { flex-direction: column; } .gunprev { min-height: 160px; } }
 body.touch #hWeap small { display: none; }
 @media (max-height: 500px) { body.touch #tFire { right: 290px; bottom: 100px; } body.touch #tPunch { right: 380px; bottom: 120px; } }
+
+/* the guide: what to do next, under the clock */
+#hGuide { background: rgba(29,35,71,.88); color: #fff; border-radius: 18px; padding: 5px 14px 6px 8px; font-size: 15px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; max-width: min(92vw, 560px); text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.25); border: 2px solid rgba(255,255,255,.25); }
+#hGuide.bump { animation: pop .25s; }
+#hGuide .gdots { display: flex; gap: 3px; }
+#hGuide .gdots i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.18); color: rgba(255,255,255,.7); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+#hGuide .gdots i.on { background: var(--orange); color: #fff; box-shadow: 0 0 0 2px #fff; }
+#hGuide .gdots i.done { background: var(--green); color: #fff; }
+#hGuide .gtxt b { color: var(--yellow); }
+#hGuide .gtip { grid-column: 1 / 3; font-size: 13px; opacity: .92; border-top: 1px solid rgba(255,255,255,.2); padding-top: 3px; }
+.howrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.howrow span { background: rgba(255,138,31,.12); border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 1.25; }
+.howrow b { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); color: #fff; align-items: center; justify-content: center; margin-right: 6px; font-size: 12px; }
+@media (max-width: 700px) { #hGuide { font-size: 12px; padding: 4px 10px 4px 6px; } #hGuide .gdots i { width: 16px; height: 16px; font-size: 10px; } #hGuide .gtip { font-size: 11px; } .howrow { grid-template-columns: repeat(2, 1fr); } .howrow span { font-size: 12px; padding: 6px 8px; } }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -435,7 +449,7 @@ body.touch #hWeap small { display: none; }
     <div class="pill money"><i class="coin"></i><b id="hMoney">0</b></div>
     <div class="pill lvl"><span class="badge" id="hLvl">1</span><span class="xpbar"><i id="hXp"></i></span></div>
   </div>
-  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div id="hWanted" hidden></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div></div>
+  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div id="hWanted" hidden></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div><div id="hGuide" hidden></div></div>
   <div id="hMap"><canvas id="miniMap" width="180" height="180"></canvas><b class="north">N</b></div>
   <div id="hJobs"></div>
   <div id="hPrompt"></div>
@@ -4295,7 +4309,7 @@ function updateHUD(dt) {
       const extra = race + (t.hot && p ? ` · ${Math.round(p.heat * 100)}% hot` : t.cold && p ? ` · ${Math.max(0, Math.ceil(p.cold))}s cold` : '');
       return `<div class="job ${G.track === j ? 'track' : ''}" data-j="${j.id}"><span class="pk-ic" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><span class="jn">${esc(j.dest.place)}</span><span class="jt ${timed && left < 15 ? 'warn' : ''}">${timed ? (left > 0 ? mmss(left) : 'LATE') : dist + 'm'}</span><span class="jd">${esc(t.name)} · ${where}${extra}${timed ? ' · ' + dist + 'm' : ''}</span><span class="jc"><i style="width:${p ? p.cond : 0}%;background:${p && p.cond < 40 ? '#f0533a' : p && p.cond < 75 ? '#ffd23f' : '#4cc95a'}"></i></span></div>`;
     }).join('');
-    if (!jobs.length) h = `<div class="job objective"><span class="pk-ic" style="background:#ff8a1f">📋</span><span class="jn">${P.held ? 'Drop that and grab a job' : 'Go to the Job Board at the depot (E)'}</span></div>`;
+    if (!jobs.length) h = '';
     $('#hJobs').innerHTML = h;
   }
   // prompts
@@ -4319,6 +4333,7 @@ function updateHUD(dt) {
   // minimap
   pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle
+  guideStep(dt);
   const cam = G.camera, w = innerWidth, h = innerHeight;
   let mi = 0; const arrow = $('#hArrow'); arrow.style.display = 'none';
   const showAt = (x, y, z, label, col, edge) => {
@@ -4335,11 +4350,11 @@ function updateHUD(dt) {
   for (const j of jobs) {
     const d = j.dest, dist = Math.hypot(d.x - P.pos.x, d.z - P.pos.z), tr = G.track === j;
     if (!tr && dist > 220) continue;
-    showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr);
+    showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr && !GUIDE.own);
   }
   if (HUD.pin) { const dist = Math.hypot(HUD.pin.x - P.pos.x, HUD.pin.z - P.pos.z); showAt(HUD.pin.x, (HUD.beam ? HUD.beam.position.y : 0) + 4, HUD.pin.z, `📍 Pin · ${Math.round(dist)}m`, '#b04cff', false); }
   if (P.state === 'walk') { const dist = Math.hypot(W.gunshop.x - P.pos.x, W.gunshop.z - P.pos.z); if (dist > 6 && dist < 160) showAt(W.gunshop.x + 4, 8, W.gunshop.z, `🔫 Gun shop · ${Math.round(dist)}m`, '#e0464e', false); }
-  if (!jobs.length && P.state === 'walk') { const dist = Math.hypot(W.board.x - P.pos.x, W.board.z - P.pos.z); if (dist > 5) showAt(W.board.x, 5, W.board.z, `Job board · ${Math.round(dist)}m`, '#ff8a1f', true); }
+  guideMarker(showAt, P);
   if (G.myVehicle && P.state === 'walk' && (P.held || jobs.some(j => j.pkg && j.pkg.state === 'cargo'))) { const vv = G.myVehicle.pos, dist = Math.hypot(vv.x - P.pos.x, vv.z - P.pos.z); if (dist > 8 && dist < 150) showAt(vv.x, vv.y + G.myVehicle.def.h + 1, vv.z, `${G.myVehicle.def.name} · ${Math.round(dist)}m`, '#3aa0ff', false); }
   for (const rp of NET.remoteList()) { const dd = Math.hypot(rp.pos.x - P.pos.x, rp.pos.z - P.pos.z); if (dd < 120) showAt(rp.pos.x, rp.pos.y + 3, rp.pos.z, rp.name, rp.col, false); }
   for (let i = mi; i < HUD.markers.length; i++) HUD.markers[i].style.display = 'none';
@@ -4503,7 +4518,8 @@ const SCREENS = {
   board() {
     const jobs = NET.active ? NET.boardJobs() : G.board, act = activeJobs().length, max = maxJobs();
     const rows = jobs.map(j => { const t = PKG[j.type], D = DISTRICTS[j.dest.dist]; return `<div class="card" style="display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center"><span class="pk-ic" style="width:40px;height:40px;font-size:22px;background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><div>${j.vip ? '<span class="jtag vip">VIP</span>' : ''}${j.rush ? '<span class="jtag run">RUSH</span>' : ''}${j.haul ? '<span class="jtag">LONG HAUL</span>' : ''}${j.route ? '<span class="jtag">ROUTE x3</span>' : ''}${j.runaway ? '<span class="jtag run">RUNAWAY</span>' : ''}${j.race ? '<span class="jtag race">RACE</span>' : ''}<b>${esc(t.name)}</b> → ${esc(j.dest.place)}${j.route ? ' + 2 more' : ''} <span style="color:#7b5cff">${'★'.repeat(j.stars)}</span><br><span style="font-size:13px">${esc(j.dest.who)}, ${esc(j.dest.addr)} · ${esc(D.name)} · ${Math.round(j.dist)}m${MODES[G.mode].jobTimers ? ' · ' + mmss(j.tl) : ''}</span><br><span style="font-size:13px;color:#e86f00">Bonus: ${esc(j.chText)}</span></div><div style="text-align:right"><b style="font-size:20px;color:#2a9d50">~${money(j.base)}</b><br><button class="btn sm teal" data-act="take" data-j="${j.id}" ${act >= max ? 'disabled' : ''}>${j.owner ? 'Taken' : 'Take job'}</button></div></div>`; }).join('');
-    return wrap(panel(`Job Board <span style="font-size:15px;margin-left:8px">${act}/${max} active</span>`, `<div style="display:flex;flex-direction:column;gap:10px">${rows || '<p class="note">No jobs right now.</p>'}</div><p class="note">Pay shown is the base rate. Speed, condition and the bonus challenge change the final amount. Higher levels unlock new package types and neighbourhoods.</p>`, `<button class="btn ghost" data-act="back">Close</button>`));
+    const how = `<div class="howrow"><span><b>1</b>Take a job here</span><span><b>2</b>The parcel appears on the loading pad (or straight in your vehicle if it fits)</span><span><b>3</b>Pick up with F, load at the back of your vehicle with F</span><span><b>4</b>Drive to the beam of light and stop by the customer</span></div>`;
+    return wrap(panel(`Job Board <span style="font-size:15px;margin-left:8px">${act}/${max} active</span>`, `${how}<div style="display:flex;flex-direction:column;gap:10px">${rows || '<p class="note">No jobs right now.</p>'}</div><p class="note">Pay shown is the base rate. Speed, condition and the bonus challenge change the final amount. Higher levels unlock new package types and neighbourhoods.</p>`, `<button class="btn ghost" data-act="back">Close</button>`));
   },
   results(o) {
     const lines = o.lines.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
@@ -4968,7 +4984,7 @@ function startGame(mode) {
   musicStart('game'); AU.beat = 0;
   HUD.jobsKey = ''; HUD.shownMoney = S.m;
   if (mode === 'time') toast('Time Attack! Five minutes. Go go go!', 'good', '⏱');
-  else if (!S.tut) { toast('Walk to the Job Board (orange marker) and press E to take a job.', '', '📋'); S.tut = 1; saveSoon(); }
+  else if (!S.tut) { S.tut = 1; saveSoon(); }
   else toast(`${MODES[mode].name}: welcome back to ${S.co}!`, '', '🚚');
 }
 function clearWorldState() {
@@ -7046,6 +7062,88 @@ function dynRes(dt) {
   const avg = DR.sum / DR.n, s = G.prScale || 1; DR.t = DR.sum = DR.n = 0;
   if (avg > 1 / 45 && s > .7) { G.prScale = Math.max(.7, +(s - .1).toFixed(2)); onResize(); }
   else if (avg < 1 / 57 && s < 1) { G.prScale = Math.min(1, +(s + .1).toFixed(2)); onResize(); }
+}
+
+/* ===== 29-guide.js ===== */
+// The guide: one line under the clock that always says what to do next for the tracked job, numbered 1 to 4 (take a
+// job, pick it up, load it, deliver it), with a bouncing arrow and a beam of light on the thing it is talking about and
+// the screen-edge arrow pointing at it. A package's own tip shows for a few seconds when its job is taken. Nothing
+// here changes how deliveries work: it only reads the game. (DESIGN_NOTES: "readable goal, unreadable journey".)
+const GUIDE = { key: '', own: false, tgt: null, col: '#ff8a1f', label: '', mesh: null, job: 0, tipT: 0, tip: '', el: null, v: V3() };
+const GUIDE_STEPS = ['Take a job', 'Pick it up', 'Load it', 'Deliver it'];
+function guideMesh() {
+  if (GUIDE.mesh) return GUIDE.mesh;
+  const g = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: .95, depthWrite: false });
+  const soft = new T.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide });
+  const arrow = new T.Group(), head = new T.Mesh(new T.ConeGeometry(.6, .9, 4), mat), stem = new T.Mesh(new T.BoxGeometry(.34, .8, .34), mat);
+  head.rotation.x = Math.PI; head.position.y = .45; stem.position.y = 1.3; arrow.add(head, stem);
+  const beam = new T.Mesh(new T.CylinderGeometry(.7, .7, 40, 12, 1, true), soft); beam.position.y = 20;
+  const ring = new T.Mesh(new T.TorusGeometry(1.5, .1, 6, 28), mat); ring.rotation.x = Math.PI / 2; ring.position.y = .15;
+  g.add(arrow, beam, ring); g.visible = false; G.scene.add(g);
+  return GUIDE.mesh = { g, arrow, beam, ring, mat, soft };
+}
+// what the tracked job needs next: { n: step 1-4, text, tgt: a point to light up (or null: the customer's own beam does it), col, label, own }
+function guideNow() {
+  const P = G.player, v = G.myVehicle, F = IS_TOUCH ? 'F' : 'F', E = 'E';
+  const jobs = activeJobs(), j = G.track && jobs.includes(G.track) ? G.track : jobs[0];
+  if (!j) {
+    const d = Math.hypot(P.pos.x - W.board.x, P.pos.z - W.board.z);
+    const text = P.held ? `This parcel has no job. Drop it (${F}) and visit the Job Board` : d < 4.5 && P.state === 'walk' ? `Press ${E} to open the Job Board and take a job` : P.state === 'drive' ? `Drive to the depot and hop out (${E}) by the Job Board` : 'Walk to the Job Board at the depot';
+    return { n: 1, text, tgt: GUIDE.v.set(W.board.x, groundAt(W.board.x, W.board.z, 20), W.board.z), col: '#ff8a1f', label: 'Job board', own: d > 4.5 };
+  }
+  const p = j.pkg, t = PKG[j.type], col = t.col === '#e9f6ff' ? '#3aa0ff' : t.col, place = j.dest.place;
+  const dd = Math.hypot(P.pos.x - j.dest.x, P.pos.z - j.dest.z);
+  if (!p || p.state === 'gone') return { n: 2, text: 'The parcel is on its way to the loading pad…', tgt: null, col, label: '', own: false };
+  if (p.net && p.net.remote && p.net.held && p.net.held !== NET.id) return { n: 4, text: `A teammate has the ${t.name}. Meet them at ${place}`, tgt: null, col, label: '', own: false };
+  if (p.state === 'loose') {
+    const q = p.mesh.position, far = Math.hypot(P.pos.x - q.x, P.pos.z - q.z) > 3.4;
+    const text = j.runaway ? `Catch the runaway ${t.name}! Grab it with ${F}` : P.state === 'drive' ? `Hop out (${E}) and pick up the ${t.name}` : far ? `Go to the ${t.name} (follow the arrow)` : `Press ${F} to pick up the ${t.name}`;
+    return { n: 2, text, tgt: GUIDE.v.set(q.x, q.y, q.z), col, label: `${t.icon} Pick up`, own: true };
+  }
+  if (p.state === 'held') {
+    if (j.ch === 'foot' || !v || dd < 45) return { n: 4, text: j.ch === 'foot' ? `Carry it by hand to ${place} (no vehicles: bonus pay)` : `Carry it to the customer at ${place}`, tgt: null, col, label: '', own: false };
+    v.rearPoint(GUIDE.v); GUIDE.v.y = v.pos.y;
+    return { n: 3, text: `Load it: walk to the back of your ${v.def.name} and press ${F}`, tgt: GUIDE.v, col: '#3aa0ff', label: 'Load here', own: true };
+  }
+  if (p.state === 'cargo') {
+    const veh = p.veh || v;
+    if (P.state !== 'drive' && dd > 22 && veh) { const far = Math.hypot(P.pos.x - veh.pos.x, P.pos.z - veh.pos.z) > 6; return { n: 3, head: 'Loaded', text: far ? `It is in your ${veh.def.name}. Go to it (or press R to call it)` : `Press ${E} to get in and drive`, tgt: GUIDE.v.set(veh.pos.x, veh.pos.y + veh.def.h, veh.pos.z), col: '#3aa0ff', label: veh.def.name, own: far }; }
+    return { n: 4, text: dd > 32 ? `Drive to ${place}: follow the beam of light` : `Stop beside the customer, or hop out (${E}) and walk up to them`, tgt: null, col, label: '', own: false };
+  }
+  return { n: 4, text: `Deliver to ${place}`, tgt: null, col, label: '', own: false };
+}
+function guideStep(dt) {
+  const P = G.player, el = GUIDE.el || (GUIDE.el = $('#hGuide')), M3 = guideMesh();
+  if (!P || !G.playing || PHOTO.on || !el) { if (el) el.hidden = true; M3.g.visible = false; GUIDE.own = false; return; }
+  const s = guideNow();
+  // a job's package tip, for a few seconds after it becomes the tracked job
+  const tj = G.track && G.track.state === 'active' ? G.track : null;
+  if (tj && tj.id !== GUIDE.job) { GUIDE.job = tj.id; const t = PKG[tj.type]; GUIDE.tip = `${t.icon} ${t.name}: ${t.tip}`; GUIDE.tipT = 9; }
+  if (!tj) GUIDE.job = 0;
+  if (GUIDE.tipT > 0) GUIDE.tipT -= dt;
+  const tip = GUIDE.tipT > 0 ? GUIDE.tip : '', key = s.n + '|' + (s.head || '') + s.text + '|' + tip;
+  if (key !== GUIDE.key) {
+    GUIDE.key = key;
+    el.innerHTML = `<span class="gdots">${GUIDE_STEPS.map((n, i) => `<i class="${i + 1 < s.n ? 'done' : i + 1 === s.n ? 'on' : ''}" title="${n}">${i + 1 < s.n ? '✓' : i + 1}</i>`).join('')}</span><span class="gtxt"><b>${s.head || GUIDE_STEPS[s.n - 1]}:</b> ${esc(s.text)}</span>${tip ? `<span class="gtip">${esc(tip)}</span>` : ''}`;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+  el.hidden = false;
+  GUIDE.own = !!(s.tgt && s.own); GUIDE.col = s.col; GUIDE.label = s.label;
+  // the arrow and beam over whatever the step points at
+  if (s.tgt) {
+    if (!GUIDE.tgt) GUIDE.tgt = V3(); GUIDE.tgt.copy(s.tgt);
+    const d = Math.hypot(P.pos.x - s.tgt.x, P.pos.z - s.tgt.z), k = clamp(d / 30, .7, 2.2), t = G.clock;
+    M3.g.visible = true; M3.g.position.copy(s.tgt);
+    M3.arrow.position.y = 2.2 + k + Math.abs(Math.sin(t * 4)) * .6 * k; M3.arrow.scale.setScalar(k); M3.arrow.rotation.y = t * 2.4;
+    M3.ring.scale.setScalar(1 + Math.sin(t * 5) * .12); M3.beam.visible = d > 14; M3.soft.opacity = .16 + Math.sin(t * 4) * .05;
+    M3.mat.color.set(s.col); M3.soft.color.set(s.col);
+  } else { M3.g.visible = false; GUIDE.tgt = null; }
+}
+// (from the HUD's marker pass) the label and screen-edge arrow for the step's target
+function guideMarker(showAt, P) {
+  if (!GUIDE.tgt || !GUIDE.own) return;
+  const d = Math.hypot(P.pos.x - GUIDE.tgt.x, P.pos.z - GUIDE.tgt.z);
+  if (d > 5) showAt(GUIDE.tgt.x, GUIDE.tgt.y + 4, GUIDE.tgt.z, `${GUIDE.label} · ${Math.round(d)}m`, GUIDE.col, true);
 }
 
 })();

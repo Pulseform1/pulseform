@@ -125,7 +125,7 @@ function startGame(mode) {
   musicStart('game'); AU.beat = 0;
   HUD.jobsKey = ''; HUD.shownMoney = S.m;
   if (mode === 'time') toast('Time Attack! Five minutes. Go go go!', 'good', '⏱');
-  else if (!S.tut) { toast('Walk to the Job Board (orange marker) and press E to take a job.', '', '📋'); S.tut = 1; saveSoon(); }
+  else if (!S.tut) { S.tut = 1; saveSoon(); }
   else toast(`${MODES[mode].name}: welcome back to ${S.co}!`, '', '🚚');
 }
 function clearWorldState() {
