@@ -535,8 +535,16 @@ function kit2Checks() {
   const aimAt = (f, p) => { const o = [f.x, T.eyeY(f), f.z], dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); f.yaw = Math.atan2(-dx, -dz); f.pitch = Math.asin(dy / L); };
   const fireAt = (f, D, i = 0) => { aimAt(f, T.devPt(D, i, [0, 0, 0])); return T.tesselTrigger(f); };
   const runLob = (s, F) => { landAt = null; for (let i = 0; i < Math.round(s * 60); i++) { if (landAt) pin(F, landAt[0] + .8, landAt[1]); else pin(F, 20, 40); T.tick(DT); } };
-  [M, P, F] = setup('vex'); P.pitch = .1; T.ability(P, 'c', false); T.on('gloomPop', g => { if (T.M === M) pin(F, g.x + .8, g.z); }); runLob(2, F);
-  ok(F.murk > 0, 'Gloom: a rival where it bursts sees only 5 m', 'murk ' + F.murk.toFixed(1));
+  // Vex Gloom: a wide shadow flying straight on, through walls; rivals it passes see only 5 m
+  [M, P, F] = setup('vex'); pin(F, 50, 3); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = 0; T.ability(P, 'c', false); runPinned(.2, F, 50, 3); const sh = M.kit.shades[0];
+  ok(sh && !(F.murk > 0), 'Gloom: it travels (not there yet)', sh ? sh.s.toFixed(1) + ' m out' : 'none'); runPinned(2.2, F, 50, 3);
+  ok(F.murk > 0 && !M.kit.shades.length, 'a rival it passes sees only 5 m, and it ends after 32 m', 'murk ' + F.murk.toFixed(1));
+  [M, P, F] = setup('vex'); pin(F, 50, 3); P.yaw = T.yawTo(P.x, P.z, 50, 3) + .6; P.pitch = 0; T.ability(P, 'c', false); runPinned(2.5, F, 50, 3); ok(!(F.murk > 0), 'a rival well off its line is untouched');
+  // Vex Blink: a target circle within 14 m (the floor, or a box top); a moment in shadow, then there, and 0.75 s with nothing usable
+  [M, P, F] = setup('vex'); { const x0 = P.x, z0 = P.z; P.pitch = -.15; P.ab.e = 1; ok(T.readyAb(P, 'q') && P.rdy === 'q', 'Blink is readied (a target circle), not used at once');
+    const d0 = T.abData ? T.abData(P, 'q', false) : null; T.ability(P, 'q', false); ok(P.blink && Math.hypot(P.x - x0, P.z - z0) < .1, 'used: a moment of shadow first, held still'); runPinned(.35, F, 50, 3);
+    const moved = Math.hypot(P.x - x0, P.z - z0); ok(!P.blink && moved > 4 && moved <= 14.05 && P.blinkLock > 0, 'then there, up to 14 m away', moved.toFixed(1) + ' m');
+    ok(!T.ability(P, 'e', false), 'for 0.75 s after it, nothing can be used'); runPinned(.8, F, 50, 3); ok(!(P.blinkLock > 0) && T.ability(P, 'e', false), 'then everything again'); }
   // Iris's Watcher: thrown, it lands (stuck to a wall, or hovering), pings at once and twice more 3 s apart (1 s each), then fades
   [M, P, F] = setup('iris'); pin(F, 50, 3); P.pitch = .05; T.ability(P, 'c', false); P.pitch = 0; const eye = M.kit.eyes[0];
   { const fly0 = !!(eye && eye.fly); for (let i = 0; i < 180 && eye && eye.fly; i++) { pin(F, 50, 3); T.tick(DT); }
@@ -914,9 +922,15 @@ function ultChecks() {
   ok(P.ult === u0 + 1 && o.taken, 'holding F over an orb for a second takes it', P.ult);
   // each ultimate does what it says
   const setup = (op, gunKey) => { const [M2, P2, F2] = lab(gunKey); P2.op = op; P2.ult = T.ultCost(P2); F2.bot = { diff: 0, dummy: true, home: [50, 3] }; Object.assign(F2, { x: 50, z: 3, y: 0, hp: 100, sh: 0, alive: true, reveal: 0 }); P2.yaw = T.yawTo(P2.x, P2.z, 60, 3); P2.pitch = 0; I = idle(); return [M2, P2, F2]; };
-  [M, P, F] = setup('vex'); P.pitch = -.05; const to = [P.x - Math.sin(P.yaw) * 10, P.z - Math.cos(P.yaw) * 10]; T.ability(P, 'x');
-  ok(P.ult === 0 && P.chan, 'using the ultimate spends its points', P.ult); run(1.4);
-  ok(Math.hypot(P.x - to[0], P.z - to[1]) < 3, 'Vex Nightwalk: a second of gathering, then out where you aimed', `${P.x.toFixed(1)}, ${P.z.toFixed(1)} vs ${to.map(v => v.toFixed(1))}`);
+  // Vex Nightwalk: picked on the map; there at once as a shade (held still) for 4 s; shot or cancelled, back where it started
+  [M, P, F] = setup('vex'); { const from = [P.x, P.z], to = [P.x - Math.sin(P.yaw) * 10, P.z - Math.cos(P.yaw) * 10]; P.vpick = { x: to[0], z: to[1] }; T.ability(P, 'x');
+    ok(P.ult === 0 && P.veil && Math.hypot(P.x - to[0], P.z - to[1]) < .1, 'using the ultimate spends its points, and Vex is there at once, veiled', P.ult);
+    I = { ...idle(), mz: 1 }; run(2); ok(P.veil && Math.hypot(P.x - to[0], P.z - to[1]) < .1, 'veiled: it cannot move'); I = idle();
+    run(2.2); ok(!P.veil && Math.hypot(P.x - to[0], P.z - to[1]) < .1, 'after 4 s the walk is done: Vex stays there');
+    [M, P, F] = setup('vex'); P.vpick = { x: to[0], z: to[1] }; T.ability(P, 'x'); run(1); const hp0 = P.hp; T.applyDamage(P, 30, F, false, 'lancer');
+    ok(!P.veil && P.hp === hp0 && Math.hypot(P.x - from[0], P.z - from[1]) < .1, 'shot while veiled: back where it started, unhurt', `${P.x.toFixed(1)}, ${P.z.toFixed(1)}`);
+    [M, P, F] = setup('vex'); P.vpick = { x: to[0], z: to[1] }; T.ability(P, 'x'); run(1); T.readyAb(P, 'x');
+    ok(!P.veil && P.ult === 0 && Math.hypot(P.x - from[0], P.z - from[1]) < .1, 'X while veiled cancels: back, and the ultimate is still spent'); }
   [M, P, F] = setup('iris'); Object.assign(F, { x: 33, z: 15 }); T.ability(P, 'x'); ok(F.reveal >= 5, 'Iris Allsight: every rival shows through walls', F.reveal.toFixed(1));
   [M, P, F] = setup('bastion'); P.hp = 40; T.ability(P, 'x'); const h0 = P.hp, s0 = P.sh; T.applyDamage(P, 40, F, false, 'quill');
   ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 26, 'Bastion Bulwark: full health, a heavy shield, 35% less damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);

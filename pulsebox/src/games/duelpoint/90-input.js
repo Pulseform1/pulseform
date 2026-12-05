@@ -57,7 +57,7 @@
     if (!M || open === UI.armory) return; UI.armory = open;
     if (open) { if (locked()) ptr = { x: 640, y: 420 }; } else { if (!locked()) grabMouse(); setReady(me()); }
   }
-  const vcursor = () => locked() && UI.armory && screen === 'play';
+  const vcursor = () => locked() && (UI.armory || !!UI.vmap) && screen === 'play';
   function drawCursor(g) { if (!vcursor()) return; const x = ptr.x, y = ptr.y, s = uiScale(); g.save(); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(10,12,16,.9)'; g.lineWidth = 2 * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 20 * s); g.lineTo(x + 5.5 * s, y + 15 * s); g.lineTo(x + 9.5 * s, y + 23 * s); g.lineTo(x + 13 * s, y + 21.5 * s); g.lineTo(x + 9 * s, y + 13.5 * s); g.lineTo(x + 15.5 * s, y + 13.5 * s); g.closePath(); g.stroke(); g.fill(); g.restore(); }
   /* keybinds: every action has its usual key, and CFG.binds holds the ones you have changed. A key you press is turned into
      the usual key for what it does (or into nothing, if its usual job now lives on another key), so everything below reads
@@ -104,6 +104,7 @@
     if (screen === 'over') { if (raw === 'Enter') toMenu(); return; }
     if (!playing() || UI.pause) return; const P = me();
     if (c === 'Space' && !P.alive && UI.spec && M.mode !== 'range') { nextSpec(); return; }   // dead: Space moves to the next teammate
+    if (UI.vmap) { const k = { KeyE: 'e', KeyX: 'x' }[c]; if (k === UI.vmap.k) { if (UI.vmap.pick) vexMapPlace(); else closeVexMap(); return; } if (/^(Key[BQCEXGRT]|Digit[1-4])$/.test(c)) closeVexMap(); }   // Vex's map: its key again uses it; another tool's key closes it
     if (c === 'KeyB' && canBuy()) return openArmory(!UI.armory);
     if (UI.armory) return;
     if (c === 'KeyR') reload(P); else if (c === 'Digit1') switchTo(P, 1); else if (c === 'Digit2') switchTo(P, 2); else if (c === 'Digit3') switchTo(P, 3);
@@ -118,12 +119,12 @@
     // while you play, keys the game uses (and Ctrl combinations, since Ctrl crouches) do not reach the browser
     addEventListener('keydown', e => { if (playing() && (e.ctrlKey || e.altKey || KM[remapKey(e.code)] || /^(Key[BRQEFYOXTHJC]|Digit[1-4]|Tab)$/.test(remapKey(e.code) || '') || (CFG.binds && Object.values(CFG.binds).includes(e.code)))) e.preventDefault(); }, true);
     document.addEventListener('mousemove', e => { if (!locked() || !playing()) return; if (Math.abs(e.movementX) > 500 || Math.abs(e.movementY) > 500) return;   // some browsers send a wild jump when the lock starts
-      if (UI.armory) { const V = K.view, s = 1 / pxPer(); ptr = { x: cl(ptr.x + e.movementX * s, V.x0 + 2, V.x1 - 4), y: cl(ptr.y + e.movementY * s, V.y0 + 2, V.y1 - 4) }; KNAV.on = false; if (dragZ) dragZ.fn(ptr.x, ptr.y); return; }   // the armory's cursor
+      if (UI.armory || UI.vmap) { const V = K.view, s = 1 / pxPer(); ptr = { x: cl(ptr.x + e.movementX * s, V.x0 + 2, V.x1 - 4), y: cl(ptr.y + e.movementY * s, V.y0 + 2, V.y1 - 4) }; KNAV.on = false; if (dragZ) dragZ.fn(ptr.x, ptr.y); return; }   // the armory's cursor
       const P = me(); if (!P.alive) return;   // the dead don't turn: the body stays as it fell
       const s = .0022 * (trackpad() ? CFG.tpsens * TS.slow : CFG.sens) / zoomOf(P) * (P.scoped ? CFG.zsens : 1); TS.mvT = performance.now(); P.yaw -= e.movementX * s; P.pitch = cl(P.pitch - e.movementY * s, -1.45, 1.45); });
     // (on a Mac, Ctrl+click arrives as a right click: while crouching that is still a shot)
     document.addEventListener('mousedown', e => { if (M && screen === 'play' && !me().alive && UI.spec && X) { nextSpec(); return; } if (!locked() || !playing()) return;
-      if (UI.armory) { if (e.button === 0) { const z = zoneAt(ptr.x, ptr.y); if (z) { if (z.drag) dragZ = z; z.fn(ptr.x, ptr.y); } } else if (e.button === 2) { const z = zoneAt(ptr.x, ptr.y); if (z && z.alt) z.alt(); } return; }   // a click on the armory, at our cursor
+      if (UI.armory || UI.vmap) { if (e.button === 0) { const z = zoneAt(ptr.x, ptr.y); if (z) { if (z.drag) dragZ = z; z.fn(ptr.x, ptr.y); } } else if (e.button === 2) { const z = zoneAt(ptr.x, ptr.y); if (z && z.alt) z.alt(); } return; }   // a click on the armory, at our cursor
       if (e.button === 0 || (e.button === 2 && e.ctrlKey)) mouse.l = mouse.tap = true; else if (e.button === 2) altAction(me()); else if (e.button === 1) { e.preventDefault(); ping(me()); } });
     document.addEventListener('mouseup', e => { if (e.button === 0 || (e.button === 2 && e.ctrlKey)) mouse.l = false; if (vcursor()) dragZ = null; });
     document.addEventListener('contextmenu', e => { if (screen === 'play') e.preventDefault(); });
@@ -170,7 +171,7 @@
       { k: 'swap', ...at('swap'), t: 'SWAP', show: P.alive },
       { k: 'c', ...at('c'), t: op.c.n.toUpperCase() + (op.c.max > 1 ? ' ' + (P.ab.c | 0) : ''), show: P.alive && live, off: !P.ab.c && !P.tether, on: P.rdy === 'c', col: op.col },
       { k: 'q', ...at('q'), t: op.q.n.toUpperCase() + (op.q.max > 1 ? ' ' + (P.ab.q | 0) : ''), show: P.alive && live, off: !P.ab.q, on: P.rdy === 'q', col: op.col },
-      { k: 'x', ...at('x'), t: P.ult >= ultCost(P) ? op.x.n.toUpperCase() : `ULT ${P.ult | 0}/${ultCost(P)}`, show: P.alive && live, off: P.ult < ultCost(P), on: P.rdy === 'x', col: op.col },
+      { k: 'x', ...at('x'), t: P.veil ? 'CANCEL' : P.ult >= ultCost(P) ? op.x.n.toUpperCase() : `ULT ${P.ult | 0}/${ultCost(P)}`, show: P.alive && (live || !!P.veil), off: !P.veil && P.ult < ultCost(P), on: P.rdy === 'x' || !!P.veil, col: op.col },
       { k: 'e', ...at('e'), t: op.e.n.toUpperCase(), show: P.alive && live, off: !P.ab.e, on: P.rdy === 'e', col: op.col },
       { k: 'nade', ...at('nade'), t: 'SMOKE ' + (P.smokes || 0), show: P.alive && live && P.smokes > 0, off: !(P.smokes > 0), col: NADE.col },
       { k: 'use', ...at('use'), t: P.nearLoot ? (lootFree(P) ? 'PICK UP' : 'SWAP GUN') : orbNear ? 'TAKE ORB' : canUse ? (sideOf(P) === 'att' ? 'PLANT' : 'DEFUSE') : 'DOOR', show: canUse || (P.alive && !!P.nearLoot) || (live && P.alive && (orbNear || doorNear)), col: P.nearLoot ? BONE : orbNear ? op.col : FOE },

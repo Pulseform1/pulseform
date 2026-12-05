@@ -53,7 +53,7 @@
   // the armory's tabs, in order
   const CLASSES = [['Sidearm', 'Sidearms'], ['SMG', 'SMGs'], ['Shotgun', 'Shotguns'], ['Rifle', 'Rifles'], ['Sniper', 'Snipers'], ['Heavy', 'Heavy'], ['Shield', 'Shields']];
   const OPS = {
-    vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Dash 6 m the way you are moving.' }, e: { n: 'Veil', d: 'Throw a smoke cloud that blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
+    vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Aim a circle up to 14 m away (the floor, or the top of a box) and step through the shadow to it. For 0.75 s after, you cannot fire or use anything.' }, e: { n: 'Veil', d: 'Opens your map: pick a spot within 30 m and place a smoke cloud there that blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
     iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 1 s.' }, e: { n: 'Flare', d: 'Thrown: it bounces once and goes off 1.25 s after it first hits something (4 s if it hits nothing), blinding whoever looks at it and Exposing them (25% more damage) for 2 s.' } },
     bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health, and cracks apart as it is shot.' }, e: { n: 'Patch', d: 'Heal 45 health over 3 s.' } },
     nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3.5 s of speed, and your sprays settle twice as fast.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
@@ -67,7 +67,7 @@
   };
   /* C: the second bought ability (cheaper, a smaller trick), one per operative */
   const ABC_KIT = {
-    vex: [{ n: 'Gloom', d: 'Lob an orb that bursts into dark: rivals caught can see only 5 m for 4.5 s.' }, 200, 1],
+    vex: [{ n: 'Gloom', d: 'Send a wide shadow straight ahead, through walls: every rival it passes can see only 5 m for 3 s.' }, 200, 1],
     iris: [{ n: 'Watcher', d: 'Throw a big eye: on a wall it sticks, anywhere else it hovers and looks round. It shows every rival it sees at once, then twice more 3 s apart (1 s each), then fades. One shot puts it out.' }, 200, 1],
     bastion: [{ n: 'Ward Beacon', d: 'Set a beacon for 20 s: you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
     nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 100, 2],
@@ -89,7 +89,7 @@
      next round; they are cleared when sides swap. Ultimate points never are. */
   const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [200, 1] };
   const ULTS = {
-    vex: { n: 'Nightwalk', d: 'Gather the dark for a second, then step out of it wherever you aim, up to 30 m away.', pts: 6 },
+    vex: { n: 'Nightwalk', d: 'Pick anywhere on the map. You arrive as a shade for 4 s, able to look but not move: shot in that time, or cancelled (X), you are back where you started.', pts: 6 },
     iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 5 },
     bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 8 s.', pts: 6 },
     nova: { n: 'Overdrive', d: '10 s of even more speed, a quicker trigger, and running no longer throws your aim.', pts: 6 },

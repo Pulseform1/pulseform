@@ -72,6 +72,7 @@
       case 'dk': { const D = M.kit && M.kit.decoys.find(q => q.id === m.id); if (D) decoyPop(D, M.byKey[m.v] || null, true); break; }
       case 'hx': { const F2 = M.byKey[m.f], h = M.kit && M.kit.hexes.find(q => q.id === m.id); if (F2 && h) takeHex(F2, h, true); else if (F2) F2.ward = 20; break; }
       case 'ab': if (!(m.d && m.d.free)) spendAb(F, m.k); applyAbility(F, m.k, m.d || {}); break;
+      case 'vb': if (F.veil) veilBack(F, m.w ? 'shot' : 'cancel', true); break;   // a Nightwalk ended early on its owner's device
       case 'orb': takeOrb(m.i | 0, F); break;   // someone took an ultimate orb
       case 'kx': if (typeof m.id === 'string' && m.v != null) kitTrip(m.id.slice(0, 64), String(m.v), true); break;   // a snare or mine went off on the victim's device
       case 'ed': { const W = M.kit && M.kit.eyes.find(q => q.id === m.id); if (W) breakEye(W, true); break; }   // someone shot out a Watcher

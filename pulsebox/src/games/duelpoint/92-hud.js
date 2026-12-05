@@ -259,6 +259,16 @@
   function statusFx(g, P, V, W, H, u) {
     if (!P || !P.alive) return; const t = K.t || 0, cx = 640, cy = (V.y0 + V.y1) / 2, edge = (col, a, inner = .45) => { const gr = g.createRadialGradient(cx, cy, H * inner, cx, cy, H * .95); gr.addColorStop(0, col + '00'); gr.addColorStop(1, col + Math.round(cl(a, 0, 1) * 255).toString(16).padStart(2, '0')); g.fillStyle = gr; g.fillRect(V.x0, V.y0, W, H); };
     if (P.murk > 0) { const k = Math.min(1, P.murk / .4, (3.5 - P.murk) / .2 + .3); edge('#0c0714', .95 * k, .12); }
+    // Vex's Blink: the dark closes in round the middle as he sinks, opens out as he rises; while it still holds him, a ring
+    // round the crosshair runs down the moment before he can act
+    if (P.blink) { const q = sm(1 - P.blink.t / P.blink.T); edge('#140a24', .98 * q, lp(.45, .02, q)); g.save(); g.globalAlpha = q * .9; g.strokeStyle = OPS.vex.col; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, lp(160, 14, q) * u, t * 6, t * 6 + 4.4); g.stroke(); g.restore(); }
+    if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q)));
+      g.save(); g.strokeStyle = 'rgba(143,107,255,.35)'; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, 22 * u, 0, TAU); g.stroke(); g.strokeStyle = OPS.vex.col; g.beginPath(); g.arc(cx, cy, 22 * u, -Math.PI / 2, -Math.PI / 2 + TAU * r); g.stroke(); g.restore(); }
+    // Nightwalk's veil: the world dark at the edges, VEILED, the time left as a bar, and how to go back
+    if (P.veil) { const r = P.veil.t / P.veil.T, y = (360 + V.y1) / 2 - 10 * u, bw = 300 * u; edge('#140a24', .85, .3);
+      tx(g, 'VEILED', cx, y - 26 * u, 20 * u, OPS.vex.col, 'center', 900); rr(g, cx - bw / 2, y - 6 * u, bw, 12 * u, 6 * u, 'rgba(12,8,22,.8)', 'rgba(143,107,255,.6)', 1.5);
+      g.fillStyle = OPS.vex.col; g.fillRect(cx - bw / 2 + 2 * u, y - 4 * u, (bw - 4 * u) * r, 8 * u); tx(g, P.veil.t.toFixed(1) + ' S', cx, y + 20 * u, 12 * u, BONE, 'center', 800);
+      tx(g, isTouch() ? 'TAP CANCEL TO GO BACK' : 'X: CANCEL AND GO BACK', cx, y + 38 * u, 11 * u, DIM, 'center', 800); }
     if (P.slowF > 0) { edge('#9fe8ff', .5, .5); if (!STX.frost) { STX.frost = []; for (let i = 0; i < 40; i++) STX.frost.push([Math.random(), Math.random(), .3 + Math.random() * .7]); }
       g.strokeStyle = 'rgba(220,248,255,.55)'; g.lineWidth = 1.5 * u; for (const [a, b, s2] of STX.frost) { const side = a < .5, x = side ? (a < .25 ? V.x0 + b * 60 * u : V.x1 - b * 60 * u) : V.x0 + b * W, y = side ? V.y0 + (a * 4 % 1) * H : (a < .75 ? V.y0 + b * 40 * u : V.y1 - b * 40 * u); g.beginPath(); for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3 + s2; g.moveTo(x - Math.cos(an) * 9 * s2 * u, y - Math.sin(an) * 9 * s2 * u); g.lineTo(x + Math.cos(an) * 9 * s2 * u, y + Math.sin(an) * 9 * s2 * u); } g.stroke(); } }
     if (P.exposed > 0) { const k = Math.min(1, P.exposed / .3), fl = .75 + .25 * Math.sin(t * 9); edge(OPS.vanta.col, .38 * k * fl, .55);
@@ -769,10 +779,11 @@
       if (P.seenUlt) { const on = Math.floor(performance.now() / 200) % 2 === 0; tx(g, 'YOU ARE SEEN', 640, sy, 24 * u, on ? WARN : '#8a2424', 'center', 900); }
       else if (P.shownAt != null && M.time - P.shownAt < 1.1) { const a = cl((1.1 - (M.time - P.shownAt)) / .25, 0, 1), k = cl((M.time - P.shownAt) / .12, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'SHOWN', 640, sy, 15 * u * (1.25 - .25 * k), WARN, 'center', 900); g.restore(); } }
     // --- touch controls
-    if (touch && !UI.armory && !demo) drawTouch(g, u);
+    if (touch && !UI.armory && !UI.vmap && !demo) drawTouch(g, u);
     if (canBuy() && !UI.armory && !demo && P.alive && !UI.switched) { const w = 190 * u, h = tapH(46); btn(g, 640 - w / 2, V.y0 + 132 * u, w, h, touch ? 'ARMORY' : 'ARMORY  (B)', () => openArmory(true), { px: 17 * u, col: GOLD, edge: GOLD }); }
     if (UI.armory) drawArmory(g);
     if (!touch && !UI.armory && !UI.opts && !UI.pause && !demo && !locked() && K.state === 'play') { g.fillStyle = 'rgba(12,16,22,.45)'; g.fillRect(V.x0, V.y0, W, H); tx(g, 'CLICK TO AIM', 640, 330, 34, BONE); tx(g, 'Esc pauses', 640, 372, 15, DIM); }
+    if (UI.vmap && !UI.opts && !UI.pause) drawVexMap(g);
     if (UI.opts) drawOpts(g); else if (UI.pause) drawPause(g);
   }
   function drawTouch(g, u) {

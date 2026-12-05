@@ -1,7 +1,7 @@
   /* ---------- 99 main: the kit's hooks, moving between screens, demo and cover-art modes, the test handle ---------- */
   let booted = false, acc = 0, lastDraw = 0;
   function toMenu() { if (M && M.ranked && !M.over && M.mode !== 'demo' && M.round > 0) rankedLeft(); if (M && M.fromQueue && MP.online()) MP.leave();   // (strangers from the queue: the room closes behind you, it never becomes a party)
-    UI.trying = null; UI.pause = false; M = null; screen = 'menu'; UI.panel = 'home'; UI.armory = false; resetInput(); releaseMouse(); MP.hide(); }
+    UI.trying = null; UI.pause = false; UI.vmap = null; M = null; screen = 'menu'; UI.panel = 'home'; UI.armory = false; resetInput(); releaseMouse(); MP.hide(); }
   // in a party you wait together: no range, practice or bot match on your own until you leave it (the party's own match starts online)
   function partyBlocks(o) { if (!MP.online() || (o && (o.mode === 'online' || o.mode === 'demo'))) return false; screen = 'party'; UI.panel = 'home'; UI.sel = null; PARTY.status = 'You are in a party: leave it to play on your own.'; return true; }
   function play(o) { if (partyBlocks(o)) return; resetInput(); UI.pause = false; UI.lastSide = null; UI.switched = null; UI.armory = false; UI.pick = null; MP.hide(); acc = 0; startMatch(o); screen = 'play'; if (!UI.armory) grabMouse(); }
@@ -60,7 +60,7 @@
     }, 250); }
   GAME.reset = () => {
     if (!booted) { booted = true; loadSave(); }
-    resetInput(); posed = false; UI.armory = false; UI.pause = false; UI.panel = 'home'; acc = 0; MP.hide();
+    resetInput(); posed = false; UI.armory = false; UI.pause = false; UI.vmap = null; UI.panel = 'home'; acc = 0; MP.hide();
     if (K.bot) { if (DEMO) { startMatch({ mode: 'demo' }); screen = 'play'; } else { M = null; screen = 'menu'; } return; }   // behind the title card, or a trailer
     M = null; screen = 'menu';
     if (/[?&]room=/.test(location.search)) openParty();   // arrived from an invite: straight to the party
@@ -78,6 +78,7 @@
   };
   GAME.esc = () => { if (UI.bindWait) { UI.bindWait = null; return true; } if (UI.tedit) { closeTouchEdit(); return true; }
     // in a match Escape opens the pause menu (and steps back out of settings or the armory first); it never leaves full screen
+    if (screen === 'play' && M && M.mode !== 'demo' && UI.vmap && !UI.opts && !UI.pause) { closeVexMap(); return true; }   // Vex's map: Escape closes it
     if (screen === 'play' && M && M.mode !== 'demo') { if (UI.opts) { if (UI.opts !== 'main') UI.opts = 'main'; else openOpts(false); } else if (UI.pause) { if (performance.now() - UI.pauseT > 350) openPause(false); } else if (UI.armory) openArmory(false); else openPause(true); return true; } if (WH.open) { if (!WH.spin) WH.open = false; return true; } if (UI.rankScale) { UI.rankScale = null; return true; }
     if (screen === 'select') { selectKey('Escape'); return true; }
     if (screen === 'party') { if (!MP.online()) { screen = 'menu'; UI.panel = 'home'; } return true; }

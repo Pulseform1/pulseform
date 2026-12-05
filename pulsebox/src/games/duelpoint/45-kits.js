@@ -11,7 +11,7 @@
                        E Tripwire: a wire across a doorway; a rival who crosses it sets off a burst (48).
      The things they leave in the world live in M.kit and are stepped by stepKits. Like damage, every effect on a fighter
      is worked out on that fighter's own device: a trap or mine that goes off there tells the others, so all screens agree. */
-  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [], balls: [], zaps: [] };
+  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [], balls: [], zaps: [], shades: [] };
   const freshKit = () => Object.assign(Object.fromEntries(Object.keys(KIT_N).map(k => [k, []])), { held: {} });   // (held: a picked-up sentry's health, for when it goes down again)
   const enemyOf = (a, b) => a.team !== b.team;
   const kitId = (f, k) => f.key + ':' + k + ':' + M.round;
@@ -55,7 +55,8 @@
     if (key === 'axiomq') return placeSentry(f, d);   // (48)
     if (key === 'axiome') return placeWire(f, d);   // (48)
     // the ultimates
-    if (key === 'vexx') { f.chan = { t: 1.1, T: 1.1, x: d.x, z: d.z, fx: f.x, fz: f.z }; if (f === me()) say('NIGHTWALK', OPS.vex.col); return true; }
+    if (key === 'vexx') { if (![d.x, d.z].every(Number.isFinite)) return false; const y = hAt(d.x, d.z); f.veil = { t: VEIL_T, T: VEIL_T, x: d.x, y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; f.scoped = 0; f.reloadT = 0;
+      if (!f.net) { f.x = d.x; f.y = y; f.z = d.z; f.vx = f.vy = f.vz = 0; } emit('veilStart', f, f.veil); if (f === me()) say('NIGHTWALK', OPS.vex.col); return true; }
     if (key === 'irisx') { for (const q of M.fs) if (enemyOf(f, q)) q.reveal = Math.max(q.reveal, 6); for (const q of M.fs) if (enemyOf(f, q)) q.seenUlt = true; if (f === me()) say('ALLSIGHT', OPS.iris.col); return true; }   // (the rivals: YOU ARE SEEN, flashing red until it wears off: 92-hud)
     if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 8; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
     if (key === 'novax') { f.surge = 10; f.od = 10; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
@@ -93,9 +94,13 @@
   function sentryBoxes(f) { return M.kit ? M.kit.sentries.filter(s => enemyOf(s.by, f)).map(s => ({ s, mn: [s.x - .28, s.y, s.z - .28], mx: [s.x + .28, s.y + .95, s.z + .28] })) : []; }
   function stepKits(dt) {
     const K2 = M.kit || (M.kit = freshKit());
-    for (const f of M.fs) for (const k of ['surge', 'cloak', 'daze', 'snare', 'guard', 'od', 'phase', 'lock']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+    for (const f of M.fs) for (const k of ['surge', 'cloak', 'daze', 'snare', 'guard', 'od', 'phase', 'lock', 'blinkLock']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     stepKits2(dt);   // (46: the C abilities and Vanta)
     // Nightwalk: a second gathering the dark, then out of it at the far end
+    // Blink: the wind-up, then there; Nightwalk: the veil runs out and Vex is really there
+    for (const f of M.fs) { const B = f.blink; if (!B) continue; if (!f.alive) { f.blink = null; continue; } if ((B.t -= dt) > 0) continue; f.blink = null; const from = [f.x, f.z];
+      if (!f.net) { f.x = B.x; f.y = B.y; f.z = B.z; f.vx = f.vz = 0; f.vy = 0; } f.blinkLock = BLINK_LOCK; emit('blinkEnd', f, from, [B.x, B.y, B.z]); }
+    for (const f of M.fs) { const V = f.veil; if (!V) continue; if (!f.alive) { f.veil = null; continue; } if ((V.t -= dt) > 0) continue; f.veil = null; emit('veilDone', f); }
     for (const f of M.fs) if (f.chan && (f.chan.t -= dt) <= 0) { const c = f.chan; f.chan = null; if (!f.alive) continue; const from = [f.x, f.z];
       if (!f.net) { f.x = c.x; f.z = c.z; f.y = hAt(c.x, c.z); f.vx = f.vz = f.vy = 0; } emit('nightwalk', f, from, [c.x, c.z]); }
     // Piercer: three bolts along the aim, a second apart, straight through walls

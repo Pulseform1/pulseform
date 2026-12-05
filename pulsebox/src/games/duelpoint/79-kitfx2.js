@@ -57,6 +57,11 @@
     K.sunders = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), streak = new THREE.Mesh(new THREE.CylinderGeometry(.03, .09, 2.4, 8, 1, true), basic(OPS.vanta.col)); streak.geometry.rotateX(Math.PI / 2); const head = sprite('#ffffff', .7), halo = sprite(OPS.vanta.col, 1.8); g.add(streak, head, halo); K.sunders.push(add(g)); }
     K.beams = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 8, 1, true), basic(OPS.vanta.col)); m.geometry.translate(0, .5, 0); m.geometry.rotateX(Math.PI / 2); m.userData.t = 9; K.beams.push(add(m)); }
     K.flights = []; for (let i = 0; i < 2; i++) { const s = sprite('#fff6d6', .5); s.userData.t = 9; K.flights.push(add(s)); }
+    // Vex: Gloom's shadow in flight (a dark head and a smoky tail), and the dark curling round a veiled Vex
+    K.shades = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), puffs = []; for (let k = 0; k < 12; k++) { const s = sprite(k % 3 ? '#1a0f2a' : '#2a1848', 1.6, THREE.NormalBlending, smokeT); s.material.opacity = .85; g.add(s); puffs.push(s); }
+      const glow = sprite(OPS.vex.col, 2.4); g.add(glow); g.userData = { puffs, glow }; K.shades.push(add(g)); }
+    K.veils = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), puffs = []; for (let k = 0; k < 9; k++) { const s = sprite('#120a20', 1, THREE.NormalBlending, smokeT); s.material.opacity = .7; g.add(s); puffs.push(s); }
+      const ring = flat(new THREE.RingGeometry(.55, .75, 40), basic(OPS.vex.col, { opacity: .7 })); ring.position.y = .04; g.add(ring); g.userData = { puffs, ring }; K.veils.push(add(g)); }
     // Shockwave: the ball (a white-hot core in a yellow glow, crackling) and the live circles it leaves on the ground
     { const NC = OPS.nova.col, bolt = n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color: '#fffbe0', transparent: true, toneMapped: false, depthWrite: false })); l.frustumCulled = false; return l; };
       K.nballs = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(.13, 16, 12), basic('#fffbe6')), shell = new THREE.Mesh(new THREE.SphereGeometry(.24, 18, 12), energyMat(NC, { hex: 3, rim: 1.4, base: .25 })), halo = sprite(NC, 1.3), bolts = [bolt(7), bolt(7), bolt(7)];
@@ -75,10 +80,10 @@
   // a burst: kind 'ring' | 'shell' | 'pillar', where, colour, size, how long
   function burst(kind, x, y, z, col, r, T, h) { const K = X && X.kf2; if (!K) return; K.bursts.push({ kind, x, y, z, col, r, T, t: 0, h: h || 3 }); }
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
-  const PV = { vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'floor', wraithc: 'floor',
-    emberq: 'lob', emberx: 'lob', vexc: 'lob', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
+  const PV = { vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'floor', wraithc: 'floor',
+    emberq: 'lob', emberx: 'lob', vexc: 'beam', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
     tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
-  const PV_R = { irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
+  const PV_R = { vexq: .9, irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
   function previewFrame(P) {
     const K = X.kf2; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; hidePreviewTessel();
     X.pvMini = null;   // (the same spot, for the minimap: 92-hud draws it while you aim)
@@ -86,7 +91,8 @@
     const d = abData(P, P.rdy, false), col = (OPS[P.op] || OPS.vex).col, pulse = .75 + .25 * Math.sin(X.t * 6), R = PV_R[key] || 1;
     const ring = (x, y, z, r, bad) => { X.pvMini = { x, z, r, col: bad ? WARN : col }; K.pvRing.visible = K.pvDisc.visible = true; K.pvRing.position.set(x, y + .04, z); K.pvDisc.position.set(x, y + .035, z); K.pvRing.scale.setScalar(r); K.pvDisc.scale.setScalar(r); K.pvRing.material.color.set(bad ? WARN : col); K.pvDisc.material.color.set(bad ? WARN : col); K.pvRing.material.opacity = .95 * pulse; K.pvRing.rotation.z = X.t * .5; };
     if (!d) { const S = castShot(P, viewDir(P.yaw, P.pitch)); K.pvMark.visible = true; K.pvMark.position.set(S.end[0], S.end[1], S.end[2]); K.pvMark.material.color.set(WARN); return; }   // nowhere it can go
-    if (kind === 'spot') ring(d.x, hAt(d.x, d.z), d.z, R);
+    if (key === 'vexq') { ring(d.x, d.y, d.z, R * (1 + .08 * Math.sin(X.t * 8))); K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y + 1, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.35 + .1 * pulse); }   // Blink: where you will stand
+    else if (kind === 'spot') ring(d.x, hAt(d.x, d.z), d.z, R);
     else if (kind === 'self') ring(P.x, P.y, P.z, R);
     else if (kind === 'floor') ring(d.x, hAt(d.x, d.z), d.z, R);
     else if (kind === 'mark') { K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.5 * pulse + .2); if (key === 'novae') ring(d.x, d.y - 1, d.z, R); }
@@ -117,6 +123,14 @@
     for (const m of X.kf2mats) m.uniforms.t.value = X.t;
     const list = (pool, items, fn) => pool.forEach((m, i) => { const it = items && items[i]; m.visible = !!it; if (it) fn(m, it, i); });
     previewFrame(P);
+    // Gloom: the shadow's head where it has got to, its tail stretched back along its line, swirling
+    list(K.shades, K2.shades, (g, G2, i) => { const u = g.userData, px = G2.x + G2.dx * G2.s, py = G2.y + G2.dy * G2.s, pz = G2.z + G2.dz * G2.s, end = G2.s > SHADE.len - 3 ? (SHADE.len - G2.s) / 3 : 1; g.position.set(px, py, pz);
+      u.puffs.forEach((s, k) => { const back = k * .55, w = Math.sin(X.t * 5 + k * 1.7) * .5, a = k / 12; s.position.set(-G2.dx * back + w * G2.dz, Math.cos(X.t * 4 + k) * .35 - G2.dy * back, -G2.dz * back - w * G2.dx); s.scale.setScalar((2.6 - a * 1.4) * (.9 + .1 * Math.sin(X.t * 7 + k))); s.material.opacity = .85 * (1 - a * .7) * end; s.material.rotation = X.t * (k % 2 ? 1 : -1) + k; });
+      u.glow.material.opacity = .55 * end; });
+    // a veiled Vex: dark smoke curling up round the body and a ring of light at the feet (seen by everyone)
+    list(K.veils, M.fs.filter(f => f.veil && f.alive && f !== Vw && duelOk(Vw, f)), (g, f) => { const u = g.userData, q = f.veil.t / f.veil.T; g.position.set(ipos(f, 'x'), ipos(f, 'y'), ipos(f, 'z'));
+      u.puffs.forEach((s, k) => { const a = X.t * 1.6 + k * TAU / 9, h = ((X.t * .6 + k / 9) % 1); s.position.set(Math.cos(a) * .45, .2 + h * 2, Math.sin(a) * .45); s.scale.setScalar(.9 + h * .6); s.material.opacity = .75 * (1 - h) * (f === P ? .35 : 1); s.material.rotation = a; });
+      u.ring.rotation.z = X.t * 2; u.ring.scale.setScalar(.8 + .2 * q); u.ring.material.opacity = .5 + .3 * Math.sin(X.t * 6); });
     // Shockwave: the ball flies crackling; each circle it leaves hums until its shock goes, then flares out
     const jag = (l, pts) => { const a = l.geometry.attributes.position; for (let i = 0; i < a.count; i++) { const p = pts[Math.min(i, pts.length - 1)]; a.setXYZ(i, p[0], p[1], p[2]); } a.needsUpdate = true; };
     list(K.nballs, K2.balls, (g, B) => { const u = g.userData, fl = .85 + Math.random() * .3; g.position.set(B.x, B.y, B.z); u.core.scale.setScalar(fl); u.shell.scale.setScalar(1 + Math.sin(X.t * 30) * .08); u.halo.material.opacity = .5 + Math.random() * .35;
@@ -179,7 +193,7 @@
       else if (X.murkBase) { const B = X.murkBase; fog.near = B.near; fog.far = B.far; fog.color.copy(B.col); if (B.bg) X.scene.background.copy(B.bg); X.murkBase = null; } }
     kitFx3(dt);   // (79-kitfx3: Tessel)
   }
-  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
+  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps', 'shades', 'veils']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
   // the moments
   const fxOk = () => X && ready && X.kf2 && M;
   const OPC = op => (OPS[op] || OPS.vex).col;
@@ -194,6 +208,14 @@
   on('updraft', f => { if (!fxOk()) return; const y = f.y; burst('ring', f.x, y + .05, f.z, OPS.nova.col, 1.1, .32); burst('ring', f.x, y + .2, f.z, '#ffffff', .7, .22); burst('shell', f.x, y + .1, f.z, OPS.nova.col, .55, .25);
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; spark([f.x + Math.cos(a) * .15, y + .08, f.z + Math.sin(a) * .15], [Math.cos(a) * rnd(2.5, 4.5), rnd(-.5, 1.2), Math.sin(a) * rnd(2.5, 4.5)], i % 2 ? '#fff6c0' : OPS.nova.col, .3); }
     for (let i = 0; i < 6; i++) spark([f.x + rnd(-.1, .1), y + .1, f.z + rnd(-.1, .1)], [rnd(-.4, .4), rnd(-3, -1), rnd(-.4, .4)], '#ffffff', .2); });
+  // Vex: Blink sinks into a pool of shadow and rises from another; Nightwalk's shade arrives, and breaks or settles
+  const vexPuff = (x, y, z, n, up) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, r = rnd(.1, .6); spark([x + Math.cos(a) * r, y + .1, z + Math.sin(a) * r], [Math.cos(a) * rnd(.5, 2), rnd(.5, 1) * up, Math.sin(a) * rnd(.5, 2)], i % 3 ? OPS.vex.col : '#1a0f2a', .5); } };
+  on('blinkStart', (f, B) => { if (!fxOk()) return; burst('ring', B.fx, B.fy + .05, B.fz, OPS.vex.col, 1.3, .3); burst('shell', B.fx, B.fy + 1, B.fz, '#2a1848', 1.2, .3); burst('ring', B.x, B.y + .05, B.z, OPS.vex.col, .9, .35); vexPuff(B.fx, B.fy, B.fz, 16, -1); });
+  on('blinkEnd', (f, from, to) => { if (!fxOk()) return; burst('pillar', to[0], to[1], to[2], OPS.vex.col, .55, .35, 2.4); burst('ring', to[0], to[1] + .05, to[2], OPS.vex.col, 1.6, .35); burst('shell', to[0], to[1] + 1, to[2], '#2a1848', 1.3, .3); vexPuff(to[0], to[1], to[2], 20, 2); });
+  on('veilStart', (f, V) => { if (!fxOk()) return; burst('shell', V.fx, V.fy + 1, V.fz, '#2a1848', 1.4, .4); vexPuff(V.fx, V.fy, V.fz, 18, -1); burst('pillar', V.x, V.y, V.z, OPS.vex.col, .7, .5, 3); burst('ring', V.x, V.y + .05, V.z, OPS.vex.col, 2, .5); });
+  on('veilBack', (f, at, to) => { if (!fxOk()) return; burst('shell', at[0], hAt(at[0], at[1]) + 1, at[1], '#2a1848', 1.2, .3); vexPuff(at[0], hAt(at[0], at[1]), at[1], 16, 2); burst('ring', to[0], hAt(to[0], to[1]) + .05, to[1], OPS.vex.col, 1.4, .35); });
+  on('veilDone', f => { if (!fxOk()) return; burst('ring', f.x, f.y + .05, f.z, OPS.vex.col, 1.8, .4); burst('pillar', f.x, f.y, f.z, OPS.vex.col, .5, .35, 2.6); vexPuff(f.x, f.y, f.z, 14, 2); });
+  on('shaded', (v, G2) => { if (fxOk()) vexPuff(v.x, v.y + 1, v.z, 10, 1); });
   on('ballHit', (B, Z) => { if (!fxOk()) return; burst('ring', B.x, B.y, B.z, '#fffbe0', .6, .2); for (let i = 0; i < 10; i++) spark([B.x, B.y, B.z], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? '#fffbe0' : OPS.nova.col, .25); });
   on('zapShock', Z => { if (!fxOk()) return; burst('ring', Z.x, Z.y + .05, Z.z, OPS.nova.col, Z.r * 1.15, .4); burst('shell', Z.x, Z.y + .2, Z.z, '#fffbe0', Z.r * .55, .3); burst('pillar', Z.x, Z.y, Z.z, OPS.nova.col, Z.r * .35, .3, 1.6);
     for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, r = Math.random() * Z.r; spark([Z.x + Math.cos(a) * r, Z.y + .1, Z.z + Math.sin(a) * r], [rnd(-1, 1), rnd(2, 6), rnd(-1, 1)], i % 3 ? OPS.nova.col : '#ffffff', .35); }

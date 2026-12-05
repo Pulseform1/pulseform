@@ -276,6 +276,7 @@
   }
   function applyDamage(v, dmg, by, head, wk, leg) {
     if (!v.alive || M.phase === 'end') return;
+    if (v.veil && by && by !== v && dmg > 0) { veilBack(v, 'shot'); return; }   // Nightwalk: shot while veiled, the shade breaks and Vex is back where it started
     if (by && by !== v && !duelOk(v, by)) return;   // in a Duel Field, only the other one in it can hurt you
     if (v.ward > 0 && by && by !== v && dmg > 0) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
@@ -312,7 +313,7 @@
   function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < 1) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
   function die(v, by, head, wk) {
     if (!v.alive) return;
-    v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
+    v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.blink = null; v.veil = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
     ultGain(v, 1); if (by.team !== v.team) ultGain(by, 1);
     if (!by.net && by.team !== v.team) by.credits = Math.min(CASH.cap, by.credits + CASH.kill);
     // Nova lives on momentum: every kill hands back one Surge (up to the most she can carry)
@@ -354,7 +355,7 @@
      world); a left click uses it, a right click uses its other way (a short lob, a wall turned the other way, a flash bent
      right); the key again, a gun key or a reload puts it away. A few are used the moment the key is pressed (a dash, a heal,
      a burst of speed). Bots and the other players' devices use them straight away. */
-  const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
+  const AB_NOW = new Set(['irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
   const tetherBack = (f, k) => k === 'c' && f.op === 'wraith' && !!f.tether;
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
@@ -364,16 +365,17 @@
   // in the buy phase you can set up: move, wall off, place a trap, a turret, a smoke or an eye (no ultimates, nothing that
   // harms, blinds or scouts); what is placed at a spot must be on your side of the barrier
   const BUY_AB = new Set(['vexq', 'vexe', 'irisc', 'bastionq', 'bastione', 'bastionc', 'novac', 'novaq', 'wraithc', 'wraithq', 'talone', 'embere', 'axiomq', 'axiome', 'axiomc', 'vantac', 'vantae', 'tessele', 'tesselq']);
-  const abBlocked = (f, k) => !f.alive || !M || (M.phase !== 'live' && !(k && M.phase === 'buy' && M.mode !== 'range' && M.mode !== 'demo' && !loadingNow() && BUY_AB.has(f.op + k))) || f.plant > 0 || f.defuse > 0 || f.lock > 0 || !!f.chan;
+  const abBlocked = (f, k) => !f.alive || !M || (M.phase !== 'live' && !(k && M.phase === 'buy' && M.mode !== 'range' && M.mode !== 'demo' && !loadingNow() && BUY_AB.has(f.op + k))) || f.plant > 0 || f.defuse > 0 || f.lock > 0 || !!f.chan || !!f.blink || f.blinkLock > 0 || !!f.veil;
   // where it goes, worked out on the user's device (the same sum the preview shows)
   function abData(f, k, alt) {
     const d = viewDir(f.yaw, f.pitch), key = f.op + k, S = castShot(f, d); let data = {};
-    if (key === 'vexq') { let dx = f.vx, dz = f.vz; const L = Math.hypot(dx, dz); if (L < .5) { dx = -Math.sin(f.yaw); dz = -Math.cos(f.yaw); } else { dx /= L; dz /= L; } data = { dx, dz }; }
+    if (key === 'vexq') data = blinkSpot(f, d, S);   // Blink: the spot under the target circle (null: nowhere to stand)
     if (key === 'vexe') { const dd = Math.max(1, Math.min(S.hit ? 24 : S.dist, 24) - .6); data = { x: f.x + d[0] * dd, z: f.z + d[2] * dd }; }
     if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.5 : 1.5), vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
     if (key === 'bastionq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); data = { x: f.x + fx * 2.6, z: f.z + fz * 2.6, ax: (Math.abs(fx) > Math.abs(fz) ? 1 : 0) ^ (alt ? 1 : 0) }; }   // the other click: along your view
     if (k === 'x' || k === 'c' || !['vex', 'iris', 'bastion'].includes(f.op)) data = kitAim(f, key, d, S, alt);
     if (tetherBack(f, k)) data = { back: 1, free: 1 };
+    if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; f.vpick = null; }   // (picked on Vex's map: 93-vexmap)
     return data;
   }
   function ability(f, k, alt) {
@@ -391,6 +393,8 @@
   }
   // your key: ready it (or use it, for the quick ones); pressed again, it is put away
   function readyAb(f, k) {
+    if (f.veil && k === 'x') { veilBack(f, 'cancel'); return true; }   // Nightwalk: the key again while veiled goes back (the ultimate is still spent)
+    if (f === me() && !f.bot && (f.op + k === 'vexe' || f.op + k === 'vexx') && typeof openVexMap === 'function') return openVexMap(f, k);   // Veil and Nightwalk: chosen on the map
     if (f.rdy === k) { f.rdy = null; emit('abReady', f, null); return true; }
     if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up (48)
     if (abInstant(f, k)) { if (f.rdy) { f.rdy = null; emit('abReady', f, null); } return ability(f, k, false); }
@@ -402,7 +406,7 @@
   // the effect itself, the same whether it was your key press, a bot's choice, or a message from the other player
   function applyAbility(f, k, d) {
     const key = f.op + k;
-    if (key === 'vexq' && !f.net) f.dash = { t: .17, dx: d.dx, dz: d.dz };
+    if (key === 'vexq') { if (![d.x, d.y, d.z].every(Number.isFinite)) return; f.blink = { t: BLINK_WIND, T: BLINK_WIND, x: d.x, y: d.y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; emit('blinkStart', f, f.blink); }
     if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
     if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) { q.reveal = Math.max(q.reveal, 1); q.shownAt = M.time; } if (f === me()) say(M.fs.length > 2 ? 'RIVALS SHOWN' : 'RIVAL SHOWN', YOU); }   // (the rivals see a small SHOWN: 92-hud)
     if (key === 'irise') { const thrown = [d.vx, d.vy, d.vz].every(Number.isFinite), fl = thrown ? { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: FLARE_LIFE, fuse: -1, hits: 0, by: f } : { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
@@ -470,6 +474,28 @@
       if (fl.hits === 1) { const n = rayN, dot = fl.vx * n[0] + fl.vy * n[1] + fl.vz * n[2]; fl.vx = (fl.vx - 2 * dot * n[0]) * .5; fl.vy = (fl.vy - 2 * dot * n[1]) * .5; fl.vz = (fl.vz - 2 * dot * n[2]) * .5; fl.fuse = FLARE_FUSE; emit('flareBounce', fl); }
       else { fl.rest = true; fl.vx = fl.vy = fl.vz = 0; } }
     else { fl.x += fl.vx * dt; fl.y += fl.vy * dt; fl.z += fl.vz * dt; }
+  }
+  /* Vex.
+     Blink (Q): ready it and a circle shows where you will go, up to BLINK_R away, on the floor or on top of a box or wall
+     you aim at; click and you sink into shadow for BLINK_WIND s (held still), come up there, and for BLINK_LOCK s after
+     cannot fire or use anything.
+     Nightwalk (X): chosen on the map. You go at once, but as a shade (rivals see a shadow; you can look round but not move or
+     fire) for VEIL_T s; shot in that time, or cancelled with X, you are back where you started; the ultimate is spent either way. */
+  const BLINK_R = 14, BLINK_WIND = .3, BLINK_LOCK = .75, VEIL_T = 4;
+  function blinkSpot(f, d, S) {
+    const e = eyeY(f), standOk = (x, y, z) => Number.isFinite(y) && !blocked(x, z, y) && rayGrid(x, y + .1, z, 0, 1, 0, 2) > 1.85 && Math.hypot(x - f.x, z - f.z) <= BLINK_R + .01;
+    let x, z, y;
+    if (S.dist <= BLINK_R + 1.5 && S.n && S.n[1] > .6) { x = S.end[0]; z = S.end[2]; y = groundAt(x, z, S.end[1] + .1); }   // a floor or a box top
+    else { const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; const L = Math.hypot(x - f.x, z - f.z); if (L > BLINK_R) { x = f.x + (x - f.x) * BLINK_R / L; z = f.z + (z - f.z) * BLINK_R / L; } y = groundAt(x, z, e + d[1] * dd); }   // a wall or the air: the ground below the point short of it
+    if (!standOk(x, y, z)) { for (const s of [.5, 1, 1.5]) { const bx = x - d[0] * s, bz = z - d[2] * s, by = groundAt(bx, bz, y + .2); if (standOk(bx, by, bz)) return { x: bx, y: by, z: bz }; } return null; }
+    return { x, y, z };
+  }
+  // Nightwalk ended early: back where it started (shot: the others are told by the device that took the shot)
+  function veilBack(f, why, fromNet) {
+    const V = f.veil; if (!V) return; f.veil = null; const at = [f.x, f.z];
+    if (!f.net) { f.x = V.fx; f.y = V.fy; f.z = V.fz; f.vx = f.vy = f.vz = 0; }
+    emit('veilBack', f, at, [V.fx, V.fz], why); if (f === me()) say(why === 'shot' ? 'SHADE BROKEN' : 'NIGHTWALK CANCELLED', WARN);
+    if (!fromNet && !f.net) net({ t: 'vb', f: f.key, w: why === 'shot' ? 1 : 0 });
   }
   function popFlare(fl) {
     for (const f of M.fs) {
@@ -663,7 +689,7 @@
       f.spent = {}; f.throwT = 0;   // your loadout, fresh every round
       Object.assign(f, { x: p[0], z: p[1], y: 0, vx: 0, vy: 0, vz: 0, hp: 100, alive: true, ground: true, crouch: 0, flash: 0, reveal: 0, heal: null, dash: null, surge: 0, cloak: 0, daze: 0, snare: 0, plant: 0, defuse: 0, scoped: 0, reloadT: 0, fireT: 0, spray: 0, burst: null, swing: null, autoReload: 0, ready: false, spent: {}, pitch: 0 });
       f.ab.e = OPS[f.op].e.max || 1; if (n === 1 || n === HALF() + 1 || ot === 1) { f.ab.q = 0; f.ab.c = 0; } if (n === 1) f.ult = 0;
-      Object.assign(f, { rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
+      Object.assign(f, { blink: null, blinkLock: 0, veil: null, rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
       Object.assign(f, { guard: 0, od: 0, phase: 0, lock: 0, chan: null, volley: null, orbT: 0 });
       for (const s of [1, 2]) if (f.guns[s]) giveAmmo(f, f.guns[s]); f.slot = f.guns[1] ? 1 : 2;
       f.yaw = spawnYaw(f, side); f.padT = f.tpCD = f.padCD = 0; if (f.gone) f.alive = false;
@@ -790,7 +816,7 @@
     for (const f of M.fs) {
       if (f.net) { netFollow(f, dt); continue; }
       let I = !f.alive ? NEUTRAL : f.bot ? botThink(f, dt) : readInput(f);
-      if (f.chan || f.lock > 0) { I = Object.assign({}, I, { fire: false }); if (f.chan) Object.assign(I, { mx: 0, mz: 0, jump: false, sprint: false }); }
+      if (f.chan || f.lock > 0 || f.blink || f.blinkLock > 0 || f.veil) { I = Object.assign({}, I, { fire: false, press: false, rapid: false, use: false }); if (f.chan || f.blink || f.veil) Object.assign(I, { mx: 0, mz: 0, jump: false, sprint: false, crouch: false }); }   // (Blink's wind-up and Nightwalk's veil hold you still; after a Blink, a moment before you can use anything)
       const held = !!I.fire;   // the trigger as pressed, before a readied ability takes it
       if (f.rdy) { if (!f.alive || (!hasAb(f, f.rdy) && !tetherBack(f, f.rdy))) unready(f); else { const press = I.fire && !f.semiHeld; f.semiHeld = !!I.fire; I = Object.assign({}, I, { fire: false, spin: false }); if (press) castReady(f, false); } }   // a readied ability takes the trigger
       if (f.noFire) { if (!held) f.noFire = false; else I = Object.assign({}, I, { fire: false, press: false, rapid: false }); }   // (the click that used it does not then fire the gun)

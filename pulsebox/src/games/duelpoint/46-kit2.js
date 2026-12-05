@@ -21,7 +21,7 @@
     const e = eyeY(f), lob = (sp, up) => ({ x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 });
     if (key.startsWith('tessel')) return tesselAim(f, key, d, S, alt);   // (47: Tessel)
     if (key.startsWith('meridian')) return meridianAim(f, key, d, S, alt);   // (49: Prime Meridian)
-    if (key === 'vexc') return lob(alt ? 8 : 15, alt ? 2 : 3);
+    if (key === 'vexc') { const L = Math.hypot(d[0], d[1], d[2]) || 1; return { x: f.x, y: e - .15, z: f.z, dx: d[0] / L, dy: d[1] / L, dz: d[2] / L }; }   // Gloom: straight along the view, through everything
     if (key === 'talonc') return lob(alt ? 11 : 19, 2);
     if (key === 'axiomc') return lob(alt ? 8 : 14, 3);
     if (key === 'irisc') return lob(alt ? 8 : 15, alt ? 2 : 3);   // Watcher: thrown on an arc (the other click: a short lob)
@@ -57,7 +57,9 @@
   function kitApply2(f, key, d) {
     const K2 = M.kit;
     if (key.startsWith('tessel')) return tesselApply(f, key, d);   // (47: Tessel)
-    if (key === 'vexc' || key === 'talonc' || key === 'axiomc') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false; K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: key === 'talonc' ? 1 : 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : kitId(f, 'c') }); return true; }
+    if (key === 'vexc') { let dx = d.dx, dy = d.dy, dz = d.dz; if (![dx, dy, dz].every(finite)) { dx = d.vx; dy = d.vy; dz = d.vz; } const L = Math.hypot(dx, dy, dz); if (![d.x, d.y, d.z].every(finite) || !(L > 0)) return false;
+      const G2 = { x: d.x, y: d.y, z: d.z, dx: dx / L, dy: dy / L, dz: dz / L, s: 0, by: f, hit: {} }; K2.shades.push(G2); emit('shadeGo', G2); return true; }
+    if (key === 'talonc' || key === 'axiomc') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false; K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: key === 'talonc' ? 1 : 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : kitId(f, 'c') }); return true; }
     if (key === 'irisc') { if (![d.x, d.y, d.z].every(finite)) return false; const thrown = [d.vx, d.vy, d.vz].every(finite);
       K2.eyes = K2.eyes.filter(W => W.by !== f); const W = { id: kitId(f, 'c') + ':' + (K2.eyeN = (K2.eyeN || 0) + 1), x: d.x, y: d.y, z: d.z, vx: thrown ? d.vx : 0, vy: thrown ? d.vy : 0, vz: thrown ? d.vz : 0, t: 0, fly: thrown, mode: thrown ? null : 'hover', ty: d.y, yaw: finite(d.yaw) ? d.yaw : f.yaw, pings: 0, next: .15, fade: 0, by: f, seen: 0 };
       if (thrown) W.yaw = yawTo(0, 0, d.vx, d.vz); K2.eyes.push(W); if (!thrown) emit('eyeLand', W); return true; }   // (a bot sets one hovering where it stands)
@@ -141,6 +143,13 @@
       } else { B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; }
     }
     K2.lobs = K2.lobs.filter(B => !B.done);
+    // Gloom: a wide shadow that flies straight on through walls and floors; every rival it passes over sees only 5 m for a while
+    for (const G2 of K2.shades) { const s0 = G2.s; G2.s = Math.min(SHADE.len, G2.s + SHADE.v * dt); const steps = Math.max(1, Math.ceil((G2.s - s0) / .5));
+      for (let n = 1; n <= steps; n++) { const s = s0 + (G2.s - s0) * n / steps, px = G2.x + G2.dx * s, py = G2.y + G2.dy * s, pz = G2.z + G2.dz * s;
+        for (const v of localFs()) { if (!enemyOf(G2.by, v) || G2.hit[v.key]) continue; const cy = cl(py, v.y + .2, eyeY(v)); if (Math.hypot(v.x - px, cy - py, v.z - pz) > SHADE.r) continue;
+          G2.hit[v.key] = 1; v.murk = Math.max(v.murk || 0, SHADE.T); emit('shaded', v, G2); if (v === me()) say('GLOOMED', WARN); } }
+      if (G2.s >= SHADE.len) G2.done = true; }
+    K2.shades = K2.shades.filter(G2 => !G2.done);
     for (const G2 of K2.glooms) G2.t -= dt; K2.glooms = K2.glooms.filter(G2 => G2.t > 0);
     // Slow Field: everyone the other side inside it, slowed while there
     for (const F of K2.fields) { F.t -= dt; for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 2) { if (!(v.slowF > 0) && v === me()) say('SLOWED', WARN); v.slowF = .2; } }
@@ -184,6 +193,7 @@
     stepMeridian(dt);   // (49: packs, links, repair beams, failsafes)
   }
   // where a lobbed thing lands
+  const SHADE = { v: 16, len: 32, r: 2.2, T: 3 };   // Gloom: speed (m/s), how far, how wide (each side of its line), how long it lasts
   function lobLand(B) {
     const K2 = M.kit, x = B.x, z = B.z, y = hAt(x, z);
     if (B.k.startsWith('tessel')) { tesselLand(B, x, z); return; }   // (47: Bloom and Lull)
