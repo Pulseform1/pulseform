@@ -52,6 +52,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **ONE TEAR** | `out/pulsebox-one-tear.mp4` | `out/one-tear-9x16.png`, `out/one-tear-16x9.png` |
 | **ONE COMPUTER** | `out/pulsebox-one-computer.mp4` | `out/one-computer-9x16.png`, `out/one-computer-16x9.png` |
 | **THE MIDNIGHT PLAYER** | `out/pulsebox-midnight-player.mp4` | `out/midnight-player-9x16.png`, `out/midnight-player-16x9.png` |
+| **THE SUBSTITUTE** | `out/pulsebox-the-substitute.mp4` | `out/the-substitute-9x16.png`, `out/the-substitute-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
