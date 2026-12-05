@@ -413,7 +413,7 @@ function kitChecks() {
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
   ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
-  ok(M.smokes.length === 3 && M.smokes.every(q => q.heat) && !T.canSee(P, F), 'Ember Heat Haze: three clouds in a line that block sight', `${M.smokes.length} clouds`);
+  ok(M.smokes.length === 4 && M.smokes.every(q => q.heat) && M.kit.fwalls.length === 1 && !T.canSee(P, F), 'Ember Firewall: a wall of fire that blocks sight', `${M.smokes.length} clouds, ${M.kit.fwalls.length} wall`);
   [M, P, F] = setup('axiom'); Object.assign(F, { x: 52, z: 3 }); T.ability(P, 'q'); run(3);
   ok(F.hp < 100 && M.kit.sentries.length === 1, 'Axiom Sentry: fires on a rival in front of it', `rival on ${F.hp}`);
   { const st = M.kit.sentries[0]; F.guns[1] = 'lancer'; F.slot = 1; T.giveAmmo(F, 'lancer'); F.alive = true; F.hp = 100; F.yaw = T.yawTo(F.x, F.z, st.x, st.z); F.pitch = Math.atan2(st.y + .5 - T.eyeY(F), Math.hypot(st.x - F.x, st.z - F.z)); F.bot = null;
@@ -955,6 +955,7 @@ function ultChecks() {
   const sees0 = T.canSee(P, F); T.ability(P, 'x'); run(.5); ok(!sees0 && F.hp <= 25, 'Talon Piercer: a bolt straight through a wall', `wall between: ${!sees0}, rival ${Math.round(F.hp)} hp`);
   [M, P, F] = setup('ember'); Object.assign(F, { x: P.x + 9, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 9, P.z] } }); P.yaw = T.yawTo(P.x, P.z, F.x, F.z); P.pitch = -.12; T.ability(P, 'x'); run(3);
   ok(F.hp < 100 || !F.alive, 'Ember Inferno: a great blaze where it lands', `rival ${Math.round(F.hp)} hp`);
+  { const fires = M.kit.fires.length; ok(fires >= 7, 'then magma erupts and throws six small fires round it', fires + ' fires'); const F0 = M.kit.fires[0]; Object.assign(P, { x: F0.x, z: F0.z, y: F0.y, hp: 40 }); run(1); ok(P.hp > 45, 'Ember standing in his own fire heals', 'hp ' + Math.round(P.hp)); }
   [M, P, F] = setup('axiom'); Object.assign(F, { x: P.x + 9, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 9, P.z] } }); T.ability(P, 'x'); run(3);
   ok(F.lock > 0 && F.snare > 0, 'Axiom Lockdown: rivals in range are held', `lock ${F.lock.toFixed(1)}`);
   const sh0 = F.stat.shots; F.fireT = 0; F.bot = null; F.local = false; T.setInput(f => f === F ? { ...idle(), fire: true } : idle()); run(.5); ok(F.stat.shots === sh0, 'held, a rival cannot fire', F.stat.shots - sh0); T.setInput(() => I);

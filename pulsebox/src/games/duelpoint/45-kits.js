@@ -11,7 +11,7 @@
                        E Tripwire: a wire across a doorway; a rival who crosses it sets off a burst (48).
      The things they leave in the world live in M.kit and are stepped by stepKits. Like damage, every effect on a fighter
      is worked out on that fighter's own device: a trap or mine that goes off there tells the others, so all screens agree. */
-  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [], balls: [], zaps: [], shades: [] };
+  const KIT_N = { fires: [], darts: [], bombs: [], waves: [], mines: [], snares: [], sentries: [], lures: [], locks: [], bolts: [], lobs: [], decoys: [], glooms: [], fields: [], eyes: [], beacons: [], sunders: [], hexes: [], lines: [], lenses: [], houses: [], devs: [], wires: [], cans: [], packs: [], balls: [], zaps: [], shades: [], fwalls: [], magma: [], blobs: [] };
   const freshKit = () => Object.assign(Object.fromEntries(Object.keys(KIT_N).map(k => [k, []])), { held: {} });   // (held: a picked-up sentry's health, for when it goes down again)
   const enemyOf = (a, b) => a.team !== b.team;
   const kitId = (f, k) => f.key + ':' + k + ':' + M.round;
@@ -57,6 +57,10 @@
       for (const hy of [eyeY(v) - .05, v.y + 1.05, v.y + .5]) { const px = v.x - o[0], py = hy - o[1], pz = v.z - o[2], along = px * dir[0] + py * dir[1] + pz * dir[2]; if (along < 0 || along > d.L) continue;
         if (Math.hypot(px - dir[0] * along, py - dir[1] * along, pz - dir[2] * along) < BOW_R) { applyDamage(v, BOW_DMG, f, false, 'piercer'); break; } } }
   }
+  /* Ember. Firewall: a sheet of flame FWALL.len long; Inferno's eruption: MAGMA. All his fire (not the flash) heals him a
+     little each quarter second he stands in it */
+  const FWALL = { len: 9.4, thick: .7, T: 10, dmg: 3 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
+  function emberHeal(v) { if (v.op !== 'ember' || !v.alive || v.hp >= 100) return; v.hp = Math.min(100, v.hp + EMBER_HEAL); v.healFx = M.time; }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
     const K2 = M.kit || (M.kit = freshKit());
@@ -67,7 +71,8 @@
     if (key === 'talonq') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite)) return false; K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, g: finite(d.g) ? cl(d.g, 1, 20) : 4, b: cl(d.b | 0, 0, 2), stuck: -1, pulses: 0, by: f }); emit('bowShot', f, 'q'); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
     if (key === 'emberq') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f }); return true; }
-    if (key === 'embere') { for (const o of [-2.6, 0, 2.6]) { const x = d.x + d.px * o, z = d.z + d.pz * o, s = { x, z, y: hAt(x, z) > 2 ? 0 : hAt(x, z), r: 0, R: 2.1, t: 10, T: 10, heat: 1 }; M.smokes.push(s); emit('smoke', s); } return true; }
+    if (key === 'embere') { if (![d.x, d.z, d.px, d.pz].every(finite)) return false; for (const o of [-3.1, -1.05, 1.05, 3.1]) { const x = d.x + d.px * o, z = d.z + d.pz * o, s = { x, z, y: hAt(x, z) > 2 ? 0 : hAt(x, z), r: 0, R: 2.1, t: FWALL.T, T: FWALL.T, heat: 1, fire: 1 }; M.smokes.push(s); emit('smoke', s); }   // (unseen clouds along it: what stops the eye)
+      const W = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), px: d.px, pz: d.pz, t: FWALL.T, T: FWALL.T, by: f, tick: 0 }; K2.fwalls.push(W); emit('fwall', W); return true; }   // Firewall: a solid sheet of flame you can walk and shoot through but not see through
     if (key === 'axiomq') return placeSentry(f, d);   // (48)
     if (key === 'axiome') return placeWire(f, d);   // (48)
     // the ultimates
@@ -188,12 +193,26 @@
     // Ignite: the firebomb arcs, and where it lands it burns
     for (const B of K2.bombs) {
       B.t += dt; B.vy -= 14 * dt; const sp = Math.hypot(B.vx, B.vy, B.vz) || 1, step = sp * dt, dx = B.vx / sp, dy = B.vy / sp, dz = B.vz / sp, hit = rayGrid(B.x, B.y, B.z, dx, dy, dz, step + .05);
-      if (hit < step + .05 || B.t > 3) { const x = B.x + dx * Math.max(0, hit - .1), z = B.z + dz * Math.max(0, hit - .1), y = hAt(x, z); B.done = true; const fire = B.big ? { x, z, y, r: 5.5, t: 8, T: 8, by: B.by, tick: 0, big: true } : { x, z, y, r: 3.2, t: 5, T: 5, by: B.by, tick: 0 }; K2.fires.push(fire); emit('fireStart', fire); }
+      if (hit < step + .05 || B.t > 3) { const x = B.x + dx * Math.max(0, hit - .1), z = B.z + dz * Math.max(0, hit - .1), y = hAt(x, z); B.done = true; const fire = B.big ? { x, z, y, r: 5.5, t: 8, T: 8, by: B.by, tick: 0, big: true } : { x, z, y, r: 3.2, t: 5, T: 5, by: B.by, tick: 0 }; K2.fires.push(fire); if (B.big) K2.magma.push({ x, y, z, t: MAGMA.wait, by: B.by }); emit('fireStart', fire); }
       else { B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; }
     }
     K2.bombs = K2.bombs.filter(B => !B.done);
+    // Inferno: a moment after it lands, magma bursts out of the middle and throws six gobs that each start a small fire
+    for (const G2 of K2.magma) if ((G2.t -= dt) <= 0) { G2.done = true; emit('magma', G2); const a0 = (Math.abs(Math.sin(G2.x * 12.9898 + G2.z * 78.233)) * TAU) % TAU;
+      for (let i = 0; i < MAGMA.n; i++) { const a = a0 + i * TAU / MAGMA.n, r = MAGMA.r + (i % 2) * 1.2, T = MAGMA.fly; K2.blobs.push({ x: G2.x, y: G2.y + .4, z: G2.z, vx: Math.cos(a) * r / T, vy: MAGMA.up, vz: Math.sin(a) * r / T, t: 0, by: G2.by }); } }
+    K2.magma = K2.magma.filter(G2 => !G2.done);
+    for (const B of K2.blobs) { B.t += dt; B.vy -= (2 * MAGMA.up / MAGMA.fly) * dt; const nx = B.x + B.vx * dt, nz = B.z + B.vz * dt, ny = B.y + B.vy * dt;
+      if (solidAt(nx, nz, ny - .05)) { B.vx = B.vz = 0; } else { B.x = nx; B.z = nz; } B.y = ny;   // (a wall stops it going on; it falls there)
+      const g0 = hAt(B.x, B.z); if ((B.vy < 0 && B.y <= g0 + .05) || B.t > 2.5) { B.done = true; const F = { x: B.x, z: B.z, y: g0, r: MAGMA.pr, t: MAGMA.pt, T: MAGMA.pt, by: B.by, tick: 0, big: true, small: true }; K2.fires.push(F); emit('fireStart', F); } }
+    K2.blobs = K2.blobs.filter(B => !B.done);
+    // Firewall: it burns rivals who walk through it and heals Ember standing in it
+    for (const W of K2.fwalls) { W.t -= dt; W.tick -= dt; if (W.tick > 1e-6) continue; W.tick += .25;
+      for (const v of localFs()) { const rx = v.x - W.x, rz = v.z - W.z, along = rx * W.px + rz * W.pz, side = Math.abs(rx * -W.pz + rz * W.px); if (Math.abs(along) > FWALL.len / 2 || side > FWALL.thick || Math.abs(v.y - W.y) > 2.5) continue;
+        if (v === W.by) emberHeal(v); else if (enemyOf(W.by, v)) { applyDamage(v, FWALL.dmg, W.by, false, 'firewall'); if (v === me()) say('BURNING', WARN); } } }
+    K2.fwalls = K2.fwalls.filter(W => W.t > 0);
     for (const F of K2.fires) {
       F.t -= dt; F.tick -= dt; if (F.tick > 1e-6) continue; F.tick += .25;
+      for (const v of localFs()) if (v === F.by && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) emberHeal(v);   // Ember's own fire heals him
       for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 10.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
     }
     K2.fires = K2.fires.filter(F => F.t > 0);

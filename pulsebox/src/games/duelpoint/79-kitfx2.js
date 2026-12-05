@@ -60,6 +60,16 @@
     K.sunders = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), streak = new THREE.Mesh(new THREE.CylinderGeometry(.03, .09, 2.4, 8, 1, true), basic(OPS.vanta.col)); streak.geometry.rotateX(Math.PI / 2); const head = sprite('#ffffff', .7), halo = sprite(OPS.vanta.col, 1.8); g.add(streak, head, halo); K.sunders.push(add(g)); }
     K.beams = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, 1, 8, 1, true), basic(OPS.vanta.col)); m.geometry.translate(0, .5, 0); m.geometry.rotateX(Math.PI / 2); m.userData.t = 9; K.beams.push(add(m)); }
     K.flights = []; for (let i = 0; i < 2; i++) { const s = sprite('#fff6d6', .5); s.userData.t = 9; K.flights.push(add(s)); }
+    // Ember's Firewall: two sheets of rolling flame (a dense one behind, a bright one in front) over a burning strip, with
+    // flames licking up along its top; and Inferno's magma gobs in flight
+    { const fT = canvasTex(256, 128, (g, w, h) => { let sd = 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const bg = g.createLinearGradient(0, h, 0, 0); bg.addColorStop(0, 'rgba(255,200,90,1)'); bg.addColorStop(.45, 'rgba(255,90,15,.97)'); bg.addColorStop(.85, 'rgba(150,25,0,.75)'); bg.addColorStop(1, 'rgba(60,8,0,0)'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 30; i++) { const x = r() * w, y = r() * h * .45, rad = 6 + r() * 16; const gr = g.createRadialGradient(x, y, 1, x, y, rad); gr.addColorStop(0, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+        g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (.45 + r() * .5), rad = 8 + r() * 18, gr = g.createRadialGradient(x, y, 1, x, y, rad); gr.addColorStop(0, 'rgba(255,240,180,.6)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } });
+      fT.wrapS = THREE.RepeatWrapping; K.fwT = fT;
+      K.fwalls = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fT, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, opacity: .96 })),
+          front = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fT.clone(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, opacity: .7 })), base = flat(new THREE.PlaneGeometry(1, 1), basic('#ff7a2a', { opacity: .6 }));
+        front.material.map.wrapS = THREE.RepeatWrapping; front.material.map.needsUpdate = true; base.position.y = .03; g.add(back, front, base); const tips = []; for (let k = 0; k < 12; k++) { const s = sprite(k % 2 ? '#ffb050' : '#ff6a1a', 1.2); g.add(s); tips.push(s); } g.userData = { back, front, base, tips }; K.fwalls.push(add(g)); }
+      K.blobs = []; for (let i = 0; i < 6; i++) { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), basic('#ffb050', { blending: THREE.NormalBlending, opacity: 1 })), halo = sprite('#ff5a14', 1.4); g.add(core, halo); g.userData = { core, halo }; K.blobs.push(add(g)); } }
     // Vex: Gloom's shadow in flight (a dark head and a smoky tail), and the dark curling round a veiled Vex
     K.shades = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), puffs = []; for (let k = 0; k < 12; k++) { const s = sprite(k % 3 ? '#1a0f2a' : '#2a1848', 1.6, THREE.NormalBlending, smokeT); s.material.opacity = .85; g.add(s); puffs.push(s); }
       const glow = sprite(OPS.vex.col, 2.4); g.add(glow); g.userData = { puffs, glow }; K.shades.push(add(g)); }
@@ -129,6 +139,12 @@
     for (const m of X.kf2mats) m.uniforms.t.value = X.t;
     const list = (pool, items, fn) => pool.forEach((m, i) => { const it = items && items[i]; m.visible = !!it; if (it) fn(m, it, i); });
     previewFrame(P);
+    list(K.fwalls, K2.fwalls, (g, W) => { const u = g.userData, rise = sm(cl((W.T - W.t) / .45, 0, 1)) * cl(W.t / .6, 0, 1), H = 3.2 * rise, L = FWALL.len, yaw = Math.atan2(-W.pz, W.px);   // (it bursts up out of the floor and sinks away at the end)
+      g.position.set(W.x, W.y, W.z); g.rotation.y = yaw; for (const m of [u.back, u.front]) { m.scale.set(L, Math.max(.01, H), 1); m.position.y = H / 2; } u.front.position.z = .08;
+      u.back.material.map.offset.x = (X.t * .12) % 1; u.front.material.map.offset.x = (-X.t * .2) % 1; u.front.material.opacity = .55 + .2 * Math.sin(X.t * 9); u.base.scale.set(L, 1.2, 1); u.base.material.opacity = .5 * rise;
+      u.tips.forEach((s, k) => { const x = -L / 2 + (k + .5) * L / u.tips.length, lick = .5 + .5 * Math.sin(X.t * (8 + k % 3) + k); s.position.set(x, H * (.85 + .15 * lick), 0); s.scale.setScalar((.9 + .6 * lick) * rise); s.material.opacity = .8 * rise; }); });
+    list(K.blobs, K2.blobs, (g, B) => { g.position.set(B.x, B.y, B.z); g.userData.halo.material.opacity = .7 + .3 * Math.random(); if (Math.random() < .8) spark([B.x, B.y, B.z], [rnd(-.4, .4), rnd(-.2, .4), rnd(-.4, .4)], '#ff7a2a', .35); });
+    for (const f of M.fs) if (f.healFx != null && M.time - f.healFx < .3 && f.alive && Math.random() < .5) spark([ipos(f, 'x') + rnd(-.3, .3), ipos(f, 'y') + rnd(.3, 1.5), ipos(f, 'z') + rnd(-.3, .3)], [0, rnd(1, 2), 0], Math.random() < .5 ? '#ffd07a' : '#9dff9a', .45);   // (Ember healing in his fire)
     // Gloom: the shadow's head where it has got to, its tail stretched back along its line, swirling
     list(K.shades, K2.shades, (g, G2, i) => { const u = g.userData, px = G2.x + G2.dx * G2.s, py = G2.y + G2.dy * G2.s, pz = G2.z + G2.dz * G2.s, end = G2.s > SHADE.len - 3 ? (SHADE.len - G2.s) / 3 : 1; g.position.set(px, py, pz);
       u.puffs.forEach((s, k) => { const back = k * .55, w = Math.sin(X.t * 5 + k * 1.7) * .5, a = k / 12; s.position.set(-G2.dx * back + w * G2.dz, Math.cos(X.t * 4 + k) * .35 - G2.dy * back, -G2.dz * back - w * G2.dx); s.scale.setScalar((2.6 - a * 1.4) * (.9 + .1 * Math.sin(X.t * 7 + k))); s.material.opacity = .85 * (1 - a * .7) * end; s.material.rotation = X.t * (k % 2 ? 1 : -1) + k; });
@@ -203,7 +219,7 @@
       else if (X.murkBase) { const B = X.murkBase; fog.near = B.near; fog.far = B.far; fog.color.copy(B.col); if (B.bg) X.scene.background.copy(B.bg); X.murkBase = null; } }
     kitFx3(dt);   // (79-kitfx3: Tessel)
   }
-  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps', 'shades', 'veils']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
+  function hideKitFx2() { const K = X && X.kf2; if (!K) return; for (const k of ['fronts', 'domes', 'fields', 'hexes', 'wards', 'lobs', 'glooms', 'eyes', 'anchors', 'sunders', 'beams', 'flights', 'bRings', 'bShells', 'bPillars', 'rdy', 'nballs', 'nzaps', 'shades', 'veils', 'fwalls', 'blobs']) for (const m of K[k]) m.visible = false; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; K.bursts = []; hideKitFx3(); }
   // the moments
   const fxOk = () => X && ready && X.kf2 && M;
   const OPC = op => (OPS[op] || OPS.vex).col;
@@ -235,6 +251,9 @@
     if (X.flashL) { X.flashL.position.set(o[0] + d[0] * 2, o[1], o[2] + d[2] * 2); X.flashL.color && X.flashL.color.set('#ff5a3a'); X.flashL.intensity = 12; } });
   on('snared', (s, v) => { if (!fxOk()) return; burst('ring', s.x, s.y + .05, s.z, OPS.talon.col, SNARE.trip, .35); if (v) for (let i = 0; i < 12; i++) spark([v.x, v.y + 1.1, v.z], [rnd(-1.5, 1.5), rnd(0, 2), rnd(-1.5, 1.5)], OPS.talon.col, .4); });
   on('leechOff', f => { if (!fxOk()) return; burst('ring', f.x, f.y + 1.1, f.z, OPS.talon.col, .6, .25); for (let i = 0; i < 10; i++) spark([f.x, f.y + 1.1, f.z], [rnd(-2, 2), rnd(0, 2), rnd(-2, 2)], '#d8ffb0', .35); });
+  // Ember: the Firewall bursts up in a line of flame; Inferno's eruption
+  on('fwall', W => { if (!fxOk()) return; for (let i = 0; i < 16; i++) { const o = (i / 15 - .5) * FWALL.len; spark([W.x + W.px * o, W.y + .1, W.z + W.pz * o], [rnd(-.5, .5), rnd(3, 6), rnd(-.5, .5)], i % 2 ? '#ffd07a' : '#ff5a14', .6); } });
+  on('magma', G2 => { if (!fxOk()) return; burst('pillar', G2.x, G2.y, G2.z, '#ff5a14', 1.1, .6, 5); burst('shell', G2.x, G2.y + .5, G2.z, '#ffb050', 2.6, .45); burst('ring', G2.x, G2.y + .05, G2.z, '#ff7a2a', 7, .6); for (let i = 0; i < 30; i++) spark([G2.x, G2.y + .3, G2.z], [rnd(-4, 4), rnd(4, 10), rnd(-4, 4)], i % 3 ? '#ff6a1a' : '#ffe2a0', .8); if (X.flashL) { X.flashL.position.set(G2.x, G2.y + 1, G2.z); X.flashL.intensity = 12; } });
   on('ballHit', (B, Z) => { if (!fxOk()) return; burst('ring', B.x, B.y, B.z, '#fffbe0', .6, .2); for (let i = 0; i < 10; i++) spark([B.x, B.y, B.z], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? '#fffbe0' : OPS.nova.col, .25); });
   on('zapShock', Z => { if (!fxOk()) return; burst('ring', Z.x, Z.y + .05, Z.z, OPS.nova.col, Z.r * 1.15, .4); burst('shell', Z.x, Z.y + .2, Z.z, '#fffbe0', Z.r * .55, .3); burst('pillar', Z.x, Z.y, Z.z, OPS.nova.col, Z.r * .35, .3, 1.6);
     for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, r = Math.random() * Z.r; spark([Z.x + Math.cos(a) * r, Z.y + .1, Z.z + Math.sin(a) * r], [rnd(-1, 1), rnd(2, 6), rnd(-1, 1)], i % 3 ? OPS.nova.col : '#ffffff', .35); }
