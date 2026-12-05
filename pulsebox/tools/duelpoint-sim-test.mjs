@@ -413,7 +413,10 @@ function kitChecks() {
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
   ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
-  ok(M.smokes.length === 4 && M.smokes.every(q => q.heat) && M.kit.fwalls.length === 1 && !T.canSee(P, F), 'Ember Firewall: a wall of fire that blocks sight', `${M.smokes.length} clouds, ${M.kit.fwalls.length} wall`);
+  ok(M.smokes.length >= 4 && M.smokes.every(q => q.heat) && M.kit.fwalls.length === 1 && !T.canSee(P, F), 'Ember Firewall: a wall of fire that blocks sight', `${M.smokes.length} clouds, ${M.kit.fwalls.length} wall`);
+  { const W = M.kit.fwalls[0], a0 = W && W.pts.length > 1 ? Math.atan2(W.pts[1][0] - W.pts[0][0], W.pts[1][1] - W.pts[0][1]) : 0; [M, P, F] = setup('ember'); const y0 = P.yaw; T.ability(P, 'e'); run(.25); P.yaw = y0 + 1.2; run(1.2);
+    const W2 = M.kit.fwalls[0], n = W2 ? W2.pts.length : 0, h0 = n > 2 ? Math.atan2(W2.pts[1][0] - W2.pts[0][0], W2.pts[1][1] - W2.pts[0][1]) : 0, h1 = n > 2 ? Math.atan2(W2.pts[n - 1][0] - W2.pts[n - 2][0], W2.pts[n - 1][1] - W2.pts[n - 2][1]) : 0;
+    ok(W2 && !W2.grow && Math.abs(T.angDiff ? T.angDiff(h1, h0) : Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))) > .35, 'and it bends as Ember turns while it runs out', `${n} points, turned ${(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))).toFixed(2)} rad`); }
   [M, P, F] = setup('axiom'); Object.assign(F, { x: 52, z: 3 }); T.ability(P, 'q'); run(3);
   ok(F.hp < 100 && M.kit.sentries.length === 1, 'Axiom Sentry: fires on a rival in front of it', `rival on ${F.hp}`);
   { const st = M.kit.sentries[0]; F.guns[1] = 'lancer'; F.slot = 1; T.giveAmmo(F, 'lancer'); F.alive = true; F.hp = 100; F.yaw = T.yawTo(F.x, F.z, st.x, st.z); F.pitch = Math.atan2(st.y + .5 - T.eyeY(F), Math.hypot(st.x - F.x, st.z - F.z)); F.bot = null;
@@ -567,14 +570,14 @@ function kit2Checks() {
     runPinned(1.1, F, 50, 3); ok(!(F.reveal > 0), 'and after 1 s they are hidden again');
     runPinned(2, F, 50, 3); const p2 = eye.pings; runPinned(3, F, 50, 3); ok(p2 === 2 && eye.pings === 3, 'it pings twice more, 3 s apart', `${p2}, then ${eye.pings}`);
     ok(M.kit.eyes.includes(eye), 'still there just after its last ping'); runPinned(2, F, 50, 3); ok(!M.kit.eyes.includes(eye), 'then it fades away', M.kit.eyes.length + ' eyes'); }
-  // Iris's Flare: thrown, it bounces once and goes off 1.25 s after its first hit; into the open sky, after 4 s
+  // Iris's Flare: thrown (no gravity), it bounces once and goes off 0.25 s after its first hit; into the open sky, after 3 s
   { let popAt = null, popped = null; T.on('flarePop', q => { popped = q; popAt = T.M.time; });
     [M, P, F] = setup('iris'); P.pitch = -.45; T.ability(P, 'e', false); const fl = M.flares[0]; let hitAt = null;
     for (let i = 0; i < 360 && popped !== fl; i++) { T.tick(DT); if (hitAt == null && fl && fl.hits > 0) hitAt = M.time; }
-    ok(fl && fl.vx != null && hitAt != null && popped === fl && Math.abs(popAt - hitAt - 1.25) < .05, 'Flare: thrown, it goes off 1.25 s after it first hits something', hitAt != null && popAt != null ? (popAt - hitAt).toFixed(2) + ' s' : 'no hit');
+    ok(fl && fl.vx != null && hitAt != null && popped === fl && Math.abs(popAt - hitAt - .25) < .05, 'Flare: thrown, it goes off 0.25 s after it first hits something', hitAt != null && popAt != null ? (popAt - hitAt).toFixed(2) + ' s' : 'no hit');
     [M, P, F] = setup('iris'); P.pitch = 1.5; T.ability(P, 'e', false); const fl2 = M.flares[0], t0 = M.time; popped = null; if (fl2) fl2.vy = 40;   // (high into the open sky: nothing to hit for 4 s)
     for (let i = 0; i < 360 && popped !== fl2; i++) T.tick(DT);
-    ok(fl2 && popped === fl2 && fl2.hits === 0 && Math.abs(popAt - t0 - 4) < .05, 'thrown at nothing, it goes off after 4 s', popAt != null ? (popAt - t0).toFixed(2) + ' s, ' + (fl2 && fl2.hits) + ' hits' : ''); }
+    ok(fl2 && popped === fl2 && fl2.hits === 0 && Math.abs(popAt - t0 - 3) < .05, 'thrown at nothing (no gravity: straight on), it goes off after 3 s', popAt != null ? (popAt - t0).toFixed(2) + ' s, ' + (fl2 && fl2.hits) + ' hits' : ''); }
   [M, P, F] = setup('bastion'); P.sh = 0; P.pitch = -.4; T.ability(P, 'c', false); const bLob = M.kit.lobs.length; runPinned(1.6, null); { const B = M.kit.beacons[0]; ok(bLob === 1 && B && Math.hypot(B.x - P.x, B.z - P.z) < 7 && P.sh === 15, 'Ward Beacon: tossed a short way, then 15 shield a moment after it lands', 'shield ' + P.sh + (B ? ', ' + Math.hypot(B.x - P.x, B.z - P.z).toFixed(1) + ' m' : ', no beacon')); }
   [M, P, F] = setup('nova'); const y0 = P.y; T.ability(P, 'c', false); let top = y0; for (let i = 0; i < 40; i++) { T.tick(DT); top = Math.max(top, P.y); } ok(top - y0 > 2, 'Updraft: up more than 2 m', (top - y0).toFixed(1) + ' m');
   // and onto the tallest boxes: stand beside a 3.2 m box, Propulsion, drift onto it, and stay up there

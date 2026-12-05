@@ -76,7 +76,7 @@
     ember: [{ n: 'Flashpoint', d: 'A flash that bends round a corner: left click bends it left, right click right.' }, 200, 2],
     axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 200, 1],
     vanta: [{ n: 'Phase Front', d: 'A tall wall of light with wings swept back to cover your sides rolls 14 m the way you aim, straight through walls, stopping bullets and sight. Rivals just ahead of it stay shown to your side. Anyone can walk through it.' }, 200, 1],
-    meridian: [{ n: 'Gem Wall', d: 'A wall of gem ice rises where you aim (across your view; right click along it), lifting anyone there onto it. Its 4 chunks take 450 each from any gun and break on their own; it stands 30 s.' }, 150, 2],
+    meridian: [{ n: 'Gem Wall', d: 'A wall of gem ice rises where you aim (across your view; right click along it), lifting anyone there onto it. Its 4 chunks take 450 each from any gun and break on their own; it stands 30 s. One at a time: a new one replaces the old.' }, 250, 1],
     tessel: [{ n: 'Bloom', d: 'Set a pink flower on any surface you aim at, any distance (the other click: on the far side of that wall, round the corner). It waits closed until you press C again: it opens and flashes everyone looking at it. One bullet breaks it.' }, 100, 2],
   };
   for (const k in ABC_KIT) { const [c, cost, max] = ABC_KIT[k]; OPS[k].c = Object.assign({}, c, { cost, max }); }
@@ -87,16 +87,16 @@
      comes free every round, X is the ultimate, which charges a point at a time: a kill, a death, planting or defusing the
      charge, and the two orbs that sit on the map each round (hold F over one). Bought charges you don't use carry into the
      next round; they are cleared when sides swap. Ultimate points never are. */
-  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [200, 1] };
+  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [150, 1] };
   const ULTS = {
     vex: { n: 'Nightwalk', d: 'Pick anywhere on the map. You arrive as a shade for 4 s, able to look but not move: shot in that time, or cancelled (X), you are back where you started.', pts: 6 },
     iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 5 },
     bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 8 s.', pts: 6 },
     nova: { n: 'Overdrive', d: '10 s of even more speed, a quicker trigger, and running no longer throws your aim.', pts: 6 },
     wraith: { n: 'Phase', d: 'Gone for 8 s: unseen even up close, and silent. Firing brings you back.', pts: 6 },
-    talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 2 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
+    talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 1.5 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
     ember: { n: 'Inferno', d: 'Lob a great fireball: a 5.5 m puddle of fire, then magma erupts from it and throws six small fires round it. Burns rivals; heals you.', pts: 6 },
-    axiom: { n: 'Lockdown', d: 'Plant a device: a 20 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 7 },
+    axiom: { n: 'Lockdown', d: 'Plant a device: a 30 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 7 },
     vanta: { n: 'Duel Field', d: 'Point at a spot: the rival nearest it, within 5 m, is pulled into a dome with you until one of you falls. Nobody else sees in, shoots in or gets in, and the rival cannot use abilities while it lasts.', pts: 7 },
     meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 7 },
     tessel: { n: 'Glasshouse', d: 'Point at a spot, any distance away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 5 },

@@ -25,7 +25,7 @@
   const CAN = { arm: 1, trip: 3.5, r: 5, T: 6, see: 12 };
   const RAMP = { hp: 500, T: 20, more: 8, reach: 4.5 };
   const BEACON = { hp: 60, T: 20, first: 15, every: 2, pulse: 5, r: 6, cap: 50 };
-  const SNARE = { reach: 8, arm: .8, trip: 2.2, hold: 3, leash: 2.2, lit: 1, see: 6, hp: 3, pull: 3, ping: 2.5, slow: .55 };   // (sprung, it latches on: pings, slows, until pulled out with F held for SNARE.pull s)
+  const SNARE = { reach: 8, arm: .8, trip: 2.7, hold: 3, leash: 2.2, lit: 1, see: 6, hp: 3, pull: 3, ping: 2.5, slow: .55 };   // (sprung, it latches on: pings, slows, until pulled out with F held for SNARE.pull s)
   const PICK = { r: 2.5, cd: 6, cdBuy: 1.5 };
   // the name a thing left in the world goes by on every device (the caster's device makes it; see ability())
   const devId = (f, k, d) => typeof d.id === 'string' && d.id ? d.id.slice(0, 48) : kitId(f, k) + ':' + (M.kit.n = (M.kit.n || 0) + 1);

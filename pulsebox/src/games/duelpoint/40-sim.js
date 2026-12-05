@@ -391,11 +391,11 @@
     const d = viewDir(f.yaw, f.pitch), key = f.op + k, S = castShot(f, d); let data = {};
     if (key === 'vexq') data = blinkSpot(f, d, S);   // Blink: the spot under the target circle (null: nowhere to stand)
     if (key === 'vexe') { const dd = Math.max(1, Math.min(S.hit ? 24 : S.dist, 24) - .6); data = { x: f.x + d[0] * dd, z: f.z + d[2] * dd }; }
-    if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.5 : 1.5), vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
+    if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp, vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
     if (key === 'bastionq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); data = { x: f.x + fx * 2.6, z: f.z + fz * 2.6, ax: (Math.abs(fx) > Math.abs(fz) ? 1 : 0) ^ (alt ? 1 : 0) }; }   // the other click: along your view
     if (k === 'x' || k === 'c' || !['vex', 'iris', 'bastion'].includes(f.op)) data = kitAim(f, key, d, S, alt);
     if (tetherBack(f, k)) { const T = f.tether; if (Math.hypot(T.x - f.x, T.z - f.z) > TETHER_R) { data = { fail: 1 }; f.tooFarAt = M.time; } else data = { back: 1, free: 1 }; }   // Tether: only within 30 m of the box
-    if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; f.vpick = null; }   // (picked on Vex's map: 93-vexmap)
+    if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; if (f.vpick.n) data.id = f.key + ':' + k + ':' + M.round + ':' + Math.round(M.time * 100) + ':' + f.vpick.n; f.vpick = null; }   // (several smokes at once: each its own name)   // (picked on Vex's map: 93-vexmap)
     return data;
   }
   function ability(f, k, alt) {
@@ -428,8 +428,8 @@
     return ok; }
   /* Talon's bows: Recon Dart (Q) and Shock Dart (C) are drawn, not thrown. Hold the trigger to pull: the longer, the faster
      and flatter the shot, and the more it bounces (Recon: up to 2, a third of the draw each; Shock: up to 1, half each).
-     The ultimate is a heavy bow: 2 s to full, released early it starts again; full, a blast through up to 4 walls. */
-  const DRAW_T = { q: 1.2, c: 1, x: 2 };
+     The ultimate is a heavy bow: 1.5 s to full, released early it starts again; full, a blast through up to 4 walls. */
+  const DRAW_T = { q: 1.2, c: 1, x: 1.5 };
   const drawB = (k, q) => k === 'q' ? (q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2) : k === 'c' ? (q < .5 ? 0 : 1) : 0;
   function stepDraw(f, I, dt) {
     const k = f.rdy, bow = f.op === 'talon' && (k === 'q' || k === 'c' || k === 'x'); if (!bow) { f.draw = null; return false; }
@@ -500,7 +500,7 @@
   }
   /* Iris's Flare: a solid thing in the air. It bounces once off whatever it hits first and goes off FLARE_FUSE s after that
      first hit (resting where it next lands, if it lands first); thrown at nothing, it goes off after FLARE_LIFE s */
-  const FLARE_LIFE = 4, FLARE_FUSE = 1.25, FLARE_G = 11;
+  const FLARE_LIFE = 3, FLARE_FUSE = .25, FLARE_G = 0;   // (no gravity: it flies straight where you aim; it pops 1 s sooner than it used to)
   function stepFlare(fl, dt) {
     if (fl.fuse >= 0) { fl.fuse -= dt; if (fl.fuse <= 0) { fl.t = 0; return; } } else fl.t -= dt;   // (once it has hit something, only its fuse counts)
     if (fl.rest) return;
@@ -521,6 +521,11 @@
     const e = eyeY(f), standOk = (x, y, z) => Number.isFinite(y) && !blocked(x, z, y) && rayGrid(x, y + .1, z, 0, 1, 0, 2) > 1.85 && Math.hypot(x - f.x, z - f.z) <= BLINK_R + .01;
     let x, z, y;
     if (S.dist <= BLINK_R + 1.5 && S.n && S.n[1] > .6) { x = S.end[0]; z = S.end[2]; y = groundAt(x, z, S.end[1] + .1); }   // a floor or a box top
+    else if (S.dist <= BLINK_R + 1.5 && S.n && Math.abs(S.n[1]) < .4) {   // the side of a box or a ledge: its top, when there is one within reach
+      const ix = S.end[0] - S.n[0] * .45, iz = S.end[2] - S.n[2] * .45, ty = groundAt(ix, iz, f.y + 4.6);
+      if (Number.isFinite(ty) && ty > S.end[1] - .05 && ty - f.y <= 4.5 && standOk(ix, ty, iz)) return { x: ix, y: ty, z: iz };
+      const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; y = groundAt(x, z, e + d[1] * dd);
+    }
     else { const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; const L = Math.hypot(x - f.x, z - f.z); if (L > BLINK_R) { x = f.x + (x - f.x) * BLINK_R / L; z = f.z + (z - f.z) * BLINK_R / L; } y = groundAt(x, z, e + d[1] * dd); }   // a wall or the air: the ground below the point short of it
     if (!standOk(x, y, z)) { for (const s of [.5, 1, 1.5]) { const bx = x - d[0] * s, bz = z - d[2] * s, by = groundAt(bx, bz, y + .2); if (standOk(bx, by, bz)) return { x: bx, y: by, z: bz }; } return null; }
     return { x, y, z };

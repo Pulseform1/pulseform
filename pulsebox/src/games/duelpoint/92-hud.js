@@ -263,8 +263,7 @@
     // round the crosshair runs down the moment before he can act
     if (P.tpAt != null && M.time - P.tpAt < .45) { const q = 1 - (M.time - P.tpAt) / .45; edge('#1a1f3a', .9 * sm(q), lp(.45, .05, sm(q))); }   // Tether: arriving, the dark opens out
     if (P.blink) { const q = sm(1 - P.blink.t / P.blink.T); edge('#140a24', .98 * q, lp(.45, .02, q)); g.save(); g.globalAlpha = q * .9; g.strokeStyle = OPS.vex.col; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, lp(160, 14, q) * u, t * 6, t * 6 + 4.4); g.stroke(); g.restore(); }
-    if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q)));
-      g.save(); g.strokeStyle = 'rgba(143,107,255,.35)'; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, 22 * u, 0, TAU); g.stroke(); g.strokeStyle = OPS.vex.col; g.beginPath(); g.arc(cx, cy, 22 * u, -Math.PI / 2, -Math.PI / 2 + TAU * r); g.stroke(); g.restore(); }
+    if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q))); }
     // Nightwalk's veil: the world dark at the edges, VEILED, the time left as a bar, and how to go back
     if (P.veil) { const r = P.veil.t / P.veil.T, y = (360 + V.y1) / 2 - 10 * u, bw = 300 * u; edge('#140a24', .85, .3);
       tx(g, 'VEILED', cx, y - 26 * u, 20 * u, OPS.vex.col, 'center', 900); rr(g, cx - bw / 2, y - 6 * u, bw, 12 * u, 6 * u, 'rgba(12,8,22,.8)', 'rgba(143,107,255,.6)', 1.5);
@@ -689,7 +688,7 @@
         g.restore(); };
       slot(keyLabel('abc'), 'c', 262, 70); slot(keyLabel('abq'), 'q', 338, 70); slot(keyLabel('abe'), 'e', 414, 70); slot(keyLabel('abx'), 'x', 490, 78);
       glitchFx(g, 258, -66, 316, 70, P);   // (hacked or nullified: the abilities are scrambled)
-      if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${P.rdy.toUpperCase()} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
+      if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${keyLabel('ab' + P.rdy)} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
       if (P.smokes > 0) { const x = 578, on = P.smokes > 0; rr(g, x, -58, 86, 58, 8, on ? GLASS : 'rgba(12,16,22,.4)', on ? NADE.col : 'rgba(255,255,255,.12)'); tx(g, 'SMOKE ×' + (P.smokes || 0), x + 43, -38, 14, on ? BONE : '#5a6272'); tx(g, 'G', x + 43, -16, 12, on ? NADE.col : '#5a6272'); }
       g.restore();
       g.save(); g.translate(V.x1 - 22 - 50 / pxPer(), V.y1 - 20); g.scale(u, u); rr(g, -270, -58, 270, 58, 8, GLASS);
@@ -707,9 +706,9 @@
     const ring = (frac, label, col) => { const y = 470; g.strokeStyle = 'rgba(12,16,22,.7)'; g.lineWidth = 12 * u; g.beginPath(); g.arc(640, y, 34 * u, 0, TAU); g.stroke(); g.strokeStyle = col; g.lineWidth = 7 * u; g.beginPath(); g.arc(640, y, 34 * u, -Math.PI / 2, -Math.PI / 2 + TAU * frac); g.stroke(); tx(g, label, 640, y + 60 * u, 15 * u, col); };
     if (P.reloadT > 0) tx(g, 'RELOADING', 640, 420, 15 * u, GOLD);
     if (M.phase === 'live' && P.alive && !range && !demo) {
-      const near = M.planted && Math.hypot(P.x - M.planted.x, P.z - M.planted.z) < 1.7, key = touch ? 'Hold the button' : 'Hold F';
+      const near = M.planted && Math.hypot(P.x - M.planted.x, P.z - M.planted.z) < 1.7, key = touch ? 'Hold the button' : 'Hold ' + keyLabel('use');
       if (P.orbT > 0) ring(P.orbT / ORB.take, 'ULT ORB', OPS[P.op].col);
-      else if (M.orbs && M.orbs.some(o => !o.taken && Math.hypot(o.x - P.x, o.z - P.z) < ORB.r)) hint(g, (touch ? 'Hold' : 'Hold F') + ': ult point', V.y0 + 140 * u, 16 * u, OPS[P.op].col);
+      else if (M.orbs && M.orbs.some(o => !o.taken && Math.hypot(o.x - P.x, o.z - P.z) < ORB.r)) hint(g, (touch ? 'Hold' : 'Hold ' + keyLabel('use')) + ': ult point', V.y0 + 140 * u, 16 * u, OPS[P.op].col);
       if (P.plant > 0) ring(P.plant / PLANT_T, 'PLANTING', FOE); else if (P.defuse > 0) ring(P.defuse / DEFUSE_T, P.defuse >= DEFUSE_T / 2 ? 'DEFUSING  ·  HALF SAVED' : 'DEFUSING', YOU);
       else if (side === 'att' && !M.planted && M.charge && !carries(P)) { const c = carrier();
         if (c) { if (M.t > roundT() - 6 || onSite(P.x, P.z)) hint(g, c.name.toUpperCase() + ' HAS THE CHARGE' + (onSite(P.x, P.z) ? '  ·  COVER' : ''), V.y0 + 104 * u, 16 * u, 'rgba(239,233,220,.75)'); }
@@ -719,7 +718,7 @@
       else if (side === 'def' && M.t > roundT() - 6) hint(g, twoSites() ? 'Hold ' + siteWords('and') : 'Stop the plant', V.y0 + 104 * u, 16 * u, 'rgba(239,233,220,.75)');
       if (M.fs.some(q => q.team !== P.team && q.alive && q.defuse > 0)) tx(g, M.fs.length > 2 ? 'THEY ARE DEFUSING' : 'YOUR RIVAL IS DEFUSING', 640, 250, 20 * u, WARN);   // any of them, not just the nearest
       if (P.nearLoot && GUNS[P.nearLoot.k]) hint(g, `${touch ? 'PICK UP' : keyLabel('pick')}: ${lootFree(P) ? '' : 'swap for '}${GUNS[P.nearLoot.k].n}`, V.y0 + 172 * u, 15 * u, GOLD);
-      if (GATES.length && P.plant <= 0 && P.defuse <= 0) { const gi = gateNear(P); if (gi >= 0) hint(g, (touch ? 'Tap' : 'F') + (GATES[gi].open ? ': shut door' : ': open door'), V.y0 + 140 * u, 16 * u, GOLD); }
+      if (GATES.length && P.plant <= 0 && P.defuse <= 0) { const gi = gateNear(P); if (gi >= 0) hint(g, (touch ? 'Tap' : keyLabel('use')) + (GATES[gi].open ? ': shut door' : ': open door'), V.y0 + 140 * u, 16 * u, GOLD); }
     }
     // --- Tessel: the dormant device under the crosshair, and whether it can be fired; or a device of yours to pick up or reinforce
     if (P === me() && P.alive && (M.phase === 'live' || M.phase === 'buy') && !demo && !UI.armory) {
@@ -788,7 +787,8 @@
     if (P.alive && P.op === 'meridian' && P.rdy === 'e' && !demo) { const col = OPS.meridian.col, cw = 120 * u, ch = 92 * u, y0 = 360 + 64 * u, ally = merTarget(P, MER.mend.reach);
       const fig = (cx, cy, s, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx, cy - s * .55, s * .26, 0, TAU); g.fill(); g.beginPath(); g.moveTo(cx - s * .42, cy + s * .5); g.quadraticCurveTo(cx, cy - s * .35, cx + s * .42, cy + s * .5); g.closePath(); g.fill(); };
       const plus = (cx, cy, s) => { g.fillStyle = col; g.fillRect(cx - s * .12, cy - s * .4, s * .24, s * .8); g.fillRect(cx - s * .4, cy - s * .12, s * .8, s * .24); };
-      [[-1, isTouch() ? 'FIRE' : 'LEFT CLICK', 'A TEAMMATE', !!ally], [1, isTouch() ? 'ALT' : 'RIGHT CLICK', 'YOURSELF', true]].forEach(([sd, key, who, ok]) => { const x = 640 + sd * (cw / 2 + 8 * u) - cw / 2;
+      [[-1, isTouch() ? 'TAP HERE' : 'LEFT CLICK', 'A TEAMMATE', !!ally], [1, isTouch() ? 'TAP HERE' : 'RIGHT CLICK', 'YOURSELF', true]].forEach(([sd, key, who, ok]) => { const x = 640 + sd * (cw / 2 + 8 * u) - cw / 2;
+        if (isTouch() && ok) zone(x, y0, cw, ch, () => { if (P.rdy === 'e' && P.op === 'meridian') castReady(P, sd > 0); });   // (on a phone, tap a square to use it that way)
         rr(g, x, y0, cw, ch, 8 * u, 'rgba(10,16,20,.8)', ok ? col : 'rgba(255,255,255,.2)', 1.5); g.save(); g.globalAlpha = ok ? 1 : .4;
         if (sd < 0) { fig(x + cw * .36, y0 + ch * .4, 22 * u, BONE); fig(x + cw * .6, y0 + ch * .42, 22 * u, '#9fb3c8'); plus(x + cw * .82, y0 + ch * .22, 16 * u); } else { fig(x + cw * .45, y0 + ch * .4, 26 * u, BONE); plus(x + cw * .72, y0 + ch * .22, 16 * u); }
         tx(g, key, x + cw / 2, y0 + ch - 24 * u, 9 * u, DIM, 'center', 900); tx(g, ok ? who : 'NOBODY IN SIGHT', x + cw / 2, y0 + ch - 11 * u, 10 * u, ok ? col : DIM, 'center', 900); g.restore(); }); }

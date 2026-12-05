@@ -38,7 +38,7 @@ L[1390]=N[1390]; L[1391]=N[1391]; s='\n'.join(L)
 for a,b in [('1v1 to 3v3','1v1 to 5v5'),('2v2 teams','Up to 5v5')]: s=s.replace(a,b)
 b=open('/tmp/branch-index.html').read(); k1='  {\n    id: "cluck-launch-2",'; k2='  {\n    id: "cluck-launch",'
 blk=b[b.index(k1):b.index(k2)]; assert 'cluck-launch-2-cover' in blk and s.count(k2)==1 and k1 not in s
-s=s.replace(k2, blk+k2); open(p,'w').write(s)
+s=s.replace(k2, blk+k2); s=s.rstrip('\n')+'\n'+open(os.environ['DIR']+'/kblock.html').read(); open(p,'w').write(s)
 p='build-worker.py'; s=open(p).read()
 a="for f in sorted(glob.glob(os.path.join(PUB, 'games', '*.html'))):\n"
 s=s.replace(a,"shallow = subprocess.run(['git', 'rev-parse', '--is-shallow-repository'], cwd=HERE, capture_output=True, text=True).stdout.strip() == 'true'\n"+a,1)

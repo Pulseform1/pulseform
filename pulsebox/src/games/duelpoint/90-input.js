@@ -35,7 +35,7 @@
 
   /* ---------- keyboard and mouse ---------- */
   let keys = {}; const mouse = { l: false, tap: false };   // tap: a press not yet seen by a tick (a quick click can start and end between two)
-  const KM = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'walk', ShiftRight: 'walk', KeyZ: 'walk', ControlLeft: 'crouch', ControlRight: 'crouch', Space: 'jump', KeyF: 'use', KeyH: 'pick', KeyV: 'fire' };   // V fires too (handy on a trackpad)
+  const KM = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'walk', ShiftRight: 'walk', ControlLeft: 'crouch', ControlRight: 'crouch', Space: 'jump', KeyF: 'use', KeyH: 'pick', KeyV: 'fire' };   // V fires too (handy on a trackpad)
   // trackpad aiming: the system's pointer acceleration stays on (raw input feels dead on a trackpad), its own speed, and a light assist
   const trackpad = () => CFG.aim === 'trackpad' && !isTouch();
   const WHEEL = { acc: 0, t: 0, cd: 0, small: 0 };
@@ -46,7 +46,12 @@
   function grabMouse() {
     if (isTouch() || K.bot) return; const c = cvEl(); if (!c || !c.requestPointerLock) return;
     try { const q = trackpad() ? c.requestPointerLock() : c.requestPointerLock({ unadjustedMovement: true }); if (q && q.catch) q.catch(() => { try { c.requestPointerLock(); } catch (e) {} }); } catch (e) { try { c.requestPointerLock(); } catch (e2) {} }
-    if (CFG.full && document.fullscreenEnabled && !document.fullscreenElement) try { const q = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (q && q.then) q.then(() => { try { const k = navigator.keyboard; if (k && k.lock) k.lock().catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
+    if (CFG.full && document.fullscreenEnabled && !document.fullscreenElement) try { const q = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (q && q.then) q.then(() => { try { const k = navigator.keyboard; if (k && k.lock) k.lock().catch(() => {}); } catch (e) {} kbLock(true); }).catch(() => {}); } catch (e) {}
+    kbLock(true);
+  }
+  // Escape leaves full screen unless the page holds that key, and only the top page may: inside the site's frame we ask
+  // the site to hold it (Escape then opens the pause menu; holding Escape still leaves full screen, as browsers require)
+  function kbLock(on) { try { if (window.parent !== window) window.parent.postMessage({ pbx: 'kbLock', on: !!on }, location.origin); } catch (e) {}
   }
   function openOpts(on) { if (!!UI.opts === !!on) return; UI.opts = on ? 'main' : false; if (on) releaseMouse(); else if (!UI.armory && !UI.pause && playing()) grabMouse(); }
   function releaseMouse() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
@@ -64,26 +69,31 @@
      the usual keys. The arrows, right Shift and Ctrl and Z keep working beside your binds; Escape and Enter are never bound. */
   const BINDS = [['fwd', 'Forward', 'KeyW'], ['back', 'Back', 'KeyS'], ['left', 'Left', 'KeyA'], ['right', 'Right', 'KeyD'], ['jump', 'Jump', 'Space'], ['crouch', 'Crouch', 'ControlLeft'], ['walk', 'Walk', 'ShiftLeft'],
     ['use', 'Use / plant / defuse', 'KeyF'], ['pick', 'Pick up gun', 'KeyH'], ['fire', 'Fire (key)', 'KeyV'], ['reload', 'Reload', 'KeyR'], ['s1', 'Main gun', 'Digit1'], ['s2', 'Sidearm', 'Digit2'], ['s3', 'Knife', 'Digit3'],
-    ['nade', 'Grenade', 'KeyG'], ['abc', 'Ability C', 'KeyC'], ['abq', 'Ability Q', 'KeyQ'], ['abe', 'Ability E', 'KeyE'], ['abx', 'Ultimate', 'KeyX'], ['trig', 'Trigger device (Tessel)', 'Digit4'],
+    ['nade', 'Grenade', 'KeyG'], ['abc', 'Ability C', 'KeyC'], ['abq', 'Ability Q', 'KeyQ'], ['abe', 'Ability E (signature)', 'KeyE'], ['abx', 'Ultimate', 'KeyX'], ['trig', 'Trigger device (Tessel)', 'Digit4'],
     ['inspect', 'Inspect', 'KeyY'], ['drop', 'Drop gun', 'KeyT'], ['dropc', 'Drop charge', 'KeyK'], ['ping', 'Ping', 'KeyJ'], ['armory', 'Armory', 'KeyB']];
+  // BIND_DEF is the code each action reads inside the game; KEY_DEF is the key it starts on (the E ability starts on Z, and
+  // picking up a gun on E). CFG.binds holds only the keys you changed from KEY_DEF.
   const BIND_DEF = Object.fromEntries(BINDS.map(b => [b[0], b[2]]));
-  const bindOf = id => (CFG.binds && CFG.binds[id]) || BIND_DEF[id];
+  const KEY_DEF = Object.assign({}, BIND_DEF, { abe: 'KeyZ', pick: 'KeyE' });
+  const bindOf = id => (CFG.binds && CFG.binds[id]) || KEY_DEF[id];
   function remapKey(c) {
-    const B = CFG.binds; if (!B || !c) return c;
-    for (const id in B) if (B[id] === c) return BIND_DEF[id] || c;   // a key you bound: the usual key for its action
-    for (const [id, , def] of BINDS) if (def === c && B[id] && B[id] !== c) return null;   // a usual key whose action has moved
+    if (!c) return c;
+    for (const [id] of BINDS) if (bindOf(id) === c) return BIND_DEF[id];   // a key an action is on: the code that action reads
+    for (const [id, , def] of BINDS) if (def === c) return null;   // an action's inside code whose action is on another key
     return c;
   }
   // bind an action to a key; whatever had that key takes this action's old one, so no key ever does two things
   function setBind(id, code) {
     const B = Object.assign({}, CFG.binds || {}), old = bindOf(id), other = BINDS.find(b => b[0] !== id && bindOf(b[0]) === code);
     B[id] = code; if (other) B[other[0]] = old;
-    for (const k of Object.keys(B)) if (B[k] === BIND_DEF[k]) delete B[k];
+    for (const k of Object.keys(B)) if (B[k] === KEY_DEF[k]) delete B[k];
     CFG.binds = B; keys = {}; saveAll();
   }
   const KEY_NAMES = { Space: 'SPACE', ShiftLeft: 'L-SHIFT', ShiftRight: 'R-SHIFT', ControlLeft: 'L-CTRL', ControlRight: 'R-CTRL', AltLeft: 'L-ALT', AltRight: 'R-ALT', Tab: 'TAB', CapsLock: 'CAPS', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backspace: 'BKSP', ArrowUp: '\u2191', ArrowDown: '\u2193', ArrowLeft: '\u2190', ArrowRight: '\u2192' };
   const keyName = code => KEY_NAMES[code] || String(code || '').replace(/^Key|^Digit/, '').replace(/^Numpad/, 'NUM ').toUpperCase();
   const keyLabel = id => keyName(bindOf(id));
+  // ability text names the usual keys ("E again", "hold F"); shown to you, they read as the keys you play on
+  const keyText = s => String(s || '').replace(/\b([CQEX]) again\b/g, (m, k) => keyLabel('ab' + k.toLowerCase()) + ' again').replace(/\b([Hh])old F\b/g, (m, h) => h + 'old ' + keyLabel('use')).replace(/\b([Pp])ress ([CQEX])\b/g, (m, p, k) => p + 'ress ' + keyLabel('ab' + k.toLowerCase())).replace(/\b([Pp])ress F\b/g, (m, p) => p + 'ress ' + keyLabel('use')).replace(/\(([EX])\)/g, (m, k) => '(' + keyLabel('ab' + k.toLowerCase()) + ')');
   function keyEvent(c, d) {
     // waiting for a key to bind (Escape leaves it as it was)
     if (UI.bindWait) { if (d) { if (c !== 'Escape' && c !== 'Enter') setBind(UI.bindWait, c); UI.bindWait = null; } return; }
@@ -248,7 +258,7 @@
       if (off < .12 && (TS.stick || TS.look || I.fire)) { const r = .5 / 60 * (1 - off / .12); f.yaw += cl(dy, -r, r); f.pitch += cl(dp, -r, r); }
     }
     if (CFG.autofire && isTouch()) {
-      const pt = patOf(f, G), S = castShot(f, viewDir(f.yaw + pt[0], f.pitch + pt[1])), onTarget = S.hit && (!G.melee || S.dist < 2.2);
+      const pt = patOf(f, G), S = castShot(f, viewDir(f.yaw + pt[0], f.pitch + pt[1])), onTarget = (S.hit && (!G.melee || S.dist < 2.2)) || (!G.melee && M.kit && M.kit.hexes.some(h => (h.by === f || enemyOf(h.by, f)) && (t => t > 0 && t < S.dist + .3)(raySphere(S.o, S.d, [h.x, h.y, h.z], .42))));   // (a medallion counts too: hers to take, a rival's to break)
       TS.onT = onTarget ? TS.onT + 1 / 60 : 0;
       if (TS.onT > .1 && (G.melee || spreadOf(f) < Math.max(.014, Math.atan2(.3, d) * 1.6)) && (!G.scope || f.scoped)) { I.fire = true; I.rapid = true; }
     }

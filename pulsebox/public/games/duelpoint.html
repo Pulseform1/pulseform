@@ -374,7 +374,7 @@ const GAME = {
     ember: [{ n: 'Flashpoint', d: 'A flash that bends round a corner: left click bends it left, right click right.' }, 200, 2],
     axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 200, 1],
     vanta: [{ n: 'Phase Front', d: 'A tall wall of light with wings swept back to cover your sides rolls 14 m the way you aim, straight through walls, stopping bullets and sight. Rivals just ahead of it stay shown to your side. Anyone can walk through it.' }, 200, 1],
-    meridian: [{ n: 'Gem Wall', d: 'A wall of gem ice rises where you aim (across your view; right click along it), lifting anyone there onto it. Its 4 chunks take 450 each from any gun and break on their own; it stands 30 s.' }, 150, 2],
+    meridian: [{ n: 'Gem Wall', d: 'A wall of gem ice rises where you aim (across your view; right click along it), lifting anyone there onto it. Its 4 chunks take 450 each from any gun and break on their own; it stands 30 s. One at a time: a new one replaces the old.' }, 250, 1],
     tessel: [{ n: 'Bloom', d: 'Set a pink flower on any surface you aim at, any distance (the other click: on the far side of that wall, round the corner). It waits closed until you press C again: it opens and flashes everyone looking at it. One bullet breaks it.' }, 100, 2],
   };
   for (const k in ABC_KIT) { const [c, cost, max] = ABC_KIT[k]; OPS[k].c = Object.assign({}, c, { cost, max }); }
@@ -385,16 +385,16 @@ const GAME = {
      comes free every round, X is the ultimate, which charges a point at a time: a kill, a death, planting or defusing the
      charge, and the two orbs that sit on the map each round (hold F over one). Bought charges you don't use carry into the
      next round; they are cleared when sides swap. Ultimate points never are. */
-  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [200, 1] };
+  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [150, 1] };
   const ULTS = {
     vex: { n: 'Nightwalk', d: 'Pick anywhere on the map. You arrive as a shade for 4 s, able to look but not move: shot in that time, or cancelled (X), you are back where you started.', pts: 6 },
     iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 5 },
     bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 8 s.', pts: 6 },
     nova: { n: 'Overdrive', d: '10 s of even more speed, a quicker trigger, and running no longer throws your aim.', pts: 6 },
     wraith: { n: 'Phase', d: 'Gone for 8 s: unseen even up close, and silent. Firing brings you back.', pts: 6 },
-    talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 2 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
+    talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 1.5 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
     ember: { n: 'Inferno', d: 'Lob a great fireball: a 5.5 m puddle of fire, then magma erupts from it and throws six small fires round it. Burns rivals; heals you.', pts: 6 },
-    axiom: { n: 'Lockdown', d: 'Plant a device: a 20 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 7 },
+    axiom: { n: 'Lockdown', d: 'Plant a device: a 30 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 7 },
     vanta: { n: 'Duel Field', d: 'Point at a spot: the rival nearest it, within 5 m, is pulled into a dome with you until one of you falls. Nobody else sees in, shoots in or gets in, and the rival cannot use abilities while it lasts.', pts: 7 },
     meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 7 },
     tessel: { n: 'Glasshouse', d: 'Point at a spot, any distance away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 5 },
@@ -1486,11 +1486,11 @@ const GAME = {
     const d = viewDir(f.yaw, f.pitch), key = f.op + k, S = castShot(f, d); let data = {};
     if (key === 'vexq') data = blinkSpot(f, d, S);   // Blink: the spot under the target circle (null: nowhere to stand)
     if (key === 'vexe') { const dd = Math.max(1, Math.min(S.hit ? 24 : S.dist, 24) - .6); data = { x: f.x + d[0] * dd, z: f.z + d[2] * dd }; }
-    if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.5 : 1.5), vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
+    if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp, vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
     if (key === 'bastionq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); data = { x: f.x + fx * 2.6, z: f.z + fz * 2.6, ax: (Math.abs(fx) > Math.abs(fz) ? 1 : 0) ^ (alt ? 1 : 0) }; }   // the other click: along your view
     if (k === 'x' || k === 'c' || !['vex', 'iris', 'bastion'].includes(f.op)) data = kitAim(f, key, d, S, alt);
     if (tetherBack(f, k)) { const T = f.tether; if (Math.hypot(T.x - f.x, T.z - f.z) > TETHER_R) { data = { fail: 1 }; f.tooFarAt = M.time; } else data = { back: 1, free: 1 }; }   // Tether: only within 30 m of the box
-    if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; f.vpick = null; }   // (picked on Vex's map: 93-vexmap)
+    if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; if (f.vpick.n) data.id = f.key + ':' + k + ':' + M.round + ':' + Math.round(M.time * 100) + ':' + f.vpick.n; f.vpick = null; }   // (several smokes at once: each its own name)   // (picked on Vex's map: 93-vexmap)
     return data;
   }
   function ability(f, k, alt) {
@@ -1523,8 +1523,8 @@ const GAME = {
     return ok; }
   /* Talon's bows: Recon Dart (Q) and Shock Dart (C) are drawn, not thrown. Hold the trigger to pull: the longer, the faster
      and flatter the shot, and the more it bounces (Recon: up to 2, a third of the draw each; Shock: up to 1, half each).
-     The ultimate is a heavy bow: 2 s to full, released early it starts again; full, a blast through up to 4 walls. */
-  const DRAW_T = { q: 1.2, c: 1, x: 2 };
+     The ultimate is a heavy bow: 1.5 s to full, released early it starts again; full, a blast through up to 4 walls. */
+  const DRAW_T = { q: 1.2, c: 1, x: 1.5 };
   const drawB = (k, q) => k === 'q' ? (q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2) : k === 'c' ? (q < .5 ? 0 : 1) : 0;
   function stepDraw(f, I, dt) {
     const k = f.rdy, bow = f.op === 'talon' && (k === 'q' || k === 'c' || k === 'x'); if (!bow) { f.draw = null; return false; }
@@ -1595,7 +1595,7 @@ const GAME = {
   }
   /* Iris's Flare: a solid thing in the air. It bounces once off whatever it hits first and goes off FLARE_FUSE s after that
      first hit (resting where it next lands, if it lands first); thrown at nothing, it goes off after FLARE_LIFE s */
-  const FLARE_LIFE = 4, FLARE_FUSE = 1.25, FLARE_G = 11;
+  const FLARE_LIFE = 3, FLARE_FUSE = .25, FLARE_G = 0;   // (no gravity: it flies straight where you aim; it pops 1 s sooner than it used to)
   function stepFlare(fl, dt) {
     if (fl.fuse >= 0) { fl.fuse -= dt; if (fl.fuse <= 0) { fl.t = 0; return; } } else fl.t -= dt;   // (once it has hit something, only its fuse counts)
     if (fl.rest) return;
@@ -1616,6 +1616,11 @@ const GAME = {
     const e = eyeY(f), standOk = (x, y, z) => Number.isFinite(y) && !blocked(x, z, y) && rayGrid(x, y + .1, z, 0, 1, 0, 2) > 1.85 && Math.hypot(x - f.x, z - f.z) <= BLINK_R + .01;
     let x, z, y;
     if (S.dist <= BLINK_R + 1.5 && S.n && S.n[1] > .6) { x = S.end[0]; z = S.end[2]; y = groundAt(x, z, S.end[1] + .1); }   // a floor or a box top
+    else if (S.dist <= BLINK_R + 1.5 && S.n && Math.abs(S.n[1]) < .4) {   // the side of a box or a ledge: its top, when there is one within reach
+      const ix = S.end[0] - S.n[0] * .45, iz = S.end[2] - S.n[2] * .45, ty = groundAt(ix, iz, f.y + 4.6);
+      if (Number.isFinite(ty) && ty > S.end[1] - .05 && ty - f.y <= 4.5 && standOk(ix, ty, iz)) return { x: ix, y: ty, z: iz };
+      const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; y = groundAt(x, z, e + d[1] * dd);
+    }
     else { const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; const L = Math.hypot(x - f.x, z - f.z); if (L > BLINK_R) { x = f.x + (x - f.x) * BLINK_R / L; z = f.z + (z - f.z) * BLINK_R / L; } y = groundAt(x, z, e + d[1] * dd); }   // a wall or the air: the ground below the point short of it
     if (!standOk(x, y, z)) { for (const s of [.5, 1, 1.5]) { const bx = x - d[0] * s, bz = z - d[2] * s, by = groundAt(bx, bz, y + .2); if (standOk(bx, by, bz)) return { x: bx, y: by, z: bz }; } return null; }
     return { x, y, z };
@@ -1989,13 +1994,13 @@ const GAME = {
   // where an ability goes, worked out on the caster's device; returns the data every device applies
   function kitAim(f, key, d, S, alt) {
     const e = eyeY(f), reach = (max, back = .6) => Math.max(1, Math.min(S.hit ? max : S.dist, max) - back);
-    if (key === 'novae') { const sp = alt ? 9 : 16; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.2 : 2.8), vz: d[2] * sp + f.vz * .3 }; }   // Shockwave: a ball thrown along the view (the other click: a short lob)
+    if (key === 'novae') { const sp = alt ? 13 : 24; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.2 : 2.8), vz: d[2] * sp + f.vz * .3 }; }   // Shockwave: a ball thrown along the view (the other click: a short lob)
     if (key === 'wraithe') { const L = Math.hypot(d[0], d[2]) || 1; return { x: f.x, z: f.z, dx: d[0] / L, dz: d[2] / L }; }   // Mirage: it runs the way you look
     if (key === 'talonq') { const q = finite(f.drawQ) ? f.drawQ : 1, sp = lp(14, 46, q); return { x: f.x + d[0] * .5, y: e + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp, vy: d[1] * sp + lp(1.5, .5, q), vz: d[2] * sp, g: lp(16, 2.5, q), b: drawB('q', q) }; }   // drawn: faster, flatter and bouncier the longer the pull
     if (key === 'talonx') return bowPath(f, d);
     if (key === 'talone') { const dd = Math.min(reach(SNARE.reach, .4), SNARE.reach); return { x: f.x - Math.sin(f.yaw) * dd, z: f.z - Math.cos(f.yaw) * dd }; }
     if (key === 'emberq') { const sp = alt ? 8.5 : 15; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + (alt ? 2.2 : 3), vz: d[2] * sp + f.vz * .4 }; }   // the other click: a short underhand lob
-    if (key === 'embere') { const dd = Math.min(reach(10), 10); return { x: f.x + d[0] * dd, z: f.z + d[2] * dd, px: Math.cos(f.yaw), pz: -Math.sin(f.yaw) }; }
+    if (key === 'embere') return { x: f.x - Math.sin(f.yaw) * .9, z: f.z - Math.cos(f.yaw) * .9, a: f.yaw };   // Firewall: it starts just ahead and runs out along your view
     if (key === 'axiomq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw), dd = walkLine(f.x, f.z, f.x + fx * 1.4, f.z + fz * 1.4) ? 1.4 : .6; return { x: f.x + fx * dd, z: f.z + fz * dd, yaw: f.yaw }; }
     if (key === 'axiome') return wireAim(f, d, S);   // (48: across the doorway you look at, or nowhere)
     // the ultimates
@@ -2030,10 +2035,12 @@ const GAME = {
   }
   /* Ember. Firewall: a sheet of flame FWALL.len long; Inferno's eruption: MAGMA. All his fire (not the flash) heals him a
      little each quarter second he stands in it */
-  const FWALL = { len: 9.4, thick: .7, T: 10, dmg: 3 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
+  // how far a point is from a Firewall's line of flame
+  function fwallDist(W, x, z) { let b = 1e9; const P = W.pts; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[i + 1] || (W.grow && W.hx != null ? [W.hx, W.hz] : a), ux = c[0] - a[0], uz = c[1] - a[1], L2 = ux * ux + uz * uz, t = L2 ? cl(((x - a[0]) * ux + (z - a[1]) * uz) / L2, 0, 1) : 0; b = Math.min(b, Math.hypot(x - a[0] - ux * t, z - a[1] - uz * t)); } return b; }
+  const FWALL = { len: 14, thick: .75, T: 9, dmg: 3, v: 15, turn: 2.8, seg: .6, cloud: 2.2 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
   function emberHeal(v) { if (v.op !== 'ember' || !v.alive || v.hp >= 100) return; v.hp = Math.min(100, v.hp + EMBER_HEAL); v.healFx = M.time; }
   /* Axiom's Lockdown: R is how far the bubble reaches, wind the count, T how long a rival stays hacked */
-  const HACK = { R: 20, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
+  const HACK = { R: 30, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
   function hackFighter(v) { v.hack = HACK.T; v.hackAt = M.time; v.scoped = 0; v.burst = null; if (v.rdy) unready(v); if (v.slot === 1 && !v.net) switchTo(v, v.guns[2] ? 2 : 3); emit('hacked', v); }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
@@ -2045,8 +2052,8 @@ const GAME = {
     if (key === 'talonq') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite)) return false; K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, g: finite(d.g) ? cl(d.g, 1, 20) : 4, b: cl(d.b | 0, 0, 2), stuck: -1, pulses: 0, by: f }); emit('bowShot', f, 'q'); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
     if (key === 'emberq') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f }); return true; }
-    if (key === 'embere') { if (![d.x, d.z, d.px, d.pz].every(finite)) return false; for (const o of [-3.1, -1.05, 1.05, 3.1]) { const x = d.x + d.px * o, z = d.z + d.pz * o, s = { x, z, y: hAt(x, z) > 2 ? 0 : hAt(x, z), r: 0, R: 2.1, t: FWALL.T, T: FWALL.T, heat: 1, fire: 1 }; M.smokes.push(s); emit('smoke', s); }   // (unseen clouds along it: what stops the eye)
-      const W = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), px: d.px, pz: d.pz, t: FWALL.T, T: FWALL.T, by: f, tick: 0 }; K2.fwalls.push(W); emit('fwall', W); return true; }   // Firewall: a solid sheet of flame you can walk and shoot through but not see through
+    if (key === 'embere') { if (![d.x, d.z, d.a].every(finite)) return false; const y = hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z);
+      const W = { x: d.x, z: d.z, y, pts: [[d.x, d.z]], h: d.a, s: 0, grow: true, cs: 0, t: FWALL.T, T: FWALL.T, by: f, tick: 0, ver: 0 }; K2.fwalls.push(W); emit('fwall', W); return true; }   // Firewall: a line of flame that runs out ahead and bends as you turn (walk and shoot through it, not see through it)
     if (key === 'axiomq') return placeSentry(f, d);   // (48)
     if (key === 'axiome') return placeWire(f, d);   // (48)
     // the ultimates
@@ -2182,8 +2189,17 @@ const GAME = {
       const g0 = hAt(B.x, B.z); if ((B.vy < 0 && B.y <= g0 + .05) || B.t > 2.5) { B.done = true; const F = { x: B.x, z: B.z, y: g0, r: MAGMA.pr, t: MAGMA.pt, T: MAGMA.pt, by: B.by, tick: 0, big: true, small: true }; K2.fires.push(F); emit('fireStart', F); } }
     K2.blobs = K2.blobs.filter(B => !B.done);
     // Firewall: it burns rivals who walk through it and heals Ember standing in it
-    for (const W of K2.fwalls) { W.t -= dt; W.tick -= dt; if (W.tick > 1e-6) continue; W.tick += .25;
-      for (const v of localFs()) { const rx = v.x - W.x, rz = v.z - W.z, along = rx * W.px + rz * W.pz, side = Math.abs(rx * -W.pz + rz * W.px); if (Math.abs(along) > FWALL.len / 2 || side > FWALL.thick || Math.abs(v.y - W.y) > 2.5) continue;
+    for (const W of K2.fwalls) {
+      W.t -= dt;
+      if (W.grow) {   // the head runs on at FWALL.v, turning toward where Ember looks (at most FWALL.turn rad/s), until it is long enough or meets a wall
+        const by = W.by; if (by && by.alive) W.h += cl(angDiff(by.yaw, W.h), -FWALL.turn * dt, FWALL.turn * dt);
+        const L0 = W.pts[W.pts.length - 1], st = Math.min(FWALL.v * dt, FWALL.len - W.s), nx = W.hx == null ? L0[0] : W.hx, nz = W.hz == null ? L0[1] : W.hz, hx = nx - Math.sin(W.h) * st, hz = nz - Math.cos(W.h) * st;
+        if (st <= 1e-4 || blocked(hx, hz, W.y + .3)) W.grow = false;
+        else { W.s += st; W.hx = hx; W.hz = hz; if (Math.hypot(hx - L0[0], hz - L0[1]) >= FWALL.seg || W.s >= FWALL.len) { W.pts.push([hx, hz]); W.ver++; }
+          if (W.s - W.cs >= FWALL.cloud || W.cs === 0) { W.cs = W.s; const sm = { x: hx, z: hz, y: hAt(hx, hz) > 2 ? 0 : hAt(hx, hz), r: 0, R: 1.6, t: W.t, T: W.t, heat: 1, fire: 1 }; M.smokes.push(sm); emit('smoke', sm); } }
+        if (!W.grow && W.hx != null) { const L1 = W.pts[W.pts.length - 1]; if (L1[0] !== W.hx || L1[1] !== W.hz) { W.pts.push([W.hx, W.hz]); W.ver++; } } }
+      W.tick -= dt; if (W.tick > 1e-6) continue; W.tick += .25;
+      for (const v of localFs()) { if (Math.abs(v.y - W.y) > 2.5 || fwallDist(W, v.x, v.z) > FWALL.thick) continue;
         if (v === W.by) emberHeal(v); else if (enemyOf(W.by, v)) { applyDamage(v, FWALL.dmg, W.by, false, 'firewall'); if (v === me()) say('BURNING', WARN); } } }
     K2.fwalls = K2.fwalls.filter(W => W.t > 0);
     for (const F of K2.fires) {
@@ -2303,15 +2319,15 @@ const GAME = {
      is shown for EYE_SHOW s; then twice more, EYE_GAP s apart, and after the third it fades away. One hit puts it out. */
   const EYE_GAP = 3, EYE_SHOW = 1, EYE_PINGS = 3, EYE_FADE = 1.8;
   function irisEye(f) { return M && M.kit ? M.kit.eyes.find(W => W.by === f && !W.down) : null; }
-  // what the eye can see: on a wall, everything in front of it; hovering, all the way round
+  // what the eye can see: all the way round (on a wall too), as far as it has a clear line
   function eyePing(W) { let n = 0;
-    for (const v of M.fs) { if (!v.alive || !enemyOf(W.by, v) || !duelOk(W.by, v)) continue; const dd = Math.hypot(v.x - W.x, v.z - W.z); if (dd > 30 || (W.mode === 'wall' && Math.abs(angDiff(yawTo(W.x, W.z, v.x, v.z), W.yaw)) > 1.45)) continue;
+    for (const v of M.fs) { if (!v.alive || !enemyOf(W.by, v) || !duelOk(W.by, v)) continue; const dd = Math.hypot(v.x - W.x, v.z - W.z); if (dd > 30) continue;
       if (los(W.x, W.y, W.z, v.x, eyeY(v) - .1, v.z) < Math.hypot(dd, eyeY(v) - .1 - W.y) - .4) continue; v.reveal = Math.max(v.reveal, EYE_SHOW); v.shownAt = M.time; n++; }
     W.seen = n; emit('eyeSpot', W); }
   function breakEye(W, fromNet) { const K2 = M.kit; if (!K2 || W.down) return; W.down = true; K2.eyes = K2.eyes.filter(q => q !== W); emit('eyeDown', W); if (!fromNet) net({ t: 'ed', id: W.id }); }
   /* Phase Front: a tall face FRONT.half each side of its line and a wing at each end swept back 45° toward Vanta. It rolls
      the way she aimed; x0..z1 hold the box round all of it */
-  const FRONT = { half: 3, wing: 2.4, h: 7, len: 14, v: 2.6 };
+  const FRONT = { half: 2.6, wing: 2.1, h: 7, len: 14, v: 2.6 };
   function frontSegs(F) { const cx = F.x + F.dx * F.s, cz = F.z + F.dz * F.s, px = -F.dz, pz = F.dx, h = FRONT.half, c = Math.SQRT1_2 * FRONT.wing;
     const ax = cx - px * h, az = cz - pz * h, bx = cx + px * h, bz = cz + pz * h;
     return [[ax, az, bx, bz], [bx, bz, bx + px * c - F.dx * c, bz + pz * c - F.dz * c], [ax, az, ax - px * c - F.dx * c, az - pz * c - F.dz * c]]; }
@@ -2326,7 +2342,7 @@ const GAME = {
   function dropHex(h, fromNet) { const K2 = M.kit; if (!K2.hexes.includes(h)) return; K2.hexes = K2.hexes.filter(q => q !== h); emit('hexGone', h); if (!fromNet) net({ t: 'hd', id: h.id }); }
   /* Overcharge: OVER.T s of meter; the shield takes one gunshot and breaks (the meter runs on, another colour); a kill
      while the meter runs drops a medallion; Vanta's shot into it brings the shield back and fills the meter again */
-  const OVER = { T: 12, medal: 6 };
+  const OVER = { T: 12, medal: 4.5 };
   // Sunder: a warped shield of light NULLB.v m/s, NULLB.len m, NULLB.r wide each side, through anything; rivals it passes cannot use abilities for NULL_T s
   const NULLB = { v: 18, len: 30, r: 1.8 };
   function nullify(v) { v.null = Math.max(v.null || 0, NULL_T); v.nullAt = M.time; if (v.rdy) unready(v); emit('nullified', v); }
@@ -2721,7 +2737,7 @@ const GAME = {
   const CAN = { arm: 1, trip: 3.5, r: 5, T: 6, see: 12 };
   const RAMP = { hp: 500, T: 20, more: 8, reach: 4.5 };
   const BEACON = { hp: 60, T: 20, first: 15, every: 2, pulse: 5, r: 6, cap: 50 };
-  const SNARE = { reach: 8, arm: .8, trip: 2.2, hold: 3, leash: 2.2, lit: 1, see: 6, hp: 3, pull: 3, ping: 2.5, slow: .55 };   // (sprung, it latches on: pings, slows, until pulled out with F held for SNARE.pull s)
+  const SNARE = { reach: 8, arm: .8, trip: 2.7, hold: 3, leash: 2.2, lit: 1, see: 6, hp: 3, pull: 3, ping: 2.5, slow: .55 };   // (sprung, it latches on: pings, slows, until pulled out with F held for SNARE.pull s)
   const PICK = { r: 2.5, cd: 6, cdBuy: 1.5 };
   // the name a thing left in the world goes by on every device (the caster's device makes it; see ability())
   const devId = (f, k, d) => typeof d.id === 'string' && d.id ? d.id.slice(0, 48) : kitId(f, k) + ':' + (M.kit.n = (M.kit.n || 0) + 1);
@@ -2970,7 +2986,7 @@ const GAME = {
   function meridianApply(f, key, d) {
     const K2 = M.kit, who = d && typeof d.t === 'string' ? M.byKey[d.t] : null;
     if (key === 'meridianc') {
-      if (![d.x, d.z].every(merFinite)) return false; const ax = d.ax ? 1 : 0, y = hAt(d.x, d.z), cw = GEM.len / GEM.n, base = typeof d.id === 'string' ? d.id.slice(0, 40) : f.key + ':gw:' + Math.round(M.time * 100);
+      if (![d.x, d.z].every(merFinite)) return false; M.walls = M.walls.filter(w => !(w.gem && w.by === f)); const ax = d.ax ? 1 : 0, y = hAt(d.x, d.z), cw = GEM.len / GEM.n, base = typeof d.id === 'string' ? d.id.slice(0, 40) : f.key + ':gw:' + Math.round(M.time * 100);
       for (let i = 0; i < GEM.n; i++) { const o = (i - (GEM.n - 1) / 2) * cw, cx = d.x + (ax ? 0 : o), cz = d.z + (ax ? o : 0), hx = ax ? GEM.thick / 2 : cw / 2, hz = ax ? cw / 2 : GEM.thick / 2;
         const w = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y: Math.min(y, hAt(cx, cz)), h: GEM.h, t: GEM.T, grow: 0, gem: true, hp: GEM.hp, max: GEM.hp, by: f, id: base + ':' + i, k: i }; M.walls.push(w); }
       GEMW = M.walls.filter(w => w.gem); emit('gemWall', d, f); return true; }
@@ -9862,24 +9878,55 @@ const GAME = {
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
   /* Talon's bows, held up in front when a dart or the ultimate is readied: two curved limbs, a grip, the string pulled back
      with the draw and the arrow riding on it (the ultimate's bow is bigger, red-lit, and shakes with the strain when full) */
-  function makeBow(big) {
-    const g = new THREE.Group(), s = big ? 1.35 : 1, wood = new THREE.MeshStandardMaterial({ color: big ? '#2a1f1a' : '#3b2a1e', roughness: .6, metalness: .2 }), trim = new THREE.MeshBasicMaterial({ color: big ? '#ff3a2a' : OPS.talon.col, toneMapped: false });
-    for (const sg of [1, -1]) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, .02 * sg, 0), new THREE.Vector3(0, .14 * sg * s, -.07 * s), new THREE.Vector3(0, .26 * sg * s, .02 * s)); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, .011 * s, 6), wood)); const tip = new THREE.Mesh(new THREE.SphereGeometry(.014 * s, 8, 6), trim); tip.position.set(0, .26 * sg * s, .02 * s); g.add(tip); }
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(.028 * s, .07 * s, .03 * s), trim); g.add(grip);
-    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const string = new THREE.Line(sg2, new THREE.LineBasicMaterial({ color: '#f2eadf' })); string.frustumCulled = false; g.add(string);
-    const arrow = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(.004 * s, .004 * s, .42 * s, 6), wood); shaft.rotation.x = Math.PI / 2; const head = new THREE.Mesh(new THREE.ConeGeometry(.012 * s, .05 * s, 8), trim); head.rotation.x = -Math.PI / 2; head.position.z = -.23 * s;
-    const glowH = new THREE.Mesh(new THREE.SphereGeometry(.02 * s, 8, 6), new THREE.MeshBasicMaterial({ color: big ? '#ff3a2a' : OPS.talon.col, transparent: true, opacity: .6, toneMapped: false })); glowH.position.z = -.24 * s; arrow.add(shaft, head, glowH);
-    g.add(arrow); g.userData = { string, arrow, head, glowH, s, trim }; g.visible = false; return g;
+  // three bows, one for each shot: the Recon bow (green, a sight ring, feathered darts), the Shock bow (yellow-green, coils
+  // on the riser, a glowing bulb on the dart) and the Piercer (big, dark, red-lit, bladed tips and a broadhead)
+  const BOW_SKIN = { q: { wood: '#3b2a1e', grain: '#5a4230', trim: '#7bd65a', glow: '#9bff6a', s: 1 }, c: { wood: '#1f2a24', grain: '#34443a', trim: '#d8ff5a', glow: '#eaffb0', s: 1.05 },
+    x: { wood: '#1e1514', grain: '#3a2220', trim: '#ff3a2a', glow: '#ff6a4a', s: 1.35 } };
+  function makeBow(kind) {
+    const K0 = BOW_SKIN[kind], s = K0.s, g = new THREE.Group(), std = (c, r = .6, m = .2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const wood = std(K0.wood), grain = std(K0.grain, .7, .1), metal = std('#9aa3ad', .35, .8), wrap = std('#2a2622', .9, 0), trim = new THREE.MeshBasicMaterial({ color: K0.trim, toneMapped: false }), glowM = new THREE.MeshBasicMaterial({ color: K0.glow, transparent: true, opacity: .7, toneMapped: false });
+    const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; };
+    for (const sg of [1, -1]) {
+      // the limb: a recurve (bending back toward you, then out again at the tip), a lighter stripe down its face
+      const c = new THREE.CubicBezierCurve3(new THREE.Vector3(0, .05 * sg * s, -.005 * s), new THREE.Vector3(0, .15 * sg * s, -.085 * s), new THREE.Vector3(0, .25 * sg * s, -.02 * s), new THREE.Vector3(0, .3 * sg * s, .035 * s));
+      add(new THREE.TubeGeometry(c, 20, .0125 * s, 8), wood);
+      const c2 = new THREE.CubicBezierCurve3(new THREE.Vector3(0, .055 * sg * s, -.016 * s), new THREE.Vector3(0, .15 * sg * s, -.097 * s), new THREE.Vector3(0, .245 * sg * s, -.033 * s), new THREE.Vector3(0, .29 * sg * s, .022 * s));
+      add(new THREE.TubeGeometry(c2, 20, .0045 * s, 5), kind === 'q' ? grain : trim);
+      // the tip
+      if (kind === 'x') { const b = add(new THREE.ConeGeometry(.013 * s, .07 * s, 4), metal, 0, .325 * sg * s, .045 * s, 0, 0, sg > 0 ? -.35 : Math.PI + .35); b.scale.set(1, 1, .35); add(new THREE.SphereGeometry(.009 * s, 8, 6), glowM, 0, .3 * sg * s, .035 * s); }
+      else if (kind === 'c') { add(new THREE.SphereGeometry(.012 * s, 10, 8), glowM, 0, .302 * sg * s, .036 * s); add(new THREE.TorusGeometry(.016 * s, .003 * s, 6, 14), trim, 0, .28 * sg * s, .02 * s, Math.PI / 2); }
+      else add(new THREE.CylinderGeometry(.007 * s, .01 * s, .03 * s, 8), metal, 0, .3 * sg * s, .035 * s, 0, 0, sg > 0 ? -.4 : .4);
+      // limb bolts where it meets the riser
+      add(new THREE.CylinderGeometry(.006 * s, .006 * s, .03 * s, 8), metal, 0, .06 * sg * s, -.008 * s, 0, 0, Math.PI / 2);
+    }
+    // the riser: grip wrapped in cord, an arrow shelf, and each bow's own fitting
+    add(new THREE.BoxGeometry(.03 * s, .13 * s, .036 * s), wood, 0, 0, -.004 * s); add(new THREE.CylinderGeometry(.019 * s, .019 * s, .06 * s, 10), wrap, 0, -.012 * s, 0);
+    for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(.0195 * s, .0022 * s, 5, 12), trim, 0, -.036 * s + i * .016 * s, 0, Math.PI / 2);
+    add(new THREE.BoxGeometry(.012 * s, .008 * s, .03 * s), metal, -.018 * s, .025 * s, -.01 * s);
+    if (kind === 'q') { const r = add(new THREE.TorusGeometry(.017 * s, .0028 * s, 6, 18), trim, -.02 * s, .055 * s, -.03 * s, 0, Math.PI / 2); add(new THREE.SphereGeometry(.004 * s, 6, 4), glowM, -.02 * s, .055 * s, -.03 * s); add(new THREE.BoxGeometry(.004 * s, .03 * s, .004 * s), metal, -.02 * s, .04 * s, -.03 * s); }
+    if (kind === 'c') for (const y of [.04, -.06]) { add(new THREE.CylinderGeometry(.011 * s, .011 * s, .03 * s, 10), metal, .02 * s, y * s, -.004 * s); add(new THREE.TorusGeometry(.012 * s, .0025 * s, 5, 12), glowM, .02 * s, y * s, -.004 * s, Math.PI / 2); }
+    if (kind === 'x') for (const sg of [1, -1]) { const fin = add(new THREE.ConeGeometry(.02 * s, .09 * s, 3), metal, 0, .1 * sg * s, -.05 * s, sg > 0 ? -2.2 : -.9, 0, 0); fin.scale.set(.3, 1, 1); add(new THREE.BoxGeometry(.006 * s, .1 * s, .006 * s), trim, .016 * s, 0, -.022 * s); }
+    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const string = new THREE.Line(sg2, new THREE.LineBasicMaterial({ color: kind === 'x' ? '#ffb0a0' : '#f2eadf' })); string.frustumCulled = false; g.add(string);
+    // the arrow: shaft, fletching, and its head
+    const arrow = new THREE.Group(), L = .44 * s; add(new THREE.CylinderGeometry(.0042 * s, .0042 * s, L, 6), kind === 'x' ? wood : grain, 0, 0, 0, Math.PI / 2, 0, 0, arrow);
+    for (let i = 0; i < 3; i++) { const fl = add(new THREE.BoxGeometry(.0015, .016 * s, .05 * s), kind === 'q' ? std('#e8e2d2', .8, 0) : trim, 0, 0, .18 * s, 0, 0, i * TAU / 3, arrow); fl.position.set(Math.sin(i * TAU / 3) * .008 * s, Math.cos(i * TAU / 3) * .008 * s, .18 * s); }
+    let head;
+    if (kind === 'x') { head = add(new THREE.ConeGeometry(.02 * s, .07 * s, 4), metal, 0, 0, -L / 2 - .03 * s, -Math.PI / 2, 0, 0, arrow); head.scale.set(1, 1, .3); }
+    else if (kind === 'c') head = add(new THREE.SphereGeometry(.014 * s, 12, 10), trim, 0, 0, -L / 2 - .01 * s, 0, 0, 0, arrow);
+    else { head = add(new THREE.ConeGeometry(.01 * s, .045 * s, 8), metal, 0, 0, -L / 2 - .02 * s, -Math.PI / 2, 0, 0, arrow); add(new THREE.TorusGeometry(.011 * s, .0025 * s, 5, 12), trim, 0, 0, -L / 2 + .01 * s, 0, 0, 0, arrow); }
+    const glowH = add(new THREE.SphereGeometry(.022 * s, 8, 6), new THREE.MeshBasicMaterial({ color: K0.glow, transparent: true, opacity: .6, toneMapped: false }), 0, 0, -L / 2 - .025 * s, 0, 0, 0, arrow);
+    g.add(arrow); g.userData = { string, arrow, head, glowH, s, trim, L }; g.visible = false; return g;
   }
   function bowFrame(P, dt) {
     const k = P.rdy, on = P.alive && P.op === 'talon' && (k === 'q' || k === 'c' || k === 'x') && !P.veil;
-    if (!X.bows) { X.bows = { s: makeBow(false), b: makeBow(true) }; X.vroot.add(X.bows.s, X.bows.b); }
-    X.bowK = lp(X.bowK || 0, on ? 1 : 0, Math.min(1, dt * 10)); const big = (on ? k : X.bowLast) === 'x'; if (on) X.bowLast = k;
-    const B = big ? X.bows.b : X.bows.s, O = big ? X.bows.s : X.bows.b; O.visible = false; B.visible = X.bowK > .02; if (X.bowK >= .5) X.view.visible = false;
+    if (!X.bows) { X.bows = { q: makeBow('q'), c: makeBow('c'), x: makeBow('x') }; X.vroot.add(X.bows.q, X.bows.c, X.bows.x); }
+    X.bowK = lp(X.bowK || 0, on ? 1 : 0, Math.min(1, dt * 10)); if (on) X.bowLast = k; const kind = on ? k : X.bowLast || 'q', big = kind === 'x';
+    for (const b in X.bows) X.bows[b].visible = false; const B = X.bows[kind]; B.visible = X.bowK > .02; if (X.bowK >= .5) X.view.visible = false;
     if (!B.visible) return; const u = B.userData, s = u.s, e = sm(X.bowK), q = P.draw ? Math.min(1, P.draw.t / DRAW_T[P.draw.k]) : 0, full = big && q >= 1, sh = full ? .004 : q * .0012;
-    B.scale.setScalar(big ? .5 : .4); B.position.set(-.1 + (Math.random() - .5) * sh, lp(-.4, -.07, e) + (Math.random() - .5) * sh, -.4 - (big ? .04 : 0)); B.rotation.set(0, .08, lp(.6, .22, e) + Math.sin(X.t * 1.4) * .01);
-    const pull = .02 * s + q * .2 * s, a = u.string.geometry.attributes.position; a.setXYZ(0, 0, .26 * s, .02 * s); a.setXYZ(1, 0, 0, pull); a.setXYZ(2, 0, -.26 * s, .02 * s); a.needsUpdate = true;
-    u.arrow.position.set(0, 0, pull - .21 * s + .02); u.arrow.visible = !(P.castT > 0 && P.castK === 'bow'); const col = k === 'c' ? '#d8ffb0' : big ? '#ff3a2a' : OPS.talon.col; u.trim.color.set(col); u.glowH.material.color.set(col); u.glowH.material.opacity = .3 + .7 * q * (full ? .7 + .3 * Math.sin(X.t * 30) : 1); u.glowH.scale.setScalar(1 + q * 1.5);
+    // held bigger and in close: the riser just left of centre, low, the top limb leaning out
+    B.scale.setScalar(big ? .62 : .56); B.position.set(-.085 + (Math.random() - .5) * sh, lp(-.42, -.085, e) + (Math.random() - .5) * sh, -.3 - (big ? .02 : 0)); B.rotation.set(0, .1, lp(.6, .24, e) + Math.sin(X.t * 1.4) * .01);
+    const pull = .035 * s + q * .2 * s, a = u.string.geometry.attributes.position; a.setXYZ(0, 0, .3 * s, .035 * s); a.setXYZ(1, 0, 0, pull); a.setXYZ(2, 0, -.3 * s, .035 * s); a.needsUpdate = true;
+    u.arrow.position.set(0, 0, pull - u.L / 2 + .01); u.arrow.visible = !(P.castT > 0 && P.castK === 'bow'); u.glowH.material.opacity = .25 + .7 * q * (full ? .7 + .3 * Math.sin(X.t * 30) : 1); u.glowH.scale.setScalar(.6 + q * .8 + (full ? .25 * Math.sin(X.t * 30) : 0));
   }
   const AB_KIND = { bastionc: 'throw', vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
     novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'push', talone: 'place', talonx: 'push', talonc: 'push',
@@ -10114,6 +10161,8 @@ const GAME = {
         const x = ipos(f, 'x'), y = ipos(f, 'y'), z = ipos(f, 'z'), s = Math.sin(f.yaw), co = Math.cos(f.yaw), pts = [[x, y + 1.6, z], [x, y + 1.1, z], [x + co * .38, y + 1, z - s * .38], [x - co * .38, y + 1, z + s * .38], [x, y + .25, z], [x - s * .75, y + 1.25, z - co * .75]];
         let seen = false; for (const q of pts) { const d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d < 2.5 || los(c.x, c.y, c.z, q[0], q[1], q[2], false) >= d - .35) { seen = true; break; } }
         A.visible = seen; } }
+    // in Gloom you see only 5 m: a rival further off is not drawn at all, so its red outline cannot shine through the dark
+    { const Vw = viewer ? viewer() : P; if (Vw && Vw.murk > 0) for (const f of M.fs) { if (f.team === Vw.team) continue; const A = X.agents.get(f); if (A && A.visible && Math.hypot(ipos(f, 'x') - ipos(Vw, 'x'), ipos(f, 'z') - ipos(Vw, 'z')) > 5.5) A.visible = false; } }
     // smokes, Rampart walls, the charge, a flare in flight
     while (X.smokes.length < M.smokes.length) addSmoke();
     // (Firewall's clouds stop the eye but are drawn as its flames: 79-kitfx2)
@@ -10141,7 +10190,7 @@ const GAME = {
 
     if (X.camHook) X.camHook(cam);   // the map checks: a camera of their own (an overhead view)
     X.renderer.render(X.scene, cam);
-    if (X.view.visible || (X.bows && (X.bows.s.visible || X.bows.b.visible))) {   // your gun (or a bow), over the world, with its own depth
+    if (X.view.visible || (X.bows && (X.bows.q.visible || X.bows.c.visible || X.bows.x.visible))) {   // your gun (or a bow), over the world, with its own depth
       X.vroot.position.copy(cam.position); X.vroot.quaternion.copy(cam.quaternion); updateCasings(dt); updateDrops(dt); insLight();
       aimArms(X.viewGun); const ac = X.renderer.autoClear; X.renderer.autoClear = false; X.renderer.clearDepth(); X.renderer.render(X.vscene, cam); X.renderer.autoClear = ac;
     }
@@ -11323,6 +11372,9 @@ const GAME = {
     K.pvWall = add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), energyMat('#ffffff', { hex: 6, op: .55, scan: 1, rx: 2 })));
     K.pvBeam = add(new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1, 6, 1, true), basic('#ffffff', { opacity: .7 }))); K.pvBeam.geometry.translate(0, .5, 0); K.pvBeam.geometry.rotateX(Math.PI / 2);   // (laid along +z, one long)
     K.pvMark = add(sprite('#ffffff', .8, THREE.NormalBlending));
+    // a band on the ground (Gloom's path, Sunder's width, a wall's footprint): short flat pieces that follow the floor
+    { const geo = new THREE.PlaneGeometry(1, 1), mat = basic('#ffffff', { opacity: .28, blending: THREE.NormalBlending }), em = basic('#ffffff', { opacity: .9, blending: THREE.NormalBlending }); K.pvStrip = []; K.pvEdge = [];
+      for (let i = 0; i < 24; i++) { const m = add(flat(geo, mat)); m.visible = false; K.pvStrip.push(m); for (let j = 0; j < 2; j++) { const e = add(flat(geo, em)); e.visible = false; K.pvEdge.push(e); } } K.pvStripMat = mat; K.pvEdgeMat = em; }
     // Phase Front, the Duel Field, a Slow Field
     // Phase Front: a tall face and two wings swept back toward Vanta, each a sheet of her light with a bright edge along the top
     K.fronts = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), mk = w => { const p = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(w, FRONT.h), energyMat(OPS.vanta.col, { hex: 5, scan: 1, rx: 2, base: .16, rim: 0 })); m.position.y = FRONT.h / 2; const e = new THREE.Mesh(new THREE.BoxGeometry(w, .06, .06), basic(OPS.vanta.col)); e.position.y = FRONT.h; const f = e.clone(); f.position.y = .03; p.add(m, e, f); p.userData = { m, e, f }; return p; };
@@ -11335,7 +11387,7 @@ const GAME = {
     K.fields = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), disc = flat(new THREE.CircleGeometry(1, 48), energyMat('#9fe8ff', { hex: 7, rim: 0, base: .14 })), dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 12, 0, TAU, 0, Math.PI / 2), energyMat('#9fe8ff', { hex: 0, rim: 1, base: .0, scan: .5 })), rim = flat(new THREE.RingGeometry(.96, 1, 56), basic('#c8f4ff', { opacity: .8 }));
       disc.position.y = .04; rim.position.y = .05; dome.scale.set(1, .35, 1); g.add(disc, dome, rim); g.userData = { disc, dome, rim }; K.fields.push(add(g)); }
     // Overcharge's charge: a turning hex with a hot core; and wards round a fighter
-    K.hexes = []; for (let i = 0; i < 4; i++) { const g = new THREE.Group(), hx = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .07, 6), energyMat(OPS.vanta.col, { hex: 0, rim: 1, base: .5 })); hx.rotation.x = Math.PI / 2; const core = sprite('#ffffff', .45), halo = sprite(OPS.vanta.col, 1.2); g.add(hx, core, halo); g.userData = { hx, core, halo }; K.hexes.push(add(g)); }
+    K.hexes = []; for (let i = 0; i < 4; i++) { const g = new THREE.Group(), hx = new THREE.Mesh(new THREE.CylinderGeometry(.24, .24, .07, 6), energyMat(OPS.vanta.col, { hex: 0, rim: 1, base: .5 })); hx.rotation.x = Math.PI / 2; const core = sprite('#ffffff', .45), halo = sprite(OPS.vanta.col, 1.2), barBg = new THREE.Mesh(new THREE.PlaneGeometry(.5, .06), basic('#14101c', { opacity: .75, blending: THREE.NormalBlending, depthTest: false })), bar = new THREE.Mesh(new THREE.PlaneGeometry(.5, .06), basic(OPS.vanta.col, { opacity: .95, blending: THREE.NormalBlending, depthTest: false })); bar.geometry.translate(.25, 0, 0); bar.position.set(-.25, -.36, .01); barBg.position.set(0, -.36, 0); bar.renderOrder = barBg.renderOrder = 6; g.add(hx, core, halo, barBg, bar); g.userData = { hx, core, halo, bar }; K.hexes.push(add(g)); }
     K.wards = []; for (let i = 0; i < 5; i++) K.wards.push(add(new THREE.Mesh(new THREE.SphereGeometry(.62, 24, 16), energyMat(OPS.vanta.col, { hex: 6, rim: 1.2, base: .02, op: .8 }))));
     // the lobbed ones in flight, Gloom's dark, the Watcher, a Tether's anchor, Sunder's bolt, the Duel Field's beam, Flashpoint's flight
     const lobM = new THREE.MeshLambertMaterial({ color: LC('#2a2e36') }), lobM2 = new THREE.MeshLambertMaterial({ color: LC('#8a95a6') });
@@ -11365,9 +11417,17 @@ const GAME = {
         g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 30; i++) { const x = r() * w, y = r() * h * .45, rad = 6 + r() * 16; const gr = g.createRadialGradient(x, y, 1, x, y, rad); gr.addColorStop(0, 'rgba(0,0,0,.9)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
         g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const x = r() * w, y = h * (.45 + r() * .5), rad = 8 + r() * 18, gr = g.createRadialGradient(x, y, 1, x, y, rad); gr.addColorStop(0, 'rgba(255,240,180,.6)'); gr.addColorStop(1, 'rgba(255,140,40,0)'); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); } });
       fT.wrapS = THREE.RepeatWrapping; K.fwT = fT;
-      K.fwalls = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fT, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, opacity: .96 })),
-          front = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: fT.clone(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, opacity: .7 })), base = flat(new THREE.PlaneGeometry(1, 1), basic('#ff7a2a', { opacity: .6 }));
-        front.material.map.wrapS = THREE.RepeatWrapping; front.material.map.needsUpdate = true; base.position.y = .03; g.add(back, front, base); const tips = []; for (let k = 0; k < 12; k++) { const s = sprite(k % 2 ? '#ffb050' : '#ff6a1a', 1.2); g.add(s); tips.push(s); } g.userData = { back, front, base, tips }; K.fwalls.push(add(g)); }
+      // a Firewall: three ribbons of flame laid along its curve (a dark-red back, a bright middle, a hot additive front), a glowing
+      // strip on the floor and flame tips licking up all along it. The ribbons are rebuilt only when the line grows.
+      const FWN = 48, ribbon = () => { const geo = new THREE.BufferGeometry(), pos = new Float32Array(FWN * 2 * 3), uv = new Float32Array(FWN * 2 * 2), idx = [];
+          for (let k = 0; k < FWN - 1; k++) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setDrawRange(0, 0); return geo; };
+      K.fwalls = []; for (let i = 0; i < 2; i++) { const g = new THREE.Group(), geo = ribbon(), fgeo = ribbon(),
+          back = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: fT, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, opacity: .97, color: '#ffb08a' })),
+          mid = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: fT.clone(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, opacity: .6 })),
+          front = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: fT.clone(), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending, opacity: .7 })),
+          base = new THREE.Mesh(fgeo, basic('#ff7a2a', { opacity: .6, side: THREE.DoubleSide }));
+        for (const m of [mid, front]) { m.material.map.wrapS = THREE.RepeatWrapping; m.material.map.needsUpdate = true; } back.frustumCulled = mid.frustumCulled = front.frustumCulled = base.frustumCulled = false;
+        g.add(back, mid, front, base); const tips = []; for (let k = 0; k < 30; k++) { const s2 = sprite(k % 3 === 0 ? '#ffe08a' : k % 2 ? '#ffb050' : '#ff6a1a', 1.2); g.add(s2); tips.push(s2); } g.userData = { back, mid, front, base, geo, fgeo, tips, ver: -1, W: null }; K.fwalls.push(add(g)); }
       K.blobs = []; for (let i = 0; i < 6; i++) { const g = new THREE.Group(), core = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), basic('#ffb050', { blending: THREE.NormalBlending, opacity: 1 })), halo = sprite('#ff5a14', 1.4); g.add(core, halo); g.userData = { core, halo }; K.blobs.push(add(g)); } }
     // Vex: Gloom's shadow in flight (a dark head and a smoky tail), and the dark curling round a veiled Vex
     K.shades = []; for (let i = 0; i < 3; i++) { const g = new THREE.Group(), puffs = []; for (let k = 0; k < 12; k++) { const s = sprite(k % 3 ? '#1a0f2a' : '#2a1848', 1.6, THREE.NormalBlending, smokeT); s.material.opacity = .85; g.add(s); puffs.push(s); }
@@ -11392,40 +11452,57 @@ const GAME = {
   // a burst: kind 'ring' | 'shell' | 'pillar', where, colour, size, how long
   function burst(kind, x, y, z, col, r, T, h) { const K = X && X.kf2; if (!K) return; K.bursts.push({ kind, x, y, z, col, r, T, t: 0, h: h || 3 }); }
   // the preview for a readied ability: what kind, and where (from the same sums the ability uses)
-  const PV = { axiomq: 'sentry', talonx: 'bow', vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiomq: 'floor', axiome: 'wire', bastionc: 'lob', wraithc: 'floor',
+  const PV = { axiomq: 'sentry', talonx: 'bow', vexq: 'spot', vexe: 'spot', vexx: 'spot', axiomx: 'self', bastionq: 'wall', embere: 'haze', talone: 'floor', axiome: 'wire', bastionc: 'lob', wraithc: 'floor',
     emberq: 'lob', emberx: 'lob', vexc: 'beam', talonc: 'lob', axiomc: 'lob', novae: 'lob', talonq: 'dart', tesselc: 'eye', irisc: 'lob', irise: 'lob', emberc: 'curve', vantac: 'front', vantaq: 'beam', vantax: 'zone', wraithe: 'run',
-    tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianc: 'lob' };
-  const PV_R = { vexq: .9, irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 14, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.3, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianc: 1.3 };
+    tesselc: 'lob', tesselq: 'lob', tessele: 'line', tesselx: 'house', meridianq: 'lob', meridianc: 'gemwall' };
+  const PV_R = { vexq: .9, irisc: .5, irise: .5, vexe: 3.8, vexx: 1, axiomx: 30, emberq: 3.2, emberx: 5.5, vexc: 6, talonc: 3.5, axiomc: 5, wraithe: 1.2, talone: 1.6, axiomq: .6, axiome: 2.2, bastionc: 6, wraithc: .5, novae: 4.5, tesselc: 3.4, tesselq: 4.5, meridianq: 5 };
+  // the band: from (x, z) along (dx, dz) for len metres, w wide; keep(s, gy) says whether the piece s metres along shows
+  function pvBand(x, z, y0, dx, dz, len, w, col, op, keep) {
+    const K = X.kf2, L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; const n = K.pvStrip.length, seg = len / n, yaw = Math.atan2(dx, dz);
+    K.pvStripMat.color.set(col); K.pvStripMat.opacity = op; K.pvEdgeMat.color.set(col);
+    for (let i = 0; i < n; i++) { const s = (i + .5) * seg, px = x + dx * s, pz = z + dz * s, gy = hAt(px, pz); if (keep && !keep(s, gy)) continue; const y = Math.max(gy, y0 == null ? gy : -99) + .045;
+      const m = K.pvStrip[i]; m.visible = true; m.position.set(px, y, pz); m.rotation.set(-Math.PI / 2, 0, yaw); m.scale.set(w, seg + .02, 1);
+      for (let j = 0; j < 2; j++) { const e = K.pvEdge[i * 2 + j], o = (j ? 1 : -1) * (w / 2 - .06); e.visible = true; e.position.set(px + dz * o, y + .005, pz - dx * o); e.rotation.set(-Math.PI / 2, 0, yaw); e.scale.set(.12, seg + .02, 1); } }
+  }
   function previewFrame(P) {
-    const K = X.kf2; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; hidePreviewTessel();
+    const K = X.kf2; for (const k of ['pvRing', 'pvDisc', 'pvArc', 'pvWall', 'pvBeam', 'pvMark']) K[k].visible = false; hidePreviewTessel(); for (const m of K.pvStrip) m.visible = false; for (const m of K.pvEdge) m.visible = false; if (K.flGhost) K.flGhost.visible = false;
     K.pvBeam.material.depthTest = true; K.pvBeam.renderOrder = 0;   // (only the ult bow's outline shows through the walls)
-    if (K.ghost) K.ghost.visible = K.ghostArc.visible = K.ghostEdge.visible = false;
+    if (K.ghost) { K.ghost.visible = false; if (K.ghostArc) K.ghostArc.visible = K.ghostEdge.visible = false; }
     X.pvMini = null;   // (the same spot, for the minimap: 92-hud draws it while you aim)
     if (!P || !P.alive || !P.rdy || P.net) return; const key = P.op + P.rdy, kind = PV[key]; if (!kind) return;
     const d = abData(P, P.rdy, false), col = (OPS[P.op] || OPS.vex).col, pulse = .75 + .25 * Math.sin(X.t * 6), R = PV_R[key] || 1;
     const ring = (x, y, z, r, bad) => { X.pvMini = { x, z, r, col: bad ? WARN : col }; K.pvRing.visible = K.pvDisc.visible = true; K.pvRing.position.set(x, y + .04, z); K.pvDisc.position.set(x, y + .035, z); K.pvRing.scale.setScalar(r); K.pvDisc.scale.setScalar(r); K.pvRing.material.color.set(bad ? WARN : col); K.pvDisc.material.color.set(bad ? WARN : col); K.pvRing.material.opacity = .95 * pulse; K.pvRing.rotation.z = X.t * .5; };
     if (!d) { const S = castShot(P, viewDir(P.yaw, P.pitch)); K.pvMark.visible = true; K.pvMark.position.set(S.end[0], S.end[1], S.end[2]); K.pvMark.material.color.set(WARN); return; }   // nowhere it can go
     if (key === 'vexq') { ring(d.x, d.y, d.z, R * (1 + .08 * Math.sin(X.t * 8))); K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y + 1, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.35 + .1 * pulse); }   // Blink: where you will stand
+    else if (key === 'meridianc') { const ax = d.ax ? 1 : 0, dx = ax ? 0 : 1, dz = ax ? 1 : 0;   // Gem Wall: the footprint it rises on
+      pvBand(d.x - dx * GEM.len / 2, d.z - dz * GEM.len / 2, null, dx, dz, GEM.len, GEM.thick, col, .28 + .1 * pulse); X.pvMini = { x: d.x, z: d.z, w: ax ? GEM.thick : GEM.len, d: ax ? GEM.len : GEM.thick, col }; }
+    else if (key === 'tesselc') {   // Bloom: a see-through flower where it will grow, turned to the surface
+      if (!K.flGhost && K.flowers && K.flowers[0]) { const gm = new THREE.MeshBasicMaterial({ color: '#ffb8d8', transparent: true, opacity: .5, depthWrite: false, toneMapped: false }); K.flGhost = K.flowers[0].clone(true); K.flGhost.traverse(o => { if (o.isMesh) o.material = gm; if (o.isSprite) o.visible = false; }); K.flGhost.userData = { gm }; X.scene.add(K.flGhost); }
+      if (K.flGhost) { const G = K.flGhost, up = X._up || (X._up = new THREE.Vector3(0, 1, 0)), nv = X._nv2 || (X._nv2 = new THREE.Vector3()); G.visible = true; G.position.set(d.x, d.y, d.z); nv.set(d.nx, d.ny, d.nz).normalize(); G.quaternion.setFromUnitVectors(up, nv); G.scale.setScalar(1.7 * (1 + .05 * Math.sin(X.t * 5))); G.userData.gm.opacity = .35 + .2 * pulse; }
+      X.pvMini = { x: d.x, z: d.z, r: .6, col }; }
     else if (kind === 'spot') ring(d.x, hAt(d.x, d.z), d.z, R);
     else if (kind === 'self') ring(P.x, P.y, P.z, R);
     else if (kind === 'floor') ring(d.x, hAt(d.x, d.z), d.z, R);
     else if (kind === 'mark') { K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.5 * pulse + .2); if (key === 'novae') ring(d.x, d.y - 1, d.z, R); }
     else if (kind === 'eye') { K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y, d.z); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.6 * pulse); }
     else if (kind === 'lob' || kind === 'dart') {   // the throw, flown ahead: dots along its path, a ring where it comes down
-      const pos = K.pvArc.geometry.attributes.position, g2 = d.g != null ? d.g : kind === 'dart' ? 4 : key === 'irise' ? 11 : key === 'emberq' || key === 'emberx' ? 14 : LOB_G; let x = d.x, y = d.y, z = d.z, vx = d.vx, vy = d.vy, vz = d.vz, n = 0, landed = false, bounce = d.b != null ? d.b : key === 'talonc' || key === 'irise' ? 1 : key === 'novae' ? 2 : 0, rb = key === 'novae' ? .72 : key === 'irise' ? .5 : key === 'talonq' ? .75 : key === 'talonc' ? .7 : .45, first = null;
+      const pos = K.pvArc.geometry.attributes.position, g2 = d.g != null ? d.g : kind === 'dart' ? 4 : key === 'irise' ? 0 : key === 'emberq' || key === 'emberx' ? 14 : LOB_G; let x = d.x, y = d.y, z = d.z, vx = d.vx, vy = d.vy, vz = d.vz, n = 0, landed = false, bounce = d.b != null ? d.b : key === 'talonc' || key === 'irise' ? 1 : key === 'novae' ? 2 : 0, rb = key === 'novae' ? .72 : key === 'irise' ? .5 : key === 'talonq' ? .75 : key === 'talonc' ? .7 : .45, first = null;
       for (let s = 0; s < 160 && n < 40; s++) { const dt2 = 1 / 40; vy -= g2 * dt2; const sp = Math.hypot(vx, vy, vz) || 1, st = sp * dt2, hit = rayGrid(x, y, z, vx / sp, vy / sp, vz / sp, st + .05);
         if (hit < st + .05) { x += vx / sp * Math.max(0, hit - .08); y += vy / sp * Math.max(0, hit - .08); z += vz / sp * Math.max(0, hit - .08); if (!first) first = [x, y, z]; if (bounce-- > 0 && (kind !== 'dart' || d.b != null)) { const nn = rayN, dot = vx * nn[0] + vy * nn[1] + vz * nn[2]; vx = (vx - 2 * dot * nn[0]) * rb; vy = (vy - 2 * dot * nn[1]) * rb; vz = (vz - 2 * dot * nn[2]) * rb; if (key === 'novae' && nn[1] > .5) vy = Math.max(vy, 4.2); continue; } landed = true; break; }
         x += vx * dt2; y += vy * dt2; z += vz * dt2; if (s % 2 === 0) { pos.setXYZ(n++, x, y, z); } }
       for (let i = n; i < 40; i++) pos.setXYZ(i, x, y, z); pos.needsUpdate = true; K.pvArc.visible = true; K.pvArc.material.color.set(col); K.pvArc.material.opacity = .9;
       if (key === 'novae' && first) ring(first[0], groundAt(first[0], first[2], first[1] + .1), first[2], R); else if (landed && kind === 'lob') ring(x, hAt(x, z), z, R); else if (landed) { K.pvMark.visible = true; K.pvMark.position.set(x, y, z); K.pvMark.material.color.set(col); } }
+    else if (key === 'embere') { const dx = -Math.sin(d.a), dz = -Math.cos(d.a), y0 = hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z); let L = 0; while (L < FWALL.len && !blocked(d.x + dx * (L + .3), d.z + dz * (L + .3), y0 + .3)) L += .3;   // Firewall: where it starts to run (turn as it goes and it bends)
+      pvBand(d.x, d.z, null, dx, dz, Math.max(.6, L), 1.5, col, .22 + .08 * pulse); X.pvMini = { x: d.x + dx * L / 2, z: d.z + dz * L / 2, w: Math.abs(dx) > Math.abs(dz) ? L : 1, d: Math.abs(dx) > Math.abs(dz) ? 1 : L, col }; }
     else if (kind === 'wall' || kind === 'haze' || kind === 'front') {
-      let cx, cz, w, h = 3, ax; if (kind === 'wall') { cx = d.x; cz = d.z; ax = d.ax; w = 5.2; } else if (kind === 'haze') { cx = d.x; cz = d.z; ax = Math.abs(d.pz) > Math.abs(d.px) ? 1 : 0; w = 9.4; h = 2.6; } else { cx = d.x; cz = d.z; ax = Math.abs(d.dx) > Math.abs(d.dz) ? 1 : 0; w = 6; h = FRONT.h; }
+      let cx, cz, w, h = 3, ax; if (kind === 'wall') { cx = d.x; cz = d.z; ax = d.ax; w = 5.2; } else if (kind === 'haze') { cx = d.x; cz = d.z; ax = Math.abs(d.pz) > Math.abs(d.px) ? 1 : 0; w = 9.4; h = 2.6; } else { cx = d.x; cz = d.z; ax = Math.abs(d.dx) > Math.abs(d.dz) ? 1 : 0; w = FRONT.half * 2; h = FRONT.h; }
       X.pvMini = { x: cx, z: cz, w: ax ? .5 : w, d: ax ? w : .5, col };
       K.pvWall.visible = true; K.pvWall.position.set(cx, hAt(cx, cz) + h / 2, cz); K.pvWall.scale.set(ax ? .12 : w, h, ax ? w : .12); K.pvWall.material.uniforms.col.value.set(col); K.pvWall.material.uniforms.op.value = .45 + .15 * pulse;
       if (kind === 'front') { K.pvWall.rotation.y = Math.atan2(-d.dx, -d.dz) + (ax ? Math.PI / 2 : 0); }
       else K.pvWall.rotation.y = 0;
       if (kind === 'front') { const L = FRONT.len, ex = cx + d.dx * L, ez = cz + d.dz * L; K.pvBeam.visible = true; K.pvBeam.position.set(cx, hAt(cx, cz) + .05, cz); K.pvBeam.lookAt(ex, hAt(cx, cz) + .05, ez); K.pvBeam.scale.set(3, 3, L); K.pvBeam.material.color.set(col); K.pvBeam.material.opacity = .45; } }
     else if (kind === 'sentry') { if (!K.ghost && X.kf && X.kf.sentries[0]) { const gm = new THREE.MeshBasicMaterial({ color: '#9fd0ff', transparent: true, opacity: .45, depthWrite: false, toneMapped: false }); K.ghost = X.kf.sentries[0].clone(true); K.ghost.traverse(o => { if (o.isMesh) o.material = gm; }); K.ghost.userData.gm = gm;
+        const flat = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; return m; }, basic = (col, o) => new THREE.MeshBasicMaterial(Object.assign({ color: col, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }, o || {}));
         K.ghostArc = flat(new THREE.CircleGeometry(1, 40, -SENTRY.arc, SENTRY.arc * 2), basic('#5aa0ff', { opacity: .16 })); K.ghostEdge = flat(new THREE.RingGeometry(.97, 1, 40, 1, -SENTRY.arc, SENTRY.arc * 2), basic('#9fd0ff', { opacity: .5 })); X.scene.add(K.ghost, K.ghostArc, K.ghostEdge); }
       if (K.ghost) { const y = hAt(d.x, d.z); K.ghost.visible = K.ghostArc.visible = K.ghostEdge.visible = true; K.ghost.position.set(d.x, y, d.z); K.ghost.rotation.y = d.yaw; K.ghost.userData.gm.opacity = .35 + .15 * pulse;
         for (const m of [K.ghostArc, K.ghostEdge]) { m.position.set(d.x, y + .04, d.z); m.scale.setScalar(SENTRY.range); m.rotation.z = d.yaw + Math.PI / 2; } } }
@@ -11436,6 +11513,10 @@ const GAME = {
     else if (kind === 'curve') { const pos = K.pvArc.geometry.attributes.position, e = eyeY(P); for (let i = 0; i < 40; i++) { const q = i / 39, a = Math.min(1, q * 2), b = Math.max(0, q * 2 - 1); pos.setXYZ(i, lp(P.x, d.ax, a) + (d.x - d.ax) * b, e + .3 * q, lp(P.z, d.az, a) + (d.z - d.az) * b); } pos.needsUpdate = true; K.pvArc.visible = true; K.pvArc.material.color.set(col); K.pvMark.visible = true; K.pvMark.position.set(d.x, d.y, d.z); K.pvMark.material.color.set('#fff6d6'); }
     else if (kind === 'run') { const pos = K.pvArc.geometry.attributes.position, e = P.y + .08; let x = d.x, z = d.z, n = 0; for (let s = 0; s < 40; s++) { const nx = x + d.dx * .55, nz = z + d.dz * .55; if (blocked(nx, nz, P.y)) break; x = nx; z = nz; pos.setXYZ(n++, x, hAt(x, z) + .08, z); } for (let i = n; i < 40; i++) pos.setXYZ(i, x, hAt(x, z) + .08, z); pos.needsUpdate = true; K.pvArc.visible = true; K.pvArc.material.color.set(col); ring(x, hAt(x, z), z, .6); }   // Mirage: where the copy will run
     else if (kind === 'zone') { ring(d.px, d.py, d.pz, 5, !d.t); if (d.t && M.byKey[d.t]) { const v = M.byKey[d.t]; K.pvMark.visible = true; K.pvMark.position.set(ipos(v, 'x'), ipos(v, 'y') + 2.3, ipos(v, 'z')); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(.45 * pulse + .25); } }   // (Duel Field: the circle it opens, and whoever it would take)
+    else if (key === 'vantaq') { const L = Math.hypot(d.dx, d.dz) || .001;   // Sunder: the band it sweeps (as wide as it reaches, where it passes low enough to catch someone)
+      pvBand(d.x, d.z, null, d.dx, d.dz, NULLB.len * L, NULLB.r * 2, col, .2 + .08 * pulse, (s2, gy) => { const py = d.y + d.dy * (s2 / L); return py > gy - NULLB.r && py < gy + 1.6 + NULLB.r; }); }
+    else if (key === 'vexc') { const L = Math.hypot(d.dx, d.dz) || .001, len = SHADE.len * L;   // Gloom: the band on the ground it darkens (where it passes low enough to catch someone standing there)
+      pvBand(d.x, d.z, null, d.dx, d.dz, len, SHADE.r * 2, col, .2 + .08 * pulse, (s, gy) => { const py = d.y + d.dy * (s / L); return py > gy - SHADE.r && py < gy + 1.6 + SHADE.r; }); }
     else if (kind === 'beam') { const c = X.camera.position, v = viewDir(P.yaw, P.pitch), L = 35, sx = c.x + v[0] * .8, sy = c.y - .25 + v[1] * .8, sz = c.z + v[2] * .8;   // (from the camera itself, so it never swims against the view)
       K.pvBeam.visible = true; K.pvBeam.position.set(sx, sy, sz); K.pvBeam.lookAt(c.x + v[0] * L, c.y + v[1] * L, c.z + v[2] * L); K.pvBeam.scale.set(1, 1, L); K.pvBeam.material.color.set(col); K.pvBeam.material.opacity = .55 * pulse;
       if (key === 'vantax' && d.t) { K.pvMark.visible = true; K.pvMark.position.set(ex, ey, ez); K.pvMark.material.color.set(col); K.pvMark.scale.setScalar(1.1 * pulse); } }
@@ -11449,10 +11530,19 @@ const GAME = {
       list(K.flowers, K2.flowers.filter(F => F.by.team === P.team || F.pop >= 0 || Math.hypot(F.x - P.x, F.z - P.z) < 40), (g, F) => { const u = g.userData, o = F.pop < 0 ? 0 : sm(Math.min(1, F.pop / FLOWER.open)), gone = F.pop > FLOWER.open ? 1 - (F.pop - FLOWER.open) / (FLOWER.gone - FLOWER.open) : 1, born = sm(Math.min(1, F.t / .3));
         g.position.set(F.x, F.y, F.z); nv.set(F.nx, F.ny, F.nz).normalize(); g.quaternion.setFromUnitVectors(up, nv); g.scale.setScalar(Math.max(.01, 1.7 * born * (F.pop > FLOWER.open ? gone : 1 + .06 * Math.sin(X.t * 3))));
         for (const p of u.petals) p.rotation.x = lp(-1.25, -.05, o) + (F.pop < 0 ? Math.sin(X.t * 2) * .04 : 0); u.flash.visible = F.pop >= 0; if (F.pop >= 0) { const q = F.pop < FLOWER.open ? o * .4 : Math.max(0, gone); u.flash.scale.setScalar(.5 + (F.pop >= FLOWER.open ? 6 * (1 - gone) + 1.5 : o)); u.flash.material.opacity = q; } }); }
-    list(K.fwalls, K2.fwalls, (g, W) => { const u = g.userData, rise = sm(cl((W.T - W.t) / .45, 0, 1)) * cl(W.t / .6, 0, 1), H = 3.2 * rise, L = FWALL.len, yaw = Math.atan2(-W.pz, W.px);   // (it bursts up out of the floor and sinks away at the end)
-      g.position.set(W.x, W.y, W.z); g.rotation.y = yaw; for (const m of [u.back, u.front]) { m.scale.set(L, Math.max(.01, H), 1); m.position.y = H / 2; } u.front.position.z = .08;
-      u.back.material.map.offset.x = (X.t * .12) % 1; u.front.material.map.offset.x = (-X.t * .2) % 1; u.front.material.opacity = .55 + .2 * Math.sin(X.t * 9); u.base.scale.set(L, 1.2, 1); u.base.material.opacity = .5 * rise;
-      u.tips.forEach((s, k) => { const x = -L / 2 + (k + .5) * L / u.tips.length, lick = .5 + .5 * Math.sin(X.t * (8 + k % 3) + k); s.position.set(x, H * (.85 + .15 * lick), 0); s.scale.setScalar((.9 + .6 * lick) * rise); s.material.opacity = .8 * rise; }); });
+    list(K.fwalls, K2.fwalls, (g, W) => { const u = g.userData, rise = sm(cl((W.T - W.t) / .3, 0, 1)) * cl(W.t / .6, 0, 1), H = 3.3 * rise;   // (it bursts up out of the floor as it runs and sinks away at the end)
+      const P = W.pts.slice(); if (W.grow && W.hx != null) P.push([W.hx, W.hz]);
+      if (u.W !== W || u.ver !== W.ver || W.grow) { u.W = W; u.ver = W.ver; const n = Math.min(P.length, 48), pa = u.geo.attributes.position, ua = u.geo.attributes.uv, fa = u.fgeo.attributes.position, fu = u.fgeo.attributes.uv; let acc = 0;
+        for (let k = 0; k < n; k++) { const p = P[k], q = P[Math.min(n - 1, k + 1)], o = P[Math.max(0, k - 1)], tx2 = q[0] - o[0], tz2 = q[1] - o[1], tl = Math.hypot(tx2, tz2) || 1, nx = -tz2 / tl * .6, nz = tx2 / tl * .6; if (k) acc += Math.hypot(p[0] - P[k - 1][0], p[1] - P[k - 1][1]);
+          pa.setXYZ(k * 2, p[0], 0, p[1]); pa.setXYZ(k * 2 + 1, p[0], 1, p[1]); ua.setXY(k * 2, acc / 4, 0); ua.setXY(k * 2 + 1, acc / 4, 1);
+          fa.setXYZ(k * 2, p[0] + nx, .03, p[1] + nz); fa.setXYZ(k * 2 + 1, p[0] - nx, .03, p[1] - nz); fu.setXY(k * 2, acc / 4, 0); fu.setXY(k * 2 + 1, acc / 4, 1); }
+        pa.needsUpdate = ua.needsUpdate = fa.needsUpdate = fu.needsUpdate = true; const cnt = Math.max(0, n - 1) * 6; u.geo.setDrawRange(0, cnt); u.fgeo.setDrawRange(0, cnt); u.len = acc; u.n = n; u.P = P; }
+      g.position.set(0, W.y, 0); u.back.scale.y = Math.max(.01, H * .92); u.mid.scale.y = Math.max(.01, H * .75); u.front.scale.y = Math.max(.01, H);
+      u.back.material.map.offset.x = (X.t * .12) % 1; u.mid.material.map.offset.x = (X.t * .31) % 1; u.front.material.map.offset.x = (-X.t * .2) % 1; u.front.material.opacity = .55 + .2 * Math.sin(X.t * 9); u.mid.material.opacity = .45 + .15 * Math.sin(X.t * 7 + 1); u.base.material.opacity = .55 * rise;
+      const PP = u.P || P, L = u.len || 0; u.tips.forEach((s2, k) => { const at = (k + .5) / u.tips.length * L; let a2 = 0, x = PP[0][0], z = PP[0][1]; for (let m = 1; m < PP.length; m++) { const d2 = Math.hypot(PP[m][0] - PP[m - 1][0], PP[m][1] - PP[m - 1][1]); if (a2 + d2 >= at) { const t2 = (at - a2) / (d2 || 1); x = PP[m - 1][0] + (PP[m][0] - PP[m - 1][0]) * t2; z = PP[m - 1][1] + (PP[m][1] - PP[m - 1][1]) * t2; break; } a2 += d2; x = PP[m][0]; z = PP[m][1]; }
+        const lick = .5 + .5 * Math.sin(X.t * (8 + k % 3) + k * 1.7); s2.visible = L > .2; s2.position.set(x, H * (k % 3 === 0 ? .45 + .3 * lick : .82 + .2 * lick), z); s2.scale.setScalar((k % 3 === 0 ? 1.4 : .9 + .7 * lick) * rise); s2.material.opacity = .85 * rise; });
+      if (W.grow && W.hx != null && Math.random() < .9) spark([W.hx, W.y + .3, W.hz], [rnd(-1.5, 1.5), rnd(2, 5), rnd(-1.5, 1.5)], Math.random() < .5 ? '#ffd07a' : '#ff5a14', .5);
+      if (rise > .5 && Math.random() < .35 && u.P && u.P.length) { const p = u.P[Math.floor(Math.random() * u.P.length)]; spark([p[0] + rnd(-.3, .3), W.y + rnd(.2, H), p[1] + rnd(-.3, .3)], [rnd(-.3, .3), rnd(1.5, 3.5), rnd(-.3, .3)], Math.random() < .5 ? '#ffd07a' : '#ff8a2a', .7); } });
     list(K.blobs, K2.blobs, (g, B) => { g.position.set(B.x, B.y, B.z); g.userData.halo.material.opacity = .7 + .3 * Math.random(); if (Math.random() < .8) spark([B.x, B.y, B.z], [rnd(-.4, .4), rnd(-.2, .4), rnd(-.4, .4)], '#ff7a2a', .35); });
     for (const f of M.fs) if (f.healFx != null && M.time - f.healFx < .3 && f.alive && Math.random() < .5) spark([ipos(f, 'x') + rnd(-.3, .3), ipos(f, 'y') + rnd(.3, 1.5), ipos(f, 'z') + rnd(-.3, .3)], [0, rnd(1, 2), 0], Math.random() < .5 ? '#ffd07a' : '#9dff9a', .45);   // (Ember healing in his fire)
     // Gloom: the shadow's head where it has got to, its tail stretched back along its line, swirling
@@ -11480,7 +11570,7 @@ const GAME = {
     list(K.domes, duels, (g, D) => { g.position.set(D.x, hAt(D.x, D.z) - .1, D.z); const k = Math.min(1, (X.t - (D.vt || (D.vt = X.t))) / .4); g.scale.set(D.r * k, D.r * 1.15 * k, D.r * k); const inside = Vw && Vw.duel === D; g.userData.shade.material.opacity = inside ? .42 : .72; g.userData.skin.material.uniforms.op.value = inside ? .7 : 1; });
     list(K.fields, K2.fields.filter(F => !F.ice), (g, F) => { const k = Math.min(1, (F.T - F.t) / .3) * Math.min(1, F.t / .5); g.position.set(F.x, F.y, F.z); g.scale.setScalar(F.r * (.6 + .4 * k)); g.userData.disc.material.uniforms.op.value = k; g.userData.dome.material.uniforms.op.value = k * .8; g.userData.rim.material.opacity = k * (.6 + .3 * Math.sin(X.t * 4)); g.userData.disc.rotation.z = X.t * .3;
       if (Math.random() < dt * 10) spark([F.x + rnd(-F.r, F.r) * .7, F.y + .1, F.z + rnd(-F.r, F.r) * .7], [0, rnd(.4, 1.2), 0], '#c8f4ff', .8); });
-    list(K.hexes, K2.hexes, (g, h) => { g.position.set(h.x, h.y + (h.rest ? Math.sin(X.t * 3) * .06 : 0), h.z); g.quaternion.copy(X.camera.quaternion); g.userData.hx.rotation.set(Math.PI / 2, 0, 0); const k = Math.min(1, h.t / .4, (OVER.medal - h.t) / .2 + .1); g.scale.setScalar(Math.max(.01, k) * (1.3 + .08 * Math.sin(X.t * 12))); g.userData.halo.material.opacity = .6 + .3 * Math.sin(X.t * 8); });   // Overcharge's medallion: flat and facing everyone who looks at it
+    list(K.hexes, K2.hexes, (g, h) => { g.position.set(h.x, h.y + (h.rest ? Math.sin(X.t * 3) * .06 : 0), h.z); g.quaternion.copy(X.camera.quaternion); g.userData.hx.rotation.set(Math.PI / 2, 0, 0); const k = Math.min(1, h.t / .4, (OVER.medal - h.t) / .2 + .1); g.scale.setScalar(Math.max(.01, k) * (1.3 + .08 * Math.sin(X.t * 12))); g.userData.halo.material.opacity = .6 + .3 * Math.sin(X.t * 8); g.userData.bar.scale.x = Math.max(.001, cl(h.t / OVER.medal, 0, 1)); });   // Overcharge's medallion (a small meter under it: the time it has left): flat and facing everyone who looks at it
     list(K.wards, M.fs.filter(f => f.alive && f !== Vw && (f.ward > 0 || f.wardV) && duelOk(Vw, f)), (m, f) => { m.position.set(ipos(f, 'x'), ipos(f, 'y') + 1.05, ipos(f, 'z')); m.scale.set(1, 1.55, 1); m.material.uniforms.op.value = .55 + .15 * Math.sin(X.t * 5); });
     list(K.lobs, K2.lobs, (g, B, i) => { const col = (OPS[B.by.op] || OPS.vex).col; g.position.set(B.x, B.y, B.z); g.rotation.set(X.t * 11 + i, 0, X.t * 7); g.userData.halo.material.color.set(B.k === 'vexc' ? '#5a2a9a' : col); g.userData.core.material.color.set(B.k === 'vexc' ? '#8f6bff' : col); g.userData.halo.scale.setScalar(.55 + .15 * Math.sin(X.t * 20));
       if (Math.random() < .7) spark([B.x, B.y, B.z], [rnd(-.3, .3), rnd(-.2, .4), rnd(-.3, .3)], B.k === 'talonc' ? '#d8ffb0' : col, .35); });
@@ -11564,7 +11654,7 @@ const GAME = {
   on('snared', (s, v) => { if (!fxOk()) return; burst('ring', s.x, s.y + .05, s.z, OPS.talon.col, SNARE.trip, .35); if (v) for (let i = 0; i < 12; i++) spark([v.x, v.y + 1.1, v.z], [rnd(-1.5, 1.5), rnd(0, 2), rnd(-1.5, 1.5)], OPS.talon.col, .4); });
   on('leechOff', f => { if (!fxOk()) return; burst('ring', f.x, f.y + 1.1, f.z, OPS.talon.col, .6, .25); for (let i = 0; i < 10; i++) spark([f.x, f.y + 1.1, f.z], [rnd(-2, 2), rnd(0, 2), rnd(-2, 2)], '#d8ffb0', .35); });
   // Ember: the Firewall bursts up in a line of flame; Inferno's eruption
-  on('fwall', W => { if (!fxOk()) return; for (let i = 0; i < 16; i++) { const o = (i / 15 - .5) * FWALL.len; spark([W.x + W.px * o, W.y + .1, W.z + W.pz * o], [rnd(-.5, .5), rnd(3, 6), rnd(-.5, .5)], i % 2 ? '#ffd07a' : '#ff5a14', .6); } });
+  on('fwall', W => { if (!fxOk()) return; for (let i = 0; i < 10; i++) spark([W.x, W.y + .1, W.z], [rnd(-2, 2), rnd(3, 6), rnd(-2, 2)], i % 2 ? '#ffd07a' : '#ff5a14', .6); });
   on('magma', G2 => { if (!fxOk()) return; burst('pillar', G2.x, G2.y, G2.z, '#ff5a14', 1.1, .6, 5); burst('shell', G2.x, G2.y + .5, G2.z, '#ffb050', 2.6, .45); burst('ring', G2.x, G2.y + .05, G2.z, '#ff7a2a', 7, .6); for (let i = 0; i < 30; i++) spark([G2.x, G2.y + .3, G2.z], [rnd(-4, 4), rnd(4, 10), rnd(-4, 4)], i % 3 ? '#ff6a1a' : '#ffe2a0', .8); if (X.flashL) { X.flashL.position.set(G2.x, G2.y + 1, G2.z); X.flashL.intensity = 12; } });
   // Axiom's Lockdown: a wave out to the edge each second, and at nought one great wave
   on('hackWave', L => { if (!fxOk()) return; burst('ring', L.x, L.y + .08, L.z, '#5aa0ff', L.R, .9); });
@@ -11867,7 +11957,7 @@ const GAME = {
     on('merReboot', v => { K5.rise.push({ x: v.x, y: v.y, z: v.z, t: 0 }); });
     // gem ice: the Gem Wall's chunks (pale cyan crystal, lit from inside, a jagged crown of shards on top) and the Slow Orb's
     // frozen patch (a frosted disc and crystals jutting from it). One material for both
-    const gemM = new THREE.MeshStandardMaterial({ color: '#a8f2ff', emissive: '#3aa8c8', emissiveIntensity: .55, roughness: .15, metalness: .1, transparent: true, opacity: .9, flatShading: true });
+    const gemM = new THREE.MeshStandardMaterial({ color: '#a8f2ff', emissive: '#3aa8c8', emissiveIntensity: .55, roughness: .15, metalness: .1, flatShading: true });   // (solid: nobody sees through a gem wall)
     const shardG = new THREE.ConeGeometry(.18, .7, 5); shardG.translate(0, .35, 0);
     K5.gems = []; for (let i = 0; i < 8; i++) { const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), gemM), shards = []; body.position.y = .5; g.add(body);
       for (let k = 0; k < 4; k++) { const sh = new THREE.Mesh(shardG, gemM); g.add(sh); shards.push(sh); } g.userData = { body, shards }; K5.gems.push(add(g)); }
@@ -11901,7 +11991,7 @@ const GAME = {
       if (u.glow.userData.c !== gc) { u.glow.material.color.set(LC(gc)); u.glow.userData.c = gc; } u.glow.material.opacity = (low ? .35 + .4 * beat : hp > .6 ? .12 : .2) * a;
       if (u.bg.userData.low !== low) { u.bg.material.color.set(LC(low ? '#ff2a1a' : '#0a0d12')); u.bg.userData.low = low; } u.bg.material.opacity = (low ? .55 + .4 * beat : .45) * a;   // the whole ring lights red
       const B = K5.lows[nv - 1]; B.visible = low; if (low) { B.position.set(ipos(v, 'x'), ipos(v, 'y') + 2.2 + .05 * beat, ipos(v, 'z')); B.scale.setScalar(.42 + .1 * beat); B.material.opacity = Math.max(.5, near); }
-      if (low && !v.lowSaid) { v.lowSaid = true; say(v.name.toUpperCase() + ' IS LOW: ' + Math.ceil(v.hp), '#ff6a5a'); } else if (hp > .45) v.lowSaid = false; }
+      }   // (no words on screen when a teammate is low: the badge over their head says it)
     for (; nv < K5.vit.length; nv++) { K5.vit[nv].visible = false; K5.lows[nv].visible = false; }
     // packs
     const Ps = K2.packs || [];
@@ -12487,7 +12577,7 @@ const GAME = {
 
   /* ---------- keyboard and mouse ---------- */
   let keys = {}; const mouse = { l: false, tap: false };   // tap: a press not yet seen by a tick (a quick click can start and end between two)
-  const KM = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'walk', ShiftRight: 'walk', KeyZ: 'walk', ControlLeft: 'crouch', ControlRight: 'crouch', Space: 'jump', KeyF: 'use', KeyH: 'pick', KeyV: 'fire' };   // V fires too (handy on a trackpad)
+  const KM = { KeyW: 'w', ArrowUp: 'w', KeyS: 's', ArrowDown: 's', KeyA: 'a', ArrowLeft: 'a', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'walk', ShiftRight: 'walk', ControlLeft: 'crouch', ControlRight: 'crouch', Space: 'jump', KeyF: 'use', KeyH: 'pick', KeyV: 'fire' };   // V fires too (handy on a trackpad)
   // trackpad aiming: the system's pointer acceleration stays on (raw input feels dead on a trackpad), its own speed, and a light assist
   const trackpad = () => CFG.aim === 'trackpad' && !isTouch();
   const WHEEL = { acc: 0, t: 0, cd: 0, small: 0 };
@@ -12498,7 +12588,12 @@ const GAME = {
   function grabMouse() {
     if (isTouch() || K.bot) return; const c = cvEl(); if (!c || !c.requestPointerLock) return;
     try { const q = trackpad() ? c.requestPointerLock() : c.requestPointerLock({ unadjustedMovement: true }); if (q && q.catch) q.catch(() => { try { c.requestPointerLock(); } catch (e) {} }); } catch (e) { try { c.requestPointerLock(); } catch (e2) {} }
-    if (CFG.full && document.fullscreenEnabled && !document.fullscreenElement) try { const q = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (q && q.then) q.then(() => { try { const k = navigator.keyboard; if (k && k.lock) k.lock().catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {}
+    if (CFG.full && document.fullscreenEnabled && !document.fullscreenElement) try { const q = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (q && q.then) q.then(() => { try { const k = navigator.keyboard; if (k && k.lock) k.lock().catch(() => {}); } catch (e) {} kbLock(true); }).catch(() => {}); } catch (e) {}
+    kbLock(true);
+  }
+  // Escape leaves full screen unless the page holds that key, and only the top page may: inside the site's frame we ask
+  // the site to hold it (Escape then opens the pause menu; holding Escape still leaves full screen, as browsers require)
+  function kbLock(on) { try { if (window.parent !== window) window.parent.postMessage({ pbx: 'kbLock', on: !!on }, location.origin); } catch (e) {}
   }
   function openOpts(on) { if (!!UI.opts === !!on) return; UI.opts = on ? 'main' : false; if (on) releaseMouse(); else if (!UI.armory && !UI.pause && playing()) grabMouse(); }
   function releaseMouse() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} }
@@ -12516,26 +12611,31 @@ const GAME = {
      the usual keys. The arrows, right Shift and Ctrl and Z keep working beside your binds; Escape and Enter are never bound. */
   const BINDS = [['fwd', 'Forward', 'KeyW'], ['back', 'Back', 'KeyS'], ['left', 'Left', 'KeyA'], ['right', 'Right', 'KeyD'], ['jump', 'Jump', 'Space'], ['crouch', 'Crouch', 'ControlLeft'], ['walk', 'Walk', 'ShiftLeft'],
     ['use', 'Use / plant / defuse', 'KeyF'], ['pick', 'Pick up gun', 'KeyH'], ['fire', 'Fire (key)', 'KeyV'], ['reload', 'Reload', 'KeyR'], ['s1', 'Main gun', 'Digit1'], ['s2', 'Sidearm', 'Digit2'], ['s3', 'Knife', 'Digit3'],
-    ['nade', 'Grenade', 'KeyG'], ['abc', 'Ability C', 'KeyC'], ['abq', 'Ability Q', 'KeyQ'], ['abe', 'Ability E', 'KeyE'], ['abx', 'Ultimate', 'KeyX'], ['trig', 'Trigger device (Tessel)', 'Digit4'],
+    ['nade', 'Grenade', 'KeyG'], ['abc', 'Ability C', 'KeyC'], ['abq', 'Ability Q', 'KeyQ'], ['abe', 'Ability E (signature)', 'KeyE'], ['abx', 'Ultimate', 'KeyX'], ['trig', 'Trigger device (Tessel)', 'Digit4'],
     ['inspect', 'Inspect', 'KeyY'], ['drop', 'Drop gun', 'KeyT'], ['dropc', 'Drop charge', 'KeyK'], ['ping', 'Ping', 'KeyJ'], ['armory', 'Armory', 'KeyB']];
+  // BIND_DEF is the code each action reads inside the game; KEY_DEF is the key it starts on (the E ability starts on Z, and
+  // picking up a gun on E). CFG.binds holds only the keys you changed from KEY_DEF.
   const BIND_DEF = Object.fromEntries(BINDS.map(b => [b[0], b[2]]));
-  const bindOf = id => (CFG.binds && CFG.binds[id]) || BIND_DEF[id];
+  const KEY_DEF = Object.assign({}, BIND_DEF, { abe: 'KeyZ', pick: 'KeyE' });
+  const bindOf = id => (CFG.binds && CFG.binds[id]) || KEY_DEF[id];
   function remapKey(c) {
-    const B = CFG.binds; if (!B || !c) return c;
-    for (const id in B) if (B[id] === c) return BIND_DEF[id] || c;   // a key you bound: the usual key for its action
-    for (const [id, , def] of BINDS) if (def === c && B[id] && B[id] !== c) return null;   // a usual key whose action has moved
+    if (!c) return c;
+    for (const [id] of BINDS) if (bindOf(id) === c) return BIND_DEF[id];   // a key an action is on: the code that action reads
+    for (const [id, , def] of BINDS) if (def === c) return null;   // an action's inside code whose action is on another key
     return c;
   }
   // bind an action to a key; whatever had that key takes this action's old one, so no key ever does two things
   function setBind(id, code) {
     const B = Object.assign({}, CFG.binds || {}), old = bindOf(id), other = BINDS.find(b => b[0] !== id && bindOf(b[0]) === code);
     B[id] = code; if (other) B[other[0]] = old;
-    for (const k of Object.keys(B)) if (B[k] === BIND_DEF[k]) delete B[k];
+    for (const k of Object.keys(B)) if (B[k] === KEY_DEF[k]) delete B[k];
     CFG.binds = B; keys = {}; saveAll();
   }
   const KEY_NAMES = { Space: 'SPACE', ShiftLeft: 'L-SHIFT', ShiftRight: 'R-SHIFT', ControlLeft: 'L-CTRL', ControlRight: 'R-CTRL', AltLeft: 'L-ALT', AltRight: 'R-ALT', Tab: 'TAB', CapsLock: 'CAPS', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backspace: 'BKSP', ArrowUp: '\u2191', ArrowDown: '\u2193', ArrowLeft: '\u2190', ArrowRight: '\u2192' };
   const keyName = code => KEY_NAMES[code] || String(code || '').replace(/^Key|^Digit/, '').replace(/^Numpad/, 'NUM ').toUpperCase();
   const keyLabel = id => keyName(bindOf(id));
+  // ability text names the usual keys ("E again", "hold F"); shown to you, they read as the keys you play on
+  const keyText = s => String(s || '').replace(/\b([CQEX]) again\b/g, (m, k) => keyLabel('ab' + k.toLowerCase()) + ' again').replace(/\b([Hh])old F\b/g, (m, h) => h + 'old ' + keyLabel('use')).replace(/\b([Pp])ress ([CQEX])\b/g, (m, p, k) => p + 'ress ' + keyLabel('ab' + k.toLowerCase())).replace(/\b([Pp])ress F\b/g, (m, p) => p + 'ress ' + keyLabel('use')).replace(/\(([EX])\)/g, (m, k) => '(' + keyLabel('ab' + k.toLowerCase()) + ')');
   function keyEvent(c, d) {
     // waiting for a key to bind (Escape leaves it as it was)
     if (UI.bindWait) { if (d) { if (c !== 'Escape' && c !== 'Enter') setBind(UI.bindWait, c); UI.bindWait = null; } return; }
@@ -12700,7 +12800,7 @@ const GAME = {
       if (off < .12 && (TS.stick || TS.look || I.fire)) { const r = .5 / 60 * (1 - off / .12); f.yaw += cl(dy, -r, r); f.pitch += cl(dp, -r, r); }
     }
     if (CFG.autofire && isTouch()) {
-      const pt = patOf(f, G), S = castShot(f, viewDir(f.yaw + pt[0], f.pitch + pt[1])), onTarget = S.hit && (!G.melee || S.dist < 2.2);
+      const pt = patOf(f, G), S = castShot(f, viewDir(f.yaw + pt[0], f.pitch + pt[1])), onTarget = (S.hit && (!G.melee || S.dist < 2.2)) || (!G.melee && M.kit && M.kit.hexes.some(h => (h.by === f || enemyOf(h.by, f)) && (t => t > 0 && t < S.dist + .3)(raySphere(S.o, S.d, [h.x, h.y, h.z], .42))));   // (a medallion counts too: hers to take, a rival's to break)
       TS.onT = onTarget ? TS.onT + 1 / 60 : 0;
       if (TS.onT > .1 && (G.melee || spreadOf(f) < Math.max(.014, Math.atan2(.3, d) * 1.6)) && (!G.scope || f.scoped)) { I.fire = true; I.rapid = true; }
     }
@@ -12970,8 +13070,7 @@ const GAME = {
     // round the crosshair runs down the moment before he can act
     if (P.tpAt != null && M.time - P.tpAt < .45) { const q = 1 - (M.time - P.tpAt) / .45; edge('#1a1f3a', .9 * sm(q), lp(.45, .05, sm(q))); }   // Tether: arriving, the dark opens out
     if (P.blink) { const q = sm(1 - P.blink.t / P.blink.T); edge('#140a24', .98 * q, lp(.45, .02, q)); g.save(); g.globalAlpha = q * .9; g.strokeStyle = OPS.vex.col; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, lp(160, 14, q) * u, t * 6, t * 6 + 4.4); g.stroke(); g.restore(); }
-    if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q)));
-      g.save(); g.strokeStyle = 'rgba(143,107,255,.35)'; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, 22 * u, 0, TAU); g.stroke(); g.strokeStyle = OPS.vex.col; g.beginPath(); g.arc(cx, cy, 22 * u, -Math.PI / 2, -Math.PI / 2 + TAU * r); g.stroke(); g.restore(); }
+    if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q))); }
     // Nightwalk's veil: the world dark at the edges, VEILED, the time left as a bar, and how to go back
     if (P.veil) { const r = P.veil.t / P.veil.T, y = (360 + V.y1) / 2 - 10 * u, bw = 300 * u; edge('#140a24', .85, .3);
       tx(g, 'VEILED', cx, y - 26 * u, 20 * u, OPS.vex.col, 'center', 900); rr(g, cx - bw / 2, y - 6 * u, bw, 12 * u, 6 * u, 'rgba(12,8,22,.8)', 'rgba(143,107,255,.6)', 1.5);
@@ -13396,7 +13495,7 @@ const GAME = {
         g.restore(); };
       slot(keyLabel('abc'), 'c', 262, 70); slot(keyLabel('abq'), 'q', 338, 70); slot(keyLabel('abe'), 'e', 414, 70); slot(keyLabel('abx'), 'x', 490, 78);
       glitchFx(g, 258, -66, 316, 70, P);   // (hacked or nullified: the abilities are scrambled)
-      if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${P.rdy.toUpperCase()} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
+      if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${keyLabel('ab' + P.rdy)} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
       if (P.smokes > 0) { const x = 578, on = P.smokes > 0; rr(g, x, -58, 86, 58, 8, on ? GLASS : 'rgba(12,16,22,.4)', on ? NADE.col : 'rgba(255,255,255,.12)'); tx(g, 'SMOKE ×' + (P.smokes || 0), x + 43, -38, 14, on ? BONE : '#5a6272'); tx(g, 'G', x + 43, -16, 12, on ? NADE.col : '#5a6272'); }
       g.restore();
       g.save(); g.translate(V.x1 - 22 - 50 / pxPer(), V.y1 - 20); g.scale(u, u); rr(g, -270, -58, 270, 58, 8, GLASS);
@@ -13414,9 +13513,9 @@ const GAME = {
     const ring = (frac, label, col) => { const y = 470; g.strokeStyle = 'rgba(12,16,22,.7)'; g.lineWidth = 12 * u; g.beginPath(); g.arc(640, y, 34 * u, 0, TAU); g.stroke(); g.strokeStyle = col; g.lineWidth = 7 * u; g.beginPath(); g.arc(640, y, 34 * u, -Math.PI / 2, -Math.PI / 2 + TAU * frac); g.stroke(); tx(g, label, 640, y + 60 * u, 15 * u, col); };
     if (P.reloadT > 0) tx(g, 'RELOADING', 640, 420, 15 * u, GOLD);
     if (M.phase === 'live' && P.alive && !range && !demo) {
-      const near = M.planted && Math.hypot(P.x - M.planted.x, P.z - M.planted.z) < 1.7, key = touch ? 'Hold the button' : 'Hold F';
+      const near = M.planted && Math.hypot(P.x - M.planted.x, P.z - M.planted.z) < 1.7, key = touch ? 'Hold the button' : 'Hold ' + keyLabel('use');
       if (P.orbT > 0) ring(P.orbT / ORB.take, 'ULT ORB', OPS[P.op].col);
-      else if (M.orbs && M.orbs.some(o => !o.taken && Math.hypot(o.x - P.x, o.z - P.z) < ORB.r)) hint(g, (touch ? 'Hold' : 'Hold F') + ': ult point', V.y0 + 140 * u, 16 * u, OPS[P.op].col);
+      else if (M.orbs && M.orbs.some(o => !o.taken && Math.hypot(o.x - P.x, o.z - P.z) < ORB.r)) hint(g, (touch ? 'Hold' : 'Hold ' + keyLabel('use')) + ': ult point', V.y0 + 140 * u, 16 * u, OPS[P.op].col);
       if (P.plant > 0) ring(P.plant / PLANT_T, 'PLANTING', FOE); else if (P.defuse > 0) ring(P.defuse / DEFUSE_T, P.defuse >= DEFUSE_T / 2 ? 'DEFUSING  ·  HALF SAVED' : 'DEFUSING', YOU);
       else if (side === 'att' && !M.planted && M.charge && !carries(P)) { const c = carrier();
         if (c) { if (M.t > roundT() - 6 || onSite(P.x, P.z)) hint(g, c.name.toUpperCase() + ' HAS THE CHARGE' + (onSite(P.x, P.z) ? '  ·  COVER' : ''), V.y0 + 104 * u, 16 * u, 'rgba(239,233,220,.75)'); }
@@ -13426,7 +13525,7 @@ const GAME = {
       else if (side === 'def' && M.t > roundT() - 6) hint(g, twoSites() ? 'Hold ' + siteWords('and') : 'Stop the plant', V.y0 + 104 * u, 16 * u, 'rgba(239,233,220,.75)');
       if (M.fs.some(q => q.team !== P.team && q.alive && q.defuse > 0)) tx(g, M.fs.length > 2 ? 'THEY ARE DEFUSING' : 'YOUR RIVAL IS DEFUSING', 640, 250, 20 * u, WARN);   // any of them, not just the nearest
       if (P.nearLoot && GUNS[P.nearLoot.k]) hint(g, `${touch ? 'PICK UP' : keyLabel('pick')}: ${lootFree(P) ? '' : 'swap for '}${GUNS[P.nearLoot.k].n}`, V.y0 + 172 * u, 15 * u, GOLD);
-      if (GATES.length && P.plant <= 0 && P.defuse <= 0) { const gi = gateNear(P); if (gi >= 0) hint(g, (touch ? 'Tap' : 'F') + (GATES[gi].open ? ': shut door' : ': open door'), V.y0 + 140 * u, 16 * u, GOLD); }
+      if (GATES.length && P.plant <= 0 && P.defuse <= 0) { const gi = gateNear(P); if (gi >= 0) hint(g, (touch ? 'Tap' : keyLabel('use')) + (GATES[gi].open ? ': shut door' : ': open door'), V.y0 + 140 * u, 16 * u, GOLD); }
     }
     // --- Tessel: the dormant device under the crosshair, and whether it can be fired; or a device of yours to pick up or reinforce
     if (P === me() && P.alive && (M.phase === 'live' || M.phase === 'buy') && !demo && !UI.armory) {
@@ -13495,7 +13594,8 @@ const GAME = {
     if (P.alive && P.op === 'meridian' && P.rdy === 'e' && !demo) { const col = OPS.meridian.col, cw = 120 * u, ch = 92 * u, y0 = 360 + 64 * u, ally = merTarget(P, MER.mend.reach);
       const fig = (cx, cy, s, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx, cy - s * .55, s * .26, 0, TAU); g.fill(); g.beginPath(); g.moveTo(cx - s * .42, cy + s * .5); g.quadraticCurveTo(cx, cy - s * .35, cx + s * .42, cy + s * .5); g.closePath(); g.fill(); };
       const plus = (cx, cy, s) => { g.fillStyle = col; g.fillRect(cx - s * .12, cy - s * .4, s * .24, s * .8); g.fillRect(cx - s * .4, cy - s * .12, s * .8, s * .24); };
-      [[-1, isTouch() ? 'FIRE' : 'LEFT CLICK', 'A TEAMMATE', !!ally], [1, isTouch() ? 'ALT' : 'RIGHT CLICK', 'YOURSELF', true]].forEach(([sd, key, who, ok]) => { const x = 640 + sd * (cw / 2 + 8 * u) - cw / 2;
+      [[-1, isTouch() ? 'TAP HERE' : 'LEFT CLICK', 'A TEAMMATE', !!ally], [1, isTouch() ? 'TAP HERE' : 'RIGHT CLICK', 'YOURSELF', true]].forEach(([sd, key, who, ok]) => { const x = 640 + sd * (cw / 2 + 8 * u) - cw / 2;
+        if (isTouch() && ok) zone(x, y0, cw, ch, () => { if (P.rdy === 'e' && P.op === 'meridian') castReady(P, sd > 0); });   // (on a phone, tap a square to use it that way)
         rr(g, x, y0, cw, ch, 8 * u, 'rgba(10,16,20,.8)', ok ? col : 'rgba(255,255,255,.2)', 1.5); g.save(); g.globalAlpha = ok ? 1 : .4;
         if (sd < 0) { fig(x + cw * .36, y0 + ch * .4, 22 * u, BONE); fig(x + cw * .6, y0 + ch * .42, 22 * u, '#9fb3c8'); plus(x + cw * .82, y0 + ch * .22, 16 * u); } else { fig(x + cw * .45, y0 + ch * .4, 26 * u, BONE); plus(x + cw * .72, y0 + ch * .22, 16 * u); }
         tx(g, key, x + cw / 2, y0 + ch - 24 * u, 9 * u, DIM, 'center', 900); tx(g, ok ? who : 'NOBODY IN SIGHT', x + cw / 2, y0 + ch - 11 * u, 10 * u, ok ? col : DIM, 'center', 900); g.restore(); }); }
@@ -13820,7 +13920,7 @@ const GAME = {
   function openVexMap(f, k) {
     if (UI.vmap && UI.vmap.k === k) { closeVexMap(); return true; }
     if (abBlocked(f, k) || !hasAb(f, k) || pkWait(f, k)) { emit('abNo', f, k); if (f === me() && pkWait(f, k)) say('READY AGAIN IN ' + Math.ceil(pkWait(f, k)) + ' s', DIM); return false; }
-    unready(f); UI.vmap = { k, pick: null, t: performance.now(), bad: 0 }; mouse.l = mouse.tap = false; keys.fire = false;
+    unready(f); UI.vmap = { k, pick: null, picks: [], t: performance.now(), bad: 0 }; mouse.l = mouse.tap = false; keys.fire = false;
     if (locked()) ptr = { x: 640, y: 360 }; emit('vexMap', f, k); return true;
   }
   function closeVexMap() { UI.vmap = null; }
@@ -13830,21 +13930,25 @@ const GAME = {
     if (V.k === 'e' && Math.hypot(x - P.x, z - P.z) > VEIL_R) { V.bad = performance.now(); click(false); return; }
     const [ci, cj] = nearestNav(x, z); if (Math.floor(x / CS) !== ci || Math.floor(z / CS) !== cj) { x = (ci + .5) * CS; z = (cj + .5) * CS; }
     if (V.k === 'x') { x = (ci + .5) * CS; z = (cj + .5) * CS; }   // (Nightwalk lands in the middle of a walkable cell)
-    V.pick = { x, z, t: performance.now() }; click(true);
+    const p = { x, z, t: performance.now() };
+    if (V.k === 'x') V.picks = [p];
+    else { const max = Math.max(1, P.ab.e | 0); if (V.picks.length >= max) V.picks.shift(); V.picks.push(p); }   // (as many smokes as you have; one more click replaces the oldest)
+    V.pick = V.picks[V.picks.length - 1]; click(true);
   }
   function vexMapPlace() {
     const V = UI.vmap, P = me(); if (!V || !V.pick) return false;
-    const k = V.k; P.vpick = { x: V.pick.x, z: V.pick.z }; closeVexMap(); const ok = ability(P, k, false); P.vpick = null; return ok;
+    const k = V.k, picks = V.picks.length ? V.picks.slice() : [V.pick]; closeVexMap(); let ok = false;
+    picks.forEach((q, i) => { P.vpick = { x: q.x, z: q.z, n: picks.length > 1 ? i + 1 : 0 }; if (ability(P, k, false)) ok = true; P.vpick = null; }); return ok;
   }
   function drawVexMap(g) {
     const V0 = UI.vmap, P = me(); if (!V0) return;
     if (!P.alive || !M || M.over || (abBlocked(P, V0.k) && !V0.pick) || !hasAb(P, V0.k)) { closeVexMap(); return; }
     const V = K.view, W = V.x1 - V.x0, H = V.y1 - V.y0, u = uiScale(), now = performance.now(), op = OPS.vex, col = op.col, k0 = sm(cl((now - V0.t) / 180, 0, 1));
-    g.save(); g.globalAlpha = k0; g.fillStyle = 'rgba(8,6,16,.8)'; g.fillRect(V.x0, V.y0, W, H); zone(V.x0, V.y0, W, H, () => {});
+    g.save(); g.globalAlpha = k0; g.fillStyle = 'rgba(8,6,16,.55)'; g.fillRect(V.x0, V.y0, W, H); zone(V.x0, V.y0, W, H, () => {});
     // the map, as big as fits between the title and the buttons
-    const top = V.y0 + 70 * u, bot = V.y1 - tapH(54) - 30 * u, mh0 = Math.max(80, bot - top), mw0 = Math.min(W - 60, mh0 * MW / MH), mh = mw0 * MH / MW, mw = mw0, k = mw / MW;
+    const top = V.y0 + 70 * u, bot = V.y1 - tapH(54) - 30 * u, mh0 = Math.max(80, bot - top), mw0 = Math.min((W - 60) * .7, mh0 * .72 * MW / MH), mh = mw0 * MH / MW, mw = mw0, k = mw / MW;   // (kept smaller than the screen, the fight still showing round it)
     const mx = 640 - mw / 2, my = top + (mh0 - mh) / 2 + (1 - k0) * 14 * u, at = (x, z) => [mx + x * k, my + z * k];
-    tx(g, V0.k === 'e' ? 'VEIL  ·  PICK WHERE THE SMOKE GOES' : 'NIGHTWALK  ·  PICK WHERE TO GO', 640, V.y0 + 30 * u, 22 * u, BONE, 'center', 900);
+    tx(g, V0.k === 'e' ? ((P.ab.e | 0) > 1 ? 'VEIL  ·  PICK WHERE THE SMOKES GO (UP TO ' + (P.ab.e | 0) + ')' : 'VEIL  ·  PICK WHERE THE SMOKE GOES') : 'NIGHTWALK  ·  PICK WHERE TO GO', 640, V.y0 + 30 * u, 22 * u, BONE, 'center', 900);
     tx(g, V0.k === 'e' ? `${P.ab.e | 0} LEFT  ·  WITHIN ${VEIL_R} M` : 'YOU ARRIVE AS A SHADE FOR 4 S: SHOT, YOU ARE SENT BACK', 640, V.y0 + 54 * u, 12 * u, col, 'center', 800);
     g.fillStyle = '#0d0b16'; g.fillRect(mx, my, mw, mh); g.drawImage(miniMap(), mx, my, mw, mh); g.strokeStyle = 'rgba(239,233,220,.35)'; g.lineWidth = 1.5; g.strokeRect(mx, my, mw, mh);
     // Veil: outside the range is shaded, the edge of it drawn
@@ -13863,11 +13967,11 @@ const GAME = {
       g.globalAlpha = k0; };
     const hot = zone(mx, my, mw, mh, (x, y) => vexPick((x - mx) / k, (y - my) / k));
     if (hot && !isTouch()) { const wx = (ptr.x - mx) / k, wz = (ptr.y - my) / k, far = V0.k === 'e' && Math.hypot(wx - P.x, wz - P.z) > VEIL_R; if (!far) mark(wx, wz, .5, false); else { g.strokeStyle = WARN; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(ptr.x - 6 * u, ptr.y - 6 * u); g.lineTo(ptr.x + 6 * u, ptr.y + 6 * u); g.moveTo(ptr.x + 6 * u, ptr.y - 6 * u); g.lineTo(ptr.x - 6 * u, ptr.y + 6 * u); g.stroke(); } }
-    if (V0.pick) mark(V0.pick.x, V0.pick.z, 1, true);
+    (V0.picks.length ? V0.picks : V0.pick ? [V0.pick] : []).forEach((q, i, A) => { mark(q.x, q.z, 1, true); if (A.length > 1) { const [qx, qz] = at(q.x, q.z); tx(g, String(i + 1), qx, qz, 13 * u, '#ffffff', 'center', 900); } });
     if (now - V0.bad < 900) tx(g, 'OUT OF RANGE', 640, my + mh + 12 * u, 13 * u, WARN, 'center', 900);
     // the buttons
-    const bw = Math.min(260 * u, (W - 80) / 2), bh = tapH(54), by = V.y1 - bh - 16 * u, key = V0.k.toUpperCase();
-    btn(g, 640 - bw - 8 * u, by, bw, bh, V0.k === 'e' ? 'PLACE SMOKE' : 'GO HERE', vexMapPlace, { on: !!V0.pick, fill: col, px: 18 * u, off: !V0.pick, sub: isTouch() ? '' : 'or ' + key + ' again' });
+    const bw = Math.min(260 * u, (W - 80) / 2), bh = tapH(54), by = V.y1 - bh - 16 * u, key = keyLabel('ab' + V0.k);
+    btn(g, 640 - bw - 8 * u, by, bw, bh, V0.k === 'e' ? (V0.picks.length > 1 ? 'PLACE ' + V0.picks.length + ' SMOKES' : 'PLACE SMOKE') : 'GO HERE', vexMapPlace, { on: !!V0.pick, fill: col, px: 18 * u, off: !V0.pick, sub: isTouch() ? '' : 'or ' + key + ' again' });
     btn(g, 640 + 8 * u, by, bw, bh, 'CANCEL', closeVexMap, { px: 18 * u, sub: isTouch() ? '' : 'or Esc' });
     g.restore();
   }
@@ -14120,7 +14224,7 @@ const GAME = {
   function leaveMatch() { const net = M && M.online && !M.fromQueue && MP.online(); UI.pause = false; UI.opts = false; if (net) MP.leave(); toMenu(); }
   // leave the match, come out of full screen and go back to the Duelpoint title
   function closeGame() {
-    leaveMatch();
+    leaveMatch(); kbLock(false);
     try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {}
     try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
     try { const b = document.getElementById('bMenu'); if (b) b.click(); } catch (e) {}
@@ -14132,7 +14236,7 @@ const GAME = {
     tx(g, 'PAUSED', 640, y0 - 52 * u, 40 * u, BONE, 'center', 900);
     if (M && M.online) tx(g, 'THE MATCH KEEPS GOING', 640, y0 - 22 * u, 12 * u, GOLD, 'center', 800);
     const rows = [['RESUME', () => openPause(false), { on: true, fill: YOU }], ['SETTINGS', () => { UI.opts = 'main'; }, {}],
-      ['LEAVE MATCH', leaveMatch, { col: FOE, edge: FOE }], ['CLOSE GAME', closeGame, { sub: 'leaves full screen too' }]];
+      ['LEAVE MATCH', leaveMatch, { col: FOE, edge: FOE }], ['CLOSE GAME', closeGame, {}]];
     rows.forEach(([l, fn, o], i) => btn(g, x, y0 + i * (h + gap), w, h, l, fn, Object.assign({ px: 19 * u }, o)));
     g.restore();
   }
@@ -14309,7 +14413,7 @@ const GAME = {
           for (const [lab, key] of [['HEAD', 'head'], ['BODY', 'body'], ['LEGS', 'legs']]) { tx(g, lab, px3, y, fp * .8, DIM, 'left', 800); S.bands.forEach((b2, i) => { const v = b2[key] * S.pel; tx(g, String(b2[key]), c0 + cw4 * (i + .5), y, fp * .95, v >= 150 ? GOLD : v >= 100 ? BONE : '#b6bdc9', 'center', 800); }); y += fp * 1.32; } }
         if (yEnd - y >= fp * 1.6) { y += fp * .35; row('MAGAZINE · RELOAD', `${G.mag} · ${G.rel} s`); }
       } else {
-        y = para(g, F.armor ? `Blocks the next ${F.armor.sh} damage.` : F.ab ? `${F.ab[F.s2].d} Up to ${F.ab[F.s2].max}; they carry over. E (${F.ab.e.n}) is free every round${F.ab.e.rech ? ' and comes back after ' + F.ab.e.rech + ' s' : F.ab.e.kills ? ' and comes back after ' + F.ab.e.kills + ' kills' : ''}; X (${F.ab.x.n}) is your ultimate.` : F.desc, px3, y, cw - 19 * u, fp, '#cfd6e2', 1.25) + fp * .3;
+        y = para(g, F.armor ? `Blocks the next ${F.armor.sh} damage.` : F.ab ? `${keyText(F.ab[F.s2].d)} Up to ${F.ab[F.s2].max}; they carry over. ${keyLabel('abe')} (${F.ab.e.n}) is free every round${F.ab.e.rech ? ' and comes back after ' + F.ab.e.rech + ' s' : F.ab.e.kills ? ' and comes back after ' + F.ab.e.kills + ' kills' : ''}; ${keyLabel('abx')} (${F.ab.x.n}) is your ultimate.` : F.desc, px3, y, cw - 19 * u, fp, '#cfd6e2', 1.25) + fp * .3;
         if (F === NADE) { row('CARRY', `UP TO ${NADE.per}`); row('CLOUD', `${NADE.T} S`); }
         if (F.ab) { row('CHARGES', `${P.ab[F.s2] | 0} OF ${F.ab[F.s2].max}`); row('ULTIMATE', `${Math.min(P.ult | 0, ultCost(P))} / ${ultCost(P)} POINTS`); }
         row('PRICE', F.cost ? `◈ ${F.cost}` : 'FREE');
@@ -14687,8 +14791,8 @@ const GAME = {
     { const pop = smooth(cl((now - (S.pickT || S.t0)) / 260, 0, 1)), cx = x0 + 20 * u, cy = V.y0 + 150 * u; g.save(); g.globalAlpha = .4 + .6 * pop;
       tx(g, O.role.toUpperCase(), cx, cy - 40 * u, 13 * u, O.col, 'left', 900); tx(g, O.n, cx - 4 * u, cy + 8 * u, (O.n.length > 10 ? 50 : 74) * u, BONE, 'left', 900);
       let y = para(g, O.bio || '', cx, cy + 56 * u, 320 * u, 14 * u, '#c9cfd8') + 18 * u;
-      for (const [key, a] of [['C', O.c], ['Q', O.q], ['E', O.e], ['X', O.x]]) { rr(g, cx, y - 17 * u, 34 * u, 34 * u, 6, 'rgba(12,16,22,.85)', O.col, 2); abIcon(g, ABICON[S.op + key.toLowerCase()] || 'orb', cx + 17 * u, y, 10 * u, BONE, O.col); rr(g, cx + 22 * u, y + 8 * u, 14 * u, 13 * u, 3, O.col); tx(g, key, cx + 29 * u, y + 14.5 * u, 9.5 * u, INK, 'center', 900);
-        tx(g, a.n.toUpperCase(), cx + 46 * u, y - 4 * u, 15 * u, BONE, 'left', 900); y = para(g, a.d, cx + 46 * u, y + 14 * u, 290 * u, 12 * u, '#b9c0cc') + 12 * u; }
+      for (const [key, a] of [['C', O.c], ['Q', O.q], ['E', O.e], ['X', O.x]]) { rr(g, cx, y - 17 * u, 34 * u, 34 * u, 6, 'rgba(12,16,22,.85)', O.col, 2); abIcon(g, ABICON[S.op + key.toLowerCase()] || 'orb', cx + 17 * u, y, 10 * u, BONE, O.col); rr(g, cx + 22 * u, y + 8 * u, 14 * u, 13 * u, 3, O.col); tx(g, keyLabel('ab' + key.toLowerCase()), cx + 29 * u, y + 14.5 * u, 9.5 * u, INK, 'center', 900);
+        tx(g, a.n.toUpperCase(), cx + 46 * u, y - 4 * u, 15 * u, BONE, 'left', 900); y = para(g, keyText(a.d), cx + 46 * u, y + 14 * u, 290 * u, 12 * u, '#b9c0cc') + 12 * u; }
       g.restore(); }
     // the roster along the bottom
     // (in a match's agent select your team runs along the very bottom, and the roster sits above it)
@@ -15632,6 +15736,7 @@ const GAME = {
   };
   // for the browser tests
   GAME.test = {
+    vexPick: (x, z) => vexPick(x, z), vexMapPlace: () => vexMapPlace(), vmap: () => UI.vmap, blinkSpot: (f, d, S) => blinkSpot(f, d, S), viewDir: (y, p) => viewDir(y, p), hMove: (x, z) => hMove(x, z), groundAt: (x, z, y) => groundAt(x, z, y), blocked: (x, z, y) => blocked(x, z, y),
     tapLabel: l => { for (let i = zones.length - 1; i >= 0; i--) if (zones[i].label === l) { zones[i].fn(); return true; } return false; },
     famAnnounce, famGot, FAM,
     get M() { return M; }, get X() { return X; }, get screen() { return screen; }, PS, STATS, seasonNow, myPass, passTier, passRewards, buyPremium, myChallenges, levelOf, myCard, overNext, matchAwards, payProgress, heroArt, heroRender, get baked() { return baked; }, OPS, fighter, miniMap, resetMini, loadMap, get MAPN() { return MAPS.length; }, get banner() { return banner; }, EMB, readyAb, castReady, abData, killBanner: (n, pin, wk) => { banner = { t0: performance.now(), n, head: true, name: 'Kestrel', em: wk && typeof wk === 'object' ? wk : killEmblem(wk || 'pip'), pin }; }, get ptr() { return ptr; }, mech: () => ({ TPS, PADS, GATES, BRKS, VENTS, navCells, GRASS, ICE, LOWG, BELT, GW, GH, NC, hAt, los, setGate, setWall }), hurt: (v, n, by, h) => applyDamage(v, n, by, h, 'vesper'), get MAP() { return MAP; }, SITES, MAPS, mapPool, loadingNow, skipLoad, CFG, UI, GUNS, TS, zones, ready: () => ready,

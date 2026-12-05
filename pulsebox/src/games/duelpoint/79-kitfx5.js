@@ -36,7 +36,7 @@
     on('merReboot', v => { K5.rise.push({ x: v.x, y: v.y, z: v.z, t: 0 }); });
     // gem ice: the Gem Wall's chunks (pale cyan crystal, lit from inside, a jagged crown of shards on top) and the Slow Orb's
     // frozen patch (a frosted disc and crystals jutting from it). One material for both
-    const gemM = new THREE.MeshStandardMaterial({ color: '#a8f2ff', emissive: '#3aa8c8', emissiveIntensity: .55, roughness: .15, metalness: .1, transparent: true, opacity: .9, flatShading: true });
+    const gemM = new THREE.MeshStandardMaterial({ color: '#a8f2ff', emissive: '#3aa8c8', emissiveIntensity: .55, roughness: .15, metalness: .1, flatShading: true });   // (solid: nobody sees through a gem wall)
     const shardG = new THREE.ConeGeometry(.18, .7, 5); shardG.translate(0, .35, 0);
     K5.gems = []; for (let i = 0; i < 8; i++) { const g = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), gemM), shards = []; body.position.y = .5; g.add(body);
       for (let k = 0; k < 4; k++) { const sh = new THREE.Mesh(shardG, gemM); g.add(sh); shards.push(sh); } g.userData = { body, shards }; K5.gems.push(add(g)); }
@@ -70,7 +70,7 @@
       if (u.glow.userData.c !== gc) { u.glow.material.color.set(LC(gc)); u.glow.userData.c = gc; } u.glow.material.opacity = (low ? .35 + .4 * beat : hp > .6 ? .12 : .2) * a;
       if (u.bg.userData.low !== low) { u.bg.material.color.set(LC(low ? '#ff2a1a' : '#0a0d12')); u.bg.userData.low = low; } u.bg.material.opacity = (low ? .55 + .4 * beat : .45) * a;   // the whole ring lights red
       const B = K5.lows[nv - 1]; B.visible = low; if (low) { B.position.set(ipos(v, 'x'), ipos(v, 'y') + 2.2 + .05 * beat, ipos(v, 'z')); B.scale.setScalar(.42 + .1 * beat); B.material.opacity = Math.max(.5, near); }
-      if (low && !v.lowSaid) { v.lowSaid = true; say(v.name.toUpperCase() + ' IS LOW: ' + Math.ceil(v.hp), '#ff6a5a'); } else if (hp > .45) v.lowSaid = false; }
+      }   // (no words on screen when a teammate is low: the badge over their head says it)
     for (; nv < K5.vit.length; nv++) { K5.vit[nv].visible = false; K5.lows[nv].visible = false; }
     // packs
     const Ps = K2.packs || [];

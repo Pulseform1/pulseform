@@ -143,24 +143,55 @@
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
   /* Talon's bows, held up in front when a dart or the ultimate is readied: two curved limbs, a grip, the string pulled back
      with the draw and the arrow riding on it (the ultimate's bow is bigger, red-lit, and shakes with the strain when full) */
-  function makeBow(big) {
-    const g = new THREE.Group(), s = big ? 1.35 : 1, wood = new THREE.MeshStandardMaterial({ color: big ? '#2a1f1a' : '#3b2a1e', roughness: .6, metalness: .2 }), trim = new THREE.MeshBasicMaterial({ color: big ? '#ff3a2a' : OPS.talon.col, toneMapped: false });
-    for (const sg of [1, -1]) { const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, .02 * sg, 0), new THREE.Vector3(0, .14 * sg * s, -.07 * s), new THREE.Vector3(0, .26 * sg * s, .02 * s)); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, .011 * s, 6), wood)); const tip = new THREE.Mesh(new THREE.SphereGeometry(.014 * s, 8, 6), trim); tip.position.set(0, .26 * sg * s, .02 * s); g.add(tip); }
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(.028 * s, .07 * s, .03 * s), trim); g.add(grip);
-    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const string = new THREE.Line(sg2, new THREE.LineBasicMaterial({ color: '#f2eadf' })); string.frustumCulled = false; g.add(string);
-    const arrow = new THREE.Group(), shaft = new THREE.Mesh(new THREE.CylinderGeometry(.004 * s, .004 * s, .42 * s, 6), wood); shaft.rotation.x = Math.PI / 2; const head = new THREE.Mesh(new THREE.ConeGeometry(.012 * s, .05 * s, 8), trim); head.rotation.x = -Math.PI / 2; head.position.z = -.23 * s;
-    const glowH = new THREE.Mesh(new THREE.SphereGeometry(.02 * s, 8, 6), new THREE.MeshBasicMaterial({ color: big ? '#ff3a2a' : OPS.talon.col, transparent: true, opacity: .6, toneMapped: false })); glowH.position.z = -.24 * s; arrow.add(shaft, head, glowH);
-    g.add(arrow); g.userData = { string, arrow, head, glowH, s, trim }; g.visible = false; return g;
+  // three bows, one for each shot: the Recon bow (green, a sight ring, feathered darts), the Shock bow (yellow-green, coils
+  // on the riser, a glowing bulb on the dart) and the Piercer (big, dark, red-lit, bladed tips and a broadhead)
+  const BOW_SKIN = { q: { wood: '#3b2a1e', grain: '#5a4230', trim: '#7bd65a', glow: '#9bff6a', s: 1 }, c: { wood: '#1f2a24', grain: '#34443a', trim: '#d8ff5a', glow: '#eaffb0', s: 1.05 },
+    x: { wood: '#1e1514', grain: '#3a2220', trim: '#ff3a2a', glow: '#ff6a4a', s: 1.35 } };
+  function makeBow(kind) {
+    const K0 = BOW_SKIN[kind], s = K0.s, g = new THREE.Group(), std = (c, r = .6, m = .2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const wood = std(K0.wood), grain = std(K0.grain, .7, .1), metal = std('#9aa3ad', .35, .8), wrap = std('#2a2622', .9, 0), trim = new THREE.MeshBasicMaterial({ color: K0.trim, toneMapped: false }), glowM = new THREE.MeshBasicMaterial({ color: K0.glow, transparent: true, opacity: .7, toneMapped: false });
+    const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; };
+    for (const sg of [1, -1]) {
+      // the limb: a recurve (bending back toward you, then out again at the tip), a lighter stripe down its face
+      const c = new THREE.CubicBezierCurve3(new THREE.Vector3(0, .05 * sg * s, -.005 * s), new THREE.Vector3(0, .15 * sg * s, -.085 * s), new THREE.Vector3(0, .25 * sg * s, -.02 * s), new THREE.Vector3(0, .3 * sg * s, .035 * s));
+      add(new THREE.TubeGeometry(c, 20, .0125 * s, 8), wood);
+      const c2 = new THREE.CubicBezierCurve3(new THREE.Vector3(0, .055 * sg * s, -.016 * s), new THREE.Vector3(0, .15 * sg * s, -.097 * s), new THREE.Vector3(0, .245 * sg * s, -.033 * s), new THREE.Vector3(0, .29 * sg * s, .022 * s));
+      add(new THREE.TubeGeometry(c2, 20, .0045 * s, 5), kind === 'q' ? grain : trim);
+      // the tip
+      if (kind === 'x') { const b = add(new THREE.ConeGeometry(.013 * s, .07 * s, 4), metal, 0, .325 * sg * s, .045 * s, 0, 0, sg > 0 ? -.35 : Math.PI + .35); b.scale.set(1, 1, .35); add(new THREE.SphereGeometry(.009 * s, 8, 6), glowM, 0, .3 * sg * s, .035 * s); }
+      else if (kind === 'c') { add(new THREE.SphereGeometry(.012 * s, 10, 8), glowM, 0, .302 * sg * s, .036 * s); add(new THREE.TorusGeometry(.016 * s, .003 * s, 6, 14), trim, 0, .28 * sg * s, .02 * s, Math.PI / 2); }
+      else add(new THREE.CylinderGeometry(.007 * s, .01 * s, .03 * s, 8), metal, 0, .3 * sg * s, .035 * s, 0, 0, sg > 0 ? -.4 : .4);
+      // limb bolts where it meets the riser
+      add(new THREE.CylinderGeometry(.006 * s, .006 * s, .03 * s, 8), metal, 0, .06 * sg * s, -.008 * s, 0, 0, Math.PI / 2);
+    }
+    // the riser: grip wrapped in cord, an arrow shelf, and each bow's own fitting
+    add(new THREE.BoxGeometry(.03 * s, .13 * s, .036 * s), wood, 0, 0, -.004 * s); add(new THREE.CylinderGeometry(.019 * s, .019 * s, .06 * s, 10), wrap, 0, -.012 * s, 0);
+    for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(.0195 * s, .0022 * s, 5, 12), trim, 0, -.036 * s + i * .016 * s, 0, Math.PI / 2);
+    add(new THREE.BoxGeometry(.012 * s, .008 * s, .03 * s), metal, -.018 * s, .025 * s, -.01 * s);
+    if (kind === 'q') { const r = add(new THREE.TorusGeometry(.017 * s, .0028 * s, 6, 18), trim, -.02 * s, .055 * s, -.03 * s, 0, Math.PI / 2); add(new THREE.SphereGeometry(.004 * s, 6, 4), glowM, -.02 * s, .055 * s, -.03 * s); add(new THREE.BoxGeometry(.004 * s, .03 * s, .004 * s), metal, -.02 * s, .04 * s, -.03 * s); }
+    if (kind === 'c') for (const y of [.04, -.06]) { add(new THREE.CylinderGeometry(.011 * s, .011 * s, .03 * s, 10), metal, .02 * s, y * s, -.004 * s); add(new THREE.TorusGeometry(.012 * s, .0025 * s, 5, 12), glowM, .02 * s, y * s, -.004 * s, Math.PI / 2); }
+    if (kind === 'x') for (const sg of [1, -1]) { const fin = add(new THREE.ConeGeometry(.02 * s, .09 * s, 3), metal, 0, .1 * sg * s, -.05 * s, sg > 0 ? -2.2 : -.9, 0, 0); fin.scale.set(.3, 1, 1); add(new THREE.BoxGeometry(.006 * s, .1 * s, .006 * s), trim, .016 * s, 0, -.022 * s); }
+    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const string = new THREE.Line(sg2, new THREE.LineBasicMaterial({ color: kind === 'x' ? '#ffb0a0' : '#f2eadf' })); string.frustumCulled = false; g.add(string);
+    // the arrow: shaft, fletching, and its head
+    const arrow = new THREE.Group(), L = .44 * s; add(new THREE.CylinderGeometry(.0042 * s, .0042 * s, L, 6), kind === 'x' ? wood : grain, 0, 0, 0, Math.PI / 2, 0, 0, arrow);
+    for (let i = 0; i < 3; i++) { const fl = add(new THREE.BoxGeometry(.0015, .016 * s, .05 * s), kind === 'q' ? std('#e8e2d2', .8, 0) : trim, 0, 0, .18 * s, 0, 0, i * TAU / 3, arrow); fl.position.set(Math.sin(i * TAU / 3) * .008 * s, Math.cos(i * TAU / 3) * .008 * s, .18 * s); }
+    let head;
+    if (kind === 'x') { head = add(new THREE.ConeGeometry(.02 * s, .07 * s, 4), metal, 0, 0, -L / 2 - .03 * s, -Math.PI / 2, 0, 0, arrow); head.scale.set(1, 1, .3); }
+    else if (kind === 'c') head = add(new THREE.SphereGeometry(.014 * s, 12, 10), trim, 0, 0, -L / 2 - .01 * s, 0, 0, 0, arrow);
+    else { head = add(new THREE.ConeGeometry(.01 * s, .045 * s, 8), metal, 0, 0, -L / 2 - .02 * s, -Math.PI / 2, 0, 0, arrow); add(new THREE.TorusGeometry(.011 * s, .0025 * s, 5, 12), trim, 0, 0, -L / 2 + .01 * s, 0, 0, 0, arrow); }
+    const glowH = add(new THREE.SphereGeometry(.022 * s, 8, 6), new THREE.MeshBasicMaterial({ color: K0.glow, transparent: true, opacity: .6, toneMapped: false }), 0, 0, -L / 2 - .025 * s, 0, 0, 0, arrow);
+    g.add(arrow); g.userData = { string, arrow, head, glowH, s, trim, L }; g.visible = false; return g;
   }
   function bowFrame(P, dt) {
     const k = P.rdy, on = P.alive && P.op === 'talon' && (k === 'q' || k === 'c' || k === 'x') && !P.veil;
-    if (!X.bows) { X.bows = { s: makeBow(false), b: makeBow(true) }; X.vroot.add(X.bows.s, X.bows.b); }
-    X.bowK = lp(X.bowK || 0, on ? 1 : 0, Math.min(1, dt * 10)); const big = (on ? k : X.bowLast) === 'x'; if (on) X.bowLast = k;
-    const B = big ? X.bows.b : X.bows.s, O = big ? X.bows.s : X.bows.b; O.visible = false; B.visible = X.bowK > .02; if (X.bowK >= .5) X.view.visible = false;
+    if (!X.bows) { X.bows = { q: makeBow('q'), c: makeBow('c'), x: makeBow('x') }; X.vroot.add(X.bows.q, X.bows.c, X.bows.x); }
+    X.bowK = lp(X.bowK || 0, on ? 1 : 0, Math.min(1, dt * 10)); if (on) X.bowLast = k; const kind = on ? k : X.bowLast || 'q', big = kind === 'x';
+    for (const b in X.bows) X.bows[b].visible = false; const B = X.bows[kind]; B.visible = X.bowK > .02; if (X.bowK >= .5) X.view.visible = false;
     if (!B.visible) return; const u = B.userData, s = u.s, e = sm(X.bowK), q = P.draw ? Math.min(1, P.draw.t / DRAW_T[P.draw.k]) : 0, full = big && q >= 1, sh = full ? .004 : q * .0012;
-    B.scale.setScalar(big ? .5 : .4); B.position.set(-.1 + (Math.random() - .5) * sh, lp(-.4, -.07, e) + (Math.random() - .5) * sh, -.4 - (big ? .04 : 0)); B.rotation.set(0, .08, lp(.6, .22, e) + Math.sin(X.t * 1.4) * .01);
-    const pull = .02 * s + q * .2 * s, a = u.string.geometry.attributes.position; a.setXYZ(0, 0, .26 * s, .02 * s); a.setXYZ(1, 0, 0, pull); a.setXYZ(2, 0, -.26 * s, .02 * s); a.needsUpdate = true;
-    u.arrow.position.set(0, 0, pull - .21 * s + .02); u.arrow.visible = !(P.castT > 0 && P.castK === 'bow'); const col = k === 'c' ? '#d8ffb0' : big ? '#ff3a2a' : OPS.talon.col; u.trim.color.set(col); u.glowH.material.color.set(col); u.glowH.material.opacity = .3 + .7 * q * (full ? .7 + .3 * Math.sin(X.t * 30) : 1); u.glowH.scale.setScalar(1 + q * 1.5);
+    // held bigger and in close: the riser just left of centre, low, the top limb leaning out
+    B.scale.setScalar(big ? .62 : .56); B.position.set(-.085 + (Math.random() - .5) * sh, lp(-.42, -.085, e) + (Math.random() - .5) * sh, -.3 - (big ? .02 : 0)); B.rotation.set(0, .1, lp(.6, .24, e) + Math.sin(X.t * 1.4) * .01);
+    const pull = .035 * s + q * .2 * s, a = u.string.geometry.attributes.position; a.setXYZ(0, 0, .3 * s, .035 * s); a.setXYZ(1, 0, 0, pull); a.setXYZ(2, 0, -.3 * s, .035 * s); a.needsUpdate = true;
+    u.arrow.position.set(0, 0, pull - u.L / 2 + .01); u.arrow.visible = !(P.castT > 0 && P.castK === 'bow'); u.glowH.material.opacity = .25 + .7 * q * (full ? .7 + .3 * Math.sin(X.t * 30) : 1); u.glowH.scale.setScalar(.6 + q * .8 + (full ? .25 * Math.sin(X.t * 30) : 0));
   }
   const AB_KIND = { bastionc: 'throw', vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
     novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'push', talone: 'place', talonx: 'push', talonc: 'push',
@@ -395,6 +426,8 @@
         const x = ipos(f, 'x'), y = ipos(f, 'y'), z = ipos(f, 'z'), s = Math.sin(f.yaw), co = Math.cos(f.yaw), pts = [[x, y + 1.6, z], [x, y + 1.1, z], [x + co * .38, y + 1, z - s * .38], [x - co * .38, y + 1, z + s * .38], [x, y + .25, z], [x - s * .75, y + 1.25, z - co * .75]];
         let seen = false; for (const q of pts) { const d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d < 2.5 || los(c.x, c.y, c.z, q[0], q[1], q[2], false) >= d - .35) { seen = true; break; } }
         A.visible = seen; } }
+    // in Gloom you see only 5 m: a rival further off is not drawn at all, so its red outline cannot shine through the dark
+    { const Vw = viewer ? viewer() : P; if (Vw && Vw.murk > 0) for (const f of M.fs) { if (f.team === Vw.team) continue; const A = X.agents.get(f); if (A && A.visible && Math.hypot(ipos(f, 'x') - ipos(Vw, 'x'), ipos(f, 'z') - ipos(Vw, 'z')) > 5.5) A.visible = false; } }
     // smokes, Rampart walls, the charge, a flare in flight
     while (X.smokes.length < M.smokes.length) addSmoke();
     // (Firewall's clouds stop the eye but are drawn as its flames: 79-kitfx2)
@@ -422,7 +455,7 @@
 
     if (X.camHook) X.camHook(cam);   // the map checks: a camera of their own (an overhead view)
     X.renderer.render(X.scene, cam);
-    if (X.view.visible || (X.bows && (X.bows.s.visible || X.bows.b.visible))) {   // your gun (or a bow), over the world, with its own depth
+    if (X.view.visible || (X.bows && (X.bows.q.visible || X.bows.c.visible || X.bows.x.visible))) {   // your gun (or a bow), over the world, with its own depth
       X.vroot.position.copy(cam.position); X.vroot.quaternion.copy(cam.quaternion); updateCasings(dt); updateDrops(dt); insLight();
       aimArms(X.viewGun); const ac = X.renderer.autoClear; X.renderer.autoClear = false; X.renderer.clearDepth(); X.renderer.render(X.vscene, cam); X.renderer.autoClear = ac;
     }

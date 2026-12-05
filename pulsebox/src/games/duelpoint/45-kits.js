@@ -18,13 +18,13 @@
   // where an ability goes, worked out on the caster's device; returns the data every device applies
   function kitAim(f, key, d, S, alt) {
     const e = eyeY(f), reach = (max, back = .6) => Math.max(1, Math.min(S.hit ? max : S.dist, max) - back);
-    if (key === 'novae') { const sp = alt ? 9 : 16; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.2 : 2.8), vz: d[2] * sp + f.vz * .3 }; }   // Shockwave: a ball thrown along the view (the other click: a short lob)
+    if (key === 'novae') { const sp = alt ? 13 : 24; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp + (alt ? 2.2 : 2.8), vz: d[2] * sp + f.vz * .3 }; }   // Shockwave: a ball thrown along the view (the other click: a short lob)
     if (key === 'wraithe') { const L = Math.hypot(d[0], d[2]) || 1; return { x: f.x, z: f.z, dx: d[0] / L, dz: d[2] / L }; }   // Mirage: it runs the way you look
     if (key === 'talonq') { const q = finite(f.drawQ) ? f.drawQ : 1, sp = lp(14, 46, q); return { x: f.x + d[0] * .5, y: e + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp, vy: d[1] * sp + lp(1.5, .5, q), vz: d[2] * sp, g: lp(16, 2.5, q), b: drawB('q', q) }; }   // drawn: faster, flatter and bouncier the longer the pull
     if (key === 'talonx') return bowPath(f, d);
     if (key === 'talone') { const dd = Math.min(reach(SNARE.reach, .4), SNARE.reach); return { x: f.x - Math.sin(f.yaw) * dd, z: f.z - Math.cos(f.yaw) * dd }; }
     if (key === 'emberq') { const sp = alt ? 8.5 : 15; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + (alt ? 2.2 : 3), vz: d[2] * sp + f.vz * .4 }; }   // the other click: a short underhand lob
-    if (key === 'embere') { const dd = Math.min(reach(10), 10); return { x: f.x + d[0] * dd, z: f.z + d[2] * dd, px: Math.cos(f.yaw), pz: -Math.sin(f.yaw) }; }
+    if (key === 'embere') return { x: f.x - Math.sin(f.yaw) * .9, z: f.z - Math.cos(f.yaw) * .9, a: f.yaw };   // Firewall: it starts just ahead and runs out along your view
     if (key === 'axiomq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw), dd = walkLine(f.x, f.z, f.x + fx * 1.4, f.z + fz * 1.4) ? 1.4 : .6; return { x: f.x + fx * dd, z: f.z + fz * dd, yaw: f.yaw }; }
     if (key === 'axiome') return wireAim(f, d, S);   // (48: across the doorway you look at, or nowhere)
     // the ultimates
@@ -59,10 +59,12 @@
   }
   /* Ember. Firewall: a sheet of flame FWALL.len long; Inferno's eruption: MAGMA. All his fire (not the flash) heals him a
      little each quarter second he stands in it */
-  const FWALL = { len: 9.4, thick: .7, T: 10, dmg: 3 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
+  // how far a point is from a Firewall's line of flame
+  function fwallDist(W, x, z) { let b = 1e9; const P = W.pts; for (let i = 0; i < P.length; i++) { const a = P[i], c = P[i + 1] || (W.grow && W.hx != null ? [W.hx, W.hz] : a), ux = c[0] - a[0], uz = c[1] - a[1], L2 = ux * ux + uz * uz, t = L2 ? cl(((x - a[0]) * ux + (z - a[1]) * uz) / L2, 0, 1) : 0; b = Math.min(b, Math.hypot(x - a[0] - ux * t, z - a[1] - uz * t)); } return b; }
+  const FWALL = { len: 14, thick: .75, T: 9, dmg: 3, v: 15, turn: 2.8, seg: .6, cloud: 2.2 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
   function emberHeal(v) { if (v.op !== 'ember' || !v.alive || v.hp >= 100) return; v.hp = Math.min(100, v.hp + EMBER_HEAL); v.healFx = M.time; }
   /* Axiom's Lockdown: R is how far the bubble reaches, wind the count, T how long a rival stays hacked */
-  const HACK = { R: 20, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
+  const HACK = { R: 30, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
   function hackFighter(v) { v.hack = HACK.T; v.hackAt = M.time; v.scoped = 0; v.burst = null; if (v.rdy) unready(v); if (v.slot === 1 && !v.net) switchTo(v, v.guns[2] ? 2 : 3); emit('hacked', v); }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
@@ -74,8 +76,8 @@
     if (key === 'talonq') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite)) return false; K2.darts.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, g: finite(d.g) ? cl(d.g, 1, 20) : 4, b: cl(d.b | 0, 0, 2), stuck: -1, pulses: 0, by: f }); emit('bowShot', f, 'q'); return true; }
     if (key === 'talone') return placeSnare(f, d);   // (48)
     if (key === 'emberq') { K2.bombs.push({ x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f }); return true; }
-    if (key === 'embere') { if (![d.x, d.z, d.px, d.pz].every(finite)) return false; for (const o of [-3.1, -1.05, 1.05, 3.1]) { const x = d.x + d.px * o, z = d.z + d.pz * o, s = { x, z, y: hAt(x, z) > 2 ? 0 : hAt(x, z), r: 0, R: 2.1, t: FWALL.T, T: FWALL.T, heat: 1, fire: 1 }; M.smokes.push(s); emit('smoke', s); }   // (unseen clouds along it: what stops the eye)
-      const W = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), px: d.px, pz: d.pz, t: FWALL.T, T: FWALL.T, by: f, tick: 0 }; K2.fwalls.push(W); emit('fwall', W); return true; }   // Firewall: a solid sheet of flame you can walk and shoot through but not see through
+    if (key === 'embere') { if (![d.x, d.z, d.a].every(finite)) return false; const y = hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z);
+      const W = { x: d.x, z: d.z, y, pts: [[d.x, d.z]], h: d.a, s: 0, grow: true, cs: 0, t: FWALL.T, T: FWALL.T, by: f, tick: 0, ver: 0 }; K2.fwalls.push(W); emit('fwall', W); return true; }   // Firewall: a line of flame that runs out ahead and bends as you turn (walk and shoot through it, not see through it)
     if (key === 'axiomq') return placeSentry(f, d);   // (48)
     if (key === 'axiome') return placeWire(f, d);   // (48)
     // the ultimates
@@ -211,8 +213,17 @@
       const g0 = hAt(B.x, B.z); if ((B.vy < 0 && B.y <= g0 + .05) || B.t > 2.5) { B.done = true; const F = { x: B.x, z: B.z, y: g0, r: MAGMA.pr, t: MAGMA.pt, T: MAGMA.pt, by: B.by, tick: 0, big: true, small: true }; K2.fires.push(F); emit('fireStart', F); } }
     K2.blobs = K2.blobs.filter(B => !B.done);
     // Firewall: it burns rivals who walk through it and heals Ember standing in it
-    for (const W of K2.fwalls) { W.t -= dt; W.tick -= dt; if (W.tick > 1e-6) continue; W.tick += .25;
-      for (const v of localFs()) { const rx = v.x - W.x, rz = v.z - W.z, along = rx * W.px + rz * W.pz, side = Math.abs(rx * -W.pz + rz * W.px); if (Math.abs(along) > FWALL.len / 2 || side > FWALL.thick || Math.abs(v.y - W.y) > 2.5) continue;
+    for (const W of K2.fwalls) {
+      W.t -= dt;
+      if (W.grow) {   // the head runs on at FWALL.v, turning toward where Ember looks (at most FWALL.turn rad/s), until it is long enough or meets a wall
+        const by = W.by; if (by && by.alive) W.h += cl(angDiff(by.yaw, W.h), -FWALL.turn * dt, FWALL.turn * dt);
+        const L0 = W.pts[W.pts.length - 1], st = Math.min(FWALL.v * dt, FWALL.len - W.s), nx = W.hx == null ? L0[0] : W.hx, nz = W.hz == null ? L0[1] : W.hz, hx = nx - Math.sin(W.h) * st, hz = nz - Math.cos(W.h) * st;
+        if (st <= 1e-4 || blocked(hx, hz, W.y + .3)) W.grow = false;
+        else { W.s += st; W.hx = hx; W.hz = hz; if (Math.hypot(hx - L0[0], hz - L0[1]) >= FWALL.seg || W.s >= FWALL.len) { W.pts.push([hx, hz]); W.ver++; }
+          if (W.s - W.cs >= FWALL.cloud || W.cs === 0) { W.cs = W.s; const sm = { x: hx, z: hz, y: hAt(hx, hz) > 2 ? 0 : hAt(hx, hz), r: 0, R: 1.6, t: W.t, T: W.t, heat: 1, fire: 1 }; M.smokes.push(sm); emit('smoke', sm); } }
+        if (!W.grow && W.hx != null) { const L1 = W.pts[W.pts.length - 1]; if (L1[0] !== W.hx || L1[1] !== W.hz) { W.pts.push([W.hx, W.hz]); W.ver++; } } }
+      W.tick -= dt; if (W.tick > 1e-6) continue; W.tick += .25;
+      for (const v of localFs()) { if (Math.abs(v.y - W.y) > 2.5 || fwallDist(W, v.x, v.z) > FWALL.thick) continue;
         if (v === W.by) emberHeal(v); else if (enemyOf(W.by, v)) { applyDamage(v, FWALL.dmg, W.by, false, 'firewall'); if (v === me()) say('BURNING', WARN); } } }
     K2.fwalls = K2.fwalls.filter(W => W.t > 0);
     for (const F of K2.fires) {

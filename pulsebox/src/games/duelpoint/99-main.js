@@ -120,6 +120,7 @@
   };
   // for the browser tests
   GAME.test = {
+    vexPick: (x, z) => vexPick(x, z), vexMapPlace: () => vexMapPlace(), vmap: () => UI.vmap, blinkSpot: (f, d, S) => blinkSpot(f, d, S), viewDir: (y, p) => viewDir(y, p), hMove: (x, z) => hMove(x, z), groundAt: (x, z, y) => groundAt(x, z, y), blocked: (x, z, y) => blocked(x, z, y),
     tapLabel: l => { for (let i = zones.length - 1; i >= 0; i--) if (zones[i].label === l) { zones[i].fn(); return true; } return false; },
     famAnnounce, famGot, FAM,
     get M() { return M; }, get X() { return X; }, get screen() { return screen; }, PS, STATS, seasonNow, myPass, passTier, passRewards, buyPremium, myChallenges, levelOf, myCard, overNext, matchAwards, payProgress, heroArt, heroRender, get baked() { return baked; }, OPS, fighter, miniMap, resetMini, loadMap, get MAPN() { return MAPS.length; }, get banner() { return banner; }, EMB, readyAb, castReady, abData, killBanner: (n, pin, wk) => { banner = { t0: performance.now(), n, head: true, name: 'Kestrel', em: wk && typeof wk === 'object' ? wk : killEmblem(wk || 'pip'), pin }; }, get ptr() { return ptr; }, mech: () => ({ TPS, PADS, GATES, BRKS, VENTS, navCells, GRASS, ICE, LOWG, BELT, GW, GH, NC, hAt, los, setGate, setWall }), hurt: (v, n, by, h) => applyDamage(v, n, by, h, 'vesper'), get MAP() { return MAP; }, SITES, MAPS, mapPool, loadingNow, skipLoad, CFG, UI, GUNS, TS, zones, ready: () => ready,

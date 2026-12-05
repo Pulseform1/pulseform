@@ -40,7 +40,7 @@
   function meridianApply(f, key, d) {
     const K2 = M.kit, who = d && typeof d.t === 'string' ? M.byKey[d.t] : null;
     if (key === 'meridianc') {
-      if (![d.x, d.z].every(merFinite)) return false; const ax = d.ax ? 1 : 0, y = hAt(d.x, d.z), cw = GEM.len / GEM.n, base = typeof d.id === 'string' ? d.id.slice(0, 40) : f.key + ':gw:' + Math.round(M.time * 100);
+      if (![d.x, d.z].every(merFinite)) return false; M.walls = M.walls.filter(w => !(w.gem && w.by === f)); const ax = d.ax ? 1 : 0, y = hAt(d.x, d.z), cw = GEM.len / GEM.n, base = typeof d.id === 'string' ? d.id.slice(0, 40) : f.key + ':gw:' + Math.round(M.time * 100);
       for (let i = 0; i < GEM.n; i++) { const o = (i - (GEM.n - 1) / 2) * cw, cx = d.x + (ax ? 0 : o), cz = d.z + (ax ? o : 0), hx = ax ? GEM.thick / 2 : cw / 2, hz = ax ? cw / 2 : GEM.thick / 2;
         const w = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y: Math.min(y, hAt(cx, cz)), h: GEM.h, t: GEM.T, grow: 0, gem: true, hp: GEM.hp, max: GEM.hp, by: f, id: base + ':' + i, k: i }; M.walls.push(w); }
       GEMW = M.walls.filter(w => w.gem); emit('gemWall', d, f); return true; }

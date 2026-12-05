@@ -107,15 +107,15 @@
      is shown for EYE_SHOW s; then twice more, EYE_GAP s apart, and after the third it fades away. One hit puts it out. */
   const EYE_GAP = 3, EYE_SHOW = 1, EYE_PINGS = 3, EYE_FADE = 1.8;
   function irisEye(f) { return M && M.kit ? M.kit.eyes.find(W => W.by === f && !W.down) : null; }
-  // what the eye can see: on a wall, everything in front of it; hovering, all the way round
+  // what the eye can see: all the way round (on a wall too), as far as it has a clear line
   function eyePing(W) { let n = 0;
-    for (const v of M.fs) { if (!v.alive || !enemyOf(W.by, v) || !duelOk(W.by, v)) continue; const dd = Math.hypot(v.x - W.x, v.z - W.z); if (dd > 30 || (W.mode === 'wall' && Math.abs(angDiff(yawTo(W.x, W.z, v.x, v.z), W.yaw)) > 1.45)) continue;
+    for (const v of M.fs) { if (!v.alive || !enemyOf(W.by, v) || !duelOk(W.by, v)) continue; const dd = Math.hypot(v.x - W.x, v.z - W.z); if (dd > 30) continue;
       if (los(W.x, W.y, W.z, v.x, eyeY(v) - .1, v.z) < Math.hypot(dd, eyeY(v) - .1 - W.y) - .4) continue; v.reveal = Math.max(v.reveal, EYE_SHOW); v.shownAt = M.time; n++; }
     W.seen = n; emit('eyeSpot', W); }
   function breakEye(W, fromNet) { const K2 = M.kit; if (!K2 || W.down) return; W.down = true; K2.eyes = K2.eyes.filter(q => q !== W); emit('eyeDown', W); if (!fromNet) net({ t: 'ed', id: W.id }); }
   /* Phase Front: a tall face FRONT.half each side of its line and a wing at each end swept back 45° toward Vanta. It rolls
      the way she aimed; x0..z1 hold the box round all of it */
-  const FRONT = { half: 3, wing: 2.4, h: 7, len: 14, v: 2.6 };
+  const FRONT = { half: 2.6, wing: 2.1, h: 7, len: 14, v: 2.6 };
   function frontSegs(F) { const cx = F.x + F.dx * F.s, cz = F.z + F.dz * F.s, px = -F.dz, pz = F.dx, h = FRONT.half, c = Math.SQRT1_2 * FRONT.wing;
     const ax = cx - px * h, az = cz - pz * h, bx = cx + px * h, bz = cz + pz * h;
     return [[ax, az, bx, bz], [bx, bz, bx + px * c - F.dx * c, bz + pz * c - F.dz * c], [ax, az, ax - px * c - F.dx * c, az - pz * c - F.dz * c]]; }
@@ -130,7 +130,7 @@
   function dropHex(h, fromNet) { const K2 = M.kit; if (!K2.hexes.includes(h)) return; K2.hexes = K2.hexes.filter(q => q !== h); emit('hexGone', h); if (!fromNet) net({ t: 'hd', id: h.id }); }
   /* Overcharge: OVER.T s of meter; the shield takes one gunshot and breaks (the meter runs on, another colour); a kill
      while the meter runs drops a medallion; Vanta's shot into it brings the shield back and fills the meter again */
-  const OVER = { T: 12, medal: 6 };
+  const OVER = { T: 12, medal: 4.5 };
   // Sunder: a warped shield of light NULLB.v m/s, NULLB.len m, NULLB.r wide each side, through anything; rivals it passes cannot use abilities for NULL_T s
   const NULLB = { v: 18, len: 30, r: 1.8 };
   function nullify(v) { v.null = Math.max(v.null || 0, NULL_T); v.nullAt = M.time; if (v.rdy) unready(v); emit('nullified', v); }
