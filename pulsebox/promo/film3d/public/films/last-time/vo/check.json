@@ -28,5 +28,115 @@
   "sim": 0.919,
   "pesq": 3.93,
   "heard": "snacks bad jokes and turbolaps every single afternoon"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.59,
+  "sim": 0.9,
+  "pesq": 4.19,
+  "heard": "then his family had to move far away"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 4.32,
+  "sim": 0.924,
+  "pesq": 3.81,
+  "heard": "on our last afternoon we didnt talk about it we just kept playing"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 4.91,
+  "sim": 0.873,
+  "pesq": 3.82,
+  "heard": "he looked at the clock one more game"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.12,
+  "sim": 0.871,
+  "pesq": 3.64,
+  "heard": "yeah i said one more"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.72,
+  "sim": 0.88,
+  "pesq": 3.84,
+  "heard": "the next morning the truck pulled away"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 2.98,
+  "sim": 0.886,
+  "pesq": 3.62,
+  "heard": "days passed the room got so quiet"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 4.1,
+  "sim": 0.874,
+  "pesq": 3.65,
+  "heard": "then my phone lit up"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.1,
+  "sim": 0.907,
+  "pesq": 3.73,
+  "heard": "same game different houses just like always"
+ },
+ "e1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.24,
+  "sim": 0.893,
+  "pesq": 4.09,
+  "heard": "some things change real friendships dont have to"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.84,
+  "sim": 0.911,
+  "pesq": 3.61,
+  "heard": "different places same memories"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.75,
+  "sim": 0.878,
+  "pesq": 3.86,
+  "heard": "pulse box free at box dot pulse form dot org"
  }
 }
