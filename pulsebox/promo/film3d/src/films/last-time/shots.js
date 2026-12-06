@@ -183,7 +183,7 @@ export async function makeShots(renderer, tl) {
       return { post: { ...dofTo(sHead(eli, pE()), 0.001, 0.01), ...warmG(0.8) }, capY: H * 0.76 };
     },
     clock(lt, s) {   // the clock on the nightstand: 5:59, then 6:00. Eli looks at it. "One more game?"
-      golden(); A.moon.position.set(-8, 1.8, A.WZ - 0.5); const om = wordAt(s, "s5", /^one/i, 0.55); A.setClock(lt < om - 0.9 ? "5:59" : "6:00"); scrA.draw(lt, { lap: 3 }); scrE.draw(lt, { lap: 3 });
+      golden(); A.moon.position.set(-8, 1.8, A.WZ - 0.5); const om = wordAt(s, "s5", /^one/i, 0.55); A.setClock(lt < (om - 0.5) * 0.6 ? "5:59" : "6:00"); scrA.draw(lt, { lap: 3 }); scrE.draw(lt, { lap: 3 });
       if (lt < om - 0.5) { const k = ease(clamp(lt / (om - 0.5))), c = A.NS.clone().add(V(0, 0.62, 0)); camA(c.clone().add(V(lerp(0.75, 0.6, k), lerp(0.12, 0.08, k), lerp(-0.4, -0.3, k))), c, 30);
         return { post: { ...dofTo(c, 0.0012, 0.012), ...warmG(0.8) }, capY: H * 0.76 }; }
       const k = ease(clamp((lt - om + 0.5) / (s.dur - om + 0.5))); CU(eli, pE(), k, -1, 56, 50);
@@ -225,6 +225,9 @@ export async function makeShots(renderer, tl) {
       evening(lt, 0.6); A.setMood({ ceil: 0, sun: 0.3, hemi: 0.08, lamp: 0, led: 0, ledOff: true, glow: [0.4, 0], rgbOff: true, env: 0.12, houseWin: 1 }); const li = wordAt(s, "s9", /^lit/i, 0.5) - 0.3;
       const on = clamp((lt - li) / 0.15); phone.draw(on, lt - li - 0.2); DE.userData.scrMat.color.setScalar(0.03); scrA.draw(0, {});
       const pp = phone.grp.position;
+      if (lt < li) { const k = ease(clamp(lt / Math.max(0.3, li))); camA(V(lerp(2.25, 2.18, k), lerp(1.75, 1.7, k), -1.3), V(-0.7, 0.95, -1.22), lerp(40, 37, k));   // him in the dark, the chair beside him still empty
+        P(me, { pos: pM(), sit: SIT, expr: "sad", look: [0.3, -0.4], armA: [0.5, 0.8], armB: [0.5, 0.8], tint: "#8a96b8" });
+        return { post: { ...dofTo(sHead(me, pM()), 0.0008, 0.008), ...coldG(0.8) }, capY: H * 0.76 }; }
       if (lt < li + 1.6) { const k = ease(clamp(lt / (li + 1.6))); camA(pp.clone().add(V(lerp(0.02, 0.0, k), lerp(0.42, 0.28, k), lerp(0.12, 0.06, k))), pp, 40);
         return { post: { ...dofTo(pp, 0.0006, 0.006), ...coldG(0.5) }, capY: H * 0.76, exposure: 1.1 }; }
       const k = ease(clamp((lt - li - 1.6) / (s.dur - li - 1.6))); CU(me, pM(), k, 1, 54, 48, V(0, -0.1, 0));
