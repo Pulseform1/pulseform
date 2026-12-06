@@ -278,7 +278,7 @@ body.touch #hSpeed { right: auto; left: 50%; transform: translateX(-50%) scale(.
 .bm-legend { color: #fff; font-size: 14px; display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
 /* chaos banner */
-#banner { position: fixed; top: 22%; left: 0; right: 0; z-index: 25; display: flex; justify-content: center; pointer-events: none; }
+#banner { position: fixed; top: max(22%, 100px); left: 0; right: 0; z-index: 25; display: flex; justify-content: center; pointer-events: none; }
 .bn-in { display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; padding: 16px 28px 16px 18px; border-radius: 28px; box-shadow: 0 8px 0 rgba(29,35,71,.35), 0 20px 40px rgba(0,0,0,.25); border: 5px solid #fff; animation: bannerIn .6s cubic-bezier(.2, 1.6, .4, 1), bannerWob 1.2s .6s infinite ease-in-out; max-width: 92vw; }
 #banner.out .bn-in { animation: bannerOut .4s forwards ease-in; }
 @keyframes bannerIn { from { transform: scale(.2) rotate(-14deg); opacity: 0; } }
@@ -429,6 +429,33 @@ body:not(.armed) #tFire, body:not(.armed) #tGun, body:not(.armed) #tHide, body:n
 @media (max-width: 640px) { .gunsel { flex-direction: column; } .gunprev { min-height: 160px; } }
 body.touch #hWeap small { display: none; }
 @media (max-height: 500px) { body.touch #tFire { right: 290px; bottom: 100px; } body.touch #tPunch { right: 380px; bottom: 120px; } }
+
+/* the guide: what to do next, under the clock */
+#hGuide { background: rgba(29,35,71,.88); color: #fff; border-radius: 18px; padding: 5px 14px 6px 8px; font-size: 15px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; max-width: min(92vw, 560px); text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.25); border: 2px solid rgba(255,255,255,.25); }
+#hGuide.bump { animation: pop .25s; }
+#hGuide .gdots { display: flex; gap: 3px; }
+#hGuide .gdots i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: rgba(255,255,255,.18); color: rgba(255,255,255,.7); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+#hGuide .gdots i.on { background: var(--orange); color: #fff; box-shadow: 0 0 0 2px #fff; }
+#hGuide .gdots i.done { background: var(--green); color: #fff; }
+#hGuide .gtxt b { color: var(--yellow); }
+#hGuide .gtip { grid-column: 1 / 3; font-size: 13px; opacity: .92; border-top: 1px solid rgba(255,255,255,.2); padding-top: 3px; }
+.howrow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+.howrow span { background: rgba(255,138,31,.12); border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 1.25; }
+.howrow b { display: inline-flex; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); color: #fff; align-items: center; justify-content: center; margin-right: 6px; font-size: 12px; }
+@media (max-width: 700px) { #hGuide { font-size: 12px; padding: 4px 10px 4px 6px; } #hGuide .gdots i { width: 16px; height: 16px; font-size: 10px; } #hGuide .gtip { font-size: 11px; } .howrow { grid-template-columns: repeat(2, 1fr); } .howrow span { font-size: 12px; padding: 6px 8px; } }
+
+/* conscience meter and detour banners */
+.pill.kar { padding: 3px 10px 3px 6px; gap: 6px; font-size: 18px; align-self: flex-start; }
+.pill.kar i { position: relative; display: block; width: 74px; height: 8px; border-radius: 99px; background: linear-gradient(90deg, #e0464e, #d9dbe4 50%, #4cc95a); }
+.pill.kar i b { position: absolute; top: -3px; width: 6px; height: 14px; margin-left: -3px; border-radius: 3px; background: var(--ink); box-shadow: 0 0 0 2px #fff; transition: left .5s; }
+.pill.kar.saint { box-shadow: 0 0 0 3px #4cc95a, 0 3px 0 rgba(29,35,71,.2); } .pill.kar.menace { box-shadow: 0 0 0 3px #e0464e, 0 3px 0 rgba(29,35,71,.2); }
+#banner.detour { top: max(17%, 100px); }
+#banner.detour .bn-in { background: linear-gradient(135deg, #2b2d42, #7b5cff); padding: 9px 20px 9px 11px; gap: 11px; border-width: 4px; border-radius: 22px; animation: bannerIn .5s cubic-bezier(.2, 1.6, .4, 1); }
+#banner.detour .bn-icon { animation: none; font-size: 38px; width: 54px; height: 54px; }
+#banner.detour .bn-kick { font-size: 12px; letter-spacing: 2px; }
+#banner.detour .bn-name { font-size: clamp(17px, 3.2vw, 26px); }
+#banner.detour .bn-sub { max-width: min(76vw, 500px); font-size: 14px; margin-top: 2px; }
+@media (max-width: 700px) { .pill.kar i { width: 48px; } .pill.kar { font-size: 14px; } }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 </head>
@@ -439,8 +466,9 @@ body.touch #hWeap small { display: none; }
   <div id="hTopL">
     <div class="pill money"><i class="coin"></i><b id="hMoney">0</b></div>
     <div class="pill lvl"><span class="badge" id="hLvl">1</span><span class="xpbar"><i id="hXp"></i></span></div>
+    <div class="pill kar" id="hKar"></div>
   </div>
-  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div id="hWanted" hidden></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div></div>
+  <div id="hTopC"><div id="hMode"></div><div id="hTimer"></div><div id="hWanted" hidden></div><div class="pill ach" id="hMp" hidden></div><div id="hEvent" hidden><span id="hEvIcon"></span><span id="hEvName"></span><i id="hEvBar"></i></div><div id="hGuide" hidden></div></div>
   <div id="hMap"><canvas id="miniMap" width="180" height="180"></canvas><b class="north">N</b></div>
   <div id="hJobs"></div>
   <div id="hPrompt"></div>
@@ -660,7 +688,10 @@ const ACHIEVEMENTS = [
   { id: 'busted', name: 'Busted', desc: 'Get caught by the police.', icon: '🚔' },
   { id: 'armed', name: 'Armed Delivery', desc: 'Buy a gun at Ka-Blam Arms.', icon: '🔫' },
   { id: 'arsenal', name: 'The Whole Arsenal', desc: 'Own all 20 guns.', icon: '🎖' },
+  { id: 'chain', name: 'Domino Effect', desc: 'Set off a chain of 4 exploding barrels.', icon: '🛢' },
+  { id: 'hr', name: 'Human Resources', desc: 'Ram or run over your coworkers 10 times.', icon: '🚑' },
   { id: 'kaboom', name: 'KA-BLAM!', desc: 'Blow up a car or a police cruiser.', icon: '💥' },
+  { id: 'detour', name: 'Scenic Route', desc: 'Settle 10 detours, one way or another.', icon: '🚧' },
   { id: 'supercars', name: 'Supercar Collector', desc: 'Own every luxury sports car.', icon: '👑' },
   { id: 'fashion', name: 'Fashionista', desc: 'Own 12 cosmetic items.', icon: '🎩' },
   { id: 'ta', name: 'Clock Crusher', desc: 'Earn $1,500 in one Time Attack.', icon: '⏱' },
@@ -694,7 +725,10 @@ const EVENTS = [
   { id: 'bouncy', name: 'Super-Bouncy Packages', icon: '🎾', sub: 'Packages bounce like rubber balls.', dur: 22 },
   { id: 'ducks', name: 'Rubber Duck Rain', icon: '🦆', sub: 'Giant rubber ducks are falling from the sky!', dur: 24 },
   { id: 'malf', name: 'Vehicle Malfunction', icon: '🔧', sub: '', dur: 20 },
-  { id: 'boost', name: 'Speed Boost', icon: '🚀', sub: 'Everyone is extra zoomy for a while!', dur: 18 }
+  { id: 'boost', name: 'Speed Boost', icon: '🚀', sub: 'Everyone is extra zoomy for a while!', dur: 18 },
+  { id: 'meteors', name: 'Meteor Shower', icon: '☄️', sub: 'Stay out of the red rings!', dur: 22 },
+  { id: 'tornado', name: 'Twister!', icon: '🌪', sub: 'It is coming for you. Drive, or enjoy the ride.', dur: 24 },
+  { id: 'stampede', name: 'Chicken Stampede', icon: '🐔', sub: 'Giant chickens. Nobody knows why. Brace.', dur: 22 }
 ];
 const MALFUNCTIONS = [
   { id: 'reverse', sub: 'Your steering is backwards!' },
@@ -763,7 +797,7 @@ function freshSave() {
     st: { del: 0, earned: 0, rag: 0, ducks: 0, mys: 0, ev: 0, dist: 0, best: 0, time: 0, ta: 0 },
     lb: { ta: [], chaos: [], wins: 0, coop: 0 },
     set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1, police: 1, blood: 1 },
-    tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0
+    tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0, kar: 0
   };
 }
 function sanitizeSave(s) {
@@ -1738,7 +1772,7 @@ function forBlocks(fn) {
 // ---------- houses ----------
 function house(cx, cz, ry, r) {
   const w = 9 + r() * 4, d = 8 + r() * 3, floors = r() < .45 ? 2 : 1, h = floors * 3.4 + .5, rh = 2.4 + r() * 1.2;
-  const base = siteBase(cx, cz, ry, w + .4, d + .4), f = frame(cx, cz, ry, base);
+  const base = siteBase(cx, cz, ry, w + .4, d + .4), f = frame(cx, cz, ry, base), hm = houseStart();
   const col = PAL.house[Math.floor(r() * PAL.house.length)], roof = PAL.roof[Math.floor(r() * PAL.roof.length)], door = PAL.door[Math.floor(r() * PAL.door.length)];
   put('plain', BX, f.m(0, -.5, 0, w + .4, 1.4, d + .4), 0xd9d2c4);
   put('home', rb(w, h, d, .45), f.m(0, h / 2, 0), col, { tw: 2.7, th: 3.4, y0: base + .3 });
@@ -1748,7 +1782,8 @@ function house(cx, cz, ry, r) {
   put('detail', sphereGeo(6), f.m(.45, 1.35, d / 2 + .2, .09, .09, .09), 0xffd23f);
   put('plain', BX, f.m(0, .15, d / 2 + .7, 2.6, .3, 1.4), 0xe8e1d3);
   put('plain', BX, f.m(0, h - .3, d / 2 + .6, 3, .25, 1.6, -.25), roof);
-  f.box(-w / 2, w / 2, -d / 2, d / 2, -2, h + rh * .7);
+  const hb = f.box(-w / 2, w / 2, -d / 2, d / 2, -2, h + rh * .7);
+  houseEnd(hm, { cx, cz, ry, w, d, h, rh, base, col, roof, door, box: hb });
   return { f, w, d, h, base };
 }
 function homeLot(cx, cz, ry, r, frontDist) {
@@ -2195,16 +2230,16 @@ function buildTown() {
 }
 function homesRow(k, r) { for (let x = k.x0 + 11; x <= k.x1 - 11; x += 21) homeLot(x, (k.z0 + k.z1) / 2, k.z1 < -50 ? Math.PI : 0, r, 3); }
 function lamp(x, z) {
-  const y = terrainH(x, z);
+  const y = terrainH(x, z), pm = propStart(x, z);
   (W.lamps = W.lamps || []).push({ x, y, z });
   put('detail', cylGeo(8), mtx(x, y + 2.6, z, 0, .12, 5.2, .12), 0x3d405b);
   put('detail', sphereGeo(8), mtx(x, y + 5.3, z, 0, .45, .45, .45), 0xfff4c2);
-  addBox(x - .18, x + .18, z - .18, z + .18, y - 1, y + 5, 'pole');
+  propEnd(pm, 'lamp', x, y, z, addBox(x - .18, x + .18, z - .18, z + .18, y - 1, y + 5, 'pole'));
 }
 function hydrant(x, z) {
-  const y = terrainH(x, z);
+  const y = terrainH(x, z), pm = propStart(x, z);
   put('detail', capsuleGeo(.25, .4, 8), mtx(x, y + .5, z), 0xf0533a); put('detail', BX, mtx(x, y + .55, z, 0, .6, .14, .14), 0xf0533a);
-  addBox(x - .25, x + .25, z - .25, z + .25, y - 1, y + .8, 'pole');
+  propEnd(pm, 'hydrant', x, y, z, addBox(x - .25, x + .25, z - .25, z + .25, y - 1, y + .8, 'pole'));
 }
 
 // trees: instanced trunks and canopies (canopies sway in the wind)
@@ -2262,7 +2297,7 @@ function buildChunks() {
     const mesh = new T.Mesh(c.b[k].build(), mats[k]);
     mesh.castShadow = k === 'plain' || k === 'office' || k === 'home';
     mesh.receiveShadow = k !== 'sign';
-    mesh.userData = { kind: k, cx: c.cx, cz: c.cz };
+    mesh.userData = { kind: k, cx: c.cx, cz: c.cz }; c.b[k].mesh = mesh;
     mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     G.scene.add(mesh); G.chunkMeshes.push(mesh);
   }
@@ -2295,7 +2330,7 @@ function initPhysics() {
   for (const b of W.boxes) {
     if (b.kind === 'pole' || b.kind === 'tree') continue;
     if (b.kind === 'wall') { w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg), fixed); continue; }
-    w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg).setFriction(.7), fixed);
+    b.col = w.createCollider(R.ColliderDesc.cuboid((b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2).setTranslation((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2).setCollisionGroups(sg).setFriction(.7), fixed);
   }
   for (const d of W.decks) {
     const len = d.a1 - d.a0, ang = Math.atan2(d.yB - d.yA, len), hl = Math.hypot(len, d.yB - d.yA) / 2, mid = (d.a0 + d.a1) / 2, my = (d.yA + d.yB) / 2;
@@ -3602,7 +3637,7 @@ function payFor(job, p, elapsed) {
   const myst = job.type === 'mystery' ? (job.mystMul || (job.mystMul = pick([.6, 1, 1.4, 2, 2.6]))) : 1;
   const modeM = (MODES[G.mode] && MODES[G.mode].payMult) || 1;
   const nightF = 1 + .2 * smooth(.3, .7, U.night.value), tossF = p.thrown && p.state === 'loose' ? 1.25 : 1;
-  const total = Math.round(job.base * condF * speedF * heatF * myst * nightF * tossF * extraPay(job) * (1 + up('logo') * .1) * modeM * (1 + (chOk ? ch.bonus : 0)));
+  const total = Math.round(job.base * condF * speedF * heatF * myst * nightF * tossF * extraPay(job) * karmaPay() * (1 + up('logo') * .1) * modeM * (1 + (chOk ? ch.bonus : 0)));
   const stars = 1 + (p.cond >= 85 ? 1 : 0) + (speedF >= 1 ? 1 : 0);
   return { total, condF, speedF, heatF, chOk, ch, myst, stars, modeM, nightF, tossF };
 }
@@ -3814,7 +3849,7 @@ function hazardsHitPlayer() {
   for (const rp of NET.remoteList()) {
     if (!rp.veh) continue;
     const dx = P.pos.x - rp.veh.pos.x, dz = P.pos.z - rp.veh.pos.z, d = Math.hypot(dx, dz), sp = rp.vspeed || 0;
-    if (d < rp.veh.def.w / 2 + .7 && sp > 5 && Math.abs(P.pos.y - rp.veh.pos.y) < 2) { knockPlayer(V3(dx / d * sp * .7, 5, dz / d * sp * .7), 'car'); return; }
+    if (d < rp.veh.def.w / 2 + .7 && sp > 5 && Math.abs(P.pos.y - rp.veh.pos.y) < 2) { knockPlayer(V3(dx / d * sp * .7, 5, dz / d * sp * .7), 'car'); mayhemRunOver(rp); return; }
   }
 }
 function knockPlayer(vel, why) {
@@ -4162,8 +4197,8 @@ function updateHazards(dt) {
 }
 function clearHazards() { for (const h of CHAOS.haz) h.life = 0; updateHazards(0); }
 function showBanner(def, sub) {
-  const b = $('#banner'); $('#bnIcon').textContent = def.icon; $('#bnName').textContent = def.name; $('#bnSub').textContent = sub;
-  b.hidden = false; b.classList.remove('out');
+  const b = $('#banner'); $('#bnIcon').textContent = def.icon; $('#bnName').textContent = def.name; $('#bnSub').textContent = sub; b.querySelector('.bn-kick').textContent = 'CHAOS EVENT!';
+  b.hidden = false; b.classList.remove('out'); b.classList.remove('detour');
   clearTimeout(showBanner.t1); clearTimeout(showBanner.t2);
   showBanner.t1 = setTimeout(() => b.classList.add('out'), 2800);
   showBanner.t2 = setTimeout(() => { b.hidden = true; }, 3250);
@@ -4452,7 +4487,7 @@ function updateHUD(dt) {
       const extra = race + (t.hot && p ? ` · ${Math.round(p.heat * 100)}% hot` : t.cold && p ? ` · ${Math.max(0, Math.ceil(p.cold))}s cold` : '');
       return `<div class="job ${G.track === j ? 'track' : ''}" data-j="${j.id}"><span class="pk-ic" style="background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><span class="jn">${esc(j.dest.place)}</span><span class="jt ${timed && left < 15 ? 'warn' : ''}">${timed ? (left > 0 ? mmss(left) : 'LATE') : dist + 'm'}</span><span class="jd">${esc(t.name)} · ${where}${extra}${timed ? ' · ' + dist + 'm' : ''}</span><span class="jc"><i style="width:${p ? p.cond : 0}%;background:${p && p.cond < 40 ? '#f0533a' : p && p.cond < 75 ? '#ffd23f' : '#4cc95a'}"></i></span></div>`;
     }).join('');
-    if (!jobs.length) h = `<div class="job objective"><span class="pk-ic" style="background:#ff8a1f">📋</span><span class="jn">${P.held ? 'Drop that and grab a job' : 'Go to the Job Board at the depot (E)'}</span></div>`;
+    if (!jobs.length) h = '';
     $('#hJobs').innerHTML = h;
   }
   // prompts
@@ -4476,6 +4511,7 @@ function updateHUD(dt) {
   // minimap
   pinStep(dt); HUD.mapT -= dt; if (HUD.mapT < 0) { HUD.mapT = G.quality.id === 'low' ? .2 : .08; drawMinimap(); }
   // 3D markers: tracked destination, other destinations and your vehicle
+  guideStep(dt);
   const cam = G.camera, w = innerWidth, h = innerHeight;
   let mi = 0; const arrow = $('#hArrow'); arrow.style.display = 'none';
   const showAt = (x, y, z, label, col, edge) => {
@@ -4492,11 +4528,12 @@ function updateHUD(dt) {
   for (const j of jobs) {
     const d = j.dest, dist = Math.hypot(d.x - P.pos.x, d.z - P.pos.z), tr = G.track === j;
     if (!tr && dist > 220) continue;
-    showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr);
+    showAt(d.x, d.y + 3.5, d.z, tr ? `${Math.round(dist)}m · ${d.place}` : Math.round(dist) + 'm', PKG[j.type].col === '#e9f6ff' ? '#3aa0ff' : PKG[j.type].col, tr && !GUIDE.own);
   }
   if (HUD.pin) { const dist = Math.hypot(HUD.pin.x - P.pos.x, HUD.pin.z - P.pos.z); showAt(HUD.pin.x, (HUD.beam ? HUD.beam.position.y : 0) + 4, HUD.pin.z, `📍 Pin · ${Math.round(dist)}m`, '#b04cff', false); }
   if (P.state === 'walk') { const dist = Math.hypot(W.gunshop.x - P.pos.x, W.gunshop.z - P.pos.z); if (dist > 6 && dist < 160) showAt(W.gunshop.x + 4, 8, W.gunshop.z, `🔫 Gun shop · ${Math.round(dist)}m`, '#e0464e', false); }
-  if (!jobs.length && P.state === 'walk') { const dist = Math.hypot(W.board.x - P.pos.x, W.board.z - P.pos.z); if (dist > 5) showAt(W.board.x, 5, W.board.z, `Job board · ${Math.round(dist)}m`, '#ff8a1f', true); }
+  guideMarker(showAt, P);
+  detMarker(showAt, P);
   if (G.myVehicle && P.state === 'walk' && (P.held || jobs.some(j => j.pkg && j.pkg.state === 'cargo'))) { const vv = G.myVehicle.pos, dist = Math.hypot(vv.x - P.pos.x, vv.z - P.pos.z); if (dist > 8 && dist < 150) showAt(vv.x, vv.y + G.myVehicle.def.h + 1, vv.z, `${G.myVehicle.def.name} · ${Math.round(dist)}m`, '#3aa0ff', false); }
   for (const rp of NET.remoteList()) { const dd = Math.hypot(rp.pos.x - P.pos.x, rp.pos.z - P.pos.z); if (dd < 120) showAt(rp.pos.x, rp.pos.y + 3, rp.pos.z, rp.name, rp.col, false); }
   for (let i = mi; i < HUD.markers.length; i++) HUD.markers[i].style.display = 'none';
@@ -4661,7 +4698,8 @@ const SCREENS = {
   board() {
     const jobs = NET.active ? NET.boardJobs() : G.board, act = activeJobs().length, max = maxJobs();
     const rows = jobs.map(j => { const t = PKG[j.type], D = DISTRICTS[j.dest.dist]; return `<div class="card" style="display:grid;grid-template-columns:44px 1fr auto;gap:4px 12px;align-items:center"><span class="pk-ic" style="width:40px;height:40px;font-size:22px;background:${t.col === '#e9f6ff' ? '#3aa0ff' : t.col}">${t.icon}</span><div>${j.vip ? '<span class="jtag vip">VIP</span>' : ''}${j.rush ? '<span class="jtag run">RUSH</span>' : ''}${j.haul ? '<span class="jtag">LONG HAUL</span>' : ''}${j.route ? '<span class="jtag">ROUTE x3</span>' : ''}${j.runaway ? '<span class="jtag run">RUNAWAY</span>' : ''}${j.race ? '<span class="jtag race">RACE</span>' : ''}<b>${esc(t.name)}</b> → ${esc(j.dest.place)}${j.route ? ' + 2 more' : ''} <span style="color:#7b5cff">${'★'.repeat(j.stars)}</span><br><span style="font-size:13px">${esc(j.dest.who)}, ${esc(j.dest.addr)} · ${esc(D.name)} · ${Math.round(j.dist)}m${MODES[G.mode].jobTimers ? ' · ' + mmss(j.tl) : ''}</span><br><span style="font-size:13px;color:#e86f00">Bonus: ${esc(j.chText)}</span></div><div style="text-align:right"><b style="font-size:20px;color:#2a9d50">~${money(j.base)}</b><br><button class="btn sm teal" data-act="take" data-j="${j.id}" ${act >= max ? 'disabled' : ''}>${j.owner ? 'Taken' : 'Take job'}</button></div></div>`; }).join('');
-    return wrap(panel(`Job Board <span style="font-size:15px;margin-left:8px">${act}/${max} active</span>`, `<div style="display:flex;flex-direction:column;gap:10px">${rows || '<p class="note">No jobs right now.</p>'}</div><p class="note">Pay shown is the base rate. Speed, condition and the bonus challenge change the final amount. Higher levels unlock new package types and neighbourhoods.</p>`, `<button class="btn ghost" data-act="back">Close</button>`));
+    const how = `<div class="howrow"><span><b>1</b>Take a job here</span><span><b>2</b>The parcel appears on the loading pad (or straight in your vehicle if it fits)</span><span><b>3</b>Pick up with F, load at the back of your vehicle with F</span><span><b>4</b>Drive to the beam of light and stop by the customer</span></div>`;
+    return wrap(panel(`Job Board <span style="font-size:15px;margin-left:8px">${act}/${max} active</span>`, `${how}<div style="display:flex;flex-direction:column;gap:10px">${rows || '<p class="note">No jobs right now.</p>'}</div><p class="note">Pay shown is the base rate. Speed, condition and the bonus challenge change the final amount. Higher levels unlock new package types and neighbourhoods.</p>`, `<button class="btn ghost" data-act="back">Close</button>`));
   },
   results(o) {
     const lines = o.lines.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
@@ -5059,13 +5097,13 @@ function loop(t) {
     G.clock += dt;
     runTick(dt);
     PH.acc += dt; let n = 0;
-    while (PH.acc >= PH.step && n < 3) { prof('sim', () => stepSim(PH.step)); PH.acc -= PH.step; n++; }
+    while (PH.acc >= PH.step && n < 3) { smoothSnap(); prof('sim', () => stepSim(PH.step)); PH.acc -= PH.step; n++; }
     if (n === 3) PH.acc = 0;
-    simSteps = n;
-    cameraUpdate(dt);
+    simSteps = n; smoothAlpha(n);
+    smoothView(() => cameraUpdate(dt));
     prof('hud', () => { updateHUD(dt); weaponsHud(); });
     NET.update(dt);
-    adaptQuality(dt);
+    adaptQuality(dt); dynRes(dt);
   } else if (!G.playing) {
     G.clock += dt;
     menuCamera(dt);
@@ -5075,10 +5113,9 @@ function loop(t) {
     prof('traffic', () => updateTraffic(dt)); prof('peds', () => updatePeds(dt)); prof('animals', () => updateAnimals(dt)); prof('ambient', () => updateAmbient(dt));
     if (G.playing) { updateCustomers(dt); updateBeacons(); }
   }
-  prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); updateLook(dt); rainUpdate(dt); });
+  prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); updateLook(dt); rainUpdate(dt); smashFrame(dt); });
   if (PHOTO.on) photoUpdate(dt);
-  for (const v of G.vehicles) v.sync(dt);
-  if (G.myVehicle) G.myVehicle.sync(dt);
+  smoothView(() => { for (const v of G.vehicles) v.sync(dt); if (G.myVehicle) G.myVehicle.sync(dt); });
   const f = G.camera.position, tgt = G.player && G.playing ? G.player.pos : CAM.look;
   G.sun.target.position.set(Math.round(tgt.x), 0, Math.round(tgt.z)); G.sun.position.copy(G.sun.target.position).addScaledVector(G.sunDir, 120);
   if (G.sky) G.sky.position.copy(f);
@@ -5092,6 +5129,7 @@ function loop(t) {
 function stepSim(dt) {
   prof('s.player', () => playerUpdate(dt));
   const v = G.myVehicle;
+  smashCheck(dt);
   prof('s.veh', () => { if (v) { if (!v.driver) { v.input.thr = 0; v.input.steer = 0; v.input.hb = true; } v.update(dt); } });
   for (const o of G.vehicles) o.update(dt);
   prof('s.rapier', physStep);
@@ -5103,6 +5141,7 @@ function stepSim(dt) {
   policeStep(dt); heliStep(dt);
   weaponsStep(dt);
   gigStep(dt);
+  detStep(dt); mayhemStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
 // a "run" is one session in a mode: its timer, earnings and end conditions
@@ -5119,6 +5158,7 @@ function startGame(mode) {
   audioInit();
   G.mode = mode; G.playing = true; G.paused = false;
   clearWorldState();
+  smashReset();
   const m = MODES[mode];
   G.run = { mode, earned: 0, del: 0, events: 0, spills: 0, start: G.clock, limit: m.timer || 0, timeLeft: m.timer ? m.timer : null };
   const P = G.player; P.rig.root.visible = true;
@@ -5135,7 +5175,7 @@ function startGame(mode) {
   musicStart('game'); AU.beat = 0;
   HUD.jobsKey = ''; HUD.shownMoney = S.m;
   if (mode === 'time') toast('Time Attack! Five minutes. Go go go!', 'good', '⏱');
-  else if (!S.tut) { toast('Walk to the Job Board (orange marker) and press E to take a job.', '', '📋'); S.tut = 1; saveSoon(); }
+  else if (!S.tut) { S.tut = 1; saveSoon(); }
   else toast(`${MODES[mode].name}: welcome back to ${S.co}!`, '', '🚚');
 }
 function clearWorldState() {
@@ -5143,7 +5183,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  polReset(); weaponsReset(); chaosReset(); gigReset(); goreReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  detReset(); mayhemReset(); polReset(); weaponsReset(); chaosReset(); gigReset(); goreReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -5484,7 +5524,7 @@ function updateLook(dt) {
   if (night > .05) {
     const cam = G.camera.position, q = G.camera.quaternion, lim = G.quality.id === 'low' ? 90 : 170, cap = G.quality.id === 'low' ? 90 : 320;
     const add = (x, y, z, s, col) => { if (n >= cap) return; tmpM.compose(tmpV.set(x, y, z), q, tmpV2.set(s, s, s)); H.setMatrixAt(n, tmpM); H.setColorAt(n, tmpC.set(col)); n++; };
-    for (const l of W.lamps) if (Math.abs(l.x - cam.x) < lim && Math.abs(l.z - cam.z) < lim) add(l.x, l.y + 5.3, l.z, 3.2, 0xffd27a);
+    for (const l of W.lamps) if (!l.broken && Math.abs(l.x - cam.x) < lim && Math.abs(l.z - cam.z) < lim) add(l.x, l.y + 5.3, l.z, 3.2, 0xffd27a);
     const nc = Math.min(LIFE.cars.length, G.quality.cars);
     for (let i = 0; i < nc; i++) { const c = LIFE.cars[i]; if (Math.abs(c.x - cam.x) > lim || Math.abs(c.z - cam.z) > lim) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); for (const s of [-.6, .6]) { add(c.x + fx * 2.1 - fz * s, c.y + .8, c.z + fz * 2.1 + fx * s, 1.6, 0xfff2c0); add(c.x - fx * 2.1 - fz * s, c.y + .85, c.z - fz * 2.1 + fx * s, .9, 0xff3020); } }
     const v = G.myVehicle;
@@ -5565,7 +5605,7 @@ function comboAdd(name, pts, pos) {
 }
 function comboEnd(bank) {
   if (!STUNT.n) return;
-  const cash = Math.round(STUNT.pts * STUNT.mult / 12);
+  const cash = Math.round(STUNT.pts * STUNT.mult / 12 * karmaCombo());
   if (bank && cash > 0) { addMoney(cash); addXP(Math.round(cash / 3)); if (G.run) G.run.earned += cash; worldPop(G.player.pos.clone().add(V3(0, 3.5, 0)), `STUNT BONUS +${money(cash)}`, 'money', 1.8, 2); sfx('coin'); dailyProgress('stuntcash', cash); }
   else if (!bank) { worldPop(G.player.pos.clone().add(V3(0, 3, 0)), 'COMBO LOST', 'stunt', 1.2, 1); sfx('lost'); }
   STUNT.pts = 0; STUNT.n = 0; STUNT.mult = 1; STUNT.t = 0; comboHud();
@@ -5738,6 +5778,7 @@ const HORNS = { van: 1, bike: 2.4, scooter: 1.7, cart: 1.4, pickup: .85, truck: 
 function honk(v) {
   if (v.def.id === 'bike') { sfx('pop', { p: 2 }); sfx('pop', { p: 2.4 }); } else if (v.def.id === 'cart') { sfx('squeak'); sfx('honk', { p: 1.4, v: .6 }); } else sfx('honk', { p: HORNS[v.def.id] || 1 });
   if (NET.active) NET.send({ t: 'emote', e: 4 });
+  detHonk();
   for (const p of LIFE.peds) if (!p.rag && Math.hypot(p.x - v.pos.x, p.z - v.pos.z) < 9) p.dodge = .6;
 }
 const dailyProgress = (k, n) => { if (typeof DAILY !== 'undefined') DAILY.prog(k, n); };
@@ -6466,6 +6507,8 @@ function explodeAt(at, r, why) {
   const P = G.player, pd = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
   if (P.state === 'walk' && pd < r * .5) { const k = 1 - pd / (r * .5); knockPlayer(V3((P.pos.x - at.x) / (pd || 1) * 9 * k, 6 + 8 * k, (P.pos.z - at.z) / (pd || 1) * 9 * k), 'boom'); }
   const v = G.myVehicle; if (v) { const vd = Math.hypot(v.pos.x - at.x, v.pos.z - at.z); if (vd < r) { v.vel.x += (v.pos.x - at.x) / (vd || 1) * 8; v.vel.z += (v.pos.z - at.z) / (vd || 1) * 8; v.vy = (v.vy || 0) + 5; v.crash(14); } }
+  barrelsBlast(at, r);
+  if (why === 'meteor') return;
   if (blown) { addHeat(2 * blown, 'You blew up a car', at); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car' && why !== 'parked') achieve('kaboom'); }
   else addHeat(.8, 'Explosions in town', at);
 }
@@ -6500,6 +6543,8 @@ function fireGun(g) {
     const range = g.scope ? 400 : g.pel ? 60 : 180;
     let best = rayFrac(_o.x, _o.y, _o.z, _o.x + d.x * range, _o.y + d.y * range, _o.z + d.z * range) * range, hit = null;
     for (const p of LIFE.peds) { if (p.rag) continue; const t = rayCyl(_o, d, p.x, p.y, p.z, .42, 2); if (t < best) { best = t; hit = ['ped', p]; } }
+    for (const a of DET.actors) { if (a.rag) continue; const t = rayCyl(_o, d, a.x, a.y, a.z, .45 * a.sc, 2 * a.sc); if (t < best) { best = t; hit = ['det', a]; } }
+    for (const b of MAY.brl) { if (b.t > 0 || b.fuse) continue; const t = rayCyl(_o, d, b.x, b.y, b.z, .45, 1.1); if (t < best) { best = t; hit = ['brl', b]; } }
     for (const dg of LIFE.dogs) { if (dg.dead || dg.mi >= (dg.cat ? 8 : 12)) continue; const t = dg.cat ? rayCyl(_o, d, dg.x, dg.y, dg.z, .38, .75) : rayCyl(_o, d, dg.x, dg.y, dg.z, .5, 1); if (t < best) { best = t; hit = ['dog', dg]; } }
     const n = Math.min(LIFE.cars.length, G.quality.cars);
     for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayBox(_o, d, c.x, c.y, c.z, c.yaw, 1.1, 1.7, 2.3); if (t < best) { best = t; hit = ['car', c]; } }
@@ -6512,6 +6557,8 @@ function fireGun(g) {
     if (k < 3) tracer(_m, end);
     if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
     const dmg = g.dmg;
+    if (hit[0] === 'brl') { barrelPop(hit[1], 0); continue; }
+    if (hit[0] === 'det') { detShot(hit[1], d, true); continue; }
     if (hit[0] === 'disc') skeetHit(hit[1]);
     else if (hit[0] === 'ped') { const e = pedHit.get(hit[1]); if (e) e.dmg += dmg; else pedHit.set(hit[1], { dmg, d, at: end, k: hit[2] }); }
     else if (hit[0] === 'dog') hurtDog(hit[1], d, 3 + dmg * .02, true);
@@ -6552,7 +6599,8 @@ function punch() {
   const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
   P.yaw = CAM.yaw;
   let hitSomething = false;
-  for (const p of LIFE.peds) {
+  for (const a of DET.actors) { if (a.rag) continue; const dx = a.x - P.pos.x, dz = a.z - P.pos.z, d = Math.hypot(dx, dz); if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .35 && Math.abs(a.y - P.pos.y) < 1.5) { detShot(a, V3(fx, 0, fz), false); hitSomething = true; break; } }
+  if (!hitSomething) for (const p of LIFE.peds) {
     if (p.rag) continue;
     const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .35 && Math.abs(p.y - P.pos.y) < 1.5) { hurtPed(p, V3(fx, 0, fz), { dead: false, force: 6, up: 3.5 }); hitSomething = true; break; }
@@ -6976,7 +7024,964 @@ function rayHeli(o, d, h) {
   if (disc < 0) return Infinity; const t = b - Math.sqrt(disc); return t > 0 ? t : Infinity;
 }
 
-/* ===== 27-gigs.js ===== */
+/* ===== 27-smash.js ===== */
+// Destruction: hit a street lamp or a hydrant fast enough and it snaps off and flies as a Rapier body (a hydrant leaves
+// a fountain behind); crates on the pavements burst into planks, barrels and cones scatter. Each lamp and hydrant was
+// merged into its chunk's mesh, so the town records which vertices belong to it (propStart/propEnd) and smashing one
+// folds those vertices away; its collision box drops underground. Broken things fade after a while and the street
+// mends itself once you are far away. Crate piles only get physics bodies near the player.
+const SMASH = { houses: [], props: [], grid: null, debris: [], piles: null, fountains: [], dirty: new Map(), geo: {}, mat: {} };
+const SMASH_MIN = 6;
+function propStart(x, z) { const b = chunkOf(x, z, 'detail'); return { b, s: b.vc }; }
+function propEnd(pm, kind, x, y, z, box) { SMASH.props.push({ kind, x, y, z, box, b: pm.b, s: pm.s, e: pm.b.vc, broken: 0, t: 0, lamp: kind === 'lamp' ? W.lamps[W.lamps.length - 1] : null }); }
+function smashGeo(k) {
+  const G2 = SMASH.geo; if (G2[k]) return G2[k];
+  if (k === 'box') G2[k] = new T.BoxGeometry(1, 1, 1);
+  else if (k === 'cyl') G2[k] = new T.CylinderGeometry(1, 1, 1, 10);
+  else if (k === 'cone') G2[k] = new T.ConeGeometry(1, 1, 10);
+  else if (k === 'ball') G2[k] = new T.SphereGeometry(1, 8, 6);
+  return G2[k];
+}
+function smashMat(col) { return SMASH.mat[col] || (SMASH.mat[col] = M({ color: col })); }
+function part(geo, col, x, y, z, sx, sy, sz) { const m = new T.Mesh(smashGeo(geo), smashMat(col)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); return m; }
+
+/* ---------- lamps and hydrants: fold the merged vertices away, or back ---------- */
+function propShow(p, show) {
+  const m = p.b.mesh; if (!m) return; const a = m.geometry.attributes.position;
+  if (!p.orig) p.orig = a.array.slice(p.s * 3, p.e * 3);
+  if (show) a.array.set(p.orig, p.s * 3); else for (let i = p.s; i < p.e; i++) a.setXYZ(i, p.x, p.y - 4, p.z);
+  const d = SMASH.dirty.get(a) || [Infinity, -Infinity]; d[0] = Math.min(d[0], p.s * 3); d[1] = Math.max(d[1], p.e * 3); SMASH.dirty.set(a, d);
+}
+// one upload per changed mesh per frame, covering every prop changed in it
+function smashFlush() { for (const [a, d] of SMASH.dirty) { a.updateRange.offset = d[0]; a.updateRange.count = d[1] - d[0]; a.needsUpdate = true; } SMASH.dirty.clear(); }
+function propGrid() {
+  const g = SMASH.grid = new Map();
+  for (const p of SMASH.props) { const k = Math.floor(p.x / 16) + ',' + Math.floor(p.z / 16); let l = g.get(k); if (!l) g.set(k, l = []); l.push(p); }
+}
+function nearList(x, z, r, out) {
+  out.length = 0;
+  for (let ix = Math.floor((x - r) / 16); ix <= Math.floor((x + r) / 16); ix++) for (let iz = Math.floor((z - r) / 16); iz <= Math.floor((z + r) / 16); iz++) { const l = SMASH.grid.get(ix + ',' + iz); if (l) for (const p of l) out.push(p); }
+  return out;
+}
+
+/* ---------- flying debris ---------- */
+function debrisBody(mesh, x, y, z, shape, vel, spin, mass, life) {
+  const R = RAP; if (!PH.world) return null;
+  if (SMASH.debris.length >= (G.quality.id === 'low' ? 24 : 36)) debrisDrop(SMASH.debris[0]);
+  const body = PH.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinvel(vel.x, vel.y, vel.z).setAngvel(spin).setLinearDamping(.15).setAngularDamping(.4).setCcdEnabled(true));
+  shape.setMass(mass).setRestitution(.25).setFriction(.8).setCollisionGroups(groups(GRP.HAZ, GRP.STATIC | GRP.KIN | GRP.PKG | GRP.HAZ | GRP.RAG));
+  PH.world.createCollider(shape, body);
+  G.scene.add(mesh); const d = { body, mesh, t: 0, life: life || 12 }; SMASH.debris.push(d); return d;
+}
+function debrisDrop(d) { removeBody(d.body); G.scene.remove(d.mesh); SMASH.debris.splice(SMASH.debris.indexOf(d), 1); }
+function sparks(p, n, cols, sp = 7) { n = Math.max(3, Math.round(n * G.quality.parts)); for (let i = 0; i < n; i++) spawnFX(FX.conf, { x: p.x, y: p.y, z: p.z, vx: rand(-sp, sp), vy: rand(3, sp + 4), vz: rand(-sp, sp), life: rand(.5, 1.1), s: .8, g: -22, drag: .8, col: pick(cols) }); }
+
+/* ---------- smashing ---------- */
+const AXIS = V3(), NL = [];
+function smashProp(p, v, sp, dir) {
+  p.broken = 1; p.t = 0; propShow(p, false); p.box.y0 -= 100; p.box.y1 -= 100; if (p.lamp) p.lamp.broken = 1;
+  const R = RAP, up = 3 + sp * .2, vel = V3(dir.x * sp * .9, up, dir.z * sp * .9);
+  AXIS.set(dir.z, 0, -dir.x).multiplyScalar(sp * .55 * (Math.random() < .5 ? -1 : 1) + (Math.random() - .5) * 2);
+  const at = V3(p.x, p.y, p.z);
+  if (p.kind === 'lamp') {
+    debrisBody(kitMesh('lamp'), p.x, p.y + 2.6, p.z, R.ColliderDesc.cuboid(.18, 2.6, .18), vel, { x: AXIS.x, y: 0, z: AXIS.z }, 40, 14);
+    sparks(at.clone().add(V3(0, 1, 0)), 14, [0xffd23f, 0xfff4c2, 0xff8a1f]); sparks(at.clone().add(V3(0, 5.3, 0)), 10, [0xffffff, 0xbfe6ff], 4);
+    sfx('crash', { pos: at, v: .8 }); comboAdd('LAMP SMASH', 90, at.clone().add(V3(0, 3, 0)));
+  } else {
+    debrisBody(kitMesh('hydrant'), p.x, p.y + .6, p.z, R.ColliderDesc.cylinder(.45, .3), V3(vel.x * .8, up + 4, vel.z * .8), { x: AXIS.x * 1.4, y: 3, z: AXIS.z * 1.4 }, 25, 12);
+    SMASH.fountains.push({ x: p.x, y: p.y, z: p.z, t: 0 }); sfx('splash', { pos: at }); sfx('impact', { pos: at, v: .7 });
+    comboAdd('HYDRANT POP', 120, at.clone().add(V3(0, 3, 0)));
+  }
+  puff(at.clone().add(V3(0, .3, 0)), 8, 0xcfc6b4, { sp: 3 });
+  v.vel.multiplyScalar(.84); shake(.35);
+  S.st.smash = (S.st.smash || 0) + 1;
+}
+// the player's vehicle sweeps a short path ahead each step; anything solid and breakable in it gives way
+function smashCheck(dt) {
+  const P = G.player, v = G.myVehicle; if (!P || !v || P.state !== 'drive' || P.vehicle !== v || !PH.world) return;
+  if (!SMASH.grid) propGrid(); if (!SMASH.piles) pilesInit();
+  const sp = Math.abs(v.speed); if (sp < SMASH_MIN * .7) return;
+  const f = v.fwd(tmpV3), sg = Math.sign(v.speed) || 1, dx = f.x * sg, dz = f.z * sg, half = v.def.l / 2, reach = half + .8 + sp * dt * 3, wid = v.def.w / 2 + .45;
+  const ox = v.pos.x, oz = v.pos.z, dir = V3(dx, 0, dz);
+  const inPath = (x, z, extra) => { const rx = x - ox, rz = z - oz, along = rx * dx + rz * dz, side = Math.abs(rx * dz - rz * dx); return along > half * .2 && along < reach && side < wid + extra; };
+  if (sp >= HOUSE_MIN) for (const h of SMASH.houses) if (!h.broken && Math.abs(h.cx - ox) < 14 && Math.abs(h.cz - oz) < 14) { const b = h.box, px = clamp(ox + dx * reach, b.x0, b.x1), pz = clamp(oz + dz * reach, b.z0, b.z1); if (Math.hypot(ox + dx * reach - px, oz + dz * reach - pz) < wid && v.pos.y < b.y1 - 1) smashHouse(h, v, sp, dir); }
+  if (sp >= SMASH_MIN) for (const p of nearList(ox, oz, reach + 2, NL)) if (!p.broken && inPath(p.x, p.z, p.kind === 'lamp' ? .2 : .3) && Math.abs(p.y - v.pos.y) < 3) smashProp(p, v, sp, dir);
+  for (const pl of SMASH.piles) if (pl.live && Math.abs(pl.x - ox) < reach + 4 && Math.abs(pl.z - oz) < reach + 4) for (const o of pl.objs) {
+    if (o.gone || !o.body) continue; const t2 = o.body.translation();
+    if (!inPath(t2.x, t2.z, .5) || Math.abs(t2.y - v.pos.y) > 3) continue;
+    if (o.kind === 'crate' && sp >= SMASH_MIN + 2) crateBurst(o, pl, sp, dir);
+    else if (!o.kicked || o.kicked < G.clock - .4) { o.kicked = G.clock; const m = o.body.mass(), k = Math.max(4, sp * .85); o.body.applyImpulse({ x: dir.x * k * m, y: (2.5 + sp * .2) * m, z: dir.z * k * m }, true); o.body.applyTorqueImpulse({ x: rand(-2, 2) * m, y: rand(-1, 1) * m, z: rand(-2, 2) * m }, true);
+      if (sp > 5) { pl.hits = (pl.hits || 0) + 1; if (o.kind === 'cone' && pl.hits === 4) comboAdd('STRIKE!', 80, V3(t2.x, t2.y + 3, t2.z)); else if (o.kind === 'barrel') { sfx('impact', { pos: t2, v: .5 }); if (pl.hits === 1) comboAdd('BARREL ROLL', 40, V3(t2.x, t2.y + 3, t2.z)); } } }
+  }
+}
+
+/* ---------- crate piles, barrel groups and cone rows on the pavements ---------- */
+const PILE_IN = 90, PILE_OUT = 130;
+function pilesInit() {
+  SMASH.piles = [];
+  for (const l of W.lamps || []) {
+    const d = districtAt(l.x, l.z), h = hash2(l.x * 1.7 + 3, l.z * 2.3 + 1);
+    if (!['market', 'downtown', 'industry', 'warehouse', 'build', 'beach'].includes(d) || h > .3) continue;
+    const alongZ = W.RX.some(rx => Math.abs(l.x - (rx + 8.2)) < .6), x = l.x + (alongZ ? .4 : 4.5), z = l.z + (alongZ ? 4.5 : .4);
+    const kind = h < .12 ? 'crates' : h < .21 ? 'barrels' : 'cones';
+    SMASH.piles.push({ x, z, y: terrainH(x, z), kind, alongZ, live: false, objs: [], quietT: 0 });
+  }
+}
+const KIT = {};
+function kit(key) {
+  if (KIT[key]) return KIT[key]; const P2 = (g, c, x, y, z, sx, sy, sz) => [smashGeo(g), new T.Matrix4().compose(V3(x, y, z), new T.Quaternion(), V3(sx, sy, sz)), c]; let parts;
+  if (key === 'crate') parts = [P2('box', 0xc8924a, 0, 0, 0, 1, 1, 1), P2('box', 0x8a5a2a, 0, .42, 0, 1.03, .14, 1.03), P2('box', 0x8a5a2a, 0, -.42, 0, 1.03, .14, 1.03), P2('box', 0x8a5a2a, 0, 0, 0, .14, .9, 1.04)];
+  else if (key === 'cone') parts = [P2('cone', 0xff8a1f, 0, .1, 0, .3, .8, .3), P2('cyl', 0xffffff, 0, .12, 0, .2, .12, .2), P2('box', 0xff8a1f, 0, -.32, 0, .6, .08, .6)];
+  else if (key === 'lamp') parts = [P2('cyl', 0x3d405b, 0, 0, 0, .12, 5.2, .12), P2('ball', 0xfff4c2, 0, 2.7, 0, .45, .45, .45)];
+  else if (key === 'hydrant') parts = [P2('cyl', 0xf0533a, 0, 0, 0, .26, .9, .26), P2('ball', 0xf0533a, 0, .45, 0, .26, .26, .26), P2('box', 0xf0533a, 0, .1, 0, .6, .14, .14)];
+  else { const c = +key.slice(6); parts = [P2('cyl', c, 0, 0, 0, .45, 1.2, .45), P2('cyl', 0x2a2a3a, 0, .32, 0, .47, .08, .47), P2('cyl', 0x2a2a3a, 0, -.32, 0, .47, .08, .47)]; }
+  return KIT[key] = mergeParts(parts);
+}
+const kitMat = () => SMASH.mat.vc || (SMASH.mat.vc = M({ vc: true }));
+const kitMesh = key => new T.Mesh(kit(key), kitMat());
+function pileObj(pl, kind, x, y, z) {
+  const R = RAP; let mesh, cd, mass;
+  if (kind === 'crate') { mesh = kitMesh('crate'); cd = R.ColliderDesc.cuboid(.5, .5, .5); mass = 12; }
+  else if (kind === 'barrel') { mesh = kitMesh('barrel' + pick([0x3a8aff, 0xe8503a, 0x4cc95a])); cd = R.ColliderDesc.cylinder(.6, .45); mass = 18; }
+  else { mesh = kitMesh('cone'); cd = R.ColliderDesc.cone(.4, .32); mass = 3; }
+  const body = PH.world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(x, y, z).setLinearDamping(.2).setAngularDamping(.5).setCanSleep(true));
+  cd.setMass(mass).setFriction(.8).setRestitution(kind === 'barrel' ? .2 : .1).setCollisionGroups(groups(GRP.HAZ, GRP.STATIC | GRP.KIN | GRP.PKG | GRP.HAZ | GRP.RAG));
+  PH.world.createCollider(cd, body); body.sleep();
+  mesh.position.set(x, y, z); G.scene.add(mesh); pl.objs.push({ kind, body, mesh, home: [x, y, z] });
+}
+function pileUp(pl) {
+  pl.live = true; pl.hits = 0; pl.objs = []; const ax = pl.alongZ ? 0 : 1, az = pl.alongZ ? 1 : 0, at = (k, up) => [pl.x + ax * k, pl.y + up, pl.z + az * k];
+  if (pl.kind === 'crates') { for (const k of [-.55, .55]) pileObj(pl, 'crate', ...at(k, .52)); pileObj(pl, 'crate', ...at(0, 1.54)); pileObj(pl, 'crate', ...at(1.7, .52)); }
+  else if (pl.kind === 'barrels') for (const k of [-1, 0, 1]) pileObj(pl, 'barrel', ...at(k, .62));
+  else for (const k of [-3, -1.5, 0, 1.5, 3]) pileObj(pl, 'cone', ...at(k, .42));
+}
+function pileDown(pl) { for (const o of pl.objs) { if (o.body) removeBody(o.body); G.scene.remove(o.mesh); } pl.objs = []; pl.live = false; }
+function crateBurst(o, pl, sp, dir) {
+  const t2 = o.body.translation(), R = RAP; removeBody(o.body); o.body = null; o.gone = 1; G.scene.remove(o.mesh);
+  for (let i = 0; i < 5; i++) { const m = part('box', i % 2 ? 0xc8924a : 0x8a5a2a, 0, 0, 0, 1, .12, .26), vel = V3(dir.x * sp * rand(.5, 1) + rand(-3, 3), rand(3, 7), dir.z * sp * rand(.5, 1) + rand(-3, 3));
+    debrisBody(m, t2.x + rand(-.3, .3), t2.y + rand(-.3, .3), t2.z + rand(-.3, .3), R.ColliderDesc.cuboid(.5, .06, .13), vel, { x: rand(-9, 9), y: rand(-9, 9), z: rand(-9, 9) }, 2, 8); }
+  puff(V3(t2.x, t2.y, t2.z), 10, 0xd8b088, { sp: 4 }); sparks(V3(t2.x, t2.y, t2.z), 8, [0xc8924a, 0xe8c08a], 6);
+  sfx('crash', { pos: t2, v: .6 }); comboAdd('CRATE SMASH', 50, V3(t2.x, t2.y + 3, t2.z)); shake(.2);
+}
+
+/* ---------- every frame: debris, fountains, piles waking and resting, the street mending ---------- */
+function smashFrame(dt) {
+  if (!PH.world) return;
+  for (let i = SMASH.debris.length - 1; i >= 0; i--) { const d = SMASH.debris[i]; d.t += dt; const t2 = d.body.translation(), r2 = d.body.rotation();
+    d.mesh.position.set(t2.x, t2.y, t2.z); d.mesh.quaternion.set(r2.x, r2.y, r2.z, r2.w); if (d.t > d.life - 1) d.mesh.scale.setScalar(Math.max(.01, d.life - d.t));
+    if (d.t > d.life || t2.y < -30) debrisDrop(d); }
+  for (let i = SMASH.fountains.length - 1; i >= 0; i--) { const f = SMASH.fountains[i]; f.t += dt; if (f.t > 14) { SMASH.fountains.splice(i, 1); continue; }
+    const k = f.t < 10 ? 1 : (14 - f.t) / 4, n = Math.random() < dt * 26 * k * G.quality.parts * 2 ? 1 : 0;
+    for (let j = 0; j < n + (Math.random() < .5 ? 1 : 0) * n; j++) spawnFX(FX.puff, { x: f.x + rand(-.15, .15), y: f.y + .7, z: f.z + rand(-.15, .15), vx: rand(-1.2, 1.2), vy: rand(12, 16) * (.6 + .4 * k), vz: rand(-1.2, 1.2), life: 1.4, s: rand(.5, .8), g: -20, drag: .3, col: pick([0x7fd0ff, 0xbfe6ff, 0xffffff]) }); }
+  const P = G.player, pp = P ? (P.vehicle ? P.vehicle.pos : P.pos) : null;
+  if (pp && SMASH.piles) for (const pl of SMASH.piles) {
+    const d = Math.hypot(pl.x - pp.x, pl.z - pp.z);
+    if (!pl.live && d < (G.quality.id === 'low' ? 60 : PILE_IN) && G.playing) pileUp(pl); else if (pl.live && d > PILE_OUT) pileDown(pl);
+    if (!pl.live) continue;
+    for (const o of pl.objs) { if (!o.body) continue; const t2 = o.body.translation(), r2 = o.body.rotation(); o.mesh.position.set(t2.x, t2.y, t2.z); o.mesh.quaternion.set(r2.x, r2.y, r2.z, r2.w); if (t2.y < -30) { removeBody(o.body); o.body = null; o.mesh.visible = false; } }
+  }
+  if (pp) for (const h of SMASH.houses) if (h.broken) { h.t += dt; if (h.t > 90 && Math.hypot(h.cx - pp.x, h.cz - pp.z) > 150) houseMend(h); }
+  if (pp) for (const p of SMASH.props) if (p.broken) { p.t += dt; if (p.t > 60 && Math.hypot(p.x - pp.x, p.z - pp.z) > 120) { p.broken = 0; propShow(p, true); p.box.y0 += 100; p.box.y1 += 100; if (p.lamp) p.lamp.broken = 0; } }
+  smashFlush();
+}
+function smashReset() { for (const h of SMASH.houses) if (h.broken) houseMend(h); for (const d of SMASH.debris.slice()) debrisDrop(d); SMASH.fountains = []; if (SMASH.piles) for (const pl of SMASH.piles) if (pl.live) pileDown(pl); for (const p of SMASH.props) if (p.broken) { p.broken = 0; propShow(p, true); p.box.y0 += 100; p.box.y1 += 100; if (p.lamp) p.lamp.broken = 0; } smashFlush(); }
+Object.assign(DD, { smash: () => ({ props: SMASH.props.length, broken: SMASH.props.filter(p => p.broken).length, debris: SMASH.debris.length, piles: SMASH.piles ? SMASH.piles.length : 0, live: SMASH.piles ? SMASH.piles.filter(p => p.live).length : 0, fountains: SMASH.fountains.length, ready: SMASH.props.filter(p => p.b.mesh).length }), smashProps: () => SMASH.props.slice(0, 400).map(p => [p.kind, +p.x.toFixed(1), +p.z.toFixed(1)]), smashPiles: () => SMASH.piles && SMASH.piles.map(p => [p.kind, +p.x.toFixed(1), +p.z.toFixed(1), p.alongZ]) });
+// test hook: line the player's vehicle up 18 m before the first lamp, hydrant or pile of a kind near (x, z), aimed at it
+DD.smashAim = (kind, x = 0, z = 0) => {
+  if (!SMASH.piles) pilesInit(); const v = G.myVehicle; if (!v) return null;
+  const list = kind === 'lamp' || kind === 'hydrant' ? SMASH.props.filter(p => p.kind === kind && !p.broken) : SMASH.piles.filter(p => p.kind === kind);
+  const t2 = list.sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0]; if (!t2) return null;
+  const alongZ = t2.alongZ !== undefined ? t2.alongZ : W.RX.some(rx => Math.abs(t2.x - (rx + 8.2)) < .6 || Math.abs(t2.x - (rx - 8)) < .6);
+  const cross = kind === 'hydrant', sx = cross ? t2.x + 16 : alongZ ? t2.x : t2.x - 18, sz = cross ? t2.z : alongZ ? t2.z - 18 : t2.z;
+  if (G.player.state !== 'drive') enterVehicle(v);
+  v.pos.set(sx, groundAt(sx, sz, 60) + .05, sz); v.yaw = cross ? -Math.PI / 2 : alongZ ? 0 : Math.PI / 2; v.pitch = v.roll = 0; v.vel.set(cross ? -16 : alongZ ? 0 : 16, 0, cross ? 0 : alongZ ? 16 : 0);
+  if (!t2.live && t2.objs) pileUp(t2);
+  return { x: t2.x, z: t2.z, alongZ };
+};
+
+/* ---------- houses: hit one fast enough and it comes down ----------
+   A house's walls, roof, door and chimney go into several merged meshes (and sometimes two chunks), so houseStart notes
+   every builder's size and houseEnd keeps the ranges that grew. Smashing folds those ranges away, sinks the house's
+   collision box, switches off its Rapier collider, and throws its pieces: wall panels, roof slabs, the door, the chimney
+   and bricks, in the house's own colours. Rubble stays until the street mends. */
+const HOUSE_MIN = 12.5;
+function houseStart() { const m = new Map(); for (const c of W.chunks.values()) for (const k in c.b) m.set(c.b[k], c.b[k].vc); return m; }
+function houseEnd(m, o) { const ranges = []; for (const c of W.chunks.values()) for (const k in c.b) { const b = c.b[k], s0 = m.has(b) ? m.get(b) : 0; if (b.vc > s0) ranges.push({ b, s: s0, e: b.vc }); } SMASH.houses.push(Object.assign(o, { ranges, broken: 0, t: 0 })); }
+function smashHouse(h, v, sp, dir) {
+  h.broken = 1; h.t = 0;
+  for (const r of h.ranges) { const p = { b: r.b, s: r.s, e: r.e, x: h.cx, y: h.base - 6, z: h.cz, orig: r.orig }; propShow(p, false); r.orig = p.orig; }
+  h.box.y0 -= 100; h.box.y1 -= 100; if (h.box.col) h.box.col.setEnabled(false);
+  const R = RAP, c = Math.cos(h.ry), s2 = Math.sin(h.ry), X = (lx, lz) => h.cx + lx * c + lz * s2, Z = (lx, lz) => h.cz - lx * s2 + lz * c;
+  const low = G.quality.id === 'low', piece = (col, lx, ly, lz, sx, sy, sz, extra = 1) => {
+    const x = X(lx, lz), z = Z(lx, lz), y = h.base + ly, ox = x - v.pos.x, oz = z - v.pos.z, d = Math.hypot(ox, oz) || 1;
+    const vel = V3(dir.x * sp * rand(.35, .8) + ox / d * rand(2, 6) * extra, rand(3, 9) * extra, dir.z * sp * rand(.35, .8) + oz / d * rand(2, 6) * extra);
+    const m = new T.Mesh(smashGeo('box'), smashMat(col)); m.scale.set(sx, sy, sz); m.rotation.y = h.ry;
+    tmpQ.setFromEuler(tmpE.set(0, h.ry, 0));
+    const d2 = debrisBody(m, x, y, z, R.ColliderDesc.cuboid(sx / 2, sy / 2, sz / 2).setRotation({ x: tmpQ.x, y: tmpQ.y, z: tmpQ.z, w: tmpQ.w }), vel, { x: rand(-4, 4), y: rand(-2, 2), z: rand(-4, 4) }, Math.max(4, sx * sy * sz * 6), 14);
+    if (d2) d2.house = 1;
+  };
+  const w = h.w, d = h.d, hh = h.h, n = hh > 5 ? 2 : 1;
+  for (let f = 0; f < n; f++) { const y = 1.7 + f * 3.4; piece(h.col, 0, y, d / 2 - .15, w * .5, 3.2, .3); piece(h.col, w * .5 * (f % 2 ? 1 : -1), y, d / 2 - .15, w * .45, 3.2, .3); if (!low) { piece(h.col, 0, y, -d / 2 + .15, w * .9, 3.2, .3, .6); piece(h.col, -w / 2 + .15, y, 0, .3, 3.2, d * .9, .7); piece(h.col, w / 2 - .15, y, 0, .3, 3.2, d * .9, .7); } }
+  piece(h.roof, -w / 4, hh + h.rh * .4, 0, w * .55, .35, d + 1.2, 1.3); piece(h.roof, w / 4, hh + h.rh * .4, 0, w * .55, .35, d + 1.2, 1.3);
+  piece(h.door, 0, 1.4, d / 2, 1.5, 2.4, .35, 1.6); piece(0xb5654a, w * .28, hh + h.rh * .45, -d * .15, .9, 2.4, .9, 1.4);
+  for (let i = 0; i < (low ? 3 : 8); i++) piece(pick([h.col, 0xd9d2c4, h.roof]), rand(-w / 2, w / 2), rand(.5, hh), rand(-d / 2, d / 2), rand(.4, .8), rand(.3, .5), rand(.4, .8), 1.8);
+  // the rubble left behind (no physics: just a low pile)
+  const rub = h.rubble = new T.Group(); for (let i = 0; i < 9; i++) { const m = new T.Mesh(smashGeo('box'), smashMat(pick([h.col, 0xd9d2c4, h.roof, 0x8a8478]))); m.scale.set(rand(1.5, 3.5), rand(.3, .9), rand(1.5, 3)); m.position.set(X(rand(-w / 2.4, w / 2.4), rand(-d / 2.4, d / 2.4)), h.base + rand(0, .3), Z(rand(-w / 2.4, w / 2.4), rand(-d / 2.4, d / 2.4))); m.rotation.set(rand(-.2, .2), rand(0, TAU), rand(-.2, .2)); rub.add(m); } G.scene.add(rub);
+  const at = V3(h.cx, h.base + 2, h.cz);
+  for (let i = 0; i < 4; i++) puff(V3(X(rand(-w / 2, w / 2), rand(-d / 2, d / 2)), h.base + rand(.5, hh), Z(rand(-w / 2, w / 2), rand(-d / 2, d / 2))), 10, pick([0xd8d0c0, 0xc0b8a8, 0xe8e0d0]), { sp: 6, up: 3 });
+  sparks(at, 16, [h.col, h.roof, 0xffffff], 9);
+  sfx('crash', { pos: at, v: 1 }); sfx('boom', { pos: at, v: .8 }); shake(1); v.vel.multiplyScalar(.55);
+  comboAdd('HOUSE DEMOLISHED!', 500, at.clone().add(V3(0, 5, 0)));
+  if (typeof addHeat === 'function') addHeat(2.5, 'Property damage', at);
+  S.st.houses = (S.st.houses || 0) + 1;
+}
+function houseMend(h) {
+  h.broken = 0; for (const r of h.ranges) propShow({ b: r.b, s: r.s, e: r.e, x: h.cx, y: h.base, z: h.cz, orig: r.orig }, true);
+  h.box.y0 += 100; h.box.y1 += 100; if (h.box.col) h.box.col.setEnabled(true); if (h.rubble) { G.scene.remove(h.rubble); h.rubble = null; }
+}
+DD.houseAim = (x = 0, z = 0) => {
+  const v = G.myVehicle, h = SMASH.houses.filter(q => !q.broken).sort((a, b) => Math.hypot(a.cx - x, a.cz - z) - Math.hypot(b.cx - x, b.cz - z))[0]; if (!h || !v) return null;
+  const fx = Math.sin(h.ry), fz = Math.cos(h.ry), sx = h.cx + fx * (h.d / 2 + 14), sz = h.cz + fz * (h.d / 2 + 14);
+  if (G.player.state !== 'drive') enterVehicle(v);
+  v.pos.set(sx, groundAt(sx, sz, 60) + .05, sz); v.yaw = h.ry + Math.PI; v.pitch = v.roll = 0; v.vel.set(-fx * 18, 0, -fz * 18);
+  return { x: h.cx, z: h.cz, houses: SMASH.houses.length };
+};
+
+/* ===== 28-smooth.js ===== */
+// Smooth motion between physics steps. The player, the vehicles and the camera move in fixed steps (30 a second on Low,
+// 60 otherwise), so on a screen drawing faster than that they used to jump every other frame. Before each step we note
+// where they were; each frame draws them blended between the last two steps (smoothView). The game itself, physics
+// included, always keeps the true positions: they are put back straight after drawing.
+const SM = { a: 1, cur: [] };
+const angLerp = (a, b, k) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + d * k; };
+function smoothList() { const l = []; if (G.myVehicle) l.push(G.myVehicle); for (const v of G.vehicles) if (v !== G.myVehicle) l.push(v); return l; }
+// before a sim step: remember the state it starts from
+function smoothSnap() {
+  for (const v of smoothList()) { if (!v._pp) v._pp = V3(); v._pp.copy(v.pos); v._py = v.yaw; v._pt = v.pitch; v._pr = v.roll; v._snap = 1; }
+  const P = G.player; if (P) { if (!P._pp) P._pp = V3(); P._pp.copy(P.pos); P._py = P.yaw; P._snap = 1; }
+}
+// after the steps of this frame: how far we are towards the next step
+function smoothAlpha(steps) { SM.a = steps >= 3 ? 1 : clamp(PH.acc / PH.step, 0, 1); }
+// run fn (drawing-side work: the camera, the vehicle models) with everything at its blended position, then put it back
+function smoothView(fn) {
+  const a = SM.a, keep = SM.cur; keep.length = 0;
+  for (const v of smoothList()) {
+    if (!v._snap || v._pp.distanceToSquared(v.pos) > 36) continue;
+    keep.push([v, v.pos.x, v.pos.y, v.pos.z, v.yaw, v.pitch, v.roll]);
+    v.pos.lerpVectors(v._pp, tmpV.set(v.pos.x, v.pos.y, v.pos.z), a); v.yaw = angLerp(v._py, v.yaw, a); v.pitch = angLerp(v._pt, v.pitch, a); v.roll = angLerp(v._pr, v.roll, a);
+  }
+  const P = G.player, walk = P && P._snap && P.state === 'walk' && P._pp.distanceToSquared(P.pos) < 36;
+  let px, py, pz, pyaw; if (walk) { px = P.pos.x; py = P.pos.y; pz = P.pos.z; pyaw = P.yaw; P.pos.lerpVectors(P._pp, tmpV.set(px, py, pz), a); P.yaw = angLerp(P._py, pyaw, a); }
+  try { fn(); } finally {
+    if (walk) { if (P.rig && P.rig.root.parent && !P.rd) { P.rig.root.position.copy(P.pos); P.rig.root.rotation.set(0, P.yaw, 0); } P.pos.set(px, py, pz); P.yaw = pyaw; }
+    for (const [v, x, y, z, yaw, pi, ro] of keep) { v.pos.set(x, y, z); v.yaw = yaw; v.pitch = pi; v.roll = ro; if (v.kin) kinMove(v.kin, x, y + Math.min(v.def.h, 2.2) / 2, z, yaw, pi, ro); }
+  }
+}
+// Low quality also scales its resolution: if frames run slower than about 45 a second it draws fewer pixels (down to
+// 70%), and when there is room again it climbs back, so weak machines stay smooth instead of dropping frames
+const DR = { t: 0, sum: 0, n: 0 };
+function dynRes(dt) {
+  if (G.quality.id !== 'low') { if ((G.prScale || 1) !== 1) { G.prScale = 1; onResize(); } return; }
+  if (!G.playing || G.paused) return;
+  DR.t += dt; DR.sum += dt; DR.n++; if (DR.t < 2.5) return;
+  const avg = DR.sum / DR.n, s = G.prScale || 1; DR.t = DR.sum = DR.n = 0;
+  if (avg > 1 / 45 && s > .7) { G.prScale = Math.max(.7, +(s - .1).toFixed(2)); onResize(); }
+  else if (avg < 1 / 57 && s < 1) { G.prScale = Math.min(1, +(s + .1).toFixed(2)); onResize(); }
+}
+
+/* ===== 29-guide.js ===== */
+// The guide: one line under the clock that always says what to do next for the tracked job, numbered 1 to 4 (take a
+// job, pick it up, load it, deliver it), with a bouncing arrow and a beam of light on the thing it is talking about and
+// the screen-edge arrow pointing at it. A package's own tip shows for a few seconds when its job is taken. Nothing
+// here changes how deliveries work: it only reads the game. (DESIGN_NOTES: "readable goal, unreadable journey".)
+const GUIDE = { key: '', own: false, tgt: null, col: '#ff8a1f', label: '', mesh: null, job: 0, tipT: 0, tip: '', el: null, v: V3() };
+const GUIDE_STEPS = ['Take a job', 'Pick it up', 'Load it', 'Deliver it'];
+function guideMesh() {
+  if (GUIDE.mesh) return GUIDE.mesh;
+  const g = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: .95, depthWrite: false });
+  const soft = new T.MeshBasicMaterial({ color: 0xff8a1f, transparent: true, opacity: .2, depthWrite: false, side: T.DoubleSide });
+  const arrow = new T.Group(), head = new T.Mesh(new T.ConeGeometry(.6, .9, 4), mat), stem = new T.Mesh(new T.BoxGeometry(.34, .8, .34), mat);
+  head.rotation.x = Math.PI; head.position.y = .45; stem.position.y = 1.3; arrow.add(head, stem);
+  const beam = new T.Mesh(new T.CylinderGeometry(.7, .7, 40, 12, 1, true), soft); beam.position.y = 20;
+  const ring = new T.Mesh(new T.TorusGeometry(1.5, .1, 6, 28), mat); ring.rotation.x = Math.PI / 2; ring.position.y = .15;
+  g.add(arrow, beam, ring); g.visible = false; G.scene.add(g);
+  return GUIDE.mesh = { g, arrow, beam, ring, mat, soft };
+}
+// what the tracked job needs next: { n: step 1-4, text, tgt: a point to light up (or null: the customer's own beam does it), col, label, own }
+function guideNow() {
+  const P = G.player, v = G.myVehicle, F = IS_TOUCH ? 'F' : 'F', E = 'E';
+  const jobs = activeJobs(), j = G.track && jobs.includes(G.track) ? G.track : jobs[0];
+  if (!j) {
+    const d = Math.hypot(P.pos.x - W.board.x, P.pos.z - W.board.z);
+    const text = P.held ? `This parcel has no job. Drop it (${F}) and visit the Job Board` : d < 4.5 && P.state === 'walk' ? `Press ${E} to open the Job Board and take a job` : P.state === 'drive' ? `Drive to the depot and hop out (${E}) by the Job Board` : 'Walk to the Job Board at the depot';
+    return { n: 1, text, tgt: GUIDE.v.set(W.board.x, groundAt(W.board.x, W.board.z, 20), W.board.z), col: '#ff8a1f', label: 'Job board', own: d > 4.5 };
+  }
+  const p = j.pkg, t = PKG[j.type], col = t.col === '#e9f6ff' ? '#3aa0ff' : t.col, place = j.dest.place;
+  const dd = Math.hypot(P.pos.x - j.dest.x, P.pos.z - j.dest.z);
+  if (!p || p.state === 'gone') return { n: 2, text: 'The parcel is on its way to the loading pad…', tgt: null, col, label: '', own: false };
+  if (p.net && p.net.remote && p.net.held && p.net.held !== NET.id) return { n: 4, text: `A teammate has the ${t.name}. Meet them at ${place}`, tgt: null, col, label: '', own: false };
+  if (p.state === 'loose') {
+    const q = p.mesh.position, far = Math.hypot(P.pos.x - q.x, P.pos.z - q.z) > 3.4;
+    const text = j.runaway ? `Catch the runaway ${t.name}! Grab it with ${F}` : P.state === 'drive' ? `Hop out (${E}) and pick up the ${t.name}` : far ? `Go to the ${t.name} (follow the arrow)` : `Press ${F} to pick up the ${t.name}`;
+    return { n: 2, text, tgt: GUIDE.v.set(q.x, q.y, q.z), col, label: `${t.icon} Pick up`, own: true };
+  }
+  if (p.state === 'held') {
+    if (j.ch === 'foot' || !v || dd < 45) return { n: 4, text: j.ch === 'foot' ? `Carry it by hand to ${place} (no vehicles: bonus pay)` : `Carry it to the customer at ${place}`, tgt: null, col, label: '', own: false };
+    v.rearPoint(GUIDE.v); GUIDE.v.y = v.pos.y;
+    return { n: 3, text: `Load it: walk to the back of your ${v.def.name} and press ${F}`, tgt: GUIDE.v, col: '#3aa0ff', label: 'Load here', own: true };
+  }
+  if (p.state === 'cargo') {
+    const veh = p.veh || v;
+    if (P.state !== 'drive' && dd > 22 && veh) { const far = Math.hypot(P.pos.x - veh.pos.x, P.pos.z - veh.pos.z) > 6; return { n: 3, head: 'Loaded', text: far ? `It is in your ${veh.def.name}. Go to it (or press R to call it)` : `Press ${E} to get in and drive`, tgt: GUIDE.v.set(veh.pos.x, veh.pos.y + veh.def.h, veh.pos.z), col: '#3aa0ff', label: veh.def.name, own: far }; }
+    return { n: 4, text: dd > 32 ? `Drive to ${place}: follow the beam of light` : `Stop beside the customer, or hop out (${E}) and walk up to them`, tgt: null, col, label: '', own: false };
+  }
+  return { n: 4, text: `Deliver to ${place}`, tgt: null, col, label: '', own: false };
+}
+function guideStep(dt) {
+  const P = G.player, el = GUIDE.el || (GUIDE.el = $('#hGuide')), M3 = guideMesh();
+  if (!P || !G.playing || PHOTO.on || !el) { if (el) el.hidden = true; M3.g.visible = false; GUIDE.own = false; return; }
+  const s = guideNow();
+  // a job's package tip, for a few seconds after it becomes the tracked job
+  const tj = G.track && G.track.state === 'active' ? G.track : null;
+  if (tj && tj.id !== GUIDE.job) { GUIDE.job = tj.id; const t = PKG[tj.type]; GUIDE.tip = `${t.icon} ${t.name}: ${t.tip}`; GUIDE.tipT = 9; }
+  if (!tj) GUIDE.job = 0;
+  if (GUIDE.tipT > 0) GUIDE.tipT -= dt;
+  const tip = GUIDE.tipT > 0 ? GUIDE.tip : '', key = s.n + '|' + (s.head || '') + s.text + '|' + tip;
+  if (key !== GUIDE.key) {
+    GUIDE.key = key;
+    el.innerHTML = `<span class="gdots">${GUIDE_STEPS.map((n, i) => `<i class="${i + 1 < s.n ? 'done' : i + 1 === s.n ? 'on' : ''}" title="${n}">${i + 1 < s.n ? '✓' : i + 1}</i>`).join('')}</span><span class="gtxt"><b>${s.head || GUIDE_STEPS[s.n - 1]}:</b> ${esc(s.text)}</span>${tip ? `<span class="gtip">${esc(tip)}</span>` : ''}`;
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }
+  el.hidden = false;
+  GUIDE.own = !!(s.tgt && s.own); GUIDE.col = s.col; GUIDE.label = s.label;
+  // the arrow and beam over whatever the step points at
+  if (s.tgt) {
+    if (!GUIDE.tgt) GUIDE.tgt = V3(); GUIDE.tgt.copy(s.tgt);
+    const d = Math.hypot(P.pos.x - s.tgt.x, P.pos.z - s.tgt.z), k = clamp(d / 30, .7, 2.2), t = G.clock;
+    M3.g.visible = true; M3.g.position.copy(s.tgt);
+    M3.arrow.position.y = 2.2 + k + Math.abs(Math.sin(t * 4)) * .6 * k; M3.arrow.scale.setScalar(k); M3.arrow.rotation.y = t * 2.4;
+    M3.ring.scale.setScalar(1 + Math.sin(t * 5) * .12); M3.beam.visible = d > 14; M3.soft.opacity = .16 + Math.sin(t * 4) * .05;
+    M3.mat.color.set(s.col); M3.soft.color.set(s.col);
+  } else { M3.g.visible = false; GUIDE.tgt = null; }
+}
+// (from the HUD's marker pass) the label and screen-edge arrow for the step's target
+function guideMarker(showAt, P) {
+  if (!GUIDE.tgt || !GUIDE.own) return;
+  const d = Math.hypot(P.pos.x - GUIDE.tgt.x, P.pos.z - GUIDE.tgt.z);
+  if (d > 5) showAt(GUIDE.tgt.x, GUIDE.tgt.y + 4, GUIDE.tgt.z, `${GUIDE.label} · ${Math.round(d)}m`, GUIDE.col, true);
+}
+
+/* ===== 30-detours.js ===== */
+// Detours: things that turn up on the road ahead and ask something of you. There is never a menu: a one-line banner
+// says what it is, and the outcome is whatever you physically do (wait, honk, help on foot, drive round, drive through,
+// or worse). Each outcome has a deadpan verdict, moves your conscience (Town Saint ... Town Menace: both ends have a
+// perk) and may pay or bring the police. One detour at a time, made of pooled rigs and a few throwaway meshes.
+// (DESIGN_NOTES: "simple verbs, physical consequences", "failure is the best content", "a deadpan world".)
+const DET = { cur: null, next: 0, actors: [], last: '', on: true, kKey: '', mats: {}, geo: {} };
+const KARMA_AT = 40;
+const karma = () => S.kar || 0;
+const karmaTier = () => karma() >= KARMA_AT ? 'saint' : karma() <= -KARMA_AT ? 'menace' : '';
+const karmaPay = () => karmaTier() === 'saint' ? 1.12 : 1;
+const karmaCombo = () => karmaTier() === 'menace' ? 1.25 : 1;
+function karmaAdd(n) {
+  if (!n) return;
+  const was = karmaTier(); S.kar = clamp(karma() + n, -100, 100); const now = karmaTier();
+  if (now !== was && now) toast(now === 'saint' ? 'You are a Town Saint: customers pay 12% more.' : 'You are a Town Menace: stunt combos pay 25% more.', now === 'saint' ? 'good' : 'bad', now === 'saint' ? '😇' : '😈');
+  saveSoon();
+}
+function karmaHud() {
+  const el = $('#hKar'); if (!el) return;
+  const k = Math.round(karma()), t = karmaTier(), key = k + t;
+  if (key === DET.kKey) return; DET.kKey = key;
+  el.className = 'pill kar ' + t;
+  el.innerHTML = `<span>${t === 'saint' ? '😇' : t === 'menace' ? '😈' : k > 8 ? '🙂' : k < -8 ? '😏' : '😐'}</span><i><b style="left:${50 + k / 2}%"></b></i>`;
+  el.title = t === 'saint' ? 'Town Saint' : t === 'menace' ? 'Town Menace' : 'Conscience';
+}
+// ---------- little helpers: materials, meshes, people and loose things ----------
+const dmat = c => DET.mats[c] || (DET.mats[c] = M({ color: c, rough: .5 }));
+function dmesh(g, geo, c, x, y, z, a = 1, b = a, d = a, rx = 0, ry = 0, rz = 0) { const m = new T.Mesh(geo, typeof c === 'number' ? dmat(c) : c); m.position.set(x, y, z); m.scale.set(a, b, d); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; }
+// a person in the detour: a pooled rig we walk about by hand, who can be knocked into a ragdoll
+function detActor(D, look, x, z, yaw, sc = 1) {
+  const rig = getRig(look), a = { rig, x, z, y: groundAt(x, z, 30), yaw, sp: 0, sc, rag: null, extra: [], st: {} };
+  rig.root.scale.setScalar(sc); D.actors.push(a); DET.actors.push(a); return a;
+}
+function detActorDraw(a, dt, st) {
+  if (a.rag) { a.rag.t += dt; ragdollSync(a.rag.rd); return; }
+  a.y = groundAt(a.x, a.z, a.y + 1); a.rig.root.position.set(a.x, a.y, a.z); a.rig.root.rotation.set(0, a.yaw, 0);
+  animRig(a.rig, Object.assign({ speed: a.sp / a.sc, grounded: true }, st || {}), dt);
+}
+function detKnock(a, vel, dead) {
+  if (a.rag) return;
+  a.rig.root.position.set(a.x, a.y, a.z); a.rig.root.rotation.set(0, a.yaw, 0); a.rig.root.updateMatrixWorld(true);
+  a.rag = { rd: ragdoll(a.rig, vel, 6), t: 0, dead: !!dead };
+  if (dead) { a.rig.p.eyes.scale.y = .15; a.rig.p.mouthO.visible = true; a.rig.p.mouth.visible = false; }
+  sfx('bonk', { pos: V3(a.x, a.y + 1, a.z), p: rand(.9, 1.3) }); puff(V3(a.x, a.y + 1, a.z), 5, 0xffffff);
+}
+function detActorFree(a) {
+  if (a.rag) { ragdollEnd(a.rag.rd); a.rig.p.mouthO.visible = false; a.rig.p.mouth.visible = true; a.rig.p.eyes.scale.y = 1; a.rag = null; }
+  for (const e of a.extra) if (e.parent) e.parent.remove(e);
+  a.rig.root.scale.setScalar(1); freeRig(a.rig);
+  const i = DET.actors.indexOf(a); if (i >= 0) DET.actors.splice(i, 1);
+}
+// the player's vehicle against a person: bowled over at speed, nudged aside when slow. Returns true when they go flying
+function detVehHit(a) {
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null; if (!v || a.rag || Math.abs(v.pos.y - a.y) > 2.5) return false;
+  const ox = a.x - v.pos.x, oz = a.z - v.pos.z, dd = Math.hypot(ox, oz) || 1, rr = v.def.w / 2 + .7;
+  if (dd < rr + .4 && v.speed > 4) { detKnock(a, V3(v.vel.x * .8 + ox / dd * 3, 4 + v.speed * .25, v.vel.z * .8 + oz / dd * 3)); return true; }
+  if (dd < rr) { a.x = v.pos.x + ox / dd * rr; a.z = v.pos.z + oz / dd * rr; }
+  return false;
+}
+// a loose thing: it sits where it is put; sent flying, it falls, bounces once or twice and lies there
+function detProp(D, mesh, x, z, r = .6, lift = 0) { const p = { m: mesh, x, y: groundAt(x, z, 30) + lift, z, lift, vx: 0, vy: 0, vz: 0, sx: 0, sz: 0, fly: false, r, gone: false, st: {} }; mesh.position.set(x, p.y, z); G.scene.add(mesh); D.props.push(p); return p; }
+function detFling(p, vx, vy, vz) { p.fly = true; p.vx = vx; p.vy = vy; p.vz = vz; p.sx = rand(-8, 8); p.sz = rand(-8, 8); }
+function detPropStep(p, dt) {
+  if (p.gone) return;
+  if (p.fly) {
+    p.vy -= PH.G * G.gravity * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.m.rotation.x += p.sx * dt; p.m.rotation.z += p.sz * dt;
+    const g = groundAt(p.x, p.z, p.y + 1) + p.r * .5;
+    if (p.y < g) { p.y = g; if (p.vy < -3) { p.vy *= -.4; p.vx *= .6; p.vz *= .6; p.sx *= .5; p.sz *= .5; } else { p.fly = false; p.vy = 0; } }
+  }
+  p.m.position.set(p.x, p.y, p.z);
+}
+// the player's vehicle against a loose thing: the speed it was hit at (0: not touched)
+function detVehProp(p, pad = 0) {
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null; if (!v || p.gone || p.fly || Math.abs(v.pos.y - p.y) > 3) return 0;
+  const d = Math.hypot(p.x - v.pos.x, p.z - v.pos.z); return d < v.def.w / 2 + p.r + pad ? Math.max(.01, v.speed) : 0;
+}
+const detNear = (x, z) => { const P = G.player, c = P.state === 'drive' && P.vehicle ? P.vehicle.pos : P.pos; return Math.hypot(c.x - x, c.z - z); };
+const detSpeed = () => { const P = G.player; return P.state === 'drive' && P.vehicle ? P.vehicle.speed : P.hspeed || 0; };
+const detFoot = () => G.player.state === 'walk';
+// waited: the player has been stopped close by for `need` seconds
+function detWait(D, dt, x, z, dist, need) { if (detNear(x, z) < dist && detSpeed() < 1.3) D.st.wait = (D.st.wait || 0) + dt; return D.st.wait >= need; }
+function detSay(a, text) { worldPop(V3(a.x, a.y + 2.4 * (a.sc || 1), a.z), esc(text), 'stunt', 1.8, .8); }
+// ---------- the detours ----------
+function duckMesh(big) {
+  const g = new T.Group(), s = big ? 1.7 : 1, c = big ? 0xf4f1e8 : 0xffd23f;
+  dmesh(g, sphereGeo(10), c, 0, .2 * s, 0, .2 * s, .17 * s, .27 * s); dmesh(g, sphereGeo(8), c, 0, .42 * s, .16 * s, .12 * s); dmesh(g, coneGeo(6), 0xff8a1f, 0, .4 * s, .3 * s, .05 * s, .1 * s, .05 * s, Math.PI / 2);
+  return g;
+}
+function gnomeMesh(gold) {
+  const g = new T.Group(), body = gold ? 0xffcc33 : pick([0x3aa0ff, 0x4cc95a, 0x7b5cff]);
+  dmesh(g, cylGeo(10, .7), body, 0, .28, 0, .24, .56, .24); dmesh(g, sphereGeo(8), gold ? 0xffe27a : 0xf1c9a5, 0, .66, 0, .17); dmesh(g, coneGeo(8), gold ? 0xffb300 : 0xe0464e, 0, 1.02, 0, .2, .6, .2); dmesh(g, sphereGeo(6), 0xffffff, 0, .56, .12, .13, .16, .08);
+  return g;
+}
+function pramMesh() {
+  const g = new T.Group();
+  dmesh(g, roundedBox(.7, .45, 1, .12, 1), 0xbfe3ff, 0, .75, 0); dmesh(g, sphereGeo(10), 0x8fc7f0, 0, .98, -.2, .38, .34, .36); dmesh(g, BX, 0x555b6e, 0, 1.15, -.62, .6, .05, .05); dmesh(g, BX, 0x555b6e, 0, .95, -.58, .05, .4, .05);
+  for (const [x, z] of [[-.36, .32], [.36, .32], [-.36, -.32], [.36, -.32]]) dmesh(g, cylGeo(10), 0x2b2d42, x, .2, z, .2, .08, .2, 0, 0, Math.PI / 2);
+  return g;
+}
+const DETOURS = [
+  { id: 'granny', icon: '👵', name: 'Slow crossing', sub: 'Mrs Pemberton is crossing the road. Very. Slowly.',
+    setup(D) {
+      const side = pick([-1, 1]), [x, z] = D.at(0, -7.2 * side), a = detActor(D, { o: 'o_classic', h: 'h_none', a: 'a_none', sk: randi(0, SKINS.length - 1) }, x, z, D.yawAcross(side), .84);
+      const bun = dmesh(a.rig.p.hat, sphereGeo(8), 0xd9dbe4, 0, .02, -.12, .2), hair = dmesh(a.rig.p.hat, sphereGeo(10), 0xd9dbe4, 0, -.12, -.02, .42, .3, .4), cane = dmesh(a.rig.p.armR, cylGeo(6), 0x7a5230, 0, -.85, .12, .03, .8, .03);
+      a.extra.push(bun, hair, cane); D.st = { side, honks: 0, panic: 0, p: -7.2 }; D.mark = a;
+    },
+    honk(D) { const a = D.actors[0], s = D.st; if (a.rag || detNear(a.x, a.z) > 24) return; s.honks++; s.panic = 2.6; detSay(a, pick(['Well I never!', 'In MY day we walked.', 'I am WALKING here.', 'Hold your horses, dear.']));
+      if (s.honks === 3) { const P = G.player, v = P.vehicle || P, bag = dmesh(new T.Group(), roundedBox(.4, .34, .16, .05, 1), 0x8a2b3a, 0, 0, 0), pr = detProp(D, bag.parent, a.x, a.z, .3, 1.3), dx = v.pos.x - a.x, dz = v.pos.z - a.z; detFling(pr, dx / .7, 6, dz / .7); s.bagT = .7; } },
+    step(D, dt) {
+      const a = D.actors[0], s = D.st;
+      if (a.rag) { if (!D.ended) detEnd(D, a.rag.dead ? 'shot' : 'hit'); return; }
+      if (D.ended) { a.sp = 0; detActorDraw(a, dt); return; }
+      if (s.bagT > 0 && (s.bagT -= dt) <= 0) { shake(.45); sfx('bonk'); comboAdd('HANDBAGGED', 120); }
+      const escort = detFoot() && detNear(a.x, a.z) < 2.4;
+      if (escort && !s.escort) { s.escort = true; detSay(a, 'Oh, thank you, Kevin.'); }
+      if (!s.waved && detWait(D, dt, a.x, a.z, 26, 4)) { s.waved = true; a.rig.wave = 1.6; detSay(a, 'Thank you, dear!'); }
+      if (s.panic > 0) s.panic -= dt;
+      a.sp = escort ? 1.5 : s.panic > 0 ? 1.9 : s.waved ? 1 : .42;
+      s.p += a.sp * dt; const [x, z] = D.at(0, s.p * s.side); a.x = x; a.z = z;
+      if (detVehHit(a)) return;
+      detActorDraw(a, dt, { sad: s.panic > 0 });
+      a.rig.p.body.rotation.x = .28;
+      if (s.p >= 7.2) detEnd(D, s.escort ? 'escort' : s.honks ? 'honked' : s.waved ? 'patient' : 'crossed');
+    },
+    out: { patient: { t: 'PATIENCE OF A SAINT', s: 'She gave you a boiled sweet from 1987.', kar: 8, cash: 25 }, escort: { t: 'ESCORT SERVICE', s: 'She pressed some money into your hand and called you Kevin.', kar: 15, cash: 60 },
+      honked: { t: 'HONKED AT A PENSIONER', s: 'She is writing a letter to the council. In ink.', kar: -3 }, crossed: { t: 'SHE MADE IT', s: 'No thanks to you.', kar: 0 },
+      hit: { t: 'GRANNY BOWLING', s: 'She has survived worse. Her bridge club will hear of this.', kar: -18, combo: ['GRANNY BOWLING', 300], heat: 2, why: 'You ran over a pensioner' },
+      shot: { t: 'WHAT IS WRONG WITH YOU', s: 'The whole street saw that.', kar: -30, heat: 3, why: 'You shot a pensioner' } } },
+  { id: 'ducks', icon: '🦆', name: 'Duck crossing', sub: 'A family of ducks is crossing. All seven of them.',
+    setup(D) { const side = pick([-1, 1]); D.st = { side, lead: -8, honks: 0, hit: 0, scat: 0 }; for (let i = 0; i < 7; i++) { const [x, z] = D.at(0, (-8 - i * .75) * side), p = detProp(D, duckMesh(i === 0), x, z, i ? .25 : .4); p.st = { ox: 0, oz: 0, tx: 0, tz: 0 }; } D.mark = D.props[0]; },
+    honk(D) { const s = D.st; if (detNear(D.c.x, D.c.z) > 26 || D.ended) return; s.honks++; s.scat = 3; sfx('squeak', { p: 1.6 }); for (const p of D.props) { p.st.tx = rand(-4, 4); p.st.tz = rand(-4, 4); } },
+    step(D, dt) {
+      const s = D.st, t = G.clock, P = G.player;
+      if (s.scat > 0) { s.scat -= dt; if (s.scat <= 0) for (const p of D.props) p.st.tx = p.st.tz = 0; }
+      if (!D.ended && !s.waved && detWait(D, dt, D.c.x, D.c.z, 26, 3.5)) { s.waved = true; sfx('squeak', { p: 1.2 }); worldPop(V3(D.props[0].x, D.props[0].y + 1.4, D.props[0].z), 'Quack.', 'stunt', 1.6, .6); }
+      if (!D.ended) s.lead += (s.scat > 0 ? .25 : s.waved ? 1.7 : 1.1) * dt;
+      D.props.forEach((p, i) => {
+        if (p.gone) return;
+        if (!p.fly && !p.st.down) {
+          p.st.ox = damp(p.st.ox, p.st.tx, 3, dt); p.st.oz = damp(p.st.oz, p.st.tz, 3, dt);
+          const [ax, az] = D.at(p.st.oz, (s.lead - i * .75 + p.st.ox) * s.side); p.x = ax; p.z = az;
+          p.y = groundAt(p.x, p.z, p.y + 1) + Math.abs(Math.sin(t * 9 + i)) * .05; p.m.rotation.set(0, D.yawAcross(s.side), Math.sin(t * 10 + i) * .22);
+          const hit = detVehProp(p); if (hit > 3) { const v = P.vehicle; detFling(p, v.vel.x * .7 + rand(-2, 2), 5 + hit * .3, v.vel.z * .7 + rand(-2, 2)); p.st.down = true; s.hit++; sfx('squeak', { pos: V3(p.x, p.y, p.z), p: rand(1.3, 1.9) }); puff(V3(p.x, p.y + .3, p.z), 8, i ? 0xffe27a : 0xffffff, { sp: 2.5 }); if (!D.ended) { detEnd(D, 'hit'); s.revenge = D.props[0].st.down ? 0 : 18; } }
+        }
+        detPropStep(p, dt);
+      });
+      // their mother has seen your number plate: she rides your roof and pecks
+      if (s.revenge > 0) { s.revenge -= dt; D.hold = s.revenge > 0; const m = D.props[0], v = P.vehicle || G.myVehicle, tgt = P.state === 'drive' && v ? v.pos : P.pos, h = P.state === 'drive' && v ? v.def.h + .1 : 2;
+        m.x = damp(m.x, tgt.x, 6, dt); m.z = damp(m.z, tgt.z, 6, dt); m.y = damp(m.y, tgt.y + h + Math.abs(Math.sin(t * 12)) * .25, 8, dt); m.m.position.set(m.x, m.y, m.z); m.m.rotation.set(Math.sin(t * 12) * .5, t * 3, 0);
+        if ((s.peck = (s.peck || 0) - dt) < 0) { s.peck = rand(.45, .9); sfx('squeak', { p: rand(1.5, 2) }); shake(.07); if (Math.random() < .35) worldPop(V3(m.x, m.y + .6, m.z), pick(['PECK', 'PECK!', 'QUACK!']), 'stunt', .7, .6); } }
+      if (!D.ended && s.lead - 6 * .75 > 8.2) detEnd(D, s.honks ? 'scatter' : s.waved ? 'patient' : 'crossed');
+    },
+    out: { patient: { t: 'DUCK DIPLOMACY', s: 'Seven approving quacks.', kar: 6, cash: 15 }, scatter: { t: 'YOU HONKED AT DUCKLINGS', s: 'They are fine. They are also everywhere now.', kar: -2 },
+      hit: { t: 'FOWL PLAY', s: 'Their mother has seen your number plate.', kar: -12, combo: ['FOWL PLAY', 180] }, crossed: null } },
+  { id: 'trolley', icon: '🛒', name: 'The trolley problem', sub: 'A runaway trolley. Five gnomes. One lever (bump it or honk at it).',
+    setup(D) {
+      D.st = { pulled: false, mine: 0, lane: -3, go: false };
+      for (let i = 0; i < 5; i++) { const [x, z] = D.at(6 + (i % 2) * 1.1 + i * .5, -3 + (i - 2) * .55); detProp(D, gnomeMesh(false), x, z, .35); }
+      { const [x, z] = D.at(7, 3); detProp(D, gnomeMesh(true), x, z, .35); }
+      { const [x, z] = D.at(40, -3); const p = detProp(D, hazardMesh('cart'), x, z, 1); p.m.scale.setScalar(.9); D.st.cart = p; D.st.along = 40; }
+      { const g = new T.Group(); dmesh(g, cylGeo(8), 0x555b6e, 0, .15, 0, .35, .3, .35); const arm = new T.Group(); arm.position.y = .3; dmesh(arm, cylGeo(6), 0xd9dbe4, 0, .7, 0, .06, 1.4, .06); dmesh(arm, sphereGeo(10), 0xe0464e, 0, 1.45, 0, .22); arm.rotation.z = -.6; g.add(arm); const [x, z] = D.at(20, 7.4); const p = detProp(D, g, x, z, .5); D.st.lever = p; D.st.arm = arm; D.mark = p; }
+    },
+    pull(D) { const s = D.st; if (s.pulled || D.ended) return; s.pulled = true; s.lane = 3; sfx('door'); sfx('pop', { p: .7 }); worldPop(V3(s.lever.x, s.lever.y + 2.4, s.lever.z), 'CLUNK', 'stunt', 1.2, .8); },
+    honk(D) { if (detNear(D.st.lever.x, D.st.lever.z) < 16) this.pull(D); },
+    step(D, dt) {
+      const s = D.st, c = s.cart, P = G.player;
+      s.arm.rotation.z = damp(s.arm.rotation.z, s.pulled ? .6 : -.6, 9, dt);
+      if (!s.go && detNear(D.c.x, D.c.z) < 62) s.go = true;
+      if (!s.pulled && (detNear(s.lever.x, s.lever.z) < (detFoot() ? 1.8 : 2.6))) this.pull(D);
+      if (!D.ended && s.go && !c.fly) {
+        s.along -= 3.3 * dt; s.across = damp(s.across === undefined ? -3 : s.across, s.along > 19 ? -3 : s.lane, 3, dt);
+        const [x, z] = D.at(s.along, s.across); c.x = x; c.z = z; c.y = groundAt(x, z, c.y + 1); c.m.rotation.y = (D.ax ? Math.PI / 2 : 0) + (D.dir > 0 ? Math.PI : 0); c.st.wob = (c.st.wob || 0) + dt * 14; c.m.rotation.z = Math.sin(c.st.wob) * .05;
+        const hit = detVehProp(c, .2);
+        if (hit) { const v = P.vehicle; detFling(c, v.vel.x * .5 + rand(-1, 1), 4 + hit * .2, v.vel.z * .5 + rand(-1, 1)); v.crash(7); detEnd(D, s.mine >= 3 ? 'mine' : 'hero'); }
+        else if (s.along <= 8.2) { for (let i = 0; i < 6; i++) { const g = D.props[i], on = i < 5 ? s.lane < 0 : s.lane > 0; if (on && !g.st.down) { g.st.down = true; detFling(g, rand(-3, 3), rand(5, 8), rand(-3, 3)); } } sfx('glass', { pos: V3(c.x, c.y, c.z) }); detFling(c, rand(-1, 1), 3, rand(-1, 1)); detEnd(D, s.mine ? 'mine' : s.pulled ? 'one' : 'five'); }
+      }
+      for (let i = 0; i < 6; i++) { const g = D.props[i]; if (!g.st.down) { const hit = detVehProp(g); if (hit > 3) { const v = P.vehicle; g.st.down = true; s.mine++; detFling(g, v.vel.x * .6 + rand(-2, 2), 5 + hit * .25, v.vel.z * .6 + rand(-2, 2)); sfx('glass', { pos: V3(g.x, g.y, g.z), p: rand(1, 1.4) }); if (s.mine === 6 && !D.ended) detEnd(D, 'mine'); } } }
+      for (const p of D.props) detPropStep(p, dt);
+    },
+    out: { five: { t: 'YOU DID NOTHING', s: 'Five gnomes. Philosophy says that is technically fine.', kar: -4 }, one: { t: 'YOU PULLED THE LEVER', s: 'One golden gnome. His lawyer will be in touch.', kar: 2, cash: 30 },
+      hero: { t: 'THE THIRD OPTION', s: 'You stopped it with your own vehicle. Nobody had thought of that.', kar: 14, cash: 90 }, mine: { t: 'YOU HIT THEM YOURSELF', s: 'A bold reading of the problem.', kar: -8, combo: ['GNOME STRIKE', 220] } } },
+  { id: 'mime', icon: '🤡', name: 'Street theatre', sub: 'A mime is trapped in an invisible box. In your lane.',
+    setup(D) { const [x, z] = D.at(0, 0), a = detActor(D, { o: 'o_pjs', h: 'h_top', a: 'a_none', sk: 0 }, x, z, D.yawAlong(-1)); D.st = { cracked: false, box: 2.3 }; D.mark = a; },
+    honk(D) { const a = D.actors[0]; if (!a.rag && detNear(a.x, a.z) < 22) { detSay(a, '…'); a.st.ears = 1.5; } },
+    shot(D, a) { const s = D.st; if (s.cracked) return false; s.cracked = true; sfx('glass', { pos: V3(a.x, a.y + 1, a.z) }); puff(V3(a.x, a.y + 1.2, a.z + 0), 10, 0xdff6ff, { sp: 3 }); worldPop(V3(a.x, a.y + 2.6, a.z), 'THE BOX WAS REAL', 'stunt', 1.6, 1); return true; },
+    step(D, dt) {
+      const a = D.actors[0], s = D.st, P = G.player, t = G.clock;
+      if (a.rag) { if (!D.ended || D.ended === 'box') { D.ended = null; detEnd(D, a.rag.dead ? 'shot' : 'hit'); } return; }
+      const v = P.state === 'drive' ? P.vehicle : null;
+      if (!s.cracked) {
+        const c = v ? v.pos : P.pos, dx = c.x - a.x, dz = c.z - a.z, d = Math.hypot(dx, dz) || 1, r = s.box + (v ? v.def.w / 2 : .3);
+        if (d < r && Math.abs(c.y - a.y) < 3) {
+          if (v && v.speed > 3) { const sp = v.speed; v.vel.x = dx / d * sp * .7; v.vel.z = dz / d * sp * .7; v.pos.x = a.x + dx / d * r; v.pos.z = a.z + dz / d * r; v.crash(9); s.cracked = true; sfx('glass', { pos: c }); puff(V3(a.x + dx / d * s.box, a.y + 1, a.z + dz / d * s.box), 12, 0xdff6ff, { sp: 3 }); comboAdd('INVISIBLE WALL', 250); if (!D.ended) detEnd(D, 'box'); }
+          else { c.x = a.x + dx / d * r; c.z = a.z + dz / d * r; if (v) v.vel.multiplyScalar(.5); }
+        }
+      } else if (detVehHit(a)) return;
+      if (!D.ended && detWait(D, dt, a.x, a.z, 22, 5)) { a.rig.wave = 2; detEnd(D, 'patient'); }
+      a.sp = 0; detActorDraw(a, dt, { open: a.st.ears > 0 });
+      if (a.st.ears > 0) a.st.ears -= dt;
+      if (!D.ended && !(a.rig.wave > 0)) { const p = a.rig.p, k = a.st.ears > 0 ? -2.6 : -1.5; p.armL.rotation.x = k + Math.sin(t * 3) * .25; p.armR.rotation.x = k + Math.sin(t * 3 + 1.6) * .25; p.armL.rotation.z = a.st.ears > 0 ? -.5 : .5 + Math.sin(t * 2) * .3; p.armR.rotation.z = a.st.ears > 0 ? .5 : -.5 - Math.sin(t * 2 + 1) * .3; }
+    },
+    out: { box: { t: 'THE BOX WAS REAL', s: 'Nobody is more surprised than the mime.', kar: 0 }, patient: { t: 'ART APPRECIATED', s: 'He mimed giving you a tip. You mimed being grateful.', kar: 4, cash: 1 },
+      hit: { t: 'CURTAIN CALL', s: 'He will be miming this to the police.', kar: -12, combo: ['CURTAIN CALL', 200], heat: 2, why: 'You ran over a street performer' }, shot: { t: 'EVERYONE IS A CRITIC', s: 'The first one hit the box. The second one did not.', kar: -25, heat: 3, why: 'You shot a mime' } } },
+  { id: 'lemonade', icon: '🍋', name: 'Small business', sub: 'Lemonade, $5. The stand is in the road.',
+    setup(D) {
+      const g = new T.Group(); dmesh(g, roundedBox(1.7, .1, .8, .04, 1), 0xf4e3b0, 0, .85, 0); for (const sx of [-.75, .75]) for (const sz of [-.3, .3]) dmesh(g, BX, 0xc9915a, sx, .42, sz, .08, .84, .08);
+      dmesh(g, roundedBox(1.7, .5, .06, .04, 1), 0xffd23f, 0, 1.75, -.38); for (const sx of [-.78, .78]) dmesh(g, BX, 0xc9915a, sx, 1.4, -.38, .06, 1.1, .06); dmesh(g, cylGeo(10, .85), 0xdff6ff, .45, 1.08, 0, .14, .34, .14); for (let i = 0; i < 4; i++) dmesh(g, sphereGeo(8), 0xffe45c, -.5 + i * .2, .97, .1 * (i % 2), .09);
+      const [x, z] = D.at(0, -2.6), stand = detProp(D, g, x, z, 1); g.rotation.y = D.yawAlong(-1);
+      const [kx, kz] = D.at(.9, -2.6), kid = detActor(D, { o: pick(['o_classic', 'o_tropic']), h: 'h_party', a: 'a_none', sk: randi(0, SKINS.length - 1) }, kx, kz, D.yawAlong(-1), .68);
+      D.st = { stand, honks: 0, off: -2.6 }; D.mark = stand;
+    },
+    honk(D) { const k = D.actors[0]; if (D.ended || k.rag || detNear(k.x, k.z) > 22) return; D.st.honks++; detSay(k, pick(['Rude.', 'I have a permit. Sort of.', 'FINE.'])); },
+    step(D, dt) {
+      const s = D.st, k = D.actors[0], st = s.stand, P = G.player, v = P.state === 'drive' ? P.vehicle : null;
+      if (s.rush > 0 && G.myVehicle) { s.rush -= dt; G.myVehicle.nitro = 1; D.hold = s.rush > 0; }
+      if (k.rag) { if (!D.ended) detEnd(D, 'kid'); } else {
+        if (!D.ended && !st.fly) {
+          const hit = detVehProp(st, .1);
+          if (hit > 5) { detFling(st, v.vel.x * .6, 5 + hit * .2, v.vel.z * .6); sfx('crash', { pos: V3(st.x, st.y, st.z), v: .7 }); for (let i = 0; i < 6; i++) { const l = detProp(D, dmesh(new T.Group(), sphereGeo(8), 0xffe45c, 0, 0, 0, .1).parent, st.x, st.z, .1, 1); detFling(l, v.vel.x * .5 + rand(-4, 4), rand(5, 9), v.vel.z * .5 + rand(-4, 4)); } k.rig.wave = 3; detSay(k, 'I KNOW YOUR NUMBER PLATE'); detEnd(D, 'smash'); }
+          else if (s.honks && s.off > -8.2) { s.off -= dt * 1.1; k.sp = 1.1; const [x, z] = D.at(0, s.off), [kx, kz] = D.at(.9, s.off); st.x = x; st.z = z; k.x = kx; k.z = kz; if (s.off <= -8.2) detEnd(D, 'moved'); }
+          else { k.sp = 0; const near = detNear(st.x, st.z); if ((near < (detFoot() ? 3 : 6.5) && detSpeed() < 1.5 ? (s.buy = (s.buy || 0) + dt) : (s.buy = 0)) > 1) { if (S.m >= 5) { addMoney(-5); s.rush = 10; if (G.myVehicle) G.myVehicle.nitro = 1; sfx('coin'); k.rig.cheer = 2; detEnd(D, 'bought'); } else { detSay(k, 'No money, no lemonade.'); s.buy = -4; } } }
+        }
+        if (!k.rag && detVehHit(k)) return;
+        detActorDraw(k, dt, { sad: D.ended === 'smash' });
+      }
+      for (const p of D.props) detPropStep(p, dt);
+    },
+    out: { bought: { t: 'SUGAR RUSH', s: 'Five dollars. Unlimited nitro for 10 seconds. It is mostly sugar.', kar: 5 }, moved: { t: 'RIGHT OF WAY', s: 'She moved. She also raised her prices.', kar: -1 },
+      smash: { t: 'SMALL BUSINESS DESTROYED', s: 'She is seven. She knows your number plate.', kar: -9, combo: ['LEMON AID', 160] }, kid: { t: 'TOO FAR', s: 'Even for this town.', kar: -22, heat: 3, why: 'You ran over a child entrepreneur' } } },
+  { id: 'glass', icon: '🪟', name: 'Careful, now', sub: 'Two movers are carrying a sheet of glass across the road.',
+    setup(D) {
+      const side = pick([-1, 1]), look = () => ({ o: 'o_classic', h: 'h_hard', a: 'a_none', sk: randi(0, SKINS.length - 1) });
+      const pane = new T.Mesh(BX, new T.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: .38, depthWrite: false })); pane.scale.set(D.ax ? .05 : 3, 1.7, D.ax ? 3 : .05);
+      D.st = { side, p: -8.5, honks: 0, pane: detProp(D, pane, D.c.x, D.c.z, 1.5, 1.25), broke: false };
+      for (const o of [-1.6, 1.6]) { const [x, z] = D.at(0, (-8.5 + o) * side); detActor(D, look(), x, z, D.yawAcross(side)); } D.mark = D.actors[0];
+    },
+    smash(D, key, vel) { const s = D.st, p = s.pane; if (s.broke) return; s.broke = true; p.gone = true; p.m.visible = false; sfx('glass', { pos: V3(p.x, p.y, p.z), v: 1 }); sfx('crash', { pos: V3(p.x, p.y, p.z), v: .5 });
+      for (let i = 0; i < Math.round(26 * G.quality.parts) + 6; i++) spawnFX(FX.puff, { x: p.x + rand(-1.4, 1.4) * (D.ax ? 0 : 1), y: p.y + rand(-.8, .8), z: p.z + rand(-1.4, 1.4) * (D.ax ? 1 : 0), vx: (vel ? vel.x * .5 : 0) + rand(-2, 2), vy: rand(1, 5), vz: (vel ? vel.z * .5 : 0) + rand(-2, 2), life: rand(.7, 1.3), s: rand(.06, .12), g: -16, drag: .4, col: pick([0xdff6ff, 0xffffff, 0xbfe9ff]), grow: 0 });
+      for (const a of D.actors) if (!a.rag) detSay(a, pick(['…', 'Eleven blocks.', 'I am not telling him.'])); detEnd(D, key); },
+    honk(D) { if (D.ended || detNear(D.st.pane.x, D.st.pane.z) > 22) return; this.smash(D, 'honk'); },
+    step(D, dt) {
+      const s = D.st, P = G.player, v = P.state === 'drive' ? P.vehicle : null;
+      if (!D.ended && !s.waved && detWait(D, dt, D.c.x, D.c.z, 26, 3.5)) { s.waved = true; D.actors[0].rig.wave = 1.4; }
+      const sp = D.ended ? 0 : s.waved ? 1.5 : .75; if (!D.ended) s.p += sp * dt;
+      D.actors.forEach((a, i) => { if (a.rag) { detActorDraw(a, dt); return; } const [x, z] = D.at(0, (s.p + (i ? 1.6 : -1.6)) * s.side); a.x = x; a.z = z; a.sp = sp; if (detVehHit(a)) { if (!s.broke) this.smash(D, 'smash', v && v.vel); return; } detActorDraw(a, dt, { carry: !s.broke, sad: s.broke }); });
+      if (!s.broke) { const [x, z] = D.at(0, s.p * s.side), p = s.pane; p.x = x; p.z = z; p.y = groundAt(x, z, p.y) + 1.25; if (detVehProp(p) > 4) this.smash(D, 'smash', v.vel); }
+      for (const p of D.props) detPropStep(p, dt);
+      if (!D.ended && s.p > 8.5) detEnd(D, s.waved ? 'patient' : 'crossed');
+    },
+    out: { smash: { t: 'A CLASSIC', s: 'They had carried it eleven blocks.', kar: -5, combo: ['PANE IN THE GLASS', 250] }, honk: { t: 'THEY DROPPED IT', s: 'Technically not your fault. Technically.', kar: -2, combo: ['SECONDHAND SMASH', 120] },
+      patient: { t: 'GLASS HALF FULL', s: 'Delivered intact. One of them saluted.', kar: 6, cash: 20 }, crossed: null } },
+  { id: 'pram', icon: '🍼', name: 'Runaway pram', sub: 'A pram is rolling away down the road. Somebody stop it!',
+    setup(D) { const [x, z] = D.at(0, -2.5), p = detProp(D, pramMesh(), x, z, .7); const [mx, mz] = D.at(-7, -2.5), m = detActor(D, { o: 'o_classic', h: 'h_none', a: 'a_scarf', sk: randi(0, SKINS.length - 1) }, mx, mz, D.yawAlong(1)); D.st = { pram: p, along: 0, mAlong: -7, sp: 5.5 }; D.mark = p; D.far = 260; },
+    step(D, dt) {
+      const s = D.st, p = s.pram, m = D.actors[0], P = G.player, v = P.state === 'drive' ? P.vehicle : null;
+      if (!D.ended && !p.fly) {
+        s.along += s.sp * dt; const [x, z] = D.at(s.along, -2.5 + Math.sin(s.along * .2) * 1.2); p.x = x; p.z = z; p.y = groundAt(x, z, p.y + 1); p.m.rotation.y = D.yawAlong(1) + Math.sin(s.along * .2) * .2;
+        const hit = detVehProp(p, .1);
+        if (hit) { const f = v.fwd(tmpV), rel = (v.vel.x - (D.ax ? D.dir : 0) * s.sp) * f.x + (v.vel.z - (D.ax ? 0 : D.dir) * s.sp) * f.z, ahead = ((p.x - v.pos.x) * (D.ax ? D.dir : 0) + (p.z - v.pos.z) * (D.ax ? 0 : D.dir)) < 0;
+          if (ahead && v.speed < s.sp + 3) { s.sp = 0; detEnd(D, 'saved'); }
+          else if (Math.abs(rel) > 6 || v.speed > 9) { detFling(p, v.vel.x * .8, 7 + v.speed * .25, v.vel.z * .8); const ham = detProp(D, dmesh(new T.Group(), sphereGeo(10), 0xf2a0a8, 0, 0, 0, .3, .22, .22).parent, p.x, p.z, .25, 1.2); detFling(ham, v.vel.x * .5 + rand(-2, 2), 10 + v.speed * .3, v.vel.z * .5 + rand(-2, 2)); sfx('crash', { pos: V3(p.x, p.y, p.z), v: .6 }); detEnd(D, 'launch'); }
+          else { s.sp = Math.max(s.sp, v.speed + .5); }
+        } else if (detFoot() && Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 1.9) { s.sp = 0; detEnd(D, 'saved'); }
+        else if (s.along > 95) { detFling(p, rand(-1, 1), 4, rand(-1, 1)); confetti(V3(p.x, p.y + 1, p.z), 20); detEnd(D, 'gone'); }
+      }
+      if (!m.rag) { if (!D.ended || D.ended === 'saved') { const tgt = D.ended ? s.along - 1.2 : s.along - 4; m.sp = s.mAlong < tgt - .3 ? 3.4 : 0; s.mAlong = Math.min(tgt, s.mAlong + m.sp * dt); const [x, z] = D.at(s.mAlong, -2.5); m.x = x; m.z = z; if (m.sp === 0 && D.ended === 'saved' && !(m.rig.cheer > 0) && !s.cheered) { s.cheered = true; m.rig.cheer = 3; } } else m.sp = 0; if (detVehHit(m)) return; detActorDraw(m, dt, { open: !D.ended }); if (!D.ended) { m.rig.p.armL.rotation.x = m.rig.p.armR.rotation.x = -2.8; } } else detActorDraw(m, dt);
+      for (const q of D.props) detPropStep(q, dt);
+    },
+    out: { saved: { t: 'HERO OF THE HOUR', s: 'It contained a ham. The owner is overjoyed.', kar: 12, cash: 70 }, launch: { t: 'HAM LAUNCH', s: 'It was a ham. It is now a ham at altitude.', kar: -6, combo: ['HAM LAUNCH', 260] }, gone: { t: 'THE PRAM GOT AWAY', s: 'It was only a ham. The ham is fine.', kar: -1 } } },
+  { id: 'deal', icon: '🕶', name: 'No questions', sub: 'A man in a long coat wants a box delivered. Stop beside him, or do not.',
+    setup(D) { const [x, z] = D.at(0, -7.4), a = detActor(D, { o: 'o_hero', h: 'h_top', a: 'a_shades', sk: randi(0, SKINS.length - 1) }, x, z, D.yawAcross(1)); const box = dmesh(new T.Group(), roundedBox(.5, .4, .5, .05, 1), 0x4a3b2a, 0, 0, 0).parent; D.st = { box: detProp(D, box, x, z, .3, 1.3), phase: 'offer' }; D.mark = a; },
+    step(D, dt) {
+      const s = D.st, a = D.actors[0], P = G.player, b = s.box;
+      if (a.rag && s.phase === 'offer') { s.phase = 'off'; confetti(V3(a.x, a.y + 1, a.z), 40); b.gone = true; b.m.visible = false; if (!D.ended) detEnd(D, 'hit'); }
+      if (s.phase === 'offer') {
+        a.sp = 0; if (Math.random() < dt * .5) a.rig.wave = 1.2; b.x = a.x; b.z = a.z; b.y = a.y + 1.25 * a.sc;
+        if (detVehHit(a)) return;
+        if ((detNear(a.x, a.z) < (detFoot() ? 2.6 : 8) && detSpeed() < 1.5 ? (s.t = (s.t || 0) + dt) : (s.t = 0)) > 1.1) {
+          const far = W.dests.filter(d => { const q = Math.hypot(d.x - a.x, d.z - a.z); return q > 110 && q < 330 && !d.special; }), d = pick(far.length ? far : W.dests);
+          s.phase = 'carry'; s.drop = d; s.left = 80; D.hold = true; D.far = 1e9; b.gone = true; b.m.visible = false; sfx('load'); detSay(a, '"No questions."'); toast('The box is in your vehicle. Take it to the purple beam. No questions.', '', '🕶');
+          const beam = new T.Mesh(new T.CylinderGeometry(1.3, 1.3, 60, 14, 1, true), new T.MeshBasicMaterial({ color: 0xb04cff, transparent: true, opacity: .3, depthWrite: false, side: T.DoubleSide })); beam.position.set(d.x, d.y + 30, d.z); G.scene.add(beam); s.beam = beam; D.mark = { x: d.x, y: d.y, z: d.z, label: '🕶 Drop-off' };
+        }
+      } else if (s.phase === 'carry') {
+        s.left -= dt; const d = s.drop, P2 = P.state === 'drive' && P.vehicle ? P.vehicle.pos : P.pos;
+        if (s.beam) s.beam.material.opacity = .26 + Math.sin(G.clock * 4) * .08;
+        if (Math.hypot(P2.x - d.x, P2.z - d.z) < 9 && detSpeed() < 9) { const r = pick(DEAL_REVEALS); D.def.out.drop = Object.assign({ t: 'DELIVERED, NO QUESTIONS' }, r); s.phase = 'off'; D.hold = false; if (r.ducks) for (let i = 0; i < 4; i++) spawnHazard('duck', V3(d.x, d.y, d.z)); else confetti(V3(d.x, d.y + 1.5, d.z), 30); detEnd(D, 'drop'); }
+        else if (s.left <= 0) { s.phase = 'off'; D.hold = false; detEnd(D, 'late'); }
+      }
+      if (!a.rag && s.phase !== 'offer') a.sp = 0;
+      detActorDraw(a, dt);
+      for (const p of D.props) detPropStep(p, dt);
+    },
+    clean(D) { if (D.st.beam) { G.scene.remove(D.st.beam); D.st.beam.geometry.dispose(); D.st.beam.material.dispose(); } },
+    label(D) { return D.st.phase === 'carry' ? ` ${Math.max(0, Math.ceil(D.st.left))}s` : ''; },
+    out: { hit: { t: 'NO DEAL', s: 'The box burst open. It was full of confetti. Suspicious confetti.', kar: -10, combo: ['DEAL BREAKER', 150] }, late: { t: 'TOO SLOW', s: 'The box started ticking, then stopped. Probably fine.', kar: 0 }, drop: null } },
+  { id: 'rival', icon: '🚐', name: 'Competitor in distress', sub: 'A Turbo Totes van has broken down. Its parcels are all over the road.',
+    setup(D) {
+      const mdl = vehicleModel(VEH.van, 'p_flame'), [x, z] = D.at(0, -3.4), van = detProp(D, mdl.group, x, z, 1.9); mdl.group.rotation.y = D.yawAlong(1) + .25;
+      const [ax, az] = D.at(-3.2, -5.6), a = detActor(D, { o: 'o_hero', h: 'h_cap', a: 'a_none', sk: 2 }, ax, az, D.yawAlong(-1));
+      D.st = { van, boxes: [], stolen: 0 }; for (let i = 0; i < 3; i++) { const [bx, bz] = D.at(-2 + i * 2.6 + rand(-.5, .5), 1 + rand(-2, 3)), b = detProp(D, pkgModel('box'), bx, bz, .45, .3); b.m.rotation.y = rand(0, 3); D.st.boxes.push(b); } D.mark = van;
+    },
+    honk(D) { const a = D.actors[0]; if (!a.rag && !D.ended && detNear(a.x, a.z) < 20) detSay(a, pick(['Yes, very funny.', 'It is the alternator.', 'Do NOT touch my parcels.'])); },
+    step(D, dt) {
+      const s = D.st, a = D.actors[0], van = s.van, P = G.player, v = P.state === 'drive' ? P.vehicle : null;
+      if (!van.gone && !s.fixed && Math.random() < dt * 6 * G.quality.parts) spawnFX(FX.puff, { x: van.x + rand(-.4, .4), y: van.y + 1.7, z: van.z + rand(-.4, .4), vx: rand(-.3, .3), vy: rand(1, 2), vz: rand(-.3, .3), life: rand(.8, 1.5), s: rand(.14, .24), col: pick([0x555555, 0x777777, 0x999999]), grow: .8 });
+      if (!van.gone && !s.fixed) {
+        const hit = detVehProp(van);
+        if (hit > 8) { van.gone = true; van.m.visible = false; explodeAt(V3(van.x, van.y + 1, van.z), 5, 'det'); if (!D.ended) detEnd(D, 'ram'); }
+        else if (hit) { const dx = v.pos.x - van.x, dz = v.pos.z - van.z, d = Math.hypot(dx, dz) || 1, r = v.def.w / 2 + van.r; v.pos.x = van.x + dx / d * r; v.pos.z = van.z + dz / d * r; v.vel.multiplyScalar(.5); }
+        if (!D.ended && !a.rag && (detNear(van.x, van.z) < (detFoot() ? 4 : 9) && detSpeed() < 1.5 ? (s.t = (s.t || 0) + dt) : (s.t = 0)) > 1.8 && !s.stolen) { s.fixed = true; sfx('honk', { pos: V3(van.x, van.y, van.z), p: 1.2 }); puff(V3(van.x, van.y + 1, van.z), 10, 0xffffff); a.rig.cheer = 2.5; detEnd(D, 'help'); }
+      }
+      if (s.fixed && !van.gone) { s.drive = (s.drive || 0) + dt; if (s.drive > 2.2) { const k = Math.min(12, (s.drive - 2.2) * 5), [dx, dz] = [D.ax ? D.dir : 0, D.ax ? 0 : D.dir]; van.x += dx * k * dt; van.z += dz * k * dt; van.y = groundAt(van.x, van.z, van.y + 1); van.m.rotation.y = D.yawAlong(1); for (const b of s.boxes) if (!b.gone) { b.gone = true; b.m.visible = false; } } }
+      for (const b of s.boxes) { if (b.gone || b.fly) continue; const c = P.state === 'drive' && v ? v.pos : P.pos, r = (v ? v.def.w / 2 : .4) + .7; if (!s.fixed && Math.hypot(c.x - b.x, c.z - b.z) < r && Math.abs(c.y - b.y) < 2.5) { b.gone = true; b.m.visible = false; s.stolen++; addMoney(35); if (G.run) G.run.earned += 35; karmaAdd(-4); sfx('pickup'); worldPop(V3(b.x, b.y + 1.2, b.z), '+$35 FINDERS KEEPERS', 'money', 1.4, 1.4); if (!a.rag) detSay(a, pick(['HEY!', 'That is NOT yours!', 'I am calling head office!'])); if (s.stolen === 3 && !D.ended) detEnd(D, 'steal'); } }
+      if (!a.rag) { a.sp = 0; if (s.fixed && s.drive > 1.6) { a.rig.root.visible = false; } else { if (detVehHit(a)) return; if (!D.ended && Math.random() < dt * .6) a.rig.wave = 1.3; } }
+      detActorDraw(a, dt, { sad: s.stolen > 0 });
+      for (const p of D.props) detPropStep(p, dt);
+    },
+    clean(D) { for (const a of D.actors) a.rig.root.visible = true; },
+    out: { help: { t: 'PROFESSIONAL COURTESY', s: 'You gave a rival a jump start. He looked suspicious the whole time.', kar: 10, cash: 40 }, steal: { t: 'FINDERS KEEPERS', s: 'His customers will be getting a very apologetic email.', kar: -2 },
+      ram: { t: 'HOSTILE TAKEOVER', s: 'Market share acquired.', kar: -12, combo: ['HOSTILE TAKEOVER', 300] } } }
+];
+const DEAL_REVEALS = [
+  { s: 'It was a birthday cake for his mum. You feel bad for assuming.', kar: 5, cash: 90 }, { s: 'It was 400 rubber ducks. Nobody will explain.', kar: 0, cash: 140, ducks: 1 },
+  { s: 'It was definitely illegal. You are definitely richer.', kar: -8, cash: 260, heat: 2, why: 'A very suspicious delivery' }, { s: 'It was his tax return. He was just nervous.', kar: 3, cash: 70 }
+];
+// ---------- running them ----------
+// a stretch of road ahead of the player, mid-block and clear of customers
+function detSpot() {
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null, c = v ? v.pos : P.pos, yaw = v ? v.yaw : P.yaw, fx = Math.sin(yaw), fz = Math.cos(yaw), d = rand(58, 76);
+  let best = null;
+  for (const rx of W.RX) if (Math.abs(c.x - rx) < 9 && Math.abs(fz) > .7) { const z = c.z + Math.sign(fz) * d; if (z > -252 && z < 277 && !inRiver(z) && !inRiver(z - 12) && !inRiver(z + 12) && W.RZ.every(rz => Math.abs(z - rz) > 20)) best = { c: { x: rx, z }, ax: 0, dir: Math.sign(fz) }; }
+  for (const rz of W.RZ) if (Math.abs(c.z - rz) < 9 && Math.abs(fx) > .7) { const x = c.x + Math.sign(fx) * d; if (x > -232 && x < 197 && W.RX.every(rx => Math.abs(x - rx) > 20)) best = { c: { x, z: rz }, ax: 1, dir: Math.sign(fx) }; }
+  if (!best) return null;
+  if (Math.abs(groundAt(best.c.x, best.c.z, 30) - c.y) > 6) return null;
+  for (const j of activeJobs()) if (Math.hypot(j.dest.x - best.c.x, j.dest.z - best.c.z) < 22) return null;
+  return best;
+}
+function detStart(id, spot) {
+  if (DET.cur) detClean();
+  spot = spot || detSpot(); if (!spot) return false;
+  const pool = DETOURS.filter(d => d.id !== DET.last), def = id ? DETOURS.find(d => d.id === id) : pick(pool); if (!def) return false;
+  const D = { def, c: spot.c, ax: spot.ax, dir: spot.dir, t: 0, st: {}, actors: [], props: [], ended: null, endT: 0, hold: false, mark: null, far: 130 };
+  // along: metres further down the road from where the player is coming; across: metres to the side
+  D.at = (along, across) => D.ax ? [D.c.x + along * D.dir, D.c.z + across] : [D.c.x + across, D.c.z + along * D.dir];
+  D.yawAlong = s => D.ax ? (s * D.dir > 0 ? Math.PI / 2 : -Math.PI / 2) : (s * D.dir > 0 ? 0 : Math.PI);
+  D.yawAcross = s => D.ax ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2);
+  DET.cur = D; DET.last = def.id; def.setup(D);
+  detBanner('DETOUR', def.icon, def.name, def.sub); sfx('event', { v: .6 });
+  return true;
+}
+function detBanner(kick, icon, name, sub) {
+  const b = $('#banner'); $('#bnIcon').textContent = icon; $('#bnName').textContent = name; $('#bnSub').textContent = sub; b.querySelector('.bn-kick').textContent = kick;
+  b.hidden = false; b.classList.remove('out'); b.classList.add('detour');
+  clearTimeout(showBanner.t1); clearTimeout(showBanner.t2);
+  showBanner.t1 = setTimeout(() => b.classList.add('out'), 3200); showBanner.t2 = setTimeout(() => { b.hidden = true; }, 3700);
+}
+function detEnd(D, key) {
+  if (D.ended) return; D.ended = key; D.endT = 0;
+  const o = D.def.out[key]; DET.next = G.clock + rand(38, 70) * (G.mode === 'chaos' ? .6 : 1);
+  if (!o) return;
+  S.st.det = (S.st.det || 0) + 1;
+  karmaAdd(o.kar || 0);
+  if (o.cash) { addMoney(o.cash); if (G.run) G.run.earned += o.cash; }
+  if (o.combo) comboAdd(o.combo[0], o.combo[1]);
+  if (o.heat) addHeat(o.heat, o.why || 'Reckless driving');
+  const kick = 'DETOUR' + (o.kar > 0 ? ` · 😇 +${o.kar}` : o.kar < 0 ? ` · 😈 ${o.kar}` : '') + (o.cash ? ` · +${money(o.cash)}` : '');
+  detBanner(kick, D.def.icon, o.t, o.s); sfx(o.kar > 0 ? 'cheer' : o.kar < 0 ? 'lost' : 'pop'); if (o.cash) setTimeout(() => sfx('coin'), 200);
+  if (S.st.det >= 10) achieve('detour');
+}
+function detClean() {
+  const D = DET.cur; if (!D) return;
+  if (D.def.clean) D.def.clean(D);
+  for (const a of D.actors.slice()) detActorFree(a);
+  for (const p of D.props) { G.scene.remove(p.m); }
+  DET.cur = null; if (!DET.next || DET.next < G.clock) DET.next = G.clock + rand(30, 55);
+}
+function detReset() { detClean(); DET.next = 0; DET.kKey = ''; }
+function detStep(dt) {
+  karmaHud();
+  if (!G.playing) return;
+  const D = DET.cur, P = G.player;
+  if (!D) {
+    if (!DET.on) return;
+    if (!DET.next) DET.next = G.clock + rand(28, 45);
+    if (G.clock > DET.next && P.state === 'drive' && P.vehicle && !P.vehicle.def.fly && P.vehicle.speed > 5 && P.vehicle.grounded) { if (!detStart()) DET.next = G.clock + 2; }
+    return;
+  }
+  D.t += dt; D.def.step(D, dt);
+  if (D.ended) D.endT += dt;
+  const far = detNear(D.c.x, D.c.z) > D.far;
+  if ((D.ended && !D.hold && (D.endT > 9 || far)) || (!D.ended && (far && D.t > 4 || D.t > 150))) detClean();
+}
+// (from the HUD's marker pass) where the detour is, until it is settled
+function detMarker(showAt, P) {
+  const D = DET.cur; if (!D || !D.mark || (D.ended && !D.hold)) return;
+  const m = D.mark, d = Math.hypot(P.pos.x - m.x, P.pos.z - m.z); if (d < 9) return;
+  showAt(m.x, m.y + 3.4, m.z, (m.label || D.def.icon + ' ' + D.def.name) + (D.def.label ? D.def.label(D) : '') + ' · ' + Math.round(d) + 'm', '#b04cff', !!m.label);
+}
+// (from honk) the horn is a verb too
+function detHonk() { const D = DET.cur; if (D && D.def.honk) D.def.honk(D); }
+// (from the guns) a bullet or a punch that meets someone in a detour
+function detShot(a, dir, dead) {
+  const D = DET.cur; if (!D || a.rag) return;
+  if (D.def.shot && D.def.shot(D, a)) return;
+  if (dead) { bleed(V3(a.x, a.y + 1.2 * a.sc, a.z), dir, 12); bloodPool(a.x + dir.x * .6, a.z + dir.z * .6, rand(.7, 1)); }
+  detKnock(a, V3(dir.x * (dead ? 7 : 6), dead ? 4 : 3.5, dir.z * (dead ? 7 : 6)), dead);
+}
+Object.assign(DD, { detour: (id, far) => { const P = G.player, c = P.state === 'drive' && P.vehicle ? P.vehicle.pos : P.pos, yaw = P.state === 'drive' && P.vehicle ? P.vehicle.yaw : P.yaw, ax = Math.abs(Math.sin(yaw)) > .7 ? 1 : 0, dir = Math.sign(ax ? Math.sin(yaw) : Math.cos(yaw)) || 1, d = far || 30; return detStart(id, { c: { x: c.x + (ax ? dir * d : 0), z: c.z + (ax ? 0 : dir * d) }, ax, dir }); },
+  detState: () => DET.cur ? { id: DET.cur.def.id, ended: DET.cur.ended, t: +DET.cur.t.toFixed(1), actors: DET.cur.actors.length, props: DET.cur.props.length, st: Object.fromEntries(Object.entries(DET.cur.st).filter(([k, v]) => typeof v !== 'object')) } : null,
+  vtp: (x, z, yaw) => { const v = G.myVehicle; v.pos.set(x, groundAt(x, z, 60) + .05, z); v.yaw = yaw || 0; v.vel.set(0, 0, 0); return true; }, vgo: sp => { const v = G.myVehicle, f = v.fwd(V3()); v.vel.set(f.x * sp, 0, f.z * sp); return v.speed; },
+  detWho: () => DET.cur ? { a: DET.cur.actors.map(a => [+a.x.toFixed(1), +a.z.toFixed(1), a.rag ? (a.rag.dead ? 2 : 1) : 0]), p: DET.cur.props.map(p => [+p.x.toFixed(1), +p.z.toFixed(1), p.fly ? 1 : 0, p.gone ? 1 : 0]) } : null,
+  detFace: (i, d) => { const a = DET.cur.actors[i || 0], P = G.player, D = DET.cur, yaw = D.yawAlong(1), k = gunOut() ? .8 : 0; d = d || 4; DD.tp(a.x - Math.sin(yaw) * d + Math.cos(yaw) * k, a.z - Math.cos(yaw) * d - Math.sin(yaw) * k); CAM.yaw = yaw; P.yaw = yaw; CAM.pitch = .22; return [P.pos.x, P.pos.z]; },
+  banner: () => $('#banner').hidden ? null : [$('#banner .bn-kick').textContent, $('#bnName').textContent, $('#bnSub').textContent],
+  detMark: () => DET.cur && DET.cur.mark ? [DET.cur.mark.x, DET.cur.mark.z] : null,
+  camInfo: () => ({ yaw: +CAM.yaw.toFixed(2), pitch: +CAM.pitch.toFixed(2), look: [CAM.look.x, CAM.look.y, CAM.look.z].map(n => +n.toFixed(1)), dir: G.camera.getWorldDirection(V3()).toArray().map(n => +n.toFixed(2)) }),
+  detEnd: key => { if (DET.cur) detEnd(DET.cur, key); return DET.cur && DET.cur.ended; }, detours: on => { DET.on = !!on; if (!on) detClean(); return DET.on; }, detHonk, detIds: () => DETOURS.map(d => d.id), karma: n => { if (n !== undefined) { S.kar = 0; karmaAdd(n); } return karma(); } });
+
+/* ===== 31-mayhem.js ===== */
+// Mayhem: things that set each other off. Explosive barrels that chain, three chaos events (meteor shower, twister,
+// chicken stampede), coworkers who can ram and run each other over, and crashes that show on the van (sparks, smoke,
+// bits falling off). All of it is cheap: pooled meshes, particle counts scaled by G.quality.parts.
+// (DESIGN_NOTES: "escalation and chain reactions", "friends are the best obstacle", "failure is the best content".)
+const MAY = { brl: [], fuse: [], chain: 0, chainT: 0, met: [], metT: 0, tw: null, herd: [], herdT: 0, deb: [], ramT: 0, overT: {}, dmg: 0, smokeT: 0, lift: 0, mats: {} };
+const mmat = (c, o) => MAY.mats[c] || (MAY.mats[c] = new T.MeshBasicMaterial(Object.assign({ color: c }, o || {})));
+// ---------- explosive barrels ----------
+// one mesh per barrel (a red drum, its bands baked into vertex colours) so forty of them cost forty draws at most
+function barrelMesh() {
+  if (!MAY.bGeo) {
+    const g = new T.CylinderGeometry(.42, .42, 1.1, 12, 6), p = g.attributes.position, col = new Float32Array(p.count * 3), c = new T.Color();
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), band = Math.abs(y - .25) < .06 || Math.abs(y + .25) < .06; c.set(band ? 0x2b2d42 : Math.abs(p.getX(i)) < .16 && p.getZ(i) > .3 && Math.abs(y) < .14 ? 0xffd23f : 0xe0464e); col.set([c.r, c.g, c.b], i * 3); }
+    g.setAttribute('color', new T.BufferAttribute(col, 3)); g.translate(0, .55, 0); MAY.bGeo = g; MAY.bMat = M({ color: 0xffffff, rough: .5 }); MAY.bMat.vertexColors = true;
+  }
+  const m = new T.Mesh(MAY.bGeo, MAY.bMat); m.castShadow = true; return m;
+}
+function barrelsInit() {
+  if (MAY.brl.length) return;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 14; k++) {
+    const onX = rnd() < .5, side = rnd() < .5 ? -1 : 1, off = side * (W.RW / 2 + 1.3);
+    let x, z;
+    if (onX) { x = W.RX[1 + Math.floor(rnd() * (W.RX.length - 2))] + off; z = W.RZ[Math.floor(rnd() * (W.RZ.length - 1))] + 26 + rnd() * 28; }
+    else { z = W.RZ[1 + Math.floor(rnd() * (W.RZ.length - 2))] + off; x = W.RX[Math.floor(rnd() * (W.RX.length - 1))] + 26 + rnd() * 30; }
+    if (inRiver(z) || inRiver(z + 6) || inRiver(z - 6) || Math.hypot(x - W.board.x, z - W.board.z) < 40) continue;
+    const n = 2 + Math.floor(rnd() * 3);
+    for (let i = 0; i < n; i++) { const bx = x + (onX ? (i % 2) * .5 : i * 1.5), bz = z + (onX ? i * 1.5 : (i % 2) * .5), m = barrelMesh(); m.position.set(bx, groundAt(bx, bz, 30), bz); m.rotation.y = rnd() * 6; G.scene.add(m); MAY.brl.push({ m, x: bx, y: m.position.y, z: bz, t: 0 }); }
+  }
+}
+function barrelPop(b, delay) { if (b.t > 0 || b.fuse) return; b.fuse = true; MAY.fuse.push({ b, t: delay || 0 }); }
+function barrelBoom(b) {
+  b.fuse = false; b.t = 50; b.m.visible = false;
+  MAY.chain = MAY.chainT > 0 ? MAY.chain + 1 : 1; MAY.chainT = 1.2;
+  const at = V3(b.x, b.y + .6, b.z); explodeAt(at, 6.5, 'barrel');
+  const near = Math.hypot(G.player.pos.x - b.x, G.player.pos.z - b.z) < 40;
+  if (near) { if (MAY.chain === 1) comboAdd('KABOOM', 150, at); else comboAdd('CHAIN REACTION x' + MAY.chain, 120 * MAY.chain, at); if (MAY.chain >= 4) achieve('chain'); }
+}
+// (from explodeAt) anything that blows up near a barrel lights it
+function barrelsBlast(at, r) { for (const b of MAY.brl) if (b.t <= 0 && !b.fuse && Math.hypot(b.x - at.x, b.z - at.z) < r + 1.5 && Math.abs(b.y - at.y) < r + 2) barrelPop(b, rand(.16, .34)); }
+function barrelsStep(dt) {
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null;
+  if (MAY.chainT > 0) MAY.chainT -= dt;
+  for (let i = MAY.fuse.length - 1; i >= 0; i--) { const f = MAY.fuse[i]; if ((f.t -= dt) <= 0) { MAY.fuse.splice(i, 1); barrelBoom(f.b); } }
+  for (const b of MAY.brl) {
+    const far = Math.abs(P.pos.x - b.x) > 110 || Math.abs(P.pos.z - b.z) > 110;
+    if (far) { if (b.m.visible && b.t <= 0) b.m.visible = false; continue; } else if (!b.m.visible && b.t <= 0 && !b.fuse) b.m.visible = true;
+    if (b.t > 0) { b.t -= dt; if (b.t <= 0 && Math.hypot(P.pos.x - b.x, P.pos.z - b.z) > 30) b.m.visible = true; else if (b.t <= 0) b.t = 3; continue; }
+    if (b.fuse) { b.m.scale.setScalar(1 + Math.sin(G.clock * 40) * .08); continue; }
+    if (v && Math.abs(v.pos.x - b.x) < 3 && Math.abs(v.pos.z - b.z) < 3 && Math.hypot(v.pos.x - b.x, v.pos.z - b.z) < v.def.w / 2 + .75 && Math.abs(v.pos.y - b.y) < 2.5) { if (v.speed > 5) barrelPop(b, 0); else { const dx = v.pos.x - b.x, dz = v.pos.z - b.z, d = Math.hypot(dx, dz) || 1, r = v.def.w / 2 + .75; v.pos.x = b.x + dx / d * r; v.pos.z = b.z + dz / d * r; } }
+  }
+}
+// ---------- chaos events ----------
+function meteorNew() {
+  const ring = new T.Mesh(new T.RingGeometry(.82, 1, 24), mmat(0xff5a1f, { transparent: true, opacity: .85, depthWrite: false, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2;
+  const rock = new T.Group(); dmesh(rock, sphereGeo(8), 0x4a3b2a, 0, 0, 0, 1.1, .9, 1); dmesh(rock, sphereGeo(8), mmat(0xffb347), 0, .5, 0, .8, 1.5, .8);
+  G.scene.add(ring, rock); return { ring, rock, x: 0, y: 0, z: 0, t: 0, on: false };
+}
+function meteorDrop(c, vel) {
+  let m = MAY.met.find(q => !q.on); if (!m) { if (MAY.met.length >= 7) return; m = meteorNew(); MAY.met.push(m); }
+  const a = rand(0, TAU), d = rand(4, 24); m.x = c.x + vel.x * 1.4 + Math.cos(a) * d; m.z = c.z + vel.z * 1.4 + Math.sin(a) * d; m.y = groundAt(m.x, m.z, c.y + 8); m.t = 0; m.on = true; m.ring.visible = m.rock.visible = true;
+  m.ring.position.set(m.x, m.y + .12, m.z);
+}
+function meteorsStep(dt, c, vel) {
+  if (G.eventId === 'meteors' && (MAY.metT -= dt) < 0) { MAY.metT = G.quality.id === 'low' ? 1.3 : .8; meteorDrop(c, vel); }
+  for (const m of MAY.met) {
+    if (!m.on) continue; m.t += dt; const k = m.t / 1.7;
+    m.ring.scale.setScalar(5.5 * (1.25 - k * .25)); m.ring.material.opacity = .5 + Math.sin(m.t * 22) * .3;
+    m.rock.position.set(m.x + (1 - k) * 16, m.y + (1 - k) * 46, m.z + (1 - k) * 9); m.rock.rotation.x += dt * 5; m.rock.rotation.z += dt * 3;
+    if (Math.random() < dt * 24 * G.quality.parts) spawnFX(FX.puff, { x: m.rock.position.x, y: m.rock.position.y + 1, z: m.rock.position.z, vy: 1, life: .6, s: .5, col: pick([0xff8a1f, 0xffd23f, 0x555555]), grow: 1 });
+    if (k >= 1) { m.on = false; m.ring.visible = m.rock.visible = false; explodeAt(V3(m.x, m.y + .5, m.z), 5.5, 'meteor'); }
+  }
+}
+function twisterNew() {
+  const g = new T.Group(), mat = new T.MeshBasicMaterial({ color: 0xb9c0cc, transparent: true, opacity: .42, depthWrite: false, side: T.DoubleSide }), rings = [];
+  for (let i = 0; i < 8; i++) { const r = 1.2 + i * 1.15, m = new T.Mesh(new T.CylinderGeometry(r + .9, r, 3.4, 14, 1, true), mat); m.position.y = 1.7 + i * 3.2; g.add(m); rings.push(m); }
+  g.visible = false; G.scene.add(g); return { g, rings, x: 0, z: 0, y: 0, on: false, wob: 0 };
+}
+function twisterStep(dt, c) {
+  const on = G.eventId === 'tornado'; let w = MAY.tw;
+  if (!on) { if (w && w.on) { w.on = false; w.g.visible = false; } return; }
+  if (!w) w = MAY.tw = twisterNew();
+  if (!w.on) { const a = rand(0, TAU); w.on = true; w.g.visible = true; w.x = c.x + Math.cos(a) * 45; w.z = c.z + Math.sin(a) * 45; }
+  const P = G.player, dx = c.x - w.x, dz = c.z - w.z, d = Math.hypot(dx, dz) || 1, sp = d > 60 ? 16 : 7.5, t = G.clock;
+  w.x += (dx / d * sp + Math.sin(t * .9) * 5) * dt; w.z += (dz / d * sp + Math.cos(t * .7) * 5) * dt; w.y = groundAt(w.x, w.z, c.y + 6);
+  w.g.position.set(w.x, w.y, w.z); w.rings.forEach((m, i) => { m.rotation.y = t * (5 - i * .3); m.position.x = Math.sin(t * 2 + i * .6) * i * .35; m.position.z = Math.cos(t * 1.7 + i * .6) * i * .35; });
+  if (Math.random() < dt * 30 * G.quality.parts) { const a = rand(0, TAU), r = rand(1, 5); spawnFX(FX.puff, { x: w.x + Math.cos(a) * r, y: w.y + rand(0, 3), z: w.z + Math.sin(a) * r, vx: -Math.sin(a) * 9, vy: rand(4, 9), vz: Math.cos(a) * 9, life: 1.2, s: rand(.2, .4), col: pick([0xc8c2b4, 0x9aa0aa, 0x7ccf6a]), grow: .6 }); }
+  const R = 8;
+  for (const p of LIFE.peds) { if (p.rag) continue; const qx = p.x - w.x, qz = p.z - w.z, q = Math.hypot(qx, qz) || 1; if (q < R) knockPed(p, V3(-qz / q * 8, rand(11, 16), qx / q * 8)); }
+  for (let i = 0; i < Math.min(LIFE.cars.length, G.quality.cars); i++) { const k = LIFE.cars[i]; if (k.knock) continue; const qx = k.x - w.x, qz = k.z - w.z, q = Math.hypot(qx, qz) || 1; if (q < R - 2) k.knock = { t: 0, vx: -qz / q * 9, vz: qx / q * 9, vy: rand(11, 15), spin: rand(-6, 6), roll: 0, rs: rand(-6, 6), smoke: true }; }
+  for (const p of PK.list) { if (!p.body || p.state !== 'loose' || (p.net && p.net.remote)) continue; const q = p.mesh.position, qx = q.x - w.x, qz = q.z - w.z, qd = Math.hypot(qx, qz) || 1; if (qd < R) { const ms = PKG[p.type].mass * dt; p.body.applyImpulse({ x: (-qz / qd * 14 - qx / qd * 6) * ms, y: 34 * ms, z: (qx / qd * 14 - qz / qd * 6) * ms }, true); } }
+  if (P.state === 'walk' && d < 4.5) knockPlayer(V3(-dz / d * 9, 15, dx / d * 9), 'twister');
+  const v = G.myVehicle;
+  if (v && !v.remote) { const qx = v.pos.x - w.x, qz = v.pos.z - w.z, q = Math.hypot(qx, qz) || 1;
+    if (q < R && v.pos.y - w.y < 16) { v.grounded = false; v.vy = Math.min(13, Math.max(v.vy, 0) + 46 * dt); v.vel.x += (-qz / q * 30 - qx / q * 12) * dt; v.vel.z += (qx / q * 30 - qz / q * 12) * dt; v.yawVel = (v.yawVel || 0) + 9 * dt; MAY.lift += dt; if (MAY.lift > 1.2) { MAY.lift = -6; comboAdd('TWISTER RIDE', 400); } }
+    else if (MAY.lift > 0) MAY.lift = 0; else if (MAY.lift < 0) MAY.lift = Math.min(0, MAY.lift + dt); }
+}
+function chickMesh() {
+  const g = new T.Group();
+  dmesh(g, sphereGeo(10), 0xffffff, 0, .75, 0, .6, .62, .75); dmesh(g, sphereGeo(8), 0xffffff, 0, 1.35, .45, .36); dmesh(g, coneGeo(6), 0xff8a1f, 0, 1.32, .86, .12, .26, .12, Math.PI / 2); dmesh(g, sphereGeo(6), 0xe0464e, 0, 1.68, .42, .12, .2, .24); dmesh(g, coneGeo(6), 0xffffff, 0, .95, -.7, .3, .6, .14, -1);
+  for (const s of [-1, 1]) dmesh(g, cylGeo(6), 0xff8a1f, s * .22, .14, 0, .05, .3, .05);
+  g.visible = false; G.scene.add(g); return g;
+}
+function herdStep(dt, c, vel) {
+  if (G.eventId === 'stampede' && (MAY.herdT -= dt) < 0) {
+    MAY.herdT = 5.5; const n = G.quality.id === 'low' ? 7 : 12, sp = Math.hypot(vel.x, vel.z), a = sp > 3 ? Math.atan2(vel.x, vel.z) + rand(-.5, .5) : rand(0, TAU), fx = Math.sin(a), fz = Math.cos(a);
+    for (let i = 0; i < n; i++) { let h = MAY.herd.find(q => !q.on); if (!h) { if (MAY.herd.length >= 24) break; h = { m: chickMesh(), on: false }; MAY.herd.push(h); }
+      const side = (i - n / 2) * 1.7 + rand(-.5, .5), back = 48 + rand(0, 12) + sp * 2;
+      Object.assign(h, { on: true, x: c.x + fx * back + fz * side, z: c.z + fz * back - fx * side, y: c.y, vx: -fx * rand(13, 17), vz: -fz * rand(13, 17), vy: 0, fly: false, t: 0, ph: rand(0, 6) }); h.m.visible = true; h.m.rotation.set(0, Math.atan2(h.vx, h.vz), 0); }
+    sfx('cluck', { v: 1 });
+  }
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null;
+  for (const h of MAY.herd) {
+    if (!h.on) continue; h.t += dt; h.x += h.vx * dt; h.z += h.vz * dt;
+    if (h.fly) { h.vy -= PH.G * dt; h.y += h.vy * dt; h.m.rotation.x += dt * 9; if (h.y < groundAt(h.x, h.z, h.y + 2) - 1 || h.t > 9) { h.on = false; h.m.visible = false; } }
+    else {
+      h.y = groundAt(h.x, h.z, h.y + 1.5) + Math.abs(Math.sin(h.t * 13 + h.ph)) * .45;
+      if (h.t > 8) { h.on = false; h.m.visible = false; puff(V3(h.x, h.y + 1, h.z), 4, 0xffffff); continue; }
+      if (v && Math.abs(v.pos.y - h.y) < 2.5 && Math.hypot(v.pos.x - h.x, v.pos.z - h.z) < v.def.w / 2 + .9) { v.vel.x += h.vx * .28; v.vel.z += h.vz * .28; v.crash(6); h.fly = true; h.vy = rand(7, 11); h.vx = h.vx * -.3 + rand(-5, 5); h.vz = h.vz * -.3 + rand(-5, 5); sfx('cluck', { pos: v.pos, p: rand(1.1, 1.5) }); puff(V3(h.x, h.y + 1, h.z), 8, 0xffffff, { sp: 3 }); comboAdd('POULTRY IN MOTION', 90); }
+      else if (P.state === 'walk' && Math.abs(P.pos.y - h.y) < 2 && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 1.2) { knockPlayer(V3(h.vx * .6, 6, h.vz * .6), 'chicken'); sfx('cluck', { pos: P.pos, p: 1.3 }); }
+      if (Math.random() < dt * 2) for (const p of LIFE.peds) if (!p.rag && Math.abs(p.x - h.x) < 1 && Math.abs(p.z - h.z) < 1) { knockPed(p, V3(h.vx * .5, 6, h.vz * .5)); break; }
+    }
+    h.m.position.set(h.x, h.y, h.z);
+  }
+}
+// ---------- coworkers: ramming and running over ----------
+function mayhemCoworkers(dt) {
+  if (!NET.active) return;
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null; if (MAY.ramT > 0) MAY.ramT -= dt;
+  if (!v) return;
+  for (const rp of NET.remoteList()) {
+    if (rp.veh) {
+      const dx = v.pos.x - rp.veh.pos.x, dz = v.pos.z - rp.veh.pos.z, d = Math.hypot(dx, dz) || 1, r = (v.def.w + rp.veh.def.w) / 2 + .5;
+      if (d > r || Math.abs(v.pos.y - rp.veh.pos.y) > 2.2) continue;
+      const rs = rp.vspeed || 0, rvx = Math.sin(rp.veh.yaw) * rs, rvz = Math.cos(rp.veh.yaw) * rs, nx = dx / d, nz = dz / d, close = (rvx - v.vel.x) * nx + (rvz - v.vel.z) * nz;
+      v.pos.x = rp.veh.pos.x + nx * r; v.pos.z = rp.veh.pos.z + nz * r;
+      if (close > 5 && MAY.ramT <= 0) {
+        MAY.ramT = 1.2; const mine = v.speed > rs + 1;
+        v.vel.x += nx * close * (mine ? .55 : .95); v.vel.z += nz * close * (mine ? .55 : .95); if (close > 11) { v.vy = 3 + close * .15; v.grounded = false; } v.yawVel = (v.yawVel || 0) + rand(-3, 3); v.crash(Math.min(22, close));
+        if (mine) { comboAdd('RAMMED ' + rp.name.toUpperCase(), 150 + Math.round(close * 8)); S.st.rams = (S.st.rams || 0) + 1; if (S.st.rams >= 10) achieve('hr'); NET.send({ t: 'emote', e: 5, s: ('rammed ' + rp.name).slice(0, 24) }); }
+        else toast(`${rp.name} rammed you. File a complaint.`, 'bad', '💥');
+      }
+    } else {
+      const dx = rp.pos.x - v.pos.x, dz = rp.pos.z - v.pos.z, d = Math.hypot(dx, dz);
+      if (d < v.def.w / 2 + .7 && v.speed > 5 && Math.abs(rp.pos.y - v.pos.y) < 2 && !(MAY.overT[rp.id] > G.clock)) {
+        MAY.overT[rp.id] = G.clock + 3.5; comboAdd('RAN OVER ' + rp.name.toUpperCase(), 250); sfx('bonk', { pos: rp.pos }); shake(.3);
+        S.st.rams = (S.st.rams || 0) + 1; if (S.st.rams >= 10) achieve('hr'); NET.send({ t: 'emote', e: 5, s: ('ran over ' + rp.name).slice(0, 24) });
+      }
+    }
+  }
+}
+// (from the player's knock by a coworker's vehicle) it is a workplace accident, so it pays
+function mayhemRunOver(rp) { addMoney(15); if (G.run) G.run.earned += 15; worldPop(G.player.pos.clone().add(V3(0, 2.4, 0)), '+$15 INJURY PAY', 'money', 1.6, 1.4); toast(`${rp.name} ran you over. HR has been informed.`, '', '🚑'); }
+// ---------- crashes that show ----------
+function debrisNew() { const m = new T.Mesh(BX, dmat(0xd9dbe4)); m.castShadow = true; m.visible = false; G.scene.add(m); return { m, on: false }; }
+function debrisFling(pos, vel, col, s) {
+  let d = MAY.deb.find(q => !q.on); if (!d) { if (MAY.deb.length >= 10) d = MAY.deb[0]; else { d = debrisNew(); MAY.deb.push(d); } }
+  Object.assign(d, { on: true, x: pos.x, y: pos.y, z: pos.z, vx: vel.x, vy: vel.y, vz: vel.z, t: 0 }); d.m.material = dmat(col); d.m.scale.set(s[0], s[1], s[2]); d.m.visible = true;
+}
+function mayhemCrash(imp) {
+  const v = G.myVehicle; if (!v) return;
+  const f = v.fwd(tmpV), n = Math.round(clamp(imp, 4, 22) * G.quality.parts) + 3;
+  for (let i = 0; i < n; i++) spawnFX(FX.puff, { x: v.pos.x + f.x * v.def.l * .45 + rand(-.6, .6), y: v.pos.y + rand(.3, 1.1), z: v.pos.z + f.z * v.def.l * .45 + rand(-.6, .6), vx: rand(-7, 7) - v.vel.x * .2, vy: rand(2, 8), vz: rand(-7, 7) - v.vel.z * .2, life: rand(.25, .6), s: rand(.04, .08), g: -22, drag: .6, col: pick([0xffd23f, 0xfff1a8, 0xff8a1f]), grow: 0 });
+  MAY.dmg = Math.min(130, MAY.dmg + imp * 1.6);
+  if (imp > 11) { const bits = [[0x2b2d42, [v.def.w * .9, .16, .2]], [0xd9dbe4, [.5, .06, .7]], [0x2b2d42, [.5, .5, .2]], [0xfff1a8, [.2, .2, .1]]], b = pick(bits); debrisFling(V3(v.pos.x + f.x * v.def.l * .5, v.pos.y + .7, v.pos.z + f.z * v.def.l * .5), V3(v.vel.x * .5 + rand(-4, 4), rand(4, 8), v.vel.z * .5 + rand(-4, 4)), b[0], b[1]); }
+  if (imp > 17) worldPop(v.pos.clone().add(V3(0, v.def.h + 1.2, 0)), pick(['THAT WILL BUFF OUT', 'INSURANCE!', 'OW', 'STILL DRIVES', 'NOT MY VAN']), 'stunt', 1.3, 1.2);
+}
+function mayhemDamageStep(dt) {
+  const v = G.myVehicle;
+  for (const d of MAY.deb) { if (!d.on) continue; d.t += dt; d.vy -= PH.G * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; const g = groundAt(d.x, d.z, d.y + 1) + .1; if (d.y < g) { d.y = g; d.vy *= -.35; d.vx *= .6; d.vz *= .6; } else { d.m.rotation.x += dt * 8; d.m.rotation.z += dt * 6; } d.m.position.set(d.x, d.y, d.z); if (d.t > 7) { d.on = false; d.m.visible = false; } }
+  if (!v) return;
+  if (MAY.dmg > 0) MAY.dmg = Math.max(0, MAY.dmg - dt * (Math.hypot(v.pos.x - W.board.x, v.pos.z - W.board.z) < 30 ? 40 : .8));
+  if (MAY.dmg > 28 && (MAY.smokeT -= dt) < 0) {
+    const hot = MAY.dmg > 85; MAY.smokeT = (hot ? .05 : .11) / Math.max(.3, G.quality.parts); const f = v.fwd(tmpV);
+    spawnFX(FX.puff, { x: v.pos.x + f.x * v.def.l * .38 + rand(-.25, .25), y: v.pos.y + v.def.h * .62, z: v.pos.z + f.z * v.def.l * .38 + rand(-.25, .25), vx: rand(-.4, .4), vy: rand(1.4, 2.6), vz: rand(-.4, .4), life: rand(.8, 1.5), s: rand(.14, .26), col: hot ? pick([0x2a2a2a, 0x444444, 0xff8a1f]) : pick([0xdddddd, 0xaaaaaa]), grow: 1 });
+  }
+}
+// ---------- one step for all of it ----------
+function mayhemStep(dt) {
+  if (!G.playing || !G.player) return;
+  barrelsInit();
+  const P = G.player, v = P.state === 'drive' ? P.vehicle : null, c = v ? v.pos : P.pos, vel = v ? v.vel : P.vel;
+  barrelsStep(dt); meteorsStep(dt, c, vel); twisterStep(dt, c); herdStep(dt, c, vel); mayhemCoworkers(dt); mayhemDamageStep(dt);
+}
+function mayhemReset() {
+  for (const m of MAY.met) { m.on = false; m.ring.visible = m.rock.visible = false; } for (const h of MAY.herd) { h.on = false; h.m.visible = false; } for (const d of MAY.deb) { d.on = false; d.m.visible = false; }
+  if (MAY.tw) { MAY.tw.on = false; MAY.tw.g.visible = false; } for (const b of MAY.brl) { b.t = 0; b.fuse = false; b.m.visible = true; b.m.scale.setScalar(1); }
+  MAY.fuse.length = 0; MAY.dmg = 0; MAY.chain = 0; MAY.lift = 0; MAY.herdT = MAY.metT = 0;
+}
+bus.on('crash', mayhemCrash);
+Object.assign(DD, { barrels: () => MAY.brl.map(b => [+b.x.toFixed(1), +b.z.toFixed(1), b.t > 0 ? 1 : 0]), popBarrel: i => { barrelPop(MAY.brl[i || 0], 0); return true; }, mayhem: () => ({ met: MAY.met.filter(m => m.on).length, herd: MAY.herd.filter(h => h.on).length, tw: !!(MAY.tw && MAY.tw.on), tws: MAY.tw ? [+MAY.tw.x.toFixed(1), +MAY.tw.z.toFixed(1)] : null, dmg: Math.round(MAY.dmg), deb: MAY.deb.filter(d => d.on).length, chain: MAY.chain, brl: MAY.brl.length, down: MAY.brl.filter(b => b.t > 0).length }), dmg: n => { MAY.dmg = n; return n; } });
+
+/* ===== 32-gigs.js ===== */
 // Side gigs: other ways to earn money between deliveries. Each one starts from a glowing ring in town: stand or stop
 // in the ring for a moment and it begins. Taxi Fares and the Street Race need a vehicle, Skeet Shooting needs a gun,
 // the Paper Route works on foot or on wheels. Single player only (career and free roam).
@@ -7259,7 +8264,7 @@ function gigMarkers(dot, big) {
   else if (o.id === 'paper') for (const k of o.marks) if (!k.done) dot(k.h.x, k.h.z, big ? 6 : 4, '#3aa0ff', '#fff', 2);
 }
 
-/* ===== 28-gore.js ===== */
+/* ===== 33-gore.js ===== */
 // Gore: blood spurts from wounds, limbs come off as you keep shooting, guts burst out at the end, blasts tear people apart.
 // Everything here only runs with the Blood setting on; with it off people just fall over in confetti like before.
 // Parked cars also blow up, flip and burn when a blast reaches them, and can set off the cars next to them.

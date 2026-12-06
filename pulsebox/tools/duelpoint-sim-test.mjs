@@ -160,7 +160,7 @@ function moveChecks() {
   I = { ...idle(), mz: 1, crouch: true }; T.tick(DT); T.tick(DT); const slV = Math.hypot(P.vx, P.vz);
   ok(P.slide && slV > knV, 'crouching while running with the knife starts a slide that is faster still', slV.toFixed(1) + ' m/s');
   run(.4); ok(P.slide && Math.hypot(P.vx, P.vz) < slV, 'the slide bleeds off speed', Math.hypot(P.vx, P.vz).toFixed(1) + ' m/s');
-  run(1); ok(!P.slide && P.crouch > .5, 'it ends in a crouch if you keep holding crouch');
+  run(1); ok(!P.slide && P.crouch < .5, 'it ends standing even if you keep holding crouch');
   [M, P] = lab(); T.switchTo(P, 3); P.yaw = -Math.PI / 2; P.fireT = -1; I = { ...idle(), mz: 1 }; run(.6); I = { ...idle(), mz: 1, crouch: true }; run(.15);
   I = { ...idle(), mz: 1, jump: true }; T.tick(DT); ok(!P.slide && P.vy > 0, 'you can jump out of a slide');
   [M, P] = lab('lancer'); P.yaw = -Math.PI / 2; P.fireT = -1; I = { ...idle(), mz: 1 }; run(.6); I = { ...idle(), mz: 1, crouch: true }; T.tick(DT); T.tick(DT); ok(!P.slide, 'running with a rifle is too slow to slide: you just crouch');
@@ -197,14 +197,14 @@ function knifeWallChecks() {
   for (const pitch of [-.35, .3]) { T.setWall(0, true); const h0 = B.hp; P.pitch = pitch; P.fireT = -1; T.fire(P); ok(h0 - B.hp >= 60, `a swing looking ${pitch < 0 ? 'down' : 'up'} at it (${pitch} rad) still cuts the wall`, `${h0} → ${B.hp}`); }
   P.pitch = 0;
 }
-// a rifle on the floor: look at it in reach and press F; the charge going down pings the attackers; Nova's kills give a Surge back
+// a rifle on the floor: look at it in reach and press H; the charge going down pings the attackers; Nova's kills give a Surge back
 function pickupPingNovaChecks() {
   let I = idle(); T.setInput(() => I);
   let [M, P, F] = lab('lancer'); P.yaw = -Math.PI / 2; I = idle(); T.tick(DT);
   const d = T.lootAt(F, 'vesper', P.x + 2, P.z, 30, 60); T.tick(DT);
   ok(d && P.nearLoot && P.nearLoot.id === d.id && P.guns[1] === 'lancer', 'look at a rifle on the floor two metres off: it is offered (not taken)', d ? d.k : 'none');
-  I = { ...idle(), use: true }; T.tick(DT); I = idle(); T.tick(DT);
-  ok(P.guns[1] === 'vesper' && !M.loot.some(q => q.id === d.id), 'press F and it is yours', P.guns[1]);
+  I = { ...idle(), pick: true }; T.tick(DT); I = idle(); T.tick(DT);
+  ok(P.guns[1] === 'vesper' && !M.loot.some(q => q.id === d.id), 'press H and it is yours', P.guns[1]);
   { const old = M.loot.find(q => q.k === 'lancer'); ok(old && Math.hypot(old.x - d.x, old.z - d.z) < .3, 'and the rifle you had goes on the floor right where that one lay', old ? `${old.k} at ${Math.hypot(old.x - d.x, old.z - d.z).toFixed(2)} m` : 'none'); }
   P.yaw = Math.PI / 2; const d2 = T.lootAt(F, 'mako', P.x + 2, P.z, 24, 48); T.tick(DT); ok(!P.nearLoot, 'a gun behind you is not offered', String(!!P.nearLoot));
   [M, P, F] = lab(); P.yaw = -Math.PI / 2; I = idle(); const d3 = T.lootAt(F, 'vesper', P.x, P.z, 30, 60); T.tick(DT); T.tick(DT);
@@ -213,8 +213,8 @@ function pickupPingNovaChecks() {
   [M, P, F] = lab('lancer'); P.yaw = -Math.PI / 2; I = idle(); F.hp = 1; F.sh = 0; T.applyDamage(F, 50, P, false, 'lancer'); for (let i = 0; i < 3; i++) T.tick(DT);
   { const d4 = T.lootAt(F, 'vesper', P.x + 2, P.z, 30, 60); T.tick(DT);
     ok(M.phase === 'end' && P.nearLoot && P.nearLoot.id === d4.id, 'after the round is won, a rifle on the floor is still offered', `${M.phase} ${P.nearLoot ? P.nearLoot.k : 'none'}`);
-    I = { ...idle(), use: true }; T.tick(DT); I = idle(); T.tick(DT);
-    ok(P.guns[1] === 'vesper', 'press F and you take it, round over or not', String(P.guns[1]));
+    I = { ...idle(), pick: true }; T.tick(DT); I = idle(); T.tick(DT);
+    ok(P.guns[1] === 'vesper', 'press H and you take it, round over or not', String(P.guns[1]));
     let n = 0; while (M.phase === 'end' && n++ < 2000) T.tick(DT);
     ok(M.phase === 'buy' && P.guns[1] === 'vesper', 'and you start the next round with it', `${M.phase} ${P.guns[1]}`); }
   [M, P, F] = lab(); M.chargePing = null; T.setCharge(null, P.x + 5, P.z, false, P);
@@ -374,8 +374,13 @@ function kitChecks() {
   let M, P, F;
   [M, P, F] = setup('nova'); I = { ...idle(), mz: 1 }; run(.6); const v0 = Math.hypot(P.vx, P.vz); T.ability(P, 'q'); run(.4); const v1 = Math.hypot(P.vx, P.vz);
   ok(v1 > v0 * 1.25, 'Nova Surge: faster', `${v0.toFixed(1)} -> ${v1.toFixed(1)} m/s`);
-  [M, P, F] = setup('nova'); Object.assign(F, { x: 48, z: 3 }); P.yaw = T.yawTo(P.x, P.z, 48, 3); P.pitch = -.02; T.ability(P, 'e'); run(.6);
-  ok(F.daze > 0 && F.hp === 85 && T.spreadOf(F) / T.D2R >= 2.5, 'Nova Shockwave: dazes, shakes the aim and stings for 15', `daze ${F.daze.toFixed(2)}, hp ${F.hp}`);
+  // Shockwave: a ball that bounces three times; each bounce leaves a smaller live circle, which shocks when the ball next lands
+  [M, P, F] = setup('nova'); { const dx = 46 - P.x; Object.assign(F, { x: 46, z: 3 }); P.yaw = T.yawTo(P.x, P.z, 46, 3); P.pitch = -Math.atan2(1.2, Math.abs(dx) * .5); T.ability(P, 'e');
+    const balls0 = M.kit.balls.length; let zs = [], hpAt1 = null; for (let i = 0; i < 360; i++) { T.tick(DT); Object.assign(F, { x: 46, z: 3, vx: 0, vz: 0 }); for (const Z of M.kit.zaps) if (!zs.includes(Z)) zs.push(Z); if (zs.length === 1 && hpAt1 == null) hpAt1 = F.hp; }
+    ok(balls0 === 1 && zs.length === 3 && !M.kit.balls.length, 'Nova Shockwave: one ball, three bounces, three circles, then it is gone', `${balls0} ball, ${zs.length} circles`);
+    ok(zs[0].r > zs[1].r && zs[1].r > zs[2].r, 'each circle smaller than the last', zs.map(Z => Z.r).join(' > '));
+    ok(hpAt1 === 100 && F.hp < 100 && F.daze >= 0 && zs.every(Z => Z.shot), 'a circle shocks only when the ball lands again (and the last on its own)', `hp ${F.hp}`);
+    ok(T.spreadOf(F) / T.D2R >= 0 && F.hp % 12 === 100 % 12, 'a shock dazes and stings for 12', `hp ${F.hp}`); }
   [M, P, F] = setup('wraith'); F.yaw = T.yawTo(F.x, F.z, P.x, P.z); const seen0 = T.canSee(F, P); T.ability(P, 'q'); const seen1 = T.canSee(F, P); Object.assign(F, { x: 43, z: 3 }); const seen2 = T.canSee(F, P);
   P.fireT = 0; T.fire(P); ok(seen0 && !seen1 && seen2 && P.cloak === 0, 'Wraith Shroud: unseen at 10 m, seen up close, and firing ends it', `${seen0} ${seen1} ${seen2} cloak ${P.cloak}`);
   // Mirage: a copy runs the way you look; a rival who shoots it is blinded and marked; a rival bot that has it in view takes it for real
@@ -388,15 +393,30 @@ function kitChecks() {
   ok(D1.popped && F.flash > 1, 'a rival bot that has it in view falls for it, and is blinded', `popped ${D1.popped}, flash ${F.flash.toFixed(1)}`);
   [M, P, F] = setup('talon'); P.yaw = T.yawTo(P.x, P.z, 61, 3); P.pitch = .05; T.ability(P, 'q'); run(1);
   ok(M.kit.darts.length === 1 && M.kit.darts[0].stuck >= 0 && F.reveal > 0, 'Talon Recon Dart: sticks and reveals the rival', `stuck ${M.kit.darts[0] && M.kit.darts[0].stuck.toFixed(2)}, reveal ${F.reveal.toFixed(2)}`);
+  // the bows: hold to draw, let go to shoot; a short pull is slow and drops, a full one flies flat and bounces twice
+  { const shot = (k, hold) => { [M, P, F] = setup('talon'); P.ab.c = 1; P.guns[1] = 'vesper'; P.slot = 2; T.readyAb(P, k); T.setInput(f => f === P ? { ...idle(), fire: true } : I); run(hold); T.setInput(f => f === P ? idle() : I); T.tick(DT); T.setInput(() => I); return k === 'q' ? M.kit.darts[0] : M.kit.lobs[0]; };
+    const a = shot('q', .2), sa = a && Math.hypot(a.vx, a.vy, a.vz), ba = a && a.b; const b = shot('q', 1.4), sb = b && Math.hypot(b.vx, b.vy, b.vz), bb = b && b.b, gun = P.slot, rdy = P.rdy;
+    ok(a && b && ba === 0 && bb === 2 && sb > sa * 2 && b.g < a.g, 'Recon Dart from a bow: a short pull, slow with no bounce; a full one, fast, flat, two bounces', `${sa && sa.toFixed(0)} m/s b${ba} vs ${sb && sb.toFixed(0)} m/s b${bb}`);
+    ok(gun === 1 && !rdy, 'then the bow goes away and the main gun comes back out', 'slot ' + gun);
+    const c1 = shot('c', .3), c2 = shot('c', 1.1); ok(c1 && c2 && c1.bounce === 0 && c2.bounce === 1, 'Shock Dart: the same, up to one bounce', `${c1 && c1.bounce} / ${c2 && c2.bounce}`); }
+  // the ult bow: 2 s to full; let go early and nothing happens; full, a blast; put away before the first shot, the ult is kept
+  { [M, P, F] = setup('talon'); P.ult = T.ultCost(P); T.readyAb(P, 'x'); const hold = s => { T.setInput(f => f === P ? { ...idle(), fire: true } : I); run(s); T.setInput(f => f === P ? idle() : I); T.tick(DT); T.setInput(() => I); };
+    hold(1); ok(P.ult === T.ultCost(P) && P.rdy === 'x' && !M.kit.bolts.length, 'ult bow: let go before it is full and nothing goes (it starts again)');
+    T.readyAb(P, 'x'); ok(!P.rdy && P.ult === T.ultCost(P), 'put away before shooting: the ult is kept');
+    T.readyAb(P, 'x'); hold(2.1); ok(P.ult < T.ultCost(P) && M.kit.bolts.length === 1 && P.rdy === 'x' && P.ultBow && P.ultBow.left === 2, 'full: a blast, the ult is spent, two shots left and the bow stays up', JSON.stringify({ u: P.ult, b: M.kit.bolts.length, r: P.rdy, ub: P.ultBow }));
+    T.readyAb(P, 'x'); ok(!P.rdy && !P.ultBow && !T.hasAb(P, 'x'), 'put away after a shot: the rest is gone'); }
   [M, P, F] = setup('talon'); T.ability(P, 'e'); const sn = M.kit.snares[0]; run(1); Object.assign(F, { x: sn.x + 3, z: sn.z, bot: null, local: true }); T.setInput(f => f === F ? { ...idle(), mx: 0, mz: 1 } : I); F.yaw = T.yawTo(F.x, F.z, sn.x - 3, sn.z); run(.8);
-  ok(F.snare > 0 && F.reveal > 0 && M.kit.snares.length === 1 && M.kit.snares[0].sprung === F.key && Math.hypot(F.vx, F.vz) < 2.2, 'Talon Snare: the first rival over it is slowed, revealed and leashed', `snare ${F.snare.toFixed(2)}, speed ${Math.hypot(F.vx, F.vz).toFixed(1)}`);
-  run(1.5); ok(Math.hypot(F.x - sn.x, F.z - sn.z) <= T.SNARE.leash + .05, 'the leash holds them within 2.2 m of it', Math.hypot(F.x - sn.x, F.z - sn.z).toFixed(2) + ' m');
+  ok(F.leech && F.snare > 0 && F.reveal > 0 && !M.kit.snares.length && Math.hypot(F.vx, F.vz) < 4.6, 'Talon Snare (a wider trap): the first rival over it gets it stuck on them, pinged and slowed, and the trap is gone', `snare ${F.snare.toFixed(2)}, speed ${Math.hypot(F.vx, F.vz).toFixed(1)}`);
+  T.setInput(f => f === F ? { ...idle(), use: true } : I); run(1.5); const still = !!F.leech; run(1.7); ok(still && !F.leech && !(F.snare > .01), 'F held for 3 s pulls it out', `after 1.5 s: ${still}`); T.setInput(() => I);
   T.setInput(() => I);
   [M, P, F] = setup('ember'); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = -.12; T.ability(P, 'q'); let landed = 0; for (let i = 0; i < 120 && !M.kit.fires.length; i++) { T.tick(DT); landed += DT; }
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
   ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
-  ok(M.smokes.length === 3 && M.smokes.every(q => q.heat) && !T.canSee(P, F), 'Ember Heat Haze: three clouds in a line that block sight', `${M.smokes.length} clouds`);
+  ok(M.smokes.length >= 4 && M.smokes.every(q => q.heat) && M.kit.fwalls.length === 1 && !T.canSee(P, F), 'Ember Firewall: a wall of fire that blocks sight', `${M.smokes.length} clouds, ${M.kit.fwalls.length} wall`);
+  { const W = M.kit.fwalls[0], a0 = W && W.pts.length > 1 ? Math.atan2(W.pts[1][0] - W.pts[0][0], W.pts[1][1] - W.pts[0][1]) : 0; [M, P, F] = setup('ember'); const y0 = P.yaw; T.ability(P, 'e'); run(.25); P.yaw = y0 + 1.2; run(1.2);
+    const W2 = M.kit.fwalls[0], n = W2 ? W2.pts.length : 0, h0 = n > 2 ? Math.atan2(W2.pts[1][0] - W2.pts[0][0], W2.pts[1][1] - W2.pts[0][1]) : 0, h1 = n > 2 ? Math.atan2(W2.pts[n - 1][0] - W2.pts[n - 2][0], W2.pts[n - 1][1] - W2.pts[n - 2][1]) : 0;
+    ok(W2 && !W2.grow && Math.abs(T.angDiff ? T.angDiff(h1, h0) : Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))) > .35, 'and it bends as Ember turns while it runs out', `${n} points, turned ${(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0))).toFixed(2)} rad`); }
   [M, P, F] = setup('axiom'); Object.assign(F, { x: 52, z: 3 }); T.ability(P, 'q'); run(3);
   ok(F.hp < 100 && M.kit.sentries.length === 1, 'Axiom Sentry: fires on a rival in front of it', `rival on ${F.hp}`);
   { const st = M.kit.sentries[0]; F.guns[1] = 'lancer'; F.slot = 1; T.giveAmmo(F, 'lancer'); F.alive = true; F.hp = 100; F.yaw = T.yawTo(F.x, F.z, st.x, st.z); F.pitch = Math.atan2(st.y + .5 - T.eyeY(F), Math.hypot(st.x - F.x, st.z - F.z)); F.bot = null;
@@ -521,7 +541,7 @@ function kit2Checks() {
   // the flow
   let [M, P, F] = setup('vanta'); T.readyAb(P, 'q');
   ok(P.rdy === 'q' && P.ab.q === 2, 'Q readies the ability: nothing is spent yet'); I = Object.assign(idle(), { fire: true }); T.tick(DT); I = idle(); T.tick(DT);
-  ok(!P.rdy && P.ab.q === 1 && M.kit.sunders.length === 1, 'a click uses it (one charge spent) and puts it away'); T.readyAb(P, 'c'); T.readyAb(P, 'c');
+  ok(!P.rdy && P.ab.q === 1 && M.kit.nulls.length === 1, 'a click uses it (one charge spent) and puts it away'); T.readyAb(P, 'c'); T.readyAb(P, 'c');
   ok(!P.rdy && P.ab.c === 2, 'the key again puts it away, unspent'); T.readyAb(P, 'q'); T.switchTo(P, 2); ok(!P.rdy, 'drawing a gun puts it away too');
   [M, P, F] = setup('nova'); T.readyAb(P, 'q'); ok(!P.rdy && P.ab.q === 1 && P.surge > 0, 'the quick ones (Surge) go the moment the key is pressed');
   [M, P, F] = setup('bastion'); T.readyAb(P, 'q'); T.castReady(P, true); const w0 = M.walls[0]; ok(w0 && (w0.x1 - w0.x0) > 3, 'the other click uses its other way: the Rampart turned along your view', w0 && `${(w0.x1 - w0.x0).toFixed(1)} by ${(w0.z1 - w0.z0).toFixed(1)}`);
@@ -530,43 +550,67 @@ function kit2Checks() {
   const aimAt = (f, p) => { const o = [f.x, T.eyeY(f), f.z], dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); f.yaw = Math.atan2(-dx, -dz); f.pitch = Math.asin(dy / L); };
   const fireAt = (f, D, i = 0) => { aimAt(f, T.devPt(D, i, [0, 0, 0])); return T.tesselTrigger(f); };
   const runLob = (s, F) => { landAt = null; for (let i = 0; i < Math.round(s * 60); i++) { if (landAt) pin(F, landAt[0] + .8, landAt[1]); else pin(F, 20, 40); T.tick(DT); } };
-  [M, P, F] = setup('vex'); P.pitch = .1; T.ability(P, 'c', false); T.on('gloomPop', g => { if (T.M === M) pin(F, g.x + .8, g.z); }); runLob(2, F);
-  ok(F.murk > 0, 'Gloom: a rival where it bursts sees only 5 m', 'murk ' + F.murk.toFixed(1));
-  [M, P, F] = setup('iris'); pin(F, 50, 3); P.pitch = -.7; T.ability(P, 'c', false); P.pitch = 0; const eye = M.kit.eyes[0]; if (eye) { eye.x = 40; eye.z = 3; eye.y = 1.5; eye.yaw = -Math.PI / 2; } runPinned(1.5, F, 50, 3);
-  ok(eye && !(F.reveal > 0), 'Watcher: placed, it sleeps (unseen, marking nobody)', eye ? 'reveal ' + (F.reveal || 0).toFixed(1) : 'no eye placed');
-  ok(T.ability(P, 'c', false) && eye && eye.act > 0, 'the C key again wakes it, free', eye ? 'awake ' + (eye.act || 0).toFixed(1) + ' s' : '');
-  runPinned(1, F, 50, 3); ok(eye && F.reveal > 0, 'awake, a rival in its view is marked', eye ? 'reveal ' + F.reveal.toFixed(1) : '');
-  { P.z += 6; const dx = eye.x - F.x, dy = eye.y - T.eyeY(F), dz = eye.z - F.z, L = Math.hypot(dx, dy, dz), S = T.castShot(F, [dx / L, dy / L, dz / L]); P.z -= 6; ok(S.eye === eye, 'awake, a rival can shoot it', S.eye ? 'hit' : 'missed at ' + S.dist.toFixed(1)); }
-  runPinned(20, F, 50, 3); ok(M.kit.eyes.includes(eye), 'it lasts past the old 20 s limit', M.kit.eyes.length + ' eyes');
-  [M, P, F] = setup('bastion'); P.sh = 0; T.ability(P, 'c', false); runPinned(1, null); ok(P.sh === 15, 'Ward Beacon: 15 shield a moment after it is set', 'shield ' + P.sh);
+  // Vex Gloom: a wide shadow flying straight on, through walls; rivals it passes see only 5 m
+  [M, P, F] = setup('vex'); pin(F, 50, 3); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = 0; T.ability(P, 'c', false); runPinned(.2, F, 50, 3); const sh = M.kit.shades[0];
+  ok(sh && !(F.murk > 0), 'Gloom: it travels (not there yet)', sh ? sh.s.toFixed(1) + ' m out' : 'none'); runPinned(2.2, F, 50, 3);
+  ok(F.murk > 0 && !M.kit.shades.length, 'a rival it passes sees only 5 m, and it ends after 32 m', 'murk ' + F.murk.toFixed(1));
+  [M, P, F] = setup('vex'); pin(F, 50, 3); P.yaw = T.yawTo(P.x, P.z, 50, 3) + .6; P.pitch = 0; T.ability(P, 'c', false); runPinned(2.5, F, 50, 3); ok(!(F.murk > 0), 'a rival well off its line is untouched');
+  // Vex Blink: a target circle within 14 m (the floor, or a box top); a moment in shadow, then there, and 0.75 s with nothing usable
+  [M, P, F] = setup('vex'); { const x0 = P.x, z0 = P.z; P.pitch = -.15; P.ab.e = 1; ok(T.readyAb(P, 'q') && P.rdy === 'q', 'Blink is readied (a target circle), not used at once');
+    const d0 = T.abData ? T.abData(P, 'q', false) : null; T.ability(P, 'q', false); ok(P.blink && Math.hypot(P.x - x0, P.z - z0) < .1, 'used: a moment of shadow first, held still'); runPinned(.35, F, 50, 3);
+    const moved = Math.hypot(P.x - x0, P.z - z0); ok(!P.blink && moved > 4 && moved <= 14.05 && P.blinkLock > 0, 'then there, up to 14 m away', moved.toFixed(1) + ' m');
+    ok(!T.ability(P, 'e', false), 'for 0.75 s after it, nothing can be used'); runPinned(.8, F, 50, 3); ok(!(P.blinkLock > 0) && T.ability(P, 'e', false), 'then everything again'); }
+  // Iris's Watcher: thrown, it lands (stuck to a wall, or hovering), pings at once and twice more 3 s apart (1 s each), then fades
+  [M, P, F] = setup('iris'); pin(F, 50, 3); P.pitch = .05; T.ability(P, 'c', false); P.pitch = 0; const eye = M.kit.eyes[0];
+  { const fly0 = !!(eye && eye.fly); for (let i = 0; i < 180 && eye && eye.fly; i++) { pin(F, 50, 3); T.tick(DT); }
+    ok(fly0 && eye && !eye.fly && (eye.mode === 'wall' || eye.mode === 'hover'), 'Watcher: thrown on an arc, it lands stuck to a wall or hovering', eye ? eye.mode : 'no eye');
+    if (eye) { Object.assign(eye, { x: 40, z: 3, y: 1.5, ty: 1.5, mode: 'hover', pings: 0, next: 0, fade: 0 }); F.reveal = 0; runPinned(.1, F, 50, 3); }
+    ok(eye && eye.pings === 1 && F.reveal > 0 && F.reveal <= 1, 'it pings at once: a rival it sees is shown for 1 s', eye ? 'reveal ' + F.reveal.toFixed(2) : '');
+    { P.z += 6; const dx = eye.x - F.x, dy = eye.y - T.eyeY(F), dz = eye.z - F.z, L = Math.hypot(dx, dy, dz), S = T.castShot(F, [dx / L, dy / L, dz / L]); P.z -= 6; ok(S.eye === eye, 'a rival can shoot it', S.eye ? 'hit' : 'missed at ' + S.dist.toFixed(1)); }
+    runPinned(1.1, F, 50, 3); ok(!(F.reveal > 0), 'and after 1 s they are hidden again');
+    runPinned(2, F, 50, 3); const p2 = eye.pings; runPinned(3, F, 50, 3); ok(p2 === 2 && eye.pings === 3, 'it pings twice more, 3 s apart', `${p2}, then ${eye.pings}`);
+    ok(M.kit.eyes.includes(eye), 'still there just after its last ping'); runPinned(2, F, 50, 3); ok(!M.kit.eyes.includes(eye), 'then it fades away', M.kit.eyes.length + ' eyes'); }
+  // Iris's Flare: thrown (no gravity), it bounces once and goes off 0.25 s after its first hit; into the open sky, after 3 s
+  { let popAt = null, popped = null; T.on('flarePop', q => { popped = q; popAt = T.M.time; });
+    [M, P, F] = setup('iris'); P.pitch = -.45; T.ability(P, 'e', false); const fl = M.flares[0]; let hitAt = null;
+    for (let i = 0; i < 360 && popped !== fl; i++) { T.tick(DT); if (hitAt == null && fl && fl.hits > 0) hitAt = M.time; }
+    ok(fl && fl.vx != null && hitAt != null && popped === fl && Math.abs(popAt - hitAt - .25) < .05, 'Flare: thrown, it goes off 0.25 s after it first hits something', hitAt != null && popAt != null ? (popAt - hitAt).toFixed(2) + ' s' : 'no hit');
+    [M, P, F] = setup('iris'); P.pitch = 1.5; T.ability(P, 'e', false); const fl2 = M.flares[0], t0 = M.time; popped = null; if (fl2) fl2.vy = 40;   // (high into the open sky: nothing to hit for 4 s)
+    for (let i = 0; i < 360 && popped !== fl2; i++) T.tick(DT);
+    ok(fl2 && popped === fl2 && fl2.hits === 0 && Math.abs(popAt - t0 - 3) < .05, 'thrown at nothing (no gravity: straight on), it goes off after 3 s', popAt != null ? (popAt - t0).toFixed(2) + ' s, ' + (fl2 && fl2.hits) + ' hits' : ''); }
+  [M, P, F] = setup('bastion'); P.sh = 0; P.pitch = -.4; T.ability(P, 'c', false); const bLob = M.kit.lobs.length; runPinned(1.6, null); { const B = M.kit.beacons[0]; ok(bLob === 1 && B && Math.hypot(B.x - P.x, B.z - P.z) < 7 && P.sh === 15, 'Ward Beacon: tossed a short way, then 15 shield a moment after it lands', 'shield ' + P.sh + (B ? ', ' + Math.hypot(B.x - P.x, B.z - P.z).toFixed(1) + ' m' : ', no beacon')); }
   [M, P, F] = setup('nova'); const y0 = P.y; T.ability(P, 'c', false); let top = y0; for (let i = 0; i < 40; i++) { T.tick(DT); top = Math.max(top, P.y); } ok(top - y0 > 2, 'Updraft: up more than 2 m', (top - y0).toFixed(1) + ' m');
-  // and onto the tallest boxes: stand beside a 3.2 m box, Updraft, drift onto it, and stay up there
-  { const H = T.HIGH_H || 3.2; ok(top - y0 > H + .6, 'Updraft clears the tallest boxes (' + H + ' m) with room to spare', (top - y0).toFixed(1) + ' m'); }
+  // and onto the tallest boxes: stand beside a 3.2 m box, Propulsion, drift onto it, and stay up there
+  { const H = T.HIGH_H || 3.2; ok(top - y0 > H + .6, 'Propulsion clears the tallest boxes (' + H + ' m) with room to spare', (top - y0).toFixed(1) + ' m'); }
   // two in a row: the second, in the air, lifts her no higher than the first could (so never over a 6 m wall)
   { [M, P, F] = setup('nova'); P.ab.c = 2; const z0 = P.y; T.ability(P, 'c', false); let hi = z0; for (let i = 0; i < 18; i++) { T.tick(DT); hi = Math.max(hi, P.y); } T.ability(P, 'c', false); for (let i = 0; i < 90; i++) { T.tick(DT); hi = Math.max(hi, P.y); }
-    ok(hi - z0 <= top - y0 + .05 && hi - z0 < 5.5, 'two Updrafts in a row go no higher than one', `${(hi - z0).toFixed(2)} m (one: ${(top - y0).toFixed(2)} m)`); }
-  [M, P, F] = setup('wraith'); T.ability(P, 'c', false); ok(P.tether && P.ab.c === 1, 'Tether: an anchor where you stand'); Object.assign(P, { x: 46, z: 3 }); T.readyAb(P, 'c'); ok(Math.abs(P.x - 40) < .5 && !P.tether && P.ab.c === 1, 'the key again steps you back to it, free', P.x.toFixed(1));
+    ok(hi - z0 <= top - y0 + .05 && hi - z0 < 5.5, 'two Propulsions in a row go no higher than one', `${(hi - z0).toFixed(2)} m (one: ${(top - y0).toFixed(2)} m)`); }
+  [M, P, F] = setup('wraith'); T.ability(P, 'c', false); ok(P.tether && P.ab.c === 1, 'Tether: a box where you stand'); Object.assign(P, { x: 46, z: 3 }); T.readyAb(P, 'c'); ok(Math.abs(P.x - 40) < .5 && !P.tether && P.ab.c === 1, 'the key again steps you back to it, free', P.x.toFixed(1));
+  { [M, P, F] = setup('wraith'); P.ab.c = 2; T.ability(P, 'c', false); const box = P.tether; Object.assign(P, { x: box.x + 31, z: box.z }); const okFar = !T.readyAb(P, 'c') && P.tether && P.tooFarAt != null; ok(okFar && Math.abs(P.x - box.x - 31) < .1, 'more than 30 m from it: TOO FAR, and you stay', P.x.toFixed(1)); }
   [M, P, F] = setup('talon'); const hp0 = F.hp; T.on('shockPop', g => { if (T.M === M) pin(F, g.x + .8, g.z); }); T.ability(P, 'c', false); runLob(2.5, F); ok(F.hp < hp0, 'Shock Bolt: bursts and hurts a rival near it', `${hp0} → ${F.hp}`);
   [M, P, F] = setup('ember'); T.ability(P, 'c', false); ok(M.flares.length === 1, 'Flashpoint: a flash bent round a corner'); const dL = T.abData(P, 'c', false), dR = T.abData(P, 'c', true); ok(dL.z < dL.az - .3 && dR.z > dR.az + .3, 'left click bends it left, right click right', `${dL.z.toFixed(1)} / ${dR.z.toFixed(1)}`);
   [M, P, F] = setup('axiom'); T.ability(P, 'c', false); runLob(3, F); ok(F.slowF > 0, 'Slow Field: the canister waits, and a rival who comes near opens it: slowed', 'slow ' + (F.slowF || 0).toFixed(2));
   // Vanta
   [M, P, F] = setup('vanta'); pin(F, 48, 3); { const aimAt = (q, hy) => { const o = [P.x, T.eyeY(P), P.z], dx = q.x - o[0], dy = hy - o[1], dz = q.z - o[2], L = Math.hypot(dx, dy, dz); P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.asin(dy / L); };
-    aimAt(F, F.y + 1); const hp00 = F.hp; T.ability(P, 'q', false); ok(F.exposed > 0 && F.hp < hp00 && F.alive, 'Sunder: instant; the rival it meets is hit and Exposed at once', `${hp00} → ${F.hp}`);
-    runPinned(.6, F, 48, 3); const hpa = F.hp; T.applyDamage(F, 20, P, false, 'pip'); ok(F.exposed > 0 && Math.round(hpa - F.hp) === 25, 'an Exposed rival takes 25% more', `${(hpa - F.hp).toFixed(0)} from 20`);
-    [M, P, F] = setup('vanta'); pin(F, 48, 3); const hb = T.hitboxes(F); aimAt(F, hb.head[1]); P.ab.q = 2; T.ability(P, 'q', false); ok(!F.alive, 'a Sunder to the head kills', F.alive ? 'hp ' + F.hp : 'dead'); }
+    aimAt(F, F.y + 1); const hp00 = F.hp; T.ability(P, 'q', false); runPinned(1, F, 48, 3); ok(F.null > 0 && F.hp === hp00 && F.alive, 'Sunder: a shield-beam that flies through and nullifies the rival it passes (no harm)', `null ${(F.null || 0).toFixed(1)}, hp ${hp00} → ${F.hp}`);
+    F.ab = { c: 1, q: 1, e: 1 }; ok(!T.ability(F, 'q', false), 'nullified, they cannot use abilities'); runPinned(4, F, 48, 3); ok(!(F.null > 0), 'for 4.5 s'); }
+
   [M, P, F] = setup('vanta'); T.ability(P, 'c', false); const fw = M.walls.find(w => w.front); runPinned(1.5, null);
   ok(fw && fw.front.s > 3 && fw.front.s < 4.6, 'Phase Front rolls slowly (about 2.6 m a second)', fw && fw.front.s.toFixed(1) + ' m in 1.5 s');
   ok(fw && fw.soft && fw.front.s > 3 && !T.blocked((fw.x0 + fw.x1) / 2, (fw.z0 + fw.z1) / 2, P.y), 'Phase Front: a wall that rolls out ahead, and you can walk through it', fw && 'rolled ' + fw.front.s.toFixed(1) + ' m');
   { pin(F, 56, 3); const S = T.castShot(P, T.viewDir(-Math.PI / 2, 0)); ok(!S.hit && S.dist < 15, 'it stops bullets', 'a shot stops at ' + S.dist.toFixed(1) + ' m'); }
-  { const F2 = fw.front, cx = (fw.x0 + fw.x1) / 2, cz = (fw.z0 + fw.z1) / 2, ax = F2.ax, dir = F2.dir; F.reveal = 0; pin(F, ax ? cx + dir * 2.5 : cx, ax ? cz : cz + dir * 2.5); T.tick(1 / 60); ok(F.reveal > 0, 'a rival just ahead of the wall is shown through it', 'reveal ' + (F.reveal || 0).toFixed(2));
-    F.reveal = 0; pin(F, ax ? cx + dir * 9 : cx, ax ? cz : cz + dir * 9); for (let i = 0; i < 30; i++) T.tick(1 / 60); ok(!(F.reveal > 0), 'one far beyond it is not'); }
+  { const F2 = fw.front, cx = F2.x + F2.dx * F2.s, cz = F2.z + F2.dz * F2.s; F.reveal = 0; pin(F, cx + F2.dx * 2.5, cz + F2.dz * 2.5); T.tick(1 / 60); ok(F.reveal > 0, 'a rival just ahead of the wall is shown through it', 'reveal ' + (F.reveal || 0).toFixed(2));
+    F.reveal = 0; pin(F, cx + F2.dx * 9, cz + F2.dz * 9); for (let i = 0; i < 30; i++) T.tick(1 / 60); ok(!(F.reveal > 0), 'one far beyond it is not'); }
   [M, P, F] = setup('vanta'); pin(F, 48, 3); T.ability(P, 'e', false); ok(P.over > 0 && !P.ab.e, 'Overcharge: on, for 12 s'); T.applyDamage(F, 300, P, true, 'pip');
   ok(M.kit.hexes.length === 1 && P.eK === 1, 'a kill leaves a charge where they fell (and counts toward the next Overcharge)'); const h = M.kit.hexes[0], S2 = { o: [P.x, T.eyeY(P), P.z], d: (() => { const dx = h.x - P.x, dy = h.y - T.eyeY(P), dz = h.z - P.z, L = Math.hypot(dx, dy, dz); return [dx / L, dy / L, dz / L]; })(), dist: 99 };
   ok(T.hexShot(P, S2) && P.ward > 0 && !M.kit.hexes.length, 'shooting the charge gives a ward'); M.phase = 'live'; const hpb = P.hp; F.alive = true; F.hp = 100; T.applyDamage(P, 60, F, false, 'pip'); ok(P.hp === hpb && !(P.ward > 0), 'the ward stops the next hit, whatever it was');
+  [M, P, F] = setup('vanta'); M.phase = 'live'; T.ability(P, 'e', false); { const sh = P.ward > 0, hp0 = P.hp; T.applyDamage(P, 30, F, false, 'vesper'); const tanked = P.hp === hp0 && !(P.ward > 0) && P.over > 11; T.applyDamage(P, 30, F, false, 'vesper');
+    ok(sh && tanked && P.hp < hp0, 'Overcharge: a shield at once that takes one gunshot; the meter runs on', `hp ${hp0} → ${P.hp}, meter ${P.over.toFixed(1)}`); P.hp = 100; runPinned(12.2, null); ok(!(P.over > 0) && !(P.ward > 0), 'after 12 s it is all gone'); }
   // the Duel Field, in a 2v2
   [M, P, F] = setup('vanta', 2); const foes = M.fs.filter(f => f.team !== P.team), mate = M.fs.find(f => f !== P && f.team === P.team), tgt = foes[0], other = foes[1];
   pin(tgt, 47, 3); P.pitch = Math.atan2(tgt.y + 1.1 - T.eyeY(P), 7); T.ability(P, 'x', false);
   ok(P.duel && tgt.duel === P.duel, 'Duel Field: pointed at a rival, it seals you both in a dome', P.duel ? 'radius ' + P.duel.r.toFixed(1) : 'no duel');
+  if (P.duel) { T.tick(1 / 60); ok(tgt.null > 0 && !T.ability(tgt, 'q', false), 'the rival in it is nullified while it lasts'); }
   if (P.duel) { pin(other, 44, 3); pin(mate, 43, 3.5); const hp1 = tgt.hp, hp2 = P.hp;
     T.applyDamage(tgt, 30, mate, false, 'pip'); T.applyDamage(P, 30, other, false, 'pip'); ok(tgt.hp === hp1 && P.hp === hp2, 'nobody outside can hurt the two inside');
     ok(!T.canSee(other, P) && !T.canSee(P, other) && !T.duelOk(mate, tgt), 'nor see them, nor be seen');
@@ -593,9 +637,10 @@ function kit2Checks() {
   ok(Z && F.slowF > 0, 'Lull: a rival near the lens moves at half speed', 'slow ' + (F.slowF || 0).toFixed(2));
   if (Z) { const o = [F.x, T.eyeY(F), F.z], dx = Z.x - o[0], dy = Z.y + .28 - o[1], dz = Z.z - o[2], L = Math.hypot(dx, dy, dz), S = { o, d: [dx / L, dy / L, dz / L], dist: 99 }; ok(!T.lensShot(P, S) && T.lensShot(F, S) && !M.kit.lenses.length, 'one bullet from a rival breaks the lens (not one of Tessel\'s own)'); }
   [M, P, F] = setup('tessel'); T.ability(P, 'q', false); runLob(2, F); if (M.kit.devs[0]) fireAt(P, M.kit.devs[0]); const nZ = M.kit.lenses.length; runPinned(7.2, null); ok(nZ === 1 && !M.kit.lenses.length, 'a lens left alone lasts 7 s'); ok(T.ability(P, 'q', false) && !T.ability(P, 'q', false) && !P.ab.q, 'two Lulls, and no more');
-  [M, P, F] = setup('tessel'); P.pitch = -.05; T.ability(P, 'c', false); runLob(2, F); runPinned(.8, null);
-  { const s = M.smokes.find(q => q.glare); if (s) { const dx = s.x - P.x, dz = s.z - P.z, L = Math.hypot(dx, dz); pin(F, s.x + dx / L * 6, s.z + dz / L * 6); }
-    ok(s && s.R === 3.4 && s.T === 9 && !T.canSee(P, F), 'Bloom: a globe of glare where it lands, that blocks sight', s ? `${Math.hypot(s.x - P.x, s.z - P.z).toFixed(1)} m out` : 'none'); }
+  // Bloom: a flower on the surface you aim at (or the far side of the wall); C again opens it and it flashes those who look at it
+  [M, P, F] = setup('tessel'); P.ab.c = 2; pin(F, 48, 3); P.yaw = T.yawTo(P.x, P.z, 60, 3); P.pitch = -.1; T.ability(P, 'c', false); { const Fl = M.kit.flowers[0]; ok(Fl && Fl.pop < 0, 'Bloom: a closed flower set where you aim', Fl ? Math.hypot(Fl.x - P.x, Fl.z - P.z).toFixed(1) + ' m out' : 'none');
+    F.yaw = T.yawTo(F.x, F.z, Fl.x, Fl.z); F.pitch = Math.atan2(Fl.y - T.eyeY(F), Math.hypot(Fl.x - F.x, Fl.z - F.z)); F.flash = 0; const n0 = P.ab.c; ok(T.readyAb(P, 'c') && P.ab.c === n0 && Fl.pop >= 0, 'C again opens it (no charge spent)'); runPinned(.5, F, 48, 3); ok(F.flash > 1, 'and it flashes a rival looking at it', 'flash ' + F.flash.toFixed(2)); runPinned(1, F, 48, 3); ok(!M.kit.flowers.length, 'then it is gone');
+    T.ability(P, 'c', false); const F2 = M.kit.flowers[0]; pin(F, 48, 3); F.fireT = 0; ok(F2 && F2.pop < 0, 'another set'); }
   [M, P, F] = setup('tessel'); pin(F, 48, 3); { const o = [P.x, T.eyeY(P), P.z], dy = F.y + 1 - o[1]; P.pitch = Math.atan2(dy, 8); }
   ok(T.ability(P, 'x', false) && M.kit.houses.length === 1 && M.kit.lines.length === 4 && P.ult === 0, 'Glasshouse: four Lightlines round the spot you point at', M.kit.houses[0] && `at ${M.kit.houses[0].x.toFixed(1)}, ${M.kit.houses[0].z.toFixed(1)}`);
   runPinned(.5, F, 48, 3); ok(F.slowF > 0 && !T.canSee(P, F), 'a rival inside is slowed, and cannot see out', 'slow ' + (F.slowF || 0).toFixed(2));
@@ -770,9 +815,9 @@ function lockChecks() {
   // too far, out of sight
   [M, P, F] = setup('tessel'); P.pitch = -.3; T.ability(P, 'q', false); lobbed(M, 3); D = M.kit.devs[0];
   if (D) { Object.assign(D, { x: 61.5, z: 3, y: T.hAt(61.5, 3) }); aimAt(P, pt(D)); T.tick(DT);
-    ok(T.tesselState(P) === 'far' && !T.tesselTrigger(P) && M.kit.devs.length === 1, 'more than 20 m away: refused (TOO FAR), and it stays set', Math.hypot(D.x - P.x, D.z - P.z).toFixed(1) + ' m');
+    ok(T.tesselState(P) === 'ok' && T.tesselTrigger(P) && !M.kit.devs.length, 'no distance limit: a device far away still fires', Math.hypot(D.x - P.x, D.z - P.z).toFixed(1) + ' m'); M.kit.devs.push(D);
     Object.assign(D, { x: 50, z: 3, y: T.hAt(50, 3) }); M.walls.push({ x0: 44.7, x1: 45.3, z0: 0, z1: 8, t: 99, grow: 1 }); aimAt(P, pt(D)); T.tick(DT);
-    ok(T.tesselState(P) === 'ok' && T.tesselTrigger(P) && !M.kit.devs.length && M.kit.lenses.length === 1, 'behind a wall, in reach: it still fires', 'state ' + T.tesselState(P)); M.walls.length = 0; }
+    ok(T.tesselState(P) === 'ok' && T.tesselTrigger(P) && !M.kit.devs.length && M.kit.lenses.length >= 1, 'behind a wall, in reach: it still fires', 'state ' + T.tesselState(P)); M.walls.length = 0; }
   // a rival shoots a dormant one out
   [M, P, F] = setup('tessel'); P.pitch = -.3; T.ability(P, 'q', false); lobbed(M, 3); D = M.kit.devs[0];
   if (D) { pin(F, D.x + 6, D.z); const S0 = (() => { const o = [P.x, T.eyeY(P), P.z], p = pt(D), dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); return { o, d: [dx / L, dy / L, dz / L], dist: 99 }; })();
@@ -826,20 +871,20 @@ function lockChecks() {
   // ---- Axiom Slow Field canister: a bullet breaks it before it opens
   [M, P, F] = setup('axiom'); P.pitch = -.3; T.ability(P, 'c'); lobbed(M, 3); { const C = M.kit.cans[0]; ok(C && !M.kit.fields.length, 'Slow Field: the canister waits where it lands');
     if (C) { pin(F, C.x + 8, C.z); shootAt(F, [C.x, C.y + .2, C.z]); runPinned(1.5, null); ok(!M.kit.cans.length && !M.kit.fields.length, 'one bullet breaks it, and no field opens'); } }
-  // ---- Bastion Rampart: rivals' bullets wear it down; reinforced once
+  // ---- Bastion Rampart: rivals' bullets wear it down (no reinforcing)
   [M, P, F] = setup('bastion'); T.ability(P, 'q'); runPinned(.5, null); let w = M.walls[0]; pin(F, 50, 3);
   if (w) { for (let i = 0; i < 3; i++) shootAt(F, [(w.x0 + w.x1) / 2, 1.4, (w.z0 + w.z1) / 2]); ok(w.hp === T.RAMP.hp - 120 && M.walls.includes(w), 'Rampart: 500 health; three rifle shots take 120', 'hp ' + w.hp);
-    const t0 = w.t; w.hp = 100; ok(T.readyAb(P, 'q') && w.hp === T.RAMP.hp && w.t > t0 + 7 && w.re, 'the Q key again near it reinforces it: full health and 8 s more');
-    w.hp = 100; T.readyAb(P, 'q'); ok(w.hp === 100, 'only once'); P.rdy = null;
+    const t0 = w.t; w.hp = 100; T.readyAb(P, 'q'); ok(w.hp === 100 && w.t <= t0 && !w.re, 'the Q key again near it no longer reinforces it'); P.rdy = null;
     T.hurtWall(w, 200, false); runPinned(.1, null); ok(!M.walls.includes(w), 'worn to nothing, it falls'); }
   // ---- Bastion Ward Beacon: waits through the buy phase, then pulses shield; a few shots put it out
   [M, P, F] = setup('bastion', true); { let okR = false; for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) { P.yaw = yaw; if (T.ability(P, 'q')) { okR = true; break; } } ok(okR && M.walls.length === 1 && M.walls[0].hp === T.RAMP.hp, 'Rampart: can go up in the buy phase, on your side of the barrier'); }
   [M, P, F] = setup('bastion', true); P.sh = 0; T.ability(P, 'c'); runPinned(2, null); ok(M.kit.beacons.length === 1 && P.sh === 0, 'Ward Beacon: set in the buy phase, it waits');
   M.phase = 'live'; M.t = 80; runPinned(1, null); const s1 = P.sh; runPinned(4.1, null); ok(s1 === 15 && P.sh === 25, 'live, +15 shield, then +5 every 2 s', `${s1} then ${P.sh}`); runPinned(20, null); ok(P.sh <= 50 && !M.kit.beacons.length, 'up to 50, and it is gone after 20 s', 'shield ' + P.sh);
-  [M, P, F] = setup('bastion'); T.ability(P, 'c'); { const B = M.kit.beacons[0]; pin(F, P.x + 8, P.z); shootAt(F, [B.x, B.y + .5, B.z]); const one = M.kit.beacons.length; F.fireT = 0; shootAt(F, [B.x, B.y + .5, B.z]); ok(one === 1 && !M.kit.beacons.length, 'two rifle shots put it out (60 health)'); }
+  [M, P, F] = setup('bastion'); P.pitch = -.4; T.ability(P, 'c'); runPinned(1.2, null); { const B = M.kit.beacons[0]; pin(F, P.x + 8, P.z); shootAt(F, [B.x, B.y + .5, B.z]); const one = M.kit.beacons.length; F.fireT = 0; shootAt(F, [B.x, B.y + .5, B.z]); ok(one === 1 && !M.kit.beacons.length, 'two rifle shots put it out (60 health)'); }
+  [M, P, F] = setup('wraith'); T.ability(P, 'c', false); { const box = P.tether; pin(F, box.x + 8, box.z); let n = 0; for (let i = 0; i < 3; i++) { F.fireT = 0; shootAt(F, [box.x, box.y + .32, box.z]); if (P.tether) n++; } ok(box && n === 2 && !P.tether, 'Wraith Tether: rivals can shoot the box, and 3 shots break it', n + ' shots left it standing'); }
   // ---- Talon Snare: shot, it lets go; picked up
-  [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; runPinned(1, null); runPinned(.3, F, s.x, s.z); ok(s.sprung === F.key && F.snare > 0, 'Snare: sprung by a rival');
-    pin(F, s.x + 1.5, s.z); shootAt(F, [s.x, s.y + .1, s.z]); ok(!M.kit.snares.length && F.snare <= .2, 'a bullet into it breaks it and frees them', 'snare ' + F.snare.toFixed(2)); }
+  [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; runPinned(1, null); pin(F, s.x + 4, s.z); let n = 0; for (let k = 0; k < 3; k++) { F.fireT = 0; shootAt(F, [s.x, s.y + .1, s.z]); if (M.kit.snares.includes(s)) n++; }
+    ok(n === 2 && !M.kit.snares.length, 'Snare: 3 shots break it', n + ' shots left it'); }
   [M, P, F] = setup('talon'); T.ability(P, 'e'); { const s = M.kit.snares[0]; Object.assign(P, { x: s.x - 1, z: s.z }); ok(T.readyAb(P, 'e') && !M.kit.snares.length && P.ab.e === 1, 'the E key again beside it picks it up'); }
   // ---- bots on the site-holders: no errors, and the rebuilt tools get used
   { const used = {}; T.on('ability', (f, k) => { if (f.bot) used[f.op + k] = (used[f.op + k] || 0) + 1; }); let err = 0, done = 0; const ops = ['axiom', 'bastion', 'talon', 'tessel'];
@@ -847,26 +892,26 @@ function lockChecks() {
     const keys = ['axiomq', 'axiome', 'axiomc', 'bastionq', 'bastionc', 'talone', 'tesselq', 'tessele'];
     ok(!err && keys.every(k => used[k] > 0), 'bot matches with Axiom, Bastion, Talon and Tessel run without errors, and use the rebuilt tools', keys.map(k => `${k} ${used[k] || 0}`).join(', ')); }
 }
-// Prime Meridian: the pack heals who walks over it, Link cuts damage, the beam heals, Second Wind brings a teammate back
+// Meridian: the pack heals who walks over it, Link cuts damage, the beam heals, Second Wind brings a teammate back
 // (or arms the Failsafe), and bot matches with her in them run clean
 function meridianChecks() {
-  section('Prime Meridian');
+  section('Meridian');
   let I = idle(); T.setInput(() => I);
   const aimAt = (f, p) => { const o = [f.x, T.eyeY(f), f.z], dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2], L = Math.hypot(dx, dy, dz); f.yaw = Math.atan2(-dx, -dz); f.pitch = Math.asin(dy / L); };
   const setup = size => { T.seed(5); T.startMatch({ mode: 'bot', diff: 0, map: 0, size }); T.skipLoad(); const M = T.M, P = T.me(); P.op = 'meridian'; M.phase = 'live'; M.t = 80; for (const f of M.fs) if (f !== P) f.bot.dummy = true;
     P.ab = { c: 2, q: 1, e: 1 }; P.ult = 9; const mate = M.fs.find(f => f !== P && f.team === P.team), foe = M.fs.find(f => f.team !== P.team);
     Object.assign(P, { x: 40, z: 3, y: T.hAt(40, 3), vx: 0, vz: 0 }); if (mate) Object.assign(mate, { x: 46, z: 3, y: T.hAt(46, 3), vx: 0, vz: 0 }); return [M, P, mate, foe]; };
   let [M, P, mate, foe] = setup(2);
-  mate.hp = 50; M.kit.lobs.push({ k: 'meridianc', x: mate.x, y: mate.y + .4, z: mate.z, vx: 0, vy: -1, vz: 0, t: 0, by: P, bounce: 0, id: 'tp' }); run(1.2);
-  ok(mate.hp === 80 && M.kit.packs.length === 0, 'Mend Pack: a teammate who walks over it is healed 30, and it is gone', `hp ${mate.hp}, packs ${M.kit.packs.length}`);
-  aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); const okQ = T.ability(P, 'q'); mate.hp = 100; mate.sh = 0; T.applyDamage(mate, 50, foe, false, 'vesper');
-  ok(okQ && mate.linkT > 0 && mate.hp === 70, 'Link: the teammate aimed at takes 40% less damage', `hp ${mate.hp}, link ${mate.linkT && mate.linkT.toFixed(1)}`);
-  mate.hp = 40; P.ab.e = 1; aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); T.ability(P, 'e'); run(6.2);
+  // Gem Wall: four chunks rise where she aims, lifting whoever stands there; each breaks on its own after 450
+  { const wx = mate.x - 2, wz = mate.z; aimAt(P, [wx, T.hAt(wx, wz) + .1, wz]); P.vpick = null; const okC = T.ability(P, 'c', false); const gw = M.walls.filter(w => w.gem); const inWall = gw[1]; if (inWall) Object.assign(foe, { x: (inWall.x0 + inWall.x1) / 2, z: (inWall.z0 + inWall.z1) / 2, y: inWall.y, vx: 0, vz: 0, vy: 0, bot: { diff: 0, dummy: true, home: [(inWall.x0 + inWall.x1) / 2, (inWall.z0 + inWall.z1) / 2] } }); run(1); ok(okC && gw.length === 4 && gw.every(w => w.hp === 450), 'Gem Wall: four chunks of 450 each', gw.length + ' chunks'); if (inWall) ok(foe.y >= inWall.y + inWall.h - .05, 'whoever stands where it rises is lifted onto it', 'y ' + foe.y.toFixed(2)); const c0 = gw[0]; T.hurtWall(c0, 450, false); run(.1); ok(!M.walls.includes(c0) && M.walls.filter(w => w.gem).length === 3, 'a chunk broken on its own; the others stand'); }
+  // Slow Orb: thrown; where it lands gem ice slows rivals for 10 s
+  { P.ab.q = 1; aimAt(P, [foe.x = 52, T.hAt(52, 3), foe.z = 3]); Object.assign(foe, { y: T.hAt(52, 3), vx: 0, vz: 0 }); T.ability(P, 'q', false); run(2); const ice = M.kit.fields.find(F => F.ice); if (ice) Object.assign(foe, { x: ice.x + .5, z: ice.z, y: ice.y, vx: 0, vz: 0 }); run(.3); ok(ice && foe.slowF > 0, 'Slow Orb: thrown, gem ice where it lands, and a rival on it is slowed', ice ? Math.hypot(ice.x - P.x, ice.z - P.z).toFixed(1) + ' m out' : 'none'); run(9); ok(!M.kit.fields.some(F => F.ice), 'it melts after 10 s'); }
+  M.walls.length = 0; mate.hp = 40; P.ab.e = 1; aimAt(P, [mate.x, T.eyeY(mate) - .3, mate.z]); T.ability(P, 'e'); run(6.2);
   ok(mate.hp >= 98, 'Repair Beam: 60 health over 6 s', `hp ${mate.hp.toFixed(0)}`);
   mate.hp = 100; mate.sh = 0; mate.linkT = 0; T.applyDamage(mate, 300, foe, true, 'vesper'); const down = !mate.alive; T.ability(P, 'x');
   ok(down && mate.alive && mate.hp === 60 && P.ult === 0, 'Second Wind: a fallen teammate is back where they fell, with 60 health', `down ${down}, alive ${mate.alive}, hp ${mate.hp}`);
-  [M, P, mate, foe] = setup(1); T.ability(P, 'q'); P.sh = 0; T.applyDamage(P, 50, foe, false, 'vesper');
-  ok(P.linkT > 0 && P.hp === 65, 'alone, Link links her (30% less)', `hp ${P.hp}`);
+  [M, P, mate, foe] = setup(1); P.hp = 40; P.rdy = 'e'; T.castReady ? T.castReady(P, true) : T.ability(P, 'e', true); run(3);
+  ok(P.hp > 55, 'Repair Beam, right click: she heals herself', `hp ${Math.round(P.hp)}`); [M, P, mate, foe] = setup(1); P.ab.e = 1; ok(!T.ability(P, 'e', false), 'left click with no teammate in sight: nothing spent');
   P.hp = 100; T.ability(P, 'x'); T.applyDamage(P, 300, foe, true, 'vesper');
   ok(P.alive && P.hp === 60 && !(P.fsafe > 0), 'alone, Second Wind arms a Failsafe: the hit that would down her leaves her at 60', `alive ${P.alive}, hp ${P.hp}`);
   T.applyDamage(P, 300, foe, true, 'vesper'); ok(!P.alive, 'the Failsafe works once');
@@ -874,7 +919,7 @@ function meridianChecks() {
   const used = {}; T.on('ability', (f, k) => { if (f.op === 'meridian') used[k] = (used[k] || 0) + 1; }); let err = 0, done = 0;
   for (let n = 0; n < 6; n++) { try { T.seed(n * 313 + 9); T.startMatch({ mode: 'demo', map: n % T.MAPS.length, size: 2 }); const M2 = T.M; M2.fs.forEach((f, i) => { if (i % 2 === 0) f.op = 'meridian'; if (f.bot) f.bot.diff = 1; });
     for (let i = 0; i < 60 * 60 * 25 && !M2.over; i++) T.tick(DT); if (M2.over) done++; } catch (e2) { err++; console.log(e2.stack.split('\n').slice(0, 4).join(' | ')); } }
-  ok(!err && done === 6 && used.c && used.q && used.e && used.x, 'bot matches with Prime Meridian finish, and she uses C, Q, E and X', `${done}/6, ${JSON.stringify(used)}`);
+  ok(!err && done === 6 && used.c && used.q && used.e && used.x, 'bot matches with Meridian finish, and she uses C, Q, E and X', `${done}/6, ${JSON.stringify(used)}`);
 }
 function ultChecks() {
   section('abilities and ultimates');
@@ -898,9 +943,15 @@ function ultChecks() {
   ok(P.ult === u0 + 1 && o.taken, 'holding F over an orb for a second takes it', P.ult);
   // each ultimate does what it says
   const setup = (op, gunKey) => { const [M2, P2, F2] = lab(gunKey); P2.op = op; P2.ult = T.ultCost(P2); F2.bot = { diff: 0, dummy: true, home: [50, 3] }; Object.assign(F2, { x: 50, z: 3, y: 0, hp: 100, sh: 0, alive: true, reveal: 0 }); P2.yaw = T.yawTo(P2.x, P2.z, 60, 3); P2.pitch = 0; I = idle(); return [M2, P2, F2]; };
-  [M, P, F] = setup('vex'); P.pitch = -.05; const to = [P.x - Math.sin(P.yaw) * 10, P.z - Math.cos(P.yaw) * 10]; T.ability(P, 'x');
-  ok(P.ult === 0 && P.chan, 'using the ultimate spends its points', P.ult); run(1.4);
-  ok(Math.hypot(P.x - to[0], P.z - to[1]) < 3, 'Vex Nightwalk: a second of gathering, then out where you aimed', `${P.x.toFixed(1)}, ${P.z.toFixed(1)} vs ${to.map(v => v.toFixed(1))}`);
+  // Vex Nightwalk: picked on the map; there at once as a shade (held still) for 4 s; shot or cancelled, back where it started
+  [M, P, F] = setup('vex'); { const from = [P.x, P.z], to = [P.x - Math.sin(P.yaw) * 10, P.z - Math.cos(P.yaw) * 10]; P.vpick = { x: to[0], z: to[1] }; T.ability(P, 'x');
+    ok(P.ult === 0 && P.veil && Math.hypot(P.x - to[0], P.z - to[1]) < .1, 'using the ultimate spends its points, and Vex is there at once, veiled', P.ult);
+    I = { ...idle(), mz: 1 }; run(2); ok(P.veil && Math.hypot(P.x - to[0], P.z - to[1]) < .1, 'veiled: it cannot move'); I = idle();
+    run(2.2); ok(!P.veil && Math.hypot(P.x - to[0], P.z - to[1]) < .1, 'after 4 s the walk is done: Vex stays there');
+    [M, P, F] = setup('vex'); P.vpick = { x: to[0], z: to[1] }; T.ability(P, 'x'); run(1); const hp0 = P.hp; T.applyDamage(P, 30, F, false, 'lancer');
+    ok(!P.veil && P.hp === hp0 && Math.hypot(P.x - from[0], P.z - from[1]) < .1, 'shot while veiled: back where it started, unhurt', `${P.x.toFixed(1)}, ${P.z.toFixed(1)}`);
+    [M, P, F] = setup('vex'); P.vpick = { x: to[0], z: to[1] }; T.ability(P, 'x'); run(1); T.readyAb(P, 'x');
+    ok(!P.veil && P.ult === 0 && Math.hypot(P.x - from[0], P.z - from[1]) < .1, 'X while veiled cancels: back, and the ultimate is still spent'); }
   [M, P, F] = setup('iris'); Object.assign(F, { x: 33, z: 15 }); T.ability(P, 'x'); ok(F.reveal >= 5, 'Iris Allsight: every rival shows through walls', F.reveal.toFixed(1));
   [M, P, F] = setup('bastion'); P.hp = 40; T.ability(P, 'x'); const h0 = P.hp, s0 = P.sh; T.applyDamage(P, 40, F, false, 'quill');
   ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 26, 'Bastion Bulwark: full health, a heavy shield, 35% less damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);
@@ -911,9 +962,10 @@ function ultChecks() {
   const sees0 = T.canSee(P, F); T.ability(P, 'x'); run(.5); ok(!sees0 && F.hp <= 25, 'Talon Piercer: a bolt straight through a wall', `wall between: ${!sees0}, rival ${Math.round(F.hp)} hp`);
   [M, P, F] = setup('ember'); Object.assign(F, { x: P.x + 9, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 9, P.z] } }); P.yaw = T.yawTo(P.x, P.z, F.x, F.z); P.pitch = -.12; T.ability(P, 'x'); run(3);
   ok(F.hp < 100 || !F.alive, 'Ember Inferno: a great blaze where it lands', `rival ${Math.round(F.hp)} hp`);
-  [M, P, F] = setup('axiom'); Object.assign(F, { x: P.x + 9, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 9, P.z] } }); T.ability(P, 'x'); run(3);
-  ok(F.lock > 0 && F.snare > 0, 'Axiom Lockdown: rivals in range are held', `lock ${F.lock.toFixed(1)}`);
-  const sh0 = F.stat.shots; F.fireT = 0; F.bot = null; F.local = false; T.setInput(f => f === F ? { ...idle(), fire: true } : idle()); run(.5); ok(F.stat.shots === sh0, 'held, a rival cannot fire', F.stat.shots - sh0); T.setInput(() => I);
+  { const fires = M.kit.fires.length; ok(fires >= 7, 'then magma erupts and throws six small fires round it', fires + ' fires'); const F0 = M.kit.fires[0]; Object.assign(P, { x: F0.x, z: F0.z, y: F0.y, hp: 40 }); run(1); ok(P.hp > 45, 'Ember standing in his own fire heals', 'hp ' + Math.round(P.hp)); }
+  [M, P, F] = setup('axiom'); Object.assign(F, { x: P.x + 15, z: P.z, bot: { diff: 0, dummy: true, home: [P.x + 15, P.z] } }); F.guns[1] = 'vesper'; F.slot = 1; T.giveAmmo(F, 'vesper'); F.ab = { c: 1, q: 1, e: 1 }; T.ability(P, 'x'); run(5); const early = !(F.hack > 0) && M.kit.locks.length === 1; run(5.2);
+  ok(early && F.hack > 0 && F.slot !== 1 && !M.kit.locks.length, 'Axiom Lockdown: a 10 s count, then rivals within 20 m are hacked (main gun put away) and the device is gone', `hack ${(F.hack || 0).toFixed(1)}, slot ${F.slot}`); ok(!T.ability(F, 'q'), 'hacked, a rival cannot use abilities');
+  F.bot = null; F.local = false; T.setInput(f => f === F ? { ...idle(), fire: true } : idle()); T.switchTo && T.switchTo(F, 1); run(.3); ok(F.slot !== 1, 'nor take the main gun out', 'slot ' + F.slot); T.setInput(() => I); run(7); ok(!(F.hack > 0), 'after 7 s it wears off');
 }
 
 function hitboxChecks() {

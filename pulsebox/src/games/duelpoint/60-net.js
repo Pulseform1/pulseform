@@ -69,19 +69,25 @@
         if (!F.alive) break; const by = M.byKey[String(m.by)] || other(F); F.alive = false; F.hp = 0; F.stat.d++; by.stat.k++; if (m.h) by.stat.hs++; if (!by.net && by.team !== F.team) { by.credits = Math.min(CASH.cap, by.credits + CASH.kill); ultGain(by, 1); novaKill(by, F); }   // your kill charges your ultimate (and Nova's Surge), as it does offline
         M.feed.unshift({ a: by.name, b: F.name, w: GUNS[m.w] ? GUNS[m.w].n : m.w, head: !!m.h, t: 0, mine: by === me() }); emit('kill', F, by, !!m.h, m.w); if (M.host) judge(); break;
       }
+      case 'lo': if (F) { F.leech = null; F.snare = 0; emit('leechOff', F); } break;   // they pulled a Snare out
+      case 'sh': { const s = M.kit && M.kit.snares.find(q => q.id === m.id); if (s) { s.hp = (s.hp == null ? SNARE.hp : s.hp) - 1; s.hitT = .2; emit('snareHit', s); } break; }   // a Snare shot (not yet broken)
+      case 'th': { const Q = M.byKey[m.o]; if (Q) hurtTether(Q, true); break; }   // someone shot a Wraith's Tether box
       case 'dk': { const D = M.kit && M.kit.decoys.find(q => q.id === m.id); if (D) decoyPop(D, M.byKey[m.v] || null, true); break; }
+      case 'hd': { const h = M.kit && M.kit.hexes.find(q => q.id === m.id); if (h) dropHex(h, true); break; }   // a rival shot out Vanta's medallion
       case 'hx': { const F2 = M.byKey[m.f], h = M.kit && M.kit.hexes.find(q => q.id === m.id); if (F2 && h) takeHex(F2, h, true); else if (F2) F2.ward = 20; break; }
       case 'ab': if (!(m.d && m.d.free)) spendAb(F, m.k); applyAbility(F, m.k, m.d || {}); break;
+      case 'vb': if (F.veil) veilBack(F, m.w ? 'shot' : 'cancel', true); break;   // a Nightwalk ended early on its owner's device
       case 'orb': takeOrb(m.i | 0, F); break;   // someone took an ultimate orb
       case 'kx': if (typeof m.id === 'string' && m.v != null) kitTrip(m.id.slice(0, 64), String(m.v), true); break;   // a snare or mine went off on the victim's device
       case 'ed': { const W = M.kit && M.kit.eyes.find(q => q.id === m.id); if (W) breakEye(W, true); break; }   // someone shot out a Watcher
       case 'lz': { const Z = typeof m.id === 'string' && M.kit && M.kit.lenses && M.kit.lenses.find(q => q.id === m.id); if (Z) breakLens(Z, true); break; }   // someone shot out a Lull lens
       case 'kd': { const s2 = typeof m.id === 'string' && M.kit && (M.kit.sentries.find(q => q.id === m.id) || M.kit.beacons.find(q => q.id === m.id)), d = +m.d; if (s2 && d > 0 && d <= 300) hurtSentry(s2, d, true); break; }   // someone shot a sentry or a Ward Beacon
-      case 'tt': { const D = typeof m.id === 'string' && M.kit && M.kit.devs.find(q => q.id === m.id); if (D && D.by === F && F.alive && M.phase === 'live' && devReach(D, F) < TRIG.r + 6) fireDev(D, true); break; }   // Tessel fired one of her devices (hers, live, and near enough)
+      case 'tt': { const D = typeof m.id === 'string' && M.kit && M.kit.devs.find(q => q.id === m.id); if (D && D.by === F && F.alive && M.phase === 'live' && devReach(D, F) < TRIG.r + 6) fireDev(D, true); break; }
+      case 'fo': { const Fl = M.kit && M.kit.flowers.find(q => q.id === m.id); if (Fl && Fl.by === F) flowerPop(Fl, true); break; }   // Tessel opened a Bloom
+      case 'fb': { const Fl = M.kit && M.kit.flowers.find(q => q.id === m.id); if (Fl) flowerBreak(Fl, true); break; }   // someone shot a Bloom   // Tessel fired one of her devices (hers, live, and near enough)
       case 'kb': if (typeof m.id === 'string') kitBreak(m.id.slice(0, 64), true); break;   // someone shot out a dormant device or a trap
       case 'pk': { const k = m.k === 'q' || m.k === 'e' ? m.k : null, K2 = M.kit, D = k && typeof m.id === 'string' && K2 && [...K2.sentries, ...K2.wires, ...K2.snares].find(q => q.id === m.id); if (D && D.by === F) { pickUp(F, k, D, true); break; }
         const L = !k && M.loot && M.loot.find(q => q.id === String(m.id)); if (L) takeLoot(F, L, true); break; }   // a device picked back up, or (no q/e) a gun picked up off the floor: both travel as 'pk'
-      case 'rf': { const w = typeof m.id === 'string' && M.walls.find(q => q.id === m.id); if (w && w.by === F) reinforce(w, true); break; }   // a Rampart reinforced
       case 'wd': { const w = typeof m.id === 'string' && M.walls.find(q => q.id === m.id), d = +m.d; if (w && d > 0 && d <= 300) hurtWall(w, d, true); break; }   // someone shot a Rampart
       case 'nd': F.smokes = Math.max(0, (F.smokes || 0) - 1); F.throwT = .6; addNade({ x: m.x, y: m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz }); emit('throw', F); break;
       case 'pl': if (!M.planted) plantAt(m.x, m.z, F); break;

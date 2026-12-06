@@ -39,7 +39,7 @@
   /* ---------- the body ---------- */
   const solidAt = (x, z, feet) => {
     if (hMove(x, z) > feet + STEP) return true;
-    for (const w of M.walls) if (!w.soft && x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && feet < 3 * w.grow) return true;   // (Phase Front is soft: it stops bullets, not feet)
+    for (const w of M.walls) if (!w.soft && !w.gem && x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && feet < 3 * w.grow) return true;   // (a gem wall is ground: hMove)   // (Phase Front is soft: it stops bullets, not feet)
     return false;
   };
   const RING = [[RAD, 0], [-RAD, 0], [0, RAD], [0, -RAD], [RAD * .7, RAD * .7], [-RAD * .7, RAD * .7], [RAD * .7, -RAD * .7], [-RAD * .7, -RAD * .7]];
@@ -69,9 +69,11 @@
       const k = SLIDE_V / Math.max(hv, .1); f.vx *= k; f.vz *= k; f.slide = { t: SLIDE_T }; f.sprinting = false; emit('slide', f);
     }
     f.sprinting = false;
-    f.crouch = cl(f.crouch + (I.crouch || f.slide ? 1 : -1) * dt * 8, 0, 1);
+    // after a slide you come up standing: crouch still held from the slide does not count until it is let go
+    if (f.slideStand && !I.crouch) f.slideStand = false;
+    f.crouch = cl(f.crouch + ((I.crouch && !f.slideStand) || f.slide ? 1 : -1) * dt * 8, 0, 1);
     let sp = (f.sprinting ? SPRINT : f.crouch > .5 ? CSPD : I.walk ? WALK : SPD) * G.spd; if (f.scoped) sp *= G.scope ? .55 : .76;
-    sp *= (f.surge > 0 ? 1.3 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? .35 : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
+    sp *= (f.od > 0 ? 1.38 : f.surge > 0 ? 1.3 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? (f.leech ? SNARE.slow : .35) : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
     if (f.tagT > 0) { sp *= lp(1, f.tagK || 1, cl(f.tagT / .12, 0, 1)); f.tagT -= dt; if (f.tagT <= 0) f.tagK = 1; }   // tagged (eases off over its last moment)
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); let wx = -s * I.mz + c * I.mx, wz = -c * I.mz - s * I.mx; const L = Math.hypot(wx, wz); if (L > 1) { wx /= L; wz /= L; }
     if (frozen) wx = wz = 0;
@@ -80,7 +82,7 @@
     else if (f.slide) {   // a slide carries its speed and bleeds it off; you can steer it a little, and jump out of it
       f.slide.t -= dt; const dec = Math.exp(-1.25 * dt); f.vx *= dec; f.vz *= dec;
       const v2 = Math.hypot(f.vx, f.vz); if (v2 > .1 && (wx || wz)) { const a = Math.atan2(f.vx, f.vz), b = Math.atan2(wx, wz), turn = cl(angDiff(b, a), -1.6 * dt, 1.6 * dt); f.vx = Math.sin(a + turn) * v2; f.vz = Math.cos(a + turn) * v2; }
-      if (f.slide.t <= 0 || v2 < 2.4 || !f.ground && f.vy > 0) { f.slide = null; f.slideCD = SLIDE_CD; }
+      if (f.slide.t <= 0 || v2 < 2.4 || !f.ground && f.vy > 0) { f.slide = null; f.slideCD = SLIDE_CD; f.slideStand = true; }
     } else {
       // head for the wanted velocity at a fixed rate: quickest when braking against your motion (the counter-strafe), slowest in the air.
       // A counter-strafe brakes each axis (sideways, forward) hard to exactly zero without overshooting in that step, so a short tap
@@ -109,6 +111,7 @@
     if (f.step > 0) f.step -= dt;
     if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 15 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
+    if (f.seenUlt && !(f.reveal > 0)) f.seenUlt = false;   // (Allsight's warning lasts as long as it shows you)
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
   }
 
@@ -170,12 +173,29 @@
     if (!b) return -1; const r0 = Math.cos(hb.yaw), r2 = -Math.sin(hb.yaw), f0 = -Math.sin(hb.yaw), f2 = -Math.cos(hb.yaw), ox = o[0] - hb.x, oz = o[2] - hb.z;
     return rayBox([ox * r0 + oz * r2, o[1], ox * f0 + oz * f2], [d[0] * r0 + d[2] * r2, d[1], d[0] * f0 + d[2] * f2], [b[0], b[1], b[2]], [b[3], b[4], b[5]]);
   }
+  // a wall a ray meets: a Rampart is a box; Vanta's Phase Front is three upright panels (a face and two wings), tested each
+  function wallRay(o, d, w) {
+    if (!w.front) return rayBox(o, d, [w.x0, w.y || 0, w.z0], [w.x1, (w.y || 0) + (w.h || 3) * w.grow, w.z1]);
+    let best = -1; const H = FRONT.h * Math.min(1, w.grow), y0 = w.front.y || 0;
+    for (const sg of frontSegs(w.front)) { const ex = sg[2] - sg[0], ez = sg[3] - sg[1], den = d[0] * ez - d[2] * ex; if (Math.abs(den) < 1e-9) continue;
+      const qx = sg[0] - o[0], qz = sg[1] - o[2], t = (qx * ez - qz * ex) / den, u = (qx * d[2] - qz * d[0]) / den; if (t <= 0 || u < 0 || u > 1) continue;
+      const y = o[1] + d[1] * t - y0; if (y < 0 || y > H) continue; if (best < 0 || t < best) best = t; }
+    return best;
+  }
+  /* things in the world a bullet can hit and hurt that are not fighters: each kit adds a list-maker here, giving for
+     shooter f the shapes it could hit ({ c, r } a ball or { mn, mx } a box) and what a hit does (on the shooter's device:
+     the hit function tells the others) */
+  const SHOT_PROPS = [];
+  function propShot(f, S, G) {
+    let best = null, bt = S.dist; for (const fn of SHOT_PROPS) for (const q of fn(f)) { const t = q.r != null ? raySphere(S.o, S.d, q.c, q.r) : rayBox(S.o, S.d, q.mn, q.mx); if (t > 0 && t < bt) { bt = t; best = q; } }
+    if (!best) return false; const at = [S.o[0] + S.d[0] * bt, S.o[1] + S.d[1] * bt, S.o[2] + S.d[2] * bt]; emit('shot', f, Object.assign({}, S, { dist: bt, end: at, hit: null }), true); best.hit(f, G, at, bt); return true;
+  }
   // a bullet from f's eyes along d: what it meets first (the world, a Rampart, or the rival)
   function castShot(f, d) {
     const o = [f.x, eyeY(f), f.z]; let dist = rayGrid(o[0], o[1], o[2], d[0], d[1], d[2], 140), hit = null, wall = null; const n = [rayN[0], rayN[1], rayN[2]];
-    for (const w of M.walls) { const t = rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]); if (t > 0 && t < dist) { dist = t; wall = w; n[0] = -Math.sign(d[0]) * (w.x1 - w.x0 < 1 ? 1 : 0); n[1] = 0; n[2] = -Math.sign(d[2]) * (w.x1 - w.x0 < 1 ? 0 : 1); } }
+    for (const w of M.walls) { const t = wallRay(o, d, w); if (t > 0 && t < dist) { dist = t; wall = w; n[0] = -Math.sign(d[0]) * (w.x1 - w.x0 < 1 ? 1 : 0); n[1] = 0; n[2] = -Math.sign(d[2]) * (w.x1 - w.x0 < 1 ? 0 : 1); } }
     let sentry = null, eye = null; for (const b of sentryBoxes(f)) { const t = rayBox(o, d, b.mn, b.mx); if (t > 0 && t < dist) { dist = t; sentry = b.s; wall = null; } }   // an enemy sentry is in the way
-    if (M.kit) for (const W of M.kit.eyes) if (W.act > 0 && enemyOf(W.by, f)) { const t = raySphere(o, d, [W.x, W.y, W.z], .3); if (t > 0 && t < dist) { dist = t; sentry = null; eye = W; wall = null; } }   // an enemy Watcher, awake
+    if (M.kit) for (const W of M.kit.eyes) if (!W.fly && !W.down && W.pings < EYE_PINGS && enemyOf(W.by, f)) { const t = raySphere(o, d, [W.x, W.y, W.z], .45); if (t > 0 && t < dist) { dist = t; sentry = null; eye = W; wall = null; } }   // an enemy Watcher, watching
     for (const v of M.fs) if (v.team !== f.team && v.alive && duelOk(f, v)) {   // whichever part of them the bullet meets first (a Duel Field keeps its two to themselves)
       const hb = hitboxes(v), th = raySphere(o, d, hb.head, hb.hr), tb = rayFrame(o, d, hb, hb.body), ta = rayFrame(o, d, hb, hb.arms);
       const tbody = tb > 0 && (ta <= 0 || tb <= ta) ? tb : ta, near = th > 0 && (tbody <= 0 || th <= tbody) ? th : tbody;
@@ -187,6 +207,7 @@
   function fire(f, alt) {
     const G = gun(f), A = f.ammo[G.k];
     if (!f.alive || f.fireT > 0 || f.reloadT > 0 || f.burst || (M.phase === 'buy' && M.mode !== 'range') || f.plant > 0 || f.defuse > 0) return false;
+    if (f.hack > 0 && f.slot === 1) { f.fireT = .2; emit('dry', f); return false; }   // hacked: the main gun will not fire
     if (G.melee) return melee(f, alt === 'heavy');
     if (!A || A.mag <= 0) { if (A && A.res > 0) reload(f); else { f.fireT = .25; emit('dry', f); } return false; }
     if (G.burst && !alt) { f.burst = { n: Math.min(A.mag, G.burst), gap: G.bgap, t: 0, err: G.berr || 0 }; f.fireT = 60 / G.rpm; stepBurst(f, 0); return true; }   // burst guns: every pull is a burst
@@ -199,7 +220,7 @@
   }
   function shootOne(f, extra, inBurst) {
     const G = gun(f), A = f.ammo[G.k]; A.mag--; f.stat.shots++;
-    if (!inBurst) f.fireT = Math.max(f.fireT, -.02) + 60 / (G.rpm * (G.spin ? 1 + G.spin * Math.min(1, f.spray / 14) : 1));   // keep the fraction of a tick, so the rate is exact
+    if (!inBurst) f.fireT = Math.max(f.fireT, -.02) + 60 / (G.rpm * (G.spin ? 1 + G.spin * Math.min(1, f.spray / 14) : 1) * (f.od > 0 && !G.melee ? 1.12 : 1));   // (Overdrive: a little quicker on the trigger)   // keep the fraction of a tick, so the rate is exact
     if (f.spray < .5) f.sseed = R() * TAU;
     const base = spreadOf(f) + extra * D2R, pt = patOf(f, G), a = R() * TAU, r = Math.sqrt(R()) * base, ps = (G.pspr || 0) * D2R; let landed = false;
     let y0 = 0, p0 = 0;
@@ -210,11 +231,12 @@
       if (p === 0 && !f.net && M.kit && M.kit.decoys.length && decoyShot(f, S)) continue;   // Mirage: the shot hit the copy
       if (p === 0 && !f.net && M.kit && M.kit.lenses && M.kit.lenses.length && lensShot(f, S)) continue;   // Lull: the shot broke the lens
       if (p === 0 && !f.net && M.kit && trapShot(f, S, G)) continue;   // a rival's trap or device: one bullet breaks most of them (48)
+      if (p === 0 && !f.net && M.kit && propShot(f, S, G)) continue;   // anything else a rival left that a bullet can hit (SHOT_PROPS)
       emit('shot', f, S, p === 0);
       if (S.hit && !f.net) { landed = true; damage(S.hit.f, dmgAt(G, S.dist, S.hit.head ? 1 : S.hit.leg ? 3 : 2), f, S.hit.head, G.k, S.hit.leg); }
       else if (S.sentry && !f.net) hurtSentry(S.sentry, dmgAt(G, S.dist, 2), false);
       else if (S.eye && !f.net) breakEye(S.eye, false);   // one hit puts a Watcher out
-      else if (S.wall && !f.net && S.wall.hp != null && enemyOf(S.wall.by, f)) hurtWall(S.wall, dmgAt(G, S.dist, 2), false);   // a rival's Rampart takes the shot (48)
+      else if (S.wall && !f.net && S.wall.hp != null && (S.wall.gem || enemyOf(S.wall.by, f))) hurtWall(S.wall, dmgAt(G, S.dist, 2), false);   // a rival's Rampart takes the shot (48)
       else if (!S.hit && !f.net && BRKS.length) { const e = S.end, k = idx(Math.floor((e[0] + S.d[0] * .06) / CS), Math.floor((e[2] + S.d[2] * .06) / CS)); if (k >= 0 && BRKX[k] >= 0) hitWall(BRKX[k], dmgAt(G, S.dist, 2), f); }   // a breakable wall
     }
     if (landed) f.stat.hits++;
@@ -253,7 +275,8 @@
     if (f.fireT < -.05 && !f.burst && f.spray > 0) { const from = f.sprayFrom || (f.sprayFrom = f.spray);
       f.spray = Math.max(0, f.spray - dt * (f.surge > 0 ? 2 : 1) * Math.max(from, G.acc.free + 1 + (G.acc.inc ? G.acc.max / G.acc.inc : 4)) / G.acc.recov); if (!f.spray) f.sprayFrom = 0; }
   }
-  function switchTo(f, slot) { unready(f); if (!f.guns[slot] || f.slot === slot || !f.alive) return; f.slot = slot; f.reloadT = 0; f.autoReload = 0; f.scoped = 0; f.burst = null; f.spray = 0; f.fireT = Math.max(f.fireT, GUNS[f.guns[slot]].equip * .7); emit('swap', f); }
+  // (hacked by Lockdown: the main gun stays put away)
+  function switchTo(f, slot) { unready(f); if (!f.guns[slot] || f.slot === slot || !f.alive) return; if (slot === 1 && f.hack > 0) { emit('abNo', f, 'x'); return; } f.slot = slot; f.reloadT = 0; f.autoReload = 0; f.scoped = 0; f.burst = null; f.spray = 0; f.fireT = Math.max(f.fireT, GUNS[f.guns[slot]].equip * .7); emit('swap', f); }
   const cycleWeapon = (f, dir = 1) => { const order = [1, 2, 3].filter(s => f.guns[s]); switchTo(f, order[(order.indexOf(f.slot) + (dir > 0 ? 1 : order.length - 1)) % order.length]); };
   // the alternate fire: scope a sniper (twice for the Longbow's 5x), aim down sights, the Pip's burst, the knife's stab
   function altAction(f) {
@@ -273,11 +296,12 @@
   }
   function applyDamage(v, dmg, by, head, wk, leg) {
     if (!v.alive || M.phase === 'end') return;
+    if (v.veil && by && by !== v && dmg > 0) { veilBack(v, 'shot'); return; }   // Nightwalk: shot while veiled, the shade breaks and Vex is back where it started
     if (by && by !== v && !duelOk(v, by)) return;   // in a Duel Field, only the other one in it can hurt you
-    if (v.ward > 0 && by && by !== v && dmg > 0) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
+    if (v.ward > 0 && by && by !== v && dmg > 0 && GUNS[wk]) { v.ward = 0; emit('wardBreak', v); return; }   // Overcharge's ward: the next hit, whatever it is, stops on it
     if (v.exposed > 0) dmg *= 1.25;   // Sunder: Exposed
     if (v.guard > 0) dmg *= .65;   // Bulwark
-    dmg *= linkCut(v);   // Prime Meridian's Link (49)
+    dmg *= linkCut(v);   // Meridian's Link (49)
     // tagged: a bullet (or the knife) that lands slows you for a moment, harder from the heavy hitters, so running out into
     // fire is punished and the one holding the angle gets the next shot
     { const TG = GUNS[wk]; if (TG) { v.tagT = .32; v.tagK = Math.min(v.tagT > 0 && v.tagK ? v.tagK : 1, TAGK[TG.cat] || .6); } }
@@ -285,7 +309,7 @@
     if (v === me()) { M.hurt = 1; M.hurtDir = Math.atan2(by.x - v.x, by.z - v.z); }
     if (v.bot) v.bot.hitBy = { x: by.x, z: by.z, t: M.time };
     emit('hurt', v, by, dmg, head, leg);
-    if (v.hp <= 0 && failsafe(v)) return;   // Prime Meridian's Failsafe: up again at 60 (49)
+    if (v.hp <= 0 && failsafe(v)) return;   // Meridian's Failsafe: up again at 60 (49)
     if (v.hp <= 0) { v.hp = 0; die(v, by, head, wk); }
   }
   on('hurt', (v, by, dmg, head, leg) => { if (!M || !v || !by || v === by) return; const L = M.dlog || (M.dlog = {}), r = L[by.key + '>' + v.key] || (L[by.key + '>' + v.key] = { d: 0, n: 0, h: 0, l: 0 }); r.d += Math.min(dmg, 150); r.n++; if (head) r.h++; else if (leg) r.l++; });
@@ -309,7 +333,7 @@
   function novaKill(by, v) { if (by && !by.net && v && by.team !== v.team && by.op === 'nova' && M.mode !== 'range' && (by.ab.q | 0) < 1) { by.ab.q = (by.ab.q | 0) + 1; emit('novaRefund', by); } }
   function die(v, by, head, wk) {
     if (!v.alive) return;
-    v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
+    v.alive = false; v.plant = v.defuse = 0; v.scoped = 0; v.rdy = null; v.over = 0; v.burst = null; v.chan = null; v.blink = null; v.veil = null; v.leech = null; v.ultBow = null; v.draw = null; v.volley = null; v.stat.d++; by.stat.k++; if (head) by.stat.hs++;
     ultGain(v, 1); if (by.team !== v.team) ultGain(by, 1);
     if (!by.net && by.team !== v.team) by.credits = Math.min(CASH.cap, by.credits + CASH.kill);
     // Nova lives on momentum: every kill hands back one Surge (up to the most she can carry)
@@ -328,7 +352,7 @@
   function los(ax, ay, az, bx, by, bz, smoke = true) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1e-6, d = [dx / L, dy / L, dz / L], o = [ax, ay, az];
     let t = rayGrid(ax, ay, az, d[0], d[1], d[2], L);
-    for (const w of M.walls) { const tw = rayBox(o, d, [w.x0, 0, w.z0], [w.x1, 3 * w.grow, w.z1]); if (tw > 0 && tw < t) t = tw; }
+    for (const w of M.walls) { const tw = wallRay(o, d, w); if (tw > 0 && tw < t) t = tw; }
     if (smoke && M.kit && M.kit.lines && M.kit.lines.length) t = lineT(o, d, t);   // a Lightline: sight stops at it (bullets do not)
     if (smoke) for (const s of M.smokes) { if (s.r < 1.5) continue; if (Math.hypot(ax - s.x, az - s.z) < s.r) return 0; const ts = raySphere(o, d, [s.x, s.y + 1.3, s.z], s.r * .92); if (ts > 0 && ts < t) t = ts; }
     if (smoke && mechOf() === 'grass') for (let q = 1.4; q < t - 1.4; q += .45) { const y = ay + d[1] * q, k = idx(Math.floor((ax + d[0] * q) / CS), Math.floor((az + d[2] * q) / CS)); if (k >= 0 && GRASS[k] && y < GRASS_H) { t = q; break; } }   // tall grass hides; bullets go through
@@ -351,26 +375,27 @@
      world); a left click uses it, a right click uses its other way (a short lob, a wall turned the other way, a flash bent
      right); the key again, a gun key or a reload puts it away. A few are used the moment the key is pressed (a dash, a heal,
      a burst of speed). Bots and the other players' devices use them straight away. */
-  const AB_NOW = new Set(['vexq', 'irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'talonx', 'vantae', 'meridianq', 'meridiane', 'meridianx']);
+  const AB_NOW = new Set(['irisq', 'bastione', 'novaq', 'novac', 'wraithq', 'irisx', 'bastionx', 'novax', 'wraithx', 'vantae', 'meridianx']);
   // the C key again, for what C left behind: Tether steps you back to it; Iris's eye wakes (both free)
-  const tetherBack = (f, k) => k === 'c' && ((f.op === 'wraith' && !!f.tether) || (f.op === 'iris' && !!irisEye(f)));
+  const tetherBack = (f, k) => k === 'c' && f.op === 'wraith' && !!f.tether;
   const abInstant = (f, k) => AB_NOW.has(f.op + k) || tetherBack(f, k);
-  const hasAb = (f, k) => k === 'x' ? f.ult >= ultCost(f) : (f.ab[k] | 0) > 0;
+  const hasAb = (f, k) => k === 'x' ? f.ult >= ultCost(f) || !!(f.ultBow && f.ultBow.left > 0) : (f.ab[k] | 0) > 0;   // (Talon's ult bow, once its first shot is gone, still has shots)
   function spendAb(f, k) { if (k === 'x') { f.ult = 0; emit('ultUsed', f); } else { f.ab[k] = Math.max(0, (f.ab[k] | 0) - 1); if (k === 'e') { f.eT = 0; f.eK = 0; } } }
   function ultGain(f, n) { if (!M || M.mode === 'range' || !f || !OPS[f.op]) return; const c = ultCost(f), was = f.ult | 0; f.ult = Math.min(c, was + n); if (was < c && f.ult >= c) emit('ultReady', f); }
   // in the buy phase you can set up: move, wall off, place a trap, a turret, a smoke or an eye (no ultimates, nothing that
   // harms, blinds or scouts); what is placed at a spot must be on your side of the barrier
   const BUY_AB = new Set(['vexq', 'vexe', 'irisc', 'bastionq', 'bastione', 'bastionc', 'novac', 'novaq', 'wraithc', 'wraithq', 'talone', 'embere', 'axiomq', 'axiome', 'axiomc', 'vantac', 'vantae', 'tessele', 'tesselq']);
-  const abBlocked = (f, k) => !f.alive || !M || (M.phase !== 'live' && !(k && M.phase === 'buy' && M.mode !== 'range' && M.mode !== 'demo' && !loadingNow() && BUY_AB.has(f.op + k))) || f.plant > 0 || f.defuse > 0 || f.lock > 0 || !!f.chan;
+  const abBlocked = (f, k) => !f.alive || !M || (M.phase !== 'live' && !(k && M.phase === 'buy' && M.mode !== 'range' && M.mode !== 'demo' && !loadingNow() && BUY_AB.has(f.op + k))) || f.plant > 0 || f.defuse > 0 || f.lock > 0 || !!f.chan || !!f.blink || f.blinkLock > 0 || !!f.veil || f.hack > 0 || f.null > 0;   // (hacked by Lockdown, or nullified by Vanta: no abilities)
   // where it goes, worked out on the user's device (the same sum the preview shows)
   function abData(f, k, alt) {
     const d = viewDir(f.yaw, f.pitch), key = f.op + k, S = castShot(f, d); let data = {};
-    if (key === 'vexq') { let dx = f.vx, dz = f.vz; const L = Math.hypot(dx, dz); if (L < .5) { dx = -Math.sin(f.yaw); dz = -Math.cos(f.yaw); } else { dx /= L; dz /= L; } data = { dx, dz }; }
+    if (key === 'vexq') data = blinkSpot(f, d, S);   // Blink: the spot under the target circle (null: nowhere to stand)
     if (key === 'vexe') { const dd = Math.max(1, Math.min(S.hit ? 24 : S.dist, 24) - .6); data = { x: f.x + d[0] * dd, z: f.z + d[2] * dd }; }
-    if (key === 'irise') { const dd = Math.max(.5, Math.min((S.hit ? 12 : S.dist) - .6, 12)); data = { x: f.x + d[0] * dd, y: eyeY(f) + d[1] * dd, z: f.z + d[2] * dd }; }
+    if (key === 'irise') { const e = eyeY(f), sp = alt ? 9 : 18; data = { x: f.x + d[0] * .4, y: e - .05 + d[1] * .4, z: f.z + d[2] * .4, vx: d[0] * sp + f.vx * .3, vy: d[1] * sp, vz: d[2] * sp + f.vz * .3 }; }   // Flare: thrown (the other click: a short lob)
     if (key === 'bastionq') { const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); data = { x: f.x + fx * 2.6, z: f.z + fz * 2.6, ax: (Math.abs(fx) > Math.abs(fz) ? 1 : 0) ^ (alt ? 1 : 0) }; }   // the other click: along your view
     if (k === 'x' || k === 'c' || !['vex', 'iris', 'bastion'].includes(f.op)) data = kitAim(f, key, d, S, alt);
-    if (tetherBack(f, k)) { const W = f.op === 'iris' ? irisEye(f) : null; data = !W ? { back: 1, free: 1 } : W.act > 0 || W.cd > 0 ? { fail: 1 } : { act: 1, free: 1 }; }   // (an eye already awake, or resting, will not wake)
+    if (tetherBack(f, k)) { const T = f.tether; if (Math.hypot(T.x - f.x, T.z - f.z) > TETHER_R) { data = { fail: 1 }; f.tooFarAt = M.time; } else data = { back: 1, free: 1 }; }   // Tether: only within 30 m of the box
+    if ((key === 'vexe' || key === 'vexx') && f.vpick) { data = { x: f.vpick.x, z: f.vpick.z }; if (f.vpick.n) data.id = f.key + ':' + k + ':' + M.round + ':' + Math.round(M.time * 100) + ':' + f.vpick.n; f.vpick = null; }   // (several smokes at once: each its own name)   // (picked on Vex's map: 93-vexmap)
     return data;
   }
   function ability(f, k, alt) {
@@ -388,22 +413,39 @@
   }
   // your key: ready it (or use it, for the quick ones); pressed again, it is put away
   function readyAb(f, k) {
-    if (f.rdy === k) { f.rdy = null; emit('abReady', f, null); return true; }
-    if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up, or reinforce it (48)
+    if (f.veil && k === 'x') { veilBack(f, 'cancel'); return true; }
+    if (f.op === 'tessel' && !f.rdy && tesselRepress(f, k)) return true;   // Tessel: the key again sets off what she has waiting (47)   // Nightwalk: the key again while veiled goes back (the ultimate is still spent)
+    if (f === me() && !f.bot && (f.op + k === 'vexe' || f.op + k === 'vexx') && typeof openVexMap === 'function') return openVexMap(f, k);   // Veil and Nightwalk: chosen on the map
+    if (f.rdy === k) { unready(f); return true; }
+    if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up (48)
     if (abInstant(f, k)) { if (f.rdy) { f.rdy = null; emit('abReady', f, null); } return ability(f, k, false); }
     if (abBlocked(f, k) || !hasAb(f, k) || pkWait(f, k)) { emit('abNo', f, k); if (f === me() && pkWait(f, k)) say('READY AGAIN IN ' + Math.ceil(pkWait(f, k)) + ' s', DIM); return false; }
     f.rdy = k; f.scoped = 0; f.burst = null; f.reloadT = 0; f.autoReload = 0; emit('abReady', f, k); return true;
   }
-  function unready(f) { if (f && f.rdy) { f.rdy = null; emit('abReady', f, null); } }
-  function castReady(f, alt) { const k = f.rdy; if (!k) return false; f.rdy = null; f.noFire = true; const ok = ability(f, k, alt); emit('abReady', f, null); return ok; }
+  function unready(f) { if (f && f.rdy) { if (f.rdy === 'x' && f.ultBow) f.ultBow = null; f.rdy = null; f.draw = null; emit('abReady', f, null); } }   // (the ult bow put away after a shot: the rest of it is gone)
+  function castReady(f, alt) { const k = f.rdy; if (!k) return false; f.rdy = null; f.noFire = true; const ok = ability(f, k, alt); if (!f.rdy) emit('abReady', f, null);
+    if (ok && f.op === 'talon' && (k === 'q' || k === 'c') && f.guns[1] && f.slot !== 1) switchTo(f, 1);   // the bow goes away and the main gun comes back out
+    return ok; }
+  /* Talon's bows: Recon Dart (Q) and Shock Dart (C) are drawn, not thrown. Hold the trigger to pull: the longer, the faster
+     and flatter the shot, and the more it bounces (Recon: up to 2, a third of the draw each; Shock: up to 1, half each).
+     The ultimate is a heavy bow: 1.5 s to full, released early it starts again; full, a blast through up to 4 walls. */
+  const DRAW_T = { q: 1.2, c: 1, x: 1.5 };
+  const drawB = (k, q) => k === 'q' ? (q < 1 / 3 ? 0 : q < 2 / 3 ? 1 : 2) : k === 'c' ? (q < .5 ? 0 : 1) : 0;
+  function stepDraw(f, I, dt) {
+    const k = f.rdy, bow = f.op === 'talon' && (k === 'q' || k === 'c' || k === 'x'); if (!bow) { f.draw = null; return false; }
+    if (I.fire) { if (!f.draw || f.draw.k !== k) f.draw = { k, t: 0 }; f.draw.t += dt; f.drawQ = Math.min(1, f.draw.t / DRAW_T[k]); return true; }
+    if (f.draw) { const q = Math.min(1, f.draw.t / DRAW_T[k]); f.draw = null; f.drawQ = q; if (k !== 'x' || q >= 1) castReady(f, false); else f.drawQ = 0; }   // (the ult bow let go early: nothing, and it starts again)
+    else f.drawQ = 0;
+    return true;
+  }
   // the effect itself, the same whether it was your key press, a bot's choice, or a message from the other player
   function applyAbility(f, k, d) {
     const key = f.op + k;
-    if (key === 'vexq' && !f.net) f.dash = { t: .17, dx: d.dx, dz: d.dz };
+    if (key === 'vexq') { if (![d.x, d.y, d.z].every(Number.isFinite)) return; f.blink = { t: BLINK_WIND, T: BLINK_WIND, x: d.x, y: d.y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; emit('blinkStart', f, f.blink); }
     if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
-    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) q.reveal = 3.2; if (me().team !== f.team) say('YOU ARE REVEALED', WARN); else if (f === me()) say(M.fs.length > 2 ? 'RIVALS REVEALED' : 'RIVAL REVEALED', YOU); }
-    if (key === 'irise') { const fl = { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
-    if (key === 'bastionq') placeRampart(f, d);   // (48: it has health now, and Bastion can reinforce it)
+    if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) { q.reveal = Math.max(q.reveal, 1); q.shownAt = M.time; } if (f === me()) say(M.fs.length > 2 ? 'RIVALS SHOWN' : 'RIVAL SHOWN', YOU); }   // (the rivals see a small SHOWN: 92-hud)
+    if (key === 'irise') { const thrown = [d.vx, d.vy, d.vz].every(Number.isFinite), fl = thrown ? { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: FLARE_LIFE, fuse: -1, hits: 0, by: f } : { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
+    if (key === 'bastionq') placeRampart(f, d);   // (48: it has health, and cracks as it loses it)
     if (key === 'bastione') f.heal = { t: 3 };
     kitApply(f, key, d);
     f.stat.ab = (f.stat.ab || 0) + 1; emit('ability', f, k);
@@ -456,6 +498,45 @@
     }
     if (M.nades.length) M.nades = M.nades.filter(n => !n.done);
   }
+  /* Iris's Flare: a solid thing in the air. It bounces once off whatever it hits first and goes off FLARE_FUSE s after that
+     first hit (resting where it next lands, if it lands first); thrown at nothing, it goes off after FLARE_LIFE s */
+  const FLARE_LIFE = 3, FLARE_FUSE = .25, FLARE_G = 0;   // (no gravity: it flies straight where you aim; it pops 1 s sooner than it used to)
+  function stepFlare(fl, dt) {
+    if (fl.fuse >= 0) { fl.fuse -= dt; if (fl.fuse <= 0) { fl.t = 0; return; } } else fl.t -= dt;   // (once it has hit something, only its fuse counts)
+    if (fl.rest) return;
+    fl.vy -= FLARE_G * dt; const sp = Math.hypot(fl.vx, fl.vy, fl.vz) || 1, step = sp * dt, dx = fl.vx / sp, dy = fl.vy / sp, dz = fl.vz / sp, hit = rayGrid(fl.x, fl.y, fl.z, dx, dy, dz, step + .05);
+    if (hit < step + .05) { const b = Math.max(0, hit - .08); fl.x += dx * b; fl.y += dy * b; fl.z += dz * b; fl.hits++;
+      if (fl.hits === 1) { const n = rayN, dot = fl.vx * n[0] + fl.vy * n[1] + fl.vz * n[2]; fl.vx = (fl.vx - 2 * dot * n[0]) * .5; fl.vy = (fl.vy - 2 * dot * n[1]) * .5; fl.vz = (fl.vz - 2 * dot * n[2]) * .5; fl.fuse = FLARE_FUSE; emit('flareBounce', fl); }
+      else { fl.rest = true; fl.vx = fl.vy = fl.vz = 0; } }
+    else { fl.x += fl.vx * dt; fl.y += fl.vy * dt; fl.z += fl.vz * dt; }
+  }
+  /* Vex.
+     Blink (Q): ready it and a circle shows where you will go, up to BLINK_R away, on the floor or on top of a box or wall
+     you aim at; click and you sink into shadow for BLINK_WIND s (held still), come up there, and for BLINK_LOCK s after
+     cannot fire or use anything.
+     Nightwalk (X): chosen on the map. You go at once, but as a shade (rivals see a shadow; you can look round but not move or
+     fire) for VEIL_T s; shot in that time, or cancelled with X, you are back where you started; the ultimate is spent either way. */
+  const BLINK_R = 14, BLINK_WIND = .3, BLINK_LOCK = .75, VEIL_T = 4;
+  function blinkSpot(f, d, S) {
+    const e = eyeY(f), standOk = (x, y, z) => Number.isFinite(y) && !blocked(x, z, y) && rayGrid(x, y + .1, z, 0, 1, 0, 2) > 1.85 && Math.hypot(x - f.x, z - f.z) <= BLINK_R + .01;
+    let x, z, y;
+    if (S.dist <= BLINK_R + 1.5 && S.n && S.n[1] > .6) { x = S.end[0]; z = S.end[2]; y = groundAt(x, z, S.end[1] + .1); }   // a floor or a box top
+    else if (S.dist <= BLINK_R + 1.5 && S.n && Math.abs(S.n[1]) < .4) {   // the side of a box or a ledge: its top, when there is one within reach
+      const ix = S.end[0] - S.n[0] * .45, iz = S.end[2] - S.n[2] * .45, ty = groundAt(ix, iz, f.y + 4.6);
+      if (Number.isFinite(ty) && ty > S.end[1] - .05 && ty - f.y <= 4.5 && standOk(ix, ty, iz)) return { x: ix, y: ty, z: iz };
+      const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; y = groundAt(x, z, e + d[1] * dd);
+    }
+    else { const dd = Math.max(.5, Math.min(S.dist, BLINK_R) - .6); x = f.x + d[0] * dd; z = f.z + d[2] * dd; const L = Math.hypot(x - f.x, z - f.z); if (L > BLINK_R) { x = f.x + (x - f.x) * BLINK_R / L; z = f.z + (z - f.z) * BLINK_R / L; } y = groundAt(x, z, e + d[1] * dd); }   // a wall or the air: the ground below the point short of it
+    if (!standOk(x, y, z)) { for (const s of [.5, 1, 1.5]) { const bx = x - d[0] * s, bz = z - d[2] * s, by = groundAt(bx, bz, y + .2); if (standOk(bx, by, bz)) return { x: bx, y: by, z: bz }; } return null; }
+    return { x, y, z };
+  }
+  // Nightwalk ended early: back where it started (shot: the others are told by the device that took the shot)
+  function veilBack(f, why, fromNet) {
+    const V = f.veil; if (!V) return; f.veil = null; const at = [f.x, f.z];
+    if (!f.net) { f.x = V.fx; f.y = V.fy; f.z = V.fz; f.vx = f.vy = f.vz = 0; }
+    emit('veilBack', f, at, [V.fx, V.fz], why); if (f === me()) say(why === 'shot' ? 'SHADE BROKEN' : 'NIGHTWALK CANCELLED', WARN);
+    if (!fromNet && !f.net) net({ t: 'vb', f: f.key, w: why === 'shot' ? 1 : 0 });
+  }
   function popFlare(fl) {
     for (const f of M.fs) {
       if (!f.alive || f.net || (f === fl.by && f.bot)) continue;   // (a bot turns away from its own flash, as a player would)
@@ -506,11 +587,12 @@
   }
   /* ---------- the charge ---------- */
   function stepObjective(f, I, dt) {
+    if (f.leech && !f.net) I = stepLeech(f, I, dt);   // a Snare on you: F pulls it out (48)
     const press = I.use && !f.useHeld; let gated = false;
     if (press && GATES.length && f.alive && !f.plant && !f.defuse) { const g = gateNear(f); if (g >= 0) { toggleGate(g, f); gated = true; } }   // a gate's switch
     if (press && !gated && f.op === 'tessel' && !f.net && f.alive && M.phase === 'live' && !f.plant && !f.defuse && tesselState(f) === 'ok' && tesselTrigger(f)) { gated = true; f.useLock = true; }   // F on a dormant device of Tessel's, under the crosshair: it fires (as the Trigger key does)
-    f.useHeld = !!I.use;
-    if (stepLoot(f, I, press && !gated && !(f.plant > 0) && !(f.defuse > 0))) f.useLock = true;   // F swapped a gun: that press plants nothing
+    f.useHeld = !!I.use; const pickPress = I.pick && !f.pickHeld; f.pickHeld = !!I.pick;
+    if (stepLoot(f, I, pickPress && !gated && !(f.plant > 0) && !(f.defuse > 0))) f.useLock = true;   // H picked up or swapped a gun (a phone's USE too): that press plants nothing
     if (f.useLock) { if (!I.use) f.useLock = false; else I = Object.assign({}, I, { use: false }); }
     if (M.phase !== 'live' || !f.alive || M.mode === 'range') { f.plant = f.defuse = 0; f.orbT = 0; return; }
     // an ultimate orb: stand over it and hold F for a second
@@ -648,7 +730,7 @@
       f.spent = {}; f.throwT = 0;   // your loadout, fresh every round
       Object.assign(f, { x: p[0], z: p[1], y: 0, vx: 0, vy: 0, vz: 0, hp: 100, alive: true, ground: true, crouch: 0, flash: 0, reveal: 0, heal: null, dash: null, surge: 0, cloak: 0, daze: 0, snare: 0, plant: 0, defuse: 0, scoped: 0, reloadT: 0, fireT: 0, spray: 0, burst: null, swing: null, autoReload: 0, ready: false, spent: {}, pitch: 0 });
       f.ab.e = OPS[f.op].e.max || 1; if (n === 1 || n === HALF() + 1 || ot === 1) { f.ab.q = 0; f.ab.c = 0; } if (n === 1) f.ult = 0;
-      Object.assign(f, { rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
+      Object.assign(f, { leech: null, ultBow: null, draw: null, drawQ: 0, blink: null, blinkLock: 0, veil: null, rdy: null, noFire: false, murk: 0, exposed: 0, ward: 0, over: 0, duel: null, tether: null, eT: 0, eK: 0, linkT: 0, mendT: 0, fsafe: 0 });
       Object.assign(f, { guard: 0, od: 0, phase: 0, lock: 0, chan: null, volley: null, orbT: 0 });
       for (const s of [1, 2]) if (f.guns[s]) giveAmmo(f, f.guns[s]); f.slot = f.guns[1] ? 1 : 2;
       f.yaw = spawnYaw(f, side); f.padT = f.tpCD = f.padCD = 0; if (f.gone) f.alive = false;
@@ -775,9 +857,10 @@
     for (const f of M.fs) {
       if (f.net) { netFollow(f, dt); continue; }
       let I = !f.alive ? NEUTRAL : f.bot ? botThink(f, dt) : readInput(f);
-      if (f.chan || f.lock > 0) { I = Object.assign({}, I, { fire: false }); if (f.chan) Object.assign(I, { mx: 0, mz: 0, jump: false, sprint: false }); }
+      if (f.chan || f.lock > 0 || f.blink || f.blinkLock > 0 || f.veil) { I = Object.assign({}, I, { fire: false, press: false, rapid: false, use: false }); if (f.chan || f.blink || f.veil) Object.assign(I, { mx: 0, mz: 0, jump: false, sprint: false, crouch: false }); }   // (Blink's wind-up and Nightwalk's veil hold you still; after a Blink, a moment before you can use anything)
       const held = !!I.fire;   // the trigger as pressed, before a readied ability takes it
-      if (f.rdy) { if (!f.alive || (!hasAb(f, f.rdy) && !tetherBack(f, f.rdy))) unready(f); else { const press = I.fire && !f.semiHeld; f.semiHeld = !!I.fire; I = Object.assign({}, I, { fire: false, spin: false }); if (press) castReady(f, false); } }   // a readied ability takes the trigger
+      if (f.rdy && !f.bot && f.op === 'talon' && stepDraw(f, I, dt)) { I = Object.assign({}, I, { fire: false, press: false, rapid: false, spin: false }); f.semiHeld = true; }   // a bow being drawn
+      else if (f.rdy) { if (!f.alive || (!hasAb(f, f.rdy) && !tetherBack(f, f.rdy))) unready(f); else { const press = I.fire && !f.semiHeld; f.semiHeld = !!I.fire; I = Object.assign({}, I, { fire: false, spin: false }); if (press) castReady(f, false); } }   // a readied ability takes the trigger
       if (f.noFire) { if (!held) f.noFire = false; else I = Object.assign({}, I, { fire: false, press: false, rapid: false }); }   // (the click that used it does not then fire the gun)
       stepBody(f, I, dt); stepGun(f, dt); stepObjective(f, I, dt);
       if (I.fire && f.sprinting) { f.sprinting = false; f.fireT = Math.max(f.fireT, .1); }
@@ -788,8 +871,8 @@
     }
     stepNades(dt); stepKits(dt); for (const f of M.fs) if (f.throwT > 0) f.throwT -= dt;
     for (const s of M.smokes) { s.t -= dt; s.r = s.t > s.T - .6 ? lp(0, s.R, (s.T - s.t) / .6) : s.t < 1 ? s.R * Math.max(0, s.t) : s.R; } M.smokes = M.smokes.filter(s => s.t > 0);
-    for (const w of M.walls) { w.t -= dt; w.grow = Math.min(1, w.grow + dt * 4); } M.walls = M.walls.filter(w => w.t > 0);
-    for (const fl of M.flares) { fl.t -= dt; if (fl.t <= 0) popFlare(fl); } M.flares = M.flares.filter(fl => fl.t > 0);
+    for (const w of M.walls) { w.t -= dt; w.grow = Math.min(1, w.grow + dt * (w.gem ? 2.6 : 4)); } M.walls = M.walls.filter(w => w.t > 0); GEMW = M.walls.filter(w => w.gem);   // (a gem wall rises a little slower, lifting whoever stands where it grows)
+    for (const fl of M.flares) { if (fl.vx != null) stepFlare(fl, dt); else fl.t -= dt; if (fl.t <= 0) popFlare(fl); } M.flares = M.flares.filter(fl => fl.t > 0);
     for (const k of M.feed) k.t += dt; M.feed = M.feed.filter(k => k.t < 6).slice(0, 4);
     if (M.say) { M.say.t += dt; if (M.say.t > 2.6) M.say = null; }
     if (M.deathInfo) M.deathInfo.t += dt;

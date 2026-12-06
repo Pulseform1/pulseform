@@ -15,7 +15,7 @@ function comboAdd(name, pts, pos) {
 }
 function comboEnd(bank) {
   if (!STUNT.n) return;
-  const cash = Math.round(STUNT.pts * STUNT.mult / 12);
+  const cash = Math.round(STUNT.pts * STUNT.mult / 12 * karmaCombo());
   if (bank && cash > 0) { addMoney(cash); addXP(Math.round(cash / 3)); if (G.run) G.run.earned += cash; worldPop(G.player.pos.clone().add(V3(0, 3.5, 0)), `STUNT BONUS +${money(cash)}`, 'money', 1.8, 2); sfx('coin'); dailyProgress('stuntcash', cash); }
   else if (!bank) { worldPop(G.player.pos.clone().add(V3(0, 3, 0)), 'COMBO LOST', 'stunt', 1.2, 1); sfx('lost'); }
   STUNT.pts = 0; STUNT.n = 0; STUNT.mult = 1; STUNT.t = 0; comboHud();
@@ -188,6 +188,7 @@ const HORNS = { van: 1, bike: 2.4, scooter: 1.7, cart: 1.4, pickup: .85, truck: 
 function honk(v) {
   if (v.def.id === 'bike') { sfx('pop', { p: 2 }); sfx('pop', { p: 2.4 }); } else if (v.def.id === 'cart') { sfx('squeak'); sfx('honk', { p: 1.4, v: .6 }); } else sfx('honk', { p: HORNS[v.def.id] || 1 });
   if (NET.active) NET.send({ t: 'emote', e: 4 });
+  detHonk();
   for (const p of LIFE.peds) if (!p.rag && Math.hypot(p.x - v.pos.x, p.z - v.pos.z) < 9) p.dodge = .6;
 }
 const dailyProgress = (k, n) => { if (typeof DAILY !== 'undefined') DAILY.prog(k, n); };

@@ -107,7 +107,7 @@
     if (logo) { g.fillStyle = FOE; g.fillRect(x0, V.y0 + 17 * u, 4 * u, 22 * u); tx(g, 'DUELPOINT', x0 + 12 * u, V.y0 + h / 2 + 1, 19 * u, BONE, 'left', 900); }
     g.font = `900 ${fitPx(g, 13 * u)}px ${FONT}`;   // (the tabs' own size again: the name just drawn left a bigger one set)
     const ws = widths(); let x = left() + Math.max(0, Math.min((room() - need()) / 2, 640 - need() / 2 - left()));
-    MENU_TABS.forEach(([k], i) => { const tw = ws[i], n = names[i], on = UI.panel === k, hot = zone(x, V.y0, tw, h, () => { if (k === 'agents') openSelect(null); else { UI.panel = k; SH.show = null; UI.returnTo = null; } click(); });
+    MENU_TABS.forEach(([k], i) => { const tw = ws[i], n = names[i], on = UI.panel === k, hot = zone(x, V.y0, tw, h, () => { if (k === 'agents') openSelect(null); else { if (screen === 'party') screen = 'menu'; UI.panel = k; SH.show = null; UI.returnTo = null; } click(); });   // (in a party you can look round the other tabs and stay in it: PLAY takes you back)
       tx(g, n, x + tw / 2, V.y0 + h / 2 + 1, 13 * u, on ? BONE : hot ? '#d5dbe4' : DIM, 'center', 900); if (on) { g.save(); g.shadowColor = FOE; g.shadowBlur = 12 * u; g.fillStyle = FOE; g.fillRect(x + pad, V.y0 + h - 5 * u, tw - pad * 2, 3 * u); g.restore(); } x += tw; });
     // the daily spin: a little wheel beside your card, with a dot while today's spin is waiting
     { const s = 40 * u, wx = V.x1 - 342 * u, wy = V.y0 + 8 * u, hot = zone(wx, wy, s, s, openWheel), ready = wheelReady(), c = wx + s / 2, cy2 = wy + s / 2, rr2 = s * .38, t2 = K.t || 0;
@@ -233,10 +233,35 @@
     if (UI.opts === 'xh') return drawXhair(g, V, W, u);
     if (UI.opts === 'keys') return drawKeys(g, V, W, u);
     const w = Math.min(W - 80, 760 * u), x = 640 - w / 2, row = tapH(44, 38) + 8 * u; let y = V.y0 + 24 * u;
-    tx(g, 'SETTINGS', x, y + 24 * u, 36 * u, BONE, 'left'); btn(g, x + w - 150 * u, y, 150 * u, tapH(46), 'CLOSE', () => openOpts(false), { on: true, fill: YOU, px: 17 * u, sub: isTouch() ? '' : 'or press O' }); y += tapH(46) + 22 * u;
+    tx(g, 'SETTINGS', x, y + 24 * u, 36 * u, BONE, 'left'); btn(g, x + w - 150 * u, y, 150 * u, tapH(46), UI.pause ? 'BACK' : 'CLOSE', () => openOpts(false), { on: true, fill: YOU, px: 17 * u, sub: isTouch() ? '' : 'or press Esc' }); y += tapH(46) + 22 * u;
     y = setRows(g, x, y, w, controlRows(false), V.y1 - tapH(46) - 24 * u);
     btn(g, x, y, Math.min(w, 260 * u), tapH(46), 'CROSSHAIR', () => { UI.opts = 'xh'; }, { px: 16 * u });
     if (!isTouch()) btn(g, x + Math.min(w, 260 * u) + 12 * u, y, Math.min(w, 260 * u), tapH(46), 'KEYBINDS', () => { UI.opts = 'keys'; }, { px: 16 * u });
+  }
+  // the pause menu (Escape, or the pause button on a phone): offline the match waits under it, online it keeps going
+  function openPause(on) {
+    if (!!UI.pause === !!on) return; UI.pause = !!on; UI.pauseT = performance.now(); UI.opts = false; UI.bindWait = null;
+    if (on) { keys = {}; mouse.l = mouse.tap = false; releaseMouse(); } else if (!UI.armory && playing()) grabMouse();
+  }
+  // leave the match for the lobby (online that means leaving the room: the others see you go, as if you had dropped)
+  function leaveMatch() { const net = M && M.online && !M.fromQueue && MP.online(); UI.pause = false; UI.opts = false; if (net) MP.leave(); toMenu(); }
+  // leave the match, come out of full screen and go back to the Duelpoint title
+  function closeGame() {
+    leaveMatch(); kbLock(false);
+    try { if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock(); } catch (e) {}
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch (e) {}
+    try { const b = document.getElementById('bMenu'); if (b) b.click(); } catch (e) {}
+  }
+  function drawPause(g) {
+    const V = K.view, W = V.x1 - V.x0, H = V.y1 - V.y0, u = uiScale(), k = Math.min(1, (performance.now() - (UI.pauseT || 0)) / 160), e = 1 - (1 - k) * (1 - k);
+    g.save(); g.globalAlpha = e; g.fillStyle = 'rgba(12,16,22,.82)'; g.fillRect(V.x0, V.y0, W, H); zone(V.x0, V.y0, W, H, () => {});
+    const w = Math.min(W - 60, 380 * u), x = 640 - w / 2, h = tapH(54), gap = 12 * u, y0 = 360 - (h * 4 + gap * 3) / 2 + (1 - e) * 24 * u;
+    tx(g, 'PAUSED', 640, y0 - 52 * u, 40 * u, BONE, 'center', 900);
+    if (M && M.online) tx(g, 'THE MATCH KEEPS GOING', 640, y0 - 22 * u, 12 * u, GOLD, 'center', 800);
+    const rows = [['RESUME', () => openPause(false), { on: true, fill: YOU }], ['SETTINGS', () => { UI.opts = 'main'; }, {}],
+      ['LEAVE MATCH', leaveMatch, { col: FOE, edge: FOE }], ['CLOSE GAME', closeGame, {}]];
+    rows.forEach(([l, fn, o], i) => btn(g, x, y0 + i * (h + gap), w, h, l, fn, Object.assign({ px: 19 * u }, o)));
+    g.restore();
   }
   // keybinds: a button for each action showing its key; click it, then press the key you want (Escape keeps the old one).
   // A key already in use swaps over, so no key ever does two things.
@@ -411,7 +436,7 @@
           for (const [lab, key] of [['HEAD', 'head'], ['BODY', 'body'], ['LEGS', 'legs']]) { tx(g, lab, px3, y, fp * .8, DIM, 'left', 800); S.bands.forEach((b2, i) => { const v = b2[key] * S.pel; tx(g, String(b2[key]), c0 + cw4 * (i + .5), y, fp * .95, v >= 150 ? GOLD : v >= 100 ? BONE : '#b6bdc9', 'center', 800); }); y += fp * 1.32; } }
         if (yEnd - y >= fp * 1.6) { y += fp * .35; row('MAGAZINE · RELOAD', `${G.mag} · ${G.rel} s`); }
       } else {
-        y = para(g, F.armor ? `Blocks the next ${F.armor.sh} damage.` : F.ab ? `${F.ab[F.s2].d} Up to ${F.ab[F.s2].max}; they carry over. E (${F.ab.e.n}) is free every round${F.ab.e.rech ? ' and comes back after ' + F.ab.e.rech + ' s' : F.ab.e.kills ? ' and comes back after ' + F.ab.e.kills + ' kills' : ''}; X (${F.ab.x.n}) is your ultimate.` : F.desc, px3, y, cw - 19 * u, fp, '#cfd6e2', 1.25) + fp * .3;
+        y = para(g, F.armor ? `Blocks the next ${F.armor.sh} damage.` : F.ab ? `${keyText(F.ab[F.s2].d)} Up to ${F.ab[F.s2].max}; they carry over. ${keyLabel('abe')} (${F.ab.e.n}) is free every round${F.ab.e.rech ? ' and comes back after ' + F.ab.e.rech + ' s' : F.ab.e.kills ? ' and comes back after ' + F.ab.e.kills + ' kills' : ''}; ${keyLabel('abx')} (${F.ab.x.n}) is your ultimate.` : F.desc, px3, y, cw - 19 * u, fp, '#cfd6e2', 1.25) + fp * .3;
         if (F === NADE) { row('CARRY', `UP TO ${NADE.per}`); row('CLOUD', `${NADE.T} S`); }
         if (F.ab) { row('CHARGES', `${P.ab[F.s2] | 0} OF ${F.ab[F.s2].max}`); row('ULTIMATE', `${Math.min(P.ult | 0, ultCost(P))} / ${ultCost(P)} POINTS`); }
         row('PRICE', F.cost ? `◈ ${F.cost}` : 'FREE');

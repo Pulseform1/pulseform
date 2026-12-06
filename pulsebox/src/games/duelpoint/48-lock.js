@@ -11,7 +11,7 @@
              C Slow Field: the canister waits where it lands. Armed after 1 s, a rival within 3.5 m opens the 5 m field
                (half speed, 6 s). It blinks; rivals see it within 12 m, and one bullet breaks it.
      BASTION Q Rampart: 500 health and 20 s. Rivals' bullets wear it down (body damage), and the wall shows it on its faces (cracks, dead panels, holes): what is
-               left. The Q key again within 4.5 m reinforces it, once: full health and 8 s more.
+               left.
              C Ward Beacon: it stays (20 s of the live round) and pulses: +15 shield at once to teammates within 6 m, then
                +5 every 2 s, up to 50. A tall amber light anyone can see; 60 health.
      TALON   E Snare: set on the floor where you aim, up to 8 m. The first rival over it is leashed to it: they cannot get
@@ -25,7 +25,7 @@
   const CAN = { arm: 1, trip: 3.5, r: 5, T: 6, see: 12 };
   const RAMP = { hp: 500, T: 20, more: 8, reach: 4.5 };
   const BEACON = { hp: 60, T: 20, first: 15, every: 2, pulse: 5, r: 6, cap: 50 };
-  const SNARE = { reach: 8, arm: .8, trip: 1.3, hold: 3, leash: 2.2, lit: 4, see: 6 };
+  const SNARE = { reach: 8, arm: .8, trip: 2.7, hold: 3, leash: 2.2, lit: 1, see: 6, hp: 3, pull: 3, ping: 2.5, slow: .55 };   // (sprung, it latches on: pings, slows, until pulled out with F held for SNARE.pull s)
   const PICK = { r: 2.5, cd: 6, cdBuy: 1.5 };
   // the name a thing left in the world goes by on every device (the caster's device makes it; see ability())
   const devId = (f, k, d) => typeof d.id === 'string' && d.id ? d.id.slice(0, 48) : kitId(f, k) + ':' + (M.kit.n = (M.kit.n || 0) + 1);
@@ -67,10 +67,10 @@
   }
   function placeSnare(f, d) {
     if (![d.x, d.z].every(finite)) return false; const K2 = M.kit; K2.snares = K2.snares.filter(s => s.by !== f);
-    K2.snares.push({ id: devId(f, 'e', d), x: d.x, z: d.z, y: hAt(d.x, d.z), arm: SNARE.arm, by: f, sprung: '', t: 0 }); return true;
+    K2.snares.push({ id: devId(f, 'e', d), x: d.x, z: d.z, y: hAt(d.x, d.z), arm: SNARE.arm, by: f, sprung: '', t: 0, hp: SNARE.hp }); return true;
   }
 
-  /* ---- the key again: pick it up (Sentry, Tripwire, Snare) or reinforce it (Rampart) ---- */
+  /* ---- the key again: pick it up (Sentry, Tripwire, Snare) ---- */
   const near2 = (f, x, z, r) => Math.hypot(x - f.x, z - f.z) < r;
   function pickDev(f, k) {
     const K2 = M && M.kit; if (!K2 || !f.alive) return null; const key = f.op + k, O = OPS[f.op], mx = k === 'e' ? 1 : (O && O[k] && O[k].max) || 1; if ((f.ab[k] | 0) >= mx) return null;
@@ -88,28 +88,36 @@
     if (f === me()) say((O && O[k] ? O[k].n.toUpperCase() : 'IT') + ' PICKED UP', O ? O.col : BONE);
     if (!fromNet) net({ t: 'pk', k, id: D.id, f: f.key }); return true;
   }
-  function reinforce(w, fromNet) { if (!w || w.re || !(w.hp > 0)) return false; w.re = 1; w.hp = w.max; w.t += RAMP.more; emit('wallMend', w); if (w.by === me()) say('RAMPART REINFORCED', OPS.bastion.col); if (!fromNet) net({ t: 'rf', id: w.id, f: w.by.key }); return true; }
   // (from readyAb: true if the key press was used this way)
   function kitAltTry(f, k) {
     if (!M || !f || !f.alive || abBlocked(f, k)) return false;
     const D = pickDev(f, k); if (D) return pickUp(f, k, D, false);
-    if (k === 'q' && f.op === 'bastion') { const w = rampOf(f); if (w) return reinforce(w, false); }
     return false;
   }
-  // the hint for it, under the crosshair ('' when there is nothing to pick up or reinforce)
+  // the hint for it, under the crosshair ('' when there is nothing to pick up)
   function kitAltHint(f, keyOf) {
     if (!M || !f || !f.alive || (M.phase !== 'live' && M.phase !== 'buy')) return '';
     for (const k of ['q', 'e']) if (pickDev(f, k)) return keyOf(k) + ' · PICK UP ' + OPS[f.op][k].n.toUpperCase();
-    if (rampOf(f)) return keyOf('q') + ' · REINFORCE RAMPART';
     return '';
   }
 
+  /* ---- Snare, sprung: it is on them. They are slowed and pinged every SNARE.ping s until they pull it out: F held for
+     SNARE.pull s in all (let go, it creeps back). On their own device; the others are told when it comes out ---- */
+  function stepLeech(f, I, dt) {
+    const L = f.leech; if (!L) return I; if (!f.alive) { f.leech = null; return I; }
+    f.snare = Math.max(f.snare || 0, .15);
+    if ((L.ping -= dt) <= 0) { L.ping = SNARE.ping; f.reveal = Math.max(f.reveal || 0, SNARE.lit); f.shownAt = M.time; emit('leechPing', f); }
+    const pull = !!I.use || (f.bot && (L.botT = (L.botT || 0) + dt) > .6);
+    if (pull) { L.p += dt; if (!(f.castT > 0)) { f.castK = 'heal'; f.castD = .7; f.castT = .7; } if (L.p >= SNARE.pull) { f.leech = null; f.snare = 0; emit('leechOff', f); if (!f.net) net({ t: 'lo' }); } }
+    else L.p = Math.max(0, L.p - dt * .5);
+    return Object.assign({}, I, { use: false });   // (F is busy pulling: it plants nothing)
+  }
   /* ---- set off, broken, hurt ---- */
   // a trap set off by a rival (from kitTrip: the victim's own device decided it); true if it was there to set off
   function lockTrip(id, v) {
     const K2 = M.kit;
-    for (const s of K2.snares) if (s.id === id) { if (s.sprung) return false; s.sprung = v ? v.key : '-'; s.t = SNARE.hold; s.arm = 0;
-      if (v) { v.snare = Math.max(v.snare || 0, SNARE.hold); v.reveal = Math.max(v.reveal || 0, SNARE.lit); if (v === me()) say('SNARED: YOU ARE LEASHED', WARN); else if (s.by === me()) say('SNARE SPRUNG', OPS.talon.col); }
+    for (const s of K2.snares) if (s.id === id) { if (s.sprung) return false; s.sprung = v ? v.key : '-'; s.done = true;   // the trap is gone: what it held is on them now
+      if (v) { v.leech = { by: s.by, p: 0, ping: SNARE.ping }; v.reveal = Math.max(v.reveal || 0, SNARE.lit); v.shownAt = M.time; if (v === me()) say('SNARED', WARN); else if (s.by === me()) say('SNARE SPRUNG', OPS.talon.col); }
       emit('snared', s, v); return true; }
     for (const W of K2.wires) if (W.id === id) { if (W.fuse >= 0) return false; W.fuse = WIRE.fuse;
       if (v) { const q = cl(((v.x - W.ax) * W.ex + (v.z - W.az) * W.ez) / W.len2, 0, 1); W.x = W.ax + W.ex * q; W.z = W.az + W.ez * q; v.reveal = Math.max(v.reveal || 0, WIRE.lit); if (v === me()) say('TRIPWIRE!', WARN); else if (W.by === me()) say('TRIPWIRE CROSSED', OPS.axiom.col); }
@@ -121,7 +129,7 @@
   function kitBreak(id, fromNet) {
     const K2 = M && M.kit; if (!K2 || typeof id !== 'string') return false;
     for (const [A, kind] of [[K2.devs, 'dev'], [K2.wires, 'wire'], [K2.cans, 'can'], [K2.snares, 'snare']]) for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.id !== id) continue;
-      A.splice(i, 1); if (kind === 'snare' && o.sprung) { const v = M.byKey[o.sprung]; if (v) v.snare = Math.min(v.snare || 0, .2); }
+      A.splice(i, 1);
       emit('kitBreak', o, kind); if (o.by === me()) say(kind === 'dev' ? (o.k === 'q' ? 'YOUR LULL WAS BROKEN' : 'YOUR LIGHTLINE WAS BROKEN') : kind === 'wire' ? 'TRIPWIRE BROKEN' : kind === 'can' ? 'SLOW FIELD BROKEN' : 'SNARE BROKEN', DIM);
       if (!fromNet) net({ t: 'kb', id }); return true; }
     return false;
@@ -138,12 +146,14 @@
     for (const s of K2.snares) if (enemyOf(s.by, f)) test(s, s.x, s.y + .1, s.z, .32);
     for (const B of K2.beacons) if (enemyOf(B.by, f)) test(B, B.x, B.y + .5, B.z, .3);
     if (!best) return false;
-    if (K2.beacons.includes(best)) hurtSentry(best, dmgAt(G, bt, 2), false); else kitBreak(best.id, false);
+    if (K2.beacons.includes(best)) hurtSentry(best, dmgAt(G, bt, 2), false);
+    else if (K2.snares.includes(best)) { best.hp = (best.hp == null ? SNARE.hp : best.hp) - 1; best.hitT = .2; emit('snareHit', best); if (best.hp <= 0) kitBreak(best.id, false); else net({ t: 'sh', id: best.id }); }   // a Snare takes 3 shots
+    else kitBreak(best.id, false);
     return true;
   }
   function hurtWall(w, dmg, fromNet) {
     if (!w || !(w.hp > 0) || !(dmg > 0) || !M.walls.includes(w)) return; w.hp -= dmg; w.hitT = .15; emit('kitWallHit', w);   // (its own event: 'wallHit' is a map's breakable wall, by number)
-    if (w.hp <= 0) { w.hp = 0; w.t = 0; emit('wallBreak', w); if (w.by === me()) say('RAMPART DOWN', WARN); }
+    if (w.hp <= 0) { w.hp = 0; w.t = 0; emit('wallBreak', w); if (w.by === me() && !w.gem) say('RAMPART DOWN', WARN); }
     if (!fromNet) net({ t: 'wd', id: w.id, d: dmg });
   }
 
@@ -184,9 +194,7 @@
       if (hit) { kitTrip(C.id, hit.key, false); break; } }
     // Snare: arms, waits for a rival's feet; sprung, it holds them on a leash
     for (const s of K2.snares) {
-      if (s.sprung) { const v = M.byKey[s.sprung]; if ((s.t -= dt) <= 0 || !v || !v.alive) { s.done = true; continue; }
-        if (!v.net) { const dx = v.x - s.x, dz = v.z - s.z, L = Math.hypot(dx, dz), R2 = SNARE.leash; if (L > R2) { const k = R2 / L, nx = s.x + dx * k, nz = s.z + dz * k; if (!blocked(nx, nz, v.y)) { v.x = nx; v.z = nz; } v.vx *= .3; v.vz *= .3; } }
-        continue; }
+      if (s.sprung) { s.done = true; continue; }
       if (s.arm > 0) { s.arm -= dt; continue; } if (!live) continue;
       let hit = null; for (const v of M.fs) if (!v.net && v.alive && enemyOf(s.by, v) && Math.hypot(v.x - s.x, v.z - s.z) < SNARE.trip && Math.abs(v.y - s.y) < 1) { hit = v; break; }
       if (hit) { kitTrip(s.id, hit.key, false); break; }

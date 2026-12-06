@@ -41,20 +41,20 @@
       for (let k = 0; k < 3; k++) { const a = k / 3 * TAU + .5; g.add(kstrut([Math.cos(a) * .15, .1, Math.sin(a) * .15], [Math.cos(a) * .27, .01, Math.sin(a) * .27], .022, bronze)); }
       const shell = new THREE.Mesh(new THREE.SphereGeometry(.1, 12, 8), basic(bs, { opacity: .35 })); shell.position.y = .42; g.add(shell);
       core.position.y = .42; beam.position.y = 1.95; halo.position.y = .42; reach.position.y = .03; reach.scale.setScalar(BEACON.r); g.add(core, beam, halo, reach); bakeKit(g, [core, beam, reach]); g.userData = { beam, halo, reach, core }; K4.beacons.push(add(g)); }
-    // a Rampart's damage, drawn on the wall itself (both faces): three stages of cracks, dead panels and holes, made once
+    // a Rampart's damage, drawn on the wall itself (both faces): six stages of cracks, dead panels and holes, made once
     { let sd = 7; const rr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       const crack = (g, x, y, len, a, wd, depth) => { g.lineWidth = wd; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < len; k++) { a += (rr() - .5) * .9; x += Math.cos(a) * 14; y += Math.sin(a) * 14; g.lineTo(x, y); if (depth > 0 && rr() < .12) { g.stroke(); crack(g, x, y, len * .5 | 0, a + (rr() < .5 ? 1 : -1) * (.6 + rr() * .6), wd * .6, depth - 1); g.beginPath(); g.moveTo(x, y); } } g.stroke(); };
       const stage = n => canvasTex(512, 256, (g, w, h) => { g.clearRect(0, 0, w, h); sd = 7;   // (the same cracks every stage, each adding to the last)
         for (let st = 1; st <= n; st++) {
           // panels gone dark (stage 2), then knocked clean out (stage 3): a black hole with a jagged, hot rim
-          if (st >= 2) for (let k = 0; k < (st === 2 ? 14 : 10); k++) { const cx = rr() * w, cy = rr() * h, r = st === 3 ? 22 + rr() * 30 : 16 + rr() * 22, hole = st === 3;
+          if (st >= 3 && st !== 4) for (let k = 0; k < (st === 3 ? 8 : st === 5 ? 7 : 9); k++) { const cx = rr() * w, cy = rr() * h, hole = st >= 5, r = hole ? 18 + rr() * (st === 6 ? 36 : 24) : 16 + rr() * 22;
             g.beginPath(); for (let a = 0; a < (hole ? 11 : 6); a++) { const t = a * TAU / (hole ? 11 : 6) + Math.PI / 6, rj = hole ? r * (.6 + rr() * .55) : r; g.lineTo(cx + Math.cos(t) * rj, cy + Math.sin(t) * rj); } g.closePath();
             g.fillStyle = hole ? 'rgba(2,2,2,.98)' : 'rgba(14,8,2,.82)'; g.fill(); if (hole) { g.lineWidth = 3.5; g.strokeStyle = 'rgba(255,170,60,.9)'; g.stroke(); } }
-          g.strokeStyle = 'rgba(6,4,2,.95)'; for (let k = 0; k < 4 + st * 4; k++) crack(g, rr() * w, rr() * h, 7 + st * 4, rr() * Math.PI * 2, 4 + st * 1.6, 2);
-          g.strokeStyle = 'rgba(255,200,110,.75)'; for (let k = 0; k < 2 + st * 3; k++) crack(g, rr() * w, rr() * h, 5 + st * 2, rr() * Math.PI * 2, 1.8, 1);   // hot edges glowing in the cracks
+          g.strokeStyle = 'rgba(6,4,2,.95)'; for (let k = 0; k < 2 + st * 3; k++) crack(g, rr() * w, rr() * h, 5 + st * 3, rr() * Math.PI * 2, 2.5 + st * 1.1, 2);
+          g.strokeStyle = 'rgba(255,200,110,.75)'; for (let k = 0; k < 1 + st * 2; k++) crack(g, rr() * w, rr() * h, 4 + st * 2, rr() * Math.PI * 2, 1.8, 1);   // hot edges glowing in the cracks
         } });
-      K4.cracks = [null, stage(1), stage(2), stage(3)];
-      K4.dmg = []; for (let i = 0; i < 4; i++) { const g = new THREE.Group(), mk = () => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: K4.cracks[3], transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      K4.cracks = [null, stage(1), stage(2), stage(3), stage(4), stage(5), stage(6)];   // (six steps: it looks worse every 15% it loses)
+      K4.dmg = []; for (let i = 0; i < 10; i++) { const g = new THREE.Group(), mk = () => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: K4.cracks[3], transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
         const a = mk(), b = mk(); b.rotation.y = Math.PI; g.add(a, b); g.userData = { a, b }; K4.dmg.push(add(g)); } }
     // a sprung Snare's leash
     K4.leashes = []; for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1, 6, 1, true), basic(OPS.talon.col, { opacity: .85 })); m.geometry.translate(0, .5, 0); K4.leashes.push(add(m)); }
@@ -80,9 +80,9 @@
       g.visible = true; g.position.set(B.x, B.y, B.z); u.beam.material.opacity = (.3 + .15 * Math.sin(X.t * 3)) * k + (B.flash > 0 ? .4 : 0); u.halo.material.opacity = (.6 + .3 * Math.sin(X.t * 5)) * k; u.reach.visible = B.by.team === P.team; u.reach.material.opacity = .15 + .2 * Math.max(0, 1 - (B.tick || 0) / BEACON.every * 4); }
     for (; n < K4.beacons.length; n++) K4.beacons[n].visible = false;
     // a Rampart's damage on its faces: none, cracked (75%), dead panels (50%), holed (25%); a hit makes it flicker
-    n = 0; for (const w of M.walls) { if (w.hp == null || n >= K4.dmg.length) continue; const q = Math.max(0, w.hp / w.max), st = q > .75 ? 0 : q > .5 ? 1 : q > .25 ? 2 : 3; if (!st || w.grow < .2) continue;
-      const g = K4.dmg[n++], u = g.userData, along = w.x1 - w.x0 < 1, L = along ? w.z1 - w.z0 : w.x1 - w.x0, T = along ? w.x1 - w.x0 : w.z1 - w.z0, H = 3 * w.grow, op = w.hitT > 0 ? 1 : .9;
-      g.visible = true; g.position.set((w.x0 + w.x1) / 2, H / 2, (w.z0 + w.z1) / 2); g.rotation.y = along ? Math.PI / 2 : 0;
+    n = 0; for (const w of M.walls) { if (w.hp == null || n >= K4.dmg.length) continue; const q = Math.max(0, w.hp / w.max), st = q > .9 ? 0 : Math.min(6, Math.ceil((.9 - q) / .15)); if (!st || w.grow < .2) continue;
+      const g = K4.dmg[n++], u = g.userData, along = w.x1 - w.x0 < w.z1 - w.z0, L = along ? w.z1 - w.z0 : w.x1 - w.x0, T = along ? w.x1 - w.x0 : w.z1 - w.z0, H = (w.h || 3) * w.grow, op = w.hitT > 0 ? 1 : .9;
+      g.visible = true; g.position.set((w.x0 + w.x1) / 2, (w.y || 0) + H / 2, (w.z0 + w.z1) / 2); g.rotation.y = along ? Math.PI / 2 : 0;
       for (const m of [u.a, u.b]) { if (m.material.map !== K4.cracks[st]) { m.material.map = K4.cracks[st]; } m.scale.set(L, H, 1); m.position.z = (m === u.a ? 1 : -1) * (T / 2 + .006); m.material.opacity = op; } }
     for (; n < K4.dmg.length; n++) K4.dmg[n].visible = false;
     n = 0; for (const s of K2.snares) { if (!s.sprung || n >= K4.leashes.length) continue; const v = M.byKey[s.sprung]; if (!v || !v.alive) continue; const m = K4.leashes[n++], vx = ipos(v, 'x') - s.x, vy = ipos(v, 'y') + .9 - s.y - .12, vz = ipos(v, 'z') - s.z, L = Math.hypot(vx, vy, vz) || 1;
@@ -99,7 +99,6 @@
   on('sentryLock', s => { if (fx4()) burst('ring', s.x, s.y + .02, s.z, '#ffb347', 1.2, .35); });
   on('kitWallHit', w => { if (!fx4()) return; const cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2; spark([cx + rnd(-1, 1) * (w.x1 - w.x0) / 2, rnd(.5, 2.5), cz + rnd(-1, 1) * (w.z1 - w.z0) / 2], [rnd(-2, 2), rnd(0, 2), rnd(-2, 2)], OPS.bastion.col, .3); });
   on('wallBreak', w => { if (!fx4()) return; const cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2; for (let i = 0; i < 26; i++) spark([cx + rnd(-1, 1) * (w.x1 - w.x0) / 2, rnd(.2, 2.8), cz + rnd(-1, 1) * (w.z1 - w.z0) / 2], [rnd(-3, 3), rnd(0, 4), rnd(-3, 3)], i % 2 ? OPS.bastion.col : '#c8b8a0', .6); X.shake = Math.max(X.shake || 0, .15); });
-  on('wallMend', w => { if (fx4()) burst('shell', (w.x0 + w.x1) / 2, 1.5, (w.z0 + w.z1) / 2, OPS.bastion.col, 3.2, .5); });
   on('kitBreak', (o, kind) => { if (!fx4()) return; const x = kind === 'wire' ? o.ax : o.x, z = kind === 'wire' ? o.az : o.z, y = (o.y || 0) + (kind === 'wire' ? WIRE.h : .3), c = kind === 'dev' ? OPS.tessel.col : kind === 'snare' ? OPS.talon.col : OPS.axiom.col;
     for (let i = 0; i < 14; i++) spark([x, y, z], [rnd(-3, 3), rnd(.5, 4), rnd(-3, 3)], i % 2 ? '#ffffff' : c, .45); });
   on('kitPick', (f, D) => { if (fx4()) burst('ring', D.x != null ? D.x : D.ax, (D.y || 0) + .02, D.z != null ? D.z : D.az, (OPS[f.op] || OPS.vex).col, 1, .4); });

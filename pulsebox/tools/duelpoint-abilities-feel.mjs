@@ -26,7 +26,7 @@ for (const op of OPS) for (const k of ['c', 'q', 'e', 'x']) {
     const dist = Math.hypot(R.x - P.x, R.z - P.z); P.yaw = Math.atan2(-(R.x - P.x), -(R.z - P.z)); P.pitch = -Math.atan(1.5 / dist); window.__ev = []; t.tick(.1);
   }, [op, k]);
   const before = await p.evaluate(k => { const P = GAME.test.M.fs[0]; return { ab: P.ab[k] | 0, ult: P.ult, rdy: P.rdy || null }; }, k);
-  const t0 = Date.now(); await p.keyboard.press('Key' + k.toUpperCase()); await p.waitForTimeout(120);
+  const t0 = Date.now(); await p.keyboard.press(k === 'e' ? 'KeyZ' : 'Key' + k.toUpperCase()); await p.waitForTimeout(120);
   let st = await p.evaluate(k => { const P = GAME.test.M.fs[0]; return { ab: P.ab[k] | 0, ult: P.ult, rdy: P.rdy || null }; }, k), inputs = 1;
   const spent = s => k === 'x' ? s.ult < before.ult : s.ab < before.ab;
   if (!spent(st) && st.rdy === k) { await p.mouse.click(640, 360); inputs = 2; await p.waitForTimeout(160); st = await p.evaluate(k => { const P = GAME.test.M.fs[0]; return { ab: P.ab[k] | 0, ult: P.ult, rdy: P.rdy || null }; }, k); }

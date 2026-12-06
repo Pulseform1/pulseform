@@ -433,12 +433,12 @@
       if (GC.has(k + '|' + sk2 + (famOn() ? 'F' : ''))) continue; agentWarmT = X.t; const g2 = gunModel(k, { cast: false, flash: true, skin: sk2 }); g2.scale.setScalar(GUN3P); g2.userData.cachedGun = true; gunRear(g2);
       g2.traverse(o => { if (o.isMesh && o.geometry && !(o.material && o.material.transparent)) olNormals(o.geometry); }); GC.set(k + '|' + sk2 + (famOn() ? 'F' : ''), g2); if (GC.size > 6) GC.delete(GC.keys().next().value); break; }
     A.visible = !M || duelOk(viewer(), f); A.position.set(ipos(f, 'x'), ipos(f, 'y'), ipos(f, 'z')); A.rotation.y = f.yaw;   // (a Duel Field hides those in it from everyone else, and everyone else from them)
-    { const P = M ? me() : null, foeSide = !!P && f.team !== P.team, op = f.cloak > 0 && f.alive ? (foeSide ? .07 : .35) : 1; U.cop = lp(U.cop == null ? 1 : U.cop, op, Math.min(1, dt * 10));
+    { const P = M ? me() : null, foeSide = !!P && f.team !== P.team, veil = !!f.veil && f.alive, op = f.cloak > 0 && f.alive ? (foeSide ? .07 : .35) : veil ? .55 : 1, dk = veil ? .12 : 1; U.cop = lp(U.cop == null ? 1 : U.cop, op, Math.min(1, dt * 10));   // (Nightwalk's veil: a shadow, dark and half see-through)
       // the fade goes on this fighter's own copies of its materials (everyone playing the same operative shares the
       // originals, so fading those turned every other Wraith on the field see-through too)
       const o2 = U.cop > .99 ? 1 : U.cop, cs = U.copSet == null ? 1 : U.copSet;
-      if (o2 === 1 ? cs !== 1 : Math.abs(cs - o2) > .01 || U.copGk !== U.gk) { const own = U.ownM || (U.ownM = new Map()), mine = m => { let c = own.get(m); if (!c) { c = m.clone(); own.set(m, c); own.set(c, c); } return c; };
-        const walk = o => { if (o === U.gunHold) return; if (o.isMesh && !o.userData.isOL && !o.userData.px && o.material && !o.material.isShaderMaterial) { const m = o.material = mine(o.material); m.transparent = o2 < 1; m.opacity = o2; m.depthWrite = o2 >= 1; } for (const c of o.children) walk(c); }; walk(A); U.copSet = o2; U.copGk = U.gk; }
+      if ((o2 === 1 ? cs !== 1 : Math.abs(cs - o2) > .01 || U.copGk !== U.gk) || (U.dkSet || 1) !== dk) { const own = U.ownM || (U.ownM = new Map()), mine = m => { let c = own.get(m); if (!c) { c = m.clone(); own.set(m, c); own.set(c, c); } return c; };
+        const walk = o => { if (o === U.gunHold) return; if (o.isMesh && !o.userData.isOL && !o.userData.px && o.material && !o.material.isShaderMaterial) { const m = o.material = mine(o.material); m.transparent = o2 < 1; m.opacity = o2; m.depthWrite = o2 >= 1; if (m.color) { if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(dk); } } for (const c of o.children) walk(c); }; walk(A); U.copSet = o2; U.copGk = U.gk; U.dkSet = dk; }
       U.gunHold.visible = U.cop > .5;
       // the red edge only on a fully solid body: a see-through one draws after it, so the whole red copy would show through.
       // Redone whenever the gun is rebuilt (a new gun or a new skin on it), so the new gun and arms get theirs.

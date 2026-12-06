@@ -172,7 +172,7 @@ function updateLook(dt) {
   if (night > .05) {
     const cam = G.camera.position, q = G.camera.quaternion, lim = G.quality.id === 'low' ? 90 : 170, cap = G.quality.id === 'low' ? 90 : 320;
     const add = (x, y, z, s, col) => { if (n >= cap) return; tmpM.compose(tmpV.set(x, y, z), q, tmpV2.set(s, s, s)); H.setMatrixAt(n, tmpM); H.setColorAt(n, tmpC.set(col)); n++; };
-    for (const l of W.lamps) if (Math.abs(l.x - cam.x) < lim && Math.abs(l.z - cam.z) < lim) add(l.x, l.y + 5.3, l.z, 3.2, 0xffd27a);
+    for (const l of W.lamps) if (!l.broken && Math.abs(l.x - cam.x) < lim && Math.abs(l.z - cam.z) < lim) add(l.x, l.y + 5.3, l.z, 3.2, 0xffd27a);
     const nc = Math.min(LIFE.cars.length, G.quality.cars);
     for (let i = 0; i < nc; i++) { const c = LIFE.cars[i]; if (Math.abs(c.x - cam.x) > lim || Math.abs(c.z - cam.z) > lim) continue; const fx = Math.sin(c.yaw), fz = Math.cos(c.yaw); for (const s of [-.6, .6]) { add(c.x + fx * 2.1 - fz * s, c.y + .8, c.z + fz * 2.1 + fx * s, 1.6, 0xfff2c0); add(c.x - fx * 2.1 - fz * s, c.y + .85, c.z - fz * 2.1 + fx * s, .9, 0xff3020); } }
     const v = G.myVehicle;

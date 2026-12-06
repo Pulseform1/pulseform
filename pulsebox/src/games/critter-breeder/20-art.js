@@ -48,6 +48,8 @@
       heart: x => { ell(x, 5.4, 6, 3.4, 3.4, '#ff5aa8'); ell(x, 10.6, 6, 3.4, 3.4, '#ff5aa8'); fp(x, [[2.2, 7.4], [13.8, 7.4], [8, 14]], '#ff5aa8'); },
       egg: x => { fp(x, [[8, 1], [13, 6], [14, 11], [11, 15], [5, 15], [2, 11], [3, 6]], '#fff2dc'); ell(x, 6, 6, 1.2, 2, '#ffffff'); ell(x, 10, 11, 1.6, 1.2, '#ff9ac8'); },
       clover: x => { for (const [a, b] of [[5, 5], [11, 5], [5, 10], [11, 10]]) ell(x, a, b, 3.4, 3.4, '#4ac05a'); ell(x, 8, 7.5, 2, 2, '#7ae07a'); sk(x, [[8, 9], [10, 15]], '#2a7a2a', 1.4); },
+      crown: x => { fp(x, [[2, 13], [1, 4], [5, 8], [8, 2], [11, 8], [15, 4], [14, 13]], '#ffc23a'); rr(x, 2, 11, 12, 3, '#e8901a', .5); ell(x, 8, 9, 1.4, 1.4, '#ff3a6a'); ell(x, 4.5, 10, 1, 1, '#3ab8ff'); ell(x, 11.5, 10, 1, 1, '#5ae07a'); },
+      wild: x => { const C2 = ['#ff3a3a', '#ffb43a', '#ffe23a', '#5ae07a', '#3ab8ff', '#b05aff']; for (let i = 0; i < 6; i++) { x.fillStyle = C2[i]; x.beginPath(); x.moveTo(8, 8); x.arc(8, 8, 7, i * TAU / 6, (i + 1) * TAU / 6); x.fill(); } ell(x, 8, 8, 3.4, 3.4, '#ffffff'); fp(x, [[6, 6.6], [7, 9.6], [8, 7.6], [9, 9.6], [10, 6.6]], '#3a1a5a'); },
       lock: x => { x.strokeStyle = '#c0c8d8'; x.lineWidth = 2; x.beginPath(); x.arc(8, 7, 3.4, Math.PI, 0); x.stroke(); rr(x, 3, 7, 10, 8, '#ffd23f', 1); rr(x, 7, 9, 2, 3, '#7a4a08'); },
     };
     return ICON[k] = crunchSmall(16, 16, D[k]);

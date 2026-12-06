@@ -1,11 +1,11 @@
-  /* ---------- 49 kit: PRIME MERIDIAN (Lifeline) ----------
+  /* ---------- 49 kit: MERIDIAN (Lifeline) ----------
      A field-medic robot. Her side lives longer with her around; alone, she can still patch herself up.
-       C Mend Pack: lob a pack that sits where it lands for 20 s. The first on her side to walk over it (her too) is
-         healed 30 (up to 100). Two charges, 150 each.
-       Q Link: tether to the teammate nearest your aim (within 30 m, in sight): for 6 s they take 40% less damage. With no
-         teammate to link, she links herself, at 30%. The link breaks past 34 m or if she falls. One charge, 200.
-       E Repair Beam: a beam to the teammate nearest your aim (within 18 m, in sight) that heals 10 a second for 6 s (60);
-         with none, it heals her at 7 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
+       C Gem Wall: a wall of gem ice rises where you aim (across your view; the other click along it), lifting whoever
+         stands there onto it. Its GEM.n chunks stand on their own: each takes GEM.hp from any gun and breaks alone, leaving
+         a gap to walk through. It stands GEM.T s.
+       Q Slow Orb: thrown with gravity; where it lands gem ice spreads (GEM.slowR) for 10 s and slows rivals on it.
+       E Repair Beam: the left click heals the teammate nearest your aim (within 18 m, in sight) 10 a second for 6 s (60);
+         the right click heals her at 7 a second. It breaks past 22 m or if she falls. Free each round; back 35 s after use.
        X Second Wind (7 points): the nearest fallen teammate within 25 m is brought back where they fell, with 60 health and
          their sidearm. With none to bring back, she arms a FAILSAFE on herself for 20 s: the next hit that would down her
          leaves her at 60 health instead.
@@ -29,9 +29,10 @@
   function merFallen(f) { let best = null, bd = MER.wind.reach; for (const v of M.fs) { if (v === f || v.team !== f.team || v.alive || v.gone) continue; const d = Math.hypot(v.x - f.x, v.z - f.z); if (d < bd) { bd = d; best = v; } } return best; }
   // where it goes, on the caster's device
   function meridianAim(f, key, d, S, alt) {
-    if (key === 'meridianc') { const e = eyeY(f), sp = alt ? 7 : 13, up = alt ? 2 : 3; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 }; }
-    if (key === 'meridianq') { const v = merTarget(f, MER.link.reach); return { t: v ? v.key : f.key }; }
-    if (key === 'meridiane') { const v = merTarget(f, MER.mend.reach); return { t: v ? v.key : f.key }; }
+    if (key === 'meridianq') { const e = eyeY(f), sp = alt ? 7 : 13, up = alt ? 2 : 3; return { x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 }; }   // Slow Orb: a throw
+    if (key === 'meridianc') { const dd = Math.max(1.6, Math.min(S.dist, GEM.reach) - .5); let hx = d[0], hz = d[2]; const L = Math.hypot(hx, hz) || 1; hx /= L; hz /= L; const across = Math.abs(hx) > Math.abs(hz) ? 1 : 0;   // Gem Wall: across your view (the other click: along it)
+      return { x: r2(f.x + hx * dd), z: r2(f.z + hz * dd), ax: alt ? 1 - across : across }; }
+    if (key === 'meridiane') { if (alt) return { t: f.key }; const v = merTarget(f, MER.mend.reach); return v ? { t: v.key } : null; }   // Repair Beam: left click a teammate, right click herself
     if (key === 'meridianx') { const v = merFallen(f); return v ? { t: v.key } : { self: 1 }; }
     return undefined;
   }
@@ -39,10 +40,15 @@
   function meridianApply(f, key, d) {
     const K2 = M.kit, who = d && typeof d.t === 'string' ? M.byKey[d.t] : null;
     if (key === 'meridianc') {
+      if (![d.x, d.z].every(merFinite)) return false; M.walls = M.walls.filter(w => !(w.gem && w.by === f)); const ax = d.ax ? 1 : 0, y = hAt(d.x, d.z), cw = GEM.len / GEM.n, base = typeof d.id === 'string' ? d.id.slice(0, 40) : f.key + ':gw:' + Math.round(M.time * 100);
+      for (let i = 0; i < GEM.n; i++) { const o = (i - (GEM.n - 1) / 2) * cw, cx = d.x + (ax ? 0 : o), cz = d.z + (ax ? o : 0), hx = ax ? GEM.thick / 2 : cw / 2, hz = ax ? cw / 2 : GEM.thick / 2;
+        const w = { x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz, y: Math.min(y, hAt(cx, cz)), h: GEM.h, t: GEM.T, grow: 0, gem: true, hp: GEM.hp, max: GEM.hp, by: f, id: base + ':' + i, k: i }; M.walls.push(w); }
+      GEMW = M.walls.filter(w => w.gem); emit('gemWall', d, f); return true; }
+    if (key === 'meridianq') {
       if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(merFinite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false;
       K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : f.key + ':mp:' + Math.round(M.time * 100) }); return true;
     }
-    if (key === 'meridianq') {
+    if (key === 'meridianLink') {
       if (!who || who.team !== f.team || !who.alive) return false; const self = who === f;
       who.linkT = MER.link.T; who.linkK = self ? MER.link.self : MER.link.k; who.linkBy = f; emit('merLink', f, who);
       if (f === me()) say(self ? 'LINKED: YOURSELF' : 'LINKED: ' + who.name.toUpperCase(), OPS.meridian.col); else if (who === me()) say('LINKED BY ' + f.name.toUpperCase() + ': LESS DAMAGE', OPS.meridian.col);
@@ -70,7 +76,8 @@
     emit('revive', v, by);
   }
   // a lobbed Mend Pack comes down: it waits there for a while
-  function meridianLand(B, x, z) { M.kit.packs.push({ id: B.id, x, z, y: hAt(x, z), t: MER.pack.T, T: MER.pack.T, by: B.by }); emit('packDown', B); }
+  function meridianLand(B, x, z) { const F = { x, z, y: hAt(x, z), r: GEM.slowR, t: GEM.slowT, T: GEM.slowT, by: B.by, ice: true }; M.kit.fields.push(F); emit('iceField', F); }   // the Slow Orb lands: gem ice spreads
+  const GEM = { n: 4, len: 8.4, thick: 1.1, h: 2.4, hp: 450, T: 30, reach: 14, slowR: 5, slowT: 10 };
   // someone took a pack (here, or a message saying so)
   function takePack(P, v, fromNet) {
     const K2 = M.kit, i = K2.packs.indexOf(P); if (i < 0) return; K2.packs.splice(i, 1);
@@ -97,13 +104,12 @@
   function meridianBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt, last, roll) {
     const mates = M.fs.filter(v => v.team === f.team && v.alive && !v.gone), hurt = mates.filter(v => v.hp < 70 && Math.hypot(v.x - f.x, v.z - f.z) < 16).sort((a, b) => a.hp - b.hp)[0];
     // C: a pack at the feet of the one most hurt, when the shooting stops
-    if (f.ab.c && hurt && !engaged && R() < dt * 1.5) { const tx = hurt.x, tz = hurt.z, dx = tx - f.x, dz = tz - f.z, dd = Math.hypot(dx, dz), T = cl(dd / 10, .35, 1), y0 = eyeY(f) - .1, ty = hAt(tx, tz) + .1;
-      botCast(f, 'c', { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + LOB_G / 2 * T * T) / T, vz: dz / T }); }
+    if (f.ab.c && engaged && e && f.hp < 60 && R() < dt * 1.5) { const dx = e.x - f.x, dz = e.z - f.z, L = Math.hypot(dx, dz) || 1, x = f.x + dx / L * 2.5, z = f.z + dz / L * 2.5; botCast(f, 'c', { x, z, ax: Math.abs(dx) > Math.abs(dz) ? 1 : 0 }); }   // C: a wall between her and the rival when it goes badly
     // E: repair the one most hurt in reach, or herself
     if (f.ab.e && hurt && R() < dt * 2) { const v = hurt === f || Math.hypot(hurt.x - f.x, hurt.z - f.z) > MER.mend.reach ? f : hurt; botCast(f, 'e', { t: v.key }); }
     // Q: link a teammate in a fight (or herself in one she is losing)
-    if (f.ab.q && R() < dt * 2) { const fight = mates.find(v => v !== f && v.bot && v.bot.hitBy && M.time - v.bot.hitBy.t < 1.5 && Math.hypot(v.x - f.x, v.z - f.z) < MER.link.reach);
-      if (fight) botCast(f, 'q', { t: fight.key }); else if (engaged && f.hp < 70) botCast(f, 'q', { t: f.key }); }
+    if (f.ab.q && last && !sees && dE > 5 && dE < 18 && roll) { const tx = last.x, tz = last.z, dx = tx - f.x, dz = tz - f.z, dd = Math.hypot(dx, dz), T = cl(dd / 10, .35, 1), y0 = eyeY(f) - .1, ty = hAt(tx, tz) + .1;   // Q: a Slow Orb where a rival was heard
+      botCast(f, 'q', { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + LOB_G / 2 * T * T) / T, vz: dz / T }); }
   }
   function meridianUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt) {
     const v = merFallen(f); if (v && !engaged && R() < dt * 2) botCast(f, 'x', { t: v.key });

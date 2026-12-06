@@ -9,7 +9,7 @@
 const MAX_PAYLOAD = 4096, MAX_PLAYERS = 4, MAX_PER_IP = 4, RATE = 60, SNAP_MS = 83, EMPTY_MS = 30000, MAX_OPEN = 12;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const TYPES = ['box', 'pizza', 'fragile', 'heavy', 'bouncy', 'fridge', 'furniture', 'mystery', 'cake', 'trophy', 'fishtank'];
-const EVENTS = ['lowgrav', 'balls', 'wind', 'carts', 'slip', 'jam', 'bouncy', 'ducks', 'malf', 'boost'];
+const EVENTS = ['lowgrav', 'balls', 'wind', 'carts', 'slip', 'jam', 'bouncy', 'ducks', 'malf', 'boost', 'meteors', 'tornado', 'stampede'];
 const MALF = ['reverse', 'hop', 'horn', 'sneeze'];
 const MODES = { coop: { dur: 480 }, comp: { dur: 300 } };
 const COLORS = ['#ff8a1f', '#22c3b4', '#7b5cff', '#ff6fae'];

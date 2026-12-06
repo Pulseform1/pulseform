@@ -13,11 +13,11 @@ DP=dfd214ff2c9b4749daa513aa3d57f293eaa0681d     # Dragon Packs
 LM=580a5e3    # Legend Maker: delete legends, new reel, past 99, Prestige, Hall of Fame pages, Teams (seasons, Scout Tokens, team mini-games)
 PB=8061c4a    # Pocket Bowl: snow footprints, leagues, aging, XP, trophies, gear, daily play, rival
 CC=5aa0876    # Combo Cubes: faster drawing, tall-screen layout, spins, combo pips, smarter trays, danger glow, glossier look
-DPF=7eaa502   # Duelpoint: more to see past the walls on every map; the menu back to the earlier layout (no Career, no Pass), livelier; hands hold the fruit in strict teacher mode; Riftborn straight barrels and an even rift; locker and store pictures follow strict teacher mode; strict teacher mode (fruit guns, a menu button, a code to turn it on for everyone, a one-time notice), glossy paint on the Mythic and Paragon skins, shrouds wrapped; nothing pokes past or through a sidearm's muzzle; the skins' surfaces in the fast look too; Glyphbound in grey stone with gold veins; real surfaces on the skins' black and grey materials; the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality)
+DPF=73768b33   # Duelpoint: ability pass (E ability on Z, pick up on E, keys in every prompt, Esc stays full screen, Vex blink onto boxes and multi-smoke map, Gloom band, flare without gravity, 360 Watcher, faster Shockwave, Talon bows, curving Firewall, Lockdown 30 m, sentry hologram, Sunder band, medallion timer, Bloom hologram, solid single gem wall); before: second agent update (Bastion, Wraith, Talon, Ember, Axiom, Vanta, Tessel, Meridian), pickup on H, shaders warmed at load; before: Vex, Iris, Nova and Bastion reworks, pause menu on Escape, phone inspect button, party tabs, aimed areas on the minimap, busier Verdance and Sandgate (before: more to see past the walls on every map; the menu back to the earlier layout (no Career, no Pass), livelier; hands hold the fruit in strict teacher mode; Riftborn straight barrels and an even rift; locker and store pictures follow strict teacher mode; strict teacher mode (fruit guns, a menu button, a code to turn it on for everyone, a one-time notice), glossy paint on the Mythic and Paragon skins, shrouds wrapped; nothing pokes past or through a sidearm's muzzle; the skins' surfaces in the fast look too; Glyphbound in grey stone with gold veins; real surfaces on the skins' black and grey materials; the Mythic and Paragon skin lines rebuilt with bodies of their own, knives and round-ending finishers (before: online gun pickups on every screen, Prime Meridian, AUTO quality))
 FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback boost, callouts, tips
 DDV=28b4443   # Dicedelve: d20s, relics, bosses, VFX, animations, new knight (page, media and hub entry)
-DDI=0dd3d85f5a60c2ddc1277a8f4eeec4f8bde783ed   # Delivery Disaster: page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
-CBV=dbac5e6   # Critter Breeder: page, media and hub entry
+DDI=dc0cf67a77db09a51ef7435c7514e708810c1b65   # Delivery Disaster: page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
+CBV=ebfdcc29   # Critter Breeder: tower luck bonus and stronger brews (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -38,7 +38,7 @@ L[1390]=N[1390]; L[1391]=N[1391]; s='\n'.join(L)
 for a,b in [('1v1 to 3v3','1v1 to 5v5'),('2v2 teams','Up to 5v5')]: s=s.replace(a,b)
 b=open('/tmp/branch-index.html').read(); k1='  {\n    id: "cluck-launch-2",'; k2='  {\n    id: "cluck-launch",'
 blk=b[b.index(k1):b.index(k2)]; assert 'cluck-launch-2-cover' in blk and s.count(k2)==1 and k1 not in s
-s=s.replace(k2, blk+k2); open(p,'w').write(s)
+s=s.replace(k2, blk+k2); s=s.rstrip('\n')+'\n'+open(os.environ['DIR']+'/kblock.html').read(); open(p,'w').write(s)
 p='build-worker.py'; s=open(p).read()
 a="for f in sorted(glob.glob(os.path.join(PUB, 'games', '*.html'))):\n"
 s=s.replace(a,"shallow = subprocess.run(['git', 'rev-parse', '--is-shallow-repository'], cwd=HERE, capture_output=True, text=True).stdout.strip() == 'true'\n"+a,1)

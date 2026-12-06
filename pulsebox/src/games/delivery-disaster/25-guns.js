@@ -318,6 +318,8 @@ function explodeAt(at, r, why) {
   const P = G.player, pd = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
   if (P.state === 'walk' && pd < r * .5) { const k = 1 - pd / (r * .5); knockPlayer(V3((P.pos.x - at.x) / (pd || 1) * 9 * k, 6 + 8 * k, (P.pos.z - at.z) / (pd || 1) * 9 * k), 'boom'); }
   const v = G.myVehicle; if (v) { const vd = Math.hypot(v.pos.x - at.x, v.pos.z - at.z); if (vd < r) { v.vel.x += (v.pos.x - at.x) / (vd || 1) * 8; v.vel.z += (v.pos.z - at.z) / (vd || 1) * 8; v.vy = (v.vy || 0) + 5; v.crash(14); } }
+  barrelsBlast(at, r);
+  if (why === 'meteor') return;
   if (blown) { addHeat(2 * blown, 'You blew up a car', at); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car' && why !== 'parked') achieve('kaboom'); }
   else addHeat(.8, 'Explosions in town', at);
 }
@@ -352,6 +354,8 @@ function fireGun(g) {
     const range = g.scope ? 400 : g.pel ? 60 : 180;
     let best = rayFrac(_o.x, _o.y, _o.z, _o.x + d.x * range, _o.y + d.y * range, _o.z + d.z * range) * range, hit = null;
     for (const p of LIFE.peds) { if (p.rag) continue; const t = rayCyl(_o, d, p.x, p.y, p.z, .42, 2); if (t < best) { best = t; hit = ['ped', p]; } }
+    for (const a of DET.actors) { if (a.rag) continue; const t = rayCyl(_o, d, a.x, a.y, a.z, .45 * a.sc, 2 * a.sc); if (t < best) { best = t; hit = ['det', a]; } }
+    for (const b of MAY.brl) { if (b.t > 0 || b.fuse) continue; const t = rayCyl(_o, d, b.x, b.y, b.z, .45, 1.1); if (t < best) { best = t; hit = ['brl', b]; } }
     for (const dg of LIFE.dogs) { if (dg.dead || dg.mi >= (dg.cat ? 8 : 12)) continue; const t = dg.cat ? rayCyl(_o, d, dg.x, dg.y, dg.z, .38, .75) : rayCyl(_o, d, dg.x, dg.y, dg.z, .5, 1); if (t < best) { best = t; hit = ['dog', dg]; } }
     const n = Math.min(LIFE.cars.length, G.quality.cars);
     for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayBox(_o, d, c.x, c.y, c.z, c.yaw, 1.1, 1.7, 2.3); if (t < best) { best = t; hit = ['car', c]; } }
@@ -364,6 +368,8 @@ function fireGun(g) {
     if (k < 3) tracer(_m, end);
     if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
     const dmg = g.dmg;
+    if (hit[0] === 'brl') { barrelPop(hit[1], 0); continue; }
+    if (hit[0] === 'det') { detShot(hit[1], d, true); continue; }
     if (hit[0] === 'disc') skeetHit(hit[1]);
     else if (hit[0] === 'ped') { const e = pedHit.get(hit[1]); if (e) e.dmg += dmg; else pedHit.set(hit[1], { dmg, d, at: end, k: hit[2] }); }
     else if (hit[0] === 'dog') hurtDog(hit[1], d, 3 + dmg * .02, true);
@@ -404,7 +410,8 @@ function punch() {
   const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
   P.yaw = CAM.yaw;
   let hitSomething = false;
-  for (const p of LIFE.peds) {
+  for (const a of DET.actors) { if (a.rag) continue; const dx = a.x - P.pos.x, dz = a.z - P.pos.z, d = Math.hypot(dx, dz); if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .35 && Math.abs(a.y - P.pos.y) < 1.5) { detShot(a, V3(fx, 0, fz), false); hitSomething = true; break; } }
+  if (!hitSomething) for (const p of LIFE.peds) {
     if (p.rag) continue;
     const dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d < 1.9 && (dx * fx + dz * fz) / (d || 1) > .35 && Math.abs(p.y - P.pos.y) < 1.5) { hurtPed(p, V3(fx, 0, fz), { dead: false, force: 6, up: 3.5 }); hitSomething = true; break; }

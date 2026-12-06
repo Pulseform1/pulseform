@@ -1,4 +1,4 @@
-// Duelpoint: Prime Meridian's health rings, in a real browser. Only her player sees them; one per living teammate (never a
+// Duelpoint: Meridian's health rings, in a real browser. Only her player sees them; one per living teammate (never a
 // rival, never herself); the ring shows the health left (24 segments) in mint, amber or white-on-red; low, the badge
 // shows and she is told once (again only after a heal past 45 and a new drop); a fallen teammate's ring goes, and comes
 // back with Second Wind; 5v5 shows all four; the menu hides everything.   node tools/duelpoint-rings-check.mjs [url]
@@ -25,7 +25,7 @@ const setHp = (k, hp) => T(([k, hp]) => { GAME.test.M.byKey[k].hp = hp; }, [k, h
 
 // 1: another operative sees no rings
 await match(2, 'vex'); await frames(400); ok((await rings()).length === 0, 'playing another operative: no rings');
-// 2: Prime Meridian in a 2v2: one ring, on the teammate (not on her, not on a rival)
+// 2: Meridian in a 2v2: one ring, on the teammate (not on her, not on a rival)
 await match(2, 'meridian'); await frames(400); let r = await rings(), mk = await mate();
 ok(r.length === 1 && r[0].at.includes(mk), 'Meridian in a 2v2: one ring, on the teammate', r);
 // 3: the health it shows, and the colour

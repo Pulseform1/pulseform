@@ -255,7 +255,7 @@
     if (key === 'vantaq') { tone(o, 1800, .25, 'sawtooth', .07, -1500); hiss(o, .2, .14, 'highpass', 2500); return; }
     if (key === 'vantae') { tone(o, 440, .4, 'triangle', .09, 440); tone(o, 880, .3, 'sine', .06, 0, .15); return; }
     if (key === 'vantax') { tone(o, 90, 1.2, 'sawtooth', .16, -40); tone(o, 1200, .5, 'sine', .1, -900); hiss(o, 1, .14, 'bandpass', 500); return; }
-    // Prime Meridian: soft electronic chirps; a rising synth sweep for Second Wind
+    // Meridian: soft electronic chirps; a rising synth sweep for Second Wind
     if (key === 'meridianc') { hiss(o, .14, .1, 'bandpass', 1400); tone(o, 880, .12, 'square', .03, 220); return; }
     if (key === 'meridianq') { tone(o, 660, .18, 'square', .04); tone(o, 990, .22, 'square', .035, 0, .09); return; }
     if (key === 'meridiane') { tone(o, 520, .6, 'sine', .07, 260); tone(o, 1040, .5, 'triangle', .03, 520, .05); return; }
@@ -309,6 +309,8 @@
     hiss(o, .6 + t * .2, .08, 'highpass', 6000, .05); if (t >= 3) { tone(o, 98, 1, 'sine', .3, -20, 0); hiss(o, 1.2, .1, 'bandpass', 2400, .3, 2); } });
   // the things the newer operatives leave in the world
   const at = (x, y, z) => ({ x, y: y - 1, z });
+  cue('ballHit', B => { const o = outFor(at(B.x, B.y, B.z), 1); tone(o, 1400, .08, 'square', .04, -900); hiss(o, .12, .2, 'highpass', 3000); });
+  cue('zapShock', Z => { const o = outFor(at(Z.x, Z.y, Z.z), 1.2); tone(o, 110, .35, 'sawtooth', .14, -40); hiss(o, .3, .32, 'bandpass', 1400, 0, .7); tone(o, 2400, .18, 'square', .04, -1800, .01); });
   cue('wavePop', w => { const o = outFor(at(w.x, w.y, w.z), 1.3); tone(o, 90, .45, 'sine', .5, -50); hiss(o, .35, .35, 'bandpass', 900, 0, .8); tone(o, 1800, .3, 'sawtooth', .05, -1400, .02); });
   cue('decoyPop', () => { const o = outFor(null); hiss(o, .3, .2, 'highpass', 3500); tone(o, 1400, .3, 'triangle', .08, -1000); });
   cue('lureStep', L => { const o = outFor(at(L.x, hAt(L.x, L.z) + 1, L.z)); hiss(o, .06, .32, 'lowpass', 420); tone(o, 95, .05, 'sine', .14, -30); });
@@ -326,7 +328,6 @@
   cue('kitPick', (f, D) => { if (f === me()) tone(outFor(null), 900, .08, 'triangle', .05, 300); });
   cue('kitWallHit', w => tone(outFor(at((w.x0 + w.x1) / 2, 1.5, (w.z0 + w.z1) / 2)), 140, .06, 'square', .05, -40));
   cue('wallBreak', w => { const o = outFor(at((w.x0 + w.x1) / 2, 1.5, (w.z0 + w.z1) / 2), 1.3); hiss(o, .5, .4, 'lowpass', 900); tone(o, 70, .4, 'sine', .3, -30); });
-  cue('wallMend', w => { const o = outFor(at((w.x0 + w.x1) / 2, 1.5, (w.z0 + w.z1) / 2)); tone(o, 330, .35, 'triangle', .08, 200); });
   cue('beaconPulse', B => { if (M && B.by.team === me().team) tone(outFor(at(B.x, B.y + 1, B.z)), 780, .18, 'sine', .025, 120); });
   cue('sentryShot', s => { const o = outFor(at(s.x, s.y + 1.6, s.z), .8); hiss(o, .05, .32, 'bandpass', 2600, 0, .7); tone(o, 220, .06, 'square', .06, -120); });
   cue('sentryHit', s => tone(outFor(at(s.x, s.y + 1.6, s.z), .7), 1700, .04, 'square', .05, -500));

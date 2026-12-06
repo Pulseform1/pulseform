@@ -123,7 +123,7 @@
         const o = SITES.length > 1 ? SITES[RSITE[P.lane] || 0].c : pick(HOLDS).look, dx = o[0] - f.x, dz = o[1] - f.z, L = Math.hypot(dx, dz) || 1; botCast(f, 'e', { x: f.x, z: f.z, dx: dx / L, dz: dz / L }); }   // Mirage: a copy runs ahead of the push
     } else if (f.op === 'talon') {
       if (f.ab.q && !sees && ((side === 'att' && P.k === 'push' && near < 26 && near > 8) || (side === 'def' && there && M.t < roundT() - 10))) {
-        const tg = side === 'att' ? siteOfPlan(P, f) : holdLook; if (tg) { const dx = tg[0] - f.x, dz = tg[1] - f.z, dy = hAt(tg[0], tg[1]) + 2.4 - ey, L = Math.hypot(dx, dy, dz) || 1; botCast(f, 'q', { x: f.x, y: ey, z: f.z, vx: dx / L * 42, vy: dy / L * 42 + 1.5, vz: dz / L * 42 }); } }
+        const tg = side === 'att' ? siteOfPlan(P, f) : holdLook; if (tg) { const dx = tg[0] - f.x, dz = tg[1] - f.z, dy = hAt(tg[0], tg[1]) + 2.4 - ey, L = Math.hypot(dx, dy, dz) || 1; botCast(f, 'q', { x: f.x, y: ey, z: f.z, vx: dx / L * 42, vy: dy / L * 42 + 1.5, vz: dz / L * 42, g: 4, b: 0 }); } }
       if (f.ab.e && there && ((side === 'def' && P.k === 'hold' && holdLook) || (side === 'att' && P.k === 'post' && M.planted))) {
         const tg = side === 'def' ? holdLook : [M.planted.x, M.planted.z], dx = tg[0] - f.x, dz = tg[1] - f.z, L = Math.hypot(dx, dz) || 1, dd = Math.min(4, L * .5); botCast(f, 'e', { x: f.x + dx / L * dd, z: f.z + dz / L * dd }); }
     } else if (f.op === 'ember') {
@@ -139,11 +139,10 @@
   }
   // every operative's C, and Vanta's kit
   function kitBot2(f, B, P, side, sees, engaged, fresh, near, dE, e, dt) {
-    if (f.op === 'iris') { const W = irisEye(f); if (W && !W.act && !W.cd && !sees && R() < dt * .3) ability(f, 'c'); }   // (wakes its Watcher now and then, to look)
     const ey = eyeY(f), there = P.path && !P.path.length, holdLook = P.look || (B.last ? [B.last.x, B.last.z] : null), last = fresh && B.last ? B.last : null, roll = R() < dt * 1.2;
     const lob = (k, tx, tz) => { const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), T = cl(d / 13, .45, 1.1), y0 = ey - .1, ty = hAt(tx, tz) + .1; botCast(f, k, { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + LOB_G / 2 * T * T) / T, vz: dz / T }); };
     if (f.ab.c) {
-      if (f.op === 'vex' && last && !sees && dE > 6 && dE < 20 && roll) lob('c', last.x, last.z);
+      if (f.op === 'vex' && last && !sees && dE > 6 && dE < 26 && roll) { const dx = last.x - f.x, dy = 1.2 - (ey - f.y), dz = last.z - f.z, L = Math.hypot(dx, dy, dz) || 1; botCast(f, 'c', { x: f.x, y: ey - .15, z: f.z, dx: dx / L, dy: dy / L, dz: dz / L }); }   // (Gloom through the wall at where it last heard them)
       else if (f.op === 'iris' && there && holdLook && ((side === 'def' && P.k === 'hold') || (side === 'att' && P.k === 'post'))) botCast(f, 'c', { x: f.x, y: ey + .2, z: f.z, yaw: yawTo(f.x, f.z, holdLook[0], holdLook[1]) });
       else if (f.op === 'bastion' && !sees && (f.sh | 0) < 25 && M.t < roundT() - 4 && M.fs.some(q => q !== f && q.team === f.team && q.alive && Math.hypot(q.x - f.x, q.z - f.z) < 6)) botCast(f, 'c', { x: f.x, y: f.y, z: f.z });
       else if (f.op === 'nova' && engaged && f.hp < 50 && f.ground && R() < dt * 2) ability(f, 'c');
@@ -162,6 +161,8 @@
     if (f.op === 'meridian') meridianBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt, last, roll);   // (49)
   }
   // use an ability at a chosen place, without having to look there first
+  // a Flare thrown to arrive at a point (it flies on from there until it hits something, then goes off)
+  function flareToss(f, x, y, z, sp = 16) { const e = eyeY(f), dx = x - f.x, dy = y - e, dz = z - f.z, L = Math.hypot(dx, dy, dz) || 1, T = L / sp; return { x: f.x + dx / L * .4, y: e + dy / L * .4, z: f.z + dz / L * .4, vx: dx / T, vy: dy / T + FLARE_G * T / 2, vz: dz / T }; }
   function botCast(f, k, data) { if (!hasAb(f, k) || M.phase !== 'live' || f.lock > 0 || f.chan || pkWait(f, k)) return; if (data && data.id == null) data.id = f.key + ':' + k + ':' + M.round + ':' + Math.round(M.time * 100); spendAb(f, k); applyAbility(f, k, data); net({ t: 'ab', k, d: data, f: f.key }); }
   // the ultimate, when there is a reason for it
   function botUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt) {
@@ -170,7 +171,7 @@
     else if (op === 'iris' && chance && (push && near < 30 || retake || (side === 'def' && fresh && !sees))) botCast(f, 'x', {});
     else if (op === 'bastion' && engaged && f.hp < 50) botCast(f, 'x', {});
     else if ((op === 'nova' || op === 'wraith') && !sees && chance && (push && near < 26 || retake)) botCast(f, 'x', {});
-    else if (op === 'talon' && fresh && !sees && dE < 40 && Math.abs(angDiff(yawTo(f.x, f.z, B.last.x, B.last.z), f.yaw)) < .1) botCast(f, 'x', {});
+    else if (op === 'talon' && fresh && !sees && dE < 40 && Math.abs(angDiff(yawTo(f.x, f.z, B.last.x, B.last.z), f.yaw)) < .1) botCast(f, 'x', bowPath(f, viewDir(f.yaw, f.pitch)));   // (a bot looses the ult bow once)
     else if (op === 'ember' && fresh && !sees && dE > 6 && dE < 24 && chance) { const tx = B.last.x, tz = B.last.z, dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), T = cl(d / 14, .5, 1.2), y0 = eyeY(f) - .1, ty = hAt(tx, tz) + .1; botCast(f, 'x', { x: f.x, y: y0, z: f.z, vx: dx / T, vy: (ty - y0 + 7 * T * T) / T, vz: dz / T }); }
     else if (op === 'vanta' && sees && e && e.alive && !e.duel && dE < 30 && R() < dt * 2) botCast(f, 'x', { t: e.key, px: e.x, py: e.y, pz: e.z });
     else if (op === 'tessel') tesselUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt);   // (47)
@@ -345,11 +346,10 @@
     if (M.phase === 'live') {
       const sc = siteOfPlan(P, f), near = Math.hypot(sc[0] - f.x, sc[1] - f.z);
       if (f.op === 'vex' && f.ab.e && side === 'att' && P.k === 'push' && near < 22 && !sees) { const h = pick(HOLDS.filter(q => q.lane === P.lane || q.lane === 'any')); if (Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 24) botCast(f, 'e', { x: h.p[0], z: h.p[1] }); }
-      if (f.op === 'vex' && f.ab.q && engaged && f.hp < 45 && Math.hypot(f.vx, f.vz) > 2) ability(f, 'q');
+      if (f.op === 'vex' && f.ab.q && engaged && f.hp < 45 && Math.hypot(f.vx, f.vz) > 2) { for (const a of [Math.PI, Math.PI / 2, -Math.PI / 2]) { const d = viewDir(f.yaw + a, -.12), sp = blinkSpot(f, d, castShot(f, d)); if (sp && Math.hypot(sp.x - f.x, sp.z - f.z) > 4) { botCast(f, 'q', sp); break; } } }   // (Blink: out of the fight, behind or to the side)
       if (f.op === 'iris' && f.ab.q && (side === 'att' ? near < 26 : M.t < roundT() - 10 || fresh)) ability(f, 'q');
-      if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', { x: B.last.x, y: hAt(B.last.x, B.last.z) + 1.6, z: B.last.z });
+      if (f.op === 'iris' && f.ab.e && !sees && fresh && B.last.heard && dE > 6 && dE < 16 && R() < dt * 1.5) botCast(f, 'e', flareToss(f, B.last.x, hAt(B.last.x, B.last.z) + 1.6, B.last.z));
       if (f.op === 'bastion' && f.ab.q && engaged && f.hp < 70 && dE > 5 && !rampOf(f)) ability(f, 'q');
-      if (f.op === 'bastion') { const w = rampOf(f); if (w && w.hp < w.max * .45) kitAltTry(f, 'q'); }   // (a Rampart being shot through: reinforce it)
       if (f.op === 'bastion' && f.ab.e && f.hp < 60 && !sees) ability(f, 'e');
       kitBot(f, B, P, side, sees, engaged, fresh, near, dE, e, dt); kitBot2(f, B, P, side, sees, engaged, fresh, near, dE, e, dt); lockBot(f, B, P, side, sees, P.path && !P.path.length, P.look || (B.last ? [B.last.x, B.last.z] : null), dt);
       if (hasAb(f, 'x')) botUlt(f, B, P, side, sees, engaged, fresh, near, dE, e, dt);

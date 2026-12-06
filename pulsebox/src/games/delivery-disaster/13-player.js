@@ -111,7 +111,7 @@ function hazardsHitPlayer() {
   for (const rp of NET.remoteList()) {
     if (!rp.veh) continue;
     const dx = P.pos.x - rp.veh.pos.x, dz = P.pos.z - rp.veh.pos.z, d = Math.hypot(dx, dz), sp = rp.vspeed || 0;
-    if (d < rp.veh.def.w / 2 + .7 && sp > 5 && Math.abs(P.pos.y - rp.veh.pos.y) < 2) { knockPlayer(V3(dx / d * sp * .7, 5, dz / d * sp * .7), 'car'); return; }
+    if (d < rp.veh.def.w / 2 + .7 && sp > 5 && Math.abs(P.pos.y - rp.veh.pos.y) < 2) { knockPlayer(V3(dx / d * sp * .7, 5, dz / d * sp * .7), 'car'); mayhemRunOver(rp); return; }
   }
 }
 function knockPlayer(vel, why) {

@@ -22,6 +22,7 @@
     if (label) { const p0 = o.px || h * .42; g.font = `700 ${p0}px ${FONT}`; const lw = g.measureText(label).width, room = w - Math.min(16, w * .12); if (lw > room) o = Object.assign({}, o, { px: p0 * room / lw }); }
     if (o.sub) { g.font = `700 ${fitPx(g, (o.px || h * .42) * .5)}px ${FONT}`; if (g.measureText(o.sub).width > w - 10) o = Object.assign({}, o, { sub: null }); }   // (small print that cannot fit is left off)
     const hot = zone(x, y, w, h, () => { click(!o.off); if (!o.off) fn(); }) && !o.off;
+    if (label && zones.length) zones[zones.length - 1].label = label;
     rr(g, x, y, w, h, Math.min(10, h / 4), o.on ? (o.fill || FOE) : hot ? 'rgba(239,233,220,.16)' : o.fill && !o.on && o.solid ? o.fill : 'rgba(12,16,22,.72)', o.on ? null : hot ? BONE : o.edge || 'rgba(239,233,220,.28)');
     tx(g, label, x + w / 2, y + h / 2 - (o.sub ? h * .13 : 0), o.px || h * .42, o.off ? '#5a6272' : o.on ? INK : o.col || BONE);
     if (o.sub) tx(g, o.sub, x + w / 2, y + h * .74, (o.px || h * .42) * .5, o.on || (o.solid && !hot) ? 'rgba(12,16,22,.75)' : DIM);
@@ -170,9 +171,9 @@
   const ABICON = { vexc: 'orb', vexq: 'dash', vexe: 'smoke', vexx: 'portal', irisc: 'eye', irisq: 'wave', irise: 'flash', irisx: 'eye', bastionc: 'beacon', bastionq: 'wall', bastione: 'heart', bastionx: 'shield',
     novac: 'up', novaq: 'bolt', novae: 'wave', novax: 'bolt', wraithc: 'anchor', wraithq: 'shroud', wraithe: 'twin', wraithx: 'ghost', talonc: 'spark', talonq: 'arrow', talone: 'trap', talonx: 'arrow',
     emberc: 'flash', emberq: 'flame', embere: 'smoke', emberx: 'flame', axiomc: 'rings', axiomq: 'turret', axiome: 'wire', axiomx: 'hex', vantac: 'wall', vantaq: 'pierce', vantae: 'hex', vantax: 'duel',
-    tesselc: 'bloom', tesselq: 'lull', tessele: 'lightline', tesselx: 'glasshouse', meridianc: 'pack', meridianq: 'link', meridiane: 'mend', meridianx: 'revive' };
+    tesselc: 'bloom', tesselq: 'lull', tessele: 'lightline', tesselx: 'glasshouse', meridianc: 'wall', meridianq: 'orb', meridiane: 'mend', meridianx: 'revive' };
   // what the other click does, for the hint under the bar
-  const ABALT = { vexc: 'A SHORT LOB', talonc: 'A SHORT LOB', axiomc: 'A SHORT LOB', emberq: 'A SHORT LOB', emberx: 'A SHORT LOB', emberc: 'BENT RIGHT', bastionq: 'TURNED ALONG YOUR VIEW', tesselc: 'A SHORT LOB', tesselq: 'A SHORT LOB', tessele: 'ACROSS YOUR VIEW', meridianc: 'A SHORT LOB' };
+  const ABALT = { novae: 'A SHORT LOB', vexc: 'A SHORT LOB', talonc: 'A SHORT LOB', axiomc: 'A SHORT LOB', emberq: 'A SHORT LOB', emberx: 'A SHORT LOB', emberc: 'BENT RIGHT', bastionq: 'TURNED ALONG YOUR VIEW', tesselc: 'A SHORT LOB', tesselq: 'A SHORT LOB', tessele: 'ACROSS YOUR VIEW', meridianc: 'A SHORT LOB' };
   function abIcon(g, kind, cx, cy, r, col, acc) {
     g.save(); g.translate(cx, cy); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = r * .16; g.lineCap = 'round'; g.lineJoin = 'round'; const P2 = (pts, close) => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a * r, b * r) : g.moveTo(a * r, b * r)); if (close) g.closePath(); };
     const C = (x, y, rad, a0 = 0, a1 = TAU) => { g.beginPath(); g.arc(x * r, y * r, rad * r, a0, a1); };
@@ -208,7 +209,7 @@
     else if (kind === 'lull') { P2([[-.5, -.85], [.5, -.85], [-.5, .45], [.5, .45]], true); g.stroke(); g.save(); g.globalAlpha *= .7; P2([[-.22, .1], [.22, .1], [0, -.18]], true); g.fill(); g.restore(); g.strokeStyle = acc; g.beginPath(); g.ellipse(0, .72 * r, .85 * r, .18 * r, 0, 0, TAU); g.stroke(); }
     else if (kind === 'lightline') { P2([[-.85, .75], [.85, .35]]); g.stroke(); g.save(); g.globalAlpha *= .45; P2([[-.85, .75], [.85, .35], [.85, -.65], [-.85, -.85]], true); g.fill(); g.restore(); for (const q of [-.42, .02, .45]) { const yb = .75 - (q + .85) / 1.7 * .4, yt = -.85 + (q + .85) / 1.7 * .2; P2([[q, yb], [q, yt]]); g.stroke(); } }
     else if (kind === 'glasshouse') { const T2 = [[0, -.15], [.85, .2], [0, .55], [-.85, .2]]; P2(T2, true); g.stroke(); P2(T2.map(([a, b]) => [a, b - .7]), true); g.stroke(); for (const [a, b] of T2) { P2([[a, b], [a, b - .7]]); g.stroke(); } g.save(); g.globalAlpha *= .4; P2([[0, -.15], [.85, .2], [.85, -.5], [0, -.85], [-.85, -.5], [-.85, .2]], true); g.fill(); g.restore(); }
-    // Prime Meridian's: a case with a pulse line (Mend Pack), two figures tethered (Link), a beam into a figure (Repair Beam), a figure rising in a column (Second Wind)
+    // Meridian's: a case with a pulse line (Mend Pack), two figures tethered (Link), a beam into a figure (Repair Beam), a figure rising in a column (Second Wind)
     else if (kind === 'pack') { g.strokeRect(-.8 * r, -.45 * r, 1.6 * r, 1.05 * r); g.fillRect(-.25 * r, -.72 * r, .5 * r, .2 * r); g.strokeStyle = acc; P2([[-.6, .1], [-.25, .1], [-.1, -.25], [.1, .4], [.25, .1], [.6, .1]]); g.stroke(); }
     else if (kind === 'link') { for (const x of [-.6, .6]) { C(x, -.4, .2); g.fill(); P2([[x - .25, .8], [x, .0], [x + .25, .8]]); g.stroke(); } g.strokeStyle = acc; g.setLineDash([.14 * r, .1 * r]); P2([[-.38, -.4], [.38, -.4]]); g.stroke(); g.setLineDash([]); }
     else if (kind === 'mend') { C(.5, -.45, .2); g.fill(); P2([[.25, .85], [.5, .0], [.75, .85]]); g.stroke(); g.strokeStyle = acc; P2([[-.9, -.2], [.2, -.2]]); g.stroke(); C(-.9, -.2, .14); g.fill(); }
@@ -258,6 +259,16 @@
   function statusFx(g, P, V, W, H, u) {
     if (!P || !P.alive) return; const t = K.t || 0, cx = 640, cy = (V.y0 + V.y1) / 2, edge = (col, a, inner = .45) => { const gr = g.createRadialGradient(cx, cy, H * inner, cx, cy, H * .95); gr.addColorStop(0, col + '00'); gr.addColorStop(1, col + Math.round(cl(a, 0, 1) * 255).toString(16).padStart(2, '0')); g.fillStyle = gr; g.fillRect(V.x0, V.y0, W, H); };
     if (P.murk > 0) { const k = Math.min(1, P.murk / .4, (3.5 - P.murk) / .2 + .3); edge('#0c0714', .95 * k, .12); }
+    // Vex's Blink: the dark closes in round the middle as he sinks, opens out as he rises; while it still holds him, a ring
+    // round the crosshair runs down the moment before he can act
+    if (P.tpAt != null && M.time - P.tpAt < .45) { const q = 1 - (M.time - P.tpAt) / .45; edge('#1a1f3a', .9 * sm(q), lp(.45, .05, sm(q))); }   // Tether: arriving, the dark opens out
+    if (P.blink) { const q = sm(1 - P.blink.t / P.blink.T); edge('#140a24', .98 * q, lp(.45, .02, q)); g.save(); g.globalAlpha = q * .9; g.strokeStyle = OPS.vex.col; g.lineWidth = 3 * u; g.beginPath(); g.arc(cx, cy, lp(160, 14, q) * u, t * 6, t * 6 + 4.4); g.stroke(); g.restore(); }
+    if (P.blinkLock > 0) { const q = cl((P.blinkLock - (BLINK_LOCK - .35)) / .35, 0, 1), r = P.blinkLock / BLINK_LOCK; if (q > 0) edge('#140a24', .98 * sm(q), lp(.45, .02, sm(q))); }
+    // Nightwalk's veil: the world dark at the edges, VEILED, the time left as a bar, and how to go back
+    if (P.veil) { const r = P.veil.t / P.veil.T, y = (360 + V.y1) / 2 - 10 * u, bw = 300 * u; edge('#140a24', .85, .3);
+      tx(g, 'VEILED', cx, y - 26 * u, 20 * u, OPS.vex.col, 'center', 900); rr(g, cx - bw / 2, y - 6 * u, bw, 12 * u, 6 * u, 'rgba(12,8,22,.8)', 'rgba(143,107,255,.6)', 1.5);
+      g.fillStyle = OPS.vex.col; g.fillRect(cx - bw / 2 + 2 * u, y - 4 * u, (bw - 4 * u) * r, 8 * u); tx(g, P.veil.t.toFixed(1) + ' S', cx, y + 20 * u, 12 * u, BONE, 'center', 800);
+      tx(g, isTouch() ? 'TAP CANCEL TO GO BACK' : 'X: CANCEL AND GO BACK', cx, y + 38 * u, 11 * u, DIM, 'center', 800); }
     if (P.slowF > 0) { edge('#9fe8ff', .5, .5); if (!STX.frost) { STX.frost = []; for (let i = 0; i < 40; i++) STX.frost.push([Math.random(), Math.random(), .3 + Math.random() * .7]); }
       g.strokeStyle = 'rgba(220,248,255,.55)'; g.lineWidth = 1.5 * u; for (const [a, b, s2] of STX.frost) { const side = a < .5, x = side ? (a < .25 ? V.x0 + b * 60 * u : V.x1 - b * 60 * u) : V.x0 + b * W, y = side ? V.y0 + (a * 4 % 1) * H : (a < .75 ? V.y0 + b * 40 * u : V.y1 - b * 40 * u); g.beginPath(); for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3 + s2; g.moveTo(x - Math.cos(an) * 9 * s2 * u, y - Math.sin(an) * 9 * s2 * u); g.lineTo(x + Math.cos(an) * 9 * s2 * u, y + Math.sin(an) * 9 * s2 * u); } g.stroke(); } }
     if (P.exposed > 0) { const k = Math.min(1, P.exposed / .3), fl = .75 + .25 * Math.sin(t * 9); edge(OPS.vanta.col, .38 * k * fl, .55);
@@ -266,8 +277,7 @@
       txo(g, 'EXPOSED', cx, V.y0 + 120 * u, 13 * u, OPS.vanta.col, u); }
     if (P.ward > 0) { const a = .22 + .1 * Math.sin(t * 4); g.strokeStyle = `rgba(226,92,255,${a})`; g.lineWidth = 1.5 * u; const s2 = 28 * u;
       for (let i = 0; i < 2; i++) for (let j = 0; j < 12; j++) { const x = i ? V.x1 - s2 * .9 : V.x0 + s2 * .9, y = V.y0 + H * .15 + j * s2 * 1.55; g.beginPath(); for (let k = 0; k < 6; k++) { const an = k * Math.PI / 3; g.lineTo(x + Math.cos(an) * s2 * .8, y + Math.sin(an) * s2 * .8); } g.closePath(); g.stroke(); }
-      txo(g, '◆ WARD', V.x0 + 330 * u, V.y1 - 100 * u, 11 * u, OPS.vanta.col, u); }
-    if (P.over > 0) txo(g, `OVERCHARGE  ${Math.ceil(P.over)}`, cx, V.y1 - 150 * u, 12 * u, OPS.vanta.col, u);
+    }
     if (P.duel) { const D = P.duel; g.fillStyle = 'rgba(80,10,90,.16)'; g.fillRect(V.x0, V.y0, W, H); edge('#2a0a30', .7, .4);
       const o = D.a === P ? D.b : D.a; txo(g, 'DUEL FIELD', cx, V.y0 + 150 * u, 18 * u, OPS.vanta.col, u); txo(g, `${o ? o.name.toUpperCase() : ''}  ·  UNTIL ONE FALLS`, cx, V.y0 + 174 * u, 12 * u, BONE, u); }   // (below the round's own hints)
   }
@@ -619,7 +629,7 @@
       const tile = (q, x, col, ours) => {
         const w = tw, h = 50, up = q.alive;
         portraitTile(g, q.op, x - w / 2, 0, w, h, { dead: !up, bar: col, r: 3, on: q === P && up });
-        // Prime Meridian reads her teammates at a glance: a thicker bar in the rings' colours, the number on the tile, and a
+        // Meridian reads her teammates at a glance: a thicker bar in the rings' colours, the number on the tile, and a
         // tile that pulses red when they are low
         if (ours && up && P.op === 'meridian' && q !== P) { const hp = cl(q.hp / 100, 0, 1), low = hp <= .3, c = hp > .6 ? OPS.meridian.col : hp > .3 ? '#ffc24a' : '#ff5a3c', beat = .5 + .5 * Math.sin(M.time * 9);
           if (low) { g.fillStyle = `rgba(255,70,40,${(.18 + .22 * beat).toFixed(2)})`; g.fillRect(x - w / 2, 0, w, h); g.strokeStyle = c; g.lineWidth = 1.5 + 1.5 * beat; g.strokeRect(x - w / 2 + .5, .5, w - 1, h - 1); }
@@ -639,6 +649,11 @@
       if (M.charge && !M.planted && side === 'att') { const c = carrier(), cx2 = c ? c.x : M.charge.x, cz2 = c ? c.z : M.charge.z; if (!c || c.alive) { g.strokeStyle = GOLD; g.lineWidth = 2; g.beginPath(); g.arc(mx + cx2 * k, my + cz2 * k, (c ? 6 : 4.5) * u, 0, TAU); g.stroke(); if (!c) { g.fillStyle = GOLD; g.fill(); } } }
       { const CP = M.chargePing; if (CP && side === 'att' && M.charge && !M.charge.k && !M.planted && M.time - CP.t0 < 3) { const q = (M.time - CP.t0) / 3; for (let i = 0; i < 2; i++) { const r = (q * 3 + i / 2) % 1; g.strokeStyle = `rgba(255,210,90,${1 - r})`; g.lineWidth = 2; g.beginPath(); g.arc(mx + CP.x * k, my + CP.z * k, (5 + r * 16) * u, 0, TAU); g.stroke(); } } }
       if (M.pings) for (const pg of M.pings) { const age = M.time - pg.t0; if (age > 4 || pg.team !== me().team) continue; g.strokeStyle = `rgba(53,224,200,${1 - age / 4})`; g.lineWidth = 2; g.beginPath(); g.arc(mx + pg.x * k, my + pg.z * k, (4 + (age % 1) * 9) * u, 0, TAU); g.stroke(); g.fillStyle = YOU; g.fillRect(mx + pg.x * k - 2 * u, my + pg.z * k - 2 * u, 4 * u, 4 * u); }   // pings
+      { const A2 = X && X.pvMini; if (A2 && P.rdy && P.alive) { const pu = .7 + .3 * Math.sin(performance.now() / 140), cx2 = mx + A2.x * k, cz2 = my + A2.z * k;   // an area ability being aimed: where it will land
+          g.save(); g.globalAlpha = .9; g.strokeStyle = A2.col; g.fillStyle = A2.col; g.lineWidth = 1.5 * u;
+          if (A2.r != null) { const r = Math.max(3 * u, A2.r * k); g.globalAlpha = .28 * pu; g.beginPath(); g.arc(cx2, cz2, r, 0, TAU); g.fill(); g.globalAlpha = .95; g.beginPath(); g.arc(cx2, cz2, r, 0, TAU); g.stroke(); }
+          else { const w = Math.max(2 * u, A2.w * k), d = Math.max(2 * u, A2.d * k); g.globalAlpha = .5 + .4 * pu; g.fillRect(cx2 - w / 2, cz2 - d / 2, w, d); }
+          g.globalAlpha = .45; g.setLineDash([3 * u, 3 * u]); g.beginPath(); g.moveTo(mx + P.x * k, my + P.z * k); g.lineTo(cx2, cz2); g.stroke(); g.restore(); } }
       if (heard && (heard.t -= 1 / 60) > 0) { g.strokeStyle = `rgba(255,138,61,${heard.t / 1.6})`; g.lineWidth = 2; g.beginPath(); g.arc(mx + heard.x * k, my + heard.z * k, (8 + (1.6 - heard.t) * 8) * u, 0, TAU); g.stroke(); }
       for (const q of M.fs) if (q !== P && q.alive && !q.gone) { const ours = q.team === P.team; if (!ours && !(q.reveal > 0 || canSee(P, q))) continue; g.fillStyle = ours ? YOU : FOE; g.beginPath(); g.arc(mx + q.x * k, my + q.z * k, (ours ? 3.2 : 4) * u, 0, TAU); g.fill(); }   // your teammates, and every rival in sight
       g.save(); g.translate(mx + P.x * k, my + P.z * k); g.rotate(-P.yaw); g.fillStyle = 'rgba(53,224,200,.22)'; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 30 * u, -Math.PI / 2 - .6, -Math.PI / 2 + .6); g.fill(); g.fillStyle = YOU; g.beginPath(); g.moveTo(0, -7 * u); g.lineTo(5 * u, 5 * u); g.lineTo(-5 * u, 5 * u); g.fill(); g.restore();
@@ -658,7 +673,7 @@
       if (P.sh) { g.fillStyle = '#7fc8ff'; g.fillRect(104, -22, 128 * P.sh / 50, 6); tx(g, String(P.sh), 104 + 128 * P.sh / 50 + 6, -19, 11, '#7fc8ff', 'left'); }
       // the abilities, the way the genre lays them out: C and Q (bought, their charges as pips), E (the signature, free each
       // round; some come back, the wait shown round it), X (the ultimate, its points round a ring). The readied one lifts and glows.
-      const op = OPS[P.op], slot = (key, k, x, w) => { const ult = k === 'x', n = ult ? 0 : P.ab[k] | 0, c2 = ultCost(P), pts = Math.min(c2, P.ult | 0), have = ult ? pts >= c2 : n > 0 || (k === 'c' && (!!P.tether || !!irisEye(P))), on = have && M.mode !== 'demo', rdy = P.rdy === k, lift = rdy ? -7 : 0, A = ult ? op.x : op[k];
+      const op = OPS[P.op], slot = (key, k, x, w) => { const ult = k === 'x', n = ult ? 0 : P.ab[k] | 0, c2 = ultCost(P), pts = Math.min(c2, P.ult | 0), have = ult ? pts >= c2 : n > 0 || (k === 'c' && (!!P.tether)), on = have && M.mode !== 'demo', rdy = P.rdy === k, lift = rdy ? -7 : 0, A = ult ? op.x : op[k];
         const pulse = (ult && have) || rdy ? .55 + .45 * Math.sin(K.t * (rdy ? 9 : 5)) : 0;
         g.save(); g.translate(0, lift); rr(g, x, -62, w, 62, 8, rdy ? 'rgba(20,24,34,.92)' : on ? GLASS : 'rgba(12,16,22,.4)', on ? op.col : 'rgba(255,255,255,.12)', rdy ? 2.5 + pulse * 1.5 : ult && have ? 2 + pulse * 2 : 1.5);
         if (rdy) { const gr = g.createLinearGradient(0, -62, 0, 0); gr.addColorStop(0, op.col + '00'); gr.addColorStop(1, op.col + '55'); g.fillStyle = gr; g.fillRect(x + 2, -60, w - 4, 58); }
@@ -672,15 +687,17 @@
         if (rdy) tx(g, A.n.toUpperCase(), x + w / 2, -74, 11, op.col, 'center', 900);
         g.restore(); };
       slot(keyLabel('abc'), 'c', 262, 70); slot(keyLabel('abq'), 'q', 338, 70); slot(keyLabel('abe'), 'e', 414, 70); slot(keyLabel('abx'), 'x', 490, 78);
-      if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${P.rdy.toUpperCase()} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
+      glitchFx(g, 258, -66, 316, 70, P);   // (hacked or nullified: the abilities are scrambled)
+      if (P.rdy) { const K2 = isTouch() ? 'FIRE' : 'CLICK', A = P.rdy === 'x' ? op.x : op[P.rdy]; tx(g, `${K2} TO USE  ·  ${isTouch() ? 'ALT' : 'RIGHT CLICK'}: ${ABALT[P.op + P.rdy] || 'THE SAME'}  ·  ${keyLabel('ab' + P.rdy)} TO PUT AWAY`, 400, -96, 10, BONE, 'center', 800); }
       if (P.smokes > 0) { const x = 578, on = P.smokes > 0; rr(g, x, -58, 86, 58, 8, on ? GLASS : 'rgba(12,16,22,.4)', on ? NADE.col : 'rgba(255,255,255,.12)'); tx(g, 'SMOKE ×' + (P.smokes || 0), x + 43, -38, 14, on ? BONE : '#5a6272'); tx(g, 'G', x + 43, -16, 12, on ? NADE.col : '#5a6272'); }
       g.restore();
       g.save(); g.translate(V.x1 - 22 - 50 / pxPer(), V.y1 - 20); g.scale(u, u); rr(g, -270, -58, 270, 58, 8, GLASS);
       if (G.melee) tx(g, '—', -150, -28, 34, BONE); else { tx(g, String(A.mag), -150, -28, 42, A.mag ? BONE : WARN, 'right'); tx(g, '/ ' + A.res, -140, -22, 18, DIM, 'left'); }
       tx(g, G.n.toUpperCase(), -14, -38, 15, G.col, 'right'); tx(g, G.cat.toUpperCase(), -14, -18, 11, DIM, 'right');
       [1, 2, 3].forEach((s, i) => { const k = P.guns[s], y = -78 - (2 - i) * 24; if (!k) return; const on = P.slot === s; rr(g, -150, y - 10, 150, 21, 5, on ? 'rgba(239,233,220,.24)' : 'rgba(12,16,22,.7)'); tx(g, String(s), -140, y + 1, 12, on ? GOLD : DIM, 'left'); tx(g, GUNS[k].n.toUpperCase(), -10, y + 1, 12, on ? BONE : '#b9c0cc', 'right'); });
+      if (P.guns[1]) glitchFx(g, -152, -138, 154, 25, P, true);   // (hacked: the main gun's row scrambled)
       if (canBuy()) tx(g, `◈ ${P.credits}`, -14, -170, 20, GOLD, 'right');
-      if (carries(P) && !M.planted) { const y = -78 - 3 * 24; rr(g, -150, y - 10, 150, 21, 5, 'rgba(255,214,102,.2)', GOLD, 1); tx(g, '◆', -140, y + 1, 12, GOLD, 'left'); tx(g, 'CHARGE  ·  H DROPS', -10, y + 1, 11, GOLD, 'right'); }
+      if (carries(P) && !M.planted) { const y = -78 - 3 * 24; rr(g, -150, y - 10, 150, 21, 5, 'rgba(255,214,102,.2)', GOLD, 1); tx(g, '◆', -140, y + 1, 12, GOLD, 'left'); tx(g, 'CHARGE  ·  ' + keyLabel('dropc') + ' DROPS', -10, y + 1, 11, GOLD, 'right'); }
       g.restore();
     }
     if (touch && canBuy()) tx(g, `◈ ${P.credits}`, 640, V.y1 - 66 * u, 17 * u, GOLD);
@@ -689,9 +706,9 @@
     const ring = (frac, label, col) => { const y = 470; g.strokeStyle = 'rgba(12,16,22,.7)'; g.lineWidth = 12 * u; g.beginPath(); g.arc(640, y, 34 * u, 0, TAU); g.stroke(); g.strokeStyle = col; g.lineWidth = 7 * u; g.beginPath(); g.arc(640, y, 34 * u, -Math.PI / 2, -Math.PI / 2 + TAU * frac); g.stroke(); tx(g, label, 640, y + 60 * u, 15 * u, col); };
     if (P.reloadT > 0) tx(g, 'RELOADING', 640, 420, 15 * u, GOLD);
     if (M.phase === 'live' && P.alive && !range && !demo) {
-      const near = M.planted && Math.hypot(P.x - M.planted.x, P.z - M.planted.z) < 1.7, key = touch ? 'Hold the button' : 'Hold F';
+      const near = M.planted && Math.hypot(P.x - M.planted.x, P.z - M.planted.z) < 1.7, key = touch ? 'Hold the button' : 'Hold ' + keyLabel('use');
       if (P.orbT > 0) ring(P.orbT / ORB.take, 'ULT ORB', OPS[P.op].col);
-      else if (M.orbs && M.orbs.some(o => !o.taken && Math.hypot(o.x - P.x, o.z - P.z) < ORB.r)) hint(g, (touch ? 'Hold' : 'Hold F') + ': ult point', V.y0 + 140 * u, 16 * u, OPS[P.op].col);
+      else if (M.orbs && M.orbs.some(o => !o.taken && Math.hypot(o.x - P.x, o.z - P.z) < ORB.r)) hint(g, (touch ? 'Hold' : 'Hold ' + keyLabel('use')) + ': ult point', V.y0 + 140 * u, 16 * u, OPS[P.op].col);
       if (P.plant > 0) ring(P.plant / PLANT_T, 'PLANTING', FOE); else if (P.defuse > 0) ring(P.defuse / DEFUSE_T, P.defuse >= DEFUSE_T / 2 ? 'DEFUSING  ·  HALF SAVED' : 'DEFUSING', YOU);
       else if (side === 'att' && !M.planted && M.charge && !carries(P)) { const c = carrier();
         if (c) { if (M.t > roundT() - 6 || onSite(P.x, P.z)) hint(g, c.name.toUpperCase() + ' HAS THE CHARGE' + (onSite(P.x, P.z) ? '  ·  COVER' : ''), V.y0 + 104 * u, 16 * u, 'rgba(239,233,220,.75)'); }
@@ -700,8 +717,8 @@
       else if (side === 'def' && M.planted) hint(g, (near ? key + ': defuse' : 'Defuse') + (M.planted.half ? '  ·  HALF DONE' : ''), V.y0 + 104 * u, 16 * u, near ? GOLD : 'rgba(239,233,220,.75)');
       else if (side === 'def' && M.t > roundT() - 6) hint(g, twoSites() ? 'Hold ' + siteWords('and') : 'Stop the plant', V.y0 + 104 * u, 16 * u, 'rgba(239,233,220,.75)');
       if (M.fs.some(q => q.team !== P.team && q.alive && q.defuse > 0)) tx(g, M.fs.length > 2 ? 'THEY ARE DEFUSING' : 'YOUR RIVAL IS DEFUSING', 640, 250, 20 * u, WARN);   // any of them, not just the nearest
-      if (P.nearLoot && GUNS[P.nearLoot.k]) hint(g, `${touch ? 'PICK UP' : 'F'}: ${lootFree(P) ? '' : 'swap for '}${GUNS[P.nearLoot.k].n}`, V.y0 + 172 * u, 15 * u, GOLD);
-      if (GATES.length && P.plant <= 0 && P.defuse <= 0) { const gi = gateNear(P); if (gi >= 0) hint(g, (touch ? 'Tap' : 'F') + (GATES[gi].open ? ': shut door' : ': open door'), V.y0 + 140 * u, 16 * u, GOLD); }
+      if (P.nearLoot && GUNS[P.nearLoot.k]) hint(g, `${touch ? 'PICK UP' : keyLabel('pick')}: ${lootFree(P) ? '' : 'swap for '}${GUNS[P.nearLoot.k].n}`, V.y0 + 172 * u, 15 * u, GOLD);
+      if (GATES.length && P.plant <= 0 && P.defuse <= 0) { const gi = gateNear(P); if (gi >= 0) hint(g, (touch ? 'Tap' : keyLabel('use')) + (GATES[gi].open ? ': shut door' : ': open door'), V.y0 + 140 * u, 16 * u, GOLD); }
     }
     // --- Tessel: the dormant device under the crosshair, and whether it can be fired; or a device of yours to pick up or reinforce
     if (P === me() && P.alive && (M.phase === 'live' || M.phase === 'buy') && !demo && !UI.armory) {
@@ -712,7 +729,7 @@
     }
     // --- banners
     if (TOAST) { const t = (performance.now() - TOAST.at) / 1000; if (t > 4) TOAST = null; else { g.globalAlpha = cl(Math.min(t * 4, (4 - t) * 2), 0, 1); rr(g, 640 - 230 * u, V.y0 + 64 * u, 460 * u, 34 * u, 8, 'rgba(12,16,22,.85)', GOLD, 1.5); tx(g, TOAST.s, 640, V.y0 + 81 * u, 15 * u, BONE); g.globalAlpha = 1; } }
-    if (M.say) { const a = Math.min(1, M.say.t * 5, (2.6 - M.say.t) * 3); g.globalAlpha = cl(a, 0, 1); tx(g, M.say.s, 640, 170, 30 * u, M.say.c); g.globalAlpha = 1; }
+    if (M.say && !(P.mirageT > M.time)) { const a = Math.min(1, M.say.t * 5, (2.6 - M.say.t) * 3); g.globalAlpha = cl(a, 0, 1); tx(g, M.say.s, 640, 170, 30 * u, M.say.c); g.globalAlpha = 1; }
     // the connection: yours dropped (the game keeps going while it gets back in), or someone else's
     if (M.online && (M.dropped || MP.rejoining)) { const p = .6 + .4 * Math.sin(K.t * 6); rr(g, 640 - 170 * u, 118 * u, 340 * u, 34 * u, 8, 'rgba(12,16,22,.85)', GOLD, 1.5); tx(g, 'CONNECTION LOST · RECONNECTING', 640, 135 * u, 14 * u, GOLD, 'center', 900); g.globalAlpha = 1; void p; }
     else if (M.online) { const dc = M.fs.find(f => f.dc && !f.gone); if (dc) { const left = Math.max(0, Math.ceil(DC_WAIT - (M.time - dc.dc))); tx(g, `${dc.name.toUpperCase()} LOST CONNECTION · WAITING ${left} s`, 640, 135 * u, 14 * u, GOLD, 'center', 900); } }
@@ -757,16 +774,56 @@
     }
     if (UI.board && !UI.armory && !UI.opts && !range && !demo) drawBoard(g, V, u);
     if (CFG.fps && UI.fps) tx(g, Math.round(UI.fps) + ' FPS', V.x0 + 24, V.y1 - (touch ? 200 : 96) * u, 12 * u, UI.fps < 40 ? WARN : DIM, 'left', 800);
+    // --- seen by Iris: a small SHOWN while a ping or her Watcher shows you; her ultimate: YOU ARE SEEN, flashing red until it wears off
+    //     (halfway between the middle of the screen and the bottom)
+    // Talon's bows: the draw meter under the crosshair, in sections (none, 1 and 2 bounces; the Shock Dart none and 1; the
+    // ultimate one long one that must fill)
+    if (P.alive && P.op === 'talon' && (P.rdy === 'q' || P.rdy === 'c' || P.rdy === 'x') && !demo) { const k = P.rdy, n = k === 'q' ? 3 : k === 'c' ? 2 : 1, q = P.draw ? Math.min(1, P.draw.t / DRAW_T[k]) : 0, full = k === 'x' && q >= 1;
+      const bw = (k === 'x' ? 300 : 240) * u, bh = 12 * u, gap = 4 * u, x0 = 640 - bw / 2 + (full ? (Math.random() - .5) * 3 * u : 0), y0 = 360 + 70 * u, sw = (bw - gap * (n - 1)) / n, col = k === 'c' ? '#d8ffb0' : k === 'x' ? '#ff3a2a' : OPS.talon.col;
+      for (let i = 0; i < n; i++) { const sx = x0 + i * (sw + gap), f0 = cl(q * n - i, 0, 1); rr(g, sx, y0, sw, bh, 4 * u, 'rgba(10,12,18,.75)', 'rgba(239,233,220,.3)', 1); if (f0 > 0) { g.fillStyle = col; g.globalAlpha = full ? .7 + .3 * Math.sin(performance.now() / 40) : 1; g.fillRect(sx + 1.5, y0 + 1.5, (sw - 3) * f0, bh - 3); g.globalAlpha = 1; }
+        if (k !== 'x') tx(g, i === 0 ? 'NO BOUNCE' : i + (i === 1 ? ' BOUNCE' : ' BOUNCES'), sx + sw / 2, y0 + bh + 10 * u, 9 * u, q * n >= i && q * n < i + 1 ? BONE : DIM, 'center', 800); }
+      tx(g, k === 'x' ? (full ? 'LET GO!' : (P.ultBow ? P.ultBow.left : 3) + ' SHOTS  ·  HOLD TO DRAW (LET GO EARLY AND IT STARTS AGAIN)') : P.draw ? 'LET GO TO SHOOT' : 'HOLD TO DRAW', 640, y0 - 10 * u, 10 * u, full ? col : DIM, 'center', 900); }
+    // Meridian's Repair Beam readied: the two ways to use it, each with its picture
+    if (P.alive && P.op === 'meridian' && P.rdy === 'e' && !demo) { const col = OPS.meridian.col, cw = 120 * u, ch = 92 * u, y0 = 360 + 64 * u, ally = merTarget(P, MER.mend.reach);
+      const fig = (cx, cy, s, c) => { g.fillStyle = c; g.beginPath(); g.arc(cx, cy - s * .55, s * .26, 0, TAU); g.fill(); g.beginPath(); g.moveTo(cx - s * .42, cy + s * .5); g.quadraticCurveTo(cx, cy - s * .35, cx + s * .42, cy + s * .5); g.closePath(); g.fill(); };
+      const plus = (cx, cy, s) => { g.fillStyle = col; g.fillRect(cx - s * .12, cy - s * .4, s * .24, s * .8); g.fillRect(cx - s * .4, cy - s * .12, s * .8, s * .24); };
+      [[-1, isTouch() ? 'TAP HERE' : 'LEFT CLICK', 'A TEAMMATE', !!ally], [1, isTouch() ? 'TAP HERE' : 'RIGHT CLICK', 'YOURSELF', true]].forEach(([sd, key, who, ok]) => { const x = 640 + sd * (cw / 2 + 8 * u) - cw / 2;
+        if (isTouch() && ok) zone(x, y0, cw, ch, () => { if (P.rdy === 'e' && P.op === 'meridian') castReady(P, sd > 0); });   // (on a phone, tap a square to use it that way)
+        rr(g, x, y0, cw, ch, 8 * u, 'rgba(10,16,20,.8)', ok ? col : 'rgba(255,255,255,.2)', 1.5); g.save(); g.globalAlpha = ok ? 1 : .4;
+        if (sd < 0) { fig(x + cw * .36, y0 + ch * .4, 22 * u, BONE); fig(x + cw * .6, y0 + ch * .42, 22 * u, '#9fb3c8'); plus(x + cw * .82, y0 + ch * .22, 16 * u); } else { fig(x + cw * .45, y0 + ch * .4, 26 * u, BONE); plus(x + cw * .72, y0 + ch * .22, 16 * u); }
+        tx(g, key, x + cw / 2, y0 + ch - 24 * u, 9 * u, DIM, 'center', 900); tx(g, ok ? who : 'NOBODY IN SIGHT', x + cw / 2, y0 + ch - 11 * u, 10 * u, ok ? col : DIM, 'center', 900); g.restore(); }); }
+    // Overcharge: the meter running down; Vanta's colour while the shield holds, another once it has broken
+    if (P.alive && P.over > 0 && !demo) { const bw = 200 * u, y0 = V.y1 - (touch ? 250 : 120) * u, on = P.ward > 0, col = on ? OPS.vanta.col : '#c98a5a';
+      tx(g, on ? 'SHIELD UP' : 'SHIELD BROKEN  ·  A KILL DROPS A MEDALLION', 640, y0 - 10 * u, 10 * u, col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 8 * u, 4 * u, 'rgba(10,12,18,.8)', col, 1.2); g.fillStyle = col; g.fillRect(640 - bw / 2 + 2, y0 + 2, (bw - 4) * P.over / OVER.T, 8 * u - 4); }
+    // a Snare stuck on you: a full meter that empties while you hold F
+    if (P.alive && P.leech && !demo) { const L = P.leech, r = 1 - L.p / SNARE.pull, bw = 260 * u, y0 = V.y1 - (touch ? 230 : 150) * u;
+      tx(g, touch ? 'HOLD USE TO REMOVE' : keyLabel('use') + ' TO REMOVE', 640, y0 - 12 * u, 14 * u, OPS.talon.col, 'center', 900); rr(g, 640 - bw / 2, y0, bw, 12 * u, 5 * u, 'rgba(10,12,18,.8)', 'rgba(123,214,90,.7)', 1.5);
+      g.fillStyle = OPS.talon.col; g.fillRect(640 - bw / 2 + 2, y0 + 2, (bw - 4) * r, 12 * u - 4); }
+    if (P.alive && P.hackAt != null && M.time - P.hackAt < 1.6 && !demo) { const a = cl((1.6 - (M.time - P.hackAt)) / .3, 0, 1), j = (Math.random() - .5) * 4 * u * a; g.save(); g.globalAlpha = a; tx(g, 'HACKED!', 640 + j, (360 + V.y1) / 2, 17 * u, '#5aa0ff', 'center', 900); g.restore(); }
+    if (P.alive && P.nullAt != null && M.time - P.nullAt < 1.6 && !demo) { const a = cl((1.6 - (M.time - P.nullAt)) / .3, 0, 1), j = (Math.random() - .5) * 4 * u * a; g.save(); g.globalAlpha = a; tx(g, 'NULLIFIED', 640 + j, (360 + V.y1) / 2 + (P.hackAt != null && M.time - P.hackAt < 1.6 ? 22 * u : 0), 15 * u, '#b06bff', 'center', 900); g.restore(); }
+    // Lockdown counting down: a big number at the top for everyone near it (and Axiom's side anywhere)
+    if (M.kit && M.kit.locks.length && !demo) { const L = M.kit.locks[0]; if (L.by.team === P.team || Math.hypot(P.x - L.x, P.z - L.z) < L.R + 15) { const n = Math.max(0, Math.ceil(L.t)), fr = L.t - Math.floor(L.t), pop = 1 + .25 * Math.max(0, fr - .75) * 4;
+        tx(g, 'LOCKDOWN', 640, V.y0 + 92 * u, 12 * u, L.by.team === P.team ? '#5aa0ff' : WARN, 'center', 900); tx(g, String(n), 640, V.y0 + 126 * u, 50 * u * pop, L.by.team === P.team ? '#5aa0ff' : WARN, 'center', 900); } }
+    if (P.alive && P.tooFarAt != null && M.time - P.tooFarAt < 1.2 && !demo) { const a = cl((1.2 - (M.time - P.tooFarAt)) / .3, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'TOO FAR', 640, (360 + V.y1) / 2, 15 * u, '#5ab4ff', 'center', 900); g.restore(); }   // Tether: more than 30 m from its box
+    if (P.alive && P.reveal > 0 && !demo && !(P.mirageT > M.time)) { const sy = (360 + V.y1) / 2;
+      if (P.seenUlt) { const on = Math.floor(performance.now() / 200) % 2 === 0; tx(g, 'YOU ARE SEEN', 640, sy, 24 * u, on ? WARN : '#8a2424', 'center', 900); }
+      else if (P.shownAt != null && M.time - P.shownAt < 1.1) { const a = cl((1.1 - (M.time - P.shownAt)) / .25, 0, 1), k = cl((M.time - P.shownAt) / .12, 0, 1); g.save(); g.globalAlpha = a; tx(g, 'SHOWN', 640, sy, 15 * u * (1.25 - .25 * k), WARN, 'center', 900); g.restore(); } }
     // --- touch controls
-    if (touch && !UI.armory && !demo) drawTouch(g, u);
+    if (touch && !UI.armory && !UI.vmap && !demo) drawTouch(g, u);
     if (canBuy() && !UI.armory && !demo && P.alive && !UI.switched) { const w = 190 * u, h = tapH(46); btn(g, 640 - w / 2, V.y0 + 132 * u, w, h, touch ? 'ARMORY' : 'ARMORY  (B)', () => openArmory(true), { px: 17 * u, col: GOLD, edge: GOLD }); }
     if (UI.armory) drawArmory(g);
-    if (!touch && !UI.armory && !UI.opts && !demo && !locked() && K.state === 'play') { g.fillStyle = 'rgba(12,16,22,.45)'; g.fillRect(V.x0, V.y0, W, H); tx(g, 'CLICK TO AIM', 640, 330, 34, BONE); tx(g, 'Esc pauses  ·  O settings', 640, 372, 15, DIM); }
-    // settings: a gear under the pause button (when the mouse is free, or on a phone), and the panel itself
-    if (!demo && !UI.opts && !UI.armory && (touch || !locked())) { const s = 40 / pxPer(), gx = V.x0 + 12 / pxPer(), gy = V.y0 + 58 / pxPer(), cx = gx + s / 2, cy2 = gy + s / 2;
-      rr(g, gx, gy, s, s, s * .22, 'rgba(12,16,22,.6)'); g.fillStyle = BONE; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, r = i % 2 ? s * .3 : s * .37; g.lineTo(cx + Math.cos(a) * r, cy2 + Math.sin(a) * r); } g.fill();
-      g.fillStyle = 'rgba(12,16,22,.9)'; g.beginPath(); g.arc(cx, cy2, s * .12, 0, TAU); g.fill(); zone(gx, gy, s, s, () => openOpts(true)); }
-    if (UI.opts) drawOpts(g);
+    if (!touch && !UI.armory && !UI.opts && !UI.pause && !demo && !locked() && K.state === 'play') { g.fillStyle = 'rgba(12,16,22,.45)'; g.fillRect(V.x0, V.y0, W, H); tx(g, 'CLICK TO AIM', 640, 330, 34, BONE); tx(g, 'Esc pauses', 640, 372, 15, DIM); }
+    if (UI.vmap && !UI.opts && !UI.pause) drawVexMap(g);
+    if (UI.opts) drawOpts(g); else if (UI.pause) drawPause(g);
+  }
+  /* the scrambled look over what you cannot use: hacked by Lockdown (blue), nullified by Vanta (purple); it settles away as
+     the effect wears off. gunOnly: just the hack (Vanta leaves guns alone) */
+  function glitchFx(g, x, y, w, h, P, gunOnly) {
+    const fade = (v, T) => v > 0 ? Math.min(1, v / .5, (T - v) / .2 + .2) : 0, hk = fade(P.hack || 0, HACK.T), nl = gunOnly ? 0 : fade(P.null || 0, NULL_T);
+    for (const [a, col, lab] of [[hk, '#5aa0ff', 'HACKED'], [nl, '#b06bff', 'NULLIFIED']]) { if (a <= .01) continue; const t = performance.now();
+      g.save(); g.globalAlpha = a; g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = 'rgba(8,6,18,.6)'; g.fillRect(x, y, w, h);
+      for (let i = 0; i < 9; i++) { const yy = y + (Math.sin(t / 70 + i * 12.7) * .5 + .5) * h, hh = 1.5 + (i % 3) * 2.5, sx = Math.sin(t / 45 + i * 3.1) * w * .12; g.globalAlpha = a * (.25 + .5 * (((i * 37 + (t / 55 | 0)) % 7) / 7)); g.fillStyle = i % 4 ? col : '#ffffff'; g.fillRect(x + sx, yy, w, hh); }
+      g.globalAlpha = a; tx(g, lab, x + w / 2 + (Math.random() - .5) * 3, y + h / 2, Math.min(13, h * .34), col, 'center', 900); g.restore(); }
   }
   function drawTouch(g, u) {
     const V = K.view;
@@ -774,6 +831,7 @@
       const held = (b.k === 'fire' && TS.fire != null) || [...TS.held.values()].includes(b.k) || b.on, c = b.col || BONE;
       g.fillStyle = held ? 'rgba(255,138,61,.6)' : 'rgba(12,16,22,.55)'; g.beginPath(); g.arc(b.x, b.y, b.r, 0, TAU); g.fill();
       g.strokeStyle = b.off ? 'rgba(255,255,255,.18)' : b.k === 'fire' ? FOE : c; g.globalAlpha = b.off ? 1 : .8; g.lineWidth = 2.5 * u; g.stroke(); g.globalAlpha = 1;
+      if (b.k.length === 1 && 'cqex'.includes(b.k)) glitchFx(g, b.x - b.r, b.y - b.r * .55, b.r * 2, b.r * 1.1, me());
       tx(g, b.t, b.x, b.y, Math.min((b.k === 'fire' || b.k === 'use' ? 17 : b.t.length > 5 ? 10.5 : 12.5) * u * Math.max(.75, Math.min(1.35, b.r / ((b.k === 'fire' ? 62 : b.k === 'use' ? 58 : 37) * u))), b.r * 2.6 / Math.max(3, b.t.length)), b.off ? '#5a6272' : BONE);
     }
     if (TS.stick) {

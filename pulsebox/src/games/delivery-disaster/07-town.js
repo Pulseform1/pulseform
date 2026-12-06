@@ -77,7 +77,7 @@ function forBlocks(fn) {
 // ---------- houses ----------
 function house(cx, cz, ry, r) {
   const w = 9 + r() * 4, d = 8 + r() * 3, floors = r() < .45 ? 2 : 1, h = floors * 3.4 + .5, rh = 2.4 + r() * 1.2;
-  const base = siteBase(cx, cz, ry, w + .4, d + .4), f = frame(cx, cz, ry, base);
+  const base = siteBase(cx, cz, ry, w + .4, d + .4), f = frame(cx, cz, ry, base), hm = houseStart();
   const col = PAL.house[Math.floor(r() * PAL.house.length)], roof = PAL.roof[Math.floor(r() * PAL.roof.length)], door = PAL.door[Math.floor(r() * PAL.door.length)];
   put('plain', BX, f.m(0, -.5, 0, w + .4, 1.4, d + .4), 0xd9d2c4);
   put('home', rb(w, h, d, .45), f.m(0, h / 2, 0), col, { tw: 2.7, th: 3.4, y0: base + .3 });
@@ -87,7 +87,8 @@ function house(cx, cz, ry, r) {
   put('detail', sphereGeo(6), f.m(.45, 1.35, d / 2 + .2, .09, .09, .09), 0xffd23f);
   put('plain', BX, f.m(0, .15, d / 2 + .7, 2.6, .3, 1.4), 0xe8e1d3);
   put('plain', BX, f.m(0, h - .3, d / 2 + .6, 3, .25, 1.6, -.25), roof);
-  f.box(-w / 2, w / 2, -d / 2, d / 2, -2, h + rh * .7);
+  const hb = f.box(-w / 2, w / 2, -d / 2, d / 2, -2, h + rh * .7);
+  houseEnd(hm, { cx, cz, ry, w, d, h, rh, base, col, roof, door, box: hb });
   return { f, w, d, h, base };
 }
 function homeLot(cx, cz, ry, r, frontDist) {
@@ -534,16 +535,16 @@ function buildTown() {
 }
 function homesRow(k, r) { for (let x = k.x0 + 11; x <= k.x1 - 11; x += 21) homeLot(x, (k.z0 + k.z1) / 2, k.z1 < -50 ? Math.PI : 0, r, 3); }
 function lamp(x, z) {
-  const y = terrainH(x, z);
+  const y = terrainH(x, z), pm = propStart(x, z);
   (W.lamps = W.lamps || []).push({ x, y, z });
   put('detail', cylGeo(8), mtx(x, y + 2.6, z, 0, .12, 5.2, .12), 0x3d405b);
   put('detail', sphereGeo(8), mtx(x, y + 5.3, z, 0, .45, .45, .45), 0xfff4c2);
-  addBox(x - .18, x + .18, z - .18, z + .18, y - 1, y + 5, 'pole');
+  propEnd(pm, 'lamp', x, y, z, addBox(x - .18, x + .18, z - .18, z + .18, y - 1, y + 5, 'pole'));
 }
 function hydrant(x, z) {
-  const y = terrainH(x, z);
+  const y = terrainH(x, z), pm = propStart(x, z);
   put('detail', capsuleGeo(.25, .4, 8), mtx(x, y + .5, z), 0xf0533a); put('detail', BX, mtx(x, y + .55, z, 0, .6, .14, .14), 0xf0533a);
-  addBox(x - .25, x + .25, z - .25, z + .25, y - 1, y + .8, 'pole');
+  propEnd(pm, 'hydrant', x, y, z, addBox(x - .25, x + .25, z - .25, z + .25, y - 1, y + .8, 'pole'));
 }
 
 // trees: instanced trunks and canopies (canopies sway in the wind)
@@ -601,7 +602,7 @@ function buildChunks() {
     const mesh = new T.Mesh(c.b[k].build(), mats[k]);
     mesh.castShadow = k === 'plain' || k === 'office' || k === 'home';
     mesh.receiveShadow = k !== 'sign';
-    mesh.userData = { kind: k, cx: c.cx, cz: c.cz };
+    mesh.userData = { kind: k, cx: c.cx, cz: c.cz }; c.b[k].mesh = mesh;
     mesh.matrixAutoUpdate = false; mesh.updateMatrix();
     G.scene.add(mesh); G.chunkMeshes.push(mesh);
   }

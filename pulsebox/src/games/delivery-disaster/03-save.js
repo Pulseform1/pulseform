@@ -15,7 +15,7 @@ function freshSave() {
     st: { del: 0, earned: 0, rag: 0, ducks: 0, mys: 0, ev: 0, dist: 0, best: 0, time: 0, ta: 0 },
     lb: { ta: [], chaos: [], wins: 0, coop: 0 },
     set: { q: 'auto', mv: .8, mu: .55, sx: .9, sens: 1, inv: 0, shake: 1, fps: 0, frc: 0, dn: 1, police: 1, blood: 1 },
-    tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0
+    tut: 0, gold: 0, dl: { d: 0, p: [0, 0, 0], c: 0 }, streak: 0, kar: 0
   };
 }
 function sanitizeSave(s) {

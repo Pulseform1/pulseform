@@ -44,7 +44,7 @@
       const path = flat(new THREE.PlaneGeometry(1, .07), basic(col, { opacity: .3 })), mk = mark(); path.geometry.translate(.5, 0, 0); path.position.y = .04; g.add(path, mk); g.userData = { posts, path, mk }; K3.dLines.push(add(g)); }
     K3.tRing = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: ringT, color: '#ffffff', transparent: true, depthWrite: false, depthTest: false, toneMapped: false }))); K3.tRing.renderOrder = 7; K3.tWarn = new THREE.Color(WARN); K3.tOk = new THREE.Color('#ffffff');
     buildKitFx4();   // (79-kitfx4: holding a site)
-    buildKitFx5();   // (79-kitfx5: Prime Meridian)
+    buildKitFx5();   // (79-kitfx5: Meridian)
   }
   // place a curtain (a group whose +x runs from a to b) on a line
   function setLine(g, ax, az, bx, bz, y, h) { const len = Math.hypot(bx - ax, bz - az); g.position.set(ax, y, az); g.rotation.y = Math.atan2(-(bz - az), bx - ax); return len; }
@@ -77,7 +77,7 @@
     for (; n < K3.glares.length; n++) K3.glares[n].visible = false;
     dormantFx(K3, K2);
     kitFx4(dt);   // (79-kitfx4: holding a site)
-    kitFx5(dt);   // (79-kitfx5: Prime Meridian)
+    kitFx5(dt);   // (79-kitfx5: Meridian)
   }
   // Tessel's dormant devices, and the ring on the one under her crosshair
   const DFP = [0, 0, 0];

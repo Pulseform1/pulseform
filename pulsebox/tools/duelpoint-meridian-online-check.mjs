@@ -1,4 +1,4 @@
-// Duelpoint online: Prime Meridian with two real players through the room relay. Link, Repair Beam, a Mend Pack taken
+// Duelpoint online: Meridian with two real players through the room relay. Link, Repair Beam, a Mend Pack taken
 // by the friend, and Second Wind bringing the friend back, all agreed on both screens.   node tools/duelpoint-meridian-online-check.mjs [url]
 import { createRequire } from 'module'; import path from 'path';
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -13,14 +13,14 @@ async function open(tag) {
   await p.click('#bPlay'); await p.evaluate(() => { GAME.test.UI.noSel = true; }); await p.waitForTimeout(900); return p;
 }
 const T = (p, fn, a) => p.evaluate(fn, a), wait = ms => new Promise(r => setTimeout(r, ms));
-// (Prime Meridian online: run against a page given as the second argument, or the local build)
+// (Meridian online: run against a page given as the second argument, or the local build)
 const H = await open('host'), C = await open('friend');
 await T(H, () => { GAME.test.openParty(); MP.create(); }); await H.waitForFunction(() => MP.online(), null, { timeout: 20000 }); const code = await T(H, () => MP.code);
 await T(C, c => { GAME.test.openParty(); MP.join(c); }, code); await C.waitForFunction(() => MP.online(), null, { timeout: 20000 }); await wait(2000);
 await T(H, () => { const t = GAME.test, id = MP.players().find(p => p.id !== MP.id).id; t.PARTY.set.size = 2; t.PARTY.teams[id] = 0; MP.send({ t: 'lteam', teams: t.PARTY.teams, set: t.PARTY.set }); });
 await T(C, () => { GAME.test.PARTY.ready = true; }); await wait(1500); await T(H, () => { MP.start(); }); await wait(3500);
 const hostKey = await T(H, () => GAME.test.M.fs[0].key), friendKey = await T(C, () => GAME.test.M.fs[0].key);
-// both screens: the host plays Prime Meridian, the round is live, the bots stand still
+// both screens: the host plays Meridian, the round is live, the bots stand still
 for (const p of [H, C]) await T(p, hk => { const t = GAME.test, M = t.M; M.allIn = true; t.team().startRound(1); M.loading = false; t.UI.armory = false; M.phase = 'live'; M.t = 70; M.byKey[hk].op = 'meridian'; for (const f of M.fs) if (f.bot) f.bot.dummy = true; }, hostKey);
 await wait(800);
 // the friend stands 4 m from the host (on the friend's own screen, which runs the friend)

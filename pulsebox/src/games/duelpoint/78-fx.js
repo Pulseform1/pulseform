@@ -14,7 +14,10 @@
     if (!X.lootDummy && X.lootRing) { X.lootDummy = new THREE.Mesh(X.lootRing.g, X.lootRing.m); X.lootDummy.visible = false; X.scene.add(X.lootDummy); }   // the floor gun's ring, and the charge in your hands, ready before they first appear
     if (!X.vcharge && X.chargeCopy) { X.vcharge = X.chargeCopy(); X.vcharge.scale.setScalar(.42); X.vcharge.visible = false; X.vroot.add(X.vcharge); }
     if (!X.smokes.length) addSmoke(); if (!X.walls.length) addWall(); if (!X.nadeObjs.length) { const o = X.nadeMk(); o.visible = false; X.scene.add(o); X.nadeObjs.push(o); }
+    // every pooled effect is hidden until it is needed: show them all for the compile, so none compiles mid-round
+    const hid = []; for (const sc of [X.scene, X.vscene]) sc.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true; } });
     try { X.renderer.compile(X.scene, X.camera); X.renderer.compile(X.vscene, X.camera); } catch (e) { console.warn(e); }
+    for (const o of hid) o.visible = false;
   }
   function warmRound() {
     if (!X || !X.renderer) return; const t0 = performance.now();
@@ -138,12 +141,65 @@
      few gestures: throw (up with a glowing charge, wound back, flung down the view), place (down to the floor ahead, set
      it, back), push (palm out, a ring of light bursts off it), pulse (palm up, the charge swells and rings out), heal (to
      the chest, glowing), dash (a quick sweep across) and surge (a fist that crackles). Rivals' bodies play the same move. */
-  const AB_KIND = { vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
-    novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'throw', talone: 'place', talonx: 'push',
+  /* Talon's bows, held up in front when a dart or the ultimate is readied: two curved limbs, a grip, the string pulled back
+     with the draw and the arrow riding on it (the ultimate's bow is bigger, red-lit, and shakes with the strain when full) */
+  // three bows, one for each shot: the Recon bow (green, a sight ring, feathered darts), the Shock bow (yellow-green, coils
+  // on the riser, a glowing bulb on the dart) and the Piercer (big, dark, red-lit, bladed tips and a broadhead)
+  const BOW_SKIN = { q: { wood: '#3b2a1e', grain: '#5a4230', trim: '#7bd65a', glow: '#9bff6a', s: 1 }, c: { wood: '#1f2a24', grain: '#34443a', trim: '#d8ff5a', glow: '#eaffb0', s: 1.05 },
+    x: { wood: '#1e1514', grain: '#3a2220', trim: '#ff3a2a', glow: '#ff6a4a', s: 1.35 } };
+  function makeBow(kind) {
+    const K0 = BOW_SKIN[kind], s = K0.s, g = new THREE.Group(), std = (c, r = .6, m = .2) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+    const wood = std(K0.wood), grain = std(K0.grain, .7, .1), metal = std('#9aa3ad', .35, .8), wrap = std('#2a2622', .9, 0), trim = new THREE.MeshBasicMaterial({ color: K0.trim, toneMapped: false }), glowM = new THREE.MeshBasicMaterial({ color: K0.glow, transparent: true, opacity: .7, toneMapped: false });
+    const add = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); p.add(o); return o; };
+    for (const sg of [1, -1]) {
+      // the limb: a recurve (bending back toward you, then out again at the tip), a lighter stripe down its face
+      const c = new THREE.CubicBezierCurve3(new THREE.Vector3(0, .05 * sg * s, -.005 * s), new THREE.Vector3(0, .15 * sg * s, -.085 * s), new THREE.Vector3(0, .25 * sg * s, -.02 * s), new THREE.Vector3(0, .3 * sg * s, .035 * s));
+      add(new THREE.TubeGeometry(c, 20, .0125 * s, 8), wood);
+      const c2 = new THREE.CubicBezierCurve3(new THREE.Vector3(0, .055 * sg * s, -.016 * s), new THREE.Vector3(0, .15 * sg * s, -.097 * s), new THREE.Vector3(0, .245 * sg * s, -.033 * s), new THREE.Vector3(0, .29 * sg * s, .022 * s));
+      add(new THREE.TubeGeometry(c2, 20, .0045 * s, 5), kind === 'q' ? grain : trim);
+      // the tip
+      if (kind === 'x') { const b = add(new THREE.ConeGeometry(.013 * s, .07 * s, 4), metal, 0, .325 * sg * s, .045 * s, 0, 0, sg > 0 ? -.35 : Math.PI + .35); b.scale.set(1, 1, .35); add(new THREE.SphereGeometry(.009 * s, 8, 6), glowM, 0, .3 * sg * s, .035 * s); }
+      else if (kind === 'c') { add(new THREE.SphereGeometry(.012 * s, 10, 8), glowM, 0, .302 * sg * s, .036 * s); add(new THREE.TorusGeometry(.016 * s, .003 * s, 6, 14), trim, 0, .28 * sg * s, .02 * s, Math.PI / 2); }
+      else add(new THREE.CylinderGeometry(.007 * s, .01 * s, .03 * s, 8), metal, 0, .3 * sg * s, .035 * s, 0, 0, sg > 0 ? -.4 : .4);
+      // limb bolts where it meets the riser
+      add(new THREE.CylinderGeometry(.006 * s, .006 * s, .03 * s, 8), metal, 0, .06 * sg * s, -.008 * s, 0, 0, Math.PI / 2);
+    }
+    // the riser: grip wrapped in cord, an arrow shelf, and each bow's own fitting
+    add(new THREE.BoxGeometry(.03 * s, .13 * s, .036 * s), wood, 0, 0, -.004 * s); add(new THREE.CylinderGeometry(.019 * s, .019 * s, .06 * s, 10), wrap, 0, -.012 * s, 0);
+    for (let i = 0; i < 4; i++) add(new THREE.TorusGeometry(.0195 * s, .0022 * s, 5, 12), trim, 0, -.036 * s + i * .016 * s, 0, Math.PI / 2);
+    add(new THREE.BoxGeometry(.012 * s, .008 * s, .03 * s), metal, -.018 * s, .025 * s, -.01 * s);
+    if (kind === 'q') { const r = add(new THREE.TorusGeometry(.017 * s, .0028 * s, 6, 18), trim, -.02 * s, .055 * s, -.03 * s, 0, Math.PI / 2); add(new THREE.SphereGeometry(.004 * s, 6, 4), glowM, -.02 * s, .055 * s, -.03 * s); add(new THREE.BoxGeometry(.004 * s, .03 * s, .004 * s), metal, -.02 * s, .04 * s, -.03 * s); }
+    if (kind === 'c') for (const y of [.04, -.06]) { add(new THREE.CylinderGeometry(.011 * s, .011 * s, .03 * s, 10), metal, .02 * s, y * s, -.004 * s); add(new THREE.TorusGeometry(.012 * s, .0025 * s, 5, 12), glowM, .02 * s, y * s, -.004 * s, Math.PI / 2); }
+    if (kind === 'x') for (const sg of [1, -1]) { const fin = add(new THREE.ConeGeometry(.02 * s, .09 * s, 3), metal, 0, .1 * sg * s, -.05 * s, sg > 0 ? -2.2 : -.9, 0, 0); fin.scale.set(.3, 1, 1); add(new THREE.BoxGeometry(.006 * s, .1 * s, .006 * s), trim, .016 * s, 0, -.022 * s); }
+    const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const string = new THREE.Line(sg2, new THREE.LineBasicMaterial({ color: kind === 'x' ? '#ffb0a0' : '#f2eadf' })); string.frustumCulled = false; g.add(string);
+    // the arrow: shaft, fletching, and its head
+    const arrow = new THREE.Group(), L = .44 * s; add(new THREE.CylinderGeometry(.0042 * s, .0042 * s, L, 6), kind === 'x' ? wood : grain, 0, 0, 0, Math.PI / 2, 0, 0, arrow);
+    for (let i = 0; i < 3; i++) { const fl = add(new THREE.BoxGeometry(.0015, .016 * s, .05 * s), kind === 'q' ? std('#e8e2d2', .8, 0) : trim, 0, 0, .18 * s, 0, 0, i * TAU / 3, arrow); fl.position.set(Math.sin(i * TAU / 3) * .008 * s, Math.cos(i * TAU / 3) * .008 * s, .18 * s); }
+    let head;
+    if (kind === 'x') { head = add(new THREE.ConeGeometry(.02 * s, .07 * s, 4), metal, 0, 0, -L / 2 - .03 * s, -Math.PI / 2, 0, 0, arrow); head.scale.set(1, 1, .3); }
+    else if (kind === 'c') head = add(new THREE.SphereGeometry(.014 * s, 12, 10), trim, 0, 0, -L / 2 - .01 * s, 0, 0, 0, arrow);
+    else { head = add(new THREE.ConeGeometry(.01 * s, .045 * s, 8), metal, 0, 0, -L / 2 - .02 * s, -Math.PI / 2, 0, 0, arrow); add(new THREE.TorusGeometry(.011 * s, .0025 * s, 5, 12), trim, 0, 0, -L / 2 + .01 * s, 0, 0, 0, arrow); }
+    const glowH = add(new THREE.SphereGeometry(.022 * s, 8, 6), new THREE.MeshBasicMaterial({ color: K0.glow, transparent: true, opacity: .6, toneMapped: false }), 0, 0, -L / 2 - .025 * s, 0, 0, 0, arrow);
+    g.add(arrow); g.userData = { string, arrow, head, glowH, s, trim, L }; g.visible = false; return g;
+  }
+  function bowFrame(P, dt) {
+    const k = P.rdy, on = P.alive && P.op === 'talon' && (k === 'q' || k === 'c' || k === 'x') && !P.veil;
+    if (!X.bows) { X.bows = { q: makeBow('q'), c: makeBow('c'), x: makeBow('x') }; X.vroot.add(X.bows.q, X.bows.c, X.bows.x); }
+    X.bowK = lp(X.bowK || 0, on ? 1 : 0, Math.min(1, dt * 10)); if (on) X.bowLast = k; const kind = on ? k : X.bowLast || 'q', big = kind === 'x';
+    for (const b in X.bows) X.bows[b].visible = false; const B = X.bows[kind]; B.visible = X.bowK > .02; if (X.bowK >= .5) X.view.visible = false;
+    if (!B.visible) return; const u = B.userData, s = u.s, e = sm(X.bowK), q = P.draw ? Math.min(1, P.draw.t / DRAW_T[P.draw.k]) : 0, full = big && q >= 1, sh = full ? .004 : q * .0012;
+    // held bigger and in close: the riser just left of centre, low, the top limb leaning out
+    B.scale.setScalar(big ? .62 : .56); B.position.set(-.085 + (Math.random() - .5) * sh, lp(-.42, -.085, e) + (Math.random() - .5) * sh, -.3 - (big ? .02 : 0)); B.rotation.set(0, .1, lp(.6, .24, e) + Math.sin(X.t * 1.4) * .01);
+    const pull = .035 * s + q * .2 * s, a = u.string.geometry.attributes.position; a.setXYZ(0, 0, .3 * s, .035 * s); a.setXYZ(1, 0, 0, pull); a.setXYZ(2, 0, -.3 * s, .035 * s); a.needsUpdate = true;
+    u.arrow.position.set(0, 0, pull - u.L / 2 + .01); u.arrow.visible = !(P.castT > 0 && P.castK === 'bow'); u.glowH.material.opacity = .25 + .7 * q * (full ? .7 + .3 * Math.sin(X.t * 30) : 1); u.glowH.scale.setScalar(.6 + q * .8 + (full ? .25 * Math.sin(X.t * 30) : 0));
+  }
+  const AB_KIND = { bastionc: 'throw', vexq: 'dash', vexe: 'throw', vexx: 'pulse', irisq: 'pulse', irise: 'throw', irisx: 'pulse', bastionq: 'push', bastione: 'heal', bastionx: 'heal',
+    novaq: 'surge', novae: 'push', novax: 'surge', wraithq: 'pulse', wraithe: 'push', wraithx: 'pulse', talonq: 'push', talone: 'place', talonx: 'push', talonc: 'push',
     emberq: 'throw', embere: 'push', emberx: 'throw', axiomq: 'place', axiome: 'place', axiomx: 'place',
     meridianc: 'throw', meridianq: 'pulse', meridiane: 'heal', meridianx: 'heal' };
   const AB_D = { throw: .62, place: .7, push: .55, pulse: .72, heal: .8, dash: .36, surge: .6 };
-  on('ability', (f, k) => { f.castK = AB_KIND[f.op + k] || 'push'; f.castD = AB_D[f.castK]; f.castT = f.castD; f.castBig = k === 'x'; });
+  on('ability', (f, k) => { if (f.op === 'talon' && k !== 'e') return;   // (Talon's bows shoot: no off-hand gesture)
+    f.castK = AB_KIND[f.op + k] || 'push'; f.castD = AB_D[f.castK]; f.castT = f.castD; f.castBig = k === 'x'; });
   // the hand itself: a sleeve, a glove, fingers and thumb, a charge of light in the palm and a ring for bursts (one per operative, kept)
   function abHand(op) {
     X.abHands = X.abHands || {}; if (X.abHands[op]) return X.abHands[op];
@@ -175,6 +231,7 @@
   function abKey(kind, q) { const K2 = AB_KF[kind], o = [0, 0, 0, 0, 0, 0]; let i = 0; while (i < K2.length - 2 && q > K2[i + 1][0]) i++;
     const a = K2[i], b = K2[i + 1], t = sm(cl((q - a[0]) / Math.max(1e-6, b[0] - a[0]), 0, 1)); for (let j = 0; j < 6; j++) o[j] = lp(a[j + 1], b[j + 1], t); return o; }
   function abHandFrame(P, dt) {
+    if (P.op === 'talon' && (P.rdy === 'q' || P.rdy === 'c' || P.rdy === 'x')) { for (const k in X.abHands) { const h = X.abHands[k]; h.H.visible = h.orb.visible = h.ring.visible = h.arm.visible = false; } if (X.abL) X.abL.intensity = 0; return; }   // (a bow is up instead)
     const live = P.alive && P.castT > 0 && P.castK && !(P.scoped && gun(P).scope), hold = !live && P.alive && (X.rdyK || 0) > .02, R = abHand(P.op);
     for (const k in X.abHands) { const h = X.abHands[k]; if (h !== R || (!live && !hold)) { h.H.visible = h.orb.visible = h.ring.visible = h.arm.visible = false; } }
     if (X.abL) X.abL.intensity = 0;
@@ -357,6 +414,7 @@
     // a readied ability: the gun drops away and turns aside, out of the off hand's way
     X.rdyK = lp(X.rdyK || 0, P.alive && P.rdy && !(P.castT > 0) ? 1 : 0, Math.min(1, dt * 12)); if (X.rdyK > .001) { const k = sm(X.rdyK); X.view.position.y -= .075 * k; X.view.position.x += .04 * k; X.view.rotation.x -= .42 * k; X.view.rotation.z += .26 * k; }
     abHandFrame(P, dt); if (P.castT > 0) P.castT -= dt;
+    bowFrame(P, dt);
 
     // the rival
     for (const [f, A] of X.agents) if (!f.decoy && !M.fs.includes(f)) {   // (a Mirage copy is kept: 79-kitfx2 uses it again)
@@ -368,18 +426,24 @@
         const x = ipos(f, 'x'), y = ipos(f, 'y'), z = ipos(f, 'z'), s = Math.sin(f.yaw), co = Math.cos(f.yaw), pts = [[x, y + 1.6, z], [x, y + 1.1, z], [x + co * .38, y + 1, z - s * .38], [x - co * .38, y + 1, z + s * .38], [x, y + .25, z], [x - s * .75, y + 1.25, z - co * .75]];
         let seen = false; for (const q of pts) { const d = Math.hypot(q[0] - c.x, q[1] - c.y, q[2] - c.z); if (d < 2.5 || los(c.x, c.y, c.z, q[0], q[1], q[2], false) >= d - .35) { seen = true; break; } }
         A.visible = seen; } }
+    // in Gloom you see only 5 m: a rival further off is not drawn at all, so its red outline cannot shine through the dark
+    { const Vw = viewer ? viewer() : P; if (Vw && Vw.murk > 0) for (const f of M.fs) { if (f.team === Vw.team) continue; const A = X.agents.get(f); if (A && A.visible && Math.hypot(ipos(f, 'x') - ipos(Vw, 'x'), ipos(f, 'z') - ipos(Vw, 'z')) > 5.5) A.visible = false; } }
     // smokes, Rampart walls, the charge, a flare in flight
     while (X.smokes.length < M.smokes.length) addSmoke();
-    X.smokes.forEach((g, i) => { const s = M.smokes[i]; g.visible = !!s; if (s) { const mt = s.heat ? X.smokeHM : s.glare ? X.smokeLM || X.smokeM : s.grey ? X.smokeGM : X.smokeM; if (g.children[0].material !== mt) for (const c of g.children) c.material = mt; g.position.set(s.x, s.y + 1.4, s.z); g.scale.set(s.r, s.r * .85, s.r); g.rotation.y += dt * .12; } });
+    // (Firewall's clouds stop the eye but are drawn as its flames: 79-kitfx2)
+    X.smokes.forEach((g, i) => { const s = M.smokes[i]; g.visible = !!s && !s.fire; if (s && !s.fire) { const mt = s.heat ? X.smokeHM : s.glare ? X.smokeLM || X.smokeM : s.grey ? X.smokeGM : X.smokeM; if (g.children[0].material !== mt) for (const c of g.children) c.material = mt; g.position.set(s.x, s.y + 1.4, s.z); g.scale.set(s.r, s.r * .85, s.r); g.rotation.y += dt * .12; } });
     const NS = M.nades || []; while (X.nadeObjs.length < NS.length) { const o = X.nadeMk(); X.scene.add(o); X.nadeObjs.push(o); }
     X.nadeObjs.forEach((o, i) => { const n = NS[i]; o.visible = !!n; if (n) { o.position.set(n.x, n.y, n.z); o.rotation.set(n.spin, n.spin * .6, 0); } });
     while (X.walls.length < M.walls.length) addWall();
-    X.walls.forEach((m, i) => { const w = M.walls[i]; m.visible = !!w && !w.front; if (w) { m.scale.set(w.x1 - w.x0, 3 * w.grow + .01, w.z1 - w.z0); m.position.set((w.x0 + w.x1) / 2, 1.5 * w.grow, (w.z0 + w.z1) / 2); } });
+    X.walls.forEach((m, i) => { const w = M.walls[i]; m.visible = !!w && !w.front && !w.gem; if (w && !w.gem) { const e = Math.min(1 - Math.pow(1 - w.grow, 3), w.t > 0 ? Math.min(1, w.t / .35) : 0);   // (it rises fast and settles, and sinks away at the end)
+      m.scale.set(w.x1 - w.x0, 3 * e + .01, w.z1 - w.z0); m.position.set((w.x0 + w.x1) / 2, 1.5 * e, (w.z0 + w.z1) / 2); } });
     X.charge.visible = !!M.planted && !(M.phase === 'end' && M.last && M.last.why === 'boom');
     if (M.planted) { const C = M.planted, lit = !M.defused && C.beep > Math.max(.06, cl(C.t / 12, .12, 1) - .08); X.charge.position.set(C.x, C.y, C.z); X.chargePL.position.set(C.x, C.y + .7, C.z); X.chargeLamp.material.color.set(M.defused ? YOU : lit ? WARN : '#401018'); X.chargePL.intensity = lit && X.charge.visible ? 2.4 : 0; }
     else X.chargePL.intensity = 0;
     kitFx(dt); kitFx2(dt); stepKillFx(dt); stepFinisher(dt); animKit(X.viewGun, dt); lootFx(dt);
-    const fl = M.flares[0]; X.flareBall.visible = !!fl; if (fl) X.flareBall.position.set(fl.x, fl.y, fl.z);
+    const fl = M.flares[0]; X.flareBall.visible = !!fl; if (fl) { X.flareBall.position.set(fl.x, fl.y, fl.z);   // (a thrown Flare: sparks behind it in flight; once it has hit something, it pulses faster and swells as it nears going off)
+      const lit = fl.fuse >= 0 ? 1 - fl.fuse / 1.25 : 0; X.flareBall.scale.setScalar(1 + lit * .8 + (lit ? Math.sin(X.t * (12 + lit * 30)) * .25 : 0));
+      if (fl.vx != null && !fl.rest && Math.random() < .7) spark([fl.x, fl.y, fl.z], [rnd(-.4, .4), rnd(-.2, .5), rnd(-.4, .4)], '#fff6d6', .25); }
     // tracers, sparks, lights fading
     for (const t of X.tracers) { const u = t.userData; if (!u.live) continue; u.age += dt;
       const head = Math.min(u.L, u.s0 + 620 * u.age), tail = Math.max(u.s0, head - u.len);
@@ -391,7 +455,7 @@
 
     if (X.camHook) X.camHook(cam);   // the map checks: a camera of their own (an overhead view)
     X.renderer.render(X.scene, cam);
-    if (X.view.visible) {   // your gun, over the world, with its own depth
+    if (X.view.visible || (X.bows && (X.bows.q.visible || X.bows.c.visible || X.bows.x.visible))) {   // your gun (or a bow), over the world, with its own depth
       X.vroot.position.copy(cam.position); X.vroot.quaternion.copy(cam.quaternion); updateCasings(dt); updateDrops(dt); insLight();
       aimArms(X.viewGun); const ac = X.renderer.autoClear; X.renderer.autoClear = false; X.renderer.clearDepth(); X.renderer.render(X.vscene, cam); X.renderer.autoClear = ac;
     }
