@@ -276,7 +276,7 @@ export async function makeShots(renderer, tl) {
       const t = lt - v, st = wordAt(s, "s11", /^there/i, 0.45), pS = seatSam(DS, CS), pR = seatSam(DR, CR);
       if (lt < st) {   // Rico, frozen, the screen light on his face
         const k = ease(clamp(t / (st - v))), h = sHead(rico, pR);
-        camR(h.clone().add(V(lerp(-0.1, -0.05, k), lerp(-0.02, 0.0, k), lerp(-1.15, -0.95, k))), h.clone().add(V(0, -0.08, 0)), 44);
+        camR(h.clone().add(V(lerp(-0.1, -0.05, k), lerp(-0.02, 0.0, k), lerp(-0.98, -0.86, k))), h.clone().add(V(0, -0.08, 0)), lerp(50, 47, k));
         P(rico, { pos: pR, sit: SIT, expr: "bored", look: [0, -0.05], armA: [0.95, 1.45], armB: [0.95, 1.45], tint: "#c8d2ea" });
         P(sam, { pos: pS.clone().add(V(0.1, 0, 0.3)), expr: "laugh", look: [0.5, 0.2], armA: [2.9 + Math.sin(lt * 10) * 0.15, 0.5], armB: [2.9 + Math.cos(lt * 10) * 0.15, 0.5], bounce: Math.abs(Math.sin(lt * 8)) * 0.12 });
         return { post: dofTo(h, 0.0012, 0.011), capY: H * 0.76 };
