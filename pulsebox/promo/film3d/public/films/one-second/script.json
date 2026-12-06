@@ -1,0 +1,176 @@
+{
+ "title": "ONE SECOND LEFT",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.8,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "He had thirty seconds to make the most impossible delivery of his life.",
+   "shot": "hook",
+   "cap": "He had *30 seconds* to make the most *impossible delivery* of his life.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.201
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Sam versus Rico. Delivery Disaster, on Pulsebox. One package left. Whoever delivers it, wins.",
+   "shot": "setup",
+   "cap": "*Sam* versus *Rico.* *Delivery Disaster,* on Pulsebox. *One package left.* Whoever delivers it, *wins.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 6.222
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Then everything went wrong. The ramp.",
+   "shot": "ramp",
+   "cap": "Then *everything* went wrong. *The ramp.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.395
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "The pigeons.",
+   "shot": "pigeons",
+   "cap": "*The pigeons.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.862
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The GPS. Turn left, into the ocean?",
+   "shot": "gps",
+   "cap": "*The GPS.* Turn left... *into the ocean?*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.815
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Meanwhile, Rico was almost at the finish.",
+   "shot": "rico",
+   "cap": "Meanwhile, *Rico* was almost at the *finish.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.229
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Ten seconds. Then Sam's wheels fell off.",
+   "shot": "wheels",
+   "cap": "*Ten seconds.* Then Sam's wheels *fell off.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.702
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "So he grabbed the package and ran. Five seconds.",
+   "shot": "run",
+   "cap": "So he grabbed the package and *ran.* *Five seconds.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.775
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Three. It slipped.",
+   "shot": "slip",
+   "cap": "*Three.* It *slipped.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.681
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Off the mailbox.",
+   "shot": "bounce",
+   "cap": "Off the *mailbox...*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.252
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "And in. With one second left.",
+   "shot": "land",
+   "cap": "And *in.* With *one second* left.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.76
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Rico just stared at his screen. There is absolutely no way, he said, that just happened.",
+   "shot": "react",
+   "cap": "Rico just *stared* at his screen. *\"There is absolutely no way,\"* he said, *\"that just happened.\"*",
+   "gap": 1.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 5.256
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Challenge your friends.",
+   "shot": "cta",
+   "cap": "Challenge your *friends.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.143
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Only on Pulsebox. Free at box dot pulseform dot org.",
+   "shot": "cta",
+   "cap": "Only on *Pulsebox.* Free at *box.pulseform.org.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

@@ -1,0 +1,152 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 4.74,
+  "sim": 0.898,
+  "pesq": 3.96,
+  "heard": "i opened a horror game at three a m"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.3,
+  "sim": 0.891,
+  "pesq": 3.42,
+  "heard": "then it started showing my bedroom"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 2.86,
+  "sim": 0.902,
+  "pesq": 3.61,
+  "heard": "same desk same posters same bed"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.961,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 4.85,
+  "sim": 0.893,
+  "pesq": 4.12,
+  "heard": "i moved my chair the chair and the game moved too"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 4.15,
+  "sim": 0.886,
+  "pesq": 4.01,
+  "heard": "my light flickered so did the light in the game"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.6,
+  "sim": 0.901,
+  "pesq": 3.78,
+  "heard": "then i saw something tall standing in the hallway"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.97,
+  "rate": 3.64,
+  "sim": 0.895,
+  "pesq": 3.75,
+  "heard": "i turned around nothing was there"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 4.03,
+  "sim": 0.865,
+  "pesq": 3.22,
+  "heard": "i looked back it was gone"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.26,
+  "sim": 0.865,
+  "pesq": 4.09,
+  "heard": "then the game typed two words"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 4.03,
+  "sim": 0.841,
+  "pesq": 4.02,
+  "heard": "the lights came back on"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 3.47,
+  "sim": 0.865,
+  "pesq": 3.65,
+  "heard": "it was leo with a flashlight laughing"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.54,
+  "sim": 0.905,
+  "pesq": 4.06,
+  "heard": "bro he said its literally just a game"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.07,
+  "sim": 0.906,
+  "pesq": 3.77,
+  "heard": "im never playing horror games alone again"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 4.81,
+  "sim": 0.838,
+  "pesq": 3.94,
+  "heard": "think you can handle it"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.9,
+  "sim": 0.936,
+  "pesq": 3.37,
+  "heard": "play on pulse box free at box dot pulse form dot org"
+ }
+}

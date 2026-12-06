@@ -1,0 +1,132 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.32,
+  "sim": 0.919,
+  "pesq": 3.97,
+  "heard": "he had thirty seconds to make the most impossible delivery of his life"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 2.5,
+  "sim": 0.916,
+  "pesq": 4.2,
+  "heard": "sam versus rico delivery disaster on pulse box one package left whoever delivers it wins"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.99,
+  "sim": 0.884,
+  "pesq": 3.84,
+  "heard": "then everything went wrong the ramp"
+ },
+ "s3": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.94,
+  "sim": 0.754,
+  "pesq": 3.15,
+  "heard": "the pigeons"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.06,
+  "sim": 0.878,
+  "pesq": 3.87,
+  "heard": "theg p s turn left into the ocean"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.65,
+  "sim": 0.845,
+  "pesq": 3.96,
+  "heard": "meanwhile rico was almost at the finish"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.11,
+  "sim": 0.913,
+  "pesq": 3.64,
+  "heard": "ten seconds then sams wheels fell off"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 4.23,
+  "sim": 0.91,
+  "pesq": 4.02,
+  "heard": "so he grabbed the package and ran five seconds"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 2.7,
+  "sim": 0.826,
+  "pesq": 3.11,
+  "heard": "three it slipped"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.49,
+  "sim": 0.813,
+  "pesq": 3.47,
+  "heard": "off the mail box"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.44,
+  "sim": 0.916,
+  "pesq": 3.69,
+  "heard": "and in with one second left"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 3.35,
+  "sim": 0.894,
+  "pesq": 3.97,
+  "heard": "riko just stared at his screen there is absolutely no way he said that just happened"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.49,
+  "sim": 0.811,
+  "pesq": 4.03,
+  "heard": "challenge your friends"
+ }
+}

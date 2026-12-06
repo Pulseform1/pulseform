@@ -1,0 +1,192 @@
+{
+ "title": "DON'T OPEN THE GAME",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.55,
+   "rate": 3.0
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [
+  "whisper-a",
+  "whisper-b",
+  "whisper-c"
+ ],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "I opened a horror game at three a.m.",
+   "shot": "hook",
+   "cap": "I opened a *horror game* at *3 AM.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.168
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Then it started showing my bedroom.",
+   "shot": "mirror",
+   "cap": "Then it started showing *my bedroom.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.12
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Same desk. Same posters. Same bed.",
+   "shot": "same",
+   "cap": "Same *desk.* Same *posters.* Same *bed.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.639
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "I moved my chair. The chair in the game moved too.",
+   "shot": "chair",
+   "cap": "I moved my chair. The chair in the game *moved too.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.787
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "My light flickered. So did the light in the game.",
+   "shot": "flicker",
+   "cap": "My light *flickered.* So did the light *in the game.*",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.774
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Then I saw something tall, standing in the hallway.",
+   "shot": "hall",
+   "cap": "Then I saw *something tall,* standing in the *hallway.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.741
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "I turned around. Nothing was there.",
+   "shot": "turn",
+   "cap": "I turned around. *Nothing* was there.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.974
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "I looked back. It was gone.",
+   "shot": "gone",
+   "cap": "I looked back. It was *gone.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.945
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then the game typed two words.",
+   "shot": "behind",
+   "cap": "Then the game typed *two words.*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.124
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "The lights came back on.",
+   "shot": "lights",
+   "cap": "The lights came *back on.*",
+   "gap": 6.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.413
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "It was Leo. With a flashlight. Laughing.",
+   "shot": "leo",
+   "cap": "It was *Leo.* With a *flashlight.* *Laughing.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.519
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Bro, he said, it's literally just a game.",
+   "shot": "bro",
+   "cap": "*\"Bro,\"* he said, *\"it's literally just a game.\"*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.521
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "I'm never playing horror games alone again.",
+   "shot": "never",
+   "cap": "I'm *never* playing horror games *alone* again.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.765
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Think you can handle it?",
+   "shot": "cta",
+   "cap": "Think you can *handle it?*",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.262
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Play on Pulsebox. Free at box dot pulseform dot org.",
+   "shot": "cta",
+   "cap": "Play on *Pulsebox.* Free at *box.pulseform.org.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.844
+  }
+ ]
+}

@@ -51,22 +51,26 @@ export function makeKit(tl, sets) {
     g.beginPath(); g.moveTo(0, -30); g.quadraticCurveTo(22, 4, 0, 14); g.quadraticCurveTo(-22, 4, 0, -30); g.fillStyle = "#8ad0ff"; g.fill(); g.lineWidth = 6; g.strokeStyle = "#1d1b1f"; g.stroke(); g.restore(); });
 
   // ------------------------------------------------------------------ the frame
-  let ctaCache = null;
+  let ctaCache = null, ctaOpt = null;   // a film can set its own end-card words and timing: makeRoute(SH, { cta: { at(a, b, wt) => {...}, fx(lt) => {...} } })
   function ctaTimes() {
     if (ctaCache) return ctaCache;
     const a = line("n90"), b = line("n91"), wt = (l, re) => (l.words.find((w) => re.test(w.w)) || l.words[0]).t;
     const g = wt(a, /^free/i);
-    return (ctaCache = { freeText: "TONS OF FREE GAMES", chips: [["ARCADE", "#3dff7a"], ["PUZZLES", "#4fa8ff"], ["RACING", "#ff3df0"], ["STORY", "#ffcf4a"]], t17: a.t, tFree: g, genres: [0, 1, 2, 3].map((i) => g + 0.25 + i * 0.22), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 });
+    ctaCache = { freeText: "TONS OF FREE GAMES", chips: [["ARCADE", "#3dff7a"], ["PUZZLES", "#4fa8ff"], ["RACING", "#ff3df0"], ["STORY", "#ffcf4a"]], t17: a.t, tFree: g, genres: [0, 1, 2, 3].map((i) => g + 0.25 + i * 0.22), t18: b.t + 0.2, tPc: wt(b, /^play/i), t19: tl.duration + 10 };
+    if (ctaOpt && ctaOpt.at) Object.assign(ctaCache, ctaOpt.at(a, b, wt));
+    return ctaCache;
   }
   const resets = [];
-  function makeRoute(SH, { CAPY = {}, defaultShot = "hook", update } = {}) {
+  function makeRoute(SH, { CAPY = {}, defaultShot = "hook", update, cta: ctaO } = {}) {
+    ctaOpt = ctaO || null; ctaCache = null;
     const route = (sh, lt, t) => {
       if (sh.id === "cta") {
         const Lr = sh.L("n91"), popK = clamp((lt - Lr) / 0.35) * clamp((Lr + 0.7 - lt) / 0.35);
         cta.update(lt, { spin: lt * 0.32, pop: popK, show78: 0 });
         const k = ease(clamp(lt / sh.dur)), a = lerp(0.55, -0.45, k), r = lerp(8.2, 6.6, k);
         aim(cta.camera, V(Math.sin(a) * r, lerp(2.2, 2.7, k), Math.cos(a) * r), V(0, lerp(2.0, 2.4, k), 0), 42);
-        return { set: cta, fx: { flash: clamp(1 - lt / 0.3) * 0.2, vignette: 0.5 }, state: { cta: ctaTimes() } };
+        const extra = ctaOpt && ctaOpt.fx ? ctaOpt.fx(lt, sh) || {} : {};
+        return { set: cta, fx: { flash: clamp(1 - lt / 0.3) * 0.2, vignette: 0.5, ...extra }, state: { cta: ctaTimes() } };
       }
       tt = t; queue = []; draws = []; tint = null; cur = first; resets.forEach((f) => f());
       const o = (SH[sh.id] || SH[defaultShot])(lt, sh, t) || {};
