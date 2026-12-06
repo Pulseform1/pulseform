@@ -27,7 +27,8 @@
    "cap": "Nobody tells you when you're playing with your *best friend* for the *last time.*",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.389
   },
   {
    "id": "s1",
@@ -37,7 +38,8 @@
    "cap": "Me and *Eli* did *everything* together.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.101
   },
   {
    "id": "s2",
@@ -47,7 +49,8 @@
    "cap": "Snacks, bad jokes, and *Turbo Laps,* every single *afternoon.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.46
   },
   {
    "id": "s3",

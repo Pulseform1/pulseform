@@ -1,0 +1,32 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 4.43,
+  "sim": 0.916,
+  "pesq": 3.93,
+  "heard": "nobody tells you when youre playing with your best friend for the last time"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.33,
+  "sim": 0.894,
+  "pesq": 4.09,
+  "heard": "me and eli did everything together"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.84,
+  "sim": 0.919,
+  "pesq": 3.93,
+  "heard": "snacks bad jokes and turbolaps every single afternoon"
+ }
+}
