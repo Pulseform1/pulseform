@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { createKeep, createHall, HILL, GATE, EXPL, FIELD } from "../../sets/timberkeep.js";
 import { makeKit, W, H, TAU } from "../../sets/folkkit.js";
+import { celShade, paintedSky } from "../../sets/celshade.js";
 import { V, clamp, lerp, ease, aim, hand, shake } from "../../sets/kit.js";
 
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -30,6 +31,15 @@ const COURT = (i) => ({ ...BIG, h: 1.3 + (i % 3) * 0.04, headR: 0.28, bw: 0.52 +
 export async function makeShots(renderer, tl) {
   const K = await createKeep(renderer), Hl = await createHall(renderer);
   Hl.sunDir = V(-14, 16, 6).normalize();
+  // cel-shaded world: toon bands, ink outlines, soft low-detail colour, a painted sky
+  celShade(K); celShade(Hl, { bias: 6.0 });
+  // the wood textures are weathered grey and got their warmth from the sky light, which toon shading doesn't use: warm them
+  for (const [k, c] of [["beam", 0xf0b070], ["board", 0xe8a868], ["fresh", 0xffd8a0], ["dark", 0xb07850], ["slate", 0xe07858]]) { const t = K.M[k].userData.toon; if (t) t.color.set(c); }
+  const amb = new THREE.AmbientLight(0xffffff, 1.0); K.scene.add(amb); Hl.scene.add(new THREE.AmbientLight(0xffe8d0, 1.1));
+  const skyCache = {}, setMood0 = K.setMood;
+  K.setMood = (m, o = {}) => { setMood0(m, o); const d = K.sunDir.clone().applyEuler(new THREE.Euler(0, -(o.rot ?? 0), 0)), az = Math.atan2(d.z, d.x), el = Math.asin(d.y);
+    const key = m + az.toFixed(2); K.scene.background = skyCache[key] ||= paintedSky(m, { az, el }); K.scene.backgroundIntensity = 1;
+    amb.color.set(m === "night" ? 0x6a7ab0 : 0xfff4e8); amb.intensity = m === "night" ? 0.45 : 0.62; K.sun.intensity *= 0.42; K.hemi.intensity *= 0.6; };
   const kit = makeKit(tl, { K, Hl }), { P, use, wordAt, dofTo, head, mk } = kit;
   const at = K.at;
   const bram = mk(BRAM, { res: 1.6 }), king = mk(KING, { res: 1.6 }), bramHi = mk(BRAM, { res: 3 }), kingHi = mk(KING, { res: 3 });

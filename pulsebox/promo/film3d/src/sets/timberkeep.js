@@ -333,7 +333,7 @@ export async function createKeep(renderer) {
   { const r = rng(8); for (let i = 0; i < 46; i++) { const a = r() * TAU, d = 22 + r() * 70, x = Math.cos(a) * d, z = Math.sin(a) * d; if (Math.abs(x) < 4 && z > 14) continue; const s = shrubs[i % 3].clone(); s.scale.setScalar(0.8 + r() * 0.9); s.position.copy(at(x, z, -0.1)); s.rotation.y = r() * TAU; world.add(s); } }
   // grass tufts everywhere except the yard and the roads
   const dat = colT.userData; const dirtAt = (x, z) => { const i = Math.floor((x / dat.S + 0.5) * dat.N), j = Math.floor((z / dat.S + 0.5) * dat.N); if (i < 0 || j < 0 || i >= dat.N || j >= dat.N) return 1; return dat.data[(j * dat.N + i) * 4] / 255; };
-  const grass = grassField(42000, (r) => { const x = (r() - 0.5) * 240, z = (r() - 0.5) * 240; if (dirtAt(x, z) > 0.2) return null; if (Math.abs(x) < 16 && Math.abs(z) < 16) return null; if (Math.hypot(x - HILL.x, z - HILL.z) < 5.4) return null; return at(x, z, -0.05); }, { size: 0.7, seed: 7 });
+  const grass = grassField(20000, (r) => { const x = (r() - 0.5) * 240, z = (r() - 0.5) * 240; if (dirtAt(x, z) > 0.2) return null; if (Math.abs(x) < 16 && Math.abs(z) < 16) return null; if (Math.hypot(x - HILL.x, z - HILL.z) < 5.4) return null; return at(x, z, -0.05); }, { size: 0.7, seed: 7 });
   grass.userData.setGreen(1); world.add(grass);
   // the explainer: two big polished frames on the meadow, a square one and a triangle one, brass bolts at the corners
   const hero = new THREE.Group(); hero.position.copy(at(EXPL.x, EXPL.z)); world.add(hero);
