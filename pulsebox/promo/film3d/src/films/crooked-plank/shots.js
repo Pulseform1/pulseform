@@ -237,7 +237,7 @@ export async function makeShots(renderer, tl) {
       const sn = eo(clamp((lt - br) / 0.35)); T.snap(sn); if (sn > 0) T.glow.emissiveIntensity *= 1 - sn;
       const triC = E.clone().add(V(2.1, 0, 0));
       const strain = lt < br, fall = clamp((lt - br) / 0.4);
-      P(bramHi, { pos: triC.clone().add(V(-1.95 - fall * 0.6, 0, 0.35)), dir: 1, expr: strain ? (lt < un ? "grimace" : "grimace") : "shock", sweat: strain ? 1 : 0.5, armA: strain ? [1.75, -0.05] : [2.6, 0.2], armB: strain ? [1.85, -0.05] : [2.7, 0.2],
+      P(bramHi, { pos: triC.clone().add(V(-1.95 - fall * 0.25, 0, 0.35)), dir: 1, expr: strain ? (lt < un ? "grimace" : "grimace") : "shock", sweat: strain ? 1 : 0.5, armA: strain ? [1.75, -0.05] : [2.6, 0.2], armB: strain ? [1.85, -0.05] : [2.7, 0.2],
         tilt: strain ? -0.32 + Math.sin(lt * 40) * 0.02 : 0, walk: strain ? lt * 4 : 0, amt: strain ? 0.35 : 0, sit: fall >= 1 ? 0.12 : 0 });
       if (strain && lt > 0.3) kit.lines(triC.clone().add(V(-2.1, 1.6, 0.3)), lt, 0.6);
       if (lt > br && lt < br + 0.5) { kit.burst(T.mid.clone().add(triC).add(V(0, 0, 0.2)), (lt - br) / 0.5, 60, "#ff6a3a"); shake(cam, 0.03, lt); }
@@ -279,7 +279,7 @@ export async function makeShots(renderer, tl) {
   // dissolves between scenes, as the references do (no hard cuts)
   const XF = { throne: 0.35, thrown: 0.3, hillfort: 0.45, laugh: 0.35, catapults: 0.6, hold: 0.3, why1: 0.5, moved: 0.5, loop: 0.5 };
   for (const k of Object.keys(SH)) { const f = SH[k]; SH[k] = (lt, sh, t) => { flick(t); return f(lt, sh, t); }; }
-  const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "UNBRACED FRAMES FOLD", chips: [["SIEGEWORKS", "#ffb23f"]], tFree: a.t + 0.05, genres: [wt(a, /^siegeworks/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
+  const r0 = kit.makeRoute(SH, { CAPY: { hook: 0.42, loop: 0.42, moved: 0.74, hold: 0.74 }, cta: { at: (a, b, wt) => ({ freeText: "UNBRACED FRAMES FOLD", chips: [["SIEGEWORKS", "#ffb23f"]], tFree: a.t + 0.05, genres: [wt(a, /^siegeworks/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;
