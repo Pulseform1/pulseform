@@ -57,6 +57,8 @@ comment prompts ("COMMENT BELOW") along the way.
 | **DON'T OPEN THE GAME** | `out/pulsebox-dont-open.mp4` | `out/dont-open-9x16.png`, `out/dont-open-16x9.png` |
 | **ONE SECOND LEFT** | `out/pulsebox-one-second.mp4` | `out/one-second-9x16.png`, `out/one-second-16x9.png` |
 | **THE LAST TIME WE PLAYED** | `out/pulsebox-last-time.mp4` | `out/last-time-9x16.png`, `out/last-time-16x9.png` |
+| **LAST CAR STANDING** | `out/pulsebox-last-car.mp4` | `out/last-car-9x16.png`, `out/last-car-16x9.png` |
+| **DON'T LOOK DOWN** | `out/pulsebox-rooftop.mp4` | `out/rooftop-9x16.png`, `out/rooftop-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy

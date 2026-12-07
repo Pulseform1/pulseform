@@ -141,7 +141,7 @@ export async function makeShots(renderer, tl) {
     },
     brawl(lt, s) {   // THREE (behind Mo, Dev far across) TWO (Dev) ONE (Mo) BRAWL! all four launch and slam together in the middle
       B.setArena(lt, { gone: 0 }); const t3 = wordAt(s, "s2", /^three/i, 0.05), t2 = wordAt(s, "s2", /^two/i, 0.25), t1 = wordAt(s, "s2", /^one/i, 0.45), go = wordAt(s, "s2", /^brawl/i, 0.65);
-      const nb = (txt, a, b2) => big(txt, (lt - a + 0.05) / Math.max(0.3, Math.min(0.9, b2 - a)), "#ffffff"); nb("3", t3, t2); nb("2", t2, t1); nb("1", t1, go); big("BRAWL!", (lt - go + 0.05) / 1.4, "#ff4d6d", 0.36, 190);
+      const nb = (txt, a, b2) => big(txt, (lt - a + 0.05) / Math.max(0.3, Math.min(0.9, b2 - a)), "#ffffff", 0.25, 260); nb("3", t3, t2); nb("2", t2, t1); nb("1", t1, go); big("BRAWL!", (lt - go + 0.05) / 1.4, "#ff4d6d", 0.36, 190);
       if (lt < go) {
         ["mo", "dev", "bea", "kai"].forEach((w) => atSpawn(w, lt, { expr: w === "dev" ? "smile" : "determined" })); ["mo", "dev", "bea", "kai"].forEach((w) => C[w].userData.glow(0.5 + 0.5 * Math.sin(lt * 20)));
         if (lt < t2) { const k = ease(clamp(lt / t2)); camB(V(-12.6, lerp(1.6, 1.5, k), lerp(0.9, 0.5, k)), V(8.6, 1.0, 0), lerp(30, 26, k)); P(F.mo, { pos: B.seatPos(C.mo), sit: 0.42, back: true, ...steer(lt) }); }

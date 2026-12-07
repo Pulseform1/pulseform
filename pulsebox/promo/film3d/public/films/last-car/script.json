@@ -36,7 +36,7 @@
    "text": "Bumper Brawl, on Pulsebox. Mo versus his big brother, Dev. Match point.",
    "shot": "setup",
    "cap": "*Bumper Brawl,* on Pulsebox. *Mo* versus his big brother, *Dev.* *Match point.*",
-   "gap": 0.35,
+   "gap": 0.25,
    "mood": "",
    "prompt": "",
    "dur": 4.352
@@ -83,15 +83,17 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 1.649
+   "dur": 1.649,
+   "extra": 12,
+   "takes": 4
   },
   {
    "id": "s6",
    "who": "N",
-   "text": "The arena shrank again. Now it was just Mo, and a monster.",
+   "text": "The arena shrank. Now it was just Mo... and a monster.",
    "shot": "shrink",
-   "cap": "The arena *shrank again.* Now it was just *Mo...* and a *monster.*",
-   "gap": 0.35,
+   "cap": "The arena *shrank.* Now it was just *Mo...* and a *monster.*",
+   "gap": 0.25,
    "mood": "",
    "prompt": "",
    "dur": 3.969
@@ -110,20 +112,22 @@
   {
    "id": "s8",
    "who": "N",
-   "text": "Until, zoom!",
+   "text": "Until... zoom!",
    "shot": "zoom",
    "cap": "Until... *ZOOM!*",
-   "gap": 0.35,
+   "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 1.915
+   "dur": 1.915,
+   "extra": 12,
+   "takes": 4
   },
   {
    "id": "s9",
    "who": "N",
-   "text": "Mo shot sideways, and Dev's giant car kept going, and going,",
+   "text": "Mo dodged, and Dev's giant car kept going, and going,",
    "shot": "dodge",
-   "cap": "Mo shot *sideways,* and Dev's *giant car* kept going... and *going...*",
+   "cap": "Mo *dodged,* and Dev's *giant car* kept going... and *going...*",
    "gap": 0.25,
    "mood": "",
    "prompt": "",
@@ -138,7 +142,9 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 1.242
+   "dur": 1.242,
+   "extra": 12,
+   "takes": 4
   },
   {
    "id": "s11",
@@ -146,7 +152,7 @@
    "text": "Mo wins the match!",
    "shot": "win",
    "cap": "*MO WINS THE MATCH!*",
-   "gap": 0.4,
+   "gap": 0.3,
    "mood": "",
    "prompt": "",
    "dur": 1.566
@@ -157,7 +163,7 @@
    "text": "Dev only said one word. Rematch.",
    "shot": "room",
    "cap": "Dev only said *one word.* *\"Rematch.\"*",
-   "gap": 0.4,
+   "gap": 0.3,
    "mood": "",
    "prompt": "",
    "dur": 2.71
@@ -165,10 +171,10 @@
   {
    "id": "n90",
    "who": "N",
-   "text": "Ram your friends off the arena. Bumper Brawl, free on Pulsebox.",
+   "text": "Ram your friends. Bumper Brawl, free on Pulsebox.",
    "shot": "cta",
-   "cap": "*Ram your friends* off the arena. *Bumper Brawl,* free on Pulsebox.",
-   "gap": 0.6,
+   "cap": "*Ram your friends.* *Bumper Brawl,* free on Pulsebox.",
+   "gap": 0.45,
    "mood": "",
    "prompt": ""
   },
