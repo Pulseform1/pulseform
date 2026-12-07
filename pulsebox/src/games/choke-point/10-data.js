@@ -70,9 +70,8 @@
     { id: 'bounty', name: 'Bounty', text: '+6% cash for every kill', max: 10, per: .06 },
     { id: 'base', name: 'Fortify', text: '+3 base health', max: 10, per: 3 },
     { id: 'cool', name: 'Quick Hands', text: '-6% ability cooldowns', max: 8, per: .06 },
-    { id: 'squad', name: 'Squad Size', text: '+1 soldier you can field (8 to start)', max: 8, per: 1 },
   ];
-  const trainCost = (t, r) => 2 + r * 2 + (t.id === 'squad' ? r * 2 : 0);
+  const trainCost = (t, r) => 2 + r * 2;
   const tr = id => { const t = TRAIN.find(x => x.id === id); return (S.train[id] || 0) * t.per; };
 
   /* ---------- missions ---------- */

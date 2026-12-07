@@ -102,6 +102,9 @@ const GAME = {
   function loadSave() {
     S = Object.assign(DEF(), K.save.cp || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); S.daily = Object.assign(DEF().daily, S.daily || {});
+    // the squad has no size limit now: refund medals spent on the old Squad Size training
+    const sq = S.train.squad | 0;
+    if (sq > 0) { for (let r = 0; r < sq; r++) S.medals += 2 + r * 4; delete S.train.squad; }
     K.save.cp = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };
@@ -178,9 +181,8 @@ const GAME = {
     { id: 'bounty', name: 'Bounty', text: '+6% cash for every kill', max: 10, per: .06 },
     { id: 'base', name: 'Fortify', text: '+3 base health', max: 10, per: 3 },
     { id: 'cool', name: 'Quick Hands', text: '-6% ability cooldowns', max: 8, per: .06 },
-    { id: 'squad', name: 'Squad Size', text: '+1 soldier you can field (8 to start)', max: 8, per: 1 },
   ];
-  const trainCost = (t, r) => 2 + r * 2 + (t.id === 'squad' ? r * 2 : 0);
+  const trainCost = (t, r) => 2 + r * 2;
   const tr = id => { const t = TRAIN.find(x => x.id === id); return (S.train[id] || 0) * t.per; };
 
   /* ---------- missions ---------- */
@@ -231,7 +233,7 @@ const GAME = {
       wave: 0, waves: o.waves, queue: [], spawnT: 0, spawnGap: .1, state: 'break', breakT: 4, t: 0, freezeT: 0,
       abil: Object.fromEntries(ABIL.map(a => [a.id, { cd: 0, used: false }])), sel: null, selU: null, hover: null,
       speed: S.speed || 1, tw, bmul: (1 + tr('bounty')) * (tw.cash || 1), udmg: (1 + tr('dmg')) * (tw.udmg || 1), uhp: (1 + tr('hp')) * (tw.uhp || 1),
-      cool: 1 - tr('cool'), squad: 8 + tr('squad'), bought: {}, bossDown: 0, bruteDown: 0, over: null, shakeT: 0, msg: null,
+      cool: 1 - tr('cool'), squad: Infinity, bought: {}, bossDown: 0, bruteDown: 0, over: null, shakeT: 0, msg: null,
     };
     // maps with more than one way into the base start with extra cash: there is more to cover
     let exits = 0; for (let j = 0; j < GH; j++) if (grid[j * GW] === 1 && (j === 0 || grid[(j - 1) * GW] !== 1)) exits++;
@@ -841,7 +843,7 @@ const GAME = {
     g.fillStyle = '#ff5a5a'; g.beginPath(); g.moveTo(737, 27); g.bezierCurveTo(722, 16, 728, 8, 737, 14); g.bezierCurveTo(746, 8, 752, 16, 737, 27); g.fill();
     g.fillStyle = '#1c2029'; rr(g, 754, 13, 140, 14, 7); g.fill(); g.fillStyle = hk > .5 ? '#5fd35a' : hk > .25 ? '#ffc23a' : '#ff4a3a'; rr(g, 754, 13, Math.max(8, 140 * hk), 14, 7); g.fill();
     txt(g, Math.max(0, B.baseHp) + '', 918, 21, HF(18), '#ffffff', 'center', 4);
-    pill(g, 948, 4, 110, 32, '#3d4352', '#1c2029'); txt(g, 'SQUAD ' + B.units.length + '/' + B.squad, 1003, 21, HF(17), B.units.length >= B.squad ? '#ffb03a' : '#ffffff', 'center', 4);
+    pill(g, 948, 4, 110, 32, '#3d4352', '#1c2029'); txt(g, 'SQUAD ' + B.units.length, 1003, 21, HF(17), '#ffffff', 'center', 4);
     if (!K.bot) button(g, 1068, 4, 92, 32, '▶'.repeat(B.speed) + ' ' + B.speed + 'x', () => { B.speed = B.speed % 3 + 1; S.speed = B.speed; persist(); }, { col: '#4a90e2', dark: '#2d5f9e', font: HF(17) });
     if (!K.bot) button(g, 1168, 4, 104, 32, 'QUIT', () => { if (B.over) return; endBattle(false); }, { col: '#d8574a', dark: '#93342b', font: HF(17) });
     if (B.twistName) txt(g, B.twistName, W / 2, TOP + 14, HF(16), '#ffd23f', 'center', 4);

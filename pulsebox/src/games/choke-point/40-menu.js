@@ -24,7 +24,7 @@
     g.fillStyle = '#ff5a5a'; g.beginPath(); g.moveTo(737, 27); g.bezierCurveTo(722, 16, 728, 8, 737, 14); g.bezierCurveTo(746, 8, 752, 16, 737, 27); g.fill();
     g.fillStyle = '#1c2029'; rr(g, 754, 13, 140, 14, 7); g.fill(); g.fillStyle = hk > .5 ? '#5fd35a' : hk > .25 ? '#ffc23a' : '#ff4a3a'; rr(g, 754, 13, Math.max(8, 140 * hk), 14, 7); g.fill();
     txt(g, Math.max(0, B.baseHp) + '', 918, 21, HF(18), '#ffffff', 'center', 4);
-    pill(g, 948, 4, 110, 32, '#3d4352', '#1c2029'); txt(g, 'SQUAD ' + B.units.length + '/' + B.squad, 1003, 21, HF(17), B.units.length >= B.squad ? '#ffb03a' : '#ffffff', 'center', 4);
+    pill(g, 948, 4, 110, 32, '#3d4352', '#1c2029'); txt(g, 'SQUAD ' + B.units.length, 1003, 21, HF(17), '#ffffff', 'center', 4);
     if (!K.bot) button(g, 1068, 4, 92, 32, '▶'.repeat(B.speed) + ' ' + B.speed + 'x', () => { B.speed = B.speed % 3 + 1; S.speed = B.speed; persist(); }, { col: '#4a90e2', dark: '#2d5f9e', font: HF(17) });
     if (!K.bot) button(g, 1168, 4, 104, 32, 'QUIT', () => { if (B.over) return; endBattle(false); }, { col: '#d8574a', dark: '#93342b', font: HF(17) });
     if (B.twistName) txt(g, B.twistName, W / 2, TOP + 14, HF(16), '#ffd23f', 'center', 4);

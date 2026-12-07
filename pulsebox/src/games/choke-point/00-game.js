@@ -34,6 +34,9 @@ const GAME = {
   function loadSave() {
     S = Object.assign(DEF(), K.save.cp || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); S.daily = Object.assign(DEF().daily, S.daily || {});
+    // the squad has no size limit now: refund medals spent on the old Squad Size training
+    const sq = S.train.squad | 0;
+    if (sq > 0) { for (let r = 0; r < sq; r++) S.medals += 2 + r * 4; delete S.train.squad; }
     K.save.cp = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };

@@ -25,7 +25,7 @@
       wave: 0, waves: o.waves, queue: [], spawnT: 0, spawnGap: .1, state: 'break', breakT: 4, t: 0, freezeT: 0,
       abil: Object.fromEntries(ABIL.map(a => [a.id, { cd: 0, used: false }])), sel: null, selU: null, hover: null,
       speed: S.speed || 1, tw, bmul: (1 + tr('bounty')) * (tw.cash || 1), udmg: (1 + tr('dmg')) * (tw.udmg || 1), uhp: (1 + tr('hp')) * (tw.uhp || 1),
-      cool: 1 - tr('cool'), squad: 8 + tr('squad'), bought: {}, bossDown: 0, bruteDown: 0, over: null, shakeT: 0, msg: null,
+      cool: 1 - tr('cool'), squad: Infinity, bought: {}, bossDown: 0, bruteDown: 0, over: null, shakeT: 0, msg: null,
     };
     // maps with more than one way into the base start with extra cash: there is more to cover
     let exits = 0; for (let j = 0; j < GH; j++) if (grid[j * GW] === 1 && (j === 0 || grid[(j - 1) * GW] !== 1)) exits++;
