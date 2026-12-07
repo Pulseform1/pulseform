@@ -11,13 +11,13 @@
  },
  "s1": {
   "note": "clean",
-  "lit": 0.972,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.46,
-  "rate": 2.9,
-  "sim": 0.915,
-  "pesq": 3.78,
-  "heard": "roof top rush on pulse box maxs best is a thousand meters to night he races his own ghost"
+  "wp": 0.47,
+  "rate": 3.17,
+  "sim": 0.914,
+  "pesq": 3.91,
+  "heard": "roof top rush on pulse box to night max races the ghost of his best run"
  },
  "s2": {
   "note": "clean",
@@ -95,11 +95,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.77,
-  "rate": 3.42,
-  "sim": 0.927,
-  "pesq": 3.99,
-  "heard": "nine hundred and ninety meters his ghost still ahead one gap left the biggest one"
+  "wp": 0.69,
+  "rate": 2.86,
+  "sim": 0.926,
+  "pesq": 3.83,
+  "heard": "nine hundred ninety meters the ghost still ahead one gap left"
  },
  "s10": {
   "note": "BEST-OF-REJECTS",
