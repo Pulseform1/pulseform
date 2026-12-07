@@ -128,5 +128,15 @@
   "sim": 0.915,
   "pesq": 3.78,
   "heard": "and the builder went back to work nailing a crooked plank across every wall"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.983,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.6,
+  "sim": 0.907,
+  "pesq": 4.05,
+  "heard": "in siege works unbrace frames fold to build your fort free on pulse box"
  }
 }
