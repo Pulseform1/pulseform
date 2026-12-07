@@ -33,63 +33,73 @@
   {
    "id": "s1",
    "who": "N",
-   "text": "Rooftop Rush, on Pulsebox. Max's best is one thousand meters. Tonight, he races his own ghost.",
+   "text": "Rooftop Rush, on Pulsebox. Tonight, Max races the ghost of his best run.",
    "shot": "setup",
-   "cap": "*Rooftop Rush,* on Pulsebox. Max's best is *1,000 meters.* Tonight, he races *his own ghost.*",
+   "cap": "*Rooftop Rush,* on Pulsebox. Tonight, Max races *the ghost* of his *best run.*",
    "gap": 0.35,
    "mood": "",
    "prompt": "",
-   "dur": 6.215
+   "dur": 6.675
   },
   {
    "id": "s2",
    "who": "N",
-   "text": "Jump!",
+   "text": "Jump the gap!",
    "shot": "jump",
-   "cap": "*JUMP!*",
+   "cap": "*JUMP* the gap!",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.04,
+   "extra": 10
   },
   {
    "id": "s3",
    "who": "N",
-   "text": "Vault!",
+   "text": "Vault the vent!",
    "shot": "vault",
-   "cap": "*VAULT!*",
-   "gap": 0.45,
+   "cap": "*VAULT* the vent!",
+   "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.298,
+   "extra": 10
   },
   {
    "id": "s4",
    "who": "N",
-   "text": "Slide!",
+   "text": "Slide under it!",
    "shot": "slide",
-   "cap": "*SLIDE!*",
-   "gap": 0.45,
+   "cap": "*SLIDE* under it!",
+   "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.46,
+   "extra": 10
   },
   {
    "id": "s5",
    "who": "N",
-   "text": "Wall run!",
+   "text": "Run up the wall!",
    "shot": "wallrun",
-   "cap": "*WALL RUN!*",
-   "gap": 0.45,
+   "cap": "*Run up the WALL!*",
+   "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.174,
+   "extra": 10
   },
   {
    "id": "s6",
    "who": "N",
-   "text": "Zip line!",
+   "text": "Grab the zip line!",
    "shot": "zip",
-   "cap": "*ZIP-LINE!*",
-   "gap": 0.45,
+   "cap": "Grab the *ZIP-LINE!*",
+   "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.235,
+   "extra": 10
   },
   {
    "id": "s7",
@@ -99,7 +109,8 @@
    "cap": "Then the *storm* hit.",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.224
   },
   {
    "id": "s8",
@@ -109,47 +120,55 @@
    "cap": "*One slip...* and the drone was *on him.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.416
   },
   {
    "id": "s9",
    "who": "N",
-   "text": "Nine hundred and ninety meters. His ghost, still ahead. One gap left. The biggest one.",
+   "text": "Nine hundred ninety meters. The ghost, still ahead. One gap left.",
    "shot": "gap",
-   "cap": "*990 meters.* His ghost, *still ahead.* One gap left. The *biggest* one.",
+   "cap": "*990 meters.* The ghost, *still ahead.* One gap left.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.912
   },
   {
    "id": "s10",
    "who": "N",
-   "text": "He jumped.",
+   "text": "And he jumped.",
    "shot": "leap",
-   "cap": "He *jumped.*",
+   "cap": "And he *jumped.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 0.878,
+   "extra": 10
   },
   {
    "id": "s11",
    "who": "N",
-   "text": "Too short!",
+   "text": "He came up short!",
    "shot": "short",
-   "cap": "*Too short!*",
+   "cap": "He came up *short!*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.071,
+   "extra": 10
   },
   {
    "id": "s12",
    "who": "N",
-   "text": "Fingertips.",
+   "text": "Fingertips. Just his fingertips.",
    "shot": "grab",
-   "cap": "*Fingertips.*",
+   "cap": "*Fingertips.* Just his *fingertips.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.165,
+   "extra": 10
   },
   {
    "id": "s13",
@@ -159,7 +178,8 @@
    "cap": "He pulled himself *up,* past his *ghost.* *1,001 meters.*",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.925
   },
   {
    "id": "s14",
@@ -169,7 +189,8 @@
    "cap": "A *new best.* By *one single meter.*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.28
   },
   {
    "id": "n90",
@@ -179,7 +200,8 @@
    "cap": "*Outrun the drone.* *Rooftop Rush,* free on Pulsebox.",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.64
   },
   {
    "id": "n91",
@@ -189,7 +211,8 @@
    "cap": "*box.pulseform.org.* Play it on a *computer.*",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.28
   }
  ]
 }

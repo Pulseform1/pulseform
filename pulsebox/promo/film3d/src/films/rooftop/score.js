@@ -53,7 +53,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     drone(s.t0, re, 0.025); braam(ctx, big, re, 26, 0.35); held(re, s.t1, 1); whoosh(ctx, sfx, re, 1.0, 0.2); riser(ctx, music, s.t1 - 0.9, 0.9, 0.07); }
   // ===== the room: rain on the window, keys, a low pulse; the dive into the game
   { const s = S("setup"), dive = s.t1 - 0.5; thunder(s.t0 + s.dur * 0.35, 0.6); drums(s.t0, dive, 0.35, false); bass(s.t0, dive, 0.5);
-    for (let t = s.t0 + 0.1; t < dive; t += 0.07 + rnd() * 0.07) click(ctx, sfx, t, 0.03); hit(wordT("s1", /^thousand/i), [50, 53, 57], 0.7); hit(wordT("s1", /^ghost/i), [46, 50, 53], 0.8);
+    for (let t = s.t0 + 0.1; t < dive; t += 0.07 + rnd() * 0.07) click(ctx, sfx, t, 0.03); hit(wordT("s1", /^best/i), [50, 53, 57], 0.7); hit(wordT("s1", /^ghost/i), [46, 50, 53], 0.8);
     whoosh(ctx, sfx, dive - 0.4, 0.5, 0.25); slam(dive, 0.35); band(dive, s.t1, 0.9); }
   // ===== the run: every move on its word
   { const s = S("jump"), j = wordT("s2", /^jump/i); band(s.t0, S("zip").t1, 1); feet(s.t0, j, 0.1, b); whoosh(ctx, sfx, j, 0.5, 0.25); land(j + 0.5); ding(j + 0.5); feet(j + 0.6, s.t1, 0.09, b); }

@@ -231,7 +231,7 @@ export async function makeShots(renderer, tl) {
       return { post: { dof: null }, capY: H * 0.76, fx: { flash: zk > 0 && zk < 0.2 ? 0.35 : 0, chroma: zk > 0 && zk < 0.4 ? 0.3 : 0, vignette: 0.5 } };
     },
     gap(lt, s) {   // 990 m (his face, sprinting); the ghost still ahead, leaping the last gap; then the gap itself, side-on from out in the storm
-      const g1 = wordAt(s, "s9", /^his/i, 0.3), g2 = wordAt(s, "s9", /^one/i, 0.62), p = V(0, 1.0, -91.5 - lt * 0.5);
+      const g1 = wordAt(s, "s9", /^ghost/i, 0.3), g2 = wordAt(s, "s9", /^one/i, 0.62), p = V(0, 1.0, -91.5 - lt * 0.5);
       drone(p.clone().add(V(0.9, 2.8, 3.2)), p.clone().add(V(0, 0.8, 0))); rainCenter = p;
       if (lt < g1) { const k = ease(clamp(lt / g1)), h = headOf(p); runner(p, lt, { look: [0.3, 0.1] }); ghostAt(V(0.9, 1.0, p.z - 5.5), lt); camT(h.clone().add(V(lerp(0.4, 0.3, k), -0.3, -lerp(3.6, 3.2, k))), h.clone().add(V(0, -0.45, 0)), lerp(48, 46, k)); hand(K.cur.camera, 0.03, lt);
         hud(990, { hot: true, ghostTxt: "Ghost: +6 m ahead" }); rainLens(lt, 0.6); return { post: dofTo(h, 0.001, 0.01), capY: H * 0.76 }; }
@@ -272,10 +272,10 @@ export async function makeShots(renderer, tl) {
       // the ghost: just ahead, then level, then behind him
       const ahead = lt < climb ? 3.0 : 2.6 * (1 - clamp((lt - climb) / Math.max(0.3, pg - climb))) - 1.6 * clamp((lt - pg) / 0.9), gz = Math.min(G1 - 1, p.z - ahead), ga = 0.55 * clamp(1 - (lt - pg - 0.6) / 0.7);
       if (ga > 0.01) ghostAt(V(0.9, LEDGE, gz), lt, {}, ga);
-      drone(V(1.6, 5.2 + lt * 0.6, G0 - 1.0 + lt), p.clone().add(V(0, 1, 0))); rainCenter = p;
+      drone(V(1.6, 5.2 + lt * 0.6, G0 - 1.0 + lt), V(0.3, LEDGE, G1 + 0.6)); rainCenter = p;
       const k = ease(clamp(lt / s.dur)); camT(p.clone().add(V(lerp(-1.6, -1.4, k), lerp(1.3, 1.4, k), -lerp(4.4, 4.8, k))), p.clone().add(V(0.4, 1.0, 0)), lerp(50, 48, k)); hand(K.cur.camera, 0.03, lt);
       if (lt > pg) K.sparkle(V(0.9, LEDGE + 1.0, gz), lt, clamp(1 - (lt - pg) / 1.2), 120);
-      toast("You passed your best!", clamp((lt - pg) / 2.4)); const m = lt < n - 0.1 ? 999 + Math.min(1, lt / n) : 1001;
+      toast("You passed your best!", clamp((lt - n + 0.1) / 2.4)); const m = lt < pg ? 999 : lt < n - 0.1 ? 1000 : 1001;
       hud(m, { hot: lt > n - 0.1, ghostTxt: lt > pg ? "Ghost: passed!" : "Ghost: +1 m ahead" });
       return { post: { dof: null }, capY: H * 0.78 };
     },
