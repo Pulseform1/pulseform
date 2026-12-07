@@ -14,9 +14,9 @@
     T.grad.forEach((col, i) => rays(g, 300, 350, col, 8, 560, .2 + i * .78, .16)); rays(g, 300, 350, '#ffffff', 12, 380, .05, .12);
     const hg = g.createRadialGradient(300, 330, 5, 300, 330, 190); hg.addColorStop(0, 'rgba(255,240,210,.75)'); hg.addColorStop(1, 'rgba(255,240,210,0)'); g.fillStyle = hg; g.fillRect(100, 130, 400, 400);
     const L = gen(61, { body: 'beast', eyes: 'burn', mouth: 'fangs', horn: 'bull', tail: 'spike', back: 'spines', pat: 'stripes', el: 0, pal: 0, mut: 0 }), Rr = gen(62, { body: 'cobra', eyes: 'slit', mouth: 'fangs', horn: 'crystal', tail: 'stinger', back: 'bat', pat: 'scales', el: 5, pal: 17, mut: 0 });
-    drawCritter(g, L, 98, 516, 3); drawCritter(g, Rr, 504, 516, 3, { flip: true });
+    drawCritter(g, L, 98, 516, 3, { anim: false }); drawCritter(g, Rr, 504, 516, 3, { flip: true, anim: false });
     const hero = findTier(8, { body: 'drake', mut: 5, back: 'bat', horn: 'crown' }, 900);
-    drawCritter(g, hero, 300, 486, 5.4, { auraA: .55 });
+    drawCritter(g, hero, 300, 486, 5.4, { auraA: .55, anim: false });
     const shell = crunchSmall(64, 26, x => { fp(x, [[2, 4], [10, 0], [16, 7], [24, 1], [32, 8], [40, 1], [48, 7], [56, 0], [62, 4], [58, 18], [48, 25], [16, 25], [6, 18]], '#fff2dc'); fp(x, [[6, 16], [58, 16], [48, 25], [16, 25]], '#e8d8c0'); ell(x, 20, 14, 4, 3, '#ff9ac8'); ell(x, 44, 12, 3, 2.4, '#7affea'); });
     g.drawImage(shell, 300 - 112, 470, 224, 91);
     const R2 = mulberry(17); for (let i = 0; i < 7; i++) { const a = -Math.PI * (.15 + R2() * .7), d = 170 + R2() * 60; g.save(); g.translate(300 + Math.cos(a) * d, 360 + Math.sin(a) * d * .7); g.rotate(R2() * 3); fp(g, [[-14, 9], [-4, -12], [3, -3], [9, -13], [15, 9]], INK); fp(g, [[-10, 6], [-4, -6], [3, 2], [9, -7], [11, 6]], '#fff2dc'); g.restore(); }
@@ -27,7 +27,7 @@
     g.restore();
   }
   GAME.test = {
-    coverArt, S: () => S, B: () => B, mode: () => mode, go, pull, hatch, startBattle, special, breed, openAppraise, addCrit, crit, rec, gen, TIERS, LUCKP,
+    twistOf, takePerk, openChest, chestFor, coverArt, S: () => S, B: () => B, mode: () => mode, go, pull, hatch, startBattle, special, breed, openAppraise, addCrit, crit, rec, gen, TIERS, LUCKP,
     st: () => ({ mode, coins: S.coins, shards: S.shards, n: S.crits.length, team: S.team.slice(), floor: S.floor, best: S.best, pity: S.pity, rev: REV && { id: REV.id, shown: REV.shown, t: +REV.t.toFixed(2) }, hs: { spin: HS.spin, res: HS.res, msg: HS.msg }, battle: B && { over: B.over && B.over.win, t: +B.t.toFixed(1), team: B.team.map(u => u.hp), foes: B.foes.map(u => u.hp) } }),
     setBreed: (a, b) => { BR.a = a; BR.b = b; }, setBet: i => { bet = i; }, BR: () => BR, HS: () => HS, MS: () => MS, revealDone, quiet: () => { msgs = []; },
     // fight a floor at full speed without drawing: returns true for a win

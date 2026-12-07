@@ -9,7 +9,7 @@
 
   /* ---------- critters in the save: a record regenerates the same critter every time ---------- */
   const CACHE = new Map();
-  function crit(r) { if (!r) return null; let c = CACHE.get(r.id); if (!c) { c = gen(r.seed, r.f || {}, r.lk || 0); c.id = r.id; CACHE.set(r.id, c); } c.lv = r.lv; return c; }
+  function crit(r) { if (!r) return null; let c = CACHE.get(r.id); if (!c) { c = gen(r.seed, r.f || {}, r.lk || 0); c.id = r.id; CACHE.set(r.id, c); } c.lv = r.lv; c.gen = r.gen || 0; return c; }
   const rec = id => S.crits.find(r => r.id === id);
   const PARTS = ['body', 'eyes', 'mouth', 'horn', 'tail', 'back', 'pat', 'el', 'pal', 'mut'];
   function addCrit(seed, f, lk) {
@@ -145,8 +145,14 @@
 
   /* ---------- breeding: two parents, a roulette wheel per part; the baby assembles as the wheels stop ---------- */
   const WHEELS = [['body', 'BODY'], ['eyes', 'EYES'], ['horn', 'HEAD'], ['tail', 'TAIL'], ['back', 'BACK'], ['pat', 'PATTERN'], ['pal', 'COLOURS'], ['el', 'ELEMENT']];
-  const BREED = 250, SUPER = 2;
-  let BR = { a: 0, b: 0, lock: {}, wh: null, t: 0, phase: 'pick', sup: false };
+  const BREED = 250, SUPER = 2, TWIN = 3;
+  /* recipes: two parents of these elements may pass on a special mutation (40%, 60% on a Super Breed). Found ones go in
+     the recipe book. A line bred for generations grows stronger: +3% health and attack a generation, up to +30%. */
+  const RECIPES = [['fire', 'frost', 'crystal', 'FROSTFIRE'], ['shadow', 'light', 'rainbow', 'TWILIGHT'], ['tide', 'storm', 'glow', 'THUNDERWAVE'], ['leaf', 'stone', 'gold', 'ANCIENT GROVE'], ['fire', 'shadow', 'shadow', 'HELLSHADE'], ['frost', 'light', 'glow', 'AURORA']];
+  const ELI = k => ELEM.findIndex(e => e.k === k), MUI = k => MUT.findIndex(m => m.k === k);
+  function recipeOf(A, Bc) { if (!A || !Bc) return null; const a = ELEM[A.el].k, b = ELEM[Bc.el].k; const r = RECIPES.find(q => (q[0] === a && q[1] === b) || (q[0] === b && q[1] === a)); if (r) return { k: r[3], mut: MUI(r[2]), chance: BR.sup ? .6 : .4 };
+    if ((A.gen || 0) >= 5 && (Bc.gen || 0) >= 5) return { k: 'ANCIENT BLOOD', mut: MUI('void'), chance: BR.sup ? .25 : .15 }; return null; }
+  let BR = { a: 0, b: 0, lock: {}, wh: null, t: 0, phase: 'pick', sup: false, twin: false, book: false };
   function cycleLock(k) { if (BR.phase !== 'pick') return; const cur = BR.lock[k]; BR.lock[k] = cur === undefined ? 'MOM' : cur === 'MOM' ? 'DAD' : undefined; if (BR.lock[k] === undefined) delete BR.lock[k]; K.sfx(500, .05, 'square', .04); }
   // one child's parts and how each wheel landed (rnd: the random source, so the forecast can sample)
   function childParts(A, Bc, rnd, sup, lock = {}) {
@@ -166,10 +172,12 @@
   }
   function breed() {
     const A = crit(rec(BR.a)), Bc = crit(rec(BR.b)); if (!A || !Bc) return say('Pick a mom and a dad first', '#ff8a8a'); if (BR.a === BR.b) return say('Pick two different critters', '#ff8a8a');
-    const sh = Object.keys(BR.lock).length + (BR.sup ? SUPER : 0); if (S.coins < BREED) return say('Breeding costs ' + BREED + ' coins', '#ff8a8a'); if (S.shards < sh) return say('Not enough shards for that', '#ff8a8a');
+    const sh = Object.keys(BR.lock).length + (BR.sup ? SUPER : 0) + (BR.twin ? TWIN : 0); if (S.coins < BREED) return say('Breeding costs ' + BREED + ' coins', '#ff8a8a'); if (S.shards < sh) return say('Not enough shards for that', '#ff8a8a');
     S.coins -= BREED; S.shards -= sh;
-    const { f, res } = childParts(A, Bc, R, BR.sup, BR.lock);
-    BR.child = addCrit(R() * 2 ** 31 | 0, f, 0).id; BR.f = f; BR.wh = WHEELS.map(([k], i) => ({ k, res: res[k], ang: R() * TAU, v: 14 + R() * 4, at: 1 + i * .62 })); BR.t = 0; BR.phase = 'spin'; BR.mutT = 0; BR.known = 0;
+    const { f, res } = childParts(A, Bc, R, BR.sup, BR.lock), gen0 = Math.max(rec(BR.a).gen || 0, rec(BR.b).gen || 0) + 1, rcp = recipeOf(A, Bc);
+    BR.rcpHit = null; if (rcp && R() < rcp.chance) { f.mut = rcp.mut; BR.rcpHit = rcp.k; S.recipes = S.recipes || {}; if (!S.recipes[rcp.k]) { S.recipes[rcp.k] = 1; } }
+    const r0 = addCrit(R() * 2 ** 31 | 0, f, 0); r0.gen = gen0; CACHE.delete(r0.id); BR.child = r0.id; BR.twinId = 0;
+    if (BR.twin) { const { f: f2 } = childParts(A, Bc, R, BR.sup, BR.lock); if (rcp && R() < rcp.chance) f2.mut = rcp.mut; const r2 = addCrit(R() * 2 ** 31 | 0, f2, 0); r2.gen = gen0; CACHE.delete(r2.id); BR.twinId = r2.id; } BR.f = f; BR.wh = WHEELS.map(([k], i) => ({ k, res: res[k], ang: R() * TAU, v: 14 + R() * 4, at: 1 + i * .62 })); BR.t = 0; BR.phase = 'spin'; BR.mutT = 0; BR.known = 0;
     K.sfx(260, .2, 'sawtooth', .06, 200); save();
   }
   function tickBreed(dt) {
@@ -177,7 +185,7 @@
     BR.wh.forEach((w, i) => { if (w.done) return; const left = w.at - BR.t; w.ang += w.v * dt * (left < .35 ? Math.max(.15, left / .35) : 1);
       if (left <= 0) { w.done = true; BR.known = i + 1; K.sfx(320 + i * 70, .08, 'square', .06); K.shake(2); sparks(106 + i * 152, 540, [w.res === 'MOM' ? '#7ab8ff' : w.res === 'DAD' ? '#ffb06a' : '#d0a0ff', '#ffffff'], 10, 300);
         if (w.res === 'MUTATE') { BR.mutT = .7; BR.mutK = w.k; K.chime(700, [0, 6, 12, 18]); K.shake(6); sparks(640, 260, ['#b05aff', '#ff7ae0', '#ffffff'], 40, 700); } } });
-    if (BR.wh.every(w => w.done) && BR.t > BR.wh[BR.wh.length - 1].at + 1.1) { BR.phase = 'pick'; BR.wh = null; REVQ.push({ id: BR.child, from: 'breed' }); startReveal(); }
+    if (BR.wh.every(w => w.done) && BR.t > BR.wh[BR.wh.length - 1].at + 1.1) { BR.phase = 'pick'; BR.wh = null; if (BR.rcpHit) say('RECIPE: ' + BR.rcpHit + '!', '#ffe066'); REVQ.push({ id: BR.child, from: 'breed' }); if (BR.twinId) REVQ.push({ id: BR.twinId, from: 'breed' }); startReveal(); }
   }
   // the baby so far: parts whose wheel has landed, plain parts for the rest (a mutation flickers through options first)
   function babyNow() {
@@ -220,20 +228,51 @@
   const POS = [[[420, 560], [210, 470], [230, 665]], [[860, 560], [1070, 470], [1050, 665]]];
   // rarer critters hit harder: each tier adds 8% on top of their better rolls
   function unit(c, side, i, pw = 1, o = {}) { const m = lvMul(c.lv || 1) * pw * (1 + c.tier * .08), st = c.stats, hp = Math.round((st[0] * 2.2 + 40) * m * (o.hpx || 1)), [x, y] = o.pos || POS[side][i];
-    return { c, side, i, x, y, hp, max: hp, show: hp, atk: st[1] * m, def: st[2] * m, spd: st[3], g: R() * .5, sp: side ? R() * .3 : 0, alive: true, act: null, flash: 0, s: o.s || 3, boss: o.boss, ko: 0 }; }
+    const own = side === 0, hp2 = Math.round(hp * (own ? 1 + perk('hp') * .1 : 1)) * (own && c.gen ? 1 + Math.min(.3, c.gen * .03) : 1) | 0;   // (perks, and a bred line's generations, make your side tougher)
+    return { c, side, i, x, y, hp: hp2, max: hp2, show: hp2, atk: st[1] * m * (o.atkx || 1) * (own ? (1 + perk('atk') * .1) * (c.gen ? 1 + Math.min(.3, c.gen * .03) : 1) : 1), def: st[2] * m, spd: st[3], g: R() * .5, sp: own ? Math.min(.75, perk('charge') * .25) : R() * .3, alive: true, act: null, flash: 0, s: o.s || 3, boss: o.boss, ko: 0 }; }
   const floorPow = f => .6 + f * .055 + Math.max(0, f - 40) * .02;
-  function foesFor(f) {
-    const boss = f % 10 === 0, pw = floorPow(f), lk = LUCKP(1 + f * .6), out = [];
-    for (let i = 0; i < 3; i++) { const c = gen(f * 7919 + i * 131 + 7, {}, lk + (boss && !i ? .25 : 0)); c.lv = 1; out.push(c); }
-    return { list: out, boss, pw };
+  /* ---------- the tower's twists, perks and chests ----------
+     Most floors from 3 up carry a TWIST that changes the fight (always the same twist on the same floor, so you can plan
+     for it). Every 5th floor cleared for the first time lets you pick a PERK that stays for good. A first clear may drop a
+     CHEST (every 5th floor always does). */
+  const TWISTS = [
+    { k: 'gold', n: 'GOLD RUSH', d: 'Coins x2 on this floor', col: '#ffe066', ic: 'coin' }, { k: 'swarm', n: 'SWARM', d: 'Five small foes', col: '#9affb0', ic: 'egg' },
+    { k: 'giant', n: 'GIANT', d: 'One huge foe', col: '#ff9a5a', ic: 'up' }, { k: 'surge', n: 'SURGE', d: 'Specials charge twice as fast', col: '#ffe23a', ic: 'storm' },
+    { k: 'haste', n: 'HASTE', d: 'Everyone acts 50% faster', col: '#7affea', ic: 'wild' }, { k: 'glass', n: 'GLASS CANNON', d: 'Every hit does 60% more', col: '#ff7a8a', ic: 'star' },
+    { k: 'spring', n: 'HEALING SPRING', d: 'Everyone heals 5% every 3 s', col: '#5ae07a', ic: 'heart' }, { k: 'elem', n: 'ELEMENT FLOOR', d: 'Every foe is one element', col: '#c8a0ff', ic: 'dna' }];
+  function twistOf(f) {
+    if (f < 3 || f % 10 === 0) return null; const i = (f * 37 + 11) % (TWISTS.length + 3); if (i >= TWISTS.length) return null;
+    const T = TWISTS[i]; if (T.k !== 'elem') return T; const e = (f * 5) % ELEM.length; return Object.assign({}, T, { n: ELEM[e].k.toUpperCase() + ' FLOOR', d: 'Every foe is ' + ELEM[e].k + ': bring what beats it', col: ELEM[e].c, ic: ELEM[e].k, el: e });
   }
+  const PERKS = [
+    { k: 'hp', n: 'TOUGH HIDES', d: '+10% team health', ic: 'heart' }, { k: 'atk', n: 'SHARP CLAWS', d: '+10% team attack', ic: 'fire' },
+    { k: 'charge', n: 'QUICK START', d: 'Specials start 25% charged', ic: 'storm' }, { k: 'coin', n: 'TREASURE NOSE', d: '+15% tower coins', ic: 'coin' },
+    { k: 'crit', n: 'KEEN EYES', d: '+6% critical hits', ic: 'stare' }, { k: 'heal', n: 'SECOND WIND', d: 'Heal 20% when one falls', ic: 'plus' },
+    { k: 'spd', n: 'FLEET FEET', d: '+8% action speed', ic: 'wild' }];
+  const perk = k => (S.perks && S.perks[k]) | 0;
+  function perkOffer(f) { const R2 = mulberry(f * 131 + 7), L = PERKS.slice(); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(R2() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L.slice(0, 3).map(p => p.k); }
+  function takePerk(k) { if (!B || !B.over || !B.over.perks) return; S.perks = S.perks || {}; S.perks[k] = perk(k) + 1; B.over.perks = null; B.over.took = k; K.chime(660, [0, 4, 7, 12]); save(); }
+  // a chest: what is inside depends on the floor
+  function chestFor(f) { const R2 = mulberry(f * 977 + 3), r = R2(); if (f % 5 === 0 && r < .3) return { k: 'egg', tier: 2, n: 'RARE+ EGG', ic: 'egg', c: '#3ab8ff' };
+    if (r < .45) return { k: 'coins', v: 150 + f * 40, n: (150 + f * 40) + ' COINS', ic: 'coin', c: '#ffe066' }; if (r < .75) return { k: 'shards', v: 1 + Math.floor(f / 12), n: (1 + Math.floor(f / 12)) + ' SHARDS', ic: 'shard', c: '#ffb4f0' };
+    if (r < .92) return { k: 'pot', v: [f >= 40 ? 25 : 5, 3], n: 'LUCK x' + (f >= 40 ? 25 : 5) + ' BREW', ic: 'clover', c: '#7affea' }; return { k: 'egg', tier: 2, n: 'RARE+ EGG', ic: 'egg', c: '#3ab8ff' }; }
+  function openChest() { const o = B && B.over; if (!o || !o.chest || o.chest.open) return; const C = o.chest; C.open = true; C.t = 0;
+    if (C.k === 'coins') S.coins += C.v; else if (C.k === 'shards') S.shards += C.v; else if (C.k === 'pot') givePot(C.v[0], C.v[1]); else if (C.k === 'egg') o.eggT = C.tier;
+    K.chime(784, [0, 4, 7, 12, 16]); K.shake(5); sparks(640, 420, [C.c, '#ffffff', GOLD], 50, 700); save(); }
+  function foesFor(f) {
+    const boss = f % 10 === 0, pw = floorPow(f), lk = LUCKP(1 + f * .6), out = [], tw = twistOf(f), n = tw && tw.k === 'swarm' ? 5 : tw && tw.k === 'giant' ? 1 : 3, force = tw && tw.k === 'elem' ? { el: tw.el } : {};
+    for (let i = 0; i < n; i++) { const c = gen(f * 7919 + i * 131 + 7, force, lk + (boss && !i ? .25 : 0) + (n === 1 ? .2 : 0)); c.lv = 1; out.push(c); }
+    return { list: out, boss, pw, tw };
+  }
+  const SWARM_POS = [[880, 560], [1060, 450], [1060, 670], [1200, 540], [900, 400]];
   let B = null;
   function startBattle(f, daily) {
     const team = S.team.map(id => crit(rec(id))).filter(Boolean); if (!team.length) { say('Put a critter on your team first (the Nest)', '#ff8a8a'); mode = 'nest'; return; }
     let F;
     if (daily) { const d = today(), pw = floorPow(Math.max(8, S.best + 3)) * 1.1; F = { list: [gen(d * 31 + 5, {}, LUCKP(2000)), gen(d * 31 + 6, {}, LUCKP(20)), gen(d * 31 + 7, {}, LUCKP(20))], boss: true, pw }; F.list.forEach(c => { c.lv = 1; }); }
     else F = foesFor(f);
-    B = { f, daily, t: 0, spd: B ? B.spd : 1, auto: B ? B.auto : false, team: team.map((c, i) => unit(c, 0, i)), foes: F.list.map((c, i) => unit(c, 1, i, F.pw * (F.boss && !i ? 1.1 : 1), F.boss && !i ? { boss: 1, hpx: 2.2, s: 4.4, pos: [1010, 600] } : {})), fx: [], bits: [], pops: [], cut: null, over: null, hs: 0, tm: [], combo: 0, intro: 1.2 };
+    const tw = daily ? null : F.tw, fo = (c, i) => tw && tw.k === 'swarm' ? { hpx: .45, s: 2.3, pos: SWARM_POS[i] } : tw && tw.k === 'giant' ? { hpx: 3.4, s: 4.8, pos: [1010, 610], atkx: 1.35 } : F.boss && !i ? { boss: 1, hpx: 2.2, s: 4.4, pos: [1010, 600] } : {};
+    B = { f, daily, tw, t: 0, spT: 0, spd: B ? B.spd : 1, auto: B ? B.auto : false, team: team.map((c, i) => unit(c, 0, i)), foes: F.list.map((c, i) => unit(c, 1, i, F.pw * (F.boss && !i ? 1.1 : 1), fo(c, i))), fx: [], bits: [], pops: [], cut: null, over: null, hs: 0, tm: [], combo: 0, intro: 1.2 };
     if (F.boss) { B.foes[1].x = 870; B.foes[1].y = 470; B.foes[2].x = 880; B.foes[2].y = 670; }
     mode = 'battle'; K.sfx(180, .2, 'sawtooth', .06, -60);
   }
@@ -242,9 +281,9 @@
   function pickTarget(u) { const en = alive(1 - u.side); if (!en.length) return null; const adv = en.filter(e => ADV(ELEM[u.c.el].k, ELEM[e.c.el].k) > 1); return (adv.length ? adv : en).sort((a, b) => a.hp - b.hp)[0]; }
   function hitFx(k, x, y, o = {}) { B.fx.push(Object.assign({ k, x, y, t: 0, d: .45, seed: R() * 1e6 | 0 }, o)); }
   function damage(u, d, raw, o = {}) {
-    if (!d.alive) return; const ek = ELEM[u.c.el].k, m = ADV(ek, ELEM[d.c.el].k), crit2 = R() < .1;
-    let v = raw * m * (o.pierce ? 1 : 60 / (60 + d.def)) * (.9 + R() * .2) * (crit2 ? 1.5 : 1); v = Math.max(1, Math.round(v));
-    d.hp = Math.max(0, d.hp - v); d.flash = .12; d.sp = Math.min(1, d.sp + .08); B.hs = Math.max(B.hs, o.big ? .09 : .04); K.shake(o.big ? 7 : crit2 ? 4 : 2);
+    if (!d.alive) return; const ek = ELEM[u.c.el].k, m = ADV(ek, ELEM[d.c.el].k), crit2 = R() < .1 + (u.side === 0 ? perk('crit') * .06 : 0), surge = B.tw && B.tw.k === 'surge' ? 2 : 1;
+    let v = raw * m * (o.pierce ? 1 : 60 / (60 + d.def)) * (.9 + R() * .2) * (crit2 ? 1.5 : 1); if (B.tw && B.tw.k === 'glass') v *= 1.6; v = Math.max(1, Math.round(v));
+    d.hp = Math.max(0, d.hp - v); d.flash = .12; d.sp = Math.min(1, d.sp + .08 * surge); B.hs = Math.max(B.hs, o.big ? .09 : .04); K.shake(o.big ? 7 : crit2 ? 4 : 2);
     B.pops.push({ s: '-' + v, x: d.x + (R() - .5) * 40, y: d.y - 150 * d.s / 3, t: 0, c: m > 1 ? '#ffe066' : m < 1 ? '#9aa0b8' : '#ffffff', sz: o.big || crit2 ? 30 : 22 });
     if (m > 1) B.pops.push({ s: 'SUPER!', x: d.x, y: d.y - 190 * d.s / 3, t: 0, c: '#ff9ae8', sz: 14 }); if (crit2) B.pops.push({ s: 'CRITICAL!', x: d.x, y: d.y - 215 * d.s / 3, t: 0, c: '#ff7a5a', sz: 14 });
     K.sfx(m > 1 ? 160 : 120, .08, 'square', .06, -40); K.noise && K.noise(.06, .05, 1800);
@@ -257,11 +296,12 @@
     for (let by = 0; by < 48; by += 3) for (let bx = 0; bx < 48; bx += 3) { const j = ((by + 1) * 48 + bx + 1) * 4; if (px[j + 3] < 100) continue; const fx2 = (bx - 24) / 24, fy = (by - 30) / 24;
       B.bits.push({ x: d.x + fl * (bx - 24) * d.s, y: d.y + (by - 46) * d.s, vx: fl * fx2 * (160 + R() * 260) + (R() - .5) * 120, vy: fy * 200 - 200 - R() * 260, c: `rgb(${px[j]},${px[j + 1]},${px[j + 2]})`, s: 3 * d.s * (.6 + R() * .5), l: 0, m: .9 + R() * .5 }); }
     B.pops.push({ s: 'K.O.!', x: d.x, y: d.y - 120, t: 0, c: '#ffffff', sz: 30, stamp: 1 });
+    if (d.side === 0 && perk('heal')) for (const a of alive(0)) { const h = Math.round(a.max * .2 * perk('heal')); a.hp = Math.min(a.max, a.hp + h); B.pops.push({ s: '+' + h, x: a.x, y: a.y - 150 * a.s / 3, t: 0, c: '#5ae07a', sz: 22 }); }
   }
   function attack(u) {
     const d = pickTarget(u); if (!d) return; u.act = { t: 0, d: .42, tgt: d }; const ek = ELEM[u.c.el].k;
     later(.16, () => { hitFx('orb', u.x + (u.side ? -60 : 60), u.y - 70 * u.s / 3, { x1: d.x, y1: d.y - 70 * d.s / 3, d: .18, el: ek }); });
-    later(.32, () => { hitFx('hit', d.x, d.y - 70 * d.s / 3, { el: ek, d: .35 }); damage(u, d, u.atk * .9); u.sp = Math.min(1, u.sp + .14); });
+    later(.32, () => { hitFx('hit', d.x, d.y - 70 * d.s / 3, { el: ek, d: .35 }); damage(u, d, u.atk * .9); u.sp = Math.min(1, u.sp + .14 * (B.tw && B.tw.k === 'surge' ? 2 : 1)); });
   }
   // a special move: the cut-in, then the element's signature hit
   function special(u) {
@@ -288,17 +328,21 @@
     for (const q of B.tm) { q.t -= dt; if (q.t <= 0 && !q.done) { q.done = true; q.fn(); } } B.tm = B.tm.filter(q => !q.done);
     for (const u of [...B.team, ...B.foes]) { if (!u.alive) continue; if (u.act) { u.act.t += dt; if (u.act.t >= u.act.d) u.act = null; continue; }
       if (u.sp >= 1 && (u.side || B.auto || K.bot)) { special(u); return; }
-      u.g += dt * (.42 + u.spd / 150); if (u.g >= 1) { u.g = 0; attack(u); } }
+      u.g += dt * (.42 + u.spd / 150) * (B.tw && B.tw.k === 'haste' ? 1.5 : 1) * (u.side === 0 ? 1 + perk('spd') * .08 : 1); if (u.g >= 1) { u.g = 0; attack(u); } }
+    if (B.tw && B.tw.k === 'spring' && (B.spT += dt) >= 3) { B.spT = 0; for (const a of [...alive(0), ...alive(1)]) { const h = Math.round(a.max * .05); a.hp = Math.min(a.max, a.hp + h); B.pops.push({ s: '+' + h, x: a.x, y: a.y - 150 * a.s / 3, t: 0, c: '#5ae07a', sz: 16 }); } }
     if (!alive(1).length && !B.tm.length) endBattle(true); else if (!alive(0).length && !B.tm.length) endBattle(false);
   }
   function endBattle(win) {
     const f = B.f, o = { win, t: 0, coins: 0, shards: 0, xp: 0, ups: [], pot: null };
     if (win) {
-      const first = !B.daily && f >= S.floor; o.coins = Math.round((60 + f * 15) * (first ? 1 : .5)); o.xp = 25 + f * 6;
+      const first = !B.daily && f >= S.floor; o.coins = Math.round((60 + f * 15) * (first ? 1 : .5) * (B.tw && B.tw.k === 'gold' ? 2 : 1) * (1 + perk('coin') * .15)); o.xp = 25 + f * 6;
       if (B.daily) { o.coins = 400 + S.best * 20; o.shards = 3; S.daily = today(); o.egg = 1; }
       else if (f % 10 === 0 && first) { o.shards = 2 + f / 10; o.pot = f >= 100 ? [100, 2] : f >= 80 ? [25, 3] : f >= 50 ? [5, 5] : [2, 10]; }
       S.coins += o.coins; S.shards += o.shards; if (o.pot) givePot(o.pot[0], o.pot[1]);
-      if (first) { S.floor = f + 1; S.best = Math.max(S.best, f); report(); }
+      if (first) { S.floor = f + 1; S.best = Math.max(S.best, f); report();
+        if (f % 5 === 0) o.perks = perkOffer(f);
+        if (f % 5 === 0 || mulberry(f * 53 + 1)() < .25) o.chest = chestFor(f); }
+      if (K.bot && o.perks) { S.perks = S.perks || {}; S.perks[o.perks[0]] = perk(o.perks[0]) + 1; o.perks = null; }
       K.chime(523, [0, 4, 7, 12, 16]);
     } else { o.xp = Math.round((25 + f * 6) * .4); K.sfx(110, .5, 'sawtooth', .07, -60); }
     // a loss still teaches something: XP either way
@@ -308,7 +352,7 @@
 
   /* ---------- input ---------- */
   GAME.down = (x, y) => { K.audio && K.audio(); for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; } } };
-  GAME.esc = () => { if (picker) { picker = null; return true; } if (detail) { detail = 0; return true; } if (mode !== 'town' && mode !== 'battle' && mode !== 'reveal') { go('town'); return true; } return false; };
+  GAME.esc = () => { if (BR.book) { BR.book = false; return true; } if (picker) { picker = null; return true; } if (detail) { detail = 0; return true; } if (mode !== 'town' && mode !== 'battle' && mode !== 'reveal') { go('town'); return true; } return false; };
   GAME.key = (c, d) => { if (!d) return; if (mode === 'hatch' && (c === 'Space' || c === 'Enter')) pull(); if (mode === 'battle' && B && /Digit[123]/.test(c)) { const u = B.team[+c.slice(5) - 1]; if (u) special(u); } };
   function go(m) { mode = m; detail = 0; picker = null; K.sfx(520, .05, 'square', .04); if (m === 'breed') BR = { a: BR.a, b: BR.b, lock: {}, wh: null, t: 0, phase: 'pick' }; }
 

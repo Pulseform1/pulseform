@@ -15,7 +15,7 @@
     const T = TIERS[c.tier]; box(g, x, y, w, h, { edge: o.sel ? '#ffffff' : T.c, fill: o.dim ? '#120c1e' : '#1a1228', sh: false }); if (T.grad) { g.save(); g.globalAlpha = .18; g.fillStyle = tierFill(g, T, x, w); g.fillRect(x + 6, y + 6, w - 12, h - 12); g.restore(); }
     const s = Math.min(w / 56, (h - 40) / 50); drawCritter(g, c, x + w / 2, y + h - 34, s, { auraA: .18 + c.tier * .04, eyeGlow: c.tier >= 4 });
     tx(g, c.name, x + w / 2, y + h - 22, BF(Math.min(18, w / 7)), '#ffffff', 'center', 2, false); tx(g, T.n, x + w / 2, y + h - 8, HF(Math.min(8, w / 16)), tierFill(g, T, x, w), 'center', 0, false);
-    if (c.lv > 1) tx(g, 'L' + c.lv, x + 12, y + 18, HF(9), '#ffe066', 'left', 2, false); ico(g, ELEM[c.el].k, x + w - 16, y + 18, 1.2);
+    if (c.lv > 1) tx(g, 'L' + c.lv, x + 12, y + 18, HF(9), '#ffe066', 'left', 2, false); if (c.gen) tx(g, 'G' + c.gen, x + 12, y + 36, HF(8), '#ff9ac8', 'left', 2, false); ico(g, ELEM[c.el].k, x + w - 16, y + 18, 1.2);
     if (fn) hot(x, y, w, h, fn);
   }
   // pick a critter from the nest (for breeding, appraising): a grid over the screen
@@ -53,14 +53,46 @@
   }
   const PLACES = [['tower', 'CRITTER TOWER', 560, 20, 160, 470, '#7affea', 'tower', 640, 470], ['hatch', 'HATCH MACHINE', 170, 250, 236, 270, '#ff7a8a', 'coin', 288, 520], ['breed', 'BREEDING DEN', 890, 310, 230, 210, '#ff7ac8', 'heart', 1008, 520],
     ['nest', 'NEST', 0, 330, 210, 300, '#5ae07a', null, 104, 640], ['dex', 'CRITTERDEX', 1080, 440, 200, 220, '#3ab8ff', null, 1150, 676], ['appraise', 'APPRAISER', 340, 500, 220, 200, '#ffd23f', 'star', 448, 708], ['market', 'MARKET', 740, 540, 230, 170, '#2ac0b0', null, 856, 712]];
+  // the main menu: the town at dusk, alive (clouds drifting, fireflies, the fountain sparkling, your team wandering), a pin
+  // over every building, and a dock along the bottom with every place, what is waiting there, and a badge when it wants you
+  const DOCK = [['tower', 'TOWER', 'tower', '#7affea'], ['hatch', 'HATCH', 'hatch', '#ff7a8a'], ['breed', 'BREEDING', 'den', '#ff7ac8'], ['nest', 'NEST', 'nest', '#5ae07a'],
+    ['appraise', 'APPRAISER', 'tent', '#ffd23f'], ['market', 'MARKET', 'market', '#2ac0b0'], ['dex', 'CRITTERDEX', 'dex', '#3ab8ff']];
+  const BSPR = {};
+  function placeInfo(k) {
+    if (k === 'tower') return { s: 'FLOOR ' + S.floor + (twistOf(S.floor) ? ' · ' + twistOf(S.floor).n : ''), badge: S.daily !== today() && S.best >= 1 ? 'BOSS!' : S.floor % 5 === 0 ? 'PERK' : '' };
+    if (k === 'hatch') return { s: luckyLeft() > 0 ? 'LUCKY HOUR!' : 'LUCK x' + fmtOdds(luckNow()), badge: freeLeft() > 0 ? 'FREE x' + S.free : '' };
+    if (k === 'breed') return { s: Object.keys(S.recipes || {}).length + '/' + (RECIPES.length + 1) + ' RECIPES', badge: S.crits.length >= 2 && S.coins >= BREED ? '' : '' };
+    if (k === 'nest') return { s: S.crits.length + ' CRITTERS', badge: S.team.filter(Boolean).length < 3 && S.crits.length >= 3 ? 'TEAM!' : '' };
+    if (k === 'appraise') return { s: S.apFree > 0 ? S.apFree + ' FREE' : '25 COINS', badge: S.apFree > 0 ? 'FREE' : '' };
+    if (k === 'market') return { s: S.pot && S.pot.n > 0 ? 'LUCK x' + S.pot.m + ' ON' : '5 BREWS', badge: '' };
+    if (k === 'dex') return { s: Object.keys(S.seen).length + ' / 96 FOUND', badge: '' };
+    return { s: '', badge: '' };
+  }
   function drawTown(g) {
     if (!TOWN) TOWN = townArt(); blit(g, TOWN, 0, 0, 4);
-    g.save(); g.globalCompositeOperation = 'lighter'; for (const [a, b, r] of [[132, 114, 60], [188, 114, 60], [96, 136, 60], [230, 136, 60]]) { const rg = g.createRadialGradient(a * 4, b * 4, 0, a * 4, b * 4, r); rg.addColorStop(0, 'rgba(255,190,90,.35)'); rg.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = rg; g.fillRect(a * 4 - r, b * 4 - r, r * 2, r * 2); } g.restore();
+    // clouds drifting across the dusk sky
+    g.save(); g.globalAlpha = .22; g.fillStyle = '#ffd8f0'; for (let i = 0; i < 5; i++) { const x = ((t * (8 + i * 3) + i * 300) % 1600) - 160, y = 60 + i * 34; for (const [dx, dy, w, h] of [[0, 0, 120, 20], [24, -12, 72, 16], [60, 6, 96, 16]]) g.fillRect(Math.round((x + dx) / 4) * 4, y + dy, w, h); } g.restore();
+    g.save(); g.globalCompositeOperation = 'lighter'; for (const [a, b, r] of [[132, 114, 60], [188, 114, 60], [96, 136, 60], [230, 136, 60]]) { const fl = .85 + .15 * Math.sin(t * 9 + a), rg = g.createRadialGradient(a * 4, b * 4, 0, a * 4, b * 4, r * fl); rg.addColorStop(0, 'rgba(255,190,90,.38)'); rg.addColorStop(1, 'rgba(255,190,90,0)'); g.fillStyle = rg; g.fillRect(a * 4 - r, b * 4 - r, r * 2, r * 2); }
+      // fireflies, and the fountain's sparkle
+      for (let i = 0; i < 18; i++) { const x = 640 + Math.sin(t * .3 + i * 2.1) * 560 * ((i % 5) / 5 + .2), y = 470 + Math.cos(t * .4 + i * 1.3) * 90, a = .5 + .5 * Math.sin(t * 3 + i); g.fillStyle = `rgba(255,240,140,${.55 * a})`; g.fillRect(Math.round(x / 4) * 4, Math.round(y / 4) * 4, 4, 4); }
+      for (let i = 0; i < 6; i++) { const k = (t * .9 + i / 6) % 1; g.fillStyle = `rgba(180,240,255,${.8 * (1 - k)})`; g.fillRect(640 + Math.sin(i * 2.4) * 18 * k - 2, 556 - Math.sin(k * Math.PI) * 26, 4, 4); }
+    g.restore();
     // your team wanders the plaza
-    S.team.map(id => crit(rec(id))).filter(Boolean).forEach((c, i) => { const ph = t * .35 + i * 2.1, x = 640 + Math.sin(ph) * (110 + i * 40), y = 585 + i * 22 + Math.cos(ph * 1.3) * 10; drawCritter(g, c, x, y, 1.8, { flip: Math.cos(ph) < 0, auraA: .2 }); });
-    for (const [k, n, x, y, w, h, c, ic, sx, sy] of PLACES) { hot(x, y, w, h, () => go(k)); g.font = HF(12); const sw = g.measureText(n).width + (ic ? 50 : 30), bob = k === 'hatch' && freeLeft() > 0 ? Math.round(Math.sin(t * 6) * 2) * 2 : 0; box(g, sx - sw / 2, sy - 18 + bob, sw, 36, { edge: c, fill: '#1a1228' }); if (ic) ico(g, ic, sx - sw / 2 + 20, sy + bob, 1.5); tx(g, n, sx + (ic ? 12 : 0), sy + 1 + bob, HF(12), '#ffffff', 'center', 0, false); hot(sx - sw / 2, sy - 18, sw, 36, () => go(k)); }
-    if (freeLeft() > 0) { const b = Math.round(Math.sin(t * 5) * 3) * 2; box(g, 322, 160 + b, 148, 46, { edge: GOLD, fill: '#ff5aa8', sh: false }); tx(g, 'FREE x' + S.free, 396, 184 + b, HF(15), '#ffffff', 'center', 3); }
-    if (S.daily !== today() && S.best >= 1) { const b = Math.round(Math.sin(t * 4) * 3) * 2; box(g, 704, 92 + b, 180, 46, { edge: '#ffffff', fill: '#c8304a', sh: false }); tx(g, 'DAILY BOSS!', 794, 116 + b, HF(12), '#ffffff', 'center', 3); }
+    S.team.map(id => crit(rec(id))).filter(Boolean).forEach((c, i) => { const ph = t * .35 + i * 2.1, x = 640 + Math.sin(ph) * (110 + i * 40), y = 560 + i * 16 + Math.cos(ph * 1.3) * 8; drawCritter(g, c, x, y, 1.8, { flip: Math.cos(ph) < 0, auraA: .2 }); });
+    // a pin over each building (tap the building or its pin)
+    for (const [k, n, x, y, w, h, c, ic, sx, sy] of PLACES) { hot(x, y, w, h, () => go(k)); const I = placeInfo(k), bob = Math.round(Math.sin(t * 3 + sx) * 2) * 2, py = Math.min(sy - 40, 560);
+      g.font = HF(10); const sw = g.measureText(n).width + 28; box(g, sx - sw / 2, py - 16 + bob, sw, 30, { edge: c, fill: 'rgba(20,12,36,.92)', sh: false }); tx(g, n, sx, py + bob, HF(10), '#ffffff', 'center', 0, false);
+      fp(g, [[sx - 7, py + 14 + bob], [sx + 7, py + 14 + bob], [sx, py + 22 + bob]], c); hot(sx - sw / 2, py - 16, sw, 30, () => go(k));
+      if (I.badge) { const bw = g.measureText(I.badge).width + 20, b2 = Math.round(Math.sin(t * 6) * 2) * 2; box(g, sx + sw / 2 - 14, py - 34 + b2, bw, 26, { edge: '#ffffff', fill: '#ff3a6a', sh: false }); tx(g, I.badge, sx + sw / 2 - 14 + bw / 2, py - 20 + b2, HF(8), '#ffffff', 'center', 0, false); } }
+    // the dock
+    g.fillStyle = 'rgba(10,6,20,.78)'; g.fillRect(0, 606, 1280, 114); g.fillStyle = '#ff7ac8'; g.fillRect(0, 606, 1280, 4);
+    const fit = (str, f0, mw, mk) => { let z = f0; g.font = mk(z); while (z > 9 && g.measureText(str).width > mw) g.font = mk(--z); return z; };
+    DOCK.forEach(([k, n, b, c], i) => { const w = 170, x = 10 + i * 174, y = 618, I = placeInfo(k), lift = Math.sin(t * 2 + i) * 1.5;
+      box(g, x, y + lift, w, 92, { edge: c, fill: '#1a1228', sh: false }); const sp = BSPR[b] || (BSPR[b] = BLD[b]()), sc = Math.min(52 / sp.height, 60 / sp.width) * 1.0;
+      g.imageSmoothingEnabled = false; g.drawImage(sp, x + 10, y + lift + 80 - sp.height * sc, sp.width * sc, sp.height * sc);
+      const cx2 = x + 66 + (w - 70) / 2, mw = w - 76; tx(g, n, cx2, y + 30 + lift, HF(fit(n, 11, mw, HF)), c, 'center', 2, false); const parts = I.s.split(' · '); parts.forEach((q, j) => tx(g, q, cx2, y + (parts.length > 1 ? 54 + j * 20 : 62) + lift, BF(fit(q, 18, mw, BF)), j ? '#c8a8ff' : '#e8e0ff', 'center', 0, false));
+      if (I.badge) { g.font = HF(8); const bw = g.measureText(I.badge).width + 16; box(g, x + w - bw + 6, y - 12 + lift, bw, 24, { edge: '#ffffff', fill: '#ff3a6a', sh: false }); tx(g, I.badge, x + w - bw / 2 + 6, y + lift, HF(8), '#ffffff', 'center', 0, false); }
+      hot(x, y, w, 92, () => go(k)); });
     topBar(g);
   }
 
@@ -267,6 +299,16 @@
   }
   // where a result sits on the wheel: the pointer is at the top
   const restAng = (res, sup) => { const mp = sup ? .3 : .1, h = (1 - mp) / 2, mid = res === 'MOM' ? h / 2 : res === 'DAD' ? h + h / 2 : 2 * h + mp / 2; return -Math.PI / 2 - mid * Math.PI; };
+  // the recipe book: which elements to pair; what each makes shows once you have bred it
+  function drawRecipeBook(g) {
+    g.fillStyle = 'rgba(6,2,12,.86)'; g.fillRect(0, 0, 1280, 720); hot(0, 0, 1280, 720, () => {}); box(g, 200, 70, 880, 580, { edge: '#ff9ac8', fill: '#1e0c22' });
+    tx(g, 'RECIPE BOOK', 640, 110, HF(20), '#ffd0ec', 'center', 4); tx(g, 'Pair parents of these elements: the baby may carry a special mutation.', 640, 150, BF(22), '#e8d0f0', 'center', 0, false);
+    const all = RECIPES.map(r => ({ a: r[0], b: r[1], m: r[2], k: r[3] })).concat([{ a: null, b: null, m: 'void', k: 'ANCIENT BLOOD' }]);
+    all.forEach((r, i) => { const x = 236 + (i % 2) * 420, y = 186 + Math.floor(i / 2) * 104, known = S.recipes && S.recipes[r.k], M2 = MUT[MUI(r.m)]; box(g, x, y, 390, 88, { edge: known ? M2.c : '#4a3a5a', fill: '#160a1a', sh: false });
+      if (r.a) { ico(g, r.a, x + 34, y + 30, 2); tx(g, '+', x + 66, y + 31, HF(14), '#ffffff', 'center', 2, false); ico(g, r.b, x + 98, y + 30, 2); } else tx(g, 'GEN 5+ x2', x + 66, y + 31, HF(10), '#ff9ac8', 'center', 0, false);
+      tx(g, known ? r.k : '???', x + 140, y + 26, HF(12), known ? M2.c : '#8a7aaa', 'left', 0, false); tx(g, known ? M2.n + ' mutation' : 'Breed it to find out', x + 140, y + 58, BF(20), known ? '#ffffff' : '#8a7aaa', 'left', 0, false); });
+    button(g, 540, 590, 200, 56, 'CLOSE', '#6a5a9a', () => { BR.book = false; }, { font: HF(13) });
+  }
   function drawBreed(g) {
     const spin = BR.phase === 'spin', A = crit(rec(BR.a)), Bc = crit(rec(BR.b));
     const bg = g.createLinearGradient(0, 0, 0, 720); bg.addColorStop(0, BR.mutT > 0 ? '#4a1060' : '#3a1238'); bg.addColorStop(1, '#120614'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720);
@@ -290,6 +332,10 @@
     const fc = !spin && forecast();
     if (fc) { box(g, 430, 394, 420, 64, { edge: '#ff9ac8', fill: '#1e0c22', sh: false }); tx(g, 'BEATS BOTH PARENTS: ' + Math.round(fc.beat * 100) + '%', 640, 414, HF(11), fc.beat > .3 ? '#9affb0' : '#ffd0ec', 'center', 0, false); tx(g, 'DREAM BABY: 1 IN ' + fmtOdds(fc.dream), 640, 440, HF(10), '#ffe066', 'center', 0, false); }
     else if (!spin) tx(g, 'CHOOSE A MOM AND A DAD', 640, 426, HF(13), '#ffd0ec', 'center', 3);
+    // a recipe these two can make, and the generation the baby will be
+    if (!spin && A && Bc && BR.a !== BR.b) { const rc = recipeOf(A, Bc), gn = Math.max(A.gen || 0, Bc.gen || 0) + 1;
+      if (rc) { const known = S.recipes && S.recipes[rc.k], M2 = MUT[rc.mut], w = 420; box(g, 640 - w / 2, 80, w, 50, { edge: M2.c || GOLD, fill: '#240a2a', sh: false }); ico(g, 'dna', 640 - w / 2 + 26, 105, 1.6); tx(g, 'RECIPE: ' + (known ? rc.k : '???') + '  ·  ' + Math.round(rc.chance * 100) + '% ' + M2.n.toUpperCase(), 652, 106, HF(10), M2.c || GOLD, 'center', 0, false); }
+      tx(g, 'BABY: GENERATION ' + gn + (gn > 1 ? '  (+' + Math.min(30, gn * 3) + '% POWER)' : ''), 640, rc ? 146 : 100, HF(9), '#ffb0e0', 'center', 2, false); }
     // the wheels
     box(g, 26, 466, 1228, 168, { edge: '#ff7ac8', fill: '#1e0c22' });
     WHEELS.forEach(([k, n], i) => { const cx = 102 + i * 154, cy = 556, w = spin && BR.wh ? BR.wh[i] : null, act = w && !w.done && (i === 0 || BR.wh[i - 1].done);
@@ -299,9 +345,12 @@
       if (!spin) hot(cx - 60, cy - 70, 120, 130, () => cycleLock(k)); });
     if (!spin) {
       tx(g, 'TAP A WHEEL TO LOCK IT TO MOM OR DAD (1 SHARD)', 640, 622, HF(9), '#ffd0ec', 'center', 2, false);
+      const tw2 = BR.twin; notch(g, 26, 642, 200, 66, 6, INK); notch(g, 30, 646, 192, 58, 4, tw2 ? '#ff7ac8' : '#3a2050'); tx(g, (tw2 ? 'ON: ' : '') + 'TWIN EGG', 126, 666, HF(11), '#ffffff', 'center', 2, false); tx(g, 'TWO BABIES  ' + TWIN + ' SHARDS', 126, 690, HF(7), tw2 ? '#ffe0ff' : '#a08ab0', 'center', 0, false); hot(30, 646, 192, 58, () => { BR.twin = !BR.twin; K.sfx(tw2 ? 400 : 800, .08, 'square', .05); });
+      button(g, 1056, 644, 198, 64, 'RECIPES', '#8a4ac8', () => { BR.book = true; }, { font: HF(12) });
       const su = BR.sup; notch(g, 236, 642, 300, 66, 6, INK); notch(g, 240, 646, 292, 58, 4, su ? '#b05aff' : '#3a2050'); tx(g, (su ? 'ON: ' : '') + 'SUPER BREED', 386, 666, HF(12), '#ffffff', 'center', 2, false); tx(g, 'MUTATIONS x3   ' + SUPER + ' SHARDS', 386, 690, HF(8), su ? '#ffe0ff' : '#a08ab0', 'center', 0, false); hot(240, 646, 292, 58, () => { BR.sup = !BR.sup; K.sfx(su ? 400 : 800, .08, 'square', .05); });
-      const locks = Object.keys(BR.lock).length + (BR.sup ? SUPER : 0); btn(g, 560, 644, 480, 64, '', '#ff3a8a'); hot(560, 644, 480, 72, breed); tx(g, 'BREED!', 700, 677, HF(22), '#ffffff', 'center', 4); ico(g, 'coin', 830, 676, 2); tx(g, String(BREED), 880, 678, HF(13), '#ffe066', 'center', 3); if (locks) { ico(g, 'shard', 944, 676, 2); tx(g, String(locks), 984, 678, HF(13), '#ffb4f0', 'center', 3); } }
+      const locks = Object.keys(BR.lock).length + (BR.sup ? SUPER : 0) + (BR.twin ? TWIN : 0); btn(g, 548, 644, 496, 64, '', '#ff3a8a'); hot(548, 644, 496, 72, breed); tx(g, 'BREED!', 690, 677, HF(22), '#ffffff', 'center', 4); ico(g, 'coin', 830, 676, 2); tx(g, String(BREED), 880, 678, HF(13), '#ffe066', 'center', 3); if (locks) { ico(g, 'shard', 944, 676, 2); tx(g, String(locks), 984, 678, HF(13), '#ffb4f0', 'center', 3); } }
     drawUP(g);
+    if (BR.book) drawRecipeBook(g);
   }
 
   /* ---------- the appraiser ---------- */
@@ -342,26 +391,40 @@
   /* ---------- the tower ---------- */
   function drawTower(g) {
     const bg = g.createLinearGradient(0, 0, 0, 720); bg.addColorStop(0, '#0e1a2a'); bg.addColorStop(1, '#06080e'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 720); stars(g, 80, 21, 400);
+    // the tower's shaft behind the floors: stone walls with torches that flicker
+    g.fillStyle = '#141c2a'; g.fillRect(450, 76, 380, 644); g.fillStyle = '#1c2638'; for (let y = 76; y < 720; y += 28) for (let x = 450 + ((y / 28) % 2) * 24; x < 830; x += 48) g.fillRect(x, y, 44, 24);
+    for (const [x, y] of [[462, 200], [818, 200], [462, 470], [818, 470]]) { const fl = .7 + .3 * Math.sin(t * 11 + x + y), rg = g.createRadialGradient(x, y, 2, x, y, 70 * fl); rg.addColorStop(0, 'rgba(255,170,70,.45)'); rg.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = rg; g.fillRect(x - 70, y - 70, 140, 140); g.fillStyle = '#ffb04a'; g.fillRect(x - 4, y - 8 - fl * 4, 8, 10 + fl * 4); }
     topBar(g, 'CRITTER TOWER');
-    // the floors as a climbing column
-    const f0 = S.floor; for (let k = -2; k <= 4; k++) { const f = f0 + k; if (f < 1 || f > 100) continue; const y = 470 - k * 74, boss = f % 10 === 0, done = f < f0, cur = f === f0;
-      box(g, 470, y - 30, 340, 62, { edge: cur ? '#ffffff' : boss ? '#ff5a7a' : done ? '#3a6a4a' : '#3a4a6a', fill: cur ? '#1e3a4a' : '#121a26', sh: false });
-      tx(g, (boss ? 'BOSS ' : 'FLOOR ') + f, 500, y + 2, HF(cur ? 16 : 13), done ? '#5ae07a' : boss ? '#ff9aaa' : '#ffffff', 'left', 2, false);
-      tx(g, done ? 'CLEAR' : boss ? '+' + (2 + f / 10) + ' SHARDS' : '+' + (60 + f * 15), 790, y + 2, HF(10), done ? '#5ae07a' : '#ffe066', 'right', 0, false); if (!done && !boss) ico(g, 'coin', 790 - g.measureText('+' + (60 + f * 15)).width - 18, y + 1, 1.3); }
-    // the next fight's foes
-    const F = foesFor(f0); box(g, 860, 100, 380, 300, { edge: F.boss ? '#ff5a7a' : '#5a6a8a', fill: '#121a26' }); tx(g, F.boss ? 'BOSS FLOOR!' : 'NEXT UP', 1050, 130, HF(13), F.boss ? '#ff9aaa' : '#c8d0e0', 'center', 2);
-    F.list.forEach((c, i) => drawCritter(g, c, 940 + i * 110, 300 + (i === 0 && F.boss ? 40 : 0), F.boss && !i ? 2.6 : 1.9, { flip: true, auraA: .2 }));
-    tx(g, 'POWER ' + Math.round(F.list.reduce((a, c) => a + c.stats.reduce((p, q) => p + q, 0), 0) * F.pw), 1050, 372, HF(11), '#ff9aaa', 'center', 2, false);
+    // the floors as a climbing column: each shows its twist, a perk star every 5th, the boss every 10th
+    const f0 = S.floor; for (let k = -2; k <= 4; k++) { const f = f0 + k; if (f < 1 || f > 100) continue; const y = 500 - k * 70, boss = f % 10 === 0, done = f < f0, cur = f === f0, tw = twistOf(f), pk = f % 5 === 0;
+      const lift = cur ? Math.sin(t * 3) * 3 : 0; box(g, 466, y - 30 + lift, 348, 60, { edge: cur ? '#ffffff' : boss ? '#ff5a7a' : done ? '#3a6a4a' : tw ? shade(tw.col, -.35) : '#3a4a6a', fill: cur ? '#1e3a4a' : '#121a26', sh: false });
+      tx(g, (boss ? 'BOSS ' : 'FLOOR ') + f, 488, y - 8 + lift, HF(cur ? 14 : 12), done ? '#5ae07a' : boss ? '#ff9aaa' : '#ffffff', 'left', 2, false);
+      if (tw && !done) { ico(g, tw.ic, 496, y + 14 + lift, 1.1); tx(g, tw.n, 510, y + 15 + lift, HF(8), tw.col, 'left', 0, false); } else if (done) tx(g, 'CLEAR', 488, y + 15 + lift, HF(8), '#5ae07a', 'left', 0, false);
+      const rw = boss ? '+' + (2 + f / 10) + ' SHARDS' : '+' + Math.round((60 + f * 15) * (tw && tw.k === 'gold' ? 2 : 1)); if (!done) { tx(g, rw, 796, y - 6 + lift, HF(10), '#ffe066', 'right', 0, false); if (!boss) ico(g, 'coin', 796 - g.measureText(rw).width - 14, y - 7 + lift, 1.1); }
+      if (pk && !done) { ico(g, 'star', 760, y + 15 + lift, 1.2); tx(g, 'PERK', 796, y + 16 + lift, HF(8), GOLD, 'right', 0, false); }
+      if (cur) { g.fillStyle = '#ffffff'; fp(g, [[452, y - 10 + lift], [462, y + lift], [452, y + 10 + lift]], '#ffffff'); fp(g, [[828, y - 10 + lift], [818, y + lift], [828, y + 10 + lift]], '#ffffff'); } }
+    // the next fight's foes, and what its twist does
+    const F = foesFor(f0), tw = F.tw; box(g, 860, 100, 380, 300, { edge: F.boss ? '#ff5a7a' : tw ? tw.col : '#5a6a8a', fill: '#121a26' }); tx(g, F.boss ? 'BOSS FLOOR!' : 'NEXT UP', 1050, 128, HF(13), F.boss ? '#ff9aaa' : '#c8d0e0', 'center', 2);
+    const n = F.list.length, sc = n === 1 ? 3 : n > 3 ? 1.35 : F.boss ? 1.9 : 1.9; F.list.forEach((c, i) => { const x = n === 1 ? 1050 : 1050 + (i - (n - 1) / 2) * (n > 3 ? 70 : 110); drawCritter(g, c, x, (n > 3 ? 280 + (i % 2) * 26 : 300) + (i === 0 && F.boss ? 40 : 0), F.boss && !i ? 2.6 : sc, { flip: true, auraA: .2 }); });
+    if (tw) { box(g, 876, 328, 348, 56, { edge: tw.col, fill: '#160e22', sh: false }); ico(g, tw.ic, 906, 356, 1.6); tx(g, tw.n, 934, 345, HF(10), tw.col, 'left', 0, false); tx(g, tw.d, 934, 369, BF(18), '#e8e0ff', 'left', 0, false); }
+    else tx(g, 'POWER ' + Math.round(F.list.reduce((a, c) => a + c.stats.reduce((p, q) => p + q, 0), 0) * F.pw), 1050, 372, HF(11), '#ff9aaa', 'center', 2, false);
     // your team
-    const team = S.team.map(id => crit(rec(id))).filter(Boolean); box(g, 40, 100, 380, 300, { edge: '#5ae07a', fill: '#121a26' }); tx(g, 'YOUR TEAM', 230, 130, HF(13), '#5ae07a', 'center', 2);
+    const team = S.team.map(id => crit(rec(id))).filter(Boolean); box(g, 40, 100, 380, 300, { edge: '#5ae07a', fill: '#121a26' }); tx(g, 'YOUR TEAM', 230, 128, HF(13), '#5ae07a', 'center', 2);
     team.forEach((c, i) => drawCritter(g, c, 120 + i * 110, 300, 1.9, { auraA: .2 }));
     tx(g, 'POWER ' + Math.round(team.reduce((a, c) => a + c.stats.reduce((p, q) => p + q, 0) * lvMul(c.lv), 0)), 230, 372, HF(11), '#9affb0', 'center', 2, false);
     if (!team.length) tx(g, 'Empty! Set a team in the Nest', 230, 250, BF(22), '#c8c0e0', 'center', 0, false);
-    button(g, 40, 430, 380, 80, 'FIGHT FLOOR ' + f0, '#ff5aa8', () => startBattle(f0), { font: HF(17) });
-    if (f0 > 1) button(g, 40, 530, 380, 60, 'REPLAY FLOOR ' + (f0 - 1), '#4a5a7a', () => startBattle(f0 - 1), { font: HF(12) });
-    const dd = S.daily === today(); button(g, 860, 430, 380, 80, dd ? 'DAILY BOSS: BEATEN' : 'DAILY BOSS', dd ? '#4a4060' : '#c8304a', dd ? null : () => startBattle(Math.max(8, S.best + 3), true), { font: HF(16), off: dd, why: 'Come back tomorrow for a new boss' });
-    tx(g, 'Win: a guaranteed EPIC+ egg + 3 shards', 1050, 538, BF(19), '#ffb0c0', 'center', 0, false);
-    button(g, 40, 620, 380, 60, 'SET TEAM (NEST)', '#4a7a5a', () => go('nest'), { font: HF(12) });
+    button(g, 40, 420, 380, 80, 'FIGHT FLOOR ' + f0, '#ff5aa8', () => startBattle(f0), { font: HF(17) });
+    if (f0 > 1) button(g, 40, 516, 185, 56, 'REPLAY ' + (f0 - 1), '#4a5a7a', () => startBattle(f0 - 1), { font: HF(11) });
+    button(g, f0 > 1 ? 235 : 40, 516, f0 > 1 ? 185 : 380, 56, 'SET TEAM', '#4a7a5a', () => go('nest'), { font: HF(11) });
+    // perks you have
+    box(g, 40, 590, 380, 112, { edge: GOLD, fill: '#1a1424' }); tx(g, 'TOWER PERKS', 230, 612, HF(10), GOLD, 'center', 2, false);
+    const have = PERKS.filter(p => perk(p.k)); if (!have.length) tx(g, 'Clear every 5th floor to pick one', 230, 656, BF(20), '#c8b8e8', 'center', 0, false);
+    else have.forEach((p, i) => { const x = 74 + (i % 4) * 88, y = 650 + Math.floor(i / 4) * 34; ico(g, p.ic, x, y, 1.5); tx(g, 'x' + perk(p.k), x + 30, y + 1, HF(10), '#ffffff', 'left', 0, false); });
+    const dd = S.daily === today(); button(g, 860, 420, 380, 80, dd ? 'DAILY BOSS: BEATEN' : 'DAILY BOSS', dd ? '#4a4060' : '#c8304a', dd ? null : () => startBattle(Math.max(8, S.best + 3), true), { font: HF(16), off: dd, why: 'Come back tomorrow for a new boss' });
+    tx(g, 'Win: a guaranteed EPIC+ egg + 3 shards', 1050, 526, BF(19), '#ffb0c0', 'center', 0, false);
+    // the next milestones
+    const nP = Math.ceil((f0) / 5) * 5, nB = Math.ceil(f0 / 10) * 10; box(g, 860, 560, 380, 142, { edge: '#5a6a8a', fill: '#121a26' }); tx(g, 'COMING UP', 1050, 582, HF(10), '#c8d0e0', 'center', 2, false);
+    for (const [ic, lab, f, c] of [['star', 'PERK PICK', nP, GOLD], ['crown', 'BOSS + BREW', nB, '#ff9aaa']]) { const i2 = ic === 'star' ? 0 : 1, y = 618 + i2 * 44; ico(g, ic, 892, y, 1.6); tx(g, lab, 916, y + 1, HF(10), c, 'left', 0, false); tx(g, 'FLOOR ' + f + (f === f0 ? ' (NEXT!)' : ''), 1220, y + 1, HF(10), '#ffffff', 'right', 0, false); }
   }
 
   /* ---------- the battle ---------- */
@@ -404,6 +467,7 @@
   function drawBattle(g) {
     if (!B) return; g.save(); const sh = B.cut ? 0 : 0; arena(g);
     box(g, 520, 16, 240, 56, { edge: B.daily ? '#ff5a7a' : '#7affea', fill: '#1a1228' }); tx(g, B.daily ? 'DAILY BOSS' : (B.f % 10 === 0 ? 'BOSS ' : 'FLOOR ') + B.f, 640, 45, HF(17), '#ffffff', 'center', 3);
+    if (B.tw) { g.font = HF(10); const w = g.measureText(B.tw.n).width + 60; box(g, 640 - w / 2, 78, w, 36, { edge: B.tw.col, fill: '#120a1e', sh: false }); ico(g, B.tw.ic, 640 - w / 2 + 20, 96, 1.4); tx(g, B.tw.n, 652, 97, HF(10), B.tw.col, 'center', 0, false); }
     const all = [...B.team, ...B.foes].sort((a, b) => a.y - b.y); all.forEach(u => drawUnit(g, u));
     for (const b of B.bits) { g.globalAlpha = Math.min(1, (b.m - b.l) * 3); g.fillStyle = b.c; g.fillRect(Math.round(b.x / 4) * 4, Math.round(b.y / 4) * 4, b.s, b.s); } g.globalAlpha = 1;
     if (B.fx.length) { for (const f of B.fx) drawFx(LFX, f); fxComposite(g, LFX); }
@@ -415,7 +479,7 @@
       g.fillStyle = INK; g.fillRect(x + 6, y + 76, 100, 16); g.fillStyle = ready ? '#ffffff' : ELEM[u.c.el].c; g.fillRect(x + 8, y + 78, 96 * u.sp, 12); if (ready) tx(g, 'TAP!', x + 56, y - 18, HF(12), '#ffffff', 'center', 3);
       if (!B.over) hot(x - 4, y - 30, 120, 140, () => special(u)); });
     button(g, 1130, 640, 120, 56, 'x' + B.spd, '#3a8aff', () => { B.spd = B.spd === 1 ? 2 : 1; }); button(g, 30, 640, 140, 56, 'AUTO', B.auto ? '#4ac05a' : '#4a4060', () => { B.auto = !B.auto; });
-    if (B.intro > 0) { const a = Math.min(1, B.intro * 2); g.globalAlpha = a; stamp(g, B.daily ? 'DAILY BOSS!' : B.f % 10 === 0 ? 'BOSS FIGHT!' : 'FIGHT!', 640, 330, -.05, HF(30), '#ffffff', '#ffffff', B.f % 10 === 0 || B.daily ? '#c8304a' : '#3a6aff'); g.globalAlpha = 1; }
+    if (B.intro > 0) { const a = Math.min(1, B.intro * 2); g.globalAlpha = a; stamp(g, B.daily ? 'DAILY BOSS!' : B.f % 10 === 0 ? 'BOSS FIGHT!' : 'FIGHT!', 640, 330, -.05, HF(30), '#ffffff', '#ffffff', B.f % 10 === 0 || B.daily ? '#c8304a' : '#3a6aff'); if (B.tw) tx(g, B.tw.n + ': ' + B.tw.d, 640, 400, HF(13), B.tw.col, 'center', 3); g.globalAlpha = 1; }
     if (B.cut) drawCut(g, B.cut);
     if (B.over) drawOver(g);
     g.restore();
@@ -437,13 +501,38 @@
     g.restore(); g.restore();
     g.fillStyle = '#000'; g.fillRect(0, 0, 1280, 50); g.fillRect(0, 670, 1280, 50);
   }
+  // a treasure chest on the victory screen: it rattles until you tap it, then bursts open with what was inside
+  function drawChest(g, o) {
+    const C = o.chest, x = 1060, y = 450, open = C.open; if (open) C.t = (C.t || 0) + 1 / 60;
+    const sh = open ? 0 : Math.round(Math.sin(t * 22) * (Math.sin(t * 2.3) > .4 ? 3 : 0)), gl = g.createRadialGradient(x, y - 20, 4, x, y - 20, 150); gl.addColorStop(0, open ? 'rgba(255,230,140,.55)' : 'rgba(255,200,90,.3)'); gl.addColorStop(1, 'rgba(255,200,90,0)'); g.fillStyle = gl; g.fillRect(x - 150, y - 170, 300, 300);
+    if (open) rays(g, x, y - 30, C.c, 12, 220, t * .8, .22);
+    g.save(); g.translate(x + sh, y); notch(g, -84, -40, 168, 86, 8, INK); notch(g, -80, -36, 160, 78, 6, '#8a4a1a'); g.fillStyle = '#6a3410'; for (let i = 0; i < 4; i++) g.fillRect(-76, -28 + i * 18, 152, 4);
+    g.fillStyle = GOLD; g.fillRect(-80, -36, 12, 78); g.fillRect(68, -36, 12, 78); g.fillRect(-12, -22, 24, 26); g.fillStyle = INK; g.fillRect(-4, -14, 8, 10);
+    if (open) { notch(g, -84, -104, 168, 34, 6, INK); notch(g, -80, -100, 160, 26, 4, '#a05a20'); g.fillStyle = GOLD; g.fillRect(-80, -100, 12, 26); g.fillRect(68, -100, 12, 26);
+      const k = Math.min(1, C.t * 2.5); ico(g, C.ic, 0, -70 - k * 60, 3.2); }
+    else { notch(g, -84, -66, 168, 34, 8, INK); notch(g, -80, -62, 160, 26, 4, '#a05a20'); g.fillStyle = GOLD; g.fillRect(-80, -62, 12, 26); g.fillRect(68, -62, 12, 26); }
+    g.restore();
+    if (open) tx(g, C.n + '!', x, y + 76, HF(14), C.c, 'center', 3); else { tx(g, 'TREASURE CHEST', x, y - 120, HF(12), GOLD, 'center', 3); tx(g, 'TAP TO OPEN', x, y + 76, HF(12), Math.floor(t * 3) % 2 ? '#ffffff' : GOLD, 'center', 3); hot(x - 100, y - 110, 200, 190, openChest); }
+  }
+  // every 5th floor: three perks to choose from, one to keep for good
+  function drawPerkPick(g, o) {
+    g.fillStyle = 'rgba(4,2,10,.8)'; g.fillRect(0, 0, 1280, 720); stamp(g, 'CHOOSE A PERK', 640, 140, -.03, HF(30), '#ffe066', GOLD, '#5a2a08'); tx(g, 'It lasts for every tower fight from now on. Perks stack.', 640, 200, BF(24), '#e8e0ff', 'center', 2, false);
+    o.perks.forEach((k, i) => { const P = PERKS.find(q => q.k === k), x = 150 + i * 340, y = 250, bob = Math.sin(t * 3 + i) * 4, lv = perk(k);
+      box(g, x, y + bob, 300, 300, { edge: GOLD, fill: '#1a1228' }); const gl = g.createRadialGradient(x + 150, y + 100 + bob, 4, x + 150, y + 100 + bob, 90); gl.addColorStop(0, 'rgba(255,220,120,.35)'); gl.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = gl; g.fillRect(x, y + bob, 300, 200);
+      ico(g, P.ic, x + 150, y + 100 + bob, 4); tx(g, P.n, x + 150, y + 190 + bob, HF(15), '#ffffff', 'center', 3); tx(g, P.d, x + 150, y + 228 + bob, BF(22), '#ffe8a8', 'center', 0, false); if (lv) tx(g, 'YOU HAVE x' + lv, x + 150, y + 262 + bob, HF(9), '#9affb0', 'center', 0, false);
+      hot(x, y, 300, 300, () => takePerk(k)); });
+  }
   function drawOver(g) {
     const o = B.over, a = Math.min(1, o.t * 3); g.globalAlpha = a; g.fillStyle = 'rgba(4,2,10,.72)'; g.fillRect(0, 0, 1280, 720); g.globalAlpha = 1; if (o.t < .3) return;
     if (o.win) { rays(g, 640, 250, '#ffd23f', 16, 700, t * .2, .12); stamp(g, B.daily ? 'BOSS DOWN!' : 'VICTORY!', 640, 150, -.04, HF(40), '#ffe066', GOLD, '#7a3a08');
       const rows = []; if (o.coins) rows.push(['coin', '+' + fmtOdds(o.coins) + ' COINS', '#ffe066']); if (o.shards) rows.push(['shard', '+' + o.shards + ' SHARDS', '#ffb4f0']); if (o.pot) rows.push(['clover', 'LUCK x' + o.pot[0] + ' BREW!', '#7affea']); if (o.egg) rows.push(['egg', 'EPIC+ EGG!', '#d8a0ff']); rows.push(['up', '+' + o.xp + ' XP', '#5ae07a']);
       rows.forEach(([ic, s, c], i) => { box(g, 440, 230 + i * 62, 400, 52, { edge: c, fill: '#160e24', sh: false }); ico(g, ic, 480, 256 + i * 62, 2); tx(g, s, 660, 257 + i * 62, HF(15), c, 'center', 2); });
       if (o.ups.length) tx(g, 'LEVEL UP: ' + o.ups.join(', '), 640, 250 + rows.length * 62, BF(22), '#9affb0', 'center', 2);
-      if (o.t > .8) { if (o.egg) button(g, 440, 600, 400, 76, 'OPEN THE EGG!', '#b05aff', () => { B = null; hatch(1, 1, 3); }); else { button(g, 300, 600, 330, 76, B.daily ? 'TOWER' : 'NEXT FLOOR', '#ff5aa8', () => B.daily ? (B = null, go('tower')) : startBattle(S.floor), { font: HF(17) }); button(g, 650, 600, 330, 76, 'TOWN', '#5a4a8a', () => { B = null; go('town'); }, { font: HF(17) }); } } }
+      if (o.took) { const P = PERKS.find(q => q.k === o.took); tx(g, 'PERK: ' + P.n + ' (x' + perk(P.k) + ')', 640, 280 + rows.length * 62, HF(12), '#ffe066', 'center', 2); }
+      if (o.chest) drawChest(g, o);
+      if (o.perks && o.t > .8) { drawPerkPick(g, o); return; }
+      if (o.chest && !o.chest.open) return;
+      if (o.t > .8) { if (o.egg || o.eggT) button(g, 440, 600, 400, 76, 'OPEN THE EGG!', '#b05aff', () => { const tr = o.egg ? 3 : o.eggT; B = null; hatch(1, 1, tr); }); else { button(g, 300, 600, 330, 76, B.daily ? 'TOWER' : 'NEXT FLOOR', '#ff5aa8', () => B.daily ? (B = null, go('tower')) : startBattle(S.floor), { font: HF(17) }); button(g, 650, 600, 330, 76, 'TOWN', '#5a4a8a', () => { B = null; go('town'); }, { font: HF(17) }); } } }
     else { stamp(g, 'DEFEATED', 640, 200, .03, HF(40), '#ffffff', '#ff5a7a', '#3a0a1a'); tx(g, 'Hatch, breed and level up stronger critters!', 640, 300, BF(28), '#ffd0d8', 'center', 3); tx(g, '+' + o.xp + ' XP' + (o.ups.length ? '   LEVEL UP: ' + o.ups.join(', ') : ''), 640, 350, HF(14), '#9affb0', 'center', 2);
       if (o.t > .8) { button(g, 300, 420, 330, 76, 'RETRY', '#ff5aa8', () => startBattle(B.f, B.daily), { font: HF(17) }); button(g, 650, 420, 330, 76, 'HATCH', '#5ae07a', () => { B = null; go('hatch'); }, { font: HF(17) }); } }
   }
