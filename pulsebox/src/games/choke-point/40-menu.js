@@ -2,6 +2,7 @@
   let mode = 'menu', tab = 'campaign', btns = [], hov = null, tipT = 0, msgs = [];
   const btn = (x, y, w, h, f, o = {}) => { btns.push({ x, y, w, h, f, o }); return hov && hov[0] >= x && hov[0] <= x + w && hov[1] >= y && hov[1] <= y + h; };
   function toast(s) { msgs.push({ s, t: 0 }); }
+  function callEarly() { if (!B || B.state !== 'break' || B.over) return; if (B.wave > 0) { const b = Math.round(150 * B.wave * B.bmul); B.cash += b; toast('+' + fmt(b) + ' for calling it early'); } B.breakT = 0; }
   function button(g, x, y, w, h, label, f, o = {}) {
     const on = btn(x, y, w, h, f, o), dis = o.dis, c = dis ? '#7d8594' : o.col || '#5fbf3f', d = dis ? '#596170' : o.dark || '#3c8a26';
     g.fillStyle = d; rr(g, x, y + 4, w, h, 12); g.fill();
@@ -30,9 +31,9 @@
     if (B.twistName) txt(g, B.twistName, W / 2, TOP + 14, HF(16), '#ffd23f', 'center', 4);
 
     // break: the next wave timer and a button to call it in early for a bonus
-    if (B.state === 'break' && !B.over && B.wave > 0) {
-      button(g, W / 2 - 150, TOP + 26, 300, 42, `NEXT WAVE IN ${Math.ceil(B.breakT)} · GO NOW`, () => { const b = Math.round(150 * B.wave * B.bmul); B.cash += b; B.breakT = 0; toast('+' + fmt(b) + ' for calling it early'); }, { col: '#ff8a2a', dark: '#b85a12', font: HF(19) });
-    } else if (B.state === 'break' && B.wave === 0 && !B.over) {
+    if (B.state === 'break' && !B.over && !B.sel && B.wave > 0) {
+      button(g, W / 2 - 150, TOP + 26, 300, 42, `NEXT WAVE IN ${Math.ceil(B.breakT)} · GO NOW`, callEarly, { col: '#ff8a2a', dark: '#b85a12', font: HF(19) });
+    } else if (B.state === 'break' && B.wave === 0 && !B.over && !B.sel) {
       button(g, W / 2 - 120, TOP + 26, 240, 42, `HORDE IN ${Math.ceil(B.breakT)} · START`, () => { B.breakT = 0; }, { col: '#ff8a2a', dark: '#b85a12', font: HF(19) });
     }
 
@@ -40,8 +41,8 @@
     g.fillStyle = '#2a2f3b'; g.fillRect(0, FIELD_B, W, H - FIELD_B); g.fillStyle = '#1c2029'; g.fillRect(0, FIELD_B, W, 4);
     const list = UNITS.slice(0, 9);
     list.forEach((d, i) => {
-      const x = 8 + i * 106, y = FIELD_B + 8, w = 100, h = 108, open = unitOpen(d), price = open ? priceOf(d) : 0, can = open && B.cash >= price && B.units.length < B.squad, sel = B.sel === d.id;
-      const on = btn(x, y, w, h, () => { if (!open) { toast(d.name + ' unlocks at level ' + d.unlock); return; } B.selU = null; B.sel = sel ? null : d.id; if (!can && !sel) toast(B.units.length >= B.squad ? 'Squad is full: sell or upgrade' : 'Not enough cash'); });
+      const x = 8 + i * 106, y = FIELD_B + 8, w = 100, h = 108, open = unitOpen(d), price = open ? priceOf(d) : 0, can = open && B.cash >= price, sel = B.sel === d.id;
+      const on = btn(x, y, w, h, () => { if (!open) { toast(d.name + ' unlocks at level ' + d.unlock); return; } B.selU = null; B.sel = sel ? null : d.id; if (!can && !sel) toast('Not enough cash'); });
       g.fillStyle = '#121620'; rr(g, x, y + 3, w, h, 12); g.fill();
       g.fillStyle = !open ? '#4a505e' : sel ? '#ffd23f' : can ? '#c8453c' : '#8a5450'; rr(g, x, y, w, h, 12); g.fill();
       g.fillStyle = !open ? '#3a3f4c' : can || sel ? '#e8e2d6' : '#b7aea2'; rr(g, x + 5, y + 5, w - 10, 70, 8); g.fill();
@@ -101,7 +102,7 @@
     const w = 236, h = 116, x = cl(u.x - w / 2, 6, W - w - 6), y = u.y - u.r - h - 14 > TOP + 4 ? u.y - u.r - h - 14 : Math.min(u.y + u.r + 14, FIELD_B - h - 4);
     btn(x, y, w, h, () => {});
     g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, x + 3, y + 5, w, h, 14); g.fill(); g.fillStyle = '#2a2f3b'; rr(g, x, y, w, h, 14); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.stroke();
-    txt(g, u.d.name.toUpperCase(), x + 14, y + 20, HF(20), '#ffffff', 'left', 4); txt(g, 'LV ' + u.lv + (u.lv >= MAXLV ? ' MAX' : ''), x + w - 14, y + 20, HF(18), '#ffd23f', 'right', 4);
+    g.font = HF(20); const nm = u.d.name.toUpperCase(), nf = Math.min(20, Math.floor(20 * 128 / Math.max(128, g.measureText(nm).width))); txt(g, nm, x + 14, y + 20, HF(nf), '#ffffff', 'left', 4); txt(g, 'LV ' + u.lv + (u.lv >= MAXLV ? ' MAX' : ''), x + w - 14, y + 20, HF(18), '#ffd23f', 'right', 4);
     txt(g, `${u.kills} kills · ${Math.ceil(u.hp)}/${Math.ceil(u.max)} hp`, x + 14, y + 44, BF(14), '#cfd5df', 'left');
     const c = upCost(u.d, u.lv), can = u.lv < MAXLV && B.cash >= c;
     button(g, x + 10, y + 62, 132, 42, u.lv >= MAXLV ? 'MAXED' : 'UP ' + fmt(c), () => { if (!upgradeUnit(u)) toast(u.lv >= MAXLV ? 'Already max level' : 'Not enough cash'); }, { dis: !can, font: HF(19) });
@@ -122,16 +123,18 @@
     g.globalAlpha = 1;
   }
   function drawResults(g) {
-    const o = B.over; if (!o || o.t < .9) return;
+    const o = B.over; if (!o) return;
+    btns = [];   // nothing under the results screen can be tapped
+    if (o.t < .9) return;
     g.fillStyle = 'rgba(14,16,22,.6)'; g.fillRect(0, 0, W, H);
     const w = 560, h = 420, x = W / 2 - w / 2, y = H / 2 - h / 2 - 10;
     g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, x + 6, y + 10, w, h, 24); g.fill(); g.fillStyle = '#2a2f3b'; rr(g, x, y, w, h, 24); g.fill(); g.strokeStyle = o.win ? '#7ad957' : '#d8574a'; g.lineWidth = 5; g.stroke();
     const title = B.o.endless ? 'OVERRUN AT WAVE ' + B.wave : o.win ? 'LINE HELD!' : 'OVERRUN!';
     txt(g, title, W / 2, y + 52, HF(B.o.endless ? 40 : 54), o.win ? '#7ad957' : '#ff6a5a', 'center', 8);
     if (B.o.level || B.o.daily) for (let i = 0; i < 3; i++) { const sx = W / 2 + (i - 1) * 74, sy = y + 120 + (i === 1 ? -8 : 0), on = i < o.stars && o.t > 1.1 + i * .25; g.fillStyle = on ? '#ffd23f' : '#4a505e'; star(g, sx, sy, 32, 14); if (on) { g.strokeStyle = '#a8790e'; g.lineWidth = 3; g.stroke(); } }
-    const rows = [['Zombies defeated', fmt(B.kills)], ['Cash earned', fmt(B.earned)], ['Waves survived', (o.win ? B.wave : B.wave - 1) + (B.o.endless ? '' : ' / ' + B.waves)]];
+    const rows = [['Zombies defeated', fmt(B.kills)], ['Cash earned', fmt(B.earned)], ['Waves survived', survived() + (B.o.endless ? '' : ' / ' + B.waves)]];
     rows.forEach(([a, b], i) => { txt(g, a, x + 70, y + 184 + i * 34, BF(20), '#cfd5df', 'left'); txt(g, b, x + w - 70, y + 184 + i * 34, HF(24), '#ffffff', 'right', 4); });
-    medalIcon(g, W / 2 - 70, y + 300, 16); txt(g, '+' + o.medals + ' medals', W / 2 - 46, y + 302, HF(26), '#ffd23f', 'left', 5);
+    medalIcon(g, W / 2 - 70, y + 300, 16); txt(g, '+' + o.medals + (o.medals === 1 ? ' medal' : ' medals'), W / 2 - 46, y + 302, HF(26), '#ffd23f', 'left', 5);
     if (o.best) txt(g, 'NEW BEST!', x + w - 30, y + 26, HF(18), '#ffd23f', 'right', 4);
     const by = y + h - 76, next = B.o.level && o.win && B.o.L < NLEVELS;
     button(g, x + 28, by, 130, 54, 'BASE', () => toMenu(), { col: '#7d8594', dark: '#596170' });
@@ -151,6 +154,7 @@
   /* ---------- the base: campaign, endless, daily, armory, training, missions ---------- */
   const TABS = [['campaign', 'CAMPAIGN'], ['endless', 'ENDLESS'], ['daily', 'DAILY'], ['armory', 'ARMORY'], ['training', 'TRAINING'], ['missions', 'MISSIONS']];
   function drawMenu(g) {
+    dailyInfo();   // roll the daily over at midnight while the menu is open
     const vx = K.view.x0, vy = K.view.y0, vw = K.view.x1 - vx, vh = K.view.y1 - vy;
     const bg = g.createLinearGradient(0, vy, 0, vy + vh); bg.addColorStop(0, '#3a4252'); bg.addColorStop(1, '#1c2029'); g.fillStyle = bg; g.fillRect(vx, vy, vw, vh);
     // a faint march of zombies along the bottom
@@ -185,7 +189,7 @@
         if (!open) txt(g, '🔒', x + w - 26, ty + 26, BF(18), '#fff');
         for (let s = 0; s < 3; s++) { g.fillStyle = s < st ? '#ffd23f' : open ? 'rgba(0,0,0,.18)' : '#4a505e'; star(g, x + 80 + s * 26, ty + 56 + oy, 11, 5); }
         const nu = UNITS.find(d => d.unlock === L && L > 1) || ABIL.find(a => a.unlock === L && L > 1);
-        if (nu) { pill(g, x + 150, ty + 46 + oy, 72, 22, '#14181f'); txt(g, 'NEW', x + 186, ty + 58 + oy, HF(13), '#ffd23f', 'center'); }
+        if (nu && L > S.cleared) { pill(g, x + 150, ty + 46 + oy, 72, 22, '#14181f'); txt(g, 'NEW', x + 186, ty + 58 + oy, HF(13), '#ffd23f', 'center'); }
         if (L % 5 === 0) txt(g, 'BOSS', x + w - 10, ty + 80 + oy, HF(14), '#d8452e', 'right');
       }
     });
@@ -268,7 +272,8 @@
     txt(g, `Lifetime: ${fmt(S.kills)} zombies · best battle ${fmt(S.bestRun)} · ${S.stats.bosses} bosses · ${S.stats.wins} wins`, W / 2, y0 + 450, HF(18), '#8a93a3', 'center');
   }
   function drawMsgs(g) {
-    msgs = msgs.filter(m => (m.t += 1 / 60) < 1.8);
+    const now = performance.now(), fdt = Math.min(.1, (now - (drawMsgs.last || now)) / 1000); drawMsgs.last = now;
+    msgs = msgs.filter(m => (m.t += fdt) < 1.8);
     msgs.forEach((m, i) => { const a = m.t > 1.4 ? (1.8 - m.t) / .4 : 1; g.globalAlpha = a; const y = H / 2 + 40 + i * 44; g.font = HF(22); const w = g.measureText(m.s).width + 40; g.fillStyle = 'rgba(20,24,32,.9)'; rr(g, W / 2 - w / 2, y - 18, w, 38, 19); g.fill(); txt(g, m.s, W / 2, y + 1, HF(22), '#ffffff'); g.globalAlpha = 1; });
   }
 
@@ -277,7 +282,7 @@
   function begin(o) { lastStart = o; newBattle(o); mode = 'battle'; B.sel = null; if (o.twistName) B.twistName = o.twistName; tipT = 0; }
   function startLevel(L) { const l = level(L); begin({ level: true, L, map: l.map, zone: l.zone, waves: l.waves, hp: l.hp, count: l.count, boss: l.boss, cash: l.cash }); }
   function startEndless(mi) { begin({ endless: true, L: Math.max(4, Math.min(20, S.cleared)), map: mi, zone: Math.floor(Math.max(0, S.cleared - 1) / 5) % 4, waves: 1e9, hp: 1, count: 1.1, cash: 3000 }); }
-  function startDaily() { const d = dailyInfo(), l = level(d.L); begin({ daily: true, L: d.L, map: d.map, zone: dayKey() % 4, waves: 8, hp: l.hp, count: l.count, cash: l.cash, boss: false, twist: d.tw, twistName: 'DAILY: ' + d.tw.name.toUpperCase() }); }
+  function startDaily() { const d = dailyInfo(), l = level(d.L); begin({ daily: true, day: dayKey(), L: d.L, map: d.map, zone: dayKey() % 4, waves: 8, hp: l.hp, count: l.count, cash: l.cash, boss: false, twist: d.tw, twistName: 'DAILY: ' + d.tw.name.toUpperCase() }); }
   function replay() { if (lastStart) begin(lastStart); }
   function toMenu() { mode = 'menu'; B = null; tab = tab || 'campaign'; }
 
@@ -289,14 +294,13 @@
     const s = B.sel, cx = Math.floor(x / CELL), cy = Math.floor((y - TOP) / CELL);
     if (s && UBY[s]) {
       const d = UBY[s];
-      if (!canPlace(cx, cy)) { B.sel = null; return; }
-      if (B.units.length >= B.squad) { toast('Squad is full: sell or upgrade'); B.sel = null; return; }
+      if (!canPlace(cx, cy)) { B.sel = null; const hit = B.units.find(q => Math.hypot(q.x - x, q.y - y) < q.r + 10); if (hit) B.selU = hit; return; }
       if (B.cash < priceOf(d)) { toast('Not enough cash'); return; }
-      placeUnit(d, cx, cy); if (B.cash < priceOf(d) || B.units.length >= B.squad) B.sel = null; return;
+      placeUnit(d, cx, cy); if (B.cash < priceOf(d)) B.sel = null; return;
     }
     if (s && s.startsWith('ab:')) {
       const id = s.slice(3);
-      if (id === 'barricade') { const c = ABY.barricade.cost * (1 + .25 * B.bars.length); if (B.bars.length >= 6) toast('6 barricades at most'); else if (B.cash < c) toast('Not enough cash'); else if (!useAbility('barricade', x, y)) B.sel = null; return; }
+      if (id === 'barricade') { const c = ABY.barricade.cost * (1 + .25 * B.bars.length); if (B.bars.length >= 6) toast('6 barricades at most'); else if (B.cash < c) toast('Not enough cash'); else if (B.abil.barricade.cd > 0) toast('Barricade ready in ' + Math.ceil(B.abil.barricade.cd) + 's'); else if (!useAbility('barricade', x, y)) B.sel = null; return; }
       useAbility(id, x, y); B.sel = null; return;
     }
     const u = B.units.find(q => Math.hypot(q.x - x, q.y - y) < q.r + 10); B.selU = u && u !== B.selU ? u : null;

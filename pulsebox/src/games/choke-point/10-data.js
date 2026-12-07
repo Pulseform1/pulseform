@@ -81,7 +81,7 @@
     { t: 'brutes', text: n => `Defeat ${n} Brutes`, goals: [10, 30, 80], rw: [3, 6, 9], stat: () => S.stats.brutes },
     { t: 'barricades', text: n => `Build ${n} barricades`, goals: [8, 20, 50], rw: [3, 5, 8], stat: () => S.stats.barricades },
     { t: 'wins', text: n => `Win ${n} battles`, goals: [2, 5, 10], rw: [4, 7, 12], stat: () => S.stats.wins },
-    { t: 'bosses', text: n => `Defeat ${n} bosses`, goals: [1, 3, 6], rw: [5, 8, 12], stat: () => S.stats.bosses },
+    { t: 'bosses', text: n => `Defeat ${n} boss${n === 1 ? '' : 'es'}`, goals: [1, 3, 6], rw: [5, 8, 12], stat: () => S.stats.bosses },
     { t: 'cash', text: n => `Earn ${fmt(n)} cash in battle`, goals: [200000, 600000, 2000000], rw: [3, 6, 10], stat: () => S.stats.cash },
   ];
 

@@ -25,7 +25,7 @@
       wave: 0, waves: o.waves, queue: [], spawnT: 0, spawnGap: .1, state: 'break', breakT: 4, t: 0, freezeT: 0,
       abil: Object.fromEntries(ABIL.map(a => [a.id, { cd: 0, used: false }])), sel: null, selU: null, hover: null,
       speed: S.speed || 1, tw, bmul: (1 + tr('bounty')) * (tw.cash || 1), udmg: (1 + tr('dmg')) * (tw.udmg || 1), uhp: (1 + tr('hp')) * (tw.uhp || 1),
-      cool: 1 - tr('cool'), squad: Infinity, bought: {}, bossDown: 0, bruteDown: 0, over: null, shakeT: 0, msg: null,
+      cool: 1 - tr('cool'), bought: {}, bossDown: 0, bruteDown: 0, over: null, shakeT: 0, msg: null,
     };
     // maps with more than one way into the base start with extra cash: there is more to cover
     let exits = 0; for (let j = 0; j < GH; j++) if (grid[j * GW] === 1 && (j === 0 || grid[(j - 1) * GW] !== 1)) exits++;
@@ -92,13 +92,12 @@
   }
 
   /* ---------- soldiers ---------- */
-  const fielded = () => B.units.length;
   const priceOf = d => Math.round(d.cost * Math.pow(1.18, B.units.filter(u => u.d === d).length));
   const canPlace = (cx, cy) => cx >= 0 && cy >= 0 && cx < GW - 4 && cy < GH && B.grid[cy * GW + cx] === 1 && B.occ[cy * GW + cx] < 0 && !(B.bar[cy * GW + cx] > 0);
   function placeUnit(d, cx, cy, free) {
     if (!canPlace(cx, cy)) return false;
     const price = priceOf(d);
-    if (!free && (B.cash < price || fielded() >= B.squad)) return false;
+    if (!free && B.cash < price) return false;
     if (!free) B.cash -= price;
     const [x, y] = cellC(cx, cy), hp = d.hp * B.uhp;
     const u = { d, lv: 1, x, y, cx, cy, hp, max: hp, cd: .2, tgt: null, ang: Math.PI, spin: 0, flash: 0, kills: 0, spent: price, r: d.tank ? 21 : d.kind === 'melee' ? 16 : 14, recoil: 0, swing: 0, bob: R() * 5 };
@@ -122,7 +121,7 @@
     const a = ABY.barricade, st = B.abil.barricade, c = a.cost * (1 + .25 * B.bars.length);
     if (!canPlace(cx, cy) || cx < 1 || st.cd > 0 || B.cash < c || B.bars.length >= 6) return false;
     B.cash -= c; const hp = 900 * B.o.hp; const b = { cx, cy, hp, max: hp, i: cy * GW + cx }; B.bars.push(b); B.bar[b.i] = hp; flow();
-    st.cd = a.cd; S.stats.barricades++; K.noise(.12, .12, 1200); K.sfx(200, .12, 'square', .08);
+    st.cd = a.cd; if (!K.bot && !B.o.sim) S.stats.barricades++; K.noise(.12, .12, 1200); K.sfx(200, .12, 'square', .08);
     // push any zombie standing in it back out
     const [x, y] = cellC(cx, cy); for (const z of B.zs) if (Math.abs(z.x - x) < CELL / 2 + z.r && Math.abs(z.y - y) < CELL / 2 + z.r) { z.x = x + CELL / 2 + z.r + 1; }
     return true;
@@ -134,22 +133,22 @@
     z.hp -= dmg; z.hitT = .09; if (u) u.dealt = (u.dealt || 0) + dmg;
     if (z.hp <= 0) killZ(z, u);
   }
-  function killZ(z, u) {
+  function killZ(z, u, quiet) {
     if (z.dead) return; z.dead = true;
     const cash = Math.round(z.d.cash * B.bmul); B.cash += cash; B.earned += cash; B.kills++; if (u) u.kills++;
     if (z.t === 'brute') { B.bruteDown++; K.sfx(90, .3, 'sawtooth', .1, -40); }
     if (z.t === 'boss') { B.bossDown++; K.shake(18); K.sfx(60, .9, 'sawtooth', .15, -30); banner('BOSS DOWN!', '+' + fmt(cash)); blood(z.x, z.y, 40, true); }
     blood(z.x, z.y, z.t === 'brute' ? 12 : z.t === 'boss' ? 30 : 4, z.t !== 'walker' && z.t !== 'runner');
     if (B.pops.length < 26 || z.t !== 'walker') B.pops.push({ x: z.x, y: z.y - 8, s: fmt(cash), t: 0, big: cash >= 300 });
-    if (z.d.boom) boom(z.x, z.y, z.d.boom, z.d.boomDmg * B.o.hp);
+    if (z.d.boom && !quiet) boom(z.x, z.y, z.d.boom, z.d.boomDmg * B.o.hp);
     if (B.decals.length < 400) B.decals.push({ x: z.x, y: z.y, r: z.r, t: 0, col: z.d.dark, rot: R() * TAU });
     if (R() < .25) K.sfx(140 + R() * 80, .06, 'square', .03, -40);
   }
-  // a boomer bursting: hurts soldiers, barricades and nearby zombies
+  // a boomer bursting: hurts soldiers and barricades
   function boom(x, y, r, dmg) {
     B.fx.push({ k: 'boom', x, y, r, t: 0, T: .45, col: '#d7e05a' }); K.noise(.3, .16, 200); K.shake(5);
-    for (const u of B.units) if (Math.hypot(u.x - x, u.y - y) < r + u.r) hitUnit(u, dmg);
-    for (const b of B.bars) { const [bx, by] = cellC(b.cx, b.cy); if (Math.hypot(bx - x, by - y) < r + 20) hitBar(b, dmg); }
+    for (const u of B.units.slice()) if (Math.hypot(u.x - x, u.y - y) < r + u.r) hitUnit(u, dmg);
+    for (const b of B.bars.slice()) { const [bx, by] = cellC(b.cx, b.cy); if (Math.hypot(bx - x, by - y) < r + 20) hitBar(b, dmg); }
   }
   function explode(x, y, r, dmg, u, col) {
     B.fx.push({ k: 'boom', x, y, r, t: 0, T: .4, col: col || '#ffb03a' });
@@ -341,18 +340,17 @@
     const a = ABY[id], st = B.abil[id]; if (!a || st.cd > 0 || (a.once && st.used) || !abilityOpen(a)) return false;
     if (id === 'grenade') {
       const fromX = 20, fromY = FIELD_B - 20;
-      B.shells.push({ x0: fromX, y0: fromY, x1: x, y1: y, t: 0, T: .55, dmg: 170 * B.o.hp, r: 88, u: null, gren: true }); S.stats.grenades++; K.sfx(500, .2, 'sine', .06, -300);
+      B.shells.push({ x0: fromX, y0: fromY, x1: x, y1: y, t: 0, T: .55, dmg: 170 * B.o.hp, r: 88, u: null, gren: true }); if (!K.bot && !B.o.sim) S.stats.grenades++; K.sfx(500, .2, 'sine', .06, -300);
     } else if (id === 'barricade') {
       const cx = Math.floor(x / CELL), cy = Math.floor((y - TOP) / CELL); if (!placeBarricade(cx, cy)) return false; return true;
     } else if (id === 'freeze') {
       B.freezeT = 6; K.flash('#bfefff', .5); K.chime(1046, [0, 7, 12, 19]); banner('FROZEN!', '');
     } else if (id === 'airstrike') {
-      const vert = (y - TOP) / (GH * CELL) > .5 ? 0 : 0; void vert;
       for (let i = 0; i < 8; i++) B.shells.push({ x0: x + 400, y0: y - 300, x1: x + (i - 3.5) * 48 + (R() - .5) * 16, y1: y + (R() - .5) * 60, t: 0, T: .6 + i * .07, dmg: 240 * B.o.hp, r: 72, u: null, air: true });
       B.fx.push({ k: 'jet', x, y, t: 0, T: 1.3 }); K.sfx(200, 1.2, 'sawtooth', .06, 300);
     } else if (id === 'nuke') {
       st.used = true; K.flash('#ffffff', 1); K.shake(26); K.noise(1.2, .25, 60);
-      for (const z of B.zs) if (!z.dead && z.x < GW * CELL + 60) { if (z.t === 'boss') hurt(z, z.max / 3, null); else killZ(z, null); }
+      for (const z of B.zs) if (!z.dead && z.x < GW * CELL + 60) { if (z.t === 'boss') hurt(z, z.max / 3, null); else killZ(z, null, true); }
       banner('NUKE!', ''); return true;
     }
     st.cd = a.cd * B.cool; return true;
@@ -363,14 +361,15 @@
   /* ---------- the step ---------- */
   function stepBattle(dt) {
     if (!B || B.over) return;
-    B.t += dt; if (B.msg) B.msg.t += dt; B.baseHit = Math.max(0, (B.baseHit || 0) - dt);
+    B.t += dt; if (B.msg && B.o.sim) B.msg.t += dt; B.baseHit = Math.max(0, (B.baseHit || 0) - dt);
     for (const k in B.abil) B.abil[k].cd = Math.max(0, B.abil[k].cd - dt);
     B.freezeT = Math.max(0, B.freezeT - dt);
     if (B.state === 'break') { B.breakT -= dt; if (B.breakT <= 0) startWave(); }
     else if (B.state === 'fight') {
       if (B.queue.length) {
-        B.spawnT -= dt; const live = B.zs.length;
-        while (B.spawnT <= 0 && B.queue.length && live < 800) { spawnZombie(B.queue.shift()); B.spawnT += B.spawnGap; }
+        B.spawnT -= dt;
+        while (B.spawnT <= 0 && B.queue.length && B.zs.length < 800) { spawnZombie(B.queue.shift()); B.spawnT += B.spawnGap; }
+        if (B.zs.length >= 800) B.spawnT = Math.max(B.spawnT, 0);   // held back by the cap: don't bank a burst
       } else if (!B.zs.length) {
         if (!B.o.endless && B.wave >= B.waves) return endBattle(true);
         B.state = 'break'; B.breakT = 7; const bonus = Math.round((400 + B.wave * 250) * B.bmul); B.cash += bonus; banner('WAVE ' + B.wave + ' CLEARED', '+' + fmt(bonus) + ' bonus'); K.chime(660);
@@ -397,6 +396,8 @@
     K.chime(784, [0, 4, 7, 12]); puff(c.x, c.y, '#ffd23f', 18); return true;
   }
 
+  // waves fully beaten: during a break the current wave is done
+  const survived = () => Math.max(0, B.state === 'break' || B.over && B.over.win ? B.wave : B.wave - 1);
   function endBattle(win) {
     if (B.over) return;
     const o = B.o, st = !win ? 0 : B.baseHp >= B.baseMax * .8 ? 3 : B.baseHp >= B.baseMax * .4 ? 2 : 1;
@@ -408,12 +409,12 @@
         const prev = S.stars[o.L] || 0; if (st > prev) { medals += (st - prev) * 2; S.stars[o.L] = st; }
         if (win && o.L > S.cleared) { S.cleared = o.L; first = true; medals += 3; }
       } else if (o.endless) {
-        const k = 'm' + o.map, pb = S.endless[k] || 0; if (B.wave - (B.zs.length || B.queue.length ? 1 : 0) > pb) { S.endless[k] = Math.max(pb, B.wave - 1); best = true; }
-        medals += Math.floor((B.wave - 1) / 3);
-      } else if (o.daily && win && !S.daily.done) { S.daily.done = true; medals += 10; }
+        const k = 'm' + o.map, pb = S.endless[k] || 0, sv = survived(); if (sv > pb) { S.endless[k] = sv; best = true; }
+        medals += Math.floor(sv / 3);
+      } else if (o.daily && win && o.day === dayKey() && (dailyInfo(), !S.daily.done)) { S.daily.done = true; medals += 10; }
       S.medals += medals;
       if (B.kills > S.bestRun) { S.bestRun = B.kills; best = true; }
-      report(S.bestRun); persist();
+      report(S.bestRun); K.save.best = Math.max(K.save.best || 0, S.bestRun); persist();
     }
     B.over = { win, stars: st, medals, first, best, t: 0 };
     if (win) { K.chime(523, [0, 4, 7, 12, 16]); } else { K.sfx(200, .8, 'sawtooth', .1, -150); K.sfx(150, 1, 'sawtooth', .08, -100, .3); }

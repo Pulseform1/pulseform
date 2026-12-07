@@ -7,7 +7,7 @@
     // where the horde runs: cells on the route ranked by how far they are from the base
     const open = UNITS.filter(d => unitOpen(d));
     const best = open.slice().reverse().find(d => priceOf(d) <= B.cash && (B.units.length < 6 || d.cost >= open[open.length - 1].cost * .15 || open.length < 3));
-    if (best && B.units.length < B.squad) {
+    if (best) {
       const want = 7 + B.units.length * .9 + (best.kind === 'melee' || best.tank ? 3 : 0);
       let bc = null, bs = -1e9;
       for (let cy = 0; cy < GH; cy++) for (let cx = 1; cx < GW - 6; cx++) {
@@ -21,7 +21,7 @@
     }
     // upgrade the weakest soldier
     const up = B.units.filter(u => u.lv < MAXLV).sort((a, b) => a.lv - b.lv || b.d.cost - a.d.cost)[0];
-    if (up && B.units.length >= Math.min(B.squad, 6) && B.cash >= upCost(up.d, up.lv) * 1.1) { upgradeUnit(up); return; }
+    if (up && B.units.length >= 6 && B.cash >= upCost(up.d, up.lv) * 1.1) { upgradeUnit(up); return; }
     // abilities: aim at the thickest crowd
     const crowd = () => { let bx = 0, by = 0, bn = 0; for (const z of B.zs) { if (z.x > GW * CELL - 40) continue; let n = 0; forNear(z.x, z.y, 70, () => n++); if (n > bn) { bn = n; bx = z.x; by = z.y; } } return bn > 6 ? [bx, by] : null; };
     if (B.zs.length > 20) {
@@ -38,16 +38,29 @@
     }
   }
 
+  /* ===== phones held upright: the field is too small to play, so ask to turn it ===== */
+  const portrait = () => !K.bot && innerHeight > innerWidth * 1.15 && innerWidth < 760;
+  (() => {
+    const st = document.createElement('style');
+    st.textContent = '#cpRotate{position:fixed;inset:0;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#1c2029;color:#fff;font:800 22px Nunito,system-ui,sans-serif;text-align:center;padding:24px}#cpRotate b{font:40px "Lilita One","Arial Black",sans-serif;color:#7ad957}#cpRotate i{font-style:normal;font-size:64px;animation:cpTurn 1.6s ease-in-out infinite}@keyframes cpTurn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}@media (max-aspect-ratio:20/23) and (max-width:759px){#cpRotate{display:flex}}';
+    document.head.appendChild(st);
+    const d = document.createElement('div'); d.id = 'cpRotate'; d.innerHTML = '<i>📱</i><b>Turn your phone sideways</b><span>Choke Point plays in landscape.</span>';
+    document.body.appendChild(d);
+  })();
+
   /* ===== the kit hooks ===== */
   function attractBattle() { const m = Math.floor(R() * 6); newBattle({ L: 6, map: [0, 1, 2, 3, 6, 7][m], zone: m % 4, waves: 1e9, endless: true, hp: 1.6, count: 1.6, cash: 6000, free: true, sim: true }); B.breakT = 1.5; mode = 'battle'; }
   GAME.reset = () => {
+    // leaving a real battle through the pause menu still banks its kills, stats and medals
+    if (mode === 'battle' && B && !B.over && !B.o.sim) { const kb = K.bot; K.bot = false; endBattle(false); K.bot = kb; }
     loadSave(); btns = []; msgs = [];
     const mb = document.getElementById('bMute'); if (mb) mb.style.display = K.bot ? '' : 'none';
     if (K.bot) attractBattle(); else { mode = 'menu'; B = null; ensureMissions(); dailyInfo(); }
   };
   GAME.update = dt => {
-    if (mode !== 'battle' || !B) return;
+    if (mode !== 'battle' || !B || portrait()) return;
     if (B.over) { B.over.t += dt; if (K.bot && B.over.t > 2) K.over(); return; }
+    if (B.msg) B.msg.t += dt;
     const steps = K.bot ? 1 : B.speed; for (let i = 0; i < steps && B && !B.over; i++) { stepBattle(dt); if (K.bot) botStep(dt); }
     if (K.bot && B && B.wave > 14) K.over();
   };
@@ -69,7 +82,7 @@
       const n = /^Digit([1-9])$/.exec(c); if (n) { const u = UNITS[+n[1] - 1]; if (u && unitOpen(u)) { B.selU = null; B.sel = B.sel === u.id ? null : u.id; } return; }
       const a = ABIL.find(q => q.key === c); if (a) { tapAbility(a); return; }
       if (c === 'KeyU' && B.selU) upgradeUnit(B.selU); if (c === 'KeyX' && B.selU) sellUnit(B.selU);
-      if (c === 'Space' && B.state === 'break') B.breakT = 0;
+      if (c === 'Space') callEarly();
       if (c === 'KeyT') { B.speed = B.speed % 3 + 1; S.speed = B.speed; persist(); }
     } else if (mode === 'battle' && B && B.over && B.over.t > 1 && (c === 'Enter' || c === 'Space')) { if (B.o.level && B.over.win && B.o.L < NLEVELS) startLevel(B.o.L + 1); else replay(); }
   };
