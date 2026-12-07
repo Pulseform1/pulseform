@@ -37,7 +37,7 @@ export async function makeShots(renderer, tl) {
     desks: [0.25], deskW: 1.3, door: true, hall: false, window: { outside: "street" }, clock: "11:48",
     posters: [{ kind: "game", title: "ROOFTOP RUSH", c1: "#ffb23f", c2: "#2a0c3a", glow: "#ffe0a0", tc: "#ffffff" }, "space", "racer", "hoops"],
     hdri: "qwantani_night_puresky_2k.hdr", env: 0.2, sunI: 0.3, hemiI: 0.25 });
-  const night = (fl = 0) => R.setMood({ ceil: 0, sun: 0.2, hemi: 0.25 + fl * 1.5, lamp: 2.4, led: 1.6, glow: [2.4], env: 0.2 + fl * 0.6, houseWin: 0.8 });
+  const night = (fl = 0) => R.setMood({ ceil: 0, sun: 0.2, hemi: 0.25 + fl * 1.5, lamp: 1.5, led: 1.6, glow: [2.0], env: 0.2 + fl * 0.6, houseWin: 0.8 });
   const wr = windowRain(R.WW, R.WHt); wr.m.rotation.y = Math.PI / 2; wr.m.position.set(R.X0 + 0.03, R.WY, R.WZ); R.scene.add(wr.m);
   const T = createRooftops(); T.jay.root.visible = false; T.crawler.root.visible = false; T.finish.visible = false;
   const D = T.drone; D.root.scale.setScalar(1.8);
@@ -154,14 +154,14 @@ export async function makeShots(renderer, tl) {
       return { post: { dof: null }, capY: H * 0.74, fx: { flash: lightning * 0.5, vignette: 0.45 } };
     },
     setup(lt, s) {   // the room in a storm: Max at the screen, Leo over his shoulder. 1,000 m. His own ghost... and in
-      night(flashAt(lt, [s.dur * 0.35])); const best = wordAt(s, "s1", /^best/i, 0.3), gh = wordAt(s, "s1", /^tonight/i, 0.62), dive = s.dur - 0.5;
+      night(flashAt(lt, [s.dur * 0.35])); const best = wordAt(s, "s1", /^tonight/i, 0.3), gh = wordAt(s, "s1", /^best/i, 0.62), sur = wordAt(s, "s1", /^ghost/i, 0.5), dive = s.dur - 0.5;
       const pM = CH.position.clone().add(V(0, 0, 0.02)), pL = V(0.95, 0, -0.75);
       const z0 = 6 - lt * SPEED, mp = V(0, 0, z0), gp = V(0.9, 0, z0 - 2.2); screen = [mp.clone().add(V(0.8, 2.0, 4.5)), mp.clone().add(V(0, 1.0, -4))];
       if (lt < dive) {
-        P(me, { pos: pM, sit: SIT, expr: "determined", look: [0.1, 0.3], ...TYPE(lt) }); gameView = [mp, gp, lt]; P(leo, { pos: pL, crouch: 0.15, expr: lt > gh ? "surprised" : "smile", look: [-0.5, 0.1], armA: [0.5, 0.8], armB: [0.3, 0.6] });
+        P(me, { pos: pM, sit: SIT, expr: "determined", look: [0.1, 0.3], ...TYPE(lt) }); gameView = [mp, gp, lt]; P(leo, { pos: pL, crouch: 0.15, expr: lt > sur ? "surprised" : "smile", look: [-0.5, 0.1], armA: [0.5, 0.8], armB: [0.3, 0.6] });
         const h = sHead(me, pM);
-        if (lt < best) { const k = ease(clamp(lt / best)); camR(V(lerp(-1.3, -1.2, k), lerp(1.4, 1.35, k), lerp(-1.7, -1.8, k)), V(0.3, 1.05, -1.32), lerp(52, 49, k)); return { post: dofTo(h, 0.0006, 0.008), capY: H * 0.74 }; }
-        if (lt < gh) { const k = ease(clamp((lt - best) / (gh - best))); camR(h.clone().add(V(lerp(-0.78, -0.72, k), 0.06, -lerp(0.8, 0.72, k))), h.clone().add(V(0.12, -0.14, 0)), lerp(50, 48, k)); return { post: dofTo(h, 0.0012, 0.011), capY: H * 0.74 }; }
+        if (lt < best) { const k = ease(clamp(lt / best)); camR(V(lerp(-0.95, -0.85, k), lerp(1.4, 1.35, k), lerp(-2.05, -2.1, k)), V(0.25, 1.05, -1.3), lerp(52, 49, k)); return { post: dofTo(h, 0.0006, 0.008), capY: H * 0.74 }; }
+        if (lt < gh) { const k = ease(clamp((lt - best) / (gh - best))); camR(h.clone().add(V(lerp(-0.5, -0.45, k), 0.04, -lerp(0.98, 0.88, k))), h.clone().add(V(0.02, -0.16, 0)), lerp(54, 51, k)); return { post: dofTo(h, 0.0012, 0.011), capY: H * 0.74 }; }
         const k = ease(clamp((lt - gh) / (dive - gh))), sp = DK.userData.screenPos(); camR(sp.clone().add(V(lerp(-0.3, 0.0, k), lerp(0.25, 0.01, k), lerp(1.2, 0.32, k))), sp, lerp(44, 30, k));
         P(me, { pos: pM, sit: SIT, back: true, ...TYPE(lt) }); return { post: dofTo(sp, 0.0008, 0.008), capY: H * 0.74 };
       }
