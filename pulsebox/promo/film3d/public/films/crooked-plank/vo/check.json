@@ -108,5 +108,15 @@
   "sim": 0.885,
   "pesq": 3.67,
   "heard": "but a triangle cant change its shape not unless a whole side breaks"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.47,
+  "sim": 0.905,
+  "pesq": 4.04,
+  "heard": "that night the king moved into the little fort"
  }
 }
