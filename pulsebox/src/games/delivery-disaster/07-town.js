@@ -58,9 +58,11 @@ function addDest(f, lx, lz, place, kind, extra) {
   const d = Object.assign({ id: W.dests.length, x, z, y: groundAt(x, z, f.base + 4), yaw: f.ry, place, addr: addressFor(x, z), who: customerName(), dist: districtAt(x, z), kind: kind || 'door' }, extra || {});
   W.dests.push(d); return d;
 }
+// open ground kept free of trees: the jump ramps in Sunny Park and where they land
+const TREE_FREE = [[44, 102, 164, 176], [44, 102, 194, 206]];
 function tree(x, z, type, s, col) {
   const y = terrainH(x, z);
-  if (y < W.water + .2) return;
+  if (y < W.water + .2 || TREE_FREE.some(b => x > b[0] && x < b[1] && z > b[2] && z < b[3])) return;
   W.trees.push({ x, z, y, type, s: s || rand(.85, 1.25), c: col });
   if (type !== 3) addBox(x - .45, x + .45, z - .45, z + .45, y - 1, y + 4 * (s || 1), 'tree');
 }
@@ -323,27 +325,47 @@ function constructionSite() {
     else { addDeck('z', x, 3, z - len, z, y + .05, y + hgt, 1, 'dirt'); put('plain', rb(6, .6, len + .5, .2), mtx(x, y + hgt / 2 - .1, z - len / 2, 0, 1, 1, 1, -Math.atan2(hgt, len)), 0xb07a46); }
   }
   // site office, cones, barriers, pipes, porta-loo, cement mixer
-  const of = frame(-75, 160, -Math.PI / 2, terrainH(-75, 160));
+  const of = frame(-76, 166, -Math.PI / 2, terrainH(-76, 166));
   put('plain', rb(10, 3, 4, .4), of.m(0, 1.7, 0), 0xf0f0f0); put('plain', rb(10.2, .3, 4.2, .1), of.m(0, 3.3, 0), 0x3aa0ff); put('plain', rb(1.2, 2.2, .2), of.m(2, 1.3, 2), 0x3aa0ff);
   of.box(-5, 5, -2, 2, -1, 3.4); addDest(of, 2, 3.8, 'Site Office', 'door');
-  for (let k = 0; k < 24; k++) { const x = rand(-235, -70), z = rand(155, 215), y = terrainH(x, z); if (Math.abs(x - ox) < 16 && Math.abs(z - oz) < 13) continue; put('detail', coneGeo(10), mtx(x, y + .4, z, 0, .3, .8, .3), 0xff8a1f); }
+  for (let k = 0; k < 24; k++) { const x = rand(-235, -70), z = rand(160, 215), y = terrainH(x, z); if ((Math.abs(x - ox) < 16 && Math.abs(z - oz) < 13) || onRoadX(x, z, 4) !== null || onRoadZ(x, z, 4) !== null) continue; put('detail', coneGeo(10), mtx(x, y + .4, z, 0, .3, .8, .3), 0xff8a1f); }
   for (let k = 0; k < 5; k++) { put('plain', cylGeo(12), mtx(-225 + k * 1.3, terrainH(-225, 200) + .6 + (k > 2 ? 1.1 : 0), 200, 0, .6, 6, .6, 0, Math.PI / 2), 0x8a8f9a); }
   addBox(-229, -217, 197, 203, -1, 2.2, 'low');
   put('plain', rb(1.4, 2.4, 1.4, .3), mtx(-95, terrainH(-95, 160) + 1.2, 160), 0x22c3b4); addBox(-95.7, -94.3, 159.3, 160.7, -1, 2.4, 'b');
-  const mx = -150, mz = 165, my = terrainH(mx, mz);
+  const mx = -192, mz = 172, my = terrainH(mx, mz);
   put('plain', rb(3, 1.6, 7, .4), mtx(mx, my + 1.2, mz), 0xffd23f); put('plain', rb(2.8, 2.2, 2.4, .5), mtx(mx, my + 1.8, mz - 3.6), 0xffd23f);
   for (const [dx, dz] of [[-1.5, -2.5], [1.5, -2.5], [-1.5, 2.5], [1.5, 2.5]]) put('plain', cylGeo(12), mtx(mx + dx, my + .6, mz + dz, 0, .6, .5, .6, 0, Math.PI / 2), 0x1d2347);
   addBox(mx - 1.6, mx + 1.6, mz - 5, mz + 3.6, my - 1, my + 3, 'b');
   W.anim.push({ t: 'mixer', x: mx, y: my + 2.4, z: mz + 1.4 });
-  for (const [x0, x1, z0, z1] of [[-236, -170, 152.5, 153], [-130, -70, 152.5, 153]]) { put('detail', BX, mtx((x0 + x1) / 2, .9 + terrainH((x0 + x1) / 2, z0), (z0 + z1) / 2, 0, x1 - x0, 1.8, .1), 0xa8b0bc); addBox(x0, x1, z0, z1, -1, 1.9, 'low'); }
+  for (const [x0, x1, z0, z1] of [[-231, -170, 159.4, 159.9], [-130, -69, 159.4, 159.9]]) { put('detail', BX, mtx((x0 + x1) / 2, .9 + terrainH((x0 + x1) / 2, z0), (z0 + z1) / 2, 0, x1 - x0, 1.8, .1), 0xa8b0bc); addBox(x0, x1, z0, z1, -1, 1.9, 'low'); }
 }
 
 // ---------- park and playground ----------
 function park() {
   // pond footbridge, benches, gazebo, playground, sports field
-  addDeck('x', 110, 1.6, -36, 8, .3, .3, .4, 'wood');
-  put('plain', rb(44, .35, 3.2, .1), mtx(-14, .18, 110), 0xc98b56);
-  for (const s of [-1, 1]) put('detail', BX, mtx(-14, .8, 110 + s * 1.5, 0, 44, .1, .1), 0x8a5a3a);
+  addDeck('x', 110, 1.6, -42, 14, .3, .3, .4, 'wood');
+  put('plain', rb(56, .35, 3.2, .1), mtx(-14, .18, 110), 0xc98b56);
+  for (const s of [-1, 1]) put('detail', BX, mtx(-14, .8, 110 + s * 1.5, 0, 56, .1, .1), 0x8a5a3a);
+  for (let x = -38; x <= 10; x += 8) for (const s of [-1, 1]) put('plain', cylGeo(8), mtx(x, -.9, 110 + s * 1.4, 0, .16, 2.2, .16), 0x8a5a3a);
+  // a smooth rim of rounded stones around the pond, with reeds and lily pads
+  { const pr = W.pondR, rr = rng(1107), stone = [0x9a9a92, 0xb3b0a6, 0x86847c, 0xa8a196];
+    for (let k = 0; k < 150; k++) {
+      const a = k / 150 * TAU, x = -14 + Math.cos(a) * pr * 1.25, z = 110 + Math.sin(a) * pr;
+      if (Math.abs(z - 110) < 2.4) continue;
+      const s = .75 + rr() * .45; put('plain', sphereGeo(8), mtx(x + (rr() - .5) * .4, .05, z + (rr() - .5) * .4, rr() * 6, s * 1.3, s * .55, s), stone[k % 4]);
+    }
+    for (let k = 0; k < 26; k++) {
+      const a = rr() * TAU, f = .86 + rr() * .06, x = -14 + Math.cos(a) * pr * 1.25 * f, z = 110 + Math.sin(a) * pr * f;
+      if (Math.abs(z - 110) < 4) continue;
+      for (let j = 0; j < 5; j++) { const h = 1.1 + rr() * .9, ox = (rr() - .5) * 1.4, oz = (rr() - .5) * 1.4; put('detail', cylGeo(5), mtx(x + ox, W.water + h / 2, z + oz, 0, .05, h, .05, (rr() - .5) * .3, (rr() - .5) * .3), 0x5d8f3a); if (j < 2) put('detail', capsuleGeo(.07, .28, 6), mtx(x + ox, W.water + h + .1, z + oz), 0x7a4a2a); }
+    }
+    for (let k = 0; k < 18; k++) {
+      const a = rr() * TAU, f = .3 + rr() * .55, x = -14 + Math.cos(a) * pr * 1.25 * f, z = 110 + Math.sin(a) * pr * f;
+      if (Math.abs(z - 110) < 3) continue;
+      put('detail', cylGeo(14), mtx(x, W.water + .27, z, rr() * 6, .5 + rr() * .4, .02, .5 + rr() * .4), 0x4f9e3a);
+      if (k % 4 === 0) put('detail', sphereGeo(8), mtx(x + .15, W.water + .34, z, 0, .14, .1, .14), 0xffc6de);
+    }
+  }
   W.anim.push({ t: 'ducks', x: -14, z: 110 });
   const pathC = 0xf0e0b8;
   for (const [x, z, w, d] of [[-14, 78, 70, 4], [75, 110, 4, 66], [-14, 185, 4, 52.8], [75, 185, 66, 4]]) put('road', FLAT, mtx(x, terrainH(x, z) + .06, z, 0, w, 1, d), pathC);
@@ -505,8 +527,8 @@ function buildTown() {
   warehouseHQ(); constructionSite(); park(); beach();
   // street lamps and hydrants along every road
   for (const x of W.RX) for (let z = -255; z < 285; z += 32) { if (inRiver(z) || W.RZ.some(rz => Math.abs(z - rz) < 10)) continue; lamp(x + 8.2, z); if ((z / 32 | 0) % 3 === 0) hydrant(x - 8, z + 6); }
-  for (const z of W.RZ) for (let x = -235; x < 205; x += 32) { if (W.RX.some(rx => Math.abs(x - rx) < 10)) continue; lamp(x, z - 8.2); }
-  for (let k = 0; k < 140; k++) { const x = rand(-298, -246), z = rand(-298, 298); if (districtAt(x, z) === 'homes' && hash2(x | 0, z | 0) < .5) continue; tree(x, z, r() < .5 ? 1 : 0, rand(1, 1.6)); }
+  for (const z of W.RZ) for (let x = W.RZW + 9; x < 205; x += 32) { if (W.RX.some(rx => Math.abs(x - rx) < 10)) continue; lamp(x, z - 8.2); }
+  for (let k = 0; k < 140; k++) { const x = rand(-298, -246), z = rand(-298, 298); if ((districtAt(x, z) === 'homes' && hash2(x | 0, z | 0) < .5) || onRoadZ(x, z, 5) !== null) continue; tree(x, z, r() < .5 ? 1 : 0, rand(1, 1.6)); }
   for (let k = 0; k < 80; k++) { const x = rand(-240, 200), z = rand(-298, -268); tree(x, z, r() < .6 ? 1 : 0, rand(1.1, 1.7)); }
   for (let k = 0; k < 60; k++) { const x = rand(-240, 200), z = rand(-66, -34); if (Math.abs(z + 50) < 11 || onRoadX(x, z, 4) !== null) continue; tree(x, z, k % 4 ? 0 : 4, rand(.8, 1.2)); }
   addBox(-306, -300, -320, 320, -20, 60, 'wall'); addBox(-320, 360, -306, -300, -20, 60, 'wall'); addBox(-320, 360, 300, 306, -20, 60, 'wall'); addBox(360, 366, -320, 320, -20, 60, 'wall');

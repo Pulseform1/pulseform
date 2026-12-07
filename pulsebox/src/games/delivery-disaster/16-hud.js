@@ -73,6 +73,7 @@ function drawMarkers(g, s, big) {
   if (RIVAL.job) dot(RIVAL.pos.x, RIVAL.pos.z, big ? 7 : 6, '#e63946', '#fff', 3);
   for (const h of HELI.cops) if (!h.down) dot(h.pos.x, h.pos.z, big ? 9 : 7, '#ffd23f', '#1d2347', 2);
   for (const c of POL.cars) dot(c.pos.x, c.pos.z, big ? 7 : 6, c.patrol ? '#1d3f8f' : (G.clock * 4 | 0) % 2 ? '#2a6bff' : '#ff2a3a', '#fff', 2);
+  gigMarkers(dot, big);
 }
 function drawMinimap() {
   const cv = $('#miniMap'), g = cv.getContext('2d'), P = G.player; if (!P || !HUD.base) return;

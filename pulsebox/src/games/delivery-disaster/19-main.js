@@ -18,7 +18,7 @@ async function boot() {
   try { await rap; } catch (e) { progress(.62, 'Could not load the physics engine. Check your connection and try again.'); $('#ldRetry').hidden = false; $('#ldRetry').onclick = () => location.reload(); return; }
   initPhysics();
   progress(.75, 'Starting the traffic…'); await tick();
-  initFX(); makeClouds(); initTraffic(); initPeds(); initAnimals(); initAmbient(); initLook(); initGold();
+  initFX(); makeClouds(); initTraffic(); initPeds(); initAnimals(); initAmbient(); initLook(); initGold(); initGigs();
   initInput(); initUI();
   makePlayer(); G.player.rig.root.visible = false;
   G.myVehicle = new Vehicle(VEH[S.veh], S.paint[S.veh], W.vspawn.x, W.vspawn.z, Math.PI);
@@ -84,7 +84,7 @@ function stepSim(dt) {
   smashCheck(dt);
   prof('s.veh', () => { if (v) { if (!v.driver) { v.input.thr = 0; v.input.steer = 0; v.input.hb = true; } v.update(dt); } });
   for (const o of G.vehicles) o.update(dt);
-  prof('s.rapier', () => PH.world.step());
+  prof('s.rapier', physStep);
   prof('s.pkg', () => updatePackages(dt));
   checkDeliveries();
   updateChaos(dt);
@@ -92,6 +92,7 @@ function stepSim(dt) {
   jobs2Step(dt);
   policeStep(dt); heliStep(dt);
   weaponsStep(dt);
+  gigStep(dt);
   detStep(dt); mayhemStep(dt);
   for (const rd of PH.rag) if (rd.rig !== G.player.rig) {}
 }
@@ -120,7 +121,7 @@ function startGame(mode) {
   if (!G.myVehicle || G.myVehicle.def.id !== S.veh) swapVehicle(S.veh);
   const v = G.myVehicle; v.pos.set(W.vspawn.x, 0, W.vspawn.z); v.pos.y = groundAt(v.pos.x, v.pos.z, 5); v.yaw = 0; v.vel.set(0, 0, 0);
   if (!NET.active) refillBoard();
-  chaosReset(); scheduleNext();
+  chaosReset(); scheduleNext(); gigReset();
   $('#hud').hidden = false; $('#touch').hidden = !IS_TOUCH;
   previewVehicle(null); previewChar(false); turntable(false);
   musicStart('game'); AU.beat = 0;
@@ -134,7 +135,7 @@ function clearWorldState() {
   for (const p of PK.list.slice()) freePkg(p);
   G.jobs = []; G.board = []; G.track = null;
   for (const [, c] of PK.customers) freeRig(c.rig); PK.customers.clear();
-  detReset(); mayhemReset(); polReset(); weaponsReset(); chaosReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
+  detReset(); mayhemReset(); polReset(); weaponsReset(); chaosReset(); gigReset(); goreReset(); G.gravity = 1; if (PH.world) PH.world.gravity = { x: 0, y: -PH.G, z: 0 };
 }
 function timeUp() {
   const r = G.run, rec = { earned: r.earned, del: r.del };
@@ -171,6 +172,8 @@ function swapVehicle(id, keepPos) {
   let x = W.vspawn.x, z = W.vspawn.z, yaw = Math.PI;
   if (old && (keepPos || G.playing)) { x = old.pos.x; z = old.pos.z; yaw = old.yaw; }
   if (G.playing && !keepPos && P && Math.hypot(P.pos.x - W.garage.x, P.pos.z - W.garage.z) < 12) { x = W.vspawn.x; z = W.vspawn.z; }
+  // swapped from somewhere else in town (V): the new one is dropped on the road nearest to you
+  else if (G.playing && !keepPos && P && !driving && Math.hypot(P.pos.x - x, P.pos.z - z) > 25) { const rp = nearestRoadPoint(P.pos.x, P.pos.z); x = rp.x; z = rp.z; yaw = rp.yaw; }
   if (driving) exitVehicle();
   const nv = new Vehicle(VEH[id], S.paint[id], x, z, yaw);
   if (old) {
@@ -209,14 +212,19 @@ function menuCamera(dt) {
 }
 // automatic preset: if frames are slow for a while, step down once or twice
 const AQ = { t: 0, n: 0, sum: 0, steps: 0 };
+// auto graphics: step the preset down when the game runs slow, and on any preset render fewer pixels while it is
+// still slow (resolution comes back once it is smooth again)
 function adaptQuality(dt) {
-  if (S.set.q !== 'auto' || AQ.steps >= 2) return;
   AQ.t += dt; AQ.sum += dt; AQ.n++;
-  if (AQ.t > 6) {
-    const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
-    const i = QORDER.indexOf(G.quality.id);
-    if (avg > 1 / 26 && i > 0) { G.autoQ = QORDER[i - 1]; applyQuality('auto'); AQ.steps++; toast(`Graphics set to ${G.quality.name} for smoother play.`, '', '⚙'); }
-  }
+  if (AQ.t < 3) return;
+  const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
+  const i = QORDER.indexOf(G.quality.id);
+  if (S.set.q === 'auto' && AQ.steps < 2 && avg > 1 / 26 && i > 0) { G.autoQ = QORDER[i - 1]; applyQuality('auto'); AQ.steps++; toast(`Graphics set to ${G.quality.name} for smoother play.`, '', '⚙'); return; }
+  const ps = G.prScale || 1;
+  let np = ps;
+  if (avg > 1 / 30) np = Math.max(.55, ps * .85);
+  else if (avg < 1 / 52 && ps < 1) np = Math.min(1, ps + .1);
+  if (Math.abs(np - ps) > .01) { G.prScale = np; onResize(); }
 }
 
 // test hooks
@@ -278,6 +286,8 @@ Object.assign(DD, {
   destInfo: () => { const j = G.track || activeJobs()[0]; return j && { x: j.dest.x, z: j.dest.z, yaw: j.dest.yaw }; },
   mouth: () => { const p = G.player.rig.p; return { smile: p.mouth.visible, o: p.mouthO.visible, grounded: G.player.grounded, cheer: G.player.rig.cheer }; },
   special: () => { const before = activeJobs().length, ub = S.up.board; S.up.board = 20; const r = makeRoute(makeJob()); G.board.push(r); acceptJob(r); const w = makeJob(); w.type = 'bouncy'; w.runaway = true; w.from = [-205, -175]; G.board.push(w); acceptJob(w); const q = makeJob(); q.race = true; G.board.push(q); acceptJob(q); S.up.board = ub; return { before, route: !!r.route, runaway: true, race: !!RIVAL.job }; },
+  gig: id => { if (id) { GIG.block = null; gigStart(id); } const o = GIG.on; return o ? { id: o.id, t: +o.t.toFixed(1), stage: o.stage, cps: o.cps && o.cps.length, i: o.i, hits: o.hits, thrown: o.thrown, got: o.got, fare: o.fare, discs: GIG.discs.length } : null; },
+  gigEnd: () => gigEnd(null),
   rival: () => { RIVAL.start0 = RIVAL.start0 || RIVAL.pos.clone(); return { active: !!RIVAL.job, moved: +RIVAL.pos.distanceTo(V3(-57, RIVAL.pos.y, 40)).toFixed(1) }; },
   goldTest: () => { const g = GOLD.spots.find(x => !goldHave(x.i)); DD.tp(g.x, g.z); G.player.pos.y = g.y - 1; return goldCount(); },
   gold: () => goldCount(),

@@ -209,11 +209,11 @@ class Vehicle {
     const maxS = d.speed * boost;
     if (this.grounded) {
       const acc = d.accel * (ev === 'boost' ? 1.4 : 1) * (slip < 1 ? .55 : 1);
-      if (thr > 0) { if (vF < -.5) vF += 26 * thr * dt * slip; else vF += acc * thr * (1 - Math.pow(clamp(vF / maxS, 0, 1), 2)) * dt; }
-      else if (thr < 0) { if (vF > .5) vF -= 24 * -thr * dt * (slip < 1 ? .35 : 1); else vF = Math.max(-maxS * .4, vF - acc * .65 * -thr * dt); }
+      if (thr > 0) { if (vF < -.5) vF += 46 * thr * dt * slip; else vF += acc * thr * (1 - Math.pow(clamp(vF / maxS, 0, 1), 2)) * dt; }
+      else if (thr < 0) { if (vF > .5) vF -= (40 + Math.min(vF, 30) * .4) * -thr * dt * (slip < 1 ? .35 : 1); else vF = Math.max(-maxS * .4, vF - acc * .65 * -thr * dt); }
       const roll = (thr === 0 ? 3 : .5) * dt * (slip < 1 ? .3 : 1);
       vF -= Math.sign(vF) * Math.min(Math.abs(vF), roll);
-      if (inp.hb) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 7 * dt);
+      if (inp.hb) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 20 * dt * (slip < 1 ? .5 : 1));
       const k = clamp(Math.abs(vF) / 5, 0, 1) * (1 - .38 * clamp(Math.abs(vF) / maxS, 0, 1));
       this.yawVel = this.steer * d.turn * k * Math.sign(vF || 1) * (inp.hb ? 1.45 : 1);
       this.yaw -= this.yawVel * dt;

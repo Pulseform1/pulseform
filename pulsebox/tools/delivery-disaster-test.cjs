@@ -137,7 +137,7 @@ async function loop(browser) {
   const before = (await st(p)).player;
   await p.evaluate(() => DD.knock()); await p.waitForTimeout(300);
   check((await st(p)).player.state === 'ragdoll', 'knocked over into a ragdoll');
-  await p.waitForTimeout(6000);
+  for (let k = 0; k < 50 && (await st(p)).player.state === 'ragdoll'; k++) await p.waitForTimeout(300);  // polls: software rendering runs at a few fps
   s = await st(p); if (process.env.DD_DEBUG) console.log('DBG', JSON.stringify(s.player), JSON.stringify(await p.evaluate(() => DD.police())), s.screen, s.paused); check(s.player.state === 'walk' && Math.hypot(s.player.x - before.x, s.player.z - before.z) < 15, 'gets back up nearby');
   // weapons: the gun shop, shooting, punching, the RPG, people replaced, police stars
   for (let k = 0; k < 40 && (await st(p)).player.state !== 'walk'; k++) await p.waitForTimeout(500);

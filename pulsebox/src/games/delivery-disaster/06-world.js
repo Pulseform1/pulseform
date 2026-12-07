@@ -1,8 +1,9 @@
 // The town of Bumbleton Bay: terrain, roads, collision (boxes and sloped decks in a spatial grid) and the district map.
 // x runs west to east, z runs north to south. The warehouse is near the middle, the sea to the east.
+// W.RZW: the east-west streets run west to here, so the far-west houses and Mansion Hill face a road
 const W = {
   half: 300, water: -.6, cell: 16, grid: new Map(), boxes: [], decks: [], q: 0, dests: [], trees: [], chunks: new Map(),
-  RX: [-240, -150, -60, 30, 120, 205], RZ: [-260, -180, -100, -10, 70, 150, 220, 285], RW: 12,
+  RX: [-240, -150, -60, 30, 120, 205], RZ: [-260, -180, -100, -10, 70, 150, 220, 285], RW: 12, RZW: -288, pondR: 19.3,
   BX: [-300, -240, -150, -60, 30, 120, 205], BZ: [-300, -260, -180, -100, -10, 70, 150, 220, 285, 300],
   spawn: { x: -16, z: 12 }, show: { x: -12, z: 16 }, dock: { x: -30, z: 30 }, board: { x: -6, z: 31 }, garage: { x: 14, z: 34 }, vspawn: { x: 12, z: 22 },
   anim: []
@@ -12,14 +13,13 @@ const SURF_NAME = ['grass', 'road', 'walk', 'sand', 'water', 'wood', 'dirt', 'pa
 
 function terrainH(x, z) {
   let h = 0;
-  const md = Math.hypot((x + 225) * .85, z + 190);
-  h += 13 * smooth(135, 35, md);
+  // the town itself is flat, so buildings, cars and props all sit level on the ground; only the river, the pond, the
+  // beach and the hills outside the town change height
   const rz = Math.abs(z + 50);
   if (x < 268) h -= 3.8 * smooth(15, 9, rz);
   const pd = Math.hypot((x + 14) * .8, z - 110);
-  h -= 2.6 * smooth(24, 14, pd);
+  h -= 2.6 * smooth(20.5, 17.5, pd);
   if (x > 236) h -= (x - 236) * .045;
-  if (x > -245 && x < -160 && z > 158 && z < 215) h += 3.2 * smooth(16, 4, Math.hypot(x + 200, z - 186)) + 1.6 * smooth(10, 3, Math.hypot(x + 172, z - 200));
   const e = Math.max(-x - 288, z - 292, -z - 288, 0);
   if (e > 0) { const fade = smooth(250, 196, x); h += fade * (e * .32 + (Math.sin(x * .023) * Math.sin(z * .019) * 9 + 6) * smooth(0, 60, e)); }
   return Math.max(h, -7);
@@ -123,7 +123,7 @@ function districtAt(x, z) {
   return x < -240 ? 'homes' : x < -60 ? 'build' : x < 120 ? 'park' : 'homes';
 }
 const onRoadX = (x, z, pad = 0) => { for (const rx of W.RX) if (Math.abs(x - rx) < W.RW / 2 + pad && z > -266 - pad && z < 291 + pad) return rx; return null; };
-const onRoadZ = (x, z, pad = 0) => { for (const rz of W.RZ) if (Math.abs(z - rz) < W.RW / 2 + pad && x > -246 - pad && x < 211 + pad) return rz; return null; };
+const onRoadZ = (x, z, pad = 0) => { for (const rz of W.RZ) if (Math.abs(z - rz) < W.RW / 2 + pad && x > W.RZW - pad && x < 211 + pad) return rz; return null; };
 const inRiver = z => Math.abs(z + 50) < 15;
 
 // a 2 m surface grid for footsteps, grass placement, slipping and the map
@@ -205,7 +205,8 @@ function buildTerrain() {
   const wm = waterMaterial(0x2b8fd6, 0x6fd6f0);
   const sea = new T.Mesh(new T.PlaneGeometry(1400, 1800, 70, 90).rotateX(-Math.PI / 2), wm); sea.position.set(236 + 700, W.water, 0); G.scene.add(sea);
   const riv = new T.Mesh(new T.PlaneGeometry(560, 30, 112, 6).rotateX(-Math.PI / 2), wm); riv.position.set(-12, W.water, -50); G.scene.add(riv);
-  const pond = new T.Mesh(new T.CircleGeometry(26, 28).rotateX(-Math.PI / 2), wm); pond.position.set(-14, W.water, 110); pond.scale.set(1.25, 1, 1); G.scene.add(pond);
+  // the pond: a smooth oval exactly inside its stone rim (the bank drops steeply under the stones, so no jagged shoreline shows)
+  const pond = new T.Mesh(new T.CircleGeometry(W.pondR, 96).rotateX(-Math.PI / 2), wm); pond.position.set(-14, W.water + .25, 110); pond.scale.set(1.25, 1, 1); G.scene.add(pond);
   G.water = [sea, riv, pond];
 }
 
@@ -253,10 +254,10 @@ function buildRoads() {
     }
   }
   for (const z of W.RZ) {
-    strip(-246, z, 211, z, RW + 5.6, .025, curb);
-    strip(-246, z, 211, z, RW, .065, asph);
-    for (const [c, d] of gaps(-246, 211, W.RX)) for (const s of [-1, 1]) strip(c, z + s * (hw + 1.3), d, z + s * (hw + 1.3), 2.6, .165, walk);
-    for (let x = -242; x < 208; x += 8) {
+    strip(W.RZW, z, 211, z, RW + 5.6, .025, curb);
+    strip(W.RZW, z, 211, z, RW, .065, asph);
+    for (const [c, d] of gaps(W.RZW, 211, W.RX)) for (const s of [-1, 1]) strip(c, z + s * (hw + 1.3), d, z + s * (hw + 1.3), 2.6, .165, walk);
+    for (let x = W.RZW + 4; x < 208; x += 8) {
       if (W.RX.some(rx => Math.abs(x - rx) < 9)) continue;
       put('road', flat, mtx(x, roadY(x, z) + .095, z, Math.PI / 2, .25, 1, 3.4), line);
     }

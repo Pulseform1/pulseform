@@ -1,5 +1,5 @@
 // Weapons: the Ka-Blam Arms gun shop (20 guns), shooting (left click), punching (right click), blood, explosions that
-// blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon, G hides it, I opens the bag. Police hate all of it.
+// blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon (or 1–9 while a gun is out), G hides it, I opens the bag. Police hate all of it.
 const BLOOD = [0x9e0b0f, 0xc0151d, 0x7a0a0e, 0xb0141a];
 const WP = { ads: 0, cd: 0, mag: {}, reload: 0, spin: 0, punchT: 0, punchCd: 0, model: null, modelId: '', flashT: 0, kick: 0, shots: [], pools: [], tracers: [], flash: null, poolGeo: null };
 W.gunshop = { x: 48.5, z: 31 };
@@ -231,7 +231,7 @@ function bleed(p, dir, n) {
 function bloodPool(x, z, size) {
   if (!bloodOn()) return;
   if (!WP.poolGeo) WP.poolGeo = new T.CircleGeometry(1, 18).rotateX(-Math.PI / 2);
-  let q = WP.pools.length >= 24 ? WP.pools.shift() : null;
+  let q = WP.pools.length >= 40 ? WP.pools.shift() : null;
   if (!q) { const m = new T.Mesh(WP.poolGeo, new T.MeshBasicMaterial({ color: 0x6e0a0e, transparent: true, opacity: .85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); m.renderOrder = 1; q = { m }; G.scene.add(m); }
   q.t = 0; q.size = size * rand(.8, 1.2); q.m.position.set(x + rand(-.2, .2), groundAt(x, z, 50) + .04, z + rand(-.2, .2)); q.m.scale.setScalar(.01); q.m.visible = true; q.m.material.opacity = .85;
   WP.pools.push(q);
@@ -248,10 +248,10 @@ function muzzlePos(out) { if (WP.model) WP.model.userData.muzzle.getWorldPositio
 function hurtPed(p, dir, o) {
   if (p.rag) return false;
   const at = V3(p.x, p.y + 1.25, p.z);
-  bleed(at, dir, o.dead ? 14 : 5);
-  if (o.dead) bloodPool(p.x + dir.x * .6, p.z + dir.z * .6, rand(.7, 1.1));
+  bleed(at, dir, o.dead || o.wound ? 14 : 5);
+  if (o.dead || o.wound) bloodPool(p.x + dir.x * .6, p.z + dir.z * .6, rand(.7, 1.1));
   knockPed(p, V3(dir.x * o.force, o.up, dir.z * o.force), { dead: o.dead, quiet: true, force: true });
-  if (o.dead) { addHeat(2.5, 'You shot someone'); S.st.kills = (S.st.kills || 0) + 1; if (S.st.kills >= 1) achieve('armed'); }
+  if (o.dead || o.wound) { addHeat(2.5, 'You shot someone'); S.st.kills = (S.st.kills || 0) + 1; if (S.st.kills >= 1) achieve('armed'); }
   else addHeat(1.2, 'You punched someone');
   sfx('bonk', { pos: at, p: rand(.7, 1) });
   return true;
@@ -297,6 +297,7 @@ function wreckCop(c, from) {
 }
 // boom: knocks and kills people, flings dogs, blows up cars and cop cars, throws you if you're too close
 function explodeAt(at, r, why) {
+  if (GIG.discs.length) skeetBlast(at, r);
   sfx('boom', { pos: at }); shake(clamp(1.2 - G.player.pos.distanceTo(at) / 40, .1, 1));
   for (let i = 0; i < Math.round(22 * G.quality.parts) + 6; i++) spawnFX(FX.puff, { x: at.x, y: at.y, z: at.z, vx: rand(-1, 1) * r * 1.2, vy: rand(1, 2.5) * r * .8, vz: rand(-1, 1) * r * 1.2, life: rand(.4, .9), s: rand(.07, .14) * r, grow: 1.5, drag: 2.5, col: pick([0xff8a1f, 0xffd23f, 0xff5a1f, 0xfff1a8]) });
   for (let i = 0; i < Math.round(14 * G.quality.parts) + 4; i++) spawnFX(FX.puff, { x: at.x, y: at.y + .5, z: at.z, vx: rand(-1, 1) * r * .5, vy: rand(1, 3), vz: rand(-1, 1) * r * .5, life: rand(1.2, 2.2), s: rand(.09, .16) * r, grow: 1.2, drag: 1.5, col: pick([0x3a3a3a, 0x555555, 0x6b6b6b]) });
@@ -304,11 +305,14 @@ function explodeAt(at, r, why) {
   for (const p of LIFE.peds) {
     if (p.rag) continue;
     const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz);
-    if (d < r && Math.abs(p.y - at.y) < r) { const k = 1 - d / r; hurtPed(p, V3(dx / (d || 1), 0, dz / (d || 1)), { dead: true, force: 6 + k * 14, up: 6 + k * 10 }); }
+    if (d < r && Math.abs(p.y - at.y) < r) { const k = 1 - d / r; hurtPed(p, V3(dx / (d || 1), 0, dz / (d || 1)), { dead: true, force: 6 + k * 14, up: 6 + k * 10 }); goreBlast(p, at, k); }
   }
+  // bodies already on the ground get torn apart too
+  for (const p of LIFE.peds) { if (!p.rag || p.rag.t < .05) continue; const q = ragdollPos(p.rag.rd), d = Math.hypot(q.x - at.x, q.z - at.z); if (d < r * .8) goreBlast(p, at, 1 - d / r); }
   for (const dg of LIFE.dogs) { const dx = dg.x - at.x, dz = dg.z - at.z, d = Math.hypot(dx, dz); if (d < r) hurtDog(dg, V3(dx / (d || 1), 0, dz / (d || 1)), 10, true); }
   const n = Math.min(LIFE.cars.length, G.quality.cars);
   for (let i = 0; i < n; i++) { const c = LIFE.cars[i], d = Math.hypot(c.x - at.x, c.z - at.z); if (d < r + 1 && Math.abs(c.y - at.y) < r) { blowCar(c, at, 4 + (1 - d / (r + 1)) * 8); blown++; } }
+  blown += parkedBlast(at, r, why === 'parked');
   for (const c of POL.cars) if (Math.hypot(c.pos.x - at.x, c.pos.z - at.z) < r + 1.2 && Math.abs(c.pos.y - at.y) < r + 1) wreckCop(c, at);
   heliBlast(at, r);
   const P = G.player, pd = Math.hypot(P.pos.x - at.x, P.pos.z - at.z);
@@ -316,7 +320,7 @@ function explodeAt(at, r, why) {
   const v = G.myVehicle; if (v) { const vd = Math.hypot(v.pos.x - at.x, v.pos.z - at.z); if (vd < r) { v.vel.x += (v.pos.x - at.x) / (vd || 1) * 8; v.vel.z += (v.pos.z - at.z) / (vd || 1) * 8; v.vy = (v.vy || 0) + 5; v.crash(14); } }
   barrelsBlast(at, r);
   if (why === 'meteor') return;
-  if (blown) { addHeat(2 * blown, 'You blew up a car', at); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car') achieve('kaboom'); }
+  if (blown) { addHeat(2 * blown, 'You blew up a car', at); S.st.booms = (S.st.booms || 0) + blown; if (why !== 'car' && why !== 'parked') achieve('kaboom'); }
   else addHeat(.8, 'Explosions in town', at);
 }
 
@@ -341,8 +345,9 @@ function fireGun(g) {
   }
   // gunshots scare people and the police notice
   for (const p of LIFE.peds) if (!p.rag && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 35) p.flee = rand(5, 9);
-  if (POL.heat < 2.6) addHeat(.12, 'Gunshots reported');
-  const carHit = new Set();
+  const atRange = GIG.on && GIG.on.id === 'skeet';
+  if (POL.heat < 2.6 && !atRange) addHeat(.12, 'Gunshots reported');
+  const carHit = new Set(), pedHit = new Map();
   for (let k = 0; k < (g.pel || 1); k++) {
     const s = g.spread * (1 - WP.ads * (g.scope ? .9 : .55)) * (1 + WP.spin * .3) * (P.hspeed > 6 ? 1.8 : 1);
     const d = _d.clone(); d.x += rand(-s, s); d.y += rand(-s, s) * .7; d.z += rand(-s, s); d.normalize();
@@ -356,17 +361,22 @@ function fireGun(g) {
     for (let i = 0; i < n; i++) { const c = LIFE.cars[i]; const t = rayBox(_o, d, c.x, c.y, c.z, c.yaw, 1.1, 1.7, 2.3); if (t < best) { best = t; hit = ['car', c]; } }
     for (const c of POL.cars) { if (c.wreck) continue; const t = rayBox(_o, d, c.pos.x, c.pos.y, c.pos.z, c.yaw, 1.15, 1.9, 2.35); if (t < best) { best = t; hit = ['cop', c]; } }
     for (const h of HELI.cops) { if (h.down) continue; const t = rayHeli(_o, d, h); if (t < best) { best = t; hit = ['heli', h]; } }
+    if (atRange) { const t = skeetRay(_o, d); if (t < best) { best = t; hit = ['disc', GIG.rayHit]; } }
+    // the world ray stops a little short of the ground, so bodies lying there get some slack
+    const rh = rayRagdolls(_o, d, hit ? best : best + 1.4); if (rh) { best = rh[0]; hit = ['ped', rh[1], rh[2]]; }
     const end = _o.clone().addScaledVector(d, best);
     if (k < 3) tracer(_m, end);
     if (!hit) { if (best < range - 1) puff(end, 2, 0xc8c2b4, { sp: .6, up: .6, life: .4 }); continue; }
     const dmg = g.dmg;
     if (hit[0] === 'brl') { barrelPop(hit[1], 0); continue; }
     if (hit[0] === 'det') { detShot(hit[1], d, true); continue; }
-    if (hit[0] === 'ped') hurtPed(hit[1], d, { dead: true, force: 3 + dmg * .04, up: 2 + dmg * .02 });
+    if (hit[0] === 'disc') skeetHit(hit[1]);
+    else if (hit[0] === 'ped') { const e = pedHit.get(hit[1]); if (e) e.dmg += dmg; else pedHit.set(hit[1], { dmg, d, at: end, k: hit[2] }); }
     else if (hit[0] === 'dog') hurtDog(hit[1], d, 3 + dmg * .02, true);
     else if (hit[0] === 'heli') heliDamage(hit[1], dmg, d);
     else if (!carHit.has(hit[1])) { carHit.add(hit[1]); damageCar(hit[1], dmg, d, hit[0] === 'cop'); }
   }
+  for (const [p, e] of pedHit) shootPed(p, e.d, e.dmg, e.at, e.k);
 }
 function shotMesh(g) {
   const m = new T.Mesh(g.id === 'rpg' ? new T.ConeGeometry(.1, .45, 8).rotateX(Math.PI / 2) : sphereGeo(8), new T.MeshBasicMaterial({ color: g.id === 'flare' ? 0xff6fae : g.id === 'rpg' ? 0x6b705c : 0x3d405b }));
@@ -415,7 +425,7 @@ function weaponsStep(dt) {
   const P = G.player; if (!P) return;
   syncGunModel();
   WP.cd -= dt; WP.punchCd -= dt; WP.flashT -= dt; WP.kick = damp(WP.kick, 0, 10, dt);
-  stepShots(dt);
+  stepShots(dt); goreUpdate(dt);
   for (const t of WP.tracers) { t.t += dt; t.m.visible = t.t < t.life; }
   for (const q of WP.pools) { q.t += dt; q.m.scale.setScalar(Math.min(q.size, .1 + q.t * .7)); if (q.t > 25) q.m.material.opacity = Math.max(0, .85 - (q.t - 25) / 5); q.m.visible = q.t < 30; }
   if (P.state !== 'walk') { WP.reload = 0; WP.spin = 0; return; }
@@ -424,6 +434,13 @@ function weaponsStep(dt) {
     const list = GUNS.filter(g => S.own.guns.includes(g.id)).map(g => g.id);
     if (!list.length) toast('Buy a gun at Ka-Blam Arms (the red shop across from the depot).', '', '🔫');
     else { S.gun = S.hol && S.gun ? S.gun : list[(list.indexOf(S.gun) + 1) % list.length]; S.hol = false; WP.reload = 0; sfx('load', { p: .7 }); saveSoon(); }
+  }
+  // 1-9: straight to the Nth gun you own (in shop order); 0 puts it away. With fists out 1-3 are emotes
+  for (let k = 0; k <= 9; k++) {
+    if (!IN.pressed('Digit' + k) || (k >= 1 && k <= 3 && !gunOut())) continue;
+    const list = GUNS.filter(g => S.own.guns.includes(g.id)).map(g => g.id);
+    if (k === 0) { if (S.gun && !S.hol) setConceal(true); }
+    else if (list[k - 1]) { const id = list[k - 1]; if (S.gun !== id || S.hol) { S.gun = id; S.hol = false; WP.reload = 0; sfx('load', { p: .7 }); toast(k + ' · ' + GUN[id].name, '', '🔫'); saveSoon(); } }
   }
   if (IN.pressed('KeyG') && S.gun && GUN[S.gun]) setConceal(!S.hol);
   brandishStep(dt);
@@ -475,7 +492,7 @@ function weaponsHud() {
   if (key === _wpHud) return; _wpHud = key;
   wl.hidden = !key;
   if (!key) return;
-  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Right click aim · Q switch · G hide · I bag · T reload</small>` : S.hol && GUN[S.gun] ? `<b>🧥 ${esc(GUN[S.gun].name)} hidden</b><small>G draw · I bag · Q next</small>` : `<b>👊 Fists</b><small>Q for your guns · I bag</small>`;
+  wl.innerHTML = g ? `<b>${esc(g.name)}</b><span>${WP.reload > 0 ? 'Reloading…' : `${WP.mag[g.id] === undefined ? g.mag : WP.mag[g.id]} / ${g.mag}`}</span><small>Right click aim · Q / 1–9 switch · G hide · I bag · T reload</small>` : S.hol && GUN[S.gun] ? `<b>🧥 ${esc(GUN[S.gun].name)} hidden</b><small>G draw · I bag · Q next</small>` : `<b>👊 Fists</b><small>Q for your guns · I bag</small>`;
 }
 
 // ---------- concealing, being seen with a gun, and the inventory bag ----------
@@ -490,7 +507,7 @@ function brandishStep(dt) {
   if (!gunOut()) { WP.brand = 0; return; }
   const P = G.player;
   for (const p of LIFE.peds) if (!p.rag && !p.flee && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 9) p.flee = rand(3, 6);
-  if (!polOn() || POL.stars > 0 || POL.bustedT > 0) { WP.brand = 0; return; }
+  if (!polOn() || POL.stars > 0 || POL.bustedT > 0 || (GIG.on && GIG.on.id === 'skeet')) { WP.brand = 0; return; }
   if (copSees(P.pos)) {
     WP.brand = (WP.brand || 0) + .25;
     if (WP.brand === .25 && !S.st.holTip) { S.st.holTip = 1; toast('A cop is looking. Press G to hide your gun.', '', '👮'); }
@@ -539,7 +556,7 @@ SCREENS.guns = () => {
   const body = `<div class="gunsel"><div class="gunprev" id="gunPrev"><span>Drag to turn it</span></div><div class="gunstats"><div class="note"><b>${g.name}</b> · ${g.kind}${g.boom ? ' · explodes and blows up cars' : g.pel ? ` · ${g.pel} pellets a shot` : ''}${g.auto ? ' · hold to fire' : ''}${g.spin ? ' (spins up first)' : ''}${g.scope ? ' · scope' : ''}</div>
     ${statBar('Damage', dmg)}${statBar('Fire rate', rate)}${statBar('Accuracy', acc)}${statBar('Magazine', clamp(g.mag / 100, .03, 1))}</div></div>
     <div class="grid">${cards}</div>
-    <p class="note" style="font-size:13px">Left click shoots, hold right click to aim (punch with fists), Q switches weapon, G hides it, I opens your bag, T reloads. Own as many guns as you like. If a cop sees you shooting, or even holding a gun, the police come.</p>`;
+    <p class="note" style="font-size:13px">Left click shoots, hold right click to aim (punch with fists), Q switches weapon (or 1–9 while a gun is out), G hides it, I opens your bag, T reloads. Own as many guns as you like. If a cop sees you shooting, or even holding a gun, the police come.</p>`;
   const own = S.own.guns.includes(sel);
   const foot = own ? (S.gun === sel && !S.hol ? `<button class="btn ghost" data-act="gequip" data-g="">Conceal it</button>` : `<button class="btn teal" data-act="gequip" data-g="${sel}">Equip</button>`) : g.lvl > L ? `<button class="btn" disabled>Reach level ${g.lvl}</button>` : `<button class="btn" data-act="gbuy" data-g="${sel}" ${S.m < g.price ? 'disabled' : ''}>Buy for ${money(g.price)}</button>`;
   return wrap(panel(`Ka-Blam Arms <span class="pill money" style="font-size:16px;margin-left:8px"><i class="coin"></i><b>${fmt(S.m)}</b></span>`, body, foot));

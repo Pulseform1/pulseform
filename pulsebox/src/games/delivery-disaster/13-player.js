@@ -178,20 +178,24 @@ function interactions() {
     else if (nearV) enterVehicle(v);
     else if (rideTarget) startRide(rideTarget);
   }
-  // F
-  const near = nearestPkg(3.4);
-  if (P.held) {
-    const nearRear = v && (Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8 || dv < v.def.l / 2 + .8);
-    if (P.aiming && P.aimT > .25) P.prompts.push(['F', 'Release to throw']);
-    else if (nearRear) P.prompts.push(['F', `Load into ${v.def.name} (${v.used}/${v.cap}) · hold to throw`]); else P.prompts.push(['F', 'Drop · hold F to throw']);
-    if (IN.pressed('KeyF')) { P.aiming = true; P.aimT = 0; P.tap = nearRear ? 'load' : 'drop'; }
-  } else {
-    const rear = v && v.cargo.length && Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8;
-    if (near) P.prompts.push(['F', 'Pick up ' + PKG[near.type].name]);
-    else if (rear) P.prompts.push(['F', `Unload from ${v.def.name}`]);
-    if (IN.pressed('KeyF')) {
-      if (near) pickUp(near);
-      else if (rear) { const p = (G.track && v.cargo.includes(G.track.pkg)) ? G.track.pkg : v.cargo[v.cargo.length - 1]; v.unload(p); p.state = 'held'; P.held = p; p.mesh.visible = true; sfx('pickup'); NET.active && NET.hold(p); }
+  // F (on a paper route, F tosses a newspaper when a marked house is close)
+  const gf = gigF();
+  if (gf) { P.prompts.push(['F', gf]); if (IN.pressed('KeyF')) gigToss(); }
+  else {
+    const near = nearestPkg(3.4);
+    if (P.held) {
+      const nearRear = v && (Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8 || dv < v.def.l / 2 + .8);
+      if (P.aiming && P.aimT > .25) P.prompts.push(['F', 'Release to throw']);
+      else if (nearRear) P.prompts.push(['F', `Load into ${v.def.name} (${v.used}/${v.cap}) · hold to throw`]); else P.prompts.push(['F', 'Drop · hold F to throw']);
+      if (IN.pressed('KeyF')) { P.aiming = true; P.aimT = 0; P.tap = nearRear ? 'load' : 'drop'; }
+    } else {
+      const rear = v && v.cargo.length && Math.hypot(P.pos.x - v.rearPoint(tmpV).x, P.pos.z - tmpV.z) < 2.8;
+      if (near) P.prompts.push(['F', 'Pick up ' + PKG[near.type].name]);
+      else if (rear) P.prompts.push(['F', `Unload from ${v.def.name}`]);
+      if (IN.pressed('KeyF')) {
+        if (near) pickUp(near);
+        else if (rear) { const p = (G.track && v.cargo.includes(G.track.pkg)) ? G.track.pkg : v.cargo[v.cargo.length - 1]; v.unload(p); p.state = 'held'; P.held = p; p.mesh.visible = true; sfx('pickup'); NET.active && NET.hold(p); }
+      }
     }
   }
   // R: bring your vehicle to you
@@ -261,17 +265,30 @@ function exitVehicle() {
 function driveUpdate(dt) {
   const P = G.player, v = P.vehicle;
   v.input.thr = clamp(IN.move.y, -1, 1); v.input.steer = clamp(IN.move.x, -1, 1); v.input.hb = IN.down('Space');
-  if (v.def.fly) { v.input.lift = (IN.down('Space') ? 1 : 0) - (IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.touchSprint ? 1 : 0); v.input.hb = false; if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']); }
+  if (v.def.fly) {
+    // down: Shift, C or Ctrl (Shift alone is awkward on some keyboards), or the RUN button on touch
+    const dn = IN.down('ShiftLeft') || IN.down('ShiftRight') || IN.down('KeyC') || IN.down('ControlLeft') || IN.down('ControlRight') || IN.touchSprint;
+    v.input.lift = (IN.down('Space') ? 1 : 0) - (dn ? 1 : 0); v.input.hb = false;
+    if (v.grounded && v.pos.y - groundAt(v.pos.x, v.pos.z, v.pos.y + 1) < .3) P.prompts.push(['Space', 'Hold to take off']);
+    else P.prompts.push([IS_TOUCH ? 'JUMP / RUN' : 'Space / C', 'Fly up / down']);
+  }
   if (IN.pressed('KeyH') && !G.paused) honk(v);
   P.pos.copy(v.pos);
   animRig(P.rig, { speed: v.def.pedal ? Math.abs(v.speed) * .6 : 0, grounded: true, drive: !v.def.pedal, carry: false }, dt);
   if (v.def.pedal) { const ph = v.wheelRot * 1.4; P.rig.p.legL.rotation.x = -1 + Math.sin(ph) * .6; P.rig.p.legR.rotation.x = -1 - Math.sin(ph) * .6; P.rig.p.armL.rotation.x = P.rig.p.armR.rotation.x = -1.1; }
   for (const j of activeJobs()) if (j.pkg && j.pkg.veh === v && j.dest && Math.hypot(v.pos.x - j.dest.x, v.pos.z - j.dest.z) < 30) { P.prompts.push(['⏹', 'Stop by the customer or walk up to them to deliver']); break; }
+  { const gf = gigF(); if (gf) { P.prompts.push(['F', gf]); if (IN.pressed('KeyF')) gigToss(); } }
   P.prompts.push(['E', 'Get out']); if (v.stuckT > 1.5 || Math.abs(v.roll) > .9) P.prompts.push(['R', 'Reset vehicle']);
   if (IN.pressed('KeyE')) { exitVehicle(); return; }
   if (IN.pressed('KeyR')) { v.resetToRoad(); toast('Vehicle reset onto the road.', '', '🔧'); }
   const rpm = clamp(Math.abs(v.speed) / v.def.speed, 0, 1);
   engineSet(v.def, rpm, Math.abs(v.input.thr));
+  // tyres squeal when you stomp the brakes at speed or slide sideways
+  if (!v.def.fly && !v.def.pedal) {
+    const f = v.fwd(tmpV), vF = v.vel.x * f.x + v.vel.z * f.z, vR = Math.abs(v.vel.x * -f.z + v.vel.z * f.x);
+    const sk = v.grounded ? Math.max(v.input.thr < 0 && vF > 6 ? clamp((vF - 6) / 14, 0, 1) : 0, v.input.hb && Math.abs(vF) > 4 ? .6 : 0, clamp((vR - 4) / 8, 0, 1)) : 0;
+    skidSet(sk);
+  } else skidSet(0);
   visitDistrict();
 }
 function callVehicle() {

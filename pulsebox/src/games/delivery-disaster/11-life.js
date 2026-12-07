@@ -155,6 +155,22 @@ function initPeds() {
   }
 }
 function randomCorner() { const ix = randi(0, W.RX.length - 1), iz = randi(0, W.RZ.length - 1); return [W.RX[ix] + (Math.random() < .5 ? -8.2 : 8.2), W.RZ[iz] + (Math.random() < .5 ? -8.2 : 8.2), ix, iz]; }
+// a street corner 40-100 m from the camera, preferably behind or beside it so nobody pops in on screen
+function nearCorner(p, cam) {
+  const fx = Math.sin(CAM.yaw), fz = Math.cos(CAM.yaw);
+  let best = null, bs = -1e9;
+  W.RX.forEach((rx, ix) => { if (Math.abs(rx - cam.x) > 110) return; W.RZ.forEach((rz, iz) => {
+    if (Math.abs(rz - cam.z) > 110) return;
+    for (const sx of [-8.2, 8.2]) for (const sz of [-8.2, 8.2]) {
+      const c = [rx + sx, rz + sz, ix, iz], dx = c[0] - cam.x, dz = c[1] - cam.z, d = Math.hypot(dx, dz);
+      if (d < 40 || d > 100) continue;
+      const sc = -(dx * fx + dz * fz) / d + Math.random() * 1.2;
+      if (sc > bs) { bs = sc; best = c; }
+    }
+  }); });
+  if (!best) return;
+  p.x = best[0]; p.z = best[1]; p.corner = best; p.y = groundAt(p.x, p.z, 30); p.wait = 0; p.flee = 0; p.sp = 0; pedTarget(p);
+}
 function pedTarget(p) {
   if (p.zone) { p.tx = rand(p.zone[0], p.zone[1]); p.tz = rand(p.zone[2], p.zone[3]); return; }
   const c = p.corner, sx = Math.sign(c[0] - W.RX[c[2]]), sz = Math.sign(c[1] - W.RZ[c[3]]);
@@ -182,7 +198,7 @@ function knockPed(p, vel, o = {}) {
 // someone who was hurt or killed is cleared away and a different person walks in somewhere out of sight
 function endPedRag(p) {
   const q = ragdollPos(p.rag.rd); puff(V3(q.x, q.y + .3, q.z), 4, 0xffffff);
-  ragdollEnd(p.rag.rd); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
+  ragdollEnd(p.rag.rd); goreClean(p.rag.rig); p.rag.rig.p.mouthO.visible = false; p.rag.rig.p.mouth.visible = true; freeRig(p.rag.rig); p.rag = null;
   respawnPed(p);
 }
 function respawnPed(p) {
@@ -201,15 +217,21 @@ const _pm = new T.Matrix4();
 function updatePeds(dt) {
   const n = Math.min(LIFE.peds.length, G.quality.peds), pl = G.player, wind = G.eventId === 'wind';
   const cam = G.camera.position;
+  let moved = false;
   for (let i = 0; i < n; i++) {
     const p = LIFE.peds[i];
     if (p.rag) {
       const r = p.rag; r.t += dt; ragdollSync(r.rd);
-      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if (r.dead && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
-      if (r.lie && r.t - r.lie > (r.dead ? 7 : 1.5)) endPedRag(p);
+      if (r.g) goreStep(p, dt);
+      if (!r.lie && (r.t > 2.5 && ragdollSpeed(r.rd) < 1.2 || r.t > 5)) { r.lie = r.t; if ((r.dead || r.g) && typeof bloodPool === 'function') { const q = ragdollPos(r.rd); bloodPool(q.x, q.z, rand(1, 1.5)); } }
+      if (r.lie && r.t - r.lie > (r.g ? 14 : r.dead ? 7 : 1.5)) endPedRag(p);
       hidePed(i); continue;
     }
-    if (Math.hypot(p.x - cam.x, p.z - cam.z) > 150) { hidePed(i); continue; }
+    const cd = Math.hypot(p.x - cam.x, p.z - cam.z);
+    // people far from you walk on to a street corner near you instead (one per frame), so the streets around you,
+    // and below you on a rooftop, always have people on them
+    if (cd > 115 && !p.zone && !moved) { moved = true; nearCorner(p, cam); hidePed(i); continue; }
+    if (cd > 150) { hidePed(i); continue; }
     const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
     let near = 99;
     if (pl) near = Math.hypot(pl.pos.x - p.x, pl.pos.z - p.z);
@@ -242,6 +264,8 @@ function updatePeds(dt) {
     }
   }
   for (let i = n; i < LIFE.peds.length; i++) hidePed(i);
+  // only draw as many people as this quality level walks around (the rest of the pool is never sent to the GPU)
+  LIFE.pb.count = LIFE.ph.count = LIFE.pf.count = LIFE.phat.count = n; LIFE.pl.count = n * 2;
   for (const m of [LIFE.pb, LIFE.ph, LIFE.pf, LIFE.phat, LIFE.pl]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
 function hidePed(i) { _pm.makeScale(0, 0, 0); LIFE.pb.setMatrixAt(i, _pm); LIFE.ph.setMatrixAt(i, _pm); LIFE.pf.setMatrixAt(i, _pm); LIFE.phat.setMatrixAt(i, _pm); LIFE.pl.setMatrixAt(i * 2, _pm); LIFE.pl.setMatrixAt(i * 2 + 1, _pm); }
@@ -382,7 +406,7 @@ function initAmbient() {
     } else if (a.t === 'ducks') {
       root.position.y = W.water + .1; const ducks = [];
       for (let i = 0; i < 6; i++) { const d = new T.Group(); root.add(d); add(sphereGeo(8), vm(0xffd23f), d, 0, 0, 0, .35, .28, .45); add(sphereGeo(8), vm(0xffd23f), d, 0, .3, .28, .2); add(coneGeo(6), vm(0xff8a1f), d, 0, .28, .5, .07, .16, .07, Math.PI / 2); ducks.push(d); }
-      upd = t => ducks.forEach((d, i) => { const a2 = t * .2 + i * 1.05, r = 9 + (i % 3) * 4; d.position.set(Math.cos(a2) * r * 1.2, Math.sin(t * 2 + i) * .05, Math.sin(a2) * r); d.rotation.y = -a2; });
+      upd = t => ducks.forEach((d, i) => { const a2 = t * .2 + i * 1.05, r = 7 + (i % 3) * 3.5; d.position.set(Math.cos(a2) * r * 1.2, Math.sin(t * 2 + i) * .05, Math.sin(a2) * r); d.rotation.y = -a2; });
     } else if (a.t === 'boat') {
       root.position.y = W.water;
       add(roundedBox(2.6, 1.2, 6, .5, 2), vm(a.c), root, 0, .2, 0); add(roundedBox(1.8, 1.3, 2, .3, 1), vm(0xffffff), root, 0, 1.2, -.6); add(cylGeo(6), vm(0xdddddd), root, 0, 3.5, .8, .08, 5, .08);

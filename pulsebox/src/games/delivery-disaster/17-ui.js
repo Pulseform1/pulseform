@@ -130,10 +130,11 @@ const SCREENS = {
   howto() {
     const pk = PKG_IDS.map(k => `<li><span class="pk-ic" style="background:${PKG[k].col === '#e9f6ff' ? '#3aa0ff' : PKG[k].col}">${PKG[k].icon}</span> <b>${PKG[k].name}</b> (level ${PKG[k].lvl}): ${PKG[k].tip}</li>`).join('');
     const body = `<div class="howto"><h3>The job</h3><p>You work for <b>${esc(S.co)}</b>. Walk to the <b>Job Board</b> at the depot and take jobs. Each package appears on the yellow loading pad. Pick it up, load it into your vehicle (or carry it), and drop it inside the glowing ring at the customer's door. Pay depends on speed, condition, difficulty and the job's bonus challenge.</p>
-      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Hold to aim a gun (punch with your fists)</span><kbd>Q</kbd><span>Switch weapon</span><kbd>G</kbd><span>Hide or draw your gun (cops only react to guns they can see)</span><kbd>I</kbd><span>Gun bag: pick which of your guns to hold</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map (tap it to drop a pin)</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
+      <h3>Keyboard and mouse</h3><div class="keys"><kbd>W A S D</kbd><span>Move / drive (arrow keys work too)</span><kbd>Mouse</kbd><span>Look around (click the game to lock the mouse; scroll to zoom)</span><kbd>Space</kbd><span>Jump · handbrake when driving</span><kbd>Shift</kbd><span>Sprint · nitro when driving</span><kbd>E</kbd><span>Interact: enter or exit a vehicle, job board, garage</span><kbd>F</kbd><span>Pick up, drop, load into or unload from your vehicle</span><kbd>R</kbd><span>Reset a stuck vehicle · call your vehicle · get up</span><kbd>Hold F</kbd><span>Aim and throw the parcel you are carrying</span><kbd>Left click</kbd><span>Shoot (buy guns at Ka-Blam Arms, the red shop across from the depot)</span><kbd>Right click</kbd><span>Hold to aim a gun (punch with your fists)</span><kbd>Q · 1–9</kbd><span>Switch weapon (number keys pick a gun while one is out, 0 puts it away)</span><kbd>G</kbd><span>Hide or draw your gun (cops only react to guns they can see)</span><kbd>I</kbd><span>Gun bag: pick which of your guns to hold</span><kbd>T</kbd><span>Reload</span><kbd>H</kbd><span>Horn</span><kbd>1 2 3</kbd><span>Emotes: wave, dance, flop</span><kbd>P</kbd><span>Photo mode (save a picture)</span><kbd>M</kbd><span>Town map (tap it to drop a pin)</span><kbd>V</kbd><span>Garage: swap vehicle from anywhere</span><kbd>Space · C</kbd><span>Helicopter: fly up · fly down (Shift or Ctrl also go down)</span><kbd>Tab</kbd><span>Switch which job is tracked</span><kbd>Esc</kbd><span>Pause</span></div>
       <h3>Touch (iPad and phones)</h3><p>Left thumb: joystick to move or steer (push up for gas, down to brake). Drag anywhere on the right to look. Buttons: <b>JUMP</b> (brake when driving), <b>RUN</b> (horn when driving), <b>E</b> interact, <b>F</b> pick up, <b>R</b> reset, <b>MAP</b>. The <b>II</b> button pauses.</p>
       <h3>Packages</h3><ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:6px">${pk}</ul>
       <h3>Vehicles</h3><p>Every vehicle handles differently. Open beds and scooters spill packages on hard bumps; vans and trucks are enclosed. Furniture only fits in big vehicles. Buy more in the Garage, including the SkyHopper helicopter: Space climbs, Shift drops, W/S tilt, A/D turn.</p><h3>Police</h3><p>Cops only come after you if one sees what you did. Patrol cars cruise the roads (dark blue on the map). At four stars helicopters join the chase. Shoot them down and they crash in flames.</p>
+      <h3>Side gigs</h3><p>Glowing rings around town start extra money-makers: stand or stop in one for a second. <b>🚕 Taxi Fares</b> (in the depot yard, needs a vehicle): five pickups and drop-offs, faster is better. <b>🏁 Street Race</b> (depot yard): drive through every checkpoint for a gold, silver or bronze payout. <b>🎯 Skeet Shooting</b> (the lot behind Ka-Blam Arms, needs a gun): shoot clay discs out of the sky. <b>🗞 Paper Route</b> (Maplewood Homes): press <b>F</b> near each marked house to toss a newspaper, even from your vehicle.</p>
       <h3>Stunts and the playground</h3><p>In the air, <b>W/S</b> flips, <b>A/D</b> spins and <b>Space + A/D</b> barrel-rolls. Flips, spins, air time, drifts, near misses and ragdoll flights build a combo; keep it going and the bonus is paid in cash. Land wheels-down or you wipe out. Trampolines, boost pads, ramps, the <b>Beach Cannon</b> and the construction <b>Catapult</b> (press E) send you flying, sometimes onto rooftops.</p>
       <h3>Special jobs</h3><p><b>VIP</b> parcels pay big but must stay upright. <b>Routes</b> have three stops. <b>Runaway</b> parcels bolt down Mansion Hill. <b>Race</b> jobs pit you against Turbo Totes. Deliveries at night pay 20% more, clean deliveries build a streak, and there are 3 daily challenges and 25 hidden golden packages.</p>
       <h3>Chaos events</h3><p>Every so often something ridiculous happens: low gravity, a windstorm, runaway shopping carts, giant rubber ducks… Watch the banner and adapt.</p>
@@ -202,6 +203,7 @@ function initUI() {
   $('#hPause').addEventListener('click', () => { if (G.playing) openScreen('pause'); });
   $('#hMap').addEventListener('click', () => { if (G.playing) toggleMap(true); });
   $('#hMapBtn').addEventListener('click', e => { e.stopPropagation(); if (G.playing) { sfx('ui'); toggleMap(true); } });
+  $('#hGarBtn').addEventListener('click', e => { e.stopPropagation(); if (G.playing && !UI.screen) { sfx('ui'); openGarage(); } });
   $('#bigMapClose').addEventListener('click', () => toggleMap(false));
   $('#bigMapC').addEventListener('click', e => { const cv = $('#bigMapC'), r = cv.getBoundingClientRect(), b = parseFloat(getComputedStyle(cv).borderLeftWidth) || 0; const fx = (e.clientX - r.left - b) / (r.width - b * 2), fz = (e.clientY - r.top - b) / (r.height - b * 2); setPin(fx * 600 - 300, fz * 600 - 300); drawBigMap(); });
   bus.on('key', code => {
@@ -210,6 +212,7 @@ function initUI() {
     if (!G.playing) { if (code === 'Escape' && UI.screen && UI.screen !== 'main') ACT.back(); return; }
     if (code === 'Escape') { if (!$('#bigMap').hidden) toggleMap(false); else if (UI.screen) ACT.back(); else openScreen('pause'); }
     if (code === 'KeyM' && !UI.screen) toggleMap();
+    if (code === 'KeyV' && !UI.screen && $('#bigMap').hidden) openGarage();
     if (code === 'Tab' && !UI.screen) { const a = activeJobs(); if (a.length) { G.track = a[(a.indexOf(G.track) + 1) % a.length]; HUD.jobsKey = ''; sfx('ui'); } }
   });
 }
@@ -239,4 +242,11 @@ function previewChar(on) {
   if (on) turntable(true);
   if (on && !pv.rig.root.parent) G.scene.add(pv.rig.root);
   if (!on && pv.rig.root.parent) G.scene.remove(pv.rig.root);
+}
+
+// the garage opens from anywhere while playing (V or the GARAGE button); a swapped vehicle is delivered next to you
+function openGarage() {
+  if (!G.playing || PHOTO.on) return;
+  if (G.player && G.player.state === 'drive' && G.myVehicle && G.myVehicle.def.fly && !G.myVehicle.grounded) { toast('Land first, then open the garage.', '', '🚁'); return; }
+  openScreen('garage', { inGame: true });
 }
