@@ -27,14 +27,15 @@ function smoothView(fn) {
     for (const [v, x, y, z, yaw, pi, ro] of keep) { v.pos.set(x, y, z); v.yaw = yaw; v.pitch = pi; v.roll = ro; if (v.kin) kinMove(v.kin, x, y + Math.min(v.def.h, 2.2) / 2, z, yaw, pi, ro); }
   }
 }
-// Low quality also scales its resolution: if frames run slower than about 45 a second it draws fewer pixels (down to
-// 70%), and when there is room again it climbs back, so weak machines stay smooth instead of dropping frames
-const DR = { t: 0, sum: 0, n: 0 };
+// Low quality also scales its resolution. It starts at 80% of the screen's pixels; if frames run slower than about 45
+// a second it draws fewer (down to 60%), and when there is room it climbs to full sharpness. After a drop it waits a
+// while before trying to climb again, so the picture doesn't keep flipping between sharp and soft.
+const DR = { t: 0, sum: 0, n: 0, hold: 0 };
 function dynRes(dt) {
-  if (G.quality.id !== 'low') { if ((G.prScale || 1) !== 1) { G.prScale = 1; onResize(); } return; }
+  if (G.quality.id !== 'low') return;
   if (!G.playing || G.paused) return;
-  DR.t += dt; DR.sum += dt; DR.n++; if (DR.t < 2.5) return;
+  DR.hold -= dt; DR.t += dt; DR.sum += dt; DR.n++; if (DR.t < 2.5) return;
   const avg = DR.sum / DR.n, s = G.prScale || 1; DR.t = DR.sum = DR.n = 0;
-  if (avg > 1 / 45 && s > .7) { G.prScale = Math.max(.7, +(s - .1).toFixed(2)); onResize(); }
-  else if (avg < 1 / 57 && s < 1) { G.prScale = Math.min(1, +(s + .1).toFixed(2)); onResize(); }
+  if (avg > 1 / 45 && s > .6) { G.prScale = Math.max(.6, +(s - .1).toFixed(2)); DR.hold = 12; onResize(); }
+  else if (avg < 1 / 57 && s < 1 && DR.hold <= 0) { G.prScale = Math.min(1, +(s + .1).toFixed(2)); onResize(); }
 }

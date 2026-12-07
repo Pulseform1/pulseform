@@ -67,7 +67,7 @@ function loop(t) {
   }
   prof('fx', () => { updateClouds(dt); updateFX(dt); updateChunkLOD(); updateLook(dt); rainUpdate(dt); smashFrame(dt); });
   if (PHOTO.on) photoUpdate(dt);
-  smoothView(() => { for (const v of G.vehicles) v.sync(dt); if (G.myVehicle) G.myVehicle.sync(dt); });
+  smoothView(() => { for (const v of G.vehicles) v.sync(dt); if (G.myVehicle) G.myVehicle.sync(dt); blobStep(); });
   const f = G.camera.position, tgt = G.player && G.playing ? G.player.pos : CAM.look;
   G.sun.target.position.set(Math.round(tgt.x), 0, Math.round(tgt.z)); G.sun.position.copy(G.sun.target.position).addScaledVector(G.sunDir, 120);
   if (G.sky) G.sky.position.copy(f);
@@ -220,6 +220,7 @@ function adaptQuality(dt) {
   const avg = AQ.sum / AQ.n; AQ.t = AQ.sum = AQ.n = 0;
   const i = QORDER.indexOf(G.quality.id);
   if (S.set.q === 'auto' && AQ.steps < 2 && avg > 1 / 26 && i > 0) { G.autoQ = QORDER[i - 1]; applyQuality('auto'); AQ.steps++; toast(`Graphics set to ${G.quality.name} for smoother play.`, '', '⚙'); return; }
+  if (G.quality.id === 'low') return;
   const ps = G.prScale || 1;
   let np = ps;
   if (avg > 1 / 30) np = Math.max(.55, ps * .85);
