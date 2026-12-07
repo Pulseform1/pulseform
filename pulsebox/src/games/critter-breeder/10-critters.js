@@ -256,7 +256,7 @@
   const SPR = new Map();
   // the 48x48 pixel sprite of a critter (o.solid: a one-colour silhouette)
   function critterSprite(c, o = {}) {
-    const key = JSON.stringify([c.body, c.eyes, c.mouth, c.horn, c.tail, c.back, c.pat, c.pal, c.el, c.mut, o.solid || 0]); if (SPR.has(key)) { const v = SPR.get(key); SPR.delete(key); SPR.set(key, v); return v; }
+    const key = JSON.stringify([c.body, c.eyes, c.mouth, c.horn, c.tail, c.back, c.pat, c.pal, c.el, c.mut, o.solid || 0, o.blink ? 1 : 0]); if (SPR.has(key)) { const v = SPR.get(key); SPR.delete(key); SPR.set(key, v); return v; }
     if (SPR.size > 700) { let n = 0; for (const k2 of SPR.keys()) { SPR.delete(k2); if (++n >= 100) break; } }   // keep the newest; a long climb meets thousands of foes
     const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d', { willReadFrequently: true });
     const B = BODY[c.body], P = PAL[c.pal], E = ELEM[c.el], M = MUT[c.mut], fy = B.float ? -3 : 0;
@@ -269,22 +269,33 @@
     HORN[c.horn].d(x, B.t, P, E);
     x.restore();
     mutate(x, M, 48, 48);
-    x.save(); x.translate(0, fy); EYES[c.eyes].d(x, B.f, E); MOUTH[c.mouth].d(x, B.f, E); x.restore();
+    x.save(); x.translate(0, fy);
+    if (o.blink) { const one = EYES[c.eyes].k === 'cyclops'; for (const s2 of one ? [0] : [-1, 1]) { const X0 = B.f[0] + s2 * 3.2; rr(x, X0 - 2.4, B.f[1] - .2, 4.8, 1.3, INKC, .5); } }   // eyes shut, for a blink
+    else EYES[c.eyes].d(x, B.f, E);
+    MOUTH[c.mouth].d(x, B.f, E); x.restore();
     crunch(x, 48, 48, { rim: M.k !== 'none' ? M.c : E.c });
     if (o.solid) { x.globalCompositeOperation = 'source-in'; x.fillStyle = o.solid; x.fillRect(0, 0, 48, 48); }
     SPR.set(key, cv); return cv;
   }
   // the critter drawn big with its element aura (a pixel glow) and burning eyes, feet at (X, Y)
   function drawCritter(g, c, X, Y, s, o = {}) {
-    const sp = critterSprite(c), E = ELEM[c.el], M = MUT[c.mut], B = BODY[c.body], bob = 0, fl = o.flip ? -1 : 1;
+    const E = ELEM[c.el], M = MUT[c.mut], B = BODY[c.body], fl = o.flip ? -1 : 1;
+    // alive: it breathes, sways, blinks, and every few seconds hops (a floating body bobs instead). Each critter keeps its own
+    // rhythm (from its seed). o.anim === false holds it still; o.calm keeps it to breathing and blinking (the big close-ups).
+    const an = o.anim !== false && !o.solid, T0 = performance.now() / 1000, ph = ((c.seed || c.id || 1) * 9301 % 997) / 997 * TAU;
+    let sx = 1, sy = 1, rot = 0, bob = 0, blink = false; const calm = o.calm || s >= 4.5;
+    if (an) { const br = Math.sin(T0 * 2.3 + ph); sy = 1 + .035 * br; sx = 1 - .02 * br; blink = (T0 * .9 + ph) % 3.6 < .14; rot = calm ? 0 : Math.sin(T0 * 1.4 + ph) * .035;
+      if (!calm) { if (B.float) bob = Math.sin(T0 * 2 + ph) * 2.2 * s; else { const P2 = 3.2 + (ph % 1.7), u = ((T0 + ph) % P2) / P2 * P2; if (u < .42) { const k = u / .42, h = Math.sin(k * Math.PI); bob = -h * 5 * s; sy *= 1 + h * .08 - (k > .85 ? .1 : 0); sx *= 1 - h * .05 + (k > .85 ? .08 : 0); } else if (u < .55) { const k = (u - .42) / .13; sy *= 1 - .1 * (1 - k); sx *= 1 + .08 * (1 - k); } } } }
+    const sp = critterSprite(c, blink ? { blink: 1 } : {});
     g.save(); g.imageSmoothingEnabled = false; g.translate(X, Y); if (o.flip) g.scale(-1, 1);
-    g.fillStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 3; i++) g.fillRect((-15 + i * 2) * s, (-1 + i) * s - s, (30 - i * 4) * s, s);
-    if (o.solid) { g.drawImage(critterSprite(c, { solid: o.solid }), -24 * s, -46 * s, 48 * s, 48 * s); g.restore(); return; }
+    { const sh = bob < 0 ? Math.max(.55, 1 + bob / (16 * s)) : 1; g.fillStyle = 'rgba(0,0,0,.4)'; for (let i = 0; i < 3; i++) g.fillRect((-15 + i * 2) * s * sh, (-1 + i) * s - s, (30 - i * 4) * s * sh, s); }
+    g.save(); g.rotate(rot); g.scale(sx, sy);
+    if (o.solid) { g.drawImage(critterSprite(c, { solid: o.solid }), -24 * s, -46 * s, 48 * s, 48 * s); g.restore(); g.restore(); return; }
     if (o.aura !== false) { const sil = critterSprite(c, { solid: M.k !== 'none' ? M.c : E.c }); g.globalAlpha = o.auraA || (.22 + c.tier * .05);
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.drawImage(sil, (-24 + dx) * s, (-46 + dy) * s + bob, 48 * s, 48 * s);
       g.globalAlpha = 1; }
     g.drawImage(sp, -24 * s, -46 * s + bob, 48 * s, 48 * s);
-    g.restore();
+    g.restore(); g.restore();
     // the eyes burn: a soft glow where they are
-    if (o.eyeGlow !== false) { const ex = X + (B.f[0] - 24) * s * fl, ey = Y + (B.f[1] + (B.float ? -3 : 0) - 46) * s, r = 9 * s; g.save(); g.globalCompositeOperation = 'lighter'; const rg = g.createRadialGradient(ex, ey, 0, ex, ey, r); rg.addColorStop(0, E.eye + '66'); rg.addColorStop(1, E.eye + '00'); g.fillStyle = rg; g.fillRect(ex - r, ey - r, r * 2, r * 2); g.restore(); }
+    if (o.eyeGlow !== false) { const ex = X + (B.f[0] - 24) * s * fl * sx, ey = Y + (B.f[1] + (B.float ? -3 : 0) - 46) * s * sy + bob, r = 9 * s; if (blink) return; g.save(); g.globalCompositeOperation = 'lighter'; const rg = g.createRadialGradient(ex, ey, 0, ex, ey, r); rg.addColorStop(0, E.eye + '66'); rg.addColorStop(1, E.eye + '00'); g.fillStyle = rg; g.fillRect(ex - r, ey - r, r * 2, r * 2); g.restore(); }
   }
