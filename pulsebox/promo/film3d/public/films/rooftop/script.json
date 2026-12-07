@@ -1,0 +1,193 @@
+{
+ "title": "DON'T LOOK DOWN",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.8,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "The drone is right behind him. And the roof ends in three meters.",
+   "shot": "hook",
+   "cap": "The *drone* is right *behind him.* And the roof *ends* in *three meters.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Rooftop Rush, on Pulsebox. Max's best run ever: one thousand meters. Tonight, he's racing his own ghost.",
+   "shot": "setup",
+   "cap": "*Rooftop Rush,* on Pulsebox. Max's best run *ever:* *1,000 meters.* Tonight, he's racing *his own ghost.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Jump!",
+   "shot": "jump",
+   "cap": "*JUMP!*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Vault!",
+   "shot": "vault",
+   "cap": "*VAULT!*",
+   "gap": 0.55,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Slide!",
+   "shot": "slide",
+   "cap": "*SLIDE!*",
+   "gap": 0.55,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Wall run!",
+   "shot": "wallrun",
+   "cap": "*WALL RUN!*",
+   "gap": 0.55,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Zip line!",
+   "shot": "zip",
+   "cap": "*ZIP-LINE!*",
+   "gap": 0.55,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then the storm hit.",
+   "shot": "storm",
+   "cap": "Then the *storm* hit.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "One slip, and the drone was on him.",
+   "shot": "slip",
+   "cap": "*One slip...* and the drone was *on him.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Nine hundred and ninety meters. His ghost was still ahead. One gap left, the biggest in the game.",
+   "shot": "gap",
+   "cap": "*990 meters.* His ghost was *still ahead.* One gap left... the *biggest* in the game.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "He jumped.",
+   "shot": "leap",
+   "cap": "He *jumped.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Too short!",
+   "shot": "short",
+   "cap": "*Too short!*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Fingertips.",
+   "shot": "grab",
+   "cap": "*Fingertips.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "He pulled himself up, past his ghost. One thousand and one meters.",
+   "shot": "up",
+   "cap": "He pulled himself *up,* past his *ghost.* *1,001 meters.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "A new best. By one single meter.",
+   "shot": "room",
+   "cap": "A *new best.* By *one single meter.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Outrun the drone. Rooftop Rush, free on Pulsebox.",
+   "shot": "cta",
+   "cap": "*Outrun the drone.* *Rooftop Rush,* free on Pulsebox.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "*box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

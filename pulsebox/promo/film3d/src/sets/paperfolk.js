@@ -218,6 +218,9 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
     group.visible = o.visible ?? true;
     draw(P); tex.needsUpdate = true;
     if (P.tint) mat.color.set(P.tint); else mat.color.set(0xffffff);
+    // roll: tip the whole figure in the picture plane (jumps, slides, tumbles); alpha: see-through (a ghost)
+    card.rotation.order = "YXZ"; card.rotation.z = o.roll || 0;
+    const al = o.alpha ?? 1; mat.transparent = al < 1; mat.opacity = al; mat.depthWrite = al >= 1; blob.material.opacity = 0.55 * al;
     return group;
   }
   // turn the picture to the camera and the shadow card to the sun (call after the camera is placed)

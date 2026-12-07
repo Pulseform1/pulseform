@@ -1,0 +1,186 @@
+{
+ "title": "LAST CAR STANDING",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.8,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Four cars. One floating arena. And it keeps shrinking.",
+   "shot": "hook",
+   "cap": "*Four cars.* One *floating arena.* And it keeps *shrinking.*",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.973
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Bumper Brawl, on Pulsebox. Mo versus his big brother, Dev. Match point.",
+   "shot": "setup",
+   "cap": "*Bumper Brawl,* on Pulsebox. *Mo* versus his big brother, *Dev.* *Match point.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.352
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Three. Two. One. Brawl!",
+   "shot": "brawl",
+   "cap": "*Three.* *Two.* *One.* *BRAWL!*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.769
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Bea hit shock. Kai went flying into space.",
+   "shot": "shock",
+   "cap": "*Bea* hit *SHOCK.* Kai went flying *into space.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.999
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Then Dev grabbed mega.",
+   "shot": "mega",
+   "cap": "Then Dev grabbed *MEGA.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.96
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Bye bye, Bea.",
+   "shot": "squash",
+   "cap": "*Bye bye,* Bea.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.649
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "The arena shrank again. Now it was just Mo, and a monster.",
+   "shot": "shrink",
+   "cap": "The arena *shrank again.* Now it was just *Mo...* and a *monster.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.969
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Dev lined up the dash. Mo had nowhere left to go.",
+   "shot": "dash",
+   "cap": "Dev lined up *the dash.* Mo had *nowhere left to go.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.14
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Until, zoom!",
+   "shot": "zoom",
+   "cap": "Until... *ZOOM!*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.915
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Mo shot sideways, and Dev's giant car kept going, and going,",
+   "shot": "dodge",
+   "cap": "Mo shot *sideways,* and Dev's *giant car* kept going... and *going...*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.196
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "right off the edge!",
+   "shot": "fall",
+   "cap": "*right off the edge!*",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.242
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Mo wins the match!",
+   "shot": "win",
+   "cap": "*MO WINS THE MATCH!*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.566
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Dev only said one word. Rematch.",
+   "shot": "room",
+   "cap": "Dev only said *one word.* *\"Rematch.\"*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.71
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Ram your friends off the arena. Bumper Brawl, free on Pulsebox.",
+   "shot": "cta",
+   "cap": "*Ram your friends* off the arena. *Bumper Brawl,* free on Pulsebox.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "*box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}
