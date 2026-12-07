@@ -20,60 +20,56 @@
   "heard": "roof top rush on pulse box maxs best is a thousand meters to night he races his own ghost"
  },
  "s2": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.095,
-  "extra": [
-   "ly not tite ging a man"
-  ],
-  "wp": 0.01,
-  "rate": 0.71,
-  "sim": 0.778,
-  "pesq": 1.94,
-  "heard": "ly not tite ging a man"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.12,
+  "rate": 2.78,
+  "sim": 0.863,
+  "pesq": 3.31,
+  "heard": "jump the gap"
  },
  "s3": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.167,
-  "extra": [
-   "gogle to all you go home"
-  ],
-  "wp": 0.46,
-  "rate": 0.91,
-  "sim": 0.736,
-  "pesq": 2.73,
-  "heard": "gogle to all you go home"
+  "lit": 0.696,
+  "extra": [],
+  "wp": 0.33,
+  "rate": 2.59,
+  "sim": 0.771,
+  "pesq": 4.24,
+  "heard": "bogt the vent"
  },
  "s4": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.308,
+  "lit": 0.923,
   "extra": [
-   "i sa totod"
+   "om"
   ],
-  "wp": 0.02,
-  "rate": 0.85,
-  "sim": 0.597,
-  "pesq": 2.09,
-  "heard": "i sa totod"
+  "wp": 0.45,
+  "rate": 2.33,
+  "sim": 0.812,
+  "pesq": 3.46,
+  "heard": "om slide under it"
  },
  "s5": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.571,
-  "extra": [],
-  "wp": 0.21,
-  "rate": 1.4,
-  "sim": 0.754,
-  "pesq": 2.83,
-  "heard": "a oga run"
- },
- "s6": {
-  "note": "BEST-OF-REJECTS",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.77,
-  "rate": 2.0,
-  "sim": 0.737,
-  "pesq": 3.34,
-  "heard": "zipline"
+  "wp": 0.66,
+  "rate": 4.26,
+  "sim": 0.786,
+  "pesq": 3.83,
+  "heard": "run up the wall"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 4.0,
+  "sim": 0.804,
+  "pesq": 4.03,
+  "heard": "grab the zip line"
  },
  "s7": {
   "note": "clean",
@@ -109,33 +105,31 @@
   "note": "BEST-OF-REJECTS",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.72,
-  "rate": 3.33,
-  "sim": 0.743,
-  "pesq": 4.0,
-  "heard": "he jumped"
+  "wp": 0.68,
+  "rate": 3.66,
+  "sim": 0.786,
+  "pesq": 3.46,
+  "heard": "and he jumped"
  },
  "s11": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.571,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.57,
-  "rate": 2.38,
-  "sim": 0.666,
-  "pesq": 3.56,
-  "heard": "shored"
+  "wp": 0.83,
+  "rate": 4.0,
+  "sim": 0.78,
+  "pesq": 4.05,
+  "heard": "he came up short"
  },
  "s12": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.833,
-  "extra": [
-   "finger tips so am"
-  ],
-  "wp": 0.25,
-  "rate": 0.64,
-  "sim": 0.852,
-  "pesq": 2.97,
-  "heard": "finger tips so am"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 2.4,
+  "sim": 0.864,
+  "pesq": 3.62,
+  "heard": "finger tips just his finger tips"
  },
  "s13": {
   "note": "clean",
