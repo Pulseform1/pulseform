@@ -118,5 +118,15 @@
   "sim": 0.905,
   "pesq": 4.04,
   "heard": "that night the king moved into the little fort"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.47,
+  "sim": 0.915,
+  "pesq": 3.78,
+  "heard": "and the builder went back to work nailing a crooked plank across every wall"
  }
 }
