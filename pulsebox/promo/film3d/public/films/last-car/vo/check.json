@@ -31,13 +31,13 @@
  },
  "s3": {
   "note": "clean",
-  "lit": 0.985,
+  "lit": 0.969,
   "extra": [],
-  "wp": 0.54,
-  "rate": 3.52,
-  "sim": 0.889,
-  "pesq": 4.03,
-  "heard": "be a hit shock ki went flying into space"
+  "wp": 0.42,
+  "rate": 3.62,
+  "sim": 0.868,
+  "pesq": 3.84,
+  "heard": "b hit shock kai went flying into space"
  },
  "s4": {
   "note": "clean",
@@ -50,16 +50,14 @@
   "heard": "then dev grabbed mega"
  },
  "s5": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.783,
-  "extra": [
-   "good byy tey bae"
-  ],
-  "wp": 0.16,
-  "rate": 1.82,
-  "sim": 0.837,
-  "pesq": 4.11,
-  "heard": "good byy tey bae"
+  "note": "clean",
+  "lit": 0.952,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 3.09,
+  "sim": 0.833,
+  "pesq": 3.77,
+  "heard": "and baa got squashed flat"
  },
  "s6": {
   "note": "clean",

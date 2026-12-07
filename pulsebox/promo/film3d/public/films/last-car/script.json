@@ -39,7 +39,7 @@
    "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 4.392
+   "dur": 4.372
   },
   {
    "id": "s2",
@@ -55,13 +55,14 @@
   {
    "id": "s3",
    "who": "N",
-   "text": "Bea hit shock. Kai went flying into space.",
+   "text": "Bee hit shock. Kai went flying into space.",
    "shot": "shock",
    "cap": "*Bea* hit *SHOCK.* Kai went flying *into space.*",
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 2.999
+   "dur": 3.022,
+   "extra": 10
   },
   {
    "id": "s4",
@@ -77,13 +78,13 @@
   {
    "id": "s5",
    "who": "N",
-   "text": "And Bea got squashed flat.",
+   "text": "And Bee got squashed flat.",
    "shot": "squash",
    "cap": "And *Bea* got *squashed flat.*",
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 1.966,
+   "dur": 1.86,
    "extra": 10,
    "takes": 4
   },
@@ -119,7 +120,7 @@
    "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 2.991,
+   "dur": 2.391,
    "extra": 12,
    "takes": 4
   },
