@@ -39,7 +39,7 @@
    "gap": 0.35,
    "mood": "",
    "prompt": "",
-   "dur": 4.681
+   "dur": 4.661
   },
   {
    "id": "s2",
@@ -50,31 +50,31 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 1.398,
+   "dur": 1.418,
    "extra": 10
   },
   {
    "id": "s3",
    "who": "N",
-   "text": "Vault the vent!",
+   "text": "He vaulted right over the vent.",
    "shot": "vault",
-   "cap": "*VAULT* the vent!",
+   "cap": "He *vaulted* right over the vent.",
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 1.409,
+   "dur": 1.714,
    "extra": 10
   },
   {
    "id": "s4",
    "who": "N",
-   "text": "Slide under it!",
+   "text": "Then dropped into a slide, under the sign.",
    "shot": "slide",
-   "cap": "*SLIDE* under it!",
+   "cap": "Then dropped into a *slide,* under the sign.",
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 1.921,
+   "dur": 2.35,
    "extra": 10
   },
   {

@@ -30,26 +30,24 @@
   "heard": "jump the gap"
  },
  "s3": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.696,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.33,
-  "rate": 2.59,
-  "sim": 0.771,
-  "pesq": 4.24,
-  "heard": "bogt the vent"
+  "wp": 0.61,
+  "rate": 3.9,
+  "sim": 0.884,
+  "pesq": 4.04,
+  "heard": "he vaulted right over the vent"
  },
  "s4": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.923,
-  "extra": [
-   "om"
-  ],
-  "wp": 0.45,
-  "rate": 2.33,
-  "sim": 0.812,
-  "pesq": 3.46,
-  "heard": "om slide under it"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.88,
+  "sim": 0.899,
+  "pesq": 4.16,
+  "heard": "then dropped into a slide under the sign"
  },
  "s5": {
   "note": "BEST-OF-REJECTS",

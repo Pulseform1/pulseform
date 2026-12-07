@@ -57,8 +57,8 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     whoosh(ctx, sfx, dive - 0.4, 0.5, 0.25); slam(dive, 0.35); band(dive, s.t1, 0.9); }
   // ===== the run: every move on its word
   { const s = S("jump"), j = wordT("s2", /^jump/i); band(s.t0, S("zip").t1, 1); feet(s.t0, j, 0.1, b); whoosh(ctx, sfx, j, 0.5, 0.25); land(j + 0.5); ding(j + 0.5); feet(j + 0.6, s.t1, 0.09, b); }
-  { const s = S("vault"), v = wordT("s3", /^vault/i); feet(s.t0, v - 0.1, 0.1, b); slap(v - 0.05); whoosh(ctx, sfx, v, 0.35, 0.2); land(v + 0.25, 0.8); ding(v + 0.1); feet(v + 0.4, s.t1, 0.09, b); }
-  { const s = S("slide"), sl = wordT("s4", /^slide/i); feet(s.t0, sl - 0.05, 0.1, b); scrape(sl, 0.5); ding(sl + 0.1); feet(sl + 0.55, s.t1, 0.09, b); }
+  { const s = S("vault"), v = wordT("s3", /^over/i); feet(s.t0, v - 0.1, 0.1, b); slap(v - 0.05); whoosh(ctx, sfx, v, 0.35, 0.2); land(v + 0.25, 0.8); ding(v + 0.1); feet(v + 0.4, s.t1, 0.09, b); }
+  { const s = S("slide"), sl = wordT("s4", /^under/i) + 0.05; feet(s.t0, sl - 0.05, 0.1, b); scrape(sl, 0.5); ding(sl + 0.1); feet(sl + 0.55, s.t1, 0.09, b); }
   { const s = S("wallrun"), w = wordT("s5", /^wall/i); feet(s.t0, w, 0.1, b); feet(w, w + 1.1, 0.12, b / 2); whoosh(ctx, sfx, w, 1.1, 0.15); ding(w + 0.1); land(w + 1.15, 0.8); feet(w + 1.2, s.t1, 0.09, b); }
   { const s = S("zip"), z = wordT("s6", /^zip/i); feet(s.t0, z - 0.25, 0.1, b); click(ctx, sfx, z - 0.2, 0.3); whine(z - 0.2, s.t1 - z + 0.6); ding(z, true); thunder(z + 0.35, 0.7); }
   // ===== the storm: the track drops to a heavy half-time; a huge bolt; the drone rising out of the rain

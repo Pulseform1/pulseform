@@ -178,16 +178,16 @@ export async function makeShots(renderer, tl) {
       return { post: { dof: null }, capY: H * 0.74 };
     },
     vault(lt, s) {   // VAULT: a hand on the vent, over it; from in front, a little to the side
-      const v = wordAt(s, "s3", /^vault/i, 0.35), z = VZ - (lt - v) * SPEED, d = (VZ + 0.9 - z) / 1.8, on = d > 0 && d < 1;
+      const v = wordAt(s, "s3", /^over/i, 0.5), z = VZ - (lt - v) * SPEED, d = (VZ + 0.9 - z) / 1.8, on = d > 0 && d < 1;
       const p = V(0, 0.8 + (on ? Math.sin(d * Math.PI) * 1.15 : 0), z); runner(p, lt, on ? { ...AIR, roll: -0.75, armA: [1.6, 0.2], armB: [2.6, 0.4] } : {}); rainCenter = p;
-      const k = ease(clamp(lt / s.dur)); camT(V(lerp(-2.4, -2.1, k), lerp(2.1, 1.9, k), VZ - lerp(5.0, 4.4, k)), V(0.2, 1.55, (VZ + 0.4 + clamp(p.z, VZ - 2, VZ + 3)) / 2), lerp(50, 48, k));
+      const k = ease(clamp(lt / s.dur)); camT(V(lerp(-2.6, -2.3, k), lerp(2.1, 1.9, k), VZ - lerp(6.4, 5.8, k)), V(0.2, 1.45, (VZ + 0.4 + clamp(p.z, VZ - 4, VZ + 3)) / 2).lerp(p.clone().add(V(0, 1.1, 0)), clamp((VZ - 0.6 - p.z) / 1.4)), lerp(48, 46, k));
       pop("VAULT!", V(0, 2.9, VZ), clamp((lt - v + 0.1) / 1.0)); hud(925 + lt * 4);
       return { post: { dof: null }, capY: H * 0.76 };
     },
     slide(lt, s) {   // SLIDE: on his back under the neon billboard; from the side, low on the roof
-      const sl = wordAt(s, "s4", /^slide/i, 0.3), z = BZ + 2.0 - (lt - sl) * SPEED, d = (BZ + 2.2 - z) / 4.0, on = d > 0 && d < 1;
+      const sl = wordAt(s, "s4", /^under/i, 0.6) + 0.05, z = BZ + 2.0 - (lt - sl) * SPEED, d = (BZ + 2.2 - z) / 4.0, on = d > 0 && d < 1;
       const p = V(0, 0.8, z); runner(p, lt, on ? { walk: 0, amt: 0, crouch: 0.9, roll: 1.2, armA: [2.8, 0.3], armB: [2.8, 0.3] } : {}); rainCenter = p;
-      const k = ease(clamp(lt / s.dur)); camT(V(lerp(1.3, 1.1, k), lerp(1.25, 1.15, k), BZ - lerp(3.8, 3.4, k)), V(0, 1.55, BZ + 0.6), lerp(54, 52, k));
+      const k = ease(clamp(lt / s.dur)); camT(V(lerp(1.3, 1.1, k), lerp(1.25, 1.15, k), BZ - lerp(3.8, 3.4, k)), V(0, 1.55, BZ + 0.6).lerp(p.clone().add(V(0, 1.3, 0)), clamp((BZ - 0.4 - p.z) / 1.6)), lerp(54, 52, k));
       pop("SLIDE!", V(0, 3.6, BZ), clamp((lt - sl + 0.05) / 1.0), "#ffffff"); hud(934 + lt * 4); speedLines(lt, on ? 0.4 : 0.1);
       return { post: { dof: null }, capY: H * 0.76 };
     },
