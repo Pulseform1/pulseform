@@ -65,11 +65,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.4,
-  "rate": 3.52,
-  "sim": 0.916,
-  "pesq": 3.93,
-  "heard": "the arena shrank again now it was just mo and a monster"
+  "wp": 0.36,
+  "rate": 3.81,
+  "sim": 0.911,
+  "pesq": 4.21,
+  "heard": "the arena shrank now it was just mo and a monster"
  },
  "s7": {
   "note": "clean",
@@ -82,33 +82,33 @@
   "heard": "dev lined up the dash mo had nowhere left to go"
  },
  "s8": {
-  "note": "BEST-OF-REJECTS",
+  "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.65,
-  "rate": 1.19,
-  "sim": 0.886,
-  "pesq": 2.56,
+  "wp": 0.58,
+  "rate": 0.93,
+  "sim": 0.857,
+  "pesq": 3.12,
   "heard": "until zoom"
  },
  "s9": {
   "note": "clean",
-  "lit": 0.978,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.6,
-  "rate": 2.9,
-  "sim": 0.901,
-  "pesq": 3.98,
-  "heard": "mo shot sideways and deds giant car kept going and going"
+  "wp": 0.65,
+  "rate": 2.78,
+  "sim": 0.886,
+  "pesq": 3.89,
+  "heard": "mo dodged and devs giant car kept going and going"
  },
  "s10": {
   "note": "BEST-OF-REJECTS",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.79,
-  "rate": 4.08,
-  "sim": 0.727,
-  "pesq": 4.15,
+  "wp": 0.82,
+  "rate": 3.7,
+  "sim": 0.756,
+  "pesq": 4.22,
   "heard": "right off the edge"
  },
  "s11": {
@@ -135,11 +135,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.64,
-  "rate": 3.35,
-  "sim": 0.904,
-  "pesq": 3.82,
-  "heard": "ram your friends off the arena bumper brawl free on pulse box"
+  "wp": 0.51,
+  "rate": 2.25,
+  "sim": 0.906,
+  "pesq": 3.7,
+  "heard": "ram your friends bumper brawl free on pulse box"
  },
  "n91": {
   "note": "clean",
