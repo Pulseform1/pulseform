@@ -18,5 +18,163 @@
   "sim": 0.915,
   "pesq": 3.78,
   "heard": "roof top rush on pulse box maxs best is a thousand meters to night he races his own ghost"
+ },
+ "s2": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.095,
+  "extra": [
+   "ly not tite ging a man"
+  ],
+  "wp": 0.01,
+  "rate": 0.71,
+  "sim": 0.778,
+  "pesq": 1.94,
+  "heard": "ly not tite ging a man"
+ },
+ "s3": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.167,
+  "extra": [
+   "gogle to all you go home"
+  ],
+  "wp": 0.46,
+  "rate": 0.91,
+  "sim": 0.736,
+  "pesq": 2.73,
+  "heard": "gogle to all you go home"
+ },
+ "s4": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.308,
+  "extra": [
+   "i sa totod"
+  ],
+  "wp": 0.02,
+  "rate": 0.85,
+  "sim": 0.597,
+  "pesq": 2.09,
+  "heard": "i sa totod"
+ },
+ "s5": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.571,
+  "extra": [],
+  "wp": 0.21,
+  "rate": 1.4,
+  "sim": 0.754,
+  "pesq": 2.83,
+  "heard": "a oga run"
+ },
+ "s6": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 2.0,
+  "sim": 0.737,
+  "pesq": 3.34,
+  "heard": "zipline"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.77,
+  "sim": 0.807,
+  "pesq": 3.78,
+  "heard": "then the storm hit"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.67,
+  "sim": 0.89,
+  "pesq": 4.08,
+  "heard": "one slip and the drome was on him"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.42,
+  "sim": 0.927,
+  "pesq": 3.99,
+  "heard": "nine hundred and ninety meters his ghost still ahead one gap left the biggest one"
+ },
+ "s10": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.33,
+  "sim": 0.743,
+  "pesq": 4.0,
+  "heard": "he jumped"
+ },
+ "s11": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.571,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 2.38,
+  "sim": 0.666,
+  "pesq": 3.56,
+  "heard": "shored"
+ },
+ "s12": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.833,
+  "extra": [
+   "finger tips so am"
+  ],
+  "wp": 0.25,
+  "rate": 0.64,
+  "sim": 0.852,
+  "pesq": 2.97,
+  "heard": "finger tips so am"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.83,
+  "sim": 0.904,
+  "pesq": 3.78,
+  "heard": "he pulled himself up passed his ghost one thousand and one meters"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.958,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.5,
+  "sim": 0.907,
+  "pesq": 3.39,
+  "heard": "knew best by one single meter"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.5,
+  "sim": 0.904,
+  "pesq": 3.49,
+  "heard": "out run the drone roof top rush free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.22,
+  "rate": 3.51,
+  "sim": 0.885,
+  "pesq": 3.96,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }
