@@ -63,7 +63,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = shot("mega"), hit = Math.max(0.3, wordT("s4", /^mega/i) - S("mega") - 0.15) + S("mega"); pickup(hit - 0.05); inflate(hit); stab(hit + 0.02, [40, 43, 47], 1.3); hum(s.t0, s.t1, 0.03, 40);
     groove(s.t0, s.t1, 1); }
   // ===== bye bye Bea: a huge rubbery thump, a squeaky yell down into the clouds, a whistle
-  { const s = shot("squash"), hit = s.t0 + Math.min(0.45, s.dur * 0.3); crash(hit, 1.4); impact(ctx, big, hit, 0.6); yell(hit + 0.05, 1.3, 880); whistle(hit + 0.2, 1.4, 1800); groove(s.t0, s.t1, 1); lead(s.t0, s.t1, 0.7); }
+  { const s = shot("squash"), hit = Math.max(s.t0 + 0.45, wordT("s5", /^squash/i) - 0.1); crash(hit, 1.4); impact(ctx, big, hit, 0.6); yell(hit + 0.05, 1.3, 880); whistle(hit + 0.2, 1.4, 1800); groove(s.t0, s.t1, 1); lead(s.t0, s.t1, 0.7); }
   // ===== shrink: warning beeps, the crack and the long rumble of the ring dropping; then a heavy, quiet menace for "a monster"
   { const s = shot("shrink"), mon = wordT("s6", /^monster/i) - 0.45; for (let k = 0; k < 4; k++) beep(s.t0 + k * 0.09); crack(s.t0 + 0.35, 2.2, 1.2); groove(s.t0, mon, 0.9, false); arp(s.t0, mon, 0.6);
     braam(ctx, big, mon, 28, 0.35); hum(mon, s.t1, 0.04, 36); heartbeat(ctx, sfx, mon + 0.3, 0.4); }

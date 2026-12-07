@@ -190,14 +190,14 @@ export async function makeShots(renderer, tl) {
       return { post: { dof: null }, capY: H * 0.76, fx: { flash: u > 0 ? clamp(1 - u / 0.2) * 0.5 : 0 } };
     },
     squash(lt, s) {   // the giant car shoves Bea's little car straight off the edge (side-on, the edge right there)
-      B.setArena(lt, { gone: 1 }); const hit = Math.min(0.45, s.dur * 0.3), u = Math.max(0, lt - hit);
+      B.setArena(lt, { gone: 1 }); const hit = Math.max(0.45, wordAt(s, "s5", /^squash/i, 0.55) - 0.1), u = Math.max(0, lt - hit);
       const dz = lerp(-3.8, 1.0, ease(clamp(lt / (hit + 0.4)))) + Math.max(0, u - 0.4) * 0.6;
       car("dev", -1.0, dz, -Math.PI / 2, { expr: "laugh", look: [0.2, 0.2], back: true, ...UP }, { s: 2.3 }); C.dev.userData.glow(1);
-      const bz = u > 0 ? 3.6 + u * 9 : 3.6, by = u > 0 ? Math.max(-30, u * 2.0 - u * u * 6) : 0, beaOff = bz > 9.8;
+      const bz = u > 0 ? 3.6 + u * 6.2 : 3.6, by = u > 0 ? Math.max(-30, u * 2.0 - u * u * 6) : 0, beaOff = bz > 9.8;
       car("bea", -1.0, bz, Math.PI / 2 + u * 3, { expr: u > 0 ? "shock" : "worried", look: [0.0, 0.3], ...(u > 0 ? UP : steer(lt, 2)) }, { y: beaOff ? by - (bz - 9.8) * 0.5 : Math.max(0, by), tx: u * 1.4, tz: u * 0.8 });
       car("mo", -6.0, -3.0, 0.6, { expr: "shock", look: [0.6, 0.3] }); off("kai");
       if (u > 0 && u < 0.5) B.sparkAt(V(-1.0, 0.8, 3.0), u, 1 - u * 2, 1.2);
-      const k = ease(clamp(lt / s.dur)); camB(V(lerp(2.6, 3.0, k), lerp(5.2, 4.6, k), lerp(-8.2, -7.4, k) + dz * 0.5), V(-1.0, 0.6, lerp(4.0, 8.0, k)), lerp(48, 52, k)); if (u > 0 && u < 0.3) shake(K.cur.camera, 0.1, lt);
+      const k = ease(clamp(lt / s.dur)); const fu = ease(clamp(u / 0.5)); camB(V(lerp(2.6, 3.0, k), lerp(5.2, 4.6, k) + fu * 2.2, lerp(-8.2, -7.4, k) + dz * 0.5), V(-1.0, 0.6, lerp(4.0, 8.0, k)).lerp(V(-1.0, Math.max(-3, by) - 0.5, Math.min(bz, 13)), fu * 0.85), lerp(48, 52, k)); if (u > 0 && u < 0.3) shake(K.cur.camera, 0.1, lt);
       B.setFocus(V(-1, 0, 4)); hud({ out: { kai: true, bea: u > 0.4 } });
       return { post: { dof: null }, capY: H * 0.76, fx: { flash: u > 0 ? clamp(1 - u / 0.15) * 0.35 : 0 } };
     },
