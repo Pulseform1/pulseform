@@ -51,15 +51,15 @@
  },
  "s5": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.778,
+  "lit": 0.737,
   "extra": [
    "by by"
   ],
-  "wp": 0.38,
-  "rate": 2.07,
-  "sim": 0.729,
-  "pesq": 3.67,
-  "heard": "oh by by bea"
+  "wp": 0.4,
+  "rate": 1.86,
+  "sim": 0.792,
+  "pesq": 3.98,
+  "heard": "by by bay bea"
  },
  "s6": {
   "note": "clean",
@@ -75,11 +75,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.44,
-  "rate": 3.91,
-  "sim": 0.917,
-  "pesq": 4.2,
-  "heard": "dev lined up the dash mo had nowhere left to go"
+  "wp": 0.49,
+  "rate": 3.75,
+  "sim": 0.895,
+  "pesq": 4.19,
+  "heard": "dev lined up the dash mo had nowhere to go"
  },
  "s8": {
   "note": "clean",

@@ -27,7 +27,8 @@
    "cap": "The *drone* is right *behind him.* And the roof *ends* in *three meters.*",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.699
   },
   {
    "id": "s1",
@@ -37,7 +38,8 @@
    "cap": "*Rooftop Rush,* on Pulsebox. Max's best is *1,000 meters.* Tonight, he races *his own ghost.*",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 6.215
   },
   {
    "id": "s2",
