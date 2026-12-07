@@ -1,0 +1,112 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.92,
+  "sim": 0.894,
+  "pesq": 4.0,
+  "heard": "he nailed a crooked plank across every wall of the kings castle"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 3.81,
+  "sim": 0.906,
+  "pesq": 3.91,
+  "heard": "the king laughed square walls he said are the strongest walls in the world"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.15,
+  "sim": 0.872,
+  "pesq": 3.35,
+  "heard": "so he threw the builder out crooked planks and all"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.28,
+  "sim": 0.909,
+  "pesq": 3.8,
+  "heard": "so the builder made his own little fort on the hill out of nothing but triangles"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.47,
+  "sim": 0.865,
+  "pesq": 3.92,
+  "heard": "and the whole court laughed even harder"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 2.48,
+  "sim": 0.899,
+  "pesq": 3.82,
+  "heard": "then one morning the catapults came"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.74,
+  "sim": 0.894,
+  "pesq": 4.13,
+  "heard": "the first boulder hit the kings square wall and the whole wall folded flat"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.3,
+  "rate": 4.7,
+  "sim": 0.892,
+  "pesq": 3.64,
+  "heard": "then the next one and the next"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.98,
+  "sim": 0.909,
+  "pesq": 3.98,
+  "heard": "up on the hill the little fort didnt even wobble"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.989,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.5,
+  "sim": 0.929,
+  "pesq": 3.93,
+  "heard": "heres hy push on a square and it leans over into a diamond"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 4.0,
+  "sim": 0.885,
+  "pesq": 3.67,
+  "heard": "but a triangle cant change its shape not unless a whole side breaks"
+ }
+}

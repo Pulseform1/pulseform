@@ -139,8 +139,24 @@ async function boot() {
   }
   const route = await makeShots(renderer, tl);   // a film may load models first (async)
 
+  // a film may dissolve into a shot (route.xfade(shot) = seconds): the previous shot keeps running underneath and fades out
+  const xfC = document.createElement("canvas"); xfC.width = W; xfC.height = H; const xfG = xfC.getContext("2d");
   function frame(time) {
     const shot = shots.find((s) => time >= s.t0 && time < s.t1) || shots[shots.length - 1];
+    const xf = route.xfade ? route.xfade(shot) : 0, si = shots.indexOf(shot); let xk = 1;
+    if (xf > 0 && si > 0 && time - shot.t0 < xf) { draw3d(shots[si - 1], time); xfG.setTransform(1, 0, 0, 1, 0, 0); xfG.drawImage(glCanvas, 0, 0); xk = (time - shot.t0) / xf; }
+    const r = draw3d(shot, time);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (r.fx?.chroma) {   // a glitchy colour split
+      const d = r.fx.chroma * 18; g.globalCompositeOperation = "source-over"; g.drawImage(glCanvas, 0, 0);
+      g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; g.drawImage(glCanvas, d, 0); g.drawImage(glCanvas, -d, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+    } else if (r.fx?.mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(glCanvas, 0, 0); g.restore(); }   // seen in a mirror / dark glass
+    else g.drawImage(glCanvas, 0, 0);
+    if (xk < 1) { g.globalAlpha = 1 - xk * xk * (3 - 2 * xk); g.drawImage(xfC, 0, 0); g.globalAlpha = 1; }
+    if (!window.noOverlay) drawOverlay(g, tl, time, r.fx || {}, r.state || {});
+    else if (r.state?.draw) { g.save(); r.state.draw(g, time); g.restore(); }
+  }
+  function draw3d(shot, time) {
     const r = route(shot, time - shot.t0, time);
     rp.scene = r.set.scene; rp.camera = r.set.camera;
     const b = { ...r.set.bloom, ...(r.bloom || {}) }; bloom.strength = window.noBloom ? 0 : b.strength * 0.55; bloom.radius = b.radius * 0.8; bloom.threshold = Math.max(0.85, b.threshold);
@@ -156,14 +172,7 @@ async function boot() {
       u.freeze.value = post.grade.freeze ?? 0; u.wave.value = post.grade.wave ?? -1; u.waveMode.value = post.grade.waveMode ?? 1; u.waveC.value.set(...(post.grade.waveC || [0.5, 0.5]));
       u.useMask.value = 0; if ((u.freeze.value > 0 || u.wave.value >= 0) && r.keep && r.keep.length) { renderMask(r.set.scene, r.set.camera, r.keep); u.tMask.value = maskRT.texture; u.useMask.value = 1; } }
     composer.render();
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    if (r.fx?.chroma) {   // a glitchy colour split
-      const d = r.fx.chroma * 18; g.globalCompositeOperation = "source-over"; g.drawImage(glCanvas, 0, 0);
-      g.globalCompositeOperation = "lighter"; g.globalAlpha = 0.5; g.drawImage(glCanvas, d, 0); g.drawImage(glCanvas, -d, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
-    } else if (r.fx?.mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(glCanvas, 0, 0); g.restore(); }   // seen in a mirror / dark glass
-    else g.drawImage(glCanvas, 0, 0);
-    if (!window.noOverlay) drawOverlay(g, tl, time, r.fx || {}, r.state || {});
-    else if (r.state?.draw) { g.save(); r.state.draw(g, time); g.restore(); }
+    return r;
   }
 
   // encode frames [from, to) into an MP4 (timestamps start at 0, first frame is a keyframe)

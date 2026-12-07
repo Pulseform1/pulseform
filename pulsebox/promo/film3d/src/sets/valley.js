@@ -358,7 +358,7 @@ function grassTex() {   // a tuft of thin blades: darker at the root, light at t
     g.strokeStyle = gr; g.lineWidth = w; g.lineCap = "round"; g.beginPath(); g.moveTo(x, 512); g.quadraticCurveTo(x + lean * 0.25, 512 - h * 0.55, x + lean, 512 - h); g.stroke(); }
   const t = ctex(c); return t;
 }
-function grassField(count, place, { size = 0.9, seed = 1 } = {}) {
+export function grassField(count, place, { size = 0.9, seed = 1 } = {}) {
   const geo = new THREE.BufferGeometry(), P = [], UVs = [], I = [];
   for (let k = 0; k < 2; k++) { const a = k * Math.PI / 2, cx = Math.cos(a) * size / 2, cz = Math.sin(a) * size / 2, b = P.length / 3;
     P.push(-cx, 0, -cz, cx, 0, cz, cx, size * 0.9, cz, -cx, size * 0.9, -cz); UVs.push(0, 0, 1, 0, 1, 1, 0, 1); I.push(b, b + 1, b + 2, b, b + 2, b + 3); }

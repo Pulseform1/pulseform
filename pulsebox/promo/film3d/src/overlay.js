@@ -30,10 +30,10 @@ function drawStoryCaption(g, tl, t, state) {
   if (!line) return;
   const words = line.words, cur = Math.max(0, words.reduce((c, w, i) => (t >= w.t ? i : c), 0));
   // chunks of up to 2 words, broken after punctuation
-  const ch = []; let c0 = []; words.forEach((w, i) => { c0.push(i); if (c0.length >= 2 || /[.,!?…:]$/.test(w.w)) { ch.push(c0); c0 = []; } }); if (c0.length) ch.push(c0);
+  const ch = []; let c0 = []; const cmax = state.capMax ?? 2; words.forEach((w, i) => { c0.push(i); if (c0.length >= cmax || /[.,!?…:]$/.test(w.w) || (cmax > 2 && c0.length >= 2 && words[i + 1] && words[i + 1].w.length > 7)) { ch.push(c0); c0 = []; } }); if (c0.length) ch.push(c0);
   const chunk = ch.find((c) => c.includes(cur)) || ch[0];
-  const txt = chunk.filter((i) => i <= cur).map((i) => words[i].w).join(" ").toLowerCase(), hot = chunk.some((i) => i <= cur && words[i].hot);
-  const k = clamp((t - words[chunk[0]].t) / 0.12), size = 104, y = state.capY ?? H * 0.6;
+  const txtR = chunk.filter((i) => i <= cur).map((i) => words[i].w).join(" "); const txt = state.capLower === false ? txtR : txtR.toLowerCase(), hot = chunk.some((i) => i <= cur && words[i].hot);
+  const k = clamp((t - words[chunk[0]].t) / 0.12), size = state.capSize ?? 104, y = state.capY ?? H * 0.6;
   g.save(); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; let sz = size; g.font = `900 ${sz}px Nunito, sans-serif`;
   while (g.measureText(txt).width > 940 && sz > 50) { sz -= 4; g.font = `900 ${sz}px Nunito, sans-serif`; }
   g.translate(W / 2, y); const s = 0.86 + 0.14 * easeBack(k); g.scale(s, s); g.globalAlpha = clamp(k * 2);

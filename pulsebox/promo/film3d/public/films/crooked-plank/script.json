@@ -1,0 +1,184 @@
+{
+ "title": "THE CROOKED PLANK",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.7,
+   "rate": 3.5
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "He nailed a crooked plank across every wall of the king's castle.",
+   "shot": "hook",
+   "cap": "He nailed a crooked plank across every wall of the king's castle.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.347
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "The king laughed. Square walls, he said, are the strongest walls in the world.",
+   "shot": "throne",
+   "cap": "The king laughed. Square walls, he said, are the strongest walls in the world.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.12
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "So he threw the builder out, crooked planks and all.",
+   "shot": "thrown",
+   "cap": "So he threw the builder out, crooked planks and all.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.908
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "So the builder made his own little fort on the hill, out of nothing but triangles.",
+   "shot": "hillfort",
+   "cap": "So the builder made his own little fort on the hill, out of nothing but triangles.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.093
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "And the whole court laughed even harder.",
+   "shot": "laugh",
+   "cap": "And the whole court laughed even harder.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.28
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Then, one morning, the catapults came.",
+   "shot": "catapults",
+   "cap": "Then, one morning, the catapults came.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.737
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "The first boulder hit the king's square wall, and the whole wall folded flat.",
+   "shot": "fold",
+   "cap": "The first boulder hit the king's square wall, and the whole wall folded flat.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.082
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then the next one. And the next.",
+   "shot": "fold2",
+   "cap": "Then the next one. And the next.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.914
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Up on the hill, the little fort didn't even wobble.",
+   "shot": "hold",
+   "cap": "Up on the hill, the little fort didn't even wobble.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.786
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Here's why. Push on a square, and it leans over into a diamond.",
+   "shot": "why1",
+   "cap": "Here's why. Push on a square, and it leans over into a diamond.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.12
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "But a triangle can't change its shape. Not unless a whole side breaks.",
+   "shot": "why2",
+   "cap": "But a triangle can't change its shape. Not unless a whole side breaks.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.701
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "That night, the king moved into the little fort.",
+   "shot": "moved",
+   "cap": "That night, the king moved into the little fort.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And the builder went back to work, nailing a crooked plank across every wall.",
+   "shot": "loop",
+   "cap": "And the builder went back to work, nailing a crooked plank across every wall.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "In Siegeworks, unbraced frames fold too. Build your fort free on Pulsebox.",
+   "shot": "cta",
+   "cap": "In Siegeworks, unbraced frames fold too. Build your fort free on Pulsebox.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}
