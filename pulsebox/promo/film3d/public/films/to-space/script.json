@@ -127,7 +127,8 @@
    "cap": "Now the tower shot up. Past the birds. Through the clouds.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.48
   },
   {
    "id": "s10",
@@ -137,7 +138,8 @@
    "cap": "Into the stratosphere, where the sky goes dark.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.56
   },
   {
    "id": "s11",
@@ -147,7 +149,8 @@
    "cap": "It wobbled. The whole town held its breath.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.392
   },
   {
    "id": "s12",
@@ -157,7 +160,8 @@
    "cap": "And then... space.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.96
   },
   {
    "id": "s13",

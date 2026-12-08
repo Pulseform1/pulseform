@@ -88,5 +88,37 @@
   "sim": 0.918,
   "pesq": 3.51,
   "heard": "super bouncy the ball bounced off every house in town"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.34,
+  "sim": 0.868,
+  "pesq": 3.93,
+  "heard": "tiny players tiny dunks"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.63,
+  "sim": 0.906,
+  "pesq": 4.02,
+  "heard": "four to four last point the rules change one more time"
+ },
+ "s11": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.923,
+  "extra": [
+   "ga"
+  ],
+  "wp": 0.32,
+  "rate": 1.32,
+  "sim": 0.864,
+  "pesq": 3.55,
+  "heard": "ga giant players"
  }
 }

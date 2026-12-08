@@ -88,5 +88,45 @@
   "sim": 0.86,
   "pesq": 3.93,
   "heard": "perfect perfect perfect three in a row and her blot grew"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.55,
+  "sim": 0.878,
+  "pesq": 3.62,
+  "heard": "now the tower shot up past the birds through the clouds"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.39,
+  "sim": 0.895,
+  "pesq": 4.17,
+  "heard": "into the stratispere where the sky goes dark"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.64,
+  "sim": 0.893,
+  "pesq": 3.59,
+  "heard": "it wobbled the whole town held its breath"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 2.16,
+  "sim": 0.845,
+  "pesq": 3.56,
+  "heard": "and then space"
  }
 }
