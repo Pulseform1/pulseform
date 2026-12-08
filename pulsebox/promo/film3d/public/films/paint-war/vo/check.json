@@ -38,5 +38,15 @@
   "sim": 0.859,
   "pesq": 4.39,
   "heard": "three two one go"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.33,
+  "sim": 0.912,
+  "pesq": 4.01,
+  "heard": "red grabs the fountain blue grabs the market yellow grabs everything in between"
  }
 }
