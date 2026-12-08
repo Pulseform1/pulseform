@@ -86,13 +86,17 @@ export async function makeShots(renderer, tl) {
     St.setTower(6); press(0); });
 
   // ---------------------------------------------------------------- 2D ink on top: speed lines, the chop line, a perfect ring
-  const radial = (k, { cx = W / 2, cy = H / 2, seed = 1, n = 70, col = "#ffffff", r0 = 330 } = {}) => kit.draw((g) => { if (k <= 0.01) return; const r = rng(seed); g.save(); g.lineCap = "round";
-    for (let i = 0; i < n; i++) { const a = r() * TAU, a0 = r0 + r() * 260, len = (260 + r() * 900) * k; g.globalAlpha = clamp(k * (0.5 + r() * 0.5)); g.strokeStyle = i % 4 ? col : "#1d1b1f"; g.lineWidth = 3 + r() * 11;
-      g.beginPath(); g.moveTo(cx + Math.cos(a) * a0, cy + Math.sin(a) * a0); g.lineTo(cx + Math.cos(a) * (a0 + len), cy + Math.sin(a) * (a0 + len)); g.stroke(); } g.restore(); });
-  const streaks = (k, lt, { dir = 1, horiz = false, seed = 3, n = 46, speed = 2600 } = {}) => kit.draw((g) => { if (k <= 0.01) return; const r = rng(seed); g.save(); g.lineCap = "round";
-    for (let i = 0; i < n; i++) { const L = horiz ? W : H, x = r() * (horiz ? H : W), len = 160 + r() * 520, y = (((r() * (L + 800) + dir * lt * speed * (0.6 + r())) % (L + 800)) + (L + 800)) % (L + 800) - 400;
-      g.globalAlpha = clamp(k * (0.35 + r() * 0.55)); g.strokeStyle = i % 5 ? "#ffffff" : "#1d1b1f"; g.lineWidth = 2 + r() * 7; g.beginPath();
-      if (horiz) { g.moveTo(y, x); g.lineTo(y + len, x); } else { g.moveTo(x, y); g.lineTo(x, y + len); } g.stroke(); } g.restore(); });
+  // speed lines: short tapered wedges (thin at the inner end), few of them, only while something moves fast;
+  // callers fade them out within 0.3 s. radial: around a point (crash zooms, impacts); streaks: along the motion
+  const wedge = (g, x0, y0, x1, y1, w) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2;
+    g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1 + nx, y1 + ny); g.lineTo(x1 - nx, y1 - ny); g.closePath(); g.fill(); };
+  const radial = (k, { cx = W / 2, cy = H / 2, seed = 1, n = 24, col = "#ffffff", r0 = 420 } = {}) => kit.draw((g) => { if (k <= 0.02) return; const r = rng(seed); g.save();
+    for (let i = 0; i < n; i++) { const a = r() * TAU, a0 = r0 + r() * 220, len = (120 + r() * 260) * (0.6 + 0.4 * k); g.globalAlpha = clamp(k * (0.6 + r() * 0.4)); g.fillStyle = i % 4 ? col : "#1d1b1f";
+      const R0 = a0 + (1 - k) * 120; wedge(g, cx + Math.cos(a) * R0, cy + Math.sin(a) * R0, cx + Math.cos(a) * (R0 + len), cy + Math.sin(a) * (R0 + len), 8 + r() * 10); } g.restore(); });
+  const streaks = (k, lt, { dir = 1, horiz = false, seed = 3, n = 16, speed = 2600 } = {}) => kit.draw((g) => { if (k <= 0.02) return; const r = rng(seed); g.save();
+    for (let i = 0; i < n; i++) { const L = horiz ? W : H, x = (0.08 + r() * 0.84) * (horiz ? H : W), len = 80 + r() * 200, y = (((r() * (L + 400) + dir * lt * speed * (0.6 + r())) % (L + 400)) + (L + 400)) % (L + 400) - 200;
+      g.globalAlpha = clamp(k * (0.55 + r() * 0.45)); g.fillStyle = i % 5 ? "#ffffff" : "#1d1b1f"; const w = 5 + r() * 7, t = -dir * len;   // thin end trails behind the motion
+      if (horiz) wedge(g, y + t, x, y, x, w); else wedge(g, x, y - t, x, y, w); } g.restore(); });
   const ring = (p, k, col = "#fff4a8") => kit.draw((g) => { if (k <= 0 || k >= 1) return; const [x, y] = kit.toScreen(p); g.save(); g.globalAlpha = 1 - k; g.lineWidth = 34 * (1 - k) + 4; g.strokeStyle = col;
     g.beginPath(); g.ellipse(x, y, 120 + 620 * eo(k), (120 + 620 * eo(k)) * 0.42, 0, 0, TAU); g.stroke(); g.restore(); });
   // a dashed red line where the overhang will be cut
@@ -140,7 +144,7 @@ export async function makeShots(renderer, tl) {
         const cp = CART.clone().add(V(5.2, 1.1, -6.8)), look = St.chunkAt(1).lerp(CART.clone().add(V(0, 1.4, 0)), clamp(eo(u / ti) * 0.8 + (af > 0 ? 0.2 : 0)));
         aim(cam, cp, look, lerp(34, 44, eo(u / 0.4))); if (af > 0) shake(cam, 0.3 * decay(af, 0, 0.5), lt);
         if (af > 0) kit.burst(CART_HIT.clone().add(V(0, 1, 0)), af / 0.4, 260, "#ffffff");
-        radial(0.8 * (1 - clamp(u / ti)), { seed: 2 });
+        radial(0.8 * decay(u, 0, 0.3), { seed: 2, cy: H * 0.35 });
         return { post: POST(), fx: { flash: flashAt(u, ti) } };
       }
       if (c === 1) {   // wide: the square in chaos, the next piece coming down on the kid
@@ -178,7 +182,7 @@ export async function makeShots(renderer, tl) {
         P(girl, { pos: GP, dir: -1, expr: "determined", armB: [3.0, 0.1], armA: [0.4, 0.4] }); crowdAll({ expr: "look", look: [0, 0.4] }, lt);
         const k = eo(u / 1.0);
         aim(cam, V(4.2, 0.6, 7.6), V(lerp(0, -0.2, k), lerp(4, 40, k), lerp(0, -3, k)), lerp(30, 70, k));
-        streaks(0.7 * sm(0, 0.3, u) * (1 - sm(0.6, 1.0, u)), lt, { dir: 1 });
+        streaks(0.8 * decay(u, 0.05, 0.3), lt, { dir: 1 });
         return { post: POST() };
       }
       // the whole town laughs: faces, quick
@@ -210,7 +214,6 @@ export async function makeShots(renderer, tl) {
       if (c === 0) {   // looking down at her button hand
         girlBtn(lt, tap, { hi: true });
         const hd = head(girlHi); aim(cam, hd.clone().add(V(0.4, 1.4, 1.6)), BTN.clone().add(V(0, 1.0, 0)), 36);
-        streaks(0.5, lt, { horiz: true, seed: 8 });
         return { post: POST({ dof: dofTo(BTN, 0.0012, 0.01) }) };
       }
       // the top of the tower, close: the slab lands hanging off the edge; a red dashed line marks the cut; slash
@@ -236,7 +239,7 @@ export async function makeShots(renderer, tl) {
       crowdAll(af > 0 ? panicO(af, STALL_HIT) : lookUpO(lt), lt, [0, 1, 2, 3]);
       if (c === 0) {   // from the stall looking up: the slab tumbling down at us
         aim(cam, STALL.clone().add(V(1.6, 0.9, 2.9)), St.chunkAt(0).clone().add(V(0, 0.5, 0)), 44); hand(cam, 0.03, lt);
-        radial(0.6, { seed: 6, cy: H * 0.4 });
+        radial(0.7 * decay(u, 0, 0.3), { seed: 6, cy: H * 0.4 });
         return { post: POST() };
       }
       // side, low: the slab lands, the stall folds, fruit EVERYWHERE in slow motion
@@ -258,7 +261,7 @@ export async function makeShots(renderer, tl) {
       chickensRun(Math.max(0, af + 0.3), CART, af > -0.3 ? 1 : 0);
       if (c === 0) {   // the mayor looks up, the shadow grows over him (crash zoom on his face)
         const hd = head(mayor), z = eo(u / 0.3);
-        aim(cam, hd.clone().add(V(lerp(2.2, 1.0, z), lerp(-0.4, -0.5, z), lerp(2.4, 1.1, z))), hd.clone().add(V(0, 0.2, 0)), lerp(42, 36, z)); radial(0.7 * decay(u, 0, 0.4), { seed: 9 });
+        aim(cam, hd.clone().add(V(lerp(2.2, 1.0, z), lerp(-0.4, -0.5, z), lerp(2.4, 1.1, z))), hd.clone().add(V(0, 0.2, 0)), lerp(42, 36, z)); radial(0.7 * decay(u, 0, 0.3), { seed: 9 });
         return { post: POST({ dof: dofTo(hd, 0.0014, 0.012) }), capY: H * 0.24 };
       }
       const kk = clamp(lt / D);
@@ -287,7 +290,6 @@ export async function makeShots(renderer, tl) {
       if (c === 1) {   // VERTIGO: the world stretches behind his face as the shadow comes down
         const kk = clamp(u / 0.9), fov = lerp(22, 62, ei(kk));
         dolly(cam, hd.clone().add(V(0.4, 0.6, 0)), V(0.35, 0.06, 1), 3.6, fov);
-        radial(0.35 + 0.4 * kk, { seed: 11, col: "#ffe8c8" });
         return { post: POST({ ca: 0.6 }), capY: H * 0.24 };
       }
       // BANG: the slab lands right in front of him; low and wide, then hold on him sitting in the dust
@@ -363,26 +365,25 @@ export async function makeShots(renderer, tl) {
       if (c === 0) {   // from the square, looking up: WHOOSH
         const k0 = clamp(u / (sh1 + 0.5));
         aim(cam, V(6.5, 1.0, 9.5), V(0, lerp(10, 40, eo(k0)), 0), lerp(46, 34, k0)); shake(cam, 0.05, lt); crowdAll(lookUpO(lt), lt); wreck(3);
-        streaks(0.8, lt, { dir: 1, seed: 21 });
+        streaks(0.85 * decay(lt, sh1 - 0.05, 0.3), lt, { dir: 1, seed: 21 });
         return { post: POST(), fx: { flash: flashAt(lt, sh1) * 0.5 } };
       }
       if (c === 1) {   // riding up with her, the birds whipping down past
         St.birds.forEach((b, i) => { b.visible = true; const a = i * 0.9; b.position.set(top.x + 3.5 + Math.cos(a) * (1 + i * 0.4), top.y + 5 - ((u * 14 + i * 2.2) % 16), top.z + 4.5 + Math.sin(a) * (1 + i * 0.4)); b.rotation.set(0.2, -a, 0); });
         riderCam(cam, edge(n, top), V(2.2, 0.2, 3.6)); shake(cam, 0.03, lt);
-        streaks(0.9, lt, { dir: 1, seed: 22, speed: 3400 });
         return { post: POST({ dof: dofTo(top, 0.0008, 0.01) }), capY: H * 0.24 };
       }
       if (c === 2) {   // the hot-air balloon: the passengers' faces as she shoots past
         St.balloon.visible = true; St.balloon.position.set(top.x + 7.5, top.y - 4 - u * 22, top.z + 1.5);
         aim(cam, top.clone().add(V(16, 1, 14)), top.clone().add(V(4, -2, 0)), 42);
-        streaks(0.7, lt, { dir: 1, seed: 23 });
+        streaks(0.8 * decay(u, 0, 0.3), lt, { dir: 1, seed: 23 });
         return { post: POST() };
       }
       // through the clouds: from above the cloud deck, the tower punches up through it
       const pc = V(0, ALT.clouds + 14, 0);
       aim(cam, V(34, 178, 50), V(0, 128, 0), 44); shake(cam, 0.06, lt);
       St.dust(V(0, ALT.clouds, 0), clamp((topY - ALT.clouds) / 20) * 1.1, { n: 22, size: 4, spread: 8, seed: 31 });
-      streaks(0.6, lt, { dir: 1, seed: 24 });
+      streaks(0.8 * decay(u, 0, 0.3), lt, { dir: 1, seed: 24 });
       return { post: POST() };
     },
 
@@ -396,12 +397,10 @@ export async function makeShots(renderer, tl) {
       if (c === 0) {   // VERTIGO looking straight down the tower: the town shrinks to a dot
         const kk = clamp(u / (D * 0.48)), fov = lerp(26, 70, ei(kk));
         const t0 = top.clone().add(V(0, -40, 0)); dolly(cam, t0, V(0.25, 1, 0.3), 30, fov);
-        radial(0.4, { seed: 41 });
         return { post: POST({ ca: 0.5 }), capY: H * 0.76 };
       }
       // the sky going dark round her; the curve of the land below
       riderCam(cam, edge(n, top), V(2.4, 0.8, 3.4), 42); hand(cam, 0.03, lt);
-      streaks(0.4, lt, { dir: 1, seed: 42 });
       return { post: POST({ warm: 0.1, dof: dofTo(top, 0.0008, 0.01) }), capY: H * 0.24 };
     },
 
@@ -444,7 +443,7 @@ export async function makeShots(renderer, tl) {
       // SPACE: the crash zoom OUT to the whole little planet with her tower poking out of the top of it
       const z = eo(u / 1.4), far = top.clone().add(V(0, -220, 0)).add(V(lerp(5, 1250, z), lerp(1, 520, z), lerp(8, 1800, z)));
       aim(cam, far, top.clone().add(V(0, lerp(0, -520, z), 0)), lerp(40, 44, z));
-      kit.sparkle(top, lt, 1 - z, 200); streaks(0.8 * (1 - z), lt, { dir: -1, seed: 51 });
+      kit.sparkle(top, lt, 1 - z, 200);
       return { post: POST({ warm: 0.05 }), fx: { flash: flashAt(lt, sp) * 0.8 }, exposure: 1.05 };
     },
 
