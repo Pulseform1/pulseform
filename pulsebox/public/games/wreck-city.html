@@ -67,7 +67,7 @@ body.demo .hud-pause, body.demo .mute { display: none; }
 <canvas id="cv"></canvas>
 <script>
 const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
-/* Wreck City: a third-person 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
+/* Wreck City: a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
    in cartoon-gory style: blood sprays, heads and limbs fly, explosions burst bodies into chunks, cars flatten them and
    leave red tire tracks. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
@@ -87,10 +87,10 @@ const GAME = {
   id: 'wreck-city', title: 'Wreck City', tagline: 'Steal a car. Cause some chaos.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
-    'Third person: move with WASD, look around with the mouse (click to grab it). The crosshair locks onto whoever is nearest it. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Move with WASD and aim with the mouse: it locks onto whoever is nearest the cursor. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
     'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
     'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
-    'Your cash stays between runs: buy 15 guns, up to the Laser Rifle and Gib Ray, at the gun shops (red markers). On touch: left stick moves, right stick turns the camera and fires.',
+    'Your cash stays between runs: buy 15 guns, up to the Laser Rifle and Gib Ray, at the gun shops (red markers). On touch: left stick moves, right stick aims and fires.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
 };
@@ -1391,12 +1391,12 @@ const GAME = {
     const touch = matchMedia('(pointer: coarse)').matches;
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.setClearColor(SKY);
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1100, 2300);
-    const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 4, 2400);
+    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
     scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62));
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
-      cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 150, pitch: .2, side: 24, th: 50, free: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
+      cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
     const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { ks(a); X.shake = Math.max(X.shake, a); };
@@ -1884,36 +1884,20 @@ const GAME = {
   }
 
   /* ---------- the camera ---------- */
-  // third person: the camera sits behind the player's right shoulder (or behind the car); the mouse (or the
-  // right stick on touch) turns it, and you shoot where the crosshair in the middle of the screen points
   function stepCam3(dt) {
-    const C = X.cam, pl = GS.pl, c = pl.car, me = c || pl;
-    C.free = Math.max(0, (C.free || 0) - dt);
-    if (K.bot) C.yaw += angD(C.yaw, c ? c.a : pl.aim) * Math.min(1, dt * 1.6);
-    else if (c) { const sp = Math.abs(c.v); if (C.free <= 0 && sp > 30) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.4 + Math.min(1, sp / 400) * 2.2)); if (C.free <= 0) C.pitch = lp(C.pitch, .2, Math.min(1, dt * 1.5)); }
-    else if (GS.touch && !GS.tin.R && pl.moving) C.yaw += angD(C.yaw, pl.a) * Math.min(1, dt * .8);
-    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = GS.touch ? 1.12 : 1, k = Math.min(1, dt * 3);
-    C.dist = lp(C.dist, pl.dead ? 260 : (c ? 230 + sp * 90 + (c.d.len - 56) * 2 : 150) * mul, k);
-    C.side = lp(C.side, c || pl.dead ? 0 : 24, k);
-    C.th = lp(C.th, c ? 56 + (c.d.box ? 16 : 0) : 50, k);
-    if (pl.dead) C.pitch = lp(C.pitch, .75, Math.min(1, dt * 1.5));
-    C.x = lp(C.x, me.x, Math.min(1, dt * 18)); C.y = lp(C.y, me.y, Math.min(1, dt * 18));
+    const C = X.cam, pl = GS.pl, c = pl.car;
+    if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
+    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = GS.touch ? 1.08 : 1;
+    C.dist = lp(C.dist, (c ? 640 + sp * 260 : 540) * mul, Math.min(1, dt * 2));
+    C.pitch = lp(C.pitch, c ? .74 - sp * .1 : .8, Math.min(1, dt * 2));
+    C.x = GS.cam.x; C.y = GS.cam.y;
   }
   function placeCam() {
-    const C = X.cam, cam = X.camera, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), sh = X.shake;
-    const sx = sh ? (Math.random() - .5) * sh * .5 : 0, sy = sh ? (Math.random() - .5) * sh * .5 : 0;
-    const tx = C.x - fz * C.side, tz = C.y + fx * C.side;
-    // pull in when a wall is behind, so the camera never ends up inside a building
-    let hb = C.dist * Math.cos(C.pitch); const wall = rayWall(tx, tz, -fx, -fz, hb + 20); if (wall < hb + 14) hb = Math.max(24, wall - 14);
-    cam.position.set(tx - fx * hb + sx, Math.max(10, C.th + C.dist * Math.sin(C.pitch)) + sy, tz - fz * hb);
-    cam.lookAt(tx + fx * 20, C.th - 6, tz + fz * 20);
+    const C = X.cam, cam = X.camera, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), d = C.dist, sh = X.shake;
+    const sx = sh ? (Math.random() - .5) * sh * .8 : 0, sy = sh ? (Math.random() - .5) * sh * .8 : 0;
+    cam.position.set(C.x - fx * d * Math.cos(C.pitch) + sx, d * Math.sin(C.pitch) + sy, C.y - fz * d * Math.cos(C.pitch));
+    cam.lookAt(C.x + sx * .3, 8, C.y);
     cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-  }
-  // where the crosshair (the middle of the screen) points on the map, at chest height
-  function crossAim() {
-    X.v2.set(0, 0); X.ray.setFromCamera(X.v2, X.camera); const o = X.ray.ray.origin, d = X.ray.ray.direction, hl = Math.hypot(d.x, d.z) || 1;
-    let t = d.y < -.01 ? (26 - o.y) / d.y : 1e9; const tw = rayWall(o.x, o.z, d.x / hl, d.z / hl, 1800) / hl; t = Math.min(t, tw, 1800 / hl);
-    return [o.x + d.x * t, o.z + d.z * t];
   }
   // where the ground (at height h) is under a point of the kit's screen
   function screenToGround(kx, ky, h = 0) {
@@ -1931,7 +1915,7 @@ const GAME = {
     if (!X || !GS) return;
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
-    const C = X.cam, fx = C.x + Math.cos(C.yaw) * 800, fy = C.y + Math.sin(C.yaw) * 800, R2 = 1400;
+    const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
     const fr = new THREE.Frustum().setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
     for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
@@ -1950,11 +1934,11 @@ const GAME = {
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse
     const src = pl.car || pl;
-    X.aim.visible = false;   // third person: the 2D crosshair does this job
+    X.aim.visible = !pl.dead && !GS.touch && !K.bot && !GS.shop;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
     // see through buildings between the camera and the player
     const me = pl.dead ? { x: C.x, y: C.y } : src;
-    X.cut.value.set(me.x, 30, me.y, 70); X.camU.value.copy(X.camera.position);
+    X.cut.value.set(me.x, 20, me.y, K.bot ? 0 : 120); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     X.ms = X.ms * .94 + dt * 1000 * .06;
@@ -2030,7 +2014,6 @@ const GAME = {
     g.restore();
   }
   function bar(g, x, y, w, h, k, col) { g.fillStyle = '#14161c'; rrect(g, x - 3, y - 3, w + 6, h + 6, 6); g.fill(); g.fillStyle = '#3a3f4c'; rrect(g, x, y, w, h, 4); g.fill(); if (k > 0) { g.fillStyle = col; rrect(g, x, y, Math.max(8, w * Math.min(1, k)), h, 4); g.fill(); } }
-  let mouseLocked = () => true;
   function drawHud(g) {
     const v = K.view, u = GS.touch ? 1.55 : 1, pad = Math.max(62, 64 * (v.y1 - v.y0) / innerHeight), L = v.x0 + 16, Rt = v.x1 - 16, Tp = v.y0 + 14, B = v.y1 - 14, pl = GS.pl;
     // top left: health, armor, cash, car (to the right of the kit's pause button)
@@ -2063,11 +2046,6 @@ const GAME = {
     if (GS.touch) drawRadar(g, L + pad + 50 * u, Tp + 150 * u, 48 * u); else drawRadar(g, L + 96, B - 96, 92);
     // getting in a car: a hint
     if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: ' + (c.driver || c.crew ? 'steal the ' : 'drive the ') + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
-    // the crosshair in the middle of the screen (red when it is locked onto someone)
-    if (!pl.dead && !GS.shop) { const on = GS.lock && !GS.lock.dead, cc = on ? '#ff4d4d' : '#ffffff', gap = on ? 5 : 7 + (pl.recoil || 0) * 6;
-      for (const [w, c] of [[5, '#14161c'], [2.5, cc]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(W2 + dx * gap, H2 + dy * gap); g.lineTo(W2 + dx * (gap + 10), H2 + dy * (gap + 10)); } g.stroke(); }
-      g.fillStyle = cc; g.fillRect(W2 - 1.5, H2 - 1.5, 3, 3);
-      if (!GS.touch && !mouseLocked()) txt(g, 'Click to aim with the mouse', W2, H2 + 60, HF(20), '#ffffff', 'center', 5); }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     if (GS.touch) drawTouch(g);
     if (GS.shop) drawShop(g);
@@ -2080,7 +2058,7 @@ const GAME = {
     const t = GS.tin, L = touchLayout(), SR = L.R;
     const stick = (s, home, col) => { const [hx, hy] = s ? [s.sx, s.sy] : home; g.globalAlpha = s ? .5 : .28; g.fillStyle = '#14161c'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy; g.globalAlpha = s ? .85 : .45; g.fillStyle = col; g.beginPath(); g.arc(kx, ky, 42, 0, TAU); g.fill(); g.globalAlpha = 1; };
     stick(t.L, L.homeL, '#ffffff'); stick(t.R, L.homeR, '#ff6a5a');
-    if (!t.R) txt(g, 'LOOK + FIRE', L.homeR[0], L.homeR[1] + SR + 24, HF(20), 'rgba(255,255,255,.7)', 'center', 4);
+    if (!t.R) txt(g, 'AIM + FIRE', L.homeR[0], L.homeR[1] + SR + 24, HF(20), 'rgba(255,255,255,.7)', 'center', 4);
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     const round = (p, label, on, hot) => { g.globalAlpha = .85; g.fillStyle = on ? '#ffd23f' : hot ? '#ff4d4d' : 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] + 1, HF(24), on ? '#14161c' : '#fff', 'center', 4); };
     round(L.car, pl.car ? 'EXIT' : 'CAR', false, nearCar && !pl.car);
@@ -2113,16 +2091,7 @@ const GAME = {
   const keys = new Set(), mouse = { x: W2, y: H2, down: false };
   let lastTouch = false, wheelT = 0;
   const kd = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
-  // pointer lock: the mouse turns the camera; losing the lock (Esc) pauses the game
-  let noLock = false;
-  const locked = () => !!document.pointerLockElement;
-  mouseLocked = () => locked() || noLock;
-  function grabMouse() { if (noLock || locked() || !GS || K.bot || GS.shop || K.state !== 'play') return; const cv = document.getElementById('cv'); try { const r = cv && cv.requestPointerLock && cv.requestPointerLock(); if (r && r.catch) r.catch(() => { noLock = true; }); } catch (e) { noLock = true; } }
-  const freeMouse = () => { if (locked()) document.exitPointerLock(); };
-  document.addEventListener('pointerlockerror', () => { noLock = true; });
-  document.addEventListener('pointerlockchange', () => { if (!locked() && GS && !GS.shop && !GS.ended && !GS.wasted && K.state === 'play' && !K.bot && !GS.touch) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p' })); });
-  addEventListener('mousemove', e => { if (!locked() || !GS || !X || K.state !== 'play' || GS.shop) return; const C = X.cam; C.yaw += e.movementX * .0024; C.pitch = cl(C.pitch + e.movementY * .0018, -.1, .8); C.free = 1.4; });
-  function readInput(dt) {
+  function readInput() {
     const pl = GS.pl, t = GS.tin, inp = { mx: 0, my: 0, thr: 0, steer: 0, brake: false, fire: false };
     // screen directions (up = where the camera looks) turned into map directions
     const yaw = X ? X.cam.yaw : -Math.PI / 2, F = [Math.cos(yaw), Math.sin(yaw)], Rv = [-F[1], F[0]];
@@ -2132,19 +2101,14 @@ const GAME = {
     inp.thr = kd('KeyW', 'ArrowUp') - kd('KeyS', 'ArrowDown'); inp.steer = kx; inp.brake = keys.has('Space');
     if (GS.touch) {
       if (t.L) { const dx = (t.L.x - t.L.sx) / 90, dy = (t.L.y - t.L.sy) / 90, m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
-      // right stick: sideways turns the camera, up/down tilts it, pushing it out fires at the crosshair
-      if (t.R && X) { const dx = cl((t.R.x - t.R.sx) / 100, -1, 1), dy = cl((t.R.y - t.R.sy) / 100, -1, 1), m = hyp(t.R.x - t.R.sx, t.R.y - t.R.sy);
-        const C = X.cam; C.yaw += Math.sign(dx) * Math.pow(Math.abs(dx), 1.5) * 2.8 * dt; C.pitch = cl(C.pitch + Math.sign(dy) * Math.pow(Math.abs(dy), 2) * .9 * dt, -.1, .8); C.free = 1.2;
-        inp.aimA = assist(C.yaw); inp.fire = m > 34; }
-      else inp.aimA = pl.car ? (X ? X.cam.yaw : pl.aim) : (inp.stick ? inp.stick.a : pl.aim);
+      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34; } else inp.aimA = pl.aim; }
+      else inp.aimA = pl.car && !t.R ? pl.aim : (inp.stick ? inp.stick.a : pl.aim);
       inp.brake = inp.brake || !!t.brake;
     } else {
-      // the camera turns with the mouse (pointer lock); without the lock, pushing the cursor to a side turns it
-      if (X && !locked()) { const ex = (mouse.x - W2) / W2, ey = (mouse.y - H2) / H2, C = X.cam; if (Math.abs(ex) > .45) { C.yaw += Math.sign(ex) * (Math.abs(ex) - .45) * 4.5 * dt; C.free = 1.2; } if (Math.abs(ey) > .5) C.pitch = cl(C.pitch + Math.sign(ey) * (Math.abs(ey) - .5) * 1.6 * dt, -.1, .8); }
-      const [wx, wy] = X ? crossAim() : toWorld(mouse.x, mouse.y); pl.aimX = wx; pl.aimY = wy; inp.fire = mouse.down && (locked() || noLock);
+      const [wx, wy] = toWorld(mouse.x, mouse.y); pl.aimX = wx; pl.aimY = wy; inp.fire = mouse.down;
       // pointing at the helicopter aims at it (it flies high above the street)
       const h = GS.heli; GS.lock = null;
-      if (h && !h.dead && X && (() => { const hs = toScreen(h.x, h.y, 190 + h.z * .45); return hs && hyp(hs[0] - W2, hs[1] - H2) < 90; })()) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; }
+      if (h && !h.dead && X && (() => { const hs = toScreen(h.x, h.y, 190 + h.z * .45); return hs && hyp(hs[0] - mouse.x, hs[1] - mouse.y) < 80; })()) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; }
       else mouseAssist(pl);
     }
     return inp;
@@ -2154,10 +2118,10 @@ const GAME = {
     if (!X || pl.dead) return;
     const me = pl.car || pl, w = WBY[pl.weapon], rng = w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
     if (!rng) return;
-    let best = null, bs = GS.touch ? 0 : 80;
+    let best = null, bs = GS.touch ? 0 : 95;
     pedsNear(me.x, me.y, rng, p => {
       if (p.dead) return; const sp = toScreen(p.x, p.y, 26); if (!sp) return;
-      const d = hyp(sp[0] - W2, sp[1] - H2) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
+      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
       if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; }
     });
     if (best) { pl.aimX = best.x; pl.aimY = best.y; GS.lock = best; }
@@ -2203,7 +2167,7 @@ const GAME = {
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
     loadSave(); newRun(); bootGfx();
-    if (X) Object.assign(X.cam, { yaw: -Math.PI / 2, x: GS.pl.x, y: GS.pl.y, dist: 150, pitch: .2, side: 24, th: 50, free: 0 });
+    if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
     if (K.bot) { const pl = GS.pl; for (const w of WEAPONS) pl.ammo[w.id] = Infinity; pl.weapon = 'smg'; pl.hp = pl.max = 1e9; }
@@ -2212,7 +2176,7 @@ const GAME = {
   };
   GAME.update = dt => {
     if (!GS || GS.shop || GS.ended) return;
-    const inp = K.bot ? botInput(dt) : readInput(dt);
+    const inp = K.bot ? botInput(dt) : readInput();
     const sdt = dt * GS.slow; GS.fdt = sdt;
     stepWorld(sdt, inp); sounds(dt); if (X) stepCam3(dt);
     if (GS.wasted) {
@@ -2239,7 +2203,6 @@ const GAME = {
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    if (K.state !== 'play' || GS.shop || GS.wasted || K.bot) freeMouse();
     render3(rdt);
     drawOverlay(g);
     if (!K.bot) drawHud(g);
@@ -2259,7 +2222,6 @@ const GAME = {
       if (x < W2) GS.tin.L = s; else GS.tin.R = s;
       return;
     }
-    if (!locked() && !noLock && !GS.shop) { grabMouse(); if (locked() || !noLock) return; }
     if (!e || e.button === 0) mouse.down = true;
     mouse.x = x; mouse.y = y;
   };

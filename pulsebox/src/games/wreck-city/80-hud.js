@@ -67,7 +67,6 @@
     g.restore();
   }
   function bar(g, x, y, w, h, k, col) { g.fillStyle = '#14161c'; rrect(g, x - 3, y - 3, w + 6, h + 6, 6); g.fill(); g.fillStyle = '#3a3f4c'; rrect(g, x, y, w, h, 4); g.fill(); if (k > 0) { g.fillStyle = col; rrect(g, x, y, Math.max(8, w * Math.min(1, k)), h, 4); g.fill(); } }
-  let mouseLocked = () => true;
   function drawHud(g) {
     const v = K.view, u = GS.touch ? 1.55 : 1, pad = Math.max(62, 64 * (v.y1 - v.y0) / innerHeight), L = v.x0 + 16, Rt = v.x1 - 16, Tp = v.y0 + 14, B = v.y1 - 14, pl = GS.pl;
     // top left: health, armor, cash, car (to the right of the kit's pause button)
@@ -100,11 +99,6 @@
     if (GS.touch) drawRadar(g, L + pad + 50 * u, Tp + 150 * u, 48 * u); else drawRadar(g, L + 96, B - 96, 92);
     // getting in a car: a hint
     if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: ' + (c.driver || c.crew ? 'steal the ' : 'drive the ') + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
-    // the crosshair in the middle of the screen (red when it is locked onto someone)
-    if (!pl.dead && !GS.shop) { const on = GS.lock && !GS.lock.dead, cc = on ? '#ff4d4d' : '#ffffff', gap = on ? 5 : 7 + (pl.recoil || 0) * 6;
-      for (const [w, c] of [[5, '#14161c'], [2.5, cc]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(W2 + dx * gap, H2 + dy * gap); g.lineTo(W2 + dx * (gap + 10), H2 + dy * (gap + 10)); } g.stroke(); }
-      g.fillStyle = cc; g.fillRect(W2 - 1.5, H2 - 1.5, 3, 3);
-      if (!GS.touch && !mouseLocked()) txt(g, 'Click to aim with the mouse', W2, H2 + 60, HF(20), '#ffffff', 'center', 5); }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     if (GS.touch) drawTouch(g);
     if (GS.shop) drawShop(g);
@@ -117,7 +111,7 @@
     const t = GS.tin, L = touchLayout(), SR = L.R;
     const stick = (s, home, col) => { const [hx, hy] = s ? [s.sx, s.sy] : home; g.globalAlpha = s ? .5 : .28; g.fillStyle = '#14161c'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy; g.globalAlpha = s ? .85 : .45; g.fillStyle = col; g.beginPath(); g.arc(kx, ky, 42, 0, TAU); g.fill(); g.globalAlpha = 1; };
     stick(t.L, L.homeL, '#ffffff'); stick(t.R, L.homeR, '#ff6a5a');
-    if (!t.R) txt(g, 'LOOK + FIRE', L.homeR[0], L.homeR[1] + SR + 24, HF(20), 'rgba(255,255,255,.7)', 'center', 4);
+    if (!t.R) txt(g, 'AIM + FIRE', L.homeR[0], L.homeR[1] + SR + 24, HF(20), 'rgba(255,255,255,.7)', 'center', 4);
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     const round = (p, label, on, hot) => { g.globalAlpha = .85; g.fillStyle = on ? '#ffd23f' : hot ? '#ff4d4d' : 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] + 1, HF(24), on ? '#14161c' : '#fff', 'center', 4); };
     round(L.car, pl.car ? 'EXIT' : 'CAR', false, nearCar && !pl.car);

@@ -3,16 +3,7 @@
   const keys = new Set(), mouse = { x: W2, y: H2, down: false };
   let lastTouch = false, wheelT = 0;
   const kd = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
-  // pointer lock: the mouse turns the camera; losing the lock (Esc) pauses the game
-  let noLock = false;
-  const locked = () => !!document.pointerLockElement;
-  mouseLocked = () => locked() || noLock;
-  function grabMouse() { if (noLock || locked() || !GS || K.bot || GS.shop || K.state !== 'play') return; const cv = document.getElementById('cv'); try { const r = cv && cv.requestPointerLock && cv.requestPointerLock(); if (r && r.catch) r.catch(() => { noLock = true; }); } catch (e) { noLock = true; } }
-  const freeMouse = () => { if (locked()) document.exitPointerLock(); };
-  document.addEventListener('pointerlockerror', () => { noLock = true; });
-  document.addEventListener('pointerlockchange', () => { if (!locked() && GS && !GS.shop && !GS.ended && !GS.wasted && K.state === 'play' && !K.bot && !GS.touch) dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p' })); });
-  addEventListener('mousemove', e => { if (!locked() || !GS || !X || K.state !== 'play' || GS.shop) return; const C = X.cam; C.yaw += e.movementX * .0024; C.pitch = cl(C.pitch + e.movementY * .0018, -.1, .8); C.free = 1.4; });
-  function readInput(dt) {
+  function readInput() {
     const pl = GS.pl, t = GS.tin, inp = { mx: 0, my: 0, thr: 0, steer: 0, brake: false, fire: false };
     // screen directions (up = where the camera looks) turned into map directions
     const yaw = X ? X.cam.yaw : -Math.PI / 2, F = [Math.cos(yaw), Math.sin(yaw)], Rv = [-F[1], F[0]];
@@ -22,19 +13,14 @@
     inp.thr = kd('KeyW', 'ArrowUp') - kd('KeyS', 'ArrowDown'); inp.steer = kx; inp.brake = keys.has('Space');
     if (GS.touch) {
       if (t.L) { const dx = (t.L.x - t.L.sx) / 90, dy = (t.L.y - t.L.sy) / 90, m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
-      // right stick: sideways turns the camera, up/down tilts it, pushing it out fires at the crosshair
-      if (t.R && X) { const dx = cl((t.R.x - t.R.sx) / 100, -1, 1), dy = cl((t.R.y - t.R.sy) / 100, -1, 1), m = hyp(t.R.x - t.R.sx, t.R.y - t.R.sy);
-        const C = X.cam; C.yaw += Math.sign(dx) * Math.pow(Math.abs(dx), 1.5) * 2.8 * dt; C.pitch = cl(C.pitch + Math.sign(dy) * Math.pow(Math.abs(dy), 2) * .9 * dt, -.1, .8); C.free = 1.2;
-        inp.aimA = assist(C.yaw); inp.fire = m > 34; }
-      else inp.aimA = pl.car ? (X ? X.cam.yaw : pl.aim) : (inp.stick ? inp.stick.a : pl.aim);
+      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34; } else inp.aimA = pl.aim; }
+      else inp.aimA = pl.car && !t.R ? pl.aim : (inp.stick ? inp.stick.a : pl.aim);
       inp.brake = inp.brake || !!t.brake;
     } else {
-      // the camera turns with the mouse (pointer lock); without the lock, pushing the cursor to a side turns it
-      if (X && !locked()) { const ex = (mouse.x - W2) / W2, ey = (mouse.y - H2) / H2, C = X.cam; if (Math.abs(ex) > .45) { C.yaw += Math.sign(ex) * (Math.abs(ex) - .45) * 4.5 * dt; C.free = 1.2; } if (Math.abs(ey) > .5) C.pitch = cl(C.pitch + Math.sign(ey) * (Math.abs(ey) - .5) * 1.6 * dt, -.1, .8); }
-      const [wx, wy] = X ? crossAim() : toWorld(mouse.x, mouse.y); pl.aimX = wx; pl.aimY = wy; inp.fire = mouse.down && (locked() || noLock);
+      const [wx, wy] = toWorld(mouse.x, mouse.y); pl.aimX = wx; pl.aimY = wy; inp.fire = mouse.down;
       // pointing at the helicopter aims at it (it flies high above the street)
       const h = GS.heli; GS.lock = null;
-      if (h && !h.dead && X && (() => { const hs = toScreen(h.x, h.y, 190 + h.z * .45); return hs && hyp(hs[0] - W2, hs[1] - H2) < 90; })()) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; }
+      if (h && !h.dead && X && (() => { const hs = toScreen(h.x, h.y, 190 + h.z * .45); return hs && hyp(hs[0] - mouse.x, hs[1] - mouse.y) < 80; })()) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; }
       else mouseAssist(pl);
     }
     return inp;
@@ -44,10 +30,10 @@
     if (!X || pl.dead) return;
     const me = pl.car || pl, w = WBY[pl.weapon], rng = w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
     if (!rng) return;
-    let best = null, bs = GS.touch ? 0 : 80;
+    let best = null, bs = GS.touch ? 0 : 95;
     pedsNear(me.x, me.y, rng, p => {
       if (p.dead) return; const sp = toScreen(p.x, p.y, 26); if (!sp) return;
-      const d = hyp(sp[0] - W2, sp[1] - H2) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
+      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
       if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; }
     });
     if (best) { pl.aimX = best.x; pl.aimY = best.y; GS.lock = best; }
@@ -93,7 +79,7 @@
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
     loadSave(); newRun(); bootGfx();
-    if (X) Object.assign(X.cam, { yaw: -Math.PI / 2, x: GS.pl.x, y: GS.pl.y, dist: 150, pitch: .2, side: 24, th: 50, free: 0 });
+    if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
     if (K.bot) { const pl = GS.pl; for (const w of WEAPONS) pl.ammo[w.id] = Infinity; pl.weapon = 'smg'; pl.hp = pl.max = 1e9; }
@@ -102,7 +88,7 @@
   };
   GAME.update = dt => {
     if (!GS || GS.shop || GS.ended) return;
-    const inp = K.bot ? botInput(dt) : readInput(dt);
+    const inp = K.bot ? botInput(dt) : readInput();
     const sdt = dt * GS.slow; GS.fdt = sdt;
     stepWorld(sdt, inp); sounds(dt); if (X) stepCam3(dt);
     if (GS.wasted) {
@@ -129,7 +115,6 @@
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    if (K.state !== 'play' || GS.shop || GS.wasted || K.bot) freeMouse();
     render3(rdt);
     drawOverlay(g);
     if (!K.bot) drawHud(g);
@@ -149,7 +134,6 @@
       if (x < W2) GS.tin.L = s; else GS.tin.R = s;
       return;
     }
-    if (!locked() && !noLock && !GS.shop) { grabMouse(); if (locked() || !noLock) return; }
     if (!e || e.button === 0) mouse.down = true;
     mouse.x = x; mouse.y = y;
   };

@@ -317,36 +317,20 @@
   }
 
   /* ---------- the camera ---------- */
-  // third person: the camera sits behind the player's right shoulder (or behind the car); the mouse (or the
-  // right stick on touch) turns it, and you shoot where the crosshair in the middle of the screen points
   function stepCam3(dt) {
-    const C = X.cam, pl = GS.pl, c = pl.car, me = c || pl;
-    C.free = Math.max(0, (C.free || 0) - dt);
-    if (K.bot) C.yaw += angD(C.yaw, c ? c.a : pl.aim) * Math.min(1, dt * 1.6);
-    else if (c) { const sp = Math.abs(c.v); if (C.free <= 0 && sp > 30) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.4 + Math.min(1, sp / 400) * 2.2)); if (C.free <= 0) C.pitch = lp(C.pitch, .2, Math.min(1, dt * 1.5)); }
-    else if (GS.touch && !GS.tin.R && pl.moving) C.yaw += angD(C.yaw, pl.a) * Math.min(1, dt * .8);
-    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = GS.touch ? 1.12 : 1, k = Math.min(1, dt * 3);
-    C.dist = lp(C.dist, pl.dead ? 260 : (c ? 230 + sp * 90 + (c.d.len - 56) * 2 : 150) * mul, k);
-    C.side = lp(C.side, c || pl.dead ? 0 : 24, k);
-    C.th = lp(C.th, c ? 56 + (c.d.box ? 16 : 0) : 50, k);
-    if (pl.dead) C.pitch = lp(C.pitch, .75, Math.min(1, dt * 1.5));
-    C.x = lp(C.x, me.x, Math.min(1, dt * 18)); C.y = lp(C.y, me.y, Math.min(1, dt * 18));
+    const C = X.cam, pl = GS.pl, c = pl.car;
+    if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
+    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = GS.touch ? 1.08 : 1;
+    C.dist = lp(C.dist, (c ? 640 + sp * 260 : 540) * mul, Math.min(1, dt * 2));
+    C.pitch = lp(C.pitch, c ? .74 - sp * .1 : .8, Math.min(1, dt * 2));
+    C.x = GS.cam.x; C.y = GS.cam.y;
   }
   function placeCam() {
-    const C = X.cam, cam = X.camera, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), sh = X.shake;
-    const sx = sh ? (Math.random() - .5) * sh * .5 : 0, sy = sh ? (Math.random() - .5) * sh * .5 : 0;
-    const tx = C.x - fz * C.side, tz = C.y + fx * C.side;
-    // pull in when a wall is behind, so the camera never ends up inside a building
-    let hb = C.dist * Math.cos(C.pitch); const wall = rayWall(tx, tz, -fx, -fz, hb + 20); if (wall < hb + 14) hb = Math.max(24, wall - 14);
-    cam.position.set(tx - fx * hb + sx, Math.max(10, C.th + C.dist * Math.sin(C.pitch)) + sy, tz - fz * hb);
-    cam.lookAt(tx + fx * 20, C.th - 6, tz + fz * 20);
+    const C = X.cam, cam = X.camera, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), d = C.dist, sh = X.shake;
+    const sx = sh ? (Math.random() - .5) * sh * .8 : 0, sy = sh ? (Math.random() - .5) * sh * .8 : 0;
+    cam.position.set(C.x - fx * d * Math.cos(C.pitch) + sx, d * Math.sin(C.pitch) + sy, C.y - fz * d * Math.cos(C.pitch));
+    cam.lookAt(C.x + sx * .3, 8, C.y);
     cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
-  }
-  // where the crosshair (the middle of the screen) points on the map, at chest height
-  function crossAim() {
-    X.v2.set(0, 0); X.ray.setFromCamera(X.v2, X.camera); const o = X.ray.ray.origin, d = X.ray.ray.direction, hl = Math.hypot(d.x, d.z) || 1;
-    let t = d.y < -.01 ? (26 - o.y) / d.y : 1e9; const tw = rayWall(o.x, o.z, d.x / hl, d.z / hl, 1800) / hl; t = Math.min(t, tw, 1800 / hl);
-    return [o.x + d.x * t, o.z + d.z * t];
   }
   // where the ground (at height h) is under a point of the kit's screen
   function screenToGround(kx, ky, h = 0) {
@@ -364,7 +348,7 @@
     if (!X || !GS) return;
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
-    const C = X.cam, fx = C.x + Math.cos(C.yaw) * 800, fy = C.y + Math.sin(C.yaw) * 800, R2 = 1400;
+    const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
     const fr = new THREE.Frustum().setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
     for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
@@ -383,11 +367,11 @@
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse
     const src = pl.car || pl;
-    X.aim.visible = false;   // third person: the 2D crosshair does this job
+    X.aim.visible = !pl.dead && !GS.touch && !K.bot && !GS.shop;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
     // see through buildings between the camera and the player
     const me = pl.dead ? { x: C.x, y: C.y } : src;
-    X.cut.value.set(me.x, 30, me.y, 70); X.camU.value.copy(X.camera.position);
+    X.cut.value.set(me.x, 20, me.y, K.bot ? 0 : 120); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     X.ms = X.ms * .94 + dt * 1000 * .06;

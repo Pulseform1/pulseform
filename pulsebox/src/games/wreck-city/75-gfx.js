@@ -104,12 +104,12 @@
     const touch = matchMedia('(pointer: coarse)').matches;
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.setClearColor(SKY);
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1100, 2300);
-    const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 4, 2400);
+    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
     scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62));
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
-      cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 150, pitch: .2, side: 24, th: 50, free: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
+      cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
     const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { ks(a); X.shake = Math.max(X.shake, a); };
