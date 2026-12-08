@@ -172,7 +172,8 @@
    "cap": "Drag pulls harder the faster you go. So Rex hit his top speed, and got stuck there.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.567
   },
   {
    "id": "s13",
@@ -182,7 +183,8 @@
    "cap": "June's nose cone sliced the air, and her fins kept her steady. She kept speeding up.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.809
   },
   {
    "id": "s14",

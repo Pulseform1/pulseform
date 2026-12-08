@@ -128,5 +128,25 @@
   "sim": 0.869,
   "pesq": 3.94,
   "heard": "and a balloon drags like six wings"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.969,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.9,
+  "sim": 0.891,
+  "pesq": 3.95,
+  "heard": "drag poles harder the faster you go so rex hit his top speed and got stuck there"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.55,
+  "sim": 0.921,
+  "pesq": 3.72,
+  "heard": "junes nose cone sliced the air and her fins kept her steady she kept speeding up"
  }
 }

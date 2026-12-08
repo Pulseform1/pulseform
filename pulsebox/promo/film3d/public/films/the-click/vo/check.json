@@ -98,5 +98,15 @@
   "sim": 0.914,
   "pesq": 3.83,
   "heard": "then the dial a hundred numbers and nothing tells you which one"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.53,
+  "sim": 0.87,
+  "pesq": 3.95,
+  "heard": "but inside te clicks get louder as you get close"
  }
 }
