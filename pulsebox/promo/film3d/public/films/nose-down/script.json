@@ -1,188 +1,189 @@
 {
- "title": "NOSE DOWN",
- "voices": {
-  "N": {
-   "engine": "narrator",
-   "ref": "narrator-onyx.wav",
-   "cfg": 0.3,
-   "takes": 3,
-   "level": -18,
-   "lively": true,
-   "ex": 0.7,
-   "rate": 3.5
-  }
- },
- "duck": {
-  "music": 0.4,
-  "sfx": 0.75
- },
- "sfx": [],
- "msaa": 4,
- "lines": [
-  {
-   "id": "h1",
-   "who": "N",
-   "text": "To win the glider race, she pointed her glider at the ground.",
-   "shot": "hook",
-   "cap": "To win the glider race, she pointed her glider at the ground.",
-   "gap": 0,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.942
+  "title": "NOSE DOWN",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.7,
+      "rate": 3.5
+    }
   },
-  {
-   "id": "s1",
-   "who": "N",
-   "text": "Every spring, the village raced gliders off the big hill, and the miller's son won every time.",
-   "shot": "village",
-   "cap": "Every spring, the village raced gliders off the big hill, and the miller's son won every time.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": "",
-   "dur": 5.754
+  "duck": {
+    "music": 0.4,
+    "sfx": 0.75
   },
-  {
-   "id": "s2",
-   "who": "N",
-   "text": "His trick: pull the nose up, climb as high as you can, and float down past everyone.",
-   "shot": "trick",
-   "cap": "His trick: pull the nose up, climb as high as you can, and float down past everyone.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.763
-  },
-  {
-   "id": "s3",
-   "who": "N",
-   "text": "So when the smallest girl in the village kept her nose low, they all laughed.",
-   "shot": "girl",
-   "cap": "So when the smallest girl in the village kept her nose low, they all laughed.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.067
-  },
-  {
-   "id": "s4",
-   "who": "N",
-   "text": "Up is how you fly, he said. Down is how you crash.",
-   "shot": "mock",
-   "cap": "Up is how you fly, he said. Down is how you crash.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.384
-  },
-  {
-   "id": "s5",
-   "who": "N",
-   "text": "On race day, they jumped.",
-   "shot": "jump",
-   "cap": "On race day, they jumped.",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": "",
-   "dur": 1.713
-  },
-  {
-   "id": "s6",
-   "who": "N",
-   "text": "He pulled up. Higher. Higher.",
-   "shot": "climb",
-   "cap": "He pulled up. Higher. Higher.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": "",
-   "dur": 1.8
-  },
-  {
-   "id": "s7",
-   "who": "N",
-   "text": "Then his glider just stopped, and dropped like a stone.",
-   "shot": "stall",
-   "cap": "Then his glider just stopped, and dropped like a stone.",
-   "gap": 0.25,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.748
-  },
-  {
-   "id": "s8",
-   "who": "N",
-   "text": "She sailed right over him, all the way down the valley, and over the finish.",
-   "shot": "sail",
-   "cap": "She sailed right over him, all the way down the valley, and over the finish.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.839
-  },
-  {
-   "id": "s9",
-   "who": "N",
-   "text": "Here's why. A wing only lifts while the air flows smoothly over its top.",
-   "shot": "why1",
-   "cap": "Here's why. A wing only lifts while the air flows smoothly over its top.",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.265
-  },
-  {
-   "id": "s10",
-   "who": "N",
-   "text": "Tip it up too steep, and the air tears away. The lift is just gone. Pilots call it a stall.",
-   "shot": "why2",
-   "cap": "Tip it up too steep, and the air tears away. The lift is just gone. Pilots call it a stall.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": "",
-   "dur": 5.837
-  },
-  {
-   "id": "s11",
-   "who": "N",
-   "text": "And the way out of a stall? Point the nose down.",
-   "shot": "why3",
-   "cap": "And the way out of a stall? Point the nose down.",
-   "gap": 0.35,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.868
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "Next spring, the miller's son asked her for one lesson. Point it at the ground, she said.",
-   "shot": "loop",
-   "cap": "Next spring, the miller's son asked her for one lesson. Point it at the ground, she said.",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": "",
-   "dur": 5.133
-  },
-  {
-   "id": "n90",
-   "who": "N",
-   "text": "In Sky Derby, pull up too hard and you stall too. Build your glider free on Pulsebox.",
-   "shot": "cta",
-   "cap": "In Sky Derby, pull up too hard and you stall too. Build your glider free on Pulsebox.",
-   "gap": 0.45,
-   "mood": "",
-   "prompt": "",
-   "dur": 5.46
-  },
-  {
-   "id": "n91",
-   "who": "N",
-   "text": "Box dot pulseform dot org. Play it on a computer.",
-   "shot": "cta",
-   "cap": "Box dot pulseform dot org. Play it on a computer.",
-   "gap": 0.2,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.696
-  }
- ]
+  "sfx": [],
+  "msaa": 4,
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "To win the glider race, she pointed her glider at the ground.",
+      "shot": "hook",
+      "cap": "To win the glider race, she pointed her glider at the ground.",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.942
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "Every spring, the village raced gliders off the big hill, and the miller's son won every time.",
+      "shot": "village",
+      "cap": "Every spring, the village raced gliders off the big hill, and the miller's son won every time.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 5.754
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "His trick: pull the nose up, climb as high as you can, and float down past everyone.",
+      "shot": "trick",
+      "cap": "His trick: pull the nose up, climb as high as you can, and float down past everyone.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.763
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "So when the smallest girl in the village kept her nose low, they all laughed.",
+      "shot": "girl",
+      "cap": "So when the smallest girl in the village kept her nose low, they all laughed.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.067
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "Up is how you fly, he said. Down is how you crash.",
+      "shot": "mock",
+      "cap": "Up is how you fly, he said. Down is how you crash.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.384
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "On race day, they jumped.",
+      "shot": "jump",
+      "cap": "On race day, they jumped.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.713
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "He pulled up. Higher. Higher.",
+      "shot": "climb",
+      "cap": "He pulled up. Higher. Higher.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.8
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "Then his glider just stopped, and dropped like a stone.",
+      "shot": "stall",
+      "cap": "Then his glider just stopped, and dropped like a stone.",
+      "gap": 0.2,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.748
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "She sailed right over him, all the way down the valley, and over the finish.",
+      "shot": "sail",
+      "cap": "She sailed right over him, all the way down the valley, and over the finish.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.839
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Here's why. A wing only lifts while the air flows smoothly over its top.",
+      "shot": "why1",
+      "cap": "Here's why. A wing only lifts while the air flows smoothly over its top.",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.265
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Tip it up too steep, and the air tears away. The lift is just gone. Pilots call it a stall.",
+      "shot": "why2",
+      "cap": "Tip it up too steep, and the air tears away. The lift is just gone. Pilots call it a stall.",
+      "gap": 0.25,
+      "mood": "",
+      "prompt": "",
+      "dur": 5.837
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "And the way out of a stall? Point the nose down.",
+      "shot": "why3",
+      "cap": "And the way out of a stall? Point the nose down.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.868
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "Next spring, the miller's son asked her for one lesson. Point it at the ground, she said.",
+      "shot": "loop",
+      "cap": "Next spring, the miller's son asked her for one lesson. Point it at the ground, she said.",
+      "gap": 0.35,
+      "mood": "",
+      "prompt": "",
+      "dur": 5.133
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "In Sky Derby, pull up too hard and you stall too. Build your glider free on Pulsebox.",
+      "shot": "cta",
+      "cap": "In Sky Derby, pull up too hard and you stall too. Build your glider free on Pulsebox.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 5.46
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.696
+    }
+  ],
+  "tail": 0.5
 }

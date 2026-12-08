@@ -112,9 +112,9 @@ export async function makeShots(renderer, tl) {
     if (!last) { P(girl, { pos: GP, dir: -1, back: out > 0.55, expr: "determined", ...reach(lt, 0.2), props: { B: "peg" } }); P(adm, { pos: AP, dir: 1, expr: lt < 0.8 ? "smug" : "worried", armA: [0.4, 0.5], armB: [0.4, 0.5] }); }
     else { P(adm, { pos: AP, dir: 1, back: out > 0.55, expr: "determined", armB: [lerp(0.5, 1.4, Math.exp(-Math.pow((lt - 0.2) / 0.35, 2))), 0.1], armA: [0.4, 0.5], props: { B: "peg" } });
       P(girl, { pos: GP, dir: -1, expr: "smug", props: { B: "goblet" }, armB: [1.2, 1.4], armA: [0.4, 0.4] }); Hb.props.cup.visible = false; }
-    crowdAll((i) => ({ expr: i % 3 ? "neutral" : "surprised" }), lt, last ? [3, 5] : [4, 6]);
+    crowdAll((i) => ({ expr: i % 3 ? "neutral" : "surprised" }), lt, last ? [0, 3, 5, 9] : [4, 6]);
     const p0 = c.clone().add(V(side * 0.5, 0.8, 0.62)), l0 = c.clone().add(V(0, 0.0, 0));
-    const p1 = V(side * 5.6, 2.95, 3.4), l1 = V(-side * 0.7, 0.75, 2.0);
+    const p1 = V(side * 5.6, 2.95, last ? 0.6 : 3.4), l1 = V(-side * 0.7, 0.75, last ? 1.7 : 2.0);
     aim(cam, p0.clone().lerp(p1, out), l0.clone().lerp(l1, out), lerp(36, 40, out)); hand(cam, 0.01 * (1 - out), lt);
     if (fall >= 1 && lt < 0.85) kit.burst(c.clone().add(V(0, 0.08, 0)), (lt - 0.55) / 0.3, 30, "#ffffff");
     return { post: POST({ dof: out < 0.5 ? dofTo(c, 0.0014, 0.012) : null }) };

@@ -29,7 +29,7 @@ async function boot() {
   let t = 0.15;
   script.lines.forEach((l, i) => { if (i) t += l.gap || 0; l.t = t; l.rate = RATE[l.who] || 1; l.edur = (l.dur || (l.text.split(/\s+/).length / 2.9 + 0.3)) / l.rate; t += l.edur; });   // (a line not voiced yet: an estimate)
   script.lines.forEach((l) => (l.words = captionWords(l)));
-  const duration = t + 1.1;
+  const duration = t + (script.tail ?? 1.1);   // (a film can shorten the hold after the last line)
   const shots = [];
   script.lines.forEach((l, i) => {
     const prev = script.lines[i - 1];

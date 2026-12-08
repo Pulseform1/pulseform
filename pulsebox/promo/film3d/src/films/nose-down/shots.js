@@ -59,7 +59,24 @@ export async function makeShots(renderer, tl) {
   const HT = { son: SON.h, girl: GIRL.h }, FEET = { son: 1.25 * 0.62 + SON.h * 0.92, girl: 1.25 * 0.55 + GIRL.h * 0.92 };
   const holdG = (g, feet, who, pitch = 0, yaw = Math.PI, roll = 0) => { g.visible = true; g.userData.pose(feet.clone().add(V(0, 1.25 * g.userData.scale + HT[who] * 0.92 + 0.05, 0)), pitch, yaw, roll); return g; };
   // hanging under a flying glider: the drawn person's feet are straight below the hang point
-  const hang = (c, g, who, o = {}) => P(c, { pos: g.userData.hangPilot(HT[who]), dir: o.dir ?? 1, armA: [2.4, 0.25], armB: [2.45, 0.2], ...o });
+  // hanging from a flying glider: both hands on the control bar, the pilot fixed to the A-frame so the whole rig pitches together.
+  // First placed straight under the bar (so marks drawn this frame land right); once the camera is set (route update) the figure is
+  // tipped in the picture plane to match the A-frame as seen on screen, and moved so the hands stay on the bar.
+  const ARM_A = [2.4, 0.25], ARM_B = [2.45, 0.2], pilots = [];
+  const handY = (c) => { const S = c.spec, sh = S.h - S.headR * 1.72 - S.bh - 0.02 + S.bh * 0.82; return sh - (Math.cos(ARM_A[0]) + Math.cos(ARM_B[0])) / 2 * 0.42 * S.bh - (Math.cos(ARM_A[0] + ARM_A[1]) + Math.cos(ARM_B[0] + ARM_B[1])) / 2 * 0.4 * S.bh; };
+  const barOf = (g) => { g.updateMatrixWorld(true); return { bar: g.localToWorld(V(0, -1.25, 0.55)), top: g.localToWorld(V(0, 0.5, 0.25)) }; };
+  const hang = (c, g, who, o = {}) => { const { bar } = barOf(g); pilots.push([c, g]); return P(c, { pos: bar.clone().add(V(0, -handY(c), 0)), dir: o.dir ?? 1, ...o, armA: ARM_A, armB: ARM_B }); };
+  kit.onReset(() => (pilots.length = 0));
+  const fixPilots = (set) => {
+    const cam = set.camera; cam.updateMatrixWorld(true);
+    kit.all.forEach((c) => { const b = c.group.children.find((m) => m.geometry && m.geometry.type === "CircleGeometry"); if (b) b.visible = true; });
+    pilots.forEach(([c, g]) => {
+      const { bar, top } = barOf(g), a = bar.clone().project(cam), b = top.clone().project(cam), asp = cam.aspect || 9 / 16;
+      const ux = (b.x - a.x) * asp, uy = b.y - a.y, r = uy > 0.02 ? Math.max(-1.3, Math.min(1.3, Math.atan2(-ux, uy))) : 0, hy = handY(c), th = c.card.rotation.y;
+      const xA = V(Math.cos(th), 0, -Math.sin(th));
+      c.group.position.copy(bar).add(xA.multiplyScalar(hy * Math.sin(r))).add(V(0, -hy * Math.cos(r), 0)); c.card.rotation.z = r;
+      const bl = c.group.children.find((m) => m.geometry && m.geometry.type === "CircleGeometry"); if (bl) bl.visible = false; });
+  };
   // flight paths down the valley (z decreasing). Hers: a long flat glide, nose down; it reaches the finish just over the banner.
   const gStart = deck(0, LIP).add(V(0, FEET.girl, 0)), finTop = FIN.clone().add(V(0, 0, 0)); finTop.y = G.heightAt(FIN.x, FIN.z) + 11.2;
   const girlAt = (s) => { const u = clamp(s / (gStart.z - finTop.z)); return V(lerp(gStart.x - 1.5, finTop.x, u) + Math.sin(u * 5) * 6 * Math.sin(u * Math.PI), lerp(gStart.y, finTop.y, 1 - Math.pow(1 - u, 4)), gStart.z - s); };
@@ -104,10 +121,11 @@ export async function makeShots(renderer, tl) {
   // ------------------------------------------------------------------ the why: the flow around the wing
   const ex = G.ex, EX = ex.position.clone().add(V(0, JK.Y, 0.22));   // the wing's middle, on its front face
   // complex helpers for the Joukowski flow (in the circle plane), traced and mapped to the wing
-  const trace = (alpha, y0, sep, lt) => {
+  const trace = (alpha, y0, sep, lt, above = y0 > -0.05, probe = false) => {
     const a = JK.a, mx = JK.mx, my = JK.my, G0 = 4 * Math.PI * a * Math.sin(alpha + JK.beta), ca = Math.cos(alpha), sa = Math.sin(alpha);
     let zx = -7 * ca - y0 * sa, zy = -7 * sa + y0 * ca; const out = [];
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 1600; i++) {
+      if (probe && zx > mx) return zy > my ? 1 : -1;
       const dx = zx - mx, dy = zy - my, r2 = dx * dx + dy * dy;
       // dW/dz = e^{-ia} - a^2 e^{ia} / (z-m)^2 + i G / (2 pi (z-m))
       const ix = (dx * dx - dy * dy) / (r2 * r2), iy = (-2 * dx * dy) / (r2 * r2);
@@ -121,17 +139,22 @@ export async function makeShots(renderer, tl) {
       zx += (vx / sp) * step * Math.min(1, sp * 1.6 + 0.25); zy += (vy / sp) * step * Math.min(1, sp * 1.6 + 0.25);
     }
     // stalled: the lines over the top tear away at the nose and never come back down; they shake in the turbulent wake
-    if (sep > 0 && y0 > -0.05) { let mxY = -1e9, xm = 0; for (const p of out) { if (p[0] < -1.2 && p[1] > mxY) { mxY = p[1]; xm = p[0]; } }
+    if (sep > 0 && above) { let mxY = -1e9, xm = 0; for (const p of out) { if (p[0] < -1.2 && p[1] > mxY) { mxY = p[1]; xm = p[0]; } }
       for (const p of out) { if (p[0] > xm) { const run = Math.max(p[1], mxY + (p[0] - xm) * 0.05 * (y0 < 0.5 ? 1 : 0.4)); p[1] = lerp(p[1], run + Math.sin(p[0] * 3 + lt * 9 + y0 * 5) * 0.12 * clamp((p[0] - xm) / 2), sep); } } }
-    return out.filter((p) => p[0] > -4.6);
+    return probe ? (zy > my ? 1 : -1) : out.filter((p) => p[0] > -4.6);
   };
+  // the dividing streamline (the one that hits the nose and splits over/under the wing), found by bisection; lines are placed
+  // relative to it so the nearest pair hugs the top and bottom surfaces
+  const divC = new Map();
+  const divide = (alpha) => { const key = Math.round(alpha * 400); if (divC.has(key)) return divC.get(key); let lo = -1.2, hi = 1.2;
+    for (let i = 0; i < 16; i++) { const m = (lo + hi) / 2; if (trace(alpha, m, 0, 0, false, true) > 0) hi = m; else lo = m; } const d = (lo + hi) / 2; divC.set(key, d); return d; };
   const W2S = (x, y) => kit.toScreen(EX.clone().add(V(x, y, 0)));
-  const LINES = [-1.6, -1.1, -0.65, -0.28, 0.4, 0.78, 1.22, 1.75];
+  const LINES = [-1.55, -1.0, -0.55, -0.22, -0.035, 0.035, 0.28, 0.62, 1.05, 1.55];
   function flowDraw(alpha, sep, lt, o = {}) {
     const lift = (o.lift ?? 1) * Math.max(0, Math.sin(alpha + JK.beta)) / Math.sin(0.1 + JK.beta) * (1 - sep);
     kit.draw((g) => {
       g.save(); g.lineCap = "round"; g.lineJoin = "round";
-      LINES.forEach((y0, li) => { const pts = trace(alpha, y0, sep, lt).map(([x, y]) => W2S(x, y)); if (pts.length < 2) return; const top = y0 > 0 && y0 < 1.0;
+      const d0 = divide(alpha); LINES.forEach((off, li) => { const y0 = d0 + off, pts = trace(alpha, y0, sep, lt, off > 0).map(([x, y]) => W2S(x, y)); if (pts.length < 2) return; const top = off > 0 && off < 0.9;
         const path = () => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
         g.globalAlpha = 0.95; g.setLineDash([]); g.lineWidth = 15; g.strokeStyle = "#1d1b1f"; path(); g.stroke();
         g.lineWidth = 8; g.strokeStyle = top && o.hot ? `rgba(255,236,140,1)` : "#ffffff"; path(); g.stroke();
@@ -142,7 +165,7 @@ export async function makeShots(renderer, tl) {
       if (sep > 0.02) for (let i = 0; i < 7; i++) { const ph = (lt * 0.55 + i / 7) % 1, x = -0.8 + ph * 4.6, y = 0.38 + (i % 3) * 0.22 + Math.sin(i * 2.3) * 0.1 - ph * 0.14, [sx, sy] = W2S(x, y), rr = (22 + (i % 3) * 8) * (0.6 + ph * 0.6);
         g.globalAlpha = sep * Math.sin(ph * Math.PI); for (const [lw, c] of [[13, "#1d1b1f"], [6, "#ff8a6a"]]) { g.lineWidth = lw; g.strokeStyle = c; g.beginPath(); for (let j = 0; j <= 30; j++) { const a = -lt * 7 - j * 0.42 + i, r = rr * (1 - j / 34); j ? g.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r) : g.moveTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); } g.stroke(); } }
       // the lift: a fat yellow arrow up from the wing, as long as the lift is big
-      g.globalAlpha = 1; const L = lift * (o.arrow ?? 1);
+      g.globalAlpha = 1; const L = Math.min(1.25, lift * (o.arrow ?? 1));
       if (L > 0.03) { const [bx0, by0] = W2S(-0.2, 0.14), [, by1] = W2S(-0.2, 0.14 + 1.5 * L), w = 30;
         g.beginPath(); g.moveTo(bx0 - w * 0.5, by0); g.lineTo(bx0 - w * 0.5, by1 + 52); g.lineTo(bx0 - w * 1.2, by1 + 52); g.lineTo(bx0, by1); g.lineTo(bx0 + w * 1.2, by1 + 52); g.lineTo(bx0 + w * 0.5, by1 + 52); g.lineTo(bx0 + w * 0.5, by0); g.closePath();
         g.lineWidth = 12; g.strokeStyle = "#1d1b1f"; g.stroke(); g.fillStyle = "#ffd23d"; g.fill();
@@ -167,7 +190,7 @@ export async function makeShots(renderer, tl) {
         G.focus(V(-10, 10, -60), 70);
         allG.forEach((g, i) => { const s = 8 + i * 5 + lt * 9, p = girlAt(s); p.x += (i - 2.5) * 3; p.y += 8 + (i % 3) * 2.5; g.visible = true; g.userData.pose(p, -0.12, Math.PI + 0.2 * Math.sin(i), Math.sin(lt * 1.5 + i) * 0.08); });
         [son, girl, ...folk.slice(0, 4)].forEach((c, i) => hang(c, allG[i], i === 0 ? "son" : "girl", { dir: 1, expr: "happy" }));
-        const k = ease(clamp(lt / ms)), c = allG.reduce((a, g) => a.add(g.position), V(0, 0, 0)).multiplyScalar(1 / allG.length); aim(cam, c.clone().add(V(lerp(9, 6, k), lerp(-7, -6, k), lerp(-24, -20, k))), c.clone().add(V(0, 1.5, 0)), lerp(48, 44, k));
+        const k = ease(clamp(lt / ms)), c = allG.reduce((a, g) => a.add(g.position), V(0, 0, 0)).multiplyScalar(1 / allG.length); aim(cam, c.clone().add(V(lerp(10, 7, k), lerp(4, 3, k), lerp(-22, -18, k))), c.clone().add(V(0, -2.5, 2)), lerp(50, 46, k));
         return { post: POST({ warm: 0.4 }) };
       }
       // at the finish: the miller's son with the big gold cup over his head, the village cheering
@@ -253,7 +276,7 @@ export async function makeShots(renderer, tl) {
       const pre = sonClimb(lerp(0.92, 1, sm(0, st, lt))), hangW = lt > st && lt < dr ? Math.sin((lt - st) * 14) * 0.08 * sm(st, st + 0.3, lt) : 0;
       const fall = clamp((lt - dr) / Math.max(0.6, D - dr - 0.45));
       let p = pre, pitch = lerp(0.95, 1.12, sm(0, st, lt)) + hangW, roll = hangW * 0.6;
-      if (lt > dr) { p = STALL.clone().lerp(HAYTOP.clone().add(V(0, 2.2, 0)), ei(fall)); pitch = lerp(1.12, -1.3, eo(clamp(fall * 1.6))); roll = fall * 0.8; }
+      if (lt > dr) { p = STALL.clone().lerp(HAYTOP.clone().add(V(0, 2.2, 0)), ei(fall)); pitch = lerp(1.12, 0.85, fall) + Math.sin(lt * 23) * 0.03; roll = 0; }
       gS.visible = fall < 1; gS.userData.pose(p, pitch, Math.PI, roll);
       if (fall < 1) hang(sonHi, gS, "son", { dir: 1, expr: lt < st ? "grimace" : "shock", sweat: lt > st ? 1 : 0, armA: lt > dr ? [2.9, 0.3] : [2.4, 0.25], armB: lt > dr ? [2.6, 0.4] : [2.45, 0.2] });
       else { P(sonHi, { pos: HAYTOP.clone().add(V(0, LEGS, 0)), dir: 1, roll: Math.PI, expr: "shock", walk: lt * 8, amt: 0.6 }); }
@@ -265,7 +288,7 @@ export async function makeShots(renderer, tl) {
         G.hay.scale.set(1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 - 0.15 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI)); if (l < 0.5) kit.burst(HAYTOP, l / 0.5, 90, "#ffd23d"); }
       // from the foot of the hill by the mill: looking up at him hanging there, then he comes straight down at us
       if (lt < dr + 0.2) { const k = ease(clamp(lt / (dr + 0.2))); aim(cam, STALL.clone().add(V(lerp(8.5, 7.2, k), lerp(-2.6, -2.2, k), lerp(1.5, 2.5, k))), STALL.clone().add(V(0, -0.9, 0)), 42); hand(cam, 0.02, lt); }
-      else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(7.5, 0.8, 12.5)), lk = p.clone().add(V(0, -1, 0)).lerp(HAYTOP.clone().add(V(0, 2.2, 0)), sm(0.7, 1.0, ei(fall))); aim(cam, cpos.clone().add(V(-k * 0.8, 0, -k * 1.2)), lk, lerp(26, 56, sm(0.15, 0.95, fall))); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
+      else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(7.5, 0.8, 12.5)), lk = p.clone().add(V(0, -1, 0)).lerp(HAYTOP.clone().add(V(0, 2.2, 0)), sm(0.7, 1.0, ei(fall))); const ch = sm(0.55, 0.95, ei(fall)); aim(cam, p.clone().add(V(7, -2.5, 10)).lerp(cpos.clone().add(V(-k * 0.8, 0, -k * 1.2)), ch), lk, lerp(44, 56, ch)); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
       return { post: POST({ dof: null }) };
     },
 
@@ -324,8 +347,8 @@ export async function makeShots(renderer, tl) {
     why3(lt, sh) {
       const cam = use(G), D = sh.dur, pt = wordAt(sh, "s11", /^point/i, 0.55), dn = wordAt(sh, "s11", /^down/i, 0.85);
       G.setMood("gold", { az: -1.0, el: 0.3 }); G.focus(EX, 12);
-      const u = ease(sm(pt, dn + 0.25, lt)), a = lerp(0.42, 0.06, u); ex.userData.pitch(a);
-      flowDraw(a, 1 - sm(pt + 0.2, dn + 0.35, lt), lt, { hot: u > 0.9 });
+      const u = ease(sm(pt, dn + 0.1, lt)), a = lerp(0.42, 0.06, u); ex.userData.pitch(a);
+      flowDraw(a, 1 - sm(pt + 0.1, dn + 0.05, lt), lt, { hot: u > 0.9 });
       teacher(lt, { expr: u > 0.8 ? "happy" : "determined", armB: lt > pt - 0.2 ? [lerp(2.4, 1.2, u), -0.2] : [2.4, -0.2], extra: { x: 1.9 } });
       if (lt > dn + 0.3) kit.sparkle(EX.clone().add(V(0, 0.4, 0)), lt, sm(dn + 0.3, dn + 0.6, lt), 220);
       whyCam(cam, lt, D, { x0: 0.0, x1: -0.2, z0: 12.0, z1: 11.4 });
@@ -337,7 +360,7 @@ export async function makeShots(renderer, tl) {
   };
   const XF = { village: 0.4, trick: 0.4, girl: 0.4, jump: 0.35, sail: 0.25, why1: 0.5, loop: 0.5 };
   for (const k of Object.keys(SH)) { const f = SH[k]; SH[k] = (lt, sh, t) => { G.flutter(t); return f(lt, sh, t); }; }
-  const r0 = kit.makeRoute(SH, { CAPY: { hook: 0.4, loop: 0.4, trick: 0.7, climb: 0.74, stall: 0.2, sail: 0.7, jump: 0.74 }, cta: { at: (a, b, wt) => ({ freeText: "PULL UP TOO HARD: STALL", chips: [["SKY DERBY", "#5ab4e8"]], tFree: a.t + 0.05, genres: [wt(a, /^sky/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
+  const r0 = kit.makeRoute(SH, { update: (set) => fixPilots(set), CAPY: { hook: 0.4, loop: 0.4, trick: 0.7, climb: 0.74, stall: 0.2, sail: 0.7, jump: 0.74 }, cta: { at: (a, b, wt) => ({ freeText: "PULL UP TOO HARD: STALL", chips: [["SKY DERBY", "#5ab4e8"]], tFree: a.t + 0.05, genres: [wt(a, /^sky/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;
