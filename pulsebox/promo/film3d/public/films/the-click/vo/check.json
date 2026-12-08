@@ -88,5 +88,15 @@
   "sim": 0.911,
   "pesq": 3.64,
   "heard": "the kepad flashed its colors she copied them the pins one by one"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.65,
+  "sim": 0.914,
+  "pesq": 3.83,
+  "heard": "then the dial a hundred numbers and nothing tells you which one"
  }
 }

@@ -118,5 +118,15 @@
   "sim": 0.895,
   "pesq": 3.62,
   "heard": "every wing that lifts also drags on the air"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.12,
+  "sim": 0.869,
+  "pesq": 3.94,
+  "heard": "and a balloon drags like six wings"
  }
 }
