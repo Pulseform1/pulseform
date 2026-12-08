@@ -108,5 +108,15 @@
   "sim": 0.843,
   "pesq": 3.48,
   "heard": "ten seconds left"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.94,
+  "sim": 0.882,
+  "pesq": 3.97,
+  "heard": "then pip grabs a giant brush"
  }
 }
