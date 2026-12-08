@@ -38,5 +38,15 @@
   "sim": 0.924,
   "pesq": 3.69,
   "heard": "so she skipped the streets tether a chimney swing let go next chimney"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.01,
+  "sim": 0.844,
+  "pesq": 3.91,
+  "heard": "through the laundry sorry sorry"
  }
 }
