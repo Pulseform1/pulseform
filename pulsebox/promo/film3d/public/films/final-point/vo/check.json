@@ -78,5 +78,15 @@
   "sim": 0.883,
   "pesq": 3.98,
   "heard": "ice floor both teams slid right into the fountain"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.83,
+  "sim": 0.918,
+  "pesq": 3.51,
+  "heard": "super bouncy the ball bounced off every house in town"
  }
 }
