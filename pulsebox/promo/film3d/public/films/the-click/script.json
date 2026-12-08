@@ -34,7 +34,7 @@
    "gap": 0,
    "mood": "",
    "prompt": "",
-   "dur": 4.237
+   "dur": 4.337
   },
   {
    "id": "h2",
@@ -53,7 +53,7 @@
    "text": "Tonight, the biggest bank in the city unveiled the Impossible Vault.",
    "shot": "city",
    "cap": "Tonight, the biggest bank in the city unveiled the Impossible Vault.",
-   "gap": 0.3,
+   "gap": 0.2,
    "mood": "",
    "prompt": "",
    "dur": 4.08
@@ -67,7 +67,7 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 4.399
+   "dur": 4.439
   },
   {
    "id": "s3",
@@ -78,7 +78,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 3.111
+   "dur": 3.231
   },
   {
    "id": "s4",
@@ -108,10 +108,10 @@
    "text": "Then a kid named Nell walked up, with a stethoscope. The whole city laughed.",
    "shot": "nell",
    "cap": "Then a kid named Nell walked up, with a stethoscope. The whole city laughed.",
-   "gap": 0.3,
+   "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 4.146
+   "dur": 4.346
   },
   {
    "id": "s7",
@@ -155,7 +155,7 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 1.863
+   "dur": 2.143
   },
   {
    "id": "s11",
@@ -166,7 +166,7 @@
    "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 3.12
+   "dur": 3.2
   },
   {
    "id": "s12",
@@ -177,7 +177,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 3.753
+   "dur": 3.853
   },
   {
    "id": "s13",
@@ -185,7 +185,7 @@
    "text": "She kept what was inside... and bought a better stethoscope.",
    "shot": "coin",
    "cap": "She kept what was inside... and bought a better stethoscope.",
-   "gap": 0.3,
+   "gap": 0.2,
    "mood": "",
    "prompt": "",
    "dur": 3.01
@@ -193,13 +193,13 @@
   {
    "id": "n90",
    "who": "N",
-   "text": "Safecracker is free on Pulsebox. Twelve jobs, all the way to the Impossible Vault.",
+   "text": "Safecracker is free on Pulsebox.",
    "shot": "cta",
-   "cap": "Safecracker is free on Pulsebox. Twelve jobs, all the way to the Impossible Vault.",
-   "gap": 0.3,
+   "cap": "Safecracker is free on Pulsebox.",
+   "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 4.769
+   "dur": 2.535
   },
   {
    "id": "n91",
@@ -209,7 +209,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.4
   }
  ]
 }

@@ -154,9 +154,19 @@
   "lit": 1.0,
   "extra": [],
   "wp": 0.74,
-  "rate": 3.2,
-  "sim": 0.886,
-  "pesq": 3.79,
-  "heard": "safe cracker is free on pulse box twelve jobs all the way to the impossible vault"
+  "rate": 2.25,
+  "sim": 0.869,
+  "pesq": 3.54,
+  "heard": "safecracker is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

@@ -110,7 +110,7 @@ export async function makeShots(renderer, tl) {
     hook(lt, sh) {
       const cam = use(Pz), D = sh.dur; Pz.setMood("night"); Pz.focus(V(0, 2, -10), 10);
       const nine = wordAt(sh, "h1", /^nine/i, 0.3), and = wordAt(sh, "h1", /^and$/i, 0.6), cuts = [nine - 0.06, and - 0.06], i = cutOf(lt, cuts), a = sinceCut(lt, cuts);
-      const left = lerp(9.9, 8.2, clamp(lt / D)), dialN = LAST - 9 + Math.sin(lt * 1.3) * 2 + lt * 1.6;
+      const left = lerp(9.4, 8.05, clamp(lt / D)), dialN = LAST - 9 + Math.sin(lt * 1.3) * 2 + lt * 1.6;
       Pz.vault({ dial: dialN, pinSet: [1, 1, 1, 1, 1], pins: [0.5, 0.5, 0.5, 0.5, 0.5], hole: 1 }); Pz.crateAt(CRATE); Pz.crowd(lt, 0, { clear: [0, -2, 0] });
       screenClock(left, 0.62, { flash: Math.sin(lt * 8) > 0 }); bossAt({ expr: "worried" }); crowdAll(() => ({ expr: "worried", look: [0, 0.6] }), lt);
       if (i === 0) {   // her hand on the dial, turning it a hair at a time
@@ -418,7 +418,7 @@ export async function makeShots(renderer, tl) {
         Pz.vault({ dial: LAST, pinSet: [1, 1, 1, 1, 1], hole: 1, open: 1 }); Pz.screen.show({ mode: "opened" }); Pz.crowd(lt, 0.6);
         const p = V(0.7, STAGE_Y, -15.4); P(nellHi, { pos: p, dir: 1, expr: "happy", steth: "neck", props: {}, armA: [2.6, 0.2], armB: [2.4, 0.4], bounce: Math.abs(Math.sin(lt * 7)) * 0.05, t: lt });
         const hd = head(nellHi), k = ease(clamp(lt / cuts[0]));
-        aim(cam, hd.clone().add(V(lerp(-0.4, -0.6, k), lerp(0.5, 0.6, k), lerp(3.2, 2.7, k))), hd.clone().add(V(-0.3, -0.7, -1.6)), 46);
+        aim(cam, hd.clone().add(V(lerp(-0.4, -0.6, k), lerp(0.05, 0.1, k), lerp(3.2, 2.7, k))), hd.clone().add(V(-0.3, -0.35, -1.6)), 46);
         kit.sparkle(hd.clone().add(V(0, -0.2, -0.6)), lt, 1, 260);
         return { post: POST(), fx: FX(), capY: H * 0.8 };
       }
@@ -427,7 +427,7 @@ export async function makeShots(renderer, tl) {
       const shop = V(14.4, 0, 6), p = V(13.2, 0, lerp(6.6, 7.4, clamp(a / 2)));
       P(nellHi, { pos: p, dir: 1, expr: "happy", steth: "neck", stethC: "#ffcc33", props: { A: "steth" }, armA: [1.9, 0.6], armB: [0.4, 0.3], walk: a * 2, amt: 0.6, t: lt });
       const hd = head(nellHi), k = ease(clamp(a / (D - cuts[0])));
-      aim(cam, hd.clone().add(V(lerp(-4.6, -4.0, k), lerp(0.3, 0.4, k), lerp(2.2, 1.9, k))), hd.clone().add(V(1.2, 0.9, -0.4)), 40); whipIn(cam, a, lt, 0.3);
+      aim(cam, hd.clone().add(V(lerp(-6.4, -5.8, k), lerp(0.4, 0.5, k), lerp(2.0, 1.7, k))), hd.clone().add(V(1.2, 1.1, -0.6)), 40); whipIn(cam, a, lt, 0.3);
       kit.sparkle(hd.clone().add(V(0, -0.45, 0)), lt, 1, 120);
       tag("THE NEXT MORNING", lt, cuts[0] + 0.05, H * 0.34, "#ffffff");
       return { post: POST(), fx: FX(), capY: H * 0.8 };
@@ -436,7 +436,7 @@ export async function makeShots(renderer, tl) {
   const XF = { coin: 0 };
   for (const key of Object.keys(SH)) { const f = SH[key]; SH[key] = (lt, sh, t) => { Pz.tick(t); Pz.uncover(1); const r = f(lt, sh, t); return r; }; }
   const r0 = kit.makeRoute(SH, { CAPY: {},
-    cta: { at: (a, b, wt) => ({ freeText: "LISTEN FOR THE CLICK.", chips: [["SAFECRACKER", "#ffd23a"]], tFree: wt(a, /^twelve/i), genres: [wt(a, /^safe/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
+    cta: { at: (a, b, wt) => ({ freeText: "LISTEN FOR THE CLICK.", chips: [["SAFECRACKER", "#ffd23a"]], tFree: wt(a, /^pulse/i), genres: [wt(a, /^safe/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.fx) { r.fx.grain = 0; } if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;

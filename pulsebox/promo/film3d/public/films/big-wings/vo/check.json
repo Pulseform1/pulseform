@@ -178,5 +178,45 @@
   "sim": 0.832,
   "pesq": 4.04,
   "heard": "june on the derby"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 3.55,
+  "sim": 0.833,
+  "pesq": 3.42,
+  "heard": "rex eighth out of eight"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.89,
+  "sim": 0.846,
+  "pesq": 3.82,
+  "heard": "he went so purple he started steaming"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.67,
+  "sim": 0.915,
+  "pesq": 3.86,
+  "heard": "skyderby is free on pulse box build a glider and race it down the mountain"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 3.26,
+  "sim": 0.895,
+  "pesq": 4.05,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }
