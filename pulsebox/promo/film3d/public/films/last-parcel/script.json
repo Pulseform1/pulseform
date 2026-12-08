@@ -51,7 +51,7 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 3.663
+   "dur": 4.083
   },
   {
    "id": "s3",
@@ -62,7 +62,7 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 4.816
+   "dur": 5.156
   },
   {
    "id": "s4",
@@ -73,7 +73,7 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 2.124
+   "dur": 2.244
   },
   {
    "id": "s5",
@@ -117,7 +117,7 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 2.524
+   "dur": 2.744
   },
   {
    "id": "s9",
@@ -144,10 +144,10 @@
   {
    "id": "s11",
    "who": "N",
-   "text": "Bong.",
+   "text": "Right at noon.",
    "shot": "bell",
-   "cap": "Bong.",
-   "gap": 0.5,
+   "cap": "Right at noon.",
+   "gap": 1.0,
    "mood": "",
    "prompt": "",
    "dur": 1.16
@@ -161,7 +161,7 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 3.939
+   "dur": 3.979
   },
   {
    "id": "n90",
@@ -183,7 +183,7 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 3.596
+   "dur": 3.696
   }
  ]
 }

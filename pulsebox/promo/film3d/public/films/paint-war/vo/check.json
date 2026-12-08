@@ -128,5 +128,35 @@
   "sim": 0.89,
   "pesq": 4.01,
   "heard": "and three paint bombs in a row"
+ },
+ "s13": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.667,
+  "extra": [],
+  "wp": 0.93,
+  "rate": 2.38,
+  "sim": 0.585,
+  "pesq": 1.18,
+  "heard": "i came"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.973,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.08,
+  "sim": 0.903,
+  "pesq": 3.76,
+  "heard": "green winds by one tile"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.29,
+  "rate": 3.9,
+  "sim": 0.866,
+  "pesq": 3.95,
+  "heard": "and the mayor he got all four colors"
  }
 }

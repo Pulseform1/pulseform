@@ -179,13 +179,14 @@
   {
    "id": "s13",
    "who": "N",
-   "text": "Time!",
+   "text": "And the bell rings. Time's up!",
    "shot": "time",
-   "cap": "Time!",
+   "cap": "And the bell rings. Time's up!",
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "pace": 0.6
+   "pace": 0.6,
+   "dur": 0.677
   },
   {
    "id": "s14",
@@ -196,7 +197,8 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "pace": 0.6
+   "pace": 0.6,
+   "dur": 2.6
   },
   {
    "id": "s15",
@@ -207,7 +209,8 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "pace": 0.6
+   "pace": 0.6,
+   "dur": 2.52
   },
   {
    "id": "n90",
