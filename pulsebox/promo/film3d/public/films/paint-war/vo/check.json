@@ -48,5 +48,15 @@
   "sim": 0.912,
   "pesq": 4.01,
   "heard": "red grabs the fountain blue grabs the market yellow grabs everything in between"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.99,
+  "sim": 0.892,
+  "pesq": 3.61,
+  "heard": "grannie blue hits a speed boost and goes straight through the cabbage stall"
  }
 }

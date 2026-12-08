@@ -78,5 +78,15 @@
   "sim": 0.88,
   "pesq": 3.8,
   "heard": "then the awning gave way"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.65,
+  "sim": 0.901,
+  "pesq": 4.18,
+  "heard": "no rope no roof nothing left to catch"
  }
 }
