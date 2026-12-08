@@ -98,5 +98,15 @@
   "sim": 0.823,
   "pesq": 3.69,
   "heard": "except the weather van"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.29,
+  "sim": 0.877,
+  "pesq": 3.84,
+  "heard": "one giant swing over the square and straight into the box"
  }
 }
