@@ -167,7 +167,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, rt = 79.4 + lt * 0.9; G.setMood("golden", { az: -2.0, el: 0.28 }); G.focus(finAt(0), 40);
       const g = racer(0, rt, { wob: 1.6 }); raceAll(rt, { each: (p) => (p === 0 ? { wob: 1.6 } : {}) }); racer(0, rt, { wob: 1.6 });
       const cl = lt > D * 0.52;
-      if (!cl) { const k = ease(clamp(lt / (D * 0.52))); aimS(cam, finAt(9, -16).add(V(0, lerp(2.2, 2.6, k), 0)), g.position.clone().lerp(finAt(0, 0).add(V(0, 6, 0)), 0.35), 50); }
+      if (!cl) { const k = ease(clamp(lt / (D * 0.52))); aimS(cam, finAt(-8, -22).add(V(0, lerp(3.4, 3.8, k), 0)), g.position.clone().lerp(finAt(0, 0).add(V(0, 5, 0)), 0.3), 46); }
       else { const hp = g.userData.seatWorld(); aimS(cam, hp.clone().add(V(-1.4, 0.9, -3.4)), hp.clone().add(V(0, 0.75, 0)), 34); hand(cam, 0.02, lt); }
       for (let p = 1; p < N; p++) { const c = pilotOf(p), g2 = gl[p]; if (!g2.visible) continue; const sp = g2.userData.seatWorld(); P(c, { pos: G.at(sp.x + 1.6, sp.z + 0.5), dir: 1, ...(p === 1 ? { expr: "happy", armA: [2.6, 0.2], armB: [2.5, 0.2], bounce: Math.abs(Math.sin(lt * 9)) * 0.06 } : { expr: "smile" }) }); }
       seat(cl ? rexHi : rex, g, { expr: "grimace", sweat: 1, armA: [1.9 + Math.sin(lt * 9) * 0.3, 0.5], armB: [1.7 - Math.sin(lt * 8) * 0.3, 0.5] });
@@ -197,7 +197,7 @@ export async function makeShots(renderer, tl) {
         for (let i = 0; i < 8; i++) { const st = i === REXT ? rexStages[2] : i === JUNET ? juneStages[0] : null; if (st) onBench(st, i); }
         const builders = [[REXT, rex], [JUNET, june], [0, bots[0]], [3, bots[1]], [4, bots[2]], [5, bots[3]], [6, bots[4]], [7, bots[5]]];
         builders.forEach(([i, c], j) => { const p = benchFront(i, 0.9); P(c, { pos: p, dir: toward(p, benchTop(i)), expr: "determined", armA: [1.5 + Math.sin(lt * 10 + j) * 0.3, 0.4], armB: [1.2 + Math.cos(lt * 9 + j) * 0.3, 0.5] }); });
-        const k = ease(clamp(lt / th)); aimS(cam, G.sum(lerp(1.5, 0.5, k), lerp(22, 19, k)).add(V(0, lerp(3.6, 3.0, k), 0)), G.sum(-5, lerp(11, 7, k)).add(V(0, 1.6, 0)), 48);
+        const k = ease(clamp(lt / th)); aimS(cam, G.sum(lerp(-6.5, -7, k), lerp(37, 34, k)).add(V(0, lerp(2.2, 2.0, k), 0)), G.sum(-9.5, 6).add(V(0, 2.2, 0)), 46);
         return R0({ capY: H * 0.7 });
       }
       // ...then race it down a mountain: from behind the start gate, the whole course falling away below
