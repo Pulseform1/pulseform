@@ -28,5 +28,35 @@
   "sim": 0.929,
   "pesq": 4.04,
   "heard": "five ships hidden on a hundred squares find them all before he finds yours"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 4.02,
+  "sim": 0.902,
+  "pesq": 3.99,
+  "heard": "so when a little girl chalked a chequer board over his sea the whole peer laughed"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 4.17,
+  "sim": 0.912,
+  "pesq": 3.84,
+  "heard": "youre skipping half the ocean he said"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.76,
+  "sim": 0.854,
+  "pesq": 3.53,
+  "heard": "dark square miss dark square miss"
  }
 }

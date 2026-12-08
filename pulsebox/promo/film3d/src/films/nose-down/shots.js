@@ -62,12 +62,12 @@ export async function makeShots(renderer, tl) {
   const hang = (c, g, who, o = {}) => P(c, { pos: g.userData.hangPilot(HT[who]), dir: o.dir ?? 1, armA: [2.4, 0.25], armB: [2.45, 0.2], ...o });
   // flight paths down the valley (z decreasing). Hers: a long flat glide, nose down; it reaches the finish just over the banner.
   const gStart = deck(0, LIP).add(V(0, FEET.girl, 0)), finTop = FIN.clone().add(V(0, 0, 0)); finTop.y = G.heightAt(FIN.x, FIN.z) + 11.2;
-  const girlAt = (s) => { const u = clamp(s / (gStart.z - finTop.z)); return V(lerp(gStart.x - 1.5, finTop.x, u) + Math.sin(u * 5) * 6 * Math.sin(u * Math.PI), lerp(gStart.y, finTop.y, u), gStart.z - s); };
+  const girlAt = (s) => { const u = clamp(s / (gStart.z - finTop.z)); return V(lerp(gStart.x - 1.5, finTop.x, u) + Math.sin(u * 5) * 6 * Math.sin(u * Math.PI), lerp(gStart.y, finTop.y, 1 - Math.pow(1 - u, 4)), gStart.z - s); };
   const GIRL_PITCH = -0.26;
   // his: up off the lip, climbing steeper and slower, to the point where it stalls
   const sStart = deck(2.2, LIP).add(V(0, FEET.son, 0)), STALL = sStart.clone().add(V(-3, 13, -26));
   const sonClimb = (k) => { const z = lerp(sStart.z, STALL.z, eo(k)), y = sStart.y + (STALL.y - sStart.y) * Math.pow(k, 1.35), x = lerp(sStart.x, STALL.x, k); return V(x, y, z); };
-  const HAYTOP = at(HAY.x, HAY.z, 3.3);
+  const HAYTOP = at(HAY.x, HAY.z, 3.3), LEGS = 0.22;
 
   // ------------------------------------------------------------------ the opening frame (also the last frame: the loop)
   const gPos = () => deck(-0.6, 0.6), sPos = () => deck(-3.6, 2.4);
@@ -84,15 +84,16 @@ export async function makeShots(renderer, tl) {
       // the son beside her with his striped glider, smirking
       P(son, { pos: sPos(), dir: -1, expr: "smug", armA: [2.4, 0.25], armB: [2.45, 0.2] }); holdG(gS, sPos(), "son", 0.1, Math.PI - 0.1);
       const pos0 = C0.pos(), look0 = C0.look();
-      if (lt < off) { const q = ease(clamp(lt / off)); aim(cam, pos0.clone().lerp(pos0.clone().add(V(-0.6, 0.2, -1.4)), q), look0, lerp(38, 40, q)); hand(cam, 0.02, lt); return { post: POST({ dof: dofTo(head(girlHi), 0.0009, 0.009) }) }; }
+      if (lt < off) { const q = ease(clamp(lt / off)), gp = girlHi.group.position, tr = sm(run0, off, lt), lk = look0.clone().lerp(gp.clone().add(V(-0.3, 1.0, -1.8)), tr); aim(cam, pos0.clone().lerp(pos0.clone().add(V(-0.6, 0.2, -1.4)), q).add(gp.clone().sub(p0).multiplyScalar(0.55 * tr)), lk, lerp(38, 40, q)); hand(cam, 0.02, lt); return { post: POST({ dof: dofTo(head(girlHi), 0.0009, 0.009) }) }; }
       // follow her off the lip from behind and above: the whole valley in front, her nose pointed at it
       const q = ease(clamp((lt - off) / (D - off))), gp = gG.position;
-      aim(cam, pos0.clone().add(V(-0.6, 0.2, -1.4)).lerp(gp.clone().add(V(2.2, 1.6, 5.5)), q), look0.clone().lerp(gp.clone().add(V(-0.4, -2.0, -12)), q), lerp(40, 46, q));
+      const pL = deck(-0.8, LIP), c1 = pos0.clone().add(V(-0.6, 0.2, -1.4)).add(pL.clone().sub(gPos()).multiplyScalar(0.55)), l1 = pL.clone().add(V(-0.3, 1.0, -1.8));
+      aim(cam, c1.lerp(gp.clone().add(V(2.2, 1.6, 5.5)), q), l1.lerp(gp.clone().add(V(-0.4, -2.0, -12)), q), lerp(40, 46, q));
       return { post: POST({ dof: null }) };
     }
     // the loop: next spring, at the top of the ramp; he asks; she points down at the valley; we end on the first frame
     const pt = wordAt(sh, "s12", /^point/i, 0.6);
-    P(girlHi, { pos: gPos(), dir: -1, expr: lt > pt ? "smile" : "neutral", armA: [2.4, 0.25], armB: lt > pt - 0.1 && lt < D - 0.35 ? [lerp(2.85, 0.9, sm(pt - 0.1, pt + 0.25, lt)), -0.2] : [2.45, 0.2] }); holdG(gG, gPos(), "girl", -0.22, Math.PI + 0.12);
+    P(girlHi, { pos: gPos(), dir: -1, expr: lt > pt ? "smile" : "neutral", armA: [2.4, 0.25], armB: lt > pt - 0.1 && lt < D - 0.35 ? [lerp(2.45, 0.8, sm(pt - 0.1, pt + 0.25, lt)), -0.2] : [2.45, 0.2] }); holdG(gG, gPos(), "girl", -0.22, Math.PI + 0.12);
     P(son, { pos: sPos(), dir: -1, expr: lt < pt ? "worried" : "smile", armA: [2.4, 0.25], armB: lt < pt ? [1.2 + Math.sin(lt * 3) * 0.1, 0.9] : [2.45, 0.2] }); holdG(gS, sPos(), "son", 0.1, Math.PI - 0.1);
     if (lt > pt && lt < D - 0.4) arrow(gPos().add(V(-1.0, 1.0, -1.0)), false, (lt - pt) / 0.6 * clamp((D - 0.4 - lt) / 0.3), "#ffd23d");
     const pos0 = C0.pos(), look0 = C0.look(), q = ease(k), from = V(-9, lipY + 5, 12);
@@ -187,10 +188,10 @@ export async function makeShots(renderer, tl) {
       // three other gliders cruising in a line; he pulls up from among them, climbs over, then floats down past them
       const vx = 7; gO.slice(0, 3).forEach((g, i) => { const p = base.clone().add(V(-10 + i * 7 - lt * vx * 0.15, -2 - i * 0.6 - lt * 0.5, -i * 3)); g.visible = true; g.userData.pose(p, -0.06, -Math.PI / 2, Math.sin(lt + i) * 0.05); hang(folk[i], g, "son", { dir: -1, expr: "neutral" }); });
       const up = sm(pu, pu + 0.9, lt) * (1 - sm(fl, fl + 0.6, lt)), climb = sm(pu, fl, lt), down = sm(fl, D, lt);
-      const p = base.clone().add(V(-18 + lt * 4.5, -2 + climb * 9 - down * 12, 1.5)); gS.visible = true; gS.userData.pose(p, up * 0.7 - down * 0.12, -Math.PI / 2, 0);
+      const p = base.clone().add(V(-13 + lt * 3, -2 + climb * 9 - down * 12, 1.5)); gS.visible = true; gS.userData.pose(p, up * 0.7 - down * 0.12, -Math.PI / 2, 0);
       hang(son, gS, "son", { dir: -1, expr: lt < fl ? "determined" : "smug" });
       if (lt > pu && lt < fl) kit.lines(p.clone().add(V(-2.2, -2.4, 0)), lt, 0.8);
-      const k = ease(clamp(lt / D)); aim(cam, base.clone().add(V(lerp(-11, -3, k), lerp(0.5, -0.5, k), 14)), base.clone().add(V(lerp(-10, -2, k), lerp(0, 1.2, k), 0)), 46);
+      const k = ease(clamp(lt / D)), ly = (p.y + base.y - 3.2) / 2, lx = p.x * 0.88 + (base.x - 3 - lt * 1.05) * 0.12; aim(cam, V(lx - 1, ly + lerp(0.5, -0.5, k), base.z + 13.5), V(lx, ly, base.z), 48);
       return { post: POST({ dof: dofTo(p, 0.0003, 0.005) }) };
     },
 
@@ -228,7 +229,7 @@ export async function makeShots(renderer, tl) {
         if (fly < 0) { const p = deck(x, lerp(1.5, LIP, ei(u))); P(c, { pos: p, dir: 1, expr: "determined", walk: lt * 3.4, amt: 0.8, armA: [2.4, 0.25], armB: [2.45, 0.2] }); holdG(g, p, who, 0.05, Math.PI); }
         else { const p = deck(x, LIP).add(V(0, FEET[who] + fly * (who === "son" && c === son ? 1.6 : 0.2), -fly * 11)); g.visible = true; g.userData.pose(p, c === son ? 0.25 : c === girl ? -0.2 : 0, Math.PI, 0); hang(c, g, who, { expr: "determined" }); } });
       // low on the slope under the lip, looking up the ramp as they come off it over our heads
-      const k = ease(clamp(lt / D)); aim(cam, deck(-12, LIP - 2.5).add(V(0, lerp(0.6, 0.2, k), 0)), deck(0.5, LIP - 0.5).add(V(0, lerp(1.6, 2.6, k), 0)), lerp(46, 50, k));
+      const k = ease(clamp(lt / D)); aim(cam, deck(-7.5, LIP - 4).add(V(0, lerp(3.4, 1.4, k), 0)), deck(0.5, lerp(-2, LIP - 0.5, k)).add(V(0, lerp(0.8, 2.4, k), 0)).lerp(gG.position.clone().add(V(-0.5, -1.4, -3)), sm(jp - 0.2, jp + 0.4, lt)), lerp(46, 52, k));
       return { post: POST({ warm: 0.4 }) };
     },
 
@@ -255,7 +256,7 @@ export async function makeShots(renderer, tl) {
       if (lt > dr) { p = STALL.clone().lerp(HAYTOP.clone().add(V(0, 2.2, 0)), ei(fall)); pitch = lerp(1.12, -1.3, eo(clamp(fall * 1.6))); roll = fall * 0.8; }
       gS.visible = fall < 1; gS.userData.pose(p, pitch, Math.PI, roll);
       if (fall < 1) hang(sonHi, gS, "son", { dir: 1, expr: lt < st ? "grimace" : "shock", sweat: lt > st ? 1 : 0, armA: lt > dr ? [2.9, 0.3] : [2.4, 0.25], armB: lt > dr ? [2.6, 0.4] : [2.45, 0.2] });
-      else { P(sonHi, { pos: HAYTOP.clone().add(V(0, -1.2, 0)), dir: 1, roll: Math.PI, expr: "shock", walk: lt * 8, amt: 0.6 }); }
+      else { P(sonHi, { pos: HAYTOP.clone().add(V(0, LEGS, 0)), dir: 1, roll: Math.PI, expr: "shock", walk: lt * 8, amt: 0.6 }); }
       if (lt > st && lt < dr) kit.mark(head(sonHi).add(V(0.55, 0.55, 0)), "!", (lt - st) / 0.5, "#ffffff", 130);
       if (fall > 0 && fall < 1) kit.lines(head(sonHi).add(V(0, 0.8, 0)), lt * 2, 0.9);
       // the haystack bursts
@@ -264,7 +265,7 @@ export async function makeShots(renderer, tl) {
         G.hay.scale.set(1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 - 0.15 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI)); if (l < 0.5) kit.burst(HAYTOP, l / 0.5, 90, "#ffd23d"); }
       // from the foot of the hill by the mill: looking up at him hanging there, then he comes straight down at us
       if (lt < dr + 0.2) { const k = ease(clamp(lt / (dr + 0.2))); aim(cam, STALL.clone().add(V(lerp(8.5, 7.2, k), lerp(-2.6, -2.2, k), lerp(1.5, 2.5, k))), STALL.clone().add(V(0, -0.9, 0)), 42); hand(cam, 0.02, lt); }
-      else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(6.5, 0.6, 9.5)); aim(cam, cpos.clone().add(V(-k * 0.8, 0, -k * 1.0)), HAYTOP.clone().add(V(0, lerp(4.5, 2.5, k), 0)), 56); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
+      else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(7.5, 0.8, 12.5)), lk = p.clone().add(V(0, -1, 0)).lerp(HAYTOP.clone().add(V(0, 2.2, 0)), sm(0.55, 1.05, fall)); aim(cam, cpos.clone().add(V(-k * 0.8, 0, -k * 1.2)), lk, lerp(26, 56, sm(0.15, 0.95, fall))); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
       return { post: POST({ dof: null }) };
     },
 
@@ -272,13 +273,13 @@ export async function makeShots(renderer, tl) {
     sail(lt, sh) {
       const cam = use(G), D = sh.dur, al = wordAt(sh, "s8", /^all/i, 0.35), ov = wordAt(sh, "s8", /^over$/i, 0.75), fn = wordAt(sh, "s8", /^finish/i, 0.85); G.setMood("gold", { el: 0.22 });
       // his legs sticking up out of the hay the whole time
-      P(son, { pos: HAYTOP.clone().add(V(0, -1.05, 0)), dir: 1, roll: Math.PI, expr: "shock", walk: lt * 5, amt: 0.5 });
+      P(son, { pos: HAYTOP.clone().add(V(0, LEGS, 0)), dir: 1, roll: Math.PI, expr: "shock", walk: lt * 5, amt: 0.5 });
       // his glider in a heap by the stack
       gS.visible = true; gS.userData.pose(at(HAY.x + 4.2, HAY.z + 1.5, 0.9), -0.45, 2.2, 0.5);
       const ov2 = wordAt(sh, "s8", /^over$/i, 0.75);
       if (lt < al) {   // straight over the haystack
-        G.focus(HAY, 30); const s = (HAY.z + 1 - gStart.z) * -1 + (lt - al * 0.5) * 11, gp = girlAt(s); gG.visible = true; gG.userData.pose(gp, GIRL_PITCH, Math.PI + 0.1, 0); hang(girlHi, gG, "girl", { dir: 1, expr: "smile" });
-        aim(cam, HAYTOP.clone().add(V(3.2, -1.8, 6.2)), V(lerp(HAY.x, gp.x, 0.5), lerp(HAYTOP.y + 1, gp.y, 0.62), lerp(HAY.z, gp.z, 0.5)), 62);
+        G.focus(HAY, 30); const s = (HAY.z + 1 - gStart.z) * -1 + (lt - al * 0.5) * 11, gp = girlAt(s); gp.x = HAY.x + 0.6; gG.visible = true; gG.userData.pose(gp, GIRL_PITCH, Math.PI + 0.1, 0); hang(girlHi, gG, "girl", { dir: 1, expr: "smile" });
+        aim(cam, HAYTOP.clone().add(V(-1.6, -2.2, 13 - lt * 0.6)), V(lerp(HAY.x, gp.x, 0.5), lerp(HAYTOP.y, gp.y, 0.6), HAY.z), 62);
         return { post: POST({ warm: 0.4 }) };
       }
       if (lt < ov2 - 0.15) {   // all the way down the valley: over the fields and the river
@@ -336,7 +337,7 @@ export async function makeShots(renderer, tl) {
   };
   const XF = { village: 0.4, trick: 0.4, girl: 0.4, jump: 0.35, sail: 0.25, why1: 0.5, loop: 0.5 };
   for (const k of Object.keys(SH)) { const f = SH[k]; SH[k] = (lt, sh, t) => { G.flutter(t); return f(lt, sh, t); }; }
-  const r0 = kit.makeRoute(SH, { CAPY: { hook: 0.4, loop: 0.4, trick: 0.7, climb: 0.74, stall: 0.2, sail: 0.7, jump: 0.74 }, cta: { at: (a, b, wt) => ({ freeText: "PULL UP TOO HARD: STALL", chips: [["SKY DERBY", "#5ab4e8"]], tFree: a.t + 0.05, genres: [wt(a, /^sky/i)], t18: wt(a, /^free/i) }) } });
+  const r0 = kit.makeRoute(SH, { CAPY: { hook: 0.4, loop: 0.4, trick: 0.7, climb: 0.74, stall: 0.2, sail: 0.7, jump: 0.74 }, cta: { at: (a, b, wt) => ({ freeText: "PULL UP TOO HARD: STALL", chips: [["SKY DERBY", "#5ab4e8"]], tFree: a.t + 0.05, genres: [wt(a, /^sky/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;

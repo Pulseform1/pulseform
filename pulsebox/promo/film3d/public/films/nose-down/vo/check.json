@@ -28,5 +28,35 @@
   "sim": 0.934,
   "pesq": 4.08,
   "heard": "his trick pull the nose up climb as high as you can and float down past everyone"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 4.2,
+  "sim": 0.911,
+  "pesq": 3.74,
+  "heard": "so when the smallest girl in the village kept her nose low they all laughed"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 4.41,
+  "sim": 0.878,
+  "pesq": 3.95,
+  "heard": "up is how you fly he said down is how you crash"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.65,
+  "sim": 0.874,
+  "pesq": 4.09,
+  "heard": "on race day they jumped"
  }
 }
