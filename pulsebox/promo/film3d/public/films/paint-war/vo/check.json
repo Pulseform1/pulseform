@@ -68,5 +68,15 @@
   "sim": 0.928,
   "pesq": 3.64,
   "heard": "big bruno finds a paint bomb boom half the street turns red"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.54,
+  "sim": 0.887,
+  "pesq": 3.93,
+  "heard": "yellow dashes right into him splat now bruno is yellow head to toe"
  }
 }
