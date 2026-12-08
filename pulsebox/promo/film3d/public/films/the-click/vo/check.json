@@ -48,5 +48,15 @@
   "sim": 0.895,
   "pesq": 3.91,
   "heard": "first challenger drilled too long burned the bit"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.4,
+  "sim": 0.887,
+  "pesq": 4.07,
+  "heard": "next one guessed at the dial wrong the tumblers reset"
  }
 }

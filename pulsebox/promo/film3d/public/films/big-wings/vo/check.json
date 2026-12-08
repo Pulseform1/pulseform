@@ -88,5 +88,15 @@
   "sim": 0.841,
   "pesq": 4.13,
   "heard": "three two one go"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 2.81,
+  "sim": 0.907,
+  "pesq": 3.86,
+  "heard": "at first rexs huge wings rode an up draft higher than any one"
  }
 }
