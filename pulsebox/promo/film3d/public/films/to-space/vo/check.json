@@ -58,5 +58,15 @@
   "sim": 0.847,
   "pesq": 3.94,
   "heard": "chop the mayors cart"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.956,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 4.0,
+  "sim": 0.883,
+  "pesq": 3.92,
+  "heard": "it nearly flattened the kid who laughed the loudest"
  }
 }
