@@ -148,5 +148,15 @@
   "sim": 0.892,
   "pesq": 3.83,
   "heard": "she kept what was inside and bought a better stethoscope"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.2,
+  "sim": 0.886,
+  "pesq": 3.79,
+  "heard": "safe cracker is free on pulse box twelve jobs all the way to the impossible vault"
  }
 }

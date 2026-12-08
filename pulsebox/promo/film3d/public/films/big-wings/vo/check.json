@@ -168,5 +168,15 @@
   "sim": 0.926,
   "pesq": 3.74,
   "heard": "eight gliders one mountain the tiny one in front"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.45,
+  "sim": 0.832,
+  "pesq": 4.04,
+  "heard": "june on the derby"
  }
 }
