@@ -138,9 +138,11 @@
   // a body on its back (a corpse), or squashed flat by a car
   function drawCorpse3(c) {
     const h = c.a - Math.PI / 2, ch = Math.cos(h), sh = Math.sin(h);
-    eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2); mB.multiply(mA);
+    // a fresh body topples over (gravity: slow, then fast, then a little bounce); a run-over one is already flat
+    const k = c.flat ? 1 : Math.min(1, (c.t || 0) / .42), e = k * k, bo = c.flat || k < 1 ? 0 : Math.max(0, Math.sin(Math.min(1, ((c.t || 0) - .42) / .25) * Math.PI)) * 3;
+    eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2 * e); mB.multiply(mA);
     if (c.flat) mB.scale(vB.set(.22, 1.12, 1.5));
-    mB.setPosition(c.x - ch * 22, c.flat ? 1.6 : 5.8, c.y - sh * 22);
+    mB.setPosition(c.x - ch * 22 * e, c.flat ? 1.6 : 5.8 * e + bo, c.y - sh * 22 * e);
     const B = BM.copy(mB), P = c.pose;
     bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
     shadow(c.x, c.y, 30, 44, c.a);

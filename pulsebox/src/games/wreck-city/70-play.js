@@ -13,7 +13,7 @@
     GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
       t: 0, zoomBase: 1, screams: 0, skidS: 0, flameS: 0, spawnT: 0, wasted: 0, banner: null, msg: null, msgT: 0, lootT: 0, slow: 1, saveT: 0 };
-    GS.mode = K.bot ? 'city' : MODE; GS.z = { wave: 0, left: 0, breakT: 4, cleared: 0 };
+    GS.mode = K.bot ? 'city' : MODE; GS.kBest = S.bk[GS.mode] || 0; GS.kRec = false; GS.z = { wave: 0, left: 0, breakT: 4, cleared: 0 };
     resetMap();
     // the city fills up around you straight away (in zombie mode it is empty, and the dead are coming)
     if (GS.mode === 'city') { for (let k = 0; k < 40; k++) spawnPed(true); for (let k = 0; k < 16; k++) spawnTraffic(true); }
@@ -137,7 +137,11 @@
 
   /* ---------- mayhem and kills ---------- */
   function onKill(p, how, info) {
-    GS.kills++; S.kills++;
+    GS.kills++;
+    if (!K.bot) {   // the account's all-time kills, and the personal best for one match in this mode
+      S.kills++;
+      if (GS.kills > GS.kBest && !GS.kRec) { GS.kRec = true; if (GS.kBest > 0) { banner('NEW PERSONAL BEST!  ' + GS.kills + ' KILLS', '#ffd23f'); K.chime(784, [0, 4, 7, 12]); } }
+    }
     const law = KINDS[p.kind].law;
     GS.combo = GS.comboT > 0 ? GS.combo + 1 : 1; GS.comboT = 3.2;
     const base = p.kind === 'swat' ? 45 : p.kind === 'cop' ? 30 : p.kind === 'gang' ? 20 : p.kind === 'brute' ? 60 : p.kind === 'runner' ? 15 : 10;

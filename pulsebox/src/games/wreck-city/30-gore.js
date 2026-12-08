@@ -81,7 +81,11 @@
   function corpse(p, how, a, push) {
     const miss = {}, pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
     const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
-    GS.corpses.push(c); if (GS.corpses.length > 90) stampCorpse(GS.corpses.shift());
+    GS.corpses.push(c);
+    if (GS.corpses.length > 140) {   // too many bodies: the one farthest from the camera is painted into the ground
+      let fi = 0, fd = -1; for (let i = 0; i < GS.corpses.length; i++) { const q = GS.corpses[i], d = hyp(q.x - GS.cam.x, q.y - GS.cam.y); if (d > fd) { fd = d; fi = i; } }
+      stampCorpse(GS.corpses.splice(fi, 1)[0]);
+    }
     return c;
   }
   function stampCorpse(c) { stamp(c.x, c.y, 40, g => drawCorpseShape(g, c)); }

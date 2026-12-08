@@ -94,6 +94,8 @@
     // top centre: mayhem, combo, rampage
     g.save(); g.translate(W2, Tp); g.scale(u, u);
     txt(g, fmt(GS.mayhem), 0, 22, HF(38), '#ffffff', 'center', 7); txt(g, 'MAYHEM', 0, 50, HF(13), '#ffd23f', 'center', 4);
+    // kills this match (resets every run), gold once it beats your personal best
+    { const rb = GS.kRec && GS.kBest > 0; txt(g, '' + GS.kills, -74, 22, HF(38), rb ? '#ffd23f' : '#ff5a5a', 'right', 7); txt(g, rb ? 'KILLS · BEST!' : 'KILLS', -74, 50, HF(13), rb ? '#ffd23f' : '#ff9a9a', 'right', 4); }
     if (GS.combo >= 2) { const k = GS.comboT / 3.2; txt(g, 'x' + Math.min(GS.combo, 10), 70, 22, HF(30), '#ffd23f', 'left', 6); bar(g, -60, 62, 120, 6, k, '#ffd23f'); }
     if (GS.ramp) { const r = GS.ramp; txt(g, 'RAMPAGE  ' + r.n + '/' + r.rp.n + '  ·  ' + Math.ceil(r.t) + 's', 0, 88, HF(22), '#ff4d4d', 'center', 5); }
     g.restore();

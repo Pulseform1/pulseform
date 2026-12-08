@@ -1,4 +1,4 @@
-/* Splatter City (id wreck-city): a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
+/* Bloodbath Blvd (id wreck-city): a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
    in cartoon-gory style: blood sprays, heads and limbs fly, explosions burst bodies into chunks, cars flatten them and
    leave red tire tracks. Zombie mode sends waves of the dead at you instead of the cops. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
@@ -16,7 +16,7 @@
      85-menu.js    the start page, mode cards, game-over buttons and the shop (menus only)
      90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
 const GAME = {
-  id: 'wreck-city', title: 'Splatter City', tagline: 'Steal cars. Blast everything. Survive the dead.',
+  id: 'wreck-city', title: 'Bloodbath Blvd', tagline: 'Steal cars. Blast everything. Survive the dead.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
     'Two modes: City Rampage (cops, cars, chaos) and Zombie Night (survive waves of the dead in a gloomy city).',
@@ -45,12 +45,13 @@ const GAME = {
   }
 
   /* ---------- save (inside the kit's save, under wc) ---------- */
-  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], main: 'pistol', cars: [], ride: null, items: {}, up: {}, zbest: 0, best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
+  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], main: 'pistol', cars: [], ride: null, items: {}, up: {}, zbest: 0, best: 0, kills: 0, bk: { city: 0, zombie: 0 }, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
   let S;
   function loadSave() {
     S = Object.assign(DEF(), K.save.wc || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
     if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
+    if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0;
     K.save.wc = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };
