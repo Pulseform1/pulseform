@@ -68,5 +68,15 @@
   "sim": 0.918,
   "pesq": 3.92,
   "heard": "down the zip line over the river and right past him"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.91,
+  "sim": 0.88,
+  "pesq": 3.8,
+  "heard": "then the awning gave way"
  }
 }
