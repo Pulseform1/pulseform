@@ -73,7 +73,9 @@ export async function makeShots(renderer, tl) {
   // a camera behind and above a moving pod, looking ahead
   const chase = (cam, st, { back = 5, up = 2.2, side = 1.4, ahead = 6, fov = 44, lookUp = 0 } = {}) => { const d = st.dir, n = V(-d.z, 0, d.x);
     if (st.planet >= 0) side = Math.abs(side) * (Math.sign(n.dot(st.pos.clone().sub(CHAIN[st.planet].c))) || 1);   // stay outside the orbit
-    aim(cam, st.pos.clone().addScaledVector(d, -back).add(V(0, up, 0)).addScaledVector(n, side), st.pos.clone().addScaledVector(d, ahead).add(V(0, lookUp, 0)), fov); };
+    const cp = st.pos.clone().addScaledVector(d, -back).add(V(0, up, 0)).addScaledVector(n, side);
+    for (const P of CHAIN) { const o = cp.clone().sub(P.c), m = P.r + 1.2; if (o.length() < m) cp.copy(P.c).addScaledVector(o.normalize(), m); }   // never inside a planet
+    aim(cam, cp, st.pos.clone().addScaledVector(d, ahead).add(V(0, lookUp, 0)), fov); };
 
   const topCam = (cam, C, up, h, tilt, fov) => aim(cam, C.clone().add(V(0, h, 0)).addScaledVector(up, -tilt), C, fov);
   // planets 0 and 1 seen from above: planet 0 low on screen, planet 1 at the top (the rookie, Nova's release, the diagram)
