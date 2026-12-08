@@ -113,8 +113,10 @@ export async function makeShots(renderer, tl) {
       g.restore(); }); return c; };
 
   // ------------------------------------------------------------------ the world at match time m
-  const ex = {};   // per-team pose overrides for this frame: ex[t] = {...}
-  kit.onReset(() => { for (const k in ex) delete ex[k]; });
+  const ex = {};   // per-team pose overrides for this frame: ex[t] = {...} (shots may set them before or after stage())
+  const pend = [];   // riders are posed when the shot is done, so the overrides always apply
+  kit.onReset(() => { for (const k in ex) delete ex[k]; pend.length = 0; });
+  const flush = () => { for (const [t, f, pose, st] of pend) { P(f, { ...pose, ...(ex[t] || {}) }); if (st) kit.mark(head(f).add(V(0, 0.45, 0)), "@@", 1, "#1d1b1f", 90); } pend.length = 0; };
   function stage(m, lt, o = {}) {
     const cam = kit.cur.camera; const g = o.grey ? (Sq.paintFloor(grey), grey) : floorAt(m);
     Sq.clock.show(Math.max(0, Math.ceil(S.END - m - 1e-6)), S.END - m <= 10 && m < S.END);
@@ -135,8 +137,7 @@ export async function makeShots(renderer, tl) {
       const pose = { pos: feet, dir: toward(feet, feet.clone().add(fwd)), expr: st ? "shock" : zm ? "grin" : t === 4 && m < 66 ? "happy" : "determined", armA: [1.25, 0.35], armB: [1.3, 0.3],
         bounce: Math.abs(Math.sin(lt * 17 + t)) * 0.02 * clamp(sp / 4), roll: st ? Math.sin(lt * 9) * 0.12 : zm ? -0.12 * (f.group && toward(feet, feet.clone().add(fwd))) : 0, t: lt };
       if (t === 1 && m >= 28.05) pose.splats = [{ c: TEAM[3], k: 1, seed: 11 }, { c: TEAM[3], k: 0.8, seed: 12 }];
-      P(f, { ...pose, ...(ex[t] || {}) });
-      if (st) kit.mark(head(f).add(V(0, 0.45, 0)), "@@", 1, "#1d1b1f", 90); }
+      pend.push([t, f, pose, st]); }
     return g;
   }
   // where a roller's rider's head is
@@ -222,14 +223,14 @@ export async function makeShots(renderer, tl) {
         ex[t] = { expr: t === 4 ? "happy" : "determined", armA: t === 4 ? [2.6, 0.2] : [1.25, 0.35], armB: [1.3, 0.3], bounce: Math.abs(Math.sin(lt * 14)) * 0.02 };
         crowdAll((q, pp, team) => (team === t ? cheerO(lt, q) : q < 20 ? { expr: "look" } : { expr: "neutral", armA: [0.4, 0.4], armB: [0.4, 0.4], bounce: 0 }), lt, p);
         const k = ease(clamp(a / 1.2));
-        aim(cam, p.clone().addScaledVector(f, lerp(3.6, 3.0, k)).addScaledVector(r, 1.2 * (t % 2 ? 1 : -1)).add(V(0, 0.55, 0)), hd.clone().addScaledVector(f, 0.3).add(V(0, -0.45, 0)), 44);
+        aim(cam, p.clone().addScaledVector(f, lerp(2.4, 2.0, k)).addScaledVector(r, 2.2).add(V(0, 1.1, 0)), hd.clone().add(V(0, -0.35, 0)), 44);
         crashIn(cam, a, 16, 0.2); hand(cam, 0.01, lt);
         return { post: POST({ dof: dofTo(hd, 0.0008, 0.01) }), capY: H * 0.78 };
       }
       crowdAll((q) => cheerO(lt, q), lt);
       if (i === 4) {   // high and spinning: the four corners
         const k = ease(clamp(a / (cuts[4] - cuts[3]))), az = lerp(0.6, 1.4, k);
-        aim(cam, V(Math.sin(az) * 24, lerp(26, 22, k), Math.cos(az) * 24), V(0, 0, 0), 42); whipIn(cam, a, lt, 0.4);
+        aim(cam, V(Math.sin(az) * 13, lerp(19, 16, k), Math.cos(az) * 13), V(0, 0, 0), 46); whipIn(cam, a, lt, 0.4);
         return { post: POST(), capY: H * 0.62 };
       }
       // ground level, the red drum huge, revving
@@ -271,7 +272,7 @@ export async function makeShots(renderer, tl) {
         ex[t] = { expr: "determined", armA: [1.3, 0.35], armB: [1.3, 0.3], bounce: Math.abs(Math.sin(lt * 30)) * 0.015 };
         mayorAt({ armA: [2.6, 0.2] }); crowdAll(() => ({}), lt);
         const hd = riderHead(t, 0), f = fwdOf(t, 0.4), r = V(f.z, 0, -f.x);
-        aim(cam, hd.clone().addScaledVector(f, 1.7).addScaledVector(r, [0.6, -0.6, 0.5][i]).add(V(0, -0.3, 0)), hd.clone().add(V(0, -0.15, 0)), 40); crashIn(cam, a, 12, 0.15); shake(cam, 0.006, lt);
+        aim(cam, hd.clone().addScaledVector(f, 1.0).addScaledVector(r, [1.5, -1.5, 1.4][i]).add(V(0, -0.25, 0)), hd.clone().add(V(0, -0.15, 0)), 40); crashIn(cam, a, 12, 0.15); shake(cam, 0.006, lt);
         pop(["3", "2", "1"][i], W / 2, H * 0.3, [t3, t2, t1][i], lt, 300, "#ffffff", 0.8);
         return { post: POST({ dof: dofTo(hd, 0.0012, 0.012) }), capY: H * 0.76 };
       }
@@ -378,11 +379,11 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ ca: 0.25 + I.sh }), fx: { flash: I.flash, chroma: 0.4 * I.sh }, capY: H * 0.72 };
       }
       // Bruno, stunned and yellow from head to toe; the camera tilts head to toe; everyone laughs
-      const m = mm(lt, [[cuts[1], dm + 0.4], [D, dm + 1.25]]); stage(m, lt, { hi: [1], noSpray: true });
+      const m = mm(lt, [[cuts[1], dm + 0.4], [D, dm + 1.25]]); stage(m, lt, { hi: [1], noSpray: true, hide: [3] });
       ex[1] = { expr: "shock", look: [0, 0.4] }; mayorAt({ expr: "laugh" });
       crowdAll((q) => laughO(lt, q), lt, rpos(1, m));
       const hd = riderHead(1, m), feet = R[1].feet(), tilt = ease(sm(hd2 - 0.1, D - 0.1, lt));
-      aim(cam, hd.clone().add(V(-0.4, -0.2, 2.3)), hd.clone().lerp(feet.clone().add(V(0, 0.3, 0)), tilt), 38); hand(cam, 0.008, lt); whipIn(cam, a, lt, 0.35);
+      aim(cam, hd.clone().add(V(-0.4, -0.2, 2.3)), hd.clone().lerp(feet.clone().add(V(0, 0.75, 0)), tilt), lerp(38, 46, tilt)); hand(cam, 0.008, lt); whipIn(cam, a, lt, 0.35);
       if (lt > hd2) kit.sparkle(hd.clone().add(V(0, 0.2, 0)), lt, 1, 120);
       return { post: POST({ dof: dofTo(hd, 0.001, 0.012) }), capY: H * 0.78 };
     },
@@ -410,7 +411,7 @@ export async function makeShots(renderer, tl) {
       ex[4] = { expr: "happy", armA: [2.6, 0.2], armB: [1.3, 0.3], bounce: Math.abs(Math.sin(lt * 12)) * 0.03 };
       if (i === 0) {   // close on Pip, tiny, beaming, going round and round
         Sq.focus(V(-10, 0, -10), 6); crowdAll((q) => ({ expr: "look" }), lt, rpos(4, m));
-        const hd = riderHead(4, m); aim(cam, hd.clone().add(V(2.5, 0.25, 1.0)), hd.clone().add(V(0, -0.2, 0)), 36); hand(cam, 0.01, lt);
+        const hd = riderHead(4, m), f4 = fwdOf(4, m), r4 = V(f4.z, 0, -f4.x); aim(cam, hd.clone().addScaledVector(r4, 2.4).addScaledVector(f4, 1.0).add(V(0, 0.2, 0)), hd.clone().add(V(0, -0.2, 0)), 38); hand(cam, 0.01, lt);
         return { post: POST({ dof: dofTo(hd, 0.0012, 0.012) }), capY: H * 0.74 };
       }
       // pull back, way back: one little green patch in a sea of everyone else's paint; the crowd laughs
@@ -516,7 +517,7 @@ export async function makeShots(renderer, tl) {
     },
   };
   const XF = { families: 0, win: 0.2, mayor: 0.25 };
-  for (const key of Object.keys(SH)) { const f = SH[key]; SH[key] = (lt, sh, t) => { Sq.tick(t); return f(lt, sh, t); }; }
+  for (const key of Object.keys(SH)) { const f = SH[key]; SH[key] = (lt, sh, t) => { Sq.tick(t); const r = f(lt, sh, t); flush(); return r; }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, update: () => Sq.finish(),
     cta: { at: (a, b, wt) => ({ freeText: "MOST FLOOR WINS.", chips: [["PAINT WARS", "#ff4d6d"]], tFree: wt(a, /^whoever/i), genres: [wt(a, /^paint/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };

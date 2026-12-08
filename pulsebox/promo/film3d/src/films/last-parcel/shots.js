@@ -70,9 +70,9 @@ export async function makeShots(renderer, tl) {
   // pigeons
   const pigeons = Array.from({ length: 34 }, () => add(makePigeon()));
   // granny's balcony over the laundry street
-  { const by = groundAt(-63, 0) + 5.0, wood = tm(0x6a4a2a), bz = -STREET + 0.55; const f = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.1), wood); f.position.set(-63, by - 0.08, bz); add(f);
-    for (let i = 0; i <= 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.05), wood); b.position.set(-64.15 + i * 0.29, by + 0.35, bz + 0.52); add(b); }
-    const rl = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.1), wood); rl.position.set(-63, by + 0.72, bz + 0.52); add(rl); }
+  { const by = groundAt(-69, 0) + 5.0, wood = tm(0x6a4a2a), bz = -STREET + 0.55; const f = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.1), wood); f.position.set(-69, by - 0.08, bz); add(f);
+    for (let i = 0; i <= 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.05), wood); b.position.set(-70.15 + i * 0.29, by + 0.35, bz + 0.52); add(b); }
+    const rl = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.1), wood); rl.position.set(-69, by + 0.72, bz + 0.52); add(rl); }
   // flying laundry: a pair of bloomers that sticks to her head, then flies off onto his face
   celShade(G);
   const kit = makeKit(tl, { G }), { use, wordAt, dofTo, head, mk } = kit;
@@ -191,8 +191,8 @@ export async function makeShots(renderer, tl) {
   for (const z of [-STREET, STREET]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), new THREE.MeshToonMaterial({ color: 0x2a2a30 })); br.position.set(PW.x + (z > 0 ? 0.3 : 0), PW.y, z * 0.95); G.scene.add(br); }
   const pigHome = (i) => { const r = rng(500 + i * 3), z = -STREET + 0.4 + (i / pigeons.length) * (2 * STREET - 0.8) + (r() - 0.5) * 0.15; return V(PW.x + 0.15 + (z / STREET) * 0.15, PW.y + 0.2 - Math.cos((z / STREET) * Math.PI / 2) * 0.12, z); };
   const pigeonsAt = (t, lt) => pigeons.forEach((g, i) => { const h = pigHome(i), d = t - PIG_T + 0.08, r = rng(900 + i * 7); g.visible = true;
-    if (d < 0) { g.position.copy(h); g.rotation.set(0, (r() - 0.5) * 2 + Math.PI / 2, 0); g.userData.fold(); g.position.y += Math.abs(Math.sin(lt * 3 + i)) * 0.03; return; }
-    const v = V((r() - 0.5) * 2, 0.6 + r() * 1.2, (r() - 0.5) * 2).normalize().multiplyScalar(5 + r() * 6); const p = h.clone().addScaledVector(v, d).add(V(0, 0.8 * d * d, 0));
+    if (d < 0) { g.visible = i % 2 === 0; g.position.copy(h); g.rotation.set(0, (r() - 0.5) * 1.2, 0); g.userData.fold(); g.position.y += Math.abs(Math.sin(lt * 3 + i)) * 0.03; return; }
+    const v = V((r() - 0.25) * 2, 0.8 + r() * 1.2, (r() - 0.5) * 2).normalize().multiplyScalar(5 + r() * 6); const p = h.clone().addScaledVector(v, d).add(V(0, 0.8 * d * d, 0));
     g.position.copy(p); g.rotation.set(0, Math.atan2(-v.z, v.x), -0.4); g.userData.flap(lt * 30 + i, 1); });
   // the washing: as she sweeps the low point under the laundry lines, everything she touches is flung along with her
   const LAUN_T = segs.find((s) => s.k === "swing" && s.A === anchorsR[2]).t0 + TS * 0.5;
@@ -212,7 +212,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "h1", /^noon/i, 0.22) - 0.05, c2 = wordAt(sh, "h1", /^one/i, 0.42) - 0.05, c3 = wordAt(sh, "h1", /^and/i, 0.66) - 0.05; G.setMood("gold");
       if (lt < c1) {   // she swings straight at us out of the sun, lets go, and flies over the lens
         const t = segs[2].t0 + 0.3 + lt * 0.8, s = courier(t, pipHi, { expr: "grin" }); G.focus(s.hand, 25);
-        aim(cam, V(s.pos.x - 4 - lt, s.pos.y - 1.2, 1.6), s.pos.clone().add(V(2.5, 0.6, 0)), lerp(50, 44, lt / c1));
+        aim(cam, V(s.pos.x - 4 - lt, s.pos.y + 0.9, 1.6), s.pos.clone().add(V(2.5, -0.5, 0)), lerp(50, 44, lt / c1));
         speed(0.6, ...kit.toScreen(s.pos), lt); const im = impact(lt, 0.02, 0.6); shakeCam(cam, im.shake + 0.2, lt);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash, chroma: 0.4 } };
       }
@@ -337,10 +337,10 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ warm: 0.4, dof: dofTo(head(pipHi), 0.002, 0.01) }) };
       }
       // a granny on her balcony shakes her fist: her washing is gone
-      const l2 = l - c2, wy = groundAt(-63, 0) + 5.0, gp = V(-63, wy, -STREET + 0.45); G.focus(gp, 12);
+      const l2 = l - c2, wy = groundAt(-69, 0) + 5.0, gp = V(-69, wy, -STREET + 0.45); G.focus(gp, 12);
       P(gran, { pos: gp, dir: 1, expr: "angry", armB: [2.5 + Math.sin(lt * 14) * 0.25, 1.0], armA: [0.4, 0.3], talk: 1 });
       const t = LAUN_T + 0.6 + l2; const s = courier(t, pip, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pip)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.15);
-      aim(cam, gp.clone().add(V(-2.0, 0.6, 2.8)), gp.clone().add(V(0.9, 1.0, 0)), 44);
+      aim(cam, gp.clone().add(V(-1.2, 1.7, 3.0)), gp.clone().add(V(0.4, 0.95, 0)), 44);
       word(head(gran).add(V(0.5, 0.6, 0)), "!!", l2 / 0.8, "#ff6a5a", 120); word(s.pos.clone().add(V(0, 1, 0)), "SORRY!", (l2 - 0.15) / 0.9, "#ffffff", 100, 0.1);
       return { post: POST({ warm: 0.4, dof: dofTo(head(gran), 0.0012, 0.008) }) };
     },
@@ -357,7 +357,7 @@ export async function makeShots(renderer, tl) {
       // KABOOM of pigeons: impact, slow motion, feathers everywhere
       const l = lt - c1, t = PIG_T - 0.1 + (l < 0.12 ? l : l < 0.8 ? 0.12 + (l - 0.12) * 0.25 : 0.29 + (l - 0.8)), s = courier(t, pipHi, { expr: "shock" }); pigeonsAt(t, lt);
       bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.2); G.focus(s.pos, 15);
-      const im = impact(l, 0.08); aim(cam, V(s.pos.x - 3.4 - l * 0.8, s.pos.y + 0.6, 0.2), s.pos.clone().add(V(0.3, 0.2, 0)), 50); shakeCam(cam, im.shake, lt);
+      const im = impact(l, 0.08); aim(cam, V(s.pos.x - 4.6 - l * 0.8, s.pos.y + 0.6, 0.2), s.pos.clone().add(V(0.3, 0.2, 0)), 46); shakeCam(cam, im.shake, lt);
       speed(0.5, ...kit.toScreen(s.pos), lt); word(s.pos.clone().add(V(-0.6, 1.3, 0)), "COO!", (l - 0.1) / 0.8, "#ffffff", 120);
       kit.draw((g) => { const r = rng(11); for (let i = 0; i < 30; i++) { const a = r() * TAU, d = 120 + l * (400 + r() * 600), [x, y] = kit.toScreen(s.pos); g.save(); g.translate(x + Math.cos(a) * d, y + Math.sin(a) * d + l * l * 200); g.rotate(a + l * 3); g.globalAlpha = clamp(1.2 - l * 0.8); g.fillStyle = "#f2f2f6"; g.beginPath(); g.ellipse(0, 0, 26, 8, 0, 0, TAU); g.fill(); g.lineWidth = 3; g.strokeStyle = "#1d1b1f"; g.stroke(); g.restore(); } });
       return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
@@ -386,7 +386,7 @@ export async function makeShots(renderer, tl) {
       if (l < 0.6) { ride(xb, lt, bruno, { expr: l > 0.35 ? "shock" : "smug", tip: l > 0.35 ? Math.sin(lt * 18) * 0.15 : 0 }); }
       else { const u = clamp((l - 0.6) / 0.5), p = bikeAt(5.2).add(V(u * 1.5, u * 0.6 + 0.8 * Math.sin(u * Math.PI) - u * u * 2.6, u * 2.6)); bike.visible = true; bike.position.copy(p); bike.rotation.set(-u * 2, 0, u * 1.2); P(bruno, { pos: p.clone().add(V(0, 0.4, 0)), dir: 1, roll: u * 2.4, expr: "shock", armA: [2.7, 0.2], armB: [2.6, 0.3] }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(bruno)).add(V(0, 0.1, 0.05)); }
       const sp = l - 1.05; if (sp > 0) splash.forEach((m, i) => { const r = rng(i + 9), v = V((r() - 0.5) * 3, 4 + r() * 4, (r() - 0.5) * 3); m.visible = sp < 1.2; m.position.set(6.7 + v.x * sp, WATER + v.y * sp - 4.9 * sp * sp, 4.2 + v.z * sp); m.scale.setScalar(0.6 + r()); });
-      aim(cam, V(-3, 8.5, 17), V(4.2, 2.2, 0.5), 44); const im = impact(l, 1.05, 0.6); shakeCam(cam, im.shake, lt);
+      aim(cam, V(0.5, 5.5, 12.5), V(4.6, 1.8, 1.2), 44); const im = impact(l, 1.05, 0.6); shakeCam(cam, im.shake, lt);
       word(V(6.2, 2.8, 4.2), "SPLOOSH!", (l - 1.05) / 0.9, "#8ad0ff", 150);
       return { post: POST({ warm: 0.4 }), fx: { flash: im.flash * 0.5 }, capY: H * 0.76 };
     },
@@ -439,8 +439,8 @@ export async function makeShots(renderer, tl) {
       const l = lt - c1, k = clamp(l / 0.22), tip = p.clone().add(V(0, 1.0, 0)).lerp(VANE, ease(k)); rope(p.clone().add(V(0, 1.0, 0)), tip, 1.6);
       G.focus(p, 30); fly(pipHi, p.clone().add(V(0, -l * 1.2, 0)), V(0, -1, 0), { dir: 1, expr: "grin", props: { A: "box" }, armA: [2.0, 0.6], armB: [2.75, 0.05], lean: 0 });
       const im = impact(l, 0.22, 1.2), lf = freeze(l, 0.22, 0.1);
-      if (lf < 0.22) aim(cam, p.clone().add(V(-2.4, -1.4, 4.4)), tip, 50); else { const up = VANE.clone().sub(p).normalize(); aim(cam, p.clone().addScaledVector(up, lerp(4, 6.5, clamp((l - 0.3) / 0.8))).add(V(0.5, 0, 0.6)), p.clone().add(V(0, -0.3, 0)), 44); }
-      shakeCam(cam, im.shake, lt); word(VANE.clone().add(V(0.6, 0.4, 0)), "CLANK!", (l - 0.22) / 0.9, "#ffd23d", 160); kit.burst(VANE, (l - 0.22) / 0.4, 60);
+      if (lf < 0.22) aim(cam, p.clone().add(V(-2.4, -1.4, 4.4)), tip, 50); else aim(cam, p.clone().add(V(-1.4, -2.4 - (l - 0.3) * 0.6, 3.2)), p.clone().add(V(0.2, 0.6, 0)), 46);
+      shakeCam(cam, im.shake, lt); word(p.clone().add(V(0.4, 1.9, 0)), "CLANK!", (l - 0.22) / 0.9, "#ffd23d", 160); kit.burst(VANE, (l - 0.22) / 0.4, 60);
       return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
     },
 
@@ -456,7 +456,7 @@ export async function makeShots(renderer, tl) {
         G.focus(SQC, 30);
         if (lt < w1) {   // from the cobbles: she comes screaming in low over the crowd; they duck; hats fly
           crowd(lt, { expr: "shock", duck: uu > 0.3 && uu < 0.6, up: true });
-          aim(cam, V(52, 0.8, 16.5), hp.clone().add(V(0, -0.4, 0)), 56); speed(0.5, ...kit.toScreen(hp), lt); shakeCam(cam, 0.12, lt);
+          aim(cam, V(hp.x + 2.6, hp.y - 1.2, Math.min(hp.z + 4.6, hp.x < 39 ? 2.4 : 99)), hp.clone().add(V(-1.0, -1.0, 0)), 54); speed(0.5, ...kit.toScreen(hp), lt); shakeCam(cam, 0.12, lt);
           return { post: POST({ warm: 0.45 }), fx: { chroma: 0.4 }, capY: H * 0.32 };
         }
         // and up: a wide of the whole square, the tower, the rope, the town, her at the end of it
@@ -503,7 +503,7 @@ export async function makeShots(renderer, tl) {
     // 13. And inside the parcel? A birthday cake. Well. It was a cake.
     cake(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s12", /^birthday/i, 0.35) - 0.12, c2 = wordAt(sh, "s12", /^well/i, 0.6) - 0.1, c3 = wordAt(sh, "s12", /^was$/i, 0.8) - 0.05; G.setMood("gold", { el: 0.22 }); G.clock(61);
-      const CK = BOX.clone().add(V(2.6, 0, 2.2)), pp = CK.clone().add(V(0.05, 0.92, 0.42)); cake.visible = true; cake.position.copy(pp); cake.rotation.set(0, 0, 0); cake.scale.setScalar(1);
+      const CK = BOX.clone().add(V(2.6, 0, 2.2)), pp = CK.clone().add(V(0.05, 0.66, 0.42)); cake.visible = true; cake.position.copy(pp); cake.rotation.set(0, 0, 0); cake.scale.setScalar(1);
       cake.userData.flame.scale.set(1 + Math.sin(lt * 23) * 0.2, 1.7 + Math.sin(lt * 31) * 0.3, 1);
       P(postie, { pos: CK.clone(), dir: 1, expr: lt < c3 ? (lt < c1 ? "surprised" : "shock") : "laugh", armA: [1.35, 0.4], armB: [1.35, 0.4], laughTears: lt > c3 ? 1 : 0 });
       P(pipHi, { pos: CK.clone().add(V(1.0, 0, 0.3)), dir: -1, expr: lt < c2 ? "happy" : lt < c3 ? "grimace" : "laugh", armA: lt > c2 && lt < c3 ? [2.6, 1.2] : [0.4, 0.3], armB: [0.4, 0.3] });

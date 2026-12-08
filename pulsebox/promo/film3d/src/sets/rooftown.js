@@ -112,15 +112,16 @@ function washing(a, b, r, sag = 0.5) {
 }
 
 // ------------------------------------------------------------------ pigeons (a body, a head, two wings that flap)
-const pigBody = std(0xc0c6d4), pigWing = std(0x9aa2b4), pigNeck = std(0x6aa898);
+const pigBody = std(0xc0c6d4), pigWing = std(0x9aa2b4), pigNeck = std(0x8ab0b0);
 export function makePigeon() {
   const g = new THREE.Group(), b = new THREE.SphereGeometry(0.22, 8, 6); b.scale(1.5, 1, 1);
   g.add(mesh(b, pigBody, 0, 0, 0, false)); g.add(mesh(new THREE.SphereGeometry(0.13, 8, 6), pigNeck, 0.3, 0.16, 0, false)); g.add(mesh(new THREE.ConeGeometry(0.04, 0.12, 5), std(0xe8a040), 0.45, 0.14, 0, false)).rotation.z = -Math.PI / 2;
   const tail = new THREE.Shape([new THREE.Vector2(0, 0.06), new THREE.Vector2(-0.38, 0.12), new THREE.Vector2(-0.38, -0.12), new THREE.Vector2(0, -0.06)]); const t = mesh(new THREE.ShapeGeometry(tail), pigWing, -0.25, 0.02, 0, false); t.rotation.x = Math.PI / 2; t.material = pigWing; g.add(t);
   const wings = [-1, 1].map((s) => { const w = new THREE.Group(); w.position.set(0, 0.08, s * 0.12); const sh = new THREE.Shape([new THREE.Vector2(0.18, 0), new THREE.Vector2(-0.2, 0), new THREE.Vector2(-0.3, 0.55), new THREE.Vector2(0.0, 0.62)]);
     const geo = new THREE.ShapeGeometry(sh); geo.rotateX(s * Math.PI / 2); const m = mesh(geo, std(0xa8b0c0, { side: THREE.DoubleSide }), 0, 0, 0, false); w.add(m); g.add(w); w.userData.s = s; return w; });
-  g.userData.flap = (ph, amt = 1) => wings.forEach((w) => (w.rotation.x = w.userData.s * (Math.sin(ph) * 1.1 * amt - 0.15)));
-  g.userData.fold = () => wings.forEach((w) => (w.rotation.x = -w.userData.s * 1.2));
+  g.userData.flap = (ph, amt = 1) => wings.forEach((w) => { w.visible = true; w.rotation.x = w.userData.s * (Math.sin(ph) * 1.1 * amt - 0.15); });
+  g.userData.fold = () => wings.forEach((w) => (w.visible = false));
+  g.scale.setScalar(0.36);
   return g;
 }
 

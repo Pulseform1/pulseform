@@ -8,5 +8,25 @@
   "sim": 0.896,
   "pesq": 3.8,
   "heard": "this was the craziest basketball final ever played"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 2.88,
+  "sim": 0.909,
+  "pesq": 3.97,
+  "heard": "the champs the barrel twins never lost a game"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.53,
+  "sim": 0.875,
+  "pesq": 3.98,
+  "heard": "their opponents two kids who cant even stand up straight"
  }
 }
