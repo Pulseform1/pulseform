@@ -1,0 +1,185 @@
+{
+ "title": "WHY THE LONGEST LINE LOST",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.7,
+   "rate": 3.5
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "look": "clean",
+ "tail": 0.5,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Two A.M. The longest line in the market just lost. To a stall with no line at all.",
+   "shot": "cold",
+   "cap": "Two A.M. The longest line in the market just lost. To a stall with no line at all.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "q1",
+   "who": "N",
+   "text": "So why did the longest line lose?",
+   "shot": "title",
+   "cap": "So why did the longest line lose?",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Six P.M. The night market opens.",
+   "shot": "aerial",
+   "cap": "Six P.M. The night market opens.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Big Gus had the longest line in town. He even made a sign.",
+   "shot": "gus",
+   "cap": "Big Gus had the longest line in town. He even made a sign.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Across the street, Mei had no line at all. Gus laughed so hard his hat fell off.",
+   "shot": "mei",
+   "cap": "Across the street, Mei had no line at all. Gus laughed so hard his hat fell off.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "But here's the thing about lines. The longer the queue, the fewer people stop.",
+   "shot": "diagram",
+   "cap": "But here's the thing about lines. The longer the queue, the fewer people stop.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "And everyone who gives up waiting costs you stars.",
+   "shot": "leave",
+   "cap": "And everyone who gives up waiting costs you stars.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Mei cooked fast. Toss the wok right when it glows... perfect plate.",
+   "shot": "wok",
+   "cap": "Mei cooked fast. Toss the wok right when it glows... perfect plate.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Serve one after another, and a streak multiplies the tips.",
+   "shot": "streak",
+   "cap": "Serve one after another, and a streak multiplies the tips.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Ten P.M. The rush. Gus's line got longer... and angrier.",
+   "shot": "rush",
+   "cap": "Ten P.M. The rush. Gus's line got longer... and angrier.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Then the food critic showed up. One look at that line... and he crossed the street.",
+   "shot": "critic",
+   "cap": "Then the food critic showed up. One look at that line... and he crossed the street.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Served in seconds. The critic loved it.",
+   "shot": "served",
+   "cap": "Served in seconds. The critic loved it.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "The longest line didn't lose because it was long. It lost because it was slow.",
+   "shot": "twoam",
+   "cap": "The longest line didn't lose because it was long. It lost because it was slow.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And Gus? He finally got in line. At Mei's.",
+   "shot": "kicker",
+   "cap": "And Gus? He finally got in line. At Mei's.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Night Market is free on Pulsebox. Run your own stall, six P.M. to two A.M.",
+   "shot": "cta",
+   "cap": "Night Market is free on Pulsebox. Run your own stall, six P.M. to two A.M.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

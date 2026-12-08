@@ -1,0 +1,246 @@
+{
+ "title": "BIG WINGS",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.7,
+   "rate": 3.5
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Eight wings. The biggest glider in the race.",
+   "shot": "hook",
+   "cap": "Eight wings. The biggest glider in the race.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.566
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And it came dead last.",
+   "shot": "hook2",
+   "cap": "And it came dead last.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "So why do big wings lose?",
+   "shot": "title",
+   "cap": "So why do big wings lose?",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Sky Derby. Build a glider in forty-five seconds, then race it down a mountain.",
+   "shot": "pits",
+   "cap": "Sky Derby. Build a glider in forty-five seconds, then race it down a mountain.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Rex's plan: wings give lift, so more wings, more lift.",
+   "shot": "rexbuild",
+   "cap": "Rex's plan: wings give lift, so more wings, more lift.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Eight of them. Plus a balloon.",
+   "shot": "mega",
+   "cap": "Eight of them. Plus a balloon.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "June built a tiny one, with a pointy nose and two tail fins.",
+   "shot": "junebuild",
+   "cap": "June built a tiny one, with a pointy nose and two tail fins.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Rex laughed so hard his sunglasses fell off.",
+   "shot": "laugh",
+   "cap": "Rex laughed so hard his sunglasses fell off.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Three, two, one, go!",
+   "shot": "launch",
+   "cap": "Three, two, one, go!",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "At first, Rex's huge wings rode an updraft higher than anyone.",
+   "shot": "updraft",
+   "cap": "At first, Rex's huge wings rode an updraft higher than anyone.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "But high isn't fast.",
+   "shot": "split",
+   "cap": "But high isn't fast.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Every wing that lifts also drags on the air.",
+   "shot": "drag",
+   "cap": "Every wing that lifts also drags on the air.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "And a balloon drags like six wings.",
+   "shot": "drag",
+   "cap": "And a balloon drags like six wings.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Drag pulls harder the faster you go. So Rex hit his top speed, and got stuck there.",
+   "shot": "speed",
+   "cap": "Drag pulls harder the faster you go. So Rex hit his top speed, and got stuck there.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "June's nose cone sliced the air, and her fins kept her steady. She kept speeding up.",
+   "shot": "june",
+   "cap": "June's nose cone sliced the air, and her fins kept her steady. She kept speeding up.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "She shot through the rings for speed, while Rex, with no tail fins, wobbled all over the sky.",
+   "shot": "rings",
+   "cap": "She shot through the rings for speed, while Rex, with no tail fins, wobbled all over the sky.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Eight gliders. One mountain. The tiny one in front.",
+   "shot": "wide",
+   "cap": "Eight gliders. One mountain. The tiny one in front.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "June won the derby.",
+   "shot": "finish",
+   "cap": "June won the derby.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Rex? Eighth. Out of eight.",
+   "shot": "board",
+   "cap": "Rex? Eighth. Out of eight.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "He went so purple, he started steaming.",
+   "shot": "fume",
+   "cap": "He went so purple, he started steaming.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Sky Derby is free on Pulsebox. Build a glider and race it down the mountain.",
+   "shot": "cta",
+   "cap": "Sky Derby is free on Pulsebox. Build a glider and race it down the mountain.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

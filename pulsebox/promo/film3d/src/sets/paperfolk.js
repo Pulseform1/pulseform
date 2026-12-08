@@ -166,7 +166,7 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
     if (S.split > 0) { g.fillStyle = S.bottom; g.fillRect(-bw, by - 0.05, bw * 2, split - by + 0.05); }
     pattern(g, S, bw, bh, by, split);
     // painted grain and soft light from the upper left
-    g.globalCompositeOperation = "multiply"; g.globalAlpha = 0.55;
+    g.globalCompositeOperation = "multiply"; g.globalAlpha = S.grain ?? 0.55;
     g.drawImage(grain(), -bw * 0.8, by - 0.05, bw * 1.6, bh + 0.1); g.globalAlpha = 1;
     const sh = g.createLinearGradient(-bw * 0.5, bodyTop, bw * 0.6, by);
     sh.addColorStop(0, "rgba(255,255,255,1)"); sh.addColorStop(0.55, "rgba(235,232,228,1)"); sh.addColorStop(1, "rgba(170,165,170,1)");
@@ -181,6 +181,15 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
     drawProps(g, p, qa, qb, S, t);
     // head
     const hx = 0, hy = bodyTop + hr * 0.62 + Math.sin(ph * 2) * 0.006 * A;
+    // a stethoscope (p.steth: "ears" = tips in the ears, "neck" = hung round the neck); the chestpiece is in hand A when
+    // p.props.A === "steth", else it hangs on the chest. p.stethC: tube colour (a gold one is the better stethoscope)
+    if (p.steth) { const tc = p.stethC || "#2a2e3a", jx = 0.0, jy = bodyTop - bh * 0.12, cp = p.props && p.props.A === "steth" ? [qa.hx, qa.hy] : [bw * 0.05, bodyTop - bh * 0.5];
+      const tube = (pts, w) => { g.lineCap = "round"; g.lineJoin = "round"; g.beginPath(); g.moveTo(...pts[0]); for (let i = 1; i < pts.length; i += 2) g.quadraticCurveTo(...pts[i], ...pts[i + 1]); g.strokeStyle = INK; g.lineWidth = w + 0.014; g.stroke(); g.strokeStyle = tc; g.lineWidth = w; g.stroke(); };
+      if (p.steth === "ears") for (const sd of [-1, 1]) tube([[jx, jy], [sd * hr * 0.9, jy + 0.02], [sd * hr * 0.98, hy - hr * 0.1]], 0.012);
+      else tube([[-hr * 0.55, bodyTop + 0.02], [-hr * 0.7, jy - 0.02], [jx, jy], [hr * 0.7, jy - 0.02], [hr * 0.55, bodyTop + 0.02]], 0.012);
+      tube([[jx, jy], [(jx + cp[0]) / 2 + 0.06, (jy + cp[1]) / 2 - 0.08], [cp[0], cp[1]]], 0.016);
+      g.beginPath(); g.arc(cp[0], cp[1], 0.045, 0, TAU); g.fillStyle = p.stethC || "#c8ccd4"; g.fill(); g.lineWidth = 0.012; g.strokeStyle = INK; g.stroke();
+      g.beginPath(); g.arc(cp[0], cp[1], 0.026, 0, TAU); g.fillStyle = "#8a92a0"; g.fill(); }
     g.save(); g.translate(hx, hy); g.rotate(-p.tilt);
     if (S.hair === "pigtails") { for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * hr * 1.02, hr * 0.05, hr * 0.26, hr * 0.32, sd * 0.5, 0, TAU); g.fillStyle = S.hairC; g.fill(); g.lineWidth = lw * 0.9; g.strokeStyle = INK; g.stroke(); } }
     if (S.hair === "bun") { g.beginPath(); g.arc(0, hr * 1.02, hr * 0.32, 0, TAU); g.fillStyle = S.hairC; g.fill(); g.lineWidth = lw * 0.9; g.strokeStyle = INK; g.stroke(); }
@@ -210,7 +219,13 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
     }
     circlePath(g, 0, 0, hr, W, 11); g.lineWidth = lw * 1.05; g.strokeStyle = INK; g.stroke();
     if (!p.back) face(g, p, S, hr, t);
+    // fume (0..1): fuming mad, the whole face flushes purple (the ink stays dark) and steam puffs off the top of the head
+    if (p.fume > 0) { g.save(); circlePath(g, 0, 0, hr, W, 11); g.clip(); g.globalCompositeOperation = "multiply"; g.globalAlpha = clamp(p.fume); g.fillStyle = "#b25cd8"; g.fillRect(-hr * 1.3, -hr * 1.3, hr * 2.6, hr * 2.6); g.restore(); }
     hat(g, S, hr, lw, p);
+    if (p.fume > 0) for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) {   // two puffs a side, rising and swelling
+      const k = (t * 1.4 + i * 0.5 + (sd > 0 ? 0.25 : 0)) % 1, x = sd * hr * (0.95 + k * 0.5), y = hr * (0.75 + k * 0.9), r = hr * (0.16 + k * 0.22);
+      g.globalAlpha = clamp(p.fume) * Math.sin(k * Math.PI); g.fillStyle = "#ffffff"; g.strokeStyle = INK; g.lineWidth = lw * 0.7;
+      g.beginPath(); g.arc(x, y, r, 0, TAU); g.arc(x + sd * r * 0.7, y + r * 0.35, r * 0.7, 0, TAU); g.arc(x - sd * r * 0.5, y + r * 0.55, r * 0.6, 0, TAU); g.fill(); g.stroke(); g.globalAlpha = 1; }
     g.restore();
   }
 
@@ -345,6 +360,10 @@ function face(g, p, S, hr, t) {
     // a faint under-eye line on the old folk
     if (S.old) { g.lineWidth = lw * 0.6; g.globalAlpha = 0.6; g.beginPath(); g.arc(x, eyeY - u * 0.02, u * 0.13, Math.PI * 1.25, Math.PI * 1.75); g.stroke(); g.globalAlpha = 1; }
   }
+  // sunglasses: two dark rounded lenses on a bar, a white glint
+  if (S.shades && !p.shadesOff) { g.fillStyle = INK; g.fillRect(-eyeX, eyeY - u * 0.05, eyeX * 2, u * 0.06);
+    for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * eyeX, eyeY - u * 0.02, u * 0.27, u * 0.19, 0, 0, TAU); g.fillStyle = S.shades; g.fill(); g.lineWidth = lw; g.strokeStyle = INK; g.stroke();
+      g.fillStyle = "rgba(255,255,255,.75)"; g.beginPath(); g.ellipse(sd * eyeX - u * 0.1, eyeY + u * 0.04, u * 0.07, u * 0.035, -0.5, 0, TAU); g.fill(); } }
   // round glasses
   if (S.glasses) { g.strokeStyle = S.glasses; g.lineWidth = lw * 1.15; for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * eyeX, eyeY, u * 0.2, 0, TAU); g.stroke(); }
     g.beginPath(); g.moveTo(-eyeX + u * 0.2, eyeY + u * 0.02); g.quadraticCurveTo(0, eyeY + u * 0.07, eyeX - u * 0.2, eyeY + u * 0.02); g.stroke();
@@ -486,6 +505,17 @@ function hat(g, S, hr, lw, p) {
       g.beginPath(); g.rect(-u * 0.7, u * 0.55, u * 1.4, u * 0.4); fill(c);
       g.beginPath(); for (const [x, y, r] of [[-u * 0.5, u * 1.15, u * 0.38], [0, u * 1.35, u * 0.45], [u * 0.5, u * 1.15, u * 0.38]]) { g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } fill(c); break;
     }
+    case "flyhelm": {   // a modern glider pilot's helmet: a rounded shell, a racing stripe, goggles pushed up on the front
+      g.beginPath(); g.moveTo(-u * 1.04, u * 0.3); g.bezierCurveTo(-u * 1.12, u * 1.42, u * 1.12, u * 1.42, u * 1.04, u * 0.3); g.quadraticCurveTo(0, u * 0.42, -u * 1.04, u * 0.3); g.closePath(); fill(grad(c));
+      g.save(); g.clip(); g.fillStyle = S.band || "#ffffff"; g.fillRect(-u * 0.16, u * 0.3, u * 0.32, u * 1.2); g.restore();
+      g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.ellipse(-u * 0.5, u * 1.02, u * 0.22, u * 0.09, -0.5, 0, TAU); g.fill();
+      g.fillStyle = "#2a2630"; g.beginPath(); g.moveTo(-u * 1.06, u * 0.5); g.quadraticCurveTo(0, u * 0.66, u * 1.06, u * 0.5); g.lineTo(u * 1.04, u * 0.64); g.quadraticCurveTo(0, u * 0.8, -u * 1.04, u * 0.64); g.closePath(); g.fill();
+      for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * u * 0.36, u * 0.66, u * 0.3, u * 0.22, 0, 0, TAU); fill("#3a3640");
+        const gr = g.createLinearGradient(sd * u * 0.36 - u * 0.2, u * 0.84, sd * u * 0.36 + u * 0.2, u * 0.5); gr.addColorStop(0, "#c8f0ff"); gr.addColorStop(1, S.lens || "#3aa8e8");
+        g.beginPath(); g.ellipse(sd * u * 0.36, u * 0.66, u * 0.21, u * 0.14, 0, 0, TAU); g.fillStyle = gr; g.fill();
+        g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.ellipse(sd * u * 0.36 - u * 0.08, u * 0.71, u * 0.06, u * 0.03, -0.4, 0, TAU); g.fill(); }
+      break;
+    }
     case "pilot": {   // a captain's cap: a navy crown flaring wider at the top, a black visor, a gold band and wings
       g.beginPath(); g.moveTo(-u * 0.78, u * 0.62); g.lineTo(-u * 1.02, u * 1.2); g.quadraticCurveTo(0, u * 1.42, u * 1.02, u * 1.2); g.lineTo(u * 0.78, u * 0.62); g.closePath(); fill(grad(c));
       g.fillStyle = S.band || "#d8b04a"; g.beginPath(); g.moveTo(-u * 0.79, u * 0.64); g.lineTo(u * 0.79, u * 0.64); g.lineTo(u * 0.83, u * 0.76); g.lineTo(-u * 0.83, u * 0.76); g.closePath(); g.fill();
@@ -586,6 +616,13 @@ function drawProps(g, p, qa, qb, S, t) {
       case "spear": g.rotate(p.spearRot ?? 0.05); inkLine(g, [[0, -0.5], [0, 1.0]], 0.02, "#7a5232"); g.beginPath(); g.moveTo(-0.04, 1.0); g.lineTo(0, 1.2); g.lineTo(0.04, 1.0); g.closePath(); ink("#c8ccd4"); g.fillStyle = "#c8283a"; g.fillRect(-0.03, 0.94, 0.06, 0.05); break;
       case "cup": g.beginPath(); g.moveTo(-0.045, 0.1); g.lineTo(-0.035, 0.0); g.lineTo(0.035, 0.0); g.lineTo(0.045, 0.1); g.closePath(); ink("#f4f0e6"); g.strokeStyle = INK; g.lineWidth = 0.008; g.beginPath(); g.arc(0.055, 0.055, 0.022, -1.4, 1.4); g.stroke(); g.fillStyle = "#6a3a1e"; g.fillRect(-0.04, 0.085, 0.08, 0.012);
         if (p.steamCup) { g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 0.008; for (const x of [-0.015, 0.015]) { g.beginPath(); g.moveTo(x, 0.12); g.bezierCurveTo(x + 0.02, 0.16, x - 0.02, 0.19, x + Math.sin(t * 3) * 0.01, 0.24); g.stroke(); } } break;
+      // a bowl of noodles with chopsticks stuck in (NIGHT MARKET); bowlSteam: a wisp rising off it
+      case "bowl": g.beginPath(); g.moveTo(-0.11, 0.08); g.quadraticCurveTo(-0.1, -0.02, 0, -0.02); g.quadraticCurveTo(0.1, -0.02, 0.11, 0.08); g.closePath(); ink("#f6f2ea"); g.fillStyle = "#c8282e"; g.fillRect(-0.095, 0.035, 0.19, 0.014);
+        g.beginPath(); g.ellipse(0, 0.08, 0.11, 0.028, 0, 0, TAU); ink("#f2d27a"); g.strokeStyle = "#d8a84a"; g.lineWidth = 0.005; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 0.035 - 0.02, 0.07); g.quadraticCurveTo(i * 0.035, 0.1, i * 0.035 + 0.02, 0.075); g.stroke(); }
+        g.fillStyle = "#4ab84a"; g.beginPath(); g.arc(-0.04, 0.09, 0.012, 0, TAU); g.fill(); g.fillStyle = "#e8503a"; g.beginPath(); g.arc(0.045, 0.088, 0.012, 0, TAU); g.fill();
+        inkLine(g, [[0.02, 0.08], [0.09, 0.24]], 0.012, "#c8945a"); inkLine(g, [[0.035, 0.08], [0.115, 0.22]], 0.012, "#c8945a");
+        if (p.bowlSteam) { g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 0.008; for (const x of [-0.04, 0.0]) { g.beginPath(); g.moveTo(x, 0.11); g.bezierCurveTo(x + 0.025, 0.16, x - 0.025, 0.2, x + Math.sin(t * 3 + x * 40) * 0.015, 0.27); g.stroke(); } } break;
+      case "skewer": g.rotate(p.skewerRot ?? 0.35); inkLine(g, [[0, -0.04], [0, 0.26]], 0.008, "#e8d8b0"); for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(0, 0.08 + i * 0.055, 0.03, 0.026, 0, 0, TAU); ink(i % 2 ? "#c8602a" : "#a8402a"); } break;
       case "goblet": g.beginPath(); g.moveTo(-0.05, 0.14); g.quadraticCurveTo(-0.05, 0.06, 0, 0.05); g.quadraticCurveTo(0.05, 0.06, 0.05, 0.14); g.closePath(); ink("#e8c35a"); inkLine(g, [[0, 0.05], [0, -0.01]], 0.012, "#c8a030"); g.beginPath(); g.ellipse(0, -0.01, 0.035, 0.01, 0, 0, TAU); ink("#e8c35a"); break;
       case "flower": inkLine(g, [[0, 0], [0.01, 0.2]], 0.008, "#4a7a3a"); g.translate(0.01, 0.22); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.26) * 0.03, Math.sin(i * 1.26) * 0.03, 0.025, 0, TAU); ink("#f4e05a"); } g.beginPath(); g.arc(0, 0, 0.02, 0, TAU); ink("#c8642a"); break;
     }

@@ -1,0 +1,215 @@
+{
+ "title": "WHY PILOTS LET GO EARLY",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.8
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Everyone said she let go too early. She did it on purpose.",
+   "shot": "hook",
+   "cap": "Everyone said she let go too early. She did it on purpose.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "So why do the best pilots let go early?",
+   "shot": "hook",
+   "cap": "So why do the best pilots always let go early?",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "At the Orbit Academy, rule one was: let go at the closest point.",
+   "shot": "rule",
+   "cap": "At the Orbit Academy, rule one was painted on the wall.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Commander Brask had taught it for thirty years.",
+   "shot": "rule",
+   "cap": "Let go at the closest point. Commander Brask had taught it for thirty years.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "But your pod circles a planet on its own.",
+   "shot": "circle",
+   "cap": "But your pod circles a planet all on its own.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Tap, and it flies straight off the way it was moving. Not outward. Sideways.",
+   "shot": "diagram",
+   "cap": "Tap, and it flies straight off the way it was already moving. Not outward. Sideways.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "So at the closest point, rookies let go, and shot off sideways.",
+   "shot": "rookie",
+   "cap": "So at the closest point, rookies let go... and shot off sideways.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "They burned thrusters to swing back. You only get three.",
+   "shot": "burn",
+   "cap": "Then they burned thrusters to swing back. You only get three.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Nova let go a quarter turn early, nose on the next planet.",
+   "shot": "nova",
+   "cap": "Nova let go a quarter turn early, when her nose pointed at the next planet.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "The whole class laughed. Brask went purple.",
+   "shot": "laugh",
+   "cap": "The whole class laughed. Brask went purple.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "But she flew dead straight into the next orbit. Caught. No thruster.",
+   "shot": "catch",
+   "cap": "But she flew dead straight, right into the next orbit. Caught. No thruster.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Again. And again. Five clean hops!",
+   "shot": "streak",
+   "cap": "Again. And again. Five clean hops!",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Final test: the longest chain in the system.",
+   "shot": "wide",
+   "cap": "Final test: the longest chain in the system.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Brask's best student did it by the book. Out of thrusters by planet four.",
+   "shot": "rex",
+   "cap": "Brask's best student did it by the book. His thrusters were gone by the fourth planet.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Off he drifted.",
+   "shot": "drift",
+   "cap": "Off he drifted, into deep space.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Nova never touched hers. Twenty planets, all clean.",
+   "shot": "win",
+   "cap": "Nova never touched hers. Twenty planets, all clean.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Next morning, rule one had changed.",
+   "shot": "morning",
+   "cap": "The next morning, rule one had changed.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Orbit Hop is free on Pulsebox. Let go early.",
+   "shot": "cta",
+   "cap": "Orbit Hop is free on Pulsebox. Let go early, and catch the next orbit.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "box.pulseform.org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

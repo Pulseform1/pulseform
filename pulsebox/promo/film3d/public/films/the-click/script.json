@@ -1,0 +1,199 @@
+{
+ "title": "THE CLICK",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.5,
+ "master": {
+  "limit": -6,
+  "ceiling": 0.89
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "One number left. Nine seconds on the clock. And she's not even looking at the dial.",
+   "shot": "hook",
+   "cap": "One number left. Nine seconds on the clock. And she's not even looking at the dial.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "So how does a safe tell you its own code?",
+   "shot": "title",
+   "cap": "So how does a safe tell you its own code?",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Tonight, the biggest bank in the city unveiled the Impossible Vault.",
+   "shot": "city",
+   "cap": "Tonight, the biggest bank in the city unveiled the Impossible Vault.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "The boss made one promise. Open it before the alarm fills, and keep whatever's inside.",
+   "shot": "promise",
+   "cap": "The boss made one promise. Open it before the alarm fills, and keep whatever's inside.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "First challenger? Drilled too long. Burned the bit.",
+   "shot": "drill",
+   "cap": "First challenger? Drilled too long. Burned the bit.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Next one guessed at the dial. Wrong! The tumblers reset.",
+   "shot": "guess",
+   "cap": "Next one guessed at the dial. Wrong! The tumblers reset.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Every mistake makes noise. And noise fills the alarm.",
+   "shot": "alarm",
+   "cap": "Every mistake makes noise. And noise fills the alarm.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Then a kid named Nell walked up, with a stethoscope. The whole city laughed.",
+   "shot": "nell",
+   "cap": "Then a kid named Nell walked up, with a stethoscope. The whole city laughed.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "The keypad flashed its colours. She copied them. The pins, one by one.",
+   "shot": "locks",
+   "cap": "The keypad flashed its colours. She copied them. The pins, one by one.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Then the dial. A hundred numbers, and nothing tells you which one.",
+   "shot": "dial",
+   "cap": "Then the dial. A hundred numbers, and nothing tells you which one.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "But inside, the clicks get louder as you get close...",
+   "shot": "inside",
+   "cap": "But inside, the clicks get louder as you get close...",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "and right on the number... thunk.",
+   "shot": "thunk",
+   "cap": "and right on the number... thunk.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "She never needed to see the code. She just had to listen.",
+   "shot": "listen",
+   "cap": "She never needed to see the code. She just had to listen.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "The Impossible Vault swung open. And the boss? Steaming.",
+   "shot": "open",
+   "cap": "The Impossible Vault swung open. And the boss? Steaming.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "She kept what was inside... and bought a better stethoscope.",
+   "shot": "coin",
+   "cap": "She kept what was inside... and bought a better stethoscope.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Safecracker is free on Pulsebox. Twelve jobs, all the way to the Impossible Vault.",
+   "shot": "cta",
+   "cap": "Safecracker is free on Pulsebox. Twelve jobs, all the way to the Impossible Vault.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}
