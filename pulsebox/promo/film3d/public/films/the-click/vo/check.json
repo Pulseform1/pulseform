@@ -68,5 +68,15 @@
   "sim": 0.898,
   "pesq": 3.65,
   "heard": "every mistake makes noise and noise fills the alarm"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.84,
+  "sim": 0.906,
+  "pesq": 3.75,
+  "heard": "then a kid named nell walked up with a stethoscope the whole city laughed"
  }
 }
