@@ -201,7 +201,6 @@ export async function makeShots(renderer, tl) {
     if (s > 1.1) { m.visible = false; return; } const v = V(6 + r() * 6, 2 + r() * 4, (r() - 0.5) * 6); m.position.copy(b.p).addScaledVector(v, s).add(V(0, -2.2 * s * s, 0)); m.rotation.set(s * (3 + r() * 5), b.ry + s * 4 * (r() - 0.5), s * (r() - 0.5) * 6); }); };
   const BL_T = LAUN_T + 0.05;   // when the bloomers land on her head
 
-  window.__lp = { segs, at, anchorsR, T_ZIP, LAUN_T, PIG_T, G, groundAt };
   // the roof she starts on (just behind the first anchor)
   const START_X = anchorsR[0].x - 7, START = G.roofAt(START_X, -1) || G.spans[0][3];
 

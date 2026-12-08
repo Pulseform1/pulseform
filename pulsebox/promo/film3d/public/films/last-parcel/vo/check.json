@@ -110,16 +110,14 @@
   "heard": "one giant swing over the square and straight into the box"
  },
  "s11": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.333,
-  "extra": [
-   "m old or on"
-  ],
-  "wp": 0.01,
-  "rate": 1.0,
-  "sim": 0.711,
-  "pesq": 2.53,
-  "heard": "m old or on"
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.57,
+  "sim": 0.804,
+  "pesq": 3.74,
+  "heard": "bright at noon"
  },
  "s12": {
   "note": "clean",
