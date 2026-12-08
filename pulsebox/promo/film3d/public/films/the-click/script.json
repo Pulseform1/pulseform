@@ -66,7 +66,8 @@
    "cap": "The boss made one promise. Open it before the alarm fills, and keep whatever's inside.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.399
   },
   {
    "id": "s3",

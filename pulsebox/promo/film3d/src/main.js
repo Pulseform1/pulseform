@@ -46,6 +46,8 @@ async function boot() {
   const out = document.getElementById("out"), g = out.getContext("2d");
   const glCanvas = document.createElement("canvas"); glCanvas.width = W; glCanvas.height = H;
   const renderer = new THREE.WebGLRenderer({ canvas: glCanvas, antialias: true, preserveDrawingBuffer: true });
+  // a lost GPU context (memory pressure) leaves every later frame black: flag it so the renderer can redo that piece
+  window.ctxLost = 0; glCanvas.addEventListener("webglcontextlost", () => { window.ctxLost++; console.log("CONTEXT LOST"); });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;

@@ -34,10 +34,17 @@ const total = await page.evaluate(() => window.film.frames), segs = [];
 for (let from = 0; from < total; from += SEG) {
   const file = path.join(segDir, `seg-${String(from).padStart(5, "0")}.mp4`); segs.push(file);
   if (fs.existsSync(file)) { console.log("have", file); continue; }
-  await grab(async ([from, to]) => {
+  // a lost GPU context ruins the rest of the piece: reload the page (fresh context) and render this piece again
+  for (let tries = 0; ; tries++) {
+    if (tries) { await page.reload(); await page.waitForFunction(() => window.ready || window.bootError, null, { timeout: 120000 }); }
+    await page.evaluate(() => (window.ctxLost = 0));
+    await grab(async ([from, to]) => {
     const b = await window.film.exportVideo((i, n, s, done) => console.log(`frame ${i}/${n}  (${(s / Math.max(done, 1)).toFixed(2)} s/frame)`), from, to);
     window.film.download(b, "v.mp4");
   }, [from, Math.min(from + SEG, total)], file);
+    if (!(await page.evaluate(() => window.ctxLost))) break;
+    fs.rmSync(file); console.log("context lost: redoing", file); if (tries >= 5) throw new Error("context keeps getting lost");
+  }
   console.log("wrote", file, since());
 }
 await browser.close();

@@ -58,5 +58,15 @@
   "sim": 0.893,
   "pesq": 3.96,
   "heard": "eight of them plus a balloon"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 3.82,
+  "sim": 0.935,
+  "pesq": 3.96,
+  "heard": "june built a tiny one with a pointy nose and two tail fins"
  }
 }

@@ -28,5 +28,15 @@
   "sim": 0.916,
   "pesq": 3.12,
   "heard": "to night the biggest bank in the city unveiled the impossible vault"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.82,
+  "sim": 0.922,
+  "pesq": 3.93,
+  "heard": "the boss made one promise open it before the alarm fills and keep whatevers inside"
  }
 }
