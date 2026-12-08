@@ -68,6 +68,8 @@ comment prompts ("COMMENT BELOW") along the way.
 | **PAINT WAR** | `out/pulsebox-paint-war.mp4` | `out/paint-war-9x16.png`, `out/paint-war-16x9.png` |
 | **WHY THE LONGEST LINE LOST** (Night Market) | `out/pulsebox-long-line.mp4` | `out/long-line-9x16.png`, `out/long-line-16x9.png` |
 | **SHE NEVER LOOKED** (Safecracker) | `out/pulsebox-the-click.mp4` | `out/the-click-9x16.png`, `out/the-click-16x9.png` |
+| **WHY DO BIG WINGS LOSE?** (Sky Derby) | `out/pulsebox-big-wings.mp4` | `out/big-wings-9x16.png`, `out/big-wings-16x9.png` |
+| **WHY PILOTS LET GO EARLY** (Orbit Hop) | `out/pulsebox-orbit-hop.mp4` | `out/orbit-hop-9x16.png`, `out/orbit-hop-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
