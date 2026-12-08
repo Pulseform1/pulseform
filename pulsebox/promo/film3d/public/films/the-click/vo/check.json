@@ -58,5 +58,15 @@
   "sim": 0.887,
   "pesq": 4.07,
   "heard": "next one guessed at the dial wrong the tumblers reset"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.06,
+  "sim": 0.898,
+  "pesq": 3.65,
+  "heard": "every mistake makes noise and noise fills the alarm"
  }
 }
