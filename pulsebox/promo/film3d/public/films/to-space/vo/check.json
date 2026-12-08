@@ -38,5 +38,15 @@
   "sim": 0.905,
   "pesq": 3.7,
   "heard": "butthe rule is simple anything hanging over the edge gets chopped off"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.8,
+  "sim": 0.823,
+  "pesq": 3.71,
+  "heard": "chop right through the fruit stall"
  }
 }
