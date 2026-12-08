@@ -10,7 +10,7 @@
     const up = S.up;
     pl.look = { skin: '#e8b48a', hair: '#2b1d14', shirt: '#e0453a', pants: '#2e3a59' }; pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
     pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
-    GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
+    GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], bloodAt: [], prints: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
       t: 0, zoomBase: 1, screams: 0, skidS: 0, flameS: 0, spawnT: 0, wasted: 0, banner: null, msg: null, msgT: 0, lootT: 0, slow: 1, saveT: 0 };
     GS.mode = K.bot ? 'city' : MODE; GS.kBest = S.bk[GS.mode] || 0; GS.kRec = false; GS.z = { wave: 0, left: 0, breakT: 4, cleared: 0 };
@@ -74,7 +74,7 @@
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
     const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
-    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(40, 150) : 0, t: 0, world: true });
+    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(30, 110) : 0, t: 0, world: true });
   }
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
 
@@ -115,10 +115,19 @@
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
-    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 8 + z.wave * 6; banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
-    if (z.left > 0) { const cap = Math.min(55, 14 + z.wave * 4); for (let k = 0; k < 3 && z.left > 0 && GS.peds.length < cap; k++) if (spawnZombie()) z.left--; return; }
+    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
+    // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
+    // wave 3 sudden hordes that pour in together
+    if (z.left > 0) {
+      const cap = Math.min(80, 12 + z.wave * 5), gap = Math.max(.08, .8 * Math.pow(.84, z.wave - 1));
+      z.spawnT = (z.spawnT || 0) + st;
+      while (z.spawnT >= gap && z.left > 0 && GS.peds.length < cap) { z.spawnT -= gap; if (spawnZombie()) z.left--; else break; }
+      if (z.spawnT > gap) z.spawnT = gap;
+      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); K.sfx(110, .5, 'sawtooth', .06, -40); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
+      return;
+    }
     if (GS.peds.length === 0) {
-      const bonus = 75 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
+      const bonus = 50 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = Math.max(3, 9 - z.wave * .5);
       S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
     }
   }
@@ -148,8 +157,8 @@
     const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
-    if (!K.bot) { const pay = { civ: 8, gang: 20, cop: 30, swat: 55, zombie: 10, runner: 15, brute: 75 }[p.kind] || 8;   // kept small: cash should take work
-      const v = Math.round(pay * (bonus ? 1.25 : 1) * (1 + Math.min(GS.combo - 1, 9) * .05) * (1 + .25 * (S.up.cash || 0)));
+    if (!K.bot) { const pay = { civ: 6, gang: 15, cop: 22, swat: 40, zombie: 7, runner: 11, brute: 55 }[p.kind] || 6;   // kept small: cash should take work
+      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
@@ -246,7 +255,7 @@
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
-        if (!lend.length) { const v = 50; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        if (!lend.length) { const v = 35; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
         const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
         GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
@@ -274,7 +283,7 @@
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
     for (const id in GS.pl.temp) { delete GS.pl.ammo[id]; if (GS.pl.weapon === id) GS.pl.weapon = 'pistol'; } GS.pl.temp = {};
-    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .5) : Math.round(r.rp.cash * .1); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
+    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
   function respray() {

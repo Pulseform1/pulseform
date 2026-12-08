@@ -28,7 +28,30 @@
     if (a !== undefined) { g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const t = a + (r() - .5) * .6, d = s * (1.5 + r() * 2.5); g.lineWidth = 1 + r() * s * .25; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); g.stroke(); } }
     g.fillStyle = 'rgba(255,90,90,.18)'; g.beginPath(); g.arc(x - s * .2, y - s * .2, s * .35, 0, TAU); g.fill();
   }
-  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); }
+  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
+  // where the big blood is on the ground (x, y, r triples), so walking through it gives you bloody shoes
+  function markBlood(x, y, r) { const b = GS.bloodAt; if (!b) return; b.push(x, y, r); if (b.length > 900) b.splice(0, 3); }
+  function inBlood(x, y) {
+    const b = GS.bloodAt; for (let i = b.length - 3; i >= 0; i -= 3) { const dx = x - b[i], dy = y - b[i + 1]; if (dx * dx + dy * dy < b[i + 2] * b[i + 2]) return true; }
+    for (const p of GS.pools) if (hyp(x - p.x, y - p.y) < p.r * 1.1) return true; return false;
+  }
+  // bloody footprints: step in blood and the next dozen steps leave prints that fade out after a few seconds
+  const PRINT_T = 8;
+  function stepPrints(dt) {
+    const pl = GS.pl;
+    for (let i = GS.prints.length - 1; i >= 0; i--) if ((GS.prints[i].t += dt) > PRINT_T) GS.prints.splice(i, 1);
+    if (pl.dead || pl.car || pl.fpx === undefined) { pl.fpx = pl.x; pl.fpy = pl.y; return; }
+    const dx = pl.x - pl.fpx, dy = pl.y - pl.fpy, d = hyp(dx, dy); pl.fpx = pl.x; pl.fpy = pl.y;
+    if (d <= 0 || d > 60) return;
+    if (inBlood(pl.x, pl.y)) pl.bloody = 1;
+    if (!(pl.bloody > 0)) return;
+    if ((pl.stepD = (pl.stepD || 0) + d) < 25) return;
+    pl.stepD = 0; pl.foot = pl.foot === 1 ? -1 : 1;
+    const a = Math.atan2(dy, dx), o = 5 * pl.foot;
+    GS.prints.push({ x: pl.x - Math.sin(a) * o, y: pl.y + Math.cos(a) * o, a, f: pl.foot, s: Math.max(.25, pl.bloody), t: 0 });
+    if (GS.prints.length > 160) GS.prints.shift();
+    pl.bloody -= 1 / 12;
+  }
   const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
 
   // flying blood drops (z = height above the ground)
@@ -141,6 +164,7 @@
       bleed(x, y, 45, a, 420, 1); splat(x + Math.cos(a) * 26, y + Math.sin(a) * 26, 14, a); spurt(x, y, a + Math.PI, 1.1, c);
     } else if (how === 'flat') {
       bleed(x, y, 40, a, force * .6, .6); GS.stats.splats++;
+      markBlood(x, y, 22); markBlood(x + Math.cos(a) * 50, y + Math.sin(a) * 50, 14);
       stamp(x, y, 120, g => { g.fillStyle = BLOOD[1]; g.globalAlpha = .9; g.lineCap = 'round'; g.lineWidth = 16; g.strokeStyle = BLOOD[0]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 90, y + Math.sin(a) * 90); g.stroke(); g.globalAlpha = 1; splatShape(g, x, y, 18, a, (x * 3 + y) | 0); });
       if (R() < .5) { const k = pick(['armL', 'armR', 'legL', 'legR']); c.miss[k] = true; gib(x, y, k.slice(0, 3), L, a, force * .5, 8); }
       for (let q = 0; q < 5; q++) gib(x, y, 'chunk', L, a, force * .5, 6);
@@ -156,6 +180,7 @@
 
   /* ---------- stepping and drawing the gore ---------- */
   function stepGore(dt) {
+    stepPrints(dt);
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
       const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
@@ -178,7 +203,7 @@
       if (o.t > 8) o.still = 1;
     }
     for (const c of GS.corpses) { if (c.t < 2) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(.03, dt); c.vy *= Math.pow(.03, dt); if (collideCircle(c, 10)) { c.vx *= -.3; c.vy *= -.3; } } }
-    for (let i = GS.pools.length - 1; i >= 0; i--) { const p = GS.pools[i]; p.r += dt * 9 * (1 - p.r / (p.max + 1)); if (p.r > p.max * .97 || p.max === 0) { if (p.max) stamp(p.x, p.y, p.max * 1.5, g => poolShape(g, p)); GS.pools.splice(i, 1); } }
+    for (let i = GS.pools.length - 1; i >= 0; i--) { const p = GS.pools[i]; p.r += dt * 9 * (1 - p.r / (p.max + 1)); if (p.r > p.max * .97 || p.max === 0) { if (p.max) { stamp(p.x, p.y, p.max * 1.5, g => poolShape(g, p)); markBlood(p.x, p.y, p.max * 1.05); } GS.pools.splice(i, 1); } }
     for (let i = GS.smoke.length - 1; i >= 0; i--) { const s = GS.smoke[i]; s.t += dt; s.x += 8 * dt; s.r += 14 * dt; if (s.t > s.T) GS.smoke.splice(i, 1); }
     // corpses far from the camera are painted into the ground
     if (GS.corpses.length > 30) for (let i = GS.corpses.length - 1; i >= 0; i--) { const c = GS.corpses[i]; if (c.t >= 2 && hyp(c.x - GS.cam.x, c.y - GS.cam.y) > 1500) { stampCorpse(c); GS.corpses.splice(i, 1); } }

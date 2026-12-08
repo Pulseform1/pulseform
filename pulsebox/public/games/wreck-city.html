@@ -462,7 +462,30 @@ const GAME = {
     if (a !== undefined) { g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const t = a + (r() - .5) * .6, d = s * (1.5 + r() * 2.5); g.lineWidth = 1 + r() * s * .25; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); g.stroke(); } }
     g.fillStyle = 'rgba(255,90,90,.18)'; g.beginPath(); g.arc(x - s * .2, y - s * .2, s * .35, 0, TAU); g.fill();
   }
-  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); }
+  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
+  // where the big blood is on the ground (x, y, r triples), so walking through it gives you bloody shoes
+  function markBlood(x, y, r) { const b = GS.bloodAt; if (!b) return; b.push(x, y, r); if (b.length > 900) b.splice(0, 3); }
+  function inBlood(x, y) {
+    const b = GS.bloodAt; for (let i = b.length - 3; i >= 0; i -= 3) { const dx = x - b[i], dy = y - b[i + 1]; if (dx * dx + dy * dy < b[i + 2] * b[i + 2]) return true; }
+    for (const p of GS.pools) if (hyp(x - p.x, y - p.y) < p.r * 1.1) return true; return false;
+  }
+  // bloody footprints: step in blood and the next dozen steps leave prints that fade out after a few seconds
+  const PRINT_T = 8;
+  function stepPrints(dt) {
+    const pl = GS.pl;
+    for (let i = GS.prints.length - 1; i >= 0; i--) if ((GS.prints[i].t += dt) > PRINT_T) GS.prints.splice(i, 1);
+    if (pl.dead || pl.car || pl.fpx === undefined) { pl.fpx = pl.x; pl.fpy = pl.y; return; }
+    const dx = pl.x - pl.fpx, dy = pl.y - pl.fpy, d = hyp(dx, dy); pl.fpx = pl.x; pl.fpy = pl.y;
+    if (d <= 0 || d > 60) return;
+    if (inBlood(pl.x, pl.y)) pl.bloody = 1;
+    if (!(pl.bloody > 0)) return;
+    if ((pl.stepD = (pl.stepD || 0) + d) < 25) return;
+    pl.stepD = 0; pl.foot = pl.foot === 1 ? -1 : 1;
+    const a = Math.atan2(dy, dx), o = 5 * pl.foot;
+    GS.prints.push({ x: pl.x - Math.sin(a) * o, y: pl.y + Math.cos(a) * o, a, f: pl.foot, s: Math.max(.25, pl.bloody), t: 0 });
+    if (GS.prints.length > 160) GS.prints.shift();
+    pl.bloody -= 1 / 12;
+  }
   const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
 
   // flying blood drops (z = height above the ground)
@@ -575,6 +598,7 @@ const GAME = {
       bleed(x, y, 45, a, 420, 1); splat(x + Math.cos(a) * 26, y + Math.sin(a) * 26, 14, a); spurt(x, y, a + Math.PI, 1.1, c);
     } else if (how === 'flat') {
       bleed(x, y, 40, a, force * .6, .6); GS.stats.splats++;
+      markBlood(x, y, 22); markBlood(x + Math.cos(a) * 50, y + Math.sin(a) * 50, 14);
       stamp(x, y, 120, g => { g.fillStyle = BLOOD[1]; g.globalAlpha = .9; g.lineCap = 'round'; g.lineWidth = 16; g.strokeStyle = BLOOD[0]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 90, y + Math.sin(a) * 90); g.stroke(); g.globalAlpha = 1; splatShape(g, x, y, 18, a, (x * 3 + y) | 0); });
       if (R() < .5) { const k = pick(['armL', 'armR', 'legL', 'legR']); c.miss[k] = true; gib(x, y, k.slice(0, 3), L, a, force * .5, 8); }
       for (let q = 0; q < 5; q++) gib(x, y, 'chunk', L, a, force * .5, 6);
@@ -590,6 +614,7 @@ const GAME = {
 
   /* ---------- stepping and drawing the gore ---------- */
   function stepGore(dt) {
+    stepPrints(dt);
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
       const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
@@ -612,7 +637,7 @@ const GAME = {
       if (o.t > 8) o.still = 1;
     }
     for (const c of GS.corpses) { if (c.t < 2) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(.03, dt); c.vy *= Math.pow(.03, dt); if (collideCircle(c, 10)) { c.vx *= -.3; c.vy *= -.3; } } }
-    for (let i = GS.pools.length - 1; i >= 0; i--) { const p = GS.pools[i]; p.r += dt * 9 * (1 - p.r / (p.max + 1)); if (p.r > p.max * .97 || p.max === 0) { if (p.max) stamp(p.x, p.y, p.max * 1.5, g => poolShape(g, p)); GS.pools.splice(i, 1); } }
+    for (let i = GS.pools.length - 1; i >= 0; i--) { const p = GS.pools[i]; p.r += dt * 9 * (1 - p.r / (p.max + 1)); if (p.r > p.max * .97 || p.max === 0) { if (p.max) { stamp(p.x, p.y, p.max * 1.5, g => poolShape(g, p)); markBlood(p.x, p.y, p.max * 1.05); } GS.pools.splice(i, 1); } }
     for (let i = GS.smoke.length - 1; i >= 0; i--) { const s = GS.smoke[i]; s.t += dt; s.x += 8 * dt; s.r += 14 * dt; if (s.t > s.T) GS.smoke.splice(i, 1); }
     // corpses far from the camera are painted into the ground
     if (GS.corpses.length > 30) for (let i = GS.corpses.length - 1; i >= 0; i--) { const c = GS.corpses[i]; if (c.t >= 2 && hyp(c.x - GS.cam.x, c.y - GS.cam.y) > 1500) { stampCorpse(c); GS.corpses.splice(i, 1); } }
@@ -1031,7 +1056,7 @@ const GAME = {
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(4, 15));   // your own kills pay straight into your pocket (onKill)
+    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(3, 11));   // your own kills pay straight into your pocket (onKill)
   }
 
   /* ---------- explosions ---------- */
@@ -1146,7 +1171,7 @@ const GAME = {
     const up = S.up;
     pl.look = { skin: '#e8b48a', hair: '#2b1d14', shirt: '#e0453a', pants: '#2e3a59' }; pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
     pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
-    GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
+    GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], bloodAt: [], prints: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
       t: 0, zoomBase: 1, screams: 0, skidS: 0, flameS: 0, spawnT: 0, wasted: 0, banner: null, msg: null, msgT: 0, lootT: 0, slow: 1, saveT: 0 };
     GS.mode = K.bot ? 'city' : MODE; GS.kBest = S.bk[GS.mode] || 0; GS.kRec = false; GS.z = { wave: 0, left: 0, breakT: 4, cleared: 0 };
@@ -1210,7 +1235,7 @@ const GAME = {
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
     const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
-    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(40, 150) : 0, t: 0, world: true });
+    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(30, 110) : 0, t: 0, world: true });
   }
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
 
@@ -1251,10 +1276,19 @@ const GAME = {
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
-    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 8 + z.wave * 6; banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
-    if (z.left > 0) { const cap = Math.min(55, 14 + z.wave * 4); for (let k = 0; k < 3 && z.left > 0 && GS.peds.length < cap; k++) if (spawnZombie()) z.left--; return; }
+    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
+    // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
+    // wave 3 sudden hordes that pour in together
+    if (z.left > 0) {
+      const cap = Math.min(80, 12 + z.wave * 5), gap = Math.max(.08, .8 * Math.pow(.84, z.wave - 1));
+      z.spawnT = (z.spawnT || 0) + st;
+      while (z.spawnT >= gap && z.left > 0 && GS.peds.length < cap) { z.spawnT -= gap; if (spawnZombie()) z.left--; else break; }
+      if (z.spawnT > gap) z.spawnT = gap;
+      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); K.sfx(110, .5, 'sawtooth', .06, -40); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
+      return;
+    }
     if (GS.peds.length === 0) {
-      const bonus = 75 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
+      const bonus = 50 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = Math.max(3, 9 - z.wave * .5);
       S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
     }
   }
@@ -1284,8 +1318,8 @@ const GAME = {
     const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
-    if (!K.bot) { const pay = { civ: 8, gang: 20, cop: 30, swat: 55, zombie: 10, runner: 15, brute: 75 }[p.kind] || 8;   // kept small: cash should take work
-      const v = Math.round(pay * (bonus ? 1.25 : 1) * (1 + Math.min(GS.combo - 1, 9) * .05) * (1 + .25 * (S.up.cash || 0)));
+    if (!K.bot) { const pay = { civ: 6, gang: 15, cop: 22, swat: 40, zombie: 7, runner: 11, brute: 55 }[p.kind] || 6;   // kept small: cash should take work
+      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
@@ -1382,7 +1416,7 @@ const GAME = {
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
-        if (!lend.length) { const v = 50; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        if (!lend.length) { const v = 35; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
         const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
         GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
@@ -1410,7 +1444,7 @@ const GAME = {
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
     for (const id in GS.pl.temp) { delete GS.pl.ammo[id]; if (GS.pl.weapon === id) GS.pl.weapon = 'pistol'; } GS.pl.temp = {};
-    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .5) : Math.round(r.rp.cash * .1); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
+    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
   function respray() {
@@ -1808,6 +1842,7 @@ const GAME = {
       bone: mk(new THREE.SphereGeometry(1, 6, 5), toon(0xf3ead8), 900),
       chunk: mk(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), 500, { colored: true }),
       drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0xa50d12), 800),
+      print0: null, print1: null, print2: null, print3: null,
       pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x7d0a0d, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
       shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 600, { order: 1 }),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 60, { colored: true, order: 3 }),
@@ -1821,6 +1856,11 @@ const GAME = {
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
     };
+    { // a shoe print: the ball of the foot and the heel, toe pointing along +x
+      const sole = new THREE.Shape(); sole.absellipse(1.8, 0, 3.3, 1.9, 0, TAU); const heel = new THREE.Shape(); heel.absellipse(-3.4, 0, 1.7, 1.5, 0, TAU);
+      const geo = new THREE.ShapeGeometry([sole, heel], 6).rotateX(-Math.PI / 2);
+      [.78, .52, .32, .15].forEach((o, i) => { I['print' + i] = mk(geo, basic(0x6e080b, { transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 80, { order: 3 }); });
+    }
     // cars: one paint shape and one trim shape per model, made once
     CV = { vis: new Map(), geo: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
     for (const k in CARS) CV.geo[k] = carGeo(CARS[k], k);
@@ -2065,6 +2105,9 @@ const GAME = {
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
+    // bloody footprints, sorted into four fade levels (each level is one see-through instanced mesh)
+    for (const p of GS.prints) { if (!near(p.x, p.y)) continue; const al = p.s * (1 - p.t / PRINT_T) * Math.min(1, p.t * 8 + .4), b = al > .6 ? 0 : al > .4 ? 1 : al > .22 ? 2 : al > .07 ? 3 : -1; if (b < 0) continue;
+      mA.makeRotationY(-p.a); mA.scale(vB.set(1.45, 1, 1.45 * p.f)); mA.setPosition(p.x, .55, p.y); put(I['print' + b], mA); }
     // fountains spray
     for (const p of city.props) if (p.k === 'fountain' && near(p.x, p.y, 100)) for (let k = 0; k < 10; k++) {
       const a = k / 10 * TAU + K.t * .6, q = (K.t * 1.1 + k * .37) % 1, d = 4 + q * (p.r * .75), y = 36 + q * 26 - q * q * 50;

@@ -31,6 +31,7 @@
       bone: mk(new THREE.SphereGeometry(1, 6, 5), toon(0xf3ead8), 900),
       chunk: mk(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), 500, { colored: true }),
       drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0xa50d12), 800),
+      print0: null, print1: null, print2: null, print3: null,
       pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x7d0a0d, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
       shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 600, { order: 1 }),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 60, { colored: true, order: 3 }),
@@ -44,6 +45,11 @@
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
     };
+    { // a shoe print: the ball of the foot and the heel, toe pointing along +x
+      const sole = new THREE.Shape(); sole.absellipse(1.8, 0, 3.3, 1.9, 0, TAU); const heel = new THREE.Shape(); heel.absellipse(-3.4, 0, 1.7, 1.5, 0, TAU);
+      const geo = new THREE.ShapeGeometry([sole, heel], 6).rotateX(-Math.PI / 2);
+      [.78, .52, .32, .15].forEach((o, i) => { I['print' + i] = mk(geo, basic(0x6e080b, { transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 80, { order: 3 }); });
+    }
     // cars: one paint shape and one trim shape per model, made once
     CV = { vis: new Map(), geo: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
     for (const k in CARS) CV.geo[k] = carGeo(CARS[k], k);
@@ -288,6 +294,9 @@
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
+    // bloody footprints, sorted into four fade levels (each level is one see-through instanced mesh)
+    for (const p of GS.prints) { if (!near(p.x, p.y)) continue; const al = p.s * (1 - p.t / PRINT_T) * Math.min(1, p.t * 8 + .4), b = al > .6 ? 0 : al > .4 ? 1 : al > .22 ? 2 : al > .07 ? 3 : -1; if (b < 0) continue;
+      mA.makeRotationY(-p.a); mA.scale(vB.set(1.45, 1, 1.45 * p.f)); mA.setPosition(p.x, .55, p.y); put(I['print' + b], mA); }
     // fountains spray
     for (const p of city.props) if (p.k === 'fountain' && near(p.x, p.y, 100)) for (let k = 0; k < 10; k++) {
       const a = k / 10 * TAU + K.t * .6, q = (K.t * 1.1 + k * .37) % 1, d = 4 + q * (p.r * .75), y = 36 + q * 26 - q * q * 50;

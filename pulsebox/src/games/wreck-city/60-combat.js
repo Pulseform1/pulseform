@@ -81,7 +81,7 @@
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(4, 15));   // your own kills pay straight into your pocket (onKill)
+    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(3, 11));   // your own kills pay straight into your pocket (onKill)
   }
 
   /* ---------- explosions ---------- */
