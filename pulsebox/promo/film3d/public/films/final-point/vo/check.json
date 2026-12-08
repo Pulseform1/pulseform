@@ -58,5 +58,25 @@
   "sim": 0.883,
   "pesq": 4.08,
   "heard": "then a bowling ball it went straight through the stands"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 2.89,
+  "sim": 0.883,
+  "pesq": 4.17,
+  "heard": "moon gravity everybody floated over the market"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.93,
+  "sim": 0.883,
+  "pesq": 3.98,
+  "heard": "ice floor both teams slid right into the fountain"
  }
 }
