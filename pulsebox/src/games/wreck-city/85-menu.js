@@ -35,7 +35,30 @@
 .wc-modes{display:flex;gap:clamp(10px,2vw,18px)}
 .wc-mode{position:relative;flex:1;display:flex;flex-direction:column;align-items:flex-start;min-height:clamp(118px,27vh,200px);border:4px solid #14161c;border-radius:22px;padding:clamp(12px,2.4vh,20px) 18px;text-align:left;overflow:hidden;cursor:pointer;color:#fff;box-shadow:0 8px 0 #14161c;transition:transform .15s,box-shadow .15s;font-family:Nunito,sans-serif}
 .wc-mode.city{background:linear-gradient(140deg,#ff7a3c 0%,#e0263a 55%,#8d0f1a 100%);transform:rotate(-1.2deg)}
-.wc-mode.zed{background:linear-gradient(140deg,#9be15d 0%,#3f9a2a 50%,#173d12 100%);transform:rotate(1.2deg)}
+.wc-mode.zed{background:radial-gradient(circle at 80% 26%,rgba(200,255,140,.32),transparent 38%),linear-gradient(172deg,#0f1424 0%,#18233a 38%,#1e3a24 72%,#2f6420 100%);transform:rotate(1.2deg);box-shadow:0 8px 0 #14161c,0 0 0 0 rgba(155,255,80,0);animation:zGlow 3.2s ease-in-out infinite}
+@keyframes zGlow{50%{box-shadow:0 8px 0 #14161c,0 0 28px 2px rgba(155,255,80,.35)}}
+.wc-mode.zed .t{color:#c6ff4a;text-shadow:0 0 14px rgba(170,255,70,.75),0 4px 0 #234d12;letter-spacing:.01em}
+.wc-mode.zed .t:after{content:'';position:absolute;left:38%;top:93%;width:7px;height:9px;background:#9be15d;border:3px solid #14161c;border-top:0;border-radius:0 0 6px 6px;transform-origin:top;animation:zSlime 2.6s ease-in infinite}
+@keyframes zSlime{0%{transform:scaleY(.3)}70%{transform:scaleY(1.6)}100%{transform:scaleY(.3)}}
+.wc-mode.zed .s{color:#d9ffb0}
+.wc-mode.zed .go{background:#c6ff4a;color:#14161c;box-shadow:0 0 16px rgba(198,255,74,.7)}
+.wc-mode.zed svg{height:100%;right:0;bottom:0}
+.wc-mode.zed .zhand{transform-box:fill-box;transform-origin:50% 100%;animation:zRise 3.4s ease-in-out infinite}
+@keyframes zRise{0%,100%{transform:translateY(22px) rotate(-4deg)}45%{transform:translateY(0) rotate(5deg)}60%{transform:translateY(2px) rotate(-6deg)}}
+.wc-mode.zed:hover .zhand,.wc-mode.zed:focus-visible .zhand{animation-duration:1.1s}
+.wc-mode.zed .zbat{animation:zFly 7s linear infinite}
+.wc-mode.zed .zbat path{transform-box:fill-box;transform-origin:center;animation:zFlap .22s ease-in-out infinite alternate}
+.wc-mode.zed .b2{animation-duration:9.5s;animation-delay:-4s}
+@keyframes zFly{0%{transform:translate(230px,30px) scale(.9)}25%{transform:translate(160px,14px) scale(.9)}50%{transform:translate(100px,40px) scale(.9)}75%{transform:translate(40px,18px) scale(.9)}100%{transform:translate(-30px,34px) scale(.9)}}
+@keyframes zFlap{to{transform:scaleY(.35)}}
+.wc-mode.zed .zeye{animation:zBlink 4s steps(1) infinite}.wc-mode.zed .e2{animation-delay:-2.3s}
+@keyframes zBlink{0%,46%,54%,100%{opacity:1}48%,52%{opacity:0}}
+.wc-mode.zed .zm{animation:zMoon 5s ease-in-out infinite}
+@keyframes zMoon{50%{opacity:.6}}
+.zfog{position:absolute;left:-50%;bottom:-8px;width:200%;height:46%;pointer-events:none;background:radial-gradient(ellipse at 20% 70%,rgba(190,230,200,.3),transparent 45%),radial-gradient(ellipse at 60% 80%,rgba(190,230,200,.24),transparent 42%),radial-gradient(ellipse at 90% 65%,rgba(190,230,200,.28),transparent 40%);animation:zFog 14s linear infinite}
+.zfog.f2{bottom:-18px;opacity:.7;animation-duration:22s;animation-direction:reverse}
+@keyframes zFog{from{transform:translateX(0)}to{transform:translateX(25%)}}
+.wc-mode.zed .go,.wc-mode.zed .t,.wc-mode.zed .s,.wc-mode.zed .bst{z-index:2}
 .wc-mode:hover,.wc-mode:focus-visible{transform:translateY(-4px) rotate(0) scale(1.025);box-shadow:0 12px 0 #14161c,0 0 40px rgba(255,210,63,.35);outline:none}
 .wc-mode:active{transform:translateY(4px) scale(.99);box-shadow:0 3px 0 #14161c}
 .wc-mode::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);transform:translateX(-120%);animation:wcShine 4.5s ease-in-out infinite}
@@ -103,7 +126,20 @@
 .ws-msg{min-height:20px;text-align:center;font-weight:900;color:#ffd23f;text-shadow:0 2px 0 #000}
 `;
   const ICON_CITY = `<svg viewBox="0 0 200 160" aria-hidden="true"><g fill="#14161c" opacity=".55"><rect x="20" y="60" width="34" height="100"/><rect x="58" y="30" width="40" height="130"/><rect x="102" y="74" width="30" height="86"/><rect x="136" y="44" width="44" height="116"/></g><g fill="#ffd23f" opacity=".7"><rect x="66" y="44" width="8" height="8"/><rect x="82" y="44" width="8" height="8"/><rect x="66" y="64" width="8" height="8"/><rect x="146" y="58" width="8" height="8"/><rect x="162" y="78" width="8" height="8"/><rect x="28" y="76" width="7" height="7"/></g><g transform="translate(40 112)"><rect x="0" y="12" width="120" height="30" rx="10" fill="#f5f7fa" stroke="#14161c" stroke-width="5"/><rect x="28" y="0" width="58" height="22" rx="7" fill="#2c4f9e" stroke="#14161c" stroke-width="5"/><rect x="44" y="-8" width="12" height="9" fill="#ff3a3a"/><rect x="58" y="-8" width="12" height="9" fill="#3a8bff"/><circle cx="26" cy="44" r="11" fill="#14161c"/><circle cx="94" cy="44" r="11" fill="#14161c"/></g></svg>`;
-  const ICON_ZED = `<svg viewBox="0 0 200 160" aria-hidden="true"><circle cx="150" cy="40" r="26" fill="#f3f0c8" opacity=".9"/><path d="M0 160 Q60 128 120 140 T200 132 V160Z" fill="#14161c" opacity=".6"/><rect x="34" y="70" width="34" height="56" rx="14" fill="#5a6b5a" stroke="#14161c" stroke-width="5"/><path d="M78 160 V92 a10 10 0 0 1 20 0 V70 a9 9 0 0 1 18 0 V64 a9 9 0 0 1 18 0 V74 a9 9 0 0 1 18 0 V112 q0 26-20 40 V160Z" fill="#8fbf6a" stroke="#14161c" stroke-width="6" stroke-linejoin="round"/><path d="M70 104 q-14 -10 -6 -26 q8 -8 18 2" fill="#8fbf6a" stroke="#14161c" stroke-width="6" stroke-linejoin="round"/><circle cx="114" cy="120" r="5" fill="#e01e2b"/><circle cx="130" cy="132" r="3.5" fill="#e01e2b"/></svg>`;
+  // Zombie Night's card art: a moonlit graveyard with bats, blinking eyes between the graves and a hand clawing out of the dirt
+  const ICON_ZED = `<svg viewBox="0 0 220 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<defs><radialGradient id="zMoon" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f4f7d0"/><stop offset=".7" stop-color="#d9ff9a" stop-opacity=".45"/><stop offset="1" stop-color="#b6ff6a" stop-opacity="0"/></radialGradient></defs>
+<circle class="zm" cx="166" cy="40" r="44" fill="url(#zMoon)"/><circle cx="166" cy="40" r="24" fill="#eef3c2" stroke="#14161c" stroke-width="3"/><circle cx="158" cy="34" r="5" fill="#cfd7a0"/><circle cx="174" cy="48" r="3.5" fill="#cfd7a0"/><circle cx="172" cy="30" r="2.5" fill="#cfd7a0"/>
+<g class="zbat b1"><path d="M0 0 q-6 -7 -14 -3 q4 1 4 5 q-4 -2 -7 1 q6 1 9 5 q4 -4 8 -4 q4 0 8 4 q3 -4 9 -5 q-3 -3 -7 -1 q0 -4 4 -5 q-8 -4 -14 3z" fill="#14161c"/></g>
+<g class="zbat b2"><path d="M0 0 q-6 -7 -14 -3 q4 1 4 5 q-4 -2 -7 1 q6 1 9 5 q4 -4 8 -4 q4 0 8 4 q3 -4 9 -5 q-3 -3 -7 -1 q0 -4 4 -5 q-8 -4 -14 3z" fill="#14161c"/></g>
+<path d="M0 160 V128 Q50 112 110 120 T220 112 V160Z" fill="#0c120d"/>
+<g fill="#3a4152" stroke="#14161c" stroke-width="4" stroke-linejoin="round"><path d="M24 132 v-34 a16 16 0 0 1 32 0 v34z"/><path d="M182 128 v-26 a13 13 0 0 1 26 0 v26z"/><path d="M66 134 v-16 h-8 v-8 h8 v-8 h8 v8 h8 v8 h-8 v16z"/></g>
+<text x="40" y="112" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="12" fill="#6b7488">RIP</text>
+<g class="zeye"><circle cx="150" cy="122" r="2.6" fill="#c6ff4a"/><circle cx="159" cy="122" r="2.6" fill="#c6ff4a"/></g>
+<g class="zeye e2"><circle cx="38" cy="146" r="2.2" fill="#ff4a3a"/><circle cx="46" cy="146" r="2.2" fill="#ff4a3a"/></g>
+<g class="zhand"><path d="M98 170 V112 a8 8 0 0 1 15 0 V88 a7.5 7.5 0 0 1 15 0 V82 a7.5 7.5 0 0 1 15 0 V92 a7.5 7.5 0 0 1 15 0 V128 q0 22-16 34 V170Z" fill="#8fbf6a" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/><path d="M112 128 q4 6 10 2 M132 118 q5 5 10 0" stroke="#5f8c46" stroke-width="3" fill="none"/><circle cx="148" cy="140" r="4" fill="#c4161e"/><circle cx="118" cy="146" r="2.6" fill="#c4161e"/></g>
+<path d="M84 160 q8 -18 22 -14 q10 -12 28 -6 q16 -10 30 4 q12 -2 16 16z" fill="#2a1f17" stroke="#14161c" stroke-width="4"/><circle cx="96" cy="150" r="3" fill="#4a3828"/><circle cx="150" cy="148" r="2.5" fill="#4a3828"/>
+</svg><i class="zfog f1"></i><i class="zfog f2"></i>`;
   const letters = w => [...w].map((c, i) => `<span class="wc-lt" style="--i:${i}">${c}</span>`).join('');
   const CAR_SVG = (body, roof, cop) => `<svg viewBox="0 0 170 74" aria-hidden="true"><path d="M8 50 Q6 34 24 32 L52 30 L70 12 Q76 8 86 8 L116 8 Q126 8 132 16 L146 30 Q164 32 164 46 L164 54 Q164 58 158 58 L12 58 Q8 58 8 54Z" fill="${body}" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/><path d="M60 30 L74 15 Q78 12 84 12 L98 12 L98 30Z M106 30 L106 12 L114 12 Q122 12 126 18 L136 30Z" fill="${roof}" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/>${cop ? '<rect x="84" y="-2" width="12" height="9" rx="2" fill="#ff2e3a" stroke="#14161c" stroke-width="3"/><rect x="98" y="-2" width="12" height="9" rx="2" fill="#3a8bff" stroke="#14161c" stroke-width="3"/>' : '<path d="M30 44 H150" stroke="#fff" stroke-width="6" opacity=".7"/>'}<circle cx="160" cy="42" r="4" fill="#fff6b0" stroke="#14161c" stroke-width="2"/><g class="wh"><circle cx="42" cy="58" r="14" fill="#14161c"/><circle cx="42" cy="58" r="6" fill="#aab2c0"/><rect x="40" y="46" width="4" height="24" fill="#5a606c"/></g><g class="wh"><circle cx="132" cy="58" r="14" fill="#14161c"/><circle cx="132" cy="58" r="6" fill="#aab2c0"/><rect x="130" y="46" width="4" height="24" fill="#5a606c"/></g></svg>`;
   // the title's trick: a getaway car tears along the road under the name, smashing the BLVD letters into the air
