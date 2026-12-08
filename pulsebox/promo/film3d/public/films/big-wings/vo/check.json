@@ -28,5 +28,35 @@
   "sim": 0.86,
   "pesq": 3.52,
   "heard": "so why do big wings lose"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 4.05,
+  "sim": 0.917,
+  "pesq": 3.87,
+  "heard": "sky derby build a glider in forty five seconds then race it down a mountain"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.53,
+  "sim": 0.911,
+  "pesq": 3.85,
+  "heard": "rexs plan wings give lift so more wings more lift"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 4.38,
+  "sim": 0.893,
+  "pesq": 3.96,
+  "heard": "eight of them plus a balloon"
  }
 }

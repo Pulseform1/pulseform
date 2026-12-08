@@ -8,5 +8,15 @@
   "sim": 0.926,
   "pesq": 4.1,
   "heard": "one number left nine seconds on the clock and shes not even looking at the dial"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 4.63,
+  "sim": 0.845,
+  "pesq": 3.94,
+  "heard": "so how does a safe tell you its own code"
  }
 }

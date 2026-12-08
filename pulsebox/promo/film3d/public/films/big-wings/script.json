@@ -62,7 +62,8 @@
    "cap": "Sky Derby. Build a glider in forty-five seconds, then race it down a mountain.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.306
   },
   {
    "id": "s2",
@@ -72,7 +73,8 @@
    "cap": "Rex's plan: wings give lift, so more wings, more lift.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.281
   },
   {
    "id": "s3",
@@ -82,7 +84,8 @@
    "cap": "Eight of them. Plus a balloon.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.743
   },
   {
    "id": "s4",
