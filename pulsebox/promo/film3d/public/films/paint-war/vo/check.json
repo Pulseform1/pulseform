@@ -28,5 +28,15 @@
   "sim": 0.899,
   "pesq": 3.48,
   "heard": "whoever covers the most tiles in seventy five seconds wins"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.47,
+  "sim": 0.859,
+  "pesq": 4.39,
+  "heard": "three two one go"
  }
 }

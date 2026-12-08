@@ -195,7 +195,7 @@ export async function makeShots(renderer, tl) {
       Object.entries(PL).forEach(([k2, p]) => P({ twA, twB, kA, kB }[k2], { pos: p, dir: p.x < 0 ? 1 : -1, back: true, expr: "look", look: [0, 1] }));
       crowdAll((i) => ({ expr: "surprised", look: [0, 1] }), V(0, 1, 0));
       const z = eo(clamp((lt - ru + 0.1) / 0.25)), k = clamp(lt / D);
-      aim(cam, V(lerp(0.6, 0.2, k), lerp(1.4, 2.2, k) + z * 2.5, lerp(7.5, 6.5, k) - z * 3.2), V(0, 6.0, -3.2), lerp(lerp(44, 38, k), 22, z));
+      aim(cam, V(lerp(0.6, 0.2, k), lerp(1.4, 2.2, k) + z * 2.5, lerp(7.5, 6.5, k) - z * 3.2), V(0, 6.0, -3.2), lerp(lerp(49, 45, k), 22, z));
       if (lt > ev) shake(cam, 0.012 * spin, T);
       speedR(z * (1 - sm(ru + 0.3, ru + 0.7, lt)), W / 2, H * 0.4);
       return { post: POST(), fx: { flash: lt > ru && lt < ru + 0.07 ? 0.5 : 0, black: 0 }, capY: H * 0.72 };
