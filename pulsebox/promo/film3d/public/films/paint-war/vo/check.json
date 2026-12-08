@@ -118,5 +118,15 @@
   "sim": 0.882,
   "pesq": 3.97,
   "heard": "then pip grabs a giant brush"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.27,
+  "sim": 0.89,
+  "pesq": 4.01,
+  "heard": "and three paint bombs in a row"
  }
 }
