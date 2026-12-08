@@ -7,6 +7,9 @@
   const toWorld = (x, y) => (X && screenToGround(x, y, 22)) || [GS.pl.aimX, GS.pl.aimY];
   // score pop-ups float up from where they happened
   function drawOverlay(g) {
+    // zombie mode: a dark, sickly green edge to the screen
+    if (GS.mode === 'zombie') { const v = K.view, cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, r = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2;
+      const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
     const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead && !GS.shop) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
     for (const p of GS.pops) {
@@ -36,6 +39,7 @@
     for (const sk of city.skulls) if (sk.done !== GS && !S.rampages[sk.rp.id]) dot(sk.x, sk.y, '#f3ead8', 4);
     const blink = Math.floor(K.t * 6) % 2;
     for (const p of GS.peds) if (KINDS[p.kind].law && !p.dead) dot(p.x, p.y, blink ? '#3a8bff' : '#ff3a3a', 3);
+    if (GS.mode === 'zombie') for (const p of GS.peds) if (!p.dead) dot(p.x, p.y, p.kind === 'brute' ? '#ff7a2a' : '#7dff5a', p.kind === 'brute' ? 4 : 2.5);
     for (const c of GS.cars) if (c.ai === 'police') dot(c.x, c.y, blink ? '#ff3a3a' : '#3a8bff', 4.5);
     if (GS.heli) dot(GS.heli.x, GS.heli.y, '#ffd23f', 5);
     if (GS.ramp) { /* nothing extra */ }
@@ -78,7 +82,8 @@
     g.restore();
     // top right: stars and the weapon
     g.save(); g.translate(Rt, Tp); g.scale(u, u);
-    for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, -20 - (4 - k) * 40, 20, 16, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(40,44,54,.65)'); }
+    if (GS.mode === 'zombie') { const z = GS.z; txt(g, z.wave ? 'WAVE ' + z.wave : 'GET READY', -2, 16, HF(30), '#9be15d', 'right', 6); txt(g, z.breakT > 0 ? (z.wave ? 'Next wave in ' : 'First wave in ') + Math.ceil(z.breakT) + 's' : (GS.peds.length + z.left) + ' zombies left', -2, 40, BF(15), '#ffffff', 'right', 4); }
+    else     for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, -20 - (4 - k) * 40, 20, 16, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(40,44,54,.65)'); }
     const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id;
     g.fillStyle = 'rgba(20,22,28,.75)'; rrect(g, -196, 46, 196, 62, 12); g.fill();
     gunIcon(g, w.id, -150, 77, 1.4, '#ffffff');
@@ -100,13 +105,14 @@
     // getting in a car: a hint
     if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: ' + (c.driver || c.crew ? 'steal the ' : 'drive the ') + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
+    if (!GS.touch && !pl.dead && !GS.shop) { const bx = Rt - 150, by = B - 52, on = btn(bx, by, 150, 44, () => openShop()); g.fillStyle = on ? '#ff6a5a' : '#e0453a'; rrect(g, bx, by, 150, 44, 12); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); txt(g, 'SHOP  (B)', bx + 75, by + 23, HF(20), '#fff', 'center', 4); }
     if (GS.touch) drawTouch(g);
     if (GS.shop) drawShop(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
   }
 
   /* ---------- touch controls ---------- */
-  function touchLayout() { const v = K.view; return { car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
+  function touchLayout() { const v = K.view; return { shop: [v.x1 - 100, v.y1 - 500, 44], car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R;
     const stick = (s, home, col) => { const [hx, hy] = s ? [s.sx, s.sy] : home; g.globalAlpha = s ? .5 : .28; g.fillStyle = '#14161c'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy; g.globalAlpha = s ? .85 : .45; g.fillStyle = col; g.beginPath(); g.arc(kx, ky, 42, 0, TAU); g.fill(); g.globalAlpha = 1; };
@@ -115,27 +121,70 @@
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     const round = (p, label, on, hot) => { g.globalAlpha = .85; g.fillStyle = on ? '#ffd23f' : hot ? '#ff4d4d' : 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] + 1, HF(24), on ? '#14161c' : '#fff', 'center', 4); };
     round(L.car, pl.car ? 'EXIT' : 'CAR', false, nearCar && !pl.car);
+    g.globalAlpha = .9; g.fillStyle = '#e0453a'; g.beginPath(); g.arc(L.shop[0], L.shop[1], L.shop[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, 'SHOP', L.shop[0], L.shop[1] + 1, HF(20), '#fff', 'center', 4);
     g.globalAlpha = .85; g.fillStyle = 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(L.swap[0], L.swap[1], L.swap[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; gunIcon(g, pl.weapon, L.swap[0], L.swap[1], 1.2, '#ffffff');
     if (pl.car) round(L.brake, 'BRAKE', t.brake);
   }
 
-  /* ---------- the gun shop ---------- */
+  /* ---------- the shop: guns, gear, cars, upgrades ---------- */
+  function shopIcon(g, ic, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s); const f = (c) => g.fillStyle = c, box = (a, b, c, d) => g.fillRect(a, b, c, d);
+    if (ic === 'aid') { f('#ffffff'); rrect(g, -18, -14, 36, 28, 6); g.fill(); f('#e0453a'); box(-4, -10, 8, 20); box(-10, -4, 20, 8); }
+    else if (ic === 'armor') { f('#3d7fd6'); g.beginPath(); g.moveTo(-16, -14); g.lineTo(-6, -16); g.lineTo(0, -10); g.lineTo(6, -16); g.lineTo(16, -14); g.lineTo(14, 16); g.lineTo(-14, 16); g.closePath(); g.fill(); f('#2a5aa0'); box(-10, 0, 20, 4); }
+    else if (ic === 'ammo') { f('#6b5a2a'); box(-20, -6, 40, 22); f('#d8b45a'); for (let k = 0; k < 5; k++) { box(-16 + k * 7, -16, 5, 12); } f('#b8823a'); for (let k = 0; k < 5; k++) box(-16 + k * 7, -18, 5, 4); }
+    else if (ic === 'nade') gunIcon(g, 'grenade', 0, 0, 1.1, '#3e5a2e');
+    else if (ic === 'star') star(g, 0, 0, 16, '#ffd23f');
+    else if (ic === 'bomb') { f('#30343d'); g.beginPath(); g.ellipse(0, 2, 8, 16, 0, 0, TAU); g.fill(); box(-8, -20, 16, 5); f('#ff4d4d'); box(-8, 8, 16, 3); }
+    else if (ic === 'wrench') { f('#8a8f99'); g.save(); g.rotate(-.7); box(-3, -14, 6, 26); g.beginPath(); g.arc(0, -16, 8, 0, TAU); g.fill(); f('#f3ead8'); box(-3, -24, 6, 8); g.restore(); }
+    g.restore();
+  }
+  function carIcon(g, type, x, y, s) {
+    const d = CARS[type]; g.save(); g.translate(x, y); g.scale(s, s); const L = d.len * .9, Wd = d.wid * .9;
+    g.fillStyle = '#14161c'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(a * L * .3 - 5, b * Wd / 2 - (b > 0 ? 1 : 4), 10, 5);
+    g.fillStyle = d.cols[0]; rrect(g, -L / 2, -Wd / 2, L, Wd, 6); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(40,70,100,.85)'; rrect(g, -L * .08, -Wd / 2 + 4, L * .3, Wd - 8, 3); g.fill();
+    if (d.cop) { g.fillStyle = '#ff3a3a'; g.fillRect(-2, -Wd / 2 + 3, 4, Wd / 2 - 3); g.fillStyle = '#3a8bff'; g.fillRect(-2, 0, 4, Wd / 2 - 3); }
+    if (d.stripe) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -2, L - 4, 4); }
+    g.restore();
+  }
   function drawShop(g) {
-    const v = K.view; g.fillStyle = 'rgba(10,12,16,.7)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); btn(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, () => {});
-    const w = 1000, h = 590, x = W2 - w / 2, y = Math.max(K.view.y0 + 4, H2 - h / 2);
+    const v = K.view, sh = GS.shop, tab = sh.tab || 'guns'; g.fillStyle = 'rgba(10,12,16,.7)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); btn(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, () => {});
+    const w = 1000, h = 640, x = W2 - w / 2, y = Math.max(v.y0 + 4, H2 - h / 2);
     g.fillStyle = '#23262f'; rrect(g, x, y, w, h, 22); g.fill(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 5; g.stroke();
-    txt(g, 'GUN SHOP', x + 34, y + 40, HF(40), '#ff4d4d', 'left', 6); txt(g, money(S.cash), x + w - 34, y + 40, HF(34), '#7ad957', 'right', 6);
-    WEAPONS.forEach((wp, i) => {
-      const cx = x + 26 + (i % 5) * 190, cy = y + 80 + Math.floor(i / 5) * 146, cw = 178, ch = 136, own = S.owned.includes(wp.id);
-      const cost = own ? wp.ammoCost : wp.price, can = S.cash >= cost && (own ? cost > 0 : true), on = btn(cx, cy, cw, ch, () => { if (own && !wp.ammoCost) return; buy(wp); });
-      g.fillStyle = on && can ? '#3a404e' : '#2e333e'; rrect(g, cx, cy, cw, ch, 16); g.fill(); if (own) { g.strokeStyle = '#7ad957'; g.lineWidth = 3; g.stroke(); }
-      g.fillStyle = wp.price >= 15000 ? '#ffe9a8' : '#f3ead8'; rrect(g, cx + 10, cy + 10, cw - 20, 46, 10); g.fill(); gunIcon(g, wp.id, cx + cw / 2, cy + 33, 1.25);
-      g.font = HF(17); const nm = wp.name.toUpperCase(), nf = Math.min(17, 17 * (cw - 16) / g.measureText(nm).width); txt(g, nm, cx + cw / 2, cy + 70, HF(nf), '#fff', 'center', 4);
-      const ammo = GS.pl.ammo[wp.id];
-      txt(g, own ? (wp.ammo === Infinity ? 'Unlimited ammo' : 'Ammo: ' + (ammo || 0)) : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : 'Damage ' + Math.round(wp.dmg * (wp.pellets || 1) / (wp.rate * 3)), cx + cw / 2, cy + 91, BF(12), '#cfd5df');
-      if (own && !wp.ammoCost) txt(g, 'OWNED', cx + cw / 2, cy + 116, HF(18), '#7ad957');
-      else { g.fillStyle = can ? (own ? '#4a90e2' : '#5fbf3f') : '#596170'; rrect(g, cx + 12, cy + 102, cw - 24, 28, 9); g.fill(); txt(g, (own ? '+' + wp.ammoBuy + ' AMMO ' : 'BUY ') + money(cost), cx + cw / 2, cy + 117, HF(15), '#fff', 'center', 3); }
-    });
+    txt(g, 'SHOP', x + 34, y + 38, HF(40), '#ff4d4d', 'left', 6); txt(g, money(S.cash), x + w - 34, y + 38, HF(34), '#7ad957', 'right', 6);
+    SHOP_TABS.forEach(([id, name], i) => { const tx = x + 170 + i * 158, on = btn(tx, y + 16, 148, 44, () => { sh.tab = id; K.sfx(800, .04, 'square', .03); }), cur = id === tab;
+      g.fillStyle = cur ? '#ff4d4d' : on ? '#3a404e' : '#2e333e'; rrect(g, tx, y + 16, 148, 44, 12); g.fill(); txt(g, name, tx + 74, y + 39, HF(20), cur ? '#fff' : '#cfd5df', 'center', 3); });
+    const card = (cx, cy, cw, ch, can, own) => { g.fillStyle = '#2e333e'; rrect(g, cx, cy, cw, ch, 16); g.fill(); if (own) { g.strokeStyle = '#7ad957'; g.lineWidth = 3; g.stroke(); } };
+    const priceBtn = (cx, cy, cw, label, can, col) => { g.fillStyle = can ? col || '#5fbf3f' : '#596170'; rrect(g, cx, cy, cw, 30, 9); g.fill(); txt(g, label, cx + cw / 2, cy + 16, HF(16), '#fff', 'center', 3); };
+    if (tab === 'guns') {
+      WEAPONS.forEach((wp, i) => {
+        const cx = x + 26 + (i % 5) * 190, cy = y + 76 + Math.floor(i / 5) * 162, cw = 178, ch = 150, own = S.owned.includes(wp.id);
+        const cost = own ? wp.ammoCost : wp.price, can = S.cash >= cost && (own ? cost > 0 : true); btn(cx, cy, cw, ch, () => { if (own && !wp.ammoCost) return; buy(wp); });
+        card(cx, cy, cw, ch, can, own);
+        g.fillStyle = wp.price >= 15000 ? '#ffe9a8' : '#f3ead8'; rrect(g, cx + 10, cy + 10, cw - 20, 50, 10); g.fill(); gunIcon(g, wp.id, cx + cw / 2, cy + 35, 1.3);
+        g.font = HF(17); const nm = wp.name.toUpperCase(), nf = Math.min(17, 17 * (cw - 16) / g.measureText(nm).width); txt(g, nm, cx + cw / 2, cy + 76, HF(nf), '#fff', 'center', 4);
+        const ammo = GS.pl.ammo[wp.id];
+        txt(g, own ? (wp.ammo === Infinity ? 'Unlimited ammo' : 'Ammo: ' + (ammo || 0)) : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : 'Damage ' + Math.round(wp.dmg * (wp.pellets || 1) / (wp.rate * 3)), cx + cw / 2, cy + 98, BF(12), '#cfd5df');
+        if (own && !wp.ammoCost) txt(g, 'OWNED', cx + cw / 2, cy + 128, HF(18), '#7ad957');
+        else priceBtn(cx + 12, cy + 112, cw - 24, (own ? '+' + wp.ammoBuy + ' AMMO ' : 'BUY ') + money(cost), can, own ? '#4a90e2' : null);
+      });
+    } else {
+      const items = tab === 'gear' ? GEAR.map(q => ({ name: q.name, text: q.city && GS.mode === 'zombie' ? 'City mode only' : q.text, price: gearPrice(q), icon: (cx, cy) => shopIcon(g, q.ic, cx, cy, 1.3), go: () => buyGear(q), off: q.city && GS.mode === 'zombie' }))
+        : tab === 'cars' ? CAR_BUY.map(q => ({ name: CARS[q.id].name, text: 'Top speed ' + Math.round(CARS[q.id].maxV / 6.5) + '  ·  Armor ' + CARS[q.id].hp, price: q.price, icon: (cx, cy) => carIcon(g, q.id, cx, cy, 1.15), go: () => buyCar(q), label: 'DELIVER ' }))
+        : UPGRADES.map(q => { const lv = S.up[q.id] || 0, max = lv >= q.prices.length; return { name: q.name, text: q.text, price: max ? 0 : q.prices[lv], max, lv, n: q.prices.length, icon: (cx, cy) => { for (let k = 0; k < q.prices.length; k++) { g.fillStyle = k < lv ? '#ffd23f' : '#4a505e'; g.beginPath(); g.arc(cx + (k - (q.prices.length - 1) / 2) * 30, cy, 11, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); } }, go: () => buyUp(q), own: max }; });
+      items.forEach((it, i) => {
+        const cx = x + 30 + (i % 4) * 238, cy = y + 80 + Math.floor(i / 4) * 236, cw = 222, ch = 220, can = !it.off && !it.max && S.cash >= it.price;
+        btn(cx, cy, cw, ch, it.go); card(cx, cy, cw, ch, can, it.own);
+        g.fillStyle = '#f3ead8'; rrect(g, cx + 14, cy + 14, cw - 28, 74, 12); g.fill(); it.icon(cx + cw / 2, cy + 51);
+        txt(g, it.name.toUpperCase(), cx + cw / 2, cy + 110, HF(21), '#fff', 'center', 4);
+        txt(g, it.text, cx + cw / 2, cy + 138, BF(13), '#cfd5df');
+        if (it.n) txt(g, 'Level ' + it.lv + ' / ' + it.n, cx + cw / 2, cy + 158, BF(12), '#ffd23f');
+        if (it.max) txt(g, 'MAXED', cx + cw / 2, cy + 190, HF(20), '#7ad957');
+        else priceBtn(cx + 18, cy + 174, cw - 36, (it.off ? '' : it.label || 'BUY ') + (it.off ? 'NOT HERE' : money(it.price)), can);
+      });
+      if (tab === 'up') txt(g, 'Upgrades are yours for good, in every run and both modes.', W2, y + h - 78, BF(15), '#cfd5df');
+    }
     const on = btn(x + w / 2 - 90, y + h - 54, 180, 42, () => { GS.shop = null; });
     g.fillStyle = on ? '#e05a4a' : '#d8574a'; rrect(g, x + w / 2 - 90, y + h - 54, 180, 42, 12); g.fill(); txt(g, 'CLOSE (Esc)', x + w / 2, y + h - 33, HF(20), '#fff', 'center', 3);
   }
+

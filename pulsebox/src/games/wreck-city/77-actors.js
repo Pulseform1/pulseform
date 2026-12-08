@@ -117,8 +117,9 @@
   function drawPerson3(p, gunId) {
     const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
     const bob = Math.abs(Math.cos(p.ph)) * (run ? 2.2 : 1.3) * mv;
-    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); const B = BM.copy(mB);
-    shadow(p.x, p.y, 26, 22, p.a);
+    const big = KINDS[p.kind] && KINDS[p.kind].big || 1;
+    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
+    shadow(p.x, p.y, 26 * big, 22 * big, p.a);
     const sws = run ? 1.05 : .75, o = { flash: p.flash > 0 ? Math.min(1, p.flash * 8) : 0, leg: [sw * sws, -sw * sws], arm: null, lean: run ? -.15 : 0 };
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
@@ -127,6 +128,7 @@
       put(I.gun, wm(B, loc(9 - rec * 10, 26.5, 0, 0, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
       const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(g2[0] - rec * 10, g2[1], 0, 0, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
     } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
+    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
     else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
     else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
     if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
@@ -346,6 +348,7 @@
   /* ---------- one frame ---------- */
   function render3(dt) {
     if (!X || !GS) return;
+    setAtmos(GS.mode);
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;

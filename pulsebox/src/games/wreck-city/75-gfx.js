@@ -106,14 +106,21 @@
     renderer.setClearColor(SKY);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
-    scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62));
+    const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
-    X = { renderer, scene, camera, touch, base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
+    X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
     const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { ks(a); X.shake = Math.max(X.shake, a); };
     initMaterials(); buildStatic(); initActors();
+  }
+  // zombie mode is a gloomy, foggy evening; the city is a sunny day
+  function setAtmos(m) {
+    if (!X || X.atmos === m) return; X.atmos = m; const z = m === 'zombie', sky = z ? 0x5d6b66 : SKY;
+    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = z ? 520 : 1500; X.scene.fog.far = z ? 1500 : 2900;
+    X.hemi.color.set(z ? 0xb8ccc0 : 0xf2f8ff); X.hemi.intensity = z ? .4 : .62; X.sun.color.set(z ? 0xc0c8e8 : 0xfff4e0); X.sun.intensity = z ? .36 : .72;
+    X.glc.style.background = z ? '#5d6b66' : '#a8dcff';
   }
   function initMaterials() {
     // building walls: vertex colour, with windows from a tiling texture where its alpha is set; and the see-through cut

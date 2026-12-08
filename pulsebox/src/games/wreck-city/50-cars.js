@@ -45,7 +45,7 @@
   }
   function crunch(c, v) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) { K.noise(.12, Math.min(.16, v / 2500), 500); K.sfx(120, .1, 'square', .05, -40); } }
   function damageCar(c, dmg, src) {
-    if (c.dead) return; c.hp -= dmg; c.hitT = .1;
+    if (c.dead) return; if (c.ai === 'player' && S.up.wheels) dmg *= .7; c.hp -= dmg; c.hitT = .1;
     if (c.dmgMarks.length < 6 && R() < dmg / 40) c.dmgMarks.push([rr(-.4, .4), rr(-.35, .35), rr(4, 8)]);
     if (src === GS.pl && c.ai !== 'player') { if (c.d.cop) addHeat(6, c.x, c.y); else if (c.driver && copNear(c.x, c.y, 600)) addHeat(1, c.x, c.y); if (c.driver && R() < .5) c.panic = 6; }
     if (c.hp <= c.max * .15 && c.fireT === 0) { c.fireT = 3.5; c.burnBy = src; }

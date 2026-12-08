@@ -1,6 +1,6 @@
 /* Wreck City: a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
    in cartoon-gory style: blood sprays, heads and limbs fly, explosions burst bodies into chunks, cars flatten them and
-   leave red tire tracks. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
+   leave red tire tracks. Zombie mode sends waves of the dead at you instead of the cops. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
      00-game.js    the GAME header, helpers and the save
      10-data.js    weapons, cars, people, shops, rampages
@@ -18,6 +18,8 @@ const GAME = {
   id: 'wreck-city', title: 'Wreck City', tagline: 'Steal a car. Cause some chaos.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
+    'Two modes: City (cops, cars, chaos) and Zombie Mode (survive waves of the dead in a gloomy city).',
+    'Press B (or SHOP) any time to buy guns, gear, cars delivered to you and upgrades that last forever.',
     'Move with WASD and aim with the mouse: it locks onto whoever is nearest the cursor. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
     'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
     'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
@@ -42,12 +44,12 @@ const GAME = {
   }
 
   /* ---------- save (inside the kit's save, under wc) ---------- */
-  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
+  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], up: {}, zbest: 0, best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
   let S;
   function loadSave() {
     S = Object.assign(DEF(), K.save.wc || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0;
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {};
     K.save.wc = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };

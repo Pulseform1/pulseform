@@ -69,7 +69,7 @@ body.demo .hud-pause, body.demo .mute { display: none; }
 const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
 /* Wreck City: a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
    in cartoon-gory style: blood sprays, heads and limbs fly, explosions burst bodies into chunks, cars flatten them and
-   leave red tire tracks. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
+   leave red tire tracks. Zombie mode sends waves of the dead at you instead of the cops. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
      00-game.js    the GAME header, helpers and the save
      10-data.js    weapons, cars, people, shops, rampages
@@ -87,6 +87,8 @@ const GAME = {
   id: 'wreck-city', title: 'Wreck City', tagline: 'Steal a car. Cause some chaos.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
+    'Two modes: City (cops, cars, chaos) and Zombie Mode (survive waves of the dead in a gloomy city).',
+    'Press B (or SHOP) any time to buy guns, gear, cars delivered to you and upgrades that last forever.',
     'Move with WASD and aim with the mouse: it locks onto whoever is nearest the cursor. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
     'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
     'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
@@ -111,12 +113,12 @@ const GAME = {
   }
 
   /* ---------- save (inside the kit's save, under wc) ---------- */
-  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
+  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], up: {}, zbest: 0, best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
   let S;
   function loadSave() {
     S = Object.assign(DEF(), K.save.wc || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0;
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {};
     K.save.wc = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };
@@ -171,7 +173,41 @@ const GAME = {
     cop: { hp: 100, sp: 70, run: 180, gun: 'pistol', shirt: '#2c4f9e', pants: '#1d2f5e', cap: '#1d2f5e', fight: true, law: true },
     swat: { hp: 220, sp: 66, run: 165, gun: 'smg', shirt: '#22262e', pants: '#1a1d23', helmet: '#15181d', fight: true, law: true, armor: .45 },
     player: { hp: 100, sp: 170, run: 170 },
+    // zombie mode: they shamble (or sprint) at you and bite; bite = damage, bcd = seconds between bites
+    zombie: { hp: 80, sp: 46, run: 46, zombie: true, bite: 9, bcd: .8 },
+    runner: { hp: 55, sp: 148, run: 148, zombie: true, bite: 6, bcd: .6 },
+    brute: { hp: 420, sp: 56, run: 56, zombie: true, bite: 24, bcd: 1.3, big: 1.45 },
   };
+  const ZSKIN = ['#8fbf6a', '#7aa65a', '#a3c48a', '#6f9a6a', '#9fb38a'], ZCLOTH = ['#5b6b5a', '#6b5a4a', '#4a5560', '#7a6a5a', '#5a4a5a', '#3f4a3a'];
+
+  /* ---------- the shop (B, or the SHOP button): guns, gear for this run, cars delivered to you, upgrades for good ---------- */
+  const SHOP_TABS = [['guns', 'GUNS'], ['gear', 'GEAR'], ['cars', 'CARS'], ['up', 'UPGRADES']];
+  const GEAR = [
+    { id: 'aid', name: 'First Aid', price: 250, text: 'Heals you to full', ic: 'aid' },
+    { id: 'armor', name: 'Body Armor', price: 600, text: 'Full armor', ic: 'armor' },
+    { id: 'ammo', name: 'Ammo Crate', price: 2000, text: 'Refills every gun you own', ic: 'ammo' },
+    { id: 'nades', name: 'Grenade Pack', price: 800, text: '+6 grenades', ic: 'nade' },
+    { id: 'bribe', name: 'Bribe the Cops', price: 1500, text: 'Lose every star', ic: 'star', city: true },
+    { id: 'strike', name: 'Airstrike', price: 6000, text: 'Bombs rain on enemies near you', ic: 'bomb' },
+    { id: 'medkits', name: 'Mega Heal', price: 1800, text: 'Full health, full armor', ic: 'aid' },
+    { id: 'clear', name: 'Fresh Paint', price: 900, text: 'Fixes the car you are in', ic: 'wrench' },
+  ];
+  const CAR_BUY = [
+    { id: 'compact', price: 400 }, { id: 'pickup', price: 800 }, { id: 'muscle', price: 1200 }, { id: 'sports', price: 1600 },
+    { id: 'van', price: 1000 }, { id: 'taxi', price: 700 }, { id: 'police', price: 2500 }, { id: 'swat', price: 5000 },
+  ];
+  // permanent upgrades: one price per level
+  const UPGRADES = [
+    { id: 'hp', name: 'Toughness', text: '+25 max health', prices: [2500, 6000, 15000] },
+    { id: 'kev', name: 'Kevlar', text: 'Start with +50 armor', prices: [4000, 12000] },
+    { id: 'feet', name: 'Fast Feet', text: '+12% running speed', prices: [3000, 9000] },
+    { id: 'cash', name: 'Deep Pockets', text: '+25% cash from pickups', prices: [5000, 15000] },
+    { id: 'heat', name: 'Low Profile', text: '-20% police heat', prices: [4000, 10000] },
+    { id: 'mags', name: 'Big Mags', text: '+50% starting ammo', prices: [8000] },
+    { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
+    { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to zombies', prices: [10000] },
+  ];
+  const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
   /* ---------- the city's special places ---------- */
   const SHOPS = { gun: { name: 'GUN SHOP', col: '#ff4d4d' }, spray: { name: 'RESPRAY', col: '#4dd2ff' } };
@@ -570,6 +606,7 @@ const GAME = {
   /* ================= people ================= */
   function makeLook(kind) {
     const k = KINDS[kind];
+    if (k.zombie) return { skin: pick(ZSKIN), hair: pick(['#2b2b22', '#4a3f2a', '#6b6b5a', '#1a1a1a']), shirt: kind === 'brute' ? '#4a3a3a' : pick(ZCLOTH), pants: pick(ZCLOTH), cap: null, helmet: null, band: null, zombie: true };
     return { skin: pick(SKIN), hair: pick(HAIR), shirt: k.shirt || pick(SHIRT), pants: k.pants || pick(PANTS), cap: k.cap || (kind === 'civ' && R() < .15 ? pick(SHIRT) : null), helmet: k.helmet || null, band: k.band || null };
   }
   function makePerson(kind, x, y) {
@@ -590,7 +627,7 @@ const GAME = {
   // gunfire, blasts and bodies scare people nearby; anyone who saw it adds to the heat
   function alarm(x, y, r, crime) {
     pedsNear(x, y, r, p => {
-      const k = KINDS[p.kind];
+        const k = KINDS[p.kind]; if (k.zombie) return;
       if (k.fight && (k.law ? GS.stars > 0 || crime : p.hostile)) return;
       if (p.kind === 'gang' && crime && hyp(GS.pl.x - p.x, GS.pl.y - p.y) < 420 && R() < .6) { p.hostile = true; p.state = 'fight'; return; }
       if (p.state !== 'burn') { p.state = 'flee'; p.fleeT = rr(4, 8); p.fx = x; p.fy = y; if (R() < .35) scream(p); }
@@ -612,6 +649,7 @@ const GAME = {
     const k = KINDS[p.kind], pl = GS.pl;
     p.flash = Math.max(0, p.flash - dt); p.cd -= dt;
     let mx = 0, my = 0, sp = k.sp;
+    if (k.zombie) { stepZombie(p, k, dt); return; }
     if (p.burn > 0) { p.burn -= dt; p.state = 'burn'; hurt(p, 14 * dt, { how: 'burn', a: p.mv, src: p.burnBy }); if (R() < dt * 6) GS.fire.push({ x: p.x + rr(-6, 6), y: p.y + rr(-6, 6), t: 0, T: .5, r: 10 }); if (p.dead) return; if (p.burn <= 0) p.state = 'flee'; }
     if (p.state === 'burn') { if (R() < dt * 2) p.mv += rr(-1.5, 1.5); mx = Math.cos(p.mv); my = Math.sin(p.mv); sp = k.run * 1.1; if ((p.scream -= dt) < 0) { scream(p); p.scream = rr(.6, 1.2); } }
     else if (p.state === 'flee') {
@@ -641,6 +679,36 @@ const GAME = {
       collideCircle(p, 9);
       if (hyp(p.x - ox, p.y - oy) < sp * dt * .3) p.stuck += dt; else p.stuck = Math.max(0, p.stuck - dt);
       if (p.state === 'flee' && p.stuck > .5) { p.fx = p.x + rr(-100, 100); p.fy = p.y + rr(-100, 100); p.stuck = 0; }
+    }
+  }
+  // a zombie: walks (or runs) straight at you, around corners when stuck, and bites when it reaches you
+  function stepZombie(p, k, dt) {
+    const pl = GS.pl;
+    if (p.burn > 0) { p.burn -= dt; hurt(p, 14 * dt, { how: 'burn', a: p.mv, src: p.burnBy }); if (R() < dt * 6) GS.fire.push({ x: p.x + rr(-6, 6), y: p.y + rr(-6, 6), t: 0, T: .5, r: 10 }); if (p.dead) return; }
+    const tgt = pl.dead ? null : pl.car || pl;
+    let mx = 0, my = 0, sp = k.sp * (p.spd || 1);
+    if (tgt) {
+      const reach = (pl.car ? pl.car.d.len / 2 + 8 : 20) * (k.big || 1), d = hyp(tgt.x - p.x, tgt.y - p.y);
+      p.a = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+      if (d > reach) {
+        let a = p.a; if (p.stuck > .5) a += (p.ph > 3 ? 1 : -1) * 1.3;
+        a += Math.sin(K.t * 1.7 + p.ph * 3) * (k.sp < 100 ? .35 : .12);
+        mx = Math.cos(a); my = Math.sin(a);
+        if (p.stuck > 2.2) p.stuck = 0;
+      } else if (p.cd <= 0) {
+        p.cd = k.bcd; p.lunge = .25;
+        if (pl.car) damageCar(pl.car, k.bite * .6, null); else { hurtPlayer(k.bite, 'hit', Math.atan2(pl.y - p.y, pl.x - p.x)); }
+        if (!K.bot) K.sfx(rr(110, 160), .18, 'sawtooth', .04, -60);
+      }
+    }
+    p.lunge = Math.max(0, (p.lunge || 0) - dt);
+    if ((p.groan = (p.groan || rr(2, 6)) - dt) < 0) { p.groan = rr(4, 9); if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 700) K.sfx(rr(70, 110), rr(.5, .9), 'sawtooth', .012, -25); }
+    p.moving = mx !== 0 || my !== 0;
+    if (p.moving) {
+      p.mv = Math.atan2(my, mx);
+      const ox = p.x, oy = p.y; p.x += mx * sp * dt; p.y += my * sp * dt; p.ph += sp * dt * .09;
+      collideCircle(p, 9 * (k.big || 1));
+      if (hyp(p.x - ox, p.y - oy) < sp * dt * .3) p.stuck += dt; else p.stuck = Math.max(0, p.stuck - dt);
     }
   }
   function enemyShoot(p, tgt) {
@@ -698,7 +766,7 @@ const GAME = {
   }
   function crunch(c, v) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) { K.noise(.12, Math.min(.16, v / 2500), 500); K.sfx(120, .1, 'square', .05, -40); } }
   function damageCar(c, dmg, src) {
-    if (c.dead) return; c.hp -= dmg; c.hitT = .1;
+    if (c.dead) return; if (c.ai === 'player' && S.up.wheels) dmg *= .7; c.hp -= dmg; c.hitT = .1;
     if (c.dmgMarks.length < 6 && R() < dmg / 40) c.dmgMarks.push([rr(-.4, .4), rr(-.35, .35), rr(4, 8)]);
     if (src === GS.pl && c.ai !== 'player') { if (c.d.cop) addHeat(6, c.x, c.y); else if (c.driver && copNear(c.x, c.y, 600)) addHeat(1, c.x, c.y); if (c.driver && R() < .5) c.panic = 6; }
     if (c.hp <= c.max * .15 && c.fireT === 0) { c.fireT = 3.5; c.burnBy = src; }
@@ -905,10 +973,11 @@ const GAME = {
     if (p.dead) return;
     const k = KINDS[p.kind];
     if (k.armor && info.bullet) dmg *= 1 - k.armor;
+    if (k.zombie && info.src === GS.pl && S.up.slayer) dmg *= 1.5;
     p.hp -= dmg; p.flash = .1;
     const a = info.a || 0;
     if (info.bullet) { bleed(p.x, p.y, 4 + Math.floor(dmg / 10), a, 240, .7); if (R() < .5) splat(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, 4, a); }
-    if (info.src === GS.pl) {
+    if (info.src === GS.pl && !k.zombie) {
       if (k.fight) { p.state = 'fight'; p.hostile = true; }
       else if (p.state !== 'burn') { p.state = 'flee'; p.fleeT = 8; p.fx = GS.pl.x; p.fy = GS.pl.y; }
       if (!K.bot && R() < .5) scream(p);
@@ -930,7 +999,9 @@ const GAME = {
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    if (R() < (KINDS[p.kind].law ? .7 : .35)) dropCash(p.x, p.y, KINDS[p.kind].law ? ri(60, 160) : ri(8, 60));
+    const kk = KINDS[p.kind];
+    if (kk.zombie) { if (R() < (p.kind === 'brute' ? 1 : .45)) dropCash(p.x, p.y, p.kind === 'brute' ? ri(150, 300) : ri(15, 70)); }
+    else if (R() < (kk.law ? .7 : .35)) dropCash(p.x, p.y, kk.law ? ri(60, 160) : ri(8, 60));
   }
 
   /* ---------- explosions ---------- */
@@ -1016,25 +1087,39 @@ const GAME = {
   }
 
   /* ================= a run ================= */
-  let GS = null;
+  let GS = null, MODE = 'city';   // MODE: 'city' or 'zombie', picked on the title screen
   const HEAT_STARS = [0, 15, 50, 110, 190, 290];   // heat needed for each star (raised so the cops come less easily)
   function newRun() {
     if (!city) genCity(20261208);
     const spots = []; for (let y = 30; y < 74; y++) for (let x = 30; x < 74; x++) if (tAt(x, y) === WALK && tAt(x + 1, y) === ROAD) spots.push([x * T + 32, y * T + 32]);
     const [sx, sy] = spots.length ? pick(spots) : [WPX / 2, WPY / 2];
     const pl = makePerson('player', sx, sy);
-    pl.look = { skin: '#e8b48a', hair: '#2b1d14', shirt: '#e0453a', pants: '#2e3a59' }; pl.hp = pl.max = 100; pl.armor = 0;
-    pl.weapon = 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = WBY[id].ammo; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};
+    const up = S.up;
+    pl.look = { skin: '#e8b48a', hair: '#2b1d14', shirt: '#e0453a', pants: '#2e3a59' }; pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
+    pl.weapon = 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = startAmmo(WBY[id]); pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};
     GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
       t: 0, zoomBase: 1, screams: 0, skidS: 0, flameS: 0, spawnT: 0, wasted: 0, banner: null, msg: null, msgT: 0, lootT: 0, slow: 1, saveT: 0 };
-    // the city fills up around you straight away
-    for (let k = 0; k < 40; k++) spawnPed(true); for (let k = 0; k < 16; k++) spawnTraffic(true); fillParking();
+    GS.mode = K.bot ? 'city' : MODE; GS.z = { wave: 0, left: 0, breakT: 4, cleared: 0 };
+    resetMap();
+    // the city fills up around you straight away (in zombie mode it is empty, and the dead are coming)
+    if (GS.mode === 'city') { for (let k = 0; k < 40; k++) spawnPed(true); for (let k = 0; k < 16; k++) spawnTraffic(true); }
+    fillParking();
     for (let k = 0; k < 14; k++) spawnLoot();
     // a car to start with, right by the curb
     const [fx, fy] = [sx + T, sy]; const c = makeCar(pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); GS.cars.push(c);
   }
 
+  const startAmmo = w => w.ammo === Infinity ? Infinity : Math.round(w.ammo * (S.up.mags ? 1.5 : 1));
+  // every run starts on a clean map: no old blood, body stains or blown-up pumps and barrels
+  function resetMap() {
+    stains.clear();
+    for (const p of city.props) {
+      if (p.hp0 === undefined && p.hp !== undefined) p.hp0 = p.hp;
+      if (p.hp0 !== undefined) p.hp = p.hp0;
+      if (p.dead) { p.dead = false; p.solid = p.k === 'pump' || p.k === 'fountain'; if (p.mesh && p.k === 'pump' && X) p.mesh.material = X.vtoon; }
+    }
+  }
   /* ---------- spawning around the camera ---------- */
   function offscreenSpot(minD, maxD, ok) {
     const v = GS.view || { x0: GS.cam.x - 700, x1: GS.cam.x + 700, y0: GS.cam.y - 400, y1: GS.cam.y + 400 };
@@ -1083,6 +1168,7 @@ const GAME = {
 
   function population(dt) {
     GS.spawnT -= dt; if (GS.spawnT > 0) return; GS.spawnT = .25;
+    if (GS.mode === 'zombie') { zombiePop(); return; }
     const cx = GS.cam.x, cy = GS.cam.y;
     GS.peds = GS.peds.filter(p => !p.dead && (hyp(p.x - cx, p.y - cy) < 1750 || p.burn > 0));
     GS.cars = GS.cars.filter(c => c === GS.pl.car || hyp(c.x - cx, c.y - cy) < (c.ai === 'police' ? 2600 : 2000));
@@ -1100,8 +1186,33 @@ const GAME = {
     }
   }
 
+  /* ---------- zombie mode: waves of the dead ---------- */
+  function spawnZombie() {
+    const w = GS.z.wave, r = R();
+    const kind = w >= 4 && r < Math.min(.15, (w - 3) * .035) ? 'brute' : w >= 3 && r < Math.min(.45, .15 + (w - 3) * .06) ? 'runner' : 'zombie';
+    const s = offscreenSpot(650, 1150, t => walkable(t) || t === ROAD); if (!s) return false;
+    const p = makePerson(kind, s[0], s[1]); p.hp = p.max = Math.round(p.hp * (1 + (w - 1) * .1)); p.spd = kind === 'zombie' ? 1 + Math.min(.8, w * .06) : 1 + Math.min(.25, w * .02);
+    p.state = 'zombie'; p.cd = .5; GS.peds.push(p); return true;
+  }
+  function zombiePop() {
+    const cx = GS.cam.x, cy = GS.cam.y, z = GS.z, st = .25;
+    // stragglers left far behind circle back around
+    for (const p of GS.peds) if (!p.dead && hyp(p.x - cx, p.y - cy) > 1700) { const s = offscreenSpot(700, 1100, t => walkable(t) || t === ROAD); if (s) { p.x = s[0]; p.y = s[1]; p.stuck = 0; } }
+    GS.peds = GS.peds.filter(p => !p.dead);
+    GS.cars = GS.cars.filter(c => c === GS.pl.car || hyp(c.x - cx, c.y - cy) < 2000);
+    for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
+    if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
+    if (K.bot || GS.pl.dead) return;
+    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 8 + z.wave * 6; banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
+    if (z.left > 0) { const cap = Math.min(55, 14 + z.wave * 4); for (let k = 0; k < 3 && z.left > 0 && GS.peds.length < cap; k++) if (spawnZombie()) z.left--; return; }
+    if (GS.peds.length === 0) {
+      const bonus = 200 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
+      S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
+    }
+  }
+
   /* ---------- heat and stars ---------- */
-  function addHeat(n, x, y) { if (K.bot) return; GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STAR' + (s > 1 ? 'S' : '') + ' WANTED', '#ff4d4d'); K.sfx(880, .2, 'square', .05); K.sfx(660, .2, 'square', .05, 0, .2); } } }
+  function addHeat(n, x, y) { if (K.bot || GS.mode === 'zombie') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STAR' + (s > 1 ? 'S' : '') + ' WANTED', '#ff4d4d'); K.sfx(880, .2, 'square', .05); K.sfx(660, .2, 'square', .05, 0, .2); } } }
   // a cop (on foot or in a car) within r of a spot: small crimes only count when one is around
   function copNear(x, y, r) { if (GS.stars > 0) return true; for (const p of GS.peds) if (!p.dead && KINDS[p.kind].law && Math.abs(p.x - x) < r && Math.abs(p.y - y) < r) return true; for (const c of GS.cars) if (c.d.cop && !c.dead && c.ai !== 'player' && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r) return true; return false; }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
@@ -1117,7 +1228,7 @@ const GAME = {
     GS.kills++; S.kills++;
     const law = KINDS[p.kind].law;
     GS.combo = GS.comboT > 0 ? GS.combo + 1 : 1; GS.comboT = 3.2;
-    const base = p.kind === 'swat' ? 45 : p.kind === 'cop' ? 30 : p.kind === 'gang' ? 20 : 10;
+    const base = p.kind === 'swat' ? 45 : p.kind === 'cop' ? 30 : p.kind === 'gang' ? 20 : p.kind === 'brute' ? 60 : p.kind === 'runner' ? 15 : 10;
     const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
@@ -1185,7 +1296,7 @@ const GAME = {
       pl.x = c.x; pl.y = c.y; pl.a = c.a;
     } else {
       let mx = inp.mx, my = inp.my; const m = hyp(mx, my); if (m > 1) { mx /= m; my /= m; }
-      pl.moving = m > .1; const sp = KINDS.player.sp;
+      pl.moving = m > .1; const sp = KINDS.player.sp * (1 + .12 * (S.up.feet || 0));
       pl.x += (mx * sp + pl.kx) * dt; pl.y += (my * sp + pl.ky) * dt; pl.kx *= Math.pow(.02, dt); pl.ky *= Math.pow(.02, dt);
       if (pl.moving) pl.ph += sp * dt * .09;
       collideCircle(pl, 9);
@@ -1209,7 +1320,7 @@ const GAME = {
     for (let i = GS.pickups.length - 1; i >= 0; i--) {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
-      if (p.k === 'cash') { S.cash += p.v; GS.cashRun += p.v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + p.v, c: '#7ad957', t: 0 }); K.sfx(1320, .06, 'square', .04); K.sfx(1760, .07, 'square', .04, 0, .05); }
+      if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .06, 'square', .04); K.sfx(1760, .07, 'square', .04, 0, .05); }
       else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + 45); GS.pops.push({ x: p.x, y: p.y - 10, s: '+HEALTH', c: '#ff6a6a', t: 0 }); K.chime(660, [0, 7]); }
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
       else if (p.k === 'ammo') {
@@ -1228,7 +1339,7 @@ const GAME = {
       if (d > 60) { if (GS.shopLock === s) GS.shopLock = null; continue; }
       if (GS.shopLock === s || d > (s.kind === 'spray' ? 56 : 34)) continue;
       GS.shopLock = s;
-      if (s.kind === 'gun') { if (pl.car) toastMsg('Get out of the car to shop'); else { GS.shop = { kind: 'gun', sel: 0 }; K.sfx(660, .08, 'triangle', .05); } }
+      if (s.kind === 'gun') openShop('guns');
       else respray();
     }
   }
@@ -1253,13 +1364,64 @@ const GAME = {
     for (const q of GS.cars) if (q.ai === 'police') { q.siren = false; } persist();
     banner('FRESH PAINT. NO STARS. -' + money(cost), '#4dd2ff'); K.chime(880, [0, 4, 7, 12]);
   }
+  function openShop(tab) { if (!GS || GS.pl.dead || K.bot) return; GS.shop = { kind: 'gun', tab: tab || 'guns' }; K.sfx(660, .08, 'triangle', .05); }
+  const gearPrice = g => g.id === 'bribe' ? g.price + GS.stars * 500 : g.price;
+  function pay(n) { if (S.cash < n) { toastMsg('Not enough cash'); K.sfx(160, .12, 'square', .04); return false; } S.cash -= n; persist(); return true; }
+  function buyGear(g) {
+    const pl = GS.pl, owned = S.owned.filter(id => id !== 'pistol');
+    if (g.city && GS.mode === 'zombie') { toastMsg('No cops in zombie mode'); return; }
+    if ((g.id === 'aid' && pl.hp >= pl.max) || (g.id === 'medkits' && pl.hp >= pl.max && pl.armor >= 100)) { toastMsg('You are already at full health'); return; }
+    if (g.id === 'armor' && pl.armor >= 100) { toastMsg('Your armor is already full'); return; }
+    if (g.id === 'bribe' && GS.stars === 0) { toastMsg('The cops are not after you'); return; }
+    if (g.id === 'clear' && !pl.car) { toastMsg('Get in a car first'); return; }
+    if (g.id === 'ammo' && !owned.length) { toastMsg('Buy a gun first'); return; }
+    if (!pay(gearPrice(g))) return;
+    if (g.id === 'aid') pl.hp = pl.max;
+    else if (g.id === 'armor') pl.armor = 100;
+    else if (g.id === 'medkits') { pl.hp = pl.max; pl.armor = 100; }
+    else if (g.id === 'ammo') { for (const id of owned) pl.ammo[id] = Math.max(pl.ammo[id] || 0, startAmmo(WBY[id])); }
+    else if (g.id === 'nades') { pl.ammo.grenade = (pl.ammo.grenade || 0) + 6; }
+    else if (g.id === 'bribe') { GS.heat = 0; GS.stars = 0; GS.crimeT = 99; for (const q of GS.cars) if (q.ai === 'police') q.siren = false; banner('THE COPS LOOK THE OTHER WAY', '#4dd2ff'); }
+    else if (g.id === 'clear') { const c = pl.car; c.hp = c.max; c.fireT = 0; c.dmgMarks = []; }
+    else if (g.id === 'strike') airstrike();
+    toastMsg(g.name + ' bought'); K.chime(784, [0, 4, 7]);
+  }
+  // bombs fall on the enemies nearest to you (never right on top of you), once the shop closes
+  function airstrike() {
+    const me = GS.pl.car || GS.pl, tg = [];
+    pedsNear(me.x, me.y, 750, p => { const d = hyp(p.x - me.x, p.y - me.y); if (d > 150) tg.push([d, p.x, p.y]); });
+    for (const c of GS.cars) if (c !== GS.pl.car && !c.dead && (c.ai === 'police' || GS.mode === 'zombie')) { const d = hyp(c.x - me.x, c.y - me.y); if (d > 170 && d < 750) tg.push([d, c.x, c.y]); }
+    tg.sort((a, b) => a[0] - b[0]);
+    const spots = tg.slice(0, 12).map(q => [q[1], q[2]]);
+    while (spots.length < 6) { const a = R() * TAU, d = rr(260, 520); spots.push([me.x + Math.cos(a) * d, me.y + Math.sin(a) * d]); }
+    banner('AIRSTRIKE INCOMING!', '#ffd23f');
+    spots.forEach(([x, y], i) => GS.pending.push({ t: .5 + i * .16, f: () => explode(x + rr(-20, 20), y + rr(-20, 20), 120, 360, GS.pl, true) }));
+    K.sfx(1400, 1, 'sine', .03, -900);
+  }
+  // a car of your choice is dropped off on the nearest road
+  function buyCar(cb) {
+    const me = GS.pl.car || GS.pl; let spot = null;
+    for (let k = 0; k < 60 && !spot; k++) { const a = R() * TAU, d = rr(70, 60 + k * 6), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, t = tileAt(x, y); if ((t === ROAD || t === LOT) && !GS.cars.some(c => hyp(c.x - x, c.y - y) < 75) && hyp(x - me.x, y - me.y) > 50) spot = [x, y, a + Math.PI / 2]; }
+    if (!spot) { toastMsg('No room for a car here'); return; }
+    if (!pay(cb.price)) return;
+    const c = makeCar(cb.id, spot[0], spot[1], spot[2], 'none'); GS.cars.push(c); c.bought = true;
+    GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true });
+    toastMsg('Your ' + c.d.name + ' is parked nearby'); K.chime(659, [0, 4, 7]);
+  }
+  function buyUp(u) {
+    const lv = S.up[u.id] || 0; if (lv >= u.prices.length) { toastMsg(u.name + ' is maxed out'); return; }
+    if (!pay(u.prices[lv])) return;
+    S.up[u.id] = lv + 1; persist();
+    const pl = GS.pl; if (u.id === 'hp') { pl.max += 25; pl.hp += 25; } else if (u.id === 'kev') pl.armor = Math.min(100, pl.armor + 50);
+    K.chime(659, [0, 4, 7, 12]); toastMsg(u.name + ' level ' + (lv + 1) + '!');
+  }
   function buy(w) {
     if (S.owned.includes(w.id)) {
       if (!w.ammoCost) return; if (S.cash < w.ammoCost) { toastMsg('Not enough cash'); return; }
       S.cash -= w.ammoCost; GS.pl.ammo[w.id] = (GS.pl.ammo[w.id] || 0) + w.ammoBuy; K.sfx(900, .06, 'square', .04);
     } else {
       if (S.cash < w.price) { toastMsg('Not enough cash'); return; }
-      S.cash -= w.price; S.owned.push(w.id); GS.pl.ammo[w.id] = w.ammo; delete GS.pl.temp[w.id]; GS.pl.weapon = w.id; K.chime(659, [0, 4, 7, 12]);
+      S.cash -= w.price; S.owned.push(w.id); GS.pl.ammo[w.id] = startAmmo(w); delete GS.pl.temp[w.id]; GS.pl.weapon = w.id; K.chime(659, [0, 4, 7, 12]);
     }
     persist();
   }
@@ -1393,14 +1555,21 @@ const GAME = {
     renderer.setClearColor(SKY);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
-    scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62));
+    const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
-    X = { renderer, scene, camera, touch, base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
+    X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
     const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { ks(a); X.shake = Math.max(X.shake, a); };
     initMaterials(); buildStatic(); initActors();
+  }
+  // zombie mode is a gloomy, foggy evening; the city is a sunny day
+  function setAtmos(m) {
+    if (!X || X.atmos === m) return; X.atmos = m; const z = m === 'zombie', sky = z ? 0x5d6b66 : SKY;
+    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = z ? 520 : 1500; X.scene.fog.far = z ? 1500 : 2900;
+    X.hemi.color.set(z ? 0xb8ccc0 : 0xf2f8ff); X.hemi.intensity = z ? .4 : .62; X.sun.color.set(z ? 0xc0c8e8 : 0xfff4e0); X.sun.intensity = z ? .36 : .72;
+    X.glc.style.background = z ? '#5d6b66' : '#a8dcff';
   }
   function initMaterials() {
     // building walls: vertex colour, with windows from a tiling texture where its alpha is set; and the see-through cut
@@ -1684,8 +1853,9 @@ const GAME = {
   function drawPerson3(p, gunId) {
     const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
     const bob = Math.abs(Math.cos(p.ph)) * (run ? 2.2 : 1.3) * mv;
-    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); const B = BM.copy(mB);
-    shadow(p.x, p.y, 26, 22, p.a);
+    const big = KINDS[p.kind] && KINDS[p.kind].big || 1;
+    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
+    shadow(p.x, p.y, 26 * big, 22 * big, p.a);
     const sws = run ? 1.05 : .75, o = { flash: p.flash > 0 ? Math.min(1, p.flash * 8) : 0, leg: [sw * sws, -sw * sws], arm: null, lean: run ? -.15 : 0 };
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
@@ -1694,6 +1864,7 @@ const GAME = {
       put(I.gun, wm(B, loc(9 - rec * 10, 26.5, 0, 0, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
       const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(g2[0] - rec * 10, g2[1], 0, 0, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
     } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
+    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
     else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
     else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
     if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
@@ -1913,6 +2084,7 @@ const GAME = {
   /* ---------- one frame ---------- */
   function render3(dt) {
     if (!X || !GS) return;
+    setAtmos(GS.mode);
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
@@ -1954,6 +2126,9 @@ const GAME = {
   const toWorld = (x, y) => (X && screenToGround(x, y, 22)) || [GS.pl.aimX, GS.pl.aimY];
   // score pop-ups float up from where they happened
   function drawOverlay(g) {
+    // zombie mode: a dark, sickly green edge to the screen
+    if (GS.mode === 'zombie') { const v = K.view, cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, r = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2;
+      const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
     const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead && !GS.shop) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
     for (const p of GS.pops) {
@@ -1983,6 +2158,7 @@ const GAME = {
     for (const sk of city.skulls) if (sk.done !== GS && !S.rampages[sk.rp.id]) dot(sk.x, sk.y, '#f3ead8', 4);
     const blink = Math.floor(K.t * 6) % 2;
     for (const p of GS.peds) if (KINDS[p.kind].law && !p.dead) dot(p.x, p.y, blink ? '#3a8bff' : '#ff3a3a', 3);
+    if (GS.mode === 'zombie') for (const p of GS.peds) if (!p.dead) dot(p.x, p.y, p.kind === 'brute' ? '#ff7a2a' : '#7dff5a', p.kind === 'brute' ? 4 : 2.5);
     for (const c of GS.cars) if (c.ai === 'police') dot(c.x, c.y, blink ? '#ff3a3a' : '#3a8bff', 4.5);
     if (GS.heli) dot(GS.heli.x, GS.heli.y, '#ffd23f', 5);
     if (GS.ramp) { /* nothing extra */ }
@@ -2025,7 +2201,8 @@ const GAME = {
     g.restore();
     // top right: stars and the weapon
     g.save(); g.translate(Rt, Tp); g.scale(u, u);
-    for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, -20 - (4 - k) * 40, 20, 16, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(40,44,54,.65)'); }
+    if (GS.mode === 'zombie') { const z = GS.z; txt(g, z.wave ? 'WAVE ' + z.wave : 'GET READY', -2, 16, HF(30), '#9be15d', 'right', 6); txt(g, z.breakT > 0 ? (z.wave ? 'Next wave in ' : 'First wave in ') + Math.ceil(z.breakT) + 's' : (GS.peds.length + z.left) + ' zombies left', -2, 40, BF(15), '#ffffff', 'right', 4); }
+    else     for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, -20 - (4 - k) * 40, 20, 16, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(40,44,54,.65)'); }
     const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id;
     g.fillStyle = 'rgba(20,22,28,.75)'; rrect(g, -196, 46, 196, 62, 12); g.fill();
     gunIcon(g, w.id, -150, 77, 1.4, '#ffffff');
@@ -2047,13 +2224,14 @@ const GAME = {
     // getting in a car: a hint
     if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: ' + (c.driver || c.crew ? 'steal the ' : 'drive the ') + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
+    if (!GS.touch && !pl.dead && !GS.shop) { const bx = Rt - 150, by = B - 52, on = btn(bx, by, 150, 44, () => openShop()); g.fillStyle = on ? '#ff6a5a' : '#e0453a'; rrect(g, bx, by, 150, 44, 12); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); txt(g, 'SHOP  (B)', bx + 75, by + 23, HF(20), '#fff', 'center', 4); }
     if (GS.touch) drawTouch(g);
     if (GS.shop) drawShop(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
   }
 
   /* ---------- touch controls ---------- */
-  function touchLayout() { const v = K.view; return { car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
+  function touchLayout() { const v = K.view; return { shop: [v.x1 - 100, v.y1 - 500, 44], car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R;
     const stick = (s, home, col) => { const [hx, hy] = s ? [s.sx, s.sy] : home; g.globalAlpha = s ? .5 : .28; g.fillStyle = '#14161c'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy; g.globalAlpha = s ? .85 : .45; g.fillStyle = col; g.beginPath(); g.arc(kx, ky, 42, 0, TAU); g.fill(); g.globalAlpha = 1; };
@@ -2062,27 +2240,69 @@ const GAME = {
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     const round = (p, label, on, hot) => { g.globalAlpha = .85; g.fillStyle = on ? '#ffd23f' : hot ? '#ff4d4d' : 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] + 1, HF(24), on ? '#14161c' : '#fff', 'center', 4); };
     round(L.car, pl.car ? 'EXIT' : 'CAR', false, nearCar && !pl.car);
+    g.globalAlpha = .9; g.fillStyle = '#e0453a'; g.beginPath(); g.arc(L.shop[0], L.shop[1], L.shop[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, 'SHOP', L.shop[0], L.shop[1] + 1, HF(20), '#fff', 'center', 4);
     g.globalAlpha = .85; g.fillStyle = 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(L.swap[0], L.swap[1], L.swap[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; gunIcon(g, pl.weapon, L.swap[0], L.swap[1], 1.2, '#ffffff');
     if (pl.car) round(L.brake, 'BRAKE', t.brake);
   }
 
-  /* ---------- the gun shop ---------- */
+  /* ---------- the shop: guns, gear, cars, upgrades ---------- */
+  function shopIcon(g, ic, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s); const f = (c) => g.fillStyle = c, box = (a, b, c, d) => g.fillRect(a, b, c, d);
+    if (ic === 'aid') { f('#ffffff'); rrect(g, -18, -14, 36, 28, 6); g.fill(); f('#e0453a'); box(-4, -10, 8, 20); box(-10, -4, 20, 8); }
+    else if (ic === 'armor') { f('#3d7fd6'); g.beginPath(); g.moveTo(-16, -14); g.lineTo(-6, -16); g.lineTo(0, -10); g.lineTo(6, -16); g.lineTo(16, -14); g.lineTo(14, 16); g.lineTo(-14, 16); g.closePath(); g.fill(); f('#2a5aa0'); box(-10, 0, 20, 4); }
+    else if (ic === 'ammo') { f('#6b5a2a'); box(-20, -6, 40, 22); f('#d8b45a'); for (let k = 0; k < 5; k++) { box(-16 + k * 7, -16, 5, 12); } f('#b8823a'); for (let k = 0; k < 5; k++) box(-16 + k * 7, -18, 5, 4); }
+    else if (ic === 'nade') gunIcon(g, 'grenade', 0, 0, 1.1, '#3e5a2e');
+    else if (ic === 'star') star(g, 0, 0, 16, '#ffd23f');
+    else if (ic === 'bomb') { f('#30343d'); g.beginPath(); g.ellipse(0, 2, 8, 16, 0, 0, TAU); g.fill(); box(-8, -20, 16, 5); f('#ff4d4d'); box(-8, 8, 16, 3); }
+    else if (ic === 'wrench') { f('#8a8f99'); g.save(); g.rotate(-.7); box(-3, -14, 6, 26); g.beginPath(); g.arc(0, -16, 8, 0, TAU); g.fill(); f('#f3ead8'); box(-3, -24, 6, 8); g.restore(); }
+    g.restore();
+  }
+  function carIcon(g, type, x, y, s) {
+    const d = CARS[type]; g.save(); g.translate(x, y); g.scale(s, s); const L = d.len * .9, Wd = d.wid * .9;
+    g.fillStyle = '#14161c'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(a * L * .3 - 5, b * Wd / 2 - (b > 0 ? 1 : 4), 10, 5);
+    g.fillStyle = d.cols[0]; rrect(g, -L / 2, -Wd / 2, L, Wd, 6); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(40,70,100,.85)'; rrect(g, -L * .08, -Wd / 2 + 4, L * .3, Wd - 8, 3); g.fill();
+    if (d.cop) { g.fillStyle = '#ff3a3a'; g.fillRect(-2, -Wd / 2 + 3, 4, Wd / 2 - 3); g.fillStyle = '#3a8bff'; g.fillRect(-2, 0, 4, Wd / 2 - 3); }
+    if (d.stripe) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -2, L - 4, 4); }
+    g.restore();
+  }
   function drawShop(g) {
-    const v = K.view; g.fillStyle = 'rgba(10,12,16,.7)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); btn(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, () => {});
-    const w = 1000, h = 590, x = W2 - w / 2, y = Math.max(K.view.y0 + 4, H2 - h / 2);
+    const v = K.view, sh = GS.shop, tab = sh.tab || 'guns'; g.fillStyle = 'rgba(10,12,16,.7)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); btn(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, () => {});
+    const w = 1000, h = 640, x = W2 - w / 2, y = Math.max(v.y0 + 4, H2 - h / 2);
     g.fillStyle = '#23262f'; rrect(g, x, y, w, h, 22); g.fill(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 5; g.stroke();
-    txt(g, 'GUN SHOP', x + 34, y + 40, HF(40), '#ff4d4d', 'left', 6); txt(g, money(S.cash), x + w - 34, y + 40, HF(34), '#7ad957', 'right', 6);
-    WEAPONS.forEach((wp, i) => {
-      const cx = x + 26 + (i % 5) * 190, cy = y + 80 + Math.floor(i / 5) * 146, cw = 178, ch = 136, own = S.owned.includes(wp.id);
-      const cost = own ? wp.ammoCost : wp.price, can = S.cash >= cost && (own ? cost > 0 : true), on = btn(cx, cy, cw, ch, () => { if (own && !wp.ammoCost) return; buy(wp); });
-      g.fillStyle = on && can ? '#3a404e' : '#2e333e'; rrect(g, cx, cy, cw, ch, 16); g.fill(); if (own) { g.strokeStyle = '#7ad957'; g.lineWidth = 3; g.stroke(); }
-      g.fillStyle = wp.price >= 15000 ? '#ffe9a8' : '#f3ead8'; rrect(g, cx + 10, cy + 10, cw - 20, 46, 10); g.fill(); gunIcon(g, wp.id, cx + cw / 2, cy + 33, 1.25);
-      g.font = HF(17); const nm = wp.name.toUpperCase(), nf = Math.min(17, 17 * (cw - 16) / g.measureText(nm).width); txt(g, nm, cx + cw / 2, cy + 70, HF(nf), '#fff', 'center', 4);
-      const ammo = GS.pl.ammo[wp.id];
-      txt(g, own ? (wp.ammo === Infinity ? 'Unlimited ammo' : 'Ammo: ' + (ammo || 0)) : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : 'Damage ' + Math.round(wp.dmg * (wp.pellets || 1) / (wp.rate * 3)), cx + cw / 2, cy + 91, BF(12), '#cfd5df');
-      if (own && !wp.ammoCost) txt(g, 'OWNED', cx + cw / 2, cy + 116, HF(18), '#7ad957');
-      else { g.fillStyle = can ? (own ? '#4a90e2' : '#5fbf3f') : '#596170'; rrect(g, cx + 12, cy + 102, cw - 24, 28, 9); g.fill(); txt(g, (own ? '+' + wp.ammoBuy + ' AMMO ' : 'BUY ') + money(cost), cx + cw / 2, cy + 117, HF(15), '#fff', 'center', 3); }
-    });
+    txt(g, 'SHOP', x + 34, y + 38, HF(40), '#ff4d4d', 'left', 6); txt(g, money(S.cash), x + w - 34, y + 38, HF(34), '#7ad957', 'right', 6);
+    SHOP_TABS.forEach(([id, name], i) => { const tx = x + 170 + i * 158, on = btn(tx, y + 16, 148, 44, () => { sh.tab = id; K.sfx(800, .04, 'square', .03); }), cur = id === tab;
+      g.fillStyle = cur ? '#ff4d4d' : on ? '#3a404e' : '#2e333e'; rrect(g, tx, y + 16, 148, 44, 12); g.fill(); txt(g, name, tx + 74, y + 39, HF(20), cur ? '#fff' : '#cfd5df', 'center', 3); });
+    const card = (cx, cy, cw, ch, can, own) => { g.fillStyle = '#2e333e'; rrect(g, cx, cy, cw, ch, 16); g.fill(); if (own) { g.strokeStyle = '#7ad957'; g.lineWidth = 3; g.stroke(); } };
+    const priceBtn = (cx, cy, cw, label, can, col) => { g.fillStyle = can ? col || '#5fbf3f' : '#596170'; rrect(g, cx, cy, cw, 30, 9); g.fill(); txt(g, label, cx + cw / 2, cy + 16, HF(16), '#fff', 'center', 3); };
+    if (tab === 'guns') {
+      WEAPONS.forEach((wp, i) => {
+        const cx = x + 26 + (i % 5) * 190, cy = y + 76 + Math.floor(i / 5) * 162, cw = 178, ch = 150, own = S.owned.includes(wp.id);
+        const cost = own ? wp.ammoCost : wp.price, can = S.cash >= cost && (own ? cost > 0 : true); btn(cx, cy, cw, ch, () => { if (own && !wp.ammoCost) return; buy(wp); });
+        card(cx, cy, cw, ch, can, own);
+        g.fillStyle = wp.price >= 15000 ? '#ffe9a8' : '#f3ead8'; rrect(g, cx + 10, cy + 10, cw - 20, 50, 10); g.fill(); gunIcon(g, wp.id, cx + cw / 2, cy + 35, 1.3);
+        g.font = HF(17); const nm = wp.name.toUpperCase(), nf = Math.min(17, 17 * (cw - 16) / g.measureText(nm).width); txt(g, nm, cx + cw / 2, cy + 76, HF(nf), '#fff', 'center', 4);
+        const ammo = GS.pl.ammo[wp.id];
+        txt(g, own ? (wp.ammo === Infinity ? 'Unlimited ammo' : 'Ammo: ' + (ammo || 0)) : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : 'Damage ' + Math.round(wp.dmg * (wp.pellets || 1) / (wp.rate * 3)), cx + cw / 2, cy + 98, BF(12), '#cfd5df');
+        if (own && !wp.ammoCost) txt(g, 'OWNED', cx + cw / 2, cy + 128, HF(18), '#7ad957');
+        else priceBtn(cx + 12, cy + 112, cw - 24, (own ? '+' + wp.ammoBuy + ' AMMO ' : 'BUY ') + money(cost), can, own ? '#4a90e2' : null);
+      });
+    } else {
+      const items = tab === 'gear' ? GEAR.map(q => ({ name: q.name, text: q.city && GS.mode === 'zombie' ? 'City mode only' : q.text, price: gearPrice(q), icon: (cx, cy) => shopIcon(g, q.ic, cx, cy, 1.3), go: () => buyGear(q), off: q.city && GS.mode === 'zombie' }))
+        : tab === 'cars' ? CAR_BUY.map(q => ({ name: CARS[q.id].name, text: 'Top speed ' + Math.round(CARS[q.id].maxV / 6.5) + '  ·  Armor ' + CARS[q.id].hp, price: q.price, icon: (cx, cy) => carIcon(g, q.id, cx, cy, 1.15), go: () => buyCar(q), label: 'DELIVER ' }))
+        : UPGRADES.map(q => { const lv = S.up[q.id] || 0, max = lv >= q.prices.length; return { name: q.name, text: q.text, price: max ? 0 : q.prices[lv], max, lv, n: q.prices.length, icon: (cx, cy) => { for (let k = 0; k < q.prices.length; k++) { g.fillStyle = k < lv ? '#ffd23f' : '#4a505e'; g.beginPath(); g.arc(cx + (k - (q.prices.length - 1) / 2) * 30, cy, 11, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); } }, go: () => buyUp(q), own: max }; });
+      items.forEach((it, i) => {
+        const cx = x + 30 + (i % 4) * 238, cy = y + 80 + Math.floor(i / 4) * 236, cw = 222, ch = 220, can = !it.off && !it.max && S.cash >= it.price;
+        btn(cx, cy, cw, ch, it.go); card(cx, cy, cw, ch, can, it.own);
+        g.fillStyle = '#f3ead8'; rrect(g, cx + 14, cy + 14, cw - 28, 74, 12); g.fill(); it.icon(cx + cw / 2, cy + 51);
+        txt(g, it.name.toUpperCase(), cx + cw / 2, cy + 110, HF(21), '#fff', 'center', 4);
+        txt(g, it.text, cx + cw / 2, cy + 138, BF(13), '#cfd5df');
+        if (it.n) txt(g, 'Level ' + it.lv + ' / ' + it.n, cx + cw / 2, cy + 158, BF(12), '#ffd23f');
+        if (it.max) txt(g, 'MAXED', cx + cw / 2, cy + 190, HF(20), '#7ad957');
+        else priceBtn(cx + 18, cy + 174, cw - 36, (it.off ? '' : it.label || 'BUY ') + (it.off ? 'NOT HERE' : money(it.price)), can);
+      });
+      if (tab === 'up') txt(g, 'Upgrades are yours for good, in every run and both modes.', W2, y + h - 78, BF(15), '#cfd5df');
+    }
     const on = btn(x + w / 2 - 90, y + h - 54, 180, 42, () => { GS.shop = null; });
     g.fillStyle = on ? '#e05a4a' : '#d8574a'; rrect(g, x + w / 2 - 90, y + h - 54, 180, 42, 12); g.fill(); txt(g, 'CLOSE (Esc)', x + w / 2, y + h - 33, HF(20), '#fff', 'center', 3);
   }
@@ -2164,9 +2384,26 @@ const GAME = {
     return inp;
   }
 
+  /* ---------- the mode buttons: City or Zombies, on the title and game-over screens ---------- */
+  let modeBtns = false;
+  function modeButtons() {
+    if (modeBtns) return; const play = document.getElementById('bPlay'), again = document.getElementById('bAgain'); if (!play || !again) return; modeBtns = true;
+    const start = play.onclick;
+    const css = 'background:linear-gradient(#7ad957,#3f9a2a);color:#fff;margin-top:10px';
+    play.textContent = 'Play City'; play.onclick = () => { MODE = 'city'; start(); };
+    play.insertAdjacentHTML('afterend', `<button class="big" id="bZombie" style="${css}">Zombie Mode</button><div class="row"><button id="bShopT">Shop</button></div>`);
+    document.getElementById('bZombie').onclick = () => { MODE = 'zombie'; start(); };
+    document.getElementById('bShopT').onclick = () => { start(); openShop('guns'); };
+    again.insertAdjacentHTML('afterend', `<button class="big" id="bOther" style="${css}"></button>`);
+    const other = document.getElementById('bOther'); other.onclick = () => { MODE = MODE === 'zombie' ? 'city' : 'zombie'; start(); };
+    again.onclick = () => start();
+    const label = () => { other.textContent = MODE === 'zombie' ? 'Play City' : 'Zombie Mode'; again.textContent = MODE === 'zombie' ? 'Zombies again' : 'Play again'; };
+    new MutationObserver(label).observe(document.getElementById('sOver'), { attributes: true }); label();
+  }
+
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
-    loadSave(); newRun(); bootGfx();
+    loadSave(); modeButtons(); newRun(); bootGfx();
     if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
@@ -2186,6 +2423,7 @@ const GAME = {
         if (K.bot) { K.over(); return; }
         S.best = Math.max(S.best, GS.mayhem); S.runs++; persist();
         K.score = GS.mayhem;
+        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · ${GS.kills} zombies killed · +${money(GS.cashRun)}`, label: 'Mayhem' }); if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
         K.over({ title: 'WASTED', text: `${GS.kills} kills · ${GS.stats.heads} heads off · ${GS.stats.limbs} limbs · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
         if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; }
       }
@@ -2215,6 +2453,7 @@ const GAME = {
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
+      if (hit(L.shop)) { openShop(); return; }
       if (hit(L.car)) { enterExit(); return; }
       if (hit(L.swap)) { switchWeapon(1); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
@@ -2238,7 +2477,8 @@ const GAME = {
   GAME.key = (c, d) => {
     if (d) keys.add(c); else keys.delete(c);
     if (!d || !GS || K.bot) return;
-    if (GS.shop) { if (c === 'Enter') GS.shop = null; return; }
+    if (GS.shop) { if (c === 'Enter' || c === 'KeyB') GS.shop = null; const t = /^Digit([1-4])$/.exec(c); if (t) GS.shop.tab = SHOP_TABS[+t[1] - 1][0]; return; }
+    if (c === 'KeyB') { openShop(); return; }
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
     const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
     if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);

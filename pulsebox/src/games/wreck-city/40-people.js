@@ -2,6 +2,7 @@
   /* ================= people ================= */
   function makeLook(kind) {
     const k = KINDS[kind];
+    if (k.zombie) return { skin: pick(ZSKIN), hair: pick(['#2b2b22', '#4a3f2a', '#6b6b5a', '#1a1a1a']), shirt: kind === 'brute' ? '#4a3a3a' : pick(ZCLOTH), pants: pick(ZCLOTH), cap: null, helmet: null, band: null, zombie: true };
     return { skin: pick(SKIN), hair: pick(HAIR), shirt: k.shirt || pick(SHIRT), pants: k.pants || pick(PANTS), cap: k.cap || (kind === 'civ' && R() < .15 ? pick(SHIRT) : null), helmet: k.helmet || null, band: k.band || null };
   }
   function makePerson(kind, x, y) {
@@ -22,7 +23,7 @@
   // gunfire, blasts and bodies scare people nearby; anyone who saw it adds to the heat
   function alarm(x, y, r, crime) {
     pedsNear(x, y, r, p => {
-      const k = KINDS[p.kind];
+        const k = KINDS[p.kind]; if (k.zombie) return;
       if (k.fight && (k.law ? GS.stars > 0 || crime : p.hostile)) return;
       if (p.kind === 'gang' && crime && hyp(GS.pl.x - p.x, GS.pl.y - p.y) < 420 && R() < .6) { p.hostile = true; p.state = 'fight'; return; }
       if (p.state !== 'burn') { p.state = 'flee'; p.fleeT = rr(4, 8); p.fx = x; p.fy = y; if (R() < .35) scream(p); }
@@ -44,6 +45,7 @@
     const k = KINDS[p.kind], pl = GS.pl;
     p.flash = Math.max(0, p.flash - dt); p.cd -= dt;
     let mx = 0, my = 0, sp = k.sp;
+    if (k.zombie) { stepZombie(p, k, dt); return; }
     if (p.burn > 0) { p.burn -= dt; p.state = 'burn'; hurt(p, 14 * dt, { how: 'burn', a: p.mv, src: p.burnBy }); if (R() < dt * 6) GS.fire.push({ x: p.x + rr(-6, 6), y: p.y + rr(-6, 6), t: 0, T: .5, r: 10 }); if (p.dead) return; if (p.burn <= 0) p.state = 'flee'; }
     if (p.state === 'burn') { if (R() < dt * 2) p.mv += rr(-1.5, 1.5); mx = Math.cos(p.mv); my = Math.sin(p.mv); sp = k.run * 1.1; if ((p.scream -= dt) < 0) { scream(p); p.scream = rr(.6, 1.2); } }
     else if (p.state === 'flee') {
@@ -73,6 +75,36 @@
       collideCircle(p, 9);
       if (hyp(p.x - ox, p.y - oy) < sp * dt * .3) p.stuck += dt; else p.stuck = Math.max(0, p.stuck - dt);
       if (p.state === 'flee' && p.stuck > .5) { p.fx = p.x + rr(-100, 100); p.fy = p.y + rr(-100, 100); p.stuck = 0; }
+    }
+  }
+  // a zombie: walks (or runs) straight at you, around corners when stuck, and bites when it reaches you
+  function stepZombie(p, k, dt) {
+    const pl = GS.pl;
+    if (p.burn > 0) { p.burn -= dt; hurt(p, 14 * dt, { how: 'burn', a: p.mv, src: p.burnBy }); if (R() < dt * 6) GS.fire.push({ x: p.x + rr(-6, 6), y: p.y + rr(-6, 6), t: 0, T: .5, r: 10 }); if (p.dead) return; }
+    const tgt = pl.dead ? null : pl.car || pl;
+    let mx = 0, my = 0, sp = k.sp * (p.spd || 1);
+    if (tgt) {
+      const reach = (pl.car ? pl.car.d.len / 2 + 8 : 20) * (k.big || 1), d = hyp(tgt.x - p.x, tgt.y - p.y);
+      p.a = Math.atan2(tgt.y - p.y, tgt.x - p.x);
+      if (d > reach) {
+        let a = p.a; if (p.stuck > .5) a += (p.ph > 3 ? 1 : -1) * 1.3;
+        a += Math.sin(K.t * 1.7 + p.ph * 3) * (k.sp < 100 ? .35 : .12);
+        mx = Math.cos(a); my = Math.sin(a);
+        if (p.stuck > 2.2) p.stuck = 0;
+      } else if (p.cd <= 0) {
+        p.cd = k.bcd; p.lunge = .25;
+        if (pl.car) damageCar(pl.car, k.bite * .6, null); else { hurtPlayer(k.bite, 'hit', Math.atan2(pl.y - p.y, pl.x - p.x)); }
+        if (!K.bot) K.sfx(rr(110, 160), .18, 'sawtooth', .04, -60);
+      }
+    }
+    p.lunge = Math.max(0, (p.lunge || 0) - dt);
+    if ((p.groan = (p.groan || rr(2, 6)) - dt) < 0) { p.groan = rr(4, 9); if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 700) K.sfx(rr(70, 110), rr(.5, .9), 'sawtooth', .012, -25); }
+    p.moving = mx !== 0 || my !== 0;
+    if (p.moving) {
+      p.mv = Math.atan2(my, mx);
+      const ox = p.x, oy = p.y; p.x += mx * sp * dt; p.y += my * sp * dt; p.ph += sp * dt * .09;
+      collideCircle(p, 9 * (k.big || 1));
+      if (hyp(p.x - ox, p.y - oy) < sp * dt * .3) p.stuck += dt; else p.stuck = Math.max(0, p.stuck - dt);
     }
   }
   function enemyShoot(p, tgt) {

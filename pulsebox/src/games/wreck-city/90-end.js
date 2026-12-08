@@ -76,9 +76,26 @@
     return inp;
   }
 
+  /* ---------- the mode buttons: City or Zombies, on the title and game-over screens ---------- */
+  let modeBtns = false;
+  function modeButtons() {
+    if (modeBtns) return; const play = document.getElementById('bPlay'), again = document.getElementById('bAgain'); if (!play || !again) return; modeBtns = true;
+    const start = play.onclick;
+    const css = 'background:linear-gradient(#7ad957,#3f9a2a);color:#fff;margin-top:10px';
+    play.textContent = 'Play City'; play.onclick = () => { MODE = 'city'; start(); };
+    play.insertAdjacentHTML('afterend', `<button class="big" id="bZombie" style="${css}">Zombie Mode</button><div class="row"><button id="bShopT">Shop</button></div>`);
+    document.getElementById('bZombie').onclick = () => { MODE = 'zombie'; start(); };
+    document.getElementById('bShopT').onclick = () => { start(); openShop('guns'); };
+    again.insertAdjacentHTML('afterend', `<button class="big" id="bOther" style="${css}"></button>`);
+    const other = document.getElementById('bOther'); other.onclick = () => { MODE = MODE === 'zombie' ? 'city' : 'zombie'; start(); };
+    again.onclick = () => start();
+    const label = () => { other.textContent = MODE === 'zombie' ? 'Play City' : 'Zombie Mode'; again.textContent = MODE === 'zombie' ? 'Zombies again' : 'Play again'; };
+    new MutationObserver(label).observe(document.getElementById('sOver'), { attributes: true }); label();
+  }
+
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
-    loadSave(); newRun(); bootGfx();
+    loadSave(); modeButtons(); newRun(); bootGfx();
     if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
@@ -98,6 +115,7 @@
         if (K.bot) { K.over(); return; }
         S.best = Math.max(S.best, GS.mayhem); S.runs++; persist();
         K.score = GS.mayhem;
+        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · ${GS.kills} zombies killed · +${money(GS.cashRun)}`, label: 'Mayhem' }); if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
         K.over({ title: 'WASTED', text: `${GS.kills} kills · ${GS.stats.heads} heads off · ${GS.stats.limbs} limbs · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
         if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; }
       }
@@ -127,6 +145,7 @@
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
+      if (hit(L.shop)) { openShop(); return; }
       if (hit(L.car)) { enterExit(); return; }
       if (hit(L.swap)) { switchWeapon(1); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
@@ -150,7 +169,8 @@
   GAME.key = (c, d) => {
     if (d) keys.add(c); else keys.delete(c);
     if (!d || !GS || K.bot) return;
-    if (GS.shop) { if (c === 'Enter') GS.shop = null; return; }
+    if (GS.shop) { if (c === 'Enter' || c === 'KeyB') GS.shop = null; const t = /^Digit([1-4])$/.exec(c); if (t) GS.shop.tab = SHOP_TABS[+t[1] - 1][0]; return; }
+    if (c === 'KeyB') { openShop(); return; }
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
     const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
     if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);

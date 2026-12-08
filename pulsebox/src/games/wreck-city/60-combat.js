@@ -43,10 +43,11 @@
     if (p.dead) return;
     const k = KINDS[p.kind];
     if (k.armor && info.bullet) dmg *= 1 - k.armor;
+    if (k.zombie && info.src === GS.pl && S.up.slayer) dmg *= 1.5;
     p.hp -= dmg; p.flash = .1;
     const a = info.a || 0;
     if (info.bullet) { bleed(p.x, p.y, 4 + Math.floor(dmg / 10), a, 240, .7); if (R() < .5) splat(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, 4, a); }
-    if (info.src === GS.pl) {
+    if (info.src === GS.pl && !k.zombie) {
       if (k.fight) { p.state = 'fight'; p.hostile = true; }
       else if (p.state !== 'burn') { p.state = 'flee'; p.fleeT = 8; p.fx = GS.pl.x; p.fy = GS.pl.y; }
       if (!K.bot && R() < .5) scream(p);
@@ -68,7 +69,9 @@
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    if (R() < (KINDS[p.kind].law ? .7 : .35)) dropCash(p.x, p.y, KINDS[p.kind].law ? ri(60, 160) : ri(8, 60));
+    const kk = KINDS[p.kind];
+    if (kk.zombie) { if (R() < (p.kind === 'brute' ? 1 : .45)) dropCash(p.x, p.y, p.kind === 'brute' ? ri(150, 300) : ri(15, 70)); }
+    else if (R() < (kk.law ? .7 : .35)) dropCash(p.x, p.y, kk.law ? ri(60, 160) : ri(8, 60));
   }
 
   /* ---------- explosions ---------- */
