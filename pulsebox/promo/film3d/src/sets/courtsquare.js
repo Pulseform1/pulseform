@@ -106,7 +106,7 @@ export async function createCourtSquare(renderer) {
   const signCanvas = canvas(1024, 384), signTex = ctex(signCanvas);
   const paintSign = (title, sub = "NEW RULE", col = "#ffd23f") => { const g = signCanvas.getContext("2d"); g.fillStyle = "#3a2618"; g.fillRect(0, 0, 1024, 384); g.fillStyle = "#5a3a22"; g.fillRect(16, 16, 992, 352);
     g.fillStyle = "#e8d8b0"; g.font = `76px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(sub, 512, 96);
-    g.font = `150px ${FONT}`; g.lineJoin = "round"; g.lineWidth = 18; g.strokeStyle = "#1d1b1f"; g.strokeText(title, 512, 240); g.fillStyle = col; g.fillText(title, 512, 240); signTex.needsUpdate = true; };
+    g.font = `150px ${FONT}`; { const w = g.measureText(title).width, px = Math.floor(150 * Math.min(1, 800 / Math.max(1, w))); g.font = `${px}px ${FONT}`; } g.lineJoin = "round"; g.lineWidth = 18; g.strokeStyle = "#1d1b1f"; g.strokeText(title, 512, 240); g.fillStyle = col; g.fillText(title, 512, 240); signTex.needsUpdate = true; };
   const sign = new THREE.Group(); sign.position.set(0, SIGN.y, -3.2); world.add(sign);
   for (const s of [-1, 1]) world.add(bx(0.3, SIGN.y + 1.4, 0.3, woodD, s * 3.2, (SIGN.y + 1.4) / 2, -3.2));
   world.add(bx(6.8, 0.26, 0.34, woodD, 0, SIGN.y + 1.3, -3.2));
