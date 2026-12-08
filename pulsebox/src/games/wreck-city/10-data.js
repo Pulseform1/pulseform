@@ -73,7 +73,7 @@
     { id: 'hp', name: 'Toughness', text: '+25 max health', prices: [2500, 6000, 15000] },
     { id: 'kev', name: 'Kevlar', text: 'Start with +50 armor', prices: [4000, 12000] },
     { id: 'feet', name: 'Fast Feet', text: '+12% running speed', prices: [3000, 9000] },
-    { id: 'cash', name: 'Deep Pockets', text: '+25% cash from pickups', prices: [5000, 15000] },
+    { id: 'cash', name: 'Deep Pockets', text: '+25% cash from kills and pickups', prices: [5000, 15000] },
     { id: 'heat', name: 'Low Profile', text: '-20% police heat', prices: [4000, 10000] },
     { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },

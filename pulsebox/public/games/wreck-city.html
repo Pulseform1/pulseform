@@ -199,7 +199,7 @@ const GAME = {
     { id: 'hp', name: 'Toughness', text: '+25 max health', prices: [2500, 6000, 15000] },
     { id: 'kev', name: 'Kevlar', text: 'Start with +50 armor', prices: [4000, 12000] },
     { id: 'feet', name: 'Fast Feet', text: '+12% running speed', prices: [3000, 9000] },
-    { id: 'cash', name: 'Deep Pockets', text: '+25% cash from pickups', prices: [5000, 15000] },
+    { id: 'cash', name: 'Deep Pockets', text: '+25% cash from kills and pickups', prices: [5000, 15000] },
     { id: 'heat', name: 'Low Profile', text: '-20% police heat', prices: [4000, 10000] },
     { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
@@ -1001,7 +1001,7 @@ const GAME = {
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(8, 40));   // your own kills pay straight into your pocket (onKill)
+    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(4, 15));   // your own kills pay straight into your pocket (onKill)
   }
 
   /* ---------- explosions ---------- */
@@ -1162,7 +1162,7 @@ const GAME = {
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
     const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
-    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(100, 400) : 0, t: 0, world: true });
+    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(40, 150) : 0, t: 0, world: true });
   }
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
 
@@ -1206,7 +1206,7 @@ const GAME = {
     if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 8 + z.wave * 6; banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
     if (z.left > 0) { const cap = Math.min(55, 14 + z.wave * 4); for (let k = 0; k < 3 && z.left > 0 && GS.peds.length < cap; k++) if (spawnZombie()) z.left--; return; }
     if (GS.peds.length === 0) {
-      const bonus = 200 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
+      const bonus = 75 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
       S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
     }
   }
@@ -1236,8 +1236,8 @@ const GAME = {
     const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
-    if (!K.bot) { const pay = { civ: 25, gang: 60, cop: 90, swat: 160, zombie: 30, runner: 45, brute: 220 }[p.kind] || 25;
-      const v = Math.round(pay * (bonus ? 1.5 : 1) * (1 + Math.min(GS.combo - 1, 9) * .1) * (1 + .25 * (S.up.cash || 0)));
+    if (!K.bot) { const pay = { civ: 8, gang: 20, cop: 30, swat: 55, zombie: 10, runner: 15, brute: 75 }[p.kind] || 8;   // kept small: cash should take work
+      const v = Math.round(pay * (bonus ? 1.25 : 1) * (1 + Math.min(GS.combo - 1, 9) * .05) * (1 + .25 * (S.up.cash || 0)));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
@@ -1334,7 +1334,7 @@ const GAME = {
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
-        if (!lend.length) { const v = 150; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        if (!lend.length) { const v = 50; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
         const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
         GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
@@ -1362,7 +1362,7 @@ const GAME = {
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
     for (const id in GS.pl.temp) { delete GS.pl.ammo[id]; if (GS.pl.weapon === id) GS.pl.weapon = 'pistol'; } GS.pl.temp = {};
-    if (win) { const first = !S.rampages[r.rp.id], cash = first ? r.rp.cash : Math.round(r.rp.cash * .25); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
+    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .5) : Math.round(r.rp.cash * .1); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
   function respray() {
@@ -2273,22 +2273,22 @@ const GAME = {
 .wc-menu{width:min(860px,100%);max-height:100%;overflow:auto;text-align:center;padding:6px 4px 10px;scrollbar-width:none}
 .wc-menu::-webkit-scrollbar{display:none}
 .wc-title{position:relative;display:inline-block;margin:clamp(6px,2vh,18px) auto clamp(12px,2.6vh,22px);font-family:'Lilita One','Arial Black',sans-serif;line-height:.86;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.wc-w1{display:flex;justify-content:center;font-size:clamp(50px,12.5vh,110px);transform:rotate(-2.5deg)}
+.wc-w1{display:flex;justify-content:center;font-size:min(clamp(50px,12.5vh,110px),15.5vw);transform:rotate(-2.5deg)}
 .wc-lt{display:inline-block;color:#ff3b3b;-webkit-text-stroke:6px #14161c;paint-order:stroke fill;text-shadow:0 7px 0 #8d0f1a,0 12px 0 rgba(0,0,0,.35)}
 .wc-title.intro .wc-lt{animation:wcIn .7s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--i) * 60ms + .15s)}
 .wc-lane{position:absolute;left:0;right:0;bottom:0;top:-80%;overflow:hidden;border-radius:0 0 8px 8px;pointer-events:none}
 @keyframes wcIn{from{transform:translateY(-110vh) rotate(-30deg)}}
-.wc-road{position:relative;margin:4px auto 0;width:92%;height:clamp(40px,8.6vh,72px);background:#2b2e36;border:5px solid #14161c;border-radius:12px;box-shadow:0 7px 0 rgba(0,0,0,.4);transform:rotate(-2.5deg);display:flex;align-items:center;justify-content:center}
+.wc-road{position:relative;margin:4px auto 0;width:92%;height:min(clamp(40px,8.6vh,72px),11vw);background:#2b2e36;border:5px solid #14161c;border-radius:12px;box-shadow:0 7px 0 rgba(0,0,0,.4);transform:rotate(-2.5deg);display:flex;align-items:center;justify-content:center}
 .wc-road:before{content:'';position:absolute;left:10px;right:10px;top:50%;height:5px;margin-top:-2px;background:repeating-linear-gradient(90deg,#ffd23f 0 26px,transparent 26px 46px);opacity:.55}
-.wc-w2{position:relative;display:flex;gap:.28em;font-size:clamp(28px,6.6vh,56px);line-height:1}
+.wc-w2{position:relative;display:flex;gap:.28em;font-size:min(clamp(28px,6.6vh,56px),8vw);line-height:1}
 .wc-w2 .wc-lt{color:#ffd23f;text-shadow:0 5px 0 #b37400;-webkit-text-stroke:5px #14161c}
-.wc-car{position:absolute;left:0;bottom:-2px;width:clamp(96px,20vh,170px);pointer-events:none;z-index:3;transform:translateX(-200px);will-change:transform}
+.wc-car{position:absolute;left:0;bottom:-2px;width:min(clamp(96px,20vh,170px),25vw);pointer-events:none;z-index:3;transform:translateX(-200px);will-change:transform}
 .wc-car svg{display:block;width:100%;height:auto;overflow:visible}
 .wc-car .wh{transform-box:fill-box;transform-origin:center;animation:wcSpin .25s linear infinite}
 @keyframes wcSpin{to{transform:rotate(360deg)}}
 .wc-puff{position:absolute;width:22px;height:22px;border-radius:50%;background:#d9dde4;border:3px solid #14161c;pointer-events:none;z-index:2;animation:wcPuff .7s ease-out forwards}
 @keyframes wcPuff{to{transform:translate(-30px,-26px) scale(1.8);opacity:0}}
-.wc-badge{position:absolute;right:-14px;top:-6px;background:#14161c;color:#ffd23f;font:400 clamp(13px,2.4vh,18px) 'Lilita One',sans-serif;padding:4px 10px;border-radius:10px;transform:rotate(12deg);border:3px solid #ffd23f;z-index:4}
+.wc-badge{position:absolute;right:-22px;top:-22px;background:#14161c;color:#ffd23f;font:400 clamp(13px,2.4vh,18px) 'Lilita One',sans-serif;padding:4px 10px;border-radius:10px;transform:rotate(12deg);border:3px solid #ffd23f;z-index:4}
 .wc-menu.hc .wc-w1 .wc-lt{animation:wcSiren .5s steps(1) infinite}
 .wc-menu.hc .wc-w1 .wc-lt:nth-child(odd){animation-delay:-.25s}
 @keyframes wcSiren{0%{color:#ff3b3b;text-shadow:0 7px 0 #8d0f1a,0 0 26px #ff2e3a}50%{color:#4da3ff;text-shadow:0 7px 0 #123f8a,0 0 26px #3a8bff}}
@@ -2320,7 +2320,11 @@ const GAME = {
 .wc-btn.dark{background:#2e333e;color:#fff}
 .wc-how{margin-top:12px;background:rgba(20,22,28,.9);border:3px solid #14161c;border-radius:16px;padding:12px 16px;text-align:left}
 .wc-how ul{margin:0;padding-left:18px;color:#cfd5df;font:700 13px/1.5 Nunito,sans-serif}
-@media (max-width:620px){.wc-modes{flex-direction:column}.wc-mode{transform:none!important}.wc-badge{right:-8px}}
+@media (max-width:620px){.wc-modes{flex-direction:column;gap:10px}.wc-mode{transform:none!important;min-height:clamp(84px,15.5vh,150px);padding:10px 14px}.wc-mode .t{font-size:clamp(22px,4.2vh,34px)}.wc-mode .s{margin:3px 0 6px;font-size:11px}.wc-mode .go{font-size:16px;padding:4px 12px}.wc-mode .bst{left:118px}.wc-badge{right:-4px;top:-24px}
+  .wc-menu{padding:4px 0}.wc-title{margin:4px auto 10px}.wc-tag{font-size:11px;margin-bottom:8px;letter-spacing:.03em}.wc-stats{gap:5px;margin-bottom:10px}.wc-stat{padding:3px 8px;font-size:10px}.wc-stat b{font-size:15px;margin-left:4px}
+  .wc-row2{margin-top:10px;gap:10px}.wc-btn{font-size:17px;padding:7px;border-width:3px;box-shadow:0 4px 0 #14161c}}
+@media (max-height:380px){.wc-menu .wc-mode{min-height:90px}.wc-menu .wc-w1{font-size:38px}.wc-menu .wc-title{margin:0 auto 6px}.wc-menu .wc-row2{margin-top:8px}.wc-menu .wc-stats{margin-bottom:6px}}
+@media (max-width:620px) and (max-height:700px){.wc-tag{display:none}.wc-mode{min-height:78px}}
 #oText{white-space:pre-line}
 .wc-kills{display:flex;gap:8px;justify-content:center;margin:8px 0 12px}
 .wc-kills div{flex:1;background:#14161c;border-radius:12px;padding:6px 4px;font:800 10px Nunito,sans-serif;color:#aab2c0;letter-spacing:.08em}

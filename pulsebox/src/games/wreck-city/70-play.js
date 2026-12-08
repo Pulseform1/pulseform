@@ -74,7 +74,7 @@
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
     const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
-    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(100, 400) : 0, t: 0, world: true });
+    GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(40, 150) : 0, t: 0, world: true });
   }
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
 
@@ -118,7 +118,7 @@
     if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.left = 8 + z.wave * 6; banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
     if (z.left > 0) { const cap = Math.min(55, 14 + z.wave * 4); for (let k = 0; k < 3 && z.left > 0 && GS.peds.length < cap; k++) if (spawnZombie()) z.left--; return; }
     if (GS.peds.length === 0) {
-      const bonus = 200 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
+      const bonus = 75 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = 9;
       S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
     }
   }
@@ -148,8 +148,8 @@
     const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
-    if (!K.bot) { const pay = { civ: 25, gang: 60, cop: 90, swat: 160, zombie: 30, runner: 45, brute: 220 }[p.kind] || 25;
-      const v = Math.round(pay * (bonus ? 1.5 : 1) * (1 + Math.min(GS.combo - 1, 9) * .1) * (1 + .25 * (S.up.cash || 0)));
+    if (!K.bot) { const pay = { civ: 8, gang: 20, cop: 30, swat: 55, zombie: 10, runner: 15, brute: 75 }[p.kind] || 8;   // kept small: cash should take work
+      const v = Math.round(pay * (bonus ? 1.25 : 1) * (1 + Math.min(GS.combo - 1, 9) * .05) * (1 + .25 * (S.up.cash || 0)));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
@@ -246,7 +246,7 @@
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
-        if (!lend.length) { const v = 150; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        if (!lend.length) { const v = 50; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
         const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
         GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
@@ -274,7 +274,7 @@
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
     for (const id in GS.pl.temp) { delete GS.pl.ammo[id]; if (GS.pl.weapon === id) GS.pl.weapon = 'pistol'; } GS.pl.temp = {};
-    if (win) { const first = !S.rampages[r.rp.id], cash = first ? r.rp.cash : Math.round(r.rp.cash * .25); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
+    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .5) : Math.round(r.rp.cash * .1); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
   function respray() {
