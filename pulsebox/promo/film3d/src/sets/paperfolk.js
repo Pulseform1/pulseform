@@ -338,15 +338,33 @@ function face(g, p, S, hr, t) {
   for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * u * 0.55, -u * 0.2, u * 0.11, sd < 0 ? Math.PI * 0.7 : -Math.PI * 0.3, sd < 0 ? Math.PI * 1.3 : Math.PI * 0.3); g.stroke(); }
   g.globalAlpha = 1;
   if (S.freckles) { g.fillStyle = "#c98a6a"; for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(sd * u * (0.38 + i * 0.07), -u * (0.2 + (i % 2) * 0.05), u * 0.018, 0, TAU); g.fill(); } }
-  // a full beard (an old sea captain): a fluffy scalloped cloud from cheek to cheek, the mouth drawn on top of it
-  if (S.beard) { g.fillStyle = S.beard; g.strokeStyle = INK; g.lineWidth = lw * 0.9; g.beginPath(); g.moveTo(-u * 0.8, -u * 0.02);
-    g.quadraticCurveTo(-u * 0.55, -u * 0.3, 0, -u * 0.24); g.quadraticCurveTo(u * 0.55, -u * 0.3, u * 0.8, -u * 0.02);
-    const N = 6; for (let i = 0; i < N; i++) { const a0 = i / N, a1 = (i + 1) / N, x0 = u * 0.8 * Math.cos(a0 * Math.PI), x1 = u * 0.8 * Math.cos(a1 * Math.PI), y0 = -u * (0.02 + Math.sin(a0 * Math.PI) * 0.95), y1 = -u * (0.02 + Math.sin(a1 * Math.PI) * 0.95);
-      const mx = (x0 + x1) / 2, mY = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0; g.quadraticCurveTo(mx + dy * 0.45, mY - dx * 0.45, x1, y1); }
-    g.closePath(); g.fill(); g.stroke(); g.lineWidth = lw * 0.5; g.strokeStyle = "rgba(29,27,31,.35)"; for (const sd of [-1, 0, 1]) { g.beginPath(); g.moveTo(sd * u * 0.3, -u * 0.5); g.quadraticCurveTo(sd * u * 0.36, -u * 0.7, sd * u * 0.28, -u * 0.82); g.stroke(); } }
+  // a full beard (an old sea captain): sideburns from the ears, then a big fluffy scalloped cloud that hangs BELOW the
+  // chin onto the chest and ends in a soft point; its top edge dips under the mouth so the mouth stays visible
+  if (S.beard) {
+    const O = [[-0.97, 0.24], [-1.04, -0.2], [-1.0, -0.66], [-0.8, -1.1], [-0.46, -1.44], [0, -1.64], [0.46, -1.44], [0.8, -1.1], [1.0, -0.66], [1.04, -0.2], [0.97, 0.24]].map(([x, y]) => [x * u, y * u]);
+    const I = [[0.8, 0.22], [0.74, -0.14], [0.5, -0.47], [0.22, -0.6], [0, -0.63], [-0.22, -0.6], [-0.5, -0.47], [-0.74, -0.14], [-0.8, 0.22]].map(([x, y]) => [x * u, y * u]);
+    const cx = 0, cy = -u * 0.7, path = () => { g.beginPath(); g.moveTo(O[0][0], O[0][1]);
+      for (let i = 1; i < O.length; i++) { const [x0, y0] = O[i - 1], [x1, y1] = O[i], mx = (x0 + x1) / 2, my2 = (y0 + y1) / 2; let nx = y1 - y0, ny = -(x1 - x0); if (nx * (mx - cx) + ny * (my2 - cy) < 0) { nx = -nx; ny = -ny; }
+        g.quadraticCurveTo(mx + nx * 0.42, my2 + ny * 0.42, x1, y1); }
+      g.lineTo(I[0][0], I[0][1]); for (let i = 1; i < I.length; i++) { const [x0, y0] = I[i - 1], [x1, y1] = I[i]; g.quadraticCurveTo(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2); } g.lineTo(I[I.length - 1][0], I[I.length - 1][1]); g.closePath(); };
+    const bg = g.createLinearGradient(0, u * 0.2, 0, -u * 1.64); bg.addColorStop(0, S.beard); bg.addColorStop(0.55, S.beard); bg.addColorStop(1, "#c2beb4");
+    path(); g.fillStyle = bg; g.fill();
+    g.save(); path(); g.clip();   // soft shade: a darker band under the mouth and down each side, so it never melts into the white face
+    g.fillStyle = "rgba(110,100,92,0.20)"; g.beginPath(); g.ellipse(0, -u * 0.66, u * 0.5, u * 0.12, 0, 0, TAU); g.fill();
+    for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * u * 0.95, -u * 0.75, u * 0.22, u * 0.8, sd * 0.25, 0, TAU); g.fill(); }
+    g.lineWidth = lw * 0.6; g.strokeStyle = "rgba(29,27,31,.32)";   // curly strands
+    for (const [x, y, s] of [[-0.62, -0.75, 1], [-0.3, -0.95, -1], [0.05, -1.15, 1], [0.38, -0.9, -1], [0.66, -0.7, 1], [-0.42, -1.25, 1], [0.3, -1.3, -1], [-0.82, -0.3, 1], [0.82, -0.3, -1]]) {
+      g.beginPath(); g.arc(x * u, y * u, u * 0.09, s > 0 ? 0.2 : Math.PI * 0.8, s > 0 ? Math.PI * 0.9 : Math.PI * 1.9 + 0.3); g.stroke(); }
+    g.restore();
+    path(); g.strokeStyle = INK; g.lineWidth = lw * 1.0; g.stroke();
+  }
   // mustache
   const my = -u * 0.33;
-  if (S.mustache) { g.fillStyle = S.mustache; g.strokeStyle = INK; g.lineWidth = lw * 0.8; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * u * 0.13, my + u * 0.06, u * 0.15, u * 0.065, sd * -0.25, 0, TAU); g.fill(); g.stroke(); } }
+  if (S.mustache && S.beard) {   // a bushy captain's mustache: two fat lobes with curled tips that sit over the top of the mouth
+    g.fillStyle = S.mustache; g.strokeStyle = INK; g.lineWidth = lw * 0.9;
+    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(0, my + u * 0.1); g.bezierCurveTo(sd * u * 0.12, my + u * 0.16, sd * u * 0.34, my + u * 0.14, sd * u * 0.42, my + u * 0.0);
+      g.quadraticCurveTo(sd * u * 0.48, my - u * 0.08, sd * u * 0.4, my - u * 0.09); g.quadraticCurveTo(sd * u * 0.3, my - u * 0.1, sd * u * 0.2, my - u * 0.03); g.quadraticCurveTo(sd * u * 0.08, my - u * 0.0, 0, my + u * 0.04); g.closePath(); g.fill(); g.stroke(); } }
+  else if (S.mustache) { g.fillStyle = S.mustache; g.strokeStyle = INK; g.lineWidth = lw * 0.8; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * u * 0.13, my + u * 0.06, u * 0.15, u * 0.065, sd * -0.25, 0, TAU); g.fill(); g.stroke(); } }
   // mouth
   const talk = p.talk > 0 ? (0.5 + 0.5 * Math.sin(t * 19)) * p.talk : 0;
   g.strokeStyle = INK; g.fillStyle = INK; g.lineWidth = lw;

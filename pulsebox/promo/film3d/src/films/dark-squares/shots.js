@@ -18,7 +18,7 @@ const eo = (k) => 1 - Math.pow(1 - clamp(k), 3);
 // ------------------------------------------------------------------ the cast
 const BIG = { shadeHead: true };
 const ADM = { ...BIG, h: 1.5, headR: 0.31, bw: 0.62, bh: 0.8, top: "#26325e", bottom: "#26325e", split: 0, pattern: "buttons", patC: "#e8c35a", belt: "#e8c35a",
-  hat: "bicorne", hatC: "#22222c", band: "#e8c35a", hair: "sides", hairC: "#eeece6", beard: "#f6f4ee", mustache: "#f6f4ee", brows: "#cfcdc6", old: true };
+  hat: "bicorne", hatC: "#22222c", band: "#e8c35a", hair: "sides", hairC: "#eeece6", beard: "#e8e5dd", mustache: "#dedad1", brows: "#cfcdc6", old: true };
 const GIRL = { ...BIG, h: 1.06, headR: 0.28, bw: 0.44, bh: 0.42, top: "#ffcf3a", bottom: "#3f6fa8", split: 0.42, pattern: "overalls", patC: "#3f6fa8",
   hat: "none", hair: "pigtails", hairC: "#c8642a", freckles: true, brows: "#7a3a1a" };
 const CROWD_C = ["#c8323a", "#3a6ab8", "#2f8a6a", "#e8a03a", "#7a4a8a", "#3a8aa8", "#b85a3a", "#5a7a3a", "#d8b05a", "#4a4a6a"];
