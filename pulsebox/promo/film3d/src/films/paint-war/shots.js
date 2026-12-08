@@ -96,7 +96,10 @@ export async function makeShots(renderer, tl) {
   const pop = (text, x, y0, at, lt, px = 210, fill = "#ffffff", dur = 0.9) => { const a = lt - at; if (a < 0 || a > dur) return; const y = Math.max(y0, H * 0.34); kit.draw((g) => { const s = back(a / 0.18), fade = 1 - sm(dur - 0.2, dur, a);
     kit.ink(g, text, x + Math.sin(a * 40) * 6 * (1 - clamp(a / 0.3)), y, px * (0.4 + 0.6 * s), fill, -0.08 + Math.sin(a * 7) * 0.03, fade); }); };
   // the HUD: the clock, a tug-of-war bar of the whole floor, and the four tile counts
-  const hud = (m, k = 1, o = {}) => { if (k <= 0.01) return; const c = S.counts(floorAt(m)), tot = S.N * S.N, left = Math.max(0, Math.ceil(S.END - m - 1e-6)), lead = [1, 2, 3, 4].reduce((b, t) => (c[t] > c[b] ? t : b), 1);
+  // the counts on the bar: from the last green bomb they only ever close in on the final tally, and from the bell's run-in they ARE the final tally
+  let FIN = null; const hudCounts = (m) => { const c = S.counts(floorAt(m)); if (m < 71.8) return c; FIN ??= S.counts(S.paintTo(S.END).g);
+    return m >= 74.5 ? FIN.slice() : c.map((v, t) => (t ? Math.min(v, FIN[t]) : v)); };
+  const hud = (m, k = 1, o = {}) => { if (k <= 0.01) return; const c = hudCounts(m), tot = S.N * S.N, left = Math.max(0, Math.ceil(S.END - m - 1e-6)), lead = [1, 2, 3, 4].reduce((b, t) => (c[t] > c[b] ? t : b), 1);
     kit.draw((g) => { g.save(); g.globalAlpha = k; const y0 = 150 - (1 - k) * 60;
       // the clock
       const hot = left <= 10 && m < S.END, pulse = hot ? 1 + 0.08 * Math.abs(Math.sin(m * Math.PI)) : 1;
@@ -136,7 +139,7 @@ export async function makeShots(renderer, tl) {
       const st = S.stunned(t, m), zm = S.zoomed(t, m), sp = S.speed(t, m);
       const pose = { pos: feet, dir: toward(feet, feet.clone().add(fwd)), expr: st ? "shock" : zm ? "grin" : t === 4 && m < 66 ? "happy" : "determined", armA: [1.25, 0.35], armB: [1.3, 0.3],
         bounce: Math.abs(Math.sin(lt * 17 + t)) * 0.02 * clamp(sp / 4), roll: st ? Math.sin(lt * 9) * 0.12 : zm ? -0.12 * (f.group && toward(feet, feet.clone().add(fwd))) : 0, t: lt };
-      if (t === 1 && m >= 28.05) pose.splats = [{ c: TEAM[3], k: 1, seed: 11 }, { c: TEAM[3], k: 0.8, seed: 12 }];
+      if (t === 1 && m >= 28.05) pose.splats = [{ c: TEAM[3], cover: 0.94 * clamp((m - 28.05) / 0.12), seed: 11 }, { c: TEAM[3], k: 1, seed: 11 }, { c: TEAM[3], k: 0.8, seed: 12 }];   // the dash soaks him: a full yellow coat
       pend.push([t, f, pose, st]); }
     return g;
   }

@@ -229,6 +229,16 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
   // already drawn (source-atop), and never over the eyes and mouth, so the face still reads
   function splat(list) {
     const hr = S.headR, hy = S.h - hr * 1.0;
+    // an optional full coat ({ cover: 0..1 }): every painted pixel but the ink lines and the middle of the face turns that colour
+    for (const sp of list) { const cv = clamp(sp.cover ?? 0); if (cv <= 0) continue;
+      const hx = new THREE.Color(sp.c).getHex(), cr = hx >> 16, cg = (hx >> 8) & 255, cb = hx & 255, im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+      const cx = c.width / 2, cy = c.height - FOOTM * PPM - hy * PPM, sd = sp.seed ?? 7;
+      for (let py = 0; py < c.height; py++) for (let px = 0; px < c.width; px++) { const q = (py * c.width + px) * 4; if (d[q + 3] < 8) continue;
+        const l = 0.3 * d[q] + 0.59 * d[q + 1] + 0.11 * d[q + 2]; if (l < 42 || (l < 90 && Math.max(d[q], d[q + 1], d[q + 2]) - Math.min(d[q], d[q + 1], d[q + 2]) < 12)) continue;   // keep the ink (dark and grey), paint over dark colours
+        const fx = (px - cx) / PPM, fy = (cy - py) / PPM, an = Math.atan2(fy, fx);
+        if (Math.hypot(fx * 1.1, fy * 1.3) < hr * 0.72 * (1 + 0.1 * Math.sin(an * 7 + sd) + 0.06 * Math.sin(an * 13 + sd * 2))) continue;   // a ragged clean patch for the face
+        const sh = 0.9 + 0.1 * (l / 255), a = cv; d[q] = d[q] * (1 - a) + cr * sh * a; d[q + 1] = d[q + 1] * (1 - a) + cg * sh * a; d[q + 2] = d[q + 2] * (1 - a) + cb * sh * a; }
+      g.putImageData(im, 0, 0); }
     g.save(); g.setTransform(PPM * P.dir, 0, 0, -PPM, c.width / 2, c.height - FOOTM * PPM); g.globalCompositeOperation = "source-atop";
     for (const sp of list) { const k = clamp(sp.k ?? 1); if (k <= 0) continue; const r = rnd(sp.seed ?? 7), n = Math.round(4 + k * 18);
       g.fillStyle = sp.c;
