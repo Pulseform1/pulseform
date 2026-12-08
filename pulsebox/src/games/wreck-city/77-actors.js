@@ -1,0 +1,376 @@
+  /* ================= 3D: people, gore, cars, the helicopter, effects and the camera ================= */
+  // Every body part of every person (and every corpse and flying limb) is one instance of a shared shape, so all the
+  // people in view cost about a dozen draw calls however many there are.
+  let I = null, CV = null;
+  let mA, mB, mW, BM, HM, eA, vA, vB, cT;   // scratch objects, made once three.js is here
+  function initActors() {
+    mA = new THREE.Matrix4(); mB = new THREE.Matrix4(); mW = new THREE.Matrix4(); BM = new THREE.Matrix4(); HM = new THREE.Matrix4(); eA = new THREE.Euler(); vA = new THREE.Vector3(); vB = new THREE.Vector3(); cT = new THREE.Color();
+    const sc = X.scene, mk = (geo, mat, max, o) => {
+      o = o || {}; const m = new THREE.InstancedMesh(geo, mat, max); m.count = 0; m.frustumCulled = false;
+      if (o.colored) m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+      if (o.order) m.renderOrder = o.order; sc.add(m);
+      const P = { m, n: 0, max, ol: null };
+      if (o.ol) { const q = new THREE.InstancedMesh(geo, o.ol, max); q.instanceMatrix = m.instanceMatrix; q.count = 0; q.frustumCulled = false; sc.add(q); P.ol = q; }
+      return P;
+    };
+    const T0 = toon(0xffffff), OL = X.olPerson;
+    I = {
+      leg: mk(roundedBox(5.2, 13, 5.2, 2.2, 1).translate(0, -6.5, 0), T0, 900, { colored: true, ol: OL }),
+      shoe: mk(roundedBox(8, 3.6, 5.8, 1.5, 1), toon(0x26272c), 900, { ol: OL }),
+      hip: mk(roundedBox(8.5, 6, 12, 2.4, 1), T0, 450, { colored: true, ol: OL }),
+      torso: mk(roundedBox(9.5, 14, 14, 3.8, 1), T0, 450, { colored: true, ol: OL }),
+      arm: mk(roundedBox(4.6, 11.5, 4.6, 2, 1).translate(0, -5.75, 0), T0, 900, { colored: true, ol: OL }),
+      hand: mk(new THREE.SphereGeometry(2.8, 8, 6), T0, 900, { colored: true }),
+      head: mk(new THREE.SphereGeometry(7.6, 12, 9), T0, 450, { colored: true, ol: OL }),
+      hair: mk(new THREE.SphereGeometry(8.1, 12, 6, 0, Math.PI * 2, 0, Math.PI * .5).rotateZ(.5), T0, 450, { colored: true }),
+      eye: mk(new THREE.SphereGeometry(1.3, 6, 5), basic(0x15171d), 900),
+      visor: mk(new THREE.BoxGeometry(6, 1.4, 10), T0, 300, { colored: true }),
+      mask: mk(new THREE.BoxGeometry(2.4, 4, 12.5), T0, 300, { colored: true }),
+      gun: mk(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), toon(0xffffff), 300, { colored: true }),
+      stump: mk(new THREE.SphereGeometry(1, 10, 8), toon(0xc4161e), 600),
+      bone: mk(new THREE.SphereGeometry(1, 6, 5), toon(0xf3ead8), 900),
+      chunk: mk(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), 500, { colored: true }),
+      drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0xa50d12), 800),
+      pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x7d0a0d, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
+      shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 600, { order: 1 }),
+      glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 60, { colored: true, order: 3 }),
+      fire: mk(new THREE.IcosahedronGeometry(1, 0), basic(0xffffff), 700, { colored: true }),
+      smoke: mk(new THREE.IcosahedronGeometry(1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 500, { colored: true, order: 4 }),
+      spark: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffe38a), 300),
+      tracer: mk(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), basic(0xffffff), 300, { colored: true }),
+      flash: mk(new THREE.OctahedronGeometry(1, 0), basic(0xfff3a0), 60),
+      rocket: mk(roundedBox(20, 6, 6, 2.5, 1), toon(0x3d5a3a), 40),
+      nade: mk(new THREE.SphereGeometry(5.5, 10, 8), toon(0x3e5a2e), 60, { ol: OL }),
+      pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
+      spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
+    };
+    // cars: one paint shape and one trim shape per model, made once
+    CV = { vis: new Map(), geo: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
+    for (const k in CARS) CV.geo[k] = carGeo(CARS[k], k);
+    X.heliG = makeHeli(); sc.add(X.heliG); X.heliG.visible = false;
+    X.cone = new THREE.Mesh(new THREE.ConeGeometry(70, 1, 20, 1, true).translate(0, -.5, 0), basic(0xfff6c8, { transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    X.cone.visible = false; X.cone.renderOrder = 5; sc.add(X.cone);
+    // skulls (rampages) and the shop markers
+    for (const s of city.skulls) { s.mesh = makeSkull(); sc.add(s.mesh); }
+    for (const s of city.shops) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(s.kind === 'spray' ? 40 : 24, s.kind === 'spray' ? 48 : 31, 36).rotateX(-Math.PI / 2), basic(col(SHOPS[s.kind].col), { transparent: true, opacity: .85, depthWrite: false }));
+      ring.position.set(s.x, 1, s.y); ring.renderOrder = 2; sc.add(ring); s.ring = ring;
+      const tex = canvasTex(64, 64, c => { c.font = "48px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#14161c'; const t = s.kind === 'gun' ? '$' : '✦'; c.strokeText(t, 32, 35); c.fillStyle = '#fff'; c.fillText(t, 32, 35); });
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(34, 34, 1); sp.position.set(s.x, 40, s.y); sp.renderOrder = 6; sc.add(sp); s.icon = sp;
+    }
+    X.aim = new THREE.Mesh(new THREE.RingGeometry(7, 10, 24).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: .8, depthTest: false }));
+    X.aim.renderOrder = 7; sc.add(X.aim);
+    X.booms = []; for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), basic(0xfff6d0, { transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 6; sc.add(m); X.booms.push(m); }
+  }
+  const reset = P => { P.n = 0; };
+  function put(P, m, c) { if (P.n >= P.max) return; P.m.setMatrixAt(P.n, m); if (c) P.m.setColorAt(P.n, c); P.n++; }
+  function flush(P) { P.m.count = P.n; P.m.instanceMatrix.needsUpdate = true; if (P.m.instanceColor) P.m.instanceColor.needsUpdate = true; if (P.ol) P.ol.count = P.n; }
+  // local transform: move to the joint (px, py, pz), turn (rx, ry, rz), then move by (ox, oy, oz) along the turned axes
+  function loc(px, py, pz, rx, ry, rz, ox = 0, oy = 0, oz = 0, s = 1) {
+    eA.set(rx, ry, rz); mA.makeRotationFromEuler(eA); vA.set(ox, oy, oz).applyMatrix4(mA);
+    if (s !== 1) mA.scale(vB.set(s, s, s));
+    mA.setPosition(px + vA.x, py + vA.y, pz + vA.z); return mA;
+  }
+  const wm = (B, L) => mW.multiplyMatrices(B, L);
+  function shadow(x, y, sx, sz, a) { mA.makeRotationY(-(a || 0)); mA.scale(vB.set(sx, 1, sz)); mA.setPosition(x, .6, y); put(I.shadow, mA); }
+
+  /* ---------- people ---------- */
+  const CHAR = { skin: '#3a2a22', hair: '#1c1714', shirt: '#2a2420', pants: '#231e1b' };
+  const GUNS = { pistol: [10, 3.4, 2.6], smg: [15, 4.2, 3], shotgun: [24, 3.4, 3], rifle: [26, 3.8, 3], grenade: [0, 0, 0], flamer: [22, 5.5, 5.5], rocket: [32, 6.5, 6.5], minigun: [26, 7, 7] };
+  function pc(hex, flash) { if (!flash) return col(hex); return cT.copy(col(hex)).lerp(col('#ffffff'), flash); }
+  // a whole person on top of base matrix B (feet at the origin, facing +X)
+  function bodyParts(B, L, o) {
+    const fl = o.flash || 0, miss = o.miss || {}, burnt = o.burnt;
+    const C = k => pc(burnt ? CHAR[k] || '#2a2420' : L[k], fl);
+    // legs and shoes
+    for (const s of [-1, 1]) {
+      const key = s < 0 ? 'legL' : 'legR';
+      if (miss[key]) { put(I.stump, wm(B, loc(0, 13, s * 3.3, 0, 0, 0, 0, 0, 0, 3))); put(I.bone, wm(B, loc(0, 12, s * 3.3, 0, 0, 0, 0, 0, 0, 1.4))); continue; }
+      const rz = o.leg[s < 0 ? 0 : 1], rx = o.legX ? o.legX[s < 0 ? 0 : 1] : 0;
+      put(I.leg, wm(B, loc(0, 13, s * 3.3, rx, 0, rz)), C('pants'));
+      put(I.shoe, wm(B, loc(0, 13, s * 3.3, rx, 0, rz, 1.6, -11.4, 0)));
+    }
+    put(I.hip, wm(B, loc(0, 14.5, 0, 0, 0, 0)), C('pants'));
+    put(I.torso, wm(B, loc(0, 22, 0, 0, 0, o.lean || 0)), C('shirt'));
+    if (L.band && !burnt) put(I.mask, wm(B, loc(4.9, 22, 0, 0, 0, 0, 0, 0, 0, .9)), pc(L.band, fl));
+    // arms and hands
+    for (const s of [-1, 1]) {
+      const key = s < 0 ? 'armL' : 'armR', i = s < 0 ? 0 : 1;
+      if (miss[key]) { put(I.stump, wm(B, loc(0, 27.5, s * 9, 0, 0, 0, 0, 0, 0, 2.6))); continue; }
+      const a = o.arm[i];
+      put(I.arm, wm(B, loc(0, 27.5, s * 9, a[0], a[1], a[2])), C('shirt'));
+      put(I.hand, wm(B, loc(0, 27.5, s * 9, a[0], a[1], a[2], 0, -11.8, 0)), C('skin'));
+    }
+    // head
+    if (miss.head) { put(I.stump, wm(B, loc(0, 29.5, 0, 0, 0, 0, 0, 0, 0, 4.4))); put(I.bone, wm(B, loc(0, 31, 0, 0, 0, 0, 0, 0, 0, 1.6))); return; }
+    HM.copy(loc(0, 36.5, 0, o.headX || 0, 0, o.headZ || 0));
+    put(I.head, wm(B, HM), C('skin'));
+    const top = L.helmet || L.cap || L.hair;
+    put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
+    if (L.cap && !burnt) put(I.visor, wm(B, mB.multiplyMatrices(HM, loc(7.5, 3.6, 0, 0, 0, -.15))), pc(L.cap, fl));
+    for (const s of [-1, 1]) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
+  }
+  function drawPerson3(p, gunId) {
+    const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
+    const bob = Math.abs(Math.cos(p.ph)) * (run ? 2.2 : 1.3) * mv;
+    mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); const B = BM.copy(mB);
+    shadow(p.x, p.y, 26, 22, p.a);
+    const sws = run ? 1.05 : .75, o = { flash: p.flash > 0 ? Math.min(1, p.flash * 8) : 0, leg: [sw * sws, -sw * sws], arm: null, lean: run ? -.15 : 0 };
+    const gun = gunId && GUNS[gunId];
+    if (gun && gun[0]) {
+      const rec = p === GS.pl ? p.recoil * .25 : 0;
+      o.arm = [[0, -.35, Math.PI / 2 - .05 - rec], [0, .35, Math.PI / 2 - .05 - rec]];
+      put(I.gun, wm(B, loc(9 - rec * 10, 26.5, 0, 0, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
+      if (gunId === 'flamer' || gunId === 'rocket' || gunId === 'minigun') put(I.gun, wm(B, loc(-8, 25, 0, 0, 0, 0)).scale(vB.set(gunId === 'rocket' ? 10 : 7, gunId === 'flamer' ? 12 : 6, gunId === 'flamer' ? 9 : 6)), col(gunId === 'flamer' ? '#d8402e' : WBY[gunId].col));
+    } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
+    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
+    else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
+    if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
+    bodyParts(B, L, o);
+    if (p.burn > 0 || p.state === 'burn') burnFx(p.x, p.y, 1);
+  }
+  // a body on its back (a corpse), or squashed flat by a car
+  function drawCorpse3(c) {
+    const h = c.a - Math.PI / 2, ch = Math.cos(h), sh = Math.sin(h);
+    eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2); mB.multiply(mA);
+    if (c.flat) mB.scale(vB.set(.22, 1.12, 1.5));
+    mB.setPosition(c.x - ch * 22, c.flat ? 1.6 : 5.8, c.y - sh * 22);
+    const B = BM.copy(mB), P = c.pose;
+    bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
+    shadow(c.x, c.y, 30, 44, c.a);
+  }
+  // a flying (or fallen) body part
+  function drawGib3(o) {
+    const L = o.look, air = o.still <= .6 && o.z > .5;
+    const y = Math.max(0, o.z) + (o.k === 'head' ? 7.5 : o.k === 'torso' ? 5 : o.k === 'chunk' ? o.s * .6 : 2.6);
+    if (air) eA.set(o.rot * .8, o.rot, o.rot * 1.3); else eA.set(Math.PI / 2, o.rot, 0, 'YXZ');
+    mB.makeRotationFromEuler(eA); eA.order = 'XYZ'; mB.setPosition(o.x, y, o.y); const B = BM.copy(mB);
+    const C = k => col(L ? L[k] : '#c4161e');
+    if (o.k === 'head') {
+      put(I.head, wm(B, loc(0, 0, 0, 0, 0, 0)), C('skin'));
+      put(I.hair, wm(B, loc(0, 0, 0, 0, 0, 0)), col(L.helmet || L.cap || L.hair));
+      for (const s of [-1, 1]) put(I.eye, wm(B, loc(6.5, .8, s * 2.7, 0, 0, 0)));
+      put(I.stump, wm(B, loc(0, -6.6, 0, 0, 0, 0, 0, 0, 0, 3.6))); put(I.bone, wm(B, loc(0, -8, 0, 0, 0, 0, 0, 0, 0, 1.3)));
+    } else if (o.k === 'arm') {
+      put(I.arm, wm(B, loc(0, 5.75, 0, 0, 0, 0)), C('shirt')); put(I.hand, wm(B, loc(0, -6, 0, 0, 0, 0)), C('skin'));
+      put(I.stump, wm(B, loc(0, 6, 0, 0, 0, 0, 0, 0, 0, 2.5))); put(I.bone, wm(B, loc(0, 7.5, 0, 0, 0, 0, 0, 0, 0, 1.2)));
+    } else if (o.k === 'leg') {
+      put(I.leg, wm(B, loc(0, 6.5, 0, 0, 0, 0)), C('pants')); put(I.shoe, wm(B, loc(1.6, -6.7, 0, 0, 0, 0)));
+      put(I.stump, wm(B, loc(0, 6.8, 0, 0, 0, 0, 0, 0, 0, 2.8))); put(I.bone, wm(B, loc(0, 8.3, 0, 0, 0, 0, 0, 0, 0, 1.3)));
+    } else if (o.k === 'torso') {
+      put(I.torso, wm(B, loc(0, 0, 0, 0, 0, 0)), C('shirt'));
+      put(I.stump, wm(B, loc(0, 7.5, 0, 0, 0, 0, 0, 0, 0, 4))); put(I.stump, wm(B, loc(0, -7, 0, 0, 0, 0, 0, 0, 0, 4.4)));
+    } else if (o.k === 'bone') {
+      for (const s of [-1, 1]) { put(I.bone, wm(B, loc(s * 6, 0, 1.5, 0, 0, 0, 0, 0, 0, 2))); put(I.bone, wm(B, loc(s * 6, 0, -1.5, 0, 0, 0, 0, 0, 0, 2))); }
+      put(I.bone, wm(B, loc(0, 0, 0, 0, 0, 0)).scale(vB.set(6, 1.4, 1.4)));
+    } else put(I.chunk, wm(B, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, o.s * 1.1)), col(o.col));
+    if (o.z > 2) shadow(o.x, o.y, 12, 12, 0);
+  }
+  function burnFx(x, y, s) {
+    for (let k = 0; k < 4; k++) {
+      const t = K.t * 7 + k * 1.7 + x * .01, a = (t % 1), r = (7 - a * 4) * s;
+      mA.makeRotationY(t); mA.scale(vB.set(r, r * 1.5, r)); mA.setPosition(x + Math.sin(t * 2.3) * 6 * s, 10 + a * 34 * s, y + Math.cos(t * 1.9) * 6 * s);
+      put(I.fire, mA, col(a < .4 ? '#ffe36a' : a < .7 ? '#ff9a2a' : '#e0451c'));
+    }
+  }
+
+  /* ---------- cars ---------- */
+  function carGeo(d, type) {
+    const L = d.len, Wd = d.wid, P = new GB(), Tr = new GB(), hw = Wd / 2, W = '#ffffff';
+    const sports = type === 'sports', low = sports ? -2.5 : 0, roofY = (d.box ? 0 : 23) + low;
+    P.box(-L / 2, 5, -hw, L / 2, 14 + low * .4, hw, W);                                                   // body
+    if (d.box) {
+      P.box(-L / 2 + 1, 14, -hw + 1, L * .12, 36, hw - 1, W, { nobot: true });                          // the cargo box
+      Tr.box(L * .12, 14, -hw * .86, L * .3, 24, hw * .86, '#2a3a4f', { nobot: true }); P.box(L * .12, 24, -hw * .86, L * .3, 26.5, hw * .86, W, { nobot: true });
+    } else {
+      Tr.box(-L * .3, 14 + low * .4, -hw * .86, L * .15, roofY - .5, hw * .86, '#2a3a4f', { nobot: true }); // glass
+      Tr.box(L * .1, 15 + low * .4, -hw * .6, L * .14, roofY - 2, hw * .6, '#6f93b8', { nobot: true });     // a shine on the windscreen
+      P.box(-L * .31, roofY - .5, -hw * .88, L * .13, roofY + 2.5, hw * .88, W, { nobot: true });          // roof
+    }
+    if (d.bed) { P.box(-L / 2, 14, -hw, -L * .32, 19, -hw + 2.5, W, { nobot: true }); P.box(-L / 2, 14, hw - 2.5, -L * .32, 19, hw, W, { nobot: true }); P.box(-L / 2, 14, -hw, -L / 2 + 2.5, 19, hw, W, { nobot: true }); Tr.box(-L / 2 + 2.5, 14, -hw + 2.5, -L * .32, 14.6, hw - 2.5, '#3a2e24'); }
+    // wheels, bumpers, lights
+    const wg = new THREE.CylinderGeometry(5.6, 5.6, 4.6, 12), hub = new THREE.CylinderGeometry(2.6, 2.6, 5, 8);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { Tr.geo(wg, M4(sx * L * .3, 5.6, sz * (hw - 1.5), Math.PI / 2), '#16171c'); Tr.geo(hub, M4(sx * L * .3, 5.6, sz * (hw - 1.4), Math.PI / 2), '#b8bcc4'); }
+    Tr.box(L / 2 - .5, 4, -hw - .5, L / 2 + 2, 8, hw + .5, '#2a2d35'); Tr.box(-L / 2 - 2, 4, -hw - .5, -L / 2 + .5, 8, hw + .5, '#2a2d35');
+    for (const s of [-1, 1]) { Tr.box(L / 2 - .2, 9, s * hw * .62 - 3, L / 2 + .8, 12.5, s * hw * .62 + 3, '#fff3b0'); Tr.box(-L / 2 - .8, 9, s * hw * .62 - 3, -L / 2 + .2, 12.5, s * hw * .62 + 3, '#d8402e'); }
+    if (type === 'police') { Tr.box(-L * .19, 5.2, -hw - .3, L * .19, 13.8, hw + .3, '#1f2a44', { nobot: true }); Tr.box(-4, roofY + 2.5, -hw * .7, 4, roofY + 3.5, hw * .7, '#2a2d35'); }
+    if (type === 'swat') Tr.box(-L * .2, 36, -hw * .6, -L * .05, 37, hw * .6, '#2a2d35');
+    if (d.sign) { Tr.box(-4, roofY + 2.5, -6, 4, roofY + 8, 6, '#ffe066'); Tr.box(-4.3, roofY + 4, -3, 4.3, roofY + 6.5, 3, '#1f2229'); }
+    if (d.stripe) { Tr.box(L * .15, 14.05 + low * .4, -2.6, L / 2, 14.6 + low * .4, 2.6, '#ffffff', { nobot: true }); Tr.box(-L * .31, roofY + 2.55, -2.6, L * .13, roofY + 3, 2.6, '#ffffff', { nobot: true }); }
+    return { paint: P.build(), trim: Tr.build(), roofY, h: d.box ? 37 : roofY + 3 };
+  }
+  function carVis(c) {
+    let v = CV.vis.get(c); if (v) return v;
+    const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
+    const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.paint, CV.ol);
+    om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / 24, 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
+    const blood = new THREE.Mesh(new THREE.BoxGeometry(2, 9, c.d.wid * .9), CV.blood); blood.position.set(c.d.len / 2 + 1.2, 9, 0); blood.visible = false; g.add(blood);
+    v = { g, paint, pm, blood, colNow: c.col, seen: 0, lr: null, lb: null };
+    if (c.d.cop) { const bx = new THREE.BoxGeometry(6, 3.5, c.d.wid * .32); v.lr = new THREE.Mesh(bx, CV.lr[0]); v.lb = new THREE.Mesh(bx, CV.lb[0]); const y = (c.type === 'swat' ? 37 : G.roofY + 4.5) + 1.7; v.lr.position.set(0, y, -c.d.wid * .18); v.lb.position.set(0, y, c.d.wid * .18); g.add(v.lr, v.lb); }
+    X.scene.add(g); CV.vis.set(c, v); return v;
+  }
+  function drawCars(fx, fy, R2) {
+    CV.frame++;
+    for (const c of GS.cars) {
+      if (Math.abs(c.x - fx) > R2 || Math.abs(c.y - fy) > R2) continue;
+      const v = carVis(c); v.seen = CV.frame; v.g.visible = true;
+      v.g.position.set(c.x, 0, c.y); v.g.rotation.y = -c.a; v.g.rotation.x = cl(-(c.slide || 0) * .00045, -.1, .1); v.g.rotation.z = c.dead ? 0 : cl((c.lastV !== undefined ? (c.v - c.lastV) : 0) * -.004, -.05, .05); c.lastV = c.v;
+      const want = c.dead ? '#2b2724' : c.col;
+      if (v.colNow !== want) { v.paint.color.copy(col(want)); v.colNow = want; }
+      v.paint.emissive.setRGB(c.hitT > 0 ? .45 : 0, c.hitT > 0 ? .45 : 0, c.hitT > 0 ? .45 : 0);
+      v.blood.visible = c.bloodFront > 0 && !c.dead; if (v.blood.visible) v.blood.scale.set(1, .4 + c.bloodFront * .6, .3 + c.bloodFront * .7);
+      if (v.lr) { const on = c.siren && !c.dead && Math.floor(c.lightT * 8) % 2; v.lr.material = CV.lr[on ? 1 : 0]; v.lb.material = CV.lb[!on && c.siren && !c.dead ? 1 : 0]; if (c.siren && !c.dead) { mA.makeScale(90, 1, 90); mA.setPosition(c.x, .8, c.y); put(I.glow, mA, col(on ? '#ff2e3a' : '#3a8bff')); } }
+      shadow(c.x, c.y, c.d.len + 16, c.d.wid + 14, c.a);
+      if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
+    }
+    for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
+      if (GS.cars.includes(c) && CV.frame - v.seen < 600) { v.g.visible = false; continue; }
+      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); CV.vis.delete(c);
+    }
+  }
+
+  /* ---------- the helicopter, skulls ---------- */
+  function makeHeli() {
+    const g = new THREE.Group(), P = new GB(), D = new GB();
+    P.geo(roundedBox(64, 26, 30, 11, 1), M4(0, 0, 0), '#2c4f9e'); P.geo(roundedBox(46, 7, 7, 3, 1), M4(-46, 4, 0), '#2c4f9e'); P.geo(roundedBox(10, 22, 3, 1.4, 1), M4(-68, 11, 0), '#2c4f9e');
+    P.box(-40, 5, -1, -8, 7, 1, '#f5f7fa'); D.geo(new THREE.SphereGeometry(13, 14, 10, 0, Math.PI * 2, 0, Math.PI * .6), M4(16, 2, 0, 0, 0, -1.2), '#9fd3ff');
+    for (const s of [-1, 1]) { D.box(-22, -22, s * 16 - 1.5, 26, -19, s * 16 + 1.5, '#2a2d35'); D.box(-12, -19, s * 16 - 1, -9, -12, s * 16 + 1, '#2a2d35'); D.box(10, -19, s * 16 - 1, 13, -12, s * 16 + 1, '#2a2d35'); }
+    D.geo(new THREE.CylinderGeometry(3, 3, 6, 8), M4(0, 16, 0), '#2a2d35');
+    g.add(new THREE.Mesh(P.build(), X.vtoon), new THREE.Mesh(D.build(), X.vtoon));
+    const rotor = new THREE.Mesh(new THREE.BoxGeometry(150, 1.2, 7), toon(0x2a2d35)); rotor.position.y = 19; const r2 = rotor.clone(); r2.rotation.y = Math.PI / 2; const rg = new THREE.Group(); rg.add(rotor, r2); g.add(rg);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(26, 1, 3), toon(0x2a2d35)); tail.position.set(-68, 14, 3.5); g.add(tail);
+    g.userData = { rg, tail, body: g.children[0] };
+    return g;
+  }
+  function makeSkull() {
+    const g = new THREE.Group(), B = new GB();
+    B.geo(new THREE.SphereGeometry(11, 16, 12), M4(0, 4, 0), '#f3ead8'); B.geo(roundedBox(13, 7, 12, 2, 1), M4(4, -5, 0), '#f3ead8');
+    for (const s of [-1, 1]) B.geo(new THREE.SphereGeometry(3.4, 8, 6), M4(8.6, 4, s * 4.2), '#1f2229');
+    B.geo(new THREE.ConeGeometry(2, 3.5, 3), M4(10.4, -.5, 0, 0, 0, -Math.PI / 2), '#1f2229');
+    const m = new THREE.Mesh(B.build(), X.vtoon), o = new THREE.Mesh(m.geometry, outlineMat(.9)); g.add(m, o);
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(30, 24).rotateX(-Math.PI / 2), basic(0xff3030, { transparent: true, opacity: .35, depthWrite: false })); glow.position.y = -27; g.add(glow);
+    g.scale.setScalar(1.3); return g;
+  }
+
+  /* ---------- effects that live only for a moment ---------- */
+  function stepEffects(dt) {
+    for (let i = GS.fire.length - 1; i >= 0; i--) { const f = GS.fire[i]; f.t += dt; if (f.t > f.T) GS.fire.splice(i, 1); }
+    for (let i = GS.booms.length - 1; i >= 0; i--) { const b = GS.booms[i]; b.t += dt; if (b.t > b.T) GS.booms.splice(i, 1); }
+    for (let i = GS.sparks.length - 1; i >= 0; i--) { const s = GS.sparks[i]; s.t += dt; if (s.t > s.T) { GS.sparks.splice(i, 1); continue; } s.x += s.vx * dt; s.y += s.vy * dt; }
+    for (let i = GS.tracers.length - 1; i >= 0; i--) { const t = GS.tracers[i]; t.t += dt; if (t.t > .07) GS.tracers.splice(i, 1); }
+    for (let i = GS.flashes.length - 1; i >= 0; i--) { const f = GS.flashes[i]; f.t += dt; if (f.t > .05) GS.flashes.splice(i, 1); }
+  }
+  function drawEffects3(fx, fy, R2) {
+    const near = (x, y, m = 0) => Math.abs(x - fx) < R2 + m && Math.abs(y - fy) < R2 + m;
+    for (const f of GS.fire) { if (f.t < 0 || !near(f.x, f.y)) continue; const k = f.t / f.T, r = f.r * (1 - k * .55) * .8; mA.makeRotationY(f.x + k * 3); mA.scale(vB.set(r, r * 1.3, r)); mA.setPosition(f.x, 6 + k * 34 + r * .5, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
+    for (const s of GS.smoke) { if (s.t < 0 || !near(s.x, s.y)) continue; const k = s.t / s.T, r = s.r * (k > .75 ? (1 - k) * 4 : 1); mA.makeRotationY(s.x); mA.scale(vB.set(r, r, r)); mA.setPosition(s.x, 14 + s.t * 46, s.y); put(I.smoke, mA, col(s.dark ? '#3a383c' : '#d8d8dc')); }
+    let bi = 0;
+    for (const b of GS.booms) { if (bi >= X.booms.length) break; const m = X.booms[bi++], k = b.t / b.T; m.visible = true; m.scale.setScalar(b.r * (.35 + k * .75)); m.position.set(b.x, 12 + k * 30, b.y); m.material.opacity = (1 - k) * .95; m.material.color.copy(col(k < .3 ? '#fff6d0' : '#ffb347')); }
+    for (; bi < X.booms.length; bi++) X.booms[bi].visible = false;
+    for (const s of GS.sparks) { mA.makeRotationY(-Math.atan2(s.vy, s.vx)); mA.scale(vB.set(7, 1.3, 1.3)); mA.setPosition(s.x, 16, s.y); put(I.spark, mA); }
+    for (const t of GS.tracers) { const a = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), l = Math.hypot(t.x1 - t.x0, t.y1 - t.y0); mA.makeRotationY(-a); mA.scale(vB.set(l, t.w * .9, t.w * .9)); mA.setPosition(t.x0, 25, t.y0); put(I.tracer, mA, col(t.c)); }
+    for (const f of GS.flashes) { mA.makeRotationY(-f.a); mA.scale(vB.set(11 * f.s, 5 * f.s, 5 * f.s)); mA.setPosition(f.x + Math.cos(f.a) * 6, 26, f.y + Math.sin(f.a) * 6); put(I.flash, mA); }
+    for (const r of GS.rockets) { mA.makeRotationY(-r.a); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
+    for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
+    for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
+    for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
+    for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
+    // fountains spray
+    for (const p of city.props) if (p.k === 'fountain' && near(p.x, p.y, 100)) for (let k = 0; k < 10; k++) {
+      const a = k / 10 * TAU + K.t * .6, q = (K.t * 1.1 + k * .37) % 1, d = 4 + q * (p.r * .75), y = 36 + q * 26 - q * q * 50;
+      mA.makeScale(2.6, 2.6, 2.6); mA.setPosition(p.x + Math.cos(a) * d, y, p.y + Math.sin(a) * d); put(I.spray, mA);
+    }
+  }
+  function drawPickups3(fx, fy, R2) {
+    const box = (x, y, z, sx, sy, sz, ry, c) => { mA.makeRotationY(ry); mA.scale(vB.set(sx, sy, sz)); mA.setPosition(x, y, z); put(I.pk, mA, col(c)); };
+    for (const p of GS.pickups) {
+      if (Math.abs(p.x - fx) > R2 || Math.abs(p.y - fy) > R2) continue;
+      const y = 14 + Math.sin(K.t * 4 + p.x) * 3, ry = K.t * 2 + p.y;
+      shadow(p.x, p.y, 20, 20);
+      if (p.k === 'cash') { box(p.x, y, p.y, 16, 6, 10, ry, '#5fbf3f'); box(p.x, y, p.y, 4, 6.6, 10.6, ry, '#e9ffd8'); }
+      else if (p.k === 'health') { box(p.x, y, p.y, 18, 18, 18, ry, '#ffffff'); box(p.x, y, p.y, 19, 5, 13, ry, '#e0453a'); box(p.x, y, p.y, 19, 13, 5, ry, '#e0453a'); }
+      else if (p.k === 'armor') { box(p.x, y, p.y, 5, 20, 16, ry, '#4da3ff'); box(p.x, y, p.y, 5.6, 8, 8, ry, '#d6ecff'); }
+      else { box(p.x, y, p.y, 20, 12, 13, ry, '#6b7a3a'); box(p.x, y, p.y, 20.6, 3.5, 13.6, ry, '#ffd23f'); }
+    }
+    for (const s of city.skulls) {
+      const show = s.done !== GS && Math.abs(s.x - fx) < R2 && Math.abs(s.y - fy) < R2; s.mesh.visible = show; if (!show) continue;
+      s.mesh.position.set(s.x, 34 + Math.sin(K.t * 3) * 5, s.y); s.mesh.rotation.y = K.t * 1.5;
+    }
+    for (const s of city.shops) { const k = 1 + Math.sin(K.t * 4) * .08; s.ring.scale.set(k, 1, k); s.icon.position.y = 40 + Math.sin(K.t * 3) * 4; }
+  }
+  function drawHeli3() {
+    const h = GS.heli, g = X.heliG;
+    if (!h) { g.visible = false; X.cone.visible = false; return; }
+    const y = 190 + h.z * .45 + Math.sin(K.t * 2) * 4;
+    g.visible = true; g.position.set(h.x, y, h.y); g.rotation.set(0, -h.a, h.dead ? Math.sin(K.t * 9) * .3 : -.12); g.userData.rg.rotation.y = K.t * 30; g.userData.tail.rotation.z = K.t * 40;
+    shadow(h.x, h.y, 110, 70, h.a);
+    if (h.dead) burnFx(h.x, h.y, 2);
+    const tgt = GS.pl.car || GS.pl;
+    if (!h.dead && GS.stars >= 4 && !GS.pl.dead) {
+      const dx = tgt.x - h.x, dy = 12 - y, dz = tgt.y - h.y, L = Math.hypot(dx, dy, dz); X.cone.visible = true; X.cone.position.set(h.x, y - 12, h.y);
+      X.cone.scale.set(1, L, 1); X.cone.quaternion.setFromUnitVectors(vA.set(0, -1, 0), vB.set(dx / L, dy / L, dz / L));
+    } else X.cone.visible = false;
+  }
+
+  /* ---------- the camera ---------- */
+  function stepCam3(dt) {
+    const C = X.cam, pl = GS.pl, c = pl.car;
+    if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
+    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = GS.touch ? 1.08 : 1;
+    C.dist = lp(C.dist, (c ? 640 + sp * 260 : 540) * mul, Math.min(1, dt * 2));
+    C.pitch = lp(C.pitch, c ? .74 - sp * .1 : .8, Math.min(1, dt * 2));
+    C.x = GS.cam.x; C.y = GS.cam.y;
+  }
+  function placeCam() {
+    const C = X.cam, cam = X.camera, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), d = C.dist, sh = X.shake;
+    const sx = sh ? (Math.random() - .5) * sh * .8 : 0, sy = sh ? (Math.random() - .5) * sh * .8 : 0;
+    cam.position.set(C.x - fx * d * Math.cos(C.pitch) + sx, d * Math.sin(C.pitch) + sy, C.y - fz * d * Math.cos(C.pitch));
+    cam.lookAt(C.x + sx * .3, 8, C.y);
+    cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  }
+  // where the ground (at height h) is under a point of the kit's screen
+  function screenToGround(kx, ky, h = 0) {
+    const v = K.view, nx = (kx - v.x0) / (v.x1 - v.x0) * 2 - 1, ny = 1 - (ky - v.y0) / (v.y1 - v.y0) * 2;
+    X.v2.set(nx, ny); X.ray.setFromCamera(X.v2, X.camera); const o = X.ray.ray.origin, d = X.ray.ray.direction;
+    if (d.y > -.02) return null; const t = (h - o.y) / d.y; return [o.x + d.x * t, o.z + d.z * t];
+  }
+  function toScreen(x, y, z) {
+    const v = K.view; X.v3.set(x, z, y).project(X.camera); if (X.v3.z > 1) return null;
+    return [v.x0 + (X.v3.x + 1) / 2 * (v.x1 - v.x0), v.y0 + (1 - X.v3.y) / 2 * (v.y1 - v.y0)];
+  }
+
+  /* ---------- one frame ---------- */
+  function render3(dt) {
+    if (!X || !GS) return;
+    X.shake = Math.max(0, X.shake - 60 * dt);
+    placeCam();
+    const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
+    const fr = new THREE.Frustum().setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
+    updateGround(fx, fy, 1900, fr);
+    for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
+    // the part of the map in view, for spawning out of sight
+    const corners = [[K.view.x0, K.view.y0], [K.view.x1, K.view.y0], [K.view.x0, K.view.y1], [K.view.x1, K.view.y1]].map(([a, b]) => screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400]);
+    GS.view = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
+    stepEffects(GS.fdt || 0);
+    for (const k in I) reset(I[k]);
+    const nearP = p => Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
+    for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
+    for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, p.state === 'fight' ? p.gun : null);
+    const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
+    for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
+    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawHeli3();
+    for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
+    for (const k in I) flush(I[k]);
+    // the aim ring under the mouse
+    const src = pl.car || pl;
+    X.aim.visible = !pl.dead && !GS.touch && !K.bot && !GS.shop;
+    if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
+    // see through buildings between the camera and the player
+    const me = pl.dead ? { x: C.x, y: C.y } : src;
+    X.cut.value.set(me.x, 20, me.y, K.bot ? 0 : 120); X.camU.value.copy(X.camera.position);
+    X.renderer.render(X.scene, X.camera);
+    // lower the resolution if frames run slow, raise it again when there is room
+    X.ms = X.ms * .94 + dt * 1000 * .06;
+    if (X.ms > 26) { if ((X.slowT += dt) > 1.5 && X.dyn > .55) { X.dyn = Math.max(.55, X.dyn - .12); X.slowT = 0; X.resize(); } } else X.slowT = 0;
+    if (X.ms < 17 && X.dyn < 1) { if ((X.fastT += dt) > 4) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.resize(); } } else X.fastT = 0;
+  }

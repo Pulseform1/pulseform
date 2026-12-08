@@ -189,37 +189,6 @@
     carCollisions();
   }
 
-  /* ---------- drawing ---------- */
-  function drawCar(g, c) {
-    const d = c.d, L = d.len, Wd = d.wid, dead = c.dead;
-    g.save(); g.translate(c.x, c.y);
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.save(); g.translate(5, 6); g.rotate(c.a); rrect(g, -L / 2, -Wd / 2, L, Wd, 8); g.fill(); g.restore();
-    g.rotate(c.a);
-    const body = dead ? '#2b2724' : c.type === 'police' ? '#f5f7fa' : c.col;
-    // wheels
-    g.fillStyle = '#14161c'; for (const sx of [-1, 1]) for (const sy of [-1, 1]) rrect(g, sx * L * .3 - 7, sy * Wd / 2 - 4 + (sy > 0 ? 0 : 0), 14, 8, 3), g.fill();
-    g.fillStyle = '#14161c'; rrect(g, -L / 2 - 2, -Wd / 2 - 2, L + 4, Wd + 4, 9); g.fill();
-    g.fillStyle = body; rrect(g, -L / 2, -Wd / 2, L, Wd, 8); g.fill();
-    if (c.type === 'police' && !dead) { g.fillStyle = '#1f2a44'; g.fillRect(-L * .18, -Wd / 2, L * .36, Wd); g.fillStyle = '#f5f7fa'; g.fillRect(-L * .12, -Wd / 2 + 5, L * .24, Wd - 10); }
-    if (d.stripe && !dead) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -3, L - 4, 6); }
-    if (d.box) { g.fillStyle = dead ? '#221f1c' : shade(body === '#1e2229' ? '#3a3f4c' : body, -.08); rrect(g, -L / 2 + 2, -Wd / 2 + 2, L * .62, Wd - 4, 5); g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.stroke(); if (c.type === 'swat' && !dead) txt(g, 'SWAT', -L * .2, 0, HF(10), '#ffffff'); }
-    // glass and roof
-    const glass = dead ? '#151312' : '#2a3a4f';
-    g.fillStyle = glass; rrect(g, L * .08, -Wd / 2 + 4, L * .2, Wd - 8, 4); g.fill();
-    if (!d.box) { rrect(g, -L * .32, -Wd / 2 + 5, L * .13, Wd - 10, 3); g.fill(); g.fillStyle = dead ? '#2b2724' : shade(body === '#f5f7fa' ? '#d8dce4' : body, .12); rrect(g, -L * .2, -Wd / 2 + 4, L * .29, Wd - 8, 4); g.fill(); }
-    if (d.bed && !dead) { g.fillStyle = shade(body, -.25); rrect(g, -L / 2 + 3, -Wd / 2 + 4, L * .34, Wd - 8, 3); g.fill(); }
-    if (!dead) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(L * .1, -Wd / 2 + 6, L * .05, Wd - 12); }
-    // lights
-    if (!dead) { g.fillStyle = '#fff3b0'; g.fillRect(L / 2 - 4, -Wd / 2 + 3, 4, 6); g.fillRect(L / 2 - 4, Wd / 2 - 9, 4, 6); g.fillStyle = '#d8402e'; g.fillRect(-L / 2, -Wd / 2 + 3, 3, 6); g.fillRect(-L / 2, Wd / 2 - 9, 3, 6); }
-    if (d.sign && !dead) { g.fillStyle = '#1f2229'; g.fillRect(-5, -7, 10, 14); g.fillStyle = '#fff'; g.fillRect(-3, -5, 6, 10); }
-    if (d.cop && !dead) { const on = c.siren && Math.floor(c.lightT * 8) % 2; g.fillStyle = on ? '#ff2e3a' : '#7a1a20'; g.fillRect(-4, -Wd / 2 + 4, 8, Wd / 2 - 4); g.fillStyle = !on && c.siren ? '#3a8bff' : '#1a2f6a'; g.fillRect(-4, 0, 8, Wd / 2 - 4); if (c.siren) { g.globalAlpha = .25; g.fillStyle = on ? '#ff2e3a' : '#3a8bff'; g.beginPath(); g.arc(0, 0, 40, 0, TAU); g.fill(); g.globalAlpha = 1; } }
-    // dents, blood on the bumper, flash when hit
-    g.fillStyle = 'rgba(20,20,25,.4)'; for (const m of c.dmgMarks) { g.beginPath(); g.arc(m[0] * L, m[1] * Wd, m[2], 0, TAU); g.fill(); }
-    if (c.bloodFront > 0) { g.fillStyle = 'rgba(150,10,15,' + (.5 + c.bloodFront * .4) + ')'; g.beginPath(); g.ellipse(L / 2 - 4, 0, 6, Wd * .4 * c.bloodFront + 3, 0, 0, TAU); g.fill(); for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(L * (.42 - k * .12), (k - 1) * Wd * .25, 2 + c.bloodFront * 2, 0, TAU); g.fill(); } }
-    if (c.hitT > 0) { g.globalAlpha = .5; g.fillStyle = '#fff'; rrect(g, -L / 2, -Wd / 2, L, Wd, 8); g.fill(); g.globalAlpha = 1; }
-    g.restore();
-    if (c.fireT > 0) flames(g, c.x, c.y, 18);
-  }
 
   /* ---------- the police helicopter ---------- */
   function stepHeli(dt) {
@@ -237,15 +206,4 @@
       if (!K.bot) K.sfx(1000, .04, 'square', .03, -500);
     }
     if (!K.bot && R() < dt * 10) K.noise(.05, .012, 120);
-  }
-  function drawHeli(g) {
-    const h = GS.heli; if (!h) return; const z = h.z;
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.save(); g.translate(h.x + z * .5, h.y + z * .6); g.rotate(h.a); rrect(g, -30, -13, 60, 26, 12); g.fill(); g.fillRect(-62, -3, 34, 6); g.restore();
-    if (!h.dead && GS.stars >= 4) { g.fillStyle = 'rgba(255,255,220,.12)'; g.beginPath(); g.arc((GS.pl.car || GS.pl).x, (GS.pl.car || GS.pl).y, 60, 0, TAU); g.fill(); }
-    g.save(); g.translate(h.x, h.y - z * .25); g.rotate(h.a);
-    g.fillStyle = '#14161c'; rrect(g, -32, -15, 64, 30, 14); g.fill(); g.fillRect(-66, -4, 40, 8);
-    g.fillStyle = h.dead ? '#3a2f2a' : '#2c4f9e'; rrect(g, -30, -13, 60, 26, 12); g.fill(); g.fillStyle = '#f5f7fa'; g.fillRect(-64, -2, 36, 4); g.fillStyle = '#9fd3ff'; rrect(g, 8, -10, 20, 20, 8); g.fill();
-    g.rotate(K.t * 30); g.fillStyle = 'rgba(30,30,35,.55)'; g.fillRect(-60, -3, 120, 6); g.fillRect(-3, -60, 6, 120);
-    g.restore();
-    if (h.dead) flames(g, h.x, h.y - z * .25, 20);
   }

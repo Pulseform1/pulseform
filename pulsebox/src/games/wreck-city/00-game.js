@@ -1,4 +1,4 @@
-/* Wreck City: a cartoon top-down city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
+/* Wreck City: a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
    in cartoon-gory style: blood sprays, heads and limbs fly, explosions burst bodies into chunks, cars flatten them and
    leave red tire tracks. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
@@ -10,6 +10,8 @@
      50-cars.js    cars: driving, traffic, police chases, damage, fire and explosions; the helicopter
      60-combat.js  guns, bullets, rockets, grenades, flames, damage and deaths
      70-play.js    the run: spawning, wanted level, mayhem combos, pickups, rampages, shops, the camera
+     75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
+     77-actors.js  3D people, corpses and flying body parts, cars, the helicopter, effects and the camera
      80-hud.js     the HUD, radar, touch sticks, shop screens and messages
      90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
 const GAME = {

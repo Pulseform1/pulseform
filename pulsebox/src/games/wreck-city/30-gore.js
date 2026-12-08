@@ -15,11 +15,8 @@
   function stamp(x, y, r, f) {
     for (let cy = Math.floor((y - r) / SC); cy <= Math.floor((y + r) / SC); cy++) for (let cx = Math.floor((x - r) / SC); cx <= Math.floor((x + r) / SC); cx++) {
       if (cx < 0 || cy < 0) continue; const c = stainChunk(cx, cy, true), g = c.g;
-      g.setTransform(.5, 0, 0, .5, -cx * SC / 2, -cy * SC / 2); f(g);
+      g.setTransform(.5, 0, 0, .5, -cx * SC / 2, -cy * SC / 2); f(g); c.dirty = true;
     }
-  }
-  function drawStains(g, v) {
-    for (let cy = Math.floor(v.y0 / SC); cy <= Math.floor(v.y1 / SC); cy++) for (let cx = Math.floor(v.x0 / SC); cx <= Math.floor(v.x1 / SC); cx++) { const c = stains.get(cx + ',' + cy); if (c) g.drawImage(c, cx * SC, cy * SC, SC, SC); }
   }
   const BLOOD = ['#9e0b0f', '#b3121a', '#860a0d', '#c4161e'];
   // an irregular splat: a main blob, satellite drops and streaks thrown in direction a
@@ -49,7 +46,7 @@
   /* ---------- body parts ---------- */
   // look = { skin, hair, shirt, pants, cap, helmet, band }
   function gib(x, y, k, look, a, sp, z = 10) {
-    if (GS.gibs.length > 160) stampGib(GS.gibs.shift());
+    if (GS.gibs.length > 220) stampGib(GS.gibs.shift());
     const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.2, s = sp * (.3 + R() * .5);
     GS.gibs.push({ x, y, z, k, look, vx: Math.cos(t) * s, vy: Math.sin(t) * s, vz: 90 + R() * 170, rot: R() * TAU, vr: (R() - .5) * 18, t: 0, still: 0, col: k === 'chunk' ? pick(['#b8343b', '#d65a5f', '#8f1d24', '#e07a7a']) : null, s: k === 'chunk' ? 3 + R() * 4 : 1 });
   }
@@ -166,16 +163,19 @@
       if (s.t <= 0) GS.spurts.splice(i, 1);
     }
     for (let i = GS.gibs.length - 1; i >= 0; i--) {
-      const o = GS.gibs[i]; o.t += dt; o.vz -= g * dt; o.z += o.vz * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt;
+      const o = GS.gibs[i]; o.t += dt;
+      // a part at rest stays where it fell (in 3D) until it is old or far away, then it is painted into the ground
+      if (o.still > .6) { if (o.t > 45 || hyp(o.x - GS.cam.x, o.y - GS.cam.y) > 1700) { if (onMap(o.x, o.y)) stampGib(o); GS.gibs.splice(i, 1); } continue; }
+      o.vz -= g * dt; o.z += o.vz * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.rot += o.vr * dt;
       if (solidT(tileAt(o.x, o.y))) { o.x -= o.vx * dt; o.y -= o.vy * dt; o.vx *= -.4; o.vy *= -.4; }
       if (o.z <= 0) { o.z = 0; if (o.vz < -60) { o.vz *= -.35; if (o.k !== 'chunk' && R() < .7) splat(o.x, o.y, 3 + R() * 3); } else o.vz = 0; o.vx *= Math.pow(.02, dt); o.vy *= Math.pow(.02, dt); o.vr *= Math.pow(.05, dt); }
       if (o.z > 0 && R() < .5 && o.k !== 'bone') bleed(o.x, o.y, 1, undefined, 30, .2);
       if (o.z === 0 && hyp(o.vx, o.vy) < 8) o.still += dt;
-      if (o.still > .6 || o.t > 6) { if (onMap(o.x, o.y)) stampGib(o); GS.gibs.splice(i, 1); }
+      if (o.t > 8) o.still = 1;
     }
     for (const c of GS.corpses) { if (c.t < 2) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(.03, dt); c.vy *= Math.pow(.03, dt); if (collideCircle(c, 10)) { c.vx *= -.3; c.vy *= -.3; } } }
     for (let i = GS.pools.length - 1; i >= 0; i--) { const p = GS.pools[i]; p.r += dt * 9 * (1 - p.r / (p.max + 1)); if (p.r > p.max * .97 || p.max === 0) { if (p.max) stamp(p.x, p.y, p.max * 1.5, g => poolShape(g, p)); GS.pools.splice(i, 1); } }
-    for (let i = GS.smoke.length - 1; i >= 0; i--) { const s = GS.smoke[i]; s.t += dt; s.y -= 18 * dt; s.r += 14 * dt; if (s.t > s.T) GS.smoke.splice(i, 1); }
+    for (let i = GS.smoke.length - 1; i >= 0; i--) { const s = GS.smoke[i]; s.t += dt; s.x += 8 * dt; s.r += 14 * dt; if (s.t > s.T) GS.smoke.splice(i, 1); }
     // corpses far from the camera are painted into the ground
     if (GS.corpses.length > 30) for (let i = GS.corpses.length - 1; i >= 0; i--) { const c = GS.corpses[i]; if (c.t >= 2 && hyp(c.x - GS.cam.x, c.y - GS.cam.y) > 1500) { stampCorpse(c); GS.corpses.splice(i, 1); } }
   }
@@ -184,15 +184,3 @@
     for (let k = 0; k <= 12; k++) { const t = k / 12 * TAU, rad = p.r * (.75 + r() * .4); g.lineTo(p.x + Math.cos(t) * rad * 1.25, p.y + Math.sin(t) * rad); } g.fill();
     g.fillStyle = 'rgba(255,120,120,.16)'; g.beginPath(); g.ellipse(p.x - p.r * .3, p.y - p.r * .3, p.r * .4, p.r * .25, 0, 0, TAU); g.fill();
   }
-  function drawGoreLow(g, v) {
-    for (const p of GS.pools) if (inV(p.x, p.y, v, 60)) poolShape(g, p);
-    for (const c of GS.corpses) if (inV(c.x, c.y, v, 50)) drawCorpseShape(g, c);
-  }
-  function drawGoreHigh(g, v) {
-    for (const o of GS.gibs) if (inV(o.x, o.y, v, 30)) {
-      if (o.z > 1) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(o.x, o.y, 6, 4, 0, 0, TAU); g.fill(); }
-      const y = o.y; o.y -= o.z * .6; drawGibShape(g, o); o.y = y;
-    }
-    for (const d of GS.drops) if (inV(d.x, d.y, v, 10)) { g.fillStyle = BLOOD[1]; g.beginPath(); g.arc(d.x, d.y - d.z * .6, d.r, 0, TAU); g.fill(); }
-  }
-  const inV = (x, y, v, m) => x > v.x0 - m && x < v.x1 + m && y > v.y0 - m && y < v.y1 + m;

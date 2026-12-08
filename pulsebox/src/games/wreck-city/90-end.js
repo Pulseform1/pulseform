@@ -5,15 +5,21 @@
   const kd = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
   function readInput() {
     const pl = GS.pl, t = GS.tin, inp = { mx: 0, my: 0, thr: 0, steer: 0, brake: false, fire: false };
-    inp.mx = kd('KeyD', 'ArrowRight') - kd('KeyA', 'ArrowLeft'); inp.my = kd('KeyS', 'ArrowDown') - kd('KeyW', 'ArrowUp');
-    inp.thr = kd('KeyW', 'ArrowUp') - kd('KeyS', 'ArrowDown'); inp.steer = inp.mx; inp.brake = keys.has('Space');
+    // screen directions (up = where the camera looks) turned into map directions
+    const yaw = X ? X.cam.yaw : -Math.PI / 2, F = [Math.cos(yaw), Math.sin(yaw)], Rv = [-F[1], F[0]];
+    const toMap = (dx, dy) => [dx * Rv[0] - dy * F[0], dx * Rv[1] - dy * F[1]];
+    const kx = kd('KeyD', 'ArrowRight') - kd('KeyA', 'ArrowLeft'), ky = kd('KeyS', 'ArrowDown') - kd('KeyW', 'ArrowUp');
+    [inp.mx, inp.my] = toMap(kx, ky);
+    inp.thr = kd('KeyW', 'ArrowUp') - kd('KeyS', 'ArrowDown'); inp.steer = kx; inp.brake = keys.has('Space');
     if (GS.touch) {
-      if (t.L) { const dx = (t.L.x - t.L.sx) / 90, dy = (t.L.y - t.L.sy) / 90, m = Math.min(1, hyp(dx, dy)); if (m > .12) { inp.mx = dx / (hyp(dx, dy) || 1) * m; inp.my = dy / (hyp(dx, dy) || 1) * m; inp.stick = { a: Math.atan2(dy, dx), m }; } }
-      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18) { let a = Math.atan2(dy, dx); a = assist(a); inp.aimA = a; inp.fire = m > 34; } else inp.aimA = pl.aim; }
+      if (t.L) { const dx = (t.L.x - t.L.sx) / 90, dy = (t.L.y - t.L.sy) / 90, m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
+      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34; } else inp.aimA = pl.aim; }
       else inp.aimA = pl.car && !t.R ? pl.aim : (inp.stick ? inp.stick.a : pl.aim);
       inp.brake = inp.brake || !!t.brake;
     } else {
       const [wx, wy] = toWorld(mouse.x, mouse.y); pl.aimX = wx; pl.aimY = wy; inp.fire = mouse.down;
+      // pointing at the helicopter aims at it (it flies high above the street)
+      const h = GS.heli; if (h && !h.dead && X) { const hs = toScreen(h.x, h.y, 190 + h.z * .45); if (hs && hyp(hs[0] - mouse.x, hs[1] - mouse.y) < 80) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; } }
     }
     return inp;
   }
@@ -57,7 +63,8 @@
 
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
-    loadSave(); newRun();
+    loadSave(); newRun(); bootGfx();
+    if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
     if (K.bot) { const pl = GS.pl; for (const w of WEAPONS) pl.ammo[w.id] = Infinity; pl.weapon = 'smg'; pl.hp = pl.max = 1e9; }
@@ -68,7 +75,7 @@
     if (!GS || GS.shop || GS.ended) return;
     const inp = K.bot ? botInput(dt) : readInput();
     const sdt = dt * GS.slow; GS.fdt = sdt;
-    stepWorld(sdt, inp); sounds(dt);
+    stepWorld(sdt, inp); sounds(dt); if (X) stepCam3(dt);
     if (GS.wasted) {
       GS.wasted += dt;
       if (GS.wasted > 2.6) {
@@ -82,10 +89,19 @@
     }
   };
   GAME.bot = () => {};
+  let lastDraw = 0;
   GAME.draw = g => {
     btns = [];
+    const now = performance.now(), rdt = Math.min(.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
     if (!GS) return;
-    drawWorld(g);
+    if (gfx !== 2) {
+      const v = K.view; g.fillStyle = '#2b6f9e'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+      txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
+      return;
+    }
+    render3(rdt);
+    drawOverlay(g);
     if (!K.bot) drawHud(g);
     GS.fdt = 0;
   };
@@ -129,6 +145,6 @@
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnCop, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, buy, stepWorld, toWorld, give: n => { S.cash += n; persist(); } };
+  GAME.test = { X: () => X, gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnCop, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, buy, stepWorld, toWorld, give: n => { S.cash += n; persist(); } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();

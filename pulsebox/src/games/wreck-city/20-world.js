@@ -45,7 +45,8 @@
         const hgt = .9 + r() * r() * 3.2, wall = pick2(r, ['#c98f6a', '#b9a58e', '#9aa6b6', '#d4c39a', '#a98aa0', '#8fa98a', '#c7b8a8', '#9a8a7a']);
         const roof = pick2(r, ['#7e8794', '#a35d4a', '#6e7f6a', '#8a7a9a', '#b8a27a', '#5f6b7d', '#9a6a5a', '#c4c0b6']);
         const det = []; for (let n = 0; n < 2 + L.w * L.h / 6; n++) det.push({ x: r(), y: r(), w: .08 + r() * .12, h: .08 + r() * .12, k: r() < .2 ? 'tank' : r() < .5 ? 'vent' : 'box' });
-        bld.push({ x: px, y: py, w: pw, h: ph, hgt, wall, roof, det, glass: r() < .3, pad: hgt > 2.6 && r() < .5 });
+        const floors = Math.max(2, Math.round(hgt * 2.2));
+        bld.push({ x: px, y: py, w: pw, h: ph, hgt, floors, h3: floors * 36 + 12, wall, roof, det, glass: r() < .3, pad: hgt > 2.6 && r() < .5 });
       } else if (k < .76) {
         set(GRASS);
         for (let n = 0; n < L.w * L.h * .45; n++) trees.push({ x: px + 24 + r() * (pw - 48), y: py + 24 + r() * (ph - 48), r: 18 + r() * 12, c: pick2(r, ['#3f9a3a', '#4fae45', '#358a3a', '#5bb04a']) });
@@ -117,7 +118,7 @@
   }
   const los = (x0, y0, x1, y1) => { const d = hyp(x1 - x0, y1 - y0); return d < 1 || rayWall(x0, y0, (x1 - x0) / d, (y1 - y0) / d, d) >= d - 1; };
 
-  /* ---------- drawing the ground: 512px chunks drawn once and kept (most recent 28) ---------- */
+  /* ---------- the ground: 512px chunks painted once (the 3D view turns each into a texture) ---------- */
   const CH = 512, groundCache = new Map();
   const th = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   function groundChunk(cx, cy) {
@@ -129,7 +130,7 @@
     // building shadows and tree shadows (light from the top left)
     g.save(); g.translate(-cx * CH, -cy * CH); g.fillStyle = 'rgba(20,24,40,.28)';
     for (const b of city.bld) if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {
-      const s = 10 + b.hgt * 14; g.beginPath(); g.moveTo(b.x + b.w, b.y); g.lineTo(b.x + b.w + s, b.y + s); g.lineTo(b.x + b.w + s, b.y + b.h + s); g.lineTo(b.x + s, b.y + b.h + s); g.lineTo(b.x, b.y + b.h); g.lineTo(b.x + b.w, b.y + b.h); g.closePath(); g.fill();
+      const s = b.h3 * .5; g.beginPath(); g.moveTo(b.x + b.w, b.y); g.lineTo(b.x + b.w + s, b.y + s); g.lineTo(b.x + b.w + s, b.y + b.h + s); g.lineTo(b.x + s, b.y + b.h + s); g.lineTo(b.x, b.y + b.h); g.lineTo(b.x + b.w, b.y + b.h); g.closePath(); g.fill();
     }
     for (const t of city.trees) if (Math.abs(t.x - (cx + .5) * CH) < CH / 2 + 60 && Math.abs(t.y - (cy + .5) * CH) < CH / 2 + 60) { g.beginPath(); g.ellipse(t.x + 9, t.y + 11, t.r, t.r * .9, 0, 0, TAU); g.fill(); }
     for (const p of city.props) if (Math.abs(p.x - (cx + .5) * CH) < CH / 2 + 60 && Math.abs(p.y - (cy + .5) * CH) < CH / 2 + 60) drawPropBase(g, p);
@@ -184,64 +185,5 @@
     if (p.k === 'fountain') {
       g.fillStyle = '#9aa3ad'; g.beginPath(); g.arc(p.x, p.y, p.r + 8, 0, TAU); g.fill(); g.fillStyle = '#4aa8e0'; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill();
       g.fillStyle = '#c4ccd4'; g.beginPath(); g.arc(p.x, p.y, 10, 0, TAU); g.fill();
-    }
-  }
-  // the gas pumps, barrels and their states change, so they are drawn every frame
-  function drawProp(g, p) {
-    if (p.k === 'pump') {
-      if (p.dead) { g.fillStyle = '#2a2a2a'; rrect(g, p.x - 12, p.y - 9, 24, 18, 3); g.fill(); return; }
-      g.fillStyle = '#1e2229'; rrect(g, p.x - 13, p.y - 10, 26, 20, 4); g.fill(); g.fillStyle = '#e0453a'; rrect(g, p.x - 11, p.y - 8, 22, 16, 3); g.fill(); g.fillStyle = '#ffd23f'; g.fillRect(p.x - 6, p.y - 4, 12, 4);
-    } else if (p.k === 'barrel') {
-      if (p.dead) return;
-      g.fillStyle = '#1e2229'; g.beginPath(); g.arc(p.x, p.y, 12, 0, TAU); g.fill(); g.fillStyle = '#d8402e'; g.beginPath(); g.arc(p.x, p.y, 10, 0, TAU); g.fill(); g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(p.x, p.y, 6, 0, TAU); g.stroke();
-    } else if (p.k === 'fountain') {
-      g.fillStyle = 'rgba(255,255,255,.7)'; for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + K.t * 2, d = 12 + (K.t * 30 + k * 7) % 18; g.beginPath(); g.arc(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 2.5, 0, TAU); g.fill(); }
-    }
-  }
-  function drawGround(g, v) {
-    const cx0 = Math.max(0, Math.floor(v.x0 / CH)), cx1 = Math.min(Math.ceil(WPX / CH) - 1, Math.floor(v.x1 / CH)), cy0 = Math.max(0, Math.floor(v.y0 / CH)), cy1 = Math.min(Math.ceil(WPY / CH) - 1, Math.floor(v.y1 / CH));
-    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) g.drawImage(groundChunk(cx, cy), cx * CH, cy * CH);
-  }
-  // buildings lean away from the camera (a cheap 3D look); the far ones are drawn first
-  function drawBuildings(g, v, camX, camY) {
-    const vis = [];
-    for (const b of city.bld) if (b.x < v.x1 + 300 && b.x + b.w > v.x0 - 300 && b.y < v.y1 + 300 && b.y + b.h > v.y0 - 300) vis.push(b);
-    vis.sort((a, b) => hyp(b.x + b.w / 2 - camX, b.y + b.h / 2 - camY) - hyp(a.x + a.w / 2 - camX, a.y + a.h / 2 - camY));
-    for (const b of vis) {
-      const k = b.hgt * .075, ox = (b.x + b.w / 2 - camX) * k, oy = (b.y + b.h / 2 - camY) * k, x = b.x, y = b.y, w = b.w, h = b.h;
-      const wall = (ax, ay, bx2, by2, shade) => {
-        g.fillStyle = shade; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx2, by2); g.lineTo(bx2 + ox, by2 + oy); g.lineTo(ax + ox, ay + oy); g.closePath(); g.fill();
-        // window rows
-        g.strokeStyle = b.glass ? 'rgba(160,220,255,.55)' : 'rgba(255,240,200,.35)'; g.lineWidth = 3; const rows = Math.max(1, Math.round(b.hgt * 2.2));
-        g.beginPath(); for (let q = 1; q <= rows; q++) { const f = q / (rows + 1); g.moveTo(ax + ox * f + (bx2 - ax) * .08, ay + oy * f + (by2 - ay) * .08); g.lineTo(bx2 + ox * f - (bx2 - ax) * .08, by2 + oy * f - (by2 - ay) * .08); } g.stroke();
-        g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
-      };
-      g.lineJoin = 'round';
-      if (oy < 0) wall(x, y + h, x + w, y + h, shade(b.wall, -.12)); else if (oy > 0) wall(x, y, x + w, y, shade(b.wall, -.28));
-      if (ox < 0) wall(x + w, y, x + w, y + h, shade(b.wall, -.2)); else if (ox > 0) wall(x, y, x, y + h, shade(b.wall, -.06));
-      const rx = x + ox, ry = y + oy;
-      g.fillStyle = b.roof; g.fillRect(rx, ry, w, h); g.strokeStyle = '#1f2229'; g.lineWidth = 4; g.strokeRect(rx, ry, w, h);
-      g.strokeStyle = shade(b.roof, .18); g.lineWidth = 3; g.strokeRect(rx + 6, ry + 6, w - 12, h - 12);
-      for (const d of b.det) {
-        const dx = rx + 10 + d.x * (w - 20 - d.w * w), dy = ry + 10 + d.y * (h - 20 - d.h * h);
-        if (d.k === 'tank') { g.fillStyle = '#8a6a4a'; g.beginPath(); g.arc(dx + 10, dy + 10, 11, 0, TAU); g.fill(); g.strokeStyle = '#2a2a2a'; g.lineWidth = 2; g.stroke(); }
-        else { g.fillStyle = d.k === 'vent' ? '#b8bcc4' : shade(b.roof, -.15); g.fillRect(dx, dy, Math.min(26, d.w * w), Math.min(22, d.h * h)); g.strokeStyle = 'rgba(0,0,0,.3)'; g.lineWidth = 2; g.strokeRect(dx, dy, Math.min(26, d.w * w), Math.min(22, d.h * h)); }
-      }
-      if (b.pad) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.beginPath(); g.arc(rx + w / 2, ry + h / 2, Math.min(w, h) * .28, 0, TAU); g.stroke(); txt(g, 'H', rx + w / 2, ry + h / 2 + 2, HF(Math.min(w, h) * .3), '#ffd23f'); }
-      if (b.shop) { const s = SHOPS[b.shop]; g.fillStyle = s.col; rrect(g, rx + w / 2 - 58, ry + h / 2 - 16, 116, 32, 8); g.fill(); g.strokeStyle = '#1f2229'; g.lineWidth = 3; g.stroke(); txt(g, s.name, rx + w / 2, ry + h / 2 + 1, HF(17), '#fff', 'center', 3); }
-    }
-  }
-  const shadeCache = new Map();
-  function shade(hex, k) {
-    const key = hex + k; let s = shadeCache.get(key); if (s) return s;
-    const n = parseInt(hex.slice(1), 16), f = c => Math.round(cl(k < 0 ? c * (1 + k) : c + (255 - c) * k, 0, 255));
-    s = 'rgb(' + f(n >> 16) + ',' + f(n >> 8 & 255) + ',' + f(n & 255) + ')'; shadeCache.set(key, s); return s;
-  }
-  function drawTrees(g, v) {
-    for (const t of city.trees) {
-      if (t.x < v.x0 - 40 || t.x > v.x1 + 40 || t.y < v.y0 - 40 || t.y > v.y1 + 40) continue;
-      g.fillStyle = '#1f2229'; g.beginPath(); g.arc(t.x, t.y, t.r + 3, 0, TAU); g.fill();
-      g.fillStyle = t.c; g.beginPath(); g.arc(t.x, t.y, t.r, 0, TAU); g.fill();
-      g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(t.x - t.r * .3, t.y - t.r * .3, t.r * .5, 0, TAU); g.fill();
     }
   }
