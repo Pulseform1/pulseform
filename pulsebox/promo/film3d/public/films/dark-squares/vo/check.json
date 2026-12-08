@@ -1,0 +1,32 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.2,
+  "sim": 0.856,
+  "pesq": 3.69,
+  "heard": "she only ever fired at the dark squares"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.993,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.21,
+  "sim": 0.924,
+  "pesq": 3.83,
+  "heard": "every summer the harbor played the hidden fleet game and the old admiral had never lost"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 3.34,
+  "sim": 0.929,
+  "pesq": 4.04,
+  "heard": "five ships hidden on a hundred squares find them all before he finds yours"
+ }
+}

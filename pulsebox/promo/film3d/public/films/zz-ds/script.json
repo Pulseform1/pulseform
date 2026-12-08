@@ -1,0 +1,188 @@
+{
+ "title": "THE DARK SQUARES",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.7,
+   "rate": 3.5
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "She only ever fired at the dark squares.",
+   "shot": "hook",
+   "cap": "She only ever fired at the dark squares.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.353
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Every summer, the harbour played the hidden fleet game, and the old admiral had never lost.",
+   "shot": "harbour",
+   "cap": "Every summer, the harbour played the hidden fleet game, and the old admiral had never lost.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.706
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Five ships, hidden on a hundred squares. Find them all before he finds yours.",
+   "shot": "rules",
+   "cap": "Five ships, hidden on a hundred squares. Find them all before he finds yours.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.118
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "So when a little girl chalked a checkerboard over his sea, the whole pier laughed.",
+   "shot": "chalk",
+   "cap": "So when a little girl chalked a checkerboard over his sea, the whole pier laughed.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.412
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "You're skipping half the ocean, he said.",
+   "shot": "scoff",
+   "cap": "You're skipping half the ocean, he said.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.059
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Dark square. Miss. Dark square. Miss.",
+   "shot": "miss",
+   "cap": "Dark square. Miss. Dark square. Miss.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.765
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Then... hit.",
+   "shot": "hit",
+   "cap": "Then... hit.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.2
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "By sunset, she'd found every ship he had, and he'd found two of hers.",
+   "shot": "sunset",
+   "cap": "By sunset, she'd found every ship he had, and he'd found two of hers.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.118
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Here's why. Even the smallest ship is two squares long.",
+   "shot": "why1",
+   "cap": "Here's why. Even the smallest ship is two squares long.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.941
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Lay it anywhere, flat or standing up, and one end always lands on a dark square.",
+   "shot": "why2",
+   "cap": "Lay it anywhere, flat or standing up, and one end always lands on a dark square.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.706
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "So you only ever have to search half the sea.",
+   "shot": "why3",
+   "cap": "So you only ever have to search half the sea.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.941
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "The next summer, the admiral sat down with a piece of chalk.",
+   "shot": "next",
+   "cap": "The next summer, the admiral sat down with a piece of chalk.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.529
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And only fired at the dark squares.",
+   "shot": "loop",
+   "cap": "And only fired at the dark squares.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.059
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Sea Battle is free on Pulsebox. Hide your fleet, hunt theirs.",
+   "shot": "cta",
+   "cap": "Sea Battle is free on Pulsebox. Hide your fleet, hunt theirs.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.235
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.941
+  }
+ ]
+}

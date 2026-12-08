@@ -338,6 +338,12 @@ function face(g, p, S, hr, t) {
   for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * u * 0.55, -u * 0.2, u * 0.11, sd < 0 ? Math.PI * 0.7 : -Math.PI * 0.3, sd < 0 ? Math.PI * 1.3 : Math.PI * 0.3); g.stroke(); }
   g.globalAlpha = 1;
   if (S.freckles) { g.fillStyle = "#c98a6a"; for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(sd * u * (0.38 + i * 0.07), -u * (0.2 + (i % 2) * 0.05), u * 0.018, 0, TAU); g.fill(); } }
+  // a full beard (an old sea captain): a fluffy scalloped cloud from cheek to cheek, the mouth drawn on top of it
+  if (S.beard) { g.fillStyle = S.beard; g.strokeStyle = INK; g.lineWidth = lw * 0.9; g.beginPath(); g.moveTo(-u * 0.8, -u * 0.02);
+    g.quadraticCurveTo(-u * 0.55, -u * 0.3, 0, -u * 0.24); g.quadraticCurveTo(u * 0.55, -u * 0.3, u * 0.8, -u * 0.02);
+    const N = 6; for (let i = 0; i < N; i++) { const a0 = i / N, a1 = (i + 1) / N, x0 = u * 0.8 * Math.cos(a0 * Math.PI), x1 = u * 0.8 * Math.cos(a1 * Math.PI), y0 = -u * (0.02 + Math.sin(a0 * Math.PI) * 0.95), y1 = -u * (0.02 + Math.sin(a1 * Math.PI) * 0.95);
+      const mx = (x0 + x1) / 2, mY = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0; g.quadraticCurveTo(mx + dy * 0.45, mY - dx * 0.45, x1, y1); }
+    g.closePath(); g.fill(); g.stroke(); g.lineWidth = lw * 0.5; g.strokeStyle = "rgba(29,27,31,.35)"; for (const sd of [-1, 0, 1]) { g.beginPath(); g.moveTo(sd * u * 0.3, -u * 0.5); g.quadraticCurveTo(sd * u * 0.36, -u * 0.7, sd * u * 0.28, -u * 0.82); g.stroke(); } }
   // mustache
   const my = -u * 0.33;
   if (S.mustache) { g.fillStyle = S.mustache; g.strokeStyle = INK; g.lineWidth = lw * 0.8; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * u * 0.13, my + u * 0.06, u * 0.15, u * 0.065, sd * -0.25, 0, TAU); g.fill(); g.stroke(); } }
@@ -456,6 +462,12 @@ function hat(g, S, hr, lw, p) {
       g.fillStyle = "#4a505a"; for (let i = 0; i < 7; i++) { const a = Math.PI * (0.12 + i * 0.127); g.beginPath(); g.arc(Math.cos(a) * u * 0.82, u * 0.62 + Math.sin(a) * u * 0.16, u * 0.03, 0, TAU); g.fill(); }
       g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = lw * 0.8; g.beginPath(); g.arc(0, u * 0.62, u * 0.78, Math.PI * 0.6, Math.PI * 0.85); g.stroke(); break;
     }
+    case "bicorne": {   // an admiral's bicorne: a wide black crescent worn side to side, gold trim and a cockade
+      g.beginPath(); g.moveTo(-u * 1.45, u * 0.55); g.quadraticCurveTo(-u * 1.2, u * 0.8, -u * 0.6, u * 1.25); g.quadraticCurveTo(0, u * 1.75, u * 0.6, u * 1.25); g.quadraticCurveTo(u * 1.2, u * 0.8, u * 1.45, u * 0.55);
+      g.quadraticCurveTo(u * 0.8, u * 0.62, 0, u * 0.6); g.quadraticCurveTo(-u * 0.8, u * 0.62, -u * 1.45, u * 0.55); g.closePath(); fill(grad(c));
+      g.strokeStyle = S.band || "#e8c35a"; g.lineWidth = lw * 1.4; g.beginPath(); g.moveTo(-u * 1.36, u * 0.6); g.quadraticCurveTo(-u * 1.12, u * 0.84, -u * 0.58, u * 1.18); g.quadraticCurveTo(0, u * 1.64, u * 0.58, u * 1.18); g.quadraticCurveTo(u * 1.12, u * 0.84, u * 1.36, u * 0.6); g.stroke();
+      g.beginPath(); g.arc(0, u * 1.0, u * 0.17, 0, TAU); fill("#f2efe6"); g.beginPath(); g.arc(0, u * 1.0, u * 0.08, 0, TAU); fill("#c8323a"); break;
+    }
     case "bonnet": {
       g.beginPath(); g.arc(0, u * 0.15, u * 1.15, Math.PI * -0.05, Math.PI * 1.05); g.closePath(); fill(grad(c));
       g.strokeStyle = shade(c, 0.7); g.lineWidth = lw * 0.6; g.beginPath(); g.arc(0, u * 0.15, u * 0.95, Math.PI * 0.05, Math.PI * 0.95); g.stroke();
@@ -519,6 +531,8 @@ function drawProps(g, p, qa, qb, S, t) {
       case "placard": { g.translate(0, 0.02); inkLine(g, [[0, -0.1], [0, 0.55]], 0.016, "#8a6a3a"); g.translate(0, 0.55); g.rotate(p.placardTilt || 0); g.beginPath(); g.rect(-0.26, -0.02, 0.52, 0.3); ink("#f6f0e0");
         const txt = p.placard || "!"; g.save(); g.scale(0.001, -0.001); g.fillStyle = p.placardC || "#c8323a"; let fs = 120; g.font = `bold ${fs}px 'Luckiest Guy', sans-serif`; const lines = txt.split("\n"); const mw = Math.max(...lines.map((l) => g.measureText(l).width)); fs = Math.min(fs, 120 * 470 / mw, lines.length > 1 ? 105 : 200); g.font = `bold ${fs}px 'Luckiest Guy', sans-serif`;
         g.textAlign = "center"; g.textBaseline = "middle"; lines.forEach((l, i) => g.fillText(l, 0, -130 + (i - (lines.length - 1) / 2) * fs * 1.05)); g.restore(); break; }
+      case "chalk": g.rotate(p.chalkRot ?? 0.4); g.beginPath(); g.rect(-0.016, -0.01, 0.032, 0.1); ink("#f8f6ee"); break;
+      case "peg": g.beginPath(); g.rect(-0.012, -0.0, 0.024, 0.05); ink(p.pegC || "#f4f2ec"); g.beginPath(); g.arc(0, 0.06, 0.022, 0, TAU); ink(p.pegC || "#f4f2ec"); break;
       case "hammer": g.rotate(p.hammerRot ?? 0.3); inkLine(g, [[0, -0.06], [0, 0.26]], 0.022, "#8a5a32"); g.beginPath(); g.rect(-0.07, 0.24, 0.14, 0.06); ink("#8a8e96"); g.fillStyle = "rgba(255,255,255,.5)"; g.fillRect(-0.06, 0.28, 0.12, 0.012); break;
       case "plank": g.rotate(p.plankRot ?? 0.9); g.beginPath(); g.rect(-0.05, -0.45, 0.1, 0.9); ink("#c8945a"); g.strokeStyle = "rgba(120,70,30,.5)"; g.lineWidth = 0.005; for (const x of [-0.02, 0.015]) { g.beginPath(); g.moveTo(x, -0.43); g.quadraticCurveTo(x + 0.01, 0, x, 0.43); g.stroke(); } break;
       case "spear": g.rotate(p.spearRot ?? 0.05); inkLine(g, [[0, -0.5], [0, 1.0]], 0.02, "#7a5232"); g.beginPath(); g.moveTo(-0.04, 1.0); g.lineTo(0, 1.2); g.lineTo(0.04, 1.0); g.closePath(); ink("#c8ccd4"); g.fillStyle = "#c8283a"; g.fillRect(-0.03, 0.94, 0.06, 0.05); break;
