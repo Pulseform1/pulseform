@@ -138,5 +138,25 @@
   "sim": 0.87,
   "pesq": 3.66,
   "heard": "and gus he finally got in line at mays"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.92,
+  "sim": 0.926,
+  "pesq": 3.96,
+  "heard": "night market is free on pulse box run your own stall six p m to two a m"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 4.1,
+  "sim": 0.895,
+  "pesq": 3.62,
+  "heard": "box dhot pulse form dot org play it on a computer"
  }
 }

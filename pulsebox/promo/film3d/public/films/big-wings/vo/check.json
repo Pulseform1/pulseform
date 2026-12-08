@@ -18,5 +18,15 @@
   "sim": 0.868,
   "pesq": 4.13,
   "heard": "and it came dead last"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.8,
+  "sim": 0.86,
+  "pesq": 3.52,
+  "heard": "so why do big wings lose"
  }
 }

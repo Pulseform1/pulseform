@@ -112,7 +112,7 @@ export async function makeShots(renderer, tl) {
         return { post: dofTo(f, 0.002, 0.01), capY: H * 0.7 };
       }
       if (lt < c2) {   // the longest line in the market... nobody. Gus alone, fuming purple, the brag sign beside him
-        const l = lt - c1, k = ease(clamp(l / (c2 - c1))); G.focus(GUS, 14); strollers(lt, 30, { seed: 3 }); G.tiny.userData.end();
+        const l = lt - c1, k = ease(clamp(l / (c2 - c1))); G.focus(GUS, 14); strollers(lt, 30, { seed: 3, clear: [0, 9] }); G.tiny.userData.end();
         gusStand(gusHi, { expr: "angry", fume: sm(0.2, 1.0, l), armA: [0.15, 0.2], armB: [0.15, 0.2], dir: 1 });
         aim(cam, V(lerp(-2.6, -1.6, k), 1.75, lerp(1.6, 0.4, k)), V(0.9, 1.75, -5.2), 40);
         return { post: dofTo(head(gusHi), 0.0012, 0.008), capY: H * 0.76 };
@@ -253,7 +253,7 @@ export async function makeShots(renderer, tl) {
       meiStand(meiHi, { expr: lt < c3 ? "determined" : "happy", armA: [lt > c2 ? 2.0 : 1.5, 0.4], armB: [1.4, 0.4] });
       // ... the toss: noodles jump out of the wok in slow motion
       const tk = clamp((lt - c2) / 0.7), jump = Math.sin(tk * Math.PI) * 0.55; me.noodles.position.y = jump; me.noodles.rotation.set(tk * 2.2, tk, 0); me.wok.rotation.z = -Math.sin(tk * Math.PI) * 0.35;
-      aim(cam, WOK_M.clone().add(V(0.3, 0.35, -1.6)), WOK_M.clone().add(V(0.15, 0.3 + jump * 0.3, 0)), 40);
+      aim(cam, V(-0.55, 2.3, 4.0), V(0.9, 1.95 + jump * 0.15, 5.4), 40);
       if (glow) kit.draw((g) => { const [x, y] = kit.toScreen(WOK_M.clone().add(V(0, 0.7, 0))); kit.ink(g, "TOSS!", x, y, 120 * (1 + 0.06 * Math.sin(lt * 20)), "#ffd23f", -0.05, 1); });
       if (lt > c3 - 0.2) { pop(WOK_M.clone().add(V(0, 0.9, 0)), "PERFECT!", clamp((lt - c3 + 0.2) / 1.2), "#ffd23f", 130); kit.burst(WOK_M.clone().add(V(0, 0.4, 0)), clamp((lt - c3 + 0.2) / 0.5), 90); kit.sparkle(WOK_M.clone().add(V(0, 0.4, 0)), lt, 1, 200); }
       return { post: dofTo(WOK_M, 0.002, 0.01), fx: { gray: 0 }, capY: H * 0.82 };
@@ -288,10 +288,10 @@ export async function makeShots(renderer, tl) {
       }
       const angry = lt > c2;
       gusLine(lt, 34, { cards: 14, expr: (i) => (angry ? (i % 3 ? "angry" : "frown") : i % 2 ? "bored" : "worried"), fume: (i) => (angry && i % 3 === 1 ? 0.85 : 0), tap: true, arms: angry });
-      strollers(lt, 120, { seed: 12, clear: [10, 22] }); G.tiny.userData.end();
+      strollers(lt, 120, { seed: 12, clear: [10, 30] }); G.tiny.userData.end();
       if (lt < c2) {   // longer: dolly down the line from Gus to the end, which is still going
         const l = lt - c1, k = ease(clamp(l / (c2 - c1))); G.focus(V(8, 0, -3), 20); gusWorks(gus, lt, { expr: "worried" }); kit.sweat(head(gus).add(V(0.3, 0.1, 0)), lt, 1);
-        aim(cam, V(lerp(1, 13, k), 3.3, 3.2), V(lerp(3, 15, k), 0.9, -3.3), 42);
+        aim(cam, V(lerp(1, 8, k), 3.3, 3.2), V(lerp(3, 10, k), 0.9, -3.3), 42);
         return { post: {}, capY: H * 0.8 };
       }
       // and angrier: a line of furious faces, steam rising, tapping feet; Gus sweating over his one wok
@@ -353,7 +353,7 @@ export async function makeShots(renderer, tl) {
       G.tiny.userData.begin(); strollers(lt + 9, 26, { seed: 3 }); G.tiny.userData.end(); me.setJar(1.7);
       gusStand(gus, { expr: "sad", fume: 0, armA: [0.15, 0.2], armB: [0.15, 0.2] }); meiStand(mei, { expr: "happy", armA: [1.6, 0.3], armB: [0.4, 0.3] });
       if (lt < c1) {   // the crane down over the empty street at 2 AM
-        const k = ease(lt / c1); G.focus(V(0.6, 0, 0), 24); aim(cam, V(lerp(-10, -7, k), lerp(16, 8.5, k), lerp(9, 7, k)), V(0.8, 1.0, -1), 44); timeStamp("2:00 AM", sm(0, 0.3, lt));
+        const k = ease(lt / c1); G.focus(V(0.6, 0, 0), 24); aim(cam, V(lerp(-10, -8, k), lerp(16, 11.5, k), lerp(9, 7.5, k)), V(0.8, 1.0, -1), 44); timeStamp("2:00 AM", sm(0, 0.3, lt));
         return { capY: H * 0.8 };
       }
       // ...because it was slow: CLONK, the LONGEST LINE sign drops off its post

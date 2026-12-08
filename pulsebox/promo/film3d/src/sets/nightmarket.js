@@ -134,7 +134,7 @@ function meiCart() {
   const noodles = new THREE.Group(); wokG.add(noodles); { const nm = std(0xf2d27a); for (let i = 0; i < 9; i++) { const n = mesh(new THREE.TorusGeometry(0.07 + (i % 3) * 0.03, 0.018, 6, 14, Math.PI * 1.3), nm, (Math.sin(i * 2.3)) * 0.12, -0.12 + (i % 2) * 0.03, Math.cos(i * 1.7) * 0.1); n.rotation.set(i, i * 0.7, 0); noodles.add(n); }
     for (let i = 0; i < 5; i++) noodles.add(mesh(new THREE.SphereGeometry(0.035, 6, 5), std([0x4ab84a, 0xe8503a, 0xf4f0e0][i % 3]), Math.sin(i * 3) * 0.12, -0.08, Math.cos(i * 2) * 0.1)); }
   const flame = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.3, 10), flameM()); flame.position.set(0.45, 1.33, -0.05); flame.userData.noInk = true; g.add(flame);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.035, 8, 40), unlit(0xffd23f, { toneMapped: false, transparent: true })); ring.rotation.x = Math.PI / 2; ring.position.set(0.45, 1.9, -0.05); ring.userData.noInk = true; ring.visible = false; g.add(ring);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.035, 8, 40), unlit(0xffd23f, { toneMapped: false, transparent: true })); ring.rotation.x = Math.PI / 2; ring.position.set(0.45, 1.86, -0.05); ring.userData.noInk = true; ring.visible = false; g.add(ring);
   const tea = new THREE.Group(); tea.position.set(1.2, 1.23, -0.05); g.add(tea);
   const cups = []; for (let i = 0; i < 3; i++) { const c = new THREE.Group(); c.position.set(-0.18 + i * 0.18, 0, 0.1); tea.add(c); c.add(cyl(0.065, 0.05, 0.2, std(0xf4f0e6, { transparent: true, opacity: 0.95 }), 0, 0.1, 0, 12)); c.add(cyl(0.062, 0.05, 0.12, std(0xc89a6a), 0, 0.07, 0, 12)); for (let j = 0; j < 4; j++) c.add(mesh(new THREE.SphereGeometry(0.016, 6, 4), std(0x2a1a10), Math.sin(j * 2) * 0.03, 0.025, Math.cos(j * 2) * 0.03)); c.add(cyl(0.008, 0.008, 0.16, std(0xff5a8a), 0.02, 0.22, 0, 6)); cups.push(c); }
   tea.add(cyl(0.16, 0.16, 0.5, std(0xe8e4dc), 0.05, 0.25, -0.22, 14));
@@ -168,7 +168,7 @@ function lanternStrings(r) {
   const base = ["#ff3a2a", "#ff8a2a", "#ffc83a", "#ff5a7a", "#ff6a2a"].map((h) => new THREE.Color(h));
   const cols = pts.map((_, i) => base[(i * 7 + Math.floor(r() * 3)) % base.length]), m4 = new THREE.Matrix4();
   pts.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); inst.setMatrixAt(i, m4); inst.setColorAt(i, cols[i]); });
-  const tmp = new THREE.Color(), dim = new THREE.Color(0x3a2a2a);
+  const tmp = new THREE.Color(), dim = new THREE.Color(0x7a5a6a);
   // k: 0..1 how lit (with an optional wave along the street: on up to x < waveX), level: brightness
   const light = (level = 1, waveX = Infinity, off = 0) => { pts.forEach((p, i) => { const on = p.x < waveX && ((i * 37) % 100) / 100 >= off; tmp.copy(on ? cols[i] : dim).multiplyScalar(on ? level : 1); inst.setColorAt(i, tmp); }); inst.instanceColor.needsUpdate = true; };
   const g = new THREE.Group(); g.add(cl, inst); g.userData = { light, pts }; return g;
@@ -244,7 +244,7 @@ export async function createNightMarket() {
   const M = {
     dusk: { sky: "sunset", az: 0.2, el: 0.12, sun: [0xffb070, 1.35], hemi: [0xc8a8d8, 0.25], amb: 0.52, fog: 0xd8a0a0, lan: 0.65, warm: 0.35, win: [0xffe2a0, 0.55], signs: 0.75 },
     night: { sky: "night", az: 2.3, el: 0.6, sun: [0x9ab0ff, 0.55], hemi: [0x5a6ab8, 0.42], amb: 0.3, fog: 0x1a2048, lan: 1.0, warm: 1.0, win: [0xffd890, 1.0], signs: 1.0 },
-    late: { sky: "night", az: 2.6, el: 0.5, sun: [0x8aa0ff, 0.5], hemi: [0x4a5aa8, 0.38], amb: 0.26, fog: 0x141a3c, lan: 0.85, warm: 0.8, win: [0xffd890, 0.7], signs: 0.8, off: 0.4 },
+    late: { sky: "night", az: 2.6, el: 0.5, sun: [0x8aa0ff, 0.5], hemi: [0x4a5aa8, 0.38], amb: 0.26, fog: 0x141a3c, lan: 0.85, warm: 0.8, win: [0xffd890, 0.7], signs: 0.8, off: 0.25 },
   };
   const winOn = new THREE.Color(), winOff = new THREE.Color(0x3a4a6a), winMats = [];
   shops.forEach((s) => s.userData.wins.forEach(([m, rr]) => { const mm = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: true }); m.material = mm; winMats.push([mm, rr]); }));
