@@ -3,11 +3,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.53,
-  "rate": 3.2,
-  "sim": 0.856,
-  "pesq": 3.69,
-  "heard": "she only ever fired at the dark squares"
+  "wp": 0.55,
+  "rate": 3.68,
+  "sim": 0.854,
+  "pesq": 3.63,
+  "heard": "she only ever searched the dark squares"
  },
  "s1": {
   "note": "clean",
@@ -58,5 +58,95 @@
   "sim": 0.854,
   "pesq": 3.53,
   "heard": "dark square miss dark square miss"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 2.6,
+  "sim": 0.803,
+  "pesq": 3.85,
+  "heard": "then hit"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.8,
+  "sim": 0.919,
+  "pesq": 4.07,
+  "heard": "by sunset shed found every ship he had and hed found two of hers"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.53,
+  "sim": 0.886,
+  "pesq": 4.08,
+  "heard": "heres why even the smallest ship is two squares long"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.93,
+  "sim": 0.941,
+  "pesq": 4.04,
+  "heard": "lay it anywhere flatter standing up and one end always lands on a dark square"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 4.17,
+  "sim": 0.872,
+  "pesq": 3.99,
+  "heard": "so you only ever have to search half the sea"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 4.07,
+  "sim": 0.892,
+  "pesq": 3.86,
+  "heard": "the next summer the admiral sat down with a piece of chalk"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 3.43,
+  "sim": 0.85,
+  "pesq": 3.65,
+  "heard": "and only fired at the dark squares"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.48,
+  "sim": 0.903,
+  "pesq": 3.66,
+  "heard": "sea battle is free on polsbox hide your fleet hunt theirs"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 3.26,
+  "sim": 0.895,
+  "pesq": 4.05,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

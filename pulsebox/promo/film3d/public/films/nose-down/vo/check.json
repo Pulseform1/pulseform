@@ -58,5 +58,95 @@
   "sim": 0.874,
   "pesq": 4.09,
   "heard": "on race day they jumped"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.978,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.09,
+  "sim": 0.814,
+  "pesq": 3.82,
+  "heard": "mhe pulled up higher higher"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 4.07,
+  "sim": 0.885,
+  "pesq": 3.81,
+  "heard": "then his glider just stopped and dropped like a stone"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 4.26,
+  "sim": 0.933,
+  "pesq": 4.0,
+  "heard": "she sailed right over him all the way down the valley and over the finish"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.71,
+  "sim": 0.887,
+  "pesq": 3.77,
+  "heard": "heres why a wing only lifts while the air flows smoothly over its top"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 4.12,
+  "sim": 0.918,
+  "pesq": 4.07,
+  "heard": "tip it up too steep and the air tears away the lift is just gone pilots call it a stall"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 4.42,
+  "sim": 0.89,
+  "pesq": 4.24,
+  "heard": "and the way out of a stall point the nose down"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.83,
+  "sim": 0.91,
+  "pesq": 4.19,
+  "heard": "next spring the millers son asked her for one lesson point it at the ground she said"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.45,
+  "sim": 0.901,
+  "pesq": 4.1,
+  "heard": "in sky derby pull up too hard and you stall too build your glider free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 3.26,
+  "sim": 0.895,
+  "pesq": 4.05,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

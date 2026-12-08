@@ -22,13 +22,13 @@
   {
    "id": "h1",
    "who": "N",
-   "text": "She only ever fired at the dark squares.",
+   "text": "She only ever searched the dark squares.",
    "shot": "hook",
-   "cap": "She only ever fired at the dark squares.",
+   "cap": "She only ever searched the dark squares.",
    "gap": 0,
    "mood": "",
    "prompt": "",
-   "dur": 2.928
+   "dur": 2.236
   },
   {
    "id": "s1",
@@ -50,7 +50,7 @@
    "gap": 0.3,
    "mood": "",
    "prompt": "",
-   "dur": 4.634
+   "dur": 4.654
   },
   {
    "id": "s3",
@@ -83,7 +83,7 @@
    "gap": 0.4,
    "mood": "",
    "prompt": "",
-   "dur": 2.718
+   "dur": 3.138
   },
   {
    "id": "s6",
@@ -93,7 +93,8 @@
    "cap": "Then... hit.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.0
   },
   {
    "id": "s7",
@@ -103,7 +104,8 @@
    "cap": "By sunset, she'd found every ship he had, and he'd found two of hers.",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.16
   },
   {
    "id": "s8",
@@ -113,7 +115,8 @@
    "cap": "Here's why. Even the smallest ship is two squares long.",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.277
   },
   {
    "id": "s9",
@@ -123,7 +126,8 @@
    "cap": "Lay it anywhere, flat or standing up, and one end always lands on a dark square.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.491
   },
   {
    "id": "s10",
@@ -133,7 +137,8 @@
    "cap": "So you only ever have to search half the sea.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.646
   },
   {
    "id": "s11",
@@ -143,17 +148,19 @@
    "cap": "The next summer, the admiral sat down with a piece of chalk.",
    "gap": 0.45,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.193
   },
   {
    "id": "s12",
    "who": "N",
-   "text": "And only fired at the dark squares.",
+   "text": "And only searched the dark squares.",
    "shot": "loop",
-   "cap": "And only fired at the dark squares.",
+   "cap": "And only searched the dark squares.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.4
   },
   {
    "id": "n90",
@@ -163,7 +170,8 @@
    "cap": "Sea Battle is free on Pulsebox. Hide your fleet, hunt theirs.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.651
   },
   {
    "id": "n91",
@@ -173,7 +181,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.696
   }
  ]
 }

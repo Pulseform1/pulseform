@@ -165,9 +165,9 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, ms = wordAt(sh, "s1", /^miller/i, 0.55); G.setMood("gold");
       if (lt < ms - 0.1) {   // from down in the fields: gliders streaming off the hill, the mill in front
         G.focus(V(-10, 10, -60), 70);
-        allG.forEach((g, i) => { const s = 14 + i * 9 + lt * 9, p = girlAt(s); p.x += (i - 2.5) * 5; p.y += 3 + (i % 3) * 2.5; g.visible = true; g.userData.pose(p, -0.12, Math.PI + 0.2 * Math.sin(i), Math.sin(lt * 1.5 + i) * 0.08); });
+        allG.forEach((g, i) => { const s = 8 + i * 5 + lt * 9, p = girlAt(s); p.x += (i - 2.5) * 3; p.y += 8 + (i % 3) * 2.5; g.visible = true; g.userData.pose(p, -0.12, Math.PI + 0.2 * Math.sin(i), Math.sin(lt * 1.5 + i) * 0.08); });
         [son, girl, ...folk.slice(0, 4)].forEach((c, i) => hang(c, allG[i], i === 0 ? "son" : "girl", { dir: 1, expr: "happy" }));
-        const k = ease(clamp(lt / ms)); aim(cam, V(lerp(20, 15, k), lerp(17, 20, k), lerp(-86, -80, k)), V(lerp(-3, -5, k), lerp(27, 27, k), lerp(-30, -22, k)), lerp(50, 46, k));
+        const k = ease(clamp(lt / ms)), c = allG.reduce((a, g) => a.add(g.position), V(0, 0, 0)).multiplyScalar(1 / allG.length); aim(cam, c.clone().add(V(lerp(9, 6, k), lerp(-7, -6, k), lerp(-24, -20, k))), c.clone().add(V(0, 1.5, 0)), lerp(48, 44, k));
         return { post: POST({ warm: 0.4 }) };
       }
       // at the finish: the miller's son with the big gold cup over his head, the village cheering
@@ -265,7 +265,7 @@ export async function makeShots(renderer, tl) {
         G.hay.scale.set(1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 - 0.15 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI)); if (l < 0.5) kit.burst(HAYTOP, l / 0.5, 90, "#ffd23d"); }
       // from the foot of the hill by the mill: looking up at him hanging there, then he comes straight down at us
       if (lt < dr + 0.2) { const k = ease(clamp(lt / (dr + 0.2))); aim(cam, STALL.clone().add(V(lerp(8.5, 7.2, k), lerp(-2.6, -2.2, k), lerp(1.5, 2.5, k))), STALL.clone().add(V(0, -0.9, 0)), 42); hand(cam, 0.02, lt); }
-      else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(7.5, 0.8, 12.5)), lk = p.clone().add(V(0, -1, 0)).lerp(HAYTOP.clone().add(V(0, 2.2, 0)), sm(0.55, 1.05, fall)); aim(cam, cpos.clone().add(V(-k * 0.8, 0, -k * 1.2)), lk, lerp(26, 56, sm(0.15, 0.95, fall))); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
+      else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(7.5, 0.8, 12.5)), lk = p.clone().add(V(0, -1, 0)).lerp(HAYTOP.clone().add(V(0, 2.2, 0)), sm(0.7, 1.0, ei(fall))); aim(cam, cpos.clone().add(V(-k * 0.8, 0, -k * 1.2)), lk, lerp(26, 56, sm(0.15, 0.95, fall))); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
       return { post: POST({ dof: null }) };
     },
 
