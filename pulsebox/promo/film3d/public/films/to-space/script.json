@@ -1,0 +1,185 @@
+{
+ "title": "TO SPACE",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.8,
+   "rate": 3.7
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.8
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Every time she missed, a piece of the tower fell on the town.",
+   "shot": "hook",
+   "cap": "Every time she missed, a piece of the tower fell on the town.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "She swore she'd stack a tower all the way to space.",
+   "shot": "vow",
+   "cap": "She swore she'd stack a tower all the way to space.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "The whole town laughed.",
+   "shot": "vow",
+   "cap": "The whole town laughed.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "But the rule is simple: anything hanging over the edge gets chopped off.",
+   "shot": "rule",
+   "cap": "But the rule is simple: anything hanging over the edge gets chopped off.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Chop! Right through the fruit stall.",
+   "shot": "fruit",
+   "cap": "Chop! Right through the fruit stall.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Chop! The mayor's cart.",
+   "shot": "cart",
+   "cap": "Chop! The mayor's cart.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Chop! It nearly flattened the kid who laughed the loudest.",
+   "shot": "bully",
+   "cap": "Chop! It nearly flattened the kid who laughed the loudest.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "So she stopped rushing. She watched it slide... and dropped it dead on.",
+   "shot": "focus",
+   "cap": "So she stopped rushing. She watched it slide... and dropped it dead on.",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Perfect. Perfect. Perfect! Three in a row, and her block grew.",
+   "shot": "perfect",
+   "cap": "Perfect. Perfect. Perfect! Three in a row, and her block grew.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Now the tower shot up. Past the birds. Through the clouds.",
+   "shot": "rocket",
+   "cap": "Now the tower shot up. Past the birds. Through the clouds.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Into the stratosphere, where the sky goes dark.",
+   "shot": "strato",
+   "cap": "Into the stratosphere, where the sky goes dark.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "It wobbled. The whole town held its breath.",
+   "shot": "wobble",
+   "cap": "It wobbled. The whole town held its breath.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And then... space.",
+   "shot": "space",
+   "cap": "And then... space.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Down below, the leftovers were still falling.",
+   "shot": "leftovers",
+   "cap": "Down below, the leftovers were still falling.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "In Sky Stack, anything hanging over the edge gets chopped off. Build it all the way to space, free on Pulsebox.",
+   "shot": "cta",
+   "cap": "In Sky Stack, anything hanging over the edge gets chopped off. Build it all the way to space, free on Pulsebox.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.696
+  }
+ ]
+}

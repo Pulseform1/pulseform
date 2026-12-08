@@ -418,6 +418,12 @@ function hat(g, S, hr, lw, p) {
   const fill = (col) => { g.fillStyle = col; g.fill(); g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); };
   const grad = (col) => { const gr = g.createLinearGradient(-u, u * 1.5, u, u * 0.4); gr.addColorStop(0, shade(col, 1.1)); gr.addColorStop(1, shade(col, 0.82)); return gr; };
   switch (S.hat) {
+    case "headband": {   // a sporty sweatband round the forehead, two tails flapping off the back
+      for (const sd of [1]) { g.beginPath(); g.moveTo(sd * u * 0.9, u * 0.5); g.quadraticCurveTo(sd * u * 1.35, u * 0.62, sd * u * 1.55, u * 0.3); g.lineTo(sd * u * 1.4, u * 0.22); g.quadraticCurveTo(sd * u * 1.2, u * 0.45, sd * u * 0.9, u * 0.36); g.closePath(); fill(shade(c, 0.85));
+        g.beginPath(); g.moveTo(sd * u * 0.9, u * 0.45); g.quadraticCurveTo(sd * u * 1.3, u * 0.42, sd * u * 1.38, u * 0.06); g.lineTo(sd * u * 1.24, u * 0.02); g.quadraticCurveTo(sd * u * 1.15, u * 0.32, sd * u * 0.9, u * 0.33); g.closePath(); fill(shade(c, 0.75)); }
+      g.beginPath(); g.moveTo(-u * 0.99, u * 0.3); g.quadraticCurveTo(0, u * 0.5, u * 0.99, u * 0.3); g.lineTo(u * 0.93, u * 0.56); g.quadraticCurveTo(0, u * 0.76, -u * 0.93, u * 0.56); g.closePath(); fill(grad(c));
+      g.strokeStyle = band; g.lineWidth = lw * 1.2; g.beginPath(); g.moveTo(-u * 0.95, u * 0.43); g.quadraticCurveTo(0, u * 0.63, u * 0.95, u * 0.43); g.stroke(); break;
+    }
     case "bowler": {
       g.beginPath(); g.ellipse(0, u * 0.55, u * 1.08, u * 0.17, 0, 0, TAU); fill(grad(c));
       g.beginPath(); g.moveTo(-u * 0.82, u * 0.58); g.bezierCurveTo(-u * 0.86, u * 1.45, u * 0.86, u * 1.45, u * 0.82, u * 0.58); g.closePath(); fill(grad(c));

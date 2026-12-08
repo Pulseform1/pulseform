@@ -1,0 +1,221 @@
+{
+ "title": "THE FINAL POINT",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.8,
+   "rate": 3.8
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.8
+ },
+ "sfx": [],
+ "msaa": 4,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "This was the craziest basketball final ever played.",
+   "shot": "hook",
+   "cap": "This was the craziest basketball final ever played.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "The champs: the Barrel twins. Never lost a game.",
+   "shot": "champs",
+   "cap": "The champs: the Barrel twins. Never lost a game.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Their opponents: two kids who can't even stand up straight.",
+   "shot": "kids",
+   "cap": "Their opponents: two kids who can't even stand up straight.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "But in this final, every point changes the rules.",
+   "shot": "rules",
+   "cap": "But in this final, every point changes the rules.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Point one: a giant beach ball. It floated over the roofs.",
+   "shot": "beach",
+   "cap": "Point one: a giant beach ball. It floated over the roofs.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Then a bowling ball. It went straight through the stands.",
+   "shot": "bowling",
+   "cap": "Then a bowling ball. It went straight through the stands.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Moon gravity! Everybody floated over the market.",
+   "shot": "moon",
+   "cap": "Moon gravity! Everybody floated over the market.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Ice floor! Both teams slid right into the fountain.",
+   "shot": "ice",
+   "cap": "Ice floor! Both teams slid right into the fountain.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Super bouncy! The ball bounced off every house in town.",
+   "shot": "bouncy",
+   "cap": "Super bouncy! The ball bounced off every house in town.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Tiny players! Tiny dunks.",
+   "shot": "tiny",
+   "cap": "Tiny players! Tiny dunks.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Four to four. Last point. The rules change one more time...",
+   "shot": "tense",
+   "cap": "Four to four. Last point. The rules change one more time...",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Giant players.",
+   "shot": "giant",
+   "cap": "Giant players.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "The twins couldn't keep their balance. But the kids had been falling over all game.",
+   "shot": "wobble",
+   "cap": "The twins couldn't keep their balance. But the kids had been falling over all game.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "They didn't jump. They just fell... all the way to the hoop.",
+   "shot": "fall",
+   "cap": "They didn't jump. They just fell... all the way to the hoop.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Hoop, backboard, and half the stands. Gone.",
+   "shot": "slam",
+   "cap": "Hoop, backboard, and half the stands. Gone.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "The kids won the final, by falling over.",
+   "shot": "win",
+   "cap": "The kids won the final, by falling over.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "In Flop Hoops, every point changes the rules. Free on Pulsebox.",
+   "shot": "cta",
+   "cap": "In Flop Hoops, every point changes the rules. Free on Pulsebox.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0
+  }
+ ]
+}

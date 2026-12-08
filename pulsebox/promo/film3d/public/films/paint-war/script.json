@@ -1,0 +1,222 @@
+{
+ "title": "PAINT WAR",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.8,
+   "rate": 3.7
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.8
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.5,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "The mayor said, paint the town square. He forgot to say what color.",
+   "shot": "hook",
+   "cap": "The mayor said, paint the town square. He forgot to say what color.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Red. Blue. Yellow. Green. Four families. Four giant paint rollers.",
+   "shot": "families",
+   "cap": "Red. Blue. Yellow. Green. Four families. Four giant paint rollers.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Whoever covers the most tiles in seventy-five seconds wins.",
+   "shot": "clock",
+   "cap": "Whoever covers the most tiles in seventy-five seconds wins.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Three, two, one... go!",
+   "shot": "go",
+   "cap": "Three, two, one... go!",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Red grabs the fountain. Blue grabs the market. Yellow grabs everything in between.",
+   "shot": "split",
+   "cap": "Red grabs the fountain. Blue grabs the market. Yellow grabs everything in between.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Granny Blue hits a speed boost, and goes straight through the cabbage stall.",
+   "shot": "granny",
+   "cap": "Granny Blue hits a speed boost, and goes straight through the cabbage stall.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Big Bruno finds a paint bomb. Boom! Half the street turns red.",
+   "shot": "bomb",
+   "cap": "Big Bruno finds a paint bomb. Boom! Half the street turns red.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Yellow dashes right into him. Splat! Now Bruno is yellow. Head to toe.",
+   "shot": "dash",
+   "cap": "Yellow dashes right into him. Splat! Now Bruno is yellow. Head to toe.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Red. Blue. Red. Yellow. Every second, the whole square flips.",
+   "shot": "flip",
+   "cap": "Red. Blue. Red. Yellow. Every second, the whole square flips.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "And little Pip? Pip has painted one corner.",
+   "shot": "pip",
+   "cap": "And little Pip? Pip has painted one corner.",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Ten seconds left.",
+   "shot": "ten",
+   "cap": "Ten seconds left.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Then Pip grabs a giant brush.",
+   "shot": "brush",
+   "cap": "Then Pip grabs a giant brush.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And three paint bombs in a row.",
+   "shot": "chain",
+   "cap": "And three paint bombs in a row.",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Time!",
+   "shot": "time",
+   "cap": "Time!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Green wins. By one tile.",
+   "shot": "win",
+   "cap": "Green wins. By one tile.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "And the mayor? He got all four colors.",
+   "shot": "mayor",
+   "cap": "And the mayor? He got all four colors.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "In Paint Wars, whoever covers the most floor wins. Play it free on Pulsebox.",
+   "shot": "cta",
+   "cap": "In Paint Wars, whoever covers the most floor wins. Play it free on Pulsebox.",
+   "gap": 0.45,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "pace": 0.6
+  }
+ ]
+}
