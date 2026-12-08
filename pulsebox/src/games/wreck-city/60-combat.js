@@ -69,9 +69,7 @@
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    const kk = KINDS[p.kind];
-    if (kk.zombie) { if (R() < (p.kind === 'brute' ? 1 : .45)) dropCash(p.x, p.y, p.kind === 'brute' ? ri(150, 300) : ri(15, 70)); }
-    else if (R() < (kk.law ? .7 : .35)) dropCash(p.x, p.y, kk.law ? ri(60, 160) : ri(8, 60));
+    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(8, 40));   // your own kills pay straight into your pocket (onKill)
   }
 
   /* ---------- explosions ---------- */
@@ -111,7 +109,8 @@
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
     if (w.kind === 'hit') {
-      for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-w.spread, w.spread), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
+      const spr = w.spread * (GS.lock && !GS.lock.dead ? .45 : 1);
+      for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-spr, spr), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
       gunSound(w); alarm(src.x, src.y, 420, true); if (copNear(src.x, src.y, 650)) addHeat(.1, src.x, src.y);
     } else if (w.kind === 'rocket') {

@@ -89,7 +89,7 @@ const GAME = {
   how: [
     'Two modes: City (cops, cars, chaos) and Zombie Mode (survive waves of the dead in a gloomy city).',
     'Press B (or SHOP) any time to buy guns, gear, cars delivered to you and upgrades that last forever.',
-    'Move with WASD and aim with the mouse: it locks onto whoever is nearest the cursor. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor and stays on them. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
     'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
     'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
     'Your cash stays between runs: buy 15 guns, up to the Laser Rifle and Gib Ray, at the gun shops (red markers). On touch: left stick moves, right stick aims and fires.',
@@ -999,9 +999,7 @@ const GAME = {
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
     alarm(p.x, p.y, 320, info.src === GS.pl);
     if (info.src === GS.pl) onKill(p, how, info);
-    const kk = KINDS[p.kind];
-    if (kk.zombie) { if (R() < (p.kind === 'brute' ? 1 : .45)) dropCash(p.x, p.y, p.kind === 'brute' ? ri(150, 300) : ri(15, 70)); }
-    else if (R() < (kk.law ? .7 : .35)) dropCash(p.x, p.y, kk.law ? ri(60, 160) : ri(8, 60));
+    if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(8, 40));   // your own kills pay straight into your pocket (onKill)
   }
 
   /* ---------- explosions ---------- */
@@ -1041,7 +1039,8 @@ const GAME = {
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
     if (w.kind === 'hit') {
-      for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-w.spread, w.spread), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
+      const spr = w.spread * (GS.lock && !GS.lock.dead ? .45 : 1);
+      for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-spr, spr), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
       gunSound(w); alarm(src.x, src.y, 420, true); if (copNear(src.x, src.y, 650)) addHeat(.1, src.x, src.y);
     } else if (w.kind === 'rocket') {
@@ -1231,6 +1230,10 @@ const GAME = {
     const base = p.kind === 'swat' ? 45 : p.kind === 'cop' ? 30 : p.kind === 'gang' ? 20 : p.kind === 'brute' ? 60 : p.kind === 'runner' ? 15 : 10;
     const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
+    // cash for every kill, straight to you: more for tougher targets, style kills and combos
+    if (!K.bot) { const pay = { civ: 25, gang: 60, cop: 90, swat: 160, zombie: 30, runner: 45, brute: 220 }[p.kind] || 25;
+      const v = Math.round(pay * (bonus ? 1.5 : 1) * (1 + Math.min(GS.combo - 1, 9) * .1) * (1 + .25 * (S.up.cash || 0)));
+      S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
     addHeat(law ? (p.kind === 'swat' ? 20 : 14) : p.kind === 'gang' ? 1 : copNear(p.x, p.y, 700) ? 6 : 3, p.x, p.y);
@@ -2334,23 +2337,33 @@ const GAME = {
     return inp;
   }
   // mouse aim: the cursor locks onto the person nearest to it (on screen) when one is close, so shots land
+  // lock-on: the gun grabs the person nearest the cursor (or the stick's direction) and stays on them while
+  // they are alive, in range and in sight, until you point well away; firing with nobody near the cursor locks
+  // onto whoever is closest to the line you are aiming along
+  function lockOk(p, me, rng) { return p && !p.dead && GS.peds.includes(p) && hyp(p.x - me.x, p.y - me.y) < rng && los(me.x, me.y, p.x, p.y); }
+  function setLock(p) { if (p && p !== GS.held && !K.bot) K.sfx(1500, .05, 'square', .025); GS.held = p; GS.lock = p; if (p) { GS.pl.aimX = p.x; GS.pl.aimY = p.y; } }
+  const lockRange = w => w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
   function mouseAssist(pl) {
     if (!X || pl.dead) return;
-    const me = pl.car || pl, w = WBY[pl.weapon], rng = w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
-    if (!rng) return;
-    let best = null, bs = GS.touch ? 0 : 95;
+    const me = pl.car || pl, rng = lockRange(WBY[pl.weapon]); if (!rng) { GS.held = null; return; }
+    const h = GS.held; if (lockOk(h, me, rng)) { const sp = toScreen(h.x, h.y, 26); if (sp && hyp(sp[0] - mouse.x, sp[1] - mouse.y) < 240) { setLock(h); return; } }
+    let best = null, bs = 140;
     pedsNear(me.x, me.y, rng, p => {
       if (p.dead) return; const sp = toScreen(p.x, p.y, 26); if (!sp) return;
-      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
+      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile || KINDS[p.kind].zombie ? 20 : 0);
       if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; }
     });
-    if (best) { pl.aimX = best.x; pl.aimY = best.y; GS.lock = best; }
+    if (!best && mouse.down) { const a = Math.atan2(pl.aimY - me.y, pl.aimX - me.x); let ba = .4; pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < ba && los(me.x, me.y, p.x, p.y)) { ba = d; best = p; } }); }
+    setLock(best);
   }
-  // touch aim snaps to the nearest person close to where you point
+  // touch: the same lock-on, from the right stick's direction
   function assist(a) {
-    const me = GS.pl.car || GS.pl; let best = null, bs = .5; GS.lock = null;
-    pedsNear(me.x, me.y, 760, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
-    if (best) { GS.pl.aimX = best.x; GS.pl.aimY = best.y; GS.lock = best; return Math.atan2(best.y - me.y, best.x - me.x); }
+    const me = GS.pl.car || GS.pl, rng = lockRange(WBY[GS.pl.weapon]) || 760, h = GS.held;
+    if (lockOk(h, me, rng) && Math.abs(angD(a, Math.atan2(h.y - me.y, h.x - me.x))) < .8) { setLock(h); return Math.atan2(h.y - me.y, h.x - me.x); }
+    let best = null, bs = .55;
+    pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
+    setLock(best);
+    if (best) return Math.atan2(best.y - me.y, best.x - me.x);
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 

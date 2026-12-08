@@ -26,23 +26,33 @@
     return inp;
   }
   // mouse aim: the cursor locks onto the person nearest to it (on screen) when one is close, so shots land
+  // lock-on: the gun grabs the person nearest the cursor (or the stick's direction) and stays on them while
+  // they are alive, in range and in sight, until you point well away; firing with nobody near the cursor locks
+  // onto whoever is closest to the line you are aiming along
+  function lockOk(p, me, rng) { return p && !p.dead && GS.peds.includes(p) && hyp(p.x - me.x, p.y - me.y) < rng && los(me.x, me.y, p.x, p.y); }
+  function setLock(p) { if (p && p !== GS.held && !K.bot) K.sfx(1500, .05, 'square', .025); GS.held = p; GS.lock = p; if (p) { GS.pl.aimX = p.x; GS.pl.aimY = p.y; } }
+  const lockRange = w => w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
   function mouseAssist(pl) {
     if (!X || pl.dead) return;
-    const me = pl.car || pl, w = WBY[pl.weapon], rng = w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
-    if (!rng) return;
-    let best = null, bs = GS.touch ? 0 : 95;
+    const me = pl.car || pl, rng = lockRange(WBY[pl.weapon]); if (!rng) { GS.held = null; return; }
+    const h = GS.held; if (lockOk(h, me, rng)) { const sp = toScreen(h.x, h.y, 26); if (sp && hyp(sp[0] - mouse.x, sp[1] - mouse.y) < 240) { setLock(h); return; } }
+    let best = null, bs = 140;
     pedsNear(me.x, me.y, rng, p => {
       if (p.dead) return; const sp = toScreen(p.x, p.y, 26); if (!sp) return;
-      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
+      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile || KINDS[p.kind].zombie ? 20 : 0);
       if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; }
     });
-    if (best) { pl.aimX = best.x; pl.aimY = best.y; GS.lock = best; }
+    if (!best && mouse.down) { const a = Math.atan2(pl.aimY - me.y, pl.aimX - me.x); let ba = .4; pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < ba && los(me.x, me.y, p.x, p.y)) { ba = d; best = p; } }); }
+    setLock(best);
   }
-  // touch aim snaps to the nearest person close to where you point
+  // touch: the same lock-on, from the right stick's direction
   function assist(a) {
-    const me = GS.pl.car || GS.pl; let best = null, bs = .5; GS.lock = null;
-    pedsNear(me.x, me.y, 760, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
-    if (best) { GS.pl.aimX = best.x; GS.pl.aimY = best.y; GS.lock = best; return Math.atan2(best.y - me.y, best.x - me.x); }
+    const me = GS.pl.car || GS.pl, rng = lockRange(WBY[GS.pl.weapon]) || 760, h = GS.held;
+    if (lockOk(h, me, rng) && Math.abs(angD(a, Math.atan2(h.y - me.y, h.x - me.x))) < .8) { setLock(h); return Math.atan2(h.y - me.y, h.x - me.x); }
+    let best = null, bs = .55;
+    pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
+    setLock(best);
+    if (best) return Math.atan2(best.y - me.y, best.x - me.x);
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 

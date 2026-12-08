@@ -20,7 +20,7 @@ const GAME = {
   how: [
     'Two modes: City (cops, cars, chaos) and Zombie Mode (survive waves of the dead in a gloomy city).',
     'Press B (or SHOP) any time to buy guns, gear, cars delivered to you and upgrades that last forever.',
-    'Move with WASD and aim with the mouse: it locks onto whoever is nearest the cursor. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor and stays on them. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
     'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
     'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
     'Your cash stays between runs: buy 15 guns, up to the Laser Rifle and Gib Ray, at the gun shops (red markers). On touch: left stick moves, right stick aims and fires.',
