@@ -18,5 +18,15 @@
   "sim": 0.845,
   "pesq": 3.94,
   "heard": "so how does a safe tell you its own code"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.98,
+  "sim": 0.916,
+  "pesq": 3.12,
+  "heard": "to night the biggest bank in the city unveiled the impossible vault"
  }
 }
