@@ -48,5 +48,15 @@
   "sim": 0.844,
   "pesq": 3.91,
   "heard": "through the laundry sorry sorry"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.64,
+  "sim": 0.855,
+  "pesq": 3.32,
+  "heard": "straight through the pigeons"
  }
 }

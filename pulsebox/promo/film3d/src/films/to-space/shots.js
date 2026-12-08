@@ -51,7 +51,8 @@ const CART = V(-1.0, 0, -9.6), CART_HIT = V(-1.0, 0, -9.2), MAYOR_P = V(1.6, 0, 
 const KID_P = V(-8.9, 0, 2.6), KID_HIT = V(-6.9, 0, 1.7);
 const HITS = [STALL_HIT, CART_HIT, KID_HIT];
 // the crowd: a ring round the square
-const CROWD_AT = [[-6.5, 8.0], [-4.2, 9.6], [-1.6, 10.4], [1.4, 10.6], [7.8, 7.6], [10.6, 5.4], [-10.6, -2.6], [-9.2, -5.8], [6.0, -9.6], [9.4, -6.6]];
+const CROWD_AT = [[-6.5, 8.0], [-4.2, 9.6], [-1.6, 10.4], [1.4, 10.6], [7.8, 7.6], [10.6, 5.4], [-10.6, -2.6], [-9.2, -5.8], [6.0, -9.6], [9.4, -6.6],
+  [-8.4, 5.6], [-2.9, 12.3], [3.4, 12.1], [6.2, 10.4], [12.2, 2.0], [-12.1, 1.2], [0.4, -12.4], [-5.4, -10.6]];
 
 export async function makeShots(renderer, tl) {
   const St = await createStacktown(renderer);
@@ -60,16 +61,18 @@ export async function makeShots(renderer, tl) {
   { const m = (g, c, y) => { const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); o.position.y = y; o.castShadow = o.receiveShadow = true; btn.add(o); return o; };
     m(new THREE.CylinderGeometry(0.3, 0.38, 0.95, 16), 0xffd23f, 0.47); m(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 20), 0x2a2a36, 0.98); btn.userData.cap = m(new THREE.SphereGeometry(0.36, 20, 10, 0, TAU, 0, Math.PI / 2), 0xff3030, 1.02); btn.userData.cap.material = new THREE.MeshBasicMaterial({ color: 0xff4038 }); btn.userData.cap.userData.isInk = true; }
   celShade(St);
+  const mini = btn.clone(); mini.scale.setScalar(0.5); mini.visible = false; St.scene.add(mini);
   St.scene.updateMatrixWorld(true);
   const kit = makeKit(tl, { St }), { P, use, wordAt, dofTo, head, mk } = kit;
   const girl = mk(GIRL, { res: 1.6 }), girlHi = mk(GIRL, { res: 3 }), mayor = mk(MAYOR, { res: 1.6 }), kid = mk(KID, { res: 1.6 }), kidHi = mk(KID, { res: 3 }), seller = mk(SELLER, { res: 1.4 });
-  const crowd = Array.from({ length: 10 }, (_, i) => mk(CROWD(i), { res: 1.0 }));
+  const crowd = Array.from({ length: 18 }, (_, i) => mk(CROWD(i), { res: 1.0 }));
   const sx = (v) => v.clone().project(kit.cur.camera).x;
   const toward = (from, to) => (sx(to) >= sx(from) ? 1 : -1);
   const POST = (o = {}) => ({ grade: { grain: 0.035, warm: o.warm ?? 0.3, ca: o.ca ?? 0.25 }, ...(o.dof ? o.dof : {}) });
   // where she stands up top: near the front corner of the top slab (so a camera just outside can see her and the drop)
-  const edge = (n, top) => { const s = TOWER[n - 1]; return V(s.x1 - 0.75 + (top.x - (TOWER[n - 1].x0 + TOWER[n - 1].x1) / 2), top.y, s.z1 - 0.75 + (top.z - (s.z0 + s.z1) / 2)); };
-  const riderCam = (cam, g, off = V(2.0, 0.5, 3.4), fov = 40) => aim(cam, g.clone().add(off), g.clone().add(V(-0.2, 0.55, 0)), fov);
+  const edge = (n, top) => { const s = TOWER[n - 1]; return V(s.x1 - 0.6 + (top.x - (TOWER[n - 1].x0 + TOWER[n - 1].x1) / 2), top.y, s.z1 - 0.6 + (top.z - (s.z0 + s.z1) / 2)); };
+  // the rider camera: up and outside the top corner, looking down past her, so the slab's top and both edges are in frame and the tower drops away below
+  const riderCam = (cam, g, k = 1, fov = 40) => aim(cam, g.clone().add(V(2.5 * k, 2.6 * k, 3.3 * k)), g.clone().add(V(-0.7, -0.55 * k, -0.7)), fov);
   const press = (k) => { btn.userData.cap.position.y = 1.02 - 0.12 * k; };
 
   // ---------------------------------------------------------------- what the town looks like after n chunks have landed
@@ -83,7 +86,7 @@ export async function makeShots(renderer, tl) {
   kit.onReset(() => { St.clearFx(); St.chunks.forEach((m) => (m.visible = false)); St.liveHolder.visible = false; St.stall.scale.set(1, 1, 1); St.fruitPile.visible = true; St.cartBody.visible = true;
     St.wheels.forEach((w, i) => { w.position.set(0, 0.6, i ? 0.85 : -0.85); w.rotation.set(Math.PI / 2, 0, 0); }); St.cart.position.copy(CART); St.cart.rotation.set(0, 0, 0);
     St.chickens.forEach((c, i) => { c.position.set(-4 + i * 0.6, 0, -11.6 + (i % 2) * 0.5); c.rotation.set(0, 0, 0); }); St.birds.forEach((b) => (b.visible = false)); St.balloon.visible = false; St.sat.visible = false;
-    St.setTower(6); press(0); });
+    St.setTower(6); press(0); mini.visible = false; St.slabs[12].scale.set(1, 1, 1); St.rubble.visible = false; St.bucket.visible = false; });
 
   // ---------------------------------------------------------------- 2D ink on top: speed lines, the chop line, a perfect ring
   // speed lines: short tapered wedges (thin at the inner end), few of them, only while something moves fast;
@@ -97,8 +100,8 @@ export async function makeShots(renderer, tl) {
     for (let i = 0; i < n; i++) { const L = horiz ? W : H, x = (0.08 + r() * 0.84) * (horiz ? H : W), len = 80 + r() * 200, y = (((r() * (L + 400) + dir * lt * speed * (0.6 + r())) % (L + 400)) + (L + 400)) % (L + 400) - 200;
       g.globalAlpha = clamp(k * (0.55 + r() * 0.45)); g.fillStyle = i % 5 ? "#ffffff" : "#1d1b1f"; const w = 5 + r() * 7, t = -dir * len;   // thin end trails behind the motion
       if (horiz) wedge(g, y + t, x, y, x, w); else wedge(g, x, y - t, x, y, w); } g.restore(); });
-  const ring = (p, k, col = "#fff4a8") => kit.draw((g) => { if (k <= 0 || k >= 1) return; const [x, y] = kit.toScreen(p); g.save(); g.globalAlpha = 1 - k; g.lineWidth = 34 * (1 - k) + 4; g.strokeStyle = col;
-    g.beginPath(); g.ellipse(x, y, 120 + 620 * eo(k), (120 + 620 * eo(k)) * 0.42, 0, 0, TAU); g.stroke(); g.restore(); });
+  const ring = (p, k, col = "#fff4a8", sz = 1) => kit.draw((g) => { if (k <= 0 || k >= 1) return; const [x, y] = kit.toScreen(p); g.save(); g.globalAlpha = 1 - k; g.lineWidth = (34 * (1 - k) + 4) * Math.max(0.6, sz); g.strokeStyle = col;
+    g.beginPath(); g.ellipse(x, y, (120 + 620 * eo(k)) * sz, (120 + 620 * eo(k)) * 0.42 * sz, 0, 0, TAU); g.stroke(); g.restore(); });
   // a dashed red line where the overhang will be cut
   const chopLine = (a, b, k, slash = 0) => kit.draw((g) => { if (k <= 0) return; const [x0, y0] = kit.toScreen(a), [x1, y1] = kit.toScreen(b); g.save(); g.lineCap = "round"; g.globalAlpha = clamp(k * 2);
     g.setLineDash([28, 20]); g.lineDashOffset = -k * 200; g.lineWidth = 12; g.strokeStyle = "#1d1b1f"; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.lineWidth = 7; g.strokeStyle = "#ff3a3a"; g.stroke();
@@ -111,7 +114,11 @@ export async function makeShots(renderer, tl) {
   const laughO = (lt) => (i) => ({ expr: "laugh", laughTears: 0.5, bounce: Math.abs(Math.sin(lt * 11 + i)) * 0.04, armA: [0.6 + 0.2 * Math.sin(lt * 9 + i), 1.0], armB: [0.6, 1.0] });
   const cheerO = (lt) => (i) => ({ expr: "happy", bounce: Math.abs(Math.sin(lt * 9 + i * 1.3)) * 0.07, armA: [2.6 + Math.sin(lt * 10 + i) * 0.2, 0.2], armB: [2.5 + Math.sin(lt * 9 + i) * 0.2, 0.2] });
   const panicO = (lt, from) => (i, p) => { const away = p.clone().sub(from).setY(0).normalize(); const q = p.clone().addScaledVector(away, lt * 2.4); return { pos: q, dir: toward(p, p.clone().add(away)), expr: i % 2 ? "shock" : "worried", walk: lt * 2.6 + i, amt: 1, armA: [2.4, 0.4], armB: [2.4, 0.4], bounce: Math.abs(Math.sin(lt * 13 + i)) * 0.05 }; };
-  const lookUpO = (lt) => (i) => ({ expr: i % 3 ? "surprised" : "worried", look: [0, 0.6], armA: [1.2, 1.5], armB: [1.2, 1.5] });
+  // a crowd reacting to a hit at `from`: a third point at it, a third duck with arms over their heads, a third run
+  const reactO = (lt, from) => (i, p) => { const m = i % 3; if (m === 2) return panicO(lt, from)(i, p);
+    if (m === 0) return { dir: toward(p, from), expr: i % 2 ? "shock" : "surprised", armB: [2.2, -0.2], armA: [0.5, 0.6], bounce: Math.abs(Math.sin(lt * 10 + i)) * 0.03 };
+    return { expr: "worried", crouch: clamp(lt * 4), armA: [2.9, 1.2], armB: [2.9, 1.2], sweat: 1 }; };
+  const lookUpO = (lt) => (i) => (i % 4 === 1 ? { expr: "surprised", look: [0, 0.6], armB: [2.6, -0.1], armA: [0.4, 0.5] } : { expr: i % 3 ? "surprised" : "worried", look: [0, 0.6], armA: [1.2, 1.5], armB: [1.2, 1.5] });
   // she taps the button
   const tapAt = (lt, at) => Math.exp(-Math.pow((lt - at) / 0.12, 2));
   const girlBtn = (lt, at, o = {}) => { const k = tapAt(lt, at); press(k); P(o.hi ? girlHi : girl, { pos: GP, dir: -1, expr: "determined", armB: [lerp(0.9, 1.5, k), lerp(0.5, -0.1, k)], armA: [0.4, 0.4], ...o }); };
@@ -150,7 +157,7 @@ export async function makeShots(renderer, tl) {
       if (c === 1) {   // wide: the square in chaos, the next piece coming down on the kid
         const k = clamp(0.2 + u / 1.3);
         St.setTower(9); wreck(2); St.setChunk(2, k, KID_HIT);
-        chickensRun(u + 1, CART); crowdAll(panicO(u + 0.3, V(0, 0, 0)), u);
+        chickensRun(u + 1, CART); crowdAll(reactO(u + 0.3, KID_HIT), u);
         P(kid, { pos: KID_P.clone().add(V(-u * 1.5, 0, 0)), dir: -1, expr: "shock", walk: u * 3, amt: 1, armA: [2.6, 0.3], armB: [2.6, 0.3] });
         P(seller, { pos: SELLER_P, dir: -1, expr: "shock", armA: [2.2, 1.2], armB: [2.2, 1.2] });
         const a = lerp(0.95, 0.7, u / 1.1);
@@ -190,7 +197,7 @@ export async function makeShots(renderer, tl) {
       P(girl, { pos: GP, dir: -1, expr: c === 3 ? "grimace" : "determined", armA: [0.4, 0.4], armB: [0.4, 0.4] });
       P(mayor, { pos: V(5.8, 0, 8.6), dir: -1, expr: laughing ? "laugh" : "smug", laughTears: 0.8, bounce: laughing ? Math.abs(Math.sin(lt * 12)) * 0.04 : 0, armA: [0.8, 1.4], armB: [0.4, 0.5] });
       P(kidHi, { pos: V(2.2, 0, 8.4), dir: 1, expr: laughing ? "laugh" : "grin", laughTears: 1, bounce: Math.abs(Math.sin(lt * 14)) * 0.06, armB: [1.6, 0.0], armA: [0.8, 1.2], roll: c === 3 ? Math.sin(lt * 10) * 0.08 : 0 });
-      crowdAll(c === 3 ? (i) => ({ ...laughO(lt)(i), pos: V(-3.2 + (i % 5) * 1.7 + (i >= 5 ? 0.8 : 0), 0, i >= 5 ? 12.4 : 10.4) }) : laughO(lt), lt);
+      crowdAll(c === 3 ? (i) => ({ ...laughO(lt)(i), pos: V(-3.6 + (i % 6) * 1.45 + (Math.floor(i / 6) % 2) * 0.7, 0, 10.0 + Math.floor(i / 6) * 1.25) }) : laughO(lt), lt);
       if (c === 3) { mayor.group.position.set(3.4, 0, 9.0); kidHi.group.position.set(0.9, 0, 8.6); }
       if (c === 2) { const hd = head(kidHi), k = clamp(u / 0.9); aim(cam, hd.clone().add(V(lerp(-1.15, -0.95, k), -0.2, lerp(1.15, 0.9, k))), hd.clone().add(V(0.2, -0.05, 0)), 38); hand(cam, 0.02, lt);
         kit.mark(hd.clone().add(V(0.5, 0.5, 0)), "HA!", u, "#ffffff", 120); return { post: POST({ dof: dofTo(hd, 0.0014, 0.012) }) }; }
@@ -236,7 +243,7 @@ export async function makeShots(renderer, tl) {
       const [c, u] = cuts(lt, [ti * 0.52]);
       P(seller, { pos: SELLER_P.clone().add(V(af > 0 ? eo(af / 0.5) * 1.6 : 0, af > 0 ? Math.sin(clamp(af / 0.5) * Math.PI) * 0.6 : 0, af > 0 ? eo(af / 0.5) * 1.2 : 0)), dir: 1, expr: af > 0 ? "shock" : lt > ti * 0.4 ? "worried" : "smile",
         roll: af > 0 ? -eo(af / 0.5) * 1.3 : 0, hatOff: af > 0 ? clamp(af * 2.5) : 0, armA: [af > 0 ? 2.8 : 0.4, 0.3], armB: [af > 0 ? 2.8 : 0.4, 0.3], look: [0, lt < ti ? 0.6 : 0] });
-      crowdAll(af > 0 ? panicO(af, STALL_HIT) : lookUpO(lt), lt, [0, 1, 2, 3]);
+      crowdAll(af > 0 ? reactO(af, STALL_HIT) : lookUpO(lt), lt, [0, 1, 2, 3]);
       if (c === 0) {   // from the stall looking up: the slab tumbling down at us
         aim(cam, STALL.clone().add(V(1.6, 0.9, 2.9)), St.chunkAt(0).clone().add(V(0, 0.5, 0)), 44); hand(cam, 0.03, lt);
         radial(0.7 * decay(u, 0, 0.3), { seed: 6, cy: H * 0.4 });
@@ -258,7 +265,7 @@ export async function makeShots(renderer, tl) {
       const [c, u] = cuts(lt, [ti * 0.55]);
       const dive = clamp(af / 0.4);
       P(mayor, { pos: MAYOR_P.clone().add(V(1.6 * eo(dive), 0.5 * Math.sin(dive * Math.PI), 0.6 * dive)), dir: 1, roll: -dive * 1.25, expr: af > 0 ? "shock" : "worried", look: [0, af > 0 ? 0 : 0.6], hatOff: clamp(af * 2.2), armA: [af > 0 ? 2.8 : 1.4, 0.3], armB: [af > 0 ? 2.8 : 0.4, 0.3], sweat: 1 });
-      chickensRun(Math.max(0, af + 0.3), CART, af > -0.3 ? 1 : 0);
+      chickensRun(Math.max(0, af + 0.3), CART, af > -0.3 ? 1 : 0); crowdAll(af > 0 ? reactO(af, CART_HIT) : lookUpO(lt), lt, [8, 16, 17]);
       if (c === 0) {   // the mayor looks up, the shadow grows over him (crash zoom on his face)
         const hd = head(mayor), z = eo(u / 0.3);
         aim(cam, hd.clone().add(V(lerp(2.2, 1.0, z), lerp(-0.4, -0.5, z), lerp(2.4, 1.1, z))), hd.clone().add(V(0, 0.2, 0)), lerp(42, 36, z)); radial(0.7 * decay(u, 0, 0.3), { seed: 9 });
@@ -281,7 +288,7 @@ export async function makeShots(renderer, tl) {
       const sees = lt > fl - 0.9;
       P(kidHi, { pos: KID_P, dir: 1, expr: af > 0.15 ? "cry" : sees ? "shock" : "laugh", laughTears: sees ? 0 : 1, tears: af > 0.4 ? 1 : 0, sit: af > 0.15 ? 0.22 : 0, hatOff: clamp(af * 3),
         bounce: sees ? 0 : Math.abs(Math.sin(lt * 14)) * 0.05, armA: sees ? [2.5, 0.4] : [0.8, 1.2], armB: sees ? [2.5, 0.4] : [1.6, 0.0], look: [0, sees && af < 0 ? 0.6 : 0] });
-      crowdAll(af > 0 ? (i) => ({ expr: "shock", armA: [2.2, 0.3], armB: [2.2, 0.3] }) : lookUpO(lt), lt);
+      crowdAll(af > 0 ? reactO(af, KID_HIT) : lookUpO(lt), lt, [10]);
       const hd = head(kidHi);
       if (c === 0) {   // he's still laughing; behind him the slab is already falling (wide, a little low)
         aim(cam, KID_P.clone().add(V(3.6, 1.3, 5.2)), KID_P.clone().add(V(1.8, 2.6, -0.5)), 42); hand(cam, 0.02, lt);
@@ -307,7 +314,7 @@ export async function makeShots(renderer, tl) {
       // slow motion: the slab glides across (back and forth), she taps on "dead", it lands exactly on top
       const swing = Math.sin((lt - dd) * 1.6), u = lt < dd - 0.25 ? swing * 0.9 * (1 - sm(dd - 1.4, dd - 0.25, lt)) : 0, drop = eo(clamp((lt - dd) / 0.2));
       if (drop < 1) St.setLive(9, { u, drop }); else St.setTower(10);
-      const [c, uu] = cuts(lt, [wt - 0.1, sl + 0.25, dd - 0.35]);
+      const [c, uu] = cuts(lt, [wt - 0.1, sl + 0.25, dd - 0.35]); crowdAll(lookUpO(lt), lt);
       if (c === 0 || c === 2) {   // her eyes: calm now, then locked on
         girlBtn(lt, dd, { hi: true, expr: c === 2 ? "determined" : "neutral", look: [0, 0.4] });
         const hd = head(girlHi), z = clamp(uu / 1.4);
@@ -329,27 +336,42 @@ export async function makeShots(renderer, tl) {
 
     // 8. Perfect. Perfect. Perfect! Three in a row, and her block grew.
     perfect(lt, sh) {
-      const D = sh.dur, cam = use(St); St.setSky(5); wreck(3);
+      const D = sh.dur, cam = use(St); St.setSky(5); wreck(3); St.focus(V(0, 12 * SLAB_H, 0), 14);
       const L = kit.line("s8"), ps = L ? L.words.filter((w) => /^perfect/i.test(w.w)).map((w) => w.t - sh.t0) : [];
       const p1 = ps[0] ?? 0.1, p2 = ps[1] ?? D * 0.18, p3 = ps[2] ?? D * 0.34, gr = wordAt(sh, "s8", /^grew/i, 0.85);
-      // the slab for each "perfect" lands right on the word; on "grew" the next one comes in bigger, with a pop
-      const land = [[p1 - 0.15, 9], [p2 - 0.15, 10], [p3 - 0.15, 11], [gr - 0.25, 12]];
-      let n = 9, live = -1, dk = 0; for (const [t0, i] of land) { if (lt >= t0 + 0.15) n = i + 1; else if (lt >= t0 - 0.45 && live < 0) { live = i; dk = clamp((lt - t0) / 0.15); } }
-      St.setTower(n); if (live >= 0) St.setLive(live, { u: lerp(-0.9, 0, eo(clamp((lt - (land.find((x) => x[1] === live)[0] - 0.45)) / 0.3))), drop: dk });
-      const topY = n * SLAB_H, top = V(0, topY, 0); St.focus(top, 12);
-      const [c, u] = cuts(lt, [p2 - 0.3, p3 - 0.3, gr - 0.5]);
-      const hitT = [p1, p2, p3, gr - 0.1][c], hit = lt - hitT;
-      crowdAll(c === 3 && lt > gr ? cheerO(lt) : lookUpO(lt), lt);
-      // each perfect: a crash zoom from a new angle
-      const ang = [0.4, 2.3, -1.2, 0.9][c], dist = [12, 11, 12, 17][c], fz = c === 3 ? lerp(40, 46, eo(u / 0.5)) : lerp(40, 28, eo(clamp(hit / 0.12)));
-      aim(cam, top.clone().add(V(Math.sin(ang) * dist, [4.5, 3.0, 5.5, 5.5][c], Math.cos(ang) * dist)), top.clone().add(V(0, c === 3 ? -2.4 : -0.3, 0)), fz);
-      if (hit > 0) shake(cam, 0.06 * decay(hit, 0, 0.25), lt);
-      ring(top, hit / 0.5, c === 3 ? "#8affc8" : "#fff4a8"); kit.burst(top, hit / 0.35, 220, c === 3 ? "#8affc8" : "#fff4a8");
-      if (c === 3) { kit.sparkle(top.clone().add(V(0, 0.5, 0)), lt, sm(gr - 0.1, gr + 0.2, lt), 260); if (lt > gr) kit.confetti(lt, 0.6); }
-      radial(0.7 * decay(hit, 0, 0.3), { seed: 13 + c });
-      // the girl, cut in for the last one: fist up
-      if (c === 3) { P(girl, { pos: GP, dir: -1, expr: lt > gr ? "happy" : "determined", armB: [lt > gr ? 3.0 : 1.2, 0.1], armA: [0.4, 0.4], bounce: lt > gr ? Math.abs(Math.sin(lt * 9)) * 0.08 : 0 }); }
-      return { post: POST(), fx: { flash: flashAt(lt, hitT) * 0.75 }, capY: H * 0.22 };
+      // side-on to each slide: the slab shoots in from the side with her riding on top, she slams her little drop button,
+      // it stops dead flush with the stack and a gold ring pops; on "grew" the slab under her feet pumps out wider
+      const land = [Math.max(0.24, p1 - 0.1), p2 - 0.1, p3 - 0.1, gr - 0.3], SLIDE = 0.34;
+      const [c, u] = cuts(lt, [land[1] - SLIDE - 0.06, land[2] - SLIDE - 0.06, land[3] - SLIDE - 0.06]);
+      const i = 9 + c, t0 = land[c], s0 = Math.max(0, t0 - SLIDE), hit = lt - t0, landed = hit >= 0, sgn = c % 2 ? 1 : -1;
+      St.setTower(landed ? i + 1 : i);
+      const slideU = landed ? 0 : sgn * 0.6 * (1 - clamp((lt - s0) / (t0 - s0)));
+      St.setLive(i, { u: slideU, drop: 1 }); if (landed) St.liveHolder.visible = false;
+      // the grow: slab 12 starts as wide as the one below it and pumps out, with an overshoot
+      const S = TOWER[i], F = S.full || S, P11 = TOWER[11], gk = c === 3 ? clamp((lt - (gr - 0.05)) / 0.4) : 1, bo = (k) => 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
+      const gx = c === 3 ? lerp((P11.x1 - P11.x0) / (F.x1 - F.x0), 1, bo(gk)) : 1, gz = c === 3 ? lerp((P11.z1 - P11.z0) / (F.z1 - F.z0), 1, bo(gk)) : 1;
+      (landed ? St.slabs[i] : St.live).scale.set(gx, 1, gz); if (c === 3 && landed) St.live.scale.set(1, 1, 1);
+      const body = landed ? St.slabs[i] : St.live, cx = body.position.x, cz = body.position.z, topY = (i + 1) * SLAB_H;
+      const ax = S.axis === "x" ? V(1, 0, 0) : V(0, 0, 1), pp = S.axis === "x" ? V(0, 0, 1) : V(1, 0, 0);
+      // her, on top, a little back from the camera edge; the button by her feet on the lead side
+      const gp = V(cx, topY, cz).addScaledVector(pp, -0.45).addScaledVector(ax, sgn * 0.35), slam = clamp((lt - (t0 - 0.08)) / 0.08) * (1 - clamp((lt - t0 - 0.25) / 0.15));
+      mini.visible = true; mini.position.copy(V(cx, topY, cz).addScaledVector(pp, -0.4).addScaledVector(ax, -sgn * 0.45)); mini.rotation.set(0, 0, 0);
+      const cap = mini.userData.capRef || (mini.userData.capRef = mini.children.find((m) => m.material && m.material.color && m.material.color.getHex() === 0xff4038)); if (cap) cap.position.y = 1.02 - 0.12 * slam;
+      const cheer = c === 3 && lt > gr;
+      P(girlHi, { pos: gp, dir: -sgn, expr: cheer ? "happy" : landed ? "grin" : "determined", armB: landed && !cheer ? [lerp(1.2, 2.9, clamp(hit / 0.2)), 0.1] : cheer ? [3.0, 0.1] : [lerp(1.6, 0.5, slam), 0.4], armA: cheer ? [2.8, 0.2] : [0.5, 0.5],
+        bounce: cheer ? Math.abs(Math.sin(lt * 9)) * 0.08 : landed ? 0 : 0.02 * Math.abs(Math.sin(lt * 30)), tilt: landed ? 0 : -sgn * 0.12 });
+      crowdAll(cheer ? cheerO(lt) : lookUpO(lt), lt);
+      // camera: square-on to the slide, far enough back to see it come in from the frame edge; a punch-in on the stop
+      const stop = V((F.x0 + F.x1) / 2, topY - 0.9, (F.z0 + F.z1) / 2), dist = [15, 14, 15, 12.5][c], side = [1, -1, 1, 1][c];
+      const fz = landed ? lerp(42, 36, eo(clamp(hit / 0.12))) : 42, push = c === 2 && landed ? eo(clamp((hit - 0.35) / 1.3)) : 0;
+      stop.lerp(gp.clone().add(V(0, 0.5, 0)), push * 0.85);
+      aim(cam, stop.clone().addScaledVector(pp, dist * lerp(1, 0.42, push) * side).add(V(0, [3.2, 2.4, 3.6, 2.6][c], 0)).addScaledVector(ax, sgn * 1.2), stop.clone().add(V(0, 0.2, 0)), c === 3 && cheer ? lerp(36, 40, eo((lt - gr) / 0.6)) : fz);
+      if (landed) shake(cam, 0.07 * decay(hit, 0, 0.25), lt);
+      const ringP = V((F.x0 + F.x1) / 2, topY - SLAB_H * 0.5, (F.z0 + F.z1) / 2), col = c === 3 ? "#8affc8" : "#ffd23f";
+      ring(ringP, hit / 0.5, col, 0.55); kit.burst(ringP, hit / 0.35, 200, col);
+      if (c === 3) { ring(ringP, (lt - gr) / 0.6, "#ffd23f", 0.8); kit.sparkle(V(cx, topY + 0.5, cz), lt, sm(gr - 0.1, gr + 0.2, lt), 220); if (cheer) kit.confetti(lt, 0.6); }
+      streaks(landed ? 0.8 * decay(hit, 0, 0.25) : 0.8, lt, { horiz: true, dir: -sgn * side, seed: 13 + c, n: 10 });
+      return { post: POST(), fx: { flash: flashAt(lt, t0) * 0.6 }, capY: H * 0.2 };
     },
 
     // 9. Now the tower shot up. Past the birds. Through the clouds.
@@ -369,8 +391,8 @@ export async function makeShots(renderer, tl) {
         return { post: POST(), fx: { flash: flashAt(lt, sh1) * 0.5 } };
       }
       if (c === 1) {   // riding up with her, the birds whipping down past
-        St.birds.forEach((b, i) => { b.visible = true; const a = i * 0.9; b.position.set(top.x + 3.5 + Math.cos(a) * (1 + i * 0.4), top.y + 5 - ((u * 14 + i * 2.2) % 16), top.z + 4.5 + Math.sin(a) * (1 + i * 0.4)); b.rotation.set(0.2, -a, 0); });
-        riderCam(cam, edge(n, top), V(2.2, 0.2, 3.6)); shake(cam, 0.03, lt);
+        St.birds.forEach((b, i) => { b.visible = true; const a = i * 0.9; b.position.set(top.x - 3.5 + Math.cos(a) * (1 + i * 0.5), top.y + 4 - ((u * 14 + i * 2.2) % 16), top.z - 4.5 + Math.sin(a) * (1 + i * 0.5)); b.rotation.set(0.2, -a, 0); });
+        riderCam(cam, edge(n, top), 2.2); shake(cam, 0.03, lt);
         return { post: POST({ dof: dofTo(top, 0.0008, 0.01) }), capY: H * 0.24 };
       }
       if (c === 2) {   // the hot-air balloon: the passengers' faces as she shoots past
@@ -400,7 +422,7 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ ca: 0.5 }), capY: H * 0.76 };
       }
       // the sky going dark round her; the curve of the land below
-      riderCam(cam, edge(n, top), V(2.4, 0.8, 3.4), 42); hand(cam, 0.03, lt);
+      riderCam(cam, edge(n, top), 2.4, 42); hand(cam, 0.03, lt);
       return { post: POST({ warm: 0.1, dof: dofTo(top, 0.0008, 0.01) }), capY: H * 0.24 };
     },
 
@@ -411,7 +433,7 @@ export async function makeShots(renderer, tl) {
       const [c, u] = cuts(lt, [wb + 0.65, br - 0.4]);
       if (c === 1) {   // the town below: everyone frozen, hands over their mouths, looking straight up
         St.setSky(5, { planet: false }); St.focus(V(0, 0, 0), 16); St.setTower(14, { wobble: 0 }); wreck(3);
-        crowdAll((i) => ({ pos: V(0.6 + (i % 5) * 0.95, 0, 6.2 - Math.floor(i / 5) * 1.1), expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], sweat: 1 }), lt);
+        crowdAll((i) => ({ pos: V(0.1 + (i % 6) * 0.95 + (Math.floor(i / 6) % 2) * 0.45, 0, 6.4 - Math.floor(i / 6) * 1.0), expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], sweat: 1 }), lt);
         P(mayor, { pos: V(2.95, 0, 8.3), dir: -1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
         P(kid, { pos: V(1.95, 0, 8.6), dir: 1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
         aim(cam, V(2.45, 1.05, 11.6), V(2.45, 1.3, 7.8), 40);
@@ -424,7 +446,7 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ warm: 0.1 }), capY: H * 0.2 };
       }
       // close on her, still swaying... then still
-      riderCam(cam, edge(n, top), V(1.8, 0.4, 3.0), 38); hand(cam, 0.02 + 0.04 * w, lt);
+      riderCam(cam, edge(n, top), 2.0, 38); hand(cam, 0.02 + 0.04 * w, lt);
       return { post: POST({ warm: 0.1, dof: dofTo(top, 0.001, 0.01) }), capY: H * 0.22 };
     },
 
@@ -437,7 +459,7 @@ export async function makeShots(renderer, tl) {
       P(girlHi, { pos: edge(n, top), dir: -1, expr: cheer ? "happy" : "surprised", armA: cheer ? [2.8, 0.2] : [0.8, 0.8], armB: cheer ? [2.7, 0.2] : [0.8, 0.8], bounce: cheer ? Math.abs(Math.sin(lt * 9)) * 0.08 : 0 });
       const [c, u] = cuts(lt, [sp - 0.05]);
       if (c === 0) {   // a breath: close on her face in the hush, stars behind
-        riderCam(cam, edge(n, top), V(1.6, 0.3, 2.6), 36);
+        riderCam(cam, edge(n, top), 1.7, 36);
         return { post: POST({ warm: 0.05, dof: dofTo(top, 0.0012, 0.012) }) };
       }
       // SPACE: the crash zoom OUT to the whole little planet with her tower poking out of the top of it
@@ -449,18 +471,26 @@ export async function makeShots(renderer, tl) {
 
     // 13. Down below, the leftovers were still falling.
     leftovers(lt, sh) {
-      const D = sh.dur, cam = use(St); St.setSky(5); St.focus(V(0, 0, 3), 16); St.setTower(80); wreck(3);
-      // a rain of little chopped bits plonking down into the square; everyone with something over their head
-      St.bits.forEach((m, i) => { const r = rng(i * 13 + 5), t0 = r() * D * 0.9, fall = lt - t0, x = (r() - 0.5) * 16, z = 1 + r() * 9; m.visible = true;
-        const y = Math.max(0.25, 22 - fall * fall * 9.8 * 0.5 - (fall < 0 ? 0 : 0)); m.position.set(x, fall < 0 ? 40 : y, z); m.rotation.set(fall * 3 + i, fall * 2, i);
+      const D = sh.dur, cam = use(St); St.setSky(5); St.focus(V(2.5, 0, 6), 16); St.setTower(80); wreck(3);
+      St.rubble.visible = true; St.bucket.visible = true; St.bucket.position.set(2.2, 0, 10.8); St.rubble.children.forEach((m) => (m.visible = m.position.distanceTo(V(2.2, m.position.y, 10.8)) > 1.8));
+      // a rain of little chopped bits plonking down into the square, on top of all the wreckage
+      St.bits.forEach((m, i) => { const r = rng(i * 13 + 5), t0 = r() * D * 0.9, fall = lt - t0, x = -3 + r() * 11, z = 2.5 + r() * 8; m.visible = true;
+        const y = Math.max(0.25, 22 - fall * fall * 9.8 * 0.5); m.position.set(x, fall < 0 ? 40 : y, z); m.rotation.set(fall * 3 + i, fall * 2, i);
         if (fall > 0 && y <= 0.25) { const af = fall - Math.sqrt(22 * 2 / 9.8); if (af < 0.8 && i < 6) St.dust(m.position, af, { n: 4, size: 0.8, spread: 1, seed: i, base: i * 4 }); } });
-      crowdAll((i) => ({ expr: i % 2 ? "worried" : "grimace", look: [0, 0.4], armA: [2.3, 1.3], armB: [2.3, 1.3], bounce: Math.abs(Math.sin(lt * 7 + i)) * 0.02 }), lt);
-      P(mayor, { pos: V(3.6, 0, 7.6), dir: -1, expr: "grimace", props: { B: "umbrella" }, umbrella: 1, armB: [2.0, 0.6], armA: [0.4, 0.4] });
-      P(kid, { pos: V(-1.2, 0, 7.8), dir: 1, expr: "worried", props: { B: "bucket" }, armB: [2.9, 0.2], armA: [2.9, 0.2], hatOff: 1 });
-      P(seller, { pos: V(6.8, 0, 5.5), dir: -1, expr: "grimace", armA: [2.4, 1.4], armB: [2.4, 1.4] });
-      chickensRun(lt * 0.7, V(0, 0, 0));
+      // everyone in the square: umbrellas up, ducking under their arms, or running for it
+      const UMB = ["#e8302a", "#3a8ee8", "#ffd23f", "#7cd04a", "#ff7ab8", "#7a4a8a"];
+      crowdAll((i, p) => { const q = V(-3.6 + (i % 6) * 1.75 + (Math.floor(i / 6) % 2) * 0.8, 0, 3.4 + Math.floor(i / 6) * 2.4 + (i % 2) * 0.4), m = i % 3;
+        if (m === 0) return { pos: q, expr: i % 2 ? "grimace" : "worried", look: [0, 0.5], props: { B: "umbrella" }, umbrella: 1, umbrellaC: UMB[(i / 3) % 6 | 0], armB: [2.0, 0.6], armA: [0.4, 0.4], bounce: Math.abs(Math.sin(lt * 7 + i)) * 0.02 };
+        if (m === 1) return { pos: q, expr: "worried", crouch: 1, armA: [2.9, 1.2], armB: [2.9, 1.2], sweat: 1 };
+        return { ...panicO(lt + 0.4, V(1, 0, 0))(i, q), pos: q.clone().add(V(Math.sin(lt * 2 + i) * 0.6, 0, 0)), dir: Math.sin(lt * 2 + i) > 0 ? 1 : -1 }; }, lt);
+      P(mayor, { pos: V(4.6, 0, 9.2), dir: -1, expr: "grimace", props: { B: "umbrella" }, umbrella: 1, umbrellaC: "#22222c", armB: [2.0, 0.6], armA: [0.4, 0.4], look: [0, 0.5] });
+      // the kid who laughed the loudest: hiding in a tin bucket, just his eyes over the rim
+      const peek = sm(D * 0.35, D * 0.5, lt);
+      P(kid, { pos: V(2.2, lerp(-0.5, -0.24, peek), 10.8), dir: 1, expr: "worried", look: [0.4, 0.5], crouch: 1, armA: [0.2, 0.2], armB: [0.2, 0.2], hatOff: 1 });
+      P(seller, { pos: V(6.6, 0, 6.2), dir: -1, expr: "shock", crouch: 1, armA: [2.9, 1.2], armB: [2.9, 1.2] });
+      chickensRun(lt * 0.7, V(2, 0, 4));
       const k = ease(clamp(lt / D));
-      aim(cam, V(lerp(12.5, 11.5, k), lerp(1.3, 1.6, k), lerp(12.5, 13.5, k)), V(4.2, lerp(3.0, 4.6, k), 5.5), 42); hand(cam, 0.02, lt);
+      aim(cam, V(lerp(5.4, 4.8, k), lerp(6.4, 5.6, k), lerp(17.0, 15.6, k)), V(1.8, lerp(0.3, 0.6, k), 6.4), 46); hand(cam, 0.02, lt);
       return { post: POST() };
     },
   };

@@ -134,7 +134,7 @@ export async function makeShots(renderer, tl) {
       C.ball.position.set(0.2, 6.4 + u * 0.3, 0.2); C.ball.rotation.set(u, u * 0.6, 0);
       C.apples.forEach((a, q) => { if (q > 12) return; a.visible = true; a.position.set(-5 + q * 0.9, 3.2 + (q % 4) * 0.8 + u * 0.4, 1.5 + (q % 3)); });
       const k = clamp(pl / Math.max(0.5, D - cuts[0]));
-      aim(cam, V(lerp(1.6, 0.6, k), 1.6, lerp(9.6, 9.0, k)), V(0, lerp(4.4, 4.8, k), 2.5), lerp(44, 40, k)); hand(cam, 0.03, lt);
+      aim(cam, V(lerp(1.6, 0.6, k), 1.6, lerp(9.6, 9.0, k)), V(0, lerp(5.2, 5.6, k), 2.5), lerp(46, 42, k)); hand(cam, 0.03, lt);
       if (pl < 0.15) speedH(1 - pl / 0.15, 0);
       return { post: POST(), fx, capY: H * 0.8 };
     },
@@ -269,7 +269,7 @@ export async function makeShots(renderer, tl) {
       crowdAll((i, s) => i % 2 === 0 ? { pos: V(s.x * 0.8, s.y + (0.4 + (i % 3) * 0.3) * up * 1.6, s.z + up * 2.2), sit: 0, roll: Math.sin(lt + i) * 1.2, expr: i % 4 ? "happy" : "shock", armA: [2.8, 0.2], armB: [2.6, 0.2] } : { expr: "shock", armA: [2.2, 0.3], armB: [2.2, 0.3] }, V(0, 3, 6));
       C.ball.position.set(0, FL + 1.5 * up + 0.5, 5); C.ball.rotation.set(lt, lt * 0.5, 0);
       C.apples.forEach((a, q) => { a.visible = true; const s = C.stalls[q % 4]; a.position.copy(s.position).add(V(-1 + (q % 5) * 0.5, 1.1 + up * (0.4 + (q % 4) * 0.35), (q % 3) * 0.3)); a.rotation.set(lt * 2 + q, lt + q, 0); });
-      aim(cam, V(lerp(-2.6, -1.2, k), lerp(1.6, 2.2, k), lerp(10, 9.2, k)), V(0, lerp(3.2, 4.2, k), 4), lerp(50, 46, k)); hand(cam, 0.03, lt);
+      aim(cam, V(lerp(-2.4, -1.4, k), lerp(1.8, 2.4, k), lerp(12.5, 11.8, k)), V(0, lerp(5.0, 6.0, k), 4), lerp(54, 50, k)); hand(cam, 0.03, lt);
       ruleCard("MOON GRAVITY", lt, 0.0, { len: 0.65, y: H * 0.3, bg: "#6a4ab8" });
       return { post: POST(), fx: { black: 0 }, capY: H * 0.82 };
     },
@@ -304,14 +304,14 @@ export async function makeShots(renderer, tl) {
 
     // 9. Super bouncy! The ball bounced off every house in town.
     bouncy(lt, sh) {
-      const cam = use(C), D = sh.dur; C.setMood("gold"); C.setSign("SUPER BOUNCY", "SUPER BOUNCY", 1); C.setScore(3, 2); C.setBall("bouncy", 3.6); C.focus(V(0, 4, 0), 24);
+      const cam = use(C), D = sh.dur; C.setMood("gold"); C.setSign("SUPER BOUNCY", "SUPER BOUNCY", 1); C.setScore(3, 2); C.setBall("bouncy", 4.4); C.focus(V(0, 4, 0), 24);
       // a ricochet path between house walls, a roof, the bell tower; the camera whips after it
       const PTS = [V(0, 0.4, 0), V(-6, 5, -10.8), V(8, 3, -10.8), V(17, 6, -1), V(9, 4, 13.3), V(-6, 7, 13.3), V(-18, 4, 2), V(-19, 15.5, -12.5), V(-6, 6.0, -11), V(-2.2, 1.9, 0.4)];
       const N = PTS.length - 1, segT = D / N, q = Math.min(N - 1, Math.floor(lt / segT)), f = clamp((lt - q * segT) / segT);
       const a = PTS[q], b = PTS[q + 1], bp = a.clone().lerp(b, f); bp.y += Math.sin(f * Math.PI) * 2.2; C.ball.position.copy(bp); C.ball.rotation.set(lt * 20, lt * 13, 0);
       // the camera stays near the middle of the square and whips to follow (late, then catching up)
-      const look = a.clone().lerp(b, ease(clamp(f * 1.6))); look.y += 1;
-      aim(cam, V(0.3, 1.1, 7.4), look, 54); hand(cam, 0.02, lt);
+      const look = a.clone().lerp(b, ease(clamp(f * 1.25))).lerp(bp, 0.6); look.y += 0.3;
+      { const cp = V(0.3, 1.3, 7.4).lerp(bp, 0.2); cp.y = Math.min(cp.y, 2.6); aim(cam, cp, look, 52); } hand(cam, 0.02, lt);
       // a fading trail behind the ball
       kit.draw((g) => { g.save(); g.lineCap = "round"; for (let i = 1; i < 9; i++) { const t2 = Math.max(0, lt - i * 0.035), q2 = Math.min(N - 1, Math.floor(t2 / segT)), f2 = clamp((t2 - q2 * segT) / segT), p2 = PTS[q2].clone().lerp(PTS[q2 + 1], f2); p2.y += Math.sin(f2 * Math.PI) * 2.2;
         const [x, y] = kit.toScreen(p2); g.globalAlpha = 0.5 * (1 - i / 9); g.fillStyle = "#ff4fb0"; g.beginPath(); g.arc(x, y, 34 * (1 - i / 10), 0, TAU); g.fill(); } g.restore(); });
@@ -336,7 +336,7 @@ export async function makeShots(renderer, tl) {
       big(P(kB, { pos: V(5.7, FL, -0.2), dir: 1, expr: "happy", armA: [2.6, 0.2], armB: [0.4, 0.4] }), S2);
       big(P(twB, { pos: V(6.5, FL, -0.4), dir: -1, expr: "determined", armA: [0.4, 0.4], armB: [0.4, 0.4] }), S2);
       C.ball.position.copy(twA.group.position).add(V(0.08, 0.65, 0));
-      aim(cam, V(3.4, 0.3, 3.0), V(6.8, lerp(0.9, 1.6, sm(0.3, D, lt)), 0), 52); hand(cam, 0.006, lt);
+      aim(cam, V(4.9, 0.22, 1.7), V(6.3, lerp(0.45, 1.3, sm(0.5, D, lt)), 0), 50); hand(cam, 0.006, lt);
       speedR(j > 0.2 ? 0.4 : 0, ...kit.toScreen(C.ball.position));
       pow("hup!", W * 0.62, H * 0.5, lt, 0.4, { col: "#ffffff", px: 90 });
       return { post: POST({ dof: dofTo(twA.group.position, 0.0016, 0.012) }), fx: { black: 0 }, capY: H * 0.2 };
@@ -381,7 +381,6 @@ export async function makeShots(renderer, tl) {
       crowdAll(gaspO(), V(0, 3, 0));
       aim(cam, V(0, 0.5, lerp(11, 12.5, eo(lt / D))), V(0, 2.8, -1), lerp(34, 50, eo(clamp(lt / 0.5)))); shake(cam, 0.04 * (1 - clamp(lt / D)), T);
       ruleCard("GIANT PLAYERS", lt, 0.0, { len: D, y: H * 0.3, bg: "#d8323a", px: 120 });
-      C.burst("dust", V(0, 0.2, 2), lt - 0.3, 12, { n: 16, speed: 7, size: 0.45 });
       return { post: POST({ warm: 0.5, ca: 0.6 }), fx: { flash: lt < 0.08 ? 0.6 : 0, black: 0 }, capY: H * 0.84 };
     },
 

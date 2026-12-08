@@ -126,8 +126,8 @@ export async function createStacktown(renderer) {
   { const w = mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.9, 14), std(0xb8b0a4, 0.9), 9.5, 0.45, -9.5); town.add(w); }
   // bunting strung across the square between the houses: little flags on sagging lines
   { const r = rng(41), pos = [], col = [], FL = ["#e8302a", "#ffd23f", "#3ec5ff", "#7cd04a", "#ff7ab8", "#ffffff"]; let q = 0;
-    for (let k = 0; k < 9; k++) { const a0 = k * 0.71 + 0.2, a1 = a0 + Math.PI * (0.55 + r() * 0.35), R = 21, A = V(Math.cos(a0) * R, 6.2, Math.sin(a0) * R), B = V(Math.cos(a1) * R, 6.2, Math.sin(a1) * R), L = A.distanceTo(B), nf = Math.floor(L / 0.9);
-      for (let f = 0; f < nf; f++) { const t0 = f / nf, t1 = (f + 0.6) / nf, p0 = A.clone().lerp(B, t0), p1 = A.clone().lerp(B, t1); p0.y -= Math.sin(t0 * Math.PI) * 2.2; p1.y -= Math.sin(t1 * Math.PI) * 2.2; const tip = p0.clone().lerp(p1, 0.5); tip.y -= 0.6;
+    for (let k = 0; k < 14; k++) { const a0 = k / 14 * Math.PI * 2 + 0.1, a1 = a0 + Math.PI * 2 / 14 * 1.6, R = 21.5, A = V(Math.cos(a0) * R, 7.6, Math.sin(a0) * R), B = V(Math.cos(a1) * R, 7.6, Math.sin(a1) * R), L = A.distanceTo(B), nf = Math.floor(L / 0.7);
+      for (let f = 0; f < nf; f++) { const t0 = f / nf, t1 = (f + 0.6) / nf, p0 = A.clone().lerp(B, t0), p1 = A.clone().lerp(B, t1); p0.y -= Math.sin(t0 * Math.PI) * 1.1; p1.y -= Math.sin(t1 * Math.PI) * 1.1; const tip = p0.clone().lerp(p1, 0.5); tip.y -= 0.45;
         pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, tip.x, tip.y, tip.z); const c = new THREE.Color(FL[q++ % FL.length]); for (let v = 0; v < 3; v++) col.push(c.r, c.g, c.b); } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.userData.isInk = true; town.add(m); }

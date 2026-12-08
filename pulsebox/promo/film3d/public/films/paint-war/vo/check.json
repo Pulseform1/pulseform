@@ -1,0 +1,22 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.21,
+  "rate": 3.88,
+  "sim": 0.908,
+  "pesq": 3.84,
+  "heard": "the mayor said paint the town square he forgot to say what color"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.48,
+  "sim": 0.884,
+  "pesq": 4.06,
+  "heard": "red blue yellow green four families four giant paint rollers"
+ }
+}
