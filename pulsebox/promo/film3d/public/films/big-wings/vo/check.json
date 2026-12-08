@@ -68,5 +68,25 @@
   "sim": 0.935,
   "pesq": 3.96,
   "heard": "june built a tiny one with a pointy nose and two tail fins"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.959,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.54,
+  "sim": 0.92,
+  "pesq": 4.04,
+  "heard": "rex laughed so hard his sun glasses spell off"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.26,
+  "rate": 3.51,
+  "sim": 0.841,
+  "pesq": 4.13,
+  "heard": "three two one go"
  }
 }

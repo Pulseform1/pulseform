@@ -106,7 +106,8 @@
    "cap": "Rex laughed so hard his sunglasses fell off.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.415
   },
   {
    "id": "s6",
@@ -116,7 +117,8 @@
    "cap": "Three, two, one, go!",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.42
   },
   {
    "id": "s7",

@@ -38,5 +38,15 @@
   "sim": 0.922,
   "pesq": 3.93,
   "heard": "the boss made one promise open it before the alarm fills and keep whatevers inside"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.88,
+  "sim": 0.895,
+  "pesq": 3.91,
+  "heard": "first challenger drilled too long burned the bit"
  }
 }
