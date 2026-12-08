@@ -118,5 +118,15 @@
   "sim": 0.873,
   "pesq": 3.7,
   "heard": "and right on the number thunk"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 4.21,
+  "sim": 0.873,
+  "pesq": 3.96,
+  "heard": "she never needed to see the code she just had to listen"
  }
 }

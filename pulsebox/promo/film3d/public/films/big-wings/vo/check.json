@@ -158,5 +158,15 @@
   "sim": 0.923,
   "pesq": 3.77,
   "heard": "she shot through the rings for speed while rex with no tail fins wobbled all over the sky"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.09,
+  "sim": 0.926,
+  "pesq": 3.74,
+  "heard": "eight gliders one mountain the tiny one in front"
  }
 }
