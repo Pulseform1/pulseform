@@ -128,5 +128,15 @@
   "sim": 0.873,
   "pesq": 3.96,
   "heard": "she never needed to see the code she just had to listen"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.6,
+  "sim": 0.893,
+  "pesq": 3.49,
+  "heard": "the impossible vault swung open and the boss steaming"
  }
 }
