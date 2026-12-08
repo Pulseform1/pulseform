@@ -120,7 +120,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     pad(ctx, music, rel, 0.75, [62, 65, 69, 74, 77], { gain: 0.05, cutoff: 3000, attack: 0.02, release: 0.3 }); tone(ctx, sfx, { t: rel, dur: 0.75, freq: 260, glideTo: 200, type: "sine", gain: 0.03, release: 0.2 });
     for (let k = 0; k < 6; k++) snare(ctx, music, rel + 0.7 + k * b / 4, 0.06 + k * 0.02); swoosh(rel + 0.65, 0.4, 1.4); }
   // ===== 12. BONG: the parcel slides in, silence for a hair, then the bell alone; cheers
-  { const s = S("bell"), bong = wordT("s11", /^bong/i, 0.4) - 0.04;
+  { const s = S("bell"), bong = s.t0 + 0.55;
     hiss(ctx, sfx, { t: s.t0 + 0.05, dur: 0.3, gain: 0.05, freq: 1600, freqTo: 600, q: 1 }); click(ctx, sfx, bong - 0.1, 0.2);
     bell(bong, 1.3); bell(bong + 1.9, 0.6); cheer(bong + 0.75, s.t1 - bong + 1.4, 1.4); pops(bong + 0.8, 6);
     chime(ctx, music, bong + 0.75, 0.06); }

@@ -78,5 +78,25 @@
   "sim": 0.887,
   "pesq": 3.93,
   "heard": "yellow dashes right into him splat now bruno is yellow head to toe"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.11,
+  "sim": 0.899,
+  "pesq": 4.04,
+  "heard": "red blue red yellow every second the whole square flips"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.32,
+  "sim": 0.881,
+  "pesq": 4.15,
+  "heard": "and little pip pip has painted one corner"
  }
 }

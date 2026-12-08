@@ -144,12 +144,13 @@
   {
    "id": "s11",
    "who": "N",
-   "text": "Bong.",
+   "text": "Right at noon.",
    "shot": "bell",
-   "cap": "Bong.",
-   "gap": 0.5,
+   "cap": "Right at noon.",
+   "gap": 1.0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.16
   },
   {
    "id": "s12",

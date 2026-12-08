@@ -476,7 +476,7 @@ export async function makeShots(renderer, tl) {
 
     // 12. Bong. (the parcel drops through the slot as the hands meet at twelve; the bell; the square goes wild)
     bell(lt, sh) {
-      const cam = use(G), D = sh.dur, bong = wordAt(sh, "s11", /^bong/i, 0.4) - 0.04; G.setMood("gold");
+      const cam = use(G), D = sh.dur, bong = 0.55; G.setMood("gold");
       G.clock(lt < bong ? 59.6 : 60);
       if (lt < bong) {   // the slot: in goes the parcel
         G.focus(BOX, 8); parcel.visible = true; const k = ei(clamp(lt / Math.max(0.2, bong - 0.05))); parcel.position.copy(SLOT).add(V(0, 0.02, lerp(0.7, -0.1, k))); parcel.rotation.set(0, 0, 0); parcel.scale.set(1, 0.5, 1);

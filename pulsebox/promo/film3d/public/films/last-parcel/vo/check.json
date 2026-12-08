@@ -108,5 +108,17 @@
   "sim": 0.877,
   "pesq": 3.84,
   "heard": "one giant swing over the square and straight into the box"
+ },
+ "s11": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.333,
+  "extra": [
+   "m old or on"
+  ],
+  "wp": 0.01,
+  "rate": 1.0,
+  "sim": 0.711,
+  "pesq": 2.53,
+  "heard": "m old or on"
  }
 }
