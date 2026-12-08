@@ -98,5 +98,25 @@
   "sim": 0.907,
   "pesq": 3.86,
   "heard": "at first rexs huge wings rode an up draft higher than any one"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.7,
+  "sim": 0.851,
+  "pesq": 3.7,
+  "heard": "but high isn fast"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.17,
+  "sim": 0.895,
+  "pesq": 3.62,
+  "heard": "every wing that lifts also drags on the air"
  }
 }

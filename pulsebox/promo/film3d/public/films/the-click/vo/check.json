@@ -78,5 +78,15 @@
   "sim": 0.906,
   "pesq": 3.75,
   "heard": "then a kid named nell walked up with a stethoscope the whole city laughed"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.04,
+  "sim": 0.911,
+  "pesq": 3.64,
+  "heard": "the kepad flashed its colors she copied them the pins one by one"
  }
 }

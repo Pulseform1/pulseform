@@ -139,7 +139,8 @@
    "cap": "But high isn't fast.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.368
   },
   {
    "id": "s10",
@@ -149,7 +150,8 @@
    "cap": "Every wing that lifts also drags on the air.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.112
   },
   {
    "id": "s11",
