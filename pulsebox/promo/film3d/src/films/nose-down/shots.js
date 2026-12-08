@@ -218,7 +218,7 @@ export async function makeShots(renderer, tl) {
       const p = base.clone().add(V(-13 + lt * 3, -2 + climb * 9 - down * 12, 4.5)); gS.visible = true; gS.userData.pose(p, up * 0.7 - down * 0.12, -Math.PI / 2, 0);
       hang(son, gS, "son", { dir: -1, expr: lt < fl ? "determined" : "smug" });
       if (lt > pu && lt < fl) kit.lines(p.clone().add(V(-2.2, -2.4, 0)), lt, 0.8);
-      const k = ease(clamp(lt / D)), ly = (p.y + base.y - 3.2) / 2, lx = p.x * 0.88 + (base.x - 3 - lt * 1.05) * 0.12; aim(cam, V(lx - lerp(6, 4, k), ly + lerp(6.5, 5.5, k), base.z + 12), V(lx, ly - 0.6, base.z - 0.5), 48);
+      const k = ease(clamp(lt / D)), ly = (p.y + base.y - 3.2) / 2, lx = p.x * 0.95 + (base.x - 3 - lt * 1.05) * 0.05; aim(cam, V(lx - lerp(6, 4, k), ly + lerp(6.5, 5.5, k), base.z + 12), V(lx, ly - 0.6, base.z + 2), 48);
       return { post: POST({ dof: dofTo(p, 0.0003, 0.005) }) };
     },
 
@@ -291,7 +291,7 @@ export async function makeShots(renderer, tl) {
       if (hk > 0) { const l = hk * Math.max(0.6, D - dr - 0.45); hayBits.forEach((m, i) => { const a = i * 2.4, sp = 3 + (i % 5); m.visible = true; m.position.copy(HAYTOP).add(V(Math.cos(a) * sp * l, 1 + sp * 1.6 * l - 9 * l * l, Math.sin(a) * sp * l)); m.rotation.set(i + l * 9, i * 0.7, l * 5); });
         G.hay.scale.set(1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 - 0.15 * Math.sin(Math.min(1, l * 3) * Math.PI), 1 + 0.12 * Math.sin(Math.min(1, l * 3) * Math.PI)); if (l < 0.5) kit.burst(HAYTOP, l / 0.5, 90, "#ffd23d"); }
       // from the foot of the hill by the mill: looking up at him hanging there, then he comes straight down at us
-      if (lt < dr + 0.2) { const k = ease(clamp(lt / (dr + 0.2))); aim(cam, STALL.clone().add(V(lerp(8.5, 7.2, k), lerp(-2.6, -2.2, k), lerp(1.5, 2.5, k))), STALL.clone().add(V(0, -0.9, 0)), 42); hand(cam, 0.02, lt); }
+      if (lt < dr + 0.2) { const k = ease(clamp(lt / (dr + 0.2))); aim(cam, STALL.clone().add(V(lerp(7.5, 6.6, k), lerp(1.4, 1.0, k), lerp(-3.0, -3.8, k))), STALL.clone().add(V(0, -0.8, -0.15)), 60); hand(cam, 0.02, lt); }
       else { const k = ease(clamp((lt - dr) / (D - dr))), cpos = HAYTOP.clone().add(V(7.5, 0.8, 12.5)), lk = p.clone().add(V(0, -1, 0)).lerp(HAYTOP.clone().add(V(0, 2.2, 0)), sm(0.7, 1.0, ei(fall))); const ch = sm(0.55, 0.95, ei(fall)); aim(cam, p.clone().add(V(7, -2.5, 10)).lerp(cpos.clone().add(V(-k * 0.8, 0, -k * 1.2)), ch), lk, lerp(44, 56, ch)); if (hk > 0 && hk < 0.25) shake(cam, 0.12, lt); }
       return { post: POST({ dof: null }) };
     },
