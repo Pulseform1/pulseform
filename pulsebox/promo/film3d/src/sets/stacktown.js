@@ -43,13 +43,27 @@ export const topY = (n) => n * SLAB_H;   // the top of the first n slabs
 export const ALT = { clouds: 120, strato: 200, space: 330 };
 
 // candy colours (Sky Stack's first skin runs pink to orange): each slab a little further along
-const slabCol = (i) => new THREE.Color().setHSL(((340 + i * 23) % 360) / 360, 0.8, i % 2 ? 0.66 : 0.6);
+export const slabCol = (i) => new THREE.Color().setHSL(((340 + i * 23) % 360) / 360, 0.86, i % 2 ? 0.56 : 0.52);
+// a tower slab drawn like a cel block: flat (unlit) colours, a bright top, a mid sunlit side, darker shade sides,
+// a thick ink outline (an inverted hull) and a thin dark band along the bottom so every layer reads
+const INK = 0x2a1e18;
+function paintBox(geo, col) { const top = col.clone().lerp(new THREE.Color(0xffffff), 0.3), FACE = [col, col.clone().multiplyScalar(0.66), top, col.clone().multiplyScalar(0.45), col.clone().multiplyScalar(0.86), col.clone().multiplyScalar(0.62)];
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let v = 0; v < n; v++) { const c = FACE[Math.floor(v / 4)] || col; a[v * 3] = c.r; a[v * 3 + 1] = c.g; a[v * 3 + 2] = c.b; } geo.setAttribute("color", new THREE.BufferAttribute(a, 3)); }
+export function slabMesh(w, h, d, col, ink = 0.09) {
+  const g = new THREE.BoxGeometry(w, h, d); paintBox(g, col);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.castShadow = true; m.receiveShadow = false; m.userData.isInk = true;
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(w + ink, h + ink, d + ink), new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide, fog: false })); hull.userData.isInk = true; hull.castShadow = false; m.add(hull);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.03, 0.1, d + 0.03), new THREE.MeshBasicMaterial({ color: col.clone().multiplyScalar(0.38), fog: false })); band.position.y = -h / 2 + 0.05; band.userData.isInk = true; band.castShadow = false; m.add(band);
+  m.userData.dims = [w, h, d]; return m;
+}
 
 // ------------------------------------------------------------------ painted textures
 function cobbleTex() {
-  const N = 1024, c = canvas(N, N), g = c.getContext("2d"), r = rng(12); g.fillStyle = "#d9b98c"; g.fillRect(0, 0, N, N);
-  for (let y = 0; y < N; y += 64) for (let x = -(y / 64 % 2) * 40; x < N; x += 80) { g.fillStyle = r() > 0.5 ? "#cfae80" : "#e2c398"; g.beginPath(); g.roundRect(x + 4, y + 4, 72, 56, 16); g.fill(); }
-  const t = ctex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 10); return t;
+  const N = 1024, c = canvas(N, N), g = c.getContext("2d"), r = rng(12); g.fillStyle = "#7a6650"; g.fillRect(0, 0, N, N);
+  const C = ["#d8c8a8", "#c8b494", "#e4d6ba", "#bfae92", "#d2bfa0", "#cdb79a"];
+  for (let y = 0; y < N; y += 128) for (let x = -((y / 128) % 2) * 80; x < N; x += 160) { g.fillStyle = C[Math.floor(r() * C.length)]; g.beginPath(); g.roundRect(x + 8, y + 8, 144, 112, 34); g.fill();
+    g.fillStyle = "rgba(255,255,255,0.28)"; g.beginPath(); g.roundRect(x + 22, y + 16, 96, 24, 12); g.fill(); g.fillStyle = "rgba(60,40,20,0.18)"; g.beginPath(); g.roundRect(x + 14, y + 92, 130, 22, 11); g.fill(); }
+  const t = ctex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16); return t;
 }
 function awningTex(a, b) { const c = canvas(256, 64), g = c.getContext("2d"); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? b : a; g.fillRect(i * 32, 0, 32, 64); } return ctex(c); }
 function balloonTex() { const c = canvas(512, 256), g = c.getContext("2d"); const cols = ["#ff5a5a", "#ffd23f", "#3ec5ff", "#ffffff"]; for (let i = 0; i < 16; i++) { g.fillStyle = cols[i % 4]; g.fillRect(i * 32, 0, 32, 256); } return ctex(c); }
@@ -85,7 +99,7 @@ export async function createStacktown(renderer) {
 
   // ---------------------------------------------------------------- ground, square, hills
   const grass = mesh(new THREE.CircleGeometry(700, 64), std(0x7cc35a, 0.95), 0, -0.02, 0); grass.rotation.x = -Math.PI / 2; grass.userData.noInk = true; town.add(grass);
-  const sq = mesh(new THREE.CircleGeometry(19, 48), std(0xffffff, 0.9, { map: cobbleTex() }), 0, 0, 0); sq.rotation.x = -Math.PI / 2; sq.userData.noInk = true; town.add(sq);
+  const sq = mesh(new THREE.CircleGeometry(23, 64), std(0xffffff, 0.9, { map: cobbleTex() }), 0, 0, 0); sq.rotation.x = -Math.PI / 2; sq.userData.noInk = true; town.add(sq);
   { const r = rng(4), geos = []; for (let i = 0; i < 26; i++) { const a = r() * TAU, d = 160 + r() * 260, s = 40 + r() * 90; const g = new THREE.SphereGeometry(1, 20, 12); g.scale(s * 1.6, s * (0.35 + r() * 0.25), s * 1.2); g.translate(Math.cos(a) * d, -s * 0.1, Math.sin(a) * d); geos.push(colorGeo(g, r() > 0.5 ? "#6fb44e" : "#86c860")); }
     const h = new THREE.Mesh(mergeGeometries(geos), vc); h.receiveShadow = true; h.userData.noInk = true; town.add(h); }
 
@@ -95,7 +109,13 @@ export async function createStacktown(renderer) {
       const wg = new THREE.BoxGeometry(w, h, dd); wg.rotateY(ry); wg.translate(x, h / 2, z); walls.push(colorGeo(wg, WALL[i % WALL.length]));
       const rg = new THREE.CylinderGeometry(0.01, dd * 0.78, w + 0.6, 4, 1); rg.rotateZ(Math.PI / 2); rg.rotateX(Math.PI / 4); rg.scale(1, 0.9, 1); rg.rotateY(ry); rg.translate(x, h + dd * 0.38, z); roofs.push(colorGeo(rg, ROOF[i % ROOF.length]));
       for (const [u, v] of [[-0.25, 0.55], [0.25, 0.55], [-0.25, 0.25], [0.25, 0.25]]) { if (v < 0.4 && u > 0) { const dg = new THREE.BoxGeometry(1.0, 1.9, 0.12); dg.translate(w * 0.22, 0.95, 0); dg.rotateY(ry); const n = V(-Math.cos(a), 0, -Math.sin(a)); dg.translate(x + n.x * dd / 2, 0, z + n.z * dd / 2); wins.push(colorGeo(dg, "#7a4a2a")); continue; }
-        const g = new THREE.BoxGeometry(0.9, 1.0, 0.12); g.translate(w * u, h * v, 0); g.rotateY(ry); const n = V(-Math.cos(a), 0, -Math.sin(a)); g.translate(x + n.x * dd / 2, 0, z + n.z * dd / 2); wins.push(colorGeo(g, "#3a4a6a")); } }
+        const n = V(-Math.cos(a), 0, -Math.sin(a)), put = (bw, bh, bd, ox, oy, col, oz = 0) => { const g = new THREE.BoxGeometry(bw, bh, bd); g.translate(ox, oy, oz); g.rotateY(ry); g.translate(x + n.x * dd / 2, 0, z + n.z * dd / 2); wins.push(colorGeo(g, col)); };
+        const SH = ["#3e8a8a", "#d8533e", "#5a6aa8", "#3e9a5a", "#e8a03a"][i % 5], wx = w * u, wy = h * v;
+        put(1.15, 1.25, 0.1, wx, wy, "#f8f4ea"); put(0.85, 0.95, 0.16, wx, wy, "#3a4a6a"); put(0.08, 0.95, 0.2, wx, wy, "#f8f4ea"); put(0.85, 0.08, 0.2, wx, wy, "#f8f4ea");
+        put(0.42, 1.2, 0.14, wx - 0.85, wy, SH); put(0.42, 1.2, 0.14, wx + 0.85, wy, SH);
+        if (v > 0.4) { put(1.2, 0.28, 0.45, wx, wy - 0.72, "#8a5a32"); for (let k = 0; k < 4; k++) { const fg = new THREE.IcosahedronGeometry(0.15, 0); fg.translate(wx - 0.42 + k * 0.28, wy - 0.5, 0.18); fg.rotateY(ry); fg.translate(x + n.x * dd / 2, 0, z + n.z * dd / 2); wins.push(colorGeo(fg, ["#e8302a", "#ff7ab8", "#ffd23f", "#ffffff"][k])); } } }
+      { const n = V(-Math.cos(a), 0, -Math.sin(a)), dg = new THREE.BoxGeometry(1.35, 2.25, 0.1); dg.translate(w * 0.22, 1.12, 0); dg.rotateY(ry); dg.translate(x + n.x * dd / 2, 0, z + n.z * dd / 2); wins.push(colorGeo(dg, "#f8f4ea"));
+        const ch = new THREE.BoxGeometry(0.7, 2.0, 0.7); ch.translate(w * 0.3, h + dd * 0.45, -dd * 0.15); ch.rotateY(ry); ch.translate(x, 0, z); roofs.push(colorGeo(ch, "#a8584a")); } }
     for (const list of [walls, roofs, wins]) { const m = new THREE.Mesh(mergeGeometries(list), vc); m.castShadow = m.receiveShadow = true; town.add(m); } }
   // lollipop trees between the houses and out on the hills
   { const r = rng(17), tops = [], trunks = []; for (let i = 0; i < 46; i++) { const a = r() * TAU, d = i < 16 ? 21 + r() * 2 : 34 + r() * 60, s = 1.4 + r() * 1.4, x = Math.cos(a) * d, z = Math.sin(a) * d;
@@ -104,6 +124,21 @@ export async function createStacktown(renderer) {
     for (const list of [tops, trunks]) { const m = new THREE.Mesh(mergeGeometries(list), vc); m.castShadow = m.receiveShadow = true; town.add(m); } }
   // a well and bunting
   { const w = mesh(new THREE.CylinderGeometry(1.0, 1.1, 0.9, 14), std(0xb8b0a4, 0.9), 9.5, 0.45, -9.5); town.add(w); }
+  // bunting strung across the square between the houses: little flags on sagging lines
+  { const r = rng(41), pos = [], col = [], FL = ["#e8302a", "#ffd23f", "#3ec5ff", "#7cd04a", "#ff7ab8", "#ffffff"]; let q = 0;
+    for (let k = 0; k < 9; k++) { const a0 = k * 0.71 + 0.2, a1 = a0 + Math.PI * (0.55 + r() * 0.35), R = 21, A = V(Math.cos(a0) * R, 6.2, Math.sin(a0) * R), B = V(Math.cos(a1) * R, 6.2, Math.sin(a1) * R), L = A.distanceTo(B), nf = Math.floor(L / 0.9);
+      for (let f = 0; f < nf; f++) { const t0 = f / nf, t1 = (f + 0.6) / nf, p0 = A.clone().lerp(B, t0), p1 = A.clone().lerp(B, t1); p0.y -= Math.sin(t0 * Math.PI) * 2.2; p1.y -= Math.sin(t1 * Math.PI) * 2.2; const tip = p0.clone().lerp(p1, 0.5); tip.y -= 0.6;
+        pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z, tip.x, tip.y, tip.z); const c = new THREE.Color(FL[q++ % FL.length]); for (let v = 0; v < 3; v++) col.push(c.r, c.g, c.b); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.userData.isInk = true; town.add(m); }
+  // lamp posts round the square
+  for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + 0.3, x = Math.cos(a) * 17.5, z = Math.sin(a) * 17.5, g = new THREE.Group(); g.position.set(x, 0, z); town.add(g);
+    g.add(mesh(new THREE.CylinderGeometry(0.09, 0.14, 3.4, 8), std(0x2f4a3a, 0.6), 0, 1.7, 0)); g.add(mesh(new THREE.BoxGeometry(0.44, 0.1, 0.44), std(0x2f4a3a, 0.6), 0, 3.42, 0));
+    const lamp = mesh(new THREE.BoxGeometry(0.34, 0.42, 0.34), new THREE.MeshBasicMaterial({ color: 0xffe9a0 }), 0, 3.66, 0, false); lamp.userData.isInk = true; g.add(lamp); g.add(mesh(new THREE.ConeGeometry(0.34, 0.3, 4), std(0x2f4a3a, 0.6), 0, 4.0, 0)); }
+  // flower tubs and crates dotted round the edge of the square
+  { const r = rng(53); for (let k = 0; k < 14; k++) { const a = r() * TAU, d = 13 + r() * 6, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (k % 2) { town.add(mesh(new THREE.CylinderGeometry(0.45, 0.38, 0.55, 10), std(0xb8643a, 0.8), x, 0.27, z)); for (let f = 0; f < 4; f++) town.add(mesh(new THREE.IcosahedronGeometry(0.2, 0), std([0xe8302a, 0xff7ab8, 0xffd23f, 0x7cd04a][f], 0.7), x + (f % 2 - 0.5) * 0.36, 0.68, z + (f < 2 ? -0.15 : 0.15))); }
+      else { const c = mesh(new THREE.BoxGeometry(0.8, 0.6, 0.8), std(0xc8884a, 0.8), x, 0.3, z); c.rotation.y = r() * 2; town.add(c); } } }
 
   // ---------------------------------------------------------------- the fruit stall (+x), the mayor's cart (-z)
   const fruitCols = [0xff7a1a, 0xe8302a, 0x7cd04a, 0xffd23f, 0xb04ad0];
@@ -137,13 +172,21 @@ export async function createStacktown(renderer) {
 
   // ---------------------------------------------------------------- the tower
   const tower = new THREE.Group(); scene.add(tower);
-  const slabs = TOWER.map((s, i) => { const m = bx(s.x1 - s.x0, SLAB_H, s.z1 - s.z0, std(slabCol(i), 0.6), (s.x0 + s.x1) / 2, i * SLAB_H + SLAB_H / 2, (s.z0 + s.z1) / 2); tower.add(m); return m; });
+  const slabs = TOWER.map((s, i) => { const m = slabMesh(s.x1 - s.x0, SLAB_H, s.z1 - s.z0, slabCol(i)); m.position.set((s.x0 + s.x1) / 2, i * SLAB_H + SLAB_H / 2, (s.z0 + s.z1) / 2); tower.add(m); return m; });
   // the slab in play (slides in, drops) and the three chopped-off chunks
-  const live = bx(1, SLAB_H, 1, std(0xffffff, 0.6)); scene.add(live);
+  const liveHolder = new THREE.Group(); scene.add(liveHolder); let live = new THREE.Group(); liveHolder.add(live);
   const chunks = TOWER.map((s, i) => s.chunk ? (() => { const c = s.chunk, f = s.full; const w = c.axis === "x" ? c.c1 - c.c0 : f.x1 - f.x0, d = c.axis === "z" ? c.c1 - c.c0 : f.z1 - f.z0;
-    const m = bx(w, SLAB_H, d, std(slabCol(i), 0.6)); m.userData = { i, home: V(c.axis === "x" ? (c.c0 + c.c1) / 2 : (f.x0 + f.x1) / 2, i * SLAB_H + SLAB_H / 2, c.axis === "z" ? (c.c0 + c.c1) / 2 : (f.z0 + f.z1) / 2), c }; m.visible = false; scene.add(m); return m; })() : null).filter(Boolean);
+    const m = slabMesh(w, SLAB_H, d, slabCol(i)); m.userData = { i, home: V(c.axis === "x" ? (c.c0 + c.c1) / 2 : (f.x0 + f.x1) / 2, i * SLAB_H + SLAB_H / 2, c.axis === "z" ? (c.c0 + c.c1) / 2 : (f.z0 + f.z1) / 2), c }; m.visible = false; scene.add(m); return m; })() : null).filter(Boolean);
   // leftovers falling at the end: lots of little chopped bits
   const bits = Array.from({ length: 14 }, (_, i) => { const m = mesh(new THREE.BoxGeometry(0.8 + (i % 3) * 0.5, 0.7, 1.2 + (i % 2) * 0.6), new THREE.MeshBasicMaterial({ color: slabCol(i * 7 + 3) }), 0, 0, 0, false); m.userData.isInk = true; m.visible = false; scene.add(m); return m; });
+  // the aftermath: chopped bits lying all over the square (shown only at the end)
+  const rubble = new THREE.Group(); rubble.visible = false; scene.add(rubble);
+  { const r = rng(77); for (let k = 0; k < 34; k++) { const a = r() * TAU, d = 4.2 + r() * 11, w = 0.6 + r() * 1.3, dd = 0.6 + r() * 1.6, h = 0.45 + r() * 0.4, m = slabMesh(w, h, dd, slabCol(Math.floor(r() * 40)), 0.06);
+      m.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); m.rotation.set((r() - 0.5) * 0.3, r() * TAU, (r() - 0.5) * 0.3); rubble.add(m); } }
+  // a big tin bucket (somebody hides in it)
+  const bucket = new THREE.Group(); bucket.visible = false; scene.add(bucket);
+  { const b = mesh(new THREE.CylinderGeometry(0.52, 0.42, 0.78, 20, 1, true), std(0xa8b4c0, 0.5, { side: THREE.DoubleSide }), 0, 0.39, 0); bucket.add(b); bucket.add(mesh(new THREE.TorusGeometry(0.52, 0.04, 6, 24), std(0x8a96a2, 0.5), 0, 0.78, 0)).children.at(-1).rotation.x = Math.PI / 2;
+    bucket.add(mesh(new THREE.CircleGeometry(0.42, 20), std(0x7a8692, 0.5), 0, 0.01, 0)).children.at(-1).rotation.x = -Math.PI / 2; }
   let shown = 0, wob = 0, wobT = 0;
   // how many slabs stand (n may be fractional: the last one is still dropping), and the tower's sway
   function setTower(n, { wobble = 0, t = 0 } = {}) {
@@ -156,8 +199,8 @@ export async function createStacktown(renderer) {
   // the live slab: u = 0 is where it stops (u = -1 is far out to one side), drop 0..1 lowers it onto the stack
   const center = (f) => V((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2);
   function setLive(i, { u = 0, drop = 0, visible = true, lift = 1.3 } = {}) {
-    live.visible = visible && i < TOWER.length; if (!live.visible) return; const s = TOWER[i], f = s.full || s;
-    live.scale.set(f.x1 - f.x0, 1, f.z1 - f.z0); live.material.color.copy(slabCol(i));
+    liveHolder.visible = visible && i < TOWER.length; if (!liveHolder.visible) return; const s = TOWER[i], f = s.full || s;
+    if (live.userData.key !== i) { liveHolder.remove(live); live = slabMesh(f.x1 - f.x0, SLAB_H, f.z1 - f.z0, slabCol(i)); live.userData.key = i; liveHolder.add(live); }
     const c = center(f), travel = 9; live.position.set(c.x + (s.axis === "x" ? u * travel : 0), i * SLAB_H + SLAB_H / 2 + (1 - drop) * lift, c.z + (s.axis === "z" ? u * travel : 0));
   }
   const slabPos = (i) => center(TOWER[i].full || TOWER[i]).setY(i * SLAB_H + SLAB_H / 2);
@@ -232,6 +275,6 @@ export async function createStacktown(renderer) {
   const tick = (t) => { birds.forEach((b, i) => flapBird(b, t + i)); balloon.rotation.y = t * 0.05; sat.rotation.y = t * 0.15; sat.rotation.z = Math.sin(t * 0.3) * 0.2; clouds.rotation.y = t * 0.004; };
   setSky(5); focus(V(0, 0, 0));
   const set = { scene, camera, exposure: 1, bloom: { strength: 0.45, radius: 0.55, threshold: 0.9 }, post: {} };
-  return { ...set, set, sun, hemi, amb, setSky, focus, sunDir, tick, town, grass, slabs, tower, setTower, topOf, setLive, live, chunks, setChunk, bits,
-    slabPos, chunkAt, stall, stallTable, awning, fruitPile, cart, cartBody, wheels, chickens, chick, fruitFly, planks, puffs, burstPool, dust, clearFx, birds, balloon, clouds, sat, earth, R_E, domes };
+  return { ...set, set, sun, hemi, amb, setSky, focus, sunDir, tick, town, grass, slabs, tower, setTower, topOf, setLive, liveHolder, get live() { return live; }, chunks, setChunk, bits,
+    slabPos, chunkAt, rubble, bucket, stall, stallTable, awning, fruitPile, cart, cartBody, wheels, chickens, chick, fruitFly, planks, puffs, burstPool, dust, clearFx, birds, balloon, clouds, sat, earth, R_E, domes };
 }

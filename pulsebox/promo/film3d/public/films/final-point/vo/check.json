@@ -160,5 +160,15 @@
   "sim": 0.893,
   "pesq": 3.88,
   "heard": "the kids won the final by falling over"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.19,
+  "sim": 0.889,
+  "pesq": 3.7,
+  "heard": "in flop hoops every point changes the rules free on pulse box"
  }
 }

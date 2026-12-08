@@ -80,7 +80,7 @@ export async function makeShots(renderer, tl) {
       St.burstPool(St.planks, cartP, 9, { seed: 2, speed: 5, up: 5 }); }
     if (n >= 3 && skip !== 2) St.setChunk(2, 1, KID_HIT);
   }
-  kit.onReset(() => { St.clearFx(); St.chunks.forEach((m) => (m.visible = false)); St.live.visible = false; St.stall.scale.set(1, 1, 1); St.fruitPile.visible = true; St.cartBody.visible = true;
+  kit.onReset(() => { St.clearFx(); St.chunks.forEach((m) => (m.visible = false)); St.liveHolder.visible = false; St.stall.scale.set(1, 1, 1); St.fruitPile.visible = true; St.cartBody.visible = true;
     St.wheels.forEach((w, i) => { w.position.set(0, 0.6, i ? 0.85 : -0.85); w.rotation.set(Math.PI / 2, 0, 0); }); St.cart.position.copy(CART); St.cart.rotation.set(0, 0, 0);
     St.chickens.forEach((c, i) => { c.position.set(-4 + i * 0.6, 0, -11.6 + (i % 2) * 0.5); c.rotation.set(0, 0, 0); }); St.birds.forEach((b) => (b.visible = false)); St.balloon.visible = false; St.sat.visible = false;
     St.setTower(6); press(0); });
@@ -204,7 +204,7 @@ export async function makeShots(renderer, tl) {
       // it slides in fast, she taps, it drops (hanging off the side); on "chopped" the overhang is sliced and tips off
       const tap = an + 0.1, slide = lt < tap ? -1 + 2 * ((lt * 0.9) % 1) * 0 + lerp(-1, 0, eo(lt / tap)) : 0, drop = eo(clamp((lt - tap) / 0.18));
       const cut = lt > ch;
-      if (!cut) St.setLive(6, { u: slide, drop }); else { St.live.visible = false; St.setTower(7); St.setChunk(0, clamp((lt - ch) / 1.4) * 0.12, STALL_HIT); }
+      if (!cut) St.setLive(6, { u: slide, drop }); else { St.liveHolder.visible = false; St.setTower(7); St.setChunk(0, clamp((lt - ch) / 1.4) * 0.12, STALL_HIT); }
       if (cut) St.slabs[6].visible = true;
       const [c, u] = cuts(lt, [tap - 0.05, ov - 0.1]);
       if (c === 0) {   // looking down at her button hand
