@@ -6,27 +6,33 @@
     const px = ox - dx * t, py = oy - dy * t, d2 = px * px + py * py; if (d2 > r * r) return -1;
     return t - Math.sqrt(r * r - d2);
   }
-  // an instant bullet: hits the first person, car, barrel or building on its line
-  function fireBullet(src, x, y, a, dmg, range, byPlayer, fromAir, wid) {
-    const dx = Math.cos(a), dy = Math.sin(a);
+  // an instant bullet: hits the first person, car, barrel or building on its line; the player's better guns
+  // pass through several people (w.pierce) before stopping
+  function fireBullet(src, x, y, a, dmg, range, byPlayer, fromAir, wid, w) {
+    const dx = Math.cos(a), dy = Math.sin(a), pr = byPlayer ? 16 : 11, pierce = (w && w.pierce) || 1;
     let best = fromAir ? range : rayWall(x, y, dx, dy, range), hit = null, hk = 'wall';
-    pedsNear(x + dx * range / 2, y + dy * range / 2, range / 2 + 20, p => { if (p === src) return; const t = rayCircle(x, y, dx, dy, p.x, p.y, 11); if (t >= 0 && t < best) { best = t; hit = p; hk = 'ped'; } });
     const pl = GS.pl;
     if (!byPlayer && !pl.car && !pl.dead) { const t = rayCircle(x, y, dx, dy, pl.x, pl.y, 11); if (t >= 0 && t < best) { best = t; hit = pl; hk = 'pl'; } }
     for (const c of GS.cars) { if (c === src || (byPlayer && c === pl.car) || Math.abs(c.x - x) > range + 60 || Math.abs(c.y - y) > range + 60) continue; for (const cc of carCircles(c)) { const t = rayCircle(x, y, dx, dy, cc[0], cc[1], cc[2]); if (t >= 0 && t < best) { best = t; hit = c; hk = 'car'; } } }
     for (const o of nearbyProps(x, y, range)) { if (o.dead || (o.k !== 'barrel' && o.k !== 'pump')) continue; const t = rayCircle(x, y, dx, dy, o.x, o.y, o.r); if (t >= 0 && t < best) { best = t; hit = o; hk = 'prop'; } }
     if (byPlayer && GS.heli && !GS.heli.dead) { const h = GS.heli, t = rayCircle(x, y, dx, dy, h.x, h.y - h.z * .25, 34); if (t >= 0 && t < best + 200) { best = Math.min(best, t); hit = h; hk = 'heli'; } }
+    // the people on the line before whatever stops it
+    const ppl = [];
+    pedsNear(x + dx * range / 2, y + dy * range / 2, range / 2 + 20, p => { if (p === src || p.dead) return; const t = rayCircle(x, y, dx, dy, p.x, p.y, pr); if (t >= 0 && t < best) ppl.push([t, p]); });
+    ppl.sort((u, v) => u[0] - v[0]);
+    if (ppl.length >= pierce) { best = ppl[pierce - 1][0]; hit = ppl[0][1]; hk = 'ped'; ppl.length = pierce; }
     const ex = x + dx * best, ey = y + dy * best;
-    GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: wid || 2, c: byPlayer ? '#fff6a8' : '#ffb0a0' });
+    GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: (w && w.tw) || wid || 2, c: w && w.tc ? w.tc : byPlayer ? '#fff6a8' : '#ffb0a0' });
     const by = byPlayer ? pl : src;
-    if (hk === 'ped') hurt(hit, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: best, weapon: byPlayer ? pl.weapon : null });
-    else if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
+    for (const [t, p] of ppl) hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null });
+    if (hk === 'ped') return ppl[0][1];
+    if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
     else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); if (hit.driver && hit.ai !== 'player' && R() < .08 * dmg / 30 && byPlayer) { // a lucky shot through the window
         hit.panic = 6; } }
     else if (hk === 'prop') propHit(hit, dmg, by);
     else if (hk === 'heli') { hit.hp -= dmg; sparks(ex, ey, a + Math.PI, 3); if (hit.hp <= 0 && !hit.dead) { hit.dead = true; hit.killer = by; addMayhem(150, hit.x, hit.y, 'CHOPPER DOWN!'); } }
     else if (best < range - 1) sparks(ex, ey, a + Math.PI, 2);
-    return hit;
+    return ppl.length ? ppl[0][1] : hit;
   }
   function nearbyProps(x, y, range) { const out = []; for (const p of city.props) if (Math.abs(p.x - x) < range && Math.abs(p.y - y) < range) out.push(p); return out; }
   function sparks(x, y, a, n) { for (let k = 0; k < n; k++) { const t = a + rr(-.9, .9), s = rr(80, 260); GS.sparks.push({ x, y, vx: Math.cos(t) * s, vy: Math.sin(t) * s, t: 0, T: rr(.12, .25) }); } }
@@ -51,10 +57,11 @@
     if (p.dead) return; p.dead = true;
     let how = info.how;
     if (!how) {
-      const w = info.weapon;
-      if (w === 'shotgun' && info.dist < 170) how = 'blast';
+      const w = info.weapon, wd = w && WBY[w];
+      if (wd && wd.gore) how = wd.gore;
+      else if (wd && wd.blast && info.dist < 170) how = 'blast';
       else if (w === 'minigun' && R() < .3) how = 'blast';
-      else if (R() < (w === 'rifle' ? .4 : w === 'pistol' ? .2 : .12)) how = 'head';
+      else if (R() < (wd && wd.head ? wd.head : w === 'rifle' ? .4 : w === 'pistol' ? .2 : .12)) how = 'head';
       else how = 'shot';
     }
     goreDeath(p, how, info.a || 0, info.force || 200);
@@ -83,7 +90,7 @@
     const pl = GS.pl; if (!pl.dead) { const pd = hyp((pl.car || pl).x - x, (pl.car || pl).y - y); if (!pl.car && pd < r) hurtPlayer(dmg * (1 - pd / r) * .6, pd < r * .5 ? 'boom' : 'hit', Math.atan2(pl.y - y, pl.x - x)); }
     if (GS.heli && !GS.heli.dead && hyp(GS.heli.x - x, GS.heli.y - y) < r + 30) { GS.heli.hp -= dmg; if (GS.heli.hp <= 0) { GS.heli.dead = true; GS.heli.killer = src; if (src === GS.pl) addMayhem(150, x, y, 'CHOPPER DOWN!'); } }
     alarm(x, y, 650, src === GS.pl);
-    if (src === GS.pl) addHeat(4, x, y);
+    if (src === GS.pl && copNear(x, y, 900)) addHeat(2, x, y);
   }
 
   /* ---------- the player's guns ---------- */
@@ -101,17 +108,17 @@
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
     if (w.kind === 'hit') {
-      for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-w.spread, w.spread), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2);
-      GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : 1 });
-      gunSound(w); alarm(src.x, src.y, 420, true); addHeat(w.id === 'pistol' ? .25 : .15, src.x, src.y);
+      for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-w.spread, w.spread), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
+      GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
+      gunSound(w); alarm(src.x, src.y, 420, true); if (copNear(src.x, src.y, 650)) addHeat(.1, src.x, src.y);
     } else if (w.kind === 'rocket') {
-      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl }); K.noise(.3, .1, 300); K.sfx(150, .3, 'sawtooth', .06, 200); alarm(src.x, src.y, 500, true);
+      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); if (w.shell) { K.noise(.12, .1, 500); K.sfx(220, .12, 'square', .05, -120); } else { K.noise(.3, .1, 300); K.sfx(150, .3, 'sawtooth', .06, 200); } alarm(src.x, src.y, 500, true);
     } else if (w.kind === 'throw') {
       const d = Math.min(w.range, hyp(pl.aimX - src.x, pl.aimY - src.y) || w.range), sp = d * 1.25;
       GS.nades.push({ x: mx, y: my, z: 10, vx: Math.cos(a) * sp + (pl.car ? pl.car.vx : 0), vy: Math.sin(a) * sp + (pl.car ? pl.car.vy : 0), vz: 170, t: 1.5, src: pl }); K.sfx(400, .1, 'triangle', .05, -200);
     } else if (w.kind === 'flame') {
       for (let k = 0; k < 2; k++) { const t = a + rr(-.16, .16), s = rr(380, 460); GS.flames.push({ x: mx, y: my, vx: Math.cos(t) * s + (pl.car ? pl.car.vx : 0), vy: Math.sin(t) * s + (pl.car ? pl.car.vy : 0), t: 0, T: rr(.5, .65), hit: new Set() }); }
-      if ((GS.flameS -= 1) < 0) { GS.flameS = 4; K.noise(.12, .05, 900); } alarm(src.x, src.y, 360, true); addHeat(.05, src.x, src.y);
+      if ((GS.flameS -= 1) < 0) { GS.flameS = 4; K.noise(.12, .05, 900); } alarm(src.x, src.y, 360, true); if (copNear(src.x, src.y, 500)) addHeat(.03, src.x, src.y);
     }
   }
   function gunSound(w) {
@@ -126,8 +133,8 @@
       if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
       if (!boom && GS.heli && !GS.heli.dead && hyp(GS.heli.x - nx, GS.heli.y - GS.heli.z * .25 - ny) < 40) boom = true;
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
-      r.x = nx; r.y = ny; if (R() < .9) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
-      if (boom) { GS.rockets.splice(i, 1); explode(r.x, r.y, 115, 340, r.src, true); }
+      r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
+      if (boom) { GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket']; explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell); }
     }
     for (let i = GS.nades.length - 1; i >= 0; i--) {
       const n = GS.nades[i]; n.t -= dt; n.vz -= 600 * dt; n.z += n.vz * dt; if (n.z < 0) { n.z = 0; n.vz *= -.4; n.vx *= .6; n.vy *= .6; }

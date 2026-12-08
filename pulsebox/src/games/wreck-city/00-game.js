@@ -18,10 +18,10 @@ const GAME = {
   id: 'wreck-city', title: 'Wreck City', tagline: 'Steal a car. Cause some chaos.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
-    'Move with WASD and aim with the mouse. Click to shoot, 1-8 or Q/wheel to switch guns.',
-    'Press E next to a car to jump in (or drag a driver out). W/S drive, A/D steer, Space handbrake.',
-    'Kill quickly for mayhem combos. Shooting brings the cops: up to five stars. Respray shops clear them.',
-    'Your cash stays between runs: buy guns at the gun shops (red markers). On touch: left stick moves, right stick aims and fires.',
+    'Move with WASD and aim with the mouse: it locks onto whoever is nearest the cursor. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
+    'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
+    'Your cash stays between runs: buy 15 guns, up to the Laser Rifle and Gib Ray, at the gun shops (red markers). On touch: left stick moves, right stick aims and fires.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
 };

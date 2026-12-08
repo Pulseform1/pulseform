@@ -47,7 +47,7 @@
   function damageCar(c, dmg, src) {
     if (c.dead) return; c.hp -= dmg; c.hitT = .1;
     if (c.dmgMarks.length < 6 && R() < dmg / 40) c.dmgMarks.push([rr(-.4, .4), rr(-.35, .35), rr(4, 8)]);
-    if (src === GS.pl && c.ai !== 'player') { if (c.d.cop) addHeat(12, c.x, c.y); else if (c.driver) addHeat(2, c.x, c.y); if (c.driver && R() < .5) c.panic = 6; }
+    if (src === GS.pl && c.ai !== 'player') { if (c.d.cop) addHeat(6, c.x, c.y); else if (c.driver && copNear(c.x, c.y, 600)) addHeat(1, c.x, c.y); if (c.driver && R() < .5) c.panic = 6; }
     if (c.hp <= c.max * .15 && c.fireT === 0) { c.fireT = 3.5; c.burnBy = src; }
     if (c.hp <= -c.max * .25) wreckCar(c, src);
   }

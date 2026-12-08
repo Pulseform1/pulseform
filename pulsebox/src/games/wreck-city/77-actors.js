@@ -76,7 +76,11 @@
 
   /* ---------- people ---------- */
   const CHAR = { skin: '#3a2a22', hair: '#1c1714', shirt: '#2a2420', pants: '#231e1b' };
-  const GUNS = { pistol: [10, 3.4, 2.6], smg: [15, 4.2, 3], shotgun: [24, 3.4, 3], rifle: [26, 3.8, 3], grenade: [0, 0, 0], flamer: [22, 5.5, 5.5], rocket: [32, 6.5, 6.5], minigun: [26, 7, 7] };
+  const GUNS = { pistol: [10, 3.4, 2.6], smg: [15, 4.2, 3], shotgun: [24, 3.4, 3], rifle: [26, 3.8, 3], grenade: [0, 0, 0], flamer: [22, 5.5, 5.5], rocket: [32, 6.5, 6.5], minigun: [26, 7, 7],
+    revolver: [14, 4.4, 3], autoshot: [24, 5.4, 4], goldsmg: [16, 4.6, 3.2], sniper: [40, 3.6, 3], launcher: [26, 7.5, 7.5], laser: [30, 5.4, 4.4], gibray: [28, 8.5, 8.5] };
+  // a second piece on the bigger guns: [x, y, len, height, width, colour or null for the gun's own]
+  const GUN2 = { flamer: [-8, 25, 7, 12, 9, '#d8402e'], rocket: [-8, 25, 10, 6, 6], minigun: [-8, 25, 7, 6, 6], sniper: [14, 30.5, 12, 3, 3, '#14161c'], launcher: [0, 21.5, 10, 4, 4, '#2a2e24'],
+    laser: [20, 26.5, 14, 3, 3, '#5ff4ff'], gibray: [18, 26.5, 10, 10.5, 10.5, '#e066ff'], goldsmg: [6, 22, 4, 6, 3] };
   function pc(hex, flash) { if (!flash) return col(hex); return cT.copy(col(hex)).lerp(col('#ffffff'), flash); }
   // a whole person on top of base matrix B (feet at the origin, facing +X)
   function bodyParts(B, L, o) {
@@ -121,7 +125,7 @@
       const rec = p === GS.pl ? p.recoil * .25 : 0;
       o.arm = [[0, -.35, Math.PI / 2 - .05 - rec], [0, .35, Math.PI / 2 - .05 - rec]];
       put(I.gun, wm(B, loc(9 - rec * 10, 26.5, 0, 0, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
-      if (gunId === 'flamer' || gunId === 'rocket' || gunId === 'minigun') put(I.gun, wm(B, loc(-8, 25, 0, 0, 0, 0)).scale(vB.set(gunId === 'rocket' ? 10 : 7, gunId === 'flamer' ? 12 : 6, gunId === 'flamer' ? 9 : 6)), col(gunId === 'flamer' ? '#d8402e' : WBY[gunId].col));
+      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(g2[0] - rec * 10, g2[1], 0, 0, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
     } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
     else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
     else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
@@ -270,7 +274,7 @@
     for (const s of GS.sparks) { mA.makeRotationY(-Math.atan2(s.vy, s.vx)); mA.scale(vB.set(7, 1.3, 1.3)); mA.setPosition(s.x, 16, s.y); put(I.spark, mA); }
     for (const t of GS.tracers) { const a = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), l = Math.hypot(t.x1 - t.x0, t.y1 - t.y0); mA.makeRotationY(-a); mA.scale(vB.set(l, t.w * .9, t.w * .9)); mA.setPosition(t.x0, 25, t.y0); put(I.tracer, mA, col(t.c)); }
     for (const f of GS.flashes) { mA.makeRotationY(-f.a); mA.scale(vB.set(11 * f.s, 5 * f.s, 5 * f.s)); mA.setPosition(f.x + Math.cos(f.a) * 6, 26, f.y + Math.sin(f.a) * 6); put(I.flash, mA); }
-    for (const r of GS.rockets) { mA.makeRotationY(-r.a); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
+    for (const r of GS.rockets) { if (r.w === 'launcher') { mA.makeRotationY(r.t * 9); mA.setPosition(r.x, 24, r.y); put(I.nade, mA); continue; } mA.makeRotationY(-r.a); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
     for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }

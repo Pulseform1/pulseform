@@ -19,15 +19,30 @@
     } else {
       const [wx, wy] = toWorld(mouse.x, mouse.y); pl.aimX = wx; pl.aimY = wy; inp.fire = mouse.down;
       // pointing at the helicopter aims at it (it flies high above the street)
-      const h = GS.heli; if (h && !h.dead && X) { const hs = toScreen(h.x, h.y, 190 + h.z * .45); if (hs && hyp(hs[0] - mouse.x, hs[1] - mouse.y) < 80) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; } }
+      const h = GS.heli; GS.lock = null;
+      if (h && !h.dead && X && (() => { const hs = toScreen(h.x, h.y, 190 + h.z * .45); return hs && hyp(hs[0] - mouse.x, hs[1] - mouse.y) < 80; })()) { pl.aimX = h.x; pl.aimY = h.y - h.z * .25; }
+      else mouseAssist(pl);
     }
     return inp;
   }
+  // mouse aim: the cursor locks onto the person nearest to it (on screen) when one is close, so shots land
+  function mouseAssist(pl) {
+    if (!X || pl.dead) return;
+    const me = pl.car || pl, w = WBY[pl.weapon], rng = w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
+    if (!rng) return;
+    let best = null, bs = GS.touch ? 0 : 95;
+    pedsNear(me.x, me.y, rng, p => {
+      if (p.dead) return; const sp = toScreen(p.x, p.y, 26); if (!sp) return;
+      const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (KINDS[p.kind].law || p.hostile ? 15 : 0);
+      if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; }
+    });
+    if (best) { pl.aimX = best.x; pl.aimY = best.y; GS.lock = best; }
+  }
   // touch aim snaps to the nearest person close to where you point
   function assist(a) {
-    const me = GS.pl.car || GS.pl; let best = null, bs = .3;
-    pedsNear(me.x, me.y, 560, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
-    if (best) { GS.pl.aimX = best.x; GS.pl.aimY = best.y; return Math.atan2(best.y - me.y, best.x - me.x); }
+    const me = GS.pl.car || GS.pl; let best = null, bs = .5; GS.lock = null;
+    pedsNear(me.x, me.y, 760, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
+    if (best) { GS.pl.aimX = best.x; GS.pl.aimY = best.y; GS.lock = best; return Math.atan2(best.y - me.y, best.x - me.x); }
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 
@@ -137,7 +152,7 @@
     if (!d || !GS || K.bot) return;
     if (GS.shop) { if (c === 'Enter') GS.shop = null; return; }
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
-    const n = /^Digit([1-8])$/.exec(c); if (n) switchWeapon(0, WEAPONS[+n[1] - 1].id);
+    const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
     if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);
   };
   GAME.esc = () => { if (GS && GS.shop) { GS.shop = null; return true; } return false; };

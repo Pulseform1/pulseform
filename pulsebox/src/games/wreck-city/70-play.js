@@ -1,7 +1,7 @@
 
   /* ================= a run ================= */
   let GS = null;
-  const HEAT_STARS = [0, 6, 30, 75, 140, 230];
+  const HEAT_STARS = [0, 15, 50, 110, 190, 290];   // heat needed for each star (raised so the cops come less easily)
   function newRun() {
     if (!city) genCity(20261208);
     const spots = []; for (let y = 30; y < 74; y++) for (let x = 30; x < 74; x++) if (tAt(x, y) === WALK && tAt(x + 1, y) === ROAD) spots.push([x * T + 32, y * T + 32]);
@@ -86,12 +86,14 @@
 
   /* ---------- heat and stars ---------- */
   function addHeat(n, x, y) { if (K.bot) return; GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STAR' + (s > 1 ? 'S' : '') + ' WANTED', '#ff4d4d'); K.sfx(880, .2, 'square', .05); K.sfx(660, .2, 'square', .05, 0, .2); } } }
+  // a cop (on foot or in a car) within r of a spot: small crimes only count when one is around
+  function copNear(x, y, r) { if (GS.stars > 0) return true; for (const p of GS.peds) if (!p.dead && KINDS[p.kind].law && Math.abs(p.x - x) < r && Math.abs(p.y - y) < r) return true; for (const c of GS.cars) if (c.d.cop && !c.dead && c.ai !== 'player' && Math.abs(c.x - x) < r && Math.abs(c.y - y) < r) return true; return false; }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
     GS.crimeT += dt; const pl = GS.pl, me = pl.car || pl;
     let seen = false; if (GS.stars > 0) { for (const p of GS.peds) if (KINDS[p.kind].law && hyp(p.x - me.x, p.y - me.y) < 500 && los(p.x, p.y, me.x, me.y)) { seen = true; break; } if (!seen) for (const c of GS.cars) if (c.ai === 'police' && hyp(c.x - me.x, c.y - me.y) < 600 && los(c.x, c.y, me.x, me.y)) { seen = true; break; } if (GS.heli && !GS.heli.dead) seen = true; }
     GS.seen = seen;
-    if (GS.crimeT > 5 + GS.stars * 1.5 && !seen) { GS.heat = Math.max(0, GS.heat - dt * (14 - GS.stars * 2)); const s = starsFor(GS.heat); if (s < GS.stars) { GS.stars = s; if (s === 0) { banner('YOU LOST THE COPS', '#7ad957'); for (const c of GS.cars) if (c.d.cop) c.siren = false; } } }
+    if (GS.crimeT > 3 + GS.stars && !seen) { GS.heat = Math.max(0, GS.heat - dt * (22 - GS.stars * 2.5)); const s = starsFor(GS.heat); if (s < GS.stars) { GS.stars = s; if (s === 0) { banner('YOU LOST THE COPS', '#7ad957'); for (const c of GS.cars) if (c.d.cop) c.siren = false; } } }
   }
 
   /* ---------- mayhem and kills ---------- */
@@ -104,7 +106,7 @@
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
-    addHeat(law ? (p.kind === 'swat' ? 28 : 20) : p.kind === 'gang' ? 3 : 6, p.x, p.y);
+    addHeat(law ? (p.kind === 'swat' ? 20 : 14) : p.kind === 'gang' ? 1 : copNear(p.x, p.y, 700) ? 6 : 3, p.x, p.y);
     const r = GS.ramp; if (r) { const w = info.car ? 'car' : (info.weapon || GS.pl.weapon); if (w === r.rp.w && (!r.rp.heads || how === 'head')) { r.n++; GS.pops.push({ x: p.x, y: p.y - 30, s: r.n + '/' + r.rp.n, c: '#ff4d4d', t: 0 }); } }
   }
   function addMayhem(pts, x, y, label) {
@@ -129,6 +131,7 @@
     goreDeath(pl, how, a, 300); GS.wasted = .001; GS.slow = .35;
     K.sfx(300, 1.2, 'sawtooth', .08, -250); K.noise(.4, .12, 200);
   }
+  const carReach = c => c.d.len / 2 + 70 + Math.min(60, Math.abs(c.v || 0) * .15);   // generous, and more for moving cars
   function enterExit() {
     const pl = GS.pl; if (pl.dead) return;
     if (pl.car) {
@@ -136,7 +139,7 @@
       for (const s of [-1, 1]) { const e = { x: c.x + fy * s * (c.d.wid / 2 + 16) - fx * 4, y: c.y - fx * s * (c.d.wid / 2 + 16) - fy * 4 }; collideCircle(e, 9); if (hyp(e.x - c.x, e.y - c.y) > c.d.wid / 2 + 6) { pl.x = e.x; pl.y = e.y; break; } }
       c.ai = 'none'; c.driver = null; pl.car = null; K.sfx(300, .08, 'square', .04); return;
     }
-    let best = null, bd = 1e9; for (const c of GS.cars) { if (c.dead) continue; const d = hyp(c.x - pl.x, c.y - pl.y); if (d < c.d.len / 2 + 36 && d < bd) { bd = d; best = c; } }
+    let best = null, bd = 1e9; for (const c of GS.cars) { if (c.dead) continue; const d = hyp(c.x - pl.x, c.y - pl.y); if (d < carReach(c) && d < bd) { bd = d; best = c; } }
     if (!best) { toastMsg('No car close enough'); return; }
     const c = best;
     if (c.driver || c.crew) {
@@ -144,7 +147,7 @@
       const [fx, fy] = carFwd(c), kind = c.d.cop ? (c.type === 'swat' ? 'swat' : 'cop') : R() < .15 ? 'gang' : 'civ';
       const n = Math.max(1, c.crew || 1);
       for (let k = 0; k < n; k++) { const p = makePerson(kind, c.x + fy * (c.d.wid / 2 + 18) + fx * (k * 14 - 10), c.y - fx * (c.d.wid / 2 + 18) + fy * (k * 14 - 10)); if (k === 0 && c.driver) p.look = c.driver; collideCircle(p, 9); if (KINDS[kind].fight) { p.state = 'fight'; p.hostile = true; } else { p.state = 'flee'; p.fleeT = 6; p.fx = c.x; p.fy = c.y; scream(p); } GS.peds.push(p); }
-      if (c.d.cop) addHeat(25, c.x, c.y); else addHeat(3, c.x, c.y);
+      if (c.d.cop) addHeat(10, c.x, c.y); else if (copNear(c.x, c.y, 600)) addHeat(2, c.x, c.y);
       c.crew = 0; K.noise(.1, .06, 900);
     }
     c.ai = 'player'; c.driver = pl.look; c.siren = false; c.seg = null; pl.car = c; if (c.slot) { c.slot.car = null; c.slot.used = GS.t; c.slot = null; }
@@ -176,8 +179,10 @@
     }
     playerFire(dt, inp.fire);
   }
+  const haveGuns = () => WEAPONS.filter(w => GS.pl.ammo[w.id] !== undefined || (GS.ramp && GS.ramp.rp.w === w.id));
   function switchWeapon(dir, id) {
-    const pl = GS.pl, have = WEAPONS.filter(w => pl.ammo[w.id] !== undefined || (GS.ramp && GS.ramp.rp.w === w.id));
+    const pl = GS.pl, have = haveGuns();
+    if (typeof id === 'number') { const w = have[id]; if (w && w.id !== pl.weapon) { pl.weapon = w.id; pl.fireCd = Math.max(pl.fireCd, .15); K.sfx(700, .04, 'square', .03); } return; }
     if (id) { if (have.some(w => w.id === id)) pl.weapon = id; return; }
     let i = have.findIndex(w => w.id === pl.weapon); i = (i + dir + have.length) % have.length; pl.weapon = have[i].id; pl.fireCd = Math.max(pl.fireCd, .15); K.sfx(700, .04, 'square', .03);
   }
@@ -192,7 +197,7 @@
       else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + 45); GS.pops.push({ x: p.x, y: p.y - 10, s: '+HEALTH', c: '#ff6a6a', t: 0 }); K.chime(660, [0, 7]); }
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
       else if (p.k === 'ammo') {
-        const w = pick(WEAPONS.filter(q => q.id !== 'pistol')), had = pl.ammo[w.id] !== undefined;
+        const w = pick(WEAPONS.filter(q => q.id !== 'pistol' && (q.price <= 12000 || pl.ammo[q.id] !== undefined))), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
         GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
       }

@@ -1,16 +1,25 @@
 
-  /* ---------- weapons (keys 1-8) ---------- */
+  /* ---------- weapons (keys 1-9, 0, then Q/Tab/wheel) ---------- */
   // kind: hit = instant bullets, flame = fire stream, rocket = exploding projectile, throw = grenade
   // gore: how a kill with it tends to look. ammo is what you carry at the start of a run (Infinity for the pistol).
   const WEAPONS = [
-    { id: 'pistol', name: 'Pistol', price: 0, kind: 'hit', dmg: 36, rate: .26, spread: .035, range: 720, pellets: 1, ammo: Infinity, ammoBuy: 0, ammoCost: 0, auto: false, snd: [900, .05], col: '#3a3f4c' },
-    { id: 'smg', name: 'SMG', price: 1500, kind: 'hit', dmg: 22, rate: .075, spread: .1, range: 640, pellets: 1, ammo: 360, ammoBuy: 240, ammoCost: 200, auto: true, snd: [1200, .03], col: '#2d3340' },
-    { id: 'shotgun', name: 'Shotgun', price: 2500, kind: 'hit', dmg: 19, rate: .72, spread: .3, range: 430, pellets: 9, ammo: 50, ammoBuy: 40, ammoCost: 250, auto: false, snd: [260, .14], col: '#6b4b2a', blast: true },
-    { id: 'rifle', name: 'Assault Rifle', price: 5000, kind: 'hit', dmg: 46, rate: .11, spread: .045, range: 920, pellets: 1, ammo: 270, ammoBuy: 180, ammoCost: 400, auto: true, snd: [700, .05], col: '#4a4f3a' },
+    { id: 'pistol', name: 'Pistol', price: 0, kind: 'hit', dmg: 36, rate: .26, spread: .018, range: 720, pellets: 1, ammo: Infinity, ammoBuy: 0, ammoCost: 0, auto: false, snd: [900, .05], col: '#3a3f4c' },
+    { id: 'smg', name: 'SMG', price: 1500, kind: 'hit', dmg: 22, rate: .075, spread: .05, range: 640, pellets: 1, ammo: 360, ammoBuy: 240, ammoCost: 200, auto: true, snd: [1200, .03], col: '#2d3340' },
+    { id: 'shotgun', name: 'Shotgun', price: 2500, kind: 'hit', dmg: 19, rate: .72, spread: .22, range: 430, pellets: 9, ammo: 50, ammoBuy: 40, ammoCost: 250, auto: false, snd: [260, .14], col: '#6b4b2a', blast: true },
+    { id: 'rifle', name: 'Assault Rifle', price: 5000, kind: 'hit', dmg: 46, rate: .11, spread: .022, range: 920, pellets: 1, ammo: 270, ammoBuy: 180, ammoCost: 400, auto: true, snd: [700, .05], col: '#4a4f3a' },
     { id: 'grenade', name: 'Grenades', price: 3000, kind: 'throw', dmg: 320, rate: .6, range: 520, ammo: 12, ammoBuy: 10, ammoCost: 500, auto: false, snd: [500, .05], col: '#4f6a3a' },
     { id: 'flamer', name: 'Flamethrower', price: 8000, kind: 'flame', dmg: 7, rate: .028, range: 300, ammo: 700, ammoBuy: 500, ammoCost: 700, auto: true, snd: [0, 0], col: '#b0402a' },
     { id: 'rocket', name: 'Rocket Launcher', price: 12000, kind: 'rocket', dmg: 340, rate: 1.05, range: 1200, ammo: 16, ammoBuy: 12, ammoCost: 1200, auto: false, snd: [150, .2], col: '#3d5a3a' },
-    { id: 'minigun', name: 'Minigun', price: 20000, kind: 'hit', dmg: 28, rate: .034, spread: .13, range: 760, pellets: 1, ammo: 1200, ammoBuy: 900, ammoCost: 1500, auto: true, snd: [1500, .025], col: '#30343d', spin: true },
+    { id: 'minigun', name: 'Minigun', price: 20000, kind: 'hit', dmg: 28, rate: .034, spread: .07, range: 760, pellets: 1, ammo: 1200, ammoBuy: 900, ammoCost: 1500, auto: true, snd: [1500, .025], col: '#30343d', spin: true },
+    // the better guns: pierce = people one bullet passes through, head = headshot chance, gore = how its kills look,
+    // tc = tracer colour, tw = tracer width, boomR = blast radius for launcher shells
+    { id: 'revolver', name: 'Hand Cannon', price: 4000, kind: 'hit', dmg: 110, rate: .42, spread: .01, range: 980, pellets: 1, ammo: 72, ammoBuy: 48, ammoCost: 300, auto: false, snd: [420, .09], col: '#8a8f99', pierce: 2, head: .55, tw: 3 },
+    { id: 'autoshot', name: 'Auto Shotgun', price: 9000, kind: 'hit', dmg: 22, rate: .2, spread: .2, range: 470, pellets: 8, ammo: 96, ammoBuy: 64, ammoCost: 600, auto: true, snd: [240, .12], col: '#2c2f36', blast: true },
+    { id: 'goldsmg', name: 'Gold SMGs', price: 12000, kind: 'hit', dmg: 34, rate: .045, spread: .045, range: 760, pellets: 1, ammo: 700, ammoBuy: 450, ammoCost: 900, auto: true, snd: [1350, .03], col: '#e8b923', head: .25, tc: '#ffe27a' },
+    { id: 'sniper', name: 'Sniper Rifle', price: 15000, kind: 'hit', dmg: 260, rate: .95, spread: 0, range: 1500, pellets: 1, ammo: 36, ammoBuy: 24, ammoCost: 800, auto: false, snd: [300, .16], col: '#3b4a3a', pierce: 3, head: .85, tw: 3.2 },
+    { id: 'launcher', name: 'Grenade Launcher', price: 18000, kind: 'rocket', dmg: 300, rate: .5, range: 1000, ammo: 36, ammoBuy: 24, ammoCost: 1200, auto: true, snd: [200, .12], col: '#4f5a2e', boomR: 100, shell: true },
+    { id: 'laser', name: 'Laser Rifle', price: 30000, kind: 'hit', dmg: 130, rate: .1, spread: .008, range: 1300, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 2000, auto: true, snd: [2200, .05], col: '#e8f6ff', pierce: 6, gore: 'blast', tc: '#5ff4ff', tw: 3.4 },
+    { id: 'gibray', name: 'Gib Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
