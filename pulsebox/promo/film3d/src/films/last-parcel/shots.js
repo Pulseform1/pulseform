@@ -136,7 +136,7 @@ export async function makeShots(renderer, tl) {
   const at = (t) => {
     if (t >= T_ZIP) { const s = t - T_ZIP, h = zipHand(s), c = h.clone().add(V(0, 0.12, 0)); const h2 = zipHand(s + 0.02); return { k: "zip", hand: h, up: c, pos: h.clone().add(V(0, -0.6, 0)), vel: h2.sub(h).multiplyScalar(50) }; }
     const sg = segs.find((s) => t < s.t1) || segs[segs.length - 1];
-    if (sg.k === "swing") { const u = clamp((t - sg.t0) / TS), phi = phiAt(u), h = swingAt(sg.A, phi), h2 = swingAt(sg.A, phiAt(u + 0.01)); return { k: "swing", hand: h, up: sg.A, pos: h.clone().add(V(0, -0.6, 0)), vel: h2.sub(h).multiplyScalar(100 / TS), u, A: sg.A }; }
+    if (sg.k === "swing") { const u = clamp((t - sg.t0) / TS), phi = phiAt(u), h = swingAt(sg.A, phi), h2 = swingAt(sg.A, phiAt(u + 0.01)); return { k: "swing", hand: h, up: sg.A, pos: h.clone().add(h.clone().sub(sg.A).normalize().multiplyScalar(0.6)), vel: h2.sub(h).multiplyScalar(100 / TS), u, A: sg.A }; }
     const s = t - sg.t0, p = sg.p0.clone().addScaledVector(sg.v, s).addScaledVector(GRAV, 0.5 * s * s); return { k: "fly", hand: p, pos: p.clone().add(V(0, -0.4, 0)), vel: sg.v.clone().addScaledVector(GRAV, s), u: s / (sg.t1 - sg.t0), A: sg.A, next: sg.next };
   };
   // put her on the route at time t (with the rope drawn when she is on one); o: expression etc.
@@ -224,7 +224,7 @@ export async function makeShots(renderer, tl) {
       }
       if (lt < c3) {   // the parcel, gripped tight, the street rushing past far below (low: the parcel fills the frame)
         const l = lt - c2, t = segs[6].t0 + 0.35 + l * 0.6, s = courier(t, pipHi, { expr: "determined" }); G.focus(s.hand, 20);
-        aim(cam, s.pos.clone().add(V(lerp(1.4, 1.1, l), lerp(-0.1, 0.1, l), 1.8)), s.pos.clone().add(V(0.1, 0.25, 0)), 38); shakeCam(cam, 0.15, lt);
+        aim(cam, s.pos.clone().add(V(lerp(1.7, 1.4, l), 0.35, 2.6)), s.pos.clone().add(V(0.1, 0.05, 0)), 40); shakeCam(cam, 0.15, lt);
         streaks(0.55, 0.15, lt); kit.sparkle(s.pos.clone().add(V(-0.1, 0.3, 0)), lt, 0.6, 90);
         return { post: POST({ warm: 0.4, dof: dofTo(s.pos, 0.003, 0.012) }) };
       }
@@ -263,15 +263,15 @@ export async function makeShots(renderer, tl) {
     rival(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s2", /^already/i, 0.55) - 0.1; G.setMood("gold");
       if (lt < c1) {   // he barrels over the bridge, huge grin, a basket piled with parcels
-        const x = -4 + lt * 6, p = bikeAt(x); ride(x, lt, brunoHi, { expr: "grin" }); G.focus(p, 15);
-        aim(cam, p.clone().add(V(3.2 - lt * 0.6, 3.0, 8.5)), p.clone().add(V(0, 1.1, 0)), 36); shakeCam(cam, 0.08, lt);
+        const x = -6 + lt * 4, p = bikeAt(x); ride(x, lt, brunoHi, { expr: "grin" }); G.focus(p, 15);
+        aim(cam, V(2.5, 4.2, 9.5), p.clone().add(V(0, 1.1, 0)), 34); shakeCam(cam, 0.08, lt);
         streaks(0.4, 0, lt); clockStamp(36 - lt, 1);
         return { post: POST({ dof: dofTo(p.clone().add(V(0, 1, 0)), 0.0012, 0.008) }), capY: H * 0.78 };
       }
       // crash zoom out up into the sky: he's halfway to the square; she's a speck way back up the hill
-      const l = lt - c1, k = eo(l / (D - c1)), x = -4 + c1 * 6 + l * 6, p = bikeAt(x); ride(x, lt, bruno, { expr: "grin" });
+      const l = lt - c1, k = eo(l / (D - c1)), x = -6 + c1 * 4 + l * 4, p = bikeAt(x); ride(x, lt, bruno, { expr: "grin" });
       const t = 0.4 + l, s = courier(t, pip, { expr: "determined" }); G.focus(V(-50, 0, 0), 70);
-      aim(cam, V(lerp(p.x + 6, 34, k), lerp(4, 46, k), lerp(4, 6, k)), V(lerp(p.x, -40, k), lerp(p.y + 1, 10, k), 0), lerp(40, 50, k));
+      aim(cam, V(lerp(p.x + 4, 34, k), lerp(6, 46, k), lerp(7, 6, k)), V(lerp(p.x, -40, k), lerp(p.y + 1, 10, k), 0), lerp(40, 50, k));
       kit.mark(p.clone().add(V(0, 3.2, 0)), "HIM", clamp((l - 0.2) * 2), "#ff6a5a", 90);
       kit.mark(s.pos.clone().add(V(0, 2.6, 0)), "HER", clamp((l - 0.45) * 2), "#ffd23d", 90);
       clockStamp(36 - lt, 1);
@@ -294,7 +294,7 @@ export async function makeShots(renderer, tl) {
         const l = lt - w1, hs = START, ridge = hs.position.y + hs.userData.ridge, p0 = V(START_X, ridge, hs.position.z);
         const t = segs[0].t0 + Math.max(0, l - 0.25) * 0.9, s = at(t), jump = clamp(l / 0.25), hand = p0.clone().add(V(0, 1.0, 0)).lerp(s.hand, ease(jump));
         const k = clamp(l / 0.2); rope(hand, hand.clone().lerp(A0, k)); if (l < 0.25) P(pipHi, { pos: p0, dir: 1, expr: "determined", props: { A: "box" }, armA: [0.5, 0.6], armB: [2.6, 0.05], crouch: 0.7 - l * 2 }); else hang(pipHi, hand, A0, { dir: 1, expr: "grin", props: { A: "box" }, oneHand: true, armA: [2.0, 0.9] });
-        G.focus(A0, 20); const im = impact(l, 0.2); aim(cam, p0.clone().add(V(-1.8, 1.6, 1.4)), A0.clone().lerp(p0, 0.3), 50); shakeCam(cam, im.shake, lt);
+        G.focus(A0, 20); const im = impact(l, 0.2); aim(cam, p0.clone().add(V(-2.6, 1.3, 2.6)), hand.clone().lerp(A0, 0.35), 52); shakeCam(cam, im.shake, lt);
         word(A0.clone().add(V(0.6, 1.0, 0)), "THWIP!", (l - 0.18) / 0.8, "#ffd23d", 140); kit.burst(A0, (l - 0.2) / 0.4, 50);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
       }
@@ -338,9 +338,9 @@ export async function makeShots(renderer, tl) {
       }
       // a granny on her balcony shakes her fist: her washing is gone
       const l2 = l - c2, wy = groundAt(-69, 0) + 5.0, gp = V(-69, wy, -STREET + 0.45); G.focus(gp, 12);
-      P(gran, { pos: gp, dir: 1, expr: "angry", armB: [2.5 + Math.sin(lt * 14) * 0.25, 1.0], armA: [0.4, 0.3], talk: 1 });
+      P(gran, { pos: gp.clone().add(V(0, 0.38, 0)), dir: 1, expr: "shock", armB: [2.5 + Math.sin(lt * 14) * 0.25, 1.0], armA: [0.4, 0.3], talk: 1 });
       const t = LAUN_T + 0.6 + l2; const s = courier(t, pip, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pip)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.15);
-      aim(cam, gp.clone().add(V(-1.2, 1.7, 3.0)), gp.clone().add(V(0.4, 0.95, 0)), 44);
+      aim(cam, gp.clone().add(V(-1.1, 1.25, 3.3)), gp.clone().add(V(0.35, 1.2, 0)), 40);
       word(head(gran).add(V(0.5, 0.6, 0)), "!!", l2 / 0.8, "#ff6a5a", 120); word(s.pos.clone().add(V(0, 1, 0)), "SORRY!", (l2 - 0.15) / 0.9, "#ffffff", 100, 0.1);
       return { post: POST({ warm: 0.4, dof: dofTo(head(gran), 0.0012, 0.008) }) };
     },
@@ -368,13 +368,13 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s6", /^over/i, 0.3) - 0.05, c2 = wordAt(sh, "s6", /^right/i, 0.65) - 0.1; G.setMood("gold"); clockStamp(25 - lt, 1);
       if (lt < c1) {   // she snaps the tether over the cable at the top of the mast and drops away down it
         const t = T_ZIP - 0.35 + lt * 0.9, s = courier(t, pipHi, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.1); G.focus(G.ZIP_A, 20);
-        aim(cam, G.ZIP_A.clone().add(V(3.0, -1.2, 4.4)), s.pos.clone().add(V(0.6, 0.2, 0)), lerp(50, 44, lt / c1)); const im = impact(t, T_ZIP); shakeCam(cam, im.shake, lt);
+        aim(cam, G.ZIP_A.clone().add(V(2.6, 1.6, -3.6)), s.pos.clone().add(V(0.8, -0.2, 0)), lerp(50, 44, lt / c1)); const im = impact(t, T_ZIP); shakeCam(cam, im.shake, lt);
         word(G.ZIP_A.clone().add(V(1.0, 0.6, 0)), "ZZZING!", (t - T_ZIP) / 1.0, "#ffd23d", 130);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash * 0.6 } };
       }
       if (lt < c2) {   // riding along with her: the river flashing by below, speed lines
         const l = lt - c1, t = T_ZIP + (c1 - 0.35) * 0.9 + l, s = courier(t, pipHi, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.1 + Math.sin(lt * 20) * 0.1); G.focus(s.pos, 20);
-        aim(cam, s.pos.clone().add(V(1.6, -0.6, 2.4)), s.pos.clone().add(V(-0.3, 0.1, 0)), 46); shakeCam(cam, 0.12, lt); speed(0.7, ...kit.toScreen(s.pos), lt);
+        aim(cam, s.pos.clone().add(V(1.6, -0.6, 2.4)), s.pos.clone().add(V(-0.3, 0.1, 0)), 46); shakeCam(cam, 0.12, lt); speed(0.4, ...kit.toScreen(s.pos), lt);
         const x = lerp(-3, 2, l / (c2 - c1)); ride(x, lt, bruno, { expr: "smug" });
         return { post: POST({ warm: 0.4 }), fx: { chroma: 0.4 } };
       }
@@ -456,7 +456,7 @@ export async function makeShots(renderer, tl) {
         G.focus(SQC, 30);
         if (lt < w1) {   // from the cobbles: she comes screaming in low over the crowd; they duck; hats fly
           crowd(lt, { expr: "shock", duck: uu > 0.3 && uu < 0.6, up: true });
-          aim(cam, V(hp.x + 2.6, hp.y - 1.2, Math.min(hp.z + 4.6, hp.x < 39 ? 2.4 : 99)), hp.clone().add(V(-1.0, -1.0, 0)), 54); speed(0.5, ...kit.toScreen(hp), lt); shakeCam(cam, 0.12, lt);
+          aim(cam, V(lerp(42.5, 44, u * 2), 1.3, 4.2), hp.clone().add(V(0, -0.5, 0)), 56); speed(0.5, ...kit.toScreen(hp), lt); shakeCam(cam, 0.12, lt);
           return { post: POST({ warm: 0.45 }), fx: { chroma: 0.4 }, capY: H * 0.32 };
         }
         // and up: a wide of the whole square, the tower, the rope, the town, her at the end of it

@@ -48,5 +48,15 @@
   "sim": 0.823,
   "pesq": 3.71,
   "heard": "chop right through the fruit stall"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.28,
+  "rate": 2.99,
+  "sim": 0.847,
+  "pesq": 3.94,
+  "heard": "chop the mayors cart"
  }
 }

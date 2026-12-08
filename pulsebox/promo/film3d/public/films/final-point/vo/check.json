@@ -28,5 +28,15 @@
   "sim": 0.875,
   "pesq": 3.98,
   "heard": "their opponents two kids who cant even stand up straight"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 4.15,
+  "sim": 0.896,
+  "pesq": 3.78,
+  "heard": "but in this final every point changes the roles"
  }
 }

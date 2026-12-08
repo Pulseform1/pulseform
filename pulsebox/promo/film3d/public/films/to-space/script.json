@@ -83,7 +83,8 @@
    "cap": "Chop! The mayor's cart.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.526
   },
   {
    "id": "s6",

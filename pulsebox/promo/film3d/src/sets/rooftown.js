@@ -36,6 +36,7 @@ function ground() {
     const x = p.getX(i), z = p.getZ(i); p.setY(i, groundAt(x, z));
     const n = (Math.sin(x * 0.37 + z * 0.21) + Math.sin(x * 0.13 - z * 0.41)) * 0.5;
     c.set(0x8ab85a).offsetHSL(0, 0, n * 0.03);   // grass
+    if (Math.abs(z) < 28 && x > -124 && x < 92) c.set(0xb8a888).offsetHSL(0, 0, n * 0.02);   // yards and lanes between the houses
     if (Math.abs(z) < STREET + 0.4 && x < -RIVER) c.set(0xc8b49a);   // the street: cobbles (flat warm stone)
     if (x > RIVER && Math.abs(z) < STREET + 0.4 && x < 40) c.set(0xc8b49a);
     if (x > 38 && x < 84 && Math.abs(z) < 22) c.set(((Math.floor(x / 2) + Math.floor(z / 2)) & 1) ? 0xd8c4a4 : 0xcab696);   // the square
@@ -194,8 +195,8 @@ function awning() {
     const cloth = mesh(new THREE.BoxGeometry(3.4, 0.06, 2.6), mat, 0, 0, 1.3); h.add(cloth);
     cloth.add(mesh(new THREE.BoxGeometry(3.4, 0.4, 0.05), mat, 0, -0.2, 1.3));
     h.userData.cloth = cloth; return h; });
-  const iron = std(0x2a2a30); for (const sx of [-3.3, 0, 3.3]) g.add(rod(V(sx, 0.9, 0), V(sx, 0.05, 2.5), 0.04, iron));
-  g.userData = { halves, set(k, lt = 0) { // k: 0 = taut, 0.3 = sagging under her, 1 = ripped and hanging down
+  const iron = std(0x2a2a30), sup = []; for (const sx of [-3.3, 0, 3.3]) sup.push(g.add(rod(V(sx, 0.9, 0), V(sx, 0.05, 2.5), 0.04, iron)).children.at(-1));
+  g.userData = { halves, set(k, lt = 0) { sup.forEach((m) => (m.visible = k < 0.32)); // k: 0 = taut, 0.3 = sagging under her, 1 = ripped and hanging down
     halves.forEach((h, i) => { const s = i ? 1 : -1; h.rotation.x = 0.32 + 0.12 * clamp(k / 0.3) + 1.05 * clamp((k - 0.3) / 0.7); h.rotation.z = s * 0.25 * clamp((k - 0.3) / 0.7) + Math.sin(lt * 9 + i) * 0.04 * clamp((k - 0.3) * 3); }); } };
   g.userData.set(0); return g;
 }
