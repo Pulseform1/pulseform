@@ -111,13 +111,13 @@
  },
  "s10": {
   "note": "clean",
-  "lit": 0.96,
+  "lit": 0.967,
   "extra": [],
-  "wp": 0.46,
-  "rate": 2.39,
-  "sim": 0.898,
-  "pesq": 3.81,
-  "heard": "gan and again five clean hops"
+  "wp": 0.53,
+  "rate": 3.27,
+  "sim": 0.878,
+  "pesq": 4.02,
+  "heard": "then again and again fide clean hops"
  },
  "s11": {
   "note": "clean",
@@ -138,5 +138,55 @@
   "sim": 0.899,
   "pesq": 3.58,
   "heard": "rasks best student did it by the book out of thrusters by planet four"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.3,
+  "rate": 3.18,
+  "sim": 0.834,
+  "pesq": 3.83,
+  "heard": "and off he drifted into deep space"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.988,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.11,
+  "sim": 0.902,
+  "pesq": 3.74,
+  "heard": "anova never touched hers twenty planets all clean"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.9,
+  "sim": 0.872,
+  "pesq": 4.09,
+  "heard": "next morning rule one had changed"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.26,
+  "sim": 0.883,
+  "pesq": 4.08,
+  "heard": "orbit hop is free on pulse box let go early"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.58,
+  "sim": 0.9,
+  "pesq": 3.46,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

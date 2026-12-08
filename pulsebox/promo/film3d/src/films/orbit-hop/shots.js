@@ -122,10 +122,10 @@ export async function makeShots(renderer, tl) {
     // 1. Everyone said she let go too early. She did it on purpose. / So why do the best pilots always let go early?
     hook(lt, sh) {
       const cam = use(SP); SP.setMood("nebula", { az: 0.9, el: 0.1 }); 
-      const L19 = launchFrom(NOVA_RUN, 19), C20 = nE("catch", 19), early = wordAt(sh, "h1", /^early/i, 0.3), purp = wordAt(sh, "h1", /^purpose/i, 0.45), q = wordAt(sh, "h2", /^so$/i, 0.55);
+      const L19 = launchFrom(NOVA_RUN, 19), C20 = nE("catch", 19), early = wordAt(sh, "h1", /^let$/i, 0.3), purp = wordAt(sh, "h1", /^purpose/i, 0.45), q = wordAt(sh, "h2", /^so$/i, 0.55);
       // time in the run: she lets go right on "early"
       const rt = (x) => L19.t + (x - early);
-      const [c, u] = cuts(lt, [C20.t - L19.t + early - 0.05, q - 0.1]);
+      const why = wordAt(sh, "h2", /^why/i, 0.1); const [c, u] = cuts(lt, [C20.t - L19.t + early - 0.05, Math.max(q - 0.1, why - 0.05)]);
       if (c === 0) {   // close behind her as she circles the 19th planet, the gold ring ahead off to the side; she lets go
         const st = NOVA_RUN.sample(rt(lt)); ride(novaPod, novaHi, st, lt, { pose: { expr: lt > early ? "grin" : "determined", armB: lt > early - 0.1 && lt < early + 0.25 ? [1.4, -0.2] : [0.5, 0.6] } });
         const p19 = CHAIN[19], k = clamp(lt / (early + 0.8));
@@ -166,7 +166,7 @@ export async function makeShots(renderer, tl) {
       }
       if (c === 1) {   // crash in on the board
         const z = eo(u / 0.35); aim(cam, V(lerp(5.0, 7.0, z), lerp(3.6, 4.4, z), lerp(5.0, 1.6, z)), V(7.4, 4.5, -5.95), lerp(48, 44, z)); shake(cam, 0.015 * decay(u, 0, 0.3), lt);
-        return { post: POST() };
+        return { post: POST(), capY: H * 0.86 };
       }
       // Brask: proud, chest out, pointer on the board, thirty years of it
       const hd = head(braskHi); aim(cam, hd.clone().add(V(-1.4, -0.35, 2.2)), hd.clone().add(V(0.35, -0.1, 0)), 38); hand(cam, 0.015, lt);
@@ -202,7 +202,7 @@ export async function makeShots(renderer, tl) {
       xMark(P0.clone().addScaledVector(Rv, 4.6), sm(out, out + 0.25, lt));
       label(P0.clone().addScaledVector(Rv, 5.5).addScaledVector(T0, -2.4), "OUTWARD?", outK * (1 - sm(sw - 0.1, sw + 0.1, lt) * 0.4), "#ff7a8a", 74);
       label(P0.clone().addScaledVector(T0, 13.5).addScaledVector(Rv, -1.5), "SIDEWAYS!", sm(sw - 0.1, sw + 0.15, lt), "#5dff8a", 96);
-      return { post: POST(), capY: H * 0.8 };
+      return { post: POST(), capY: H * 0.88 };
     },
 
     // 5. So at the closest point, rookies let go... and shot off sideways.
@@ -218,7 +218,7 @@ export async function makeShots(renderer, tl) {
       label(CP.clone().addScaledVector(P01.side, -4.2).addScaledVector(P01.up, 1.0), "CLOSEST POINT", sm(cp - 0.2, cp + 0.1, lt) * (1 - sm(lgo + 0.4, lgo + 0.7, lt)), "#ffd23d", 64);
       dash(CP, q.c.clone().addScaledVector(toQ, -q.R), sm(cp - 0.2, cp + 0.2, lt) * (1 - sm(lgo + 0.4, lgo + 0.7, lt)), "#ffd23d", { seg: [16, 18], w: 7 });
       if (flying) { kit.lines(st.pos.clone().add(V(0, 1.3, 0)), lt, sm(sd - 0.3, sd, lt), "#ffffff"); label(st.pos.clone().add(V(0, 2.2, 0)), "WHOA!", sm(sd - 0.2, sd, lt), "#ffffff", 80); }
-      return { post: POST() };
+      return { post: POST(), capY: H * 0.88 };
     },
 
     // 6. Then they burned thrusters to swing back. You only get three.
@@ -261,7 +261,7 @@ export async function makeShots(renderer, tl) {
       if (st.planet === 0) { const aim2 = q.c.clone().sub(st.pos), lined = Math.abs(aim2.clone().normalize().dot(V(-st.dir.z, 0, st.dir.x))) < 0.06;
         dash(st.pos, st.pos.clone().addScaledVector(st.dir, aim2.length()), sm(ns - 0.4, ns, lt), lined ? "#5dff8a" : "#ffffff", { arrow: true, seg: [18, 16], w: 7 }); }
       else dash(orbitPos(p, aRel), q.c, 1, "#5dff8a", { arrow: true, seg: [18, 16], w: 7, flow: lt * 60 });
-      return { post: POST() };
+      return { post: POST(), capY: H * 0.88 };
     },
 
     // 8. The whole class laughed. Brask went purple.
@@ -294,14 +294,14 @@ export async function makeShots(renderer, tl) {
       if (c === 0) {   // low chase cam along a dead-straight line, planet 1 growing ahead
         chase(cam, st, { back: 6.5, up: 2.4, side: 0.7, ahead: 8, fov: 50 }); hand(cam, 0.02, lt);
         dash(st.pos.clone().addScaledVector(st.dir, 1.2), CHAIN[1].c, 1, "#5dff8a", { seg: [14, 18], w: 6, flow: lt * 120 });
-        return { post: POST() };
+        return { post: POST(), capY: H * 0.84 };
       }
       // caught: the ring lights up; the gauge, still full
       const q = CHAIN[1], a = Math.atan2(st.pos.z - q.c.z, st.pos.x - q.c.x) - 0.6;
       aim(cam, q.c.clone().add(V(Math.cos(a) * (q.R + 6.5), 3.4, Math.sin(a) * (q.R + 6.5))), st.pos.clone().add(V(0, 0.4, 0)), 44); shake(cam, 0.05 * decay(u, 0, 0.35), lt);
       kit.burst(st.pos, u / 0.5, 120, "#7cf2ff"); label(st.pos.clone().add(V(0, 2.1, 0)), "CAUGHT!", u, "#7cf2ff", 104);
       gauge(st.pos.clone().add(V(0, 1.0, 0)), 3, sm(nt - 0.5, nt - 0.2, lt), { dy: 120 });
-      return { post: POST(), fx: { flash: flashAt(u, 0) * 0.5 } };
+      return { post: POST(), fx: { flash: flashAt(u, 0) * 0.5 }, capY: H * 0.84 };
     },
 
     // 10. Again. And again. Five clean hops!
@@ -318,7 +318,7 @@ export async function makeShots(renderer, tl) {
       const on = awayN(st); aim(cam, st.pos.clone().addScaledVector(on, 7.5).addScaledVector(st.dir, -3 * sd).add(V(0, 3.5 + c * 0.6, 0)), st.pos.clone().lerp(pl.c, 0.3), 46); void sd; shake(cam, 0.04 * decay(u, 0.25, 0.3), lt);
       kit.burst(st.pos, (u - 0.25) / 0.45, 110, "#7cf2ff");
       if (c === 2) { pop(st.pos.clone().add(V(0, 1.8, 0)), "5 CLEAN HOPS!", u * 1.2, "#7cf2ff", 96); kit.sparkle(st.pos, lt, 1, 220); }
-      return { post: POST(), fx: { flash: flashAt(u, c === 2 ? 0.1 : 0.25) * 0.35 } };
+      return { post: POST(), fx: { flash: flashAt(u, c === 2 ? 0.1 : 0.25) * 0.35 }, capY: H * 0.85 };
     },
 
     // 11. Final test: the longest chain in the system. (the big one: the whole chain winding off into the nebula)
@@ -330,13 +330,13 @@ export async function makeShots(renderer, tl) {
       SP.focus(V(10, 0, -150), 220);
       const kk = eo(clamp((lt - 0.5) / Math.max(0.5, sh.dur - 0.6)));   // on the board, then a huge crane up and back over the whole chain
       aim(cam, V(lerp(-2.6, -34, kk), lerp(7.2, 95, kk), lerp(21.5, 70, kk)), V(lerp(-3, 8, kk), lerp(6.6, -10, kk), lerp(6, -170, kk)), lerp(58, 56, kk));
-      return { post: POST(), exposure: 1.04 };
+      return { post: POST(), exposure: 1.04, capY: H * 0.2 };
     },
 
     // 12. Brask's best student did it by the book. His thrusters were gone by the fourth planet.
     rex(lt, sh) {
       const cam = use(SP); SP.setMood("nebula", { az: 0.9, el: 0.1 }); 
-      const bb = wordAt(sh, "s12", /^book/i, 0.35), gn = wordAt(sh, "s12", /^out$/i, 0.6);
+      const bb = wordAt(sh, "s12", /^did$/i, 0.3) - 0.2, gn = wordAt(sh, "s12", /^out$/i, 0.6);
       const burns = REX_RUN.events.filter((e) => e.type === "burn"), L4 = ev(REX_RUN, "launch", 3);
       const [c, u] = cuts(lt, [bb + 0.1, gn - 0.25]);
       if (c === 0) {   // Rex, smug, the book under his arm... the by-the-book release
@@ -389,7 +389,7 @@ export async function makeShots(renderer, tl) {
       const k = eo(u / (sh.dur - tw + 0.15)), n = Math.min(20, 9 + Math.floor(k * 11.99)), st = NOVA_RUN.sample(lerp(cs[8].t, cs[19].t + 0.6, k));
       ride(novaPod, nova, st, lt); SP.focus(st.pos, 40);
       for (let i = 1; i <= 20; i++) { const o = SP.planets[i].userData.orbit; o.userData.mat.color.set(i <= n ? 0xffd23d : 0x7cf2ff); }
-      chase(cam, st, { back: lerp(7, 15, k), up: lerp(3.5, 12, k), side: lerp(2, 5, k), ahead: lerp(6, 14, k), fov: 52 });
+      chase(cam, st, { back: lerp(7, 12, k), up: lerp(3.5, 7, k), side: lerp(2, 3, k), ahead: lerp(3, 4, k), fov: 52 });
       label(st.pos.clone().add(V(0, 2.6, 0)), String(n), 1, "#ffd23d", 130);
       if (n >= 20) { kit.confetti(lt, sm(cl - 0.2, cl + 0.1, lt)); kit.burst(CHAIN[20].c, (u - 0.3) / 0.6, 200, "#ffd23d"); }
       return { post: POST() };

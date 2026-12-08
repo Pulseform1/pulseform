@@ -48,5 +48,85 @@
   "sim": 0.897,
   "pesq": 3.6,
   "heard": "across the street may had no line at all gus laughed so hard his hat fell off"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.967,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.48,
+  "sim": 0.909,
+  "pesq": 3.85,
+  "heard": "but heres the thing about lines the longer the cue the fewer people stop"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.85,
+  "sim": 0.86,
+  "pesq": 4.02,
+  "heard": "and everyone who gives up waiting costs you stars"
+ },
+ "s6": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.92,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.67,
+  "sim": 0.881,
+  "pesq": 3.98,
+  "heard": "may cook fast toss the wak right when it glows perfect plate"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 2.86,
+  "sim": 0.897,
+  "pesq": 3.98,
+  "heard": "serve one after another and a streak multiplies the tips"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.14,
+  "sim": 0.896,
+  "pesq": 3.84,
+  "heard": "ten p m the rush guss line got longer and angrier"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 4.62,
+  "sim": 0.922,
+  "pesq": 3.93,
+  "heard": "then the food critic showed up one look at that line and he crossed the street"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.11,
+  "sim": 0.897,
+  "pesq": 3.97,
+  "heard": "served in seconds the critic loved it"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.34,
+  "sim": 0.892,
+  "pesq": 3.68,
+  "heard": "the longest line didnt lose because it was long it lost because it was slow"
  }
 }

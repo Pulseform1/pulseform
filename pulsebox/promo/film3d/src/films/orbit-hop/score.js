@@ -45,7 +45,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   const space = (t0, t1, g = 1) => { if (t1 - t0 > 0.2) hiss(ctx, sfx, { t: t0, dur: t1 - t0, gain: 0.018 * g, type: "lowpass", freq: 400, freqTo: 700, attack: 0.3, release: 0.4 }); };
 
   // ===== hook: the final hop. Drive, the tap on "early", a whoosh, CAUGHT, then the title sting
-  { const s = S("hook"), ea = wordT("h1", /^early/i), pu = wordT("h1", /^purpose/i), so = wordT("h2", /^so$/i);
+  { const s = S("hook"), ea = wordT("h1", /^let$/i), pu = wordT("h1", /^purpose/i), so = Math.max(wordT("h2", /^so$/i), wordT("h2", /^why/i) - 0.05);
     drive(s.t0, so - 0.15, 1.05, false); hum(s.t0, ea); riser(ctx, sfx, s.t0 + 0.2, ea - s.t0 - 0.2, 0.08); launch(ea, 1.3); roar(ea - 0.5, 0.6, 0.4);
     const ct = ea + FLIGHT - 0.05; swish(ct - 0.2); caught(ct, 7, 1.3); impact(ctx, big, ct, 0.25); roar(ct, 1.0, 0.8); swish(so - 0.2);
     sting(so - 0.1, [64, 68, 71, 76], 1.2); chord(so, s.t1, [52, 59, 64, 68, 71], 1); void pu; }
@@ -80,7 +80,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("wide"); chord(s.t0, s.t1 + 0.2, [52, 59, 64, 67, 71], 1.3); whoosh(ctx, big, s.t0 - 0.3, 0.8, 0.35); impact(ctx, big, s.t0, 0.25); riser(ctx, sfx, s.t0, s.dur, 0.08);
     for (let t = s.t0; t < s.t1; t += b) kick(ctx, music, t, 0.3); space(s.t0, s.t1, 1.4); }
   // ===== Rex: three burns, then the click of nothing
-  { const s = S("rex"), bb = wordT("s12", /^book/i), gn = wordT("s12", /^out$/i); drive(s.t0, gn - 0.25, 0.9, true);
+  { const s = S("rex"), bb = wordT("s12", /^did$/i) - 0.2, gn = wordT("s12", /^out$/i); drive(s.t0, gn - 0.25, 0.9, true);
     const seg = (gn - 0.25 - bb - 0.1) / 3; for (let j = 0; j < 3; j++) { const t = bb + 0.1 + j * seg + 0.15 * 1; burnS(t, 0.45, 1); swish(bb + 0.1 + j * seg - 0.05, 0.8); }
     const u0 = gn - 0.25; click(ctx, sfx, u0 + 0.5, 0.4); click(ctx, sfx, u0 + 0.7, 0.3); chord(u0, s.t1, [52, 55, 58], 0.6); gasp(u0 + 0.8, 0.6); }
   // ===== the drift: a hush and a sad slide

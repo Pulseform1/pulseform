@@ -171,7 +171,7 @@ async function boot() {
     } else if (r.fx?.mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(glCanvas, 0, 0); g.restore(); }   // seen in a mirror / dark glass
     else g.drawImage(glCanvas, 0, 0);
     if (xk < 1) { g.globalAlpha = 1 - xk * xk * (3 - 2 * xk); g.drawImage(xfC, 0, 0); g.globalAlpha = 1; }
-    if (!window.noOverlay) drawOverlay(g, tl, time, CLEAN ? { grain: 0, vignette: 0.22, ...(r.fx || {}) } : r.fx || {}, r.state || {});
+    if (!window.noOverlay) drawOverlay(g, tl, time, CLEAN ? { ...(r.fx || {}), grain: 0, vignette: Math.min(0.22, r.fx?.vignette ?? 0.22) } : r.fx || {}, r.state || {});
     else if (r.state?.draw) { g.save(); r.state.draw(g, time); g.restore(); }
   }
   function draw3d(shot, time) {

@@ -84,7 +84,8 @@
    "cap": "But here's the thing about lines. The longer the queue, the fewer people stop.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.76
   },
   {
    "id": "s5",
@@ -94,7 +95,8 @@
    "cap": "And everyone who gives up waiting costs you stars.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.675
   },
   {
    "id": "s6",
@@ -104,7 +106,8 @@
    "cap": "Mei cooked fast. Toss the wok right when it glows... perfect plate.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.498
   },
   {
    "id": "s7",
@@ -114,7 +117,8 @@
    "cap": "Serve one after another, and a streak multiplies the tips.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.826
   },
   {
    "id": "s8",
@@ -124,7 +128,8 @@
    "cap": "Ten P.M. The rush. Gus's line got longer... and angrier.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.982
   },
   {
    "id": "s9",
@@ -134,7 +139,8 @@
    "cap": "Then the food critic showed up. One look at that line... and he crossed the street.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.67
   },
   {
    "id": "s10",
@@ -144,7 +150,8 @@
    "cap": "Served in seconds. The critic loved it.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.553
   },
   {
    "id": "s11",
@@ -154,7 +161,8 @@
    "cap": "The longest line didn't lose because it was long. It lost because it was slow.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.839
   },
   {
    "id": "s12",
