@@ -20,7 +20,7 @@ const R = {
     [36, -2.6, -6.2], [40, -1, -9], [44, -4.5, -9.5], [48, -2, -5], [52, 2, -3], [56, 4, 1], [60, 1, 5], [64, -3, 8], [68, -7, 6], [72, -9, 2], [75, -9.5, -1]],
 };
 // Pip: little circles in the north-west corner all match long, then the brush and the bomb chain
-const PIP_GO = 66, PIP = [[66, -8.6, -8.6], [67.5, -5.4, -8.2], [69, -1.6, -5.2], [70.5, 2.4, -2.2], [72, 4.2, -0.4], [73.5, 5.2, 0.6], [75, 5.6, 1.2]];
+const PIP_GO = 66, PIP = [[66, -8.6, -8.6], [67.5, -5.4, -8.2], [69, -1.6, -5.2], [70.5, 0.6, -3.6], [72, 4.2, -0.4], [73.5, 5.2, 0.6], [75, 5.6, 1.2]];
 function cr(p0, p1, p2, p3, u) { const u2 = u * u, u3 = u2 * u; return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u2 + (-p0 + 3 * p1 - 3 * p2 + p3) * u3); }
 function along(W, m) {
   if (m <= W[0][0]) return [W[0][1], W[0][2]]; if (m >= W[W.length - 1][0]) return [W[W.length - 1][1], W[W.length - 1][2]];
@@ -37,15 +37,15 @@ export function pos(team, m) {
 export function heading(team, m) { const a = pos(team, m - 0.05), b = pos(team, m + 0.05), dx = b[0] - a[0], dz = b[1] - a[1]; return Math.hypot(dx, dz) < 1e-4 ? null : Math.atan2(dx, dz); }
 export function speed(team, m) { const a = pos(team, m - 0.05), b = pos(team, m + 0.05); return Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1; }
 // states: zoom (speed boost), brush (wide roller), stun (after a dash hit)
-export const ZOOM = { 2: [16, 19.4] }, BRUSH = { 4: [66, 75] }, STUN = { 1: [28, 29.3] };
+export const ZOOM = { 2: [16, 19.4] }, BRUSH = { 4: [66, 72] }, STUN = { 1: [28, 29.3] };
 const inWin = (W, m) => !!W && m >= W[0] && m < W[1];
 export const zoomed = (t, m) => inWin(ZOOM[t], m), brushed = (t, m) => inWin(BRUSH[t], m), stunned = (t, m) => inWin(STUN[t], m);
 export const radius = (t, m) => (t === 4 ? (brushed(t, m) ? 1.5 : 0.42) : brushed(t, m) ? 2.3 : 0.95);
 
 // ---- pickups and bombs: [m picked, team, x, z, kind, appears at]
 export const PICKUPS = [
-  [16, 2, 10.6, -6.5, "zoom", 12], [24, 1, 1, 6, "bomb", 19], [34, 2, -6, 7, "bomb", 31], [41, 3, -1.2, -8.6, "bomb", 37], [47, 1, 4.6, -3.2, "bomb", 43], [53, 2, 0.6, 3.6, "bomb", 49],
-  [58, 3, 1.2, 4.8, "bomb", 55], [66, 4, -8.6, -8.6, "brush", 61.5], [67.5, 4, -5.4, -8.2, "bomb", 61.5], [69, 4, -1.6, -5.2, "bomb", 61.5], [70.5, 4, 2.4, -2.2, "bomb", 61.5],
+  [16, 2, 10.6, -6.5, "zoom", 12], [24, 1, 1, 6, "bomb", 19], [41, 3, -1.2, -8.6, "bomb", 37], [47, 1, 4.6, -3.2, "bomb", 43], [53, 2, 0.6, 3.6, "bomb", 49],
+  [58, 3, 1.2, 4.8, "bomb", 55], [66, 4, -8.6, -8.6, "brush", 61.5], [67.5, 4, -5.4, -8.2, "bomb", 61.5], [69, 4, -1.6, -5.2, "bomb", 61.5], [70.5, 4, 0.6, -3.6, "bomb", 61.5],
 ];
 export const BOMB_R = 4.1;
 export const DASHES = [[28, 3, 1]];   // [m, attacker, victim]: the victim is stunned and splatted in the attacker's colour
@@ -62,8 +62,8 @@ let STAMPS = null;
 function stamps() {
   if (STAMPS) return STAMPS; const out = [];
   for (const t of [1, 2, 3, 4]) for (let m = 0.25; m <= END; m += 1 / 30) { if (stunned(t, m)) continue; const [x, z] = pos(t, m); out.push([m, t, x, z, radius(t, m)]); }
-  for (const [m, t, x, z, k] of PICKUPS) if (k === "bomb") out.push([m + 0.02, t, x, z, BOMB_R]);
-  for (const [m, a, v] of DASHES) { const [x, z] = pos(v, m); out.push([m + 0.01, a, x, z, SPLAT_R]); }
+  for (const [m, t, x, z, k] of PICKUPS) if (k === "bomb") for (let q = 1; q <= 10; q++) out.push([m + 0.02 + q * 0.03, t, x, z, BOMB_R * q / 10]);   // the splash spreads out over 0.3 s
+  for (const [m, a, v] of DASHES) { const [x, z] = pos(v, m); for (let q = 1; q <= 5; q++) out.push([m + 0.01 + q * 0.03, a, x, z, SPLAT_R * q / 5]); }
   out.sort((a, b) => a[0] - b[0]); return (STAMPS = out);
 }
 // green wins by exactly one tile: at the buzzer, a handful of edge tiles (along the south edge, behind the crowd's

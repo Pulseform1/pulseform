@@ -22,7 +22,7 @@ export const rod = (a, b, r, mat, seg = 8) => { const d = a.distanceTo(b), m = m
 export const setRod = (m, a, b) => { const d = Math.max(1e-4, a.distanceTo(b)); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize()); m.scale.set(1, d, 1); return m; };
 
 // ------------------------------------------------------------------ the ground
-export const RIVER = 9, STREET = 3.4, SQ = V(60, 0, 0), TOWER = V(60, 0, -24), BRIDGE_Z = 16;
+export const RIVER = 9, STREET = 3.4, SQ = V(60, 0, 0), TOWER = V(60, 0, -24), BRIDGE_Z = 0;
 export function groundAt(x, z) {
   if (x < -RIVER) return 1.2 + (-RIVER - x) * 0.16 + Math.max(0, Math.abs(z) - 14) * 0.22;   // the old town climbs west
   if (x > RIVER) return 1.2 + Math.max(0, Math.abs(z) - 34) * 0.3 + Math.max(0, x - 96) * 0.4;
@@ -236,7 +236,7 @@ export async function createRooftown() {
   // ---- the zip line: a tall wooden mast on the last old-town roof, the cable down across the river to a post by the shops
   const wood = std(0x8a6038);
   const ZIP_A = V(-13.5, 0, -1.2), ZIP_B = V(25, 0, -1.2);
-  { const top = groundAt(ZIP_A.x, -6) + 17; ZIP_A.y = top; const m = new THREE.Group(); world.add(m);
+  { const top = groundAt(ZIP_A.x, -6) + 13.5; ZIP_A.y = top; const m = new THREE.Group(); world.add(m);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) m.add(rod(V(ZIP_A.x + sx * 1.2, groundAt(ZIP_A.x, -5), -5.5 + sz * 1.2), V(ZIP_A.x + sx * 0.4, top + 0.4, ZIP_A.z + sz * 0.4), 0.14, wood));
     m.add(bx(2.2, 0.25, 2.2, wood, ZIP_A.x, top - 0.4, ZIP_A.z)); m.add(bunting(V(ZIP_A.x, top + 0.4, ZIP_A.z), V(ZIP_A.x - 8, top - 4, -3), 8, 0.4));
     ZIP_B.y = groundAt(ZIP_B.x, ZIP_B.z) + 9.0; m.add(rod(V(ZIP_B.x, groundAt(ZIP_B.x, 0), ZIP_B.z - 0.2), V(ZIP_B.x, ZIP_B.y + 0.8, ZIP_B.z - 0.2), 0.18, wood));
@@ -255,15 +255,17 @@ export async function createRooftown() {
   // ---- bunting and washing across the old-town street
   const lines = [];
   const roofAt = (x, side) => { const s = spans.find(([a, b, sd]) => sd === side && x >= a && x < b); return s ? s[3] : null; };
-  for (const [x, hgt] of [[-58, 6.2], [-55.5, 7.4], [-53, 6.0], [-50.5, 7.0]]) { const ga = groundAt(x, 0); const l = washing(V(x, ga + hgt, -STREET), V(x + 0.8, ga + hgt + 0.3, STREET), r, 0.55); world.add(l); lines.push(l); }
+  for (const [x, hgt] of [[-66, 6.6], [-63.5, 7.2], [-61, 6.4], [-58.5, 7.0]]) { const ga = groundAt(x, 0); const l = washing(V(x, ga + hgt, -STREET), V(x + 0.8, ga + hgt + 0.3, STREET), r, 0.55); world.add(l); lines.push(l); }
   for (const x of [-100, -84, -36, -24]) { const ga = groundAt(x, 0); world.add(bunting(V(x, ga + 8, -STREET), V(x + 1, ga + 8.4, STREET), 10, 0.6, 0.4)); }
   // ---- anchors: iron weathervane posts ringed in yellow on the ridges along the street (the route), and a few decoys
   const anchors = [];
   const plant = (x, side, h = 1.6) => { const hs = roofAt(x, side); if (!hs) return null; const u = hs.userData, a = anchorPost(h, true, r);
     const p = V(x, hs.position.y + u.ridge, hs.position.z); a.position.copy(p); world.add(a); const top = p.clone().add(V(0, a.userData.top, 0)); anchors.push(top); a.userData.at = top; return a; };
-  for (const [x, s] of [[-104, -1], [-96, 1], [-88, -1], [-80, 1], [-72, -1], [-64, 1], [-46, -1], [-38, 1], [-30, -1], [-22, 1], [14, 1], [36, 1]]) plant(x, s);
+  const ROUTE = [[-110, -1], [-86, 1], [-62, -1], [-38, 1]], route = [];
+  for (const [x, s] of ROUTE) { const a = plant(x, s); route.push(a ? a.userData.at : null); }
+  for (const [x, s] of [[-102, 1], [-96, -1], [-74, 1], [-70, -1], [-50, 1], [-46, -1], [-26, -1], [-20, 1], [16, 1], [34, 1]]) plant(x, s);
   // ---- the ridge where the pigeons sit (they are added by the film)
-  const PIGEON_RIDGE = (() => { const hs = roofAt(-42, 1); return V(-42, hs.position.y + hs.userData.ridge, hs.position.z); })();
+  const PIGEON_RIDGE = null;
   // ---- the hills beyond: trees and a ring of far houses
   for (let i = 0; i < 160; i++) { const a = r() * TAU, d = 70 + r() * 110, x = -10 + Math.cos(a) * d * 1.3, z = Math.sin(a) * d; if (Math.abs(z) < 30 && x > -125 && x < 92) continue; const t = lollipop(r); t.position.set(x, groundAt(x, z) - 0.2, z); t.scale.setScalar(1.2 + r()); world.add(t); }
   { const hills = new THREE.Group(); world.add(hills); const hm = std(0x7aa860, { roughness: 1 }), hm2 = std(0x6a9a58, { roughness: 1 });
@@ -274,7 +276,7 @@ export async function createRooftown() {
   let mood = null; const sunDir = new THREE.Vector3(), skyCache = {};
   const L = { gold: [0xffd8a8, 1.45, 0xcfe0ff, 0.22, 0xf0dcc8, 0.64], sunset: [0xffb070, 1.5, 0xb8a8d8, 0.2, 0xf0c0a0, 0.58] };
   function setMood(m, o = {}) {
-    mood = m; const az = o.az ?? -2.5, el = o.el ?? (m === "gold" ? 0.3 : 0.16);
+    mood = m; const az = o.az ?? 2.0, el = o.el ?? (m === "gold" ? 0.4 : 0.16);
     sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
     const key = m + az.toFixed(2) + el.toFixed(2); scene.background = skyCache[key] ||= paintedSky(m, { az, el }); scene.backgroundIntensity = 1;
     const l = L[m]; sun.color.set(l[0]); sun.intensity = o.sunI ?? l[1]; hemi.color.set(l[2]); hemi.intensity = l[3]; scene.fog.color.set(l[4]); amb.intensity = l[5];
@@ -285,5 +287,5 @@ export async function createRooftown() {
   setMood("gold"); focus(V(0, 0, 0)); clock(59);
   const set = { scene, camera, exposure: 1, bloom: { strength: 0.45, radius: 0.55, threshold: 0.9 }, post: {} };
   return { ...set, set, sun, hemi, amb, setMood, focus, sunDir, groundAt, at: (x, z, dy = 0) => V(x, groundAt(x, z) + dy, z),
-    anchors, lines, tower, box, awn, AWN, ZIP_A, ZIP_B, bridge, depot, PIGEON_RIDGE, clock, roofAt, get mood() { return mood; } };
+    anchors, route, lines, spans, tower, box, awn, AWN, ZIP_A, ZIP_B, bridge, depot, PIGEON_RIDGE, clock, roofAt, get mood() { return mood; } };
 }

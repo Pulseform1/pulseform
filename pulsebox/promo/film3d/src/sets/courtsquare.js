@@ -198,10 +198,10 @@ export async function createCourtSquare(renderer) {
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + 0.3, m = mesh(new THREE.ConeGeometry(1, 1, 7), mtn, Math.cos(a) * 420, -2, Math.sin(a) * 420, false); m.scale.set(130 + (i % 3) * 40, 150 + (i % 4) * 50, 130); m.userData.noInk = true; world.add(m); } }
 
   // ---- debris: planks, dust puffs, water drops and apples that a shot throws with burst(kind, origin, age, seed, o)
-  const plankM = std(0xd08a4a, 0.8), dustM = std(0xe8d4b0, 1.0, { transparent: true }), dropM = std(0x9ad8f8, 0.4, { transparent: true }), cfM = ["#ff3d5e", "#3de0ff", "#ffd23d", "#3dff7a", "#ffffff", "#ff3df0"].map((c) => std(new THREE.Color(c).getHex(), 0.7, { side: THREE.DoubleSide }));
+  const plankM = std(0xd08a4a, 0.8), dustM = new THREE.MeshBasicMaterial({ color: 0xf4e6cc, transparent: true, opacity: 0.85, fog: true }), dropM = new THREE.MeshBasicMaterial({ color: 0xe4f8ff, fog: true }), cfM = ["#ff3d5e", "#3de0ff", "#ffd23d", "#3dff7a", "#ffffff", "#ff3df0"].map((c) => std(new THREE.Color(c).getHex(), 0.7, { side: THREE.DoubleSide }));
   const pool = (n, make) => Array.from({ length: n }, () => { const m = make(); m.visible = false; world.add(m); return m; });
   const P = { plank: pool(46, () => mesh(new THREE.BoxGeometry(0.9, 0.08, 0.26), plankM)), dust: pool(40, () => { const m = mesh(new THREE.IcosahedronGeometry(1, 1), dustM, 0, 0, 0, false); m.userData.noInk = true; return m; }),
-    drop: pool(70, () => { const m = mesh(new THREE.IcosahedronGeometry(1, 0), dropM, 0, 0, 0, false); m.userData.noInk = true; return m; }), conf: pool(160, () => { const m = mesh(new THREE.PlaneGeometry(0.16, 0.1), cfM[0], 0, 0, 0, false); m.userData.noInk = true; return m; }) };
+    drop: pool(70, () => { const m = mesh(new THREE.IcosahedronGeometry(1, 1), dropM, 0, 0, 0, false); m.userData.noInk = true; return m; }), conf: pool(160, () => { const m = mesh(new THREE.PlaneGeometry(0.16, 0.1), cfM[0], 0, 0, 0, false); m.userData.noInk = true; return m; }) };
   P.conf.forEach((m, i) => (m.material = cfM[i % 6]));
   const used = { plank: 0, dust: 0, drop: 0, conf: 0 };
   const resetFx = () => { for (const k in P) { P[k].forEach((m) => (m.visible = false)); used[k] = 0; } apples.forEach((a) => (a.visible = false)); };

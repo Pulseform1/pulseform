@@ -43,7 +43,7 @@ export const topY = (n) => n * SLAB_H;   // the top of the first n slabs
 export const ALT = { clouds: 120, strato: 200, space: 330 };
 
 // candy colours (Sky Stack's first skin runs pink to orange): each slab a little further along
-const slabCol = (i) => new THREE.Color().setHSL(((330 + (i * 11) % 60) % 360) / 360, 0.78, i % 2 ? 0.66 : 0.6);
+const slabCol = (i) => new THREE.Color().setHSL(((340 + i * 23) % 360) / 360, 0.8, i % 2 ? 0.66 : 0.6);
 
 // ------------------------------------------------------------------ painted textures
 function cobbleTex() {
@@ -153,28 +153,29 @@ export async function createStacktown(renderer) {
   }
   // where the top of the tower is (after sway), for putting the girl on it
   const topOf = (n) => { const i = Math.max(0, Math.floor(n) - 1), m = slabs[i]; return V(m.position.x, (i + 1) * SLAB_H, m.position.z); };
-  // the live slab: slides along its axis (phase u in -1..1 of its swing), or drops onto the stack
-  function setLive(i, { u = 0, drop = 0, visible = true } = {}) {
-    live.visible = visible && i < TOWER.length; if (!live.visible) return; const s = TOWER[i], f = s.full || s, w = f.x1 - f.x0, d = f.z1 - f.z0;
-    live.scale.set(w, 1, d); live.material.color.copy(slabCol(i)); if (live.userData.toon) live.userData.toon.color.copy(slabCol(i));
-    const travel = 7.5, dx = s.axis === "x" ? u * travel : 0, dz = s.axis === "z" ? u * travel : 0, y = i * SLAB_H + SLAB_H / 2 + (1 - drop) * 2.6;
-    live.position.set((f.x0 + f.x1) / 2 + (drop > 0 ? 0 : dx - (s.axis === "x" ? s.off : 0) * 0), y, (f.z0 + f.z1) / 2 + (drop > 0 ? 0 : dz));
-    if (drop <= 0) live.position.set((f.x0 + f.x1) / 2 + dx, y, (f.z0 + f.z1) / 2 + dz);
+  // the live slab: u = 0 is where it stops (u = -1 is far out to one side), drop 0..1 lowers it onto the stack
+  const center = (f) => V((f.x0 + f.x1) / 2, 0, (f.z0 + f.z1) / 2);
+  function setLive(i, { u = 0, drop = 0, visible = true, lift = 1.3 } = {}) {
+    live.visible = visible && i < TOWER.length; if (!live.visible) return; const s = TOWER[i], f = s.full || s;
+    live.scale.set(f.x1 - f.x0, 1, f.z1 - f.z0); live.material.color.copy(slabCol(i));
+    const c = center(f), travel = 9; live.position.set(c.x + (s.axis === "x" ? u * travel : 0), i * SLAB_H + SLAB_H / 2 + (1 - drop) * lift, c.z + (s.axis === "z" ? u * travel : 0));
   }
-  // a chopped chunk: at k = 0 it has just been cut; it tips off the edge, tumbles and lands at `to`
-  function setChunk(n, k, to, { spin = 1 } = {}) {
-    const m = chunks[n]; m.visible = k >= 0; if (k < 0) return; const { home, c } = m.userData;
-    const T = clamp(k), land = to.clone().setY(SLAB_H * 0.35);
-    const p = home.clone().lerp(land, T); p.y = lerp(home.y, land.y, T * T) + Math.sin(T * Math.PI) * 1.5;
-    m.position.copy(p); const ax = c.axis === "x" ? "z" : "x"; m.rotation.set(0, 0, 0); m.rotation[ax] = -c.sign * T * Math.PI * 1.5 * spin * (c.axis === "x" ? 1 : -1);
-    if (T >= 1) { m.rotation[ax] = -c.sign * Math.PI * 0.5 * (c.axis === "x" ? 1 : -1) * spin; m.position.y = SLAB_H * 0.0 + (c.axis === "x" ? (c.c1 - c.c0) : (c.c1 - c.c0)) / 2; }
+  const slabPos = (i) => center(TOWER[i].full || TOWER[i]).setY(i * SLAB_H + SLAB_H / 2);
+  // a chopped chunk: at k = 0 it has just been cut; it tips off the edge, tumbles over and lands flat at `to`
+  const qa = new THREE.Quaternion();
+  function setChunk(n, k, to, { spin = 1, arc = 1.6 } = {}) {
+    const m = chunks[n]; m.visible = k >= 0; if (k < 0) return; const { home } = m.userData, T = clamp(k);
+    const land = to.clone().setY(SLAB_H / 2), p = home.clone().lerp(land, T); p.y = lerp(home.y, land.y, T * T) + Math.sin(T * Math.PI) * arc;
+    m.position.copy(p); const dir = land.clone().sub(home).setY(0).normalize(), ax = V(0, 1, 0).cross(dir).normalize().negate();
+    m.quaternion.setFromAxisAngle(ax, -T * Math.PI * spin); if (T >= 1) m.quaternion.setFromAxisAngle(ax, -Math.PI * Math.round(spin));
   }
+  const chunkAt = (n) => chunks[n].position.clone();
 
   // ---------------------------------------------------------------- debris pools: fruit, planks, dust puffs
   const fruitFly = Array.from({ length: 34 }, (_, i) => { const m = mesh(new THREE.IcosahedronGeometry(0.2, 1), std(fruitCols[i % 5], 0.6)); m.visible = false; scene.add(m); return m; });
   const planks = Array.from({ length: 14 }, (_, i) => { const m = bx(0.9 + (i % 3) * 0.3, 0.1, 0.22, i % 4 ? woodM : std(0xe8302a, 0.7)); m.visible = false; scene.add(m); return m; });
-  const puffM = std(0xf4e6cc, 0.9);
-  const puffs = Array.from({ length: 30 }, () => { const m = mesh(new THREE.IcosahedronGeometry(1, 1), puffM, 0, 0, 0, false); m.visible = false; scene.add(m); return m; });
+  const puffMs = [new THREE.MeshBasicMaterial({ color: 0xfff6e8 }), new THREE.MeshBasicMaterial({ color: 0xeadcc4 })];
+  const puffs = Array.from({ length: 60 }, (_, i) => { const m = mesh(new THREE.IcosahedronGeometry(1, 1), puffMs[i % 2], 0, 0, 0, false); m.receiveShadow = false; m.userData.isInk = true; m.visible = false; scene.add(m); return m; });
   // a burst from p at local time k (seconds since impact): pieces fly out on arcs and bounce down; seed varies them
   function burstPool(pool, p, k, { n = pool.length, speed = 7, up = 7, seed = 1, spin = 9 } = {}) {
     const r = rng(seed * 101 + 7); pool.forEach((m, i) => { if (i >= n || k < 0) { m.visible = false; return; } const a = r() * TAU, sp = speed * (0.4 + r() * 0.8), vu = up * (0.5 + r() * 0.8);
@@ -196,10 +197,10 @@ export async function createStacktown(renderer) {
   const flapBird = (b, t) => { b.userData.p1.rotation.z = Math.sin(t * 14) * 0.7; b.userData.p2.rotation.z = -Math.sin(t * 14) * 0.7; };
   const balloon = new THREE.Group(); { const env = mesh(new THREE.SphereGeometry(4.2, 28, 20), std(0xffffff, 0.7, { map: balloonTex() }), 0, 5.2, 0); env.scale.set(1, 1.18, 1); balloon.add(env);
     balloon.add(bx(1.7, 1.2, 1.7, std(0xb87a3a, 0.8), 0, 0, 0)); for (const [x, z] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) { const r = bx(0.05, 2.6, 0.05, woodD, x, 1.6, z); balloon.add(r); } scene.add(balloon); }
-  const cloudM = std(0xffffff, 0.9), cloudS = std(0xf2e6f4, 0.9);
+  const cloudM = new THREE.MeshBasicMaterial({ color: 0xffffff }), cloudS = new THREE.MeshBasicMaterial({ color: 0xe6ddf2 });
   const clouds = new THREE.Group(); scene.add(clouds);
   { const r = rng(23); for (let i = 0; i < 34; i++) { const a = r() * TAU, d = 9 + r() * 150, cy = ALT.clouds + (r() - 0.5) * 16, g = new THREE.Group(); g.position.set(Math.cos(a) * d, cy, Math.sin(a) * d);
-      const nb = 5 + Math.floor(r() * 5), sz = 4 + r() * 8; for (let k = 0; k < nb; k++) { const b = mesh(new THREE.IcosahedronGeometry(sz * (0.5 + r() * 0.5), 2), k < 2 ? cloudS : cloudM, (k - nb / 2) * sz * 0.55, (r() - 0.3) * sz * 0.4, (r() - 0.5) * sz * 0.6, false); b.scale.y = 0.6; g.add(b); }
+      const nb = 5 + Math.floor(r() * 5), sz = 4 + r() * 8; for (let k = 0; k < nb; k++) { const b = mesh(new THREE.IcosahedronGeometry(sz * (0.5 + r() * 0.5), 2), k < 2 ? cloudS : cloudM, (k - nb / 2) * sz * 0.55, (r() - 0.3) * sz * 0.4, (r() - 0.5) * sz * 0.6, false); b.scale.y = 0.6; b.userData.isInk = true; b.castShadow = false; b.position.y -= k < 2 ? sz * 0.18 : 0; g.add(b); }
       clouds.add(g); } }
   const sat = new THREE.Group(); { sat.add(bx(1.4, 1.4, 1.8, std(0xe8c35a, 0.4))); for (const s of [-1, 1]) { sat.add(bx(3.4, 0.06, 1.4, std(0x2a4ab0, 0.4), s * 2.5, 0, 0)); sat.add(bx(0.8, 0.1, 0.1, std(0xb0b0b0, 0.5), s * 1.0, 0, 0)); }
     const dish = mesh(new THREE.SphereGeometry(0.7, 16, 8, 0, TAU, 0, Math.PI / 2.6), std(0xf4f0e6, 0.5), 0, 1.0, 0); dish.rotation.x = Math.PI; sat.add(dish); scene.add(sat); }
@@ -209,20 +210,19 @@ export async function createStacktown(renderer) {
   const rim = new THREE.Mesh(new THREE.SphereGeometry(R_E * 1.035, 64, 48), rimM); rim.position.copy(earth.position); rim.userData.isInk = true; scene.add(rim);
 
   // ---------------------------------------------------------------- sky domes, crossfaded by altitude
-  const domes = ["gold", "strato", "space"].map((k, i) => { const m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, transparent: i > 0, opacity: i ? 0 : 1, depthWrite: false, fog: false });
+  const domes = ["strato", "space"].map((k, i) => { const m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false, map: skyTex(k) });
     const d = new THREE.Mesh(new THREE.SphereGeometry(7000 - i * 60, 48, 32), m); d.renderOrder = -10 + i; d.userData.isInk = true; d.frustumCulled = false; scene.add(d); return d; });
-  domes[1].material.map = skyTex("strato"); domes[2].material.map = skyTex("space");
   const sunDir = new THREE.Vector3();
+  const skies = {};
   const MOODS = { gold: [0.62, 0.34, 0xffdcb0, 1.5, 0xfff4e8, 0.62, 0xf0d8bc] };
   let space = false;
   // the light and the sky for a camera at height y (and whether the planet replaces the town)
   function setSky(y, o = {}) {
     const [az0, el, sc2, si, ac, ai, fog] = MOODS.gold, az = az0 + (o.rot ?? 0);
     sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
-    if (!domes[0].material.map || domes[0].userData.az !== az.toFixed(2)) { domes[0].material.map = paintedSky("gold", { az: Math.atan2(sunDir.z, sunDir.x), el }); domes[0].material.map.mapping = THREE.UVMapping; domes[0].material.needsUpdate = true; domes[0].userData.az = az.toFixed(2); }
+    const key = az.toFixed(2); scene.background = skies[key] ||= paintedSky("gold", { az: Math.atan2(sunDir.z, sunDir.x), el });
     const ks = clamp((y - ALT.clouds - 30) / (ALT.strato + 40 - ALT.clouds - 30)), kp = clamp((y - ALT.space + 20) / 80);
-    domes[1].material.opacity = ks; domes[2].material.opacity = kp; domes.forEach((d) => d.position.set(0, y, 0));
-    scene.background = new THREE.Color(0x000000);
+    domes[0].material.opacity = ks; domes[1].material.opacity = kp; domes[0].visible = ks > 0.003; domes[1].visible = kp > 0.003; domes.forEach((d) => d.position.set(0, y, 0));
     sun.color.set(sc2).lerp(new THREE.Color(0xffffff), ks); sun.intensity = si * lerp(1, 1.15, ks); amb.color.set(ac).lerp(new THREE.Color(0xd8e0ff), ks); amb.intensity = lerp(ai, 0.5, ks);
     scene.fog.color.set(fog).lerp(new THREE.Color(0x1c2c7a), ks); scene.fog.density = lerp(0.0016, 0.00012, clamp((y - 20) / 100));
     space = o.planet ?? y > ALT.space - 40; town.visible = !space && !o.noTown; earth.visible = rim.visible = space; grass.visible = !space;
@@ -232,5 +232,5 @@ export async function createStacktown(renderer) {
   setSky(5); focus(V(0, 0, 0));
   const set = { scene, camera, exposure: 1, bloom: { strength: 0.45, radius: 0.55, threshold: 0.9 }, post: {} };
   return { ...set, set, sun, hemi, amb, setSky, focus, sunDir, tick, town, grass, slabs, tower, setTower, topOf, setLive, live, chunks, setChunk, bits,
-    stall, stallTable, awning, fruitPile, cart, cartBody, wheels, chickens, chick, fruitFly, planks, puffs, burstPool, dust, clearFx, birds, balloon, clouds, sat, earth, R_E, domes };
+    slabPos, chunkAt, stall, stallTable, awning, fruitPile, cart, cartBody, wheels, chickens, chick, fruitFly, planks, puffs, burstPool, dust, clearFx, birds, balloon, clouds, sat, earth, R_E, domes };
 }

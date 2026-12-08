@@ -26,7 +26,7 @@ function floorCanvas(N, TS) {
   const PX = 32, S = N * PX, c = canvas(S, S), g = c.getContext("2d"), r = rng(17);
   const jit = Array.from({ length: N * N }, () => [r(), r(), r(), r()]);
   const tile = (q, team) => { const i = q % N, j = Math.floor(q / N), x = i * PX, y = j * PX, J = jit[q];
-    if (!team) { const v = Math.round(160 + J[0] * 22); g.fillStyle = `rgb(${v + 8},${v + 4},${v - 6})`; g.fillRect(x, y, PX, PX);
+    if (!team) { const v = Math.round(196 + J[0] * 20); g.fillStyle = `rgb(${v + 8},${v + 4},${v - 6})`; g.fillRect(x, y, PX, PX);
       g.fillStyle = "rgba(255,250,235,0.22)"; g.fillRect(x + 2, y + 2, PX - 4, 3); g.fillStyle = "rgba(60,50,40,0.16)"; g.fillRect(x + 2, y + PX - 5, PX - 4, 3);
       if (J[1] > 0.8) { g.strokeStyle = "rgba(90,84,74,0.35)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 6 + J[2] * 10, y + 8); g.lineTo(x + 14 + J[3] * 8, y + 20); g.stroke(); }
     } else { const base = new THREE.Color(TEAM[team]).multiplyScalar(0.94 + J[0] * 0.1); g.fillStyle = "#" + base.getHexString(); g.fillRect(x, y, PX, PX);
@@ -171,7 +171,7 @@ export async function createPaintSquare(renderer, { N = 48, TS = 0.5, stalls = [
     const yoke = new THREE.Group(); g.add(yoke); for (const sx of [-1, 1]) yoke.add(bx(0.08, 0.08, 1.0, frameM, sx * 1.02, 0.55, 0.05));
     yoke.add(bx(2.12, 0.1, 0.1, frameM, 0, 0.55, -0.45));
     g.add(bx(1.2, 0.14, 1.0, deckM, 0, 0.22, -0.95)); for (const sx of [-0.45, 0.45]) { const w = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 14), frameM, sx, 0.17, -1.25); w.rotation.z = Math.PI / 2; g.add(w); }
-    g.add(bx(0.08, 1.05, 0.08, frameM, 0, 0.8, -0.5)); g.add(bx(0.8, 0.07, 0.07, frameM, 0, 1.3, -0.5)); for (const sx of [-1, 1]) g.add(bx(0.14, 0.09, 0.09, std(0x2a2a2a, 0.6), sx * 0.42, 1.3, -0.5));
+    g.add(bx(0.08, 0.7, 0.08, frameM, 0, 0.62, -0.5)); g.add(bx(0.8, 0.07, 0.07, frameM, 0, 0.95, -0.5)); for (const sx of [-1, 1]) g.add(bx(0.14, 0.09, 0.09, std(0x2a2a2a, 0.6), sx * 0.42, 0.95, -0.5));
     const tank = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.6, 14), std(col, 0.5), 0, 0.62, -1.3); g.add(tank); g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.1, 10), frameM, 0, 0.97, -1.3));
     // paint dripping off the drum
     const drips = []; for (let k = 0; k < 5; k++) { const d = mesh(new THREE.SphereGeometry(0.06, 8, 6), drumM, -0.8 + k * 0.4, 0.15, 0.95, false); d.scale.y = 1.6; d.userData.noInk = true; g.add(d); drips.push(d); }
@@ -218,7 +218,7 @@ export async function createPaintSquare(renderer, { N = 48, TS = 0.5, stalls = [
 
   // ---- moods
   const sunDir = new THREE.Vector3(); const skies = {};
-  const MOODS = { gold: [0.75, 0.36, 0xffdcb0, 1.5, 0xfff4e8, 0.62, 0xf0d8bc], sunset: [0.75, 0.16, 0xffb070, 1.6, 0xffe0d0, 0.6, 0xf0b890] };
+  const MOODS = { gold: [0.75, 0.62, 0xffdcb0, 1.5, 0xfff4e8, 0.62, 0xf0d8bc], sunset: [0.75, 0.4, 0xffb070, 1.6, 0xffe0d0, 0.6, 0xf0b890] };
   let mood = null;
   function setMood(m, o = {}) {
     mood = m; const [az0, el, sc2, si, ac, ai, fog] = MOODS[m]; const az = az0 + (o.rot ?? 0);

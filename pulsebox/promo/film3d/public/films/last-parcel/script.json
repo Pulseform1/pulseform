@@ -1,174 +1,176 @@
 {
-  "title": "LAST PARCEL",
-  "voices": {
-    "N": {
-      "engine": "narrator",
-      "ref": "narrator-onyx.wav",
-      "cfg": 0.3,
-      "takes": 3,
-      "level": -18,
-      "lively": true,
-      "ex": 0.7,
-      "rate": 3.5
-    }
+ "title": "LAST PARCEL",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.7,
+   "rate": 3.5
+  }
+ },
+ "duck": {
+  "music": 0.4,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.5,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Forty seconds to noon. One parcel. And the whole town in her way.",
+   "shot": "hook",
+   "cap": "Forty seconds to noon. One parcel. And the whole town in her way.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.176
   },
-  "duck": {
-    "music": 0.4,
-    "sfx": 0.75
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "If it's not in the post box when the bell strikes, it doesn't go.",
+   "shot": "tower",
+   "cap": "If it's not in the post box when the bell strikes, it doesn't go.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.435
   },
-  "sfx": [],
-  "msaa": 4,
-  "tail": 0.5,
-  "lines": [
-    {
-      "id": "h1",
-      "who": "N",
-      "text": "Forty seconds to noon. One parcel. And the whole town in her way.",
-      "shot": "hook",
-      "cap": "Forty seconds to noon. One parcel. And the whole town in her way.",
-      "gap": 0,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s1",
-      "who": "N",
-      "text": "If it's not in the post box when the bell strikes, it doesn't go.",
-      "shot": "tower",
-      "cap": "If it's not in the post box when the bell strikes, it doesn't go.",
-      "gap": 0.15,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s2",
-      "who": "N",
-      "text": "And the big courier from across the river was already halfway there.",
-      "shot": "rival",
-      "cap": "And the big courier from across the river was already halfway there.",
-      "gap": 0.15,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s3",
-      "who": "N",
-      "text": "So she skipped the streets. Tether a chimney. Swing. Let go. Next chimney.",
-      "shot": "roofs",
-      "cap": "So she skipped the streets. Tether a chimney. Swing. Let go. Next chimney.",
-      "gap": 0.15,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s4",
-      "who": "N",
-      "text": "Through the laundry. Sorry! Sorry!",
-      "shot": "laundry",
-      "cap": "Through the laundry. Sorry! Sorry!",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s5",
-      "who": "N",
-      "text": "Straight through the pigeons.",
-      "shot": "pigeons",
-      "cap": "Straight through the pigeons.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s6",
-      "who": "N",
-      "text": "Down the zip line, over the river, and right past him.",
-      "shot": "zip",
-      "cap": "Down the zip line, over the river, and right past him.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s7",
-      "who": "N",
-      "text": "Then the awning gave way.",
-      "shot": "awning",
-      "cap": "Then the awning gave way.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s8",
-      "who": "N",
-      "text": "No rope. No roof. Nothing left to catch.",
-      "shot": "fall",
-      "cap": "No rope. No roof. Nothing left to catch.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s9",
-      "who": "N",
-      "text": "Except the weathervane.",
-      "shot": "catch",
-      "cap": "Except the weathervane.",
-      "gap": 0.05,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s10",
-      "who": "N",
-      "text": "One giant swing over the square, and straight into the box!",
-      "shot": "sling",
-      "cap": "One giant swing over the square, and straight into the box!",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s11",
-      "who": "N",
-      "text": "Bong.",
-      "shot": "bell",
-      "cap": "Bong.",
-      "gap": 0.2,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "s12",
-      "who": "N",
-      "text": "And inside the parcel? A birthday cake. Well. It was a cake.",
-      "shot": "cake",
-      "cap": "And inside the parcel? A birthday cake. Well. It was a cake.",
-      "gap": 0.3,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "n90",
-      "who": "N",
-      "text": "Tetherpost Express is free on Pulsebox. One button catches the whole skyline.",
-      "shot": "cta",
-      "cap": "Tetherpost Express is free on Pulsebox. One button catches the whole skyline.",
-      "gap": 0.4,
-      "mood": "",
-      "prompt": ""
-    },
-    {
-      "id": "n91",
-      "who": "N",
-      "text": "Box dot pulseform dot org. Play it on a computer.",
-      "shot": "cta",
-      "cap": "Box dot pulseform dot org. Play it on a computer.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": ""
-    }
-  ]
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "And the big courier from the other post office? Already halfway there.",
+   "shot": "rival",
+   "cap": "And the big courier from the other post office? Already halfway there.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "So she skipped the streets. Tether a chimney. Swing. Let go. Next chimney.",
+   "shot": "roofs",
+   "cap": "So she skipped the streets. Tether a chimney. Swing. Let go. Next chimney.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Through the laundry. Sorry! Sorry!",
+   "shot": "laundry",
+   "cap": "Through the laundry. Sorry! Sorry!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Straight through the pigeons.",
+   "shot": "pigeons",
+   "cap": "Straight through the pigeons.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Down the zip line, over the river, and right past him.",
+   "shot": "zip",
+   "cap": "Down the zip line, over the river, and right past him.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Then the awning gave way.",
+   "shot": "awning",
+   "cap": "Then the awning gave way.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "No rope. No roof. Nothing left to catch.",
+   "shot": "fall",
+   "cap": "No rope. No roof. Nothing left to catch.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Except the weathervane.",
+   "shot": "catch",
+   "cap": "Except the weathervane.",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "One giant swing over the square, and straight into the box!",
+   "shot": "sling",
+   "cap": "One giant swing over the square, and straight into the box!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Bong.",
+   "shot": "bell",
+   "cap": "Bong.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "And inside the parcel? A birthday cake. Well. It was a cake.",
+   "shot": "cake",
+   "cap": "And inside the parcel? A birthday cake. Well. It was a cake.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Tetherpost Express is free on Pulsebox. One button catches the whole skyline.",
+   "shot": "cta",
+   "cap": "Tetherpost Express is free on Pulsebox. One button catches the whole skyline.",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
 }
