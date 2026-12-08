@@ -148,5 +148,15 @@
   "sim": 0.921,
   "pesq": 3.72,
   "heard": "junes nose cone sliced the air and her fins kept her steady she kept speeding up"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.7,
+  "sim": 0.923,
+  "pesq": 3.77,
+  "heard": "she shot through the rings for speed while rex with no tail fins wobbled all over the sky"
  }
 }

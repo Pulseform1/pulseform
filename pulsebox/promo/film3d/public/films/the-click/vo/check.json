@@ -108,5 +108,15 @@
   "sim": 0.87,
   "pesq": 3.95,
   "heard": "but inside te clicks get louder as you get close"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.53,
+  "sim": 0.873,
+  "pesq": 3.7,
+  "heard": "and right on the number thunk"
  }
 }
