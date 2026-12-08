@@ -370,7 +370,7 @@
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse
     const src = pl.car || pl;
-    X.aim.visible = !pl.dead && !GS.touch && !K.bot && !GS.shop;
+    X.aim.visible = !pl.dead && !GS.touch && !K.bot;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
     // see through buildings between the camera and the player
     const me = pl.dead ? { x: C.x, y: C.y } : src;

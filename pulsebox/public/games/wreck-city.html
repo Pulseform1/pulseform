@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Wreck City</title>
+<title>Splatter City</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
@@ -67,7 +67,7 @@ body.demo .hud-pause, body.demo .mute { display: none; }
 <canvas id="cv"></canvas>
 <script>
 const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
-/* Wreck City: a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
+/* Splatter City (id wreck-city): a 3D cartoon city where you walk, steal cars, drive and cause mayhem. Shoot people and they go out
    in cartoon-gory style: blood sprays, heads and limbs fly, explosions burst bodies into chunks, cars flatten them and
    leave red tire tracks. Zombie mode sends waves of the dead at you instead of the cops. Rack up mayhem combos, outrun a five-star police response, and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
@@ -81,18 +81,19 @@ const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
      70-play.js    the run: spawning, wanted level, mayhem combos, pickups, rampages, shops, the camera
      75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
      77-actors.js  3D people, corpses and flying body parts, cars, the helicopter, effects and the camera
-     80-hud.js     the HUD, radar, touch sticks, shop screens and messages
+     80-hud.js     the HUD, radar, touch sticks, item buttons and messages
+     85-menu.js    the start page, mode cards, game-over buttons and the shop (menus only)
      90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
 const GAME = {
-  id: 'wreck-city', title: 'Wreck City', tagline: 'Steal a car. Cause some chaos.',
+  id: 'wreck-city', title: 'Splatter City', tagline: 'Steal cars. Blast everything. Survive the dead.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
-    'Two modes: City (cops, cars, chaos) and Zombie Mode (survive waves of the dead in a gloomy city).',
-    'Press B (or SHOP) any time to buy guns, gear, cars delivered to you and upgrades that last forever.',
-    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor and stays on them. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
-    'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake.',
-    'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. Respray shops clear them.',
-    'Your cash stays between runs: buy 15 guns, up to the Laser Rifle and Gib Ray, at the gun shops (red markers). On touch: left stick moves, right stick aims and fires.',
+    'Two modes: City Rampage (cops, cars, chaos) and Zombie Night (survive waves of the dead in a gloomy city).',
+    'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
+    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
+    'Items: H medkit, G airstrike, J bribe. Red MEDIC markers heal you for $300. Respray shops clear your stars.',
+    'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. On touch: left stick moves, right stick aims and fires.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
 };
@@ -113,17 +114,17 @@ const GAME = {
   }
 
   /* ---------- save (inside the kit's save, under wc) ---------- */
-  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], up: {}, zbest: 0, best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
+  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], main: 'pistol', cars: [], ride: null, items: {}, up: {}, zbest: 0, best: 0, kills: 0, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
   let S;
   function loadSave() {
     S = Object.assign(DEF(), K.save.wc || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {};
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
     K.save.wc = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };
 
-  /* ---------- weapons (keys 1-9, 0, then Q/Tab/wheel) ---------- */
+  /* ---------- weapons (keys 1-9, 0, then Q/Tab/wheel); a gun you buy is yours for good, with unlimited ammo ---------- */
   // kind: hit = instant bullets, flame = fire stream, rocket = exploding projectile, throw = grenade
   // gore: how a kill with it tends to look. ammo is what you carry at the start of a run (Infinity for the pistol).
   const WEAPONS = [
@@ -180,37 +181,33 @@ const GAME = {
   };
   const ZSKIN = ['#8fbf6a', '#7aa65a', '#a3c48a', '#6f9a6a', '#9fb38a'], ZCLOTH = ['#5b6b5a', '#6b5a4a', '#4a5560', '#7a6a5a', '#5a4a5a', '#3f4a3a'];
 
-  /* ---------- the shop (B, or the SHOP button): guns, gear for this run, cars delivered to you, upgrades for good ---------- */
-  const SHOP_TABS = [['guns', 'GUNS'], ['gear', 'GEAR'], ['cars', 'CARS'], ['up', 'UPGRADES']];
-  const GEAR = [
-    { id: 'aid', name: 'First Aid', price: 250, text: 'Heals you to full', ic: 'aid' },
-    { id: 'armor', name: 'Body Armor', price: 600, text: 'Full armor', ic: 'armor' },
-    { id: 'ammo', name: 'Ammo Crate', price: 2000, text: 'Refills every gun you own', ic: 'ammo' },
-    { id: 'nades', name: 'Grenade Pack', price: 800, text: '+6 grenades', ic: 'nade' },
-    { id: 'bribe', name: 'Bribe the Cops', price: 1500, text: 'Lose every star', ic: 'star', city: true },
-    { id: 'strike', name: 'Airstrike', price: 6000, text: 'Bombs rain on enemies near you', ic: 'bomb' },
-    { id: 'medkits', name: 'Mega Heal', price: 1800, text: 'Full health, full armor', ic: 'aid' },
-    { id: 'clear', name: 'Fresh Paint', price: 900, text: 'Fixes the car you are in', ic: 'wrench' },
+  /* ---------- the shop (from the menu, never during a run): guns kept forever with unlimited ammo, upgrades,
+     cars for your garage (your ride is parked by you at the start of every run) and items you carry into runs ---------- */
+  const SHOP_TABS = [['guns', 'Guns'], ['up', 'Upgrades'], ['garage', 'Garage'], ['items', 'Items']];
+  const ITEMS = [
+    { id: 'med', name: 'Medkit', price: 400, key: 'H', text: 'Full health and +50 armor, any time', ic: 'aid' },
+    { id: 'strike', name: 'Airstrike', price: 5000, key: 'G', text: 'Bombs rain on the enemies near you', ic: 'bomb' },
+    { id: 'bribe', name: 'Bribe', price: 2000, key: 'J', text: 'City: the cops forget about you', ic: 'star' },
   ];
-  const CAR_BUY = [
-    { id: 'compact', price: 400 }, { id: 'pickup', price: 800 }, { id: 'muscle', price: 1200 }, { id: 'sports', price: 1600 },
-    { id: 'van', price: 1000 }, { id: 'taxi', price: 700 }, { id: 'police', price: 2500 }, { id: 'swat', price: 5000 },
+  const ITEM_MAX = 9;
+  const GARAGE = [
+    { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 },
+    { id: 'muscle', price: 5000 }, { id: 'sports', price: 7000 }, { id: 'police', price: 12000 }, { id: 'swat', price: 25000 },
   ];
-  // permanent upgrades: one price per level
   const UPGRADES = [
     { id: 'hp', name: 'Toughness', text: '+25 max health', prices: [2500, 6000, 15000] },
     { id: 'kev', name: 'Kevlar', text: 'Start with +50 armor', prices: [4000, 12000] },
     { id: 'feet', name: 'Fast Feet', text: '+12% running speed', prices: [3000, 9000] },
     { id: 'cash', name: 'Deep Pockets', text: '+25% cash from pickups', prices: [5000, 15000] },
     { id: 'heat', name: 'Low Profile', text: '-20% police heat', prices: [4000, 10000] },
-    { id: 'mags', name: 'Big Mags', text: '+50% starting ammo', prices: [8000] },
+    { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
     { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to zombies', prices: [10000] },
   ];
   const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
   /* ---------- the city's special places ---------- */
-  const SHOPS = { gun: { name: 'GUN SHOP', col: '#ff4d4d' }, spray: { name: 'RESPRAY', col: '#4dd2ff' } };
+  const SHOPS = { gun: { name: 'MEDIC', col: '#ff4d4d' }, spray: { name: 'RESPRAY', col: '#4dd2ff' } };
   const sprayCost = stars => 400 + stars * 350;
 
   /* ---------- rampages: a skull pickup starts a timed challenge ---------- */
@@ -1034,7 +1031,7 @@ const GAME = {
     if (w.spin && pl.spin < .45) { if (R() < .3) K.sfx(200 + pl.spin * 300, .04, 'square', .02); return; }
     const ammo = pl.ammo[w.id];
     if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; K.sfx(1800, .02, 'square', .04); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
-    pl.trig = true; pl.fireCd = w.rate;
+    pl.trig = true; pl.fireCd = w.rate * (S.up.mags ? .8 : 1);
     if (!GS.ramp || GS.ramp.rp.w !== w.id) pl.ammo[w.id] = ammo - 1;
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
@@ -1095,7 +1092,7 @@ const GAME = {
     const pl = makePerson('player', sx, sy);
     const up = S.up;
     pl.look = { skin: '#e8b48a', hair: '#2b1d14', shirt: '#e0453a', pants: '#2e3a59' }; pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
-    pl.weapon = 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = startAmmo(WBY[id]); pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};
+    pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
     GS = { pl, peds: [], cars: [], heli: null, drops: [], spurts: [], pools: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
       t: 0, zoomBase: 1, screams: 0, skidS: 0, flameS: 0, spawnT: 0, wasted: 0, banner: null, msg: null, msgT: 0, lootT: 0, slow: 1, saveT: 0 };
@@ -1106,10 +1103,9 @@ const GAME = {
     fillParking();
     for (let k = 0; k < 14; k++) spawnLoot();
     // a car to start with, right by the curb
-    const [fx, fy] = [sx + T, sy]; const c = makeCar(pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); GS.cars.push(c);
+    const [fx, fy] = [sx + T, sy]; const c = makeCar(!K.bot && S.ride ? S.ride : pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); c.mine = !K.bot && !!S.ride; GS.cars.push(c); GS.rideCd = 0;
   }
 
-  const startAmmo = w => w.ammo === Infinity ? Infinity : Math.round(w.ammo * (S.up.mags ? 1.5 : 1));
   // every run starts on a clean map: no old blood, body stains or blown-up pumps and barrels
   function resetMap() {
     stains.clear();
@@ -1327,7 +1323,10 @@ const GAME = {
       else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + 45); GS.pops.push({ x: p.x, y: p.y - 10, s: '+HEALTH', c: '#ff6a6a', t: 0 }); K.chime(660, [0, 7]); }
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
       else if (p.k === 'ammo') {
-        const w = pick(WEAPONS.filter(q => q.id !== 'pistol' && (q.price <= 12000 || pl.ammo[q.id] !== undefined))), had = pl.ammo[w.id] !== undefined;
+        // ammo boxes lend you a gun you do not own yet, for this run
+        const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
+        if (!lend.length) { const v = 150; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
         GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
       }
@@ -1342,7 +1341,7 @@ const GAME = {
       if (d > 60) { if (GS.shopLock === s) GS.shopLock = null; continue; }
       if (GS.shopLock === s || d > (s.kind === 'spray' ? 56 : 34)) continue;
       GS.shopLock = s;
-      if (s.kind === 'gun') openShop('guns');
+      if (s.kind === 'gun') medic();
       else respray();
     }
   }
@@ -1367,28 +1366,6 @@ const GAME = {
     for (const q of GS.cars) if (q.ai === 'police') { q.siren = false; } persist();
     banner('FRESH PAINT. NO STARS. -' + money(cost), '#4dd2ff'); K.chime(880, [0, 4, 7, 12]);
   }
-  function openShop(tab) { if (!GS || GS.pl.dead || K.bot) return; GS.shop = { kind: 'gun', tab: tab || 'guns' }; K.sfx(660, .08, 'triangle', .05); }
-  const gearPrice = g => g.id === 'bribe' ? g.price + GS.stars * 500 : g.price;
-  function pay(n) { if (S.cash < n) { toastMsg('Not enough cash'); K.sfx(160, .12, 'square', .04); return false; } S.cash -= n; persist(); return true; }
-  function buyGear(g) {
-    const pl = GS.pl, owned = S.owned.filter(id => id !== 'pistol');
-    if (g.city && GS.mode === 'zombie') { toastMsg('No cops in zombie mode'); return; }
-    if ((g.id === 'aid' && pl.hp >= pl.max) || (g.id === 'medkits' && pl.hp >= pl.max && pl.armor >= 100)) { toastMsg('You are already at full health'); return; }
-    if (g.id === 'armor' && pl.armor >= 100) { toastMsg('Your armor is already full'); return; }
-    if (g.id === 'bribe' && GS.stars === 0) { toastMsg('The cops are not after you'); return; }
-    if (g.id === 'clear' && !pl.car) { toastMsg('Get in a car first'); return; }
-    if (g.id === 'ammo' && !owned.length) { toastMsg('Buy a gun first'); return; }
-    if (!pay(gearPrice(g))) return;
-    if (g.id === 'aid') pl.hp = pl.max;
-    else if (g.id === 'armor') pl.armor = 100;
-    else if (g.id === 'medkits') { pl.hp = pl.max; pl.armor = 100; }
-    else if (g.id === 'ammo') { for (const id of owned) pl.ammo[id] = Math.max(pl.ammo[id] || 0, startAmmo(WBY[id])); }
-    else if (g.id === 'nades') { pl.ammo.grenade = (pl.ammo.grenade || 0) + 6; }
-    else if (g.id === 'bribe') { GS.heat = 0; GS.stars = 0; GS.crimeT = 99; for (const q of GS.cars) if (q.ai === 'police') q.siren = false; banner('THE COPS LOOK THE OTHER WAY', '#4dd2ff'); }
-    else if (g.id === 'clear') { const c = pl.car; c.hp = c.max; c.fireT = 0; c.dmgMarks = []; }
-    else if (g.id === 'strike') airstrike();
-    toastMsg(g.name + ' bought'); K.chime(784, [0, 4, 7]);
-  }
   // bombs fall on the enemies nearest to you (never right on top of you), once the shop closes
   function airstrike() {
     const me = GS.pl.car || GS.pl, tg = [];
@@ -1401,32 +1378,36 @@ const GAME = {
     spots.forEach(([x, y], i) => GS.pending.push({ t: .5 + i * .16, f: () => explode(x + rr(-20, 20), y + rr(-20, 20), 120, 360, GS.pl, true) }));
     K.sfx(1400, 1, 'sine', .03, -900);
   }
-  // a car of your choice is dropped off on the nearest road
-  function buyCar(cb) {
+  // a car dropped off on the nearest free bit of road (your ride from the garage)
+  function dropCar(type, near) {
     const me = GS.pl.car || GS.pl; let spot = null;
-    for (let k = 0; k < 60 && !spot; k++) { const a = R() * TAU, d = rr(70, 60 + k * 6), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, t = tileAt(x, y); if ((t === ROAD || t === LOT) && !GS.cars.some(c => hyp(c.x - x, c.y - y) < 75) && hyp(x - me.x, y - me.y) > 50) spot = [x, y, a + Math.PI / 2]; }
-    if (!spot) { toastMsg('No room for a car here'); return; }
-    if (!pay(cb.price)) return;
-    const c = makeCar(cb.id, spot[0], spot[1], spot[2], 'none'); GS.cars.push(c); c.bought = true;
-    GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true });
-    toastMsg('Your ' + c.d.name + ' is parked nearby'); K.chime(659, [0, 4, 7]);
+    for (let k = 0; k < 80 && !spot; k++) { const a = R() * TAU, d = rr(near ? 50 : 70, (near ? 60 : 90) + k * 6), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, t = tileAt(x, y); if ((t === ROAD || t === LOT) && !GS.cars.some(c => hyp(c.x - x, c.y - y) < 75) && hyp(x - me.x, y - me.y) > 45) spot = [x, y, a + Math.PI / 2]; }
+    if (!spot) return null;
+    const c = makeCar(type, spot[0], spot[1], spot[2], 'none'); c.mine = true; GS.cars.push(c); return c;
   }
-  function buyUp(u) {
-    const lv = S.up[u.id] || 0; if (lv >= u.prices.length) { toastMsg(u.name + ' is maxed out'); return; }
-    if (!pay(u.prices[lv])) return;
-    S.up[u.id] = lv + 1; persist();
-    const pl = GS.pl; if (u.id === 'hp') { pl.max += 25; pl.hp += 25; } else if (u.id === 'kev') pl.armor = Math.min(100, pl.armor + 50);
-    K.chime(659, [0, 4, 7, 12]); toastMsg(u.name + ' level ' + (lv + 1) + '!');
+  // C: call your ride over (once a minute)
+  function callRide() {
+    if (!S.ride) { toastMsg('Buy a car in the Garage (main menu) to call your ride'); return; }
+    if (GS.pl.car && GS.pl.car.mine) { toastMsg('You are already in your ride'); return; }
+    if (GS.rideCd > 0) { toastMsg('Your ride is on its way back in ' + Math.ceil(GS.rideCd) + 's'); return; }
+    const c = dropCar(S.ride); if (!c) { toastMsg('No road close enough for your ride'); return; }
+    GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); K.chime(659, [0, 4, 7]);
   }
-  function buy(w) {
-    if (S.owned.includes(w.id)) {
-      if (!w.ammoCost) return; if (S.cash < w.ammoCost) { toastMsg('Not enough cash'); return; }
-      S.cash -= w.ammoCost; GS.pl.ammo[w.id] = (GS.pl.ammo[w.id] || 0) + w.ammoBuy; K.sfx(900, .06, 'square', .04);
-    } else {
-      if (S.cash < w.price) { toastMsg('Not enough cash'); return; }
-      S.cash -= w.price; S.owned.push(w.id); GS.pl.ammo[w.id] = startAmmo(w); delete GS.pl.temp[w.id]; GS.pl.weapon = w.id; K.chime(659, [0, 4, 7, 12]);
-    }
-    persist();
+  // items you bought in the shop and carry into runs: H medkit, G airstrike, J bribe
+  function useItem(id) {
+    const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
+    if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
+    if (id === 'med') { if (pl.hp >= pl.max && pl.armor >= 100) { toastMsg('You are already at full health'); return; } pl.hp = pl.max; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: pl.x, y: pl.y - 30, s: '+HEALTH', c: '#ff6a6a', t: 0, big: true }); K.chime(660, [0, 7, 12]); }
+    else if (id === 'strike') airstrike();
+    else if (id === 'bribe') { if (GS.mode === 'zombie') { toastMsg('Zombies do not take bribes'); return; } if (!GS.stars) { toastMsg('The cops are not after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; for (const q of GS.cars) if (q.ai === 'police') q.siren = false; banner('THE COPS LOOK THE OTHER WAY', '#4dd2ff'); K.chime(880, [0, 4, 7, 12]); }
+    S.items[id] = n - 1; persist();
+  }
+  // the red MEDIC stations in the city: full health and armor for a fee
+  function medic() {
+    const pl = GS.pl, cost = 300; if (pl.car) { toastMsg('Get out of the car for the medic'); return; }
+    if (pl.hp >= pl.max && pl.armor >= 100) { toastMsg('Medic: full health and armor for ' + money(cost)); return; }
+    if (S.cash < cost) { toastMsg('The medic costs ' + money(cost)); return; }
+    S.cash -= cost; pl.hp = pl.max; pl.armor = 100; persist(); banner('PATCHED UP! -' + money(cost), '#ff6a6a'); K.chime(660, [0, 4, 7, 12]);
   }
 
   /* ---------- the camera ---------- */
@@ -1438,7 +1419,7 @@ const GAME = {
 
   /* ---------- one step of the whole city ---------- */
   function stepWorld(dt, inp) {
-    GS.t += dt; GS.screams = Math.max(0, GS.screams - dt * 3);
+    GS.t += dt; GS.screams = Math.max(0, GS.screams - dt * 3); GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
     bucketPeople();
@@ -2109,7 +2090,7 @@ const GAME = {
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse
     const src = pl.car || pl;
-    X.aim.visible = !pl.dead && !GS.touch && !K.bot && !GS.shop;
+    X.aim.visible = !pl.dead && !GS.touch && !K.bot;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
     // see through buildings between the camera and the player
     const me = pl.dead ? { x: C.x, y: C.y } : src;
@@ -2133,7 +2114,7 @@ const GAME = {
     if (GS.mode === 'zombie') { const v = K.view, cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, r = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2;
       const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
-    const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead && !GS.shop) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
+    const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
     for (const p of GS.pops) {
       if (p.y0 === undefined) p.y0 = p.y;
       const s = toScreen(p.x, p.y0, 52 + p.t * 70); if (!s) continue;
@@ -2227,14 +2208,15 @@ const GAME = {
     // getting in a car: a hint
     if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: ' + (c.driver || c.crew ? 'steal the ' : 'drive the ') + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
-    if (!GS.touch && !pl.dead && !GS.shop) { const bx = Rt - 150, by = B - 52, on = btn(bx, by, 150, 44, () => openShop()); g.fillStyle = on ? '#ff6a5a' : '#e0453a'; rrect(g, bx, by, 150, 44, 12); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); txt(g, 'SHOP  (B)', bx + 75, by + 23, HF(20), '#fff', 'center', 4); }
+    // items you carry (bought in the shop): keys on desktop, buttons on touch
+    if (!GS.touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe' || GS.mode === 'city').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
+      for (let k = it.length - 1; k >= 0; k--) { const [key, nm, n, ic] = it[k], w = 128; ix -= w + 8; g.globalAlpha = n === 0 ? .45 : 1; g.fillStyle = 'rgba(20,22,28,.8)'; rrect(g, ix, B - 50, w, 42, 11); g.fill(); g.fillStyle = '#ffd23f'; rrect(g, ix + 6, B - 44, 30, 30, 8); g.fill(); txt(g, key, ix + 21, B - 28, HF(18), '#14161c'); txt(g, nm, ix + 44, B - 36, BF(12), '#cfd5df', 'left'); txt(g, '' + (typeof n === 'number' ? 'x' + n : n), ix + 44, B - 20, HF(16), '#fff', 'left'); g.globalAlpha = 1; } }
     if (GS.touch) drawTouch(g);
-    if (GS.shop) drawShop(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
   }
 
   /* ---------- touch controls ---------- */
-  function touchLayout() { const v = K.view; return { shop: [v.x1 - 100, v.y1 - 500, 44], car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
+  function touchLayout() { const v = K.view; return { med: [v.x1 - 100, v.y1 - 500, 40], strike: [v.x1 - 196, v.y1 - 520, 40], ride: [v.x0 + 90, v.y1 - 390, 40], car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R;
     const stick = (s, home, col) => { const [hx, hy] = s ? [s.sx, s.sy] : home; g.globalAlpha = s ? .5 : .28; g.fillStyle = '#14161c'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy; g.globalAlpha = s ? .85 : .45; g.fillStyle = col; g.beginPath(); g.arc(kx, ky, 42, 0, TAU); g.fill(); g.globalAlpha = 1; };
@@ -2243,7 +2225,8 @@ const GAME = {
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     const round = (p, label, on, hot) => { g.globalAlpha = .85; g.fillStyle = on ? '#ffd23f' : hot ? '#ff4d4d' : 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] + 1, HF(24), on ? '#14161c' : '#fff', 'center', 4); };
     round(L.car, pl.car ? 'EXIT' : 'CAR', false, nearCar && !pl.car);
-    g.globalAlpha = .9; g.fillStyle = '#e0453a'; g.beginPath(); g.arc(L.shop[0], L.shop[1], L.shop[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, 'SHOP', L.shop[0], L.shop[1] + 1, HF(20), '#fff', 'center', 4);
+    const small = (p, label, n, col) => { g.globalAlpha = n ? .9 : .4; g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] - 4, HF(15), '#fff', 'center', 3); txt(g, '' + n, p[0], p[1] + 15, HF(13), '#ffd23f', 'center', 3); };
+    small(L.med, 'MED', 'x' + (S.items.med || 0), '#c0392b'); small(L.strike, 'BOMB', 'x' + (S.items.strike || 0), '#6b4fa0'); if (S.ride) small(L.ride, 'RIDE', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'GO', '#2c64c9');
     g.globalAlpha = .85; g.fillStyle = 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(L.swap[0], L.swap[1], L.swap[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; gunIcon(g, pl.weapon, L.swap[0], L.swap[1], 1.2, '#ffffff');
     if (pl.car) round(L.brake, 'BRAKE', t.brake);
   }
@@ -2269,45 +2252,188 @@ const GAME = {
     if (d.stripe) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -2, L - 4, 4); }
     g.restore();
   }
-  function drawShop(g) {
-    const v = K.view, sh = GS.shop, tab = sh.tab || 'guns'; g.fillStyle = 'rgba(10,12,16,.7)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); btn(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, () => {});
-    const w = 1000, h = 640, x = W2 - w / 2, y = Math.max(v.y0 + 4, H2 - h / 2);
-    g.fillStyle = '#23262f'; rrect(g, x, y, w, h, 22); g.fill(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 5; g.stroke();
-    txt(g, 'SHOP', x + 34, y + 38, HF(40), '#ff4d4d', 'left', 6); txt(g, money(S.cash), x + w - 34, y + 38, HF(34), '#7ad957', 'right', 6);
-    SHOP_TABS.forEach(([id, name], i) => { const tx = x + 170 + i * 158, on = btn(tx, y + 16, 148, 44, () => { sh.tab = id; K.sfx(800, .04, 'square', .03); }), cur = id === tab;
-      g.fillStyle = cur ? '#ff4d4d' : on ? '#3a404e' : '#2e333e'; rrect(g, tx, y + 16, 148, 44, 12); g.fill(); txt(g, name, tx + 74, y + 39, HF(20), cur ? '#fff' : '#cfd5df', 'center', 3); });
-    const card = (cx, cy, cw, ch, can, own) => { g.fillStyle = '#2e333e'; rrect(g, cx, cy, cw, ch, 16); g.fill(); if (own) { g.strokeStyle = '#7ad957'; g.lineWidth = 3; g.stroke(); } };
-    const priceBtn = (cx, cy, cw, label, can, col) => { g.fillStyle = can ? col || '#5fbf3f' : '#596170'; rrect(g, cx, cy, cw, 30, 9); g.fill(); txt(g, label, cx + cw / 2, cy + 16, HF(16), '#fff', 'center', 3); };
-    if (tab === 'guns') {
-      WEAPONS.forEach((wp, i) => {
-        const cx = x + 26 + (i % 5) * 190, cy = y + 76 + Math.floor(i / 5) * 162, cw = 178, ch = 150, own = S.owned.includes(wp.id);
-        const cost = own ? wp.ammoCost : wp.price, can = S.cash >= cost && (own ? cost > 0 : true); btn(cx, cy, cw, ch, () => { if (own && !wp.ammoCost) return; buy(wp); });
-        card(cx, cy, cw, ch, can, own);
-        g.fillStyle = wp.price >= 15000 ? '#ffe9a8' : '#f3ead8'; rrect(g, cx + 10, cy + 10, cw - 20, 50, 10); g.fill(); gunIcon(g, wp.id, cx + cw / 2, cy + 35, 1.3);
-        g.font = HF(17); const nm = wp.name.toUpperCase(), nf = Math.min(17, 17 * (cw - 16) / g.measureText(nm).width); txt(g, nm, cx + cw / 2, cy + 76, HF(nf), '#fff', 'center', 4);
-        const ammo = GS.pl.ammo[wp.id];
-        txt(g, own ? (wp.ammo === Infinity ? 'Unlimited ammo' : 'Ammo: ' + (ammo || 0)) : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : 'Damage ' + Math.round(wp.dmg * (wp.pellets || 1) / (wp.rate * 3)), cx + cw / 2, cy + 98, BF(12), '#cfd5df');
-        if (own && !wp.ammoCost) txt(g, 'OWNED', cx + cw / 2, cy + 128, HF(18), '#7ad957');
-        else priceBtn(cx + 12, cy + 112, cw - 24, (own ? '+' + wp.ammoBuy + ' AMMO ' : 'BUY ') + money(cost), can, own ? '#4a90e2' : null);
-      });
-    } else {
-      const items = tab === 'gear' ? GEAR.map(q => ({ name: q.name, text: q.city && GS.mode === 'zombie' ? 'City mode only' : q.text, price: gearPrice(q), icon: (cx, cy) => shopIcon(g, q.ic, cx, cy, 1.3), go: () => buyGear(q), off: q.city && GS.mode === 'zombie' }))
-        : tab === 'cars' ? CAR_BUY.map(q => ({ name: CARS[q.id].name, text: 'Top speed ' + Math.round(CARS[q.id].maxV / 6.5) + '  ·  Armor ' + CARS[q.id].hp, price: q.price, icon: (cx, cy) => carIcon(g, q.id, cx, cy, 1.15), go: () => buyCar(q), label: 'DELIVER ' }))
-        : UPGRADES.map(q => { const lv = S.up[q.id] || 0, max = lv >= q.prices.length; return { name: q.name, text: q.text, price: max ? 0 : q.prices[lv], max, lv, n: q.prices.length, icon: (cx, cy) => { for (let k = 0; k < q.prices.length; k++) { g.fillStyle = k < lv ? '#ffd23f' : '#4a505e'; g.beginPath(); g.arc(cx + (k - (q.prices.length - 1) / 2) * 30, cy, 11, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); } }, go: () => buyUp(q), own: max }; });
-      items.forEach((it, i) => {
-        const cx = x + 30 + (i % 4) * 238, cy = y + 80 + Math.floor(i / 4) * 236, cw = 222, ch = 220, can = !it.off && !it.max && S.cash >= it.price;
-        btn(cx, cy, cw, ch, it.go); card(cx, cy, cw, ch, can, it.own);
-        g.fillStyle = '#f3ead8'; rrect(g, cx + 14, cy + 14, cw - 28, 74, 12); g.fill(); it.icon(cx + cw / 2, cy + 51);
-        txt(g, it.name.toUpperCase(), cx + cw / 2, cy + 110, HF(21), '#fff', 'center', 4);
-        txt(g, it.text, cx + cw / 2, cy + 138, BF(13), '#cfd5df');
-        if (it.n) txt(g, 'Level ' + it.lv + ' / ' + it.n, cx + cw / 2, cy + 158, BF(12), '#ffd23f');
-        if (it.max) txt(g, 'MAXED', cx + cw / 2, cy + 190, HF(20), '#7ad957');
-        else priceBtn(cx + 18, cy + 174, cw - 36, (it.off ? '' : it.label || 'BUY ') + (it.off ? 'NOT HERE' : money(it.price)), can);
-      });
-      if (tab === 'up') txt(g, 'Upgrades are yours for good, in every run and both modes.', W2, y + h - 78, BF(15), '#cfd5df');
+  /* ================= the menus: start page, mode picker, game-over buttons and the shop ================= */
+  // The kit's title card is replaced by Splatter City's own start page (the bot's rampage keeps playing behind
+  // it). The shop lives here, in the menus only: it is never open during a run.
+  const MENU_CSS = `
+#sTitle{background:radial-gradient(ellipse at 50% 40%,rgba(10,6,8,.15),rgba(10,6,8,.78))}
+.wc-menu{width:min(860px,100%);max-height:100%;overflow:auto;text-align:center;padding:6px 4px 10px;scrollbar-width:none}
+.wc-menu::-webkit-scrollbar{display:none}
+.wc-logo{position:relative;display:inline-block;margin:0 auto clamp(14px,3vh,24px);transform:rotate(-3deg);font-family:'Lilita One','Arial Black',sans-serif;line-height:.82;letter-spacing:.01em;filter:drop-shadow(0 10px 0 rgba(0,0,0,.45))}
+.wc-logo b{display:block;font-weight:400;-webkit-text-stroke:6px #14161c;paint-order:stroke fill}
+.wc-l1{font-size:clamp(46px,12vh,104px);color:#ffd23f;text-shadow:0 5px 0 #c98a00}
+.wc-l2{font-size:clamp(56px,15vh,132px);color:#ff3b3b;text-shadow:0 6px 0 #8d0f1a;margin-top:-2px}
+.wc-drip{position:absolute;width:12px;background:#e01e2b;border:3px solid #14161c;border-top:0;border-radius:0 0 10px 10px;top:93%;animation:wcDrip 3.2s ease-in-out infinite}
+.wc-drip:nth-of-type(1){left:14%;height:22px}.wc-drip:nth-of-type(2){left:39%;height:34px;animation-delay:.8s}.wc-drip:nth-of-type(3){left:63%;height:18px;animation-delay:1.6s}.wc-drip:nth-of-type(4){left:84%;height:28px;animation-delay:2.2s}
+@keyframes wcDrip{0%,100%{transform:scaleY(.7);transform-origin:top}50%{transform:scaleY(1.25);transform-origin:top}}
+.wc-badge{position:absolute;right:-30px;top:-10px;background:#14161c;color:#ffd23f;font:400 clamp(14px,2.6vh,20px) 'Lilita One',sans-serif;padding:4px 10px;border-radius:10px;transform:rotate(12deg);border:3px solid #ffd23f}
+.wc-tag{margin:0 0 clamp(8px,2vh,16px);font:800 clamp(13px,2.4vh,18px) Nunito,sans-serif;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 0 #000}
+.wc-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:clamp(10px,2.4vh,18px)}
+.wc-stat{background:rgba(20,22,28,.85);border:2px solid #14161c;border-radius:12px;padding:5px 12px;font:800 12px Nunito,sans-serif;color:#cfd5df;letter-spacing:.05em}
+.wc-stat b{font:400 18px 'Lilita One',sans-serif;color:#fff;margin-left:6px;letter-spacing:0}
+.wc-stat.cash b{color:#7ad957}
+.wc-modes{display:flex;gap:clamp(10px,2vw,18px)}
+.wc-mode{position:relative;flex:1;display:flex;flex-direction:column;align-items:flex-start;min-height:clamp(118px,27vh,200px);border:4px solid #14161c;border-radius:22px;padding:clamp(12px,2.4vh,20px) 18px;text-align:left;overflow:hidden;cursor:pointer;color:#fff;box-shadow:0 8px 0 #14161c;transition:transform .15s,box-shadow .15s;font-family:Nunito,sans-serif}
+.wc-mode.city{background:linear-gradient(140deg,#ff7a3c 0%,#e0263a 55%,#8d0f1a 100%);transform:rotate(-1.2deg)}
+.wc-mode.zed{background:linear-gradient(140deg,#9be15d 0%,#3f9a2a 50%,#173d12 100%);transform:rotate(1.2deg)}
+.wc-mode:hover,.wc-mode:focus-visible{transform:translateY(-4px) rotate(0) scale(1.025);box-shadow:0 12px 0 #14161c,0 0 40px rgba(255,210,63,.35);outline:none}
+.wc-mode:active{transform:translateY(4px) scale(.99);box-shadow:0 3px 0 #14161c}
+.wc-mode::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 45%,transparent 60%);transform:translateX(-120%);animation:wcShine 4.5s ease-in-out infinite}
+.wc-mode.zed::after{animation-delay:2.2s}
+@keyframes wcShine{0%,70%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.wc-mode svg{position:absolute;right:-6px;bottom:-6px;height:96%;width:auto;opacity:.95;pointer-events:none}
+.wc-mode .t{position:relative;display:block;font:400 clamp(24px,5.6vh,40px) 'Lilita One',sans-serif;line-height:.95;-webkit-text-stroke:5px #14161c;paint-order:stroke fill;max-width:62%}
+.wc-mode .s{position:relative;display:block;margin:6px 0 10px;font-weight:900;font-size:clamp(11px,2vh,14px);letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.5);max-width:62%}
+.wc-mode .go{position:relative;margin-top:auto;background:#14161c;color:#ffd23f;font:400 clamp(16px,3vh,22px) 'Lilita One',sans-serif;padding:5px 14px;border-radius:12px}
+.wc-mode .bst{position:absolute;left:150px;bottom:clamp(14px,2.6vh,20px);font-weight:900;font-size:12px;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+.wc-row2{display:flex;gap:12px;margin-top:clamp(12px,2.6vh,20px)}
+.wc-btn{flex:1;border:4px solid #14161c;border-radius:16px;padding:clamp(8px,1.6vh,12px);font:400 clamp(18px,3.4vh,24px) 'Lilita One',sans-serif;color:#14161c;box-shadow:0 6px 0 #14161c;cursor:pointer;transition:transform .12s}
+.wc-btn:hover{transform:translateY(-2px)}.wc-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #14161c}
+.wc-btn.gold{background:linear-gradient(#ffe27a,#f0a81e)}
+.wc-btn.dark{background:#2e333e;color:#fff}
+.wc-how{margin-top:12px;background:rgba(20,22,28,.9);border:3px solid #14161c;border-radius:16px;padding:12px 16px;text-align:left}
+.wc-how ul{margin:0;padding-left:18px;color:#cfd5df;font:700 13px/1.5 Nunito,sans-serif}
+@media (max-width:620px){.wc-modes{flex-direction:column}.wc-mode{transform:none!important}.wc-badge{right:-8px}}
+@media (max-height:460px){.wc-tag{display:none}.wc-l1{font-size:46px}.wc-l2{font-size:56px}.wc-drip{transform:scale(.6)}.wc-mode .s{margin:3px 0 6px}.wc-stats{margin-bottom:8px}.wc-mode{min-height:104px}}
+/* game over */
+#sOver .card{border:4px solid #14161c;background:rgba(24,26,33,.94);box-shadow:0 10px 0 #14161c,0 24px 70px rgba(0,0,0,.6)}
+#sOver #oTitle{font-family:'Lilita One',sans-serif;color:#ff3b3b;-webkit-text-stroke:4px #14161c;paint-order:stroke fill;font-size:clamp(40px,9vh,64px)!important;transform:rotate(-2deg)}
+#sOver .big{border:4px solid #14161c;box-shadow:0 6px 0 #14161c;color:#fff;-webkit-text-stroke:3px #14161c;paint-order:stroke fill}
+#sOver #bAgain{background:linear-gradient(140deg,#ff7a3c,#e0263a)}
+#sOver #bAgain.zed,#sOver #bOther.zed{background:linear-gradient(140deg,#9be15d,#3f9a2a)}
+#sOver #bOther{margin-top:10px;background:linear-gradient(140deg,#ff7a3c,#e0263a)}
+#sOver .row button{border:3px solid #14161c;border-radius:14px;font:400 18px 'Lilita One',sans-serif;box-shadow:0 4px 0 #14161c}
+#sOver #bShop2{background:linear-gradient(#ffe27a,#f0a81e);color:#14161c}
+#bSkins2,#sOver .stats .stat:nth-child(2){display:none}
+/* the shop */
+#wcShop{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:stretch;padding:12px;background:radial-gradient(ellipse at 50% 30%,rgba(40,10,14,.88),rgba(8,8,12,.96));font-family:Nunito,sans-serif;color:#fff}
+#wcShop[hidden]{display:none}
+.ws-in{width:min(1080px,100%);display:flex;flex-direction:column;min-height:0}
+.ws-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ws-title{font:400 clamp(30px,6vh,46px) 'Lilita One',sans-serif;color:#ffd23f;-webkit-text-stroke:5px #14161c;paint-order:stroke fill;transform:rotate(-2deg)}
+.ws-cash{margin-left:auto;background:#14161c;border-radius:12px;padding:4px 14px;font:400 clamp(20px,4vh,28px) 'Lilita One',sans-serif;color:#7ad957}
+.ws-x{background:#e0453a;border:3px solid #14161c;border-radius:12px;color:#fff;font:400 20px 'Lilita One',sans-serif;padding:6px 14px;box-shadow:0 4px 0 #14161c;cursor:pointer}
+.ws-tabs{display:flex;gap:8px;margin:10px 0;overflow-x:auto;scrollbar-width:none}
+.ws-tab{flex:1;min-width:96px;background:#2e333e;border:3px solid #14161c;border-radius:12px;color:#cfd5df;font:400 clamp(15px,2.8vh,20px) 'Lilita One',sans-serif;padding:7px;cursor:pointer;box-shadow:0 4px 0 #14161c}
+.ws-tab.on{background:#ff3b3b;color:#fff}
+.ws-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;padding:4px 2px 12px;align-content:start}
+.ws-card{position:relative;background:#262a34;border:3px solid #14161c;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;box-shadow:0 5px 0 #14161c}
+.ws-card.own{border-color:#7ad957}
+.ws-card.gold .ws-pic{background:#ffe9a8}
+.ws-pic{background:#f3ead8;border-radius:10px;height:64px;display:grid;place-items:center}
+.ws-pic canvas{width:170px;height:64px;max-width:100%}
+.ws-name{font:400 18px 'Lilita One',sans-serif;line-height:1.05}
+.ws-txt{font-weight:700;font-size:12px;color:#aab2c0;min-height:16px}
+.ws-bar{display:flex;align-items:center;gap:6px;font-weight:800;font-size:10px;color:#aab2c0;letter-spacing:.04em}
+.ws-bar span{width:44px}.ws-bar i{flex:1;height:7px;border-radius:4px;background:#14161c;overflow:hidden}.ws-bar i u{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff7a3c)}
+.ws-buy{margin-top:auto;border:3px solid #14161c;border-radius:11px;padding:6px;font:400 16px 'Lilita One',sans-serif;color:#fff;background:#5fbf3f;cursor:pointer;box-shadow:0 3px 0 #14161c}
+.ws-buy.no{background:#596170;cursor:default}.ws-buy.eq{background:#4a90e2}.ws-buy.done{background:#14161c;color:#7ad957;cursor:default}
+.ws-tag{position:absolute;top:6px;right:8px;background:#14161c;color:#ffd23f;font:400 12px 'Lilita One',sans-serif;padding:2px 7px;border-radius:7px}
+.ws-msg{min-height:20px;text-align:center;font-weight:900;color:#ffd23f;text-shadow:0 2px 0 #000}
+`;
+  const ICON_CITY = `<svg viewBox="0 0 200 160" aria-hidden="true"><g fill="#14161c" opacity=".55"><rect x="20" y="60" width="34" height="100"/><rect x="58" y="30" width="40" height="130"/><rect x="102" y="74" width="30" height="86"/><rect x="136" y="44" width="44" height="116"/></g><g fill="#ffd23f" opacity=".7"><rect x="66" y="44" width="8" height="8"/><rect x="82" y="44" width="8" height="8"/><rect x="66" y="64" width="8" height="8"/><rect x="146" y="58" width="8" height="8"/><rect x="162" y="78" width="8" height="8"/><rect x="28" y="76" width="7" height="7"/></g><g transform="translate(40 112)"><rect x="0" y="12" width="120" height="30" rx="10" fill="#f5f7fa" stroke="#14161c" stroke-width="5"/><rect x="28" y="0" width="58" height="22" rx="7" fill="#2c4f9e" stroke="#14161c" stroke-width="5"/><rect x="44" y="-8" width="12" height="9" fill="#ff3a3a"/><rect x="58" y="-8" width="12" height="9" fill="#3a8bff"/><circle cx="26" cy="44" r="11" fill="#14161c"/><circle cx="94" cy="44" r="11" fill="#14161c"/></g></svg>`;
+  const ICON_ZED = `<svg viewBox="0 0 200 160" aria-hidden="true"><circle cx="150" cy="40" r="26" fill="#f3f0c8" opacity=".9"/><path d="M0 160 Q60 128 120 140 T200 132 V160Z" fill="#14161c" opacity=".6"/><rect x="34" y="70" width="34" height="56" rx="14" fill="#5a6b5a" stroke="#14161c" stroke-width="5"/><path d="M78 160 V92 a10 10 0 0 1 20 0 V70 a9 9 0 0 1 18 0 V64 a9 9 0 0 1 18 0 V74 a9 9 0 0 1 18 0 V112 q0 26-20 40 V160Z" fill="#8fbf6a" stroke="#14161c" stroke-width="6" stroke-linejoin="round"/><path d="M70 104 q-14 -10 -6 -26 q8 -8 18 2" fill="#8fbf6a" stroke="#14161c" stroke-width="6" stroke-linejoin="round"/><circle cx="114" cy="120" r="5" fill="#e01e2b"/><circle cx="130" cy="132" r="3.5" fill="#e01e2b"/></svg>`;
+  let menuBuilt = false, kitStart = null, shopEl = null, shopTab = 'guns', shopFrom = null, shopMsg = '', shopMsgT = 0;
+  const $id = id => document.getElementById(id);
+  function buildMenu() {
+    if (menuBuilt || !$id('sTitle') || !$id('bPlay')) return; menuBuilt = true;
+    kitStart = $id('bPlay').onclick;
+    const st = document.createElement('style'); st.textContent = MENU_CSS; document.head.appendChild(st);
+    // the start page
+    $id('sTitle').innerHTML = `<div class="wc-menu">
+      <div class="wc-logo"><b class="wc-l1">SPLATTER</b><b class="wc-l2">CITY</b><i class="wc-drip"></i><i class="wc-drip"></i><i class="wc-drip"></i><i class="wc-drip"></i><span class="wc-badge">3D</span></div>
+      <div class="wc-tag">Steal cars · Blast everything · Survive the dead</div>
+      <div class="wc-stats" id="wcStats"></div>
+      <div class="wc-modes">
+        <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">CITY<br>RAMPAGE</span><span class="s">Cops · Cars · Chaos</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
+        <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ZOMBIE<br>NIGHT</span><span class="s">Survive the waves</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
+      </div>
+      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
+      <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
+      <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
+    </div>`;
+    $id('bPlay').onclick = () => { MODE = 'city'; kitStart(); };
+    $id('bZombie').onclick = () => { MODE = 'zombie'; kitStart(); };
+    $id('bShopT').onclick = () => openShopUI('guns', 'sTitle');
+    $id('bHow').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; };
+    // game over: play the same mode again, switch modes, or shop
+    const again = $id('bAgain');
+    again.insertAdjacentHTML('afterend', '<button class="big" id="bOther"></button>');
+    $id('bOther').onclick = () => { MODE = MODE === 'zombie' ? 'city' : 'zombie'; kitStart(); };
+    again.onclick = () => kitStart();
+    $id('bMenu').insertAdjacentHTML('afterend', '<button id="bShop2">Shop</button>');
+    $id('bShop2').onclick = () => openShopUI('guns', 'sOver');
+    const label = () => { const z = MODE === 'zombie'; $id('bOther').textContent = z ? 'City Rampage' : 'Zombie Night'; $id('bOther').className = 'big' + (z ? '' : ' zed'); again.textContent = z ? 'Zombies again' : 'Play again'; again.className = 'big' + (z ? ' zed' : ''); };
+    new MutationObserver(() => { label(); menuStats(); }).observe($id('sOver'), { attributes: true });
+    new MutationObserver(menuStats).observe($id('sTitle'), { attributes: true });
+    label(); menuStats();
+    // the shop overlay
+    shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.hidden = true; document.body.appendChild(shopEl);
+    shopEl.addEventListener('click', shopClick);
+    addEventListener('keydown', e => { if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
+  }
+  function menuStats() {
+    if (!S || !$id('wcStats')) return;
+    $id('wcStats').innerHTML = `<span class="wc-stat cash">CASH<b>${money(S.cash)}</b></span><span class="wc-stat">GUNS<b>${S.owned.length}/${WEAPONS.length}</b></span><span class="wc-stat">UPGRADES<b>${UPGRADES.reduce((n, u) => n + (S.up[u.id] || 0), 0)}/${UPGRADES.reduce((n, u) => n + u.prices.length, 0)}</b></span>`;
+    $id('wcBestC').textContent = S.best ? 'Best ' + fmt(S.best) : ''; $id('wcBestZ').textContent = S.zbest ? 'Best wave ' + S.zbest : '';
+  }
+
+  /* ---------- the shop ---------- */
+  function openShopUI(tab, from) {
+    if (!shopEl || K.state === 'play') return;
+    shopTab = tab || shopTab; shopFrom = from || (K.state === 'over' ? 'sOver' : 'sTitle'); shopMsg = '';
+    const f = $id(shopFrom); if (f) f.hidden = true;
+    shopEl.hidden = false; renderShop(); K.audio && K.audio();
+  }
+  function closeShopUI() { if (!shopEl || shopEl.hidden) return; shopEl.hidden = true; const f = $id(shopFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; menuStats(); }
+  const gunDesc = wp => wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and crowds') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
+  const sbar = (name, k) => `<div class="ws-bar"><span>${name}</span><i><u style="width:${Math.round(Math.max(.06, Math.min(1, k)) * 100)}%"></u></i></div>`;
+  function renderShop() {
+    const cards = [];
+    if (shopTab === 'guns') for (const wp of WEAPONS) {
+      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1);
+      const btnH = !own ? `<button class="ws-buy${S.cash < wp.price ? ' no' : ''}" data-a="gun:${wp.id}">BUY ${money(wp.price)}</button>` : main ? `<button class="ws-buy done">EQUIPPED</button>` : `<button class="ws-buy eq" data-a="main:${wp.id}">EQUIP</button>`;
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${wp.price >= 15000 ? ' gold' : ''}">${own ? '<span class="ws-tag">∞ AMMO</span>' : ''}<div class="ws-pic"><canvas data-gun="${wp.id}" width="340" height="128"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
-    const on = btn(x + w / 2 - 90, y + h - 54, 180, 42, () => { GS.shop = null; });
-    g.fillStyle = on ? '#e05a4a' : '#d8574a'; rrect(g, x + w / 2 - 90, y + h - 54, 180, 42, 12); g.fill(); txt(g, 'CLOSE (Esc)', x + w / 2, y + h - 33, HF(20), '#fff', 'center', 3);
+    else if (shopTab === 'up') for (const u of UPGRADES) {
+      const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i style="display:inline-block;width:20px;height:20px;margin:0 4px;border-radius:50%;border:3px solid #14161c;background:${k < lv ? '#ffd23f' : '#4a505e'}"></i>`).join('');
+      cards.push(`<div class="ws-card${max ? ' own' : ''}"><div class="ws-pic">${pips}</div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt" style="color:#ffd23f">Level ${lv} / ${u.prices.length}</div>${max ? '<button class="ws-buy done">MAXED</button>' : `<button class="ws-buy${S.cash < u.prices[lv] ? ' no' : ''}" data-a="up:${u.id}">BUY ${money(u.prices[lv])}</button>`}</div>`);
+    }
+    else if (shopTab === 'garage') for (const g of GARAGE) {
+      const d = CARS[g.id], own = S.cars.includes(g.id), ride = S.ride === g.id;
+      const btnH = !own ? `<button class="ws-buy${S.cash < g.price ? ' no' : ''}" data-a="car:${g.id}">BUY ${money(g.price)}</button>` : ride ? '<button class="ws-buy done">YOUR RIDE</button>' : `<button class="ws-buy eq" data-a="ride:${g.id}">MAKE IT YOUR RIDE</button>`;
+      cards.push(`<div class="ws-card${own ? ' own' : ''}"><div class="ws-pic"><canvas data-car="${g.id}" width="340" height="128"></canvas></div><div class="ws-name">${d.name.toUpperCase()}</div>${sbar('SPEED', d.maxV / 650)}${sbar('ARMOR', d.hp / 760)}${sbar('GRIP', d.turn / 3.1)}${btnH}</div>`);
+    }
+    else for (const it of ITEMS) {
+      const n = S.items[it.id] || 0, full = n >= ITEM_MAX;
+      cards.push(`<div class="ws-card"><span class="ws-tag">KEY ${it.key}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt" style="color:#ffd23f">You have ${n} / ${ITEM_MAX}</div>${full ? '<button class="ws-buy done">FULL</button>' : `<button class="ws-buy${S.cash < it.price ? ' no' : ''}" data-a="item:${it.id}">BUY ${money(it.price)}</button>`}</div>`);
+    }
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Press C (or RIDE) in a run to call it over.', items: 'Items carry into your runs: use them with their key (or the buttons on touch).' }[shopTab];
+    shopEl.innerHTML = `<div class="ws-in"><div class="ws-top"><span class="ws-title">SHOP</span><span class="ws-cash">${money(S.cash)}</span><button class="ws-x" data-a="close">BACK</button></div>
+      <div class="ws-tabs">${SHOP_TABS.map(([id, n]) => `<button class="ws-tab${id === shopTab ? ' on' : ''}" data-a="tab:${id}">${n.toUpperCase()}</button>`).join('')}</div>
+      <div class="ws-msg">${shopMsg && performance.now() - shopMsgT < 2500 ? shopMsg : note}</div>
+      <div class="ws-grid">${cards.join('')}</div></div>`;
+    for (const c of shopEl.querySelectorAll('canvas')) {
+      const g = c.getContext('2d'); g.scale(2, 2);
+      if (c.dataset.gun) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2, '#1f2229');
+      else if (c.dataset.car) { g.translate(85, 32); g.rotate(-.12); carIcon(g, c.dataset.car, 0, 0, 1.45); }
+      else if (c.dataset.ic) shopIcon(g, c.dataset.ic, 85, 32, 1.4);
+    }
+  }
+  function say(s) { shopMsg = s; shopMsgT = performance.now(); }
+  function spend(n) { if (S.cash < n) { say('Not enough cash yet: play a run to earn more!'); K.sfx(160, .12, 'square', .04); return false; } S.cash -= n; return true; }
+  function shopClick(e) {
+    const b = e.target.closest('[data-a]'); if (!b) return; K.audio && K.audio();
+    const [a, id] = b.dataset.a.split(':');
+    if (a === 'close') { closeShopUI(); return; }
+    if (a === 'tab') { shopTab = id; shopMsg = ''; K.sfx(800, .04, 'square', .03); }
+    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + ' is yours forever!'); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
+    else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'car') { const g = GARAGE.find(q => q.id === id); if (!S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
+    else if (a === 'item') { const it = ITEMS.find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); K.chime(784, [0, 4, 7]); } }
+    persist(); renderShop();
   }
 
   /* ================= input and the kit hooks ================= */
@@ -2397,26 +2523,9 @@ const GAME = {
     return inp;
   }
 
-  /* ---------- the mode buttons: City or Zombies, on the title and game-over screens ---------- */
-  let modeBtns = false;
-  function modeButtons() {
-    if (modeBtns) return; const play = document.getElementById('bPlay'), again = document.getElementById('bAgain'); if (!play || !again) return; modeBtns = true;
-    const start = play.onclick;
-    const css = 'background:linear-gradient(#7ad957,#3f9a2a);color:#fff;margin-top:10px';
-    play.textContent = 'Play City'; play.onclick = () => { MODE = 'city'; start(); };
-    play.insertAdjacentHTML('afterend', `<button class="big" id="bZombie" style="${css}">Zombie Mode</button><div class="row"><button id="bShopT">Shop</button></div>`);
-    document.getElementById('bZombie').onclick = () => { MODE = 'zombie'; start(); };
-    document.getElementById('bShopT').onclick = () => { start(); openShop('guns'); };
-    again.insertAdjacentHTML('afterend', `<button class="big" id="bOther" style="${css}"></button>`);
-    const other = document.getElementById('bOther'); other.onclick = () => { MODE = MODE === 'zombie' ? 'city' : 'zombie'; start(); };
-    again.onclick = () => start();
-    const label = () => { other.textContent = MODE === 'zombie' ? 'Play City' : 'Zombie Mode'; again.textContent = MODE === 'zombie' ? 'Zombies again' : 'Play again'; };
-    new MutationObserver(label).observe(document.getElementById('sOver'), { attributes: true }); label();
-  }
-
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
-    loadSave(); modeButtons(); newRun(); bootGfx();
+    loadSave(); buildMenu(); newRun(); bootGfx();
     if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
@@ -2425,7 +2534,7 @@ const GAME = {
     const tc = document.getElementById('tCoins'); if (tc && tc.parentElement) tc.parentElement.style.display = 'none';   // this game has no kit coins
   };
   GAME.update = dt => {
-    if (!GS || GS.shop || GS.ended) return;
+    if (!GS || GS.ended) return;
     const inp = K.bot ? botInput(dt) : readInput();
     const sdt = dt * GS.slow; GS.fdt = sdt;
     stepWorld(sdt, inp); sounds(dt); if (X) stepCam3(dt);
@@ -2466,7 +2575,7 @@ const GAME = {
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
-      if (hit(L.shop)) { openShop(); return; }
+      if (hit(L.med)) { useItem('med'); return; } if (hit(L.strike)) { useItem('strike'); return; } if (S.ride && hit(L.ride)) { callRide(); return; }
       if (hit(L.car)) { enterExit(); return; }
       if (hit(L.swap)) { switchWeapon(1); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
@@ -2490,18 +2599,17 @@ const GAME = {
   GAME.key = (c, d) => {
     if (d) keys.add(c); else keys.delete(c);
     if (!d || !GS || K.bot) return;
-    if (GS.shop) { if (c === 'Enter' || c === 'KeyB') GS.shop = null; const t = /^Digit([1-4])$/.exec(c); if (t) GS.shop.tab = SHOP_TABS[+t[1] - 1][0]; return; }
-    if (c === 'KeyB') { openShop(); return; }
+    if (c === 'KeyH') useItem('med'); if (c === 'KeyG') useItem('strike'); if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
     const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
     if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);
   };
-  GAME.esc = () => { if (GS && GS.shop) { GS.shop = null; return true; } return false; };
-  addEventListener('wheel', e => { if (K.state !== 'play' || !GS || K.bot || GS.shop) return; const now = performance.now(); if (now - wheelT < 120) return; wheelT = now; switchWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  GAME.esc = () => false;
+  addEventListener('wheel', e => { if (K.state !== 'play' || !GS || K.bot) return; const now = performance.now(); if (now - wheelT < 120) return; wheelT = now; switchWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnCop, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, buy, stepWorld, toWorld, give: n => { S.cash += n; persist(); } };
+  GAME.test = { X: () => X, gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnCop, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), toWorld, give: n => { S.cash += n; persist(); } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();
 

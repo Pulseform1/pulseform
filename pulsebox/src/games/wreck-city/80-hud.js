@@ -11,7 +11,7 @@
     if (GS.mode === 'zombie') { const v = K.view, cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, r = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2;
       const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
-    const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead && !GS.shop) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
+    const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
     for (const p of GS.pops) {
       if (p.y0 === undefined) p.y0 = p.y;
       const s = toScreen(p.x, p.y0, 52 + p.t * 70); if (!s) continue;
@@ -105,14 +105,15 @@
     // getting in a car: a hint
     if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: ' + (c.driver || c.crew ? 'steal the ' : 'drive the ') + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
-    if (!GS.touch && !pl.dead && !GS.shop) { const bx = Rt - 150, by = B - 52, on = btn(bx, by, 150, 44, () => openShop()); g.fillStyle = on ? '#ff6a5a' : '#e0453a'; rrect(g, bx, by, 150, 44, 12); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); txt(g, 'SHOP  (B)', bx + 75, by + 23, HF(20), '#fff', 'center', 4); }
+    // items you carry (bought in the shop): keys on desktop, buttons on touch
+    if (!GS.touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe' || GS.mode === 'city').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
+      for (let k = it.length - 1; k >= 0; k--) { const [key, nm, n, ic] = it[k], w = 128; ix -= w + 8; g.globalAlpha = n === 0 ? .45 : 1; g.fillStyle = 'rgba(20,22,28,.8)'; rrect(g, ix, B - 50, w, 42, 11); g.fill(); g.fillStyle = '#ffd23f'; rrect(g, ix + 6, B - 44, 30, 30, 8); g.fill(); txt(g, key, ix + 21, B - 28, HF(18), '#14161c'); txt(g, nm, ix + 44, B - 36, BF(12), '#cfd5df', 'left'); txt(g, '' + (typeof n === 'number' ? 'x' + n : n), ix + 44, B - 20, HF(16), '#fff', 'left'); g.globalAlpha = 1; } }
     if (GS.touch) drawTouch(g);
-    if (GS.shop) drawShop(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
   }
 
   /* ---------- touch controls ---------- */
-  function touchLayout() { const v = K.view; return { shop: [v.x1 - 100, v.y1 - 500, 44], car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
+  function touchLayout() { const v = K.view; return { med: [v.x1 - 100, v.y1 - 500, 40], strike: [v.x1 - 196, v.y1 - 520, 40], ride: [v.x0 + 90, v.y1 - 390, 40], car: [v.x1 - 100, v.y1 - 370, 56], swap: [v.x1 - 250, v.y1 - 400, 50], brake: [v.x1 - 390, v.y1 - 96, 52], homeL: [v.x0 + 200, v.y1 - 190], homeR: [v.x1 - 200, v.y1 - 190], R: 100 }; }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R;
     const stick = (s, home, col) => { const [hx, hy] = s ? [s.sx, s.sy] : home; g.globalAlpha = s ? .5 : .28; g.fillStyle = '#14161c'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy; g.globalAlpha = s ? .85 : .45; g.fillStyle = col; g.beginPath(); g.arc(kx, ky, 42, 0, TAU); g.fill(); g.globalAlpha = 1; };
@@ -121,7 +122,8 @@
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     const round = (p, label, on, hot) => { g.globalAlpha = .85; g.fillStyle = on ? '#ffd23f' : hot ? '#ff4d4d' : 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] + 1, HF(24), on ? '#14161c' : '#fff', 'center', 4); };
     round(L.car, pl.car ? 'EXIT' : 'CAR', false, nearCar && !pl.car);
-    g.globalAlpha = .9; g.fillStyle = '#e0453a'; g.beginPath(); g.arc(L.shop[0], L.shop[1], L.shop[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; txt(g, 'SHOP', L.shop[0], L.shop[1] + 1, HF(20), '#fff', 'center', 4);
+    const small = (p, label, n, col) => { g.globalAlpha = n ? .9 : .4; g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], p[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.globalAlpha = 1; txt(g, label, p[0], p[1] - 4, HF(15), '#fff', 'center', 3); txt(g, '' + n, p[0], p[1] + 15, HF(13), '#ffd23f', 'center', 3); };
+    small(L.med, 'MED', 'x' + (S.items.med || 0), '#c0392b'); small(L.strike, 'BOMB', 'x' + (S.items.strike || 0), '#6b4fa0'); if (S.ride) small(L.ride, 'RIDE', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'GO', '#2c64c9');
     g.globalAlpha = .85; g.fillStyle = 'rgba(20,22,28,.75)'; g.beginPath(); g.arc(L.swap[0], L.swap[1], L.swap[2], 0, TAU); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); g.globalAlpha = 1; gunIcon(g, pl.weapon, L.swap[0], L.swap[1], 1.2, '#ffffff');
     if (pl.car) round(L.brake, 'BRAKE', t.brake);
   }
@@ -147,44 +149,5 @@
     if (d.stripe) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -2, L - 4, 4); }
     g.restore();
   }
-  function drawShop(g) {
-    const v = K.view, sh = GS.shop, tab = sh.tab || 'guns'; g.fillStyle = 'rgba(10,12,16,.7)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); btn(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0, () => {});
-    const w = 1000, h = 640, x = W2 - w / 2, y = Math.max(v.y0 + 4, H2 - h / 2);
-    g.fillStyle = '#23262f'; rrect(g, x, y, w, h, 22); g.fill(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 5; g.stroke();
-    txt(g, 'SHOP', x + 34, y + 38, HF(40), '#ff4d4d', 'left', 6); txt(g, money(S.cash), x + w - 34, y + 38, HF(34), '#7ad957', 'right', 6);
-    SHOP_TABS.forEach(([id, name], i) => { const tx = x + 170 + i * 158, on = btn(tx, y + 16, 148, 44, () => { sh.tab = id; K.sfx(800, .04, 'square', .03); }), cur = id === tab;
-      g.fillStyle = cur ? '#ff4d4d' : on ? '#3a404e' : '#2e333e'; rrect(g, tx, y + 16, 148, 44, 12); g.fill(); txt(g, name, tx + 74, y + 39, HF(20), cur ? '#fff' : '#cfd5df', 'center', 3); });
-    const card = (cx, cy, cw, ch, can, own) => { g.fillStyle = '#2e333e'; rrect(g, cx, cy, cw, ch, 16); g.fill(); if (own) { g.strokeStyle = '#7ad957'; g.lineWidth = 3; g.stroke(); } };
-    const priceBtn = (cx, cy, cw, label, can, col) => { g.fillStyle = can ? col || '#5fbf3f' : '#596170'; rrect(g, cx, cy, cw, 30, 9); g.fill(); txt(g, label, cx + cw / 2, cy + 16, HF(16), '#fff', 'center', 3); };
-    if (tab === 'guns') {
-      WEAPONS.forEach((wp, i) => {
-        const cx = x + 26 + (i % 5) * 190, cy = y + 76 + Math.floor(i / 5) * 162, cw = 178, ch = 150, own = S.owned.includes(wp.id);
-        const cost = own ? wp.ammoCost : wp.price, can = S.cash >= cost && (own ? cost > 0 : true); btn(cx, cy, cw, ch, () => { if (own && !wp.ammoCost) return; buy(wp); });
-        card(cx, cy, cw, ch, can, own);
-        g.fillStyle = wp.price >= 15000 ? '#ffe9a8' : '#f3ead8'; rrect(g, cx + 10, cy + 10, cw - 20, 50, 10); g.fill(); gunIcon(g, wp.id, cx + cw / 2, cy + 35, 1.3);
-        g.font = HF(17); const nm = wp.name.toUpperCase(), nf = Math.min(17, 17 * (cw - 16) / g.measureText(nm).width); txt(g, nm, cx + cw / 2, cy + 76, HF(nf), '#fff', 'center', 4);
-        const ammo = GS.pl.ammo[wp.id];
-        txt(g, own ? (wp.ammo === Infinity ? 'Unlimited ammo' : 'Ammo: ' + (ammo || 0)) : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : 'Damage ' + Math.round(wp.dmg * (wp.pellets || 1) / (wp.rate * 3)), cx + cw / 2, cy + 98, BF(12), '#cfd5df');
-        if (own && !wp.ammoCost) txt(g, 'OWNED', cx + cw / 2, cy + 128, HF(18), '#7ad957');
-        else priceBtn(cx + 12, cy + 112, cw - 24, (own ? '+' + wp.ammoBuy + ' AMMO ' : 'BUY ') + money(cost), can, own ? '#4a90e2' : null);
-      });
-    } else {
-      const items = tab === 'gear' ? GEAR.map(q => ({ name: q.name, text: q.city && GS.mode === 'zombie' ? 'City mode only' : q.text, price: gearPrice(q), icon: (cx, cy) => shopIcon(g, q.ic, cx, cy, 1.3), go: () => buyGear(q), off: q.city && GS.mode === 'zombie' }))
-        : tab === 'cars' ? CAR_BUY.map(q => ({ name: CARS[q.id].name, text: 'Top speed ' + Math.round(CARS[q.id].maxV / 6.5) + '  ·  Armor ' + CARS[q.id].hp, price: q.price, icon: (cx, cy) => carIcon(g, q.id, cx, cy, 1.15), go: () => buyCar(q), label: 'DELIVER ' }))
-        : UPGRADES.map(q => { const lv = S.up[q.id] || 0, max = lv >= q.prices.length; return { name: q.name, text: q.text, price: max ? 0 : q.prices[lv], max, lv, n: q.prices.length, icon: (cx, cy) => { for (let k = 0; k < q.prices.length; k++) { g.fillStyle = k < lv ? '#ffd23f' : '#4a505e'; g.beginPath(); g.arc(cx + (k - (q.prices.length - 1) / 2) * 30, cy, 11, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 3; g.stroke(); } }, go: () => buyUp(q), own: max }; });
-      items.forEach((it, i) => {
-        const cx = x + 30 + (i % 4) * 238, cy = y + 80 + Math.floor(i / 4) * 236, cw = 222, ch = 220, can = !it.off && !it.max && S.cash >= it.price;
-        btn(cx, cy, cw, ch, it.go); card(cx, cy, cw, ch, can, it.own);
-        g.fillStyle = '#f3ead8'; rrect(g, cx + 14, cy + 14, cw - 28, 74, 12); g.fill(); it.icon(cx + cw / 2, cy + 51);
-        txt(g, it.name.toUpperCase(), cx + cw / 2, cy + 110, HF(21), '#fff', 'center', 4);
-        txt(g, it.text, cx + cw / 2, cy + 138, BF(13), '#cfd5df');
-        if (it.n) txt(g, 'Level ' + it.lv + ' / ' + it.n, cx + cw / 2, cy + 158, BF(12), '#ffd23f');
-        if (it.max) txt(g, 'MAXED', cx + cw / 2, cy + 190, HF(20), '#7ad957');
-        else priceBtn(cx + 18, cy + 174, cw - 36, (it.off ? '' : it.label || 'BUY ') + (it.off ? 'NOT HERE' : money(it.price)), can);
-      });
-      if (tab === 'up') txt(g, 'Upgrades are yours for good, in every run and both modes.', W2, y + h - 78, BF(15), '#cfd5df');
-    }
-    const on = btn(x + w / 2 - 90, y + h - 54, 180, 42, () => { GS.shop = null; });
-    g.fillStyle = on ? '#e05a4a' : '#d8574a'; rrect(g, x + w / 2 - 90, y + h - 54, 180, 42, 12); g.fill(); txt(g, 'CLOSE (Esc)', x + w / 2, y + h - 33, HF(20), '#fff', 'center', 3);
-  }
+
 

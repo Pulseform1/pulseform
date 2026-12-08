@@ -1,5 +1,5 @@
 
-  /* ---------- weapons (keys 1-9, 0, then Q/Tab/wheel) ---------- */
+  /* ---------- weapons (keys 1-9, 0, then Q/Tab/wheel); a gun you buy is yours for good, with unlimited ammo ---------- */
   // kind: hit = instant bullets, flame = fire stream, rocket = exploding projectile, throw = grenade
   // gore: how a kill with it tends to look. ammo is what you carry at the start of a run (Infinity for the pistol).
   const WEAPONS = [
@@ -56,37 +56,33 @@
   };
   const ZSKIN = ['#8fbf6a', '#7aa65a', '#a3c48a', '#6f9a6a', '#9fb38a'], ZCLOTH = ['#5b6b5a', '#6b5a4a', '#4a5560', '#7a6a5a', '#5a4a5a', '#3f4a3a'];
 
-  /* ---------- the shop (B, or the SHOP button): guns, gear for this run, cars delivered to you, upgrades for good ---------- */
-  const SHOP_TABS = [['guns', 'GUNS'], ['gear', 'GEAR'], ['cars', 'CARS'], ['up', 'UPGRADES']];
-  const GEAR = [
-    { id: 'aid', name: 'First Aid', price: 250, text: 'Heals you to full', ic: 'aid' },
-    { id: 'armor', name: 'Body Armor', price: 600, text: 'Full armor', ic: 'armor' },
-    { id: 'ammo', name: 'Ammo Crate', price: 2000, text: 'Refills every gun you own', ic: 'ammo' },
-    { id: 'nades', name: 'Grenade Pack', price: 800, text: '+6 grenades', ic: 'nade' },
-    { id: 'bribe', name: 'Bribe the Cops', price: 1500, text: 'Lose every star', ic: 'star', city: true },
-    { id: 'strike', name: 'Airstrike', price: 6000, text: 'Bombs rain on enemies near you', ic: 'bomb' },
-    { id: 'medkits', name: 'Mega Heal', price: 1800, text: 'Full health, full armor', ic: 'aid' },
-    { id: 'clear', name: 'Fresh Paint', price: 900, text: 'Fixes the car you are in', ic: 'wrench' },
+  /* ---------- the shop (from the menu, never during a run): guns kept forever with unlimited ammo, upgrades,
+     cars for your garage (your ride is parked by you at the start of every run) and items you carry into runs ---------- */
+  const SHOP_TABS = [['guns', 'Guns'], ['up', 'Upgrades'], ['garage', 'Garage'], ['items', 'Items']];
+  const ITEMS = [
+    { id: 'med', name: 'Medkit', price: 400, key: 'H', text: 'Full health and +50 armor, any time', ic: 'aid' },
+    { id: 'strike', name: 'Airstrike', price: 5000, key: 'G', text: 'Bombs rain on the enemies near you', ic: 'bomb' },
+    { id: 'bribe', name: 'Bribe', price: 2000, key: 'J', text: 'City: the cops forget about you', ic: 'star' },
   ];
-  const CAR_BUY = [
-    { id: 'compact', price: 400 }, { id: 'pickup', price: 800 }, { id: 'muscle', price: 1200 }, { id: 'sports', price: 1600 },
-    { id: 'van', price: 1000 }, { id: 'taxi', price: 700 }, { id: 'police', price: 2500 }, { id: 'swat', price: 5000 },
+  const ITEM_MAX = 9;
+  const GARAGE = [
+    { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 },
+    { id: 'muscle', price: 5000 }, { id: 'sports', price: 7000 }, { id: 'police', price: 12000 }, { id: 'swat', price: 25000 },
   ];
-  // permanent upgrades: one price per level
   const UPGRADES = [
     { id: 'hp', name: 'Toughness', text: '+25 max health', prices: [2500, 6000, 15000] },
     { id: 'kev', name: 'Kevlar', text: 'Start with +50 armor', prices: [4000, 12000] },
     { id: 'feet', name: 'Fast Feet', text: '+12% running speed', prices: [3000, 9000] },
     { id: 'cash', name: 'Deep Pockets', text: '+25% cash from pickups', prices: [5000, 15000] },
     { id: 'heat', name: 'Low Profile', text: '-20% police heat', prices: [4000, 10000] },
-    { id: 'mags', name: 'Big Mags', text: '+50% starting ammo', prices: [8000] },
+    { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
     { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to zombies', prices: [10000] },
   ];
   const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
   /* ---------- the city's special places ---------- */
-  const SHOPS = { gun: { name: 'GUN SHOP', col: '#ff4d4d' }, spray: { name: 'RESPRAY', col: '#4dd2ff' } };
+  const SHOPS = { gun: { name: 'MEDIC', col: '#ff4d4d' }, spray: { name: 'RESPRAY', col: '#4dd2ff' } };
   const sprayCost = stars => 400 + stars * 350;
 
   /* ---------- rampages: a skull pickup starts a timed challenge ---------- */
