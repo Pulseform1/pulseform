@@ -67,10 +67,10 @@ export async function makeShots(renderer, tl) {
 
   // ------------------------------------------------------------------ effects
   // a paint bomb going off at x,z: a dome of paint, then blobs flying out and landing flat (a = seconds since)
-  function boom(x, z, col, a, seed = 1, n = 130, power = 1) {
+  function boom(x, z, col, a, seed = 1, n = 90, power = 1) {
     if (a < 0 || a > 2.4) return; const r = rng(seed * 97 + 3);
-    if (a < 0.4) { const k = a / 0.4; Sq.blobs.add(x, 0.1, z, (0.5 + eo(k) * 2.6) * power * (1 - k * k), col, 0.55); }
-    for (let i = 0; i < n; i++) { const az = r() * TAU, el = 0.25 + r() * 1.05, sp = (3.5 + r() * 10) * power, s = (0.08 + r() * 0.22) * power, vx = Math.cos(az) * Math.cos(el) * sp, vz = Math.sin(az) * Math.cos(el) * sp, vy = Math.sin(el) * sp, G = 16;
+    if (a < 0.35) { const k = a / 0.35; Sq.blobs.add(x, 0.05, z, (0.4 + eo(k) * 1.5) * power * (1 - k * k), col, 0.4); }
+    for (let i = 0; i < n; i++) { const az = r() * TAU, el = 0.25 + r() * 1.05, sp = (3.5 + r() * 10) * power, s = (0.05 + r() * 0.12) * power, vx = Math.cos(az) * Math.cos(el) * sp, vz = Math.sin(az) * Math.cos(el) * sp, vy = Math.sin(el) * sp, G = 16;
       const tland = (vy + Math.sqrt(vy * vy + 2 * G * 0.4)) / G, tt = Math.min(a, tland), px = x + vx * tt, pz = z + vz * tt, py = 0.4 + vy * tt - G * tt * tt / 2;
       if (a < tland) Sq.blobs.add(px, py, pz, s, col, 1 + Math.min(1.2, Math.abs(vy - G * a) * 0.06), Math.atan2(vz, vx), 0);
       else if (a < tland + 0.7) Sq.blobs.add(px, 0.02, pz, s * 1.5 * (1 - (a - tland) / 0.7 * 0.6), col, 0.18); } }
@@ -93,15 +93,15 @@ export async function makeShots(renderer, tl) {
   const whip = (k, lt, dir = 1) => k > 0.01 && kit.draw((g) => { const r = rng(Math.floor(lt * 30) * 13 + 1); g.save(); g.fillStyle = "#fff8ea";
     for (let i = 0; i < 40; i++) { const y = r() * H, w = 200 + r() * 900, x = (r() * 1.4 - 0.2) * W; g.globalAlpha = k * (0.25 + r() * 0.5); g.fillRect(x, y, w, 2 + r() * 10); } g.restore(); });
   // a big inked word that slams in (and wobbles)
-  const pop = (text, x, y, at, lt, px = 210, fill = "#ffffff", dur = 0.9) => { const a = lt - at; if (a < 0 || a > dur) return; kit.draw((g) => { const s = back(a / 0.18), fade = 1 - sm(dur - 0.2, dur, a);
+  const pop = (text, x, y0, at, lt, px = 210, fill = "#ffffff", dur = 0.9) => { const a = lt - at; if (a < 0 || a > dur) return; const y = Math.max(y0, H * 0.34); kit.draw((g) => { const s = back(a / 0.18), fade = 1 - sm(dur - 0.2, dur, a);
     kit.ink(g, text, x + Math.sin(a * 40) * 6 * (1 - clamp(a / 0.3)), y, px * (0.4 + 0.6 * s), fill, -0.08 + Math.sin(a * 7) * 0.03, fade); }); };
   // the HUD: the clock, a tug-of-war bar of the whole floor, and the four tile counts
   const hud = (m, k = 1, o = {}) => { if (k <= 0.01) return; const c = S.counts(floorAt(m)), tot = S.N * S.N, left = Math.max(0, Math.ceil(S.END - m - 1e-6)), lead = [1, 2, 3, 4].reduce((b, t) => (c[t] > c[b] ? t : b), 1);
     kit.draw((g) => { g.save(); g.globalAlpha = k; const y0 = 150 - (1 - k) * 60;
       // the clock
       const hot = left <= 10 && m < S.END, pulse = hot ? 1 + 0.08 * Math.abs(Math.sin(m * Math.PI)) : 1;
-      g.save(); g.translate(W / 2, y0); g.scale(pulse, pulse); g.fillStyle = "#1d1b1f"; g.beginPath(); g.arc(0, 0, 74, 0, TAU); g.fill(); g.fillStyle = hot ? "#ff4040" : "#fff6e0"; g.beginPath(); g.arc(0, 0, 64, 0, TAU); g.fill();
-      kit.ink(g, String(left), 0, 6, left >= 10 ? 70 : 84, hot ? "#ffffff" : "#1d1b1f"); g.restore();
+      g.save(); g.translate(W / 2, y0); g.scale(pulse, pulse); g.fillStyle = "#1d1b1f"; g.beginPath(); g.arc(0, 0, 84, 0, TAU); g.fill(); g.fillStyle = hot ? "#e83030" : "#3a3458"; g.beginPath(); g.arc(0, 0, 74, 0, TAU); g.fill();
+      kit.ink(g, String(left), 0, 8, left >= 10 ? 84 : 100, "#ffffff"); g.restore();
       // the bar
       const bx = 70, bw = W - 140, by = y0 + 104, bh = 46; g.fillStyle = "#1d1b1f"; g.beginPath(); g.roundRect(bx - 8, by - 8, bw + 16, bh + 16, 22); g.fill();
       g.save(); g.beginPath(); g.roundRect(bx, by, bw, bh, 16); g.clip(); g.fillStyle = "#a9a49a"; g.fillRect(bx, by, bw, bh); let x = bx;
@@ -125,7 +125,7 @@ export async function makeShots(renderer, tl) {
     // pickups waiting on the floor
     for (const [pm, t, x, z, kind, ap] of S.PICKUPS) if (m >= ap && m < pm && !o.noPicks) Sq.pickup(kind, x, z, lt * 1.0 + pm);
     // bombs and dash splats going off
-    BOMBS.forEach(([pm, t, x, z], i) => boom(x, z, TEAM[t], m - pm, i + 1, o.lite ? 70 : 130, t === 4 ? 1.1 : 1));
+    BOMBS.forEach(([pm, t, x, z], i) => boom(x, z, TEAM[t], m - pm, i + 1, o.lite ? 60 : 90, t === 4 ? 1.1 : 1));
     for (const [dm, a, v] of S.DASHES) { const [x, z] = S.pos(v, dm); boom(x, z, TEAM[a], m - dm, 40, 60, 0.6); }
     // the rollers and their riders
     for (const t of [1, 2, 3, 4]) { if (o.hide && o.hide.includes(t)) continue; const [x, z] = S.pos(t, m), Rr = R[t], h = o.heading?.[t] ?? hdg(t, m), wide = 2 * S.radius(t, m) / (1.9 * Rr.s) * (o.wide?.[t] ?? 1);
@@ -173,10 +173,10 @@ export async function makeShots(renderer, tl) {
       const cuts = [Math.max(1.15, said + 0.15), he, what - 0.05, what + 0.22, col - 0.02], i = cutOf(lt, cuts), a = sinceCut(lt, cuts);
       if (i === 0) {   // cold open: Big Bruno's bomb goes off in our face, in slow motion
         const bt = 0.16, m = mm(lt, [[0, 46.93], [bt, 47.02], [bt + 0.12, 47.06], [cuts[0], 47.42]]);
-        stage(m, lt, { hi: [1] }); ex[1] = { expr: "grin", armA: [2.6, 0.2], armB: [1.3, 0.3] };
+        stage(m, lt, { hi: [1], hide: [2, 3, 4] }); ex[1] = { expr: "grin", armA: [2.6, 0.2], armB: [1.3, 0.3] };
         crowdAll((q) => gaspO(lt, q), lt);
-        const I = impact(lt, bt), bx = BOMBS[3][2], bz = BOMBS[3][3];
-        aim(cam, V(bx + 3.4 - lt * 0.6, lerp(1.0, 1.4, lt), bz - 3.8 + lt * 0.4), V(bx - 0.2, 0.8, bz + 0.4), 46 + 6 * I.sh); shake(cam, 0.14 * I.sh, lt);
+        const RB = BOMBS.find((b) => b[0] === 47), I = impact(lt, bt), bx = RB[2], bz = RB[3];
+        aim(cam, V(bx + 4.9 - lt * 0.5, lerp(1.5, 1.8, lt), bz + 4.6 - lt * 0.5), V(bx + 0.4, 1.0, bz), 46 + 6 * I.sh); shake(cam, 0.14 * I.sh, lt);
         if (IMP.length) impactFrame(W * 0.52, H * 0.46);
         pop("BOOM!", W / 2, H * 0.3, bt + 0.08, lt, 250, TEAM[1], 1.1);
         speedLines(0.6 * I.sh, lt, W * 0.52, H * 0.46);
@@ -294,7 +294,7 @@ export async function makeShots(renderer, tl) {
       stage(m, lt, { hi: [i + 1] }); mayorAt({ expr: "surprised" }); crowdAll((q) => (q % 3 ? cheerO(lt, q) : { expr: "surprised" }), lt);
       if (i === 0) { Sq.focus(V(-5, 0, -2), 9); const F = V(S.FOUNTAIN.x, 0, S.FOUNTAIN.z), az = lerp(2.0, 3.4, ease(k));   // swinging round the fountain with Bruno
         aim(cam, F.clone().add(V(Math.cos(az) * 6.5, 2.6, Math.sin(az) * 6.5)), rpos(1, m).add(V(0, 0.8, 0)), 46); whipIn(cam, a, lt, 0.4); }
-      if (i === 1) { Sq.focus(V(9, 0, -3), 9); chase(cam, 2, m, 4.2, 1.6, -2.2, 3, 48); whipIn(cam, a, lt, -0.4); }
+      if (i === 1) { Sq.focus(V(9, 0, -3), 9); const p = rpos(2, m), f = fwdOf(2, m), r = V(f.z, 0, -f.x); aim(cam, p.clone().addScaledVector(f, 5.2).addScaledVector(r, 2.6).add(V(0, 1.7, 0)), p.clone().add(V(0, 0.9, 0)), 44); whipIn(cam, a, lt, -0.4); }
       if (i === 2) { Sq.focus(V(2, 0, 2), 12); const p = rpos(3, m); aim(cam, p.clone().add(V(lerp(-3, 2, k), 9, 6)), p.clone().add(V(0, 0.4, 0)), 48); whipIn(cam, a, lt, 0.4); }
       speedLines(0.35, lt); hud(m);
       return { post: POST(), capY: H * 0.7 };
@@ -310,7 +310,7 @@ export async function makeShots(renderer, tl) {
         stage(m, lt, { hi: [2] }); mayorAt(); crowdAll((q) => ({ expr: q % 2 ? "surprised" : "look" }), lt, rpos(2, m));
         if (m >= 16) ex[2] = { expr: "grin", armA: [1.25, 0.35], armB: [2.4, 0.2] };
         const hd = riderHead(2, m), f = fwdOf(2, m);
-        aim(cam, hd.clone().addScaledVector(f, 3.2).add(V(-1.2, -0.6, 0)), hd.clone().add(V(0, -0.4, 0)), 44); hand(cam, 0.01, lt);
+        aim(cam, hd.clone().addScaledVector(f, 2.0).add(V(-2.6, -0.5, 0)), hd.clone().add(V(0, -0.4, 0)), 44); hand(cam, 0.01, lt);
         const z = clamp((m - 16) / 0.3); speedLines(z, lt); if (m >= 16) pop("ZOOM!", W / 2, H * 0.3, bo, lt, 220, "#5cf28a", 1.0);
         hud(m);
         return { post: POST({ dof: dofTo(hd, 0.0009, 0.01) }), fx: { flash: m >= 16 && m < 16.06 ? 0.5 : 0 }, capY: H * 0.72 };
@@ -337,7 +337,7 @@ export async function makeShots(renderer, tl) {
       if (i === 0) {   // Bruno spots it: the bomb in the foreground, him rolling in, grinning
         const m = mm(lt, [[0, 22.2], [cuts[0], 23.98]]); stage(m, lt, { hi: [1] }); mayorAt(); crowdAll((q) => ({ expr: q % 2 ? "worried" : "look" }), lt, V(bx, 0, bz));
         ex[1] = { expr: lt > cuts[0] * 0.4 ? "grin" : "determined" };
-        aim(cam, V(bx - 1.6, 0.55, bz + 2.4), V(bx - 0.6, 0.9, bz - 2), 44); hand(cam, 0.008, lt);
+        aim(cam, V(bx + 3.6, 0.8, bz + 1.6), V(bx - 2.4, 0.9, bz - 1.4), 44); hand(cam, 0.008, lt);
         hud(m);
         return { post: POST({ dof: dofTo(V(bx, 0.7, bz), 0.0007, 0.01) }), capY: H * 0.74 };
       }

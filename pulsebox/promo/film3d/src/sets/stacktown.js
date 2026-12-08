@@ -119,7 +119,7 @@ export async function createStacktown(renderer) {
   cartBody.add(bx(2.6, 0.7, 1.5, std(0x3e6ab0, 0.8), 0, 1.0, 0)); cartBody.add(bx(2.7, 0.12, 1.6, std(0xffd23f, 0.7), 0, 1.4, 0)); cartBody.add(bx(1.6, 0.1, 0.1, woodD, 2.0, 0.95, 0.5)); cartBody.add(bx(1.6, 0.1, 0.1, woodD, 2.0, 0.95, -0.5));
   const wheels = [-0.85, 0.85].map((z) => { const w = mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.16, 16), std(0xffd23f, 0.7), 0, 0.6, z); w.rotation.x = Math.PI / 2; cart.add(w); return w; });
   // other stalls round the square, for crowding
-  for (const [x, z, a, c] of [[6, -9, 0.6, "#3e8a8a"], [-9, 5, 2.2, "#7a4ab0"], [-6, 9.5, 2.9, "#e89a2a"], [8.5, 7.5, -0.7, "#3e6ab0"]]) {
+  for (const [x, z, a, c] of [[6, -9, 0.6, "#3e8a8a"], [12.5, -4.5, -0.9, "#7a4ab0"], [-6, 9.5, 2.9, "#e89a2a"], [8.5, 7.5, -0.7, "#3e6ab0"]]) {
     const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = a; town.add(s); s.add(bx(2.8, 0.9, 1.3, woodM, 0, 0.45, 0)); s.add(bx(3.2, 0.12, 1.7, std(0xffffff, 0.8, { map: awningTex(c, "#ffffff") }), 0, 2.4, 0.1));
     for (const sx of [-1.3, 1.3]) s.add(bx(0.12, 2.0, 0.12, woodD, sx, 1.4, -0.5)); }
 
@@ -143,7 +143,7 @@ export async function createStacktown(renderer) {
   const chunks = TOWER.map((s, i) => s.chunk ? (() => { const c = s.chunk, f = s.full; const w = c.axis === "x" ? c.c1 - c.c0 : f.x1 - f.x0, d = c.axis === "z" ? c.c1 - c.c0 : f.z1 - f.z0;
     const m = bx(w, SLAB_H, d, std(slabCol(i), 0.6)); m.userData = { i, home: V(c.axis === "x" ? (c.c0 + c.c1) / 2 : (f.x0 + f.x1) / 2, i * SLAB_H + SLAB_H / 2, c.axis === "z" ? (c.c0 + c.c1) / 2 : (f.z0 + f.z1) / 2), c }; m.visible = false; scene.add(m); return m; })() : null).filter(Boolean);
   // leftovers falling at the end: lots of little chopped bits
-  const bits = Array.from({ length: 14 }, (_, i) => { const m = bx(0.5 + (i % 3) * 0.4, 0.5, 0.9 + (i % 2) * 0.5, std(slabCol(i * 7 + 3), 0.6)); m.visible = false; scene.add(m); return m; });
+  const bits = Array.from({ length: 14 }, (_, i) => { const m = mesh(new THREE.BoxGeometry(0.8 + (i % 3) * 0.5, 0.7, 1.2 + (i % 2) * 0.6), new THREE.MeshBasicMaterial({ color: slabCol(i * 7 + 3) }), 0, 0, 0, false); m.userData.isInk = true; m.visible = false; scene.add(m); return m; });
   let shown = 0, wob = 0, wobT = 0;
   // how many slabs stand (n may be fractional: the last one is still dropping), and the tower's sway
   function setTower(n, { wobble = 0, t = 0 } = {}) {
@@ -213,7 +213,7 @@ export async function createStacktown(renderer) {
   const domes = ["strato", "space"].map((k, i) => { const m = new THREE.MeshBasicMaterial({ side: THREE.BackSide, transparent: true, opacity: 0, depthWrite: false, fog: false, map: skyTex(k) });
     const d = new THREE.Mesh(new THREE.SphereGeometry(7000 - i * 60, 48, 32), m); d.renderOrder = -10 + i; d.userData.isInk = true; d.frustumCulled = false; scene.add(d); return d; });
   const sunDir = new THREE.Vector3();
-  const skies = {};
+  const skies = {}, BLACK = new THREE.Color(0x020208);
   const MOODS = { gold: [0.62, 0.34, 0xffdcb0, 1.5, 0xfff4e8, 0.62, 0xf0d8bc] };
   let space = false;
   // the light and the sky for a camera at height y (and whether the planet replaces the town)
@@ -221,6 +221,7 @@ export async function createStacktown(renderer) {
     const [az0, el, sc2, si, ac, ai, fog] = MOODS.gold, az = az0 + (o.rot ?? 0);
     sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el));
     const key = az.toFixed(2); scene.background = skies[key] ||= paintedSky("gold", { az: Math.atan2(sunDir.z, sunDir.x), el });
+    if (y > ALT.space + 60) scene.background = BLACK;
     const ks = clamp((y - ALT.clouds - 30) / (ALT.strato + 40 - ALT.clouds - 30)), kp = clamp((y - ALT.space + 20) / 80);
     domes[0].material.opacity = ks; domes[1].material.opacity = kp; domes[0].visible = ks > 0.003; domes[1].visible = kp > 0.003; domes.forEach((d) => d.position.set(0, y, 0));
     sun.color.set(sc2).lerp(new THREE.Color(0xffffff), ks); sun.intensity = si * lerp(1, 1.15, ks); amb.color.set(ac).lerp(new THREE.Color(0xd8e0ff), ks); amb.intensity = lerp(ai, 0.5, ks);

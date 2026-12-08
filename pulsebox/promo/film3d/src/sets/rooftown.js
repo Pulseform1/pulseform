@@ -112,13 +112,13 @@ function washing(a, b, r, sag = 0.5) {
 }
 
 // ------------------------------------------------------------------ pigeons (a body, a head, two wings that flap)
-const pigBody = std(0x8a90a0), pigWing = std(0x6a7080), pigNeck = std(0x5a8a7a);
+const pigBody = std(0xc0c6d4), pigWing = std(0x9aa2b4), pigNeck = std(0x6aa898);
 export function makePigeon() {
   const g = new THREE.Group(), b = new THREE.SphereGeometry(0.22, 8, 6); b.scale(1.5, 1, 1);
   g.add(mesh(b, pigBody, 0, 0, 0, false)); g.add(mesh(new THREE.SphereGeometry(0.13, 8, 6), pigNeck, 0.3, 0.16, 0, false)); g.add(mesh(new THREE.ConeGeometry(0.04, 0.12, 5), std(0xe8a040), 0.45, 0.14, 0, false)).rotation.z = -Math.PI / 2;
   const tail = new THREE.Shape([new THREE.Vector2(0, 0.06), new THREE.Vector2(-0.38, 0.12), new THREE.Vector2(-0.38, -0.12), new THREE.Vector2(0, -0.06)]); const t = mesh(new THREE.ShapeGeometry(tail), pigWing, -0.25, 0.02, 0, false); t.rotation.x = Math.PI / 2; t.material = pigWing; g.add(t);
   const wings = [-1, 1].map((s) => { const w = new THREE.Group(); w.position.set(0, 0.08, s * 0.12); const sh = new THREE.Shape([new THREE.Vector2(0.18, 0), new THREE.Vector2(-0.2, 0), new THREE.Vector2(-0.3, 0.55), new THREE.Vector2(0.0, 0.62)]);
-    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(s * Math.PI / 2); const m = mesh(geo, std(0x7a8090, { side: THREE.DoubleSide }), 0, 0, 0, false); w.add(m); g.add(w); w.userData.s = s; return w; });
+    const geo = new THREE.ShapeGeometry(sh); geo.rotateX(s * Math.PI / 2); const m = mesh(geo, std(0xa8b0c0, { side: THREE.DoubleSide }), 0, 0, 0, false); w.add(m); g.add(w); w.userData.s = s; return w; });
   g.userData.flap = (ph, amt = 1) => wings.forEach((w) => (w.rotation.x = w.userData.s * (Math.sin(ph) * 1.1 * amt - 0.15)));
   g.userData.fold = () => wings.forEach((w) => (w.rotation.x = -w.userData.s * 1.2));
   return g;
@@ -140,13 +140,13 @@ function clockTower() {
   g.add(mesh(new THREE.TorusGeometry(2.15, 0.16, 8, 40), dark, 0, 14.2, 3.24));
   const hands = new THREE.Group(); hands.position.set(0, 14.2, 3.36); g.add(hands);
   const hh = new THREE.Group(), mh = new THREE.Group(); hands.add(hh, mh);
-  hh.add(bx(0.22, 1.2, 0.06, ironM, 0, 0.5, 0)); mh.add(bx(0.16, 1.8, 0.06, ironM, 0, 0.8, 0.07)); hands.add(mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 12), ironM, 0, 0, 0.08)).rotation.x = Math.PI / 2;
+  hh.add(bx(0.3, 1.0, 0.06, ironM, 0, 0.4, 0)); mh.add(bx(0.12, 1.95, 0.06, std(0xc8323a), 0, 0.85, 0.07)); hands.add(mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 12), ironM, 0, 0, 0.08)).rotation.x = Math.PI / 2;
   // the belfry: four corner posts, the bell hung in the middle
   const B0 = H + 0.25; for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(bx(1.1, 4, 1.1, stone, sx * 2.65, B0 + 2, sz * 2.65));
   g.add(bx(6.8, 0.6, 6.8, dark, 0, B0 + 4.2, 0));
   const bell = new THREE.Group(); bell.position.set(0, B0 + 3.6, 0); g.add(bell);
   const bp = [[0, 0], [0.4, -0.05], [0.6, -0.35], [0.75, -1.0], [1.05, -1.6], [1.12, -1.75], [0, -1.75]].map(([x, y]) => new THREE.Vector2(x, y));
-  bell.add(mesh(new THREE.LatheGeometry(bp, 20), std(0xd8a040, { metalness: 0.4, roughness: 0.4, emissive: 0x4a2a00, emissiveIntensity: 0.3 }))); bell.add(mesh(new THREE.SphereGeometry(0.22, 10, 8), ironM, 0, -1.7, 0));
+  bell.add(mesh(new THREE.LatheGeometry(bp, 20), std(0xe8b040, { metalness: 0.2, roughness: 0.4, emissive: 0x8a5a10, emissiveIntensity: 0.6 }))); bell.add(mesh(new THREE.SphereGeometry(0.22, 10, 8), ironM, 0, -1.7, 0));
   g.add(bx(5.2, 0.3, 0.3, std(0x6a4a2a), 0, B0 + 3.75, 0));
   // the spire and the big vane (the anchor that saves her)
   const sp = mesh(new THREE.ConeGeometry(4.9, 7, 4), roof, 0, B0 + 4.5 + 3.5, 0); sp.rotation.y = Math.PI / 4; g.add(sp);
@@ -230,8 +230,9 @@ export async function createRooftown() {
   { const w = mesh(new THREE.PlaneGeometry(RIVER * 2, 320), std(0x5ab0e0, { roughness: 0.25, emissive: 0x2a5a80, emissiveIntensity: 0.35 }), 0, WATER, 0, false); w.rotation.x = -Math.PI / 2; w.userData.noInk = true; world.add(w);
     for (const s of [-1, 1]) world.add(bx(0.8, 3, 320, std(0xb8a888), s * (RIVER + 0.2), -0.3, 0)); }
   const bridge = new THREE.Group(); bridge.position.set(0, 0, BRIDGE_Z); world.add(bridge);
-  { const st = std(0xd0bc98), shp = new THREE.Shape(); shp.moveTo(-RIVER - 2, 1.2); shp.lineTo(RIVER + 2, 1.2); shp.lineTo(RIVER + 2, -2); shp.lineTo(RIVER - 1, -2); shp.absarc(0, -2, RIVER - 1, 0, Math.PI, false); shp.lineTo(-RIVER - 2, -2); shp.closePath();
-    const geo = new THREE.ExtrudeGeometry(shp, { depth: 4.4, bevelEnabled: false, curveSegments: 20 }); geo.translate(0, 0, -2.2); bridge.add(mesh(geo, st));
+  { const st = std(0xd0bc98); bridge.add(bx(RIVER * 2 + 4, 1.0, 4.4, st, 0, 0.7, 0));
+    for (const x of [-4, 4]) bridge.add(bx(1.4, 2.6, 4.0, st, x, -1.0, 0));
+    const arch = mesh(new THREE.TorusGeometry(3.4, 0.35, 6, 16, Math.PI), std(0xb8a480), 0, -1.6, 2.25); bridge.add(arch); const a2 = arch.clone(); a2.position.z = -2.25; bridge.add(a2);
     for (const s of [-1, 1]) bridge.add(bx(RIVER * 2 + 4, 0.7, 0.4, std(0xc0ac88), 0, 1.55, s * 2.0)); }
   // ---- the zip line: a tall wooden mast on the last old-town roof, the cable down across the river to a post by the shops
   const wood = std(0x8a6038);

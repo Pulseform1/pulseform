@@ -188,9 +188,13 @@ export async function createPaintSquare(renderer, { N = 48, TS = 0.5, stalls = [
   const MAXB = 1400, blobGeo = new THREE.IcosahedronGeometry(1, 1);
   const blobM = std(0xffffff, 0.5); const blobsI = new THREE.InstancedMesh(blobGeo, blobM, MAXB); blobsI.instanceMatrix.setUsage(THREE.DynamicDrawUsage); blobsI.count = 0; blobsI.castShadow = true; blobsI.frustumCulled = false; world.add(blobsI);
   blobsI.setColorAt(0, new THREE.Color(1, 1, 1));
-  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(); let nb = 0;
-  const blobs = { begin: () => { nb = 0; }, add: (x, y, z, s, col, stretch = 1, rx = 0, ry = 0) => { if (nb >= MAXB || s <= 0.003) return; _e.set(rx, ry, 0); _q.setFromEuler(_e); _m.compose(V(x, y, z), _q, V(s, s * stretch, s)); blobsI.setMatrixAt(nb, _m); blobsI.setColorAt(nb, _c.set(col)); nb++; },
-    end: () => { blobsI.count = nb; blobsI.instanceMatrix.needsUpdate = true; if (blobsI.instanceColor) blobsI.instanceColor.needsUpdate = true; } };
+  const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _c = new THREE.Color(), BL = []; let nb = 0;
+  // blobs are kept until the frame is done, then written out, skipping any that would sit right on the lens
+  const blobs = { begin: () => { nb = 0; }, add: (x, y, z, s, col, stretch = 1, rx = 0, ry = 0) => { if (nb >= MAXB || s <= 0.003) return; (BL[nb] ||= []).splice(0, 8, x, y, z, s, col, stretch, rx, ry); nb++; },
+    end: () => { const cp = camera.position; let n = 0;
+      for (let i = 0; i < nb; i++) { const [x, y, z, s, col, st, rx, ry] = BL[i]; if (Math.hypot(x - cp.x, y - cp.y, z - cp.z) < 0.5 + s * 4) continue;
+        _e.set(rx, ry, 0); _q.setFromEuler(_e); _m.compose(V(x, y, z), _q, V(s, s * st, s)); blobsI.setMatrixAt(n, _m); blobsI.setColorAt(n, _c.set(col)); n++; }
+      blobsI.count = n; blobsI.instanceMatrix.needsUpdate = true; if (blobsI.instanceColor) blobsI.instanceColor.needsUpdate = true; } };
   // cabbages (and leaves) flying, the same way
   const cabI = new THREE.InstancedMesh(cabbageGeo, cabbageM, 60); cabI.count = 0; cabI.castShadow = true; cabI.frustumCulled = false; world.add(cabI); let nc = 0;
   const cabbages = { begin: () => { nc = 0; }, add: (x, y, z, rot = 0, s = 1) => { if (nc >= 60) return; _e.set(rot, rot * 0.7, 0); _q.setFromEuler(_e); _m.compose(V(x, y, z), _q, V(s, s, s)); cabI.setMatrixAt(nc++, _m); }, end: () => { cabI.count = nc; cabI.instanceMatrix.needsUpdate = true; } };

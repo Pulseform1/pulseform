@@ -39,7 +39,8 @@
    "cap": "She swore she'd stack a tower all the way to space.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.353
   },
   {
    "id": "s2",
@@ -49,7 +50,8 @@
    "cap": "The whole town laughed.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.311
   },
   {
    "id": "s3",

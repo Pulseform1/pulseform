@@ -69,6 +69,10 @@ export async function makeShots(renderer, tl) {
     for (const [x, z, w, d] of [[0, 0.25, 0.62, 0.01], [0, -0.25, 0.62, 0.01], [0.31, 0, 0.01, 0.5], [-0.31, 0, 0.01, 0.5]]) { const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, d), tm(0xc89a5a)); s.position.set(x, 0.03, z); cake.add(s); } }
   // pigeons
   const pigeons = Array.from({ length: 34 }, () => add(makePigeon()));
+  // granny's balcony over the laundry street
+  { const by = groundAt(-63, 0) + 5.0, wood = tm(0x6a4a2a), bz = -STREET + 0.55; const f = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 1.1), wood); f.position.set(-63, by - 0.08, bz); add(f);
+    for (let i = 0; i <= 8; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.7, 0.05), wood); b.position.set(-64.15 + i * 0.29, by + 0.35, bz + 0.52); add(b); }
+    const rl = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.1), wood); rl.position.set(-63, by + 0.72, bz + 0.52); add(rl); }
   // flying laundry: a pair of bloomers that sticks to her head, then flies off onto his face
   celShade(G);
   const kit = makeKit(tl, { G }), { use, wordAt, dofTo, head, mk } = kit;
@@ -182,7 +186,10 @@ export async function makeShots(renderer, tl) {
     return P(c, { pos: p.clone().add(V(-0.12, 0.42, 0.02)), dir: 1, sit: 0.52, walk: lt * 7, amt: 0.9, expr: o.expr ?? "smug", armA: [1.35, 0.25], armB: [1.4, 0.2], ...o }); };
   // the pigeons sit along the ridge she flies through; they burst out from her path
   const PIG_T = segs.find((s) => s.k === "fly" && s.A === anchorsR[3]).t0 + 0.22;
-  const pigHome = (i) => { const p = at(PIG_T).hand.clone(), r = rng(500 + i * 3); return p.add(V((r() - 0.5) * 5, -0.9 + (r() - 0.5) * 0.4, (r() - 0.5) * 2.2)); };
+  const PW = at(PIG_T).hand.clone(); PW.y -= 0.95;
+  const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1, 5), new THREE.MeshBasicMaterial({ color: 0x2a2a30 })); setRod(wire, V(PW.x, PW.y, -STREET), V(PW.x + 0.3, PW.y, STREET)); G.scene.add(wire);
+  for (const z of [-STREET, STREET]) { const br = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.5), new THREE.MeshToonMaterial({ color: 0x2a2a30 })); br.position.set(PW.x + (z > 0 ? 0.3 : 0), PW.y, z * 0.95); G.scene.add(br); }
+  const pigHome = (i) => { const r = rng(500 + i * 3), z = -STREET + 0.4 + (i / pigeons.length) * (2 * STREET - 0.8) + (r() - 0.5) * 0.15; return V(PW.x + 0.15 + (z / STREET) * 0.15, PW.y + 0.2 - Math.cos((z / STREET) * Math.PI / 2) * 0.12, z); };
   const pigeonsAt = (t, lt) => pigeons.forEach((g, i) => { const h = pigHome(i), d = t - PIG_T + 0.08, r = rng(900 + i * 7); g.visible = true;
     if (d < 0) { g.position.copy(h); g.rotation.set(0, (r() - 0.5) * 2 + Math.PI / 2, 0); g.userData.fold(); g.position.y += Math.abs(Math.sin(lt * 3 + i)) * 0.03; return; }
     const v = V((r() - 0.5) * 2, 0.6 + r() * 1.2, (r() - 0.5) * 2).normalize().multiplyScalar(5 + r() * 6); const p = h.clone().addScaledVector(v, d).add(V(0, 0.8 * d * d, 0));
@@ -191,7 +198,7 @@ export async function makeShots(renderer, tl) {
   const LAUN_T = segs.find((s) => s.k === "swing" && s.A === anchorsR[2]).t0 + TS * 0.5;
   const washAt = (t) => { const q = at(t).hand; allWash.forEach((m, i) => { const b = m.userData.base, d = Math.abs(b.p.x - q.x) < 1.4 && b.p.distanceTo(q) < 3.2; if (m === bloomers) return;
     const hitT = LAUN_T + (b.p.x - at(LAUN_T).hand.x) / 12; const s = t - hitT; if (s < 0 || Math.abs(b.p.z - at(hitT).hand.z) > 2.6) return; const r = rng(77 + i);
-    const v = V(6 + r() * 6, 2 + r() * 4, (r() - 0.5) * 6); m.position.copy(b.p).addScaledVector(v, s).add(V(0, -2.2 * s * s, 0)); m.rotation.set(s * (3 + r() * 5), b.ry + s * 4 * (r() - 0.5), s * (r() - 0.5) * 6); }); };
+    if (s > 1.1) { m.visible = false; return; } const v = V(6 + r() * 6, 2 + r() * 4, (r() - 0.5) * 6); m.position.copy(b.p).addScaledVector(v, s).add(V(0, -2.2 * s * s, 0)); m.rotation.set(s * (3 + r() * 5), b.ry + s * 4 * (r() - 0.5), s * (r() - 0.5) * 6); }); };
   const BL_T = LAUN_T + 0.05;   // when the bloomers land on her head
 
   window.__lp = { segs, at, anchorsR, T_ZIP, LAUN_T, PIG_T, G, groundAt };
@@ -204,15 +211,15 @@ export async function makeShots(renderer, tl) {
     hook(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "h1", /^noon/i, 0.22) - 0.05, c2 = wordAt(sh, "h1", /^one/i, 0.42) - 0.05, c3 = wordAt(sh, "h1", /^and/i, 0.66) - 0.05; G.setMood("gold");
       if (lt < c1) {   // she swings straight at us out of the sun, lets go, and flies over the lens
-        const t = segs[4].t0 + 0.15 + lt * 1.0, s = courier(t, pipHi, { expr: "grin" }); G.focus(s.hand, 25);
-        const A = segs[4].A, lk = s.pos.clone().lerp(A, 0.15); aim(cam, V(A.x + 12, groundAt(A.x + 12, 0) + 3.2, -1.2), lk, lerp(52, 44, lt / c1));
+        const t = segs[2].t0 + 0.3 + lt * 0.8, s = courier(t, pipHi, { expr: "grin" }); G.focus(s.hand, 25);
+        aim(cam, V(s.pos.x - 4 - lt, s.pos.y - 1.2, 1.6), s.pos.clone().add(V(2.5, 0.6, 0)), lerp(50, 44, lt / c1));
         speed(0.6, ...kit.toScreen(s.pos), lt); const im = impact(lt, 0.02, 0.6); shakeCam(cam, im.shake + 0.2, lt);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash, chroma: 0.4 } };
       }
       if (lt < c2) {   // crash zoom into the clock: the minute hand clunks onto 59
         const l = lt - c1, k = eo(l / 0.25); G.focus(FACE, 20); G.clock(lerp(58, 59, sm(0.12, 0.2, l)) + 0.0);
         aim(cam, FACE.clone().add(V(0.4, -1.6, lerp(22, 9, k))), FACE.clone().add(V(0, 0.2, 0)), lerp(40, 30, k)); const im = impact(l, 0.18, 0.8); shakeCam(cam, im.shake, lt);
-        speed(1 - k + 0.2, W / 2, H * 0.45, lt); word(FACE.clone().add(V(1.6, 2.4, 0)), "CLUNK!", (l - 0.18) / 0.8, "#ffd23d", 150);
+        speed(1 - k + 0.2, W / 2, H * 0.45, lt); word(FACE.clone().add(V(0.6, -1.6, 0)), "CLUNK!", (l - 0.18) / 0.8, "#ffd23d", 150);
         return { post: POST({ warm: 0.3 }), fx: { flash: im.flash } };
       }
       if (lt < c3) {   // the parcel, gripped tight, the street rushing past far below (low: the parcel fills the frame)
@@ -223,7 +230,7 @@ export async function makeShots(renderer, tl) {
       }
       // whip out to the whole town: she's a dot over the roofs, the tower far off, pigeons bursting below her
       const l = lt - c3, k = eo(l / (D - c3)), t = segs[7].t0 + l * 0.9, s = courier(t, pip, { expr: "grin" }); G.focus(s.hand, 40);
-      const tgt = s.pos.clone().lerp(V(10, 10, -8), 0.35 * k); aim(cam, s.pos.clone().add(V(lerp(-6, -24, k), lerp(4, 16, k), lerp(10, 30, k))), tgt, lerp(40, 52, k));
+      const tgt = s.pos.clone().lerp(V(10, 10, -8), 0.35 * k); aim(cam, s.pos.clone().add(V(lerp(-6, -13, k), lerp(4, 8, k), lerp(10, 17, k))), tgt, lerp(40, 48, k));
       pigeons.forEach((g, i) => { const r = rng(40 + i), d = l + 0.2; const p = s.pos.clone().add(V((r() - 0.5) * 3, -2 + d * (3 + r() * 3), (r() - 0.5) * 3)).add(V((r() - 0.5) * d * 7, 0, (r() - 0.5) * d * 7)); g.visible = i < 18; g.position.copy(p); g.rotation.y = r() * 6; g.userData.flap(lt * 30 + i); });
       streaks(clamp(1 - l / 0.25), 0.4, lt);
       return { post: POST({ warm: 0.4 }), fx: { flash: clamp(1 - l / 0.08) * 0.4 } };
@@ -235,7 +242,7 @@ export async function makeShots(renderer, tl) {
       if (lt < c1) {   // the post box, low and heroic; the postmaster beside it with the key, checking his watch
         G.focus(BOX, 12); const k = ease(lt / c1);
         P(postie, { pos: BOX.clone().add(V(1.25, 0, 0.6)), dir: -1, expr: "smug", armB: [1.7, 1.1], armA: [0.4, 0.3], props: { B: "phone" }, phoneRot: 0.4 });
-        aim(cam, BOX.clone().add(V(lerp(-1.6, -1.1, k), 0.45, lerp(4.6, 3.6, k))), BOX.clone().add(V(0.4, 1.6, 0)), 46);
+        aim(cam, BOX.clone().add(V(lerp(-1.4, -0.9, k), 0.5, lerp(5.6, 4.8, k))), BOX.clone().add(V(0.75, 1.5, 0)), 46);
         crowd(lt, { expr: "neutral" });
         return { post: POST({ dof: dofTo(BOX.clone().add(V(0.4, 1.2, 0.6)), 0.0015, 0.008) }), capY: H * 0.8 };
       }
@@ -257,14 +264,14 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s2", /^already/i, 0.55) - 0.1; G.setMood("gold");
       if (lt < c1) {   // he barrels over the bridge, huge grin, a basket piled with parcels
         const x = -4 + lt * 6, p = bikeAt(x); ride(x, lt, brunoHi, { expr: "grin" }); G.focus(p, 15);
-        aim(cam, p.clone().add(V(4.5 - lt * 0.6, 0.6, 3.4)), p.clone().add(V(0, 1.1, 0)), 40); shakeCam(cam, 0.08, lt);
+        aim(cam, p.clone().add(V(3.2 - lt * 0.6, 3.0, 8.5)), p.clone().add(V(0, 1.1, 0)), 36); shakeCam(cam, 0.08, lt);
         streaks(0.4, 0, lt); clockStamp(36 - lt, 1);
         return { post: POST({ dof: dofTo(p.clone().add(V(0, 1, 0)), 0.0012, 0.008) }), capY: H * 0.78 };
       }
       // crash zoom out up into the sky: he's halfway to the square; she's a speck way back up the hill
       const l = lt - c1, k = eo(l / (D - c1)), x = -4 + c1 * 6 + l * 6, p = bikeAt(x); ride(x, lt, bruno, { expr: "grin" });
       const t = 0.4 + l, s = courier(t, pip, { expr: "determined" }); G.focus(V(-50, 0, 0), 70);
-      aim(cam, V(lerp(6, -6, k), lerp(8, 70, k), lerp(14, 60, k)), V(lerp(p.x, -40, k), lerp(p.y, 10, k), 0), lerp(40, 46, k));
+      aim(cam, V(lerp(p.x + 6, 34, k), lerp(4, 46, k), lerp(4, 6, k)), V(lerp(p.x, -40, k), lerp(p.y + 1, 10, k), 0), lerp(40, 50, k));
       kit.mark(p.clone().add(V(0, 3.2, 0)), "HIM", clamp((l - 0.2) * 2), "#ff6a5a", 90);
       kit.mark(s.pos.clone().add(V(0, 2.6, 0)), "HER", clamp((l - 0.45) * 2), "#ffd23d", 90);
       clockStamp(36 - lt, 1);
@@ -280,20 +287,20 @@ export async function makeShots(renderer, tl) {
         const hs = START, ridge = hs.position.y + hs.userData.ridge, p = V(START_X, ridge, hs.position.z); G.focus(p, 20);
         P(pipHi, { pos: p, dir: 1, expr: lt < w1 * 0.5 ? "grin" : "determined", props: { A: "box" }, armA: [0.5, 0.6], armB: lt > w1 * 0.6 ? [2.4, 0.1] : [0.6, 0.6], crouch: 0.5 });
         folk.slice(0, 3).forEach((c, i) => P(c, { pos: V(A0.x - 8 + i * 1.6, groundAt(A0.x - 8, 0), 0.5 + i * 0.4), dir: i % 2 ? -1 : 1, walk: lt * 2 + i, amt: 0.6 }));
-        const k = ease(lt / w1); aim(cam, p.clone().add(V(-2.2, lerp(1.3, 0.8, k), 2.6)), p.clone().add(V(1.2, lerp(-1.2, 1.2, k), -0.4)), 40);
+        const k = ease(lt / w1); aim(cam, p.clone().add(V(-2.6, lerp(1.7, 1.2, k), 2.0)), p.clone().add(V(0.6, lerp(0.3, 1.0, k), 0)), 40);
         return { post: POST({ dof: dofTo(head(pipHi), 0.0015, 0.008) }), capY: H * 0.78 };
       }
       if (lt < w2) {   // THWIP: the tether flies to the post and bites (impact frame)
         const l = lt - w1, hs = START, ridge = hs.position.y + hs.userData.ridge, p0 = V(START_X, ridge, hs.position.z);
         const t = segs[0].t0 + Math.max(0, l - 0.25) * 0.9, s = at(t), jump = clamp(l / 0.25), hand = p0.clone().add(V(0, 1.0, 0)).lerp(s.hand, ease(jump));
         const k = clamp(l / 0.2); rope(hand, hand.clone().lerp(A0, k)); if (l < 0.25) P(pipHi, { pos: p0, dir: 1, expr: "determined", props: { A: "box" }, armA: [0.5, 0.6], armB: [2.6, 0.05], crouch: 0.7 - l * 2 }); else hang(pipHi, hand, A0, { dir: 1, expr: "grin", props: { A: "box" }, oneHand: true, armA: [2.0, 0.9] });
-        G.focus(A0, 20); const im = impact(l, 0.2); aim(cam, A0.clone().add(V(-5.5, -1.2, 4.2)), hand.clone().lerp(A0, 0.55), 46); shakeCam(cam, im.shake, lt);
+        G.focus(A0, 20); const im = impact(l, 0.2); aim(cam, p0.clone().add(V(-1.8, 1.6, 1.4)), A0.clone().lerp(p0, 0.3), 50); shakeCam(cam, im.shake, lt);
         word(A0.clone().add(V(0.6, 1.0, 0)), "THWIP!", (l - 0.18) / 0.8, "#ffd23d", 140); kit.burst(A0, (l - 0.2) / 0.4, 50);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
       }
       if (lt < w3) {   // the swing: from the street, looking straight up as she sweeps over the canyon of roofs
         const l = lt - w2, t = segs[0].t0 + (w2 - w1 - 0.25) * 0.9 + l * 1.1, s = courier(t, pipHi, { expr: "laugh" }); G.focus(s.hand, 25);
-        const A = segs[0].A; aim(cam, V(A.x + 1, groundAt(A.x, 0) + 1.4, 1.6), s.pos.clone().lerp(A, 0.25), 62); speed(0.35, ...kit.toScreen(s.pos), lt);
+        aim(cam, V(s.pos.x - 2.2, s.pos.y - 0.6, 2.6), s.pos.clone().add(V(0.6, 0.6, 0)), 56); speed(0.35, ...kit.toScreen(s.pos), lt);
         return { post: POST({ warm: 0.45 }), fx: { chroma: 0.3 } };
       }
       if (lt < w4) {   // let go: slow motion at the top of the arc, the town below
@@ -305,7 +312,7 @@ export async function makeShots(renderer, tl) {
       // next chimney: whip pan to the next post, the tether bites again, and again (the rhythm)
       const l = lt - w4, t = segs[2].t0 - 0.1 + l * 1.15, s = courier(t, pip, { expr: "grin" }); G.focus(s.hand, 30);
       const whip = clamp(1 - l / 0.18);
-      aim(cam, s.pos.clone().add(V(-7.5, 2.2, 7)), s.pos.clone().add(V(lerp(2, 8, whip), 0.4, lerp(0, -6, whip))), 46); streaks(whip, 0, lt);
+      aim(cam, V(s.pos.x - 6, s.pos.y + 1.4, s.pos.z * 0.3 + 1.2), s.pos.clone().add(V(lerp(2, 6, whip), 0.4, lerp(0, -4, whip))), 50); streaks(whip, 0, lt);
       const im = impact(t, segs[2].t0 + 0.0, 0.5), im2 = impact(t, segs[4].t0, 0.5); shakeCam(cam, im.shake + im2.shake, lt);
       return { post: POST({ warm: 0.4 }), fx: { flash: Math.max(im.flash, im2.flash) * 0.7 } };
     },
@@ -316,7 +323,7 @@ export async function makeShots(renderer, tl) {
       const t0 = LAUN_T - 0.35;
       if (lt < c1) {   // straight down the street into the washing lines: everything explodes off the lines
         const t = t0 + lt * 0.9; washAt(t); const s = courier(t, pipHi, { expr: lt > 0.3 ? "shock" : "grin" }); G.focus(s.hand, 18);
-        if (t > BL_T) { bloomers.position.copy(head(pipHi)).add(V(0, 0.15, 0)); bloomers.rotation.set(0, Math.PI / 2, 0); }
+        if (t > BL_T) { bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.15, 0)); bloomers.rotation.set(0, Math.PI / 2, 0); }
         aim(cam, V(s.pos.x + 7.5, s.pos.y - 0.6, 1.2), s.pos.clone().add(V(0, 0.1, 0)), 44); const im = impact(t, LAUN_T - 0.1, 0.6); shakeCam(cam, im.shake + 0.1, lt);
         word(s.pos.clone().add(V(0.4, 1.2, -1)), "FWUMP!", (t - LAUN_T + 0.1) / 0.8, "#ffffff", 130);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash * 0.6 } };
@@ -324,16 +331,16 @@ export async function makeShots(renderer, tl) {
       const l = lt - c1, c2 = (D - c1) * 0.5;
       if (l < c2) {   // close: bloomers on her head, laughing, shirts and socks tumbling past
         const t = LAUN_T + 0.2 + l * 0.35; washAt(t); const s = courier(t, pipHi, { expr: "laugh" }); G.focus(s.hand, 18);
-        bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0.02)); bloomers.rotation.set(0.1, 0, 0.15);
+        bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0.02)); bloomers.rotation.set(0.1, 0, 0.15); bloomers.scale.setScalar(0.42);
         aim(cam, s.pos.clone().add(V(1.3, 0.35, 2.5)), s.pos.clone().add(V(0, 0.35, 0)), 36); shakeCam(cam, 0.08, lt);
         word(head(pipHi).add(V(0.7, 0.5, 0)), "SORRY!", l / 0.9, "#ffffff", 120, 0.1);
         return { post: POST({ warm: 0.4, dof: dofTo(head(pipHi), 0.002, 0.01) }) };
       }
       // a granny on her balcony shakes her fist: her washing is gone
-      const l2 = l - c2, hs = G.roofAt(-63, -1), wy = groundAt(-63, 0) + 5.0, gp = V(-63, wy, -STREET + 0.4); G.focus(gp, 12);
+      const l2 = l - c2, wy = groundAt(-63, 0) + 5.0, gp = V(-63, wy, -STREET + 0.45); G.focus(gp, 12);
       P(gran, { pos: gp, dir: 1, expr: "angry", armB: [2.5 + Math.sin(lt * 14) * 0.25, 1.0], armA: [0.4, 0.3], talk: 1 });
-      const t = LAUN_T + 0.6 + l2; const s = courier(t, pip, { expr: "laugh" }); bloomers.position.copy(head(pip)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.15);
-      aim(cam, gp.clone().add(V(1.8, 0.8, 3.0)), gp.clone().add(V(0.5, 1.0, 0)), 42);
+      const t = LAUN_T + 0.6 + l2; const s = courier(t, pip, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pip)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.15);
+      aim(cam, gp.clone().add(V(-2.0, 0.6, 2.8)), gp.clone().add(V(0.9, 1.0, 0)), 44);
       word(head(gran).add(V(0.5, 0.6, 0)), "!!", l2 / 0.8, "#ff6a5a", 120); word(s.pos.clone().add(V(0, 1, 0)), "SORRY!", (l2 - 0.15) / 0.9, "#ffffff", 100, 0.1);
       return { post: POST({ warm: 0.4, dof: dofTo(head(gran), 0.0012, 0.008) }) };
     },
@@ -341,16 +348,16 @@ export async function makeShots(renderer, tl) {
     // 6. Straight through the pigeons.
     pigeons(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = Math.min(0.55, D * 0.35); G.setMood("gold"); clockStamp(26.5 - lt, 1);
-      const home = pigHome(0);
+      const home = PW;
       if (lt < c1) {   // the flock dozing on the ridge... she's coming (a tiny dot, growing)
-        const t = PIG_T - 0.6 + lt * 0.5; pigeonsAt(t, lt); const s = courier(t, pip, { expr: "grin" }); bloomers.position.copy(head(pip)).add(V(0, 0.22, 0)); G.focus(home, 12);
-        aim(cam, home.clone().add(V(4.5, 0.4, 1.6)), home.clone().add(V(-2, 0.4, 0)), 40);
+        const t = PIG_T - 0.6 + lt * 0.5; pigeonsAt(t, lt); const s = courier(t, pip, { expr: "grin" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pip)).add(V(0, 0.22, 0)); G.focus(home, 12);
+        aim(cam, V(PW.x + 3.6, PW.y + 0.1, 0.4), V(PW.x, PW.y + 0.35, 0.2), 50);
         return { post: POST({ dof: dofTo(home, 0.0015, 0.008) }) };
       }
       // KABOOM of pigeons: impact, slow motion, feathers everywhere
       const l = lt - c1, t = PIG_T - 0.1 + (l < 0.12 ? l : l < 0.8 ? 0.12 + (l - 0.12) * 0.25 : 0.29 + (l - 0.8)), s = courier(t, pipHi, { expr: "shock" }); pigeonsAt(t, lt);
-      bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.2); G.focus(s.pos, 15);
-      const im = impact(l, 0.08); aim(cam, s.pos.clone().add(V(-2.8 - l * 0.8, 0.3, 3.6)), s.pos.clone().add(V(0.3, 0.2, 0)), 44); shakeCam(cam, im.shake, lt);
+      bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.2); G.focus(s.pos, 15);
+      const im = impact(l, 0.08); aim(cam, V(s.pos.x - 3.4 - l * 0.8, s.pos.y + 0.6, 0.2), s.pos.clone().add(V(0.3, 0.2, 0)), 50); shakeCam(cam, im.shake, lt);
       speed(0.5, ...kit.toScreen(s.pos), lt); word(s.pos.clone().add(V(-0.6, 1.3, 0)), "COO!", (l - 0.1) / 0.8, "#ffffff", 120);
       kit.draw((g) => { const r = rng(11); for (let i = 0; i < 30; i++) { const a = r() * TAU, d = 120 + l * (400 + r() * 600), [x, y] = kit.toScreen(s.pos); g.save(); g.translate(x + Math.cos(a) * d, y + Math.sin(a) * d + l * l * 200); g.rotate(a + l * 3); g.globalAlpha = clamp(1.2 - l * 0.8); g.fillStyle = "#f2f2f6"; g.beginPath(); g.ellipse(0, 0, 26, 8, 0, 0, TAU); g.fill(); g.lineWidth = 3; g.strokeStyle = "#1d1b1f"; g.stroke(); g.restore(); } });
       return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
@@ -360,13 +367,13 @@ export async function makeShots(renderer, tl) {
     zip(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s6", /^over/i, 0.3) - 0.05, c2 = wordAt(sh, "s6", /^right/i, 0.65) - 0.1; G.setMood("gold"); clockStamp(25 - lt, 1);
       if (lt < c1) {   // she snaps the tether over the cable at the top of the mast and drops away down it
-        const t = T_ZIP - 0.35 + lt * 0.9, s = courier(t, pipHi, { expr: "laugh" }); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.1); G.focus(G.ZIP_A, 20);
-        aim(cam, G.ZIP_A.clone().add(V(-1.5, 1.4, 4.2)), s.pos.clone().lerp(G.ZIP_B, 0.08), lerp(50, 44, lt / c1)); const im = impact(t, T_ZIP); shakeCam(cam, im.shake, lt);
+        const t = T_ZIP - 0.35 + lt * 0.9, s = courier(t, pipHi, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.1); G.focus(G.ZIP_A, 20);
+        aim(cam, G.ZIP_A.clone().add(V(3.0, -1.2, 4.4)), s.pos.clone().add(V(0.6, 0.2, 0)), lerp(50, 44, lt / c1)); const im = impact(t, T_ZIP); shakeCam(cam, im.shake, lt);
         word(G.ZIP_A.clone().add(V(1.0, 0.6, 0)), "ZZZING!", (t - T_ZIP) / 1.0, "#ffd23d", 130);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash * 0.6 } };
       }
       if (lt < c2) {   // riding along with her: the river flashing by below, speed lines
-        const l = lt - c1, t = T_ZIP + (c1 - 0.35) * 0.9 + l, s = courier(t, pipHi, { expr: "laugh" }); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.1 + Math.sin(lt * 20) * 0.1); G.focus(s.pos, 20);
+        const l = lt - c1, t = T_ZIP + (c1 - 0.35) * 0.9 + l, s = courier(t, pipHi, { expr: "laugh" }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(pipHi)).add(V(0, 0.22, 0)); bloomers.rotation.set(0, 0, 0.1 + Math.sin(lt * 20) * 0.1); G.focus(s.pos, 20);
         aim(cam, s.pos.clone().add(V(1.6, -0.6, 2.4)), s.pos.clone().add(V(-0.3, 0.1, 0)), 46); shakeCam(cam, 0.12, lt); speed(0.7, ...kit.toScreen(s.pos), lt);
         const x = lerp(-3, 2, l / (c2 - c1)); ride(x, lt, bruno, { expr: "smug" });
         return { post: POST({ warm: 0.4 }), fx: { chroma: 0.4 } };
@@ -375,12 +382,12 @@ export async function makeShots(renderer, tl) {
       const l = lt - c2, t = T_ZIP + 1.4 + l * 0.5, s = courier(t, pip, { expr: "laugh" }); G.focus(V(4, 1, 0), 18);
       const fall = clamp((l - 0.3) / 1.1), xb = 3.0 + ease(clamp(l / 0.8)) * 2.2, bp = bikeAt(xb);
       const bl = s.pos.clone().add(V(0, 0.8, 0)).lerp(bp.clone().add(V(0.3, 2.35, 0.1)), ei(clamp(l / 0.35)));
-      bloomers.position.copy(bl); bloomers.rotation.set(l * 4, 0, l * 3 * (1 - clamp(l / 0.35)));
+      bloomers.position.copy(bl); bloomers.scale.setScalar(0.45); bloomers.rotation.set(l * 4, 0, l * 3 * (1 - clamp(l / 0.35)));
       if (l < 0.6) { ride(xb, lt, bruno, { expr: l > 0.35 ? "shock" : "smug", tip: l > 0.35 ? Math.sin(lt * 18) * 0.15 : 0 }); }
-      else { const u = clamp((l - 0.6) / 0.5), p = bikeAt(5.2).add(V(u * 1.5, u * 0.4 - u * u * 3.4, -u * 3.5)); bike.visible = true; bike.position.copy(p); bike.rotation.set(-u * 2, 0, u * 1.2); P(bruno, { pos: p.clone().add(V(0, 0.4, 0)), dir: 1, roll: u * 2.4, expr: "shock", armA: [2.7, 0.2], armB: [2.6, 0.3] }); bloomers.position.copy(head(bruno)).add(V(0, 0.1, 0.05)); }
-      const sp = l - 1.05; if (sp > 0) splash.forEach((m, i) => { const r = rng(i + 9), v = V((r() - 0.5) * 3, 4 + r() * 4, (r() - 0.5) * 3); m.visible = sp < 1.2; m.position.set(6.2 + v.x * sp, WATER + v.y * sp - 4.9 * sp * sp, -3.5 + v.z * sp); m.scale.setScalar(0.6 + r()); });
-      aim(cam, V(-4.2, 3.4, 9.5), V(4.5, 2.2, -0.8), 46); const im = impact(l, 1.05, 0.6); shakeCam(cam, im.shake, lt);
-      word(V(6.2, 2.2, -3.5), "SPLOOSH!", (l - 1.05) / 0.9, "#8ad0ff", 150);
+      else { const u = clamp((l - 0.6) / 0.5), p = bikeAt(5.2).add(V(u * 1.5, u * 0.6 + 0.8 * Math.sin(u * Math.PI) - u * u * 2.6, u * 2.6)); bike.visible = true; bike.position.copy(p); bike.rotation.set(-u * 2, 0, u * 1.2); P(bruno, { pos: p.clone().add(V(0, 0.4, 0)), dir: 1, roll: u * 2.4, expr: "shock", armA: [2.7, 0.2], armB: [2.6, 0.3] }); bloomers.scale.setScalar(0.42); bloomers.position.copy(head(bruno)).add(V(0, 0.1, 0.05)); }
+      const sp = l - 1.05; if (sp > 0) splash.forEach((m, i) => { const r = rng(i + 9), v = V((r() - 0.5) * 3, 4 + r() * 4, (r() - 0.5) * 3); m.visible = sp < 1.2; m.position.set(6.7 + v.x * sp, WATER + v.y * sp - 4.9 * sp * sp, 4.2 + v.z * sp); m.scale.setScalar(0.6 + r()); });
+      aim(cam, V(-3, 8.5, 17), V(4.2, 2.2, 0.5), 44); const im = impact(l, 1.05, 0.6); shakeCam(cam, im.shake, lt);
+      word(V(6.2, 2.8, 4.2), "SPLOOSH!", (l - 1.05) / 0.9, "#8ad0ff", 150);
       return { post: POST({ warm: 0.4 }), fx: { flash: im.flash * 0.5 }, capY: H * 0.76 };
     },
 
@@ -432,7 +439,7 @@ export async function makeShots(renderer, tl) {
       const l = lt - c1, k = clamp(l / 0.22), tip = p.clone().add(V(0, 1.0, 0)).lerp(VANE, ease(k)); rope(p.clone().add(V(0, 1.0, 0)), tip, 1.6);
       G.focus(p, 30); fly(pipHi, p.clone().add(V(0, -l * 1.2, 0)), V(0, -1, 0), { dir: 1, expr: "grin", props: { A: "box" }, armA: [2.0, 0.6], armB: [2.75, 0.05], lean: 0 });
       const im = impact(l, 0.22, 1.2), lf = freeze(l, 0.22, 0.1);
-      if (lf < 0.22) aim(cam, p.clone().add(V(-2.4, -1.4, 4.4)), tip, 50); else aim(cam, VANE.clone().add(V(-1.2, 1.6, 1.6)), p, lerp(36, 30, clamp((l - 0.3) / 0.6)));
+      if (lf < 0.22) aim(cam, p.clone().add(V(-2.4, -1.4, 4.4)), tip, 50); else { const up = VANE.clone().sub(p).normalize(); aim(cam, p.clone().addScaledVector(up, lerp(4, 6.5, clamp((l - 0.3) / 0.8))).add(V(0.5, 0, 0.6)), p.clone().add(V(0, -0.3, 0)), 44); }
       shakeCam(cam, im.shake, lt); word(VANE.clone().add(V(0.6, 0.4, 0)), "CLANK!", (l - 0.22) / 0.9, "#ffd23d", 160); kit.burst(VANE, (l - 0.22) / 0.4, 60);
       return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
     },
@@ -449,12 +456,12 @@ export async function makeShots(renderer, tl) {
         G.focus(SQC, 30);
         if (lt < w1) {   // from the cobbles: she comes screaming in low over the crowd; they duck; hats fly
           crowd(lt, { expr: "shock", duck: uu > 0.3 && uu < 0.6, up: true });
-          aim(cam, V(52, 1.0, 14), hp.clone().add(V(0, -0.4, 0)), 58); speed(0.5, ...kit.toScreen(hp), lt); shakeCam(cam, 0.12, lt);
+          aim(cam, V(52, 0.8, 16.5), hp.clone().add(V(0, -0.4, 0)), 56); speed(0.5, ...kit.toScreen(hp), lt); shakeCam(cam, 0.12, lt);
           return { post: POST({ warm: 0.45 }), fx: { chroma: 0.4 }, capY: H * 0.32 };
         }
         // and up: a wide of the whole square, the tower, the rope, the town, her at the end of it
         crowd(lt, { expr: "surprised", up: true }); const l = lt - w1, k = ease(l / (rel - w1));
-        aim(cam, V(lerp(38, 36, k), lerp(14, 16, k), lerp(34, 38, k)), V(lerp(55, 57, k), lerp(9, 11, k), -4), 50); streaks(clamp(1 - l / 0.15), 0.2, lt);
+        aim(cam, V(lerp(42, 40, k), lerp(10, 12, k), lerp(21, 22, k)), V(lerp(55, 57, k), lerp(10, 12, k), -8), 52); streaks(clamp(1 - l / 0.15), 0.2, lt);
         return { post: POST({ warm: 0.45 }) };
       }
       // let go at the top: SLOW MOTION over the square, the box right below... she slam-dunks it
@@ -462,7 +469,7 @@ export async function makeShots(renderer, tl) {
       crowd(lt, { expr: "shock", up: true });
       fly(pipHi, p, SLOT.clone().sub(P2), { dir: 1, expr: tt > 0.8 ? "grin" : "determined", props: { A: "box" }, armA: [lerp(2.6, 1.2, tt), 0.1], armB: [2.4, 0.2], lean: 0.5, spin: l < 0.7 ? 0.3 : 0 });
       G.focus(BOX, 15);
-      aim(cam, BOX.clone().add(V(-2.5 + tt, 1.3, 5.6 - tt * 1.2)), p.clone().lerp(SLOT, 0.5), lerp(40, 34, tt));
+      aim(cam, BOX.clone().add(V(-3.2 + tt * 1.5, 2.2 - tt * 0.6, 9 - tt * 3.4)), p.clone().lerp(SLOT, 0.08 + 0.6 * tt), lerp(50, 40, tt));
       speed(l < 0.7 ? 0.25 : 0.7, ...kit.toScreen(p), lt);
       return { post: POST({ warm: 0.4, dof: dofTo(p, 0.0012, 0.008) }), fx: { gray: l < 0.7 ? 0.15 : 0 }, capY: H * 0.3 };
     },
@@ -480,7 +487,7 @@ export async function makeShots(renderer, tl) {
       if (l < c2) {   // BONG: the bell swings, rings of sound, everything shakes
         G.focus(BELL, 15); G.tower.userData.bell.rotation.z = Math.sin(l * 6) * 0.5 * Math.exp(-l * 1.2); const im = impact(l, 0, 1.3);
         aim(cam, BELL.clone().add(V(-2.6, -1.4, 7.5)), BELL.clone().add(V(0, -0.3, 0)), 38); shakeCam(cam, im.shake, lt);
-        rings(BELL.clone().add(V(0, -0.6, 0)), l / 1.3); word(BELL.clone().add(V(1.6, 1.6, 0)), "BONG!", l / 1.0, "#ffd23d", 200);
+        rings(BELL.clone().add(V(0, -0.6, 0)), l / 1.3); word(BELL.clone().add(V(0.2, 1.9, 0)), "BONG!", l / 1.0, "#ffd23d", 200);
         return { post: POST({ warm: 0.4 }), fx: { flash: im.flash } };
       }
       // the square erupts: she sits up on the cobbles by the box, cap askew, thumb up
@@ -496,14 +503,14 @@ export async function makeShots(renderer, tl) {
     // 13. And inside the parcel? A birthday cake. Well. It was a cake.
     cake(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s12", /^birthday/i, 0.35) - 0.12, c2 = wordAt(sh, "s12", /^well/i, 0.6) - 0.1, c3 = wordAt(sh, "s12", /^was$/i, 0.8) - 0.05; G.setMood("gold", { el: 0.22 }); G.clock(61);
-      const pp = BOX.clone().add(V(-0.2, 1.05, 1.0)); cake.visible = true; cake.position.copy(pp); cake.rotation.set(0, 0, 0); cake.scale.setScalar(1);
+      const CK = BOX.clone().add(V(2.6, 0, 2.2)), pp = CK.clone().add(V(0.05, 0.92, 0.42)); cake.visible = true; cake.position.copy(pp); cake.rotation.set(0, 0, 0); cake.scale.setScalar(1);
       cake.userData.flame.scale.set(1 + Math.sin(lt * 23) * 0.2, 1.7 + Math.sin(lt * 31) * 0.3, 1);
-      P(postie, { pos: BOX.clone().add(V(-0.25, 0, 1.55)), dir: 1, expr: lt < c3 ? (lt < c1 ? "surprised" : "shock") : "laugh", armA: [1.35, 0.4], armB: [1.35, 0.4], laughTears: lt > c3 ? 1 : 0 });
-      P(pipHi, { pos: BOX.clone().add(V(0.9, 0, 1.55)), dir: -1, expr: lt < c2 ? "happy" : lt < c3 ? "grimace" : "laugh", armA: lt > c2 && lt < c3 ? [2.6, 1.2] : [0.4, 0.3], armB: [0.4, 0.3] });
+      P(postie, { pos: CK.clone(), dir: 1, expr: lt < c3 ? (lt < c1 ? "surprised" : "shock") : "laugh", armA: [1.35, 0.4], armB: [1.35, 0.4], laughTears: lt > c3 ? 1 : 0 });
+      P(pipHi, { pos: CK.clone().add(V(1.0, 0, 0.3)), dir: -1, expr: lt < c2 ? "happy" : lt < c3 ? "grimace" : "laugh", armA: lt > c2 && lt < c3 ? [2.6, 1.2] : [0.4, 0.3], armB: [0.4, 0.3] });
       G.focus(pp, 8);
       if (lt < c1) {   // the lid comes off: a warm glow... (slow push in)
-        cake.visible = false; parcel.visible = true; parcel.scale.set(1.6, 1.6, 1.6); parcel.position.copy(pp).add(V(0, 0.15, 0)); parcel.rotation.set(0, 0.2, 0);
-        const k = ease(lt / c1); aim(cam, pp.clone().add(V(0.3, 0.9 - k * 0.2, 1.6 - k * 0.5)), pp.clone().add(V(0, 0.1, 0)), 36); kit.sparkle(pp.clone().add(V(0, 0.4, 0)), lt, 0.8, 120);
+        cake.visible = false; parcel.visible = true; parcel.scale.set(1.2, 1.2, 1.2); parcel.position.copy(pp).add(V(0, 0.12, 0)); parcel.rotation.set(0, 0.2, 0);
+        const k = ease(lt / c1); aim(cam, CK.clone().add(V(0.5, 1.3, lerp(3.6, 3.0, k))), CK.clone().add(V(0.45, 0.95, 0)), 40); kit.sparkle(pp.clone().add(V(0, 0.4, 0)), lt, 0.8, 120);
         return { post: POST({ warm: 0.5, dof: dofTo(pp, 0.002, 0.01) }), capY: H * 0.78 };
       }
       if (lt < c2) {   // a birthday cake! (top down: it's... flat. very flat.)
@@ -511,7 +518,7 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ warm: 0.5, dof: dofTo(pp, 0.002, 0.01) }), fx: { flash: im.flash * 0.3 }, capY: H * 0.8 };
       }
       if (lt < c3) {   // well. (the two of them, a long silent look; she sweats)
-        aim(cam, pp.clone().add(V(0.3, 0.55, 3.0)), pp.clone().add(V(0.3, 0.25, 0)), 38); kit.sweat(head(pipHi).add(V(0.25, 0.2, 0)), lt, 1);
+        aim(cam, CK.clone().add(V(0.55, 1.2, 3.6)), CK.clone().add(V(0.55, 0.95, 0)), 40); kit.sweat(head(pipHi).add(V(0.25, 0.2, 0)), lt, 1);
         return { post: POST({ warm: 0.45 }), capY: H * 0.8 };
       }
       // it was a cake. He laughs, scoops a finger of icing; candle still burning. Pull back: the whole square, confetti

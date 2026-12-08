@@ -67,6 +67,9 @@ export async function makeShots(renderer, tl) {
   const sx = (v) => v.clone().project(kit.cur.camera).x;
   const toward = (from, to) => (sx(to) >= sx(from) ? 1 : -1);
   const POST = (o = {}) => ({ grade: { grain: 0.035, warm: o.warm ?? 0.3, ca: o.ca ?? 0.25 }, ...(o.dof ? o.dof : {}) });
+  // where she stands up top: near the front corner of the top slab (so a camera just outside can see her and the drop)
+  const edge = (n, top) => { const s = TOWER[n - 1]; return V(s.x1 - 0.75 + (top.x - (TOWER[n - 1].x0 + TOWER[n - 1].x1) / 2), top.y, s.z1 - 0.75 + (top.z - (s.z0 + s.z1) / 2)); };
+  const riderCam = (cam, g, off = V(2.0, 0.5, 3.4), fov = 40) => aim(cam, g.clone().add(off), g.clone().add(V(-0.2, 0.55, 0)), fov);
   const press = (k) => { btn.userData.cap.position.y = 1.02 - 0.12 * k; };
 
   // ---------------------------------------------------------------- what the town looks like after n chunks have landed
@@ -115,8 +118,8 @@ export async function makeShots(renderer, tl) {
   function smash(q, k, after, lt) {
     St.setChunk(q, k, HITS[q], { spin: 1 });
     if (after < 0) return;
-    const at = HITS[q].clone();
-    St.dust(at, after, { n: 18, size: 0.95, spread: 3.8, seed: 3 + q, base: 0 });
+    const at = HITS[q].clone().add(q === 2 ? V(0.8, 0, -0.6) : V(0, 0, 0));
+    St.dust(at, after, { n: 18, size: q === 2 ? 0.75 : 0.95, spread: 3.8, seed: 3 + q, base: 0 });
     if (q === 0) { St.stall.scale.set(1, lerp(1, 0.35, eo(after / 0.12)), 1); St.fruitPile.visible = after < 0.02; St.burstPool(St.fruitFly, stallP, after, { seed: 1, speed: 6, up: 6 }); St.burstPool(St.planks, stallP, after, { n: 6, seed: 5, speed: 4, up: 4 }); }
     if (q === 1) { St.cartBody.visible = after < 0.02; St.burstPool(St.planks, cartP, after, { seed: 2, speed: 5, up: 5 }); const w = St.wheels[0], u = Math.min(after, 1.4); w.position.set(u * 2.2, 0.6, 0.85 + u * 1.4); w.rotation.set(Math.PI / 2, 0, -u * 6);
       St.wheels[1].position.set(-u * 1.6, Math.max(0.16, 0.6 + u * 2.2 - 6 * u * u), -0.85 - u * 0.4); St.wheels[1].rotation.set(Math.PI / 2 - u * 4, 0, 0); }
@@ -187,7 +190,7 @@ export async function makeShots(renderer, tl) {
       if (c === 2) { const hd = head(kidHi), k = clamp(u / 0.9); aim(cam, hd.clone().add(V(lerp(-1.15, -0.95, k), -0.2, lerp(1.15, 0.9, k))), hd.clone().add(V(0.2, -0.05, 0)), 38); hand(cam, 0.02, lt);
         kit.mark(hd.clone().add(V(0.5, 0.5, 0)), "HA!", u, "#ffffff", 120); return { post: POST({ dof: dofTo(hd, 0.0014, 0.012) }) }; }
       // wide: the square laughing; the girl small in front of her short little tower
-      const k = clamp(u / 1.4); aim(cam, V(lerp(-1.5, -0.8, k), lerp(1.5, 1.8, k), lerp(14.5, 15.5, k)), V(1.5, 3.2, 0), 44); hand(cam, 0.03, lt);
+      const k = clamp(u / 1.4); aim(cam, V(lerp(1.6, 1.2, k), lerp(1.9, 2.2, k), lerp(19.5, 21, k)), V(1.2, 2.3, 8), 46); hand(cam, 0.03, lt);
       kit.mark(V(-5, 3.2, 8), "HA!", u, "#ffffff", 100); kit.mark(V(6.5, 3.4, 7), "HAHA!", u - 0.1, "#ffffff", 100);
       return { post: POST() };
     },
@@ -269,7 +272,7 @@ export async function makeShots(renderer, tl) {
       const drop = eo(clamp((lt - 0.05) / 0.15)); St.setTower(drop >= 1 ? 9 : 8); if (drop < 1) St.setLive(8, { u: 0, drop });
       const fl = wordAt(sh, "s6", /^flattened/i, 0.45) + 0.15, kd = wordAt(sh, "s6", /^kid/i, 0.62);
       const tt = freeze(lt, fl, 0.12), k = clamp((tt - 0.15) / (fl - 0.15)), af = tt - fl; if (lt > 0.15) smash(2, k, af, lt);
-      const [c, u] = cuts(lt, [fl - 0.9, fl + 0.5]);
+      const [c, u] = cuts(lt, [fl - 0.9, fl + 0.03]);
       // he is laughing, then sees it; after it lands a hand's width from his nose, he sits down hard, cap blown off
       const sees = lt > fl - 0.9;
       P(kidHi, { pos: KID_P, dir: 1, expr: af > 0.15 ? "cry" : sees ? "shock" : "laugh", laughTears: sees ? 0 : 1, tears: af > 0.4 ? 1 : 0, sit: af > 0.15 ? 0.22 : 0, hatOff: clamp(af * 3),
@@ -282,13 +285,13 @@ export async function makeShots(renderer, tl) {
       }
       if (c === 1) {   // VERTIGO: the world stretches behind his face as the shadow comes down
         const kk = clamp(u / 0.9), fov = lerp(22, 62, ei(kk));
-        dolly(cam, hd.clone().add(V(0, 0.05, 0)), V(0.75, 0.12, 1), 1.55, fov);
+        dolly(cam, hd.clone().add(V(0.4, 0.6, 0)), V(0.35, 0.06, 1), 3.6, fov);
         radial(0.35 + 0.4 * kk, { seed: 11, col: "#ffe8c8" });
         return { post: POST({ ca: 0.6 }), capY: H * 0.24 };
       }
       // BANG: the slab lands right in front of him; low and wide, then hold on him sitting in the dust
       const kk = clamp(u / 1.4);
-      aim(cam, KID_P.clone().add(V(lerp(0.2, 0.5, kk), 0.7, lerp(5.6, 6.2, kk))), KID_P.clone().add(V(1.1, 1.0, -0.4)), 40);
+      aim(cam, KID_P.clone().add(V(lerp(-0.4, -0.1, kk), 0.7, lerp(6.0, 6.6, kk))), KID_P.clone().add(V(0.7, 1.0, -0.4)), 40);
       shake(cam, 0.3 * decay(af, 0, 0.45), lt); kit.burst(KID_HIT.clone().add(V(0, 1.2, 0)), af / 0.35, 300, "#ffffff");
       if (af > 0.6) kit.mark(hd.clone().add(V(0.35, 0.55, 0)), "!!", af - 0.6, "#ffffff", 110);
       return { post: POST({ dof: dofTo(hd, 0.0008, 0.01) }), fx: { flash: flashAt(lt, fl) } };
@@ -350,12 +353,12 @@ export async function makeShots(renderer, tl) {
     rocket(lt, sh) {
       const D = sh.dur, cam = use(St), sh1 = wordAt(sh, "s9", /^shot/i, 0.2), bd = wordAt(sh, "s9", /^birds/i, 0.55), cl = wordAt(sh, "s9", /^through/i, 0.7);
       // the tower goes up a whole floor a beat; she rides the top like a rocket
-      const k = sm(sh1 - 0.2, D, lt), n = Math.floor(lerp(13, 98, Math.pow(k, 1.3))), topY = n * SLAB_H; St.setSky(topY); St.setTower(n);
-      const top = St.topOf(n); St.focus(top, 14);
-      P(girlHi, { pos: top.clone().add(V(0.6, 0, 0.8)), dir: -1, expr: "happy", armA: [2.7, 0.3], armB: [2.4, 0.2], bounce: Math.abs(Math.sin(lt * 18)) * 0.03, tilt: -0.1 });
-      // the next slab always just landing under her feet
-      St.setLive(n, { u: 0, drop: (lt * 9) % 1 });
       const [c, u] = cuts(lt, [sh1 + 0.5, bd + 0.25, cl - 0.1]);
+      const n = Math.floor(c < 3 ? lerp(13, 52, Math.pow(sm(sh1 - 0.2, cl - 0.1, lt), 1.2)) : lerp(84, 112, clamp(u / Math.max(0.3, D - cl + 0.1)))), topY = n * SLAB_H; St.setSky(topY); St.setTower(n);
+      const top = St.topOf(n); St.focus(top, 14);
+      P(girlHi, { pos: edge(n, top), dir: -1, expr: "happy", armA: [2.7, 0.3], armB: [2.4, 0.2], bounce: Math.abs(Math.sin(lt * 18)) * 0.03, tilt: -0.1 });
+      // the next slab always just landing under her feet
+      if (c === 0 || c === 3) St.setLive(n, { u: 0, drop: (lt * 9) % 1, lift: 0.6 });
       if (c === 0) {   // from the square, looking up: WHOOSH
         const k0 = clamp(u / (sh1 + 0.5));
         aim(cam, V(6.5, 1.0, 9.5), V(0, lerp(10, 40, eo(k0)), 0), lerp(46, 34, k0)); shake(cam, 0.05, lt); crowdAll(lookUpO(lt), lt); wreck(3);
@@ -363,20 +366,20 @@ export async function makeShots(renderer, tl) {
         return { post: POST(), fx: { flash: flashAt(lt, sh1) * 0.5 } };
       }
       if (c === 1) {   // riding up with her, the birds whipping down past
-        St.birds.forEach((b, i) => { b.visible = true; const a = i * 0.9; b.position.set(top.x + Math.cos(a) * (3 + i * 0.6), top.y + 6 - ((u * 14 + i * 2.2) % 18), top.z + Math.sin(a) * (3 + i * 0.6) + 3); b.rotation.set(0.2, -a, 0); });
-        aim(cam, top.clone().add(V(2.6, 1.8, 4.2)), top.clone().add(V(0.3, 0.7, 0.3)), 40); shake(cam, 0.03, lt);
+        St.birds.forEach((b, i) => { b.visible = true; const a = i * 0.9; b.position.set(top.x + 3.5 + Math.cos(a) * (1 + i * 0.4), top.y + 5 - ((u * 14 + i * 2.2) % 16), top.z + 4.5 + Math.sin(a) * (1 + i * 0.4)); b.rotation.set(0.2, -a, 0); });
+        riderCam(cam, edge(n, top), V(2.2, 0.2, 3.6)); shake(cam, 0.03, lt);
         streaks(0.9, lt, { dir: 1, seed: 22, speed: 3400 });
         return { post: POST({ dof: dofTo(top, 0.0008, 0.01) }), capY: H * 0.24 };
       }
       if (c === 2) {   // the hot-air balloon: the passengers' faces as she shoots past
         St.balloon.visible = true; St.balloon.position.set(top.x + 7.5, top.y - 4 - u * 22, top.z + 1.5);
-        aim(cam, top.clone().add(V(13, 4, 8)), top.clone().add(V(3, -3, 0)), 42);
+        aim(cam, top.clone().add(V(16, 1, 14)), top.clone().add(V(4, -2, 0)), 42);
         streaks(0.7, lt, { dir: 1, seed: 23 });
         return { post: POST() };
       }
       // through the clouds: from above the cloud deck, the tower punches up through it
       const pc = V(0, ALT.clouds + 14, 0);
-      aim(cam, pc.clone().add(V(16, 10, 20)), top.clone().add(V(0, -2, 0)), 46); shake(cam, 0.06, lt);
+      aim(cam, V(34, 178, 50), V(0, 128, 0), 44); shake(cam, 0.06, lt);
       St.dust(V(0, ALT.clouds, 0), clamp((topY - ALT.clouds) / 20) * 1.1, { n: 22, size: 4, spread: 8, seed: 31 });
       streaks(0.6, lt, { dir: 1, seed: 24 });
       return { post: POST() };
@@ -387,8 +390,7 @@ export async function makeShots(renderer, tl) {
       const D = sh.dur, cam = use(St), dk = wordAt(sh, "s10", /^dark/i, 0.8);
       const k = clamp(lt / D), n = Math.floor(lerp(112, 225, k)), topY = n * SLAB_H; St.setSky(topY); St.setTower(n);
       const top = St.topOf(n); St.focus(top, 14);
-      P(girlHi, { pos: top.clone().add(V(0.6, 0, 0.8)), dir: -1, expr: lt > dk ? "surprised" : "happy", look: [0, 0.5], armA: [1.2, 1.2], armB: [1.2, 1.2] });
-      St.setLive(n, { u: 0, drop: (lt * 9) % 1 });
+      P(girlHi, { pos: edge(n, top), dir: -1, expr: lt > dk ? "surprised" : "happy", look: [0, 0.5], armA: [1.2, 1.2], armB: [1.2, 1.2] });
       const [c, u] = cuts(lt, [D * 0.48]);
       if (c === 0) {   // VERTIGO looking straight down the tower: the town shrinks to a dot
         const kk = clamp(u / (D * 0.48)), fov = lerp(26, 70, ei(kk));
@@ -397,7 +399,7 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ ca: 0.5 }), capY: H * 0.76 };
       }
       // the sky going dark round her; the curve of the land below
-      aim(cam, top.clone().add(V(3.2, 1.2, 5)), top.clone().add(V(0, 0.4, 0)), 42); hand(cam, 0.03, lt);
+      riderCam(cam, edge(n, top), V(2.4, 0.8, 3.4), 42); hand(cam, 0.03, lt);
       streaks(0.4, lt, { dir: 1, seed: 42 });
       return { post: POST({ warm: 0.1, dof: dofTo(top, 0.0008, 0.01) }), capY: H * 0.24 };
     },
@@ -412,17 +414,17 @@ export async function makeShots(renderer, tl) {
         crowdAll((i) => ({ expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], sweat: 1 }), lt);
         P(mayor, { pos: V(3.5, 0, 7.6), dir: -1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
         P(kid, { pos: V(1.4, 0, 8.2), dir: 1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
-        aim(cam, V(2.6, 0.4, 11.5), V(1.8, 3.0, 6.5), 36);
+        aim(cam, V(2.4, 0.9, 11.2), V(2.4, 1.9, 7.8), 40);
         return { post: POST({ dof: dofTo(V(2.4, 1.2, 8), 0.001, 0.01) }), capY: H * 0.24 };
       }
       St.setSky(n * SLAB_H); St.setTower(n, { wobble: w * 0.9, t: lt }); const top = St.topOf(n); St.focus(top, 14);
-      P(girlHi, { pos: top.clone().add(V(0.6, 0, 0.8)), dir: -1, expr: "worried", sweat: 1, armA: [1.6 + Math.sin(lt * 9) * 0.5, 0.2], armB: [1.6 - Math.sin(lt * 9) * 0.5, 0.2], tilt: Math.sin(lt * 5.5) * 0.25 * w });
+      P(girlHi, { pos: edge(n, top), dir: -1, expr: "worried", sweat: 1, armA: [1.6 + Math.sin(lt * 9) * 0.5, 0.2], armB: [1.6 - Math.sin(lt * 9) * 0.5, 0.2], tilt: Math.sin(lt * 5.5) * 0.25 * w });
       if (c === 0) {   // wide on the swaying top against the dark
-        aim(cam, top.clone().add(V(9, -3, 13)), top.clone().add(V(0, -4, 0)), 40); hand(cam, 0.08, lt);
+        aim(cam, top.clone().add(V(26, -14, 36)), top.clone().add(V(0, -6, 0)), 32); hand(cam, 0.08, lt);
         return { post: POST({ warm: 0.1 }), capY: H * 0.2 };
       }
       // close on her, still swaying... then still
-      aim(cam, top.clone().add(V(2.2, 0.9, 3.2)), top.clone().add(V(0.4, 0.5, 0.6)), 38); hand(cam, 0.02 + 0.04 * w, lt);
+      riderCam(cam, edge(n, top), V(1.8, 0.4, 3.0), 38); hand(cam, 0.02 + 0.04 * w, lt);
       return { post: POST({ warm: 0.1, dof: dofTo(top, 0.001, 0.01) }), capY: H * 0.22 };
     },
 
@@ -432,22 +434,22 @@ export async function makeShots(renderer, tl) {
       const n = lt < sp - 0.1 ? 238 : 300; St.setTower(n); const top = St.topOf(n); St.setSky(Math.max(ALT.space + 120, n * SLAB_H), { planet: true }); St.focus(top, 16);
       St.sat.visible = true; St.sat.position.copy(top).add(V(-14 + lt * 1.2, 6, -10)); St.sat.scale.setScalar(1.6);
       const cheer = lt > sp;
-      P(girlHi, { pos: top.clone().add(V(0.6, 0, 0.8)), dir: -1, expr: cheer ? "happy" : "surprised", armA: cheer ? [2.8, 0.2] : [0.8, 0.8], armB: cheer ? [2.7, 0.2] : [0.8, 0.8], bounce: cheer ? Math.abs(Math.sin(lt * 9)) * 0.08 : 0 });
+      P(girlHi, { pos: edge(n, top), dir: -1, expr: cheer ? "happy" : "surprised", armA: cheer ? [2.8, 0.2] : [0.8, 0.8], armB: cheer ? [2.7, 0.2] : [0.8, 0.8], bounce: cheer ? Math.abs(Math.sin(lt * 9)) * 0.08 : 0 });
       const [c, u] = cuts(lt, [sp - 0.05]);
       if (c === 0) {   // a breath: close on her face in the hush, stars behind
-        aim(cam, top.clone().add(V(1.6, 0.9, 2.4)), top.clone().add(V(0.5, 0.75, 0.75)), 36);
+        riderCam(cam, edge(n, top), V(1.6, 0.3, 2.6), 36);
         return { post: POST({ warm: 0.05, dof: dofTo(top, 0.0012, 0.012) }) };
       }
       // SPACE: the crash zoom OUT to the whole little planet with her tower poking out of the top of it
-      const z = eo(u / 1.4), far = top.clone().add(V(0, -220, 0)).add(V(lerp(5, 2800, z), lerp(1, 900, z), lerp(8, 3900, z)));
-      aim(cam, far, top.clone().add(V(0, lerp(0, -900, z), 0)), lerp(40, 44, z));
+      const z = eo(u / 1.4), far = top.clone().add(V(0, -220, 0)).add(V(lerp(5, 1250, z), lerp(1, 520, z), lerp(8, 1800, z)));
+      aim(cam, far, top.clone().add(V(0, lerp(0, -520, z), 0)), lerp(40, 44, z));
       kit.sparkle(top, lt, 1 - z, 200); streaks(0.8 * (1 - z), lt, { dir: -1, seed: 51 });
       return { post: POST({ warm: 0.05 }), fx: { flash: flashAt(lt, sp) * 0.8 }, exposure: 1.05 };
     },
 
     // 13. Down below, the leftovers were still falling.
     leftovers(lt, sh) {
-      const D = sh.dur, cam = use(St); St.setSky(5); St.focus(V(0, 0, 3), 16); St.setTower(14); wreck(3);
+      const D = sh.dur, cam = use(St); St.setSky(5); St.focus(V(0, 0, 3), 16); St.setTower(80); wreck(3);
       // a rain of little chopped bits plonking down into the square; everyone with something over their head
       St.bits.forEach((m, i) => { const r = rng(i * 13 + 5), t0 = r() * D * 0.9, fall = lt - t0, x = (r() - 0.5) * 16, z = 1 + r() * 9; m.visible = true;
         const y = Math.max(0.25, 22 - fall * fall * 9.8 * 0.5 - (fall < 0 ? 0 : 0)); m.position.set(x, fall < 0 ? 40 : y, z); m.rotation.set(fall * 3 + i, fall * 2, i);
@@ -458,7 +460,7 @@ export async function makeShots(renderer, tl) {
       P(seller, { pos: V(6.8, 0, 5.5), dir: -1, expr: "grimace", armA: [2.4, 1.4], armB: [2.4, 1.4] });
       chickensRun(lt * 0.7, V(0, 0, 0));
       const k = ease(clamp(lt / D));
-      aim(cam, V(lerp(1.5, 0.4, k), lerp(1.6, 2.6, k), lerp(14.5, 16.5, k)), V(0.6, lerp(2.2, 4.8, k), 4), 42); hand(cam, 0.02, lt);
+      aim(cam, V(lerp(12.5, 11.5, k), lerp(1.3, 1.6, k), lerp(12.5, 13.5, k)), V(4.2, lerp(3.0, 4.6, k), 5.5), 42); hand(cam, 0.02, lt);
       return { post: POST() };
     },
   };

@@ -8,5 +8,25 @@
   "sim": 0.898,
   "pesq": 3.71,
   "heard": "every time she missed a piece of the tower fell on the town"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 4.14,
+  "sim": 0.839,
+  "pesq": 3.48,
+  "heard": "she swore shed stack a tower all the way to space"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.92,
+  "sim": 0.871,
+  "pesq": 3.16,
+  "heard": "the whole town laughed"
  }
 }
