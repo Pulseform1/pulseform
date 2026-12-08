@@ -24,6 +24,9 @@ async function boot() {
   await Promise.all(["900 40px Inter", "700 40px 'Chakra Petch'", "400 40px 'Luckiest Guy'", "600 40px Inter", "400 40px Creepster", "900 40px Nunito", "800 40px Nunito", "400 40px 'Permanent Marker'", "400 40px Bungee", "400 40px Bangers"].map((f) => document.fonts.load(f)));
   const base = `./films/${FILM}`, script = await (await fetch(`${base}/script.json`)).json();
   const { makeShots } = await SHOTS[`./films/${FILM}/shots.js`](), { score } = await SCORES[`./films/${FILM}/score.js`]();
+  // the clean look (script.json "look": "clean", or ?look=clean to try it on any film): no grain, rich saturated colour,
+  // smooth soft shading instead of hard bands, thin haze, a light vignette. Films without it render exactly as before.
+  const LOOK = new URLSearchParams(location.search).get("look") || script.look || ""; window.LOOK = LOOK; const CLEAN = LOOK === "clean";
   const RATE = script.rates || {};   // some voices play slowed down (and so take longer)
   // ---- timeline
   let t = 0.15;
@@ -122,6 +125,18 @@ async function boot() {
         gl_FragColor = vec4(c, 1.0);
       }`,
   }); grade.enabled = false; composer.addPass(grade);
+  // the clean grade (display space, last): pin the blacks, a gentle S-curve, and vibrance that lifts dull colours more than
+  // already-strong ones, so nothing reads washed out but nothing clips to neon either
+  const clean = new ShaderPass({ uniforms: { tDiffuse: { value: null }, vib: { value: 0.32 }, con: { value: 0.12 } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float vib, con; varying vec2 vUv;
+      void main() { vec3 c = texture2D(tDiffuse, vUv).rgb;
+        c = max(c - 0.018, 0.0) / 0.982;
+        c = mix(c, c * c * (3.0 - 2.0 * c), con);
+        float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), sat = mx - mn, l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+        c = mix(vec3(l), c, 1.0 + vib * (1.0 - sat));
+        gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }` });
+  clean.enabled = CLEAN; composer.addPass(clean);
   // the mask of whoever is still moving while time is stopped (r.keep: their cards): white where they are, black elsewhere,
   // and hidden behind anything in front of them. Everything is drawn black (cut-out cards keep their cut-out shape), then
   // the kept cards white, depth-tested against that.
@@ -138,6 +153,9 @@ async function boot() {
     mats.forEach(([m, v], o) => { o.material = m; o.visible = v; }); mats.clear(); scene.background = bg; scene.fog = fog;
   }
   const route = await makeShots(renderer, tl);   // a film may load models first (async)
+  if (CLEAN) {   // thin the haze: distance stays readable but far things keep their colour
+    const thin = new Set(); const sc = (set) => set && set.scene && set.scene.fog && !thin.has(set.scene) && (thin.add(set.scene), set.scene.fog.isFogExp2 ? (set.scene.fog.density *= 0.4) : ((set.scene.fog.near *= 1.8), (set.scene.fog.far *= 2.4)));
+    Object.values(route.sets || {}).forEach(sc); }
 
   // a film may dissolve into a shot (route.xfade(shot) = seconds): the previous shot keeps running underneath and fades out
   const xfC = document.createElement("canvas"); xfC.width = W; xfC.height = H; const xfG = xfC.getContext("2d");
@@ -153,7 +171,7 @@ async function boot() {
     } else if (r.fx?.mirror) { g.save(); g.translate(W, 0); g.scale(-1, 1); g.drawImage(glCanvas, 0, 0); g.restore(); }   // seen in a mirror / dark glass
     else g.drawImage(glCanvas, 0, 0);
     if (xk < 1) { g.globalAlpha = 1 - xk * xk * (3 - 2 * xk); g.drawImage(xfC, 0, 0); g.globalAlpha = 1; }
-    if (!window.noOverlay) drawOverlay(g, tl, time, r.fx || {}, r.state || {});
+    if (!window.noOverlay) drawOverlay(g, tl, time, CLEAN ? { grain: 0, vignette: 0.22, ...(r.fx || {}) } : r.fx || {}, r.state || {});
     else if (r.state?.draw) { g.save(); r.state.draw(g, time); g.restore(); }
   }
   function draw3d(shot, time) {

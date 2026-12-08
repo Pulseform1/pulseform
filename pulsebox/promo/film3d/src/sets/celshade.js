@@ -6,7 +6,13 @@
 //   celShade(set, { bias, ink, width, skip })   paintedSky(mood, sun) -> texture
 import * as THREE from "three";
 
-let ramp = null;
+let ramp = null, sramp = null;
+// the clean look's ramp: a smooth, soft terminator and a deeper (coloured by the fill light) shadow side, instead of hard bands
+function smoothRamp() {
+  if (sramp) return sramp; const N = 64, d = new Uint8Array(N * 4);
+  for (let i = 0; i < N; i++) { const x = i / (N - 1), k = Math.min(1, Math.max(0, (x - 0.4) / 0.26)), s = k * k * (3 - 2 * k), v = Math.round(255 * (0.46 + 0.5 * s + 0.04 * Math.max(0, (x - 0.75) / 0.25))); d.set([v, v, v, 255], i * 4); }
+  sramp = new THREE.DataTexture(d, N, 1, THREE.RGBAFormat); sramp.minFilter = sramp.magFilter = THREE.LinearFilter; sramp.generateMipmaps = false; sramp.needsUpdate = true; return sramp;
+}
 function toonRamp() {   // three bands: shadow, mid, lit
   if (ramp) return ramp;
   const d = new Uint8Array([105, 105, 105, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
@@ -39,13 +45,13 @@ function inkMaterial(color, width) {
   return m;
 }
 
-export function celShade(set, { bias = 4.0, ink = 0x2a1e18, width = 0.0062, skip = () => false, outlines = true } = {}) {
+export function celShade(set, { bias = (typeof window !== "undefined" && window.LOOK === "clean") ? 2.5 : 4.0, ink = 0x2a1e18, width = 0.0062, skip = () => false, outlines = true } = {}) {
   const scene = set.scene, done = new Map(), inkM = inkMaterial(ink, width), hulls = [];
   const isFolk = (o) => { for (let q = o; q; q = q.parent) if (q.userData && q.userData.folk) return true; return false; };
   const convert = (m) => {
     if (done.has(m)) return done.get(m);
     if (!(m.isMeshStandardMaterial || m.isMeshPhysicalMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) { done.set(m, m); return m; }
-    const t = new THREE.MeshToonMaterial({ color: m.color.clone(), map: m.map, gradientMap: toonRamp(), vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity,
+    const t = new THREE.MeshToonMaterial({ color: m.color.clone(), map: m.map, gradientMap: (typeof window !== "undefined" && window.LOOK === "clean") ? smoothRamp() : toonRamp(), vertexColors: m.vertexColors, transparent: m.transparent, opacity: m.opacity,
       alphaTest: m.alphaTest, alphaMap: m.alphaMap, side: m.side, emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0), emissiveIntensity: m.emissiveIntensity ?? 1, emissiveMap: m.emissiveMap, depthWrite: m.depthWrite, fog: m.fog });
     t.name = m.name; t.userData.flat = m.map && m.color.getHex() !== 0xffffff;
     const orig = m.onBeforeCompile && m.onBeforeCompile.toString() !== THREE.Material.prototype.onBeforeCompile.toString() ? m.onBeforeCompile : null;
