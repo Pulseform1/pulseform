@@ -68,5 +68,15 @@
   "sim": 0.883,
   "pesq": 3.92,
   "heard": "it nearly flattened the kid who laughed the loudest"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.991,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.62,
+  "sim": 0.87,
+  "pesq": 3.98,
+  "heard": "o she stopped rushing she watched it slide and dropped it dead on"
  }
 }

@@ -38,5 +38,25 @@
   "sim": 0.896,
   "pesq": 3.78,
   "heard": "but in this final every point changes the roles"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.59,
+  "sim": 0.901,
+  "pesq": 4.07,
+  "heard": "point one a giant beech ball it floated over the roofs"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 4.1,
+  "sim": 0.883,
+  "pesq": 4.08,
+  "heard": "then a bowling ball it went straight through the stands"
  }
 }
