@@ -1,7 +1,7 @@
 
   /* ================= input and the kit hooks ================= */
   const keys = new Set(), mouse = { x: W2, y: H2, down: false };
-  let lastTouch = false, wheelT = 0;
+  let lastTouch = !!(window.BBAPP || matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches), wheelT = 0;   // phones start with the touch controls showing
   const kd = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
   function readInput() {
     const pl = GS.pl, t = GS.tin, inp = { mx: 0, my: 0, thr: 0, steer: 0, brake: false, fire: false };
@@ -12,8 +12,9 @@
     [inp.mx, inp.my] = toMap(kx, ky);
     inp.thr = kd('KeyW', 'ArrowUp') - kd('KeyS', 'ArrowDown'); inp.steer = kx; inp.brake = keys.has('Space');
     if (GS.touch) {
-      if (t.L) { const dx = (t.L.x - t.L.sx) / 90, dy = (t.L.y - t.L.sy) / 90, m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
-      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34; } else inp.aimA = pl.aim; }
+      const tq = Math.max(1, (K.view.x1 - K.view.x0) / innerWidth / 2);   // stick throws measured in screen size, so a tall phone feels the same
+      if (t.L) { const dx = (t.L.x - t.L.sx) / (90 * tq), dy = (t.L.y - t.L.sy) / (90 * tq), m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
+      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18 * tq) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34 * tq; } else inp.aimA = pl.aim; }
       else inp.aimA = pl.car && !t.R ? pl.aim : (inp.stick ? inp.stick.a : pl.aim);
       inp.brake = inp.brake || !!t.brake;
     } else {

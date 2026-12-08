@@ -338,10 +338,10 @@
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
-    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = GS.touch ? 1.08 : 1;
+    const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = (GS.touch ? 1.08 : 1) * (X.tall || 1);
     C.dist = lp(C.dist, (c ? 640 + sp * 260 : 540) * mul, Math.min(1, dt * 2));
     C.pitch = lp(C.pitch, c ? .74 - sp * .1 : .8, Math.min(1, dt * 2));
-    C.x = GS.cam.x; C.y = GS.cam.y;
+    const off = (X.tall || 1) > 1 && GS.touch ? 70 : 0; C.x = GS.cam.x - Math.cos(C.yaw) * off; C.y = GS.cam.y - Math.sin(C.yaw) * off;
   }
   function placeCam() {
     const C = X.cam, cam = X.camera, fx = Math.cos(C.yaw), fz = Math.sin(C.yaw), d = C.dist, sh = X.shake;

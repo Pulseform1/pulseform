@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bloodbath Blvd</string>
+    <string name="title_activity_main">Bloodbath Blvd</string>
+    <string name="package_name">com.pulsebox.bloodbathblvd</string>
+    <string name="custom_url_scheme">com.pulsebox.bloodbathblvd</string>
+</resources>

@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="../www/fonts/fonts.css">
+<body style="margin:0;background:#000">
+<canvas id="c"></canvas>
+<script>
+// Original Bloodbath Blvd art: night street, splatter, title lettering.
+// mode: icon | fg (adaptive foreground, transparent) | splash (portrait) | feature (1024x500)
+function draw(mode, W, H) {
+  const c = document.getElementById('c'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), m = Math.min(W, H), cx = W / 2, cy = H / 2;
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  if (mode !== 'fg') {
+    const bg = g.createRadialGradient(cx, cy * .8, 0, cx, cy, Math.max(W, H) * .75);
+    bg.addColorStop(0, '#3a1216'); bg.addColorStop(.55, '#1c1014'); bg.addColorStop(1, '#0b0b10');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // road in perspective
+    g.fillStyle = '#16171d'; g.beginPath(); g.moveTo(cx - m * .08, cy - m * .05); g.lineTo(cx + m * .08, cy - m * .05);
+    g.lineTo(cx + W * .9, H); g.lineTo(cx - W * .9, H); g.fill();
+    g.fillStyle = '#d8b13a';
+    for (let i = 0; i < 6; i++) { const t0 = Math.pow(i / 6, 1.8), t1 = Math.pow((i + .5) / 6, 1.8);
+      const y0 = cy - m * .05 + (H - cy + m * .05) * t0, y1 = cy - m * .05 + (H - cy + m * .05) * t1;
+      const w0 = m * .006 + m * .03 * t0, w1 = m * .006 + m * .03 * t1;
+      g.beginPath(); g.moveTo(cx - w0, y0); g.lineTo(cx + w0, y0); g.lineTo(cx + w1, y1); g.lineTo(cx - w1, y1); g.fill(); }
+  }
+  // blood splatter behind the lettering
+  const sx = cx, sy = mode === 'splash' ? H * .42 : cy, R = (mode === 'fg' ? m * .26 : mode === 'feature' ? m * .42 : m * .34);
+  g.fillStyle = '#a10d14';
+  g.beginPath(); for (let a = 0; a <= 64; a++) { const t = a / 64 * Math.PI * 2, r = R * (.78 + .28 * Math.sin(t * 5 + 1) * Math.sin(t * 3)); 
+    const x = sx + Math.cos(t) * r * (mode === 'feature' ? 1.9 : 1.1), y = sy + Math.sin(t) * r * .85; a ? g.lineTo(x, y) : g.moveTo(x, y); } g.fill();
+  for (let i = 0; i < 26; i++) { const t = rnd() * Math.PI * 2, d = R * (1 + rnd() * .55), r = R * (.03 + rnd() * .09);
+    g.beginPath(); g.arc(sx + Math.cos(t) * d * (mode === 'feature' ? 1.9 : 1.1), sy + Math.sin(t) * d * .85, r, 0, 7); g.fill(); }
+  // drips
+  for (let i = 0; i < 5; i++) { const x = sx + (i - 2) * R * .38 + R * .06 * rnd(), len = R * (.35 + rnd() * .5), w = R * (.05 + rnd() * .04);
+    g.fillRect(x - w / 2, sy + R * .5, w, len); g.beginPath(); g.arc(x, sy + R * .5 + len, w * .9, 0, 7); g.fill(); }
+  // lettering
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const word = (txt, x, y, size, fill) => { g.font = `${size}px "Lilita One"`; g.lineWidth = size * .16; g.strokeStyle = '#0b0b10';
+    g.strokeText(txt, x, y); g.fillStyle = fill; g.fillText(txt, x, y); };
+  if (mode === 'icon' || mode === 'fg') {
+    const s = mode === 'fg' ? m * .3 : m * .42;
+    word('BB', sx, sy + s * .04, s, '#f4efe6');
+  } else {
+    const s = mode === 'feature' ? m * .22 : W * .15;
+    word('BLOODBATH', sx, sy - s * .5, s, '#f4efe6');
+    word('BLVD', sx, sy + s * .55, s * 1.15, '#ff3b3b');
+  }
+}
+window.draw = draw;
+</script>

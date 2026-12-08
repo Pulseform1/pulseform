@@ -173,16 +173,22 @@
   function toastMsg(s) { GS.msg = s; GS.msgT = 2.4; }
 
   /* ---------- the player ---------- */
+  // a buzz in the hand on phones: the app's haptics when it has them, else the browser's vibrate (rate-limited)
+  let buzzT = 0;
+  function buzz(ms) {
+    if (!GS || !GS.touch || K.bot) return; const now = performance.now(); if (now - buzzT < 70) return; buzzT = now;
+    try { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) H.impact({ style: ms >= 45 ? 'HEAVY' : ms >= 20 ? 'MEDIUM' : 'LIGHT' }); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+  }
   function hurtPlayer(dmg, how, a) {
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
     if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .5, null); return; }
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
-    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4;
+    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4; buzz(dmg > 30 ? 30 : 15);
     if (a !== undefined) { bleed(pl.x, pl.y, 4, a, 200, .6); }
     if (pl.hp <= 0) playerDies(how === 'boom' || dmg >= 900 ? 'boom' : how === 'hit' ? 'hit' : how === 'burn' ? 'burn' : R() < .3 ? 'head' : 'shot', a || R() * TAU);
   }
   function playerDies(how, a) {
-    const pl = GS.pl; if (pl.dead) return; pl.dead = true; pl.hp = 0;
+    const pl = GS.pl; if (pl.dead) return; pl.dead = true; pl.hp = 0; buzzT = 0; buzz(80);
     if (pl.car) { pl.car.ai = 'none'; pl.car = null; }
     goreDeath(pl, how, a, 300); GS.wasted = .001; GS.slow = .35;
     K.sfx(300, 1.2, 'sawtooth', .08, -250); K.noise(.4, .12, 200);

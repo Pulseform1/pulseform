@@ -86,7 +86,7 @@
 
   /* ---------- explosions ---------- */
   function explode(x, y, r, dmg, src, big) {
-    GS.booms.push({ x, y, r, t: 0, T: .55 });
+    GS.booms.push({ x, y, r, t: 0, T: .55 }); { const me = GS.pl.car || GS.pl; if (hyp(me.x - x, me.y - y) < 600) buzz(big ? 50 : 30); }
     for (let k = 0; k < 14; k++) GS.fire.push({ x: x + rr(-r * .4, r * .4), y: y + rr(-r * .4, r * .4), t: -k * .02, T: rr(.4, .8), r: rr(14, 26) });
     for (let k = 0; k < 8; k++) GS.smoke.push({ x: x + rr(-30, 30), y: y + rr(-30, 30), r: 14, t: -k * .05, T: 1.8, dark: true });
     stamp(x, y, r, g => { g.fillStyle = 'rgba(20,18,16,.55)'; g.beginPath(); for (let k = 0; k <= 14; k++) { const t = k / 14 * TAU, rad = r * (.45 + R() * .2); g.lineTo(x + Math.cos(t) * rad, y + Math.sin(t) * rad); } g.fill(); });

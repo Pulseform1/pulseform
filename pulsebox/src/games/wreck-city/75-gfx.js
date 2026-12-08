@@ -110,7 +110,10 @@
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
-    const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
+    const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
+      // held upright, the screen is narrow: open the view up so the street around you still fits across it
+      camera.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; camera.updateProjectionMatrix();
+      X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { ks(a); X.shake = Math.max(X.shake, a); };
     initMaterials(); buildStatic(); initActors();
@@ -118,7 +121,7 @@
   // zombie mode is a gloomy, foggy evening; the city is a sunny day
   function setAtmos(m) {
     if (!X || X.atmos === m) return; X.atmos = m; const z = m === 'zombie', sky = z ? 0x5d6b66 : SKY;
-    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = z ? 520 : 1500; X.scene.fog.far = z ? 1500 : 2900;
+    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = (z ? 520 : 1500) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : 2900) * (X.tall || 1);
     X.hemi.color.set(z ? 0xb8ccc0 : 0xf2f8ff); X.hemi.intensity = z ? .4 : .62; X.sun.color.set(z ? 0xc0c8e8 : 0xfff4e0); X.sun.intensity = z ? .36 : .72;
     X.glc.style.background = z ? '#5d6b66' : '#a8dcff';
   }

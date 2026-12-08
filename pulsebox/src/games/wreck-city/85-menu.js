@@ -138,6 +138,7 @@
 .ws-tabs{display:flex;gap:8px;margin:10px 0;overflow-x:auto;scrollbar-width:none}
 .ws-tab{flex:1;min-width:96px;background:#2e333e;border:3px solid #14161c;border-radius:12px;color:#cfd5df;font:400 clamp(15px,2.8vh,20px) 'Lilita One',sans-serif;padding:7px;cursor:pointer;box-shadow:0 4px 0 #14161c}
 .ws-tab.on{background:#ff3b3b;color:#fff}
+@media (max-width:520px){.ws-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ws-tab{min-width:0;font-size:17px;padding:6px}}
 .ws-grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px;padding:4px 2px 12px;align-content:start}
 .ws-card{position:relative;background:#262a34;border:3px solid #14161c;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;box-shadow:0 5px 0 #14161c}
 .ws-card.own{border-color:#7ad957}
