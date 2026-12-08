@@ -57,13 +57,13 @@
   {
    "id": "s1",
    "who": "N",
-   "text": "Sky Derby. Build a glider in forty-five seconds, then race it down a mountain.",
+   "text": "Sky Derby: build a glider in forty-five seconds, then race it.",
    "shot": "pits",
-   "cap": "Sky Derby. Build a glider in forty-five seconds, then race it down a mountain.",
+   "cap": "Sky Derby: build a glider in forty-five seconds, then race it.",
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 4.306
+   "dur": 3.621
   },
   {
    "id": "s2",
@@ -73,7 +73,8 @@
    "cap": "Rex figured: more wings, more lift.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.473
   },
   {
    "id": "s3",
@@ -94,7 +95,8 @@
    "cap": "June built a tiny one: pointy nose, two tail fins.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.416
   },
   {
    "id": "s5",
@@ -126,7 +128,8 @@
    "cap": "Rex's huge wings caught an updraft, higher than anyone.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.784
   },
   {
    "id": "s9",
@@ -158,7 +161,8 @@
    "cap": "A balloon drags like six wings.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.104
   },
   {
    "id": "s12",
@@ -190,7 +194,8 @@
    "cap": "She hit the rings for speed, while Rex, with no fins, wobbled all over.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.957
   },
   {
    "id": "s16",
@@ -206,12 +211,13 @@
   {
    "id": "s17",
    "who": "N",
-   "text": "June won.",
+   "text": "June won the derby.",
    "shot": "finish",
-   "cap": "June won.",
+   "cap": "June won the derby.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.413
   },
   {
    "id": "s18",
@@ -243,7 +249,8 @@
    "cap": "Sky Derby is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.917
   },
   {
    "id": "n91",

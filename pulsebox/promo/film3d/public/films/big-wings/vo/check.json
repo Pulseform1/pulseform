@@ -33,21 +33,21 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.77,
-  "rate": 4.05,
-  "sim": 0.917,
-  "pesq": 3.87,
-  "heard": "sky derby build a glider in forty five seconds then race it down a mountain"
+  "wp": 0.67,
+  "rate": 3.52,
+  "sim": 0.91,
+  "pesq": 3.62,
+  "heard": "sky derby build a glider in forty five seconds then race it"
  },
  "s2": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.8,
-  "rate": 3.53,
-  "sim": 0.911,
-  "pesq": 3.85,
-  "heard": "rexs plan wings give lift so more wings more lift"
+  "wp": 0.73,
+  "rate": 2.75,
+  "sim": 0.877,
+  "pesq": 4.13,
+  "heard": "rex figured more wings more lift"
  },
  "s3": {
   "note": "clean",
@@ -63,11 +63,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.86,
-  "rate": 3.82,
-  "sim": 0.935,
-  "pesq": 3.96,
-  "heard": "june built a tiny one with a pointy nose and two tail fins"
+  "wp": 0.84,
+  "rate": 3.28,
+  "sim": 0.917,
+  "pesq": 4.18,
+  "heard": "june built a tiny one pointy nose two tail fins"
  },
  "s5": {
   "note": "clean",
@@ -93,11 +93,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.94,
-  "rate": 2.81,
-  "sim": 0.907,
-  "pesq": 3.86,
-  "heard": "at first rexs huge wings rode an up draft higher than any one"
+  "wp": 0.58,
+  "rate": 2.59,
+  "sim": 0.921,
+  "pesq": 3.7,
+  "heard": "rexs huge wings caught an up draft higher than any one"
  },
  "s9": {
   "note": "clean",
@@ -123,11 +123,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.8,
-  "rate": 3.12,
-  "sim": 0.869,
-  "pesq": 3.94,
-  "heard": "and a balloon drags like six wings"
+  "wp": 0.74,
+  "rate": 3.33,
+  "sim": 0.893,
+  "pesq": 3.95,
+  "heard": "a balloon drags like six wings"
  },
  "s12": {
   "note": "clean",
@@ -153,11 +153,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.71,
-  "rate": 3.7,
-  "sim": 0.923,
-  "pesq": 3.77,
-  "heard": "she shot through the rings for speed while rex with no tail fins wobbled all over the sky"
+  "wp": 0.63,
+  "rate": 3.75,
+  "sim": 0.906,
+  "pesq": 4.0,
+  "heard": "she hit the rings for speed while rex with no fins wobbled all over"
  },
  "s16": {
   "note": "clean",
@@ -203,11 +203,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.61,
-  "rate": 3.67,
-  "sim": 0.915,
-  "pesq": 3.86,
-  "heard": "skyderby is free on pulse box build a glider and race it down the mountain"
+  "wp": 0.74,
+  "rate": 3.66,
+  "sim": 0.885,
+  "pesq": 3.69,
+  "heard": "sky derby is free on pulse box"
  },
  "n91": {
   "note": "clean",
