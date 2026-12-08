@@ -18,5 +18,15 @@
   "sim": 0.884,
   "pesq": 4.06,
   "heard": "red blue yellow green four families four giant paint rollers"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.27,
+  "sim": 0.899,
+  "pesq": 3.48,
+  "heard": "whoever covers the most tiles in seventy five seconds wins"
  }
 }

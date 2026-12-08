@@ -66,13 +66,13 @@
   {
    "id": "s4",
    "who": "N",
-   "text": "Point one: a giant beach ball. It floated over the roofs.",
+   "text": "First new rule: a giant beach ball. It floated over the roofs.",
    "shot": "beach",
-   "cap": "Point one: a giant beach ball. It floated over the roofs.",
+   "cap": "First new rule: a giant beach ball. It floated over the roofs.",
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 3.49
+   "dur": 0
   },
   {
    "id": "s5",
@@ -217,5 +217,9 @@
    "prompt": "",
    "dur": 3.32
   }
- ]
+ ],
+ "master": {
+  "limit": -6,
+  "ceiling": 0.89
+ }
 }

@@ -4,7 +4,9 @@
 // goes huge for GIANT PLAYERS, slows to a dreamy choir for the fall, then the slam, a moment of silence, and the win.
 import { mtof, rnd, tone, hiss, pad, kick, snare, clap, hat, impact, whoosh, riser, chime, braam, heartbeat, click, step } from "../../audio.js";
 
-export function score({ ctx, music, sfx, big, tl, dur }) {
+export function score({ ctx, music: musicBus, sfx, big, tl, dur }) {
+  // the band runs 3 dB under the shared music bus, so the narration sits clearly on top of all this
+  const music = ctx.createGain(); music.gain.value = 0.708; music.connect(musicBus);
   const shot = (id) => tl.shots.find((s) => s.id === id), line = (id) => tl.lines.find((l) => l.id === id);
   const wordT = (id, re, frac = 0.5, n = 0) => { const l = line(id), ws = l.words.filter((w) => re.test(w.w)); const w = ws[n] || ws[0]; if (w) return w.t; const s = tl.shots.find((x) => x.t0 <= l.t && l.t < x.t1 + 0.01); return s.t0 + s.dur * frac; };
   const S = (id) => shot(id);
@@ -111,5 +113,5 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     thud(fo + 0.3, 1); boing(fo + 0.3, 150, 0.8); laughs(fo + 0.3, s.t1 - fo, 18, 1.2); }
   // ===== end card
   { const s = S("cta"); groove(s.t0, dur - 0.5, 0.9, { organ: true }); brass(s.t0, 0, 1.2, 0.4); chord(dur - 1.3, dur - 0.2, [52, 59, 64, 67, 71], 1.3, 2000); brass(dur - 1.3, 0, 1.3, 0.9); }
-  music.gain.setTargetAtTime(0, dur - 0.4, 0.1);
+  musicBus.gain.setTargetAtTime(0, dur - 0.4, 0.1);
 }

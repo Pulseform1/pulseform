@@ -37,7 +37,7 @@ async function boot() {
     shots[shots.length - 1].lines.push(l);
   });
   shots.forEach((s, i) => { s.t1 = shots[i + 1] ? shots[i + 1].t0 : duration; s.dur = s.t1 - s.t0; s.lead = s.lines[0].t - s.t0; s.L = (id) => { const l = s.lines.find((x) => x.id === id); return l ? l.t - s.t0 : 0; }; s.E = (id) => { const l = s.lines.find((x) => x.id === id); return l ? l.t + l.edur - s.t0 : 0; }; });
-  const tl = { lines: script.lines, shots, duration, duck: script.duck, sfx: script.sfx || [] };
+  const tl = { lines: script.lines, shots, duration, duck: script.duck, sfx: script.sfx || [], master: script.master };
 
   // ---- renderer
   const out = document.getElementById("out"), g = out.getContext("2d");

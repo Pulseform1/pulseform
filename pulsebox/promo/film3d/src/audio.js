@@ -111,7 +111,11 @@ function voiceChain(ctx, src, line, buses) {
 export async function renderAudio(tl, { voDir, sfxDir, score }) {
   seed = 5;
   const dur = tl.duration, ctx = new OfflineAudioContext(2, Math.ceil((dur + 0.2) * SR), SR);
-  const master = ctx.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 3; master.attack.value = 0.004; master.release.value = 0.25; master.connect(ctx.destination);
+  const master = ctx.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 3; master.attack.value = 0.004; master.release.value = 0.25;
+  // optional brick-wall-ish limiter after the master compressor (script.json "master": { "limit": dB threshold })
+  const mo = tl.master || {};
+  if (mo.limit != null) { const lim = ctx.createDynamicsCompressor(); lim.threshold.value = mo.limit; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08; master.connect(lim); lim.connect(ctx.destination); }
+  else master.connect(ctx.destination);
   const mk = (g) => { const n = ctx.createGain(); n.gain.value = g; n.connect(master); return n; };
   const music = mk(0.55), sfx = mk(0.75), voice = mk(1.15), villain = mk(1.0);
   const narrComp = ctx.createDynamicsCompressor(); narrComp.threshold.value = -22; narrComp.ratio.value = 3.5; narrComp.attack.value = 0.003; narrComp.release.value = 0.15;
@@ -153,16 +157,16 @@ export async function renderAudio(tl, { voDir, sfxDir, score }) {
   music.gain.setTargetAtTime(0, dur - 0.25, 0.12);
 
   const buf = await ctx.startRendering();
-  normalize(buf);
+  normalize(buf, mo.ceiling);
   return buf;
 }
 
 // roughly -15 LUFS without clipping; ffmpeg's loudnorm makes the final pass
-function normalize(buf) {
+function normalize(buf, ceiling = 0.99) {   // ceiling: the highest a peak can reach (the soft clip starts 0.07 below it)
   const ch = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
   let sum = 0, n = 0; for (const d of ch) for (let i = 0; i < d.length; i += 4) { const v = d[i]; if (Math.abs(v) > 0.003) { sum += v * v; n++; } }
   if (!n) return; const gain = Math.min(Math.pow(10, -16 / 20) / Math.sqrt(sum / n), 6);
-  for (const d of ch) for (let i = 0; i < d.length; i++) { const v = d[i] * gain; d[i] = Math.abs(v) > 0.92 ? Math.sign(v) * (0.92 + 0.07 * Math.tanh((Math.abs(v) - 0.92) / 0.07)) : v; }
+  for (const d of ch) for (let i = 0; i < d.length; i++) { const v = d[i] * gain, c = ceiling - 0.07; d[i] = Math.abs(v) > c ? Math.sign(v) * (c + 0.07 * Math.tanh((Math.abs(v) - c) / 0.07)) : v; }
 }
 
 export function toWav(buf) {

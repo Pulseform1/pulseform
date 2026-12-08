@@ -58,5 +58,15 @@
   "sim": 0.855,
   "pesq": 3.32,
   "heard": "straight through the pigeons"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.24,
+  "sim": 0.918,
+  "pesq": 3.92,
+  "heard": "down the zip line over the river and right past him"
  }
 }
