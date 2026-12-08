@@ -80,6 +80,28 @@
 .wc-btn:hover{transform:translateY(-2px)}.wc-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #14161c}
 .wc-btn.gold{background:linear-gradient(#ffe27a,#f0a81e)}
 .wc-btn.dark{background:#2e333e;color:#fff}
+.wc-btn.death{position:relative;background:radial-gradient(circle at 50% 120%,#ff3b3b,#7a0f16 60%,#2a0508);color:#fff;-webkit-text-stroke:3px #14161c;paint-order:stroke fill}
+.wc-ready{position:absolute;top:-10px;right:-8px;background:#ffd23f;color:#14161c;font:400 12px 'Lilita One',sans-serif;-webkit-text-stroke:0;padding:2px 7px;border-radius:8px;border:3px solid #14161c;font-style:normal;white-space:nowrap}
+.wc-ready.on{animation:wcBounce .9s ease-in-out infinite}.wc-ready:empty{display:none}
+@keyframes wcBounce{50%{transform:translateY(-4px) scale(1.08)}}
+#wcWheel{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,14px);padding:12px;background:radial-gradient(ellipse at 50% 45%,rgba(120,10,20,.92),rgba(10,4,6,.97) 70%);font-family:Nunito,sans-serif;color:#fff;text-align:center}
+#wcWheel[hidden]{display:none}
+.ww-title{font:400 clamp(30px,7vh,56px) 'Lilita One',sans-serif;color:#ff3b3b;-webkit-text-stroke:5px #14161c;paint-order:stroke fill;text-shadow:0 6px 0 #4a0508,0 0 30px rgba(255,40,40,.6);letter-spacing:.03em;line-height:1}
+.ww-sub{font-weight:800;font-size:clamp(11px,2vh,14px);color:#ffb0b0;letter-spacing:.08em;text-transform:uppercase}
+.ww-stage{position:relative;width:min(60vh,84vw,440px);aspect-ratio:1;margin-top:18px}
+.ww-wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px #14161c,0 0 0 12px #c9a227,0 0 0 16px #14161c,0 0 50px rgba(255,40,40,.55);transition:transform 5.2s cubic-bezier(.12,.7,.08,1)}
+.ww-wheel svg{width:100%;height:100%;display:block}
+.ww-pin{position:absolute;left:50%;top:-22px;width:44px;margin-left:-22px;z-index:2;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
+.ww-hub{position:absolute;left:50%;top:50%;width:22%;margin:-11% 0 0 -11%;aspect-ratio:1;border-radius:50%;background:#efe6cc;border:5px solid #14161c;display:grid;place-items:center;z-index:2}
+.ww-hub svg{width:70%}
+.ww-btns{display:flex;gap:10px}
+.ww-spin{border:4px solid #14161c;border-radius:16px;padding:10px 28px;font:400 clamp(20px,4vh,28px) 'Lilita One',sans-serif;color:#14161c;background:linear-gradient(#ffe27a,#f0a81e);box-shadow:0 6px 0 #14161c;cursor:pointer}
+.ww-spin:disabled{background:#4a4f5a;color:#aab2c0;cursor:default}
+.ww-x{border:4px solid #14161c;border-radius:16px;padding:10px 18px;font:400 clamp(18px,3.4vh,24px) 'Lilita One',sans-serif;color:#fff;background:#2e333e;box-shadow:0 6px 0 #14161c;cursor:pointer}
+.ww-res{min-height:1.3em;font:400 clamp(18px,3.6vh,28px) 'Lilita One',sans-serif;color:#ffd23f;-webkit-text-stroke:4px #14161c;paint-order:stroke fill}
+.ww-res.pop{animation:wwPop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes wwPop{from{transform:scale(.3)}}
+@media (max-width:620px){.wc-row2{flex-wrap:wrap}.wc-row2 .death{order:-1;flex-basis:100%}}
 .wc-how{margin-top:12px;background:rgba(20,22,28,.9);border:3px solid #14161c;border-radius:16px;padding:12px 16px;text-align:left}
 .wc-how ul{margin:0;padding-left:18px;color:#cfd5df;font:700 13px/1.5 Nunito,sans-serif}
 @media (max-width:620px){.wc-modes{flex-direction:column;gap:10px}.wc-mode{transform:none!important;min-height:clamp(84px,15.5vh,150px);padding:10px 14px}.wc-mode .t{font-size:clamp(22px,4.2vh,34px)}.wc-mode .s{margin:3px 0 6px;font-size:11px}.wc-mode .go{font-size:16px;padding:4px 12px}.wc-mode .bst{left:118px}.wc-badge{right:-4px;top:-24px}
@@ -120,6 +142,7 @@
 .ws-card{position:relative;background:#262a34;border:3px solid #14161c;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;box-shadow:0 5px 0 #14161c}
 .ws-card.own{border-color:#7ad957}
 .ws-card.gold .ws-pic{background:#ffe9a8}
+.ws-card.mythic{border-color:#b13cff;box-shadow:0 5px 0 #14161c,0 0 18px rgba(177,60,255,.45)}.ws-card.mythic .ws-pic{background:linear-gradient(135deg,#e9d4ff,#ffd6f0)}
 .ws-pic{background:#f3ead8;border-radius:10px;height:64px;display:grid;place-items:center}
 .ws-pic canvas{width:170px;height:64px;max-width:100%}
 .ws-name{font:400 18px 'Lilita One',sans-serif;line-height:1.05}
@@ -193,7 +216,7 @@
         <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">CITY<br>RAMPAGE</span><span class="s">Cops · Cars · Chaos</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
         <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ZOMBIE<br>NIGHT</span><span class="s">Survive the waves</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
       </div>
-      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
+      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">☠ DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
       <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
       <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
     </div>`;
@@ -205,6 +228,7 @@
     $id('bPlay').onclick = () => { MODE = 'city'; kitStart(); };
     $id('bZombie').onclick = () => { MODE = 'zombie'; kitStart(); };
     $id('bShopT').onclick = () => openShopUI('guns', 'sTitle');
+    $id('bWheel').onclick = () => openWheel();
     $id('bHow').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; };
     // game over: play the same mode again, switch modes, or shop
     const again = $id('bAgain');
@@ -221,7 +245,7 @@
     // the shop overlay
     shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.hidden = true; document.body.appendChild(shopEl);
     shopEl.addEventListener('click', shopClick);
-    addEventListener('keydown', e => { if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
+    addEventListener('keydown', e => { if (wheelEl && !wheelEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeWheel(); return; } if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
   }
   // the game-over kill board: this match, your best match in this mode, and the account's all-time total
   function overKills() {
@@ -232,6 +256,7 @@
   function menuStats() {
     if (!S || !$id('wcStats')) return;
     $id('wcStats').innerHTML = `<span class="wc-stat cash">CASH<b>${money(S.cash)}</b></span><span class="wc-stat kills">ALL-TIME KILLS<b>${fmt(S.kills)}</b></span><span class="wc-stat">GUNS<b>${S.owned.length}/${WEAPONS.length}</b></span><span class="wc-stat">UPGRADES<b>${UPGRADES.reduce((n, u) => n + (S.up[u.id] || 0), 0)}/${UPGRADES.reduce((n, u) => n + u.prices.length, 0)}</b></span>`;
+    wheelBadge();
     $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : '';
   }
 
@@ -243,14 +268,14 @@
     shopEl.hidden = false; renderShop(); K.audio && K.audio();
   }
   function closeShopUI() { if (!shopEl || shopEl.hidden) return; shopEl.hidden = true; const f = $id(shopFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; menuStats(); }
-  const gunDesc = wp => wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and crowds') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
+  const gunDesc = wp => wp.vortex ? 'Opens a black hole that eats crowds' : wp.id === 'nuke' ? 'Flattens a whole block' : wp.cluster ? 'Splits into a carpet of bombs' : wp.chain ? 'Lightning jumps person to person' : wp.xb ? 'Explosive rounds' : wp.burn ? 'Fire shells set people alight' : wp.id === 'crossbow' ? 'Silent bolts through 4 people' : wp.id === 'nailgun' ? 'Nails people to each other' : wp.id === 'dualpist' ? 'One in each hand' : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and crowds') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
   const sbar = (name, k) => `<div class="ws-bar"><span>${name}</span><i><u style="width:${Math.round(Math.max(.06, Math.min(1, k)) * 100)}%"></u></i></div>`;
   function renderShop() {
     const cards = [];
     if (shopTab === 'guns') for (const wp of WEAPONS) {
       const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1);
       const btnH = !own ? `<button class="ws-buy${S.cash < wp.price ? ' no' : ''}" data-a="gun:${wp.id}">BUY ${money(wp.price)}</button>` : main ? `<button class="ws-buy done">EQUIPPED</button>` : `<button class="ws-buy eq" data-a="main:${wp.id}">EQUIP</button>`;
-      cards.push(`<div class="ws-card${own ? ' own' : ''}${wp.price >= 15000 ? ' gold' : ''}">${own ? '<span class="ws-tag">∞ AMMO</span>' : ''}<div class="ws-pic"><canvas data-gun="${wp.id}" width="340" height="128"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${wp.price >= 80000 ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}">${own ? '<span class="ws-tag">∞ AMMO</span>' : ''}<div class="ws-pic"><canvas data-gun="${wp.id}" width="340" height="128"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i style="display:inline-block;width:20px;height:20px;margin:0 4px;border-radius:50%;border:3px solid #14161c;background:${k < lv ? '#ffd23f' : '#4a505e'}"></i>`).join('');
@@ -293,3 +318,96 @@
     persist(); renderShop();
   }
 
+
+  /* ---------- the Death Wheel: one free spin a day ---------- */
+  // slices clockwise from the top; w = how likely it is. A prize is saved the moment you spin, so closing the
+  // page mid-spin never loses it.
+  const WHEEL = [
+    { k: 'cash', v: 250, w: 22, t: '$250', c: '#7a0f16' },
+    { k: 'death', w: 18, t: 'DEATH', c: '#0b0b0e' },
+    { k: 'cash', v: 750, w: 16, t: '$750', c: '#7a0f16' },
+    { k: 'item', id: 'med', n: 2, w: 14, t: '2 MEDKITS', c: '#2a0d10' },
+    { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#7a0f16' },
+    { k: 'item', id: 'strike', n: 1, w: 10, t: 'AIRSTRIKE', c: '#2a0d10' },
+    { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
+    { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
+  ];
+  const SKULL = `<svg viewBox="0 0 40 40"><path d="M20 3C10 3 4 10 4 18c0 5 3 9 6 10v6h20v-6c3-1 6-5 6-10 0-8-6-15-16-15z" fill="#efe6cc" stroke="#14161c" stroke-width="3"/><circle cx="13.5" cy="18" r="5" fill="#14161c"/><circle cx="26.5" cy="18" r="5" fill="#14161c"/><path d="M20 22l-3 5h6z" fill="#14161c"/><path d="M14 34v-4M18 34v-4M22 34v-4M26 34v-4" stroke="#14161c" stroke-width="2"/></svg>`;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const wheelReady = () => S && S.wheel !== today();
+  let wheelEl = null, wheelRot = 0, spinning = false, wheelTimer = 0;
+  function wheelBadge() {
+    const r = $id('wcReady'); if (!r || !S) return;
+    if (wheelReady()) { r.textContent = 'FREE SPIN!'; r.className = 'wc-ready on'; return; }
+    const m = new Date(); m.setHours(24, 0, 0, 0); const left = Math.max(0, m - new Date()), h = Math.floor(left / 36e5), mi = Math.floor(left % 36e5 / 6e4);
+    r.textContent = h + 'h ' + mi + 'm'; r.className = 'wc-ready';
+  }
+  setInterval(wheelBadge, 30000);
+  function wheelSVG() {
+    const n = WHEEL.length, R0 = 100, out = [];
+    WHEEL.forEach((q, i) => {
+      const a0 = (i / n) * TAU - Math.PI / 2 - Math.PI / n, a1 = a0 + TAU / n, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
+      out.push(`<path d="M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
+      const am = (i / n) * 360;
+      const label = q.k === 'death' ? `<g transform="translate(-9 -84) scale(.45)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g>` : `<text x="0" y="-62" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10 : 12.5}" fill="${q.k === 'cash' && q.v >= 10000 ? '#14161c' : '#fff'}" stroke="#14161c" stroke-width="${q.v >= 10000 ? 0 : 2.6}" paint-order="stroke">${q.t}</text>`;
+      out.push(`<g transform="translate(100 100) rotate(${am})">${label}${q.k === 'death' ? '<text x="0" y="-48" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="10" fill="#ff3b3b" stroke="#14161c" stroke-width="2.4" paint-order="stroke">DEATH</text>' : ''}</g>`);
+    });
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; out.push(`<circle cx="${(100 + Math.cos(a) * 94).toFixed(1)}" cy="${(100 + Math.sin(a) * 94).toFixed(1)}" r="2.2" fill="${i % 2 ? '#ffd23f' : '#fff6c8'}"/>`); }
+    return `<svg viewBox="0 0 200 200">${out.join('')}</svg>`;
+  }
+  const PIN = `<svg viewBox="0 0 44 60"><path d="M22 58 L6 18 a16 16 0 1 1 32 0z" fill="#efe6cc" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><circle cx="22" cy="16" r="6" fill="#c4161e" stroke="#14161c" stroke-width="3"/></svg>`;
+  function openWheel() {
+    if (!S || K.state === 'play') return;
+    if (!wheelEl) {
+      wheelEl = document.createElement('div'); wheelEl.id = 'wcWheel'; wheelEl.hidden = true; document.body.appendChild(wheelEl);
+      wheelEl.innerHTML = `<div class="ww-title">THE DEATH WHEEL</div><div class="ww-sub">One free spin a day. Spin it if you dare.</div>
+        <div class="ww-stage"><div class="ww-pin">${PIN}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-hub">${SKULL}</div></div>
+        <div class="ww-res" id="wwRes"></div><div class="ww-btns"><button class="ww-spin" id="wwSpin">SPIN</button><button class="ww-x" id="wwX">BACK</button></div>`;
+      $id('wwSpin').onclick = spinWheel; $id('wwX').onclick = closeWheel;
+    }
+    $id('sTitle').hidden = true; wheelEl.hidden = false; spinState();
+    // menus are silent in the kit: open the sound up while the wheel is on screen
+    if (K.audio() && K.master) K.master.gain.setTargetAtTime(1, K.ac.currentTime, .05);
+  }
+  function spinState() {
+    const b = $id('wwSpin'), ok = wheelReady();
+    b.disabled = !ok || spinning; b.textContent = spinning ? 'SPINNING...' : ok ? 'SPIN' : 'COME BACK TOMORROW';
+    if (!ok && !spinning && !$id('wwRes').textContent) { const m = new Date(); m.setHours(24, 0, 0, 0); const left = m - new Date(); $id('wwRes').textContent = 'Next spin in ' + Math.floor(left / 36e5) + 'h ' + Math.floor(left % 36e5 / 6e4) + 'm'; }
+  }
+  function closeWheel() {
+    if (!wheelEl || wheelEl.hidden || spinning) return;
+    wheelEl.hidden = true; $id('wwRes').textContent = '';
+    if (K.state === 'title') $id('sTitle').hidden = false;
+    if (K.master && K.state !== 'play' && K.state !== 'over') K.master.gain.setTargetAtTime(0, K.ac.currentTime, .05);
+    menuStats();
+  }
+  function pickSlice() { let t = R() * WHEEL.reduce((n, q) => n + q.w, 0); for (let i = 0; i < WHEEL.length; i++) { t -= WHEEL[i].w; if (t <= 0) return i; } return 0; }
+  // hand the prize over and say what it was
+  function award(q) {
+    if (q.k === 'cash') { S.cash += q.v; return q.v >= 10000 ? 'JACKPOT! +' + money(q.v) : '+' + money(q.v); }
+    if (q.k === 'item') { S.items[q.id] = Math.min(ITEM_MAX, (S.items[q.id] || 0) + q.n); return '+' + q.n + ' ' + ITEMS.find(i => i.id === q.id).name + (q.n > 1 ? 's' : ''); }
+    if (q.k === 'gun') {
+      const left = WEAPONS.filter(w => !S.owned.includes(w.id) && w.price <= 30000);
+      if (!left.length) { S.cash += 5000; return 'You own them all: +' + money(5000); }
+      const w = pick(left); S.owned.push(w.id); return 'FREE ' + w.name.toUpperCase() + '!';
+    }
+    return 'DEATH... the wheel takes nothing but your hope';
+  }
+  function spinWheel() {
+    if (spinning || !wheelReady()) return;
+    spinning = true; const i = pickSlice(), q = WHEEL[i], msg = award(q); S.wheel = today(); persist();
+    $id('wwRes').textContent = ''; $id('wwRes').className = 'ww-res'; spinState();
+    const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - i * 360 / n + rr(-.38, .38) * 360 / n + 360) % 360;
+    wheelRot += 360 * 6 + ((target - cur + 360) % 360);
+    const wh = $id('wwWheel'); wh.style.transform = `rotate(${wheelRot}deg)`;
+    // tick as each slice passes the pin
+    let last = -1; const tick = () => {
+      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, sl = Math.floor((ang + 180 / n) / (360 / n)); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
+      requestAnimationFrame(tick);
+    }; requestAnimationFrame(tick);
+    setTimeout(() => {
+      spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop';
+      if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); } else { K.chime(q.v >= 10000 || q.k === 'gun' ? 784 : 523, [0, 4, 7, 12, 16]); }
+      spinState(); wheelBadge();
+    }, 5300);
+  }

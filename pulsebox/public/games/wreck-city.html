@@ -82,7 +82,7 @@ const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
      75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
      77-actors.js  3D people, corpses and flying body parts, cars, the helicopter, effects and the camera
      80-hud.js     the HUD, radar, touch sticks, item buttons and messages
-     85-menu.js    the start page, mode cards, game-over buttons and the shop (menus only)
+     85-menu.js    the start page, mode cards, game-over buttons, the shop (menus only) and the daily Death Wheel
      90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
 const GAME = {
   id: 'wreck-city', title: 'Bloodbath Blvd', tagline: 'Steal cars. Blast everything. Survive the dead.',
@@ -93,6 +93,7 @@ const GAME = {
     'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
     'Press E near any car to drive it, even cop cars and moving traffic. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
     'Items: H medkit, G airstrike, J bribe. Red MEDIC markers heal you for $300. Respray shops clear your stars.',
+    'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',
     'Kill quickly for mayhem combos. Crimes near cops bring them faster: up to five stars. On touch: left stick moves, right stick aims and fires.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
@@ -114,13 +115,13 @@ const GAME = {
   }
 
   /* ---------- save (inside the kit's save, under wc) ---------- */
-  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], main: 'pistol', cars: [], ride: null, items: {}, up: {}, zbest: 0, best: 0, kills: 0, bk: { city: 0, zombie: 0 }, rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
+  const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], main: 'pistol', cars: [], ride: null, items: {}, up: {}, zbest: 0, best: 0, kills: 0, bk: { city: 0, zombie: 0 }, wheel: '', rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
   let S;
   function loadSave() {
     S = Object.assign(DEF(), K.save.wc || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
     if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
-    if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0;
+    if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0; if (typeof S.wheel !== 'string') S.wheel = '';
     K.save.wc = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };
@@ -146,6 +147,23 @@ const GAME = {
     { id: 'launcher', name: 'Grenade Launcher', price: 18000, kind: 'rocket', dmg: 300, rate: .5, range: 1000, ammo: 36, ammoBuy: 24, ammoCost: 1200, auto: true, snd: [200, .12], col: '#4f5a2e', boomR: 100, shell: true },
     { id: 'laser', name: 'Laser Rifle', price: 30000, kind: 'hit', dmg: 130, rate: .1, spread: .008, range: 1300, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 2000, auto: true, snd: [2200, .05], col: '#e8f6ff', pierce: 6, gore: 'blast', tc: '#5ff4ff', tw: 3.4 },
     { id: 'gibray', name: 'Gib Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
+    // the second arsenal: burn = sets people alight, chain = lightning jumps to this many more people, xb/xd = explosive
+    // rounds (blast radius and damage), cluster = bomblets after the blast, vortex = a black hole that pulls people in
+    { id: 'dualpist', name: 'Dual Pistols', price: 2000, kind: 'hit', dmg: 30, rate: .12, spread: .04, range: 700, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 200, auto: true, snd: [950, .04], col: '#5a606c' },
+    { id: 'nailgun', name: 'Nail Gun', price: 3500, kind: 'hit', dmg: 28, rate: .085, spread: .03, range: 620, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 250, auto: true, snd: [1600, .02], col: '#e0a020', pierce: 2, tc: '#dfe4ec', tw: 1.6 },
+    { id: 'dbarrel', name: 'Double Barrel', price: 6000, kind: 'hit', dmg: 21, rate: .85, spread: .27, range: 390, pellets: 14, ammo: 60, ammoBuy: 40, ammoCost: 300, auto: false, snd: [200, .16], col: '#5a3b22', blast: true },
+    { id: 'crossbow', name: 'Crossbow', price: 7000, kind: 'hit', dmg: 190, rate: .75, spread: 0, range: 1100, pellets: 1, ammo: 40, ammoBuy: 30, ammoCost: 400, auto: false, snd: [520, .06], col: '#7a5530', pierce: 4, head: .5, tc: '#c8a06a', tw: 2.4 },
+    { id: 'lmg', name: 'Light Machine Gun', price: 10000, kind: 'hit', dmg: 40, rate: .07, spread: .06, range: 860, pellets: 1, ammo: 600, ammoBuy: 400, ammoCost: 900, auto: true, snd: [650, .045], col: '#3d4232' },
+    { id: 'dragon', name: "Dragon's Breath", price: 11000, kind: 'hit', dmg: 17, rate: .6, spread: .24, range: 420, pellets: 9, ammo: 60, ammoBuy: 40, ammoCost: 600, auto: false, snd: [180, .16], col: '#b0402a', blast: true, burn: 4, tc: '#ff8a3d', tw: 2.2 },
+    { id: 'drum', name: 'Drum Gun', price: 13000, kind: 'hit', dmg: 31, rate: .05, spread: .06, range: 700, pellets: 1, ammo: 800, ammoBuy: 500, ammoCost: 900, auto: true, snd: [1050, .035], col: '#6b4b2a' },
+    { id: 'tesla', name: 'Tesla Gun', price: 22000, kind: 'hit', dmg: 70, rate: .16, spread: .01, range: 700, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 1500, auto: true, snd: [2600, .05], col: '#3a6fa8', chain: 3, tc: '#8fe3ff', tw: 2.6, gore: 'burn' },
+    { id: 'boomrifle', name: 'Boom Rifle', price: 26000, kind: 'hit', dmg: 90, rate: .32, spread: .012, range: 900, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 1500, auto: true, snd: [340, .1], col: '#7a3a2a', xb: 70, xd: 140, tc: '#ffb347', tw: 3 },
+    { id: 'flak', name: 'Flak Cannon', price: 28000, kind: 'hit', dmg: 34, rate: .55, spread: .3, range: 560, pellets: 10, ammo: 80, ammoBuy: 50, ammoCost: 1500, auto: false, snd: [160, .18], col: '#55603a', blast: true, pierce: 2, tc: '#ffd23f', tw: 2 },
+    { id: 'cluster', name: 'Cluster Launcher', price: 35000, kind: 'rocket', dmg: 260, rate: .9, range: 1100, ammo: 24, ammoBuy: 16, ammoCost: 2000, auto: false, snd: [170, .2], col: '#6a2f3a', boomR: 100, cluster: 5 },
+    { id: 'railgun', name: 'Railgun', price: 40000, kind: 'hit', dmg: 520, rate: 1.1, spread: 0, range: 1600, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 2500, auto: false, snd: [110, .25], col: '#2e3a44', pierce: 99, head: .9, gore: 'blast', tc: '#7dff6a', tw: 6 },
+    { id: 'plasma', name: 'Plasma Rifle', price: 45000, kind: 'hit', dmg: 150, rate: .12, spread: .01, range: 1100, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 2500, auto: true, snd: [1900, .06], col: '#5a2a6a', xb: 45, xd: 90, gore: 'blast', tc: '#ff4dd2', tw: 4 },
+    { id: 'nuke', name: 'Mini Nuke', price: 90000, kind: 'rocket', dmg: 900, rate: 2.4, range: 1200, ammo: 6, ammoBuy: 4, ammoCost: 5000, auto: false, snd: [80, .4], col: '#d8c23a', boomR: 270 },
+    { id: 'blackhole', name: 'Black Hole Gun', price: 120000, kind: 'rocket', dmg: 999, rate: 2.8, range: 900, ammo: 6, ammoBuy: 4, ammoCost: 6000, auto: false, snd: [60, .5], col: '#1c1030', boomR: 200, vortex: true },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -956,7 +974,19 @@ const GAME = {
     const ex = x + dx * best, ey = y + dy * best;
     GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: (w && w.tw) || wid || 2, c: w && w.tc ? w.tc : byPlayer ? '#fff6a8' : '#ffb0a0' });
     const by = byPlayer ? pl : src;
-    for (const [t, p] of ppl) hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null });
+    for (const [t, p] of ppl) { if (w && w.burn && !p.dead) { p.burn = Math.max(p.burn || 0, w.burn); p.burnBy = by; } hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null }); }
+    if (w && byPlayer) {
+      if (w.xb) explode(ex, ey, w.xb, w.xd, by, false);   // explosive rounds go off where they stop
+      if (w.chain && ppl.length) {   // lightning jumps from the first person hit to the nearest others
+        let from = ppl[0][1]; const done = new Set([from]);
+        for (let n = 0; n < w.chain; n++) {
+          let nx = null, nd = 190; pedsNear(from.x, from.y, 190, q => { if (q.dead || done.has(q) || q === pl) return; const d = hyp(q.x - from.x, q.y - from.y); if (d < nd) { nd = d; nx = q; } });
+          if (!nx) break; done.add(nx);
+          GS.tracers.push({ x0: from.x, y0: from.y, x1: nx.x, y1: nx.y, t: 0, w: 2.2, c: '#bff3ff' });
+          sparks(nx.x, nx.y, R() * TAU, 3); hurt(nx, dmg * .75, { a: Math.atan2(nx.y - from.y, nx.x - from.x), src: by, force: 200, bullet: true, weapon: pl.weapon }); from = nx;
+        }
+      }
+    }
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
     else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); if (hit.driver && hit.ai !== 'player' && R() < .08 * dmg / 30 && byPlayer) { // a lucky shot through the window
@@ -1059,7 +1089,19 @@ const GAME = {
     const [f, d] = w.snd; K.noise(d * 1.4, w.pellets > 1 ? .2 : w.id === 'minigun' ? .06 : .11, w.pellets > 1 ? 300 : 900);
     K.sfx(f, d, 'square', .05, -f * .6); if (w.pellets > 1) K.sfx(90, .18, 'sawtooth', .07, -30);
   }
+  function stepHoles(dt) {
+    if (!GS.holes) return;
+    for (let i = GS.holes.length - 1; i >= 0; i--) {
+      const h = GS.holes[i]; h.t += dt; const R0 = 330;
+      pedsNear(h.x, h.y, R0, p => { if (p.dead || p === GS.pl) return; const dx = h.x - p.x, dy = h.y - p.y, d = Math.max(8, hyp(dx, dy)), f = (1 - d / R0) * 520 + 90; p.x += dx / d * Math.min(d, f * dt); p.y += dy / d * Math.min(d, f * dt); p.state = 'flee'; });
+      for (const c of GS.cars) { if (c === GS.pl.car) continue; const dx = h.x - c.x, dy = h.y - c.y, d = hyp(dx, dy); if (d < R0 && d > 10) { c.vx += dx / d * 600 * dt; c.vy += dy / d * 600 * dt; } }
+      for (let k = 0; k < 3; k++) { const t = R() * TAU, d = rr(60, 220); GS.sparks.push({ x: h.x + Math.cos(t) * d, y: h.y + Math.sin(t) * d, vx: -Math.cos(t) * d * 3 + Math.sin(t) * 300, vy: -Math.sin(t) * d * 3 - Math.cos(t) * 300, t: 0, T: .3 }); }
+      if (R() < dt * 30) GS.smoke.push({ x: h.x + rr(-20, 20), y: h.y + rr(-20, 20), r: 18, t: 0, T: .6, dark: true });
+      if (h.t >= h.T) { GS.holes.splice(i, 1); const w = WBY.blackhole; pedsNear(h.x, h.y, 110, p => { if (!p.dead && p !== GS.pl) hurt(p, 9999, { how: 'boom', a: R() * TAU, src: h.src, force: 600, weapon: 'blackhole' }); }); explode(h.x, h.y, w.boomR, w.dmg * .5, h.src, true); K.flash('#b13cff', .35); }
+    }
+  }
   function stepProjectiles(dt) {
+    stepHoles(dt);
     for (let i = GS.rockets.length - 1; i >= 0; i--) {
       const r = GS.rockets[i]; r.t += dt; const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
@@ -1068,7 +1110,13 @@ const GAME = {
       if (!boom && GS.heli && !GS.heli.dead && hyp(GS.heli.x - nx, GS.heli.y - GS.heli.z * .25 - ny) < 40) boom = true;
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
-      if (boom) { GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket']; explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell); }
+      if (boom) {
+        GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket'];
+        if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); K.sfx(70, 1.4, 'sawtooth', .07, -40); continue; }
+        explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell);
+        if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(70, 150), bx = r.x + Math.cos(t) * d, by2 = r.y + Math.sin(t) * d; GS.pending.push({ t: .18 + k * .09, f: () => explode(bx, by2, 75, 160, r.src, false) }); }
+        if (rw.id === 'nuke') { K.flash('#fff6d0', .7); K.shake && K.shake(30); for (let k = 0; k < 6; k++) { const t = k / 6 * TAU; GS.pending.push({ t: .15 + k * .05, f: () => explode(r.x + Math.cos(t) * 160, r.y + Math.sin(t) * 160, 110, 300, r.src, true) }); } }
+      }
     }
     for (let i = GS.nades.length - 1; i >= 0; i--) {
       const n = GS.nades[i]; n.t -= dt; n.vz -= 600 * dt; n.z += n.vz * dt; if (n.z < 0) { n.z = 0; n.vz *= -.4; n.vx *= .6; n.vy *= .6; }
@@ -1806,10 +1854,15 @@ const GAME = {
   /* ---------- people ---------- */
   const CHAR = { skin: '#3a2a22', hair: '#1c1714', shirt: '#2a2420', pants: '#231e1b' };
   const GUNS = { pistol: [10, 3.4, 2.6], smg: [15, 4.2, 3], shotgun: [24, 3.4, 3], rifle: [26, 3.8, 3], grenade: [0, 0, 0], flamer: [22, 5.5, 5.5], rocket: [32, 6.5, 6.5], minigun: [26, 7, 7],
-    revolver: [14, 4.4, 3], autoshot: [24, 5.4, 4], goldsmg: [16, 4.6, 3.2], sniper: [40, 3.6, 3], launcher: [26, 7.5, 7.5], laser: [30, 5.4, 4.4], gibray: [28, 8.5, 8.5] };
+    revolver: [14, 4.4, 3], autoshot: [24, 5.4, 4], goldsmg: [16, 4.6, 3.2], sniper: [40, 3.6, 3], launcher: [26, 7.5, 7.5], laser: [30, 5.4, 4.4], gibray: [28, 8.5, 8.5],
+    dualpist: [11, 3.6, 2.8], nailgun: [16, 6, 3.6], dbarrel: [28, 3.6, 4.4], crossbow: [24, 3.2, 3], lmg: [30, 5.6, 3.8], dragon: [24, 4, 3.4], drum: [22, 4.6, 3.4],
+    tesla: [22, 6, 5], boomrifle: [30, 4.6, 3.6], flak: [26, 7, 6], cluster: [30, 7.5, 7.5], railgun: [42, 4.4, 4], plasma: [28, 6, 5], nuke: [32, 9, 9], blackhole: [26, 9.5, 9.5] };
   // a second piece on the bigger guns: [x, y, len, height, width, colour or null for the gun's own]
   const GUN2 = { flamer: [-8, 25, 7, 12, 9, '#d8402e'], rocket: [-8, 25, 10, 6, 6], minigun: [-8, 25, 7, 6, 6], sniper: [14, 30.5, 12, 3, 3, '#14161c'], launcher: [0, 21.5, 10, 4, 4, '#2a2e24'],
-    laser: [20, 26.5, 14, 3, 3, '#5ff4ff'], gibray: [18, 26.5, 10, 10.5, 10.5, '#e066ff'], goldsmg: [6, 22, 4, 6, 3] };
+    laser: [20, 26.5, 14, 3, 3, '#5ff4ff'], gibray: [18, 26.5, 10, 10.5, 10.5, '#e066ff'], goldsmg: [6, 22, 4, 6, 3],
+    dualpist: [6, 22, 4, 6, 3], nailgun: [4, 22, 5, 5, 4, '#2c2f36'], crossbow: [16, 26.5, 3, 2, 22, '#c8a06a'], lmg: [6, 23, 6, 6, 6, '#2c2f36'], dragon: [-4, 24, 8, 3, 3, '#ff8a3d'],
+    drum: [4, 23, 7, 7, 7, '#3a2a1a'], tesla: [16, 26.5, 8, 7, 7, '#8fe3ff'], boomrifle: [24, 26.5, 8, 5, 5, '#ffb347'], flak: [18, 26.5, 8, 8, 8, '#2a2e24'], cluster: [-8, 25, 10, 6, 6, '#3a1a22'],
+    railgun: [20, 26.5, 26, 1.6, 6, '#7dff6a'], plasma: [18, 26.5, 10, 4, 4, '#ff4dd2'], nuke: [26, 26.5, 8, 11, 11, '#ffe066'], blackhole: [18, 26.5, 10, 11, 11, '#6a2fd0'] };
   function pc(hex, flash) { if (!flash) return col(hex); return cT.copy(col(hex)).lerp(col('#ffffff'), flash); }
   // a whole person on top of base matrix B (feet at the origin, facing +X)
   function bodyParts(B, L, o) {
@@ -2181,6 +2234,21 @@ const GAME = {
     else if (id === 'sniper') { box(-28, -3, 58, 5); box(-28, 1, 14, 8); box(-6, -10, 18, 5); box(-2, 2, 5, 8); }
     else if (id === 'launcher') { box(-20, -8, 32, 14); box(10, -6, 14, 10); box(-8, 5, 6, 9); box(-20, 4, 8, 7); }
     else if (id === 'laser') { box(-24, -6, 40, 10); box(16, -3, 14, 4); box(-6, 3, 6, 10); box(-12, -11, 16, 4); }
+    else if (id === 'dualpist') { for (const o of [-6, 6]) { box(-12 + o * .5, -6 + o, 22, 6); box(-10 + o * .5, o, 6, 9); } }
+    else if (id === 'nailgun') { box(-14, -8, 26, 12); box(12, -4, 8, 4); box(-6, 4, 7, 10); box(-14, 4, 6, 6); }
+    else if (id === 'dbarrel') { box(-24, -7, 46, 4); box(-24, -2, 46, 4); box(-24, 1, 14, 8); box(-2, 2, 4, 6); }
+    else if (id === 'crossbow') { box(-20, -3, 40, 5); box(10, -14, 4, 28); box(-20, 1, 10, 7); g.fillRect(-20, -1, 34, 1.5); }
+    else if (id === 'lmg') { box(-26, -6, 52, 8); box(-24, 1, 12, 8); box(-4, 1, 12, 9); box(18, 2, 2, 10); box(24, 2, 2, 10); }
+    else if (id === 'dragon') { box(-22, -5, 44, 6); box(-22, 0, 14, 7); box(0, 1, 12, 4); g.beginPath(); g.moveTo(22, -7); g.lineTo(32, -2); g.lineTo(22, 3); g.fill(); }
+    else if (id === 'drum') { box(-18, -6, 40, 7); box(-18, 0, 10, 8); g.beginPath(); g.arc(4, 7, 8, 0, TAU); g.fill(); }
+    else if (id === 'tesla') { box(-20, -6, 30, 10); g.beginPath(); g.arc(14, -1, 7, 0, TAU); g.fill(); box(20, -2, 10, 3); box(-6, 3, 6, 10); box(-14, -12, 3, 6); box(-6, -12, 3, 6); }
+    else if (id === 'boomrifle') { box(-26, -5, 46, 7); box(18, -7, 8, 11); box(-24, 1, 10, 8); box(-2, 1, 6, 10); }
+    else if (id === 'flak') { box(-22, -8, 34, 14); box(10, -10, 16, 18); box(-8, 5, 6, 9); }
+    else if (id === 'cluster') { box(-24, -7, 44, 13); box(-6, 5, 6, 9); for (const o of [-4, 0, 4]) { g.beginPath(); g.arc(24, o, 3, 0, TAU); g.fill(); } }
+    else if (id === 'railgun') { box(-30, -4, 62, 5); box(-30, 0, 12, 9); box(-14, -9, 34, 3); box(-14, 3, 34, 3); box(-4, 5, 5, 8); }
+    else if (id === 'plasma') { box(-22, -7, 36, 12); g.beginPath(); g.arc(18, -1, 6, 0, TAU); g.fill(); box(-6, 4, 6, 10); box(-18, -11, 14, 4); }
+    else if (id === 'nuke') { box(-24, -8, 34, 15); box(-6, 6, 6, 9); g.beginPath(); g.moveTo(10, -9); g.quadraticCurveTo(32, 0, 10, 9); g.fill(); }
+    else if (id === 'blackhole') { box(-20, -6, 28, 11); box(-8, 4, 6, 10); g.beginPath(); g.arc(16, -1, 11, 0, TAU); g.fill(); }
     else if (id === 'gibray') { g.beginPath(); g.arc(14, -1, 9, 0, TAU); g.fill(); box(-20, -6, 34, 10); box(-8, 3, 6, 10); box(22, -3, 6, 4); }
     g.restore();
   }
@@ -2347,6 +2415,28 @@ const GAME = {
 .wc-btn:hover{transform:translateY(-2px)}.wc-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #14161c}
 .wc-btn.gold{background:linear-gradient(#ffe27a,#f0a81e)}
 .wc-btn.dark{background:#2e333e;color:#fff}
+.wc-btn.death{position:relative;background:radial-gradient(circle at 50% 120%,#ff3b3b,#7a0f16 60%,#2a0508);color:#fff;-webkit-text-stroke:3px #14161c;paint-order:stroke fill}
+.wc-ready{position:absolute;top:-10px;right:-8px;background:#ffd23f;color:#14161c;font:400 12px 'Lilita One',sans-serif;-webkit-text-stroke:0;padding:2px 7px;border-radius:8px;border:3px solid #14161c;font-style:normal;white-space:nowrap}
+.wc-ready.on{animation:wcBounce .9s ease-in-out infinite}.wc-ready:empty{display:none}
+@keyframes wcBounce{50%{transform:translateY(-4px) scale(1.08)}}
+#wcWheel{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.6vh,14px);padding:12px;background:radial-gradient(ellipse at 50% 45%,rgba(120,10,20,.92),rgba(10,4,6,.97) 70%);font-family:Nunito,sans-serif;color:#fff;text-align:center}
+#wcWheel[hidden]{display:none}
+.ww-title{font:400 clamp(30px,7vh,56px) 'Lilita One',sans-serif;color:#ff3b3b;-webkit-text-stroke:5px #14161c;paint-order:stroke fill;text-shadow:0 6px 0 #4a0508,0 0 30px rgba(255,40,40,.6);letter-spacing:.03em;line-height:1}
+.ww-sub{font-weight:800;font-size:clamp(11px,2vh,14px);color:#ffb0b0;letter-spacing:.08em;text-transform:uppercase}
+.ww-stage{position:relative;width:min(60vh,84vw,440px);aspect-ratio:1;margin-top:18px}
+.ww-wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px #14161c,0 0 0 12px #c9a227,0 0 0 16px #14161c,0 0 50px rgba(255,40,40,.55);transition:transform 5.2s cubic-bezier(.12,.7,.08,1)}
+.ww-wheel svg{width:100%;height:100%;display:block}
+.ww-pin{position:absolute;left:50%;top:-22px;width:44px;margin-left:-22px;z-index:2;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5))}
+.ww-hub{position:absolute;left:50%;top:50%;width:22%;margin:-11% 0 0 -11%;aspect-ratio:1;border-radius:50%;background:#efe6cc;border:5px solid #14161c;display:grid;place-items:center;z-index:2}
+.ww-hub svg{width:70%}
+.ww-btns{display:flex;gap:10px}
+.ww-spin{border:4px solid #14161c;border-radius:16px;padding:10px 28px;font:400 clamp(20px,4vh,28px) 'Lilita One',sans-serif;color:#14161c;background:linear-gradient(#ffe27a,#f0a81e);box-shadow:0 6px 0 #14161c;cursor:pointer}
+.ww-spin:disabled{background:#4a4f5a;color:#aab2c0;cursor:default}
+.ww-x{border:4px solid #14161c;border-radius:16px;padding:10px 18px;font:400 clamp(18px,3.4vh,24px) 'Lilita One',sans-serif;color:#fff;background:#2e333e;box-shadow:0 6px 0 #14161c;cursor:pointer}
+.ww-res{min-height:1.3em;font:400 clamp(18px,3.6vh,28px) 'Lilita One',sans-serif;color:#ffd23f;-webkit-text-stroke:4px #14161c;paint-order:stroke fill}
+.ww-res.pop{animation:wwPop .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes wwPop{from{transform:scale(.3)}}
+@media (max-width:620px){.wc-row2{flex-wrap:wrap}.wc-row2 .death{order:-1;flex-basis:100%}}
 .wc-how{margin-top:12px;background:rgba(20,22,28,.9);border:3px solid #14161c;border-radius:16px;padding:12px 16px;text-align:left}
 .wc-how ul{margin:0;padding-left:18px;color:#cfd5df;font:700 13px/1.5 Nunito,sans-serif}
 @media (max-width:620px){.wc-modes{flex-direction:column;gap:10px}.wc-mode{transform:none!important;min-height:clamp(84px,15.5vh,150px);padding:10px 14px}.wc-mode .t{font-size:clamp(22px,4.2vh,34px)}.wc-mode .s{margin:3px 0 6px;font-size:11px}.wc-mode .go{font-size:16px;padding:4px 12px}.wc-mode .bst{left:118px}.wc-badge{right:-4px;top:-24px}
@@ -2387,6 +2477,7 @@ const GAME = {
 .ws-card{position:relative;background:#262a34;border:3px solid #14161c;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;box-shadow:0 5px 0 #14161c}
 .ws-card.own{border-color:#7ad957}
 .ws-card.gold .ws-pic{background:#ffe9a8}
+.ws-card.mythic{border-color:#b13cff;box-shadow:0 5px 0 #14161c,0 0 18px rgba(177,60,255,.45)}.ws-card.mythic .ws-pic{background:linear-gradient(135deg,#e9d4ff,#ffd6f0)}
 .ws-pic{background:#f3ead8;border-radius:10px;height:64px;display:grid;place-items:center}
 .ws-pic canvas{width:170px;height:64px;max-width:100%}
 .ws-name{font:400 18px 'Lilita One',sans-serif;line-height:1.05}
@@ -2460,7 +2551,7 @@ const GAME = {
         <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">CITY<br>RAMPAGE</span><span class="s">Cops · Cars · Chaos</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
         <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ZOMBIE<br>NIGHT</span><span class="s">Survive the waves</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
       </div>
-      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
+      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">☠ DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
       <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
       <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
     </div>`;
@@ -2472,6 +2563,7 @@ const GAME = {
     $id('bPlay').onclick = () => { MODE = 'city'; kitStart(); };
     $id('bZombie').onclick = () => { MODE = 'zombie'; kitStart(); };
     $id('bShopT').onclick = () => openShopUI('guns', 'sTitle');
+    $id('bWheel').onclick = () => openWheel();
     $id('bHow').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; };
     // game over: play the same mode again, switch modes, or shop
     const again = $id('bAgain');
@@ -2488,7 +2580,7 @@ const GAME = {
     // the shop overlay
     shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.hidden = true; document.body.appendChild(shopEl);
     shopEl.addEventListener('click', shopClick);
-    addEventListener('keydown', e => { if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
+    addEventListener('keydown', e => { if (wheelEl && !wheelEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeWheel(); return; } if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
   }
   // the game-over kill board: this match, your best match in this mode, and the account's all-time total
   function overKills() {
@@ -2499,6 +2591,7 @@ const GAME = {
   function menuStats() {
     if (!S || !$id('wcStats')) return;
     $id('wcStats').innerHTML = `<span class="wc-stat cash">CASH<b>${money(S.cash)}</b></span><span class="wc-stat kills">ALL-TIME KILLS<b>${fmt(S.kills)}</b></span><span class="wc-stat">GUNS<b>${S.owned.length}/${WEAPONS.length}</b></span><span class="wc-stat">UPGRADES<b>${UPGRADES.reduce((n, u) => n + (S.up[u.id] || 0), 0)}/${UPGRADES.reduce((n, u) => n + u.prices.length, 0)}</b></span>`;
+    wheelBadge();
     $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : '';
   }
 
@@ -2510,14 +2603,14 @@ const GAME = {
     shopEl.hidden = false; renderShop(); K.audio && K.audio();
   }
   function closeShopUI() { if (!shopEl || shopEl.hidden) return; shopEl.hidden = true; const f = $id(shopFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; menuStats(); }
-  const gunDesc = wp => wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and crowds') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
+  const gunDesc = wp => wp.vortex ? 'Opens a black hole that eats crowds' : wp.id === 'nuke' ? 'Flattens a whole block' : wp.cluster ? 'Splits into a carpet of bombs' : wp.chain ? 'Lightning jumps person to person' : wp.xb ? 'Explosive rounds' : wp.burn ? 'Fire shells set people alight' : wp.id === 'crossbow' ? 'Silent bolts through 4 people' : wp.id === 'nailgun' ? 'Nails people to each other' : wp.id === 'dualpist' ? 'One in each hand' : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets people alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and crowds') : wp.gore === 'boom' ? 'Pops people like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' people') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
   const sbar = (name, k) => `<div class="ws-bar"><span>${name}</span><i><u style="width:${Math.round(Math.max(.06, Math.min(1, k)) * 100)}%"></u></i></div>`;
   function renderShop() {
     const cards = [];
     if (shopTab === 'guns') for (const wp of WEAPONS) {
       const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1);
       const btnH = !own ? `<button class="ws-buy${S.cash < wp.price ? ' no' : ''}" data-a="gun:${wp.id}">BUY ${money(wp.price)}</button>` : main ? `<button class="ws-buy done">EQUIPPED</button>` : `<button class="ws-buy eq" data-a="main:${wp.id}">EQUIP</button>`;
-      cards.push(`<div class="ws-card${own ? ' own' : ''}${wp.price >= 15000 ? ' gold' : ''}">${own ? '<span class="ws-tag">∞ AMMO</span>' : ''}<div class="ws-pic"><canvas data-gun="${wp.id}" width="340" height="128"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${wp.price >= 80000 ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}">${own ? '<span class="ws-tag">∞ AMMO</span>' : ''}<div class="ws-pic"><canvas data-gun="${wp.id}" width="340" height="128"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i style="display:inline-block;width:20px;height:20px;margin:0 4px;border-radius:50%;border:3px solid #14161c;background:${k < lv ? '#ffd23f' : '#4a505e'}"></i>`).join('');
@@ -2558,6 +2651,100 @@ const GAME = {
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'item') { const it = ITEMS.find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); K.chime(784, [0, 4, 7]); } }
     persist(); renderShop();
+  }
+
+
+  /* ---------- the Death Wheel: one free spin a day ---------- */
+  // slices clockwise from the top; w = how likely it is. A prize is saved the moment you spin, so closing the
+  // page mid-spin never loses it.
+  const WHEEL = [
+    { k: 'cash', v: 250, w: 22, t: '$250', c: '#7a0f16' },
+    { k: 'death', w: 18, t: 'DEATH', c: '#0b0b0e' },
+    { k: 'cash', v: 750, w: 16, t: '$750', c: '#7a0f16' },
+    { k: 'item', id: 'med', n: 2, w: 14, t: '2 MEDKITS', c: '#2a0d10' },
+    { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#7a0f16' },
+    { k: 'item', id: 'strike', n: 1, w: 10, t: 'AIRSTRIKE', c: '#2a0d10' },
+    { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
+    { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
+  ];
+  const SKULL = `<svg viewBox="0 0 40 40"><path d="M20 3C10 3 4 10 4 18c0 5 3 9 6 10v6h20v-6c3-1 6-5 6-10 0-8-6-15-16-15z" fill="#efe6cc" stroke="#14161c" stroke-width="3"/><circle cx="13.5" cy="18" r="5" fill="#14161c"/><circle cx="26.5" cy="18" r="5" fill="#14161c"/><path d="M20 22l-3 5h6z" fill="#14161c"/><path d="M14 34v-4M18 34v-4M22 34v-4M26 34v-4" stroke="#14161c" stroke-width="2"/></svg>`;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  const wheelReady = () => S && S.wheel !== today();
+  let wheelEl = null, wheelRot = 0, spinning = false, wheelTimer = 0;
+  function wheelBadge() {
+    const r = $id('wcReady'); if (!r || !S) return;
+    if (wheelReady()) { r.textContent = 'FREE SPIN!'; r.className = 'wc-ready on'; return; }
+    const m = new Date(); m.setHours(24, 0, 0, 0); const left = Math.max(0, m - new Date()), h = Math.floor(left / 36e5), mi = Math.floor(left % 36e5 / 6e4);
+    r.textContent = h + 'h ' + mi + 'm'; r.className = 'wc-ready';
+  }
+  setInterval(wheelBadge, 30000);
+  function wheelSVG() {
+    const n = WHEEL.length, R0 = 100, out = [];
+    WHEEL.forEach((q, i) => {
+      const a0 = (i / n) * TAU - Math.PI / 2 - Math.PI / n, a1 = a0 + TAU / n, x0 = 100 + Math.cos(a0) * R0, y0 = 100 + Math.sin(a0) * R0, x1 = 100 + Math.cos(a1) * R0, y1 = 100 + Math.sin(a1) * R0;
+      out.push(`<path d="M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${R0} ${R0} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}Z" fill="${q.c}" stroke="#14161c" stroke-width="2"/>`);
+      const am = (i / n) * 360;
+      const label = q.k === 'death' ? `<g transform="translate(-9 -84) scale(.45)">${SKULL.replace(/<\/?svg[^>]*>/g, '')}</g>` : `<text x="0" y="-62" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="${q.t.length > 7 ? 10 : 12.5}" fill="${q.k === 'cash' && q.v >= 10000 ? '#14161c' : '#fff'}" stroke="#14161c" stroke-width="${q.v >= 10000 ? 0 : 2.6}" paint-order="stroke">${q.t}</text>`;
+      out.push(`<g transform="translate(100 100) rotate(${am})">${label}${q.k === 'death' ? '<text x="0" y="-48" text-anchor="middle" font-family="Lilita One,sans-serif" font-size="10" fill="#ff3b3b" stroke="#14161c" stroke-width="2.4" paint-order="stroke">DEATH</text>' : ''}</g>`);
+    });
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; out.push(`<circle cx="${(100 + Math.cos(a) * 94).toFixed(1)}" cy="${(100 + Math.sin(a) * 94).toFixed(1)}" r="2.2" fill="${i % 2 ? '#ffd23f' : '#fff6c8'}"/>`); }
+    return `<svg viewBox="0 0 200 200">${out.join('')}</svg>`;
+  }
+  const PIN = `<svg viewBox="0 0 44 60"><path d="M22 58 L6 18 a16 16 0 1 1 32 0z" fill="#efe6cc" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><circle cx="22" cy="16" r="6" fill="#c4161e" stroke="#14161c" stroke-width="3"/></svg>`;
+  function openWheel() {
+    if (!S || K.state === 'play') return;
+    if (!wheelEl) {
+      wheelEl = document.createElement('div'); wheelEl.id = 'wcWheel'; wheelEl.hidden = true; document.body.appendChild(wheelEl);
+      wheelEl.innerHTML = `<div class="ww-title">THE DEATH WHEEL</div><div class="ww-sub">One free spin a day. Spin it if you dare.</div>
+        <div class="ww-stage"><div class="ww-pin">${PIN}</div><div class="ww-wheel" id="wwWheel">${wheelSVG()}</div><div class="ww-hub">${SKULL}</div></div>
+        <div class="ww-res" id="wwRes"></div><div class="ww-btns"><button class="ww-spin" id="wwSpin">SPIN</button><button class="ww-x" id="wwX">BACK</button></div>`;
+      $id('wwSpin').onclick = spinWheel; $id('wwX').onclick = closeWheel;
+    }
+    $id('sTitle').hidden = true; wheelEl.hidden = false; spinState();
+    // menus are silent in the kit: open the sound up while the wheel is on screen
+    if (K.audio() && K.master) K.master.gain.setTargetAtTime(1, K.ac.currentTime, .05);
+  }
+  function spinState() {
+    const b = $id('wwSpin'), ok = wheelReady();
+    b.disabled = !ok || spinning; b.textContent = spinning ? 'SPINNING...' : ok ? 'SPIN' : 'COME BACK TOMORROW';
+    if (!ok && !spinning && !$id('wwRes').textContent) { const m = new Date(); m.setHours(24, 0, 0, 0); const left = m - new Date(); $id('wwRes').textContent = 'Next spin in ' + Math.floor(left / 36e5) + 'h ' + Math.floor(left % 36e5 / 6e4) + 'm'; }
+  }
+  function closeWheel() {
+    if (!wheelEl || wheelEl.hidden || spinning) return;
+    wheelEl.hidden = true; $id('wwRes').textContent = '';
+    if (K.state === 'title') $id('sTitle').hidden = false;
+    if (K.master && K.state !== 'play' && K.state !== 'over') K.master.gain.setTargetAtTime(0, K.ac.currentTime, .05);
+    menuStats();
+  }
+  function pickSlice() { let t = R() * WHEEL.reduce((n, q) => n + q.w, 0); for (let i = 0; i < WHEEL.length; i++) { t -= WHEEL[i].w; if (t <= 0) return i; } return 0; }
+  // hand the prize over and say what it was
+  function award(q) {
+    if (q.k === 'cash') { S.cash += q.v; return q.v >= 10000 ? 'JACKPOT! +' + money(q.v) : '+' + money(q.v); }
+    if (q.k === 'item') { S.items[q.id] = Math.min(ITEM_MAX, (S.items[q.id] || 0) + q.n); return '+' + q.n + ' ' + ITEMS.find(i => i.id === q.id).name + (q.n > 1 ? 's' : ''); }
+    if (q.k === 'gun') {
+      const left = WEAPONS.filter(w => !S.owned.includes(w.id) && w.price <= 30000);
+      if (!left.length) { S.cash += 5000; return 'You own them all: +' + money(5000); }
+      const w = pick(left); S.owned.push(w.id); return 'FREE ' + w.name.toUpperCase() + '!';
+    }
+    return 'DEATH... the wheel takes nothing but your hope';
+  }
+  function spinWheel() {
+    if (spinning || !wheelReady()) return;
+    spinning = true; const i = pickSlice(), q = WHEEL[i], msg = award(q); S.wheel = today(); persist();
+    $id('wwRes').textContent = ''; $id('wwRes').className = 'ww-res'; spinState();
+    const n = WHEEL.length, cur = ((wheelRot % 360) + 360) % 360, target = (360 - i * 360 / n + rr(-.38, .38) * 360 / n + 360) % 360;
+    wheelRot += 360 * 6 + ((target - cur + 360) % 360);
+    const wh = $id('wwWheel'); wh.style.transform = `rotate(${wheelRot}deg)`;
+    // tick as each slice passes the pin
+    let last = -1; const tick = () => {
+      if (!spinning) return; const m = getComputedStyle(wh).transform; if (m && m !== 'none') { const v = m.split('(')[1].split(','), ang = (Math.atan2(+v[1], +v[0]) * 180 / Math.PI + 360) % 360, sl = Math.floor((ang + 180 / n) / (360 / n)); if (sl !== last) { last = sl; K.sfx(1100, .03, 'square', .05); } }
+      requestAnimationFrame(tick);
+    }; requestAnimationFrame(tick);
+    setTimeout(() => {
+      spinning = false; const r = $id('wwRes'); r.textContent = msg; r.className = 'ww-res pop';
+      if (q.k === 'death') { K.sfx(140, .6, 'sawtooth', .1, -90); K.flash('#600', .5); } else { K.chime(q.v >= 10000 || q.k === 'gun' ? 784 : 523, [0, 4, 7, 12, 16]); }
+      spinState(); wheelBadge();
+    }, 5300);
   }
 
   /* ================= input and the kit hooks ================= */
@@ -2733,7 +2920,7 @@ const GAME = {
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnCop, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), toWorld, give: n => { S.cash += n; persist(); } };
+  GAME.test = { X: () => X, gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnCop, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();
 

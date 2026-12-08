@@ -67,6 +67,21 @@
     else if (id === 'sniper') { box(-28, -3, 58, 5); box(-28, 1, 14, 8); box(-6, -10, 18, 5); box(-2, 2, 5, 8); }
     else if (id === 'launcher') { box(-20, -8, 32, 14); box(10, -6, 14, 10); box(-8, 5, 6, 9); box(-20, 4, 8, 7); }
     else if (id === 'laser') { box(-24, -6, 40, 10); box(16, -3, 14, 4); box(-6, 3, 6, 10); box(-12, -11, 16, 4); }
+    else if (id === 'dualpist') { for (const o of [-6, 6]) { box(-12 + o * .5, -6 + o, 22, 6); box(-10 + o * .5, o, 6, 9); } }
+    else if (id === 'nailgun') { box(-14, -8, 26, 12); box(12, -4, 8, 4); box(-6, 4, 7, 10); box(-14, 4, 6, 6); }
+    else if (id === 'dbarrel') { box(-24, -7, 46, 4); box(-24, -2, 46, 4); box(-24, 1, 14, 8); box(-2, 2, 4, 6); }
+    else if (id === 'crossbow') { box(-20, -3, 40, 5); box(10, -14, 4, 28); box(-20, 1, 10, 7); g.fillRect(-20, -1, 34, 1.5); }
+    else if (id === 'lmg') { box(-26, -6, 52, 8); box(-24, 1, 12, 8); box(-4, 1, 12, 9); box(18, 2, 2, 10); box(24, 2, 2, 10); }
+    else if (id === 'dragon') { box(-22, -5, 44, 6); box(-22, 0, 14, 7); box(0, 1, 12, 4); g.beginPath(); g.moveTo(22, -7); g.lineTo(32, -2); g.lineTo(22, 3); g.fill(); }
+    else if (id === 'drum') { box(-18, -6, 40, 7); box(-18, 0, 10, 8); g.beginPath(); g.arc(4, 7, 8, 0, TAU); g.fill(); }
+    else if (id === 'tesla') { box(-20, -6, 30, 10); g.beginPath(); g.arc(14, -1, 7, 0, TAU); g.fill(); box(20, -2, 10, 3); box(-6, 3, 6, 10); box(-14, -12, 3, 6); box(-6, -12, 3, 6); }
+    else if (id === 'boomrifle') { box(-26, -5, 46, 7); box(18, -7, 8, 11); box(-24, 1, 10, 8); box(-2, 1, 6, 10); }
+    else if (id === 'flak') { box(-22, -8, 34, 14); box(10, -10, 16, 18); box(-8, 5, 6, 9); }
+    else if (id === 'cluster') { box(-24, -7, 44, 13); box(-6, 5, 6, 9); for (const o of [-4, 0, 4]) { g.beginPath(); g.arc(24, o, 3, 0, TAU); g.fill(); } }
+    else if (id === 'railgun') { box(-30, -4, 62, 5); box(-30, 0, 12, 9); box(-14, -9, 34, 3); box(-14, 3, 34, 3); box(-4, 5, 5, 8); }
+    else if (id === 'plasma') { box(-22, -7, 36, 12); g.beginPath(); g.arc(18, -1, 6, 0, TAU); g.fill(); box(-6, 4, 6, 10); box(-18, -11, 14, 4); }
+    else if (id === 'nuke') { box(-24, -8, 34, 15); box(-6, 6, 6, 9); g.beginPath(); g.moveTo(10, -9); g.quadraticCurveTo(32, 0, 10, 9); g.fill(); }
+    else if (id === 'blackhole') { box(-20, -6, 28, 11); box(-8, 4, 6, 10); g.beginPath(); g.arc(16, -1, 11, 0, TAU); g.fill(); }
     else if (id === 'gibray') { g.beginPath(); g.arc(14, -1, 9, 0, TAU); g.fill(); box(-20, -6, 34, 10); box(-8, 3, 6, 10); box(22, -3, 6, 4); }
     g.restore();
   }

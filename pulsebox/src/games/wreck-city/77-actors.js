@@ -77,10 +77,15 @@
   /* ---------- people ---------- */
   const CHAR = { skin: '#3a2a22', hair: '#1c1714', shirt: '#2a2420', pants: '#231e1b' };
   const GUNS = { pistol: [10, 3.4, 2.6], smg: [15, 4.2, 3], shotgun: [24, 3.4, 3], rifle: [26, 3.8, 3], grenade: [0, 0, 0], flamer: [22, 5.5, 5.5], rocket: [32, 6.5, 6.5], minigun: [26, 7, 7],
-    revolver: [14, 4.4, 3], autoshot: [24, 5.4, 4], goldsmg: [16, 4.6, 3.2], sniper: [40, 3.6, 3], launcher: [26, 7.5, 7.5], laser: [30, 5.4, 4.4], gibray: [28, 8.5, 8.5] };
+    revolver: [14, 4.4, 3], autoshot: [24, 5.4, 4], goldsmg: [16, 4.6, 3.2], sniper: [40, 3.6, 3], launcher: [26, 7.5, 7.5], laser: [30, 5.4, 4.4], gibray: [28, 8.5, 8.5],
+    dualpist: [11, 3.6, 2.8], nailgun: [16, 6, 3.6], dbarrel: [28, 3.6, 4.4], crossbow: [24, 3.2, 3], lmg: [30, 5.6, 3.8], dragon: [24, 4, 3.4], drum: [22, 4.6, 3.4],
+    tesla: [22, 6, 5], boomrifle: [30, 4.6, 3.6], flak: [26, 7, 6], cluster: [30, 7.5, 7.5], railgun: [42, 4.4, 4], plasma: [28, 6, 5], nuke: [32, 9, 9], blackhole: [26, 9.5, 9.5] };
   // a second piece on the bigger guns: [x, y, len, height, width, colour or null for the gun's own]
   const GUN2 = { flamer: [-8, 25, 7, 12, 9, '#d8402e'], rocket: [-8, 25, 10, 6, 6], minigun: [-8, 25, 7, 6, 6], sniper: [14, 30.5, 12, 3, 3, '#14161c'], launcher: [0, 21.5, 10, 4, 4, '#2a2e24'],
-    laser: [20, 26.5, 14, 3, 3, '#5ff4ff'], gibray: [18, 26.5, 10, 10.5, 10.5, '#e066ff'], goldsmg: [6, 22, 4, 6, 3] };
+    laser: [20, 26.5, 14, 3, 3, '#5ff4ff'], gibray: [18, 26.5, 10, 10.5, 10.5, '#e066ff'], goldsmg: [6, 22, 4, 6, 3],
+    dualpist: [6, 22, 4, 6, 3], nailgun: [4, 22, 5, 5, 4, '#2c2f36'], crossbow: [16, 26.5, 3, 2, 22, '#c8a06a'], lmg: [6, 23, 6, 6, 6, '#2c2f36'], dragon: [-4, 24, 8, 3, 3, '#ff8a3d'],
+    drum: [4, 23, 7, 7, 7, '#3a2a1a'], tesla: [16, 26.5, 8, 7, 7, '#8fe3ff'], boomrifle: [24, 26.5, 8, 5, 5, '#ffb347'], flak: [18, 26.5, 8, 8, 8, '#2a2e24'], cluster: [-8, 25, 10, 6, 6, '#3a1a22'],
+    railgun: [20, 26.5, 26, 1.6, 6, '#7dff6a'], plasma: [18, 26.5, 10, 4, 4, '#ff4dd2'], nuke: [26, 26.5, 8, 11, 11, '#ffe066'], blackhole: [18, 26.5, 10, 11, 11, '#6a2fd0'] };
   function pc(hex, flash) { if (!flash) return col(hex); return cT.copy(col(hex)).lerp(col('#ffffff'), flash); }
   // a whole person on top of base matrix B (feet at the origin, facing +X)
   function bodyParts(B, L, o) {

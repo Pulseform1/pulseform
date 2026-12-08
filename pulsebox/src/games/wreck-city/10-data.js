@@ -20,6 +20,23 @@
     { id: 'launcher', name: 'Grenade Launcher', price: 18000, kind: 'rocket', dmg: 300, rate: .5, range: 1000, ammo: 36, ammoBuy: 24, ammoCost: 1200, auto: true, snd: [200, .12], col: '#4f5a2e', boomR: 100, shell: true },
     { id: 'laser', name: 'Laser Rifle', price: 30000, kind: 'hit', dmg: 130, rate: .1, spread: .008, range: 1300, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 2000, auto: true, snd: [2200, .05], col: '#e8f6ff', pierce: 6, gore: 'blast', tc: '#5ff4ff', tw: 3.4 },
     { id: 'gibray', name: 'Gib Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
+    // the second arsenal: burn = sets people alight, chain = lightning jumps to this many more people, xb/xd = explosive
+    // rounds (blast radius and damage), cluster = bomblets after the blast, vortex = a black hole that pulls people in
+    { id: 'dualpist', name: 'Dual Pistols', price: 2000, kind: 'hit', dmg: 30, rate: .12, spread: .04, range: 700, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 200, auto: true, snd: [950, .04], col: '#5a606c' },
+    { id: 'nailgun', name: 'Nail Gun', price: 3500, kind: 'hit', dmg: 28, rate: .085, spread: .03, range: 620, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 250, auto: true, snd: [1600, .02], col: '#e0a020', pierce: 2, tc: '#dfe4ec', tw: 1.6 },
+    { id: 'dbarrel', name: 'Double Barrel', price: 6000, kind: 'hit', dmg: 21, rate: .85, spread: .27, range: 390, pellets: 14, ammo: 60, ammoBuy: 40, ammoCost: 300, auto: false, snd: [200, .16], col: '#5a3b22', blast: true },
+    { id: 'crossbow', name: 'Crossbow', price: 7000, kind: 'hit', dmg: 190, rate: .75, spread: 0, range: 1100, pellets: 1, ammo: 40, ammoBuy: 30, ammoCost: 400, auto: false, snd: [520, .06], col: '#7a5530', pierce: 4, head: .5, tc: '#c8a06a', tw: 2.4 },
+    { id: 'lmg', name: 'Light Machine Gun', price: 10000, kind: 'hit', dmg: 40, rate: .07, spread: .06, range: 860, pellets: 1, ammo: 600, ammoBuy: 400, ammoCost: 900, auto: true, snd: [650, .045], col: '#3d4232' },
+    { id: 'dragon', name: "Dragon's Breath", price: 11000, kind: 'hit', dmg: 17, rate: .6, spread: .24, range: 420, pellets: 9, ammo: 60, ammoBuy: 40, ammoCost: 600, auto: false, snd: [180, .16], col: '#b0402a', blast: true, burn: 4, tc: '#ff8a3d', tw: 2.2 },
+    { id: 'drum', name: 'Drum Gun', price: 13000, kind: 'hit', dmg: 31, rate: .05, spread: .06, range: 700, pellets: 1, ammo: 800, ammoBuy: 500, ammoCost: 900, auto: true, snd: [1050, .035], col: '#6b4b2a' },
+    { id: 'tesla', name: 'Tesla Gun', price: 22000, kind: 'hit', dmg: 70, rate: .16, spread: .01, range: 700, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 1500, auto: true, snd: [2600, .05], col: '#3a6fa8', chain: 3, tc: '#8fe3ff', tw: 2.6, gore: 'burn' },
+    { id: 'boomrifle', name: 'Boom Rifle', price: 26000, kind: 'hit', dmg: 90, rate: .32, spread: .012, range: 900, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 1500, auto: true, snd: [340, .1], col: '#7a3a2a', xb: 70, xd: 140, tc: '#ffb347', tw: 3 },
+    { id: 'flak', name: 'Flak Cannon', price: 28000, kind: 'hit', dmg: 34, rate: .55, spread: .3, range: 560, pellets: 10, ammo: 80, ammoBuy: 50, ammoCost: 1500, auto: false, snd: [160, .18], col: '#55603a', blast: true, pierce: 2, tc: '#ffd23f', tw: 2 },
+    { id: 'cluster', name: 'Cluster Launcher', price: 35000, kind: 'rocket', dmg: 260, rate: .9, range: 1100, ammo: 24, ammoBuy: 16, ammoCost: 2000, auto: false, snd: [170, .2], col: '#6a2f3a', boomR: 100, cluster: 5 },
+    { id: 'railgun', name: 'Railgun', price: 40000, kind: 'hit', dmg: 520, rate: 1.1, spread: 0, range: 1600, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 2500, auto: false, snd: [110, .25], col: '#2e3a44', pierce: 99, head: .9, gore: 'blast', tc: '#7dff6a', tw: 6 },
+    { id: 'plasma', name: 'Plasma Rifle', price: 45000, kind: 'hit', dmg: 150, rate: .12, spread: .01, range: 1100, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 2500, auto: true, snd: [1900, .06], col: '#5a2a6a', xb: 45, xd: 90, gore: 'blast', tc: '#ff4dd2', tw: 4 },
+    { id: 'nuke', name: 'Mini Nuke', price: 90000, kind: 'rocket', dmg: 900, rate: 2.4, range: 1200, ammo: 6, ammoBuy: 4, ammoCost: 5000, auto: false, snd: [80, .4], col: '#d8c23a', boomR: 270 },
+    { id: 'blackhole', name: 'Black Hole Gun', price: 120000, kind: 'rocket', dmg: 999, rate: 2.8, range: 900, ammo: 6, ammoBuy: 4, ammoCost: 6000, auto: false, snd: [60, .5], col: '#1c1030', boomR: 200, vortex: true },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 

@@ -24,7 +24,19 @@
     const ex = x + dx * best, ey = y + dy * best;
     GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: (w && w.tw) || wid || 2, c: w && w.tc ? w.tc : byPlayer ? '#fff6a8' : '#ffb0a0' });
     const by = byPlayer ? pl : src;
-    for (const [t, p] of ppl) hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null });
+    for (const [t, p] of ppl) { if (w && w.burn && !p.dead) { p.burn = Math.max(p.burn || 0, w.burn); p.burnBy = by; } hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null }); }
+    if (w && byPlayer) {
+      if (w.xb) explode(ex, ey, w.xb, w.xd, by, false);   // explosive rounds go off where they stop
+      if (w.chain && ppl.length) {   // lightning jumps from the first person hit to the nearest others
+        let from = ppl[0][1]; const done = new Set([from]);
+        for (let n = 0; n < w.chain; n++) {
+          let nx = null, nd = 190; pedsNear(from.x, from.y, 190, q => { if (q.dead || done.has(q) || q === pl) return; const d = hyp(q.x - from.x, q.y - from.y); if (d < nd) { nd = d; nx = q; } });
+          if (!nx) break; done.add(nx);
+          GS.tracers.push({ x0: from.x, y0: from.y, x1: nx.x, y1: nx.y, t: 0, w: 2.2, c: '#bff3ff' });
+          sparks(nx.x, nx.y, R() * TAU, 3); hurt(nx, dmg * .75, { a: Math.atan2(nx.y - from.y, nx.x - from.x), src: by, force: 200, bullet: true, weapon: pl.weapon }); from = nx;
+        }
+      }
+    }
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
     else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); if (hit.driver && hit.ai !== 'player' && R() < .08 * dmg / 30 && byPlayer) { // a lucky shot through the window
@@ -127,7 +139,19 @@
     const [f, d] = w.snd; K.noise(d * 1.4, w.pellets > 1 ? .2 : w.id === 'minigun' ? .06 : .11, w.pellets > 1 ? 300 : 900);
     K.sfx(f, d, 'square', .05, -f * .6); if (w.pellets > 1) K.sfx(90, .18, 'sawtooth', .07, -30);
   }
+  function stepHoles(dt) {
+    if (!GS.holes) return;
+    for (let i = GS.holes.length - 1; i >= 0; i--) {
+      const h = GS.holes[i]; h.t += dt; const R0 = 330;
+      pedsNear(h.x, h.y, R0, p => { if (p.dead || p === GS.pl) return; const dx = h.x - p.x, dy = h.y - p.y, d = Math.max(8, hyp(dx, dy)), f = (1 - d / R0) * 520 + 90; p.x += dx / d * Math.min(d, f * dt); p.y += dy / d * Math.min(d, f * dt); p.state = 'flee'; });
+      for (const c of GS.cars) { if (c === GS.pl.car) continue; const dx = h.x - c.x, dy = h.y - c.y, d = hyp(dx, dy); if (d < R0 && d > 10) { c.vx += dx / d * 600 * dt; c.vy += dy / d * 600 * dt; } }
+      for (let k = 0; k < 3; k++) { const t = R() * TAU, d = rr(60, 220); GS.sparks.push({ x: h.x + Math.cos(t) * d, y: h.y + Math.sin(t) * d, vx: -Math.cos(t) * d * 3 + Math.sin(t) * 300, vy: -Math.sin(t) * d * 3 - Math.cos(t) * 300, t: 0, T: .3 }); }
+      if (R() < dt * 30) GS.smoke.push({ x: h.x + rr(-20, 20), y: h.y + rr(-20, 20), r: 18, t: 0, T: .6, dark: true });
+      if (h.t >= h.T) { GS.holes.splice(i, 1); const w = WBY.blackhole; pedsNear(h.x, h.y, 110, p => { if (!p.dead && p !== GS.pl) hurt(p, 9999, { how: 'boom', a: R() * TAU, src: h.src, force: 600, weapon: 'blackhole' }); }); explode(h.x, h.y, w.boomR, w.dmg * .5, h.src, true); K.flash('#b13cff', .35); }
+    }
+  }
   function stepProjectiles(dt) {
+    stepHoles(dt);
     for (let i = GS.rockets.length - 1; i >= 0; i--) {
       const r = GS.rockets[i]; r.t += dt; const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
@@ -136,7 +160,13 @@
       if (!boom && GS.heli && !GS.heli.dead && hyp(GS.heli.x - nx, GS.heli.y - GS.heli.z * .25 - ny) < 40) boom = true;
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
-      if (boom) { GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket']; explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell); }
+      if (boom) {
+        GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket'];
+        if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); K.sfx(70, 1.4, 'sawtooth', .07, -40); continue; }
+        explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell);
+        if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(70, 150), bx = r.x + Math.cos(t) * d, by2 = r.y + Math.sin(t) * d; GS.pending.push({ t: .18 + k * .09, f: () => explode(bx, by2, 75, 160, r.src, false) }); }
+        if (rw.id === 'nuke') { K.flash('#fff6d0', .7); K.shake && K.shake(30); for (let k = 0; k < 6; k++) { const t = k / 6 * TAU; GS.pending.push({ t: .15 + k * .05, f: () => explode(r.x + Math.cos(t) * 160, r.y + Math.sin(t) * 160, 110, 300, r.src, true) }); } }
+      }
     }
     for (let i = GS.nades.length - 1; i >= 0; i--) {
       const n = GS.nades[i]; n.t -= dt; n.vz -= 600 * dt; n.z += n.vz * dt; if (n.z < 0) { n.z = 0; n.vz *= -.4; n.vx *= .6; n.vy *= .6; }
