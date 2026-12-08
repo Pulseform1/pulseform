@@ -118,6 +118,7 @@ export async function makeShots(renderer, tl) {
   // the camera never goes into the hillside
   const aimS = (cam, pos, look, fov) => { const h = CO.H(pos.x, pos.z) + 1.4; if (pos.y < h) pos.y = h; aim(cam, pos, look, fov); };
   const FX = { grain: 0, vignette: 0.22 };
+  const BRD = { camY: 3.0, lookY: 4.8 }, FUMEA = 1.75, JSIDE = 1;
   const R0 = (o = {}) => ({ fx: { ...FX, ...(o.fx || {}) }, post: o.post || {}, capY: o.capY });
 
   // ------------------------------------------------------------------ the pits
@@ -196,8 +197,10 @@ export async function makeShots(renderer, tl) {
         G.focus(G.sum(0, 18), 40); G.setClock(45 - lt * 1.0);
         for (let i = 0; i < 8; i++) { const st = i === REXT ? rexStages[2] : i === JUNET ? juneStages[0] : null; if (st) onBench(st, i); }
         const builders = [[REXT, rex], [JUNET, june], [0, bots[0]], [3, bots[1]], [4, bots[2]], [5, bots[3]], [6, bots[4]], [7, bots[5]]];
-        builders.forEach(([i, c], j) => { const p = benchFront(i, 0.9); P(c, { pos: p, dir: toward(p, benchTop(i)), expr: "determined", armA: [1.5 + Math.sin(lt * 10 + j) * 0.3, 0.4], armB: [1.2 + Math.cos(lt * 9 + j) * 0.3, 0.5] }); });
-        const k = ease(clamp(lt / th)); aimS(cam, G.sum(lerp(-6.5, -7, k), lerp(37, 34, k)).add(V(0, lerp(2.2, 2.0, k), 0)), G.sum(-9.5, 6).add(V(0, 2.2, 0)), 46);
+        builders.forEach(([i, c], j) => { const p = benchFront(i, 0.9, i === REXT ? 3.4 : 1.7); P(c, { pos: p, dir: toward(p, benchTop(i)), expr: "determined", armA: [1.5 + Math.sin(lt * 10 + j) * 0.3, 0.4], armB: [1.2 + Math.cos(lt * 9 + j) * 0.3, 0.5] }); });
+        // from the pit lane: Rex hammering in the foreground, the BUILD clock just beyond him at the end of the lane
+        const k = ease(clamp(lt / th)), rf = benchFront(REXT, 0.9, 3.4), ck = G.clockBoard.position;
+        aimS(cam, G.sum(lerp(-7.4, -7.9, k), lerp(17.5, 16.2, k)).add(V(0, 2.0, 0)), rf.clone().lerp(ck, 0.5).add(V(0, 2.4, 0)), 56);
         return R0({ capY: H * 0.7 });
       }
       // ...then race it down a mountain: from behind the start gate, the whole course falling away below
@@ -397,21 +400,20 @@ export async function makeShots(renderer, tl) {
     board(lt, sh) {
       const cam = use(G), D = sh.dur, ei8 = wordAt(sh, "s18", /^eighth/i, 0.45); G.setMood("golden", { az: -2.0, el: 0.28 }); G.focus(G.board.position, 30);
       G.board.userData.set(ROWS, clamp(lt / Math.max(0.3, ei8 - 0.1)), lt > ei8 - 0.1 ? 7 : -1);
-      const b = G.board.position.clone(), n = V(Math.sin(0.5), 0, Math.cos(0.5)), k = ease(clamp(lt / D));
-      const rt8 = V(Math.cos(0.5), 0, -Math.sin(0.5)).multiplyScalar(0.5), look = b.clone().add(V(0, lerp(5.5, 3.4, sm(ei8 - 0.2, ei8 + 0.4, lt)), 0)).add(V(-0.1, 0, 0)), at8 = sm(ei8 - 0.25, ei8 + 0.35, lt);
-      aimS(cam, b.clone().add(n.clone().multiplyScalar(lerp(11.5, 8.6, at8))).add(V(lerp(0.4, 0.1, k), lerp(5.5, 3.8, at8), 0)).add(rt8), look.clone().lerp(b.clone().add(V(0, 3.2, 0)), at8).add(rt8), 44);
-      const rp = b.clone().add(n.clone().multiplyScalar(3.2)).add(V(2.8, 0, -1.2)); rp.y = G.H(rp.x, rp.z); P(rexHi, { pos: rp, dir: -1, expr: lt > ei8 ? "shock" : "worried", sweat: lt > ei8 ? 1 : 0, shadesOff: true, look: [-0.3, 0.6], armA: [0.4, 0.3], armB: [0.4, 0.3] });
-      return R0({ capY: H * 0.82 });
+      // the WHOLE board (header + all 8 rows) fills the upper frame; Rex stands below it, in front
+      const b = G.board.position.clone(), n = V(Math.sin(0.5), 0, Math.cos(0.5)), rt = V(Math.cos(0.5), 0, -Math.sin(0.5)), k = ease(clamp(lt / D));
+      aimS(cam, b.clone().add(n.clone().multiplyScalar(lerp(13.6, 12.6, k))).add(V(0, BRD.camY, 0)), b.clone().add(V(0, BRD.lookY, 0)), 44);
+      const rp = b.clone().add(n.clone().multiplyScalar(2.2)).add(rt.clone().multiplyScalar(1.3)); rp.y = G.H(rp.x, rp.z); P(rexHi, { pos: rp, dir: -1, expr: lt > ei8 ? "shock" : "worried", sweat: lt > ei8 ? 1 : 0, shadesOff: true, look: [-0.3, 0.6], armA: [0.4, 0.3], armB: [0.4, 0.3] });
+      return R0({ capY: H * 0.86 });
     },
-
-    // 20. He went so purple, he started steaming.
     fume(lt, sh) {
       const cam = use(G), D = sh.dur, pu = wordAt(sh, "s19", /^purple/i, 0.35), stm = wordAt(sh, "s19", /^steaming/i, 0.75); G.setMood("golden", { az: -2.0, el: 0.28 }); G.focus(G.board.position, 30);
       G.board.userData.set(ROWS, 1, 7);
       const b = G.board.position.clone(), n = V(Math.sin(0.5), 0, Math.cos(0.5)), rp = b.clone().add(n.clone().multiplyScalar(2.6)).add(V(0.5, 0, -0.3)); rp.y = G.H(rp.x, rp.z);
       P(rexHi, { pos: rp, dir: -1, expr: "angry", fume: sm(pu - 0.3, pu + 0.4, lt) * (lt < stm - 0.2 ? 0.75 : 1), shadesOff: true, armA: [0.2, 0.2], armB: [0.2, 0.2], bounce: lt > stm ? Math.abs(Math.sin(lt * 20)) * 0.02 : 0 });
-      const jp = rp.clone().add(V(-1.9, 0, 0.6)); jp.y = G.H(jp.x, jp.z); P(june, { pos: jp, dir: 1, expr: "peace", armA: [2.5, 0.3], armB: [0.4, 0.3] });
-      const hp = head(rexHi), k = ease(clamp(lt / D)); aimS(cam, hp.clone().add(n.clone().multiplyScalar(lerp(4.4, 3.7, k))).add(V(0.3, -0.25, 0)), hp.clone().add(V(0, lerp(1.0, 0.85, k), 0)), 50);
+      const jp = rp.clone().add(V(Math.cos(0.5 + FUMEA), 0, -Math.sin(0.5 + FUMEA)).multiplyScalar(-1.7 * JSIDE)).add(V(Math.sin(0.5 + FUMEA), 0, Math.cos(0.5 + FUMEA)).multiplyScalar(-0.6)); jp.y = G.H(jp.x, jp.z); P(june, { pos: jp, dir: 1, expr: "peace", armA: [2.5, 0.3], armB: [0.4, 0.3] });
+      // Rex is the hero; the camera swings off the board so behind him is golden sky and peaks, no half-cut text
+      const hp = head(rexHi), k = ease(clamp(lt / D)), m = V(Math.sin(0.5 + FUMEA), 0, Math.cos(0.5 + FUMEA)); aimS(cam, hp.clone().add(m.multiplyScalar(lerp(4.6, 3.9, k))).add(V(0, -0.35, 0)), hp.clone().add(V(0, lerp(0.9, 0.75, k), 0)), 50);
       if (lt > stm) shake(cam, 0.01, lt);
       return R0({ post: dofTo(hp, 0.0012, 0.009), capY: H * 0.8 });
     },
