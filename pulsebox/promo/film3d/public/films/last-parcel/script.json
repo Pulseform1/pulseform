@@ -144,10 +144,10 @@
   {
    "id": "s11",
    "who": "N",
-   "text": "Right at noon.",
+   "text": "Bong.",
    "shot": "bell",
-   "cap": "Right at noon.",
-   "gap": 1.0,
+   "cap": "Bong.",
+   "gap": 0.5,
    "mood": "",
    "prompt": "",
    "dur": 1.16
@@ -160,7 +160,8 @@
    "cap": "And inside the parcel? A birthday cake. Well. It was a cake.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.939
   },
   {
    "id": "n90",

@@ -120,5 +120,15 @@
   "sim": 0.711,
   "pesq": 2.53,
   "heard": "m old or on"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.79,
+  "sim": 0.88,
+  "pesq": 3.84,
+  "heard": "and inside the parcel a birthday cake well it was a cake"
  }
 }

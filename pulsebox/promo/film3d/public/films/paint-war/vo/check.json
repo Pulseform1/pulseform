@@ -98,5 +98,15 @@
   "sim": 0.881,
   "pesq": 4.15,
   "heard": "and little pip pip has painted one corner"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.33,
+  "sim": 0.843,
+  "pesq": 3.48,
+  "heard": "ten seconds left"
  }
 }
