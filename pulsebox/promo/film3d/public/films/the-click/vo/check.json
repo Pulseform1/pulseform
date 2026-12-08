@@ -138,5 +138,15 @@
   "sim": 0.893,
   "pesq": 3.49,
   "heard": "the impossible vault swung open and the boss steaming"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.68,
+  "sim": 0.892,
+  "pesq": 3.83,
+  "heard": "she kept what was inside and bought a better stethoscope"
  }
 }
