@@ -215,7 +215,7 @@ export async function makeShots(renderer, tl) {
       // three other gliders cruising in a line; he pulls up from among them, climbs over, then floats down past them
       const vx = 7; gO.slice(0, 3).forEach((g, i) => { const p = base.clone().add(V(-10 + i * 7 - lt * vx * 0.15, -2 - i * 0.6 - lt * 0.5, -i * 3)); g.visible = true; g.userData.pose(p, -0.06, -Math.PI / 2, Math.sin(lt + i) * 0.05); hang(folk[i], g, "son", { dir: -1, expr: "neutral" }); });
       const up = sm(pu, pu + 0.9, lt) * (1 - sm(fl, fl + 0.6, lt)), climb = sm(pu, fl, lt), down = sm(fl, D, lt);
-      const p = base.clone().add(V(-13 + lt * 3, -2 + climb * 9 - down * 12, 1.5)); gS.visible = true; gS.userData.pose(p, up * 0.7 - down * 0.12, -Math.PI / 2, 0);
+      const p = base.clone().add(V(-13 + lt * 3, -2 + climb * 9 - down * 12, 4.5)); gS.visible = true; gS.userData.pose(p, up * 0.7 - down * 0.12, -Math.PI / 2, 0);
       hang(son, gS, "son", { dir: -1, expr: lt < fl ? "determined" : "smug" });
       if (lt > pu && lt < fl) kit.lines(p.clone().add(V(-2.2, -2.4, 0)), lt, 0.8);
       const k = ease(clamp(lt / D)), ly = (p.y + base.y - 3.2) / 2, lx = p.x * 0.88 + (base.x - 3 - lt * 1.05) * 0.12; aim(cam, V(lx - lerp(6, 4, k), ly + lerp(6.5, 5.5, k), base.z + 12), V(lx, ly - 0.6, base.z - 0.5), 48);
