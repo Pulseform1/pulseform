@@ -335,9 +335,9 @@ export async function makeShots(renderer, tl) {
       const pm = BOMBS[0][0], bx = BOMBS[0][2], bz = BOMBS[0][3];
       const cuts = [bm - 0.06, hf - 0.06], i = cutOf(lt, cuts), a = sinceCut(lt, cuts);
       if (i === 0) {   // Bruno spots it: the bomb in the foreground, him rolling in, grinning
-        const m = mm(lt, [[0, 22.2], [cuts[0], 23.98]]); stage(m, lt, { hi: [1] }); mayorAt(); crowdAll((q) => ({ expr: q % 2 ? "worried" : "look" }), lt, V(bx, 0, bz));
+        const m = mm(lt, [[0, 22.2], [cuts[0], 23.98]]); stage(m, lt, { hi: [1], hide: [2, 3] }); mayorAt(); crowdAll((q) => ({ expr: q % 2 ? "worried" : "look" }), lt, V(bx, 0, bz));
         ex[1] = { expr: lt > cuts[0] * 0.4 ? "grin" : "determined" };
-        aim(cam, V(bx + 3.6, 0.8, bz + 1.6), V(bx - 2.4, 0.9, bz - 1.4), 44); hand(cam, 0.008, lt);
+        aim(cam, V(bx + 5.2, 2.0, bz + 3.8), V(bx - 2.2, 0.8, bz - 1.6), 42); hand(cam, 0.008, lt);
         hud(m);
         return { post: POST({ dof: dofTo(V(bx, 0.7, bz), 0.0007, 0.01) }), capY: H * 0.74 };
       }
@@ -355,7 +355,7 @@ export async function makeShots(renderer, tl) {
       // up and over: the red circle where the street used to be grey
       const k = ease(clamp(a / (D - cuts[1]))), m = mm(lt, [[cuts[1], pm + 0.36], [D, pm + 1.4]]);
       stage(m, lt); mayorAt({ expr: "shock" }); crowdAll((q) => (q % 2 ? gaspO(lt, q) : cheerO(lt, q)), lt);
-      aim(cam, V(bx + lerp(-2, 1, k), lerp(5, 15, k), bz + lerp(6, 9, k)), V(bx, 0, bz - lerp(0, 1, k)), 46);
+      aim(cam, V(bx + lerp(2.5, 4, k), lerp(6, 16, k), bz - lerp(6, 9, k)), V(bx, 0, bz + lerp(0, 1, k)), 46);
       hud(m);
       return { post: POST(), capY: H * 0.72 };
     },
@@ -410,13 +410,13 @@ export async function makeShots(renderer, tl) {
       ex[4] = { expr: "happy", armA: [2.6, 0.2], armB: [1.3, 0.3], bounce: Math.abs(Math.sin(lt * 12)) * 0.03 };
       if (i === 0) {   // close on Pip, tiny, beaming, going round and round
         Sq.focus(V(-10, 0, -10), 6); crowdAll((q) => ({ expr: "look" }), lt, rpos(4, m));
-        const hd = riderHead(4, m); aim(cam, hd.clone().add(V(1.6, 0.1, 2.4)), hd.clone().add(V(0, -0.2, 0)), 36); hand(cam, 0.01, lt);
+        const hd = riderHead(4, m); aim(cam, hd.clone().add(V(2.5, 0.25, 1.0)), hd.clone().add(V(0, -0.2, 0)), 36); hand(cam, 0.01, lt);
         return { post: POST({ dof: dofTo(hd, 0.0012, 0.012) }), capY: H * 0.74 };
       }
       // pull back, way back: one little green patch in a sea of everyone else's paint; the crowd laughs
       Sq.focus(V(-4, 0, -4), 16); crowdAll((q) => (lt > co - 0.2 ? laughO(lt, q) : { expr: "look" }), lt, rpos(4, m));
       const k = ease(clamp(a / (D - cuts[0])) * 1.4), c = V(-10, 0, -10);
-      aim(cam, c.clone().add(V(lerp(1.4, 9, k), lerp(2.4, 22, k), lerp(2.6, 14, k))), c.clone().lerp(V(-2, 0, -2), k), 42); whipIn(cam, a, lt, 0.2);
+      aim(cam, c.clone().add(V(lerp(2.4, 7, k), lerp(2.0, 17, k), lerp(1.4, 9, k))), c.clone().lerp(V(-7, 0, -7), k), lerp(42, 50, k)); whipIn(cam, a, lt, 0.2);
       hud(m, sm(0.2, 0.6, a));
       return { post: POST(), capY: H * 0.74 };
     },
@@ -441,7 +441,7 @@ export async function makeShots(renderer, tl) {
       ex[4] = m >= 66 ? { expr: "determined", armA: [1.25, 0.35], armB: [1.3, 0.3] } : { expr: "determined", look: [0.5, 0.3] };
       stage(m, lt, { hi: [4], wide: { 4: m >= 66 ? lerp(0.28, 1, w) : 1 } }); mayorAt({ expr: "surprised" }); crowdAll((q) => (m >= 66 ? gaspO(lt, q) : { expr: "look" }), lt, rpos(4, m));
       const hd = riderHead(4, m), k = ease(clamp(lt / D));
-      aim(cam, hd.clone().add(V(lerp(1.8, 2.8, k), lerp(0.2, 1.4, k), lerp(2.2, 3.8, k))), hd.clone().add(V(0.6, -0.5, 0.6)), 40);
+      const f4 = fwdOf(4, m), r4 = V(f4.z, 0, -f4.x); aim(cam, hd.clone().addScaledVector(f4, lerp(3.4, 4.6, k)).addScaledVector(r4, 1.2).add(V(0, lerp(0.7, 1.4, k), 0)), hd.clone().add(V(0, -0.3, 0)), 42);
       const z = m >= 66 && m < 66.25; if (m >= 66) { speedLines(1 - clamp((m - 66) / 0.5), lt, W / 2, H * 0.5, "#ffe36a"); pop("SHWING!", W / 2, H * 0.27, gi, lt, 190, "#ffd23f", 1.2); }
       hud(m);
       return { post: POST({ warm: 0.4, dof: dofTo(hd, 0.0009, 0.01) }), fx: { flash: z ? 0.4 : 0 }, capY: H * 0.74 };

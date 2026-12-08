@@ -28,5 +28,15 @@
   "sim": 0.871,
   "pesq": 3.16,
   "heard": "the whole town laughed"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.82,
+  "sim": 0.905,
+  "pesq": 3.7,
+  "heard": "butthe rule is simple anything hanging over the edge gets chopped off"
  }
 }
