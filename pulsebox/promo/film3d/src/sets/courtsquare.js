@@ -117,7 +117,7 @@ export async function createCourtSquare(renderer) {
   for (const s of [-1, 1]) { const ch = bx(0.05, 1.0, 0.05, std(0x4a4a52, 0.5), s * 2.4, 1.0, 0); sign.add(ch); }
   let signKey = "";
   // flip: k 0..1 spins the board once round its long axis; the new text shows from halfway
-  const setSign = (oldT, newT, k = 1, o = {}) => { const show = k < 0.5 ? oldT : newT, key = show + (o.col || ""); if (key !== signKey) { paintSign(show, o.sub, o.col); signKey = key; } signBoard.rotation.x = k > 0 && k < 1 ? k * TAU * (o.turns || 1) : 0; };
+  const setSign = (oldT, newT, k = 1, o = {}) => { const show = k < 0.5 ? oldT : newT, key = show + "|" + (o.sub || "") + "|" + (o.col || ""); if (key !== signKey) { paintSign(show, o.sub, o.col); signKey = key; } signBoard.rotation.x = k > 0 && k < 1 ? k * TAU * (o.turns || 1) : 0; };
   paintSign("CLASSIC");
 
   // ---- the scoreboard: a wooden frame on a post beside the stand

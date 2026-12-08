@@ -185,9 +185,13 @@ export async function makeShots(renderer, tl) {
       const cam = use(C), D = sh.dur; C.setMood("gold"); C.focus(V(0, 3, -2), 12);
       const ev = wordAt(sh, "s3", /^every/i, 0.45), ru = wordAt(sh, "s3", /^rules/i, 0.85);
       // the sign spins faster and faster, the rules flickering past; crash zoom into it on "rules"
-      const spin = sm(ev - 0.3, ru, lt), idx = Math.floor(lt * lerp(2, 14, spin)) % RULES.length;
-      C.setSign(RULES[idx], RULES[idx], spin > 0 && lt < ru + 0.15 ? (lt * lerp(1, 5, spin)) % 1 : 1, { sub: "NEXT RULE" });
-      if (lt > ru + 0.15) C.setSign("???", "???", 1, { sub: "NEXT RULE", col: "#ff7a1a" });
+      // the board flips over to the next rule, faster and faster (each flip is quick, the text sits flat and readable
+      // in between); it lands on "???" well before the crash zoom and stays put
+      const sEnd = Math.max(ev + 0.3, ru - 0.75), spin = sm(ev - 0.3, sEnd, lt), x = clamp(lt - (ev - 0.3), 0, sEnd - (ev - 0.3)), ph = 2.2 * x + 2.6 * x * x;
+      const idx = Math.floor(ph), f = ph - idx, fk = lt >= sEnd ? clamp((lt - sEnd) / 0.22) : f > 0.72 ? (f - 0.72) / 0.28 : 0;
+      if (lt < ev - 0.3) C.setSign("CLASSIC", "CLASSIC", 1, { sub: "THIS RULE" });
+      else if (lt < sEnd) C.setSign(RULES[idx % RULES.length], RULES[(idx + 1) % RULES.length], fk, { sub: "NEXT RULE" });
+      else C.setSign(RULES[idx % RULES.length], "???", fk >= 1 ? 1 : fk, { sub: "NEXT RULE", col: "#ff7a1a" });
       Object.entries(PL).forEach(([k2, p]) => P({ twA, twB, kA, kB }[k2], { pos: p, dir: p.x < 0 ? 1 : -1, back: true, expr: "look", look: [0, 1] }));
       crowdAll((i) => ({ expr: "surprised", look: [0, 1] }), V(0, 1, 0));
       const z = eo(clamp((lt - ru + 0.1) / 0.25)), k = clamp(lt / D);
@@ -362,7 +366,7 @@ export async function makeShots(renderer, tl) {
         return { post: POST({ warm: 0.5, dof: dofTo(hp, 0.002, 0.016) }), fx, capY: H * 0.8 };
       }
       // the sign starts to turn, slowly; slow push in from below, the crowd holding its breath
-      C.focus(V(0, 3, -2), 12); C.setSign("???", "GIANT PLAYERS", clamp(pl / (D - cuts[2])) * 0.45, { sub: "LAST RULE", col: "#ff7a1a" });
+      C.focus(V(0, 3, -2), 12); C.setSign("???", "???", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.signBoard.rotation.x = Math.sin(pl * 9) * 0.06 * sm(0, 0.8, pl);   // trembling on its chains, still readable
       Object.entries(PL).forEach(([k2, p]) => P({ twA, twB, kA, kB }[k2], { pos: p, dir: p.x < 0 ? 1 : -1, back: true, expr: "look" }));
       crowdAll(() => ({ expr: "worried", sweat: 0.6 }), V(0, 1, 0));
       const k = clamp(pl / (D - cuts[2]));
@@ -386,7 +390,7 @@ export async function makeShots(renderer, tl) {
 
     // 13. The twins couldn't keep their balance. But the kids had been falling over all game.
     wobble(lt, sh) {
-      const cam = use(C), D = sh.dur; C.setMood("sunset"); C.setSign("GIANT PLAYERS", "GIANT PLAYERS", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.setScore(4, 4); C.setBall("basket", 1.2 * 2.8);
+      const cam = use(C), D = sh.dur; C.sign.visible = false; C.setMood("sunset"); C.setSign("GIANT PLAYERS", "GIANT PLAYERS", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.setScore(4, 4); C.setBall("basket", 1.2 * 2.8);
       const bu = wordAt(sh, "s12", /^but/i, 0.45), al = wordAt(sh, "s12", /^falling/i, 0.75), cuts = [bu - 0.05, al - 0.2, al + 0.35], [pi, pl] = part(lt, cuts); const G = 2.8;
       if (pi === 0) {
         // the giant twins wobble wider and wider, then topple into each other: THOOM
@@ -421,7 +425,7 @@ export async function makeShots(renderer, tl) {
 
     // 14. They didn't jump. They just fell... all the way to the hoop.
     fall(lt, sh) {
-      const cam = use(C), D = sh.dur; C.setMood("sunset"); C.setSign("GIANT PLAYERS", "GIANT PLAYERS", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.setScore(4, 4); C.focus(V(5, 2, 0), 14);
+      const cam = use(C), D = sh.dur; C.sign.visible = false; C.setMood("sunset"); C.setSign("GIANT PLAYERS", "GIANT PLAYERS", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.setScore(4, 4); C.focus(V(5, 2, 0), 14);
       const fe = wordAt(sh, "s13", /^fell/i, 0.5), G = 2.8;
       // kid B tips into kid A, kid A goes over like a tree toward the hoop, ball held high; ultra slow motion near the end
       const st = slow(lt, fe, D, 0.45), tipB = eo(clamp((st - (fe - 0.6)) / 0.5)), fA = clamp((st - (fe - 0.15)) / 1.4), rA = -Math.pow(fA, 1.6) * 0.69;
@@ -442,7 +446,7 @@ export async function makeShots(renderer, tl) {
 
     // 15. Hoop, backboard, and half the stands. Gone.
     slam(lt, sh) {
-      const cam = use(C), D = sh.dur; C.setMood("sunset"); C.setSign("GIANT PLAYERS", "GIANT PLAYERS", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.setScore(4, 5);
+      const cam = use(C), D = sh.dur; C.sign.visible = false; C.setMood("sunset"); C.setSign("GIANT PLAYERS", "GIANT PLAYERS", 1, { sub: "LAST RULE", col: "#ff7a1a" }); C.setScore(4, 5);
       const hb = wordAt(sh, "s14", /^backboard/i, 0.3), hs = wordAt(sh, "s14", /^half/i, 0.55), gn = wordAt(sh, "s14", /^gone/i, 0.85), cuts = [hb - 0.1, hs - 0.1, gn - 0.12], [pi, pl] = part(lt, cuts);
       const hoop = C.hoops[1], hp = hoop.parts, hm = hoop.home, G = 2.8;
       // the wreck, in hoop-local space: the rim rips off, the board spins away, the post goes over; the stand bursts
