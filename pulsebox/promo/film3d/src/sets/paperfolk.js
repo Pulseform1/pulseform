@@ -218,12 +218,26 @@ export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
     Object.assign(P, { walk: 0, amt: 0, look: [0, 0], expr: "neutral", talk: 0, dir: 1, blink: true, tint: null, armA: null, armB: null, tilt: 0, sit: 0, props: {}, tears: 0, drop: -1, wobble: 0, bounce: 0, crouch: 0, umbrella: 0, hatOff: 0, torch: 0, back: false }, o);
     if (o.pos) group.position.copy(o.pos);
     group.visible = o.visible ?? true;
-    draw(P); tex.needsUpdate = true;
+    draw(P); if (o.splats && o.splats.length) splat(o.splats); tex.needsUpdate = true;
     if (P.tint) mat.color.set(P.tint); else mat.color.set(0xffffff);
     // roll: tip the whole figure in the picture plane (jumps, slides, tumbles); alpha: see-through (a ghost)
     card.rotation.order = "YXZ"; card.rotation.z = o.roll || 0;
     const al = o.alpha ?? 1; mat.transparent = al < 1; mat.opacity = al; mat.depthWrite = al >= 1; blob.material.opacity = 0.55 * al;
     return group;
+  }
+  // splats: paint blobs on the figure (PAINT WAR). [{ c: colour, k: 0..1 how much, seed }]. Drawn only over what is
+  // already drawn (source-atop), and never over the eyes and mouth, so the face still reads
+  function splat(list) {
+    const hr = S.headR, hy = S.h - hr * 1.0;
+    g.save(); g.setTransform(PPM * P.dir, 0, 0, -PPM, c.width / 2, c.height - FOOTM * PPM); g.globalCompositeOperation = "source-atop";
+    for (const sp of list) { const k = clamp(sp.k ?? 1); if (k <= 0) continue; const r = rnd(sp.seed ?? 7), n = Math.round(4 + k * 18);
+      g.fillStyle = sp.c;
+      for (let i = 0; i < n; i++) { const x = (r() - 0.5) * S.bw * 1.5, y = r() * (S.h + hr * 0.2), rad = (0.035 + r() * 0.07) * (0.6 + k * 0.7);
+        if (Math.hypot(x * 1.1, (y - hy) * 1.3) < hr * 0.78) continue;   // keep the face clear
+        g.beginPath(); for (let j = 0; j < 9; j++) { const a = j / 9 * TAU, rr = rad * (0.75 + r() * 0.5); g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill();
+        if (r() > 0.5) { g.beginPath(); g.arc(x + (r() - 0.5) * rad * 3, y - rad * (1 + r()), rad * 0.3, 0, TAU); g.fill(); }   // a drip or fleck
+        if (r() > 0.6) g.fillRect(x - rad * 0.15, y - rad * 2.2, rad * 0.3, rad * 2.2); } }
+    g.restore();
   }
   // turn the picture to the camera and the shadow card to the sun (call after the camera is placed)
   function faceTo(cam, sunDir) {
