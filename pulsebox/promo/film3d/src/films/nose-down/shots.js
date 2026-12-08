@@ -33,7 +33,8 @@ const VILL = (i) => ({ ...BIG, h: 1.24 + (i % 3) * 0.05, headR: 0.28, bw: 0.5 + 
 export async function makeShots(renderer, tl) {
   const G = await createGliderHill(renderer);
   celShade(G);
-  const kit = makeKit(tl, { G }), { P, use, wordAt, dofTo, head, mk } = kit;
+  const kit = makeKit(tl, { G }), { use, wordAt, dofTo, head, mk } = kit;
+  const P = (c, o) => kit.P(c, { reachA: 1, reachB: 1, ...o });   // (arm reach persists in the rig: reset it unless a pose sets it)
   const at = G.at;
   const son = mk(SON, { res: 1.6 }), girl = mk(GIRL, { res: 1.6 }), sonHi = mk(SON, { res: 3 }), girlHi = mk(GIRL, { res: 3 });
   const folk = Array.from({ length: 10 }, (_, i) => mk(VILL(i), { res: 1.0 }));
@@ -62,10 +63,13 @@ export async function makeShots(renderer, tl) {
   // hanging from a flying glider: both hands on the control bar, the pilot fixed to the A-frame so the whole rig pitches together.
   // First placed straight under the bar (so marks drawn this frame land right); once the camera is set (route update) the figure is
   // tipped in the picture plane to match the A-frame as seen on screen, and moved so the hands stay on the bar.
-  const ARM_A = [2.4, 0.25], ARM_B = [2.45, 0.2], pilots = [];
-  const handY = (c) => { const S = c.spec, sh = S.h - S.headR * 1.72 - S.bh - 0.02 + S.bh * 0.82; return sh - (Math.cos(ARM_A[0]) + Math.cos(ARM_B[0])) / 2 * 0.42 * S.bh - (Math.cos(ARM_A[0] + ARM_A[1]) + Math.cos(ARM_B[0] + ARM_B[1])) / 2 * 0.4 * S.bh; };
+  // arms straight up and long enough that the hands grip the bar just above the head: the pilot hangs wholly below the triangle
+  const ARM_A = [2.84, 0.05], ARM_B = [2.88, 0.04], pilots = [];
+  const shY = (S) => S.h - S.headR * 1.72 - S.bh - 0.02 + S.bh * 0.82;
+  const reachOf = (S) => (S.h + 0.12 - shY(S)) / (-(Math.cos(ARM_A[0]) + Math.cos(ARM_B[0])) / 2 * 0.42 * S.bh - (Math.cos(ARM_A[0] + ARM_A[1]) + Math.cos(ARM_B[0] + ARM_B[1])) / 2 * 0.4 * S.bh);
+  const handY = (c) => c.spec.h + 0.12;
   const barOf = (g) => { g.updateMatrixWorld(true); return { bar: g.localToWorld(V(0, -1.25, 0.55)), top: g.localToWorld(V(0, 0.5, 0.25)) }; };
-  const hang = (c, g, who, o = {}) => { const { bar } = barOf(g); pilots.push([c, g]); return P(c, { pos: bar.clone().add(V(0, -handY(c), 0)), dir: o.dir ?? 1, ...o, armA: ARM_A, armB: ARM_B }); };
+  const hang = (c, g, who, o = {}) => { const { bar } = barOf(g); pilots.push([c, g]); const R = reachOf(c.spec); return P(c, { pos: bar.clone().add(V(0, -handY(c), 0)), dir: o.dir ?? 1, ...o, armA: ARM_A, armB: ARM_B, reachA: R, reachB: R }); };
   kit.onReset(() => (pilots.length = 0));
   const fixPilots = (set) => {
     const cam = set.camera; cam.updateMatrixWorld(true);
@@ -214,7 +218,7 @@ export async function makeShots(renderer, tl) {
       const p = base.clone().add(V(-13 + lt * 3, -2 + climb * 9 - down * 12, 1.5)); gS.visible = true; gS.userData.pose(p, up * 0.7 - down * 0.12, -Math.PI / 2, 0);
       hang(son, gS, "son", { dir: -1, expr: lt < fl ? "determined" : "smug" });
       if (lt > pu && lt < fl) kit.lines(p.clone().add(V(-2.2, -2.4, 0)), lt, 0.8);
-      const k = ease(clamp(lt / D)), ly = (p.y + base.y - 3.2) / 2, lx = p.x * 0.88 + (base.x - 3 - lt * 1.05) * 0.12; aim(cam, V(lx - 1, ly + lerp(0.5, -0.5, k), base.z + 13.5), V(lx, ly, base.z), 48);
+      const k = ease(clamp(lt / D)), ly = (p.y + base.y - 3.2) / 2, lx = p.x * 0.88 + (base.x - 3 - lt * 1.05) * 0.12; aim(cam, V(lx - lerp(6, 4, k), ly + lerp(6.5, 5.5, k), base.z + 12), V(lx, ly - 0.6, base.z - 0.5), 48);
       return { post: POST({ dof: dofTo(p, 0.0003, 0.005) }) };
     },
 
@@ -252,7 +256,7 @@ export async function makeShots(renderer, tl) {
         if (fly < 0) { const p = deck(x, lerp(1.5, LIP, ei(u))); P(c, { pos: p, dir: 1, expr: "determined", walk: lt * 3.4, amt: 0.8, armA: [2.4, 0.25], armB: [2.45, 0.2] }); holdG(g, p, who, 0.05, Math.PI); }
         else { const p = deck(x, LIP).add(V(0, FEET[who] + fly * (who === "son" && c === son ? 1.6 : 0.2), -fly * 11)); g.visible = true; g.userData.pose(p, c === son ? 0.25 : c === girl ? -0.2 : 0, Math.PI, 0); hang(c, g, who, { expr: "determined" }); } });
       // low on the slope under the lip, looking up the ramp as they come off it over our heads
-      const k = ease(clamp(lt / D)); aim(cam, deck(-7.5, LIP - 4).add(V(0, lerp(3.4, 1.4, k), 0)), deck(0.5, lerp(-2, LIP - 0.5, k)).add(V(0, lerp(0.8, 2.4, k), 0)).lerp(gG.position.clone().add(V(-0.5, -1.4, -3)), sm(jp - 0.2, jp + 0.4, lt)), lerp(46, 52, k));
+      const k = ease(clamp(lt / D)); aim(cam, deck(-7.5, LIP - 4).add(V(0, lerp(4.2, 4.6, k), 0)), deck(0.5, lerp(-2, LIP - 0.5, k)).add(V(0, lerp(0.8, 2.4, k), 0)).lerp(gG.position.clone().add(V(-0.5, -1.4, -3)), sm(jp - 0.2, jp + 0.4, lt)), lerp(46, 52, k));
       return { post: POST({ warm: 0.4 }) };
     },
 
@@ -265,7 +269,7 @@ export async function makeShots(renderer, tl) {
       const s = 6 + lt * 11, gp = girlAt(s); gG.visible = true; gG.userData.pose(gp, GIRL_PITCH, Math.PI + 0.1, 0); hang(girl, gG, "girl", { dir: 1, expr: "determined" });
       kit.lines(head(sonHi).add(V(0.3, -1.4, 0.6)), lt, 0.7);
       // side on, a little below: the nose rising against the sky
-      aim(cam, p.clone().add(V(8.5, lerp(-2.2, -3.0, k), lerp(3, 0, k))), p.clone().add(V(0, -0.7, -1)), 44); hand(cam, 0.04, lt);
+      aim(cam, p.clone().add(V(7.5, lerp(3.2, 2.4, k), lerp(6, 4, k))), p.clone().add(V(0, -1.2, -1)), 46); hand(cam, 0.04, lt);
       return { post: POST({ dof: dofTo(p, 0.0002, 0.004) }) };
     },
 
@@ -308,7 +312,7 @@ export async function makeShots(renderer, tl) {
       if (lt < ov2 - 0.15) {   // all the way down the valley: over the fields and the river
         const u = clamp((lt - al) / (ov2 - 0.15 - al)), s = lerp(140, 250, u), gp = girlAt(s); G.focus(gp.clone().setY(0), 50);
         gG.visible = true; gG.userData.pose(gp, GIRL_PITCH + 0.06, Math.PI + 0.12, Math.sin(lt * 2) * 0.05); hang(girlHi, gG, "girl", { dir: 1, expr: "happy" });
-        aim(cam, gp.clone().add(V(lerp(9, 6, u), lerp(2.5, 1.5, u), lerp(10, 7, u))), gp.clone().add(V(-1, -1.5, -6)), 46);
+        aim(cam, gp.clone().add(V(lerp(7, 5, u), lerp(5, 4, u), lerp(9, 7, u))), gp.clone().add(V(-1, -2, -6)), 46);
         return { post: POST({ warm: 0.4 }) };
       }
       // and over the finish: the banner, the village cheering, confetti
