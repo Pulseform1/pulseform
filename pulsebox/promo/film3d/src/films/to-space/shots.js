@@ -58,7 +58,7 @@ export async function makeShots(renderer, tl) {
   // the drop button: a yellow post with a big red mushroom top
   const btn = new THREE.Group(); btn.position.copy(BTN); St.town.add(btn);
   { const m = (g, c, y) => { const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); o.position.y = y; o.castShadow = o.receiveShadow = true; btn.add(o); return o; };
-    m(new THREE.CylinderGeometry(0.3, 0.38, 0.95, 16), 0xffd23f, 0.47); m(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 20), 0x2a2a36, 0.98); btn.userData.cap = m(new THREE.SphereGeometry(0.36, 20, 10, 0, TAU, 0, Math.PI / 2), 0xff3030, 1.02); }
+    m(new THREE.CylinderGeometry(0.3, 0.38, 0.95, 16), 0xffd23f, 0.47); m(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 20), 0x2a2a36, 0.98); btn.userData.cap = m(new THREE.SphereGeometry(0.36, 20, 10, 0, TAU, 0, Math.PI / 2), 0xff3030, 1.02); btn.userData.cap.material = new THREE.MeshBasicMaterial({ color: 0xff4038 }); btn.userData.cap.userData.isInk = true; }
   celShade(St);
   St.scene.updateMatrixWorld(true);
   const kit = makeKit(tl, { St }), { P, use, wordAt, dofTo, head, mk } = kit;
@@ -186,7 +186,8 @@ export async function makeShots(renderer, tl) {
       P(girl, { pos: GP, dir: -1, expr: c === 3 ? "grimace" : "determined", armA: [0.4, 0.4], armB: [0.4, 0.4] });
       P(mayor, { pos: V(5.8, 0, 8.6), dir: -1, expr: laughing ? "laugh" : "smug", laughTears: 0.8, bounce: laughing ? Math.abs(Math.sin(lt * 12)) * 0.04 : 0, armA: [0.8, 1.4], armB: [0.4, 0.5] });
       P(kidHi, { pos: V(2.2, 0, 8.4), dir: 1, expr: laughing ? "laugh" : "grin", laughTears: 1, bounce: Math.abs(Math.sin(lt * 14)) * 0.06, armB: [1.6, 0.0], armA: [0.8, 1.2], roll: c === 3 ? Math.sin(lt * 10) * 0.08 : 0 });
-      crowdAll(laughO(lt), lt);
+      crowdAll(c === 3 ? (i) => ({ ...laughO(lt)(i), pos: V(-3.2 + (i % 5) * 1.7 + (i >= 5 ? 0.8 : 0), 0, i >= 5 ? 12.4 : 10.4) }) : laughO(lt), lt);
+      if (c === 3) { mayor.group.position.set(3.4, 0, 9.0); kidHi.group.position.set(0.9, 0, 8.6); }
       if (c === 2) { const hd = head(kidHi), k = clamp(u / 0.9); aim(cam, hd.clone().add(V(lerp(-1.15, -0.95, k), -0.2, lerp(1.15, 0.9, k))), hd.clone().add(V(0.2, -0.05, 0)), 38); hand(cam, 0.02, lt);
         kit.mark(hd.clone().add(V(0.5, 0.5, 0)), "HA!", u, "#ffffff", 120); return { post: POST({ dof: dofTo(hd, 0.0014, 0.012) }) }; }
       // wide: the square laughing; the girl small in front of her short little tower
@@ -411,10 +412,10 @@ export async function makeShots(renderer, tl) {
       const [c, u] = cuts(lt, [wb + 0.65, br - 0.4]);
       if (c === 1) {   // the town below: everyone frozen, hands over their mouths, looking straight up
         St.setSky(5, { planet: false }); St.focus(V(0, 0, 0), 16); St.setTower(14, { wobble: 0 }); wreck(3);
-        crowdAll((i) => ({ expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], sweat: 1 }), lt);
-        P(mayor, { pos: V(3.5, 0, 7.6), dir: -1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
-        P(kid, { pos: V(1.4, 0, 8.2), dir: 1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
-        aim(cam, V(2.4, 0.9, 11.2), V(2.4, 1.9, 7.8), 40);
+        crowdAll((i) => ({ pos: V(0.6 + (i % 5) * 0.95, 0, 6.2 - Math.floor(i / 5) * 1.1), expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], sweat: 1 }), lt);
+        P(mayor, { pos: V(2.95, 0, 8.3), dir: -1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
+        P(kid, { pos: V(1.95, 0, 8.6), dir: 1, expr: "worried", look: [0, 0.8], armA: [1.7, 1.9], armB: [1.7, 1.9], hatOff: 1 });
+        aim(cam, V(2.45, 1.05, 11.6), V(2.45, 1.3, 7.8), 40);
         return { post: POST({ dof: dofTo(V(2.4, 1.2, 8), 0.001, 0.01) }), capY: H * 0.24 };
       }
       St.setSky(n * SLAB_H); St.setTower(n, { wobble: w * 0.9, t: lt }); const top = St.topOf(n); St.focus(top, 14);

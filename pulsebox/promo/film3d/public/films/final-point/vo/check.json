@@ -120,5 +120,45 @@
   "sim": 0.864,
   "pesq": 3.55,
   "heard": "ga giant players"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.9,
+  "sim": 0.885,
+  "pesq": 3.8,
+  "heard": "the twins couldnt keep their balance but the kids had been falling over all game"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 4.62,
+  "sim": 0.887,
+  "pesq": 3.99,
+  "heard": "they didnt jump they just fell all the way to the hoop"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.86,
+  "sim": 0.912,
+  "pesq": 3.72,
+  "heard": "hoop backboard and half the stands gone"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.31,
+  "sim": 0.893,
+  "pesq": 3.88,
+  "heard": "the kids won the final by falling over"
  }
 }

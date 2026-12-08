@@ -128,5 +128,25 @@
   "sim": 0.845,
   "pesq": 3.56,
   "heard": "and then space"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.11,
+  "sim": 0.893,
+  "pesq": 4.14,
+  "heard": "down below the left overs were still falling"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.4,
+  "sim": 0.926,
+  "pesq": 3.55,
+  "heard": "in sky stack anything hanging over the edge gets chopped off build it all the way to space free on pulse box"
  }
 }

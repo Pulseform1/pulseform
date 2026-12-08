@@ -73,7 +73,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 1.84
+   "dur": 2.26
   },
   {
    "id": "s5",
@@ -117,7 +117,7 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 4.532
+   "dur": 5.792
   },
   {
    "id": "s9",
@@ -128,7 +128,7 @@
    "gap": 0.25,
    "mood": "",
    "prompt": "",
-   "dur": 3.48
+   "dur": 3.6
   },
   {
    "id": "s10",
@@ -139,7 +139,7 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 2.56
+   "dur": 2.76
   },
   {
    "id": "s11",
@@ -150,7 +150,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 2.392
+   "dur": 2.452
   },
   {
    "id": "s12",
@@ -161,7 +161,7 @@
    "gap": 0.2,
    "mood": "",
    "prompt": "",
-   "dur": 1.96
+   "dur": 2.18
   },
   {
    "id": "s13",
@@ -171,7 +171,8 @@
    "cap": "Down below, the leftovers were still falling.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.557
   },
   {
    "id": "n90",
@@ -181,7 +182,8 @@
    "cap": "In Sky Stack, anything hanging over the edge gets chopped off. Build it all the way to space, free on Pulsebox.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 6.904
   },
   {
    "id": "n91",

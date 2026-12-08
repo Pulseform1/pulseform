@@ -18,5 +18,15 @@
   "sim": 0.911,
   "pesq": 3.92,
   "heard": "if its not in the post box when the bell strikes it doesnt go"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.49,
+  "sim": 0.889,
+  "pesq": 3.91,
+  "heard": "and the big courier from the other post office already half way there"
  }
 }
