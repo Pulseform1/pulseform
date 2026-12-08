@@ -502,7 +502,7 @@ export async function makeShots(renderer, tl) {
     // 13. And inside the parcel? A birthday cake. Well. It was a cake.
     cake(lt, sh) {
       const cam = use(G), D = sh.dur, c1 = wordAt(sh, "s12", /^birthday/i, 0.35) - 0.12, c2 = wordAt(sh, "s12", /^well/i, 0.6) - 0.1, c3 = wordAt(sh, "s12", /^was$/i, 0.8) - 0.05; G.setMood("gold", { el: 0.22 }); G.clock(61);
-      const CK = BOX.clone().add(V(2.6, 0, 2.2)), pp = CK.clone().add(V(0.05, 0.66, 0.42)); cake.visible = true; cake.position.copy(pp); cake.rotation.set(0, 0, 0); cake.scale.setScalar(1);
+      const CK = BOX.clone().add(V(2.6, 0, 2.2)), pp = CK.clone().add(V(0.05, 0.4, 0.46)); cake.visible = true; cake.position.copy(pp); cake.rotation.set(0, 0, 0); cake.scale.setScalar(1);
       cake.userData.flame.scale.set(1 + Math.sin(lt * 23) * 0.2, 1.7 + Math.sin(lt * 31) * 0.3, 1);
       P(postie, { pos: CK.clone(), dir: 1, expr: lt < c3 ? (lt < c1 ? "surprised" : "shock") : "laugh", armA: [1.35, 0.4], armB: [1.35, 0.4], laughTears: lt > c3 ? 1 : 0 });
       P(pipHi, { pos: CK.clone().add(V(1.0, 0, 0.3)), dir: -1, expr: lt < c2 ? "happy" : lt < c3 ? "grimace" : "laugh", armA: lt > c2 && lt < c3 ? [2.6, 1.2] : [0.4, 0.3], armB: [0.4, 0.3] });

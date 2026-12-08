@@ -148,7 +148,9 @@ function clockTower() {
   g.add(bx(6.8, 0.6, 6.8, dark, 0, B0 + 4.2, 0));
   const bell = new THREE.Group(); bell.position.set(0, B0 + 3.6, 0); g.add(bell);
   const bp = [[0, 0], [0.4, -0.05], [0.6, -0.35], [0.75, -1.0], [1.05, -1.6], [1.12, -1.75], [0, -1.75]].map(([x, y]) => new THREE.Vector2(x, y));
-  bell.add(mesh(new THREE.LatheGeometry(bp, 20), std(0xe8b040, { metalness: 0.2, roughness: 0.4, emissive: 0x8a5a10, emissiveIntensity: 0.6 }))); bell.add(mesh(new THREE.SphereGeometry(0.22, 10, 8), ironM, 0, -1.7, 0));
+  { const bm = std(0xf0b838, { metalness: 0, roughness: 0.5, emissive: 0xb07818, emissiveIntensity: 0.85 }); bm.side = THREE.DoubleSide; bell.add(mesh(new THREE.LatheGeometry(bp, 24), bm));
+    const rim = mesh(new THREE.TorusGeometry(1.1, 0.09, 8, 28), std(0xffe08a, { metalness: 0, roughness: 0.4, emissive: 0xd8a838, emissiveIntensity: 0.9 }), 0, -1.7, 0); rim.rotation.x = Math.PI / 2; bell.add(rim);
+    const band = mesh(new THREE.TorusGeometry(0.62, 0.05, 6, 24), std(0xffe08a, { metalness: 0, emissive: 0xd8a838, emissiveIntensity: 0.9 }), 0, -0.4, 0); band.rotation.x = Math.PI / 2; bell.add(band); } bell.add(mesh(new THREE.SphereGeometry(0.22, 10, 8), ironM, 0, -1.7, 0));
   g.add(bx(5.2, 0.3, 0.3, std(0x6a4a2a), 0, B0 + 3.75, 0));
   // the spire and the big vane (the anchor that saves her)
   const sp = mesh(new THREE.ConeGeometry(4.9, 7, 4), roof, 0, B0 + 4.5 + 3.5, 0); sp.rotation.y = Math.PI / 4; g.add(sp);
