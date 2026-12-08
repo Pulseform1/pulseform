@@ -319,10 +319,10 @@ export async function makeShots(renderer, tl) {
         return { post: dofTo(V(10, 1, -3.3), 0.0004, 0.004), capY: H * 0.82 };
       }
       // ...and he crossed the street (to Mei's); Gus's jaw drops
-      const l = lt - c2, k = clamp(l / 1.6), cp = V(-0.8 + k * 1.8, 0, lerp(-1.8, 3.5, ease(k))); G.focus(V(0.5, 0, 0), 14);
+      const l = lt - c2, k = clamp(l / 1.6), cp = V(-0.6 + k * 1.0, 0, lerp(-1.4, 3.5, ease(k))); G.focus(V(0.5, 0, 0), 14);
       P(critic, { pos: cp, dir: 1, expr: "smug", walk: lt * 5, amt: k < 1 ? 1 : 0, props: { A: "note" }, armA: [1.1, 0.5] }); label(head(critic).add(V(0, 0.65, 0)), "★ CRITIC ★", "#ffd23f", 50);
       gusStand(gusHi, { expr: "shock", fume: sm(0.4, 1.4, l), armA: [0.3, 0.2], armB: [0.3, 0.2] }); meiStand(mei, { expr: "surprised" });
-      aim(cam, V(-4.2, 2.3, -0.4), V(0.4, 1.4, 0.4), 46);
+      aim(cam, V(lerp(-0.6, -0.3, k), 2.3, -2.8), V(0.9, 1.6, 5.4), 40);
       return { post: {}, capY: H * 0.82 };
     },
 
@@ -341,9 +341,9 @@ export async function makeShots(renderer, tl) {
       const l = lt - c1;
       P(critic, { pos: cp, dir: 1, expr: l < 0.4 ? "neutral" : "happy", props: { A: "bowl" }, armA: [1.5, 0.6], armB: [l > 0.4 ? 2.6 : 0.6, 0.3], bowlSteam: 1 });
       meiStand(mei, { expr: "laugh", armA: [2.5, 0.3], armB: [2.5, 0.3] });
-      aim(cam, head(critic).add(V(-1.0, 0.1, -2.5)), head(critic).add(V(-0.1, -0.2, 0)), 38);
-      if (l > 0.35) { kit.draw((g) => { kit.ink(g, "THE CRITIC", W / 2, 360, 100 * (0.8 + 0.2 * eo((l - 0.35) * 4)), "#ffd23f", -0.06, 1); kit.ink(g, "LOVED IT! ★", W / 2, 480, 120 * (0.8 + 0.2 * eo((l - 0.45) * 4)), "#ffd23f", -0.06, 1); }); kit.confetti(l, 0.6); }
-      stars(null, lerp(3.2, 5, sm(0.4, 1.2, l)), { screen: [W / 2, 640], r: 44 });
+      aim(cam, head(critic).add(V(-1.0, 0.3, -2.6)), head(critic).add(V(-0.1, 0.3, 0)), 40);
+      if (l > 0.35) { kit.draw((g) => { kit.ink(g, "THE CRITIC", W / 2, 300, 100 * (0.8 + 0.2 * eo((l - 0.35) * 4)), "#ffd23f", -0.06, 1); kit.ink(g, "LOVED IT! ★", W / 2, 420, 120 * (0.8 + 0.2 * eo((l - 0.45) * 4)), "#ffd23f", -0.06, 1); }); kit.confetti(l, 0.6); }
+      stars(null, lerp(3.2, 5, sm(0.4, 1.2, l)), { screen: [W / 2, 560], r: 44 });
       return { post: dofTo(head(critic), 0.0012, 0.008), capY: H * 0.8 };
     },
 

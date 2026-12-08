@@ -5,7 +5,7 @@
    "engine": "narrator",
    "ref": "narrator-onyx.wav",
    "cfg": 0.3,
-   "takes": 3,
+   "takes": 2,
    "level": -18,
    "lively": true,
    "ex": 0.7,

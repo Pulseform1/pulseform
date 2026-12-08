@@ -200,10 +200,10 @@ export function createOrbitSpace(renderer) {
   const world = new THREE.Group(); scene.add(world);
   // the chain
   const planets = CHAIN.map((p, i) => { const pl = makePlanet({ r: p.r, hue: p.hue, kind: p.kind, ring: p.ring, seed: 31 + i * 7 }); pl.position.copy(p.c); world.add(pl);
-    const ring = orbitRing(p.R); ring.position.copy(p.c); world.add(ring); pl.userData.orbit = ring; return pl; });
+    const ring = orbitRing(p.R); ring.position.copy(p.c); ring.position.y -= 0.85; world.add(ring);   /* (just under the pods, so close-ups are not sliced by it) */ pl.userData.orbit = ring; return pl; });
   // the finish beacon on the last planet: a gold ring and a chequered flag on a pole
   const last = CHAIN[20], beacon = new THREE.Group(); beacon.position.copy(last.c); world.add(beacon);
-  { const gr = mesh(new THREE.TorusGeometry(last.R + 0.5, 0.12, 8, 96), glow(0xffd23d)); gr.rotation.x = Math.PI / 2; gr.userData.noInk = true; beacon.add(gr);
+  { const gr = mesh(new THREE.TorusGeometry(last.R + 0.5, 0.12, 8, 96), glow(0xffd23d)); gr.rotation.x = Math.PI / 2; gr.position.y = -0.85; gr.userData.noInk = true; beacon.add(gr);
     beacon.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.5, 8), std(0xf2f2f2), 0, last.r + 2.2, 0));
     const fc = canvas(256, 160), fg = fc.getContext("2d"); for (let x = 0; x < 8; x++) for (let y = 0; y < 5; y++) { fg.fillStyle = (x + y) % 2 ? "#111" : "#fff"; fg.fillRect(x * 32, y * 32, 32, 32); }
     const flag = mesh(new THREE.PlaneGeometry(2.2, 1.4), std(0xffffff, { map: ctex(fc), side: THREE.DoubleSide }), 1.15, last.r + 3.7, 0); flag.userData.noInk = true; beacon.add(flag); }

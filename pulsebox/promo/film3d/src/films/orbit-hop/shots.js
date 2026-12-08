@@ -63,12 +63,16 @@ export async function makeShots(renderer, tl) {
   const sx = (v) => v.clone().project(kit.cur.camera).x;
   const faceDir = (p, d) => (sx(p.clone().add(d)) >= sx(p) ? 1 : -1);
   // a pod and its pilot at a run sample
-  const ride = (pod, pilot, st, t, o = {}) => { pod.visible = true; pod.position.copy(st.pos); setPod(pod, { burn: o.burn ?? st.burn, tail: o.tail ?? (st.planet < 0 ? 1 : 0.55), dir: st.dir, t });
+  const ride = (pod, pilot, st, t, o = {}) => { pod.visible = true; pod.position.copy(st.pos); setPod(pod, { burn: o.burn ?? st.burn, tail: o.tail ?? (st.planet < 0 ? 1 : 0.2), dir: st.dir, t });
     if (pilot) P(pilot, { pos: st.pos.clone().add(V(0, -0.62, 0)), sit: 0.34, dir: o.face ?? faceDir(st.pos, st.dir), expr: "determined", armA: [0.5, 0.6], armB: [0.5, 0.6], ...o.pose }); };
   const hidePods = () => [novaPod, rexPod, rookPod].forEach((p) => (p.visible = false));
   kit.onReset(() => { hidePods();  });
+  // the sideways direction pointing away from the nearest planet (so a close-up camera never ends up inside one)
+  const awayN = (st) => { const n = V(-st.dir.z, 0, st.dir.x); let best = null, bd = 1e9; for (const p of CHAIN) { const d = p.c.distanceTo(st.pos); if (d < bd) { bd = d; best = p; } }
+    return n.multiplyScalar(Math.sign(n.dot(st.pos.clone().sub(best.c))) || 1); };
   // a camera behind and above a moving pod, looking ahead
   const chase = (cam, st, { back = 5, up = 2.2, side = 1.4, ahead = 6, fov = 44, lookUp = 0 } = {}) => { const d = st.dir, n = V(-d.z, 0, d.x);
+    if (st.planet >= 0) side = Math.abs(side) * (Math.sign(n.dot(st.pos.clone().sub(CHAIN[st.planet].c))) || 1);   // stay outside the orbit
     aim(cam, st.pos.clone().addScaledVector(d, -back).add(V(0, up, 0)).addScaledVector(n, side), st.pos.clone().addScaledVector(d, ahead).add(V(0, lookUp, 0)), fov); };
 
   const topCam = (cam, C, up, h, tilt, fov) => aim(cam, C.clone().add(V(0, h, 0)).addScaledVector(up, -tilt), C, fov);
@@ -126,7 +130,7 @@ export async function makeShots(renderer, tl) {
         const st = NOVA_RUN.sample(rt(lt)); ride(novaPod, novaHi, st, lt, { pose: { expr: lt > early ? "grin" : "determined", armB: lt > early - 0.1 && lt < early + 0.25 ? [1.4, -0.2] : [0.5, 0.6] } });
         const p19 = CHAIN[19], k = clamp(lt / (early + 0.8));
         SP.focus(st.pos, 30);
-        const camP = st.pos.clone().addScaledVector(st.dir, -5.5).add(V(0, 2.6, 0)).addScaledVector(V(-st.dir.z, 0, st.dir.x), -2.0);
+        const nn = V(-st.dir.z, 0, st.dir.x), out = Math.sign(nn.dot(st.pos.clone().sub(p19.c))) || 1, camP = st.pos.clone().addScaledVector(st.dir, -5.5).add(V(0, 2.6, 0)).addScaledVector(nn, 2.4 * out);
         aim(cam, camP, st.pos.clone().addScaledVector(st.dir, 4).add(V(0, 0.6, 0)), lerp(42, 50, eo((lt - early) / 0.5)));
         if (lt > early) { shake(cam, 0.04 * decay(lt, early, 0.4), lt); radial(0.8 * decay(lt, early, 0.35), { seed: 3, cy: H * 0.45 }); }
         // the crowd's verdict, in ink
@@ -182,7 +186,7 @@ export async function makeShots(renderer, tl) {
 
     // 4. Tap, and it flies straight off the way it was already moving. Not outward. Sideways. (the cutaway: from above)
     diagram(lt, sh) {
-      const cam = use(SP); SP.setMood("deep", { az: 0.5, el: 0.9 }); SP.planets.forEach((pl, i) => (pl.visible = i === 0));   // a clean cutaway: one planet
+      const cam = use(SP); SP.setMood("deep", { az: 0.5, el: 0.9 }); SP.planets.forEach((pl, i) => (pl.visible = pl.userData.orbit.visible = i === 0));   // a clean cutaway: one planet
       const tp = wordAt(sh, "s4", /^tap/i, 0.1), no = wordAt(sh, "s4", /^not$/i, 0.6), out = wordAt(sh, "s4", /^outward/i, 0.7), sw = wordAt(sh, "s4", /^sideways/i, 0.85);
       const p = CHAIN[0], aRel = A0 + 0.95, aNow = Math.min(aRel, aRel - (tp + 0.15 - lt) * 1.7), P0 = orbitPos(p, aRel), T0 = tangent(p, aRel), Rv = P0.clone().sub(p.c).normalize();
       // before the tap she circles; after it she flies straight along the tangent
@@ -190,7 +194,7 @@ export async function makeShots(renderer, tl) {
       ride(novaPod, nova, { pos, dir, planet: flying ? -1 : 0, burn: 0 }, lt, { tail: flying ? 1 : 0.5, pose: { expr: "surprised", armA: [0.6, 0.8], armB: [0.6, 0.8] } });
       SP.focus(p.c, 20);
       // straight down from above (a slight tilt so the planet reads round)
-      topCam(cam, P0.clone().addScaledVector(T0, 5.5).addScaledVector(Rv, -1.2), T0, 46, 5, 40);
+      topCam(cam, P0.clone().addScaledVector(T0, 5.5).addScaledVector(Rv, -0.5), T0, 46, 5, 40);
       dash(P0, P0.clone().addScaledVector(T0, 13), sm(tp, tp + 0.5, lt), "#5dff8a", { arrow: true, flow: lt * 60 });
       label(P0.clone().addScaledVector(T0, 2.5).addScaledVector(Rv, 2.6), "TAP!", sm(tp - 0.1, tp + 0.1, lt) * (1 - sm(no - 0.3, no, lt)), "#ffffff", 90);
       // NOT outward: a red arrow straight out from the planet, crossed out
@@ -233,7 +237,7 @@ export async function makeShots(renderer, tl) {
         return { post: POST() };
       }
       // close: the rookie sweating at the gauge; two chevrons left, the burnt one flickers out
-      const hd = head(rook); aim(cam, hd.clone().addScaledVector(st.dir, 2.2).add(V(0, 0.15, 0)).addScaledVector(V(-st.dir.z, 0, st.dir.x), 0.9), hd.clone().add(V(0, 0.35, 0)), 40); hand(cam, 0.02, lt);
+      const hd = head(rook); aim(cam, hd.clone().addScaledVector(st.dir, 0.9).add(V(0, 0.7, 0)).addScaledVector(awayN(st), 2.6), hd.clone().add(V(0, 0.35, 0)), 40); hand(cam, 0.02, lt);
       gauge(hd.clone().add(V(0, 0.9, 0)), 2, 1, { dy: -40, sz: 1.5 });
       label(hd.clone().add(V(0, 1.7, 0)), "ONLY 3", sm(th - 0.4, th - 0.1, lt), "#ffb347", 92);
       return { post: POST({ dof: dofTo(hd, 0.0012, 0.01) }), capY: H * 0.72 };
@@ -248,7 +252,7 @@ export async function makeShots(renderer, tl) {
       const p = CHAIN[0], q = CHAIN[1], toQ = Math.atan2(q.c.z - p.c.z, q.c.x - p.c.x), aRel = releaseAngle(p, q, "early"); SP.focus(p.c, 20);
       const [c, u] = cuts(lt, [qt - 0.2]);
       if (c === 0) {   // close on her, calm, watching ahead
-        const hd = head(novaHi), d = st.dir, n = V(-d.z, 0, d.x); aim(cam, hd.clone().addScaledVector(d, 0.6).addScaledVector(n, -2.8).add(V(0, 0.8, 0)), hd.clone().add(V(0, -0.1, 0)), 40); hand(cam, 0.015, lt);
+        const hd = head(novaHi), d = st.dir, n = awayN(st); aim(cam, hd.clone().addScaledVector(d, 0.6).addScaledVector(n, 2.8).add(V(0, 0.8, 0)), hd.clone().add(V(0, -0.1, 0)), 40); hand(cam, 0.015, lt);
         return { post: POST({ dof: dofTo(hd, 0.0012, 0.01) }) };
       }
       // from above and behind: the quarter-turn arc from the release point to the closest point; her nose line sweeps onto planet 1
@@ -311,7 +315,7 @@ export async function makeShots(renderer, tl) {
       ride(novaPod, nova, st, lt, { pose: { expr: c === 2 ? "happy" : "grin", armA: c === 2 ? [2.7, 0.2] : [0.5, 0.6], armB: c === 2 ? [2.6, 0.2] : [2.0, 0.1] } });
       SP.focus(st.pos, 24);
       const pl = CHAIN[st.planet >= 0 ? st.planet : 2], sd = c === 1 ? -1 : 1;
-      aim(cam, pl.c.clone().add(V(sd * (pl.R + 8), 5 + c, 6)), st.pos.clone().lerp(pl.c, 0.3), 44); shake(cam, 0.04 * decay(u, 0.25, 0.3), lt);
+      const on = awayN(st); aim(cam, st.pos.clone().addScaledVector(on, 7.5).addScaledVector(st.dir, -3 * sd).add(V(0, 3.5 + c * 0.6, 0)), st.pos.clone().lerp(pl.c, 0.3), 46); void sd; shake(cam, 0.04 * decay(u, 0.25, 0.3), lt);
       kit.burst(st.pos, (u - 0.25) / 0.45, 110, "#7cf2ff");
       if (c === 2) { pop(st.pos.clone().add(V(0, 1.8, 0)), "5 CLEAN HOPS!", u * 1.2, "#7cf2ff", 96); kit.sparkle(st.pos, lt, 1, 220); }
       return { post: POST(), fx: { flash: flashAt(u, c === 2 ? 0.1 : 0.25) * 0.35 } };
@@ -324,7 +328,8 @@ export async function makeShots(renderer, tl) {
       const s0 = NOVA_RUN.sample(0.4 + lt * 0.3), s1 = REX_RUN.sample(0.4 + lt * 0.3);
       SP.board.visible = true; ride(novaPod, nova, s0, lt); ride(rexPod, rex, s1, lt, { pose: { expr: "smug" } });
       SP.focus(V(10, 0, -150), 220);
-      aim(cam, V(lerp(-20, -26, k), lerp(14, 22, k), lerp(26, 34, k)), V(lerp(2, 8, k), lerp(-4, -10, k), lerp(-70, -120, k)), lerp(58, 60, k));
+      const kk = eo(clamp((lt - 0.5) / Math.max(0.5, sh.dur - 0.6)));   // on the board, then a huge crane up and back over the whole chain
+      aim(cam, V(lerp(-2.6, -34, kk), lerp(7.2, 95, kk), lerp(21.5, 70, kk)), V(lerp(-3, 8, kk), lerp(6.6, -10, kk), lerp(6, -170, kk)), lerp(58, 56, kk));
       return { post: POST(), exposure: 1.04 };
     },
 
@@ -336,7 +341,7 @@ export async function makeShots(renderer, tl) {
       const [c, u] = cuts(lt, [bb + 0.1, gn - 0.25]);
       if (c === 0) {   // Rex, smug, the book under his arm... the by-the-book release
         const st = REX_RUN.sample(burns[0].t - 0.35 - Math.max(0, bb + 0.1 - lt) * 0.5); ride(rexPod, rexHi, st, lt, { pose: { expr: "smug", props: { A: "note" }, armA: [0.9, 1.2], armB: [0.5, 0.6] } });
-        SP.focus(st.pos, 20); const hd = head(rexHi), d = st.dir, n = V(-d.z, 0, d.x);
+        SP.focus(st.pos, 20); const hd = head(rexHi), d = st.dir, n = awayN(st);
         aim(cam, hd.clone().addScaledVector(d, 0.5).addScaledVector(n, 2.8).add(V(0, 0.8, 0)), hd.clone().add(V(0, -0.1, 0)), 40); hand(cam, 0.015, lt);
         return { post: POST({ dof: dofTo(hd, 0.0012, 0.01) }) };
       }
@@ -349,8 +354,8 @@ export async function makeShots(renderer, tl) {
       }
       // the fourth planet: he lets go by the book, taps for a thruster... nothing. Empty gauge, sweat.
       const st = REX_RUN.sample(L4.t - 0.2 + u * 0.9); ride(rexPod, rexHi, st, lt, { burn: 0, pose: { expr: u > 0.6 ? "shock" : "worried", sweat: 1, armB: [1.5 + Math.sin(lt * 22) * 0.3 * sm(0.4, 0.6, u), -0.1], armA: [0.5, 0.6] } });
-      SP.focus(st.pos, 20); const hd = head(rexHi), d = st.dir, n = V(-d.z, 0, d.x);
-      aim(cam, hd.clone().addScaledVector(d, 0.5).addScaledVector(n, -2.8).add(V(0, 0.9, 0)), hd.clone().add(V(0, 0.1, 0)), 42); hand(cam, 0.02, lt);
+      SP.focus(st.pos, 20); const hd = head(rexHi), d = st.dir, n = awayN(st);
+      aim(cam, hd.clone().addScaledVector(d, 0.5).addScaledVector(n, 2.8).add(V(0, 0.9, 0)), hd.clone().add(V(0, 0.1, 0)), 42); hand(cam, 0.02, lt);
       gauge(hd.clone().add(V(0, 0.95, 0)), 0, 1, { dy: -40, sz: 1.4 }); label(hd.clone().add(V(0.9, 0.5, 0)), "click", sm(0.45, 0.55, u) * (1 - sm(0.9, 1.1, u)), "#ffffff", 60);
       return { post: POST({ dof: dofTo(hd, 0.0012, 0.01) }), capY: H * 0.74 };
     },
@@ -384,8 +389,8 @@ export async function makeShots(renderer, tl) {
       const k = eo(u / (sh.dur - tw + 0.15)), n = Math.min(20, 9 + Math.floor(k * 11.99)), st = NOVA_RUN.sample(lerp(cs[8].t, cs[19].t + 0.6, k));
       ride(novaPod, nova, st, lt); SP.focus(st.pos, 40);
       for (let i = 1; i <= 20; i++) { const o = SP.planets[i].userData.orbit; o.userData.mat.color.set(i <= n ? 0xffd23d : 0x7cf2ff); }
-      aim(cam, st.pos.clone().add(V(lerp(-14, -18, k), lerp(8, 13, k), lerp(14, 17, k))), st.pos.clone().lerp(CHAIN[20].c, 0.3), 50);
-      label(st.pos.clone().add(V(0, 3, 0)), String(n), 1, "#ffd23d", 120);
+      chase(cam, st, { back: lerp(7, 15, k), up: lerp(3.5, 12, k), side: lerp(2, 5, k), ahead: lerp(6, 14, k), fov: 52 });
+      label(st.pos.clone().add(V(0, 2.6, 0)), String(n), 1, "#ffd23d", 130);
       if (n >= 20) { kit.confetti(lt, sm(cl - 0.2, cl + 0.1, lt)); kit.burst(CHAIN[20].c, (u - 0.3) / 0.6, 200, "#ffd23d"); }
       return { post: POST() };
     },
@@ -398,13 +403,13 @@ export async function makeShots(renderer, tl) {
       P(brask, { pos: V(5.4, 0, -3.4), dir: 1, expr: "worried", armB: [1.6, -0.1], armA: [0.4, 0.4], props: { B: "pointer" } });
       P(nova, { pos: V(3.8, 0, -2.6), dir: 1, expr: "grin", armA: [2.4, 0.1], armB: [0.4, 0.4] });
       classAll(cheerO(lt), lt);
-      const k = ease(clamp(lt / sh.dur)); aim(cam, V(lerp(2.6, 4.6, k), lerp(3.0, 4.2, k), lerp(6.6, 2.4, k)), V(lerp(5.4, 7.2, k), lerp(2.6, 4.5, k), -5.2), lerp(46, 40, k)); hand(cam, 0.015, lt);
+      const k = ease(clamp(lt / sh.dur)); aim(cam, V(lerp(2.0, 3.4, k), lerp(2.8, 3.4, k), lerp(8.0, 5.4, k)), V(lerp(5.6, 6.6, k), lerp(2.6, 3.4, k), -5.2), 50); hand(cam, 0.015, lt);
       kit.sparkle(V(7.4, 4.6, -5.8), lt, sm(ch - 0.3, ch, lt), 260);
       return { post: POST() };
     },
   };
   const XF = {};
-  for (const key of Object.keys(SH)) { const f = SH[key]; SH[key] = (lt, sh, t) => { SP.tick(t); HL.tick(t); SP.board.visible = false; SP.planets.forEach((pl) => (pl.visible = true)); SP.planets.forEach((pl) => pl.userData.orbit.userData.mat.color.set(0x7cf2ff)); return f(lt, sh, t); }; }
+  for (const key of Object.keys(SH)) { const f = SH[key]; SH[key] = (lt, sh, t) => { SP.tick(t); HL.tick(t); SP.board.visible = false; SP.planets.forEach((pl) => (pl.visible = pl.userData.orbit.visible = true)); SP.planets.forEach((pl) => pl.userData.orbit.userData.mat.color.set(0x7cf2ff)); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "LET GO EARLY", chips: [["ORBIT HOP", "#7cf2ff"]], tFree: wt(a, /^let/i), genres: [wt(a, /^orbit/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   // the clean look: no film grain on these frames, a light vignette
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); r.fx = { ...r.fx, grain: 0, vignette: Math.min(r.fx.vignette ?? 0.28, 0.22) }; if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };

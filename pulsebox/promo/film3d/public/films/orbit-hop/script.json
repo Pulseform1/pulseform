@@ -6,7 +6,7 @@
    "engine": "narrator",
    "ref": "narrator-onyx.wav",
    "cfg": 0.3,
-   "takes": 3,
+   "takes": 1,
    "level": -18,
    "lively": true,
    "ex": 0.75,
@@ -29,7 +29,9 @@
    "cap": "Everyone said she let go too early. She did it on purpose.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "takes": 2,
+   "dur": 3.252
   },
   {
    "id": "h2",
@@ -39,7 +41,9 @@
    "cap": "So why do the best pilots always let go early?",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "takes": 2,
+   "dur": 2.509
   },
   {
    "id": "s1",
