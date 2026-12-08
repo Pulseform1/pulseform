@@ -127,7 +127,8 @@
    "cap": "Except the weathervane.",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.308
   },
   {
    "id": "s10",

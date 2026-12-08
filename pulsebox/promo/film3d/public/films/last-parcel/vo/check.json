@@ -88,5 +88,15 @@
   "sim": 0.901,
   "pesq": 4.18,
   "heard": "no rope no roof nothing left to catch"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.63,
+  "sim": 0.823,
+  "pesq": 3.69,
+  "heard": "except the weather van"
  }
 }

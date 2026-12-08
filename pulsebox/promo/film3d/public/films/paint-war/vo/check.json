@@ -58,5 +58,15 @@
   "sim": 0.892,
   "pesq": 3.61,
   "heard": "grannie blue hits a speed boost and goes straight through the cabbage stall"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.87,
+  "sim": 0.928,
+  "pesq": 3.64,
+  "heard": "big bruno finds a paint bomb boom half the street turns red"
  }
 }
