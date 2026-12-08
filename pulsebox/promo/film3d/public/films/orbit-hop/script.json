@@ -53,7 +53,8 @@
    "cap": "At the Orbit Academy, rule one was painted on the wall.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.76
   },
   {
    "id": "s2",
@@ -63,7 +64,8 @@
    "cap": "Let go at the closest point. Commander Brask had taught it for thirty years.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.464
   },
   {
    "id": "s3",
@@ -73,7 +75,8 @@
    "cap": "But your pod circles a planet all on its own.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.297
   },
   {
    "id": "s4",
@@ -83,7 +86,8 @@
    "cap": "Tap, and it flies straight off the way it was already moving. Not outward. Sideways.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.84
   },
   {
    "id": "s5",
@@ -93,7 +97,8 @@
    "cap": "So at the closest point, rookies let go... and shot off sideways.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.726
   },
   {
    "id": "s6",
@@ -103,7 +108,8 @@
    "cap": "Then they burned thrusters to swing back. You only get three.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.451
   },
   {
    "id": "s7",
@@ -113,7 +119,8 @@
    "cap": "Nova let go a quarter turn early, when her nose pointed at the next planet.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.56
   },
   {
    "id": "s8",
@@ -123,7 +130,8 @@
    "cap": "The whole class laughed. Brask went purple.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.391
   },
   {
    "id": "s9",
@@ -133,7 +141,8 @@
    "cap": "But she flew dead straight, right into the next orbit. Caught. No thruster.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.326
   },
   {
    "id": "s10",
@@ -143,7 +152,8 @@
    "cap": "Again. And again. Five clean hops!",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.04
   },
   {
    "id": "s11",
@@ -153,7 +163,8 @@
    "cap": "Final test: the longest chain in the system.",
    "gap": 0.35,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.519
   },
   {
    "id": "s12",
@@ -163,7 +174,8 @@
    "cap": "Brask's best student did it by the book. His thrusters were gone by the fourth planet.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.0
   },
   {
    "id": "s13",

@@ -18,5 +18,125 @@
   "sim": 0.851,
   "pesq": 3.36,
   "heard": "so why do the best pilots let go early"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.72,
+  "sim": 0.933,
+  "pesq": 4.03,
+  "heard": "the orbit academy rule one was let go at the closest point"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.64,
+  "sim": 0.868,
+  "pesq": 4.03,
+  "heard": "commander brask had taught it for thirty years"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 4.41,
+  "sim": 0.887,
+  "pesq": 3.78,
+  "heard": "but your pod circles a planet on its own"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 4.24,
+  "sim": 0.9,
+  "pesq": 4.03,
+  "heard": "tap and it flies straight off the way it was moving not outward sideways"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.63,
+  "sim": 0.908,
+  "pesq": 3.66,
+  "heard": "so at the closest point rookies let go and shot off sideways"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.26,
+  "sim": 0.906,
+  "pesq": 3.82,
+  "heard": "they burn thrusters to swing back you only get three"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.59,
+  "sim": 0.922,
+  "pesq": 4.07,
+  "heard": "nova let go a quarter turn early nose on the next planet"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.41,
+  "sim": 0.856,
+  "pesq": 3.49,
+  "heard": "the whole class laughed brask when purple"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.91,
+  "sim": 0.912,
+  "pesq": 3.94,
+  "heard": "but she flew dead straight into the next orbit caught no thruster"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 2.39,
+  "sim": 0.898,
+  "pesq": 3.81,
+  "heard": "gan and again five clean hops"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.54,
+  "sim": 0.872,
+  "pesq": 3.95,
+  "heard": "final test the longest chain in the system"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.991,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.92,
+  "sim": 0.899,
+  "pesq": 3.58,
+  "heard": "rasks best student did it by the book out of thrusters by planet four"
  }
 }

@@ -1,0 +1,52 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 4.19,
+  "sim": 0.917,
+  "pesq": 4.0,
+  "heard": "two a m the longest line in the market just lost to a stall with no line at all"
+ },
+ "q1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 4.12,
+  "sim": 0.878,
+  "pesq": 3.57,
+  "heard": "so why did the longest line lose"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.2,
+  "rate": 2.9,
+  "sim": 0.872,
+  "pesq": 3.68,
+  "heard": "six p m the night market opens"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.95,
+  "rate": 4.26,
+  "sim": 0.921,
+  "pesq": 3.46,
+  "heard": "big gus had the longest line in town he even made a sign"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.967,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.01,
+  "sim": 0.897,
+  "pesq": 3.6,
+  "heard": "across the street may had no line at all gus laughed so hard his hat fell off"
+ }
+}

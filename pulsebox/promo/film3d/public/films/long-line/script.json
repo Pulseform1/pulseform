@@ -29,7 +29,8 @@
    "cap": "Two A.M. The longest line in the market just lost. To a stall with no line at all.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.093
   },
   {
    "id": "q1",
@@ -39,7 +40,8 @@
    "cap": "So why did the longest line lose?",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.034
   },
   {
    "id": "s1",
@@ -49,7 +51,8 @@
    "cap": "Six P.M. The night market opens.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.756
   },
   {
    "id": "s2",
@@ -59,7 +62,8 @@
    "cap": "Big Gus had the longest line in town. He even made a sign.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.339
   },
   {
    "id": "s3",
@@ -69,7 +73,8 @@
    "cap": "Across the street, Mei had no line at all. Gus laughed so hard his hat fell off.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.7
   },
   {
    "id": "s4",
