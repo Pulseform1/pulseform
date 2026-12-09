@@ -20,7 +20,8 @@
      90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
 const GAME = {
   id: 'wreck-city', title: 'Dead End Blvd', tagline: 'The last one alive. Blast the dead. Beat the bosses.',
-  font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
+  font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 1.5,   // phones get sharp HUD text
+ 
   how: [
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
