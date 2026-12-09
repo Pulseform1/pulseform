@@ -55,7 +55,11 @@
     else if (tgt) {
       const reach = (pl.car ? pl.car.d.len / 2 + 8 : 20) * big, d = dme;
       p.a = Math.atan2(tgt.y - p.y, tgt.x - p.x);
-      if (d > reach) {
+      // the dead police still remember their guns: in range and in sight they stop and shoot, and only bite up close
+      const see = k.gun && d > reach && d < 560 && los(p.x, p.y, tgt.x, tgt.y);
+      if (see && p.cd <= 0) zombieShoot(p, k, tgt);
+      if (see && d < (k.gun === 'smg' ? 300 : 250)) { /* hold still and shoot */ }
+      else if (d > reach) {
         let a = p.a; if (p.stuck > .5) a += (p.ph > 3 ? 1 : -1) * 1.3;
         a += Math.sin(K.t * 1.7 + p.ph * 3) * (k.sp < 100 ? .35 : .12);
         mx = Math.cos(a); my = Math.sin(a);
@@ -77,6 +81,14 @@
       collideCircle(p, 9 * big);
       if (hyp(p.x - ox, p.y - oy) < sp * dt * .3) p.stuck += dt; else p.stuck = Math.max(0, p.stuck - dt);
     }
+  }
+  function zombieShoot(p, k, tgt) {
+    const swat = k.gun === 'smg', pl = GS.pl;
+    if (swat) { p.burst = (p.burst || 0) + 1; p.cd = p.burst % 5 ? .14 : rr(1, 1.5); } else p.cd = rr(.8, 1.3);
+    const moving = pl.moving || (pl.car && Math.abs(pl.car.v) > 120);
+    const err = (swat ? .13 : .16) + (pl.car ? .05 : 0) + (moving ? .07 : 0), a = p.a + rr(-err, err);   // dead hands shake: a little worse than the living police were
+    fireBullet(p, p.x + Math.cos(p.a) * 14 * bigOf(p), p.y + Math.sin(p.a) * 14 * bigOf(p), a, swat ? 8 : 9, 620, false);
+    if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) K.sfx(rr(700, 900), .05, 'square', .035, -400);
   }
   function bite(p, k) {
     const pl = GS.pl; p.cd = k.bcd; p.lunge = .25;

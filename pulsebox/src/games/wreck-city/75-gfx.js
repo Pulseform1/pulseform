@@ -108,7 +108,7 @@
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
     const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
-    X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 1.5 : 1.75), dyn: 1, ms: 16, slowT: 0, fastT: 0, shake: 0,
+    X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 2 : 1.75), dyn: 1, minDyn: touch ? .7 : .55, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
     const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
       // held upright, the screen is narrow: open the view up so the street around you still fits across it
@@ -148,8 +148,8 @@
     vec3 sg = uCut.xyz - uCam; float L = length(sg); vec3 sd = sg / L; float t = dot(vWP - uCam, sd);
     if (t > 0.0 && t < L - 14.0) {
       float r = uCut.w * clamp(t / L, 0.25, 1.0), d = length(vWP - uCam - sd * t);
-      if (d < r * 0.82) discard;
-      if (d < r && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
+      if (d < r) discard;   // a clean round hole (no see-through checkerboard, which read as grain on phones)
+      if (d < r + 5.0) { gl_FragColor = vec4(0.08, 0.09, 0.11, 1.0); return; }   // with a dark cartoon rim
     }
   }`)
         .replace('#include <map_fragment>', '')

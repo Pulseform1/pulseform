@@ -65,8 +65,8 @@
     runner: { hp: 55, sp: 148, run: 148, zombie: true, bite: 6, bcd: .6 },
     brute: { hp: 420, sp: 56, run: 56, zombie: true, bite: 24, bcd: 1.3, big: 1.45 },
     // the town's police and SWAT, dead and still in uniform: they come when the noise level (stars) goes up
-    zcop: { hp: 130, sp: 82, run: 82, zombie: true, bite: 11, bcd: .7, law: true, shirt: '#2c4f9e', pants: '#1d2f5e', cap: '#1d2f5e' },
-    zswat: { hp: 280, sp: 64, run: 64, zombie: true, bite: 17, bcd: .9, law: true, armor: .45, shirt: '#22262e', pants: '#1a1d23', helmet: '#15181d', big: 1.12 },
+    zcop: { hp: 130, sp: 82, run: 82, zombie: true, bite: 11, bcd: .7, law: true, gun: 'pistol', shirt: '#2c4f9e', pants: '#1d2f5e', cap: '#1d2f5e' },
+    zswat: { hp: 280, sp: 64, run: 64, zombie: true, bite: 17, bcd: .9, law: true, gun: 'smg', armor: .45, shirt: '#22262e', pants: '#1a1d23', helmet: '#15181d', big: 1.12 },
     // the end-of-wave bosses in Endless Waves (type, size and strength are set per boss: see BOSSES)
     boss: { hp: 1000, sp: 60, run: 60, zombie: true, bite: 22, bcd: 1.1, boss: true },
   };

@@ -2,7 +2,7 @@
   /* ================= cars ================= */
   function makeCar(type, x, y, a, ai) {
     const d = CARS[type];
-    return { type, d, x, y, a, vx: 0, vy: 0, v: 0, hp: d.hp, max: d.hp, col: pick(d.cols), ai, driver: null, dead: false, fireT: 0, blood: 0, bloodFront: 0, stuck: 0, rev: 0, horn: 0, seg: null, cruise: rr(160, 230), panic: 0, path: null, pathT: 0, skid: 0, wl: null, wr: null, hitT: 0, dmgMarks: [], siren: !!d.cop, lightT: R() };
+    return { type, d, x, y, a, vx: 0, vy: 0, v: 0, hp: d.hp, max: d.hp, col: pick(d.cols), ai, driver: null, crew: 0, dead: false, fireT: 0, blood: 0, bloodFront: 0, stuck: 0, rev: 0, horn: 0, seg: null, cruise: rr(160, 230), panic: 0, path: null, pathT: 0, skid: 0, wl: null, wr: null, hitT: 0, dmgMarks: [], siren: !!d.cop, lightT: R() };
   }
   const carFwd = c => [Math.cos(c.a), Math.sin(c.a)];
   // three circles along the car for walls and other cars
@@ -47,15 +47,17 @@
   function damageCar(c, dmg, src) {
     if (c.dead) return; if (c.ai === 'player' && S.up.wheels) dmg *= .7; c.hp -= dmg; c.hitT = .1;
     if (c.dmgMarks.length < 6 && R() < dmg / 40) c.dmgMarks.push([rr(-.4, .4), rr(-.35, .35), rr(4, 8)]);
+    if (src === GS.pl && c.ai === 'police') addHeat(4, c.x, c.y);
     if (c.hp <= c.max * .15 && c.fireT === 0) { c.fireT = 3.5; c.burnBy = src; }
     if (c.hp <= -c.max * .25) wreckCar(c, src);
   }
   function wreckCar(c, src) {
     if (c.dead) return; c.dead = true; c.fireT = 0; c.hp = 0;
     explode(c.x, c.y, 120, 260, src, true);
-    c.driver = null;
+    if (c.ai === 'police' && c.driver) { const p = makePerson(c.type === 'swat' ? 'zswat' : 'zcop', c.x, c.y); p.called = true; GS.peds.push(p); killPerson(p, { how: 'boom', a: R() * TAU, src, force: 300 }); }
+    c.driver = null; c.crew = 0; c.siren = false;
     if (c === GS.pl.car) { const p = GS.pl; p.car = null; p.x = c.x; p.y = c.y; hurtPlayer(999, 'boom'); }
-    if (src === GS.pl) { addMayhem(30, c.x, c.y, 'CAR WRECKED'); S.stats.cars++; }
+    if (src === GS.pl) { const cop = c.d.cop && c.ai === 'police'; addMayhem(cop ? 60 : 30, c.x, c.y, cop ? 'COP CAR!' : 'CAR WRECKED'); S.stats.cars++; }
     c.ai = 'wreck';
   }
 
@@ -102,6 +104,43 @@
 
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
+  /* ---------- dead police and SWAT at the wheel ---------- */
+  function nearestNode(x, y) { let b = null, bd = 1e9; for (const n of city.nodes) { const d = Math.abs(n.x - x) + Math.abs(n.y - y); if (d < bd) { bd = d; b = n; } } return b; }
+  function routeTo(from, to) {
+    if (!from || !to) return null; const prev = new Map([[from, null]]), q = [from];
+    while (q.length) { const n = q.shift(); if (n === to) break; for (const m of n.nb) if (m && !prev.has(m)) { prev.set(m, n); q.push(m); } }
+    if (!prev.has(to)) return null; const path = []; for (let n = to; n; n = prev.get(n)) path.unshift(n); return path;
+  }
+  // the crew climbs out: dead cops or SWAT, hunting you (or wandering off if the noise has died down)
+  function unloadCrew(c, hunt) {
+    const [fx, fy] = carFwd(c), kind = c.type === 'swat' ? 'zswat' : 'zcop';
+    for (let k = 0; k < c.crew; k++) { const p = makePerson(kind, c.x - fy * (k % 2 ? 30 : -30) - fx * (k > 1 ? 20 : 0), c.y + fx * (k % 2 ? 30 : -30) - fy * (k > 1 ? 20 : 0)); p.aggro = hunt; p.called = true; p.cd = rr(.3, .9); collideCircle(p, 9 * bigOf(p)); GS.peds.push(p); }
+    c.crew = 0; c.ai = 'none'; c.driver = null; c.abandoned = true;
+  }
+  function policeAI(c, dt) {
+    const pl = GS.pl, tgt = pl.car || pl;
+    if (GS.stars === 0 || pl.dead) { driveCar(c, 0, 0, true, dt); if (Math.abs(c.v) < 40) { c.siren = false; unloadCrew(c, false); } return; }
+    const d = hyp(tgt.x - c.x, tgt.y - c.y), see = d < 650 && los(c.x, c.y, tgt.x, tgt.y);
+    // close to you on foot (or in a car that has stopped): brake and pile out
+    if (c.crew > 0 && d < 230 && (!pl.car || Math.abs(pl.car.v) < 60) && see) { driveCar(c, 0, 0, true, dt); if (Math.abs(c.v) < 40) unloadCrew(c, true); return; }
+    let tx, ty;
+    if (see) { tx = tgt.x + (pl.car ? pl.car.vx * .35 : 0); ty = tgt.y + (pl.car ? pl.car.vy * .35 : 0); c.path = null; }
+    else {
+      c.pathT -= dt;
+      if (!c.path || c.pathT <= 0) { c.path = routeTo(nearestNode(c.x, c.y), nearestNode(tgt.x, tgt.y)); c.pathT = 1.2; }
+      while (c.path && c.path.length > 1 && hyp(c.path[0].x - c.x, c.path[0].y - c.y) < 90) c.path.shift();
+      const n = c.path && c.path[0]; if (n) { tx = n.x; ty = n.y; } else { tx = tgt.x; ty = tgt.y; }
+    }
+    const want = Math.atan2(ty - c.y, tx - c.x);
+    // feelers: steer away from walls ahead
+    const [fx, fy] = carFwd(c), fl = rayWall(c.x, c.y, Math.cos(c.a - .45), Math.sin(c.a - .45), 120), fr = rayWall(c.x, c.y, Math.cos(c.a + .45), Math.sin(c.a + .45), 120), ff = rayWall(c.x, c.y, fx, fy, 140);
+    let steer = cl(angD(c.a, want) * 2.6, -1, 1); if (fl < 70) steer += .8; if (fr < 70) steer -= .8; if (ff < 60) steer += fl > fr ? -.6 : .6;
+    if (c.rev > 0) { c.rev -= dt; driveCar(c, -1, -Math.sign(steer || 1), false, dt); return; }
+    driveCar(c, 1, cl(steer, -1, 1), Math.abs(angD(c.a, want)) > 1.6 && c.v > 250, dt);
+    if (Math.abs(c.v) < 30) c.stuck += dt; else c.stuck = Math.max(0, c.stuck - dt);
+    if (c.stuck > 1) { c.stuck = 0; c.rev = .8; }
+  }
+
   /* ---------- cars each frame ---------- */
   function stepCars(dt) {
     for (const c of GS.cars) {
@@ -109,7 +148,8 @@
       if (c.fireT > 0) { c.fireT -= dt; if (R() < dt * 14) GS.fire.push({ x: c.x + rr(-12, 12), y: c.y + rr(-10, 10), t: 0, T: .45, r: 12 }); if (c.fireT <= 0) wreckCar(c, c.burnBy); }
       if (!c.dead && c.hp < c.max * .45 && R() < dt * (c.hp < c.max * .25 ? 14 : 5)) GS.smoke.push({ x: c.x + Math.cos(c.a) * c.d.len * .35, y: c.y + Math.sin(c.a) * c.d.len * .35, r: 6, t: 0, T: 1.2, dark: c.hp < c.max * .25 });
       if (c.ai === 'player') continue;   // the player's car is driven from the input
-      driveCar(c, 0, 0, true, dt);   // nobody alive is left to drive: every other car just rolls to a stop
+      if (c.ai === 'police') policeAI(c, dt);   // the dead police hunt you down in their cruisers and SWAT trucks
+      else driveCar(c, 0, 0, true, dt);   // nobody else is at the wheel: every other car just rolls to a stop
       carHitsPeople(c);
     }
     carCollisions();

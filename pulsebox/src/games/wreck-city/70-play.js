@@ -76,6 +76,13 @@
     const s = offscreenSpot(650, 1050, t => walkable(t) || t === ROAD); if (!s) return;
     const p = makePerson(GS.stars >= 3 && R() < .25 + GS.stars * .08 ? 'zswat' : 'zcop', s[0], s[1]); p.aggro = true; p.cd = .5; GS.peds.push(p);
   }
+  // at 2 stars and up the dead police come by car too: cruisers with two inside, SWAT trucks with four
+  function spawnCop(foot) {
+    if (foot) { spawnLaw(); return; }
+    const swat = GS.stars >= 3 && GS.cars.filter(c => c.type === 'swat' && c.ai === 'police').length < GS.stars - 2;
+    const s = offscreenSpot(800, 1200, t => t === ROAD); if (!s) return;
+    const c = makeCar(swat ? 'swat' : 'police', s[0], s[1], Math.atan2(GS.cam.y - s[1], GS.cam.x - s[0]), 'police'); c.driver = makeLook(swat ? 'zswat' : 'zcop'); c.crew = swat ? 4 : 2; c.siren = true; GS.cars.push(c);
+  }
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
     const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
@@ -88,7 +95,7 @@
     if (GS.mode === 'zombie') { zombiePop(); return; }
     const cx = GS.cam.x, cy = GS.cam.y;
     GS.peds = GS.peds.filter(p => !p.dead && (hyp(p.x - cx, p.y - cy) < 1750 || p.burn > 0));
-    GS.cars = GS.cars.filter(c => c === GS.pl.car || c.mine && !c.dead || hyp(c.x - cx, c.y - cy) < 2000);
+    GS.cars = GS.cars.filter(c => c === GS.pl.car || c.mine && !c.dead || hyp(c.x - cx, c.y - cy) < (c.ai === 'police' ? 2600 : 2000));
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : 58;
     if (town < want) for (let k = 0; k < 3; k++) spawnPed(false);
@@ -98,6 +105,8 @@
     if (GS.stars > 0 && !K.bot) {
       const law = GS.peds.filter(p => p.called && !p.dead).length;
       if (law < [0, 3, 6, 10, 14, 18][GS.stars] && R() < .25 + GS.stars * .08) { const n = GS.peds.length; spawnLaw(); if (GS.peds.length > n) GS.peds[GS.peds.length - 1].called = true; }
+      const pcars = GS.cars.filter(c => c.ai === 'police').length;
+      if (pcars < [0, 0, 2, 3, 5, 7][GS.stars] && R() < .3) spawnCop(false);
     }
   }
 
@@ -146,7 +155,7 @@
   /* ---------- noise and stars (Zombie Town) ---------- */
   // gunfire, blasts and kills make noise; enough of it and the town's dead police and SWAT come for you. It dies down
   // once you go quiet and none of them can see you
-  const STAR_TEXT = ['', '', 'THE DEAD COPS HEARD YOU', 'ZOMBIE SWAT INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
+  const STAR_TEXT = ['', '', 'DEAD COPS IN CRUISERS', 'ZOMBIE SWAT TRUCKS INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
   function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); K.sfx(880, .2, 'square', .05); K.sfx(660, .2, 'square', .05, 0, .2); } } }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
