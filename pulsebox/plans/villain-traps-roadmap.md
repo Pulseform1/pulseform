@@ -61,3 +61,12 @@ All of K0 to K4 is live, rebuilt as pixel art on a grid of tiles:
 - Past the plan: the wizard's BOOT (tap the road to stomp, on a cooldown), combos with bonus coins, drag to lay bricks.
 - Rooms: co-op (one tower), versus (a tower each), and the party mode, Heroes against the Villain: one player builds,
   the others play heroes with run, jump and dash, three lives each, and the villain changes every round.
+
+## Longer roads (after launch)
+
+Every tower starts longer than the last (27 tiles for the first, 4 more per tower) and the road grows 3 tiles at the
+gate between every wave, so the last wave of the last tower is about three screens long. The new land is made from the
+tower's seed, and the later the level the more kinds of land it uses: steps and hills first, then floating rocks, rock
+ledges over the road, natural pits, pillars to hop, tunnels and cliffs. Dirt and natural pits cannot be dug away.
+A camera follows the hero nearest the door; scroll with the wheel, arrow keys, A/D or the map strip under the road.
+Hordes grow with the road, and the heroes lose patience sooner on long roads so no wave drags on.

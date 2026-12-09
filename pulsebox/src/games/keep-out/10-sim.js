@@ -8,16 +8,50 @@ const tw = k => S.T.tw === k || (S.T.tw === 'all' && (k === 'wind' || k === 'rus
 const ev = (e, x, y, o) => { if (S.ev.length < 160) S.ev.push(Object.assign({ e, x, y }, o)); };
 const BLOCKHP = { brick: 5, stone: 15, pivot: 15, dirt: 1e9 };
 function newTower(ti, seed, o = {}) {
-  const r = rng32(seed);
-  S = { ti, T: TOWERS[ti % 10], seed, r, g: new Array(COLS * ROWS).fill(null), pit: {}, traps: [], occ: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], shots: [], tick: 0, time: 0, stopped: 0, got: 0,
-    perks: {}, ev: [], pend: [], nid: 1, coins: 0, running: false, gust: 0, fury: false, endless: !!o.endless, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1 };
-  // a little terrain: low steps of earth the heroes hop up and down
-  let y = 0; for (let c = 3; c < C1 - 1; c++) { if (r() < .16) y = Math.max(0, Math.min(2, y + (r() < .5 ? -1 : 1))); if (c > C1 - 4) y = Math.max(0, y - 1); for (let i = 0; i < y; i++) S.g[c * ROWS + GR - 1 - i] = { t: 'dirt', hp: 1e9 }; }
+  const r = rng32(seed), cols = o.cols || startCols(ti);
+  S = { ti, T: TOWERS[ti % 10], seed, r, cols, c1: cols - 5, door: cols - 2.7, g: new Array(MAXC * ROWS).fill(null), pit: {}, traps: [], occ: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], shots: [], tick: 0, time: 0, stopped: 0, got: 0,
+    perks: {}, ev: [], pend: [], nid: 1, coins: 0, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
+  terrain(3, S.c1 - 2, r, ti + (o.endless ? 0 : 0));
   return S;
 }
-const blk = (c, r) => (c < 0 || c >= COLS || r < 0 || r >= GR) ? null : S.g[c * ROWS + r];
+/* the land itself: steps, hills, natural pits, rock ledges over the road, pillars to hop, tunnels and floating rocks.
+   lv (0 and up) says how much of it there is and which kinds. Only columns c0 to c1 are touched, and they end low so
+   they join whatever is next to them. Dirt cannot be dug away, and natural pits cannot be filled in by the DIG tool. */
+function terrain(c0, c1, r, lv) {
+  const H = (c, h) => { for (let i = 0; i < h; i++) S.g[c * ROWS + GR - 1 - i] = { t: 'dirt', hp: 1e9 }; };
+  const rock = (c, row) => { if (row > 0 && row < GR && !S.g[c * ROWS + row]) S.g[c * ROWS + row] = { t: 'dirt', hp: 1e9 }; };
+  const maxH = Math.min(4, 2 + (lv >= 4 ? 1 : 0) + (lv >= 8 ? 1 : 0)), heights = [];
+  let y = 0, c = c0;
+  const kinds = ['flat', 'flat', 'step', 'step', 'hill'].concat(lv >= 1 ? ['float', 'float'] : [], lv >= 2 ? ['ledge', 'ledge'] : [], lv >= 3 ? ['pit', 'pit'] : [], lv >= 5 ? ['pillar'] : [], lv >= 6 ? ['tunnel'] : [], lv >= 7 ? ['cliff'] : []);
+  const put = h => { if (c > c1) return; y = Math.max(0, Math.min(maxH, h)); heights[c] = y; H(c, y); c++; };
+  while (c <= c1) {
+    const left = c1 - c + 1, f = left <= 3 ? 'down' : kinds[Math.floor(r() * kinds.length)];
+    if (f === 'down') { put(y - 1); continue; }
+    if (f === 'flat') { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) put(y); }
+    else if (f === 'step') { put(y + (y === 0 || (r() < .55 && y < maxH) ? 1 : -1)); put(y); }
+    else if (f === 'hill' && left > 7) { const top = Math.min(maxH, y + 1 + Math.floor(r() * 2)); while (y < top) put(y + 1); put(y); put(y); while (y > 0 && r() < .8) put(y - 1); }
+    else if (f === 'cliff' && left > 6 && y + 2 <= maxH) { put(y); put(y + 2); put(y); put(y); }
+    else if (f === 'pillar' && left > 5) { put(y); put(y + 2); put(y - 2); put(y); }
+    else if (f === 'pit' && left > 6 && y === 0) { put(0); S.pit[c] = { fill: 0, plank: false, nat: true }; heights[c] = 0; c++; if (r() < .35 + lv * .03) { S.pit[c] = { fill: 0, plank: false, nat: true }; heights[c] = 0; c++; } put(0); }
+    else if ((f === 'ledge' || f === 'tunnel') && left > 7) { const n = f === 'tunnel' ? 4 + Math.floor(r() * 3) : 2 + Math.floor(r() * 2), row = GR - 1 - y - (f === 'tunnel' ? 3 : 4); put(y); for (let i = 0; i < n; i++) { rock(c, row); put(y); } put(y); }
+    else if (f === 'float') { const n = 2 + Math.floor(r() * 2), row = GR - 1 - y - 5 - Math.floor(r() * 2); for (let i = 0; i < n; i++) { rock(c, row); put(y); } }
+    else put(y);
+  }
+}
+/* the road grows at the gate end: everything built so far slides k columns towards the tower's side of the world
+   (the tower stays at the far end), and new land is made for the columns at the gate */
+// called once between waves, before the next one's cards: the same seed gives the same new land on every device
+function nextRoad() { const w = S.wave + 1; return S.nogrow ? 0 : grow(GROW, rng32(S.seed * 31 + w), (S.endless ? Math.floor(w / 4) : S.ti) + Math.floor(w / 3)); }
+function grow(k, r, lv) {
+  k = Math.min(k, MAXC - S.cols); if (k <= 0) return 0;
+  const g = new Array(MAXC * ROWS).fill(null); for (let c = 0; c < S.cols; c++) for (let rr = 0; rr < ROWS; rr++) g[(c + k) * ROWS + rr] = S.g[c * ROWS + rr]; S.g = g;
+  const pit = {}; for (const c in S.pit) pit[+c + k] = S.pit[c]; S.pit = pit;
+  S.occ = {}; for (const t of S.traps) { t.c += k; S.occ[t.c * ROWS + t.r] = t; }
+  S.cols += k; S.c1 = S.cols - 5; S.door = S.cols - 2.7; S.grew = k;
+  terrain(3, k + 1, r, lv); return k;
+}const blk = (c, r) => (c < 0 || c >= S.cols || r < 0 || r >= GR) ? null : S.g[c * ROWS + r];
 function solid(c, r) {
-  if (c < 0 || r < 0) return false; if (c >= 25) return true;
+  if (c < 0 || r < 0) return false; if (c >= S.cols - 2) return true;
   if (r >= GR) { const p = S.pit[c]; return !p || (r === GR && (p.plank || p.fill >= PITCAP)); }
   return !!S.g[c * ROWS + r];
 }
@@ -25,8 +59,8 @@ const occ = (c, r) => S.occ[c * ROWS + r];
 /* building */
 // where a card would really go if you tapped tile (c, r): floor things drop down to the floor. Returns { c, r, ok }
 function spot(k, c, r) {
-  const d = TRAP[k]; c = Math.max(C0, Math.min(C1, c)); r = Math.max(1, Math.min(GR - 1, r));
-  if (d.p === 'pit') { const ok = c >= 3 && c <= C1 - 1 && !S.pit[c] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
+  const d = TRAP[k]; c = Math.max(C0, Math.min(S.c1, c)); r = Math.max(1, Math.min(GR - 1, r));
+  if (d.p === 'pit') { const ok = c >= 3 && c <= S.c1 - 1 && !S.pit[c] && !S.g[c * ROWS + GR - 1] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
   const free = (cc, rr) => rr >= 1 && rr < GR && !solid(cc, rr) && !occ(cc, rr);
   if (d.p === 'floor') { if (k === 'spikes' && free(c, r) && !solid(c, r + 1) && solid(c, r - 1) && blk(c, r - 1)) return { c, r, ok: true, ceil: true }; while (r < GR - 1 && free(c, r) && !solid(c, r + 1)) r++; return { c, r, ok: free(c, r) && solid(c, r + 1) }; }
   if (k === 'crusher') return { c, r, ok: free(c, r) && free(c, r + 1) };
@@ -46,7 +80,7 @@ function removeTrap(t) { delete S.occ[t.c * ROWS + t.r]; if (t.k === 'firebar') 
 function removeAt(c, r) {
   const t = occ(c, r); if (t) { removeTrap(t); return true; }
   const b = blk(c, r); if (b && b.t !== 'dirt') { S.g[c * ROWS + r] = null; unsupported(); return true; }
-  if (r >= GR - 1 && S.pit[c]) { delete S.pit[c]; return true; }
+  if (r >= GR - 1 && S.pit[c] && !S.pit[c].nat) { delete S.pit[c]; return true; }
   return false;
 }
 // floor traps whose floor has gone, and ceiling spikes whose block has gone, fall away
@@ -54,7 +88,7 @@ function unsupported() { for (const t of S.traps.slice()) if ((TRAP[t.k].p === '
 /* the horde */
 function buildQueue() {
   const w = S.wave, d = S.endless ? Math.floor((w - 1) / 8) : S.ti, r = S.r, who = S.T.who, q = [];
-  const n = Math.round(10 + Math.min(w, 16) * (4.4 + Math.min(d, 9) * .7));
+  const n = Math.round((10 + Math.min(w, 16) * (4.4 + Math.min(d, 9) * .7)) * (1 + (S.cols - COLS) / 70));
   const kinds = who.slice(0, Math.min(who.length, 2 + Math.floor(w / 2)));
   let t = 1.2;
   for (let i = 0; i < n; i++) {
@@ -73,7 +107,7 @@ function startWave() {
 }
 function spawn(q, x, y) {
   const H = HEROES[q.k], r = S.r, sc = q.boss ? 2.2 : q.k === 'tank' ? 1.35 : 1;
-  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * 6 : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .5 : 1),
+  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * Math.max(6, S.cols * .45 - 7) : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .5 : 1),
     sh: (q.k === 'shield' ? 3 : 0) + (tw('armor') ? 1 : 0) + (q.boss ? 3 : 0), gr: !q.drop, tum: 0, st: 0, fz: 0, bal: q.k === 'balloon', chute: !!q.drop, boss: !!q.boss, port: false, dis: q.k === 'disarmer', planks: q.k === 'builder' ? 2 : 0, fuse: 0,
     dec: {}, seen: {}, hit: {}, bash: 0, fl: 0, face: 1, stuck: 0, lx: 0, an: r() * 9, glue: false };
   h.max = h.hp; S.heroes.push(h); return h;
@@ -183,7 +217,7 @@ function stepHero(h) {
   if (h.x > h.lx + .4) { h.lx = h.x; h.stuck = 0; } else if (h.tum <= 0 && !h.ctl && (!h.bash || S.time > 95)) { h.stuck += DT; if (h.stuck > (S.fury ? 1 : 3)) { h.stuck = 0; const c = Math.floor(h.x), fr = Math.floor(h.y - .01); let done = false;
     for (let i = 0; i < 4 && !done; i++) for (let j = 0; j <= 1 && !done; j++) { const q = blk(c + j, fr - i); if (q && q.t !== 'dirt') { breakBlock(c + j, fr - i); done = true; } }
     if (!done) { let r = fr; while (r > 1 && solid(c + 1, r)) r--; h.x = c + 1.5; h.y = r + 1; h.vy = 0; h.lx = h.x; ev('jump', h.x, h.y); } } }
-  if (h.x >= DOORX) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', DOORX, GR - 1); return; } const d = h.boss ? 5 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', DOORX, GR - 1, { d }); }
+  if (h.x >= S.door) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', S.door, GR - 1); return; } const d = h.boss ? 5 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', S.door, GR - 1, { d }); }
 }
 function breakBlock(c, r) { const b = blk(c, r); if (!b || b.t === 'dirt') return; const t = occ(c, r); if (t) removeTrap(t); S.g[c * ROWS + r] = null; ev('crumble', c + .5, r + .5, { bk: b.t }); unsupported(); }
 function stepShot(s) {
@@ -202,7 +236,7 @@ function step() {
   for (let i = 0; i < S.pend.length; i++) if (S.pend[i].tick <= S.tick) { doPend(S.pend[i]); S.pend.splice(i--, 1); }
   while (S.queue.length && S.queue[0].at <= S.time) spawn(S.queue.shift());
   if (tw('wind')) { const p = S.time % 6; if (p >= 4.5 && S.gust <= 0) ev('gust', 0, 0); S.gust = p >= 4.5 ? 1 : 0; }
-  if (!S.fury && S.time > 70) { S.fury = true; ev('fury', 13, 5); }
+  if (!S.fury && S.time > 35 + S.cols * .55) { S.fury = true; ev('fury', S.cols / 2, 5); }
   for (const t of S.traps) stepTrap(t);
   for (const s of S.shots) stepShot(s); if (S.shots.length) S.shots = S.shots.filter(s => !s.dead);
   const n = S.heroes.length; for (let i = 0; i < n; i++) if (!S.heroes[i].dead) stepHero(S.heroes[i]);

@@ -20,7 +20,10 @@ const GAME = {
     { name: 'Frost', price: 380, c: ['#7ad0e8', '#ffffff'] }, { name: 'Royal Gold', price: 600, c: ['#d8a82a', '#fff2a8'], glow: true }],
 };
 /* ---------- the lists ---------- */
-const COLS = 27, ROWS = 15, GR = 11, C0 = 2, C1 = 22, DOORX = 24.3, PITCAP = 5, WAVES = 8;
+// COLS is the shortest road (one screen). Every wave the road grows at the gate end, and every tower starts longer,
+// so a tower's last wave is up to three screens long. MAXC is the longest it can ever get.
+const COLS = 27, MAXC = 96, ROWS = 15, GR = 11, C0 = 2, PITCAP = 5, WAVES = 8, GROW = 3;
+const startCols = ti => Math.min(MAXC, COLS + ti * 4);
 // traps: k, name, how it is placed (block, pit, floor: needs something solid under it, air: any empty tile), builds a card gives,
 // the tower that unlocks it, what the card says
 const TRAPS = [

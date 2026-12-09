@@ -1,5 +1,6 @@
 // Gore: blood spurts from wounds, limbs come off as you keep shooting, guts burst out at the end, blasts tear people apart.
-// Everything here only runs with the Blood setting on; with it off people just fall over in confetti like before.
+// The game has no blood or gore: bloodOn() is always false, so none of the wound, limb or guts code runs and people
+// just fall over in confetti. Only the car blasts at the end of this file are used.
 // Parked cars also blow up, flip and burn when a blast reaches them, and can set off the cars next to them.
 const GORE = { gibs: [], fly: new Set(), booms: [] };
 const PART_R = [.5, .4, .28, .28, .3, .3];

@@ -117,7 +117,6 @@ const SCREENS = {
       <div class="field"><label>Invert camera up/down</label>${seg('inv', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Day and night cycle</label>${seg('dn', [[1, 'On'], [0, 'Always day']])}</div>
       <div class="field"><label>Police chases</label>${seg('police', [[1, 'On'], [0, 'Off']])}</div>
-      <div class="field"><label>Blood</label>${seg('blood', [[1, 'On'], [0, 'Off (confetti)']])}</div>
       <div class="field"><label>Camera shake</label>${seg('shake', [[1, 'On'], [0, 'Off']])}</div>
       <div class="field"><label>Chaos events in Free Roam</label>${seg('frc', [[0, 'Off'], [1, 'On']])}</div>
       <div class="field"><label>Show frame rate</label>${seg('fps', [[0, 'Off'], [1, 'On']])}</div>
