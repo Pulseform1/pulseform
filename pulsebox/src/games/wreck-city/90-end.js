@@ -54,18 +54,21 @@
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 
-  /* ---------- engine sound ---------- */
+  /* ---------- engine and siren sounds ---------- */
   let snd = null;
   function sounds(dt) {
-    if (!K.ac || K.bot) { if (snd) snd.eg.gain.value = 0; return; }
+    if (!K.ac || K.bot) { if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
     if (!snd) {
-      const ac = K.ac, e = ac.createOscillator(), f = ac.createBiquadFilter(), eg = ac.createGain();
+      const ac = K.ac, e = ac.createOscillator(), f = ac.createBiquadFilter(), eg = ac.createGain(), s = ac.createOscillator(), sg = ac.createGain();
       e.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 520; eg.gain.value = 0; e.connect(f); f.connect(eg); eg.connect(K.master); e.start();
-      snd = { e, eg };
+      s.type = 'triangle'; sg.gain.value = 0; s.connect(sg); sg.connect(K.master); s.start(); snd = { e, eg, s, sg };
     }
     const c = GS.pl.car, now = K.ac.currentTime;
     if (c && !GS.pl.dead) { const k = Math.abs(c.v) / c.d.maxV; snd.e.frequency.setTargetAtTime(38 + k * 120 + (keys.has('KeyW') ? 10 : 0), now, .05); snd.eg.gain.setTargetAtTime(.03 + k * .03, now, .1); }
     else snd.eg.gain.setTargetAtTime(0, now, .1);
+    // a dead cop car still wails as it hunts you: a siren a little flat and wobbly
+    const me = GS.pl.car || GS.pl, near = GS.stars > 0 && GS.cars.some(q => q.ai === 'police' && hyp(q.x - me.x, q.y - me.y) < 900);
+    snd.s.frequency.setTargetAtTime((Math.floor(K.t * 2.2) % 2 ? 900 : 650) + Math.sin(K.t * 9) * 25, now, .03); snd.sg.gain.setTargetAtTime(near ? .018 : 0, now, .2);
   }
 
   /* ---------- the title-screen demo: a bot on a rampage ---------- */
@@ -104,9 +107,9 @@
         if (K.bot) { K.over(); return; }
         S.best = Math.max(S.best, GS.mayhem); S.runs++; S.bk[GS.mode] = Math.max(S.bk[GS.mode] || 0, GS.kills); persist();
         K.score = GS.mayhem;
-        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); if (snd) snd.eg.gain.value = 0; return; }
+        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
         K.over({ title: 'WASTED', text: `${GS.stats.heads} heads off · ${GS.stats.limbs} limbs · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
-        if (snd) snd.eg.gain.value = 0;
+        if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; }
       }
     }
   };
@@ -168,6 +171,6 @@
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); } };
+  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();

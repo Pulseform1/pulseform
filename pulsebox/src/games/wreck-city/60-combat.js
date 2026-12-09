@@ -17,7 +17,7 @@
     for (const o of nearbyProps(x, y, range)) { if (o.dead || (o.k !== 'barrel' && o.k !== 'pump')) continue; const t = rayCircle(x, y, dx, dy, o.x, o.y, o.r); if (t >= 0 && t < best) { best = t; hit = o; hk = 'prop'; } }
     // the people on the line before whatever stops it
     const ppl = [];
-    pedsNear(x + dx * range / 2, y + dy * range / 2, range / 2 + 60, p => { if (p === src || p.dead) return; const t = rayCircle(x, y, dx, dy, p.x, p.y, pr * bigOf(p)); if (t >= 0 && t < best) ppl.push([t, p]); });
+    pedsNear(x + dx * range / 2, y + dy * range / 2, range / 2 + 60, p => { if (p === src || p.dead || (!byPlayer && src && src.kind)) return; const t = rayCircle(x, y, dx, dy, p.x, p.y, pr * bigOf(p)); if (t >= 0 && t < best) ppl.push([t, p]); });
     ppl.sort((u, v) => u[0] - v[0]);
     if (ppl.length >= pierce) { best = ppl[pierce - 1][0]; hit = ppl[0][1]; hk = 'ped'; ppl.length = pierce; }
     const ex = x + dx * best, ey = y + dy * best;

@@ -1,7 +1,7 @@
 /* Dead End Blvd (id wreck-city; called Bloodbath Blvd before the zombie rework): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
    cars left in the street, drive and cause mayhem. Zombies go down in cartoon-gory style: blood sprays, heads and limbs
    fly, explosions burst them into chunks, cars flatten them and leave red tire tracks. Two modes: Zombie Town (free roam:
-   the dead wander until they hear you, and noise brings the town's dead police and SWAT, up to five stars) and Endless
+   the dead wander until they hear you, and noise brings the town's dead police and SWAT, still armed, on foot and in cruisers and SWAT trucks, up to five stars) and Endless
    Waves (wave after wave of the dead, with a boss at the end of every wave that gets tougher each lap). Rack up mayhem
    combos and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
@@ -28,7 +28,7 @@ const GAME = {
     'Press E near any car to drive it: the town is full of abandoned ones. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
     'Items: H medkit, G airstrike, J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',
-    'Kill quickly for mayhem combos. In Zombie Town, noise brings dead cops and SWAT: up to five stars. Bosses wind up before they strike: watch for the flash. On touch: left stick moves, right stick aims and fires.',
+    'Kill quickly for mayhem combos. In Zombie Town, noise brings dead cops and SWAT: they shoot, and from two stars they come in cruisers and SWAT trucks. Bosses wind up before they strike: watch for the flash. On touch: left stick moves, right stick aims and fires.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
 };
