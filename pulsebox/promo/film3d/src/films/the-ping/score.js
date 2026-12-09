@@ -64,10 +64,10 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== the cave mouth: the first Halcyon going in, its engine, its lamps
   { const s = S.mouth; water(s.t0, s.dur + 0.2); drone(s.t0, s.dur + 0.5, 0.7); engine(s.t0, s.dur, 1); creak(s.t0 + 1.6, 0.6); }
   // ===== the black box, its light blinking (a tiny chirp each blink)
-  { const s = S.box; water(s.t0, s.dur + 0.2); drone(s.t0, s.dur + 0.4, 0.7); for (let k = 0; k < 6; k++) { const t = 0.193 + 1.4286 * k; if (t < s.dur) tone(ctx, sfx, { t: s.t0 + t, dur: 0.06, freq: 3100, type: "square", gain: 0.006, cutoff: 5000, release: 0.04 }); } hullGroan(s.t0 + s.dur * 0.5, 2.0, 0.5); }
+  if (S.box) { const s = S.box; water(s.t0, s.dur + 0.2); drone(s.t0, s.dur + 0.4, 0.7); for (let k = 0; k < 6; k++) { const t = 0.193 + 1.4286 * k; if (t < s.dur) tone(ctx, sfx, { t: s.t0 + t, dur: 0.06, freq: 3100, type: "square", gain: 0.006, cutoff: 5000, release: 0.04 }); } hullGroan(s.t0 + s.dur * 0.5, 2.0, 0.5); }
   // ===== the logs: the readout's beeps, typing ticks; on "learning", something far off sings back
-  for (const id of ["log4", "log6"]) { const s = S[id]; water(s.t0, s.dur + 0.1, 0.6); drone(s.t0, s.dur + 0.4, 0.8, id === "log6" ? 0.5 : 0); lampHum(s.t0, s.dur, 1); logBeeps(s.t0 + 0.05); ticks(s.t0 + 0.15, s.t0 + Math.min(s.dur - 0.2, 0.15 + (id === "log4" ? 117 : 88) / 42), 1); creak(s.t0 + s.dur * 0.6, 0.6); }
-  { const tL = wordT("n05", /^learning/i); moan(tL + 0.1, 1.1, 0.6); }
+  for (const id of ["log4", "log6"].filter((i) => S[i])) { const s = S[id]; water(s.t0, s.dur + 0.1, 0.6); drone(s.t0, s.dur + 0.4, 0.8, id === "log6" ? 0.5 : 0); lampHum(s.t0, s.dur, 1); logBeeps(s.t0 + 0.05); ticks(s.t0 + 0.15, s.t0 + Math.min(s.dur - 0.2, 0.15 + (id === "log4" ? 117 : 88) / 42), 1); creak(s.t0 + s.dur * 0.6, 0.6); }
+  { const tL = S.log6.t0 + 0.15 + 70 / 42; moan(Math.min(tL, S.log6.t1 - 0.6) + 0.1, 1.1, 0.6); }   // ~ when the readout types "learning"
   // ===== you: the cabin, the hum of the lamp, the engine, a creak; "heard" gets a ping
   { const s = S.you, tH = wordT("n06", /^heard/i); water(s.t0, s.dur + 0.1, 0.7); drone(s.t0, s.dur + 0.3, 0.8); engine(s.t0, s.dur, 0.7); lampHum(s.t0, s.dur, 1.2); creak(s.t0 + 0.8, 0.8); ping(tH + 0.35, 0.8); }
   // ===== ping one: something at the edge (its return, faint); ping two: closer (louder), it hunts, the small things skitter
@@ -82,9 +82,9 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S.scrape, Ln = L("n10"), t0 = Ln - 2.2;
     silenceBed(s.t0, s.dur + 0.2); creak(s.t0 + 0.7, 0.5, 0.7); breath(s.t0 + 0.3, 1); beats(s.t0 + 0.2, t0, 0.62, 0.6, 0.26, 0.26); scrape(t0, 2.6, 1.15, 1, -1); beats(t0 + 0.4, s.t1 + 0.2, 0.5, 0.4, 0.36, 0.48); slide(Ln, s.t1 - Ln + 0.3, 0.8); drone(Ln, s.t1 - Ln + 0.6, 0.6, 0.6); }
   // ===== pass: its flank sliding past the glass; a spine squeals across the viewport; the flare switch's cover clicks up
-  { const s = S.pass, L12 = L("n12"); slide(s.t0, s.dur, 1.1); drone(s.t0, s.dur + 0.3, 0.9, 0.8); beats(s.t0, s.t1, 0.42, 0.4, 0.45, 0.5); hullGroan(s.t0 + 0.4, 2.6, 0.8);
+  { const s = S.pass, L12 = s.t0 + Math.max(1.6, s.dur - 1.1); slide(s.t0, s.dur, 1.1); drone(s.t0, s.dur + 0.3, 0.9, 0.8); beats(s.t0, s.t1, 0.42, 0.4, 0.45, 0.5); hullGroan(s.t0 + 0.4, 2.6, 0.8);
     for (const k of [0.25, 0.6]) { const t = s.t0 + s.dur * k; tone(ctx, sfx, { t, dur: 0.9, freq: 1900, glideTo: 1300, type: "sawtooth", gain: 0.012, cutoff: 3000, q: 6, attack: 0.1, release: 0.5, pan: 0.4 - k }); hiss(ctx, sfx, { t, dur: 0.9, gain: 0.04, freq: 2200, q: 3, attack: 0.1, release: 0.5, pan: 0.4 - k }); }
-    swClick(wordT("n12", /^flare/i) + 0.1, 0.8); }
+    swClick(L12 + 0.5, 0.8); }
   // ===== the flare: switch, launch, IGNITION (sting): it is right there, it roars, it recoils into the dark
   { const s = S.flare, tL = s.t0 + 0.45, tI = s.t0 + 0.7; silenceBed(s.t0, 0.7); swClick(s.t0 + 0.3, 1); flareFx(tL, tI, s.dur - 0.7);
     sting(tI, 1.0); roar(tI + 0.08, 1.8, 1.1); whoosh(ctx, sfx, tI + 0.6, 1.2, 0.2, -0.5); slide(tI + 0.8, 2.2, 0.8); drone(tI, s.t1 - tI + 0.5, 0.9, 0.8); water(tI, s.t1 - tI, 0.6); }
@@ -98,7 +98,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     for (let t = L("n17") + 0.4; t < s.t1 - 0.05; t += 0.03) hiss(ctx, sfx, { t, dur: 0.03, gain: 0.025 * rnd(), type: "bandpass", freq: 900 + rnd() * 3000 });
     tone(ctx, sfx, { t: tE - 0.2, dur: s.t1 - tE + 0.2, freq: 46, glideTo: 49, type: "sawtooth", gain: 0.07, cutoff: 200, cutoffTo: 600, attack: 0.3, release: 0.05 }); impact(ctx, sfx, tE, 0.25); }
   // ===== the glass: a second and a half of NOTHING. Then it hits the viewport. Then nothing again.
-  { const s = S.comment, tS = s.t0 + 1.45; sting(tS, 1.25); thud(tS, 1.2); crackGlass(tS + 0.02, 1.2); roar(tS + 0.05, 1.5, 1.3); hullGroan(tS + 0.4, 2.2, 1);
+  { const s = S.comment, tS = s.t0 + 1.2; sting(tS, 1.25); thud(tS, 1.2); crackGlass(tS + 0.02, 1.2); roar(tS + 0.05, 1.5, 1.3); hullGroan(tS + 0.4, 2.2, 1);
     silenceBed(tS + 1.6, s.t1 - tS - 1.4); creak(tS + 2.4, 0.5); }
   // ===== the end card: the scope pinging quietly; at the very end, it pings back
   { const s = S.cta; water(s.t0, s.dur, 0.6); drone(s.t0, s.dur + 0.5, 0.75); ping(s.t0 + 0.6, 0.55); ping(s.t0 + 3.8, 0.5); itPing(s.t1 - 1.6, 0.45, -0.3, 0.2); }

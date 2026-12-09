@@ -84,7 +84,8 @@
    "cap": "If your *reflection* moves... when you *don't...*",
    "gap": 1.8,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.966
   },
   {
    "id": "s5",
@@ -94,7 +95,8 @@
    "cap": "*look down.*",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.517
   },
   {
    "id": "s6",
@@ -104,7 +106,8 @@
    "cap": "If the camera shows someone you *can't see...* press the *alarm.*",
    "gap": 3.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.12
   },
   {
    "id": "s7",

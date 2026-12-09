@@ -72,6 +72,7 @@ export async function makeShots(renderer, tl) {
   const scare = (k) => ({ chroma: k > 0 && k < 0.18 ? 0.4 : 0, flash: k > 0 && k < 0.06 ? 0.35 : 0 });
 
   // ================================================================= the shots
+  const T_STOP = 1.7, T_FIN = 2.5;   // (the cta shot: the whistling stops at T_STOP; it's beside you at T_FIN)
   const SH = {
     // ---- cold open: you are looking down (the rule). Long grey fingers on the counter. It has no reflection. It bends down into your face.
     hook(lt, s, t) { return hookFrame(lt, t, line("h1").t + line("h1").edur + 0.32); },
@@ -135,7 +136,7 @@ export async function makeShots(renderer, tl) {
       if (lt < 1.2) return { fx: { black: 1 } };
       const k = ease(clamp((lt - 1.2) / (s.dur - 1.2))); S.update(t, { dawn: 0.5, rainK: 0, canopy: 0.6, mist: 0.6, reflK: 0.05 }); hideAll();
       aim(cam, V(lerp(-2.6, -2.2, k), 1.2, lerp(-24, -22.5, k)), V(0.6, 2.4, -8), 52);
-      return { fx: { black: clamp(1 - (lt - 1.2) / 0.8), vignette: 0.55 }, exposure: 1.1 };
+      return { fx: { black: clamp(1 - (lt - 1.2) / 0.8), vignette: 0.8 }, exposure: 0.8, post: { grade: { grain: 0.08, ca: 0.35, warm: -0.2 } } };
     },
     // ---- 5:01. Ray walks in. Smiling a little too wide.
     five01(lt, s, t) {
@@ -147,7 +148,7 @@ export async function makeShots(renderer, tl) {
       if (walk < 1) R.root.position.y = Math.abs(Math.sin(lt * 5.5)) * 0.018;
       R.root.updateMatrixWorld(true); const f = R.facePos();
       const p = V(0.05, 1.6, 0.85), look = V(lerp(2.6, f.x, sm(0, 2.5, lt)), lerp(1.45, f.y - 0.05, sm(0, 2.5, lt)), lerp(FRONT, f.z, sm(0, 2.5, lt)));
-      aim(cam, p, look, lerp(lerp(40, 26, sm(0.5, 3.2, lt)), 19, lean)); hand(cam, 0.0008, t);
+      aim(cam, p, look, lerp(lerp(30, 22, sm(0.5, 3.2, lt)), 17, lean)); hand(cam, 0.0008, t);
       return { fx: { vignette: 0.75 }, state: { draw: (g) => stamp(g, "5:01 AM", lt) } };
     },
     // ---- behind you, the door locked itself (the back door's deadbolt turns; the bulb dies)
@@ -163,9 +164,9 @@ export async function makeShots(renderer, tl) {
     // ---- (the whistling stops... it is beside you) ... then Pulsebox, over pump 4's meter: 8.0 gallons
     cta(lt, s, t) {
       const L = s.lead, rd = shot("rule").dur;
-      if (lt < 2.3) return ruleFrame(rd + lt, rd + 2.3, t);
-      if (lt < 3.2) return ruleFrame(rd + 2.3, rd + 2.3, t, { still: lt - 2.3 });
-      if (lt < 3.95) return finalScare(lt - 3.2, t);
+      if (lt < T_STOP) return ruleFrame(rd + lt, rd + T_STOP, t);
+      if (lt < T_FIN) return ruleFrame(rd + T_STOP, rd + T_STOP, t, { still: lt - T_STOP });
+      if (lt < T_FIN + 0.75) return finalScare(lt - T_FIN, t);
       if (lt < L) return { fx: { black: 1 } };
       const u = lt - L, k = ease(clamp(u / (s.dur - L)));
       S.update(t, { inside: 0.85 }); hideAll(); S.setMeter(u < 0.9 ? "7.0" : "8.0", 1);

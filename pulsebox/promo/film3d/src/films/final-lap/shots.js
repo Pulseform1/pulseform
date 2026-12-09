@@ -185,7 +185,7 @@ export async function makeShots(renderer, tl) {
       const p = kpos(K.duke), f = kfwd(K.duke), r = V(-f.z, 0, f.x); G.focus(p, 12);
       aimC(cam, p.clone().addScaledVector(f, lerp(3.6, 2.9, k)).addScaledVector(r, lerp(-1.9, -1.4, k)).add(V(0, lerp(0.7, 0.95, k), 0)), p.clone().add(V(0, 0.65, 0)).addScaledVector(f, 0.2), 40);
       const go = wordAt(sh, "s2", /^gold/i, 0.3), nv = wordAt(sh, "s2", /^never/i, 0.7);
-      seat(K.duke, { hi: true, expr: lt > nv ? "smug" : "grin", armA: [0.9, 1.25], armB: [0.9, 1.25] });
+      seat(K.duke, { hi: true, expr: lt > nv ? "smug" : "grin", armA: [1.5, 0.55], armB: lt > go ? [2.6 + Math.sin(lt * 7) * 0.08, 0.25] : [1.4, 0.5] });
       kit.sparkle(p.clone().add(V(0, 0.5, 0)), lt, sm(go - 0.1, go + 0.3, lt), 220);
       label(p.clone().add(V(0, -0.1, 0)).addScaledVector(f, 0.6), "GOLD PLATED", (lt - go) / 0.5, "#ffd23f", 64, 0, 120);
       if (lt > nv - 0.1) label(head(dukeHi).add(V(0, 0.55, 0)), "NEVER LOSES", (lt - nv) / 0.5, "#ffffff", 60, 0, -60);
@@ -303,9 +303,9 @@ export async function makeShots(renderer, tl) {
 
     // 14. Rocco tried to block her, went wide, and left the asphalt. (lap 2, the last corner, from just behind Kiki)
     rocco(lt, sh) {
-      const cam = use(G), D = sh.dur, rt = 27.55 + lt * (2.15 / D); poseAll(rt); fx(rt); const p = kpos(K.kiki), q = kpos(K.rocco); G.focus(p.clone().lerp(q, 0.5), 22);
-      const k = ease(clamp(lt / D)), [cp] = kframe(K.kiki, rt, lerp(3.0, 2.4, k), lerp(0.3, 1.0, k), lerp(1.35, 1.45, k));
-      aimC(cam, cp, p.clone().lerp(q, 0.75).add(V(0, 0.2, 0)), 52); hand(cam, 0.03, lt);
+      const cam = use(G), D = sh.dur, rt = 27.55 + lt * (1.85 / D); poseAll(rt); fx(rt); const p = kpos(K.kiki), q = kpos(K.rocco); G.focus(p.clone().lerp(q, 0.5), 22);
+      const k = ease(clamp(lt / D)), sK = st(K.kiki, rt), sR = st(K.rocco, rt), sm0 = (sK.s + sR.s) / 2, cp = onTrack(sm0, lerp(5.5, 7.0, k), lerp(-150, -140, k), lerp(3.6, 4.4, k));
+      aimC(cam, cp, p.clone().lerp(q, lerp(0.55, 0.95, k)).add(V(0, 0.3, 0)), lerp(46, 54, k)); hand(cam, 0.03, lt);
       const bl = wordAt(sh, "s11", /^block/i, 0.3), wd = wordAt(sh, "s11", /^wide/i, 0.6);
       seatAll(rt, { [K.rocco]: { hi: true, c: roccoHi, expr: lt > wd ? "shock" : "smug" }, [K.kiki]: { expr: "determined" } });
       if (lt > bl) label(q.clone().add(V(0, 1.5, 0)), "ROCCO", (lt - bl) / 0.4 * clamp((wd - lt) / 0.2 + 1), "#3e7cff", 64);
@@ -315,8 +315,8 @@ export async function makeShots(renderer, tl) {
     // 15. The grass slows you right down. Bye, Rocco. (Rocco ploughing the grass at half speed, Kiki gone by on the inside)
     grass(lt, sh) {
       const cam = use(G), D = sh.dur, rt = 29.75 + lt * 0.65; poseAll(rt); fx(rt); const q = kpos(K.rocco), p = kpos(K.kiki); G.focus(q, 20);
-      const S0 = st(K.rocco, rt), k = ease(clamp(lt / D)), cp = onTrack(S0.s, -lerp(5.0, 4.2, k), -200, lerp(1.7, 1.5, k)), f = kfwd(K.rocco), r = V(-f.z, 0, f.x);
-      aimC(cam, cp, onTrack(S0.s, 3.5, -80, 0.4), 50); shake(cam, 0.012, lt);
+      const S0 = st(K.rocco, rt), k = ease(clamp(lt / D)), cp = onTrack(S0.s, lerp(5.2, 4.4, k), lerp(-95, -110, k), lerp(1.5, 1.3, k)), f = kfwd(K.rocco), r = V(-f.z, 0, f.x);
+      aimC(cam, cp, q.clone().add(V(0, 0.45, 0)), 46); shake(cam, 0.012, lt);
       const by = wordAt(sh, "s12", /^bye/i, 0.7);
       seatAll(rt, { [K.rocco]: { hi: true, c: roccoHi, expr: "grimace", sweat: 1, armA: [2.0 + Math.sin(lt * 12) * 0.3, 0.4], armB: [1.8, 0.5] }, [K.kiki]: { expr: "happy", armB: lt > by ? [2.6, 0.3] : [1.4, 0.5] } });
       label(q.clone().add(V(0, 0.2, 0)).addScaledVector(r, 1.0), "½ SPEED", (lt - 0.3) / 0.5, "#ff9f43", 70, 0, 70);

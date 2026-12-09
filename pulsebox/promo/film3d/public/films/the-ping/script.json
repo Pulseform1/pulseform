@@ -1,6 +1,6 @@
 {
  "title": "the-ping",
- "lead": 2.5,
+ "lead": 2.3,
  "tail": 1.0,
  "voices": {
   "N": {
@@ -45,29 +45,9 @@
    "text": "The Halcyon went into a cave, three hundred meters down.",
    "shot": "mouth",
    "cap": "The *Halcyon* went into a cave, *three hundred meters* down.",
-   "gap": 1.0,
-   "mood": "",
-   "dur": 3.846
-  },
-  {
-   "id": "n02",
-   "who": "N",
-   "text": "The crew was lost. But they left logs.",
-   "shot": "box",
-   "cap": "The crew was *lost.* But they left *logs.*",
-   "gap": 0.6,
-   "mood": "",
-   "dur": 2.41
-  },
-  {
-   "id": "n03",
-   "who": "N",
-   "text": "Day four. Long. Slow. Very big.",
-   "shot": "log4",
-   "cap": "*Day four.* Long. Slow. *Very big.*",
    "gap": 0.8,
    "mood": "",
-   "dur": 3.26
+   "dur": 3.846
   },
   {
    "id": "n04",
@@ -75,18 +55,9 @@
    "text": "Day six. Every time we ping, it comes closer.",
    "shot": "log6",
    "cap": "*Day six.* Every time we ping, it comes *closer.*",
-   "gap": 0.8,
+   "gap": 0.6,
    "mood": "",
    "dur": 3.09
-  },
-  {
-   "id": "n05",
-   "who": "N",
-   "text": "It is learning the sound.",
-   "shot": "log6",
-   "cap": "It is *learning* the sound.",
-   "gap": 0.5,
-   "mood": ""
   },
   {
    "id": "n06",
@@ -94,7 +65,7 @@
    "text": "Now you're down there. Blind, or heard.",
    "shot": "you",
    "cap": "Now *you're* down there. *Blind*... or *heard.*",
-   "gap": 1.0,
+   "gap": 0.8,
    "mood": ""
   },
   {
@@ -103,7 +74,7 @@
    "text": "Something at the edge.",
    "shot": "ping1",
    "cap": "Something at the *edge.*",
-   "gap": 1.7,
+   "gap": 1.4,
    "mood": ""
   },
   {
@@ -112,16 +83,16 @@
    "text": "Closer.",
    "shot": "ping2",
    "cap": "*Closer.*",
-   "gap": 1.7,
+   "gap": 1.4,
    "mood": ""
   },
   {
    "id": "n09",
    "who": "N",
-   "text": "So you stop. Engine off. Total black.",
+   "text": "Engine off. Total black.",
    "shot": "dark",
-   "cap": "So you stop. Engine *off.* Total *black.*",
-   "gap": 1.0,
+   "cap": "Engine off. *Total black.*",
+   "gap": 0.8,
    "mood": ""
   },
   {
@@ -130,7 +101,7 @@
    "text": "That isn't rock.",
    "shot": "scrape",
    "cap": "That *isn't* rock.",
-   "gap": 4.6,
+   "gap": 3.4,
    "mood": ""
   },
   {
@@ -139,16 +110,7 @@
    "text": "Long. Slow. Very big.",
    "shot": "pass",
    "cap": "Long. Slow. *Very big.*",
-   "gap": 1.3,
-   "mood": ""
-  },
-  {
-   "id": "n12",
-   "who": "N",
-   "text": "You have one flare.",
-   "shot": "pass",
-   "cap": "You have *one flare.*",
-   "gap": 0.7,
+   "gap": 1.0,
    "mood": ""
   },
   {
@@ -157,7 +119,7 @@
    "text": "It recoils from the light.",
    "shot": "flare",
    "cap": "It *recoils* from the light.",
-   "gap": 3.2,
+   "gap": 2.4,
    "mood": ""
   },
   {
@@ -166,7 +128,7 @@
    "text": "The last log. Keep quiet. Keep moving. And when the screen goes red,",
    "shot": "lastlog",
    "cap": "The *last log.* Keep quiet. Keep moving. And when the screen goes *red...*",
-   "gap": 1.0,
+   "gap": 0.8,
    "mood": ""
   },
   {
@@ -175,7 +137,7 @@
    "text": "Then you hear a ping you didn't send.",
    "shot": "answer",
    "cap": "Then you hear a *ping*... you didn't *send.*",
-   "gap": 2.4,
+   "gap": 2.0,
    "mood": ""
   },
   {
@@ -184,7 +146,7 @@
    "text": "It learned the sound.",
    "shot": "answer",
    "cap": "It *learned* the sound.",
-   "gap": 0.6,
+   "gap": 0.5,
    "mood": ""
   },
   {
@@ -193,16 +155,16 @@
    "text": "The last thing on the scope was an eye.",
    "shot": "eye",
    "cap": "The last thing on the scope... was an *eye.*",
-   "gap": 1.2,
+   "gap": 1.0,
    "mood": ""
   },
   {
    "id": "e01",
    "who": "N",
-   "text": "Would you ping? Comment.",
+   "text": "Would you ping?",
    "shot": "comment",
-   "cap": "Would *you* ping? *Comment.*",
-   "gap": 2.8,
+   "cap": "Would you *ping?*",
+   "gap": 2.2,
    "mood": ""
   },
   {
@@ -211,7 +173,7 @@
    "text": "Deep Signal is free on Pulsebox.",
    "shot": "cta",
    "cap": "*Deep Signal* is free on *Pulsebox.*",
-   "gap": 1.0,
+   "gap": 0.8,
    "mood": ""
   },
   {

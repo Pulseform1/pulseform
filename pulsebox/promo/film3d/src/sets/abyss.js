@@ -57,17 +57,23 @@ function skinTex() {   // the stalker: pale, wet, mottled, veined; photophore ro
   const T = (cv, srgb) => { const t = ctex(cv, srgb); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; return t; };
   return { map: T(c, true), emissiveMap: T(e, true), bumpMap: T(b, false) };
 }
-function eyeTex() {   // equirectangular; the front of the eye is the middle of the map. A wet dark eye, a huge pale iris, a thin flat slit
+function eyeTex() {   // equirectangular; the front of the eye is the middle of the map. A wet, dark, bile-gold iris filling the front, a ragged flat slit
   const c = canvas(1024, 512), g = c.getContext("2d"), R = rng(9);
-  g.fillStyle = "#1c0f0c"; g.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 220; i++) { g.strokeStyle = `rgba(${R() < 0.6 ? "120,20,20" : "50,8,8"},${0.3 + R() * 0.4})`; g.lineWidth = 0.6 + R() * 2; g.beginPath(); let x = R() * 1024, y = R() * 512; g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (R() - 0.5) * 50; y += (R() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
-  const cx = 512, cy = 256, Rr = 210, iris = (gg, glow) => { const gr = gg.createRadialGradient(cx, cy, 8, cx, cy, Rr);
-    gr.addColorStop(0, glow ? "rgba(255,250,220,1)" : "#f8f2cf"); gr.addColorStop(0.25, glow ? "rgba(235,232,170,.95)" : "#dcd79a"); gr.addColorStop(0.6, glow ? "rgba(160,165,90,.55)" : "#9a9a55"); gr.addColorStop(0.86, glow ? "rgba(40,40,10,.15)" : "#3a3818"); gr.addColorStop(1, glow ? "rgba(0,0,0,0)" : "#120b06");
-    gg.fillStyle = gr; gg.beginPath(); gg.ellipse(cx, cy, Rr, Rr * 0.92, 0, 0, 7); gg.fill(); };
+  g.fillStyle = "#120807"; g.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 260; i++) { g.strokeStyle = `rgba(${R() < 0.6 ? "90,18,16" : "40,8,8"},${0.3 + R() * 0.4})`; g.lineWidth = 0.6 + R() * 2; g.beginPath(); let x = R() * 1024, y = R() * 512; g.moveTo(x, y); for (let k = 0; k < 7; k++) { x += (R() - 0.5) * 50; y += (R() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
+  const cx = 512, cy = 256, Rr = 205, ell = (gg, r) => { gg.beginPath(); gg.ellipse(cx, cy, r, r * 0.92, 0, 0, 7); };
+  const iris = (gg, glow) => { const gr = gg.createRadialGradient(cx, cy, 10, cx, cy, Rr);
+    if (glow) { gr.addColorStop(0, "rgba(200,190,120,1)"); gr.addColorStop(0.35, "rgba(120,110,50,.6)"); gr.addColorStop(0.7, "rgba(30,28,10,.15)"); gr.addColorStop(1, "rgba(0,0,0,0)"); }
+    else { gr.addColorStop(0, "#a8954a"); gr.addColorStop(0.18, "#8e7c36"); gr.addColorStop(0.45, "#5c5224"); gr.addColorStop(0.75, "#332c14"); gr.addColorStop(0.9, "#15110a"); gr.addColorStop(1, "#0a0505"); }
+    gg.fillStyle = gr; ell(gg, Rr); gg.fill(); };
   iris(g, false);
-  for (let i = 0; i < 700; i++) { const a = R() * Math.PI * 2, r0 = 20 + R() * 40, r1 = 80 + R() * 120; g.strokeStyle = `rgba(${R() < 0.5 ? "70,60,20" : "255,250,215"},${0.1 + R() * 0.25})`; g.lineWidth = 0.5 + R() * 1.4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.92); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.92); g.stroke(); }
-  const slit = (gg) => { gg.fillStyle = "#000"; gg.beginPath(); gg.moveTo(cx - 170, cy); gg.quadraticCurveTo(cx, cy - 22, cx + 170, cy); gg.quadraticCurveTo(cx, cy + 22, cx - 170, cy); gg.fill(); };
-  slit(g);
+  for (let i = 0; i < 1400; i++) { const a = R() * Math.PI * 2, r0 = 30 + R() * 60, r1 = r0 + 30 + R() * 110; g.strokeStyle = `rgba(${R() < 0.6 ? "30,24,8" : "190,170,100"},${0.06 + R() * 0.16})`; g.lineWidth = 0.5 + R() * 1.6; g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.92);
+    const am = a + (R() - 0.5) * 0.12; g.quadraticCurveTo(cx + Math.cos(am) * (r0 + r1) / 2, cy + Math.sin(am) * (r0 + r1) / 2 * 0.92, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.92); g.stroke(); }   // fibres
+  for (let i = 0; i < 90; i++) { const a = R() * Math.PI * 2, r = 50 + R() * 130, w = 4 + R() * 12; g.fillStyle = `rgba(12,8,3,${0.25 + R() * 0.35})`; g.beginPath(); g.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.92, w * 0.5, w * (1.2 + R()), a + Math.PI / 2, 0, 7); g.fill(); }   // crypts
+  g.lineWidth = 9; g.strokeStyle = "rgba(10,6,3,.55)"; ell(g, Rr * 0.97); g.stroke();   // limbal ring
+  const slit = (gg) => { gg.fillStyle = "#000"; gg.beginPath(); gg.moveTo(cx - 175, cy + 3); for (let k = 0; k <= 20; k++) { const u = k / 20, x = cx - 175 + 350 * u, w = 17 * Math.pow(Math.sin(Math.PI * u), 0.8) + 3 * Math.sin(u * 37); gg.lineTo(x, cy - w + 2 * Math.sin(u * 9)); }
+    for (let k = 20; k >= 0; k--) { const u = k / 20, x = cx - 175 + 350 * u, w = 15 * Math.pow(Math.sin(Math.PI * u), 0.8) + 3 * Math.cos(u * 29); gg.lineTo(x, cy + w + 2 * Math.sin(u * 7)); } gg.fill(); };
+  g.save(); g.shadowColor = "rgba(0,0,0,.9)"; g.shadowBlur = 18; slit(g); g.restore(); slit(g);
   const e = canvas(1024, 512), ge = e.getContext("2d"); ge.fillStyle = "#000"; ge.fillRect(0, 0, 1024, 512); iris(ge, true); slit(ge);
   return { map: ctex(c), emissiveMap: ctex(e) };
 }
@@ -166,8 +172,8 @@ function makeCabin(U, scopeTex) {
   // the glass: condensation drops, a faint reflection
   const dc = canvas(512, 512), dg = dc.getContext("2d"), R = rng(12); dg.clearRect(0, 0, 512, 512);
   for (let i = 0; i < 160; i++) { const x = R() * 512, y = R() * 512, r = 0.6 + R() * 2.4; const gr = dg.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); gr.addColorStop(0, "rgba(255,255,255,.3)"); gr.addColorStop(0.6, "rgba(200,220,220,.06)"); gr.addColorStop(1, "rgba(255,255,255,0)"); dg.fillStyle = gr; dg.beginPath(); dg.arc(x, y, r, 0, 7); dg.fill(); }
-  for (let i = 0; i < 5; i++) { const x = R() * 512; let y = R() * 300; dg.strokeStyle = "rgba(220,235,235,.06)"; dg.lineWidth = 1.5 + R() * 1.5; dg.beginPath(); dg.moveTo(x, y); for (let k = 0; k < 8; k++) { y += 10 + R() * 20; dg.lineTo(x + (R() - 0.5) * 4, y); } dg.stroke(); }
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(wr + 0.03, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: ctex(dc), transparent: true, opacity: 1, roughness: 0.15, metalness: 0, clearcoat: 1, depthWrite: false }));
+  for (let i = 0; i < 0; i++) { const x = R() * 512; let y = R() * 300; dg.strokeStyle = "rgba(220,235,235,.04)"; dg.lineWidth = 1.2 + R() * 1.2; dg.beginPath(); dg.moveTo(x, y); for (let k = 0; k < 8; k++) { y += 10 + R() * 20; dg.lineTo(x + (R() - 0.5) * 1.2, y); } dg.stroke(); }
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(wr + 0.03, 48), new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: ctex(dc), transparent: true, opacity: 1, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.3, depthWrite: false }));
   glass.position.z = wz - 0.02; cab.add(glass);
   // the console under the viewport, the CRT on it
   const desk = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.26, 0.5, 3, 0.04), dark); desk.position.set(0, -0.86, -0.5); desk.rotation.x = -0.2; cab.add(desk);
@@ -205,9 +211,9 @@ function makeCabin(U, scopeTex) {
   const fbase = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.03, 0.12, 2, 0.01), dark); fbase.position.set(0, -0.04, 0.02); flareSw.add(fbase);
   // cracks in the viewport glass (shown when it hits)
   const kc = canvas(1024, 1024), kg = kc.getContext("2d"); const RK = rng(41); kg.lineCap = "round";
-  const crack = (x, y, a, len, w, d) => { if (d > 4 || len < 20) return; let cx = x, cy = y; const n = 6; for (let i = 0; i < n; i++) { a += (RK() - 0.5) * 0.6; const nx = cx + Math.cos(a) * len / n, ny = cy + Math.sin(a) * len / n; kg.strokeStyle = `rgba(230,240,240,${0.85 - d * 0.15})`; kg.lineWidth = w; kg.beginPath(); kg.moveTo(cx, cy); kg.lineTo(nx, ny); kg.stroke(); kg.strokeStyle = "rgba(255,255,255,.18)"; kg.lineWidth = w * 4; kg.stroke(); cx = nx; cy = ny; if (RK() < 0.35) crack(cx, cy, a + (RK() < 0.5 ? 1 : -1) * (0.5 + RK() * 0.6), len * 0.5, w * 0.7, d + 1); } };
-  for (let i = 0; i < 13; i++) crack(560, 470, (i / 13) * Math.PI * 2 + RK() * 0.3, 380 + RK() * 260, 3.2, 0);
-  for (let r = 60; r < 260; r += 70) { kg.strokeStyle = "rgba(230,240,240,.5)"; kg.lineWidth = 2; kg.beginPath(); for (let k = 0; k <= 40; k++) { const a = (k / 40) * Math.PI * 2, rr = r * (0.85 + RK() * 0.3); k ? kg.lineTo(560 + Math.cos(a) * rr, 470 + Math.sin(a) * rr) : kg.moveTo(560 + Math.cos(a) * rr, 470 + Math.sin(a) * rr); } kg.stroke(); }
+  const crack = (x, y, a, len, w, d) => { if (d > 4 || len < 20) return; let cx = x, cy = y; const n = 6; for (let i = 0; i < n; i++) { a += (RK() - 0.5) * 0.6; const nx = cx + Math.cos(a) * len / n, ny = cy + Math.sin(a) * len / n; kg.strokeStyle = `rgba(215,228,232,${0.55 - d * 0.1})`; kg.lineWidth = w; kg.beginPath(); kg.moveTo(cx, cy); kg.lineTo(nx, ny); kg.stroke(); kg.strokeStyle = "rgba(255,255,255,.05)"; kg.lineWidth = w * 3; kg.stroke(); cx = nx; cy = ny; if (RK() < 0.35) crack(cx, cy, a + (RK() < 0.5 ? 1 : -1) * (0.5 + RK() * 0.6), len * 0.5, w * 0.7, d + 1); } };
+  for (let i = 0; i < 13; i++) crack(560, 470, (i / 13) * Math.PI * 2 + RK() * 0.3, 380 + RK() * 260, 1.7, 0);
+  for (let r = 60; r < 260; r += 70) { kg.strokeStyle = "rgba(230,240,240,.22)"; kg.lineWidth = 1.1; kg.beginPath(); for (let k = 0; k <= 40; k++) { const a = (k / 40) * Math.PI * 2, rr = r * (0.85 + RK() * 0.3); k ? kg.lineTo(560 + Math.cos(a) * rr, 470 + Math.sin(a) * rr) : kg.moveTo(560 + Math.cos(a) * rr, 470 + Math.sin(a) * rr); } kg.stroke(); }
   const cracks = new THREE.Mesh(new THREE.CircleGeometry(wr + 0.03, 48), new THREE.MeshBasicMaterial({ map: ctex(kc), transparent: true, depthWrite: false, opacity: 0 })); cracks.position.z = wz - 0.015; cab.add(cracks);
   return { cab, RS, wz, wr, glass, cracks, flareSw, fplate, crt, scr, crtLight, red, bulb, redGlow, leds, fill, shell };
 }
@@ -325,16 +331,27 @@ function makeEyeCU(U) {
     let x = 512 + Math.cos(a) * r0, y = 512 + Math.sin(a) * r0 * 0.8; cx.moveTo(x, y); for (let k = 0; k < 4; k++) { x += Math.cos(a + (R() - 0.5) * 0.5) * l / 4; y += Math.sin(a + (R() - 0.5) * 0.5) * l / 4; cx.lineTo(x, y); } cx.stroke(); } }   // wrinkles radiating from the eye
   for (let i = 0; i < 70; i++) { let x = R() * 1024, y = R() * 1024; g.strokeStyle = `rgba(${R() < 0.5 ? "95,30,55" : "40,45,85"},${0.2 + R() * 0.25})`; g.lineWidth = 0.8 + R() * 2; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 8; k++) { x += (R() - 0.5) * 60; y += (R() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }   // veins
   for (let i = 0; i < 9000; i++) { gb.fillStyle = `rgba(${R() < 0.5 ? "0,0,0" : "255,255,255"},${0.1 + R() * 0.2})`; gb.beginPath(); gb.arc(R() * 1024, R() * 1024, 0.6 + R() * 2, 0, 7); gb.fill(); }   // pores
-  const skin = new THREE.MeshPhysicalMaterial({ map: ctex(c), bumpMap: ctex(b, false), bumpScale: 10, roughness: 0.55, clearcoat: 0.7, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
+  const skin = new THREE.MeshPhysicalMaterial({ map: ctex(c), bumpMap: ctex(b, false), bumpScale: 10, roughness: 0.7, clearcoat: 0.15, clearcoatRoughness: 0.5, side: THREE.DoubleSide });
   const NX = 220, NY = 170, SW = 4.4, SH = 3.4, geo = new THREE.PlaneGeometry(SW, SH, NX, NY), P = geo.attributes.position, base = Float32Array.from(P.array);
   const mesh = new THREE.Mesh(geo, skin); grp.add(mesh);
-  const E = eyeTex(), eyeM = new THREE.MeshPhysicalMaterial({ map: E.map, emissiveMap: E.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.22, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02 });
+  const E = eyeTex(), eyeM = new THREE.MeshPhysicalMaterial({ map: E.map, emissiveMap: E.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
   const EZ = 0.2, ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 96, 64), eyeM); ball.rotation.y = -Math.PI / 2; ball.position.z = EZ; grp.add(ball);   // map centre faces +z (toward the viewer)
-  // the lids: thick caps of the same skin over the top and bottom of the eye, a fat rim where they meet it
-  const lids = [1, -1].map((sg) => { const piv = new THREE.Group(); piv.position.z = EZ; grp.add(piv);
-    const cg = new THREE.SphereGeometry(0.535, 96, 32, 0, Math.PI * 2, 0, Math.PI / 2), cpp = cg.attributes.position, vv = V(0, 0, 0); for (let i = 0; i < cpp.count; i++) { vv.fromBufferAttribute(cpp, i); const n = vv.clone().normalize(); vv.multiplyScalar(1 + 0.03 * fbm(n.x * 6 + sg, n.y * 6, n.z * 6, 3) + 0.012 * Math.sin(n.y * 60) * (1 - n.y)); cpp.setXYZ(i, vv.x, vv.y, vv.z); } cg.computeVertexNormals();
-    const cap = new THREE.Mesh(cg, skin); if (sg < 0) cap.rotation.x = Math.PI; piv.add(cap);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.535, 0.05, 12, 96, Math.PI), skin); rim.rotation.x = Math.PI / 2; piv.add(rim); return piv; });
+  // the lids: the skin itself wraps over the ball (see set()), and an almond-shaped opening is cut in it in the shader; the edge darkens (lid margin)
+  const lidU = { uTop: { value: 0.3 }, uBot: { value: 0.15 }, uW: { value: 0.46 } }, almond = `
+    float almondD(vec2 p) { float u = clamp(p.x / uW, -1.0, 1.0), q = max(1.0 - u * u, 0.0);
+      float top = uTop * pow(q, 0.75) * (1.0 + 0.18 * u), bot = -uBot * pow(q, 0.9) * (1.0 - 0.1 * u);
+      return abs(p.x) > uW ? 1.0 : max(p.y - top, bot - p.y); }`;   // < 0 inside the opening
+  skin.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, lidU);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLP = position;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP; uniform float uTop, uBot, uW;" + almond)
+      .replace("#include <map_fragment>", "#include <map_fragment>\nfloat ad = (vLP.z > 0.35 && length(vLP.xy) < 0.5) ? almondD(vLP.xy) : 1.0; if (ad < 0.0) discard; diffuseColor.rgb *= mix(0.12, 1.0, smoothstep(0.0, 0.05, ad)) * mix(vec3(1.0,0.6,0.55), vec3(1.0), smoothstep(0.0, 0.015, ad));"); };
+  skin.customProgramCacheKey = () => "eyeCUskin";
+  eyeM.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, lidU, { uG: { value: null } }); sh.uniforms.uG = lidU.uG;
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vGP; uniform mat4 uG;").replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvGP = (uG * modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vGP; uniform float uTop, uBot, uW;" + almond)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat sd = -almondD(vGP.xy); float ao = smoothstep(0.0, 0.09, sd); diffuseColor.rgb *= mix(0.08, 1.0, ao); totalEmissiveRadiance *= ao;"); };
+  eyeM.customProgramCacheKey = () => "eyeCUball"; lidU.uG = { value: new THREE.Matrix4() };
+  ball.onBeforeRender = () => { lidU.uG.value.copy(grp.matrixWorld).invert(); };
   const toothM = new THREE.MeshPhysicalMaterial({ color: 0xcfc6a8, roughness: 0.25, clearcoat: 1 }), thG = new THREE.ConeGeometry(0.035, 1, 6); thG.rotateX(Math.PI); thG.translate(0, -0.5, 0);
   const NT = 46, teeth = new THREE.InstancedMesh(thG, toothM, NT); grp.add(teeth); const m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let i = 0; i < NT; i++) { const x = -2 + (i / (NT - 1)) * 4 + (R() - 0.5) * 0.05, L = 0.25 + Math.pow(R(), 2) * 0.75; q.setFromEuler(new THREE.Euler(0.5 + (R() - 0.5) * 0.6, 0, (R() - 0.5) * 0.5)); m4.compose(V(x, -1.05 - Math.abs(x) * 0.08, 0.5 - x * x * 0.05), q, V(0.8 + R(), L, 0.8 + R())); teeth.setMatrixAt(i, m4); }
@@ -342,12 +359,17 @@ function makeEyeCU(U) {
   const maw = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 1.2), new THREE.MeshBasicMaterial({ color: 0x050102 })); maw.position.set(0, -1.65, 0.3); grp.add(maw);
   function set(open = 1, t = 0, mouth = 0) {   // open 0..1: the lids; mouth: show the jaw and teeth under the eye
     teeth.visible = lip.visible = maw.visible = mouth > 0;
+    const Wl = 0.46, Tl = 0.02 + open * 0.3, Bl = 0.015 + open * 0.15;
     for (let i = 0; i < P.count; i++) { const x = base[i * 3], y = base[i * 3 + 1];
       let z = 0.5 * Math.exp(-(x * x * 0.35 + y * y * 0.55)) + 0.03 * fbm(x * 2, y * 2, 1, 4) + 0.012 * Math.sin(Math.atan2(y, x) * 40 + Math.hypot(x, y) * 3) * clamp(Math.hypot(x, y) - 0.5);
       if (mouth > 0 && y < -0.9) z -= (y + 0.9) * -0.6;
+      const rr = x * x + y * y, uu = clamp(x / Wl, -1, 1), qq = Math.max(1 - uu * uu, 0), top = Tl * Math.pow(qq, 0.75) * (1 + 0.18 * uu), bot = -Bl * Math.pow(qq, 0.9) * (1 - 0.1 * uu);
+      const d = Math.max(0, y - top, bot - y, Math.abs(x) - Wl), fade = clamp((0.36 - rr) / 0.1);
+      const zl = EZ + Math.sqrt(Math.max(0, 0.25 - rr)) + 0.03 + fade * (0.055 * Math.exp(-d / 0.045) + 0.008 * Math.sin(d * 80 + x * 3) * Math.exp(-d / 0.12) * clamp(d / 0.03));   // the lids wrap the ball: a thick wet margin, creases
+      z = 0.05 * Math.log(Math.exp(z / 0.05) + Math.exp(zl / 0.05));   // smooth max into the face
       P.setZ(i, z); }
     P.needsUpdate = true; geo.computeVertexNormals();
-    const ap = 0.12 + open * 0.42; lids[0].rotation.x = -ap; lids[1].rotation.x = ap; ball.rotation.x = Math.sin(t * 0.7) * 0.03;
+    lidU.uTop.value = 0.02 + open * 0.3; lidU.uBot.value = 0.015 + open * 0.15; ball.rotation.x = Math.sin(t * 0.7) * 0.03;
   }
   set(1);
   return { grp, set, ball, eyeM };

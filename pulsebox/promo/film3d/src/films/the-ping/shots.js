@@ -56,7 +56,7 @@ export async function makeShots(renderer, tl) {
   const hideBeast = () => { beast.grp.visible = false; };
   // the eye, close, at the glass (looking in at the seat), lit red from the cabin and cold from above
   function cu(at, open, t, mouth) { const E = A.eyeCU; E.grp.visible = true; E.grp.position.copy(at); E.grp.lookAt(seat()); E.grp.updateMatrixWorld(true); E.set(open, t, mouth);
-    A.key.position.copy(at).add(V(0, 3, 0)).addScaledVector(subF, -0.5); A.key.target.position.copy(at); A.key.target.updateMatrixWorld(); A.key.intensity = 2.5; A.key.color.setHex(0x8fbcd8); A.key.angle = 0.7; A.key.distance = 12; }
+    A.key.position.copy(at).add(V(0, 3, 0)).addScaledVector(subF, -0.5); A.key.target.position.copy(at); A.key.target.updateMatrixWorld(); A.key.intensity = 4; A.key.color.setHex(0x8fbcd8); A.key.angle = 0.7; A.key.distance = 12; }
   const showBeast = () => { beast.grp.visible = true; };
 
   // ---------------------------------------------------------------- the scope's state per shot
@@ -102,7 +102,7 @@ export async function makeShots(renderer, tl) {
         return { set: A, exposure: 1.1, post: POST(), fx: FX({ vignette: 0.75, flash: lt > tHit && lt < tHit + 0.05 ? 0.25 : 0 }) };
       }
       if (lt < 2.3) {   // the viewport: the ping's light runs out over an eye pressed to the glass
-        const u = lt - 1.3; base(t); inside({ red: 0.6, crt: 0.5 }); S.ext.visible = false;
+        const u = lt - 1.3; base(t); inside({ red: 0.35, crt: 0.5, leds: 0 }); S.ext.visible = false;
         const at = winC().addScaledVector(subF, 2.3).add(V(0.05, 0.0, 0)); cu(at, lerp(0.35, 1, easeOut(clamp(u / 0.3))), t, 0);
         A.ping(winC(), 0.25 + u * 0.6, { speed: 5, life: 2.5, gain: 0.25 }); A.spill.position.copy(winC().addScaledVector(subF, 0.5)); A.spill.intensity = 1.0;
         const s0 = seat(), k = easeOut(clamp(u / 1)); cam.position.copy(s0.clone().lerp(winC(), lerp(0.25, 0.42, k))); cam.up.copy(UP); cam.lookAt(at); cam.fov = 44; cam.updateProjectionMatrix(); shake(cam, 0.004 * clamp(1 - u / 0.5), t);
@@ -142,7 +142,7 @@ export async function makeShots(renderer, tl) {
     },
     log4(lt, s, t) { return logShot(lt, s, t, 4, { push: [1.0, 0.9] }); },
     log6(lt, s, t) {
-      const tL = word("n05", /^learning/i, s);
+      const tL = 0.15 + LOGS[6][1].indexOf("learning") / 42;   // when the readout types "learning"
       return logShot(lt, s, t, 6, { push: [0.98, 0.88], extra: (st) => { if (lt > tL) { st.bearing = 0.9; st.bearingW = 0.12; } } });
     },
     you(lt, s, t) {   // the cabin, from the seat: the black viewport, the green scope, the red lamp. Blind... or heard.
@@ -177,7 +177,7 @@ export async function makeShots(renderer, tl) {
     },
     pass(lt, s, t) {   // pressed to the glass: the flank sliding by, and by, and by. Then: the flare switch.
       base(t); inside({ red: 0.2, crt: 0.04, leds: 0 }); drawScope({ t, power: 0 }); showBeast();
-      const L12 = s.L("n12"), v = 2.6, off = lt * v + 4.4, ax = winC().addScaledVector(subF, 6.2).add(V(0, -3.3, 0)).addScaledVector(subSide, 2.5);
+      const L12 = Math.max(1.6, s.dur - 1.1), v = 2.6, off = lt * v + 4.4, ax = winC().addScaledVector(subF, 6.2).add(V(0, -3.3, 0)).addScaledVector(subSide, 2.5);
       A.key.position.copy(winC().addScaledVector(subF, 2).add(V(0, 5, 0))); A.key.target.position.copy(ax); A.key.target.updateMatrixWorld(); A.key.intensity = 14; A.key.color.setHex(0x7fb8d8); A.key.angle = 0.6; A.key.distance = 30;
       beast.pose(along((sx) => ax.clone().addScaledVector(subSide, -sx + 14 - off).add(V(0, Math.sin(sx * 0.25 + 1) * 0.5, 0)).addScaledVector(subF, Math.sin(sx * 0.18) * 0.6), 0), { t, open: 0, glow: 0.2, breath: 1 });
       A.spill.position.copy(winC().addScaledVector(subF, 0.6).add(V(0, 0.2, 0))); A.spill.intensity = 2.2;
@@ -226,23 +226,23 @@ export async function makeShots(renderer, tl) {
       return { set: A, exposure: 1.15, post: POST(), fx: FX({ vignette: 0.75 }) };
     },
     comment(lt, s, t) {   // silence in the dark cabin... then it hits the glass. Then nothing. Would you ping?
-      base(t); const tS = 1.45, u = lt - tS, e01 = s.L("e01");
+      base(t); const tS = 1.2, u = lt - tS, e01 = s.L("e01");
       if (lt < tS) { inside({ red: 0.18 + 0.02 * Math.sin(t * 3), crt: 0.3, leds: 0 }); drawScope({ t: lt + 3, eye: { t: lt + 3, op: 1 }, red: 1, power: 0.35 });
         const sp = seat(); cam.position.copy(sp).lerp(winC(), lerp(0.2, 0.34, lt / tS)); cam.up.copy(UP); cam.lookAt(winC().add(V(0, -0.05, 0))); cam.fov = 58; cam.updateProjectionMatrix(); hand(cam, 0.001, t);
         A.update(t, { fog: 0.05 }); return { set: A, exposure: 1.4, post: POST(), fx: FX({ vignette: 0.8 }) }; }
-      if (lt < e01 - 0.6) {   // BANG: the eye at the glass, jaws wide, teeth on the window, the glass cracking
-        const hit = u < 2.0; inside({ red: 0.9, crt: 0.3, leds: 0 }); drawScope({ t: lt, eye: { t: lt, op: 1 }, red: 1, tear: 1 });
+      if (lt < tS + 1.0) {   // BANG: the eye at the glass, jaws wide, teeth on the window, the glass cracking
+        const hit = u < 0.75; inside({ red: 0.9, crt: 0.3, leds: 0 }); drawScope({ t: lt, eye: { t: lt, op: 1 }, red: 1, tear: 1 });
         if (hit) { const at = winC().addScaledVector(subF, lerp(1.0, 1.6, easeOut(clamp(u / 0.35)))).add(V(0.05, 0.3, 0)); cu(at, 1, t, 1);
           A.spill.position.copy(winC().addScaledVector(subF, 0.45)); A.spill.intensity = 3; C.cracks.material.opacity = clamp(u / 0.06); }
         const sp = seat(); cam.position.copy(sp).lerp(winC(), 0.36 - easeOut(clamp(u / 0.2)) * 0.08); cam.up.copy(UP); cam.lookAt(winC()); cam.fov = 58; cam.updateProjectionMatrix(); shake(cam, 0.03 * clamp(1 - u / 0.9) + 0.002, t);
         A.update(t, { fog: 0.05 });
-        return { set: A, exposure: 1.3, post: POST({ grade: { ca: 4 } }), fx: FX({ vignette: 0.8, flash: u < 0.05 ? 0.3 : 0, red: u < 0.4 ? 0.18 * (1 - u / 0.4) : 0, black: u > 1.55 ? 1 : 0 }) };
+        return { set: A, exposure: 1.3, post: POST({ grade: { ca: 4 } }), fx: FX({ vignette: 0.8, flash: u < 0.05 ? 0.3 : 0, red: u < 0.4 ? 0.18 * (1 - u / 0.4) : 0, black: u > 0.75 ? 1 : 0 }) };
       }
       // after: the cracked glass, black water. It's gone. (Or it isn't.)
       inside({ red: 0.22 * (Math.sin(t * 23) > -0.6 ? 1 : 0.2), crt: 0.2, leds: 0 }); C.cracks.material.opacity = 1; drawScope({ t: lt, eye: { t: lt, op: 1 }, red: 1, power: 0.25 });
-      const sp = seat(), k = ease(clamp((lt - e01 + 0.6) / (s.dur - e01 + 0.6))); cam.position.copy(sp).lerp(winC(), lerp(0.16, 0.3, k)); cam.up.copy(UP); cam.lookAt(winC().add(V(0, -0.08, 0))); cam.fov = 60; cam.updateProjectionMatrix(); hand(cam, 0.0015, t);
+      const sp = seat(), k = ease(clamp((lt - tS - 1.0) / (s.dur - tS - 1.0))); cam.position.copy(sp).lerp(winC(), lerp(0.16, 0.3, k)); cam.up.copy(UP); cam.lookAt(winC().add(V(0, -0.08, 0))); cam.fov = 60; cam.updateProjectionMatrix(); hand(cam, 0.0015, t);
       A.update(t, { fog: 0.05 });
-      return { set: A, exposure: 1.4, post: POST(), fx: FX({ vignette: 0.8, black: clamp(1 - (lt - (e01 - 0.6)) / 0.5) }) };
+      return { set: A, exposure: 1.4, post: POST(), fx: FX({ vignette: 0.8, black: clamp(1 - (lt - tS - 1.0) / 0.5) }) };
     },
     cta(lt, s, t) {   // the scope, pinging quietly in the dark cabin; the end card over it. At the centre, a red contact.
       base(t); inside({ red: 0.3, crt: 0.9, leds: 0.4 });

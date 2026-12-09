@@ -48,5 +48,35 @@
   "sim": 0.895,
   "pesq": 3.58,
   "heard": "pump four is broken never turn it on"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 2.54,
+  "sim": 0.878,
+  "pesq": 3.29,
+  "heard": "if your reflection moves when you dont"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 1.85,
+  "sim": 0.828,
+  "pesq": 3.55,
+  "heard": "look down"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 2.85,
+  "sim": 0.891,
+  "pesq": 3.63,
+  "heard": "if the camera shows someone you cant see press the alarm"
  }
 }
