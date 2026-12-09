@@ -71,6 +71,10 @@ many to store, so the town is **generated from a seed** and only what you change
     you always see your character and the room.
   - **Light and mood:** a day and night cycle, flashlight and lamp light that you can see from outside (and so can
     zombies), rain, fog, and a vision cone that darkens what your character can't see.
+  - **Hardly any blood or gore.** Hits land with a puff of dust, a flash and a stagger; zombies fall over and fade
+    out after a while. No wounds shown on bodies, no dismemberment, no pools. At most a small dark smudge where
+    something fell, off by default. The fear comes from sound, darkness and crowds, not from gore. Injuries to you
+    show as icons and a limp, never as graphic detail.
   - **Speed tricks:** instanced meshes for repeated things (fences, trees, cars, shelves, zombies), one merged mesh
     per chunk for walls and floors, and lower detail far away.
 
@@ -237,6 +241,7 @@ After every milestone there is a written look back: what felt like the genre, wh
 | 10 | Co-op for 2 to 4, not big servers | Fits our room servers | Smaller than the genre's servers | Keep for launch; bigger servers only if players ask |
 | 11 | No NPC survivors at launch | Big cost, easy to do badly | The studied game also left them for later | Cut from launch; radio broadcasts and survivor houses carry the stories |
 | 12 | Free camera rotation | Nice to have | The genre uses a fixed view | Cut for launch (fixed angle keeps buildings readable) |
+| 13 | Hardly any blood or gore (dust puffs, staggers, bodies fade) | Friendlier for everyone on the site, cheaper to draw | Less graphic than the genre; the dread comes from noise, dark and crowds, which is the genre's real core | Keep (owner's call) |
 
 ---
 
