@@ -98,5 +98,15 @@
   "sim": 0.922,
   "pesq": 3.85,
   "heard": "tillys turn stage three faster and it spun backwards"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.48,
+  "sim": 0.873,
+  "pesq": 3.95,
+  "heard": "so she held for focus the log slows while the meter drains"
  }
 }

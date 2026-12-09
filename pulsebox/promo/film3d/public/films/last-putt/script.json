@@ -54,9 +54,9 @@
     {
       "id": "s1",
       "who": "N",
-      "text": "Tiny Tee. Twelve holes. Fewest putts wins.",
+      "text": "Tiny Tee. Twelve holes. As few putts as you can.",
       "shot": "park",
-      "cap": "Tiny Tee. Twelve holes. Fewest putts wins.",
+      "cap": "Tiny Tee. Twelve holes. As few putts as you can.",
       "gap": 0.15,
       "mood": "",
       "prompt": ""

@@ -1,4 +1,4 @@
-// LAST PUTT. Tiny Tee in Tee Park: twelve holes, fewest putts wins. Cold open on hole 12 (Grand Finale): Poppy (eight, the
+// LAST PUTT. Tiny Tee in Tee Park: twelve holes, as few putts as you can. Cold open on hole 12 (Grand Finale): Poppy (eight, the
 // free Classic ball) putts, the ball rolls at the spinner and everything freezes a hair from the bar; rewind. The park;
 // Rex (the Gold Rush ball, never misses) and Poppy. Drag back and let go: the further you pull, the harder you hit. Rex
 // aces hole 1; Poppy pulls way too hard and the cup spits her ball back out (a fast ball lips out). Bumpers fire it back
@@ -186,10 +186,10 @@ export async function makeShots(renderer, tl) {
       // a few people about: Rex and Poppy by hole 1
       P(rex, { pos: hw(0, 250, 330, FY), dir: 1, expr: "smug", armA: [0.9, 1.9], armB: [0.9, 1.9] }); P(pop, { pos: hw(0, 250, 420, FY), dir: 1, expr: "happy" });
       crowd(H12, lt);
-      const wt = wordAt(sh, "s1", /^tiny/i, 0.05), w12 = wordAt(sh, "s1", /^twelve/i, 0.3), wf = wordAt(sh, "s1", /^fewest/i, 0.7);
+      const wt = wordAt(sh, "s1", /^tiny/i, 0.05), w12 = wordAt(sh, "s1", /^twelve/i, 0.3), wf = wordAt(sh, "s1", /^few$/i, 0.7);
       kit.draw((g) => { const a0 = clamp((lt - wt) * 5); g.save(); g.globalAlpha = a0; g.translate(W / 2, H * 0.17); const s = 0.7 + 0.3 * eo((lt - wt) * 3); g.scale(s, s); g.rotate(-0.05); g.font = "400 170px 'Luckiest Guy', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 34; g.strokeStyle = "#1d1b1f"; g.strokeText("TINY TEE", 0, 0); g.fillStyle = "#ffd23f"; g.fillText("TINY TEE", 0, 0); g.restore();
         kit.ink(g, "12 HOLES", W / 2, H * 0.27, 100 * (0.7 + 0.3 * eo((lt - w12) * 3)), "#ffffff", -0.05, clamp((lt - w12) * 5));
-        kit.ink(g, "FEWEST PUTTS WINS", W / 2, H * 0.345, 84 * (0.7 + 0.3 * eo((lt - wf) * 3)), "#5fe08a", -0.05, clamp((lt - wf) * 5)); });
+        kit.ink(g, "AS FEW PUTTS AS YOU CAN", W / 2, H * 0.345, 72 * (0.7 + 0.3 * eo((lt - wf) * 3)), "#5fe08a", -0.05, clamp((lt - wf) * 5)); });
       return R0({ capY: H * 0.8 });
     },
 
@@ -440,16 +440,16 @@ export async function makeShots(renderer, tl) {
     // his face goes purple)
     fume(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.animate(lt + 61); noTrail(); hidePutters(); popBall.visible = spare.visible = false; ripple.visible = false;
-      const sp = wordAt(sh, "s22", /^splash/i, 0.6), th = wordAt(sh, "s22", /^threw/i, 0.25), pond = H12P(640, 250), from = H12P(610, 560, FY).add(V(0, 0, 0.9));
+      const sp = wordAt(sh, "s22", /^splash/i, 0.6), th = wordAt(sh, "s22", /^threw/i, 0.25), pond = H12P(565, 235), from = H12P(465, 365, FY);
       G.board.userData.set(rows(12, { rexPlus: lt > sp + 0.4 ? 1 : 0, rexExtra: lt > sp + 0.4 ? "+1" : null }), { title: "RESULTS" });
       // the throw: an arc from his hand up and down into the pond, landing on "splash"
       const ft = clamp((lt - th) / (sp - th)), hand0 = from.clone().add(V(0.2, 1.3, -0.1)); G.focus(pond.clone().lerp(from, 0.5), 8);
       if (lt < sp) { const p = hand0.clone().lerp(pond, ft); p.y = lerp(hand0.y, FY + BRM, ft) + Math.sin(ft * Math.PI) * 1.6; rexBall.visible = true; rexBall.position.copy(p); rexBall.rotation.x = lt * 9; } else rexBall.visible = false;
       parts(() => splashFx(pond, lt - sp, 9)); kit.sparkle(rexBall.position.clone(), lt, rexBall.visible && lt > th ? 1 : 0, 60);
-      aimC(cam, from.clone().add(V(lerp(-0.9, -1.1, k), lerp(1.2, 1.35, k), lerp(3.0, 3.3, k))), from.clone().add(V(0.25, 0.75, -1.2)), 48);
+      aimC(cam, H12P(lerp(485, 490, k), lerp(930, 900, k), lerp(1.55, 1.6, k)), H12P(482, 300, 0.6), 48);
       const thrown = lt > th; P(rexHi, { pos: from, dir: -1, expr: lt > sp ? "angry" : "grimace", fume: sm(sp - 0.1, sp + 0.6, lt), armA: [0.6, 1.2], armB: !thrown ? [0.5, 0.3] : lt < th + 0.35 ? [3.0, 0.1] : [1.2, 0.5], bounce: lt > sp + 0.6 ? Math.abs(Math.sin(lt * 20)) * 0.015 : 0 });
-      P(pop, { pos: from.clone().add(V(0.8, 0, -1.1)), dir: -1, expr: "laugh", props: { A: "goblet" }, armA: [2.4, 0.3], armB: [0.4, 0.3], laughTears: lt > sp ? 1 : 0 });
-      popup(pond.clone().add(V(0, 0.2, 0)), "SPLASH! +1", lt - sp, "#7ad8ff", 96);
+      P(pop, { pos: H12P(405, 455, FY), dir: -1, expr: "laugh", props: { A: "goblet" }, armA: [2.4, 0.3], armB: [0.4, 0.3], laughTears: lt > sp ? 1 : 0 });
+      popup(pond.clone().add(V(0.12, 0.32, 0)), "SPLASH! +1", lt - sp, "#7ad8ff", 84);
       return R0({ post: dofTo(head(rexHi), 0.0008, 0.008), capY: H * 0.84 });
     },
   };
