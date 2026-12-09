@@ -117,7 +117,8 @@
    "cap": "Magnus went first. Forty-nine points.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.294
   },
   {
    "id": "s7",
@@ -127,7 +128,8 @@
    "cap": "Tilly's turn. Stage three. Faster... and it spun backwards!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.376
   },
   {
    "id": "s8",

@@ -78,5 +78,25 @@
   "sim": 0.891,
   "pesq": 4.12,
   "heard": "tap to throw clear the log and its the next stage"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.08,
+  "sim": 0.907,
+  "pesq": 3.98,
+  "heard": "magnus went first forty nine points"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.17,
+  "sim": 0.922,
+  "pesq": 3.85,
+  "heard": "tillys turn stage three faster and it spun backwards"
  }
 }

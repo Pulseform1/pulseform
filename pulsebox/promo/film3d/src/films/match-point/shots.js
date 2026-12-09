@@ -373,7 +373,7 @@ export async function makeShots(renderer, tl) {
       if (rt > tn) G.table.userData.net.position.x = Math.sin(rt * 60) * 0.01 * clamp(1 - (rt - tn) * 3);
       play("R", R, rt, { expr: rt > tn ? "happy" : "determined", extra: { back: true } }); play("K", R, rt, { hi: true, expr: rt > tn ? "grimace" : "determined", extra: { sweat: 1 } });
       if (rt > tn) kit.sweat(head(kenjiHi).add(V(-0.25, 0.1, 0)), lt, 1);
-      banner("INTO THE NET", "#ffffff", rt - tn, H * 0.2, 104, 1.6);
+      banner("INTO THE NET", "#ffffff", rt - tn, H * 0.55, 104, 1.6);
       const sc = rt > tn + 0.2 ? { a: 2, b: 5, server: scoreAfter(7).server } : score("1-5"); hud({ ...sc, pop: sm(tn + 0.2, tn + 0.45, rt) - sm(tn + 0.45, tn + 0.7, rt) }, 0.95);
       return R0({ capY: H * 0.8 });
     },
@@ -452,8 +452,8 @@ export async function makeShots(renderer, tl) {
       const R2 = rally(FINAL, cam); showBall(R2, rt, { n: 36, dt: 0.008 }); const fc = finalCast(R2, rt);
       play("K", R2, rt, { hi: true, expr: "shock", pos: V(fc.x, 0, -0.12), extra: { roll: -0.35 * fc.dive, armB: [lerp(1.2, 1.9, fc.dive), 0.1], reachB: 1 + fc.dive * 0.35, paddleRot: lerp(0.35, 1.2, fc.dive) } }); play("R", R2, rt, { expr: "determined" });
       const bp = (n) => R2.pts[n].clone();
-      if (lt > w1 - 0.05) label(bp(3), "1", (lt - w1) / 0.3, "#ffffff", 120, 0, -80);
-      if (lt > w2 - 0.05) { label(bp(4), "2!", (lt - w2) / 0.3, "#ffd23f", 140, 0, -90); flash(0.3 * (1 - (lt - w2) / 0.3)); }
+      if (lt > w1 - 0.05) label(bp(3), "1", (lt - w1) / 0.3, "#ffffff", 120, -70, -80);
+      if (lt > w2 - 0.05) { label(bp(4), "2!", (lt - w2) / 0.3, "#ffd23f", 140, 70, -110); flash(0.3 * (1 - (lt - w2) / 0.3)); }
       hud(score("7-6", { tag: "MATCH POINT" }), 0.9);
       return R0({ post: dofTo(bp(3), 0.0005, 0.006), capY: H * 0.82, fx: { vignette: 0.32 } });
     },
@@ -475,9 +475,9 @@ export async function makeShots(renderer, tl) {
       frameCam(cam, V(RX - 0.3, 0.98, 0.6), lerp(0.62, 0.5, k), 0.1, lerp(0.9, 0.85, k), 40);
       const s = score("8-6"); board({ a: s.a, b: s.b, server: -1, flash: "CUP WINNER!" });
       const lift = sm(wc - 0.3, wc + 0.3, lt), jump = Math.max(0, Math.sin(lt * 6)) * 0.06 * lift;
-      play("R", null, 0, { hi: true, pos: p, dir: 1, dy: jump, expr: "laugh", armA: [lerp(0.6, 2.9, lift), 0.1], noPaddle: false, extra: { armB: [lerp(1.2, 2.9, lift), 0.1], paddleRot: 0.1 } });
+      play("R", null, 0, { hi: true, pos: p, dir: 1, dy: jump, expr: "laugh", armA: [lerp(0.6, 2.5, lift), lerp(0.1, 0.5, lift)], noPaddle: false, extra: { armB: [lerp(1.2, 2.5, lift), lerp(0.1, 0.5, lift)], paddleRot: 0.1 } });
       // the cup in her hands, above her head
-      const hc = G.cup.userData.held; hc.visible = lift > 0.01; hc.position.copy(p.clone().add(V(0, lerp(0.7, 0.98, lift) + jump, 0))); hc.scale.setScalar(0.62); hc.rotation.y = lt * 0.6;
+      const hc = G.cup.userData.held; hc.visible = lift > 0.01; hc.position.copy(p.clone().add(V(0, lerp(0.7, 0.93, lift) + jump, 0)).addScaledVector(cam.position.clone().sub(p).setY(0).normalize(), 0.12)); hc.scale.setScalar(0.55); hc.rotation.y = lt * 0.6;
       play("K", null, 0, { pos: V(KX, 0, -0.1), expr: "sad" }); fans(lt, 1); G.cheer(lt, 1);
       hud({ ...s, server: -1, hot: true, pop: sm(0, 0.2, lt) - sm(0.2, 0.4, lt), ladder: 5 }, 1);
       if (lt > wc - 0.1) banner("CUP WINNER!", "#ffd23f", lt - wc, H * 0.25, 120, 4);
@@ -496,7 +496,7 @@ export async function makeShots(renderer, tl) {
         const b1 = Math.max(dr + 0.35, l2 + 0.05 - 0.45), b2 = Math.max(b1 + 0.3, wordAt(sh, "s21", /^bounce/i, 0.9)), y0 = hp.y, t = lt - dr;
         let y, rot; const T1 = b1 - dr; if (lt < b1) { const f = t / T1; y = lerp(y0, 0.02, f * f); rot = f * 2.2; } else if (lt < b2) { const f = (lt - b1) / (b2 - b1); y = 0.02 + 4 * 0.13 * f * (1 - f); rot = 2.2 + f * 1.4; } else { const f = clamp((lt - b2) / 0.25); y = 0.02 + 4 * 0.03 * f * (1 - f); rot = 3.6 + f * 0.3; }
         pd.position.set(hp.x - 0.05 * t, y + 0.01, hp.z + 0.04); pd.rotation.set(Math.PI / 2 - 0.15, 0, rot); if (lt > b2 + 0.25) pd.rotation.set(Math.PI / 2, 0, 3.9);
-        if (lt > b1 - 0.02) label(V(hp.x, 0.05, hp.z), "1", (lt - b1) / 0.3, "#ffffff", 90, 0, -60); if (lt > b2 - 0.02) label(V(hp.x - 0.05, 0.05, hp.z), "2", (lt - b2) / 0.3, "#ffd23f", 110, -30, -70); }
+        if (lt > b1 - 0.02) label(V(hp.x, 0.05, hp.z), "1", (lt - b1) / 0.3, "#ffffff", 90, -60, -60); if (lt > b2 - 0.02) label(V(hp.x - 0.05, 0.05, hp.z), "2", (lt - b2) / 0.3, "#ffd23f", 110, 50, -100); }
       kit.sweat(head(kenjiHi).add(V(-0.28, 0.1, 0)), lt, 1);
       return R0({ post: dofTo(head(kenjiHi), 0.0007, 0.007), capY: H * 0.86 });
     },

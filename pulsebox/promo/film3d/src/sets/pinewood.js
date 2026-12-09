@@ -4,7 +4,7 @@
 // the big KEY and SHUTTER buttons, a board of room keys 1-9 with a light per room, the house rules, a clock, a CRT TV on
 // NEWS 9, the breaker box) and the window itself (rain on the glass, the slot under it, a metal roll-down shutter).
 // Outside: the covered walkway where guests stand, a brick pillar behind them (where the lamp throws their shadow), the
-// wet lot with parked cars and neon puddles, the row of rooms 1-8 with lit windows, the MOTEL / VACANCY sign on its pole,
+// wet lot with parked cars and neon puddles, the row of rooms 1-9 with lit windows, the MOTEL / VACANCY sign on its pole,
 // pines, a painted storm sky, rain, and lightning (a bolt and a flash).
 // Ground is y = 0; the window is in the plane z = 0 (the office is z < 0, outside z > 0); x runs left to right as seen
 // from the desk. Everything is sized for the round-headed folk (a grown-up is about 1.2 m).
@@ -123,12 +123,12 @@ export function createPinewood() {
     const nc = cv(128, 128), ng = nc.getContext("2d"); ng.fillStyle = "#f4ecd8"; ng.beginPath(); ng.arc(64, 64, 60, 0, TAU); ng.fill(); ng.fillStyle = "#2a2440"; ng.font = `400 86px ${FD}`; ng.textAlign = "center"; ng.textBaseline = "middle"; ng.fillText("4", 64, 72);
     const num = keep(mesh(new THREE.CircleGeometry(0.15, 24), keepM(ct(nc)), -1.75, 1.7, 1.545, false)); num.rotation.y = Math.PI; pillar.add(num); }
 
-  // ---------------------------------------------------------------- the row of rooms 1-8 across the lot, windows lit or dark
+  // ---------------------------------------------------------------- the row of rooms 1-9 across the lot, windows lit or dark
   const rooms = [];   // rooms[n] = { win: material, glow }
   { const rowZ = 15, x0 = -10, step = 2.7;
-    const body = bx(8 * step + 2, 2.4, 2.4, sideM, x0 + 4 * step - 0.5, 1.2, rowZ + 1.2); world.add(body);
-    const roof = bx(8 * step + 2.6, 0.2, 3.4, std("#e8465a", 0.8), x0 + 4 * step - 0.5, 2.5, rowZ + 0.9); world.add(roof);
-    for (let i = 0; i < 8; i++) { const x = x0 + i * step, n = i + 1;
+    const body = bx(9 * step + 2, 2.4, 2.4, sideM, x0 + 4.5 * step - 0.5, 1.2, rowZ + 1.2); world.add(body);
+    const roof = bx(9 * step + 2.6, 0.2, 3.4, std("#e8465a", 0.8), x0 + 4.5 * step - 0.5, 2.5, rowZ + 0.9); world.add(roof);
+    for (let i = 0; i < 9; i++) { const x = x0 + i * step, n = i + 1;
       world.add(bx(0.8, 1.6, 0.06, std(["#e8465a", "#ffd23f", "#3e7cff", "#ff8a3a"][i % 4], 0.7), x - 0.5, 0.8, rowZ - 0.02));
       const wm = basic(0xffd890); const w = mesh(new THREE.PlaneGeometry(0.9, 0.7), wm, x + 0.55, 1.35, rowZ - 0.04, false); w.rotation.y = Math.PI; world.add(w);
       world.add(bx(1.04, 0.08, 0.1, trimM, x + 0.55, 0.96, rowZ - 0.06));
@@ -136,7 +136,7 @@ export function createPinewood() {
       const nm = keep(mesh(new THREE.CircleGeometry(0.16, 24), keepM(ct(nc), { emissive: 0x404040 }), x - 0.5, 1.85, rowZ - 0.06, false)); nm.rotation.y = Math.PI; world.add(nm);
       const glow = new THREE.PointLight(0xffc878, 0, 3.2, 1.6); glow.position.set(x + 0.55, 1.35, rowZ - 0.8); world.add(glow);
       rooms[n] = { win: wm, glow, pos: V(x + 0.55, 1.35, rowZ - 0.05) }; } }
-  function setRooms(on) { for (let n = 1; n <= 8; n++) { const v = typeof on === "function" ? on(n) : on[n] ?? 0; rooms[n].win.color.set(v > 0 ? 0xffd890 : 0x1c1a3a).multiplyScalar(v > 0 ? 0.4 + 0.6 * v : 1); rooms[n].glow.intensity = v * 2.2; } }
+  function setRooms(on) { for (let n = 1; n <= 9; n++) { const v = typeof on === "function" ? on(n) : on[n] ?? 0; rooms[n].win.color.set(v > 0 ? 0xffd890 : 0x1c1a3a).multiplyScalar(v > 0 ? 0.4 + 0.6 * v : 1); rooms[n].glow.intensity = v * 2.2; } }
 
   // ---------------------------------------------------------------- parked cars (round toon cars, headlights off)
   const cars = [];
@@ -226,7 +226,7 @@ export function createPinewood() {
   const keyLights = [];
   { const kb = new THREE.Group(); kb.position.set(-1.25, 1.5, -3.32); world.add(kb);
     const c = cv(512, 448), g = c.getContext("2d"); g.fillStyle = "#7a4428"; g.fillRect(0, 0, 512, 448); g.fillStyle = "#f4dca8"; g.font = `400 52px ${FD}`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ROOM KEYS", 256, 44);
-    for (let i = 1; i <= 9; i++) { const x = 90 + ((i - 1) % 3) * 160, y = 130 + Math.floor((i - 1) / 3) * 112; g.font = "900 30px Nunito, sans-serif"; g.fillStyle = "#f4dca8"; g.fillText(i === 9 ? "STAFF" : String(i), x - 40, y + 10); g.fillStyle = "#c8c8d0"; g.beginPath(); g.arc(x + 12, y, 6, 0, TAU); g.fill(); }
+    for (let i = 1; i <= 9; i++) { const x = 90 + ((i - 1) % 3) * 160, y = 130 + Math.floor((i - 1) / 3) * 112; g.font = "900 30px Nunito, sans-serif"; g.fillStyle = "#f4dca8"; g.fillText(String(i), x - 40, y + 10); g.fillStyle = "#c8c8d0"; g.beginPath(); g.arc(x + 12, y, 6, 0, TAU); g.fill(); }
     kb.add(keep(mesh(new THREE.BoxGeometry(1.1, 0.96, 0.05), [std("#5a3020"), std("#5a3020"), std("#5a3020"), std("#5a3020"), keepM(ct(c)), std("#5a3020")], 0, 0, 0)));
     for (let i = 1; i <= 9; i++) { const x = -0.55 + (90 + ((i - 1) % 3) * 160) / 512 * 1.1 + 0.025, y = 0.48 - (130 + Math.floor((i - 1) / 3) * 112) / 448 * 0.96;
       const key = new THREE.Group(); key.position.set(x, y - 0.05, 0.04); key.add(mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.08, 6), std("#e8c34a", 0.3, { metalness: 0.6 }), 0, 0.02, 0)); key.add(mesh(new THREE.OctahedronGeometry(0.05), std(i === 9 ? "#3e6ab8" : "#c8323a", 0.6), 0, -0.05, 0)); key.children[1].scale.set(1, 1.2, 0.35); kb.add(key);
@@ -247,7 +247,7 @@ export function createPinewood() {
   const breakers = [];
   { const bb = new THREE.Group(); bb.position.set(2.42, 1.35, -1.0); bb.rotation.y = -Math.PI / 2; world.add(bb);
     const c = cv(512, 512), g = c.getContext("2d"); g.fillStyle = "#9aa0b4"; g.fillRect(0, 0, 512, 512); g.fillStyle = "#2a2440"; g.font = `400 50px ${FD}`; g.textAlign = "center"; g.fillText("BREAKERS", 256, 62); g.fillStyle = "#ffd23f"; g.fillRect(30, 84, 452, 14);
-    g.font = "900 34px Nunito, sans-serif"; g.fillStyle = "#2a2440"; for (let i = 1; i <= 9; i++) { const x = 70 + ((i - 1) % 5) * 93, y = 165 + Math.floor((i - 1) / 5) * 180; if (i === 9) { g.font = "900 24px Nunito, sans-serif"; g.fillText("DESK", x, y + 120); } else { g.font = "900 34px Nunito, sans-serif"; g.fillText(String(i), x, y + 120); } }
+    g.font = "900 34px Nunito, sans-serif"; g.fillStyle = "#2a2440"; for (let i = 1; i <= 9; i++) { const x = 70 + ((i - 1) % 5) * 93, y = 165 + Math.floor((i - 1) / 5) * 180; g.fillText(String(i), x, y + 120); }
     bb.add(keep(mesh(new THREE.BoxGeometry(0.62, 0.62, 0.08), [std("#7a8090"), std("#7a8090"), std("#7a8090"), std("#7a8090"), keepM(ct(c)), std("#7a8090")], 0, 0, 0)));
     for (let i = 1; i <= 9; i++) { const x = -0.31 + (70 + ((i - 1) % 5) * 93) / 512 * 0.62, y = 0.31 - (165 + Math.floor((i - 1) / 5) * 180 + 40) / 512 * 0.62; const sw = new THREE.Group(); sw.position.set(x, y, 0.05);
       sw.add(rbx(0.06, 0.1, 0.03, 0.01, std("#2a2832"), 0, 0, 0)); const lev = rbx(0.035, 0.06, 0.04, 0.01, std(i === 6 ? "#e8344a" : "#f4ecd8"), 0, 0.025, 0.03); sw.add(lev); bb.add(sw); breakers[i] = lev; } }

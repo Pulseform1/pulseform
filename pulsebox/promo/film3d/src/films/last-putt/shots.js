@@ -158,7 +158,7 @@ export async function makeShots(renderer, tl) {
       lastPutt(gt, { t: lt < fz ? gt : BAR }); setBoardDefault();
       const bp = H12P(720, 450), sp = H12P(900, 380), mid = bp.clone().lerp(sp, 0.5); G.focus(mid, 8);
       const bb = H12P(ballAt(FIN, BAR).x, ballAt(FIN, BAR).y, FY + BRM);
-      if (lt < fz) { const k = ease(clamp(lt / fz)); aimC(cam, bp.clone().add(V(lerp(-2.5, -2.2, k), lerp(1.35, 1.2, k), lerp(-0.75, -0.6, k))), bp.clone().add(V(1.0, 0.3, 0.2)), 46); hand(cam, 0.01, lt); }
+      if (lt < fz) { const k = ease(clamp(lt / fz)); aimC(cam, bp.clone().add(V(lerp(-2.5, -2.2, k), lerp(1.35, 1.2, k), lerp(-0.45, -0.3, k))), bp.clone().add(V(1.0, 0.3, 0.55)), 46); hand(cam, 0.01, lt); }
       else { const l = lt - fz, k = ease(clamp(l / (D - fz))), ang = lerp(0.24, 0.18, k), R = lerp(2.3, 2.15, k); aimC(cam, bb.clone().add(V(Math.cos(ang) * R, 0.6, Math.sin(ang) * R)), bb.clone().add(V(-0.85, 0.22, 0.22)), 46); }
       const sw = lt < hit ? Math.sin(clamp(lt / hit) * Math.PI) * 0.45 * (lt < hit * 0.7 ? 1 : -1) : -0.35;
       golfer(lt > fz ? popHi : popHi, "pop", 11, 720, 450, FA, lt < hit ? (lt < hit * 0.75 ? sm(0, hit * 0.75, lt) * 0.45 : lerp(0.45, -0.4, sm(hit * 0.75, hit, lt))) : -0.4, { expr: lt > hit ? "determined" : "determined" });
@@ -171,7 +171,7 @@ export async function makeShots(renderer, tl) {
 
     // 3. Rewind to the start. (up and away over the whole park, everything spinning backwards)
     rewind(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.animate(-lt * 6); noTrail(); hidePutters(); parts(); setBoardDefault();
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.animate(-lt * 6); noTrail(); hidePutters(); parts();
       popBall.visible = rexBall.visible = spare.visible = false; G.focus(V(0, 0, 0), 30);
       const c = H12P(860, 390); aimC(cam, c.clone().lerp(V(-4, 34, 40), Math.pow(k, 0.8)).add(V(0, 1.5, -2)), c.clone().lerp(V(0, 0, 0), k), lerp(46, 52, k));
       rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
@@ -180,7 +180,7 @@ export async function makeShots(renderer, tl) {
 
     // 4. Tiny Tee. Twelve holes of mini golf. Fewest putts wins. (the park from the sky, coming down to hole 1)
     park(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.animate(lt + 3); noTrail(); hidePutters(); parts(); setBoardDefault(); popBall.visible = rexBall.visible = spare.visible = false;
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.animate(lt + 3); noTrail(); hidePutters(); parts(); popBall.visible = rexBall.visible = spare.visible = false;
       G.focus(V(0, 0, 0), 26);
       const t1 = hw(0, 290, 370); aimC(cam, V(lerp(-14, -16.5, k), lerp(30, 5.5, k), lerp(34, -2.5, k)), V(lerp(0, t1.x + 2, k), 0, lerp(0, t1.z, k)), lerp(54, 46, k));
       // a few people about: Rex and Poppy by hole 1
@@ -239,7 +239,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, r = PU.rexAce, gt = tmap([[0, 0], [D * 0.85, r.t1 + 0.1], [D, r.t1 + 0.4]])(lt); G.animate(lt + 15); parts(); popBall.visible = spare.visible = false;
       const b = placeBall(rexBall, r, gt, { gold: true }), cup = hw(0, 990, 370); G.focus(cup, 8);
       const k = ease(clamp(lt / D)), q = b.p.clone().lerp(cup, 0.2); q.x = Math.min(q.x, cup.x - 0.9);
-      aimC(cam, q.clone().add(V(-1.5, 0.6, -0.55)), q.clone().add(V(1.0, 0.05, 0.1)), 48);
+      aimC(cam, hw(0, 110, 300, 1.25).lerp(hw(0, 380, 330, 0.95), k), hw(0, 940, 375, 0.1), 46);
       golfer(rexHi, "rex", 0, 290, 370, 0, -0.45, { expr: "grin", putter: true });
       if (gt > r.t1) { const a = gt - r.t1; banner("HOLE IN ONE!", "#ffd23f", a * 1.2 + 0.05, H * 0.28, 116, 2.4); kit.confetti(a, clamp(a * 3)); }
       return R0({ capY: H * 0.82 });
@@ -315,7 +315,7 @@ export async function makeShots(renderer, tl) {
       const b = G.board.position.clone(); G.focus(b, 10);
       aimC(cam, b.clone().add(V(lerp(-11.6, -10.8, k), lerp(2.4, 2.6, k), lerp(0.3, 0.1, k))), b.clone().add(V(0, 3.4, 0)), 46);
       P(rex, { pos: b.clone().add(V(-2.4, 0, -1.25)), dir: 1, expr: "smug", armA: [0.9, 1.9], armB: lt > lb ? [2.6, 0.3] : [0.9, 1.9] }); P(pop, { pos: b.clone().add(V(-2.4, 0, 1.25)), dir: -1, expr: "worried" });
-      return R0({ capY: H * 0.86 });
+      return R0({ capY: H * 0.68 });
     },
 
     // 15. Portal Jump. Two islands, one portal. (hole 10 from above: two greens and the gap between, the purple and pink portals)
@@ -328,13 +328,13 @@ export async function makeShots(renderer, tl) {
       const w2 = wordAt(sh, "s12", /^two/i, 0.4), w1 = wordAt(sh, "s12", /^one/i, 0.75);
       if (lt > w2) { label(hw(9, 330, 370, FY), "ISLAND 1", (lt - w2) * 2.5, "#ffffff", 60, 0, 60); label(hw(9, 960, 370, FY), "ISLAND 2", (lt - w2 - 0.15) * 2.5, "#ffffff", 60, 0, -50); }
       if (lt > w1) { label(hw(9, 470, 370, FY + 0.1), "IN", (lt - w1) * 2.5, "#b07aff", 60, 0, -50); label(hw(9, 800, 370, FY + 0.1), "OUT", (lt - w1 - 0.1) * 2.5, "#ff7ad9", 60, 0, -50); }
-      return R0({ capY: H * 0.84 });
+      return R0({ capY: H * 0.66 });
     },
 
     // 16. Poppy went straight through it... hole in one! (in the purple portal, out of the pink, rolling into the cup)
     warp(lt, sh) {
       const cam = use(G), D = sh.dur, r = PU.portal, pe = ev(r, "portal").t, ho = wordAt(sh, "s13", /^hole/i, 0.6) - 0.15, gt = tmap([[0, 0], [ho - 0.25, r.t1 - 0.02], [ho, r.t1 + 0.05], [D, r.t1 + 0.6]])(lt); G.animate(lt + 39); rexBall.visible = spare.visible = false;
-      const b = placeBall(popBall, r, gt), c = hw(9, 640, 370); G.focus(c, 8);
+      const b = placeBall(popBall, r, gt), c = hw(9, 640, 370); G.focus(c, 8); G.board.userData.set(rows(gt > r.t1 ? 10 : 9), { title: "LEADERBOARD", cur: gt > r.t1 ? 9 : -1 });
       const k = ease(clamp(lt / D)); aimC(cam, hw(9, lerp(40, 160, k), 390, lerp(1.7, 1.5, k)), hw(9, lerp(700, 860, k), 370, 0), 50);
       golfer(pop, "pop", 9, 250, 370, 0, gt > 0.05 ? -0.4 : 0, { expr: gt > r.t1 ? "happy" : "determined", side: -1, p: gt > r.t1 ? { bounce: Math.abs(Math.sin(lt * 12)) * 0.06 } : {}, ...(gt > r.t1 ? { armB: [2.7, 0.2] } : {}) });
       parts(() => { for (const [x, y, s] of [[470, 370, 0], [800, 370, 1]]) burstAt(G.sparks, hw(9, x, y, FY + 0.05), gt - pe, 30, 1.6, 0.45, ["#b07aff", "#ffffff", "#ff7ad9"], 7 + s, 1.5); });
@@ -383,7 +383,7 @@ export async function makeShots(renderer, tl) {
       aimC(cam, bp.clone().add(V(lerp(-1.45, -1.25, k), lerp(0.85, 0.8, k), lerp(1.0, 0.9, k))), sp.clone().add(V(0.7, 0.3, -0.1)), 46);
       golfer(popHi, "pop", 11, 720, 450, FA, 0, { expr: "determined", look: [0.7, 0.0] });
       setBoardDefault(); crowd(H12, lt);
-      const wn = wordAt(sh, "s17", /^win/i, 0.7); if (lt > wn - 0.2) label(H12P(1045, 380, FY + 0.6), "1 PUTT TO WIN", (lt - wn + 0.2) / 0.4, "#ffd23f", 64, 0, -40);
+      const wn = wordAt(sh, "s17", /^win/i, 0.7); if (lt > wn - 0.2) { const l = lt - wn + 0.2; kit.draw((g) => kit.ink(g, "1 PUTT TO WIN", W / 2, H * 0.2, 96 * (0.7 + 0.3 * eo(l * 3)), "#ffd23f", -0.04, clamp(l * 5))); }
       return R0({ capY: H * 0.84 });
     },
 
@@ -433,7 +433,7 @@ export async function makeShots(renderer, tl) {
       P(pop, { pos: b.clone().add(V(-2.4, 0, 1.25)), dir: -1, expr: "laugh", armA: [2.7, 0.2], armB: [2.7, 0.2], bounce: Math.abs(Math.sin(lt * 9)) * 0.08 });
       P(rex, { pos: b.clone().add(V(-2.4, 0, -1.25)), dir: 1, expr: lt > lo ? "grimace" : "shock" });
       if (lt > on) kit.confetti(lt - on, clamp((lt - on) * 3));
-      return R0({ capY: H * 0.88 });
+      return R0({ capY: H * 0.68 });
     },
 
     // 25. So Rex threw his gold ball in the pond. Splash. Plus one. (by hole 12's water: the throw, the splash, SPLASH! +1;
@@ -454,8 +454,10 @@ export async function makeShots(renderer, tl) {
     },
   };
   const XF = { park: 0.3 };
+  // the leaderboard as it stood while each early shot was being played (later shots set their own)
+  const BN = { rewind: 0, park: 0, rex: 0, poppy: 0, drag: 0, ace: 0, lip: 0, spit: 0, bump: 2, sandice: 3, water: 6, portal: 9 };
   G.holes.forEach((h) => (h.flag.userData.y0 = h.flag.position.y));
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { ripple.visible = false; G.holes.forEach((h) => (h.flag.position.y = h.flag.userData.y0)); G.holes.forEach((h) => h.bumpers.forEach((b) => b.g.scale.set(1, 1, 1))); return f(lt, sh, t); }; }
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { ripple.visible = false; if (BN[kk] != null) G.board.userData.set(rows(BN[kk]), { title: "LEADERBOARD" }); G.holes.forEach((h) => (h.flag.position.y = h.flag.userData.y0)); G.holes.forEach((h) => h.bumpers.forEach((b) => b.g.scale.set(1, 1, 1))); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "BEAT PAR. SINK THE LAST PUTT.", chips: [["TINY TEE", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^tiny/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;

@@ -225,15 +225,15 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, fz = sh.L("h2") + 0.05; nightN(5); lampOn(1); drawTV("bulletin", Math.min(lt, fz));
       const l = Math.max(0, lt - fz), k = ease(clamp(Math.min(lt, fz) / fz)), ev = wordAt(sh, "h1", /^everything/i, 0.7);
       if (lt < fz) { ots(k, { ly: 1.02 }); hand(cam, 0.008, lt); }
-      else { const kk = ease(clamp(l / (D - fz))); aimC(cam, V(lerp(0.42, 0.5, kk), lerp(1.3, 1.5, kk), lerp(-1.85, -1.7, kk)), V(lerp(0.02, 0.4, kk), lerp(1.06, 0.84, kk), lerp(0.4, 0.0, kk)), lerp(42, 44, kk)); }
+      else { const kk = ease(clamp(l / (D - fz))); aimC(cam, V(lerp(0.95, 0.9, kk), lerp(1.55, 1.5, kk), lerp(-1.8, -1.68, kk)), V(0.3, 0.7, 0.0), 46); }
       const reach = sm(0.3, fz, Math.min(lt, fz));
       teddyAt({ c: teddyHi, back: true, armA: [lerp(0.5, 1.2, reach), lerp(0.6, 0.2, reach)], t: Math.min(lt, fz) });
       guestAt(rain, { tint: tint.lamp, t: Math.min(lt, fz) }); face(rain, { eyes: "stare", mouth: "held", k: 0.4 + 0.3 * reach, look: [0, -0.2] });
       if (lt < fz) checklist([["BOOK", lt - ev], ["ID", lt - ev - 0.12], ["FINGERS", lt - ev - 0.24], ["SHADOW", lt - ev - 0.36]], (lt - ev + 0.15) * (1 - clamp((lt - fz + 0.3) / 0.2)), 200);
       strike(lt, fz - 0.02, 3, 6);
-      if (lt > fz) { flash(0.55 * (1 - l / 0.25)); label(V(0.28, TOP + 0.16, -0.66), "KEY?", (l - 0.15) / 0.4, "#3dff7a", 100, 0, -60, 0.05); label(V(0.56, TOP + 0.16, -0.66), "SHUTTER?", (l - 0.35) / 0.4, "#ff4a5a", 100, 0, 60, -0.05);
-        label(ghead(rain).add(V(0, 0.42, 0)), "LAST GUEST", (l - 0.6) / 0.4, "#ffd23f", 76); }
-      return R0({ capY: H * 0.84, post: lt > fz ? dofTo(V(0.4, TOP, -0.66)) : {} });
+      if (lt > fz) { flash(0.55 * (1 - l / 0.25)); label(V(0.28, TOP + 0.16, -0.66), "KEY?", (l - 0.15) / 0.4, "#3dff7a", 100, 0, -70, 0.05); label(V(0.56, TOP + 0.16, -0.66), "SHUTTER?", (l - 0.35) / 0.4, "#ff4a5a", 100, 0, -70, -0.05);
+        label(ghead(rain).add(V(0, -0.5, 0)), "LAST GUEST", (l - 0.6) / 0.4, "#ffd23f", 80); }
+      return R0({ capY: lt > fz ? H * 0.9 : H * 0.84, post: lt > fz ? dofTo(V(0.4, TOP, -0.66)) : {} });
     },
 
     // 3. Rewind to night one. (the motel from high over the lot, the rain falling up, lightning backwards)
@@ -241,7 +241,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); nightN(1); G.tick(10 - lt * 6);
       aimC(cam, V(lerp(-7, -4, k), lerp(10, 7, k), lerp(16, 12, k)), V(0.5, 0.8, 1.5), 46); strike(D - lt, 0.4, 7, 2);
       rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 230, 96, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
-      ink2("NIGHT 1", W / 2, H * 0.7, 120, "#ffd23f", (lt - D * 0.45) / 0.3);
+      ink2("NIGHT 1", W / 2, H * 0.8, 130, "#ffd23f", (lt - D * 0.45) / 0.3);
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.6 });
     },
 
@@ -253,7 +253,7 @@ export async function makeShots(renderer, tl) {
       aimC(cam, V(lerp(3.4, 1.5, k2), lerp(4.5, 1.45, k2), lerp(12.5, 5.6, k2)), V(lerp(3.4, 0.0, k2), lerp(4.3, 1.15, k2), lerp(5.4, 0.2, k2)), lerp(40, 42, k2));
       if (lt > ev - 0.1) { const k3 = ease(clamp((lt - ev + 0.1) / (D - ev))); aimC(cam, V(lerp(1.5, 1.25, k3), lerp(1.45, 1.4, k3), lerp(5.6, 5.0, k3)), V(lerp(0, -0.6, k3), 1.1, lerp(0.2, 0.6, k3)), 42); }
       teddyAt({ expr: "worried", look: [0.3, 0.2] });
-      const f = strike(lt, hu - 0.12, 11, -6); if (f > 0.05) P(figure, { pos: V(-2.6, 0, 4.6), dir: 1, expr: "neutral", alpha: clamp(f * 1.4), tint: "#141226" });
+      const f = strike(lt, hu - 0.12, 11, -6); if (f > 0.05) { P(figure, { pos: V(0.5, 0.08, 1.75), dir: 1, expr: "neutral", alpha: clamp(f * 1.4), tint: "#141226" }); const eh = V(0.5, 0.08 + figure.spec.h - figure.spec.headR * 1.1, 1.75); kit.draw((g) => { const [x, y] = kit.toScreen(eh); g.save(); g.globalAlpha = clamp(f * 2); g.shadowColor = "#ffcf6a"; g.shadowBlur = 20; g.fillStyle = "#fff2c0"; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(x + sd * 14, y, 6, 4.5, 0, 0, TAU); g.fill(); } g.restore(); }); }
       banner("LIGHTS OUT MOTEL", "#ff4f9b", lt - 0.1, H * 0.2, 96, Math.max(1.4, ro - 0.2));
       if (lt > ro - 0.1 && lt < ev) ink2("ROUTE 9", W / 2, H * 0.27, 100, "#4ff0c8", (lt - ro) / 0.3);
       if (lt > ev - 0.1) ink2("NOT EVERY GUEST", W / 2, H * 0.1, 92, "#ffffff", (lt - ev) / 0.4); if (lt > hu - 0.1) ink2("IS HUMAN", W / 2, H * 0.165, 120, "#ff4a5a", (lt - hu) / 0.3);
@@ -266,9 +266,9 @@ export async function makeShots(renderer, tl) {
       const nn = wordAt(sh, "s2", /^nineteen/i, 0.4), fi = wordAt(sh, "s2", /^first/i, 0.7), hp = thru(k, 2.15, { fov: 38 });
       teddyAt({ c: teddyHi, expr: "worried", look: [Math.sin(lt * 3) * 0.8, 0.1], sweat: 1, armA: [0.4, 1.2], armB: [0.4, 1.2] });
       kit.sweat(hp.clone().add(V(-0.3, 0.12, 0)), lt, 1);
-      label(hp.clone().add(V(0, 0.58, 0)), "TEDDY", (lt - 0.05) / 0.4, "#ff8a5a", 110);
-      if (lt > nn - 0.1) label(hp.clone().add(V(0, 0.42, 0)), "AGE 19", (lt - nn) / 0.4, "#ffffff", 84, 0, 0, 0.04);
-      banner("NIGHT 1", "#ffd23f", lt - fi, H * 0.18, 120, D - fi + 0.3);
+      ink2("TEDDY", W / 2, H * 0.09, 120, "#ff8a5a", (lt - 0.05) / 0.4);
+      if (lt > nn - 0.1) ink2("AGE 19", W / 2, H * 0.155, 90, "#ffffff", (lt - nn) / 0.4, 0.03);
+      banner("NIGHT 1", "#ffd23f", lt - fi, H * 0.62, 130, D - fi + 0.3);
       return R0({ post: dofTo(hp), capY: H * 0.8 });
     },
 
@@ -340,7 +340,7 @@ export async function makeShots(renderer, tl) {
     // big on the bricks behind him)
     lamp(lt, sh) {
       const cam = use(G), D = sh.dur, la = wordAt(sh, "s8", /^lamp/i, 0.3), re = wordAt(sh, "s8", /^real/i, 0.5), shw = wordAt(sh, "s8", /^shadow/i, 0.85), on = lt > la - 0.05 ? 1 : 0; nightN(3); lampOn(on); drawTV("storm", lt);
-      if (lt < re - 0.1) { const k = ease(clamp(lt / re)); aimC(cam, V(lerp(0.2, 0.12, k), 1.2, lerp(-0.12, -0.2, k)), V(0.42, 0.95, -0.86), 46);
+      if (lt < re - 0.1) { const k = ease(clamp(lt / re)); aimC(cam, V(lerp(1.85, 1.75, k), lerp(1.68, 1.62, k), lerp(-0.05, -0.15, k)), V(0.25, 0.9, -0.9), 46);
         teddyAt({ expr: "determined", look: [1, 0], armB: [lerp(0.5, 1.6, sm(la - 0.5, la - 0.1, lt)), 0.2] }); guestAt(gran, { expr: "smile" }); banner("NIGHT 3", "#d18cff", lt + 0.3, H * 0.18, 120, 1.3);
         if (lt > la) label(G.LAMP.clone().add(V(0, 0.22, 0)), "LAMP ON", (lt - la) / 0.3, "#fff0a0", 90); }
       else { const l = lt - re + 0.1, k = ease(clamp(l / (D - re))); shadowCam(k); whipDraw(whip(cam, l, -1));
@@ -382,12 +382,12 @@ export async function makeShots(renderer, tl) {
     // opens; the key goes through the slot: "Thank you. Room 6. Room 6.")
     givekey(lt, sh) {
       const cam = use(G), D = sh.dur, gv = wordAt(sh, "s11", /^gave/i, 0.6); nightN(4); drawTV("storm", lt); G.drawBook("NIGHT 4", BOOK[4], { hi: 2 });
-      const k = ease(clamp(lt / D)); aimC(cam, V(lerp(0.5, 0.42, k), lerp(1.4, 1.36, k), lerp(-2.05, -1.9, k)), V(-0.12, 0.92, 0.05), 44);
+      const k = ease(clamp(lt / D)); aimC(cam, V(lerp(1.0, 0.92, k), lerp(1.42, 1.38, k), lerp(-2.0, -1.88, k)), V(-0.22, 0.88, -0.1), 44);
       const kg = sm(gv + 0.05, gv + 0.7, lt); G.press("key", sm(gv - 0.3, gv - 0.1, lt) * (1 - sm(gv + 0.1, gv + 0.3, lt)));
       G.keyProp.visible = kg > 0 && kg < 1; G.keyProp.position.set(0.05, TOP + 0.03, lerp(-0.3, 0.3, kg)); G.keyProp.rotation.y = Math.PI / 2;
       teddyAt({ back: true, tilt: -0.25, armB: [0.9, 0.9], armA: [lerp(0.6, 1.3, sm(gv - 0.4, gv, lt)), 0.3] });
       guestAt(hiker, { expr: "neutral" }); face(hiker, { eyes: "stare", mouth: "held", k: 0.25 + 0.65 * sm(gv, gv + 0.5, lt), pupil: 0.04, look: [-0.6, -0.6] });
-      label(G.book.getWorldPosition(V(0, 0, 0)).add(V(0, 0.08, 0)), "READING", (lt - 0.1) / 0.4 * (1 - sm(gv - 0.3, gv, lt)), "#ffffff", 70, 0, 0);
+      label(G.book.getWorldPosition(V(0, 0, 0)).add(V(0, 0.08, 0)), "READING", (lt - 0.1) / 0.4 * (1 - sm(gv - 0.3, gv, lt)), "#ffffff", 70, -110, -20);
       if (lt > gv + 0.3) bubble(ghead(hiker), "Thank you. Room 6. Room 6.", (lt - gv - 0.3) / 0.9, "#24160c", -190);
       return R0({ capY: H * 0.84 });
     },
