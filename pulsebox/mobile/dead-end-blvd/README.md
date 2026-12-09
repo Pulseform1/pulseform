@@ -62,7 +62,47 @@ Needs a Mac with Xcode and an Apple Developer account ($99/year).
 5. Age rating: frequent realistic violence / blood → **17+**. Privacy: "Data Not Collected".
 6. Screenshots: 6.7" and 6.5" iPhone sizes from the simulator.
 
+## How the app behaves (and where that is done)
+
+| Behaviour | Where |
+| --- | --- |
+| Full screen | Android: `MainActivity.java` hides the status and navigation bars (a swipe shows them briefly) and keeps the screen on. iPhone: `UIStatusBarHidden` + `UIRequiresFullScreen` in `Info.plist`, idle timer off in `AppDelegate.swift`. |
+| Portrait only | `android:screenOrientation="portrait"` in `AndroidManifest.xml`; `UISupportedInterfaceOrientations` (iPhone and iPad) = portrait in `Info.plist`. |
+| Notches, rounded corners, home bar | `viewport-fit=cover` (set by `build-www.js`). The game reads the safe-area insets (`safeIn()` in `80-hud.js`: CSS `env(safe-area-inset-*)`, or the `--safe-area-inset-*` variables Capacitor 8's SystemBars sets on Android) and keeps the HUD, the pause button and the touch buttons inside them. |
+| No zoom, scrolling, bounce or pull-to-refresh | `maximum-scale=1,user-scalable=no` (build-www.js), `scrollEnabled: false` / `contentInset: never` (iOS config), and in the page itself (so the web version behaves the same): `touch-action:none`, `overscroll-behavior:none`, pinch and double-tap blocked (`90-end.js`, `app-shell.js`). Menus that scroll (shop lists) still scroll with one finger. |
+| No text selection, long-press menus or link previews | `user-select:none`, `-webkit-touch-callout:none`, no context menu (save-code text boxes excepted); `allowsLinkPreview: false` on iOS. |
+| Pause + save in the background | The kit pauses on `visibilitychange`/`blur`; the game saves on `visibilitychange`/`pagehide`; `app-shell.js` also listens to Capacitor App `appStateChange` / `pause` and calls `WRECK.save()` and `WRECK.pause()` (the match stays paused when you come back). |
+| Crash recovery | `90-end.js`: errors from the game are logged and the save is written; if the game loop is really broken (every frame failing for a second, or nothing drawn for 4 s after an error) a small "Something went wrong" panel offers CONTINUE, which reloads to the menu with the save intact. Errors from other scripts (browser extensions) are ignored. A damaged save never stops the start: `loadSave()` falls back to the backup copy (`deb-save-backup`), then to a fresh save (keeping the damaged one under `deb-save-damaged`). |
+| Offline | Everything is in the app (three.js and the fonts are bundled by `build-www.js`); nothing in the game uses the network after loading. The cloud-save hook (`CLOUD` in `72-meta.js`) has no provider and never touches the network. On the web, a failed three.js download shows the loading screen's retry state. |
+
+## Is Capacitor still the right wrapper?
+
+Yes. The game is one HTML page drawing with three.js (WebGL) and a 2D canvas, with no build step and no engine. A
+WebView wrapper runs it unchanged; Capacitor 8 gives the native pieces it needs (back button, app lifecycle, haptics,
+safe-area insets, store-ready Android and Xcode projects) and nothing more. An engine port (Unity, Godot) would mean
+rewriting the whole game for no gain; other wrappers (Cordova, a hand-made WKWebView/WebView app) would add work
+without adding anything. Performance: the WebView is the system's Chrome / Safari engine with full WebGL, the same
+engine the web version is tested on.
+
+## TestFlight checklist (what is left; nothing here has been uploaded)
+
+1. **Mac + Xcode 16 or newer**, Apple Developer Program membership.
+2. `npm install && npm run sync`, open `ios/App/App.xcodeproj`.
+3. **Signing**: target App → Signing & Capabilities → your team, automatic signing; bundle id `com.pulsebox.deadendblvd` (or your own, and the same in `capacitor.config.json`).
+4. **Version**: General → Version (`MARKETING_VERSION`, e.g. 1.0.0) and Build (`CURRENT_PROJECT_VERSION`, raise it for every upload).
+5. **Icon**: `Assets.xcassets/AppIcon` has the single 1024 px icon (`AppIcon-512@2x.png`); it must have no transparency. Re-render from `res-src/` if the art changes.
+6. **Privacy manifest**: `App/PrivacyInfo.xcprivacy` is in the project (no tracking, no data collected, UserDefaults reason CA92.1). Capacitor's own frameworks bring their own.
+7. **Export compliance**: `ITSAppUsesNonExemptEncryption = NO` is set in `Info.plist` (the app uses no encryption), so TestFlight asks nothing.
+8. **App category**: Games → Action (`LSApplicationCategoryType` is set; pick the same in App Store Connect).
+9. **Age rating** (App Store Connect questionnaire): cartoon or fantasy violence = *frequent/intense*, realistic violence = *none or infrequent* (it is low-poly cartoon gore: zombies burst into chunks, blood sprays), horror/fear themes = *infrequent* (zombies). Expect **12+ or 17+** depending on how the blood is judged; answer honestly about the gore setting (it can be lowered in Settings but is on by default). No gambling: the daily Death Wheel is free and uses no real money.
+10. **Privacy**: App Privacy → "Data Not Collected". A privacy policy URL is still required (the Pulsebox `privacy.html` page works).
+11. **Archive**: select "Any iOS Device (arm64)", Product → Archive → Distribute App → App Store Connect → Upload. Then in App Store Connect → TestFlight, add internal testers (no review needed) or external testers (needs a short beta review).
+12. **Before the App Store** (not needed for TestFlight): screenshots for 6.9"/6.7" and 6.5" iPhones, description, keywords, support URL.
+
 ## Notes
 
 - Only the single-player game is in the app; there is no online play to pretend about.
 - `res-src/out/` is generated and git-ignored; re-render it with the command above.
+- Android display cutouts: the app uses the default cutout mode (in portrait the game is drawn below the camera hole
+  while the bars are hidden). For true edge-to-edge, add `android:windowLayoutInDisplayCutoutMode=shortEdges` to the
+  launch theme in a `values-v28/styles.xml`; the game already keeps its HUD inside the safe area.

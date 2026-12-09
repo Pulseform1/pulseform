@@ -15,9 +15,9 @@
      70-play.js    the run: spawning, noise and stars, waves and bosses, mayhem combos, pickups, rampages, shops, the camera
      75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
      77-actors.js  3D zombies, corpses and flying body parts, cars, effects and the camera
-     80-hud.js     the HUD, radar, touch sticks, item buttons and messages
+     80-hud.js     the HUD (health, cash, stars or wave, gun, score strip), radar, touch buttons and the floating move stick, messages
      85-menu.js    the start page, mode cards, game-over buttons, the shop (menus only) and the daily Death Wheel
-     90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
+     90-end.js     the kit hooks, input, app-like page behaviour (no zoom or scrolling), crash recovery, the title-screen bot and the test hooks */
 const GAME = {
   id: 'wreck-city', title: 'Dead End Blvd', tagline: 'The last one alive. Blast the dead. Beat the bosses.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: matchMedia('(pointer: coarse)').matches ? 2 : 1.5,   // phones get sharp HUD text
@@ -58,10 +58,18 @@ const GAME = {
   const BAK_KEY = 'deb-save-backup';
   const saveOk = o => o && typeof o === 'object' && Array.isArray(o.owned) && isFinite(o.cash);
   function readBackup() { try { const o = JSON.parse(localStorage.getItem(BAK_KEY) || 'null'); return saveOk(o) ? o : null; } catch (e) { return null; } }
+  // A save that still breaks the repairs below never stops the game from starting: the backup is tried next, and only
+  // then a fresh save, with the damaged one kept aside under deb-save-damaged.
   function loadSave() {
     let src = K.save.wc; const bak = readBackup();
     if (!saveOk(src) && bak) src = bak;                                                   // the main save is missing or broken
     else if (saveOk(src) && bak && (bak.upd || 0) > (src.upd || 0) + 1000 && (bak.xp || 0) >= (src.xp || 0)) src = bak;   // the backup is newer (the main write was lost)
+    try { useSave(src); return; } catch (e) { console.error('[Dead End Blvd] save repair failed', e); }
+    try { localStorage.setItem('deb-save-damaged', JSON.stringify(src)); } catch (e) {}
+    if (bak && bak !== src) { try { useSave(bak); return; } catch (e) {} }
+    useSave(null);
+  }
+  function useSave(src) {
     S = Object.assign(DEF(), src || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
     if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; }   // medkits and airstrikes are no longer carried: refund any stored ones
