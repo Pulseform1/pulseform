@@ -23,6 +23,7 @@
     const ex = x + dx * best, ey = y + dy * best;
     GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: (w && w.tw) || wid || 2, c: w && w.tc ? w.tc : byPlayer ? '#fff6a8' : '#ffb0a0' });
     const by = byPlayer ? pl : src;
+    if (ppl.length) SFX('flesh', { x: ppl[0][1].x, y: ppl[0][1].y });
     for (const [t, p] of ppl) { if (w && w.burn && !p.dead) { p.burn = Math.max(p.burn || 0, w.burn); p.burnBy = by; } hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null }); }
     if (w && byPlayer) {
       if (w.xb) explode(ex, ey, w.xb, w.xd, by, false);   // explosive rounds go off where they stop
@@ -38,9 +39,9 @@
     }
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
-    else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); }
+    else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); SFX('ping', { x: ex, y: ey }); }
     else if (hk === 'prop') propHit(hit, dmg, by);
-    else if (best < range - 1) sparks(ex, ey, a + Math.PI, 2);
+    else if (best < range - 1) { sparks(ex, ey, a + Math.PI, 2); if (R() < .3) SFX('rico', { x: ex, y: ey }); }
     return ppl.length ? ppl[0][1] : hit;
   }
   function nearbyProps(x, y, range) { const out = []; for (const p of city.props) if (Math.abs(p.x - x) < range && Math.abs(p.y - y) < range) out.push(p); return out; }
@@ -75,7 +76,7 @@
     if (p.boss) how = 'boom';   // a boss always goes out in pieces
     goreDeath(p, how, info.a || 0, info.force || 200);
     if (p.boss) bossDies(p, info);
-    if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
+    if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) SFX('splat', { x: p.x, y: p.y, head: how === 'head' });
     alarm(p.x, p.y, 320);
     if (info.src === GS.pl) onKill(p, how, info);
     if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(3, 11));   // your own kills pay straight into your pocket (onKill)
@@ -88,7 +89,7 @@
     for (let k = 0; k < 8; k++) GS.smoke.push({ x: x + rr(-30, 30), y: y + rr(-30, 30), r: 14, t: -k * .05, T: 1.8, dark: true });
     stamp(x, y, r, g => { g.fillStyle = 'rgba(20,18,16,.55)'; g.beginPath(); for (let k = 0; k <= 14; k++) { const t = k / 14 * TAU, rad = r * (.45 + R() * .2); g.lineTo(x + Math.cos(t) * rad, y + Math.sin(t) * rad); } g.fill(); });
     const cd = hyp(x - GS.cam.x, y - GS.cam.y);
-    if (cd < 1100) { K.shake(Math.max(2, (big ? 16 : 10) * (1 - cd / 1100))); K.noise(.6, .22 * (1 - cd / 1400), 120); K.sfx(70, .5, 'sawtooth', .1 * (1 - cd / 1100), -40); if (cd < 400) K.flash('#fff2c0', .25); }
+    if (cd < 1100) { K.shake(Math.max(2, (big ? 16 : 10) * (1 - cd / 1100))); SFX('boom', { x, y, big }); if (cd < 400) K.flash('#fff2c0', .25); }
     pedsNear(x, y, r * 1.25, p => {
       const d = hyp(p.x - x, p.y - y), a = Math.atan2(p.y - y, p.x - x);
       if (d < r * .6) hurt(p, dmg, { how: 'boom', a, src, force: dmg, weapon: src === GS.pl ? GS.pl.weapon : null });
@@ -109,9 +110,9 @@
     if (!want) { pl.trig = false; return; }
     if (!w.auto && pl.trig && !GS.touch) return;   // on touch, holding the stick keeps firing
     if (pl.fireCd > 0) return;
-    if (w.spin && pl.spin < .45) { if (R() < .3) K.sfx(200 + pl.spin * 300, .04, 'square', .02); return; }
+    if (w.spin && pl.spin < .45) return;
     const ammo = pl.ammo[w.id];
-    if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; K.sfx(1800, .02, 'square', .04); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
+    if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; SFX('dry'); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
     pl.trig = true; pl.fireCd = w.rate * (S.up.mags ? .8 : 1);
     if (!GS.ramp || GS.ramp.rp.w !== w.id) pl.ammo[w.id] = ammo - 1;
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
@@ -122,18 +123,17 @@
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
       gunSound(w); alarm(src.x, src.y, 520); addHeat(w.pellets > 1 ? .22 : .12, src.x, src.y);
     } else if (w.kind === 'rocket') {
-      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); if (w.shell) { K.noise(.12, .1, 500); K.sfx(220, .12, 'square', .05, -120); } else { K.noise(.3, .1, 300); K.sfx(150, .3, 'sawtooth', .06, 200); } alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
+      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); SFX(w.shell ? 'thoonk' : 'launch', { x: src.x, y: src.y }); alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
     } else if (w.kind === 'throw') {
       const d = Math.min(w.range, hyp(pl.aimX - src.x, pl.aimY - src.y) || w.range), sp = d * 1.25;
-      GS.nades.push({ x: mx, y: my, z: 10, vx: Math.cos(a) * sp + (pl.car ? pl.car.vx : 0), vy: Math.sin(a) * sp + (pl.car ? pl.car.vy : 0), vz: 170, t: 1.5, src: pl }); K.sfx(400, .1, 'triangle', .05, -200);
+      GS.nades.push({ x: mx, y: my, z: 10, vx: Math.cos(a) * sp + (pl.car ? pl.car.vx : 0), vy: Math.sin(a) * sp + (pl.car ? pl.car.vy : 0), vz: 170, t: 1.5, src: pl }); SFX('throw');
     } else if (w.kind === 'flame') {
       for (let k = 0; k < 2; k++) { const t = a + rr(-.16, .16), s = rr(380, 460); GS.flames.push({ x: mx, y: my, vx: Math.cos(t) * s + (pl.car ? pl.car.vx : 0), vy: Math.sin(t) * s + (pl.car ? pl.car.vy : 0), t: 0, T: rr(.5, .65), hit: new Set() }); }
-      if ((GS.flameS -= 1) < 0) { GS.flameS = 4; K.noise(.12, .05, 900); } alarm(src.x, src.y, 360); addHeat(.04, src.x, src.y);
+      if (!GS.flameAt || K.t - GS.flameAt > .25) SFX('flameOn'); GS.flameAt = K.t; alarm(src.x, src.y, 360); addHeat(.04, src.x, src.y);
     }
   }
   function gunSound(w) {
-    const [f, d] = w.snd; K.noise(d * 1.4, w.pellets > 1 ? .2 : w.id === 'minigun' ? .06 : .11, w.pellets > 1 ? 300 : 900);
-    K.sfx(f, d, 'square', .05, -f * .6); if (w.pellets > 1) K.sfx(90, .18, 'sawtooth', .07, -30);
+    const me = GS.pl.car || GS.pl; gunShot(w.id, me.x, me.y, true);
   }
   function stepHoles(dt) {
     if (!GS.holes) return;
@@ -157,7 +157,7 @@
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
         GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket'];
-        if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); K.sfx(70, 1.4, 'sawtooth', .07, -40); continue; }
+        if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); SFX('vortex', { x: r.x, y: r.y }); continue; }
         explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell);
         if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(70, 150), bx = r.x + Math.cos(t) * d, by2 = r.y + Math.sin(t) * d; GS.pending.push({ t: .18 + k * .09, f: () => explode(bx, by2, 75, 160, r.src, false) }); }
         if (rw.id === 'nuke') { K.flash('#fff6d0', .7); K.shake && K.shake(30); for (let k = 0; k < 6; k++) { const t = k / 6 * TAU; GS.pending.push({ t: .15 + k * .05, f: () => explode(r.x + Math.cos(t) * 160, r.y + Math.sin(t) * 160, 110, 300, r.src, true) }); } }

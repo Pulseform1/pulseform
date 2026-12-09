@@ -24,7 +24,7 @@
   let mini = null;
   function miniMap() {
     if (mini) return mini; const lo = document.createElement('canvas'); lo.width = MW; lo.height = MH; const g = lo.getContext('2d'), img = g.createImageData(MW, MH);
-    const C = { [WATER]: [40, 110, 160], [ROAD]: [70, 74, 84], [WALK]: [150, 150, 150], [GRASS]: [90, 160, 80], [BLD]: [200, 196, 186], [PLAZA]: [190, 170, 130], [LOT]: [100, 104, 112], [GAS]: [150, 150, 158] };
+    const C = { [WATER]: TH.mini.water, [ROAD]: [70, 74, 84], [WALK]: TH.mini.walk, [GRASS]: TH.mini.grass, [BLD]: [200, 196, 186], [PLAZA]: [190, 170, 130], [LOT]: [100, 104, 112], [GAS]: [150, 150, 158] };
     for (let i = 0; i < MW * MH; i++) { const c = C[tiles[i]]; img.data[i * 4] = c[0]; img.data[i * 4 + 1] = c[1]; img.data[i * 4 + 2] = c[2]; img.data[i * 4 + 3] = 255; }
     g.putImageData(img, 0, 0);
     // drawn up 4x once, so the radar on a sharp phone screen is crisp rather than a blur of big pixels
@@ -38,15 +38,16 @@
     g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(miniMap(), -me.x * s, -me.y * s, MW * 3.6, MH * 3.6); g.restore();
     const dot = (x, y, c, rad = 4) => { const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
     for (const sh of city.shops) dot(sh.x, sh.y, SHOPS[sh.kind].col, 6);
+    for (const p of GS.pickups) if (p.k === 'health' && (p.help || GS.pl.hp < GS.pl.max * .6)) { dot(p.x, p.y, '#ffffff', 6); const ux = (p.x - me.x) * s, uy = (p.y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = '#e0453a'; g.fillRect(cx + dx * k - 1.5, cy + dy * k - 4, 3, 8); g.fillRect(cx + dx * k - 4, cy + dy * k - 1.5, 8, 3); }
     for (const sk of city.skulls) if (sk.done !== GS && !S.rampages[sk.rp.id]) dot(sk.x, sk.y, '#f3ead8', 4);
     const blink = Math.floor(K.t * 6) % 2;
     // the dead: in Zombie Town only the ones coming for you (dead cops blink red and blue); in Endless Waves all of them
     for (const c of GS.cars) if (c.ai === 'police') dot(c.x, c.y, blink ? '#ff3a3a' : '#3a8bff', 4.5);
     for (const p of GS.peds) if (!p.dead && !p.boss && (GS.mode === 'zombie' || p.aggro)) { if (KINDS[p.kind].law) dot(p.x, p.y, blink ? '#3a8bff' : '#ff3a3a', 3); else dot(p.x, p.y, p.kind === 'brute' ? '#ff7a2a' : '#7dff5a', p.kind === 'brute' ? 4 : 2.5); }
     for (const p of GS.peds) if (p.boss && !p.dead) dot(p.x, p.y, blink ? '#ff2020' : '#ffd23f', 7);
-    if (GS.ramp) { /* nothing extra */ }
+    metaRadar(dot, blink);
     g.restore();
-    g.strokeStyle = '#14161c'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, r - 3, 0, TAU); g.stroke();
+    g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r + 1, 0, TAU); g.stroke(); g.save(); g.shadowColor = 'rgba(90,180,255,.7)'; g.shadowBlur = 8; g.strokeStyle = '#e8f2ff'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r - 1, 0, TAU); g.stroke(); g.restore();
     g.save(); g.translate(cx, cy); g.rotate((GS.pl.car ? GS.pl.car.a : GS.pl.aim) + rot); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -6); g.lineTo(-3, 0); g.lineTo(-6, 6); g.closePath(); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke(); g.restore();
   }
 
@@ -253,34 +254,34 @@
     badge(g, 12, 13, 17, '#ff5a4a', '#b8231a'); heart(g, 12, 14, 9);
     if (pl.armor > 0) { gbar(g, 30, 30, 160, 10, pl.armor / 100, '#6ab8ff', '#2c74d0'); }
     const cy = pl.armor > 0 ? 64 : 54; g.font = HF(24); const cw = g.measureText(money(S.cash)).width;
-    g.fillStyle = 'rgba(16,18,24,.72)'; rrect(g, 0, cy - 17, cw + 50, 34, 17); g.fill();
+    g.fillStyle = 'rgba(16,18,24,.78)'; rrect(g, 0, cy - 17, cw + 50, 34, 17); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.stroke();
     badge(g, 15, cy, 13, '#7ad957', '#3c9a2a'); txt(g, '$', 15, cy + 1, HF(17), '#ffffff', 'center', 3); txt(g, money(S.cash), 34, cy + 1, HF(24), '#9cf06f', 'left', 5);
     if (pl.car) { const c = pl.car; txt(g, c.d.name.toUpperCase(), 0, cy + 34, HF(16), '#ffffff', 'left', 4); bar(g, 110, cy + 28, 100, 10, c.hp / c.max, c.hp < c.max * .3 ? '#ff8a3d' : '#cfd5df'); }
     g.restore();
     // top right: stars and the weapon
     g.save(); g.translate(Rt, Tp); g.scale(u, u);
     if (GS.mode === 'zombie') { const z = GS.z; txt(g, z.wave ? 'WAVE ' + z.wave : 'GET READY', -2, 16, HF(30), '#9be15d', 'right', 6); txt(g, z.breakT > 0 ? (z.wave ? 'Next wave in ' : 'First wave in ') + Math.ceil(z.breakT) + 's' : (z.boss && !z.boss.dead ? 'Boss fight!' : (GS.peds.length + z.left) + ' zombie' + (GS.peds.length + z.left === 1 ? '' : 's') + ' left'), -2, 40, BF(15), '#ffffff', 'right', 4); }
-    else { g.fillStyle = 'rgba(16,18,24,.6)'; rrect(g, -214, -1, 214, 42, 21); g.fill(); }
+    else { g.fillStyle = 'rgba(16,24,40,.72)'; rrect(g, -214, -1, 214, 42, 14); g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.stroke(); }
     if (GS.mode !== 'zombie') for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, -20 - (4 - k) * 40, 20, 16, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(40,44,54,.65)'); }
     const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id;
-    { const gr = g.createLinearGradient(0, 50, 0, 112); gr.addColorStop(0, 'rgba(46,52,66,.9)'); gr.addColorStop(1, 'rgba(16,18,24,.9)'); g.fillStyle = gr; rrect(g, -196, 50, 196, 62, 16); g.fill(); g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.stroke(); }
+    { const gr = g.createLinearGradient(0, 50, 0, 112); gr.addColorStop(0, 'rgba(46,52,66,.9)'); gr.addColorStop(1, 'rgba(16,18,24,.9)'); g.fillStyle = gr; rrect(g, -196, 50, 196, 62, 16); g.fill(); g.save(); g.shadowColor = 'rgba(90,180,255,.8)'; g.shadowBlur = 10; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.restore(); }
     gunIcon(g, w.id, -150, 81, 1.4, '#ffffff');
-    txt(g, w.name.toUpperCase(), -14, 66, HF(15), '#cfd5df', 'right', 0);
+    txt(g, w.name.toUpperCase(), -14, 66, HF(15), '#ffffff', 'right', 3);
     txt(g, unl || am === Infinity ? '∞' : '' + (am || 0), -14, 92, HF(26), am === 0 && !unl ? '#ff6a5a' : '#ffffff', 'right', 4);
-    if (!GS.touch && haveGuns().length > 1) { const ks = haveGuns().length; txt(g, 'keys 1-' + Math.min(ks, 9) + (ks > 9 ? ', 0' : '') + (ks > 10 ? ', Q/wheel' : ''), -98, 122, BF(12), 'rgba(255,255,255,.6)', 'center', 3); }
     g.restore();
     // top centre: mayhem, combo, rampage
     g.save(); g.translate(W2, Tp + (P ? 132 * u : 0)); g.scale(u, u);
     // kills this match (resets every run), gold once it beats your personal best; and the mayhem score
-    { const rb = GS.kRec && GS.kBest > 0, pill = (x, n, lab, c1, c2) => { g.fillStyle = 'rgba(16,18,24,.66)'; rrect(g, x - 54, -2, 108, 58, 18); g.fill(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2; g.stroke(); txt(g, n, x, 20, HF(30), c1, 'center', 6); txt(g, lab, x, 44, HF(12), c2, 'center', 3); };
+    { const rb = GS.kRec && GS.kBest > 0, pill = (x, n, lab, c1, c2) => { g.fillStyle = 'rgba(16,18,24,.72)'; rrect(g, x - 54, -2, 108, 58, 18); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.stroke(); txt(g, n, x, 20, HF(30), c1, 'center', 6); txt(g, lab, x, 44, HF(12), c2, 'center', 3); };
       pill(-60, '' + GS.kills, rb ? 'BEST!' : 'KILLS', rb ? '#ffd23f' : '#ff6a5a', rb ? '#ffd23f' : '#ffb0a8'); pill(60, fmt(GS.mayhem), 'MAYHEM', '#ffffff', '#ffd23f'); }
     if (GS.combo >= 2) { const k = GS.comboT / 3.2; txt(g, 'x' + Math.min(GS.combo, 10), 122, 22, HF(30), '#ffd23f', 'left', 6); bar(g, -60, 66, 120, 6, k, '#ffd23f'); }
     if (GS.ramp) { const r = GS.ramp; txt(g, 'RAMPAGE  ' + r.n + '/' + r.rp.n + '  ·  ' + Math.ceil(r.t) + 's', 0, 88, HF(22), '#ff4d4d', 'center', 5); }
     // the boss's health bar
     if (bo && !bo.dead) { const y = GS.ramp ? 112 : 92, bw = P ? 300 : 380; txt(g, bo.name, 0, y, HF(21), bo.act ? '#ffd23f' : '#ff5a5a', 'center', 5); bar(g, -bw / 2, y + 12, bw, 14, bo.hp / bo.max, bo.flash > 0 ? '#ffffff' : '#d42a2a'); }
     g.restore();
+    drawMetaHud(g, u, P, Tp, B, bo);
     // banner and message
-    if (GS.banner) { const b = GS.banner, a = b.t < .15 ? b.t / .15 : b.t > 2.2 ? (2.6 - b.t) / .4 : 1, sc = (b.t < .15 ? 1.4 - b.t / .15 * .4 : 1) * u; g.save(); g.globalAlpha = a; g.translate(W2, Tp + (b.small ? 190 : 156) * u + (P ? 110 * u : 0) + (bo && !bo.dead ? (P ? 70 : 40) * u : 0)); g.scale(sc, sc); g.font = HF(b.small ? 34 : 40); const bw = g.measureText(b.s).width, fit = Math.min(1, (v.x1 - v.x0 - 40) / (bw * sc)); g.scale(fit, fit); txt(g, b.s, 0, 0, HF(b.small ? 34 : 40), b.c, 'center', 8); g.restore(); }
+    if (GS.banner) { const b = GS.banner, a = b.t < .15 ? b.t / .15 : b.t > 2.2 ? (2.6 - b.t) / .4 : 1, sc = (b.t < .15 ? 1.4 - b.t / .15 * .4 : 1) * u; g.save(); g.globalAlpha = a; g.translate(W2, Tp + (b.small ? 190 : 156) * u + (P ? 110 * u : 0) + (bo && !bo.dead ? (P ? 70 : 40) * u : 0) + metaHudH() * u); g.scale(sc, sc); g.font = HF(b.small ? 34 : 40); const bw = g.measureText(b.s).width, fit = Math.min(1, (v.x1 - v.x0 - 40) / (bw * sc)); g.scale(fit, fit); txt(g, b.s, 0, 0, HF(b.small ? 34 : 40), b.c, 'center', 8); g.restore(); }
     if (GS.msgT > 0) { g.save(); g.translate(W2, GS.touch ? touchLayout().msgY : B - 120); g.scale(u, u); g.globalAlpha = Math.min(1, GS.msgT * 2); g.font = BF(20); const tw = g.measureText(GS.msg).width + 36; g.fillStyle = 'rgba(20,22,28,.85)'; rrect(g, -tw / 2, -20, tw, 40, 20); g.fill(); txt(g, GS.msg, 0, 1, BF(20), '#fff'); g.restore(); }
     // radar: bottom left with a mouse, top left (under the cash) on touch
     if (GS.touch) drawRadar(g, P ? L + 50 * u : L + pad + 50 * u, Tp + 150 * u, 48 * u); else drawRadar(g, L + 96, B - 96, 92);
@@ -305,47 +306,98 @@
   }
   const isTall = () => innerHeight > innerWidth * 1.1;
   function touchLayout() {
-    const v = K.view, s = safeIn(), x0 = v.x0 + s.l, x1 = v.x1 - s.r, y1 = v.y1 - s.b;
-    if (isTall()) { const q = (v.x1 - v.x0) / innerWidth, c = Math.min(1.15, innerWidth / 390);   // q: kit units per screen pixel; c: smaller phones get a slightly smaller layout
-      const p = (x, y) => [x, y1 - y * q * c];
-      return { homeL: p(x0 + 92 * q * c, 112), homeR: p(x1 - 92 * q * c, 112), R: 58 * q * c,
-        car: [...p(x1 - 52 * q * c, 238), 34 * q * c], swap: [...p(x1 - 132 * q * c, 252), 30 * q * c], med: [...p(x1 - 52 * q * c, 334), 27 * q * c],
-        strike: [...p(x0 + v.x1 - v.x0 - s.l - s.r - 206 * q * c, 206), 26 * q * c], ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], brake: [...p(x1 - 206 * q * c, 128), 32 * q * c],
-        lab: 15 * q * c, msgY: y1 - 370 * q * c };
+    const v = K.view, s = safeIn(), x0 = v.x0 + s.l, x1 = v.x1 - s.r, y1 = v.y1 - s.b, y0 = v.y0 + s.t;
+    if (isTall()) { const q = (v.x1 - v.x0) / innerWidth, c = Math.min(1.15, innerWidth / 390), u = q * c;   // u: kit units per (scaled) screen pixel
+      // a big red fire button low on the right, the car button just above it, the rest in an arc to its left;
+      // the framed panel across the bottom is where you drag to move (a drag anywhere else outside the buttons moves you too)
+      const fx = x1 - 62 * u, fy = y1 - 120 * u, at = (deg, d, r) => { const a = deg * Math.PI / 180; return [fx + Math.cos(a) * d * u, fy - Math.sin(a) * d * u, r * u]; };
+      const ph = Math.min((y1 - y0) * .44, 400 * u);
+      return { homeL: [x0 + (x1 - x0) * .3, y1 - ph * .52], homeR: [fx, fy], R: 44 * u, fireR: 44 * u,
+        car: at(78, 82, 25), brake: at(165, 92, 26), ride: at(165, 92, 26), item: at(122, 92, 23),
+        pad: [x0 + 6 * u, y1 - ph - 8 * u, x1 - x0 - 12 * u, ph], lab: 15 * u, msgY: y1 - ph - 40 * u };
     }
-    return { med: [x1 - 380, y1 - 330, 40], strike: [x1 - 400, y1 - 450, 40], ride: [x0 + 90, y1 - 390, 40], car: [x1 - 100, y1 - 370, 56], swap: [x1 - 250, y1 - 400, 50], brake: [x1 - 390, y1 - 96, 52], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 250 };
+    const fx = x1 - 170, fy = y1 - 170, at = (deg, d, r) => { const a = deg * Math.PI / 180; return [fx + Math.cos(a) * d, fy - Math.sin(a) * d, r]; };
+    const pw = Math.min((x1 - x0) * .42, 760), ph = Math.min((y1 - y0) * .56, 560);
+    return { homeL: [x0 + 16 + pw / 2, y1 - 16 - ph * .5], homeR: [fx, fy], R: 74, fireR: 74, car: at(78, 140, 42), brake: at(165, 152, 44), ride: at(165, 152, 44), item: at(122, 152, 38),
+      pad: [x0 + 12, y1 - 12 - ph, pw, ph], lab: 24, msgY: y1 - 470 };
   }
+  // a pointing hand with arrows: "drag here"
+  function dragIcon(g, x, y, s) {
+    g.save(); g.translate(x, y); g.scale(s, s); g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.lineWidth = 3; g.lineCap = 'round'; g.lineJoin = 'round';
+    const arrow = (dx, dy) => { g.beginPath(); g.moveTo(dx * 14, dy * 14); g.lineTo(dx * 40, dy * 40); g.stroke(); g.beginPath(); g.moveTo(dx * 46 , dy * 46); g.lineTo(dx * 36 - dy * 7, dy * 36 - dx * 7); g.lineTo(dx * 36 + dy * 7, dy * 36 + dx * 7); g.closePath(); g.fill(); };
+    arrow(0, -1); arrow(-1, 0); arrow(1, 0);
+    // the hand: a raised finger and a fist
+    g.fillStyle = 'rgba(20,22,28,.35)'; g.beginPath(); g.moveTo(-4, 26); g.lineTo(-4, 4); g.arc(0, 4, 4, Math.PI, 0); g.lineTo(4, 18); g.lineTo(12, 18); g.quadraticCurveTo(18, 19, 18, 26); g.lineTo(18, 40); g.quadraticCurveTo(18, 52, 6, 52); g.lineTo(-4, 52); g.quadraticCurveTo(-14, 52, -16, 42); g.lineTo(-18, 32); g.quadraticCurveTo(-18, 27, -12, 28); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(4, 26); g.lineTo(4, 32); g.moveTo(11, 26); g.lineTo(11, 32); g.stroke();
+    g.restore();
+  }
+  // a car seen from the side: body, cabin, two windows and two wheels in one dark silhouette (the windows and hubcaps in col)
+  function carSide(g, x, y, r, col) {
+    g.save(); g.translate(x, y + r * .06); const u = r / 38; g.scale(u, u); g.fillStyle = '#14161c';
+    g.beginPath(); g.moveTo(-29, 5); g.lineTo(-29, -3); g.quadraticCurveTo(-28, -8, -22, -9); g.lineTo(-13, -10); g.lineTo(-6, -19); g.quadraticCurveTo(-4, -21, 0, -21);
+    g.lineTo(9, -21); g.quadraticCurveTo(13, -21, 15, -18); g.lineTo(21, -10); g.lineTo(25, -9); g.quadraticCurveTo(29, -8, 29, -3); g.lineTo(29, 5); g.closePath(); g.fill();
+    g.fillStyle = col;
+    g.beginPath(); g.moveTo(-10, -10.5); g.lineTo(-4.5, -17.5); g.quadraticCurveTo(-3.5, -18.5, -1.5, -18.5); g.lineTo(2, -18.5); g.lineTo(2, -10.5); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(4.5, -10.5); g.lineTo(4.5, -18.5); g.lineTo(9, -18.5); g.quadraticCurveTo(11.5, -18.5, 12.5, -17); g.lineTo(17, -10.5); g.closePath(); g.fill();
+    for (const wx of [-16, 16]) { g.fillStyle = '#14161c'; g.beginPath(); g.arc(wx, 5, 8, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(wx, 5, 3.4, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff3b0'; g.fillRect(26, -6, 3, 3);
+    g.restore();
+  }
+  let moveSeen = false;   // the move hint panel shows until the first touch to move
   function drawTouch(g) {
-    const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24;
-    // sticks: a frosted ring with four little arrows, and a glossy knob
-    const stick = (s, home, c1, c2) => {
-      const [hx, hy] = s ? [s.sx, s.sy] : home;
-      g.globalAlpha = s ? .55 : .38; g.fillStyle = 'rgba(16,18,24,.8)'; g.beginPath(); g.arc(hx, hy, SR, 0, TAU); g.fill();
-      g.globalAlpha = s ? .7 : .45; g.strokeStyle = '#ffffff'; g.lineWidth = 3 * k; g.beginPath(); g.arc(hx, hy, SR - 2 * k, 0, TAU); g.stroke();
-      g.fillStyle = '#ffffff'; for (let n = 0; n < 4; n++) { const a = n * Math.PI / 2, r1 = SR - 12 * k; g.save(); g.translate(hx + Math.cos(a) * r1, hy + Math.sin(a) * r1); g.rotate(a); g.beginPath(); g.moveTo(5 * k, 0); g.lineTo(-3 * k, -6 * k); g.lineTo(-3 * k, 6 * k); g.closePath(); g.fill(); g.restore(); }
-      const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy;
-      g.globalAlpha = s ? .95 : .7; badge(g, kx, ky, SR * .42, c1, c2); g.globalAlpha = 1;
-    };
-    stick(t.L, L.homeL, '#f4f6fa', '#a9b2c2'); stick(t.R, L.homeR, '#ff7a6a', '#c8322a');
-    if (!t.R) txt(g, 'AIM + FIRE', L.homeR[0], L.homeR[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
-    if (!t.L) txt(g, 'MOVE', L.homeL[0], L.homeL[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
-    const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
-    // a phone-game button: glossy face on a darker rim, an icon, a label under it and a count badge
-    const btn = (p, c1, c2, icon, label, count, dim, pulse) => {
-      const [x, y, r0] = p, r = r0 * (pulse ? 1 + Math.sin(K.t * 8) * .05 : 1);
-      g.globalAlpha = dim ? .5 : 1; badge(g, x, y, r, c1, c2); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(x, y - 1, r - 1, 0, TAU); g.stroke();
+    const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24, pl = GS.pl;
+    // the move panel: a frosted, framed area across the bottom with a "drag here" hint, until the first time you touch to move
+    // (then it is gone for good, and moving draws nothing at all: you just move)
+    if (t.L) moveSeen = true;
+    if (!moveSeen && !pl.car) { const [px, py, pw, ph] = L.pad, rad = 26 * k * 1.6;
+      g.fillStyle = 'rgba(235,242,255,.17)'; rrect(g, px, py, pw, ph, rad); g.fill();
+      g.strokeStyle = 'rgba(20,22,28,.25)'; g.lineWidth = 5 * k; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.stroke();
+      const [hx, hy] = L.homeL; dragIcon(g, hx, hy - 34 * k * 1.6, k * 1.25);
+      txt(g, 'DRAG ANYWHERE HERE', hx, hy + 36 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); txt(g, 'TO MOVE', hx, hy + 58 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); }
+    // a phone-game button: soft shadow, dark outline, glossy face, thick white ring, a white icon; squash + flash when tapped
+    const tap = GS.tap && K.t - GS.tap.t0 < .18 ? { k: GS.tap.k, t: .18 - (K.t - GS.tap.t0) } : null;
+    const btn = (key, p, c1, c2, icon, count, dim, pulse) => {
+      const [x, y0, r0] = p, hit = tap && tap.k === key, y = y0 + (hit ? 3 * k : 0), r = r0 * (pulse ? 1 + Math.sin(K.t * 8) * .05 : 1) * (hit ? .92 : 1);
+      g.globalAlpha = dim ? .6 : 1;
+      if (pulse) { g.globalAlpha = .3 + Math.sin(K.t * 8) * .12; g.fillStyle = c1; g.beginPath(); g.arc(x, y, r * 1.35, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x, y0 + r0 * .95, r0 * .95, r0 * .3, 0, 0, TAU); g.fill();
+      badge(g, x, y, r, c1, c2); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(3 * k, r * .09); g.beginPath(); g.arc(x, y - 1, r - g.lineWidth / 2, 0, TAU); g.stroke();
       icon(x, y - 1, r);
-      if (label) txt(g, label, x, y + r + 12 * k, HF(13 * k), '#ffffff', 'center', 4);
-      if (count !== undefined) { const bx = x + r * .72, by = y - r * .72; badge(g, bx, by, 10 * k, '#ffe36a', '#e0a81c'); txt(g, '' + count, bx, by + 1, HF(13 * k), '#14161c', 'center', 0); }
+      if (hit) { g.globalAlpha = tap.t / .18 * .45; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y - 1, r, 0, TAU); g.fill(); g.globalAlpha = dim ? .6 : 1; }
+      if (count !== undefined) { const bx = x + r * .74, by = y - r * .74; badge(g, bx, by, 10 * k, '#ffe36a', '#e0a81c'); txt(g, '' + count, bx, by + 1, HF(13 * k), '#14161c', 'center', 0); }
       g.globalAlpha = 1;
     };
-    btn(L.car, pl.car ? '#5a6274' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#2c313c' : nearCar ? '#c42a20' : '#262a33',
-      (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), pl.car ? '' : 'DRIVE', undefined, false, nearCar && !pl.car);
-    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), 'MEDKIT', S.items.med || 0, !S.items.med);
-    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), 'AIRSTRIKE', S.items.strike || 0, !S.items.strike);
-    if (S.ride) btn(L.ride, '#5a9cff', '#2056b8', (x, y, r) => carIcon(g, S.ride, x, y, r / 40), GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'RIDE', undefined, GS.rideCd > 0);
-    btn(L.swap, '#4a5263', '#20242c', (x, y, r) => gunIcon(g, pl.weapon, x, y, r / 25, '#ffffff'), 'SWAP');
-    if (pl.car) btn(L.brake, t.brake ? '#ffe36a' : '#4a5263', t.brake ? '#e0a81c' : '#20242c', (x, y, r) => txt(g, 'BRAKE', x, y + 1, HF(r * .36), t.brake ? '#14161c' : '#ffffff', 'center', t.brake ? 0 : 3));
+    const W = '#ffffff', D = '#14161c';
+    // FIRE: a big red button with a crosshair; hold it to shoot the nearest zombie, drag from it to aim
+    { const [fx, fy] = L.homeR, fr = L.fireR, s = t.R;
+      if (s) { g.globalAlpha = .45; g.fillStyle = 'rgba(16,18,24,.7)'; g.beginPath(); g.arc(fx, fy, fr * 1.7, 0, TAU); g.fill(); g.strokeStyle = W; g.lineWidth = 3 * k; g.stroke(); g.globalAlpha = 1; }
+      const dx = s ? cl(s.x - s.sx, -fr * .9, fr * .9) : 0, dy = s ? cl(s.y - s.sy, -fr * .9, fr * .9) : 0;
+      btn('fire', [fx + dx, fy + dy, fr], s ? '#ff8a7a' : '#ff5a4a', '#c42018', (x, y, r) => {
+        g.strokeStyle = W; g.lineWidth = r * .09; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r * .38, 0, TAU); g.stroke();
+        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.beginPath(); g.moveTo(x + ax * r * .16, y + ay * r * .16); g.lineTo(x + ax * r * .6, y + ay * r * .6); g.stroke(); }
+        g.lineCap = 'butt'; g.fillStyle = W; g.beginPath(); g.arc(x, y, r * .06, 0, TAU); g.fill();
+      }); }
+    const nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
+    // car: red with a dark car on it (get in), orange with an arrow out while driving
+    btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
+      carSide(g, x, y, r, pl.car ? '#ffb877' : '#ff9a8e');
+      // driving: a small white badge with an arrow out of the car
+      if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
+    }, undefined, !nearCar, nearCar && !pl.car);
+    if (pl.car) btn('brake', L.brake, t.brake ? '#ffe36a' : '#5a6274', t.brake ? '#e0a81c' : '#262a33', (x, y, r) => {
+      const s = r * .55; g.fillStyle = '#e0453a'; g.beginPath(); for (let n = 0; n < 8; n++) { const a = Math.PI / 8 + n * Math.PI / 4; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); g.fill(); g.strokeStyle = W; g.lineWidth = r * .07; g.stroke();
+      txt(g, 'STOP', x, y + 1, HF(r * .26), W, 'center', 0);
+    });
+    else if (S.ride) btn('ride', L.ride, '#5a9cff', '#2056b8', (x, y, r) => {
+      carSide(g, x, y + r * .12, r * .9, '#8fbaff'); g.strokeStyle = W; g.lineWidth = r * .07; g.lineCap = 'round';
+      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .36, r * .14 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); } g.lineCap = 'butt';
+      if (GS.rideCd > 0) txt(g, Math.ceil(GS.rideCd) + 's', x, y + r * .62, HF(r * .32), W, 'center', 3);
+    }, undefined, GS.rideCd > 0);
+    const nd = S.items.bribe || 0;
+    if (nd > 0 && GS.mode === 'city') btn('item', L.item, GS.stars ? '#4dd2ff' : '#5a6274', GS.stars ? '#1a7fb8' : '#262a33', (x, y, r) => {
+      g.fillStyle = W; g.fillRect(x - r * .42, y - r * .16, r * .2, r * .32); g.beginPath(); g.moveTo(x - r * .22, y - r * .16); g.lineTo(x + r * .02, y - r * .38); g.lineTo(x + r * .02, y + r * .38); g.lineTo(x - r * .22, y + r * .16); g.closePath(); g.fill();
+      g.strokeStyle = W; g.lineWidth = r * .08; for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x + r * .05, y, r * .2 * n, -.7, .7); g.stroke(); }
+    }, nd, !GS.stars);
   }
 
   /* ---------- the shop: guns, gear, cars, upgrades ---------- */
@@ -360,10 +412,10 @@
     else if (ic === 'wrench') { f('#8a8f99'); g.save(); g.rotate(-.7); box(-3, -14, 6, 26); g.beginPath(); g.arc(0, -16, 8, 0, TAU); g.fill(); f('#f3ead8'); box(-3, -24, 6, 8); g.restore(); }
     g.restore();
   }
-  function carIcon(g, type, x, y, s) {
+  function carIcon(g, type, x, y, s, paint) {
     const d = CARS[type]; g.save(); g.translate(x, y); g.scale(s, s); const L = d.len * .9, Wd = d.wid * .9;
     g.fillStyle = '#14161c'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(a * L * .3 - 5, b * Wd / 2 - (b > 0 ? 1 : 4), 10, 5);
-    g.fillStyle = d.cols[0]; rrect(g, -L / 2, -Wd / 2, L, Wd, 6); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = paint || d.cols[0]; rrect(g, -L / 2, -Wd / 2, L, Wd, 6); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke();
     g.fillStyle = 'rgba(40,70,100,.85)'; rrect(g, -L * .08, -Wd / 2 + 4, L * .3, Wd - 8, 3); g.fill();
     if (d.cop) { g.fillStyle = '#ff3a3a'; g.fillRect(-2, -Wd / 2 + 3, 4, Wd / 2 - 3); g.fillStyle = '#3a8bff'; g.fillRect(-2, 0, 4, Wd / 2 - 3); }
     if (d.stripe) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -2, L - 4, 4); }

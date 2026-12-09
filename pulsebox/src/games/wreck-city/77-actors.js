@@ -54,17 +54,22 @@
     // cars: one paint shape and one trim shape per model, made once
     CV = { vis: new Map(), geo: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
     for (const k in CARS) CV.geo[k] = carGeo(CARS[k], k);
-    // skulls (rampages) and the shop markers
+    cityMarkers();
+    X.aim = new THREE.Mesh(new THREE.RingGeometry(7, 10, 24).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: .8, depthTest: false }));
+    X.aim.renderOrder = 7; sc.add(X.aim);
+    X.booms = []; for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), basic(0xfff6d0, { transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 6; sc.add(m); X.booms.push(m); }
+    initMeta3();
+  }
+  // skulls (rampages) and the shop markers: part of the district's group
+  function cityMarkers() {
+    const sc = X.cityG;
     for (const s of city.skulls) { s.mesh = makeSkull(); sc.add(s.mesh); }
     for (const s of city.shops) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(s.kind === 'spray' ? 40 : 24, s.kind === 'spray' ? 48 : 31, 36).rotateX(-Math.PI / 2), basic(col(SHOPS[s.kind].col), { transparent: true, opacity: .85, depthWrite: false }));
       ring.position.set(s.x, 1, s.y); ring.renderOrder = 2; sc.add(ring); s.ring = ring;
-      const tex = canvasTex(64, 64, c => { c.font = "48px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#14161c'; const t = s.kind === 'gun' ? '$' : '✦'; c.strokeText(t, 32, 35); c.fillStyle = '#fff'; c.fillText(t, 32, 35); });
+      const tex = canvasTex(64, 64, c => { c.font = "48px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#14161c'; if (s.kind === 'gun') { c.strokeText('$', 32, 35); c.fillStyle = '#fff'; c.fillText('$', 32, 35); } else { c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 20, a = i * Math.PI / 4 - Math.PI / 2; c.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } c.closePath(); c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#fff'; c.fill(); } });
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(34, 34, 1); sp.position.set(s.x, 40, s.y); sp.renderOrder = 6; sc.add(sp); s.icon = sp;
     }
-    X.aim = new THREE.Mesh(new THREE.RingGeometry(7, 10, 24).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: .8, depthTest: false }));
-    X.aim.renderOrder = 7; sc.add(X.aim);
-    X.booms = []; for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), basic(0xfff6d0, { transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 6; sc.add(m); X.booms.push(m); }
   }
   const reset = P => { P.n = 0; };
   function put(P, m, c) { if (P.n >= P.max) return; P.m.setMatrixAt(P.n, m); if (c) P.m.setColorAt(P.n, c); P.n++; }
@@ -133,15 +138,18 @@
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
       const rec = p === GS.pl ? p.recoil * .25 : 0;
-      o.arm = [[0, -.35, Math.PI / 2 - .05 - rec], [0, .35, Math.PI / 2 - .05 - rec]];
-      put(I.gun, wm(B, loc(9 - rec * 10, 26.5, 0, 0, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
-      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(g2[0] - rec * 10, g2[1], 0, 0, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
+      // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
+      const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
+      o.arm = [[0, ya - .35, Math.PI / 2 - .05 - rec], [0, ya + .35, Math.PI / 2 - .05 - rec]];
+      put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
+      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
     } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
     else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
     else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
     else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
     if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
     bodyParts(B, L, o);
+    if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
     if (p.burn > 0 || p.state === 'burn') burnFx(p.x, p.y, 1);
   }
   // a body on its back (a corpse), or squashed flat by a car
@@ -194,33 +202,66 @@
   /* ---------- cars ---------- */
   function carGeo(d, type) {
     const L = d.len, Wd = d.wid, P = new GB(), Tr = new GB(), hw = Wd / 2, W = '#ffffff';
-    const sports = type === 'sports', low = sports ? -2.5 : 0, roofY = (d.box ? 0 : 23) + low;
-    P.box(-L / 2, 5, -hw, L / 2, 14 + low * .4, hw, W);                                                   // body
+    // lift: a monster truck's body sits high on huge wheels; a hover car floats
+    const lift = d.monster ? 11 : d.hover ? 6 : 0, wr = d.monster ? 12 : 5.6, ww = d.monster ? 8 : 4.6;
+    const sports = type === 'sports' || d.low, low = sports ? -2.5 : 0, roofY = (d.box ? 0 : 23) + low + lift;
+    P.box(-L / 2, 5 + lift, -hw, L / 2, 14 + low * .4 + lift, hw, W);                                     // body
     if (d.box) {
-      P.box(-L / 2 + 1, 14, -hw + 1, L * .12, 36, hw - 1, W, { nobot: true });                          // the cargo box
-      Tr.box(L * .12, 14, -hw * .86, L * .3, 24, hw * .86, '#2a3a4f', { nobot: true }); P.box(L * .12, 24, -hw * .86, L * .3, 26.5, hw * .86, W, { nobot: true });
+      P.box(-L / 2 + 1, 14 + lift, -hw + 1, L * .12, 36 + lift, hw - 1, W, { nobot: true });            // the cargo box
+      Tr.box(L * .12, 14 + lift, -hw * .86, L * .3, 24 + lift, hw * .86, '#2a3a4f', { nobot: true }); P.box(L * .12, 24 + lift, -hw * .86, L * .3, 26.5 + lift, hw * .86, W, { nobot: true });
+    } else if (d.buggy) {
+      // an open frame: a roll cage, seats and a windscreen
+      const y0 = 14 + lift, y1 = y0 + (d.jeep ? 14 : 16);
+      for (const sx of [-L * .28, L * .05]) for (const sz of [-1, 1]) Tr.box(sx - 1, y0, sz * (hw - 2) - 1, sx + 1, y1, sz * (hw - 2) + 1, '#2a2d35');
+      Tr.box(-L * .28 - 1, y1 - 2, -hw + 1, L * .05 + 1, y1, hw - 1, '#2a2d35', { nobot: true }); Tr.box(-L * .24, y0, -hw * .7, -L * .06, y0 + 6, hw * .7, '#3a2e24');
+      Tr.box(L * .1, y0, -hw * .8, L * .13, y0 + 9, hw * .8, '#6f93b8');
     } else {
-      Tr.box(-L * .3, 14 + low * .4, -hw * .86, L * .15, roofY - .5, hw * .86, '#2a3a4f', { nobot: true }); // glass
-      Tr.box(L * .1, 15 + low * .4, -hw * .6, L * .14, roofY - 2, hw * .6, '#6f93b8', { nobot: true });     // a shine on the windscreen
-      P.box(-L * .31, roofY - .5, -hw * .88, L * .13, roofY + 2.5, hw * .88, W, { nobot: true });          // roof
+      const back = d.wagon ? -L * .46 : -L * .3;
+      Tr.box(back, 14 + low * .4 + lift, -hw * .86, L * .15, roofY - .5, hw * .86, '#2a3a4f', { nobot: true }); // glass
+      Tr.box(L * .1, 15 + low * .4 + lift, -hw * .6, L * .14, roofY - 2, hw * .6, '#6f93b8', { nobot: true });   // a shine on the windscreen
+      P.box(back - .01 * L, roofY - .5, -hw * .88, L * .13, roofY + 2.5, hw * .88, W, { nobot: true });         // roof
+      if (type === 'limo') for (let k = 1; k < 4; k++) Tr.box(back + k * L * .14, 14 + lift, -hw - .2, back + k * L * .14 + 2, roofY - 1, hw + .2, W);
     }
-    if (d.bed) { P.box(-L / 2, 14, -hw, -L * .32, 19, -hw + 2.5, W, { nobot: true }); P.box(-L / 2, 14, hw - 2.5, -L * .32, 19, hw, W, { nobot: true }); P.box(-L / 2, 14, -hw, -L / 2 + 2.5, 19, hw, W, { nobot: true }); Tr.box(-L / 2 + 2.5, 14, -hw + 2.5, -L * .32, 14.6, hw - 2.5, '#3a2e24'); }
-    // wheels, bumpers, lights
-    const wg = new THREE.CylinderGeometry(5.6, 5.6, 4.6, 12), hub = new THREE.CylinderGeometry(2.6, 2.6, 5, 8);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { Tr.geo(wg, M4(sx * L * .3, 5.6, sz * (hw - 1.5), Math.PI / 2), '#16171c'); Tr.geo(hub, M4(sx * L * .3, 5.6, sz * (hw - 1.4), Math.PI / 2), '#b8bcc4'); }
-    Tr.box(L / 2 - .5, 4, -hw - .5, L / 2 + 2, 8, hw + .5, '#2a2d35'); Tr.box(-L / 2 - 2, 4, -hw - .5, -L / 2 + .5, 8, hw + .5, '#2a2d35');
-    for (const s of [-1, 1]) { Tr.box(L / 2 - .2, 9, s * hw * .62 - 3, L / 2 + .8, 12.5, s * hw * .62 + 3, '#fff3b0'); Tr.box(-L / 2 - .8, 9, s * hw * .62 - 3, -L / 2 + .2, 12.5, s * hw * .62 + 3, '#d8402e'); }
+    if (d.bed) { P.box(-L / 2, 14 + lift, -hw, -L * .32, 19 + lift, -hw + 2.5, W, { nobot: true }); P.box(-L / 2, 14 + lift, hw - 2.5, -L * .32, 19 + lift, hw, W, { nobot: true }); P.box(-L / 2, 14 + lift, -hw, -L / 2 + 2.5, 19 + lift, hw, W, { nobot: true }); Tr.box(-L / 2 + 2.5, 14 + lift, -hw + 2.5, -L * .32, 14.6 + lift, hw - 2.5, '#3a2e24'); }
+    // wheels (or hover pads), bumpers, lights
+    if (d.hover) { for (const sx of [-1, 1]) for (const sz of [-1, 1]) Tr.geo(new THREE.CylinderGeometry(6, 7, 3, 12), M4(sx * L * .3, 4, sz * (hw - 4)), '#4dfcff'); }
+    else {
+      const wg = new THREE.CylinderGeometry(wr, wr, ww, 14), hub = new THREE.CylinderGeometry(wr * .46, wr * .46, ww + .4, 8);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { Tr.geo(wg, M4(sx * L * .3, wr, sz * (hw - 1.5 + (d.monster ? 4 : 0)), Math.PI / 2), '#16171c'); Tr.geo(hub, M4(sx * L * .3, wr, sz * (hw - 1.4 + (d.monster ? 4.2 : 0)), Math.PI / 2), d.gold ? '#ffe27a' : '#b8bcc4'); }
+      if (d.monster) for (const sz of [-1, 1]) Tr.box(-L * .32, 6, sz * hw * .3 - 1.5, L * .32, 9, sz * hw * .3 + 1.5, '#2a2d35');
+    }
+    Tr.box(L / 2 - .5, 4 + lift, -hw - .5, L / 2 + 2, 8 + lift, hw + .5, '#2a2d35'); Tr.box(-L / 2 - 2, 4 + lift, -hw - .5, -L / 2 + .5, 8 + lift, hw + .5, '#2a2d35');
+    for (const s of [-1, 1]) { Tr.box(L / 2 - .2, 9 + lift, s * hw * .62 - 3, L / 2 + .8, 12.5 + lift, s * hw * .62 + 3, '#fff3b0'); Tr.box(-L / 2 - .8, 9 + lift, s * hw * .62 - 3, -L / 2 + .2, 12.5 + lift, s * hw * .62 + 3, '#d8402e'); }
     if (type === 'police') { Tr.box(-L * .19, 5.2, -hw - .3, L * .19, 13.8, hw + .3, '#1f2a44', { nobot: true }); Tr.box(-4, roofY + 2.5, -hw * .7, 4, roofY + 3.5, hw * .7, '#2a2d35'); }
     if (type === 'swat') Tr.box(-L * .2, 36, -hw * .6, -L * .05, 37, hw * .6, '#2a2d35');
     if (d.sign) { Tr.box(-4, roofY + 2.5, -6, 4, roofY + 8, 6, '#ffe066'); Tr.box(-4.3, roofY + 4, -3, 4.3, roofY + 6.5, 3, '#1f2229'); }
-    if (d.stripe) { Tr.box(L * .15, 14.05 + low * .4, -2.6, L / 2, 14.6 + low * .4, 2.6, '#ffffff', { nobot: true }); Tr.box(-L * .31, roofY + 2.55, -2.6, L * .13, roofY + 3, 2.6, '#ffffff', { nobot: true }); }
-    return { paint: P.build(), trim: Tr.build(), roofY, h: d.box ? 37 : roofY + 3 };
+    if (d.stripe) { Tr.box(L * .15, 14.05 + low * .4 + lift, -2.6, L / 2, 14.6 + low * .4 + lift, 2.6, '#ffffff', { nobot: true }); if (!d.buggy) Tr.box(-L * .31, roofY + 2.55, -2.6, L * .13, roofY + 3, 2.6, '#ffffff', { nobot: true }); }
+    if (d.spoiler) carMod(Tr, d, 'spoiler', roofY, lift);
+    if (d.rack) carMod(Tr, d, 'rack', roofY, lift);
+    if (d.cone) { Tr.geo(new THREE.ConeGeometry(7, 16, 10), M4(-L * .1, 44, 0, Math.PI), '#e0b070'); Tr.geo(new THREE.SphereGeometry(8, 10, 8), M4(-L * .1, 54, 0), '#ffc8e0'); Tr.geo(new THREE.SphereGeometry(2, 6, 4), M4(-L * .1, 62, 0), '#e0263a'); }
+    if (d.plow) { Tr.box(L / 2 + 2, 2, -hw - 6, L / 2 + 6, 16, hw + 6, '#ffd23f'); for (let k = -2; k <= 2; k++) Tr.box(L / 2 + 5.5, 3, k * 8 - 1, L / 2 + 6.5, 15, k * 8 + 1, '#14161c'); Tr.box(-4, roofY + 2.5, -hw * .5, 4, roofY + 5, hw * .5, '#ff8a00'); }
+    if (d.wagon) { Tr.box(-L * .44, 16 + lift, -hw - .3, -L * .1, 18 + lift, hw + .3, '#c8c8cc'); }
+    if (d.hover) { Tr.box(-L * .5, 9 + lift, -hw - .4, L * .5, 10.5 + lift, hw + .4, '#4dfcff'); }
+    return { paint: P.build(), trim: Tr.build(), roofY, h: d.box ? 37 + lift : roofY + 3, lift };
+  }
+  // the extra bits you can fit to your own cars in the garage
+  function carMod(Tr, d, id, roofY, lift) {
+    const L = d.len, hw = d.wid / 2, y = 14 + lift;
+    if (id === 'spoiler') { for (const s of [-1, 1]) Tr.box(-L / 2 + 2, y, s * hw * .6 - 1, -L / 2 + 5, y + 8, s * hw * .6 + 1, '#2a2d35'); Tr.box(-L / 2 - 1, y + 7, -hw - 1, -L / 2 + 7, y + 9, hw + 1, '#14161c'); }
+    else if (id === 'bullbar') { Tr.box(L / 2 + 1, 3 + lift, -hw + 2, L / 2 + 4, 15 + lift, hw - 2, '#8a8f99'); for (const s of [-1, 1]) Tr.box(L / 2 + 1, 13 + lift, s * hw * .5 - 1, L / 2 + 5, 15 + lift, s * hw * .5 + 1, '#8a8f99'); }
+    else if (id === 'rack') { const t = d.box ? 37 + lift : roofY + 2.5; Tr.box(-L * .28, t, -hw * .8, L * .1, t + 1.5, hw * .8, '#2a2d35'); Tr.box(-L * .2, t + 1.5, -hw * .5, -L * .02, t + 7, hw * .4, '#8a5a30'); Tr.geo(new THREE.CylinderGeometry(5, 5, 3, 10), M4(L * .04, t + 3, hw * .45), '#16171c'); }
+    else if (id === 'lightbar') { const t = d.box ? 37 + lift : roofY + 2.5; Tr.box(-2, t, -hw * .8, 4, t + 3, hw * .8, '#2a2d35'); for (let k = -2; k <= 2; k++) Tr.box(4, t + .5, k * hw * .3 - 2, 5, t + 2.5, k * hw * .3 + 2, '#fff3b0'); }
+    else if (id === 'flames') { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) Tr.box(L * .1 + k * 5, y - 7 + (k % 2) * 2, s * (hw + .1) - .4, L * .1 + k * 5 + 7 - k, y - 3 + (k % 2), s * (hw + .1) + .4, k % 2 ? '#ffd23f' : '#ff6a1a'); }
+    else if (id === 'exhaust') { for (const s of [-1, 1]) Tr.geo(new THREE.CylinderGeometry(1.8, 1.8, 7, 8), M4(-L / 2 - 2, 6 + lift, s * hw * .45, 0, 0, Math.PI / 2), '#c8ccd4'); }
+    else if (id === 'armor') { for (const s of [-1, 1]) Tr.box(-L * .35, 6 + lift, s * (hw + .2) - .8, L * .35, 13 + lift, s * (hw + .2) + .8, '#3a3f4c'); }
   }
   function carVis(c) {
     let v = CV.vis.get(c); if (v) return v;
     const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
+    if (c.mods && c.mods.length) { const Tm = new GB(); for (const id of c.mods) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); } }
     const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.paint, CV.ol);
     om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / 24, 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
+    if (c.d.gold) { paint.emissive = col('#3a2a00').clone(); }
     const blood = new THREE.Mesh(new THREE.BoxGeometry(2, 9, c.d.wid * .9), CV.blood); blood.position.set(c.d.len / 2 + 1.2, 9, 0); blood.visible = false; g.add(blood);
     v = { g, paint, pm, blood, colNow: c.col, seen: 0, lr: null, lb: null };
     if (c.d.cop) { const bx = new THREE.BoxGeometry(6, 3.5, c.d.wid * .32); v.lr = new THREE.Mesh(bx, CV.lr[0]); v.lb = new THREE.Mesh(bx, CV.lb[0]); const y = (c.type === 'swat' ? 37 : G.roofY + 4.5) + 1.7; v.lr.position.set(0, y, -c.d.wid * .18); v.lb.position.set(0, y, c.d.wid * .18); g.add(v.lr, v.lb); }
@@ -234,10 +275,12 @@
       v.g.position.set(c.x, 0, c.y); v.g.rotation.y = -c.a; v.g.rotation.x = cl(-(c.slide || 0) * .00045, -.1, .1); v.g.rotation.z = c.dead ? 0 : cl((c.lastV !== undefined ? (c.v - c.lastV) : 0) * -.004, -.05, .05); c.lastV = c.v;
       const want = c.dead ? '#2b2724' : c.col;
       if (v.colNow !== want) { v.paint.color.copy(col(want)); v.colNow = want; }
-      v.paint.emissive.setRGB(c.hitT > 0 ? .45 : 0, c.hitT > 0 ? .45 : 0, c.hitT > 0 ? .45 : 0);
+      { const hk = c.hitT > 0 ? .45 : 0; if (c.d.gold) v.paint.emissive.setRGB(Math.max(hk, .23), Math.max(hk, .16), hk); else v.paint.emissive.setRGB(hk, hk, hk); }
       v.blood.visible = c.bloodFront > 0 && !c.dead; if (v.blood.visible) v.blood.scale.set(1, .4 + c.bloodFront * .6, .3 + c.bloodFront * .7);
       if (v.lr) { const on = c.siren && !c.dead && Math.floor(c.lightT * 8) % 2; v.lr.material = CV.lr[on ? 1 : 0]; v.lb.material = CV.lb[!on && c.siren && !c.dead ? 1 : 0]; if (c.siren && !c.dead) { mA.makeScale(90, 1, 90); mA.setPosition(c.x, .8, c.y); put(I.glow, mA, col(on ? '#ff2e3a' : '#3a8bff')); } }
       shadow(c.x, c.y, c.d.len + 16, c.d.wid + 14, c.a);
+      if (c.mods && c.mods.includes('glow') && !c.dead) { mA.makeRotationY(-c.a); mA.scale(vB.set(c.d.len + 40, 1, c.d.wid + 34)); mA.setPosition(c.x, .9, c.y); put(I.glow, mA, col(c.glow || '#4dfcff')); }
+      if ((X.night || 0) > .4 && (c.ai === 'player' || c.ai === 'police') && !c.dead) { const [hx, hy] = carFwd(c); mA.makeRotationY(-c.a); mA.scale(vB.set(170, 1, 70)); mA.setPosition(c.x + hx * (c.d.len / 2 + 80), .9, c.y + hy * (c.d.len / 2 + 80)); put(I.glow, mA, col('#fff3c0')); }
       if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
     }
     for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
@@ -300,7 +343,9 @@
       const y = 14 + Math.sin(K.t * 4 + p.x) * 3, ry = K.t * 2 + p.y;
       shadow(p.x, p.y, 20, 20);
       if (p.k === 'cash') { box(p.x, y, p.y, 16, 6, 10, ry, '#5fbf3f'); box(p.x, y, p.y, 4, 6.6, 10.6, ry, '#e9ffd8'); }
-      else if (p.k === 'health') { box(p.x, y, p.y, 18, 18, 18, ry, '#ffffff'); box(p.x, y, p.y, 19, 5, 13, ry, '#e0453a'); box(p.x, y, p.y, 19, 13, 5, ry, '#e0453a'); }
+      else if (p.k === 'health') { if (p.help || GS.pl.hp < GS.pl.max * .4) { const k = 70 + Math.sin(K.t * 6) * 14; mA.makeScale(k, 1, k); mA.setPosition(p.x, .8, p.y); put(I.glow, mA, col('#ff3b3b')); }   // a pulsing red glow when you need it
+        box(p.x, y * 1.3, p.y, 24, 24, 24, ry, '#ffffff'); box(p.x, y * 1.3, p.y, 25, 7, 17, ry, '#e0453a'); box(p.x, y * 1.3, p.y, 25, 17, 7, ry, '#e0453a'); }
+      else if (p.k === 'clock') { box(p.x, y * 1.2, p.y, 18, 18, 6, ry, '#4dfcff'); box(p.x, y * 1.2, p.y, 12, 12, 6.6, ry, '#ffffff'); box(p.x, y * 1.2 + 3, p.y, 2, 6, 7, ry, '#14161c'); }
       else if (p.k === 'armor') { box(p.x, y, p.y, 5, 20, 16, ry, '#4da3ff'); box(p.x, y, p.y, 5.6, 8, 8, ry, '#d6ecff'); }
       else { box(p.x, y, p.y, 20, 12, 13, ry, '#6b7a3a'); box(p.x, y, p.y, 20.6, 3.5, 13.6, ry, '#ffd23f'); }
     }
@@ -309,6 +354,23 @@
       s.mesh.position.set(s.x, 34 + Math.sin(K.t * 3) * 5, s.y); s.mesh.rotation.y = K.t * 1.5;
     }
     for (const s of city.shops) { const k = 1 + Math.sin(K.t * 4) * .08; s.ring.scale.set(k, 1, k); s.icon.position.y = 40 + Math.sin(K.t * 3) * 4; }
+  }
+  // is the point (x, h, y) hidden from the camera by a building? (a segment-box test against the nearby blocks)
+  function behindBuilding(x, h, y) {
+    const c = X.camera.position, dx = c.x - x, dy = c.y - h, dz = c.z - y;
+    const mx0 = Math.min(x, c.x), mx1 = Math.max(x, c.x), mz0 = Math.min(y, c.z), mz1 = Math.max(y, c.z);
+    for (const b of city.bld) {
+      const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
+      if (x1 < mx0 || x0 > mx1 || z1 < mz0 || z0 > mz1) continue;
+      let t0 = 0, t1 = 1;
+      for (const [o, d, lo, hi] of [[x, dx, x0, x1], [h, dy, 0, b.h3], [y, dz, z0, z1]]) {
+        if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
+        let a = (lo - o) / d, e = (hi - o) / d; if (a > e) { const s = a; a = e; e = s; }
+        t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) break;
+      }
+      if (t0 <= t1 && t1 > .002) return true;
+    }
+    return false;
   }
   /* ---------- the camera ---------- */
   function stepCam3(dt) {
@@ -340,7 +402,7 @@
   /* ---------- one frame ---------- */
   function render3(dt) {
     if (!X || !GS) return;
-    setAtmos(GS.mode);
+    stepTime(dt); setAtmos(GS.mode);
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
@@ -351,22 +413,25 @@
     const corners = [[K.view.x0, K.view.y0], [K.view.x1, K.view.y0], [K.view.x0, K.view.y1], [K.view.x1, K.view.y1]].map(([a, b]) => screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400]);
     GS.view = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
     stepEffects(GS.fdt || 0);
-    for (const k in I) reset(I[k]);
+    for (const k in I) reset(I[k]); if (I2) for (const k in I2) reset(I2[k]);
     const nearP = p => Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
     for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
     const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
-    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2);
+    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawMeta3(fx, fy, R2);
     for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse
     const src = pl.car || pl;
     X.aim.visible = !pl.dead && !GS.touch && !K.bot;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
-    // see through buildings between the camera and the player
-    const me = pl.dead ? { x: C.x, y: C.y } : src;
-    X.cut.value.set(me.x, 20, me.y, K.bot ? 0 : 120); X.camU.value.copy(X.camera.position);
+    // see through buildings only when one actually hides you: the hole opens (smoothly) once both your body and
+    // your head are behind a building as seen from the camera, and closes again when you step back into view
+    const me = pl.dead ? { x: C.x, y: C.y } : src, hh = pl.car ? [12, 24] : [20, 34];
+    const hide = !K.bot && !pl.dead && hh.every(h => behindBuilding(me.x, h, me.y));
+    X.cutR = lp(X.cutR || 0, hide ? 120 : 0, Math.min(1, dt * (hide ? 9 : 6)));
+    X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     X.ms = X.ms * .94 + dt * 1000 * .06;

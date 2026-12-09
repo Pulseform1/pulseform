@@ -22,9 +22,6 @@
 .wc-puff{position:absolute;width:22px;height:22px;border-radius:50%;background:#d9dde4;border:3px solid #14161c;pointer-events:none;z-index:2;animation:wcPuff .7s ease-out forwards}
 @keyframes wcPuff{to{transform:translate(-30px,-26px) scale(1.8);opacity:0}}
 .wc-badge{position:absolute;right:-22px;top:-22px;background:#14161c;color:#ffd23f;font:400 clamp(13px,2.4vh,18px) 'Lilita One',sans-serif;padding:4px 10px;border-radius:10px;transform:rotate(12deg);border:3px solid #ffd23f;z-index:4}
-.wc-menu.hc .wc-w1 .wc-lt{animation:wcSiren .5s steps(1) infinite}
-.wc-menu.hc .wc-w1 .wc-lt:nth-child(odd){animation-delay:-.25s}
-@keyframes wcSiren{0%{color:#ff3b3b;text-shadow:0 7px 0 #8d0f1a,0 0 26px #ff2e3a}50%{color:#4da3ff;text-shadow:0 7px 0 #123f8a,0 0 26px #3a8bff}}
 .wc-menu.hz .wc-w1 .wc-lt{color:#9be15d;text-shadow:0 7px 0 #2d5a1b,0 0 22px rgba(155,225,93,.6);animation:wcRot 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -130ms)}
 @keyframes wcRot{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(7px) rotate(6deg)}}
 .wc-tag{margin:0 0 clamp(8px,2vh,16px);font:800 clamp(13px,2.4vh,18px) Nunito,sans-serif;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 0 #000}
@@ -217,36 +214,39 @@
         <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">ZOMBIE<br>TOWN</span><span class="s">Free roam · Dead cops · Cars</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
         <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ENDLESS<br>WAVES</span><span class="s">Waves · Bosses</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
       </div>
-      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">☠ DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
+      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">${IC('skull')} DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
       <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
       <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
     </div>`;
-    $id('wcTitle').addEventListener('pointerdown', () => driveBy());
+    $id('wcTitle').addEventListener('pointerdown', () => { if (!driving && S && !S.eggs.title) { S.eggs.titleN = (S.eggs.titleN || 0) + 1; if (S.eggs.titleN >= 10) { S.eggs.title = 1; asMenu(() => achCheck()); } persist(); } driveBy(); });
     setTimeout(() => $id('wcTitle').classList.remove('intro'), 1600); setTimeout(driveBy, 1700);
-    // the title dresses up for the mode you point at: sirens for the city, rotten green for the zombies
+    // the title dresses up for the mode you point at: rotten green for the zombies (no flashing police lights)
     const mn = $id('sTitle').querySelector('.wc-menu');
     for (const [id, c] of [['bPlay', 'hc'], ['bZombie', 'hz']]) { const b = $id(id); b.addEventListener('pointerenter', () => mn.classList.add(c)); b.addEventListener('pointerleave', () => mn.classList.remove(c)); b.addEventListener('focus', () => mn.classList.add(c)); b.addEventListener('blur', () => mn.classList.remove(c)); }
-    $id('bPlay').onclick = () => { MODE = 'city'; kitStart(); };
-    $id('bZombie').onclick = () => { MODE = 'zombie'; kitStart(); };
+    $id('bPlay').onclick = () => { MODE = 'city'; SUB = 'free'; kitStart(); };
+    $id('bZombie').onclick = () => { MODE = 'zombie'; SUB = 'free'; kitStart(); };
     $id('bShopT').onclick = () => openShopUI('guns', 'sTitle');
     $id('bWheel').onclick = () => openWheel();
     $id('bHow').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; };
     // game over: play the same mode again, switch modes, or shop
     const again = $id('bAgain');
     again.insertAdjacentHTML('afterend', '<button class="big" id="bOther"></button>');
-    $id('bOther').onclick = () => { MODE = MODE === 'zombie' ? 'city' : 'zombie'; kitStart(); };
+    $id('bOther').onclick = () => { MODE = MODE === 'zombie' || SUB !== 'free' ? 'city' : 'zombie'; SUB = 'free'; kitStart(); };
     again.onclick = () => kitStart();
     $id('bMenu').insertAdjacentHTML('afterend', '<button id="bShop2">Shop</button>');
     $id('oText').insertAdjacentHTML('afterend', '<div class="wc-kills" id="wcKills"></div>');
     $id('bShop2').onclick = () => openShopUI('guns', 'sOver');
-    const label = () => { const z = MODE === 'zombie'; $id('bOther').textContent = z ? 'Zombie Town' : 'Endless Waves'; $id('bOther').className = 'big' + (z ? '' : ' zed'); again.textContent = z ? 'Zombies again' : 'Play again'; again.className = 'big' + (z ? ' zed' : ''); };
-    new MutationObserver(() => { label(); menuStats(); overKills(); }).observe($id('sOver'), { attributes: true });
+    const label = () => { const z = MODE === 'zombie', sb = !z && SUB !== 'free'; $id('bOther').textContent = z || sb ? 'Zombie Town' : 'Endless Waves'; $id('bOther').className = 'big' + (z || sb ? '' : ' zed'); again.textContent = z ? 'Zombies again' : SUB === 'blitz' ? 'Blitz again' : SUB === 'race' ? 'Race again' : SUB === 'explore' ? 'Explore again' : 'Play again'; again.className = 'big' + (z ? ' zed' : ''); };
+    new MutationObserver(() => { label(); menuStats(); overKills(); overCard(); }).observe($id('sOver'), { attributes: true });
     new MutationObserver(menuStats).observe($id('sTitle'), { attributes: true });
     label(); menuStats();
     // the shop overlay
     shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.hidden = true; document.body.appendChild(shopEl);
     shopEl.addEventListener('click', shopClick);
-    addEventListener('keydown', e => { if (wheelEl && !wheelEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeWheel(); return; } if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
+    metaMenu();
+    // the shared mute button shows emoji: draw our own speaker instead
+    const mb = $id('bMute'); if (mb) { const fix = () => { if (mb.textContent) mb.innerHTML = IC(K.save && K.save.mute ? 'mute' : 'sound'); }; new MutationObserver(fix).observe(mb, { childList: true, characterData: true, subtree: true }); fix(); }
+    addEventListener('keydown', e => { if (metaEl && !metaEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeMeta(); return; } if (wheelEl && !wheelEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeWheel(); return; } if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
   }
   // the game-over kill board: this match, your best match in this mode, and the account's all-time total
   function overKills() {
@@ -256,6 +256,7 @@
   }
   function menuStats() {
     if (!S || !$id('wcStats')) return;
+    if (profBar()) { wheelBadge(); $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : ''; return; }
     $id('wcStats').innerHTML = `<span class="wc-stat cash">CASH<b>${money(S.cash)}</b></span><span class="wc-stat kills">ALL-TIME KILLS<b>${fmt(S.kills)}</b></span><span class="wc-stat">GUNS<b>${S.owned.length}/${WEAPONS.length}</b></span><span class="wc-stat">UPGRADES<b>${UPGRADES.reduce((n, u) => n + (S.up[u.id] || 0), 0)}/${UPGRADES.reduce((n, u) => n + u.prices.length, 0)}</b></span>`;
     wheelBadge();
     $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : '';
@@ -282,16 +283,16 @@
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i style="display:inline-block;width:20px;height:20px;margin:0 4px;border-radius:50%;border:3px solid #14161c;background:${k < lv ? '#ffd23f' : '#4a505e'}"></i>`).join('');
       cards.push(`<div class="ws-card${max ? ' own' : ''}"><div class="ws-pic">${pips}</div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt" style="color:#ffd23f">Level ${lv} / ${u.prices.length}</div>${max ? '<button class="ws-buy done">MAXED</button>' : `<button class="ws-buy${S.cash < u.prices[lv] ? ' no' : ''}" data-a="up:${u.id}">BUY ${money(u.prices[lv])}</button>`}</div>`);
     }
-    else if (shopTab === 'garage') for (const g of GARAGE) {
-      const d = CARS[g.id], own = S.cars.includes(g.id), ride = S.ride === g.id;
-      const btnH = !own ? `<button class="ws-buy${S.cash < g.price ? ' no' : ''}" data-a="car:${g.id}">BUY ${money(g.price)}</button>` : ride ? '<button class="ws-buy done">YOUR RIDE</button>' : `<button class="ws-buy eq" data-a="ride:${g.id}">MAKE IT YOUR RIDE</button>`;
+    else if (shopTab === 'garage') for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id))) {
+      const d = CARS[g.id], own = S.cars.includes(g.id), ride = S.ride === g.id, lk = !own && g.lvl && S.lvl < g.lvl;
+      const btnH = lk ? `<button class="ws-buy no">LEVEL ${g.lvl}</button>` : !own ? `<button class="ws-buy${S.cash < g.price ? ' no' : ''}" data-a="car:${g.id}">BUY ${money(g.price)}</button>` : ride ? '<button class="ws-buy done">YOUR RIDE</button>' : `<button class="ws-buy eq" data-a="ride:${g.id}">MAKE IT YOUR RIDE</button>`;
       cards.push(`<div class="ws-card${own ? ' own' : ''}"><div class="ws-pic"><canvas data-car="${g.id}" width="340" height="128"></canvas></div><div class="ws-name">${d.name.toUpperCase()}</div>${sbar('SPEED', d.maxV / 650)}${sbar('ARMOR', d.hp / 760)}${sbar('GRIP', d.turn / 3.1)}${btnH}</div>`);
     }
     else for (const it of ITEMS) {
       const n = S.items[it.id] || 0, full = n >= ITEM_MAX;
       cards.push(`<div class="ws-card"><span class="ws-tag">KEY ${it.key}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt" style="color:#ffd23f">You have ${n} / ${ITEM_MAX}</div>${full ? '<button class="ws-buy done">FULL</button>' : `<button class="ws-buy${S.cash < it.price ? ' no' : ''}" data-a="item:${it.id}">BUY ${money(it.price)}</button>`}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Press C (or RIDE) in a run to call it over.', items: 'Items carry into your runs: use them with their key (or the buttons on touch).' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod your cars in the Garage (title page). Rare cars are hidden in the districts.', style: '', items: 'Items carry into your runs: use them with their key (or the buttons on touch).' }[shopTab];
     shopEl.innerHTML = `<div class="ws-in"><div class="ws-top"><span class="ws-title">SHOP</span><span class="ws-cash">${money(S.cash)}</span><button class="ws-x" data-a="close">BACK</button></div>
       <div class="ws-tabs">${SHOP_TABS.map(([id, n]) => `<button class="ws-tab${id === shopTab ? ' on' : ''}" data-a="tab:${id}">${n.toUpperCase()}</button>`).join('')}</div>
       <div class="ws-msg">${shopMsg && performance.now() - shopMsgT < 2500 ? shopMsg : note}</div>
@@ -304,16 +305,17 @@
     }
   }
   function say(s) { shopMsg = s; shopMsgT = performance.now(); }
-  function spend(n) { if (S.cash < n) { say('Not enough cash yet: play a run to earn more!'); K.sfx(160, .12, 'square', .04); return false; } S.cash -= n; return true; }
+  function spend(n) { if (S.cash < n) { say('Not enough cash yet: play a run to earn more!'); K.sfx(160, .12, 'square', .04); return false; } S.cash -= n; S.st.spent += n; return true; }
   function shopClick(e) {
     const b = e.target.closest('[data-a]'); if (!b) return; K.audio && K.audio();
     const [a, id] = b.dataset.a.split(':');
     if (a === 'close') { closeShopUI(); return; }
+    if (a === 'tab' && id === 'style') { const f = shopFrom; closeShopUI(); openMeta('style', f); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; K.sfx(800, .04, 'square', .03); }
-    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + ' is yours forever!'); K.chime(659, [0, 4, 7, 12]); } }
-    else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
+    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + (K.state === 'play' ? ' is yours! Equipped for your next match' : ' is yours forever!')); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'main') { S.main = id; say(WBY[id].name + (K.state === 'play' ? ' equipped for your next match' : ' equipped')); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); K.chime(659, [0, 4, 7, 12]); } }
-    else if (a === 'car') { const g = GARAGE.find(q => q.id === id); if (!S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'item') { const it = ITEMS.find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); K.chime(784, [0, 4, 7]); } }
     persist(); renderShop();
@@ -327,9 +329,9 @@
     { k: 'cash', v: 250, w: 22, t: '$250', c: '#7a0f16' },
     { k: 'death', w: 18, t: 'DEATH', c: '#0b0b0e' },
     { k: 'cash', v: 750, w: 16, t: '$750', c: '#7a0f16' },
-    { k: 'item', id: 'med', n: 2, w: 14, t: '2 MEDKITS', c: '#2a0d10' },
+    { k: 'cash', v: 500, w: 14, t: '$500', c: '#2a0d10' },
     { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#7a0f16' },
-    { k: 'item', id: 'strike', n: 1, w: 10, t: 'AIRSTRIKE', c: '#2a0d10' },
+    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#2a0d10' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
   ];
@@ -392,6 +394,7 @@
       if (!left.length) { S.cash += 5000; return 'You own them all: +' + money(5000); }
       const w = pick(left); S.owned.push(w.id); return 'FREE ' + w.name.toUpperCase() + '!';
     }
+    S.st.deaths++; asMenu(() => achCheck());
     return 'DEATH... the wheel takes nothing but your hope';
   }
   function spinWheel() {

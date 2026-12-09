@@ -14,7 +14,11 @@
     if (GS.touch) {
       const tq = Math.max(1, (K.view.x1 - K.view.x0) / innerWidth / 2);   // stick throws measured in screen size, so a tall phone feels the same
       if (t.L) { const dx = (t.L.x - t.L.sx) / (90 * tq), dy = (t.L.y - t.L.sy) / (90 * tq), m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
-      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18 * tq) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34 * tq; } else inp.aimA = pl.aim; }
+      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18 * tq) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34 * tq; }
+        else { // just holding the fire button: shoot the nearest zombie you can see (or straight ahead when there is none)
+          const me = pl.car || pl, rng = lockRange(WBY[pl.weapon]) || 760; let best = lockOk(GS.held, me, rng) ? GS.held : null, bd = rng;
+          if (!best) pedsNear(me.x, me.y, rng, p => { const d = hyp(p.x - me.x, p.y - me.y); if (!p.dead && d < bd && los(me.x, me.y, p.x, p.y)) { bd = d; best = p; } });
+          setLock(best); inp.aimA = best ? Math.atan2(best.y - me.y, best.x - me.x) : pl.aim; inp.fire = true; } }
       else inp.aimA = pl.car && !t.R ? pl.aim : (inp.stick ? inp.stick.a : pl.aim);
       inp.brake = inp.brake || !!t.brake;
     } else {
@@ -28,7 +32,7 @@
   // they are alive, in range and in sight, until you point well away; firing with nobody near the cursor locks
   // onto whoever is closest to the line you are aiming along
   function lockOk(p, me, rng) { return p && !p.dead && GS.peds.includes(p) && hyp(p.x - me.x, p.y - me.y) < rng && los(me.x, me.y, p.x, p.y); }
-  function setLock(p) { if (p && p !== GS.held && !K.bot) K.sfx(1500, .05, 'square', .025); GS.held = p; GS.lock = p; if (p) { GS.pl.aimX = p.x; GS.pl.aimY = p.y; } }
+  function setLock(p) { if (p && p !== GS.held && !K.bot) SFX('click'); GS.held = p; GS.lock = p; if (p) { GS.pl.aimX = p.x; GS.pl.aimY = p.y; } }
   const lockRange = w => w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
   function mouseAssist(pl) {
     if (!X || pl.dead) return;
@@ -54,22 +58,8 @@
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 
-  /* ---------- engine and siren sounds ---------- */
-  let snd = null;
-  function sounds(dt) {
-    if (!K.ac || K.bot) { if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
-    if (!snd) {
-      const ac = K.ac, e = ac.createOscillator(), f = ac.createBiquadFilter(), eg = ac.createGain(), s = ac.createOscillator(), sg = ac.createGain();
-      e.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 520; eg.gain.value = 0; e.connect(f); f.connect(eg); eg.connect(K.master); e.start();
-      s.type = 'triangle'; sg.gain.value = 0; s.connect(sg); sg.connect(K.master); s.start(); snd = { e, eg, s, sg };
-    }
-    const c = GS.pl.car, now = K.ac.currentTime;
-    if (c && !GS.pl.dead) { const k = Math.abs(c.v) / c.d.maxV; snd.e.frequency.setTargetAtTime(38 + k * 120 + (keys.has('KeyW') ? 10 : 0), now, .05); snd.eg.gain.setTargetAtTime(.03 + k * .03, now, .1); }
-    else snd.eg.gain.setTargetAtTime(0, now, .1);
-    // a dead cop car still wails as it hunts you: a siren a little flat and wobbly
-    const me = GS.pl.car || GS.pl, near = GS.stars > 0 && GS.cars.some(q => q.ai === 'police' && hyp(q.x - me.x, q.y - me.y) < 900);
-    snd.s.frequency.setTargetAtTime((Math.floor(K.t * 2.2) % 2 ? 900 : 650) + Math.sin(K.t * 9) * 25, now, .03); snd.sg.gain.setTargetAtTime(near ? .018 : 0, now, .2);
-  }
+  /* ---------- engine, tires, siren and the other loops: see 78-audio.js (auLoops) ---------- */
+  const sounds = dt => auLoops(dt);
 
   /* ---------- the title-screen demo: a bot on a rampage ---------- */
   function botInput(dt) {
@@ -87,6 +77,8 @@
 
   /* ---------- kit hooks ---------- */
   GAME.reset = () => {
+    // leaving a run from the pause menu still counts it (stats, records, XP for time) before the save reloads
+    if (GS && GS.real && !GS.metaDone) { const b = K.bot; K.bot = false; try { metaRunEnd(); } catch (e) {} K.bot = b; }
     loadSave(); buildMenu(); newRun(); bootGfx();
     if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
@@ -105,11 +97,12 @@
       if (GS.wasted > 2.6) {
         GS.ended = true;
         if (K.bot) { K.over(); return; }
+        metaRunEnd(); if (GS.mis) { GS.mis = null; }
         S.best = Math.max(S.best, GS.mayhem); S.runs++; S.bk[GS.mode] = Math.max(S.bk[GS.mode] || 0, GS.kills); persist();
         K.score = GS.mayhem;
-        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
+        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); auStop(); return; }
         K.over({ title: 'WASTED', text: `${GS.stats.heads} heads off · ${GS.stats.limbs} limbs · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
-        if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; }
+        auStop();
       }
     }
   };
@@ -125,7 +118,7 @@
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    render3(rdt);
+    render3(rdt); if (!LOAD.done) LOAD.frames++;
     drawOverlay(g);
     if (!K.bot) drawHud(g);
     GS.fdt = 0;
@@ -137,12 +130,14 @@
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
-      if (hit(L.med)) { useItem('med'); return; } if (hit(L.strike)) { useItem('strike'); return; } if (S.ride && hit(L.ride)) { callRide(); return; }
-      if (hit(L.car)) { enterExit(); return; }
-      if (hit(L.swap)) { switchWeapon(1); return; }
-      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
+      const press = k => { GS.tap = { k, t0: K.t }; };
+      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; GS.tap = { k: 'brake', t0: K.t }; return; }
+      if (!GS.pl.car && S.ride && hit(L.ride)) { press('ride'); callRide(); return; }
+      if (hit(L.car)) { press('car'); enterExit(); return; }
+      if (GS.mode === 'city' && (S.items.bribe || 0) > 0 && hit(L.item)) { press('item'); useItem('bribe'); return; }
+      // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch
       const s = { id, sx: x, sy: y, x, y };
-      if (x < W2) GS.tin.L = s; else GS.tin.R = s;
+      if (hyp(x - L.homeR[0], y - L.homeR[1]) < L.R * 1.45 && !GS.tin.R) GS.tin.R = s; else GS.tin.L = s;
       return;
     }
     if (!e || e.button === 0) mouse.down = true;
@@ -161,16 +156,17 @@
   GAME.key = (c, d) => {
     if (d) keys.add(c); else keys.delete(c);
     if (!d || !GS || K.bot) return;
-    if (c === 'KeyH') useItem('med'); if (c === 'KeyG') useItem('strike'); if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
+    if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
-    const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
-    if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);
+    // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };
   GAME.esc = () => false;
-  addEventListener('wheel', e => { if (K.state !== 'play' || !GS || K.bot) return; const now = performance.now(); if (now - wheelT < 120) return; wheelT = now; switchWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+  // the pause button: a dark rounded square with a white outline, like the rest of the HUD
+  { const st = document.createElement('style'); st.textContent = '#hPause{width:46px;height:46px;border-radius:13px;background:rgba(16,24,40,.85);border:3px solid #fff;box-shadow:0 0 0 2px #14161c,0 0 10px rgba(90,180,255,.6)}#hPause::before{width:12px;height:16px;border-left-width:5px;border-right-width:5px}'; document.head.appendChild(st); }
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); } };
+  GAME.test = { sfx: (n, o) => SFX(n, o), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();

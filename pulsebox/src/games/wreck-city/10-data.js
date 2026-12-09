@@ -88,8 +88,6 @@
      cars for your garage (your ride is parked by you at the start of every run) and items you carry into runs ---------- */
   const SHOP_TABS = [['guns', 'Guns'], ['up', 'Upgrades'], ['garage', 'Garage'], ['items', 'Items']];
   const ITEMS = [
-    { id: 'med', name: 'Medkit', price: 400, key: 'H', text: 'Full health and +50 armor, any time', ic: 'aid' },
-    { id: 'strike', name: 'Airstrike', price: 5000, key: 'G', text: 'Bombs rain on the enemies near you', ic: 'bomb' },
     { id: 'bribe', name: 'Decoy', price: 2000, key: 'J', text: 'Zombie Town: a loud decoy drops the noise to zero', ic: 'star' },
   ];
   const ITEM_MAX = 9;

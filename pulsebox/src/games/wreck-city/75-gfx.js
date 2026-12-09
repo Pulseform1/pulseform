@@ -115,18 +115,10 @@
       camera.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; camera.updateProjectionMatrix();
       X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
-    const ks = K.shake; K.shake = a => { ks(a); X.shake = Math.max(X.shake, a); };
+    const ks = K.shake; K.shake = a => { if (S && S.set && S.set.shake === false && !K.bot) return; ks(a); X.shake = Math.max(X.shake, a); };
     initMaterials(); buildStatic(); initActors();
   }
-  // zombie mode is a gloomy, foggy evening; the city is a sunny day
-  // Endless Waves: night, thick fog. Zombie Town: an overcast, sickly grey-green day (lighter, so you can see the
-  // dead wandering the streets from further off)
-  function setAtmos(m) {
-    if (!X || X.atmos === m) return; X.atmos = m; const z = m === 'zombie', sky = z ? 0x5d6b66 : 0x96a196;
-    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = (z ? 520 : 1150) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : 2650) * (X.tall || 1);
-    X.hemi.color.set(z ? 0xb8ccc0 : 0xdfe8da); X.hemi.intensity = z ? .4 : .55; X.sun.color.set(z ? 0xc0c8e8 : 0xf4e8cf); X.sun.intensity = z ? .36 : .6;
-    X.glc.style.background = z ? '#5d6b66' : '#96a196';
-  }
+  // the sky, fog and light: see setAtmos in 76-world.js (district, time of day, weather, festival)
   function initMaterials() {
     // building walls: vertex colour, with windows from a tiling texture where its alpha is set; and the see-through cut
     // around the line from the camera to the player, so a building in the way never hides you
@@ -166,10 +158,11 @@
   }
 
   /* ---------- the static city ---------- */
+  // the whole static city sits in one group, so a district change can throw it away and build the next one
   function buildStatic() {
-    const sc = X.scene;
+    const sc = X.cityG = new THREE.Group(); X.scene.add(sc);
     // the sea all round
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(WPX + 9000, WPY + 9000), basic(0x2f7db0)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea);
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(WPX + 9000, WPY + 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea);
     X.chunkGeo = new THREE.PlaneGeometry(CH, CH).rotateX(-Math.PI / 2);
     // buildings, merged into 1024px blocks of the map
     const groups = new Map();
@@ -178,16 +171,23 @@
     for (const s of city.shops) addShopFront(s);
     // trees: a trunk and two round leafy blobs each, grouped in 1024px blocks so blocks out of view are skipped
     const tb = new Map(); for (const t of city.trees) { const k = Math.floor(t.x / 1024) + ',' + Math.floor(t.y / 1024); if (!tb.has(k)) tb.set(k, []); tb.get(k).push(t); }
-    const trunkG = new THREE.CylinderGeometry(3, 4.5, 26, 6).translate(0, 13, 0), trunkM = lam(0x7a5233), leafG = new THREE.IcosahedronGeometry(1, 1), leafM = toon(0xffffff);
+    // the tree shapes depend on the district: round (Old Town), palms, pines, cactus, neon pylons
+    const tk = TH.tree, snowy = city.dist === 'snow';
+    const trunkG = tk === 'palm' ? new THREE.CylinderGeometry(2.2, 3.4, 48, 6).translate(0, 24, 0) : tk === 'pine' ? new THREE.CylinderGeometry(3, 4, 16, 6).translate(0, 8, 0) : tk === 'cactus' ? new THREE.CylinderGeometry(5, 6, 40, 8).translate(0, 20, 0) : tk === 'pylon' ? new THREE.CylinderGeometry(2, 2.4, 54, 6).translate(0, 27, 0) : new THREE.CylinderGeometry(3, 4.5, 26, 6).translate(0, 13, 0);
+    const trunkM = tk === 'cactus' ? toon(0x4a8a3a) : tk === 'pylon' ? lam(0x2a2e48) : lam(TH.trunk), leafG = tk === 'pine' ? new THREE.ConeGeometry(1, 1.5, 7) : tk === 'cactus' ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.IcosahedronGeometry(1, 1), leafM = tk === 'pylon' ? basic(0xffffff) : toon(0xffffff);
     X.treeBlocks = [];
     for (const [k, list] of tb) {
       const n = list.length, trunk = new THREE.InstancedMesh(trunkG, trunkM, n), leaf = new THREE.InstancedMesh(leafG, leafM, n * 2), leafO = new THREE.InstancedMesh(leafG, X.olTree, n * 2);
       leaf.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 6), 3); leafO.instanceMatrix = leaf.instanceMatrix;
       list.forEach((t, i) => {
         trunk.setMatrixAt(i, M4(t.x, 0, t.y, 0, t.x, 0));
-        const r = t.r * 1.05, c2 = col(t.c).clone().multiplyScalar(1.12);
-        leaf.setMatrixAt(i * 2, M4(t.x, 22 + r * .75, t.y, 0, t.x * .7, 0, r, r * .9, r)); leaf.setColorAt(i * 2, col(t.c));
-        leaf.setMatrixAt(i * 2 + 1, M4(t.x - r * .2, 22 + r * 1.45, t.y - r * .15, 0, t.y, 0, r * .62, r * .58, r * .62)); leaf.setColorAt(i * 2 + 1, c2);
+        const r = t.r * 1.05, c2 = snowy ? col('#f4f8fc') : col(t.c).clone().multiplyScalar(1.12);
+        if (tk === 'palm') { leaf.setMatrixAt(i * 2, M4(t.x, 50, t.y, 0, t.x, 0, r * 1.35, r * .22, r * 1.35)); leaf.setMatrixAt(i * 2 + 1, M4(t.x, 54, t.y, 0, t.y, .2, r * .8, r * .3, r * .8)); }
+        else if (tk === 'pine') { leaf.setMatrixAt(i * 2, M4(t.x, 14 + r * .7, t.y, 0, t.x, 0, r * .95, r * 1.25, r * .95)); leaf.setMatrixAt(i * 2 + 1, M4(t.x, 14 + r * 1.55, t.y, 0, t.y, 0, r * .66, r, r * .66)); }
+        else if (tk === 'cactus') { const s2 = t.x % 2 ? 1 : -1; leaf.setMatrixAt(i * 2, M4(t.x + 8 * s2, 24, t.y, 0, 0, 0, 3.6, 16, 3.6)); leaf.setMatrixAt(i * 2 + 1, M4(t.x - 8 * s2, 30, t.y + 1, 0, 0, 0, 3.4, 12, 3.4)); }
+        else if (tk === 'pylon') { leaf.setMatrixAt(i * 2, M4(t.x, 56, t.y, 0, 0, 0, 6, 6, 6)); leaf.setMatrixAt(i * 2 + 1, M4(t.x, 30, t.y, 0, 0, 0, 3.2, 3.2, 3.2)); }
+        else { leaf.setMatrixAt(i * 2, M4(t.x, 22 + r * .75, t.y, 0, t.x * .7, 0, r, r * .9, r)); leaf.setMatrixAt(i * 2 + 1, M4(t.x - r * .2, 22 + r * 1.45, t.y - r * .15, 0, t.y, 0, r * .62, r * .58, r * .62)); }
+        leaf.setColorAt(i * 2, col(t.c)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
       });
       const [bx, by] = k.split(',').map(Number), box = new THREE.Box3(new THREE.Vector3(bx * 1024 - 40, 0, by * 1024 - 40), new THREE.Vector3(bx * 1024 + 1064, 90, by * 1024 + 1064));
       for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; sc.add(m); }
@@ -195,6 +195,17 @@
     }
     // props: gas pumps, barrels, fountains
     for (const p of city.props) addProp(p);
+    buildDecor(sc);
+  }
+  // throw the old district away (meshes, textures, the ground squares and the markers) and build the new one
+  function rebuildCity() {
+    if (!X || !X.cityG) return;
+    X.scene.remove(X.cityG);
+    X.cityG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== X.glowTex) o.material.map.dispose(); });
+    for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear();
+    for (const [, e] of X.stainM) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.stainM.clear();
+    for (const [c, v] of CV.vis) X.scene.remove(v.g); CV.vis.clear();
+    buildStatic(); cityMarkers(); X.atmos = null;
   }
   function addBuilding(gb, b) {
     const h = b.h3, x0 = b.x + 3, z0 = b.y + 3, x1 = b.x + b.w - 3, z1 = b.y + b.h - 3, wall = b.glass ? '#8fb3cb' : b.wall;
@@ -226,9 +237,9 @@
     const g = new GB();
     g.box(s.x - 13, 0, z - 2, s.x + 13, 34, z + 2, '#2a2d35');
     for (let k = 0; k < 6; k++) { const x0 = s.x - 48 + k * 16; g.geo(new THREE.BoxGeometry(16, 3, 26), M4(x0 + 8, 44, z + out * 12, out * -.35, 0, 0), k % 2 ? '#ffffff' : info.col); }
-    const m = new THREE.Mesh(g.build(), X.vmat); X.scene.add(m);
+    const m = new THREE.Mesh(g.build(), X.vmat); X.cityG.add(m);
     const tex = canvasTex(256, 64, (c) => { c.fillStyle = '#1f2229'; c.fillRect(0, 0, 256, 64); c.fillStyle = info.col; c.fillRect(4, 4, 248, 56); c.font = "40px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#1f2229'; c.strokeText(info.name, 128, 34); c.fillStyle = '#fff'; c.fillText(info.name, 128, 34); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; X.scene.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; X.cityG.add(sign);
     s.signTex = tex;
   }
   function addProp(p) {
@@ -250,7 +261,7 @@
       g.geo(new THREE.CylinderGeometry(14, 6, 6, 14), M4(p.x, 31, p.y), '#c4ccd4'); g.geo(new THREE.CylinderGeometry(12, 12, 1, 14), M4(p.x, 34.2, p.y), '#6cc0f0');
       p.mesh = new THREE.Mesh(g.build(), X.vtoon);
     } else return;
-    X.scene.add(p.mesh);
+    X.cityG.add(p.mesh);
   }
 
   /* ---------- ground and blood: textured squares under the camera ---------- */
@@ -271,6 +282,7 @@
         if (made >= 4 && X.ground.size) continue; made++;
         const tex = new THREE.CanvasTexture(groundChunk(cx, cy)); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })); mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2); X.scene.add(mesh);
+        if (X.gTint) mesh.material.color.copy(X.gTint);
         X.ground.set(key, e = { mesh, tex });
       } else { X.ground.delete(key); X.ground.set(key, e); }
       e.mesh.visible = true;
@@ -280,7 +292,7 @@
         if (st) { X.scene.remove(st.mesh); st.tex.dispose(); st.mesh.material.dispose(); }
         const tex = new THREE.CanvasTexture(sc); tex.anisotropy = 4;
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-        mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
+        mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
       }
       if (st) { st.mesh.visible = true; if (sc && sc.dirty) { st.tex.needsUpdate = true; sc.dirty = false; } }
     }

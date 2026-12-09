@@ -25,9 +25,9 @@ const GAME = {
   how: [
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
-    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
     'Press E near any car to drive it: the town is full of abandoned ones. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
-    'Items: H medkit, G airstrike, J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
+    'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',
     'Kill quickly for mayhem combos. In Zombie Town, noise brings dead cops and SWAT: they shoot, and from two stars they come in cruisers and SWAT trucks. Bosses wind up before they strike: watch for the flash. On touch: left stick moves, right stick aims and fires.',
   ],
@@ -52,11 +52,27 @@ const GAME = {
   /* ---------- save (inside the kit's save, under wc) ---------- */
   const DEF = () => ({ v: 1, cash: 0, owned: ['pistol'], main: 'pistol', cars: [], ride: null, items: {}, up: {}, zbest: 0, best: 0, kills: 0, bk: { city: 0, zombie: 0 }, wheel: '', rampages: {}, runs: 0, gore: 'full', stats: { cars: 0, heads: 0, limbs: 0, splats: 0, cops: 0, maxStars: 0 } });
   let S;
+  // The save lives inside the kit's save (localStorage), under wc. A second copy is kept under its own key, so a damaged
+  // or wiped main save is recovered from it. The whole save can also be packed into a code (Profile > Settings) to move
+  // it to another device, and CLOUD (72-meta.js) is where a cloud account would plug in later.
+  const BAK_KEY = 'deb-save-backup';
+  const saveOk = o => o && typeof o === 'object' && Array.isArray(o.owned) && isFinite(o.cash);
+  function readBackup() { try { const o = JSON.parse(localStorage.getItem(BAK_KEY) || 'null'); return saveOk(o) ? o : null; } catch (e) { return null; } }
   function loadSave() {
-    S = Object.assign(DEF(), K.save.wc || {});
+    let src = K.save.wc; const bak = readBackup();
+    if (!saveOk(src) && bak) src = bak;                                                   // the main save is missing or broken
+    else if (saveOk(src) && bak && (bak.upd || 0) > (src.upd || 0) + 1000 && (bak.xp || 0) >= (src.xp || 0)) src = bak;   // the backup is newer (the main write was lost)
+    S = Object.assign(DEF(), src || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; }   // medkits and airstrikes are no longer carried: refund any stored ones
+    if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
     if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0; if (typeof S.wheel !== 'string') S.wheel = '';
+    metaFix(S);
     K.save.wc = S;
   }
-  const persist = () => { if (!K.bot) K.persist(); };
+  let bakT = 0;
+  const persist = () => {
+    if (K.bot || !S) return; S.upd = Date.now(); K.persist();
+    if (S.upd - bakT > 4000) { bakT = S.upd; try { localStorage.setItem(BAK_KEY, JSON.stringify(S)); } catch (e) {} }
+    CLOUD.dirty = true;
+  };
