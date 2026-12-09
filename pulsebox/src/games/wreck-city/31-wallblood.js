@@ -61,5 +61,5 @@
       WB.m.setPosition(x, Math.max(sz * .32, w.z - (w.k ? 0 : sz * .18)), y);
       m.setMatrixAt(n[w.k], WB.m); m.setColorAt(n[w.k], WB.c.setRGB(w.c, w.c, w.c)); n[w.k]++;
     }
-    for (let k = 0; k < 2; k++) { P[k].count = n[k]; P[k].instanceMatrix.needsUpdate = true; if (P[k].instanceColor) P[k].instanceColor.needsUpdate = true; }
+    for (let k = 0; k < 2; k++) { const m = P[k], c = n[k]; m.count = c; m.visible = c > 0; if (!c) continue; m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = c * 16; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = c * 3; m.instanceColor.needsUpdate = true; } }
   }

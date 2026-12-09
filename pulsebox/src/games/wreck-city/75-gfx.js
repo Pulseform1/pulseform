@@ -126,7 +126,7 @@
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.setClearColor(SKY);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
-    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 20, 3400);
     const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 2 : 1.75), dyn: 1, minDyn: touch ? .7 : .55, ms: 16, slowT: 0, fastT: 0, shake: 0,
@@ -245,7 +245,7 @@
     if (!X || !X.cityG) return;
     X.scene.remove(X.cityG);
     X.cityG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== X.glowTex) o.material.map.dispose(); });
-    for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear();
+    for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear(); for (const e of X.gPool || []) { e.tex.dispose(); e.mesh.material.dispose(); } X.gPool = [];
     for (const [, e] of X.stainM) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.stainM.clear();
     for (const [c, v] of CV.vis) X.scene.remove(v.g); CV.vis.clear();
     buildStatic(); cityMarkers(); X.atmos = null;
@@ -270,9 +270,9 @@
     }
     if (b.pad) {
       const cx = b.x + w / 2, cz = b.y + d / 2, r = Math.min(w, d) * .3;
-      gb.geo(new THREE.CylinderGeometry(r + 10, r + 10, 1.5, 24), M4(cx, h + .8, cz), '#4a4f58');
-      gb.geo(new THREE.TorusGeometry(r, 3, 4, 28), M4(cx, h + 1.8, cz, Math.PI / 2), '#ffd23f');
-      const s = r * .45; gb.box(cx - s, h + 1, cz - s * .9, cx - s * .6, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx + s * .6, h + 1, cz - s * .9, cx + s, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx - s * .6, h + 1, cz - s * .15, cx + s * .6, h + 2.4, cz + s * .15, '#ffd23f');
+      gb.geo(new THREE.CylinderGeometry(r + 10, r + 10, 1.5, 24), M4(cx, h + 3.8, cz), '#4a4f58');
+      gb.geo(new THREE.TorusGeometry(r, 3, 4, 28), M4(cx, h + 4.6, cz, Math.PI / 2), '#ffd23f');
+      const s = r * .45; gb.box(cx - s, h + 4, cz - s * .9, cx - s * .6, h + 5.2, cz + s * .9, '#ffd23f'); gb.box(cx + s * .6, h + 4, cz - s * .9, cx + s, h + 5.2, cz + s * .9, '#ffd23f'); gb.box(cx - s * .6, h + 4, cz - s * .15, cx + s * .6, h + 5.2, cz + s * .15, '#ffd23f');
     }
     decayBuilding(gb, b);
   }
@@ -327,11 +327,13 @@
       const key = cx + ',' + cy; want.add(key);
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 2 && X.ground.size) continue; made++;
-        const tex = new THREE.CanvasTexture(groundChunk(cx, cy)); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
-        const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })); mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2); X.scene.add(mesh);
-        if (X.gTint) mesh.material.color.copy(X.gTint);
-        X.ground.set(key, e = { mesh, tex });
+        if (made >= 1 && X.ground.size) continue; made++;
+        const pool = X.gPool || (X.gPool = []), cv = groundChunk(cx, cy);
+        if (pool.length) { e = pool.pop(); e.tex.image = cv; e.tex.needsUpdate = true; X.scene.add(e.mesh); }   // same size: the GPU texture is refilled, not reallocated
+        else { const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy()); e = { mesh: new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })), tex }; X.scene.add(e.mesh); }
+        e.mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2);
+        if (X.gTint) e.mesh.material.color.copy(X.gTint);
+        X.ground.set(key, e);
       } else { X.ground.delete(key); X.ground.set(key, e); }
       e.mesh.visible = true;
       // blood and tyre marks on top
@@ -347,6 +349,6 @@
     for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
     // keep the 48 most recently seen ground squares
-    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.ground.delete(k); }
+    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); X.ground.delete(k); const pool = X.gPool || (X.gPool = []); if (pool.length < 8) pool.push(e); else { e.tex.dispose(); e.mesh.material.dispose(); } }
     for (const [k, e] of X.stainM) { const [a, b] = k.split(','); if (stains.get(md(+a, WPX / CH) + ',' + md(+b, WPY / CH)) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
   }

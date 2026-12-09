@@ -1494,7 +1494,7 @@ const GAME = {
       WB.m.setPosition(x, Math.max(sz * .32, w.z - (w.k ? 0 : sz * .18)), y);
       m.setMatrixAt(n[w.k], WB.m); m.setColorAt(n[w.k], WB.c.setRGB(w.c, w.c, w.c)); n[w.k]++;
     }
-    for (let k = 0; k < 2; k++) { P[k].count = n[k]; P[k].instanceMatrix.needsUpdate = true; if (P[k].instanceColor) P[k].instanceColor.needsUpdate = true; }
+    for (let k = 0; k < 2; k++) { const m = P[k], c = n[k]; m.count = c; m.visible = c > 0; if (!c) continue; m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = c * 16; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = c * 3; m.instanceColor.needsUpdate = true; } }
   }
 
   /* ================= people ================= */
@@ -3160,7 +3160,7 @@ const GAME = {
         if (city.dist !== 'snow') {
           g.box(B.x - 1, ph, B.y - 1, B.x + B.w + 1, ph + 2.6, B.y + 6, SN, { nobot: true }); g.box(B.x - 1, ph, B.y + B.h - 6, B.x + B.w + 1, ph + 2.6, B.y + B.h + 1, SN, { nobot: true });
           g.box(B.x - 1, ph, B.y + 6, B.x + 6, ph + 2.6, B.y + B.h - 6, SN, { nobot: true }); g.box(B.x + B.w - 6, ph, B.y + 6, B.x + B.w + 1, ph + 2.6, B.y + B.h - 6, SN, { nobot: true });
-          g.box(B.x + 8, h, B.y + 8, B.x + B.w - 8, h + 3, B.y + B.h - 8, '#e8eef6', { nobot: true });
+          g.box(B.x + 8, h + 3, B.y + 8, B.x + B.w - 8, h + 4.6, B.y + B.h - 8, '#e8eef6', { nobot: true });   // on top of the roof (h + 3), never level with it
         }
         if (hb(B, 1) > .2 + (1 - dk) * .35) for (const F of faces(B)) for (let a = F.a0 + 6 + hb(B, 2) * 8; a < F.a1 - 6; a += step) {
           const u = th(a | 0, (F.c | 0) + F.s), len = 5 + u * 12; if (u < .25) continue; const o = F.c + F.n * 1.6;
@@ -3211,7 +3211,7 @@ const GAME = {
     if (b === 'fall' && k) {
       const LF = SEA_LEAF.fall;
       for (const p of cnt(walk.concat(grass), 220)) { const g = at(SOL, p.x, p.y); for (let q = 0; q < 3; q++) g.geo(SG.ico, M4(p.x + q * 9 - 9, 0, p.y + (q % 2) * 8, 0, p.a + q, 0, 11 + q * 3, 3.6 + q, 9 + q * 2), LF[(q + (p.h * 9 | 0)) % LF.length]); }
-      for (const B of blds) { if (hb(B, 12) > .6 * dk + .1) continue; const g = at(SOL, B.x + B.w / 2, B.y + B.h / 2); for (let q = 0; q < 3; q++) { const u = hb(B, 13 + q), v = hb(B, 16 + q), x = B.x + 12 + u * (B.w - 40), z = B.y + 12 + v * (B.h - 40); g.box(x, B.h3, z, x + 14 + v * 14, B.h3 + 1.4, z + 10 + u * 12, LF[(q * 2 + (u * 9 | 0)) % LF.length], { nobot: true }); } }
+      for (const B of blds) { if (hb(B, 12) > .6 * dk + .1) continue; const g = at(SOL, B.x + B.w / 2, B.y + B.h / 2); for (let q = 0; q < 3; q++) { const u = hb(B, 13 + q), v = hb(B, 16 + q), x = B.x + 12 + u * (B.w - 40), z = B.y + 12 + v * (B.h - 40); g.box(x, B.h3 + 3, z, x + 14 + v * 14, B.h3 + 4.4, z + 10 + u * 12, LF[(q * 2 + (u * 9 | 0)) % LF.length], { nobot: true }); } }
       for (const p of cnt(grass.slice(120), 18)) { const g = at(SOL, p.x, p.y); for (let q = 0; q < 2; q++) g.geo(SG.cyl, M4(p.x + q * 20, 9, p.y, Math.PI / 2, p.a, 0, 9, 18, 9), q ? '#d8b05a' : '#c8a04a'); }
     }
     // ---- Halloween: pumpkins and jack-o'-lanterns, scarecrows, gravestones, cobwebs, orange and purple lights
@@ -3956,7 +3956,7 @@ const GAME = {
       if (dk >= 2) {
         for (let n = 0; n < dk; n++) { const f = F[Math.floor(r() * 4)], a = f.a0 + 10 + r() * (f.a1 - f.a0 - 20); let y = 14 + r() * (h - 40), x = a; for (let s = 0; s < 4; s++) { const nx = x + (r() - .5) * 10; fbox(gb, f, (x + nx) / 2, Math.abs(nx - x) + 1.6, y, y + 7, 0, .45, '#26282c'); x = nx; y += 6; } }
         const f = F[Math.floor(r() * 4)], end = r() < .5 ? f.a0 : f.a1; for (let n = 0; n < 4; n++) fbox(gb, f, end + (end === f.a0 ? 1 : -1) * (3 + r() * 10), 4 + r() * 6, h - 10 - r() * 20, h - 2 - r() * 6, 0, 1.6 + r() * 2, n % 2 ? '#8a5040' : '#9a8a78');
-        for (let n = 0; n < dk + 1; n++) { const px = b.x + 14 + r() * (b.w - 50), pz = b.y + 14 + r() * (b.h - 50), sx = 12 + r() * 26, sz = 10 + r() * 22; gb.box(px, h, pz, px + sx, h + 1.2, pz + sz, LEAF[n % 4], { nobot: true }); if (r() < .6) gb.geo(new THREE.IcosahedronGeometry(1, 0), M4(px + sx / 2, h + 4, pz + sz / 2, 0, r() * 3, 0, 7 + r() * 5, 5, 7 + r() * 5), LEAF2[n % 2]); }
+        for (let n = 0; n < dk + 1; n++) { const px = b.x + 14 + r() * (b.w - 50), pz = b.y + 14 + r() * (b.h - 50), sx = 12 + r() * 26, sz = 10 + r() * 22; gb.box(px, h + 3, pz, px + sx, h + 4.2, pz + sz, LEAF[n % 4], { nobot: true }); if (r() < .6) gb.geo(new THREE.IcosahedronGeometry(1, 0), M4(px + sx / 2, h + 6.5, pz + sz / 2, 0, r() * 3, 0, 7 + r() * 5, 5, 7 + r() * 5), LEAF2[n % 2]); }
         if (dk === 3 && r() < .6) { const f2 = F[Math.floor(r() * 4)]; fbox(gb, f2, f2.a0 + 10 + r() * (f2.a1 - f2.a0 - 20), 10 + r() * 6, 2, 10 + r() * 8, 0, .5, '#4a1e1e'); }
       }
     }
@@ -4459,7 +4459,7 @@ const GAME = {
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.setClearColor(SKY);
     const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
-    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 6, 3400);
+    const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 20, 3400);
     const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 2 : 1.75), dyn: 1, minDyn: touch ? .7 : .55, ms: 16, slowT: 0, fastT: 0, shake: 0,
@@ -4578,7 +4578,7 @@ const GAME = {
     if (!X || !X.cityG) return;
     X.scene.remove(X.cityG);
     X.cityG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && o.material.map !== X.glowTex) o.material.map.dispose(); });
-    for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear();
+    for (const [, e] of X.ground) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.ground.clear(); for (const e of X.gPool || []) { e.tex.dispose(); e.mesh.material.dispose(); } X.gPool = [];
     for (const [, e] of X.stainM) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); } X.stainM.clear();
     for (const [c, v] of CV.vis) X.scene.remove(v.g); CV.vis.clear();
     buildStatic(); cityMarkers(); X.atmos = null;
@@ -4603,9 +4603,9 @@ const GAME = {
     }
     if (b.pad) {
       const cx = b.x + w / 2, cz = b.y + d / 2, r = Math.min(w, d) * .3;
-      gb.geo(new THREE.CylinderGeometry(r + 10, r + 10, 1.5, 24), M4(cx, h + .8, cz), '#4a4f58');
-      gb.geo(new THREE.TorusGeometry(r, 3, 4, 28), M4(cx, h + 1.8, cz, Math.PI / 2), '#ffd23f');
-      const s = r * .45; gb.box(cx - s, h + 1, cz - s * .9, cx - s * .6, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx + s * .6, h + 1, cz - s * .9, cx + s, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx - s * .6, h + 1, cz - s * .15, cx + s * .6, h + 2.4, cz + s * .15, '#ffd23f');
+      gb.geo(new THREE.CylinderGeometry(r + 10, r + 10, 1.5, 24), M4(cx, h + 3.8, cz), '#4a4f58');
+      gb.geo(new THREE.TorusGeometry(r, 3, 4, 28), M4(cx, h + 4.6, cz, Math.PI / 2), '#ffd23f');
+      const s = r * .45; gb.box(cx - s, h + 4, cz - s * .9, cx - s * .6, h + 5.2, cz + s * .9, '#ffd23f'); gb.box(cx + s * .6, h + 4, cz - s * .9, cx + s, h + 5.2, cz + s * .9, '#ffd23f'); gb.box(cx - s * .6, h + 4, cz - s * .15, cx + s * .6, h + 5.2, cz + s * .15, '#ffd23f');
     }
     decayBuilding(gb, b);
   }
@@ -4660,11 +4660,13 @@ const GAME = {
       const key = cx + ',' + cy; want.add(key);
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 2 && X.ground.size) continue; made++;
-        const tex = new THREE.CanvasTexture(groundChunk(cx, cy)); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
-        const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })); mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2); X.scene.add(mesh);
-        if (X.gTint) mesh.material.color.copy(X.gTint);
-        X.ground.set(key, e = { mesh, tex });
+        if (made >= 1 && X.ground.size) continue; made++;
+        const pool = X.gPool || (X.gPool = []), cv = groundChunk(cx, cy);
+        if (pool.length) { e = pool.pop(); e.tex.image = cv; e.tex.needsUpdate = true; X.scene.add(e.mesh); }   // same size: the GPU texture is refilled, not reallocated
+        else { const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy()); e = { mesh: new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })), tex }; X.scene.add(e.mesh); }
+        e.mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2);
+        if (X.gTint) e.mesh.material.color.copy(X.gTint);
+        X.ground.set(key, e);
       } else { X.ground.delete(key); X.ground.set(key, e); }
       e.mesh.visible = true;
       // blood and tyre marks on top
@@ -4680,7 +4682,7 @@ const GAME = {
     for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
     // keep the 48 most recently seen ground squares
-    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.ground.delete(k); }
+    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); X.ground.delete(k); const pool = X.gPool || (X.gPool = []); if (pool.length < 8) pool.push(e); else { e.tex.dispose(); e.mesh.material.dispose(); } }
     for (const [k, e] of X.stainM) { const [a, b] = k.split(','); if (stains.get(md(+a, WPX / CH) + ',' + md(+b, WPY / CH)) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
   }
 
@@ -4891,7 +4893,13 @@ const GAME = {
   }
   const reset = P => { P.n = 0; };
   function put(P, m, c) { if (P.n >= P.max) return; P.m.setMatrixAt(P.n, m); if (c) P.m.setColorAt(P.n, c); P.n++; }
-  function flush(P) { P.m.count = P.n; P.m.instanceMatrix.needsUpdate = true; if (P.m.instanceColor) P.m.instanceColor.needsUpdate = true; if (P.ol) P.ol.count = P.n; }
+  // an empty pool is hidden (no draw call) and only the slots in use are sent to the GPU, not the whole buffer, every frame
+  function flush(P) {
+    const m = P.m, n = P.n; m.count = n; m.visible = n > 0; if (P.ol) { P.ol.count = n; P.ol.visible = n > 0; }
+    if (!n) return;
+    const a = m.instanceMatrix; a.updateRange.offset = 0; a.updateRange.count = n * 16; a.needsUpdate = true;
+    const c = m.instanceColor; if (c) { c.updateRange.offset = 0; c.updateRange.count = n * 3; c.needsUpdate = true; }
+  }
   // local transform: move to the joint (px, py, pz), turn (rx, ry, rz), then move by (ox, oy, oz) along the turned axes
   function loc(px, py, pz, rx, ry, rz, ox = 0, oy = 0, oz = 0, s = 1) {
     eA.set(rx, ry, rz); mA.makeRotationFromEuler(eA); vA.set(ox, oy, oz).applyMatrix4(mA);
@@ -5198,8 +5206,8 @@ const GAME = {
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
     const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = (X.tall || 1) > 1 && GS.touch ? 1.1 : (GS.touch ? 1.08 : 1) * (X.tall || 1);   // held upright, the camera sits closer: a bigger hero, like a phone game
-    C.dist = lp(C.dist, (c ? 640 + sp * 260 : 540) * mul, Math.min(1, dt * 2));
-    C.pitch = lp(C.pitch, c ? .74 - sp * .1 : .8, Math.min(1, dt * 2));
+    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul, Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
+    C.pitch = lp(C.pitch, c ? .76 - sp * .05 : .8, Math.min(1, dt * 2));
     const off = (X.tall || 1) > 1 && GS.touch ? 70 : 0; C.x = GS.cam.x - Math.cos(C.yaw) * off; C.y = GS.cam.y - Math.sin(C.yaw) * off;
   }
   function placeCam() {
@@ -5258,6 +5266,9 @@ const GAME = {
     const hide = !K.bot && !pl.dead && hh.every(h => behindBuilding(me.x, h, me.y));
     X.cutR = lp(X.cutR || 0, hide ? 120 : 0, Math.min(1, dt * (hide ? 9 : 6)));
     X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
+    // build every shader the city can need once, up front (hidden pools, explosions, wall blood...), so none is
+    // compiled for the first time in the middle of a drive, which stalls a phone for a moment
+    if (X.warm !== city) { X.warm = city; X.renderer.compile(X.scene, X.camera); }
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
