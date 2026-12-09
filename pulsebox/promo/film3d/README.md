@@ -74,6 +74,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE HORDE** (Horde Breaker) | `out/pulsebox-the-horde.mp4` | `out/the-horde-9x16.png`, `out/the-horde-16x9.png` |
 | **THE PING** (Deep Signal horror) | `out/pulsebox-the-ping.mp4` | `out/the-ping-9x16.png`, `out/the-ping-16x9.png` |
 | **FINAL LAP** (Turbo Laps) | `out/pulsebox-final-lap.mp4` | `out/final-lap-9x16.png`, `out/final-lap-16x9.png` |
+| **LAST AXE** (Axe Spin) | `out/pulsebox-last-axe.mp4` | `out/last-axe-9x16.png`, `out/last-axe-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy

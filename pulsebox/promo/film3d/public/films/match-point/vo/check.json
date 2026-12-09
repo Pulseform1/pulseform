@@ -38,5 +38,125 @@
   "sim": 0.888,
   "pesq": 3.91,
   "heard": "spin rally table tennis five rivals one cup"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 2.49,
+  "sim": 0.908,
+  "pesq": 4.14,
+  "heard": "kenji the legend never loses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.35,
+  "sim": 0.86,
+  "pesq": 3.92,
+  "heard": "ruby eight years old the free paddle"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.46,
+  "sim": 0.893,
+  "pesq": 3.72,
+  "heard": "your paddle follows your mouse swing forward to hit harder"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.46,
+  "sim": 0.929,
+  "pesq": 3.9,
+  "heard": "the rooky the club champ the wall the spin doctor beaten"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.85,
+  "sim": 0.927,
+  "pesq": 3.74,
+  "heard": "the final first to seven win by two"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.969,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 2.94,
+  "sim": 0.891,
+  "pesq": 3.73,
+  "heard": "kenjy smashed every highball five one"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.86,
+  "sim": 0.853,
+  "pesq": 3.83,
+  "heard": "so ruby used spin"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 2.96,
+  "sim": 0.864,
+  "pesq": 3.51,
+  "heard": "swing up topspin the ball dips"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.82,
+  "sim": 0.906,
+  "pesq": 3.57,
+  "heard": "swing down back spin it floats and slows after the bounce"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.94,
+  "sim": 0.866,
+  "pesq": 3.71,
+  "heard": "spin is hard to return"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.28,
+  "rate": 2.63,
+  "sim": 0.852,
+  "pesq": 4.09,
+  "heard": "three five five all six all"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 3.05,
+  "sim": 0.847,
+  "pesq": 3.99,
+  "heard": "seven six ruby cup winner"
  }
 }

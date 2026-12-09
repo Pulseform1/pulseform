@@ -73,7 +73,8 @@
    "cap": "Kenji. The Legend. Never loses.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.645
   },
   {
    "id": "s3",
@@ -83,7 +84,8 @@
    "cap": "Ruby. Eight years old. The free paddle.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.368
   },
   {
    "id": "s4",
@@ -93,7 +95,8 @@
    "cap": "Your paddle follows your mouse. Swing forward to hit harder.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.156
   },
   {
    "id": "s5",
@@ -103,7 +106,8 @@
    "cap": "The Rookie. The Club Champ. The Wall. The Spin Doctor. Beaten!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.749
   },
   {
    "id": "s6",
@@ -113,7 +117,8 @@
    "cap": "The final. First to seven, win by two.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.317
   },
   {
    "id": "s7",
@@ -123,7 +128,8 @@
    "cap": "Kenji smashed every high ball. Five-one.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.56
   },
   {
    "id": "s8",
@@ -133,7 +139,8 @@
    "cap": "So Ruby used spin.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.713
   },
   {
    "id": "s9",
@@ -143,7 +150,8 @@
    "cap": "Swing up: topspin. The ball dips.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.396
   },
   {
    "id": "s10",
@@ -153,7 +161,8 @@
    "cap": "Swing down: backspin. It floats, and slows after the bounce.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.96
   },
   {
    "id": "s11",
@@ -163,7 +172,8 @@
    "cap": "Spin is hard to return.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.989
   },
   {
    "id": "s12",
@@ -173,7 +183,8 @@
    "cap": "Three-five. Five-all. Six-all!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.697
   },
   {
    "id": "s13",
@@ -183,7 +194,8 @@
    "cap": "Seven-six, Ruby! Cup winner?",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.958
   },
   {
    "id": "s14",
