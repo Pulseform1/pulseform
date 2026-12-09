@@ -49,3 +49,15 @@ the cheapest kind of game we make and should hold 60 fps on any Chromebook.
 - **K2:** co-op and versus.
 - **K3:** Heroes against the Villain.
 - **K4:** polish and launch (sound, cover, trailer, daily challenge).
+
+## What shipped (and what went past this plan)
+
+All of K0 to K4 is live, rebuilt as pixel art on a grid of tiles:
+
+- The horde really runs the level: heroes jump walls two tiles high, bash through taller ones, fall in pits, get flung by
+  springs and bombs into whatever is near. Nobody can be stuck for ever (after three seconds they smash or scramble on).
+- 24 traps, 13 kinds of hero and champions; ten towers of eight waves with twists; Endless and the Daily Tower.
+- Card picks each wave ("Pit: build x3"), builds you do not use are kept, and you can keep building while they run.
+- Past the plan: the wizard's BOOT (tap the road to stomp, on a cooldown), combos with bonus coins, drag to lay bricks.
+- Rooms: co-op (one tower), versus (a tower each), and the party mode, Heroes against the Villain: one player builds,
+  the others play heroes with run, jump and dash, three lives each, and the villain changes every round.

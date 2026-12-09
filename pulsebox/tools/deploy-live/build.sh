@@ -18,7 +18,7 @@ FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback 
 DDV=28b4443   # Dicedelve: d20s, relics, bosses, VFX, animations, new knight (page, media and hub entry)
 DDI=6ea27b02d6c1761a84f4bce6273b8098e69328ba   # Delivery Disaster (chaos update: guide, detours, barrels, new events, coworker crashes, crash damage; with gore, gigs, garage, smoother Low): page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
 CBV=78601c74   # Critter Breeder: tower twists, perks and chests, twin eggs, recipes and generations, animated critters, new main menu (before: tower luck bonus and stronger brews) (page, media and hub entry)
-KOV=d75e281b9ceecdb885e56cd93da3613def98c76e   # Keep Out!: villain trap game, co-op and versus rooms (page, media and hub entry)
+KOV=8510b1f54dceeff35c706cda482bb971514d7211   # Keep Out!: pixel-art rebuild, the boot, party mode (before: d75e281b first version) (page, media and hub entry)
 LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-person co-op for 1 to 3 keepers (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"

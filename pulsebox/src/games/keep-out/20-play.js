@@ -1,86 +1,106 @@
-/* ---------- the game around the simulation: cards, waves, perks, the campaign, rooms ---------- */
-const KILLERS = ['spikes', 'swing', 'trapdoor', 'piano', 'flame', 'barrel', 'crusher', 'bees', 'cannon', 'zapper', 'glove'];
-const GY = 500, STEP = 30;
-let scr = 'menu', mode = 'solo', kind = 'camp', hand = [], sel = -1, spd = 1, acc = 0, shovel = false, perkPick = [], note = '', noteT = 0, hats = [], fxl = [], btns = [];
-let roster = [], vs = {}, inbox = 0, sent = 0, paid = 0, waitMsg = '', poolU = 0, resIn = null, buildT = 0, readyUp = false, botT = 0, daySeed = 0, tip = null, qr = null, bgKey = '';
+/* ---------- the game around the simulation: cards, the boot, waves, the campaign, rooms ---------- */
+const KILLERS = ['pit', 'spikes', 'ball', 'saw', 'bomb', 'crusher', 'flame', 'cannon', 'firebar', 'chomper', 'tesla', 'boulder', 'cloud'];
+const TP = 48;   // one tile on the 1280 x 720 screen
+let scr = 'menu', mode = 'solo', kind = 'camp', inv = [], sel = -1, tool = 'place', spd = 1, acc = 0, offers = [], picks = 0, note = '', noteT = 0, btns = [];
+let bits = [], shouts = [], bolts = [], bootFx = null, combo = 0, comboT = 0, comboBest = 0, freeze = 0, drag = false, lastCell = '', tip = null;
+let roster = [], vs = {}, inbox = 0, sent = 0, paid = 0, waitMsg = '', poolU = 0, buildT = 0, readyUp = false, botT = 0, sfxN = {};
 const sv = () => { const s = K.save; if (!s.ko) s.ko = { stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], endless: 0, day: '', dayBest: 0 }; return s.ko; };
 const cleared = () => sv().stars.filter(x => x > 0).length;
 const today = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
 const say = (s, t = 2.2) => { note = s; noteT = t; };
-const hgt = x => { const c = Math.max(0, Math.min(COLS - 1, Math.floor(x))), f = x - c, a = S.h[c], b = S.h[Math.min(COLS - 1, c + 1)]; return f > .7 ? a + (b - a) * (f - .7) / .3 : a; };
-const gy = x => GY - hgt(x) * STEP;
 const online = () => mode !== 'solo' && MP.online();
+const coop = () => (mode === 'coop' || mode === 'party') && online();
+let party = null, pup = {}, held = {}, pad = { x: 0, jump: 0, dash: 0 }, phT = 0;
+const isVil = () => !party || party.vil === MP.id, PKIND = ['runner', 'jumper', 'climber', 'thief', 'healer'];
+// a sound, but not the same one twenty times in one frame
+const snd = (id, f, d, type, v, slide) => { if ((sfxN[id] || 0) >= 2) return; sfxN[id] = (sfxN[id] || 0) + 1; K.sfx(f, d, type, v, slide); };
 function begin(ti, seed, o = {}) {
-  newTower(ti, seed, o); kind = o.kind || 'camp'; poolU = o.u != null ? o.u : ti; qr = rng32(seed + 99);
-  hand = []; sel = -1; spd = 1; acc = 0; shovel = false; hats = []; fxl = []; paid = 0; inbox = 0; sent = 0; resIn = null; K.score = 0; bgKey = '';
-  deal();
+  newTower(ti, seed, o); kind = o.kind || 'camp'; poolU = o.u != null ? o.u : ti;
+  inv = []; sel = -1; tool = 'place'; spd = 1; acc = 0; bits = []; shouts = []; bolts = []; bootFx = null; combo = 0; comboBest = 0; paid = 0; inbox = 0; sent = 0; K.score = 0;
+  draft();
 }
-function deal() {
-  const pool = TRAPS.filter(t => t.u <= poolU), n = (S.wave === 0 ? 5 : 3) + (S.perks.card || 0), r = S.r;
-  hand = []; for (let i = 0; i < n; i++) { const d = pool[Math.floor(r() * pool.length)]; hand.push({ k: d.k, b: d.b + (S.perks.builds || 0) }); }
-  if (!hand.some(c => KILLERS.includes(c.k))) { const ks = pool.filter(d => KILLERS.includes(d.k)), d = ks[Math.floor(r() * ks.length)]; hand[0] = { k: d.k, b: d.b + (S.perks.builds || 0) }; }
-  scr = 'build'; sel = 0; shovel = false; buildT = mode === 'vs' ? 50 : 0; readyUp = false; waitMsg = '';
+function draft() {
+  const pool = TRAPS.filter(t => t.u <= poolU), first = S.wave === 0, r = S.r, bulk = 1 + .3 * (S.perks.bulk || 0); offers = [];
+  for (let i = 0; i < (first ? 5 : 4); i++) { const d = pool[Math.floor(r() * pool.length)]; if (offers.some(o => o.k === d.k)) { i--; if (pool.length <= offers.length) break; continue; } offers.push({ k: d.k, b: Math.round(d.b * bulk) }); }
+  if (!offers.some(c => KILLERS.includes(c.k))) { const ks = pool.filter(d => KILLERS.includes(d.k)), d = ks[Math.floor(r() * ks.length)]; offers[0] = { k: d.k, b: Math.round(d.b * bulk) }; }
+  if (!first && r() < .4) { const p = PERKS[Math.floor(r() * PERKS.length)]; offers[offers.length - 1] = { perk: p.k }; }
+  picks = first ? 3 : 2; scr = 'draft'; readyUp = false; waitMsg = ''; botT = .8;
 }
-// a placement that has been agreed (by you alone, or by the host of a co-op room)
-function doPlace(ci, col, tick) {
-  const c = hand[ci]; if (!c || c.b <= 0) return false;
-  if (tick && S.running) { if (!canPlace(c.k, col)) return false; S.pend.push({ k: c.k, col, tick }); }
-  else if (!placeTrap(c.k, col)) return false;
-  c.b--; if (c.b <= 0 && sel === ci) { sel = hand.findIndex(q => q.b > 0); }
-  const x = (col + .5) * CELL; K.burst(x, TRAP[c.k].s === 'f' ? gy(col + .5) : TOP + 30, ['#fff', GAME.accent2], 8, 180, { life: .35, size: 5 }); K.sfx(520, .07, 'square', .08, 200); bgKey = '';
-  return true;
+function doPick(i) {
+  const o = offers[i]; if (!o || o.taken || picks <= 0 || scr !== 'draft') return; o.taken = true; picks--; K.sfx(660, .1, 'square', .08, 300);
+  if (o.perk) { S.perks[o.perk] = (S.perks[o.perk] || 0) + 1; if (o.perk === 'door') { S.hp += 3; S.maxHp += 3; } }
+  else { const it = inv.find(q => q.k === o.k); if (it) it.n += o.b; else inv.push({ k: o.k, n: o.b }); if (sel < 0) sel = 0; }
+  if (picks <= 0) { if (mode === 'vs' && online() && S.wave > 0) { vs.hp[MP.id] = S.hp; vs.pk[MP.id] = S.wave; scr = 'wait'; waitMsg = 'Waiting for the other villains...'; MP.send({ t: 'pkd', w: S.wave, hp: S.hp }); hostNext(); } else toBuild(); }
 }
-function askPlace(ci, col) {
-  const c = hand[ci]; if (!c || c.b <= 0) return;
-  if (!canPlace(c.k, col)) { say('No room there'); K.sfx(160, .1, 'sawtooth', .06); return; }
-  if (mode === 'coop' && online()) { if (MP.isHost()) hostPlace(ci, col); else MP.to(MP.hostId, { t: 'rq', ci, col }); }
-  else doPlace(ci, col, 0);
+function toBuild() { scr = 'build'; tool = 'place'; sel = inv.findIndex(q => q.n > 0); buildT = mode === 'vs' ? 45 : mode === 'party' ? 35 : 0; readyUp = false; vs.rdy = {}; }
+/* everything that changes the tower goes through here, so that in a room the host can put it in order for everyone */
+function ask(m) {
+  if (coop()) { if (MP.isHost()) hostDo(m); else MP.to(MP.hostId, Object.assign({ t: 'rq' }, m)); }
+  else { m.tick = S.tick + 1; applyDo(m); }
 }
-function hostPlace(ci, col) { const c = hand[ci]; if (!c || c.b <= 0 || !canPlace(c.k, col)) return; const tick = S.running ? S.tick + 8 : 0; MP.send({ t: 'pl', ci, col, tick }); doPlace(ci, col, tick); }
-function doRemove(col, s) { const t = (s === 'f' ? S.floor : S.air)[col]; if (t) { removeTrap(t); K.sfx(220, .1, 'triangle', .08, -100); bgKey = ''; } }
-function askRemove(col, s) {
-  if (scr !== 'build') return;
-  if (mode === 'coop' && online()) { if (MP.isHost()) { MP.send({ t: 'rm', col, s }); doRemove(col, s); } else MP.to(MP.hostId, { t: 'rr', col, s }); } else doRemove(col, s);
+function hostDo(m) {
+  if (m.a === 'place') { const it = inv.find(q => q.k === m.k); if (!it || it.n <= 0 || !spot(m.k, m.c, m.r).ok) return; }
+  if (m.a === 'stomp' && (!S.running || S.boot > 0)) return;
+  if ((m.a === 'rm' || m.a === 'go') && scr !== 'build') return; if (m.a === 'pick' && scr !== 'draft') return;
+  const o = { t: 'do', a: m.a, k: m.k, c: m.c, r: m.r, x: m.x, i: m.i, tick: S.tick + 6 }; MP.send(o); applyDo(o);
+}
+function applyDo(m) {
+  if (m.a === 'place') {
+    const it = inv.find(q => q.k === m.k); if (!it || it.n <= 0) return; const s = spot(m.k, m.c, m.r); if (!s.ok) return;
+    if (S.running) S.pend.push({ a: 'place', k: m.k, c: m.c, r: m.r, tick: m.tick }); else if (!placeTrap(m.k, m.c, m.r)) return;
+    it.n--; if (it.n <= 0 && inv[sel] === it) { const j = inv.findIndex(q => q.n > 0); sel = j; if (j < 0 && scr === 'run') tool = 'boot'; }
+    puff(s.c + .5, s.r + .5, ['#fff', '#ffd23f'], 6, 4); snd('pl', TRAP[m.k].p === 'block' ? 180 : 520, .06, 'square', .07, 120);
+  } else if (m.a === 'stomp') { if (S.running) S.pend.push({ a: 'stomp', x: m.x, tick: m.tick }); }
+  else if (m.a === 'rm') { if (removeAt(m.c, m.r)) { puff(m.c + .5, m.r + .5, ['#aaa'], 6, 4); K.sfx(200, .1, 'triangle', .08, -100); } }
+  else if (m.a === 'pick') doPick(m.i);
+  else if (m.a === 'go') go();
+}
+function tapCell(c, r, x) {
+  if (!S || (scr !== 'build' && scr !== 'run')) return;
+  if (tool === 'remove' && scr === 'build') return ask({ a: 'rm', c, r });
+  if (tool === 'boot' || (scr === 'run' && !(inv[sel] && inv[sel].n > 0))) { if (scr !== 'run') return say('The boot is for when they are running'); if (S.boot > 0) { snd('no', 140, .08, 'sawtooth', .05); return; } return ask({ a: 'stomp', x: +x.toFixed(2) }); }
+  const it = inv[sel]; if (!it || it.n <= 0) return say('Pick a trap first');
+  const s = spot(it.k, c, r); if (!s.ok) { if (!drag) { say('It will not fit there'); snd('no', 140, .08, 'sawtooth', .05); } return; }
+  ask({ a: 'place', k: it.k, c: s.c, r: s.ceil ? s.r : r });
 }
 function go() {
   if (scr !== 'build') return;
-  startWave(); for (let i = 0; i < inbox; i++) S.queue.push({ at: S.queue.length ? S.queue[S.queue.length - 1].at + .5 : 2, k: 'runner' }); inbox = 0;
-  scr = 'run'; acc = 0; hand = hand.filter(c => c.b > 0 && c.q); resIn = null; shovel = false; K.sfx(330, .2, 'sawtooth', .1, 300); say(S.wave % 4 === 0 ? 'A CHAMPION is coming!' : 'Here they come!');
+  startWave(); for (let i = 0; i < inbox; i++) S.queue.push({ at: (S.queue.length ? S.queue[S.queue.length - 1].at : 1) + .3, k: 'runner' }); inbox = 0;
+  if (party) { party.lives = 3; party.my = null; party.resp = isVil() ? 0 : .3; pup = {}; }
+  scr = 'run'; acc = 0; tool = inv.some(q => q.n > 0) ? tool === 'remove' ? 'boot' : tool : 'boot'; combo = 0; K.sfx(330, .2, 'sawtooth', .1, 300); say(S.wave % 4 === 0 ? 'A CHAMPION IS COMING!' : `WAVE ${S.wave}: ${S.wn} HEROES!`);
 }
 function askGo() {
-  if (mode === 'coop' && online()) { if (MP.isHost()) { MP.send({ t: 'go' }); go(); } else MP.to(MP.hostId, { t: 'rg' }); }
-  else if (mode === 'vs' && online()) { readyUp = true; MP.send({ t: 'rdy' }); vs.rdy[MP.id] = 1; checkReady(); }
-  else go();
+  if (mode === 'vs' && online()) { readyUp = true; MP.send({ t: 'rdy' }); vs.rdy[MP.id] = 1; checkReady(); }
+  else ask({ a: 'go' });
 }
 function checkReady() { if (mode === 'vs' && MP.isHost() && scr === 'build' && alive().every(p => vs.rdy[p.id])) { MP.send({ t: 'go' }); go(); } }
 const alive = () => roster.filter(p => !vs.out[p.id]);
+function packWorld() { return { g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, maxHp: S.maxHp }; }
+function applyWorld(w) {
+  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); S.pit = {}; w.pit.forEach(c => { S.pit[c] = { fill: 0, plank: false }; });
+  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
+}
 function waveDone() {
-  const c = S.coins - paid; paid = S.coins; if (c > 0 && !K.bot) K.coin(Math.round(c * (1 + .5 * (S.perks.coin || 0)) / 2 + 1));
-  K.score = S.stopped;
-  if (mode === 'coop' && online()) { if (MP.isHost()) MP.send({ t: 'res', hp: S.hp, w: S.wave }); else if (resIn && resIn.w === S.wave) S.hp = resIn.hp; }
+  const c = S.coins - paid; paid = S.coins; if (c > 0 && !K.bot) K.coin(Math.round(c / 4) + 1);
+  K.score = S.stopped; endCombo();
+  if (party) return;
+  if (coop()) { if (MP.isHost()) hostRes(); else { scr = 'wait'; waitMsg = 'Counting hats...'; } return; }
   if (mode === 'vs' && online()) { vs.hp[MP.id] = S.hp; vs.w[MP.id] = S.wave; if (S.hp <= 0) vs.out[MP.id] = 1; MP.send({ t: 'dn', hp: S.hp, w: S.wave }); }
+  afterWave();
+}
+function hostRes() { const over = S.hp <= 0 || (!S.endless && S.wave >= WAVES); if (!over) { celebrate(); draft(); } MP.send({ t: 'res', hp: S.hp, w: S.wave, over, offers, picks, world: packWorld() }); if (over) afterWave(); }
+function celebrate() { if (S.wgot === 0) { say('NOT ONE GOT THROUGH!'); K.chime(523, [0, 4, 7, 12]); } else K.chime(392, [0, 3, 7]); }
+function afterWave() {
   if (S.hp <= 0) return lose();
   if (!S.endless && S.wave >= WAVES) return win();
-  if (S.wgot === 0) { say('Not one got through!'); K.chime(523, [0, 4, 7, 12]); } else K.chime(392, [0, 3, 7]);
-  const r = rng32(S.seed + S.wave * 131 + (mode === 'vs' ? MP.id | 0 : 0)), a = PERKS.slice(); perkPick = [];
-  while (perkPick.length < 3) perkPick.push(a.splice(Math.floor(r() * a.length), 1)[0]);
-  scr = 'perk'; botT = 1.2;
-}
-function doPerk(k) {
-  S.perks[k] = (S.perks[k] || 0) + 1; if (k === 'hp') { S.hp += 3; S.maxHp += 3; } K.sfx(660, .12, 'triangle', .1, 300);
-  if (mode === 'vs' && online()) { vs.hp[MP.id] = S.hp; scr = 'wait'; waitMsg = 'Waiting for the other villains...'; vs.pk[MP.id] = S.wave; hostNext(); MP.send({ t: 'pkd', w: S.wave, hp: S.hp }); }
-  else deal();
-}
-function askPerk(k) {
-  if (mode === 'coop' && online()) { if (MP.isHost()) { MP.send({ t: 'pk', k }); doPerk(k); } else say('The host picks the perk'); }
-  else doPerk(k);
+  celebrate(); draft();
 }
 function hostNext() {
   if (mode !== 'vs' || !MP.isHost()) return;
   const al = alive(); if (!al.length) return;
   const w = Math.max(...al.map(p => vs.w[p.id] || 0));
   if (al.length <= 1 && roster.length > 1) { MP.send({ t: 'end' }); return vsEnd(); }
-  if (al.every(p => (vs.pk[p.id] || 0) >= w) && w > (vs.dealt || 0)) { vs.dealt = w; MP.send({ t: 'nw', w }); if (scr === 'wait' && !vs.out[MP.id]) { vs.rdy = {}; deal(); } }
+  if (al.every(p => (vs.pk[p.id] || 0) >= w) && w > (vs.dealt || 0)) { vs.dealt = w; MP.send({ t: 'nw', w }); if (scr === 'wait' && !vs.out[MP.id]) toBuild(); }
 }
 function vsEnd() {
   const rank = roster.slice().sort((a, b) => ((vs.w[b.id] || 0) - (vs.w[a.id] || 0)) || ((vs.hp[b.id] || 0) - (vs.hp[a.id] || 0)));
@@ -90,9 +110,9 @@ function vsEnd() {
 function win() {
   const st = S.hp >= S.maxHp * .8 ? 3 : S.hp >= S.maxHp * .4 ? 2 : 1, s = sv(); let text = '';
   if (mode === 'vs' && online()) { scr = 'wait'; waitMsg = 'You held all 8 waves! Waiting for the others...'; vs.pk[MP.id] = 99; MP.send({ t: 'pkd', w: 99, hp: S.hp }); if (MP.isHost()) vsFinish(); return; }
-  if (kind === 'camp' && mode === 'solo') { const first = !s.stars[S.ti]; s.stars[S.ti] = Math.max(s.stars[S.ti], st); const nt = TRAPS.filter(t => t.u === S.ti + 1).map(t => t.n); text = first && nt.length ? `New traps: ${nt.join(', ')}` : `${'★'.repeat(st)}${'☆'.repeat(3 - st)}  Door health left: ${S.hp}`; }
+  if (kind === 'camp' && mode === 'solo') { const first = !s.stars[S.ti]; s.stars[S.ti] = Math.max(s.stars[S.ti], st); const nt = TRAPS.filter(t => t.u === S.ti + 1).map(t => t.n); text = first && nt.length ? `New traps: ${nt.join(', ')}` : `${'★'.repeat(st)}${'☆'.repeat(3 - st)}  Door health left: ${S.hp}. Best combo x${comboBest}`; }
   else if (kind === 'daily') { const sc = S.hp * 100 + S.stopped; if (s.day !== String(today()) || sc > s.dayBest) { s.day = String(today()); s.dayBest = sc; } text = `Daily score ${sc}. Best today ${s.dayBest}`; }
-  else text = `Door health left: ${S.hp}`;
+  else text = `Door health left: ${S.hp}. Best combo x${comboBest}`;
   if (!K.bot) K.coin(10 + st * 5); K.persist(); K.chime(523, [0, 4, 7, 12, 16]); K.flash('#fff', .4);
   scr = 'end'; K.over({ title: `${S.T.n} is safe!`, text, delay: 900 });
 }
@@ -103,116 +123,165 @@ function lose() {
   if (S.endless) { s.endless = Math.max(s.endless, S.wave - 1); K.persist(); }
   scr = 'end'; K.over({ title: 'They got in!', text: S.endless ? `You held for ${S.wave - 1} waves. Best ${s.endless}` : `Wave ${S.wave} of ${WAVES} at ${S.T.n}. The door bell is ringing...`, delay: 900 });
 }
+/* ---------- the party mode: one villain builds, everyone else plays a hero ---------- */
+function hostRound() {
+  const r = party.r + 1, n = roster.length; if (r >= (n < 3 ? n * 2 : n)) { const m = { t: 'pfin', pts: party.pts }; MP.send(m); return partyEnd(m); }
+  const m = { t: 'rd', r, seed: 1 + Math.floor(Math.random() * 1e9), ti: Math.floor(Math.random() * 10), pts: party.pts }; MP.send(m); startRound(m);
+}
+function startRound(m) { party.r = m.r; party.pts = m.pts; party.vil = roster[m.r % roster.length].id; party.over = false; party.out = {}; begin(m.ti, m.seed, { kind: 'party', u: 9 }); S.wave = 1 + m.r; const v = roster.find(p => p.id === party.vil); say(isVil() ? 'YOU ARE THE VILLAIN!' : `${v ? v.name : 'Someone'} IS THE VILLAIN. GET TO THE DOOR!`, 3.5); }
+function spawnMe() { const seat = Math.max(0, roster.findIndex(p => p.id === MP.id)), h = spawn({ k: PKIND[seat % 5] }, .8, GR); h.ctl = true; h.hp = h.max = 3; h.sh = 0; h.bal = false; h.face = 1; party.my = h; }
+function partyTick(dt) {
+  S.inp = { x: (held.KeyD || held.ArrowRight ? 1 : 0) - (held.KeyA || held.ArrowLeft ? 1 : 0) + pad.x, jump: held.KeyW || held.ArrowUp || held.Space || pad.jump, dash: held.ShiftLeft || held.ShiftRight || held.KeyK || pad.dash };
+  if (!isVil()) {
+    const h = party.my;
+    if (h && h.dead) { party.my = null; if (h.in) { MP.send({ t: 'pe', e: 'door' }); onPe({ from: MP.id, e: 'door' }); K.chime(523, [0, 4, 7, 12]); party.resp = .8; } else { party.lives--; MP.send({ t: 'pe', e: 'dead', l: party.lives }); onPe({ from: MP.id, e: 'dead', l: party.lives }); party.resp = party.lives > 0 ? 1.6 : 0; } }
+    else if (!h && party.resp > 0 && S.running) { party.resp -= dt; if (party.resp <= 0) spawnMe(); }
+    phT -= dt; if (phT <= 0) { phT = .08; const q = party.my; MP.send({ t: 'ph', x: q ? +q.x.toFixed(2) : -9, y: q ? +q.y.toFixed(2) : 0, f: q ? q.face : 1, a: q ? (q.tum > 0 || !q.gr ? 3 : q.vx ? 0 : 1) : 1 }); }
+  }
+  if (MP.isHost() && !party.over && S.time > 6) { const npc = S.queue.length || S.heroes.some(h => !h.ctl), allOut = roster.every(p => p.id === party.vil || party.out[p.id]); if (S.hp <= 0 || S.time > 80 || (!npc && (allOut || S.time > 45))) { party.over = true; if (S.hp > 0) party.pts[party.vil] = (party.pts[party.vil] || 0) + 3; const m = { t: 're', pts: party.pts, hp: S.hp }; MP.send(m); onRe(m); } }
+}
+function onPe(m) { if (!MP.isHost() || !party) return; if (m.e === 'door') { party.pts[m.from] = (party.pts[m.from] || 0) + 3; S.hp = Math.max(0, S.hp - 2); } else { party.pts[party.vil] = (party.pts[party.vil] || 0) + 1; if (m.l <= 0) party.out[m.from] = 1; } const o = { t: 'ps', pts: party.pts, hp: S.hp, who: m.from, e: m.e }; MP.send(o); onPs(o); }
+function onPs(m) { party.pts = m.pts; S.hp = m.hp; const p = roster.find(q => q.id === m.who); if (m.e === 'door') { say(`${p ? p.name : 'A hero'} GOT IN! +3`, 1.6); K.shake(8); K.flash('#ff8a3a', .25); } else if (m.who !== MP.id) shout(13, 3.4, `${p ? p.name : 'A hero'} stopped!`, '#ffd23f', 12); }
+function onRe(m) { party.pts = m.pts; party.over = true; S.running = false; scr = 'wait'; waitMsg = m.hp > 0 ? 'The door held! Villain +3' : 'The door is down!'; K.chime(392, [0, 3, 7]); if (MP.isHost()) setTimeout(() => { if (party && mode === 'party' && MP.online()) hostRound(); }, 3800); }
+function partyEnd(m) { party.pts = m.pts; const rank = roster.slice().sort((a, b) => (m.pts[b.id] || 0) - (m.pts[a.id] || 0)), me = rank[0] && rank[0].id === MP.id; if (me) K.coin(15); K.score = m.pts[MP.id] || 0; scr = 'end'; K.over({ title: me ? 'You win the party!' : `${rank[0] ? rank[0].name : 'Nobody'} wins`, text: rank.map((p, i) => `${i + 1}. ${p.name}: ${m.pts[p.id] || 0}`).join(' · '), delay: 500 }); }
 /* ---------- rooms ---------- */
 function mpSetup(m) {
   mode = m;
-  Object.assign(MP.opts, { max: 4, min: 1, bots: 0, solo: false, sub: m === 'coop' ? 'CO-OP: one tower, everyone builds' : 'VERSUS: a tower each. Fast stops send extra heroes to your rivals',
+  Object.assign(MP.opts, { max: m === 'party' ? 5 : 4, min: m === 'party' ? 2 : 1, bots: 0, solo: false, sub: m === 'coop' ? 'CO-OP: one tower, everyone builds and stomps' : m === 'party' ? 'PARTY: one of you is the villain. The rest PLAY the heroes. Take turns' : 'VERSUS: a tower each. Every 5 heroes you stop sends a sprinter to your rivals',
     config: () => ({ seed: 1 + Math.floor(Math.random() * 1e9), ti: Math.floor(Math.random() * Math.min(10, cleared() + 3)), m: mode, u: Math.max(3, cleared()) }),
     onClose: () => { mode = 'solo'; scr = 'menu'; },
-    onStart: (cfg, ros) => { roster = ros; mode = cfg.m; vs = { hp: {}, w: {}, out: {}, rdy: {}, pk: {}, dealt: 0 }; ros.forEach(p => { vs.hp[p.id] = 10; }); begin(cfg.ti, cfg.seed, { kind: 'room', u: cfg.u }); say(mode === 'coop' ? 'Build together!' : 'Out-trap your rivals!', 3); },
+    onStart: (cfg, ros) => { roster = ros; mode = cfg.m; vs = { hp: {}, w: {}, out: {}, rdy: {}, pk: {}, dealt: 0 }; ros.forEach(p => { vs.hp[p.id] = 10; }); party = null; if (mode === 'party') { party = { r: -1, pts: {}, vil: 0, out: {}, lives: 3 }; scr = 'wait'; waitMsg = 'Get ready...'; S = S || newTower(0, 1); if (MP.isHost()) hostRound(); return; } begin(cfg.ti, cfg.seed, { kind: 'room', u: cfg.u }); say(mode === 'coop' ? 'BUILD TOGETHER!' : 'OUT-TRAP YOUR RIVALS!', 3); },
     onMsg: onMsg,
-    onLeave: id => { if (scr === 'menu' || scr === 'end') return; if (id === -1 || !MP.online()) { scr = 'end'; K.over({ title: 'Room closed', text: 'The connection to the room was lost.' }); return; } vs.out[id] = 1; const p = roster.find(q => q.id === id); if (p) say(`${p.name} left`); if (MP.isHost()) { checkReady(); hostNext(); vsFinish(); } },
-    onHost: () => { if (scr !== 'menu' && scr !== 'end') { say('You are the host now'); checkReady(); hostNext(); } } });
+    onLeave: id => { if (scr === 'menu' || scr === 'end') return; if (id === -1 || !MP.online()) { scr = 'end'; K.over({ title: 'Room closed', text: 'The connection to the room was lost.' }); return; } vs.out[id] = 1; const p = roster.find(q => q.id === id); if (p) say(`${p.name} left`); delete pup[id]; if (party) { party.out[id] = 1; if (roster.filter(q => !vs.out[q.id]).length < 2) { scr = 'end'; K.over({ title: 'Party over', text: 'Everyone else left.' }); return; } if (MP.isHost() && id === party.vil && !party.over) { party.over = true; setTimeout(() => { if (party && MP.online()) hostRound(); }, 500); } return; } if (MP.isHost()) { if (mode === 'coop' && scr === 'wait') hostRes(); checkReady(); hostNext(); vsFinish(); } },
+    onHost: () => { if (scr !== 'menu' && scr !== 'end') { say('You are the host now'); if (mode === 'coop' && scr === 'wait') hostRes(); checkReady(); hostNext(); } } });
   MP.show();
 }
 function onMsg(m) {
   if (!S) return;
   switch (m.t) {
-    case 'rq': if (MP.isHost() && mode === 'coop') hostPlace(m.ci, m.col); break;
-    case 'pl': doPlace(m.ci, m.col, m.tick); break;
-    case 'rr': if (MP.isHost() && scr === 'build') { MP.send({ t: 'rm', col: m.col, s: m.s }); doRemove(m.col, m.s); } break;
-    case 'rm': doRemove(m.col, m.s); break;
-    case 'rg': if (MP.isHost() && mode === 'coop' && scr === 'build') { MP.send({ t: 'go' }); go(); } break;
+    case 'rq': if (MP.isHost() && (mode === 'coop' || (party && m.from === party.vil))) hostDo(m); break;
+    case 'rd': if (party) startRound(m); break;
+    case 'ph': pup[m.from] = m; break;
+    case 'pe': onPe(m); break;
+    case 'ps': if (party) onPs(m); break;
+    case 're': if (party) onRe(m); break;
+    case 'pfin': if (party) partyEnd(m); break;
+    case 'do': applyDo(m); break;
+    case 'res': if (m.w !== S.wave) break; S.hp = m.hp; applyWorld(m.world); S.running = false; if (m.over) afterWave(); else { celebrate(); offers = m.offers; picks = m.picks; scr = 'draft'; } break;
     case 'go': go(); break;
-    case 'res': resIn = m; if (scr !== 'run' && m.w === S.wave) { S.hp = m.hp; if (S.hp <= 0 && scr !== 'end') lose(); } break;
-    case 'pk': if (scr === 'perk') doPerk(m.k); else setTimeout(() => { if (scr === 'perk') doPerk(m.k); }, 1500); break;
     case 'rdy': vs.rdy[m.from] = 1; checkReady(); break;
-    case 'snd': if (!vs.out[MP.id]) { if (scr === 'run' && S.running) S.queue.unshift({ at: 0, k: 'runner' }); else inbox++; const p = roster.find(q => q.id === m.from); say(`${p ? p.name : 'A rival'} sent you a sprinter!`, 1.4); } break;
+    case 'snd': if (!vs.out[MP.id]) { if (scr === 'run' && S.running) S.pend.push({ a: 'send', tick: S.tick + 1 }); else inbox++; const p = roster.find(q => q.id === m.from); say(`${p ? p.name : 'A rival'} sent you a sprinter!`, 1.2); } break;
     case 'dn': vs.hp[m.from] = m.hp; vs.w[m.from] = m.w; if (m.hp <= 0) vs.out[m.from] = 1; if (MP.isHost()) { hostNext(); vsFinish(); } break;
     case 'pkd': vs.pk[m.from] = m.w; vs.hp[m.from] = m.hp; if (MP.isHost()) { hostNext(); vsFinish(); } break;
-    case 'nw': if (scr === 'wait' && !vs.out[MP.id]) { vs.rdy = {}; deal(); } break;
+    case 'nw': if (scr === 'wait' && !vs.out[MP.id]) toBuild(); break;
     case 'end': if (scr !== 'end') vsEnd(); break;
   }
 }
-/* ---------- each frame ---------- */
+/* ---------- what you see and hear when things happen ---------- */
+function puff(x, y, cols, n, sp, o = {}) { for (let i = 0; i < n && bits.length < 420; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random() * .7); bits.push({ x, y, vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0) - (o.up || 0), g: o.g == null ? 18 : o.g, t: 0, m: (o.life || .5) * (.6 + Math.random() * .7), c: cols[Math.floor(Math.random() * cols.length)], s: o.s || (Math.random() < .5 ? 1 : 2), spr: o.spr }); } }
+const shout = (x, y, s, c, n) => pop(x, y, s, c, n);
+const pop = (x, y, s, c = '#fff', n = 14) => { if (shouts.length < 24) shouts.push({ x, y, s, c, n, t: 0 }); };
+const SHOUT = ['NICE!', 'WHAM!', 'KA-POW!', 'SPLAT-TASTIC!', 'UNSTOPPABLE!', 'LEGENDARY!'];
+function endCombo() { if (combo >= 5 && !K.bot) { const b = Math.floor(combo / 5); K.coin(b); pop(13, 4.2, `${SHOUT[Math.min(SHOUT.length - 1, Math.floor(combo / 8))]} +${b}`, '#ffd23f', 22); K.chime(523 + Math.min(combo, 30) * 8, [0, 4, 7]); } combo = 0; }
 function events() {
+  let kills = 0;
   for (const e of S.ev) {
-    const x = e.x * CELL, y = gy(e.x) - 20;
+    const x = e.x, y = e.y;
+    if (e.k && HEROES[e.k]) {   // a hero was stopped
+      kills++; combo++; comboT = 1.3; comboBest = Math.max(comboBest, combo); const H = HEROES[e.k];
+      if (e.e === 'fall') { puff(x, GR + 1.3, ['#5ab8ff', '#fff', '#2a7ad0'], 8, 6, { up: 6 }); snd('fall', 520, .25, 'sine', .07, -380); }
+      else if (e.e === 'eat') { puff(x, y, [H.c[0], '#fff'], 5, 4); }
+      else { puff(x, y, [H.c[0], H.c[1], '#fff'], e.boss ? 30 : 7, e.boss ? 10 : 6, { up: 3 }); puff(x, y, ['#ffd23f'], e.boss ? 8 : 2, 5, { up: 7, spr: 'star', life: .7 }); if (e.e === 'squash') puff(x, y + .4, ['#e8e0d0'], 6, 5, { g: 0, life: .25 }); snd('pop', 620 + Math.min(combo, 24) * 28, .07, 'square', .06, 300); }
+      puff(x, y, ['#ffd23f'], 1, 2, { up: 9, spr: 'coin', life: .8 });
+      if (e.boss) { K.shake(10); pop(x, y - 1.5, 'CHAMPION DOWN!', '#ffd23f', 20); K.chime(392, [0, 4, 7, 12]); }
+      if (mode === 'vs' && online() && ++sent % 5 === 0) MP.send({ t: 'snd' });
+      if (e.e !== 'burn') continue;
+    }
     switch (e.e) {
-      case 'pop': K.burst(x, y - (e.y || 0) * CELL, ['#ffd23f', '#fff', HEROES[e.k].c], e.boss ? 26 : 10, 260, { life: .5, size: 6 }); hats.push({ x, y: y - 20, c: HEROES[e.k].c, t: 0, s: e.boss ? 1.7 : 1 }); K.sfx(700, .08, 'triangle', .07, 500);
-        if (e.boss) { K.shake(8); K.pop(x, y - 60, 'CHAMPION DOWN!', '#ffd23f', 30); }
-        if (mode === 'vs' && online() && ++sent % 4 === 0) MP.send({ t: 'snd' }); break;
-      case 'fall': K.pop(x, y, 'Aaah!', '#fff', 20); K.sfx(500, .3, 'sine', .08, -400); hats.push({ x, y: y - 20, c: HEROES[e.k].c, t: 0, s: 1 }); if (mode === 'vs' && online() && ++sent % 4 === 0) MP.send({ t: 'snd' }); break;
-      case 'knock': K.shake(6 + e.d * 2); K.flash('#ff8a3a', .25); K.pop(DOOR * CELL, gy(DOOR) - 90, 'KNOCK KNOCK!', '#ff8a3a', 26); K.sfx(140, .18, 'square', .14); K.sfx(140, .18, 'square', .14, 0, .2); break;
-      case 'clang': K.sfx(1400, .06, 'square', .05); K.burst(x, y, ['#cfe8ff'], 4, 160, { life: .25, size: 4 }); break;
-      case 'boing': K.sfx(300, .18, 'sine', .1, 500); break;
-      case 'punch': case 'bonk': K.sfx(180, .1, 'square', .1, -80); K.burst(x, y, ['#fff'], 5, 200, { life: .25, size: 5 }); break;
-      case 'piano': K.noise(.3, .2, 300); K.sfx(262, .4, 'triangle', .1); K.sfx(311, .4, 'triangle', .1); K.shake(7); break;
-      case 'slam': if (e.n) { K.shake(4); K.noise(.12, .14, 400); } break;
-      case 'shot': K.noise(.1, .12, 900); fxl.push({ k: 'shot', x0: x, x1: e.to * CELL, y: y, t: .15 }); break;
-      case 'zap': K.sfx(900, .1, 'sawtooth', .06, -600); fxl.push({ k: 'zap', x0: x, x1: e.to * CELL, y: y, t: .2 }); break;
-      case 'port': K.sfx(800, .25, 'sine', .08, -500); K.burst(x, y, ['#c77dff', '#fff'], 10, 200, { life: .4, size: 5 }); break;
-      case 'slip': K.sfx(600, .15, 'sine', .08, 400); break;
-      case 'bpop': K.sfx(1000, .05, 'square', .08); K.burst(x, y - 50, ['#ff9ac8'], 6, 200, { life: .3, size: 5 }); break;
-      case 'gust': say('A gust at their backs!', 1.4); K.noise(.8, .08, 1500); break;
-      case 'fury': say('The heroes are FED UP: nothing slows them now!', 3); K.flash('#ff8a3a', .3); break;
-      case 'coin': if (!K.bot) K.pop(x, y - 30, '+1', '#ffd23f', 20); break;
-      case 'yell': K.pop(x, y - 40, K.pick(['Hey!', 'You there!', 'Open up!', 'Rude!']), '#fff', 18); break;
-      case 'board': K.pop(x, y - 30, 'Boarded up!', '#ffd23f', 18); K.sfx(200, .1, 'square', .08); break;
-      case 'off': K.pop(x, y - 30, 'Switched off!', '#c77dff', 18); break;
-      case 'crumble': K.noise(.3, .15, 300); K.burst(x, y, ['#c87a5a', '#8a4a3a'], 12, 220, { life: .5, size: 7, gravity: 500 }); break;
-      case 'freeze': K.sfx(1500, .2, 'sine', .05, 500); break;
-      case 'tornado': K.noise(.5, .1, 700); break;
+      case 'knock': K.shake(6 + e.d * 2); K.flash('#ff8a3a', .25); pop(23.5, GR - 3.4, 'KNOCK KNOCK!', '#ff8a3a', 16); K.sfx(140, .18, 'square', .14); K.sfx(140, .18, 'square', .14, 0, .2); break;
+      case 'clang': snd('cl', 1400, .06, 'square', .05); puff(x, y, ['#dfe6f0'], 3, 4); break;
+      case 'stab': case 'saw': snd('st', 900, .05, 'sawtooth', .05, -400); puff(x, y, ['#fff', '#c8d0dc'], 3, 5); break;
+      case 'boing': snd('bo', 300, .16, 'sine', .09, 520); break;
+      case 'whoosh': snd('wh', 200, .2, 'sine', .06, 600); puff(x, y, ['#bfe8ff', '#fff'], 4, 3, { up: 9, g: 0 }); break;
+      case 'thud': snd('th', 150, .07, 'square', .07, -60); puff(x, y, ['#d8ccb8'], 3, 3, { g: 0, life: .25 }); break;
+      case 'jump': if (bits.length < 200) puff(x, y, ['#d8ccb8'], 1, 2, { g: 0, life: .2 }); break;
+      case 'burn': puff(x, y, ['#ff7a1a', '#ffc23a', '#5a5a5a'], 4, 3, { up: 4, g: -4 }); snd('bu', 240, .1, 'sawtooth', .04, 200); break;
+      case 'slam': K.shake(5); snd('sl', 90, .14, 'square', .12, -40); puff(x, y, ['#d8ccb8', '#aaa'], 8, 6, { g: 4, life: .3 }); break;
+      case 'zap': case 'bolt': bolts.push({ x0: x, y0: y, x1: e.tx, y1: e.ty, t: .16 }); snd('za', 950, .1, 'sawtooth', .06, -650); break;
+      case 'chomp': snd('ch', 220, .1, 'square', .1, -120); break;
+      case 'fire': K.noise(.1, .12, 900); puff(x, y, ['#ccc', '#fff'], 5, 4, { g: -2 }); break;
+      case 'boom': K.shake(11); K.flash('#fff', .2); K.noise(.35, .25, 380); puff(x, y, ['#ff7a1a', '#ffc23a', '#fff', '#5a5a5a'], 34, 13, { up: 3, life: .6 }); break;
+      case 'fuse': snd('fu', 1200, .3, 'sawtooth', .04, 600); break;
+      case 'rumble': K.noise(.5, .14, 200); break;
+      case 'crumble': K.noise(.2, .14, 320); puff(x, y, e.bk === 'stone' ? ['#8a90a0', '#5c6272'] : ['#8a56e0', '#6a3cc0', '#2e1860'], 9, 6, { life: .6 }); break;
+      case 'break': puff(x, y, ['#aaa'], 5, 4); break;
+      case 'boot': bootFx = { x, t: 0 }; K.shake(9 + Math.min(e.n, 8)); K.noise(.18, .22, 260); K.sfx(70, .25, 'square', .18, -30); puff(x - e.w, GR, ['#e8e0d0'], 8, 7, { vx: -5, g: 2, life: .35 }); puff(x + e.w, GR, ['#e8e0d0'], 8, 7, { vx: 5, g: 2, life: .35 }); if (e.n >= 3) pop(x, GR - 2.6, `STOMP x${e.n}!`, '#ffd23f', 16 + Math.min(e.n, 10)); break;
+      case 'port': snd('po', 800, .2, 'sine', .07, -500); puff(x, y, ['#c77dff', '#fff'], 8, 5); break;
+      case 'freeze': snd('fr', 1500, .2, 'sine', .05, 500); puff(x, y, ['#bff0ff', '#fff'], 14, 9, { g: 0, life: .35 }); break;
+      case 'coin': puff(x, y, ['#ffd23f'], 1, 1, { up: 6, spr: 'coin', life: .6 }); snd('co', 1320, .06, 'square', .04); break;
+      case 'yank': bolts.push({ x0: x, y0: y, x1: e.tx, y1: e.ty, t: .2, c: '#dfe6f0' }); snd('cl', 1400, .06, 'square', .05); break;
+      case 'bpop': snd('bp', 1000, .05, 'square', .08); puff(x, y, ['#ff5a9a', '#ffc0dc'], 6, 6); break;
+      case 'puff': puff(x, y, ['#ccc'], 4, 3, { g: 0, life: .25 }); break;
+      case 'plank': pop(x, y - 1.2, 'PLANK!', '#e0b060', 11); snd('pk', 200, .08, 'square', .08); break;
+      case 'off': pop(x, y - 1, 'OFF!', '#c77dff', 11); break;
+      case 'gust': say('A GUST AT THEIR BACKS!', 1.3); K.noise(.8, .08, 1500); break;
+      case 'fury': say('THEY ARE FED UP: NOTHING SLOWS THEM NOW!', 3); K.flash('#ff8a3a', .3); break;
     }
   }
   S.ev.length = 0;
+  if (kills >= 6) freeze = .07;
 }
 function tick(dt) {
-  if (noteT > 0) noteT -= dt;
-  for (const h of hats) { h.t += dt; h.y -= 70 * dt; h.x += Math.sin(h.t * 5) * 30 * dt; } hats = hats.filter(h => h.t < 1.6);
-  for (const f of fxl) f.t -= dt; fxl = fxl.filter(f => f.t > 0);
+  if (noteT > 0) noteT -= dt; sfxN = {};
+  for (const p of bits) { p.t += dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; } if (bits.length) bits = bits.filter(p => p.t < p.m);
+  for (const p of shouts) p.t += dt; if (shouts.length) shouts = shouts.filter(p => p.t < 1.1);
+  for (const b of bolts) b.t -= dt; if (bolts.length) bolts = bolts.filter(b => b.t > 0);
+  if (bootFx) { bootFx.t += dt; if (bootFx.t > .55) bootFx = null; }
+  if (comboT > 0) { comboT -= dt; if (comboT <= 0) endCombo(); }
   if (scr === 'build' && mode === 'vs' && online() && !readyUp) { buildT -= dt; if (buildT <= 0) askGo(); }
+  if (scr === 'build' && party && online()) { buildT -= dt; if (buildT <= 0 && isVil() && !readyUp) { readyUp = true; ask({ a: 'go' }); } }
   if (scr === 'run') {
-    acc += Math.min(dt, .1) * spd; let done = false, n = 0;
-    while (acc >= DT && !done && n++ < 12) {
-      acc -= DT; done = step();
-      const every = Math.round((S.perks.quick ? 4.5 : 9) / DT);
-      if (S.tick % every === 0 && !done) { const pool = TRAPS.filter(t => t.u <= poolU), d = pool[Math.floor(qr() * pool.length)]; if (hand.length < 3) { hand.push({ k: d.k, b: 1, q: 1 }); if (sel < 0 || !hand[sel]) sel = hand.length - 1; if (!K.bot) K.sfx(880, .08, 'triangle', .06); } }
+    if (freeze > 0) freeze -= dt; else {
+      acc += Math.min(dt, .1) * spd; let done = false, n = 0;
+      if (party) partyTick(dt);
+      while (acc >= DT && !done && n++ < 14) { acc -= DT; done = step(); if (party) { done = false; S.running = !party.over; } }
+      events(); if (!party) K.score = S.stopped; if (done) waveDone();
     }
-    events(); K.score = S.stopped; if (done) waveDone();
   }
   if (K.bot) botPlay(dt);
 }
-// the attract mode builds and plays by itself
+// touch buttons for a played hero: left and right on the left of the screen, jump and dash on the right
+function padSet(x, y, on) { if (x < 640) { pad.x = on ? (x < 190 ? -1 : 1) : 0; } else if (x > 1060) pad.jump = on; else pad.dash = on; }
+// the attract mode drafts, builds and stomps by itself
 function botPlay(dt) {
-  botT -= dt; if (botT > 0) return; botT = .22;
-  if (scr === 'build') { const i = hand.findIndex(c => c.b > 0); if (i < 0) return go(); for (let n = 0; n < 12; n++) { const col = 3 + Math.floor(Math.random() * 24); if (canPlace(hand[i].k, col)) { doPlace(i, col, 0); return; } } hand[i].b = 0; }
-  else if (scr === 'run') { const i = hand.findIndex(c => c.b > 0); if (i >= 0) { const col = 3 + Math.floor(Math.random() * 24); if (canPlace(hand[i].k, col)) doPlace(i, col, 0); } }
-  else if (scr === 'perk') doPerk(perkPick[0].k);
+  botT -= dt; if (botT > 0) return; botT = .12;
+  if (scr === 'draft') { const i = offers.findIndex(o => !o.taken); if (i >= 0) doPick(i); }
+  else if (scr === 'build') { const it = inv.find(q => q.n > 0); if (!it) return go(); for (let n = 0; n < 14; n++) { const c = C0 + 1 + Math.floor(Math.random() * (C1 - C0 - 1)), r = GR - 1 - Math.floor(Math.random() * Math.random() * 5); if (spot(it.k, c, r).ok) { applyDo({ a: 'place', k: it.k, c, r, tick: 0 }); return; } } it.n = 0; }
+  else if (scr === 'run' && S.boot <= 0) { let best = null, bn = 2; for (const h of S.heroes) { const n = S.heroes.filter(q => Math.abs(q.x - h.x) < 1.2).length; if (n > bn || (h.x > 19 && !best)) { bn = n; best = h; } } if (best) applyDo({ a: 'stomp', x: best.x + .4, tick: S.tick + 1 }); }
 }
 Object.assign(GAME, {
   reset() {
-    mode = 'solo'; S = null; note = ''; noteT = 0;
-    if (K.bot) { begin(Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 1e6), { u: 9, kind: 'demo' }); spd = 2; return; }
+    mode = 'solo'; S = null; note = ''; noteT = 0; party = null; pup = {};
+    if (K.bot) { begin(Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 1e6), { u: 9, kind: 'demo' }); S.wave = 2 + Math.floor(Math.random() * 4); return; }
     scr = 'menu';
     try { if (/^[A-Za-z0-9]{4}$/.test(new URLSearchParams(location.search).get('room') || '')) mpSetup('coop'); } catch (e) {}
   },
   update(dt) { if (S || scr === 'menu') tick(dt); },
   down(x, y) {
     for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; } }
-    if (!S || (scr !== 'build' && scr !== 'run') || y < 70 || y > 560) return;
-    const col = Math.floor(x / CELL);
-    if (shovel && scr === 'build') { const s = y < GY - 150 ? 'a' : 'f'; if ((s === 'f' ? S.floor : S.air)[col]) askRemove(col, s); else if ((s === 'f' ? S.air : S.floor)[col]) askRemove(col, s === 'f' ? 'a' : 'f'); return; }
-    if (sel >= 0 && hand[sel] && hand[sel].b > 0) { const w = WIDE[hand[sel].k] || 1; askPlace(sel, Math.max(2, Math.min(DOOR - 1 - w, col - (w > 1 ? 1 : 0)))); }
-    else say('Pick a card first');
+    if (party && !isVil()) { padSet(x, y, 1); return; }
+    if (!S || y < 54 || y > 622) return; drag = true; lastCell = Math.floor(x / TP) + ',' + Math.floor(y / TP); tapCell(Math.floor(x / TP), Math.floor(y / TP), x / TP); drag = false; drag = scr === 'build' || scr === 'run';
   },
-  move(x, y) { tip = { x, y }; },
+  move(x, y) { tip = { x, y }; if (!drag || !S || tool !== 'place' || y < 54 || y > 622) return; const k = Math.floor(x / TP) + ',' + Math.floor(y / TP); if (k !== lastCell) { lastCell = k; const it = inv[sel]; if (it && it.n > 0 && TRAP[it.k].p !== 'air') tapCell(Math.floor(x / TP), Math.floor(y / TP), x / TP); } },
+  up(x, y) { drag = false; if (party && !isVil()) padSet(x, y, 0); },
   key(code, d) {
-    if (!d || !S) return;
-    if (code === 'Space' || code === 'Enter') { if (scr === 'build') askGo(); else if (scr === 'run') spd = spd === 1 ? 2 : spd === 2 ? 3 : 1; }
-    const n = code.startsWith('Digit') ? +code.slice(5) - 1 : -1; if (n >= 0 && hand[n] && hand[n].b > 0) { sel = n; shovel = false; }
+    held[code] = d; if (!d || !S) return; if (party && !isVil()) return;
+    if (code === 'Space' || code === 'Enter') { if (scr === 'build') askGo(); else if (scr === 'run') spd = spd === 1 ? 2 : 1; }
+    if (code === 'KeyB') tool = 'boot'; if (code === 'KeyX' && scr === 'build') tool = 'remove';
+    const n = code.startsWith('Digit') ? (+code.slice(5) + 9) % 10 : -1; if (n >= 0) { if (scr === 'draft') { if (coop()) ask({ a: 'pick', i: n }); else doPick(n); } else if (inv[n] && inv[n].n > 0) { sel = n; tool = 'place'; } }
   },
-  esc() { if (mode === 'solo' && (scr === 'build' || scr === 'perk') && S && S.wave === 0) { scr = 'menu'; S = null; return true; } return false; },
+  esc() { if (mode === 'solo' && scr === 'draft' && S && S.wave === 0) { scr = 'menu'; S = null; return true; } return false; },
   bot() {},
-  test: { begin, go, state: () => ({ scr, hand, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode }), place: askPlace, perk: askPerk, set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; }, S: () => S },
+  test: { begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
+    place: (k, c, r) => ask({ a: 'place', k, c, r }), pick: i => { if (coop()) ask({ a: 'pick', i }); else doPick(i); }, stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
 });

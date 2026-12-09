@@ -1,142 +1,212 @@
-/* ---------- the simulation: fixed steps from a seed, so every device in a room sees the same run ---------- */
-const DT = 1 / 30;
+/* ---------- the simulation: fixed steps from a seed, so every device in a room sees the same run ----------
+   Everything is measured in tiles. A hero stands at (x, y): x is the middle of its feet, y the ground under them,
+   and y grows downwards. Row GR is the road; rows above it are open air you can build in. */
+const DT = 1 / 60;
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 let S = null;
 const tw = k => S.T.tw === k || (S.T.tw === 'all' && (k === 'wind' || k === 'rush' || k === 'armor'));
-const ev = (e, x, o) => { if (S.ev.length < 80) S.ev.push(Object.assign({ e, x }, o)); };
+const ev = (e, x, y, o) => { if (S.ev.length < 160) S.ev.push(Object.assign({ e, x, y }, o)); };
+const BLOCKHP = { brick: 5, stone: 15, pivot: 15, dirt: 1e9 };
 function newTower(ti, seed, o = {}) {
-  const r = rng32(seed), h = []; let y = 0;
-  for (let c = 0; c < COLS; c++) { if (c > 3 && c < DOOR - 3 && r() < .2) y = Math.max(0, Math.min(2, y + (r() < .5 ? -1 : 1))); if (c >= DOOR - 3) y = Math.max(0, y - 1); h.push(y); }
-  S = { ti, T: TOWERS[ti % 10], seed, r, h, traps: [], floor: {}, air: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], barrels: [], tick: 0, time: 0, stopped: 0, got: 0,
-    perks: {}, ev: [], pend: [], nid: 1, coins: 0, running: false, gust: 0, fury: false, endless: !!o.endless, wstop: 0, wn: 0 };
+  const r = rng32(seed);
+  S = { ti, T: TOWERS[ti % 10], seed, r, g: new Array(COLS * ROWS).fill(null), pit: {}, traps: [], occ: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], shots: [], tick: 0, time: 0, stopped: 0, got: 0,
+    perks: {}, ev: [], pend: [], nid: 1, coins: 0, running: false, gust: 0, fury: false, endless: !!o.endless, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1 };
+  // a little terrain: low steps of earth the heroes hop up and down
+  let y = 0; for (let c = 3; c < C1 - 1; c++) { if (r() < .16) y = Math.max(0, Math.min(2, y + (r() < .5 ? -1 : 1))); if (c > C1 - 4) y = Math.max(0, y - 1); for (let i = 0; i < y; i++) S.g[c * ROWS + GR - 1 - i] = { t: 'dirt', hp: 1e9 }; }
   return S;
 }
-const WIDE = { conveyor: 3 };
-function canPlace(k, col) { const d = TRAP[k], m = d.s === 'f' ? S.floor : S.air, w = WIDE[k] || 1; for (let i = 0; i < w; i++) if (col + i < 2 || col + i > DOOR - 2 || m[col + i]) return false; return true; }
-function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.board = false; t.drop = 0; t.uses = t.k === 'spikes' ? 10 : t.k === 'banana' ? 6 : t.k === 'trapdoor' ? 3 : 1; t.hp = 12; }
-function placeTrap(k, col) {
-  if (!canPlace(k, col)) return null;
-  const d = TRAP[k], m = d.s === 'f' ? S.floor : S.air, t = { id: S.nid++, k, col, w: WIDE[k] || 1, s: d.s, an: 0 }; fresh(t);
-  for (let i = 0; i < t.w; i++) m[col + i] = t; S.traps.push(t); return t;
+const blk = (c, r) => (c < 0 || c >= COLS || r < 0 || r >= GR) ? null : S.g[c * ROWS + r];
+function solid(c, r) {
+  if (c < 0 || r < 0) return false; if (c >= 25) return true;
+  if (r >= GR) { const p = S.pit[c]; return !p || (r === GR && (p.plank || p.fill >= PITCAP)); }
+  return !!S.g[c * ROWS + r];
 }
-function removeTrap(t) { const m = t.s === 'f' ? S.floor : S.air; for (let i = 0; i < t.w; i++) delete m[t.col + i]; S.traps.splice(S.traps.indexOf(t), 1); }
+const occ = (c, r) => S.occ[c * ROWS + r];
+/* building */
+// where a card would really go if you tapped tile (c, r): floor things drop down to the floor. Returns { c, r, ok }
+function spot(k, c, r) {
+  const d = TRAP[k]; c = Math.max(C0, Math.min(C1, c)); r = Math.max(1, Math.min(GR - 1, r));
+  if (d.p === 'pit') { const ok = c >= 3 && c <= C1 - 1 && !S.pit[c] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
+  const free = (cc, rr) => rr >= 1 && rr < GR && !solid(cc, rr) && !occ(cc, rr);
+  if (d.p === 'floor') { if (k === 'spikes' && free(c, r) && !solid(c, r + 1) && solid(c, r - 1) && blk(c, r - 1)) return { c, r, ok: true, ceil: true }; while (r < GR - 1 && free(c, r) && !solid(c, r + 1)) r++; return { c, r, ok: free(c, r) && solid(c, r + 1) }; }
+  if (k === 'crusher') return { c, r, ok: free(c, r) && free(c, r + 1) };
+  return { c, r, ok: free(c, r) };
+}
+function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; }
+function placeTrap(k, c, r) {
+  const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
+  if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
+  if (d.p === 'block') { S.g[c * ROWS + r] = { t: k, hp: BLOCKHP[k] }; return S.g[c * ROWS + r]; }
+  const t = { id: S.nid++, k, c, r, ceil: !!s.ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t;
+  if (k === 'firebar') S.g[c * ROWS + r] = { t: 'pivot', hp: BLOCKHP.pivot };
+  return t;
+}
+function removeTrap(t) { delete S.occ[t.c * ROWS + t.r]; if (t.k === 'firebar') S.g[t.c * ROWS + t.r] = null; const i = S.traps.indexOf(t); if (i >= 0) S.traps.splice(i, 1); }
+// take away whatever is on a tile (a trap, a block, or a pit). Returns true if something went
+function removeAt(c, r) {
+  const t = occ(c, r); if (t) { removeTrap(t); return true; }
+  const b = blk(c, r); if (b && b.t !== 'dirt') { S.g[c * ROWS + r] = null; unsupported(); return true; }
+  if (r >= GR - 1 && S.pit[c]) { delete S.pit[c]; return true; }
+  return false;
+}
+// floor traps whose floor has gone, and ceiling spikes whose block has gone, fall away
+function unsupported() { for (const t of S.traps.slice()) if ((TRAP[t.k].p === 'floor' && !t.ceil && !solid(t.c, t.r + 1)) || (t.ceil && !solid(t.c, t.r - 1))) { removeTrap(t); ev('break', t.c + .5, t.r + .5); } }
+/* the horde */
 function buildQueue() {
   const w = S.wave, d = S.endless ? Math.floor((w - 1) / 8) : S.ti, r = S.r, who = S.T.who, q = [];
-  const n = Math.round(4 + Math.min(w, 14) * (3 + Math.min(d, 9) * .45));
+  const n = Math.round(10 + Math.min(w, 16) * (4.4 + Math.min(d, 9) * .7));
   const kinds = who.slice(0, Math.min(who.length, 2 + Math.floor(w / 2)));
-  let t = 1.5;
+  let t = 1.2;
   for (let i = 0; i < n; i++) {
-    let k = kinds[Math.floor(r() * kinds.length)]; if (k === 'tank' && r() < .55) k = 'walker';
-    q.push({ at: t, k, drop: tw('drop') && r() < .25 });
-    t += tw('rush') ? (i % 4 === 3 ? 3.2 : .4) : Math.max(.5, 1.35 - w * .06 - d * .03) * (.7 + r() * .6);
+    let k = kinds[Math.floor(r() * kinds.length)]; if (k !== 'walker' && k !== 'runner' && r() < .45) k = 'walker'; if (k === 'tank' && r() < .5) k = 'walker';
+    q.push({ at: t, k, drop: tw('drop') && r() < .22 });
+    t += tw('rush') ? (i % 6 === 5 ? 2.6 : .16) : (i % 5 === 4 ? 1.1 : .32) * (.7 + r() * .6) * Math.max(.55, 1 - w * .03);
   }
-  if (w % 4 === 0) q.push({ at: t + 2, k: who[(w + d) % who.length], boss: true });
-  S.hs = 1 + d * .1 + (w - 1) * (.24 + Math.min(d, 9) * .03) + Math.pow(Math.max(0, w - 8), 1.6) * .08;
+  if (w % 4 === 0) q.push({ at: t + 1.5, k: 'walker', boss: true });
+  S.hs = 1 + d * .05 + Math.max(0, w - 8) * .12;
   return q;
 }
 function startWave() {
   S.wave++; if (S.endless) S.T = TOWERS[Math.floor((S.wave - 1) / 8) % 10];
-  S.traps.forEach(fresh); S.queue = buildQueue(); S.wn = S.queue.length; S.heroes = []; S.barrels = []; S.time = 0; S.tick = 0; S.wstop = 0; S.wgot = 0; S.running = true; S.fury = false; S.gust = 0; S.pend = [];
+  S.traps.forEach(fresh); for (const c in S.pit) { S.pit[c].fill = 0; S.pit[c].plank = false; } for (const b of S.g) if (b && b.t !== 'dirt') b.hp = BLOCKHP[b.t];
+  S.queue = buildQueue(); S.wn = S.queue.length; S.heroes = []; S.shots = []; S.time = 0; S.tick = 0; S.wstop = 0; S.wgot = 0; S.running = true; S.fury = false; S.gust = 0; S.pend = []; S.boot = 0;
 }
-function spawn(q, x) {
-  const H = HEROES[q.k], r = S.r;
-  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 8 + r() * 5 : 0, y: 0, hp: Math.ceil(H.hp * S.hs * (q.boss ? 7 : 1)), v: H.v * 1.5 * (q.boss ? .75 : 1), sh: (q.k === 'shield' ? 3 : 0) + (tw('armor') ? 1 : 0) + (q.boss ? 2 : 0),
-    st: 0, fz: 0, nap: 0, cage: 0, air: null, jcd: 0, bal: q.k === 'balloon', seen: {}, grit: q.boss ? .4 : 1, boss: !!q.boss, port: false, dis: q.k === 'disarmer', brd: q.k === 'builder', fall: q.drop ? 1.3 : 0, wob: r() * 6, fl: 0, lc: -1 };
+function spawn(q, x, y) {
+  const H = HEROES[q.k], r = S.r, sc = q.boss ? 2.2 : q.k === 'tank' ? 1.35 : 1;
+  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * 6 : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .5 : 1),
+    sh: (q.k === 'shield' ? 3 : 0) + (tw('armor') ? 1 : 0) + (q.boss ? 3 : 0), gr: !q.drop, tum: 0, st: 0, fz: 0, bal: q.k === 'balloon', chute: !!q.drop, boss: !!q.boss, port: false, dis: q.k === 'disarmer', planks: q.k === 'builder' ? 2 : 0, fuse: 0,
+    dec: {}, seen: {}, hit: {}, bash: 0, fl: 0, face: 1, stuck: 0, lx: 0, an: r() * 9, glue: false };
   h.max = h.hp; S.heroes.push(h); return h;
 }
 function kill(h, how) {
-  if (h.dead) return; h.dead = true; S.stopped++; S.wstop++; S.coins += h.boss ? 5 : 1; ev(how || 'pop', h.x, { k: h.k, y: h.y, boss: h.boss });
-  if (h.k === 'twins' && how !== 'fall') for (let i = 0; i < 2; i++) { const c = spawn({ k: 'runner' }, Math.max(0, h.x - i * .5)); c.st = .5 + i * .3; }
+  if (h.dead) return; h.dead = true; S.stopped++; S.wstop++; S.coins += h.boss ? 8 : 1; ev(how || 'pop', h.x, h.y - h.h / 2, { k: h.k, boss: h.boss });
+  if (h.k === 'twins' && how !== 'fall' && how !== 'eat') for (let i = 0; i < 2; i++) { const c = spawn({ k: 'runner' }, h.x - i * .4, h.y - .1); c.vy = -8; c.vx = -2 + i * 4; c.tum = .4; c.gr = false; }
 }
-function hurt(h, d, hit) {
-  if (h.dead) return;
-  if (hit && h.sh > 0) { h.sh--; ev('clang', h.x); return; }
-  h.hp -= d * (1 + .25 * (S.perks.dmg || 0)); h.fl = .15; if (h.hp <= 0) kill(h);
+function hurt(h, d, hit, how) {
+  if (h.dead) return false; if (h.bal) { h.bal = false; ev('bpop', h.x, h.y - 2.2); }
+  if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
+  h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
-function popB(h) { if (h.bal) { h.bal = false; h.st = Math.max(h.st, .5); ev('bpop', h.x); } }
-function knock(h, n) {
-  if (h.dead || h.air) return;
-  if (h.k === 'tank' || S.fury || h.grit < .2) return;
-  n *= (1 + .3 * (S.perks.knock || 0)) * (tw('ice') ? 2 : 1) * (S.T.tw === 'moon' ? 1.5 : 1) * h.grit; h.grit *= .7;
-  h.air = { t: 0, T: .45 + n * .05, x0: h.x, x1: Math.max(0, h.x - n), ht: 1 + n * .22 }; popB(h);
+// send a hero flying: it tumbles until it lands, and whatever it lands on gets a go at it
+function fling(h, vx, vy, t) {
+  if (h.dead || h.k === 'tank' || h.boss || S.fury) return;
+  const m = (tw('ice') ? 1.5 : 1) * (S.T.tw === 'moon' ? 1.25 : 1); h.vx = vx * m; h.vy = vy; h.tum = t || .8; h.gr = false; h.bal = false; h.chute = false;
 }
-const near = (h, a, b) => !h.dead && h.x >= a && h.x < b;
+const hits = (h, x, y, w, hh) => !(h.x + h.w / 2 <= x || h.x - h.w / 2 >= x + w || h.y <= y || h.y - h.h >= y + hh);
+function boxHit(x, y, w, hh) { const c0 = Math.floor(x - w / 2), c1 = Math.floor(x + w / 2 - .001), r0 = Math.floor(y - hh), r1 = Math.floor(y - .001); for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) if (solid(c, r)) return true; return false; }
+const cool = (h, t, s) => { if (h.hit[t.id] > S.time) return false; h.hit[t.id] = S.time + s; return true; };
 function stepTrap(t) {
-  if (t.off > 0) { t.off -= DT; return; }
-  t.t += DT; if (t.cd > 0) t.cd -= DT; if (t.an > 0) t.an -= DT;
-  const c = t.col, L = S.heroes, every = p => Math.floor(t.t / p) !== Math.floor((t.t - DT) / p);
-  const fire = (cd, a, b, max, fn) => { if (t.cd > 0) return; let n = 0; for (const h of L) if (near(h, a, b) && !h.air && !h.fall && n < max) { fn(h); n++; } if (n) { t.cd = cd; t.an = .5; ev(t.k, c + .5); } };
+  if (t.off > 0) { t.off -= DT; return; } t.t += DT; if (t.cd > 0) t.cd -= DT; if (t.an > 0) t.an -= DT;
+  const L = S.heroes, cx = t.c + .5, cy = t.r + .5;
+  const each = (R, fn) => { for (const h of L) if (!h.dead) { const dx = h.x - cx, dy = h.y - h.h / 2 - cy; if (dx * dx + dy * dy < R * R) fn(h, dx, dy); } };
   switch (t.k) {
-    case 'swing': if (every(1.2)) for (const h of L) if (near(h, c - .7, c + 1.7) && !h.air) { popB(h); hurt(h, 2, true); knock(h, 2); ev('bonk', h.x); } break;
-    case 'piano':
-      if (t.drop > 0) { t.drop -= DT; if (t.drop <= 0) { for (const h of L) if (near(h, c - .4, c + 1.4)) { popB(h); hurt(h, 6, true); } t.cd = 5; t.an = 1; ev('piano', c + .5); } }
-      else if (t.cd <= 0 && L.some(h => near(h, c - .1, c + 1.1) && !h.air)) t.drop = .35;
-      break;
-    case 'crusher': if (every(2)) { t.an = .4; let n = 0; for (const h of L) if (near(h, c - .15, c + 1.15)) { popB(h); hurt(h, 4, true); n++; } ev('slam', c + .5, { n }); } break;
-    case 'flame': if (t.t % 3 < 1.5) for (const h of L) if (near(h, c - .2, c + 1.2) && !h.air) { popB(h); hurt(h, 3.2 * DT, false); } break;
-    case 'barrel': if (every(4)) { S.barrels.push({ x: c, a: 0 }); ev('roll', c); } break;
-    case 'freeze': fire(5, c - 2, c + 3, 99, h => { h.fz = h.boss ? .7 : 1.6; }); break;
-    case 'cannon': if (t.cd <= 0) { let b = null; for (const h of L) if (near(h, c - 10, c + .5) && !h.air && (!b || h.x > b.x)) b = h; if (b) { popB(b); hurt(b, 3, true); t.cd = 2.2; t.an = .3; ev('shot', c, { to: b.x }); } } break;
-    case 'flower': fire(6, c - 1.5, c + 2.5, 99, h => { h.nap = h.boss ? 1.2 : 3; }); break;
-    case 'bubbles': fire(6, c - 1.5, c + 2.5, 3, h => { if (h.k !== 'tank' && !h.boss) h.air = { t: 0, T: 2.5, x0: h.x, x1: Math.max(0, h.x - 6), ht: 3, bub: true }; }); break;
-    case 'zapper': fire(3, c - 3, c + 4, 3, h => { popB(h); hurt(h, 3, true); ev('zap', c + .5, { to: h.x }); }); break;
-    case 'cage': fire(8, c - 1, c + 2, 3, h => { h.cage = h.boss ? 1.5 : 4; }); break;
-    case 'tornado': fire(7, c - 1.5, c + 2.5, 99, h => knock(h, 8)); break;
+    case 'spikes': if (t.uses > 0) for (const h of L) if (!h.dead && !h.bal && hits(h, t.c + .1, t.ceil ? t.r : t.r + .45, .8, .55) && cool(h, t, .6)) { t.uses--; t.an = .2; ev('stab', h.x, h.y); if (!hurt(h, 2, true, 'pop')) fling(h, -2, t.ceil ? 5 : -8, .35); if (t.uses <= 0) break; } break;
+    case 'ball': if (t.uses > 0) each(.78 , (h, dx, dy) => { if (t.uses > 0 && cool(h, t, .5)) { t.uses--; t.an = .2; ev('stab', h.x, h.y - h.h / 2); if (!hurt(h, 2, true, 'pop')) { const l = Math.hypot(dx, dy) || 1; fling(h, dx / l * 7, dy / l * 7 - 3, .5); } } }); break;
+    case 'bumper': if (t.uses > 0) each(.85, (h, dx, dy) => { if (cool(h, t, .25)) { t.uses--; t.an = .25; ev('boing', cx, cy); if (!hurt(h, 1, true, 'pop')) { const l = Math.hypot(dx, dy) || 1; fling(h, dx / l * 12 - 2, dy / l * 12 - 4, .7); } } }); break;
+    case 'saw': { const p = (t.t * .9) % 4, o = p < 2 ? p - 1 : 3 - p; t.x = cx + o * 2; for (const h of L) if (!h.dead) { const dx = h.x - t.x, dy = h.y - h.h / 2 - cy; if (dx * dx + dy * dy < .72 && cool(h, t, .4)) { ev('saw', h.x, h.y - h.h / 2); if (!hurt(h, 3, true, 'pop')) fling(h, -4, -9, .5); } } break; }
+    case 'firebar': { const a = t.t * 2.1; for (let i = 1; i <= 4; i++) { const fx = cx + Math.cos(a) * i * .8, fy = cy + Math.sin(a) * i * .8; for (const h of L) if (!h.dead) { const dx = h.x - fx, dy = h.y - h.h / 2 - fy; if (dx * dx + dy * dy < .36 && cool(h, t, .6)) { ev('burn', h.x, h.y - h.h / 2); hurt(h, 2, false, 'burn'); } } } break; }
+    case 'spring': for (const h of L) if (!h.dead && !h.bal && h.gr && h.tum <= 0 && Math.abs(h.x - cx) < .5 && Math.abs(h.y - (t.r + 1)) < .2) { t.an = .25; ev('boing', cx, cy); if (h.k === 'tank' || h.boss) { if (cool(h, t, 1)) hurt(h, 1, false); } else fling(h, -5.5 - S.r() * 3, -15.5, 1.1); } break;
+    case 'geyser': t.on = t.t % 2.4 < 1.5; if (t.on) for (const h of L) if (!h.dead && Math.abs(h.x - cx) < .55 && h.y > t.r - 4 && h.y <= t.r + 1.05 && h.k !== 'tank' && !h.boss && cool(h, t, .5)) { ev('whoosh', cx, cy); fling(h, h.vx * .3, -17, .9); } break;
+    case 'crusher': {
+      if (t.st === 0) { if (t.cd <= 0) for (const h of L) if (!h.dead && Math.abs(h.x - cx) < .65 + h.w / 2 && h.y > t.r + 1) { t.st = 1; t.vy = 0; break; } }
+      else if (t.st === 1) { t.vy += 70 * DT; t.y += t.vy * DT; for (const h of L) if (!h.dead && Math.abs(h.x - cx) < .5 + h.w / 2 && h.y - h.h < t.y + 1 && h.y > t.y && cool(h, t, .5)) hurt(h, 9, false, 'squash'); if (solid(t.c, Math.floor(t.y + 1))) { t.y = Math.floor(t.y + 1) - 1; t.st = 2; t.cd = .45; ev('slam', cx, t.y + 1); } }
+      else if (t.st === 2) { if (t.cd <= 0) t.st = 3; } else { t.y -= 2.6 * DT; if (t.y <= t.r) { t.y = t.r; t.st = 0; t.cd = .25; } }
+      break; }
+    case 'tesla': if (t.cd <= 0) { let n = 0; each(3.2, h => { if (n < 3) { n++; ev('zap', cx, t.r - .4, { tx: h.x, ty: h.y - h.h / 2 }); if (!hurt(h, 2, true, 'burn')) h.st = Math.max(h.st, .35); } }); if (n) { t.cd = 1.5; t.an = .3; } } break;
+    case 'chomper': if (t.cd <= 0) for (const h of L) if (!h.dead && !h.bal && Math.abs(h.x - cx) < .75 && Math.abs(h.y - h.h / 2 - cy) < .9) { t.cd = 1.3; t.an = .45; ev('chomp', cx, cy); if (h.k === 'tank' || h.boss) hurt(h, 4, true); else kill(h, 'eat'); break; } break;
+    case 'cannon': if (t.cd <= 0 && L.some(h => !h.dead && h.x < cx && h.x > cx - 13 && Math.abs(h.y - (t.r + 1)) < 2)) { t.cd = 2.3; t.an = .25; S.shots.push({ k: 'ball', x: cx - .6, y: cy, vx: -11, vy: 0, n: 3, hit: {} }); ev('fire', cx - .6, cy); } break;
+    case 'bomb': if (!t.used) { if (t.fz > 0) { t.fz -= DT; if (t.fz <= 0) { t.used = true; ev('boom', cx, cy); each(2.7, (h, dx, dy) => { const l = Math.hypot(dx, dy) || 1; if (!hurt(h, l < 1.5 ? 4 : 2, false, 'pop')) fling(h, dx / l * 9, -13 - (2.7 - l) * 2, 1); }); for (const o of S.traps) if (o.k === 'bomb' && !o.used && !(o.fz > 0) && Math.hypot(o.c - t.c, o.r - t.r) < 2.5) o.fz = .2; } } else each(.75, () => { if (!(t.fz > 0)) { t.fz = .4; ev('fuse', cx, cy); } }); } break;
+    case 'boulder': if (!t.used && L.some(h => !h.dead && h.x < cx + .5 && h.x > cx - 4 && h.y > t.r)) { t.used = true; S.shots.push({ k: 'rock', x: cx, y: cy, vx: -2, vy: 0, n: 10, hit: {} }); ev('rumble', cx, cy); } break;
+    case 'flame': t.on = t.t % 3 < 1.5; if (t.on) for (const h of L) if (!h.dead && Math.abs(h.x - cx) < .5 + h.w / 4 && h.y > t.r - 2.2 && h.y - h.h < t.r + 1 && cool(h, t, .55)) { ev('burn', h.x, h.y - h.h / 2); hurt(h, 2, false, 'burn'); } break;
+    case 'portal': each(.8, h => { if (!h.port && t.cd <= 0 && !h.boss) { h.port = true; t.cd = .5; t.an = .4; ev('port', h.x, h.y - h.h / 2); h.x = .8; h.y = GR; h.vx = h.vy = 0; h.tum = 0; h.st = .3; } }); break;
+    case 'freeze': if (t.cd <= 0) { let n = 0; each(2.7, h => { h.fz = h.boss ? .5 : 1.6; n++; }); if (n) { t.cd = 5; t.an = .6; ev('freeze', cx, cy); } } break;
+    case 'gold': for (const h of L) if (!h.dead && h.gr && !h.seen[t.id] && Math.abs(h.x - cx) < .5 && Math.abs(h.y - (t.r + 1)) < .3) { h.seen[t.id] = 1; h.st = h.boss ? .6 : 1.3; S.coins++; ev('coin', h.x, h.y - h.h); } break;
+    case 'magnet': each(3, h => { if (h.sh > 0) { h.sh = 0; ev('yank', h.x, h.y - h.h, { tx: cx, ty: cy }); } }); break;
+    case 'cloud': if (t.cd <= 0) for (const h of L) if (!h.dead && Math.abs(h.x - cx) < .8 && h.y > t.r + .5) { t.cd = 1.25; t.an = .25; ev('bolt', cx, t.r + .8, { tx: h.x, ty: h.y - h.h / 2 }); hurt(h, 3, true, 'burn'); break; } break;
   }
 }
 function stepHero(h) {
-  if (h.fl > 0) h.fl -= DT;
-  if (h.air) { const a = h.air; a.t += DT; const f = Math.min(1, a.t / a.T); h.x = a.x0 + (a.x1 - a.x0) * f; h.y = Math.sin(Math.PI * f) * a.ht; if (f >= 1) { h.air = null; h.y = 0; h.st = Math.max(h.st, a.slip ? 1.2 : .25); } return; }
-  if (h.fall > 0) { h.fall -= DT; h.y = h.fall * 4; return; } h.y = 0;
-  if (h.jcd > 0) h.jcd -= DT;
-  if (S.fury) h.fz = h.nap = h.cage = h.st = 0;
-  if (h.fz > 0) { h.fz -= DT; return; } if (h.nap > 0) { h.nap -= DT; return; } if (h.cage > 0) { h.cage -= DT; return; } if (h.st > 0) { h.st -= DT; return; }
-  let v = h.v * (1 - .08 * (S.perks.slow || 0)) * (S.gust > 0 ? 1.7 : 1) * (S.fury ? 2 : 1);
-  const c = Math.floor(h.x), t = S.floor[c], enter = c !== h.lc; h.lc = c; h.bash = false;
-  if (t && !h.bal && !(t.off > 0)) {
-    if (h.k === 'jumper' && enter && t.k !== 'wall' && h.jcd <= 0) { h.jcd = 4; h.air = { t: 0, T: .55, x0: h.x, x1: h.x + (S.T.tw === 'moon' ? 4 : 2.2), ht: 1.6 }; return; }
-    if (h.dis && t.k !== 'wall' && t.k !== 'trapdoor') { t.off = 8; h.dis = false; h.st = .6; ev('off', c + .5); return; }
-    switch (t.k) {
-      case 'spring': if (t.cd <= 0) { t.cd = 1.2; t.an = .3; knock(h, 5); ev('boing', c + .5); } break;
-      case 'spikes': if (t.uses > 0 && !(h.seen[t.id] > S.time)) { h.seen[t.id] = S.time + 1.2; t.uses--; hurt(h, 2, true); ev('stab', c + .5); } break;
-      case 'glue': v *= tw('ice') ? .66 : .33; break;
-      case 'trapdoor':
-        if (t.board || t.uses <= 0 || h.k === 'tank' || h.boss) break;
-        if (h.brd) { t.board = true; h.brd = false; h.st = 1.2; ev('board', c + .5); return; }
-        if (h.k === 'climber') { if (!h.seen[t.id]) { h.seen[t.id] = 1; h.st = 2; hurt(h, 1, false); } break; }
-        t.uses--; t.an = .4; kill(h, 'fall'); return;
-      case 'banana': if (t.uses > 0 && t.cd <= 0) { t.uses--; t.cd = .4; knock(h, 3); if (h.air) h.air.slip = true; ev('slip', c + .5); } break;
-      case 'glove': if (t.cd <= 0) { t.cd = 2.5; t.an = .4; hurt(h, 1, true); knock(h, 6); ev('punch', c + .5); } break;
-      case 'portal': if (t.cd <= 0 && !h.port) { h.port = true; t.cd = 3; t.an = .5; ev('port', h.x); h.x = 0; h.st = .4; return; } break;
-      case 'conveyor': v = Math.max(-.4, v - 1.35); break;
-      case 'wall': if (t.hp > 0) { if (h.k === 'climber') v *= .4; else { t.hp -= DT * (h.boss ? 4 : h.k === 'tank' ? 2 : 1); v = 0; h.bash = true; if (t.hp <= 0) ev('crumble', c + .5); } } break;
-      case 'scarecrow': if (!h.seen[t.id]) { h.seen[t.id] = 1; h.st = h.boss ? .8 : 2; ev('yell', h.x); return; } break;
-      case 'statue': if (!h.seen[t.id]) { h.seen[t.id] = 1; h.st = 1.5; S.coins++; ev('coin', h.x); return; } break;
-    }
-    if (h.air || h.dead) return;
+  if (h.fl > 0) h.fl -= DT; h.an += DT;
+  if (h.fz > 0) { h.fz -= DT; if (S.fury) h.fz = 0; return; }
+  const T = S.T, g = 40 * (T.tw === 'moon' ? .55 : 1), H = HEROES[h.k];
+  // stuck inside something that was just built: pop up out of it
+  if (boxHit(h.x, h.y, h.w * .6, h.h * .6)) { h.y -= .25; h.vy = Math.min(h.vy, 0); if (h.y < 1) h.y = 1; return; }
+  let ax = 0;
+  if (h.bal) { const ty = GR - 3.6; h.vy = (ty - h.y) * 3; ax = h.spd * .8; }
+  else if (h.chute) { h.vy = Math.min(h.vy + g * DT, 2.2); ax = .6; }
+  else h.vy = Math.min(26, h.vy + g * DT);
+  if (h.st > 0) { h.st -= DT; if (S.fury) h.st = 0; }
+  if (h.tum > 0) { if (h.gr) { h.tum -= DT * 3; h.vx *= .86; } else h.tum = Math.max(h.tum - DT, .05); }
+  else if (h.ctl) {   // a hero a friend is playing (the party mode): run, jump, dash, bash
+    const I = S.inp || {}, c = Math.floor(h.x), fr = Math.floor(h.y - .01), o = h.gr ? occ(c, fr) : null, glue = o && !(o.off > 0) && o.k === 'glue'; let sp = glue ? 1.6 : 5.2;
+    if (o && o.k === 'belt' && !(o.off > 0)) h.x -= 2.6 * DT; if (h.dcd > 0) h.dcd -= DT; h.coy = h.gr ? .1 : Math.max(0, (h.coy || 0) - DT); h.bash = 0;
+    if (h.st > 0) h.vx = 0; else if (h.dashT > 0) { h.dashT -= DT; h.vx = h.face * 14; h.vy = 0; }
+    else { h.vx = (I.x || 0) * sp; if (I.x) h.face = I.x > 0 ? 1 : -1; if (I.dash && !(h.dcd > 0)) { h.dashT = .15; h.dcd = 1.1; ev('whoosh', h.x, h.y - .5); } if (I.jump && h.coy > 0 && !glue) { h.vy = -14.5 * (T.tw === 'moon' ? .8 : 1); h.gr = false; h.coy = 0; ev('jump', h.x, h.y); }
+      const c1 = Math.floor(h.x + h.face * (h.w / 2 + .15)), b = I.x && h.gr ? blk(c1, fr) : null; if (b && b.t !== 'dirt') { h.bash = 1; b.hp -= 1.5 * DT; if (b.hp <= 0) breakBlock(c1, fr); } }
   }
-  for (const a of S.traps) {
-    if (a.s !== 'a' || a.off > 0) continue;
-    if (a.k === 'fan' && h.x >= a.col - 3 && h.x < a.col + 1) v = h.bal ? -1.3 : v * .45;
-    else if (a.k === 'bees' && h.x >= a.col - 2 && h.x < a.col + 3) { v *= .7; popB(h); hurt(h, .9 * DT, false); if (h.dead) return; }
-    else if (a.k === 'magnet' && h.x >= a.col - 2 && h.x < a.col + 3) { if (h.sh) { h.sh = 0; ev('clang', h.x); } if (h.k === 'tank' || h.boss) v *= .5; }
+  else if (!h.bal && !h.chute) {
+    h.glue = false; h.bash = 0;
+    if (h.gr && h.st <= 0) {
+      let v = h.spd * (1 - .0 ) * (S.gust > 0 ? 1.6 : 1) * (S.fury ? 1.6 : 1); const c = Math.floor(h.x), fr = Math.floor(h.y - .01), o = occ(c, fr);
+      if (o && !(o.off > 0)) { if (o.k === 'glue') { v *= tw('ice') ? .6 : .3; h.glue = true; } else if (o.k === 'belt') v -= 2.6; if (h.dis && o.k !== 'gold' && o.k !== 'glue') { o.off = 8; h.dis = false; h.st = .5; ev('off', o.c + .5, o.r + .5); } }
+      ax = v; const c1 = Math.floor(h.x + h.w / 2 + .18), jv = n => -Math.sqrt(2 * g * (n + .55));
+      if (c1 !== c || solid(c1, fr)) {
+        if (solid(c1, fr)) {
+          let n = 1; while (n < 7 && solid(c1, fr - n)) n++;
+          let room = true; for (let i = 1; i <= n && room; i++) if (solid(c, fr - i - (h.sc > 1 ? 1 : 0))) room = false;
+          if (h.k === 'climber' && room) { h.vy = -6; h.gr = false; ax = .8; }
+          else if (n <= H.jh && room && !h.glue) { h.vy = jv(n); h.gr = false; ev('jump', h.x, h.y); }
+          else { // bash the wall, lowest breakable block first; a Blaster blows it up instead
+            ax = 0; let b = null, bc = c1, br = fr; for (let i = 0; i < n && !b; i++) { const q = blk(c1, fr - i); if (q && q.t !== 'dirt') { b = q; br = fr - i; } } if (!b) for (let i = 1; i <= n + 1 && !b; i++) { const q = blk(c, fr - i); if (q && q.t !== 'dirt') { b = q; bc = c; br = fr - i; } }
+            if (b) { h.bash = 1; if (h.k === 'bomber' && !h.fuse) { h.fuse = .9; ev('fuse', h.x, h.y - h.h); } b.hp -= (h.boss ? 9 : h.k === 'tank' ? 3 : 1) * DT; if (b.hp <= 0) breakBlock(bc, br); }
+          }
+        } else if (!solid(c1, fr + 1) && !h.glue) {
+          // an edge: a step down, or a pit?
+          let deep = true; for (let i = 2; i <= 3; i++) if (solid(c1, fr + i)) deep = false;
+          if (deep) { if (h.dec[c1] == null) h.dec[c1] = S.r() < H.pit || h.boss; if (h.planks > 0 && S.pit[c1] && !S.pit[c1].plank) { S.pit[c1].plank = true; h.planks--; h.st = .45; ax = 0; ev('plank', c1 + .5, GR); } else if (h.dec[c1]) { h.vy = h.boss ? -9 : -11.5; h.gr = false; ev('jump', h.x, h.y); } }
+        } else if (h.k === 'jumper') { const q = occ(c1, fr); if (q && TRAP[q.k].p === 'floor' && q.k !== 'gold' && !h.dec['t' + q.id]) { h.dec['t' + q.id] = 1; h.vy = -11; h.gr = false; } }
+      }
+    } else if (!h.gr) ax = h.vx > 0 ? h.vx : h.spd * .9;
+    if (h.st > 0) ax = 0; h.vx = ax;
   }
-  h.x = Math.max(0, h.x + v * DT);
-  if (h.x >= DOOR) { h.dead = true; h.in = true; const d = h.boss ? 4 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', DOOR, { d }); }
+  if (h.bal || h.chute) h.vx = ax;
+  if (h.fuse > 0) { h.fuse -= DT; if (h.fuse <= 0) { const c = Math.floor(h.x) + 1, r = Math.floor(h.y - .5); ev('boom', h.x + .5, h.y - .5); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const q = blk(c + i, r + j); if (q && q.t !== 'dirt') breakBlock(c + i, r + j); } kill(h, 'pop'); return; } }
+  // move, one axis at a time
+  let nx = h.x + h.vx * DT; if (nx < .3) { nx = .3; if (h.tum > 0) h.vx = Math.abs(h.vx) * .5; }
+  if (boxHit(nx, h.y - .02, h.w, h.h - .04)) { if (h.tum > 0) h.vx = -h.vx * .45; else h.vx = 0; } else h.x = nx;
+  let ny = h.y + h.vy * DT; const was = h.gr; h.gr = false;
+  if (h.vy >= 0) { if (boxHit(h.x, ny, h.w, h.h)) { ny = Math.floor(ny); if (h.tum > 0 && h.vy > 13) { ev('thud', h.x, ny); if (hurt(h, 1, false, 'pop')) return; h.vy = -h.vy * .3; } else { h.vy = 0; h.gr = true; if (h.chute) h.chute = false; } } }
+  else if (boxHit(h.x, ny, h.w, h.h)) { ny = h.y; h.vy = 0; }
+  h.y = ny;
+  if (h.y > GR + 1.7) { const c = Math.floor(h.x), p = S.pit[c]; if (p) p.fill++; kill(h, 'fall'); return; }
+  // nobody stays stuck: three seconds without getting anywhere and they smash what is in the way, or scramble over it
+  if (h.x > h.lx + .4) { h.lx = h.x; h.stuck = 0; } else if (h.tum <= 0 && !h.ctl && (!h.bash || S.time > 95)) { h.stuck += DT; if (h.stuck > (S.fury ? 1 : 3)) { h.stuck = 0; const c = Math.floor(h.x), fr = Math.floor(h.y - .01); let done = false;
+    for (let i = 0; i < 4 && !done; i++) for (let j = 0; j <= 1 && !done; j++) { const q = blk(c + j, fr - i); if (q && q.t !== 'dirt') { breakBlock(c + j, fr - i); done = true; } }
+    if (!done) { let r = fr; while (r > 1 && solid(c + 1, r)) r--; h.x = c + 1.5; h.y = r + 1; h.vy = 0; h.lx = h.x; ev('jump', h.x, h.y); } } }
+  if (h.x >= DOORX) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', DOORX, GR - 1); return; } const d = h.boss ? 5 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', DOORX, GR - 1, { d }); }
 }
+function breakBlock(c, r) { const b = blk(c, r); if (!b || b.t === 'dirt') return; const t = occ(c, r); if (t) removeTrap(t); S.g[c * ROWS + r] = null; ev('crumble', c + .5, r + .5, { bk: b.t }); unsupported(); }
+function stepShot(s) {
+  if (s.k === 'rock') { s.vy += 40 * DT; s.vx = Math.max(-6.5, s.vx - 8 * DT); s.y += s.vy * DT; if (boxHit(s.x, s.y + .45, .8, .9)) { s.y = Math.floor(s.y + .45) - .45; s.vy = 0; } s.x += s.vx * DT; if (boxHit(s.x - .1, s.y + .3, .7, .6)) { s.vx = 0; s.n -= DT * 6; } }
+  else s.x += s.vx * DT;
+  for (const h of S.heroes) if (!h.dead && !s.hit[h.id] && Math.abs(h.x - s.x) < .55 + h.w / 2 && Math.abs(h.y - h.h / 2 - s.y) < .6 + h.h / 2) { s.hit[h.id] = 1; s.n--; ev('thud', h.x, h.y - h.h / 2); if (!hurt(h, s.k === 'rock' ? 3 : 2, true, s.k === 'rock' ? 'squash' : 'pop')) fling(h, -7, -7, .6); if (s.n <= 0) break; }
+  if (s.n <= 0 || s.x < 0 || s.y > GR + 2 || (s.k === 'ball' && solid(Math.floor(s.x), Math.floor(s.y)))) { s.dead = true; ev('puff', s.x, s.y); }
+}
+// the wizard's boot comes down on column x
+function stomp(x) { const w = 1.25 + .35 * (S.perks.boot || 0); let n = 0; for (const h of S.heroes) if (!h.dead && Math.abs(h.x - x) < w + h.w / 2) { n++; if (!hurt(h, 6, false, 'squash')) h.st = .5; } S.boot = 7 * Math.pow(.67, S.perks.boot || 0); ev('boot', x, GR, { n, w }); }
+function doPend(p) { if (p.a === 'place') placeTrap(p.k, p.c, p.r); else if (p.a === 'stomp') { if (S.boot <= 0) stomp(p.x); } else if (p.a === 'send') spawn({ k: 'runner' }); }
 // one step. Returns true when the wave is over.
 function step() {
   if (!S.running) return true;
-  S.tick++; S.time += DT;
-  for (let i = S.pend.length - 1; i >= 0; i--) if (S.pend[i].tick <= S.tick) { placeTrap(S.pend[i].k, S.pend[i].col); S.pend.splice(i, 1); }
+  S.tick++; S.time += DT; if (S.boot > 0) S.boot -= DT;
+  for (let i = 0; i < S.pend.length; i++) if (S.pend[i].tick <= S.tick) { doPend(S.pend[i]); S.pend.splice(i--, 1); }
   while (S.queue.length && S.queue[0].at <= S.time) spawn(S.queue.shift());
-  if (tw('wind')) { const p = S.time % 6; if (p >= 4.5 && S.gust <= 0) ev('gust', 0); S.gust = p >= 4.5 ? 1 : 0; }
-  if (!S.fury && S.time > 60) { S.fury = true; ev('fury', 14); }
+  if (tw('wind')) { const p = S.time % 6; if (p >= 4.5 && S.gust <= 0) ev('gust', 0, 0); S.gust = p >= 4.5 ? 1 : 0; }
+  if (!S.fury && S.time > 70) { S.fury = true; ev('fury', 13, 5); }
   for (const t of S.traps) stepTrap(t);
-  for (const b of S.barrels) { b.x -= 4 * DT; b.a -= .3; for (const h of S.heroes) if (!h.dead && !h.air && !h.bal && Math.abs(h.x - b.x) < .5) { hurt(h, 2, true); knock(h, 2); b.x = -9; ev('bonk', h.x); break; } }
-  S.barrels = S.barrels.filter(b => b.x > -1);
+  for (const s of S.shots) stepShot(s); if (S.shots.length) S.shots = S.shots.filter(s => !s.dead);
   const n = S.heroes.length; for (let i = 0; i < n; i++) if (!S.heroes[i].dead) stepHero(S.heroes[i]);
-  for (const m of S.heroes) if (m.k === 'healer' && !m.dead) for (const h of S.heroes) if (h !== m && !h.dead && Math.abs(h.x - m.x) < 2 && h.hp < h.max) h.hp = Math.min(h.max, h.hp + .8 * DT);
+  if (S.tick % 30 === 0) for (const m of S.heroes) if (m.k === 'healer' && !m.dead) for (const h of S.heroes) if (h !== m && !h.dead && Math.abs(h.x - m.x) < 2.2 && h.hp < h.max) { h.hp = Math.min(h.max, h.hp + .5); }
   S.heroes = S.heroes.filter(h => !h.dead);
   if (S.hp <= 0 || (!S.queue.length && !S.heroes.length)) { S.running = false; return true; }
   return false;
