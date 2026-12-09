@@ -24,9 +24,9 @@
   {
    "id": "h1",
    "who": "N",
-   "text": "Two thirty on the clock. A whole graveyard of monsters.",
+   "text": "Two thirty. A whole graveyard of monsters.",
    "shot": "hook",
-   "cap": "2:30 on the clock. A whole graveyard of monsters.",
+   "cap": "2:30. A whole graveyard of monsters.",
    "gap": 0,
    "mood": "",
    "prompt": "",
@@ -46,9 +46,8 @@
   {
    "id": "h3",
    "who": "N",
-   "text": "Rewind two and a half minutes. Finn is not a fighter.",
+   "text": "Rewind. Finn is not a fighter.",
    "shot": "rewind",
-   "cap": "Rewind two and a half minutes. Finn is not a fighter.",
    "gap": 0.15,
    "mood": "",
    "prompt": "",
@@ -79,9 +78,8 @@
   {
    "id": "s3",
    "who": "N",
-   "text": "And his knives start flying. All by themselves!",
+   "text": "His knives fly. All by themselves!",
    "shot": "knives",
-   "cap": "And his knives start flying. All by themselves!",
    "gap": 0.1,
    "mood": "",
    "prompt": "",
@@ -107,7 +105,8 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 2.643
+   "dur": 2.643,
+   "takes": 5
   },
   {
    "id": "s6",
@@ -117,57 +116,58 @@
    "cap": "Level two! Pick one of three.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.836
   },
   {
    "id": "s7",
    "who": "N",
-   "text": "Orbit Blades. Now the blades circle him.",
+   "text": "Orbit Blades. They circle him!",
    "shot": "orbit",
-   "cap": "Orbit Blades. Now the blades circle him.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.466
   },
   {
    "id": "s8",
    "who": "N",
-   "text": "Fifty zombies? Don't fight. Keep running.",
+   "text": "Fifty zombies? Just keep running.",
    "shot": "fifty",
-   "cap": "Fifty zombies? Don't fight. Keep running.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.729
   },
   {
    "id": "s9",
    "who": "N",
-   "text": "Battle Axe. Lightning. Fireball. Frost Nova. Every level, the storm gets bigger.",
+   "text": "Battle Axe. Lightning. Fireball. Frost Nova. Every level, it grows!",
    "shot": "build",
-   "cap": "Battle Axe. Lightning. Fireball. Frost Nova. Every level, the storm gets bigger.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 5.707
   },
   {
    "id": "s10",
    "who": "N",
-   "text": "A glowing elite goes down, and drops a treasure chest!",
+   "text": "A glowing elite goes down. Treasure chest!",
    "shot": "elite",
-   "cap": "A glowing elite goes down, and drops a treasure chest!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.611
   },
   {
    "id": "s11",
    "who": "N",
-   "text": "But one wrong turn, and his health is almost gone.",
+   "text": "One wrong turn, and his health is almost gone.",
    "shot": "close",
-   "cap": "But one wrong turn, and his health is almost gone.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.16
   },
   {
    "id": "s12",
@@ -177,7 +177,8 @@
    "cap": "Roast chicken! Plus thirty health. Saved!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.728
   },
   {
    "id": "s13",
@@ -187,27 +188,29 @@
    "cap": "Then the swarm hits. From every side at once.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.92
   },
   {
    "id": "s14",
    "who": "N",
-   "text": "Finn doesn't stop. He doesn't fight. He just runs, and the storm breaks the horde.",
+   "text": "Finn doesn't fight. He just runs, and the storm breaks the horde.",
    "shot": "storm",
-   "cap": "Finn doesn't stop. He doesn't fight. He just runs, and the storm breaks the horde.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.198
   },
   {
    "id": "s15",
    "who": "N",
-   "text": "Two thirty. The ground splits open. The Bone Colossus rises.",
+   "text": "Two thirty. The ground splits. The Bone Colossus rises!",
    "shot": "boss",
-   "cap": "2:30. The ground splits open. The Bone Colossus rises.",
+   "cap": "2:30. The ground splits. The Bone Colossus rises!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.271
   },
   {
    "id": "s16",
@@ -217,7 +220,8 @@
    "cap": "Finn still can't fight. He doesn't need to.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.155
   },
   {
    "id": "n90",
@@ -227,7 +231,8 @@
    "cap": "Horde Breaker is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.457
   },
   {
    "id": "n91",
@@ -237,7 +242,8 @@
    "cap": "box.pulseform.org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

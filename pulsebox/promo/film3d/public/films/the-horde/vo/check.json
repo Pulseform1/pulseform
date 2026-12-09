@@ -78,5 +78,135 @@
   "sim": 0.907,
   "pesq": 4.09,
   "heard": "every monster drops a gem jims level you up"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.85,
+  "sim": 0.852,
+  "pesq": 4.14,
+  "heard": "level two pick one of three"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.11,
+  "sim": 0.889,
+  "pesq": 3.46,
+  "heard": "orbit blades now the blades circle him"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.67,
+  "sim": 0.88,
+  "pesq": 4.05,
+  "heard": "fifty zombes dont fight keep running"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.63,
+  "sim": 0.912,
+  "pesq": 3.88,
+  "heard": "battle axe lightning fireball frost nova every level the storm gets bigger"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 2.99,
+  "sim": 0.92,
+  "pesq": 3.91,
+  "heard": "a glowing alite goes down and drops a treasure chest"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.42,
+  "sim": 0.898,
+  "pesq": 3.74,
+  "heard": "but one wrong turn and his health is almost gone"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.75,
+  "sim": 0.873,
+  "pesq": 3.9,
+  "heard": "roast chicken plus thirty health saved"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.28,
+  "sim": 0.907,
+  "pesq": 3.82,
+  "heard": "then the swarm hits from every side at once"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.84,
+  "sim": 0.914,
+  "pesq": 3.98,
+  "heard": "finn doesnt stop he doesnt fight he just runs and the storm breaks the horde"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.35,
+  "rate": 2.58,
+  "sim": 0.926,
+  "pesq": 3.63,
+  "heard": "two thirty the ground splits open the bone colossus rises"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 4.17,
+  "sim": 0.86,
+  "pesq": 3.94,
+  "heard": "finn still cant fight he doesnt need to"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.964,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.83,
+  "sim": 0.848,
+  "pesq": 4.07,
+  "heard": "hoard breaker is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

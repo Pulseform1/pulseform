@@ -66,7 +66,8 @@
    "shot": "you",
    "cap": "Now *you're* down there. *Blind*... or *heard.*",
    "gap": 0.8,
-   "mood": ""
+   "mood": "",
+   "dur": 2.451
   },
   {
    "id": "n07",
@@ -75,7 +76,8 @@
    "shot": "ping1",
    "cap": "Something at the *edge.*",
    "gap": 1.4,
-   "mood": ""
+   "mood": "",
+   "dur": 1.197
   },
   {
    "id": "n08",
@@ -84,7 +86,9 @@
    "shot": "ping2",
    "cap": "*Closer.*",
    "gap": 1.4,
-   "mood": ""
+   "mood": "",
+   "dur": 0.662,
+   "takes": 8
   },
   {
    "id": "n09",
@@ -93,7 +97,9 @@
    "shot": "dark",
    "cap": "Engine off. *Total black.*",
    "gap": 0.8,
-   "mood": ""
+   "mood": "",
+   "dur": 1.64,
+   "takes": 8
   },
   {
    "id": "n10",
@@ -102,7 +108,8 @@
    "shot": "scrape",
    "cap": "That *isn't* rock.",
    "gap": 3.4,
-   "mood": ""
+   "mood": "",
+   "dur": 1.082
   },
   {
    "id": "n11",
@@ -111,7 +118,8 @@
    "shot": "pass",
    "cap": "Long. Slow. *Very big.*",
    "gap": 1.0,
-   "mood": ""
+   "mood": "",
+   "dur": 2.116
   },
   {
    "id": "n13",
@@ -120,7 +128,8 @@
    "shot": "flare",
    "cap": "It *recoils* from the light.",
    "gap": 2.4,
-   "mood": ""
+   "mood": "",
+   "dur": 1.57
   },
   {
    "id": "n14",
@@ -129,7 +138,8 @@
    "shot": "lastlog",
    "cap": "The *last log.* Keep quiet. Keep moving. And when the screen goes *red...*",
    "gap": 0.8,
-   "mood": ""
+   "mood": "",
+   "dur": 4.348
   },
   {
    "id": "n15",
@@ -138,7 +148,8 @@
    "shot": "answer",
    "cap": "Then you hear a *ping*... you didn't *send.*",
    "gap": 2.0,
-   "mood": ""
+   "mood": "",
+   "dur": 2.003
   },
   {
    "id": "n16",
@@ -147,7 +158,8 @@
    "shot": "answer",
    "cap": "It *learned* the sound.",
    "gap": 0.5,
-   "mood": ""
+   "mood": "",
+   "dur": 1.448
   },
   {
    "id": "n17",
@@ -156,7 +168,8 @@
    "shot": "eye",
    "cap": "The last thing on the scope... was an *eye.*",
    "gap": 1.0,
-   "mood": ""
+   "mood": "",
+   "dur": 2.456
   },
   {
    "id": "e01",
@@ -165,7 +178,9 @@
    "shot": "comment",
    "cap": "Would you *ping?*",
    "gap": 2.2,
-   "mood": ""
+   "mood": "",
+   "dur": 1.091,
+   "takes": 8
   },
   {
    "id": "n90",
@@ -174,7 +189,8 @@
    "shot": "cta",
    "cap": "*Deep Signal* is free on *Pulsebox.*",
    "gap": 0.8,
-   "mood": ""
+   "mood": "",
+   "dur": 2.665
   },
   {
    "id": "n91",
@@ -183,7 +199,8 @@
    "shot": "cta",
    "cap": "*box.pulseform.org.* Play it on a *computer.*",
    "gap": 0.3,
-   "mood": ""
+   "mood": "",
+   "dur": 3.023
   }
  ]
 }

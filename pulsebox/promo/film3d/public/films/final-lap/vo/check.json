@@ -1,0 +1,52 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.9,
+  "sim": 0.834,
+  "pesq": 3.76,
+  "heard": "last lap last corner two carts side by side"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 5.29,
+  "sim": 0.87,
+  "pesq": 3.86,
+  "heard": "and only one of them is going to win"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 2.88,
+  "sim": 0.9,
+  "pesq": 3.91,
+  "heard": "forty seconds earlier"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.972,
+  "extra": [],
+  "wp": 0.34,
+  "rate": 3.12,
+  "sim": 0.865,
+  "pesq": 4.05,
+  "heard": "turbo laps six carts three laps sunset loop"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.964,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.02,
+  "sim": 0.881,
+  "pesq": 4.18,
+  "heard": "duke gold plated cart never loses"
+ }
+}

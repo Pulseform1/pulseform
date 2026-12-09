@@ -58,5 +58,145 @@
   "sim": 0.911,
   "pesq": 3.83,
   "heard": "day six every time we ping it comes closer"
+ },
+ "n06": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.18,
+  "sim": 0.919,
+  "pesq": 3.9,
+  "heard": "now youre down there blind or heard"
+ },
+ "n07": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 4.44,
+  "sim": 0.883,
+  "pesq": 3.53,
+  "heard": "something at the edge"
+ },
+ "n08": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.78,
+  "sim": 0.765,
+  "pesq": 3.75,
+  "heard": "closer"
+ },
+ "n09": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.947,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.1,
+  "sim": 0.887,
+  "pesq": 3.61,
+  "heard": "ingine off total black"
+ },
+ "n10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.66,
+  "sim": 0.833,
+  "pesq": 3.99,
+  "heard": "that isnt rock"
+ },
+ "n11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.74,
+  "sim": 0.825,
+  "pesq": 3.99,
+  "heard": "long slow very big"
+ },
+ "n13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.85,
+  "sim": 0.885,
+  "pesq": 3.7,
+  "heard": "it recoils from the light"
+ },
+ "n14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.52,
+  "sim": 0.924,
+  "pesq": 4.06,
+  "heard": "the last log keep quiet keep moving and when the screen goes red"
+ },
+ "n15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 4.65,
+  "sim": 0.895,
+  "pesq": 3.68,
+  "heard": "then you hear a ping you didnt send"
+ },
+ "n16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.45,
+  "sim": 0.834,
+  "pesq": 3.76,
+  "heard": "it learned the sound"
+ },
+ "n17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 4.21,
+  "sim": 0.918,
+  "pesq": 3.64,
+  "heard": "the last thing on the scope was an eye"
+ },
+ "e01": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 3.66,
+  "sim": 0.728,
+  "pesq": 3.94,
+  "heard": "would you ping"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.56,
+  "sim": 0.884,
+  "pesq": 3.71,
+  "heard": "deep signal is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.89,
+  "sim": 0.875,
+  "pesq": 4.04,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

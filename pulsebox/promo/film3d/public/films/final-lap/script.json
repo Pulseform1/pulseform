@@ -29,7 +29,8 @@
    "cap": "Last lap. Last corner. Two karts, side by side.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.678
   },
   {
    "id": "h2",
@@ -39,7 +40,8 @@
    "cap": "And only one of them is going to win.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.961
   },
   {
    "id": "h3",
@@ -49,7 +51,8 @@
    "cap": "Forty seconds earlier.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.38
   },
   {
    "id": "s1",
@@ -59,7 +62,8 @@
    "cap": "Turbo Laps. Six karts. Three laps. Sunset Loop.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.76
   },
   {
    "id": "s2",
@@ -69,7 +73,8 @@
    "cap": "Duke. Gold-plated kart. Never loses.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.584
   },
   {
    "id": "s3",
