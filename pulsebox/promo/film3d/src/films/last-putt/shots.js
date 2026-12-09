@@ -159,7 +159,7 @@ export async function makeShots(renderer, tl) {
       const bp = H12P(720, 450), sp = H12P(900, 380), mid = bp.clone().lerp(sp, 0.5); G.focus(mid, 8);
       const bb = H12P(ballAt(FIN, BAR).x, ballAt(FIN, BAR).y, FY + BRM);
       if (lt < fz) { const k = ease(clamp(lt / fz)); aimC(cam, bp.clone().add(V(lerp(-2.5, -2.2, k), lerp(1.35, 1.2, k), lerp(-0.45, -0.3, k))), bp.clone().add(V(1.0, 0.3, 0.55)), 46); hand(cam, 0.01, lt); }
-      else { const l = lt - fz, k = ease(clamp(l / (D - fz))), ang = lerp(0.24, 0.18, k), R = lerp(2.3, 2.15, k); aimC(cam, bb.clone().add(V(Math.cos(ang) * R, 0.6, Math.sin(ang) * R)), bb.clone().add(V(-0.85, 0.22, 0.22)), 46); }
+      else { const l = lt - fz, k = ease(clamp(l / (D - fz))), ang = lerp(-0.05, -0.07, k), R = lerp(2.3, 2.15, k); aimC(cam, bb.clone().add(V(Math.cos(ang) * R, 0.6, Math.sin(ang) * R)), bb.clone().add(V(-0.85, 0.22, 0.22)), 46); }
       const sw = lt < hit ? Math.sin(clamp(lt / hit) * Math.PI) * 0.45 * (lt < hit * 0.7 ? 1 : -1) : -0.35;
       golfer(lt > fz ? popHi : popHi, "pop", 11, 720, 450, FA, lt < hit ? (lt < hit * 0.75 ? sm(0, hit * 0.75, lt) * 0.45 : lerp(0.45, -0.4, sm(hit * 0.75, hit, lt))) : -0.4, { expr: lt > hit ? "determined" : "determined" });
       P(rexHi, { pos: H12P(1045, 380, 0).add(V(0.9, 0, 1.6)), dir: -1, expr: lt > fz ? "smug" : "smug", armA: [0.9, 1.9], armB: [0.9, 1.9] }); putters.rex.g.visible = false;
@@ -239,7 +239,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, r = PU.rexAce, gt = tmap([[0, 0], [D * 0.85, r.t1 + 0.1], [D, r.t1 + 0.4]])(lt); G.animate(lt + 15); parts(); popBall.visible = spare.visible = false;
       const b = placeBall(rexBall, r, gt, { gold: true }), cup = hw(0, 990, 370); G.focus(cup, 8);
       const k = ease(clamp(lt / D)), q = b.p.clone().lerp(cup, 0.2); q.x = Math.min(q.x, cup.x - 0.9);
-      aimC(cam, hw(0, 110, 300, 1.25).lerp(hw(0, 380, 330, 0.95), k), hw(0, 940, 375, 0.1), 46);
+      { const rx = hw(0, 290, 420, 0.75), tg = b.p.clone(); tg.x = Math.min(tg.x, cup.x); aimC(cam, hw(0, lerp(170, 700, sm(D * 0.1, D * 0.9, lt)), 215, 1.15), rx.lerp(tg, sm(D * 0.08, D * 0.45, lt)), 46); }
       golfer(rexHi, "rex", 0, 290, 370, 0, -0.45, { expr: "grin", putter: true });
       if (gt > r.t1) { const a = gt - r.t1; banner("HOLE IN ONE!", "#ffd23f", a * 1.2 + 0.05, H * 0.28, 116, 2.4); kit.confetti(a, clamp(a * 3)); }
       return R0({ capY: H * 0.82 });
@@ -380,10 +380,10 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.animate(FT0 - D + lt, { 11: FT0 - 1.6 - D + lt }); noTrail(); parts(); spare.visible = false;
       placeBall(popBall, FIN, FT0 - 1); rexBall.visible = true; rexBall.userData.put(H12P(1045, 380).add(V(0, -BRM * 3, 0))); rexBall.visible = false;
       const bp = H12P(720, 450), sp = H12P(900, 380); G.focus(bp.clone().lerp(sp, 0.5), 8);
-      aimC(cam, bp.clone().add(V(lerp(-1.45, -1.25, k), lerp(0.85, 0.8, k), lerp(1.0, 0.9, k))), sp.clone().add(V(0.7, 0.3, -0.1)), 46);
+      aimC(cam, H12P(lerp(990, 960, k), lerp(530, 515, k), lerp(0.8, 0.72, k)), H12P(712, 492, 0.5), 46);
       golfer(popHi, "pop", 11, 720, 450, FA, 0, { expr: "determined", look: [0.7, 0.0] });
       setBoardDefault(); crowd(H12, lt);
-      const wn = wordAt(sh, "s17", /^win/i, 0.7); if (lt > wn - 0.2) { const l = lt - wn + 0.2; kit.draw((g) => kit.ink(g, "1 PUTT TO WIN", W / 2, H * 0.2, 96 * (0.7 + 0.3 * eo(l * 3)), "#ffd23f", -0.04, clamp(l * 5))); }
+      const wn = wordAt(sh, "s17", /^win/i, 0.7); if (lt > wn - 0.2) { const l = lt - wn + 0.2; kit.draw((g) => kit.ink(g, "1 PUTT TO WIN", W / 2, H * 0.12, 96 * (0.7 + 0.3 * eo(l * 3)), "#ffd23f", -0.04, clamp(l * 5))); }
       return R0({ capY: H * 0.84 });
     },
 
@@ -446,7 +446,7 @@ export async function makeShots(renderer, tl) {
       const ft = clamp((lt - th) / (sp - th)), hand0 = from.clone().add(V(0.2, 1.3, -0.1)); G.focus(pond.clone().lerp(from, 0.5), 8);
       if (lt < sp) { const p = hand0.clone().lerp(pond, ft); p.y = lerp(hand0.y, FY + BRM, ft) + Math.sin(ft * Math.PI) * 1.6; rexBall.visible = true; rexBall.position.copy(p); rexBall.rotation.x = lt * 9; } else rexBall.visible = false;
       parts(() => splashFx(pond, lt - sp, 9)); kit.sparkle(rexBall.position.clone(), lt, rexBall.visible && lt > th ? 1 : 0, 60);
-      aimC(cam, H12P(lerp(485, 490, k), lerp(930, 900, k), lerp(1.55, 1.6, k)), H12P(482, 300, 0.6), 48);
+      aimC(cam, H12P(lerp(485, 490, k), lerp(930, 900, k), lerp(1.55, 1.6, k)), H12P(462, 300, 0.6), 48);
       const thrown = lt > th; P(rexHi, { pos: from, dir: -1, expr: lt > sp ? "angry" : "grimace", fume: sm(sp - 0.1, sp + 0.6, lt), armA: [0.6, 1.2], armB: !thrown ? [0.5, 0.3] : lt < th + 0.35 ? [3.0, 0.1] : [1.2, 0.5], bounce: lt > sp + 0.6 ? Math.abs(Math.sin(lt * 20)) * 0.015 : 0 });
       P(pop, { pos: H12P(405, 455, FY), dir: -1, expr: "laugh", props: { A: "goblet" }, armA: [2.4, 0.3], armB: [0.4, 0.3], laughTears: lt > sp ? 1 : 0 });
       popup(pond.clone().add(V(0.12, 0.32, 0)), "SPLASH! +1", lt - sp, "#7ad8ff", 84);
