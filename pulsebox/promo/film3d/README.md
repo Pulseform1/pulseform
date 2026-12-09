@@ -72,6 +72,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **WHY PILOTS LET GO EARLY** (Orbit Hop) | `out/pulsebox-orbit-hop.mp4` | `out/orbit-hop-9x16.png`, `out/orbit-hop-16x9.png` |
 | **THE LAST RULE** (Night Shift horror) | `out/pulsebox-last-rule.mp4` | `out/last-rule-9x16.png`, `out/last-rule-16x9.png` |
 | **THE HORDE** (Horde Breaker) | `out/pulsebox-the-horde.mp4` | `out/the-horde-9x16.png`, `out/the-horde-16x9.png` |
+| **THE PING** (Deep Signal horror) | `out/pulsebox-the-ping.mp4` | `out/the-ping-9x16.png`, `out/the-ping-16x9.png` |
 | **FINAL LAP** (Turbo Laps) | `out/pulsebox-final-lap.mp4` | `out/final-lap-9x16.png`, `out/final-lap-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
