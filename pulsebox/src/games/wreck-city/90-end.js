@@ -89,8 +89,9 @@
   };
   GAME.update = dt => {
     if (!GS || GS.ended) return;
+    if (K.bot && menuCover()) return;   // the title demo waits while a full-screen menu covers it
     const inp = K.bot ? botInput(dt) : readInput();
-    const sdt = dt * GS.slow; GS.fdt = sdt;
+    const sdt = dt * GS.slow; GS.fdt = Math.min(.1, (GS.fdt || 0) + sdt);   // summed until a frame is drawn (the 3D effects step by it)
     stepWorld(sdt, inp); sounds(dt); if (X) stepCam3(dt);
     if (GS.wasted) {
       GS.wasted += dt;
@@ -107,10 +108,15 @@
     }
   };
   GAME.bot = () => {};
+  let covEls = null;
+  function menuCover() {
+    if (!covEls || covEls.length < 3) covEls = ['wcMeta', 'wcShop', 'wcWheel'].map(i => document.getElementById(i)).filter(Boolean);
+    for (const e of covEls) if (!e.hidden) return true; return false;
+  }
   let lastDraw = 0;
   GAME.draw = g => {
     btns = [];
-    const now = performance.now(), rdt = Math.min(.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
+    const now = performance.now(), rdt = Math.min(.1, (now - (lastDraw || now)) / 1000);   // time since the last drawn 3D frame
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
     if (!GS) return;
     if (gfx !== 2) {
@@ -118,10 +124,16 @@
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    render3(rdt); if (!LOAD.done) LOAD.frames++;
+    // Behind a full-screen menu (shop, missions, garage, rewards, settings, the wheel) or the pause screen the town
+    // is hidden or frozen: it is drawn once and then left alone, and the title demo waits. The title and game-over
+    // backdrops run at 30 fps. Saves battery and heat with no visible change.
+    const cover = menuCover(), still = cover || K.state === 'paused';
+    if (still && X.still) { /* the last frame stays on screen */ }
+    else if ((K.state === 'title' || K.state === 'over') && LOAD.done && !X.cap30 && (X.bg = (X.bg || 0) + 1) % 2) { /* every other frame */ }
+    else { render3(rdt); lastDraw = now; if (!LOAD.done) LOAD.frames++; GS.fdt = 0; }
+    X.still = still;
     drawOverlay(g);
     if (!K.bot) drawHud(g);
-    GS.fdt = 0;
   };
   GAME.down = (x, y, e) => {
     hov = [x, y]; K.audio && K.audio(); if (!GS || K.bot) return;
@@ -216,9 +228,10 @@
     GAME.update = dt => { try { if (CRASH.test === 'update' || CRASH.test === 'once') { if (CRASH.test === 'once') CRASH.test = ''; throw new Error('test crash'); } up(dt); CRASH.upBad = 0; } catch (e) { CRASH.upBad++; loopErr(e, 'update'); } };
     GAME.draw = g => { try { if (CRASH.test === 'draw') throw new Error('test crash (draw)'); dr(g); CRASH.drBad = 0; CRASH.okT = performance.now(); } catch (e) { CRASH.drBad++; loopErr(e, 'draw'); } };
   }
+  perfWrap();
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });

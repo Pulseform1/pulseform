@@ -8,13 +8,19 @@
   // Low: sharpness 1x, 30 fps, no dust or cloud shadows. Medium: up to 1.5x. High: up to 2.5x with everything.
   // Auto: guesses from the device, then lowers the sharpness when frames run slow, and drops to a steady 30 fps if
   // even the lowest sharpness cannot hold 60.
-  const QL = { low: { pr: 1, min: .7, dust: 0, papers: 8, cloud: false, cap: true, far: 1500 }, medium: { pr: 1.5, min: .6, dust: 50, papers: 16, cloud: true, cap: false, far: 2100 },
-    high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600 } };
+  // gore: how many bodies, flying body parts and blood drops stay on screen before the oldest are painted into the
+  // ground (looks only: kills, cash and difficulty are the same at every level)
+  const QL = { low: { pr: 1, min: .7, dust: 0, papers: 8, cloud: false, cap: true, far: 1500, gore: { bodies: 70, gibs: 120, drops: 350 } }, medium: { pr: 1.5, min: .6, dust: 50, papers: 16, cloud: true, cap: false, far: 2100, gore: { bodies: 110, gibs: 180, drops: 550 } },
+    high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600, gore: { bodies: 140, gibs: 220, drops: 700 } } };
   function gfxQuality(q) {
     if (!X) return; q = QL[q] || q === 'auto' ? q : 'auto'; X.qk = q;
     const d = devicePixelRatio || 1, weak = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-    const L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.25 : X.touch ? 2 : 1.75 }) : QL[q];
-    X.q = L; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0;
+    let L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.25 : X.touch ? 2 : 1.75 }) : QL[q];
+    // Battery saver (Settings): a steady 30 fps, fewer pixels and the lighter effects, whatever the level. Only the
+    // picture changes: the game plays exactly the same.
+    const saver = !!(S && S.set && S.set.saver); X.saver = saver;
+    if (saver) L = Object.assign({}, L, { cap: true, pr: Math.min(L.pr, 1.25), dust: Math.min(L.dust, QL.low.dust), papers: Math.min(L.papers, QL.low.papers), cloud: false, gore: QL.medium.gore });
+    X.q = L; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0; X.lastAdj = -99; X.dropT = -99;
     if (X.cloud) X.cloud.visible = L.cloud;
     X.resize && X.resize();
   }

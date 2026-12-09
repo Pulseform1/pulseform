@@ -145,7 +145,7 @@
   }
   const rr2 = (r, a, b) => a + r() * (b - a);
   function pickW(r, dist) { const k = r(); return k < .55 ? 'sedan' : k < .75 ? 'van' : k < .86 ? 'cop' : k < .93 ? 'amb' : dist === 'industrial' ? 'box' : 'van'; }
-  function addObD(o) { const k = Math.floor(o.x / T) + ',' + Math.floor(o.y / T); if (!city.ob.has(k)) city.ob.set(k, []); city.ob.get(k).push(o); }
+  function addObD(o) { const k = obKey(Math.floor(o.x / T), Math.floor(o.y / T)); if (!city.ob.has(k)) city.ob.set(k, []); city.ob.get(k).push(o); }
   // the side of a building that faces a sidewalk with a road beyond, and the tile along it in the middle of that run
   function bFront(b) {
     const tx0 = b.x / T, ty0 = b.y / T, tw = b.w / T, tH = b.h / T, c = [[], [], [], []];

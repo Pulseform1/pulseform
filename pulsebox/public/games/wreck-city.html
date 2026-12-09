@@ -168,7 +168,7 @@ const GAME = {
   // The bar shows REAL progress only (LOAD.p, 0..1): the three.js download as it streams in (0-70%, see bootGfx in
   // 75-gfx.js), building the city (70-85%), then the first rendered frames (85-100%, LOAD.frames counted in GAME.draw).
   // It eases toward LOAD.p but never ahead of it, and goes the moment loading is done. GAME.load is LOAD (for tests).
-  const LOAD = { el: null, t0: performance.now(), p: 0, frames: 0, need: 6, done: false };
+  const LOAD = { el: null, t0: performance.now(), p: 0, frames: 0, need: 6, done: false, m: { start: Math.round(performance.now()) } };   // m: load timings (ms since the page opened), for the dev dashboard
   GAME.load = LOAD;
   (function loadingScreen() {
     if (!document.body || document.getElementById('wcLoad')) return;
@@ -294,7 +294,7 @@ const GAME = {
     const q = s => el.querySelector(s), paint = q('.wl-paint'), head = q('.wl-head'), pct = q('.wl-pct'), msg = q('.wl-msg'), ui = q('.wl-ui');
     let shown = 0, last = performance.now(), lastPct = -1;
     const finish = () => {
-      LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out');
+      LOAD.done = true; LOAD.m.ready = Math.round(performance.now()); clearInterval(tipT); el.classList.add('wl-out');
       setTimeout(() => el.remove(), 650);
     };
     const step = () => {
@@ -991,7 +991,7 @@ const GAME = {
     for (let i = 0; i < xs.length; i++) for (let j = 0; j < ys.length; j++) { const n = { i, j, x: (xs[i] + 1) * T, y: (ys[j] + 1) * T, nb: [null, null, null, null] }; nid[i + ',' + j] = n; nodes.push(n); }
     for (const n of nodes) { n.nb[0] = nid[(n.i + 1) + ',' + n.j] || null; n.nb[1] = nid[n.i + ',' + (n.j + 1)] || null; n.nb[2] = nid[(n.i - 1) + ',' + n.j] || null; n.nb[3] = nid[n.i + ',' + (n.j - 1)] || null; }
     // obstacles in buckets for quick lookups
-    const ob = new Map(), addOb = o => { const k = Math.floor(o.x / T) + ',' + Math.floor(o.y / T); if (!ob.has(k)) ob.set(k, []); ob.get(k).push(o); };
+    const ob = new Map(), addOb = o => { const k = obKey(Math.floor(o.x / T), Math.floor(o.y / T)); if (!ob.has(k)) ob.set(k, []); ob.get(k).push(o); };
     for (const t of trees) { t.solid = true; t.k = 'tree'; addOb(t); }
     for (const p of props) addOb(p);
     // skull pickups for rampages, spread around
@@ -1031,7 +1031,8 @@ const GAME = {
     Object.assign(city, { cols, secrets, rare, decor });
   }
   function pick2(r, a) { return a[Math.floor(r() * a.length)]; }
-  function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(i + ',' + j); if (a) for (const o of a) f(o); } }
+  const obKey = (i, j) => (j + 64) * 1024 + (i + 64);   // a number, not a string: these lookups run thousands of times a frame
+  function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(obKey(i, j)); if (a) for (const o of a) f(o); } }
 
   /* ---------- collision ---------- */
   // push a circle out of buildings, water and solid props; returns true if it touched anything
@@ -1199,9 +1200,10 @@ const GAME = {
   }
   const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
 
+  const GORE0 = { bodies: 140, gibs: 220, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
   // flying blood drops (z = height above the ground)
   function bleed(x, y, n, a, sp, up = 1) {
-    if (!GS.drops) return; const lim = 700 - GS.drops.length; n = Math.min(n, lim); if (n <= 0) return;
+    if (!GS.drops) return; const lim = goreCap().drops - GS.drops.length; n = Math.min(n, lim); if (n <= 0) return;
     for (let k = 0; k < n; k++) {
       const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.1, s = sp * (.25 + R() * .9);
       GS.drops.push({ x, y, z: 4 + R() * 8, vx: Math.cos(t) * s * .7, vy: Math.sin(t) * s * .7, vz: (30 + R() * 110) * up, r: 1.5 + R() * 2.6 });
@@ -1214,7 +1216,7 @@ const GAME = {
   /* ---------- body parts ---------- */
   // look = { skin, hair, shirt, pants, cap, helmet, band }
   function gib(x, y, k, look, a, sp, z = 10) {
-    if (GS.gibs.length > 220) stampGib(GS.gibs.shift());
+    while (GS.gibs.length > goreCap().gibs) stampGib(GS.gibs.shift());
     const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.2, s = sp * (.3 + R() * .5);
     GS.gibs.push({ x, y, z, k, look, vx: Math.cos(t) * s, vy: Math.sin(t) * s, vz: 90 + R() * 170, rot: R() * TAU, vr: (R() - .5) * 18, t: 0, still: 0, col: k === 'chunk' ? pick(['#b8343b', '#d65a5f', '#8f1d24', '#e07a7a']) : null, s: k === 'chunk' ? 3 + R() * 4 : 1 });
   }
@@ -1250,7 +1252,7 @@ const GAME = {
     const miss = {}, pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
     const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
-    if (GS.corpses.length > 140) {   // too many bodies: the one farthest from the camera is painted into the ground
+    while (GS.corpses.length > goreCap().bodies) {   // too many bodies: the one farthest from the camera is painted into the ground
       let fi = 0, fd = -1; for (let i = 0; i < GS.corpses.length; i++) { const q = GS.corpses[i], d = hyp(q.x - GS.cam.x, q.y - GS.cam.y); if (d > fd) { fd = d; fi = i; } }
       stampCorpse(GS.corpses.splice(fi, 1)[0]);
     }
@@ -1374,14 +1376,16 @@ const GAME = {
   }
   const bigOf = p => p.big || KINDS[p.kind].big || 1;
   // people live in 128px buckets, rebuilt every frame, for quick "who is near this point" questions
-  const PB = 128; let pbuck = new Map();
+  // (numeric keys and arrays reused frame to frame, so the rebuild makes no garbage)
+  const PB = 128, pbuck = new Map(), pkey = (i, j) => (j + 1024) * 4096 + (i + 1024);
   function bucketPeople() {
-    pbuck = new Map();
-    for (const p of GS.peds) { if (p.dead) continue; const k = Math.floor(p.x / PB) + ',' + Math.floor(p.y / PB); let a = pbuck.get(k); if (!a) pbuck.set(k, a = []); a.push(p); }
+    for (const a of pbuck.values()) a.length = 0;
+    for (const p of GS.peds) { if (p.dead) continue; const k = pkey(Math.floor(p.x / PB), Math.floor(p.y / PB)); let a = pbuck.get(k); if (!a) pbuck.set(k, a = []); a.push(p); }
+    if (pbuck.size > 4000) for (const [k, a] of pbuck) if (!a.length) pbuck.delete(k);
   }
   function pedsNear(x, y, r, f) {
     for (let j = Math.floor((y - r) / PB); j <= Math.floor((y + r) / PB); j++) for (let i = Math.floor((x - r) / PB); i <= Math.floor((x + r) / PB); i++) {
-      const a = pbuck.get(i + ',' + j); if (a) for (const p of a) if (!p.dead && hyp(p.x - x, p.y - y) < r) f(p);
+      const a = pbuck.get(pkey(i, j)); if (a) for (let n = 0; n < a.length; n++) { const p = a[n]; if (!p.dead && hyp(p.x - x, p.y - y) < r) f(p); }
     }
   }
   // noise (gunfire, blasts) wakes the dead nearby in Zombie Town: they stop wandering and come for you
@@ -2304,7 +2308,7 @@ const GAME = {
     s.cars = s.cars.filter(t => CARS[t]); if (s.ride && !s.cars.includes(s.ride)) s.ride = s.cars[0] || null;
     obj('dist', {}); if (!DBY[s.dist.cur] || DBY[s.dist.cur].lvl > s.lvl) s.dist.cur = 'oldtown'; if (!s.dist.seen || typeof s.dist.seen !== 'object') s.dist.seen = {};
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
-    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8 }, s.set);
+    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8 }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
     for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
     obj('mon', {}); if (!Array.isArray(s.mon.ent)) s.mon.ent = []; if (!isFinite(s.mon.ads)) s.mon.ads = 0;
@@ -2917,7 +2921,7 @@ const GAME = {
   }
   const rr2 = (r, a, b) => a + r() * (b - a);
   function pickW(r, dist) { const k = r(); return k < .55 ? 'sedan' : k < .75 ? 'van' : k < .86 ? 'cop' : k < .93 ? 'amb' : dist === 'industrial' ? 'box' : 'van'; }
-  function addObD(o) { const k = Math.floor(o.x / T) + ',' + Math.floor(o.y / T); if (!city.ob.has(k)) city.ob.set(k, []); city.ob.get(k).push(o); }
+  function addObD(o) { const k = obKey(Math.floor(o.x / T), Math.floor(o.y / T)); if (!city.ob.has(k)) city.ob.set(k, []); city.ob.get(k).push(o); }
   // the side of a building that faces a sidewalk with a road beyond, and the tile along it in the middle of that run
   function bFront(b) {
     const tx0 = b.x / T, ty0 = b.y / T, tw = b.w / T, tH = b.h / T, c = [[], [], [], []];
@@ -3012,13 +3016,19 @@ const GAME = {
   // Low: sharpness 1x, 30 fps, no dust or cloud shadows. Medium: up to 1.5x. High: up to 2.5x with everything.
   // Auto: guesses from the device, then lowers the sharpness when frames run slow, and drops to a steady 30 fps if
   // even the lowest sharpness cannot hold 60.
-  const QL = { low: { pr: 1, min: .7, dust: 0, papers: 8, cloud: false, cap: true, far: 1500 }, medium: { pr: 1.5, min: .6, dust: 50, papers: 16, cloud: true, cap: false, far: 2100 },
-    high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600 } };
+  // gore: how many bodies, flying body parts and blood drops stay on screen before the oldest are painted into the
+  // ground (looks only: kills, cash and difficulty are the same at every level)
+  const QL = { low: { pr: 1, min: .7, dust: 0, papers: 8, cloud: false, cap: true, far: 1500, gore: { bodies: 70, gibs: 120, drops: 350 } }, medium: { pr: 1.5, min: .6, dust: 50, papers: 16, cloud: true, cap: false, far: 2100, gore: { bodies: 110, gibs: 180, drops: 550 } },
+    high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600, gore: { bodies: 140, gibs: 220, drops: 700 } } };
   function gfxQuality(q) {
     if (!X) return; q = QL[q] || q === 'auto' ? q : 'auto'; X.qk = q;
     const d = devicePixelRatio || 1, weak = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-    const L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.25 : X.touch ? 2 : 1.75 }) : QL[q];
-    X.q = L; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0;
+    let L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.25 : X.touch ? 2 : 1.75 }) : QL[q];
+    // Battery saver (Settings): a steady 30 fps, fewer pixels and the lighter effects, whatever the level. Only the
+    // picture changes: the game plays exactly the same.
+    const saver = !!(S && S.set && S.set.saver); X.saver = saver;
+    if (saver) L = Object.assign({}, L, { cap: true, pr: Math.min(L.pr, 1.25), dust: Math.min(L.dust, QL.low.dust), papers: Math.min(L.papers, QL.low.papers), cloud: false, gore: QL.medium.gore });
+    X.q = L; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0; X.lastAdj = -99; X.dropT = -99;
     if (X.cloud) X.cloud.visible = L.cloud;
     X.resize && X.resize();
   }
@@ -3526,9 +3536,9 @@ const GAME = {
           if (window.THREE) break;
         }
         if (!window.THREE) throw new Error('three.js did not load');
-        LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
+        LOAD.m.engine = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
         await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
-        initGfx(); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
+        initGfx(); LOAD.m.city = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
       } catch (e) { console.error(e); gfx = 3; }
     })();
   }
@@ -3599,7 +3609,9 @@ const GAME = {
   // a box with rounded edges and smooth normals (soft cartoon limbs; the outline needs smooth normals)
   function roundedBox(w, h, d, r, s = 2) {
     r = Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01);
-    const n = 2 * (s + 1), g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nr = g.attributes.normal;
+    // 2s+1 segments a side put vertices only where the rounding needs them (the flat middle of each face needs none):
+    // the same shape and shading as before, with about 45% fewer triangles on every body part
+    const n = 2 * s + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nr = g.attributes.normal;
     const half = [w / 2, h / 2, d / 2], m = s / n, v = [0, 0, 0], inner = [0, 0, 0], dir = [0, 0, 0];
     for (let i = 0; i < p.count; i++) {
       v[0] = p.getX(i); v[1] = p.getY(i); v[2] = p.getZ(i);
@@ -3628,7 +3640,7 @@ const GAME = {
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 2 : 1.75), dyn: 1, minDyn: touch ? .7 : .55, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
-    const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
+    const onResize = () => { X.still = false; renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
       // held upright, the screen is narrow: open the view up so the street around you still fits across it
       camera.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; camera.updateProjectionMatrix();
       X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
@@ -3794,12 +3806,14 @@ const GAME = {
       list.push([cx, cy, Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy)]);
     }
     list.sort((a, b) => a[2] - b[2]);
-    let made = 0;
+    // texture uploads are spread out so none lands in one frame: at most 2 new ground squares (they are made well
+    // before they come into view) and 2 refreshed blood layers a frame; the rest wait a frame or two
+    let made = 0, ups = 0;
     for (const [cx, cy] of list) {
       const key = cx + ',' + cy; want.add(key);
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 4 && X.ground.size) continue; made++;
+        if (made >= 2 && X.ground.size) continue; made++;
         const tex = new THREE.CanvasTexture(groundChunk(cx, cy)); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })); mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2); X.scene.add(mesh);
         if (X.gTint) mesh.material.color.copy(X.gTint);
@@ -3814,7 +3828,7 @@ const GAME = {
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
       }
-      if (st) { st.mesh.visible = true; if (sc && sc.dirty) { st.tex.needsUpdate = true; sc.dirty = false; } }
+      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 2) { ups++; st.tex.needsUpdate = true; sc.dirty = false; } }
     }
     for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
@@ -4229,7 +4243,7 @@ const GAME = {
   function carVis(c) {
     let v = CV.vis.get(c); if (v) return v;
     const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
-    if (c.mods && c.mods.length) { const Tm = new GB(); for (const id of c.mods) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); } }
+    if (c.mods && c.mods.length) { const Tm = new GB(); for (const id of c.mods) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
     const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.paint, CV.ol);
     om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / 24, 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
     if (c.d.gold) { paint.emissive = col('#3a2a00').clone(); }
@@ -4254,9 +4268,10 @@ const GAME = {
       if ((X.night || 0) > .4 && (c.ai === 'player' || c.ai === 'police') && !c.dead) { const [hx, hy] = carFwd(c); mA.makeRotationY(-c.a); mA.scale(vB.set(170, 1, 70)); mA.setPosition(c.x + hx * (c.d.len / 2 + 80), .9, c.y + hy * (c.d.len / 2 + 80)); put(I.glow, mA, col('#fff3c0')); }
       if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
     }
+    let live = null;
     for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
-      if (GS.cars.includes(c) && CV.frame - v.seen < 600) { v.g.visible = false; continue; }
-      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); CV.vis.delete(c);
+      if (CV.frame - v.seen < 600 && (live || (live = new Set(GS.cars))).has(c)) { v.g.visible = false; continue; }
+      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); if (v.g.userData.modGeo) v.g.userData.modGeo.dispose(); CV.vis.delete(c);
     }
   }
 
@@ -4378,18 +4393,20 @@ const GAME = {
     placeCam();
     if (X.cloud) { const C0 = X.cam; X.cloud.position.x = Math.round(C0.x / 2000) * 2000; X.cloud.position.z = Math.round(C0.y / 2000) * 2000; const mp = X.cloud.material.map; mp.offset.x = (K.t * .004) % 1; mp.offset.y = (K.t * .0025) % 1; }
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
-    const fr = new THREE.Frustum().setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
+    const fr = (X.fr || (X.fr = new THREE.Frustum())).setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
     for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
     // the part of the map in view, for spawning out of sight
-    const corners = [[K.view.x0, K.view.y0], [K.view.x1, K.view.y0], [K.view.x0, K.view.y1], [K.view.x1, K.view.y1]].map(([a, b]) => screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400]);
-    GS.view = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
+    { const V = GS.view && GS.view.ok ? GS.view : (GS.view = { ok: 1 }); V.x0 = V.y0 = Infinity; V.x1 = V.y1 = -Infinity;
+      for (let k = 0; k < 4; k++) { const a = k & 1 ? K.view.x1 : K.view.x0, b = k & 2 ? K.view.y1 : K.view.y0, q = screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400];
+        if (q[0] < V.x0) V.x0 = q[0]; if (q[0] > V.x1) V.x1 = q[0]; if (q[1] < V.y0) V.y0 = q[1]; if (q[1] > V.y1) V.y1 = q[1]; } }
     stepEffects(GS.fdt || 0); stepDecay3(GS.fdt || 0);
     if (X.cap30 && (X.fc = (X.fc || 0) + 1) % 2) return;   // Low graphics (or a struggling phone on Auto): a steady 30 fps
     for (const k in I) reset(I[k]); if (I2) for (const k in I2) reset(I2[k]);
-    const nearP = p => Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
+    // only what the camera can see (the ground under the screen, plus a margin for things standing up into view)
+    const V = GS.view, nearP = (p, m = 140) => p.x > V.x0 - m && p.x < V.x1 + m && p.y > V.y0 - m && p.y < V.y1 + m && Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
-    for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
+    for (const p of GS.peds) if (!p.dead && nearP(p, 140 + 60 * bigOf(p))) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
     const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
     drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawDecay3(fx, fy, R2, dt); drawMeta3(fx, fy, R2);
@@ -4407,9 +4424,16 @@ const GAME = {
     X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
-    X.ms = X.ms * .94 + dt * 1000 * .06;
-    if (X.ms > 26) { if ((X.slowT += dt) > 1.5 && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.resize(); } else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) X.cap30 = true; } else X.slowT = 0;
-    if (X.ms < 17 && X.dyn < 1) { if ((X.fastT += dt) > 4) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.resize(); } } else X.fastT = 0;
+    // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
+    // step back up is not tried within 30 s of a step down, so the picture never see-saws. On Auto, a phone that is
+    // still slow at the lowest resolution settles on a steady 30 fps.
+    if (K.state === 'play') {
+      X.ms = X.ms * .94 + Math.min(dt, .1) * 1000 * .06; const T = K.t, calm = T - (X.lastAdj || -99) > 4;
+      if (X.ms > 24) { X.fastT = 0; X.slowT += dt;
+        if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
+        else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) { X.cap30 = true; X.lastAdj = T; } }
+      else { X.slowT = 0; if (X.ms < 17.5 && X.dyn < 1 && calm && T - (X.dropT || -99) > 30) { if ((X.fastT += dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.lastAdj = T; X.resize(); } } else X.fastT = 0; }
+    }
   }
   /* ================= sound: realistic, synthesised at run time (no samples, no licences) ================= */
   // Game sounds go through the kit's K.master (silent on menus, when paused and when muted), via AU.sfxV (the SFX volume,
@@ -6590,6 +6614,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     let h = `<div class="u-h">Sound</div><div class="wm-set">${tg('mute', 'sound', 'Sound', 'All game sound on or off', !(K.save && K.save.mute))}${vol('vMus', 'music', 'Music', .55)}${vol('vSfx', 'sound', 'Sound effects', 1)}${vol('vAmb', 'wind', 'Ambience', .8)}</div>`;
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
     h += `<div class="u-h">Graphics <small>Low is smoother on older phones · Auto picks for your device</small></div><div class="wm-seg">${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['auto', 'Auto']].map(([q, n]) => `<button class="${S.set.quality === q ? 'on' : ''}" data-a="qual:${q}">${n}</button>`).join('')}</div>`;
+    h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}</div>`;
     h += `<div class="u-h">Your save</div>${card('', `<div class="wm-row" style="align-items:flex-start">${ict('save')}<div class="wm-t wm-f">Progress saves on this device by itself, with a backup copy. To move it to another device, copy your save code there and load it. (Online cloud saves are not switched on yet.)</div></div>
       <textarea class="wm-ta" id="wmCode" placeholder="Paste a save code here, then LOAD SAVE CODE" spellcheck="false"></textarea><div class="wm-row" style="flex-wrap:wrap;gap:8px"><button class="wm-b" data-a="export">COPY SAVE CODE</button><button class="wm-b" data-a="import">LOAD SAVE CODE</button></div>`)}`;
     h += `<div class="wm-t wm-foot">No ads. No purchases. Everything is earned by playing.</div>`;
@@ -6633,6 +6658,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     else if (k === 'dist') { const d = DBY[id]; if (d && d.lvl <= S.lvl) { S.dist.cur = id; msay('Off to ' + d.name + '!'); ok(); persist(); if (K.state === 'title' && GAME.reset) { GAME.reset(); } } }
     else if (k === 'acat') { achCat = id; }
     else if (k === 'title') { S.title = id; msay('Title: ' + id); }
+    else if (k === 'set' && id === 'saver') { S.set.saver = !S.set.saver; applyQuality(); SFX('ui'); }
     else if (k === 'set') { S.set[id] = S.set[id] === false; SFX('ui'); }
     else if (k === 'mute') { const mb = $id('bMute'); if (mb) mb.click(); }
     else if (k === 'qual') { S.set.quality = id; applyQuality(); SFX('ui'); }
@@ -6873,6 +6899,45 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     overCount($id('woScore'), sc, '', 1000, () => { if (nb && K.state === 'over') overRecord(); });
     overXP();
   }
+  /* ================= the developer performance dashboard (hidden) ================= */
+  // Turned on only by ?perf in the page address (or GAME.test.perfOn()). The app build never passes it, so players
+  // never see it. Every number is measured: frame times from the real loop, draw calls and triangles from the
+  // renderer, entity and particle counts from the game state, memory from the browser where it reports it.
+  const PERF = { on: false, el: null, cpuU: 0, cpuD: 0, cpuUA: 0, cpuDA: 0, last: 0, n: 0, t: 0, fps: 0, avg: 0, sumN: 0, sumT: 0, worst: 0, hitch: 0 };
+  function perfCounts() {
+    const G = GS || {}, n = a => (a ? a.length : 0);
+    return {
+      peds: G.peds ? G.peds.filter(p => !p.dead).length : 0, cars: n(G.cars), corpses: n(G.corpses), gibs: n(G.gibs),
+      particles: n(G.drops) + n(G.smoke) + n(G.fire) + n(G.sparks) + n(G.tracers) + n(G.spurts) + n(G.booms) + (typeof D3s !== 'undefined' ? n(D3s.ch) + n(D3s.papers) : 0),
+      decals: n(G.pools) + n(G.prints) + n(G.bloodAt),
+    };
+  }
+  function perfStats() {
+    const R = X && X.renderer, inf = R && R.info, mem = performance.memory;
+    return Object.assign({ fps: PERF.fps, avg: PERF.avg, worst: Math.round(PERF.worst * 10) / 10, hitches: PERF.hitch, cpuUpdate: +PERF.cpuUA.toFixed(2), cpuDraw: +PERF.cpuDA.toFixed(2),
+      calls: inf ? inf.render.calls : 0, tris: inf ? inf.render.triangles : 0, geos: inf ? inf.memory.geometries : 0, texs: inf ? inf.memory.textures : 0, progs: inf && inf.programs ? inf.programs.length : 0,
+      heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null, scene: X ? X.scene.children.length : 0,
+      quality: X ? (X.auto ? 'auto:' : '') + (X.qk || '?') : '-', res: X ? +(X.base * X.dyn).toFixed(2) : 0, cap30: !!(X && X.cap30), state: K.state, load: LOAD.m }, perfCounts());
+  }
+  function perfFrame(now) {
+    if (PERF.last) {
+      const dt = now - PERF.last; PERF.n++; PERF.t += dt; PERF.sumN++; PERF.sumT += dt; PERF.worst = Math.max(PERF.worst, dt); if (dt > 50) PERF.hitch++;
+      if (PERF.t >= 500) { PERF.fps = Math.round(PERF.n * 1000 / PERF.t); PERF.n = 0; PERF.t = 0; PERF.avg = Math.round(PERF.sumN * 1000 / PERF.sumT); if (PERF.on) perfDraw(); }
+    }
+    PERF.last = now;
+  }
+  function perfReset() { PERF.sumN = 0; PERF.sumT = 0; PERF.worst = 0; PERF.hitch = 0; }
+  function perfDraw() {
+    if (!PERF.el) { PERF.el = document.createElement('pre'); PERF.el.id = 'wcPerf'; PERF.el.style.cssText = 'position:fixed;z-index:99;right:max(6px,env(safe-area-inset-right));top:max(70px,env(safe-area-inset-top));margin:0;padding:6px 8px;background:rgba(0,0,0,.72);color:#8fff9a;font:11px/1.35 ui-monospace,Menlo,monospace;pointer-events:none;border-radius:6px;white-space:pre'; document.body.appendChild(PERF.el); }
+    const s = perfStats(), L = s.load, lt = (a, b) => (L[a] && L[b] ? (L[b] - L[a]) + ' ms' : '-');
+    PERF.el.textContent = `FPS ${s.fps}  avg ${s.avg}  worst ${s.worst} ms  hitches ${s.hitches}\nCPU update ${s.cpuUpdate} ms  draw ${s.cpuDraw} ms\ncalls ${s.calls}  tris ${(s.tris / 1000).toFixed(1)}k\nzombies ${s.peds}  cars ${s.cars}  bodies ${s.corpses}  gibs ${s.gibs}\nparticles ${s.particles}  decals ${s.decals}\ngeo ${s.geos}  tex ${s.texs}  prog ${s.progs}  objs ${s.scene}\nheap ${s.heapMB === null ? 'n/a' : s.heapMB + ' MB'}\nquality ${s.quality}  res x${s.res}${s.cap30 ? '  30fps' : ''}\nload: engine ${lt('start', 'engine')}  city ${lt('engine', 'city')}  ready ${lt('start', 'ready')}`;
+  }
+  function perfWrap() {
+    const up = GAME.update, dr = GAME.draw;
+    GAME.update = dt => { const t = performance.now(); up(dt); PERF.cpuU = performance.now() - t; PERF.cpuUA = PERF.cpuUA * .9 + PERF.cpuU * .1; };
+    GAME.draw = g => { const t = performance.now(); perfFrame(t); dr(g); PERF.cpuD = performance.now() - t; PERF.cpuDA = PERF.cpuDA * .9 + PERF.cpuD * .1; };
+    PERF.on = /[?&]perf\b/.test(location.search) && !window.Capacitor;
+  }
 
   /* ================= input and the kit hooks ================= */
   const keys = new Set(), mouse = { x: W2, y: H2, down: false };
@@ -6964,8 +7029,9 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   };
   GAME.update = dt => {
     if (!GS || GS.ended) return;
+    if (K.bot && menuCover()) return;   // the title demo waits while a full-screen menu covers it
     const inp = K.bot ? botInput(dt) : readInput();
-    const sdt = dt * GS.slow; GS.fdt = sdt;
+    const sdt = dt * GS.slow; GS.fdt = Math.min(.1, (GS.fdt || 0) + sdt);   // summed until a frame is drawn (the 3D effects step by it)
     stepWorld(sdt, inp); sounds(dt); if (X) stepCam3(dt);
     if (GS.wasted) {
       GS.wasted += dt;
@@ -6982,10 +7048,15 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     }
   };
   GAME.bot = () => {};
+  let covEls = null;
+  function menuCover() {
+    if (!covEls || covEls.length < 3) covEls = ['wcMeta', 'wcShop', 'wcWheel'].map(i => document.getElementById(i)).filter(Boolean);
+    for (const e of covEls) if (!e.hidden) return true; return false;
+  }
   let lastDraw = 0;
   GAME.draw = g => {
     btns = [];
-    const now = performance.now(), rdt = Math.min(.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
+    const now = performance.now(), rdt = Math.min(.1, (now - (lastDraw || now)) / 1000);   // time since the last drawn 3D frame
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
     if (!GS) return;
     if (gfx !== 2) {
@@ -6993,10 +7064,16 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    render3(rdt); if (!LOAD.done) LOAD.frames++;
+    // Behind a full-screen menu (shop, missions, garage, rewards, settings, the wheel) or the pause screen the town
+    // is hidden or frozen: it is drawn once and then left alone, and the title demo waits. The title and game-over
+    // backdrops run at 30 fps. Saves battery and heat with no visible change.
+    const cover = menuCover(), still = cover || K.state === 'paused';
+    if (still && X.still) { /* the last frame stays on screen */ }
+    else if ((K.state === 'title' || K.state === 'over') && LOAD.done && !X.cap30 && (X.bg = (X.bg || 0) + 1) % 2) { /* every other frame */ }
+    else { render3(rdt); lastDraw = now; if (!LOAD.done) LOAD.frames++; GS.fdt = 0; }
+    X.still = still;
     drawOverlay(g);
     if (!K.bot) drawHud(g);
-    GS.fdt = 0;
   };
   GAME.down = (x, y, e) => {
     hov = [x, y]; K.audio && K.audio(); if (!GS || K.bot) return;
@@ -7091,9 +7168,10 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     GAME.update = dt => { try { if (CRASH.test === 'update' || CRASH.test === 'once') { if (CRASH.test === 'once') CRASH.test = ''; throw new Error('test crash'); } up(dt); CRASH.upBad = 0; } catch (e) { CRASH.upBad++; loopErr(e, 'update'); } };
     GAME.draw = g => { try { if (CRASH.test === 'draw') throw new Error('test crash (draw)'); dr(g); CRASH.drBad = 0; CRASH.okT = performance.now(); } catch (e) { CRASH.drBad++; loopErr(e, 'draw'); } };
   }
+  perfWrap();
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });

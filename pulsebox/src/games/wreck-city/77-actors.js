@@ -258,7 +258,7 @@
   function carVis(c) {
     let v = CV.vis.get(c); if (v) return v;
     const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
-    if (c.mods && c.mods.length) { const Tm = new GB(); for (const id of c.mods) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); } }
+    if (c.mods && c.mods.length) { const Tm = new GB(); for (const id of c.mods) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
     const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.paint, CV.ol);
     om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / 24, 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
     if (c.d.gold) { paint.emissive = col('#3a2a00').clone(); }
@@ -283,9 +283,10 @@
       if ((X.night || 0) > .4 && (c.ai === 'player' || c.ai === 'police') && !c.dead) { const [hx, hy] = carFwd(c); mA.makeRotationY(-c.a); mA.scale(vB.set(170, 1, 70)); mA.setPosition(c.x + hx * (c.d.len / 2 + 80), .9, c.y + hy * (c.d.len / 2 + 80)); put(I.glow, mA, col('#fff3c0')); }
       if (c.fireT > 0) { burnFx(c.x + Math.cos(c.a) * c.d.len * .3, c.y + Math.sin(c.a) * c.d.len * .3, 1.6); burnFx(c.x, c.y, 1.3); }
     }
+    let live = null;
     for (const [c, v] of CV.vis) if (v.seen !== CV.frame) {
-      if (GS.cars.includes(c) && CV.frame - v.seen < 600) { v.g.visible = false; continue; }
-      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); CV.vis.delete(c);
+      if (CV.frame - v.seen < 600 && (live || (live = new Set(GS.cars))).has(c)) { v.g.visible = false; continue; }
+      X.scene.remove(v.g); v.paint.dispose(); v.blood.geometry.dispose(); if (v.lr) v.lr.geometry.dispose(); if (v.g.userData.modGeo) v.g.userData.modGeo.dispose(); CV.vis.delete(c);
     }
   }
 
@@ -407,18 +408,20 @@
     placeCam();
     if (X.cloud) { const C0 = X.cam; X.cloud.position.x = Math.round(C0.x / 2000) * 2000; X.cloud.position.z = Math.round(C0.y / 2000) * 2000; const mp = X.cloud.material.map; mp.offset.x = (K.t * .004) % 1; mp.offset.y = (K.t * .0025) % 1; }
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
-    const fr = new THREE.Frustum().setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
+    const fr = (X.fr || (X.fr = new THREE.Frustum())).setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
     for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
     // the part of the map in view, for spawning out of sight
-    const corners = [[K.view.x0, K.view.y0], [K.view.x1, K.view.y0], [K.view.x0, K.view.y1], [K.view.x1, K.view.y1]].map(([a, b]) => screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400]);
-    GS.view = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
+    { const V = GS.view && GS.view.ok ? GS.view : (GS.view = { ok: 1 }); V.x0 = V.y0 = Infinity; V.x1 = V.y1 = -Infinity;
+      for (let k = 0; k < 4; k++) { const a = k & 1 ? K.view.x1 : K.view.x0, b = k & 2 ? K.view.y1 : K.view.y0, q = screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400];
+        if (q[0] < V.x0) V.x0 = q[0]; if (q[0] > V.x1) V.x1 = q[0]; if (q[1] < V.y0) V.y0 = q[1]; if (q[1] > V.y1) V.y1 = q[1]; } }
     stepEffects(GS.fdt || 0); stepDecay3(GS.fdt || 0);
     if (X.cap30 && (X.fc = (X.fc || 0) + 1) % 2) return;   // Low graphics (or a struggling phone on Auto): a steady 30 fps
     for (const k in I) reset(I[k]); if (I2) for (const k in I2) reset(I2[k]);
-    const nearP = p => Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
+    // only what the camera can see (the ground under the screen, plus a margin for things standing up into view)
+    const V = GS.view, nearP = (p, m = 140) => p.x > V.x0 - m && p.x < V.x1 + m && p.y > V.y0 - m && p.y < V.y1 + m && Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
-    for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
+    for (const p of GS.peds) if (!p.dead && nearP(p, 140 + 60 * bigOf(p))) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
     const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
     drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawDecay3(fx, fy, R2, dt); drawMeta3(fx, fy, R2);
@@ -436,7 +439,14 @@
     X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
-    X.ms = X.ms * .94 + dt * 1000 * .06;
-    if (X.ms > 26) { if ((X.slowT += dt) > 1.5 && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.resize(); } else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) X.cap30 = true; } else X.slowT = 0;
-    if (X.ms < 17 && X.dyn < 1) { if ((X.fastT += dt) > 4) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.resize(); } } else X.fastT = 0;
+    // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
+    // step back up is not tried within 30 s of a step down, so the picture never see-saws. On Auto, a phone that is
+    // still slow at the lowest resolution settles on a steady 30 fps.
+    if (K.state === 'play') {
+      X.ms = X.ms * .94 + Math.min(dt, .1) * 1000 * .06; const T = K.t, calm = T - (X.lastAdj || -99) > 4;
+      if (X.ms > 24) { X.fastT = 0; X.slowT += dt;
+        if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
+        else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) { X.cap30 = true; X.lastAdj = T; } }
+      else { X.slowT = 0; if (X.ms < 17.5 && X.dyn < 1 && calm && T - (X.dropT || -99) > 30) { if ((X.fastT += dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.lastAdj = T; X.resize(); } } else X.fastT = 0; }
+    }
   }

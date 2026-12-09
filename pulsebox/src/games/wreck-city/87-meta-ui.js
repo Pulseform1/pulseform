@@ -427,6 +427,7 @@
     let h = `<div class="u-h">Sound</div><div class="wm-set">${tg('mute', 'sound', 'Sound', 'All game sound on or off', !(K.save && K.save.mute))}${vol('vMus', 'music', 'Music', .55)}${vol('vSfx', 'sound', 'Sound effects', 1)}${vol('vAmb', 'wind', 'Ambience', .8)}</div>`;
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
     h += `<div class="u-h">Graphics <small>Low is smoother on older phones · Auto picks for your device</small></div><div class="wm-seg">${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['auto', 'Auto']].map(([q, n]) => `<button class="${S.set.quality === q ? 'on' : ''}" data-a="qual:${q}">${n}</button>`).join('')}</div>`;
+    h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}</div>`;
     h += `<div class="u-h">Your save</div>${card('', `<div class="wm-row" style="align-items:flex-start">${ict('save')}<div class="wm-t wm-f">Progress saves on this device by itself, with a backup copy. To move it to another device, copy your save code there and load it. (Online cloud saves are not switched on yet.)</div></div>
       <textarea class="wm-ta" id="wmCode" placeholder="Paste a save code here, then LOAD SAVE CODE" spellcheck="false"></textarea><div class="wm-row" style="flex-wrap:wrap;gap:8px"><button class="wm-b" data-a="export">COPY SAVE CODE</button><button class="wm-b" data-a="import">LOAD SAVE CODE</button></div>`)}`;
     h += `<div class="wm-t wm-foot">No ads. No purchases. Everything is earned by playing.</div>`;
@@ -470,6 +471,7 @@
     else if (k === 'dist') { const d = DBY[id]; if (d && d.lvl <= S.lvl) { S.dist.cur = id; msay('Off to ' + d.name + '!'); ok(); persist(); if (K.state === 'title' && GAME.reset) { GAME.reset(); } } }
     else if (k === 'acat') { achCat = id; }
     else if (k === 'title') { S.title = id; msay('Title: ' + id); }
+    else if (k === 'set' && id === 'saver') { S.set.saver = !S.set.saver; applyQuality(); SFX('ui'); }
     else if (k === 'set') { S.set[id] = S.set[id] === false; SFX('ui'); }
     else if (k === 'mute') { const mb = $id('bMute'); if (mb) mb.click(); }
     else if (k === 'qual') { S.set.quality = id; applyQuality(); SFX('ui'); }

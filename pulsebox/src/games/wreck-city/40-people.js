@@ -11,14 +11,16 @@
   }
   const bigOf = p => p.big || KINDS[p.kind].big || 1;
   // people live in 128px buckets, rebuilt every frame, for quick "who is near this point" questions
-  const PB = 128; let pbuck = new Map();
+  // (numeric keys and arrays reused frame to frame, so the rebuild makes no garbage)
+  const PB = 128, pbuck = new Map(), pkey = (i, j) => (j + 1024) * 4096 + (i + 1024);
   function bucketPeople() {
-    pbuck = new Map();
-    for (const p of GS.peds) { if (p.dead) continue; const k = Math.floor(p.x / PB) + ',' + Math.floor(p.y / PB); let a = pbuck.get(k); if (!a) pbuck.set(k, a = []); a.push(p); }
+    for (const a of pbuck.values()) a.length = 0;
+    for (const p of GS.peds) { if (p.dead) continue; const k = pkey(Math.floor(p.x / PB), Math.floor(p.y / PB)); let a = pbuck.get(k); if (!a) pbuck.set(k, a = []); a.push(p); }
+    if (pbuck.size > 4000) for (const [k, a] of pbuck) if (!a.length) pbuck.delete(k);
   }
   function pedsNear(x, y, r, f) {
     for (let j = Math.floor((y - r) / PB); j <= Math.floor((y + r) / PB); j++) for (let i = Math.floor((x - r) / PB); i <= Math.floor((x + r) / PB); i++) {
-      const a = pbuck.get(i + ',' + j); if (a) for (const p of a) if (!p.dead && hyp(p.x - x, p.y - y) < r) f(p);
+      const a = pbuck.get(pkey(i, j)); if (a) for (let n = 0; n < a.length; n++) { const p = a[n]; if (!p.dead && hyp(p.x - x, p.y - y) < r) f(p); }
     }
   }
   // noise (gunfire, blasts) wakes the dead nearby in Zombie Town: they stop wandering and come for you

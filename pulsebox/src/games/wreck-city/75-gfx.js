@@ -27,9 +27,9 @@
           if (window.THREE) break;
         }
         if (!window.THREE) throw new Error('three.js did not load');
-        LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
+        LOAD.m.engine = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
         await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
-        initGfx(); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
+        initGfx(); LOAD.m.city = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
       } catch (e) { console.error(e); gfx = 3; }
     })();
   }
@@ -100,7 +100,9 @@
   // a box with rounded edges and smooth normals (soft cartoon limbs; the outline needs smooth normals)
   function roundedBox(w, h, d, r, s = 2) {
     r = Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01);
-    const n = 2 * (s + 1), g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nr = g.attributes.normal;
+    // 2s+1 segments a side put vertices only where the rounding needs them (the flat middle of each face needs none):
+    // the same shape and shading as before, with about 45% fewer triangles on every body part
+    const n = 2 * s + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nr = g.attributes.normal;
     const half = [w / 2, h / 2, d / 2], m = s / n, v = [0, 0, 0], inner = [0, 0, 0], dir = [0, 0, 0];
     for (let i = 0; i < p.count; i++) {
       v[0] = p.getX(i); v[1] = p.getY(i); v[2] = p.getZ(i);
@@ -129,7 +131,7 @@
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 2 : 1.75), dyn: 1, minDyn: touch ? .7 : .55, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
-    const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
+    const onResize = () => { X.still = false; renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
       // held upright, the screen is narrow: open the view up so the street around you still fits across it
       camera.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; camera.updateProjectionMatrix();
       X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
@@ -295,12 +297,14 @@
       list.push([cx, cy, Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy)]);
     }
     list.sort((a, b) => a[2] - b[2]);
-    let made = 0;
+    // texture uploads are spread out so none lands in one frame: at most 2 new ground squares (they are made well
+    // before they come into view) and 2 refreshed blood layers a frame; the rest wait a frame or two
+    let made = 0, ups = 0;
     for (const [cx, cy] of list) {
       const key = cx + ',' + cy; want.add(key);
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 4 && X.ground.size) continue; made++;
+        if (made >= 2 && X.ground.size) continue; made++;
         const tex = new THREE.CanvasTexture(groundChunk(cx, cy)); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })); mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2); X.scene.add(mesh);
         if (X.gTint) mesh.material.color.copy(X.gTint);
@@ -315,7 +319,7 @@
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
       }
-      if (st) { st.mesh.visible = true; if (sc && sc.dirty) { st.tex.needsUpdate = true; sc.dirty = false; } }
+      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 2) { ups++; st.tex.needsUpdate = true; sc.dirty = false; } }
     }
     for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;

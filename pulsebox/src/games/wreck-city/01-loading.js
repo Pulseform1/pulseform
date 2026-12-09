@@ -4,7 +4,7 @@
   // The bar shows REAL progress only (LOAD.p, 0..1): the three.js download as it streams in (0-70%, see bootGfx in
   // 75-gfx.js), building the city (70-85%), then the first rendered frames (85-100%, LOAD.frames counted in GAME.draw).
   // It eases toward LOAD.p but never ahead of it, and goes the moment loading is done. GAME.load is LOAD (for tests).
-  const LOAD = { el: null, t0: performance.now(), p: 0, frames: 0, need: 6, done: false };
+  const LOAD = { el: null, t0: performance.now(), p: 0, frames: 0, need: 6, done: false, m: { start: Math.round(performance.now()) } };   // m: load timings (ms since the page opened), for the dev dashboard
   GAME.load = LOAD;
   (function loadingScreen() {
     if (!document.body || document.getElementById('wcLoad')) return;
@@ -130,7 +130,7 @@
     const q = s => el.querySelector(s), paint = q('.wl-paint'), head = q('.wl-head'), pct = q('.wl-pct'), msg = q('.wl-msg'), ui = q('.wl-ui');
     let shown = 0, last = performance.now(), lastPct = -1;
     const finish = () => {
-      LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out');
+      LOAD.done = true; LOAD.m.ready = Math.round(performance.now()); clearInterval(tipT); el.classList.add('wl-out');
       setTimeout(() => el.remove(), 650);
     };
     const step = () => {

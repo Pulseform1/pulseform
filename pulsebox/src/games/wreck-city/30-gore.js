@@ -54,9 +54,10 @@
   }
   const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
 
+  const GORE0 = { bodies: 140, gibs: 220, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
   // flying blood drops (z = height above the ground)
   function bleed(x, y, n, a, sp, up = 1) {
-    if (!GS.drops) return; const lim = 700 - GS.drops.length; n = Math.min(n, lim); if (n <= 0) return;
+    if (!GS.drops) return; const lim = goreCap().drops - GS.drops.length; n = Math.min(n, lim); if (n <= 0) return;
     for (let k = 0; k < n; k++) {
       const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.1, s = sp * (.25 + R() * .9);
       GS.drops.push({ x, y, z: 4 + R() * 8, vx: Math.cos(t) * s * .7, vy: Math.sin(t) * s * .7, vz: (30 + R() * 110) * up, r: 1.5 + R() * 2.6 });
@@ -69,7 +70,7 @@
   /* ---------- body parts ---------- */
   // look = { skin, hair, shirt, pants, cap, helmet, band }
   function gib(x, y, k, look, a, sp, z = 10) {
-    if (GS.gibs.length > 220) stampGib(GS.gibs.shift());
+    while (GS.gibs.length > goreCap().gibs) stampGib(GS.gibs.shift());
     const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.2, s = sp * (.3 + R() * .5);
     GS.gibs.push({ x, y, z, k, look, vx: Math.cos(t) * s, vy: Math.sin(t) * s, vz: 90 + R() * 170, rot: R() * TAU, vr: (R() - .5) * 18, t: 0, still: 0, col: k === 'chunk' ? pick(['#b8343b', '#d65a5f', '#8f1d24', '#e07a7a']) : null, s: k === 'chunk' ? 3 + R() * 4 : 1 });
   }
@@ -105,7 +106,7 @@
     const miss = {}, pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
     const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
-    if (GS.corpses.length > 140) {   // too many bodies: the one farthest from the camera is painted into the ground
+    while (GS.corpses.length > goreCap().bodies) {   // too many bodies: the one farthest from the camera is painted into the ground
       let fi = 0, fd = -1; for (let i = 0; i < GS.corpses.length; i++) { const q = GS.corpses[i], d = hyp(q.x - GS.cam.x, q.y - GS.cam.y); if (d > fd) { fd = d; fi = i; } }
       stampCorpse(GS.corpses.splice(fi, 1)[0]);
     }

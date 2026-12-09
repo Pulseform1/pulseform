@@ -80,7 +80,7 @@
     for (let i = 0; i < xs.length; i++) for (let j = 0; j < ys.length; j++) { const n = { i, j, x: (xs[i] + 1) * T, y: (ys[j] + 1) * T, nb: [null, null, null, null] }; nid[i + ',' + j] = n; nodes.push(n); }
     for (const n of nodes) { n.nb[0] = nid[(n.i + 1) + ',' + n.j] || null; n.nb[1] = nid[n.i + ',' + (n.j + 1)] || null; n.nb[2] = nid[(n.i - 1) + ',' + n.j] || null; n.nb[3] = nid[n.i + ',' + (n.j - 1)] || null; }
     // obstacles in buckets for quick lookups
-    const ob = new Map(), addOb = o => { const k = Math.floor(o.x / T) + ',' + Math.floor(o.y / T); if (!ob.has(k)) ob.set(k, []); ob.get(k).push(o); };
+    const ob = new Map(), addOb = o => { const k = obKey(Math.floor(o.x / T), Math.floor(o.y / T)); if (!ob.has(k)) ob.set(k, []); ob.get(k).push(o); };
     for (const t of trees) { t.solid = true; t.k = 'tree'; addOb(t); }
     for (const p of props) addOb(p);
     // skull pickups for rampages, spread around
@@ -120,7 +120,8 @@
     Object.assign(city, { cols, secrets, rare, decor });
   }
   function pick2(r, a) { return a[Math.floor(r() * a.length)]; }
-  function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(i + ',' + j); if (a) for (const o of a) f(o); } }
+  const obKey = (i, j) => (j + 64) * 1024 + (i + 64);   // a number, not a string: these lookups run thousands of times a frame
+  function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(obKey(i, j)); if (a) for (const o of a) f(o); } }
 
   /* ---------- collision ---------- */
   // push a circle out of buildings, water and solid props; returns true if it touched anything
