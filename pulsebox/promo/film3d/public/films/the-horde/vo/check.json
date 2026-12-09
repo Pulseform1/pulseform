@@ -1,0 +1,72 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.28,
+  "rate": 3.82,
+  "sim": 0.909,
+  "pesq": 4.05,
+  "heard": "two thirty on the clock a whole graveyard of monsters"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.68,
+  "sim": 0.846,
+  "pesq": 3.8,
+  "heard": "and the boss is rising"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 4.15,
+  "sim": 0.929,
+  "pesq": 3.86,
+  "heard": "rewine two and a half minutes finn is not a fighter"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 2.58,
+  "sim": 0.923,
+  "pesq": 3.75,
+  "heard": "hoard breaker one haunted graveyard five tiny bats"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.68,
+  "sim": 0.858,
+  "pesq": 3.73,
+  "heard": "finn does the only thing hes good at he runs"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.0,
+  "sim": 0.897,
+  "pesq": 4.03,
+  "heard": "and his knives start flying all by themselves"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 3.4,
+  "sim": 0.911,
+  "pesq": 4.05,
+  "heard": "thats the trick you only move your weapons do the rest"
+ }
+}

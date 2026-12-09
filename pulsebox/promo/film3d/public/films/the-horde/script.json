@@ -29,7 +29,8 @@
    "cap": "2:30 on the clock. A whole graveyard of monsters.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.973
   },
   {
    "id": "h2",
@@ -39,7 +40,8 @@
    "cap": "And the boss is rising.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.79
   },
   {
    "id": "h3",
@@ -49,7 +51,8 @@
    "cap": "Rewind two and a half minutes. Finn is not a fighter.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.062
   },
   {
    "id": "s1",
@@ -59,7 +62,8 @@
    "cap": "Horde Breaker. One haunted graveyard. Five tiny bats.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.866
   },
   {
    "id": "s2",
@@ -69,7 +73,8 @@
    "cap": "Finn does the only thing he's good at. He runs.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.089
   },
   {
    "id": "s3",
@@ -79,7 +84,8 @@
    "cap": "And his knives start flying. All by themselves!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.2
   },
   {
    "id": "s4",
@@ -89,7 +95,8 @@
    "cap": "That's the trick. You only move. Your weapons do the rest.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.691
   },
   {
    "id": "s5",

@@ -108,5 +108,65 @@
   "sim": 0.819,
   "pesq": 3.23,
   "heard": "ten nights every rule"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.988,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.08,
+  "sim": 0.9,
+  "pesq": 3.34,
+  "heard": "at five o one ray walked in smiling a little too wide"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.04,
+  "sim": 0.89,
+  "pesq": 3.78,
+  "heard": "youre perfect for this place you never have to leave"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 2.08,
+  "sim": 0.885,
+  "pesq": 3.64,
+  "heard": "behind you the door locked itself"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 2.69,
+  "sim": 0.906,
+  "pesq": 3.85,
+  "heard": "one more rule if something behind you starts whistling dont turn around"
+ },
+ "c1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 2.54,
+  "sim": 0.868,
+  "pesq": 3.64,
+  "heard": "night shift is free on pulse box"
+ },
+ "c2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.15,
+  "sim": 0.897,
+  "pesq": 3.11,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

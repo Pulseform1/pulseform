@@ -87,17 +87,19 @@ export async function makeShots(renderer, tl) {
     },
     // ---- the clipboard: two new rules every night... break three, and the night shift keeps you (the lights flicker three times)
     clip(lt, s, t) {
+      const hk = shot("hook"), drop = line("h1").t + line("h1").edur + 0.32; if (lt < 0.25) return hookFrame(hk.dur + lt, t, drop);
+      if (lt < s.lead - 0.35) return { fx: { black: 1 } };
       const k = ease(clamp(lt / s.dur)), kt = wordT("s2", /^keeps/i) - s.t0, fl = [0, 0.22, 0.44].some((d) => lt > kt + d && lt < kt + d + 0.09) ? 0.08 : 1;
       S.update(t, { inside: fl }); hideAll(); you({ t });
       aim(cam, V(lerp(0.2, 0.3, k), lerp(1.5, 1.38, k), lerp(0.62, 0.56, k)), V(0.32, CTR, lerp(0.12, 0.2, k)), 34); hand(cam, 0.002, t);
-      return { fx: { vignette: 0.8 } };
+      return { fx: { vignette: 0.8, black: clamp(1 - (lt - (s.lead - 0.35)) / 0.35) } };
     },
     // ---- pump 4, through the glass. Something stands beyond it, in the fog, at the fence. Nobody mentions it.
     pump(lt, s, t) { return pumpFrame(lt, s.dur, t); },
     // ---- your reflection (and the hold on pump 4 before it)
     glass(lt, s, t) {
-      if (lt < 0.9) return pumpFrame(shot("pump").dur + lt, shot("pump").dur + 0.9, t);
-      const k = clamp((lt - 0.9) / (s.dur - 0.9)), mv = sm(0.35, 1, k);
+      const PH = s.lead - 0.9; if (lt < PH) return pumpFrame(lt, PH, t);
+      const k = clamp((lt - PH) / (s.dur - PH)), mv = sm(0.35, 1, k);
       S.update(t, { reflK: 0.85, canopy: 0.45 }); hideAll();
       POV(V(0.47, 1.62, FRONT), lerp(17, 13, ease(k)), V(0.47, 1.64, 0.85)); hand(cam, 0.0005, t);
       you({ t, tilt: -0.5 * mv, turn: 0.12 * mv, nod: 0.15 * mv, jaw: 0.32 * sm(0.6, 1, k), shine: 0.5 * mv, breathe: 0, fill: 2.4 }, V(0.47, 1.64, 0.85), 0.3);
@@ -107,7 +109,7 @@ export async function makeShots(renderer, tl) {
     down(lt, s, t) { return downFrame(lt, t); },
     // ---- (silence; you look up: something is standing right behind you in the glass) ... then the camera
     cctv(lt, s, t) {
-      const T_UP = 2.4;
+      const T_UP = 2.0;
       if (lt < T_UP) return downFrame(shot("down").dur + lt, t);
       if (lt < s.lead - 0.15) {   // UP: behind you
         const u = lt - T_UP, kk = easeOut(clamp(u / 0.14));
@@ -134,20 +136,20 @@ export async function makeShots(renderer, tl) {
     dawn(lt, s, t) {
       if (lt < 0.85) return rayFrame(shot("ray").dur - shot("ray").lead + lt, t, lt);
       if (lt < 1.2) return { fx: { black: 1 } };
-      const k = ease(clamp((lt - 1.2) / (s.dur - 1.2))); S.update(t, { dawn: 0.5, rainK: 0, canopy: 0.6, mist: 0.6, reflK: 0.05 }); hideAll();
+      const k = ease(clamp((lt - 1.2) / (s.dur - 1.2))); S.update(t, { dawn: 0.5, rainK: 0, canopy: 0.6, mist: 0.6, reflK: 0.05 }); hideAll(); S.setClock("4:58"); S.scene.background.setRGB(0.035, 0.05, 0.075); S.scene.fog.color.setRGB(0.05, 0.065, 0.085);
       aim(cam, V(lerp(-2.6, -2.2, k), 1.2, lerp(-24, -22.5, k)), V(0.6, 2.4, -8), 52);
-      return { fx: { black: clamp(1 - (lt - 1.2) / 0.8), vignette: 0.8 }, exposure: 0.8, post: { grade: { grain: 0.08, ca: 0.35, warm: -0.2 } } };
+      return { fx: { black: Math.max(0.35, clamp(1 - (lt - 1.2) / 0.8)), vignette: 0.85 }, exposure: 0.62, post: { grade: { grain: 0.08, ca: 0.35, warm: -0.2 } } };
     },
     // ---- 5:01. Ray walks in. Smiling a little too wide.
     five01(lt, s, t) {
-      const b = wordT("s11", /^you're|perfect/i) - s.t0, lean = sm(b - 0.2, b + 1.4, lt), walk = clamp(lt / 3.4);
-      S.update(t, { dawn: 0.6, rainK: 0, canopy: 0.3, reflK: 0.06, inside: 0.4 }); hideAll(); you({ t, fill: 0 });
-      const dOpen = clamp(lt / 0.5) * (1 - clamp((lt - 1.6) / 0.8)); S.door.rotation.y = -1.2 * ease(dOpen);
+      const b = wordT("s11", /^you're|perfect/i) - s.t0, lean = sm(b - 0.2, b + 1.4, lt), walk = clamp(lt / 2.3);
+      S.update(t, { dawn: 0.6, rainK: 0, canopy: 0.3, reflK: 0.06, inside: 0.4 }); hideAll(); S.setClock("5:01"); you({ t, fill: 0 });
+      const dOpen = clamp(lt / 0.5) * (1 - clamp((lt - 1.4) / 0.7)); S.door.rotation.y = -1.2 * ease(dOpen);
       R.root.visible = true; const x = lerp(2.95, 0.3, ease(walk)), z = lerp(FRONT - 0.5, -0.72, ease(walk));
       standAt(R, x, z, lerp(-0.7, 0, ease(walk)), { t, stoop: lerp(0.06, 0.62, lean), level: true, nod: 0.08 + 0.15 * lean, tilt: 0.08 * Math.sin(t * 0.7) + 0.22 * lean, jaw: 0.02 + 0.05 * walk + 0.8 * sm(0.35, 1, (lt - b) / Math.max(0.5, s.dur - b)), shine: 0.2 + 0.3 * lean, breathe: 0 });
       if (walk < 1) R.root.position.y = Math.abs(Math.sin(lt * 5.5)) * 0.018;
       R.root.updateMatrixWorld(true); const f = R.facePos();
-      const p = V(0.05, 1.6, 0.85), look = V(lerp(2.6, f.x, sm(0, 2.5, lt)), lerp(1.45, f.y - 0.05, sm(0, 2.5, lt)), lerp(FRONT, f.z, sm(0, 2.5, lt)));
+      const p = V(0.05, 1.6, 0.85), look = V(lerp(2.6, f.x, sm(0, 1.0, lt)), lerp(1.45, f.y - 0.08, sm(0, 1.0, lt)), lerp(FRONT, f.z, sm(0, 1.0, lt)));
       aim(cam, p, look, lerp(lerp(30, 22, sm(0.5, 3.2, lt)), 17, lean)); hand(cam, 0.0008, t);
       return { fx: { vignette: 0.75 }, state: { draw: (g) => stamp(g, "5:01 AM", lt) } };
     },
@@ -166,7 +168,7 @@ export async function makeShots(renderer, tl) {
       const L = s.lead, rd = shot("rule").dur;
       if (lt < T_STOP) return ruleFrame(rd + lt, rd + T_STOP, t);
       if (lt < T_FIN) return ruleFrame(rd + T_STOP, rd + T_STOP, t, { still: lt - T_STOP });
-      if (lt < T_FIN + 0.75) return finalScare(lt - T_FIN, t);
+      if (lt < T_FIN + 0.62) return finalScare(lt - T_FIN, t);
       if (lt < L) return { fx: { black: 1 } };
       const u = lt - L, k = ease(clamp(u / (s.dur - L)));
       S.update(t, { inside: 0.85 }); hideAll(); S.setMeter(u < 0.9 ? "7.0" : "8.0", 1);
@@ -196,9 +198,9 @@ export async function makeShots(renderer, tl) {
     return { fx: { vignette: 0.85, ...scare(u - 0.08) } };
   }
   function pumpFrame(lt, dur, t) {
-    const k = ease(clamp(lt / dur)); S.update(t, { reflK: 0.36, far: 1 }); hideAll(); you({ t });
+    const k = ease(0.5 + 0.5 * clamp(lt / dur)); S.update(t, { reflK: 0.36, far: 2.2 }); hideAll(); you({ t });
     G.root.visible = true; const twitch = lt > dur - 0.7 ? 1 : 0;
-    standAt(G, 10.5, -17.5, -0.5 + twitch * 0.1, { t, stoop: 0.1, nod: 0.35, tilt: 0.1 + (twitch ? 0.6 : 0), breathe: 0 });
+    standAt(G, 9.9, -16.9, -0.5 + twitch * 0.1, { t, stoop: 0.1, nod: 0.35, tilt: 0.1 + (twitch ? 0.6 : 0), breathe: 0 });
     aim(cam, V(lerp(1.75, 1.85, k), 1.58, lerp(-2.55, -2.8, k)), V(lerp(5.6, 7.6, k), lerp(1.4, 1.6, k), lerp(-10, -13.5, k)), lerp(40, 27, k)); hand(cam, 0.0015, t);
     return { fx: { vignette: 0.75 } };
   }
@@ -225,10 +227,10 @@ export async function makeShots(renderer, tl) {
   }
   function rayFrame(u, t, hit = -1) {
     S.update(t, { reflK: 0.3 }); hideAll(); you({ t }); S.door.rotation.y = 0;
-    R.root.visible = true; const grin = clamp(u / 6.5), lunge = hit >= 0 ? easeOut(clamp((hit - 0.25) / 0.08)) : 0;
+    R.root.visible = true; const grin = clamp(u / 4.6), lunge = hit >= 0 ? easeOut(clamp((hit - 0.25) / 0.08)) : 0;
     const face = V(2.92 + 0.015 * Math.sin(u * 0.5), 1.74 - 0.03 * grin - 0.06 * lunge, FRONT - 0.3 + 0.24 * lunge);
     guestAt(R, face, { yaw: -0.1, t, stoop: 0.12 + 0.12 * grin, level: true, nod: 0.05, tilt: 0.04 + 0.32 * sm(0.3, 1, grin) * (1 - lunge), jaw: 0.04 + 0.3 * sm(0.45, 1, grin) + 0.66 * lunge, shine: 0.3 + 0.4 * grin, twitch: 0.12 * grin, armR: { raise: 0.1 + 0.5 * lunge, out: 0.05 }, armL: { raise: 0.1 + 0.5 * lunge, out: 0.05 } });
-    const k = ease(clamp(u / 7)); POV(V(2.92, 1.7, FRONT), lerp(17, 10, k), V(lerp(0.4, 0.6, k), 1.63, 0.85)); hand(cam, 0.0006, t);
+    const k = ease(clamp(u / 5)); POV(V(2.92, 1.7, FRONT), lerp(17, 10, k), V(lerp(0.4, 0.6, k), 1.63, 0.85)); hand(cam, 0.0006, t);
     if (hit >= 0) shake(cam, 0.012 * decay(hit - 0.3, 4), t);
     return { fx: { vignette: 0.85, ...(hit >= 0 ? scare(hit - 0.3) : {}) } };
   }
@@ -246,8 +248,8 @@ export async function makeShots(renderer, tl) {
   function finalScare(u, t) {
     S.update(t, { inside: 0.6, reflK: 0.9, backOn: 0, canopy: 0.04, p4: 0 }); hideAll(); you({ t });
     G.root.visible = true; const k = easeOut(clamp(u / 0.1));
-    POV(V(0.47, 1.6, FRONT), 30, V(0.47, 1.64, 0.85));
-    guestAt(G, V(lerp(0.95, 0.4, k), 1.62, lerp(0.9, 0.58, k)), { yaw: -0.45, t, stoop: 0.3, nod: 0.1, tilt: -0.3, jaw: clamp((u - 0.04) / 0.18), twitch: 0.7, shine: 0.8 });
+    POV(V(0.47, 1.6, FRONT), 50, V(0.47, 1.64, 0.85));
+    guestAt(G, V(lerp(1.1, 0.43, k), 1.58, lerp(0.75, 0.38, k)), { yaw: 0.1, t, stoop: 0.3, nod: 0.1, tilt: -0.3, jaw: clamp((u - 0.04) / 0.18), twitch: 0.7, shine: 0.8 });
     shake(cam, 0.015 * decay(u, 3), t);
     return { fx: { vignette: 0.85, ...scare(u) } };
   }
