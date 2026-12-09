@@ -2,13 +2,15 @@
   /* ================= the city ================= */
   const T = 64, MW = 104, MH = 104, WPX = MW * T, WPY = MH * T;
   const WATER = 0, ROAD = 1, WALK = 2, GRASS = 3, BLD = 4, PLAZA = 5, LOT = 6, GAS = 7;
-  let tiles, rdir, city;   // rdir: 1 horizontal road, 2 vertical road, 3 crossing
+  let tiles, rdir, city, TH = OLD_THEME;   // rdir: 1 horizontal road, 2 vertical road, 3 crossing
   const tAt = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? WATER : tiles[ty * MW + tx];
   const tileAt = (x, y) => tAt(Math.floor(x / T), Math.floor(y / T));
   const solidT = t => t === BLD || t === WATER;
   const walkable = t => t === WALK || t === PLAZA || t === GRASS || t === LOT || t === GAS;
 
-  function genCity(seed) {
+  // dist: which district (its look comes from DISTS in 12-meta-data.js; Old Town is the original map, unchanged)
+  function genCity(seed, dist) {
+    dist = dist || 'oldtown'; TH = themeOf(dist);
     const r = mulberry(seed), ri2 = (a, b) => Math.floor(a + r() * (b - a + 1));
     tiles = new Uint8Array(MW * MH).fill(GRASS); rdir = new Uint8Array(MW * MH);
     const LAND0 = 3, LAND1 = MW - 4;
@@ -40,16 +42,16 @@
     for (const L of lots) {
       const k = r(), set = t => { for (let y = L.y; y < L.y + L.h; y++) for (let x = L.x; x < L.x + L.w; x++) tiles[y * MW + x] = t; };
       const px = L.x * T, py = L.y * T, pw = L.w * T, ph = L.h * T;
-      if (k < .62 || L.w * L.h > 60 && k < .8) {
+      if (k < TH.bldK || L.w * L.h > 60 && k < .8) {
         set(BLD);
-        const hgt = .9 + r() * r() * 3.2, wall = pick2(r, ['#c98f6a', '#b9a58e', '#9aa6b6', '#d4c39a', '#a98aa0', '#8fa98a', '#c7b8a8', '#9a8a7a']);
-        const roof = pick2(r, ['#7e8794', '#a35d4a', '#6e7f6a', '#8a7a9a', '#b8a27a', '#5f6b7d', '#9a6a5a', '#c4c0b6']);
+        const hgt = (.9 + r() * r() * 3.2) * TH.hgt, wall = pick2(r, TH.walls);
+        const roof = pick2(r, TH.roofs);
         const det = []; for (let n = 0; n < 2 + L.w * L.h / 6; n++) det.push({ x: r(), y: r(), w: .08 + r() * .12, h: .08 + r() * .12, k: r() < .2 ? 'tank' : r() < .5 ? 'vent' : 'box' });
         const floors = Math.max(2, Math.round(hgt * 2.2));
-        bld.push({ x: px, y: py, w: pw, h: ph, hgt, floors, h3: floors * 36 + 12, wall, roof, det, glass: r() < .3, pad: hgt > 2.6 && r() < .5 });
-      } else if (k < .76) {
+        bld.push({ x: px, y: py, w: pw, h: ph, hgt, floors, h3: floors * 36 + 12, wall, roof, det, glass: r() < TH.glass, pad: hgt > 2.6 && r() < .5 });
+      } else if (k < TH.park) {
         set(GRASS);
-        for (let n = 0; n < L.w * L.h * .45; n++) trees.push({ x: px + 24 + r() * (pw - 48), y: py + 24 + r() * (ph - 48), r: 18 + r() * 12, c: pick2(r, ['#3f9a3a', '#4fae45', '#358a3a', '#5bb04a']) });
+        for (let n = 0; n < L.w * L.h * .45; n++) trees.push({ x: px + 24 + r() * (pw - 48), y: py + 24 + r() * (ph - 48), r: 18 + r() * 12, c: pick2(r, TH.treeCols) });
         if (L.w > 3 && L.h > 3) for (let x = L.x; x < L.x + L.w; x++) tiles[(L.y + (L.h >> 1)) * MW + x] = WALK;
       } else if (k < .87) {
         set(LOT);
@@ -64,6 +66,7 @@
         for (let q = 0; q < n; q++) props.push({ k: 'pump', x: px + pw * (q + 1) / (n + 1), y: py + ph / 2, r: 14, hp: 60, solid: true });
       }
     }
+    if (TH.barrels) { const r2 = mulberry(seed ^ 0x2f1e); for (const L of lots) if (tiles[L.y * MW + L.x] === LOT || tiles[L.y * MW + L.x] === GRASS) for (let n = 0; n < TH.barrels; n++) if (r2() < .6) props.push({ k: 'barrel', x: L.x * T + 20 + r2() * (L.w * T - 40), y: L.y * T + 20 + r2() * (L.h * T - 40), r: 12, hp: 40 }); }
     // shops: on the sidewalk in front of a building
     const fronts = [];
     for (const b of bld) {
@@ -83,8 +86,38 @@
     // skull pickups for rampages, spread around
     const skulls = [];
     for (const rp of RAMPAGES) for (let tries = 0; tries < 200; tries++) { const x = ri2(LAND0, LAND1), y = ri2(LAND0, LAND1); if (tAt(x, y) === WALK && !skulls.some(s => hyp(s.x - x * T, s.y - y * T) < 1500)) { skulls.push({ rp, x: x * T + 32, y: y * T + 32 }); break; } }
-    city = { xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls };
-    groundCache.clear();
+    city = { xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
+    placeHidden(seed, dist);
+    groundCache.clear(); mini = null;
+  }
+  // the district's hidden things, always in the same places: 10 collectibles tucked away in parks and corners, two
+  // secret places, a rare car (in the districts that have one) and spots for seasonal decorations
+  const RARE_AT = { oldtown: 'hearse', downtown: 'golden', beach: 'icecream', snow: 'plow', future: 'hover' };
+  const SECRET_NAMES = { oldtown: [['The Quiet Garden', 'A park the dead never found'], ['Land\'s End', 'The far corner of Old Town']], downtown: [['Rooftop Shadows', 'A courtyard hidden between towers'], ['Lost Plaza', 'A square no map remembers']],
+    beach: [['Smugglers\' Cove', 'A hidden stretch of sand'], ['Lighthouse Point', 'The end of the boardwalk']], industrial: [['The Boiler Room', 'Somebody hid their savings here'], ['Rail Yard End', 'Where the tracks give up']],
+    desert: [['Oasis', 'Shade and silence in the dunes'], ['Bone Yard', 'Old bones, older secrets']], snow: [['Frozen Pond', 'Perfectly still, perfectly quiet'], ['North Pole', 'As far north as you can go']],
+    future: [['Server Garden', 'Trees grown in a data centre'], ['The Edge', 'Where the neon ends']] };
+  function placeHidden(seed, dist) {
+    const r = mulberry(seed ^ 0x7c0ffee), cols = [], secrets = [], decor = [];
+    const deep = (x, y, t) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (tAt(x + i, y + j) !== t) return false; return true; };
+    const far = (list, x, y, d) => !list.some(q => hyp(q.x - x, q.y - y) < d);
+    for (let k = 0; k < 4000 && cols.length < 10; k++) {
+      const x = 4 + Math.floor(r() * (MW - 8)), y = 4 + Math.floor(r() * (MH - 8)), t = tAt(x, y);
+      const ok = (t === GRASS && deep(x, y, GRASS)) || (k > 1500 && (t === PLAZA || t === LOT || t === GRASS));
+      if (ok && far(cols, x * T, y * T, 900)) cols.push({ i: cols.length, x: x * T + 32, y: y * T + 32 });
+    }
+    // secret one: the most hidden bit of park; secret two: the far corner of the land
+    let best = null; for (let k = 0; k < 3000; k++) { const x = 5 + Math.floor(r() * (MW - 10)), y = 5 + Math.floor(r() * (MH - 10)); if (tAt(x, y) === GRASS && deep(x, y, GRASS) && far(cols, x * T, y * T, 300)) { best = [x, y]; break; } }
+    const nm = SECRET_NAMES[dist] || SECRET_NAMES.oldtown;
+    if (best) secrets.push({ i: 0, x: best[0] * T + 32, y: best[1] * T + 32, r: 70, name: nm[0][0], text: nm[0][1], cash: 2000 });
+    const cn = [[5, 5], [MW - 6, 5], [5, MH - 6], [MW - 6, MH - 6]][Math.floor(r() * 4)]; secrets.push({ i: 1, x: cn[0] * T + 32, y: cn[1] * T + 32, r: 130, name: nm[1][0], text: nm[1][1], cash: dist === 'industrial' ? 5000 : 2500 });
+    // the rare car: on a car park or a quiet bit of grass well away from the middle
+    let rare = null; const rt = RARE_AT[dist];
+    if (rt) for (let k = 0; k < 3000 && !rare; k++) { const x = 4 + Math.floor(r() * (MW - 8)), y = 4 + Math.floor(r() * (MH - 8)), t = tAt(x, y); if ((t === LOT || t === GRASS && deep(x, y, GRASS)) && hyp(x - MW / 2, y - MH / 2) > 22) rare = { type: rt, x: x * T + 32, y: y * T + 32, a: r() * TAU }; }
+    // seasonal decorations: plazas and fountains, and a few street corners
+    for (const p of city.props) if (p.k === 'fountain') decor.push({ x: p.x + 60, y: p.y, k: 'big' });
+    for (let k = 0; k < 600 && decor.length < 40; k++) { const x = 4 + Math.floor(r() * (MW - 8)), y = 4 + Math.floor(r() * (MH - 8)); if (tAt(x, y) === WALK && far(decor, x * T, y * T, 500)) decor.push({ x: x * T + 32, y: y * T + 32, k: 'small' }); }
+    Object.assign(city, { cols, secrets, rare, decor });
   }
   function pick2(r, a) { return a[Math.floor(r() * a.length)]; }
   function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(i + ',' + j); if (a) for (const o of a) f(o); } }
@@ -139,22 +172,32 @@
     if (groundCache.size > 28) groundCache.delete(groundCache.keys().next().value);
     return c;
   }
+  // snow banks / blown sand along the kerbs and in patches (districts only: Old Town has no TH.drift)
+  function driftOn(g, tx, ty, x, y, kind) {
+    g.fillStyle = TH.drift;
+    if (kind === ROAD) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) !== ROAD) {
+      for (let k = 0; k < 4; k++) { const u = th(tx * 7 + k, ty * 5 + dx + dy * 3), r = 7 + u * 9, a = (k + .5) / 4 * T; g.beginPath(); g.arc(dx ? x + (dx > 0 ? T : 0) : x + a, dy ? y + (dy > 0 ? T : 0) : y + a, r, 0, TAU); g.fill(); }
+    }
+    const n = kind === ROAD ? 2 : 3;
+    for (let k = 0; k < n; k++) { const u = th(tx + 31 * k, ty + 17), v = th(tx + 13, ty + 29 * k); if (u > (kind === ROAD ? .55 : .35)) { g.globalAlpha = kind === ROAD ? .3 + v * .3 : .55 + v * .4; g.beginPath(); g.ellipse(x + u * T, y + v * T, 6 + v * 12, 4 + u * 6, u * 3, 0, TAU); g.fill(); g.globalAlpha = 1; } }
+  }
   function drawTile(g, tx, ty, x, y) {
     const t = tAt(tx, ty), h = th(tx, ty);
     if (t === WATER) {
-      g.fillStyle = '#2f7db0'; g.fillRect(x, y, T, T);
+      g.fillStyle = TH.water; g.fillRect(x, y, T, T);
       g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 8 + h * 20, y + 20 + h * 20); g.quadraticCurveTo(x + 22 + h * 20, y + 12 + h * 20, x + 36 + h * 20, y + 20 + h * 20); g.stroke();
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) !== WATER) { g.fillStyle = '#e8d7a0'; g.fillRect(x + (dx > 0 ? T - 10 : 0), y + (dy > 0 ? T - 10 : 0), dx ? 10 : T, dy ? 10 : T); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x + (dx > 0 ? T - 14 : dx < 0 ? 10 : 0), y + (dy > 0 ? T - 14 : dy < 0 ? 10 : 0), dx ? 4 : T, dy ? 4 : T); }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) !== WATER) { g.fillStyle = TH.shore; g.fillRect(x + (dx > 0 ? T - 10 : 0), y + (dy > 0 ? T - 10 : 0), dx ? 10 : T, dy ? 10 : T); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x + (dx > 0 ? T - 14 : dx < 0 ? 10 : 0), y + (dy > 0 ? T - 14 : dy < 0 ? 10 : 0), dx ? 4 : T, dy ? 4 : T); }
       return;
     }
     if (t === ROAD) {
-      g.fillStyle = '#4b505b'; g.fillRect(x, y, T, T);
+      g.fillStyle = TH.road; g.fillRect(x, y, T, T);
       g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < 3; k++) g.fillRect(x + th(tx + k, ty) * 56, y + th(tx, ty + k) * 56, 6, 4);
+      if (TH.drift) driftOn(g, tx, ty, x, y, ROAD);
       const d = rdir[ty * MW + tx];
       if (d === 1 || d === 2) {
         const horiz = d === 1, first = horiz ? !(rdir[(ty - 1) * MW + tx] & 1) || tAt(tx, ty - 1) !== ROAD : !(rdir[ty * MW + tx - 1] & 2) || tAt(tx - 1, ty) !== ROAD;
         // the yellow centre line sits on the edge shared by the two lanes
-        g.fillStyle = '#f2c94c';
+        g.fillStyle = TH.line;
         if (horiz) { const ly = first ? y + T - 2 : y - 2; for (let k = 0; k < 2; k++) g.fillRect(x + 6 + k * 32, ly, 20, 4); }
         else { const lx = first ? x + T - 2 : x - 2; for (let k = 0; k < 2; k++) g.fillRect(lx, y + 6 + k * 32, 4, 20); }
         // zebra crossings next to a crossing
@@ -165,21 +208,22 @@
       return;
     }
     if (t === WALK) {
-      g.fillStyle = '#cfcabd'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, 31, 31); g.strokeRect(x + 33, y + 33, 30, 30); g.strokeRect(x + 33, y + 1, 30, 31); g.strokeRect(x + 1, y + 33, 31, 30);
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === ROAD) { g.fillStyle = '#9b968a'; g.fillRect(x + (dx > 0 ? T - 6 : 0), y + (dy > 0 ? T - 6 : 0), dx ? 6 : T, dy ? 6 : T); }
+      g.fillStyle = TH.walk; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, 31, 31); g.strokeRect(x + 33, y + 33, 30, 30); g.strokeRect(x + 33, y + 1, 30, 31); g.strokeRect(x + 1, y + 33, 31, 30);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === ROAD) { g.fillStyle = TH.curb; g.fillRect(x + (dx > 0 ? T - 6 : 0), y + (dy > 0 ? T - 6 : 0), dx ? 6 : T, dy ? 6 : T); }
       if (h < .05) { g.fillStyle = '#3c3f46'; g.beginPath(); g.arc(x + 32, y + 32, 6, 0, TAU); g.fill(); }
+      if (TH.drift) driftOn(g, tx, ty, x, y, WALK);
       return;
     }
     if (t === GRASS) {
-      g.fillStyle = '#6cbf4f'; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(40,110,40,.25)';
+      g.fillStyle = TH.grass; g.fillRect(x, y, T, T); g.fillStyle = TH.grassDot;
       for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(x + th(tx * 3 + k, ty) * T, y + th(tx, ty * 3 + k) * T, 4 + th(tx + k, ty + k) * 7, 0, TAU); g.fill(); }
-      if (h > .9) { g.fillStyle = ['#ffde59', '#ff7ab8', '#ffffff'][Math.floor(h * 100) % 3]; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + 14 + k * 14, y + 20 + (k % 2) * 16, 3, 0, TAU); g.fill(); } }
+      if (h > .9 && TH.flowers) { g.fillStyle = ['#ffde59', '#ff7ab8', '#ffffff'][Math.floor(h * 100) % 3]; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + 14 + k * 14, y + 20 + (k % 2) * 16, 3, 0, TAU); g.fill(); } }
       return;
     }
-    if (t === PLAZA) { g.fillStyle = (tx + ty) % 2 ? '#dccaa2' : '#d2bf96'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(120,90,50,.15)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, T - 2, T - 2); return; }
-    if (t === LOT) { g.fillStyle = '#5d626d'; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x, y, 3, T * .7); g.fillRect(x + T - 3, y + T * .3, 3, T * .7); return; }
-    if (t === GAS) { g.fillStyle = '#9ea2aa'; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, T - 2, T - 2); if (h < .3) { g.fillStyle = 'rgba(30,30,40,.18)'; g.beginPath(); g.ellipse(x + 30, y + 34, 14, 8, h * 6, 0, TAU); g.fill(); } return; }
-    if (t === BLD) { g.fillStyle = '#6a6e78'; g.fillRect(x, y, T, T); }
+    if (t === PLAZA) { g.fillStyle = TH.plaza[(tx + ty) % 2]; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(120,90,50,.15)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, T - 2, T - 2); return; }
+    if (t === LOT) { g.fillStyle = TH.lot; g.fillRect(x, y, T, T); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x, y, 3, T * .7); g.fillRect(x + T - 3, y + T * .3, 3, T * .7); return; }
+    if (t === GAS) { g.fillStyle = TH.gas; g.fillRect(x, y, T, T); g.strokeStyle = 'rgba(0,0,0,.1)'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, T - 2, T - 2); if (h < .3) { g.fillStyle = 'rgba(30,30,40,.18)'; g.beginPath(); g.ellipse(x + 30, y + 34, 14, 8, h * 6, 0, TAU); g.fill(); } return; }
+    if (t === BLD) { g.fillStyle = TH.bld; g.fillRect(x, y, T, T); }
   }
   function drawPropBase(g, p) {
     if (p.k === 'fountain') {

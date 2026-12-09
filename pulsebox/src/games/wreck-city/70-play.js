@@ -3,12 +3,12 @@
   let GS = null, MODE = 'city';   // MODE: 'city' (Zombie Town, free roam) or 'zombie' (Endless Waves), picked on the title screen
   const HEAT_STARS = [0, 15, 50, 110, 190, 290];   // noise needed for each star: the louder you are, the more of the town's dead police and SWAT come for you
   function newRun() {
-    if (!city) genCity(20261208);
+    loadDistrict(S && DBY[S.dist.cur] && DBY[S.dist.cur].lvl <= S.lvl ? S.dist.cur : 'oldtown');
     const spots = []; for (let y = 30; y < 74; y++) for (let x = 30; x < 74; x++) if (tAt(x, y) === WALK && tAt(x + 1, y) === ROAD) spots.push([x * T + 32, y * T + 32]);
     const [sx, sy] = spots.length ? pick(spots) : [WPX / 2, WPY / 2];
     const pl = makePerson('player', sx, sy);
     const up = S.up;
-    pl.look = { skin: '#e8b48a', hair: '#2b1d14', shirt: '#e0453a', pants: '#2e3a59' }; pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
+    pl.look = playerLook(); pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
     pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
     GS = { pl, peds: [], cars: [], spit: [], acid: [], drops: [], spurts: [], pools: [], bloodAt: [], prints: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
@@ -21,8 +21,11 @@
     fillParking();
     for (let k = 0; k < 14; k++) spawnLoot();
     // a car to start with, right by the curb
-    const [fx, fy] = [sx + T, sy]; const c = makeCar(!K.bot && S.ride ? S.ride : pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); c.mine = !K.bot && !!S.ride; GS.cars.push(c); GS.rideCd = 0;
+    const [fx, fy] = [sx + T, sy]; const c = makeCar(!K.bot && S.ride ? S.ride : pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); c.mine = !K.bot && !!S.ride; if (c.mine) applyRide(c); GS.cars.push(c); GS.rideCd = 0;
+    metaRunStart();
   }
+  // switch the map to a district (the 3D city is rebuilt when it changes)
+  function loadDistrict(id) { if (city && city.dist === id) return; const d = DBY[id] || DISTS[0]; genCity(d.seed, d.id); if (X) rebuildCity(); }
 
   // every run starts on a clean map: no old blood, body stains or blown-up pumps and barrels
   function resetMap() {
@@ -95,14 +98,14 @@
     if (GS.mode === 'zombie') { zombiePop(); return; }
     const cx = GS.cam.x, cy = GS.cam.y;
     GS.peds = GS.peds.filter(p => !p.dead && (hyp(p.x - cx, p.y - cy) < 1750 || p.burn > 0));
-    GS.cars = GS.cars.filter(c => c === GS.pl.car || c.mine && !c.dead || hyp(c.x - cx, c.y - cy) < (c.ai === 'police' ? 2600 : 2000));
+    GS.cars = GS.cars.filter(c => c === GS.pl.car || c.mine && !c.dead || c.rare && !c.dead || hyp(c.x - cx, c.y - cy) < (c.ai === 'police' ? 2600 : 2000));
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
-    const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : 58;
+    const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : GS.sub === 'explore' ? 16 : GS.sub === 'race' ? 14 : GS.sub === 'blitz' ? 70 : 58;
     if (town < want) for (let k = 0; k < 3; k++) spawnPed(false);
     if (GS.cars.filter(c => c.abandoned).length < 14) spawnAbandoned(false);
     if ((GS.lootT -= .25) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 14) spawnLoot(); fillParking(); }
     // the more noise, the more dead police and SWAT shamble in from out of sight
-    if (GS.stars > 0 && !K.bot) {
+    if (GS.stars > 0 && !K.bot && GS.sub !== 'race' && GS.sub !== 'explore') {
       const law = GS.peds.filter(p => p.called && !p.dead).length;
       if (law < [0, 3, 6, 10, 14, 18][GS.stars] && R() < .25 + GS.stars * .08) { const n = GS.peds.length; spawnLaw(); if (GS.peds.length > n) GS.peds[GS.peds.length - 1].called = true; }
       const pcars = GS.cars.filter(c => c.ai === 'police').length;
@@ -123,7 +126,7 @@
     // stragglers left far behind circle back around
     for (const p of GS.peds) if (!p.dead && hyp(p.x - cx, p.y - cy) > 1700) { const s = offscreenSpot(700, 1100, t => walkable(t) || t === ROAD); if (s) { p.x = s[0]; p.y = s[1]; p.stuck = 0; } }
     GS.peds = GS.peds.filter(p => !p.dead);
-    GS.cars = GS.cars.filter(c => c === GS.pl.car || hyp(c.x - cx, c.y - cy) < 2000);
+    GS.cars = GS.cars.filter(c => c === GS.pl.car || c.rare && !c.dead || hyp(c.x - cx, c.y - cy) < 2000);
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
@@ -148,7 +151,7 @@
     }
     if (z.boss && z.boss.dead && GS.peds.length === 0) {
       z.boss = null; const bonus = 50 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = Math.max(3, 9 - z.wave * .5);
-      S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); SFX('bell', { f: 330, n: 2 }); persist();
+      S.zbest = Math.max(S.zbest || 0, z.wave); track('wave', z.wave); addXP(40 + 10 * z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); SFX('bell', { f: 330, n: 2 }); persist();
     }
   }
 
@@ -156,7 +159,7 @@
   // gunfire, blasts and kills make noise; enough of it and the town's dead police and SWAT come for you. It dies down
   // once you go quiet and none of them can see you
   const STAR_TEXT = ['', '', 'DEAD COPS IN CRUISERS', 'ZOMBIE SWAT TRUCKS INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
-  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
+  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city' || GS.sub === 'race' || GS.sub === 'explore') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); track('stars', s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
     GS.crimeT += dt; const me = GS.pl.car || GS.pl;
@@ -181,11 +184,12 @@
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work
-      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)));
+      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin', { v: .5 }); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
     addHeat(law ? (p.kind === 'zswat' ? 10 : 6) : p.kind === 'brute' ? 3 : 1, p.x, p.y);
+    metaKill(p, how, info);
     const r = GS.ramp; if (r) { const w = info.car ? 'car' : (info.weapon || GS.pl.weapon); if (w === r.rp.w && (!r.rp.heads || how === 'head')) { r.n++; GS.pops.push({ x: p.x, y: p.y - 30, s: r.n + '/' + r.rp.n, c: '#ff4d4d', t: 0 }); } }
   }
   // a boss is down: whatever it called in drops with it, and the bloater bursts (stand back)
@@ -206,7 +210,7 @@
   // a buzz in the hand on phones: the app's haptics when it has them, else the browser's vibrate (rate-limited)
   let buzzT = 0;
   function buzz(ms) {
-    if (!GS || !GS.touch || K.bot) return; const now = performance.now(); if (now - buzzT < 70) return; buzzT = now;
+    if (!GS || !GS.touch || K.bot || (S && S.set && S.set.haptics === false)) return; const now = performance.now(); if (now - buzzT < 70) return; buzzT = now;
     try { const H = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Haptics; if (H) H.impact({ style: ms >= 45 ? 'HEAVY' : ms >= 20 ? 'MEDIUM' : 'LIGHT' }); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
   }
   function hurtPlayer(dmg, how, a) {
@@ -234,7 +238,7 @@
     let best = null, bd = 1e9; for (const c of GS.cars) { if (c.dead) continue; const d = hyp(c.x - pl.x, c.y - pl.y); if (d < carReach(c) && d < bd) { bd = d; best = c; } }
     if (!best) { toastMsg('No car close enough'); return; }
     const c = best;
-    c.ai = 'player'; c.driver = pl.look; c.abandoned = false; pl.car = c; if (c.slot) { c.slot.car = null; c.slot.used = GS.t; c.slot = null; }
+    c.ai = 'player'; c.driver = pl.look; c.abandoned = false; pl.car = c; if (!K.bot) S.st.carsIn++; if (c.slot) { c.slot.car = null; c.slot.used = GS.t; c.slot = null; }
     SFX('doorOpen'); setTimeout(() => SFX('doorShut'), 420);
   }
   function stepPlayer(dt, inp) {
@@ -277,7 +281,8 @@
     for (let i = GS.pickups.length - 1; i >= 0; i--) {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
-      if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
+      if (p.k === 'clock') { GS.blitzT = (GS.blitzT || 0) + 10; GS.pops.push({ x: p.x, y: p.y - 10, s: '+10 SECONDS', c: '#4dfcff', t: 0, big: true }); SFX('ping', { f: 1320 }); }
+      else if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0)) * (fest().lootK || 1)); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
       else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
       else if (p.k === 'ammo') {
@@ -347,7 +352,7 @@
     if (!S.ride) { toastMsg('Buy a car in the Garage (main menu) to call your ride'); return; }
     if (GS.pl.car && GS.pl.car.mine) { toastMsg('You are already in your ride'); return; }
     if (GS.rideCd > 0) { toastMsg('Your ride is on its way back in ' + Math.ceil(GS.rideCd) + 's'); return; }
-    const c = dropCar(S.ride); if (!c) { toastMsg('No road close enough for your ride'); return; }
+    const c = applyRide(dropCar(S.ride)); if (!c) { toastMsg('No road close enough for your ride'); return; }
     GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); SFX('honk', { x: c.x, y: c.y });
   }
   // items you bought in the shop and carry into runs: J decoy
@@ -392,7 +397,7 @@
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);
     stepCars(dt); stepSpit(dt); stepProjectiles(dt); stepGore(dt);
-    stepPickups(dt); stepHeat(dt); population(dt); stepCamera(dt);
+    stepPickups(dt); stepHeat(dt); population(dt); stepCamera(dt); metaStep(dt); stepMetaFx(dt);
     for (let i = GS.pops.length - 1; i >= 0; i--) { const p = GS.pops[i]; p.t += dt; p.y -= 30 * dt; if (p.t > 1.2) GS.pops.splice(i, 1); }
     if (GS.banner) { GS.banner.t += dt; if (GS.banner.t > 2.6) GS.banner = null; }
     GS.msgT = Math.max(0, GS.msgT - dt);

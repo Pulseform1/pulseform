@@ -13,13 +13,13 @@
     const d = c.d, [fx, fy] = carFwd(c), rx = -fy, ry = fx;
     let fwd = c.vx * fx + c.vy * fy, side = c.vx * rx + c.vy * ry;
     if (c.dead) { thr = 0; steer = 0; }
-    const maxV = d.maxV * (c.hp < c.max * .3 ? .75 : 1);
+    const maxV = d.maxV * (c.vk || 1) * (c.hp < c.max * .3 ? .75 : 1);
     if (thr > 0) fwd += (fwd < -5 ? d.acc * 2.2 : d.acc) * thr * dt;
     else if (thr < 0) fwd += (fwd > 5 ? d.acc * 2.4 : d.acc * .7) * thr * dt;
     else fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 160 * dt);
     if (brake) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 340 * dt);
     fwd = cl(fwd, -maxV * .45, maxV); fwd -= fwd * .12 * dt;
-    side *= Math.exp(-(brake ? 1.3 : d.grip) * dt);
+    side *= Math.exp(-(brake ? 1.3 : d.grip) * (TH.grip || 1) * dt);   // icy roads in the Snowy City
     c.a += steer * d.turn * dt * cl(fwd / 190, -1, 1) * (brake ? 1.25 : 1);
     c.vx = fx * fwd + rx * side; c.vy = fy * fwd + ry * side; c.v = fwd; c.slide = side;
     c.x += c.vx * dt; c.y += c.vy * dt;
@@ -57,7 +57,7 @@
     if (c.ai === 'police' && c.driver) { const p = makePerson(c.type === 'swat' ? 'zswat' : 'zcop', c.x, c.y); p.called = true; GS.peds.push(p); killPerson(p, { how: 'boom', a: R() * TAU, src, force: 300 }); }
     c.driver = null; c.crew = 0; c.siren = false;
     if (c === GS.pl.car) { const p = GS.pl; p.car = null; p.x = c.x; p.y = c.y; hurtPlayer(999, 'boom'); }
-    if (src === GS.pl) { const cop = c.d.cop && c.ai === 'police'; addMayhem(cop ? 60 : 30, c.x, c.y, cop ? 'COP CAR!' : 'CAR WRECKED'); S.stats.cars++; }
+    if (src === GS.pl) { const cop = c.d.cop && c.ai === 'police'; addMayhem(cop ? 60 : 30, c.x, c.y, cop ? 'COP CAR!' : 'CAR WRECKED'); S.stats.cars++; metaWreck(c); }
     c.ai = 'wreck';
   }
 
