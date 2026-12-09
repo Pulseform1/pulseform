@@ -161,12 +161,69 @@
     // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };
   GAME.esc = () => false;
-  // the pause button: a dark rounded square with a white outline, like the rest of the HUD
-  { const st = document.createElement('style'); st.textContent = '#hPause{width:46px;height:46px;border-radius:13px;background:rgba(16,24,40,.85);border:3px solid #fff;box-shadow:0 0 0 2px #14161c,0 0 10px rgba(90,180,255,.6)}#hPause::before{width:12px;height:16px;border-left-width:5px;border-right-width:5px}'; document.head.appendChild(st); }
-  addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
+  // the pause button: a dark charcoal square with a thick dark edge and white bars, clear of the notch (drawHud leaves
+  // room for it: PAUSE px, 10 px from the left and 8 px from the top of the safe area)
+  { const si = s => `max(env(safe-area-inset-${s}, 0px), var(--safe-area-inset-${s}, 0px))`, st = document.createElement('style');
+    st.textContent = `#hPause{top:calc(8px + ${si('top')});left:calc(10px + ${si('left')});width:${PAUSE}px;height:${PAUSE}px;border-radius:12px;background:rgba(20,22,28,.82);border:3px solid #0b0c10;box-shadow:inset 0 0 0 2px rgba(255,255,255,.9),0 3px 0 rgba(0,0,0,.35)}#hPause::before{width:12px;height:16px;border-left-width:5px;border-right-width:5px}#hPause:active{transform:translateY(2px)}`;
+    document.head.appendChild(st); }
+
+  /* ---------- the page behaves like an app: no zoom, scrolling, pull-to-refresh, selection or long-press menus ---------- */
+  // (the kit already turns off touch panning and text selection on the body; this covers the rest, on the web too)
+  {
+    const st = document.createElement('style');
+    st.textContent = 'html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}canvas{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}img{-webkit-user-drag:none;-webkit-touch-callout:none}input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}';
+    document.head.appendChild(st);
+    const vp = document.querySelector('meta[name=viewport]'); if (vp && !/user-scalable/.test(vp.content)) vp.content += ',maximum-scale=1,user-scalable=no';
+    const edit = t => !!(t && t.closest && t.closest('input,textarea,select,[contenteditable]'));
+    for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });   // Safari's pinch
+    addEventListener('touchmove', e => { if (e.touches.length > 1 && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)
+    addEventListener('dblclick', e => { if (!edit(e.target)) e.preventDefault(); });
+    addEventListener('selectstart', e => { if (!edit(e.target)) e.preventDefault(); });
+    addEventListener('dragstart', e => { if (!edit(e.target)) e.preventDefault(); });
+    addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS' || (lastTouch && !edit(e.target))) e.preventDefault(); });
+  }
+
+  /* ---------- crash recovery ---------- */
+  // The kit keeps its loop going when one frame throws. Here: any error from the game saves first and is logged; only
+  // when the game itself is broken (every frame failing for a second, or no frame drawn for 4 s after an error) does a
+  // small "Something went wrong" panel come up, whose CONTINUE reloads the page to the menu with the save intact.
+  // Errors from elsewhere (browser extensions, other pages' scripts) are ignored.
+  const CRASH = { n: 0, logged: 0, upBad: 0, drBad: 0, okT: performance.now(), visT: performance.now(), shown: false, test: '' };
+  const pageUrl = () => location.href.split(/[?#]/)[0];
+  function saveNow() { try { if (S && !K.bot) persist(); } catch (e) {} }
+  function gameErr(e, where) {
+    CRASH.n++; if (CRASH.logged++ < 5) console.error('[Dead End Blvd] ' + where + ':', e);
+    if (CRASH.n === 1 || CRASH.n % 60 === 0) saveNow();
+  }
+  function loopErr(e, where) { gameErr(e, where); if (CRASH.upBad > 60 || CRASH.drBad > 60) showCrash(); }
+  addEventListener('error', e => { const f = (e.filename || '').split(/[?#]/)[0]; if (!f || f !== pageUrl() || !e.error) return; gameErr(e.error, 'error'); });   // only errors thrown by this page's own code
+  addEventListener('unhandledrejection', e => { const st = e.reason && e.reason.stack || ''; if (st.includes(pageUrl())) gameErr(e.reason, 'promise'); });   // logged and saved, never shown
+  document.addEventListener('visibilitychange', () => { CRASH.visT = performance.now(); });
+  setInterval(() => { const now = performance.now(); if (!CRASH.shown && CRASH.n > 0 && document.visibilityState === 'visible' && now - CRASH.visT > 4000 && now - CRASH.okT > 4000) showCrash(); }, 1000);
+  function showCrash() {
+    if (CRASH.shown) return; CRASH.shown = true; saveNow();
+    try { auStop(); } catch (e) {}
+    const st = document.createElement('style');
+    st.textContent = "#wcCrash{position:fixed;inset:0;z-index:2147483600;display:grid;place-items:center;padding:16px;background:rgba(8,8,12,.72);font-family:'Lilita One','Arial Black',sans-serif;touch-action:none}#wcCrash .cc{width:min(340px,100%);background:#1c1f27;border:4px solid #0b0c10;border-radius:20px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12),0 10px 0 rgba(0,0,0,.4);padding:22px 20px 20px;text-align:center;color:#fff}#wcCrash h2{margin:0 0 6px;font-weight:400;font-size:28px;color:#ff4d4d;-webkit-text-stroke:1px #0b0c10;letter-spacing:.02em}#wcCrash p{margin:0 0 18px;font:800 15px Nunito,system-ui,sans-serif;color:#e8ecf2}#wcCrash button{font:400 24px 'Lilita One','Arial Black',sans-serif;color:#14161c;background:#ffd23f;border:4px solid #0b0c10;border-radius:16px;padding:10px 34px;box-shadow:0 5px 0 #0b0c10;cursor:pointer}#wcCrash button:active{transform:translateY(3px);box-shadow:0 2px 0 #0b0c10}";
+    document.head.appendChild(st);
+    const d = document.createElement('div'); d.id = 'wcCrash'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-label', 'Something went wrong');
+    d.innerHTML = '<div class="cc"><h2>SOMETHING WENT WRONG</h2><p>Sorry about that. Your progress is saved.</p><button type="button" id="wcCrashGo">CONTINUE</button></div>';
+    document.body.appendChild(d);
+    document.getElementById('wcCrashGo').onclick = () => { saveNow(); try { location.reload(); } catch (e) {} };
+  }
+  // the game's two per-frame hooks, guarded: a failing frame is logged (and saved once); a run of them shows the panel
+  { const up = GAME.update, dr = GAME.draw;
+    GAME.update = dt => { try { if (CRASH.test === 'update' || CRASH.test === 'once') { if (CRASH.test === 'once') CRASH.test = ''; throw new Error('test crash'); } up(dt); CRASH.upBad = 0; } catch (e) { CRASH.upBad++; loopErr(e, 'update'); } };
+    GAME.draw = g => { try { if (CRASH.test === 'draw') throw new Error('test crash (draw)'); dr(g); CRASH.drBad = 0; CRASH.okT = performance.now(); } catch (e) { CRASH.drBad++; loopErr(e, 'draw'); } };
+  }
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
   GAME.test = { sfx: (n, o) => SFX(n, o), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
-  window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
+  // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
+  GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });
+  GAME.test.hudCash = () => ({ ...hudCash });
+  // WRECK: the outside's handle on the game (the app shell calls save() and pause() when the app goes to the background)
+  window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S,
+    save: saveNow, pause: () => { if (K.state === 'play' && !K.bot) { const b = document.getElementById('hPause'); if (b) b.click(); } } };
 })();
