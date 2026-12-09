@@ -4,13 +4,32 @@
   let X = null, gfx = 0;   // gfx: 0 not started, 1 loading three.js, 2 ready, 3 failed
   const SKY = 0x96a196;   // Zombie Town's overcast sky (see setAtmos)
   const loadScript = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  // three.js is fetched as a stream so the loading screen shows the real download (LOAD.p 0..0.7, see 01-loading.js), then
+  // run from a Blob URL. Where fetch or streaming fails (a file:// page, an old browser) it falls back to a plain <script>.
+  // The phone app's build swaps both URLs below for its local 'three.min.js', which streams the same way.
+  const THREE_BYTES = 603445;   // three.min.js r128 uncompressed: the stream counts decompressed bytes, so a gzip Content-Length is too small
+  async function streamScript(u) {
+    const r = await fetch(u, { credentials: 'omit' }); if (!r.ok || !r.body || !r.body.getReader) throw new Error('no stream');
+    const tot = Math.max(+r.headers.get('Content-Length') || 0, THREE_BYTES), rd = r.body.getReader(), parts = [];
+    for (let got = 0; ;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); got += value.length; LOAD.p = Math.max(LOAD.p, .7 * got / Math.max(tot, got));
+    }
+    const b = URL.createObjectURL(new Blob(parts, { type: 'text/javascript' }));
+    try { await loadScript(b); } finally { URL.revokeObjectURL(b); }
+  }
   function bootGfx() {
     if (gfx) return; gfx = 1;
     (async () => {
       try {
-        try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); }
-        catch (e) { await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'); }
-        initGfx(); gfx = 2;
+        for (const u of ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js']) {
+          try { await streamScript(u); } catch (e) { try { await loadScript(u); } catch (e2) {} }
+          if (window.THREE) break;
+        }
+        if (!window.THREE) throw new Error('three.js did not load');
+        LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
+        await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
+        initGfx(); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
       } catch (e) { console.error(e); gfx = 3; }
     })();
   }
