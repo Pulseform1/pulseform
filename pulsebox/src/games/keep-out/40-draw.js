@@ -93,8 +93,8 @@ function drawScene() {
   for (let c = c0; c < c9; c++) {
     const p = S.pit[c];
     if (!p) { lg.drawImage(tiles.grass, c * TS, gy); for (let r = GR + 1; r < ROWS; r++) lg.drawImage(tiles.dirt, c * TS, r * TS); }
-    else { for (let r = GR; r < ROWS; r++) lg.drawImage(tiles.wall, c * TS, r * TS); const wy = gy + 22 + Math.round(Math.sin(T * 3 + c) * 1); lg.fillStyle = lava ? '#e8541a' : '#2a7ad0'; lg.fillRect(c * TS, wy, TS, LH2 - wy); lg.fillStyle = lava ? '#ffc23a' : '#bfe8ff'; lg.fillRect(c * TS + (Math.floor(T * 4 + c) % 2) * 3, wy, 6, 1); lg.fillRect(c * TS + 9, wy + 3, 4, 1);
-      if (p.fill >= PITCAP) { lg.drawImage(A.pile, c * TS - 1, gy - 2); lg.fillStyle = '#5a4630'; lg.fillRect(c * TS, gy + 6, TS, 16); } else for (let i = 0; i < p.fill; i++) lg.drawImage(A.pile, c * TS - 1, gy + 15 - i * 3);
+    else { for (let r = GR; r < ROWS; r++) lg.drawImage(tiles.wall, c * TS, r * TS); const wy = gy + 10 + Math.round(Math.sin(T * 3 + c) * 1); lg.fillStyle = lava ? '#e8541a' : '#2a7ad0'; lg.fillRect(c * TS, wy, TS, LH2 - wy); lg.fillStyle = lava ? '#ffc23a' : '#bfe8ff'; lg.fillRect(c * TS + (Math.floor(T * 4 + c) % 2) * 3, wy, 6, 1); lg.fillRect(c * TS + 9, wy + 3, 4, 1);
+      if (p.fill >= PITCAP) { lg.drawImage(A.pile, c * TS - 1, gy - 2); lg.fillStyle = '#5a4630'; lg.fillRect(c * TS, gy + 6, TS, 16); } else for (let i = 0; i < p.fill; i++) lg.drawImage(A.pile, c * TS - 1, gy + 6 - i * 2);
       if (p.plank) lg.drawImage(A.plank, c * TS, gy); lg.fillStyle = INK; if (!S.pit[c - 1]) lg.fillRect(c * TS, gy, 1, 64); if (!S.pit[c + 1]) lg.fillRect(c * TS + 15, gy, 1, 64); }
     for (let r = 1; r < GR; r++) { const b = S.g[c * ROWS + r]; if (!b) continue; if (b.t === 'dirt') lg.drawImage(S.g[c * ROWS + r - 1] ? tiles.dirt : tiles.grass, c * TS, r * TS); else { lg.drawImage(A[b.t], c * TS, r * TS); const k = b.hp / BLOCKHP[b.t]; if (k < .7) lg.drawImage(A.crack[k < .35 ? 1 : 0], c * TS, r * TS); } }
   }
@@ -110,7 +110,7 @@ function drawScene() {
 }
 function drawGhost(g) {
   if (K.bot || !tip || tip.y < 54 || tip.y > 588 || (scr !== 'build' && scr !== 'run')) return; const sx = camPx() * 3, c = Math.floor(wx(tip.x)), r = Math.floor(tip.y / TP), T = K.t;
-  if (tool === 'boot' || (scr === 'run' && !(inv[sel] && inv[sel].n > 0))) { if (scr !== 'run') return; const w = (1.25 + .35 * (S.perks.boot || 0)) * TP, ok = S.boot <= 0; g.fillStyle = ok ? 'rgba(255,210,63,.22)' : 'rgba(255,90,60,.15)'; g.fillRect(tip.x - w, 60, w * 2, GR * TP - 60); g.fillStyle = ok ? '#ffd23f' : '#ff7a5a'; g.fillRect(tip.x - w, GR * TP - 4, w * 2, 4); return; }
+  if (tool === 'boot' || scr === 'run') { if (scr !== 'run') return; const w = (1.25 + .35 * (S.perks.boot || 0)) * TP, ok = S.boot <= 0; g.fillStyle = ok ? 'rgba(255,210,63,.22)' : 'rgba(255,90,60,.15)'; g.fillRect(tip.x - w, 60, w * 2, GR * TP - 60); g.fillStyle = ok ? '#ffd23f' : '#ff7a5a'; g.fillRect(tip.x - w, GR * TP - 4, w * 2, 4); return; }
   if (tool === 'remove') { g.strokeStyle = '#ff7a5a'; g.lineWidth = 4; g.strokeRect(c * TP - sx + 2, r * TP + 2, TP - 4, TP - 4); return; }
   const it = inv[sel]; if (!it || it.n <= 0) return; const s = spot(it.k, c, r), yy = (TRAP[it.k].p === 'pit' ? GR : s.r) * TP;
   g.fillStyle = s.ok ? 'rgba(120,255,160,.3)' : 'rgba(255,90,60,.3)'; g.fillRect(s.c * TP - sx, yy, TP, TP); g.strokeStyle = s.ok ? '#8affb0' : '#ff7a5a'; g.lineWidth = 3; g.strokeRect(s.c * TP - sx + 1.5, yy + 1.5, TP - 3, TP - 3);
@@ -118,7 +118,7 @@ function drawGhost(g) {
 }
 function drawHud(g) {
   g.fillStyle = 'rgba(22,16,42,.88)'; g.fillRect(0, 0, 1280, 54); g.fillStyle = INK; g.fillRect(0, 54, 1280, 4);
-  tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); if (S.lessons.length && scr === 'run') { nx(g, 'They know: ' + S.lessons.map(k => LESSON[k].split(' ').slice(-1)[0].replace('Jets', 'Jets')).join(' · '), 300, 44, 11, '#ffb0a0', 'left'); } tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
+  tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); if (S.lessons.length && scr === 'run') { nx(g, 'They know: ' + S.lessons.map(k => SHORT[k]).join(' · '), 300, 44, 11, '#ffb0a0', 'left'); } tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
   if (scr === 'run') { const left = S.queue.length + S.heroes.length, k = S.wn ? 1 - left / S.wn : 0; g.fillStyle = INK; g.fillRect(470, 12, 340, 18); g.fillStyle = '#3a2a5a'; g.fillRect(474, 16, 332, 10); g.fillStyle = '#5cf28a'; g.fillRect(474, 16, Math.max(0, 332 * k), 10); tx(g, `${left} LEFT`, 640, 42, 9, '#d8ccff'); }
   else if (scr === 'build') tx(g, mode === 'vs' && online() ? `BUILD! ${Math.ceil(Math.max(0, buildT))}` : 'BUILD YOUR TRAPS', 640, 20, 13, '#fff'); if (scr !== 'run' && S.T.tw) nx(g, S.T.d, 640, 42, 13, '#d8ccff');
   const n = S.maxHp, w = Math.min(16, 230 / n); for (let i = 0; i < n; i++) { g.fillStyle = INK; g.fillRect(1196 - (n - i) * (w + 4) - 2, 10, w + 4, 22); g.fillStyle = i < S.hp ? '#ff5a7a' : '#3a2a5a'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 18); if (i < S.hp) { g.fillStyle = '#ffb0c0'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 4); } }
@@ -129,9 +129,10 @@ function drawHud(g) {
 function drawBar(g) {
   g.fillStyle = 'rgba(22,16,42,.94)'; g.fillRect(0, 624, 1280, 96); g.fillStyle = INK; g.fillRect(0, 620, 1280, 4);
   const build = scr === 'build', run = scr === 'run';
-  inv.forEach((it, i) => { if (i > 9) return; const x = 14 + i * 84, on = i === sel && tool === 'place', dead = it.n <= 0; panel(g, x, 634, 72, 72, dead ? '#3a3350' : on ? '#f1e4c0' : '#cfc3a0'); if (on) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(x - 3, 631, 78, 78); } g.globalAlpha = dead ? .35 : 1; fit(g, icon(it.k), x + 6, 638, 60, 46, 3); g.globalAlpha = 1; tx(g, 'x' + it.n, x + 68, 696, 10, dead ? '#8a80a8' : '#fff', 'right'); nx(g, String((i + 1) % 10), x + 8, 644, 11, '#5a4a30', 'left'); if (!dead) btns.push({ x, y: 630, w: 76, h: 80, fn: () => { sel = i; tool = 'place'; K.sfx(700, .04, 'square', .05); } }); });
+  inv.forEach((it, i) => { if (i > 9) return; const x = 14 + i * 84, on = i === sel && tool === 'place' && build, dead = it.n <= 0 || run; panel(g, x, 634, 72, 72, dead ? '#3a3350' : on ? '#f1e4c0' : '#cfc3a0'); if (on) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(x - 3, 631, 78, 78); } g.globalAlpha = dead ? .35 : 1; fit(g, icon(it.k), x + 6, 638, 60, 46, 3); g.globalAlpha = 1; tx(g, 'x' + it.n, x + 68, 696, 10, dead ? '#8a80a8' : '#fff', 'right'); nx(g, String((i + 1) % 10), x + 8, 644, 11, '#5a4a30', 'left'); if (!dead && build) btns.push({ x, y: 630, w: 76, h: 80, fn: () => { sel = i; tool = 'place'; K.sfx(700, .04, 'square', .05); } }); });
   if (!inv.length) nx(g, 'No traps yet', 110, 670, 16, '#8a80a8');
-  const it = inv[sel]; if (it && tool === 'place' && inv.length < 9) { tx(g, TRAP[it.k].n.toUpperCase(), 14 + inv.length * 84 + 6, 652, 11, '#ffd23f', 'left'); g.font = NF(13); const ws = TRAP[it.k].d.split(' '); let l = '', yy = 674; const W = 870 - (14 + inv.length * 84 + 10); if (W > 120) { for (const wd of ws) { if (g.measureText(l + wd).width > W && l) { nx(g, l.trim(), 14 + inv.length * 84 + 6, yy, 13, '#d8ccff', 'left'); l = ''; yy += 16; } l += wd + ' '; } nx(g, l.trim(), 14 + inv.length * 84 + 6, yy, 13, '#d8ccff', 'left'); } }
+  if (run && inv.length) { g.fillStyle = 'rgba(22,16,42,.6)'; g.fillRect(8, 628, Math.min(10, inv.length) * 84 + 2, 84); tx(g, 'BUILDING LOCKED UNTIL THE WAVE IS OVER', 14 + Math.min(10, inv.length) * 42, 668, Math.min(11, inv.length * 3), '#ffb0a0'); }
+  const it = inv[sel]; if (it && tool === 'place' && build && inv.length < 9) { tx(g, TRAP[it.k].n.toUpperCase(), 14 + inv.length * 84 + 6, 652, 11, '#ffd23f', 'left'); g.font = NF(13); const ws = TRAP[it.k].d.split(' '); let l = '', yy = 674; const W = 870 - (14 + inv.length * 84 + 10); if (W > 120) { for (const wd of ws) { if (g.measureText(l + wd).width > W && l) { nx(g, l.trim(), 14 + inv.length * 84 + 6, yy, 13, '#d8ccff', 'left'); l = ''; yy += 16; } l += wd + ' '; } nx(g, l.trim(), 14 + inv.length * 84 + 6, yy, 13, '#d8ccff', 'left'); } }
   // the boot
   const cdn = run ? Math.max(0, S.boot) : 0, bx = 880; panel(g, bx, 634, 92, 72, tool === 'boot' && run ? '#ffd23f' : '#8a5cff'); if (tool === 'boot' && run) { g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(bx - 3, 631, 98, 78); }
   g.globalAlpha = run && cdn <= 0 ? 1 : .4; fit(g, ART.boot, bx + 6, 636, 80, 50, 2); g.globalAlpha = 1; if (cdn > 0) { g.fillStyle = 'rgba(22,16,42,.7)'; g.fillRect(bx, 634, 92, 72 * Math.min(1, cdn / 7)); tx(g, Math.ceil(cdn) + '', bx + 46, 664, 18, '#fff'); } tx(g, 'BOOT', bx + 46, 697, 9, run && cdn <= 0 ? '#fff' : '#b8a8e8'); btns.push({ x: bx, y: 630, w: 92, h: 80, fn: () => { tool = 'boot'; if (!run) say('The boot stomps when they are running'); } });
@@ -140,16 +141,37 @@ function drawBar(g) {
 }
 // a map of the whole road along the bottom of the play area: land, pits, traps, heroes, and the part you can see
 function drawRoadMap(g) {
-  if (S.cols <= VIEW + .5 || (scr !== 'build' && scr !== 'run')) return; const y = 592, h = 26, k = MAPW / S.cols, X = c => MAPX + c * k;
+  if (S.cols <= VIEW + .5 || (scr !== 'build' && scr !== 'run')) return; const y = 590, h = 28, k = MAPW / S.cols, X = c => MAPX + c * k;
   g.fillStyle = INK; g.fillRect(MAPX - 4, y - 4, MAPW + 8, h + 8); g.fillStyle = '#2e2450'; g.fillRect(MAPX, y, MAPW, h);
   for (let c = 0; c < S.cols; c++) { let top = GR; while (top > 1 && S.g[c * ROWS + top - 1] && S.g[c * ROWS + top - 1].t === 'dirt') top--; const hh = S.pit[c] ? 0 : (GR - top + 1) * 3; g.fillStyle = S.pit[c] ? '#2a7ad0' : S.T.top; g.fillRect(X(c), y + h - Math.max(3, hh), Math.ceil(k), Math.max(3, hh)); }
   g.fillStyle = '#ffd23f'; for (const t of S.traps) g.fillRect(X(t.c + .3), y + 3, Math.max(2, k * .5), 4);
   g.fillStyle = '#ff5a7a'; for (const hh of S.heroes) g.fillRect(X(hh.x) - 1, y + 9, 3, 5);
   g.fillStyle = '#5a4a78'; g.fillRect(X(S.cols - 3), y, k * 3, h);
-  const vx = X(camPx() / TS); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(vx, y - 2, VIEW * k, h + 4);
+  // the handle: the part of the road on screen. Drag it (or anywhere on the bar) to look along the whole road
+  const vx = X(camPx() / TS), vw = VIEW * k; g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(vx, y, vw, h); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(vx, y - 3, vw, h + 6);
+  g.fillStyle = '#fff'; for (let i = -1; i <= 1; i++) g.fillRect(vx + vw / 2 + i * 6 - 1, y + h + 5, 2, 6);
   tx(g, '<', MAPX - 26, y + h / 2, 14, cam > .1 ? '#fff' : '#5a4a78'); tx(g, '>', MAPX + MAPW + 24, y + h / 2, 14, cam < camMax() - .1 ? '#fff' : '#5a4a78');
   btns.push({ x: MAPX - 46, y: y - 8, w: 40, h: h + 16, fn: () => scroll(-8) }, { x: MAPX + MAPW + 6, y: y - 8, w: 40, h: h + 16, fn: () => scroll(8) });
-  if (S.grew && scr !== 'run') nx(g, `+${S.grew} new tiles at the gate`, MAPX + 4, y - 14, 12, '#8affb0', 'left');
+  if (scr === 'run' && !camFollow) { panel(g, MAPX + MAPW + 52, y - 2, 92, h + 4, '#3fbf5a'); tx(g, 'FOLLOW', MAPX + MAPW + 98, y + h / 2, 9, '#fff'); btns.push({ x: MAPX + MAPW + 50, y: y - 6, w: 96, h: h + 12, fn: () => { camFollow = true; } }); }
+  if (scr === 'build') nx(g, S.grew ? `+${S.grew} new tiles at the gate · drag the bar to see the whole road` : 'Drag the bar to see the whole road', MAPX + 4, y - 13, 12, S.grew ? '#8affb0' : '#d8ccff', 'left');
+}
+// a proper five-pointed star for the victory screen, painted once
+function bigStar() { if (ART.big) return ART.big; return ART.big = mk(15, 15, p => { const g = p.g; g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 3.1 : 7.3; g.lineTo(7.5 + Math.cos(a) * r, 8 + Math.sin(a) * r); } g.closePath(); g.fillStyle = '#ffd23f'; g.fill();
+  const d = g.getImageData(0, 0, 15, 15); for (let i = 0; i < d.data.length; i += 4) { const on = d.data[i + 3] > 110; d.data[i + 3] = on ? 255 : 0; } g.putImageData(d, 0, 0); p.r(6, 3, 2, 3, '#fff6c0').r(4, 6, 2, 1, '#fff6c0'); }); }
+// a tower is safe: stars, what it unlocked, and a big button on to the next tower
+function drawWon(g) {
+  const k = Math.min(1, won.t * 2.5), last = won.ti >= 9, T = K.t; g.fillStyle = `rgba(22,16,42,${.82 * k})`; g.fillRect(0, 0, 1280, 720);
+  if (k < 1) return;
+  tx(g, TOWERS[won.ti].n.toUpperCase(), 640, 92, 20, '#d8ccff'); tx(g, last ? 'YOU KEPT THEM ALL OUT!' : 'IS SAFE!', 640, 140, last ? 26 : 34, '#ffd23f');
+  for (let i = 0; i < 3; i++) { const on = i < won.st, pop = Math.max(0, Math.min(1, (won.t - .5 - i * .25) * 4)), s = on ? 1 + (1 - pop) * .6 : 1; g.save(); g.translate(560 + i * 80, 214); g.scale(s, s); g.globalAlpha = on ? pop : .35; fit(g, bigStar(), -30, -30, 60, 60, 12); g.restore(); if (on && pop > 0 && pop < .3) K.sfx(880 + i * 220, .1, 'square', .06); }
+  g.globalAlpha = 1; nx(g, `Door health left: ${S.hp} of ${S.maxHp} · stopped ${S.stopped} · best combo x${comboBest}`, 640, 266, 16, '#fff');
+  if (won.nt.length) { panel(g, 340, 296, 600, 150, '#2e2450'); tx(g, 'NEW TRAPS UNLOCKED', 640, 318, 11, '#8affb0'); const n = won.nt.length; won.nt.forEach((d, i) => { const x = 640 - n * 85 + i * 170 + 10; fit(g, icon(d.k), x, 334, 150, 70, 4); nx(g, d.n, x + 75, 422, 14, '#fff'); }); }
+  else if (last) { panel(g, 340, 296, 600, 150, '#2e2450'); wrap(g, 'Every tower is safe. Try ENDLESS to see how long you last against a horde that never stops learning, or go back for three stars on every tower.', 640, 340, 540, 16, '#fff', 24); }
+  else { panel(g, 340, 296, 600, 150, '#2e2450'); wrap(g, `Next: ${TOWERS[won.ti + 1].n}. ${TOWERS[won.ti + 1].d}`, 640, 350, 540, 16, '#fff', 24); }
+  const bob = Math.round(Math.sin(T * 5) * 3);
+  if (!last) btn(g, 440, 478 + bob, 400, 92, `NEXT: ${TOWERS[won.ti + 1].n.toUpperCase()}`, nextTower, { c: '#3fbf5a', n: TOWERS[won.ti + 1].n.length > 13 ? 14 : 17, sub: `Tower ${won.ti + 2} of 10 · press Space` });
+  else btn(g, 440, 478 + bob, 400, 92, 'ENDLESS', () => { won = null; begin(Math.floor(Math.random() * 10), 1 + Math.floor(Math.random() * 1e9), { endless: true, kind: 'endless', u: 9 }); }, { c: '#ff9f43', n: 20, sub: 'The horde never stops coming' });
+  btn(g, 440, 596, 190, 64, 'PLAY AGAIN', againTower, { c: '#8a5cff', n: 12 }); btn(g, 650, 596, 190, 64, 'TOWER MAP', toMap, { c: '#4a4266', n: 12 });
 }
 function drawPad(g) {
   g.fillStyle = 'rgba(22,16,42,.94)'; g.fillRect(0, 624, 1280, 96); g.fillStyle = INK; g.fillRect(0, 620, 1280, 4);
@@ -216,6 +238,7 @@ GAME.draw = function (g) {
   drawRoadMap(g);
   if (party) roster.forEach((p, i) => { g.fillStyle = 'rgba(22,16,42,.82)'; g.fillRect(8, 66 + i * 26, 210, 22); g.fillStyle = p.col; g.fillRect(12, 70 + i * 26, 14, 14); nx(g, `${p.id === party.vil ? 'VILLAIN ' : ''}${p.name.slice(0, 9)}`, 32, 78 + i * 26, 13, vs.out[p.id] ? '#888' : '#fff', 'left'); tx(g, String(party.pts[p.id] || 0), 210, 78 + i * 26, 10, '#ffd23f', 'right', false); });
   if (scr === 'draft') drawDraft(g);
+  if (scr === 'won' && won) drawWon(g);
   if (scr === 'wait') { g.fillStyle = 'rgba(22,16,42,.85)'; g.fillRect(0, 300, 1280, 90); tx(g, waitMsg.toUpperCase(), 640, 345, 14, '#fff'); }
   if (noteT > 0 && note) { g.globalAlpha = Math.min(1, noteT * 2); g.font = PF(14); const w = g.measureText(note).width + 44; panel(g, 640 - w / 2, 78, w, 40, '#2e2450'); tx(g, note, 640, 97, 14, '#ffd23f'); g.globalAlpha = 1; }
 };

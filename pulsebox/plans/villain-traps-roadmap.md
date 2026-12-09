@@ -81,3 +81,14 @@ half of them hop clear); brace against Spike Balls, Bumpers, Zap Coils, Storm Cl
 the hurt, no flinging); and from SMARTS 3, climb on each other over walls one or two tiles too tall. Heroes say HUP!,
 WAIT... or MISSED! when they use a trick. Against a builder who never changes, later towers let roughly half again as
 many heroes through; a player who mixes up their traps gets that back.
+
+## Locked building, the road slider, acrobats, and the victory screen
+
+- Once a wave starts you can no longer build or dig: all that is left is the boot. Plan between waves.
+- The bar under the road is a slider: drag it (or tap it, use the wheel, arrow keys or A/D) to see the whole road at
+  any time. While they run the camera follows the lead hero until you look elsewhere; FOLLOW (or F) turns it back on.
+- A very clever horde gains skills on top of its lessons: SMARTS 4 acrobatics (a second jump over pits and nasty
+  floor traps, landing on their feet when flung), SMARTS 5 dashing through trap zones and dodging the boot more often,
+  SMARTS 7 (the last tower and long Endless runs) ninja dodges that slip past a quarter of all hits.
+- Clearing a tower opens a victory screen: stars, what it unlocked, and a big NEXT button (or Space) straight into
+  the next tower, plus PLAY AGAIN and TOWER MAP. After the last tower it offers Endless.
