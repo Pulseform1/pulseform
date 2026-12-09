@@ -48,6 +48,7 @@
 .ws-pic{position:relative;height:66px;display:grid;place-items:center;border-radius:var(--u-r2);background:#d4d9e1;overflow:hidden}
 .ws-card.gold .ws-pic{background:#f6e2a8}.ws-card.mythic .ws-pic{background:#dccbff}
 .ws-pic canvas{width:170px;height:64px;max-width:100%}
+.ws-pic.g3{height:80px}.ws-pic.g3 canvas{width:212px;height:auto}
 .ws-pic .pips{display:flex;gap:6px}.ws-pic .pips i{width:18px;height:18px;border-radius:50%;border:3px solid var(--u-ink);background:#9aa3ad}.ws-pic .pips i.f{background:var(--u-gold)}
 .ws-name{font:400 var(--u-f3)/1.05 var(--u-fh);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws-txt{font:700 var(--u-f1)/1.3 var(--u-fb);color:var(--u-sub);min-height:14px}
@@ -196,7 +197,7 @@
     if (!quiet) { shopEl.classList.add('enter'); setTimeout(() => shopEl.classList.remove('enter'), 300); }
   }
   function closeShopUI() { if (!shopEl || shopEl.hidden) return; shopEl.hidden = true; const f = $id(shopFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; SFX('uiback'); menuStats(); }
-  const gunDesc = wp => wp.vortex ? 'Opens a black hole that eats crowds' : wp.id === 'nuke' ? 'Flattens a whole block' : wp.cluster ? 'Splits into a carpet of bombs' : wp.chain ? 'Lightning jumps zombie to zombie' : wp.xb ? 'Explosive rounds' : wp.burn ? 'Fire shells set zombies alight' : wp.id === 'crossbow' ? 'Silent bolts through 4 zombies' : wp.id === 'nailgun' ? 'Nails zombies to each other' : wp.id === 'dualpist' ? 'One in each hand' : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets zombies alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and hordes') : wp.gore === 'boom' ? 'Pops zombies like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' zombies') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
+  const gunDesc = wp => wp.desc ? wp.desc : wp.vortex ? 'Opens a black hole that eats crowds' : wp.id === 'nuke' ? 'Flattens a whole block' : wp.cluster ? 'Splits into a carpet of bombs' : wp.chain ? 'Lightning jumps zombie to zombie' : wp.xb ? 'Explosive rounds' : wp.burn ? 'Fire shells set zombies alight' : wp.id === 'crossbow' ? 'Silent bolts through 4 zombies' : wp.id === 'nailgun' ? 'Nails zombies to each other' : wp.id === 'dualpist' ? 'One in each hand' : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets zombies alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and hordes') : wp.gore === 'boom' ? 'Pops zombies like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' zombies') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Blows limbs off up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
   const sbar = (name, k) => `<div class="ws-bar"><span>${name}</span><i><u style="width:${Math.round(Math.max(.06, Math.min(1, k)) * 100)}%"></u></i></div>`;
   const buyBtn = (price, a, cls) => `<button class="u-btn ws-buy ${S.cash < price ? 'off' : 'pri'}${cls || ''}" data-a="${a}">${IC('coin')} ${money(price)}</button>`;
   function renderShop() {
@@ -204,7 +205,7 @@
     if (shopTab === 'guns') for (const wp of WEAPONS) {
       const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = wp.price >= 80000;
       const btnH = !own ? buyBtn(wp.price, 'gun:' + wp.id) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
-      cards.push(`<div class="ws-card${own ? ' own' : ''}${myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic"><canvas data-gun="${wp.id}" width="340" height="128"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
+      cards.push(`<div class="ws-card${own ? ' own' : ''}${myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
@@ -219,20 +220,20 @@
       // rare cars are never for sale: say where to look
       for (const v of VEHX.filter(q => q.rare && !S.cars.includes(q.id))) cards.push(`<div class="ws-card mythic"><span class="ws-tag p">RARE</span><div class="ws-pic" style="font-size:36px">${IC('unknown')}</div><div class="ws-name">???</div><div class="ws-txt">${esc(v.rare)}</div><button class="u-btn ws-buy off">${IC('lock')} FIND IT</button></div>`);
     }
-    else for (const it of ITEMS) {
-      const n = S.items[it.id] || 0, fl = n >= ITEM_MAX;
-      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">KEY ${it.key}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
+    else for (const it of ITEMS.concat(KIT)) {
+      const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
+      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'KEY ' + it.key}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs: use them with their key (or the buttons on touch).' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
     shopEl.innerHTML = `<div class="u-in">${uiHead(cat, 'wsCash')}${uiTabs(cat, 's', shopTab)}
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
       <div class="u-body"><div class="ws-grid">${cards.join('')}</div></div></div>`;
     for (const c of shopEl.querySelectorAll('canvas')) {
-      const g = c.getContext('2d'); g.scale(2, 2);
-      if (c.dataset.gun) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2);
+      const g = c.getContext('2d'); g.scale(c.width / 170, c.height / 64);
+      if (c.dataset.gun) { if (!gun3dDraw(c, c.dataset.gun)) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2); }
       else if (c.dataset.car) { g.translate(85, 32); g.rotate(-.12); carIcon(g, c.dataset.car, 0, 0, 1.45); }
-      else if (c.dataset.ic) shopIcon(g, c.dataset.ic, 85, 32, 1.4);
+      else if (c.dataset.ic) kitIcon(g, c.dataset.ic, 85, 32, 1.4);
     }
     rollCash($id('wsCash'));
     if (shopReveal) { const el = shopEl.querySelector(`[data-k="${shopReveal}"]`); if (el) el.classList.add('u-reveal'); shopReveal = ''; }
@@ -252,7 +253,7 @@
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
-    else if (a === 'item') { const it = ITEMS.find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); shopReveal = 'item:' + id; K.chime(784, [0, 4, 7]); } }
+    else if (a === 'item') { const it = ITEMS.concat(KIT).find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); shopReveal = 'item:' + id; K.chime(784, [0, 4, 7]); } }
     persist(); renderShop(); const nb = shopEl.querySelector('.u-body'); if (nb) nb.scrollTop = top;
   }
 

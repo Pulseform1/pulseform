@@ -70,7 +70,7 @@
   let MENU = false; const asMenu = f => { const m = MENU; MENU = true; try { return f(); } finally { MENU = m; } };
   const botNow = () => K.bot && !MENU;
   function addXP(n, why) {
-    if (botNow() || !S || !(n > 0)) return; n = Math.round(n * (fest().xpK || 1)); S.xp += n;
+    if (botNow() || !S || !(n > 0)) return; n = Math.round(n * (fest().xpK || 1) * (GS && K.state === 'play' && GS.xpK || 1)); S.xp += n;
     if (GS && !botNow() && K.state === 'play') GS.xpRun = (GS.xpRun || 0) + n;
     const nl = levelOf(S.xp).L;
     while (S.lvl < nl) {

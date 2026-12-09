@@ -82,6 +82,13 @@
     dbarrel: { crack: 1, body: 1600, thump: 60, len: .2, tail: 1.2, big: true, mech: 'break' },
     dragon: { crack: .9, body: 1700, thump: 65, len: .18, tail: 1, big: true, mech: 'pump', fizz: true },
     flak: { crack: 1, body: 1500, thump: 55, len: .2, tail: 1.2, big: true },
+    uzi: { crack: .5, body: 4300, thump: 190, len: .04, tail: .3 },
+    sawnoff: { crack: 1, body: 1750, thump: 62, len: .19, tail: 1.1, big: true, mech: 'break' },
+    carbine: { crack: .9, body: 5000, thump: 125, len: .075, tail: .65, snap: true },
+    slug: { crack: 1, body: 1800, thump: 58, len: .17, tail: 1.1, big: true, mech: 'pump' },
+    dmr: { crack: 1, body: 4500, thump: 78, len: .13, tail: 1.15, big: true, snap: true, mech: 'bolt' },
+    firerifle: { crack: .9, body: 4800, thump: 115, len: .08, tail: .7, snap: true, fizz: true },
+    stormsmg: { crack: .45, body: 4200, thump: 170, len: .04, tail: .3 },
   };
   function gunShot(id, x, y, byPlayer) {
     if (!auOk()) return;
@@ -90,6 +97,8 @@
     if (!auGap('g' + id + (byPlayer ? 'p' : x | 0), byPlayer ? .03 : .05)) return;
     if (id === 'nailgun') { const o = auBus(x, y, .1, 1); if (!o) return; auNoise(.04, .5, 'bandpass', 2600, 1800, o, t, 2); auTone('sine', 220 * j, 90, .06, .5, o, t); auNoise(.09, .18, 'highpass', 5000, 7000, o, t + .02, .7); return; }
     if (id === 'crossbow') { const o = auBus(x, y, .12, 1.2); if (!o) return; auTone('triangle', 180 * j, 120, .22, .45, o, t, .001); auTone('sine', 95, 70, .12, .5, o, t); auNoise(.05, .4, 'bandpass', 1400, 600, o, t, 1.5); auNoise(.3, .12, 'bandpass', 2500, 5000, o, t + .02, 2); return; }
+    if (id === 'harpoon') { const o = auBus(x, y, .16, 1.3); if (!o) return; auTone('triangle', 120 * j, 70, .3, .5, o, t, .001); auTone('sine', 70, 45, .16, .6, o, t); auNoise(.06, .5, 'bandpass', 900, 400, o, t, 1.5); auNoise(.35, .14, 'bandpass', 1800, 3600, o, t + .03, 2); return; }
+    if (id === 'stormsmg') { const o = auBus(x, y, .2, 1.2); if (!o) return; auNoise(.02, .5, 'highpass', rr(2600, 4200), 3000, o, t, .6); auTone('square', rr(90, 150), 60, .025, .12, o, t); auNoise(.03, .4, 'lowpass', 3600 * j, 900, o, t, .6); return; }
     if (id === 'laser') { const o = auBus(x, y, .25, 1.5); if (!o) return; auTone('sawtooth', 2400 * j, 380, .16, .16, o, t, .001); auTone('square', 1200 * j, 240, .12, .08, o, t); auNoise(.05, .4, 'highpass', 3000, 3000, o, t); auTone('sine', 110, 50, .1, .5, o, t); return; }
     if (id === 'plasma') { const o = auBus(x, y, .3, 1.5); if (!o) return; auTone('sawtooth', 300 * j, 90, .25, .22, o, t, .002); auTone('sine', 900 * j, 160, .2, .25, o, t); auNoise(.2, .3, 'bandpass', 1500, 400, o, t, 3); auTone('sine', 80, 40, .2, .6, o, t); return; }
     if (id === 'tesla') { const o = auBus(x, y, .25, 1.5); if (!o) return; for (let i = 0; i < 7; i++) { const dt = i * .018 + Math.random() * .01; auNoise(.025, rr(.3, .6), 'highpass', rr(2000, 5000), 3000, o, t + dt, .6); auTone('square', rr(80, 160), 60, .02, .12, o, t + dt); } auTone('sine', 120, 60, .1, .45, o, t); return; }
