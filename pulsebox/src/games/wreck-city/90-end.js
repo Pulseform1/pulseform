@@ -137,9 +137,11 @@
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
-      if (S.ride && hit(L.ride)) { callRide(); return; }
-      if (hit(L.car)) { enterExit(); return; }
-      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
+      const press = k => { GS.tap = { k, t0: K.t }; };
+      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; GS.tap = { k: 'brake', t0: K.t }; return; }
+      if (!GS.pl.car && S.ride && hit(L.ride)) { press('ride'); callRide(); return; }
+      if (hit(L.car)) { press('car'); enterExit(); return; }
+      if (GS.mode === 'city' && (S.items.bribe || 0) > 0 && hit(L.item)) { press('item'); useItem('bribe'); return; }
       // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch
       const s = { id, sx: x, sy: y, x, y };
       if (hyp(x - L.homeR[0], y - L.homeR[1]) < L.R * 1.45 && !GS.tin.R) GS.tin.R = s; else GS.tin.L = s;
@@ -169,6 +171,6 @@
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); } };
+  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item) }; } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();

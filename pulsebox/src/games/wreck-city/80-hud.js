@@ -310,12 +310,12 @@
       const p = (x, y) => [x, y1 - y * q * c];
       // the action buttons sit in an arc around the right stick, where your right thumb already is
       const hx = 92, hy = 112, arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [...p(x1 - (hx - Math.cos(a) * d) * q * c, hy + Math.sin(a) * d), r * q * c]; };
+      // all buttons in one arc over the aim stick, where the right thumb already rests: decoy, get in/out, then brake (in a car) or your ride (on foot)
       return { homeL: p(x0 + 92 * q * c, 112), homeR: p(x1 - 92 * q * c, 112), R: 58 * q * c,
-        car: arc(110, 112, 34), brake: arc(180, 112, 32),
-        ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], lab: 15 * q * c, msgY: y1 - 330 * q * c };
+        item: arc(70, 120, 28), car: arc(110, 118, 37), brake: arc(162, 120, 33), ride: arc(162, 120, 33), lab: 15 * q * c, msgY: y1 - 330 * q * c };
     }
     const arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [x1 - 200 + Math.cos(a) * d, y1 - 190 - Math.sin(a) * d, r]; };
-    return { car: arc(110, 172, 56), brake: arc(180, 170, 52), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
+    return { item: arc(70, 180, 46), car: arc(110, 178, 58), brake: arc(162, 180, 52), ride: arc(162, 180, 52), homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
   }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24;
@@ -333,19 +333,44 @@
     if (!t.L && GS.t < 8) { g.globalAlpha = Math.min(1, (8 - GS.t) / 2); txt(g, 'TOUCH ANYWHERE', L.homeL[0], L.homeL[1] - 12 * k, HF(18 * k), '#ffffff', 'center', 5); txt(g, 'TO MOVE', L.homeL[0], L.homeL[1] + 12 * k, HF(18 * k), '#ffffff', 'center', 5); g.globalAlpha = 1; }
     if (!t.R) txt(g, 'AIM + FIRE', L.homeR[0], L.homeR[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
-    // a phone-game button: glossy face on a darker rim, an icon, a label under it and a count badge
-    const btn = (p, c1, c2, icon, label, count, dim, pulse) => {
-      const [x, y, r0] = p, r = r0 * (pulse ? 1 + Math.sin(K.t * 8) * .05 : 1);
-      g.globalAlpha = dim ? .5 : 1; badge(g, x, y, r, c1, c2); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(x, y - 1, r - 1, 0, TAU); g.stroke();
-      icon(x, y - 1, r);
-      if (label) txt(g, label, x, y + r + 12 * k, HF(13 * k), '#ffffff', 'center', 4);
-      if (count !== undefined) { const bx = x + r * .72, by = y - r * .72; badge(g, bx, by, 10 * k, '#ffe36a', '#e0a81c'); txt(g, '' + count, bx, by + 1, HF(13 * k), '#14161c', 'center', 0); }
+    // a phone-game button: soft shadow, dark rim, glossy face, a white icon, a label pill under it, an optional count, and a squash + flash when tapped
+    const tap = GS.tap && K.t - GS.tap.t0 < .18 ? { k: GS.tap.k, t: .18 - (K.t - GS.tap.t0) } : null;
+    const btn = (key, p, c1, c2, icon, label, count, dim, pulse) => {
+      const [x, y0, r0] = p, hit = tap && tap.k === key, y = y0 + (hit ? 3 * k : 0), r = r0 * (pulse ? 1 + Math.sin(K.t * 8) * .05 : 1) * (hit ? .92 : 1);
+      g.globalAlpha = dim ? .55 : 1;
+      if (pulse) { g.globalAlpha = .35 + Math.sin(K.t * 8) * .15; g.fillStyle = c1; g.beginPath(); g.arc(x, y, r * 1.32, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(x, y0 + r0 * .9, r0 * .95, r0 * .3, 0, 0, TAU); g.fill();
+      badge(g, x, y, r, c1, c2); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.beginPath(); g.arc(x, y - 1, r - 1, 0, TAU); g.stroke();
+      g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowOffsetY = 2 * k; icon(x, y - 1, r); g.restore();
+      if (hit) { g.globalAlpha = tap.t / .18 * .45; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y - 1, r, 0, TAU); g.fill(); g.globalAlpha = dim ? .55 : 1; }
+      if (label) { g.font = HF(12 * k); const lw = g.measureText(label).width + 14 * k, ly = y0 + r0 + 13 * k; g.fillStyle = 'rgba(16,18,24,.72)'; rrect(g, x - lw / 2, ly - 9 * k, lw, 18 * k, 9 * k); g.fill(); txt(g, label, x, ly + 1, HF(12 * k), '#ffffff', 'center', 0); }
+      if (count !== undefined) { const bx = x + r * .74, by = y - r * .74; badge(g, bx, by, 10 * k, '#ffe36a', '#e0a81c'); txt(g, '' + count, bx, by + 1, HF(13 * k), '#14161c', 'center', 0); }
       g.globalAlpha = 1;
     };
-    btn(L.car, pl.car ? '#5a6274' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#2c313c' : nearCar ? '#c42a20' : '#262a33',
-      (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), '', undefined, false, nearCar && !pl.car);
-    if (S.ride) btn(L.ride, '#5a9cff', '#2056b8', (x, y, r) => carIcon(g, S.ride, x, y, r / 40), GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'RIDE', undefined, GS.rideCd > 0);
-    if (pl.car) btn(L.brake, t.brake ? '#ffe36a' : '#4a5263', t.brake ? '#e0a81c' : '#20242c', (x, y, r) => txt(g, 'BRAKE', x, y + 1, HF(r * .36), t.brake ? '#14161c' : '#ffffff', 'center', t.brake ? 0 : 3));
+    const W = '#ffffff';
+    // get in / get out: a car with an arrow going in or out of the door
+    btn('car', L.car, pl.car ? '#ff9a3a' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#c0601a' : nearCar ? '#c42a20' : '#262a33', (x, y, r) => {
+      carIcon(g, pl.car ? pl.car.type || 'muscle' : 'muscle', x - r * .08, y - r * .2, r / 48);
+      // up into the car to get in, down out of it to get out
+      const ax = x - r * .08, ay = y + r * .5, d = pl.car ? 1 : -1; g.strokeStyle = W; g.fillStyle = W; g.lineWidth = r * .11; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ax, ay - r * .16 * d); g.lineTo(ax, ay + r * .08 * d); g.stroke(); g.beginPath(); g.moveTo(ax, ay + r * .26 * d); g.lineTo(ax - r * .17, ay + r * .06 * d); g.lineTo(ax + r * .17, ay + r * .06 * d); g.closePath(); g.fill(); g.lineCap = 'butt';
+    }, pl.car ? 'GET OUT' : nearCar ? 'GET IN' : 'CAR', undefined, !nearCar, nearCar && !pl.car);
+    // brake (in a car): a red stop sign
+    if (pl.car) btn('brake', L.brake, t.brake ? '#ffe36a' : '#5a6274', t.brake ? '#e0a81c' : '#262a33', (x, y, r) => {
+      const s = r * .55; g.fillStyle = '#e0453a'; g.beginPath(); for (let n = 0; n < 8; n++) { const a = Math.PI / 8 + n * Math.PI / 4; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); g.fill(); g.strokeStyle = W; g.lineWidth = r * .07; g.stroke();
+      txt(g, 'STOP', x, y + 1, HF(r * .26), W, 'center', 0);
+    }, 'BRAKE');
+    // your ride (on foot, once you own a car): your car with a little call wave
+    else if (S.ride) btn('ride', L.ride, '#5a9cff', '#2056b8', (x, y, r) => {
+      carIcon(g, S.ride, x, y + r * .08, r / 46); g.strokeStyle = W; g.lineWidth = r * .07;
+      for (let n = 1; n <= 2; n++) { g.globalAlpha *= .9; g.beginPath(); g.arc(x, y - r * .3, r * .16 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); }
+    }, GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'MY RIDE', undefined, GS.rideCd > 0);
+    // decoy (Zombie Town, when you have some): a speaker blasting noise
+    const nd = S.items.bribe || 0;
+    if (nd > 0 && GS.mode === 'city') btn('item', L.item, GS.stars ? '#4dd2ff' : '#5a6274', GS.stars ? '#1a7fb8' : '#262a33', (x, y, r) => {
+      g.fillStyle = W; g.fillRect(x - r * .42, y - r * .16, r * .2, r * .32); g.beginPath(); g.moveTo(x - r * .22, y - r * .16); g.lineTo(x + r * .02, y - r * .38); g.lineTo(x + r * .02, y + r * .38); g.lineTo(x - r * .22, y + r * .16); g.closePath(); g.fill();
+      g.strokeStyle = W; g.lineWidth = r * .08; for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x + r * .05, y, r * .2 * n, -.7, .7); g.stroke(); }
+    }, 'DECOY', nd, !GS.stars);
   }
 
   /* ---------- the shop: guns, gear, cars, upgrades ---------- */
