@@ -1,13 +1,16 @@
   /* ================= sound: realistic, synthesised at run time (no samples, no licences) ================= */
-  // Everything goes through the kit's K.master (silent on menus, when paused and when muted). Each sound gets its own
+  // Game sounds go through the kit's K.master (silent on menus, when paused and when muted), via AU.sfxV (the SFX volume,
+  // S.set.vSfx); ambience, music, the menu sound path and the volume settings live in 79-ambience.js. Each sound gets its own
   // little bus: panned left/right by where it is on screen, quieter and duller with distance, with some of it sent into
   // a generated street reverb (a short room plus slap-back echoes off the buildings), so shots and blasts ring out.
-  const AU = { ctx: null, fx: null, verb: null, last: {}, live: 0 };
+  const AU = { ctx: null, fx: null, verb: null, last: {}, live: 0, off: false };
   function auInit() {
     if (AU.ctx) return true;
     const c = K.ac; if (!c || !K.master) return false;
     AU.ctx = c; const sr = c.sampleRate;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .18; comp.connect(K.master);
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .18;
+    AU.sfxV = c.createGain(); AU.sfxV.gain.value = auV('vSfx'); comp.connect(AU.sfxV); AU.sfxV.connect(K.master);   // the SFX volume
+    AU.ambV = c.createGain(); AU.ambV.gain.value = auV('vAmb') * AMB_LVL; AU.ambV.connect(K.master);                   // the ambience volume (79-ambience.js)
     AU.fx = c.createGain(); AU.fx.gain.value = .9; AU.fx.connect(comp);
     // white noise, and brown noise (deep rumble) for blasts and engines
     const mk = (len, f) => { const b = c.createBuffer(1, len, sr), d = b.getChannelData(0); f(d); return b; };
@@ -25,7 +28,7 @@
     AU.soft = sh(2.2); AU.hard = sh(7);
     return true;
   }
-  const auOk = () => !K.bot && auInit() && AU.ctx.state === 'running';
+  const auOk = () => AU.off || !K.bot && auInit() && AU.ctx.state === 'running';   // (AU.off: an offline test render)
   // gain envelope: fast attack, exponential decay
   function auEnv(g, t, a, peak, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   function auTone(type, f0, f1, dur, vol, out, t, att = .003) {
@@ -57,7 +60,9 @@
     AU.live++; setTimeout(() => { AU.live--; try { g.disconnect(); lp.disconnect(); if (p) p.disconnect(); if (send) send.disconnect(); } catch (e) {} }, life * 1000);
     return g;
   }
-  const auGap = (k, gap) => { const t = AU.ctx.currentTime; if (t - (AU.last[k] || 0) < gap) return false; AU.last[k] = t; return true; };
+  // the sounds that also play on menus (79-ambience.js routes them past K.master, which the kit keeps silent there)
+  const AU_UI = { cash: 1, ach: 1, levelup: 1, unlock: 1, ui: 1, uiback: 1 };
+  const auGap = (k, gap) => { const t = AU.ctx.currentTime; if (t - (AU.last[k] ?? -9) < gap) return false; AU.last[k] = t; return true; };
 
   /* ---------- guns: each family has its own crack, body, low thump, mechanism and tail ---------- */
   const GUNSND = {
@@ -117,9 +122,10 @@
 
   /* ---------- the effects ---------- */
   function SFX(name, o = {}) {
+    if (AU_UI[name]) { auUi(name, o); return; }   // menu-safe sounds: their own path (79-ambience.js), also on menus
     if (!auOk()) return;
     const c = AU.ctx, t = c.currentTime, x = o.x, y = o.y, v = o.v === undefined ? 1 : o.v;
-    const gaps = { flesh: .03, ping: .05, rico: .12, step: .1, splat: .05, crash: .12, coin: .04, groan: .15, snarl: .1, dry: .2, hurt: .08, thud: .08, impact: .05, chomp: .08 };
+    const gaps = { flesh: .03, ping: .05, rico: .12, step: .1, splat: .05, crash: .12, coin: .04, groan: .15, snarl: .1, dry: .2, hurt: .08, thud: .08, impact: .05, chomp: .08, thunder: .6, crate: .06, can: .1, sign: .1, debris: .05, glass: .04, supply: .2 };
     if (gaps[name] && !auGap(name, gaps[name])) return;
     let b;
     switch (name) {
@@ -165,8 +171,7 @@
         auTone('sine', 110, 45, .14, .7 * v, b, t, .001); auNoise(.08, .35 * v, 'lowpass', 1200, 250, b, t, .8); break;
       case 'die': b = auBus(undefined, undefined, .5, 4); if (!b) return;
         auTone('sine', 80, 25, 1.4, .9, b, t, .003); auNoise(1.6, .4, 'lowpass', 900, 60, b, t, .6, true); auTone('sine', 1000, 1000, 2.4, .03, b, t + .5, .3); break;
-      case 'step': b = auBus(undefined, undefined, 0, .6); if (!b) return;   // your shoes on the street
-        auNoise(.05, .1 * v, 'bandpass', rr(1500, 2600), 900, b, t, 1.4); auTone('sine', 95, 60, .05, .08 * v, b, t, .002); break;
+      case 'step': b = auBus(undefined, undefined, 0, .6); if (!b) return; auStep(b, t, v); break;   // your shoes on whatever is underfoot
       case 'dry': b = auBus(undefined, undefined, 0, .6); if (!b) return; auNoise(.012, .3, 'highpass', 3000, 3000, b, t, .7); auNoise(.02, .15, 'bandpass', 1800, 1500, b, t + .05, 3); break;
       case 'launch': b = auBus(x, y, .5, 3, 1800); if (!b) return;   // a rocket leaving the tube
         auNoise(.02, .8 * v, 'lowpass', 6000, 2000, b, t, .5); auTone('sine', 90, 40, .25, .8 * v, b, t, .002); auNoise(.9, .45 * v, 'bandpass', 900, 2600, b, t + .02, 1.2); auNoise(.9, .3 * v, 'lowpass', 500, 200, b, t + .02, .6, true); break;
@@ -201,7 +206,57 @@
       case 'whoosh': b = auBus(undefined, undefined, .2, 1.5); if (!b) return; auNoise(.6, .3 * v, 'bandpass', 300, 2400, b, t, 1.4, false, .2); auTone('sine', 60, 40, .6, .3 * v, b, t + .3, .02); break;
       case 'click': b = auBus(undefined, undefined, 0, .5); if (!b) return; auNoise(.012, .3, 'bandpass', 3200, 3000, b, t, 2.5); auTone('sine', 1800, 1500, .015, .05, b, t); break;
       case 'clack': b = auBus(undefined, undefined, 0, .6); if (!b) return; auNoise(.02, .3, 'bandpass', 2200, 1800, b, t, 3); auNoise(.02, .25, 'bandpass', 3200, 2800, b, t + .06, 3); break;
+      case 'thunder': { const k = cl(o.k === undefined ? .5 : +o.k || 0, 0, 1), t0 = t + (1 - k) * 1.4; b = auBus(undefined, undefined, .6, 9); if (!b) return;   // a crack (when close), then a long rolling rumble
+        if (k > .4) { auNoise(.035, .9 * k, 'highpass', 1800, 1100, b, t0, .6); auNoise(.14, .6 * k, 'lowpass', 7000, 900, b, t0 + .01, .6); for (let i = 0; i < 6; i++) auNoise(.015, rr(.15, .45) * k, 'bandpass', rr(2000, 6000), 1500, b, t0 + rr(0, .3), 1.5); }
+        const far = .35 + .65 * k; for (let i = 0; i < 4; i++) auNoise(rr(1.6, 3), rr(.4, .65) * far, 'lowpass', 220 + 260 * k - i * 30, 45, b, t0 + .06 + i * rr(.35, .9), .8, true, rr(.06, .45));
+        auTone('sine', 52, 24, 2.6, .45 * far, b, t0 + .05, .06); break; }
+      case 'crate': { b = auBus(x, y, .25, 2, 1200); if (!b) return; const j = rr(.9, 1.1);   // a wooden crate smashing: a thud, boards cracking, planks clattering down
+        auTone('sine', 150 * j, 70, .12, .7 * v, b, t, .002); auNoise(.06, .55 * v, 'bandpass', 900 * j, 500, b, t, 1.5);
+        for (let i = 0; i < 5; i++) auNoise(.035, rr(.25, .45) * v, 'bandpass', rr(450, 1400), rr(300, 900), b, t + rr(0, .05), rr(3, 6));
+        for (let i = 0; i < 4; i++) auNoise(.012, rr(.2, .35) * v, 'highpass', 2500, 2500, b, t + rr(0, .08), .8);
+        for (let i = 0; i < 6; i++) auNoise(.025, rr(.08, .18) * v, 'bandpass', rr(700, 1600), 500, b, t + .12 + i * rr(.05, .1), 5); break; }
+      case 'can': { b = auBus(x, y, .25, 3, 1200); if (!b) return;   // a metal trash can knocked over: the clang, the lid, then rolling
+        auRing(rr(320, 380), [[1, 1], [1.48, .7], [2.13, .5], [2.9, .35], [4.1, .2]], .6, .11 * v, b, t); auNoise(.04, .5 * v, 'bandpass', 2200, 1400, b, t, 1.5); auTone('sine', 120, 60, .12, .45 * v, b, t);
+        auRing(rr(900, 1100), [[1, 1], [1.6, .6], [2.7, .3]], .8, .05 * v, b, t + .18);
+        for (let i = 0; i < 8; i++) { const at = t + .3 + i * .13 * (1 + i * .04), k = 1 - i / 9; auNoise(.08, .16 * k * v, 'bandpass', rr(500, 800), 450, b, at, 4); auRing(rr(300, 360), [[1, 1], [2.1, .4]], .15, .03 * k * v, b, at); }
+        break; }
+      case 'sign': { b = auBus(x, y, .3, 2.5, 1200); if (!b) return;   // a street sign: the pole groans as it bends, then snaps and rings
+        auRes('sawtooth', rr(55, 70), 38, .45, .12 * v, 700, 1100, 9, b, t, .05); auRes('square', rr(90, 110), 70, .4, .04 * v, 1500, 1800, 7, b, t + .05, .08);
+        auNoise(.02, .6 * v, 'highpass', 2000, 2000, b, t + .36, .7); auRing(rr(600, 800), [[1, 1], [1.7, .6], [2.6, .4], [3.9, .2]], .8, .09 * v, b, t + .36); auTone('sine', 200, 90, .1, .4 * v, b, t + .36); break; }
+      case 'debris': { b = auBus(x, y, .2, 2, 1000); if (!b) return;   // bricks and rubble kicked
+        auNoise(.15, .4 * v, 'lowpass', 900, 200, b, t, .7, true);
+        for (let i = 0; i < 10; i++) auNoise(rr(.01, .03), rr(.12, .3) * v, 'bandpass', rr(600, 2600), rr(400, 1500), b, t + rr(0, .35) * (i / 10 + .2), rr(2, 5));
+        for (let i = 0; i < 3; i++) auTone('sine', rr(180, 260), 90, .06, .25 * v, b, t + rr(0, .15)); break; }
+      case 'glass': { b = auBus(x, y, .3, 2.5, 1200); if (!b) return;   // glass breaking: the burst, then shards tinkling down
+        auNoise(.03, .6 * v, 'highpass', 3000, 3000, b, t, .7); auNoise(.15, .25 * v, 'bandpass', 5000, 3500, b, t, 1.2); auTone('sine', 140, 60, .06, .25 * v, b, t);
+        for (let i = 0; i < 14; i++) { const f = rr(2500, 7500); auTone('sine', f, f * .98, rr(.05, .25), rr(.02, .06) * v, b, t + (i < 6 ? rr(0, .04) : .05 + rr(0, .6)), .001); } break; }
+      case 'supply': { b = auBus(x, y, .4, 3, 1600); if (!b) return;   // a supply drop landing: a thump and a rattle
+        auTone('sine', 75, 30, .35, .9 * v, b, t, .002); auNoise(.3, .55 * v, 'lowpass', 1200, 120, b, t, .7, true); auNoise(.05, .4 * v, 'bandpass', 600, 300, b, t, 1.5);
+        for (let i = 0; i < 7; i++) auRing(rr(1200, 2400), [[1, 1], [1.5, .5], [2.3, .3]], .12, .04 * v, b, t + .06 + i * rr(.03, .06));
+        for (let i = 0; i < 5; i++) auNoise(.02, rr(.1, .2) * v, 'bandpass', rr(1500, 3000), 1200, b, t + .05 + rr(0, .3), 3);
+        auNoise(.6, .08 * v, 'bandpass', 1200, 400, b, t + .1, .8); break; }
     }
+  }
+  // a resonant tone: an oscillator through a sweeping band (bending metal, creaks)
+  function auRes(type, f0, f1, dur, vol, b0, b1, q, out, t, att = .01) {
+    const c = AU.ctx, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(15, f1), t + dur);
+    f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(b0, t); f.frequency.exponentialRampToValueAtTime(b1, t + dur);
+    auEnv(g, t, att, vol, dur); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + att + dur + .05); return o;
+  }
+  // footsteps by surface: asphalt (roads, lots, the gas station), concrete or tiles (sidewalks, plazas), grass, snow, sand;
+  // hard ground splashes a little in the rain
+  function auStep(b, t, v) {
+    const pl = GS && GS.pl, ti = pl ? tileAt(pl.x, pl.y) : ROAD, d = city && city.dist, j = rr(.9, 1.1);
+    const s = d === 'snow' ? (ti === GRASS ? 'snow' : 'packed') : ti === GRASS ? (d === 'beach' || d === 'desert' ? 'sand' : 'grass') : ti === WALK || ti === PLAZA ? 'tile' : 'asph';
+    if (s === 'asph') { auNoise(.045, .11 * v, 'bandpass', 1700 * j, 800, b, t, 1.2); auNoise(.018, .04 * v, 'highpass', 4000, 4000, b, t, .7); auTone('sine', 90 * j, 55, .05, .08 * v, b, t, .002); }
+    else if (s === 'tile') { auNoise(.025, .12 * v, 'bandpass', 2900 * j, 2200, b, t, 2.2); auTone('sine', 160 * j, 110, .04, .07 * v, b, t, .002); auNoise(.02, .035 * v, 'bandpass', 3500, 3000, b, t + .035, 3); }
+    else if (s === 'grass') { auNoise(.09, .07 * v, 'highpass', 2600 * j, 1800, b, t, .6, false, .012); auNoise(.06, .05 * v, 'bandpass', 900, 600, b, t + .02, 1); auTone('sine', 70, 45, .05, .05 * v, b, t, .003); }
+    else if (s === 'sand') { auNoise(.1, .06 * v, 'bandpass', 1100 * j, 700, b, t, .8, false, .02); for (let i = 0; i < 3; i++) auNoise(.008, .03 * v, 'bandpass', 2500, 2200, b, t + .01 + i * .02, 2); auTone('sine', 70, 45, .05, .04 * v, b, t, .004); }
+    else { const n = s === 'snow' ? 6 : 3;   // snow: a crunch of tiny grains, fewer on the packed streets
+      for (let i = 0; i < n; i++) auNoise(.012, rr(.05, .1) * v, 'bandpass', rr(1400, 3200), 1200, b, t + i * rr(.008, .016), 2.5);
+      auNoise(.08, .05 * v, 'lowpass', 900, 300, b, t, .7); auTone('sine', 80, 50, .06, (s === 'snow' ? .05 : .07) * v, b, t, .003); }
+    if (GS && GS.wx === 'rain' && s !== 'grass' && s !== 'snow') auNoise(.07, .05 * v, 'highpass', 3500, 5000, b, t + .01, .7);
   }
   // a dead throat: a rough, wavering buzz through two vowel resonances, with breath; returns the voice's oscillator
   function zVoice(out, t, f0, dur, vol, rough, form, trem = 0) {
@@ -222,7 +277,8 @@
   /* ---------- the loops: your engine, your tires, a dead cop's siren, a spinning minigun, the flamethrower, your heart ---------- */
   let auL = null;
   function auLoops(dt) {
-    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) auL[k].gain.value = 0; return; }
+    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) auL[k].gain.value = 0; ambQuiet(); return; }
+    ambStep(dt);   // wind, leaves, rain, hum, lamp buzz and the far one-shots (79-ambience.js)
     const c = AU.ctx, now = c.currentTime;
     if (!auL) {
       const src = (buf, f, q, type = 'bandpass') => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return { fl, g }; };
@@ -278,4 +334,4 @@
     const low = alive && pl.hp < pl.max * .3; L.beat -= dt;
     if (low && L.beat <= 0) { const r = .55 + pl.hp / pl.max; L.beat = r; for (const at of [0, .16]) { L.hg.gain.setValueAtTime(.0001, now + at); L.hg.gain.exponentialRampToValueAtTime(at ? .12 : .18, now + at + .015); L.hg.gain.exponentialRampToValueAtTime(.0001, now + at + .14); } }
   }
-  function auStop() { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
+  function auStop() { ambQuiet(); if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
