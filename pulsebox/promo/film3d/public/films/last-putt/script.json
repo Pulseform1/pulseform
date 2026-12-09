@@ -1,0 +1,295 @@
+{
+  "title": "LAST PUTT",
+  "look": "clean",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.75,
+      "rate": 3.6
+    }
+  },
+  "duck": {
+    "music": 0.45,
+    "sfx": 0.75
+  },
+  "sfx": [],
+  "msaa": 4,
+  "tail": 0.6,
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "Last hole. One putt left.",
+      "shot": "hook",
+      "cap": "Last hole. One putt left.",
+      "gap": 0,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "h2",
+      "who": "N",
+      "text": "Sink it, and she beats the champ.",
+      "shot": "hook",
+      "cap": "Sink it, and she beats the champ.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "h3",
+      "who": "N",
+      "text": "Rewind to the start.",
+      "shot": "rewind",
+      "cap": "Rewind to the start.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "Tiny Tee. Twelve holes. Fewest putts wins.",
+      "shot": "park",
+      "cap": "Tiny Tee. Twelve holes. Fewest putts wins.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "Rex. Gold Rush ball. Never misses.",
+      "shot": "rex",
+      "cap": "Rex. Gold Rush ball. Never misses.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "Poppy. Eight years old. Free white ball.",
+      "shot": "poppy",
+      "cap": "Poppy. Eight years old. Free white ball.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "Drag back, let go. Pull further, hit harder.",
+      "shot": "drag",
+      "cap": "Drag back, let go. Pull further, hit harder.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "Rex: hole in one.",
+      "shot": "ace",
+      "cap": "Rex: hole in one.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "Poppy hit it too hard...",
+      "shot": "lip",
+      "cap": "Poppy hit it too hard...",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "and the cup spat it out.",
+      "shot": "spit",
+      "cap": "and the cup spat it out.",
+      "gap": 0.08,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "Bumpers bounce it back faster.",
+      "shot": "bump",
+      "cap": "Bumpers bounce it back faster.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Sand slows you. Ice speeds you up.",
+      "shot": "sandice",
+      "cap": "Sand slows you. Ice speeds you up.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Water? Splash. Plus one stroke.",
+      "shot": "water",
+      "cap": "Water? Splash. Plus one stroke.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "Nine holes in, Rex leads by one.",
+      "shot": "board",
+      "cap": "Nine holes in, Rex leads by one.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "Portal Jump. Two islands, one portal.",
+      "shot": "portal",
+      "cap": "Portal Jump. Two islands, one portal.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s13",
+      "who": "N",
+      "text": "Poppy went straight through. Hole in one!",
+      "shot": "warp",
+      "cap": "Poppy went straight through. Hole in one!",
+      "gap": 0.08,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s14",
+      "who": "N",
+      "text": "All square. Last hole.",
+      "shot": "square",
+      "cap": "All square. Last hole.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s15",
+      "who": "N",
+      "text": "Rex went full power.",
+      "shot": "glory",
+      "cap": "Rex went full power.",
+      "gap": 0.12,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s16",
+      "who": "N",
+      "text": "Too fast. Lipped out!",
+      "shot": "rexlip",
+      "cap": "Too fast. Lipped out!",
+      "gap": 0.08,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s17",
+      "who": "N",
+      "text": "Poppy. One putt to win.",
+      "shot": "setup",
+      "cap": "Poppy. One putt to win.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s18",
+      "who": "N",
+      "text": "She waited... and waited... now!",
+      "shot": "slowmo",
+      "cap": "She waited... and waited... now!",
+      "gap": 0.08,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s19",
+      "who": "N",
+      "text": "Soft... past the spinner... and in!",
+      "shot": "drop",
+      "cap": "Soft... past the spinner... and in!",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s20",
+      "who": "N",
+      "text": "Birdie!",
+      "shot": "birdie",
+      "cap": "Birdie!",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s21",
+      "who": "N",
+      "text": "Thirty to thirty-one. Won by the one Rex lipped out.",
+      "shot": "results",
+      "cap": "Thirty to thirty-one. Won by the one Rex lipped out.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s22",
+      "who": "N",
+      "text": "Rex threw his gold ball in the pond. Splash.",
+      "shot": "fume",
+      "cap": "Rex threw his gold ball in the pond. Splash.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Tiny Tee is free on Pulsebox.",
+      "shot": "cta",
+      "cap": "Tiny Tee is free on Pulsebox.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    }
+  ]
+}

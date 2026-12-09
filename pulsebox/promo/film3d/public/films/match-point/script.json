@@ -1,0 +1,285 @@
+{
+ "title": "MATCH POINT",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Cup final. Match point. Ball in the air.",
+   "shot": "hook",
+   "cap": "Cup final. Match point. Ball in the air.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "One shot wins the cup.",
+   "shot": "hook",
+   "cap": "One shot wins the cup.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Spin Rally. Table tennis. Five rivals. One cup.",
+   "shot": "arena",
+   "cap": "Spin Rally. Table tennis. Five rivals. One cup.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Kenji. The Legend. Never loses.",
+   "shot": "kenji",
+   "cap": "Kenji. The Legend. Never loses.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Ruby. Eight years old. The free paddle.",
+   "shot": "ruby",
+   "cap": "Ruby. Eight years old. The free paddle.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Your paddle follows your mouse. Swing forward to hit harder.",
+   "shot": "mouse",
+   "cap": "Your paddle follows your mouse. Swing forward to hit harder.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "The Rookie. The Club Champ. The Wall. The Spin Doctor. Beaten!",
+   "shot": "bracket",
+   "cap": "The Rookie. The Club Champ. The Wall. The Spin Doctor. Beaten!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "The final. First to seven, win by two.",
+   "shot": "final",
+   "cap": "The final. First to seven, win by two.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Kenji smashed every high ball. Five-one.",
+   "shot": "smash",
+   "cap": "Kenji smashed every high ball. Five-one.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "So Ruby used spin.",
+   "shot": "think",
+   "cap": "So Ruby used spin.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Swing up: topspin. The ball dips.",
+   "shot": "topspin",
+   "cap": "Swing up: topspin. The ball dips.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Swing down: backspin. It floats, and slows after the bounce.",
+   "shot": "backspin",
+   "cap": "Swing down: backspin. It floats, and slows after the bounce.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Spin is hard to return.",
+   "shot": "net",
+   "cap": "Spin is hard to return.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Three-five. Five-all. Six-all!",
+   "shot": "comeback",
+   "cap": "Three-five. Five-all. Six-all!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Seven-six, Ruby! Cup winner?",
+   "shot": "seven",
+   "cap": "Seven-six, Ruby! Cup winner?",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Nope. Win by two.",
+   "shot": "nope",
+   "cap": "Nope. Win by two.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Match point. Kenji wants a high ball to smash.",
+   "shot": "waiting",
+   "cap": "Match point. Kenji wants a high ball to smash.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Ruby swung down. Backspin. Short.",
+   "shot": "chop",
+   "cap": "Ruby swung down. Backspin. Short.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Over the net... one bounce... two!",
+   "shot": "slowmo",
+   "cap": "Over the net... one bounce... two!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Double bounce!",
+   "shot": "double",
+   "cap": "Double bounce!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Eight-six. Ruby wins the cup!",
+   "shot": "results",
+   "cap": "Eight-six. Ruby wins the cup!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Kenji dropped his paddle.",
+   "shot": "gag",
+   "cap": "Kenji dropped his paddle.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "Double bounce.",
+   "shot": "gag",
+   "cap": "Double bounce.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Spin Rally is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Spin Rally is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

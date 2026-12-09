@@ -1,0 +1,275 @@
+{
+ "title": "LIGHTS OUT",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Night five. Last guest. Everything checks out.",
+   "shot": "hook",
+   "cap": "Night five. Last guest. Everything checks out.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Key... or shutter?",
+   "shot": "hook",
+   "cap": "Key... or shutter?",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to night one.",
+   "shot": "rewind",
+   "cap": "Rewind to night one.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Lights Out Motel. The night desk on Route 9. Not every guest is human.",
+   "shot": "motel",
+   "cap": "Lights Out Motel. The night desk on Route 9. Not every guest is human.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Teddy. Nineteen. First night.",
+   "shot": "teddy",
+   "cap": "Teddy. Nineteen. First night.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Night one: their name must be in the guest book.",
+   "shot": "book",
+   "cap": "Night one: their name must be in the guest book.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "It wasn't. Pull the shutter!",
+   "shot": "shut1",
+   "cap": "It wasn't. Pull the shutter!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Night two: check the ID, and count the fingers.",
+   "shot": "id",
+   "cap": "Night two: check the ID, and count the fingers.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "One, two, three, four, five...",
+   "shot": "count",
+   "cap": "One, two, three, four, five...",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7b",
+   "who": "N",
+   "text": "Six.",
+   "shot": "six",
+   "cap": "Six.",
+   "gap": 0.75,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Night three: the lamp. Real people cast a shadow.",
+   "shot": "lamp",
+   "cap": "Night three: the lamp. Real people cast a shadow.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "She didn't.",
+   "shot": "noshadow",
+   "cap": "She didn't.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Night four: ask which room they booked. Real people blink.",
+   "shot": "blink",
+   "cap": "Night four: ask which room they booked. Real people blink.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Teddy was reading the book. He gave it a key.",
+   "shot": "givekey",
+   "cap": "Teddy was reading the book. He gave it a key.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Later, its room called the desk.",
+   "shot": "call",
+   "cap": "Later, its room called the desk.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Wrong voice. Cut the power!",
+   "shot": "cut",
+   "cap": "Wrong voice. Cut the power!",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Night five. Book, ID, fingers, shadow: all good.",
+   "shot": "last",
+   "cap": "Night five. Book, ID, fingers, shadow: all good.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "But his smile stayed. Too long.",
+   "shot": "smile",
+   "cap": "But his smile stayed. Too long.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Teddy reached for the key... then saw the TV.",
+   "shot": "reach",
+   "cap": "Teddy reached for the key... then saw the TV.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "The bulletin: a man in a yellow raincoat. Not a person.",
+   "shot": "tv",
+   "cap": "The bulletin: a man in a yellow raincoat. Not a person.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Shutter!",
+   "shot": "shutter",
+   "cap": "Shutter!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Sunrise. Teddy made it.",
+   "shot": "dawn",
+   "cap": "Sunrise. Teddy made it.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "But nobody has ever met the manager. On night ten, he comes to the window.",
+   "shot": "manager",
+   "cap": "But nobody has ever met the manager. On night ten, he comes to the window.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Lights Out Motel is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Lights Out Motel is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

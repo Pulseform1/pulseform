@@ -94,9 +94,9 @@ function inkLine(g, pts, w, col = INK) {
 }
 
 // ------------------------------------------------------------------ one person
-export function makeFolk(spec, { res = 1, shadow = true, castScale = 1 } = {}) {
+export function makeFolk(spec, { res = 1, shadow = true, castScale = 1, wm = 1.3 } = {}) {   // wm: canvas width in metres (wider for long reaches)
   const S = typeof spec === "string" ? { ...FOLK[spec] } : { ...spec };
-  const PPM = Math.round(520 * res), WM = 1.3, HM = 2.3, FOOTM = 0.1;   // canvas covers 1.3 m x 2.3 m; feet 0.1 m above its bottom
+  const PPM = Math.round(520 * res), WM = wm, HM = 2.3, FOOTM = 0.1;   // canvas covers 1.3 m x 2.3 m; feet 0.1 m above its bottom
   const c = document.createElement("canvas"); c.width = Math.round(WM * PPM); c.height = Math.round(HM * PPM); const g = c.getContext("2d");
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   const geo = new THREE.PlaneGeometry(WM, HM); geo.translate(0, HM / 2 - FOOTM, 0);
@@ -625,6 +625,11 @@ function drawProps(g, p, qa, qb, S, t) {
       case "skewer": g.rotate(p.skewerRot ?? 0.35); inkLine(g, [[0, -0.04], [0, 0.26]], 0.008, "#e8d8b0"); for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(0, 0.08 + i * 0.055, 0.03, 0.026, 0, 0, TAU); ink(i % 2 ? "#c8602a" : "#a8402a"); } break;
       case "goblet": g.beginPath(); g.moveTo(-0.05, 0.14); g.quadraticCurveTo(-0.05, 0.06, 0, 0.05); g.quadraticCurveTo(0.05, 0.06, 0.05, 0.14); g.closePath(); ink("#e8c35a"); inkLine(g, [[0, 0.05], [0, -0.01]], 0.012, "#c8a030"); g.beginPath(); g.ellipse(0, -0.01, 0.035, 0.01, 0, 0, TAU); ink("#e8c35a"); break;
       case "flower": inkLine(g, [[0, 0], [0.01, 0.2]], 0.008, "#4a7a3a"); g.translate(0.01, 0.22); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(Math.cos(i * 1.26) * 0.03, Math.sin(i * 1.26) * 0.03, 0.025, 0, TAU); ink("#f4e05a"); } g.beginPath(); g.arc(0, 0, 0.02, 0, TAU); ink("#c8642a"); break;
+      // a table-tennis paddle (MATCH POINT): paddleRot tips it (0 = blade straight up from the hand, + = towards the
+      // way they face), paddleC the rubber, paddleB the edge / back rubber
+      case "paddle": g.rotate(-(p.paddleRot ?? 0.5)); g.beginPath(); g.roundRect(-0.017, -0.035, 0.034, 0.12, 0.012); ink("#c89a5a");
+        g.beginPath(); g.ellipse(0, 0.17, 0.094, 0.104, 0, 0, TAU); ink(p.paddleB || "#1a1a1a"); g.beginPath(); g.ellipse(0, 0.172, 0.078, 0.088, 0, 0, TAU); g.fillStyle = p.paddleC || "#e8303a"; g.fill();
+        g.fillStyle = "rgba(255,255,255,.28)"; g.beginPath(); g.ellipse(-0.028, 0.2, 0.018, 0.045, 0.3, 0, TAU); g.fill(); break;
     }
     g.restore();
   }

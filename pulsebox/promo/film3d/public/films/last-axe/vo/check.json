@@ -1,0 +1,82 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.26,
+  "sim": 0.89,
+  "pesq": 3.68,
+  "heard": "last axe boss log eleven axes already in it"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 4.32,
+  "sim": 0.893,
+  "pesq": 3.96,
+  "heard": "hit any of them and its over"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.49,
+  "sim": 0.917,
+  "pesq": 3.65,
+  "heard": "axe spin throw axes into a spinning log"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 3.08,
+  "sim": 0.868,
+  "pesq": 4.03,
+  "heard": "the lumberjack fair five logs top score winds"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 2.05,
+  "sim": 0.877,
+  "pesq": 4.12,
+  "heard": "magnus royal axes never misses"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 2.88,
+  "sim": 0.893,
+  "pesq": 4.05,
+  "heard": "tilly ten years old the free axes"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.7,
+  "sim": 0.891,
+  "pesq": 4.12,
+  "heard": "tap to throw clear the log and its the next stage"
+ }
+}
