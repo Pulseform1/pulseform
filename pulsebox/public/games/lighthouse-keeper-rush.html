@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lighthouse Keeper Rush</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#04070b;font:600 15px/1.4 system-ui,sans-serif;color:#e8e2d0;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:700;margin:0;letter-spacing:.02em}
+button{font:700 15px system-ui,sans-serif;color:#f4ecd4;background:rgba(18,26,34,.9);border:1px solid #6a5a36;border-radius:10px;padding:12px 16px;cursor:pointer}
+button:hover:not(:disabled){background:#2a3a48;border-color:#ffd88a}button:disabled{opacity:.4;cursor:default}
+button.big{font-size:19px;padding:15px 26px;background:#5a3a14;border-color:#ffd88a}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at center,rgba(4,7,11,.35),rgba(4,7,11,.9));padding:16px;box-sizing:border-box;overflow:auto;text-align:center}
+.scr[hidden]{display:none}
+#sTitle h1{font-size:clamp(34px,7vw,74px);color:#ffe2a0;text-shadow:0 0 34px rgba(255,200,100,.55)}#sTitle p{max-width:560px;margin:0;opacity:.85}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#nights{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(860px,96vw)}
+.night{display:flex;flex-direction:column;gap:2px;align-items:center;padding:9px 4px}.night b{font:700 24px Georgia,serif;color:#ffe2a0}.night span{font-size:13px}.night i{font-style:normal;color:#ffd23f;min-height:18px}
+#ups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;width:min(860px,96vw)}.up{display:flex;flex-direction:column;gap:2px;padding:8px 4px;font-size:13px}.up span{font-weight:500;opacity:.8}.up i{font-style:normal;color:#ffd88a}
+input{font:700 18px system-ui;text-align:center;padding:11px;border-radius:10px;border:1px solid #6a5a36;background:#0c1218;color:#fff;width:220px}
+#lobCode{font:700 52px Georgia,serif;letter-spacing:.2em;color:#ffe2a0}#lobList{list-style:none;padding:0;margin:0}#lobList li{background:rgba(255,255,255,.07);border-radius:8px;padding:7px 14px;margin:5px 0}
+#rStats{display:grid;gap:5px;min-width:260px}#rStats div{display:flex;justify-content:space-between;gap:20px;background:rgba(255,255,255,.06);padding:6px 12px;border-radius:8px}#rStats .stars{justify-content:center;font-size:30px;color:#ffd23f;background:none}
+#sHow ul{text-align:left;max-width:620px;margin:0;padding-left:20px}#sHow li{margin:6px 0}
+#hud[hidden]{display:none}#hud>*{position:fixed;pointer-events:none}
+#top{left:0;right:0;top:0;display:flex;gap:14px;align-items:center;padding:8px 12px;background:linear-gradient(rgba(4,7,11,.85),rgba(4,7,11,0));font-size:13px;flex-wrap:wrap}
+#hNight{font:700 15px Georgia,serif;color:#ffe2a0}.bar{width:120px;height:9px;background:rgba(255,255,255,.14);border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle}.bar i{display:block;height:100%;background:#ffd88a}
+#hFuel{background:#ff8a2a}#hFuel.low{background:#ff3a2a;animation:bl .5s infinite}@keyframes bl{50%{opacity:.3}}
+#hHp i{display:inline-block;width:9px;height:13px;margin-right:2px;border-radius:2px;background:rgba(255,255,255,.16)}#hHp i.on{background:#7dd8a0}#hShips.ok{color:#7dffb0}
+#comp{left:50%;top:42px;transform:translateX(-50%);width:min(620px,70vw);height:34px;border-radius:6px}
+#alerts{left:10px;top:84px;display:flex;flex-direction:column;gap:4px;font-size:13px;max-width:44vw}#alerts div{background:rgba(4,8,12,.6);border-left:3px solid #6a7a88;padding:3px 8px;border-radius:0 6px 6px 0;opacity:.6}#alerts div.here{opacity:1;border-color:#ffd88a}#alerts div.bad{border-color:#ff5a3a;color:#ffc8b8}#alerts u{text-decoration:none;font-size:10px;opacity:.7;margin-right:4px}
+#toast{right:10px;top:84px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:14px}#toast div{background:rgba(4,8,12,.7);padding:4px 10px;border-radius:6px}#toast div.bad{background:rgba(90,20,10,.85);color:#ffd8c8}
+#prompt{left:50%;bottom:22%;transform:translateX(-50%);background:rgba(4,8,12,.78);border:1px solid #ffd88a;border-radius:10px;padding:8px 14px;font-size:16px;white-space:nowrap}#prompt b{background:#ffd88a;color:#1a1408;border-radius:5px;padding:1px 7px;margin-right:6px}
+#carry{left:50%;bottom:14%;transform:translateX(-50%);color:#ffd88a;font-size:13px}#floor{left:12px;bottom:10px;opacity:.6;font-size:12px}
+#dot{left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:rgba(255,255,255,.55)}
+#intro{left:50%;top:26%;transform:translateX(-50%);background:rgba(4,8,12,.82);border:1px solid #6a5a36;border-radius:14px;padding:14px 22px;max-width:min(520px,86vw);text-align:center}#intro h2{color:#ffe2a0;font-size:15px}#intro h3{font-size:30px;margin:2px 0 6px}#intro p{margin:4px 0}#intro .role{color:#ffd88a}
+#pings{right:10px;bottom:10px;display:flex;gap:6px;pointer-events:auto!important}#pings button{padding:7px 9px;font-size:12px}#pings[hidden]{display:none}
+#use,#fade,#white{position:fixed}#fade,#white{inset:0;background:#000;opacity:0;pointer-events:none}#white{background:#fff8e0}
+#use{display:none;right:22px;bottom:70px;width:92px;height:92px;border-radius:50%;font-size:17px;opacity:.5;pointer-events:auto!important}#use.on{opacity:1;background:#5a3a14;border-color:#ffd88a}.touch #use{display:block}
+#pause{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(4,7,11,.6);cursor:pointer}#pause[hidden]{display:none}#pauseMsg{font:700 26px Georgia,serif;color:#ffe2a0}
+@media (max-width:720px){#nights,#ups{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{width:70px}}
+</style>
+<canvas id="cv"></canvas>
+<div id="hud" hidden>
+  <div id="top"><span id="hNight"></span><span><span class="bar"><i id="hDawn"></i></span> <span id="hClock"></span></span><span id="hShips"></span><span>Tower <span id="hHp"></span></span><span>Lamp <span class="bar"><i id="hFuel"></i></span></span></div>
+  <canvas id="comp" width="620" height="34"></canvas><div id="alerts"></div><div id="toast"></div><div id="dot"></div><div id="prompt" hidden></div><div id="carry"></div><div id="floor"></div><div id="intro" hidden></div>
+  <div id="pings" hidden><button>1 COAL!</button><button>2 HELP UP TOP!</button><button>3 HELP DOWN HERE!</button><button>4 IT'S HERE!</button></div>
+  <button id="use">USE</button>
+</div>
+<div id="fade"></div><div id="white"></div>
+<div id="pause" hidden><div id="pauseMsg">Click to carry on</div><div>WASD walk · mouse or arrow keys look · E or click use · 1 to 4 shout · M sound</div><button id="bQuit">Leave the tower</button></div>
+<div class="scr" id="sTitle"><h1>Lighthouse Keeper Rush</h1><p>One lighthouse. Ten nights. Ships to bring home, and something enormous in the water that hates the light.</p><p id="tMsg" style="color:#ffb0a0"></p>
+  <div class="row"><button class="big" id="bSolo">Keep the light alone</button><button class="big" id="bFriends">Keep it with friends (2 or 3)</button></div><button id="bHow">How to play</button></div>
+<div class="scr" id="sHow" hidden><h2>How to keep a light</h2><ul><li>Take the <b>wheel</b> and turn the beam. Hold it on a ship and the ship finds its way home. Leave a ship dark too long and it is lost on the rocks.</li><li>The lamp burns <b>coal</b>. Take the bucket from the dumbwaiter hatch and load the lamp, or the light goes out.</li><li>From night 3 <b>the Undertow</b> comes. Light on it pushes it back. If it reaches the tower it breaks things. The compass at the top of the screen shows ships and, when it is close, the creature.</li><li><b>Alone</b>, coal comes up by itself. <b>With 2</b>, one keeper works the ground floor: shovel coal into the dumbwaiter and pull the rope. <b>With 3</b>, a third digs coal in the basement, pumps out the sea and swaps fuses.</li><li>Each night adds a new job. Shout to the other floors with keys 1 to 4.</li><li>WASD to walk, mouse or arrow keys to look, E or click to use things. Some jobs you hold down.</li></ul><button id="bHowBack">Back</button></div>
+<div class="scr" id="sLobby" hidden><h2>Keep it with friends</h2><div id="lobOut"><input id="lobName" maxlength="12" placeholder="Your name"><div class="row" style="margin-top:10px"><button class="big" id="bCreate">Make a room</button></div><p>or join one:</p><div class="row"><input id="lobCodeIn" maxlength="4" placeholder="ROOM CODE" style="width:150px;text-transform:uppercase"><button id="bJoin">Join</button></div></div>
+  <div id="lobIn" hidden><div>Room code: tell your friends</div><div id="lobCode"></div><ul id="lobList"></ul><button class="big" id="bStart">Go up to the tower</button><div id="lobWait">Waiting for the host to start...</div></div><div id="lobMsg" style="color:#ffb0a0;min-height:20px"></div><button id="bLobBack">Back</button></div>
+<div class="scr" id="sMap" hidden><h2>The ten nights</h2><div id="mapSub"></div><div id="nights"></div><div class="row"><button id="bEndless"></button><button id="bDaily"></button></div>
+  <h3 style="font-size:18px;margin-top:6px">Upgrades · salvage: <span id="salv" style="color:#ffd88a"></span></h3><div id="ups"></div><button id="bMapBack">Back</button></div>
+<div class="scr" id="sResult" hidden><h1 id="rTitle" style="font-size:44px;color:#ffe2a0"></h1><div id="rWhy"></div><div id="rStats"></div><div class="row"><button class="big" id="bNext"></button><button id="bRetry"></button><button id="bMap">The map of nights</button></div><div id="rWait">Waiting for the host...</div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const GAME = { title: 'Lighthouse Keeper Rush', skins: [] }, K = { state: 'play', save: {} };
+/* Shared by the online multiplayer games: the lobby (your name, play with bots, create or join a room by its 4-letter code,
+   who is in, start) and the room connection (/api/room/CODE, relayed by the Rooms Durable Object in api.js).
+   The first player in a room is the host: the host picks the seats and starts every match.
+   A game fills in MP.opts and calls MP.show() from GAME.reset():
+     { max, min, bots: seats to fill with bots (0 = none), solo: label of the offline button (false = none),
+       config(): match settings the host sends, onStart(cfg, roster), onMsg(m), onLeave(id), onHost(id),
+       onClose(): when set, a Back button (and Escape) closes the lobby, leaving any room, and this is called,
+       custom: true for a game that draws its own lobby (no lobby box; it calls MP.create(), MP.join(code), MP.players()),
+       onRoster(): someone joined, left or became host; onStatus(text): a connection message for the player,
+       rejoin: true to get back into the same room by itself when the connection drops in the middle of a game (the game
+         hears onDrop(true) when it drops, onRejoin(oldId, newId) when it is back, or onDrop(false) then onLeave(-1) when
+         it gives up); everyone else hears the usual leave, then { t: 'mp-rejoin', old } from the new id }
+   While a room is open the connection pings itself every 25 s, so a quiet lobby is never dropped as idle.
+   A game with rejoin also keeps its own count of who is really there: everyone sends a heartbeat to the room every 2 s,
+   anyone silent for 7 s is gone (a connection that died without closing stays listed on the server for minutes), and the
+   host is the lowest id still there, which every device works out the same way.
+   roster: [{ id, name, col, bot, seat }] in seat order, the same on every device. Bots are run by the host. */
+const MP = (() => {
+  const COLS = ['#ff4d6d', '#3ec5ff', '#ffd23f', '#5cf28a', '#c77dff', '#ff9f43', '#f2f2f2', '#ff7ad9'];
+  const BOTS = ['Bot Blip', 'Bot Zap', 'Bot Mango', 'Bot Pixel', 'Bot Turbo', 'Bot Noodle', 'Bot Ziggy'];
+  const WSHOST = /^https?:/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname) ? location.host : 'box.pulseform.org';
+  const opts = {};
+  // ?room=CODE (from the hub's Play with friends): skip the title screen and walk straight into that room
+  const AUTO = (() => { try { const q = new URLSearchParams(location.search).get('room') || ''; return /^[A-Za-z0-9]{4}$/.test(q) ? q.toUpperCase() : ''; } catch (e) { return ''; } })();
+  let autoDone = false;
+  let ws = null, me = 0, host = 0, code = '', pending = null, box = null, name = '', rejoin = null;   // rejoin: { old, n } while getting back in after a drop
+  const players = new Map(), skinOf = new Map();
+  const mySkin = () => (typeof K !== 'undefined' && K.save && K.save.skin) || 0;
+  try { name = localStorage.getItem('pbx-mp-name') || ''; } catch (e) {}
+  const $m = id => document.getElementById('mp-' + id), esc = s => String(s).replace(/[<>&"]/g, '');
+  const online = () => !!(ws && ws.readyState === 1 && me);
+  function build() {
+    if (box) return;
+    const st = document.createElement('style');
+    st.textContent = `#mp-box .card{max-width:470px}#mp-box input{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--edge);background:rgba(0,0,0,.4);color:#fff;font:800 18px Nunito,sans-serif;margin:6px 0;text-align:center}#mp-box .code{font-family:var(--display);font-size:46px;letter-spacing:.18em;color:var(--accent)}#mp-box ul{list-style:none;padding:0;margin:8px 0;text-align:left}#mp-box li{padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.07);margin:5px 0;font-weight:800}#mp-box .msg{min-height:20px;color:#ff9a9a;font-weight:800;font-size:14px;margin:6px 0 0}#mp-box .or{color:var(--muted);font-weight:800;font-size:13px;margin:12px 0 2px}`;
+    document.head.appendChild(st);
+    box = document.createElement('div'); box.className = 'scr'; box.id = 'mp-box'; box.hidden = true;
+    box.innerHTML = `<div class="card"><h2 class="title" id="mp-title"></h2><p class="sub" id="mp-sub"></p>
+      <input id="mp-name" maxlength="12" placeholder="Your name">
+      <div id="mp-out"><button class="big" id="mp-solo"></button><p class="or">or play online with friends</p>
+        <div class="row"><button id="mp-create">Create a room</button><button id="mp-joinb">Join a room</button></div>
+        <div id="mp-joinbox" hidden><input id="mp-code" maxlength="4" placeholder="ROOM CODE" autocomplete="off"><button class="big" id="mp-joingo">Join</button></div></div>
+      <div id="mp-in" hidden><p class="sub" style="margin:8px 0 0">Room code: tell your friends</p><div class="code" id="mp-codeshow"></div><ul id="mp-list"></ul>
+        <button class="big" id="mp-start">Start</button><p class="hint" id="mp-wait"></p><div class="row"><button id="mp-leave">Leave the room</button></div></div>
+      <p class="msg" id="mp-msg"></p><div class="row"><button id="mp-back">Back</button></div></div>`;
+    document.body.appendChild(box);
+    for (const id of ['name', 'code']) $m(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && id === 'code') $m('joingo').click(); };
+    $m('solo').onclick = () => { saveName(); leave(); K.audio && K.audio(); start(); };
+    $m('create').onclick = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; connect(Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('')); };
+    $m('joinb').onclick = () => { $m('joinbox').hidden = false; $m('code').focus(); };
+    $m('joingo').onclick = () => { const c = ($m('code').value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 4) return msg('Room codes are 4 letters.'); connect(c); };
+    $m('start').onclick = () => { K.audio && K.audio(); start(); };
+    $m('leave').onclick = () => { leave(); refresh(); };
+    $m('back').onclick = () => close();
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && box && !box.hidden && opts.onClose) { e.stopPropagation(); close(); } }, true);
+  }
+  function saveName() { const el = $m('name'); if (!el) return name || 'Player'; name = (el.value || '').replace(/[^\w .'-]/g, '').trim().slice(0, 12) || 'Player'; try { localStorage.setItem('pbx-mp-name', name); } catch (e) {} return name; }
+  function msg(s) { const el = $m('msg'); if (el) el.textContent = s || ''; if (opts.onStatus) opts.onStatus(s || ''); }
+  function list() { return [...(online() ? [[me, { name }]] : []), ...[...players].filter(([id]) => !stale.has(id))].map(([id, p]) => ({ id, name: p.name })).sort((a, b) => a.id - b.id); }
+  function refresh() {
+    if (opts.onRoster) opts.onRoster();
+    if (!box) return;
+    const on = online();
+    $m('title').textContent = GAME.title; $m('sub').textContent = opts.sub || GAME.tagline;
+    $m('name').value = name; $m('out').hidden = on; $m('in').hidden = !on;
+    $m('solo').hidden = opts.solo === false; $m('back').parentNode.hidden = !opts.onClose; $m('solo').textContent = opts.solo || 'Play with bots';
+    if (!on) return;
+    const ps = list();
+    $m('codeshow').textContent = code;
+    $m('list').innerHTML = ps.map((p, i) => `<li style="border-left:7px solid ${COLS[i % 8]}">${esc(p.name)}${p.id === me ? ' (you)' : ''}${p.id === host ? ' · host' : ''}</li>`).join('') + (opts.bots && ps.length < opts.max ? `<li style="opacity:.55">+ ${opts.max - ps.length} bots fill the empty seats</li>` : '');
+    const enough = ps.length >= (opts.min || 1);
+    $m('start').hidden = host !== me; $m('start').disabled = !enough; $m('start').style.opacity = enough ? 1 : .4;
+    $m('wait').textContent = host !== me ? 'Waiting for the host to start.' : enough ? (ps.length > 1 ? 'Everyone in? Start when ready.' : 'Waiting for friends to join...') : `Needs at least ${opts.min} players.`;
+  }
+  // keep the connection busy: networks and proxies drop a socket that has been silent for a minute or two
+  setInterval(() => { if (online() && !opts.rejoin) send({ t: 'mp-ping', to: me }); }, 25000);
+  // who is really there (games with rejoin): heard from in the last few seconds, and the host is the lowest of them
+  const seen = new Map(), STALE = 7000, stale = new Set();
+  function elect() {
+    if (!opts.rejoin || !online()) return; let h = me; for (const id of players.keys()) if (!stale.has(id) && id < h) h = id;
+    if (h !== host) { host = h; refresh(); if (opts.onHost) opts.onHost(host); }
+  }
+  setInterval(() => {
+    if (!opts.rejoin || !online()) return; send({ t: 'mp-hb' }); const now = performance.now();
+    for (const id of players.keys()) if (!stale.has(id) && now - (seen.get(id) || now) > STALE) { stale.add(id); refresh(); if (opts.onLeave) opts.onLeave(id); }   // gone quiet: as good as gone
+    elect();
+  }, 2000);
+  function connect(c, again) {
+    if (!again) rejoin = null;
+    saveName(); leave(); K.audio && K.audio(); msg(again ? 'Reconnecting...' : 'Connecting...');
+    try { ws = new WebSocket(`wss://${WSHOST}/api/room/${c}?n=${encodeURIComponent(name)}&g=${encodeURIComponent(GAME.id)}`); } catch (e) { msg('Could not connect.'); return; }
+    code = c; const my = ws;
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+    ws.onclose = () => {
+      if (ws !== my) return; const old = me; ws = null; me = 0; players.clear();
+      if (rejoin) return;   // a try at getting back in failed: the next one is already on its way
+      if (opts.rejoin && old && code && typeof K !== 'undefined' && K.state === 'play') { rejoin = { old, n: 0 }; if (opts.onDrop) opts.onDrop(true); setTimeout(retry, 300); return; }
+      lost();
+    };
+  }
+  function lost() { if (opts.onLeave && K.state === 'play' && (opts.custom || (box && box.hidden))) opts.onLeave(-1); else { refresh(); msg('Disconnected from the room.'); } }
+  // the connection dropped mid-game: try the same room again for about fifteen seconds before giving up
+  function retry() {
+    if (!rejoin) return; if (me) { rejoin = null; return; }
+    if (rejoin.n++ >= 7) { rejoin = null; if (opts.onDrop) opts.onDrop(false); lost(); return; }
+    connect(code, true); setTimeout(retry, 2200);
+  }
+  function onNet(m) {
+    if (m.from != null && players.has(m.from)) { seen.set(m.from, performance.now()); if (stale.has(m.from)) { stale.delete(m.from); refresh(); elect(); } }   // heard from: still here (or back)
+    switch (m.t) {
+      case 'full': msg('That room is full.'); leave(); refresh(); return;
+      case 'hello':
+        me = m.id; host = m.host; players.clear(); stale.clear(); m.players.forEach(p => { if (p.id !== me) { players.set(p.id, { name: p.name }); seen.set(p.id, performance.now()); } });
+        if (rejoin && opts.rejoin) { stale.add(rejoin.old); }   // our own old connection may still be listed: it is not anyone
+        if (players.size + 1 > opts.max && !rejoin) { msg(`This game takes up to ${opts.max} players.`); leave(); }
+        msg(''); refresh(); send({ t: 'mp-skin', s: mySkin() });
+        if (opts.rejoin) { host = 0; elect(); }
+        if (rejoin) { const old = rejoin.old; rejoin = null; send({ t: 'mp-rejoin', old }); if (opts.onRejoin) opts.onRejoin(old, me); if (opts.onDrop) opts.onDrop(false); }
+        return;
+      case 'mp-ping': case 'mp-hb': return;
+      case 'mp-rejoin': if (players.has(m.old)) { stale.add(m.old); refresh(); } elect(); break;   // back under a new id: the old one is nobody now (the game hears this too)
+      case 'mp-skin': skinOf.set(m.from, m.s | 0); return;
+      case 'join': players.set(m.id, { name: m.name }); seen.set(m.id, performance.now()); send({ t: 'mp-skin', s: mySkin() }); refresh(); if (opts.onJoin) opts.onJoin(m.id, m.name); elect(); return;
+      case 'leave': { const was = stale.has(m.id); players.delete(m.id); stale.delete(m.id); refresh(); if (opts.onLeave && !was) opts.onLeave(m.id); elect(); return; }
+      case 'host': if (opts.rejoin) return; host = m.id; refresh(); if (opts.onHost) opts.onHost(m.id); return;   // games with rejoin pick their own host
+      case 'mp-start': if (K.state !== 'play') pending = m; else begin(m); return;
+    }
+    if (opts.onMsg) opts.onMsg(m);
+  }
+  function begin(m) { if (box) box.hidden = true; opts.onStart(m.cfg || {}, m.roster); }
+  function start() {
+    const ps = online() ? list() : [{ id: 0, name: name || 'You' }];
+    const nSk = (GAME.skins || []).length || 1;
+    const roster = ps.slice(0, opts.max).map((p, i) => ({ id: p.id, name: p.name, col: COLS[i], seat: i, skin: p.id === (online() ? me : 0) ? mySkin() : (skinOf.get(p.id) || 0) }));
+    const fill = online() ? (opts.bots ? opts.max : 0) : (opts.bots || opts.soloSeats || 1);
+    let b = 0; while (roster.length < fill) roster.push({ id: 'b' + roster.length, name: BOTS[b++ % BOTS.length], col: COLS[roster.length], bot: true, seat: roster.length, skin: Math.floor(Math.random() * nSk) });
+    const m = { t: 'mp-start', cfg: opts.config ? opts.config() : {}, roster };
+    send(m); begin(m);
+  }
+  function send(m) { if (online()) ws.send(JSON.stringify(m)); }
+  // back out of the lobby to the game's own menu (leaving any room); only for games that say where 'back' goes
+  function close() { quit(); pending = null; if (box) box.hidden = true; msg(''); if (opts.onClose) opts.onClose(); }
+  function leave() { const w = ws; ws = null; me = 0; host = 0; players.clear(); stale.clear(); if (w) try { w.close(); } catch (e) {} }
+  function quit() { rejoin = null; leave(); }   // leaving on purpose: no getting back in
+  function show() {
+    if (opts.custom) { if (pending && online()) { const p = pending; pending = null; return begin(p); } if (AUTO && !autoDone && !online()) { autoDone = true; connect(AUTO); } return; }
+    build();
+    if (pending && online()) { const p = pending; pending = null; return begin(p); }
+    box.hidden = false; refresh();
+    if (AUTO && !autoDone && !online()) { autoDone = true; connect(AUTO); }
+  }
+  if (AUTO) { const go = () => { const b = document.getElementById('bPlay'); if (b && typeof K !== 'undefined' && K.state === 'title') b.click(); else setTimeout(go, 150); }; setTimeout(go, 250); }
+  return {
+    opts, show, start, send, leave: quit, close, online, colors: COLS,
+    get rejoining() { return !!rejoin; }, _drop() { if (ws) ws.close(); },   // _drop: for tests, a connection that falls over
+    // for games with their own lobby: make a room, join one by code, who is in (in join order), your name
+    create() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; connect(Array.from({ length: 4 }, () => A[Math.floor(Math.random() * A.length)]).join('')); },
+    join(c) { c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 4) return msg('Room codes are 4 letters.'); connect(c); },
+    players: () => online() ? list() : [], setName(n) { name = String(n || '').replace(/[^\w .'-]/g, '').trim().slice(0, 12) || 'Player'; try { localStorage.setItem('pbx-mp-name', name); } catch (e) {} },
+    get autoRoom() { return AUTO; },
+    hide() { if (box) box.hidden = true; },
+    to(id, m) { m.to = id; send(m); },
+    isHost: () => !online() || host === me,
+    get id() { return online() ? me : 0; }, get hostId() { return online() ? host : 0; }, get code() { return code; }, get name() { return name || 'You'; },
+  };
+})();
+
+(() => {
+/* Lighthouse Keeper Rush: one lighthouse, ten nights, ships to bring home and something enormous in the water that
+   hates the light. First person, for 1 to 3 keepers: the lamp room at the top, the ground floor that keeps it fed, and
+   the basement under that. (Plan: pulsebox/plans/lighthouse-keeper-rush-roadmap.md.)
+   Parts, joined in name order by tools/build-lighthouse.mjs:
+     10-sim    the night itself: ships, the creature, coal, every job. No drawing in here, so it can be tested alone.
+     20-world  the tower, the sea, the ships and the creature, built from code
+     30-play   walking about, using things, the HUD, sound
+     40-net    rooms for 2 or 3 keepers: the host runs the night and tells the others
+     50-menu   the title, the map of nights, the shop between nights */
+const TAU = Math.PI * 2, cl = (v, a, b) => v < a ? a : v > b ? b : v, lp = (a, b, k) => a + (b - a) * k;
+const angd = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const NIGHTS = [
+  { n: 'Calm water', len: 130, ships: 3, need: 2, tip: 'Take the wheel and hold the beam on each ship until it is home. Feed the lamp with coal.' },
+  { n: 'Fog', len: 140, ships: 4, need: 3, tip: 'Ships hide in the fog. Pull the foghorn and they answer with their lamps.' },
+  { n: 'The Undertow', len: 150, ships: 4, need: 3, tip: 'Something is out there. Light pushes it back. Darkness lets it come closer.' },
+  { n: 'Salt and wind', len: 155, ships: 5, need: 3, tip: 'Salt clouds the lens: wipe it. Windows blow open downstairs and the lamp burns faster.' },
+  { n: 'The storm', len: 160, ships: 5, need: 4, tip: 'The gears jam: crank them free. The sea comes into the basement: pump.' },
+  { n: 'The wreck', len: 165, ships: 6, need: 4, tip: 'Two shipping lanes now. A crew is in the water: winch them up the cliff.' },
+  { n: 'Arms', len: 170, ships: 6, need: 4, tip: 'It reaches the tower. Beat its arms off the glass and the dumbwaiter. Bar the door.' },
+  { n: 'Blackout', len: 175, ships: 6, need: 4, tip: 'Fuses blow and the beam flickers. Wreckers light a false lamp: outshine it.' },
+  { n: 'The brood', len: 180, ships: 7, need: 4, tip: 'Small ones crawl in and steal the coal. Guide the supply boat home for more.' },
+  { n: 'The long night', len: 200, ships: 7, need: 4, tip: 'Everything at once. At sunrise, every keeper pulls a lever together.' }];
+const UPS = [{ k: 'lens', n: 'Bigger lens', d: 'A wider beam' }, { k: 'coal', n: 'Better coal', d: 'The lamp burns slower' }, { k: 'lift', n: 'Faster dumbwaiter', d: 'Coal comes up quicker' },
+  { k: 'walls', n: 'Storm shutters', d: '+2 tower strength' }, { k: 'bell', n: 'Warning bell', d: 'The compass always shows the creature', max: 1 }];
+const UPCOST = [25, 50, 90];
+// what a night has in it, by its number and how many keepers there are
+function feats(n, P) { return { fog: n === 2 || n === 5 || n >= 10, cr: n >= 3, salt: n >= 4, win: n >= 4 && P >= 2, storm: n >= 5, jam: n >= 5, flood: n >= 5 && P >= 3, wreck: n >= 6 && P >= 2, lanes: n >= 6 ? 2 : 1,
+  arms: n >= 7, door: n >= 7 && P >= 2, fuse: n >= 8, decoy: n >= 8, brood: n >= 9 && P >= 2, supply: n >= 9, fin: n === 10 }; }
+function newNight(n, seed, ids, up) {
+  const C = NIGHTS[Math.min(n, 10) - 1], r = mulberry(seed), P = ids.length, f = feats(n, P), hard = Math.max(0, n - 10), total = C.ships + Math.min(3, hard);
+  const N = { n, P, f, up, seed, hard, t: 0, len: C.len, hp: 8 + 2 * (up.walls || 0), fuel: 75, ang: 0, want: 0, holder: 0, on: true, W: .13, R: 175, ships: [], sched: [], saved: 0, lost: 0, need: C.need + Math.min(2, hard), total, salv: 0,
+    crew: f.wreck ? 3 : 0, crewUp: 0, winch: 0, cr: { a: r() * TAU, d: 135, va: 0, at: 0, flee: 0, burn: 0, lit: false }, dw: { pos: 0, load: 0, st: 'down' }, bin: 6, auto: 6, binT: 0,
+    salt: 0, jam: 0, jamT: 18 + r() * 15, wins: [0, 0], winT: 14 + r() * 10, door: 0, flood: 0, fuse: 1, fuseT: 22 + r() * 14, fuseFix: 0, arms: [], brood: 0, broodT: 15, steal: 0,
+    decoy: { a: 0, on: 0, t: 20 + r() * 10, out: 0 }, horn: 0, reveal: 0, bolt: 0, boltT: 6, fin: 0, flash: 0, done: null, ev: [], pl: {} };
+  N.maxHp = N.hp;
+  ids.forEach((id, i) => { N.pl[id] = { floor: P === 1 ? 2 : i === 0 ? 2 : i === 1 ? 1 : 0, carry: null, load: 0, hold: null, dig: 0 }; });
+  const lanes = [r() * TAU]; if (f.lanes === 2) lanes.push(lanes[0] + 2.2 + r() * 1.8); N.lanes = lanes;
+  for (let i = 0; i < total; i++) N.sched.push({ id: i + 1, at: 6 + (C.len - 68) * i / total + r() * 6, a: lanes[i % lanes.length] + (r() - .5) * .8, kind: 'ship' });
+  if (f.supply) N.sched.push({ id: 99, at: C.len * .4, a: lanes[0] + .7, kind: 'supply' });
+  N.sched.sort((a, b) => a.at - b.at); N.r = r; return N;
+}
+const nev = (N, e, o) => { if (N.ev.length < 40) N.ev.push(Object.assign({ e }, o)); };
+function stepNight(N, dt) {
+  if (N.done) return;
+  const f = N.f, up = N.up, r = N.r, pls = Object.values(N.pl), hold = k => pls.filter(p => p.hold === k).length; N.t += dt;
+  N.fuel = Math.max(0, N.fuel - 1.2 * (1 - .12 * (up.coal || 0)) * (1 + .5 * (N.wins[0] + N.wins[1])) * dt);
+  if (f.fuse) { if (N.fuse) { N.fuseT -= dt; if (N.fuseT <= 0) { N.fuse = 0; N.fuseFix = 7; nev(N, 'fuse'); } } else if (N.P < 3) { N.fuseFix -= dt; if (N.fuseFix <= 0) { N.fuse = 1; N.fuseT = 30 + r() * 20; nev(N, 'fixed'); } } }
+  N.on = N.fuel > 0 && (N.fuse === 1 || Math.sin(N.t * 9) > .2);
+  if (f.salt) N.salt = Math.min(1, N.salt + dt / 60); if (hold('lens')) N.salt = Math.max(0, N.salt - dt / 2.2);
+  if (f.jam) { if (!N.jam) { N.jamT -= dt; if (N.jamT <= 0) { N.jam = 1; nev(N, 'jam'); } } else if (hold('crank')) { N.jam -= dt / 2.5; if (N.jam <= 0) { N.jam = 0; N.jamT = 28 + r() * 22; nev(N, 'unjam'); } } }
+  if (!N.pl[N.holder] || N.pl[N.holder].floor !== 2) N.holder = 0;
+  const rate = (N.jam ? .2 : 3) * dt; N.ang += cl(angd(N.want, N.ang), -rate, rate);
+  N.W = (.13 + .03 * (up.lens || 0)) * (1 - .45 * N.salt) * (N.arms.some(a => a.w === 'lamp') ? .5 : 1); N.R = 175 * (1 - .35 * N.salt);
+  const lit = (a, d) => N.on && d < N.R && Math.abs(angd(a, N.ang)) < N.W + Math.atan2(4, d);
+  // ships
+  while (N.sched.length && N.sched[0].at <= N.t) { const s = N.sched.shift(); N.ships.push({ id: s.id, a: s.a, d: 150, lost: 0, kind: s.kind, st: 0, lit: false }); nev(N, 'ship', { a: s.a }); }
+  for (const s of N.ships) {
+    if (s.st) { s.st += s.st > 0 ? dt : -dt; continue; }
+    s.lit = lit(s.a, s.d); s.d -= (s.lit ? 4.2 : 3) * dt;
+    const pull = f.decoy && N.decoy.on && Math.abs(angd(s.a, N.decoy.a)) < .55 ? 1.7 : 1;
+    s.lost = cl(s.lost + (s.lit ? -dt / 3.5 : dt / 17 * pull * (1 + N.hard * .15)), 0, 1);
+    if (s.lost >= 1) { s.st = -.01; N.lost++; nev(N, 'wreck', { a: s.a }); }
+    else if (s.d <= 34) { s.st = .01; N.saved++; N.salv += 10; nev(N, 'home', { k: s.kind }); if (s.kind === 'supply') { if (N.P >= 2) N.bin = Math.min(12, N.bin + 6); else N.fuel = Math.min(100, N.fuel + 40); N.saved--; } }
+  }
+  N.ships = N.ships.filter(s => Math.abs(s.st) < 6);
+  // the creature
+  const c = N.cr;
+  if (f.cr) {
+    c.va = cl(c.va + (r() - .5) * dt * .5, -.11, .11); c.a += c.va * dt; c.lit = !N.fin && lit(c.a, c.d);
+    if (N.fin) c.d = Math.max(30, c.d - 12 * dt);
+    else if (c.flee > 0) { c.flee -= dt; c.d = Math.min(135, c.d + 24 * dt); }
+    else if (c.lit) { c.d = Math.min(135, c.d + 10 * dt); c.burn += dt; if (c.d <= 36 && c.burn > 1.4) { c.flee = 2.4; c.burn = 0; nev(N, 'flee'); } }
+    else { c.burn = Math.max(0, c.burn - dt); c.d = Math.max(30, c.d - (2.4 + N.n * .22 + N.hard * .3) * dt); }
+    if (c.d <= 30.5 && c.flee <= 0) {
+      if (!c.was) { c.was = 1; nev(N, 'arrive'); } c.at += dt;
+      if (c.at >= (N.fin ? 3.5 : 5)) { c.at = 0; const spots = (N.P >= 2 ? ['lamp', 'dw', 'door'] : ['lamp']).filter(w => !N.arms.some(a => a.w === w));
+        if (f.arms && spots.length && !N.fin) { const w = spots[Math.floor(r() * spots.length)]; N.arms.push({ w, hp: 4, t: 0 }); nev(N, 'arm', { w }); } else { N.hp--; nev(N, 'hit'); } }
+    } else { c.was = 0; c.at = 0; }
+  }
+  for (const a of N.arms) { a.t += dt; if (a.w === 'door') { if (hold('door')) { N.door += dt / 2.5; if (N.door >= 1) { a.hp = 0; N.door = 0; nev(N, 'barred'); } } if (a.t > 8) { a.t = 0; N.hp--; nev(N, 'hit'); } } }
+  N.arms = N.arms.filter(a => a.hp > 0);
+  // coal on its way up
+  const dw = N.dw, lift = 4 - (up.lift || 0) * .8;
+  if (dw.st === 'up2') { if (!N.arms.some(a => a.w === 'dw')) dw.pos += dt / lift; if (dw.pos >= 1) { dw.pos = 1; dw.st = 'top'; nev(N, 'ding'); } }
+  else if (dw.st === 'dn2') { dw.pos -= dt / lift; if (dw.pos <= 0) { dw.pos = 0; dw.st = 'down'; } }
+  if (N.P === 1) { if (dw.st === 'down') { N.auto -= dt; if (N.auto <= 0) { dw.load = 3; dw.st = 'up2'; N.auto = 15 - 2 * (up.lift || 0); } } }
+  else if (N.P === 2) { N.binT += dt; if (N.binT > 5) { N.binT = 0; N.bin = Math.min(10, N.bin + 1); } }
+  for (const p of pls) if (p.hold === 'pile' && !p.carry) { p.dig += dt / 1.1; if (p.dig >= 1) { p.dig = 0; p.carry = 'coal'; p.hold = null; nev(N, 'scoop'); } }
+  if (f.flood) { N.flood = Math.max(0, N.flood + dt / 45 - .2 * dt * hold('pump')); if (N.flood >= 1) { N.flood = .75; N.hp--; nev(N, 'flooded'); } }
+  if (f.win) { N.winT -= dt; if (N.winT <= 0) { N.winT = 18 + r() * 16; const i = r() < .5 ? 0 : 1; if (!N.wins[i]) { N.wins[i] = 1; nev(N, 'window', { i }); } } }
+  if (f.brood) { N.broodT -= dt; if (N.broodT <= 0) { N.broodT = 14 + r() * 10; if (N.brood < 4) { N.brood++; nev(N, 'brood'); } } N.steal += N.brood * dt / 8; if (N.steal >= 1) { N.steal = 0; if (N.bin > 0) { N.bin--; nev(N, 'stolen'); } } }
+  if (f.wreck && N.crew > N.crewUp && N.t > N.len * .25 && hold('winch')) { N.winch += dt / 3.5; if (N.winch >= 1) { N.winch = 0; N.crewUp++; N.salv += 5; nev(N, 'rescued'); } }
+  if (f.decoy) { const d = N.decoy; if (!d.on) { d.t -= dt; if (d.t <= 0) { d.on = 1; d.out = 0; d.a = N.lanes[Math.floor(r() * N.lanes.length)] + (r() < .5 ? -.45 : .45); nev(N, 'decoy', { a: d.a }); } } else if (lit(d.a, 62)) { d.out += dt; if (d.out >= 2.2) { d.on = 0; d.t = 28 + r() * 12; nev(N, 'snuff'); } } }
+  if (N.horn > 0) N.horn -= dt; if (N.reveal > 0) N.reveal -= dt;
+  if (f.storm) { N.boltT -= dt; if (N.bolt > 0) N.bolt -= dt; if (N.boltT <= 0) { N.boltT = 7 + r() * 9; N.bolt = .4; nev(N, 'bolt'); } }
+  // dawn
+  if (N.hp <= 0) { N.hp = 0; N.done = { win: false, why: 'The tower fell.' }; return; }
+  if (N.t >= N.len) {
+    if (f.fin && N.saved >= N.need) { if (!N.fin) { N.fin = 1; nev(N, 'sunrise'); } if (pls.every(p => p.hold === 'lever')) { N.flash = 1; N.done = { win: true, why: 'One blinding flash, and it went home.' }; nev(N, 'flash'); } else if (N.t > N.len + 22) { N.finT = (N.finT || 0) + dt; if (N.finT > 3) { N.finT = 0; N.hp--; nev(N, 'hit'); } } }
+    else N.done = N.saved >= N.need ? { win: true, why: 'Dawn. The harbour is full of lights.' } : { win: false, why: `Only ${N.saved} of the ${N.need} ships needed came home.` };
+  }
+}
+// a keeper uses something (one press)
+function act(N, id, s) {
+  const p = N.pl[id], dw = N.dw; if (!p || N.done) return;
+  if (s !== 'wheel' && N.holder === id) N.holder = 0;
+  switch (s) {
+    case 'wheel': N.holder = N.holder === id ? 0 : N.holder ? N.holder : id; break;
+    case 'hatch': if (dw.st === 'top' && !p.carry) { p.carry = 'bucket'; p.load = dw.load; dw.load = 0; dw.st = 'dn2'; nev(N, 'take'); } break;
+    case 'fire': if (p.carry === 'bucket') { N.fuel = Math.min(100, N.fuel + p.load * 12); p.carry = null; nev(N, 'feed'); } break;
+    case 'horn': if (N.horn <= 0) { N.horn = 14; N.reveal = 8; nev(N, 'horn'); } break;
+    case 'bin': if (!p.carry && N.bin > 0) { N.bin--; p.carry = 'coal'; nev(N, 'scoop'); } break;
+    case 'dw': if (p.carry === 'coal' && dw.st === 'down' && dw.load < 3) { dw.load++; p.carry = null; nev(N, 'thump'); } break;
+    case 'rope': if (dw.st === 'down' && dw.load > 0) { dw.st = 'up2'; nev(N, 'rope'); } break;
+    case 'win0': case 'win1': if (N.wins[+s[3]]) { N.wins[+s[3]] = 0; nev(N, 'shut'); } break;
+    case 'chute': if (p.carry === 'coal') { if (N.flood > .7) nev(N, 'wet'); else { N.bin = Math.min(10, N.bin + 1); p.carry = null; nev(N, 'thump'); } } break;
+    case 'fuse': if (!N.fuse) { N.fuse = 1; N.fuseT = 30 + N.r() * 20; nev(N, 'fixed'); } break;
+    case 'brood': if (N.brood > 0) { N.brood--; nev(N, 'whack'); } break;
+    case 'armlamp': case 'armdw': { const a = N.arms.find(q => q.w === s.slice(3)); if (a) { a.hp--; nev(N, 'bash', { w: a.w, off: a.hp <= 0 }); } break; }
+  }
+}
+
+/* ---------- the world: one tower, a black sea, a few ships and one very large thing ---------- */
+const FY = [2, 6, 26], EYE = 1.6, RR = [4.2, 4.2, 3.4];   // floor heights (basement, ground, lamp room) and room sizes
+const G = { floors: [], ships: [], arms: {}, keepers: {}, dyn: {} };
+const pol = (a, r, y = 0) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+// everything you can use: which floor, where (angle and distance from the middle), and whether you hold it down
+const ST = [
+  { k: 'wheel', f: 2, a: 0, r: 1.5 }, { k: 'fire', f: 2, a: 3.14, r: 1.15 }, { k: 'hatch', f: 2, a: 2.4, r: 2.9 }, { k: 'horn', f: 2, a: -2.2, r: 2.9 }, { k: 'crank', f: 2, a: 1.57, r: 1.15, hold: 1 },
+  { k: 'lens', f: 2, a: -1.57, r: 1.15, hold: 1 }, { k: 'lever', f: 2, a: 1.2, r: 2.9, hold: 1 }, { k: 'down', f: 2, a: -1, r: 2.8 }, { k: 'armlamp', f: 2, a: 0, r: 2.9 },
+  { k: 'win0', f: 1, a: .4, r: 3.7 }, { k: 'winch', f: 1, a: 1.2, r: 3.5, hold: 1 }, { k: 'rope', f: 1, a: 1.95, r: 3.5 }, { k: 'dw', f: 1, a: 2.4, r: 3.4 }, { k: 'bin', f: 1, a: 3.2, r: 3.3 }, { k: 'lever', f: 1, a: 3.75, r: 3.7, hold: 1 },
+  { k: 'win1', f: 1, a: 4.2, r: 3.7 }, { k: 'down', f: 1, a: 4.7, r: 3.5 }, { k: 'up', f: 1, a: 5.15, r: 3.5 }, { k: 'door', f: 1, a: 5.65, r: 3.7, hold: 1 }, { k: 'armdw', f: 1, a: 2.4, r: 3.4 }, { k: 'brood', f: 1, a: 2.95, r: 2.6 },
+  { k: 'pile', f: 0, a: .5, r: 3.1, hold: 1 }, { k: 'up', f: 0, a: 1.5, r: 3.4 }, { k: 'chute', f: 0, a: 2.4, r: 3.4 }, { k: 'pump', f: 0, a: 3.6, r: 3.1, hold: 1 }, { k: 'fuse', f: 0, a: 4.6, r: 3.7 }, { k: 'lever', f: 0, a: 5.4, r: 3.7, hold: 1 }, { k: 'brood', f: 0, a: 1.9, r: 2.2 }];
+// many small shapes joined into one mesh, each with its own colour
+function Bag() {
+  const P = [], Nn = [], C = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(), col = new THREE.Color();
+  return {
+    add(g, x, y, z, c, o = {}) {
+      const n = g.index ? g.toNonIndexed() : g.clone(); m.compose(v.set(x, y, z), q.setFromEuler(e.set(o.rx || 0, o.ry || 0, o.rz || 0)), s.set(o.sx || 1, o.sy || 1, o.sz || 1)); n.applyMatrix4(m);
+      const p = n.attributes.position.array, nn = n.attributes.normal.array; col.set(c);
+      for (let i = 0; i < p.length; i += 9) { const k = 1 + (o.j || 0) * (Math.sin(i * 12.9898 + x * 78.233 + y * 37.7) * .5); for (let j = 0; j < 9; j += 3) { P.push(p[i + j], p[i + j + 1], p[i + j + 2]); Nn.push(nn[i + j], nn[i + j + 1], nn[i + j + 2]); C.push(col.r * k, col.g * k, col.b * k); } }
+      n.dispose(); return this;
+    },
+    mesh(mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); return new THREE.Mesh(g, mat || G.mat); },
+  };
+}
+const GEO = {}; const box = () => GEO.b || (GEO.b = new THREE.BoxGeometry(1, 1, 1)), cyl = (a = 1, b = 1, n = 10) => GEO['c' + a + b + n] || (GEO['c' + a + b + n] = new THREE.CylinderGeometry(a, b, 1, n)), ball = (n = 8) => GEO['s' + n] || (GEO['s' + n] = new THREE.SphereGeometry(1, n, Math.max(4, n - 2)));
+// small painted pictures for stone and planks, so the walls are not flat colour
+function paint(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = mulberry(kind === 'stone' ? 5 : 9);
+  if (kind === 'stone') { g.fillStyle = '#2c2c2a'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) { const v = 92 + r() * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.fillRect((x * 43 + (y % 2) * 21) % 128 + 2, y * 32 + 2, 39, 28); if (x === 0 && y % 2) g.fillRect(-21 + 2, y * 32 + 2, 39, 28); }
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < .5 ? 0 : 255},${r() < .5 ? 0 : 255},${r() < .5 ? 0 : 255},.05)`; g.fillRect(r() * 128, r() * 128, 2 + r() * 3, 2); } }
+  else { for (let x = 0; x < 4; x++) { const v = 96 + r() * 70 | 0; g.fillStyle = `rgb(${v},${v * .7 | 0},${v * .44 | 0})`; g.fillRect(x * 32, 0, 30, 128); g.fillStyle = 'rgba(0,0,0,.8)'; g.fillRect(x * 32 + 30, 0, 2, 128); g.fillRect(x * 32, (x * 37) % 128, 30, 2); for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(x * 32 + r() * 28, 0, 1, 128); } } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function buildWorld(cv) {
+  const ren = G.ren = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  const sc = G.sc = new THREE.Scene(); G.fogC = new THREE.Color(0x070c13); sc.background = G.fogC; sc.fog = new THREE.FogExp2(G.fogC.getHex(), .011);
+  G.cam = new THREE.PerspectiveCamera(72, 1, .08, 420); sc.add(G.cam);
+  G.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  G.amb = new THREE.AmbientLight(0x33445a, .4); sc.add(G.amb); G.moonL = new THREE.DirectionalLight(0x5a6c90, .3); G.moonL.position.set(-220, 150, -260); sc.add(G.moonL);
+  G.lantern = new THREE.PointLight(0xffc27a, 1.1, 10, 1.4); G.cam.add(G.lantern); G.lantern.position.set(.3, -.3, -.2);
+  G.room = new THREE.PointLight(0xff9448, 1.2, 12, 1.3); sc.add(G.room);
+  G.lamp = new THREE.PointLight(0xffe2a0, 1.6, 15, 1.2); G.lamp.position.set(0, FY[2] + 2.3, 0); sc.add(G.lamp);
+  const stone = new THREE.MeshLambertMaterial({ map: paint('stone'), side: THREE.BackSide }), wood = new THREE.MeshLambertMaterial({ map: paint('wood') });
+  const brass = '#b8893a', iron = '#2b2f36', dark = '#1a1c20', coal = '#17171a', rope = '#a8905a', woodc = '#6a4a2c';
+  for (let f = 0; f < 3; f++) {
+    const gr = new THREE.Group(), y = FY[f], R = RR[f], H = f === 2 ? .85 : 3.4; gr.position.y = y; sc.add(gr); G.floors.push(gr);
+    const wg = new THREE.CylinderGeometry(R + .15, R + .15, H, 28, 1, true); wg.attributes.uv.array.forEach((v, i, a) => { a[i] = i % 2 ? v * H / 1.6 : v * 12; }); const wall = new THREE.Mesh(wg, f === 2 ? new THREE.MeshLambertMaterial({ map: stone.map, side: THREE.BackSide, color: 0x4a4e56 }) : stone); wall.position.y = H / 2; gr.add(wall);
+    const fg = new THREE.CircleGeometry(R + .15, 28); fg.attributes.uv.array.forEach((v, i, a) => { a[i] = v * 5; }); const fl = new THREE.Mesh(fg, wood); fl.rotation.x = -Math.PI / 2; gr.add(fl);
+    const b = Bag();
+    if (f < 2) b.add(cyl(1, 1, 24), 0, 3.42, 0, '#3a2c20', { sx: R + .2, sy: .06, sz: R + .2 });
+    for (let i = 0; i < 6 && f < 2; i++) b.add(box(), 0, 3.3, 0, '#4a3422', { sx: R * 2, sy: .16, sz: .2, ry: i * Math.PI / 6 });
+    const put = (g, a, r, yy, c, o) => b.add(g, Math.cos(a) * r, yy, Math.sin(a) * r, c, Object.assign({ ry: -a }, o));
+    const lever = a => { put(box(), a, R - .1, 1.2, iron, { sx: .12, sy: .7, sz: .5 }); put(box(), a, R - .45, 1.5, '#8a2a20', { sx: .7, sy: .08, sz: .08, rz: .5 }); put(ball(6), a, R - .75, 1.68, '#c83a2a', { sx: .09, sy: .09, sz: .09 }); };
+    const stairs = (a, up) => { for (let i = 0; i < 7; i++) put(box(), a + (up ? i : -i) * .07, R - .5, up ? .2 + i * .42 : .05, iron, { sx: .9, sy: .06, sz: .34 }); put(cyl(1, 1, 6), a, R - .95, 1.5, iron, { sx: .04, sy: 3, sz: .04 }); if (!up) put(cyl(1, 1, 12), a, R - .5, .02, '#050506', { sx: .55, sy: .03, sz: .55 }); };
+    const oil = a => { put(box(), a, R - .05, 2.2, iron, { sx: .2, sy: .06, sz: .06 }); put(cyl(.7, 1, 6), a, R - .2, 2.3, brass, { sx: .09, sy: .16, sz: .09 }); };
+    if (f === 2) {
+      for (let i = 0; i < 12; i++) put(box(), i * TAU / 12 + .26, R + .1, 2.25, iron, { sx: .09, sy: 2.8, sz: .09 });
+      b.add(new THREE.TorusGeometry(R + .12, .07, 5, 28), 0, .88, 0, '#33363c', { rx: 1.57 }); b.add(cyl(.05, 1, 12), 0, 4.4, 0, '#15171b', { sx: R + .4, sy: 1.6, sz: R + .4 }); b.add(cyl(1, 1, 24), 0, 3.62, 0, iron, { sx: R + .25, sy: .1, sz: R + .25 });
+      b.add(cyl(1, 1.15, 12), 0, .65, 0, '#3a3d44', { sx: .8, sy: 1.3, sz: .8 }); b.add(cyl(1, 1, 12), 0, 1.36, 0, brass, { sx: .9, sy: .12, sz: .9 }); b.add(cyl(1, 1, 12), 0, 3.1, 0, brass, { sx: .75, sy: .1, sz: .75 }); b.add(cyl(.2, 1, 8), 0, 3.4, 0, brass, { sx: .6, sy: .5, sz: .6 });
+      for (let i = 0; i < 4; i++) put(box(), i * TAU / 4 + .78, .68, 2.25, brass, { sx: .05, sy: 1.7, sz: .05 });
+      put(box(), 3.14, .95, .75, iron, { sx: .5, sy: .6, sz: .7 }); put(box(), 3.14, 1.22, .75, '#0c0c0d', { sx: .04, sy: .36, sz: .44 });
+      put(cyl(1, 1, 8), 1.57, .95, 1, iron, { sx: .16, sy: .2, sz: .16, rx: 1.57 }); put(box(), 1.57, 1.1, 1, brass, { sx: .06, sy: .5, sz: .06 }); put(ball(6), 1.57, 1.1, 1.3, woodc, { sx: .07, sy: .07, sz: .07 });
+      b.add(new THREE.TorusGeometry(1.5, .035, 6, 30), 0, 1.05, 0, brass, { rx: 1.57 }); for (let i = 0; i < 8; i++) put(cyl(1, 1, 6), i * TAU / 8 + .2, 1.5, .52, brass, { sx: .028, sy: 1.05, sz: .028 });
+      put(box(), 2.4, R - .3, .55, woodc, { sx: .8, sy: 1.1, sz: .8 }); put(box(), 2.4, R - .3, 1.12, dark, { sx: .6, sy: .04, sz: .6 }); put(box(), 2.4, R - .3, 2, iron, { sx: .06, sy: 1.8, sz: .06 }); put(cyl(1, 1, 8), 2.4, R - .3, 2.9, iron, { sx: .16, sy: .1, sz: .16, rx: 1.57 });
+      put(cyl(.25, 1, 8), -2.2, R - .45, 2.9, brass, { sx: .2, sy: .6, sz: .2, rz: 1.57 }); put(box(), -2.2, R - .1, 2.1, '#4a3c26', { sx: .02, sy: 1.5, sz: .02 }); put(ball(6), -2.2, R - .1, 1.35, woodc, { sx: .06, sy: .06, sz: .06 });
+      lever(1.2); stairs(-1, false); put(box(), -2.6, R - .35, .3, woodc, { sx: .5, sy: .6, sz: .5, j: .2 }); put(cyl(1, .9, 8), 2.9, R - .4, .35, '#4a3a2a', { sx: .28, sy: .7, sz: .28 });
+    } else if (f === 1) {
+      [.4, 4.2].forEach(a => { put(box(), a, R + .05, 1.7, '#07090c', { sx: .1, sy: 1.1, sz: .9 }); put(box(), a, R, 1.1, woodc, { sx: .16, sy: .1, sz: 1.1 }); put(box(), a, R, 2.3, woodc, { sx: .16, sy: .1, sz: 1.1 }); });
+      put(box(), 5.65, R + .02, 1.1, '#4a3320', { sx: .12, sy: 2.2, sz: 1.2, j: .15 }); put(box(), 5.65, R - .08, 1.1, iron, { sx: .05, sy: .1, sz: 1.3 }); put(box(), 5.65, R - .08, 1.9, iron, { sx: .05, sy: .1, sz: 1.3 });
+      put(box(), 3.2, R - .55, .4, '#3a2a1c', { sx: .9, sy: .8, sz: 1.3, j: .1 }); put(box(), 2.4, R - .35, 1.7, '#2a2019', { sx: .1, sy: 3.4, sz: 1.1 }); put(box(), 2.4 - .16, R - .6, 1.7, woodc, { sx: .7, sy: 3.4, sz: .08 }); put(box(), 2.4 + .16, R - .6, 1.7, woodc, { sx: .7, sy: 3.4, sz: .08 });
+      put(box(), 1.95, R - .3, 1.7, rope, { sx: .04, sy: 3.4, sz: .04 }); put(cyl(1, 1, 10), 1.2, R - .5, .8, woodc, { sx: .32, sy: .8, sz: .32, rx: 1.57 }); put(box(), 1.2, R - .5, .4, iron, { sx: .5, sy: .8, sz: 1 }); put(box(), 1.2, R - .9, 1.1, iron, { sx: .06, sy: .6, sz: .06, rz: .6 });
+      lever(3.75); stairs(4.7, false); stairs(5.15, true); oil(1.6); oil(3.5);
+      put(cyl(1, .9, 8), .9, R - .5, .45, '#4a3a2a', { sx: .32, sy: .9, sz: .32 }); put(box(), 4.45, R - .5, .3, woodc, { sx: .6, sy: .6, sz: .6, j: .2 }); put(box(), 0, 1.2, .42, woodc, { sx: 1.3, sy: .08, sz: .8 }); for (let i = 0; i < 4; i++) b.add(box(), 1.2 + (i % 2 ? .55 : -.55) * .0 + Math.cos(0) * (i % 2 ? .55 : -.55), .2, (i < 2 ? .3 : -.3), woodc, { sx: .07, sy: .4, sz: .07 });
+    } else {
+      for (let i = 0; i < 26; i++) { const r = mulberry(i + 3)(); put(ball(5), .5 + (r - .5) * .9, R - .5 - (i % 5) * .22, .15 + (i % 4) * .2 - ((i % 5) * .1), coal, { sx: .3, sy: .24, sz: .3, j: .5 }); }
+      put(box(), 2.4, R - .3, 1.3, iron, { sx: .6, sy: .8, sz: .8 }); put(box(), 2.4, R - .62, 1.1, '#050506', { sx: .06, sy: .44, sz: .5 }); put(box(), 2.4, R - .3, 2.5, iron, { sx: .5, sy: 1.8, sz: .6 });
+      put(cyl(1, 1, 10), 3.6, R - .7, .5, '#34504a', { sx: .35, sy: 1, sz: .35 }); put(cyl(1, 1, 8), 3.6, R - .25, .3, iron, { sx: .1, sy: 1.2, sz: .1, rz: 1.2 });
+      put(box(), 4.6, R - .05, 1.5, '#3a3d44', { sx: .16, sy: .9, sz: .7 }); for (let i = 0; i < 3; i++) put(cyl(1, 1, 6), 4.6 + (i - 1) * .05, R - .16, 1.5, brass, { sx: .04, sy: .3, sz: .04 });
+      lever(5.4); stairs(1.5, true); oil(.0); oil(3);
+      put(cyl(1, .9, 8), 5.9, R - .5, .45, '#4a3a2a', { sx: .32, sy: .9, sz: .32 }); put(cyl(1, .9, 8), 6.1, R - 1.1, .45, '#3f3226', { sx: .32, sy: .9, sz: .32 }); put(box(), 2.9, R - .5, .3, woodc, { sx: .7, sy: .6, sz: .6, j: .2 });
+    }
+    gr.add(b.mesh());
+  }
+  // things that move, inside
+  const mk = (geo, c, parent, o = {}) => { const m = new THREE.Mesh(geo, o.basic ? new THREE.MeshBasicMaterial({ color: c, fog: o.fog !== false, transparent: !!o.op, opacity: o.op || 1 }) : new THREE.MeshLambertMaterial({ color: c, emissive: o.em || 0 })); parent.add(m); return m; };
+  const D = G.dyn, t2 = G.floors[2], t1 = G.floors[1], t0 = G.floors[0];
+  D.lens = mk(cyl(1, 1, 12), 0xffe9b0, t2, { basic: 1, fog: false }); D.lens.scale.set(.62, 1.6, .62); D.lens.position.y = 2.25;
+  D.fire = mk(box(), 0xff5a1c, t2, { basic: 1 }); D.fire.scale.set(.05, .3, .38); D.fire.position.copy(pol(3.14, 1.24, .75));
+  D.bucketTop = mk(cyl(1, .8, 8), 0x3a3d44, t2); D.bucketTop.scale.set(.24, .36, .24); D.bucketTop.position.copy(pol(2.4, RR[2] - .3, 1.34));
+  D.armLamp = mk(cyl(.25, .6, 7), 0x1c2a2a, t2, { em: 0x06100f }); D.armLamp.scale.set(1, 3.6, 1);
+  D.car = mk(box(), 0x5a4028, t1); D.car.scale.set(.6, .7, .7); D.coalIn = mk(ball(5), 0x151518, D.car); D.coalIn.scale.set(.42, .3, .42); D.coalIn.position.y = .5;
+  D.binCoal = mk(ball(6), 0x151518, t1); D.binCoal.position.copy(pol(3.2, RR[1] - .55, .8));
+  D.shut = [.4, 4.2].map(a => { const m = mk(box(), 0x5a3f26, t1); m.scale.set(.08, 1.1, .9); m.userData.a = a; return m; });
+  D.bar = mk(box(), 0x70481f, t1); D.bar.scale.set(.1, .16, 1.5);
+  D.armDw = mk(cyl(.2, .45, 7), 0x1c2a2a, t1, { em: 0x06100f }); D.armDw.scale.set(1, 2.6, 1); D.armDw.position.copy(pol(2.4, RR[1] - 1, 1.4)); D.armDw.rotation.z = .4;
+  D.water = mk(new THREE.CircleGeometry(RR[0] + .1, 20), 0x0a2028, t0, { op: .82 }); D.water.material = new THREE.MeshLambertMaterial({ color: 0x15343c, transparent: true, opacity: .85 }); D.water.rotation.x = -Math.PI / 2;
+  D.spark = mk(ball(5), 0xff3a1a, t0, { basic: 1 }); D.spark.scale.setScalar(.08); D.spark.position.copy(pol(4.6, RR[0] - .2, 2.05));
+  D.pump = mk(box(), 0x8a8f96, t0); D.pump.scale.set(.08, .08, 1.1); D.pump.position.copy(pol(3.6, RR[0] - .7, 1.15));
+  D.brood = [1, 0].map(f => [0, 1, 2, 3].map(i => { const st = ST.find(s => s.k === 'brood' && s.f === f), g = new THREE.Group(); const bd = mk(ball(6), 0x14201f, g); bd.scale.set(.2, .13, .24); const e1 = mk(ball(4), 0xc8ff5a, g, { basic: 1 }); e1.scale.setScalar(.025); e1.position.set(.07, .06, .2); const e2 = e1.clone(); e2.position.x = -.07; g.add(e2); g.position.copy(pol(st.a + (i - 1.5) * .22, st.r + (i % 2) * .5, .13)); G.floors[f].add(g); return g; }));
+  // what you carry
+  D.hand = new THREE.Group(); G.cam.add(D.hand); D.hand.position.set(.34, -.42, -.7);
+  D.hCoal = mk(ball(5), 0x1a1a1e, D.hand); D.hCoal.scale.set(.16, .12, .16); D.hBucket = mk(cyl(1, .8, 8), 0x3a3d44, D.hand); D.hBucket.scale.set(.2, .3, .2);
+  buildSea(sc);
+}
+function buildSea(sc) {
+  const out = G.out = new THREE.Group(); sc.add(out);
+  G.seaU = { t: { value: 0 }, ang: { value: 0 }, bw: { value: .13 }, on: { value: 1 }, bolt: { value: 0 }, range: { value: 175 }, cam: { value: new THREE.Vector3() }, fd: { value: .011 }, fogc: { value: G.fogC } };
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(640, 640, 56, 56).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: G.seaU,
+    vertexShader: 'uniform float t; varying vec3 wp; void main(){ vec4 w = modelMatrix * vec4(position,1.); w.y += sin(w.x*.12+t*.9)*.4 + sin(w.z*.17+t*1.2)*.3 + sin((w.x+w.z)*.31+t*1.7)*.13; wp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform float t, ang, bw, on, bolt, range, fd; uniform vec3 cam, fogc; varying vec3 wp; void main(){ float d = length(wp.xz); float a = atan(wp.z, wp.x); float da = abs(mod(a - ang + 3.14159, 6.28318) - 3.14159);' +
+      'float rip = sin(wp.x*.9+t*1.3)*sin(wp.z*.8-t)*.5+.5; float rip2 = sin(wp.x*2.3-t*2.)*sin(wp.z*2.1+t*1.6)*.5+.5; vec3 col = vec3(.014,.034,.05) + vec3(.022,.042,.056)*rip*.7 + vec3(.05,.06,.08)*pow(rip2,6.)*.5;' +
+      'float beam = on * smoothstep(bw*1.6, bw*.35, da) * smoothstep(range, range*.45, d) * smoothstep(5., 20., d); col += vec3(.95,.8,.48) * beam * (.3 + .35*rip + .25*rip2);' +
+      'col += vec3(.45,.55,.75)*bolt*(.3+.5*rip); float f = 1. - exp(-pow(length(wp - cam)*fd, 2.)); col = mix(col, fogc + vec3(.45,.55,.75)*bolt*.25, f*(1.-beam*.55)); gl_FragColor = vec4(col,1.); }' }));
+  out.add(sea);
+  const rb = Bag(), r = mulberry(11);
+  for (let i = 0; i < 26; i++) { const a = r() * TAU, d = i < 12 ? 9 + r() * 14 : 26 + r() * 30, s = 1.5 + r() * (i < 12 ? 5 : 3); rb.add(new THREE.DodecahedronGeometry(1, 0), Math.cos(a) * d, i < 12 ? r() * 2 : -.3, Math.sin(a) * d, '#1c1f22', { sx: s, sy: s * (.6 + r() * .9), sz: s * (.7 + r() * .6), ry: r() * 6, j: .5 }); }
+  rb.add(cyl(1, 1.25, 16), 0, 12, 0, '#8a8880', { sx: 5, sy: 28, sz: 5, j: .1 }); rb.add(cyl(1, 1.04, 16), 0, 17, 0, '#5a2420', { sx: 5.5, sy: 4, sz: 5.5, j: .1 }); rb.add(cyl(1, 1.04, 16), 0, 7, 0, '#5a2420', { sx: 6, sy: 4, sz: 6, j: .1 }); rb.add(cyl(1, 1, 16), 0, FY[2] - .15, 0, '#22252a', { sx: 5.2, sy: .3, sz: 5.2 });
+  for (let i = 0; i < 16; i++) rb.add(box(), Math.cos(i * TAU / 16) * 5, FY[2] + .5, Math.sin(i * TAU / 16) * 5, '#22252a', { sx: .08, sy: 1, sz: .08 });
+  rb.add(new THREE.TorusGeometry(5, .05, 5, 24), 0, FY[2] + 1, 0, '#22252a', { rx: 1.57 });
+  out.add(rb.mesh());
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(9, 20), new THREE.MeshBasicMaterial({ color: 0x8a97a8, fog: false, transparent: true, opacity: .5 })); moon.position.set(-220, 150, -260); moon.lookAt(0, 20, 0); out.add(moon); G.moon = moon;
+  { const sp = [], r2 = mulberry(4); for (let i = 0; i < 260; i++) { const a = r2() * TAU, e = .08 + r2() * 1.2; sp.push(Math.cos(a) * Math.cos(e) * 380, Math.sin(e) * 380, Math.sin(a) * Math.cos(e) * 380); } const sg2 = new THREE.BufferGeometry(); sg2.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); G.stars = new THREE.Points(sg2, new THREE.PointsMaterial({ color: 0x9aa8c0, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: .7 })); out.add(G.stars); }
+  // the beam: two cones of light, one inside the other
+  G.beam = new THREE.Group(); G.beam.position.set(0, FY[2] + 2.3, 0); out.add(G.beam); G.beamM = [];
+  [[1, .075], [.45, .11]].forEach(([w, op]) => { const g = new THREE.CylinderGeometry(.02, 1, 1, 14, 1, true); g.translate(0, -.5, 0); g.rotateZ(Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffe2a0, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.FrontSide, fog: false })); m.userData.w = w; G.beam.add(m); G.beamM.push(m); });
+  // ships
+  const sb = Bag(); sb.add(box(), 0, .5, 0, '#4a3524', { sx: 7, sy: 1.6, sz: 2.4, j: .15 }); sb.add(cyl(.02, 1, 4), 4.6, .5, 0, '#4a3524', { sx: 1.2, sy: 2.4, sz: 1.2, rz: -1.57, ry: .78 }); sb.add(box(), -2.6, 1.7, 0, '#5a4230', { sx: 1.8, sy: 1, sz: 2.2 });
+  sb.add(cyl(1, 1, 6), .6, 5, 0, '#3a2a1c', { sx: .12, sy: 8.5, sz: .12 }); sb.add(cyl(1, 1, 6), -2.2, 3.8, 0, '#3a2a1c', { sx: .1, sy: 5.5, sz: .1 }); sb.add(box(), .9, 5.6, 0, '#b8b09a', { sx: .08, sy: 5, sz: 3.6, j: .1 }); sb.add(box(), -1.9, 4.2, 0, '#a8a08a', { sx: .08, sy: 3, sz: 2.6, j: .1 });
+  const sg = sb.mesh().geometry;
+  for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(sg, new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0x000000 })); const l = new THREE.Mesh(ball(6), new THREE.MeshBasicMaterial({ color: 0xffc860, fog: false })); l.scale.setScalar(.45); l.position.set(3.2, 2.6, 0); m.add(l); m.userData.l = l; m.visible = false; out.add(m); G.ships.push(m); }
+  G.decoy = new THREE.Mesh(ball(6), new THREE.MeshBasicMaterial({ color: 0xff7a2a, fog: false })); G.decoy.scale.setScalar(.9); out.add(G.decoy);
+  // the Undertow
+  const c = G.cr = new THREE.Group(); out.add(c); G.crMat = new THREE.MeshLambertMaterial({ color: 0x121a1c, emissive: 0x000000 });
+  const bd = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), G.crMat); bd.scale.set(11, 6, 15); bd.position.y = -1; c.add(bd);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), G.crMat); hd.scale.set(7, 6, 7); hd.position.set(0, 3, 9); c.add(hd);
+  G.eyes = [-2.6, 2.6].map(x => { const e = new THREE.Mesh(ball(8), new THREE.MeshBasicMaterial({ color: 0xd8ff6a, fog: false })); e.scale.set(1.5, .9, .8); e.position.set(x, 5.2, 15.4); c.add(e); return e; });
+  G.tent = []; const tg = new THREE.CylinderGeometry(.62, 1, 5, 6); tg.translate(0, 2.5, 0);
+  for (let i = 0; i < 6; i++) { const a = (i / 5 - .5) * 3.4, root = new THREE.Group(); root.position.set(Math.sin(a) * 10, -1, 6 + Math.cos(a) * 9); root.rotation.y = a; c.add(root); let p = root; const segs = []; for (let j = 0; j < 5; j++) { const s = new THREE.Mesh(tg, G.crMat); s.scale.setScalar(j ? .78 : 1.5); s.position.y = j ? 5 : 0; p.add(s); p = s; segs.push(s); } G.tent.push(segs); }
+}
+// a keeper as the other keepers see them
+function keeperMesh(col) {
+  const g = new THREE.Group(), b = Bag(); b.add(cyl(.8, 1, 8), 0, .75, 0, '#2a3440', { sx: .32, sy: 1.5, sz: .32 }); b.add(ball(8), 0, 1.62, 0, '#c8a888', { sx: .17, sy: .19, sz: .17 }); b.add(cyl(1, 1, 8), 0, 1.78, 0, col, { sx: .2, sy: .1, sz: .2 }); b.add(box(), .12, 1.76, 0, col, { sx: .22, sy: .03, sz: .2 });
+  b.add(box(), .1, 1.05, .34, '#2a3440', { sx: .1, sy: .1, sz: .5 }); g.add(b.mesh()); const l = new THREE.Mesh(ball(6), new THREE.MeshBasicMaterial({ color: 0xffc27a })); l.scale.setScalar(.09); l.position.set(.1, .9, .6); g.add(l); return g;
+}
+
+/* ---------- playing: walking about, using things, the HUD, sound ---------- */
+const $ = id => document.getElementById(id);
+const ME = { id: 1, floor: 2, x: 0, z: 0, a: 0, pitch: 0, name: 'Keeper' };
+let N = null, isHost = true, roster = [{ id: 1, name: 'Keeper', col: '#ffd23f' }], others = {}, keys = {}, useDown = false, holdK = null, cur = null, shownAng = 0, tNow = 0, paused = false, fade = 0, mode = 'menu', dispS = {}, crD = 135, introT = 0;
+const TOUCH = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+/* sound: all made here, nothing loaded */
+let AC = null, seaG = null, mute = false;
+function audio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  const n = AC.sampleRate * 3, b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < n; i++) { v = v * .985 + (Math.random() * 2 - 1) * .09; d[i] = v * (.6 + .4 * Math.sin(i / n * TAU * 2)); }
+  const s = AC.createBufferSource(); s.buffer = b; s.loop = true; seaG = AC.createGain(); seaG.gain.value = 0; s.connect(seaG); seaG.connect(AC.destination); s.start();
+}
+function tone(f, d = .15, type = 'sine', v = .12, slide = 0, delay = 0) { if (!AC || mute) return; const t = AC.currentTime + delay, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + .02); }
+function hiss(d = .2, v = .12, freq = 900) { if (!AC || mute) return; const n = AC.sampleRate * d | 0, b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = v; s.buffer = b; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); }
+const SND = {
+  ship: () => { tone(660, .5, 'triangle', .05); tone(660, .5, 'triangle', .05, 0, .7); }, home: () => { [523, 659, 784].forEach((f, i) => tone(f, .3, 'triangle', .09, 0, i * .12)); }, wreck: () => { hiss(1.2, .2, 400); tone(90, 1, 'sawtooth', .1, -50); },
+  horn: () => { tone(98, 2.2, 'sawtooth', .16); tone(147, 2.2, 'sawtooth', .08); }, arrive: () => { tone(48, 2.4, 'sawtooth', .22, 30); hiss(1.5, .12, 200); }, hit: () => { hiss(.6, .3, 300); tone(60, .5, 'square', .2, -30); },
+  flee: () => { tone(300, 1.6, 'sawtooth', .1, -240); }, arm: () => { hiss(.5, .25, 500); tone(70, .7, 'sawtooth', .16); }, bash: () => { hiss(.12, .25, 1200); tone(140, .1, 'square', .12); }, ding: () => { tone(1320, .5, 'sine', .1); tone(1760, .6, 'sine', .06, 0, .1); },
+  take: () => hiss(.15, .12, 1500), feed: () => { hiss(.5, .2, 700); tone(180, .4, 'sawtooth', .06, 200); }, scoop: () => hiss(.22, .16, 1800), thump: () => { hiss(.15, .2, 500); tone(110, .12, 'sine', .14); }, rope: () => { for (let i = 0; i < 5; i++) tone(500 + i * 30, .06, 'square', .04, 0, i * .12); },
+  window: () => { hiss(.8, .22, 2500); tone(200, .2, 'square', .08); }, shut: () => tone(150, .12, 'square', .14), jam: () => { for (let i = 0; i < 4; i++) tone(240, .08, 'square', .1, 0, i * .1); }, unjam: () => tone(520, .2, 'triangle', .1, 200),
+  fuse: () => { hiss(.2, .3, 4000); tone(60, .4, 'sawtooth', .1); }, fixed: () => tone(440, .25, 'triangle', .1, 300), brood: () => { tone(900, .1, 'square', .05, 400); tone(1100, .1, 'square', .05, 400, .12); }, whack: () => { hiss(.1, .3, 900); tone(600, .2, 'square', .06, -400); },
+  stolen: () => tone(300, .15, 'square', .05, -100), rescued: () => { tone(660, .2, 'triangle', .1); tone(880, .3, 'triangle', .1, 0, .15); }, decoy: () => tone(420, .8, 'sine', .07, -100), snuff: () => hiss(.4, .15, 3000), bolt: () => { hiss(2.2, .35, 220); },
+  flooded: () => hiss(1, .3, 500), wet: () => tone(140, .2, 'square', .08), barred: () => tone(120, .2, 'square', .16), sunrise: () => { [392, 523, 659, 784].forEach((f, i) => tone(f, 1.2, 'triangle', .08, 0, i * .3)); }, flash: () => { hiss(2, .3, 6000); [523, 659, 784, 1047].forEach((f, i) => tone(f, 1.5, 'triangle', .1, 0, i * .1)); },
+};
+const SAY = { ship: 'A ship is coming in', home: 'A ship is home!', wreck: 'A ship was lost on the rocks', arrive: 'IT IS AT THE TOWER', flee: 'It fled from the light', arm: e => e.w === 'lamp' ? 'An arm is on the lamp-room glass!' : e.w === 'dw' ? 'It has grabbed the dumbwaiter!' : 'It is at the door: bar it!',
+  hit: 'The tower shakes!', jam: 'The gears have jammed', window: 'A window blew open downstairs', fuse: 'A fuse has blown', brood: 'Something small crawled in', decoy: 'Wreckers have lit a false lamp', snuff: 'The false lamp is out', flooded: 'The basement flooded!', wet: 'The chute is under water: pump first',
+  rescued: 'A sailor is safe', sunrise: 'SUNRISE: EVERY KEEPER, PULL A LEVER!', ding: 'Coal is at the top' };
+function events(list) { for (const e of list) { if (SND[e.e]) SND[e.e](); const s = SAY[e.e]; if (s) toast(typeof s === 'function' ? s(e) : s, /arrive|hit|arm|sunrise|flooded/.test(e.e)); if (e.e === 'hit' || e.e === 'arrive') shakeT = .6; if (e.e === 'flash') whiteT = 2.5; } }
+let shakeT = 0, whiteT = 0, toasts = [];
+function toast(s, bad) { toasts.push({ s, bad, t: 3.2 }); if (toasts.length > 4) toasts.shift(); drawToasts(); }
+function drawToasts() { $('toast').innerHTML = toasts.map(t => `<div class="${t.bad ? 'bad' : ''}">${t.s}</div>`).join(''); }
+/* what can I use right now, and what does it say */
+function label(k) {
+  const p = N.pl[ME.id] || {}, dw = N.dw, P = N.P;
+  switch (k) {
+    case 'wheel': return N.holder === ME.id ? 'Let go of the rail' : N.holder ? null : 'Take the turning rail: aim the beam';
+    case 'fire': return p.carry === 'bucket' ? 'Load the lamp' : null;
+    case 'hatch': return dw.st === 'top' && !p.carry ? 'Take the coal bucket' : null;
+    case 'horn': return N.horn <= 0 ? 'Sound the foghorn' : null;
+    case 'crank': return N.jam ? 'HOLD: crank the gears free' : null;
+    case 'lens': return N.salt > .15 ? 'HOLD: wipe the lens' : null;
+    case 'lever': return N.fin ? 'HOLD: PULL THE LEVER' : null;
+    case 'down': return ME.floor === 2 ? (P >= 2 ? 'Go down the stairs' : null) : P >= 3 ? 'Go down to the basement' : null;
+    case 'up': return 'Go up the stairs';
+    case 'armlamp': return N.arms.some(a => a.w === 'lamp') ? 'Beat the arm off the glass!' : null;
+    case 'armdw': return N.arms.some(a => a.w === 'dw') ? 'Beat the arm off the dumbwaiter!' : null;
+    case 'win0': case 'win1': return N.wins[+k[3]] ? 'Shut the window' : null;
+    case 'winch': return N.f.wreck && N.crew > N.crewUp && N.t > N.len * .25 ? 'HOLD: winch the crew up' : null;
+    case 'rope': return dw.st === 'down' && dw.load > 0 ? 'Pull the rope: send coal up' : null;
+    case 'dw': return p.carry === 'coal' && dw.st === 'down' && dw.load < 3 ? `Tip coal in (${dw.load}/3)` : null;
+    case 'bin': return !p.carry && N.bin > 0 ? 'Shovel coal' : null;
+    case 'door': return N.arms.some(a => a.w === 'door') ? 'HOLD: bar the door' : null;
+    case 'brood': return N.brood > 0 && ME.floor === (P >= 3 ? 0 : 1) ? 'Whack it!' : null;
+    case 'pile': return !p.carry ? 'HOLD: dig coal' : null;
+    case 'chute': return p.carry === 'coal' ? 'Send coal up the chute' : null;
+    case 'pump': return N.f.flood && N.flood > .05 ? 'HOLD: pump the water out' : null;
+    case 'fuse': return !N.fuse && P >= 3 ? 'Swap the fuse' : null;
+  }
+  return null;
+}
+function findStation() {
+  let best = null, bd = 9;
+  for (const s of ST) {
+    if (s.f !== ME.floor) continue; const a = s.k === 'armlamp' ? N.cr.a : s.k === 'wheel' ? Math.atan2(ME.z, ME.x) : s.a, x = Math.cos(a) * s.r, z = Math.sin(a) * s.r, d = Math.hypot(x - ME.x, z - ME.z); if (d > 2.1) continue;
+    const l = label(s.k); if (!l) continue; const da = Math.abs(angd(Math.atan2(z - ME.z, x - ME.x), ME.a)); if (d > .9 && da > 1.05) continue;
+    const sc = d + da * .8 + (s.k === 'wheel' ? 1.2 : 0); if (sc < bd) { bd = sc; best = { s, l }; }
+  }
+  if (N.holder === ME.id) best = { s: ST[0], l: 'Let go of the rail' };
+  return best;
+}
+function doAct(k) { if (isHost) act(N, ME.id, k); else MP.to(MP.hostId, { t: 'u', k }); }
+function setHold(k) { if (holdK === k) return; holdK = k; if (isHost) { if (N.pl[ME.id]) { N.pl[ME.id].hold = k; if (k && N.holder === ME.id) N.holder = 0; } } else MP.to(MP.hostId, { t: 'h', k }); }
+function goFloor(f) { ME.floor = f; const a = ME.a; ME.x = Math.cos(a) * 1.9; ME.z = Math.sin(a) * 1.9; fade = 1; tone(160, .25, 'sine', .08, -60); if (isHost) { if (N.pl[ME.id]) N.pl[ME.id].floor = f; } else MP.to(MP.hostId, { t: 'f', f }); }
+function useStart() {
+  if (!N || N.done || paused) return; useDown = true; if (!cur) return; const k = cur.s.k;
+  if (k === 'down') return goFloor(ME.floor - 1); if (k === 'up') return goFloor(ME.floor + 1);
+  if (cur.s.hold) setHold(k); else doAct(k);
+}
+function useEnd() { useDown = false; setHold(null); }
+/* each frame */
+function frame(dt) {
+  tNow += dt; if (!N) return;
+  const mine = N.pl[ME.id] || {}, onWheel = N.holder === ME.id;
+  // looking and walking
+  const turn = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) + (TS.lx || 0); ME.a += turn * 1.9 * dt; ME.pitch = cl(ME.pitch + ((keys.ArrowDown ? -1 : 0) + (keys.ArrowUp ? 1 : 0)) * dt, -1.2, 1.2);
+  if (!N.done && !paused) {
+    if (onWheel) { ME.x = Math.cos(ME.a) * 2; ME.z = Math.sin(ME.a) * 2; if (isHost) N.want = ME.a; }
+    else if (!holdK) { let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) + (TS.my || 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + (TS.mx || 0); const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
+      ME.x += (Math.cos(ME.a) * f - Math.sin(ME.a) * s) * 3.3 * dt; ME.z += (Math.sin(ME.a) * f + Math.cos(ME.a) * s) * 3.3 * dt;
+      const r = Math.hypot(ME.x, ME.z), lo = ME.floor === 2 ? 1.45 : .2, hi = RR[ME.floor] - .5, rr = cl(r, lo, hi); if (r > .001 && rr !== r) { ME.x *= rr / r; ME.z *= rr / r; } else if (r <= .001) ME.x = lo; }
+    if (isHost) { stepNight(N, Math.min(dt, .1) * (LH.speed || 1)); if (N.ev.length) { events(N.ev); outEv.push(...N.ev); N.ev.length = 0; } }
+    cur = findStation(); if (holdK && (!cur || cur.s.k !== holdK)) setHold(null);
+  } else cur = null;
+  if (N.done && mode === 'play') { mode = 'done'; setTimeout(showResult, N.done.win ? 2600 : 1800); if (document.pointerLockElement) document.exitPointerLock(); }
+  render(dt, mine, onWheel);
+}
+let outEv = [];
+function render(dt, mine, onWheel) {
+  const cam = G.cam, fy = FY[ME.floor], f = N.f, D = G.dyn; if (shakeT > 0) shakeT -= dt; if (whiteT > 0) whiteT -= dt; if (fade > 0) fade -= dt * 2.5;
+  cam.position.set(ME.x + (shakeT > 0 ? (Math.random() - .5) * .12 : 0), fy + EYE + (onWheel ? .45 : 0) + (shakeT > 0 ? (Math.random() - .5) * .08 : 0), ME.z); cam.rotation.order = 'YXZ'; cam.rotation.y = -ME.a - Math.PI / 2; cam.rotation.x = ME.pitch;
+  G.floors.forEach((g, i) => { g.visible = i === ME.floor; }); G.out.visible = ME.floor > 0;
+  const ang = onWheel ? ME.a : N.ang; shownAng += angd(ang, shownAng) * Math.min(1, dt * 14);
+  const on = N.on, flick = .85 + Math.sin(tNow * 13) * .08 + Math.sin(tNow * 31) * .05, bolt = Math.max(0, N.bolt || 0) * 2.5;
+  G.beam.rotation.y = -shownAng; G.beam.visible = on; const len = N.R * .95, tilt = -Math.atan2(FY[2] + 2.3, len);
+  G.beamM.forEach(m => { const w = Math.tan(N.W * m.userData.w) * len; m.scale.set(len, w, w); m.rotation.z = tilt; });
+  const U = G.seaU; U.t.value = tNow; U.ang.value = shownAng; U.bw.value = N.W; U.on.value = on ? 1 : 0; U.range.value = N.R; U.bolt.value = bolt; U.cam.value.copy(cam.position);
+  const fd = f.fog ? .021 : .011; if (G.stars) G.stars.visible = !f.fog && !f.storm; G.sc.fog.density += (fd - G.sc.fog.density) * dt; U.fd.value = G.sc.fog.density;
+  G.amb.intensity = .4 + bolt * 2 + (whiteT > 0 ? whiteT * 3 : 0);
+  D.lens.visible = on; D.lens.material.color.setHex(N.salt > .5 ? 0xd8d4c0 : 0xffe9b0); G.lamp.intensity = ME.floor === 2 ? (on ? 1.25 * flick : .05) : 0;
+  D.fire.scale.y = .08 + .3 * N.fuel / 100; D.fire.material.color.setHex(N.fuel > 20 ? 0xff5a1c : 0x7a1c0a);
+  const rl = ME.floor === 2 ? pol(3.14, 1.5, .9) : pol(ME.floor ? 1.6 : 0, RR[ME.floor] - .3, 2.3); G.room.position.set(rl.x, fy + rl.y, rl.z); G.room.intensity = (ME.floor === 2 ? .25 + .5 * N.fuel / 100 : .95) * flick; G.room.color.setHex(ME.floor === 2 ? 0xff5a20 : 0xff9448);
+  G.lantern.intensity = .8 * (.92 + Math.sin(tNow * 9) * .05);
+  // ships
+  G.ships.forEach((m, i) => {
+    const s = N.ships[i]; if (!s) { m.visible = false; return; }
+    let d = dispS[s.id]; if (d == null || Math.abs(d - s.d) > 12) d = s.d; d += (s.d - d) * Math.min(1, dt * 6); dispS[s.id] = d; if (s.st > 0) d -= s.st * 3;
+    m.visible = s.st < 4; m.position.set(Math.cos(s.a) * d, Math.sin(tNow * 1.1 + s.id) * .35 + (s.st < 0 ? s.st * 1.3 : 0), Math.sin(s.a) * d); m.rotation.set(Math.sin(tNow * .9 + s.id) * .06, -(s.a + Math.PI), s.st < 0 ? s.st * .28 : Math.sin(tNow * .7 + s.id) * .04);
+    m.material.emissive.setHex(s.lit ? 0x54452c : 0x000000); const l = m.userData.l; l.visible = s.st >= 0 && (!f.fog || N.reveal > 0 || s.lit || d < 55); l.material.color.setHex(s.kind === 'supply' ? 0x7dffb0 : s.lost > .6 ? 0xff5a3a : 0xffc860); l.scale.setScalar(.45 + d * .006);
+  });
+  // the Undertow
+  const c = N.cr; G.cr.visible = !!f.cr; if (f.cr) {
+    crD += (c.d - crD) * Math.min(1, dt * 5); const rise = cl((75 - crD) / 40, 0, 1);
+    G.cr.position.set(Math.cos(c.a) * (crD + 9), -4.5 + rise * 8 + Math.sin(tNow * .8) * .4, Math.sin(c.a) * (crD + 9)); G.cr.rotation.y = Math.atan2(-Math.cos(c.a), -Math.sin(c.a)); G.crMat.emissive.setHex(c.lit ? 0x2c3a34 : bolt > .2 ? 0x1a2226 : 0);
+    G.tent.forEach((segs, i) => segs.forEach((s, j) => { s.rotation.z = Math.sin(tNow * 1.2 + i * 1.7 + j * .8) * (.16 + rise * .12) + (j ? .1 : 0); s.rotation.x = Math.cos(tNow * .9 + i + j * .6) * .14 + (j ? rise * .13 : -.3 + rise * .5); }));
+    G.eyes.forEach(e => { e.visible = !f.fog || crD < 95 || c.lit; e.scale.y = Math.sin(tNow * .35 + 1) > .97 ? .05 : .55; });
+  }
+  const la = N.arms.some(a => a.w === 'lamp'); D.armLamp.visible = la; if (la) { D.armLamp.position.copy(pol(c.a, RR[2] + .25, .6)); D.armLamp.rotation.set(Math.sin(tNow * 3) * .08, -c.a, .12 + Math.sin(tNow * 2.2) * .06); }
+  G.decoy.visible = !!(N.decoy && N.decoy.on); if (G.decoy.visible) { G.decoy.position.copy(pol(N.decoy.a, 62, 4)); G.decoy.scale.setScalar(.8 + Math.sin(tNow * 17) * .15); }
+  // inside
+  const dw = N.dw; D.bucketTop.visible = dw.st === 'top';
+  if (ME.floor === 1) { D.car.visible = dw.pos < .85; D.car.position.copy(pol(2.4, RR[1] - .6, .45 + dw.pos * 3.4)); D.car.rotation.y = -2.4; D.coalIn.visible = dw.load > 0; D.coalIn.scale.y = .12 + dw.load * .09;
+    D.binCoal.scale.set(.4, .05 + N.bin * .035, .55); D.binCoal.visible = N.bin > 0;
+    D.shut.forEach((m, i) => { const a = m.userData.a, o = N.wins[i]; m.position.copy(pol(a + (o ? .22 : 0), RR[1] - (o ? .35 : .02), 1.7)); m.rotation.y = -a + (o ? 1.2 + Math.sin(tNow * 9) * .1 : 0); });
+    const da = N.arms.some(a => a.w === 'door'); D.bar.position.copy(pol(5.65, RR[1] - .16 + (da ? Math.sin(tNow * 40) * .02 : 0), da ? 2.3 - N.door * .9 : 1.4)); D.bar.rotation.y = -5.65; D.armDw.visible = N.arms.some(a => a.w === 'dw'); D.armDw.rotation.x = Math.sin(tNow * 3) * .1; }
+  if (ME.floor === 0) { D.water.visible = N.flood > .02; D.water.position.y = .02 + N.flood * .8; D.spark.visible = !N.fuse && Math.sin(tNow * 20) > 0; D.pump.rotation.z = holdK === 'pump' ? Math.sin(tNow * 9) * .5 : 0; }
+  const bf = N.P >= 3 ? 0 : 1; D.brood.forEach((arr, fi) => arr.forEach((g, i) => { g.visible = !!N.f.brood && (fi === 0 ? 1 : 0) === bf && i < N.brood; if (g.visible) { g.position.y = .13 + Math.abs(Math.sin(tNow * 6 + i)) * .08; g.rotation.y = Math.sin(tNow * 2 + i * 2) * 1.5; } }));
+  D.hCoal.visible = mine.carry === 'coal'; D.hBucket.visible = mine.carry === 'bucket'; D.hand.position.y = -.42 + Math.sin(tNow * 2) * .01 - (holdK ? Math.abs(Math.sin(tNow * 8)) * .06 : 0);
+  // the other keepers
+  for (const id in G.keepers) G.keepers[id].visible = false;
+  for (const r of roster) { if (r.id === ME.id || !N.pl[r.id]) continue; const o = others[r.id]; if (!o || o.f !== ME.floor) continue; let m = G.keepers[r.id]; if (!m) { m = G.keepers[r.id] = keeperMesh(r.col); G.sc.add(m); }
+    m.visible = true; o.sx = lp(o.sx == null ? o.x : o.sx, o.x, Math.min(1, dt * 10)); o.sz = lp(o.sz == null ? o.z : o.sz, o.z, Math.min(1, dt * 10)); m.position.set(o.sx, FY[o.f], o.sz); m.rotation.y = -o.a + Math.PI / 2; }
+  if (seaG) seaG.gain.value = mute || mode !== 'play' ? 0 : ME.floor === 2 ? .5 : ME.floor === 1 ? .22 : .08;
+  $('fade').style.opacity = Math.max(0, fade) + (whiteT > 0 ? 0 : 0); $('white').style.opacity = Math.max(0, Math.min(1, whiteT));
+  if (!G.skip) G.ren.render(G.sc, cam);
+}
+/* the HUD: plain page elements over the picture, redrawn a few times a second */
+let hudT = 0;
+function hud(dt) {
+  hudT -= dt; for (const t of toasts) t.t -= dt; if (toasts.length && toasts[0].t <= 0) { toasts = toasts.filter(t => t.t > 0); drawToasts(); }
+  if (introT > 0) { introT -= dt; if (introT <= 0) $('intro').hidden = true; }
+  if (!N) return;
+  $('prompt').hidden = !cur || N.done; if (cur) $('prompt').innerHTML = `<b>${TOUCH ? 'USE' : 'E'}</b> ${cur.l}`;
+  if (TOUCH) $('use').classList.toggle('on', !!cur);
+  if (hudT > 0) return; hudT = .2;
+  const p = N.pl[ME.id] || {}, left = Math.max(0, N.len - N.t);
+  $('hNight').textContent = (N.n > 10 ? 'Endless · night ' + N.n : 'Night ' + N.n + ' · ' + NIGHTS[N.n - 1].n) + (MP.online() ? ' · room ' + MP.code : '');
+  $('hDawn').style.width = cl(N.t / N.len, 0, 1) * 100 + '%'; $('hClock').textContent = N.fin ? 'SUNRISE' : left > 60 ? Math.ceil(left / 60) + ' min to dawn' : Math.ceil(left) + ' s to dawn';
+  $('hShips').textContent = `Ships home ${N.saved} / ${N.need} needed` + (N.lost ? ` · lost ${N.lost}` : ''); $('hShips').className = N.saved >= N.need ? 'ok' : '';
+  $('hHp').innerHTML = Array.from({ length: N.maxHp }, (_, i) => `<i class="${i < N.hp ? 'on' : ''}"></i>`).join('');
+  $('hFuel').style.width = N.fuel + '%'; $('hFuel').className = N.fuel < 25 ? 'low' : '';
+  $('carry').textContent = p.carry === 'coal' ? 'Carrying: a shovel of coal' : p.carry === 'bucket' ? 'Carrying: the coal bucket' : ''; $('floor').textContent = ['Basement', 'Ground floor', 'Lamp room'][ME.floor];
+  // what needs doing, anywhere in the tower
+  const al = [], add = (s, f, bad) => al.push(`<div class="${bad ? 'bad' : ''}${f === ME.floor ? ' here' : ''}"><u>${['BASEMENT', 'GROUND', 'TOP'][f]}</u> ${s}</div>`);
+  if (N.fuel < 30) add(N.dw.st === 'top' ? 'Lamp is low: load the bucket' : 'Lamp is low on coal', 2, N.fuel < 12); else if (N.dw.st === 'top') add('Coal bucket has arrived', 2);
+  if (!N.holder) add('Nobody is aiming the beam', 2); if (N.jam) add('Gears jammed: crank', 2, 1); if (N.salt > .5) add('Lens is salty: wipe', 2); if (N.arms.some(a => a.w === 'lamp')) add('Arm on the glass!', 2, 1);
+  if (N.P >= 2) { if (N.dw.st === 'down' && N.fuel < 70) add(`Fill the dumbwaiter (${N.dw.load}/3)` + (N.dw.load ? ' and pull the rope' : ''), 1); if (N.wins[0] || N.wins[1]) add('Window open', 1); if (N.arms.some(a => a.w === 'door')) add('BAR THE DOOR', 1, 1); if (N.arms.some(a => a.w === 'dw')) add('Arm on the dumbwaiter!', 1, 1);
+    if (N.f.wreck && N.crew > N.crewUp && N.t > N.len * .25) add(`Winch the crew up (${N.crewUp}/${N.crew})`, 1); if (N.brood && N.P === 2) add(`${N.brood} coal thieves!`, 1, 1); if (N.bin <= 1) add('Coal bin nearly empty', N.P >= 3 ? 0 : 1, N.P >= 3); }
+  if (N.P >= 3) { if (N.flood > .45) add('Water rising: pump', 0, N.flood > .7); if (!N.fuse) add('Fuse blown: swap it', 0, 1); if (N.brood) add(`${N.brood} coal thieves!`, 0, 1); }
+  if (N.fin) add('PULL YOUR LEVER, ALL TOGETHER', ME.floor, 1);
+  $('alerts').innerHTML = al.join('');
+  compass();
+}
+function compass() {
+  const c = $('comp'); c.hidden = ME.floor !== 2; if (c.hidden) return; const g = c.getContext('2d'), W = c.width, H = c.height, span = 2.2; g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(4,8,12,.55)'; g.fillRect(0, 0, W, H);
+  const X = a => W / 2 + angd(a, ME.a) / span * W, mark = (a, col, s, h) => { const x = X(a); if (x < -20 || x > W + 20) { g.fillStyle = col; g.font = '700 16px system-ui'; g.textAlign = x < 0 ? 'left' : 'right'; g.fillText(x < 0 ? '◀ ' + s : s + ' ▶', x < 0 ? 4 : W - 4, h); return; } g.fillStyle = col; g.fillRect(x - 2, 4, 4, H - 8); g.font = '700 12px system-ui'; g.textAlign = 'center'; g.fillText(s, x, H - 3); };
+  g.fillStyle = 'rgba(255,255,255,.25)'; for (let i = 0; i < 24; i++) { const x = X(i * TAU / 24); if (x > 0 && x < W) g.fillRect(x, H / 2 - 3, 1, 6); }
+  g.fillStyle = 'rgba(255,226,160,.5)'; g.fillRect(X(N.ang) - N.W / span * W, 0, N.W / span * W * 2, 3);
+  for (const s of N.ships) if (!s.st && (!N.f.fog || N.reveal > 0 || s.lit || s.d < 55)) mark(s.a, s.lost > .6 ? '#ff6a4a' : s.kind === 'supply' ? '#7dffb0' : '#ffd88a', s.kind === 'supply' ? 'SUPPLY' : s.lost > .6 ? 'SHIP!' : 'ship', 14);
+  if (N.f.cr && (N.up.bell || N.cr.d < 70 || N.cr.lit)) mark(N.cr.a, '#b8ff5a', N.cr.d < 36 ? 'IT IS HERE' : 'IT', 28);
+  if (N.decoy && N.decoy.on) mark(N.decoy.a, '#ff8a3a', 'false lamp', 28);
+}
+/* input */
+const TS = { mx: 0, my: 0, lx: 0 };
+function bindInput(cv) {
+  addEventListener('keydown', e => { if (e.repeat) return; keys[e.code] = true; if (mode !== 'play') return; audio(); if (e.code === 'KeyE' || e.code === 'Space') { useStart(); e.preventDefault(); } const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (n >= 0) ping(n); if (e.code === 'KeyM') mute = !mute; });
+  addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyE' || e.code === 'Space') useEnd(); });
+  cv.addEventListener('click', () => { audio(); if (mode === 'play' && !TOUCH && !document.pointerLockElement) cv.requestPointerLock(); });
+  addEventListener('mousemove', e => { if (document.pointerLockElement === cv && mode === 'play') { ME.a += e.movementX * .0026; ME.pitch = cl(ME.pitch - e.movementY * .0022, -1.2, 1.2); } });
+  addEventListener('mousedown', e => { if (document.pointerLockElement === cv && e.button === 0) useStart(); }); addEventListener('mouseup', () => { if (!TOUCH) useEnd(); });
+  document.addEventListener('pointerlockchange', () => { paused = false; $('pause').hidden = !!document.pointerLockElement || mode !== 'play' || TOUCH; });
+  if (TOUCH) {
+    document.body.classList.add('touch'); let mv = null, lk = null;
+    cv.addEventListener('touchstart', e => { audio(); for (const t of e.changedTouches) { if (t.clientX < innerWidth * .4 && !mv) mv = { id: t.identifier, x: t.clientX, y: t.clientY }; else if (!lk) lk = { id: t.identifier, x: t.clientX, y: t.clientY }; } e.preventDefault(); }, { passive: false });
+    cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) { if (mv && t.identifier === mv.id) { TS.mx = cl((t.clientX - mv.x) / 50, -1, 1); TS.my = cl(-(t.clientY - mv.y) / 50, -1, 1); } else if (lk && t.identifier === lk.id) { ME.a += (t.clientX - lk.x) * .006; ME.pitch = cl(ME.pitch - (t.clientY - lk.y) * .004, -1.2, 1.2); lk.x = t.clientX; lk.y = t.clientY; } } e.preventDefault(); }, { passive: false });
+    const end = e => { for (const t of e.changedTouches) { if (mv && t.identifier === mv.id) { mv = null; TS.mx = TS.my = 0; } if (lk && t.identifier === lk.id) lk = null; } }; cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+    $('use').addEventListener('touchstart', e => { audio(); useStart(); e.preventDefault(); }, { passive: false }); $('use').addEventListener('touchend', e => { useEnd(); e.preventDefault(); });
+  }
+  document.querySelectorAll('#pings button').forEach((b, i) => b.addEventListener('click', () => ping(i)));
+}
+const PINGS = ['COAL!', 'HELP UP TOP!', 'HELP DOWN HERE!', "IT'S HERE!"];
+function ping(i, from) { if (from == null && MP.online()) MP.send({ t: 'ping', i }); const who = from == null ? 'You' : (roster.find(r => r.id === from) || {}).name || 'Keeper'; toast(`${who}: ${PINGS[i]}`, i === 3); tone(700 + i * 120, .12, 'square', .08); tone(900 + i * 120, .16, 'square', .08, 0, .12); }
+
+/* ---------- rooms for 2 or 3 keepers: the host runs the night and tells the others what happened ---------- */
+let sendT = 0, posT = 0;
+function netSetup() {
+  Object.assign(MP.opts, { max: 3, min: 1, bots: 0, custom: true, solo: false,
+    onRoster: () => lobbyDraw(), onStatus: s => { $('lobMsg').textContent = s || ''; },
+    onStart: (cfg, ros) => { roster = ros.map(r => ({ id: r.id, name: r.name, col: r.col })); ME.id = MP.id; isHost = MP.isHost(); others = {}; showMap(); },
+    onMsg: m => {
+      switch (m.t) {
+        case 'night': N = newNight(m.n, m.seed, m.ids, m.up); beginPlay(); break;
+        case 's': if (N && !isHost) { const r = N.r, was = N.done; N = m.N; N.r = r; if (was) N.done = was; if (N.ev && N.ev.length) events(N.ev); N.ev = []; } break;
+        case 'u': if (isHost && N) act(N, m.from, m.k); break;
+        case 'h': if (isHost && N && N.pl[m.from]) { N.pl[m.from].hold = m.k; if (m.k && N.holder === m.from) N.holder = 0; } break;
+        case 'f': if (isHost && N && N.pl[m.from]) N.pl[m.from].floor = m.f; break;
+        case 'w': if (isHost && N && N.holder === m.from) N.want = m.a; break;
+        case 'p': others[m.from] = m; break;
+        case 'ping': ping(m.i, m.from); break;
+        case 'map': showMap(); break;
+      }
+    },
+    onLeave: id => {
+      if (id === -1 || !MP.online()) { N = null; isHost = true; ME.id = 1; roster = [{ id: 1, name: ME.name, col: '#ffd23f' }]; showTitle('The connection to the room was lost.'); return; }
+      const r = roster.find(q => q.id === id); if (r) toast(`${r.name} left the tower`, true); roster = roster.filter(q => q.id !== id); delete others[id]; isHost = MP.isHost(); if (N && isHost) { delete N.pl[id]; if (N.holder === id) N.holder = 0; } lobbyDraw(); mapDraw();
+    },
+    onHost: () => { isHost = MP.isHost(); if (isHost && mode === 'play') toast('You are running the night now'); mapDraw(); } });
+}
+function hostNight(n, seed, fake) {
+  const ids = MP.online() ? roster.map(r => r.id) : [1, 2, 3].slice(0, fake || 1); if (!MP.online()) { ME.id = 1; isHost = true; }
+  N = newNight(n, seed || 1 + Math.floor(Math.random() * 1e9), ids, SAVE.up); if (MP.online()) MP.send({ t: 'night', n, seed: N.seed, ids, up: SAVE.up }); beginPlay();
+}
+function netFrame(dt) {
+  if (!MP.online() || !N || mode === 'menu') { outEv.length = 0; return; }
+  sendT -= dt; posT -= dt;
+  if (isHost && sendT <= 0) { sendT = .12; const o = Object.assign({}, N); delete o.r; o.ev = outEv; MP.send({ t: 's', N: o }); outEv = []; }
+  if (!isHost && N.holder === ME.id && sendT <= 0) { sendT = .08; MP.to(MP.hostId, { t: 'w', a: +ME.a.toFixed(3) }); }
+  if (posT <= 0) { posT = .16; MP.send({ t: 'p', x: +ME.x.toFixed(2), z: +ME.z.toFixed(2), a: +ME.a.toFixed(2), f: ME.floor }); }
+}
+
+/* ---------- the title, the map of nights, the shop, and what happens at dawn ---------- */
+const SAVE = { night: 1, stars: {}, salv: 0, up: {}, endless: 10, day: '', dayBest: 0 };
+try { Object.assign(SAVE, JSON.parse(localStorage.getItem('pbx-lighthouse') || '{}')); } catch (e) {}
+const persist = () => { try { localStorage.setItem('pbx-lighthouse', JSON.stringify(SAVE)); } catch (e) {} };
+const today = () => { const d = new Date(); return d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); };
+let daily = false;
+function scr(id) { ['sTitle', 'sMap', 'sLobby', 'sResult', 'sHow'].forEach(s => { $(s).hidden = s !== id; }); $('hud').hidden = !!id; $('pause').hidden = true; if (id) { mode = id === 'sResult' ? 'done' : 'menu'; if (document.pointerLockElement) document.exitPointerLock(); } }
+function showTitle(msg) { scr('sTitle'); $('tMsg').textContent = msg || ''; if (!N || N.done || msg) { N = newNight(3, 77, [1], {}); N.demo = true; } }
+function showMap() { scr('sMap'); mapDraw(); }
+function mapDraw() {
+  if ($('sMap').hidden) return; const on = MP.online(), can = !on || MP.isHost();
+  $('mapSub').textContent = on ? `Room ${MP.code} · ${roster.map(r => r.name).join(', ')} · ` + (can ? 'you pick the night' : 'the host picks the night') : 'Alone in the tower. Pick a night.';
+  $('nights').innerHTML = NIGHTS.map((n, i) => { const open = i + 1 <= SAVE.night, st = SAVE.stars[i + 1] || 0; return `<button class="night" data-n="${i + 1}" ${open && can ? '' : 'disabled'}><b>${i + 1}</b><span>${open ? n.n : 'Locked'}</span><i>${open ? '★'.repeat(st) + '☆'.repeat(3 - st) : ''}</i></button>`; }).join('');
+  document.querySelectorAll('.night').forEach(b => b.onclick = () => { daily = false; hostNight(+b.dataset.n); });
+  $('bEndless').disabled = SAVE.night <= 10 || !can; $('bEndless').textContent = SAVE.night > 10 ? `Endless: night ${SAVE.endless + 1}` : 'Endless (clear night 10)';
+  $('bDaily').disabled = !can || SAVE.night < 4; $('bDaily').textContent = SAVE.night < 4 ? "Tonight's storm (clear night 3)" : "Tonight's storm" + (SAVE.day === String(today()) ? ` · best ${SAVE.dayBest}` : '');
+  $('salv').textContent = SAVE.salv;
+  $('ups').innerHTML = UPS.map(u => { const l = SAVE.up[u.k] || 0, max = u.max || 3, c = UPCOST[l]; return `<button class="up" data-k="${u.k}" ${l >= max || SAVE.salv < c ? 'disabled' : ''}><b>${u.n}</b><span>${u.d}</span><i>${'●'.repeat(l)}${'○'.repeat(max - l)} ${l >= max ? 'full' : c + ' salvage'}</i></button>`; }).join('');
+  document.querySelectorAll('.up').forEach(b => b.onclick = () => { const k = b.dataset.k, l = SAVE.up[k] || 0; if (SAVE.salv >= UPCOST[l]) { SAVE.salv -= UPCOST[l]; SAVE.up[k] = l + 1; persist(); tone(660, .2, 'triangle', .1, 300); mapDraw(); } });
+}
+function lobbyDraw() {
+  if ($('sLobby').hidden) return; const on = MP.online(), ps = MP.players();
+  $('lobIn').hidden = !on; $('lobOut').hidden = on; if (!on) return;
+  $('lobCode').textContent = MP.code; $('lobList').innerHTML = ps.map((p, i) => `<li>${p.name}${p.id === MP.id ? ' (you)' : ''} · ${['lamp room', 'ground floor', 'basement'][i] || ''}</li>`).join('');
+  $('bStart').hidden = !MP.isHost(); $('lobWait').hidden = MP.isHost();
+}
+function beginPlay() {
+  scr(null); mode = 'play'; const p = N.pl[ME.id]; ME.floor = p ? p.floor : 2; ME.a = N.lanes[0]; ME.pitch = -.1; ME.x = Math.cos(ME.a) * 2.2; ME.z = Math.sin(ME.a) * 2.2; holdK = null; cur = null; dispS = {}; crD = 135; toasts = []; drawToasts(); outEv = []; shownAng = N.ang = N.want = ME.a;
+  const C = NIGHTS[Math.min(N.n, 10) - 1]; $('intro').hidden = false; introT = 6; $('intro').innerHTML = `<h2>${N.n > 10 ? 'Endless · night ' + N.n : 'Night ' + N.n}</h2><h3>${N.n > 10 ? 'It does not sleep' : C.n}</h3><p>${C.tip}</p><p class="role">${N.P === 1 ? 'You are alone: coal comes up by itself.' : 'Your post: ' + ['the basement. Dig coal and send it up the chute.', 'the ground floor. Shovel coal into the dumbwaiter and pull the rope.', 'the lamp room. Take the wheel and keep the lamp fed.'][ME.floor]}</p>`;
+  $('pause').hidden = TOUCH; $('pauseMsg').textContent = 'Click to take your post'; $('pings').hidden = !MP.online();
+}
+function showResult() {
+  const d = N.done, C = NIGHTS[Math.min(N.n, 10) - 1]; let earn = 0, stars = 0;
+  if (d.win) { stars = N.saved >= N.total ? 3 : N.saved > N.need ? 2 : 1; earn = N.salv + N.hp * 2; if (N.n <= 10 && !daily) { SAVE.stars[N.n] = Math.max(SAVE.stars[N.n] || 0, stars); SAVE.night = Math.max(SAVE.night, N.n + 1); } else if (!daily) SAVE.endless = Math.max(SAVE.endless, N.n); } else earn = Math.floor(N.salv / 2);
+  if (daily) { const sc = N.saved * 100 + N.hp * 10 + N.crewUp * 20; if (SAVE.day !== String(today()) || sc > SAVE.dayBest) { SAVE.day = String(today()); SAVE.dayBest = sc; } }
+  SAVE.salv += earn; persist(); scr('sResult'); const can = !MP.online() || MP.isHost();
+  $('rTitle').textContent = d.win ? (N.n === 10 ? 'The sun is up. It went home.' : 'Dawn') : 'The light went out'; $('rWhy').textContent = d.why;
+  $('rStats').innerHTML = `<div>Ships home <b>${N.saved} of ${N.total}</b></div><div>Ships lost <b>${N.lost}</b></div><div>Tower strength left <b>${N.hp}</b></div>${N.crew ? `<div>Sailors rescued <b>${N.crewUp} of ${N.crew}</b></div>` : ''}<div>Salvage earned <b>+${earn}</b></div><div class="stars">${d.win ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}</div>`;
+  $('bNext').hidden = !d.win || !can || daily || N.n === 10; $('bNext').textContent = N.n >= 10 ? 'Next endless night' : `Night ${N.n + 1}: ${(NIGHTS[N.n] || {}).n || ''}`; $('bRetry').hidden = !can; $('bRetry').textContent = d.win ? 'Play this night again' : 'Try again'; $('rWait').hidden = can;
+}
+function boot() {
+  buildWorld($('cv')); bindInput($('cv')); netSetup();
+  const fit = () => { G.ren.setSize(innerWidth, innerHeight, false); G.cam.aspect = innerWidth / innerHeight; G.cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit(); G.fit = fit;
+  $('bSolo').onclick = () => { audio(); if (MP.online()) MP.leave(); ME.id = 1; isHost = true; roster = [{ id: 1, name: ME.name, col: '#ffd23f' }]; showMap(); };
+  $('bFriends').onclick = () => { audio(); scr('sLobby'); $('lobName').value = MP.name === 'You' ? '' : MP.name; lobbyDraw(); };
+  $('bHow').onclick = () => scr('sHow'); $('bHowBack').onclick = () => showTitle();
+  const nm = () => { MP.setName($('lobName').value || 'Keeper'); ME.name = MP.name; };
+  $('bCreate').onclick = () => { nm(); MP.create(); }; $('bJoin').onclick = () => { nm(); MP.join($('lobCodeIn').value); };
+  $('bStart').onclick = () => MP.start(); $('bLobBack').onclick = () => { MP.leave(); showTitle(); }; $('bMapBack').onclick = () => { if (MP.online()) MP.leave(); showTitle(); };
+  $('bEndless').onclick = () => { daily = false; hostNight(SAVE.endless + 1); }; $('bDaily').onclick = () => { daily = true; const d = today(); hostNight(4 + d % 7, d); };
+  $('bNext').onclick = () => hostNight(N.n + 1); $('bRetry').onclick = () => hostNight(N.n, daily ? today() : 0); $('bMap').onclick = () => { if (MP.online() && MP.isHost()) MP.send({ t: 'map' }); showMap(); };
+  $('bQuit').onclick = () => { if (MP.online()) MP.leave(); N = null; showTitle(); }; $('pause').addEventListener('click', e => { if (e.target.id !== 'bQuit' && mode === 'play') $('cv').requestPointerLock(); });
+  showTitle(); if (MP.autoRoom) { scr('sLobby'); MP.show(); }
+  let last = performance.now(), fn = 0, fs = 0, scale = 1;
+  const loop = now => {
+    requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (mode === 'menu' || (mode === 'done' && N)) attract(dt); else frame(dt);
+    hud(dt); netFrame(dt);
+    fn++; fs += dt; if (fn >= 40) { const fps = fn / fs; fn = fs = 0; const was = scale; if (fps < 36 && scale > .55) scale = Math.max(.55, scale - .1); else if (fps > 56 && scale < 1) scale = Math.min(1, scale + .05); if (scale !== was) { G.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * scale); fit(); } LH.fps = Math.round(fps); LH.scale = scale; }
+  };
+  requestAnimationFrame(loop);
+}
+// behind the menus: the tower from outside, its beam going round
+function attract(dt) {
+  tNow += dt; if (!N) return; if (N.demo) { N.want = tNow * .35; N.fuel = 80; N.cr.d = 70 + Math.sin(tNow * .1) * 30; N.cr.a = tNow * .35 - 1.2 + Math.sin(tNow * .23) * 1.4; stepNight(N, dt); N.ev.length = 0; N.hp = 8; N.t = 10; N.done = null; }
+  const f = ME.floor; ME.floor = 2; G.skip = true; render(dt, {}, false); G.skip = false; ME.floor = f;
+  const a = tNow * .06 + 1, cam = G.cam; cam.position.set(Math.cos(a) * 40, 27 + Math.sin(tNow * .1) * 3, Math.sin(a) * 40); cam.lookAt(0, 22, 0); G.amb.intensity = .75; G.floors[2].visible = true; G.out.visible = true; G.lamp.intensity = 1.2; G.ren.render(G.sc, cam);
+}
+const LH = window.LH = { get N() { return N; }, ME, SAVE, start: (n, seed, fake) => hostNight(n, seed, fake), act: k => doAct(k), hold: k => setHold(k), go: f => goFloor(f), get mode() { return mode; }, fps: 0, scale: 1 };
+boot();
+
+})();
+</script>
+</html>
