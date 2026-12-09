@@ -14,12 +14,7 @@ const stage = `(ti, wave, go) => { GAME.test.begin(ti, 4242 + ti, { u: 9 }); GAM
   await p.evaluate(`(${stage})(0, 5, true)`); await p.waitForTimeout(6200); await p.evaluate(() => GAME.test.stomp(GAME.test.S().heroes.reduce((a, q) => q.x > a.x ? q : a, { x: 6 }).x)); await p.waitForTimeout(140); await p.screenshot({ path: path.join(TMP, 's1.png') });
   await p.evaluate(() => { GAME.test.begin(4, 99, { u: 9 }); }); await p.waitForTimeout(500); await p.screenshot({ path: path.join(TMP, 's2.png') });
   for (const n of [1, 2]) ff('-i', path.join(TMP, `s${n}.png`), '-vf', 'scale=960:540:flags=neighbor', '-q:v', '2', path.join(OUT, `keep-out-shot${n}.jpg`)); await p.close();
-  // cover and trailer: the game playing itself, with no buttons on screen
-  p = await b.newPage({ viewport: { width: 1280, height: 720 } }); await p.goto(PAGE + '?demo'); await p.waitForTimeout(2000);
-  await p.evaluate(`(${stage})(3, 6, true)`); await p.waitForTimeout(7000); await p.evaluate(() => GAME.test.stomp(10.5)); await p.waitForTimeout(150);
-  const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 600; const g = c.getContext('2d'), s = cv.width / 1280; g.imageSmoothingEnabled = false; g.drawImage(cv, 110 * s, 84 * s, 560 * s, 560 * s, 0, 0, 600, 600);
-    g.font = '58px "Press Start 2P", monospace'; g.textAlign = 'center'; g.fillStyle = '#1c1426'; for (const [dx, dy] of [[-5, 0], [5, 0], [0, -5], [0, 5], [5, 5], [-5, 5], [5, -5], [-5, -5], [0, 9], [5, 9], [-5, 9]]) g.fillText('KEEP OUT!', 300 + dx, 86 + dy); g.fillStyle = '#ffd23f'; g.fillText('KEEP OUT!', 300, 86); return c.toDataURL('image/jpeg', .92); });
-  fs.writeFileSync(path.join(OUT, 'keep-out-cover.jpg'), Buffer.from(jpg.split(',')[1], 'base64')); await p.close();
+  // the cover is painted separately by tools/keep-out-cover.cjs; the trailer is the game playing itself
   const cx = await b.newContext({ viewport: { width: 854, height: 480 }, recordVideo: { dir: TMP, size: { width: 854, height: 480 } } }); p = await cx.newPage(); await p.goto(PAGE + '?demo'); await p.waitForTimeout(1500);
   await p.evaluate(`(${stage})(0, 6, true)`); await p.waitForTimeout(18500); const v = await p.video().path(); await cx.close();
   ff('-ss', '1.8', '-i', v, '-t', '16', '-r', '30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '26', '-preset', 'slow', '-movflags', '+faststart', '-an', path.join(OUT, 'keep-out-trailer.mp4'));
