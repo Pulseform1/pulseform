@@ -52,7 +52,7 @@
     if (c.hp <= -c.max * .25) wreckCar(c, src);
   }
   function wreckCar(c, src) {
-    if (c.dead) return; c.dead = true; c.fireT = 0; c.hp = 0;
+    if (c.dead || c.ai === 'player' && kitCar(c)) return; c.dead = true; c.fireT = 0; c.hp = 0;
     explode(c.x, c.y, 120, 260, src, true);
     if (c.ai === 'police' && c.driver) { const p = makePerson(c.type === 'swat' ? 'zswat' : 'zcop', c.x, c.y); p.called = true; GS.peds.push(p); killPerson(p, { how: 'boom', a: R() * TAU, src, force: 300 }); }
     c.driver = null; c.crew = 0; c.siren = false;

@@ -37,6 +37,15 @@
     { id: 'plasma', name: 'Plasma Rifle', price: 45000, kind: 'hit', dmg: 150, rate: .12, spread: .01, range: 1100, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 2500, auto: true, snd: [1900, .06], col: '#5a2a6a', xb: 45, xd: 90, gore: 'blast', tc: '#ff4dd2', tw: 4 },
     { id: 'nuke', name: 'Mini Nuke', price: 90000, kind: 'rocket', dmg: 900, rate: 2.4, range: 1200, ammo: 6, ammoBuy: 4, ammoCost: 5000, auto: false, snd: [80, .4], col: '#d8c23a', boomR: 270 },
     { id: 'blackhole', name: 'Black Hole Gun', price: 120000, kind: 'rocket', dmg: 999, rate: 2.8, range: 900, ammo: 6, ammoBuy: 4, ammoCost: 6000, auto: false, snd: [60, .5], col: '#1c1030', boomR: 200, vortex: true },
+    // the street arsenal: more everyday guns between the others (all use the same bullet code: see fireBullet)
+    { id: 'uzi', name: 'Micro SMG', price: 1000, kind: 'hit', dmg: 17, rate: .058, spread: .075, range: 560, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 150, auto: true, snd: [1400, .025], col: '#2a2d34', desc: 'Tiny, cheap and sprays fast' },
+    { id: 'sawnoff', name: 'Sawed-Off', price: 1800, kind: 'hit', dmg: 20, rate: .55, spread: .32, range: 300, pellets: 8, ammo: 60, ammoBuy: 40, ammoCost: 200, auto: false, snd: [230, .15], col: '#5a3b22', blast: true, desc: 'Point-blank, two barrels of hurt' },
+    { id: 'carbine', name: 'Tactical Carbine', price: 4500, kind: 'hit', dmg: 38, rate: .095, spread: .024, range: 860, pellets: 1, ammo: 300, ammoBuy: 180, ammoCost: 350, auto: true, snd: [760, .045], col: '#3a3f2e', desc: 'Accurate full-auto all-rounder' },
+    { id: 'slug', name: 'Slug Shotgun', price: 7500, kind: 'hit', dmg: 140, rate: .7, spread: .012, range: 820, pellets: 1, ammo: 60, ammoBuy: 40, ammoCost: 400, auto: false, snd: [250, .15], col: '#3a3f4c', pierce: 3, head: .3, tc: '#ffd88a', tw: 3.4, desc: 'One heavy slug through 3 zombies' },
+    { id: 'dmr', name: 'Marksman Rifle', price: 8500, kind: 'hit', dmg: 150, rate: .38, spread: .006, range: 1250, pellets: 1, ammo: 80, ammoBuy: 60, ammoCost: 500, auto: false, snd: [340, .12], col: '#4a4f3a', pierce: 2, head: .7, tw: 2.6, desc: 'Quick, precise headshots' },
+    { id: 'harpoon', name: 'Harpoon Gun', price: 16000, kind: 'hit', dmg: 320, rate: .85, spread: 0, range: 1000, pellets: 1, ammo: 30, ammoBuy: 20, ammoCost: 800, auto: false, snd: [400, .08], col: '#2f5a6a', pierce: 8, head: .5, tc: '#d8dde6', tw: 3.2, desc: 'Skewers a whole line of zombies' },
+    { id: 'firerifle', name: 'Inferno Rifle', price: 20000, kind: 'hit', dmg: 52, rate: .1, spread: .022, range: 880, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 1200, auto: true, snd: [620, .05], col: '#7a3a2a', burn: 3, tc: '#ff8a3d', tw: 2.6, gore: 'burn', desc: 'Full-auto fire rounds' },
+    { id: 'stormsmg', name: 'Storm SMG', price: 24000, kind: 'hit', dmg: 32, rate: .07, spread: .04, range: 700, pellets: 1, ammo: 500, ammoBuy: 300, ammoCost: 1400, auto: true, snd: [2000, .03], col: '#2c4a6e', chain: 1, tc: '#8fe3ff', tw: 2.2, gore: 'burn', desc: 'Every bullet arcs to one more' },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -91,6 +100,17 @@
     { id: 'bribe', name: 'Decoy', price: 2000, key: 'J', text: 'Zombie Town: a loud decoy drops the noise to zero', ic: 'star' },
   ];
   const ITEM_MAX = 9;
+  // the kit: gear you stock up on in the Items tab that works by itself (no key to press). start = used up when a run
+  // begins; the others are used the moment they are needed. They live in S.items next to the decoys.
+  const KIT = [
+    { id: 'vest', name: 'Kevlar Vest', price: 700, start: true, text: 'Next run: start with +50 armor', ic: 'armor' },
+    { id: 'plate', name: 'Riot Plate', price: 1600, start: true, text: 'Next run: start with full armor', ic: 'plate' },
+    { id: 'aidkit', name: 'First Aid Kit', price: 600, text: 'Heals 60 by itself when your health drops under 25%', ic: 'aid' },
+    { id: 'wind', name: 'Second Wind', price: 4000, text: 'Cheat death once: get back up with half health', ic: 'heart' },
+    { id: 'toolkit', name: 'Repair Kit', price: 900, text: 'Fixes your car by itself when it is about to blow up', ic: 'wrench' },
+    { id: 'luck', name: 'Lucky Charm', price: 1500, start: true, text: 'Next run: +50% cash from kills and pickups', ic: 'clover' },
+    { id: 'brain', name: 'Brain Food', price: 1200, start: true, text: 'Next run: +50% XP', ic: 'brain' },
+  ];
   const GARAGE = [
     { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 },
     { id: 'muscle', price: 5000 }, { id: 'sports', price: 7000 }, { id: 'police', price: 12000 }, { id: 'swat', price: 25000 },
