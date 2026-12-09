@@ -182,8 +182,9 @@ async function loop(browser) {
   await p.evaluate(() => DD.copNear()); { let s5 = 0; for (let k = 0; k < 16 && !s5; k++) { await p.waitForTimeout(300); s5 = (await p.evaluate(() => DD.police())).stars; } check(s5 >= 1, 'a cop who sees your gun out gives you a star'); }
   await p.evaluate(() => { DD.calm(); DD.copsAway(); });
   { const r = await p.evaluate(() => DD.bumpParked()); check(r.moved > .2 && r.alarm && r.rocking, `bumping a parked car shoves it, rocks it and sets off its alarm (${r.moved} m)`); }
-  await p.evaluate(() => { DD.calm(); DD.heat(15); }); { let h = []; for (let k = 0; k < 40 && !h.length; k++) { await p.waitForTimeout(400); h = await p.evaluate(() => DD.helis()); } check(h.length > 0 && h[0].y > 15, 'five stars sends a police helicopter'); }
-  await p.evaluate(() => DD.shootHeli()); { let h = []; for (let k = 0; k < 40 && !h.some(q => q.landed); k++) { await p.waitForTimeout(300); h = await p.evaluate(() => DD.helis()); } check(h.some(q => q.landed), 'a shot-down helicopter crashes and blows up'); }
+  // the helicopter checks keep the cruisers off: on foot they would arrest you before the helicopter comes
+  await p.evaluate(() => { DD.calm(); DD.heat(15); }); { let h = []; for (let k = 0; k < 40 && !h.length; k++) { await p.waitForTimeout(400); h = await p.evaluate(() => { DD.copsAway(); return DD.helis(); }); } check(h.length > 0 && h[0].y > 15, 'five stars sends a police helicopter'); }
+  await p.evaluate(() => DD.shootHeli()); { let h = []; for (let k = 0; k < 40 && !h.some(q => q.landed); k++) { await p.waitForTimeout(300); h = await p.evaluate(() => { DD.copsAway(); return DD.helis(); }); } check(h.some(q => q.landed), 'a shot-down helicopter crashes and blows up'); }
   await p.evaluate(() => DD.calm());
   { const pn = await p.evaluate(() => DD.pin(120, -40)); const gone = await p.evaluate(() => DD.pin(121, -41)); check(pn && pn.beam && !gone, 'a map pin shows a beam and tapping it again removes it'); }
   check(await p.evaluate(() => { const l = DD.chaosPool(); return !l.includes('ducks') && !l.includes('balls') && l.length > 3; }), 'career has no rubber duck or beach ball rain');
