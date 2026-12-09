@@ -35,13 +35,13 @@
   {
    "id": "h2",
    "who": "N",
-   "text": "And only one of them is going to win.",
+   "text": "Only one of them wins.",
    "shot": "hook",
-   "cap": "And only one of them is going to win.",
+   "cap": "Only one of them wins.",
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 1.961
+   "dur": 1.4
   },
   {
    "id": "h3",
@@ -51,7 +51,8 @@
    "cap": "Rewind to the start.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.541
   },
   {
    "id": "s1",
@@ -122,13 +123,13 @@
   {
    "id": "s7",
    "who": "N",
-   "text": "Hold the handbrake, and the sparks go blue... orange... purple!",
+   "text": "Hold the handbrake: blue... orange... purple!",
    "shot": "drift",
-   "cap": "Hold the handbrake, and the sparks go blue... orange... purple!",
+   "cap": "Hold the handbrake: blue... orange... purple!",
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 3.603
+   "dur": 2.356
   },
   {
    "id": "s8",
@@ -197,17 +198,6 @@
    "dur": 1.513
   },
   {
-   "id": "s15",
-   "who": "N",
-   "text": "Duke started to sweat.",
-   "shot": "sweat",
-   "cap": "Duke started to sweat.",
-   "gap": 0.08,
-   "mood": "",
-   "prompt": "",
-   "dur": 1.8
-  },
-  {
    "id": "s16",
    "who": "N",
    "text": "Last corner. Both drifting.",
@@ -254,13 +244,12 @@
   {
    "id": "s20",
    "who": "N",
-   "text": "Photo finish!",
+   "text": "It's a photo finish!",
    "shot": "photo",
-   "cap": "Photo finish!",
+   "cap": "It's a photo finish!",
    "gap": 0.15,
    "mood": "",
-   "prompt": "",
-   "dur": 1.085
+   "prompt": ""
   },
   {
    "id": "s21",
@@ -276,13 +265,12 @@
   {
    "id": "s22",
    "who": "N",
-   "text": "Duke's face went the same colour as her sparks.",
+   "text": "Duke went the same colour as her sparks.",
    "shot": "fume",
-   "cap": "Duke's face went the same colour as her sparks.",
+   "cap": "Duke went the same colour as her sparks.",
    "gap": 0.15,
    "mood": "",
-   "prompt": "",
-   "dur": 3.489
+   "prompt": ""
   },
   {
    "id": "n90",

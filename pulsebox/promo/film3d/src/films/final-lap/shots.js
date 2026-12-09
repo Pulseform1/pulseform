@@ -157,12 +157,12 @@ export async function makeShots(renderer, tl) {
       return R0({ capY: H * 0.8, post: lt > fz ? dofTo(mid, 0.0006, 0.006) : {} });
     },
 
-    // 3. Forty seconds earlier. (the whole race runs backwards round the loop, from high up)
+    // 3. Rewind to the start. (the whole race runs backwards round the loop, from high up)
     rewind(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), rt = lerp(FREEZE, -1.5, Math.pow(clamp(lt / (D - 0.15)), 0.8));
       poseAll(rt); fx(rt); G.setLights(0); G.focus(V(0, 0, 0), 60);
       aimC(cam, V(lerp(-6, 8, k), lerp(40, 70, k), lerp(52, 60, k)), V(0, 0, lerp(4, 0, k)), 52); seatAll(rt);
-      rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ 40 SECONDS", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
+      rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
     },
 
@@ -340,7 +340,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, rt = 32.2 + lt * (1.35 / D); const S = poseAll(rt); fx(rt); const p = kpos(K.kiki), q = kpos(K.duke); G.focus(p, 18);
       const k = ease(clamp(lt / D)), [cp, lk] = kframe(K.kiki, rt, lerp(4.6, 4.0, k), lerp(-0.9, -0.5, k), lerp(2.0, 1.8, k), 6, 0.0);
       aimC(cam, cp, lk, lerp(48, 54, k)); hand(cam, 0.02, lt);
-      seatAll(rt, { [K.kiki]: { expr: "determined" }, [K.duke]: { expr: "worried" } });
+      seatAll(rt, { [K.kiki]: { expr: "determined" }, [K.duke]: { expr: "worried", sweat: 1 } });
       // the game's slipstream lines: pale cyan streaks streaming back past her
       kit.draw((g) => { const [x, y] = kit.toScreen(p.clone().add(V(0, 0.5, 0))); g.save(); g.lineCap = "round"; for (let i = 0; i < 14; i++) { const ph = (lt * 2.2 + hsh(i, 1)) % 1, xx = x + (hsh(i, 2) - 0.5) * 700, yy = y - 300 + hsh(i, 3) * 500 + ph * 300;
         g.globalAlpha = 0.6 * Math.sin(ph * Math.PI) * sm(0.1, 0.4, lt); g.strokeStyle = "#c8faff"; g.lineWidth = 7; g.beginPath(); g.moveTo(xx, yy); g.lineTo(xx + (xx - W / 2) * 0.1, yy + 170); g.stroke(); } g.restore(); });
@@ -364,7 +364,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, rt = 39.05 + lt * (1.3 / D); poseAll(rt); fx(rt); const mid = kpos(K.kiki).lerp(kpos(K.duke), 0.5); G.focus(mid, 20);
       const k = ease(clamp(lt / D)), [cp] = kframe(K.kiki, rt, lerp(7, 5, k), lerp(0.6, 1.0, k), lerp(4.2, 2.6, k));
       aimC(cam, cp, mid.clone().add(V(0, 0.3, 0)), 48); const wk = whip(cam, lt, 1); whipDraw(wk);
-      seatAll(rt, { [K.kiki]: { expr: "determined" }, [K.duke]: { expr: "grin" } });
+      seatAll(rt, { [K.kiki]: { expr: "determined" }, [K.duke]: { expr: "grimace", sweat: 1 } });
       return R0({ capY: H * 0.8 });
     },
 

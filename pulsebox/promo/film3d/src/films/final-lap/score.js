@@ -79,7 +79,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("board"); [0, 4, 7, 12, 7, 12].forEach((d, i) => tone(ctx, sfx, { t: s.t0 + 0.2 + i * 0.08, dur: 0.18, freq: mtof(76 + d), type: "square", gain: 0.035, release: 0.1 })); cheer(s.t0, s.dur + 0.5, 1.2); pass(s.t0 + 0.4, 1, 0.3); pass(s.t0 + 1.0, 1, -0.3); }
   { const t0 = S("slip").t0, t1 = S("corner").t0; band(t0, t1, 1.15); engine(t0, t1, 190, 215, 1); }
   { const s = S("slip"), sb = s.t0 + s.dur / 1.35; hiss(ctx, sfx, { t: s.t0 + 0.2, dur: sb - s.t0, gain: 0.04, freq: 1200, freqTo: 3500, q: 1, attack: 0.3 }); tone(ctx, sfx, { t: sb, dur: 0.25, freq: 650, glideTo: 1100, type: "sawtooth", gain: 0.05, cutoff: 2600, release: 0.15 }); whoosh(ctx, sfx, sb - 0.1, 0.7, 0.2); }
-  { const s = S("sweat"); heartbeat(ctx, sfx, s.t0 + 0.2, 0.25); heartbeat(ctx, sfx, s.t0 + 0.9, 0.25); }
+  if (S("sweat")) { const s = S("sweat"); heartbeat(ctx, sfx, s.t0 + 0.2, 0.25); heartbeat(ctx, sfx, s.t0 + 0.9, 0.25); }
   // ===== the last corner: skids and sparks; Duke's SUPER TURBO
   { const s = S("corner"); skid(s.t0, s.t1 + 0.3, 1.2); sparks(s.t0, s.t1, 1.4); riser(ctx, music, s.t0, s.dur + S("orange").dur, 0.07); whoosh(ctx, sfx, s.t0, 0.3, 0.2, 0.5); }
   { const s = S("orange"), rel = s.t0 + 0.45 * s.dur / 1.2; turbo(rel, 2, 1.1); skid(s.t0, rel); sparks(s.t0, rel, 1.2); engine(rel, s.t1, 200, 240, 1, -0.3); }
