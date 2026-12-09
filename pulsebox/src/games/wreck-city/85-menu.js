@@ -214,7 +214,7 @@
         <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">ZOMBIE<br>TOWN</span><span class="s">Free roam · Dead cops · Cars</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
         <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ENDLESS<br>WAVES</span><span class="s">Waves · Bosses</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
       </div>
-      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">☠ DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
+      <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">${IC('skull')} DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
       <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
       <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
     </div>`;
@@ -244,6 +244,8 @@
     shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.hidden = true; document.body.appendChild(shopEl);
     shopEl.addEventListener('click', shopClick);
     metaMenu();
+    // the shared mute button shows emoji: draw our own speaker instead
+    const mb = $id('bMute'); if (mb) { const fix = () => { if (mb.textContent) mb.innerHTML = IC(K.save && K.save.mute ? 'mute' : 'sound'); }; new MutationObserver(fix).observe(mb, { childList: true, characterData: true, subtree: true }); fix(); }
     addEventListener('keydown', e => { if (metaEl && !metaEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeMeta(); return; } if (wheelEl && !wheelEl.hidden && e.code === 'Escape') { e.stopPropagation(); closeWheel(); return; } if (!shopEl.hidden && (e.code === 'Escape' || e.code === 'KeyB')) { e.stopPropagation(); closeShopUI(); } }, true);
   }
   // the game-over kill board: this match, your best match in this mode, and the account's all-time total

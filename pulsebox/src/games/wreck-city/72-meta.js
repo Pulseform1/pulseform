@@ -155,7 +155,7 @@
       toastEl = document.createElement('div'); toastEl.id = 'wcToasts'; document.body.appendChild(toastEl);
       const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(330px,80vw)}#wcToasts.menu{top:calc(8px + env(safe-area-inset-top))}@media (max-height:760px){#wcToasts.over{top:auto;bottom:calc(6px + env(safe-area-inset-bottom))}}#wcToasts.play .wt{background:linear-gradient(180deg,rgba(38,42,54,.94),rgba(18,20,26,.94))}
 .wt{display:flex;align-items:center;gap:10px;width:100%;background:linear-gradient(180deg,rgba(38,42,54,.97),rgba(18,20,26,.97));border:3px solid #14161c;outline:2px solid var(--c);border-radius:13px;padding:5px 10px;box-shadow:0 4px 0 #14161c,0 0 22px color-mix(in srgb,var(--c) 45%,transparent);font-family:Nunito,sans-serif;color:#fff;animation:wtIn .45s cubic-bezier(.3,1.6,.5,1)}
-.wt.out{animation:wtOut .35s ease-in forwards}.wt i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--c);color:#14161c;font:400 15px 'Lilita One',sans-serif;border:3px solid #14161c}
+.wt.out{animation:wtOut .35s ease-in forwards}.wt i svg{width:17px;height:17px}.wt i.s{background:#14161c;border-color:var(--c)}.wt i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--c);color:#14161c;font:400 15px 'Lilita One',sans-serif;border:3px solid #14161c}
 .wt b{display:block;font:400 13px 'Lilita One',sans-serif;color:var(--c);letter-spacing:.04em}.wt span{display:block;font-weight:800;font-size:11px;color:#e8ecf2;line-height:1.2}.wt u{margin-left:auto;text-decoration:none;font:400 14px 'Lilita One',sans-serif;color:#7ad957;white-space:nowrap}
 .wt.level{padding:7px 12px;outline-width:3px}.wt.level b{font-size:19px}.wt.level i{width:36px;height:36px;font-size:19px;animation:wtSpin 1s ease-out}
 @keyframes wtIn{from{transform:translateY(-120%) scale(.9);opacity:0}}@keyframes wtOut{to{transform:translateY(-60%);opacity:0}}@keyframes wtSpin{from{transform:rotate(-360deg) scale(.2)}}`;
@@ -170,9 +170,9 @@
   function pumpToast() {
     while (toastLive < 2 && toastQ.length) {
       const o = toastQ.shift(), el = document.createElement('div'); toastLive++;
-      const ic = { level: '★', ach: '🏆', ch: '✓', coll: '◆', secret: '?', car: '🚗', mission: '!', fail: '✕', info: 'i' }[o.kind] || '!';
+      const ic = { level: IC('star'), ach: IC('trophy'), ch: IC('tick'), coll: IC('diamond'), secret: IC('unknown'), car: IC('car'), mission: '!', fail: IC('cross'), info: 'i' }[o.kind] || '!';
       el.className = 'wt ' + (o.kind || ''); el.style.setProperty('--c', o.col || '#ffd23f');
-      el.innerHTML = `<i>${ic}</i><div><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.cash ? `<u>+${money(o.cash)}</u>` : ''}`;
+      el.innerHTML = `<i${ic.startsWith('<svg') ? ' class="s"' : ''}>${ic}</i><div><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.cash ? `<u>+${money(o.cash)}</u>` : ''}`;
       toastEl.appendChild(el);
       if (o.kind === 'level') { SFX('kaching'); K.chime && setTimeout(() => SFX('bell', { f: 659, n: 3 }), 200); }
       const life = o.kind === 'level' ? 4200 : 3000;

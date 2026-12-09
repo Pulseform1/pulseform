@@ -34,26 +34,26 @@
     glass: .3, hgt: 1, tree: 'round', treeCols: ['#3f9a3a', '#4fae45', '#358a3a', '#5bb04a'], trunk: 0x7a5233, park: .76, bldK: .62,
     sky: 0x96a196, hemi: 0xdfe8da, sun: 0xf4e8cf, fogN: 1150, fogF: 2650, grip: 1, mini: { grass: [90, 160, 80], walk: [150, 150, 150], water: [40, 110, 160] } };
   const DISTS = [
-    { id: 'oldtown', name: 'Old Town', lvl: 1, seed: 20261208, ic: '🏚', col: '#ff7a3c', text: 'Where it all started: the original streets of Dead End Blvd.', item: 'Lost Tapes', weather: ['clear', 'clear', 'rain', 'fog'], th: {} },
-    { id: 'downtown', name: 'Downtown', lvl: 3, seed: 7310, ic: '🏙', col: '#4da3ff', text: 'Glass towers, wide avenues and a lot of dead office workers.', item: 'Gold Records', weather: ['clear', 'rain', 'fog'],
+    { id: 'oldtown', name: 'Old Town', lvl: 1, seed: 20261208, ic: 'ruin', col: '#ff7a3c', text: 'Where it all started: the original streets of Dead End Blvd.', item: 'Lost Tapes', weather: ['clear', 'clear', 'rain', 'fog'], th: {} },
+    { id: 'downtown', name: 'Downtown', lvl: 3, seed: 7310, ic: 'city', col: '#4da3ff', text: 'Glass towers, wide avenues and a lot of dead office workers.', item: 'Gold Records', weather: ['clear', 'rain', 'fog'],
       th: { walls: ['#8a96a8', '#a8b4c4', '#6e7a8c', '#c4ccd8', '#5a6678', '#9aa8b8'], roofs: ['#4a5462', '#5a6474', '#3e4652'], glass: .62, hgt: 1.9, park: .7, bldK: .72, walk: '#c8c8cc', plaza: ['#c8c4bc', '#bcb8b0'], treeCols: ['#3f8a3a', '#4a9a44'], sky: 0x9aa4b2, hemi: 0xe0e6f0, sun: 0xf0f0ff } },
-    { id: 'beach', name: 'Beach Town', lvl: 6, seed: 5521, ic: '🏖', col: '#ffd23f', text: 'Pastel houses, palm trees and sand everywhere. The tide brought the dead in.', item: 'Seashells', weather: ['clear', 'clear', 'clear', 'rain'],
+    { id: 'beach', name: 'Beach Town', lvl: 6, seed: 5521, ic: 'beach', col: '#ffd23f', text: 'Pastel houses, palm trees and sand everywhere. The tide brought the dead in.', item: 'Seashells', weather: ['clear', 'clear', 'clear', 'rain'],
       th: { drift: 'rgba(240,226,180,.7)', grass: '#e6d08e', grassDot: 'rgba(190,150,80,.25)', flowers: false, walk: '#f0e6cc', curb: '#cbbf9e', plaza: ['#f2e0b0', '#e8d4a0'], water: '#2fa8c8', sea: 0x2fa8c8, shore: '#f4e4b0',
         walls: ['#ffb4a8', '#a8e0d8', '#fff0a8', '#c8b4ff', '#ffd0a0', '#ffffff', '#b4e4ff'], roofs: ['#e07a5a', '#5ab4c8', '#f0c050', '#ffffff'], glass: .1, hgt: .62, tree: 'palm', treeCols: ['#3fae5a', '#4fc06a', '#2f9a4a'], park: .82,
         sky: 0x9fd4e8, hemi: 0xfff4e0, sun: 0xfff0c0, mini: { grass: [220, 200, 140], walk: [230, 220, 190], water: [40, 160, 200] } } },
-    { id: 'industrial', name: 'Industrial District', lvl: 10, seed: 9917, ic: '🏭', col: '#9aa3ad', text: 'Warehouses, fuel tanks and rail yards. Loud, smoky and full of barrels.', item: 'Lost Gears', weather: ['fog', 'rain', 'clear', 'smog'],
+    { id: 'industrial', name: 'Industrial District', lvl: 10, seed: 9917, ic: 'factory', col: '#9aa3ad', text: 'Warehouses, fuel tanks and rail yards. Loud, smoky and full of barrels.', item: 'Lost Gears', weather: ['fog', 'rain', 'clear', 'smog'],
       th: { grass: '#7a7a5a', grassDot: 'rgba(60,60,40,.3)', flowers: false, walk: '#a8a69c', curb: '#7c7a70', plaza: ['#8c8a80', '#848278'], lot: '#4c4f56', road: '#3c3f46',
         walls: ['#8a5a48', '#6e6e6e', '#9a8a6a', '#5a6a72', '#7a4a3a', '#a0a090'], roofs: ['#4a4a4a', '#5a5048', '#3a4248'], glass: .05, hgt: .85, tree: 'round', treeCols: ['#5a7a3a', '#4a6a30'], park: .7, bldK: .7, barrels: 3,
         sky: 0x8a8a80, hemi: 0xd0ccc0, sun: 0xe8dcc0, fogN: 900, fogF: 2200, mini: { grass: [120, 120, 90], walk: [160, 160, 150], water: [50, 90, 110] } } },
-    { id: 'desert', name: 'Desert Town', lvl: 14, seed: 3301, ic: '🌵', col: '#e0a050', text: 'A dusty town in the dunes. Adobe walls, cactus and heat haze.', item: 'Fossils', weather: ['clear', 'clear', 'sand'],
+    { id: 'desert', name: 'Desert Town', lvl: 14, seed: 3301, ic: 'cactus', col: '#e0a050', text: 'A dusty town in the dunes. Adobe walls, cactus and heat haze.', item: 'Fossils', weather: ['clear', 'clear', 'sand'],
       th: { drift: 'rgba(232,196,138,.85)', grass: '#e0b878', grassDot: 'rgba(170,110,50,.25)', flowers: false, walk: '#e8d0a8', curb: '#c4a880', plaza: ['#e4c08c', '#d8b480'], water: '#3a9ab0', sea: 0x3a9ab0, shore: '#f0d8a0', road: '#5a5048',
         walls: ['#d4a070', '#e0b888', '#c88a5a', '#e8c8a0', '#b87a4a'], roofs: ['#b06a40', '#c88050', '#a05a38'], glass: 0, hgt: .6, tree: 'cactus', treeCols: ['#4a8a3a', '#5a9a44'], park: .74,
         sky: 0xe8c890, hemi: 0xfff0d0, sun: 0xffe0a0, fogN: 1300, fogF: 2800, mini: { grass: [220, 180, 120], walk: [230, 210, 170], water: [60, 150, 170] } } },
-    { id: 'snow', name: 'Snowy City', lvl: 18, seed: 1224, ic: '❄', col: '#bfe6ff', text: 'Frozen streets and icy roads: cars slide. The dead do not feel the cold.', item: 'Snow Globes', weather: ['snow', 'snow', 'clear', 'fog'],
+    { id: 'snow', name: 'Snowy City', lvl: 18, seed: 1224, ic: 'snow', col: '#bfe6ff', text: 'Frozen streets and icy roads: cars slide. The dead do not feel the cold.', item: 'Snow Globes', weather: ['snow', 'snow', 'clear', 'fog'],
       th: { drift: '#f6f9fc', grass: '#eef4fa', grassDot: 'rgba(160,190,220,.3)', flowers: false, walk: '#e8eef4', curb: '#b4bcc8', plaza: ['#e4eaf2', '#d8e0ea'], road: '#5a606c', line: '#e8eef4', water: '#5a8aa8', sea: 0x5a8aa8, shore: '#f4f8fc',
         walls: ['#a85a4a', '#8a9ab0', '#c8b8a0', '#6a7a90', '#b0a090'], roofs: ['#f4f8fc', '#e8eef6'], glass: .15, hgt: .9, tree: 'pine', treeCols: ['#2f6a4a', '#3a7a54', '#2a5a40'], park: .74, grip: .55,
         sky: 0xc8d4e0, hemi: 0xf0f4ff, sun: 0xe8f0ff, fogN: 900, fogF: 2300, mini: { grass: [230, 240, 250], walk: [210, 218, 228], water: [80, 130, 160] } } },
-    { id: 'future', name: 'Neon City', lvl: 24, seed: 2099, ic: '🌆', col: '#ff4dd2', text: 'A city of tomorrow: neon towers, glowing roads and hover cars left humming in the street.', item: 'Data Chips', weather: ['clear', 'rain', 'neon'],
+    { id: 'future', name: 'Neon City', lvl: 24, seed: 2099, ic: 'neon', col: '#ff4dd2', text: 'A city of tomorrow: neon towers, glowing roads and hover cars left humming in the street.', item: 'Data Chips', weather: ['clear', 'rain', 'neon'],
       th: { grass: '#2a2c3a', grassDot: 'rgba(120,60,200,.25)', flowers: false, walk: '#3a3c4c', curb: '#5a5ce0', plaza: ['#30324a', '#383a54'], road: '#1e2030', line: '#4dfcff', lot: '#24263a', gas: '#3a3c50', water: '#1a2a5a', sea: 0x1a2a5a, shore: '#4dfcff',
         walls: ['#2a2e48', '#3a2e58', '#1e3448', '#2e2e3e'], roofs: ['#ff4dd2', '#4dfcff', '#9b5cff', '#ffd23f'], glass: .7, hgt: 2.1, tree: 'pylon', treeCols: ['#4dfcff', '#ff4dd2', '#9b5cff'], park: .7, bldK: .7,
         sky: 0x2a2440, hemi: 0xb0a0ff, sun: 0xc8b0ff, fogN: 1000, fogF: 2500, neon: true, mini: { grass: [50, 50, 70], walk: [70, 70, 90], water: [30, 40, 90] } } },
@@ -212,15 +212,15 @@
 
   /* ---------- festivals: one each week, in turn; each brings its own look, a bonus and three challenges, and comes back later ---------- */
   const FESTS = [
-    { id: 'bloodmoon', name: 'Blood Moon', ic: '🌕', col: '#ff3b3b', text: 'Every night is red. Zombie kills give +50% XP.', xpK: 1.5, night: true, sky: 0x5a2024,
+    { id: 'bloodmoon', name: 'Blood Moon', ic: 'moon', col: '#ff3b3b', text: 'Every night is red. Zombie kills give +50% XP.', xpK: 1.5, night: true, sky: 0x5a2024,
       ch: [{ ev: 'kill', n: 666, t: 'Kill 666 zombies under the Blood Moon' }, { ev: 'combo', n: 9, t: 'Get a x9 combo', max: true }, { ev: 'boss', n: 5, t: 'Defeat 5 bosses' }] },
-    { id: 'carnival', name: 'Carnival of the Dead', ic: '🎪', col: '#ffd23f', text: 'Confetti on every kill and +25% cash.', cashK: 1.25, confetti: true,
+    { id: 'carnival', name: 'Carnival of the Dead', ic: 'tent', col: '#ffd23f', text: 'Confetti on every kill and +25% cash.', cashK: 1.25, confetti: true,
       ch: [{ ev: 'cash', n: 25000, t: 'Earn $25,000' }, { ev: 'mission', n: 5, t: 'Complete 5 missions' }, { ev: 'collect', n: 4, t: 'Find 4 collectibles' }] },
-    { id: 'speedweek', name: 'Speed Week', ic: '🏁', col: '#4dfcff', text: 'Racing event: race rewards are doubled.', raceK: 2,
+    { id: 'speedweek', name: 'Speed Week', ic: 'flag', col: '#4dfcff', text: 'Racing event: race rewards are doubled.', raceK: 2,
       ch: [{ ev: 'race', n: 6, t: 'Finish 6 races' }, { ev: 'gold', n: 3, t: 'Win 3 gold medals' }, { ev: 'drive', n: 30, t: 'Drive 30 km', km: true }] },
-    { id: 'scavenger', name: 'Scavenger Hunt', ic: '🧭', col: '#7ad957', text: 'Supply drops everywhere: loot pays double.', lootK: 2,
+    { id: 'scavenger', name: 'Scavenger Hunt', ic: 'compass', col: '#7ad957', text: 'Supply drops everywhere: loot pays double.', lootK: 2,
       ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'delivery', n: 5, t: 'Finish 5 deliveries' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
-    { id: 'neon', name: 'Neon Nights', ic: '💡', col: '#ff4dd2', text: 'The city glows: the nights never quite end, and +25% XP from everything.', xpK: 1.25, night: true, neon: true,
+    { id: 'neon', name: 'Neon Nights', ic: 'bulb', col: '#ff4dd2', text: 'The city glows: the nights never quite end, and +25% XP from everything.', xpK: 1.25, night: true, neon: true,
       ch: [{ ev: 'kill', n: 400, t: 'Kill 400 zombies at night' }, { ev: 'wreck', n: 20, t: 'Wreck 20 cars' }, { ev: 'side', n: 3, t: 'Finish 3 side quests' }] },
   ];
   const FEST_REW = { cash: 7500, xp: 700 };
@@ -366,12 +366,12 @@
   ];
   // the repeatable jobs on the board: one of each kind per district, with new places every time you take them
   const JOBS = [
-    { id: 'explore', name: 'Scout Run', ic: '🧭', kind: 'explore', txt: 'Check three spots for survivors.', steps: [{ k: 'go', at: 'near', t: 'Scout spot 1' }, { k: 'go', at: 'near', t: 'Scout spot 2' }, { k: 'go', at: 'far', t: 'Scout spot 3' }], cash: 900, xp: 160 },
-    { id: 'delivery', name: 'Delivery', ic: '📦', kind: 'delivery', txt: 'Pick up a package and get it there in time.', steps: [{ k: 'pick', t: 'Pick up the package' }, { k: 'drop', time: 70, t: 'Deliver it' }], cash: 1100, xp: 180 },
-    { id: 'race', name: 'Street Race', ic: '🏁', kind: 'race', txt: 'Checkpoints, a clock, and nothing to lose.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 60, t: 'Hit every checkpoint' }], cash: 1300, xp: 200 },
-    { id: 'course', name: 'Cone Course', ic: '🚧', kind: 'course', txt: 'An obstacle course: each cone you hit costs 2 seconds.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 65, cones: true, t: 'Clear the course' }], cash: 1400, xp: 220 },
-    { id: 'collect', name: 'Scavenge', ic: '🎒', kind: 'collect', txt: 'Supplies were dropped all over. Grab them.', steps: [{ k: 'collect', n: 5, time: 100, t: 'Grab the supplies' }], cash: 1000, xp: 170 },
-    { id: 'clear', name: 'Clean Sweep', ic: '💀', kind: 'combat', txt: 'Clear a block of the dead.', steps: [{ k: 'go', at: 'near', t: 'Get to the block' }, { k: 'kill', n: 20, t: 'Kill 20 zombies' }], cash: 1000, xp: 170 },
+    { id: 'explore', name: 'Scout Run', ic: 'compass', kind: 'explore', txt: 'Check three spots for survivors.', steps: [{ k: 'go', at: 'near', t: 'Scout spot 1' }, { k: 'go', at: 'near', t: 'Scout spot 2' }, { k: 'go', at: 'far', t: 'Scout spot 3' }], cash: 900, xp: 160 },
+    { id: 'delivery', name: 'Delivery', ic: 'box', kind: 'delivery', txt: 'Pick up a package and get it there in time.', steps: [{ k: 'pick', t: 'Pick up the package' }, { k: 'drop', time: 70, t: 'Deliver it' }], cash: 1100, xp: 180 },
+    { id: 'race', name: 'Street Race', ic: 'flag', kind: 'race', txt: 'Checkpoints, a clock, and nothing to lose.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 60, t: 'Hit every checkpoint' }], cash: 1300, xp: 200 },
+    { id: 'course', name: 'Cone Course', ic: 'cone', kind: 'course', txt: 'An obstacle course: each cone you hit costs 2 seconds.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 65, cones: true, t: 'Clear the course' }], cash: 1400, xp: 220 },
+    { id: 'collect', name: 'Scavenge', ic: 'bag', kind: 'collect', txt: 'Supplies were dropped all over. Grab them.', steps: [{ k: 'collect', n: 5, time: 100, t: 'Grab the supplies' }], cash: 1000, xp: 170 },
+    { id: 'clear', name: 'Clean Sweep', ic: 'skull', kind: 'combat', txt: 'Clear a block of the dead.', steps: [{ k: 'go', at: 'near', t: 'Get to the block' }, { k: 'kill', n: 20, t: 'Kill 20 zombies' }], cash: 1000, xp: 170 },
   ];
   const ALLMISS = () => STORY.concat(SIDEQ, JOBS);
 
@@ -379,9 +379,9 @@
   const MODES = [
     { id: 'city', name: 'Zombie Town', sub: 'Free roam · Missions · Dead cops', lvl: 1 },
     { id: 'zombie', name: 'Endless Waves', sub: 'Arcade · Waves · Bosses', lvl: 1 },
-    { id: 'blitz', name: 'Blitz', sub: '3 minutes · Score attack', lvl: 2, ic: '⏱', col: '#ff8a3d' },
-    { id: 'race', name: 'Racing', sub: 'Tracks · Medals · Best times', lvl: 4, ic: '🏁', col: '#4dfcff' },
-    { id: 'explore', name: 'Explore', sub: 'Quiet streets · Secrets', lvl: 5, ic: '🧭', col: '#7ad957' },
+    { id: 'blitz', name: 'Blitz', sub: '3 minutes · Score attack', lvl: 2, ic: 'clock', col: '#ff8a3d' },
+    { id: 'race', name: 'Racing', sub: 'Tracks · Medals · Best times', lvl: 4, ic: 'flag', col: '#4dfcff' },
+    { id: 'explore', name: 'Explore', sub: 'Quiet streets · Secrets', lvl: 5, ic: 'compass', col: '#7ad957' },
   ];
   const BLITZ_T = 180;
 
