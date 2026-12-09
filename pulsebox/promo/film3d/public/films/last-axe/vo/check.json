@@ -39,16 +39,6 @@
   "pesq": 3.65,
   "heard": "axe spin throw axes into a spinning log"
  },
- "s2": {
-  "note": "clean",
-  "lit": 0.987,
-  "extra": [],
-  "wp": 0.55,
-  "rate": 3.08,
-  "sim": 0.868,
-  "pesq": 4.03,
-  "heard": "the lumberjack fair five logs top score winds"
- },
  "s3": {
   "note": "clean",
   "lit": 1.0,
@@ -108,5 +98,115 @@
   "sim": 0.873,
   "pesq": 3.95,
   "heard": "so she held for focus the log slows while the meter drains"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.64,
+  "sim": 0.914,
+  "pesq": 3.52,
+  "heard": "land right next to another axe close call bonus point"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.09,
+  "sim": 0.871,
+  "pesq": 3.86,
+  "heard": "close call times two times three"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.42,
+  "sim": 0.878,
+  "pesq": 3.8,
+  "heard": "stage five boss log faster with three axes already in it"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.26,
+  "sim": 0.903,
+  "pesq": 3.77,
+  "heard": "one axe left she needs seven points"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 4.26,
+  "sim": 0.895,
+  "pesq": 3.87,
+  "heard": "she skipped the big gap and aimed for the tiny one"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 2.68,
+  "sim": 0.793,
+  "pesq": 4.01,
+  "heard": "hold hold let go"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 2.84,
+  "sim": 0.871,
+  "pesq": 4.05,
+  "heard": "stick one close call one boss clear five"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.47,
+  "sim": 0.903,
+  "pesq": 3.82,
+  "heard": "fifty to forty nine tilly wins"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 4.03,
+  "sim": 0.902,
+  "pesq": 4.06,
+  "heard": "magnus is now taking lessons from a ten year old"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.26,
+  "rate": 3.03,
+  "sim": 0.913,
+  "pesq": 3.65,
+  "heard": "aspin is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

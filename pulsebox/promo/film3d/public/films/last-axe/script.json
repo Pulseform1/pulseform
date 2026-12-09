@@ -66,17 +66,6 @@
    "dur": 2.746
   },
   {
-   "id": "s2",
-   "who": "N",
-   "text": "The lumberjack fair. Five logs. Top score wins.",
-   "shot": "fair",
-   "cap": "The lumberjack fair. Five logs. Top score wins.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.012
-  },
-  {
    "id": "s3",
    "who": "N",
    "text": "Magnus. Royal axes. Never misses.",
@@ -150,7 +139,8 @@
    "cap": "Land right next to another axe? Close call. Bonus point.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.162
   },
   {
    "id": "s10",
@@ -160,7 +150,8 @@
    "cap": "Close call. Times two. Times three!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.89
   },
   {
    "id": "s11",
@@ -170,17 +161,8 @@
    "cap": "Stage five. Boss log. Faster, with three axes already in it.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "Her focus ran dry... so she sliced an apple. Focus, back!",
-   "shot": "apple",
-   "cap": "Her focus ran dry... so she sliced an apple. Focus, back!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.546
   },
   {
    "id": "s13",
@@ -190,7 +172,8 @@
    "cap": "One axe left. She needs seven points.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.408
   },
   {
    "id": "s14",
@@ -200,7 +183,8 @@
    "cap": "She skipped the big gap... and aimed for the tiny one.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.796
   },
   {
    "id": "s15",
@@ -210,17 +194,8 @@
    "cap": "Hold... hold... let go!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s16",
-   "who": "N",
-   "text": "Close call!",
-   "shot": "hit",
-   "cap": "Close call!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.856
   },
   {
    "id": "s17",
@@ -228,9 +203,10 @@
    "text": "Stick, one. Close call, one. Boss clear, five!",
    "shot": "tally",
    "cap": "Stick, one. Close call, one. Boss clear, five!",
-   "gap": 0.12,
+   "gap": 1.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.289
   },
   {
    "id": "s18",
@@ -240,7 +216,8 @@
    "cap": "Fifty to forty-nine. Tilly wins!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.087
   },
   {
    "id": "s19",
@@ -250,7 +227,8 @@
    "cap": "Magnus is now taking lessons. From a ten-year-old.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.648
   },
   {
    "id": "n90",
@@ -260,7 +238,8 @@
    "cap": "Axe Spin is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.294
   },
   {
    "id": "n91",
@@ -270,7 +249,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

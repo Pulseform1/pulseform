@@ -41,12 +41,12 @@ export async function makeShots(renderer, tl) {
   const P = (c, o) => kit.P(c, { fume: 0, sweat: 0, ...o });
   const tilly = mk(TILLYS, { res: 1.6 }), tillyHi = mk(TILLYS, { res: 3.2 }), magnus = mk(MAGNUSS, { res: 1.6 }), magnusHi = mk(MAGNUSS, { res: 3.2 });
   const folk = Array.from({ length: 12 }, (_, i) => mk(FOLK(i), { res: 1.1 }));
-  const S = (id) => tl.shots.find((s) => s.id === id), D = (id) => (S(id) ? S(id).dur : 3), WA = (shot, line, re, f) => wordAt(S(shot), line, re, f);
+  const S = (id) => tl.shots.find((s) => s.id === id), D = (id) => (S(id) ? S(id).dur : 3), WA = (shot, line, re, f) => (S(shot) ? wordAt(S(shot), line, re, f) : 1);
 
   // ------------------------------------------------------------------ the runs (game.js; times are game seconds)
   // run a log so that throw #idx lands at its target angle at game time Th (by turning the log's starting angle)
-  const tuned = (o, idx, Th) => { let r = makeRun(o); for (let k = 0; k < 4; k++) { const e = r.evs[idx]; const da = angDiff(r.local(Th), e.target ?? o.throws[idx].a);
-      o = { ...o, rot0: (o.rot0 || 0) + da }; r = makeRun(o); } return r; };
+  const tuned = (o, idx, Th) => { let r = makeRun(o); for (let k = 0; k < 20; k++) { const e = r.evs[idx]; const da = angDiff(r.local(Th), e.target ?? o.throws[idx].a); if (Math.abs(da) < 0.002 && Math.abs(e.hit - Th) < 0.02) break;
+      o = { ...o, rot0: (o.rot0 || 0) + da }; r = makeRun(o); } if (Math.abs(r.evs[idx].hit - Th) > 0.05) console.warn("last-axe: tuning missed", o.stage, r.evs[idx].hit, Th); return r; };
   // Magnus, stage 1 (5 axes, steady spin): five quick throws, the log breaks
   const Dclr = D("clear"), wNext = WA("clear", "s5", /^next/i, 0.75), wTap = WA("clear", "s5", /^tap/i, 0.05);
   const R1 = makeRun({ stage: 1, pattern: 0, dir: -1, T: Dclr + 3, rot0: 0.7, apples: [{ a: 4.2 }], focus0: 1,
@@ -72,10 +72,10 @@ export async function makeShots(renderer, tl) {
   const AIMR = 0.32, SLOR = 0.26;   // the aim and the slow motion run at a third and a quarter of game speed
   const Grel = GAIM + Daim * AIMR + wGo * SLOR, Ghit = Grel + FL;
   const RB = tuned({ stage: 5, pattern: 3, dir: 1, T: Ghit + 6, pre: [A[0], A[4], A[8]], apples: [{ a: 4.45 }, { a: 2.0, gold: true }], focus0: 0.62, closeN0: 3, score0: 35,
-    hold: [[GA - 0.8, GA + 2.5], [GAIM - 0.3, Ghit + 3]],
+    hold: [[GAIM - 0.3, Ghit + 3]],
     throws: [{ a: A[1], after: 0.8 }, { a: A[3], after: Dboss * 0.55 }, { a: A[7], after: GA + wSliced - 1.2 }, ...[10, 5, 2, 9, 6].map((i, k) => ({ a: A[i], after: GA + Dap + 0.3 + k * 0.85 })),
-      { a: TINY, after: Ghit - 0.3, release: true }] }, 8, Ghit);
-  window.lastAxe = { R1, R3, R4, RB };   // (for checking)
+      { a: TINY, t: Ghit, release: true }] }, 8, Ghit);
+  window.lastAxe = { R1, R3, R4, RB, Ghit, Grel, GAIM, GA, GN };   // (for checking)
 
   // ------------------------------------------------------------------ the log on screen
   const spinnerW = (rot) => -rot;
@@ -230,12 +230,9 @@ export async function makeShots(renderer, tl) {
       P(magnus, { pos: V(1.2, 0, THROW_Z + 0.6), ...facing(V(1.2, 0, THROW_Z + 0.6), V(-1, 1, THROW_Z)), expr: "smug", armA: [0.3, 0.3], armB: [0.3, 0.3] });
       P(tilly, { pos: V(-1.2, 0, THROW_Z + 0.9), ...facing(V(-1.2, 0, THROW_Z + 0.9), V(1, 1, THROW_Z)), expr: "smile", armA: [0.3, 0.3], armB: [0.3, 0.3] });
       endFx();
-      const w0 = wordAt(sh, "s1", /^axe/i, 0.05), w1 = wordAt(sh, "s2", /^lumberjack/i, 0.6), w5 = wordAt(sh, "s2", /^logs/i, 0.75), wt = wordAt(sh, "s2", /^top/i, 0.85);
-      kit.draw((g) => { const s1 = sh.L("s2") - 0.15;
-        if (lt < s1 + 0.3) kit.ink(g, "AXE SPIN", W / 2, H * 0.22, 170 * (0.7 + 0.3 * eo((lt - w0) * 3)), "#ffb547", -0.05, clamp((lt - w0) * 5) * clamp((s1 + 0.3 - lt) / 0.3));
-        kit.ink(g, "LUMBERJACK FAIR", W / 2, H * 0.1, 96 * (0.7 + 0.3 * eo((lt - w1) * 3)), "#ffe36e", -0.05, clamp((lt - w1) * 5));
-        kit.ink(g, "5 LOGS EACH", W / 2, H * 0.165, 104 * (0.7 + 0.3 * eo((lt - w5) * 3)), "#ffffff", -0.05, clamp((lt - w5) * 5));
-        kit.ink(g, "TOP SCORE WINS", W / 2, H * 0.23, 104 * (0.7 + 0.3 * eo((lt - wt) * 3)), "#7cf2ff", -0.05, clamp((lt - wt) * 5)); });
+      const w0 = wordAt(sh, "s1", /^axe/i, 0.05), w1 = w0 + 0.45, out = clamp((D0 * 0.5 - lt) / 0.3);
+      kit.draw((g) => { kit.ink(g, "AXE SPIN", W / 2, H * 0.17, 170 * (0.7 + 0.3 * eo((lt - w0) * 3)), "#ffb547", -0.05, clamp((lt - w0) * 5) * out);
+        kit.ink(g, "THE LUMBERJACK FAIR", W / 2, H * 0.245, 80 * (0.7 + 0.3 * eo((lt - w1) * 3)), "#ffe36e", -0.05, clamp((lt - w1) * 5) * out); });
       return R0({ capY: H * 0.78 });
     },
 
@@ -282,7 +279,7 @@ export async function makeShots(renderer, tl) {
     board1(lt, sh) {
       const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), b = G.board.position.clone(); G.focus(b, 10);
       const fi = wordAt(sh, "s6", /^forty/i, 0.6), n = Math.round(49 * sm(0.2, fi + 0.3, lt));
-      G.board.userData.set(rows("", String(n)), { title: "AXE SPIN", hi: 1, k: 1, sub: "MAGNUS: 5 LOGS DONE" });
+      G.board.userData.set(rows("", String(n)), { title: "AXE SPIN", hi: 1, k: 1, sub: "MAGNUS: STAGE 5 CLEAR" });
       const n0 = V(Math.sin(G.board.rotation.y), 0, Math.cos(G.board.rotation.y)); aim(cam, b.clone().addScaledVector(n0, lerp(10.2, 9.4, k)).add(V(0.4, lerp(2.6, 2.7, k), 0)), b.clone().add(V(0.3, 2.6, 0)), 50);
       const mp = b.clone().addScaledVector(n0, 2.2).add(V(1.0, 0, 0)), o = { pos: mp, ...facing(mp, b.clone().add(V(0, 3, 0))), back: false, expr: "laugh", armA: [2.5 + Math.sin(lt * 5) * 0.1, 1.2], armB: [2.5 + Math.sin(lt * 5 + 1) * 0.1, 1.2] };
       P(magnus, o); G.logN.visible = true; crowd(lt, cheerO); endFx();
@@ -311,7 +308,7 @@ export async function makeShots(renderer, tl) {
       if (lt > he) kit.draw((g) => kit.ink(g, "HOLD", W * 0.22, H * 0.58, 96, "#7cf2ff", -0.04, clamp((lt - he) / 0.25) * clamp((rel - lt) / 0.15)));
       if (lt > sl - 0.1) label(LOG.clone().add(V(0, LR + 0.55, 0)), "SLOW...", (lt - sl) / 0.4 * clamp((rel - 0.05 - lt) / 0.15), "#7cf2ff", 96);
       if (lt > dr - 0.1) kit.draw((g) => kit.ink(g, "DRAINS ▼", W - 230, H * 0.64 - 600, 60, "#7cf2ff", -0.04, clamp((lt - dr) * 4)));
-      if (lt > rel) banner("LET GO: THROW!", "#ffffff", lt - rel, H * 0.25, 80, 1.2);
+      if (lt > rel) banner("LET GO: THROW!", "#ffffff", lt - rel, H * 0.6, 84, 1.2);
       return R0({ capY: H * 0.8 });
     },
 
@@ -346,7 +343,7 @@ export async function makeShots(renderer, tl) {
       const T = thrower(tilly, RB, gt, { expr: "worried" }); const s = showRun(RB, gt, { from: T.from }); endFx(); crowd(lt, watchO);
       hud(s, { stage: false }); const bl = wordAt(sh, "s11", /^boss/i, 0.3), th = wordAt(sh, "s11", /^three/i, 0.7), fa = wordAt(sh, "s11", /^faster/i, 0.5);
       banner("Boss log!", "#ff8ad8", lt - bl + 0.05, H * 0.27, 130, 1.6);
-      if (lt > th - 0.1) RB.o.pre.forEach((a, i) => label(rimPt(RB, gt, a, LR + 0.95), "1 2 3".split(" ")[i], (lt - th - i * 0.12) / 0.3, "#ffe36e", 80));
+      if (lt > th - 0.1) RB.o.pre.forEach((a, i) => label(rimPt(RB, gt, a, LR + 0.95), "1 2 3".split(" ")[i], (lt - th - i * 0.12) / 0.3, "#ffe36e", 104));
       if (lt > fa - 0.1) label(LOG.clone().add(V(0, LR + 1.0, 0)), "FASTER", (lt - fa) / 0.4 * clamp((th - 0.1 - lt) / 0.15 + 1), "#ffb547", 84);
       return R0({ capY: H * 0.82 });
     },
@@ -386,27 +383,27 @@ export async function makeShots(renderer, tl) {
       const T = thrower(tilly, RB, gt); const s = showRun(RB, gt, { from: T.from }); endFx();
       hud(s, { stage: false });
       const bg = wordAt(sh, "s14", /^big/i, 0.3), ti = wordAt(sh, "s14", /^tiny/i, 0.75);
-      const bk = clamp((lt - bg) * 3) * clamp((ti - 0.25 - lt) / 0.3 + 1); rimArc(RB, gt, A[2] + 0.12, A[3] - 0.12, "#7dffb0", bk); if (bk > 0) label(rimPt(RB, gt, BIGG, LR + 0.95), "BIG GAP", bk, "#7dffb0", 70);
+      const bk = clamp((lt - bg) * 3) * clamp((ti - 0.25 - lt) / 0.3 + 1); rimArc(RB, gt, A[2] + 0.12, A[3] - 0.12, "#7dffb0", bk); if (bk > 0) label(rimPt(RB, gt, BIGG, LR + 0.95), "BIG GAP", bk, "#7dffb0", 92);
       if (bk > 0 && lt > bg + 0.4) { const bx = clamp((lt - bg - 0.4) * 4) * clamp((ti - 0.25 - lt) / 0.2 + 1); kit.draw((g) => { const [x, y] = kit.toScreen(rimPt(RB, gt, BIGG, LR + 0.95)); kit.ink(g, "✗", x + 150, y, 110, "#ff5d5d", 0, bx); }); }
-      const tk = clamp((lt - ti) * 3); rimArc(RB, gt, A[5] + 0.03, A[6] - 0.03, "#7cf2ff", tk); if (tk > 0) label(rimPt(RB, gt, TINY, LR + 0.95), "TINY ONE", tk, "#7cf2ff", 76);
+      const tk = clamp((lt - ti) * 3); rimArc(RB, gt, A[5] + 0.03, A[6] - 0.03, "#7cf2ff", tk); if (tk > 0) label(rimPt(RB, gt, TINY, LR + 0.95), "TINY ONE", tk, "#7cf2ff", 96);
       return R0({ capY: H * 0.86 });
     },
 
     // 18. Hold... hold... let go! (slow motion: her face; FOCUS holding the log nearly still; the throw)
     slowmo(lt, sh) {
       const cam = use(G), D0 = sh.dur, gt = GAIM + Daim * AIMR + lt * SLOR, go = wordAt(sh, "s15", /^let/i, 0.8), h1 = wordAt(sh, "s15", /^hold/i, 0.1); G.focus(V(0, 1.5, 3), 8);
-      const hd = THR.clone().add(V(0, 0.75, 0));
-      if (lt < go) { const k = ease(clamp(lt / go)); aim(cam, hd.clone().add(V(lerp(0.75, 0.55, k), lerp(0.25, 0.2, k), lerp(-1.9, -1.45, k))), hd.clone().add(V(0, 0.08, 0)), 40); }
-      else { const l = lt - go, k = ease(clamp(l / (D0 - go))); gameCam(cam, k, { dz: -0.8 }); }
-      const T = thrower(tilly, RB, gt, { expr: lt < go ? "determined" : "grin", extra: lt < go ? { armB: [1.6, 0.6] } : {} }); const s = showRun(RB, gt, { from: T.from }); endFx(); crowd(lt, watchO);
+      const hd = THR.clone().add(V(0, 0.75, 0)), cut = go - 0.45;
+      if (lt < cut) { const k = ease(clamp(lt / cut)); aim(cam, hd.clone().add(V(lerp(0.75, 0.55, k), lerp(0.25, 0.2, k), lerp(-1.9, -1.45, k))), hd.clone().add(V(0, 0.08, 0)), 40); }
+      else { const l = lt - cut, k = ease(clamp(l / (D0 - cut))); gameCam(cam, k, { dz: -0.8 }); }
+      const T = thrower(tilly, RB, gt, { expr: lt < go ? "determined" : "grin", extra: lt < cut ? { armB: [1.6, 0.6] } : {} }); const s = showRun(RB, gt, { from: T.from }); endFx(); crowd(lt, watchO);
       hud(s, { stage: false, left: false });
       const ws = [h1, wordAt(sh, "s15", /^hold/i, 0.35)]; const sl = sh.lines[0].words.filter((w) => /^hold/i.test(w.w)); if (sl[1]) ws[1] = sl[1].t - sh.t0;
-      kit.draw((g) => { ws.forEach((w, i) => { const a = clamp((lt - w) * 4) * clamp((go - lt) / 0.15); kit.ink(g, "HOLD...", W / 2, H * (0.2 + i * 0.08), 110, "#7cf2ff", -0.04, a); }); });
+      kit.draw((g) => { ws.forEach((w, i) => { const a = clamp((lt - w) * 4) * clamp((cut + 0.1 - lt) / 0.15); kit.ink(g, "HOLD...", W / 2, H * (0.2 + i * 0.08), 110, "#7cf2ff", -0.04, a); }); });
       banner("LET GO!", "#ffffff", lt - go + 0.05, H * 0.07, 150, 1.4);
-      return R0({ post: lt < go ? dofTo(hd, 0.0008, 0.008) : {}, capY: H * 0.84, fx: { vignette: 0.32 } });
+      return R0({ post: lt < cut ? dofTo(hd, 0.0008, 0.008) : {}, capY: H * 0.84, fx: { vignette: 0.32 } });
     },
 
-    // 19. Close call! (it lands in the tiny gap: CLOSE CALL x4, and the boss log bursts)
+    // 19. (no words: played in the lead of the tally shot) it lands in the tiny gap: CLOSE CALL x4, and the boss log bursts)
     hit(lt, sh) {
       const cam = use(G), D0 = sh.dur, gt = Ghit - 0.06 + lt * 0.45; G.focus(V(0, 2, 1), 10);
       const hp = HIT(); aim(cam, hp.clone().add(V(0.9, -0.1, 4.2)).lerp(V(0.6, 2.4, 8.6), ease(clamp((lt - 0.3) / (D0 - 0.3)))), hp.clone().add(V(0, 0.6, 0)).lerp(LOG, ease(clamp((lt - 0.3) / (D0 - 0.3)))), 50); shake(cam, 0.05 * clamp(1 - lt * 2), lt);
@@ -417,7 +414,8 @@ export async function makeShots(renderer, tl) {
 
     // 20. Stick, one. Close call, one. Boss clear, five! (the chunks coming down, Tilly with her arms up; the score counts up)
     tally(lt, sh) {
-      const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), gt = Ghit - 0.06 + D("hit") * 0.45 + lt * 0.3; G.focus(V(0, 1.5, 3), 10);
+      const ld = sh.lead; if (lt < ld) return SH.hit(lt, { ...sh, dur: ld });   // (the hit itself: no words, just the game's CLOSE CALL)
+      const cam = use(G), D0 = sh.dur, k = ease(clamp((lt - ld) / (D0 - ld))), gt = Ghit - 0.06 + ld * 0.45 + (lt - ld) * 0.3; G.focus(V(0, 1.5, 3), 10);
       aim(cam, V(lerp(1.9, 1.6, k), lerp(1.35, 1.45, k), THROW_Z - lerp(3.3, 2.9, k)), V(-0.45, 1.25, THROW_Z + 0.25), 50);
       const T = thrower(tilly, RB, gt, { expr: "laugh", extra: { armA: [2.0 + Math.sin(lt * 9) * 0.15, 0.3], armB: [2.0 + Math.sin(lt * 8) * 0.15, 0.3], bounce: Math.abs(Math.sin(lt * 7)) * 0.08 } }); showRun(RB, gt, { from: T.from }); endFx(); crowd(lt, cheerO);
       const ws = [/^stick/i, /^close/i, /^boss/i].map((re, i) => wordAt(sh, "s17", re, 0.1 + i * 0.3)), pts = [["+1", "STICK", 44], ["+1", "CLOSE CALL", 45], ["+5", "BOSS CLEAR", 50]];
@@ -456,7 +454,7 @@ export async function makeShots(renderer, tl) {
   // the game's sounds in the film: every throw, stick, close call, apple and break, at film time (for score.js)
   const GMAP = { hook: [RB, (lt, sh) => { const fz = sh.L("h2") - 0.12; return lt < fz ? lerp(FREEZE - fz * 0.3, FREEZE, lt / fz) : null; }], clear: [R1, (lt) => lt], spin: [R3, (lt) => lt], focus: [R3, (lt) => Dspin + lt],
     close: [R4, (lt) => lt], combo: [R4, (lt) => { const w = cbW.map((x) => x - 0.25), seg = lt < w[1] ? 0 : 1; return R4.evs[1 + seg].hit + (lt - cbW[seg]) * 0.9; }],
-    boss: [RB, (lt) => lt], apple: [RB, (lt) => GA + lt], aim: [RB, (lt) => GAIM + lt * AIMR], slowmo: [RB, (lt) => GAIM + Daim * AIMR + lt * SLOR], hit: [RB, (lt) => Ghit - 0.06 + lt * 0.45], tally: [RB, (lt) => Ghit - 0.06 + D("hit") * 0.45 + lt * 0.3] };
+    boss: [RB, (lt) => lt], apple: [RB, (lt) => GA + lt], aim: [RB, (lt) => GAIM + lt * AIMR], slowmo: [RB, (lt) => GAIM + Daim * AIMR + lt * SLOR], tally: [RB, (lt, sh) => lt < sh.lead ? Ghit - 0.06 + lt * 0.45 : Ghit - 0.06 + sh.lead * 0.45 + (lt - sh.lead) * 0.3] };
   tl.axeEvents = []; for (const [id, [run, f]] of Object.entries(GMAP)) { const sh = S(id); if (!sh) continue; let prev = null;
     for (let lt = 0; lt < sh.dur; lt += 1 / 120) { const g = f(lt, sh); if (g == null) { prev = null; continue; } if (prev != null && g > prev) { const t = sh.t0 + lt, slow = (g - prev) * 120;
         for (const e of run.evs) { if (prev < e.rel && g >= e.rel) tl.axeEvents.push({ t, k: "throw", slow, shot: id }); if (prev < e.hit && g >= e.hit) tl.axeEvents.push({ t, k: "stick", close: e.close, closeN: e.closeN, apple: e.nApples > 0, slow, shot: id }); }

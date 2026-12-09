@@ -47,7 +47,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     impact(ctx, big, fz, 0.5); drone(fz, s.t1 - fz); hiss(ctx, sfx, { t: fz, dur: 0.6, gain: 0.1, freq: 5000, freqTo: 1500, q: 0.6 }); heartbeat(ctx, sfx, fz + 0.5, 0.4); }
   { const s = S("rewind"); tapeStop(s.t0, 0.3); warble(s.t0, s.dur); riser(ctx, music, s.t0, s.dur, 0.05); }
   // ===== the fair: the hoedown kicks in
-  { const s = S("fair"); band(s.t0, s.t1, 1); stab(wordT("s1", /^axe/i), 1.2); [/^five/i, /^top/i].forEach((re) => stab(wordT("s2", re), 0.8)); cheer(s.t0 + 0.5, 2, 0.6); }
+  { const s = S("fair"); band(s.t0, s.t1, 1); stab(wordT("s1", /^axe/i), 1.2); stab(wordT("s1", /^spinning/i), 0.8); cheer(s.t0 + 0.5, 2, 0.6); }
   { const s = S("magnus"); band(s.t0, s.t1, 0.8); chime(ctx, sfx, wordT("s3", /^royal/i), 0.06); tone(ctx, sfx, { t: wordT("s3", /^never/i), dur: 0.3, freq: 880, glideTo: 1320, type: "triangle", gain: 0.03, release: 0.2 }); }
   { const s = S("tilly"); banjo(s.t0, s.t1, 0.8); bass(s.t0, s.t1, 0.6); drums(s.t0, s.t1, 0.4, false); tone(ctx, sfx, { t: wordT("s4", /^free/i), dur: 0.25, freq: 520, glideTo: 380, type: "triangle", gain: 0.04, release: 0.15 }); }
   { const s = S("clear"); band(s.t0, s.t1, 1); }
@@ -62,14 +62,14 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== the boss log: the band goes minor, a braam
   { const s0 = S("boss").t0, s1 = S("need").t1; MINOR.push([s0, s1]); }
   { const s = S("boss"); band(s.t0, s.t1, 1.05); braam(ctx, big, wordT("s11", /^boss/i), 40, 0.12); }
-  { const s = S("apple"), dr = wordT("s12", /^dry/i), sl = wordT("s12", /^sliced/i); drums(s.t0, dr, 0.6, false); bass(s.t0, s.t1, 0.7); sEmpty(dr - 0.25); sEmpty(dr + 0.05); banjo(sl, s.t1, 1); drums(sl, s.t1, 1); }
+  if (S("apple")) { const s = S("apple"), dr = wordT("s12", /^dry/i), sl = wordT("s12", /^sliced/i); drums(s.t0, dr, 0.6, false); bass(s.t0, s.t1, 0.7); sEmpty(dr - 0.25); sEmpty(dr + 0.05); banjo(sl, s.t1, 1); drums(sl, s.t1, 1); }
   { const s = S("need"); bass(s.t0, s.t1, 0.7); for (let t = s.t0; t < s.t1; t += b) kick(ctx, music, t, 0.2); riser(ctx, music, s.t0, s.dur, 0.05); }
   // ===== the aim and the slow motion: everything drops into a deep drone and a slow heartbeat
   { const s = S("aim"), s2 = S("slowmo"), go = wordT("s15", /^let/i); tapeStop(s.t0, 0.5); drone(s.t0, go - s.t0 + 0.4, 1.1); for (let t = s.t0 + 0.3; t < go - 0.2; t += 0.75) heartbeat(ctx, sfx, t, 0.35);
     hiss(ctx, sfx, { t: s.t0, dur: go - s.t0, gain: 0.025, type: "lowpass", freq: 400, attack: 0.4 }); riser(ctx, music, s2.t0, go - s2.t0, 0.06); whoosh(ctx, sfx, go - 0.05, 0.7, 0.22); }
   // ===== the hit: everything back at once
-  { const s = S("hit"); impact(ctx, big, s.t0 + 0.05, 0.6); stab(s.t0 + 0.05, 1.4); band(s.t0 + 0.1, s.t1, 1.2); cheer(s.t0 + 0.2, s.dur + 1.5, 1.3); }
-  { const s = S("tally"); band(s.t0, s.t1, 1.15); [/^stick/i, /^close/i, /^boss/i].forEach((re, i) => ding(wordT("s17", re), [79, 83, 86][i], i === 2 ? 1.5 : 1)); stab(wordT("s17", /^five/i), 1.3); }
+  { const s = S("tally"), t1 = s.t0 + s.lead; impact(ctx, big, s.t0 + 0.05, 0.6); stab(s.t0 + 0.05, 1.4); band(s.t0 + 0.1, t1, 1.2); cheer(s.t0 + 0.2, s.lead + 1.5, 1.3); }
+  { const s = S("tally"); band(s.t0 + s.lead, s.t1, 1.15); [/^stick/i, /^close/i, /^boss/i].forEach((re, i) => ding(wordT("s17", re), [79, 83, 86][i], i === 2 ? 1.5 : 1)); stab(wordT("s17", /^five/i), 1.3); }
   { const s = S("win"), wi = wordT("s18", /^wins/i); band(s.t0, s.t1, 1.2); stab(wi, 1.4); cheer(s.t0, s.dur + 0.5, 1.3); [0, 4, 7, 12, 16].forEach((d, i) => tone(ctx, sfx, { t: wi + i * 0.07, dur: 0.5, freq: mtof(72 + d), type: "square", gain: 0.03, attack: 0.003, release: 0.3 })); }
   // ===== lessons: the band lighter; a sad little trombone slide for Magnus
   { const s = S("lessons"); banjo(s.t0, s.t1, 0.8); bass(s.t0, s.t1, 0.7); drums(s.t0, s.t1, 0.5, false); const tn = wordT("s19", /^ten/i);

@@ -1,0 +1,22 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.11,
+  "sim": 0.888,
+  "pesq": 3.98,
+  "heard": "cup final match point ball in the air"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 4.03,
+  "sim": 0.852,
+  "pesq": 3.64,
+  "heard": "one shot wins the cup"
+ }
+}

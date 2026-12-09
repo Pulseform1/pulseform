@@ -29,7 +29,8 @@
    "cap": "Cup final. Match point. Ball in the air.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.071
   },
   {
    "id": "h2",
@@ -39,7 +40,8 @@
    "cap": "One shot wins the cup.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.517
   },
   {
    "id": "h3",
