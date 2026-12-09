@@ -11,7 +11,7 @@
     { id: 'flamer', name: 'Flamethrower', price: 8000, kind: 'flame', dmg: 7, rate: .028, range: 300, ammo: 700, ammoBuy: 500, ammoCost: 700, auto: true, snd: [0, 0], col: '#b0402a' },
     { id: 'rocket', name: 'Rocket Launcher', price: 12000, kind: 'rocket', dmg: 340, rate: 1.05, range: 1200, ammo: 16, ammoBuy: 12, ammoCost: 1200, auto: false, snd: [150, .2], col: '#3d5a3a' },
     { id: 'minigun', name: 'Minigun', price: 20000, kind: 'hit', dmg: 28, rate: .034, spread: .07, range: 760, pellets: 1, ammo: 1200, ammoBuy: 900, ammoCost: 1500, auto: true, snd: [1500, .025], col: '#30343d', spin: true },
-    // the better guns: pierce = people one bullet passes through, head = headshot chance, gore = how its kills look,
+    // the better guns: pierce = zombies one bullet passes through, head = headshot chance, gore = how its kills look,
     // tc = tracer colour, tw = tracer width, boomR = blast radius for launcher shells
     { id: 'revolver', name: 'Hand Cannon', price: 4000, kind: 'hit', dmg: 110, rate: .42, spread: .01, range: 980, pellets: 1, ammo: 72, ammoBuy: 48, ammoCost: 300, auto: false, snd: [420, .09], col: '#8a8f99', pierce: 2, head: .55, tw: 3 },
     { id: 'autoshot', name: 'Auto Shotgun', price: 9000, kind: 'hit', dmg: 22, rate: .2, spread: .2, range: 470, pellets: 8, ammo: 96, ammoBuy: 64, ammoCost: 600, auto: true, snd: [240, .12], col: '#2c2f36', blast: true },
@@ -20,8 +20,8 @@
     { id: 'launcher', name: 'Grenade Launcher', price: 18000, kind: 'rocket', dmg: 300, rate: .5, range: 1000, ammo: 36, ammoBuy: 24, ammoCost: 1200, auto: true, snd: [200, .12], col: '#4f5a2e', boomR: 100, shell: true },
     { id: 'laser', name: 'Laser Rifle', price: 30000, kind: 'hit', dmg: 130, rate: .1, spread: .008, range: 1300, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 2000, auto: true, snd: [2200, .05], col: '#e8f6ff', pierce: 6, gore: 'blast', tc: '#5ff4ff', tw: 3.4 },
     { id: 'gibray', name: 'Gib Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
-    // the second arsenal: burn = sets people alight, chain = lightning jumps to this many more people, xb/xd = explosive
-    // rounds (blast radius and damage), cluster = bomblets after the blast, vortex = a black hole that pulls people in
+    // the second arsenal: burn = sets zombies alight, chain = lightning jumps to this many more zombies, xb/xd = explosive
+    // rounds (blast radius and damage), cluster = bomblets after the blast, vortex = a black hole that pulls zombies in
     { id: 'dualpist', name: 'Dual Pistols', price: 2000, kind: 'hit', dmg: 30, rate: .12, spread: .04, range: 700, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 200, auto: true, snd: [950, .04], col: '#5a606c' },
     { id: 'nailgun', name: 'Nail Gun', price: 3500, kind: 'hit', dmg: 28, rate: .085, spread: .03, range: 620, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 250, auto: true, snd: [1600, .02], col: '#e0a020', pierce: 2, tc: '#dfe4ec', tw: 1.6 },
     { id: 'dbarrel', name: 'Double Barrel', price: 6000, kind: 'hit', dmg: 21, rate: .85, spread: .27, range: 390, pellets: 14, ammo: 60, ammoBuy: 40, ammoCost: 300, auto: false, snd: [200, .16], col: '#5a3b22', blast: true },
@@ -56,21 +56,32 @@
   const TRAFFIC = ['compact', 'compact', 'sedan', 'sedan', 'sedan', 'taxi', 'sports', 'muscle', 'pickup', 'van'];
 
   /* ---------- people ---------- */
-  const SKIN = ['#f6d1b0', '#e8b48a', '#c98d5f', '#a0663e', '#7a4a2b', '#5a3620'];
-  const HAIR = ['#2b1d14', '#4a2f1d', '#8a5a2b', '#d8b45a', '#1a1a1a', '#b3402a', '#9a9aa0', '#e9e1cf'];
-  const SHIRT = ['#e85d5d', '#4fa3e8', '#5ec47a', '#f0c53e', '#a86be0', '#ff8f4f', '#f5f5f5', '#3b4252', '#e86fb0', '#36c9c9'];
-  const PANTS = ['#2e3a59', '#3a3f4c', '#5b4636', '#6b7280', '#24292f', '#4a5a7a'];
+  // nobody alive is left in this town but you: everyone out there is one of the dead
   const KINDS = {
-    civ: { hp: 60, sp: 62, run: 150 },
-    gang: { hp: 90, sp: 66, run: 160, gun: 'pistol', shirt: '#2f8f3a', band: '#1f5a24', fight: true },
-    cop: { hp: 100, sp: 70, run: 180, gun: 'pistol', shirt: '#2c4f9e', pants: '#1d2f5e', cap: '#1d2f5e', fight: true, law: true },
-    swat: { hp: 220, sp: 66, run: 165, gun: 'smg', shirt: '#22262e', pants: '#1a1d23', helmet: '#15181d', fight: true, law: true, armor: .45 },
     player: { hp: 100, sp: 170, run: 170 },
-    // zombie mode: they shamble (or sprint) at you and bite; bite = damage, bcd = seconds between bites
+    // they shamble (or sprint) at you and bite; bite = damage, bcd = seconds between bites. Out in Zombie Town they
+    // wander until they see or hear you (gunfire is loud)
     zombie: { hp: 80, sp: 46, run: 46, zombie: true, bite: 9, bcd: .8 },
     runner: { hp: 55, sp: 148, run: 148, zombie: true, bite: 6, bcd: .6 },
     brute: { hp: 420, sp: 56, run: 56, zombie: true, bite: 24, bcd: 1.3, big: 1.45 },
+    // the town's police and SWAT, dead and still in uniform: they come when the noise level (stars) goes up
+    zcop: { hp: 130, sp: 82, run: 82, zombie: true, bite: 11, bcd: .7, law: true, shirt: '#2c4f9e', pants: '#1d2f5e', cap: '#1d2f5e' },
+    zswat: { hp: 280, sp: 64, run: 64, zombie: true, bite: 17, bcd: .9, law: true, armor: .45, shirt: '#22262e', pants: '#1a1d23', helmet: '#15181d', big: 1.12 },
+    // the end-of-wave bosses in Endless Waves (type, size and strength are set per boss: see BOSSES)
+    boss: { hp: 1000, sp: 60, run: 60, zombie: true, bite: 22, bcd: 1.1, boss: true },
   };
+  // the boss at the end of every wave: the four take turns, and every lap they come back bigger, tougher and
+  // faster, with more cards up their sleeve (each later lap adds another ability)
+  // ab: charge = winds up, then barrels at you; summon = screams a pack of runners in; spit = lobs acid that pools
+  // on the ground; slam = pounds the ground in a shockwave; pop = bursts when it dies (do not stand next to it)
+  const BOSSES = [
+    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a' },
+    { id: 'screamer', name: 'THE SCREAMER', hp: 800, sp: 64, bite: 16, big: 1.7, ab: ['summon'], shirt: '#5a2a6a', pants: '#2a1d33', skin: '#a3b88a', hair: '#e9e1cf' },
+    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a' },
+    { id: 'tank', name: 'THE TANK', hp: 2100, sp: 52, bite: 32, big: 2.8, ab: ['slam'], armor: .3, shirt: '#3a3f4c', pants: '#24292f', skin: '#7a9a6a', helmet: '#22262e' },
+  ];
+  const BOSS_RANK = ['', 'ELDER ', 'ALPHA ', 'NIGHTMARE ', 'APEX '];
+  const BOSS_EXTRA = ['summon', 'charge', 'slam', 'spit'];   // a later lap hands each boss the next of these it lacks
   const ZSKIN = ['#8fbf6a', '#7aa65a', '#a3c48a', '#6f9a6a', '#9fb38a'], ZCLOTH = ['#5b6b5a', '#6b5a4a', '#4a5560', '#7a6a5a', '#5a4a5a', '#3f4a3a'];
 
   /* ---------- the shop (from the menu, never during a run): guns kept forever with unlimited ammo, upgrades,
@@ -79,7 +90,7 @@
   const ITEMS = [
     { id: 'med', name: 'Medkit', price: 400, key: 'H', text: 'Full health and +50 armor, any time', ic: 'aid' },
     { id: 'strike', name: 'Airstrike', price: 5000, key: 'G', text: 'Bombs rain on the enemies near you', ic: 'bomb' },
-    { id: 'bribe', name: 'Bribe', price: 2000, key: 'J', text: 'City: the cops forget about you', ic: 'star' },
+    { id: 'bribe', name: 'Decoy', price: 2000, key: 'J', text: 'Zombie Town: a loud decoy drops the noise to zero', ic: 'star' },
   ];
   const ITEM_MAX = 9;
   const GARAGE = [
@@ -91,10 +102,10 @@
     { id: 'kev', name: 'Kevlar', text: 'Start with +50 armor', prices: [4000, 12000] },
     { id: 'feet', name: 'Fast Feet', text: '+12% running speed', prices: [3000, 9000] },
     { id: 'cash', name: 'Deep Pockets', text: '+25% cash from kills and pickups', prices: [5000, 15000] },
-    { id: 'heat', name: 'Low Profile', text: '-20% police heat', prices: [4000, 10000] },
+    { id: 'heat', name: 'Low Profile', text: '-20% noise (fewer zombie cops)', prices: [4000, 10000] },
     { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
-    { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to zombies', prices: [10000] },
+    { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to every zombie and boss', prices: [10000] },
   ];
   const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
@@ -104,13 +115,13 @@
 
   /* ---------- rampages: a skull pickup starts a timed challenge ---------- */
   const RAMPAGES = [
-    { id: 'r-smg', w: 'smg', n: 25, t: 60, text: 'Kill 25 people with the SMG', cash: 2500 },
-    { id: 'r-shotgun', w: 'shotgun', n: 20, t: 60, text: 'Kill 20 people with the shotgun', cash: 3000 },
-    { id: 'r-grenade', w: 'grenade', n: 18, t: 60, text: 'Blow up 18 people with grenades', cash: 3500 },
-    { id: 'r-flamer', w: 'flamer', n: 25, t: 60, text: 'Torch 25 people with the flamethrower', cash: 4500 },
-    { id: 'r-rocket', w: 'rocket', n: 30, t: 60, text: 'Blast 30 people with rockets', cash: 6000 },
-    { id: 'r-minigun', w: 'minigun', n: 45, t: 60, text: 'Shred 45 people with the minigun', cash: 8000 },
-    { id: 'r-car', w: 'car', n: 15, t: 60, text: 'Run over 15 people', cash: 4000 },
+    { id: 'r-smg', w: 'smg', n: 25, t: 60, text: 'Kill 25 zombies with the SMG', cash: 2500 },
+    { id: 'r-shotgun', w: 'shotgun', n: 20, t: 60, text: 'Kill 20 zombies with the shotgun', cash: 3000 },
+    { id: 'r-grenade', w: 'grenade', n: 18, t: 60, text: 'Blow up 18 zombies with grenades', cash: 3500 },
+    { id: 'r-flamer', w: 'flamer', n: 25, t: 60, text: 'Torch 25 zombies with the flamethrower', cash: 4500 },
+    { id: 'r-rocket', w: 'rocket', n: 30, t: 60, text: 'Blast 30 zombies with rockets', cash: 6000 },
+    { id: 'r-minigun', w: 'minigun', n: 45, t: 60, text: 'Shred 45 zombies with the minigun', cash: 8000 },
+    { id: 'r-car', w: 'car', n: 15, t: 60, text: 'Run over 15 zombies', cash: 4000 },
     { id: 'r-head', w: 'rifle', n: 12, t: 75, text: 'Get 12 headshots with the rifle', cash: 5000, heads: true },
   ];
 

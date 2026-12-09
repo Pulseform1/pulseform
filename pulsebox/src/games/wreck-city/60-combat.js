@@ -15,10 +15,9 @@
     if (!byPlayer && !pl.car && !pl.dead) { const t = rayCircle(x, y, dx, dy, pl.x, pl.y, 11); if (t >= 0 && t < best) { best = t; hit = pl; hk = 'pl'; } }
     for (const c of GS.cars) { if (c === src || (byPlayer && c === pl.car) || Math.abs(c.x - x) > range + 60 || Math.abs(c.y - y) > range + 60) continue; for (const cc of carCircles(c)) { const t = rayCircle(x, y, dx, dy, cc[0], cc[1], cc[2]); if (t >= 0 && t < best) { best = t; hit = c; hk = 'car'; } } }
     for (const o of nearbyProps(x, y, range)) { if (o.dead || (o.k !== 'barrel' && o.k !== 'pump')) continue; const t = rayCircle(x, y, dx, dy, o.x, o.y, o.r); if (t >= 0 && t < best) { best = t; hit = o; hk = 'prop'; } }
-    if (byPlayer && GS.heli && !GS.heli.dead) { const h = GS.heli, t = rayCircle(x, y, dx, dy, h.x, h.y - h.z * .25, 34); if (t >= 0 && t < best + 200) { best = Math.min(best, t); hit = h; hk = 'heli'; } }
     // the people on the line before whatever stops it
     const ppl = [];
-    pedsNear(x + dx * range / 2, y + dy * range / 2, range / 2 + 20, p => { if (p === src || p.dead) return; const t = rayCircle(x, y, dx, dy, p.x, p.y, pr); if (t >= 0 && t < best) ppl.push([t, p]); });
+    pedsNear(x + dx * range / 2, y + dy * range / 2, range / 2 + 60, p => { if (p === src || p.dead) return; const t = rayCircle(x, y, dx, dy, p.x, p.y, pr * bigOf(p)); if (t >= 0 && t < best) ppl.push([t, p]); });
     ppl.sort((u, v) => u[0] - v[0]);
     if (ppl.length >= pierce) { best = ppl[pierce - 1][0]; hit = ppl[0][1]; hk = 'ped'; ppl.length = pierce; }
     const ex = x + dx * best, ey = y + dy * best;
@@ -39,10 +38,8 @@
     }
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
-    else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); if (hit.driver && hit.ai !== 'player' && R() < .08 * dmg / 30 && byPlayer) { // a lucky shot through the window
-        hit.panic = 6; } }
+    else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); }
     else if (hk === 'prop') propHit(hit, dmg, by);
-    else if (hk === 'heli') { hit.hp -= dmg; sparks(ex, ey, a + Math.PI, 3); if (hit.hp <= 0 && !hit.dead) { hit.dead = true; hit.killer = by; addMayhem(150, hit.x, hit.y, 'CHOPPER DOWN!'); } }
     else if (best < range - 1) sparks(ex, ey, a + Math.PI, 2);
     return ppl.length ? ppl[0][1] : hit;
   }
@@ -54,16 +51,14 @@
   function hurt(p, dmg, info) {
     if (p.dead) return;
     const k = KINDS[p.kind];
-    if (k.armor && info.bullet) dmg *= 1 - k.armor;
+    const arm = p.armor !== undefined ? p.armor : k.armor;
+    if (arm && info.bullet) dmg *= 1 - arm;
+    if (p.boss && info.how === 'flat') dmg = Math.min(dmg, p.max * .08);   // bosses do not go flat under a car
     if (k.zombie && info.src === GS.pl && S.up.slayer) dmg *= 1.5;
     p.hp -= dmg; p.flash = .1;
     const a = info.a || 0;
     if (info.bullet) { bleed(p.x, p.y, 4 + Math.floor(dmg / 10), a, 240, .7); if (R() < .5) splat(p.x + Math.cos(a) * 18, p.y + Math.sin(a) * 18, 4, a); }
-    if (info.src === GS.pl && !k.zombie) {
-      if (k.fight) { p.state = 'fight'; p.hostile = true; }
-      else if (p.state !== 'burn') { p.state = 'flee'; p.fleeT = 8; p.fx = GS.pl.x; p.fy = GS.pl.y; }
-      if (!K.bot && R() < .5) scream(p);
-    }
+    if (info.src === GS.pl) p.aggro = true;
     if (p.hp <= 0) killPerson(p, info);
   }
   function killPerson(p, info) {
@@ -77,9 +72,11 @@
       else if (R() < (wd && wd.head ? wd.head : w === 'rifle' ? .4 : w === 'pistol' ? .2 : .12)) how = 'head';
       else how = 'shot';
     }
+    if (p.boss) how = 'boom';   // a boss always goes out in pieces
     goreDeath(p, how, info.a || 0, info.force || 200);
+    if (p.boss) bossDies(p, info);
     if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
-    alarm(p.x, p.y, 320, info.src === GS.pl);
+    alarm(p.x, p.y, 320);
     if (info.src === GS.pl) onKill(p, how, info);
     if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(3, 11));   // your own kills pay straight into your pocket (onKill)
   }
@@ -101,9 +98,8 @@
     for (const c of GS.cars) { const d = hyp(c.x - x, c.y - y); if (d < r + 30) { const a = Math.atan2(c.y - y, c.x - x), f = (1 - d / (r + 30)); c.vx += Math.cos(a) * 420 * f / c.d.mass; c.vy += Math.sin(a) * 420 * f / c.d.mass; if (!c.dead) damageCar(c, dmg * f * 1.4, src); } }
     for (const o of nearbyProps(x, y, r + 20)) if (!o.dead && (o.k === 'barrel' || o.k === 'pump') && hyp(o.x - x, o.y - y) < r + 10) propHit(o, 999, src);
     const pl = GS.pl; if (!pl.dead) { const pd = hyp((pl.car || pl).x - x, (pl.car || pl).y - y); if (!pl.car && pd < r) hurtPlayer(dmg * (1 - pd / r) * .6, pd < r * .5 ? 'boom' : 'hit', Math.atan2(pl.y - y, pl.x - x)); }
-    if (GS.heli && !GS.heli.dead && hyp(GS.heli.x - x, GS.heli.y - y) < r + 30) { GS.heli.hp -= dmg; if (GS.heli.hp <= 0) { GS.heli.dead = true; GS.heli.killer = src; if (src === GS.pl) addMayhem(150, x, y, 'CHOPPER DOWN!'); } }
-    alarm(x, y, 650, src === GS.pl);
-    if (src === GS.pl && copNear(x, y, 900)) addHeat(2, x, y);
+    alarm(x, y, 650);
+    if (src === GS.pl) addHeat(1.5, x, y);
   }
 
   /* ---------- the player's guns ---------- */
@@ -124,15 +120,15 @@
       const spr = w.spread * (GS.lock && !GS.lock.dead ? .45 : 1);
       for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-spr, spr), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
-      gunSound(w); alarm(src.x, src.y, 420, true); if (copNear(src.x, src.y, 650)) addHeat(.1, src.x, src.y);
+      gunSound(w); alarm(src.x, src.y, 520); addHeat(w.pellets > 1 ? .22 : .12, src.x, src.y);
     } else if (w.kind === 'rocket') {
-      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); if (w.shell) { K.noise(.12, .1, 500); K.sfx(220, .12, 'square', .05, -120); } else { K.noise(.3, .1, 300); K.sfx(150, .3, 'sawtooth', .06, 200); } alarm(src.x, src.y, 500, true);
+      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); if (w.shell) { K.noise(.12, .1, 500); K.sfx(220, .12, 'square', .05, -120); } else { K.noise(.3, .1, 300); K.sfx(150, .3, 'sawtooth', .06, 200); } alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
     } else if (w.kind === 'throw') {
       const d = Math.min(w.range, hyp(pl.aimX - src.x, pl.aimY - src.y) || w.range), sp = d * 1.25;
       GS.nades.push({ x: mx, y: my, z: 10, vx: Math.cos(a) * sp + (pl.car ? pl.car.vx : 0), vy: Math.sin(a) * sp + (pl.car ? pl.car.vy : 0), vz: 170, t: 1.5, src: pl }); K.sfx(400, .1, 'triangle', .05, -200);
     } else if (w.kind === 'flame') {
       for (let k = 0; k < 2; k++) { const t = a + rr(-.16, .16), s = rr(380, 460); GS.flames.push({ x: mx, y: my, vx: Math.cos(t) * s + (pl.car ? pl.car.vx : 0), vy: Math.sin(t) * s + (pl.car ? pl.car.vy : 0), t: 0, T: rr(.5, .65), hit: new Set() }); }
-      if ((GS.flameS -= 1) < 0) { GS.flameS = 4; K.noise(.12, .05, 900); } alarm(src.x, src.y, 360, true); if (copNear(src.x, src.y, 500)) addHeat(.03, src.x, src.y);
+      if ((GS.flameS -= 1) < 0) { GS.flameS = 4; K.noise(.12, .05, 900); } alarm(src.x, src.y, 360); addHeat(.04, src.x, src.y);
     }
   }
   function gunSound(w) {
@@ -157,7 +153,6 @@
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
       if (!boom) pedsNear(nx, ny, 20, p => { boom = true; });
       if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
-      if (!boom && GS.heli && !GS.heli.dead && hyp(GS.heli.x - nx, GS.heli.y - GS.heli.z * .25 - ny) < 40) boom = true;
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {

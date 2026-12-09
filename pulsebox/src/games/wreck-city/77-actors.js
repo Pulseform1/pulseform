@@ -1,4 +1,4 @@
-  /* ================= 3D: people, gore, cars, the helicopter, effects and the camera ================= */
+  /* ================= 3D: zombies, gore, cars, effects and the camera ================= */
   // Every body part of every person (and every corpse and flying limb) is one instance of a shared shape, so all the
   // people in view cost about a dozen draw calls however many there are.
   let I = null, CV = null;
@@ -44,6 +44,7 @@
       nade: mk(new THREE.SphereGeometry(5.5, 10, 8), toon(0x3e5a2e), 60, { ol: OL }),
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
+      acid: mk(new THREE.CylinderGeometry(1, 1, .5, 18), basic(0x7cff3a, { transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 40, { order: 3 }),
     };
     { // a shoe print: the ball of the foot and the heel, toe pointing along +x
       const sole = new THREE.Shape(); sole.absellipse(1.8, 0, 3.3, 1.9, 0, TAU); const heel = new THREE.Shape(); heel.absellipse(-3.4, 0, 1.7, 1.5, 0, TAU);
@@ -53,9 +54,6 @@
     // cars: one paint shape and one trim shape per model, made once
     CV = { vis: new Map(), geo: {}, ol: basic(0x15171d, { side: THREE.BackSide }), lr: [basic(0x5a1418), basic(0xff2e3a)], lb: [basic(0x162a5a), basic(0x3a8bff)], blood: toon(0x8f0b10), dead: toon(0x2b2724), frame: 0 };
     for (const k in CARS) CV.geo[k] = carGeo(CARS[k], k);
-    X.heliG = makeHeli(); sc.add(X.heliG); X.heliG.visible = false;
-    X.cone = new THREE.Mesh(new THREE.ConeGeometry(70, 1, 20, 1, true).translate(0, -.5, 0), basic(0xfff6c8, { transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-    X.cone.visible = false; X.cone.renderOrder = 5; sc.add(X.cone);
     // skulls (rampages) and the shop markers
     for (const s of city.skulls) { s.mesh = makeSkull(); sc.add(s.mesh); }
     for (const s of city.shops) {
@@ -128,7 +126,7 @@
   function drawPerson3(p, gunId) {
     const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
     const bob = Math.abs(Math.cos(p.ph)) * (run ? 2.2 : 1.3) * mv;
-    const big = KINDS[p.kind] && KINDS[p.kind].big || 1;
+    const big = p === GS.pl ? 1 : bigOf(p);
     mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
     shadow(p.x, p.y, 26 * big, 22 * big, p.a);
     const sws = run ? 1.05 : .75, o = { flash: p.flash > 0 ? Math.min(1, p.flash * 8) : 0, leg: [sw * sws, -sw * sws], arm: null, lean: run ? -.15 : 0 };
@@ -248,19 +246,8 @@
     }
   }
 
-  /* ---------- the helicopter, skulls ---------- */
-  function makeHeli() {
-    const g = new THREE.Group(), P = new GB(), D = new GB();
-    P.geo(roundedBox(64, 26, 30, 11, 1), M4(0, 0, 0), '#2c4f9e'); P.geo(roundedBox(46, 7, 7, 3, 1), M4(-46, 4, 0), '#2c4f9e'); P.geo(roundedBox(10, 22, 3, 1.4, 1), M4(-68, 11, 0), '#2c4f9e');
-    P.box(-40, 5, -1, -8, 7, 1, '#f5f7fa'); D.geo(new THREE.SphereGeometry(13, 14, 10, 0, Math.PI * 2, 0, Math.PI * .6), M4(16, 2, 0, 0, 0, -1.2), '#9fd3ff');
-    for (const s of [-1, 1]) { D.box(-22, -22, s * 16 - 1.5, 26, -19, s * 16 + 1.5, '#2a2d35'); D.box(-12, -19, s * 16 - 1, -9, -12, s * 16 + 1, '#2a2d35'); D.box(10, -19, s * 16 - 1, 13, -12, s * 16 + 1, '#2a2d35'); }
-    D.geo(new THREE.CylinderGeometry(3, 3, 6, 8), M4(0, 16, 0), '#2a2d35');
-    g.add(new THREE.Mesh(P.build(), X.vtoon), new THREE.Mesh(D.build(), X.vtoon));
-    const rotor = new THREE.Mesh(new THREE.BoxGeometry(150, 1.2, 7), toon(0x2a2d35)); rotor.position.y = 19; const r2 = rotor.clone(); r2.rotation.y = Math.PI / 2; const rg = new THREE.Group(); rg.add(rotor, r2); g.add(rg);
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(26, 1, 3), toon(0x2a2d35)); tail.position.set(-68, 14, 3.5); g.add(tail);
-    g.userData = { rg, tail, body: g.children[0] };
-    return g;
-  }
+
+  /* ---------- rampage skulls ---------- */
   function makeSkull() {
     const g = new THREE.Group(), B = new GB();
     B.geo(new THREE.SphereGeometry(11, 16, 12), M4(0, 4, 0), '#f3ead8'); B.geo(roundedBox(13, 7, 12, 2, 1), M4(4, -5, 0), '#f3ead8');
@@ -294,6 +281,9 @@
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
+    // the bloater's acid: blobs arcing through the air, then bubbling green puddles
+    for (const s of GS.spit) { if (s.t < 0) continue; const k = s.t / s.T, x = lp(s.x0, s.x1, k), y = lp(s.y0, s.y1, k), z = 30 + Math.sin(k * Math.PI) * 150; mA.makeScale(9, 9, 9); mA.setPosition(x, z, y); put(I.fire, mA, col('#8cff3a')); shadow(x, y, 22, 22); }
+    for (const a of GS.acid) { const k = a.t / a.T, r = a.r * Math.min(1, a.t * 6) * (k > .8 ? (1 - k) * 5 : 1); mA.makeScale(r, 1, r); mA.setPosition(a.x, .7, a.y); put(I.acid, mA); if (R() < .3) { mA.makeScale(3, 3, 3); mA.setPosition(a.x + rr(-r, r) * .7, 3, a.y + rr(-r, r) * .7); put(I.fire, mA, col('#b6ff6a')); } }
     // bloody footprints, sorted into four fade levels (each level is one see-through instanced mesh)
     for (const p of GS.prints) { if (!near(p.x, p.y)) continue; const al = p.s * (1 - p.t / PRINT_T) * Math.min(1, p.t * 8 + .4), b = al > .6 ? 0 : al > .4 ? 1 : al > .22 ? 2 : al > .07 ? 3 : -1; if (b < 0) continue;
       mA.makeRotationY(-p.a); mA.scale(vB.set(1.45, 1, 1.45 * p.f)); mA.setPosition(p.x, .55, p.y); put(I['print' + b], mA); }
@@ -320,20 +310,6 @@
     }
     for (const s of city.shops) { const k = 1 + Math.sin(K.t * 4) * .08; s.ring.scale.set(k, 1, k); s.icon.position.y = 40 + Math.sin(K.t * 3) * 4; }
   }
-  function drawHeli3() {
-    const h = GS.heli, g = X.heliG;
-    if (!h) { g.visible = false; X.cone.visible = false; return; }
-    const y = 190 + h.z * .45 + Math.sin(K.t * 2) * 4;
-    g.visible = true; g.position.set(h.x, y, h.y); g.rotation.set(0, -h.a, h.dead ? Math.sin(K.t * 9) * .3 : -.12); g.userData.rg.rotation.y = K.t * 30; g.userData.tail.rotation.z = K.t * 40;
-    shadow(h.x, h.y, 110, 70, h.a);
-    if (h.dead) burnFx(h.x, h.y, 2);
-    const tgt = GS.pl.car || GS.pl;
-    if (!h.dead && GS.stars >= 4 && !GS.pl.dead) {
-      const dx = tgt.x - h.x, dy = 12 - y, dz = tgt.y - h.y, L = Math.hypot(dx, dy, dz); X.cone.visible = true; X.cone.position.set(h.x, y - 12, h.y);
-      X.cone.scale.set(1, L, 1); X.cone.quaternion.setFromUnitVectors(vA.set(0, -1, 0), vB.set(dx / L, dy / L, dz / L));
-    } else X.cone.visible = false;
-  }
-
   /* ---------- the camera ---------- */
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
@@ -378,10 +354,10 @@
     for (const k in I) reset(I[k]);
     const nearP = p => Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
-    for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, p.state === 'fight' ? p.gun : null);
+    for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, null);
     const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
-    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawHeli3();
+    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2);
     for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse

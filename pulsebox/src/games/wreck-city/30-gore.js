@@ -146,9 +146,12 @@
     const L = p.look, x = p.x, y = p.y;
     if (how === 'boom') {
       // burst into pieces
-      for (const k of ['head', 'arm', 'arm', 'leg', 'leg', 'torso']) gib(x, y, k, L, undefined, 260 + force * .4, 14);
-      for (let q = 0; q < 10; q++) gib(x, y, q < 3 ? 'bone' : 'chunk', L, undefined, 300 + force * .3, 12);
-      bleed(x, y, 70, undefined, 420, 1.4); splat(x, y, 26); for (let q = 0; q < 5; q++) splat(x + rr(-60, 60), y + rr(-60, 60), rr(6, 14));
+      const n = p.boss ? 3 : 1;   // a boss leaves a lot more of itself behind
+      for (let r = 0; r < n; r++) {
+        for (const k of ['head', 'arm', 'arm', 'leg', 'leg', 'torso']) if (r === 0 || k !== 'head') gib(x, y, k, L, undefined, 260 + force * .4, 14);
+        for (let q = 0; q < 10; q++) gib(x, y, q < 3 ? 'bone' : 'chunk', L, undefined, 300 + force * .3, 12);
+      }
+      bleed(x, y, 70 * n, undefined, 420, 1.4); splat(x, y, 26 * (p.boss ? 1.8 : 1)); for (let q = 0; q < 5 * n; q++) splat(x + rr(-60, 60) * n, y + rr(-60, 60) * n, rr(6, 14));
       GS.stats.limbs += 5; return;
     }
     const c = corpse(p, how, a, how === 'flat' ? force * .25 : how === 'hit' ? force * .7 : how === 'blast' ? 180 : 60);

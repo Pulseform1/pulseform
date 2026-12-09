@@ -2,7 +2,7 @@
   // The game itself runs on a flat map (x, y in pixels). The 3D view puts that map on the ground: map x is three's X,
   // map y is three's Z, and heights are in the same pixel units. An angle a on the map is a turn of -a about Y.
   let X = null, gfx = 0;   // gfx: 0 not started, 1 loading three.js, 2 ready, 3 failed
-  const SKY = 0xa8dcff;
+  const SKY = 0x96a196;   // Zombie Town's overcast sky (see setAtmos)
   const loadScript = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   function bootGfx() {
     if (gfx) return; gfx = 1;
@@ -119,11 +119,13 @@
     initMaterials(); buildStatic(); initActors();
   }
   // zombie mode is a gloomy, foggy evening; the city is a sunny day
+  // Endless Waves: night, thick fog. Zombie Town: an overcast, sickly grey-green day (lighter, so you can see the
+  // dead wandering the streets from further off)
   function setAtmos(m) {
-    if (!X || X.atmos === m) return; X.atmos = m; const z = m === 'zombie', sky = z ? 0x5d6b66 : SKY;
-    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = (z ? 520 : 1500) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : 2900) * (X.tall || 1);
-    X.hemi.color.set(z ? 0xb8ccc0 : 0xf2f8ff); X.hemi.intensity = z ? .4 : .62; X.sun.color.set(z ? 0xc0c8e8 : 0xfff4e0); X.sun.intensity = z ? .36 : .72;
-    X.glc.style.background = z ? '#5d6b66' : '#a8dcff';
+    if (!X || X.atmos === m) return; X.atmos = m; const z = m === 'zombie', sky = z ? 0x5d6b66 : 0x96a196;
+    X.renderer.setClearColor(sky); X.scene.fog.color.set(sky); X.scene.fog.near = (z ? 520 : 1150) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : 2650) * (X.tall || 1);
+    X.hemi.color.set(z ? 0xb8ccc0 : 0xdfe8da); X.hemi.intensity = z ? .4 : .55; X.sun.color.set(z ? 0xc0c8e8 : 0xf4e8cf); X.sun.intensity = z ? .36 : .6;
+    X.glc.style.background = z ? '#5d6b66' : '#96a196';
   }
   function initMaterials() {
     // building walls: vertex colour, with windows from a tiling texture where its alpha is set; and the see-through cut
