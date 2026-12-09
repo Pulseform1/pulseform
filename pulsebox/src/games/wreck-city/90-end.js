@@ -37,24 +37,26 @@
   function mouseAssist(pl) {
     if (!X || pl.dead) return;
     const me = pl.car || pl, rng = lockRange(WBY[pl.weapon]); if (!rng) { GS.held = null; return; }
-    const h = GS.held; if (lockOk(h, me, rng)) { const sp = toScreen(h.x, h.y, 26); if (sp && hyp(sp[0] - mouse.x, sp[1] - mouse.y) < 240) { setLock(h); return; } }
-    let best = null, bs = 140;
+    const h = GS.held; if (lockOk(h, me, rng)) { const sp = toScreen(h.x, h.y, 26); if (sp && hyp(sp[0] - mouse.x, sp[1] - mouse.y) < 130) { setLock(h); return; } }
+    let best = null, bs = 80;
     pedsNear(me.x, me.y, rng, p => {
       if (p.dead) return; const sp = toScreen(p.x, p.y, 26); if (!sp) return;
       const d = hyp(sp[0] - mouse.x, sp[1] - mouse.y) - (p.boss ? 40 : 20);
       if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; }
     });
-    if (!best && mouse.down) { const a = Math.atan2(pl.aimY - me.y, pl.aimX - me.x); let ba = .4; pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < ba && los(me.x, me.y, p.x, p.y)) { ba = d; best = p; } }); }
+    if (!best && mouse.down) { const a = Math.atan2(pl.aimY - me.y, pl.aimX - me.x); let ba = .2; pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < ba && los(me.x, me.y, p.x, p.y)) { ba = d; best = p; } }); }
     setLock(best);
   }
-  // touch: the same lock-on, from the right stick's direction
+  // touch: the same lock-on, from the right stick's direction. The aim is pulled most of the way onto the target, not snapped,
+  // so the stick still steers the gun
+  const pull = (a, p, me) => { const t = Math.atan2(p.y - me.y, p.x - me.x); return a + angD(a, t) * .6; };
   function assist(a) {
     const me = GS.pl.car || GS.pl, rng = lockRange(WBY[GS.pl.weapon]) || 760, h = GS.held;
-    if (lockOk(h, me, rng) && Math.abs(angD(a, Math.atan2(h.y - me.y, h.x - me.x))) < .8) { setLock(h); return Math.atan2(h.y - me.y, h.x - me.x); }
-    let best = null, bs = .55;
+    if (lockOk(h, me, rng) && Math.abs(angD(a, Math.atan2(h.y - me.y, h.x - me.x))) < .38) { setLock(h); return pull(a, h, me); }
+    let best = null, bs = .28;
     pedsNear(me.x, me.y, rng, p => { const d = Math.abs(angD(a, Math.atan2(p.y - me.y, p.x - me.x))); if (d < bs && los(me.x, me.y, p.x, p.y)) { bs = d; best = p; } });
     setLock(best);
-    if (best) return Math.atan2(best.y - me.y, best.x - me.x);
+    if (best) return pull(a, best, me);
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 
