@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Dead End Blvd</string>
+    <string name="title_activity_main">Dead End Blvd</string>
+    <string name="package_name">com.pulsebox.deadendblvd</string>
+    <string name="custom_url_scheme">com.pulsebox.deadendblvd</string>
+</resources>

@@ -1,5 +1,5 @@
   /* ================= the menus: start page, mode picker, game-over buttons and the shop ================= */
-  // The kit's title card is replaced by Bloodbath Blvd's own start page (the bot's rampage keeps playing behind
+  // The kit's title card is replaced by Dead End Blvd's own start page (the bot's rampage keeps playing behind
   // it). The shop lives here, in the menus only: it is never open during a run.
   const MENU_CSS = `
 #sTitle{background:radial-gradient(ellipse at 50% 40%,rgba(10,6,8,.15),rgba(10,6,8,.78))}
@@ -173,7 +173,7 @@
   const letters = w => [...w].map((c, i) => `<span class="wc-lt" style="--i:${i}">${c}</span>`).join('');
   const CAR_SVG = (body, roof, cop) => `<svg viewBox="0 0 170 74" aria-hidden="true"><path d="M8 50 Q6 34 24 32 L52 30 L70 12 Q76 8 86 8 L116 8 Q126 8 132 16 L146 30 Q164 32 164 46 L164 54 Q164 58 158 58 L12 58 Q8 58 8 54Z" fill="${body}" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/><path d="M60 30 L74 15 Q78 12 84 12 L98 12 L98 30Z M106 30 L106 12 L114 12 Q122 12 126 18 L136 30Z" fill="${roof}" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/>${cop ? '<rect x="84" y="-2" width="12" height="9" rx="2" fill="#ff2e3a" stroke="#14161c" stroke-width="3"/><rect x="98" y="-2" width="12" height="9" rx="2" fill="#3a8bff" stroke="#14161c" stroke-width="3"/>' : '<path d="M30 44 H150" stroke="#fff" stroke-width="6" opacity=".7"/>'}<circle cx="160" cy="42" r="4" fill="#fff6b0" stroke="#14161c" stroke-width="2"/><g class="wh"><circle cx="42" cy="58" r="14" fill="#14161c"/><circle cx="42" cy="58" r="6" fill="#aab2c0"/><rect x="40" y="46" width="4" height="24" fill="#5a606c"/></g><g class="wh"><circle cx="132" cy="58" r="14" fill="#14161c"/><circle cx="132" cy="58" r="6" fill="#aab2c0"/><rect x="130" y="46" width="4" height="24" fill="#5a606c"/></g></svg>`;
   // the title's trick: a getaway car tears along the road under the name, smashing the BLVD letters into the air
-  // and making BLOODBATH jump; every other run a dead cop's car is right behind it. Tap the title to send one now.
+  // and making DEAD END jump; every other run a dead cop's car is right behind it. Tap the title to send one now.
   let driving = false, runs = 0;
   function driveBy() {
     const tt = $id('wcTitle'); if (!tt || driving || !tt.offsetWidth) return; driving = true;
@@ -210,7 +210,7 @@
     const st = document.createElement('style'); st.textContent = MENU_CSS; document.head.appendChild(st);
     // the start page
     $id('sTitle').innerHTML = `<div class="wc-menu">
-      <div class="wc-title intro" id="wcTitle" title="Tap me"><span class="wc-badge">3D</span><div class="wc-w1">${letters('BLOODBATH')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
+      <div class="wc-title intro" id="wcTitle" title="Tap me"><span class="wc-badge">3D</span><div class="wc-w1">${letters('DEAD\u00a0END')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
       <div class="wc-tag">Steal cars · Blast everything · Survive the dead</div>
       <div class="wc-stats" id="wcStats"></div>
       <div class="wc-modes">
