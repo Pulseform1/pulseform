@@ -167,8 +167,8 @@ const GAME = {
   // abandoned town (CSS and inline SVG only, no canvas loop), the logo, and a road-marking progress bar.
   // The bar shows REAL progress only (LOAD.p, 0..1): the three.js download as it streams in (0-70%, see bootGfx in
   // 75-gfx.js), building the city (70-85%), then the first rendered frames (85-100%, LOAD.frames counted in GAME.draw).
-  // It eases toward LOAD.p but never ahead of it, and goes the moment loading is done. GAME.load is LOAD (for tests).
-  const LOAD = { el: null, t0: performance.now(), p: 0, frames: 0, need: 6, done: false, m: { start: Math.round(performance.now()) } };   // m: load timings (ms since the page opened), for the dev dashboard
+  // It eases toward LOAD.p but never ahead of it, and stays up for at least LOAD.min ms (6.5 s) from the page opening. GAME.load is LOAD (for tests).
+  const LOAD = { el: null, t0: performance.now(), min: 6500, p: 0, frames: 0, need: 6, done: false, m: { start: Math.round(performance.now()) } };   // m: load timings (ms since the page opened), for the dev dashboard
   GAME.load = LOAD;
   (function loadingScreen() {
     if (!document.body || document.getElementById('wcLoad')) return;
@@ -308,11 +308,13 @@ const GAME = {
       }
       if (g === 2) LOAD.p = Math.max(LOAD.p, .85 + .15 * Math.min(1, LOAD.frames / LOAD.need));
       const p = Math.min(1, LOAD.p);
-      // ease toward the real value, never past it; when loading is really done, fill and go at once
-      shown = p >= 1 ? 1 : Math.min(p, shown + Math.max(.002, (p - shown) * Math.min(1, dt * 6)));
+      // ease toward the real value, never past it. The screen also stays up for at least LOAD.min ms, so the bar fills
+      // steadily over that time (and the tips get read) even when everything loads at once
+      const tc = Math.min(1, (now - LOAD.t0) / LOAD.min), cap = Math.min(p, 1 - Math.pow(1 - tc, 1.35));
+      shown = cap >= 1 ? 1 : Math.min(cap, shown + Math.max(.002, (cap - shown) * Math.min(1, dt * 6)));
       const w = `calc((100% - 20px) * ${shown.toFixed(4)})`; paint.style.width = w; head.style.left = `calc(10px + ${w})`;
       const n = Math.floor(shown * 100); if (n !== lastPct) { lastPct = n; pct.firstChild.nodeValue = n; el.setAttribute('aria-valuenow', n); }
-      msg.textContent = p < .7 ? 'Loading the engine' : p < .85 ? 'Building the city' : 'Waking the dead';
+      msg.textContent = shown < .45 ? 'Loading the engine' : shown < .75 ? 'Building the city' : 'Waking the dead';
       if (shown >= 1) { finish(); return; }
       requestAnimationFrame(step);
     };
@@ -5644,7 +5646,7 @@ const GAME = {
   //              a beat ahead by auTick (every 200 ms), so nothing is created per frame.
   //   page       hidden: everything fades and the context is suspended; back: resumed (on the next gesture if the browser
   //              insists, e.g. iOS, or after a phone call left it 'interrupted').
-  const AUV_DEF = { vMus: .55, vSfx: 1, vAmb: .8 }, AMB_LVL = 1, MUS_LVL = .7, UI_LVL = .6;
+  const AUV_DEF = { vMus: .55, vSfx: 1, vAmb: .8 }, AMB_LVL = 1, MUS_LVL = .85, UI_LVL = .6;
   function auV(k) { const s = S && S.set, v = s ? +s[k] : NaN; return isFinite(v) && s[k] !== null && s[k] !== '' ? cl(v, 0, 1) : AUV_DEF[k]; }
   const AX = { hidden: false, gest: 0, uiLive: 0, uiT: 0, kit: false, watched: null, key: '', offT: 0, clickE: null };
   const hold = (p, t) => { if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); };
@@ -5863,12 +5865,21 @@ const GAME = {
     if (s.fl && s.lamp > .15) { AMB.crT -= st; if (AMB.crT <= 0) { AMB.crT = rr(.25, 1.8); ambCrackle(now + .02, s.lamp); } }
   }
 
-  /* ---------- music: an eerie menu theme and a low, tense bed for the run ---------- */
-  // chords are MIDI notes; motif: [beat, note] per chord (8 beats a chord)
+  /* ---------- music: original songs, written for this game and played by the synth below (no samples, nothing licensed) ---------- */
+  // Two songs, each a 4-chord loop of 4-beat bars played in sections so it never sounds like one short loop:
+  //   menu  'Dead End Blvd' (A minor, 92 bpm): intro, full band, melody up an octave, a quiet music-box break
+  //   game  'Ghost Town Drive' (D minor, 100 bpm; 118 in the zombie waves, faster again for a boss): groove, lead,
+  //         the answer melody, a breakdown. Intensity (wanted stars, waves, bosses) adds kick, 16th hats and grit.
+  // mel: [beat in the bar, MIDI note, length in beats] per chord; arp: chord tones in 8ths
   const MTH = {
-    menu: { bpm: 64, bpc: 8, chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], roots: [45, 41, 38, 40],
-      motif: [[[0, 76], [1, 72], [2, 69], [3, 71], [4.5, 72], [6, 64]], [[0, 72], [1, 69], [2, 65], [3.5, 69], [5, 72], [6, 76]], [[0, 74], [1, 77], [2, 74], [3, 69], [5, 65]], [[0, 71], [1.5, 68], [3, 64], [4, 71], [6, 68]]] },
-    game: { bpm: 84, bpc: 8, chords: [[50, 53, 57], [46, 50, 53], [48, 51, 55], [45, 49, 52]], roots: [38, 34, 36, 33] },
+    menu: { bpm: 92, bpc: 4, chords: [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], roots: [45, 41, 38, 40],
+      mel: [[[0, 76, 1], [1, 74, .5], [1.5, 72, .5], [2, 71, 1], [3, 72, 1]], [[0, 69, 1.5], [1.5, 72, .5], [2, 77, 1], [3, 76, 1]],
+        [[0, 74, 1], [1, 72, .5], [1.5, 71, .5], [2, 69, 1], [3, 65, 1]], [[0, 68, 1], [1, 71, 1], [2, 76, 2]]] },
+    game: { bpm: 100, bpc: 4, chords: [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 48, 52]], roots: [38, 34, 36, 33],
+      mel: [[[0, 69, .5], [.5, 72, .5], [1, 74, 1], [2.5, 72, .5], [3, 69, 1]], [[0, 70, 1], [1, 69, .5], [1.5, 67, .5], [2, 65, 1.5], [3.5, 67, .5]],
+        [[0, 64, .5], [.5, 67, .5], [1, 72, 1], [2, 70, .5], [2.5, 69, .5], [3, 67, 1]], [[0, 69, 2], [2, 64, 1], [3, 65, .5], [3.5, 67, .5]]],
+      mel2: [[[0, 74, 1], [1, 77, 1], [2, 76, .5], [2.5, 74, .5], [3, 72, 1]], [[0, 74, 1.5], [1.5, 70, .5], [2, 65, 1], [3, 70, 1]],
+        [[0, 72, 1], [1, 76, .5], [1.5, 79, .5], [2, 76, 1], [3, 72, 1]], [[0, 76, 1.5], [1.5, 72, .5], [2, 69, 2]]] },
   };
   const MU = { out: null, menu: null, game: null, send: null, want: '', sw: -9, gl: -1, I: .2, boss: false, waves: false, s: { menu: { nb: 0, bi: 0 }, game: { nb: 0, bi: 0 } } };
   function muInit(c) {
@@ -5919,26 +5930,80 @@ const GAME = {
     for (const m of notes) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mtof(m); o.connect(f); o.start(t); o.stop(t + dur + .05); }
     f.connect(g); g.connect(out);
   }
-  // one beat of a theme. st: { bi } (beat count); o: { I intensity 0..1, boss, waves, noise buffer }
+  // the band: drums, a synth bass and a lead
+  function muKick(c, out, t, vol) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(44, t + .12);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .34);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + .36);
+  }
+  function muSnare(c, out, t, vol, buf) {
+    if (buf) { const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2200; f.Q.value = .6;
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + .2); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + .22); }
+    const o = c.createOscillator(), g2 = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(150, t + .08);
+    g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(vol * .7, t + .003); g2.gain.exponentialRampToValueAtTime(.0001, t + .11); o.connect(g2); g2.connect(out); o.start(t); o.stop(t + .13);
+  }
+  function muHat(c, out, t, vol, buf, open) {
+    if (!buf) return; const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), d = open ? .22 : .045;
+    s.buffer = buf; f.type = 'highpass'; f.frequency.value = 7200; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random()); s.stop(t + d + .02);
+  }
+  function muSynBass(c, out, f, t, dur, vol, lp) {   // a short, round saw bass with a filter pluck
+    const o = c.createOscillator(), o2 = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain(), e = t + dur;
+    o.type = 'sawtooth'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f / 2;
+    fl.type = 'lowpass'; fl.Q.value = 4; fl.frequency.setValueAtTime(lp, t); fl.frequency.exponentialRampToValueAtTime(lp * .35, t + Math.min(.25, dur));
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.setValueAtTime(vol, e - .04); g.gain.exponentialRampToValueAtTime(.0001, e + .05);
+    o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(out); o.start(t); o2.start(t); o.stop(e + .08); o2.stop(e + .08);
+  }
+  function muLead(c, out, f, t, dur, vol, lp) {   // two detuned squares through a filter, with a little vibrato on long notes
+    const g = c.createGain(), fl = c.createBiquadFilter(), e = t + dur, os = [];
+    fl.type = 'lowpass'; fl.Q.value = 1.5; fl.frequency.setValueAtTime(lp * 1.6, t); fl.frequency.exponentialRampToValueAtTime(lp, t + .15);
+    for (const d of [-6, 6]) { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = f; o.detune.value = d; o.connect(fl); os.push(o); }
+    if (dur > .5) { const v = c.createOscillator(), vg = c.createGain(); v.frequency.value = 5.5; vg.gain.setValueAtTime(0, t); vg.gain.linearRampToValueAtTime(f * .012, t + dur * .6); v.connect(vg); for (const o of os) vg.connect(o.frequency); v.start(t); v.stop(e + .1); }
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.setValueAtTime(vol * .8, e - .05); g.gain.exponentialRampToValueAtTime(.0001, e + .12);
+    fl.connect(g); g.connect(out); for (const o of os) { o.start(t); o.stop(e + .15); }
+  }
+  // one beat of a song. st: { bi } (beat count); o: { I intensity 0..1, boss, waves, noise buffer }
   function muBeat(c, th, st, t, out, o) {
     const T0 = MTH[th], bpc = T0.bpc, b = st.bi % bpc, ci = Math.floor(st.bi / bpc) % T0.chords.length, cyc = Math.floor(st.bi / (bpc * T0.chords.length));
-    const ch = T0.chords[ci], root = T0.roots[ci], spb = 60 / muBpm(th, o);
+    const ch = T0.chords[ci], root = T0.roots[ci], spb = 60 / muBpm(th, o), buf = o.buf, at = k => t + k * spb;
+    const mel = (M, up, vol, lp) => { for (const [bt, m, d] of M[ci]) if (Math.floor(bt) === b) muLead(c, out, mtof(m + up), at(bt - b), d * spb * .92, vol, lp); };
     if (th === 'menu') {
-      if (b === 0) { muPad(c, out, ch, t, bpc * spb, .02, 1100); muBass(c, out, mtof(root), t, bpc * spb, .05); }
-      if (cyc % 3 !== 2) for (const [bt, m] of T0.motif[ci]) if (Math.floor(bt) === b) muBell(c, out, mtof(m + (cyc % 3 === 1 ? 12 : 0)), t + (bt - b) * spb, 2.4, .05);
-      if (b === 4 && Math.random() < .25) muBell(c, out, mtof(ch[Math.floor(Math.random() * ch.length)] + 24), t, 3, .018);
+      const sec = cyc % 4;   // 0 intro, 1 full, 2 melody up, 3 music-box break
+      if (b === 0) muPad(c, out, ch, t, bpc * spb, sec === 3 ? .02 : .028, 1300);
+      if (sec !== 3) { for (let k = 0; k < 2; k++) muPluck(c, out, mtof(ch[(b * 2 + k) % 3] + 12), at(k / 2), .035, 2400); }
+      if (sec === 1 || sec === 2) {
+        muSynBass(c, out, mtof(root), t, spb * .9, .085, 520);
+        if (b === 0 || b === 2) muKick(c, out, t, .2); if (b === 1 || b === 3) muSnare(c, out, t, .07, buf);
+        muHat(c, out, at(.5), .025, buf, false);
+        mel(T0.mel, sec === 2 ? 12 : 0, .045, 1800);
+      } else if (sec === 3) { for (const [bt, m] of T0.mel[ci]) if (Math.floor(bt) === b) muBell(c, out, mtof(m + 12), at(bt - b), 2.2, .05); }
+      else if (b === 0) muKick(c, out, t, .12);
       return;
     }
-    const I = o.I;
-    if (b === 0) { muPad(c, out, ch.map(m => m - 12).concat([ch[0]]), t, bpc * spb, .016 + I * .008, 320 + I * 700); muBass(c, out, mtof(root), t, bpc * spb, .06); }
-    const acc = b % 4 === 0 ? 1.35 : 1, pv = (.022 + I * .022) * acc, lp = 380 + I * 900;
-    muPluck(c, out, mtof(root + 12), t, pv, lp);
-    if (o.waves || I > .55) muPluck(c, out, mtof(root + 12), t + spb / 2, pv * .6, lp);
-    if (o.waves || o.boss) muTick(c, out, t + spb / 2, .006 + I * .008, o.buf);
-    if (o.boss && b % 4 === 0) muTrem(c, out, [root + 37, root + 38], t, spb * 4, .012, 9);
-    if ((b === 3 || b === 7) && Math.random() < .22) muBell(c, out, mtof(ch[Math.floor(Math.random() * ch.length)] + 24), t, 3.2, .016);
+    // the run
+    const I = o.I, hard = o.waves || o.boss, sec = cyc % 4;   // 0 groove, 1 lead, 2 answer, 3 breakdown
+    const brk = sec === 3 && !o.boss;
+    if (b === 0) muPad(c, out, ch.map(m => m - 12).concat([ch[0]]), t, bpc * spb, brk ? .03 : .018, brk ? 900 : 500 + I * 600);
+    // drums
+    if (!brk) {
+      if (b === 0 || b === 2 || hard) muKick(c, out, t, .2 + I * .05);
+      if (I > .4 && (b === 1 || b === 3)) muKick(c, out, at(.5), .12);
+      if (b === 1 || b === 3) muSnare(c, out, t, .075 + I * .03, buf);
+      const n = I > .5 || hard ? 4 : 2; for (let k = 0; k < n; k++) muHat(c, out, at(k / n), (k % 2 ? .022 : .016) + I * .01, buf, b === 3 && k === n - 1 && sec === 1);
+      if (o.boss && b === 3) for (let k = 1; k < 4; k++) muSnare(c, out, at(k / 4), .03 * k, buf);   // a roll into each bar
+    } else if (b === 0) muKick(c, out, t, .1);
+    // bass: 8ths with an octave jump, halved in the breakdown
+    const bl = hard ? 900 + I * 600 : 420 + I * 500;
+    if (brk) { if (b % 2 === 0) muSynBass(c, out, mtof(root), t, spb * 1.8, .07, 380); }
+    else { muSynBass(c, out, mtof(root), t, spb * .45, .08, bl); muSynBass(c, out, mtof(root + (b === 3 ? 12 : b === 1 ? 7 : 0)), at(.5), spb * .45, .07, bl); }
+    // arp in the groove and the breakdown, the melodies on top
+    if (sec === 0 || brk) for (let k = 0; k < 2; k++) muPluck(c, out, mtof(ch[(b * 2 + k) % 3] + 12 + (brk ? 12 : 0)), at(k / 2), .03 + I * .01, 1400 + I * 800);
+    if (sec === 1) mel(T0.mel, 0, .04 + I * .008, 1500 + I * 900);
+    if (sec === 2) mel(T0.mel2, 0, .042 + I * .008, 1700 + I * 900);
+    if (o.boss && b % 2 === 0) muTrem(c, out, [root + 37, root + 38], t, spb * 2, .014, 9);
   }
-  const muBpm = (th, o) => th === 'menu' ? MTH.menu.bpm : (o.waves ? 96 : MTH.game.bpm) + (o.boss ? 8 : 0);
+  const muBpm = (th, o) => th === 'menu' ? MTH.menu.bpm : (o.waves ? 118 : MTH.game.bpm) + (o.boss ? 10 : 0);
   // called by auTick: crossfades, the ducking when paused, intensity, and scheduling half a second ahead
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
@@ -6037,6 +6102,7 @@ const GAME = {
             try { SFX(what, o); } finally { Object.assign(AU, { ctx: keep.ctx, fx: keep.fx, verbIn: keep.verbIn, uiG: keep.uiG, last: keep.last }); AU.off = false; AX.gest = keep.gest; }
           }
           const buf = await oc.startRendering(); let peak = 0, sum = 0, n = 0;
+          if (o.pcm) { const L = buf.getChannelData(0), R = buf.getChannelData(1), q = new Int16Array(L.length * 2); for (let i = 0; i < L.length; i++) { q[2 * i] = cl(L[i], -1, 1) * 32767; q[2 * i + 1] = cl(R[i], -1, 1) * 32767; } let bin = ''; const u = new Uint8Array(q.buffer); for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return { sr, b64: btoa(bin) }; }   // for previews
           for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > peak) peak = a; sum += d[i] * d[i]; n++; } }
           return { peak: +peak.toFixed(4), rms: +Math.sqrt(sum / n).toFixed(5), finite: isFinite(peak) && isFinite(sum) };
         },

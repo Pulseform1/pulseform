@@ -3,8 +3,8 @@
   // abandoned town (CSS and inline SVG only, no canvas loop), the logo, and a road-marking progress bar.
   // The bar shows REAL progress only (LOAD.p, 0..1): the three.js download as it streams in (0-70%, see bootGfx in
   // 75-gfx.js), building the city (70-85%), then the first rendered frames (85-100%, LOAD.frames counted in GAME.draw).
-  // It eases toward LOAD.p but never ahead of it, and goes the moment loading is done. GAME.load is LOAD (for tests).
-  const LOAD = { el: null, t0: performance.now(), p: 0, frames: 0, need: 6, done: false, m: { start: Math.round(performance.now()) } };   // m: load timings (ms since the page opened), for the dev dashboard
+  // It eases toward LOAD.p but never ahead of it, and stays up for at least LOAD.min ms (6.5 s) from the page opening. GAME.load is LOAD (for tests).
+  const LOAD = { el: null, t0: performance.now(), min: 6500, p: 0, frames: 0, need: 6, done: false, m: { start: Math.round(performance.now()) } };   // m: load timings (ms since the page opened), for the dev dashboard
   GAME.load = LOAD;
   (function loadingScreen() {
     if (!document.body || document.getElementById('wcLoad')) return;
@@ -144,11 +144,13 @@
       }
       if (g === 2) LOAD.p = Math.max(LOAD.p, .85 + .15 * Math.min(1, LOAD.frames / LOAD.need));
       const p = Math.min(1, LOAD.p);
-      // ease toward the real value, never past it; when loading is really done, fill and go at once
-      shown = p >= 1 ? 1 : Math.min(p, shown + Math.max(.002, (p - shown) * Math.min(1, dt * 6)));
+      // ease toward the real value, never past it. The screen also stays up for at least LOAD.min ms, so the bar fills
+      // steadily over that time (and the tips get read) even when everything loads at once
+      const tc = Math.min(1, (now - LOAD.t0) / LOAD.min), cap = Math.min(p, 1 - Math.pow(1 - tc, 1.35));
+      shown = cap >= 1 ? 1 : Math.min(cap, shown + Math.max(.002, (cap - shown) * Math.min(1, dt * 6)));
       const w = `calc((100% - 20px) * ${shown.toFixed(4)})`; paint.style.width = w; head.style.left = `calc(10px + ${w})`;
       const n = Math.floor(shown * 100); if (n !== lastPct) { lastPct = n; pct.firstChild.nodeValue = n; el.setAttribute('aria-valuenow', n); }
-      msg.textContent = p < .7 ? 'Loading the engine' : p < .85 ? 'Building the city' : 'Waking the dead';
+      msg.textContent = shown < .45 ? 'Loading the engine' : shown < .75 ? 'Building the city' : 'Waking the dead';
       if (shown >= 1) { finish(); return; }
       requestAnimationFrame(step);
     };
