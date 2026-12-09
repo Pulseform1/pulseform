@@ -35,6 +35,7 @@
       if (p.hp0 !== undefined) p.hp = p.hp0;
       if (p.dead) { p.dead = false; p.solid = p.k === 'pump' || p.k === 'fountain'; if (p.mesh && p.k === 'pump' && X) p.mesh.material = X.vtoon; }
     }
+    resetDecay();
   }
   /* ---------- spawning around the camera ---------- */
   function offscreenSpot(minD, maxD, ok) {

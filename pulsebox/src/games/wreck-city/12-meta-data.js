@@ -59,7 +59,7 @@
         sky: 0x2a2440, hemi: 0xb0a0ff, sun: 0xc8b0ff, fogN: 1000, fogF: 2500, neon: true, mini: { grass: [50, 50, 70], walk: [70, 70, 90], water: [30, 40, 90] } } },
   ];
   const DBY = Object.fromEntries(DISTS.map(d => [d.id, d]));
-  const themeOf = id => Object.assign({}, OLD_THEME, (DBY[id] || DISTS[0]).th, { mini: Object.assign({}, OLD_THEME.mini, ((DBY[id] || DISTS[0]).th || {}).mini || {}) });
+  const themeOf = id => grimeTheme(Object.assign({}, OLD_THEME, (DBY[id] || DISTS[0]).th, { mini: Object.assign({}, OLD_THEME.mini, ((DBY[id] || DISTS[0]).th || {}).mini || {}) }), id);   // washed out by the outbreak: 74-decay.js
 
   /* ---------- new vehicles (they join the CARS list: every one drives, crashes and burns like the rest) ---------- */
   Object.assign(CARS, {

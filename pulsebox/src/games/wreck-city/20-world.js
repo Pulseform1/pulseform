@@ -87,7 +87,7 @@
     const skulls = [];
     for (const rp of RAMPAGES) for (let tries = 0; tries < 200; tries++) { const x = ri2(LAND0, LAND1), y = ri2(LAND0, LAND1); if (tAt(x, y) === WALK && !skulls.some(s => hyp(s.x - x * T, s.y - y * T) < 1500)) { skulls.push({ rp, x: x * T + 32, y: y * T + 32 }); break; } }
     city = { xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
-    placeHidden(seed, dist);
+    placeHidden(seed, dist); decayCity(seed);
     groundCache.clear(); mini = null;
   }
   // the district's hidden things, always in the same places: 10 collectibles tucked away in parks and corners, two
@@ -159,7 +159,8 @@
     if (c) { groundCache.delete(key); groundCache.set(key, c); return c; }
     c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
     const tx0 = cx * CH / T, ty0 = cy * CH / T, n = CH / T;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) drawTile(g, tx0 + i, ty0 + j, i * T, j * T);
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { drawTile(g, tx0 + i, ty0 + j, i * T, j * T); groundDecay(g, tAt(tx0 + i, ty0 + j), tx0 + i, ty0 + j, i * T, j * T); }
+    shadeChunk(g, cx, cy);
     // building shadows and tree shadows (light from the top left)
     g.save(); g.translate(-cx * CH, -cy * CH); g.fillStyle = 'rgba(20,24,40,.28)';
     for (const b of city.bld) if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {
