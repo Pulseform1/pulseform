@@ -14,7 +14,11 @@
     if (GS.touch) {
       const tq = Math.max(1, (K.view.x1 - K.view.x0) / innerWidth / 2);   // stick throws measured in screen size, so a tall phone feels the same
       if (t.L) { const dx = (t.L.x - t.L.sx) / (90 * tq), dy = (t.L.y - t.L.sy) / (90 * tq), m = Math.min(1, hyp(dx, dy)); if (m > .12) { const [wx, wy] = toMap(dx / (hyp(dx, dy) || 1), dy / (hyp(dx, dy) || 1)); inp.mx = wx * m; inp.my = wy * m; inp.stick = { a: Math.atan2(wy, wx), m }; } }
-      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18 * tq) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34 * tq; } else inp.aimA = pl.aim; }
+      if (t.R) { const dx = t.R.x - t.R.sx, dy = t.R.y - t.R.sy, m = hyp(dx, dy); if (m > 18 * tq) { const [wx, wy] = toMap(dx, dy); let a = Math.atan2(wy, wx); a = assist(a); inp.aimA = a; inp.fire = m > 34 * tq; }
+        else { // just holding the fire button: shoot the nearest zombie you can see (or straight ahead when there is none)
+          const me = pl.car || pl, rng = lockRange(WBY[pl.weapon]) || 760; let best = lockOk(GS.held, me, rng) ? GS.held : null, bd = rng;
+          if (!best) pedsNear(me.x, me.y, rng, p => { const d = hyp(p.x - me.x, p.y - me.y); if (!p.dead && d < bd && los(me.x, me.y, p.x, p.y)) { bd = d; best = p; } });
+          setLock(best); inp.aimA = best ? Math.atan2(best.y - me.y, best.x - me.x) : pl.aim; inp.fire = true; } }
       else inp.aimA = pl.car && !t.R ? pl.aim : (inp.stick ? inp.stick.a : pl.aim);
       inp.brake = inp.brake || !!t.brake;
     } else {
@@ -168,9 +172,11 @@
     // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };
   GAME.esc = () => false;
+  // the pause button: a dark rounded square with a white outline, like the rest of the HUD
+  { const st = document.createElement('style'); st.textContent = '#hPause{width:46px;height:46px;border-radius:13px;background:rgba(16,24,40,.85);border:3px solid #fff;box-shadow:0 0 0 2px #14161c,0 0 10px rgba(90,180,255,.6)}#hPause::before{width:12px;height:16px;border-left-width:5px;border-right-width:5px}'; document.head.appendChild(st); }
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item) }; } };
+  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();
