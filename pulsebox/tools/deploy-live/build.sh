@@ -18,6 +18,7 @@ FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback 
 DDV=28b4443   # Dicedelve: d20s, relics, bosses, VFX, animations, new knight (page, media and hub entry)
 DDI=6ea27b02d6c1761a84f4bce6273b8098e69328ba   # Delivery Disaster (chaos update: guide, detours, barrels, new events, coworker crashes, crash damage; with gore, gigs, garage, smoother Low): page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
 CBV=78601c74   # Critter Breeder: tower twists, perks and chests, twin eggs, recipes and generations, animated critters, new main menu (before: tower luck bonus and stronger brews) (page, media and hub entry)
+KOV=d75e281b9ceecdb885e56cd93da3613def98c76e   # Keep Out!: villain trap game, co-op and versus rooms (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
 git worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$WT"; git worktree prune; git worktree add -q --detach "$WT" aaed9ca
@@ -71,6 +72,7 @@ s=s.rstrip('\n')+'\n\n# DELIVERY DISASTER (delivery-rooms.js): one Durable Objec
 open(p,'w').write(s)
 PYEOF
 git checkout $CBV -- public/games/critter-breeder.html public/media/critter-breeder-cover.jpg public/media/critter-breeder-shot1.jpg public/media/critter-breeder-shot2.jpg public/media/critter-breeder-trailer.mp4
+git checkout $KOV -- public/games/keep-out.html public/media/keep-out-cover.jpg public/media/keep-out-shot1.jpg public/media/keep-out-shot2.jpg public/media/keep-out-trailer.mp4
 git checkout $DDV -- public/games/dicedelve.html public/media/dicedelve-cover.jpg public/media/dicedelve-shot1.jpg public/media/dicedelve-shot2.jpg public/media/dicedelve-trailer.mp4
 DIR="$DIR" REPO="$REPO" python3 - <<'EOF'
 import os, json
@@ -80,6 +82,7 @@ k="  {\n    id: 'paper-plane-glide-2',"; s=s.replace(k, open(DIR+'/dp-entry.txt'
 k="  {\n    id: 'mythic-armies',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/dd-entry-v2.txt',encoding='utf8').read()+k)   # Dicedelve, newest first
 k="  {\n    id: 'dicedelve',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/delivery-entry.txt',encoding='utf8').read()+k)   # Delivery Disaster, newest first
 k="  {\n    id: 'delivery-disaster',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/cb-entry.txt',encoding='utf8').read()+k)   # Critter Breeder, newest first
+k="  {\n    id: 'critter-breeder',"; assert s.count(k)==1; s=s.replace(k, open(DIR+'/ko-entry.txt',encoding='utf8').read()+k)   # Keep Out!, newest first
 h=open(os.environ['REPO']+'/pulsebox/public/index.html',encoding='utf8').read()   # hub cloud-save guard from the branch
 i=h.index("  const mine = k => k && !k.startsWith('firebase:')"); j=h.index("  function localData()")
 i2=s.index("  const mine = k => k && !k.startsWith('firebase:')"); j2=s.index("  function localData()"); s=s[:i2]+h[i:j]+s[j2:]
@@ -89,7 +92,7 @@ for a,b in [("      if (str !== JSON.stringify(cloud.data || {})) t = (await cal
 s=s.replace('Ten agents with ultimates','Eleven agents with ultimates').replace('one of ten agents','one of eleven agents')   # Duelpoint's eleventh agent
 open(p,'w',encoding='utf8').write(s)
 p='public/games-added.json'; d=json.loads(open(p).read())
-d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00','critter-breeder':'2026-12-04T14:00:00'})
+d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-26T16:00:00','mythic-armies':'2026-11-29T00:00:00','dicedelve':'2026-12-03T12:00:00','delivery-disaster':'2026-12-03T20:00:00','critter-breeder':'2026-12-04T14:00:00','keep-out':'2026-12-09T12:00:00'})
 open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
 python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips up top, slim cards, fewer rows and no repeats
@@ -97,19 +100,19 @@ python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, le
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 build-worker.py --embedded | tail -1
 sed -i 's/?v=63ae631d/?v=ed0a37a9/g' worker.js
-REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV python3 - <<'EOF'
+REV=$REV DP=$DP PPG2=$PPG2 DDV=$DDV DDI=$DDI CBV=$CBV KOV=$KOV python3 - <<'EOF'
 import os, json
 p='worker.js'; s=open(p).read(); a="const get = () => fetch(CDN + path,"; assert s.count(a)==1
 pins={'/media/duelpoint-cover.jpg':'ed0a37a950df281bbc0bd44da610d13a7a2963ec','/media/duelpoint-trailer.mp4':'6b256f1914ad74332a06f0dbad37d14a32eea970'}
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
-    pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']; pins['/media/critter-breeder-'+m]=os.environ['CBV']
+    pins['/media/cluck-launch-2-'+m]=os.environ['REV']; pins['/media/ppg2-'+m]=os.environ['PPG2']; pins['/media/mythic-armies-'+m]=os.environ['DP']; pins['/media/dicedelve-'+m]=os.environ['DDV']; pins['/media/delivery-disaster-'+m]=os.environ['DDI']; pins['/media/critter-breeder-'+m]=os.environ['CBV']; pins['/media/keep-out-'+m]=os.environ['KOV']
 # media comes from jsDelivr pinned to a commit; jsDelivr refuses some files (repo over its 50 MB limit), so GitHub raw is the fallback
 s=s.replace(a, "const PIN = "+json.dumps(pins)+"; const RAW = 'https://raw.githubusercontent.com/Pulseform1/pulseform/' + (PIN[path] || '63ae631d026740a47a509a8088592691589f3470') + '/pulsebox/public'; const getRaw = () => fetch(RAW + path, { headers: range ? { range } : {}, cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 2592000, '300-599': 0 } } }); const get = () => fetch((PIN[path] ? CDN.replace('63ae631d026740a47a509a8088592691589f3470', PIN[path]) : CDN) + path,")
 b="let upstream = await get(); if (!upstream.ok && upstream.status !== 416) upstream = await get();"; assert s.count(b)==1
 s=s.replace(b, b+" if (!upstream.ok && upstream.status !== 416) upstream = await getRaw();")
 s=s.replace('media/duelpoint-trailer.mp4?v=ed0a37a9','media/duelpoint-trailer.mp4?v=6b256f19')
 for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
-    s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8])).replace('media/delivery-disaster-%s?v=ed0a37a9'%m,'media/delivery-disaster-%s?v=%s'%(m,os.environ['DDI'][:8])).replace('media/critter-breeder-%s?v=ed0a37a9'%m,'media/critter-breeder-%s?v=%s'%(m,os.environ['CBV'][:8]))
+    s=s.replace('media/cluck-launch-2-%s?v=ed0a37a9'%m,'media/cluck-launch-2-%s?v=%s'%(m,os.environ['REV'][:8])).replace('media/mythic-armies-%s?v=ed0a37a9'%m,'media/mythic-armies-%s?v=%s'%(m,os.environ['DP'][:8])).replace('media/dicedelve-%s?v=ed0a37a9'%m,'media/dicedelve-%s?v=%s'%(m,os.environ['DDV'][:8])).replace('media/delivery-disaster-%s?v=ed0a37a9'%m,'media/delivery-disaster-%s?v=%s'%(m,os.environ['DDI'][:8])).replace('media/critter-breeder-%s?v=ed0a37a9'%m,'media/critter-breeder-%s?v=%s'%(m,os.environ['CBV'][:8])).replace('media/keep-out-%s?v=ed0a37a9'%m,'media/keep-out-%s?v=%s'%(m,os.environ['KOV'][:8]))
 open(p,'w').write(s)
 EOF
 python3 "$DIR/seo-worker.py" worker.js
