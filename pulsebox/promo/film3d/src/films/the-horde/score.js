@@ -72,9 +72,9 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== level up: the game's chimes, then a hush while the cards hang; the pick
   { const s = S("pick"), pk = wordT("s6", /^three/i); lvlChime(s.t0, [0, 4, 7, 12], 72, 1.3); hiss(ctx, sfx, { t: s.t0, dur: 0.4, gain: 0.05, freq: 5000, q: 0.5 }); pad(ctx, music, s.t0 + 0.1, s.dur, [62, 69, 74, 77], { gain: 0.03, cutoff: 1800, attack: 0.2, release: 0.4, type: "triangle" });
     for (let i = 0; i < 3; i++) tone(ctx, sfx, { t: s.t0 + 0.08 + i * 0.08, dur: 0.3, freq: 600 + i * 200, glideTo: 900 + i * 200, type: "sine", gain: 0.03, release: 0.2 }); lvlChime(pk, [0, 7, 12], 79, 1.2); }
-  // ===== Orbit Blades: a whoosh that keeps circling; the band back, the tune in
-  { const t0 = S("orbit").t0, t1 = S("elite").t0; band(t0, t1, 1.0); organ(t0, t1, 0.8); }
-  { const s = S("orbit"); sting(s.t0, [74, 77, 81], 1); for (let t = s.t0 + 0.05; t < S("fifty").t1; t += 0.44) whoosh(ctx, sfx, t, 0.3, 0.05, Math.sin(t * 7) * 0.6); for (let t = s.t0 + 0.3; t < s.t1; t += 0.3) poof(t, 0.8); }
+  // ===== Orbit Blades on, fifty zombies: a whoosh that keeps circling; the band back, the tune in
+  { const t0 = S("fifty").t0, t1 = S("elite").t0; band(t0, t1, 1.0); organ(t0, t1, 0.8); }
+  { const s = S("fifty"); sting(s.t0, [74, 77, 81], 1); for (let t = s.t0 + 0.05; t < S("fifty").t1; t += 0.44) whoosh(ctx, sfx, t, 0.3, 0.05, Math.sin(t * 7) * 0.6); for (let t = s.t0 + 0.3; t < s.t1; t += 0.3) poof(t, 0.8); }
   { const s = S("fifty"); for (let k = 0; k < 10; k++) groan(ctx, sfx, s.t0 + rnd() * s.dur, 0.6, 0.06); for (let t = s.t0 + 0.2; t < s.t1; t += 0.33) poof(t, 0.7); }
   // ===== the build: a sting and its own sound for every new weapon, the storm thickening
   { const s = S("build"), ws = ["Battle", "Lightning", "Fireball", "Frost", "Every"].map((w) => wordT("s9", new RegExp("^" + w, "i")));

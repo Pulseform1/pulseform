@@ -300,23 +300,12 @@ export async function makeShots(renderer, tl) {
       return R0({ capY: H * 0.8, fx: { vignette: 0.34 } });
     },
 
-    // 10. Orbit Blades. Now the blades circle him. (low, orbiting against the blades: zombies walk in and poof)
-    orbit(lt, sh) {
-      const cam = use(Y), D = sh.dur, t = 20 + lt; clockAt(t); Y.tick(lt);
-      const C = loop(0, 0, 6, 0.34, 2.2), o = { n: 46, seed: 41, C, lag: 0.3, R0: 11, types: [["zombie", 3], ["bat", 1], ["slime", 1]], kill: [["orbit", 3, ORB, ORB + 0.2], ["knife", 1, 3, 6]], sp: 1.4 };
-      drawField(t, o); const hp = C(t); Y.focus(hp, 14); const on = eo(lt / 0.5); Y.orbit(hp, 2, ORB * on, -t * 3.4, 0.36, 1.3 * on);
-      if (lt < 0.4) Y.glows.add(hp.clone().add(V(0, 0.7, 0)), null, 5 * (1 - lt / 0.4), 0x9ad8ff);
-      const k = ease(clamp(lt / D)), a = lerp(-0.8, 1.2, k), d = lerp(5.0, 5.8, k);
-      aimS(cam, hp.clone().add(V(Math.sin(a) * d, lerp(1.0, 1.8, k), Math.cos(a) * d)), hp.clone().add(V(0, 0.6, 0)), 50);
-      runPose(finnHi, C, t, { expr: "grin" });
-      return R0({ capY: H * 0.78 });
-    },
-
-    // 11. Fifty zombies? Don't fight. Keep running. (a big crane: a conga of the dead chasing Finn round the clearing)
+    // 10-11. Fifty zombies? Just keep running. (Orbit Blades, just picked, spin round him) (a big crane: a conga of the dead chasing Finn round the clearing)
     fifty(lt, sh) {
       const cam = use(Y), D = sh.dur, t = 35 + lt; clockAt(t); Y.tick(lt);
       const C = loop(0, 0, 7, 0.42, 0.5), o = { n: 56, seed: 51, C, lag: 1.1, R0: 9, types: [["zombie", 6], ["skeleton", 1]], kill: [["orbit", 3, ORB, ORB + 0.2], ["knife", 1, 3, 5]], sp: 0.9 };
-      drawField(t, o); const hp = C(t); Y.focus(hp, 18); Y.orbit(hp, 2, ORB, -t * 3.4, 0.36, 1.3);
+      drawField(t, o); const hp = C(t); Y.focus(hp, 18); const on = eo(lt / 0.5); Y.orbit(hp, 2, ORB * on, -t * 3.4, 0.36, 1.3 * on);
+      if (lt < 0.4) Y.glows.add(hp.clone().add(V(0, 0.7, 0)), null, 5 * (1 - lt / 0.4), 0x9ad8ff);
       const k = ease(clamp(lt / D)); aimS(cam, hp.clone().add(V(lerp(5, 2, k), lerp(5.5, 8.5, k), lerp(8, 9, k))), hp.clone().add(V(-1.5, 0, -1)), 50);
       runPose(finn, C, t, { expr: "determined" });
       tag("× 50", clamp(lt * 3), H * 0.16, "#86c264", 96);
@@ -478,7 +467,7 @@ export async function makeShots(renderer, tl) {
       const rad = hp.clone().sub(BP).setY(0).normalize(), cpF = hp.clone().addScaledVector(rad, lerp(4.4, 3.8, k)).addScaledVector(v, lerp(1.6, 0.6, k)).add(V(0, lerp(0.7, 0.9, k), 0));
       aimS(cam, cpF, hp.clone().add(V(0, 0.9, 0)).lerp(BP.clone().add(V(0, 5.5, 0)), lerp(0.42, 0.5, k)), 60);
       runPose(finnHi, C, lt, { expr: lt > nd ? "grin" : "determined", back: false, cad: 2.6 });
-      return R0({ capY: H * 0.8 });
+      return R0({ capY: H * 0.6 });
     },
   };
   function ei2(k) { return k * k * (3 - 2 * k); }

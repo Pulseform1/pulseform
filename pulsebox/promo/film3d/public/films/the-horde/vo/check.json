@@ -3,11 +3,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.28,
-  "rate": 3.82,
-  "sim": 0.909,
-  "pesq": 4.05,
-  "heard": "two thirty on the clock a whole graveyard of monsters"
+  "wp": 0.59,
+  "rate": 2.98,
+  "sim": 0.884,
+  "pesq": 3.86,
+  "heard": "two thirty a whole graveyard of monsters"
  },
  "h2": {
   "note": "clean",
@@ -21,13 +21,13 @@
  },
  "h3": {
   "note": "clean",
-  "lit": 0.976,
+  "lit": 0.979,
   "extra": [],
-  "wp": 0.64,
-  "rate": 4.15,
-  "sim": 0.929,
-  "pesq": 3.86,
-  "heard": "rewine two and a half minutes finn is not a fighter"
+  "wp": 0.82,
+  "rate": 3.47,
+  "sim": 0.893,
+  "pesq": 3.97,
+  "heard": "rewined finn is not a fighter"
  },
  "s1": {
   "note": "clean",
@@ -53,11 +53,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.53,
-  "rate": 3.0,
-  "sim": 0.897,
-  "pesq": 4.03,
-  "heard": "and his knives start flying all by themselves"
+  "wp": 0.75,
+  "rate": 2.99,
+  "sim": 0.882,
+  "pesq": 3.98,
+  "heard": "his knives fly all by themselves"
  },
  "s4": {
   "note": "clean",
@@ -70,14 +70,14 @@
   "heard": "thats the trick you only move your weapons do the rest"
  },
  "s5": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.943,
+  "note": "clean",
+  "lit": 0.971,
   "extra": [],
-  "wp": 0.53,
-  "rate": 3.8,
-  "sim": 0.907,
-  "pesq": 4.09,
-  "heard": "every monster drops a gem jims level you up"
+  "wp": 0.71,
+  "rate": 3.73,
+  "sim": 0.91,
+  "pesq": 3.97,
+  "heard": "every monster drops a gem jems level you up"
  },
  "s6": {
   "note": "clean",
@@ -89,55 +89,45 @@
   "pesq": 4.14,
   "heard": "level two pick one of three"
  },
- "s7": {
-  "note": "clean",
-  "lit": 1.0,
-  "extra": [],
-  "wp": 0.74,
-  "rate": 3.11,
-  "sim": 0.889,
-  "pesq": 3.46,
-  "heard": "orbit blades now the blades circle him"
- },
  "s8": {
-  "note": "clean",
-  "lit": 0.984,
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.943,
   "extra": [],
-  "wp": 0.67,
-  "rate": 2.67,
-  "sim": 0.88,
+  "wp": 0.82,
+  "rate": 2.73,
+  "sim": 0.89,
   "pesq": 4.05,
-  "heard": "fifty zombes dont fight keep running"
+  "heard": "fifty zambes just keep running"
  },
  "s9": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.48,
-  "rate": 2.63,
-  "sim": 0.912,
-  "pesq": 3.88,
-  "heard": "battle axe lightning fireball frost nova every level the storm gets bigger"
+  "wp": 0.5,
+  "rate": 2.53,
+  "sim": 0.901,
+  "pesq": 3.92,
+  "heard": "battle axe lightning fireball frost nova every level it grows"
  },
  "s10": {
   "note": "clean",
-  "lit": 0.977,
+  "lit": 0.971,
   "extra": [],
-  "wp": 0.7,
-  "rate": 2.99,
-  "sim": 0.92,
-  "pesq": 3.91,
-  "heard": "a glowing alite goes down and drops a treasure chest"
+  "wp": 0.73,
+  "rate": 2.6,
+  "sim": 0.887,
+  "pesq": 4.16,
+  "heard": "a glowing alite goes down treasure chest"
  },
  "s11": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.6,
-  "rate": 3.42,
-  "sim": 0.898,
-  "pesq": 3.74,
-  "heard": "but one wrong turn and his health is almost gone"
+  "wp": 0.7,
+  "rate": 2.85,
+  "sim": 0.902,
+  "pesq": 3.92,
+  "heard": "one wrong turn and his health is almost gone"
  },
  "s12": {
   "note": "clean",
@@ -163,21 +153,21 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.71,
-  "rate": 3.84,
-  "sim": 0.914,
-  "pesq": 3.98,
-  "heard": "finn doesnt stop he doesnt fight he just runs and the storm breaks the horde"
+  "wp": 0.67,
+  "rate": 4.04,
+  "sim": 0.929,
+  "pesq": 3.72,
+  "heard": "finn doesnt fight he just runs and the storm breaks the horde"
  },
  "s15": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.35,
-  "rate": 2.58,
-  "sim": 0.926,
-  "pesq": 3.63,
-  "heard": "two thirty the ground splits open the bone colossus rises"
+  "wp": 0.44,
+  "rate": 2.62,
+  "sim": 0.917,
+  "pesq": 3.81,
+  "heard": "two thirty the ground splits the bone colossus rises"
  },
  "s16": {
   "note": "clean",

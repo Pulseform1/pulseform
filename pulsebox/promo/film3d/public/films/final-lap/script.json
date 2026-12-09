@@ -46,13 +46,12 @@
   {
    "id": "h3",
    "who": "N",
-   "text": "Forty seconds earlier.",
+   "text": "Earlier.",
    "shot": "rewind",
-   "cap": "Forty seconds earlier.",
+   "cap": "Earlier.",
    "gap": 0.15,
    "mood": "",
-   "prompt": "",
-   "dur": 1.38
+   "prompt": ""
   },
   {
    "id": "s1",
@@ -84,14 +83,15 @@
    "cap": "Kiki. Nine years old. The free kart.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.32
   },
   {
    "id": "s4",
    "who": "N",
-   "text": "Hit the gas just before GO, and you get a rocket start.",
+   "text": "Hit the gas just before GO: rocket start.",
    "shot": "count",
-   "cap": "Hit the gas just before GO, and you get a rocket start.",
+   "cap": "Hit the gas just before GO: rocket start.",
    "gap": 0.12,
    "mood": "",
    "prompt": ""
@@ -104,14 +104,15 @@
    "cap": "Duke nailed it.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.114
   },
   {
    "id": "s6",
    "who": "N",
-   "text": "Kiki went too early. Bogged down. Dead last.",
+   "text": "Too early. Bogged down. Dead last.",
    "shot": "stall",
-   "cap": "Kiki went too early. Bogged down. Dead last.",
+   "cap": "Too early. Bogged down. Dead last.",
    "gap": 0.1,
    "mood": "",
    "prompt": ""
@@ -119,9 +120,9 @@
   {
    "id": "s7",
    "who": "N",
-   "text": "So she drifted. Hold the handbrake, and the sparks go blue... orange... purple!",
+   "text": "Hold the handbrake, and the sparks go blue... orange... purple!",
    "shot": "drift",
-   "cap": "So she drifted. Hold the handbrake, and the sparks go blue... orange... purple!",
+   "cap": "Hold the handbrake, and the sparks go blue... orange... purple!",
    "gap": 0.15,
    "mood": "",
    "prompt": ""
@@ -129,19 +130,9 @@
   {
    "id": "s8",
    "who": "N",
-   "text": "Let go, and you get a turbo. The longer the drift, the bigger the boost.",
+   "text": "Let go for a turbo. Longer drift, bigger boost.",
    "shot": "turbo",
-   "cap": "Let go, and you get a turbo. The longer the drift, the bigger the boost.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s9",
-   "who": "N",
-   "text": "Boost pad. Every single lap.",
-   "shot": "pad",
-   "cap": "Boost pad. Every single lap.",
+   "cap": "Let go for a turbo. Longer drift, bigger boost.",
    "gap": 0.1,
    "mood": "",
    "prompt": ""
@@ -154,14 +145,15 @@
    "cap": "Fifth. Fourth. Third!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.364
   },
   {
    "id": "s11",
    "who": "N",
-   "text": "Rocco tried to block her, went wide, and left the asphalt.",
+   "text": "Rocco blocked, went wide, and left the asphalt.",
    "shot": "rocco",
-   "cap": "Rocco tried to block her, went wide, and left the asphalt.",
+   "cap": "Rocco blocked, went wide, and left the asphalt.",
    "gap": 0.12,
    "mood": "",
    "prompt": ""
@@ -174,7 +166,8 @@
    "cap": "The grass slows you right down. Bye, Rocco.",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.359
   },
   {
    "id": "s13",
@@ -184,7 +177,8 @@
    "cap": "Final lap. Duke first. Kiki, right behind him.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.656
   },
   {
    "id": "s14",
@@ -194,7 +188,8 @@
    "cap": "She tucked into his slipstream.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.513
   },
   {
    "id": "s15",
@@ -204,7 +199,8 @@
    "cap": "Duke started to sweat.",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.8
   },
   {
    "id": "s16",
@@ -214,7 +210,8 @@
    "cap": "Last corner. Both drifting.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.676
   },
   {
    "id": "s17",
@@ -224,7 +221,8 @@
    "cap": "Duke let go at orange.",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.814
   },
   {
    "id": "s18",
@@ -234,7 +232,8 @@
    "cap": "Kiki held on... and held on... purple!",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.461
   },
   {
    "id": "s19",
@@ -244,7 +243,8 @@
    "cap": "Ultra turbo!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.306
   },
   {
    "id": "s20",
@@ -254,7 +254,8 @@
    "cap": "Photo finish!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.085
   },
   {
    "id": "s21",
@@ -264,7 +265,8 @@
    "cap": "Same time, to the tenth. But Kiki crossed first.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.968
   },
   {
    "id": "s22",
@@ -274,7 +276,8 @@
    "cap": "Duke's face went the same colour as her sparks.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.489
   },
   {
    "id": "n90",
@@ -284,7 +287,8 @@
    "cap": "Turbo Laps is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.106
   },
   {
    "id": "n91",
@@ -294,7 +298,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

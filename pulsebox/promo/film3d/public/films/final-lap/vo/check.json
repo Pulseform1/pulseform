@@ -48,5 +48,225 @@
   "sim": 0.881,
   "pesq": 4.18,
   "heard": "duke gold plated cart never loses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.963,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.38,
+  "sim": 0.876,
+  "pesq": 3.72,
+  "heard": "kiki nine years old the free cart"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.4,
+  "sim": 0.907,
+  "pesq": 3.79,
+  "heard": "hit the gas just before go and you get a rocket start"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.0,
+  "sim": 0.826,
+  "pesq": 3.63,
+  "heard": "duke nailed it"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 3.08,
+  "sim": 0.892,
+  "pesq": 3.67,
+  "heard": "kiky went too early boged down dead last"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.05,
+  "sim": 0.934,
+  "pesq": 3.97,
+  "heard": "so she drifted hold the hand brake and the sparks go blue orange purple"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.82,
+  "sim": 0.918,
+  "pesq": 3.97,
+  "heard": "let go and you get a turbo the longer the drift the bigger the boost"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.65,
+  "sim": 0.889,
+  "pesq": 3.75,
+  "heard": "boose pad every single lap"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.42,
+  "sim": 0.808,
+  "pesq": 3.77,
+  "heard": "fifth fourth third"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.14,
+  "sim": 0.868,
+  "pesq": 3.88,
+  "heard": "rocco tried to block her went wide and left the asphalt"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.62,
+  "sim": 0.871,
+  "pesq": 3.88,
+  "heard": "the grass slows you right down by rocco"
+ },
+ "s13": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.93,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.46,
+  "sim": 0.91,
+  "pesq": 4.2,
+  "heard": "final lap duke first keeke right behind him"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.85,
+  "sim": 0.877,
+  "pesq": 3.99,
+  "heard": "she tucked into his lip stream"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.67,
+  "sim": 0.813,
+  "pesq": 3.72,
+  "heard": "duke started to sweat"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 3.05,
+  "sim": 0.887,
+  "pesq": 4.28,
+  "heard": "last corner boat drifting"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.52,
+  "sim": 0.832,
+  "pesq": 3.91,
+  "heard": "duke let go at orange"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.66,
+  "sim": 0.871,
+  "pesq": 3.88,
+  "heard": "kiky held on and held on purple"
+ },
+ "s19": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.17,
+  "sim": 0.748,
+  "pesq": 3.95,
+  "heard": "ultra turbo"
+ },
+ "s20": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.762,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.27,
+  "sim": 0.786,
+  "pesq": 3.79,
+  "heard": "plogo finis"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.31,
+  "sim": 0.877,
+  "pesq": 3.67,
+  "heard": "same time to the tenth but kiki crossed first"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 3.23,
+  "sim": 0.899,
+  "pesq": 3.83,
+  "heard": "dukes face went the same color as her sparks"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.33,
+  "sim": 0.89,
+  "pesq": 4.18,
+  "heard": "turbo laps is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

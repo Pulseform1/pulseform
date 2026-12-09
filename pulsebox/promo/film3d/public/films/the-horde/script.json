@@ -30,7 +30,7 @@
    "gap": 0,
    "mood": "",
    "prompt": "",
-   "dur": 2.973
+   "dur": 3.047
   },
   {
    "id": "h2",
@@ -48,10 +48,10 @@
    "who": "N",
    "text": "Rewind. Finn is not a fighter.",
    "shot": "rewind",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 3.062
+   "dur": 2.124
   },
   {
    "id": "s1",
@@ -59,7 +59,7 @@
    "text": "Horde Breaker. One haunted graveyard. Five tiny bats.",
    "shot": "bats",
    "cap": "Horde Breaker. One haunted graveyard. Five tiny bats.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 3.866
@@ -70,7 +70,7 @@
    "text": "Finn does the only thing he's good at. He runs.",
    "shot": "panic",
    "cap": "Finn does the only thing he's good at. He runs.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 3.089
@@ -83,7 +83,7 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 3.2
+   "dur": 2.533
   },
   {
    "id": "s4",
@@ -91,7 +91,7 @@
    "text": "That's the trick. You only move. Your weapons do the rest.",
    "shot": "rule",
    "cap": "That's the trick. You only move. Your weapons do the rest.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 3.691
@@ -102,10 +102,10 @@
    "text": "Every monster drops a gem. Gems level you up.",
    "shot": "gems",
    "cap": "Every monster drops a gem. Gems level you up.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 2.643,
+   "dur": 3.074,
    "takes": 5
   },
   {
@@ -120,24 +120,14 @@
    "dur": 1.836
   },
   {
-   "id": "s7",
-   "who": "N",
-   "text": "Orbit Blades. They circle him!",
-   "shot": "orbit",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.466
-  },
-  {
    "id": "s8",
    "who": "N",
    "text": "Fifty zombies? Just keep running.",
    "shot": "fifty",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 2.729
+   "dur": 2.429
   },
   {
    "id": "s9",
@@ -147,27 +137,27 @@
    "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 5.707
+   "dur": 4.982
   },
   {
    "id": "s10",
    "who": "N",
    "text": "A glowing elite goes down. Treasure chest!",
    "shot": "elite",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 3.611
+   "dur": 3.064
   },
   {
    "id": "s11",
    "who": "N",
    "text": "One wrong turn, and his health is almost gone.",
    "shot": "close",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 3.16
+   "dur": 3.419
   },
   {
    "id": "s12",
@@ -186,7 +176,7 @@
    "text": "Then the swarm hits. From every side at once.",
    "shot": "swarm",
    "cap": "Then the swarm hits. From every side at once.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 2.92
@@ -196,10 +186,10 @@
    "who": "N",
    "text": "Finn doesn't fight. He just runs, and the storm breaks the horde.",
    "shot": "storm",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 4.198
+   "dur": 3.386
   },
   {
    "id": "s15",
@@ -207,10 +197,10 @@
    "text": "Two thirty. The ground splits. The Bone Colossus rises!",
    "shot": "boss",
    "cap": "2:30. The ground splits. The Bone Colossus rises!",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
-   "dur": 4.271
+   "dur": 4.267
   },
   {
    "id": "s16",
@@ -218,7 +208,7 @@
    "text": "Finn still can't fight. He doesn't need to.",
    "shot": "finale",
    "cap": "Finn still can't fight. He doesn't need to.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 2.155
@@ -229,7 +219,7 @@
    "text": "Horde Breaker is free on Pulsebox.",
    "shot": "cta",
    "cap": "Horde Breaker is free on Pulsebox.",
-   "gap": 0.3,
+   "gap": 0.2,
    "mood": "",
    "prompt": "",
    "dur": 2.457
