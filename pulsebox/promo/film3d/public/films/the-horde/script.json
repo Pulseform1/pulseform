@@ -106,7 +106,8 @@
    "cap": "Every monster drops a gem. Gems level you up.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.643
   },
   {
    "id": "s6",

@@ -68,5 +68,15 @@
   "sim": 0.911,
   "pesq": 4.05,
   "heard": "thats the trick you only move your weapons do the rest"
+ },
+ "s5": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.943,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.8,
+  "sim": 0.907,
+  "pesq": 4.09,
+  "heard": "every monster drops a gem jims level you up"
  }
 }
