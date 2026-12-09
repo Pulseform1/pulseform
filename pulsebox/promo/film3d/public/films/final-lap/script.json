@@ -249,7 +249,8 @@
    "cap": "It's a photo finish!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.537
   },
   {
    "id": "s21",
@@ -265,9 +266,9 @@
   {
    "id": "s22",
    "who": "N",
-   "text": "Duke went the same colour as her sparks.",
+   "text": "Duke's face went the same colour as her sparks.",
    "shot": "fume",
-   "cap": "Duke went the same colour as her sparks.",
+   "cap": "Duke's face went the same colour as her sparks.",
    "gap": 0.15,
    "mood": "",
    "prompt": ""

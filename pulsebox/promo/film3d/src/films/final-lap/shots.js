@@ -214,7 +214,9 @@ export async function makeShots(renderer, tl) {
       karts.forEach((g) => (g.position.y += Math.sin(lt * 70 + g.id) * 0.008));   // engines revving
       seatAll(rt, { [K.duke]: { expr: "grin" } });
       const gw = wordAt(sh, "s4", /^go/i, 0.4), rk = wordAt(sh, "s4", /^rocket/i, 0.8);
-      if (lt > gw - 0.1) label(gp.clone().add(V(0, 2.4, 0)), "GO", (lt - gw) / 0.4, "#3dff7a", 110);
+      const gs = wordAt(sh, "s4", /^gas/i, 0.2);   // a tip, not the start: the lights are still red here
+      if (lt > gs - 0.1) { label(gp.clone().add(V(0, 2.4, 0)), "TIP:", (lt - gs) / 0.4, "#ffd23f", 60, 0, -150); label(gp.clone().add(V(0, 2.4, 0)), "HIT GAS JUST", (lt - gs) / 0.4, "#ffffff", 78, 0, -80); }
+      if (lt > gw - 0.1) label(gp.clone().add(V(0, 2.4, 0)), "BEFORE GO", (lt - gw) / 0.4, "#3dff7a", 78, 0, -5);
       return R0({ capY: H * 0.78 });
     },
 

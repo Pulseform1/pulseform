@@ -220,14 +220,14 @@
   "heard": "ultra turbo"
  },
  "s20": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.762,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.65,
-  "rate": 2.27,
-  "sim": 0.786,
-  "pesq": 3.79,
-  "heard": "plogo finis"
+  "wp": 0.9,
+  "rate": 3.45,
+  "sim": 0.803,
+  "pesq": 4.13,
+  "heard": "its a photo finish"
  },
  "s21": {
   "note": "clean",
