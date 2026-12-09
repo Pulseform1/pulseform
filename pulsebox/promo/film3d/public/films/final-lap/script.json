@@ -46,9 +46,9 @@
   {
    "id": "h3",
    "who": "N",
-   "text": "Earlier.",
+   "text": "Rewind to the start.",
    "shot": "rewind",
-   "cap": "Earlier.",
+   "cap": "Rewind to the start.",
    "gap": 0.15,
    "mood": "",
    "prompt": ""
@@ -94,7 +94,8 @@
    "cap": "Hit the gas just before GO: rocket start.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.012
   },
   {
    "id": "s5",
@@ -115,7 +116,8 @@
    "cap": "Too early. Bogged down. Dead last.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.08
   },
   {
    "id": "s7",
@@ -125,7 +127,8 @@
    "cap": "Hold the handbrake, and the sparks go blue... orange... purple!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.603
   },
   {
    "id": "s8",
@@ -135,7 +138,8 @@
    "cap": "Let go for a turbo. Longer drift, bigger boost.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.033
   },
   {
    "id": "s10",
@@ -156,7 +160,8 @@
    "cap": "Rocco blocked, went wide, and left the asphalt.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.258
   },
   {
    "id": "s12",
