@@ -76,6 +76,78 @@ many to store, so the town is **generated from a seed** and only what you change
 
 ---
 
+## 2b. Weapons (plenty, and each one a trade-off)
+
+About **60 at launch**, all found in places that make sense, none with a real brand name. Every weapon is a choice
+between damage, reach, speed, **noise** and how fast it wears out. That trade-off is the genre.
+
+| Family | Examples (ours) | Found in | The catch |
+|---|---|---|---|
+| Kitchen and home (10) | frying pan, rolling pin, kitchen knife, meat cleaver, golf club, fire poker | houses | weak, breaks fast, but everywhere |
+| Tools (12) | hammer, crowbar, wrench, shovel, hand axe, wood axe, sledgehammer, pipe, machete | garages, sheds, hardware shop, farms | heavy ones tire you out |
+| Sport and yard (8) | baseball bat, hockey stick, tennis racket, garden fork, pickaxe | school, sports shop, gardens | long reach, medium wear |
+| Made by you (10) | nail bat, spear, spear with a knife, stone axe, pipe with a saw blade, shield from a door | crafted | cheap, needs skill to make well |
+| Guns (12) | two pistols, revolver, hunting rifle, pump shotgun, double barrel, small-game rifle | police station, gun shop, hunters' cabins, some bedrooms | **very loud**: every shot calls a crowd; ammo is rare |
+| Quiet and ranged (4) | bow, crossbow, slingshot, throwing knives | sports shop, cabins | slow, arrows can be picked back up |
+| Thrown and fire (4) | fire bottle, noise maker (alarm clock, car alarm), smoke | crafted, houses | fire spreads to *your* base too |
+
+- Weapons **wear out and break**; tape, glue and skill repair them a few times.
+- **Skills matter more than the weapon:** a trained fighter with a pan beats a beginner with an axe.
+- Guns jam when dirty, need the right ammo, and aiming is bad when you are panicked or tired.
+- Reflection: the game we studied has far more weapons than this. 60 good ones at launch beats 200 samey ones; more
+  come in updates once the trade-offs feel right.
+
+---
+
+## 2c. Places to build a base (at least 20 good ones, and anywhere else you like)
+
+You can barricade and build **in any building or on any empty ground**. On top of that the generator always places
+strong candidate sites, each with a clear upside and a clear problem:
+
+| Site | Why it's good | Why it's dangerous |
+|---|---|---|
+| Two-storey suburb house | stairs you can break and use a rope instead | zombies all around the street |
+| Farmhouse | fields, well, few zombies | far from medicine and tools |
+| Fire station | garage doors, pole, tall fence | downtown crowds |
+| Police station | cells, armoury, strong doors | everyone goes there first, so it's full |
+| Warehouse | huge storage, few windows | dark, and one loud door |
+| School | fenced yard, kitchen, many rooms | too big to secure alone |
+| Lake cabin | fishing, quiet, water | tiny, long drive to anything |
+| Gas station | fuel while the power lasts | glass front, main road |
+| Rooftop of a shop row | ladders up, zombies can't climb | nothing grows there, you must carry everything |
+| Gated community house | walls already built | one gate, and it sticks |
+| Junkyard | car parts and fencing | no proper building |
+| Water tower hill | you see everything | wind, cold, exposed |
+
+Plus trailer park plots, a church, a motel, a storage-unit yard, a river island, a mall back room, a bunker a
+survivor never finished, and a boat on the lake.
+
+**What you can build:** window and door barricades (planks, metal sheets), walls and fences (wood, metal, sandbags),
+gates, stairs and rope escapes, rain barrels, a generator room, crop plots, a kitchen with a stove or campfire,
+storage with labels, beds, alarm lines made of cans, watch platforms, and a garage for your car.
+
+---
+
+## 2d. Places to visit (so every trip has a reason)
+
+Each is a hand-designed landmark dropped into the generated town, with its own loot, its own danger and a story told
+by what was left behind:
+
+- **Hospital** (medicine, the worst crowds), **pharmacy**, **vet clinic**
+- **Police station**, **gun shop**, **army checkpoint** on the blocked highway
+- **Mall** (everything, and hundreds of zombies), **supermarket**, **corner shops**, **hardware shop**, **sports shop**
+- **School**, **library** (skill books), **bookshop**, **church**, **town hall**
+- **Fire station**, **gas stations**, **mechanic's garage**, **junkyard**
+- **Warehouses**, **factory**, **rail yard**, **storage units** (a lucky dip behind every door)
+- **Farms**, **orchard**, **lake and cabins**, **campground**, **woods with hunters' stands**
+- **Motel**, **diner**, **bar**, **cinema**, **bowling alley**
+- **Radio station** (turn the tower on and hear survivor broadcasts that point to stashes)
+- **Survivor houses**: boarded up from inside, a note on the table, sometimes a stash, sometimes the owner
+
+A paper map found in gas stations and bookshops marks some of these; the rest you find by exploring.
+
+---
+
 ## 3. Systems (built in this order)
 
 1. **Move, see, open.** Walk, run, sneak; the vision cone; doors, windows, containers. One-tap loot panel.
@@ -131,6 +203,40 @@ many to store, so the town is **generated from a seed** and only what you change
 
 About **5 months** to a launchable game if each milestone holds. We review this plan after every milestone and cut
 what isn't earning its place.
+
+---
+
+## 4b. How every decision gets checked before it is built
+
+Before any feature, map area, weapon or screen is built, it has to pass this check, and the answer is written in the
+decision log below. No silent decisions.
+
+1. **Is it good?** Does it serve a pillar (section 1)? Would a player notice if it were missing?
+2. **Is it close to the game we studied, in feel?** Slow dread, real consequences, noise and sight, loot that makes
+   sense, a run that ends. If the genre's best game does it a certain way, we need a reason to differ.
+3. **Is it ours?** Our own names, art, map, items and words. Close in feel, never a copy.
+4. **Does it work on a phone?** Taps, small screen, low-end frame rate.
+5. **What is the cheapest version that proves it?** Build that first and playtest it.
+
+If a decision fails 1 or 2 it is cut or redesigned. If it passes, it is built, tested, and the result goes in the log.
+After every milestone there is a written look back: what felt like the genre, what didn't, what changes.
+
+### Decision log
+
+| # | Decision | Good? | Close to the genre? | Verdict |
+|---|---|---|---|---|
+| 1 | Low-poly 3D from a fixed isometric camera | Reads clearly, cheap to draw | Same view and feel; ours is true 3D | Keep |
+| 2 | Town generated from a seed, not hand-built | Only way to get a very large town on a phone | The studied game's map is hand-made, so ours risks feeling samey | Keep, with hand-made landmarks and story seeds per house to fix that |
+| 3 | Loot rolled when a container is first opened | Saves memory | Same result for the player: loot fits the room | Keep |
+| 4 | One-tap looting, no nested bags at launch | Much better on phones | Less fiddly than the genre; weight and limited space stay, so choices still hurt | Keep, revisit after M1 playtest |
+| 5 | About 60 weapons at launch | Each one distinct | Fewer than the genre, same trade-offs (noise, wear, skill) | Keep, add more after launch |
+| 6 | Guns are loud and ammo rare | Makes "don't shoot" a real choice | Core of the genre | Keep |
+| 7 | Build a base anywhere, plus 20 strong candidate sites | Freedom and clear goals | Matches the genre's "any house can be home" | Keep |
+| 8 | Permanent death, with a recap of how you died | The story of each run | Core of the genre | Keep; add an optional easier mode later, off by default |
+| 9 | Water and power shut off on random days | Changes the whole plan mid-run | Core of the genre | Keep |
+| 10 | Co-op for 2 to 4, not big servers | Fits our room servers | Smaller than the genre's servers | Keep for launch; bigger servers only if players ask |
+| 11 | No NPC survivors at launch | Big cost, easy to do badly | The studied game also left them for later | Cut from launch; radio broadcasts and survivor houses carry the stories |
+| 12 | Free camera rotation | Nice to have | The genre uses a fixed view | Cut for launch (fixed angle keeps buildings readable) |
 
 ---
 
