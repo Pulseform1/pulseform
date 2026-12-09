@@ -914,7 +914,13 @@ const GAME = {
   const T = 64, MW = 104, MH = 104, WPX = MW * T, WPY = MH * T;
   const WATER = 0, ROAD = 1, WALK = 2, GRASS = 3, BLD = 4, PLAZA = 5, LOT = 6, GAS = 7;
   let tiles, rdir, city, TH = OLD_THEME;   // rdir: 1 horizontal road, 2 vertical road, 3 crossing
-  const tAt = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? WATER : tiles[ty * MW + tx];
+  // the map is endless: it wraps round seamlessly in both directions (drive off one side and you're back on the
+  // other, with no edge or sea), so tile lookups wrap and the city's fixed things are moved to whichever copy of
+  // the map is nearest the player (wrapCity)
+  const md = (a, n) => { a %= n; return a < 0 ? a + n : a; };
+  const wrapD = (d, W) => d - W * Math.round(d / W);   // the shortest way across a wrapped distance
+  const tAt = (tx, ty) => tiles[md(ty, MH) * MW + md(tx, MW)];
+  const rdAt = (tx, ty) => rdir[md(ty, MH) * MW + md(tx, MW)];
   const tileAt = (x, y) => tAt(Math.floor(x / T), Math.floor(y / T));
   const solidT = t => t === BLD || t === WATER;
   const walkable = t => t === WALK || t === PLAZA || t === GRASS || t === LOT || t === GAS;
@@ -924,16 +930,15 @@ const GAME = {
     dist = dist || 'oldtown'; TH = themeOf(dist);
     const r = mulberry(seed), ri2 = (a, b) => Math.floor(a + r() * (b - a + 1));
     tiles = new Uint8Array(MW * MH).fill(GRASS); rdir = new Uint8Array(MW * MH);
-    const LAND0 = 3, LAND1 = MW - 4;
-    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x < LAND0 || y < LAND0 || x > LAND1 || y > LAND1) tiles[y * MW + x] = WATER;
-    const xs = [], ys = [];
-    for (let x = LAND0 + 2; x < LAND1 - 6; x += ri2(9, 13)) xs.push(x);
-    for (let y = LAND0 + 2; y < LAND1 - 6; y += ri2(9, 13)) ys.push(y);
+    const LAND0 = 0, LAND1 = MW - 1;
+    // roads 9-14 tiles apart that add up exactly to the map's size, so the last block meets the first road again
+    const lanes = N => { const w = []; let sum = 0; while (sum < N - 13) { const k = ri2(9, 13); w.push(k); sum += k; } while (sum !== N) { const i = Math.floor(r() * w.length); if (sum < N && w[i] < 14) { w[i]++; sum++; } else if (sum > N && w[i] > 9) { w[i]--; sum--; } } const out = []; let at = 0; for (const k of w) { out.push(at); at += k; } return out; };
+    const xs = lanes(MW), ys = lanes(MH);
     for (const x of xs) for (let y = LAND0; y <= LAND1; y++) for (const xx of [x, x + 1]) { tiles[y * MW + xx] = ROAD; rdir[y * MW + xx] |= 2; }
     for (const y of ys) for (let x = LAND0; x <= LAND1; x++) for (const yy of [y, y + 1]) { tiles[yy * MW + x] = ROAD; rdir[yy * MW + x] |= 1; }
     const bld = [], trees = [], props = [], lots = [], parking = [], shops = [];
     // blocks between the roads (and between the outer roads and the shore)
-    const bx = [LAND0 - 2].concat(xs, [LAND1 + 1]), by = [LAND0 - 2].concat(ys, [LAND1 + 1]);
+    const bx = xs.concat([MW]), by = ys.concat([MH]);
     for (let i = 0; i + 1 < bx.length; i++) for (let j = 0; j + 1 < by.length; j++) {
       const x0 = bx[i] + 2, x1 = bx[i + 1] - 1, y0 = by[j] + 2, y1 = by[j + 1] - 1;
       if (x1 - x0 < 2 || y1 - y0 < 2) continue;
@@ -989,7 +994,8 @@ const GAME = {
     // the road network: one node per crossing; traffic keeps right
     const nodes = []; const nid = {};
     for (let i = 0; i < xs.length; i++) for (let j = 0; j < ys.length; j++) { const n = { i, j, x: (xs[i] + 1) * T, y: (ys[j] + 1) * T, nb: [null, null, null, null] }; nid[i + ',' + j] = n; nodes.push(n); }
-    for (const n of nodes) { n.nb[0] = nid[(n.i + 1) + ',' + n.j] || null; n.nb[1] = nid[n.i + ',' + (n.j + 1)] || null; n.nb[2] = nid[(n.i - 1) + ',' + n.j] || null; n.nb[3] = nid[n.i + ',' + (n.j - 1)] || null; }
+    const NI = xs.length, NJ = ys.length;   // the network wraps round with the map
+    for (const n of nodes) { n.nb[0] = nid[md(n.i + 1, NI) + ',' + n.j]; n.nb[1] = nid[n.i + ',' + md(n.j + 1, NJ)]; n.nb[2] = nid[md(n.i - 1, NI) + ',' + n.j]; n.nb[3] = nid[n.i + ',' + md(n.j - 1, NJ)]; }
     // obstacles in buckets for quick lookups
     const ob = new Map(), addOb = o => { const k = obKey(Math.floor(o.x / T), Math.floor(o.y / T)); if (!ob.has(k)) ob.set(k, []); ob.get(k).push(o); };
     for (const t of trees) { t.solid = true; t.k = 'tree'; addOb(t); }
@@ -997,7 +1003,8 @@ const GAME = {
     // skull pickups for rampages, spread around
     const skulls = [];
     for (const rp of RAMPAGES) for (let tries = 0; tries < 200; tries++) { const x = ri2(LAND0, LAND1), y = ri2(LAND0, LAND1); if (tAt(x, y) === WALK && !skulls.some(s => hyp(s.x - x * T, s.y - y * T) < 1500)) { skulls.push({ rp, x: x * T + 32, y: y * T + 32 }); break; } }
-    city = { xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
+    const bAt = new Int16Array(MW * MH).fill(-1); bld.forEach((b, i) => { for (let y = b.y / T; y < (b.y + b.h) / T; y++) for (let x = b.x / T; x < (b.x + b.w) / T; x++) bAt[y * MW + x] = i; });   // which building stands on each tile
+    city = { bAt, xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
     placeHidden(seed, dist); decayCity(seed);
     groundCache.clear(); mini = null;
   }
@@ -1031,9 +1038,24 @@ const GAME = {
     Object.assign(city, { cols, secrets, rare, decor });
   }
   function pick2(r, a) { return a[Math.floor(r() * a.length)]; }
-  const obKey = (i, j) => (j + 64) * 1024 + (i + 64);   // a number, not a string: these lookups run thousands of times a frame
+  const obKey = (i, j) => md(j, MH) * 1024 + md(i, MW);   // a number, not a string: these lookups run thousands of times a frame
   function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(obKey(i, j)); if (a) for (const o of a) f(o); } }
 
+  // move the city's fixed things (trees, props, parking bays, shops, road crossings, lamps, junk, collectibles...)
+  // to the copy of the map nearest (rx, ry). Only things more than half a map away jump, and they jump by exactly
+  // one map, so nothing you can see ever moves. Cars kept around while far away (yours, the rare one) come too.
+  let wrapAt = null;
+  function wrapCity(rx, ry, force, statOnly) {
+    if (!city) return;
+    if (!force && wrapAt && Math.abs(rx - wrapAt[0]) < 256 && Math.abs(ry - wrapAt[1]) < 256) return;
+    wrapAt = [rx, ry];
+    const mv = o => { if (!o || typeof o.x !== 'number') return; const dx = WPX * Math.round((rx - o.x) / WPX), dy = WPY * Math.round((ry - o.y) / WPY); if (dx || dy) { o.x += dx; o.y += dy; } };
+    const all = a => { if (Array.isArray(a)) for (const o of a) mv(o); };
+    for (const k of ['trees', 'props', 'parking', 'shops', 'nodes', 'skulls', 'cols', 'secrets', 'decor', 'lamps', 'season']) all(city[k]);
+    mv(city.rare);
+    if (city.dec) for (const k in city.dec) if (Array.isArray(city.dec[k]) && k !== 'win') all(city.dec[k]);
+    if (!statOnly && GS && GS.pl && GS.cars) for (const c of GS.cars) if (c !== GS.pl.car) mv(c);
+  }
   /* ---------- collision ---------- */
   // push a circle out of buildings, water and solid props; returns true if it touched anything
   function collideCircle(e, r) {
@@ -1045,7 +1067,6 @@ const GAME = {
       if (d < r) { hit = true; if (d > .001) { e.x = nx + dx / d * r; e.y = ny + dy / d * r; } else { const cx = tx * T + 32, cy = ty * T + 32; if (Math.abs(e.x - cx) > Math.abs(e.y - cy)) e.x = e.x < cx ? tx * T - r : tx * T + T + r; else e.y = e.y < cy ? ty * T - r : ty * T + T + r; } }
     }
     obNear(e.x, e.y, o => { if (!o.solid || o.dead) return; const dx = e.x - o.x, dy = e.y - o.y, d = hyp(dx, dy), m = r + o.r; if (d < m && d > .001) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m; hit = true; } });
-    e.x = cl(e.x, r, WPX - r); e.y = cl(e.y, r, WPY - r);
     return hit;
   }
   // distance along a ray to the first building (grid walk); water does not stop bullets
@@ -1056,7 +1077,6 @@ const GAME = {
     if (tAt(tx, ty) === BLD) return 0;
     while (d < max) {
       if (nx < ny) { d = nx; nx += ddx; tx += sx; } else { d = ny; ny += ddy; ty += sy; }
-      if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return Math.min(d, max);
       if (tAt(tx, ty) === BLD) return Math.min(d, max);
     }
     return max;
@@ -1067,6 +1087,7 @@ const GAME = {
   const CH = 512, groundCache = new Map();
   const th = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   function groundChunk(cx, cy) {
+    cx = md(cx, WPX / CH); cy = md(cy, WPY / CH);   // every copy of the map shares the same painted squares
     const key = cx + ',' + cy; let c = groundCache.get(key);
     if (c) { groundCache.delete(key); groundCache.set(key, c); return c; }
     c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
@@ -1075,11 +1096,13 @@ const GAME = {
     shadeChunk(g, cx, cy);
     // building shadows and tree shadows (light from the top left)
     g.save(); g.translate(-cx * CH, -cy * CH); g.fillStyle = 'rgba(20,24,40,.28)';
-    for (const b of city.bld) if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {
-      const s = b.h3 * .5; g.beginPath(); g.moveTo(b.x + b.w, b.y); g.lineTo(b.x + b.w + s, b.y + s); g.lineTo(b.x + b.w + s, b.y + b.h + s); g.lineTo(b.x + s, b.y + b.h + s); g.lineTo(b.x, b.y + b.h); g.lineTo(b.x + b.w, b.y + b.h); g.closePath(); g.fill();
-    }
-    for (const t of city.trees) if (Math.abs(t.x - (cx + .5) * CH) < CH / 2 + 60 && Math.abs(t.y - (cy + .5) * CH) < CH / 2 + 60) { g.beginPath(); g.ellipse(t.x + 9, t.y + 11, t.r, t.r * .9, 0, 0, TAU); g.fill(); }
-    for (const p of city.props) if (Math.abs(p.x - (cx + .5) * CH) < CH / 2 + 60 && Math.abs(p.y - (cy + .5) * CH) < CH / 2 + 60) drawPropBase(g, p);
+    // (things are drawn from their copy nearest this square, so shadows carry across the map's seams)
+    const mx = (cx + .5) * CH, my = (cy + .5) * CH, ix = v => v + wrapD(mx - v, WPX) - (mx - v), iy = v => v + wrapD(my - v, WPY) - (my - v);
+    for (const b0 of city.bld) { const ox = ix(b0.x + b0.w / 2) - b0.x - b0.w / 2, oy = iy(b0.y + b0.h / 2) - b0.y - b0.h / 2, b = { x: b0.x + ox, y: b0.y + oy, w: b0.w, h: b0.h }; if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {
+      const s = b0.h3 * .5; g.beginPath(); g.moveTo(b.x + b.w, b.y); g.lineTo(b.x + b.w + s, b.y + s); g.lineTo(b.x + b.w + s, b.y + b.h + s); g.lineTo(b.x + s, b.y + b.h + s); g.lineTo(b.x, b.y + b.h); g.lineTo(b.x + b.w, b.y + b.h); g.closePath(); g.fill();
+    } }
+    for (const t of city.trees) { const x = ix(t.x), y = iy(t.y); if (Math.abs(x - mx) < CH / 2 + 60 && Math.abs(y - my) < CH / 2 + 60) { g.beginPath(); g.ellipse(x + 9, y + 11, t.r, t.r * .9, 0, 0, TAU); g.fill(); } }
+    for (const p of city.props) { const ox = ix(p.x) - p.x, oy = iy(p.y) - p.y; if (Math.abs(p.x + ox - mx) < CH / 2 + 60 && Math.abs(p.y + oy - my) < CH / 2 + 60) { g.save(); g.translate(ox, oy); drawPropBase(g, p); g.restore(); } }
     g.restore();
     groundCache.set(key, c);
     if (groundCache.size > 28) groundCache.delete(groundCache.keys().next().value);
@@ -1106,17 +1129,17 @@ const GAME = {
       g.fillStyle = TH.road; g.fillRect(x, y, T, T);
       g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < 3; k++) g.fillRect(x + th(tx + k, ty) * 56, y + th(tx, ty + k) * 56, 6, 4);
       if (TH.drift) driftOn(g, tx, ty, x, y, ROAD);
-      const d = rdir[ty * MW + tx];
+      const d = rdAt(tx, ty);
       if (d === 1 || d === 2) {
-        const horiz = d === 1, first = horiz ? !(rdir[(ty - 1) * MW + tx] & 1) || tAt(tx, ty - 1) !== ROAD : !(rdir[ty * MW + tx - 1] & 2) || tAt(tx - 1, ty) !== ROAD;
+        const horiz = d === 1, first = horiz ? !(rdAt(tx, ty - 1) & 1) || tAt(tx, ty - 1) !== ROAD : !(rdAt(tx - 1, ty) & 2) || tAt(tx - 1, ty) !== ROAD;
         // the yellow centre line sits on the edge shared by the two lanes
         g.fillStyle = TH.line;
         if (horiz) { const ly = first ? y + T - 2 : y - 2; for (let k = 0; k < 2; k++) g.fillRect(x + 6 + k * 32, ly, 20, 4); }
         else { const lx = first ? x + T - 2 : x - 2; for (let k = 0; k < 2; k++) g.fillRect(lx, y + 6 + k * 32, 4, 20); }
         // zebra crossings next to a crossing
         g.fillStyle = 'rgba(255,255,255,.85)';
-        if (horiz) { for (const s of [-1, 1]) if (rdir[ty * MW + tx + s] === 3) for (let k = 0; k < 4; k++) g.fillRect(s > 0 ? x + T - 18 : x + 4, y + 4 + k * 15, 14, 9); }
-        else { for (const s of [-1, 1]) if (rdir[(ty + s) * MW + tx] === 3) for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 15, s > 0 ? y + T - 18 : y + 4, 9, 14); }
+        if (horiz) { for (const s of [-1, 1]) if (rdAt(tx + s, ty) === 3) for (let k = 0; k < 4; k++) g.fillRect(s > 0 ? x + T - 18 : x + 4, y + 4 + k * 15, 14, 9); }
+        else { for (const s of [-1, 1]) if (rdAt(tx, ty + s) === 3) for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 15, s > 0 ? y + T - 18 : y + 4, 9, 14); }
       }
       return;
     }
@@ -1160,7 +1183,7 @@ const GAME = {
   // paint something into every stain chunk that the box around (x, y, r) touches
   function stamp(x, y, r, f) {
     for (let cy = Math.floor((y - r) / SC); cy <= Math.floor((y + r) / SC); cy++) for (let cx = Math.floor((x - r) / SC); cx <= Math.floor((x + r) / SC); cx++) {
-      if (cx < 0 || cy < 0) continue; const c = stainChunk(cx, cy, true), g = c.g;
+      const c = stainChunk(md(cx, WPX / SC), md(cy, WPY / SC), true), g = c.g;   // shared by every copy of the map
       g.setTransform(.5, 0, 0, .5, -cx * SC / 2, -cy * SC / 2); f(g); c.dirty = true;
     }
   }
@@ -1174,7 +1197,7 @@ const GAME = {
     if (a !== undefined) { g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const t = a + (r() - .5) * .6, d = s * (1.5 + r() * 2.5); g.lineWidth = 1 + r() * s * .25; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); g.stroke(); } }
     g.fillStyle = 'rgba(255,90,90,.18)'; g.beginPath(); g.arc(x - s * .2, y - s * .2, s * .35, 0, TAU); g.fill();
   }
-  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
+  function splat(x, y, s, a) { if (!onMap(x, y)) return; if (a !== undefined && s >= 4) sprayWall(x, y, s, a); const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
   // where the big blood is on the ground (x, y, r triples), so walking through it gives you bloody shoes
   function markBlood(x, y, r) { const b = GS.bloodAt; if (!b) return; b.push(x, y, r); if (b.length > 900) b.splice(0, 3); }
   function inBlood(x, y) {
@@ -1198,7 +1221,7 @@ const GAME = {
     if (GS.prints.length > 160) GS.prints.shift();
     pl.bloody -= 1 / 12;
   }
-  const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
+  const onMap = (x, y) => tileAt(x, y) !== WATER;
 
   const GORE0 = { bodies: 140, gibs: 220, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
   // flying blood drops (z = height above the ground)
@@ -1333,7 +1356,8 @@ const GAME = {
     stepPrints(dt);
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
-      const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      const d = GS.drops[i], ox = d.x, oy = d.y; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.z > 1 && tileAt(d.x, d.y) === BLD && tileAt(ox, oy) !== BLD) { wallHit(ox, oy, d.x, d.y, d.z, d.r * 1.6); GS.drops.splice(i, 1); continue; }   // it hit a wall: it sticks there
       if (d.z <= 0) { if (onMap(d.x, d.y)) { const x = d.x, y = d.y, r = d.r; stamp(x, y, 8, gg => { gg.fillStyle = BLOOD[(x | 0) & 3]; gg.beginPath(); gg.ellipse(x, y, r * 1.5, r * 1.1, Math.atan2(d.vy, d.vx), 0, TAU); gg.fill(); }); } GS.drops.splice(i, 1); }
     }
     for (let i = GS.spurts.length - 1; i >= 0; i--) {
@@ -1364,6 +1388,71 @@ const GAME = {
     g.fillStyle = 'rgba(255,120,120,.16)'; g.beginPath(); g.ellipse(p.x - p.r * .3, p.y - p.r * .3, p.r * .4, p.r * .25, 0, 0, TAU); g.fill();
   }
 
+  /* ================= blood on the walls ================= */
+  // Blood drops that fly into a building leave a splat on its wall, with drips running down; big sprays thrown at a
+  // nearby wall do too. The splats are two instanced meshes (a dripping splat and a fine spray) drawn from a capped
+  // list, so the walls of a long fight stay red without the cost growing.
+  const WB = { pools: null };
+  const wbCap = () => Math.round(((X && X.q && X.q.gore) || { drops: 700 }).drops / 4);
+  function bldAtTile(tx, ty) { const i = city.bAt ? city.bAt[md(ty, MH) * MW + md(tx, MW)] : -1; return i >= 0 ? city.bld[i] : null; }
+  // the drop went from (ox, oy) outside a building to (x, y) inside it, at height z: find the face it hit
+  function wallHit(ox, oy, x, y, z, s) {
+    const tx0 = Math.floor(ox / T), ty0 = Math.floor(oy / T), tx1 = Math.floor(x / T), ty1 = Math.floor(y / T);
+    let nx = 0, ny = 0, tx = tx1, ty = ty1;
+    if (tx1 !== tx0 && tAt(tx1, ty0) === BLD) { nx = tx1 > tx0 ? -1 : 1; ty = ty0; }
+    else if (ty1 !== ty0 && tAt(tx0, ty1) === BLD) { ny = ty1 > ty0 ? -1 : 1; tx = tx0; }
+    else return false;
+    const b = bldAtTile(tx, ty); if (!b || b.cc || b.lm === 'park' || z > b.h3 - 6) return false;
+    const inset = z < 12 ? 1 : 3;   // the ground-floor plinth stands a little proud of the wall
+    const px = nx ? (nx < 0 ? tx * T + inset : (tx + 1) * T - inset) + nx * .7 : x, py = ny ? (ny < 0 ? ty * T + inset : (ty + 1) * T - inset) + ny * .7 : y;
+    addWallBlood(px, py, Math.max(3, z), nx, ny, s);
+    return true;
+  }
+  function addWallBlood(x, y, z, nx, ny, s) {
+    const L = GS.wb || (GS.wb = []);
+    // a drop landing on a fresh splat makes it bigger rather than adding another
+    for (let i = L.length - 1; i >= Math.max(0, L.length - 24); i--) { const w = L[i]; if (w.nx === nx && w.ny === ny && Math.abs(w.x - x) + Math.abs(w.y - y) < 7 && Math.abs(w.z - z) < 9) { w.s = Math.min(w.s + s * .3, 34); w.c = Math.max(.6, w.c - .03); return; } }
+    L.push({ x, y, z, nx, ny, s: Math.max(7, s * 1.8), k: s > 7 || R() < .55 ? 0 : 1, f: R() < .5 ? -1 : 1, c: .72 + R() * .3, a: (R() - .5) * .5 });
+    const cap = wbCap(); if (L.length > cap) L.splice(0, L.length - cap);
+  }
+  // a big spray thrown in direction a: if a wall is close in that direction, paint it
+  function sprayWall(x, y, s, a) {
+    const dx = Math.cos(a), dy = Math.sin(a), r = s * 7, d = rayWall(x, y, dx, dy, r);
+    if (d >= r || d < 1) return;
+    const hx = x + dx * d, hy = y + dy * d;
+    wallHit(hx - dx * 3, hy - dy * 3, hx + dx * 3, hy + dy * 3, 5 + R() * 26 * Math.max(0, 1 - d / r), s * 1.6);
+  }
+  function wbTex(drips) {
+    return canvasTex(128, 128, g => {
+      g.clearRect(0, 0, 128, 128); const r = mulberry(drips ? 77 : 99);
+      if (drips) {
+        g.fillStyle = '#8e0a0e'; for (let k = 0; k < 6; k++) { const x = 34 + r() * 60, w = 2 + r() * 4, l = 30 + r() * 52; g.fillRect(x - w / 2, 44, w, l); g.beginPath(); g.arc(x, 44 + l, w * .9, 0, TAU); g.fill(); }
+        splatShape(g, 64, 42, 20, undefined, 5);
+      } else {
+        for (let k = 0; k < 70; k++) { const t = r() * TAU, d = Math.pow(r(), .7) * 58, rad = .8 + r() * 3.4 * (1 - d / 70); g.fillStyle = BLOOD[k & 3]; g.beginPath(); g.arc(64 + Math.cos(t) * d, 64 + Math.sin(t) * d * .8, rad, 0, TAU); g.fill(); }
+        splatShape(g, 64, 64, 9, undefined, 11);
+      }
+    });
+  }
+  function drawWallBlood(fx, fy) {
+    const L = GS.wb; if (!X) return;
+    if (!WB.pools) {
+      const mk = tex => { const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 240); m.count = 0; m.frustumCulled = false; m.renderOrder = 1; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(240 * 3), 3); X.scene.add(m); return m; };
+      WB.pools = [mk(wbTex(true)), mk(wbTex(false))]; WB.m = new THREE.Matrix4(); WB.e = new THREE.Euler(); WB.v = new THREE.Vector3(); WB.c = new THREE.Color();
+    }
+    const P = WB.pools, n = [0, 0];
+    if (L) for (const w of L) {
+      const x = fx + wrapD(w.x - fx, WPX), y = fy + wrapD(w.y - fy, WPY);
+      if (Math.abs(x - fx) > 1300 || Math.abs(y - fy) > 1300) continue;
+      const m = P[w.k]; if (n[w.k] >= 240) continue;
+      WB.e.set(0, Math.atan2(w.nx, w.ny), w.k ? w.a : 0); WB.m.makeRotationFromEuler(WB.e);
+      const sz = w.s * (w.k ? 2.7 : 3.3); WB.m.scale(WB.v.set(sz * w.f, sz, 1));
+      WB.m.setPosition(x, Math.max(sz * .32, w.z - (w.k ? 0 : sz * .18)), y);
+      m.setMatrixAt(n[w.k], WB.m); m.setColorAt(n[w.k], WB.c.setRGB(w.c, w.c, w.c)); n[w.k]++;
+    }
+    for (let k = 0; k < 2; k++) { P[k].count = n[k]; P[k].instanceMatrix.needsUpdate = true; if (P[k].instanceColor) P[k].instanceColor.needsUpdate = true; }
+  }
+
   /* ================= people ================= */
   // every one of them is dead: green-grey skin, torn clothes, and the uniform they died in (cops, SWAT, bosses)
   function makeLook(kind, b) {
@@ -1377,7 +1466,7 @@ const GAME = {
   const bigOf = p => p.big || KINDS[p.kind].big || 1;
   // people live in 128px buckets, rebuilt every frame, for quick "who is near this point" questions
   // (numeric keys and arrays reused frame to frame, so the rebuild makes no garbage)
-  const PB = 128, pbuck = new Map(), pkey = (i, j) => (j + 1024) * 4096 + (i + 1024);
+  const PB = 128, pbuck = new Map(), pkey = (i, j) => md(j, 4096) * 4096 + md(i, 4096);
   function bucketPeople() {
     for (const a of pbuck.values()) a.length = 0;
     for (const p of GS.peds) { if (p.dead) continue; const k = pkey(Math.floor(p.x / PB), Math.floor(p.y / PB)); let a = pbuck.get(k); if (!a) pbuck.set(k, a = []); a.push(p); }
@@ -1884,6 +1973,7 @@ const GAME = {
     const spots = []; for (let y = 30; y < 74; y++) for (let x = 30; x < 74; x++) if (tAt(x, y) === WALK && tAt(x + 1, y) === ROAD) spots.push([x * T + 32, y * T + 32]);
     const [sx, sy] = spots.length ? pick(spots) : [WPX / 2, WPY / 2];
     const pl = makePerson('player', sx, sy);
+    wrapCity(sx, sy, true, true);
     const up = S.up;
     pl.look = playerLook(); pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
     pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
@@ -1920,7 +2010,7 @@ const GAME = {
     for (let k = 0; k < 14; k++) {
       const a = R() * TAU, d = rr(minD, maxD), x = GS.cam.x + Math.cos(a) * d, y = GS.cam.y + Math.sin(a) * d;
       if (x > v.x0 - 60 && x < v.x1 + 60 && y > v.y0 - 60 && y < v.y1 + 60) continue;
-      if (x < 0 || y < 0 || x >= WPX || y >= WPY || !ok(tileAt(x, y), x, y)) continue;
+      if (!ok(tileAt(x, y), x, y)) continue;
       return [x, y];
     }
     return null;
@@ -2273,6 +2363,7 @@ const GAME = {
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
+    { const me = GS.pl.car || GS.pl; wrapCity(me.x, me.y); }   // the endless map: keep the town's fixed things on the copy you are in
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);
     stepCars(dt); stepSpit(dt); stepProjectiles(dt); stepGore(dt);
@@ -2567,7 +2658,6 @@ const GAME = {
     const me = from || GS.pl.car || GS.pl, [a, b] = at === 'far' ? [1400, 2600] : at === 'mid' ? [800, 1500] : [450, 1050];
     for (let k = 0; k < 300; k++) {
       const ang = R() * TAU, d = rr(a, b), x = me.x + Math.cos(ang) * d, y = me.y + Math.sin(ang) * d, t = tileAt(x, y);
-      if (x < 300 || y < 300 || x > WPX - 300 || y > WPY - 300) continue;
       if (t === ROAD || t === WALK || t === PLAZA || t === LOT) return { x, y };
     }
     return { x: WPX / 2, y: WPY / 2 };
@@ -2747,7 +2837,7 @@ const GAME = {
     const rc = GS.rareCar; if (rc && pl.car === rc && !S.cars.includes(rc.type)) { S.cars.push(rc.type); rc.rare = false; GS.rareCar = null; addXP(500);
       notify({ kind: 'car', title: 'RARE VEHICLE FOUND', sub: 'The ' + rc.d.name + ' is in your garage now', col: '#ffb020' }); banner('RARE CAR: ' + rc.d.name.toUpperCase(), '#ffb020'); SFX('kaching'); persist(); }
     // easter eggs: the four corners, laps round a fountain, a whole night
-    const q = 1100, cx = me.x < q ? 1 : me.x > WPX - q ? 2 : 0, cy = me.y < q ? 1 : me.y > WPY - q ? 2 : 0; if (cx && cy) GS.corners |= 1 << ((cx - 1) * 2 + cy - 1);
+    const q = 1100, mx = md(me.x, WPX), my = md(me.y, WPY), cx = mx < q ? 1 : mx > WPX - q ? 2 : 0, cy = my < q ? 1 : my > WPY - q ? 2 : 0; if (cx && cy) GS.corners |= 1 << ((cx - 1) * 2 + cy - 1);
     if (GS.corners === 15 && !S.eggs.corners) S.eggs.corners = 1;
     if (pl.car && !S.eggs.fountain) { const f = city.props.find(p => p.k === 'fountain' && hyp(p.x - me.x, p.y - me.y) < 260);
       if (f) { const a = Math.atan2(me.y - f.y, me.x - f.x); if (GS.fang && GS.fang.f === f) { GS.fang.sum += angD(GS.fang.a, a); GS.fang.a = a; if (Math.abs(GS.fang.sum) > TAU * 3) S.eggs.fountain = 1; } else GS.fang = { f, a, sum: 0 }; } else GS.fang = null; }
@@ -2936,9 +3026,9 @@ const GAME = {
     return f.s === 0 ? { x: m, y: b.y - d } : f.s === 2 ? { x: m, y: b.y + b.h + d } : f.s === 1 ? { x: b.x + b.w + d, y: m } : { x: b.x - d, y: m };
   }
   // junk in buckets by tile, so contacts only look at what is near
-  function junkGrid() { const g = city.dec.jg = new Map(); for (const j of city.dec.junk) { j.bk = Math.floor(j.x / T) + Math.floor(j.y / T) * 1000; if (!g.has(j.bk)) g.set(j.bk, []); g.get(j.bk).push(j); } }
-  function junkRebucket(j) { const k = Math.floor(j.x / T) + Math.floor(j.y / T) * 1000; if (k === j.bk) return; const g = city.dec.jg, a = g.get(j.bk); if (a) { const i = a.indexOf(j); if (i >= 0) a.splice(i, 1); } j.bk = k; if (!g.has(k)) g.set(k, []); g.get(k).push(j); }
-  function junkNear(x, y, rad, f) { const g = city.dec.jg, n = Math.ceil(rad / T), tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - n; j <= ty + n; j++) for (let i = tx - n; i <= tx + n; i++) { const a = g.get(i + j * 1000); if (a) for (let q = a.length - 1; q >= 0; q--) f(a[q]); } }
+  function junkGrid() { const g = city.dec.jg = new Map(); for (const j of city.dec.junk) { j.bk = md(Math.floor(j.x / T), MW) + md(Math.floor(j.y / T), MH) * 1000; if (!g.has(j.bk)) g.set(j.bk, []); g.get(j.bk).push(j); } }
+  function junkRebucket(j) { const k = md(Math.floor(j.x / T), MW) + md(Math.floor(j.y / T), MH) * 1000; if (k === j.bk) return; const g = city.dec.jg, a = g.get(j.bk); if (a) { const i = a.indexOf(j); if (i >= 0) a.splice(i, 1); } j.bk = k; if (!g.has(k)) g.set(k, []); g.get(k).push(j); }
+  function junkNear(x, y, rad, f) { const g = city.dec.jg, n = Math.ceil(rad / T), tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - n; j <= ty + n; j++) for (let i = tx - n; i <= tx + n; i++) { const a = g.get(md(i, MW) + md(j, MH) * 1000); if (a) for (let q = a.length - 1; q >= 0; q--) f(a[q]); } }
   // a new run: everything knocked over or smashed goes back where it was
   function resetDecay() {
     const D = city && city.dec; if (!D) return;
@@ -2989,7 +3079,7 @@ const GAME = {
     // dark red stains, cartoon style, here and there on the streets
     if ((t === ROAD || t === WALK || t === PLAZA) && h3 > .975) { g.fillStyle = 'rgba(92,22,24,.45)'; const sx = x + 14 + h1 * 30, sy = y + 14 + h2 * 30; g.beginPath(); g.ellipse(sx, sy, 10, 7, h1 * 3, 0, TAU); g.fill(); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx + (P(k, 80) - .5) * 30, sy + (P(k, 81) - .5) * 24, 1.5 + P(k, 82) * 2.5, 0, TAU); g.fill(); } }
     // next to a wrecked building: brick bits and dust
-    let worst = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === BLD) worst = Math.max(worst, D.dT[(ty + dy) * MW + tx + dx]);
+    let worst = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === BLD) worst = Math.max(worst, D.dT[md(ty + dy, MH) * MW + md(tx + dx, MW)]);
     if (worst >= 2) { g.fillStyle = 'rgba(150,140,120,.25)'; g.beginPath(); g.ellipse(x + 32, y + 32, 26, 22, 0, 0, TAU); g.fill(); for (let k = 0; k < 6 * (worst - 1); k++) { g.fillStyle = P(k, 90) < .6 ? '#7e4a3a' : '#8a8580'; g.save(); g.translate(x + P(k, 91) * T, y + P(k, 92) * T); g.rotate(P(k, 93) * 3); g.fillRect(-3, -1.5, 6, 3); g.restore(); } }
   }
   // shade at the foot of the walls, deeper in narrow alleys (painted over a whole ground square, after its tiles)
@@ -3022,13 +3112,18 @@ const GAME = {
     high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600, gore: { bodies: 140, gibs: 220, drops: 700 } } };
   function gfxQuality(q) {
     if (!X) return; q = QL[q] || q === 'auto' ? q : 'auto'; X.qk = q;
-    const d = devicePixelRatio || 1, weak = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-    let L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.25 : X.touch ? 2 : 1.75 }) : QL[q];
+    // iPhones and iPads report few CPU cores to web pages whatever they really have, which used to mark every one as
+    // weak and run it at a low, grainy resolution: only memory (where the browser tells) or a 2-core CPU elsewhere counts
+    const d = devicePixelRatio || 1, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const weak = !ios && ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2));
+    // Auto keeps the picture sharp: on a phone it starts at 2x and never goes below 1.5x (1.2x on weak phones); when
+    // frames run slow it first drops the cloud shadows and the floating dust, and only then the resolution
+    let L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.5 : X.touch ? 2 : 1.75, min: weak ? .8 : .75 }) : QL[q];
     // Battery saver (Settings): a steady 30 fps, fewer pixels and the lighter effects, whatever the level. Only the
     // picture changes: the game plays exactly the same.
     const saver = !!(S && S.set && S.set.saver); X.saver = saver;
     if (saver) L = Object.assign({}, L, { cap: true, pr: Math.min(L.pr, 1.25), dust: Math.min(L.dust, QL.low.dust), papers: Math.min(L.papers, QL.low.papers), cloud: false, gore: QL.medium.gore });
-    X.q = L; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0; X.lastAdj = -99; X.dropT = -99;
+    X.q = L; X.lite = 0; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0; X.lastAdj = -99; X.dropT = -99;
     if (X.cloud) X.cloud.visible = L.cloud;
     X.resize && X.resize();
   }
@@ -3268,14 +3363,18 @@ const GAME = {
     // gas stations: a canopy over the pumps, with its sign
     for (const p of city.props) if (p.k === 'pump' && !p.cano) { const sib = city.props.filter(q => q.k === 'pump' && Math.abs(q.y - p.y) < 2 && Math.abs(q.x - p.x) < 260); for (const q of sib) q.cano = true; const x0 = Math.min(...sib.map(q => q.x)) - 30, x1 = Math.max(...sib.map(q => q.x)) + 30, g = propGB(p.x, p.y); g.box(x0, 58, p.y - 30, x1, 64, p.y + 30, '#d8d4ca', { nobot: true, top: '#a8a49a' }); g.box(x0, 54, p.y - 31, x1, 58, p.y + 31, '#b8342e', { nobot: true }); for (const x of [x0 + 6, x1 - 12]) g.box(x, 0, p.y - 3, x + 6, 54, p.y + 3, '#9a9a98', { nobot: true }); fquad(signGB(p.x, p.y), faceAt(2, 0, p.y + 31.3), (x0 + x1) / 2, 40, 54.5, 63.5, 0, sCell(SIGNS.indexOf('GAS'))); }
     // flush: one prop mesh and one sign mesh per block
-    for (const g of X._pg.values()) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.vtoon); m.userData.d3 = 'prop'; sc.add(m); }
-    for (const g of X._sg.values()) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.signMat); m.userData.d3 = 'sign'; sc.add(m); }
+    const toBlk = (k, m) => { const [bx, by] = k.split(',').map(Number); addStatic3(m, bx, by); };
+    for (const [k, g] of X._pg) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.vtoon); m.userData.d3 = 'prop'; toBlk(k, m); }
+    for (const [k, g] of X._sg) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.signMat); m.userData.d3 = 'sign'; toBlk(k, m); }
     X._pg.clear(); X._sg.clear();
     // the lit windows, all in one instanced mesh (their colours change for the flicker and the night)
     const W = D.win; X.winM = null;
     if (W.length) {
       const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), W.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(W.length * 3), 3);
-      const mm = new THREE.Matrix4(); W.forEach((w, i) => { mm.makeRotationY(w.ry); mm.scale(new THREE.Vector3(w.w || 21, w.h || 21, 1)); mm.setPosition(w.x, w.y, w.z); m.setMatrixAt(i, mm); m.setColorAt(i, col('#ffc870')); });
+      // the windows are drawn from the copy of the map nearest the camera, like the blocks they are on
+      const mm = new THREE.Matrix4(), sv = new THREE.Vector3(), by = new Map(), place = (i, ox, oy) => { const w = W[i]; mm.makeRotationY(w.ry); mm.scale(sv.set(w.w || 21, w.h || 21, 1)); mm.setPosition(w.x + ox, w.y, w.z + oy); m.setMatrixAt(i, mm); };
+      W.forEach((w, i) => { place(i, 0, 0); m.setColorAt(i, col('#ffc870')); const g = blkG(w.x, w.z); if (!by.has(g)) by.set(g, []); by.get(g).push(i); });
+      X.blkMoved = g => { const a = by.get(g); if (!a) return; for (const i of a) place(i, g.userData.ox, g.userData.oy); m.instanceMatrix.needsUpdate = true; };
       m.frustumCulled = false; sc.add(m); X.winM = m;
     }
   }
@@ -3377,7 +3476,7 @@ const GAME = {
     // birds crossing high over the town
     const F = D3s.flock; if (F) for (const b of F.b) { const x = F.x + b.ox, y = F.y + b.oy, z = F.z + b.oz, fl = Math.sin(t * 13 + b.ph) * .7, Bm = base3(x, z, y, F.a, 0, F.a); part3(D3.bx, Bm, 0, 0, 0, 7, 2.2, 2.6, '#1c1d22'); for (const s of [-1, 1]) part3(D3.bx, Bm, 0, Math.sin(fl) * 3 * s * s, s * 5, 4, .5, 9, '#24252a', s * fl); }
     // dust in the air
-    if (q.dust) { const C = X.cam, cx = C.x + Math.cos(C.yaw) * 200, cy = C.y + Math.sin(C.yaw) * 200; for (let i = 0; i < q.dust; i++) { const h1 = th(i, 41), h2 = th(i, 53), h3 = th(i, 67); let x = cx + (((h1 * 1000 + t * (14 + h3 * 10)) % 1000) - 500), z = cy + (((h2 * 1000 + t * 6) % 1000) - 500); mA.makeScale(1.3, 1.3, 1.3); mA.setPosition(x, 10 + h3 * 80 + Math.sin(t * .7 + i) * 6, z); put(D3.dust, mA, col('#e0d4b8')); } }
+    if (q.dust && !(X.lite >= 2)) { const C = X.cam, cx = C.x + Math.cos(C.yaw) * 200, cy = C.y + Math.sin(C.yaw) * 200; for (let i = 0; i < q.dust; i++) { const h1 = th(i, 41), h2 = th(i, 53), h3 = th(i, 67); let x = cx + (((h1 * 1000 + t * (14 + h3 * 10)) % 1000) - 500), z = cy + (((h2 * 1000 + t * 6) % 1000) - 500); mA.makeScale(1.3, 1.3, 1.3); mA.setPosition(x, 10 + h3 * 80 + Math.sin(t * .7 + i) * 6, z); put(D3.dust, mA, col('#e0d4b8')); } }
     // bits of a smashed crate
     for (const c of D3s.ch) { mA.makeRotationFromEuler(eA.set(c.a, c.a * .7, 0)); mA.scale(vB.set(c.s, c.s * .3, c.s * .5)); mA.setPosition(c.x, c.z, c.y); put(D3.bx, mA, col(c.c)); }
     for (const k in D3) flush(D3[k]);
@@ -3689,15 +3788,37 @@ const GAME = {
 
   /* ---------- the static city ---------- */
   // the whole static city sits in one group, so a district change can throw it away and build the next one
+  // The endless map: everything fixed is grouped in 1024px blocks of the map, and each block is drawn from whichever
+  // copy of the map is nearest the camera (wrapBlocks moves the block, never what is in it). The view only ever
+  // reaches about 1900px, far less than half the map, so each block is only ever needed in one place at a time.
+  const BLKS = 1024, NBKX = Math.ceil(WPX / BLKS), NBKY = Math.ceil(WPY / BLKS);
+  function blkI(bx, by) {
+    bx = Math.min(NBKX - 1, Math.max(0, bx)); by = Math.min(NBKY - 1, Math.max(0, by));
+    const k = by * 64 + bx; let g = X.blk.get(k);
+    if (!g) { g = new THREE.Group(); g.userData = { bx, by, cx: (bx * BLKS + Math.min(WPX, (bx + 1) * BLKS)) / 2, cy: (by * BLKS + Math.min(WPY, (by + 1) * BLKS)) / 2, ox: 0, oy: 0 }; X.cityG.add(g); X.blk.set(k, g); }
+    return g;
+  }
+  const blkG = (x, z) => blkI(Math.floor(md(x, WPX) / BLKS), Math.floor(md(z, WPY) / BLKS));
+  function addStatic3(obj, bx, by) { blkI(bx, by).add(obj); }
+  function wrapBlocks(fx, fy) {
+    if (!X.blk) return;
+    for (const g of X.blk.values()) {
+      const u = g.userData, ox = WPX * Math.round((fx - u.cx) / WPX), oy = WPY * Math.round((fy - u.cy) / WPY);
+      if (ox === u.ox && oy === u.oy) continue;
+      u.ox = ox; u.oy = oy; g.position.set(ox, 0, oy); if (X.blkMoved) X.blkMoved(g);
+    }
+    if (X.sea) X.sea.position.set(fx, -2, fy);
+  }
   function buildStatic() {
-    const sc = X.cityG = new THREE.Group(); X.scene.add(sc);
-    // the sea all round
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(WPX + 9000, WPY + 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea);
+    wrapCity(WPX / 2, WPY / 2, true, true);   // everything back in the map's own square while it is built
+    const sc = X.cityG = new THREE.Group(); X.scene.add(sc); X.blk = new Map(); X.blkMoved = null;
+    // the sea under everything (the map has no edge any more: it is only seen through gaps far off)
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea); X.sea = sea;
     X.chunkGeo = new THREE.PlaneGeometry(CH, CH).rotateX(-Math.PI / 2);
     // buildings, merged into 1024px blocks of the map
     const groups = new Map(); X._sg = new Map(); X._pg = new Map(); if (city.dec) city.dec.win = [];
     for (const b of city.bld) { const k = Math.floor((b.x + b.w / 2) / 1024) + ',' + Math.floor((b.y + b.h / 2) / 1024); let gb = groups.get(k); if (!gb) groups.set(k, gb = new GB()); addBuilding(gb, b); }
-    for (const gb of groups.values()) sc.add(new THREE.Mesh(gb.build(), X.bmat));
+    for (const [k, gb] of groups) { const [bx, by] = k.split(',').map(Number); addStatic3(new THREE.Mesh(gb.build(), X.bmat), bx, by); }
     for (const s of city.shops) addShopFront(s);
     // trees: a trunk and two round leafy blobs each, grouped in 1024px blocks so blocks out of view are skipped
     const tb = new Map(); for (const t of city.trees) { const k = Math.floor(t.x / 1024) + ',' + Math.floor(t.y / 1024); if (!tb.has(k)) tb.set(k, []); tb.get(k).push(t); }
@@ -3720,8 +3841,8 @@ const GAME = {
         leaf.setColorAt(i * 2, col(t.c)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
       });
       const [bx, by] = k.split(',').map(Number), box = new THREE.Box3(new THREE.Vector3(bx * 1024 - 40, 0, by * 1024 - 40), new THREE.Vector3(bx * 1024 + 1064, 90, by * 1024 + 1064));
-      for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; sc.add(m); }
-      X.treeBlocks.push({ box, ms: [trunk, leaf, leafO] });
+      const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(m); }
+      X.treeBlocks.push({ box, ms: [trunk, leaf, leafO], g: bg });
     }
     // props: gas pumps, barrels, fountains
     for (const p of city.props) addProp(p);
@@ -3769,9 +3890,9 @@ const GAME = {
     const g = new GB();
     g.box(s.x - 13, 0, z - 2, s.x + 13, 34, z + 2, '#2a2d35');
     for (let k = 0; k < 6; k++) { const x0 = s.x - 48 + k * 16; g.geo(new THREE.BoxGeometry(16, 3, 26), M4(x0 + 8, 44, z + out * 12, out * -.35, 0, 0), k % 2 ? '#ffffff' : info.col); }
-    const m = new THREE.Mesh(g.build(), X.vmat); X.cityG.add(m);
+    const m = new THREE.Mesh(g.build(), X.vmat), bg = blkG(s.x, s.y); bg.add(m);
     const tex = canvasTex(256, 64, (c) => { c.fillStyle = '#1f2229'; c.fillRect(0, 0, 256, 64); c.fillStyle = info.col; c.fillRect(4, 4, 248, 56); c.font = "40px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#1f2229'; c.strokeText(info.name, 128, 34); c.fillStyle = '#fff'; c.fillText(info.name, 128, 34); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; X.cityG.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; bg.add(sign);
     s.signTex = tex;
   }
   function addProp(p) {
@@ -3793,12 +3914,13 @@ const GAME = {
       g.geo(new THREE.CylinderGeometry(14, 6, 6, 14), M4(p.x, 31, p.y), '#c4ccd4'); g.geo(new THREE.CylinderGeometry(12, 12, 1, 14), M4(p.x, 34.2, p.y), '#6cc0f0');
       p.mesh = new THREE.Mesh(g.build(), X.vtoon);
     } else return;
-    X.cityG.add(p.mesh);
+    blkG(p.x, p.y).add(p.mesh);
   }
 
   /* ---------- ground and blood: textured squares under the camera ---------- */
   function updateGround(fx, fy, R2, fr) {
-    const want = new Set(), cx0 = Math.max(0, Math.floor((fx - R2) / CH)), cx1 = Math.min(Math.ceil(WPX / CH) - 1, Math.floor((fx + R2) / CH)), cy0 = Math.max(0, Math.floor((fy - R2) / CH)), cy1 = Math.min(Math.ceil(WPY / CH) - 1, Math.floor((fy + R2) / CH));
+    wrapBlocks(fx, fy);
+    const want = new Set(), cx0 = Math.floor((fx - R2) / CH), cx1 = Math.floor((fx + R2) / CH), cy0 = Math.floor((fy - R2) / CH), cy1 = Math.floor((fy + R2) / CH);   // no edges: the squares go on for ever
     const box = new THREE.Box3(), list = [];
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       box.min.set(cx * CH, -2, cy * CH); box.max.set(cx * CH + CH, 2, cy * CH + CH);
@@ -3821,7 +3943,7 @@ const GAME = {
       } else { X.ground.delete(key); X.ground.set(key, e); }
       e.mesh.visible = true;
       // blood and tyre marks on top
-      const sc = stainChunk(cx, cy, false); let st = X.stainM.get(key);
+      const sc = stainChunk(md(cx, WPX / CH), md(cy, WPY / CH), false); let st = X.stainM.get(key);
       if (sc && (!st || st.c !== sc)) {
         if (st) { X.scene.remove(st.mesh); st.tex.dispose(); st.mesh.material.dispose(); }
         const tex = new THREE.CanvasTexture(sc); tex.anisotropy = 4;
@@ -3834,7 +3956,7 @@ const GAME = {
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
     // keep the 48 most recently seen ground squares
     while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.ground.delete(k); }
-    for (const [k, e] of X.stainM) if (stains.get(k) !== e.c) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
+    for (const [k, e] of X.stainM) { const [a, b] = k.split(','); if (stains.get(md(+a, WPX / CH) + ',' + md(+b, WPY / CH)) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
   }
 
   /* ================= 3D for the long game: markers, survivors, collectibles, your look, weather, day and night ================= */
@@ -3968,9 +4090,9 @@ const GAME = {
   // the season's decorations, built into the district: winter trees and snowmen, Halloween pumpkins and graves,
   // spring flowers, summer umbrellas, autumn leaves
   function buildDecor(sc) {
-    const s = season(), g = new GB();
+    const s = season(), gbs = new Map();
     for (const d of city.decor || []) {
-      const x = d.x, y = d.y;
+      const x = d.x, y = d.y, bk = blkG(x, y); let g = gbs.get(bk); if (!g) gbs.set(bk, g = new GB());   // one mesh per block of the map
       if (s === 'winter') {
         if (d.k === 'big') { for (let k = 0; k < 3; k++) g.geo(new THREE.ConeGeometry(30 - k * 7, 30, 10), M4(x, 30 + k * 20, y), k % 2 ? '#3a8a4a' : '#2f7a3f'); g.geo(new THREE.OctahedronGeometry(7, 0), M4(x, 100, y), '#ffd23f'); for (let k = 0; k < 8; k++) g.geo(new THREE.SphereGeometry(3, 6, 4), M4(x + Math.cos(k) * (24 - k), 32 + k * 7, y + Math.sin(k) * (24 - k)), ['#ff3b3b', '#ffd23f', '#4da3ff'][k % 3]); }
         else { g.geo(new THREE.SphereGeometry(10, 10, 8), M4(x, 10, y), '#ffffff'); g.geo(new THREE.SphereGeometry(7, 10, 8), M4(x, 24, y), '#ffffff'); g.geo(new THREE.ConeGeometry(1.6, 6, 6), M4(x + 7, 25, y, 0, 0, -Math.PI / 2), '#ff8a00'); g.box(x - 6, 31, y - 6, x + 6, 33, y + 6, '#14161c'); g.box(x - 4, 33, y - 4, x + 4, 40, y + 4, '#14161c'); }
@@ -3981,7 +4103,7 @@ const GAME = {
       else if (s === 'summer') { g.geo(new THREE.CylinderGeometry(1, 1, 36, 6), M4(x, 18, y), '#e8e8ee'); g.geo(new THREE.ConeGeometry(24, 9, 10), M4(x, 38, y), d.k === 'big' ? '#ff3b3b' : '#4da3ff'); }
       else { for (let k = 0; k < 4; k++) g.geo(new THREE.SphereGeometry(8, 6, 4), M4(x + k * 7 - 10, 2, y + (k % 2) * 6, 0, 0, 0, 1, .35, 1), ['#d87a2a', '#c8502a', '#e8a030'][k % 3]); }
     }
-    if (g.p.length) sc.add(new THREE.Mesh(g.build(), X.vtoon));
+    for (const [bk, g] of gbs) if (g.p.length) bk.add(new THREE.Mesh(g.build(), X.vtoon));
   }
   /* ================= 3D: zombies, gore, cars, effects and the camera ================= */
   // Every body part of every person (and every corpse and flying limb) is one instance of a shared shape, so all the
@@ -4051,9 +4173,9 @@ const GAME = {
     for (const s of city.skulls) { s.mesh = makeSkull(); sc.add(s.mesh); }
     for (const s of city.shops) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(s.kind === 'spray' ? 40 : 24, s.kind === 'spray' ? 48 : 31, 36).rotateX(-Math.PI / 2), basic(col(SHOPS[s.kind].col), { transparent: true, opacity: .85, depthWrite: false }));
-      ring.position.set(s.x, 1, s.y); ring.renderOrder = 2; sc.add(ring); s.ring = ring;
+      ring.position.set(s.x, 1, s.y); ring.renderOrder = 2; const bg = blkG(s.x, s.y); bg.add(ring); s.ring = ring;
       const tex = canvasTex(64, 64, c => { c.font = "48px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#14161c'; if (s.kind === 'gun') { c.strokeText('$', 32, 35); c.fillStyle = '#fff'; c.fillText('$', 32, 35); } else { c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 20, a = i * Math.PI / 4 - Math.PI / 2; c.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } c.closePath(); c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#fff'; c.fill(); } });
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(34, 34, 1); sp.position.set(s.x, 40, s.y); sp.renderOrder = 6; sc.add(sp); s.icon = sp;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(34, 34, 1); sp.position.set(s.x, 40, s.y); sp.renderOrder = 6; bg.add(sp); s.icon = sp;
     }
   }
   const reset = P => { P.n = 0; };
@@ -4309,6 +4431,7 @@ const GAME = {
     for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
+    drawWallBlood(GS.cam.x, GS.cam.y);
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
     // the bloater's acid: blobs arcing through the air, then bubbling green puddles
     for (const s of GS.spit) { if (s.t < 0) continue; const k = s.t / s.T, x = lp(s.x0, s.x1, k), y = lp(s.y0, s.y1, k), z = 30 + Math.sin(k * Math.PI) * 150; mA.makeScale(9, 9, 9); mA.setPosition(x, z, y); put(I.fire, mA, col('#8cff3a')); shadow(x, y, 22, 22); }
@@ -4343,7 +4466,8 @@ const GAME = {
   }
   // is the point (x, h, y) hidden from the camera by a building? (a segment-box test against the nearby blocks)
   function behindBuilding(x, h, y) {
-    const c = X.camera.position, dx = c.x - x, dy = c.y - h, dz = c.z - y;
+    const c0 = X.camera.position, sx = WPX * Math.floor(x / WPX), sy = WPY * Math.floor(y / WPY), c = { x: c0.x - sx, y: c0.y, z: c0.z - sy };   // the buildings are in the map's own square
+    x -= sx; y -= sy; const dx = c.x - x, dy = c.y - h, dz = c.z - y;
     const mx0 = Math.min(x, c.x), mx1 = Math.max(x, c.x), mz0 = Math.min(y, c.z), mz1 = Math.max(y, c.z);
     for (const b of city.bld) {
       const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
@@ -4395,7 +4519,8 @@ const GAME = {
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
     const fr = (X.fr || (X.fr = new THREE.Frustum())).setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
-    for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
+    const TB = X._tb || (X._tb = new THREE.Box3());
+    for (const tb of X.treeBlocks) { TB.copy(tb.box); if (tb.g) { TB.min.x += tb.g.position.x; TB.max.x += tb.g.position.x; TB.min.z += tb.g.position.z; TB.max.z += tb.g.position.z; } const v = fr.intersectsBox(TB); for (const m of tb.ms) m.visible = v; }
     // the part of the map in view, for spawning out of sight
     { const V = GS.view && GS.view.ok ? GS.view : (GS.view = { ok: 1 }); V.x0 = V.y0 = Infinity; V.x1 = V.y1 = -Infinity;
       for (let k = 0; k < 4; k++) { const a = k & 1 ? K.view.x1 : K.view.x0, b = k & 2 ? K.view.y1 : K.view.y0, q = screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400];
@@ -4430,9 +4555,10 @@ const GAME = {
     if (K.state === 'play') {
       X.ms = X.ms * .94 + Math.min(dt, .1) * 1000 * .06; const T = K.t, calm = T - (X.lastAdj || -99) > 4;
       if (X.ms > 24) { X.fastT = 0; X.slowT += dt;
-        if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
+        if (X.slowT > 2 && calm && X.auto && (X.lite || 0) < 2 && X.q.cloud !== false) { X.lite = (X.lite || 0) + 1; if (X.cloud) X.cloud.visible = X.lite < 1; X.slowT = 0; X.lastAdj = X.dropT = T; }   // the light effects go before the sharpness
+        else if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
         else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) { X.cap30 = true; X.lastAdj = T; } }
-      else { X.slowT = 0; if (X.ms < 17.5 && X.dyn < 1 && calm && T - (X.dropT || -99) > 30) { if ((X.fastT += dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.lastAdj = T; X.resize(); } } else X.fastT = 0; }
+      else { X.slowT = 0; if (X.ms < 17.5 && (X.dyn < 1 || X.lite) && calm && T - (X.dropT || -99) > 30) { if ((X.fastT += dt) > 8) { if (X.dyn < 1) { X.dyn = Math.min(1, X.dyn + .08); X.resize(); } else { X.lite--; if (X.cloud) X.cloud.visible = X.lite < 1 && X.q.cloud; } X.fastT = 0; X.lastAdj = T; } } else X.fastT = 0; }
     }
   }
   /* ================= sound: realistic, synthesised at run time (no samples, no licences) ================= */
@@ -5223,7 +5349,7 @@ const GAME = {
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = '#1b1e25'; g.fill(); g.clip();
     // turned so that straight ahead of the camera is up
     const rot = -Math.PI / 2 - (X ? X.cam.yaw : -Math.PI / 2), cs = Math.cos(rot), sn = Math.sin(rot);
-    g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(miniMap(), -me.x * s, -me.y * s, MW * sp, MH * sp); g.restore();
+    g.save(); g.translate(cx, cy); g.rotate(rot); const mm = miniMap(), mx = md(me.x, WPX) * s, my = md(me.y, WPY) * s; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ox = i * MW * sp - mx, oy = j * MH * sp - my; if (ox < r * 1.5 && ox + MW * sp > -r * 1.5 && oy < r * 1.5 && oy + MH * sp > -r * 1.5) g.drawImage(mm, ox, oy, MW * sp, MH * sp); } g.restore();   // the map wraps: draw the copies round the edge too
     const dot = (x, y, c, rad = 4) => { rad *= ds; const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
     for (const sh of city.shops) dot(sh.x, sh.y, SHOPS[sh.kind].col, 6);
     for (const p of GS.pickups) if (p.k === 'health' && (p.help || GS.pl.hp < GS.pl.max * .6)) { dot(p.x, p.y, '#ffffff', 6); const ux = (p.x - me.x) * s, uy = (p.y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = '#e0453a'; g.fillRect(cx + dx * k - 1.5, cy + dy * k - 4, 3, 8); g.fillRect(cx + dx * k - 4, cy + dy * k - 1.5, 8, 3); }
@@ -7171,7 +7297,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   perfWrap();
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test = { wallHit: (a, b, c, d, e, f) => wallHit(a, b, c, d, e, f), sprayWall: (a, b, c, d) => sprayWall(a, b, c, d), rayWall: (a, b, c, d, e) => rayWall(a, b, c, d, e), perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });

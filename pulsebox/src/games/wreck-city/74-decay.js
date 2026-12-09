@@ -160,9 +160,9 @@
     return f.s === 0 ? { x: m, y: b.y - d } : f.s === 2 ? { x: m, y: b.y + b.h + d } : f.s === 1 ? { x: b.x + b.w + d, y: m } : { x: b.x - d, y: m };
   }
   // junk in buckets by tile, so contacts only look at what is near
-  function junkGrid() { const g = city.dec.jg = new Map(); for (const j of city.dec.junk) { j.bk = Math.floor(j.x / T) + Math.floor(j.y / T) * 1000; if (!g.has(j.bk)) g.set(j.bk, []); g.get(j.bk).push(j); } }
-  function junkRebucket(j) { const k = Math.floor(j.x / T) + Math.floor(j.y / T) * 1000; if (k === j.bk) return; const g = city.dec.jg, a = g.get(j.bk); if (a) { const i = a.indexOf(j); if (i >= 0) a.splice(i, 1); } j.bk = k; if (!g.has(k)) g.set(k, []); g.get(k).push(j); }
-  function junkNear(x, y, rad, f) { const g = city.dec.jg, n = Math.ceil(rad / T), tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - n; j <= ty + n; j++) for (let i = tx - n; i <= tx + n; i++) { const a = g.get(i + j * 1000); if (a) for (let q = a.length - 1; q >= 0; q--) f(a[q]); } }
+  function junkGrid() { const g = city.dec.jg = new Map(); for (const j of city.dec.junk) { j.bk = md(Math.floor(j.x / T), MW) + md(Math.floor(j.y / T), MH) * 1000; if (!g.has(j.bk)) g.set(j.bk, []); g.get(j.bk).push(j); } }
+  function junkRebucket(j) { const k = md(Math.floor(j.x / T), MW) + md(Math.floor(j.y / T), MH) * 1000; if (k === j.bk) return; const g = city.dec.jg, a = g.get(j.bk); if (a) { const i = a.indexOf(j); if (i >= 0) a.splice(i, 1); } j.bk = k; if (!g.has(k)) g.set(k, []); g.get(k).push(j); }
+  function junkNear(x, y, rad, f) { const g = city.dec.jg, n = Math.ceil(rad / T), tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - n; j <= ty + n; j++) for (let i = tx - n; i <= tx + n; i++) { const a = g.get(md(i, MW) + md(j, MH) * 1000); if (a) for (let q = a.length - 1; q >= 0; q--) f(a[q]); } }
   // a new run: everything knocked over or smashed goes back where it was
   function resetDecay() {
     const D = city && city.dec; if (!D) return;
@@ -213,7 +213,7 @@
     // dark red stains, cartoon style, here and there on the streets
     if ((t === ROAD || t === WALK || t === PLAZA) && h3 > .975) { g.fillStyle = 'rgba(92,22,24,.45)'; const sx = x + 14 + h1 * 30, sy = y + 14 + h2 * 30; g.beginPath(); g.ellipse(sx, sy, 10, 7, h1 * 3, 0, TAU); g.fill(); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx + (P(k, 80) - .5) * 30, sy + (P(k, 81) - .5) * 24, 1.5 + P(k, 82) * 2.5, 0, TAU); g.fill(); } }
     // next to a wrecked building: brick bits and dust
-    let worst = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === BLD) worst = Math.max(worst, D.dT[(ty + dy) * MW + tx + dx]);
+    let worst = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === BLD) worst = Math.max(worst, D.dT[md(ty + dy, MH) * MW + md(tx + dx, MW)]);
     if (worst >= 2) { g.fillStyle = 'rgba(150,140,120,.25)'; g.beginPath(); g.ellipse(x + 32, y + 32, 26, 22, 0, 0, TAU); g.fill(); for (let k = 0; k < 6 * (worst - 1); k++) { g.fillStyle = P(k, 90) < .6 ? '#7e4a3a' : '#8a8580'; g.save(); g.translate(x + P(k, 91) * T, y + P(k, 92) * T); g.rotate(P(k, 93) * 3); g.fillRect(-3, -1.5, 6, 3); g.restore(); } }
   }
   // shade at the foot of the walls, deeper in narrow alleys (painted over a whole ground square, after its tiles)

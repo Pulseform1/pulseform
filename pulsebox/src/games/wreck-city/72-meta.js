@@ -283,7 +283,6 @@
     const me = from || GS.pl.car || GS.pl, [a, b] = at === 'far' ? [1400, 2600] : at === 'mid' ? [800, 1500] : [450, 1050];
     for (let k = 0; k < 300; k++) {
       const ang = R() * TAU, d = rr(a, b), x = me.x + Math.cos(ang) * d, y = me.y + Math.sin(ang) * d, t = tileAt(x, y);
-      if (x < 300 || y < 300 || x > WPX - 300 || y > WPY - 300) continue;
       if (t === ROAD || t === WALK || t === PLAZA || t === LOT) return { x, y };
     }
     return { x: WPX / 2, y: WPY / 2 };
@@ -463,7 +462,7 @@
     const rc = GS.rareCar; if (rc && pl.car === rc && !S.cars.includes(rc.type)) { S.cars.push(rc.type); rc.rare = false; GS.rareCar = null; addXP(500);
       notify({ kind: 'car', title: 'RARE VEHICLE FOUND', sub: 'The ' + rc.d.name + ' is in your garage now', col: '#ffb020' }); banner('RARE CAR: ' + rc.d.name.toUpperCase(), '#ffb020'); SFX('kaching'); persist(); }
     // easter eggs: the four corners, laps round a fountain, a whole night
-    const q = 1100, cx = me.x < q ? 1 : me.x > WPX - q ? 2 : 0, cy = me.y < q ? 1 : me.y > WPY - q ? 2 : 0; if (cx && cy) GS.corners |= 1 << ((cx - 1) * 2 + cy - 1);
+    const q = 1100, mx = md(me.x, WPX), my = md(me.y, WPY), cx = mx < q ? 1 : mx > WPX - q ? 2 : 0, cy = my < q ? 1 : my > WPY - q ? 2 : 0; if (cx && cy) GS.corners |= 1 << ((cx - 1) * 2 + cy - 1);
     if (GS.corners === 15 && !S.eggs.corners) S.eggs.corners = 1;
     if (pl.car && !S.eggs.fountain) { const f = city.props.find(p => p.k === 'fountain' && hyp(p.x - me.x, p.y - me.y) < 260);
       if (f) { const a = Math.atan2(me.y - f.y, me.x - f.x); if (GS.fang && GS.fang.f === f) { GS.fang.sum += angD(GS.fang.a, a); GS.fang.a = a; if (Math.abs(GS.fang.sum) > TAU * 3) S.eggs.fountain = 1; } else GS.fang = { f, a, sum: 0 }; } else GS.fang = null; }

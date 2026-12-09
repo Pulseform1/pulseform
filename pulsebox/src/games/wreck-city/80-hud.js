@@ -35,7 +35,7 @@
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = '#1b1e25'; g.fill(); g.clip();
     // turned so that straight ahead of the camera is up
     const rot = -Math.PI / 2 - (X ? X.cam.yaw : -Math.PI / 2), cs = Math.cos(rot), sn = Math.sin(rot);
-    g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(miniMap(), -me.x * s, -me.y * s, MW * sp, MH * sp); g.restore();
+    g.save(); g.translate(cx, cy); g.rotate(rot); const mm = miniMap(), mx = md(me.x, WPX) * s, my = md(me.y, WPY) * s; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ox = i * MW * sp - mx, oy = j * MH * sp - my; if (ox < r * 1.5 && ox + MW * sp > -r * 1.5 && oy < r * 1.5 && oy + MH * sp > -r * 1.5) g.drawImage(mm, ox, oy, MW * sp, MH * sp); } g.restore();   // the map wraps: draw the copies round the edge too
     const dot = (x, y, c, rad = 4) => { rad *= ds; const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
     for (const sh of city.shops) dot(sh.x, sh.y, SHOPS[sh.kind].col, 6);
     for (const p of GS.pickups) if (p.k === 'health' && (p.help || GS.pl.hp < GS.pl.max * .6)) { dot(p.x, p.y, '#ffffff', 6); const ux = (p.x - me.x) * s, uy = (p.y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = '#e0453a'; g.fillRect(cx + dx * k - 1.5, cy + dy * k - 4, 3, 8); g.fillRect(cx + dx * k - 4, cy + dy * k - 1.5, 8, 3); }

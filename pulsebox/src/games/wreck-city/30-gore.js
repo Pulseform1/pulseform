@@ -14,7 +14,7 @@
   // paint something into every stain chunk that the box around (x, y, r) touches
   function stamp(x, y, r, f) {
     for (let cy = Math.floor((y - r) / SC); cy <= Math.floor((y + r) / SC); cy++) for (let cx = Math.floor((x - r) / SC); cx <= Math.floor((x + r) / SC); cx++) {
-      if (cx < 0 || cy < 0) continue; const c = stainChunk(cx, cy, true), g = c.g;
+      const c = stainChunk(md(cx, WPX / SC), md(cy, WPY / SC), true), g = c.g;   // shared by every copy of the map
       g.setTransform(.5, 0, 0, .5, -cx * SC / 2, -cy * SC / 2); f(g); c.dirty = true;
     }
   }
@@ -28,7 +28,7 @@
     if (a !== undefined) { g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const t = a + (r() - .5) * .6, d = s * (1.5 + r() * 2.5); g.lineWidth = 1 + r() * s * .25; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); g.stroke(); } }
     g.fillStyle = 'rgba(255,90,90,.18)'; g.beginPath(); g.arc(x - s * .2, y - s * .2, s * .35, 0, TAU); g.fill();
   }
-  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
+  function splat(x, y, s, a) { if (!onMap(x, y)) return; if (a !== undefined && s >= 4) sprayWall(x, y, s, a); const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
   // where the big blood is on the ground (x, y, r triples), so walking through it gives you bloody shoes
   function markBlood(x, y, r) { const b = GS.bloodAt; if (!b) return; b.push(x, y, r); if (b.length > 900) b.splice(0, 3); }
   function inBlood(x, y) {
@@ -52,7 +52,7 @@
     if (GS.prints.length > 160) GS.prints.shift();
     pl.bloody -= 1 / 12;
   }
-  const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
+  const onMap = (x, y) => tileAt(x, y) !== WATER;
 
   const GORE0 = { bodies: 140, gibs: 220, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
   // flying blood drops (z = height above the ground)
@@ -187,7 +187,8 @@
     stepPrints(dt);
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
-      const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      const d = GS.drops[i], ox = d.x, oy = d.y; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.z > 1 && tileAt(d.x, d.y) === BLD && tileAt(ox, oy) !== BLD) { wallHit(ox, oy, d.x, d.y, d.z, d.r * 1.6); GS.drops.splice(i, 1); continue; }   // it hit a wall: it sticks there
       if (d.z <= 0) { if (onMap(d.x, d.y)) { const x = d.x, y = d.y, r = d.r; stamp(x, y, 8, gg => { gg.fillStyle = BLOOD[(x | 0) & 3]; gg.beginPath(); gg.ellipse(x, y, r * 1.5, r * 1.1, Math.atan2(d.vy, d.vx), 0, TAU); gg.fill(); }); } GS.drops.splice(i, 1); }
     }
     for (let i = GS.spurts.length - 1; i >= 0; i--) {

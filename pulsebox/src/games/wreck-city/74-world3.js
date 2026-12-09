@@ -14,13 +14,18 @@
     high: { pr: 2.5, min: .65, dust: 110, papers: 24, cloud: true, cap: false, far: 2600, gore: { bodies: 140, gibs: 220, drops: 700 } } };
   function gfxQuality(q) {
     if (!X) return; q = QL[q] || q === 'auto' ? q : 'auto'; X.qk = q;
-    const d = devicePixelRatio || 1, weak = (navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4);
-    let L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.25 : X.touch ? 2 : 1.75 }) : QL[q];
+    // iPhones and iPads report few CPU cores to web pages whatever they really have, which used to mark every one as
+    // weak and run it at a low, grainy resolution: only memory (where the browser tells) or a 2-core CPU elsewhere counts
+    const d = devicePixelRatio || 1, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const weak = !ios && ((navigator.deviceMemory && navigator.deviceMemory <= 3) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2));
+    // Auto keeps the picture sharp: on a phone it starts at 2x and never goes below 1.5x (1.2x on weak phones); when
+    // frames run slow it first drops the cloud shadows and the floating dust, and only then the resolution
+    let L = q === 'auto' ? Object.assign({}, weak ? QL.low : QL.medium, { cap: false, pr: weak ? 1.5 : X.touch ? 2 : 1.75, min: weak ? .8 : .75 }) : QL[q];
     // Battery saver (Settings): a steady 30 fps, fewer pixels and the lighter effects, whatever the level. Only the
     // picture changes: the game plays exactly the same.
     const saver = !!(S && S.set && S.set.saver); X.saver = saver;
     if (saver) L = Object.assign({}, L, { cap: true, pr: Math.min(L.pr, 1.25), dust: Math.min(L.dust, QL.low.dust), papers: Math.min(L.papers, QL.low.papers), cloud: false, gore: QL.medium.gore });
-    X.q = L; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0; X.lastAdj = -99; X.dropT = -99;
+    X.q = L; X.lite = 0; X.auto = q === 'auto'; X.cap30 = L.cap; X.base = Math.min(d, L.pr); X.minDyn = L.min; X.dyn = 1; X.slowAt = 0; X.lastAdj = -99; X.dropT = -99;
     if (X.cloud) X.cloud.visible = L.cloud;
     X.resize && X.resize();
   }
@@ -260,14 +265,18 @@
     // gas stations: a canopy over the pumps, with its sign
     for (const p of city.props) if (p.k === 'pump' && !p.cano) { const sib = city.props.filter(q => q.k === 'pump' && Math.abs(q.y - p.y) < 2 && Math.abs(q.x - p.x) < 260); for (const q of sib) q.cano = true; const x0 = Math.min(...sib.map(q => q.x)) - 30, x1 = Math.max(...sib.map(q => q.x)) + 30, g = propGB(p.x, p.y); g.box(x0, 58, p.y - 30, x1, 64, p.y + 30, '#d8d4ca', { nobot: true, top: '#a8a49a' }); g.box(x0, 54, p.y - 31, x1, 58, p.y + 31, '#b8342e', { nobot: true }); for (const x of [x0 + 6, x1 - 12]) g.box(x, 0, p.y - 3, x + 6, 54, p.y + 3, '#9a9a98', { nobot: true }); fquad(signGB(p.x, p.y), faceAt(2, 0, p.y + 31.3), (x0 + x1) / 2, 40, 54.5, 63.5, 0, sCell(SIGNS.indexOf('GAS'))); }
     // flush: one prop mesh and one sign mesh per block
-    for (const g of X._pg.values()) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.vtoon); m.userData.d3 = 'prop'; sc.add(m); }
-    for (const g of X._sg.values()) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.signMat); m.userData.d3 = 'sign'; sc.add(m); }
+    const toBlk = (k, m) => { const [bx, by] = k.split(',').map(Number); addStatic3(m, bx, by); };
+    for (const [k, g] of X._pg) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.vtoon); m.userData.d3 = 'prop'; toBlk(k, m); }
+    for (const [k, g] of X._sg) if (g.p.length) { const m = new THREE.Mesh(g.build(), X.signMat); m.userData.d3 = 'sign'; toBlk(k, m); }
     X._pg.clear(); X._sg.clear();
     // the lit windows, all in one instanced mesh (their colours change for the flicker and the night)
     const W = D.win; X.winM = null;
     if (W.length) {
       const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), W.length); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(W.length * 3), 3);
-      const mm = new THREE.Matrix4(); W.forEach((w, i) => { mm.makeRotationY(w.ry); mm.scale(new THREE.Vector3(w.w || 21, w.h || 21, 1)); mm.setPosition(w.x, w.y, w.z); m.setMatrixAt(i, mm); m.setColorAt(i, col('#ffc870')); });
+      // the windows are drawn from the copy of the map nearest the camera, like the blocks they are on
+      const mm = new THREE.Matrix4(), sv = new THREE.Vector3(), by = new Map(), place = (i, ox, oy) => { const w = W[i]; mm.makeRotationY(w.ry); mm.scale(sv.set(w.w || 21, w.h || 21, 1)); mm.setPosition(w.x + ox, w.y, w.z + oy); m.setMatrixAt(i, mm); };
+      W.forEach((w, i) => { place(i, 0, 0); m.setColorAt(i, col('#ffc870')); const g = blkG(w.x, w.z); if (!by.has(g)) by.set(g, []); by.get(g).push(i); });
+      X.blkMoved = g => { const a = by.get(g); if (!a) return; for (const i of a) place(i, g.userData.ox, g.userData.oy); m.instanceMatrix.needsUpdate = true; };
       m.frustumCulled = false; sc.add(m); X.winM = m;
     }
   }
@@ -369,7 +378,7 @@
     // birds crossing high over the town
     const F = D3s.flock; if (F) for (const b of F.b) { const x = F.x + b.ox, y = F.y + b.oy, z = F.z + b.oz, fl = Math.sin(t * 13 + b.ph) * .7, Bm = base3(x, z, y, F.a, 0, F.a); part3(D3.bx, Bm, 0, 0, 0, 7, 2.2, 2.6, '#1c1d22'); for (const s of [-1, 1]) part3(D3.bx, Bm, 0, Math.sin(fl) * 3 * s * s, s * 5, 4, .5, 9, '#24252a', s * fl); }
     // dust in the air
-    if (q.dust) { const C = X.cam, cx = C.x + Math.cos(C.yaw) * 200, cy = C.y + Math.sin(C.yaw) * 200; for (let i = 0; i < q.dust; i++) { const h1 = th(i, 41), h2 = th(i, 53), h3 = th(i, 67); let x = cx + (((h1 * 1000 + t * (14 + h3 * 10)) % 1000) - 500), z = cy + (((h2 * 1000 + t * 6) % 1000) - 500); mA.makeScale(1.3, 1.3, 1.3); mA.setPosition(x, 10 + h3 * 80 + Math.sin(t * .7 + i) * 6, z); put(D3.dust, mA, col('#e0d4b8')); } }
+    if (q.dust && !(X.lite >= 2)) { const C = X.cam, cx = C.x + Math.cos(C.yaw) * 200, cy = C.y + Math.sin(C.yaw) * 200; for (let i = 0; i < q.dust; i++) { const h1 = th(i, 41), h2 = th(i, 53), h3 = th(i, 67); let x = cx + (((h1 * 1000 + t * (14 + h3 * 10)) % 1000) - 500), z = cy + (((h2 * 1000 + t * 6) % 1000) - 500); mA.makeScale(1.3, 1.3, 1.3); mA.setPosition(x, 10 + h3 * 80 + Math.sin(t * .7 + i) * 6, z); put(D3.dust, mA, col('#e0d4b8')); } }
     // bits of a smashed crate
     for (const c of D3s.ch) { mA.makeRotationFromEuler(eA.set(c.a, c.a * .7, 0)); mA.scale(vB.set(c.s, c.s * .3, c.s * .5)); mA.setPosition(c.x, c.z, c.y); put(D3.bx, mA, col(c.c)); }
     for (const k in D3) flush(D3[k]);

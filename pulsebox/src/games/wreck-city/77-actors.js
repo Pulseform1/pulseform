@@ -66,9 +66,9 @@
     for (const s of city.skulls) { s.mesh = makeSkull(); sc.add(s.mesh); }
     for (const s of city.shops) {
       const ring = new THREE.Mesh(new THREE.RingGeometry(s.kind === 'spray' ? 40 : 24, s.kind === 'spray' ? 48 : 31, 36).rotateX(-Math.PI / 2), basic(col(SHOPS[s.kind].col), { transparent: true, opacity: .85, depthWrite: false }));
-      ring.position.set(s.x, 1, s.y); ring.renderOrder = 2; sc.add(ring); s.ring = ring;
+      ring.position.set(s.x, 1, s.y); ring.renderOrder = 2; const bg = blkG(s.x, s.y); bg.add(ring); s.ring = ring;
       const tex = canvasTex(64, 64, c => { c.font = "48px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 8; c.strokeStyle = '#14161c'; if (s.kind === 'gun') { c.strokeText('$', 32, 35); c.fillStyle = '#fff'; c.fillText('$', 32, 35); } else { c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 7 : 20, a = i * Math.PI / 4 - Math.PI / 2; c.lineTo(32 + Math.cos(a) * r, 33 + Math.sin(a) * r); } c.closePath(); c.lineJoin = 'round'; c.stroke(); c.fillStyle = '#fff'; c.fill(); } });
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(34, 34, 1); sp.position.set(s.x, 40, s.y); sp.renderOrder = 6; sc.add(sp); s.icon = sp;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); sp.scale.set(34, 34, 1); sp.position.set(s.x, 40, s.y); sp.renderOrder = 6; bg.add(sp); s.icon = sp;
     }
   }
   const reset = P => { P.n = 0; };
@@ -324,6 +324,7 @@
     for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
+    drawWallBlood(GS.cam.x, GS.cam.y);
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
     // the bloater's acid: blobs arcing through the air, then bubbling green puddles
     for (const s of GS.spit) { if (s.t < 0) continue; const k = s.t / s.T, x = lp(s.x0, s.x1, k), y = lp(s.y0, s.y1, k), z = 30 + Math.sin(k * Math.PI) * 150; mA.makeScale(9, 9, 9); mA.setPosition(x, z, y); put(I.fire, mA, col('#8cff3a')); shadow(x, y, 22, 22); }
@@ -358,7 +359,8 @@
   }
   // is the point (x, h, y) hidden from the camera by a building? (a segment-box test against the nearby blocks)
   function behindBuilding(x, h, y) {
-    const c = X.camera.position, dx = c.x - x, dy = c.y - h, dz = c.z - y;
+    const c0 = X.camera.position, sx = WPX * Math.floor(x / WPX), sy = WPY * Math.floor(y / WPY), c = { x: c0.x - sx, y: c0.y, z: c0.z - sy };   // the buildings are in the map's own square
+    x -= sx; y -= sy; const dx = c.x - x, dy = c.y - h, dz = c.z - y;
     const mx0 = Math.min(x, c.x), mx1 = Math.max(x, c.x), mz0 = Math.min(y, c.z), mz1 = Math.max(y, c.z);
     for (const b of city.bld) {
       const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
@@ -410,7 +412,8 @@
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
     const fr = (X.fr || (X.fr = new THREE.Frustum())).setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
-    for (const tb of X.treeBlocks) { const v = fr.intersectsBox(tb.box); for (const m of tb.ms) m.visible = v; }
+    const TB = X._tb || (X._tb = new THREE.Box3());
+    for (const tb of X.treeBlocks) { TB.copy(tb.box); if (tb.g) { TB.min.x += tb.g.position.x; TB.max.x += tb.g.position.x; TB.min.z += tb.g.position.z; TB.max.z += tb.g.position.z; } const v = fr.intersectsBox(TB); for (const m of tb.ms) m.visible = v; }
     // the part of the map in view, for spawning out of sight
     { const V = GS.view && GS.view.ok ? GS.view : (GS.view = { ok: 1 }); V.x0 = V.y0 = Infinity; V.x1 = V.y1 = -Infinity;
       for (let k = 0; k < 4; k++) { const a = k & 1 ? K.view.x1 : K.view.x0, b = k & 2 ? K.view.y1 : K.view.y0, q = screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400];
@@ -445,8 +448,9 @@
     if (K.state === 'play') {
       X.ms = X.ms * .94 + Math.min(dt, .1) * 1000 * .06; const T = K.t, calm = T - (X.lastAdj || -99) > 4;
       if (X.ms > 24) { X.fastT = 0; X.slowT += dt;
-        if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
+        if (X.slowT > 2 && calm && X.auto && (X.lite || 0) < 2 && X.q.cloud !== false) { X.lite = (X.lite || 0) + 1; if (X.cloud) X.cloud.visible = X.lite < 1; X.slowT = 0; X.lastAdj = X.dropT = T; }   // the light effects go before the sharpness
+        else if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
         else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) { X.cap30 = true; X.lastAdj = T; } }
-      else { X.slowT = 0; if (X.ms < 17.5 && X.dyn < 1 && calm && T - (X.dropT || -99) > 30) { if ((X.fastT += dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.lastAdj = T; X.resize(); } } else X.fastT = 0; }
+      else { X.slowT = 0; if (X.ms < 17.5 && (X.dyn < 1 || X.lite) && calm && T - (X.dropT || -99) > 30) { if ((X.fastT += dt) > 8) { if (X.dyn < 1) { X.dyn = Math.min(1, X.dyn + .08); X.resize(); } else { X.lite--; if (X.cloud) X.cloud.visible = X.lite < 1 && X.q.cloud; } X.fastT = 0; X.lastAdj = T; } } else X.fastT = 0; }
     }
   }

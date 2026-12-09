@@ -3,7 +3,13 @@
   const T = 64, MW = 104, MH = 104, WPX = MW * T, WPY = MH * T;
   const WATER = 0, ROAD = 1, WALK = 2, GRASS = 3, BLD = 4, PLAZA = 5, LOT = 6, GAS = 7;
   let tiles, rdir, city, TH = OLD_THEME;   // rdir: 1 horizontal road, 2 vertical road, 3 crossing
-  const tAt = (tx, ty) => tx < 0 || ty < 0 || tx >= MW || ty >= MH ? WATER : tiles[ty * MW + tx];
+  // the map is endless: it wraps round seamlessly in both directions (drive off one side and you're back on the
+  // other, with no edge or sea), so tile lookups wrap and the city's fixed things are moved to whichever copy of
+  // the map is nearest the player (wrapCity)
+  const md = (a, n) => { a %= n; return a < 0 ? a + n : a; };
+  const wrapD = (d, W) => d - W * Math.round(d / W);   // the shortest way across a wrapped distance
+  const tAt = (tx, ty) => tiles[md(ty, MH) * MW + md(tx, MW)];
+  const rdAt = (tx, ty) => rdir[md(ty, MH) * MW + md(tx, MW)];
   const tileAt = (x, y) => tAt(Math.floor(x / T), Math.floor(y / T));
   const solidT = t => t === BLD || t === WATER;
   const walkable = t => t === WALK || t === PLAZA || t === GRASS || t === LOT || t === GAS;
@@ -13,16 +19,15 @@
     dist = dist || 'oldtown'; TH = themeOf(dist);
     const r = mulberry(seed), ri2 = (a, b) => Math.floor(a + r() * (b - a + 1));
     tiles = new Uint8Array(MW * MH).fill(GRASS); rdir = new Uint8Array(MW * MH);
-    const LAND0 = 3, LAND1 = MW - 4;
-    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (x < LAND0 || y < LAND0 || x > LAND1 || y > LAND1) tiles[y * MW + x] = WATER;
-    const xs = [], ys = [];
-    for (let x = LAND0 + 2; x < LAND1 - 6; x += ri2(9, 13)) xs.push(x);
-    for (let y = LAND0 + 2; y < LAND1 - 6; y += ri2(9, 13)) ys.push(y);
+    const LAND0 = 0, LAND1 = MW - 1;
+    // roads 9-14 tiles apart that add up exactly to the map's size, so the last block meets the first road again
+    const lanes = N => { const w = []; let sum = 0; while (sum < N - 13) { const k = ri2(9, 13); w.push(k); sum += k; } while (sum !== N) { const i = Math.floor(r() * w.length); if (sum < N && w[i] < 14) { w[i]++; sum++; } else if (sum > N && w[i] > 9) { w[i]--; sum--; } } const out = []; let at = 0; for (const k of w) { out.push(at); at += k; } return out; };
+    const xs = lanes(MW), ys = lanes(MH);
     for (const x of xs) for (let y = LAND0; y <= LAND1; y++) for (const xx of [x, x + 1]) { tiles[y * MW + xx] = ROAD; rdir[y * MW + xx] |= 2; }
     for (const y of ys) for (let x = LAND0; x <= LAND1; x++) for (const yy of [y, y + 1]) { tiles[yy * MW + x] = ROAD; rdir[yy * MW + x] |= 1; }
     const bld = [], trees = [], props = [], lots = [], parking = [], shops = [];
     // blocks between the roads (and between the outer roads and the shore)
-    const bx = [LAND0 - 2].concat(xs, [LAND1 + 1]), by = [LAND0 - 2].concat(ys, [LAND1 + 1]);
+    const bx = xs.concat([MW]), by = ys.concat([MH]);
     for (let i = 0; i + 1 < bx.length; i++) for (let j = 0; j + 1 < by.length; j++) {
       const x0 = bx[i] + 2, x1 = bx[i + 1] - 1, y0 = by[j] + 2, y1 = by[j + 1] - 1;
       if (x1 - x0 < 2 || y1 - y0 < 2) continue;
@@ -78,7 +83,8 @@
     // the road network: one node per crossing; traffic keeps right
     const nodes = []; const nid = {};
     for (let i = 0; i < xs.length; i++) for (let j = 0; j < ys.length; j++) { const n = { i, j, x: (xs[i] + 1) * T, y: (ys[j] + 1) * T, nb: [null, null, null, null] }; nid[i + ',' + j] = n; nodes.push(n); }
-    for (const n of nodes) { n.nb[0] = nid[(n.i + 1) + ',' + n.j] || null; n.nb[1] = nid[n.i + ',' + (n.j + 1)] || null; n.nb[2] = nid[(n.i - 1) + ',' + n.j] || null; n.nb[3] = nid[n.i + ',' + (n.j - 1)] || null; }
+    const NI = xs.length, NJ = ys.length;   // the network wraps round with the map
+    for (const n of nodes) { n.nb[0] = nid[md(n.i + 1, NI) + ',' + n.j]; n.nb[1] = nid[n.i + ',' + md(n.j + 1, NJ)]; n.nb[2] = nid[md(n.i - 1, NI) + ',' + n.j]; n.nb[3] = nid[n.i + ',' + md(n.j - 1, NJ)]; }
     // obstacles in buckets for quick lookups
     const ob = new Map(), addOb = o => { const k = obKey(Math.floor(o.x / T), Math.floor(o.y / T)); if (!ob.has(k)) ob.set(k, []); ob.get(k).push(o); };
     for (const t of trees) { t.solid = true; t.k = 'tree'; addOb(t); }
@@ -86,7 +92,8 @@
     // skull pickups for rampages, spread around
     const skulls = [];
     for (const rp of RAMPAGES) for (let tries = 0; tries < 200; tries++) { const x = ri2(LAND0, LAND1), y = ri2(LAND0, LAND1); if (tAt(x, y) === WALK && !skulls.some(s => hyp(s.x - x * T, s.y - y * T) < 1500)) { skulls.push({ rp, x: x * T + 32, y: y * T + 32 }); break; } }
-    city = { xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
+    const bAt = new Int16Array(MW * MH).fill(-1); bld.forEach((b, i) => { for (let y = b.y / T; y < (b.y + b.h) / T; y++) for (let x = b.x / T; x < (b.x + b.w) / T; x++) bAt[y * MW + x] = i; });   // which building stands on each tile
+    city = { bAt, xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
     placeHidden(seed, dist); decayCity(seed);
     groundCache.clear(); mini = null;
   }
@@ -120,9 +127,24 @@
     Object.assign(city, { cols, secrets, rare, decor });
   }
   function pick2(r, a) { return a[Math.floor(r() * a.length)]; }
-  const obKey = (i, j) => (j + 64) * 1024 + (i + 64);   // a number, not a string: these lookups run thousands of times a frame
+  const obKey = (i, j) => md(j, MH) * 1024 + md(i, MW);   // a number, not a string: these lookups run thousands of times a frame
   function obNear(x, y, f) { const tx = Math.floor(x / T), ty = Math.floor(y / T); for (let j = ty - 1; j <= ty + 1; j++) for (let i = tx - 1; i <= tx + 1; i++) { const a = city.ob.get(obKey(i, j)); if (a) for (const o of a) f(o); } }
 
+  // move the city's fixed things (trees, props, parking bays, shops, road crossings, lamps, junk, collectibles...)
+  // to the copy of the map nearest (rx, ry). Only things more than half a map away jump, and they jump by exactly
+  // one map, so nothing you can see ever moves. Cars kept around while far away (yours, the rare one) come too.
+  let wrapAt = null;
+  function wrapCity(rx, ry, force, statOnly) {
+    if (!city) return;
+    if (!force && wrapAt && Math.abs(rx - wrapAt[0]) < 256 && Math.abs(ry - wrapAt[1]) < 256) return;
+    wrapAt = [rx, ry];
+    const mv = o => { if (!o || typeof o.x !== 'number') return; const dx = WPX * Math.round((rx - o.x) / WPX), dy = WPY * Math.round((ry - o.y) / WPY); if (dx || dy) { o.x += dx; o.y += dy; } };
+    const all = a => { if (Array.isArray(a)) for (const o of a) mv(o); };
+    for (const k of ['trees', 'props', 'parking', 'shops', 'nodes', 'skulls', 'cols', 'secrets', 'decor', 'lamps', 'season']) all(city[k]);
+    mv(city.rare);
+    if (city.dec) for (const k in city.dec) if (Array.isArray(city.dec[k]) && k !== 'win') all(city.dec[k]);
+    if (!statOnly && GS && GS.pl && GS.cars) for (const c of GS.cars) if (c !== GS.pl.car) mv(c);
+  }
   /* ---------- collision ---------- */
   // push a circle out of buildings, water and solid props; returns true if it touched anything
   function collideCircle(e, r) {
@@ -134,7 +156,6 @@
       if (d < r) { hit = true; if (d > .001) { e.x = nx + dx / d * r; e.y = ny + dy / d * r; } else { const cx = tx * T + 32, cy = ty * T + 32; if (Math.abs(e.x - cx) > Math.abs(e.y - cy)) e.x = e.x < cx ? tx * T - r : tx * T + T + r; else e.y = e.y < cy ? ty * T - r : ty * T + T + r; } }
     }
     obNear(e.x, e.y, o => { if (!o.solid || o.dead) return; const dx = e.x - o.x, dy = e.y - o.y, d = hyp(dx, dy), m = r + o.r; if (d < m && d > .001) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m; hit = true; } });
-    e.x = cl(e.x, r, WPX - r); e.y = cl(e.y, r, WPY - r);
     return hit;
   }
   // distance along a ray to the first building (grid walk); water does not stop bullets
@@ -145,7 +166,6 @@
     if (tAt(tx, ty) === BLD) return 0;
     while (d < max) {
       if (nx < ny) { d = nx; nx += ddx; tx += sx; } else { d = ny; ny += ddy; ty += sy; }
-      if (tx < 0 || ty < 0 || tx >= MW || ty >= MH) return Math.min(d, max);
       if (tAt(tx, ty) === BLD) return Math.min(d, max);
     }
     return max;
@@ -156,6 +176,7 @@
   const CH = 512, groundCache = new Map();
   const th = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   function groundChunk(cx, cy) {
+    cx = md(cx, WPX / CH); cy = md(cy, WPY / CH);   // every copy of the map shares the same painted squares
     const key = cx + ',' + cy; let c = groundCache.get(key);
     if (c) { groundCache.delete(key); groundCache.set(key, c); return c; }
     c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
@@ -164,11 +185,13 @@
     shadeChunk(g, cx, cy);
     // building shadows and tree shadows (light from the top left)
     g.save(); g.translate(-cx * CH, -cy * CH); g.fillStyle = 'rgba(20,24,40,.28)';
-    for (const b of city.bld) if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {
-      const s = b.h3 * .5; g.beginPath(); g.moveTo(b.x + b.w, b.y); g.lineTo(b.x + b.w + s, b.y + s); g.lineTo(b.x + b.w + s, b.y + b.h + s); g.lineTo(b.x + s, b.y + b.h + s); g.lineTo(b.x, b.y + b.h); g.lineTo(b.x + b.w, b.y + b.h); g.closePath(); g.fill();
-    }
-    for (const t of city.trees) if (Math.abs(t.x - (cx + .5) * CH) < CH / 2 + 60 && Math.abs(t.y - (cy + .5) * CH) < CH / 2 + 60) { g.beginPath(); g.ellipse(t.x + 9, t.y + 11, t.r, t.r * .9, 0, 0, TAU); g.fill(); }
-    for (const p of city.props) if (Math.abs(p.x - (cx + .5) * CH) < CH / 2 + 60 && Math.abs(p.y - (cy + .5) * CH) < CH / 2 + 60) drawPropBase(g, p);
+    // (things are drawn from their copy nearest this square, so shadows carry across the map's seams)
+    const mx = (cx + .5) * CH, my = (cy + .5) * CH, ix = v => v + wrapD(mx - v, WPX) - (mx - v), iy = v => v + wrapD(my - v, WPY) - (my - v);
+    for (const b0 of city.bld) { const ox = ix(b0.x + b0.w / 2) - b0.x - b0.w / 2, oy = iy(b0.y + b0.h / 2) - b0.y - b0.h / 2, b = { x: b0.x + ox, y: b0.y + oy, w: b0.w, h: b0.h }; if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {
+      const s = b0.h3 * .5; g.beginPath(); g.moveTo(b.x + b.w, b.y); g.lineTo(b.x + b.w + s, b.y + s); g.lineTo(b.x + b.w + s, b.y + b.h + s); g.lineTo(b.x + s, b.y + b.h + s); g.lineTo(b.x, b.y + b.h); g.lineTo(b.x + b.w, b.y + b.h); g.closePath(); g.fill();
+    } }
+    for (const t of city.trees) { const x = ix(t.x), y = iy(t.y); if (Math.abs(x - mx) < CH / 2 + 60 && Math.abs(y - my) < CH / 2 + 60) { g.beginPath(); g.ellipse(x + 9, y + 11, t.r, t.r * .9, 0, 0, TAU); g.fill(); } }
+    for (const p of city.props) { const ox = ix(p.x) - p.x, oy = iy(p.y) - p.y; if (Math.abs(p.x + ox - mx) < CH / 2 + 60 && Math.abs(p.y + oy - my) < CH / 2 + 60) { g.save(); g.translate(ox, oy); drawPropBase(g, p); g.restore(); } }
     g.restore();
     groundCache.set(key, c);
     if (groundCache.size > 28) groundCache.delete(groundCache.keys().next().value);
@@ -195,17 +218,17 @@
       g.fillStyle = TH.road; g.fillRect(x, y, T, T);
       g.fillStyle = 'rgba(0,0,0,.06)'; for (let k = 0; k < 3; k++) g.fillRect(x + th(tx + k, ty) * 56, y + th(tx, ty + k) * 56, 6, 4);
       if (TH.drift) driftOn(g, tx, ty, x, y, ROAD);
-      const d = rdir[ty * MW + tx];
+      const d = rdAt(tx, ty);
       if (d === 1 || d === 2) {
-        const horiz = d === 1, first = horiz ? !(rdir[(ty - 1) * MW + tx] & 1) || tAt(tx, ty - 1) !== ROAD : !(rdir[ty * MW + tx - 1] & 2) || tAt(tx - 1, ty) !== ROAD;
+        const horiz = d === 1, first = horiz ? !(rdAt(tx, ty - 1) & 1) || tAt(tx, ty - 1) !== ROAD : !(rdAt(tx - 1, ty) & 2) || tAt(tx - 1, ty) !== ROAD;
         // the yellow centre line sits on the edge shared by the two lanes
         g.fillStyle = TH.line;
         if (horiz) { const ly = first ? y + T - 2 : y - 2; for (let k = 0; k < 2; k++) g.fillRect(x + 6 + k * 32, ly, 20, 4); }
         else { const lx = first ? x + T - 2 : x - 2; for (let k = 0; k < 2; k++) g.fillRect(lx, y + 6 + k * 32, 4, 20); }
         // zebra crossings next to a crossing
         g.fillStyle = 'rgba(255,255,255,.85)';
-        if (horiz) { for (const s of [-1, 1]) if (rdir[ty * MW + tx + s] === 3) for (let k = 0; k < 4; k++) g.fillRect(s > 0 ? x + T - 18 : x + 4, y + 4 + k * 15, 14, 9); }
-        else { for (const s of [-1, 1]) if (rdir[(ty + s) * MW + tx] === 3) for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 15, s > 0 ? y + T - 18 : y + 4, 9, 14); }
+        if (horiz) { for (const s of [-1, 1]) if (rdAt(tx + s, ty) === 3) for (let k = 0; k < 4; k++) g.fillRect(s > 0 ? x + T - 18 : x + 4, y + 4 + k * 15, 14, 9); }
+        else { for (const s of [-1, 1]) if (rdAt(tx, ty + s) === 3) for (let k = 0; k < 4; k++) g.fillRect(x + 4 + k * 15, s > 0 ? y + T - 18 : y + 4, 9, 14); }
       }
       return;
     }

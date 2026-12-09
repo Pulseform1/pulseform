@@ -12,7 +12,7 @@
   const bigOf = p => p.big || KINDS[p.kind].big || 1;
   // people live in 128px buckets, rebuilt every frame, for quick "who is near this point" questions
   // (numeric keys and arrays reused frame to frame, so the rebuild makes no garbage)
-  const PB = 128, pbuck = new Map(), pkey = (i, j) => (j + 1024) * 4096 + (i + 1024);
+  const PB = 128, pbuck = new Map(), pkey = (i, j) => md(j, 4096) * 4096 + md(i, 4096);
   function bucketPeople() {
     for (const a of pbuck.values()) a.length = 0;
     for (const p of GS.peds) { if (p.dead) continue; const k = pkey(Math.floor(p.x / PB), Math.floor(p.y / PB)); let a = pbuck.get(k); if (!a) pbuck.set(k, a = []); a.push(p); }
