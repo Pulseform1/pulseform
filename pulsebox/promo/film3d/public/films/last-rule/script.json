@@ -1,0 +1,200 @@
+{
+ "title": "THE LAST RULE",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-spooky.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "ex": 0.4,
+   "rate": 2.7
+  }
+ },
+ "duck": {
+  "music": 0.35,
+  "sfx": 0.7
+ },
+ "sfx": [
+  "scream"
+ ],
+ "msaa": 4,
+ "tail": 1.0,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Don't look up.",
+   "shot": "hook",
+   "cap": "*Don't* look up.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.302
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "It has no reflection.",
+   "shot": "hook",
+   "cap": "It has no *reflection.*",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.88
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "The Starlite gas station. Eleven to five. Ten nights.",
+   "shot": "station",
+   "cap": "The *Starlite* gas station. *11* to *5.* *Ten nights.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 5.726
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Two new rules every night. Break three... and the night shift keeps you.",
+   "shot": "clip",
+   "cap": "*Two new rules* every night. Break *three...* and the night shift *keeps you.*",
+   "gap": 0.35,
+   "mood": "",
+   "prompt": "",
+   "dur": 6.833
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Pump four is broken. Never turn it on.",
+   "shot": "pump",
+   "cap": "*Pump 4* is broken. *Never* turn it on.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.2
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "If your reflection moves when you don't...",
+   "shot": "glass",
+   "cap": "If your *reflection* moves... when you *don't...*",
+   "gap": 1.8,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "look down.",
+   "shot": "down",
+   "cap": "*look down.*",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "If the camera shows someone you can't see... press the alarm.",
+   "shot": "cctv",
+   "cap": "If the camera shows someone you *can't see...* press the *alarm.*",
+   "gap": 3.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Ray gets in at five oh one. Before then... it isn't him.",
+   "shot": "ray",
+   "cap": "Ray gets in at *5:01.* Before then... it *isn't him.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Whatever walks in wearing my face... stay behind that counter.",
+   "shot": "ray",
+   "cap": "*\"Whatever walks in* wearing *my face...* stay behind that *counter.\"*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Ten nights. Every rule.",
+   "shot": "dawn",
+   "cap": "*Ten nights.* Every *rule.*",
+   "gap": 1.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "At five oh one, Ray walked in. Smiling a little too wide.",
+   "shot": "five01",
+   "cap": "At *5:01,* Ray walked in. Smiling a little *too wide.*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "You're perfect for this place. You never have to leave.",
+   "shot": "five01",
+   "cap": "*\"You're perfect* for this place. You *never* have to *leave.\"*",
+   "gap": 0.4,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Behind you, the door locked itself.",
+   "shot": "lock",
+   "cap": "Behind you... the door *locked itself.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "One more rule. If something behind you starts whistling... don't turn around.",
+   "shot": "rule",
+   "cap": "One more rule. If something *behind you* starts *whistling...* *don't turn around.*",
+   "gap": 1.2,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "c1",
+   "who": "N",
+   "text": "Night Shift is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "*Night Shift* is *free* on *Pulsebox.*",
+   "gap": 4.0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "c2",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "*box.pulseform.org* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

@@ -29,7 +29,7 @@ async function boot() {
   const LOOK = new URLSearchParams(location.search).get("look") || script.look || ""; window.LOOK = LOOK; const CLEAN = LOOK === "clean";
   const RATE = script.rates || {};   // some voices play slowed down (and so take longer)
   // ---- timeline
-  let t = 0.15;
+  let t = script.lead ?? 0.15;   // (a film can hold a silent cold open before its first line: script.json "lead")
   script.lines.forEach((l, i) => { if (i) t += l.gap || 0; l.t = t; l.rate = RATE[l.who] || 1; l.edur = (l.dur || (l.text.split(/\s+/).length / 2.9 + 0.3)) / l.rate; t += l.edur; });   // (a line not voiced yet: an estimate)
   script.lines.forEach((l) => (l.words = captionWords(l)));
   const duration = t + (script.tail ?? 1.1);   // (a film can shorten the hold after the last line)

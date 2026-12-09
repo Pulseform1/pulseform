@@ -1,0 +1,235 @@
+{
+ "title": "THE HORDE",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.42,
+  "sfx": 0.8
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Two thirty on the clock. A whole graveyard of monsters.",
+   "shot": "hook",
+   "cap": "2:30 on the clock. A whole graveyard of monsters.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And the boss is rising.",
+   "shot": "hook2",
+   "cap": "And the boss is rising.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind two and a half minutes. Finn is not a fighter.",
+   "shot": "rewind",
+   "cap": "Rewind two and a half minutes. Finn is not a fighter.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Horde Breaker. One haunted graveyard. Five tiny bats.",
+   "shot": "bats",
+   "cap": "Horde Breaker. One haunted graveyard. Five tiny bats.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Finn does the only thing he's good at. He runs.",
+   "shot": "panic",
+   "cap": "Finn does the only thing he's good at. He runs.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "And his knives start flying. All by themselves!",
+   "shot": "knives",
+   "cap": "And his knives start flying. All by themselves!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "That's the trick. You only move. Your weapons do the rest.",
+   "shot": "rule",
+   "cap": "That's the trick. You only move. Your weapons do the rest.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Every monster drops a gem. Gems level you up.",
+   "shot": "gems",
+   "cap": "Every monster drops a gem. Gems level you up.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Level two! Pick one of three.",
+   "shot": "pick",
+   "cap": "Level two! Pick one of three.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Orbit Blades. Now the blades circle him.",
+   "shot": "orbit",
+   "cap": "Orbit Blades. Now the blades circle him.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Fifty zombies? Don't fight. Keep running.",
+   "shot": "fifty",
+   "cap": "Fifty zombies? Don't fight. Keep running.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Battle Axe. Lightning. Fireball. Frost Nova. Every level, the storm gets bigger.",
+   "shot": "build",
+   "cap": "Battle Axe. Lightning. Fireball. Frost Nova. Every level, the storm gets bigger.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "A glowing elite goes down, and drops a treasure chest!",
+   "shot": "elite",
+   "cap": "A glowing elite goes down, and drops a treasure chest!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "But one wrong turn, and his health is almost gone.",
+   "shot": "close",
+   "cap": "But one wrong turn, and his health is almost gone.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Roast chicken! Plus thirty health. Saved!",
+   "shot": "chicken",
+   "cap": "Roast chicken! Plus thirty health. Saved!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Then the swarm hits. From every side at once.",
+   "shot": "swarm",
+   "cap": "Then the swarm hits. From every side at once.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Finn doesn't stop. He doesn't fight. He just runs, and the storm breaks the horde.",
+   "shot": "storm",
+   "cap": "Finn doesn't stop. He doesn't fight. He just runs, and the storm breaks the horde.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Two thirty. The ground splits open. The Bone Colossus rises.",
+   "shot": "boss",
+   "cap": "2:30. The ground splits open. The Bone Colossus rises.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Finn still can't fight. He doesn't need to.",
+   "shot": "finale",
+   "cap": "Finn still can't fight. He doesn't need to.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Horde Breaker is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Horde Breaker is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "box.pulseform.org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

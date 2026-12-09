@@ -1,0 +1,227 @@
+{
+ "title": "the-ping",
+ "lead": 2.5,
+ "tail": 1.0,
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-dia.wav",
+   "ex": 0.55,
+   "cfg": 0.4,
+   "rate": 3.4,
+   "takes": 3,
+   "level": -20
+  }
+ },
+ "duck": {
+  "music": 0.3,
+  "sfx": 0.55
+ },
+ "sfx": [],
+ "lines": [
+  {
+   "id": "h01",
+   "who": "N",
+   "text": "Every ping shows you the way.",
+   "shot": "hook",
+   "cap": "Every *ping* shows you the way.",
+   "gap": 0,
+   "mood": "",
+   "dur": 1.782
+  },
+  {
+   "id": "h02",
+   "who": "N",
+   "text": "It also shows you to it.",
+   "shot": "hook",
+   "cap": "It also shows you... *to it.*",
+   "gap": 0.5,
+   "mood": "",
+   "dur": 1.461
+  },
+  {
+   "id": "n01",
+   "who": "N",
+   "text": "The Halcyon went into a cave, three hundred meters down.",
+   "shot": "mouth",
+   "cap": "The *Halcyon* went into a cave, *three hundred meters* down.",
+   "gap": 1.0,
+   "mood": "",
+   "dur": 3.846
+  },
+  {
+   "id": "n02",
+   "who": "N",
+   "text": "The crew was lost. But they left logs.",
+   "shot": "box",
+   "cap": "The crew was *lost.* But they left *logs.*",
+   "gap": 0.6,
+   "mood": "",
+   "dur": 2.41
+  },
+  {
+   "id": "n03",
+   "who": "N",
+   "text": "Day four. Long. Slow. Very big.",
+   "shot": "log4",
+   "cap": "*Day four.* Long. Slow. *Very big.*",
+   "gap": 0.8,
+   "mood": "",
+   "dur": 3.26
+  },
+  {
+   "id": "n04",
+   "who": "N",
+   "text": "Day six. Every time we ping, it comes closer.",
+   "shot": "log6",
+   "cap": "*Day six.* Every time we ping, it comes *closer.*",
+   "gap": 0.8,
+   "mood": "",
+   "dur": 3.09
+  },
+  {
+   "id": "n05",
+   "who": "N",
+   "text": "It is learning the sound.",
+   "shot": "log6",
+   "cap": "It is *learning* the sound.",
+   "gap": 0.5,
+   "mood": ""
+  },
+  {
+   "id": "n06",
+   "who": "N",
+   "text": "Now you're down there. Blind, or heard.",
+   "shot": "you",
+   "cap": "Now *you're* down there. *Blind*... or *heard.*",
+   "gap": 1.0,
+   "mood": ""
+  },
+  {
+   "id": "n07",
+   "who": "N",
+   "text": "Something at the edge.",
+   "shot": "ping1",
+   "cap": "Something at the *edge.*",
+   "gap": 1.7,
+   "mood": ""
+  },
+  {
+   "id": "n08",
+   "who": "N",
+   "text": "Closer.",
+   "shot": "ping2",
+   "cap": "*Closer.*",
+   "gap": 1.7,
+   "mood": ""
+  },
+  {
+   "id": "n09",
+   "who": "N",
+   "text": "So you stop. Engine off. Total black.",
+   "shot": "dark",
+   "cap": "So you stop. Engine *off.* Total *black.*",
+   "gap": 1.0,
+   "mood": ""
+  },
+  {
+   "id": "n10",
+   "who": "N",
+   "text": "That isn't rock.",
+   "shot": "scrape",
+   "cap": "That *isn't* rock.",
+   "gap": 4.6,
+   "mood": ""
+  },
+  {
+   "id": "n11",
+   "who": "N",
+   "text": "Long. Slow. Very big.",
+   "shot": "pass",
+   "cap": "Long. Slow. *Very big.*",
+   "gap": 1.3,
+   "mood": ""
+  },
+  {
+   "id": "n12",
+   "who": "N",
+   "text": "You have one flare.",
+   "shot": "pass",
+   "cap": "You have *one flare.*",
+   "gap": 0.7,
+   "mood": ""
+  },
+  {
+   "id": "n13",
+   "who": "N",
+   "text": "It recoils from the light.",
+   "shot": "flare",
+   "cap": "It *recoils* from the light.",
+   "gap": 3.2,
+   "mood": ""
+  },
+  {
+   "id": "n14",
+   "who": "N",
+   "text": "The last log. Keep quiet. Keep moving. And when the screen goes red,",
+   "shot": "lastlog",
+   "cap": "The *last log.* Keep quiet. Keep moving. And when the screen goes *red...*",
+   "gap": 1.0,
+   "mood": ""
+  },
+  {
+   "id": "n15",
+   "who": "N",
+   "text": "Then you hear a ping you didn't send.",
+   "shot": "answer",
+   "cap": "Then you hear a *ping*... you didn't *send.*",
+   "gap": 2.4,
+   "mood": ""
+  },
+  {
+   "id": "n16",
+   "who": "N",
+   "text": "It learned the sound.",
+   "shot": "answer",
+   "cap": "It *learned* the sound.",
+   "gap": 0.6,
+   "mood": ""
+  },
+  {
+   "id": "n17",
+   "who": "N",
+   "text": "The last thing on the scope was an eye.",
+   "shot": "eye",
+   "cap": "The last thing on the scope... was an *eye.*",
+   "gap": 1.2,
+   "mood": ""
+  },
+  {
+   "id": "e01",
+   "who": "N",
+   "text": "Would you ping? Comment.",
+   "shot": "comment",
+   "cap": "Would *you* ping? *Comment.*",
+   "gap": 2.8,
+   "mood": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Deep Signal is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "*Deep Signal* is free on *Pulsebox.*",
+   "gap": 1.0,
+   "mood": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "*box.pulseform.org.* Play it on a *computer.*",
+   "gap": 0.3,
+   "mood": ""
+  }
+ ]
+}

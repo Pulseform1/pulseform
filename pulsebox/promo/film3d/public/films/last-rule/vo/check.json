@@ -1,0 +1,52 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.0,
+  "sim": 0.851,
+  "pesq": 3.64,
+  "heard": "dont look up"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.9,
+  "sim": 0.85,
+  "pesq": 3.61,
+  "heard": "it has no reflection"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.965,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 2.23,
+  "sim": 0.892,
+  "pesq": 3.76,
+  "heard": "the starlight gas station eleven to five ten nights"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 2.56,
+  "sim": 0.898,
+  "pesq": 3.85,
+  "heard": "two new rules every night break three and the night shift keeps you"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 2.85,
+  "sim": 0.895,
+  "pesq": 3.58,
+  "heard": "pump four is broken never turn it on"
+ }
+}

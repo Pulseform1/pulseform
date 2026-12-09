@@ -1,0 +1,295 @@
+{
+ "title": "FINAL LAP",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Last lap. Last corner. Two karts, side by side.",
+   "shot": "hook",
+   "cap": "Last lap. Last corner. Two karts, side by side.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And only one of them is going to win.",
+   "shot": "hook",
+   "cap": "And only one of them is going to win.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Forty seconds earlier.",
+   "shot": "rewind",
+   "cap": "Forty seconds earlier.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Turbo Laps. Six karts. Three laps. Sunset Loop.",
+   "shot": "grid",
+   "cap": "Turbo Laps. Six karts. Three laps. Sunset Loop.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Duke. Gold-plated kart. Never loses.",
+   "shot": "duke",
+   "cap": "Duke. Gold-plated kart. Never loses.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Kiki. Nine years old. The free kart.",
+   "shot": "kiki",
+   "cap": "Kiki. Nine years old. The free kart.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Hit the gas just before GO, and you get a rocket start.",
+   "shot": "count",
+   "cap": "Hit the gas just before GO, and you get a rocket start.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Duke nailed it.",
+   "shot": "go",
+   "cap": "Duke nailed it.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Kiki went too early. Bogged down. Dead last.",
+   "shot": "stall",
+   "cap": "Kiki went too early. Bogged down. Dead last.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "So she drifted. Hold the handbrake, and the sparks go blue... orange... purple!",
+   "shot": "drift",
+   "cap": "So she drifted. Hold the handbrake, and the sparks go blue... orange... purple!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Let go, and you get a turbo. The longer the drift, the bigger the boost.",
+   "shot": "turbo",
+   "cap": "Let go, and you get a turbo. The longer the drift, the bigger the boost.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Boost pad. Every single lap.",
+   "shot": "pad",
+   "cap": "Boost pad. Every single lap.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Fifth. Fourth. Third!",
+   "shot": "pass",
+   "cap": "Fifth. Fourth. Third!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Rocco tried to block her, went wide, and left the asphalt.",
+   "shot": "rocco",
+   "cap": "Rocco tried to block her, went wide, and left the asphalt.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "The grass slows you right down. Bye, Rocco.",
+   "shot": "grass",
+   "cap": "The grass slows you right down. Bye, Rocco.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Final lap. Duke first. Kiki, right behind him.",
+   "shot": "board",
+   "cap": "Final lap. Duke first. Kiki, right behind him.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "She tucked into his slipstream.",
+   "shot": "slip",
+   "cap": "She tucked into his slipstream.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Duke started to sweat.",
+   "shot": "sweat",
+   "cap": "Duke started to sweat.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Last corner. Both drifting.",
+   "shot": "corner",
+   "cap": "Last corner. Both drifting.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Duke let go at orange.",
+   "shot": "orange",
+   "cap": "Duke let go at orange.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Kiki held on... and held on... purple!",
+   "shot": "slowmo",
+   "cap": "Kiki held on... and held on... purple!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Ultra turbo!",
+   "shot": "ultra",
+   "cap": "Ultra turbo!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Photo finish!",
+   "shot": "photo",
+   "cap": "Photo finish!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "Same time, to the tenth. But Kiki crossed first.",
+   "shot": "results",
+   "cap": "Same time, to the tenth. But Kiki crossed first.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "Duke's face went the same colour as her sparks.",
+   "shot": "fume",
+   "cap": "Duke's face went the same colour as her sparks.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Turbo Laps is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Turbo Laps is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

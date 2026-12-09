@@ -1,0 +1,62 @@
+{
+ "h01": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 3.85,
+  "sim": 0.888,
+  "pesq": 3.93,
+  "heard": "every ping shows you the way"
+ },
+ "h02": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 4.48,
+  "sim": 0.868,
+  "pesq": 3.24,
+  "heard": "it also shows you to it"
+ },
+ "n01": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 2.9,
+  "sim": 0.926,
+  "pesq": 3.77,
+  "heard": "the halcyon went into a cave three hundred meters down"
+ },
+ "n02": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.15,
+  "sim": 0.864,
+  "pesq": 3.9,
+  "heard": "the crew was lost but they left logs"
+ },
+ "n03": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 2.53,
+  "sim": 0.885,
+  "pesq": 3.71,
+  "heard": "day four long slow very big"
+ },
+ "n04": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.46,
+  "sim": 0.911,
+  "pesq": 3.83,
+  "heard": "day six every time we ping it comes closer"
+ }
+}
