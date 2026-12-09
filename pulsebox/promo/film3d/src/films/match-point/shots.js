@@ -493,7 +493,7 @@ export async function makeShots(renderer, tl) {
       play("K", null, 0, { hi: true, pos: p, dir: 1, expr: "shock", noPaddle: fall, extra: { armB: fall ? [0.6, 0.2] : [1.2, 0.35], paddleRot: READY[1], sweat: 1 } });
       // the falling paddle: from his hand to the floor, bouncing twice (on the words), then lying still
       const pd = G.paddle; pd.visible = fall; if (fall) { const hp = bladeAt(kenjiHi, p, { armB: [1.2, 0.35], paddleRot: READY[1], crouch: 0, dir: 1 }, cam);
-        const b1 = Math.max(dr + 0.35, l2 + 0.05 - 0.45), b2 = Math.max(b1 + 0.3, wordAt(sh, "s21", /^bounce/i, 0.9)), y0 = hp.y, t = lt - dr;
+        const b1 = Math.max(dr + 0.35, l2 + 0.05 - 0.45), b2 = Math.max(b1 + 0.3, wordAt(sh, "s21", /^twice/i, 0.5)), y0 = hp.y, t = lt - dr;
         let y, rot; const T1 = b1 - dr; if (lt < b1) { const f = t / T1; y = lerp(y0, 0.02, f * f); rot = f * 2.2; } else if (lt < b2) { const f = (lt - b1) / (b2 - b1); y = 0.02 + 4 * 0.13 * f * (1 - f); rot = 2.2 + f * 1.4; } else { const f = clamp((lt - b2) / 0.25); y = 0.02 + 4 * 0.03 * f * (1 - f); rot = 3.6 + f * 0.3; }
         pd.position.set(hp.x - 0.05 * t, y + 0.01, hp.z + 0.04); pd.rotation.set(Math.PI / 2 - 0.15, 0, rot); if (lt > b2 + 0.25) pd.rotation.set(Math.PI / 2, 0, 3.9);
         if (lt > b1 - 0.02) label(V(hp.x, 0.05, hp.z), "1", (lt - b1) / 0.3, "#ffffff", 90, -60, -60); if (lt > b2 - 0.02) label(V(hp.x - 0.05, 0.05, hp.z), "2", (lt - b2) / 0.3, "#ffd23f", 110, 50, -100); }

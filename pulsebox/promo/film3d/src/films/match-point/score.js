@@ -98,7 +98,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== the cup: the fanfare, the band, the crowd
   { const s = S("results"), wc = wordT("s19", /^wins/i); band(s.t0, s.t1, 1.15); winChime(wc - 0.1); stab(wc, 1.3); cheer(s.t0, s.dur + 0.8, 1.2); clapping(s.t0, s.dur, 1); for (let i = 0; i < 6; i++) click(ctx, sfx, wc + i * 0.09, 0.12); }
   // ===== the dropped paddle: the band thins out; two clacks on the floor (on the same beats as the picture)
-  { const s = S("gag"), l2 = s.L("s21"), dr = wordT("s20", /^dropped/i) - s.t0, b1 = Math.max(dr + 0.35, l2 + 0.05 - 0.45), b2 = Math.max(b1 + 0.3, wordT("s21", /^bounce/i) - s.t0);
+  { const s = S("gag"), l2 = s.L("s21"), dr = wordT("s20", /^dropped/i) - s.t0, b1 = Math.max(dr + 0.35, l2 + 0.05 - 0.45), b2 = Math.max(b1 + 0.3, wordT("s21", /^twice/i) - s.t0);
     arp(s.t0, s.t1, 0.5); bass(s.t0, s.t0 + dr, 0.6); clack(s.t0 + b1, 1); clack(s.t0 + b2, 0.6); clack(s.t0 + b2 + 0.25, 0.25); tone(ctx, sfx, { t: s.t0 + dr, dur: 0.4, freq: 700, glideTo: 300, type: "triangle", gain: 0.03, release: 0.2 }); }
   // ===== end card
   { const s = S("cta"); band(s.t0, dur - 0.4, 0.9); stab(s.t0 + 0.05, 1); }

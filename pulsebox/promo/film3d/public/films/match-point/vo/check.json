@@ -158,5 +158,105 @@
   "sim": 0.847,
   "pesq": 3.99,
   "heard": "seven six ruby cup winner"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.48,
+  "sim": 0.871,
+  "pesq": 3.77,
+  "heard": "nope win by two"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.972,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.9,
+  "sim": 0.883,
+  "pesq": 3.8,
+  "heard": "match point kinji wants a highball to smash"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 2.53,
+  "sim": 0.907,
+  "pesq": 3.7,
+  "heard": "ruby swung down back spin short"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.11,
+  "sim": 0.883,
+  "pesq": 3.69,
+  "heard": "over the net one bounce two"
+ },
+ "s18": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.78,
+  "sim": 0.696,
+  "pesq": 3.83,
+  "heard": "double bounce"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 2.91,
+  "sim": 0.868,
+  "pesq": 3.32,
+  "heard": "eight six ruby wins the cup"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 2.86,
+  "sim": 0.854,
+  "pesq": 4.1,
+  "heard": "kenji dropped his paddle"
+ },
+ "s21": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.08,
+  "sim": 0.795,
+  "pesq": 3.09,
+  "heard": "double bounce"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.09,
+  "sim": 0.874,
+  "pesq": 3.59,
+  "heard": "spinrally is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

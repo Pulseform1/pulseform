@@ -29,7 +29,8 @@
    "cap": "Night five. Last guest. Everything checks out.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.7
   },
   {
    "id": "h2",
@@ -39,7 +40,8 @@
    "cap": "Key... or shutter?",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.418
   },
   {
    "id": "h3",
@@ -49,7 +51,8 @@
    "cap": "Rewind to night one.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.997
   },
   {
    "id": "s1",

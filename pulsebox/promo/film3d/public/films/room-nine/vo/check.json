@@ -1,0 +1,32 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 2.92,
+  "sim": 0.898,
+  "pesq": 3.94,
+  "heard": "night five last guest everything checks out"
+ },
+ "h2": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 2.83,
+  "sim": 0.785,
+  "pesq": 4.18,
+  "heard": "key or shutter"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.41,
+  "sim": 0.822,
+  "pesq": 4.3,
+  "heard": "rewind to night one"
+ }
+}
