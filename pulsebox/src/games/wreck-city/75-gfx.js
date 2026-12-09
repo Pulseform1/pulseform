@@ -215,7 +215,7 @@
     // trees: a trunk and two round leafy blobs each, grouped in 1024px blocks so blocks out of view are skipped
     const tb = new Map(); for (const t of city.trees) { const k = Math.floor(t.x / 1024) + ',' + Math.floor(t.y / 1024); if (!tb.has(k)) tb.set(k, []); tb.get(k).push(t); }
     // the tree shapes depend on the district: round (Old Town), palms, pines, cactus, neon pylons
-    const tk = TH.tree, snowy = city.dist === 'snow';
+    const tk = seaTreeKind(TH.tree), snowy = seaSnowTree(), tR = seaTreeR();   // the season: snowy pines, thicker summer trees (73-season.js)
     const trunkG = tk === 'palm' ? new THREE.CylinderGeometry(2.2, 3.4, 48, 6).translate(0, 24, 0) : tk === 'pine' ? new THREE.CylinderGeometry(3, 4, 16, 6).translate(0, 8, 0) : tk === 'cactus' ? new THREE.CylinderGeometry(5, 6, 40, 8).translate(0, 20, 0) : tk === 'pylon' ? new THREE.CylinderGeometry(2, 2.4, 54, 6).translate(0, 27, 0) : new THREE.CylinderGeometry(3, 4.5, 26, 6).translate(0, 13, 0);
     const trunkM = tk === 'cactus' ? toon(0x4a8a3a) : tk === 'pylon' ? lam(0x2a2e48) : lam(TH.trunk), leafG = tk === 'pine' ? new THREE.ConeGeometry(1, 1.5, 7) : tk === 'cactus' ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.IcosahedronGeometry(1, 1), leafM = tk === 'pylon' ? basic(0xffffff) : tk === 'cactus' ? toon(0xffffff) : sway(toon(0xffffff)), leafOM = tk === 'pylon' || tk === 'cactus' ? X.olTree : (X.olSway || (X.olSway = sway(outlineMat(.07))));
     X.treeBlocks = [];
@@ -224,13 +224,13 @@
       leaf.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 6), 3); leafO.instanceMatrix = leaf.instanceMatrix;
       list.forEach((t, i) => {
         trunk.setMatrixAt(i, M4(t.x, 0, t.y, 0, t.x, 0));
-        const r = t.r * 1.05, c2 = snowy ? col('#f4f8fc') : col(t.c).clone().multiplyScalar(1.12);
+        const lc = seaLeaf(t), r = t.r * 1.05 * tR, c2 = snowy ? col('#f4f8fc') : col(lc).clone().multiplyScalar(1.12);
         if (tk === 'palm') { leaf.setMatrixAt(i * 2, M4(t.x, 50, t.y, 0, t.x, 0, r * 1.35, r * .22, r * 1.35)); leaf.setMatrixAt(i * 2 + 1, M4(t.x, 54, t.y, 0, t.y, .2, r * .8, r * .3, r * .8)); }
         else if (tk === 'pine') { leaf.setMatrixAt(i * 2, M4(t.x, 14 + r * .7, t.y, 0, t.x, 0, r * .95, r * 1.25, r * .95)); leaf.setMatrixAt(i * 2 + 1, M4(t.x, 14 + r * 1.55, t.y, 0, t.y, 0, r * .66, r, r * .66)); }
         else if (tk === 'cactus') { const s2 = t.x % 2 ? 1 : -1; leaf.setMatrixAt(i * 2, M4(t.x + 8 * s2, 24, t.y, 0, 0, 0, 3.6, 16, 3.6)); leaf.setMatrixAt(i * 2 + 1, M4(t.x - 8 * s2, 30, t.y + 1, 0, 0, 0, 3.4, 12, 3.4)); }
         else if (tk === 'pylon') { leaf.setMatrixAt(i * 2, M4(t.x, 56, t.y, 0, 0, 0, 6, 6, 6)); leaf.setMatrixAt(i * 2 + 1, M4(t.x, 30, t.y, 0, 0, 0, 3.2, 3.2, 3.2)); }
         else { leaf.setMatrixAt(i * 2, M4(t.x, 22 + r * .75, t.y, 0, t.x * .7, 0, r, r * .9, r)); leaf.setMatrixAt(i * 2 + 1, M4(t.x - r * .2, 22 + r * 1.45, t.y - r * .15, 0, t.y, 0, r * .62, r * .58, r * .62)); }
-        leaf.setColorAt(i * 2, col(t.c)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
+        leaf.setColorAt(i * 2, col(lc)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
       });
       const [bx, by] = k.split(',').map(Number), box = new THREE.Box3(new THREE.Vector3(bx * 1024 - 40, 0, by * 1024 - 40), new THREE.Vector3(bx * 1024 + 1064, 90, by * 1024 + 1064));
       const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(m); }
@@ -253,9 +253,9 @@
   function addBuilding(gb, b) {
     if (b.cc || b.lm === 'park') { (b.cc ? addCollapsed : addGarage)(gb, b); decayBuilding(gb, b); return; }
     const h = b.h3, x0 = b.x + 3, z0 = b.y + 3, x1 = b.x + b.w - 3, z1 = b.y + b.h - 3, wall = b.glass ? '#8fb3cb' : b.wall;
-    const dk = '#' + col(wall).clone().multiplyScalar(.62).getHexString(), rf = col(b.roof), rdk = '#' + rf.clone().multiplyScalar(.8).getHexString();
+    const roof = seaRoof(b.roof), dk = '#' + col(wall).clone().multiplyScalar(.62).getHexString(), rf = col(roof), rdk = '#' + rf.clone().multiplyScalar(.8).getHexString();
     gb.box(x0 - 2, 0, z0 - 2, x1 + 2, 12, z1 + 2, dk, { nobot: true });                           // the ground floor plinth
-    gb.box(x0, 12, z0, x1, h, z1, wall, { win: true, v0: 12, top: b.roof, nobot: true });           // walls with windows, the roof
+    gb.box(x0, 12, z0, x1, h, z1, wall, { win: true, v0: 12, top: roof, nobot: true });           // walls with windows, the roof
     gb.box(x0 - 3, h - 2, z0 - 3, x1 + 3, h + 3, z1 + 3, dk, { nobot: true, top: rdk });           // the cornice
     const t = 5, ph = h + 9;
     gb.box(x0 - 3, h + 3, z0 - 3, x1 + 3, ph, z0 + t - 3, dk, { nobot: true }); gb.box(x0 - 3, h + 3, z1 - t + 3, x1 + 3, ph, z1 + 3, dk, { nobot: true });
