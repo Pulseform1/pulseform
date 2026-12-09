@@ -74,7 +74,8 @@ function go() {
   if (scr !== 'build') return;
   startWave(); for (let i = 0; i < inbox; i++) S.queue.push({ at: (S.queue.length ? S.queue[S.queue.length - 1].at : 1) + .3, k: 'runner' }); inbox = 0;
   if (party) { party.lives = 3; party.my = null; party.resp = isVil() ? 0 : .3; pup = {}; }
-  scr = 'run'; acc = 0; tool = inv.some(q => q.n > 0) ? tool === 'remove' ? 'boot' : tool : 'boot'; combo = 0; K.sfx(330, .2, 'sawtooth', .1, 300); say(S.wave % 4 === 0 ? 'A CHAMPION IS COMING!' : `WAVE ${S.wave}: ${S.wn} HEROES!`);
+  const fresh = S.lessons.filter(k => !(S.knew || []).includes(k)); S.knew = S.lessons.slice();
+  scr = 'run'; acc = 0; tool = inv.some(q => q.n > 0) ? tool === 'remove' ? 'boot' : tool : 'boot'; combo = 0; K.sfx(330, .2, 'sawtooth', .1, 300); say(fresh.length ? `THEY LEARNED TO ${LESSON[fresh[0]].toUpperCase()}!` : S.wave % 4 === 0 ? 'A CHAMPION IS COMING!' : `WAVE ${S.wave}: ${S.wn} HEROES!`, fresh.length ? 3.2 : 2.2); if (fresh.length) K.sfx(220, .35, 'sawtooth', .07, -80);
 }
 function askGo() {
   if (mode === 'vs' && online()) { readyUp = true; MP.send({ t: 'rdy' }); vs.rdy[MP.id] = 1; checkReady(); }
@@ -229,6 +230,7 @@ function events() {
       case 'yank': bolts.push({ x0: x, y0: y, x1: e.tx, y1: e.ty, t: .2, c: '#dfe6f0' }); snd('cl', 1400, .06, 'square', .05); break;
       case 'bpop': snd('bp', 1000, .05, 'square', .08); puff(x, y, ['#ff5a9a', '#ffc0dc'], 6, 6); break;
       case 'puff': puff(x, y, ['#ccc'], 4, 3, { g: 0, life: .25 }); break;
+      case 'trick': if (shouts.length < 14) pop(x, y, e.s, e.s === 'WAIT...' ? '#bfe8ff' : '#fff', 9); break;
       case 'plank': pop(x, y - 1.2, 'PLANK!', '#e0b060', 11); snd('pk', 200, .08, 'square', .08); break;
       case 'off': pop(x, y - 1, 'OFF!', '#c77dff', 11); break;
       case 'gust': say('A GUST AT THEIR BACKS!', 1.3); K.noise(.8, .08, 1500); break;

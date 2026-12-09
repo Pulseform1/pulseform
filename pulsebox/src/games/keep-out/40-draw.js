@@ -118,7 +118,7 @@ function drawGhost(g) {
 }
 function drawHud(g) {
   g.fillStyle = 'rgba(22,16,42,.88)'; g.fillRect(0, 0, 1280, 54); g.fillStyle = INK; g.fillRect(0, 54, 1280, 4);
-  tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
+  tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); if (S.lessons.length && scr === 'run') { nx(g, 'They know: ' + S.lessons.map(k => LESSON[k].split(' ').slice(-1)[0].replace('Jets', 'Jets')).join(' · '), 300, 44, 11, '#ffb0a0', 'left'); } tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
   if (scr === 'run') { const left = S.queue.length + S.heroes.length, k = S.wn ? 1 - left / S.wn : 0; g.fillStyle = INK; g.fillRect(470, 12, 340, 18); g.fillStyle = '#3a2a5a'; g.fillRect(474, 16, 332, 10); g.fillStyle = '#5cf28a'; g.fillRect(474, 16, Math.max(0, 332 * k), 10); tx(g, `${left} LEFT`, 640, 42, 9, '#d8ccff'); }
   else if (scr === 'build') tx(g, mode === 'vs' && online() ? `BUILD! ${Math.ceil(Math.max(0, buildT))}` : 'BUILD YOUR TRAPS', 640, 20, 13, '#fff'); if (scr !== 'run' && S.T.tw) nx(g, S.T.d, 640, 42, 13, '#d8ccff');
   const n = S.maxHp, w = Math.min(16, 230 / n); for (let i = 0; i < n; i++) { g.fillStyle = INK; g.fillRect(1196 - (n - i) * (w + 4) - 2, 10, w + 4, 22); g.fillStyle = i < S.hp ? '#ff5a7a' : '#3a2a5a'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 18); if (i < S.hp) { g.fillStyle = '#ffb0c0'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 4); } }
@@ -140,7 +140,7 @@ function drawBar(g) {
 }
 // a map of the whole road along the bottom of the play area: land, pits, traps, heroes, and the part you can see
 function drawRoadMap(g) {
-  if (S.cols <= VIEW + .5) return; const y = 592, h = 26, k = MAPW / S.cols, X = c => MAPX + c * k;
+  if (S.cols <= VIEW + .5 || (scr !== 'build' && scr !== 'run')) return; const y = 592, h = 26, k = MAPW / S.cols, X = c => MAPX + c * k;
   g.fillStyle = INK; g.fillRect(MAPX - 4, y - 4, MAPW + 8, h + 8); g.fillStyle = '#2e2450'; g.fillRect(MAPX, y, MAPW, h);
   for (let c = 0; c < S.cols; c++) { let top = GR; while (top > 1 && S.g[c * ROWS + top - 1] && S.g[c * ROWS + top - 1].t === 'dirt') top--; const hh = S.pit[c] ? 0 : (GR - top + 1) * 3; g.fillStyle = S.pit[c] ? '#2a7ad0' : S.T.top; g.fillRect(X(c), y + h - Math.max(3, hh), Math.ceil(k), Math.max(3, hh)); }
   g.fillStyle = '#ffd23f'; for (const t of S.traps) g.fillRect(X(t.c + .3), y + 3, Math.max(2, k * .5), 4);
@@ -171,8 +171,13 @@ function drawDraft(g) {
     if (o.taken) { g.fillStyle = 'rgba(22,16,42,.7)'; g.fillRect(x - 4, y - 4, w + 8, 338); tx(g, 'TAKEN', x + w / 2, y + 160, 16, '#8affb0'); }
     else if (isVil()) btns.push({ x, y: 180, w, h: 345, fn: () => { if (coop()) ask({ a: 'pick', i }); else doPick(i); } });
   });
-  if (inv.length) { nx(g, 'You have:', 640, 548, 14, '#d8ccff'); const tw2 = inv.length * 60; inv.forEach((it, i) => { const x = 640 - tw2 / 2 + i * 60; fit(g, icon(it.k), x + 6, 562, 40, 36, 2); tx(g, 'x' + it.n, x + 28, 610, 8, '#fff'); }); }
-  nx(g, 'Unused builds are kept for later waves. Traps you place stay all tower long.', 640, 660, 14, '#a89ad0');
+  // what the horde will know next wave, so you can build around it
+  const nl = lessonsFor(S.wave + 1), iq = smarts(S.wave + 1); panel(g, 40, 538, 560, 112, '#2e2450');
+  tx(g, 'HORDE SMARTS', 56, 558, 9, '#ffd23f', 'left'); for (let i = 0; i < 6; i++) { g.fillStyle = INK; g.fillRect(250 + i * 40, 551, 34, 14); g.fillStyle = i < iq ? '#ff7a5a' : '#4a3a6a'; g.fillRect(252 + i * 40, 553, 30, 10); }
+  if (!nl.length) nx(g, iq ? 'Nothing has hurt them enough to learn from yet.' : 'Still clueless. Enjoy it while it lasts!', 56, 590, 14, '#d8ccff', 'left');
+  else { nx(g, 'They learned from what stopped them. Next wave they will:', 56, 582, 13, '#d8ccff', 'left'); const parts = nl.map(k => LESSON[k]); let l = '', y = 604; g.font = NF(13); for (const t of parts) { if (g.measureText(l + t + ', ').width > 530 && l) { nx(g, l, 56, y, 13, '#fff', 'left'); l = ''; y += 18; } l += t + (t === parts[parts.length - 1] ? '' : ', '); } nx(g, l, 56, y, 13, '#fff', 'left'); }
+  const have = inv.filter(q => q.n > 0); if (have.length) { nx(g, 'You have:', 940, 548, 14, '#d8ccff'); const tw2 = Math.min(have.length, 10) * 60; have.forEach((it, i) => { if (i > 9) return; const x = 940 - tw2 / 2 + i * 60; fit(g, icon(it.k), x + 6, 562, 40, 36, 2); tx(g, 'x' + it.n, x + 28, 610, 8, '#fff'); }); }
+  nx(g, 'Unused builds are kept. Traps stay all tower long.', 940, 640, 13, '#a89ad0');
 }
 function miniTower(i) {
   const A = ART; if (!A.mini) A.mini = []; if (A.mini[i]) return A.mini[i]; const T = TOWERS[i], ts = tileSet(T);
