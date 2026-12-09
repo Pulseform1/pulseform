@@ -1,9 +1,10 @@
 // Weapons: the Ka-Blam Arms gun shop (20 guns), shooting (left click), punching (right click), blood, explosions that
 // blow up cars, and people who are hurt or killed being replaced by someone new. Q switches weapon (or 1–9 while a gun is out), G hides it, I opens the bag. Police hate all of it.
-const BLOOD = [0x9e0b0f, 0xc0151d, 0x7a0a0e, 0xb0141a];
+// no blood anywhere in this game (the owner's rule): anything that would have been red is confetti instead
+const BLOOD = [0xffd23f, 0x3ec5ff, 0x5cf28a, 0xc77dff];
 const WP = { ads: 0, cd: 0, mag: {}, reload: 0, spin: 0, punchT: 0, punchCd: 0, model: null, modelId: '', flashT: 0, kick: 0, shots: [], pools: [], tracers: [], flash: null, poolGeo: null };
 W.gunshop = { x: 48.5, z: 31 };
-const bloodOn = () => S.set.blood !== 0;
+const bloodOn = () => false;
 const gunOut = () => { const P = G.player; return !!(S.gun && GUN[S.gun] && !S.hol && P && P.state === 'walk' && !P.held && !PHOTO.on); };
 // conceal (G) hides the gun you have selected: no gun in your hand, nobody panics and cops won't notice it
 

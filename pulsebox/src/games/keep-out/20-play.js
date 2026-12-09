@@ -3,6 +3,12 @@ const KILLERS = ['pit', 'spikes', 'ball', 'saw', 'bomb', 'crusher', 'flame', 'ca
 const TP = 48;   // one tile on the 1280 x 720 screen
 let scr = 'menu', mode = 'solo', kind = 'camp', inv = [], sel = -1, tool = 'place', spd = 1, acc = 0, offers = [], picks = 0, note = '', noteT = 0, btns = [];
 let bits = [], shouts = [], bolts = [], bootFx = null, combo = 0, comboT = 0, comboBest = 0, freeze = 0, drag = false, lastCell = '', tip = null;
+/* the camera: the road can be longer than the screen. cam is the left edge of the view, in tiles. While they run it
+   follows the hero closest to the door, unless you scrolled in the last few seconds */
+let cam = 0, camT = 0, camHold = 0;
+const VIEW = 428 / 16, camMax = () => Math.max(0, S.cols - VIEW), camPx = () => Math.round(Math.max(0, Math.min(camMax(), cam)) * 16);
+const wx = x => (x + camPx() * 3) / TP;
+function scroll(d) { cam = Math.max(0, Math.min(camMax(), cam + d)); camHold = 3; }
 let roster = [], vs = {}, inbox = 0, sent = 0, paid = 0, waitMsg = '', poolU = 0, buildT = 0, readyUp = false, botT = 0, sfxN = {};
 const sv = () => { const s = K.save; if (!s.ko) s.ko = { stars: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], endless: 0, day: '', dayBest: 0 }; return s.ko; };
 const cleared = () => sv().stars.filter(x => x > 0).length;
@@ -15,11 +21,12 @@ const isVil = () => !party || party.vil === MP.id, PKIND = ['runner', 'jumper', 
 // a sound, but not the same one twenty times in one frame
 const snd = (id, f, d, type, v, slide) => { if ((sfxN[id] || 0) >= 2) return; sfxN[id] = (sfxN[id] || 0) + 1; K.sfx(f, d, type, v, slide); };
 function begin(ti, seed, o = {}) {
-  newTower(ti, seed, o); kind = o.kind || 'camp'; poolU = o.u != null ? o.u : ti;
-  inv = []; sel = -1; tool = 'place'; spd = 1; acc = 0; bits = []; shouts = []; bolts = []; bootFx = null; combo = 0; comboBest = 0; paid = 0; inbox = 0; sent = 0; K.score = 0;
+  newTower(ti, seed, o); if (o.kind === 'party') S.nogrow = true; kind = o.kind || 'camp'; poolU = o.u != null ? o.u : ti;
+  cam = camMax(); camHold = 0; inv = []; sel = -1; tool = 'place'; spd = 1; acc = 0; bits = []; shouts = []; bolts = []; bootFx = null; combo = 0; comboBest = 0; paid = 0; inbox = 0; sent = 0; K.score = 0;
   draft();
 }
 function draft() {
+  if (S.wave > 0) { const k = nextRoad(); if (k) { cam += k; say(`THE ROAD GREW ${k} TILES!`, 2.4); } }
   const pool = TRAPS.filter(t => t.u <= poolU), first = S.wave === 0, r = S.r, bulk = 1 + .3 * (S.perks.bulk || 0); offers = [];
   for (let i = 0; i < (first ? 5 : 4); i++) { const d = pool[Math.floor(r() * pool.length)]; if (offers.some(o => o.k === d.k)) { i--; if (pool.length <= offers.length) break; continue; } offers.push({ k: d.k, b: Math.round(d.b * bulk) }); }
   if (!offers.some(c => KILLERS.includes(c.k))) { const ks = pool.filter(d => KILLERS.includes(d.k)), d = ks[Math.floor(r() * ks.length)]; offers[0] = { k: d.k, b: Math.round(d.b * bulk) }; }
@@ -67,7 +74,8 @@ function go() {
   if (scr !== 'build') return;
   startWave(); for (let i = 0; i < inbox; i++) S.queue.push({ at: (S.queue.length ? S.queue[S.queue.length - 1].at : 1) + .3, k: 'runner' }); inbox = 0;
   if (party) { party.lives = 3; party.my = null; party.resp = isVil() ? 0 : .3; pup = {}; }
-  scr = 'run'; acc = 0; tool = inv.some(q => q.n > 0) ? tool === 'remove' ? 'boot' : tool : 'boot'; combo = 0; K.sfx(330, .2, 'sawtooth', .1, 300); say(S.wave % 4 === 0 ? 'A CHAMPION IS COMING!' : `WAVE ${S.wave}: ${S.wn} HEROES!`);
+  const fresh = S.lessons.filter(k => !(S.knew || []).includes(k)); S.knew = S.lessons.slice();
+  scr = 'run'; acc = 0; tool = inv.some(q => q.n > 0) ? tool === 'remove' ? 'boot' : tool : 'boot'; combo = 0; K.sfx(330, .2, 'sawtooth', .1, 300); say(fresh.length ? `THEY LEARNED TO ${LESSON[fresh[0]].toUpperCase()}!` : S.wave % 4 === 0 ? 'A CHAMPION IS COMING!' : `WAVE ${S.wave}: ${S.wn} HEROES!`, fresh.length ? 3.2 : 2.2); if (fresh.length) K.sfx(220, .35, 'sawtooth', .07, -80);
 }
 function askGo() {
   if (mode === 'vs' && online()) { readyUp = true; MP.send({ t: 'rdy' }); vs.rdy[MP.id] = 1; checkReady(); }
@@ -75,9 +83,9 @@ function askGo() {
 }
 function checkReady() { if (mode === 'vs' && MP.isHost() && scr === 'build' && alive().every(p => vs.rdy[p.id])) { MP.send({ t: 'go' }); go(); } }
 const alive = () => roster.filter(p => !vs.out[p.id]);
-function packWorld() { return { g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, maxHp: S.maxHp }; }
+function packWorld() { return { cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, maxHp: S.maxHp }; }
 function applyWorld(w) {
-  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); S.pit = {}; w.pit.forEach(c => { S.pit[c] = { fill: 0, plank: false }; });
+  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); const was = S.cols; S.cols = w.cols; S.c1 = S.cols - 5; S.door = S.cols - 2.7; cam += S.cols - was; S.pit = {}; w.pit.forEach(c => { const n = String(c)[0] === 'n'; S.pit[n ? +String(c).slice(1) : +c] = { fill: 0, plank: false, nat: n }; });
   S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
 }
 function waveDone() {
@@ -128,7 +136,7 @@ function hostRound() {
   const r = party.r + 1, n = roster.length; if (r >= (n < 3 ? n * 2 : n)) { const m = { t: 'pfin', pts: party.pts }; MP.send(m); return partyEnd(m); }
   const m = { t: 'rd', r, seed: 1 + Math.floor(Math.random() * 1e9), ti: Math.floor(Math.random() * 10), pts: party.pts }; MP.send(m); startRound(m);
 }
-function startRound(m) { party.r = m.r; party.pts = m.pts; party.vil = roster[m.r % roster.length].id; party.over = false; party.out = {}; begin(m.ti, m.seed, { kind: 'party', u: 9 }); S.wave = 1 + m.r; const v = roster.find(p => p.id === party.vil); say(isVil() ? 'YOU ARE THE VILLAIN!' : `${v ? v.name : 'Someone'} IS THE VILLAIN. GET TO THE DOOR!`, 3.5); }
+function startRound(m) { party.r = m.r; party.pts = m.pts; party.vil = roster[m.r % roster.length].id; party.over = false; party.out = {}; begin(m.ti, m.seed, { kind: 'party', u: 9, nogrow: true }); S.wave = 1 + m.r; const v = roster.find(p => p.id === party.vil); say(isVil() ? 'YOU ARE THE VILLAIN!' : `${v ? v.name : 'Someone'} IS THE VILLAIN. GET TO THE DOOR!`, 3.5); }
 function spawnMe() { const seat = Math.max(0, roster.findIndex(p => p.id === MP.id)), h = spawn({ k: PKIND[seat % 5] }, .8, GR); h.ctl = true; h.hp = h.max = 3; h.sh = 0; h.bal = false; h.face = 1; party.my = h; }
 function partyTick(dt) {
   S.inp = { x: (held.KeyD || held.ArrowRight ? 1 : 0) - (held.KeyA || held.ArrowLeft ? 1 : 0) + pad.x, jump: held.KeyW || held.ArrowUp || held.Space || pad.jump, dash: held.ShiftLeft || held.ShiftRight || held.KeyK || pad.dash };
@@ -198,7 +206,7 @@ function events() {
       if (e.e !== 'burn') continue;
     }
     switch (e.e) {
-      case 'knock': K.shake(6 + e.d * 2); K.flash('#ff8a3a', .25); pop(23.5, GR - 3.4, 'KNOCK KNOCK!', '#ff8a3a', 16); K.sfx(140, .18, 'square', .14); K.sfx(140, .18, 'square', .14, 0, .2); break;
+      case 'knock': K.shake(6 + e.d * 2); K.flash('#ff8a3a', .25); pop(S.door - .8, GR - 3.4, 'KNOCK KNOCK!', '#ff8a3a', 16); K.sfx(140, .18, 'square', .14); K.sfx(140, .18, 'square', .14, 0, .2); break;
       case 'clang': snd('cl', 1400, .06, 'square', .05); puff(x, y, ['#dfe6f0'], 3, 4); break;
       case 'stab': case 'saw': snd('st', 900, .05, 'sawtooth', .05, -400); puff(x, y, ['#fff', '#c8d0dc'], 3, 5); break;
       case 'boing': snd('bo', 300, .16, 'sine', .09, 520); break;
@@ -222,6 +230,7 @@ function events() {
       case 'yank': bolts.push({ x0: x, y0: y, x1: e.tx, y1: e.ty, t: .2, c: '#dfe6f0' }); snd('cl', 1400, .06, 'square', .05); break;
       case 'bpop': snd('bp', 1000, .05, 'square', .08); puff(x, y, ['#ff5a9a', '#ffc0dc'], 6, 6); break;
       case 'puff': puff(x, y, ['#ccc'], 4, 3, { g: 0, life: .25 }); break;
+      case 'trick': if (shouts.length < 14) pop(x, y, e.s, e.s === 'WAIT...' ? '#bfe8ff' : '#fff', 9); break;
       case 'plank': pop(x, y - 1.2, 'PLANK!', '#e0b060', 11); snd('pk', 200, .08, 'square', .08); break;
       case 'off': pop(x, y - 1, 'OFF!', '#c77dff', 11); break;
       case 'gust': say('A GUST AT THEIR BACKS!', 1.3); K.noise(.8, .08, 1500); break;
@@ -238,6 +247,16 @@ function tick(dt) {
   for (const b of bolts) b.t -= dt; if (bolts.length) bolts = bolts.filter(b => b.t > 0);
   if (bootFx) { bootFx.t += dt; if (bootFx.t > .55) bootFx = null; }
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) endCombo(); }
+  if (S) {
+    if (camHold > 0) camHold -= dt;
+    const kx = (held.ArrowRight || (held.KeyD && isVil()) ? 1 : 0) - (held.ArrowLeft || (held.KeyA && isVil()) ? 1 : 0);
+    if (kx && (!party || isVil())) scroll(kx * 22 * dt);
+    let want = null;
+    if (party && !isVil() && party.my) want = party.my.x - VIEW * .4;
+    else if (scr === 'run' && camHold <= 0 && S.heroes.length) { let lead = 0; for (const h of S.heroes) if (h.x > lead) lead = h.x; want = lead - VIEW * .62; }
+    if (want != null) cam += (Math.max(0, Math.min(camMax(), want)) - cam) * Math.min(1, dt * 3);
+    cam = Math.max(0, Math.min(camMax(), cam));
+  }
   if (scr === 'build' && mode === 'vs' && online() && !readyUp) { buildT -= dt; if (buildT <= 0) askGo(); }
   if (scr === 'build' && party && online()) { buildT -= dt; if (buildT <= 0 && isVil() && !readyUp) { readyUp = true; ask({ a: 'go' }); } }
   if (scr === 'run') {
@@ -250,13 +269,16 @@ function tick(dt) {
   }
   if (K.bot) botPlay(dt);
 }
+// the strip along the bottom of the road is a map of the whole road: tap or drag it to look somewhere else
+let mapDrag = false; const MAPX = 300, MAPW = 680;
+function mapJump(x) { cam = Math.max(0, Math.min(camMax(), (x - MAPX) / MAPW * S.cols - VIEW / 2)); camHold = 4; }
 // touch buttons for a played hero: left and right on the left of the screen, jump and dash on the right
 function padSet(x, y, on) { if (x < 640) { pad.x = on ? (x < 190 ? -1 : 1) : 0; } else if (x > 1060) pad.jump = on; else pad.dash = on; }
 // the attract mode drafts, builds and stomps by itself
 function botPlay(dt) {
   botT -= dt; if (botT > 0) return; botT = .12;
   if (scr === 'draft') { const i = offers.findIndex(o => !o.taken); if (i >= 0) doPick(i); }
-  else if (scr === 'build') { const it = inv.find(q => q.n > 0); if (!it) return go(); for (let n = 0; n < 14; n++) { const c = C0 + 1 + Math.floor(Math.random() * (C1 - C0 - 1)), r = GR - 1 - Math.floor(Math.random() * Math.random() * 5); if (spot(it.k, c, r).ok) { applyDo({ a: 'place', k: it.k, c, r, tick: 0 }); return; } } it.n = 0; }
+  else if (scr === 'build') { const it = inv.find(q => q.n > 0); if (!it) return go(); for (let n = 0; n < 14; n++) { const c = C0 + 1 + Math.floor(Math.random() * (S.c1 - C0 - 1)), r = GR - 1 - Math.floor(Math.random() * Math.random() * 5); if (spot(it.k, c, r).ok) { applyDo({ a: 'place', k: it.k, c, r, tick: 0 }); return; } } it.n = 0; }
   else if (scr === 'run' && S.boot <= 0) { let best = null, bn = 2; for (const h of S.heroes) { const n = S.heroes.filter(q => Math.abs(q.x - h.x) < 1.2).length; if (n > bn || (h.x > 19 && !best)) { bn = n; best = h; } } if (best) applyDo({ a: 'stomp', x: best.x + .4, tick: S.tick + 1 }); }
 }
 Object.assign(GAME, {
@@ -270,10 +292,10 @@ Object.assign(GAME, {
   down(x, y) {
     for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.fn(); return; } }
     if (party && !isVil()) { padSet(x, y, 1); return; }
-    if (!S || y < 54 || y > 622) return; drag = true; lastCell = Math.floor(x / TP) + ',' + Math.floor(y / TP); tapCell(Math.floor(x / TP), Math.floor(y / TP), x / TP); drag = false; drag = scr === 'build' || scr === 'run';
+    if (!S || y < 54 || y > 622) return; if (S.cols > VIEW + .5 && y > 588 && y < 622) { mapDrag = true; mapJump(x); return; } drag = true; lastCell = Math.floor(wx(x)) + ',' + Math.floor(y / TP); tapCell(Math.floor(wx(x)), Math.floor(y / TP), wx(x)); drag = false; drag = scr === 'build' || scr === 'run';
   },
-  move(x, y) { tip = { x, y }; if (!drag || !S || tool !== 'place' || y < 54 || y > 622) return; const k = Math.floor(x / TP) + ',' + Math.floor(y / TP); if (k !== lastCell) { lastCell = k; const it = inv[sel]; if (it && it.n > 0 && TRAP[it.k].p !== 'air') tapCell(Math.floor(x / TP), Math.floor(y / TP), x / TP); } },
-  up(x, y) { drag = false; if (party && !isVil()) padSet(x, y, 0); },
+  move(x, y) { tip = { x, y }; if (mapDrag) { mapJump(x); return; } if (!drag || !S || tool !== 'place' || y < 54 || y > 622) return; const k = Math.floor(wx(x)) + ',' + Math.floor(y / TP); if (k !== lastCell) { lastCell = k; const it = inv[sel]; if (it && it.n > 0 && TRAP[it.k].p !== 'air') tapCell(Math.floor(wx(x)), Math.floor(y / TP), wx(x)); } },
+  up(x, y) { drag = false; mapDrag = false; if (party && !isVil()) padSet(x, y, 0); },
   key(code, d) {
     held[code] = d; if (!d || !S) return; if (party && !isVil()) return;
     if (code === 'Space' || code === 'Enter') { if (scr === 'build') askGo(); else if (scr === 'run') spd = spd === 1 ? 2 : 1; }
@@ -282,6 +304,9 @@ Object.assign(GAME, {
   },
   esc() { if (mode === 'solo' && scr === 'draft' && S && S.wave === 0) { scr = 'menu'; S = null; return true; } return false; },
   bot() {},
-  test: { begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
+  wheel(d) { if (S) scroll(d / 40); },
+  test: { cam: v => { if (v != null) { cam = v; camHold = 9; } return cam; }, begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
     place: (k, c, r) => ask({ a: 'place', k, c, r }), pick: i => { if (coop()) ask({ a: 'pick', i }); else doPick(i); }, stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
 });
+// the mouse wheel (or a trackpad swipe) scrolls along the road
+addEventListener('wheel', e => { if (K.state === 'play' && S && scr !== 'menu') GAME.wheel(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY); }, { passive: true });

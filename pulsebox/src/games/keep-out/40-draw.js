@@ -20,25 +20,25 @@ function icon(k) {
 // draw a sprite to fit inside a box on the full-size screen, with hard pixels
 function fit(g, img, x, y, w, h, max = 6) { const s = Math.max(1, Math.min(max, Math.floor(Math.min(w / img.width, h / img.height)))); g.imageSmoothingEnabled = false; g.drawImage(img, Math.round(x + (w - img.width * s) / 2), Math.round(y + (h - img.height * s) / 2), img.width * s, img.height * s); }
 function paintBg() {
-  const T = S.T; bgKey = T.n; if (!bgC) { bgC = document.createElement('canvas'); bgC.width = LW; bgC.height = LH2; } const g = bgC.getContext('2d'), p = PX(g), r = rng32(S.seed + 5), gy = GR * TS;
+  const T = S.T, W = S.cols * TS, ox = (S.cols - COLS) * TS; bgKey = T.n + S.cols; if (!bgC) bgC = document.createElement('canvas'); bgC.width = W; bgC.height = LH2; const g = bgC.getContext('2d'), p = PX(g), r = rng32(S.seed + 5), gy = GR * TS;
   const mix = (a, b, k) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16), f = s => Math.round((x >> s & 255) + ((y >> s & 255) - (x >> s & 255)) * k); return `rgb(${f(16)},${f(8)},${f(0)})`; };
-  for (let i = 0; i < 11; i++) p.r(0, i * 16, LW, 16, mix(T.sky[0], T.sky[1], i / 10));
-  const night = T.tw === 'moon' || T.tw === 'dark'; if (night) for (let i = 0; i < 50; i++) p.p(r() * LW, r() * 120, r() < .3 ? '#fff' : '#9a9ad0');
-  p.d(night ? 330 : 70, 46, 12, night ? '#f0f0d8' : '#fff6c0'); if (night) p.d(326, 42, 3, '#c8c8b0').d(335, 50, 2, '#c8c8b0'); else p.d(70, 46, 9, '#fffbe0');
-  for (let i = 0; i < 5; i++) g.drawImage(ART.cloudS[i % 2], Math.round(r() * 380), Math.round(26 + r() * 50));
+  for (let i = 0; i < 11; i++) p.r(0, i * 16, W, 16, mix(T.sky[0], T.sky[1], i / 10));
+  const night = T.tw === 'moon' || T.tw === 'dark'; if (night) for (let i = 0; i < W / 9; i++) p.p(r() * W, r() * 120, r() < .3 ? '#fff' : '#9a9ad0');
+  p.d(night ? ox + 330 : ox + 70, 46, 12, night ? '#f0f0d8' : '#fff6c0'); if (night) p.d(ox + 326, 42, 3, '#c8c8b0').d(ox + 335, 50, 2, '#c8c8b0'); else p.d(ox + 70, 46, 9, '#fffbe0');
+  for (let i = 0; i < 2 + W / 90; i++) g.drawImage(ART.cloudS[i % 2], Math.round(r() * (W - 48)), Math.round(26 + r() * 50));
   const far = mix(T.hill, T.sky[1], .55), ph = r() * 9;
-  for (let x = 0; x < LW; x++) { const h = 44 + Math.sin(x * .021 + ph) * 22 + Math.sin(x * .053 + ph * 2) * 9; p.r(x, gy - h, 1, h, far); }
-  for (let x = 0; x < LW; x++) { const h = 22 + Math.sin(x * .034 + ph * 3) * 12 + Math.sin(x * .09 + ph) * 4; p.r(x, gy - h, 1, h, T.hill); }
-  for (let i = 0; i < 9; i++) { const x = 40 + r() * 330, h = 8 + r() * 10; if (T.tw === 'ice' || T.tw === null || T.tw === 'rush') { p.t(x, gy - 1, 9, h, shade(T.hill, .7)).r(x + 4, gy - 3, 1, 3, '#5a3a22'); } }
+  for (let x = 0; x < W; x++) { const h = 44 + Math.sin(x * .021 + ph) * 22 + Math.sin(x * .053 + ph * 2) * 9; p.r(x, gy - h, 1, h, far); }
+  for (let x = 0; x < W; x++) { const h = 22 + Math.sin(x * .034 + ph * 3) * 12 + Math.sin(x * .09 + ph) * 4; p.r(x, gy - h, 1, h, T.hill); }
+  for (let i = 0; i < W / 48; i++) { const x = 40 + r() * (W - 100), h = 8 + r() * 10; if (T.tw === 'ice' || T.tw === null || T.tw === 'rush') { p.t(x, gy - 1, 9, h, shade(T.hill, .7)).r(x + 4, gy - 3, 1, 3, '#5a3a22'); } }
   // the tower and the gate
-  for (let rr = 3; rr < GR; rr++) for (let c = 24; c < 27; c++) g.drawImage(ART.tower, c * TS + 6, rr * TS);
-  for (let i = 0; i < 3; i++) p.r(390 + i * 14, 40, 9, 8, '#5a4a78').r(390 + i * 14, 40, 9, 1, '#7a6a9a').r(390 + i * 14, 40, 1, 8, INK).r(398 + i * 14, 40, 1, 8, INK).r(390 + i * 14, 39, 9, 1, INK);
-  p.r(389, 48, 1, gy - 48, INK); p.r(408, 78, 12, 16, INK).r(409, 79, 10, 14, '#ffd88a').r(413, 79, 1, 14, INK).r(409, 85, 10, 1, INK);
-  g.drawImage(ART.door, 392, gy - 27); g.drawImage(ART.sign, 394, gy - 52); g.drawImage(ART.gate, -3, gy - 35);
+  for (let rr = 3; rr < GR; rr++) for (let c = 24; c < 27; c++) g.drawImage(ART.tower, ox + c * TS + 6, rr * TS);
+  for (let i = 0; i < 3; i++) p.r(ox + 390 + i * 14, 40, 9, 8, '#5a4a78').r(ox + 390 + i * 14, 40, 9, 1, '#7a6a9a').r(ox + 390 + i * 14, 40, 1, 8, INK).r(ox + 398 + i * 14, 40, 1, 8, INK).r(ox + 390 + i * 14, 39, 9, 1, INK);
+  p.r(ox + 389, 48, 1, gy - 48, INK); p.r(ox + 408, 78, 12, 16, INK).r(ox + 409, 79, 10, 14, '#ffd88a').r(ox + 413, 79, 1, 14, INK).r(ox + 409, 85, 10, 1, INK);
+  g.drawImage(ART.door, ox + 392, gy - 27); g.drawImage(ART.sign, ox + 394, gy - 52); g.drawImage(ART.gate, -3, gy - 35);
   tiles = tileSet(T);
 }
 function drawHero(h, t) {
-  const A = ART, sc = h.sc, bs = S.T.tw === 'dark' && scr === 'run' && h.x < 17 && !S.traps.some(q => Math.abs(q.c + .5 - h.x) < 2.6);
+  const A = ART, sc = h.sc, bs = S.T.tw === 'dark' && scr === 'run' && h.x < S.cols - 10 && !S.traps.some(q => Math.abs(q.c + .5 - h.x) < 2.6);
   const px = Math.round(h.x * TS), py = Math.round(h.y * TS);
   if (bs) { lg.fillStyle = '#fff'; lg.fillRect(px + 1, py - 10, 1, 2); lg.fillRect(px + 4, py - 10, 1, 2); return; }
   let pose = h.tum > 0 || !h.gr ? 3 : h.bash ? (Math.floor(t * 9) % 2 ? 4 : 1) : h.st > 0 || h.fz > 0 ? 1 : [0, 1, 2, 1][Math.floor(h.an * h.spd * 3.2) % 4];
@@ -83,13 +83,14 @@ function drawTrap(t, T) {
 }
 function drawScene() {
   const T = K.t, A = ART, gy = GR * TS;
-  if (!L) { L = document.createElement('canvas'); L.width = LW; L.height = LH2; lg = L.getContext('2d'); lg.imageSmoothingEnabled = false; }
-  if (bgKey !== S.T.n) paintBg();
+  if (!L) { L = document.createElement('canvas'); L.height = LH2; } if (L.width !== S.cols * TS) { L.width = S.cols * TS; lg = L.getContext('2d'); lg.imageSmoothingEnabled = false; }
+  if (bgKey !== S.T.n + S.cols) paintBg();
   lg.drawImage(bgC, 0, 0);
-  lg.drawImage(wizardSprite(K.skin, scr === 'run' && (S.heroes.some(h => h.x > 17) || (bootFx && bootFx.t < .4))), 398, 21 + (Math.floor(T * 2) % 2));
+  lg.drawImage(wizardSprite(K.skin, scr === 'run' && (S.heroes.some(h => h.x > S.cols - 10) || (bootFx && bootFx.t < .4))), (S.cols - COLS) * TS + 398, 21 + (Math.floor(T * 2) % 2));
   // the road, the pits in it, and what has been built
   const lava = S.T.tw === 'all';
-  for (let c = 0; c < COLS; c++) {
+  const c0 = Math.max(0, Math.floor(camPx() / TS) - 1), c9 = Math.min(S.cols, c0 + 30);
+  for (let c = c0; c < c9; c++) {
     const p = S.pit[c];
     if (!p) { lg.drawImage(tiles.grass, c * TS, gy); for (let r = GR + 1; r < ROWS; r++) lg.drawImage(tiles.dirt, c * TS, r * TS); }
     else { for (let r = GR; r < ROWS; r++) lg.drawImage(tiles.wall, c * TS, r * TS); const wy = gy + 22 + Math.round(Math.sin(T * 3 + c) * 1); lg.fillStyle = lava ? '#e8541a' : '#2a7ad0'; lg.fillRect(c * TS, wy, TS, LH2 - wy); lg.fillStyle = lava ? '#ffc23a' : '#bfe8ff'; lg.fillRect(c * TS + (Math.floor(T * 4 + c) % 2) * 3, wy, 6, 1); lg.fillRect(c * TS + 9, wy + 3, 4, 1);
@@ -104,20 +105,20 @@ function drawScene() {
   for (const p of bits) { const x = Math.round(p.x * TS), y = Math.round(p.y * TS); if (p.spr) lg.drawImage(A[p.spr], x - 2, y - 2); else { lg.fillStyle = p.c; lg.fillRect(x, y, p.s, p.s); } }
   for (const b of bolts) { lg.fillStyle = b.c || (Math.floor(T * 40) % 2 ? '#fff' : '#9ad8ff'); let x = b.x0 * TS, y = b.y0 * TS; for (let i = 1; i <= 6; i++) { const nx2 = (b.x0 + (b.x1 - b.x0) * i / 6) * TS + (i < 6 ? (Math.random() - .5) * 8 : 0), ny = (b.y0 + (b.y1 - b.y0) * i / 6) * TS + (i < 6 ? (Math.random() - .5) * 8 : 0), n = Math.max(Math.abs(nx2 - x), Math.abs(ny - y)) || 1; for (let j = 0; j <= n; j += 1) lg.fillRect(Math.round(x + (nx2 - x) * j / n), Math.round(y + (ny - y) * j / n), 2, 2); x = nx2; y = ny; } }
   if (bootFx) { const k = bootFx.t, y = k < .07 ? gy - 32 - (1 - k / .07) * 200 : k < .3 ? gy - 32 : gy - 32 - (k - .3) * 900, x = Math.round(bootFx.x * TS) - 14; for (let yy = Math.round(y) - 8; yy > -8; yy -= 8) lg.drawImage(A.leg, x + 6, yy); lg.drawImage(A.boot, x, Math.round(y)); }
-  if (S.gust > 0) { lg.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 8; i++) lg.fillRect(Math.round((T * 300 + i * 61) % 460) - 20, 60 + i * 13, 14, 1); }
-  if (S.T.tw === 'dark' && scr === 'run') { lg.fillStyle = 'rgba(10,4,20,.45)'; lg.fillRect(0, 18, 270, gy - 18); }
+  if (S.gust > 0) { lg.fillStyle = 'rgba(255,255,255,.7)'; for (let i = 0; i < 8; i++) lg.fillRect(camPx() + Math.round((T * 300 + i * 61) % 460) - 20, 60 + i * 13, 14, 1); }
+  if (S.T.tw === 'dark' && scr === 'run') { lg.fillStyle = 'rgba(10,4,20,.45)'; lg.fillRect(0, 18, (S.cols - 10) * TS, gy - 18); }
 }
 function drawGhost(g) {
-  if (K.bot || !tip || tip.y < 54 || tip.y > 622 || (scr !== 'build' && scr !== 'run')) return; const c = Math.floor(tip.x / TP), r = Math.floor(tip.y / TP), T = K.t;
+  if (K.bot || !tip || tip.y < 54 || tip.y > 588 || (scr !== 'build' && scr !== 'run')) return; const sx = camPx() * 3, c = Math.floor(wx(tip.x)), r = Math.floor(tip.y / TP), T = K.t;
   if (tool === 'boot' || (scr === 'run' && !(inv[sel] && inv[sel].n > 0))) { if (scr !== 'run') return; const w = (1.25 + .35 * (S.perks.boot || 0)) * TP, ok = S.boot <= 0; g.fillStyle = ok ? 'rgba(255,210,63,.22)' : 'rgba(255,90,60,.15)'; g.fillRect(tip.x - w, 60, w * 2, GR * TP - 60); g.fillStyle = ok ? '#ffd23f' : '#ff7a5a'; g.fillRect(tip.x - w, GR * TP - 4, w * 2, 4); return; }
-  if (tool === 'remove') { g.strokeStyle = '#ff7a5a'; g.lineWidth = 4; g.strokeRect(c * TP + 2, r * TP + 2, TP - 4, TP - 4); return; }
+  if (tool === 'remove') { g.strokeStyle = '#ff7a5a'; g.lineWidth = 4; g.strokeRect(c * TP - sx + 2, r * TP + 2, TP - 4, TP - 4); return; }
   const it = inv[sel]; if (!it || it.n <= 0) return; const s = spot(it.k, c, r), yy = (TRAP[it.k].p === 'pit' ? GR : s.r) * TP;
-  g.fillStyle = s.ok ? 'rgba(120,255,160,.3)' : 'rgba(255,90,60,.3)'; g.fillRect(s.c * TP, yy, TP, TP); g.strokeStyle = s.ok ? '#8affb0' : '#ff7a5a'; g.lineWidth = 3; g.strokeRect(s.c * TP + 1.5, yy + 1.5, TP - 3, TP - 3);
-  if (s.ok) { g.globalAlpha = .6 + Math.sin(T * 8) * .15; fit(g, icon(it.k), s.c * TP, yy, TP, TP, 3); g.globalAlpha = 1; }
+  g.fillStyle = s.ok ? 'rgba(120,255,160,.3)' : 'rgba(255,90,60,.3)'; g.fillRect(s.c * TP - sx, yy, TP, TP); g.strokeStyle = s.ok ? '#8affb0' : '#ff7a5a'; g.lineWidth = 3; g.strokeRect(s.c * TP - sx + 1.5, yy + 1.5, TP - 3, TP - 3);
+  if (s.ok) { g.globalAlpha = .6 + Math.sin(T * 8) * .15; fit(g, icon(it.k), s.c * TP - sx, yy, TP, TP, 3); g.globalAlpha = 1; }
 }
 function drawHud(g) {
   g.fillStyle = 'rgba(22,16,42,.88)'; g.fillRect(0, 0, 1280, 54); g.fillStyle = INK; g.fillRect(0, 54, 1280, 4);
-  tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
+  tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); if (S.lessons.length && scr === 'run') { nx(g, 'They know: ' + S.lessons.map(k => LESSON[k].split(' ').slice(-1)[0].replace('Jets', 'Jets')).join(' · '), 300, 44, 11, '#ffb0a0', 'left'); } tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
   if (scr === 'run') { const left = S.queue.length + S.heroes.length, k = S.wn ? 1 - left / S.wn : 0; g.fillStyle = INK; g.fillRect(470, 12, 340, 18); g.fillStyle = '#3a2a5a'; g.fillRect(474, 16, 332, 10); g.fillStyle = '#5cf28a'; g.fillRect(474, 16, Math.max(0, 332 * k), 10); tx(g, `${left} LEFT`, 640, 42, 9, '#d8ccff'); }
   else if (scr === 'build') tx(g, mode === 'vs' && online() ? `BUILD! ${Math.ceil(Math.max(0, buildT))}` : 'BUILD YOUR TRAPS', 640, 20, 13, '#fff'); if (scr !== 'run' && S.T.tw) nx(g, S.T.d, 640, 42, 13, '#d8ccff');
   const n = S.maxHp, w = Math.min(16, 230 / n); for (let i = 0; i < n; i++) { g.fillStyle = INK; g.fillRect(1196 - (n - i) * (w + 4) - 2, 10, w + 4, 22); g.fillStyle = i < S.hp ? '#ff5a7a' : '#3a2a5a'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 18); if (i < S.hp) { g.fillStyle = '#ffb0c0'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 4); } }
@@ -136,6 +137,19 @@ function drawBar(g) {
   g.globalAlpha = run && cdn <= 0 ? 1 : .4; fit(g, ART.boot, bx + 6, 636, 80, 50, 2); g.globalAlpha = 1; if (cdn > 0) { g.fillStyle = 'rgba(22,16,42,.7)'; g.fillRect(bx, 634, 92, 72 * Math.min(1, cdn / 7)); tx(g, Math.ceil(cdn) + '', bx + 46, 664, 18, '#fff'); } tx(g, 'BOOT', bx + 46, 697, 9, run && cdn <= 0 ? '#fff' : '#b8a8e8'); btns.push({ x: bx, y: 630, w: 92, h: 80, fn: () => { tool = 'boot'; if (!run) say('The boot stomps when they are running'); } });
   if (build) { const wait = mode === 'vs' && readyUp; btn(g, 984, 634, 78, 72, 'DIG', () => { tool = tool === 'remove' ? 'place' : 'remove'; }, { c: tool === 'remove' ? '#ff7a5a' : '#6a5a8a', n: 10, sub: 'remove', on: tool === 'remove' }); btn(g, 1074, 634, 140, 72, wait ? 'READY' : 'GO!', askGo, { c: wait ? '#6a5a8a' : '#3fbf5a', n: 20, off: wait, sub: wait ? '' : 'let them in' }); }
   else if (run) btn(g, 1074, 634, 140, 72, spd === 1 ? 'x1' : 'x2', () => { spd = spd === 1 ? 2 : 1; }, { c: '#ffb347', n: 20, sub: 'speed', tc: '#2a1a0a' });
+}
+// a map of the whole road along the bottom of the play area: land, pits, traps, heroes, and the part you can see
+function drawRoadMap(g) {
+  if (S.cols <= VIEW + .5 || (scr !== 'build' && scr !== 'run')) return; const y = 592, h = 26, k = MAPW / S.cols, X = c => MAPX + c * k;
+  g.fillStyle = INK; g.fillRect(MAPX - 4, y - 4, MAPW + 8, h + 8); g.fillStyle = '#2e2450'; g.fillRect(MAPX, y, MAPW, h);
+  for (let c = 0; c < S.cols; c++) { let top = GR; while (top > 1 && S.g[c * ROWS + top - 1] && S.g[c * ROWS + top - 1].t === 'dirt') top--; const hh = S.pit[c] ? 0 : (GR - top + 1) * 3; g.fillStyle = S.pit[c] ? '#2a7ad0' : S.T.top; g.fillRect(X(c), y + h - Math.max(3, hh), Math.ceil(k), Math.max(3, hh)); }
+  g.fillStyle = '#ffd23f'; for (const t of S.traps) g.fillRect(X(t.c + .3), y + 3, Math.max(2, k * .5), 4);
+  g.fillStyle = '#ff5a7a'; for (const hh of S.heroes) g.fillRect(X(hh.x) - 1, y + 9, 3, 5);
+  g.fillStyle = '#5a4a78'; g.fillRect(X(S.cols - 3), y, k * 3, h);
+  const vx = X(camPx() / TS); g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(vx, y - 2, VIEW * k, h + 4);
+  tx(g, '<', MAPX - 26, y + h / 2, 14, cam > .1 ? '#fff' : '#5a4a78'); tx(g, '>', MAPX + MAPW + 24, y + h / 2, 14, cam < camMax() - .1 ? '#fff' : '#5a4a78');
+  btns.push({ x: MAPX - 46, y: y - 8, w: 40, h: h + 16, fn: () => scroll(-8) }, { x: MAPX + MAPW + 6, y: y - 8, w: 40, h: h + 16, fn: () => scroll(8) });
+  if (S.grew && scr !== 'run') nx(g, `+${S.grew} new tiles at the gate`, MAPX + 4, y - 14, 12, '#8affb0', 'left');
 }
 function drawPad(g) {
   g.fillStyle = 'rgba(22,16,42,.94)'; g.fillRect(0, 624, 1280, 96); g.fillStyle = INK; g.fillRect(0, 620, 1280, 4);
@@ -157,8 +171,13 @@ function drawDraft(g) {
     if (o.taken) { g.fillStyle = 'rgba(22,16,42,.7)'; g.fillRect(x - 4, y - 4, w + 8, 338); tx(g, 'TAKEN', x + w / 2, y + 160, 16, '#8affb0'); }
     else if (isVil()) btns.push({ x, y: 180, w, h: 345, fn: () => { if (coop()) ask({ a: 'pick', i }); else doPick(i); } });
   });
-  if (inv.length) { nx(g, 'You have:', 640, 548, 14, '#d8ccff'); const tw2 = inv.length * 60; inv.forEach((it, i) => { const x = 640 - tw2 / 2 + i * 60; fit(g, icon(it.k), x + 6, 562, 40, 36, 2); tx(g, 'x' + it.n, x + 28, 610, 8, '#fff'); }); }
-  nx(g, 'Unused builds are kept for later waves. Traps you place stay all tower long.', 640, 660, 14, '#a89ad0');
+  // what the horde will know next wave, so you can build around it
+  const nl = lessonsFor(S.wave + 1), iq = smarts(S.wave + 1); panel(g, 40, 538, 560, 112, '#2e2450');
+  tx(g, 'HORDE SMARTS', 56, 558, 9, '#ffd23f', 'left'); for (let i = 0; i < 6; i++) { g.fillStyle = INK; g.fillRect(250 + i * 40, 551, 34, 14); g.fillStyle = i < iq ? '#ff7a5a' : '#4a3a6a'; g.fillRect(252 + i * 40, 553, 30, 10); }
+  if (!nl.length) nx(g, iq ? 'Nothing has hurt them enough to learn from yet.' : 'Still clueless. Enjoy it while it lasts!', 56, 590, 14, '#d8ccff', 'left');
+  else { nx(g, 'They learned from what stopped them. Next wave they will:', 56, 582, 13, '#d8ccff', 'left'); const parts = nl.map(k => LESSON[k]); let l = '', y = 604; g.font = NF(13); for (const t of parts) { if (g.measureText(l + t + ', ').width > 530 && l) { nx(g, l, 56, y, 13, '#fff', 'left'); l = ''; y += 18; } l += t + (t === parts[parts.length - 1] ? '' : ', '); } nx(g, l, 56, y, 13, '#fff', 'left'); }
+  const have = inv.filter(q => q.n > 0); if (have.length) { nx(g, 'You have:', 940, 548, 14, '#d8ccff'); const tw2 = Math.min(have.length, 10) * 60; have.forEach((it, i) => { if (i > 9) return; const x = 940 - tw2 / 2 + i * 60; fit(g, icon(it.k), x + 6, 562, 40, 36, 2); tx(g, 'x' + it.n, x + 28, 610, 8, '#fff'); }); }
+  nx(g, 'Unused builds are kept. Traps stay all tower long.', 940, 640, 13, '#a89ad0');
 }
 function miniTower(i) {
   const A = ART; if (!A.mini) A.mini = []; if (A.mini[i]) return A.mini[i]; const T = TOWERS[i], ts = tileSet(T);
@@ -188,12 +207,13 @@ GAME.draw = function (g) {
   btns = [];
   if (scr === 'menu' || !S) { drawMenu(g); return; }
   makeArt(); g.fillStyle = '#16102a'; g.fillRect(K.view.x0, K.view.y0, K.view.x1 - K.view.x0, K.view.y1 - K.view.y0);
-  drawScene(); g.imageSmoothingEnabled = false; g.drawImage(L, 0, 0, LW * 3, LH2 * 3); g.imageSmoothingEnabled = true;
-  for (const p of shouts) { const k = Math.min(1, p.t * 8); g.globalAlpha = p.t > .8 ? Math.max(0, (1.1 - p.t) / .3) : 1; tx(g, p.s, p.x * TP, p.y * TP - p.t * 40, Math.round(p.n * (.6 + .4 * k))); g.fillStyle = p.c; g.fillText(p.s, p.x * TP, p.y * TP - p.t * 40); g.globalAlpha = 1; }
+  drawScene(); g.imageSmoothingEnabled = false; g.drawImage(L, camPx(), 0, LW, LH2, 0, 0, LW * 3, LH2 * 3); g.imageSmoothingEnabled = true; const SX = camPx() * 3;
+  for (const p of shouts) { const k = Math.min(1, p.t * 8); g.globalAlpha = p.t > .8 ? Math.max(0, (1.1 - p.t) / .3) : 1; tx(g, p.s, p.x * TP - SX, p.y * TP - p.t * 40, Math.round(p.n * (.6 + .4 * k))); g.fillStyle = p.c; g.fillText(p.s, p.x * TP - SX, p.y * TP - p.t * 40); g.globalAlpha = 1; }
   if (combo >= 3 && scr === 'run') { const k = 1 + Math.max(0, comboT - 1.1) * 2.5; tx(g, 'x' + combo, 640, 176, Math.round(Math.min(64, 26 + combo) * k), combo >= 20 ? '#ff7a5a' : '#ffd23f'); tx(g, 'COMBO', 640, 176 + Math.min(64, 26 + combo) * .75 + 8, 10, '#fff'); }
   if (K.bot) return;
-  if (party) { for (const id in pup) { const q = pup[id], p = roster.find(r => String(r.id) === id); if (p && q.x >= 0) tx(g, p.name.slice(0, 8), q.x * TP, q.y * TP - 66, 8, p.col); } if (party.my) tx(g, 'YOU', party.my.x * TP, party.my.y * TP - 66, 9, '#fff'); }
+  if (party) { for (const id in pup) { const q = pup[id], p = roster.find(r => String(r.id) === id); if (p && q.x >= 0) tx(g, p.name.slice(0, 8), q.x * TP - SX, q.y * TP - 66, 8, p.col); } if (party.my) tx(g, 'YOU', party.my.x * TP - SX, party.my.y * TP - 66, 9, '#fff'); }
   if (party && !isVil()) { drawHud(g); drawPad(g); } else { drawGhost(g); drawHud(g); drawBar(g); }
+  drawRoadMap(g);
   if (party) roster.forEach((p, i) => { g.fillStyle = 'rgba(22,16,42,.82)'; g.fillRect(8, 66 + i * 26, 210, 22); g.fillStyle = p.col; g.fillRect(12, 70 + i * 26, 14, 14); nx(g, `${p.id === party.vil ? 'VILLAIN ' : ''}${p.name.slice(0, 9)}`, 32, 78 + i * 26, 13, vs.out[p.id] ? '#888' : '#fff', 'left'); tx(g, String(party.pts[p.id] || 0), 210, 78 + i * 26, 10, '#ffd23f', 'right', false); });
   if (scr === 'draft') drawDraft(g);
   if (scr === 'wait') { g.fillStyle = 'rgba(22,16,42,.85)'; g.fillRect(0, 300, 1280, 90); tx(g, waitMsg.toUpperCase(), 640, 345, 14, '#fff'); }
