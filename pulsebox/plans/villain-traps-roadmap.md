@@ -1,0 +1,51 @@
+# Keep Out!: roadmap (the "you are the villain" trap game)
+
+Working title. Built from the idea in the video you sent: an **anti-platformer** where you are the villain and place
+traps to stop a horde of little heroes reaching your tower.
+
+**What we take from the video:** the idea only. You are the bad guy; heroes pour in from the left; you are dealt random
+trap cards with a limited number of builds; survive the wave. **What we do not take:** its name, its characters, its
+art, its levels, or its trap names. Ours gets its own villain, its own heroes, its own look and its own traps.
+
+## The loop (a wave is about 60 seconds)
+
+1. **Deal:** three random trap cards, each with a number of builds (for example "Spring Floor x4").
+2. **Build:** drop traps onto the path in front of your tower. Heroes wait at the gate while you place them.
+3. **Release:** the heroes run, jump and climb toward your tower. Watch your machine work (or fail).
+4. **React:** during the run you get one free trap every few seconds to patch the leak.
+5. **Count:** heroes stopped pay coins; heroes who reach the door damage the tower. Pick one of three upgrades.
+6. Every fifth wave a **champion** hero arrives with a trick (a shield, a jetpack, a ladder).
+
+## Ours
+
+- **You:** a grumpy landlord wizard who just wants some peace. **Them:** cheerful door-to-door heroes who will not take
+  no for an answer.
+- **No blood:** a stopped hero pops into a puff of stars and their hat floats away.
+- **Traps (about 30 at launch):** spring floors, trapdoors, swinging weights, rolling barrels, glue, fans, freeze
+  plates, conveyor belts, bee hives, banana peels, falling pianos, portals that send heroes back to the gate. They
+  combine: a fan blows heroes onto glue under a swinging weight.
+- **Heroes (about 12 kinds):** runners, jumpers, shield carriers, climbers, diggers, ones that build bridges, ones
+  that disarm traps.
+- **Ten towers** (worlds), each with a twist: ice, wind, low gravity, darkness, moving platforms.
+
+## Multiplayer (new: the video's game does not have this)
+
+- **Co-op (2 to 4):** share one tower; each player has their own hand of cards and their own colour of traps.
+- **Versus (2 to 4):** each has a tower; heroes you stop quickly are sent to a rival's gate.
+- **Heroes against the Villain (2 to 5):** one player places traps while the others *play the heroes* with jump and
+  dash. Swap roles each round. This is the party mode.
+
+Rooms by code on our existing room servers.
+
+## Chromebooks
+
+2D with simple shapes and flat colours: hundreds of heroes on screen as one batch of sprites, no 3D at all. This is
+the cheapest kind of game we make and should hold 60 fps on any Chromebook.
+
+## Milestones
+
+- **K0:** one tower, 6 traps, 3 hero kinds, 10 waves, solo. Private test link.
+- **K1:** all traps and heroes, upgrades, champions, the ten towers.
+- **K2:** co-op and versus.
+- **K3:** Heroes against the Villain.
+- **K4:** polish and launch (sound, cover, trailer, daily challenge).

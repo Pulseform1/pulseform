@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Long Quiet (M0 test)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0e14;font:600 13px/1.35 system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stat{position:fixed;left:8px;top:8px;white-space:pre;background:rgba(10,14,22,.62);padding:6px 9px;border-radius:8px;pointer-events:none}
+#mini{position:fixed;right:8px;top:8px;width:160px;height:160px;border-radius:10px;border:2px solid rgba(255,255,255,.75);background:#222}
+.btns{position:fixed;right:8px;bottom:10px;display:flex;gap:8px}
+button{font:700 13px system-ui,sans-serif;color:#fff;background:rgba(20,26,38,.82);border:2px solid rgba(255,255,255,.6);border-radius:12px;padding:12px 14px}
+#act{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:#d8662a;border-color:#fff;font-size:15px}
+#loot{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(14,18,28,.94);border:2px solid #fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:7px;min-width:210px}
+#loot b{font-size:16px}#loot span{background:rgba(255,255,255,.1);padding:6px 9px;border-radius:7px}#loot i{opacity:.7}#loot[hidden]{display:none}
+#tag{position:fixed;left:8px;bottom:10px;opacity:.75;pointer-events:none}
+</style>
+<canvas id="cv"></canvas>
+<div id="stat"></div><canvas id="mini" width="160" height="160"></canvas>
+<button id="act" hidden>SEARCH</button><div id="loot" hidden></div>
+<div class="btns"><button id="zoom">ZOOM</button><button id="night">DAY / NIGHT</button></div>
+<div id="tag">The Long Quiet · M0 test build · WASD or drag to walk · E to search</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+/* The Long Quiet, M0 spikes: a county generated from a seed, streamed in chunks, drawn low-poly from a fixed isometric
+   camera. (Plan: pulsebox/plans/zombie-survival-roadmap.md.) Parts, joined in name order by tools/build-long-quiet.mjs:
+     00-core   numbers, random, hashing
+     10-town   the county: districts, roads, buildings, rooms, containers, loot (all from the seed, nothing stored)
+     20-render the low-poly world: chunk meshes, buildings that open up when you walk in, people, light
+     30-play   moving about, streaming chunks, searching containers, the HUD, the test hooks */
+const WORLD = 4096, CH = 32, NCH = WORLD / CH, TAU = Math.PI * 2;
+const cl = (v, a, b) => v < a ? a : v > b ? b : v, lp = (a, b, k) => a + (b - a) * k;
+// a small fast random source from a seed, and a hash of whole numbers to 0..1 (the same answer every time)
+function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(a, b, c) { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+// smooth value noise, for the edges of districts and the woods
+function noise(x, z, s) { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); return lp(lp(hash(xi, zi, s), hash(xi + 1, zi, s), u), lp(hash(xi, zi + 1, s), hash(xi + 1, zi + 1, s), u), v); }
+
+/* ---------- the county ----------
+   Everything here is a pure function of the seed: ask about any spot and you get the same answer every time, so nothing
+   has to be stored. Districts are blobs round seeded centres; roads lie on a 64 m grid (a main road every 512 m
+   everywhere, side streets where a district wants them); each 32 m chunk between the roads holds its buildings. */
+const Z = { FARM: 0, WOODS: 1, LAKE: 2, DOWN: 3, SUB: 4, IND: 5, TRAIL: 6 };
+const ZNAME = ['Farmland', 'Woods', 'Lake', 'Downtown', 'Suburb', 'Industrial', 'Trailer park'];
+const ZCOL = ['#7fae5b', '#3f7a4a', '#4a8fc7', '#b9b4aa', '#8fbf6a', '#a39a8c', '#a8b87a'];
+// landmarks: hand-designed places dropped into the generated town (one of each), with what is found there
+const LANDMARKS = [['hospital', 'Hospital', 4], ['police', 'Police station', 2], ['fire', 'Fire station', 2], ['school', 'School', 2], ['mall', 'Mall', 2], ['market', 'Supermarket', 1], ['library', 'Library', 2],
+  ['townhall', 'Town hall', 3], ['gunshop', 'Gun shop', 1], ['hardware', 'Hardware shop', 1], ['pharmacy', 'Pharmacy', 1], ['sports', 'Sports shop', 1], ['cinema', 'Cinema', 2], ['church', 'Church', 2], ['diner', 'Diner', 1],
+  ['bar', 'Bar', 1], ['motel', 'Motel', 2], ['gas', 'Gas station', 1], ['garage', 'Mechanic', 1], ['vet', 'Vet clinic', 1], ['radio', 'Radio station', 2], ['bowling', 'Bowling alley', 1], ['bookshop', 'Bookshop', 1]];
+function makeTown(seed) {
+  const R = mulberry(seed), a0 = R() * TAU, C = WORLD / 2, at = (a, d) => [C + Math.cos(a) * d, C + Math.sin(a) * d];
+  const T = { seed, down: [C + (R() - .5) * 300, C + (R() - .5) * 300, 400], subs: [], ind: null, trail: null, lake: null, lm: new Map() };
+  for (let i = 0; i < 3; i++) { const p = at(a0 + i * TAU / 3 + (R() - .5) * .5, 780 + R() * 260); T.subs.push([p[0], p[1], 400 + R() * 90]); }
+  { const p = at(a0 + TAU / 6 + (R() - .5) * .4, 760 + R() * 120); T.ind = [p[0], p[1], 300]; }
+  { const p = at(a0 + TAU / 2 + (R() - .5) * .4, 1350 + R() * 150); T.trail = [p[0], p[1], 170]; }
+  { const p = at(a0 + TAU * 5 / 6 + (R() - .5) * .4, 1450 + R() * 150); T.lake = [p[0], p[1], 380, 250, R() * 3]; }
+  // which district a spot is in (edges wobble with noise so nothing is a perfect circle)
+  T.zone = (x, z) => {
+    const w = (noise(x / 90, z / 90, seed) - .5) * 110, d = (c) => Math.hypot(x - c[0], z - c[1]) + w;
+    { const L = T.lake, co = Math.cos(L[4]), si = Math.sin(L[4]), dx = x - L[0], dz = z - L[1], u = (dx * co + dz * si) / L[2], v = (-dx * si + dz * co) / L[3]; if (u * u + v * v < 1 + w / 400) return Z.LAKE; }
+    if (d(T.down) < T.down[2]) return Z.DOWN; if (d(T.ind) < T.ind[2]) return Z.IND; if (d(T.trail) < T.trail[2]) return Z.TRAIL;
+    for (const s of T.subs) if (d(s) < s[2]) return Z.SUB;
+    return noise(x / 260, z / 260, seed + 7) > .56 ? Z.WOODS : Z.FARM;
+  };
+  // roads: is there one along the 64 m grid line k, beside the 64 m cell c? (v: the line runs north-south)
+  T.road = (k, c, v) => {
+    if (k <= 0 || k >= WORLD / 64) return false; const x = v ? k * 64 : c * 64 + 32, z = v ? c * 64 + 32 : k * 64, zn = T.zone(x, z);
+    if (zn === Z.LAKE) return false; if (k % 8 === 0) return true;
+    if (zn === Z.DOWN || zn === Z.TRAIL) return true; if (zn === Z.SUB) return v ? k % 2 === 0 : true; if (zn === Z.IND) return k % 2 === 0;
+    return false;
+  };
+  // the landmarks take the downtown chunks nearest the middle, shuffled by the seed (the gas station and motel go to the edge)
+  { const dc = [Math.floor(T.down[0] / CH), Math.floor(T.down[1] / CH)], cand = [];
+    for (let i = -8; i <= 8; i++) for (let j = -8; j <= 8; j++) { const cx = dc[0] + i, cz = dc[1] + j; if (T.zone(cx * CH + 16, cz * CH + 16) === Z.DOWN) cand.push([cx, cz, Math.hypot(i, j) + hash(cx, cz, seed) * 5]); }
+    cand.sort((a, b) => a[2] - b[2]); LANDMARKS.forEach((L, i) => { const q = cand[Math.min(cand.length - 1, i * 2 + 1)]; if (q) T.lm.set(q[0] + ',' + q[1], L); }); }
+  return T;
+}
+// what a room holds: [name, width, depth, height, colour, loot table]. Furniture is also what you search.
+const FURN = {
+  kitchen: [['Fridge', .9, .8, 1.8, 0xe8ecef, 'fridge'], ['Counter', 2.2, .7, .95, 0xc9b28f, 'kitchen'], ['Stove', .8, .7, .95, 0x9aa0a6, 'kitchen']],
+  living: [['Sofa', 2.2, .9, .8, 0x7a8fb5, null], ['Shelf', 1.4, .4, 1.8, 0x8a6a48, 'shelf'], ['TV stand', 1.3, .5, .6, 0x4a4038, 'shelf']],
+  bedroom: [['Bed', 1.6, 2.1, .6, 0xd9c9b0, null], ['Wardrobe', 1.3, .6, 2, 0x8a6a48, 'wardrobe'], ['Bedside table', .5, .5, .6, 0x8a6a48, 'bedside']],
+  bathroom: [['Cabinet', .8, .35, 1.2, 0xe8ecef, 'medicine'], ['Bath', 1.7, .8, .6, 0xf4f6f8, null]],
+  garage: [['Workbench', 2.2, .7, .95, 0x7a6a58, 'tools'], ['Tool crate', .9, .7, .7, 0xb85a3a, 'tools'], ['Shelf', 1.6, .5, 1.9, 0x8a8f96, 'tools']],
+  shop: [['Shelves', 3.2, .6, 1.8, 0xaab0b8, 'shop'], ['Shelves', 3.2, .6, 1.8, 0xaab0b8, 'shop'], ['Counter', 2.4, .8, 1, 0xc9b28f, 'till']],
+  office: [['Desk', 1.6, .8, .78, 0x8a6a48, 'desk'], ['Filing cabinet', .6, .6, 1.3, 0x8a8f96, 'desk'], ['Shelf', 1.4, .4, 1.8, 0x8a6a48, 'shelf']],
+  store: [['Crate', 1.1, 1.1, 1, 0xb08a58, 'crate'], ['Crate', 1.1, 1.1, 1, 0xb08a58, 'crate'], ['Metal shelf', 2.4, .6, 2, 0x8a8f96, 'crate']],
+  ward: [['Bed', 1, 2.1, .7, 0xf4f6f8, null], ['Medicine cabinet', 1, .4, 1.8, 0xe8ecef, 'medicine'], ['Locker', .6, .6, 1.9, 0x8a8f96, 'medicine']],
+  armoury: [['Gun locker', 1.2, .5, 1.9, 0x4a5058, 'guns'], ['Locker', .6, .6, 1.9, 0x8a8f96, 'guns'], ['Desk', 1.6, .8, .78, 0x8a6a48, 'desk']],
+};
+const LOOT = {
+  fridge: ['Milk', 'Eggs', 'Cheese', 'Leftover stew', 'Apple', 'Butter', 'Soda', 'Lettuce'], kitchen: ['Canned beans', 'Canned soup', 'Rice', 'Pasta', 'Kitchen knife', 'Frying pan', 'Can opener', 'Matches', 'Salt', 'Rolling pin'],
+  shelf: ['Book', 'Magazine', 'Skill book', 'Batteries', 'Candle', 'Board game', 'Radio'], wardrobe: ['Jacket', 'Jeans', 'Boots', 'Sheet', 'Belt', 'Backpack', 'Wool hat'], bedside: ['Flashlight', 'Painkillers', 'Watch', 'Notebook', 'Lighter', 'Sleeping pills'],
+  medicine: ['Bandage', 'Painkillers', 'Disinfectant', 'Antibiotics', 'Splint', 'Cotton balls', 'Tweezers', 'Vitamins'], tools: ['Hammer', 'Nails', 'Crowbar', 'Wrench', 'Saw', 'Duct tape', 'Screwdriver', 'Rope', 'Hand axe', 'Fuel can', 'Planks'],
+  shop: ['Canned beans', 'Crisps', 'Water bottle', 'Chocolate', 'Cereal', 'Batteries', 'Tissues', 'Soda', 'Dog food'], till: ['Lighter', 'Gum', 'Pen', 'Key ring'], desk: ['Pen', 'Paper', 'Stapler', 'Key', 'Map of the county', 'Scissors'],
+  crate: ['Planks', 'Nails', 'Metal sheet', 'Rope', 'Tarp', 'Canned beans', 'Sandbag', 'Wire'], guns: ['Pistol', 'Pistol rounds', 'Shotgun', 'Shotgun shells', 'Hunting rifle', 'Rifle rounds', 'Holster', 'Cleaning kit'],
+};
+// which rooms a kind of building is split into
+const ROOMS = { house: ['living', 'kitchen', 'bedroom', 'bathroom', 'bedroom', 'garage'], trailer: ['living', 'bedroom'], shop: ['shop', 'store'], office: ['office', 'office', 'office', 'store'], warehouse: ['store', 'store', 'office'], farm: ['kitchen', 'living', 'bedroom', 'bathroom'], barn: ['store'], cabin: ['living', 'bedroom'],
+  hospital: ['ward', 'ward', 'ward', 'office', 'store', 'ward'], police: ['office', 'armoury', 'office', 'store'], gunshop: ['shop', 'armoury'], pharmacy: ['shop', 'ward'], fire: ['garage', 'office', 'kitchen', 'bedroom'], school: ['office', 'office', 'kitchen', 'store', 'office', 'office'], hardware: ['shop', 'garage'], garage: ['garage', 'office'] };
+const WALLC = { house: [0xe9dcc3, 0xd8c9a8, 0xc9d3dc, 0xe3c8b0, 0xb9c7a8], trailer: [0xd9dde0, 0xc8d6c0], shop: [0xc9a98a, 0xb8b0a0, 0xa9b8c0], office: [0x9aa6b2, 0xb2aaa0], warehouse: [0x9a9f8a, 0x8f989f], farm: [0xf0e6d0], barn: [0xa8503a], cabin: [0x8a6a48], lm: [0xd0c4b0, 0xb8c0c8, 0xc8b8a0] };
+const ROOFC = { house: [0x8a4a3a, 0x5a6470, 0x6a5a48, 0x4a5a4a], trailer: [0xa8b0b8], shop: [0x5a5f66], office: [0x4a4f56], warehouse: [0x6a7078], farm: [0x7a3a2a], barn: [0x5a2a20], cabin: [0x3f4a38], lm: [0x4a4f56] };
+// the buildings in one chunk, with the ground info a chunk needs. Pure: the same chunk always comes out the same.
+function chunkPlan(T, cx, cz) {
+  const x0 = cx * CH, z0 = cz * CH, s = T.seed, zn = T.zone(x0 + 16, z0 + 16), h = (n) => hash(cx * 7 + n, cz * 13 + n * 3, s);
+  const rW = cx % 2 === 0 && T.road(cx / 2, Math.floor(cz / 2), true), rE = cx % 2 !== 0 && T.road((cx + 1) / 2, Math.floor(cz / 2), true), rN = cz % 2 === 0 && T.road(cz / 2, Math.floor(cx / 2), false), rS = cz % 2 !== 0 && T.road((cz + 1) / 2, Math.floor(cx / 2), false);
+  const P = { cx, cz, x0, z0, zone: zn, rW, rE, rN, rS, b: [], trees: [], cars: [], fences: [] };
+  // the ground free of road and pavement
+  const ax = x0 + (rW ? 7 : 2), bx = x0 + CH - (rE ? 7 : 2), az = z0 + (rN ? 7 : 2), bz = z0 + CH - (rS ? 7 : 2), w = bx - ax, d = bz - az;
+  const face = rS ? 2 : rN ? 0 : rE ? 1 : rW ? 3 : 2;   // the side its front door is on: 0 north, 1 east, 2 south, 3 west
+  const add = (kind, x, z, bw, bd, floors, name, fc) => { const col = WALLC[WALLC[kind] ? kind : 'lm'], rc = ROOFC[ROOFC[kind] ? kind : 'lm'], B = { id: cx * NCH + cz + ':' + P.b.length, kind, name: name || null, x: Math.round(x * 2) / 2, z: Math.round(z * 2) / 2, w: Math.round(bw), d: Math.round(bd), floors, face: fc == null ? face : fc, wall: col[Math.floor(h(31 + P.b.length) * col.length)], roof: rc[Math.floor(h(41 + P.b.length) * rc.length)], gable: kind === 'house' || kind === 'farm' || kind === 'barn' || kind === 'cabin' };
+    layoutRooms(B, s); P.b.push(B); return B; };
+  const lm = T.lm.get(cx + ',' + cz);
+  if (zn === Z.LAKE) return P;
+  if (lm && w > 18 && d > 18) add(ROOMS[lm[0]] ? lm[0] : 'office', ax + 1, az + 1, w - 2, d - 2, lm[2], lm[1]);
+  else if (zn === Z.DOWN) { if (h(1) < .9) { const k = h(2) < .5 ? 'shop' : 'office'; add(k, ax + 1, az + 1, w - 2, d - 2, k === 'office' ? 2 + Math.floor(h(3) * 3) : 1); } if (rS || rN) P.cars.push([x0 + 6 + h(4) * 20, rS ? z0 + CH - 5.4 : z0 + 5.4, 0, h(5)]); }
+  else if (zn === Z.SUB) {
+    if (h(1) < .93) { const bw = 10 + Math.floor(h(2) * 4), bd = 8 + Math.floor(h(3) * 4), hx = ax + 2 + h(4) * Math.max(0, w - bw - 4), hz = face === 2 ? bz - bd - 3 : face === 0 ? az + 3 : az + 2 + h(5) * Math.max(0, d - bd - 4);
+      add('house', hx, hz, bw, bd, h(6) < .3 ? 2 : 1); P.fences.push([ax, az, w, d]); }
+    for (let i = 0; i < 3; i++) if (h(10 + i) < .6) P.trees.push([ax + 1 + h(20 + i) * (w - 2), face === 2 ? az + 1 + h(30 + i) * 6 : bz - 1 - h(30 + i) * 6, .8 + h(40 + i) * .5]);
+    if (h(7) < .35) P.cars.push([face === 2 ? x0 + 8 + h(8) * 16 : x0 + 8, face === 2 ? z0 + CH - 5.4 : z0 + 5.4, 0, h(9)]);
+  }
+  else if (zn === Z.IND) { if (h(1) < .7) add('warehouse', ax + 1, az + 1, w - 2, d - 2, 2); else for (let i = 0; i < 4; i++) P.cars.push([ax + 4 + (i % 2) * 9, az + 5 + Math.floor(i / 2) * 9, 1, h(50 + i)]); }
+  else if (zn === Z.TRAIL) { for (let i = 0; i < 2; i++) if (h(1 + i) < .85) add('trailer', ax + 2 + i * 12, az + 4 + h(3 + i) * 4, 5, 12, 1, null, 3); }
+  else if (zn === Z.FARM) { if (h(1) < .022 && w > 20) { add('farm', ax + 2, az + 3, 12, 9, 2); add('barn', ax + 16, az + 12, 9, 12, 2); } else if (h(2) < .3) for (let i = 0; i < 2; i++) P.trees.push([x0 + 3 + h(20 + i) * 26, z0 + 3 + h(30 + i) * 26, 1 + h(40 + i) * .5]); P.field = h(3) < .55 ? 1 + Math.floor(h(4) * 3) : 0; }
+  else if (zn === Z.WOODS) { const n = 9 + Math.floor(h(1) * 8); for (let i = 0; i < n; i++) P.trees.push([x0 + 1 + h(20 + i) * 30, z0 + 1 + h(60 + i) * 30, .9 + h(100 + i) * .9]); if (h(2) < .012) add('cabin', x0 + 11, z0 + 11, 8, 7, 1, null, 2); }
+  return P;
+}
+// split a building's floor into rooms, put a door in every inside wall and on the front, and furniture round the walls
+function layoutRooms(B, seed) {
+  const R = mulberry((hash(B.x * 3, B.z * 5, seed) * 1e9) | 0), types = ROOMS[B.kind] || ROOMS.office, rooms = [], walls = [], want = Math.max(1, Math.min(types.length, Math.floor(B.w * B.d / 22)));
+  let rects = [{ x: 0, z: 0, w: B.w, d: B.d }];
+  for (let guard = 0; rects.length < want && guard < 20; guard++) { rects.sort((a, b) => b.w * b.d - a.w * a.d); const r = rects[0], alongX = r.w >= r.d, L = alongX ? r.w : r.d; if (L < 7) break; const cut = Math.round(lp(.4, .6, R()) * L);
+    const door = 1 + R() * ((alongX ? r.d : r.w) - 3.4);   // where the doorway is, along the new wall
+    walls.push(alongX ? { x: r.x + cut, z: r.z, len: r.d, v: true, door } : { x: r.x, z: r.z + cut, len: r.w, v: false, door });
+    rects.splice(0, 1, alongX ? { x: r.x, z: r.z, w: cut, d: r.d } : { x: r.x, z: r.z, w: r.w, d: cut }, alongX ? { x: r.x + cut, z: r.z, w: r.w - cut, d: r.d } : { x: r.x, z: r.z + cut, w: r.w, d: r.d - cut }); }
+  B.furn = [];
+  rects.forEach((r, i) => { const type = types[i % types.length]; rooms.push(Object.assign({ type }, r)); const list = FURN[type] || [];
+    list.forEach((f, k) => { const side = (k + i) % 4, fw = side % 2 ? f[2] : f[1], fd = side % 2 ? f[1] : f[2]; if (fw > r.w - 1.6 || fd > r.d - 1.6) return;
+      const t = .2 + R() * .6, x = side === 0 || side === 2 ? r.x + .5 + t * (r.w - fw - 1) : side === 1 ? r.x + r.w - fw - .35 : r.x + .35, z = side === 1 || side === 3 ? r.z + .5 + t * (r.d - fd - 1) : side === 0 ? r.z + .35 : r.z + r.d - fd - .35;
+      if (B.furn.some(q => x < q.x + q.w + .3 && x + fw + .3 > q.x && z < q.z + q.d + .3 && z + fd + .3 > q.z)) return;
+      B.furn.push({ n: f[0], x, z, w: fw, d: fd, h: f[3], col: f[4], loot: f[5], i: B.furn.length }); }); });
+  B.rooms = rooms; B.walls = walls; B.door = 1.5 + R() * ((B.face % 2 ? B.d : B.w) - 4.2);
+}
+// what is in a container: rolled from its table the first time anyone looks, the same every time after (until taken)
+function lootOf(T, B, f) { if (!f.loot) return []; const R = mulberry((hash(f.i + 1, (B.x * 31 + B.z) | 0, T.seed) * 1e9) | 0), tab = LOOT[f.loot], n = R() < .18 ? 0 : 1 + Math.floor(R() * 3.4), out = []; for (let i = 0; i < n; i++) out.push(tab[Math.floor(R() * tab.length)]); return out; }
+// the whole county, counted (the spike's proof of size): buildings by kind, rooms, containers, and how long it took
+function countyStats(T) { const t0 = performance.now(), kinds = {}, zones = new Array(7).fill(0); let b = 0, rooms = 0, cont = 0, lm = 0;
+  for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) { const P = chunkPlan(T, cx, cz); zones[P.zone]++; for (const B of P.b) { b++; kinds[B.kind] = (kinds[B.kind] || 0) + 1; rooms += B.rooms.length; cont += B.furn.filter(f => f.loot).length; if (B.name) lm++; } }
+  return { buildings: b, rooms, containers: cont, landmarks: lm, kinds, zones: Object.fromEntries(zones.map((n, i) => [ZNAME[i], n])), ms: Math.round(performance.now() - t0), km: WORLD / 1000 }; }
+
+/* ---------- the low-poly world ----------
+   One merged mesh per chunk for everything that never changes (ground detail, trees, fences, cars, furniture, the back
+   walls of buildings), flat colours baked into the vertices. Each building keeps three small meshes of its own so it can
+   open up when you walk in: the walls between you and the camera drop to knee height, the inside walls too, and the roof
+   fades away. The camera looks from the south-east, so "front" walls are the south and east ones. */
+const WALL_H = 2.7, KNEE = .45;
+const G = { scene: null, cam: null, ren: null, chunks: new Map(), queue: [], zoom: 15, night: 0, T: null, built: 0, buildMs: 0 };
+const MAT = {};
+function mats() {
+  // (lit per corner, not per pixel: far cheaper on a Chromebook; the flashlight is a pool of light laid on the ground)
+  MAT.solid = new THREE.MeshLambertMaterial({ vertexColors: true });
+  MAT.roof = new THREE.MeshLambertMaterial({ vertexColors: true });
+  MAT.ground = [];
+}
+// geometry builder: flat-coloured boxes, wedges and pyramids pushed into plain arrays, turned into one BufferGeometry
+function Geo() { return { p: [], n: [], c: [], i: [] }; }
+const _col = new THREE.Color();
+function quad(g, a, b, c, d, nx, ny, nz, col, k = 1) { const o = g.p.length / 3; g.p.push(...a, ...b, ...c, ...d); for (let q = 0; q < 4; q++) g.n.push(nx, ny, nz); _col.setHex(col); for (let q = 0; q < 4; q++) g.c.push(_col.r * k, _col.g * k, _col.b * k); g.i.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+function box(g, x, y, z, w, h, d, col, top) { const X = x + w, Y = y + h, Zz = z + d;
+  quad(g, [x, Y, z], [x, Y, Zz], [X, Y, Zz], [X, Y, z], 0, 1, 0, top == null ? col : top);
+  quad(g, [x, y, Zz], [X, y, Zz], [X, Y, Zz], [x, Y, Zz], 0, 0, 1, col, .86); quad(g, [X, y, Zz], [X, y, z], [X, Y, z], [X, Y, Zz], 1, 0, 0, col, .74);
+  quad(g, [X, y, z], [x, y, z], [x, Y, z], [X, Y, z], 0, 0, -1, col, .62); quad(g, [x, y, z], [x, y, Zz], [x, Y, Zz], [x, Y, z], -1, 0, 0, col, .68); }
+function pyramid(g, x, y, z, r, h, col) { const t = [x, y + h, z], P = [[x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r], [x + r, y, z - r]], N = [[-1, .5, 0], [0, .5, 1], [1, .5, 0], [0, .5, -1]], K = [.7, .9, .78, .6];
+  for (let q = 0; q < 4; q++) { const o = g.p.length / 3, a = P[q], b = P[(q + 1) % 4]; g.p.push(...a, ...b, ...t); for (let k = 0; k < 3; k++) g.n.push(...N[q]); _col.setHex(col); for (let k = 0; k < 3; k++) g.c.push(_col.r * K[q], _col.g * K[q], _col.b * K[q]); g.i.push(o, o + 1, o + 2); } }
+// a pitched roof over a rectangle, its ridge along the longer side
+function gable(g, x, y, z, w, d, h, col) { const e = .4, x0 = x - e, x1 = x + w + e, z0 = z - e, z1 = z + d + e;
+  if (w >= d) { const zm = (z0 + z1) / 2; quad(g, [x0, y, z1], [x1, y, z1], [x1, y + h, zm], [x0, y + h, zm], 0, .7, .7, col, .95); quad(g, [x1, y, z0], [x0, y, z0], [x0, y + h, zm], [x1, y + h, zm], 0, .7, -.7, col, .62);
+    for (const [X, nx, k] of [[x1, 1, .8], [x0, -1, .7]]) { const o = g.p.length / 3; g.p.push(X, y, z0, X, y, z1, X, y + h, zm); for (let q = 0; q < 3; q++) g.n.push(nx, 0, 0); _col.setHex(col); for (let q = 0; q < 3; q++) g.c.push(_col.r * k, _col.g * k, _col.b * k); g.i.push(o, o + 1, o + 2, o, o + 2, o + 1); } }
+  else { const xm = (x0 + x1) / 2; quad(g, [x1, y, z1], [x1, y, z0], [xm, y + h, z0], [xm, y + h, z1], .7, .7, 0, col, .8); quad(g, [x0, y, z0], [x0, y, z1], [xm, y + h, z1], [xm, y + h, z0], -.7, .7, 0, col, .66);
+    for (const [Zz, nz, k] of [[z1, 1, .9], [z0, -1, .6]]) { const o = g.p.length / 3; g.p.push(x0, y, Zz, x1, y, Zz, xm, y + h, Zz); for (let q = 0; q < 3; q++) g.n.push(0, 0, nz); _col.setHex(col); for (let q = 0; q < 3; q++) g.c.push(_col.r * k, _col.g * k, _col.b * k); g.i.push(o, o + 1, o + 2, o, o + 2, o + 1); } } }
+function mesh(g, mat) { const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(g.p, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(g.n, 3)); b.setAttribute('color', new THREE.Float32BufferAttribute(g.c, 3)); b.setIndex(g.i); const m = new THREE.Mesh(b, mat); m.matrixAutoUpdate = false; return m; }
+// a wall along one side of a rectangle, with an optional doorway and windows cut as darker panes
+function wallRun(g, x, z, len, v, h, col, door, coll, win) {
+  const t = .22, seg = (a, b) => { if (b - a < .05) return; if (v) box(g, x - t / 2, 0, z + a, t, h, b - a, col); else box(g, x + a, 0, z - t / 2, b - a, h, t, col); if (coll) coll.push(v ? [x - t / 2, z + a, x + t / 2, z + b] : [x + a, z - t / 2, x + b, z + t / 2]); };
+  if (door != null) { seg(0, door); seg(door + 1.3, len); if (v) box(g, x - t / 2, 2.15, z + door, t, h - 2.15, 1.3, col); else box(g, x + door, 2.15, z - t / 2, 1.3, h - 2.15, t, col); } else seg(0, len);
+  if (win) for (let a = 1.6; a < len - 2.2; a += 3.4) { if (door != null && a > door - 1.6 && a < door + 1.8) continue; for (let f = 0; f * WALL_H < h - 1; f++) { const y = 1 + f * WALL_H; if (v) box(g, x - t / 2 - .03, y, z + a, t + .06, 1.1, 1.3, win); else box(g, x + a, y, z - t / 2 - .03, 1.3, 1.1, t + .06, win); } }
+}
+const TILE = { grass: '#7fb25c', grass2: '#76a955', woods: '#4f8a4c', road: '#5a5d66', line: '#8f9096', walk: '#b9b4a8', pave: '#a8a39a', conc: '#9a958c', field: ['#c9b06a', '#8fae4f', '#a88a52'], water: '#4a8fc7', water2: '#5a9fd4', dirt: '#a8946a' };
+// the ground of a chunk: one pixel a tile, kept crisp (roads, pavements, fields, water)
+function groundTex(P) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = CH; const x = cv.getContext('2d'), zn = P.zone, T = G.T;
+  const base = zn === Z.DOWN ? TILE.pave : zn === Z.IND ? TILE.conc : zn === Z.WOODS ? TILE.woods : zn === Z.LAKE ? TILE.water : zn === Z.TRAIL ? TILE.dirt : TILE.grass; x.fillStyle = base; x.fillRect(0, 0, CH, CH);
+  for (let i = 0; i < CH; i++) for (let j = 0; j < CH; j++) { const wx = P.x0 + i, wz = P.z0 + j, h = hash(wx, wz, 3); if (zn === Z.LAKE) { if (T.zone(wx, wz) !== Z.LAKE) { x.fillStyle = TILE.grass; x.fillRect(i, j, 1, 1); } else if (h < .12) { x.fillStyle = TILE.water2; x.fillRect(i, j, 1, 1); } }
+    else if (P.field && zn === Z.FARM) { x.fillStyle = (P.field === 2 ? j : i) % 3 === 0 ? TILE.dirt : TILE.field[P.field - 1]; x.fillRect(i, j, 1, 1); } else if (h < .1 && (zn === Z.SUB || zn === Z.FARM || zn === Z.WOODS)) { x.fillStyle = zn === Z.WOODS ? '#467f45' : TILE.grass2; x.fillRect(i, j, 1, 1); } }
+  const urban = zn === Z.DOWN || zn === Z.SUB || zn === Z.IND || zn === Z.TRAIL;
+  if (urban) { x.fillStyle = TILE.walk; if (P.rW) x.fillRect(0, 0, 6, CH); if (P.rE) x.fillRect(CH - 6, 0, 6, CH); if (P.rN) x.fillRect(0, 0, CH, 6); if (P.rS) x.fillRect(0, CH - 6, CH, 6); }
+  x.fillStyle = TILE.road; if (P.rW) x.fillRect(0, 0, 4, CH); if (P.rE) x.fillRect(CH - 4, 0, 4, CH); if (P.rN) x.fillRect(0, 0, CH, 4); if (P.rS) x.fillRect(0, CH - 4, CH, 4);
+  // (the centre line of a road lies on the chunk's edge: a dashed row of it here)
+  x.fillStyle = TILE.line; for (let k = 1; k < CH; k += 4) { if (P.rW) x.fillRect(0, k, 1, 2); if (P.rN) x.fillRect(k, 0, 2, 1); }
+  const tx = new THREE.CanvasTexture(cv); tx.magFilter = THREE.NearestFilter; tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; return tx;
+}
+const CARC = [0xb8433a, 0x3a6ab8, 0xe8e2d0, 0x3f4650, 0x5a9a6a, 0xd8a83a];
+function buildChunk(cx, cz) {
+  const t0 = performance.now(), P = chunkPlan(G.T, cx, cz), g = Geo(), grp = new THREE.Group(), C = { P, grp, b: [], coll: [], key: cx + ',' + cz };
+  // ground
+  const gt = groundTex(P), gm = new THREE.Mesh(GEO_GROUND, new THREE.MeshLambertMaterial({ map: gt })); gm.position.set(P.x0 + CH / 2, 0, P.z0 + CH / 2); gm.rotation.x = -Math.PI / 2; gm.updateMatrix(); gm.matrixAutoUpdate = false; grp.add(gm); C.gt = gt; C.gm = gm;
+  for (const t of P.trees) { const [x, z, s] = t; box(g, x - .18 * s, 0, z - .18 * s, .36 * s, 1.2 * s, .36 * s, 0x6a4a30); pyramid(g, x, 1 * s, z, 1.5 * s, 2 * s, 0x3f8a48); pyramid(g, x, 2 * s, z, 1.1 * s, 1.9 * s, 0x4a9a52); C.coll.push([x - .3, z - .3, x + .3, z + .3]); }
+  for (const c of P.cars) { const [x, z, rot, hh] = c, col = CARC[Math.floor(hh * CARC.length)], L = rot ? 1.9 : 4.3, W = rot ? 4.3 : 1.9; box(g, x - L / 2, .35, z - W / 2, L, .65, W, col); box(g, x - L * .28, 1, z - W * .28, L * .56, .55, W * .56, 0x2a3038, col);
+    for (const [a, b] of [[-.36, -.5], [.36, -.5], [-.36, .5], [.36, .5]]) box(g, x + (rot ? b * .98 : a * L) - .3, 0, z + (rot ? a * W : b * .98) - .3, .6, .6, .6, 0x1c1c20); C.coll.push([x - L / 2, z - W / 2, x + L / 2, z + W / 2]); }
+  for (const f of P.fences) { const [x, z, w, d] = f, col = 0xd8d2c0; for (let a = 0; a < w; a += 2) { box(g, x + a, 0, z, .12, .9, .12, col); box(g, x + a, 0, z + d, .12, .9, .12, col); } box(g, x, .55, z, w, .1, .08, col); box(g, x, .55, z + d, w, .1, .08, col);
+    for (let a = 0; a < d; a += 2) { box(g, x, 0, z + a, .12, .9, .12, col); box(g, x + w, 0, z + a, .12, .9, .12, col); } box(g, x, .55, z, .08, .1, d, col); box(g, x + w, .55, z, .08, .1, d, col); }
+  for (const B of P.b) {
+    const H = B.floors * WALL_H, win = 0x3a4a5a, back = g, front = Geo(), inner = Geo(), roof = Geo(), coll = [], x = B.x, z = B.z, w = B.w, d = B.d, fc = B.face;
+    box(g, x, 0, z, w, .06, d, B.kind === 'warehouse' || B.kind === 'barn' ? 0x8a857c : 0xb89a70);   // the floor
+    wallRun(back, x, z, w, false, H, B.wall, fc === 0 ? B.door : null, coll, win); wallRun(back, x, z, d, true, H, B.wall, fc === 3 ? B.door : null, coll, win);
+    wallRun(front, x, z + d, w, false, H, B.wall, fc === 2 ? B.door : null, coll, win); wallRun(front, x + w, z, d, true, H, B.wall, fc === 1 ? B.door : null, coll, win);
+    for (const W of B.walls) wallRun(inner, x + W.x, z + W.z, W.len, W.v, WALL_H, 0xe8e2d6, W.door, coll, null);
+    for (const f of B.furn) { box(g, x + f.x, .06, z + f.z, f.w, f.h, f.d, f.col); coll.push([x + f.x, z + f.z, x + f.x + f.w, z + f.z + f.d]); }
+    if (B.gable) gable(roof, x, H, z, w, d, Math.min(w, d) * .38, B.roof); else { box(roof, x - .2, H, z - .2, w + .4, .35, d + .4, B.roof); box(roof, x + w * .3, H + .35, z + d * .3, 1.6, .7, 1.6, 0x8a8f96); }
+    const fm = mesh(front, MAT.solid), im = mesh(inner, MAT.solid), rm = mesh(roof, MAT.roof); grp.add(fm, im, rm);
+    C.b.push({ B, front: fm, inner: im, roof: rm, open: 0, coll });
+  }
+  if (g.p.length) grp.add(mesh(g, MAT.solid));
+  G.scene.add(grp); G.chunks.set(C.key, C); G.built++; G.buildMs = performance.now() - t0; return C;
+}
+function dropChunk(C) { G.scene.remove(C.grp); C.grp.traverse(o => { if (o.geometry && o.geometry !== GEO_GROUND) o.geometry.dispose(); }); C.gt.dispose(); C.gm.material.dispose(); for (const b of C.b) if (b.roofMat) b.roofMat.dispose(); G.chunks.delete(C.key); }
+let GEO_GROUND = null;
+// a building opens when you are inside it: front and inside walls sink to knee height, the roof fades
+function openBuildings(px, pz, dt) {
+  let inside = null;
+  for (const C of G.chunks.values()) for (const b of C.b) { const B = b.B, on = px > B.x && px < B.x + B.w && pz > B.z && pz < B.z + B.d; if (on) inside = b; const to = on ? 1 : 0; if (b.open === to) continue;
+    b.open = cl(b.open + (to ? dt : -dt) * 4, 0, 1); const k = lp(1, KNEE / (B.floors * WALL_H), b.open), ki = lp(1, KNEE / WALL_H, b.open);
+    b.front.matrix.makeScale(1, k, 1); b.inner.matrix.makeScale(1, ki, 1);
+    if (!b.roofMat) { b.roofMat = MAT.roof.clone(); b.roofMat.transparent = true; b.roof.material = b.roofMat; } b.roofMat.opacity = 1 - b.open; b.roof.visible = b.open < .98; if (b.open === 0) { b.roof.material = MAT.roof; b.roofMat.dispose(); b.roofMat = null; } }
+  return inside;
+}
+// a low-poly person: blocky legs, body, arms and head. Zombies hold their arms out and lurch.
+function person(o) {
+  const grp = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c }), part = (w, h, d, c, x, y, z) => { const p = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m(c)); b.position.y = -h / 2; p.add(b); p.position.set(x, y, z); grp.add(p); return p; };
+  const U = { legL: part(.2, .8, .22, o.legs, -.13, .8, 0), legR: part(.2, .8, .22, o.legs, .13, .8, 0), body: part(.5, .7, .3, o.shirt, 0, 1.5, 0), armL: part(.16, .66, .18, o.zombie ? o.skin : o.shirt, -.34, 1.46, 0), armR: part(.16, .66, .18, o.zombie ? o.skin : o.shirt, .34, 1.46, 0), head: part(.36, .36, .36, o.skin, 0, 1.9, 0), zombie: !!o.zombie, ph: Math.random() * 6 };
+  const hair = new THREE.Mesh(new THREE.BoxGeometry(.4, .14, .4), m(o.hair)); hair.position.y = -.02; U.head.add(hair);
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(.42, 12), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = .07; grp.add(sh);
+  grp.userData = U; return grp;
+}
+function animPerson(grp, speed, t) { const U = grp.userData, a = Math.sin(t * (U.zombie ? 5 : 9) + U.ph) * Math.min(1, speed / 2) * (U.zombie ? .5 : .8);
+  U.legL.rotation.x = a; U.legR.rotation.x = -a; if (U.zombie) { U.armL.rotation.x = -1.35 + a * .2; U.armR.rotation.x = -1.2 - a * .2; U.body.rotation.x = .18; U.head.rotation.z = .2 + Math.sin(t * 2 + U.ph) * .1; } else { U.armL.rotation.x = -a; U.armR.rotation.x = a; } }
+function initRender(canvas) {
+  G.ren = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); G.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  G.scene = new THREE.Scene(); G.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 400); GEO_GROUND = new THREE.PlaneGeometry(CH, CH); mats();
+  G.hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f7a, .75); G.sun = new THREE.DirectionalLight(0xfff2d8, .7); G.sun.position.set(-.5, 1, .3); G.scene.add(G.hemi, G.sun);
+  // the flashlight: a lamp just ahead of you (it lights the walls, furniture and people near it) and a soft beam on the ground
+  G.torch = new THREE.PointLight(0xfff0c8, 0, 13, 1.4); G.scene.add(G.torch);
+  { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 120, 2, 32, 70, 110); gr.addColorStop(0, 'rgba(255,240,200,.75)'); gr.addColorStop(.5, 'rgba(255,240,200,.32)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); x.fillStyle = gr; x.beginPath(); x.moveTo(32, 126); x.lineTo(0, 0); x.lineTo(64, 0); x.closePath(); x.fill();
+    const geo = new THREE.PlaneGeometry(9, 15); geo.translate(0, 7.5, 0); geo.rotateX(-Math.PI / 2); G.beam = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); G.beam.position.y = .09; G.beam.visible = false; G.scene.add(G.beam); }
+  // weak machine: when frames run slow the picture is drawn smaller and stretched (down to 60%), and back up when there is room
+  G.scale = 1; G.tune = fps => { const was = G.scale; if (fps < 38 && G.scale > .6) G.scale = Math.max(.6, G.scale - .1); else if (fps > 56 && G.scale < 1) G.scale = Math.min(1, G.scale + .05); if (G.scale !== was) { G.ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5) * G.scale); G.fit(); } };
+  const fit = () => { const w = innerWidth, h = innerHeight, a = w / h; G.ren.setSize(w, h, false); G.cam.left = -G.zoom * a; G.cam.right = G.zoom * a; G.cam.top = G.zoom; G.cam.bottom = -G.zoom; G.cam.updateProjectionMatrix(); }; addEventListener('resize', fit); G.fit = fit; fit();
+}
+// day (0) to night (1): the sky and the light, and the flashlight coming on
+function setNight(k) { G.night = k; const sky = new THREE.Color(0xbfdcf2).lerp(new THREE.Color(0x070b16), k); G.scene.background = sky; G.hemi.intensity = lp(.75, .2, k); G.hemi.color.set(k > .5 ? 0x5a70a8 : 0xffffff); G.sun.intensity = lp(.7, .04, k); G.torch.intensity = k > .4 ? 1.5 : 0; G.beam.visible = k > .4; }
+
+/* ---------- moving about, streaming the world, searching, the HUD ---------- */
+const PL = { x: 0, z: 0, yaw: 0, sp: 0, mesh: null, inside: null, auto: null };
+const IN = { k: {}, jx: 0, jz: 0 }, ZS = [], FR = { n: 0, sum: 0, max: 0, last: 0, fps: 0 };
+const RAD = 2;   // chunks kept each way round the player: 5 x 5
+function wantChunks() { const cx = Math.floor(PL.x / CH), cz = Math.floor(PL.z / CH), want = new Set();
+  for (let i = -RAD; i <= RAD; i++) for (let j = -RAD; j <= RAD; j++) { const a = cx + i, b = cz + j; if (a < 0 || b < 0 || a >= NCH || b >= NCH) continue; const k = a + ',' + b; want.add(k); if (!G.chunks.has(k) && !G.queue.some(q => q[2] === k)) G.queue.push([a, b, k, Math.hypot(i, j)]); }
+  for (const C of [...G.chunks.values()]) { const d = Math.max(Math.abs(C.P.cx - cx), Math.abs(C.P.cz - cz)); if (d > RAD + 1) dropChunk(C); }
+  G.queue = G.queue.filter(q => want.has(q[2])).sort((a, b) => a[3] - b[3]); }
+// walls, furniture, trees and cars stop you (boxes against a circle), one axis at a time so you slide along them
+function blockedAt(x, z) { const r = .32, cx = Math.floor(x / CH), cz = Math.floor(z / CH);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const C = G.chunks.get((cx + i) + ',' + (cz + j)); if (!C) continue;
+    for (const q of C.coll) if (x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r) return true;
+    for (const b of C.b) { const B = b.B; if (x < B.x - 1 || x > B.x + B.w + 1 || z < B.z - 1 || z > B.z + B.d + 1) continue; for (const q of b.coll) if (x > q[0] - r && x < q[2] + r && z > q[1] - r && z < q[3] + r) return true; } }
+  return G.T.zone(x, z) === Z.LAKE; }
+// the nearest container within reach, if any
+function nearFurn() { const b = PL.inside; if (!b) return null; let best = null, bd = 1.5; for (const f of b.B.furn) { if (!f.loot) continue; const dx = Math.max(b.B.x + f.x - PL.x, 0, PL.x - (b.B.x + f.x + f.w)), dz = Math.max(b.B.z + f.z - PL.z, 0, PL.z - (b.B.z + f.z + f.d)), d = Math.hypot(dx, dz); if (d < bd) { bd = d; best = f; } } return best && { B: b.B, f: best }; }
+const TAKEN = new Set(); let BAG = [];
+function search() { const n = nearFurn(), el = document.getElementById('loot'); if (!n) return; const key = n.B.id + '/' + n.f.i, items = TAKEN.has(key) ? [] : lootOf(G.T, n.B, n.f);
+  el.innerHTML = `<b>${n.f.n}</b>` + (items.length ? items.map(i => `<span>${i}</span>`).join('') + '<button id="take">TAKE ALL</button>' : '<i>Empty</i>') + '<button id="shut">CLOSE</button>'; el.hidden = false;
+  const t = document.getElementById('take'); if (t) t.onclick = () => { TAKEN.add(key); BAG = BAG.concat(items); el.hidden = true; }; document.getElementById('shut').onclick = () => { el.hidden = true; }; }
+function spawnZombies(n) { const cols = [[0x5a6a4a, 0x3a3f4a], [0x7a5a4a, 0x2f3a2f], [0x4a5a6a, 0x4a3a30]]; for (let i = 0; i < n; i++) { const c = cols[i % 3], m = person({ zombie: 1, skin: 0x9aa88a, shirt: c[0], legs: c[1], hair: 0x3a3028 }); G.scene.add(m); ZS.push({ m, x: 0, z: 0, yaw: 0, live: false }); } }
+function stepZombies(dt, t) { for (const z of ZS) {
+    if (!z.live || Math.hypot(z.x - PL.x, z.z - PL.z) > 60) { const a = Math.random() * TAU, d = 22 + Math.random() * 20, x = PL.x + Math.cos(a) * d, zz = PL.z + Math.sin(a) * d; if (blockedAt(x, zz)) { z.m.visible = false; continue; } z.x = x; z.z = zz; z.live = true; }
+    const dx = PL.x - z.x, dz = PL.z - z.z, d = Math.hypot(dx, dz) || 1, sp = d < 18 && d > .9 ? .9 : 0, nx = z.x + dx / d * sp * dt, nz = z.z + dz / d * sp * dt;
+    if (!blockedAt(nx, z.z)) z.x = nx; if (!blockedAt(z.x, nz)) z.z = nz; z.yaw = Math.atan2(dx, dz); z.m.visible = true; z.m.position.set(z.x, 0, z.z); z.m.rotation.y = z.yaw; animPerson(z.m, sp ? 1.2 : .15, t); } }
+function frame(now) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - FR.last) / 1000 || .016), ms = now - FR.last; FR.last = now; if (ms < 500) { FR.n++; FR.sum += ms; FR.max = Math.max(FR.max, ms); }
+  // input: keys, the touch stick, or the test's auto-walk
+  let mx = (IN.k.KeyD || IN.k.ArrowRight ? 1 : 0) - (IN.k.KeyA || IN.k.ArrowLeft ? 1 : 0) + IN.jx, mz = (IN.k.KeyS || IN.k.ArrowDown ? 1 : 0) - (IN.k.KeyW || IN.k.ArrowUp ? 1 : 0) + IN.jz, run = IN.k.ShiftLeft ? 1.7 : 1, ghost = false;
+  // (screen directions: up on screen is north-west in the world, since the camera looks from the south-east)
+  let wx = (mx + mz) * .7071, wz = (mz - mx) * .7071; if (PL.auto) { wx = PL.auto[0]; wz = PL.auto[1]; run = PL.auto[2] / 3.2; ghost = true; }
+  const L = Math.hypot(wx, wz); PL.sp = 0;
+  if (L > .1) { const sp = 3.2 * run * Math.min(1, L), nx = cl(PL.x + wx / L * sp * dt, 2, WORLD - 2), nz = cl(PL.z + wz / L * sp * dt, 2, WORLD - 2); if (ghost || !blockedAt(nx, PL.z)) PL.x = nx; if (ghost || !blockedAt(PL.x, nz)) PL.z = nz; PL.yaw = Math.atan2(wx, wz); PL.sp = sp; }
+  wantChunks(); if (G.queue.length) { const q = G.queue.shift(); buildChunk(q[0], q[1]); }   // (one chunk a frame at most, so walking never hitches)
+  PL.inside = openBuildings(PL.x, PL.z, dt); const t = now / 1000;
+  PL.mesh.position.set(PL.x, 0, PL.z); PL.mesh.rotation.y = PL.yaw; animPerson(PL.mesh, PL.sp, t); stepZombies(dt, t);
+  G.cam.position.set(PL.x + 60, 70, PL.z + 60); G.cam.lookAt(PL.x, 1, PL.z);
+  G.torch.position.set(PL.x + Math.sin(PL.yaw) * 3, 2.2, PL.z + Math.cos(PL.yaw) * 3); G.beam.position.x = PL.x; G.beam.position.z = PL.z; G.beam.rotation.y = PL.yaw + Math.PI;
+  G.ren.render(G.scene, G.cam);
+  if (FR.n >= 30) { FR.fps = Math.round(1000 / (FR.sum / FR.n)); FR.avg = FR.sum / FR.n; FR.worst = FR.max; FR.n = FR.sum = FR.max = 0; if (!PL.noTune) G.tune(FR.fps); hud(); }
+}
+let MAPIMG = null;
+// the county on one picture: 1 pixel is 8 m. Districts, roads, a dot for every building, a name for every landmark.
+function countyMap(size = 512) { const cv = document.createElement('canvas'); cv.width = cv.height = size; const x = cv.getContext('2d'), T = G.T, s = WORLD / size;
+  for (let i = 0; i < size; i += 2) for (let j = 0; j < size; j += 2) { x.fillStyle = ZCOL[T.zone(i * s + s, j * s + s)]; x.fillRect(i, j, 2, 2); }
+  x.fillStyle = '#4a4d55'; for (let k = 1; k < WORLD / 64; k++) for (let c = 0; c < WORLD / 64; c++) { if (T.road(k, c, true)) x.fillRect(k * 64 / s - (k % 8 ? .5 : 1), c * 64 / s, k % 8 ? 1 : 2, 64 / s); if (T.road(k, c, false)) x.fillRect(c * 64 / s, k * 64 / s - (k % 8 ? .5 : 1), 64 / s, k % 8 ? 1 : 2); }
+  const lms = []; for (let cx = 0; cx < NCH; cx++) for (let cz = 0; cz < NCH; cz++) for (const B of chunkPlan(T, cx, cz).b) { x.fillStyle = B.name ? '#c8302a' : B.kind === 'house' || B.kind === 'trailer' ? '#f4ead0' : B.kind === 'farm' || B.kind === 'barn' || B.kind === 'cabin' ? '#a8503a' : '#e8e8f0'; x.fillRect(B.x / s, B.z / s, Math.max(1.2, B.w / s), Math.max(1.2, B.d / s)); if (B.name) lms.push(B); }
+  return { cv, lms }; }
+function hud() { const zn = G.T.zone(PL.x, PL.z), info = G.ren.info.render, n = nearFurn(), b = PL.inside;
+  document.getElementById('stat').textContent = `${FR.fps} fps · ${G.chunks.size} chunks · ${info.calls} draws · ${Math.round(info.triangles / 1000)}k tris\n${ZNAME[zn]}${b ? ' · ' + (b.B.name || b.B.kind) : ''} · ${Math.round(PL.x)}, ${Math.round(PL.z)} · bag ${BAG.length}`;
+  document.getElementById('act').hidden = !n; if (n) document.getElementById('act').textContent = 'SEARCH ' + n.f.n.toUpperCase();
+  const m = document.getElementById('mini').getContext('2d'); m.drawImage(MAPIMG.cv, 0, 0, 160, 160); m.fillStyle = '#fff'; m.strokeStyle = '#000'; m.beginPath(); m.arc(PL.x / WORLD * 160, PL.z / WORLD * 160, 3.5, 0, TAU); m.fill(); m.stroke(); }
+function start(seed) {
+  G.T = makeTown(seed); initRender(document.getElementById('cv')); setNight(0);
+  PL.mesh = person({ skin: 0xe8b890, shirt: 0xd8662a, legs: 0x3a4a6a, hair: 0x4a3020 }); G.scene.add(PL.mesh); spawnZombies(14);
+  // start on a suburb street
+  const s = G.T.subs[0]; PL.x = Math.round(s[0] / 64) * 64 + 3; PL.z = Math.round(s[1] / 64) * 64 + 3; MAPIMG = countyMap();
+  addEventListener('keydown', e => { IN.k[e.code] = 1; if (e.code === 'KeyE') search(); if (e.code === 'KeyN') setNight(G.night > .5 ? 0 : 1); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }); addEventListener('keyup', e => { IN.k[e.code] = 0; });
+  addEventListener('wheel', e => { G.zoom = cl(G.zoom + Math.sign(e.deltaY) * 2, 8, 34); G.fit(); }, { passive: true });
+  // touch: drag anywhere on the left half to walk
+  let tid = null, t0 = null; const cv = document.getElementById('cv');
+  cv.addEventListener('touchstart', e => { for (const t of e.changedTouches) if (tid === null && t.clientX < innerWidth * .6) { tid = t.identifier; t0 = [t.clientX, t.clientY]; } e.preventDefault(); }, { passive: false });
+  cv.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === tid) { const dx = (t.clientX - t0[0]) / 50, dz = (t.clientY - t0[1]) / 50, L = Math.hypot(dx, dz) || 1, k = Math.min(1, L) / L; IN.jx = dx * k; IN.jz = dz * k; } e.preventDefault(); }, { passive: false });
+  const end = e => { for (const t of e.changedTouches) if (t.identifier === tid) { tid = null; IN.jx = IN.jz = 0; } }; cv.addEventListener('touchend', end); cv.addEventListener('touchcancel', end);
+  document.getElementById('act').onclick = search; document.getElementById('night').onclick = () => setNight(G.night > .5 ? 0 : 1); document.getElementById('zoom').onclick = () => { G.zoom = G.zoom > 20 ? 11 : G.zoom + 6; G.fit(); };
+  requestAnimationFrame(frame);
+}
+// test hooks
+window.LQ = { get ready() { return !!(G.T && G.chunks.size >= 9 && !G.queue.length); }, start, stats: () => ({ fps: FR.fps, avg: +(FR.avg || 0).toFixed(1), worst: +(FR.worst || 0).toFixed(1), scale: G.scale, chunks: G.chunks.size, draws: G.ren.info.render.calls, tris: G.ren.info.render.triangles, built: G.built, buildMs: +G.buildMs.toFixed(1), geos: G.ren.info.memory.geometries, tex: G.ren.info.memory.textures }),
+  county: () => countyStats(G.T), tp: (x, z) => { PL.x = x; PL.z = z; }, pos: () => [PL.x, PL.z], night: setNight, zoom: z => { G.zoom = z; G.fit(); }, auto: (dx, dz, sp) => { PL.auto = dx || dz ? [dx, dz, sp || 3.2] : null; }, map: () => MAPIMG.cv.toDataURL('image/png'), lms: () => MAPIMG.lms.map(B => [B.name, B.x, B.z, B.w, B.d, B.face, B.door]),
+  house: () => { for (const C of G.chunks.values()) for (const b of C.b) if (b.B.kind === 'house') return [b.B.x, b.B.z, b.B.w, b.B.d, b.B.face, b.B.door]; return null; }, search, bag: () => BAG, face: y => { PL.yaw = y; }, zs: () => ZS.filter(z => z.live).length, zput: (i, x, z) => { ZS[i].x = x; ZS[i].z = z; ZS[i].live = true; } };
+start(+(new URLSearchParams(location.search).get('seed')) || 7);
+
+})();
+</script>
+</html>

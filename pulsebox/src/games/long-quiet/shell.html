@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>The Long Quiet (M0 test)</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0e14;font:600 13px/1.35 system-ui,sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#stat{position:fixed;left:8px;top:8px;white-space:pre;background:rgba(10,14,22,.62);padding:6px 9px;border-radius:8px;pointer-events:none}
+#mini{position:fixed;right:8px;top:8px;width:160px;height:160px;border-radius:10px;border:2px solid rgba(255,255,255,.75);background:#222}
+.btns{position:fixed;right:8px;bottom:10px;display:flex;gap:8px}
+button{font:700 13px system-ui,sans-serif;color:#fff;background:rgba(20,26,38,.82);border:2px solid rgba(255,255,255,.6);border-radius:12px;padding:12px 14px}
+#act{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);background:#d8662a;border-color:#fff;font-size:15px}
+#loot{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(14,18,28,.94);border:2px solid #fff;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:7px;min-width:210px}
+#loot b{font-size:16px}#loot span{background:rgba(255,255,255,.1);padding:6px 9px;border-radius:7px}#loot i{opacity:.7}#loot[hidden]{display:none}
+#tag{position:fixed;left:8px;bottom:10px;opacity:.75;pointer-events:none}
+</style>
+<canvas id="cv"></canvas>
+<div id="stat"></div><canvas id="mini" width="160" height="160"></canvas>
+<button id="act" hidden>SEARCH</button><div id="loot" hidden></div>
+<div class="btns"><button id="zoom">ZOOM</button><button id="night">DAY / NIGHT</button></div>
+<div id="tag">The Long Quiet · M0 test build · WASD or drag to walk · E to search</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+/*CODE*/
+})();
+</script>
+</html>
