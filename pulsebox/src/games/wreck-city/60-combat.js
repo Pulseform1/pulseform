@@ -120,7 +120,7 @@
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
     if (w.kind === 'hit') {
-      const spr = w.spread * (GS.lock && !GS.lock.dead ? .45 : 1);
+      const spr = w.spread * (GS.lock && !GS.lock.dead ? .75 : 1);
       for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-spr, spr), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
       gunSound(w); alarm(src.x, src.y, 520); addHeat(w.pellets > 1 ? .22 : .12, src.x, src.y);

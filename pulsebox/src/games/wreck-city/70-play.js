@@ -18,7 +18,7 @@
     resetMap();
     // Zombie Town is full of the dead from the start, shuffling about, with cars left wherever their drivers turned
     // (Endless Waves starts empty: the dead are coming)
-    if (GS.mode === 'city') { for (let k = 0; k < 40; k++) spawnPed(true); for (let k = 0; k < 14; k++) spawnAbandoned(true); }
+    if (GS.mode === 'city') { for (let k = 0; k < 30; k++) spawnPed(true); for (let k = 0; k < 14; k++) spawnAbandoned(true); }
     fillParking();
     for (let k = 0; k < 14; k++) spawnLoot();
     // a car to start with, right by the curb
@@ -102,7 +102,7 @@
     GS.peds = GS.peds.filter(p => !p.dead && (hyp(p.x - cx, p.y - cy) < 1750 || p.burn > 0));
     GS.cars = GS.cars.filter(c => c === GS.pl.car || c.mine && !c.dead || c.rare && !c.dead || hyp(c.x - cx, c.y - cy) < (c.ai === 'police' ? 2600 : 2000));
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
-    const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : GS.sub === 'explore' ? 16 : GS.sub === 'race' ? 14 : GS.sub === 'blitz' ? 70 : 58;
+    const town = GS.peds.filter(p => !p.called).length, want = K.bot ? 50 : GS.sub === 'explore' ? 13 : GS.sub === 'race' ? 11 : GS.sub === 'blitz' ? 56 : 45;
     if (town < want) for (let k = 0; k < 3; k++) spawnPed(false);
     if (GS.cars.filter(c => c.abandoned).length < 14) spawnAbandoned(false);
     if ((GS.lootT -= .25) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 14) spawnLoot(); fillParking(); }
@@ -132,15 +132,15 @@
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
-    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); SFX('horde'); } return; }
+    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 8 + z.wave * 6; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); SFX('horde'); } return; }
     // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
     // wave 3 sudden hordes that pour in together
     if (z.left > 0) {
-      const cap = Math.min(80, 12 + z.wave * 5), gap = Math.max(.08, .8 * Math.pow(.84, z.wave - 1));
+      const cap = Math.min(64, 10 + z.wave * 4), gap = Math.max(.08, .8 * Math.pow(.84, z.wave - 1));
       z.spawnT = (z.spawnT || 0) + st;
       while (z.spawnT >= gap && z.left > 0 && GS.peds.length < cap) { z.spawnT -= gap; if (spawnZombie()) z.left--; else break; }
       if (z.spawnT > gap) z.spawnT = gap;
-      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); SFX('horde', { v: 1.5 }); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
+      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 2 + Math.ceil(z.wave * .8)); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); SFX('horde', { v: 1.5 }); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
       return;
     }
     // every wave ends with a boss; the wave is only over when it is dead
