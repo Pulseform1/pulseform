@@ -153,7 +153,7 @@
     if (botNow() || !S || S.set.notif === false && o.kind !== 'level') return;
     if (!toastEl) {
       toastEl = document.createElement('div'); toastEl.id = 'wcToasts'; document.body.appendChild(toastEl);
-      const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(330px,80vw)}#wcToasts.menu{top:calc(8px + env(safe-area-inset-top))}#wcToasts.play .wt{background:linear-gradient(180deg,rgba(38,42,54,.94),rgba(18,20,26,.94))}
+      const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(330px,80vw)}#wcToasts.menu{top:calc(8px + env(safe-area-inset-top))}@media (max-height:760px){#wcToasts.over{top:auto;bottom:calc(6px + env(safe-area-inset-bottom))}}#wcToasts.play .wt{background:linear-gradient(180deg,rgba(38,42,54,.94),rgba(18,20,26,.94))}
 .wt{display:flex;align-items:center;gap:10px;width:100%;background:linear-gradient(180deg,rgba(38,42,54,.97),rgba(18,20,26,.97));border:3px solid #14161c;outline:2px solid var(--c);border-radius:13px;padding:5px 10px;box-shadow:0 4px 0 #14161c,0 0 22px color-mix(in srgb,var(--c) 45%,transparent);font-family:Nunito,sans-serif;color:#fff;animation:wtIn .45s cubic-bezier(.3,1.6,.5,1)}
 .wt.out{animation:wtOut .35s ease-in forwards}.wt i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--c);color:#14161c;font:400 15px 'Lilita One',sans-serif;border:3px solid #14161c}
 .wt b{display:block;font:400 13px 'Lilita One',sans-serif;color:var(--c);letter-spacing:.04em}.wt span{display:block;font-weight:800;font-size:11px;color:#e8ecf2;line-height:1.2}.wt u{margin-left:auto;text-decoration:none;font:400 14px 'Lilita One',sans-serif;color:#7ad957;white-space:nowrap}
@@ -161,7 +161,7 @@
 @keyframes wtIn{from{transform:translateY(-120%) scale(.9);opacity:0}}@keyframes wtOut{to{transform:translateY(-60%);opacity:0}}@keyframes wtSpin{from{transform:rotate(-360deg) scale(.2)}}`;
       document.head.appendChild(st);
     }
-    toastEl.classList.toggle('menu', K.state !== 'play'); toastEl.classList.toggle('play', K.state === 'play');
+    toastEl.classList.toggle('menu', K.state !== 'play'); toastEl.classList.toggle('play', K.state === 'play'); toastEl.classList.toggle('over', K.state === 'over');
     // several level-ups at once become one card (the highest level, every unlock listed)
     const q = o.kind === 'level' && toastQ.find(t => t.kind === 'level');
     if (q) { q.title = o.title; q.subs = [...new Set((q.subs || q.sub.split(' · ')).concat(o.sub.split(' · ')).filter(x => x && x !== 'Keep going!'))]; q.sub = q.subs.length > 3 ? q.subs.slice(0, 3).join(' · ') + ` · +${q.subs.length - 3} more` : q.subs.join(' · ') || 'Keep going!'; q.cash = (q.cash || 0) + (o.cash || 0); } else toastQ.push(o);
@@ -227,7 +227,7 @@
     if (K.bot || !S || GS.metaDone) return; GS.metaDone = true;
     if (GS.dd) track('drive', GS.dd); if (GS.wd) track('walk', GS.wd); GS.dd = GS.wd = 0;
     S.st.runs++;
-    const hk = GS.sub === 'free' ? 'city' : GS.sub === 'waves' ? 'zombie' : GS.sub, old = S.hi[hk] || 0;
+    const hk = GS.sub === 'free' ? 'city' : GS.sub === 'waves' ? 'zombie' : GS.sub, old = S.hi[hk] || 0; GS.hiOld = old;
     // personal best: beat your own record in a mode for a bonus (races keep their own per-track times)
     if (hk !== 'race' && GS.mayhem > old && old > 0) { const b = Math.min(5000, 500 + Math.round(old / 20)); S.cash += b; S.st.earned += b; addXP(120); notify({ kind: 'ach', title: 'NEW PERSONAL BEST', sub: (MODES.find(m => m.id === hk) || MODES[0]).name + ': ' + fmt(GS.mayhem) + ' (was ' + fmt(old) + ')', cash: b, col: '#4dfcff' }); }
     if (hk !== 'race') S.hi[hk] = Math.max(old, GS.mayhem);

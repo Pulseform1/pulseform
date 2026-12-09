@@ -237,7 +237,7 @@
     $id('oText').insertAdjacentHTML('afterend', '<div class="wc-kills" id="wcKills"></div>');
     $id('bShop2').onclick = () => openShopUI('guns', 'sOver');
     const label = () => { const z = MODE === 'zombie', sb = !z && SUB !== 'free'; $id('bOther').textContent = z || sb ? 'Zombie Town' : 'Endless Waves'; $id('bOther').className = 'big' + (z || sb ? '' : ' zed'); again.textContent = z ? 'Zombies again' : SUB === 'blitz' ? 'Blitz again' : SUB === 'race' ? 'Race again' : SUB === 'explore' ? 'Explore again' : 'Play again'; again.className = 'big' + (z ? ' zed' : ''); };
-    new MutationObserver(() => { label(); menuStats(); overKills(); }).observe($id('sOver'), { attributes: true });
+    new MutationObserver(() => { label(); menuStats(); overKills(); overCard(); }).observe($id('sOver'), { attributes: true });
     new MutationObserver(menuStats).observe($id('sTitle'), { attributes: true });
     label(); menuStats();
     // the shop overlay
