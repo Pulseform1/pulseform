@@ -204,15 +204,16 @@
   function buildMenu() {
     if (menuBuilt || !$id('sTitle') || !$id('bPlay')) return; menuBuilt = true;
     kitStart = $id('bPlay').onclick;
-    const st = document.createElement('style'); st.textContent = MENU_CSS; document.head.appendChild(st);
+    const st = document.createElement('style'); st.textContent = MENU_CSS + HOME_CSS; document.head.appendChild(st);
     // the start page
     $id('sTitle').innerHTML = `<div class="wc-menu">
-      <div class="wc-title intro" id="wcTitle" title="Tap me"><span class="wc-badge">3D</span><div class="wc-w1">${letters('DEAD\u00a0END')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
+      <button class="wh-rb wh-gear" id="bGear" aria-label="Settings">${IC('gear')}</button><button class="wh-rb wh-help" id="bHelp" aria-label="How to play">?</button><button class="wh-rb wh-wheel" id="bWheel2" aria-label="Death wheel">${IC('wheel')}<i class="wh-free" id="wcReady2"></i></button>
+      <div class="wc-title intro" id="wcTitle" title="Tap me">${HOME_SKY}<span class="wc-badge">3D</span><div class="wc-w1">${letters('DEAD\u00a0END')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
       <div class="wc-tag">Steal cars · Blast everything · Survive the dead</div>
       <div class="wc-stats" id="wcStats"></div>
       <div class="wc-modes">
-        <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">ZOMBIE<br>TOWN</span><span class="s">Free roam · Dead cops · Cars</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
-        <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ENDLESS<br>WAVES</span><span class="s">Waves · Bosses</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
+        <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">ZOMBIE<br>TOWN</span><span class="s">Free roam · Dead cops · Cars</span><span class="go">PLAY ${IC('play')}</span><span class="bst" id="wcBestC"></span></button>
+        <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ENDLESS<br>WAVES</span><span class="s">Waves · Bosses</span><span class="go">PLAY ${IC('play')}</span><span class="bst" id="wcBestZ"></span></button>
       </div>
       <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">${IC('skull')} DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
       <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
@@ -228,6 +229,8 @@
     $id('bShopT').onclick = () => openShopUI('guns', 'sTitle');
     $id('bWheel').onclick = () => openWheel();
     $id('bHow').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; };
+    $id('bHelp').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; if (!h.hidden) h.scrollIntoView({ block: 'nearest' }); };
+    $id('bWheel2').onclick = () => openWheel(); $id('bGear').onclick = () => { K.audio && K.audio(); openMeta('prof'); };
     // game over: play the same mode again, switch modes, or shop
     const again = $id('bAgain');
     again.insertAdjacentHTML('afterend', '<button class="big" id="bOther"></button>');
@@ -256,7 +259,7 @@
   }
   function menuStats() {
     if (!S || !$id('wcStats')) return;
-    if (profBar()) { wheelBadge(); $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : ''; return; }
+    if (profBar()) { wheelBadge(); $id('wcBestC').innerHTML = S.bk.city ? IC('crown') + ' Best: ' + fmt(S.bk.city) + ' Kills' : ''; $id('wcBestZ').innerHTML = S.zbest ? IC('crown') + ' Best: Wave ' + S.zbest : S.bk.zombie ? IC('crown') + ' Best: ' + fmt(S.bk.zombie) + ' Kills' : ''; return; }
     $id('wcStats').innerHTML = `<span class="wc-stat cash">CASH<b>${money(S.cash)}</b></span><span class="wc-stat kills">ALL-TIME KILLS<b>${fmt(S.kills)}</b></span><span class="wc-stat">GUNS<b>${S.owned.length}/${WEAPONS.length}</b></span><span class="wc-stat">UPGRADES<b>${UPGRADES.reduce((n, u) => n + (S.up[u.id] || 0), 0)}/${UPGRADES.reduce((n, u) => n + u.prices.length, 0)}</b></span>`;
     wheelBadge();
     $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : '';
@@ -341,6 +344,7 @@
   let wheelEl = null, wheelRot = 0, spinning = false, wheelTimer = 0;
   function wheelBadge() {
     const r = $id('wcReady'); if (!r || !S) return;
+    const r2 = $id('wcReady2'); if (r2) r2.textContent = wheelReady() ? 'FREE' : '';
     if (wheelReady()) { r.textContent = 'FREE SPIN!'; r.className = 'wc-ready on'; return; }
     const m = new Date(); m.setHours(24, 0, 0, 0); const left = Math.max(0, m - new Date()), h = Math.floor(left / 36e5), mi = Math.floor(left % 36e5 / 6e4);
     r.textContent = h + 'h ' + mi + 'm'; r.className = 'wc-ready';

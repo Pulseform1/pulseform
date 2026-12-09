@@ -149,6 +149,7 @@ const GAME = {
   // Shown the moment the page opens, over everything, until the 3D city has drawn its first frames. The bar follows the
   // real steps: fetching the 3D engine, building the city, then the first frames (the dead waking up).
   // A car drives along the road as it fills, leaving a blood trail; tips rotate underneath.
+  const LOAD_MIN = 5;
   const LOAD = { el: null, t0: performance.now(), shown: 0, frames: 0, done: false };
   (function loadingScreen() {
     if (!document.body || document.getElementById('wcLoad')) return;
@@ -219,12 +220,13 @@ const GAME = {
       const g = typeof gfx === 'number' ? gfx : 0, el2 = (now - LOAD.t0) / 1000;
       if (g === 3) { clearInterval(tipT); el.querySelector('.wl-stat').innerHTML = '<span class="wl-err" style="text-align:center">Could not load the 3D engine. Check your connection.<br><button onclick="location.reload()">TRY AGAIN</button></span>'; return; }
       // where the bar is heading: creeping up while the engine downloads, then the city, then the first frames
-      const target = g < 2 ? Math.min(62, 8 + el2 * 22) : LOAD.frames < 6 ? 72 + LOAD.frames * 4 : 100;
-      msg.textContent = g < 2 ? 'Loading the engine' : LOAD.frames < 6 ? 'Building the city' : 'Waking the dead';
+      // it also stays up for at least LOAD_MIN seconds, filling steadily, so the title gets its moment
+      const target = Math.min(g < 2 ? Math.min(62, 8 + el2 * 22) : LOAD.frames < 6 ? 72 + LOAD.frames * 4 : 100, 4 + el2 / LOAD_MIN * 96);
+      msg.textContent = shown < 40 ? 'Loading the engine' : shown < 75 ? 'Building the city' : 'Waking the dead';
       shown += (target - shown) * Math.min(1, dt * (target === 100 ? 5 : 3)); if (target === 100 && shown > 99.2) shown = 100;
       fill.style.width = shown + '%'; carEl.style.left = shown + '%'; pct.textContent = Math.floor(shown) + '%';
       // gone once full (and shown for at least a moment, so it never just flashes)
-      if (shown >= 100 && el2 > 1.4) { LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out'); setTimeout(() => el.remove(), 600); return; }
+      if (shown >= 100 && el2 >= LOAD_MIN) { LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out'); setTimeout(() => el.remove(), 600); return; }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -393,6 +395,13 @@ const GAME = {
     cross: '<path d="M5 5l14 14M19 5L5 19" stroke="#ff4a3d" stroke-width="3.6" stroke-linecap="round"/>',
     sound: '<path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     mute: '<path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ff4a3d" stroke-width="2.4" stroke-linecap="round"/>',
+    play: '<path d="M6 3.5l15 8.5-15 8.5z" fill="currentColor"/>',
+    gear: '<path d="M10.3 1.5h3.4l.6 3 2 .9 2.6-1.7 2.4 2.4-1.7 2.6.9 2 3 .6v3.4l-3 .6-.9 2 1.7 2.6-2.4 2.4-2.6-1.7-2 .9-.6 3h-3.4l-.6-3-2-.9-2.6 1.7-2.4-2.4 1.7-2.6-.9-2-3-.6v-3.4l3-.6.9-2L3.7 6.2l2.4-2.4 2.6 1.7 2-.9z" fill="#fff"/><circle cx="12" cy="12" r="3.6" fill="#2a2e38"/>',
+    target: '<circle cx="11" cy="13" r="9" fill="#fff"/><circle cx="11" cy="13" r="6" fill="#2a2e38"/><circle cx="11" cy="13" r="3.2" fill="#fff"/><path d="M11 13L21 3" stroke="#14161c" stroke-width="3.4" stroke-linecap="round"/><path d="M11 13L21 3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M18 2l4 0-1 3-3 1z" fill="#ff4a3d"/>',
+    cart: '<path d="M1 3h4l3 11h11l3-8H7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M7.4 6H21l-2.4 7H9.2z" fill="#fff" opacity=".35"/><circle cx="9.5" cy="19.5" r="2.2" fill="#fff"/><circle cx="17.5" cy="19.5" r="2.2" fill="#fff"/>',
+    wheel: '<circle cx="12" cy="12" r="10.5" fill="#ffd23f"/><path d="M12 12V1.5A10.5 10.5 0 0 1 21.1 6.8z" fill="#e53935"/><path d="M12 12l9.1 5.2A10.5 10.5 0 0 1 12 22.5z" fill="#4da3ff"/><path d="M12 12v10.5a10.5 10.5 0 0 1-9.1-5.3z" fill="#7ad957"/><path d="M12 12L2.9 6.8A10.5 10.5 0 0 1 12 1.5z" fill="#ff8a3d"/><circle cx="12" cy="12" r="2.6" fill="#14161c"/>',
+    crown: '<path d="M2 8l5 4 5-8 5 8 5-4-2.4 12H4.4z" fill="#ffc531"/><circle cx="12" cy="15" r="1.6" fill="#e53935"/>',
+    cash: '<path d="M2 11l13-6 8 6-13 6z" fill="#2f9e3a"/><path d="M1 8l13-6 8 6-13 6z" fill="#5fd35a"/><ellipse cx="11.5" cy="8" rx="3" ry="1.9" fill="#2f9e3a"/>',
     tick: '<path d="M4 12.5l5 5L20 6" fill="none" stroke="#7ad957" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
   };
   // an inline icon: sized by the surrounding font-size, outlined in the game's dark ink
@@ -4234,6 +4243,51 @@ const GAME = {
     if (d.stripe) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(-L / 2 + 2, -2, L - 4, 4); }
     g.restore();
   }
+  /* ---------- the home screen look: corner buttons, skyline logo, big bottom buttons ---------- */
+  const HOME_SKY = (() => {
+    let b = '', w = '';
+    const H = [40, 62, 48, 86, 58, 100, 70, 52, 92, 64, 44, 76, 54];
+    for (let i = 0, x = 0; i < H.length; i++) {
+      const wd = 22 + (i * 7 % 12), h = H[i]; b += `<rect x="${x}" y="${110 - h}" width="${wd}" height="${h}"/>`;
+      if (i % 4 === 1) b += `<rect x="${x + wd / 2 - 1.5}" y="${110 - h - 12}" width="3" height="12"/>`;
+      for (let wy = 110 - h + 8; wy < 100; wy += 12) for (let wx = x + 5; wx < x + wd - 6; wx += 8) if ((wx * 3 + wy * 7 + i) % 5 < 2) w += `<rect x="${wx}" y="${wy}" width="4" height="5"/>`;
+      x += wd + 2;
+    }
+    return `<svg class="wh-sky" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="#14161c">${b}</g><g fill="#ffd23f" opacity=".9">${w}</g></svg>`;
+  })();
+  const HOME_CSS = `
+.wc-menu{position:relative}
+.wc-tag,.wc-row2{display:none!important}
+.wh-rb{position:absolute;top:calc(4px + env(safe-area-inset-top));z-index:5;width:clamp(44px,6.4vh,56px);height:clamp(44px,6.4vh,56px);display:grid;place-items:center;border:4px solid #14161c;border-radius:14px;background:linear-gradient(#3d4352,#262a34);box-shadow:0 5px 0 #14161c;cursor:pointer;color:#fff;font:400 26px 'Lilita One',sans-serif;padding:0}
+.wh-rb svg{width:62%;height:62%}.wh-rb:active{transform:translateY(3px);box-shadow:0 2px 0 #14161c}
+.wh-gear{left:6px}.wh-help{left:calc(14px + clamp(44px,6.4vh,56px))}.wh-wheel{right:6px}
+.wh-wheel svg{width:74%;height:74%;animation:whSpin 9s linear infinite}@keyframes whSpin{to{transform:rotate(360deg)}}
+.wh-free{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#14161c;border:3px solid #14161c;border-radius:8px;font:400 11px 'Lilita One',sans-serif;font-style:normal;padding:0 5px;line-height:15px;animation:wcBounce .9s ease-in-out infinite}.wh-free:empty{display:none}
+.wc-title{margin-top:clamp(40px,7vh,64px)!important;isolation:isolate}
+.wh-sky{position:absolute;left:50%;bottom:62%;width:118%;transform:translateX(-50%);z-index:-1;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,90,90,.45))}
+.wp-bar{width:100%!important;max-width:560px;padding:8px 14px!important;border-radius:20px!important;border-width:4px!important;box-shadow:0 6px 0 #14161c!important;background:linear-gradient(#262a34,#1b1e25)!important;gap:12px!important}
+.wp-ring{width:clamp(50px,7.4vh,62px)!important;height:clamp(50px,7.4vh,62px)!important}.wp-ring b{font-size:clamp(20px,3.2vh,26px)!important}
+.wp-t{font-size:clamp(14px,4vw,20px)!important;text-overflow:clip!important}.wp-s{font-size:clamp(11px,1.7vh,13px)!important;margin-top:1px}.wp-x{height:9px!important;margin:4px 0 0!important}
+.wp-mid>span{display:block}
+.wc-mode .bst svg,.wc-mode .go svg{position:static!important;opacity:1!important;flex:none}
+.wp-div{flex:none;width:3px;align-self:stretch;margin:6px 0;border-radius:2px;background:#3a3f4b}
+.wp-cash{display:flex;align-items:center;gap:6px;font-size:clamp(18px,5.4vw,28px)!important;color:#6dff5a!important;-webkit-text-stroke:3px #14161c;paint-order:stroke fill}.wp-cash svg{width:1.4em;height:1.4em}
+.wc-mode .go{background:linear-gradient(#ffe27a,#f5b414)!important;color:#14161c!important;border:3px solid #14161c;border-radius:999px!important;padding:4px 18px!important;box-shadow:0 4px 0 #14161c!important;font-style:italic;display:inline-flex;align-items:center;gap:6px}
+.wc-mode .go svg{width:.8em;height:.8em}
+.wc-mode .bst{left:auto!important;right:10px;top:10px;bottom:auto!important;z-index:2;display:flex;align-items:center;gap:5px;background:rgba(14,16,22,.72);border:2px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;font:400 clamp(12px,1.9vh,15px) 'Lilita One',sans-serif!important;color:#fff;text-shadow:none}
+.wc-mode .bst:empty{display:none}.wc-mode .bst svg{width:1.3em;height:1.3em}
+#wcTiles{display:block;margin-top:clamp(12px,2.2vh,20px)}
+.wh-big{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(6px,1.6vw,12px)}
+.wt-tile.wh-b{padding:clamp(8px,1.6vh,14px) 2px clamp(6px,1.2vh,10px);border-width:4px;border-radius:18px;box-shadow:0 6px 0 #14161c;background:linear-gradient(#3a4050,#252932);gap:4px}
+.wt-tile.wh-b .ic{font-size:clamp(30px,5vh,44px)}.wt-tile.wh-b .lb{font-size:clamp(12px,3.6vw,17px);letter-spacing:0;overflow:visible;-webkit-text-stroke:3px #14161c;paint-order:stroke fill}
+.wt-tile.wh-b.y{background:linear-gradient(#ffd54a,#f0a21e);border-color:#14161c;box-shadow:0 6px 0 #14161c,0 0 18px rgba(255,200,60,.35)}
+.wt-tile.wh-b .bd{top:-10px;right:-8px;min-width:26px;height:26px;border-radius:13px;font-size:15px;border:3px solid #fff}
+.wh-sm{display:flex;gap:6px;margin-top:clamp(10px,1.8vh,14px)}
+.wt-tile.wh-s{flex:1 1 auto;flex-direction:row;justify-content:center;gap:3px;padding:5px 4px;border-radius:11px;border-width:3px;box-shadow:0 3px 0 #14161c;font-size:clamp(10px,1.5vh,12px)}
+.wt-tile.wh-s .ic{font-size:14px;filter:none}.wt-tile.wh-s .lb{overflow:visible;letter-spacing:0}.wt-tile.wh-s .bd{top:-8px;right:-5px;min-width:18px;height:18px;font-size:11px}
+@media (max-height:700px){.wc-title{margin-top:34px!important}.wh-sky{width:100%}}
+@media (max-height:620px){.wc-title{margin-top:44px!important;margin-bottom:6px!important}.wc-w1{font-size:40px!important}.wh-sky{width:84%}.wp-bar{padding:5px 10px!important}.wc-mode{min-height:70px!important;padding:8px 12px!important}.wc-mode .t{font-size:22px!important}.wc-mode .s{display:none!important}.wc-mode .go{margin-top:6px}.wh-sky{display:none}.wh-big{gap:6px}.wt-tile.wh-b{padding:6px 2px}.wt-tile.wh-b .ic{font-size:26px}}
+@media (max-height:460px){.wc-title{margin-top:6px!important}.wh-sky{display:none}.wh-rb{width:40px;height:40px}.wt-tile.wh-b .ic{font-size:24px}}`;
   /* ================= the menus: start page, mode picker, game-over buttons and the shop ================= */
   // The kit's title card is replaced by Dead End Blvd's own start page (the bot's rampage keeps playing behind
   // it). The shop lives here, in the menus only: it is never open during a run.
@@ -4440,15 +4494,16 @@ const GAME = {
   function buildMenu() {
     if (menuBuilt || !$id('sTitle') || !$id('bPlay')) return; menuBuilt = true;
     kitStart = $id('bPlay').onclick;
-    const st = document.createElement('style'); st.textContent = MENU_CSS; document.head.appendChild(st);
+    const st = document.createElement('style'); st.textContent = MENU_CSS + HOME_CSS; document.head.appendChild(st);
     // the start page
     $id('sTitle').innerHTML = `<div class="wc-menu">
-      <div class="wc-title intro" id="wcTitle" title="Tap me"><span class="wc-badge">3D</span><div class="wc-w1">${letters('DEAD\u00a0END')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
+      <button class="wh-rb wh-gear" id="bGear" aria-label="Settings">${IC('gear')}</button><button class="wh-rb wh-help" id="bHelp" aria-label="How to play">?</button><button class="wh-rb wh-wheel" id="bWheel2" aria-label="Death wheel">${IC('wheel')}<i class="wh-free" id="wcReady2"></i></button>
+      <div class="wc-title intro" id="wcTitle" title="Tap me">${HOME_SKY}<span class="wc-badge">3D</span><div class="wc-w1">${letters('DEAD\u00a0END')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
       <div class="wc-tag">Steal cars · Blast everything · Survive the dead</div>
       <div class="wc-stats" id="wcStats"></div>
       <div class="wc-modes">
-        <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">ZOMBIE<br>TOWN</span><span class="s">Free roam · Dead cops · Cars</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestC"></span></button>
-        <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ENDLESS<br>WAVES</span><span class="s">Waves · Bosses</span><span class="go">PLAY ▶</span><span class="bst" id="wcBestZ"></span></button>
+        <button class="wc-mode city" id="bPlay">${ICON_CITY}<span class="t">ZOMBIE<br>TOWN</span><span class="s">Free roam · Dead cops · Cars</span><span class="go">PLAY ${IC('play')}</span><span class="bst" id="wcBestC"></span></button>
+        <button class="wc-mode zed" id="bZombie">${ICON_ZED}<span class="t">ENDLESS<br>WAVES</span><span class="s">Waves · Bosses</span><span class="go">PLAY ${IC('play')}</span><span class="bst" id="wcBestZ"></span></button>
       </div>
       <div class="wc-row2"><button class="wc-btn gold" id="bShopT">SHOP</button><button class="wc-btn death" id="bWheel">${IC('skull')} DEATH WHEEL<i class="wc-ready" id="wcReady"></i></button><button class="wc-btn dark" id="bHow">HOW TO PLAY</button></div>
       <div class="wc-how" id="wcHow" hidden><ul>${GAME.how.map(h => `<li>${h}</li>`).join('')}</ul></div>
@@ -4464,6 +4519,8 @@ const GAME = {
     $id('bShopT').onclick = () => openShopUI('guns', 'sTitle');
     $id('bWheel').onclick = () => openWheel();
     $id('bHow').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; };
+    $id('bHelp').onclick = () => { const h = $id('wcHow'); h.hidden = !h.hidden; if (!h.hidden) h.scrollIntoView({ block: 'nearest' }); };
+    $id('bWheel2').onclick = () => openWheel(); $id('bGear').onclick = () => { K.audio && K.audio(); openMeta('prof'); };
     // game over: play the same mode again, switch modes, or shop
     const again = $id('bAgain');
     again.insertAdjacentHTML('afterend', '<button class="big" id="bOther"></button>');
@@ -4492,7 +4549,7 @@ const GAME = {
   }
   function menuStats() {
     if (!S || !$id('wcStats')) return;
-    if (profBar()) { wheelBadge(); $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : ''; return; }
+    if (profBar()) { wheelBadge(); $id('wcBestC').innerHTML = S.bk.city ? IC('crown') + ' Best: ' + fmt(S.bk.city) + ' Kills' : ''; $id('wcBestZ').innerHTML = S.zbest ? IC('crown') + ' Best: Wave ' + S.zbest : S.bk.zombie ? IC('crown') + ' Best: ' + fmt(S.bk.zombie) + ' Kills' : ''; return; }
     $id('wcStats').innerHTML = `<span class="wc-stat cash">CASH<b>${money(S.cash)}</b></span><span class="wc-stat kills">ALL-TIME KILLS<b>${fmt(S.kills)}</b></span><span class="wc-stat">GUNS<b>${S.owned.length}/${WEAPONS.length}</b></span><span class="wc-stat">UPGRADES<b>${UPGRADES.reduce((n, u) => n + (S.up[u.id] || 0), 0)}/${UPGRADES.reduce((n, u) => n + u.prices.length, 0)}</b></span>`;
     wheelBadge();
     $id('wcBestC').textContent = S.bk.city ? 'Best ' + fmt(S.bk.city) + ' kills' : ''; $id('wcBestZ').textContent = S.bk.zombie || S.zbest ? 'Best ' + fmt(S.bk.zombie) + ' kills · wave ' + (S.zbest || 0) : '';
@@ -4577,6 +4634,7 @@ const GAME = {
   let wheelEl = null, wheelRot = 0, spinning = false, wheelTimer = 0;
   function wheelBadge() {
     const r = $id('wcReady'); if (!r || !S) return;
+    const r2 = $id('wcReady2'); if (r2) r2.textContent = wheelReady() ? 'FREE' : '';
     if (wheelReady()) { r.textContent = 'FREE SPIN!'; r.className = 'wc-ready on'; return; }
     const m = new Date(); m.setHours(24, 0, 0, 0); const left = Math.max(0, m - new Date()), h = Math.floor(left / 36e5), mi = Math.floor(left % 36e5 / 6e4);
     r.textContent = h + 'h ' + mi + 'm'; r.className = 'wc-ready';
@@ -4720,7 +4778,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const st = document.createElement('style'); st.textContent = META_CSS; document.head.appendChild(st);
     const modes = $id('sTitle').querySelector('.wc-modes');
     modes.insertAdjacentHTML('afterend', '<div class="wt-grid" id="wcTiles"></div>');
-    $id('wcTiles').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { K.audio && K.audio(); openMeta(b.dataset.v); } });
+    $id('wcTiles').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; K.audio && K.audio(); if (b.dataset.v === 'shop') openShopUI('guns', 'sTitle'); else openMeta(b.dataset.v); });
     $id('wcStats').addEventListener('click', () => openMeta('prof'));
     metaEl = document.createElement('div'); metaEl.id = 'wcMeta'; metaEl.hidden = true; document.body.appendChild(metaEl);
     metaEl.addEventListener('click', e => asMenu(() => metaClick(e)));
@@ -4733,15 +4791,20 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const lv = levelOf(S.xp), k = lv.into / lv.need, f = fest(), C = 2 * Math.PI * 20;
     el.className = 'wp-bar'; el.setAttribute('role', 'button');
     el.innerHTML = `<span class="wp-ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20" fill="#14161c" stroke="#2a2e38" stroke-width="5"/><circle cx="23" cy="23" r="20" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * k).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${lv.L}</b></span>
-      <span class="wp-mid"><span class="wp-t">${esc(lvlTitle())} <i>· LV ${lv.L}</i></span><span class="wp-x"><u style="width:${(k * 100).toFixed(1)}%"></u></span><span class="wp-s">${fmt(lv.into)} / ${fmt(lv.need)} XP · ${IC(f.ic)} ${esc(f.name)} · ${dur2(toMonday())} left</span></span>
-      <span class="wp-cash">${money(S.cash)}</span>`;
+      <span class="wp-mid"><span class="wp-t">${esc(lvlTitle())} <i>· LV ${lv.L}</i></span><span class="wp-s">${fmt(lv.into)} / ${fmt(lv.need)} XP</span><span class="wp-x"><u style="width:${(k * 100).toFixed(1)}%"></u></span></span>
+      <span class="wp-div"></span><span class="wp-cash">${IC('cash')}${money(S.cash)}</span>`;
     const sn = storyNext(), cr = chReady(), d = DBY[S.dist.cur] || DISTS[0], an = ACH.filter(a => S.ach[a.id]).length;
     const nd = DISTS.filter(q => q.lvl <= S.lvl && !S.dist.seen[q.id]).length;
     const T = [['mis', 'radio', 'MISSIONS', sn ? 'Next: ' + sn.name : 'Story done', sn && misAvail(sn) ? '!' : ''], ['ch', 'check', 'CHALLENGES', cr ? cr + ' to claim' : 'Daily · Weekly', cr || ''],
       ['modes', 'flag', 'MODES', 'Blitz · Race · Explore', ''], ['dist', d.ic, 'DISTRICT', d.name, nd || ''],
       ['style', 'cap', 'WARDROBE', S.cos.own.length + ' items', ''], ['garage', 'car', 'GARAGE', S.cars.length + ' cars', ''],
       ['book', 'book', 'COLLECTION', colCount(S) + secCount(S) + ' found', ''], ['ach', 'trophy', 'AWARDS', an + ' / ' + ACH.length, '']];
-    $id('wcTiles').innerHTML = T.map(([v, ic, lb, sb, bd]) => `<button class="wt-tile" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span><span class="sb">${esc(sb)}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`).join('');
+    // the four big buttons, then a row of smaller ones for everything else
+    const B4 = [['mis', 'target', 'MISSIONS', sn && misAvail(sn) ? '!' : ''], ['garage', 'car', 'GARAGE', ''], ['ch', 'trophy', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
+    const B5 = [['modes', 'flag', 'MODES', ''], ['dist', d.ic, 'CITY', nd || ''], ['style', 'cap', 'STYLE', ''], ['book', 'book', 'BOOK', ''], ['ach', 'star', 'AWARDS', '']];
+    $id('wcTiles').innerHTML = `<div class="wh-big">${B4.map(([v, ic, lb, bd]) => `<button class="wt-tile wh-b${v === 'shop' ? ' y' : ''}" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`).join('')}</div>
+      <div class="wh-sm">${B5.map(([v, ic, lb, bd]) => `<button class="wt-tile wh-s" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${esc(lb)}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`).join('')}</div>`;
+    void T; void an; void f;
     applyQuality();
     return true;
   }
@@ -4779,7 +4842,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const done = (S.ms.done[m.id] || 0) > 0, ok = misAvail(m), npc = m.npc && NBY[m.npc], dl = npc && DBY[npc.dist], dOk = !dl || dl.lvl <= S.lvl;
     const k = done && kind !== 'job' ? .25 : 1, state = !ok || !dOk ? 'lock' : done ? 'done' : 'hot';
     const why = !dOk ? `Unlocks with ${dl.name} (level ${dl.lvl})` : !ok ? (m.lvl && S.lvl < m.lvl ? 'Reach level ' + m.lvl : kind === 'story' ? 'Finish the mission before it' : 'Finish ' + ((ALLMISS().find(q => q.id === m.after) || {}).name || 'the quest before')) : '';
-    const btn = state === 'lock' ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')}</span>` : `<button class="wm-b ${done ? 'blue' : ''}" data-a="play:${m.id}">${done ? 'REPLAY' : 'PLAY ▶'}</button>`;
+    const btn = state === 'lock' ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')}</span>` : `<button class="wm-b ${done ? 'blue' : ''}" data-a="play:${m.id}">${done ? 'REPLAY' : 'PLAY ' + IC('play')}</button>`;
     return card(state, `<div class="wm-row">${extra || ''}<div style="flex:1;min-width:0"><div class="wm-n">${esc(m.name)}${done ? ' ' + IC('tick') : ''}</div><div class="wm-t">${esc(why || m.txt)}</div></div>${btn}</div>
       <div class="wm-row" style="justify-content:space-between">${rew(Math.round(m.cash * k), Math.round(m.xp * k))}<span class="wm-t">${m.steps.length} step${m.steps.length > 1 ? 's' : ''}${dl ? ' · ' + dl.ic + ' ' + dl.name : ''}${done && kind !== 'job' ? ' · replay pays 25%' : ''}</span></div>`);
   }
@@ -4808,17 +4871,17 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const mc = (m, inner, btn) => card(lockL(m) ? 'lock' : '', `<div class="wm-row"><span style="font-size:26px">${IC(m.ic || (m.id === 'zombie' ? 'zombie' : 'city'))}</span><div style="flex:1;min-width:0"><div class="wm-n">${m.name}</div><div class="wm-t">${m.sub}</div></div>${lockL(m) ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')} LV ${m.lvl}</span>` : btn}</div>${inner}`);
     const best = (v, lab) => `<div class="wm-t">${v ? 'Personal best: <b style="color:#fff">' + fmt(v) + '</b> ' + lab + ' · beat it for a bonus' : 'No score yet: set your first personal best'}</div>`;
     let h = `<div class="wm-h">PLAY <small>${IC(d.ic)} ${d.name}: change district in Districts</small></div><div class="wm-list">`;
-    h += mc(MODES[0], best(hi.city, 'mayhem'), `<button class="wm-b" data-a="mode:city">PLAY ▶</button>`);
-    h += mc(MODES[1], best(hi.zombie, 'mayhem') + (S.zbest ? `<div class="wm-t">Best wave: <b style="color:#fff">${S.zbest}</b></div>` : ''), `<button class="wm-b" data-a="mode:zombie">PLAY ▶</button>`);
-    h += mc(MODES[2], best(hi.blitz, 'points') + `<div class="wm-t">${BLITZ_T / 60} minutes on the clock. Grab ${IC('clock')} pickups for +10s. Highest mayhem wins.</div>`, `<button class="wm-b" data-a="mode:blitz">PLAY ▶</button>`);
-    h += mc(MODES[4], `<div class="wm-t">No cops, fewer zombies. Hunt the ${d.item} (${(city && city.dist === d.id ? (city.cols || []).filter(c => S.col.items[d.id + ':' + c.i]).length : Object.keys(S.col.items).filter(k => k.startsWith(d.id + ':')).length)}/10) and the 2 secrets: they show on your radar.</div>`, `<button class="wm-b" data-a="mode:explore">PLAY ▶</button>`);
+    h += mc(MODES[0], best(hi.city, 'mayhem'), `<button class="wm-b" data-a="mode:city">PLAY ${IC('play')}</button>`);
+    h += mc(MODES[1], best(hi.zombie, 'mayhem') + (S.zbest ? `<div class="wm-t">Best wave: <b style="color:#fff">${S.zbest}</b></div>` : ''), `<button class="wm-b" data-a="mode:zombie">PLAY ${IC('play')}</button>`);
+    h += mc(MODES[2], best(hi.blitz, 'points') + `<div class="wm-t">${BLITZ_T / 60} minutes on the clock. Grab ${IC('clock')} pickups for +10s. Highest mayhem wins.</div>`, `<button class="wm-b" data-a="mode:blitz">PLAY ${IC('play')}</button>`);
+    h += mc(MODES[4], `<div class="wm-t">No cops, fewer zombies. Hunt the ${d.item} (${(city && city.dist === d.id ? (city.cols || []).filter(c => S.col.items[d.id + ':' + c.i]).length : Object.keys(S.col.items).filter(k => k.startsWith(d.id + ':')).length)}/10) and the 2 secrets: they show on your radar.</div>`, `<button class="wm-b" data-a="mode:explore">PLAY ${IC('play')}</button>`);
     h += '</div>';
     const m = MODES[3];
     h += `<div class="wm-h">RACING <small>${d.name} tracks · gold, silver and bronze times · ${fest().raceK ? '<b style="color:#4dfcff">Speed Week: double race rewards!</b>' : 'race in your own ride'}</small></div><div class="wm-list">`;
     const rb = hi.race || {};
     for (const tr of raceTracks(d.id)) {
       const b = rb[tr.id], md = b ? ['', IC('bronze'), IC('silver'), IC('gold')][b.m || 0] : '';
-      h += card(lockL(m) ? 'lock' : b && b.m === 3 ? 'done' : '', `<div class="wm-row"><span style="font-size:24px">${md || IC('flag')}</span><div style="flex:1;min-width:0"><div class="wm-n">${esc(tr.name)}</div><div class="wm-t">${tr.cps} checkpoints${tr.cones ? ' · cones: +2s each hit' : ''} · ${b ? 'best ' + b.t.toFixed(2) + 's' : 'not raced yet'}</div></div>${lockL(m) ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')} LV ${m.lvl}</span>` : `<button class="wm-b" data-a="race:${tr.id}">RACE ▶</button>`}</div>`);
+      h += card(lockL(m) ? 'lock' : b && b.m === 3 ? 'done' : '', `<div class="wm-row"><span style="font-size:24px">${md || IC('flag')}</span><div style="flex:1;min-width:0"><div class="wm-n">${esc(tr.name)}</div><div class="wm-t">${tr.cps} checkpoints${tr.cones ? ' · cones: +2s each hit' : ''} · ${b ? 'best ' + b.t.toFixed(2) + 's' : 'not raced yet'}</div></div>${lockL(m) ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')} LV ${m.lvl}</span>` : `<button class="wm-b" data-a="race:${tr.id}">RACE ${IC('play')}</button>`}</div>`);
     }
     return h + '</div>';
   }
@@ -4985,7 +5048,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     let h = `<div class="wm-row" style="gap:6px;flex-wrap:wrap;margin:4px 0 8px"><span class="wm-chip">FOUND ${tot}/${max}</span><span class="wm-chip" style="--c:#ffb020">RARE CARS ${rN}/${rares.length}</span><span class="wm-chip" style="--c:#b45cff">EASTER EGGS ${eggN}/${eggs.length}</span></div><div class="wm-list">`;
     for (const d of DISTS) {
       const lk = d.lvl > S.lvl, nm = SECRET_NAMES[d.id] || SECRET_NAMES.oldtown, rare = RARE_AT[d.id];
-      const slots = Array.from({ length: 10 }, (_, i) => `<i class="${S.col.items[d.id + ':' + i] ? 'f' : ''}" style="--c:${d.col}">${S.col.items[d.id + ':' + i] ? '◆' : ''}</i>`).join('');
+      const slots = Array.from({ length: 10 }, (_, i) => `<i class="${S.col.items[d.id + ':' + i] ? 'f' : ''}" style="--c:${d.col}">${S.col.items[d.id + ':' + i] ? '*' : ''}</i>`).join('');
       const secs = nm.map((s, i) => S.col.secrets[d.id + ':' + i] ? `<b style="color:#b45cff">${esc(s[0])}</b>` : '???').join(' · ');
       h += card(lk ? 'lock' : '', `<div class="wm-row"><span style="font-size:24px">${IC(d.ic)}</span><div class="wm-n" style="flex:1">${esc(d.name)}</div><span class="wm-chip" style="--c:${d.col}">${dCount(d.id, 'items') + dCount(d.id, 'secrets')}/12</span></div>
         <div class="wm-t">${esc(d.item)}</div><div class="wm-slots">${slots}</div><div class="wm-t">Secret places: ${secs}</div>${rare ? `<div class="wm-t">Rare vehicle: ${S.cars.includes(rare) ? '<b style="color:#ffb020">' + esc(CARS[rare].name) + '</b>' : '??? (' + esc((VBY[rare] || {}).rare || 'hidden') + ')'}</div>` : ''}`);

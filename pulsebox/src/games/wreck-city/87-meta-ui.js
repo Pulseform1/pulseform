@@ -67,7 +67,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const st = document.createElement('style'); st.textContent = META_CSS; document.head.appendChild(st);
     const modes = $id('sTitle').querySelector('.wc-modes');
     modes.insertAdjacentHTML('afterend', '<div class="wt-grid" id="wcTiles"></div>');
-    $id('wcTiles').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { K.audio && K.audio(); openMeta(b.dataset.v); } });
+    $id('wcTiles').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; K.audio && K.audio(); if (b.dataset.v === 'shop') openShopUI('guns', 'sTitle'); else openMeta(b.dataset.v); });
     $id('wcStats').addEventListener('click', () => openMeta('prof'));
     metaEl = document.createElement('div'); metaEl.id = 'wcMeta'; metaEl.hidden = true; document.body.appendChild(metaEl);
     metaEl.addEventListener('click', e => asMenu(() => metaClick(e)));
@@ -80,15 +80,20 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const lv = levelOf(S.xp), k = lv.into / lv.need, f = fest(), C = 2 * Math.PI * 20;
     el.className = 'wp-bar'; el.setAttribute('role', 'button');
     el.innerHTML = `<span class="wp-ring"><svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="20" fill="#14161c" stroke="#2a2e38" stroke-width="5"/><circle cx="23" cy="23" r="20" fill="none" stroke="#ffd23f" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * k).toFixed(1)} ${C.toFixed(1)}"/></svg><b>${lv.L}</b></span>
-      <span class="wp-mid"><span class="wp-t">${esc(lvlTitle())} <i>· LV ${lv.L}</i></span><span class="wp-x"><u style="width:${(k * 100).toFixed(1)}%"></u></span><span class="wp-s">${fmt(lv.into)} / ${fmt(lv.need)} XP · ${IC(f.ic)} ${esc(f.name)} · ${dur2(toMonday())} left</span></span>
-      <span class="wp-cash">${money(S.cash)}</span>`;
+      <span class="wp-mid"><span class="wp-t">${esc(lvlTitle())} <i>· LV ${lv.L}</i></span><span class="wp-s">${fmt(lv.into)} / ${fmt(lv.need)} XP</span><span class="wp-x"><u style="width:${(k * 100).toFixed(1)}%"></u></span></span>
+      <span class="wp-div"></span><span class="wp-cash">${IC('cash')}${money(S.cash)}</span>`;
     const sn = storyNext(), cr = chReady(), d = DBY[S.dist.cur] || DISTS[0], an = ACH.filter(a => S.ach[a.id]).length;
     const nd = DISTS.filter(q => q.lvl <= S.lvl && !S.dist.seen[q.id]).length;
     const T = [['mis', 'radio', 'MISSIONS', sn ? 'Next: ' + sn.name : 'Story done', sn && misAvail(sn) ? '!' : ''], ['ch', 'check', 'CHALLENGES', cr ? cr + ' to claim' : 'Daily · Weekly', cr || ''],
       ['modes', 'flag', 'MODES', 'Blitz · Race · Explore', ''], ['dist', d.ic, 'DISTRICT', d.name, nd || ''],
       ['style', 'cap', 'WARDROBE', S.cos.own.length + ' items', ''], ['garage', 'car', 'GARAGE', S.cars.length + ' cars', ''],
       ['book', 'book', 'COLLECTION', colCount(S) + secCount(S) + ' found', ''], ['ach', 'trophy', 'AWARDS', an + ' / ' + ACH.length, '']];
-    $id('wcTiles').innerHTML = T.map(([v, ic, lb, sb, bd]) => `<button class="wt-tile" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span><span class="sb">${esc(sb)}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`).join('');
+    // the four big buttons, then a row of smaller ones for everything else
+    const B4 = [['mis', 'target', 'MISSIONS', sn && misAvail(sn) ? '!' : ''], ['garage', 'car', 'GARAGE', ''], ['ch', 'trophy', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
+    const B5 = [['modes', 'flag', 'MODES', ''], ['dist', d.ic, 'CITY', nd || ''], ['style', 'cap', 'STYLE', ''], ['book', 'book', 'BOOK', ''], ['ach', 'star', 'AWARDS', '']];
+    $id('wcTiles').innerHTML = `<div class="wh-big">${B4.map(([v, ic, lb, bd]) => `<button class="wt-tile wh-b${v === 'shop' ? ' y' : ''}" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`).join('')}</div>
+      <div class="wh-sm">${B5.map(([v, ic, lb, bd]) => `<button class="wt-tile wh-s" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${esc(lb)}</span>${bd ? `<span class="bd">${bd}</span>` : ''}</button>`).join('')}</div>`;
+    void T; void an; void f;
     applyQuality();
     return true;
   }
@@ -126,7 +131,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const done = (S.ms.done[m.id] || 0) > 0, ok = misAvail(m), npc = m.npc && NBY[m.npc], dl = npc && DBY[npc.dist], dOk = !dl || dl.lvl <= S.lvl;
     const k = done && kind !== 'job' ? .25 : 1, state = !ok || !dOk ? 'lock' : done ? 'done' : 'hot';
     const why = !dOk ? `Unlocks with ${dl.name} (level ${dl.lvl})` : !ok ? (m.lvl && S.lvl < m.lvl ? 'Reach level ' + m.lvl : kind === 'story' ? 'Finish the mission before it' : 'Finish ' + ((ALLMISS().find(q => q.id === m.after) || {}).name || 'the quest before')) : '';
-    const btn = state === 'lock' ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')}</span>` : `<button class="wm-b ${done ? 'blue' : ''}" data-a="play:${m.id}">${done ? 'REPLAY' : 'PLAY ▶'}</button>`;
+    const btn = state === 'lock' ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')}</span>` : `<button class="wm-b ${done ? 'blue' : ''}" data-a="play:${m.id}">${done ? 'REPLAY' : 'PLAY ' + IC('play')}</button>`;
     return card(state, `<div class="wm-row">${extra || ''}<div style="flex:1;min-width:0"><div class="wm-n">${esc(m.name)}${done ? ' ' + IC('tick') : ''}</div><div class="wm-t">${esc(why || m.txt)}</div></div>${btn}</div>
       <div class="wm-row" style="justify-content:space-between">${rew(Math.round(m.cash * k), Math.round(m.xp * k))}<span class="wm-t">${m.steps.length} step${m.steps.length > 1 ? 's' : ''}${dl ? ' · ' + dl.ic + ' ' + dl.name : ''}${done && kind !== 'job' ? ' · replay pays 25%' : ''}</span></div>`);
   }
@@ -155,17 +160,17 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const mc = (m, inner, btn) => card(lockL(m) ? 'lock' : '', `<div class="wm-row"><span style="font-size:26px">${IC(m.ic || (m.id === 'zombie' ? 'zombie' : 'city'))}</span><div style="flex:1;min-width:0"><div class="wm-n">${m.name}</div><div class="wm-t">${m.sub}</div></div>${lockL(m) ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')} LV ${m.lvl}</span>` : btn}</div>${inner}`);
     const best = (v, lab) => `<div class="wm-t">${v ? 'Personal best: <b style="color:#fff">' + fmt(v) + '</b> ' + lab + ' · beat it for a bonus' : 'No score yet: set your first personal best'}</div>`;
     let h = `<div class="wm-h">PLAY <small>${IC(d.ic)} ${d.name}: change district in Districts</small></div><div class="wm-list">`;
-    h += mc(MODES[0], best(hi.city, 'mayhem'), `<button class="wm-b" data-a="mode:city">PLAY ▶</button>`);
-    h += mc(MODES[1], best(hi.zombie, 'mayhem') + (S.zbest ? `<div class="wm-t">Best wave: <b style="color:#fff">${S.zbest}</b></div>` : ''), `<button class="wm-b" data-a="mode:zombie">PLAY ▶</button>`);
-    h += mc(MODES[2], best(hi.blitz, 'points') + `<div class="wm-t">${BLITZ_T / 60} minutes on the clock. Grab ${IC('clock')} pickups for +10s. Highest mayhem wins.</div>`, `<button class="wm-b" data-a="mode:blitz">PLAY ▶</button>`);
-    h += mc(MODES[4], `<div class="wm-t">No cops, fewer zombies. Hunt the ${d.item} (${(city && city.dist === d.id ? (city.cols || []).filter(c => S.col.items[d.id + ':' + c.i]).length : Object.keys(S.col.items).filter(k => k.startsWith(d.id + ':')).length)}/10) and the 2 secrets: they show on your radar.</div>`, `<button class="wm-b" data-a="mode:explore">PLAY ▶</button>`);
+    h += mc(MODES[0], best(hi.city, 'mayhem'), `<button class="wm-b" data-a="mode:city">PLAY ${IC('play')}</button>`);
+    h += mc(MODES[1], best(hi.zombie, 'mayhem') + (S.zbest ? `<div class="wm-t">Best wave: <b style="color:#fff">${S.zbest}</b></div>` : ''), `<button class="wm-b" data-a="mode:zombie">PLAY ${IC('play')}</button>`);
+    h += mc(MODES[2], best(hi.blitz, 'points') + `<div class="wm-t">${BLITZ_T / 60} minutes on the clock. Grab ${IC('clock')} pickups for +10s. Highest mayhem wins.</div>`, `<button class="wm-b" data-a="mode:blitz">PLAY ${IC('play')}</button>`);
+    h += mc(MODES[4], `<div class="wm-t">No cops, fewer zombies. Hunt the ${d.item} (${(city && city.dist === d.id ? (city.cols || []).filter(c => S.col.items[d.id + ':' + c.i]).length : Object.keys(S.col.items).filter(k => k.startsWith(d.id + ':')).length)}/10) and the 2 secrets: they show on your radar.</div>`, `<button class="wm-b" data-a="mode:explore">PLAY ${IC('play')}</button>`);
     h += '</div>';
     const m = MODES[3];
     h += `<div class="wm-h">RACING <small>${d.name} tracks · gold, silver and bronze times · ${fest().raceK ? '<b style="color:#4dfcff">Speed Week: double race rewards!</b>' : 'race in your own ride'}</small></div><div class="wm-list">`;
     const rb = hi.race || {};
     for (const tr of raceTracks(d.id)) {
       const b = rb[tr.id], md = b ? ['', IC('bronze'), IC('silver'), IC('gold')][b.m || 0] : '';
-      h += card(lockL(m) ? 'lock' : b && b.m === 3 ? 'done' : '', `<div class="wm-row"><span style="font-size:24px">${md || IC('flag')}</span><div style="flex:1;min-width:0"><div class="wm-n">${esc(tr.name)}</div><div class="wm-t">${tr.cps} checkpoints${tr.cones ? ' · cones: +2s each hit' : ''} · ${b ? 'best ' + b.t.toFixed(2) + 's' : 'not raced yet'}</div></div>${lockL(m) ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')} LV ${m.lvl}</span>` : `<button class="wm-b" data-a="race:${tr.id}">RACE ▶</button>`}</div>`);
+      h += card(lockL(m) ? 'lock' : b && b.m === 3 ? 'done' : '', `<div class="wm-row"><span style="font-size:24px">${md || IC('flag')}</span><div style="flex:1;min-width:0"><div class="wm-n">${esc(tr.name)}</div><div class="wm-t">${tr.cps} checkpoints${tr.cones ? ' · cones: +2s each hit' : ''} · ${b ? 'best ' + b.t.toFixed(2) + 's' : 'not raced yet'}</div></div>${lockL(m) ? `<span class="wm-chip" style="--c:#aab2c0">${IC('lock')} LV ${m.lvl}</span>` : `<button class="wm-b" data-a="race:${tr.id}">RACE ${IC('play')}</button>`}</div>`);
     }
     return h + '</div>';
   }
@@ -332,7 +337,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     let h = `<div class="wm-row" style="gap:6px;flex-wrap:wrap;margin:4px 0 8px"><span class="wm-chip">FOUND ${tot}/${max}</span><span class="wm-chip" style="--c:#ffb020">RARE CARS ${rN}/${rares.length}</span><span class="wm-chip" style="--c:#b45cff">EASTER EGGS ${eggN}/${eggs.length}</span></div><div class="wm-list">`;
     for (const d of DISTS) {
       const lk = d.lvl > S.lvl, nm = SECRET_NAMES[d.id] || SECRET_NAMES.oldtown, rare = RARE_AT[d.id];
-      const slots = Array.from({ length: 10 }, (_, i) => `<i class="${S.col.items[d.id + ':' + i] ? 'f' : ''}" style="--c:${d.col}">${S.col.items[d.id + ':' + i] ? '◆' : ''}</i>`).join('');
+      const slots = Array.from({ length: 10 }, (_, i) => `<i class="${S.col.items[d.id + ':' + i] ? 'f' : ''}" style="--c:${d.col}">${S.col.items[d.id + ':' + i] ? '*' : ''}</i>`).join('');
       const secs = nm.map((s, i) => S.col.secrets[d.id + ':' + i] ? `<b style="color:#b45cff">${esc(s[0])}</b>` : '???').join(' · ');
       h += card(lk ? 'lock' : '', `<div class="wm-row"><span style="font-size:24px">${IC(d.ic)}</span><div class="wm-n" style="flex:1">${esc(d.name)}</div><span class="wm-chip" style="--c:${d.col}">${dCount(d.id, 'items') + dCount(d.id, 'secrets')}/12</span></div>
         <div class="wm-t">${esc(d.item)}</div><div class="wm-slots">${slots}</div><div class="wm-t">Secret places: ${secs}</div>${rare ? `<div class="wm-t">Rare vehicle: ${S.cars.includes(rare) ? '<b style="color:#ffb020">' + esc(CARS[rare].name) + '</b>' : '??? (' + esc((VBY[rare] || {}).rare || 'hidden') + ')'}</div>` : ''}`);

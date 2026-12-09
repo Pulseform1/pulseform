@@ -2,6 +2,7 @@
   // Shown the moment the page opens, over everything, until the 3D city has drawn its first frames. The bar follows the
   // real steps: fetching the 3D engine, building the city, then the first frames (the dead waking up).
   // A car drives along the road as it fills, leaving a blood trail; tips rotate underneath.
+  const LOAD_MIN = 5;
   const LOAD = { el: null, t0: performance.now(), shown: 0, frames: 0, done: false };
   (function loadingScreen() {
     if (!document.body || document.getElementById('wcLoad')) return;
@@ -72,12 +73,13 @@
       const g = typeof gfx === 'number' ? gfx : 0, el2 = (now - LOAD.t0) / 1000;
       if (g === 3) { clearInterval(tipT); el.querySelector('.wl-stat').innerHTML = '<span class="wl-err" style="text-align:center">Could not load the 3D engine. Check your connection.<br><button onclick="location.reload()">TRY AGAIN</button></span>'; return; }
       // where the bar is heading: creeping up while the engine downloads, then the city, then the first frames
-      const target = g < 2 ? Math.min(62, 8 + el2 * 22) : LOAD.frames < 6 ? 72 + LOAD.frames * 4 : 100;
-      msg.textContent = g < 2 ? 'Loading the engine' : LOAD.frames < 6 ? 'Building the city' : 'Waking the dead';
+      // it also stays up for at least LOAD_MIN seconds, filling steadily, so the title gets its moment
+      const target = Math.min(g < 2 ? Math.min(62, 8 + el2 * 22) : LOAD.frames < 6 ? 72 + LOAD.frames * 4 : 100, 4 + el2 / LOAD_MIN * 96);
+      msg.textContent = shown < 40 ? 'Loading the engine' : shown < 75 ? 'Building the city' : 'Waking the dead';
       shown += (target - shown) * Math.min(1, dt * (target === 100 ? 5 : 3)); if (target === 100 && shown > 99.2) shown = 100;
       fill.style.width = shown + '%'; carEl.style.left = shown + '%'; pct.textContent = Math.floor(shown) + '%';
       // gone once full (and shown for at least a moment, so it never just flashes)
-      if (shown >= 100 && el2 > 1.4) { LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out'); setTimeout(() => el.remove(), 600); return; }
+      if (shown >= 100 && el2 >= LOAD_MIN) { LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out'); setTimeout(() => el.remove(), 600); return; }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);

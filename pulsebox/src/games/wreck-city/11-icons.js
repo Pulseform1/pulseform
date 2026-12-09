@@ -35,6 +35,13 @@
     cross: '<path d="M5 5l14 14M19 5L5 19" stroke="#ff4a3d" stroke-width="3.6" stroke-linecap="round"/>',
     sound: '<path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
     mute: '<path d="M3 9h4l5-4v14l-5-4H3z" fill="#fff"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ff4a3d" stroke-width="2.4" stroke-linecap="round"/>',
+    play: '<path d="M6 3.5l15 8.5-15 8.5z" fill="currentColor"/>',
+    gear: '<path d="M10.3 1.5h3.4l.6 3 2 .9 2.6-1.7 2.4 2.4-1.7 2.6.9 2 3 .6v3.4l-3 .6-.9 2 1.7 2.6-2.4 2.4-2.6-1.7-2 .9-.6 3h-3.4l-.6-3-2-.9-2.6 1.7-2.4-2.4 1.7-2.6-.9-2-3-.6v-3.4l3-.6.9-2L3.7 6.2l2.4-2.4 2.6 1.7 2-.9z" fill="#fff"/><circle cx="12" cy="12" r="3.6" fill="#2a2e38"/>',
+    target: '<circle cx="11" cy="13" r="9" fill="#fff"/><circle cx="11" cy="13" r="6" fill="#2a2e38"/><circle cx="11" cy="13" r="3.2" fill="#fff"/><path d="M11 13L21 3" stroke="#14161c" stroke-width="3.4" stroke-linecap="round"/><path d="M11 13L21 3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><path d="M18 2l4 0-1 3-3 1z" fill="#ff4a3d"/>',
+    cart: '<path d="M1 3h4l3 11h11l3-8H7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M7.4 6H21l-2.4 7H9.2z" fill="#fff" opacity=".35"/><circle cx="9.5" cy="19.5" r="2.2" fill="#fff"/><circle cx="17.5" cy="19.5" r="2.2" fill="#fff"/>',
+    wheel: '<circle cx="12" cy="12" r="10.5" fill="#ffd23f"/><path d="M12 12V1.5A10.5 10.5 0 0 1 21.1 6.8z" fill="#e53935"/><path d="M12 12l9.1 5.2A10.5 10.5 0 0 1 12 22.5z" fill="#4da3ff"/><path d="M12 12v10.5a10.5 10.5 0 0 1-9.1-5.3z" fill="#7ad957"/><path d="M12 12L2.9 6.8A10.5 10.5 0 0 1 12 1.5z" fill="#ff8a3d"/><circle cx="12" cy="12" r="2.6" fill="#14161c"/>',
+    crown: '<path d="M2 8l5 4 5-8 5 8 5-4-2.4 12H4.4z" fill="#ffc531"/><circle cx="12" cy="15" r="1.6" fill="#e53935"/>',
+    cash: '<path d="M2 11l13-6 8 6-13 6z" fill="#2f9e3a"/><path d="M1 8l13-6 8 6-13 6z" fill="#5fd35a"/><ellipse cx="11.5" cy="8" rx="3" ry="1.9" fill="#2f9e3a"/>',
     tick: '<path d="M4 12.5l5 5L20 6" fill="none" stroke="#7ad957" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
   };
   // an inline icon: sized by the surrounding font-size, outlined in the game's dark ink
