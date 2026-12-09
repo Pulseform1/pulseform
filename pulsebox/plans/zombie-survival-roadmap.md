@@ -59,8 +59,20 @@ many to store, so the town is **generated from a seed** and only what you change
   (fewer fresh foods as days pass). Until then it is just a seed. This is how a huge town stays light.
 - **Saves are diffs:** only changed chunks (opened containers, broken windows, dropped items, builds, dead zombies)
   go to storage (IndexedDB on the device; the server for co-op). A month-long save should stay under a few MB.
-- **Look:** 2.5D isometric with a fixed angle, drawn with WebGL (three.js, which we already use), buildings with
-  their roofs fading when you go inside, a fog-of-war cone for what your character can see.
+- **Look: low-poly 3D seen from a fixed isometric angle**, the same kind of view as the game we studied, but every
+  model ours. Built in three.js (which we already use):
+  - **Camera:** orthographic, about 30 degrees down and 45 degrees round, with zoom in and out. No free rotation
+    at first, so every building reads the same way.
+  - **Models:** simple low-poly shapes with flat colours and soft vertex shading (no textures needed), so thousands
+    of objects stay cheap. Houses are walls, roofs, doors and windows snapped from a kit; furniture is a few boxes each.
+  - **Characters:** chunky low-poly people with a few bones (walk, run, sneak, swing, bite, fall), zombies the same
+    bodies with torn clothes, grey skin and a lurch.
+  - **Inside view:** walls between the camera and you drop to knee height and roofs fade out when you walk in, so
+    you always see your character and the room.
+  - **Light and mood:** a day and night cycle, flashlight and lamp light that you can see from outside (and so can
+    zombies), rain, fog, and a vision cone that darkens what your character can't see.
+  - **Speed tricks:** instanced meshes for repeated things (fences, trees, cars, shelves, zombies), one merged mesh
+    per chunk for walls and floors, and lower detail far away.
 
 ---
 
@@ -90,7 +102,8 @@ many to store, so the town is **generated from a seed** and only what you change
 **M0: Paper and spikes (1 to 2 weeks)**
 - Town generator spike: seed to 4 km county map, shown as a minimap image. Measure generation time.
 - Chunk streaming spike: walk across the whole county at speed with steady frame rate on a low-end phone.
-- Decide the art style with 3 mock screenshots.
+- Low-poly art test: one house built from the wall kit, a few pieces of furniture, a survivor and a zombie, seen
+  from the isometric camera by day, at night with a flashlight, and with the roof faded out. Three screenshots.
 
 **M1: The vertical slice, "one street" (3 weeks)**
 - One suburb street, 12 houses, all enterable and lootable, 40 zombies, needs, death screen.
