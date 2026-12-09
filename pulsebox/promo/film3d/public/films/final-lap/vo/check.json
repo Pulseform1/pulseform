@@ -240,16 +240,14 @@
   "heard": "same time to the tenth but kiki crossed first"
  },
  "s22": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.954,
-  "extra": [
-   "oh"
-  ],
-  "wp": 0.72,
-  "rate": 4.35,
-  "sim": 0.912,
-  "pesq": 3.93,
-  "heard": "duke went the same color as her sparks oh"
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.31,
+  "rate": 3.23,
+  "sim": 0.899,
+  "pesq": 3.83,
+  "heard": "dukes face went the same color as her sparks"
  },
  "n90": {
   "note": "clean",
