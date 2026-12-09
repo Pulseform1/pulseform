@@ -117,7 +117,8 @@
    "cap": "Ray gets in at *5:01.* Before then... it *isn't him.*",
    "gap": 1.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.363
   },
   {
    "id": "s8",
@@ -127,7 +128,8 @@
    "cap": "*\"Whatever walks in* wearing *my face...* stay behind that *counter.\"*",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.918
   },
   {
    "id": "s9",
@@ -137,7 +139,8 @@
    "cap": "*Ten nights.* Every *rule.*",
    "gap": 1.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.879
   },
   {
    "id": "s10",

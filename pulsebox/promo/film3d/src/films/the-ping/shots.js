@@ -190,16 +190,16 @@ export async function makeShots(renderer, tl) {
     flare(lt, s, t) {   // outside: the flare goes out... and it is right there, in front of you, jaws open. It recoils from the light.
       base(t); inside({ red: 0.3, crt: 0.04, leds: 0, ext: true }); showBeast();
       const tF = 0.45, tI = 0.7, fk = clamp((lt - tI) / 0.1), rec = easeOut(clamp((lt - tI - 0.5) / 1.5));
-      const fp = lt < tI ? W(0.3, -0.6, -2.9).lerp(W(1.5, -0.4, -4.8), clamp((lt - tF) / (tI - tF))) : W(1.5 + (lt - tI) * 0.1, -0.4 - (lt - tI) * 0.2, -4.8 - (lt - tI) * 0.1);
+      const fp = lt < tI ? W(0.3, -0.6, -2.9).lerp(W(0.9, -1.2, -9.5), clamp((lt - tF) / (tI - tF))) : W(0.9 + (lt - tI) * 0.1, -1.2 - (lt - tI) * 0.25, -9.5 - (lt - tI) * 0.1);
       if (lt > tF) A.flareAt(fp, lt < tI ? 0.03 : fk * (1 - clamp((lt - s.dur + 0.5) / 0.5) * 0.4), t, Math.max(0, lt - tI));
       A.fL.intensity *= 0.045;
       // its head, nine metres off the nose and facing it, jaws open; it snaps back, up and away into the dark
-      const hp = W(lerp(-0.2, -5, rec), lerp(1.6, 7, rec), lerp(-8.0, -21, rec)), look = W(2.5, -0.5, 0.5);
+      const hp = W(lerp(-1.5, -6, rec), lerp(1.2, 7, rec), lerp(-15, -27, rec)), look = W(1.5, -0.3, -2);
       const gaze = look.clone().sub(hp).normalize(), back = gaze.clone().negate().applyAxisAngle(UP, rec * 1.2);
       const side = new THREE.Vector3().crossVectors(back, UP).normalize();
       const pts = Array.from({ length: 26 }, (_, j) => hp.clone().addScaledVector(back, 1 + j * SEG * 0.9).addScaledVector(side, Math.sin(j * 0.3 + 0.4) * j * 0.22).add(V(0, -j * 0.22 + Math.sin(j * 0.45 + t * 0.6) * 0.6, 0)));
-      beast.pose(pts, { t, open: lt < tI ? 0.4 : lerp(1, 0.2, rec), glow: lt < tI ? 0.25 : 0.12, jaw: lt < tI ? 0.3 : lerp(1, 0.15, rec), sprite: lt < tI });
-      const cp = W(lerp(3.6, 3.9, clamp(lt / s.dur)), -0.9, lerp(0.6, 1.0, clamp(lt / s.dur))); aim(cam, cp, W(-0.2, 1.2, -7.5), 54); hand(cam, 0.02, t); if (lt > tI) shake(cam, 0.08 * clamp(1 - (lt - tI) / 0.7), t);
+      beast.pose(pts, { t, open: lt < tI ? 0.4 : lerp(1, 0.2, rec), glow: lt < tI ? 0.25 : 0.12, jaw: lt < tI ? 0.25 : lerp(0.65, 0.12, rec), sprite: lt < tI });
+      const cp = W(lerp(3.2, 3.5, clamp(lt / s.dur)), 0.6, lerp(-1.4, -1.0, clamp(lt / s.dur))); aim(cam, cp, W(-1.8, 0.3, -15), 50); hand(cam, 0.02, t); if (lt > tI) shake(cam, 0.08 * clamp(1 - (lt - tI) / 0.7), t);
       A.update(t, { fog: 0.03, snowBase: 0.01 });
       return { set: A, exposure: 1.0, post: POST({ grade: { water: 0.12 } }), fx: FX({ vignette: 0.7, flash: lt > tI && lt < tI + 0.07 ? 0.4 : 0 }) };
     },
@@ -233,7 +233,7 @@ export async function makeShots(renderer, tl) {
       if (lt < tS + 1.0) {   // BANG: the eye at the glass, jaws wide, teeth on the window, the glass cracking
         const hit = u < 0.75; inside({ red: 0.9, crt: 0.3, leds: 0 }); drawScope({ t: lt, eye: { t: lt, op: 1 }, red: 1, tear: 1 });
         if (hit) { const at = winC().addScaledVector(subF, lerp(1.0, 1.6, easeOut(clamp(u / 0.35)))).add(V(0.05, 0.3, 0)); cu(at, 1, t, 1);
-          A.spill.position.copy(winC().addScaledVector(subF, 0.45)); A.spill.intensity = 3; C.cracks.material.opacity = clamp(u / 0.06); }
+          A.spill.position.copy(winC().addScaledVector(subF, 0.45).add(V(0, 0.5, 0))); A.spill.intensity = 1.2; C.cracks.material.opacity = clamp(u / 0.06); }
         const sp = seat(); cam.position.copy(sp).lerp(winC(), 0.36 - easeOut(clamp(u / 0.2)) * 0.08); cam.up.copy(UP); cam.lookAt(winC()); cam.fov = 58; cam.updateProjectionMatrix(); shake(cam, 0.03 * clamp(1 - u / 0.9) + 0.002, t);
         A.update(t, { fog: 0.05 });
         return { set: A, exposure: 1.3, post: POST({ grade: { ca: 4 } }), fx: FX({ vignette: 0.8, flash: u < 0.05 ? 0.3 : 0, red: u < 0.4 ? 0.18 * (1 - u / 0.4) : 0, black: u > 0.75 ? 1 : 0 }) };

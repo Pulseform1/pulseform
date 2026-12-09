@@ -254,7 +254,7 @@ function makeStalker(U) {
   const palate = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshStandardMaterial({ color: 0x1e0809, roughness: 0.3, side: THREE.DoubleSide })); palate.rotation.x = Math.PI / 2; palate.scale.set(2.05, 4.2, 1); palate.position.set(0, 0.2, -2.45); head.add(palate);
   const mouthM = new THREE.MeshStandardMaterial({ color: 0x1a0707, roughness: 0.3, side: THREE.BackSide });
   const throat = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), mouthM); throat.scale.set(1.9, 0.9, 3.6); throat.position.set(0, 0.1, -2.5); head.add(throat);
-  const toothM = new THREE.MeshPhysicalMaterial({ color: 0xcfc6a8, roughness: 0.25, clearcoat: 1 });
+  const toothM = new THREE.MeshPhysicalMaterial({ color: 0x8f8470, roughness: 0.35, clearcoat: 0.6 });
   const thG = new THREE.ConeGeometry(0.06, 1, 6); thG.rotateX(Math.PI); thG.translate(0, -0.5, 0);
   const NT = 120, upT = new THREE.InstancedMesh(thG, toothM, NT), loT = new THREE.InstancedMesh(thG, toothM, NT); head.add(upT); jawP.add(loT);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = V(1, 1, 1), R = rng(3);
@@ -274,7 +274,7 @@ function makeStalker(U) {
   const eyeL = new THREE.PointLight(0xfff0c0, 0, 9, 1.8); eyeL.position.set(0, 0.8, -6.5); head.add(eyeL);
   // barbels: four long feelers off the snout, reaching forward
   const barbM = pingify(new THREE.MeshStandardMaterial({ color: 0x2e2b27, roughness: 0.7 }), U), barbs = [];
-  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), barbM); m.frustumCulled = false; head.add(m); barbs.push(m); }
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), barbM); m.frustumCulled = false; m.visible = false; head.add(m); barbs.push(m); }   // (hidden: they read as strings)
   const st = { pts: null };
   // ---- pose: pts = 26 world points from the head back; jaw 0..1; eyes 0 shut .. 1 open
   const frames = [];
@@ -312,8 +312,8 @@ function makeStalker(U) {
     for (const e of eyes) { const ap = 0.06 + open * 0.5; e.lids[0].rotation.x = ap; e.lids[1].rotation.x = -ap; e.glow.material.opacity = sprite ? 0.35 * open * glow : 0; }
     eyeM.emissiveIntensity = 1.4 * glow; eyeL.intensity = 2 * open * glow * glow;
     barbs.forEach((m, k2) => { const sx = k2 < 2 ? 1 : -1, o = k2 % 2 ? 0.35 : 0.9, pts2 = [];
-      for (let i = 0; i <= 18; i++) { const u = i / 18; pts2.push(V(sx * (o + u * (1.6 + o) + Math.sin(t * 1.4 + k2 * 2 + u * 3) * u * 1.2), -0.25 - u * 0.8 + Math.sin(t * 1.1 + k2 + u * 4) * u * 0.9, -6.3 - u * 7.5)); }
-      m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 40, 0.045, 6); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { /* taper */ }
+      for (let i = 0; i <= 18; i++) { const u = i / 18; pts2.push(V(sx * (o + u * (1.0 + o) + Math.sin(t * 1.4 + k2 * 2 + u * 3) * u * 0.35), -0.25 - u * 1.4 + Math.sin(t * 1.1 + k2 + u * 4) * u * 0.3, -6.3 - u * 3.2)); }
+      m.geometry.dispose(); m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 30, 0.028, 6); const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { /* taper */ }
     });
   }
   return { grp, pose, head, eyes, jawP, skin, frames, curvePts: () => st.pts };
@@ -334,7 +334,7 @@ function makeEyeCU(U) {
   const skin = new THREE.MeshPhysicalMaterial({ map: ctex(c), bumpMap: ctex(b, false), bumpScale: 10, roughness: 0.7, clearcoat: 0.15, clearcoatRoughness: 0.5, side: THREE.DoubleSide });
   const NX = 220, NY = 170, SW = 4.4, SH = 3.4, geo = new THREE.PlaneGeometry(SW, SH, NX, NY), P = geo.attributes.position, base = Float32Array.from(P.array);
   const mesh = new THREE.Mesh(geo, skin); grp.add(mesh);
-  const E = eyeTex(), eyeM = new THREE.MeshPhysicalMaterial({ map: E.map, emissiveMap: E.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const E = eyeTex(), eyeM = new THREE.MeshPhysicalMaterial({ map: E.map, emissiveMap: E.emissiveMap, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.35, clearcoat: 0.45, clearcoatRoughness: 0.28 });
   const EZ = 0.2, ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 96, 64), eyeM); ball.rotation.y = -Math.PI / 2; ball.position.z = EZ; grp.add(ball);   // map centre faces +z (toward the viewer)
   // the lids: the skin itself wraps over the ball (see set()), and an almond-shaped opening is cut in it in the shader; the edge darkens (lid margin)
   const lidU = { uTop: { value: 0.3 }, uBot: { value: 0.15 }, uW: { value: 0.46 } }, almond = `
@@ -419,8 +419,8 @@ export async function createAbyss(renderer, scopeTex) {
         float b = uBase + cone(uL0, uD0, p) + cone(uL1, uD1, p); float fd = length(p - uF.xyz); float f = uF.w / (1.0 + fd * fd * 0.03); float rd = length(p - uR.xyz); float r = uR.w / (1.0 + rd * rd * 0.6);
         float pd = length(p - uP.xyz); float pg = uPa * exp(-pow((pd - uP.w) / 1.5, 2.0)) * 2.0;
         vB = b + f + r + pg; vC = (vec3(0.75, 0.88, 0.95) * (b + 0.0) + vec3(1.0, 0.45, 0.2) * f + vec3(1.0, 0.12, 0.08) * r + vec3(0.35, 1.0, 0.6) * pg) / max(vB, 1e-4);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = sz * uScale * 7.0 / -mv.z; if (length(p - uHole.xyz) < uHole.w) vB = 0.0; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying float vB; varying vec3 vC; void main() { vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(d)); gl_FragColor = vec4(vC * min(vB, 3.0) * a, 1.0); }` }));
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = min(sz * uScale * 7.0 / -mv.z, 14.0); if (length(p - uHole.xyz) < uHole.w) vB = 0.0; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `varying float vB; varying vec3 vC; void main() { vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(d)); gl_FragColor = vec4(vC * min(vB, 1.6) * a, 1.0); }` }));
   snow.frustumCulled = false; scene.add(snow);
 
   const set = { scene, camera, U, cave, moon, S, old, C, beast, eyeCU, box, led, ledL, ledS, flare, fL, fcore, fhalo, puffs, spill, key, snow, snowU, hemi,

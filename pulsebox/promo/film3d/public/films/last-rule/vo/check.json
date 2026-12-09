@@ -78,5 +78,35 @@
   "sim": 0.891,
   "pesq": 3.63,
   "heard": "if the camera shows someone you cant see press the alarm"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.24,
+  "rate": 2.95,
+  "sim": 0.894,
+  "pesq": 3.85,
+  "heard": "ray gets in at five o one before then it isnt him"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.85,
+  "sim": 0.892,
+  "pesq": 3.73,
+  "heard": "whatever walks in wearing my face stay behind that counter"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.21,
+  "sim": 0.819,
+  "pesq": 3.23,
+  "heard": "ten nights every rule"
  }
 }
