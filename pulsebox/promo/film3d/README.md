@@ -70,6 +70,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **SHE NEVER LOOKED** (Safecracker) | `out/pulsebox-the-click.mp4` | `out/the-click-9x16.png`, `out/the-click-16x9.png` |
 | **WHY DO BIG WINGS LOSE?** (Sky Derby) | `out/pulsebox-big-wings.mp4` | `out/big-wings-9x16.png`, `out/big-wings-16x9.png` |
 | **WHY PILOTS LET GO EARLY** (Orbit Hop) | `out/pulsebox-orbit-hop.mp4` | `out/orbit-hop-9x16.png`, `out/orbit-hop-16x9.png` |
+| **THE LAST RULE** (Night Shift horror) | `out/pulsebox-last-rule.mp4` | `out/last-rule-9x16.png`, `out/last-rule-16x9.png` |
 | **THE HORDE** (Horde Breaker) | `out/pulsebox-the-horde.mp4` | `out/the-horde-9x16.png`, `out/the-horde-16x9.png` |
 | **FINAL LAP** (Turbo Laps) | `out/pulsebox-final-lap.mp4` | `out/final-lap-9x16.png`, `out/final-lap-16x9.png` |
 
