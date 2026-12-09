@@ -96,7 +96,7 @@ const GAME = {
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
     'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
     'Press E near any car to drive it: the town is full of abandoned ones. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
-    'Items: H medkit, G airstrike, J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
+    'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',
     'Kill quickly for mayhem combos. In Zombie Town, noise brings dead cops and SWAT: they shoot, and from two stars they come in cruisers and SWAT trucks. Bosses wind up before they strike: watch for the flash. On touch: left stick moves, right stick aims and fires.',
   ],
@@ -124,7 +124,7 @@ const GAME = {
   function loadSave() {
     S = Object.assign(DEF(), K.save.wc || {});
     S.stats = Object.assign(DEF().stats, S.stats || {}); if (!Array.isArray(S.owned) || !S.owned.includes('pistol')) S.owned = ['pistol'].concat(S.owned || []);
-    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
+    if (!isFinite(S.cash) || S.cash < 0) S.cash = 0; if (!S.up || typeof S.up !== 'object') S.up = {}; if (!S.items || typeof S.items !== 'object') S.items = {}; { const back = (+S.items.med || 0) * 400 + (+S.items.strike || 0) * 5000; if (back > 0 && isFinite(back)) S.cash += back; delete S.items.med; delete S.items.strike; }   // medkits and airstrikes are no longer carried: refund any stored ones if (!Array.isArray(S.cars)) S.cars = []; if (!S.owned.includes(S.main)) S.main = 'pistol';
     if (!S.bk || typeof S.bk !== 'object') S.bk = {}; S.bk = { city: +S.bk.city || 0, zombie: +S.bk.zombie || 0 }; if (!isFinite(S.kills) || S.kills < 0) S.kills = 0; if (typeof S.wheel !== 'string') S.wheel = '';
     K.save.wc = S;
   }
@@ -219,8 +219,6 @@ const GAME = {
      cars for your garage (your ride is parked by you at the start of every run) and items you carry into runs ---------- */
   const SHOP_TABS = [['guns', 'Guns'], ['up', 'Upgrades'], ['garage', 'Garage'], ['items', 'Items']];
   const ITEMS = [
-    { id: 'med', name: 'Medkit', price: 400, key: 'H', text: 'Full health and +50 armor, any time', ic: 'aid' },
-    { id: 'strike', name: 'Airstrike', price: 5000, key: 'G', text: 'Bombs rain on the enemies near you', ic: 'bomb' },
     { id: 'bribe', name: 'Decoy', price: 2000, key: 'J', text: 'Zombie Town: a loud decoy drops the noise to zero', ic: 'star' },
   ];
   const ITEM_MAX = 9;
@@ -1453,7 +1451,7 @@ const GAME = {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
       if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .06, 'square', .04); K.sfx(1760, .07, 'square', .04, 0, .05); }
-      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + 45); GS.pops.push({ x: p.x, y: p.y - 10, s: '+HEALTH', c: '#ff6a6a', t: 0 }); K.chime(660, [0, 7]); }
+      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); K.chime(660, [0, 4, 7]); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
@@ -1525,7 +1523,7 @@ const GAME = {
     const c = dropCar(S.ride); if (!c) { toastMsg('No road close enough for your ride'); return; }
     GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); K.chime(659, [0, 4, 7]);
   }
-  // items you bought in the shop and carry into runs: H medkit, G airstrike, J bribe
+  // items you bought in the shop and carry into runs: J decoy
   function useItem(id) {
     const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
     if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
@@ -1550,7 +1548,19 @@ const GAME = {
   }
 
   /* ---------- one step of the whole city ---------- */
+  // hurt? a medkit turns up nearby (shown on the radar) so you can run to it; it heals you as soon as you touch it
+  function medkitHelp(dt) {
+    const pl = GS.pl; if (K.bot || pl.dead) return;
+    if ((GS.helpT = (GS.helpT || 0) - dt) > 0) return; GS.helpT = 1;
+    if (pl.hp >= pl.max * .4) return;
+    const me = pl.car || pl; if (GS.pickups.some(p => p.k === 'health' && hyp(p.x - me.x, p.y - me.y) < 650)) return;
+    for (let k = 0; k < 40; k++) { const a = R() * TAU, d = rr(180, 400), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, t = tileAt(x, y);
+      // somewhere you can see it: on screen, clear of the HUD and the buttons, and not behind a building
+      const sp = X && toScreen(x, y, 16), kv = K.view, kh = kv.y1 - kv.y0, onScreen = !X || (sp && sp[0] > kv.x0 + 60 && sp[0] < kv.x1 - 60 && sp[1] > kv.y0 + kh * .25 && sp[1] < kv.y1 - kh * .32);
+      if ((walkable(t) || t === ROAD) && los(me.x, me.y, x, y) && onScreen && !(X && behindBuilding(x, 16, y))) { GS.pickups.push({ k: 'health', x, y, v: 0, t: 0, world: true, help: true }); GS.helpT = 8; toastMsg('A medkit is nearby: look for the red cross'); return; } }
+  }
   function stepWorld(dt, inp) {
+    medkitHelp(dt);
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
@@ -2157,7 +2167,8 @@ const GAME = {
       const y = 14 + Math.sin(K.t * 4 + p.x) * 3, ry = K.t * 2 + p.y;
       shadow(p.x, p.y, 20, 20);
       if (p.k === 'cash') { box(p.x, y, p.y, 16, 6, 10, ry, '#5fbf3f'); box(p.x, y, p.y, 4, 6.6, 10.6, ry, '#e9ffd8'); }
-      else if (p.k === 'health') { box(p.x, y, p.y, 18, 18, 18, ry, '#ffffff'); box(p.x, y, p.y, 19, 5, 13, ry, '#e0453a'); box(p.x, y, p.y, 19, 13, 5, ry, '#e0453a'); }
+      else if (p.k === 'health') { if (p.help || GS.pl.hp < GS.pl.max * .4) { const k = 70 + Math.sin(K.t * 6) * 14; mA.makeScale(k, 1, k); mA.setPosition(p.x, .8, p.y); put(I.glow, mA, col('#ff3b3b')); }   // a pulsing red glow when you need it
+        box(p.x, y * 1.3, p.y, 24, 24, 24, ry, '#ffffff'); box(p.x, y * 1.3, p.y, 25, 7, 17, ry, '#e0453a'); box(p.x, y * 1.3, p.y, 25, 17, 7, ry, '#e0453a'); }
       else if (p.k === 'armor') { box(p.x, y, p.y, 5, 20, 16, ry, '#4da3ff'); box(p.x, y, p.y, 5.6, 8, 8, ry, '#d6ecff'); }
       else { box(p.x, y, p.y, 20, 12, 13, ry, '#6b7a3a'); box(p.x, y, p.y, 20.6, 3.5, 13.6, ry, '#ffd23f'); }
     }
@@ -2290,6 +2301,7 @@ const GAME = {
     g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(miniMap(), -me.x * s, -me.y * s, MW * 3.6, MH * 3.6); g.restore();
     const dot = (x, y, c, rad = 4) => { const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
     for (const sh of city.shops) dot(sh.x, sh.y, SHOPS[sh.kind].col, 6);
+    for (const p of GS.pickups) if (p.k === 'health' && (p.help || GS.pl.hp < GS.pl.max * .6)) { dot(p.x, p.y, '#ffffff', 6); const ux = (p.x - me.x) * s, uy = (p.y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = '#e0453a'; g.fillRect(cx + dx * k - 1.5, cy + dy * k - 4, 3, 8); g.fillRect(cx + dx * k - 4, cy + dy * k - 1.5, 8, 3); }
     for (const sk of city.skulls) if (sk.done !== GS && !S.rampages[sk.rp.id]) dot(sk.x, sk.y, '#f3ead8', 4);
     const blink = Math.floor(K.t * 6) % 2;
     // the dead: in Zombie Town only the ones coming for you (dead cops blink red and blue); in Endless Waves all of them
@@ -2562,11 +2574,11 @@ const GAME = {
       // the action buttons sit in an arc around the right stick, where your right thumb already is
       const hx = 92, hy = 112, arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [...p(x1 - (hx - Math.cos(a) * d) * q * c, hy + Math.sin(a) * d), r * q * c]; };
       return { homeL: p(x0 + 92 * q * c, 112), homeR: p(x1 - 92 * q * c, 112), R: 58 * q * c,
-        car: arc(96, 112, 34), med: arc(138, 110, 27), strike: arc(180, 112, 27), brake: arc(222, 110, 30),
+        car: arc(110, 112, 34), brake: arc(180, 112, 32),
         ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], lab: 15 * q * c, msgY: y1 - 330 * q * c };
     }
     const arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [x1 - 200 + Math.cos(a) * d, y1 - 190 - Math.sin(a) * d, r]; };
-    return { car: arc(98, 172, 56), med: arc(140, 166, 40), strike: arc(180, 168, 40), brake: arc(222, 170, 50), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
+    return { car: arc(110, 172, 56), brake: arc(180, 170, 52), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
   }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24;
@@ -2579,9 +2591,10 @@ const GAME = {
       const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy;
       g.globalAlpha = s ? .95 : .7; badge(g, kx, ky, SR * .42, c1, c2); g.globalAlpha = 1;
     };
-    stick(t.L, L.homeL, '#f4f6fa', '#a9b2c2'); stick(t.R, L.homeR, '#ff7a6a', '#c8322a');
+    // the move stick only appears where your thumb lands (the whole screen moves you); the aim pad stays put
+    if (t.L) stick(t.L, L.homeL, '#f4f6fa', '#a9b2c2'); stick(t.R, L.homeR, '#ff7a6a', '#c8322a');
+    if (!t.L && GS.t < 8) { g.globalAlpha = Math.min(1, (8 - GS.t) / 2); txt(g, 'TOUCH ANYWHERE', L.homeL[0], L.homeL[1] - 12 * k, HF(18 * k), '#ffffff', 'center', 5); txt(g, 'TO MOVE', L.homeL[0], L.homeL[1] + 12 * k, HF(18 * k), '#ffffff', 'center', 5); g.globalAlpha = 1; }
     if (!t.R) txt(g, 'AIM + FIRE', L.homeR[0], L.homeR[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
-    if (!t.L) txt(g, 'MOVE', L.homeL[0], L.homeL[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     // a phone-game button: glossy face on a darker rim, an icon, a label under it and a count badge
     const btn = (p, c1, c2, icon, label, count, dim, pulse) => {
@@ -2594,8 +2607,6 @@ const GAME = {
     };
     btn(L.car, pl.car ? '#5a6274' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#2c313c' : nearCar ? '#c42a20' : '#262a33',
       (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), '', undefined, false, nearCar && !pl.car);
-    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), '', S.items.med || 0, !S.items.med);
-    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), '', S.items.strike || 0, !S.items.strike);
     if (S.ride) btn(L.ride, '#5a9cff', '#2056b8', (x, y, r) => carIcon(g, S.ride, x, y, r / 40), GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'RIDE', undefined, GS.rideCd > 0);
     if (pl.car) btn(L.brake, t.brake ? '#ffe36a' : '#4a5263', t.brake ? '#e0a81c' : '#20242c', (x, y, r) => txt(g, 'BRAKE', x, y + 1, HF(r * .36), t.brake ? '#14161c' : '#ffffff', 'center', t.brake ? 0 : 3));
   }
@@ -2950,9 +2961,9 @@ const GAME = {
     { k: 'cash', v: 250, w: 22, t: '$250', c: '#7a0f16' },
     { k: 'death', w: 18, t: 'DEATH', c: '#0b0b0e' },
     { k: 'cash', v: 750, w: 16, t: '$750', c: '#7a0f16' },
-    { k: 'item', id: 'med', n: 2, w: 14, t: '2 MEDKITS', c: '#2a0d10' },
+    { k: 'cash', v: 500, w: 14, t: '$500', c: '#2a0d10' },
     { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#7a0f16' },
-    { k: 'item', id: 'strike', n: 1, w: 10, t: 'AIRSTRIKE', c: '#2a0d10' },
+    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#2a0d10' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
   ];
@@ -3174,11 +3185,12 @@ const GAME = {
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
-      if (hit(L.med)) { useItem('med'); return; } if (hit(L.strike)) { useItem('strike'); return; } if (S.ride && hit(L.ride)) { callRide(); return; }
+      if (S.ride && hit(L.ride)) { callRide(); return; }
       if (hit(L.car)) { enterExit(); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
+      // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch
       const s = { id, sx: x, sy: y, x, y };
-      if (x < W2) GS.tin.L = s; else GS.tin.R = s;
+      if (hyp(x - L.homeR[0], y - L.homeR[1]) < L.R * 1.45 && !GS.tin.R) GS.tin.R = s; else GS.tin.L = s;
       return;
     }
     if (!e || e.button === 0) mouse.down = true;
@@ -3197,7 +3209,7 @@ const GAME = {
   GAME.key = (c, d) => {
     if (d) keys.add(c); else keys.delete(c);
     if (!d || !GS || K.bot) return;
-    if (c === 'KeyH') useItem('med'); if (c === 'KeyG') useItem('strike'); if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
+    if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
     // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };

@@ -278,7 +278,7 @@
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
       if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .06, 'square', .04); K.sfx(1760, .07, 'square', .04, 0, .05); }
-      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + 45); GS.pops.push({ x: p.x, y: p.y - 10, s: '+HEALTH', c: '#ff6a6a', t: 0 }); K.chime(660, [0, 7]); }
+      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); K.chime(660, [0, 4, 7]); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
@@ -350,7 +350,7 @@
     const c = dropCar(S.ride); if (!c) { toastMsg('No road close enough for your ride'); return; }
     GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); K.chime(659, [0, 4, 7]);
   }
-  // items you bought in the shop and carry into runs: H medkit, G airstrike, J bribe
+  // items you bought in the shop and carry into runs: J decoy
   function useItem(id) {
     const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
     if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
@@ -375,7 +375,19 @@
   }
 
   /* ---------- one step of the whole city ---------- */
+  // hurt? a medkit turns up nearby (shown on the radar) so you can run to it; it heals you as soon as you touch it
+  function medkitHelp(dt) {
+    const pl = GS.pl; if (K.bot || pl.dead) return;
+    if ((GS.helpT = (GS.helpT || 0) - dt) > 0) return; GS.helpT = 1;
+    if (pl.hp >= pl.max * .4) return;
+    const me = pl.car || pl; if (GS.pickups.some(p => p.k === 'health' && hyp(p.x - me.x, p.y - me.y) < 650)) return;
+    for (let k = 0; k < 40; k++) { const a = R() * TAU, d = rr(180, 400), x = me.x + Math.cos(a) * d, y = me.y + Math.sin(a) * d, t = tileAt(x, y);
+      // somewhere you can see it: on screen, clear of the HUD and the buttons, and not behind a building
+      const sp = X && toScreen(x, y, 16), kv = K.view, kh = kv.y1 - kv.y0, onScreen = !X || (sp && sp[0] > kv.x0 + 60 && sp[0] < kv.x1 - 60 && sp[1] > kv.y0 + kh * .25 && sp[1] < kv.y1 - kh * .32);
+      if ((walkable(t) || t === ROAD) && los(me.x, me.y, x, y) && onScreen && !(X && behindBuilding(x, 16, y))) { GS.pickups.push({ k: 'health', x, y, v: 0, t: 0, world: true, help: true }); GS.helpT = 8; toastMsg('A medkit is nearby: look for the red cross'); return; } }
+  }
   function stepWorld(dt, inp) {
+    medkitHelp(dt);
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);

@@ -300,7 +300,8 @@
       const y = 14 + Math.sin(K.t * 4 + p.x) * 3, ry = K.t * 2 + p.y;
       shadow(p.x, p.y, 20, 20);
       if (p.k === 'cash') { box(p.x, y, p.y, 16, 6, 10, ry, '#5fbf3f'); box(p.x, y, p.y, 4, 6.6, 10.6, ry, '#e9ffd8'); }
-      else if (p.k === 'health') { box(p.x, y, p.y, 18, 18, 18, ry, '#ffffff'); box(p.x, y, p.y, 19, 5, 13, ry, '#e0453a'); box(p.x, y, p.y, 19, 13, 5, ry, '#e0453a'); }
+      else if (p.k === 'health') { if (p.help || GS.pl.hp < GS.pl.max * .4) { const k = 70 + Math.sin(K.t * 6) * 14; mA.makeScale(k, 1, k); mA.setPosition(p.x, .8, p.y); put(I.glow, mA, col('#ff3b3b')); }   // a pulsing red glow when you need it
+        box(p.x, y * 1.3, p.y, 24, 24, 24, ry, '#ffffff'); box(p.x, y * 1.3, p.y, 25, 7, 17, ry, '#e0453a'); box(p.x, y * 1.3, p.y, 25, 17, 7, ry, '#e0453a'); }
       else if (p.k === 'armor') { box(p.x, y, p.y, 5, 20, 16, ry, '#4da3ff'); box(p.x, y, p.y, 5.6, 8, 8, ry, '#d6ecff'); }
       else { box(p.x, y, p.y, 20, 12, 13, ry, '#6b7a3a'); box(p.x, y, p.y, 20.6, 3.5, 13.6, ry, '#ffd23f'); }
     }

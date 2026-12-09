@@ -137,11 +137,12 @@
     if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
-      if (hit(L.med)) { useItem('med'); return; } if (hit(L.strike)) { useItem('strike'); return; } if (S.ride && hit(L.ride)) { callRide(); return; }
+      if (S.ride && hit(L.ride)) { callRide(); return; }
       if (hit(L.car)) { enterExit(); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
+      // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch
       const s = { id, sx: x, sy: y, x, y };
-      if (x < W2) GS.tin.L = s; else GS.tin.R = s;
+      if (hyp(x - L.homeR[0], y - L.homeR[1]) < L.R * 1.45 && !GS.tin.R) GS.tin.R = s; else GS.tin.L = s;
       return;
     }
     if (!e || e.button === 0) mouse.down = true;
@@ -160,7 +161,7 @@
   GAME.key = (c, d) => {
     if (d) keys.add(c); else keys.delete(c);
     if (!d || !GS || K.bot) return;
-    if (c === 'KeyH') useItem('med'); if (c === 'KeyG') useItem('strike'); if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
+    if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
     // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };

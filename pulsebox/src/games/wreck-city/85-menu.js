@@ -327,9 +327,9 @@
     { k: 'cash', v: 250, w: 22, t: '$250', c: '#7a0f16' },
     { k: 'death', w: 18, t: 'DEATH', c: '#0b0b0e' },
     { k: 'cash', v: 750, w: 16, t: '$750', c: '#7a0f16' },
-    { k: 'item', id: 'med', n: 2, w: 14, t: '2 MEDKITS', c: '#2a0d10' },
+    { k: 'cash', v: 500, w: 14, t: '$500', c: '#2a0d10' },
     { k: 'cash', v: 2500, w: 8, t: '$2,500', c: '#7a0f16' },
-    { k: 'item', id: 'strike', n: 1, w: 10, t: 'AIRSTRIKE', c: '#2a0d10' },
+    { k: 'item', id: 'bribe', n: 1, w: 10, t: 'DECOY', c: '#2a0d10' },
     { k: 'gun', w: 4, t: 'FREE GUN', c: '#5a1fa0' },
     { k: 'cash', v: 10000, w: 3, t: 'JACKPOT', c: '#c9a227' },
   ];

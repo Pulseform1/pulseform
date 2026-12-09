@@ -38,6 +38,7 @@
     g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(miniMap(), -me.x * s, -me.y * s, MW * 3.6, MH * 3.6); g.restore();
     const dot = (x, y, c, rad = 4) => { const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
     for (const sh of city.shops) dot(sh.x, sh.y, SHOPS[sh.kind].col, 6);
+    for (const p of GS.pickups) if (p.k === 'health' && (p.help || GS.pl.hp < GS.pl.max * .6)) { dot(p.x, p.y, '#ffffff', 6); const ux = (p.x - me.x) * s, uy = (p.y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = '#e0453a'; g.fillRect(cx + dx * k - 1.5, cy + dy * k - 4, 3, 8); g.fillRect(cx + dx * k - 4, cy + dy * k - 1.5, 8, 3); }
     for (const sk of city.skulls) if (sk.done !== GS && !S.rampages[sk.rp.id]) dot(sk.x, sk.y, '#f3ead8', 4);
     const blink = Math.floor(K.t * 6) % 2;
     // the dead: in Zombie Town only the ones coming for you (dead cops blink red and blue); in Endless Waves all of them
@@ -310,11 +311,11 @@
       // the action buttons sit in an arc around the right stick, where your right thumb already is
       const hx = 92, hy = 112, arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [...p(x1 - (hx - Math.cos(a) * d) * q * c, hy + Math.sin(a) * d), r * q * c]; };
       return { homeL: p(x0 + 92 * q * c, 112), homeR: p(x1 - 92 * q * c, 112), R: 58 * q * c,
-        car: arc(96, 112, 34), med: arc(138, 110, 27), strike: arc(180, 112, 27), brake: arc(222, 110, 30),
+        car: arc(110, 112, 34), brake: arc(180, 112, 32),
         ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], lab: 15 * q * c, msgY: y1 - 330 * q * c };
     }
     const arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [x1 - 200 + Math.cos(a) * d, y1 - 190 - Math.sin(a) * d, r]; };
-    return { car: arc(98, 172, 56), med: arc(140, 166, 40), strike: arc(180, 168, 40), brake: arc(222, 170, 50), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
+    return { car: arc(110, 172, 56), brake: arc(180, 170, 52), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
   }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24;
@@ -327,9 +328,10 @@
       const kx = s ? hx + cl(s.x - s.sx, -SR, SR) : hx, ky = s ? hy + cl(s.y - s.sy, -SR, SR) : hy;
       g.globalAlpha = s ? .95 : .7; badge(g, kx, ky, SR * .42, c1, c2); g.globalAlpha = 1;
     };
-    stick(t.L, L.homeL, '#f4f6fa', '#a9b2c2'); stick(t.R, L.homeR, '#ff7a6a', '#c8322a');
+    // the move stick only appears where your thumb lands (the whole screen moves you); the aim pad stays put
+    if (t.L) stick(t.L, L.homeL, '#f4f6fa', '#a9b2c2'); stick(t.R, L.homeR, '#ff7a6a', '#c8322a');
+    if (!t.L && GS.t < 8) { g.globalAlpha = Math.min(1, (8 - GS.t) / 2); txt(g, 'TOUCH ANYWHERE', L.homeL[0], L.homeL[1] - 12 * k, HF(18 * k), '#ffffff', 'center', 5); txt(g, 'TO MOVE', L.homeL[0], L.homeL[1] + 12 * k, HF(18 * k), '#ffffff', 'center', 5); g.globalAlpha = 1; }
     if (!t.R) txt(g, 'AIM + FIRE', L.homeR[0], L.homeR[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
-    if (!t.L) txt(g, 'MOVE', L.homeL[0], L.homeL[1] + SR + 20 * k, HF(17 * k), 'rgba(255,255,255,.8)', 'center', 4);
     const pl = GS.pl, nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     // a phone-game button: glossy face on a darker rim, an icon, a label under it and a count badge
     const btn = (p, c1, c2, icon, label, count, dim, pulse) => {
@@ -342,8 +344,6 @@
     };
     btn(L.car, pl.car ? '#5a6274' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#2c313c' : nearCar ? '#c42a20' : '#262a33',
       (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), '', undefined, false, nearCar && !pl.car);
-    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), '', S.items.med || 0, !S.items.med);
-    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), '', S.items.strike || 0, !S.items.strike);
     if (S.ride) btn(L.ride, '#5a9cff', '#2056b8', (x, y, r) => carIcon(g, S.ride, x, y, r / 40), GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'RIDE', undefined, GS.rideCd > 0);
     if (pl.car) btn(L.brake, t.brake ? '#ffe36a' : '#4a5263', t.brake ? '#e0a81c' : '#20242c', (x, y, r) => txt(g, 'BRAKE', x, y + 1, HF(r * .36), t.brake ? '#14161c' : '#ffffff', 'center', t.brake ? 0 : 3));
   }
