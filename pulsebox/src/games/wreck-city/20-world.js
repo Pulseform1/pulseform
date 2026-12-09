@@ -143,6 +143,7 @@
     for (const k of ['trees', 'props', 'parking', 'shops', 'nodes', 'skulls', 'cols', 'secrets', 'decor', 'lamps', 'season']) all(city[k]);
     mv(city.rare);
     if (city.dec) for (const k in city.dec) if (Array.isArray(city.dec[k]) && k !== 'win') all(city.dec[k]);
+    if (city.sea) { for (const k in city.sea) if (Array.isArray(city.sea[k]) && k !== 'strings') all(city.sea[k]); mv(city.sea.center); }   // the season's collectibles and glows (73-season.js)
     if (!statOnly && GS && GS.pl && GS.cars) for (const c of GS.cars) if (c !== GS.pl.car) mv(c);
   }
   /* ---------- collision ---------- */
@@ -182,7 +183,7 @@
     c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
     const tx0 = cx * CH / T, ty0 = cy * CH / T, n = CH / T;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { drawTile(g, tx0 + i, ty0 + j, i * T, j * T); groundDecay(g, tAt(tx0 + i, ty0 + j), tx0 + i, ty0 + j, i * T, j * T); }
-    shadeChunk(g, cx, cy);
+    shadeChunk(g, cx, cy); seaGround(g, cx, cy);   // the season's puddles, flowers, leaves (73-season.js)
     // building shadows and tree shadows (light from the top left)
     g.save(); g.translate(-cx * CH, -cy * CH); g.fillStyle = 'rgba(20,24,40,.28)';
     // (things are drawn from their copy nearest this square, so shadows carry across the map's seams)
