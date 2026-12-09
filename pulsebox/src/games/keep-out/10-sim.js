@@ -121,15 +121,20 @@ function spawn(q, x, y) {
 const LESSON = { pit: 'jump every pit', spikes: 'hop over Spikes', bomb: 'hop over Bombs', glue: 'hop over Glue', spring: 'hop over Springs', chomper: 'hop over Chompers',
   flame: 'wait for Flame Jets to go out', crusher: 'dive out from under Crushers', geyser: 'wait out Geysers', saw: 'time the Saw', firebar: 'time the Fire Bar', boot: 'dodge the Boot',
   cannon: 'jump the cannonballs', ball: 'wear helmets against Spike Balls', bumper: 'brace against Bumpers', tesla: 'ground themselves against Zap Coils', cloud: 'carry umbrellas', boulder: 'brace for Boulders',
-  stack: 'climb on each other over tall walls' };
+  stack: 'climb on each other over tall walls',
+  // the skills a very clever horde picks up on its own, whatever stopped it
+  acro: 'double jump over danger and land on their feet', dash: 'sprint through trap zones', ninja: 'dodge almost everything' };
 // lessons that make a trap only half as bad and stop it flinging them
 const TOUGH = { ball: 1, bumper: 1, tesla: 1, cloud: 1, cannon: 1, boulder: 1 };
+// short names for the HUD
+const SHORT = { pit: 'Pits', spikes: 'Spikes', bomb: 'Bombs', glue: 'Glue', spring: 'Springs', chomper: 'Chompers', flame: 'Flames', crusher: 'Crushers', geyser: 'Geysers', saw: 'Saws', firebar: 'Fire Bars', boot: 'Boot',
+  cannon: 'Cannons', ball: 'Spike Balls', bumper: 'Bumpers', tesla: 'Zap Coils', cloud: 'Clouds', boulder: 'Boulders', stack: 'CLIMBING', acro: 'ACROBATICS', dash: 'DASHING', ninja: 'NINJA DODGES' };
 const HOP = { spikes: 1, bomb: 1, glue: 1, spring: 1, chomper: 1 }, WAIT = { flame: 1, geyser: 1, saw: 1, firebar: 1 };
 let curTrap = null;
-const smarts = w => Math.min(6, Math.max(0, Math.floor(w / 2) + (S.endless ? Math.floor(w / 8) : Math.floor(S.ti / 3))));
+const smarts = w => Math.min(7, Math.max(0, Math.floor(w / 2) + (S.endless ? Math.floor(w / 8) : Math.floor(S.ti / 3))));
 function lessonsFor(w) {
   const iq = smarts(w), L = Object.entries(S.learn).filter(([k, n]) => LESSON[k] && n >= 4).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(a => a[0]).slice(0, iq);
-  if (iq >= 3) L.push('stack'); return L;
+  if (iq >= 3) L.push('stack'); if (iq >= 4) L.push('acro'); if (iq >= 5) L.push('dash'); if (iq >= 7) L.push('ninja'); return L;
 }
 const knows = k => S.lessons.indexOf(k) >= 0;
 function kill(h, how) {
@@ -138,7 +143,8 @@ function kill(h, how) {
   if (h.k === 'twins' && how !== 'fall' && how !== 'eat') for (let i = 0; i < 2; i++) { const c = spawn({ k: 'runner' }, h.x - i * .4, h.y - .1); c.vy = -8; c.vx = -2 + i * 4; c.tum = .4; c.gr = false; }
 }
 function hurt(h, d, hit, how) {
-  if (h.dead) return false; if (h.bal) { h.bal = false; ev('bpop', h.x, h.y - 2.2); }
+  if (h.dead) return false;
+  if (curTrap && curTrap.k !== 'boot' && !h.ctl && !h.boss && knows('ninja') && S.r() < .25) { if (S.r() < .2) ev('trick', h.x, h.y - 1.4, { s: 'NOPE!' }); h.vy = Math.min(h.vy, -6); h.gr = false; return false; } if (h.bal) { h.bal = false; ev('bpop', h.x, h.y - 2.2); }
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
@@ -182,6 +188,11 @@ function stepTrap(t) {
   }
 }
 // a hero who has learned something looks ahead and acts on it. Returns the speed to walk at this step
+function danger(c) {
+  if (S.pit[c] && !S.pit[c].plank && S.pit[c].fill < PITCAP) return true;
+  for (let r = 1; r < GR; r++) { const q = occ(c, r); if (q && !(q.off > 0) && (HOP[q.k] || q.k === 'flame' || q.k === 'crusher')) return true; if (solid(c, r)) break; }
+  return false;
+}
 function trick(h, v, c, fr, g) {
   const ahead = h.x + h.w / 2;
   // hop the floor traps they have learned to fear (from just before them, so they clear the whole tile)
@@ -199,6 +210,7 @@ function trick(h, v, c, fr, g) {
     if (t.k === 'crusher' && d > -.6 && d < 1.6 && Math.abs(t.r - h.y) < 6 && t.st === 2) return 0;
   }
   if (knows('cannon')) for (const s of S.shots) if (s.k === 'ball' && s.x > h.x && s.x - h.x < 2.2 && Math.abs(s.y - (h.y - .5)) < .8) { h.vy = -Math.sqrt(2 * g * 1.6); h.gr = false; return v; }
+  if (knows('dash') && S.traps.some(t => !(t.off > 0) && t.c + .5 - h.x > -.5 && t.c + .5 - h.x < 2.5 && Math.abs(t.r + 1 - h.y) < 3)) return v * 1.8;
   return v;
 }
 function stepHero(h) {
@@ -244,7 +256,7 @@ function stepHero(h) {
           if (deep) { if (h.dec[c1] == null) { h.dec[c1] = S.r() < (knows('pit') ? .93 : H.pit) || h.boss; if (h.dec[c1] && knows('pit') && S.r() < .25) ev('trick', h.x, h.y - 1.4, { s: '!' }); } if (h.planks > 0 && S.pit[c1] && !S.pit[c1].plank) { S.pit[c1].plank = true; h.planks--; h.st = .45; ax = 0; ev('plank', c1 + .5, GR); } else if (h.dec[c1]) { h.vy = h.boss ? -9 : -11.5; h.gr = false; ev('jump', h.x, h.y); } }
         } else if (h.k === 'jumper') { const q = occ(c1, fr); if (q && TRAP[q.k].p === 'floor' && q.k !== 'gold' && !h.dec['t' + q.id]) { h.dec['t' + q.id] = 1; h.vy = -11; h.gr = false; } }
       }
-    } else if (!h.gr) ax = h.vx > 0 ? h.vx : h.spd * .9;
+    } else if (!h.gr) { ax = h.vx > 0 ? h.vx : h.spd * .9; if (h.vy > 3 && !h.dj && knows('acro') && danger(Math.floor(h.x + ax * .3))) { h.dj = 1; h.vy = -Math.sqrt(2 * g * 2.2); ax = Math.max(ax, h.spd * 1.3); ev('trick', h.x, h.y - 1.4, { s: 'FLIP!' }); } }
     if (h.st > 0) ax = 0; h.vx = ax;
   }
   if (h.bal || h.chute) h.vx = ax;
@@ -253,7 +265,7 @@ function stepHero(h) {
   let nx = h.x + h.vx * DT; if (nx < .3) { nx = .3; if (h.tum > 0) h.vx = Math.abs(h.vx) * .5; }
   if (boxHit(nx, h.y - .02, h.w, h.h - .04)) { if (h.tum > 0) h.vx = -h.vx * .45; else h.vx = 0; } else h.x = nx;
   let ny = h.y + h.vy * DT; const was = h.gr; h.gr = false;
-  if (h.vy >= 0) { if (boxHit(h.x, ny, h.w, h.h)) { ny = Math.floor(ny); if (h.tum > 0 && h.vy > 13) { ev('thud', h.x, ny); if (hurt(h, 1, false, 'pop')) return; h.vy = -h.vy * .3; } else { h.vy = 0; h.gr = true; if (h.chute) h.chute = false; } } }
+  if (h.vy >= 0) { if (boxHit(h.x, ny, h.w, h.h)) { ny = Math.floor(ny); if (h.tum > 0 && h.vy > 13 && knows('acro') && !h.ctl && !h.boss) { h.vy = 0; h.gr = true; h.tum = 0; ev('trick', h.x, ny - 1.4, { s: 'TA-DA!' }); } else if (h.tum > 0 && h.vy > 13) { ev('thud', h.x, ny); if (hurt(h, 1, false, 'pop')) return; h.vy = -h.vy * .3; } else { h.vy = 0; h.gr = true; h.dj = 0; if (h.chute) h.chute = false; } } }
   else if (boxHit(h.x, ny, h.w, h.h)) { ny = h.y; h.vy = 0; }
   h.y = ny;
   if (h.y > GR + 1.7) { const c = Math.floor(h.x), p = S.pit[c]; if (p) p.fill++; kill(h, 'fall'); return; }
@@ -271,7 +283,7 @@ function stepShot(s) {
   if (s.n <= 0 || s.x < 0 || s.y > GR + 2 || (s.k === 'ball' && solid(Math.floor(s.x), Math.floor(s.y)))) { s.dead = true; ev('puff', s.x, s.y); }
 }
 // the wizard's boot comes down on column x
-function stomp(x) { curTrap = { k: 'boot' }; const w = 1.25 + .35 * (S.perks.boot || 0); let n = 0; for (const h of S.heroes) if (!h.dead && Math.abs(h.x - x) < w + h.w / 2) { if (knows('boot') && !h.boss && !h.ctl && h.gr && S.r() < .45) { h.x += h.x < x ? -w * .9 : w * .9; h.x = Math.max(.3, h.x); h.vy = -7; h.gr = false; ev('trick', h.x, h.y - 1.4, { s: 'MISSED!' }); continue; } n++; if (!hurt(h, 6, false, 'squash')) h.st = .5; } S.boot = 7 * Math.pow(.67, S.perks.boot || 0); ev('boot', x, GR, { n, w });  curTrap = null; }
+function stomp(x) { curTrap = { k: 'boot' }; const w = 1.25 + .35 * (S.perks.boot || 0); let n = 0; for (const h of S.heroes) if (!h.dead && Math.abs(h.x - x) < w + h.w / 2) { if (knows('boot') && !h.boss && !h.ctl && S.r() < (knows('ninja') ? .7 : knows('dash') ? .58 : .45)) { h.x += h.x < x ? -w * .9 : w * .9; h.x = Math.max(.3, h.x); h.vy = -7; h.gr = false; ev('trick', h.x, h.y - 1.4, { s: 'MISSED!' }); continue; } n++; if (!hurt(h, 6, false, 'squash')) h.st = .5; } S.boot = 7 * Math.pow(.67, S.perks.boot || 0); ev('boot', x, GR, { n, w });  curTrap = null; }
 function doPend(p) { if (p.a === 'place') placeTrap(p.k, p.c, p.r); else if (p.a === 'stomp') { if (S.boot <= 0) stomp(p.x); } else if (p.a === 'send') spawn({ k: 'runner' }); }
 // one step. Returns true when the wave is over.
 function step() {
