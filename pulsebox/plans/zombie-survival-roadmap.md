@@ -242,6 +242,30 @@ After every milestone there is a written look back: what felt like the genre, wh
 | 11 | No NPC survivors at launch | Big cost, easy to do badly | The studied game also left them for later | Cut from launch; radio broadcasts and survivor houses carry the stories |
 | 12 | Free camera rotation | Nice to have | The genre uses a fixed view | Cut for launch (fixed angle keeps buildings readable) |
 | 13 | Hardly any blood or gore (dust puffs, staggers, bodies fade) | Friendlier for everyone on the site, cheaper to draw | Less graphic than the genre; the dread comes from noise, dark and crowds, which is the genre's real core | Keep (owner's call) |
+| 14 | Lighting worked out per corner, not per pixel; the flashlight is a pool of light on the ground plus a nearby lamp | About 3x faster on a machine with weak graphics | Less realistic than the genre's lighting, same job (you see where you point, the dark hides the rest) | Keep (Chromebooks must run it) |
+| 15 | Picture drawn smaller and stretched when frames run slow (down to 60%), back up when there is room | Keeps it smooth on Chromebooks without a settings menu | Not a genre matter | Keep |
+
+### M0 results (done)
+
+Test page: `public/games/long-quiet-lab-m0.html` (built by `node tools/build-long-quiet.mjs`; private, not in the hub,
+not on the live site). Source: `src/games/long-quiet/`.
+
+- **Town generator:** a 4.1 km county from a seed in about 0.05 to 0.13 s. Seed 7 has 2,807 buildings (1,566 houses,
+  449 shops and offices, 191 warehouses, 147 trailers, 195 farms with barns, 56 cabins, 23 named landmarks), 9,955
+  rooms and 21,368 containers to search. Nothing is stored: any chunk can be rebuilt from the seed.
+- **Streaming:** 25 chunks (5 x 5) live at once; each builds in 3 to 7 ms, one a frame. Running flat out across the
+  county the frame rate is the same as standing still, and geometry and texture counts stay level (no leak).
+- **Speed:** under 100 draw calls and about 10,000 triangles on screen. On this test machine (no graphics card at
+  all, CPU slowed 4x to stand in for a Chromebook) it holds 33 to 53 fps at 1366 x 768 with the picture scaled to
+  60%, and 41 to 58 fps at phone size at full sharpness. A real Chromebook has a graphics chip, so it should do
+  better, but that still has to be checked on a real one.
+- **Art test:** low-poly house from the wall kit with a pitched roof; walk in and the front and inside walls drop to
+  knee height and the roof fades; furniture per room; survivor and zombies; day, night and flashlight.
+- **Looting:** walk up to a container, SEARCH, TAKE ALL. Contents are rolled from the room's table on first look.
+
+Look back: the fixed isometric low-poly view reads well and feels like the genre. What does not yet: roads are
+plain, downtown blocks are samey boxes (decision 2's risk, as expected: landmarks need hand-made shapes in M3), the
+flashlight beam has a hard far edge, and nothing blocks sight yet (the vision cone is M1).
 
 ---
 
@@ -277,5 +301,5 @@ plugin for this. What actually helps:
 
 ## 7. Next step
 
-Say "start M0" and I'll build the town generator and chunk streaming spikes and send you the county minimap and a
-frame-rate number from a phone-sized screen.
+M0 is done (see "M0 results"). Next is M1, "one street": needs, combat with the first weapons, the vision cone,
+noise, a death screen, and a test site link to play on a phone or Chromebook.
