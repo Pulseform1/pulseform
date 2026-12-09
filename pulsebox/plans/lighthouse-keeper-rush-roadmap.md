@@ -55,8 +55,12 @@ warns when the creature is close, a harpoon-flare the bottom player can fire to 
 - **Realistic low-budget:** proper modelled lighthouse (stone, iron stairs, brass lamp, coal, ropes), a moving sea,
   rain and fog, real light and shadow from the beam. Night and fog do us a favour: they hide the distance, so we
   only ever draw the tower, a patch of sea, a few ships and one creature.
-- **View:** a cutaway of the tower, like a doll's house, so everyone sees every floor; the top player gets a view over
-  the sea when they take the lamp.
+- **View: first person.** You are inside the tower, looking through your own eyes: up the iron stairs, out of the
+  lamp-room glass at a black sea, down into the coal store. You only know what the other floors are doing by the
+  speaking tube, the dumbwaiter arriving (or not), and the noises through the floor.
+- **Eerie low light:** the only strong light is the beam. Inside there are oil lamps that gutter, the red glow of the
+  coal, lightning, and whatever your own lantern reaches. Most of the screen is dark most of the time, which is
+  the mood and also what keeps it cheap to draw.
 - **Budget:** under about 60,000 triangles and 120 draw calls on screen, one real light (the beam) and cheap glow
   for the rest, sea as one animated surface, and the automatic resolution scaling already proven in our last test
   (33 to 53 fps at Chromebook size on a machine with no graphics card).
