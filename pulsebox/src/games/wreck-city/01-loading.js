@@ -120,6 +120,7 @@
         <div class="wl-bar"><i class="wl-line"></i><i class="wl-paint"></i><i class="wl-head"></i></div>
         <div class="wl-tip"><b>TIP</b><span class="wl-tt"></span></div></div>`;
     el.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
+    try { seaLoading(el); } catch (e) {}   // the season's look (73-season.js)
     document.body.appendChild(el); LOAD.el = el;
     const TIPS = ['Explore alleyways to discover hidden collectibles.', 'Complete missions to earn additional cash.', 'Visit your garage to customize your vehicles.', 'Discover new districts as you level up.', 'Check your challenges for new objectives.',
       'Guns you buy are yours forever, with unlimited ammo.', 'The town is full of abandoned cars. Take any one you find.', 'Medkits heal you the moment you walk over them.', 'Noise brings the dead cops and SWAT. A respray shop clears your stars.',

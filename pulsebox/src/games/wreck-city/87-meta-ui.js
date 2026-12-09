@@ -76,7 +76,7 @@
   const catOf = (k, id) => Object.keys(CATS).find(c => CATS[c].tabs.some(t => t[0] === k && t[1] === id)) || 'rewards';
   const lvlTitle = () => (S.title || 'Survivor');
   const dur2 = ms => { const m = Math.max(0, Math.floor(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + 'd ' + h + 'h' : h ? h + 'h ' + (m % 60) + 'm' : (m % 60) + 'm'; };
-  const lockTxt = c => c.how ? (c.how.startsWith('lvl:') ? 'Reach level ' + c.how.slice(4) : c.how.startsWith('ach:') ? (ACBY[c.how.slice(4)] && ACBY[c.how.slice(4)].secret && !S.ach[c.how.slice(4)] ? 'A secret achievement' : 'Achievement: ' + (ACBY[c.how.slice(4)] || { name: '?' }).name) : c.how === 'season:winter' ? 'Winter season gift' : c.how === 'season:halloween' ? 'Halloween season gift' : 'Special') : c.lvl && S.lvl < c.lvl ? 'Level ' + c.lvl : money(c.price);
+  const lockTxt = c => c.how ? (c.how.startsWith('lvl:') ? 'Reach level ' + c.how.slice(4) : c.how.startsWith('ach:') ? (ACBY[c.how.slice(4)] && ACBY[c.how.slice(4)].secret && !S.ach[c.how.slice(4)] ? 'A secret achievement' : 'Achievement: ' + (ACBY[c.how.slice(4)] || { name: '?' }).name) : c.how.startsWith('sea') ? seaLockTxt(c.how) : 'Special') : c.lvl && S.lvl < c.lvl ? 'Level ' + c.lvl : money(c.price);
   const unclaimed = l => l.filter(q => q.done && !q.got).length;
   function tabBadge(k, id) {
     if (k !== 'v' || !S) return 0;
@@ -164,7 +164,7 @@
   }
   function vMissions() {
     const sd = STORY.filter(m => S.ms.done[m.id] > 0).length;
-    let h = `<div class="u-h">Story <small>${sd} / ${STORY.length} done · plays in Zombie Town, in your district</small></div><div class="wm-list">`;
+    let h = seaMisUI() + `<div class="u-h">Story <small>${sd} / ${STORY.length} done · plays in Zombie Town, in your district</small></div><div class="wm-list">`;
     h += STORY.map((m, i) => misCard(m, 'story', `<span class="wm-ic n">${i + 1}</span>`)).join('') + '</div>';
     h += `<div class="u-h">Survivors <small>Side quests: each survivor lives in their own district</small></div>`;
     for (const n of NPCS) {
@@ -362,7 +362,7 @@
       h += card('', `<div class="wm-car"><canvas data-gcar="${garSel}" data-paint="${paint}" width="400" height="192"></canvas><div class="wm-f" style="min-width:150px;display:flex;flex-direction:column;gap:5px"><div class="wm-n" style="font-size:20px">${esc(d.name)}</div>
         <div class="wm-t">${RAR[vehRar(VBY[garSel] || { price: 0 })].n} · ${mods.length} mod${mods.length === 1 ? '' : 's'}</div>${sbar('SPEED', d.maxV * (1 + spd) / 650)}${sbar('ARMOR', d.hp * (1 + arm) / 760)}${sbar('GRIP', d.turn / 3.1)}
         <div style="margin-top:4px">${ride ? `<button class="wm-b dark">${IC('tick')} YOUR RIDE</button>` : `<button class="wm-b pri" data-a="ride:${garSel}">MAKE IT YOUR RIDE</button>`}</div></div></div>
-        <div class="u-h" style="font-size:16px;margin:6px 0 2px">Paint <small>Each colour costs its price, on this car</small></div><div class="wm-sw">${PAINTS.map((p, i) => `<button title="${p.n}${p.lvl && S.lvl < p.lvl ? ' (level ' + p.lvl + ')' : ' · ' + money(p.p)}" aria-label="${p.n}" class="${p.c === paint ? 'on' : ''}${p.lvl && S.lvl < p.lvl ? ' lk' : ''}" style="background:${p.c}" data-a="paint:${i}"></button>`).join('')}</div>
+        <div class="u-h" style="font-size:16px;margin:6px 0 2px">Paint <small>Each colour costs its price, on this car</small></div><div class="wm-sw">${PAINTS.map((p, i) => `<button title="${p.n}${seaPaintLock(p) ? ' (' + seaPaintLock(p) + ')' : p.lvl && S.lvl < p.lvl ? ' (level ' + p.lvl + ')' : ' · ' + money(p.p)}" aria-label="${p.n}" class="${p.c === paint ? 'on' : ''}${(p.lvl && S.lvl < p.lvl) || seaPaintLock(p) ? ' lk' : ''}" style="background:${p.dz ? `linear-gradient(135deg,${p.c} 45%,${p.dz[1]} 46% 62%,${p.c} 63%)` : p.c}" data-a="paint:${i}"></button>`).join('')}</div>
         <div class="u-h" style="font-size:16px;margin:8px 0 2px">Mods <small>Bought once per car, on for good</small></div><div class="wm-list" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${CMODS.map(m => { const has = mods.includes(m.id), lk = m.lvl && S.lvl < m.lvl; return `<div class="wm-c${has ? ' done' : lk ? ' lock' : ''}" style="padding:8px" data-k="mod:${m.id}"><div class="wm-n" style="font-size:14px">${m.name}</div><div class="wm-t">${m.text}</div>${has ? `<button class="wm-b dark">${IC('tick')} FITTED</button>` : lk ? `<button class="wm-b gray">${IC('lock')} LV ${m.lvl}</button>` : `<button class="wm-b ${S.cash < m.p ? 'gray' : 'pri'}" data-a="mod:${m.id}">${IC('coin')} ${money(m.p)}</button>`}</div>`; }).join('')}</div>
         ${mods.includes('glow') ? `<div class="u-h" style="font-size:16px;margin:8px 0 2px">Underglow colour</div><div class="wm-sw">${GLOWS.map((c, i) => `<button class="${(S.veh.glow[garSel] || GLOWS[0]) === c ? 'on' : ''}" style="background:${c}" data-a="glow:${i}"></button>`).join('')}</div>` : ''}`);
     }
@@ -427,7 +427,7 @@
     let h = `<div class="u-h">Sound</div><div class="wm-set">${tg('mute', 'sound', 'Sound', 'All game sound on or off', !(K.save && K.save.mute))}${vol('vMus', 'music', 'Music', .55)}${vol('vSfx', 'sound', 'Sound effects', 1)}${vol('vAmb', 'wind', 'Ambience', .8)}</div>`;
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
     h += `<div class="u-h">Graphics <small>Low is smoother on older phones · Auto picks for your device</small></div><div class="wm-seg">${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['auto', 'Auto']].map(([q, n]) => `<button class="${S.set.quality === q ? 'on' : ''}" data-a="qual:${q}">${n}</button>`).join('')}</div>`;
-    h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}</div>`;
+    h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}${tg('south', 'compass', 'Southern Hemisphere', 'Seasons follow your calendar there: summer in December. The town changes on the next run', !!S.set.south)}</div>`;
     h += `<div class="u-h">Your save</div>${card('', `<div class="wm-row" style="align-items:flex-start">${ict('save')}<div class="wm-t wm-f">Progress saves on this device by itself, with a backup copy. To move it to another device, copy your save code there and load it. (Online cloud saves are not switched on yet.)</div></div>
       <textarea class="wm-ta" id="wmCode" placeholder="Paste a save code here, then LOAD SAVE CODE" spellcheck="false"></textarea><div class="wm-row" style="flex-wrap:wrap;gap:8px"><button class="wm-b" data-a="export">COPY SAVE CODE</button><button class="wm-b" data-a="import">LOAD SAVE CODE</button></div>`)}`;
     h += `<div class="wm-t wm-foot">No ads. No purchases. Everything is earned by playing.</div>`;
@@ -465,13 +465,14 @@
     else if (k === 'gsel') { garSel = id; }
     else if (k === 'ride') { S.ride = id; msay('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
     else if (k === 'buycar') { const v = VBY[id]; if (v && !v.rare && !S.cars.includes(id)) { if (v.lvl && S.lvl < v.lvl) no('Opens at level ' + v.lvl); else if (pay(v.price)) { S.cars.push(id); S.ride = id; garSel = id; msay('The ' + CARS[id].name + ' is in your garage'); SFX('unlock'); ok(); achCheck(); metaEl.querySelector('.u-body').scrollTop = 0; } } }
-    else if (k === 'paint') { const p = PAINTS[+id]; if (!garSel || !p) return; if ((S.veh.paint[garSel] || CARS[garSel].cols[0]) === p.c) return; if (p.lvl && S.lvl < p.lvl) no(p.n + ' opens at level ' + p.lvl); else if (pay(p.p)) { S.veh.paint[garSel] = p.c; S.st.paints++; msay('Painted ' + p.n); SFX('spray'); achCheck(); } }
+    else if (k === 'paint') { const p = PAINTS[+id]; if (!garSel || !p) return; if ((S.veh.paint[garSel] || CARS[garSel].cols[0]) === p.c) return; if (seaPaintLock(p)) no('The ' + p.n + ' is a ' + seaPaintLock(p)); else if (p.lvl && S.lvl < p.lvl) no(p.n + ' opens at level ' + p.lvl); else if (pay(p.p)) { S.veh.paint[garSel] = p.c; S.st.paints++; msay('Painted ' + p.n); SFX('spray'); achCheck(); } }
     else if (k === 'mod') { const m = CMODS.find(q => q.id === id); if (!garSel || !m) return; const L = S.veh.mods[garSel] || (S.veh.mods[garSel] = []); if (L.includes(id)) return; if (m.lvl && S.lvl < m.lvl) no(m.name + ' opens at level ' + m.lvl); else if (pay(m.p)) { L.push(id); msay(m.name + ' fitted'); SFX('unlock'); ok(); achCheck(); } }
     else if (k === 'glow') { if (garSel) S.veh.glow[garSel] = GLOWS[+id]; }
     else if (k === 'dist') { const d = DBY[id]; if (d && d.lvl <= S.lvl) { S.dist.cur = id; msay('Off to ' + d.name + '!'); ok(); persist(); if (K.state === 'title' && GAME.reset) { GAME.reset(); } } }
     else if (k === 'acat') { achCat = id; }
     else if (k === 'title') { S.title = id; msay('Title: ' + id); }
     else if (k === 'set' && id === 'saver') { S.set.saver = !S.set.saver; applyQuality(); SFX('ui'); }
+    else if (k === 'set' && id === 'south') { S.set.south = !S.set.south; SFX('ui'); seaCheck(); }
     else if (k === 'set') { S.set[id] = S.set[id] === false; SFX('ui'); }
     else if (k === 'mute') { const mb = $id('bMute'); if (mb) mb.click(); }
     else if (k === 'qual') { S.set.quality = id; applyQuality(); SFX('ui'); }

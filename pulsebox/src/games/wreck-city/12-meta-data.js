@@ -59,7 +59,7 @@
         sky: 0x2a2440, hemi: 0xb0a0ff, sun: 0xc8b0ff, fogN: 1000, fogF: 2500, neon: true, mini: { grass: [50, 50, 70], walk: [70, 70, 90], water: [30, 40, 90] } } },
   ];
   const DBY = Object.fromEntries(DISTS.map(d => [d.id, d]));
-  const themeOf = id => grimeTheme(Object.assign({}, OLD_THEME, (DBY[id] || DISTS[0]).th, { mini: Object.assign({}, OLD_THEME.mini, ((DBY[id] || DISTS[0]).th || {}).mini || {}) }), id);   // washed out by the outbreak: 74-decay.js
+  const themeOf = id => seaTheme(grimeTheme(Object.assign({}, OLD_THEME, (DBY[id] || DISTS[0]).th, { mini: Object.assign({}, OLD_THEME.mini, ((DBY[id] || DISTS[0]).th || {}).mini || {}) }), id), id);   // washed out by the outbreak (74-decay.js), then dressed for the season (73-season.js)
 
   /* ---------- new vehicles (they join the CARS list: every one drives, crashes and burns like the rest) ---------- */
   Object.assign(CARS, {
@@ -93,6 +93,9 @@
     { c: '#ffd23f', n: 'Yellow', p: 300 }, { c: '#ff8a3d', n: 'Orange', p: 300 }, { c: '#8a5cd1', n: 'Purple', p: 300 }, { c: '#ff6fa8', n: 'Pink', p: 500 }, { c: '#6cc4ff', n: 'Sky', p: 500 },
     { c: '#3a3f4c', n: 'Gunmetal', p: 800, lvl: 5 }, { c: '#7ad957', n: 'Toxic', p: 1200, lvl: 8 }, { c: '#4dfcff', n: 'Neon Cyan', p: 2000, lvl: 12 }, { c: '#ff4dd2', n: 'Neon Pink', p: 2000, lvl: 12 },
     { c: '#c8ccd4', n: 'Chrome', p: 5000, lvl: 20 }, { c: '#e8b923', n: 'Gold', p: 12000, lvl: 30 }, { c: '#7a0f16', n: 'Blood Red', p: 4000, lvl: 16 },
+    // seasonal paints and designs: rewards from the seasonal challenges (73-season.js), free once earned
+    { c: '#f6b8cc', n: 'Cherry Blossom', p: 0, sea: 'paint:blossom' }, { c: '#9ee0c0', n: 'Spring Mint', p: 0, sea: 'paint:mint' },
+    { c: '#1fb8b0', n: 'Tropical (design)', p: 0, sea: 'paint:tropic', dz: ['#ffd23f', '#ff4d8a', '#2f9e4f'] }, { c: '#ff5a7a', n: 'Hibiscus (design)', p: 0, sea: 'paint:hibiscus', dz: ['#ffffff', '#ffd23f', '#2f9e4f'] },
   ];
   const CMODS = [
     { id: 'spoiler', name: 'Spoiler', p: 2500, text: 'A big rear wing' }, { id: 'bullbar', name: 'Bull Bar', p: 3000, text: 'Push the dead aside: +10% armor', armor: .1 },
@@ -151,7 +154,19 @@
     { id: 'hat:halo', slot: 'hat', name: 'Halo', rar: 'legendary', how: 'lvl:75', d: { p: [['t', 0, 15, 0, 13, 13, 13, '#fff3a0', Math.PI / 2]], glow: '#fff3a0' } },
     { id: 'hat:cone', slot: 'hat', name: 'Traffic Cone', rar: 'epic', how: 'ach:course_10', d: { p: [['k', 0, 12, 0, 12, 14, 12, '#ff8a00'], ['c', 0, 10, 0, 9.5, 2.4, 9.5, '#ffffff']] } },
     { id: 'hat:pumpkin', slot: 'hat', name: 'Pumpkin Head', rar: 'epic', how: 'season:halloween', d: { p: [['s', 0, .8, 0, 19.6, 17, 19.6, '#ff8a00'], ['c', 0, 9.6, 0, 2, 4, 2, '#3e7d4a'], ['b', 8.8, 2, 0, 1, 3, 7, '#14161c']] } },
-    { id: 'hat:santa', slot: 'hat', name: 'Santa Hat', rar: 'epic', how: 'season:winter', d: { p: [['k', -1, 10, 0, 15, 13, 15, '#e0263a', 0, 0, .35], ['c', 0, 4, 0, 17.6, 3.4, 17.6, '#ffffff'], ['s', -6, 15.5, 0, 4.2, 4.2, 4.2, '#ffffff']] } },
+    { id: 'hat:santa', slot: 'hat', name: 'Santa Hat', rar: 'epic', how: 'season:christmas', d: { p: [['k', -1, 10, 0, 15, 13, 15, '#e0263a', 0, 0, .35], ['c', 0, 4, 0, 17.6, 3.4, 17.6, '#ffffff'], ['s', -6, 15.5, 0, 4.2, 4.2, 4.2, '#ffffff']] } },
+    // seasonal rewards (seasonal challenges, 73-season.js): earned once, kept for good
+    { id: 'outfit:parka', slot: 'outfit', name: 'Winter Parka', rar: 'rare', how: 'sea:winter', d: { shirt: '#c8323a', pants: '#2a3550' } },
+    { id: 'outfit:elf', slot: 'outfit', name: 'Elf Suit', rar: 'epic', how: 'sea:christmas', d: { shirt: '#2f9e4f', pants: '#e0263a', band: '#ffd23f' } },
+    { id: 'outfit:aloha', slot: 'outfit', name: 'Aloha Shirt', rar: 'rare', how: 'sea:summer', d: { shirt: '#ff7a3c', pants: '#e8d8a8' } },
+    { id: 'outfit:scarecrow', slot: 'outfit', name: 'Scarecrow', rar: 'rare', how: 'sea:fall', d: { shirt: '#c8783a', pants: '#4a5a8a', band: '#d8b050' } },
+    { id: 'outfit:bones', slot: 'outfit', name: 'Skeleton Costume', rar: 'epic', how: 'sea:fall', d: { shirt: '#24242c', pants: '#e8e2d0', band: '#e8e2d0' } },
+    { id: 'outfit:vampire', slot: 'outfit', name: 'Vampire', rar: 'legendary', how: 'sea:halloween', d: { shirt: '#14161c', pants: '#14161c', band: '#a0101a' } },
+    { id: 'hat:earmuffs', slot: 'hat', name: 'Earmuffs', rar: 'rare', how: 'sea:winter', d: { p: [['t', 0, 1.5, 0, 18.5, 18.5, 18.5, '#d8dce4', 0, Math.PI / 2], ['s', 0, 0, 8.8, 6.6, 6.6, 4, '#ff6fa8'], ['s', 0, 0, -8.8, 6.6, 6.6, 4, '#ff6fa8']] } },
+    { id: 'hat:flowers', slot: 'hat', name: 'Flower Crown', rar: 'epic', how: 'sea:spring', d: { p: [['t', 0, 7, 0, 15, 15, 15, '#4f8a3a', Math.PI / 2], ['s', 7, 7.6, 0, 3.8, 3.8, 3.8, '#ff6fa8'], ['s', -7, 7.6, 0, 3.8, 3.8, 3.8, '#ffd23f'], ['s', 0, 7.6, 7, 3.8, 3.8, 3.8, '#ffffff'], ['s', 0, 7.6, -7, 3.8, 3.8, 3.8, '#b07aff'], ['s', 5, 7.6, 5, 3.4, 3.4, 3.4, '#ff8a3d'], ['s', -5, 7.6, -5, 3.4, 3.4, 3.4, '#ff6fa8']] } },
+    { id: 'hat:sunhat', slot: 'hat', name: 'Straw Sun Hat', rar: 'rare', how: 'sea:summer', d: { p: [['c', 0, 4.6, 0, 30, 1.2, 30, '#e8c878'], ['c', 0, 8.4, 0, 13, 7, 13, '#e8c878'], ['c', 0, 6.2, 0, 13.6, 2, 13.6, '#e0263a']] } },
+    { id: 'hat:witch', slot: 'hat', name: 'Witch Hat', rar: 'epic', how: 'sea:fall', d: { p: [['c', 0, 4.6, 0, 30, 1.2, 30, '#1c1626'], ['k', -1, 14, 0, 13, 18, 13, '#1c1626', 0, 0, .25], ['c', 0, 6.4, 0, 14, 2.4, 14, '#ff8a00']] } },
+    { id: 'trail:snow', slot: 'trail', name: 'Snowfall', rar: 'epic', how: 'sea:winter', d: { cols: ['#ffffff', '#dff2ff', '#bfe6ff'] } },
     // accessories
     { id: 'acc:none', slot: 'acc', name: 'Nothing', rar: 'common', price: 0, d: { p: [] } },
     { id: 'acc:shades', slot: 'acc', name: 'Shades', rar: 'common', price: 900, d: { head: true, p: [['b', 7.3, 1.2, 0, 1.6, 2.6, 11.4, '#14161c']] } },
@@ -373,7 +388,7 @@
     { id: 'collect', name: 'Scavenge', ic: 'bag', kind: 'collect', txt: 'Supplies were dropped all over. Grab them.', steps: [{ k: 'collect', n: 5, time: 100, t: 'Grab the supplies' }], cash: 1000, xp: 170 },
     { id: 'clear', name: 'Clean Sweep', ic: 'skull', kind: 'combat', txt: 'Clear a block of the dead.', steps: [{ k: 'go', at: 'near', t: 'Get to the block' }, { k: 'kill', n: 20, t: 'Kill 20 zombies' }], cash: 1000, xp: 170 },
   ];
-  const ALLMISS = () => STORY.concat(SIDEQ, JOBS);
+  const ALLMISS = () => STORY.concat(SIDEQ, JOBS, seaMissions());   // seaMissions: this season's job (73-season.js)
 
   /* ---------- game modes (beyond Zombie Town and Endless Waves) ---------- */
   const MODES = [

@@ -79,7 +79,7 @@
   GAME.reset = () => {
     // leaving a run from the pause menu still counts it (stats, records, XP for time) before the save reloads
     if (GS && GS.real && !GS.metaDone) { const b = K.bot; K.bot = false; try { metaRunEnd(); } catch (e) {} K.bot = b; }
-    loadSave(); buildMenu(); newRun(); bootGfx();
+    loadSave(); buildMenu(); seaGate(); newRun(); bootGfx();   // seaGate: a new real-life season goes in only here, between runs (73-season.js)
     if (X) { X.cam.yaw = -Math.PI / 2; X.cam.x = GS.cam.x; X.cam.y = GS.cam.y; X.cam.dist = 470; }
     GS.touch = lastTouch; GS.tin = { L: null, R: null, brake: null }; GS.zoomBase = lastTouch ? 1.3 : 1.15; GS.cam.z = GS.zoomBase;
     keys.clear(); mouse.down = false; GS.fdt = 0;
@@ -236,6 +236,7 @@
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });
   GAME.test.hudCash = () => ({ ...hudCash });
+  GAME.test.sea = seaTestHooks();
   // WRECK: the outside's handle on the game (the app shell calls save() and pause() when the app goes to the background)
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S,
     save: saveNow, pause: () => { if (K.state === 'play' && !K.bot) { const b = document.getElementById('hPause'); if (b) b.click(); } } };

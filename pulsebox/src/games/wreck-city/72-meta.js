@@ -24,12 +24,13 @@
     s.cars = s.cars.filter(t => CARS[t]); if (s.ride && !s.cars.includes(s.ride)) s.ride = s.cars[0] || null;
     obj('dist', {}); if (!DBY[s.dist.cur] || DBY[s.dist.cur].lvl > s.lvl) s.dist.cur = 'oldtown'; if (!s.dist.seen || typeof s.dist.seen !== 'object') s.dist.seen = {};
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
-    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8 }, s.set);
+    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8 }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
     for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
     obj('mon', {}); if (!Array.isArray(s.mon.ent)) s.mon.ent = []; if (!isFinite(s.mon.ads)) s.mon.ads = 0;
     if (typeof s.title !== 'string' || !titlesOf(s).includes(s.title)) s.title = 'Survivor';
     if (!s.dev) s.dev = Math.random().toString(36).slice(2, 10);
+    seaFix(s);   // seasonal progress (73-season.js)
     s.v = 2;
   }
 
@@ -98,7 +99,7 @@
   const toMidnight = () => { const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); return m - d; };
   const toMonday = () => { const d = new Date(), wd = (d.getDay() + 6) % 7, m = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - wd); return m - d; };
   const dur = ms => { const h = Math.floor(ms / 36e5); return h >= 24 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h + 'h ' + Math.floor(ms / 6e4) % 60 + 'm'; };
-  const season = () => { const m = new Date().getMonth() + 1, d = new Date().getDate(); return m === 10 || (m === 11 && d <= 2) ? 'halloween' : m === 12 || (m === 1 && d <= 6) ? 'winter' : m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : 'autumn'; };
+  const season = () => seaLook().id;   // the real-life season in force: winter, christmas, spring, summer, fall, halloween (73-season.js)
 
   /* ---------- challenges ---------- */
   const chOk = c => !((c.id === 'blitz' && S.lvl < 2) || (c.id === 'race' && S.lvl < 4) || (c.id === 'away' && S.lvl < 3) || ((c.id === 'deliv' || c.id === 'miss' || c.id === 'side') && false));
@@ -126,7 +127,7 @@
   }
   // count something towards the challenges (and the active mission)
   function track(ev, n = 1) {
-    if (K.bot || !S) return; chRoll();
+    if (K.bot || !S) return; chRoll(); seaTrack(ev, n);
     for (const list of [S.ch.daily, S.ch.weekly, S.ch.fch]) for (const q of list) {
       const t = chDef(q); if (!t || t.ev !== ev || q.done) continue;
       const v = t.km ? n / 16000 : n;
@@ -197,7 +198,7 @@
     if (K.bot) return;
     GS.real = true; S.dist.seen[GS.dist] = 1; chRoll();
     // seasonal wardrobe pieces: yours just for playing during the season
-    for (const c of COSM) if (c.how === 'season:' + season() && !S.cos.own.includes(c.id)) { grant(c.id); notify({ kind: 'coll', title: 'SEASONAL GIFT', sub: RAR[c.rar].n + ' ' + c.name + ' is in your wardrobe', col: '#ff6fa8', unlock: true }); }
+    seaGift(); seaChRoll();
     if (GS.dist !== 'oldtown') track('awayrun');
     if (GS.sub === 'blitz') { GS.blitzT = BLITZ_T; GS.clockT = 6; }
     if (GS.sub === 'explore') { GS.heat = 0; }
@@ -226,7 +227,7 @@
     if (GS.sub === 'race' && GS.race) raceStep(dt);
     if (GS.sub === 'explore' && !GS.fired && GS.t > 300 && !S.eggs.pacifist) { S.eggs.pacifist = 1; }
     if (pl.fireCd > 0 && !GS.fired) GS.fired = true;
-    secretsStep(dt); cosStep(dt);
+    secretsStep(dt); cosStep(dt); seaStep();
     // a slower beat: achievements and the challenge lists
     if ((GS.metaT -= dt) <= 0) { GS.metaT = 1; chRoll(); achCheck(); }
   }
@@ -362,7 +363,7 @@
     const first = !(S.ms.done[m.id] > 0); S.ms.done[m.id] = (S.ms.done[m.id] || 0) + 1;
     const k = M.kind === 'job' ? 1 : first ? 1 : .25, f = fest(), cash = Math.round(m.cash * k * (f.cashK || 1) * (m.kind === 'race' || m.kind === 'course' ? f.raceK || 1 : 1));
     S.cash += cash; GS.cashRun += cash; addXP(Math.round(m.xp * k));
-    S.st.missions++; track('mission');
+    S.st.missions++; track('mission'); if (m.sea) track('sea_mis');
     if (M.kind === 'side') { S.st.side++; track('side'); }
     if (m.steps.some(s => s.k === 'drop')) { S.st.deliveries++; track('delivery'); }
     if (m.steps.some(s => s.k === 'ring' && s.cones)) { S.st.courses++; }
@@ -384,6 +385,7 @@
     const npc = NPCS.find(n => n.dist === GS.dist), sq = npc && sideNext(npc.id);
     if (sq) { const p = misPlace('mid'); GS.npcs.push({ id: npc.id, x: p.x, y: p.y, a: R() * TAU, quest: sq.id, ph: 0 }); GS.givers.push({ id: sq.id, kind: 'side', npc: npc.id, x: p.x, y: p.y }); }
     for (let k = 0; k < 2; k++) addJob();
+    seaGiver();   // this season's job
   }
   function addJob() { const j = pick(JOBS.filter(q => !GS.givers.some(g => g.id === q.id && !g.gone))); if (j) GS.givers.push(Object.assign({ id: j.id, kind: 'job' }, misPlace(R() < .5 ? 'near' : 'mid'))); }
   function givers(dt) {
@@ -444,7 +446,7 @@
   /* ---------- your ride: paint and mods ---------- */
   function applyRide(c) {
     if (!c || K.bot || !S.cars.includes(c.type)) return c;
-    const p = S.veh.paint[c.type]; if (p) c.col = p;
+    const p = S.veh.paint[c.type]; if (p) { c.col = p; const pd = PAINTS.find(q => q.c === p); c.design = pd && pd.dz || null; }
     const mods = S.veh.mods[c.type] || []; c.mods = mods.slice(); c.glow = S.veh.glow[c.type] || GLOWS[0];
     let arm = 0, spd = 0; for (const id of mods) { const m = CMODS.find(q => q.id === id); if (m) { arm += m.armor || 0; spd += m.speed || 0; } }
     c.max = c.hp = Math.round(c.d.hp * (1 + arm)); c.vk = 1 + spd; return c;

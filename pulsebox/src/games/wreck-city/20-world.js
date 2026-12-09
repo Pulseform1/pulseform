@@ -161,7 +161,7 @@
     c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
     const tx0 = cx * CH / T, ty0 = cy * CH / T, n = CH / T;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { drawTile(g, tx0 + i, ty0 + j, i * T, j * T); groundDecay(g, tAt(tx0 + i, ty0 + j), tx0 + i, ty0 + j, i * T, j * T); }
-    shadeChunk(g, cx, cy);
+    shadeChunk(g, cx, cy); seaGround(g, cx, cy);   // the season's puddles, flowers, leaves (73-season.js)
     // building shadows and tree shadows (light from the top left)
     g.save(); g.translate(-cx * CH, -cy * CH); g.fillStyle = 'rgba(20,24,40,.28)';
     for (const b of city.bld) if (b.x < (cx + 1) * CH + 200 && b.x + b.w > cx * CH - 200 && b.y < (cy + 1) * CH + 200 && b.y + b.h > cy * CH - 200) {

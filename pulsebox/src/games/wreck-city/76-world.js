@@ -88,7 +88,7 @@
   const DAY_LEN = 480;
   function nightOf(t) { t = ((t % 1) + 1) % 1; const d = t < .5 ? Math.abs(t - .5) : Math.abs(t - .5); const k = (d - .27) / .1; return cl(k, 0, 1); }   // 0 day .. 1 night (noon at .5)
   function stepTime(dt) {
-    if (!GS) return; if (GS.tod === undefined) { GS.tod = K.bot ? .42 : .3 + R() * .2; const wl = (DBY[GS.dist || 'oldtown'] || DISTS[0]).weather; GS.wx = K.bot ? 'clear' : pick(wl); GS.wxP = []; }
+    if (!GS) return; if (GS.tod === undefined) { GS.tod = K.bot ? .42 : .3 + R() * .2; const wl = (DBY[GS.dist || 'oldtown'] || DISTS[0]).weather; GS.wx = seaWx(wl); GS.wxP = []; }
     if (GS.mode === 'zombie' || GS.sub === 'race') return;
     const was = GS.tod; GS.tod += dt / DAY_LEN;
     // Night Owl: alive from dusk till dawn
@@ -97,17 +97,18 @@
   function setAtmos(m) {
     if (!X) return; const th = TH, f = fest(), z = m === 'zombie';
     let nf = z ? 0 : GS && GS.tod !== undefined && GS.sub !== 'race' ? nightOf(GS.tod) : 0; if (!K.bot && f.neon && !z && GS && GS.sub !== 'race') nf = Math.max(nf, .6);   // Neon Nights: the city stays dark (the Blood Moon only turns the real nights red)
-    const wx = GS && GS.wx || 'clear', key = m + th.sky + (nf * 20 | 0) + wx + f.id;
+    const wx = GS && GS.wx || 'clear', key = m + th.sky + (nf * 20 | 0) + wx + f.id + seaAKey();
     if (X.atmos === key) return; X.atmos = key;
     const sky = col('#' + new THREE.Color(z ? 0x5d6b66 : th.sky).getHexString()).clone();
     const nightCol = new THREE.Color(f.sky && nf > .5 && !K.bot ? f.sky : 0x161c2e);
     sky.lerp(nightCol, nf * .82);
     if (wx === 'rain' || wx === 'fog' || wx === 'smog') sky.lerp(new THREE.Color(0x8a9098), .35); if (wx === 'sand') sky.lerp(new THREE.Color(0xd8b078), .5); if (wx === 'snow') sky.lerp(new THREE.Color(0xdde6f0), .3);
+    const seaFog = z ? 1 : seaSky(sky, nf);   // misty fall mornings, purple Halloween nights (73-season.js)
     X.renderer.setClearColor(sky); X.scene.fog.color.copy(sky); X.glc.style.background = '#' + sky.getHexString();
-    const fogK = wx === 'fog' || wx === 'smog' ? .6 : wx === 'sand' ? .55 : wx === 'rain' || wx === 'snow' ? .8 : 1;
+    const fogK = (wx === 'fog' || wx === 'smog' ? .6 : wx === 'sand' ? .55 : wx === 'rain' || wx === 'snow' ? .8 : 1) * seaFog;
     X.scene.fog.near = (z ? 520 : th.fogN * fogK * (1 - nf * .3)) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : th.fogF * fogK * (1 - nf * .25)) * (X.tall || 1);
-    X.hemi.color.set(z ? 0xb8ccc0 : th.hemi); X.hemi.intensity = z ? .4 : .55 * (1 - nf * .45);
-    X.sun.color.set(z ? 0xc0c8e8 : nf > .5 ? 0x9ab0ff : th.sun); X.sun.intensity = z ? .36 : .6 * (1 - nf * .6);
+    X.hemi.color.set(z ? 0xb8ccc0 : th.hemi); X.hemi.intensity = z ? .4 : .55 * (1 - nf * .45) * (th.hemiK || 1);
+    X.sun.color.set(z ? 0xc0c8e8 : nf > .5 ? 0x9ab0ff : th.sun); X.sun.intensity = z ? .36 : .6 * (1 - nf * .6) * (th.sunK || 1);
     X.night = nf;
     // the streets are unlit (flat-shaded textures): darken them with the night by hand
     const gt = X.gTint || (X.gTint = new THREE.Color()); gt.set(0xffffff).lerp(new THREE.Color(f.sky && nf > .5 && !K.bot ? 0x8a5a6a : 0x5a6890), nf * .8);
@@ -117,7 +118,7 @@
   // rain, snow and blowing sand: a box of falling bits that follows the camera
   function weather3() {
     const wx = GS.wx; if (!wx || wx === 'clear' || wx === 'fog' || wx === 'smog' || wx === 'neon' || K.bot && wx !== 'snow') return;
-    const C = X.cam, cx = C.x + Math.cos(C.yaw) * 300, cy = C.y + Math.sin(C.yaw) * 300, n = wx === 'rain' ? 260 : wx === 'snow' ? 240 : 160;
+    const C = X.cam, cx = C.x + Math.cos(C.yaw) * 300, cy = C.y + Math.sin(C.yaw) * 300, n = Math.round((wx === 'rain' ? 260 : wx === 'snow' ? 240 : 160) * seaWxN(wx));
     for (let i = 0; i < n; i++) {
       const h1 = th(i, 7), h2 = th(i, 19), h3 = th(i, 31), sp = wx === 'rain' ? 900 : wx === 'snow' ? 70 : 40, y = 420 - ((K.t * sp + h3 * 420) % 420);
       let x = cx + (h1 - .5) * 1500, z = cy + (h2 - .5) * 1500;
@@ -127,21 +128,6 @@
       mA.setPosition(x, wx === 'sand' ? 6 + h3 * 60 : y, z); putC(I2.wx, mA, wx === 'rain' ? '#b8d4f0' : wx === 'snow' ? '#ffffff' : '#e0c090');
     }
   }
-  // the season's decorations, built into the district: winter trees and snowmen, Halloween pumpkins and graves,
-  // spring flowers, summer umbrellas, autumn leaves
-  function buildDecor(sc) {
-    const s = season(), g = new GB();
-    for (const d of city.decor || []) {
-      const x = d.x, y = d.y;
-      if (s === 'winter') {
-        if (d.k === 'big') { for (let k = 0; k < 3; k++) g.geo(new THREE.ConeGeometry(30 - k * 7, 30, 10), M4(x, 30 + k * 20, y), k % 2 ? '#3a8a4a' : '#2f7a3f'); g.geo(new THREE.OctahedronGeometry(7, 0), M4(x, 100, y), '#ffd23f'); for (let k = 0; k < 8; k++) g.geo(new THREE.SphereGeometry(3, 6, 4), M4(x + Math.cos(k) * (24 - k), 32 + k * 7, y + Math.sin(k) * (24 - k)), ['#ff3b3b', '#ffd23f', '#4da3ff'][k % 3]); }
-        else { g.geo(new THREE.SphereGeometry(10, 10, 8), M4(x, 10, y), '#ffffff'); g.geo(new THREE.SphereGeometry(7, 10, 8), M4(x, 24, y), '#ffffff'); g.geo(new THREE.ConeGeometry(1.6, 6, 6), M4(x + 7, 25, y, 0, 0, -Math.PI / 2), '#ff8a00'); g.box(x - 6, 31, y - 6, x + 6, 33, y + 6, '#14161c'); g.box(x - 4, 33, y - 4, x + 4, 40, y + 4, '#14161c'); }
-      } else if (s === 'halloween') {
-        if (d.k === 'big') { for (let k = 0; k < 5; k++) g.geo(new THREE.SphereGeometry(9 + k % 2 * 3, 10, 8), M4(x + Math.cos(k * 1.3) * 26, 9, y + Math.sin(k * 1.3) * 26, 0, 0, 0, 1, .8, 1), '#ff8a00'); }
-        else { g.box(x - 7, 0, y - 3, x + 7, 22, y + 3, '#8a8f99'); g.geo(new THREE.SphereGeometry(9, 10, 8), M4(x + 18, 8, y, 0, 0, 0, 1, .8, 1), '#ff8a00'); }
-      } else if (s === 'spring') { g.geo(new THREE.CylinderGeometry(9, 7, 12, 10), M4(x, 6, y), '#b0603a'); for (let k = 0; k < 5; k++) g.geo(new THREE.SphereGeometry(3.6, 6, 4), M4(x + Math.cos(k * 1.26) * 5, 15, y + Math.sin(k * 1.26) * 5), ['#ff6fa8', '#ffd23f', '#ffffff'][k % 3]); }
-      else if (s === 'summer') { g.geo(new THREE.CylinderGeometry(1, 1, 36, 6), M4(x, 18, y), '#e8e8ee'); g.geo(new THREE.ConeGeometry(24, 9, 10), M4(x, 38, y), d.k === 'big' ? '#ff3b3b' : '#4da3ff'); }
-      else { for (let k = 0; k < 4; k++) g.geo(new THREE.SphereGeometry(8, 6, 4), M4(x + k * 7 - 10, 2, y + (k % 2) * 6, 0, 0, 0, 1, .35, 1), ['#d87a2a', '#c8502a', '#e8a030'][k % 3]); }
-    }
-    if (g.p.length) sc.add(new THREE.Mesh(g.build(), X.vtoon));
-  }
+  // the season's decorations, built into the district per 1024 block (snow, icicles and lights, flowers and vines,
+  // overgrowth, leaves and pumpkins): seaBuild3 in 73-season.js
+  function buildDecor(sc) { seaBuild3(); }
