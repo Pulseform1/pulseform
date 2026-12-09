@@ -18,5 +18,25 @@
   "sim": 0.852,
   "pesq": 3.64,
   "heard": "one shot wins the cup"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.85,
+  "sim": 0.888,
+  "pesq": 3.91,
+  "heard": "spin rally table tennis five rivals one cup"
  }
 }

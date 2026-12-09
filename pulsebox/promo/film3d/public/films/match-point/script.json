@@ -51,7 +51,8 @@
    "cap": "Rewind to the start.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.541
   },
   {
    "id": "s1",
@@ -61,7 +62,8 @@
    "cap": "Spin Rally. Table tennis. Five rivals. One cup.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.632
   },
   {
    "id": "s2",

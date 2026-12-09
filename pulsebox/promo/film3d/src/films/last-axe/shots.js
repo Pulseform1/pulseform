@@ -315,7 +315,7 @@ export async function makeShots(renderer, tl) {
     // 12. Land right next to another axe? Close call. Bonus point. (close on the rim: one lands right beside another)
     close(lt, sh) {
       const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), gt = lt; G.focus(V(0, 2, 1), 7);
-      const hp = HIT(); aim(cam, hp.clone().add(V(lerp(0.6, 0.4, k), lerp(0.4, 0.3, k), lerp(7.8, 7.0, k))), hp.clone().add(V(0, 0.85, 0)), 38);
+      const hp = HIT(); aim(cam, hp.clone().add(V(lerp(0.6, 0.4, k), lerp(0.04, 0.02, k), lerp(7.8, 7.0, k))), hp.clone().add(V(0, lerp(0.16, 0.24, k), 0)), 38);
       const T = thrower(tilly, R4, gt); const s = showRun(R4, gt, { from: T.from }); endFx();
       const e = R4.evs[0], nx = wordAt(sh, "s9", /^next/i, 0.3);
       // before it lands: a marker on the axe it'll land beside
@@ -329,10 +329,10 @@ export async function makeShots(renderer, tl) {
     combo(lt, sh) {
       const cam = use(G), w = cbW.map((x) => x - 0.25), seg = lt < w[1] ? 0 : 1, l = lt - (seg ? w[seg] : 0), e = R4.evs[1 + seg], gt = e.hit + (lt - cbW[seg]) * 0.9;
       G.focus(V(0, 2, 1), 8); const hp = HIT();
-      const cps = [[1.1, 0.5, 7.2], [-1.1, 0.7, 6.8], [0.4, 0.3, 6.4]][seg]; aim(cam, hp.clone().add(V(...cps)), hp.clone().add(V(0, 0.85, 0)), 38); const wk = whip(cam, seg ? l : 1, seg % 2 ? -1 : 1); whipDraw(wk);
+      const cps = [[1.1, 0.1, 7.2], [-1.1, 0.16, 6.8], [0.4, 0.04, 6.4]][seg]; aim(cam, hp.clone().add(V(...cps)), hp.clone().add(V(0, 0.26, 0)), 38); const wk = whip(cam, seg ? l : 1, seg % 2 ? -1 : 1); whipDraw(wk);
       const T = thrower(tilly, R4, gt, { expr: "grin" }); const s = showRun(R4, gt, { from: T.from }); endFx();
       closePops(R4, gt, { px: 92, dur: 1.0, y: H * 0.5 }); hud(s, { stage: false, left: false });
-      ["x2!", "x3!"].forEach((t, i) => { if (seg === i) banner(t, "#7cf2ff", gt - e.hit + 0.05, H * 0.13, 200, 1.5); });
+      banner("x2!", "#7cf2ff", lt - cbW[0] + 0.08, H * 0.13, 210, cbW[1] - cbW[0] + 0.02); banner("x3!", "#7cf2ff", lt - cbW[1] + 0.08, H * 0.13, 210, 9);
       return R0({ capY: H * 0.8 });
     },
 
