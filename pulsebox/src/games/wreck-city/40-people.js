@@ -73,7 +73,7 @@
       if (mx || my) p.a = Math.atan2(my, mx);
     }
     p.lunge = Math.max(0, (p.lunge || 0) - dt);
-    if ((p.groan = (p.groan || rr(2, 6)) - dt) < 0) { p.groan = rr(4, 9); if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 700) K.sfx(rr(70, 110) / (p.boss ? 1.8 : 1), rr(.5, .9), 'sawtooth', p.boss ? .03 : .012, -25); }
+    if ((p.groan = (p.groan || rr(2, 6)) - dt) < 0) { p.groan = rr(4, 9); if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 700) SFX('groan', { x: p.x, y: p.y, boss: p.boss }); }
     p.moving = mx !== 0 || my !== 0;
     if (p.moving) {
       p.mv = Math.atan2(my, mx);
@@ -88,13 +88,13 @@
     const moving = pl.moving || (pl.car && Math.abs(pl.car.v) > 120);
     const err = (swat ? .13 : .16) + (pl.car ? .05 : 0) + (moving ? .07 : 0), a = p.a + rr(-err, err);   // dead hands shake: a little worse than the living police were
     fireBullet(p, p.x + Math.cos(p.a) * 14 * bigOf(p), p.y + Math.sin(p.a) * 14 * bigOf(p), a, swat ? 8 : 9, 620, false);
-    if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) K.sfx(rr(700, 900), .05, 'square', .035, -400);
+    if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) gunShot(swat ? 'smg' : 'pistol', p.x, p.y, false);
   }
   function bite(p, k) {
     const pl = GS.pl; p.cd = k.bcd; p.lunge = .25;
     const dmg = p.bite || k.bite;
     if (pl.car) damageCar(pl.car, dmg * .6, null); else hurtPlayer(dmg, 'hit', Math.atan2(pl.y - p.y, pl.x - p.x));
-    if (!K.bot) K.sfx(rr(110, 160) / (p.boss ? 1.6 : 1), .18, 'sawtooth', .04, -60);
+    SFX('chomp', { x: pl.x, y: pl.y }); SFX('snarl', { x: p.x, y: p.y, boss: p.boss });
   }
 
   /* ---------- bosses ---------- */
@@ -107,19 +107,19 @@
       if (A.k === 'charge') {
         if (A.t < .7) { p.a = Math.atan2(me.y - p.y, me.x - p.x); p.flash = .05; return null; }   // wind-up: locks on
         if (A.t > 1.9 || (A.t > .9 && p.stuck > .25)) { p.act = null; return null; }
-        if (!A.hit && d < reach + 14) { A.hit = true; const a = Math.atan2(me.y - p.y, me.x - p.x); if (pl.car) damageCar(pl.car, p.bite * 1.5, null); else { hurtPlayer(p.bite * 1.6, 'hit', a); pl.kx += Math.cos(a) * 900; pl.ky += Math.sin(a) * 900; } K.shake(10); K.sfx(70, .3, 'sawtooth', .07, -30); }
+        if (!A.hit && d < reach + 14) { A.hit = true; const a = Math.atan2(me.y - p.y, me.x - p.x); if (pl.car) damageCar(pl.car, p.bite * 1.5, null); else { hurtPlayer(p.bite * 1.6, 'hit', a); pl.kx += Math.cos(a) * 900; pl.ky += Math.sin(a) * 900; } K.shake(10); SFX('hurt'); SFX('snarl', { x: p.x, y: p.y, boss: true }); }
         return [Math.cos(p.a), Math.sin(p.a), p.sp * 4.2];
       }
       if (A.k === 'slam') {
         if (A.t < .8) { p.flash = .05; return null; }
         p.act = null; const R0 = 170 + 30 * big;
-        GS.booms.push({ x: p.x, y: p.y, r: R0 * .7, t: 0, T: .45 }); K.shake(14); K.noise(.5, .18, 90); K.sfx(55, .6, 'sawtooth', .09, -20);
+        GS.booms.push({ x: p.x, y: p.y, r: R0 * .7, t: 0, T: .45 }); K.shake(14); SFX('boom', { x: p.x, y: p.y });
         for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; GS.smoke.push({ x: p.x + Math.cos(a) * R0 * .6, y: p.y + Math.sin(a) * R0 * .6, t: 0, T: .9, r: 16, dark: true }); }
         if (d < R0) { const a = Math.atan2(me.y - p.y, me.x - p.x), f = 1 - d / R0 * .5; if (pl.car) { damageCar(pl.car, p.bite * 1.4 * f, null); pl.car.vx += Math.cos(a) * 300; pl.car.vy += Math.sin(a) * 300; } else { hurtPlayer(p.bite * 1.3 * f, 'hit', a); pl.kx += Math.cos(a) * 1100; pl.ky += Math.sin(a) * 1100; } }
         return null;
       }
       if (A.k === 'summon') {
-        if (A.t < .9) { p.flash = .05; if (A.t - dt < .05 && !K.bot) { K.sfx(900, .8, 'sawtooth', .05, -500); K.sfx(1300, .7, 'square', .03, -700, .05); } return null; }
+        if (A.t < .9) { p.flash = .05; if (A.t - dt < .05 && !K.bot) SFX('scream', { x: p.x, y: p.y }); return null; }
         p.act = null; const n = 3 + 2 * p.tier;
         for (let i = 0; i < n; i++) { const a = i / n * TAU + R(), r = 60 * big; const z = makePerson('runner', p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); collideCircle(z, 9); z.hp = z.max = Math.round(z.hp * (1 + GS.z.wave * .1)); z.spd = 1 + Math.min(.3, GS.z.wave * .02); z.aggro = true; z.cd = .6; z.minion = p; GS.peds.push(z); }
         banner(p.name + ' CALLS THE DEAD!', '#c070ff', true); return null;
@@ -131,7 +131,7 @@
           const lead = i === 0 ? 0 : .5 * i, tx = me.x + (pl.car ? pl.car.vx : 0) * lead + rr(-40, 40) * i, ty = me.y + (pl.car ? pl.car.vy : 0) * lead + rr(-40, 40) * i;
           GS.spit.push({ x0: p.x, y0: p.y, x1: tx, y1: ty, t: -i * .18, T: .95, by: p });
         }
-        K.sfx(220, .3, 'sawtooth', .04, -120); return null;
+        SFX('spit', { x: p.x, y: p.y }); return null;
       }
     }
     p.a = Math.atan2(me.y - p.y, me.x - p.x);
@@ -161,7 +161,7 @@
     const pl = GS.pl;
     for (let i = GS.spit.length - 1; i >= 0; i--) {
       const s = GS.spit[i]; s.t += dt; if (s.t < s.T) continue; GS.spit.splice(i, 1);
-      GS.acid.push({ x: s.x1, y: s.y1, r: 58, t: 0, T: 4 }); K.noise(.2, .06, 1800);
+      GS.acid.push({ x: s.x1, y: s.y1, r: 58, t: 0, T: 4 }); SFX('sizzle', { x: s.x1, y: s.y1 });
     }
     for (let i = GS.acid.length - 1; i >= 0; i--) {
       const a = GS.acid[i]; a.t += dt; if (a.t > a.T) { GS.acid.splice(i, 1); continue; }

@@ -22,9 +22,6 @@
 .wc-puff{position:absolute;width:22px;height:22px;border-radius:50%;background:#d9dde4;border:3px solid #14161c;pointer-events:none;z-index:2;animation:wcPuff .7s ease-out forwards}
 @keyframes wcPuff{to{transform:translate(-30px,-26px) scale(1.8);opacity:0}}
 .wc-badge{position:absolute;right:-22px;top:-22px;background:#14161c;color:#ffd23f;font:400 clamp(13px,2.4vh,18px) 'Lilita One',sans-serif;padding:4px 10px;border-radius:10px;transform:rotate(12deg);border:3px solid #ffd23f;z-index:4}
-.wc-menu.hc .wc-w1 .wc-lt{animation:wcSiren .5s steps(1) infinite}
-.wc-menu.hc .wc-w1 .wc-lt:nth-child(odd){animation-delay:-.25s}
-@keyframes wcSiren{0%{color:#ff3b3b;text-shadow:0 7px 0 #8d0f1a,0 0 26px #ff2e3a}50%{color:#4da3ff;text-shadow:0 7px 0 #123f8a,0 0 26px #3a8bff}}
 .wc-menu.hz .wc-w1 .wc-lt{color:#9be15d;text-shadow:0 7px 0 #2d5a1b,0 0 22px rgba(155,225,93,.6);animation:wcRot 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -130ms)}
 @keyframes wcRot{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(7px) rotate(6deg)}}
 .wc-tag{margin:0 0 clamp(8px,2vh,16px);font:800 clamp(13px,2.4vh,18px) Nunito,sans-serif;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 0 #000}
@@ -223,7 +220,7 @@
     </div>`;
     $id('wcTitle').addEventListener('pointerdown', () => driveBy());
     setTimeout(() => $id('wcTitle').classList.remove('intro'), 1600); setTimeout(driveBy, 1700);
-    // the title dresses up for the mode you point at: sirens for the city, rotten green for the zombies
+    // the title dresses up for the mode you point at: rotten green for the zombies (no flashing police lights)
     const mn = $id('sTitle').querySelector('.wc-menu');
     for (const [id, c] of [['bPlay', 'hc'], ['bZombie', 'hz']]) { const b = $id(id); b.addEventListener('pointerenter', () => mn.classList.add(c)); b.addEventListener('pointerleave', () => mn.classList.remove(c)); b.addEventListener('focus', () => mn.classList.add(c)); b.addEventListener('blur', () => mn.classList.remove(c)); }
     $id('bPlay').onclick = () => { MODE = 'city'; kitStart(); };

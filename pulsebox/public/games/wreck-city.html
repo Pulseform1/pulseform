@@ -129,6 +129,90 @@ const GAME = {
     K.save.wc = S;
   }
   const persist = () => { if (!K.bot) K.persist(); };
+  /* ================= the loading screen ================= */
+  // Shown the moment the page opens, over everything, until the 3D city has drawn its first frames. The bar follows the
+  // real steps: fetching the 3D engine, building the city, then the first frames (the dead waking up).
+  // A car drives along the road as it fills, leaving a blood trail; tips rotate underneath.
+  const LOAD = { el: null, t0: performance.now(), shown: 0, frames: 0, done: false };
+  (function loadingScreen() {
+    if (!document.body || document.getElementById('wcLoad')) return;
+    const css = `
+#wcLoad{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:radial-gradient(120% 80% at 70% 18%,#3a1418 0%,#16090c 45%,#07060a 100%);color:#fff;font-family:'Lilita One','Arial Black',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .55s ease,transform .55s ease;touch-action:none;user-select:none;-webkit-user-select:none}
+#wcLoad.wl-out{opacity:0;transform:scale(1.08);pointer-events:none}
+#wcLoad .wl-moon{position:absolute;right:12%;top:9%;width:min(26vw,170px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fff7e0,#f2d9a8 55%,#c9a46a);box-shadow:0 0 60px 18px rgba(255,190,120,.25),0 0 160px 60px rgba(200,40,40,.18);opacity:.92}
+#wcLoad .wl-moon:after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 62% 60%,rgba(140,90,50,.35) 0 9%,transparent 10%),radial-gradient(circle at 35% 70%,rgba(140,90,50,.3) 0 6%,transparent 7%),radial-gradient(circle at 55% 30%,rgba(140,90,50,.25) 0 5%,transparent 6%)}
+#wcLoad .wl-sky{position:absolute;left:0;right:0;bottom:0;height:34%;pointer-events:none}
+#wcLoad .wl-sky svg{position:absolute;bottom:0;left:0;width:100%;height:100%}
+#wcLoad .wl-win{animation:wlWin 3s steps(1) infinite}
+@keyframes wlWin{0%,100%{opacity:1}40%{opacity:.2}44%{opacity:1}70%{opacity:.5}}
+#wcLoad .wl-fog{position:absolute;left:-50%;width:200%;height:30%;bottom:6%;background:radial-gradient(50% 50% at 30% 50%,rgba(150,160,150,.22),transparent 70%),radial-gradient(40% 50% at 75% 60%,rgba(150,160,150,.18),transparent 70%);animation:wlFog 14s linear infinite alternate;pointer-events:none}
+@keyframes wlFog{to{transform:translateX(18%)}}
+#wcLoad .wl-hand{position:absolute;bottom:-8px;width:min(15vw,84px);animation:wlHand 2.6s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes wlHand{0%,100%{transform:translateY(46%) rotate(-6deg)}50%{transform:translateY(8%) rotate(5deg)}}
+#wcLoad .wl-ttl{position:relative;text-align:center;line-height:.86;margin-top:-8vh}#wcLoad .wl-w1,#wcLoad .wl-road{filter:drop-shadow(0 10px 0 rgba(0,0,0,.55))}
+#wcLoad .wl-w1{font-size:clamp(54px,15vw,120px);color:#f3ead8;-webkit-text-stroke:7px #14161c;paint-order:stroke fill;letter-spacing:.02em;animation:wlFlick 4.5s infinite}
+#wcLoad .wl-w1 span{display:inline-block;animation:wlDrop .7s cubic-bezier(.3,1.6,.5,1) backwards}
+@keyframes wlDrop{from{transform:translateY(-70vh) rotate(-25deg)}}
+@keyframes wlFlick{0%,92%,100%{opacity:1}93%{opacity:.55}94%{opacity:1}96%{opacity:.7}}
+#wcLoad .wl-road{position:relative;display:inline-block;margin-top:6px;padding:4px 26px 8px;background:#2b2d33;border:6px solid #14161c;border-radius:14px;transform:rotate(-2deg)}
+#wcLoad .wl-w2{font-size:clamp(34px,9vw,70px);color:#ff3b3b;-webkit-text-stroke:6px #14161c;paint-order:stroke fill;text-shadow:0 0 28px rgba(255,40,40,.55)}
+#wcLoad .wl-drip{position:absolute;top:100%;width:7px;border-radius:0 0 6px 6px;background:#b3121c;animation:wlDrip 2.8s ease-in infinite}
+@keyframes wlDrip{0%{height:0}60%{height:34px}100%{height:34px;opacity:0}}
+#wcLoad .wl-tag{margin-top:clamp(12px,2.4vh,22px);font:800 clamp(12px,3.2vw,16px) Nunito,system-ui,sans-serif;letter-spacing:.22em;color:#cfc6b4;text-transform:uppercase}
+#wcLoad .wl-bar{position:relative;width:min(84vw,460px);height:34px;margin-top:clamp(26px,6vh,54px);background:#2b2d33;border:5px solid #14161c;border-radius:12px;overflow:visible}
+#wcLoad .wl-bar:before{content:'';position:absolute;left:10px;right:10px;top:50%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,#ffd23f 0 18px,transparent 18px 32px);opacity:.75;border-radius:2px}
+#wcLoad .wl-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:7px;background:linear-gradient(180deg,#d4202b,#8d0f1a);box-shadow:inset 0 3px 0 rgba(255,255,255,.18)}
+#wcLoad .wl-car{position:absolute;bottom:13px;left:0;width:64px;margin-left:-40px;transition:none}
+#wcLoad .wl-car .wl-wh{transform-box:fill-box;transform-origin:center;animation:wlSpin .3s linear infinite}
+@keyframes wlSpin{to{transform:rotate(360deg)}}
+#wcLoad .wl-stat{margin-top:14px;font:800 clamp(13px,3.6vw,17px) Nunito,system-ui,sans-serif;color:#fff;letter-spacing:.06em;text-shadow:0 2px 0 #000;display:flex;gap:10px;align-items:baseline}
+#wcLoad .wl-stat b{font-family:'Lilita One',sans-serif;font-weight:400;font-size:1.2em;color:#ffd23f}
+#wcLoad .wl-tip{position:relative;z-index:3;margin-top:clamp(14px,3vh,26px);max-width:calc(100% - 32px);box-sizing:border-box;padding:8px 14px;border-radius:12px;background:rgba(8,6,10,.78);border:2px solid rgba(255,255,255,.12);text-align:center;font:700 clamp(12px,3.3vw,15px) Nunito,system-ui,sans-serif;color:#d9d2c3;text-shadow:0 2px 0 #000;transition:opacity .35s}
+#wcLoad .wl-tip i{font-style:normal;color:#ff6a5a;font-weight:900;letter-spacing:.1em;margin-right:6px}
+#wcLoad .wl-err button{margin-top:14px;font:400 18px 'Lilita One',sans-serif;padding:10px 22px;border-radius:12px;border:4px solid #14161c;background:#ffd23f;color:#14161c}
+@media (max-height:460px){#wcLoad .wl-ttl{margin-top:0}#wcLoad .wl-w1{font-size:clamp(40px,11vh,80px)}#wcLoad .wl-w2{font-size:clamp(26px,7vh,48px)}#wcLoad .wl-bar{margin-top:16px}#wcLoad .wl-moon{width:90px}}`;
+    const hand = flip => `<svg class="wl-hand" viewBox="0 0 60 110" style="${flip}"><path d="M14 110 L16 62 Q8 58 8 46 L6 22 Q6 16 11 16 Q15 16 16 22 L17 40 L18 12 Q18 6 23 6 Q28 6 28 12 L28 38 L30 8 Q30 2 35 2 Q40 2 40 8 L39 38 L42 16 Q43 10 48 11 Q52 12 51 18 L48 50 Q47 60 40 64 L42 110Z" fill="#5d7f43" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><path d="M18 80 L36 78 M17 94 L38 92" stroke="#3d5a2b" stroke-width="4"/><path d="M22 66 Q26 72 22 78" stroke="#8a1a1a" stroke-width="4" fill="none"/></svg>`;
+    // a skyline: buildings with a few lit (flickering) windows
+    let bld = '', wins = '';
+    for (let i = 0, x = 0; x < 400; i++) {
+      const w = 12 + (i * 37 % 13), h = 34 + (i * 53 % 120) * (i % 4 === 1 ? 1.25 : 1); bld += `<rect x="${x}" y="${200 - h}" width="${w}" height="${h}"/>`;
+      if (i % 5 === 2) bld += `<rect x="${x + w / 2 - 1}" y="${200 - h - 12}" width="2" height="12"/>`;   // an antenna
+      for (let wy = 200 - h + 6; wy < 194; wy += 7) for (let wx = x + 3; wx < x + w - 4; wx += 5) if ((wx * 7 + wy * 13 + i) % 9 === 0) wins += `<rect class="${(wx + wy) % 3 ? '' : 'wl-win'}" x="${wx}" y="${wy}" width="2.4" height="3.4" style="animation-delay:-${(wx % 7) * .4}s"/>`;
+      x += w + 1;
+    }
+    const car = `<svg class="wl-car" viewBox="0 0 170 74"><path d="M8 50 Q6 34 24 32 L52 30 L70 12 Q76 8 86 8 L116 8 Q126 8 132 16 L146 30 Q164 32 164 46 L164 54 Q164 58 158 58 L12 58 Q8 58 8 54Z" fill="#f3ead8" stroke="#14161c" stroke-width="6" stroke-linejoin="round"/><path d="M60 30 L74 15 Q78 12 84 12 L98 12 L98 30Z M106 30 L106 12 L114 12 Q122 12 126 18 L136 30Z" fill="#3d5a7a" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><path d="M14 46 Q40 40 60 50" stroke="#8d0f1a" stroke-width="7" fill="none"/><circle cx="160" cy="42" r="4" fill="#fff6b0" stroke="#14161c" stroke-width="2"/><g class="wl-wh"><circle cx="42" cy="58" r="14" fill="#14161c"/><circle cx="42" cy="58" r="6" fill="#aab2c0"/><rect x="40" y="46" width="4" height="24" fill="#5a606c"/></g><g class="wl-wh"><circle cx="132" cy="58" r="14" fill="#14161c"/><circle cx="132" cy="58" r="6" fill="#aab2c0"/><rect x="130" y="46" width="4" height="24" fill="#5a606c"/></g></svg>`;
+    const el = document.createElement('div'); el.id = 'wcLoad';
+    el.innerHTML = `<style>${css}</style><div class="wl-moon"></div><div class="wl-sky"><svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice"><g fill="#1a1620">${bld}</g><g fill="#ffcf6a" opacity=".75">${wins}</g></svg></div><div class="wl-fog"></div>
+      ${hand('left:6%;animation-delay:-.4s')}${hand('left:24%;animation-delay:-1.5s;width:min(12vw,64px)')}${hand('right:20%;animation-delay:-.9s;transform:scaleX(-1)')}${hand('right:4%;animation-delay:-2s;width:min(13vw,72px)')}
+      <div class="wl-ttl"><div class="wl-w1">${[...'DEAD END'].map((c, i) => `<span style="animation-delay:${.1 + i * .06}s">${c}</span>`).join('')}</div>
+        <div class="wl-road"><span class="wl-w2">BLVD</span><i class="wl-drip" style="left:22%"></i><i class="wl-drip" style="left:58%;animation-delay:-1.1s"></i><i class="wl-drip" style="left:81%;animation-delay:-2s"></i></div>
+        <div class="wl-tag">The last one alive</div></div>
+      <div class="wl-bar"><div class="wl-fill"></div>${car}</div>
+      <div class="wl-stat"><span class="wl-msg">Loading the engine</span><b class="wl-pct">0%</b></div>
+      <div class="wl-tip"><i>TIP</i><span class="wl-tt"></span></div>`;
+    document.body.appendChild(el); LOAD.el = el;
+    const TIPS = ['Hold the fire button to shoot the nearest zombie.', 'Drag anywhere on the screen to move.', 'Medkits heal you the moment you walk over them.', 'Run the dead over: cars are weapons too.', 'Blow up a dead cop car for big mayhem.', 'Headshots pay more and drop them faster.', 'Spin the Death Wheel once a day for free loot.', 'Buy your own ride in the Garage, then call it in.', 'Bosses show up every few waves. Bring a big gun.'];
+    let ti = Math.floor(Math.random() * TIPS.length); const tt = el.querySelector('.wl-tt'), tip = el.querySelector('.wl-tip');
+    const nextTip = () => { tip.style.opacity = 0; setTimeout(() => { tt.textContent = TIPS[ti++ % TIPS.length]; tip.style.opacity = 1; }, 350); };
+    tt.textContent = TIPS[ti++ % TIPS.length]; const tipT = setInterval(nextTip, 2600);
+    const fill = el.querySelector('.wl-fill'), carEl = el.querySelector('.wl-car'), pct = el.querySelector('.wl-pct'), msg = el.querySelector('.wl-msg');
+    let shown = 0, last = performance.now();
+    const step = () => {
+      if (LOAD.done) return;
+      const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+      const g = typeof gfx === 'number' ? gfx : 0, el2 = (now - LOAD.t0) / 1000;
+      if (g === 3) { clearInterval(tipT); el.querySelector('.wl-stat').innerHTML = '<span class="wl-err" style="text-align:center">Could not load the 3D engine. Check your connection.<br><button onclick="location.reload()">TRY AGAIN</button></span>'; return; }
+      // where the bar is heading: creeping up while the engine downloads, then the city, then the first frames
+      const target = g < 2 ? Math.min(62, 8 + el2 * 22) : LOAD.frames < 6 ? 72 + LOAD.frames * 4 : 100;
+      msg.textContent = g < 2 ? 'Loading the engine' : LOAD.frames < 6 ? 'Building the city' : 'Waking the dead';
+      shown += (target - shown) * Math.min(1, dt * (target === 100 ? 5 : 3)); if (target === 100 && shown > 99.2) shown = 100;
+      fill.style.width = shown + '%'; carEl.style.left = shown + '%'; pct.textContent = Math.floor(shown) + '%';
+      // gone once full (and shown for at least a moment, so it never just flashes)
+      if (shown >= 100 && el2 > 1.4) { LOAD.done = true; clearInterval(tipT); el.classList.add('wl-out'); setTimeout(() => el.remove(), 600); return; }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  })();
 
   /* ---------- weapons (keys 1-9, 0, then Q/Tab/wheel); a gun you buy is yours for good, with unlimited ammo ---------- */
   // kind: hit = instant bullets, flame = fire stream, rocket = exploding projectile, throw = grenade
@@ -738,7 +822,7 @@ const GAME = {
       if (mx || my) p.a = Math.atan2(my, mx);
     }
     p.lunge = Math.max(0, (p.lunge || 0) - dt);
-    if ((p.groan = (p.groan || rr(2, 6)) - dt) < 0) { p.groan = rr(4, 9); if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 700) K.sfx(rr(70, 110) / (p.boss ? 1.8 : 1), rr(.5, .9), 'sawtooth', p.boss ? .03 : .012, -25); }
+    if ((p.groan = (p.groan || rr(2, 6)) - dt) < 0) { p.groan = rr(4, 9); if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 700) SFX('groan', { x: p.x, y: p.y, boss: p.boss }); }
     p.moving = mx !== 0 || my !== 0;
     if (p.moving) {
       p.mv = Math.atan2(my, mx);
@@ -753,13 +837,13 @@ const GAME = {
     const moving = pl.moving || (pl.car && Math.abs(pl.car.v) > 120);
     const err = (swat ? .13 : .16) + (pl.car ? .05 : 0) + (moving ? .07 : 0), a = p.a + rr(-err, err);   // dead hands shake: a little worse than the living police were
     fireBullet(p, p.x + Math.cos(p.a) * 14 * bigOf(p), p.y + Math.sin(p.a) * 14 * bigOf(p), a, swat ? 8 : 9, 620, false);
-    if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) K.sfx(rr(700, 900), .05, 'square', .035, -400);
+    if (!K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) gunShot(swat ? 'smg' : 'pistol', p.x, p.y, false);
   }
   function bite(p, k) {
     const pl = GS.pl; p.cd = k.bcd; p.lunge = .25;
     const dmg = p.bite || k.bite;
     if (pl.car) damageCar(pl.car, dmg * .6, null); else hurtPlayer(dmg, 'hit', Math.atan2(pl.y - p.y, pl.x - p.x));
-    if (!K.bot) K.sfx(rr(110, 160) / (p.boss ? 1.6 : 1), .18, 'sawtooth', .04, -60);
+    SFX('chomp', { x: pl.x, y: pl.y }); SFX('snarl', { x: p.x, y: p.y, boss: p.boss });
   }
 
   /* ---------- bosses ---------- */
@@ -772,19 +856,19 @@ const GAME = {
       if (A.k === 'charge') {
         if (A.t < .7) { p.a = Math.atan2(me.y - p.y, me.x - p.x); p.flash = .05; return null; }   // wind-up: locks on
         if (A.t > 1.9 || (A.t > .9 && p.stuck > .25)) { p.act = null; return null; }
-        if (!A.hit && d < reach + 14) { A.hit = true; const a = Math.atan2(me.y - p.y, me.x - p.x); if (pl.car) damageCar(pl.car, p.bite * 1.5, null); else { hurtPlayer(p.bite * 1.6, 'hit', a); pl.kx += Math.cos(a) * 900; pl.ky += Math.sin(a) * 900; } K.shake(10); K.sfx(70, .3, 'sawtooth', .07, -30); }
+        if (!A.hit && d < reach + 14) { A.hit = true; const a = Math.atan2(me.y - p.y, me.x - p.x); if (pl.car) damageCar(pl.car, p.bite * 1.5, null); else { hurtPlayer(p.bite * 1.6, 'hit', a); pl.kx += Math.cos(a) * 900; pl.ky += Math.sin(a) * 900; } K.shake(10); SFX('hurt'); SFX('snarl', { x: p.x, y: p.y, boss: true }); }
         return [Math.cos(p.a), Math.sin(p.a), p.sp * 4.2];
       }
       if (A.k === 'slam') {
         if (A.t < .8) { p.flash = .05; return null; }
         p.act = null; const R0 = 170 + 30 * big;
-        GS.booms.push({ x: p.x, y: p.y, r: R0 * .7, t: 0, T: .45 }); K.shake(14); K.noise(.5, .18, 90); K.sfx(55, .6, 'sawtooth', .09, -20);
+        GS.booms.push({ x: p.x, y: p.y, r: R0 * .7, t: 0, T: .45 }); K.shake(14); SFX('boom', { x: p.x, y: p.y });
         for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; GS.smoke.push({ x: p.x + Math.cos(a) * R0 * .6, y: p.y + Math.sin(a) * R0 * .6, t: 0, T: .9, r: 16, dark: true }); }
         if (d < R0) { const a = Math.atan2(me.y - p.y, me.x - p.x), f = 1 - d / R0 * .5; if (pl.car) { damageCar(pl.car, p.bite * 1.4 * f, null); pl.car.vx += Math.cos(a) * 300; pl.car.vy += Math.sin(a) * 300; } else { hurtPlayer(p.bite * 1.3 * f, 'hit', a); pl.kx += Math.cos(a) * 1100; pl.ky += Math.sin(a) * 1100; } }
         return null;
       }
       if (A.k === 'summon') {
-        if (A.t < .9) { p.flash = .05; if (A.t - dt < .05 && !K.bot) { K.sfx(900, .8, 'sawtooth', .05, -500); K.sfx(1300, .7, 'square', .03, -700, .05); } return null; }
+        if (A.t < .9) { p.flash = .05; if (A.t - dt < .05 && !K.bot) SFX('scream', { x: p.x, y: p.y }); return null; }
         p.act = null; const n = 3 + 2 * p.tier;
         for (let i = 0; i < n; i++) { const a = i / n * TAU + R(), r = 60 * big; const z = makePerson('runner', p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); collideCircle(z, 9); z.hp = z.max = Math.round(z.hp * (1 + GS.z.wave * .1)); z.spd = 1 + Math.min(.3, GS.z.wave * .02); z.aggro = true; z.cd = .6; z.minion = p; GS.peds.push(z); }
         banner(p.name + ' CALLS THE DEAD!', '#c070ff', true); return null;
@@ -796,7 +880,7 @@ const GAME = {
           const lead = i === 0 ? 0 : .5 * i, tx = me.x + (pl.car ? pl.car.vx : 0) * lead + rr(-40, 40) * i, ty = me.y + (pl.car ? pl.car.vy : 0) * lead + rr(-40, 40) * i;
           GS.spit.push({ x0: p.x, y0: p.y, x1: tx, y1: ty, t: -i * .18, T: .95, by: p });
         }
-        K.sfx(220, .3, 'sawtooth', .04, -120); return null;
+        SFX('spit', { x: p.x, y: p.y }); return null;
       }
     }
     p.a = Math.atan2(me.y - p.y, me.x - p.x);
@@ -826,7 +910,7 @@ const GAME = {
     const pl = GS.pl;
     for (let i = GS.spit.length - 1; i >= 0; i--) {
       const s = GS.spit[i]; s.t += dt; if (s.t < s.T) continue; GS.spit.splice(i, 1);
-      GS.acid.push({ x: s.x1, y: s.y1, r: 58, t: 0, T: 4 }); K.noise(.2, .06, 1800);
+      GS.acid.push({ x: s.x1, y: s.y1, r: 58, t: 0, T: 4 }); SFX('sizzle', { x: s.x1, y: s.y1 });
     }
     for (let i = GS.acid.length - 1; i >= 0; i--) {
       const a = GS.acid[i]; a.t += dt; if (a.t > a.T) { GS.acid.splice(i, 1); continue; }
@@ -877,9 +961,9 @@ const GAME = {
     const bloody = c.blood > 0, col = bloody ? 'rgba(150,10,15,' + Math.min(.85, c.blood * .5 + .3) + ')' : 'rgba(25,25,30,.35)';
     if (c.wl && hyp(c.wl[0] - L[0], c.wl[1] - L[1]) < 40) { const a = c.wl, b = c.wr; stamp((L[0] + a[0]) / 2, (L[1] + a[1]) / 2, 40, g => { g.strokeStyle = col; g.lineWidth = bloody ? 6 : 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(L[0], L[1]); g.moveTo(b[0], b[1]); g.lineTo(Rr[0], Rr[1]); g.stroke(); }); }
     c.wl = L; c.wr = Rr;
-    if (skid && c.ai === 'player' && (GS.skidS -= 1) < 0) { GS.skidS = 6; K.noise(.08, .03, 2500); }
+    if (skid && c.ai === 'player' && (GS.skidS -= 1) < 0) { GS.skidS = 6; } if (skid && c.ai === 'player') c.skidT = K.t;
   }
-  function crunch(c, v) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) { K.noise(.12, Math.min(.16, v / 2500), 500); K.sfx(120, .1, 'square', .05, -40); } }
+  function crunch(c, v) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) SFX('crash', { x: c.x, y: c.y, v: v / 500 }); }
   function damageCar(c, dmg, src) {
     if (c.dead) return; if (c.ai === 'player' && S.up.wheels) dmg *= .7; c.hp -= dmg; c.hitT = .1;
     if (c.dmgMarks.length < 6 && R() < dmg / 40) c.dmgMarks.push([rr(-.4, .4), rr(-.35, .35), rr(4, 8)]);
@@ -911,7 +995,7 @@ const GAME = {
       }
       const dmg = spd > 300 ? 999 : spd * (spd > 150 ? .55 : .2);
       hurt(p, dmg, { how: spd > 300 ? 'flat' : 'hit', a, src, force: spd, car: c });
-      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > 300 ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= .94; c.vy *= .94; if (c.ai === 'player') { K.shake(4); K.noise(.15, .12, 300); K.sfx(90, .12, 'sine', .1, -30); } }
+      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > 300 ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= .94; c.vy *= .94; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
       else { p.x += Math.cos(a) * 30 + rx * Math.sign(ls || 1) * 12; p.y += Math.sin(a) * 30 + ry * Math.sign(ls || 1) * 12; p.flash = .15; p.aggro = true; }
     };
     pedsNear(c.x, c.y, c.d.len + 40, test);
@@ -1015,6 +1099,7 @@ const GAME = {
     const ex = x + dx * best, ey = y + dy * best;
     GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: (w && w.tw) || wid || 2, c: w && w.tc ? w.tc : byPlayer ? '#fff6a8' : '#ffb0a0' });
     const by = byPlayer ? pl : src;
+    if (ppl.length) SFX('flesh', { x: ppl[0][1].x, y: ppl[0][1].y });
     for (const [t, p] of ppl) { if (w && w.burn && !p.dead) { p.burn = Math.max(p.burn || 0, w.burn); p.burnBy = by; } hurt(p, dmg, { a, src: by, force: dmg * 6, bullet: true, dist: t, weapon: byPlayer ? pl.weapon : null }); }
     if (w && byPlayer) {
       if (w.xb) explode(ex, ey, w.xb, w.xd, by, false);   // explosive rounds go off where they stop
@@ -1030,9 +1115,9 @@ const GAME = {
     }
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
-    else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); }
+    else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); SFX('ping', { x: ex, y: ey }); }
     else if (hk === 'prop') propHit(hit, dmg, by);
-    else if (best < range - 1) sparks(ex, ey, a + Math.PI, 2);
+    else if (best < range - 1) { sparks(ex, ey, a + Math.PI, 2); if (R() < .3) SFX('rico', { x: ex, y: ey }); }
     return ppl.length ? ppl[0][1] : hit;
   }
   function nearbyProps(x, y, range) { const out = []; for (const p of city.props) if (Math.abs(p.x - x) < range && Math.abs(p.y - y) < range) out.push(p); return out; }
@@ -1067,7 +1152,7 @@ const GAME = {
     if (p.boss) how = 'boom';   // a boss always goes out in pieces
     goreDeath(p, how, info.a || 0, info.force || 200);
     if (p.boss) bossDies(p, info);
-    if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) { K.noise(.12, .07, 400); K.sfx(140, .1, 'sine', .05, -60); }
+    if (how !== 'burn' && !K.bot && hyp(p.x - GS.cam.x, p.y - GS.cam.y) < 900) SFX('splat', { x: p.x, y: p.y, head: how === 'head' });
     alarm(p.x, p.y, 320);
     if (info.src === GS.pl) onKill(p, how, info);
     if (info.src !== GS.pl && R() < .3) dropCash(p.x, p.y, ri(3, 11));   // your own kills pay straight into your pocket (onKill)
@@ -1080,7 +1165,7 @@ const GAME = {
     for (let k = 0; k < 8; k++) GS.smoke.push({ x: x + rr(-30, 30), y: y + rr(-30, 30), r: 14, t: -k * .05, T: 1.8, dark: true });
     stamp(x, y, r, g => { g.fillStyle = 'rgba(20,18,16,.55)'; g.beginPath(); for (let k = 0; k <= 14; k++) { const t = k / 14 * TAU, rad = r * (.45 + R() * .2); g.lineTo(x + Math.cos(t) * rad, y + Math.sin(t) * rad); } g.fill(); });
     const cd = hyp(x - GS.cam.x, y - GS.cam.y);
-    if (cd < 1100) { K.shake(Math.max(2, (big ? 16 : 10) * (1 - cd / 1100))); K.noise(.6, .22 * (1 - cd / 1400), 120); K.sfx(70, .5, 'sawtooth', .1 * (1 - cd / 1100), -40); if (cd < 400) K.flash('#fff2c0', .25); }
+    if (cd < 1100) { K.shake(Math.max(2, (big ? 16 : 10) * (1 - cd / 1100))); SFX('boom', { x, y, big }); if (cd < 400) K.flash('#fff2c0', .25); }
     pedsNear(x, y, r * 1.25, p => {
       const d = hyp(p.x - x, p.y - y), a = Math.atan2(p.y - y, p.x - x);
       if (d < r * .6) hurt(p, dmg, { how: 'boom', a, src, force: dmg, weapon: src === GS.pl ? GS.pl.weapon : null });
@@ -1101,9 +1186,9 @@ const GAME = {
     if (!want) { pl.trig = false; return; }
     if (!w.auto && pl.trig && !GS.touch) return;   // on touch, holding the stick keeps firing
     if (pl.fireCd > 0) return;
-    if (w.spin && pl.spin < .45) { if (R() < .3) K.sfx(200 + pl.spin * 300, .04, 'square', .02); return; }
+    if (w.spin && pl.spin < .45) return;
     const ammo = pl.ammo[w.id];
-    if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; K.sfx(1800, .02, 'square', .04); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
+    if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; SFX('dry'); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
     pl.trig = true; pl.fireCd = w.rate * (S.up.mags ? .8 : 1);
     if (!GS.ramp || GS.ramp.rp.w !== w.id) pl.ammo[w.id] = ammo - 1;
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
@@ -1114,18 +1199,17 @@ const GAME = {
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
       gunSound(w); alarm(src.x, src.y, 520); addHeat(w.pellets > 1 ? .22 : .12, src.x, src.y);
     } else if (w.kind === 'rocket') {
-      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); if (w.shell) { K.noise(.12, .1, 500); K.sfx(220, .12, 'square', .05, -120); } else { K.noise(.3, .1, 300); K.sfx(150, .3, 'sawtooth', .06, 200); } alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
+      GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id }); SFX(w.shell ? 'thoonk' : 'launch', { x: src.x, y: src.y }); alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
     } else if (w.kind === 'throw') {
       const d = Math.min(w.range, hyp(pl.aimX - src.x, pl.aimY - src.y) || w.range), sp = d * 1.25;
-      GS.nades.push({ x: mx, y: my, z: 10, vx: Math.cos(a) * sp + (pl.car ? pl.car.vx : 0), vy: Math.sin(a) * sp + (pl.car ? pl.car.vy : 0), vz: 170, t: 1.5, src: pl }); K.sfx(400, .1, 'triangle', .05, -200);
+      GS.nades.push({ x: mx, y: my, z: 10, vx: Math.cos(a) * sp + (pl.car ? pl.car.vx : 0), vy: Math.sin(a) * sp + (pl.car ? pl.car.vy : 0), vz: 170, t: 1.5, src: pl }); SFX('throw');
     } else if (w.kind === 'flame') {
       for (let k = 0; k < 2; k++) { const t = a + rr(-.16, .16), s = rr(380, 460); GS.flames.push({ x: mx, y: my, vx: Math.cos(t) * s + (pl.car ? pl.car.vx : 0), vy: Math.sin(t) * s + (pl.car ? pl.car.vy : 0), t: 0, T: rr(.5, .65), hit: new Set() }); }
-      if ((GS.flameS -= 1) < 0) { GS.flameS = 4; K.noise(.12, .05, 900); } alarm(src.x, src.y, 360); addHeat(.04, src.x, src.y);
+      if (!GS.flameAt || K.t - GS.flameAt > .25) SFX('flameOn'); GS.flameAt = K.t; alarm(src.x, src.y, 360); addHeat(.04, src.x, src.y);
     }
   }
   function gunSound(w) {
-    const [f, d] = w.snd; K.noise(d * 1.4, w.pellets > 1 ? .2 : w.id === 'minigun' ? .06 : .11, w.pellets > 1 ? 300 : 900);
-    K.sfx(f, d, 'square', .05, -f * .6); if (w.pellets > 1) K.sfx(90, .18, 'sawtooth', .07, -30);
+    const me = GS.pl.car || GS.pl; gunShot(w.id, me.x, me.y, true);
   }
   function stepHoles(dt) {
     if (!GS.holes) return;
@@ -1149,7 +1233,7 @@ const GAME = {
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
         GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket'];
-        if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); K.sfx(70, 1.4, 'sawtooth', .07, -40); continue; }
+        if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); SFX('vortex', { x: r.x, y: r.y }); continue; }
         explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell);
         if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(70, 150), bx = r.x + Math.cos(t) * d, by2 = r.y + Math.sin(t) * d; GS.pending.push({ t: .18 + k * .09, f: () => explode(bx, by2, 75, 160, r.src, false) }); }
         if (rw.id === 'nuke') { K.flash('#fff6d0', .7); K.shake && K.shake(30); for (let k = 0; k < 6; k++) { const t = k / 6 * TAU; GS.pending.push({ t: .15 + k * .05, f: () => explode(r.x + Math.cos(t) * 160, r.y + Math.sin(t) * 160, 110, 300, r.src, true) }); } }
@@ -1300,7 +1384,7 @@ const GAME = {
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
-    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
+    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); SFX('horde'); } return; }
     // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
     // wave 3 sudden hordes that pour in together
     if (z.left > 0) {
@@ -1308,7 +1392,7 @@ const GAME = {
       z.spawnT = (z.spawnT || 0) + st;
       while (z.spawnT >= gap && z.left > 0 && GS.peds.length < cap) { z.spawnT -= gap; if (spawnZombie()) z.left--; else break; }
       if (z.spawnT > gap) z.spawnT = gap;
-      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); K.sfx(110, .5, 'sawtooth', .06, -40); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
+      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); SFX('horde', { v: 1.5 }); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
       return;
     }
     // every wave ends with a boss; the wave is only over when it is dead
@@ -1316,12 +1400,12 @@ const GAME = {
       const s = offscreenSpot(560, 900, t => walkable(t) || t === ROAD) || offscreenSpot(400, 1100, t => walkable(t) || t === ROAD || t === GRASS);
       if (!s) return;
       const b = makeBoss(z.wave, s[0], s[1]); GS.peds.push(b); z.boss = b;
-      banner('BOSS: ' + b.name, '#ff3b3b'); K.sfx(55, 1.4, 'sawtooth', .09, -15); K.sfx(82, 1.2, 'sawtooth', .06, -25, .1); K.shake(6);
+      banner('BOSS: ' + b.name, '#ff3b3b'); SFX('roar', { x: b.x, y: b.y }); K.shake(6);
       return;
     }
     if (z.boss && z.boss.dead && GS.peds.length === 0) {
       z.boss = null; const bonus = 50 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = Math.max(3, 9 - z.wave * .5);
-      S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
+      S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); SFX('bell', { f: 330, n: 2 }); persist();
     }
   }
 
@@ -1329,7 +1413,7 @@ const GAME = {
   // gunfire, blasts and kills make noise; enough of it and the town's dead police and SWAT come for you. It dies down
   // once you go quiet and none of them can see you
   const STAR_TEXT = ['', '', 'DEAD COPS IN CRUISERS', 'ZOMBIE SWAT TRUCKS INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
-  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); K.sfx(880, .2, 'square', .05); K.sfx(660, .2, 'square', .05, 0, .2); } } }
+  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
     GS.crimeT += dt; const me = GS.pl.car || GS.pl;
@@ -1345,7 +1429,7 @@ const GAME = {
     GS.kills++;
     if (!K.bot) {   // the account's all-time kills, and the personal best for one match in this mode
       S.kills++;
-      if (GS.kills > GS.kBest && !GS.kRec) { GS.kRec = true; if (GS.kBest > 0) { banner('NEW PERSONAL BEST!  ' + GS.kills + ' KILLS', '#ffd23f'); K.chime(784, [0, 4, 7, 12]); } }
+      if (GS.kills > GS.kBest && !GS.kRec) { GS.kRec = true; if (GS.kBest > 0) { banner('NEW PERSONAL BEST!  ' + GS.kills + ' KILLS', '#ffd23f'); SFX('kaching'); } }
     }
     const law = KINDS[p.kind].law;
     GS.combo = GS.comboT > 0 ? GS.combo + 1 : 1; GS.comboT = 3.2;
@@ -1355,7 +1439,7 @@ const GAME = {
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work
       const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)));
-      S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
+      S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin', { v: .5 }); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
     addHeat(law ? (p.kind === 'zswat' ? 10 : 6) : p.kind === 'brute' ? 3 : 1, p.x, p.y);
@@ -1366,7 +1450,7 @@ const GAME = {
     for (const q of GS.peds) if (q.minion === p && !q.dead) killPerson(q, { how: 'boom', a: R() * TAU, src: null, force: 200 });
     if (p.pop) GS.pending.push({ t: .15, f: () => { explode(p.x, p.y, 150 + 20 * p.tier, 70 + 15 * p.tier, p, true); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; GS.acid.push({ x: p.x + Math.cos(a) * 90, y: p.y + Math.sin(a) * 90, r: 46, t: 0, T: 3 }); } } });
     GS.spit = GS.spit.filter(s => s.by !== p);
-    banner(p.name + ' IS DOWN!', '#ffd23f'); K.chime(392, [0, 4, 7, 12, 16]); K.shake(10);
+    banner(p.name + ' IS DOWN!', '#ffd23f'); SFX('bell', { f: 262, n: 2 }); K.shake(10);
   }
   function addMayhem(pts, x, y, label) {
     const m = Math.min(GS.combo || 1, 10), v = pts * m; GS.mayhem += v;
@@ -1386,7 +1470,7 @@ const GAME = {
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
     if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .5, null); return; }
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
-    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4; buzz(dmg > 30 ? 30 : 15);
+    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4; SFX('hurt', { v: Math.min(1, .4 + dmg / 40) }); buzz(dmg > 30 ? 30 : 15);
     if (a !== undefined) { bleed(pl.x, pl.y, 4, a, 200, .6); }
     if (pl.hp <= 0) playerDies(how === 'boom' || dmg >= 900 ? 'boom' : how === 'hit' ? 'hit' : how === 'burn' ? 'burn' : R() < .3 ? 'head' : 'shot', a || R() * TAU);
   }
@@ -1394,7 +1478,7 @@ const GAME = {
     const pl = GS.pl; if (pl.dead) return; pl.dead = true; pl.hp = 0; buzzT = 0; buzz(80);
     if (pl.car) { pl.car.ai = 'none'; pl.car = null; }
     goreDeath(pl, how, a, 300); GS.wasted = .001; GS.slow = .35;
-    K.sfx(300, 1.2, 'sawtooth', .08, -250); K.noise(.4, .12, 200);
+    SFX('die'); auStop();
   }
   const carReach = c => c.d.len / 2 + 70 + Math.min(60, Math.abs(c.v || 0) * .15);   // generous, and more for moving cars
   function enterExit() {
@@ -1402,13 +1486,13 @@ const GAME = {
     if (pl.car) {
       const c = pl.car, [fx, fy] = carFwd(c);
       for (const s of [-1, 1]) { const e = { x: c.x + fy * s * (c.d.wid / 2 + 16) - fx * 4, y: c.y - fx * s * (c.d.wid / 2 + 16) - fy * 4 }; collideCircle(e, 9); if (hyp(e.x - c.x, e.y - c.y) > c.d.wid / 2 + 6) { pl.x = e.x; pl.y = e.y; break; } }
-      c.ai = 'none'; c.driver = null; pl.car = null; K.sfx(300, .08, 'square', .04); return;
+      c.ai = 'none'; c.driver = null; pl.car = null; SFX('doorOpen'); setTimeout(() => SFX('doorShut'), 380); return;
     }
     let best = null, bd = 1e9; for (const c of GS.cars) { if (c.dead) continue; const d = hyp(c.x - pl.x, c.y - pl.y); if (d < carReach(c) && d < bd) { bd = d; best = c; } }
     if (!best) { toastMsg('No car close enough'); return; }
     const c = best;
     c.ai = 'player'; c.driver = pl.look; c.abandoned = false; pl.car = c; if (c.slot) { c.slot.car = null; c.slot.used = GS.t; c.slot = null; }
-    K.sfx(500, .06, 'square', .04); K.sfx(700, .06, 'square', .04, 0, .06);
+    SFX('doorOpen'); setTimeout(() => SFX('doorShut'), 420);
   }
   function stepPlayer(dt, inp) {
     const pl = GS.pl; if (pl.dead) return;
@@ -1439,9 +1523,9 @@ const GAME = {
   const haveGuns = () => WEAPONS.filter(w => GS.pl.ammo[w.id] !== undefined || (GS.ramp && GS.ramp.rp.w === w.id));
   function switchWeapon(dir, id) {
     const pl = GS.pl, have = haveGuns();
-    if (typeof id === 'number') { const w = have[id]; if (w && w.id !== pl.weapon) { pl.weapon = w.id; pl.fireCd = Math.max(pl.fireCd, .15); K.sfx(700, .04, 'square', .03); } return; }
+    if (typeof id === 'number') { const w = have[id]; if (w && w.id !== pl.weapon) { pl.weapon = w.id; pl.fireCd = Math.max(pl.fireCd, .15); SFX('clack'); } return; }
     if (id) { if (have.some(w => w.id === id)) pl.weapon = id; return; }
-    let i = have.findIndex(w => w.id === pl.weapon); i = (i + dir + have.length) % have.length; pl.weapon = have[i].id; pl.fireCd = Math.max(pl.fireCd, .15); K.sfx(700, .04, 'square', .03);
+    let i = have.findIndex(w => w.id === pl.weapon); i = (i + dir + have.length) % have.length; pl.weapon = have[i].id; pl.fireCd = Math.max(pl.fireCd, .15); SFX('clack');
   }
 
   /* ---------- pickups, rampages, shops ---------- */
@@ -1450,16 +1534,16 @@ const GAME = {
     for (let i = GS.pickups.length - 1; i >= 0; i--) {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
-      if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .06, 'square', .04); K.sfx(1760, .07, 'square', .04, 0, .05); }
-      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); K.chime(660, [0, 4, 7]); }   // used the moment you touch it
-      else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
+      if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
+      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
+      else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
-        if (!lend.length) { const v = 35; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        if (!lend.length) { const v = 35; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); GS.pickups.splice(i, 1); continue; }
         const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
-        GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
+        GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); SFX('gun');
       }
       GS.pickups.splice(i, 1);
     }
@@ -1479,12 +1563,12 @@ const GAME = {
   function startRampage(s) {
     const rp = s.rp; GS.ramp = { rp, s, t: rp.t, n: 0 }; s.done = GS;
     if (rp.w !== 'car') { GS.ramp.back = GS.pl.weapon; GS.pl.weapon = rp.w; if (GS.pl.ammo[rp.w] === undefined) { GS.pl.temp[rp.w] = true; GS.pl.ammo[rp.w] = 0; } }
-    banner('RAMPAGE! ' + rp.text.toUpperCase() + ' IN ' + rp.t + 's', '#ff4d4d'); K.chime(330, [0, 3, 7, 10]); K.flash('#ff2020', .3);
+    banner('RAMPAGE! ' + rp.text.toUpperCase() + ' IN ' + rp.t + 's', '#ff4d4d'); SFX('whoosh'); SFX('roar', { v: .6 }); K.flash('#ff2020', .3);
   }
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
     for (const id in GS.pl.temp) delete GS.pl.ammo[id]; GS.pl.temp = {}; if (r.back) GS.pl.weapon = r.back;   // back to the gun you brought
-    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
+    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); SFX('kaching'); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
   function respray() {
@@ -1495,7 +1579,7 @@ const GAME = {
     if (S.cash < cost) { toastMsg('A respray costs ' + money(cost)); return; }
     S.cash -= cost; GS.heat = 0; GS.stars = 0; GS.crimeT = 99; const c = pl.car; c.hp = c.max; c.fireT = 0; c.dmgMarks = []; c.bloodFront = 0; c.col = pick(c.d.cols.length > 1 ? c.d.cols.filter(k => k !== c.col) : c.d.cols);
     calmLaw(); persist();
-    banner('FRESH PAINT, NO SCENT. -' + money(cost), '#4dd2ff'); K.chime(880, [0, 4, 7, 12]);
+    banner('FRESH PAINT, NO SCENT. -' + money(cost), '#4dd2ff'); SFX('spray');
   }
   // bombs fall on the enemies nearest to you (never right on top of you), once the shop closes
   function airstrike() {
@@ -1506,7 +1590,7 @@ const GAME = {
     while (spots.length < 6) { const a = R() * TAU, d = rr(260, 520); spots.push([me.x + Math.cos(a) * d, me.y + Math.sin(a) * d]); }
     banner('AIRSTRIKE INCOMING!', '#ffd23f');
     spots.forEach(([x, y], i) => GS.pending.push({ t: .5 + i * .16, f: () => explode(x + rr(-20, 20), y + rr(-20, 20), 120, 360, GS.pl, true) }));
-    K.sfx(1400, 1, 'sine', .03, -900);
+    SFX('jet');
   }
   // a car dropped off on the nearest free bit of road (your ride from the garage)
   function dropCar(type, near) {
@@ -1521,13 +1605,13 @@ const GAME = {
     if (GS.pl.car && GS.pl.car.mine) { toastMsg('You are already in your ride'); return; }
     if (GS.rideCd > 0) { toastMsg('Your ride is on its way back in ' + Math.ceil(GS.rideCd) + 's'); return; }
     const c = dropCar(S.ride); if (!c) { toastMsg('No road close enough for your ride'); return; }
-    GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); K.chime(659, [0, 4, 7]);
+    GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); SFX('honk', { x: c.x, y: c.y });
   }
   // items you bought in the shop and carry into runs: J decoy
   function useItem(id) {
     const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
     if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
-    if (id === 'bribe') { if (GS.mode !== 'city') { toastMsg('Decoys only work in Zombie Town'); return; } if (!GS.stars) { toastMsg('No dead cops are after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; calmLaw(); banner('THE DEAD COPS CHASE THE DECOY', '#4dd2ff'); K.chime(880, [0, 4, 7, 12]); }
+    if (id === 'bribe') { if (GS.mode !== 'city') { toastMsg('Decoys only work in Zombie Town'); return; } if (!GS.stars) { toastMsg('No dead cops are after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; calmLaw(); banner('THE DEAD COPS CHASE THE DECOY', '#4dd2ff'); SFX('radio'); }
     S.items[id] = n - 1; persist();
   }
   // the red MEDIC stations in the city: full health and armor for a fee
@@ -1535,7 +1619,7 @@ const GAME = {
     const pl = GS.pl, cost = 300; if (pl.car) { toastMsg('Get out of the car for the medic'); return; }
     if (pl.hp >= pl.max && pl.armor >= 100) { toastMsg('Medic: full health and armor for ' + money(cost)); return; }
     if (S.cash < cost) { toastMsg('The medic costs ' + money(cost)); return; }
-    S.cash -= cost; pl.hp = pl.max; pl.armor = 100; persist(); banner('PATCHED UP! -' + money(cost), '#ff6a6a'); K.chime(660, [0, 4, 7, 12]);
+    S.cash -= cost; pl.hp = pl.max; pl.armor = 100; persist(); banner('PATCHED UP! -' + money(cost), '#ff6a6a'); SFX('medkit');
   }
 
   /* ---------- the camera ---------- */
@@ -2259,6 +2343,287 @@ const GAME = {
     if (X.ms > 26) { if ((X.slowT += dt) > 1.5 && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.resize(); } } else X.slowT = 0;
     if (X.ms < 17 && X.dyn < 1) { if ((X.fastT += dt) > 4) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.resize(); } } else X.fastT = 0;
   }
+  /* ================= sound: realistic, synthesised at run time (no samples, no licences) ================= */
+  // Everything goes through the kit's K.master (silent on menus, when paused and when muted). Each sound gets its own
+  // little bus: panned left/right by where it is on screen, quieter and duller with distance, with some of it sent into
+  // a generated street reverb (a short room plus slap-back echoes off the buildings), so shots and blasts ring out.
+  const AU = { ctx: null, fx: null, verb: null, last: {}, live: 0 };
+  function auInit() {
+    if (AU.ctx) return true;
+    const c = K.ac; if (!c || !K.master) return false;
+    AU.ctx = c; const sr = c.sampleRate;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = .002; comp.release.value = .18; comp.connect(K.master);
+    AU.fx = c.createGain(); AU.fx.gain.value = .9; AU.fx.connect(comp);
+    // white noise, and brown noise (deep rumble) for blasts and engines
+    const mk = (len, f) => { const b = c.createBuffer(1, len, sr), d = b.getChannelData(0); f(d); return b; };
+    AU.white = mk(sr * 2, d => { for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; });
+    AU.brown = mk(sr * 2, d => { let l = 0; for (let i = 0; i < d.length; i++) { l = (l + .02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; } });
+    // the street: a short diffuse tail and three echoes off the buildings
+    const ir = c.createBuffer(2, Math.floor(sr * 2.4), sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t / 2.4, 5) * .45 * Math.min(1, t / .008); }
+      for (const [at, a] of [[.07 + ch * .018, .55], [.19 + ch * .025, .35], [.41 - ch * .03, .2]]) { const i0 = Math.floor(at * sr); for (let i = 0; i < 900; i++) d[i0 + i] += (Math.random() * 2 - 1) * a * Math.pow(1 - i / 900, 2); }
+    }
+    AU.verb = c.createConvolver(); AU.verb.buffer = ir; AU.verbIn = c.createGain(); AU.verbIn.gain.value = .55; AU.verbIn.connect(AU.verb); AU.verb.connect(AU.fx);
+    const sh = k => { const n = 1024, cv = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); } return cv; };
+    AU.soft = sh(2.2); AU.hard = sh(7);
+    return true;
+  }
+  const auOk = () => !K.bot && auInit() && AU.ctx.state === 'running';
+  // gain envelope: fast attack, exponential decay
+  function auEnv(g, t, a, peak, d) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  function auTone(type, f0, f1, dur, vol, out, t, att = .003) {
+    const c = AU.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(15, f1), t + dur);
+    auEnv(g, t, att, vol, dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + att + dur + .05); return o;
+  }
+  function auNoise(dur, vol, ftype, f0, f1, out, t, q = .8, brown = false, att = .002) {
+    const c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = brown ? AU.brown : AU.white; s.loop = true; f.type = ftype; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + dur);
+    auEnv(g, t, att, vol, dur); s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 1.5); s.stop(t + att + dur + .05); return f;
+  }
+  // a metal ring: a few inharmonic partials (car panels, coins, shell casings)
+  function auRing(base, parts, dur, vol, out, t) { for (const [m, a] of parts) auTone('sine', base * m, base * m * .995, dur * (1.2 - m * .08), vol * a, out, t, .001); }
+  // where the sound is: 0..1 loudness from distance, a pan, and a muffling lowpass; null when too far to hear
+  function auBus(x, y, wet = .3, life = 3, reach = 1400) {
+    const c = AU.ctx; let v = 1, pan = 0, dist = 0;
+    if (x !== undefined && GS) {
+      const dx = x - GS.cam.x, dy = y - GS.cam.y; dist = hyp(dx, dy);
+      v = Math.pow(Math.max(0, 1 - dist / reach), 1.4); if (v < .02) return null;
+      const yaw = X ? X.cam.yaw : -Math.PI / 2; pan = cl((dx * -Math.sin(yaw) + dy * Math.cos(yaw)) / 700, -.75, .75);
+    }
+    if (AU.live > 60) return null;
+    const g = c.createGain(), lp = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+    g.gain.value = v; lp.type = 'lowpass'; lp.frequency.value = cl(19000 - dist * 13, 1100, 19000); lp.Q.value = .4;
+    g.connect(lp); let last = lp; if (p) { p.pan.value = pan; lp.connect(p); last = p; } last.connect(AU.fx);
+    let send = null; if (wet) { send = c.createGain(); send.gain.value = wet * (.7 + Math.min(.9, dist / 900)); last.connect(send); send.connect(AU.verbIn); }
+    AU.live++; setTimeout(() => { AU.live--; try { g.disconnect(); lp.disconnect(); if (p) p.disconnect(); if (send) send.disconnect(); } catch (e) {} }, life * 1000);
+    return g;
+  }
+  const auGap = (k, gap) => { const t = AU.ctx.currentTime; if (t - (AU.last[k] || 0) < gap) return false; AU.last[k] = t; return true; };
+
+  /* ---------- guns: each family has its own crack, body, low thump, mechanism and tail ---------- */
+  const GUNSND = {
+    pistol: { crack: .7, body: 3200, thump: 150, len: .07, tail: .5, mech: 'slide' },
+    dualpist: { crack: .6, body: 3400, thump: 160, len: .06, tail: .45, mech: 'slide' },
+    smg: { crack: .55, body: 3800, thump: 180, len: .045, tail: .35 },
+    goldsmg: { crack: .55, body: 4000, thump: 175, len: .045, tail: .35 },
+    drum: { crack: .6, body: 3500, thump: 165, len: .05, tail: .4 },
+    rifle: { crack: .95, body: 5200, thump: 120, len: .08, tail: .7, snap: true },
+    lmg: { crack: .95, body: 4600, thump: 110, len: .09, tail: .75, snap: true },
+    minigun: { crack: .5, body: 4800, thump: 140, len: .035, tail: .3 },
+    revolver: { crack: 1, body: 2600, thump: 95, len: .13, tail: 1, big: true },
+    boomrifle: { crack: 1, body: 2400, thump: 80, len: .14, tail: 1, big: true, snap: true },
+    sniper: { crack: 1, body: 4200, thump: 70, len: .16, tail: 1.3, big: true, snap: true, mech: 'bolt' },
+    shotgun: { crack: .9, body: 1900, thump: 70, len: .16, tail: 1, big: true, mech: 'pump' },
+    autoshot: { crack: .85, body: 2100, thump: 80, len: .13, tail: .85, big: true },
+    dbarrel: { crack: 1, body: 1600, thump: 60, len: .2, tail: 1.2, big: true, mech: 'break' },
+    dragon: { crack: .9, body: 1700, thump: 65, len: .18, tail: 1, big: true, mech: 'pump', fizz: true },
+    flak: { crack: 1, body: 1500, thump: 55, len: .2, tail: 1.2, big: true },
+  };
+  function gunShot(id, x, y, byPlayer) {
+    if (!auOk()) return;
+    const t = AU.ctx.currentTime, j = rr(.92, 1.08);
+    // rapid guns: keep at most ~25 shots a second each so a phone keeps up
+    if (!auGap('g' + id + (byPlayer ? 'p' : x | 0), byPlayer ? .03 : .05)) return;
+    if (id === 'nailgun') { const o = auBus(x, y, .1, 1); if (!o) return; auNoise(.04, .5, 'bandpass', 2600, 1800, o, t, 2); auTone('sine', 220 * j, 90, .06, .5, o, t); auNoise(.09, .18, 'highpass', 5000, 7000, o, t + .02, .7); return; }
+    if (id === 'crossbow') { const o = auBus(x, y, .12, 1.2); if (!o) return; auTone('triangle', 180 * j, 120, .22, .45, o, t, .001); auTone('sine', 95, 70, .12, .5, o, t); auNoise(.05, .4, 'bandpass', 1400, 600, o, t, 1.5); auNoise(.3, .12, 'bandpass', 2500, 5000, o, t + .02, 2); return; }
+    if (id === 'laser') { const o = auBus(x, y, .25, 1.5); if (!o) return; auTone('sawtooth', 2400 * j, 380, .16, .16, o, t, .001); auTone('square', 1200 * j, 240, .12, .08, o, t); auNoise(.05, .4, 'highpass', 3000, 3000, o, t); auTone('sine', 110, 50, .1, .5, o, t); return; }
+    if (id === 'plasma') { const o = auBus(x, y, .3, 1.5); if (!o) return; auTone('sawtooth', 300 * j, 90, .25, .22, o, t, .002); auTone('sine', 900 * j, 160, .2, .25, o, t); auNoise(.2, .3, 'bandpass', 1500, 400, o, t, 3); auTone('sine', 80, 40, .2, .6, o, t); return; }
+    if (id === 'tesla') { const o = auBus(x, y, .25, 1.5); if (!o) return; for (let i = 0; i < 7; i++) { const dt = i * .018 + Math.random() * .01; auNoise(.025, rr(.3, .6), 'highpass', rr(2000, 5000), 3000, o, t + dt, .6); auTone('square', rr(80, 160), 60, .02, .12, o, t + dt); } auTone('sine', 120, 60, .1, .45, o, t); return; }
+    if (id === 'gibray') { const o = auBus(x, y, .35, 2); if (!o) return; const s = auTone('sawtooth', 70 * j, 160, .45, .25, o, t, .01), l = AU.ctx.createOscillator(), lg = AU.ctx.createGain(); l.frequency.value = 22; lg.gain.value = 40; l.connect(lg); lg.connect(s.frequency); l.start(t); l.stop(t + .5); auNoise(.35, .25, 'bandpass', 600, 2400, o, t, 2); return; }
+    if (id === 'railgun') { const o = auBus(x, y, .7, 3, 2200); if (!o) return; auTone('sine', 3200, 6000, .12, .1, o, t, .002); auNoise(.012, 1, 'highpass', 1500, 1500, o, t + .05, .5); auTone('sine', 90, 30, .4, .9, o, t + .05, .001); auNoise(.6, .5, 'lowpass', 4000, 300, o, t + .05, .7); auTone('sawtooth', 1800, 200, .5, .06, o, t + .05); return; }
+    const p = GUNSND[id] || GUNSND.pistol, enemy = !byPlayer;
+    const o = auBus(x, y, p.big ? .6 : .45, p.tail + 1.4, p.big ? 2000 : 1600); if (!o) return;
+    const v = enemy ? .8 : 1;
+    // the crack: a very short, bright burst of pressure
+    auNoise(.01, p.crack * v, 'highpass', 900, 900, o, t, .5);
+    // the body: the blast of gas, bright then closing down fast
+    auNoise(p.len, .75 * v, 'lowpass', p.body * j, 900, o, t, .6);
+    // a short ring through the pipe (the barrel) that sets each gun apart
+    auNoise(p.len * .8, .22 * v, 'bandpass', p.body * .45 * j, p.body * .3, o, t + .002, 3);
+    // the thump you feel in your chest
+    auTone('sine', p.thump * j, 38, p.big ? .26 : .12, (p.big ? .95 : .7) * v, o, t, .001);
+    if (p.big) auNoise(.3, .35 * v, 'lowpass', 600, 90, o, t + .004, .7, true);
+    // a supersonic snap that follows the rifle round down range
+    if (p.snap) auNoise(.006, .35 * v, 'highpass', 4000, 4000, o, t + .012, .7);
+    // the tail rolling off the buildings (the reverb send adds the room; this adds the low rumble)
+    auNoise(p.tail * .6, .12 * v, 'lowpass', 500, 120, o, t + .02, .6, true);
+    if (p.fizz) auNoise(.4, .1, 'highpass', 3000, 6000, o, t + .03, .6);
+    if (!byPlayer) return;
+    // the gun working: brass falling, a slide, a pump, a bolt or a break-action
+    if (p.mech === 'pump') { auNoise(.05, .18, 'bandpass', 1500, 1100, o, t + .3, 2); auNoise(.04, .2, 'bandpass', 2300, 1800, o, t + .42, 2.5); auTone('sine', 260, 180, .04, .15, o, t + .42); }
+    else if (p.mech === 'bolt') { auNoise(.03, .2, 'bandpass', 3000, 2600, o, t + .35, 3); auNoise(.07, .12, 'bandpass', 1800, 1400, o, t + .4, 2); auNoise(.03, .22, 'bandpass', 3400, 2800, o, t + .52, 3); }
+    else if (p.mech === 'break') { auNoise(.03, .2, 'bandpass', 2200, 1800, o, t + .4, 3); auTone('sine', 300, 200, .05, .1, o, t + .42); }
+    if (R() < (p.big ? .7 : .35)) { const b = auBus(x, y, 0, 1, 900); if (b) auRing(rr(3800, 4600), [[1, 1], [1.47, .6], [2.09, .35]], .09, .05, b, t + rr(.25, .45)); }   // brass tinkles on the street
+  }
+
+  /* ---------- the effects ---------- */
+  function SFX(name, o = {}) {
+    if (!auOk()) return;
+    const c = AU.ctx, t = c.currentTime, x = o.x, y = o.y, v = o.v === undefined ? 1 : o.v;
+    const gaps = { flesh: .03, ping: .05, rico: .12, step: .1, splat: .05, crash: .12, coin: .04, groan: .15, snarl: .1, dry: .2, hurt: .08, thud: .08, impact: .05, chomp: .08 };
+    if (gaps[name] && !auGap(name, gaps[name])) return;
+    let b;
+    switch (name) {
+      case 'boom': { const big = o.big; b = auBus(x, y, .9, 5, 2600); if (!b) return;
+        auNoise(.03, 1 * v, 'lowpass', 9000, 3000, b, t, .5);                                // the crack of the blast
+        auNoise(big ? 2.4 : 1.6, .95 * v, 'lowpass', 2400, 50, b, t, .7, true);               // the roar, closing down
+        auTone('sine', 70, 20, big ? 1.8 : 1.2, 1 * v, b, t, .002); auTone('sine', 45, 18, 2, .7 * v, b, t, .01);
+        auNoise(.5, .4 * v, 'bandpass', 900, 250, b, t + .01, 1.2);
+        for (let i = 0; i < (big ? 20 : 12); i++) auNoise(.03, rr(.06, .2) * v, 'bandpass', rr(1500, 5000), rr(800, 3000), b, t + .12 + Math.random() * 1.3, 3);   // debris raining down
+        if (big) for (let i = 0; i < 5; i++) auRing(rr(600, 1400), [[1, 1], [1.6, .5], [2.3, .3]], .3, .05 * v, b, t + .2 + Math.random() * 1);   // bits of car landing
+        break; }
+      case 'flesh': b = auBus(x, y, .08, 1, 900); if (!b) return;   // a bullet into a body
+        auNoise(.07, .45 * v, 'lowpass', 1100, 220, b, t, .8); auTone('sine', 130, 55, .09, .45 * v, b, t, .001); auNoise(.09, .18 * v, 'bandpass', 600, 260, b, t + .01, 4); break;
+      case 'splat': b = auBus(x, y, .12, 1.5, 1000); if (!b) return;   // a body coming apart
+        auNoise(.2, .5 * v, 'lowpass', 1600, 180, b, t, .8); auTone('sine', 110, 40, .2, .5 * v, b, t, .002);
+        for (let i = 0; i < 4; i++) auNoise(.06, .2 * v, 'bandpass', rr(300, 900), rr(150, 400), b, t + .03 + i * rr(.03, .07), 4);
+        if (o.head) { auNoise(.02, .4 * v, 'bandpass', 2500, 1500, b, t, 2); auTone('sine', 400, 120, .05, .25 * v, b, t); }
+        break;
+      case 'ping': b = auBus(x, y, .15, 1, 1000); if (!b) return;   // a round off a car
+        auNoise(.02, .4 * v, 'bandpass', 3000, 2400, b, t, 1.5); auRing(rr(1400, 2200), [[1, 1], [1.53, .7], [2.38, .4], [3.1, .25]], .25, .07 * v, b, t); break;
+      case 'rico': b = auBus(x, y, .2, 1, 1000); if (!b) return;   // a ricochet off the street
+        auNoise(.015, .3 * v, 'highpass', 2500, 2500, b, t, .5); auTone('sine', rr(2600, 3600), rr(1200, 1700), .3, .08 * v, b, t + .01, .002); break;
+      case 'crash': { b = auBus(x, y, .35, 2.5, 1400); if (!b) return; const k = cl(v, .15, 1);
+        auTone('sine', 100, 35, .3, .8 * k, b, t, .002); auNoise(.45, .55 * k, 'lowpass', 4200, 380, b, t, .6);
+        for (let i = 0; i < 6; i++) auNoise(rr(.05, .2), rr(.12, .26) * k, 'bandpass', rr(800, 3600), rr(500, 2400), b, t + rr(0, .2), 5);
+        auRing(rr(420, 640), [[1, 1], [2.29, .6], [3.62, .4], [5.2, .2]], .7, .07 * k, b, t + .01);
+        if (k > .45) for (let i = 0; i < 8; i++) auTone('sine', rr(2800, 5600), rr(2600, 5200), .09, .05 * k, b, t + .04 + Math.random() * .4);   // glass
+        break; }
+      case 'runover': b = auBus(x, y, .1, 1.5, 900); if (!b) return;   // a body under the wheels: thud, bones, wet
+        auTone('sine', 90, 35, .2, .9 * v, b, t, .002); auNoise(.18, .45 * v, 'lowpass', 900, 150, b, t, .7);
+        for (let i = 0; i < 5; i++) auNoise(.012, rr(.25, .45) * v, 'bandpass', rr(1800, 3200), 1500, b, t + .02 + i * rr(.015, .04), 3);
+        auNoise(.2, .2 * v, 'bandpass', 500, 220, b, t + .05, 3); break;
+      case 'groan': { b = auBus(x, y, .2, 2.5, 800); if (!b) return; zVoice(b, t, o.boss ? 48 : rr(70, 115), o.boss ? 1.8 : rr(.7, 1.3), .22 * v, o.boss ? 1 : .5, rr(420, 620)); break; }
+      case 'snarl': { b = auBus(x, y, .12, 1.5, 700); if (!b) return; zVoice(b, t, o.boss ? 70 : rr(130, 175), .35, .3 * v, .9, rr(650, 850), 28); break; }
+      case 'roar': { b = auBus(x, y, .6, 4, 3000); if (!b) return; zVoice(b, t, 42, 2.2, .55 * v, 1, 380, 12); zVoice(b, t + .05, 63, 2, .3 * v, 1, 560, 16); auNoise(2, .2 * v, 'lowpass', 600, 120, b, t, .6, true); break; }
+      case 'scream': { b = auBus(x, y, .5, 2.5, 1600); if (!b) return; const s = zVoice(b, t, 520, 1.2, .25 * v, .8, 1500, 9); s.frequency.linearRampToValueAtTime(880, t + .5); auNoise(1.1, .15 * v, 'bandpass', 2800, 3500, b, t, 2); break; }
+      case 'horde': { b = auBus(undefined, undefined, .6, 4); if (!b) return; for (let i = 0; i < 6; i++) zVoice(b, t + i * .14, rr(60, 110), rr(1.2, 2), .1 * v, .6, rr(380, 640)); break; }
+      case 'spit': b = auBus(x, y, .15, 1.5, 900); if (!b) return; auNoise(.25, .35 * v, 'bandpass', 500, 1800, b, t, 2); auNoise(.12, .25 * v, 'lowpass', 900, 200, b, t + .2, .8); auTone('sine', 300, 120, .1, .2 * v, b, t + .18); break;
+      case 'sizzle': b = auBus(x, y, .1, 1.2, 800); if (!b) return; auNoise(.6, .2 * v, 'highpass', 3000, 6000, b, t, .7); break;
+      case 'chomp': b = auBus(x, y, .08, 1, 700); if (!b) return;   // teeth into you
+        auNoise(.05, .5 * v, 'lowpass', 1500, 300, b, t, .8); auNoise(.015, .4 * v, 'bandpass', 2600, 2000, b, t + .03, 3); auTone('sine', 120, 50, .12, .6 * v, b, t, .001); break;
+      case 'hurt': b = auBus(undefined, undefined, .05, 1); if (!b) return;   // you take a hit
+        auTone('sine', 110, 45, .14, .7 * v, b, t, .001); auNoise(.08, .35 * v, 'lowpass', 1200, 250, b, t, .8); break;
+      case 'die': b = auBus(undefined, undefined, .5, 4); if (!b) return;
+        auTone('sine', 80, 25, 1.4, .9, b, t, .003); auNoise(1.6, .4, 'lowpass', 900, 60, b, t, .6, true); auTone('sine', 1000, 1000, 2.4, .03, b, t + .5, .3); break;
+      case 'step': b = auBus(undefined, undefined, 0, .6); if (!b) return;   // your shoes on the street
+        auNoise(.05, .1 * v, 'bandpass', rr(1500, 2600), 900, b, t, 1.4); auTone('sine', 95, 60, .05, .08 * v, b, t, .002); break;
+      case 'dry': b = auBus(undefined, undefined, 0, .6); if (!b) return; auNoise(.012, .3, 'highpass', 3000, 3000, b, t, .7); auNoise(.02, .15, 'bandpass', 1800, 1500, b, t + .05, 3); break;
+      case 'launch': b = auBus(x, y, .5, 3, 1800); if (!b) return;   // a rocket leaving the tube
+        auNoise(.02, .8 * v, 'lowpass', 6000, 2000, b, t, .5); auTone('sine', 90, 40, .25, .8 * v, b, t, .002); auNoise(.9, .45 * v, 'bandpass', 900, 2600, b, t + .02, 1.2); auNoise(.9, .3 * v, 'lowpass', 500, 200, b, t + .02, .6, true); break;
+      case 'thoonk': b = auBus(x, y, .3, 2, 1400); if (!b) return;   // a grenade launcher's pop
+        auTone('sine', 140, 55, .14, .85 * v, b, t, .001); auNoise(.08, .45 * v, 'lowpass', 1400, 300, b, t, .7); auNoise(.03, .2 * v, 'bandpass', 2400, 1800, b, t + .25, 3); break;
+      case 'throw': b = auBus(undefined, undefined, 0, 1); if (!b) return; auRing(3100, [[1, 1], [1.7, .5]], .12, .05, b, t); auNoise(.25, .2, 'bandpass', 500, 1500, b, t + .08, 1.2); break;
+      case 'vortex': b = auBus(x, y, .6, 3, 2000); if (!b) return; { const s = auTone('sawtooth', 40, 25, 1.6, .4 * v, b, t, .1); auNoise(1.6, .5 * v, 'bandpass', 3000, 200, b, t, 1.5); s.detune.value = 0; } break;
+      case 'flameOn': b = auBus(undefined, undefined, .1, 1); if (!b) return; auNoise(.06, .4, 'bandpass', 2000, 900, b, t, 1.5); auTone('sine', 160, 80, .08, .2, b, t); break;
+      case 'coin': b = auBus(undefined, undefined, .06, 1.2); if (!b) return;   // coins and notes into your pocket
+        auRing(2793 * rr(.97, 1.03), [[1, 1], [1.43, .55], [2.06, .35], [2.92, .2]], .35, .07 * v, b, t); auRing(3520 * rr(.97, 1.03), [[1, .8], [1.51, .4], [2.2, .25]], .3, .05 * v, b, t + .06); auNoise(.04, .06 * v, 'bandpass', 5000, 4000, b, t, 2); break;
+      case 'medkit': b = auBus(undefined, undefined, .05, 1.5); if (!b) return;   // a zip, a snap, the hiss of a shot
+        for (let i = 0; i < 9; i++) auNoise(.012, .14, 'bandpass', 3400 + i * 80, 3000, b, t + i * .016, 4); auNoise(.015, .3, 'bandpass', 1800, 1500, b, t + .2, 3); auNoise(.35, .12, 'highpass', 4500, 7000, b, t + .28, .7); break;
+      case 'armor': b = auBus(undefined, undefined, .05, 1.2); if (!b) return;   // velcro straps and a buckle
+        for (let i = 0; i < 14; i++) auNoise(.01, rr(.08, .18), 'highpass', 2500, 2500, b, t + i * .014 + Math.random() * .006, .7); auNoise(.02, .3, 'bandpass', 2200, 1900, b, t + .26, 3); auTone('sine', 900, 700, .03, .08, b, t + .26); break;
+      case 'gun': b = auBus(undefined, undefined, .08, 1.2); if (!b) return;   // picking up a gun: a slide racked back and forward
+        auNoise(.06, .2, 'bandpass', 1600, 1200, b, t, 2); auNoise(.03, .35, 'bandpass', 3000, 2500, b, t + .07, 3); auNoise(.025, .35, 'bandpass', 2600, 2200, b, t + .2, 3); auTone('sine', 240, 170, .05, .2, b, t + .2); break;
+      case 'doorOpen': b = auBus(undefined, undefined, .08, 1.2); if (!b) return; auNoise(.02, .35, 'bandpass', 2600, 2200, b, t, 3); auTone('sine', 700, 600, .03, .08, b, t); auNoise(.25, .06, 'bandpass', 900, 1400, b, t + .05, 8); break;
+      case 'doorShut': b = auBus(undefined, undefined, .12, 1.2); if (!b) return; auTone('sine', 110, 55, .16, .7, b, t, .002); auNoise(.1, .4, 'lowpass', 900, 200, b, t, .7); auNoise(.02, .25, 'bandpass', 2400, 2000, b, t + .015, 3); break;
+      case 'honk': { b = auBus(x, y, .2, 1.5, 1600); if (!b) return; for (const [at, d] of [[0, .16], [.24, .32]]) for (const f of [415, 520]) { const s = auTone('sawtooth', f, f, d, .05 * v, b, t + at, .01); } auNoise(.5, .02, 'bandpass', 1200, 1200, b, t, 1); break; }
+      case 'bell': { b = auBus(undefined, undefined, .5, 4); if (!b) return; const f = o.f || 392;   // a church bell: struck, inharmonic, long
+        auRing(f, [[.5, .6], [1, 1], [1.19, .55], [1.5, .45], [2, .4], [2.52, .25], [3, .2], [4.1, .12]], 2.6, .07 * v, b, t);
+        if (o.n > 1) auRing(f * 1.335, [[.5, .5], [1, 1], [1.19, .5], [1.5, .4], [2, .35], [3, .2]], 2.2, .06 * v, b, t + .45); break; }
+      case 'kaching': b = auBus(undefined, undefined, .2, 2); if (!b) return;   // a cash register
+        for (let i = 0; i < 6; i++) auNoise(.02, .12, 'bandpass', rr(1500, 3000), 1500, b, t + i * .02, 3); auRing(2100, [[1, 1], [2.76, .4], [5.4, .2]], 1, .09, b, t + .14); auRing(2640, [[1, .8], [2.76, .35]], .9, .07, b, t + .2); break;
+      case 'radio': b = auBus(undefined, undefined, .05, 1.5); if (!b) return;   // a dead cop's radio: squelch, garble, squelch
+        auNoise(.08, .25, 'bandpass', 2500, 2500, b, t, 1.5); for (let i = 0; i < 6; i++) auTone('square', rr(220, 420), rr(200, 400), .05, .04, b, t + .1 + i * .06); auNoise(.1, .2, 'bandpass', 2000, 3000, b, t + .5, 1.5);
+        { const s = auTone('sine', 700, 1400, .28, .12, b, t + .65, .01); } break;
+      case 'spray': b = auBus(undefined, undefined, .1, 2); if (!b) return;   // a spray can: the rattle, then the hiss
+        for (let i = 0; i < 6; i++) auRing(rr(2400, 3200), [[1, 1], [1.6, .4]], .05, .06, b, t + i * .07); auNoise(1, .25, 'highpass', 4000, 3500, b, t + .45, .7, false, .05); break;
+      case 'jet': b = auBus(undefined, undefined, .5, 4); if (!b) return;   // a jet screaming over
+        { const f = auNoise(2.6, .5, 'bandpass', 400, 2600, b, t, .8, false, 1.2); f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(3000, t + 1.3); f.frequency.exponentialRampToValueAtTime(500, t + 2.6); auNoise(2.6, .3, 'lowpass', 300, 120, b, t, .6, true, 1.2); } break;
+      case 'whoosh': b = auBus(undefined, undefined, .2, 1.5); if (!b) return; auNoise(.6, .3 * v, 'bandpass', 300, 2400, b, t, 1.4, false, .2); auTone('sine', 60, 40, .6, .3 * v, b, t + .3, .02); break;
+      case 'click': b = auBus(undefined, undefined, 0, .5); if (!b) return; auNoise(.012, .3, 'bandpass', 3200, 3000, b, t, 2.5); auTone('sine', 1800, 1500, .015, .05, b, t); break;
+      case 'clack': b = auBus(undefined, undefined, 0, .6); if (!b) return; auNoise(.02, .3, 'bandpass', 2200, 1800, b, t, 3); auNoise(.02, .25, 'bandpass', 3200, 2800, b, t + .06, 3); break;
+    }
+  }
+  // a dead throat: a rough, wavering buzz through two vowel resonances, with breath; returns the voice's oscillator
+  function zVoice(out, t, f0, dur, vol, rough, form, trem = 0) {
+    const c = AU.ctx, o = c.createOscillator(), ws = c.createWaveShaper(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * rr(.75, .95), t + dur);
+    lfo.frequency.value = rr(4, 7); lg.gain.value = f0 * .06; lfo.connect(lg); lg.connect(o.frequency);
+    ws.curve = rough > .7 ? AU.hard : AU.soft;
+    f1.type = 'bandpass'; f1.frequency.value = form; f1.Q.value = 4; f2.type = 'bandpass'; f2.frequency.value = form * rr(1.7, 2.1); f2.Q.value = 6;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * .3); g.gain.setValueAtTime(vol, t + dur * .55); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(ws); ws.connect(f1); ws.connect(f2); f1.connect(g); f2.connect(g);
+    if (trem) { const am = c.createGain(), tl = c.createOscillator(), tg = c.createGain(); am.gain.value = .6; tl.frequency.value = trem; tg.gain.value = .4; tl.connect(tg); tg.connect(am.gain); g.connect(am); am.connect(out); tl.start(t); tl.stop(t + dur + .05); }
+    else g.connect(out);
+    auNoise(dur * .9, vol * .35, 'bandpass', form * 1.4, form, out, t + dur * .05, 1.5, false, dur * .3);   // breath
+    o.start(t); o.stop(t + dur + .05); lfo.start(t); lfo.stop(t + dur + .05);
+    return o;
+  }
+
+  /* ---------- the loops: your engine, your tires, a dead cop's siren, a spinning minigun, the flamethrower, your heart ---------- */
+  let auL = null;
+  function auLoops(dt) {
+    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) auL[k].gain.value = 0; return; }
+    const c = AU.ctx, now = c.currentTime;
+    if (!auL) {
+      const src = (buf, f, q, type = 'bandpass') => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return { fl, g }; };
+      // the engine: firing pulses (a buzz and its half-rate sub) driven through a little grit, a throaty lowpass and some rumble
+      const e1 = c.createOscillator(), e2 = c.createOscillator(), ws = c.createWaveShaper(), lp = c.createBiquadFilter(), eg = c.createGain(), r = src(AU.brown, 140, .7, 'lowpass');
+      e1.type = 'sawtooth'; e2.type = 'square'; ws.curve = AU.soft; lp.type = 'lowpass'; lp.Q.value = 2.5; eg.gain.value = 0;
+      const e2g = c.createGain(); e2g.gain.value = .55; e1.connect(ws); e2.connect(e2g); e2g.connect(ws); ws.connect(lp); lp.connect(eg); eg.connect(AU.fx); e1.start(); e2.start();
+      const t = src(AU.white, 1400, 5);   // tires
+      // the siren: a wailing tone with a hard edge through a horn-like band, panned to the car
+      const s1 = c.createOscillator(), s2 = c.createOscillator(), sws = c.createWaveShaper(), sbp = c.createBiquadFilter(), sg = c.createGain(), sp = c.createStereoPanner ? c.createStereoPanner() : null;
+      s1.type = 'sawtooth'; s2.type = 'square'; sws.curve = AU.soft; sbp.type = 'bandpass'; sbp.frequency.value = 1500; sbp.Q.value = .7; sg.gain.value = 0;
+      const s2g = c.createGain(); s2g.gain.value = .3; s1.connect(sws); s2.connect(s2g); s2g.connect(sws); sws.connect(sbp); sbp.connect(sg); if (sp) { sg.connect(sp); sp.connect(AU.fx); } else sg.connect(AU.fx); s1.start(); s2.start();
+      const ss = c.createGain(); ss.gain.value = .25; sg.connect(ss); ss.connect(AU.verbIn);
+      const mo = c.createOscillator(), mg = c.createGain(); mo.type = 'sawtooth'; mg.gain.value = 0; const mlp = c.createBiquadFilter(); mlp.type = 'bandpass'; mlp.Q.value = 3; mo.connect(mlp); mlp.connect(mg); mg.connect(AU.fx); mo.start();   // minigun motor
+      const f = src(AU.white, 900, .5, 'lowpass'), fr = src(AU.brown, 300, .7, 'lowpass');   // flamethrower roar
+      const h = c.createOscillator(), hg = c.createGain(); h.type = 'sine'; h.frequency.value = 52; hg.gain.value = 0; h.connect(hg); hg.connect(AU.fx); h.start();   // heartbeat (gated)
+      auL = { e1, e2, lp, eg, r, t, tg: t.g, s1, s2, sg, sp, sbp, mo, mlp, mg, f, fr, fg: f.g, h, hg, rpm: 900, gear: 1, lastV: 0, step: 0, beat: 0 };
+    }
+    const L = auL, pl = GS.pl, car = pl.car, alive = !pl.dead;
+    // the engine and the gears: rpm climbs through each gear and drops when it shifts up
+    if (car && alive) {
+      const sp = Math.abs(car.v), k = cl(sp / car.d.maxV, 0, 1.2), acc = (sp - L.lastV) / Math.max(dt, .001); L.lastV = sp;
+      const gears = [0, .16, .34, .55, .78, 1.25]; let g = 1; while (g < 5 && k > gears[g]) g++;
+      const inG = cl((k - gears[g - 1]) / (gears[g] - gears[g - 1]), 0, 1), thr = cl(acc / 250, 0, 1);
+      const rpm = 850 + (sp < 8 ? 0 : 1300 + inG * 4200 + (g === 1 ? 0 : 300)) + thr * 500, big = car.d.len > 70 ? .8 : car.type === 'sports' ? 1.25 : 1;
+      L.rpm += (rpm - L.rpm) * Math.min(1, dt * (rpm < L.rpm ? 14 : 7));
+      const fire = L.rpm / 60 * 2 * big;   // four-stroke V8-ish: two pulses per turn
+      L.e1.frequency.setTargetAtTime(fire, now, .02); L.e2.frequency.setTargetAtTime(fire / 2, now, .02);
+      L.lp.frequency.setTargetAtTime(220 + thr * 900 + L.rpm * .18, now, .05);
+      L.eg.gain.setTargetAtTime(.05 + thr * .05 + k * .03, now, .08); L.r.g.gain.setTargetAtTime(.12 + k * .25, now, .1); L.r.fl.frequency.setTargetAtTime(100 + k * 200, now, .1);
+      // tires: a squeal while skidding or braking hard at speed
+      const sq = (car.skidT && K.t - car.skidT < .12 ? 1 : 0) * cl(sp / 300, 0, 1);
+      L.t.fl.frequency.setTargetAtTime(1100 + Math.sin(K.t * 31) * 180, now, .02); L.tg.gain.setTargetAtTime(sq * .09, now, .04);
+    } else { L.eg.gain.setTargetAtTime(0, now, .1); L.r.g.gain.setTargetAtTime(0, now, .1); L.tg.gain.setTargetAtTime(0, now, .05); L.rpm = 900; L.lastV = 0; }
+    // the nearest hunting cop car's siren: a slow wail, a fast yelp when it is close
+    let cop = null, cd = 1100; const me = car || pl;
+    if (GS.stars > 0) for (const q of GS.cars) if (q.ai === 'police' && !q.dead && q.siren !== false) { const d = hyp(q.x - me.x, q.y - me.y); if (d < cd) { cd = d; cop = q; } }
+    if (cop && alive) {
+      const yelp = cd < 300, ph = yelp ? (K.t * 3.2) % 1 : (K.t / 2.4) % 1, s = yelp ? ph : (ph < .5 ? ph * 2 : 2 - ph * 2);
+      const f = 640 + s * 760; L.s1.frequency.setTargetAtTime(f, now, .03); L.s2.frequency.setTargetAtTime(f * 1.004, now, .03);
+      L.sg.gain.setTargetAtTime(.05 * Math.pow(1 - cd / 1100, 1.3), now, .15);
+      if (L.sp) { const yaw = X ? X.cam.yaw : -Math.PI / 2; L.sp.pan.setTargetAtTime(cl(((cop.x - GS.cam.x) * -Math.sin(yaw) + (cop.y - GS.cam.y) * Math.cos(yaw)) / 700, -.7, .7), now, .1); }
+    } else L.sg.gain.setTargetAtTime(0, now, .2);
+    // the minigun's motor whine with the barrel spin
+    const sp2 = pl.weapon === 'minigun' && !car ? pl.spin || 0 : 0;
+    L.mo.frequency.setTargetAtTime(60 + sp2 * 220, now, .05); L.mlp.frequency.setTargetAtTime(400 + sp2 * 1400, now, .05); L.mg.gain.setTargetAtTime(sp2 * .04, now, .05);
+    // the flamethrower: a roar while it pours
+    const fl = alive && GS.flameAt && K.t - GS.flameAt < .1 ? 1 : 0;
+    L.fg.gain.setTargetAtTime(fl * .22, now, .06); L.fr.g.gain.setTargetAtTime(fl * .35, now, .06); L.f.fl.frequency.setTargetAtTime(700 + Math.random() * 600, now, .03);
+    // your footsteps on the street
+    if (!car && alive && pl.moving) { const st = Math.floor((pl.ph || 0) / Math.PI); if (st !== L.step) { L.step = st; SFX('step'); } }
+    // your heart pounding when you are close to dying
+    const low = alive && pl.hp < pl.max * .3; L.beat -= dt;
+    if (low && L.beat <= 0) { const r = .55 + pl.hp / pl.max; L.beat = r; for (const at of [0, .16]) { L.hg.gain.setValueAtTime(.0001, now + at); L.hg.gain.exponentialRampToValueAtTime(at ? .12 : .18, now + at + .015); L.hg.gain.exponentialRampToValueAtTime(.0001, now + at + .14); } }
+  }
+  function auStop() { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
 
   /* ================= drawing the world and the HUD ================= */
   let btns = [], hov = null;
@@ -2572,7 +2937,7 @@ const GAME = {
       // the framed panel across the bottom is where you drag to move (a drag anywhere else outside the buttons moves you too)
       const fx = x1 - 62 * u, fy = y1 - 120 * u, at = (deg, d, r) => { const a = deg * Math.PI / 180; return [fx + Math.cos(a) * d * u, fy - Math.sin(a) * d * u, r * u]; };
       const ph = Math.min((y1 - y0) * .44, 400 * u);
-      return { homeL: [(x0 + x1) / 2 - 10 * u, y1 - ph * .52], homeR: [fx, fy], R: 44 * u, fireR: 44 * u,
+      return { homeL: [x0 + (x1 - x0) * .3, y1 - ph * .52], homeR: [fx, fy], R: 44 * u, fireR: 44 * u,
         car: at(78, 82, 25), brake: at(165, 92, 26), ride: at(165, 92, 26), item: at(122, 92, 23),
         pad: [x0 + 6 * u, y1 - ph - 8 * u, x1 - x0 - 12 * u, ph], lab: 15 * u, msgY: y1 - ph - 40 * u };
     }
@@ -2591,17 +2956,29 @@ const GAME = {
     g.beginPath(); g.moveTo(4, 26); g.lineTo(4, 32); g.moveTo(11, 26); g.lineTo(11, 32); g.stroke();
     g.restore();
   }
+  // a car seen from the side: body, cabin, two windows and two wheels in one dark silhouette (the windows and hubcaps in col)
+  function carSide(g, x, y, r, col) {
+    g.save(); g.translate(x, y + r * .06); const u = r / 38; g.scale(u, u); g.fillStyle = '#14161c';
+    g.beginPath(); g.moveTo(-29, 5); g.lineTo(-29, -3); g.quadraticCurveTo(-28, -8, -22, -9); g.lineTo(-13, -10); g.lineTo(-6, -19); g.quadraticCurveTo(-4, -21, 0, -21);
+    g.lineTo(9, -21); g.quadraticCurveTo(13, -21, 15, -18); g.lineTo(21, -10); g.lineTo(25, -9); g.quadraticCurveTo(29, -8, 29, -3); g.lineTo(29, 5); g.closePath(); g.fill();
+    g.fillStyle = col;
+    g.beginPath(); g.moveTo(-10, -10.5); g.lineTo(-4.5, -17.5); g.quadraticCurveTo(-3.5, -18.5, -1.5, -18.5); g.lineTo(2, -18.5); g.lineTo(2, -10.5); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(4.5, -10.5); g.lineTo(4.5, -18.5); g.lineTo(9, -18.5); g.quadraticCurveTo(11.5, -18.5, 12.5, -17); g.lineTo(17, -10.5); g.closePath(); g.fill();
+    for (const wx of [-16, 16]) { g.fillStyle = '#14161c'; g.beginPath(); g.arc(wx, 5, 8, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(wx, 5, 3.4, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff3b0'; g.fillRect(26, -6, 3, 3);
+    g.restore();
+  }
+  let moveSeen = false;   // the move hint panel shows until the first touch to move
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24, pl = GS.pl;
-    // the move panel: a frosted, framed area across the bottom with a "drag here" hint while you are not moving
-    { const [px, py, pw, ph] = L.pad, rad = 26 * k * 1.6;
-      g.fillStyle = t.L ? 'rgba(235,242,255,.08)' : 'rgba(235,242,255,.17)'; rrect(g, px, py, pw, ph, rad); g.fill();
+    // the move panel: a frosted, framed area across the bottom with a "drag here" hint, until the first time you touch to move
+    // (then it is gone for good, and moving draws nothing at all: you just move)
+    if (t.L) moveSeen = true;
+    if (!moveSeen && !pl.car) { const [px, py, pw, ph] = L.pad, rad = 26 * k * 1.6;
+      g.fillStyle = 'rgba(235,242,255,.17)'; rrect(g, px, py, pw, ph, rad); g.fill();
       g.strokeStyle = 'rgba(20,22,28,.25)'; g.lineWidth = 5 * k; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.stroke();
-      if (!t.L && !pl.car && GS.t < 20) { const a = GS.t > 16 ? (20 - GS.t) / 4 : 1, [hx, hy] = L.homeL; g.globalAlpha = a; dragIcon(g, hx, hy - 34 * k * 1.6, k * 1.25);
-        txt(g, 'DRAG ANYWHERE HERE', hx, hy + 36 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); txt(g, 'TO MOVE', hx, hy + 58 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); g.globalAlpha = 1; } }
-    // the move stick: only where your thumb is
-    if (t.L) { const hx = t.L.sx, hy = t.L.sy, kx = hx + cl(t.L.x - hx, -SR * 1.3, SR * 1.3), ky = hy + cl(t.L.y - hy, -SR * 1.3, SR * 1.3);
-      g.globalAlpha = .5; g.fillStyle = 'rgba(16,18,24,.6)'; g.beginPath(); g.arc(hx, hy, SR * 1.3, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 3 * k; g.stroke(); g.globalAlpha = .95; badge(g, kx, ky, SR * .55, '#f4f6fa', '#a9b2c2'); g.globalAlpha = 1; }
+      const [hx, hy] = L.homeL; dragIcon(g, hx, hy - 34 * k * 1.6, k * 1.25);
+      txt(g, 'DRAG ANYWHERE HERE', hx, hy + 36 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); txt(g, 'TO MOVE', hx, hy + 58 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); }
     // a phone-game button: soft shadow, dark outline, glossy face, thick white ring, a white icon; squash + flash when tapped
     const tap = GS.tap && K.t - GS.tap.t0 < .18 ? { k: GS.tap.k, t: .18 - (K.t - GS.tap.t0) } : null;
     const btn = (key, p, c1, c2, icon, count, dim, pulse) => {
@@ -2628,18 +3005,17 @@ const GAME = {
     const nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     // car: red with a dark car on it (get in), orange with an arrow out while driving
     btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
-      g.save(); g.translate(x, y); const cw = r * 1.3, ch = r * .62; g.fillStyle = D; rrect(g, -cw / 2, -ch / 2, cw, ch, ch * .35); g.fill(); g.fillRect(-cw * .3, -ch * .62, cw * .16, ch * 1.24); g.fillRect(cw * .14, -ch * .62, cw * .16, ch * 1.24);
-      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(-cw * .4, -ch * .06, cw * .8, ch * .12); g.fillStyle = '#3d6ea8'; rrect(g, -cw * .12, -ch * .3, cw * .24, ch * .6, 2); g.fill();
-      if (pl.car) { g.fillStyle = W; g.beginPath(); g.moveTo(cw * .52, 0); g.lineTo(cw * .36, -ch * .4); g.lineTo(cw * .36, ch * .4); g.closePath(); g.fill(); }
-      g.restore();
+      carSide(g, x, y, r, pl.car ? '#ffb877' : '#ff9a8e');
+      // driving: a small white badge with an arrow out of the car
+      if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
     }, undefined, !nearCar, nearCar && !pl.car);
     if (pl.car) btn('brake', L.brake, t.brake ? '#ffe36a' : '#5a6274', t.brake ? '#e0a81c' : '#262a33', (x, y, r) => {
       const s = r * .55; g.fillStyle = '#e0453a'; g.beginPath(); for (let n = 0; n < 8; n++) { const a = Math.PI / 8 + n * Math.PI / 4; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); g.fill(); g.strokeStyle = W; g.lineWidth = r * .07; g.stroke();
       txt(g, 'STOP', x, y + 1, HF(r * .26), W, 'center', 0);
     });
     else if (S.ride) btn('ride', L.ride, '#5a9cff', '#2056b8', (x, y, r) => {
-      carIcon(g, S.ride, x, y + r * .1, r / 46); g.strokeStyle = W; g.lineWidth = r * .07;
-      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .28, r * .16 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); }
+      carSide(g, x, y + r * .12, r * .9, '#8fbaff'); g.strokeStyle = W; g.lineWidth = r * .07; g.lineCap = 'round';
+      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .36, r * .14 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); } g.lineCap = 'butt';
       if (GS.rideCd > 0) txt(g, Math.ceil(GS.rideCd) + 's', x, y + r * .62, HF(r * .32), W, 'center', 3);
     }, undefined, GS.rideCd > 0);
     const nd = S.items.bribe || 0;
@@ -2694,9 +3070,6 @@ const GAME = {
 .wc-puff{position:absolute;width:22px;height:22px;border-radius:50%;background:#d9dde4;border:3px solid #14161c;pointer-events:none;z-index:2;animation:wcPuff .7s ease-out forwards}
 @keyframes wcPuff{to{transform:translate(-30px,-26px) scale(1.8);opacity:0}}
 .wc-badge{position:absolute;right:-22px;top:-22px;background:#14161c;color:#ffd23f;font:400 clamp(13px,2.4vh,18px) 'Lilita One',sans-serif;padding:4px 10px;border-radius:10px;transform:rotate(12deg);border:3px solid #ffd23f;z-index:4}
-.wc-menu.hc .wc-w1 .wc-lt{animation:wcSiren .5s steps(1) infinite}
-.wc-menu.hc .wc-w1 .wc-lt:nth-child(odd){animation-delay:-.25s}
-@keyframes wcSiren{0%{color:#ff3b3b;text-shadow:0 7px 0 #8d0f1a,0 0 26px #ff2e3a}50%{color:#4da3ff;text-shadow:0 7px 0 #123f8a,0 0 26px #3a8bff}}
 .wc-menu.hz .wc-w1 .wc-lt{color:#9be15d;text-shadow:0 7px 0 #2d5a1b,0 0 22px rgba(155,225,93,.6);animation:wcRot 1.1s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -130ms)}
 @keyframes wcRot{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(7px) rotate(6deg)}}
 .wc-tag{margin:0 0 clamp(8px,2vh,16px);font:800 clamp(13px,2.4vh,18px) Nunito,sans-serif;color:#fff;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 2px 0 #000}
@@ -2895,7 +3268,7 @@ const GAME = {
     </div>`;
     $id('wcTitle').addEventListener('pointerdown', () => driveBy());
     setTimeout(() => $id('wcTitle').classList.remove('intro'), 1600); setTimeout(driveBy, 1700);
-    // the title dresses up for the mode you point at: sirens for the city, rotten green for the zombies
+    // the title dresses up for the mode you point at: rotten green for the zombies (no flashing police lights)
     const mn = $id('sTitle').querySelector('.wc-menu');
     for (const [id, c] of [['bPlay', 'hc'], ['bZombie', 'hz']]) { const b = $id(id); b.addEventListener('pointerenter', () => mn.classList.add(c)); b.addEventListener('pointerleave', () => mn.classList.remove(c)); b.addEventListener('focus', () => mn.classList.add(c)); b.addEventListener('blur', () => mn.classList.remove(c)); }
     $id('bPlay').onclick = () => { MODE = 'city'; kitStart(); };
@@ -3118,7 +3491,7 @@ const GAME = {
   // they are alive, in range and in sight, until you point well away; firing with nobody near the cursor locks
   // onto whoever is closest to the line you are aiming along
   function lockOk(p, me, rng) { return p && !p.dead && GS.peds.includes(p) && hyp(p.x - me.x, p.y - me.y) < rng && los(me.x, me.y, p.x, p.y); }
-  function setLock(p) { if (p && p !== GS.held && !K.bot) K.sfx(1500, .05, 'square', .025); GS.held = p; GS.lock = p; if (p) { GS.pl.aimX = p.x; GS.pl.aimY = p.y; } }
+  function setLock(p) { if (p && p !== GS.held && !K.bot) SFX('click'); GS.held = p; GS.lock = p; if (p) { GS.pl.aimX = p.x; GS.pl.aimY = p.y; } }
   const lockRange = w => w.kind === 'throw' || w.kind === 'flame' ? 0 : Math.min(w.range, 1100);
   function mouseAssist(pl) {
     if (!X || pl.dead) return;
@@ -3144,22 +3517,8 @@ const GAME = {
     GS.pl.aimX = me.x + Math.cos(a) * 300; GS.pl.aimY = me.y + Math.sin(a) * 300; return a;
   }
 
-  /* ---------- engine and siren sounds ---------- */
-  let snd = null;
-  function sounds(dt) {
-    if (!K.ac || K.bot) { if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
-    if (!snd) {
-      const ac = K.ac, e = ac.createOscillator(), f = ac.createBiquadFilter(), eg = ac.createGain(), s = ac.createOscillator(), sg = ac.createGain();
-      e.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 520; eg.gain.value = 0; e.connect(f); f.connect(eg); eg.connect(K.master); e.start();
-      s.type = 'triangle'; sg.gain.value = 0; s.connect(sg); sg.connect(K.master); s.start(); snd = { e, eg, s, sg };
-    }
-    const c = GS.pl.car, now = K.ac.currentTime;
-    if (c && !GS.pl.dead) { const k = Math.abs(c.v) / c.d.maxV; snd.e.frequency.setTargetAtTime(38 + k * 120 + (keys.has('KeyW') ? 10 : 0), now, .05); snd.eg.gain.setTargetAtTime(.03 + k * .03, now, .1); }
-    else snd.eg.gain.setTargetAtTime(0, now, .1);
-    // a dead cop car still wails as it hunts you: a siren a little flat and wobbly
-    const me = GS.pl.car || GS.pl, near = GS.stars > 0 && GS.cars.some(q => q.ai === 'police' && hyp(q.x - me.x, q.y - me.y) < 900);
-    snd.s.frequency.setTargetAtTime((Math.floor(K.t * 2.2) % 2 ? 900 : 650) + Math.sin(K.t * 9) * 25, now, .03); snd.sg.gain.setTargetAtTime(near ? .018 : 0, now, .2);
-  }
+  /* ---------- engine, tires, siren and the other loops: see 78-audio.js (auLoops) ---------- */
+  const sounds = dt => auLoops(dt);
 
   /* ---------- the title-screen demo: a bot on a rampage ---------- */
   function botInput(dt) {
@@ -3197,9 +3556,9 @@ const GAME = {
         if (K.bot) { K.over(); return; }
         S.best = Math.max(S.best, GS.mayhem); S.runs++; S.bk[GS.mode] = Math.max(S.bk[GS.mode] || 0, GS.kills); persist();
         K.score = GS.mayhem;
-        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; } return; }
+        if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); auStop(); return; }
         K.over({ title: 'WASTED', text: `${GS.stats.heads} heads off · ${GS.stats.limbs} limbs · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
-        if (snd) { snd.eg.gain.value = 0; snd.sg.gain.value = 0; }
+        auStop();
       }
     }
   };
@@ -3215,7 +3574,7 @@ const GAME = {
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
-    render3(rdt);
+    render3(rdt); if (!LOAD.done) LOAD.frames++;
     drawOverlay(g);
     if (!K.bot) drawHud(g);
     GS.fdt = 0;
@@ -3263,7 +3622,7 @@ const GAME = {
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 
-  GAME.test = { X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test = { sfx: (n, o) => SFX(n, o), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S };
 })();
 

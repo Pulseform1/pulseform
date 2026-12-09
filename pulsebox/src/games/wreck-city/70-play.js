@@ -127,7 +127,7 @@
     for (const s of city.parking) if (s.car && !GS.cars.includes(s.car)) { if (hyp(s.car.x - s.x, s.car.y - s.y) > 20) s.used = GS.t; s.car = null; }
     if ((GS.lootT -= st) < 0) { GS.lootT = 3; GS.pickups = GS.pickups.filter(p => !p.world || hyp(p.x - cx, p.y - cy) < 2400); if (GS.pickups.filter(p => p.world).length < 16) spawnLoot(); fillParking(); }
     if (K.bot || GS.pl.dead) return;
-    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); K.chime(196, [0, 3, 6, 10]); } return; }
+    if (z.breakT > 0) { z.breakT -= st; if (z.breakT <= 0) { z.wave++; z.boss = null; z.left = 10 + z.wave * 7; z.spawnT = 0; z.hordeT = Math.max(8, 22 - z.wave); banner('WAVE ' + z.wave, '#9be15d'); SFX('horde'); } return; }
     // the dead come faster every wave: shorter gaps between them, more of them on the street at once, and from
     // wave 3 sudden hordes that pour in together
     if (z.left > 0) {
@@ -135,7 +135,7 @@
       z.spawnT = (z.spawnT || 0) + st;
       while (z.spawnT >= gap && z.left > 0 && GS.peds.length < cap) { z.spawnT -= gap; if (spawnZombie()) z.left--; else break; }
       if (z.spawnT > gap) z.spawnT = gap;
-      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); K.sfx(110, .5, 'sawtooth', .06, -40); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
+      if (z.wave >= 3 && (z.hordeT -= st) <= 0) { z.hordeT = Math.max(8, 22 - z.wave); let n = Math.min(z.left, 3 + z.wave); if (n > 0) { banner('HORDE INCOMING!', '#ff4d4d'); SFX('horde', { v: 1.5 }); while (n-- > 0 && GS.peds.length < cap + 10 && spawnZombie()) z.left--; } }
       return;
     }
     // every wave ends with a boss; the wave is only over when it is dead
@@ -143,12 +143,12 @@
       const s = offscreenSpot(560, 900, t => walkable(t) || t === ROAD) || offscreenSpot(400, 1100, t => walkable(t) || t === ROAD || t === GRASS);
       if (!s) return;
       const b = makeBoss(z.wave, s[0], s[1]); GS.peds.push(b); z.boss = b;
-      banner('BOSS: ' + b.name, '#ff3b3b'); K.sfx(55, 1.4, 'sawtooth', .09, -15); K.sfx(82, 1.2, 'sawtooth', .06, -25, .1); K.shake(6);
+      banner('BOSS: ' + b.name, '#ff3b3b'); SFX('roar', { x: b.x, y: b.y }); K.shake(6);
       return;
     }
     if (z.boss && z.boss.dead && GS.peds.length === 0) {
       z.boss = null; const bonus = 50 * z.wave; S.cash += bonus; GS.cashRun += bonus; GS.mayhem += 100 * z.wave; z.cleared = z.wave; z.breakT = Math.max(3, 9 - z.wave * .5);
-      S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); K.chime(523, [0, 4, 7, 12]); persist();
+      S.zbest = Math.max(S.zbest || 0, z.wave); banner('WAVE ' + z.wave + ' CLEARED! +$' + fmt(bonus), '#7ad957'); SFX('bell', { f: 330, n: 2 }); persist();
     }
   }
 
@@ -156,7 +156,7 @@
   // gunfire, blasts and kills make noise; enough of it and the town's dead police and SWAT come for you. It dies down
   // once you go quiet and none of them can see you
   const STAR_TEXT = ['', '', 'DEAD COPS IN CRUISERS', 'ZOMBIE SWAT TRUCKS INCOMING', 'THE WHOLE PRECINCT IS COMING', 'EVERY DEAD COP IN TOWN'];
-  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); K.sfx(880, .2, 'square', .05); K.sfx(660, .2, 'square', .05, 0, .2); } } }
+  function addHeat(n, x, y) { if (K.bot || GS.mode !== 'city') return; n *= 1 - .2 * (S.up.heat || 0); GS.heat = Math.min(320, GS.heat + n); GS.crimeT = 0; const s = starsFor(GS.heat); if (s > GS.stars) { GS.stars = s; S.stats.maxStars = Math.max(S.stats.maxStars, s); if (s >= 2) { banner(s + ' STARS: ' + STAR_TEXT[s], '#ff4d4d'); SFX('radio'); } } }
   const starsFor = h => { let s = 0; for (let k = 1; k <= 5; k++) if (h >= HEAT_STARS[k]) s = k; return s; };
   function stepHeat(dt) {
     GS.crimeT += dt; const me = GS.pl.car || GS.pl;
@@ -172,7 +172,7 @@
     GS.kills++;
     if (!K.bot) {   // the account's all-time kills, and the personal best for one match in this mode
       S.kills++;
-      if (GS.kills > GS.kBest && !GS.kRec) { GS.kRec = true; if (GS.kBest > 0) { banner('NEW PERSONAL BEST!  ' + GS.kills + ' KILLS', '#ffd23f'); K.chime(784, [0, 4, 7, 12]); } }
+      if (GS.kills > GS.kBest && !GS.kRec) { GS.kRec = true; if (GS.kBest > 0) { banner('NEW PERSONAL BEST!  ' + GS.kills + ' KILLS', '#ffd23f'); SFX('kaching'); } }
     }
     const law = KINDS[p.kind].law;
     GS.combo = GS.comboT > 0 ? GS.combo + 1 : 1; GS.comboT = 3.2;
@@ -182,7 +182,7 @@
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work
       const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)));
-      S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .05, 'square', .025); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
+      S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin', { v: .5 }); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
     addHeat(law ? (p.kind === 'zswat' ? 10 : 6) : p.kind === 'brute' ? 3 : 1, p.x, p.y);
@@ -193,7 +193,7 @@
     for (const q of GS.peds) if (q.minion === p && !q.dead) killPerson(q, { how: 'boom', a: R() * TAU, src: null, force: 200 });
     if (p.pop) GS.pending.push({ t: .15, f: () => { explode(p.x, p.y, 150 + 20 * p.tier, 70 + 15 * p.tier, p, true); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; GS.acid.push({ x: p.x + Math.cos(a) * 90, y: p.y + Math.sin(a) * 90, r: 46, t: 0, T: 3 }); } } });
     GS.spit = GS.spit.filter(s => s.by !== p);
-    banner(p.name + ' IS DOWN!', '#ffd23f'); K.chime(392, [0, 4, 7, 12, 16]); K.shake(10);
+    banner(p.name + ' IS DOWN!', '#ffd23f'); SFX('bell', { f: 262, n: 2 }); K.shake(10);
   }
   function addMayhem(pts, x, y, label) {
     const m = Math.min(GS.combo || 1, 10), v = pts * m; GS.mayhem += v;
@@ -213,7 +213,7 @@
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
     if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .5, null); return; }
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
-    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4; buzz(dmg > 30 ? 30 : 15);
+    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4; SFX('hurt', { v: Math.min(1, .4 + dmg / 40) }); buzz(dmg > 30 ? 30 : 15);
     if (a !== undefined) { bleed(pl.x, pl.y, 4, a, 200, .6); }
     if (pl.hp <= 0) playerDies(how === 'boom' || dmg >= 900 ? 'boom' : how === 'hit' ? 'hit' : how === 'burn' ? 'burn' : R() < .3 ? 'head' : 'shot', a || R() * TAU);
   }
@@ -221,7 +221,7 @@
     const pl = GS.pl; if (pl.dead) return; pl.dead = true; pl.hp = 0; buzzT = 0; buzz(80);
     if (pl.car) { pl.car.ai = 'none'; pl.car = null; }
     goreDeath(pl, how, a, 300); GS.wasted = .001; GS.slow = .35;
-    K.sfx(300, 1.2, 'sawtooth', .08, -250); K.noise(.4, .12, 200);
+    SFX('die'); auStop();
   }
   const carReach = c => c.d.len / 2 + 70 + Math.min(60, Math.abs(c.v || 0) * .15);   // generous, and more for moving cars
   function enterExit() {
@@ -229,13 +229,13 @@
     if (pl.car) {
       const c = pl.car, [fx, fy] = carFwd(c);
       for (const s of [-1, 1]) { const e = { x: c.x + fy * s * (c.d.wid / 2 + 16) - fx * 4, y: c.y - fx * s * (c.d.wid / 2 + 16) - fy * 4 }; collideCircle(e, 9); if (hyp(e.x - c.x, e.y - c.y) > c.d.wid / 2 + 6) { pl.x = e.x; pl.y = e.y; break; } }
-      c.ai = 'none'; c.driver = null; pl.car = null; K.sfx(300, .08, 'square', .04); return;
+      c.ai = 'none'; c.driver = null; pl.car = null; SFX('doorOpen'); setTimeout(() => SFX('doorShut'), 380); return;
     }
     let best = null, bd = 1e9; for (const c of GS.cars) { if (c.dead) continue; const d = hyp(c.x - pl.x, c.y - pl.y); if (d < carReach(c) && d < bd) { bd = d; best = c; } }
     if (!best) { toastMsg('No car close enough'); return; }
     const c = best;
     c.ai = 'player'; c.driver = pl.look; c.abandoned = false; pl.car = c; if (c.slot) { c.slot.car = null; c.slot.used = GS.t; c.slot = null; }
-    K.sfx(500, .06, 'square', .04); K.sfx(700, .06, 'square', .04, 0, .06);
+    SFX('doorOpen'); setTimeout(() => SFX('doorShut'), 420);
   }
   function stepPlayer(dt, inp) {
     const pl = GS.pl; if (pl.dead) return;
@@ -266,9 +266,9 @@
   const haveGuns = () => WEAPONS.filter(w => GS.pl.ammo[w.id] !== undefined || (GS.ramp && GS.ramp.rp.w === w.id));
   function switchWeapon(dir, id) {
     const pl = GS.pl, have = haveGuns();
-    if (typeof id === 'number') { const w = have[id]; if (w && w.id !== pl.weapon) { pl.weapon = w.id; pl.fireCd = Math.max(pl.fireCd, .15); K.sfx(700, .04, 'square', .03); } return; }
+    if (typeof id === 'number') { const w = have[id]; if (w && w.id !== pl.weapon) { pl.weapon = w.id; pl.fireCd = Math.max(pl.fireCd, .15); SFX('clack'); } return; }
     if (id) { if (have.some(w => w.id === id)) pl.weapon = id; return; }
-    let i = have.findIndex(w => w.id === pl.weapon); i = (i + dir + have.length) % have.length; pl.weapon = have[i].id; pl.fireCd = Math.max(pl.fireCd, .15); K.sfx(700, .04, 'square', .03);
+    let i = have.findIndex(w => w.id === pl.weapon); i = (i + dir + have.length) % have.length; pl.weapon = have[i].id; pl.fireCd = Math.max(pl.fireCd, .15); SFX('clack');
   }
 
   /* ---------- pickups, rampages, shops ---------- */
@@ -277,16 +277,16 @@
     for (let i = GS.pickups.length - 1; i >= 0; i--) {
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
-      if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.sfx(1320, .06, 'square', .04); K.sfx(1760, .07, 'square', .04, 0, .05); }
-      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); K.chime(660, [0, 4, 7]); }   // used the moment you touch it
-      else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); K.chime(587, [0, 7]); }
+      if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0))); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
+      else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
+      else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);
-        if (!lend.length) { const v = 35; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); K.chime(784, [0, 4, 7]); GS.pickups.splice(i, 1); continue; }
+        if (!lend.length) { const v = 35; S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); GS.pickups.splice(i, 1); continue; }
         const w = pick(lend), had = pl.ammo[w.id] !== undefined;
         pl.ammo[w.id] = (had ? pl.ammo[w.id] : 0) + Math.ceil(w.ammoBuy * (had ? .5 : .6));
-        GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); K.chime(784, [0, 4, 7]);
+        GS.pops.push({ x: p.x, y: p.y - 10, s: (had ? '+AMMO ' : 'FOUND ') + w.name.toUpperCase(), c: '#ffd23f', t: 0, big: !had }); SFX('gun');
       }
       GS.pickups.splice(i, 1);
     }
@@ -306,12 +306,12 @@
   function startRampage(s) {
     const rp = s.rp; GS.ramp = { rp, s, t: rp.t, n: 0 }; s.done = GS;
     if (rp.w !== 'car') { GS.ramp.back = GS.pl.weapon; GS.pl.weapon = rp.w; if (GS.pl.ammo[rp.w] === undefined) { GS.pl.temp[rp.w] = true; GS.pl.ammo[rp.w] = 0; } }
-    banner('RAMPAGE! ' + rp.text.toUpperCase() + ' IN ' + rp.t + 's', '#ff4d4d'); K.chime(330, [0, 3, 7, 10]); K.flash('#ff2020', .3);
+    banner('RAMPAGE! ' + rp.text.toUpperCase() + ' IN ' + rp.t + 's', '#ff4d4d'); SFX('whoosh'); SFX('roar', { v: .6 }); K.flash('#ff2020', .3);
   }
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
     for (const id in GS.pl.temp) delete GS.pl.ammo[id]; GS.pl.temp = {}; if (r.back) GS.pl.weapon = r.back;   // back to the gun you brought
-    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
+    if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); SFX('kaching'); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
   function respray() {
@@ -322,7 +322,7 @@
     if (S.cash < cost) { toastMsg('A respray costs ' + money(cost)); return; }
     S.cash -= cost; GS.heat = 0; GS.stars = 0; GS.crimeT = 99; const c = pl.car; c.hp = c.max; c.fireT = 0; c.dmgMarks = []; c.bloodFront = 0; c.col = pick(c.d.cols.length > 1 ? c.d.cols.filter(k => k !== c.col) : c.d.cols);
     calmLaw(); persist();
-    banner('FRESH PAINT, NO SCENT. -' + money(cost), '#4dd2ff'); K.chime(880, [0, 4, 7, 12]);
+    banner('FRESH PAINT, NO SCENT. -' + money(cost), '#4dd2ff'); SFX('spray');
   }
   // bombs fall on the enemies nearest to you (never right on top of you), once the shop closes
   function airstrike() {
@@ -333,7 +333,7 @@
     while (spots.length < 6) { const a = R() * TAU, d = rr(260, 520); spots.push([me.x + Math.cos(a) * d, me.y + Math.sin(a) * d]); }
     banner('AIRSTRIKE INCOMING!', '#ffd23f');
     spots.forEach(([x, y], i) => GS.pending.push({ t: .5 + i * .16, f: () => explode(x + rr(-20, 20), y + rr(-20, 20), 120, 360, GS.pl, true) }));
-    K.sfx(1400, 1, 'sine', .03, -900);
+    SFX('jet');
   }
   // a car dropped off on the nearest free bit of road (your ride from the garage)
   function dropCar(type, near) {
@@ -348,13 +348,13 @@
     if (GS.pl.car && GS.pl.car.mine) { toastMsg('You are already in your ride'); return; }
     if (GS.rideCd > 0) { toastMsg('Your ride is on its way back in ' + Math.ceil(GS.rideCd) + 's'); return; }
     const c = dropCar(S.ride); if (!c) { toastMsg('No road close enough for your ride'); return; }
-    GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); K.chime(659, [0, 4, 7]);
+    GS.rideCd = 60; GS.pops.push({ x: c.x, y: c.y - 20, s: 'YOUR ' + c.d.name.toUpperCase(), c: '#ffd23f', t: 0, big: true }); SFX('honk', { x: c.x, y: c.y });
   }
   // items you bought in the shop and carry into runs: J decoy
   function useItem(id) {
     const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
     if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
-    if (id === 'bribe') { if (GS.mode !== 'city') { toastMsg('Decoys only work in Zombie Town'); return; } if (!GS.stars) { toastMsg('No dead cops are after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; calmLaw(); banner('THE DEAD COPS CHASE THE DECOY', '#4dd2ff'); K.chime(880, [0, 4, 7, 12]); }
+    if (id === 'bribe') { if (GS.mode !== 'city') { toastMsg('Decoys only work in Zombie Town'); return; } if (!GS.stars) { toastMsg('No dead cops are after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; calmLaw(); banner('THE DEAD COPS CHASE THE DECOY', '#4dd2ff'); SFX('radio'); }
     S.items[id] = n - 1; persist();
   }
   // the red MEDIC stations in the city: full health and armor for a fee
@@ -362,7 +362,7 @@
     const pl = GS.pl, cost = 300; if (pl.car) { toastMsg('Get out of the car for the medic'); return; }
     if (pl.hp >= pl.max && pl.armor >= 100) { toastMsg('Medic: full health and armor for ' + money(cost)); return; }
     if (S.cash < cost) { toastMsg('The medic costs ' + money(cost)); return; }
-    S.cash -= cost; pl.hp = pl.max; pl.armor = 100; persist(); banner('PATCHED UP! -' + money(cost), '#ff6a6a'); K.chime(660, [0, 4, 7, 12]);
+    S.cash -= cost; pl.hp = pl.max; pl.armor = 100; persist(); banner('PATCHED UP! -' + money(cost), '#ff6a6a'); SFX('medkit');
   }
 
   /* ---------- the camera ---------- */

@@ -311,7 +311,7 @@
       // the framed panel across the bottom is where you drag to move (a drag anywhere else outside the buttons moves you too)
       const fx = x1 - 62 * u, fy = y1 - 120 * u, at = (deg, d, r) => { const a = deg * Math.PI / 180; return [fx + Math.cos(a) * d * u, fy - Math.sin(a) * d * u, r * u]; };
       const ph = Math.min((y1 - y0) * .44, 400 * u);
-      return { homeL: [(x0 + x1) / 2 - 10 * u, y1 - ph * .52], homeR: [fx, fy], R: 44 * u, fireR: 44 * u,
+      return { homeL: [x0 + (x1 - x0) * .3, y1 - ph * .52], homeR: [fx, fy], R: 44 * u, fireR: 44 * u,
         car: at(78, 82, 25), brake: at(165, 92, 26), ride: at(165, 92, 26), item: at(122, 92, 23),
         pad: [x0 + 6 * u, y1 - ph - 8 * u, x1 - x0 - 12 * u, ph], lab: 15 * u, msgY: y1 - ph - 40 * u };
     }
@@ -330,17 +330,29 @@
     g.beginPath(); g.moveTo(4, 26); g.lineTo(4, 32); g.moveTo(11, 26); g.lineTo(11, 32); g.stroke();
     g.restore();
   }
+  // a car seen from the side: body, cabin, two windows and two wheels in one dark silhouette (the windows and hubcaps in col)
+  function carSide(g, x, y, r, col) {
+    g.save(); g.translate(x, y + r * .06); const u = r / 38; g.scale(u, u); g.fillStyle = '#14161c';
+    g.beginPath(); g.moveTo(-29, 5); g.lineTo(-29, -3); g.quadraticCurveTo(-28, -8, -22, -9); g.lineTo(-13, -10); g.lineTo(-6, -19); g.quadraticCurveTo(-4, -21, 0, -21);
+    g.lineTo(9, -21); g.quadraticCurveTo(13, -21, 15, -18); g.lineTo(21, -10); g.lineTo(25, -9); g.quadraticCurveTo(29, -8, 29, -3); g.lineTo(29, 5); g.closePath(); g.fill();
+    g.fillStyle = col;
+    g.beginPath(); g.moveTo(-10, -10.5); g.lineTo(-4.5, -17.5); g.quadraticCurveTo(-3.5, -18.5, -1.5, -18.5); g.lineTo(2, -18.5); g.lineTo(2, -10.5); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(4.5, -10.5); g.lineTo(4.5, -18.5); g.lineTo(9, -18.5); g.quadraticCurveTo(11.5, -18.5, 12.5, -17); g.lineTo(17, -10.5); g.closePath(); g.fill();
+    for (const wx of [-16, 16]) { g.fillStyle = '#14161c'; g.beginPath(); g.arc(wx, 5, 8, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(wx, 5, 3.4, 0, TAU); g.fill(); }
+    g.fillStyle = '#fff3b0'; g.fillRect(26, -6, 3, 3);
+    g.restore();
+  }
+  let moveSeen = false;   // the move hint panel shows until the first touch to move
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24, pl = GS.pl;
-    // the move panel: a frosted, framed area across the bottom with a "drag here" hint while you are not moving
-    { const [px, py, pw, ph] = L.pad, rad = 26 * k * 1.6;
-      g.fillStyle = t.L ? 'rgba(235,242,255,.08)' : 'rgba(235,242,255,.17)'; rrect(g, px, py, pw, ph, rad); g.fill();
+    // the move panel: a frosted, framed area across the bottom with a "drag here" hint, until the first time you touch to move
+    // (then it is gone for good, and moving draws nothing at all: you just move)
+    if (t.L) moveSeen = true;
+    if (!moveSeen && !pl.car) { const [px, py, pw, ph] = L.pad, rad = 26 * k * 1.6;
+      g.fillStyle = 'rgba(235,242,255,.17)'; rrect(g, px, py, pw, ph, rad); g.fill();
       g.strokeStyle = 'rgba(20,22,28,.25)'; g.lineWidth = 5 * k; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.stroke();
-      if (!t.L && !pl.car && GS.t < 20) { const a = GS.t > 16 ? (20 - GS.t) / 4 : 1, [hx, hy] = L.homeL; g.globalAlpha = a; dragIcon(g, hx, hy - 34 * k * 1.6, k * 1.25);
-        txt(g, 'DRAG ANYWHERE HERE', hx, hy + 36 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); txt(g, 'TO MOVE', hx, hy + 58 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); g.globalAlpha = 1; } }
-    // the move stick: only where your thumb is
-    if (t.L) { const hx = t.L.sx, hy = t.L.sy, kx = hx + cl(t.L.x - hx, -SR * 1.3, SR * 1.3), ky = hy + cl(t.L.y - hy, -SR * 1.3, SR * 1.3);
-      g.globalAlpha = .5; g.fillStyle = 'rgba(16,18,24,.6)'; g.beginPath(); g.arc(hx, hy, SR * 1.3, 0, TAU); g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = 3 * k; g.stroke(); g.globalAlpha = .95; badge(g, kx, ky, SR * .55, '#f4f6fa', '#a9b2c2'); g.globalAlpha = 1; }
+      const [hx, hy] = L.homeL; dragIcon(g, hx, hy - 34 * k * 1.6, k * 1.25);
+      txt(g, 'DRAG ANYWHERE HERE', hx, hy + 36 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); txt(g, 'TO MOVE', hx, hy + 58 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); }
     // a phone-game button: soft shadow, dark outline, glossy face, thick white ring, a white icon; squash + flash when tapped
     const tap = GS.tap && K.t - GS.tap.t0 < .18 ? { k: GS.tap.k, t: .18 - (K.t - GS.tap.t0) } : null;
     const btn = (key, p, c1, c2, icon, count, dim, pulse) => {
@@ -367,18 +379,17 @@
     const nearCar = pl.car || GS.cars.some(c => !c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c));
     // car: red with a dark car on it (get in), orange with an arrow out while driving
     btn('car', L.car, pl.car ? '#ff9a3a' : '#ff5a4a', pl.car ? '#c0601a' : '#c42018', (x, y, r) => {
-      g.save(); g.translate(x, y); const cw = r * 1.3, ch = r * .62; g.fillStyle = D; rrect(g, -cw / 2, -ch / 2, cw, ch, ch * .35); g.fill(); g.fillRect(-cw * .3, -ch * .62, cw * .16, ch * 1.24); g.fillRect(cw * .14, -ch * .62, cw * .16, ch * 1.24);
-      g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(-cw * .4, -ch * .06, cw * .8, ch * .12); g.fillStyle = '#3d6ea8'; rrect(g, -cw * .12, -ch * .3, cw * .24, ch * .6, 2); g.fill();
-      if (pl.car) { g.fillStyle = W; g.beginPath(); g.moveTo(cw * .52, 0); g.lineTo(cw * .36, -ch * .4); g.lineTo(cw * .36, ch * .4); g.closePath(); g.fill(); }
-      g.restore();
+      carSide(g, x, y, r, pl.car ? '#ffb877' : '#ff9a8e');
+      // driving: a small white badge with an arrow out of the car
+      if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
     }, undefined, !nearCar, nearCar && !pl.car);
     if (pl.car) btn('brake', L.brake, t.brake ? '#ffe36a' : '#5a6274', t.brake ? '#e0a81c' : '#262a33', (x, y, r) => {
       const s = r * .55; g.fillStyle = '#e0453a'; g.beginPath(); for (let n = 0; n < 8; n++) { const a = Math.PI / 8 + n * Math.PI / 4; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); g.fill(); g.strokeStyle = W; g.lineWidth = r * .07; g.stroke();
       txt(g, 'STOP', x, y + 1, HF(r * .26), W, 'center', 0);
     });
     else if (S.ride) btn('ride', L.ride, '#5a9cff', '#2056b8', (x, y, r) => {
-      carIcon(g, S.ride, x, y + r * .1, r / 46); g.strokeStyle = W; g.lineWidth = r * .07;
-      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .28, r * .16 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); }
+      carSide(g, x, y + r * .12, r * .9, '#8fbaff'); g.strokeStyle = W; g.lineWidth = r * .07; g.lineCap = 'round';
+      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .36, r * .14 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); } g.lineCap = 'butt';
       if (GS.rideCd > 0) txt(g, Math.ceil(GS.rideCd) + 's', x, y + r * .62, HF(r * .32), W, 'center', 3);
     }, undefined, GS.rideCd > 0);
     const nd = S.items.bribe || 0;
