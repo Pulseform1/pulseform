@@ -85,7 +85,7 @@
   }
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
-    const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
+    const r = R(), k = r < .35 ? 'health' : r < .6 ? 'armor' : 'cash';
     GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(30, 110) : 0, t: 0, world: true });
   }
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
@@ -305,12 +305,12 @@
   }
   function startRampage(s) {
     const rp = s.rp; GS.ramp = { rp, s, t: rp.t, n: 0 }; s.done = GS;
-    if (rp.w !== 'car') { GS.pl.weapon = rp.w; if (GS.pl.ammo[rp.w] === undefined) { GS.pl.temp[rp.w] = true; GS.pl.ammo[rp.w] = 0; } }
+    if (rp.w !== 'car') { GS.ramp.back = GS.pl.weapon; GS.pl.weapon = rp.w; if (GS.pl.ammo[rp.w] === undefined) { GS.pl.temp[rp.w] = true; GS.pl.ammo[rp.w] = 0; } }
     banner('RAMPAGE! ' + rp.text.toUpperCase() + ' IN ' + rp.t + 's', '#ff4d4d'); K.chime(330, [0, 3, 7, 10]); K.flash('#ff2020', .3);
   }
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
-    for (const id in GS.pl.temp) { delete GS.pl.ammo[id]; if (GS.pl.weapon === id) GS.pl.weapon = 'pistol'; } GS.pl.temp = {};
+    for (const id in GS.pl.temp) delete GS.pl.ammo[id]; GS.pl.temp = {}; if (r.back) GS.pl.weapon = r.back;   // back to the gun you brought
     if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }

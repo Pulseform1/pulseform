@@ -310,8 +310,8 @@
     const [a, id] = b.dataset.a.split(':');
     if (a === 'close') { closeShopUI(); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; K.sfx(800, .04, 'square', .03); }
-    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + ' is yours forever!'); K.chime(659, [0, 4, 7, 12]); } }
-    else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
+    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + (K.state === 'play' ? ' is yours! Equipped for your next match' : ' is yours forever!')); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'main') { S.main = id; say(WBY[id].name + (K.state === 'play' ? ' equipped for your next match' : ' equipped')); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = GARAGE.find(q => q.id === id); if (!S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }

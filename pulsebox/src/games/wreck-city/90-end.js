@@ -139,7 +139,6 @@
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       if (hit(L.med)) { useItem('med'); return; } if (hit(L.strike)) { useItem('strike'); return; } if (S.ride && hit(L.ride)) { callRide(); return; }
       if (hit(L.car)) { enterExit(); return; }
-      if (hit(L.swap)) { switchWeapon(1); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
       const s = { id, sx: x, sy: y, x, y };
       if (x < W2) GS.tin.L = s; else GS.tin.R = s;
@@ -163,11 +162,9 @@
     if (!d || !GS || K.bot) return;
     if (c === 'KeyH') useItem('med'); if (c === 'KeyG') useItem('strike'); if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
-    const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
-    if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);
+    // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };
   GAME.esc = () => false;
-  addEventListener('wheel', e => { if (K.state !== 'play' || !GS || K.bot) return; const now = performance.now(); if (now - wheelT < 120) return; wheelT = now; switchWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 

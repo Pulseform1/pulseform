@@ -94,7 +94,7 @@ const GAME = {
   how: [
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
-    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
     'Press E near any car to drive it: the town is full of abandoned ones. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
     'Items: H medkit, G airstrike, J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',
@@ -1260,7 +1260,7 @@ const GAME = {
   }
   function spawnLoot() {
     const s = offscreenSpot(300, 1600, t => t === WALK || t === PLAZA || t === GRASS); if (!s) return;
-    const r = R(), k = r < .3 ? 'health' : r < .5 ? 'armor' : r < .85 ? 'ammo' : 'cash';
+    const r = R(), k = r < .35 ? 'health' : r < .6 ? 'armor' : 'cash';
     GS.pickups.push({ k, x: s[0], y: s[1], v: k === 'cash' ? ri(30, 110) : 0, t: 0, world: true });
   }
   function dropCash(x, y, v) { if (GS.pickups.length < 120) GS.pickups.push({ k: 'cash', x: x + rr(-10, 10), y: y + rr(-10, 10), v, t: 0 }); }
@@ -1480,12 +1480,12 @@ const GAME = {
   }
   function startRampage(s) {
     const rp = s.rp; GS.ramp = { rp, s, t: rp.t, n: 0 }; s.done = GS;
-    if (rp.w !== 'car') { GS.pl.weapon = rp.w; if (GS.pl.ammo[rp.w] === undefined) { GS.pl.temp[rp.w] = true; GS.pl.ammo[rp.w] = 0; } }
+    if (rp.w !== 'car') { GS.ramp.back = GS.pl.weapon; GS.pl.weapon = rp.w; if (GS.pl.ammo[rp.w] === undefined) { GS.pl.temp[rp.w] = true; GS.pl.ammo[rp.w] = 0; } }
     banner('RAMPAGE! ' + rp.text.toUpperCase() + ' IN ' + rp.t + 's', '#ff4d4d'); K.chime(330, [0, 3, 7, 10]); K.flash('#ff2020', .3);
   }
   function endRampage(win) {
     const r = GS.ramp; GS.ramp = null;
-    for (const id in GS.pl.temp) { delete GS.pl.ammo[id]; if (GS.pl.weapon === id) GS.pl.weapon = 'pistol'; } GS.pl.temp = {};
+    for (const id in GS.pl.temp) delete GS.pl.ammo[id]; GS.pl.temp = {}; if (r.back) GS.pl.weapon = r.back;   // back to the gun you brought
     if (win) { const first = !S.rampages[r.rp.id], cash = first ? Math.round(r.rp.cash * .4) : Math.round(r.rp.cash * .08); S.rampages[r.rp.id] = (S.rampages[r.rp.id] || 0) + 1; S.cash += cash; GS.cashRun += cash; GS.mayhem += 500; banner('RAMPAGE COMPLETE! +$' + fmt(cash), '#7ad957'); K.chime(523, [0, 4, 7, 12, 16]); persist(); }
     else banner('RAMPAGE FAILED', '#ff4d4d');
   }
@@ -2167,6 +2167,23 @@ const GAME = {
     }
     for (const s of city.shops) { const k = 1 + Math.sin(K.t * 4) * .08; s.ring.scale.set(k, 1, k); s.icon.position.y = 40 + Math.sin(K.t * 3) * 4; }
   }
+  // is the point (x, h, y) hidden from the camera by a building? (a segment-box test against the nearby blocks)
+  function behindBuilding(x, h, y) {
+    const c = X.camera.position, dx = c.x - x, dy = c.y - h, dz = c.z - y;
+    const mx0 = Math.min(x, c.x), mx1 = Math.max(x, c.x), mz0 = Math.min(y, c.z), mz1 = Math.max(y, c.z);
+    for (const b of city.bld) {
+      const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
+      if (x1 < mx0 || x0 > mx1 || z1 < mz0 || z0 > mz1) continue;
+      let t0 = 0, t1 = 1;
+      for (const [o, d, lo, hi] of [[x, dx, x0, x1], [h, dy, 0, b.h3], [y, dz, z0, z1]]) {
+        if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
+        let a = (lo - o) / d, e = (hi - o) / d; if (a > e) { const s = a; a = e; e = s; }
+        t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) break;
+      }
+      if (t0 <= t1 && t1 > .002) return true;
+    }
+    return false;
+  }
   /* ---------- the camera ---------- */
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
@@ -2221,9 +2238,12 @@ const GAME = {
     const src = pl.car || pl;
     X.aim.visible = !pl.dead && !GS.touch && !K.bot;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
-    // see through buildings between the camera and the player
-    const me = pl.dead ? { x: C.x, y: C.y } : src;
-    X.cut.value.set(me.x, 20, me.y, K.bot ? 0 : 120); X.camU.value.copy(X.camera.position);
+    // see through buildings only when one actually hides you: the hole opens (smoothly) once both your body and
+    // your head are behind a building as seen from the camera, and closes again when you step back into view
+    const me = pl.dead ? { x: C.x, y: C.y } : src, hh = pl.car ? [12, 24] : [20, 34];
+    const hide = !K.bot && !pl.dead && hh.every(h => behindBuilding(me.x, h, me.y));
+    X.cutR = lp(X.cutR || 0, hide ? 120 : 0, Math.min(1, dt * (hide ? 9 : 6)));
+    X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     X.ms = X.ms * .94 + dt * 1000 * .06;
@@ -2499,7 +2519,6 @@ const GAME = {
     gunIcon(g, w.id, -150, 81, 1.4, '#ffffff');
     txt(g, w.name.toUpperCase(), -14, 66, HF(15), '#cfd5df', 'right', 0);
     txt(g, unl || am === Infinity ? '∞' : '' + (am || 0), -14, 92, HF(26), am === 0 && !unl ? '#ff6a5a' : '#ffffff', 'right', 4);
-    if (!GS.touch && haveGuns().length > 1) { const ks = haveGuns().length; txt(g, 'keys 1-' + Math.min(ks, 9) + (ks > 9 ? ', 0' : '') + (ks > 10 ? ', Q/wheel' : ''), -98, 122, BF(12), 'rgba(255,255,255,.6)', 'center', 3); }
     g.restore();
     // top centre: mayhem, combo, rampage
     g.save(); g.translate(W2, Tp + (P ? 132 * u : 0)); g.scale(u, u);
@@ -2540,12 +2559,14 @@ const GAME = {
     const v = K.view, s = safeIn(), x0 = v.x0 + s.l, x1 = v.x1 - s.r, y1 = v.y1 - s.b;
     if (isTall()) { const q = (v.x1 - v.x0) / innerWidth, c = Math.min(1.15, innerWidth / 390);   // q: kit units per screen pixel; c: smaller phones get a slightly smaller layout
       const p = (x, y) => [x, y1 - y * q * c];
+      // the action buttons sit in an arc around the right stick, where your right thumb already is
+      const hx = 92, hy = 112, arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [...p(x1 - (hx - Math.cos(a) * d) * q * c, hy + Math.sin(a) * d), r * q * c]; };
       return { homeL: p(x0 + 92 * q * c, 112), homeR: p(x1 - 92 * q * c, 112), R: 58 * q * c,
-        car: [...p(x1 - 52 * q * c, 238), 34 * q * c], swap: [...p(x1 - 132 * q * c, 252), 30 * q * c], med: [...p(x1 - 52 * q * c, 334), 27 * q * c],
-        strike: [...p(x0 + v.x1 - v.x0 - s.l - s.r - 206 * q * c, 206), 26 * q * c], ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], brake: [...p(x1 - 206 * q * c, 128), 32 * q * c],
-        lab: 15 * q * c, msgY: y1 - 370 * q * c };
+        car: arc(96, 112, 34), med: arc(138, 110, 27), strike: arc(180, 112, 27), brake: arc(222, 110, 30),
+        ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], lab: 15 * q * c, msgY: y1 - 330 * q * c };
     }
-    return { med: [x1 - 380, y1 - 330, 40], strike: [x1 - 400, y1 - 450, 40], ride: [x0 + 90, y1 - 390, 40], car: [x1 - 100, y1 - 370, 56], swap: [x1 - 250, y1 - 400, 50], brake: [x1 - 390, y1 - 96, 52], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 250 };
+    const arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [x1 - 200 + Math.cos(a) * d, y1 - 190 - Math.sin(a) * d, r]; };
+    return { car: arc(98, 172, 56), med: arc(140, 166, 40), strike: arc(180, 168, 40), brake: arc(222, 170, 50), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
   }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24;
@@ -2572,11 +2593,10 @@ const GAME = {
       g.globalAlpha = 1;
     };
     btn(L.car, pl.car ? '#5a6274' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#2c313c' : nearCar ? '#c42a20' : '#262a33',
-      (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), pl.car ? '' : 'DRIVE', undefined, false, nearCar && !pl.car);
-    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), 'MEDKIT', S.items.med || 0, !S.items.med);
-    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), 'AIRSTRIKE', S.items.strike || 0, !S.items.strike);
+      (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), '', undefined, false, nearCar && !pl.car);
+    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), '', S.items.med || 0, !S.items.med);
+    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), '', S.items.strike || 0, !S.items.strike);
     if (S.ride) btn(L.ride, '#5a9cff', '#2056b8', (x, y, r) => carIcon(g, S.ride, x, y, r / 40), GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'RIDE', undefined, GS.rideCd > 0);
-    btn(L.swap, '#4a5263', '#20242c', (x, y, r) => gunIcon(g, pl.weapon, x, y, r / 25, '#ffffff'), 'SWAP');
     if (pl.car) btn(L.brake, t.brake ? '#ffe36a' : '#4a5263', t.brake ? '#e0a81c' : '#20242c', (x, y, r) => txt(g, 'BRAKE', x, y + 1, HF(r * .36), t.brake ? '#14161c' : '#ffffff', 'center', t.brake ? 0 : 3));
   }
 
@@ -2913,8 +2933,8 @@ const GAME = {
     const [a, id] = b.dataset.a.split(':');
     if (a === 'close') { closeShopUI(); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; K.sfx(800, .04, 'square', .03); }
-    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + ' is yours forever!'); K.chime(659, [0, 4, 7, 12]); } }
-    else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
+    else if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + (K.state === 'play' ? ' is yours! Equipped for your next match' : ' is yours forever!')); K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'main') { S.main = id; say(WBY[id].name + (K.state === 'play' ? ' equipped for your next match' : ' equipped')); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = GARAGE.find(q => q.id === id); if (!S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
@@ -3156,7 +3176,6 @@ const GAME = {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       if (hit(L.med)) { useItem('med'); return; } if (hit(L.strike)) { useItem('strike'); return; } if (S.ride && hit(L.ride)) { callRide(); return; }
       if (hit(L.car)) { enterExit(); return; }
-      if (hit(L.swap)) { switchWeapon(1); return; }
       if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; return; }
       const s = { id, sx: x, sy: y, x, y };
       if (x < W2) GS.tin.L = s; else GS.tin.R = s;
@@ -3180,11 +3199,9 @@ const GAME = {
     if (!d || !GS || K.bot) return;
     if (c === 'KeyH') useItem('med'); if (c === 'KeyG') useItem('strike'); if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
     if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
-    const n = /^Digit([0-9])$/.exec(c); if (n) switchWeapon(0, (+n[1] + 9) % 10);   // 1-9, 0: your guns in order
-    if (c === 'KeyQ') switchWeapon(-1); if (c === 'Tab') switchWeapon(1);
+    // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
   };
   GAME.esc = () => false;
-  addEventListener('wheel', e => { if (K.state !== 'play' || !GS || K.bot) return; const now = performance.now(); if (now - wheelT < 120) return; wheelT = now; switchWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 

@@ -25,7 +25,7 @@ const GAME = {
   how: [
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
-    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot, 1-9/0 or Q/wheel to switch guns.',
+    'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
     'Press E near any car to drive it: the town is full of abandoned ones. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
     'Items: H medkit, G airstrike, J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',

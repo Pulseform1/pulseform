@@ -267,7 +267,6 @@
     gunIcon(g, w.id, -150, 81, 1.4, '#ffffff');
     txt(g, w.name.toUpperCase(), -14, 66, HF(15), '#cfd5df', 'right', 0);
     txt(g, unl || am === Infinity ? '∞' : '' + (am || 0), -14, 92, HF(26), am === 0 && !unl ? '#ff6a5a' : '#ffffff', 'right', 4);
-    if (!GS.touch && haveGuns().length > 1) { const ks = haveGuns().length; txt(g, 'keys 1-' + Math.min(ks, 9) + (ks > 9 ? ', 0' : '') + (ks > 10 ? ', Q/wheel' : ''), -98, 122, BF(12), 'rgba(255,255,255,.6)', 'center', 3); }
     g.restore();
     // top centre: mayhem, combo, rampage
     g.save(); g.translate(W2, Tp + (P ? 132 * u : 0)); g.scale(u, u);
@@ -308,12 +307,14 @@
     const v = K.view, s = safeIn(), x0 = v.x0 + s.l, x1 = v.x1 - s.r, y1 = v.y1 - s.b;
     if (isTall()) { const q = (v.x1 - v.x0) / innerWidth, c = Math.min(1.15, innerWidth / 390);   // q: kit units per screen pixel; c: smaller phones get a slightly smaller layout
       const p = (x, y) => [x, y1 - y * q * c];
+      // the action buttons sit in an arc around the right stick, where your right thumb already is
+      const hx = 92, hy = 112, arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [...p(x1 - (hx - Math.cos(a) * d) * q * c, hy + Math.sin(a) * d), r * q * c]; };
       return { homeL: p(x0 + 92 * q * c, 112), homeR: p(x1 - 92 * q * c, 112), R: 58 * q * c,
-        car: [...p(x1 - 52 * q * c, 238), 34 * q * c], swap: [...p(x1 - 132 * q * c, 252), 30 * q * c], med: [...p(x1 - 52 * q * c, 334), 27 * q * c],
-        strike: [...p(x0 + v.x1 - v.x0 - s.l - s.r - 206 * q * c, 206), 26 * q * c], ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], brake: [...p(x1 - 206 * q * c, 128), 32 * q * c],
-        lab: 15 * q * c, msgY: y1 - 370 * q * c };
+        car: arc(96, 112, 34), med: arc(138, 110, 27), strike: arc(180, 112, 27), brake: arc(222, 110, 30),
+        ride: [...p(x0 + 56 * q * c, 238), 26 * q * c], lab: 15 * q * c, msgY: y1 - 330 * q * c };
     }
-    return { med: [x1 - 380, y1 - 330, 40], strike: [x1 - 400, y1 - 450, 40], ride: [x0 + 90, y1 - 390, 40], car: [x1 - 100, y1 - 370, 56], swap: [x1 - 250, y1 - 400, 50], brake: [x1 - 390, y1 - 96, 52], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 250 };
+    const arc = (deg, d, r) => { const a = deg * Math.PI / 180; return [x1 - 200 + Math.cos(a) * d, y1 - 190 - Math.sin(a) * d, r]; };
+    return { car: arc(98, 172, 56), med: arc(140, 166, 40), strike: arc(180, 168, 40), brake: arc(222, 170, 50), ride: [x0 + 90, y1 - 390, 40], homeL: [x0 + 200, y1 - 190], homeR: [x1 - 200, y1 - 190], R: 100, lab: 24, msgY: y1 - 470 };
   }
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24;
@@ -340,11 +341,10 @@
       g.globalAlpha = 1;
     };
     btn(L.car, pl.car ? '#5a6274' : nearCar ? '#ff6a5a' : '#4a5263', pl.car ? '#2c313c' : nearCar ? '#c42a20' : '#262a33',
-      (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), pl.car ? '' : 'DRIVE', undefined, false, nearCar && !pl.car);
-    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), 'MEDKIT', S.items.med || 0, !S.items.med);
-    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), 'AIRSTRIKE', S.items.strike || 0, !S.items.strike);
+      (x, y, r) => pl.car ? txt(g, 'EXIT', x, y + 1, HF(r * .5), '#ffffff', 'center', 4) : carIcon(g, 'muscle', x, y, r / 40), '', undefined, false, nearCar && !pl.car);
+    btn(L.med, '#ff6a5a', '#b8231a', (x, y, r) => shopIcon(g, 'aid', x, y, r / 30), '', S.items.med || 0, !S.items.med);
+    btn(L.strike, '#a07ae0', '#5a3a9a', (x, y, r) => shopIcon(g, 'bomb', x, y + 2, r / 28), '', S.items.strike || 0, !S.items.strike);
     if (S.ride) btn(L.ride, '#5a9cff', '#2056b8', (x, y, r) => carIcon(g, S.ride, x, y, r / 40), GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'RIDE', undefined, GS.rideCd > 0);
-    btn(L.swap, '#4a5263', '#20242c', (x, y, r) => gunIcon(g, pl.weapon, x, y, r / 25, '#ffffff'), 'SWAP');
     if (pl.car) btn(L.brake, t.brake ? '#ffe36a' : '#4a5263', t.brake ? '#e0a81c' : '#20242c', (x, y, r) => txt(g, 'BRAKE', x, y + 1, HF(r * .36), t.brake ? '#14161c' : '#ffffff', 'center', t.brake ? 0 : 3));
   }
 

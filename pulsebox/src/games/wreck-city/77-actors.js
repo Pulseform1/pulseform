@@ -310,6 +310,23 @@
     }
     for (const s of city.shops) { const k = 1 + Math.sin(K.t * 4) * .08; s.ring.scale.set(k, 1, k); s.icon.position.y = 40 + Math.sin(K.t * 3) * 4; }
   }
+  // is the point (x, h, y) hidden from the camera by a building? (a segment-box test against the nearby blocks)
+  function behindBuilding(x, h, y) {
+    const c = X.camera.position, dx = c.x - x, dy = c.y - h, dz = c.z - y;
+    const mx0 = Math.min(x, c.x), mx1 = Math.max(x, c.x), mz0 = Math.min(y, c.z), mz1 = Math.max(y, c.z);
+    for (const b of city.bld) {
+      const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
+      if (x1 < mx0 || x0 > mx1 || z1 < mz0 || z0 > mz1) continue;
+      let t0 = 0, t1 = 1;
+      for (const [o, d, lo, hi] of [[x, dx, x0, x1], [h, dy, 0, b.h3], [y, dz, z0, z1]]) {
+        if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
+        let a = (lo - o) / d, e = (hi - o) / d; if (a > e) { const s = a; a = e; e = s; }
+        t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) break;
+      }
+      if (t0 <= t1 && t1 > .002) return true;
+    }
+    return false;
+  }
   /* ---------- the camera ---------- */
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
@@ -364,9 +381,12 @@
     const src = pl.car || pl;
     X.aim.visible = !pl.dead && !GS.touch && !K.bot;
     if (X.aim.visible) { const d = Math.min(Math.hypot(pl.aimX - src.x, pl.aimY - src.y), 900); X.aim.position.set(src.x + Math.cos(pl.aim) * d, 2, src.y + Math.sin(pl.aim) * d); }
-    // see through buildings between the camera and the player
-    const me = pl.dead ? { x: C.x, y: C.y } : src;
-    X.cut.value.set(me.x, 20, me.y, K.bot ? 0 : 120); X.camU.value.copy(X.camera.position);
+    // see through buildings only when one actually hides you: the hole opens (smoothly) once both your body and
+    // your head are behind a building as seen from the camera, and closes again when you step back into view
+    const me = pl.dead ? { x: C.x, y: C.y } : src, hh = pl.car ? [12, 24] : [20, 34];
+    const hide = !K.bot && !pl.dead && hh.every(h => behindBuilding(me.x, h, me.y));
+    X.cutR = lp(X.cutR || 0, hide ? 120 : 0, Math.min(1, dt * (hide ? 9 : 6)));
+    X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     X.ms = X.ms * .94 + dt * 1000 * .06;
