@@ -135,7 +135,7 @@
       X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { if (S && S.set && S.set.shake === false && !K.bot) return; ks(a); X.shake = Math.max(X.shake, a); };
-    initMaterials(); buildStatic(); initActors();
+    initMaterials(); buildStatic(); initActors(); initDecay3();
   }
   // the sky, fog and light: see setAtmos in 76-world.js (district, time of day, weather, festival)
   function initMaterials() {
@@ -184,7 +184,7 @@
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(WPX + 9000, WPY + 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea);
     X.chunkGeo = new THREE.PlaneGeometry(CH, CH).rotateX(-Math.PI / 2);
     // buildings, merged into 1024px blocks of the map
-    const groups = new Map();
+    const groups = new Map(); X._sg = new Map(); X._pg = new Map(); if (city.dec) city.dec.win = [];
     for (const b of city.bld) { const k = Math.floor((b.x + b.w / 2) / 1024) + ',' + Math.floor((b.y + b.h / 2) / 1024); let gb = groups.get(k); if (!gb) groups.set(k, gb = new GB()); addBuilding(gb, b); }
     for (const gb of groups.values()) sc.add(new THREE.Mesh(gb.build(), X.bmat));
     for (const s of city.shops) addShopFront(s);
@@ -193,10 +193,10 @@
     // the tree shapes depend on the district: round (Old Town), palms, pines, cactus, neon pylons
     const tk = TH.tree, snowy = city.dist === 'snow';
     const trunkG = tk === 'palm' ? new THREE.CylinderGeometry(2.2, 3.4, 48, 6).translate(0, 24, 0) : tk === 'pine' ? new THREE.CylinderGeometry(3, 4, 16, 6).translate(0, 8, 0) : tk === 'cactus' ? new THREE.CylinderGeometry(5, 6, 40, 8).translate(0, 20, 0) : tk === 'pylon' ? new THREE.CylinderGeometry(2, 2.4, 54, 6).translate(0, 27, 0) : new THREE.CylinderGeometry(3, 4.5, 26, 6).translate(0, 13, 0);
-    const trunkM = tk === 'cactus' ? toon(0x4a8a3a) : tk === 'pylon' ? lam(0x2a2e48) : lam(TH.trunk), leafG = tk === 'pine' ? new THREE.ConeGeometry(1, 1.5, 7) : tk === 'cactus' ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.IcosahedronGeometry(1, 1), leafM = tk === 'pylon' ? basic(0xffffff) : toon(0xffffff);
+    const trunkM = tk === 'cactus' ? toon(0x4a8a3a) : tk === 'pylon' ? lam(0x2a2e48) : lam(TH.trunk), leafG = tk === 'pine' ? new THREE.ConeGeometry(1, 1.5, 7) : tk === 'cactus' ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.IcosahedronGeometry(1, 1), leafM = tk === 'pylon' ? basic(0xffffff) : tk === 'cactus' ? toon(0xffffff) : sway(toon(0xffffff)), leafOM = tk === 'pylon' || tk === 'cactus' ? X.olTree : (X.olSway || (X.olSway = sway(outlineMat(.07))));
     X.treeBlocks = [];
     for (const [k, list] of tb) {
-      const n = list.length, trunk = new THREE.InstancedMesh(trunkG, trunkM, n), leaf = new THREE.InstancedMesh(leafG, leafM, n * 2), leafO = new THREE.InstancedMesh(leafG, X.olTree, n * 2);
+      const n = list.length, trunk = new THREE.InstancedMesh(trunkG, trunkM, n), leaf = new THREE.InstancedMesh(leafG, leafM, n * 2), leafO = new THREE.InstancedMesh(leafG, leafOM, n * 2);
       leaf.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 6), 3); leafO.instanceMatrix = leaf.instanceMatrix;
       list.forEach((t, i) => {
         trunk.setMatrixAt(i, M4(t.x, 0, t.y, 0, t.x, 0));
@@ -214,7 +214,7 @@
     }
     // props: gas pumps, barrels, fountains
     for (const p of city.props) addProp(p);
-    buildDecor(sc);
+    buildDecor(sc); buildDecay3(sc);
   }
   // throw the old district away (meshes, textures, the ground squares and the markers) and build the new one
   function rebuildCity() {
@@ -227,6 +227,7 @@
     buildStatic(); cityMarkers(); X.atmos = null;
   }
   function addBuilding(gb, b) {
+    if (b.cc || b.lm === 'park') { (b.cc ? addCollapsed : addGarage)(gb, b); decayBuilding(gb, b); return; }
     const h = b.h3, x0 = b.x + 3, z0 = b.y + 3, x1 = b.x + b.w - 3, z1 = b.y + b.h - 3, wall = b.glass ? '#8fb3cb' : b.wall;
     const dk = '#' + col(wall).clone().multiplyScalar(.62).getHexString(), rf = col(b.roof), rdk = '#' + rf.clone().multiplyScalar(.8).getHexString();
     gb.box(x0 - 2, 0, z0 - 2, x1 + 2, 12, z1 + 2, dk, { nobot: true });                           // the ground floor plinth
@@ -249,6 +250,7 @@
       gb.geo(new THREE.TorusGeometry(r, 3, 4, 28), M4(cx, h + 1.8, cz, Math.PI / 2), '#ffd23f');
       const s = r * .45; gb.box(cx - s, h + 1, cz - s * .9, cx - s * .6, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx + s * .6, h + 1, cz - s * .9, cx + s, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx - s * .6, h + 1, cz - s * .15, cx + s * .6, h + 2.4, cz + s * .15, '#ffd23f');
     }
+    decayBuilding(gb, b);
   }
   // a gun shop or respray: door, striped awning and a lit sign on the front wall
   function addShopFront(s) {

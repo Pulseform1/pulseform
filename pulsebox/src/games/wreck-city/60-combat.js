@@ -21,6 +21,7 @@
     ppl.sort((u, v) => u[0] - v[0]);
     if (ppl.length >= pierce) { best = ppl[pierce - 1][0]; hit = ppl[0][1]; hk = 'ped'; ppl.length = pierce; }
     const ex = x + dx * best, ey = y + dy * best;
+    if (byPlayer) junkShot(x, y, ex, ey, dmg, a);
     GS.tracers.push({ x0: x, y0: y, x1: ex, y1: ey, t: 0, w: (w && w.tw) || wid || 2, c: w && w.tc ? w.tc : byPlayer ? '#fff6a8' : '#ffb0a0' });
     const by = byPlayer ? pl : src;
     if (ppl.length) SFX('flesh', { x: ppl[0][1].x, y: ppl[0][1].y });
@@ -84,6 +85,7 @@
 
   /* ---------- explosions ---------- */
   function explode(x, y, r, dmg, src, big) {
+    junkBlast(x, y, r * 1.3);
     GS.booms.push({ x, y, r, t: 0, T: .55 }); { const me = GS.pl.car || GS.pl; if (hyp(me.x - x, me.y - y) < 600) buzz(big ? 50 : 30); }
     for (let k = 0; k < 14; k++) GS.fire.push({ x: x + rr(-r * .4, r * .4), y: y + rr(-r * .4, r * .4), t: -k * .02, T: rr(.4, .8), r: rr(14, 26) });
     for (let k = 0; k < 8; k++) GS.smoke.push({ x: x + rr(-30, 30), y: y + rr(-30, 30), r: 14, t: -k * .05, T: 1.8, dark: true });

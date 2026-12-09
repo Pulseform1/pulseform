@@ -67,7 +67,7 @@
     const findZ = (t, n, kind, dd) => { for (let k = 0, got = 0; k < 4000 && got < n; k++) { const x = 4 + Math.floor(r() * (MW - 10)), y = 4 + Math.floor(r() * (MH - 10)); if (!box3(x, y, t) || !far(zones, x * T, y * T, dd) || shopNear(x * T + 96, y * T + 96, 260)) continue; zones.push({ k: kind, x: x * T, y: y * T, tx: x, ty: y }); got++; } };
     findZ(LOT, 2, 'build', 1800); findZ(PLAZA, 2, 'shelter', 1800); findZ(LOT, 2, 'ramp', 1500);
     if (zones.filter(z => z.k === 'build').length < 2) findZ(GRASS, 1, 'build', 1800);
-    for (const z of zones) for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) zT[(z.ty + j) * MW + z.tx + i] = z.k === 'build' ? 1 : z.k === 'shelter' ? 2 : 3;
+    for (const z of zones) for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (z.k !== 'ramp' || i === 1) zT[(z.ty + j) * MW + z.tx + i] = z.k === 'build' ? 1 : z.k === 'shelter' ? 2 : 3;
     city.parking = city.parking.filter(p => !zT[Math.floor(p.y / T) * MW + Math.floor(p.x / T)]);
     // street furniture and junk
     const junk = [], lamps = [], wrecks = [], rub = [], fences = [], aid = [], tufts = [], posters = [];
@@ -140,6 +140,7 @@
     }
     for (const a of aid) if (a.big) addObD({ k: 'wreck', x: a.x, y: a.y, r: 24, solid: true });
     city.dec = { dT, zT, bt, junk, lamps, wrecks, rub, fences, aid, tufts, posters, zones, lms };
+    city.lamps = lamps.filter(l => l.k === 'lamp' && l.st); for (const l of city.lamps) l.fl = l.st === 2;   // the ambience hums near lit lamps, buzzes near flickering ones
     junkGrid();
   }
   const rr2 = (r, a, b) => a + r() * (b - a);

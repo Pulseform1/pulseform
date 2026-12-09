@@ -405,6 +405,7 @@
     stepTime(dt); setAtmos(GS.mode);
     X.shake = Math.max(0, X.shake - 60 * dt);
     placeCam();
+    if (X.cloud) { const C0 = X.cam; X.cloud.position.x = Math.round(C0.x / 2000) * 2000; X.cloud.position.z = Math.round(C0.y / 2000) * 2000; const mp = X.cloud.material.map; mp.offset.x = (K.t * .004) % 1; mp.offset.y = (K.t * .0025) % 1; }
     const C = X.cam, fx = C.x + Math.cos(C.yaw) * 500, fy = C.y + Math.sin(C.yaw) * 500, R2 = 1500;
     const fr = new THREE.Frustum().setFromProjectionMatrix(mB.multiplyMatrices(X.camera.projectionMatrix, X.camera.matrixWorldInverse));
     updateGround(fx, fy, 1900, fr);
@@ -412,14 +413,15 @@
     // the part of the map in view, for spawning out of sight
     const corners = [[K.view.x0, K.view.y0], [K.view.x1, K.view.y0], [K.view.x0, K.view.y1], [K.view.x1, K.view.y1]].map(([a, b]) => screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400]);
     GS.view = { x0: Math.min(...corners.map(q => q[0])), x1: Math.max(...corners.map(q => q[0])), y0: Math.min(...corners.map(q => q[1])), y1: Math.max(...corners.map(q => q[1])) };
-    stepEffects(GS.fdt || 0);
+    stepEffects(GS.fdt || 0); stepDecay3(GS.fdt || 0);
+    if (X.cap30 && (X.fc = (X.fc || 0) + 1) % 2) return;   // Low graphics (or a struggling phone on Auto): a steady 30 fps
     for (const k in I) reset(I[k]); if (I2) for (const k in I2) reset(I2[k]);
     const nearP = p => Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
     for (const p of GS.peds) if (!p.dead && nearP(p)) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
     const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
-    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawMeta3(fx, fy, R2);
+    drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawDecay3(fx, fy, R2, dt); drawMeta3(fx, fy, R2);
     for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
     for (const k in I) flush(I[k]);
     // the aim ring under the mouse
@@ -435,6 +437,6 @@
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     X.ms = X.ms * .94 + dt * 1000 * .06;
-    if (X.ms > 26) { if ((X.slowT += dt) > 1.5 && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.resize(); } } else X.slowT = 0;
+    if (X.ms > 26) { if ((X.slowT += dt) > 1.5 && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.resize(); } else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) X.cap30 = true; } else X.slowT = 0;
     if (X.ms < 17 && X.dyn < 1) { if ((X.fastT += dt) > 4) { X.dyn = Math.min(1, X.dyn + .08); X.fastT = 0; X.resize(); } } else X.fastT = 0;
   }

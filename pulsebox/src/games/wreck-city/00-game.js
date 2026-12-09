@@ -6,17 +6,26 @@
    combos and spend your cash on guns.
    Built from the numbered parts in this folder, joined in name order:
      00-game.js    the GAME header, helpers and the save
+     01-loading.js the loading screen (dusk city, real progress, tips)
      10-data.js    weapons, cars, zombie kinds and bosses, shops, rampages
      20-world.js   the city: generation, tiles, collision, the road network, drawing the ground and buildings
      30-gore.js    blood, pools, gibs, corpses, the stain layer that keeps blood on the ground
      40-people.js  zombies (walkers, runners, brutes, dead cops and SWAT), boss abilities and acid
      50-cars.js    cars: driving, running zombies over, damage, fire and explosions
      60-combat.js  guns, bullets, rockets, grenades, flames, damage and deaths
+     72-meta.js    progression: XP, levels, challenges, achievements, missions
+     74-decay.js   the ruined town's layout: wear on buildings, landmarks, junk, lamps, wrecks, cracked ground
+     74-world3.js  the ruined town in 3D: decay details, landmarks, wrecks, junk you can break, lights, papers, birds, lightning, graphics quality
      70-play.js    the run: spawning, noise and stars, waves and bosses, mayhem combos, pickups, rampages, shops, the camera
      75-gfx.js     the 3D view: three.js, materials, the city's ground, buildings, trees and props
      77-actors.js  3D zombies, corpses and flying body parts, cars, effects and the camera
+     78-audio.js   sound effects and music
+     79-ambience.js  the town's ambient sound
      80-hud.js     the HUD (health, cash, stars or wave, gun, score strip), radar, touch buttons and the floating move stick, messages
-     85-menu.js    the start page, mode cards, game-over buttons, the shop (menus only) and the daily Death Wheel
+     84-home.js    the home screen
+     85-menu.js    the shop and the daily Death Wheel
+     87-meta-ui.js missions, garage, rewards, settings and how to play
+     88-over.js    the Wasted screen
      90-end.js     the kit hooks, input, app-like page behaviour (no zoom or scrolling), crash recovery, the title-screen bot and the test hooks */
 const GAME = {
   id: 'wreck-city', title: 'Dead End Blvd', tagline: 'The last one alive. Blast the dead. Beat the bosses.',
@@ -28,7 +37,7 @@ const GAME = {
     'Move with WASD and aim with the mouse: your gun locks onto whoever is near the cursor. Every kill pays cash. Click to shoot. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
     'Press E near any car to drive it: the town is full of abandoned ones. W/S drive, A/D steer, Space handbrake. C calls your own ride.',
     'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: J decoy. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
-    'Spin the Death Wheel on the start page once a day for free cash, items, or even a free gun.',
+    'Spin the Death Wheel in Rewards once a day for free cash, items, or even a free gun.',
     'Kill quickly for mayhem combos. In Zombie Town, noise brings dead cops and SWAT: they shoot, and from two stars they come in cruisers and SWAT trucks. Bosses wind up before they strike: watch for the flash. On touch: left stick moves, right stick aims and fires.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
