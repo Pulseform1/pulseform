@@ -42,7 +42,32 @@
     wheel: '<circle cx="12" cy="12" r="10.5" fill="#ffd23f"/><path d="M12 12V1.5A10.5 10.5 0 0 1 21.1 6.8z" fill="#e53935"/><path d="M12 12l9.1 5.2A10.5 10.5 0 0 1 12 22.5z" fill="#4da3ff"/><path d="M12 12v10.5a10.5 10.5 0 0 1-9.1-5.3z" fill="#7ad957"/><path d="M12 12L2.9 6.8A10.5 10.5 0 0 1 12 1.5z" fill="#ff8a3d"/><circle cx="12" cy="12" r="2.6" fill="#14161c"/>',
     crown: '<path d="M2 8l5 4 5-8 5 8 5-4-2.4 12H4.4z" fill="#ffc531"/><circle cx="12" cy="15" r="1.6" fill="#e53935"/>',
     cash: '<path d="M2 11l13-6 8 6-13 6z" fill="#2f9e3a"/><path d="M1 8l13-6 8 6-13 6z" fill="#5fd35a"/><ellipse cx="11.5" cy="8" rx="3" ry="1.9" fill="#2f9e3a"/>',
-    tick: '<path d="M4 12.5l5 5L20 6" fill="none" stroke="#7ad957" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'
+    tick: '<path d="M4 12.5l5 5L20 6" fill="none" stroke="#7ad957" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    // menu icons: one style (white or one accent colour, round joins) so headers, tabs and settings rows match
+    back: '<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>',
+    chevD: '<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    chevR: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    coin: '<circle cx="12" cy="12" r="10" fill="#ffc531"/><circle cx="12" cy="12" r="10" fill="none" stroke="#c98a0b" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e8a92a" stroke-width="1.6"/><path d="M12 7.5v9M9.6 10a2.4 2 0 0 1 2.4-1.6c1.4 0 2.4.7 2.4 1.7 0 2.4-4.8 1.4-4.8 3.8 0 1 1 1.7 2.4 1.7a2.4 2 0 0 0 2.4-1.6" fill="none" stroke="#8a5a0b" stroke-width="1.6" stroke-linecap="round"/>',
+    gift: '<rect x="3" y="9" width="18" height="13" rx="2" fill="#ffc531"/><rect x="2" y="6" width="20" height="5" rx="1.5" fill="#ffd96a"/><path d="M10.4 6h3.2v16h-3.2z" fill="#e53935"/><path d="M12 6C10 2 6.5 2 6.5 4.2S10 6 12 6zm0 0c2-4 5.5-4 5.5-1.8S14 6 12 6z" fill="none" stroke="#e53935" stroke-width="2"/>',
+    chart: '<rect x="3" y="13" width="4.6" height="8" rx="1.2" fill="#4da3ff"/><rect x="9.7" y="4" width="4.6" height="17" rx="1.2" fill="#ffc531"/><rect x="16.4" y="9" width="4.6" height="12" rx="1.2" fill="#7ad957"/>',
+    help: '<circle cx="12" cy="12" r="10" fill="#4da3ff"/><path d="M9.2 9.2a2.9 2.9 0 1 1 3.9 2.7c-.8.4-1.1 1-1.1 1.7v.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4" fill="#fff"/>',
+    music: '<path d="M9 18V5l11-2.5v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6.4" cy="18" rx="3.4" ry="2.8" fill="#fff"/><ellipse cx="17.4" cy="15.5" rx="3.4" ry="2.8" fill="#fff"/>',
+    wind: '<path d="M2 9h11a3 3 0 1 0-3-3M2 14h16a3 3 0 1 1-3 3M2 19h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
+    vibrate: '<rect x="7" y="3" width="10" height="18" rx="2.4" fill="#fff"/><rect x="9" y="6" width="6" height="10" rx="1" fill="#2a2e38"/><path d="M4 8v8M1.5 10v4M20 8v8M22.5 10v4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>',
+    shake: '<path d="M3 12l3-5 3 10 3-10 3 10 3-10 3 5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    cards: '<rect x="7" y="2.5" width="14" height="11" rx="2.4" fill="#ffc531" transform="rotate(8 14 8)"/><rect x="3" y="8" width="15" height="12" rx="2.4" fill="#fff"/><path d="M6 12h8M6 15.5h5" stroke="#2a2e38" stroke-width="1.8" stroke-linecap="round"/>',
+    arrow: '<path d="M12 2l8 19-8-4.5L4 21z" fill="#ffc531" stroke="#14161c" stroke-width="1.6" stroke-linejoin="round"/>',
+    gfx: '<rect x="2" y="3" width="20" height="14" rx="2.4" fill="#fff"/><path d="M4.5 14.5l5-6 3.5 4 2.5-2.5 4 4.5z" fill="#4da3ff"/><circle cx="16.5" cy="7" r="1.8" fill="#ffc531"/><path d="M8 21h8M12 17v4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+    save: '<path d="M3 5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#4da3ff"/><rect x="7" y="3" width="8" height="5" rx="1" fill="#e8f4ff"/><rect x="6" y="12" width="12" height="7" rx="1.2" fill="#e8f4ff"/>',
+    pin: '<path d="M12 22s-7-7.2-7-12.2A7 7 0 0 1 19 9.8C19 14.8 12 22 12 22z" fill="#ff3b3b"/><circle cx="12" cy="9.6" r="2.8" fill="#fff"/>',
+    grid: '<rect x="3" y="3" width="8" height="8" rx="2" fill="#ffc531"/><rect x="13" y="3" width="8" height="8" rx="2" fill="#4dfcff"/><rect x="3" y="13" width="8" height="8" rx="2" fill="#7ad957"/><rect x="13" y="13" width="8" height="8" rx="2" fill="#ff8a3d"/>',
+    gun: '<path d="M2 7h18l1.6 1.6V11H15l-1 2h-3l-.8 2.6L7 21H3.4L6 12.6 2 11z" fill="#cfd5df"/><path d="M11 11h3.5l-.9 2H11z" fill="#2a2e38"/><rect x="5" y="5" width="2.2" height="2.4" fill="#cfd5df"/>',
+    bolt: '<path d="M13.5 2L4 14h7l-1.5 8L20 9.6h-7z" fill="#ffc531"/>',
+    shirt: '<path d="M8 3l-6 4 3 4 2-1.2V21h10V9.8l2 1.2 3-4-6-4c-.6 1.8-2 2.8-4 2.8S8.6 4.8 8 3z" fill="#9b5cff"/>',
+    cal: '<rect x="3" y="4.5" width="18" height="17" rx="3" fill="#fff"/><path d="M3 7.5a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3V10H3z" fill="#e53935"/><path d="M8 2.5v4M16 2.5v4" stroke="#cfd5df" stroke-width="2.4" stroke-linecap="round"/><path d="M7 14h3M14 14h3M7 18h3" stroke="#2a2e38" stroke-width="2.2" stroke-linecap="round"/>',
+    user: '<circle cx="12" cy="8" r="4.6" fill="#fff"/><path d="M3.5 21a8.5 7 0 0 1 17 0z" fill="#fff"/>',
+    garage: '<path d="M2 10l10-7 10 7v11H2z" fill="#3a3f4b"/><path d="M5 12h14v9H5z" fill="#cfd5df"/><path d="M5 14.6h14M5 17.4h14" stroke="#9aa3ad" stroke-width="1.4"/>'
   };
   // an inline icon: sized by the surrounding font-size, outlined in the game's dark ink
   const IC = n => ICS[n] ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICS[n]}</svg>` : '';
