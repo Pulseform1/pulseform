@@ -792,6 +792,7 @@
     if (b.g1 && f.guns[1] !== b.g1) take(b.g1); if (b.sh) { const A = ARMOR.find(a => a.k === b.sh); if (A && f.sh < A.sh) take(b.sh); } if (b.g2 && f.guns[2] !== b.g2) take(b.g2);
     for (let i = f.smokes | 0; i < b.sm; i++) take(NADE.k); for (let i = f.ab.q | 0; i < b.q; i++) take('abq'); for (let i = f.ab.c | 0; i < (b.c | 0); i++) take('abc'); return n > 0; }
   // closing the armory says you are ready (shown to your team); the buy phase still runs its full time
+  const READY_SKIP = 3;
   function setReady(f) { if (M.phase !== 'buy' || f.ready) return; f.ready = true; if (!f.net) net({ t: 'rdy', f: f.key }); }
 
   /* ---------- a match ---------- */
@@ -845,6 +846,8 @@
     // online, nobody starts until everyone has loaded: round one waits on the loading screen
     if (M.online && !M.allIn && M.round === 1 && M.phase === 'buy') M.t = Math.max(M.t, BUY_T + LOAD_T);
     if (M.phase === 'buy' && M.host && M.mode !== 'range') {
+      // everyone has their guns and pressed READY: the buy timer skips down to the last few seconds
+      if (M.t > READY_SKIP && !loadingNow() && !(M.online && !M.allIn) && M.fs.every(f => f.ready || f.bot || f.gone)) { M.t = READY_SKIP; emit('readySkip'); net({ t: 'bt', v: READY_SKIP }); }
       if (M.t <= 0) { M.phase = 'live'; M.t = roundT(); emit('live'); net({ t: 'live' }); }
     }
     if (M.phase === 'live' && M.planted) { const P = M.planted; P.t -= dt; P.beep -= dt; if (P.beep <= 0) { P.beep = cl(P.t / 12, .12, 1); emit('beep'); } }

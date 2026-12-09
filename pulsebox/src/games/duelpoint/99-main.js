@@ -20,6 +20,7 @@
     if (loadingNow() || UI.switched) UI.pendingArmory = true; else openArmory(true);
   });
   on('live', () => { if (UI.armory) { UI.armory = false; if (!locked()) grabMouse(); } });
+  on('readySkip', () => say('EVERYONE IS READY', GOLD));
   on('map', () => { if (ready) rebuildWorld(); });
   on('planted', f => { if (M && f === me()) M.myPlants = (M.myPlants || 0) + 1; }); on('defused', f => { if (M && f === me()) M.myDefuses = (M.myDefuses || 0) + 1; });
   // leaving a ranked match before it ends counts as a loss

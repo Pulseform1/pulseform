@@ -1887,6 +1887,7 @@ const GAME = {
     if (b.g1 && f.guns[1] !== b.g1) take(b.g1); if (b.sh) { const A = ARMOR.find(a => a.k === b.sh); if (A && f.sh < A.sh) take(b.sh); } if (b.g2 && f.guns[2] !== b.g2) take(b.g2);
     for (let i = f.smokes | 0; i < b.sm; i++) take(NADE.k); for (let i = f.ab.q | 0; i < b.q; i++) take('abq'); for (let i = f.ab.c | 0; i < (b.c | 0); i++) take('abc'); return n > 0; }
   // closing the armory says you are ready (shown to your team); the buy phase still runs its full time
+  const READY_SKIP = 3;
   function setReady(f) { if (M.phase !== 'buy' || f.ready) return; f.ready = true; if (!f.net) net({ t: 'rdy', f: f.key }); }
 
   /* ---------- a match ---------- */
@@ -1940,6 +1941,8 @@ const GAME = {
     // online, nobody starts until everyone has loaded: round one waits on the loading screen
     if (M.online && !M.allIn && M.round === 1 && M.phase === 'buy') M.t = Math.max(M.t, BUY_T + LOAD_T);
     if (M.phase === 'buy' && M.host && M.mode !== 'range') {
+      // everyone has their guns and pressed READY: the buy timer skips down to the last few seconds
+      if (M.t > READY_SKIP && !loadingNow() && !(M.online && !M.allIn) && M.fs.every(f => f.ready || f.bot || f.gone)) { M.t = READY_SKIP; emit('readySkip'); net({ t: 'bt', v: READY_SKIP }); }
       if (M.t <= 0) { M.phase = 'live'; M.t = roundT(); emit('live'); net({ t: 'live' }); }
     }
     if (M.phase === 'live' && M.planted) { const P = M.planted; P.t -= dt; P.beep -= dt; if (P.beep <= 0) { P.beep = cl(P.t / 12, .12, 1); emit('beep'); } }
@@ -3571,6 +3574,7 @@ const GAME = {
       case 'mp': { const P = typeof m.id === 'string' && M.kit && M.kit.packs && M.kit.packs.find(q => q.id === m.id); if (P) takePack(P, F, true); break; }   // a Mend Pack taken (by the sender's fighter)
       case 'pg': if (F.team === me().team) ping(F, true, { x: +m.x, y: +m.y, z: +m.z }); break;   // a teammate's ping
       case 'rdy': F.ready = true; break;
+      case 'bt': if (M && M.phase === 'buy' && typeof m.v === 'number') { M.t = Math.min(M.t, m.v); emit('readySkip'); } break;
       case 'dp': if (GUNS[m.k]) addLoot({ id: String(m.id), k: m.k, x: +m.x, z: +m.z, m: m.m | 0, r: m.r | 0, by: F.key, fo: m.fo ? String(m.fo) : '', sk: typeof m.sk === 'string' && skinOfId(m.sk) ? m.sk : '' }); break;   // a gun put on the floor
       case 'cc': {   // the charge changed hands. Two people grabbing it at once: the lower key keeps it, the same on every device
         const nk = String(m.k || ''), c = M.charge, mine = c && c.k && M.byKey[c.k] && !M.byKey[c.k].net && M.time - c.at < 1;
@@ -15636,6 +15640,7 @@ const GAME = {
     if (loadingNow() || UI.switched) UI.pendingArmory = true; else openArmory(true);
   });
   on('live', () => { if (UI.armory) { UI.armory = false; if (!locked()) grabMouse(); } });
+  on('readySkip', () => say('EVERYONE IS READY', GOLD));
   on('map', () => { if (ready) rebuildWorld(); });
   on('planted', f => { if (M && f === me()) M.myPlants = (M.myPlants || 0) + 1; }); on('defused', f => { if (M && f === me()) M.myDefuses = (M.myDefuses || 0) + 1; });
   // leaving a ranked match before it ends counts as a loss

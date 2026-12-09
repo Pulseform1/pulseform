@@ -291,8 +291,8 @@ const GAME = {
   function campDone() {
     const c = career, M = c.mg, i = c.campI, old = c.age >= 31 ? .5 : c.age >= 28 ? .8 : 1;
     const gain = Math.round(M.score / 5 * 4.2 * (c.trait === 'gym' ? 1.6 : 1) * old * (c.boost ? 1.5 : 1)); c.boost = false;
-    const cap = Math.min(MAXR, Math.max(c.v[i], (c.v[i] >= 98 ? 99 : 97) + (c.pres || 0))), pre = c.v[i]; c.v[i] = Math.min(cap, c.v[i] + gain);
-    if (c.v[i] === 97 && pre + gain > 97 && M.score >= 4.5 && R0() < .1) { c.v[i] = 98; K.chime(784, [0, 4, 7, 12, 16, 19]); K.burst(640, 300, ['#ffd23f', '#fff'], 70, 600); K.shake(6); }
+    const cap = Math.max(c.v[i], 99), pre = c.v[i]; c.v[i] = Math.min(cap, c.v[i] + gain);   // (training tops out at 99)
+    if (c.v[i] === 99 && pre < 99) { K.chime(784, [0, 4, 7, 12, 16, 19]); K.burst(640, 300, ['#ffd23f', '#fff'], 70, 600); K.shake(6); }
     c.campGain = { i, gain: c.v[i] - pre }; c.mg = null;
     c.O = wavg(c.v); c.peak = Math.max(c.peak, c.O);
     msg = { t: gain ? `+${gain} ${SPORTS[sport].at[i]}  (${c.v[i]})` : 'A rough camp. No gains this year.', k: 0 };
