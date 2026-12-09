@@ -133,7 +133,7 @@
       if (dk >= 2) {
         for (let n = 0; n < dk; n++) { const f = F[Math.floor(r() * 4)], a = f.a0 + 10 + r() * (f.a1 - f.a0 - 20); let y = 14 + r() * (h - 40), x = a; for (let s = 0; s < 4; s++) { const nx = x + (r() - .5) * 10; fbox(gb, f, (x + nx) / 2, Math.abs(nx - x) + 1.6, y, y + 7, 0, .45, '#26282c'); x = nx; y += 6; } }
         const f = F[Math.floor(r() * 4)], end = r() < .5 ? f.a0 : f.a1; for (let n = 0; n < 4; n++) fbox(gb, f, end + (end === f.a0 ? 1 : -1) * (3 + r() * 10), 4 + r() * 6, h - 10 - r() * 20, h - 2 - r() * 6, 0, 1.6 + r() * 2, n % 2 ? '#8a5040' : '#9a8a78');
-        for (let n = 0; n < dk + 1; n++) { const px = b.x + 14 + r() * (b.w - 50), pz = b.y + 14 + r() * (b.h - 50), sx = 12 + r() * 26, sz = 10 + r() * 22; gb.box(px, h, pz, px + sx, h + 1.2, pz + sz, LEAF[n % 4], { nobot: true }); if (r() < .6) gb.geo(new THREE.IcosahedronGeometry(1, 0), M4(px + sx / 2, h + 4, pz + sz / 2, 0, r() * 3, 0, 7 + r() * 5, 5, 7 + r() * 5), LEAF2[n % 2]); }
+        for (let n = 0; n < dk + 1; n++) { const px = b.x + 14 + r() * (b.w - 50), pz = b.y + 14 + r() * (b.h - 50), sx = 12 + r() * 26, sz = 10 + r() * 22; gb.box(px, h + 3, pz, px + sx, h + 4.2, pz + sz, LEAF[n % 4], { nobot: true }); if (r() < .6) gb.geo(new THREE.IcosahedronGeometry(1, 0), M4(px + sx / 2, h + 6.5, pz + sz / 2, 0, r() * 3, 0, 7 + r() * 5, 5, 7 + r() * 5), LEAF2[n % 2]); }
         if (dk === 3 && r() < .6) { const f2 = F[Math.floor(r() * 4)]; fbox(gb, f2, f2.a0 + 10 + r() * (f2.a1 - f2.a0 - 20), 10 + r() * 6, 2, 10 + r() * 8, 0, .5, '#4a1e1e'); }
       }
     }

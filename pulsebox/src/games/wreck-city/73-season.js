@@ -248,7 +248,7 @@
         if (city.dist !== 'snow') {
           g.box(B.x - 1, ph, B.y - 1, B.x + B.w + 1, ph + 2.6, B.y + 6, SN, { nobot: true }); g.box(B.x - 1, ph, B.y + B.h - 6, B.x + B.w + 1, ph + 2.6, B.y + B.h + 1, SN, { nobot: true });
           g.box(B.x - 1, ph, B.y + 6, B.x + 6, ph + 2.6, B.y + B.h - 6, SN, { nobot: true }); g.box(B.x + B.w - 6, ph, B.y + 6, B.x + B.w + 1, ph + 2.6, B.y + B.h - 6, SN, { nobot: true });
-          g.box(B.x + 8, h, B.y + 8, B.x + B.w - 8, h + 3, B.y + B.h - 8, '#e8eef6', { nobot: true });
+          g.box(B.x + 8, h + 3, B.y + 8, B.x + B.w - 8, h + 4.6, B.y + B.h - 8, '#e8eef6', { nobot: true });   // on top of the roof (h + 3), never level with it
         }
         if (hb(B, 1) > .2 + (1 - dk) * .35) for (const F of faces(B)) for (let a = F.a0 + 6 + hb(B, 2) * 8; a < F.a1 - 6; a += step) {
           const u = th(a | 0, (F.c | 0) + F.s), len = 5 + u * 12; if (u < .25) continue; const o = F.c + F.n * 1.6;
@@ -299,7 +299,7 @@
     if (b === 'fall' && k) {
       const LF = SEA_LEAF.fall;
       for (const p of cnt(walk.concat(grass), 220)) { const g = at(SOL, p.x, p.y); for (let q = 0; q < 3; q++) g.geo(SG.ico, M4(p.x + q * 9 - 9, 0, p.y + (q % 2) * 8, 0, p.a + q, 0, 11 + q * 3, 3.6 + q, 9 + q * 2), LF[(q + (p.h * 9 | 0)) % LF.length]); }
-      for (const B of blds) { if (hb(B, 12) > .6 * dk + .1) continue; const g = at(SOL, B.x + B.w / 2, B.y + B.h / 2); for (let q = 0; q < 3; q++) { const u = hb(B, 13 + q), v = hb(B, 16 + q), x = B.x + 12 + u * (B.w - 40), z = B.y + 12 + v * (B.h - 40); g.box(x, B.h3, z, x + 14 + v * 14, B.h3 + 1.4, z + 10 + u * 12, LF[(q * 2 + (u * 9 | 0)) % LF.length], { nobot: true }); } }
+      for (const B of blds) { if (hb(B, 12) > .6 * dk + .1) continue; const g = at(SOL, B.x + B.w / 2, B.y + B.h / 2); for (let q = 0; q < 3; q++) { const u = hb(B, 13 + q), v = hb(B, 16 + q), x = B.x + 12 + u * (B.w - 40), z = B.y + 12 + v * (B.h - 40); g.box(x, B.h3 + 3, z, x + 14 + v * 14, B.h3 + 4.4, z + 10 + u * 12, LF[(q * 2 + (u * 9 | 0)) % LF.length], { nobot: true }); } }
       for (const p of cnt(grass.slice(120), 18)) { const g = at(SOL, p.x, p.y); for (let q = 0; q < 2; q++) g.geo(SG.cyl, M4(p.x + q * 20, 9, p.y, Math.PI / 2, p.a, 0, 9, 18, 9), q ? '#d8b05a' : '#c8a04a'); }
     }
     // ---- Halloween: pumpkins and jack-o'-lanterns, scarecrows, gravestones, cobwebs, orange and purple lights

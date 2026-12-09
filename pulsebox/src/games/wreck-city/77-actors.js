@@ -73,7 +73,13 @@
   }
   const reset = P => { P.n = 0; };
   function put(P, m, c) { if (P.n >= P.max) return; P.m.setMatrixAt(P.n, m); if (c) P.m.setColorAt(P.n, c); P.n++; }
-  function flush(P) { P.m.count = P.n; P.m.instanceMatrix.needsUpdate = true; if (P.m.instanceColor) P.m.instanceColor.needsUpdate = true; if (P.ol) P.ol.count = P.n; }
+  // an empty pool is hidden (no draw call) and only the slots in use are sent to the GPU, not the whole buffer, every frame
+  function flush(P) {
+    const m = P.m, n = P.n; m.count = n; m.visible = n > 0; if (P.ol) { P.ol.count = n; P.ol.visible = n > 0; }
+    if (!n) return;
+    const a = m.instanceMatrix; a.updateRange.offset = 0; a.updateRange.count = n * 16; a.needsUpdate = true;
+    const c = m.instanceColor; if (c) { c.updateRange.offset = 0; c.updateRange.count = n * 3; c.needsUpdate = true; }
+  }
   // local transform: move to the joint (px, py, pz), turn (rx, ry, rz), then move by (ox, oy, oz) along the turned axes
   function loc(px, py, pz, rx, ry, rz, ox = 0, oy = 0, oz = 0, s = 1) {
     eA.set(rx, ry, rz); mA.makeRotationFromEuler(eA); vA.set(ox, oy, oz).applyMatrix4(mA);
@@ -380,8 +386,8 @@
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
     const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = (X.tall || 1) > 1 && GS.touch ? 1.1 : (GS.touch ? 1.08 : 1) * (X.tall || 1);   // held upright, the camera sits closer: a bigger hero, like a phone game
-    C.dist = lp(C.dist, (c ? 640 + sp * 260 : 540) * mul, Math.min(1, dt * 2));
-    C.pitch = lp(C.pitch, c ? .74 - sp * .1 : .8, Math.min(1, dt * 2));
+    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul, Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
+    C.pitch = lp(C.pitch, c ? .76 - sp * .05 : .8, Math.min(1, dt * 2));
     const off = (X.tall || 1) > 1 && GS.touch ? 70 : 0; C.x = GS.cam.x - Math.cos(C.yaw) * off; C.y = GS.cam.y - Math.sin(C.yaw) * off;
   }
   function placeCam() {
@@ -440,6 +446,9 @@
     const hide = !K.bot && !pl.dead && hh.every(h => behindBuilding(me.x, h, me.y));
     X.cutR = lp(X.cutR || 0, hide ? 120 : 0, Math.min(1, dt * (hide ? 9 : 6)));
     X.cut.value.set(me.x, 20, me.y, X.cutR > 3 ? X.cutR : 0); X.camU.value.copy(X.camera.position);
+    // build every shader the city can need once, up front (hidden pools, explosions, wall blood...), so none is
+    // compiled for the first time in the middle of a drive, which stalls a phone for a moment
+    if (X.warm !== city) { X.warm = city; X.renderer.compile(X.scene, X.camera); }
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
