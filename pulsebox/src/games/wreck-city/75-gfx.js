@@ -4,13 +4,32 @@
   let X = null, gfx = 0;   // gfx: 0 not started, 1 loading three.js, 2 ready, 3 failed
   const SKY = 0x96a196;   // Zombie Town's overcast sky (see setAtmos)
   const loadScript = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+  // three.js is fetched as a stream so the loading screen shows the real download (LOAD.p 0..0.7, see 01-loading.js), then
+  // run from a Blob URL. Where fetch or streaming fails (a file:// page, an old browser) it falls back to a plain <script>.
+  // The phone app's build swaps both URLs below for its local 'three.min.js', which streams the same way.
+  const THREE_BYTES = 603445;   // three.min.js r128 uncompressed: the stream counts decompressed bytes, so a gzip Content-Length is too small
+  async function streamScript(u) {
+    const r = await fetch(u, { credentials: 'omit' }); if (!r.ok || !r.body || !r.body.getReader) throw new Error('no stream');
+    const tot = Math.max(+r.headers.get('Content-Length') || 0, THREE_BYTES), rd = r.body.getReader(), parts = [];
+    for (let got = 0; ;) {
+      const { done, value } = await rd.read(); if (done) break;
+      parts.push(value); got += value.length; LOAD.p = Math.max(LOAD.p, .7 * got / Math.max(tot, got));
+    }
+    const b = URL.createObjectURL(new Blob(parts, { type: 'text/javascript' }));
+    try { await loadScript(b); } finally { URL.revokeObjectURL(b); }
+  }
   function bootGfx() {
     if (gfx) return; gfx = 1;
     (async () => {
       try {
-        try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'); }
-        catch (e) { await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js'); }
-        initGfx(); gfx = 2;
+        for (const u of ['https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js']) {
+          try { await streamScript(u); } catch (e) { try { await loadScript(u); } catch (e2) {} }
+          if (window.THREE) break;
+        }
+        if (!window.THREE) throw new Error('three.js did not load');
+        LOAD.m.engine = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .7);   // downloaded: let the bar show it before the (blocking) city build
+        await new Promise(r => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });
+        initGfx(); LOAD.m.city = Math.round(performance.now()); LOAD.p = Math.max(LOAD.p, .85); gfx = 2;
       } catch (e) { console.error(e); gfx = 3; }
     })();
   }
@@ -81,7 +100,9 @@
   // a box with rounded edges and smooth normals (soft cartoon limbs; the outline needs smooth normals)
   function roundedBox(w, h, d, r, s = 2) {
     r = Math.min(r, w / 2 - .01, h / 2 - .01, d / 2 - .01);
-    const n = 2 * (s + 1), g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nr = g.attributes.normal;
+    // 2s+1 segments a side put vertices only where the rounding needs them (the flat middle of each face needs none):
+    // the same shape and shading as before, with about 45% fewer triangles on every body part
+    const n = 2 * s + 1, g = new THREE.BoxGeometry(1, 1, 1, n, n, n), p = g.attributes.position, nr = g.attributes.normal;
     const half = [w / 2, h / 2, d / 2], m = s / n, v = [0, 0, 0], inner = [0, 0, 0], dir = [0, 0, 0];
     for (let i = 0; i < p.count; i++) {
       v[0] = p.getX(i); v[1] = p.getY(i); v[2] = p.getZ(i);
@@ -110,13 +131,13 @@
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
     X = { renderer, scene, camera, touch, hemi, sun, glc, atmos: 'city', base: Math.min(devicePixelRatio || 1, touch ? 2 : 1.75), dyn: 1, minDyn: touch ? .7 : .55, ms: 16, slowT: 0, fastT: 0, shake: 0,
       cam: { x: 0, y: 0, yaw: -Math.PI / 2, dist: 560, pitch: .92, h: 0 }, ground: new Map(), stainM: new Map(), ray: new THREE.Raycaster(), v2: new THREE.Vector2(), v3: new THREE.Vector3() };
-    const onResize = () => { renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
+    const onResize = () => { X.still = false; renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
       // held upright, the screen is narrow: open the view up so the street around you still fits across it
       camera.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; camera.updateProjectionMatrix();
       X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { if (S && S.set && S.set.shake === false && !K.bot) return; ks(a); X.shake = Math.max(X.shake, a); };
-    initMaterials(); buildStatic(); initActors();
+    initMaterials(); buildStatic(); initActors(); initDecay3();
   }
   // the sky, fog and light: see setAtmos in 76-world.js (district, time of day, weather, festival)
   function initMaterials() {
@@ -159,25 +180,47 @@
 
   /* ---------- the static city ---------- */
   // the whole static city sits in one group, so a district change can throw it away and build the next one
+  // The endless map: everything fixed is grouped in 1024px blocks of the map, and each block is drawn from whichever
+  // copy of the map is nearest the camera (wrapBlocks moves the block, never what is in it). The view only ever
+  // reaches about 1900px, far less than half the map, so each block is only ever needed in one place at a time.
+  const BLKS = 1024, NBKX = Math.ceil(WPX / BLKS), NBKY = Math.ceil(WPY / BLKS);
+  function blkI(bx, by) {
+    bx = Math.min(NBKX - 1, Math.max(0, bx)); by = Math.min(NBKY - 1, Math.max(0, by));
+    const k = by * 64 + bx; let g = X.blk.get(k);
+    if (!g) { g = new THREE.Group(); g.userData = { bx, by, cx: (bx * BLKS + Math.min(WPX, (bx + 1) * BLKS)) / 2, cy: (by * BLKS + Math.min(WPY, (by + 1) * BLKS)) / 2, ox: 0, oy: 0 }; X.cityG.add(g); X.blk.set(k, g); }
+    return g;
+  }
+  const blkG = (x, z) => blkI(Math.floor(md(x, WPX) / BLKS), Math.floor(md(z, WPY) / BLKS));
+  function addStatic3(obj, bx, by) { blkI(bx, by).add(obj); }
+  function wrapBlocks(fx, fy) {
+    if (!X.blk) return;
+    for (const g of X.blk.values()) {
+      const u = g.userData, ox = WPX * Math.round((fx - u.cx) / WPX), oy = WPY * Math.round((fy - u.cy) / WPY);
+      if (ox === u.ox && oy === u.oy) continue;
+      u.ox = ox; u.oy = oy; g.position.set(ox, 0, oy); if (X.blkMoved) X.blkMoved(g);
+    }
+    if (X.sea) X.sea.position.set(fx, -2, fy);
+  }
   function buildStatic() {
-    const sc = X.cityG = new THREE.Group(); X.scene.add(sc);
-    // the sea all round
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(WPX + 9000, WPY + 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea);
+    wrapCity(WPX / 2, WPY / 2, true, true);   // everything back in the map's own square while it is built
+    const sc = X.cityG = new THREE.Group(); X.scene.add(sc); X.blk = new Map(); X.blkMoved = null;
+    // the sea under everything (the map has no edge any more: it is only seen through gaps far off)
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea); X.sea = sea;
     X.chunkGeo = new THREE.PlaneGeometry(CH, CH).rotateX(-Math.PI / 2);
     // buildings, merged into 1024px blocks of the map
-    const groups = new Map();
+    const groups = new Map(); X._sg = new Map(); X._pg = new Map(); if (city.dec) city.dec.win = [];
     for (const b of city.bld) { const k = Math.floor((b.x + b.w / 2) / 1024) + ',' + Math.floor((b.y + b.h / 2) / 1024); let gb = groups.get(k); if (!gb) groups.set(k, gb = new GB()); addBuilding(gb, b); }
-    for (const gb of groups.values()) sc.add(new THREE.Mesh(gb.build(), X.bmat));
+    for (const [k, gb] of groups) { const [bx, by] = k.split(',').map(Number); addStatic3(new THREE.Mesh(gb.build(), X.bmat), bx, by); }
     for (const s of city.shops) addShopFront(s);
     // trees: a trunk and two round leafy blobs each, grouped in 1024px blocks so blocks out of view are skipped
     const tb = new Map(); for (const t of city.trees) { const k = Math.floor(t.x / 1024) + ',' + Math.floor(t.y / 1024); if (!tb.has(k)) tb.set(k, []); tb.get(k).push(t); }
     // the tree shapes depend on the district: round (Old Town), palms, pines, cactus, neon pylons
     const tk = TH.tree, snowy = city.dist === 'snow';
     const trunkG = tk === 'palm' ? new THREE.CylinderGeometry(2.2, 3.4, 48, 6).translate(0, 24, 0) : tk === 'pine' ? new THREE.CylinderGeometry(3, 4, 16, 6).translate(0, 8, 0) : tk === 'cactus' ? new THREE.CylinderGeometry(5, 6, 40, 8).translate(0, 20, 0) : tk === 'pylon' ? new THREE.CylinderGeometry(2, 2.4, 54, 6).translate(0, 27, 0) : new THREE.CylinderGeometry(3, 4.5, 26, 6).translate(0, 13, 0);
-    const trunkM = tk === 'cactus' ? toon(0x4a8a3a) : tk === 'pylon' ? lam(0x2a2e48) : lam(TH.trunk), leafG = tk === 'pine' ? new THREE.ConeGeometry(1, 1.5, 7) : tk === 'cactus' ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.IcosahedronGeometry(1, 1), leafM = tk === 'pylon' ? basic(0xffffff) : toon(0xffffff);
+    const trunkM = tk === 'cactus' ? toon(0x4a8a3a) : tk === 'pylon' ? lam(0x2a2e48) : lam(TH.trunk), leafG = tk === 'pine' ? new THREE.ConeGeometry(1, 1.5, 7) : tk === 'cactus' ? new THREE.CylinderGeometry(1, 1, 1, 7) : new THREE.IcosahedronGeometry(1, 1), leafM = tk === 'pylon' ? basic(0xffffff) : tk === 'cactus' ? toon(0xffffff) : sway(toon(0xffffff)), leafOM = tk === 'pylon' || tk === 'cactus' ? X.olTree : (X.olSway || (X.olSway = sway(outlineMat(.07))));
     X.treeBlocks = [];
     for (const [k, list] of tb) {
-      const n = list.length, trunk = new THREE.InstancedMesh(trunkG, trunkM, n), leaf = new THREE.InstancedMesh(leafG, leafM, n * 2), leafO = new THREE.InstancedMesh(leafG, X.olTree, n * 2);
+      const n = list.length, trunk = new THREE.InstancedMesh(trunkG, trunkM, n), leaf = new THREE.InstancedMesh(leafG, leafM, n * 2), leafO = new THREE.InstancedMesh(leafG, leafOM, n * 2);
       leaf.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 6), 3); leafO.instanceMatrix = leaf.instanceMatrix;
       list.forEach((t, i) => {
         trunk.setMatrixAt(i, M4(t.x, 0, t.y, 0, t.x, 0));
@@ -190,12 +233,12 @@
         leaf.setColorAt(i * 2, col(t.c)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
       });
       const [bx, by] = k.split(',').map(Number), box = new THREE.Box3(new THREE.Vector3(bx * 1024 - 40, 0, by * 1024 - 40), new THREE.Vector3(bx * 1024 + 1064, 90, by * 1024 + 1064));
-      for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; sc.add(m); }
-      X.treeBlocks.push({ box, ms: [trunk, leaf, leafO] });
+      const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(m); }
+      X.treeBlocks.push({ box, ms: [trunk, leaf, leafO], g: bg });
     }
     // props: gas pumps, barrels, fountains
     for (const p of city.props) addProp(p);
-    buildDecor(sc);
+    buildDecor(sc); buildDecay3(sc);
   }
   // throw the old district away (meshes, textures, the ground squares and the markers) and build the new one
   function rebuildCity() {
@@ -208,6 +251,7 @@
     buildStatic(); cityMarkers(); X.atmos = null;
   }
   function addBuilding(gb, b) {
+    if (b.cc || b.lm === 'park') { (b.cc ? addCollapsed : addGarage)(gb, b); decayBuilding(gb, b); return; }
     const h = b.h3, x0 = b.x + 3, z0 = b.y + 3, x1 = b.x + b.w - 3, z1 = b.y + b.h - 3, wall = b.glass ? '#8fb3cb' : b.wall;
     const dk = '#' + col(wall).clone().multiplyScalar(.62).getHexString(), rf = col(b.roof), rdk = '#' + rf.clone().multiplyScalar(.8).getHexString();
     gb.box(x0 - 2, 0, z0 - 2, x1 + 2, 12, z1 + 2, dk, { nobot: true });                           // the ground floor plinth
@@ -230,6 +274,7 @@
       gb.geo(new THREE.TorusGeometry(r, 3, 4, 28), M4(cx, h + 1.8, cz, Math.PI / 2), '#ffd23f');
       const s = r * .45; gb.box(cx - s, h + 1, cz - s * .9, cx - s * .6, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx + s * .6, h + 1, cz - s * .9, cx + s, h + 2.4, cz + s * .9, '#ffd23f'); gb.box(cx - s * .6, h + 1, cz - s * .15, cx + s * .6, h + 2.4, cz + s * .15, '#ffd23f');
     }
+    decayBuilding(gb, b);
   }
   // a gun shop or respray: door, striped awning and a lit sign on the front wall
   function addShopFront(s) {
@@ -237,9 +282,9 @@
     const g = new GB();
     g.box(s.x - 13, 0, z - 2, s.x + 13, 34, z + 2, '#2a2d35');
     for (let k = 0; k < 6; k++) { const x0 = s.x - 48 + k * 16; g.geo(new THREE.BoxGeometry(16, 3, 26), M4(x0 + 8, 44, z + out * 12, out * -.35, 0, 0), k % 2 ? '#ffffff' : info.col); }
-    const m = new THREE.Mesh(g.build(), X.vmat); X.cityG.add(m);
+    const m = new THREE.Mesh(g.build(), X.vmat), bg = blkG(s.x, s.y); bg.add(m);
     const tex = canvasTex(256, 64, (c) => { c.fillStyle = '#1f2229'; c.fillRect(0, 0, 256, 64); c.fillStyle = info.col; c.fillRect(4, 4, 248, 56); c.font = "40px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#1f2229'; c.strokeText(info.name, 128, 34); c.fillStyle = '#fff'; c.fillText(info.name, 128, 34); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; X.cityG.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; bg.add(sign);
     s.signTex = tex;
   }
   function addProp(p) {
@@ -261,12 +306,13 @@
       g.geo(new THREE.CylinderGeometry(14, 6, 6, 14), M4(p.x, 31, p.y), '#c4ccd4'); g.geo(new THREE.CylinderGeometry(12, 12, 1, 14), M4(p.x, 34.2, p.y), '#6cc0f0');
       p.mesh = new THREE.Mesh(g.build(), X.vtoon);
     } else return;
-    X.cityG.add(p.mesh);
+    blkG(p.x, p.y).add(p.mesh);
   }
 
   /* ---------- ground and blood: textured squares under the camera ---------- */
   function updateGround(fx, fy, R2, fr) {
-    const want = new Set(), cx0 = Math.max(0, Math.floor((fx - R2) / CH)), cx1 = Math.min(Math.ceil(WPX / CH) - 1, Math.floor((fx + R2) / CH)), cy0 = Math.max(0, Math.floor((fy - R2) / CH)), cy1 = Math.min(Math.ceil(WPY / CH) - 1, Math.floor((fy + R2) / CH));
+    wrapBlocks(fx, fy);
+    const want = new Set(), cx0 = Math.floor((fx - R2) / CH), cx1 = Math.floor((fx + R2) / CH), cy0 = Math.floor((fy - R2) / CH), cy1 = Math.floor((fy + R2) / CH);   // no edges: the squares go on for ever
     const box = new THREE.Box3(), list = [];
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       box.min.set(cx * CH, -2, cy * CH); box.max.set(cx * CH + CH, 2, cy * CH + CH);
@@ -274,12 +320,14 @@
       list.push([cx, cy, Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy)]);
     }
     list.sort((a, b) => a[2] - b[2]);
-    let made = 0;
+    // texture uploads are spread out so none lands in one frame: at most 2 new ground squares (they are made well
+    // before they come into view) and 2 refreshed blood layers a frame; the rest wait a frame or two
+    let made = 0, ups = 0;
     for (const [cx, cy] of list) {
       const key = cx + ',' + cy; want.add(key);
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 4 && X.ground.size) continue; made++;
+        if (made >= 2 && X.ground.size) continue; made++;
         const tex = new THREE.CanvasTexture(groundChunk(cx, cy)); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })); mesh.position.set(cx * CH + CH / 2, 0, cy * CH + CH / 2); X.scene.add(mesh);
         if (X.gTint) mesh.material.color.copy(X.gTint);
@@ -287,18 +335,18 @@
       } else { X.ground.delete(key); X.ground.set(key, e); }
       e.mesh.visible = true;
       // blood and tyre marks on top
-      const sc = stainChunk(cx, cy, false); let st = X.stainM.get(key);
+      const sc = stainChunk(md(cx, WPX / CH), md(cy, WPY / CH), false); let st = X.stainM.get(key);
       if (sc && (!st || st.c !== sc)) {
         if (st) { X.scene.remove(st.mesh); st.tex.dispose(); st.mesh.material.dispose(); }
         const tex = new THREE.CanvasTexture(sc); tex.anisotropy = 4;
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
       }
-      if (st) { st.mesh.visible = true; if (sc && sc.dirty) { st.tex.needsUpdate = true; sc.dirty = false; } }
+      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 2) { ups++; st.tex.needsUpdate = true; sc.dirty = false; } }
     }
     for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
     // keep the 48 most recently seen ground squares
     while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.ground.delete(k); }
-    for (const [k, e] of X.stainM) if (stains.get(k) !== e.c) { X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
+    for (const [k, e] of X.stainM) { const [a, b] = k.split(','); if (stains.get(md(+a, WPX / CH) + ',' + md(+b, WPY / CH)) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
   }

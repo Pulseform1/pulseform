@@ -31,12 +31,12 @@
     mini = document.createElement('canvas'); mini.width = MW * 4; mini.height = MH * 4; const m = mini.getContext('2d'); m.imageSmoothingEnabled = false; m.drawImage(lo, 0, 0, MW * 4, MH * 4); return mini;
   }
   function drawRadar(g, cx, cy, r) {
-    const me = GS.pl.car || GS.pl, s = 3.6 / T;   // 3.6 px per tile
+    const me = GS.pl.car || GS.pl, sp = r / (r < 50 ? 19 : 24), s = sp / T, ds = Math.min(1, r / 62);   // about 19-24 tiles from the middle to the rim; blips shrink with a small radar
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fillStyle = '#1b1e25'; g.fill(); g.clip();
     // turned so that straight ahead of the camera is up
     const rot = -Math.PI / 2 - (X ? X.cam.yaw : -Math.PI / 2), cs = Math.cos(rot), sn = Math.sin(rot);
-    g.save(); g.translate(cx, cy); g.rotate(rot); g.drawImage(miniMap(), -me.x * s, -me.y * s, MW * 3.6, MH * 3.6); g.restore();
-    const dot = (x, y, c, rad = 4) => { const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
+    g.save(); g.translate(cx, cy); g.rotate(rot); const mm = miniMap(), mx = md(me.x, WPX) * s, my = md(me.y, WPY) * s; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ox = i * MW * sp - mx, oy = j * MH * sp - my; if (ox < r * 1.5 && ox + MW * sp > -r * 1.5 && oy < r * 1.5 && oy + MH * sp > -r * 1.5) g.drawImage(mm, ox, oy, MW * sp, MH * sp); } g.restore();   // the map wraps: draw the copies round the edge too
+    const dot = (x, y, c, rad = 4) => { rad *= ds; const ux = (x - me.x) * s, uy = (y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = c; g.beginPath(); g.arc(cx + dx * k, cy + dy * k, rad, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 1.5; g.stroke(); };
     for (const sh of city.shops) dot(sh.x, sh.y, SHOPS[sh.kind].col, 6);
     for (const p of GS.pickups) if (p.k === 'health' && (p.help || GS.pl.hp < GS.pl.max * .6)) { dot(p.x, p.y, '#ffffff', 6); const ux = (p.x - me.x) * s, uy = (p.y - me.y) * s, dx = ux * cs - uy * sn, dy = ux * sn + uy * cs, d = hyp(dx, dy), k = d > r - 8 ? (r - 8) / d : 1; g.fillStyle = '#e0453a'; g.fillRect(cx + dx * k - 1.5, cy + dy * k - 4, 3, 8); g.fillRect(cx + dx * k - 4, cy + dy * k - 1.5, 8, 3); }
     for (const sk of city.skulls) if (sk.done !== GS && !S.rampages[sk.rp.id]) dot(sk.x, sk.y, '#f3ead8', 4);
@@ -47,7 +47,7 @@
     for (const p of GS.peds) if (p.boss && !p.dead) dot(p.x, p.y, blink ? '#ff2020' : '#ffd23f', 7);
     metaRadar(dot, blink);
     g.restore();
-    g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r + 1, 0, TAU); g.stroke(); g.save(); g.shadowColor = 'rgba(90,180,255,.7)'; g.shadowBlur = 8; g.strokeStyle = '#e8f2ff'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r - 1, 0, TAU); g.stroke(); g.restore();
+    g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, r + 1, 0, TAU); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, r - 1, 0, TAU); g.stroke();
     g.save(); g.translate(cx, cy); g.rotate((GS.pl.car ? GS.pl.car.a : GS.pl.aim) + rot); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(9, 0); g.lineTo(-6, -6); g.lineTo(-3, 0); g.lineTo(-6, 6); g.closePath(); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke(); g.restore();
   }
 
@@ -183,6 +183,33 @@
       ['r', -23, -7, 30, 10.5, '#1c1030', 2.5], ['r', -23, -7, 30, 2.4, 'K', 1], ['r', -18, -3.2, 2, 4.6, '*#b13cff', .5], ['r', -13, -3.2, 2, 4.6, '*#b13cff', .5], ['r', -8, -3.2, 2, 4.6, '*#b13cff', .5],
       ['r', 5, -9, 4, 16, 'K', 1], ['r', 5.6, -12.4, 2.6, 4, 'S', .5], ['r', 5.6, 6.4, 2.6, 4, 'S', .5],
       ['c', 19, -1, 11.5, '*#b13cff'], ['c', 19, -1, 9, '#0a0410'], ['q', 19, -1, 6.4, 'rgba(225,160,255,.5)', .8], ['c', 15.5, -4.5, 1.2, '*#f2e0ff']],
+    // the street arsenal
+    uzi: [['l', -15, -4, -25, -4, 'S', 1.3], ['l', -15, -1, -25, -1, 'S', 1.3], ['r', -27, -5.5, 2.6, 6.5, 'B', .6], ['p', [-3, 0, 3, 0, 4, 14, -2, 14], 'B'], ['r', -2.6, 12.6, 6.4, 2.2, 'M', .5], ['s', -9, 0, 6, 5, 2],
+      ['r', -15, -7, 26, 7.5, 'K', 1], ['k', -5, -6, 7, 2.4], ['g', -14, -6, -10, -1.5, 4], ['r', -12, -9.4, 3, 2.4, 'B', .5], ['r', 8, -9.4, 2, 2.4, 'B', 0], ['r', 11, -5.8, 3, 4.6, 'M', .6], ['r', 14, -4.6, 7, 2.2, 'K', 0]],
+    sawnoff: [['p', [-23, -3, -10, -6, -10, 2, -15, 3.5, -20, 9, -24, 8.5], 'W'], ['s', -9, 2, 6.5, 4.5, 2], ['l', -6, 2.5, -5.4, 5.5, '#15171a', 1.1],
+      ['r', -11, -7.5, 12, 10, 'S', 1.5], ['q', -5, -2.5, 2.6, 'rgba(0,0,0,.25)', .6], ['r', 0, -7.5, 21, 3.4, 'K', .6], ['r', 0, -4, 21, 3.4, 'K', .6], ['r', 0, -8.6, 21, 1.2, 'S', 0],
+      ['r', 1, -2.5, 11, 5, 'W', 2], ['g', 2, -1.8, 11, 2, 4], ['r', 20.4, -7, .8, 2.4, '#0c0d10', 0], ['r', 20.4, -3.5, .8, 2.4, '#0c0d10', 0]],
+    carbine: [['p', [-31, -6, -20, -6, -19, 2, -24, 2, -31, 7], 'T'], ['r', -32, -6.5, 2, 13.5, 'B', .6], ['r', -20, -4.5, 6, 3, 'B', .5],
+      ['p', [-3, 3, 3, 3, 5, 14, -1, 15], 'T'], ['l', -1.5, 7, 3.8, 7, 'rgba(0,0,0,.35)', .6], ['p', [-15, 2, -9, 2, -7, 12.5, -12.5, 12.5], 'T'], ['s', -10, 2.5, 8, 4.5, 2],
+      ['r', -16, -2, 20, 5, 'B', 1], ['r', -16, -7.5, 22, 6, 'M', .8], ['k', -8, -6, 6, 2.2], ['r', -15, -10, 20, 2.4, 'B', 0], ['g', -14, -10, 4, -8, 9],
+      ['r', -10, -14.5, 7, 4.5, 'B', 1], ['c', -6.5, -12.3, 1.1, '*#ff4040'],
+      ['r', 6, -8, 16, 7.5, 'T', 1.5], ['k', 8, -6.4, 3, 1.2], ['k', 12.5, -6.4, 3, 1.2], ['k', 17, -6.4, 3, 1.2], ['r', 10, -.5, 3, 7, 'B', .8],
+      ['r', 22, -5, 7, 2.2, 'K', 0], ['r', 28.5, -5.8, 3.6, 3.8, 'B', .4]],
+    slug: [...pumpParts('K', false).map(q => q.map(v => v === 'W' ? 'B' : v)), ['r', -13, -10, 11, 2.6, 'B', .5], ['c', -12, -.3, 1.3, 'N'], ['c', -8.8, -.3, 1.3, 'N'], ['c', -5.6, -.3, 1.3, 'N'], ['r', 28, -9, 2, 2.4, '*#ffd23f', .3]],
+    dmr: [['p', [-34, -4, -18, -5, -16, 2, -20, 3.5, -24, 1.5, -27, 3, -28, 8, -34, 8], 'W'], ['r', -35, -4.5, 2, 12.5, 'B', .6], ['p', [-15, 1.5, -10, 1.5, -9, 11.5, -14, 11.5], 'W'], ['s', -11, 1.5, 6, 4, 1.8],
+      ['r', -17, -6, 20, 7, 'K', 1], ['k', -8, -5, 6, 2.2], ['r', -3, 1, 5, 7.5, 'B', .6], ['p', [3, -5.5, 22, -5, 22, 0, 3, 1], 'W'], ['g', 5, -4.5, 20, -.5, 6],
+      ['r', 22, -4.4, 12, 2.4, 'K', 0], ['r', 33, -5.2, 3, 4, 'M', .4],
+      ['r', -8, -9, 2.6, 3, 'B', .3], ['r', 1, -9, 2.6, 3, 'B', .3], ['r', -14, -12.4, 20, 3.4, 'K', 1.6], ['p', [-17, -13.4, -13, -12.8, -13, -8.8, -17, -8.2], 'K'], ['p', [5, -12.6, 10, -14, 10, -7, 5, -8.6], 'K'], ['r', 9.4, -13.4, 1, 6, '*#5ff4ff', .4]],
+    harpoon: [['p', [-29, -4, -16, -5, -15, 2, -20, 3, -27, 6.5, -29, 6.5], '#2f5a6a'], ['p', [-15, 1, -10, 1, -9, 11, -14, 11], 'B'], ['s', -12, 1, 5.5, 4, 1.6], ['c', -4, 6, 3.4, 'N'], ['c', -4, 6, 1.2, 'K'],
+      ['r', -18, -6.5, 30, 7, '#2f5a6a', 2], ['r', -18, -6.5, 30, 2, 'K', .6], ['r', 3, -7.2, 3, 8.4, 'Y', .8], ['r', 12, -6, 8, 6, 'K', 1],
+      ['l', 14, -3, 33, -3, '#c8ccd4', 1.5], ['p', [32, -6.2, 38, -3, 32, .2, 33.4, -3], 'S'], ['l', 33, -6, 30, -7.5, '#a9b0ba', .8], ['l', 33, 0, 30, 1.5, '#a9b0ba', .8]],
+    firerifle: [['p', [-32, -5, -19, -5, -19, 3, -24, 3, -32, 7], 'B'], ['r', -33, -5.5, 2, 13, 'B', .6], ['p', [-15, 2, -9, 2, -7, 12.5, -12.5, 12.5], 'B'], ['s', -10, 2.5, 8, 4.5, 2],
+      ['r', -2, 2, 8, 9.5, 'R', 2], ['r', -1, 4.4, 6, 1.6, '*#ff8a3d', .4], ['r', -18, -7.5, 26, 9.5, 'R', 1.4], ['r', -18, -2.6, 26, 1.6, 'K', 0], ['k', -8, -6, 6, 2.2],
+      ['r', -14, -11, 14, 3.4, 'K', 1.4], ['r', 8, -6.5, 14, 6.5, 'K', 1], ['k', 10, -5, 2.4, 3.6], ['k', 14, -5, 2.4, 3.6], ['k', 18, -5, 2.4, 3.6],
+      ['r', 22, -5, 8, 2.6, 'K', 0], ['r', 29, -6, 3.5, 4.6, 'M', .5], ['c', 33.5, -3.7, 1.6, '*#ff8a3d']],
+    stormsmg: [['l', -28, -4, -16, -4, 'S', 1.5], ['l', -28, 4, -16, 1, 'S', 1.5], ['r', -30, -6, 3, 12, 'B', 1], ['p', [-1, 1, 4, 1, 8, 14, 3, 15], '#2c4a6e'], ['p', [-15, 1, -9, 1, -7, 12, -13, 12], 'B'], ['s', -10, 1, 7, 4.5, 2],
+      ['r', -18, -7, 26, 9, '#2c4a6e', 1.5], ['k', -5, -6, 6, 2.4], ['r', -14, -10, 4, 3, 'B', .6], ['r', -9, -12, 2.4, 5, 'S', .4], ['c', -7.8, -12.6, 1.7, '*#8fe3ff'],
+      ['r', 8, -6, 10, 7, 'C', 1.5], ['g', 9, -6, 17, 1, 5], ['r', 18, -5, 7, 2.6, 'K', .5], ['c', 26.5, -3.7, 2.6, '*#8fe3ff'], ['c', 26.5, -3.7, 1, '*#ffffff']],
   };
   // colour helpers: mix a #rrggbb toward white (k > 0) or black (k < 0)
   function gShade(h, k) { const n = parseInt(h.slice(1), 16); let r = n >> 16, gg = n >> 8 & 255, b = n & 255; const t = k > 0 ? 255 : 0, a = Math.abs(k);
@@ -243,55 +270,93 @@
     g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.ellipse(x, y - r * .45, r * .62, r * .3, 0, 0, TAU); g.fill();
   }
   function heart(g, x, y, s) { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x, y + s * .9); g.bezierCurveTo(x - s * 1.4, y - s * .1, x - s * .7, y - s * 1.1, x, y - s * .35); g.bezierCurveTo(x + s * .7, y - s * 1.1, x + s * 1.4, y - s * .1, x, y + s * .9); g.fill(); }
+  // a gold coin with a $ stamped in it; k (0..1) makes it swell and flash (cash just came in)
+  function coin(g, x, y, r, k) {
+    g.save(); g.translate(x, y); if (k > 0) g.scale(1 + k * .35, 1 + k * .35);
+    g.fillStyle = '#14161c'; g.beginPath(); g.arc(0, 1, r + 3, 0, TAU); g.fill();
+    g.fillStyle = '#b07a12'; g.beginPath(); g.arc(0, 1.5, r, 0, TAU); g.fill();
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, r - 1, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(0, -r * .45, r * .55, r * .25, 0, 0, TAU); g.fill();
+    g.strokeStyle = '#c8901a'; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, r * .66, 0, TAU); g.stroke();
+    txt(g, '$', 0, 1, HF(r * 1.15), '#9a5f08', 'center', 0);
+    if (k > 0) { g.globalAlpha = k * .55; g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, r - 1, 0, TAU); g.fill(); g.globalAlpha = 1; }
+    g.restore();
+  }
+  // a small dark charcoal panel with a thick dark edge (used sparingly: the gun chip and the score strip)
+  function chip(g, x, y, w, h, r = 10) { g.fillStyle = 'rgba(20,22,28,.8)'; rrect(g, x, y, w, h, r); g.fill(); g.strokeStyle = '#0b0c10'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1.5; rrect(g, x + 2.5, y + 2.5, w - 5, h - 5, r - 2); g.stroke(); }
+  // the cash shown on the HUD counts up to the real number; the coin pulses when cash comes in
+  const hudCash = { v: null, to: 0, pulse: 0, t: 0 };
+  function stepCash() {
+    const dt = cl(K.t - hudCash.t, 0, .1); hudCash.t = K.t; const c = S.cash;
+    if (hudCash.v === null || !isFinite(hudCash.v) || c < hudCash.v) hudCash.v = c;   // spent, or a new run: no counting down
+    if (c > hudCash.to) hudCash.pulse = 1; hudCash.to = c;
+    if (hudCash.v < c) hudCash.v = Math.min(c, hudCash.v + Math.max(dt * 40, (c - hudCash.v) * Math.min(1, dt * 7)));
+    hudCash.pulse = Math.max(0, hudCash.pulse - dt * 3.5);
+  }
+  const PAUSE = 44;   // the kit's pause button: a PAUSE px square, 10 px from the left and 8 px from the top of the safe area (see 90-end.js)
+  // The HUD keeps the middle of the screen clear: health and cash top left (beside the pause button), stars or the
+  // wave and the gun top right, the score strip (kills, mayhem, combo) top centre (on a tall phone, the row below),
+  // the radar small in a corner (top left under the cash on touch, bottom left with a mouse). Everything is laid out
+  // in HUD units (u kit units each) from the top left of the safe area, so notches and home bars are kept clear.
   function drawHud(g) {
-    const bo = GS.z && GS.z.boss;   // the boss of this wave, if one is out
-    const v = K.view, q = (v.x1 - v.x0) / innerWidth, P = isTall(), u = GS.touch ? Math.max(1.55, .78 * q) : 1, pad = Math.max(62, 64 * (v.y1 - v.y0) / innerHeight), si = safeIn(),
-      L = v.x0 + 16 + si.l, Rt = v.x1 - 16 - si.r, Tp = v.y0 + 14 + si.t, B = v.y1 - 14 - si.b, pl = GS.pl;
-    // top left: health, armor, cash, car (to the right of the kit's pause button)
-    g.save(); g.translate(L + pad, Tp); g.scale(u, u);
-    gbar(g, 16, 2, 200, 22, pl.hp / pl.max, pl.hp < 30 && Math.floor(K.t * 5) % 2 ? '#ff9a9a' : '#ff5a4a', '#c42a20');
-    txt(g, '' + Math.max(0, Math.ceil(Math.min(pl.hp, 9999))), 206, 14, HF(15), '#ffffff', 'right', 4);
-    badge(g, 12, 13, 17, '#ff5a4a', '#b8231a'); heart(g, 12, 14, 9);
-    if (pl.armor > 0) { gbar(g, 30, 30, 160, 10, pl.armor / 100, '#6ab8ff', '#2c74d0'); }
-    const cy = pl.armor > 0 ? 64 : 54; g.font = HF(24); const cw = g.measureText(money(S.cash)).width;
-    g.fillStyle = 'rgba(16,18,24,.78)'; rrect(g, 0, cy - 17, cw + 50, 34, 17); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.stroke();
-    badge(g, 15, cy, 13, '#7ad957', '#3c9a2a'); txt(g, '$', 15, cy + 1, HF(17), '#ffffff', 'center', 3); txt(g, money(S.cash), 34, cy + 1, HF(24), '#9cf06f', 'left', 5);
-    if (pl.car) { const c = pl.car; txt(g, c.d.name.toUpperCase(), 0, cy + 34, HF(16), '#ffffff', 'left', 4); bar(g, 110, cy + 28, 100, 10, c.hp / c.max, c.hp < c.max * .3 ? '#ff8a3d' : '#cfd5df'); }
+    const bo = GS.z && GS.z.boss, boss = bo && !bo.dead, pl = GS.pl, v = K.view, q = (v.x1 - v.x0) / innerWidth, P = isTall(), si = safeIn(), touch = GS.touch;
+    const u = touch ? Math.max(1.55, .78 * q) : 1, ox = v.x0 + si.l, oy = v.y0 + si.t, WH = (v.x1 - v.x0 - si.l - si.r) / u, HH = (v.y1 - v.y0 - si.t - si.b) / u;
+    const pq = q / u, m = Math.max(8, 10 * pq), pz = PAUSE * pq, blink = Math.floor(K.t * 5) % 2, R = WH - m;
+    stepCash();
+    g.save(); g.translate(ox, oy); g.scale(u, u);
+    // ---- top left: health (and armor), cash, the car you drive
+    const x0 = 10 * pq + pz + 10, c1 = 8 * pq + pz / 2, hbw = P ? 128 : 168;
+    gbar(g, x0 + 10, c1 - 8, hbw, 16, pl.hp / pl.max, pl.hp < pl.max * .3 && blink ? '#ff9a9a' : '#ff4a3d', '#c42a20');
+    txt(g, '' + Math.max(0, Math.ceil(Math.min(pl.hp, 9999))), x0 + 4 + hbw, c1 + 1, HF(13), '#ffffff', 'right', 3);
+    badge(g, x0 + 6, c1 - 1, 13, '#ff5a4a', '#b8231a'); heart(g, x0 + 6, c1, 7);
+    if (pl.armor > 0) gbar(g, x0 + 26, c1 + 13, hbw * .7, 4, pl.armor / 100, '#8fd0ff', '#2c74d0');
+    const c2 = c1 + (pl.armor > 0 ? 33 : 29);
+    coin(g, x0 + 6, c2, 11, hudCash.pulse); txt(g, money(hudCash.v), x0 + 24, c2 + 1, HF(22), '#ffd23f', 'left', 5);
+    let leftBot = c2 + 13;
+    if (pl.car) { const c = pl.car, c3 = c2 + 25; g.font = HF(12); const nw = g.measureText(c.d.name.toUpperCase()).width; txt(g, c.d.name.toUpperCase(), x0, c3, HF(12), '#ffffff', 'left', 3);
+      bar(g, x0 + nw + 10, c3 - 4, 62, 7, c.hp / c.max, c.hp < c.max * .3 ? '#ff8a3d' : '#e8ecf2'); leftBot = c3 + 9; }
+    // ---- top right: stars (Zombie Town) or the wave (Endless Waves), then the gun
+    let rightTop;
+    if (GS.mode === 'zombie') { const z = GS.z;
+      txt(g, z.wave ? 'WAVE ' + z.wave : 'GET READY', R, c1 - 4, HF(22), '#ffffff', 'right', 5);
+      const n = GS.peds.length + z.left, sub = z.breakT > 0 ? (z.wave ? 'Next wave in ' : 'First wave in ') + Math.ceil(z.breakT) + 's' : boss ? 'BOSS FIGHT' : n + ' zombie' + (n === 1 ? '' : 's') + ' left';
+      txt(g, sub, R, c1 + 15, z.breakT <= 0 && boss ? HF(12) : BF(12), boss && z.breakT <= 0 ? '#ff6a5a' : '#e8ecf2', 'right', 3); rightTop = c1 + 27; }
+    else { for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, R - 11 - (4 - k) * 24, c1, 10.5, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(20,22,28,.5)'); } rightTop = c1 + 17; }
+    { const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id, cw = 118, ch = 36, cx = R - cw;
+      chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIcon(g, w.id, cx + 32, rightTop + ch / 2, .72);
+      const inf = unl || am === Infinity;
+      txt(g, w.name.toUpperCase(), R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(11), '#ffffff', 'right', 3);
+      if (!inf) txt(g, '' + (am || 0), R - 8, rightTop + 25, HF(15), am === 0 ? '#ff6a5a' : '#ffd23f', 'right', 3); }
+    const rightBot = rightTop + 36;
+    // ---- the radar: small, in a corner
+    const rr0 = touch ? 40 : 70, rcx = touch ? m + rr0 + 2 : m + rr0 + 4, rcy = touch ? leftBot + 10 + rr0 : HH - m - rr0 - 4, radBot = touch ? rcy + rr0 + 4 : 0;
+    // ---- top centre: the score strip (kills, mayhem), the combo, a rampage, the boss
+    const sw = 148, cw2 = sw / 2, combo = GS.combo >= 2, wide = WH / 2 - sw / 2 - 8 > x0 + 10 + hbw && WH / 2 + sw / 2 + (combo ? 44 : 8) < R - 128;
+    const cx = wide || !touch || !P ? WH / 2 : (rcx + rr0 + 8 + R) / 2, sy = wide ? m * .6 : Math.max(leftBot, rightBot) + 8;
+    { const rb = GS.kRec && GS.kBest > 0, x = cx - cw2;
+      chip(g, x, sy, sw, 42, 12); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, sy + 8); g.lineTo(cx, sy + 34); g.stroke();
+      txt(g, '' + GS.kills, x + cw2 / 2, sy + 17, HF(21), rb ? '#ffd23f' : '#ff5a4a', 'center', 4); txt(g, rb ? 'BEST!' : 'KILLS', x + cw2 / 2, sy + 33, HF(9), rb ? '#ffd23f' : '#ffb0a8', 'center', 2);
+      txt(g, fmt(GS.mayhem), cx + cw2 / 2, sy + 17, HF(21), '#ffffff', 'center', 4); txt(g, 'MAYHEM', cx + cw2 / 2, sy + 33, HF(9), '#ffd23f', 'center', 2);
+      if (combo) { const k = GS.comboT / 3.2; txt(g, 'x' + Math.min(GS.combo, 10), cx + cw2 + 6, sy + 20, HF(24), '#ffd23f', 'left', 5); g.fillStyle = '#14161c'; rrect(g, x + 10, sy + 40, sw - 20, 6, 3); g.fill(); g.fillStyle = '#ffd23f'; rrect(g, x + 11.5, sy + 41.5, Math.max(3, (sw - 23) * cl(k, 0, 1)), 3, 1.5); g.fill(); } }
+    let cBot = sy + 48;
+    if (GS.ramp) { const r = GS.ramp; txt(g, 'RAMPAGE  ' + r.n + '/' + r.rp.n + '  ·  ' + Math.ceil(r.t) + 's', cx, cBot + 12, HF(18), '#ff4d4d', 'center', 5); cBot += 26; }
+    if (boss) { const bw = Math.min(P ? 250 : 360, (R - (touch && P ? rcx + rr0 + 8 : m)) - 16); txt(g, bo.name, cx, cBot + 11, HF(17), bo.act ? '#ffd23f' : '#ffffff', 'center', 5); bar(g, cx - bw / 2, cBot + 22, bw, 11, bo.hp / bo.max, bo.flash > 0 ? '#ffffff' : '#e0302a'); cBot += 40; }
+    drawRadar(g, rcx, rcy, rr0);
     g.restore();
-    // top right: stars and the weapon
-    g.save(); g.translate(Rt, Tp); g.scale(u, u);
-    if (GS.mode === 'zombie') { const z = GS.z; txt(g, z.wave ? 'WAVE ' + z.wave : 'GET READY', -2, 16, HF(30), '#9be15d', 'right', 6); txt(g, z.breakT > 0 ? (z.wave ? 'Next wave in ' : 'First wave in ') + Math.ceil(z.breakT) + 's' : (z.boss && !z.boss.dead ? 'Boss fight!' : (GS.peds.length + z.left) + ' zombie' + (GS.peds.length + z.left === 1 ? '' : 's') + ' left'), -2, 40, BF(15), '#ffffff', 'right', 4); }
-    else { g.fillStyle = 'rgba(16,24,40,.72)'; rrect(g, -214, -1, 214, 42, 14); g.fill(); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; g.stroke(); }
-    if (GS.mode !== 'zombie') for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, -20 - (4 - k) * 40, 20, 16, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(40,44,54,.65)'); }
-    const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id;
-    { const gr = g.createLinearGradient(0, 50, 0, 112); gr.addColorStop(0, 'rgba(46,52,66,.9)'); gr.addColorStop(1, 'rgba(16,18,24,.9)'); g.fillStyle = gr; rrect(g, -196, 50, 196, 62, 16); g.fill(); g.save(); g.shadowColor = 'rgba(90,180,255,.8)'; g.shadowBlur = 10; g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.stroke(); g.restore(); }
-    gunIcon(g, w.id, -150, 81, 1.4, '#ffffff');
-    txt(g, w.name.toUpperCase(), -14, 66, HF(15), '#ffffff', 'right', 3);
-    txt(g, unl || am === Infinity ? '∞' : '' + (am || 0), -14, 92, HF(26), am === 0 && !unl ? '#ff6a5a' : '#ffffff', 'right', 4);
-    g.restore();
-    // top centre: mayhem, combo, rampage
-    g.save(); g.translate(W2, Tp + (P ? 132 * u : 0)); g.scale(u, u);
-    // kills this match (resets every run), gold once it beats your personal best; and the mayhem score
-    { const rb = GS.kRec && GS.kBest > 0, pill = (x, n, lab, c1, c2) => { g.fillStyle = 'rgba(16,18,24,.72)'; rrect(g, x - 54, -2, 108, 58, 18); g.fill(); g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 2; g.stroke(); txt(g, n, x, 20, HF(30), c1, 'center', 6); txt(g, lab, x, 44, HF(12), c2, 'center', 3); };
-      pill(-60, '' + GS.kills, rb ? 'BEST!' : 'KILLS', rb ? '#ffd23f' : '#ff6a5a', rb ? '#ffd23f' : '#ffb0a8'); pill(60, fmt(GS.mayhem), 'MAYHEM', '#ffffff', '#ffd23f'); }
-    if (GS.combo >= 2) { const k = GS.comboT / 3.2; txt(g, 'x' + Math.min(GS.combo, 10), 122, 22, HF(30), '#ffd23f', 'left', 6); bar(g, -60, 66, 120, 6, k, '#ffd23f'); }
-    if (GS.ramp) { const r = GS.ramp; txt(g, 'RAMPAGE  ' + r.n + '/' + r.rp.n + '  ·  ' + Math.ceil(r.t) + 's', 0, 88, HF(22), '#ff4d4d', 'center', 5); }
-    // the boss's health bar
-    if (bo && !bo.dead) { const y = GS.ramp ? 112 : 92, bw = P ? 300 : 380; txt(g, bo.name, 0, y, HF(21), bo.act ? '#ffd23f' : '#ff5a5a', 'center', 5); bar(g, -bw / 2, y + 12, bw, 14, bo.hp / bo.max, bo.flash > 0 ? '#ffffff' : '#d42a2a'); }
-    g.restore();
-    drawMetaHud(g, u, P, Tp, B, bo);
-    // banner and message
-    if (GS.banner) { const b = GS.banner, a = b.t < .15 ? b.t / .15 : b.t > 2.2 ? (2.6 - b.t) / .4 : 1, sc = (b.t < .15 ? 1.4 - b.t / .15 * .4 : 1) * u; g.save(); g.globalAlpha = a; g.translate(W2, Tp + (b.small ? 190 : 156) * u + (P ? 110 * u : 0) + (bo && !bo.dead ? (P ? 70 : 40) * u : 0) + metaHudH() * u); g.scale(sc, sc); g.font = HF(b.small ? 34 : 40); const bw = g.measureText(b.s).width, fit = Math.min(1, (v.x1 - v.x0 - 40) / (bw * sc)); g.scale(fit, fit); txt(g, b.s, 0, 0, HF(b.small ? 34 : 40), b.c, 'center', 8); g.restore(); }
-    if (GS.msgT > 0) { g.save(); g.translate(W2, GS.touch ? touchLayout().msgY : B - 120); g.scale(u, u); g.globalAlpha = Math.min(1, GS.msgT * 2); g.font = BF(20); const tw = g.measureText(GS.msg).width + 36; g.fillStyle = 'rgba(20,22,28,.85)'; rrect(g, -tw / 2, -20, tw, 40, 20); g.fill(); txt(g, GS.msg, 0, 1, BF(20), '#fff'); g.restore(); }
-    // radar: bottom left with a mouse, top left (under the cash) on touch
-    if (GS.touch) drawRadar(g, P ? L + 50 * u : L + pad + 50 * u, Tp + 150 * u, 48 * u); else drawRadar(g, L + 96, B - 96, 92);
+    // the mission card (87-meta-ui.js) goes under all that, then the big banners
+    const cardY = Math.max(cBot, touch && P ? radBot : 0) + 6, cardK = oy + cardY * u;
+    drawMetaHud(g, u, P, cardK - (P ? 132 * u : 0) - (boss ? 130 : 78) * u - (GS.ramp ? 26 * u : 0), v.y1 - 14 - si.b, bo);
+    if (GS.banner) { const b = GS.banner, a = b.t < .15 ? b.t / .15 : b.t > 2.2 ? (2.6 - b.t) / .4 : 1, sc = (b.t < .15 ? 1.4 - b.t / .15 * .4 : 1) * u;
+      g.save(); g.globalAlpha = a; g.translate(ox + WH * u / 2, cardK + (metaHudH() + (b.small ? 30 : 36)) * u); g.scale(sc, sc); g.font = HF(b.small ? 30 : 36); const bw = g.measureText(b.s).width, fit = Math.min(1, (WH * u - 30) / (bw * sc)); g.scale(fit, fit); txt(g, b.s, 0, 0, HF(b.small ? 30 : 36), b.c, 'center', 8); g.restore(); }
+    const B = v.y1 - 14 - si.b, Rt = v.x1 - 16 - si.r;
+    if (GS.msgT > 0) { g.save(); g.translate(ox + WH * u / 2, touch ? touchLayout().msgY : B - 120); g.scale(u, u); g.globalAlpha = Math.min(1, GS.msgT * 2); g.font = BF(17); const tw = g.measureText(GS.msg).width + 32; chip(g, -tw / 2, -18, tw, 36, 18); txt(g, GS.msg, 0, 1, BF(17), '#fff'); g.restore(); }
     // getting in a car: a hint
-    if (!pl.car && !pl.dead && !GS.touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: drive the ' + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
+    if (!pl.car && !pl.dead && !touch) { for (const c of GS.cars) if (!c.dead && hyp(c.x - pl.x, c.y - pl.y) < carReach(c)) { txt(g, 'E: drive the ' + c.d.name, W2, B - 70, HF(20), '#ffffff', 'center', 5); break; } }
     if (GS.hurtT > 0) { GS.hurtT -= 1 / 60; g.fillStyle = 'rgba(200,0,0,' + GS.hurtT * .35 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // items you carry (bought in the shop): keys on desktop, buttons on touch
-    if (!GS.touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe' || GS.mode === 'city').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
-      for (let k = it.length - 1; k >= 0; k--) { const [key, nm, n, ic] = it[k], w = 128; ix -= w + 8; g.globalAlpha = n === 0 ? .45 : 1; g.fillStyle = 'rgba(20,22,28,.8)'; rrect(g, ix, B - 50, w, 42, 11); g.fill(); g.fillStyle = '#ffd23f'; rrect(g, ix + 6, B - 44, 30, 30, 8); g.fill(); txt(g, key, ix + 21, B - 28, HF(18), '#14161c'); txt(g, nm, ix + 44, B - 36, BF(12), '#cfd5df', 'left'); txt(g, '' + (typeof n === 'number' ? 'x' + n : n), ix + 44, B - 20, HF(16), '#fff', 'left'); g.globalAlpha = 1; } }
-    if (GS.touch) drawTouch(g);
+    if (!touch && !pl.dead) { let ix = Rt; const it = ITEMS.filter(q => q.id !== 'bribe' || GS.mode === 'city').map(q => [q.key, q.name, S.items[q.id] || 0, q.ic]); if (S.ride) it.push(['C', 'Ride', GS.rideCd > 0 ? Math.ceil(GS.rideCd) + 's' : 'ready', 'car']);
+      for (let k = it.length - 1; k >= 0; k--) { const [key, nm, n] = it[k], w = 108; ix -= w + 8; g.globalAlpha = n === 0 ? .5 : 1; chip(g, ix, B - 44, w, 38, 10); g.fillStyle = '#ffd23f'; rrect(g, ix + 6, B - 38, 26, 26, 7); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke(); txt(g, key, ix + 19, B - 24, HF(16), '#14161c'); txt(g, nm, ix + 40, B - 32, BF(11), '#cfd5df', 'left'); txt(g, '' + (typeof n === 'number' ? 'x' + n : n), ix + 40, B - 17, HF(14), '#fff', 'left'); g.globalAlpha = 1; } }
+    if (touch) drawTouch(g);
     if (GS.wasted) { const k = Math.min(1, GS.wasted / .8); g.fillStyle = 'rgba(60,0,0,' + k * .45 + ')'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); g.save(); g.translate(W2, H2); g.scale(1 + (1 - k) * .6, 1 + (1 - k) * .6); g.globalAlpha = k; txt(g, 'WASTED', 0, 0, HF(110), '#d8231e', 'center', 12); g.restore(); }
   }
 
@@ -299,8 +364,9 @@
   // the phone's notch and home bar, in kit units (read from the CSS safe-area insets)
   let safeEl = null, safeC = null, safeK = '';
   function safeIn() {
-    const key = innerWidth + 'x' + innerHeight; if (safeC && safeK === key) return safeC;
-    if (!safeEl) { safeEl = document.createElement('div'); safeEl.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.appendChild(safeEl); }
+    // (read again every second too: the Android app's shell can report its insets a moment after the page starts)
+    const key = innerWidth + 'x' + innerHeight + ':' + Math.floor(performance.now() / 1000); if (safeC && safeK === key) return safeC;
+    if (!safeEl) { safeEl = document.createElement('div'); const e = s => `max(env(safe-area-inset-${s}, 0px), var(--safe-area-inset-${s}, 0px))`; safeEl.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:${e('top')} ${e('right')} ${e('bottom')} ${e('left')}`; document.body.appendChild(safeEl); }
     const cs = getComputedStyle(safeEl), v = K.view, q = (v.x1 - v.x0) / innerWidth, n = s => (parseFloat(s) || 0) * q;
     safeK = key; return safeC = { t: n(cs.paddingTop), r: n(cs.paddingRight), b: n(cs.paddingBottom), l: n(cs.paddingLeft) };
   }
@@ -343,17 +409,22 @@
     g.fillStyle = '#fff3b0'; g.fillRect(26, -6, 3, 3);
     g.restore();
   }
-  let moveSeen = false;   // the move hint panel shows until the first touch to move
+  let moveSeen = false;   // the move hint shows until the first touch to move (remembered in the save: S.tipMove)
   function drawTouch(g) {
     const t = GS.tin, L = touchLayout(), SR = L.R, k = L.lab / 24, pl = GS.pl;
-    // the move panel: a frosted, framed area across the bottom with a "drag here" hint, until the first time you touch to move
-    // (then it is gone for good, and moving draws nothing at all: you just move)
-    if (t.L) moveSeen = true;
+    // a first-time hint: a light outline over the bottom of the screen with "drag here", until the first time you touch
+    // to move (then it is gone for good). There is no fixed move stick: the stick is wherever your thumb lands, and it is
+    // only drawn while you drag
+    if (t.L && !moveSeen) { moveSeen = true; if (!S.tipMove) { S.tipMove = 1; persist(); } }
+    if (!moveSeen && S.tipMove) moveSeen = true;
     if (!moveSeen && !pl.car) { const [px, py, pw, ph] = L.pad, rad = 26 * k * 1.6;
-      g.fillStyle = 'rgba(235,242,255,.17)'; rrect(g, px, py, pw, ph, rad); g.fill();
-      g.strokeStyle = 'rgba(20,22,28,.25)'; g.lineWidth = 5 * k; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2.5 * k; g.stroke();
+      g.save(); g.setLineDash([14 * k, 10 * k]); rrect(g, px, py, pw, ph, rad); g.strokeStyle = 'rgba(20,22,28,.35)'; g.lineWidth = 5 * k; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5 * k; g.stroke(); g.restore();
       const [hx, hy] = L.homeL; dragIcon(g, hx, hy - 34 * k * 1.6, k * 1.25);
       txt(g, 'DRAG ANYWHERE HERE', hx, hy + 36 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); txt(g, 'TO MOVE', hx, hy + 58 * k * 1.6, HF(19 * k * 1.3), '#ffffff', 'center', 5); }
+    // the floating move stick, only while a thumb is down on it: a faint ring where the drag started and a knob under the thumb
+    if (t.L) { const tq = Math.max(1, (K.view.x1 - K.view.x0) / innerWidth / 2), rr = 90 * tq, dx = t.L.x - t.L.sx, dy = t.L.y - t.L.sy, d = hyp(dx, dy), f = d > rr ? rr / d : 1, kx = t.L.sx + dx * f, ky = t.L.sy + dy * f;
+      g.globalAlpha = .55; g.strokeStyle = '#14161c'; g.lineWidth = 7 * tq; g.beginPath(); g.arc(t.L.sx, t.L.sy, rr, 0, TAU); g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 3 * tq; g.stroke();
+      g.globalAlpha = .7; g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(kx, ky, rr * .42, 0, TAU); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 4 * tq; g.stroke(); g.globalAlpha = 1; }
     // a phone-game button: soft shadow, dark outline, glossy face, thick white ring, a white icon; squash + flash when tapped
     const tap = GS.tap && K.t - GS.tap.t0 < .18 ? { k: GS.tap.k, t: .18 - (K.t - GS.tap.t0) } : null;
     const btn = (key, p, c1, c2, icon, count, dim, pulse) => {

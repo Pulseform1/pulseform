@@ -7,6 +7,7 @@
     const spots = []; for (let y = 30; y < 74; y++) for (let x = 30; x < 74; x++) if (tAt(x, y) === WALK && tAt(x + 1, y) === ROAD) spots.push([x * T + 32, y * T + 32]);
     const [sx, sy] = spots.length ? pick(spots) : [WPX / 2, WPY / 2];
     const pl = makePerson('player', sx, sy);
+    wrapCity(sx, sy, true, true);
     const up = S.up;
     pl.look = playerLook(); pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
     pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
@@ -22,7 +23,7 @@
     for (let k = 0; k < 14; k++) spawnLoot();
     // a car to start with, right by the curb
     const [fx, fy] = [sx + T, sy]; const c = makeCar(!K.bot && S.ride ? S.ride : pick(['sports', 'muscle', 'sedan']), fx, fy, Math.PI / 2, 'none'); c.mine = !K.bot && !!S.ride; if (c.mine) applyRide(c); GS.cars.push(c); GS.rideCd = 0;
-    metaRunStart();
+    metaRunStart(); kitRunStart();
   }
   // switch the map to a district (the 3D city is rebuilt when it changes)
   function loadDistrict(id) { if (city && city.dist === id) return; const d = DBY[id] || DISTS[0]; genCity(d.seed, d.id); if (X) rebuildCity(); }
@@ -35,6 +36,7 @@
       if (p.hp0 !== undefined) p.hp = p.hp0;
       if (p.dead) { p.dead = false; p.solid = p.k === 'pump' || p.k === 'fountain'; if (p.mesh && p.k === 'pump' && X) p.mesh.material = X.vtoon; }
     }
+    resetDecay();
   }
   /* ---------- spawning around the camera ---------- */
   function offscreenSpot(minD, maxD, ok) {
@@ -42,7 +44,7 @@
     for (let k = 0; k < 14; k++) {
       const a = R() * TAU, d = rr(minD, maxD), x = GS.cam.x + Math.cos(a) * d, y = GS.cam.y + Math.sin(a) * d;
       if (x > v.x0 - 60 && x < v.x1 + 60 && y > v.y0 - 60 && y < v.y1 + 60) continue;
-      if (x < 0 || y < 0 || x >= WPX || y >= WPY || !ok(tileAt(x, y), x, y)) continue;
+      if (!ok(tileAt(x, y), x, y)) continue;
       return [x, y];
     }
     return null;
@@ -184,7 +186,7 @@
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work
-      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1));
+      const v = Math.round(pay * (bonus ? 1.2 : 1) * (1 + Math.min(GS.combo - 1, 9) * .04) * (1 + .25 * (S.up.cash || 0)) * (fest().cashK || 1) * (GS.cashK || 1));
       S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x + 14, y: p.y + 14, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin', { v: .5 }); if ((GS.killSave = (GS.killSave || 0) + 1) % 5 === 0) persist(); }
     if (GS.combo >= 2) banner(COMBO_NAMES[Math.min(GS.combo, COMBO_NAMES.length - 1)] + '  x' + Math.min(GS.combo, 10), '#ffd23f', true);
     if (law) GS.stats.cops++, S.stats.cops++;
@@ -217,7 +219,7 @@
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
     if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .5, null); return; }
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
-    pl.hp -= dmg; pl.flash = .15; GS.hurtT = .4; SFX('hurt', { v: Math.min(1, .4 + dmg / 40) }); buzz(dmg > 30 ? 30 : 15);
+    pl.hp -= dmg; kitHurt(pl, dmg); pl.flash = .15; GS.hurtT = .4; SFX('hurt', { v: Math.min(1, .4 + dmg / 40) }); buzz(dmg > 30 ? 30 : 15);
     if (a !== undefined) { bleed(pl.x, pl.y, 4, a, 200, .6); }
     if (pl.hp <= 0) playerDies(how === 'boom' || dmg >= 900 ? 'boom' : how === 'hit' ? 'hit' : how === 'burn' ? 'burn' : R() < .3 ? 'head' : 'shot', a || R() * TAU);
   }
@@ -283,7 +285,7 @@
       const p = GS.pickups[i]; p.t += dt; if (!p.world && p.t > 30) { GS.pickups.splice(i, 1); continue; }
       if (p.t < .3 || hyp(p.x - me.x, p.y - me.y) > rad) continue;
       if (p.k === 'clock') { GS.blitzT = (GS.blitzT || 0) + 10; GS.pops.push({ x: p.x, y: p.y - 10, s: '+10 SECONDS', c: '#4dfcff', t: 0, big: true }); SFX('ping', { f: 1320 }); }
-      else if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0)) * (fest().lootK || 1)); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
+      else if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0)) * (fest().lootK || 1) * (GS.cashK || 1)); S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
       else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
       else if (p.k === 'ammo') {
@@ -395,6 +397,7 @@
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
+    { const me = GS.pl.car || GS.pl; wrapCity(me.x, me.y); }   // the endless map: keep the town's fixed things on the copy you are in
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);
     stepCars(dt); stepSpit(dt); stepProjectiles(dt); stepGore(dt);

@@ -24,7 +24,9 @@
     s.cars = s.cars.filter(t => CARS[t]); if (s.ride && !s.cars.includes(s.ride)) s.ride = s.cars[0] || null;
     obj('dist', {}); if (!DBY[s.dist.cur] || DBY[s.dist.cur].lvl > s.lvl) s.dist.cur = 'oldtown'; if (!s.dist.seen || typeof s.dist.seen !== 'object') s.dist.seen = {};
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
-    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', hints: true, notif: true }, s.set);
+    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8 }, s.set);
+    if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
+    for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
     obj('mon', {}); if (!Array.isArray(s.mon.ent)) s.mon.ent = []; if (!isFinite(s.mon.ads)) s.mon.ads = 0;
     if (typeof s.title !== 'string' || !titlesOf(s).includes(s.title)) s.title = 'Survivor';
     if (!s.dev) s.dev = Math.random().toString(36).slice(2, 10);
@@ -68,7 +70,7 @@
   let MENU = false; const asMenu = f => { const m = MENU; MENU = true; try { return f(); } finally { MENU = m; } };
   const botNow = () => K.bot && !MENU;
   function addXP(n, why) {
-    if (botNow() || !S || !(n > 0)) return; n = Math.round(n * (fest().xpK || 1)); S.xp += n;
+    if (botNow() || !S || !(n > 0)) return; n = Math.round(n * (fest().xpK || 1) * (GS && K.state === 'play' && GS.xpK || 1)); S.xp += n;
     if (GS && !botNow() && K.state === 'play') GS.xpRun = (GS.xpRun || 0) + n;
     const nl = levelOf(S.xp).L;
     while (S.lvl < nl) {
@@ -78,7 +80,7 @@
       for (const u of LV_UNLOCK[L] || []) { const [k, id] = u.split(':'); gifts.push(k === 'dist' ? DBY[id].name + ' unlocked' : MODES.find(m => m.id === id).name + ' mode unlocked'); }
       for (const c of COSM) if (c.how === 'lvl:' + L) gifts.push(grant(c.id));
       const t = LVTITLES.find(q => q[0] === L); if (t) gifts.push('Title: ' + t[1]);
-      notify({ kind: 'level', title: 'LEVEL ' + L, sub: [...new Set(gifts.filter(Boolean))].join(' · ') || 'Keep going!', cash, col: '#ffd23f' });
+      notify({ kind: 'level', title: 'LEVEL ' + L, sub: [...new Set(gifts.filter(Boolean))].join(' · ') || 'Keep going!', cash, col: '#ffc531' });
     }
     if (GS && GS.pops && why && GS.pl) GS.xpPop = (GS.xpPop || 0) + n;
   }
@@ -143,7 +145,7 @@
       if (S.ach[a.id] || achV(a) < achN(a)) continue;
       S.ach[a.id] = Date.now(); S.cash += a.cash; S.st.earned += a.cash; const xp = Math.round(40 + a.cash / 25); addXP(xp);
       for (const c of COSM) if (c.how === 'ach:' + a.id) grant(c.id);
-      if (!quiet) { notify({ kind: 'ach', title: (a.secret ? 'SECRET ' : '') + 'ACHIEVEMENT', sub: a.name + (a.title ? ' · Title: ' + a.title : ''), cash: a.cash, col: a.secret ? '#b45cff' : '#ffd23f' }); SFX('kaching'); }
+      if (!quiet) notify({ kind: 'ach', title: (a.secret ? 'SECRET ' : '') + 'ACHIEVEMENT', sub: a.name + (a.title ? ' · Title: ' + a.title : ''), cash: a.cash, col: a.secret ? '#b45cff' : '#ffc531' });
     }
   }
 
@@ -153,12 +155,17 @@
     if (botNow() || !S || S.set.notif === false && o.kind !== 'level') return;
     if (!toastEl) {
       toastEl = document.createElement('div'); toastEl.id = 'wcToasts'; document.body.appendChild(toastEl);
-      const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;width:min(330px,80vw)}#wcToasts.menu{top:calc(8px + env(safe-area-inset-top))}@media (max-height:760px){#wcToasts.over{top:auto;bottom:calc(6px + env(safe-area-inset-bottom))}}#wcToasts.play .wt{background:linear-gradient(180deg,rgba(38,42,54,.94),rgba(18,20,26,.94))}
-.wt{display:flex;align-items:center;gap:10px;width:100%;background:linear-gradient(180deg,rgba(38,42,54,.97),rgba(18,20,26,.97));border:3px solid #14161c;outline:2px solid var(--c);border-radius:13px;padding:5px 10px;box-shadow:0 4px 0 #14161c,0 0 22px color-mix(in srgb,var(--c) 45%,transparent);font-family:Nunito,sans-serif;color:#fff;animation:wtIn .45s cubic-bezier(.3,1.6,.5,1)}
-.wt.out{animation:wtOut .35s ease-in forwards}.wt i svg{width:17px;height:17px}.wt i.s{background:#14161c;border-color:var(--c)}.wt i{font-style:normal;display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;background:var(--c);color:#14161c;font:400 15px 'Lilita One',sans-serif;border:3px solid #14161c}
-.wt b{display:block;font:400 13px 'Lilita One',sans-serif;color:var(--c);letter-spacing:.04em}.wt span{display:block;font-weight:800;font-size:11px;color:#e8ecf2;line-height:1.2}.wt u{margin-left:auto;text-decoration:none;font:400 14px 'Lilita One',sans-serif;color:#7ad957;white-space:nowrap}
-.wt.level{padding:7px 12px;outline-width:3px}.wt.level b{font-size:19px}.wt.level i{width:36px;height:36px;font-size:19px;animation:wtSpin 1s ease-out}
-@keyframes wtIn{from{transform:translateY(-120%) scale(.9);opacity:0}}@keyframes wtOut{to{transform:translateY(-60%);opacity:0}}@keyframes wtSpin{from{transform:rotate(-360deg) scale(.2)}}`;
+      const st = document.createElement('style'); st.textContent = `#wcToasts{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(360px,86vw)}
+#wcToasts.menu{top:auto;bottom:calc(10px + env(safe-area-inset-bottom));flex-direction:column-reverse}#wcToasts.menu .wt{animation-name:wtUp}#wcToasts.menu .wt.out{animation-name:wtDown}#wcToasts.menu .wt.level{animation-name:wtPop}.wt.level.out{animation:wtOut .3s ease-in forwards}#wcToasts.menu .wt.level.out{animation-name:wtDown}#wcToasts.menu.over{top:calc(8px + env(safe-area-inset-top));bottom:auto;flex-direction:column}#wcToasts.menu.over .wt{animation-name:wtIn}#wcToasts.menu.over .wt.out,#wcToasts.menu.over .wt.level.out{animation-name:wtOut}#wcToasts.menu.over .wt.level{animation-name:wtPop}
+.wt{display:flex;align-items:center;gap:10px;width:100%;background:#191c23;border:3px solid #0e1014;border-radius:14px;padding:6px 12px 6px 6px;box-shadow:0 4px 0 #0e1014,0 10px 22px rgba(0,0,0,.35);font-family:Nunito,sans-serif;color:#fff;animation:wtIn .38s cubic-bezier(.2,1.3,.4,1)}
+#wcToasts.play .wt{background:rgba(25,28,35,.94)}
+.wt.out{animation:wtOut .3s ease-in forwards}
+.wt i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#0e1014;border:2px solid var(--c);font:400 18px 'Lilita One',sans-serif;font-style:normal;color:var(--c)}.wt i svg{width:22px;height:22px}
+.wt div{min-width:0}.wt b{display:block;font:400 14px/1.15 'Lilita One',sans-serif;color:var(--c);letter-spacing:.03em}.wt span{display:block;font:700 12px/1.25 Nunito,sans-serif;color:#dfe3ea}
+.wt u{margin-left:auto;flex:none;text-decoration:none;font:400 15px 'Lilita One',sans-serif;color:#ffc531;white-space:nowrap}
+.wt.level{padding:8px 14px 8px 8px;border-color:#ffc531;animation:wtPop .5s cubic-bezier(.2,1.6,.4,1)}.wt.level b{font-size:20px}.wt.level i{width:44px;height:44px;border-width:3px}.wt.level i svg{width:28px;height:28px}
+@keyframes wtIn{from{transform:translateY(-130%);opacity:0}}@keyframes wtUp{from{transform:translateY(130%);opacity:0}}@keyframes wtDown{to{transform:translateY(130%);opacity:0}}@keyframes wtOut{to{transform:translateY(-130%);opacity:0}}@keyframes wtPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.07);opacity:1}}
+@media (prefers-reduced-motion:reduce){.wt,.wt.out,.wt.level{animation-duration:.01ms}}`;
       document.head.appendChild(st);
     }
     toastEl.classList.toggle('menu', K.state !== 'play'); toastEl.classList.toggle('play', K.state === 'play'); toastEl.classList.toggle('over', K.state === 'over');
@@ -174,7 +181,7 @@
       el.className = 'wt ' + (o.kind || ''); el.style.setProperty('--c', o.col || '#ffd23f');
       el.innerHTML = `<i${ic.startsWith('<svg') ? ' class="s"' : ''}>${ic}</i><div><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.cash ? `<u>+${money(o.cash)}</u>` : ''}`;
       toastEl.appendChild(el);
-      if (o.kind === 'level') { SFX('kaching'); K.chime && setTimeout(() => SFX('bell', { f: 659, n: 3 }), 200); }
+      if (o.kind === 'level') SFX('levelup'); else if (o.kind === 'ach') SFX('ach'); else if (o.kind === 'car' || o.unlock) SFX('unlock');
       const life = o.kind === 'level' ? 4200 : 3000;
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); toastLive--; pumpToast(); }, 360); }, life);
     }
@@ -185,12 +192,12 @@
   // GS.sub: free (Zombie Town free roam), blitz, race, explore. Endless Waves keeps GS.mode 'zombie'.
   let SUB = 'free', QUEUED = null, RACE_PICK = null;
   function metaRunStart() {
-    GS.sub = K.bot ? 'free' : GS.mode === 'zombie' ? 'waves' : SUB; GS.xpRun = 0; GS.cashSeen = 0; GS.mis = null; GS.givers = []; GS.npcs = []; GS.kfx = []; GS.trail = []; GS.cones = [];
+    GS.sub = K.bot ? 'free' : GS.mode === 'zombie' ? 'waves' : SUB; GS.xpRun = 0; GS.xp0 = S ? S.xp : 0; /* the game-over card shows S.xp - GS.xp0 */ GS.cashSeen = 0; GS.mis = null; GS.givers = []; GS.npcs = []; GS.kfx = []; GS.trail = []; GS.cones = [];
     GS.dist = S.dist.cur; GS.metaT = 0; GS.corners = 0; GS.fired = false; GS.fang = null; GS.night0 = false;
     if (K.bot) return;
     GS.real = true; S.dist.seen[GS.dist] = 1; chRoll();
     // seasonal wardrobe pieces: yours just for playing during the season
-    for (const c of COSM) if (c.how === 'season:' + season() && !S.cos.own.includes(c.id)) { grant(c.id); notify({ kind: 'coll', title: 'SEASONAL GIFT', sub: RAR[c.rar].n + ' ' + c.name + ' is in your wardrobe', col: '#ff6fa8' }); }
+    for (const c of COSM) if (c.how === 'season:' + season() && !S.cos.own.includes(c.id)) { grant(c.id); notify({ kind: 'coll', title: 'SEASONAL GIFT', sub: RAR[c.rar].n + ' ' + c.name + ' is in your wardrobe', col: '#ff6fa8', unlock: true }); }
     if (GS.dist !== 'oldtown') track('awayrun');
     if (GS.sub === 'blitz') { GS.blitzT = BLITZ_T; GS.clockT = 6; }
     if (GS.sub === 'explore') { GS.heat = 0; }
@@ -276,7 +283,6 @@
     const me = from || GS.pl.car || GS.pl, [a, b] = at === 'far' ? [1400, 2600] : at === 'mid' ? [800, 1500] : [450, 1050];
     for (let k = 0; k < 300; k++) {
       const ang = R() * TAU, d = rr(a, b), x = me.x + Math.cos(ang) * d, y = me.y + Math.sin(ang) * d, t = tileAt(x, y);
-      if (x < 300 || y < 300 || x > WPX - 300 || y > WPY - 300) continue;
       if (t === ROAD || t === WALK || t === PLAZA || t === LOT) return { x, y };
     }
     return { x: WPX / 2, y: WPY / 2 };
@@ -456,7 +462,7 @@
     const rc = GS.rareCar; if (rc && pl.car === rc && !S.cars.includes(rc.type)) { S.cars.push(rc.type); rc.rare = false; GS.rareCar = null; addXP(500);
       notify({ kind: 'car', title: 'RARE VEHICLE FOUND', sub: 'The ' + rc.d.name + ' is in your garage now', col: '#ffb020' }); banner('RARE CAR: ' + rc.d.name.toUpperCase(), '#ffb020'); SFX('kaching'); persist(); }
     // easter eggs: the four corners, laps round a fountain, a whole night
-    const q = 1100, cx = me.x < q ? 1 : me.x > WPX - q ? 2 : 0, cy = me.y < q ? 1 : me.y > WPY - q ? 2 : 0; if (cx && cy) GS.corners |= 1 << ((cx - 1) * 2 + cy - 1);
+    const q = 1100, mx = md(me.x, WPX), my = md(me.y, WPY), cx = mx < q ? 1 : mx > WPX - q ? 2 : 0, cy = my < q ? 1 : my > WPY - q ? 2 : 0; if (cx && cy) GS.corners |= 1 << ((cx - 1) * 2 + cy - 1);
     if (GS.corners === 15 && !S.eggs.corners) S.eggs.corners = 1;
     if (pl.car && !S.eggs.fountain) { const f = city.props.find(p => p.k === 'fountain' && hyp(p.x - me.x, p.y - me.y) < 260);
       if (f) { const a = Math.atan2(me.y - f.y, me.x - f.x); if (GS.fang && GS.fang.f === f) { GS.fang.sum += angD(GS.fang.a, a); GS.fang.a = a; if (Math.abs(GS.fang.sum) > TAU * 3) S.eggs.fountain = 1; } else GS.fang = { f, a, sum: 0 }; } else GS.fang = null; }

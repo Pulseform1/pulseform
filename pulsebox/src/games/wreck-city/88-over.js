@@ -1,114 +1,104 @@
-  /* ---------- the game-over card: banner, run stats, score, best and big buttons ---------- */
+  /* ---------- the game-over card: title, the Mayhem score and best, a few run stats, XP, and four buttons ---------- */
+  // The kit's own game-over card stays in the page (its ids are what the buttons press: #bAgain, #bOther, #bMenu),
+  // but everything in it is hidden and this card is drawn on top, in the menus' look (84-home.js).
   const OI = {
-    cone: '<svg viewBox="0 0 64 72"><path d="M27 4h10l17 58H10z" fill="#ff7a1a" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><path d="M22 24h20l3 12H19zM16 46h32l3 10H13z" fill="#fff"/><rect x="3" y="60" width="58" height="9" rx="3" fill="#e85d0c" stroke="#14161c" stroke-width="4"/></svg>',
-    bar: '<svg viewBox="0 0 90 70"><path d="M18 30l-8 38M72 30l8 38" stroke="#14161c" stroke-width="9" stroke-linecap="round"/><path d="M18 30l-8 38M72 30l8 38" stroke="#cfd4dc" stroke-width="4" stroke-linecap="round"/><rect x="4" y="8" width="82" height="24" rx="4" fill="#fff" stroke="#14161c" stroke-width="4"/><path d="M14 10l-8 12v6l14-18zM32 10L18 30h10l14-20zM52 10L38 30h10l14-20zM72 10L58 30h10l14-20z" fill="#e53935"/></svg>',
-    skull: '<svg viewBox="0 0 24 24"><path d="M12 2C6.5 2 3 5.6 3 10.2c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h2v2h2v-2h2v2h2v-2h2a1 1 0 0 0 1-1v-3c1.8-1.2 3-3.2 3-5.8C21 5.6 17.5 2 12 2z" fill="#f2f4f7"/><circle cx="8.6" cy="11" r="2.4" fill="#14161c"/><circle cx="15.4" cy="11" r="2.4" fill="#14161c"/><path d="M12 13.6l-1.4 2.4h2.8z" fill="#14161c"/></svg>',
-    bone: '<svg viewBox="0 0 24 24"><g fill="#f2f4f7"><circle cx="5" cy="17" r="2.6"/><circle cx="7" cy="19.4" r="2.6"/><circle cx="17" cy="4.6" r="2.6"/><circle cx="19.4" cy="7" r="2.6"/><path d="M5.5 16.5l11-11 2 2-11 11z"/></g></svg>',
-    car: '<svg viewBox="0 0 32 20"><path d="M3 13v-3l4-1 4-5h10l5 5 3 1v3z" fill="#f2f4f7"/><path d="M12 5h4v4h-7zM18 5h3l3 4h-6z" fill="#3a4152"/><circle cx="9" cy="14" r="3" fill="#14161c" stroke="#f2f4f7" stroke-width="1.5"/><circle cx="23" cy="14" r="3" fill="#14161c" stroke="#f2f4f7" stroke-width="1.5"/></svg>',
-    wave: '<svg viewBox="0 0 24 24"><path d="M12 2a6 6 0 0 0-6 6v3l-2 3h4l1 8h6l1-8h4l-2-3V8a6 6 0 0 0-6-6z" fill="#9be15d"/><circle cx="9.5" cy="9" r="1.6" fill="#14161c"/><circle cx="14.5" cy="9" r="1.6" fill="#14161c"/></svg>',
-    cash: '<svg viewBox="0 0 56 40"><g stroke="#14161c" stroke-width="3" stroke-linejoin="round"><path d="M6 20l30-12 16 14-30 12z" fill="#2f9e3a"/><path d="M4 14l30-12 16 14-30 12z" fill="#5fd35a"/></g><ellipse cx="27" cy="15" rx="7" ry="4.5" fill="#2f9e3a" transform="rotate(-22 27 15)"/></svg>',
-    aim: '<svg viewBox="0 0 24 24" fill="none" stroke="#ff4040" stroke-width="2.6"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/><circle cx="12" cy="12" r="1.6" fill="#ff4040"/></svg>',
-    city: '<svg viewBox="0 0 24 24"><path d="M3 22V9h6V3h8v8h4v11z" fill="#ffc531" stroke="#14161c" stroke-width="1.6"/><path d="M11 6h2v2h-2zM14 6h2v2h-2zM11 10h2v2h-2zM14 10h2v2h-2zM11 14h2v2h-2zM14 14h2v2h-2zM5 12h2v2H5zM5 16h2v2H5zM18 14h2v2h-2z" fill="#14161c"/></svg>',
-    cup: '<svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0z" fill="#ffc531" stroke="#14161c" stroke-width="1.4"/><path d="M6 5H3a3 3 0 0 0 3 4M18 5h3a3 3 0 0 1-3 4" fill="none" stroke="#ffc531" stroke-width="2"/><path d="M10 14h4v3h3v4H7v-4h3z" fill="#ffc531" stroke="#14161c" stroke-width="1.4"/></svg>',
-    crown: '<svg viewBox="0 0 32 22"><path d="M2 6l7 6 7-10 7 10 7-6-3 14H5z" fill="#ffc531" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13" r="2" fill="#e53935"/></svg>',
-    laurel: '<svg viewBox="0 0 30 40"><path d="M24 38C10 34 4 22 7 6" fill="none" stroke="#e8a92a" stroke-width="2.4"/><g fill="#ffc531" stroke="#a66d0b" stroke-width="1"><ellipse cx="6" cy="9" rx="2.6" ry="5" transform="rotate(-10 6 9)"/><ellipse cx="4" cy="18" rx="2.6" ry="5" transform="rotate(-35 4 18)"/><ellipse cx="7" cy="27" rx="2.6" ry="5" transform="rotate(-60 7 27)"/><ellipse cx="14" cy="34" rx="2.6" ry="5" transform="rotate(-80 14 34)"/><ellipse cx="12" cy="13" rx="2.4" ry="4.6" transform="rotate(25 12 13)"/><ellipse cx="13" cy="22" rx="2.4" ry="4.6" transform="rotate(10 13 22)"/><ellipse cx="17" cy="29" rx="2.4" ry="4.6" transform="rotate(-15 17 29)"/></g></svg>',
-    burst: '<svg viewBox="0 0 80 80"><path d="M78 40L50 46 70 70 44 52 36 78 32 52 6 66 26 44 2 30 30 32 18 8 40 28 52 4 52 30z" fill="#e8261e"/><path d="M62 40L46 43 56 56 40 47 35 62 33 47 18 54 30 42 16 33 33 35 27 20 40 32 48 18 47 35z" fill="#ff6a3d"/></svg>',
-    play: '<svg viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z" fill="#fff" stroke="#14161c" stroke-width="2.2" stroke-linejoin="round"/></svg>',
     inf: '<svg viewBox="0 0 40 22"><path d="M11 3C5 3 2 7 2 11s3 8 9 8c7 0 11-16 18-16 6 0 9 4 9 8s-3 8-9 8c-7 0-11-16-18-16z" fill="none" stroke="#14161c" stroke-width="7"/><path d="M11 3C5 3 2 7 2 11s3 8 9 8c7 0 11-16 18-16 6 0 9 4 9 8s-3 8-9 8c-7 0-11-16-18-16z" fill="none" stroke="#fff" stroke-width="3.6"/></svg>',
     town: '<svg viewBox="0 0 24 24"><path d="M2 22V10h5V5h7v6h3V7h5v15z" fill="#fff" stroke="#14161c" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+    crown: '<svg viewBox="0 0 24 24"><path d="M2 8l5 4 5-8 5 8 5-4-2.4 12H4.4z" fill="#0e1014"/></svg>',
     home: '<svg viewBox="0 0 24 24"><path d="M2 12L12 3l10 9h-3v9h-5v-6h-4v6H5v-9z" fill="#fff" stroke="#14161c" stroke-width="1.8" stroke-linejoin="round"/></svg>',
-    cart: '<svg viewBox="0 0 24 24"><path d="M1 3h4l3 12h11l3-9H7" fill="none" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><path d="M1 3h4l3 12h11l3-9H7" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="9" cy="20" r="2" fill="#fff" stroke="#14161c" stroke-width="1.6"/><circle cx="18" cy="20" r="2" fill="#fff" stroke="#14161c" stroke-width="1.6"/></svg>',
-    bars: '<svg viewBox="0 0 24 24"><g fill="#fff" stroke="#14161c" stroke-width="1.6"><rect x="3" y="12" width="5" height="10" rx="1"/><rect x="10" y="3" width="5" height="19" rx="1"/><rect x="17" y="8" width="5" height="14" rx="1"/></g></svg>',
-    medal: '<svg viewBox="0 0 24 24"><path d="M7 14l-3 8 4-1 2 3 2-7zM17 14l3 8-4-1-2 3-2-7z" fill="#e8a92a" stroke="#14161c" stroke-width="1.2"/><circle cx="12" cy="9" r="7" fill="#ffc531" stroke="#14161c" stroke-width="1.6"/><path d="M12 5l1.3 2.7 3 .4-2.2 2 .6 3-2.7-1.5-2.7 1.5.6-3-2.2-2 3-.4z" fill="#e85d0c"/></svg>'
   };
   const OVER_CSS = `
+#sOver.wco{padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));background:rgba(10,11,15,.72)}
 #sOver.wco .card>:not(#wcOver){display:none!important}
-#sOver.wco{overflow-y:auto;align-items:safe center;padding:8px 0}
-#sOver.wco .card{width:min(440px,94vw);max-width:none;max-height:none;padding:0 14px 14px!important;border-radius:26px;overflow:visible;background:linear-gradient(#262a33,#1b1e25)!important;margin-top:max(28px,min(64px,calc(100vh - 760px)))}
-#wcOver{font-family:'Lilita One',sans-serif;color:#fff;text-align:center;-webkit-tap-highlight-color:transparent}
+#sOver.wco .card{width:min(430px,100%);max-width:none;max-height:100%;overflow:auto;scrollbar-width:none;padding:14px 16px 16px!important;border-radius:var(--u-r4);background:var(--u-bg1)!important;border:var(--u-bd);box-shadow:var(--u-sh3);backdrop-filter:none;animation:uIn .3s cubic-bezier(.2,.9,.3,1)}
+#wcOver{display:flex;flex-direction:column;gap:clamp(8px,1.5vh,12px);text-align:center;color:#fff;font-family:var(--u-fb)}
 #wcOver svg{display:block}
-#wcOver .st{-webkit-text-stroke:3px #14161c;paint-order:stroke fill}
-.wo-ban{position:relative;height:clamp(64px,10vh,96px);margin:-26px -10px 6px;display:flex;align-items:center;justify-content:center;animation:woDrop .45s cubic-bezier(.2,1.6,.4,1)}
-.wo-rib{position:relative;background:linear-gradient(#ef3a32,#c41d18);border:4px solid #14161c;box-shadow:0 6px 0 #14161c;padding:2px 34px 4px;transform:rotate(-3deg);clip-path:polygon(0 4%,4% 0,100% 0,98% 30%,100% 100%,3% 100%,0 70%)}
-.wo-rib span{display:block;font-size:clamp(38px,7.4vh,62px);line-height:1.05;letter-spacing:.01em;-webkit-text-stroke:5px #14161c;paint-order:stroke fill;white-space:nowrap}
-.wo-rib.gold{background:linear-gradient(#ffd54a,#f0a21e)}
-.wo-cone{position:absolute;left:0;top:-14px;width:clamp(48px,8vh,70px);transform:rotate(-18deg);z-index:2}
-.wo-bar{position:absolute;right:-4px;bottom:-8px;width:clamp(62px,10vh,92px);transform:rotate(10deg);z-index:2}
-.wo-chips{display:flex;gap:6px;justify-content:center;margin:8px 0 4px}
-.wo-chips div{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px;background:#16181e;border:2px solid #3a3f4b;border-radius:999px;padding:5px 6px;font-size:clamp(12px,1.7vh,15px);white-space:nowrap}
-.wo-chips svg{width:clamp(17px,2.4vh,22px);flex:none}
-.wo-sub{font:800 13px/1.35 Nunito,sans-serif;color:#cfd5df;margin:8px 4px 2px}
-.wo-cash{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 6px}
-.wo-cash svg{width:clamp(40px,6vh,54px)}
-.wo-cash b{font-weight:400;font-size:clamp(30px,5vh,44px);color:#6dff5a;-webkit-text-stroke:4px #14161c;paint-order:stroke fill;text-shadow:0 0 14px rgba(109,255,90,.35)}
-.wo-tiles{display:flex;gap:8px;margin:2px 0 8px}
-.wo-tiles>div{position:relative;flex:1;border:3px solid;border-radius:14px;padding:clamp(14px,2.2vh,20px) 4px 6px;margin-top:12px}
-.wo-tiles svg{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:28px;height:28px}
-.wo-tiles small{display:block;font-size:clamp(12px,1.7vh,15px)}
-.wo-tiles b{display:block;font-weight:400;font-size:clamp(24px,4vh,36px);line-height:1.1;-webkit-text-stroke:3px #14161c;paint-order:stroke fill}
-.wo-tiles .k{border-color:#e53935;background:#2a1517}.wo-tiles .k b{color:#ff4a3d}
-.wo-tiles .b{border-color:#ffc531;background:#2a2412}
-.wo-tiles .a{border-color:#8f63ff;background:#1f1a33}
-.wo-tiles .rec{box-shadow:0 0 0 3px #ffc531,0 0 18px rgba(255,197,49,.6)}.wo-tiles .rec small{color:#ffc531}
-.wo-lab{display:inline-block;background:linear-gradient(#6b44d8,#4b2aa6);border:2px solid #14161c;padding:1px 20px;font-size:clamp(15px,2.2vh,19px);clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%)}
-.wo-score{position:relative;display:flex;align-items:center;justify-content:center;margin:-2px 0 0}
-.wo-score b{position:relative;z-index:1;font-weight:400;font-size:clamp(56px,10.5vh,96px);line-height:1;-webkit-text-stroke:7px #14161c;paint-order:stroke fill;text-shadow:0 6px 0 #14161c}
-.wo-score .bl,.wo-score .br{position:absolute;top:50%;width:clamp(54px,9vh,80px);transform:translateY(-50%) scaleX(-1);animation:woPulse 1.1s ease-in-out infinite}
-.wo-score .bl{left:2%}.wo-score .br{right:2%;transform:translateY(-50%)}
-.wo-best{display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0 10px}
-.wo-best .lf{width:26px}.wo-best .lr{width:26px;transform:scaleX(-1)}
-.wo-best span{display:flex;align-items:center;gap:10px;border:3px solid #ffc531;border-radius:12px;padding:3px 18px;background:#16181e;font-size:clamp(17px,2.6vh,22px)}
-.wo-best svg.c{width:34px}
-.wo-best b{font-weight:400;font-size:1.25em}.wo-best em{white-space:nowrap}
-.wo-best.nb span{background:linear-gradient(#ffd54a,#f0a21e);color:#14161c;-webkit-text-stroke:0}
-#wcOver button{font-family:'Lilita One',sans-serif;color:#fff;border:4px solid #14161c;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;-webkit-text-stroke:4px #14161c;paint-order:stroke fill}
-#wcOver button:active{transform:translateY(3px);box-shadow:0 2px 0 #14161c!important}
-.wo-again{font-size:clamp(30px,5.2vh,46px);padding:clamp(6px,1.2vh,12px);border-radius:22px;background:linear-gradient(#a4f24a,#4fbf1f);box-shadow:0 7px 0 #14161c,inset 0 4px 0 rgba(255,255,255,.35)}
-.wo-again svg{width:clamp(30px,5vh,44px)}
-.wo-other{margin-top:12px;font-size:clamp(22px,3.8vh,32px);padding:clamp(4px,.9vh,9px);border-radius:18px;background:linear-gradient(#9a6bff,#6a3ce0);box-shadow:0 6px 0 #14161c,inset 0 3px 0 rgba(255,255,255,.3)}
-.wo-other svg{width:clamp(40px,6vh,52px)}.wo-other.z svg{width:clamp(26px,4vh,34px)}
-.wo-row{display:flex;gap:8px;margin-top:14px}
-#wcOver .wo-row button{position:relative;flex-direction:column;gap:0;font-size:clamp(14px,2.1vh,18px);padding:6px 2px;border-radius:14px;background:linear-gradient(#3d4352,#2a2e39);box-shadow:0 5px 0 #14161c;-webkit-text-stroke:3px #14161c}
-#wcOver .wo-row button.y{background:linear-gradient(#ffd54a,#f0a21e)}
-.wo-row svg{width:clamp(26px,4vh,36px)}
-.wo-row i{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:#e53935;border:3px solid #fff;font:400 15px/18px 'Lilita One',sans-serif;font-style:normal;-webkit-text-stroke:0;color:#fff;padding:0 4px}
-@keyframes woDrop{from{transform:scale(1.8) translateY(-30px);opacity:0}}
-@keyframes woPulse{50%{filter:brightness(1.3)}}
-@media (max-height:640px) and (min-height:521px){
- #sOver.wco .card{margin-top:30px;padding-bottom:10px!important}.wo-ban{height:56px;margin-bottom:0}.wo-rib span{font-size:36px}.wo-chips{margin:4px 0 2px}.wo-cash{margin:0 0 2px}.wo-cash b{font-size:28px}.wo-tiles{margin-bottom:4px}.wo-tiles>div{padding:12px 2px 4px}.wo-tiles b{font-size:22px}.wo-score b{font-size:50px}.wo-best{margin:0 0 8px}.wo-again{font-size:26px;padding:4px}.wo-other{margin-top:8px;font-size:20px;padding:2px}.wo-row{margin-top:10px}
+.wo-head{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wo-title{display:block;font:400 clamp(48px,8.6vh,68px)/.95 var(--u-fh);color:var(--u-red);-webkit-text-stroke:7px var(--u-ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--u-ink);transform:rotate(-2deg);letter-spacing:.02em;white-space:nowrap;animation:woDrop .5s cubic-bezier(.2,1.5,.4,1)}
+.wo-title.gold{color:var(--u-gold)}.wo-title.white{color:#fff}
+.wo-title.long{font-size:clamp(34px,6.4vh,52px)}
+.wo-mode{font:400 var(--u-f1)/1 var(--u-fh);letter-spacing:.08em;padding:5px 10px;border-radius:999px;background:var(--c);color:#fff;border:2px solid var(--u-ink)}
+.wo-sub{font:700 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub)}
+.wo-score{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 8px 10px;background:var(--u-bg2);border:var(--u-bd);border-radius:var(--u-r3);overflow:hidden}
+.wo-lab{font:400 var(--u-f2)/1 var(--u-fh);letter-spacing:.12em;color:var(--u-sub);text-transform:uppercase}
+.wo-score>b{font:400 clamp(46px,8.4vh,64px)/1 var(--u-fh);font-weight:400;-webkit-text-stroke:6px var(--u-ink);paint-order:stroke fill;font-variant-numeric:tabular-nums;transition:color .3s}
+.wo-score.nb>b{color:var(--u-gold)}
+.wo-best{display:flex;align-items:center;gap:6px;font:400 var(--u-f3)/1 var(--u-fh);color:var(--u-sub)}.wo-best svg{width:18px;height:18px}.wo-best b{font-weight:400;color:#fff}
+.wo-rec{position:relative;display:none;align-items:center;gap:8px;padding:5px 16px;border:var(--u-bd);border-radius:999px;background:var(--u-gold);color:var(--u-ink);font:400 var(--u-f4)/1 var(--u-fh);box-shadow:var(--u-sh1);overflow:hidden}
+.wo-rec svg{width:20px;height:20px}
+.wo-score.nb .wo-best{display:none}.wo-score.nb .wo-rec{display:inline-flex;animation:woRec .6s cubic-bezier(.2,1.7,.4,1)}
+.wo-rec::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%);animation:woShine 2.6s ease-in-out .6s infinite}
+.wo-spark{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:2px;background:var(--u-gold);pointer-events:none;animation:woSpark .8s ease-out forwards}
+.wo-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wo-stats>div{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;background:var(--u-bg2);border:var(--u-bd);border-radius:var(--u-r2)}
+.wo-stats small{font:400 var(--u-f1)/1 var(--u-fh);letter-spacing:.08em;color:var(--u-sub)}
+.wo-stats b{font:400 clamp(20px,3.4vh,26px)/1 var(--u-fh);font-weight:400;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wo-stats .cash b{color:var(--u-gold)}
+.wo-stats i{position:absolute;top:-8px;right:-4px;font:400 10px/1 var(--u-fh);font-style:normal;padding:3px 6px;border-radius:999px;background:var(--u-gold);color:var(--u-ink);border:2px solid var(--u-ink)}
+.wo-xp{position:relative;display:flex;align-items:center;gap:10px}
+.wo-up{position:absolute;left:50%;top:-11px;transform:translateX(-50%);display:none;padding:3px 9px;border-radius:999px;background:var(--u-gold);color:var(--u-ink);border:2px solid var(--u-ink);font:400 11px/1 var(--u-fh);letter-spacing:.06em;white-space:nowrap}
+.wo-xp.up .wo-up{display:block;animation:woUpPop .5s cubic-bezier(.2,1.7,.4,1)}
+@keyframes woUpPop{0%{transform:translateX(-50%) scale(.3);opacity:0}100%{transform:translateX(-50%);opacity:1}}
+.wo-lv{flex:none;min-width:52px;padding:5px 8px;border-radius:var(--u-r1);background:var(--u-bg3);border:2px solid var(--u-ink);font:400 var(--u-f2)/1 var(--u-fh)}
+.wo-lv.up{background:var(--u-gold);color:var(--u-ink);animation:woRec .5s cubic-bezier(.2,1.7,.4,1)}
+.wo-xb{flex:1;height:12px;border-radius:6px;background:var(--u-ink);overflow:hidden;border:2px solid var(--u-ink)}
+.wo-xb u{display:block;height:100%;width:0;border-radius:4px;background:#8fd0ff;transition:width .7s cubic-bezier(.3,.7,.3,1)}
+.wo-xn{flex:none;font:400 var(--u-f3)/1 var(--u-fh);color:#8fd0ff;white-space:nowrap}
+.wo-btns{display:flex;flex-direction:column;gap:10px;margin-top:2px}
+#wcOver button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:var(--u-bd);font-family:var(--u-fh);cursor:pointer;color:#fff;-webkit-text-stroke:3px var(--u-ink);paint-order:stroke fill}
+#wcOver button:active{box-shadow:0 1px 0 var(--u-ink)!important}
+.wo-again{font-size:clamp(26px,4.4vh,34px);padding:clamp(8px,1.4vh,12px);border-radius:var(--u-r3);background:var(--u-gold);color:var(--u-ink)!important;-webkit-text-stroke:0!important;box-shadow:var(--u-sh2),inset 0 -4px 0 rgba(0,0,0,.14)}
+.wo-again svg{font-size:.8em}
+.wo-other{font-size:clamp(20px,3.2vh,24px);padding:clamp(6px,1vh,9px);border-radius:var(--u-r3);background:var(--u-green);box-shadow:var(--u-sh2),inset 0 -4px 0 rgba(0,0,0,.18)}
+.wo-other.z{background:var(--u-red)}
+.wo-other svg{width:34px}.wo-other.z svg{width:24px}
+.wo-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#wcOver .wo-row button{position:relative;font-size:clamp(16px,2.6vh,19px);padding:9px 4px;border-radius:var(--u-r2);background:var(--u-bg3);box-shadow:var(--u-sh1);gap:7px}
+.wo-row svg{width:22px;height:22px;font-size:22px}
+.wo-row i{position:absolute;right:-6px;top:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--u-red);border:2px solid var(--u-ink);font:400 13px/18px var(--u-fh);font-style:normal;-webkit-text-stroke:0;color:#fff;padding:0 4px}
+@keyframes woDrop{from{transform:scale(1.7) rotate(-2deg);opacity:0}}
+@keyframes woRec{0%{transform:scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes woShine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@keyframes woSpark{to{transform:translate(var(--x),var(--y)) rotate(200deg) scale(.4);opacity:0}}
+@media (max-width:360px){#wcOver .wo-row button{font-size:15px;gap:5px}.wo-row svg{width:18px;height:18px}}
+@media (max-height:700px) and (orientation:portrait){#sOver.wco .card{padding:10px 14px 14px!important}#wcOver{gap:8px}.wo-title{font-size:48px}.wo-score{padding:6px 8px 8px}.wo-score>b{font-size:48px}.wo-btns{gap:8px}}
+@media (orientation:landscape) and (max-height:560px){
+ #sOver.wco .card{width:min(780px,100%);padding:10px 16px 12px!important}
+ #wcOver{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;column-gap:16px;row-gap:8px;align-items:start}
+ .wo-head{grid-column:1;grid-row:1}.wo-score{grid-column:1;grid-row:2/4}.wo-stats{grid-column:2;grid-row:1}.wo-xp{grid-column:2;grid-row:2}.wo-btns{grid-column:2;grid-row:3;gap:7px}
+ .wo-title{font-size:clamp(32px,10vh,46px)}.wo-score>b{font-size:clamp(38px,12vh,54px)}
+ .wo-again{font-size:24px;padding:6px}.wo-other{font-size:19px;padding:4px}#wcOver .wo-row button{padding:6px 4px}
 }
-@media (max-height:520px){
- #sOver.wco .card{width:min(820px,96vw);margin-top:14px}
- #wcOver{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:start}
- .wo-ban{grid-column:1/3;height:56px;margin:-20px auto 0;width:min(340px,100%)}.wo-rib span{font-size:38px}
- .wo-tiles>div{margin-top:10px;padding-top:12px}.wo-score b{font-size:58px}.wo-again{font-size:28px;padding:4px}.wo-other{margin-top:8px;font-size:20px;padding:2px}.wo-row{margin-top:10px}
-}`;
+@media (orientation:landscape) and (max-height:380px){.wo-sub{display:none}.wo-stats b{font-size:19px}.wo-stats>div{padding:5px 4px}}
+`;
   let overShown = null;
   function overInit() {
     const card = $id('sOver') && $id('sOver').querySelector('.card'); if (!card || $id('wcOver')) return;
     const st = document.createElement('style'); st.textContent = OVER_CSS; document.head.appendChild(st);
-    card.insertAdjacentHTML('afterbegin', `<div id="wcOver"><div class="wo-ban"><span class="wo-cone">${OI.cone}</span><div class="wo-rib" id="woRib"><span id="woTitle">WASTED</span></div><span class="wo-bar">${OI.bar}</span></div><div class="wo-a">
-      <div class="wo-chips st" id="woChips"></div><div class="wo-sub" id="woSub" hidden></div>
-      <div class="wo-cash">${OI.cash}<b id="woCash">+$0</b></div>
-      <div class="wo-tiles st" id="woTiles"></div></div>
-      <div class="wo-b"><div class="wo-lab st" id="woLab">Mayhem</div>
-      <div class="wo-score"><span class="bl">${OI.burst}</span><b id="woScore">0</b><span class="br">${OI.burst}</span></div>
-      <div class="wo-best st" id="woBestW">${OI.laurel.replace('<svg', '<svg class="lf"')}<span>${OI.crown.replace('<svg', '<svg class="c"')}<em id="woBestL" style="font-style:normal">Best</em> <b id="woBest">0</b></span>${OI.laurel.replace('<svg', '<svg class="lr"')}</div>
-      <button class="wo-again" id="woAgain">${OI.play}<span id="woAgainT">Play Again</span></button>
-      <button class="wo-other" id="woOther"><span id="woOtherI"></span><span id="woOtherT"></span></button>
-      <div class="wo-row"><button data-o="menu">${OI.home}Menu</button><button data-o="shop" class="y">${OI.cart}Shop<i id="woShopB" hidden>!</i></button><button data-o="stats">${OI.bars}Stats</button><button data-o="ch">${OI.medal}Challenges<i id="woChB" hidden></i></button></div>
-    </div></div>`);
+    card.insertAdjacentHTML('afterbegin', `<div id="wcOver">
+      <div class="wo-head"><span class="wo-title" id="woTitle">WASTED</span><span class="wo-mode" id="woMode"></span><div class="wo-sub" id="woSub" hidden></div></div>
+      <div class="wo-score" id="woScoreW"><span class="wo-lab" id="woLab">Mayhem</span><b id="woScore">0</b>
+        <span class="wo-best" id="woBestW">${IC('crown')}<span id="woBestL">BEST</span> <b id="woBest">0</b></span>
+        <span class="wo-rec" id="woRec">${OI.crown}NEW RECORD!${OI.crown}</span></div>
+      <div class="wo-stats" id="woTiles"></div>
+      <div class="wo-xp"><span class="wo-up" id="woUp">LEVEL UP!</span><span class="wo-lv" id="woLv">LV 1</span><span class="wo-xb"><u id="woXb"></u></span><span class="wo-xn" id="woXp">+0 XP</span></div>
+      <div class="wo-btns"><button class="wo-again" id="woAgain">${IC('play')}<span id="woAgainT">PLAY AGAIN</span></button>
+        <button class="wo-other" id="woOther"><span id="woOtherI"></span><span id="woOtherT"></span></button>
+        <div class="wo-row"><button data-o="menu">${OI.home}MAIN MENU</button><button data-o="shop">${IC('cart')}SHOP<i id="woShopB" hidden>!</i></button></div></div>
+    </div>`);
     $id('sOver').classList.add('wco');
     $id('woAgain').onclick = () => $id('bAgain').click();
     $id('woOther').onclick = () => $id('bOther').click();
     card.querySelector('.wo-row').onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const o = b.dataset.o;
-      if (o === 'menu') $id('bMenu').click(); else if (o === 'shop') openShopUI('guns', 'sOver'); else if (o === 'stats') openMeta('prof', 'sOver'); else if (o === 'ch') openMeta('ch', 'sOver');
+      if (o === 'menu') { SFX('uiback'); $id('bMenu').click(); } else if (o === 'shop') openShopUI('guns', 'sOver');
     };
   }
-  // count a number up for a little payoff
-  function overCount(el, to, pre, dur) {
-    const t0 = performance.now(), go = () => { const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = pre + full(Math.round(to * e)); if (k < 1 && K.state === 'over') requestAnimationFrame(go); else el.textContent = pre + full(to); };
+  // count a number up for a little payoff (eased, short, and instant with reduced motion)
+  function overCount(el, to, pre, dur, done) {
+    const t0 = performance.now(), fin = () => { el.textContent = pre + full(to); done && done(); };
+    if (reduced() || to <= 0) { fin(); return; }
+    const go = () => { const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = pre + full(Math.round(to * e)); if (k < 1 && K.state === 'over') requestAnimationFrame(go); else fin(); };
     go();
   }
   const full = n => Math.floor(n).toLocaleString('en-US');
@@ -117,31 +107,53 @@
     if (WEAPONS.some(w => !S.owned.includes(w.id) && w.price > 0 && w.price <= S.cash)) return true;
     return UPGRADES.some(u => { const n = S.up[u.id] || 0; return n < u.prices.length && u.prices[n] <= S.cash; });
   }
+  // the XP bar fills from where the run started to where it ended, rolling over on a level-up
+  function overXP() {
+    const x0 = isFinite(GS.xp0) ? GS.xp0 : S.xp, gain = Math.max(0, S.xp - x0), a = levelOf(x0), b = levelOf(S.xp);
+    const lv = $id('woLv'), bar = $id('woXb'), set = (w, anim) => { bar.style.transition = anim ? '' : 'none'; bar.style.width = (w * 100).toFixed(1) + '%'; if (!anim) void bar.offsetWidth; };
+    const row = lv.parentElement; row.classList.remove('up'); lv.textContent = 'LV ' + a.L; lv.classList.remove('up'); $id('woXp').textContent = '+' + full(gain) + ' XP';
+    set(a.into / a.need, false);
+    if (reduced()) { set(b.into / b.need, false); lv.textContent = 'LV ' + b.L; lv.classList.toggle('up', b.L > a.L); row.classList.toggle('up', b.L > a.L); return; }
+    setTimeout(() => {
+      if (b.L > a.L) { set(1, true); setTimeout(() => { lv.textContent = 'LV ' + b.L; lv.classList.add('up'); row.classList.add('up'); SFX('levelup'); set(0, false); set(b.into / b.need, true); }, 720); }
+      else set(b.into / b.need, true);
+    }, 500);
+  }
+  // NEW RECORD: the gold banner pops in with a burst of sparks
+  function overRecord() {
+    const w = $id('woScoreW'); w.classList.add('nb'); if (reduced()) return;
+    for (let i = 0; i < 14; i++) {
+      const s = document.createElement('i'), a = i / 14 * TAU, d = 70 + Math.random() * 60; s.className = 'wo-spark';
+      s.style.cssText = `--x:${(Math.cos(a) * d * 1.6).toFixed(0)}px;--y:${(Math.sin(a) * d * .7).toFixed(0)}px;animation-delay:${(Math.random() * .12).toFixed(2)}s;background:${i % 3 ? '#ffc531' : '#fff'}`;
+      w.appendChild(s); setTimeout(() => s.remove(), 1100);
+    }
+  }
   function overCard() {
     if (!$id('wcOver')) overInit();
     const so = $id('sOver'); if (!so || !GS || !S) return;
-    // the badges and button labels can change while the card is up (after shopping or claiming)
-    const sb = $id('woShopB'), cb = $id('woChB'), cr = chReady();
-    if (sb) sb.hidden = !canShop(); if (cb) { cb.hidden = !cr; cb.textContent = cr; }
-    const oth = $id('bOther').textContent, z = MODE === 'zombie';
-    $id('woOtherT').textContent = oth; $id('woOtherI').innerHTML = oth === 'Endless Waves' ? OI.inf : OI.town; $id('woOther').classList.toggle('z', oth !== 'Endless Waves');
-    $id('woAgainT').textContent = $id('bAgain').textContent.replace(/again$/, 'Again');
+    // the badge and button labels can change while the card is up (after shopping)
+    const sb = $id('woShopB'); if (sb) sb.hidden = !canShop();
+    const oth = $id('bOther').textContent;
+    $id('woOtherT').textContent = oth.toUpperCase(); $id('woOtherI').innerHTML = oth === 'Endless Waves' ? OI.inf : OI.town; $id('woOther').classList.toggle('z', oth !== 'Endless Waves');
+    $id('woAgainT').textContent = $id('bAgain').textContent.toUpperCase();
     const te = $id('wcToasts'); if (te) { te.classList.remove('play'); te.classList.add('menu', 'over'); }
     if (so.hidden || overShown === GS) return;
     overShown = GS;
-    const title = $id('oTitle').textContent || 'WASTED', death = !!GS.wasted;
-    $id('woTitle').textContent = title; $id('woRib').classList.toggle('gold', /MEDAL|RECORD|FINISHED/.test(title));
-    const s = GS.stats || {}, chip = (i, n, t) => `<div>${OI[i]}<span>${fmt(n)} ${t}</span></div>`;
-    $id('woChips').innerHTML = z && GS.z ? chip('wave', GS.z.cleared, GS.z.cleared === 1 ? 'Wave' : 'Waves') + chip('skull', s.heads || 0, 'Heads Off') + chip('bone', s.limbs || 0, 'Limbs')
-      : chip('skull', s.heads || 0, 'Heads Off') + chip('bone', s.limbs || 0, 'Limbs') + chip('car', s.cars || 0, 'Cars Wrecked');
+    const z = GS.mode === 'zombie', title = $id('oTitle').textContent || 'WASTED', death = !!GS.wasted, tt = $id('woTitle');
+    tt.textContent = title; tt.className = 'wo-title' + (/MEDAL|RECORD|FINISHED/.test(title) ? ' gold' : /TIME UP/.test(title) ? ' white' : '') + (title.length > 9 ? ' long' : '');
+    tt.style.animation = 'none'; void tt.offsetWidth; tt.style.animation = '';
+    const md = z ? ['ENDLESS WAVES', '#3c9e48'] : ({ blitz: ['BLITZ', '#e0701f'], race: ['RACE', '#2a9fb0'], explore: ['EXPLORE', '#3c9e48'] })[GS.sub] || ['ZOMBIE TOWN', '#e8383d'];
+    $id('woMode').textContent = md[0]; $id('woMode').style.setProperty('--c', md[1]);
     // a run that ended without dying (time up, race) keeps its one-line summary
     const sub = $id('woSub'); sub.hidden = death; if (!death) sub.textContent = ($id('oText').textContent || '').replace(/ · \+\$[\d,]+$/, '');
-    $id('woChips').hidden = !death;
-    overCount($id('woCash'), Math.max(0, Math.round(GS.cashRun || 0)), '+$', 700);
-    const rec = GS.kRec && GS.kills > 0;
-    $id('woTiles').innerHTML = `<div class="k${rec ? ' rec' : ''}">${OI.aim}<small>${rec ? 'New Best!' : 'Kills'}</small><b>${fmt(GS.kills)}</b></div><div class="b">${OI.city}<small>Best (${z ? 'Zombie' : 'City'})</small><b>${fmt(S.bk[GS.mode] || 0)}</b></div><div class="a">${OI.cup}<small>All-Time</small><b>${fmt(S.kills)}</b></div>`;
+    const s = GS.stats || {}, kb = GS.kRec && GS.kBest > 0 && GS.kills > 0;
+    $id('woTiles').innerHTML = `<div class="cash"><small>CASH</small><b id="woCash">+$0</b></div><div><small>KILLS</small><b>${full(GS.kills)}</b>${kb ? '<i>BEST</i>' : ''}</div>` +
+      (z && GS.z ? `<div><small>WAVES</small><b>${full(GS.z.cleared)}</b></div>` : `<div><small>HEADSHOTS</small><b>${full(s.heads || 0)}</b></div>`);
+    overCount($id('woCash'), Math.max(0, Math.round(GS.cashRun || 0)), '+$', 800);
     $id('woLab').textContent = $id('oLabel').textContent || 'Mayhem';
     const sc = Math.floor(K.score || 0), race = GS.sub === 'race', best = race ? +($id('oBest').textContent.replace(/\D/g, '')) || sc : Math.max(sc, Math.floor(GS.hiOld || 0)), nb = !race && sc > 0 && sc > (GS.hiOld || 0);
-    overCount($id('woScore'), sc, '', 900);
-    $id('woBest').textContent = full(best); $id('woBestL').textContent = nb ? 'New Best!' : 'Best'; $id('woBestW').classList.toggle('nb', nb);
+    const w = $id('woScoreW'); w.classList.remove('nb');
+    $id('woBest').textContent = full(best); $id('woBestL').textContent = 'BEST';
+    overCount($id('woScore'), sc, '', 1000, () => { if (nb && K.state === 'over') overRecord(); });
+    overXP();
   }

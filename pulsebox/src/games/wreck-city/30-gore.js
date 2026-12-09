@@ -14,7 +14,7 @@
   // paint something into every stain chunk that the box around (x, y, r) touches
   function stamp(x, y, r, f) {
     for (let cy = Math.floor((y - r) / SC); cy <= Math.floor((y + r) / SC); cy++) for (let cx = Math.floor((x - r) / SC); cx <= Math.floor((x + r) / SC); cx++) {
-      if (cx < 0 || cy < 0) continue; const c = stainChunk(cx, cy, true), g = c.g;
+      const c = stainChunk(md(cx, WPX / SC), md(cy, WPY / SC), true), g = c.g;   // shared by every copy of the map
       g.setTransform(.5, 0, 0, .5, -cx * SC / 2, -cy * SC / 2); f(g); c.dirty = true;
     }
   }
@@ -28,7 +28,7 @@
     if (a !== undefined) { g.lineCap = 'round'; for (let k = 0; k < 3; k++) { const t = a + (r() - .5) * .6, d = s * (1.5 + r() * 2.5); g.lineWidth = 1 + r() * s * .25; g.strokeStyle = g.fillStyle; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * d, y + Math.sin(t) * d); g.stroke(); } }
     g.fillStyle = 'rgba(255,90,90,.18)'; g.beginPath(); g.arc(x - s * .2, y - s * .2, s * .35, 0, TAU); g.fill();
   }
-  function splat(x, y, s, a) { if (!onMap(x, y)) return; const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
+  function splat(x, y, s, a) { if (!onMap(x, y)) return; if (a !== undefined && s >= 4) sprayWall(x, y, s, a); const seed = (R() * 1e9) | 0; stamp(x, y, s * 4.5, g => splatShape(g, x, y, s, a, seed)); if (s >= 6) markBlood(x, y, s * 1.1); }
   // where the big blood is on the ground (x, y, r triples), so walking through it gives you bloody shoes
   function markBlood(x, y, r) { const b = GS.bloodAt; if (!b) return; b.push(x, y, r); if (b.length > 900) b.splice(0, 3); }
   function inBlood(x, y) {
@@ -52,11 +52,12 @@
     if (GS.prints.length > 160) GS.prints.shift();
     pl.bloody -= 1 / 12;
   }
-  const onMap = (x, y) => x > 0 && y > 0 && x < WPX && y < WPY && tileAt(x, y) !== WATER;
+  const onMap = (x, y) => tileAt(x, y) !== WATER;
 
+  const GORE0 = { bodies: 140, gibs: 220, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
   // flying blood drops (z = height above the ground)
   function bleed(x, y, n, a, sp, up = 1) {
-    if (!GS.drops) return; const lim = 700 - GS.drops.length; n = Math.min(n, lim); if (n <= 0) return;
+    if (!GS.drops) return; const lim = goreCap().drops - GS.drops.length; n = Math.min(n, lim); if (n <= 0) return;
     for (let k = 0; k < n; k++) {
       const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.1, s = sp * (.25 + R() * .9);
       GS.drops.push({ x, y, z: 4 + R() * 8, vx: Math.cos(t) * s * .7, vy: Math.sin(t) * s * .7, vz: (30 + R() * 110) * up, r: 1.5 + R() * 2.6 });
@@ -69,7 +70,7 @@
   /* ---------- body parts ---------- */
   // look = { skin, hair, shirt, pants, cap, helmet, band }
   function gib(x, y, k, look, a, sp, z = 10) {
-    if (GS.gibs.length > 220) stampGib(GS.gibs.shift());
+    while (GS.gibs.length > goreCap().gibs) stampGib(GS.gibs.shift());
     const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.2, s = sp * (.3 + R() * .5);
     GS.gibs.push({ x, y, z, k, look, vx: Math.cos(t) * s, vy: Math.sin(t) * s, vz: 90 + R() * 170, rot: R() * TAU, vr: (R() - .5) * 18, t: 0, still: 0, col: k === 'chunk' ? pick(['#b8343b', '#d65a5f', '#8f1d24', '#e07a7a']) : null, s: k === 'chunk' ? 3 + R() * 4 : 1 });
   }
@@ -105,7 +106,7 @@
     const miss = {}, pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
     const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
-    if (GS.corpses.length > 140) {   // too many bodies: the one farthest from the camera is painted into the ground
+    while (GS.corpses.length > goreCap().bodies) {   // too many bodies: the one farthest from the camera is painted into the ground
       let fi = 0, fd = -1; for (let i = 0; i < GS.corpses.length; i++) { const q = GS.corpses[i], d = hyp(q.x - GS.cam.x, q.y - GS.cam.y); if (d > fd) { fd = d; fi = i; } }
       stampCorpse(GS.corpses.splice(fi, 1)[0]);
     }
@@ -186,7 +187,8 @@
     stepPrints(dt);
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
-      const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      const d = GS.drops[i], ox = d.x, oy = d.y; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      if (d.z > 1 && tileAt(d.x, d.y) === BLD && tileAt(ox, oy) !== BLD) { wallHit(ox, oy, d.x, d.y, d.z, d.r * 1.6); GS.drops.splice(i, 1); continue; }   // it hit a wall: it sticks there
       if (d.z <= 0) { if (onMap(d.x, d.y)) { const x = d.x, y = d.y, r = d.r; stamp(x, y, 8, gg => { gg.fillStyle = BLOOD[(x | 0) & 3]; gg.beginPath(); gg.ellipse(x, y, r * 1.5, r * 1.1, Math.atan2(d.vy, d.vx), 0, TAU); gg.fill(); }); } GS.drops.splice(i, 1); }
     }
     for (let i = GS.spurts.length - 1; i >= 0; i--) {

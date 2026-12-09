@@ -59,7 +59,7 @@
         sky: 0x2a2440, hemi: 0xb0a0ff, sun: 0xc8b0ff, fogN: 1000, fogF: 2500, neon: true, mini: { grass: [50, 50, 70], walk: [70, 70, 90], water: [30, 40, 90] } } },
   ];
   const DBY = Object.fromEntries(DISTS.map(d => [d.id, d]));
-  const themeOf = id => Object.assign({}, OLD_THEME, (DBY[id] || DISTS[0]).th, { mini: Object.assign({}, OLD_THEME.mini, ((DBY[id] || DISTS[0]).th || {}).mini || {}) });
+  const themeOf = id => grimeTheme(Object.assign({}, OLD_THEME, (DBY[id] || DISTS[0]).th, { mini: Object.assign({}, OLD_THEME.mini, ((DBY[id] || DISTS[0]).th || {}).mini || {}) }), id);   // washed out by the outbreak: 74-decay.js
 
   /* ---------- new vehicles (they join the CARS list: every one drives, crashes and burns like the rest) ---------- */
   Object.assign(CARS, {
@@ -93,6 +93,8 @@
     { c: '#ffd23f', n: 'Yellow', p: 300 }, { c: '#ff8a3d', n: 'Orange', p: 300 }, { c: '#8a5cd1', n: 'Purple', p: 300 }, { c: '#ff6fa8', n: 'Pink', p: 500 }, { c: '#6cc4ff', n: 'Sky', p: 500 },
     { c: '#3a3f4c', n: 'Gunmetal', p: 800, lvl: 5 }, { c: '#7ad957', n: 'Toxic', p: 1200, lvl: 8 }, { c: '#4dfcff', n: 'Neon Cyan', p: 2000, lvl: 12 }, { c: '#ff4dd2', n: 'Neon Pink', p: 2000, lvl: 12 },
     { c: '#c8ccd4', n: 'Chrome', p: 5000, lvl: 20 }, { c: '#e8b923', n: 'Gold', p: 12000, lvl: 30 }, { c: '#7a0f16', n: 'Blood Red', p: 4000, lvl: 16 },
+    // added later: kept at the end, since a paint button is found by its place in this list
+    { c: '#556b2f', n: 'Army Olive', p: 600, lvl: 3 }, { c: '#a0522d', n: 'Rust', p: 900, lvl: 4 }, { c: '#1d2f5e', n: 'Midnight', p: 1200, lvl: 6 }, { c: '#f4efe6', n: 'Pearl', p: 1500, lvl: 7 },
   ];
   const CMODS = [
     { id: 'spoiler', name: 'Spoiler', p: 2500, text: 'A big rear wing' }, { id: 'bullbar', name: 'Bull Bar', p: 3000, text: 'Push the dead aside: +10% armor', armor: .1 },
@@ -128,6 +130,9 @@
     { id: 'outfit:lifeguard', slot: 'outfit', name: 'Lifeguard', rar: 'rare', price: 3000, lvl: 6, d: { shirt: '#ff3b3b', pants: '#ffd23f' } },
     { id: 'outfit:medic', slot: 'outfit', name: 'Paramedic', rar: 'rare', price: 3500, d: { shirt: '#f0f0f4', pants: '#2c64c9' } },
     { id: 'outfit:biker', slot: 'outfit', name: 'Biker', rar: 'rare', price: 4500, lvl: 8, d: { shirt: '#2a2018', pants: '#14161c', band: '#e0263a' } },
+    { id: 'outfit:mechanic', slot: 'outfit', name: 'Mechanic', rar: 'common', price: 1500, d: { shirt: '#3a5a8a', pants: '#26364f' } },
+    { id: 'outfit:camo', slot: 'outfit', name: 'Camo', rar: 'rare', price: 2500, lvl: 4, d: { shirt: '#5a6a3a', pants: '#4a4232', band: '#3a4a2a' } },
+    { id: 'outfit:jail', slot: 'outfit', name: 'Jailbird', rar: 'rare', price: 3200, lvl: 7, d: { shirt: '#ff8a00', pants: '#e07800' } },
     { id: 'outfit:hazmat', slot: 'outfit', name: 'Hazmat', rar: 'epic', how: 'lvl:25', d: { shirt: '#ffd23f', pants: '#e0b020' } },
     { id: 'outfit:swat', slot: 'outfit', name: 'Riot Gear', rar: 'epic', price: 14000, lvl: 14, d: { shirt: '#22262e', pants: '#1a1d23' } },
     { id: 'outfit:tux', slot: 'outfit', name: 'Tuxedo', rar: 'epic', price: 18000, lvl: 16, d: { shirt: '#14161c', pants: '#14161c', band: '#f0f0f4' } },
@@ -139,6 +144,7 @@
     { id: 'hat:cap', slot: 'hat', name: 'Ball Cap', rar: 'common', price: 700, d: { p: [['s', 0, 1.8, 0, 16.8, 11, 16.8, '#2c64c9'], ['b', 7.6, 3.4, 0, 6.5, 1.3, 10, '#2c64c9', 0, 0, -.15]] } },
     { id: 'hat:beanie', slot: 'hat', name: 'Beanie', rar: 'rare', how: 'lvl:5', d: { p: [['s', 0, 2.4, 0, 17, 13, 17, '#e0453a'], ['c', 0, 2.2, 0, 17.6, 3.2, 17.6, '#c03028'], ['s', 0, 10.4, 0, 4.4, 4.4, 4.4, '#ffffff']] } },
     { id: 'hat:cowboy', slot: 'hat', name: 'Stetson', rar: 'rare', price: 2800, d: { p: [['c', 0, 4.6, 0, 30, 1.3, 28, '#8a5a30'], ['c', 0, 9, 0, 13, 9, 13, '#8a5a30'], ['c', 0, 6.4, 0, 13.6, 2, 13.6, '#3a2010']] } },
+    { id: 'hat:bucket', slot: 'hat', name: 'Bucket Hat', rar: 'common', price: 1100, d: { p: [['c', 0, 4.2, 0, 23, 1.4, 23, '#c8b48a'], ['c', 0, 7.6, 0, 16.6, 6.6, 16.6, '#c8b48a'], ['c', 0, 5.6, 0, 17, 1.8, 17, '#6b5a3a']] } },
     { id: 'hat:hardhat', slot: 'hat', name: 'Hard Hat', rar: 'common', price: 1500, d: { p: [['s', 0, 2.6, 0, 17.4, 12, 17.4, '#ffd23f'], ['c', 0, 2.4, 0, 21, 1, 21, '#ffd23f']] } },
     { id: 'hat:party', slot: 'hat', name: 'Party Cone', rar: 'rare', price: 3200, d: { p: [['k', 0, 12.4, 0, 9, 13, 9, '#ff4dd2'], ['s', 0, 19.4, 0, 3.4, 3.4, 3.4, '#ffd23f']] } },
     { id: 'hat:chef', slot: 'hat', name: 'Chef', rar: 'rare', price: 3500, d: { p: [['c', 0, 8, 0, 13, 7, 13, '#ffffff'], ['s', 0, 13.5, 0, 17, 9, 17, '#ffffff']] } },
@@ -156,6 +162,7 @@
     { id: 'acc:none', slot: 'acc', name: 'Nothing', rar: 'common', price: 0, d: { p: [] } },
     { id: 'acc:shades', slot: 'acc', name: 'Shades', rar: 'common', price: 900, d: { head: true, p: [['b', 7.3, 1.2, 0, 1.6, 2.6, 11.4, '#14161c']] } },
     { id: 'acc:bandana', slot: 'acc', name: 'Face Bandana', rar: 'common', price: 1200, d: { head: true, p: [['b', 6.8, -2.6, 0, 2.4, 4, 12.4, '#2c64c9']] } },
+    { id: 'acc:gasmask', slot: 'acc', name: 'Gas Mask', rar: 'epic', price: 8000, lvl: 8, d: { head: true, p: [['b', 6.6, -1.2, 0, 3.4, 8, 12, '#3a3f4c'], ['c', 8.4, 1.8, 2.8, 3.6, 1.2, 3.6, '#8fd0ff', 0, 0, Math.PI / 2], ['c', 8.4, 1.8, -2.8, 3.6, 1.2, 3.6, '#8fd0ff', 0, 0, Math.PI / 2], ['c', 9.6, -3.6, 0, 4.6, 3.6, 4.6, '#5a6270', 0, 0, Math.PI / 2]] } },
     { id: 'acc:backpack', slot: 'acc', name: 'Backpack', rar: 'rare', how: 'lvl:10', d: { p: [['b', -7.6, 23, 0, 5, 11, 10, '#3e7d4a'], ['b', -7.8, 27.6, 0, 5.4, 3, 10.4, '#2f6a3a']] } },
     { id: 'acc:scarf', slot: 'acc', name: 'Scarf', rar: 'rare', price: 2500, d: { p: [['c', 0, 29.6, 0, 11.4, 3, 15.4, '#ffd23f'], ['b', -5.8, 24.8, -3, 1.4, 8, 3, '#ffd23f']] } },
     { id: 'acc:chain', slot: 'acc', name: 'Gold Chain', rar: 'rare', price: 5000, d: { p: [['t', 4.7, 26, 0, 9, 9, 9, '#e8b923', 0, Math.PI / 2]] } },

@@ -10,11 +10,11 @@
       if (o.ol) { const q = new THREE.InstancedMesh(geo, o.ol, max); q.instanceMatrix = m.instanceMatrix; q.count = 0; q.frustumCulled = false; sc.add(q); P.ol = q; }
       return P;
     };
-    const T0 = toon(0xffffff), OL = X.olPerson;
+    const T0 = toon(0xffffff), OL = X.olPerson, OLC = X.olCos || (X.olCos = outlineMat(.05));   // OLC: cosmetics use unit shapes scaled up, so their outline must be thin
     const coneG = new GB(); coneG.geo(new THREE.ConeGeometry(7, 20, 10), M4(0, 11, 0), '#ff8a00'); coneG.geo(new THREE.CylinderGeometry(4.6, 5.6, 3.4, 10), M4(0, 10, 0), '#ffffff'); coneG.box(-8, 0, -8, 8, 1.6, 8, '#ff8a00');
     I2 = {
-      cb: mk(new THREE.BoxGeometry(1, 1, 1), T0, 160, { ol: OL }), cc: mk(new THREE.CylinderGeometry(.5, .5, 1, 14), T0, 120, { ol: OL }),
-      ck: mk(new THREE.ConeGeometry(.5, 1, 12), T0, 80, { ol: OL }), cs: mk(new THREE.SphereGeometry(.5, 12, 9), T0, 160, { ol: OL }),
+      cb: mk(new THREE.BoxGeometry(1, 1, 1), T0, 160, { ol: OLC }), cc: mk(new THREE.CylinderGeometry(.5, .5, 1, 14), T0, 120, { ol: OLC }),
+      ck: mk(new THREE.ConeGeometry(.5, 1, 12), T0, 80, { ol: OLC }), cs: mk(new THREE.SphereGeometry(.5, 12, 9), T0, 160, { ol: OLC }),
       ct: mk(new THREE.TorusGeometry(.5, .09, 6, 22), T0, 40), eyeC: mk(new THREE.SphereGeometry(1.45, 6, 5), basic(0xffffff), 6),
       cone: mk(coneG.build(), X.vtoon, 160, { colored: false }),
       ring: mk(new THREE.TorusGeometry(56, 6, 8, 32), basic(0xffffff, { transparent: true, opacity: .9 }), 6, { order: 5 }),
@@ -130,9 +130,9 @@
   // the season's decorations, built into the district: winter trees and snowmen, Halloween pumpkins and graves,
   // spring flowers, summer umbrellas, autumn leaves
   function buildDecor(sc) {
-    const s = season(), g = new GB();
+    const s = season(), gbs = new Map();
     for (const d of city.decor || []) {
-      const x = d.x, y = d.y;
+      const x = d.x, y = d.y, bk = blkG(x, y); let g = gbs.get(bk); if (!g) gbs.set(bk, g = new GB());   // one mesh per block of the map
       if (s === 'winter') {
         if (d.k === 'big') { for (let k = 0; k < 3; k++) g.geo(new THREE.ConeGeometry(30 - k * 7, 30, 10), M4(x, 30 + k * 20, y), k % 2 ? '#3a8a4a' : '#2f7a3f'); g.geo(new THREE.OctahedronGeometry(7, 0), M4(x, 100, y), '#ffd23f'); for (let k = 0; k < 8; k++) g.geo(new THREE.SphereGeometry(3, 6, 4), M4(x + Math.cos(k) * (24 - k), 32 + k * 7, y + Math.sin(k) * (24 - k)), ['#ff3b3b', '#ffd23f', '#4da3ff'][k % 3]); }
         else { g.geo(new THREE.SphereGeometry(10, 10, 8), M4(x, 10, y), '#ffffff'); g.geo(new THREE.SphereGeometry(7, 10, 8), M4(x, 24, y), '#ffffff'); g.geo(new THREE.ConeGeometry(1.6, 6, 6), M4(x + 7, 25, y, 0, 0, -Math.PI / 2), '#ff8a00'); g.box(x - 6, 31, y - 6, x + 6, 33, y + 6, '#14161c'); g.box(x - 4, 33, y - 4, x + 4, 40, y + 4, '#14161c'); }
@@ -143,5 +143,5 @@
       else if (s === 'summer') { g.geo(new THREE.CylinderGeometry(1, 1, 36, 6), M4(x, 18, y), '#e8e8ee'); g.geo(new THREE.ConeGeometry(24, 9, 10), M4(x, 38, y), d.k === 'big' ? '#ff3b3b' : '#4da3ff'); }
       else { for (let k = 0; k < 4; k++) g.geo(new THREE.SphereGeometry(8, 6, 4), M4(x + k * 7 - 10, 2, y + (k % 2) * 6, 0, 0, 0, 1, .35, 1), ['#d87a2a', '#c8502a', '#e8a030'][k % 3]); }
     }
-    if (g.p.length) sc.add(new THREE.Mesh(g.build(), X.vtoon));
+    for (const [bk, g] of gbs) if (g.p.length) bk.add(new THREE.Mesh(g.build(), X.vtoon));
   }
