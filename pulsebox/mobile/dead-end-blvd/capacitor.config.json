@@ -1,0 +1,8 @@
+{
+  "appId": "com.pulsebox.deadendblvd",
+  "appName": "Dead End Blvd",
+  "webDir": "www",
+  "backgroundColor": "#14161c",
+  "android": { "backgroundColor": "#14161c" },
+  "ios": { "backgroundColor": "#14161c", "contentInset": "never", "scrollEnabled": false }
+}

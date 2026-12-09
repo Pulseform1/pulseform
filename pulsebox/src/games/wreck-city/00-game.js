@@ -1,4 +1,4 @@
-/* Bloodbath Blvd (id wreck-city): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
+/* Dead End Blvd (id wreck-city; called Bloodbath Blvd before the zombie rework): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
    cars left in the street, drive and cause mayhem. Zombies go down in cartoon-gory style: blood sprays, heads and limbs
    fly, explosions burst them into chunks, cars flatten them and leave red tire tracks. Two modes: Zombie Town (free roam:
    the dead wander until they hear you, and noise brings the town's dead police and SWAT, up to five stars) and Endless
@@ -19,7 +19,7 @@
      85-menu.js    the start page, mode cards, game-over buttons, the shop (menus only) and the daily Death Wheel
      90-end.js     the kit hooks, input, the title-screen bot and the test hooks */
 const GAME = {
-  id: 'wreck-city', title: 'Bloodbath Blvd', tagline: 'The last one alive. Blast the dead. Beat the bosses.',
+  id: 'wreck-city', title: 'Dead End Blvd', tagline: 'The last one alive. Blast the dead. Beat the bosses.',
   font: 'Lilita One', accent: '#ff4d4d', accent2: '#ffd23f', bg: '#2b6f9e', noHud: true, noSkins: true, scoreLabel: 'Mayhem', maxDpr: 1.5,
   how: [
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
