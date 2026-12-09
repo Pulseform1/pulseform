@@ -238,7 +238,7 @@ export async function makeShots(renderer, tl) {
       const bg = wordAt(sh, "s6", /^bogged/i, 0.4), dl = wordAt(sh, "s6", /^dead/i, 0.75);
       seatAll(rt, { [K.kiki]: { hi: true, expr: lt > bg ? "shock" : "determined", sweat: lt > bg ? 1 : 0 } });
       if (lt > bg) kit.sweat(head(kikiHi).add(V(0.3, 0.1, 0)), lt, 1);
-      banner("Too early! Bogged down", "#ff9f43", rt - 0.02, H * 0.27, 76, 2.2);
+      banner("Too early! Bogged down", "#ff9f43", rt - 0.02, H * 0.27, 76, Math.min(2.2, Math.max(1.2, -0.12 + (dl - 0.05) * 0.75)));
       if (lt > dl - 0.05) label(head(kikiHi).add(V(0, 0.6, 0)), "6TH", (lt - dl) / 0.4, "#ff4d6d", 110);
       return R0({ post: dofTo(head(kikiHi), 0.0005, 0.006), capY: H * 0.8 });
     },
