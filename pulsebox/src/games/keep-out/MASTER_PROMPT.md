@@ -82,3 +82,10 @@ into stars and their hats float away. Never the red #ff4655.
 - Wear: damaging traps, springs and geysers have so many hits or shots a wave (WEAR in 10-sim.js), then jam (greyed out) until the next wave. Campaign towers give +14% wear per tower; Endless uses the base numbers. Snapper Pools bite 8 times a wave.
 - Endless waves keep growing past wave 16 (+7% heroes a wave).
 - Sim with unlimited gold, no boot, Endless: every combo now falls between wave 8 and 24 (before: some held all 30+). Normal random building with boot: towers 1-6 win 10-17/20, towers 7-10 win 3-10/20.
+
+## Smarter, faster horde with an insane peak (2026-12-10)
+- Learns from 2 losses to a trap (was 4). Smarts = 0.8 x wave + 0.6 x tower (Endless: + wave/6), up to 10 (was 7).
+- New top skills: 6 SCOUTING (knows every hop/wait/brace trick without losing heroes first), 8 ADAPTING (a trap that kills 4 in a wave is learned on the spot, "THEY'RE CATCHING ON"), 9 SABOTAGE (heroes snip traps they pass, off for 4 s), 10 INSANE (+18% speed, 42% trap dodge, 82% boot dodge).
+- Saw-wise heroes read the blade: follow it, wait, jump it, sprint out from under it.
+- Per-kind limit: 4 Saws/Crushers/Maces/Ballistas/Snapper Pools, 6 of anything else, so chains need variety.
+- Sim, unlimited gold, all-traps road, last tower: wave 7 insane horde got through where it used to be wiped. With the boot, only a varied fire/tesla/cloud/chomper road beat the last tower (1 of 5). Early towers with random building + boot still win about half.
