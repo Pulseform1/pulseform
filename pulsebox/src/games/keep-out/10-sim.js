@@ -7,10 +7,17 @@ let S = null;
 const tw = k => S.T.tw === k || (S.T.tw === 'all' && (k === 'wind' || k === 'rush' || k === 'armor'));
 const ev = (e, x, y, o) => { if (S.ev.length < 160) S.ev.push(Object.assign({ e, x, y }, o)); };
 const BLOCKHP = { brick: 5, stone: 15, pivot: 15, dirt: 1e9 };
+// gold to spend: everything earned (heroes stopped, gold piles, wave bonuses) less what the shop has taken
+const gold = () => S.coins + S.bonus - S.spent;
+// what the next wave holds, worked out without touching the random numbers (so it can be shown before the shop)
+function nextWaveInfo() {
+  const w = S.wave + 1, d = S.endless ? Math.floor((w - 1) / 8) : S.ti, T = S.endless ? TOWERS[Math.floor((w - 1) / 8) % 10] : S.T;
+  return { n: Math.round((10 + Math.min(w, 16) * (4.4 + Math.min(d, 9) * .7)) * (1 + (S.cols - COLS) / 70)), kinds: T.who.slice(0, Math.min(T.who.length, 2 + Math.floor(w / 2))), boss: w % 4 === 0 };
+}
 function newTower(ti, seed, o = {}) {
   const r = rng32(seed), cols = o.cols || startCols(ti);
   S = { ti, T: TOWERS[ti % 10], seed, r, cols, c1: cols - 5, door: cols - 2.7, g: new Array(MAXC * ROWS).fill(null), pit: {}, traps: [], occ: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], shots: [], tick: 0, time: 0, stopped: 0, got: 0,
-    perks: {}, learn: {}, lessons: [], ev: [], pend: [], nid: 1, coins: 0, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
+    perks: {}, learn: {}, lessons: [], coins: 0, bonus: 32, spent: 0, ev: [], pend: [], nid: 1, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
   terrain(3, S.c1 - 2, r, ti + (o.endless ? 0 : 0));
   return S;
 }
@@ -49,10 +56,12 @@ function grow(k, r, lv) {
   S.occ = {}; for (const t of S.traps) { t.c += k; S.occ[t.c * ROWS + t.r] = t; }
   S.cols += k; S.c1 = S.cols - 5; S.door = S.cols - 2.7; S.grew = k;
   terrain(3, k + 1, r, lv); return k;
-}const blk = (c, r) => (c < 0 || c >= S.cols || r < 0 || r >= GR) ? null : S.g[c * ROWS + r];
+}
+const capOf = p => p.snap ? 12 : PITCAP;   // a snapper pool holds far more
+const blk = (c, r) => (c < 0 || c >= S.cols || r < 0 || r >= GR) ? null : S.g[c * ROWS + r];
 function solid(c, r) {
   if (c < 0 || r < 0) return false; if (c >= S.cols - 2) return true;
-  if (r >= GR) { const p = S.pit[c]; return !p || (r === GR && (p.plank || p.fill >= PITCAP)); }
+  if (r >= GR) { const p = S.pit[c]; return !p || (r === GR && (p.plank || p.fill >= capOf(p))); }
   return !!S.g[c * ROWS + r];
 }
 const occ = (c, r) => S.occ[c * ROWS + r];
@@ -69,7 +78,7 @@ function spot(k, c, r) {
 function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; }
 function placeTrap(k, c, r) {
   const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
-  if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
+  if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false, snap: k === 'snapper', cd: 0 }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
   if (d.p === 'block') { S.g[c * ROWS + r] = { t: k, hp: BLOCKHP[k] }; return S.g[c * ROWS + r]; }
   const t = { id: S.nid++, k, c, r, ceil: !!s.ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t;
   if (k === 'firebar') S.g[c * ROWS + r] = { t: 'pivot', hp: BLOCKHP.pivot };
@@ -120,16 +129,16 @@ function spawn(q, x, y) {
    It all comes from the shared simulation, so every device in a room has the same horde with the same lessons. */
 const LESSON = { pit: 'jump every pit', spikes: 'hop over Spikes', bomb: 'hop over Bombs', glue: 'hop over Glue', spring: 'hop over Springs', chomper: 'hop over Chompers',
   flame: 'wait for Flame Jets to go out', crusher: 'dive out from under Crushers', geyser: 'wait out Geysers', saw: 'time the Saw', firebar: 'time the Fire Bar', boot: 'dodge the Boot',
-  cannon: 'jump the cannonballs', ball: 'wear helmets against Spike Balls', bumper: 'brace against Bumpers', tesla: 'ground themselves against Zap Coils', cloud: 'carry umbrellas', boulder: 'brace for Boulders',
+  cannon: 'jump the cannonballs', mace: 'time the Chain Mace', arrows: 'raise shields against arrows', ballista: 'brace for Ballista bolts', ball: 'wear helmets against Spike Balls', bumper: 'brace against Bumpers', tesla: 'ground themselves against Zap Coils', cloud: 'carry umbrellas', boulder: 'brace for Boulders',
   stack: 'climb on each other over tall walls',
   // the skills a very clever horde picks up on its own, whatever stopped it
   acro: 'double jump over danger and land on their feet', dash: 'sprint through trap zones', ninja: 'dodge almost everything' };
 // lessons that make a trap only half as bad and stop it flinging them
-const TOUGH = { ball: 1, bumper: 1, tesla: 1, cloud: 1, cannon: 1, boulder: 1 };
+const TOUGH = { ball: 1, bumper: 1, tesla: 1, cloud: 1, cannon: 1, boulder: 1, arrows: 1, ballista: 1 };
 // short names for the HUD
 const SHORT = { pit: 'Pits', spikes: 'Spikes', bomb: 'Bombs', glue: 'Glue', spring: 'Springs', chomper: 'Chompers', flame: 'Flames', crusher: 'Crushers', geyser: 'Geysers', saw: 'Saws', firebar: 'Fire Bars', boot: 'Boot',
-  cannon: 'Cannons', ball: 'Spike Balls', bumper: 'Bumpers', tesla: 'Zap Coils', cloud: 'Clouds', boulder: 'Boulders', stack: 'CLIMBING', acro: 'ACROBATICS', dash: 'DASHING', ninja: 'NINJA DODGES' };
-const HOP = { spikes: 1, bomb: 1, glue: 1, spring: 1, chomper: 1 }, WAIT = { flame: 1, geyser: 1, saw: 1, firebar: 1 };
+  cannon: 'Cannons', ball: 'Spike Balls', bumper: 'Bumpers', tesla: 'Zap Coils', cloud: 'Clouds', boulder: 'Boulders', mace: 'Maces', arrows: 'Arrows', ballista: 'Ballistas', stack: 'CLIMBING', acro: 'ACROBATICS', dash: 'DASHING', ninja: 'NINJA DODGES' };
+const HOP = { spikes: 1, bomb: 1, glue: 1, spring: 1, chomper: 1 }, WAIT = { flame: 1, geyser: 1, saw: 1, firebar: 1, mace: 1 };
 let curTrap = null;
 const smarts = w => Math.min(7, Math.max(0, Math.floor(w / 2) + (S.endless ? Math.floor(w / 8) : Math.floor(S.ti / 3))));
 function lessonsFor(w) {
@@ -139,7 +148,7 @@ function lessonsFor(w) {
 const knows = k => S.lessons.indexOf(k) >= 0;
 function kill(h, how) {
   if (h.dead) return;
-  const by = curTrap ? curTrap.k : how === 'fall' ? 'pit' : null; if (by && !h.ctl) S.learn[by] = (S.learn[by] || 0) + 1; h.dead = true; S.stopped++; S.wstop++; S.coins += h.boss ? 8 : 1; ev(how || 'pop', h.x, h.y - h.h / 2, { k: h.k, boss: h.boss });
+  const by = curTrap ? curTrap.k : how === 'fall' ? 'pit' : null; if (by && !h.ctl) S.learn[by] = (S.learn[by] || 0) + 1; h.dead = true; S.stopped++; S.wstop++; S.coins += h.boss ? 12 : h.k === 'tank' ? 3 : 1; ev(how || 'pop', h.x, h.y - h.h / 2, { k: h.k, boss: h.boss });
   if (h.k === 'twins' && how !== 'fall' && how !== 'eat') for (let i = 0; i < 2; i++) { const c = spawn({ k: 'runner' }, h.x - i * .4, h.y - .1); c.vy = -8; c.vx = -2 + i * 4; c.tum = .4; c.gr = false; }
 }
 function hurt(h, d, hit, how) {
@@ -180,6 +189,11 @@ function stepTrap(t) {
     case 'bomb': if (!t.used) { if (t.fz > 0) { t.fz -= DT; if (t.fz <= 0) { t.used = true; ev('boom', cx, cy); each(2.7, (h, dx, dy) => { const l = Math.hypot(dx, dy) || 1; if (!hurt(h, l < 1.5 ? 4 : 2, false, 'pop')) fling(h, dx / l * 9, -13 - (2.7 - l) * 2, 1); }); for (const o of S.traps) if (o.k === 'bomb' && !o.used && !(o.fz > 0) && Math.hypot(o.c - t.c, o.r - t.r) < 2.5) o.fz = .2; } } else each(.75, () => { if (!(t.fz > 0)) { t.fz = .4; ev('fuse', cx, cy); } }); } break;
     case 'boulder': if (!t.used && L.some(h => !h.dead && h.x < cx + .5 && h.x > cx - 4 && h.y > t.r)) { t.used = true; S.shots.push({ k: 'rock', x: cx, y: cy, vx: -2, vy: 0, n: 10, hit: {} }); ev('rumble', cx, cy); } break;
     case 'flame': t.on = t.t % 3 < 1.5; if (t.on) for (const h of L) if (!h.dead && Math.abs(h.x - cx) < .5 + h.w / 4 && h.y > t.r - 2.2 && h.y - h.h < t.r + 1 && cool(h, t, .55)) { ev('burn', h.x, h.y - h.h / 2); hurt(h, 2, false, 'burn'); } break;
+    case 'mace': { const a = Math.sin(t.t * Math.PI * 2 / 2.4) * 1.25, L = 2.6; t.mx = cx + Math.sin(a) * L; t.my = cy + Math.cos(a) * L; const sw = Math.cos(t.t * Math.PI * 2 / 2.4);
+      for (const h of S.heroes) if (!h.dead) { const dx = h.x - t.mx, dy = h.y - h.h / 2 - t.my; if (dx * dx + dy * dy < .62 && cool(h, t, .5)) { ev('bonk', h.x, h.y - h.h / 2); if (!hurt(h, 3, true, 'pop')) fling(h, (sw > 0 ? 1 : -1) * 9, -8, .8); } } break; }
+    case 'arrows': if (t.cd <= 0) { let tg = null, bd = 8.5; for (const h of S.heroes) if (!h.dead) { const d = Math.hypot(h.x - cx, h.y - h.h / 2 - (t.r - .4)); if (d < bd) { bd = d; tg = h; } }
+      if (tg) { const fl = .32 + bd * .045, tx = tg.x + (tg.vx || 0) * fl, ty = tg.y - tg.h / 2, sx = cx, sy = t.r - .6; S.shots.push({ k: 'arrow', x: sx, y: sy, vx: (tx - sx) / fl, vy: (ty - sy) / fl - 15 * fl, n: 1, hit: {} }); t.cd = 1.1; t.an = .2; ev('twang', cx, sy); } } break;
+    case 'ballista': if (t.cd <= 0 && S.heroes.some(h => !h.dead && h.x < cx && cx - h.x < 16 && Math.abs(h.y - (t.r + 1)) < 1.3)) { S.shots.push({ k: 'bolt', x: cx - .7, y: cy + .1, vx: -20, vy: 0, n: 99, hit: {} }); t.cd = 3.4; t.an = .35; ev('thunk', cx, cy); } break;
     case 'portal': each(.8, h => { if (!h.port && t.cd <= 0 && !h.boss) { h.port = true; t.cd = .5; t.an = .4; ev('port', h.x, h.y - h.h / 2); h.x = .8; h.y = GR; h.vx = h.vy = 0; h.tum = 0; h.st = .3; } }); break;
     case 'freeze': if (t.cd <= 0) { let n = 0; each(2.7, h => { h.fz = h.boss ? .5 : 1.6; n++; }); if (n) { t.cd = 5; t.an = .6; ev('freeze', cx, cy); } } break;
     case 'gold': for (const h of L) if (!h.dead && h.gr && !h.seen[t.id] && Math.abs(h.x - cx) < .5 && Math.abs(h.y - (t.r + 1)) < .3) { h.seen[t.id] = 1; h.st = h.boss ? .6 : 1.3; S.coins++; ev('coin', h.x, h.y - h.h); } break;
@@ -189,7 +203,7 @@ function stepTrap(t) {
 }
 // a hero who has learned something looks ahead and acts on it. Returns the speed to walk at this step
 function danger(c) {
-  if (S.pit[c] && !S.pit[c].plank && S.pit[c].fill < PITCAP) return true;
+  if (S.pit[c] && !S.pit[c].plank && S.pit[c].fill < capOf(S.pit[c])) return true;
   for (let r = 1; r < GR; r++) { const q = occ(c, r); if (q && !(q.off > 0) && (HOP[q.k] || q.k === 'flame' || q.k === 'crusher')) return true; if (solid(c, r)) break; }
   return false;
 }
@@ -203,6 +217,7 @@ function trick(h, v, c, fr, g) {
       let bad = false;
       if (t.k === 'flame' || t.k === 'geyser') bad = t.on && Math.abs(t.r + 1 - h.y) < 2.5;
       else if (t.k === 'saw') bad = Math.abs((t.x || t.c + .5) - (h.x + 1)) < 1.4 && Math.abs(t.r + .5 - (h.y - .5)) < 1.2;
+      else if (t.k === 'mace') bad = t.mx != null && Math.abs(t.mx - (h.x + .9)) < 1.3 && t.my > h.y - 2.2;
       else if (t.k === 'firebar') bad = Math.abs(t.r + .5 - (h.y - .5)) < 3.4 && Math.sin(t.t * 2.1) > -.2 && Math.abs(Math.cos(t.t * 2.1)) < .8;
       if (bad) { if (!h.seen['w' + t.id]) { h.seen['w' + t.id] = 1; if (S.r() < .4) ev('trick', h.x, h.y - 1.4, { s: 'WAIT...' }); } return 0; }
     }
@@ -278,9 +293,10 @@ function stepHero(h) {
 function breakBlock(c, r) { const b = blk(c, r); if (!b || b.t === 'dirt') return; const t = occ(c, r); if (t) removeTrap(t); S.g[c * ROWS + r] = null; ev('crumble', c + .5, r + .5, { bk: b.t }); unsupported(); }
 function stepShot(s) {
   if (s.k === 'rock') { s.vy += 40 * DT; s.vx = Math.max(-6.5, s.vx - 8 * DT); s.y += s.vy * DT; if (boxHit(s.x, s.y + .45, .8, .9)) { s.y = Math.floor(s.y + .45) - .45; s.vy = 0; } s.x += s.vx * DT; if (boxHit(s.x - .1, s.y + .3, .7, .6)) { s.vx = 0; s.n -= DT * 6; } }
+  else if (s.k === 'arrow') { s.vy += 30 * DT; s.x += s.vx * DT; s.y += s.vy * DT; }
   else s.x += s.vx * DT;
-  for (const h of S.heroes) if (!h.dead && !s.hit[h.id] && Math.abs(h.x - s.x) < .55 + h.w / 2 && Math.abs(h.y - h.h / 2 - s.y) < .6 + h.h / 2) { s.hit[h.id] = 1; s.n--; ev('thud', h.x, h.y - h.h / 2); if (!hurt(h, s.k === 'rock' ? 3 : 2, true, s.k === 'rock' ? 'squash' : 'pop')) fling(h, -7, -7, .6); if (s.n <= 0) break; }
-  if (s.n <= 0 || s.x < 0 || s.y > GR + 2 || (s.k === 'ball' && solid(Math.floor(s.x), Math.floor(s.y)))) { s.dead = true; ev('puff', s.x, s.y); }
+  for (const h of S.heroes) if (!h.dead && !s.hit[h.id] && Math.abs(h.x - s.x) < .55 + h.w / 2 && Math.abs(h.y - h.h / 2 - s.y) < .6 + h.h / 2) { s.hit[h.id] = 1; s.n--; ev('thud', h.x, h.y - h.h / 2); if (!hurt(h, s.k === 'rock' ? 3 : s.k === 'bolt' ? 4 : 2, true, s.k === 'rock' ? 'squash' : 'pop') && s.k !== 'arrow') fling(h, s.k === 'bolt' ? -10 : -7, -7, .6); if (s.n <= 0) break; }
+  if (s.n <= 0 || s.x < 0 || s.x > S.cols || s.y > GR + 2 || ((s.k === 'ball' || s.k === 'bolt' || s.k === 'arrow') && solid(Math.floor(s.x), Math.floor(s.y)))) { s.dead = true; ev('puff', s.x, s.y); }
 }
 // the wizard's boot comes down on column x
 function stomp(x) { curTrap = { k: 'boot' }; const w = 1.25 + .35 * (S.perks.boot || 0); let n = 0; for (const h of S.heroes) if (!h.dead && Math.abs(h.x - x) < w + h.w / 2) { if (knows('boot') && !h.boss && !h.ctl && S.r() < (knows('ninja') ? .7 : knows('dash') ? .58 : .45)) { h.x += h.x < x ? -w * .9 : w * .9; h.x = Math.max(.3, h.x); h.vy = -7; h.gr = false; ev('trick', h.x, h.y - 1.4, { s: 'MISSED!' }); continue; } n++; if (!hurt(h, 6, false, 'squash')) h.st = .5; } S.boot = 7 * Math.pow(.67, S.perks.boot || 0); ev('boot', x, GR, { n, w });  curTrap = null; }
@@ -294,7 +310,10 @@ function step() {
   if (tw('wind')) { const p = S.time % 6; if (p >= 4.5 && S.gust <= 0) ev('gust', 0, 0); S.gust = p >= 4.5 ? 1 : 0; }
   if (!S.fury && S.time > 35 + S.cols * .55) { S.fury = true; ev('fury', S.cols / 2, 5); }
   for (const t of S.traps) { curTrap = t; stepTrap(t); } curTrap = null;
-  for (const s of S.shots) { curTrap = { k: s.k === 'rock' ? 'boulder' : 'cannon' }; stepShot(s); } curTrap = null; if (S.shots.length) S.shots = S.shots.filter(s => !s.dead);
+  for (const s of S.shots) { curTrap = { k: s.k === 'rock' ? 'boulder' : s.k === 'arrow' ? 'arrows' : s.k === 'bolt' ? 'ballista' : 'cannon' }; stepShot(s); } curTrap = null;
+  // snapper pools bite heroes jumping over them
+  for (const c in S.pit) { const p = S.pit[c]; if (!p.snap) continue; if (p.bite > 0) p.bite -= DT; if (p.cd > 0) { p.cd -= DT; continue; } if (p.plank || p.fill >= capOf(p)) continue;
+    for (const h of S.heroes) if (!h.dead && !h.gr && !h.bal && Math.abs(h.x - (+c + .5)) < .8 && h.y > GR - 2.4) { curTrap = { k: 'snapper' }; if (h.k === 'tank' || h.boss) hurt(h, 5, false, 'eat'); else kill(h, 'eat'); curTrap = null; p.cd = 1.4; p.bite = .45; ev('snap', +c + .5, GR - .5); break; } } if (S.shots.length) S.shots = S.shots.filter(s => !s.dead);
   const n = S.heroes.length; for (let i = 0; i < n; i++) if (!S.heroes[i].dead) stepHero(S.heroes[i]);
   if (S.tick % 30 === 0) for (const m of S.heroes) if (m.k === 'healer' && !m.dead) for (const h of S.heroes) if (h !== m && !h.dead && Math.abs(h.x - m.x) < 2.2 && h.hp < h.max) { h.hp = Math.min(h.max, h.hp + .5); }
   S.heroes = S.heroes.filter(h => !h.dead);
