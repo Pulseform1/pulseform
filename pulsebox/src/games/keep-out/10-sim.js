@@ -69,13 +69,20 @@ const occ = (c, r) => S.occ[c * ROWS + r];
 // where a card would really go if you tapped tile (c, r): floor things drop down to the floor. Returns { c, r, ok }
 function spot(k, c, r) {
   const d = TRAP[k]; c = Math.max(C0, Math.min(S.c1, c)); r = Math.max(1, Math.min(GR - 1, r));
+  if (d.p !== 'block' && trapCount() >= trapCap()) return { c, r: d.p === 'pit' ? GR : r, ok: false, full: true };
   if (d.p === 'pit') { const ok = c >= 3 && c <= S.c1 - 1 && !S.pit[c] && !S.g[c * ROWS + GR - 1] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
   const free = (cc, rr) => rr >= 1 && rr < GR && !solid(cc, rr) && !occ(cc, rr);
   if (d.p === 'floor') { if (k === 'spikes' && free(c, r) && !solid(c, r + 1) && solid(c, r - 1) && blk(c, r - 1)) return { c, r, ok: true, ceil: true }; while (r < GR - 1 && free(c, r) && !solid(c, r + 1)) r++; return { c, r, ok: free(c, r) && solid(c, r + 1) }; }
   if (k === 'crusher') return { c, r, ok: free(c, r) && free(c, r + 1) };
   return { c, r, ok: free(c, r) };
 }
-function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; }
+/* wear: how many hits (or shots) a trap has in it each wave before it jams until the next wave. Stops a road
+   stuffed with copies of one trap from holding for ever. Traps not listed have their own limits (uses, once a wave) */
+const WEAR = { saw: 18, crusher: 12, mace: 14, firebar: 20, flame: 24, chomper: 8, tesla: 16, cloud: 12, cannon: 12, arrows: 24, ballista: 8, spring: 30, geyser: 30 };
+// how many traps the road can hold: grows each wave, so you can't pile up an endless wall of them
+const trapCap = () => Math.min(36, 12 + 3 * S.wave);
+const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;
+function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti)); }
 function placeTrap(k, c, r) {
   const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
   if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false, snap: k === 'snapper', cd: 0 }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
@@ -97,7 +104,7 @@ function unsupported() { for (const t of S.traps.slice()) if ((TRAP[t.k].p === '
 /* the horde */
 function buildQueue() {
   const w = S.wave, d = S.endless ? Math.floor((w - 1) / 8) : S.ti, r = S.r, who = S.T.who, q = [];
-  const n = Math.round((10 + Math.min(w, 16) * (4.4 + Math.min(d, 9) * .7)) * (1 + (S.cols - COLS) / 70));
+  const n = Math.round((10 + Math.min(w, 16) * (4.4 + Math.min(d, 9) * .7)) * (1 + (S.cols - COLS) / 70) * (1 + Math.max(0, w - 16) * .07));
   const kinds = who.slice(0, Math.min(who.length, 2 + Math.floor(w / 2)));
   let t = 1.2;
   for (let i = 0; i < n; i++) {
@@ -111,7 +118,7 @@ function buildQueue() {
 }
 function startWave() {
   S.wave++; if (S.endless) S.T = TOWERS[Math.floor((S.wave - 1) / 8) % 10];
-  S.traps.forEach(fresh); for (const c in S.pit) { S.pit[c].fill = 0; S.pit[c].plank = false; } for (const b of S.g) if (b && b.t !== 'dirt') b.hp = BLOCKHP[b.t];
+  S.traps.forEach(fresh); for (const c in S.pit) { S.pit[c].fill = 0; S.pit[c].plank = false; S.pit[c].bites = 0; } for (const b of S.g) if (b && b.t !== 'dirt') b.hp = BLOCKHP[b.t];
   S.lessons = lessonsFor(S.wave); S.queue = buildQueue(); S.wn = S.queue.length; S.heroes = []; S.shots = []; S.time = 0; S.tick = 0; S.wstop = 0; S.wgot = 0; S.running = true; S.fury = false; S.gust = 0; S.pend = []; S.boot = 0;
 }
 function spawn(q, x, y) {
@@ -156,6 +163,7 @@ function hurt(h, d, hit, how) {
   if (curTrap && curTrap.k !== 'boot' && !h.ctl && !h.boss && knows('ninja') && S.r() < .25) { if (S.r() < .2) ev('trick', h.x, h.y - 1.4, { s: 'NOPE!' }); h.vy = Math.min(h.vy, -6); h.gr = false; return false; } if (h.bal) { h.bal = false; ev('bpop', h.x, h.y - 2.2); }
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
+  if (curTrap && curTrap.wear > 0) curTrap.wear--;
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
 // send a hero flying: it tumbles until it lands, and whatever it lands on gets a go at it
@@ -309,11 +317,11 @@ function step() {
   while (S.queue.length && S.queue[0].at <= S.time) spawn(S.queue.shift());
   if (tw('wind')) { const p = S.time % 6; if (p >= 4.5 && S.gust <= 0) ev('gust', 0, 0); S.gust = p >= 4.5 ? 1 : 0; }
   if (!S.fury && S.time > 35 + S.cols * .55) { S.fury = true; ev('fury', S.cols / 2, 5); }
-  for (const t of S.traps) { curTrap = t; stepTrap(t); } curTrap = null;
+  for (const t of S.traps) { if (WEAR[t.k] && t.wear <= 0) { t.off = Math.max(t.off, DT * 2); continue; } curTrap = t; const ns = S.shots.length, fl = t.an; stepTrap(t); if (S.shots.length > ns) t.wear -= S.shots.length - ns; else if ((t.k === 'spring' || t.k === 'geyser') && t.an > fl) t.wear--; } curTrap = null;
   for (const s of S.shots) { curTrap = { k: s.k === 'rock' ? 'boulder' : s.k === 'arrow' ? 'arrows' : s.k === 'bolt' ? 'ballista' : 'cannon' }; stepShot(s); } curTrap = null;
   // snapper pools bite heroes jumping over them
   for (const c in S.pit) { const p = S.pit[c]; if (!p.snap) continue; if (p.bite > 0) p.bite -= DT; if (p.cd > 0) { p.cd -= DT; continue; } if (p.plank || p.fill >= capOf(p)) continue;
-    for (const h of S.heroes) if (!h.dead && !h.gr && !h.bal && Math.abs(h.x - (+c + .5)) < .8 && h.y > GR - 2.4) { curTrap = { k: 'snapper' }; if (h.k === 'tank' || h.boss) hurt(h, 5, false, 'eat'); else kill(h, 'eat'); curTrap = null; p.cd = 1.4; p.bite = .45; ev('snap', +c + .5, GR - .5); break; } } if (S.shots.length) S.shots = S.shots.filter(s => !s.dead);
+    for (const h of S.heroes) if (!h.dead && !h.gr && !h.bal && Math.abs(h.x - (+c + .5)) < .8 && h.y > GR - 2.4) { curTrap = { k: 'snapper' }; if (h.k === 'tank' || h.boss) hurt(h, 5, false, 'eat'); else kill(h, 'eat'); curTrap = null; p.cd = 1.4; p.bite = .45; p.bites = (p.bites || 0) + 1; if (p.bites >= 8) p.fill = capOf(p); ev('snap', +c + .5, GR - .5); break; } } if (S.shots.length) S.shots = S.shots.filter(s => !s.dead);
   const n = S.heroes.length; for (let i = 0; i < n; i++) if (!S.heroes[i].dead) stepHero(S.heroes[i]);
   if (S.tick % 30 === 0) for (const m of S.heroes) if (m.k === 'healer' && !m.dead) for (const h of S.heroes) if (h !== m && !h.dead && Math.abs(h.x - m.x) < 2.2 && h.hp < h.max) { h.hp = Math.min(h.max, h.hp + .5); }
   S.heroes = S.heroes.filter(h => !h.dead);

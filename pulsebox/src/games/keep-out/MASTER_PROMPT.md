@@ -75,3 +75,10 @@ into stars and their hats float away. Never the red #ff4655.
 - New traps: Chain Mace, Arrow Tower, Snapper Pool, Ballista, with art and shots.
 - Juice: wave banner + horn, slow-mo and hit-stop on champion kills, flung-hero trails, build grid, dashed ghost and red hatched invalid spot, NEW ROAD outline and camera pan to new land.
 - Balance (random builder, 20 seeds): towers 1-6 win 16-20/20, Cloudtop 3/20 without the boot, 16/20 with it. Browser full tower won 3 stars; co-op/versus/party sync; 54 fps at 4x CPU slowdown.
+
+## Balance pass: no more endless invincibility (2026-12-10)
+- Problem: piling up traps (saw + crusher + mace stacks especially) held Endless for ever, because traps never wore out and waves stopped growing after wave 16.
+- Trap limit: the road holds 12 + 3 x wave traps (max 36). Bricks and stone don't count. Shown as TRAPS n/m while building; the ghost says TRAP LIMIT when full.
+- Wear: damaging traps, springs and geysers have so many hits or shots a wave (WEAR in 10-sim.js), then jam (greyed out) until the next wave. Campaign towers give +14% wear per tower; Endless uses the base numbers. Snapper Pools bite 8 times a wave.
+- Endless waves keep growing past wave 16 (+7% heroes a wave).
+- Sim with unlimited gold, no boot, Endless: every combo now falls between wave 8 and 24 (before: some held all 30+). Normal random building with boot: towers 1-6 win 10-17/20, towers 7-10 win 3-10/20.
