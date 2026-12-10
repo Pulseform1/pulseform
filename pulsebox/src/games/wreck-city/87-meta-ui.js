@@ -130,7 +130,7 @@
 
   /* ---------- the overlay ---------- */
   function openMeta(v, from, quiet) {
-    if (!metaEl || K.state === 'play') return; chRoll(); asMenu(() => achCheck());
+    if (!metaEl || K.state === 'play') return; asMenu(() => { chRoll(); achCheck(); });   // as a menu tap: rolled-over rewards pay their XP on the title screen too
     metaView = v || metaView; metaCat = catOf('v', metaView); metaFrom = from || (K.state === 'over' ? 'sOver' : 'sTitle');
     const f = $id(metaFrom); if (f) f.hidden = true; metaEl.hidden = false; metaMsg = ''; renderMeta(); metaEl.querySelector('.u-body').scrollTop = 0;
     if (!quiet) { metaEl.classList.add('enter'); setTimeout(() => metaEl.classList.remove('enter'), 300); SFX('ui'); }
@@ -519,12 +519,15 @@
     const M = GS.mis;
     if (GS.sub === 'race' && GS.race && !M) { txt(g, GS.race.tr.name.toUpperCase(), 0, 14, HF(18), '#4dfcff', 'center', 5); txt(g, 'Gold ' + GS.race.T.gold.toFixed(1) + 's · Silver ' + GS.race.T.silver.toFixed(1) + 's', 0, 38, BF(13), '#ffffff', 'center', 4); }
     if (M) {
-      const [t, n] = misLine(), race = M.kind === 'race', time = race ? M.t + M.pen : M.time, w = Math.min(330, 70 + Math.max(t.length * 8.2, 120));
+      const [t, n] = misLine(), race = M.kind === 'race', time = race ? M.t + M.pen : M.time, line = t + (n ? '  ' + n : '');
+      // the line is measured, and room kept on the right for the countdown, so a long step never runs under it
+      const timed = !race && M.time > 0 && (M.s.time || M.s.k === 'survive'), tr = timed ? 50 : 0;
+      g.font = BF(14); const tw = g.measureText(line).width || 1, w = Math.min(330, Math.max(190, tw + 36 + tr)), fs = Math.min(14, 14 * (w - 30 - tr) / tw);
       panel(w, race ? 58 : 48, race ? '#4dfcff' : '#ffd23f');
       txt(g, (race ? M.m.name : M.m.name).toUpperCase(), 0, 13, HF(13), race ? '#4dfcff' : '#ffd23f', 'center', 3);
-      txt(g, t + (n ? '  ' + n : ''), 0, 32, BF(14), '#ffffff', 'center', 4);
+      txt(g, line, -tr / 2, 32, BF(fs), '#ffffff', 'center', 4);
       if (race) { const T0 = GS.race.T, md = time <= T0.gold ? '#ffd23f' : time <= T0.silver ? '#cfd5df' : time <= T0.bronze ? '#d08a4a' : '#ff6a5a'; txt(g, time.toFixed(1) + 's', 0, 50, HF(16), md, 'center', 4); }
-      else if (M.time > 0 && (M.s.time || M.s.k === 'survive')) { const low = M.time < 10 && Math.floor(K.t * 4) % 2; txt(g, Math.ceil(M.time) + 's', w / 2 - 22, 32, HF(16), low ? '#ff6a5a' : '#ffd23f', 'center', 4); }
+      else if (timed) { const low = M.time < 10 && Math.floor(K.t * 4) % 2; txt(g, Math.ceil(M.time) + 's', w / 2 - 24, 32, HF(16), low ? '#ff6a5a' : '#ffd23f', 'center', 4); }
       // the way there: an arrow turned to match the camera (up = ahead on screen), with the distance
       const tg = misTarget(); if (tg && S.set.hints !== false) {
         const me = GS.pl.car || GS.pl, d = hyp(tg.x - me.x, tg.y - me.y), rot = -Math.PI / 2 - (X ? X.cam.yaw : -Math.PI / 2), a = Math.atan2(tg.y - me.y, tg.x - me.x) + rot, y = (race ? 58 : 48) + 24;

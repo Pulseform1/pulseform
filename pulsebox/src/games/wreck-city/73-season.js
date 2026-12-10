@@ -92,7 +92,7 @@
 
   /* ---------- the season's palette: ground, grass, roofs, leaves, sky and light (colours only; the layout never changes) ---------- */
   function seaTheme(o, id) {
-    const b = seaB(), f = seaF(), k = SEA_DK[id] === undefined ? 1 : SEA_DK[id]; o = Object.assign({}, o); o.sea = b;
+    const b = seaB(), f = seaF(), k = SEA_DK[id] === undefined ? 1 : SEA_DK[id]; o = Object.assign({}, o);
     if (!k) return o;
     const m = (a, c, t) => (a === undefined ? a : mixC(a, c, t * k)), all = (a, c, t) => (a || []).map(v => m(v, c, t));
     if (b === 'winter') {

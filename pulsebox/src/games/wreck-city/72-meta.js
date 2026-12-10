@@ -106,10 +106,11 @@
   function chRoll() {
     if (!S) return; const ch = S.ch, day = dayNum(), wk = weekNum(), f = fest();
     const pay = list => { for (const q of list) if (q.done && !q.got) payCh(q); };   // finished but not collected: paid when the list rolls over (never lost)
-    // a challenge that no longer exists (the old delivery one) in a saved list: roll that list again
+    // a challenge that no longer exists (the old delivery one) in a saved list: roll that list again (finished ones,
+    // the old one too, still pay: a reward needs only the challenge's tier)
     const gone = list => (list || []).some(q => q.fi === undefined && !CHT.some(t => t.id === q.id));
-    if (gone(ch.daily)) { pay((ch.daily || []).filter(q => CHT.some(t => t.id === q.id))); ch.daily = []; ch.day = -1; }
-    if (gone(ch.weekly)) { pay((ch.weekly || []).filter(q => CHT.some(t => t.id === q.id))); ch.weekly = []; ch.week = -1; }
+    if (gone(ch.daily)) { pay(ch.daily || []); ch.daily = []; ch.day = -1; }
+    if (gone(ch.weekly)) { pay(ch.weekly || []); ch.weekly = []; ch.week = -1; }
     if (ch.day !== day) {
       pay(ch.daily); ch.day = day; const r = mulberry(day * 7919 + 13), pool = CHT.filter(chOk), out = [];
       for (let d = 0; d < 3; d++) { let t; for (let k = 0; k < 40; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id)) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }

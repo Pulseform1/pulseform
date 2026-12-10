@@ -14,6 +14,8 @@ window.BBAPP = true;
     const crash = document.getElementById('wcCrashGo'); if (crash) { crash.click(); return; }
     // a sheet on top (shop, Death Wheel): close it
     if (open('wcShop') || document.querySelector('.wc-wheel:not([hidden])')) { esc(); return; }
+    // a full-screen menu (Missions, Garage, Rewards, Settings): back closes it, like its own back arrow
+    if (open('wcMeta')) { const c = document.querySelector('#wcMeta [data-a=close]'); c ? c.click() : esc(); return; }
     // in a match: pause, or un-pause
     if (K && (K.state === 'play' || K.state === 'paused')) { esc(); return; }
     // on the menus: leave the app (Android keeps it in the background)
