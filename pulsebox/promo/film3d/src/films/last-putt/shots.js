@@ -290,7 +290,7 @@ export async function makeShots(renderer, tl) {
         if (gt > r.t1 - 0.1) label(b.p.clone().add(V(0, 0.15, 0)), "STUCK!", (gt - r.t1 + 0.1) * 3, "#efd48a", 76, 0, -80);
         return R0({ capY: H * 0.84 }); }
       const l = lt - ic, r = PU.ice, gt = 0.05 + l * 0.95, b = placeBall(popBall, r, gt); parts(); G.focus(b.p, 8);
-      aimC(cam, b.p.clone().add(V(-1.3, 0.55, -1.25)), b.p.clone().add(V(0.5, 0.05, 0)), 50);
+      aimC(cam, b.p.clone().add(V(-1.3, 0.55, 1.25)), b.p.clone().add(V(0.5, 0.05, 0)), 50);
       label(b.p.clone().add(V(0, 0.12, 0)), "WHEEE!", (l - 0.25) * 2.5, "#bfeeff", 76, 0, -90);
       return R0({ capY: H * 0.84 });
     },
@@ -335,10 +335,10 @@ export async function makeShots(renderer, tl) {
     warp(lt, sh) {
       const cam = use(G), D = sh.dur, r = PU.portal, pe = ev(r, "portal").t, ho = wordAt(sh, "s13", /^hole/i, 0.6) - 0.15, gt = tmap([[0, 0], [ho - 0.25, r.t1 - 0.02], [ho, r.t1 + 0.05], [D, r.t1 + 0.6]])(lt); G.animate(lt + 39); rexBall.visible = spare.visible = false;
       const b = placeBall(popBall, r, gt), c = hw(9, 640, 370); G.focus(c, 8); G.board.userData.set(rows(gt > r.t1 ? 10 : 9), { title: "LEADERBOARD", cur: gt > r.t1 ? 9 : -1 });
-      const k = ease(clamp(lt / D)); aimC(cam, hw(9, lerp(40, 160, k), 390, lerp(1.7, 1.5, k)), hw(9, lerp(700, 860, k), 370, 0), 50);
+      const k = ease(clamp(lt / D)); aimC(cam, hw(9, lerp(60, 180, k), 480, lerp(1.7, 1.5, k)), hw(9, lerp(700, 860, k), 370, 0), 50);
       golfer(pop, "pop", 9, 250, 370, 0, gt > 0.05 ? -0.4 : 0, { expr: gt > r.t1 ? "happy" : "determined", side: -1, p: gt > r.t1 ? { bounce: Math.abs(Math.sin(lt * 12)) * 0.06 } : {}, ...(gt > r.t1 ? { armB: [2.7, 0.2] } : {}) });
       parts(() => { for (const [x, y, s] of [[470, 370, 0], [800, 370, 1]]) burstAt(G.sparks, hw(9, x, y, FY + 0.05), gt - pe, 30, 1.6, 0.45, ["#b07aff", "#ffffff", "#ff7ad9"], 7 + s, 1.5); });
-      if (gt > r.t1) { const a = gt - r.t1; banner("HOLE IN ONE!", "#ffd23f", a * 1.4 + 0.05, H * 0.28, 116, 2.4); kit.confetti(a, clamp(a * 3)); }
+      if (gt > r.t1) { const a = gt - r.t1; banner("HOLE IN ONE!", "#ffd23f", lt - ho + 0.05, H * 0.3, 120, 2.4); kit.confetti(a, clamp(a * 3)); }
       return R0({ capY: H * 0.84 });
     },
 
