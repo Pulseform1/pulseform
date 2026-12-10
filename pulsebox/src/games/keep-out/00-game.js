@@ -52,8 +52,18 @@ const TRAPS = [
   { k: 'cloud', n: 'Storm Cloud', p: 'air', b: 2, u: 7, d: 'Strikes whoever is underneath.' },
   { k: 'freeze', n: 'Ice Totem', p: 'floor', b: 1, u: 7, d: 'Now and then freezes everyone around it solid.' },
   { k: 'portal', n: 'Portal', p: 'air', b: 1, u: 8, d: 'Sends a hero all the way back to the gate. Once each.' },
+  { k: 'mace', n: 'Chain Mace', p: 'air', b: 2, u: 1, d: 'A spiked ball on a chain, swinging through everything below it.' },
+  { k: 'arrows', n: 'Arrow Tower', p: 'floor', b: 1, u: 2, d: 'Lobs arrows at the nearest heroes, near or far.' },
+  { k: 'snapper', n: 'Snapper Pool', p: 'pit', b: 2, u: 3, d: 'A deep pit with a hungry snapper. It bites heroes jumping over it.' },
+  { k: 'ballista', n: 'Ballista', p: 'floor', b: 1, u: 5, d: 'Fires a giant bolt down the road through everyone in its row.' },
 ];
 const TRAP = Object.fromEntries(TRAPS.map(t => [t.k, t]));
+// what a card costs in the shop between waves (gold, earned by stopping heroes): cheap walls and pits, dear towers and slammers
+const PRICE0 = { brick: 6, pit: 9, spikes: 8, ball: 10, spring: 6, saw: 13, glue: 6, bomb: 11, crusher: 15, stone: 9, flame: 13, cannon: 17, geyser: 11, bumper: 9, firebar: 17, chomper: 15,
+  tesla: 19, belt: 6, gold: 5, boulder: 13, magnet: 9, cloud: 15, freeze: 17, portal: 19, mace: 14, arrows: 18, snapper: 16, ballista: 20 };
+// card prices, one place to tune the shop
+const PRICE = {}; for (const k in PRICE0) PRICE[k] = Math.round(PRICE0[k] * 1.5);
+const PERK_PRICE = 40, REROLL0 = 5;
 // cards that are not traps
 const PERKS = [{ k: 'door', n: 'Thicker Door', d: 'Tower door +3 health' }, { k: 'boot', n: 'Bigger Boot', d: 'The boot comes back a third sooner and stomps wider' }, { k: 'sharp', n: 'Sharper', d: 'Traps hurt 30% more' }, { k: 'bulk', n: 'Bulk Order', d: '+30% builds on every card from now on' }];
 // heroes: health, tiles a second, how high they jump, chance they jump a pit, colours (tunic, hat), what makes them different

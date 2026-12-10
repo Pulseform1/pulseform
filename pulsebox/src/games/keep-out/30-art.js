@@ -84,6 +84,19 @@ function makeArt() {
   A.tesla = [0, 1].map(f => mk(12, 24, p => { p.r(1, 18, 10, 6, '#4a4e5c').r(1, 18, 10, 1, '#7a808e').r(4, 20, 4, 3, '#ffd23f').l(6, 20, 5, 21, INK).l(5, 21, 6, 22, INK); for (let i = 0; i < 4; i++) p.r(3, 8 + i * 3, 6, 2, i % 2 ? '#b87a3a' : '#e0a050'); p.r(5, 7, 2, 11, '#7a808e'); p.d(6, 4, 3, f ? '#fff' : '#9ad8ff').d(5, 3, 1, '#fff'); }));
   A.chomper = [0, 1].map(f => mk(18, 22, p => { p.r(8, 12, 2, 10, '#2f8a44').r(4, 17, 5, 2, '#3fae58').r(10, 14, 5, 2, '#3fae58'); if (f) { p.d(8, 7, 6, '#1fa890').r(2, 6, 13, 3, INK).d(5, 4, 1, '#ffe08a').d(11, 4, 1, '#ffe08a'); for (let i = 0; i < 4; i++) p.r(3 + i * 3, 6, 2, 1, '#fff').r(4 + i * 3, 8, 2, 1, '#fff'); } else { p.d(8, 4, 5, '#1fa890').d(8, 12, 4, '#178a76').r(3, 6, 11, 5, '#7a1a3a'); for (let i = 0; i < 4; i++) { p.t(3 + i * 3, 6, 2, 2, '#fff', 1); p.t(4 + i * 3, 10, 2, 2, '#fff'); } p.d(5, 2, 1, '#ffe08a').d(11, 2, 1, '#ffe08a'); } }));
   A.cannon = mk(18, 13, p => { p.r(0, 2, 13, 6, '#3a3e4a').r(0, 2, 13, 1, '#6a7080').r(0, 1, 3, 8, '#2a2e3a').r(11, 1, 5, 8, '#3a3e4a').d(11, 9, 3, '#8a5e28').d(11, 9, 1, '#5a3a14').r(13, 3, 2, 3, '#6a7080'); });
+  // the four traps from the master prompt: a chain mace, an arrow tower, a ballista and the snapper in its pool
+  A.link = mk(3, 3, p => { p.r(0, 0, 3, 3, '#5c6272').p(1, 1, '#b8bece'); }, false);
+  A.mount = mk(12, 5, p => { p.r(0, 0, 12, 3, '#4a4458').r(0, 0, 12, 1, '#6a6480').r(4, 3, 4, 2, '#3a3e4a').p(2, 1, '#b8bece').p(9, 1, '#b8bece'); });
+  A.mace = mk(16, 16, p => { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; p.t(8 + Math.cos(a) * 6 - 1, 8 + Math.sin(a) * 6 + 1, 3, 3, '#dfe6f0'); } p.d(8, 8, 5, '#3a3e4a').d(8, 8, 4, '#5c6272').d(6, 6, 1, '#b8bece').p(5, 5, '#fff'); });
+  A.arrows = [0, 1].map(f => mk(16, 26, p => { p.r(2, 10, 12, 16, '#8a5e28').r(2, 10, 12, 1, '#c08a40').r(2, 10, 1, 16, '#a87436').r(13, 10, 1, 16, '#5a3a14');
+    for (let y = 13; y < 26; y += 4) p.r(2, y, 12, 1, '#6a4418'); p.r(0, 6, 16, 5, '#5a4a78').r(0, 6, 16, 1, '#7a6a9a'); for (let i = 0; i < 4; i++) p.r(i * 4 + 1, 3, 2, 3, '#5a4a78');
+    p.r(6, 14, 4, 6, INK).r(7, 15, 2, 4, f ? '#ffd23f' : '#3a2a5a'); if (f) p.r(8, 0, 1, 4, '#e8e0d0').p(7, 0, '#fff').p(9, 0, '#fff'); }));
+  A.arrow = mk(9, 3, p => { p.r(1, 1, 6, 1, '#b8843c').r(7, 0, 2, 3, '#dfe6f0').p(8, 1, '#fff').r(0, 0, 2, 1, '#ff5a7a').r(0, 2, 2, 1, '#ff5a7a'); });
+  A.bolt = mk(18, 5, p => { p.r(3, 2, 13, 1, '#8a5e28').r(3, 1, 13, 1, '#c08a40').t(0, 4, 4, 5, '#dfe6f0').r(15, 0, 3, 5, '#3fbf5a').r(15, 2, 3, 1, '#8affb0'); });
+  A.ballista = [0, 1].map(f => mk(20, 16, p => { p.r(3, 12, 3, 4, '#5a3a14').r(14, 12, 3, 4, '#5a3a14').r(2, 9, 16, 4, '#8a5e28').r(2, 9, 16, 1, '#c08a40');
+    p.l(4, f ? 2 : 0, 4, f ? 14 : 16, '#3a3e4a'); p.r(3, 4, 3, 8, '#a87436'); if (!f) p.r(0, 7, 16, 2, '#c08a40').t(0, 8, 2, 3, '#dfe6f0'); p.l(5, f ? 3 : 1, 15, 8, '#e8e0d0').l(5, f ? 13 : 15, 15, 8, '#e8e0d0'); p.r(15, 6, 3, 4, '#3a3e4a'); }));
+  A.snap = [0, 1].map(f => mk(16, 14, p => { p.r(2, 6, 12, 8, '#2f8a44').r(2, 6, 12, 1, '#5ac26a'); if (f) { p.r(1, 0, 14, 5, '#3fae58').r(1, 0, 14, 1, '#8ae09a').r(2, 4, 12, 3, '#c8242a'); for (let i = 0; i < 6; i++) p.p(2 + i * 2, 4, '#fff').p(3 + i * 2, 7, '#fff'); }
+    else p.r(1, 3, 14, 4, '#3fae58').r(1, 3, 14, 1, '#8ae09a').r(2, 7, 12, 1, INK); p.r(4, f ? 1 : 3, 2, 2, '#ffe08a').p(5, f ? 1 : 3, INK).r(10, f ? 1 : 3, 2, 2, '#ffe08a').p(10, f ? 1 : 3, INK); for (let i = 0; i < 3; i++) p.r(4 + i * 3, 9 + (i % 2), 2, 2, '#1f6a32'); }));
   A.shot = mk(8, 8, p => { p.d(4, 4, 3, '#2a2e3a').d(3, 3, 1, '#7a8090'); });
   A.rock = mk(14, 14, p => { p.d(7, 7, 6, '#8a7a6a').d(6, 6, 4, '#a89886').d(5, 5, 1, '#c8b8a4').l(8, 3, 10, 7, '#5a4e42').l(10, 7, 8, 10, '#5a4e42').l(3, 9, 6, 11, '#5a4e42'); });
   A.bomb = [0, 1].map(f => mk(12, 14, p => { p.d(6, 8, 5, f ? '#c8242a' : '#2a2a36').d(4, 6, 1, f ? '#ffb0a0' : '#7a7a90').r(5, 1, 2, 3, '#b8843c').p(7, 0, '#ffd23f').p(8, 1, f ? '#fff' : '#ff7a1a'); }));
@@ -115,14 +128,38 @@ function makeArt() {
   A.ice = mk(14, 18, p => { p.r(0, 0, 14, 18, 'rgba(140,216,255,.55)').r(0, 0, 14, 1, '#e8fbff').r(0, 0, 1, 18, '#e8fbff').l(3, 3, 6, 6, '#fff').l(8, 10, 10, 13, '#fff'); });
   A.wizard = {};
 }
-function wizardSprite(sk, mad) {
-  const key = sk.name + (mad ? 1 : 0); if (ART.wizard[key]) return ART.wizard[key];
-  const a = sk.c[0], b = sk.c[1], ad = shade(a, .7);
-  return ART.wizard[key] = mk(20, 26, p => {
-    p.t(3, 25, 14, 12, a).r(3, 22, 14, 4, a).r(3, 25, 14, 1, ad).r(9, 14, 2, 12, ad).r(5, 13, 10, 2, b);
-    p.r(5, 7, 10, 6, '#f0d4b0').r(5, 12, 10, 1, '#d8b088').r(8, 9, 1, 2, INK).r(12, 9, 1, 2, INK).l(7, mad ? 7 : 8, 9, 8, INK).l(13, mad ? 7 : 8, 11, 8, INK);
-    p.t(6, 21, 8, 9, '#f4f4f4', 1).r(6, 12, 8, 2, '#f4f4f4').r(9, 12, 2, 1, mad ? '#7a1a2a' : '#b0603a');
-    p.t(4, 6, 12, 7, a).r(3, 6, 14, 1, b).r(2, 7, 16, 1, a).p(10, 0, b).p(9, 0, b);
-    if (mad) { p.r(0, 8, 3, 2, a).r(0, 6, 2, 2, '#f0d4b0').r(17, 8, 3, 2, a).l(18, 2, 18, 9, '#8a5e28').d(18, 1, 1, b); } else { p.r(1, 15, 3, 2, a).r(16, 15, 3, 2, a).l(18, 6, 18, 24, '#8a5e28').d(18, 5, 1, b); }
+// the wizard, the boss of every tower, in one of his moods: calm, scowl (arms folded), grin, laugh, gasp (sweating),
+// dance (the victory jig). f is the animation frame (0 or 1). (true and false still mean scowl and calm.)
+function wizardSprite(sk, mood, f = 0) {
+  mood = mood === true ? 'scowl' : mood === false || !mood ? 'calm' : mood;
+  const key = sk.name + mood + f; if (ART.wizard[key]) return ART.wizard[key];
+  const a = sk.c[0], b = sk.c[1], ad = shade(a, .7), skin = '#f0d4b0', sk2 = '#d8b088', beard = '#f4f4f4', staff = '#8a5e28';
+  return ART.wizard[key] = mk(22, 28, p => {
+    const o = 1, y = mood === 'laugh' || mood === 'dance' ? f : 0;
+    // robe and belt
+    p.t(3 + o, 27, 14, 12, a).r(3 + o, 24, 14, 4, a).r(3 + o, 27, 14, 1, ad).r(9 + o, 16 + y, 2, 12, ad).r(5 + o, 15 + y, 10, 2, b);
+    // face
+    p.r(5 + o, 9 + y, 10, 6, skin).r(5 + o, 14 + y, 10, 1, sk2);
+    const ey = 11 + y;
+    if (mood === 'laugh') { p.l(7 + o, ey, 8 + o, ey - 1, INK).l(8 + o, ey - 1, 9 + o, ey, INK).l(11 + o, ey, 12 + o, ey - 1, INK).l(12 + o, ey - 1, 13 + o, ey, INK); }
+    else if (mood === 'gasp') { p.r(7 + o, ey - 1, 3, 3, '#fff').r(11 + o, ey - 1, 3, 3, '#fff').p(8 + o, ey, INK).p(12 + o, ey, INK); }
+    else { p.r(8 + o, ey, 1, 2, INK).r(12 + o, ey, 1, 2, INK); }
+    // brows: down and angry, or raised
+    if (mood === 'scowl' || mood === 'calm') { p.l(7 + o, ey - 2, 9 + o, ey - 1, INK).l(13 + o, ey - 2, 11 + o, ey - 1, INK); }
+    else if (mood === 'gasp' || mood === 'grin' || mood === 'dance') { p.l(7 + o, ey - 3, 9 + o, ey - 3, INK).l(11 + o, ey - 3, 13 + o, ey - 3, INK); }
+    // beard, and the mouth in it
+    p.t(6 + o, 23 + y, 8, 9, beard, 1).r(6 + o, 14 + y, 8, 2, beard);
+    if (mood === 'grin' || mood === 'dance') p.r(8 + o, 14 + y, 4, 1, '#7a1a2a').p(7 + o, 13 + y, '#7a1a2a').p(12 + o, 13 + y, '#7a1a2a');
+    else if (mood === 'laugh') p.r(8 + o, 14 + y, 4, 3, '#7a1a2a').r(9 + o, 16 + y, 2, 1, '#ff7a8a');
+    else if (mood === 'gasp') p.r(9 + o, 14 + y, 2, 3, '#3a0a14');
+    else p.r(9 + o, 14 + y, 2, 1, mood === 'scowl' ? '#7a1a2a' : '#b0603a');
+    // hat
+    p.t(4 + o, 8 + y, 12, 8, a).r(3 + o, 8 + y, 14, 1, b).r(2 + o, 9 + y, 16, 1, a).p(10 + o, y, b).p(9 + o, y, b);
+    // arms and the staff
+    if (mood === 'scowl') { p.r(4 + o, 18, 12, 3, ad).r(4 + o, 18, 12, 1, a).r(5 + o, 19, 2, 2, skin).r(13 + o, 19, 2, 2, skin); p.l(20, 6, 20, 27, staff).d(20, 5, 1, b); }
+    else if (mood === 'calm') { p.r(1 + o, 17, 3, 2, a).r(16 + o, 17, 3, 2, a).l(20, 8, 20, 27, staff).d(20, 7, 1, b); }
+    else if (mood === 'gasp') { p.r(2 + o, 11 + y, 3, 6, a).r(2 + o, 10 + y, 3, 2, skin).r(15 + o, 11 + y, 3, 6, a).r(15 + o, 10 + y, 3, 2, skin).p(4 + o, 7, '#7ad0ff').p(16 + o, 6, '#7ad0ff').p(16 + o, 7, '#7ad0ff').p(3 + o, 6, '#bfe8ff'); }
+    else if (mood === 'dance') { const L = f ? 5 : 13, R = f ? 13 : 5; p.r(0 + o, L, 3, 7, a).r(0 + o, L - 2, 3, 2, skin).r(17 + o, R, 3, 7, a).r(17 + o, R - 2, 3, 2, skin); }
+    else { p.r(0 + o, 9 + y, 3, 7, a).r(0 + o, 7 + y, 3, 2, skin).r(17 + o, 17, 3, 2, a).l(20, 1 + y, 20, 18, staff).d(20, y, 2, b).p(19, y - 1, '#fff'); }   // grin and laugh: the staff held high
   });
 }

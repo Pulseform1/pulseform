@@ -1,0 +1,77 @@
+# Keep Out!: master prompt
+
+You are making Keep Out!, the villain trap game on Pulsebox (box.pulseform.org), more stimulating and captivating.
+The owner pointed at a short video of an anti-platformer as the reference for how it should feel. This document is what
+that video teaches, turned into a design for our own game. Build to it, test against it, and where it is silent,
+decide the way a player would want and note the decision at the bottom.
+
+## What the reference shows (the feel to reach)
+
+- **You are the boss at the end of the level.** A big grumpy character sits on top of a tall tower at the end of the
+  road and pulls faces: arms crossed and scowling while heroes come, smug when they fall, sweating when they reach the
+  door. The boss is on screen and alive the whole time.
+- **Hordes, not trickles.** Dozens of small cheerful heroes pour in at once, jumping, stacking up against walls,
+  bouncing off traps in high arcs, flying in every direction. Crowds are the spectacle.
+- **Money, then a shop of cards.** Stopping heroes earns money. Between waves a row of cards slides in, each a trap
+  with a picture, a name and "Build x13", and you buy what you can afford. Better traps cost more.
+- **A grid you build on.** The build view shows a light grid. The trap you hold follows your finger as a ghost in a
+  dashed box; where it cannot go, the box is red and hatched.
+- **Traps you recognise at a glance:** pits, brick walls, spikes in the ceiling, spike balls, saws on rails, spiked
+  maces on chains that slam down, arrow towers, zap coils, chains of fireballs, giant arrows fired from the wall, and
+  something with teeth waiting in the water at the end.
+- **The level expands.** The road grows as the game goes on, into new places (a dark castle inside, a purple dusk),
+  and the explosions get bigger as your machine grows.
+- **Every hit is loud.** Shakes, flashes, sparks, heroes popping, a little pause on a big hit.
+
+## It must stay our own game
+
+The genre and its mechanics are free to use; the reference's name, characters, art and look are not. Our boss is the
+grumpy wizard (not a crab), our traps have our own names and pixel art, our heroes are our own. No blood: heroes pop
+into stars and their hats float away. Never the red #ff4655.
+
+## The five things that must be true
+
+1. **The boss is alive.** The wizard is big on his tower, readable at a glance, and reacts to everything: a scowl and
+   crossed arms when a wave starts, a grin and a laugh on a combo, a gasp and sweat when someone reaches the door, a
+   victory dance at the end, and a speech bubble now and then ("GET OFF MY LAWN!", "MWAHAHA!").
+2. **Money and a shop drive every wave.** Each hero stopped pays gold (champions far more, combos a bonus, a clean
+   wave a bonus). The shop shows five cards with a price each; buy as many as you can afford, reroll for a little
+   gold, and one card in each shop is free. Prices make choices matter: cheap bricks and pits, mid spike balls and
+   saws, expensive arrow towers and slammers. Before buying you can see which heroes are coming next.
+3. **The trap set matches the reference.** As well as the current traps: a **Chain Mace** (a spiked ball on a chain
+   that swings down and slams), an **Arrow Tower** (a wooden tower that shoots arcs of arrows at the nearest heroes),
+   a **Snapper Pool** (a pit of water with a hungry snapper in it), and a **Ballista** (a giant arrow fired along the
+   road from a wall, through everything in its path).
+4. **It is a spectacle.** Heroes fly in arcs with spin and a little trail, crowds pile up, champion kills slow time
+   for a moment, big hits pause the game for a few frames, the screen shakes in proportion, a wave starts with a
+   banner and a horn and the hero count, and when the road grows the camera pans across the new land.
+5. **Building feels exact.** In the build phase a light grid covers the buildable area. The held trap is a ghost in a
+   dashed box: green when it fits, red and hatched when it does not.
+
+## Systems (where each lives)
+
+- `00-game.js`: the lists: traps (with shop price), heroes, towers, perks.
+- `10-sim.js`: the fixed-step simulation (heroes, traps, the learning horde, gold earned). No drawing.
+- `20-play.js`: waves, the shop (buy, reroll, free card, next-wave preview), the camera, rooms.
+- `30-art.js`: every sprite, painted in code (pixel art, one-pixel dark outline).
+- `40-draw.js`: the screens, the wizard's moods and speech, the grid and ghost, the juice.
+
+## Acceptance checks
+
+- Unit simulation: every tower can be cleared by a sensible scripted builder that shops; the learning horde still
+  makes the late towers hard for a builder that never changes its traps; no wave stalls.
+- Browser: a whole tower plays through the shop and build phases with no errors; the shop buys, rerolls and frees
+  correctly; gold never goes negative; co-op keeps gold and the road identical on both screens.
+- Chromebook stand-in (CPU slowed four times): 45 fps or better with a full road and a big horde.
+- Screenshots: the shop, a build with the grid and ghost, a wave in full flight, the wizard's moods.
+
+## Decisions taken while building
+
+(Add to this list as you go.)
+
+## Done in this pass (2026-12-10)
+- Shop replaces the free draft: gold = coins from kills (1, tank 3, champion 12) + wave bonus (8 + 2 x wave, +10 clean) + 32 to start. Prices are PRICE0 x 1.5 (one knob in 00-game.js). One free card per shop, perk sometimes in slot 5, reroll 5 then +4.
+- Wizard boss on a balcony with moods (calm, scowl, grin, laugh, gasp, dance) and speech lines (go, combo 8/20, champion, knock, shop, clean wave, hurt). Shown as a portrait when the tower is off screen.
+- New traps: Chain Mace, Arrow Tower, Snapper Pool, Ballista, with art and shots.
+- Juice: wave banner + horn, slow-mo and hit-stop on champion kills, flung-hero trails, build grid, dashed ghost and red hatched invalid spot, NEW ROAD outline and camera pan to new land.
+- Balance (random builder, 20 seeds): towers 1-6 win 16-20/20, Cloudtop 3/20 without the boot, 16/20 with it. Browser full tower won 3 stars; co-op/versus/party sync; 54 fps at 4x CPU slowdown.

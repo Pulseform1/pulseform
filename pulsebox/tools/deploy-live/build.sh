@@ -18,7 +18,7 @@ FH=943c0bb    # Flop Hoops: CPU levels, dunks, 2-point shots, ON FIRE, comeback 
 DDV=28b4443   # Dicedelve: d20s, relics, bosses, VFX, animations, new knight (page, media and hub entry)
 DDI=7fd210812c6e033b20d5aacbac19efc6db48f5af   # Delivery Disaster, no blood or gore (before: 6ea27b02; chaos update: guide, detours, barrels, new events, coworker crashes, crash damage; with gore, gigs, garage, smoother Low): page, media, hub entry and its room server (delivery-rooms.js, DELIVERY binding, migration v11)
 CBV=78601c74   # Critter Breeder: tower twists, perks and chests, twin eggs, recipes and generations, animated critters, new main menu (before: tower luck bonus and stronger brews) (page, media and hub entry)
-KOV=6013289eaf8ad22fb8d2037b559dda3d06002873   # Keep Out!: learning horde, building locked in waves, road slider, victory screen, new cover (before: 7fd21081 longer roads; 8510b1f5 pixel rebuild, d75e281b first version) (page, media and hub entry)
+KOV=40821b39555bca2c63ff1b1232ef7ea63108de2e   # Keep Out!: gold shop, talking wizard, 4 new traps, juice (before: 6013289e learning horde, building locked in waves, road slider, victory screen, new cover; learning horde, building locked in waves, road slider, victory screen, new cover (before: 7fd21081 longer roads; 8510b1f5 pixel rebuild, d75e281b first version) (page, media and hub entry)
 LHV=aafb5d93107cc353547c28bba84cf3ddddb8a804   # Lighthouse Keeper Rush: first-person co-op for 1 to 3 keepers (page, media and hub entry)
 CWH=52b59af   # Cloudwash: revamped look and spray, grime painted kind by kind, richer scenes, a STYLE shop of looks
 cd "$REPO"
