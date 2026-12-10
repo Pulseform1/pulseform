@@ -6,7 +6,7 @@
   const MENU_CSS = `
 .wc-w1{display:flex;justify-content:center;font-size:min(clamp(50px,11.5vh,104px),15vw);transform:rotate(-2.5deg)}
 .wc-lt{display:inline-block;color:#ff3b3b;-webkit-text-stroke:6px #14161c;paint-order:stroke fill;text-shadow:0 7px 0 #8d0f1a,0 12px 0 rgba(0,0,0,.35)}
-.wc-logo{display:block;width:min(calc(100% - 64px),660px,calc(26vh * 2.63));height:auto;margin:6px auto 0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35)) drop-shadow(0 0 16px rgba(0,0,0,.4));pointer-events:none;-webkit-user-drag:none}
+.wc-logo{display:block;width:min(calc(100% - 64px),660px,calc(26vh * 2.5));height:auto;margin:6px auto 0;filter:drop-shadow(0 6px 0 rgba(0,0,0,.35)) drop-shadow(0 0 16px rgba(0,0,0,.4));pointer-events:none;-webkit-user-drag:none}
 .wc-title.intro .wc-logo{animation:wcLogoIn .8s cubic-bezier(.2,1.3,.4,1) backwards}@keyframes wcLogoIn{from{opacity:0;transform:scale(1.2)}}
 .wc-title .wc-lane{top:auto;height:46%;border-radius:0}
 .wc-title.intro .wc-lt{animation:wcIn .7s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--i) * 60ms + .15s)}
