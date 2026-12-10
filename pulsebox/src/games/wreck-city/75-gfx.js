@@ -45,6 +45,26 @@
   }
   const toon = (color, o) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: toonGrad() }, o || {}));
   const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
+  // the see-through cut: a round hole (with a dark cartoon rim) around the line from the camera to the player, so
+  // whatever is in the way never hides you. Off (one uniform test) unless a building actually hides you (render3).
+  function addCut(m) {
+    const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = (sh, rr0) => {
+      if (prev) prev.call(m, sh, rr0);
+      sh.uniforms.uCut = X.cut; sh.uniforms.uCam = X.camU;
+      sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform vec4 uCut;\nuniform vec3 uCam;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('void main() {', `void main() {
+  if (uCut.w > 0.0) {
+    vec3 sg = uCut.xyz - uCam; float L = length(sg); vec3 sd = sg / L; float t = dot(vWP - uCam, sd);
+    if (t > 0.0 && t < L - 14.0) {
+      float r = uCut.w * clamp(t / L, 0.25, 1.0), d = length(vWP - uCam - sd * t);
+      if (d < r) discard;   // a clean round hole (no see-through checkerboard, which read as grain on phones)
+      if (d < r + 5.0) { gl_FragColor = vec4(0.08, 0.09, 0.11, 1.0); return; }
+    }
+  }`);
+    };
+    m.customProgramCacheKey = () => 'cut' + pk; return m;
+  }
   const basic = (color, o) => new THREE.MeshBasicMaterial(Object.assign({ color }, o || {}));
   // the cartoon outline: the same shape drawn again, black, inside out and pushed out along its normals
   function outlineMat(w) {
@@ -153,25 +173,15 @@
     X.cut = { value: new THREE.Vector4(0, 0, 0, 0) }; X.camU = { value: new THREE.Vector3() };
     const m = lam(0xffffff, { vertexColors: true, map: win });
     m.onBeforeCompile = sh => {
-      sh.uniforms.uCut = X.cut; sh.uniforms.uCam = X.camU;
-      sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform vec4 uCut;\nuniform vec3 uCam;\nvarying vec3 vWP;\n' + sh.fragmentShader
-        .replace('void main() {', `void main() {
-  if (uCut.w > 0.0) {
-    vec3 sg = uCut.xyz - uCam; float L = length(sg); vec3 sd = sg / L; float t = dot(vWP - uCam, sd);
-    if (t > 0.0 && t < L - 14.0) {
-      float r = uCut.w * clamp(t / L, 0.25, 1.0), d = length(vWP - uCam - sd * t);
-      if (d < r) discard;   // a clean round hole (no see-through checkerboard, which read as grain on phones)
-      if (d < r + 5.0) { gl_FragColor = vec4(0.08, 0.09, 0.11, 1.0); return; }   // with a dark cartoon rim
-    }
-  }`)
+      sh.fragmentShader = sh.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace('#include <color_fragment>', 'vec4 txw = texture2D(map, vUv);\ndiffuseColor.rgb *= mix(vColor, txw.rgb, txw.a);');
     };
     m.customProgramCacheKey = () => 'bld';
-    X.bmat = m;
-    X.vmat = lam(0xffffff, { vertexColors: true });
-    X.vtoon = toon(0xffffff, { vertexColors: true });
+    X.bmat = addCut(m);
+    // the roofs' extras (snow, plants, vents, signs, lights) open the same hole, or they would still hide you
+    X.vmat = addCut(lam(0xffffff, { vertexColors: true }));
+    X.vtoon = addCut(toon(0xffffff, { vertexColors: true }));
     X.olPerson = outlineMat(.75); X.olTree = outlineMat(.07);
     // a soft round shadow for everything that moves
     X.glowTex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });

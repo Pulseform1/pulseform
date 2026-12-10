@@ -46,6 +46,14 @@
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
       acid: mk(new THREE.CylinderGeometry(1, 1, .5, 18), basic(0x7cff3a, { transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 40, { order: 3 }),
     };
+    // the player's x-ray: the same instance slots (the player is always drawn first, so slots 0..n), in a flat colour,
+    // drawn only where something is already in front of them (a roof, a tree, a car), so a building never hides you.
+    // Order: the world (0-1), then this (3), then the people themselves (4), so it never paints over your own body.
+    { const xm = basic(0xffd23f, { depthFunc: THREE.GreaterDepth, depthWrite: false }); X.xr = {};
+      for (const k of ['leg', 'hip', 'torso', 'arm', 'hand', 'head', 'hair', 'gun', 'visor', 'mask']) {
+        const P = I[k], q = new THREE.InstancedMesh(P.m.geometry, xm, P.max); q.instanceMatrix = P.m.instanceMatrix; q.count = 0; q.visible = false; q.frustumCulled = false; q.renderOrder = 3; sc.add(q);
+        P.m.renderOrder = 4; if (P.ol) P.ol.renderOrder = 4; X.xr[k] = { m: q, n: 0 };
+      } }
     { // a shoe print: the ball of the foot and the heel, toe pointing along +x
       const sole = new THREE.Shape(); sole.absellipse(1.8, 0, 3.3, 1.9, 0, TAU); const heel = new THREE.Shape(); heel.absellipse(-3.4, 0, 1.7, 1.5, 0, TAU);
       const geo = new THREE.ShapeGeometry([sole, heel], 6).rotateX(-Math.PI / 2);
@@ -59,6 +67,8 @@
     X.aim.renderOrder = 7; sc.add(X.aim);
     X.booms = []; for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), basic(0xfff6d0, { transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 6; sc.add(m); X.booms.push(m); }
     initMeta3();
+    // hats, gear and other solid extras draw after the x-ray too, or a backpack would light up the shirt under it
+    for (const k in I2) { const P = I2[k]; if (!P.m.material.transparent && !P.m.renderOrder) { P.m.renderOrder = 4; if (P.ol) P.ol.renderOrder = 4; } }
   }
   // skulls (rampages) and the shop markers: part of the district's group
   function cityMarkers() {
@@ -446,13 +456,15 @@
     for (const k in I) reset(I[k]); if (I2) for (const k in I2) reset(I2[k]);
     // only what the camera can see (the ground under the screen, plus a margin for things standing up into view)
     const V = GS.view, nearP = (p, m = 140) => p.x > V.x0 - m && p.x < V.x1 + m && p.y > V.y0 - m && p.y < V.y1 + m && Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
+    const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);   // first: the x-ray reuses its slots
+    for (const k in X.xr) X.xr[k].n = I[k].n;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
     for (const p of GS.peds) if (!p.dead && nearP(p, 140 + 60 * bigOf(p))) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
-    const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
     drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawDecay3(fx, fy, R2, dt); drawMeta3(fx, fy, R2); drawSea3(fx, fy, R2);
     for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
     for (const k in I) flush(I[k]);
+    for (const k in X.xr) { const r = X.xr[k]; r.m.count = r.n; r.m.visible = r.n > 0 && !K.bot; }
     // the aim ring under the mouse
     const src = pl.car || pl;
     X.aim.visible = !pl.dead && !GS.touch && !K.bot;

@@ -1551,8 +1551,18 @@ const GAME = {
     const pl = GS.pl;
     if (p.burn > 0) { p.burn -= dt; hurt(p, 14 * dt, { how: 'burn', a: p.mv, src: p.burnBy }); if (R() < dt * 6) GS.fire.push({ x: p.x + rr(-6, 6), y: p.y + rr(-6, 6), t: 0, T: .5, r: 10 }); if (p.dead) return; }
     const me = pl.car || pl, dme = hyp(me.x - p.x, me.y - p.y);
+    // the dead police have to actually notice you before they hunt or shoot: you must be in the open in front of them
+    // (or right next to them, or shooting close by) for a moment. Out of sight, they slowly lose you again.
+    let seen = false;
+    if (k.law && !pl.dead) {
+      seen = dme < 560 && los(p.x, p.y, me.x, me.y);
+      const front = Math.abs(angD(p.a, Math.atan2(me.y - p.y, me.x - p.x))) < 1.15, loud = (pl.shotT || 0) > K.t - .6 && dme < 380;
+      const was = p.spot || 0;
+      p.spot = seen && (front || p.aggro || dme < 120 || loud) ? Math.min(1.4, was + dt * (dme < 200 ? 1.8 : dme < 380 ? 1.1 : .7)) : Math.max(0, was - dt * (seen ? .3 : .7));
+      if (was < .6 && p.spot >= .6) p.spotT = K.t;
+    }
     if (GS.mode === 'city' && !p.boss) {
-      if (!p.aggro && !pl.dead && dme < (k.law ? 420 : 300) && los(p.x, p.y, me.x, me.y)) p.aggro = true;
+      if (!p.aggro && !pl.dead && (k.law ? p.spot >= .6 && dme < 420 : dme < 300 && los(p.x, p.y, me.x, me.y))) p.aggro = true;
       if (p.aggro && (dme > 1300 || pl.dead)) { p.aggro = false; pickTarget(p); }
     } else p.aggro = true;
     const tgt = pl.dead || !p.aggro ? null : me, big = bigOf(p);
@@ -1562,7 +1572,7 @@ const GAME = {
       const reach = (pl.car ? pl.car.d.len / 2 + 8 : 20) * big, d = dme;
       p.a = Math.atan2(tgt.y - p.y, tgt.x - p.x);
       // the dead police still remember their guns: in range and in sight they stop and shoot, and only bite up close
-      const see = k.gun && d > reach && d < 560 && los(p.x, p.y, tgt.x, tgt.y);
+      const see = k.gun && d > reach && d < 560 && seen && p.spot >= .6;
       if (see && p.cd <= 0) zombieShoot(p, k, tgt);
       if (see && d < (k.gun === 'smg' ? 300 : 250)) { /* hold still and shoot */ }
       else if (d > reach) {
@@ -3149,7 +3159,7 @@ const GAME = {
   }
   function seaMats() {
     if (SEA_M.A) return SEA_M;
-    SEA_M.A = basic(0xffffff, { vertexColors: true }); SEA_M.B = basic(0xffffff, { vertexColors: true }); SEA_M.F = basic(0xffffff, { vertexColors: true });
+    SEA_M.A = addCut(basic(0xffffff, { vertexColors: true })); SEA_M.B = addCut(basic(0xffffff, { vertexColors: true })); SEA_M.F = addCut(basic(0xffffff, { vertexColors: true }));
     return SEA_M;
   }
   const BULB = ['#ff3b3b', '#ffd23f', '#4dff7a', '#4da3ff', '#ff8ad8'];
@@ -3925,7 +3935,7 @@ const GAME = {
       g.fillStyle = 'rgba(60,45,30,.25)'; for (let k = 0; k < 18; k++) g.fillRect(x + 3 + th(i, k) * 54, y + 3 + th(k, i + 9) * 84, 3, 3);
     });
     const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
-    X.signTex = t; X.signMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: t, vertexColors: true, side: THREE.DoubleSide });
+    X.signTex = t; X.signMat = addCut(new THREE.MeshLambertMaterial({ color: 0xffffff, map: t, vertexColors: true, side: THREE.DoubleSide }));
     return t;
   }
   function signGB(x, z) { const k = Math.floor(x / 1024) + ',' + Math.floor(z / 1024); let g = X._sg.get(k); if (!g) X._sg.set(k, g = new GB()); return g; }
@@ -4388,6 +4398,26 @@ const GAME = {
   }
   const toon = (color, o) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: toonGrad() }, o || {}));
   const lam = (color, o) => new THREE.MeshLambertMaterial(Object.assign({ color }, o || {}));
+  // the see-through cut: a round hole (with a dark cartoon rim) around the line from the camera to the player, so
+  // whatever is in the way never hides you. Off (one uniform test) unless a building actually hides you (render3).
+  function addCut(m) {
+    const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
+    m.onBeforeCompile = (sh, rr0) => {
+      if (prev) prev.call(m, sh, rr0);
+      sh.uniforms.uCut = X.cut; sh.uniforms.uCam = X.camU;
+      sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform vec4 uCut;\nuniform vec3 uCam;\nvarying vec3 vWP;\n' + sh.fragmentShader.replace('void main() {', `void main() {
+  if (uCut.w > 0.0) {
+    vec3 sg = uCut.xyz - uCam; float L = length(sg); vec3 sd = sg / L; float t = dot(vWP - uCam, sd);
+    if (t > 0.0 && t < L - 14.0) {
+      float r = uCut.w * clamp(t / L, 0.25, 1.0), d = length(vWP - uCam - sd * t);
+      if (d < r) discard;   // a clean round hole (no see-through checkerboard, which read as grain on phones)
+      if (d < r + 5.0) { gl_FragColor = vec4(0.08, 0.09, 0.11, 1.0); return; }
+    }
+  }`);
+    };
+    m.customProgramCacheKey = () => 'cut' + pk; return m;
+  }
   const basic = (color, o) => new THREE.MeshBasicMaterial(Object.assign({ color }, o || {}));
   // the cartoon outline: the same shape drawn again, black, inside out and pushed out along its normals
   function outlineMat(w) {
@@ -4496,25 +4526,15 @@ const GAME = {
     X.cut = { value: new THREE.Vector4(0, 0, 0, 0) }; X.camU = { value: new THREE.Vector3() };
     const m = lam(0xffffff, { vertexColors: true, map: win });
     m.onBeforeCompile = sh => {
-      sh.uniforms.uCut = X.cut; sh.uniforms.uCam = X.camU;
-      sh.vertexShader = 'varying vec3 vWP;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform vec4 uCut;\nuniform vec3 uCam;\nvarying vec3 vWP;\n' + sh.fragmentShader
-        .replace('void main() {', `void main() {
-  if (uCut.w > 0.0) {
-    vec3 sg = uCut.xyz - uCam; float L = length(sg); vec3 sd = sg / L; float t = dot(vWP - uCam, sd);
-    if (t > 0.0 && t < L - 14.0) {
-      float r = uCut.w * clamp(t / L, 0.25, 1.0), d = length(vWP - uCam - sd * t);
-      if (d < r) discard;   // a clean round hole (no see-through checkerboard, which read as grain on phones)
-      if (d < r + 5.0) { gl_FragColor = vec4(0.08, 0.09, 0.11, 1.0); return; }   // with a dark cartoon rim
-    }
-  }`)
+      sh.fragmentShader = sh.fragmentShader
         .replace('#include <map_fragment>', '')
         .replace('#include <color_fragment>', 'vec4 txw = texture2D(map, vUv);\ndiffuseColor.rgb *= mix(vColor, txw.rgb, txw.a);');
     };
     m.customProgramCacheKey = () => 'bld';
-    X.bmat = m;
-    X.vmat = lam(0xffffff, { vertexColors: true });
-    X.vtoon = toon(0xffffff, { vertexColors: true });
+    X.bmat = addCut(m);
+    // the roofs' extras (snow, plants, vents, signs, lights) open the same hole, or they would still hide you
+    X.vmat = addCut(lam(0xffffff, { vertexColors: true }));
+    X.vtoon = addCut(toon(0xffffff, { vertexColors: true }));
     X.olPerson = outlineMat(.75); X.olTree = outlineMat(.07);
     // a soft round shadow for everything that moves
     X.glowTex = canvasTex(64, 64, g => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
@@ -4876,6 +4896,14 @@ const GAME = {
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
       acid: mk(new THREE.CylinderGeometry(1, 1, .5, 18), basic(0x7cff3a, { transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 40, { order: 3 }),
     };
+    // the player's x-ray: the same instance slots (the player is always drawn first, so slots 0..n), in a flat colour,
+    // drawn only where something is already in front of them (a roof, a tree, a car), so a building never hides you.
+    // Order: the world (0-1), then this (3), then the people themselves (4), so it never paints over your own body.
+    { const xm = basic(0xffd23f, { depthFunc: THREE.GreaterDepth, depthWrite: false }); X.xr = {};
+      for (const k of ['leg', 'hip', 'torso', 'arm', 'hand', 'head', 'hair', 'gun', 'visor', 'mask']) {
+        const P = I[k], q = new THREE.InstancedMesh(P.m.geometry, xm, P.max); q.instanceMatrix = P.m.instanceMatrix; q.count = 0; q.visible = false; q.frustumCulled = false; q.renderOrder = 3; sc.add(q);
+        P.m.renderOrder = 4; if (P.ol) P.ol.renderOrder = 4; X.xr[k] = { m: q, n: 0 };
+      } }
     { // a shoe print: the ball of the foot and the heel, toe pointing along +x
       const sole = new THREE.Shape(); sole.absellipse(1.8, 0, 3.3, 1.9, 0, TAU); const heel = new THREE.Shape(); heel.absellipse(-3.4, 0, 1.7, 1.5, 0, TAU);
       const geo = new THREE.ShapeGeometry([sole, heel], 6).rotateX(-Math.PI / 2);
@@ -4889,6 +4917,8 @@ const GAME = {
     X.aim.renderOrder = 7; sc.add(X.aim);
     X.booms = []; for (let k = 0; k < 8; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), basic(0xfff6d0, { transparent: true, depthWrite: false })); m.visible = false; m.renderOrder = 6; sc.add(m); X.booms.push(m); }
     initMeta3();
+    // hats, gear and other solid extras draw after the x-ray too, or a backpack would light up the shirt under it
+    for (const k in I2) { const P = I2[k]; if (!P.m.material.transparent && !P.m.renderOrder) { P.m.renderOrder = 4; if (P.ol) P.ol.renderOrder = 4; } }
   }
   // skulls (rampages) and the shop markers: part of the district's group
   function cityMarkers() {
@@ -5276,13 +5306,15 @@ const GAME = {
     for (const k in I) reset(I[k]); if (I2) for (const k in I2) reset(I2[k]);
     // only what the camera can see (the ground under the screen, plus a margin for things standing up into view)
     const V = GS.view, nearP = (p, m = 140) => p.x > V.x0 - m && p.x < V.x1 + m && p.y > V.y0 - m && p.y < V.y1 + m && Math.abs(p.x - fx) < R2 && Math.abs(p.y - fy) < R2;
+    const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);   // first: the x-ray reuses its slots
+    for (const k in X.xr) X.xr[k].n = I[k].n;
     for (const c of GS.corpses) if (nearP(c)) drawCorpse3(c);
     for (const p of GS.peds) if (!p.dead && nearP(p, 140 + 60 * bigOf(p))) drawPerson3(p, KINDS[p.kind].gun && p.aggro ? KINDS[p.kind].gun : null);
-    const pl = GS.pl; if (!pl.dead && !pl.car) drawPerson3(pl, pl.weapon);
     for (const o of GS.gibs) if (nearP(o)) drawGib3(o);
     drawCars(fx, fy, R2 + 200); drawEffects3(fx, fy, R2); drawPickups3(fx, fy, R2); drawDecay3(fx, fy, R2, dt); drawMeta3(fx, fy, R2); drawSea3(fx, fy, R2);
     for (const p of city.props) if (p.mesh) { p.mesh.visible = !(p.dead && p.k === 'barrel'); if (p.k === 'pump' && p.dead && p.mesh.material !== p.deadMat) p.mesh.material = p.deadMat; }
     for (const k in I) flush(I[k]);
+    for (const k in X.xr) { const r = X.xr[k]; r.m.count = r.n; r.m.visible = r.n > 0 && !K.bot; }
     // the aim ring under the mouse
     const src = pl.car || pl;
     X.aim.visible = !pl.dead && !GS.touch && !K.bot;
@@ -5404,6 +5436,7 @@ const GAME = {
     stormsmg: { crack: .45, body: 4200, thump: 170, len: .04, tail: .3 },
   };
   function gunShot(id, x, y, byPlayer) {
+    if (byPlayer && GS && GS.pl) GS.pl.shotT = K.t;   // the police nearby hear it (see stepZombie)
     if (!auOk()) return;
     const t = AU.ctx.currentTime, j = rr(.92, 1.08);
     // rapid guns: keep at most ~25 shots a second each so a phone keeps up
@@ -6180,6 +6213,14 @@ const GAME = {
       const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
     const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
+    // the dead police noticing you: a yellow ? fills in while they look, a red ! for a moment once they've spotted you
+    if (!GS.pl.dead) for (const p of GS.peds) {
+      if (p.dead || !(p.spot > .05) || !KINDS[p.kind].law) continue;
+      const alert = p.spot >= .6; if (alert && !(K.t - (p.spotT || -9) < 1.4)) continue;
+      const s = toScreen(p.x, p.y, 62 * bigOf(p)); if (!s) continue;
+      g.globalAlpha = alert ? 1 : .35 + Math.min(1, p.spot / .6) * .65;
+      txt(g, alert ? '!' : '?', s[0], s[1] - (alert ? Math.max(0, 1 - (K.t - p.spotT) * 6) * 10 : 0), HF(alert ? 30 : 24), alert ? '#ff4d4d' : '#ffd23f', 'center', 5); g.globalAlpha = 1;
+    }
     for (const p of GS.pops) {
       if (p.y0 === undefined) p.y0 = p.y;
       const s = toScreen(p.x, p.y0, 52 + p.t * 70); if (!s) continue;

@@ -227,7 +227,7 @@
   }
   function seaMats() {
     if (SEA_M.A) return SEA_M;
-    SEA_M.A = basic(0xffffff, { vertexColors: true }); SEA_M.B = basic(0xffffff, { vertexColors: true }); SEA_M.F = basic(0xffffff, { vertexColors: true });
+    SEA_M.A = addCut(basic(0xffffff, { vertexColors: true })); SEA_M.B = addCut(basic(0xffffff, { vertexColors: true })); SEA_M.F = addCut(basic(0xffffff, { vertexColors: true }));
     return SEA_M;
   }
   const BULB = ['#ff3b3b', '#ffd23f', '#4dff7a', '#4da3ff', '#ff8ad8'];
