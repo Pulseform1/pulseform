@@ -63,7 +63,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("book"), na = wordT("s4", /^name/i); bell(s.t0 + 0.1, 1); whoosh(ctx, sfx, na - 0.12, 0.25, 0.15); thunder(s.t0 + 0.5, 0.35, false); }
   // ===== it wasn't: the music cuts out on the stamp; the shutter; the face splitting; three bangs on the metal (scare 1)
   { const s = S("shut1"), pu = wordT("s5", /^pull/i), st = wordT("s5", /^shutter/i) + 0.05; tapeStop(s.t0, 0.3); bang(s.t0 + 0.05, 0.5); press(st - 0.15);
-    sting(st - 0.12, 1); shutterDown(st, 0.22); [0.5, 0.85, 1.15].forEach((d) => bang(st + d, 1)); groan(ctx, big, st + 0.3, 1.4, 0.2); }
+    sting(st - 0.12, 1); shutterDown(st, 0.22); [0.4, 0.65, 0.9].forEach((d) => bang(st + d, 1)); groan(ctx, big, st + 0.3, 1.4, 0.2); }
   // ===== night two: the pulse back, lighter; the ID sliding; the count, a click per finger
   { const t0 = S("id").t0, t1 = S("six").t0; cue(t0, t1, 0.7, true); bell(t0 + 0.12, 0.8); const s = S("id"), idw = wordT("s6", /^ID/i); hiss(ctx, sfx, { t: idw - 0.3, dur: 0.9, gain: 0.03, freq: 1800, q: 1.2, attack: 0.2, release: 0.3 }); }
   { [/^one/i, /^two/i, /^three/i, /^four/i, /^five/i].forEach((re, i) => tone(ctx, sfx, { t: wordT("s7", re), dur: 0.15, freq: 600 + i * 90, type: "triangle", gain: 0.035, release: 0.12 })); }
@@ -76,11 +76,9 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("noshadow"), jump = wordT("s9", /^didn/i) + 0.42; tone(ctx, music, { t: s.t0, dur: jump - s.t0, freq: mtof(26), type: "sine", gain: 0.05, attack: 0.5, release: 0.1 }); whisper(s.t0 + 0.3, jump - s.t0 - 0.4, 0.6);
     sting(jump, 1.1); thunder(jump, 0.8); tone(ctx, sfx, { t: jump + 0.1, dur: s.t1 - jump, freq: 1900, glideTo: 1960, type: "sine", gain: 0.008, attack: 0.3, release: 0.3 }); }
   // ===== night four: the question, the answer, the stare; then the key handed over (the jingle)
-  { const t0 = S("blink").t0, t1 = S("call").t0; cue(t0, t1, 0.7, true); bell(t0 + 0.1, 0.7); const re = wordT("s10", /^real/i); hit(re - 0.1, 0.6); const gv = wordT("s11", /^gave/i); press(gv - 0.15); keys(gv + 0.05, 1.2); hiss(ctx, sfx, { t: gv, dur: 0.5, gain: 0.03, freq: 1800, q: 1.2 }); }
-  // ===== later: the room phones the desk (the game's ring), a wrong voice under the words; cut the power, the howl (scare 4)
-  { const s = S("call"); tapeStop(s.t0, 0.3); ring(s.t0 + 0.05, 2); tone(ctx, music, { t: s.t0, dur: s.dur, freq: mtof(27), type: "sawtooth", gain: 0.03, cutoff: 260, attack: 0.1, release: 0.2 }); const ro = wordT("s12", /^room/i); static_(ro + 0.4, s.t1 - ro - 0.4, 0.5);
-    tone(ctx, sfx, { t: ro + 0.4, dur: s.t1 - ro - 0.3, freq: 90, glideTo: 70, type: "sawtooth", gain: 0.02, cutoff: 500, vibrato: 4, vibratoDepth: 10, attack: 0.1, release: 0.2 }); }
-  { const s = S("cut"), cu = wordT("s13", /^cut/i); riser(ctx, music, s.t0, cu - s.t0, 0.05); breaker(cu); hit(cu, 0.9); const dk = cu + 0.35 + 0.12; tone(ctx, sfx, { t: dk - 0.1, dur: 0.12, freq: 60, type: "sawtooth", gain: 0.03, release: 0.05 }); sting(dk + 0.03, 0.8); howl(dk + 0.1, 1.2); }
+  { const s = S("blink"), E = line("s10").t + line("s10").edur; cue(s.t0, E - 0.05, 0.7, true); bell(s.t0 + 0.1, 0.7); const re = wordT("s10", /^real/i); hit(re - 0.1, 0.6); tone(ctx, sfx, { t: re, dur: E - re, freq: 3100, glideTo: 3300, type: "sine", gain: 0.006, attack: 0.3 });
+    // the near miss: a half-pressed KEY click, then the slam on SHUTTER, the sting as it lunges, two bangs, a howl
+    click(ctx, sfx, re - 0.2, 0.15); press(E + 0.06); sting(E + 0.1, 1.1); shutterDown(E + 0.12, 0.2); bang(E + 0.45, 1); bang(E + 0.68, 1); howl(E + 0.5, 0.6); }
   // ===== night five: the checks tick, the cue bigger (each a chime); the smile; the slow reach with the heartbeat
   { const t0 = S("last").t0, t1 = S("smile").t0; cue(t0, t1, 0.9, true); bell(t0 + 0.08, 0.9); [/^book/i, /^ID/i, /^fingers/i, /^shadow/i].forEach((re, i) => tone(ctx, sfx, { t: wordT("s14", re), dur: 0.2, freq: mtof(74 + [0, 3, 7, 12][i]), type: "square", gain: 0.03, cutoff: 3000, release: 0.15 })); }
   { const s = S("smile"); tapeStop(s.t0, 0.4); tone(ctx, music, { t: s.t0, dur: s.dur, freq: mtof(50), glideTo: mtof(51), type: "sine", gain: 0.03, attack: 0.3, release: 0.1 }); musicBox(s.t0, s.t1, 0.7); tone(ctx, sfx, { t: s.t0 + 0.1, dur: s.dur, freq: 3200, glideTo: 3350, type: "sine", gain: 0.005, attack: 0.5 }); }
@@ -89,7 +87,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("tv"), ra = wordT("s17", /^raincoat/i); static_(s.t0, 0.15, 0.6); for (let x = s.t0; x < ra; x += 0.5) tone(ctx, sfx, { t: x, dur: 0.25, freq: 880, type: "square", gain: 0.012, release: 0.05 });
     riser(ctx, music, s.t0, s.dur + 0.3, 0.07); whoosh(ctx, sfx, ra - 0.2, 0.25, 0.2); for (let t = s.t0 + 0.1; t < s.t1; t += 0.45) heartbeat(ctx, sfx, t, 0.45); tone(ctx, music, { t: ra, dur: s.t1 - ra, freq: mtof(38), glideTo: mtof(50), type: "sawtooth", gain: 0.03, cutoff: 900, attack: 0.1 }); }
   // ===== SHUTTER: the lunge, the sting, the slam, four bangs (scare 5)
-  { const s = S("shutter"), st = wordT("s18", /^shutter/i) + 0.05; press(st - 0.12); sting(st - 0.15, 1.3); shutterDown(st, 0.2); hit(st + 0.2, 1.2); [0.45, 0.7, 0.95, 1.25].forEach((d) => bang(st + d, 1.1)); howl(st + 0.4, 0.7); }
+  { const s = S("shutter"), st = wordT("s18", /^shutter/i) + 0.05; press(st - 0.12); sting(st - 0.15, 1.3); shutterDown(st, 0.2); hit(st + 0.2, 1.2); [0.35, 0.6, 0.85].forEach((d) => bang(st + d, 1.1)); howl(st + 0.4, 0.7); }
   // ===== sunrise: birds, a warm chord; the music box in a major key
   { const s = S("dawn"); pad(ctx, music, s.t0, s.dur + 0.4, [50, 57, 62, 66, 69], { gain: 0.03, cutoff: 2000, attack: 0.3, release: 0.6, type: "triangle" }); chime(ctx, sfx, s.t0 + 0.5, 0.06);
     for (let i = 0; i < 8; i++) { const t = s.t0 + 0.3 + rnd() * (s.dur - 0.4), f = 2600 + rnd() * 1200; tone(ctx, sfx, { t, dur: 0.12, freq: f, glideTo: f * 1.3, type: "sine", gain: 0.02, release: 0.08 }); tone(ctx, sfx, { t: t + 0.13, dur: 0.1, freq: f * 1.1, glideTo: f * 0.9, type: "sine", gain: 0.015, release: 0.07 }); } }

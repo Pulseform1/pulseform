@@ -177,7 +177,6 @@ export async function makeShots(renderer, tl) {
   const stamp = (text, x, y, k, col = "#ff3a4a", rot = -0.12, px = 110) => k > 0 && kit.draw((g) => { const s = k < 0.12 ? 1.8 - 0.8 * (k / 0.12) : 1; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.globalAlpha = clamp(k * 8);
     g.font = `400 ${px}px Bungee, 'Luckiest Guy', sans-serif`; const tw = g.measureText(text).width; g.lineWidth = 14; g.strokeStyle = col; g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.roundRect(-tw / 2 - 40, -px * 0.75, tw + 80, px * 1.5, 24); g.fill(); g.stroke();
     g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 0, 6); g.restore(); });
-    g.fillStyle = "#ffd8d8"; g.font = "italic 800 52px Nunito, sans-serif"; const n = Math.floor(quote.length * clamp(lt * 1.6)); const words = quote.slice(0, n).split("|"); words.forEach((l, i) => g.fillText(l, W / 2, y + 280 + i * 70)); g.restore(); });
 
   // ------------------------------------------------------------------ cameras
   const aimC = (cam, pos, look, fov) => aim(cam, pos, look, fov);
