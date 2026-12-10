@@ -104,13 +104,18 @@ function heliCop() {
   G.scene.add(h.mdl.group, h.spot, h.pool); HELI.cops.push(h); return h;
 }
 function heliFree(h) { G.scene.remove(h.mdl.group, h.spot, h.pool); HELI.cops.splice(HELI.cops.indexOf(h), 1); HELI.pool.push(h); }
-function heliReset() { while (HELI.cops.length) heliFree(HELI.cops[0]); }
+function heliReset() { while (HELI.cops.length) heliFree(HELI.cops[0]); HELI.inT = null; }
 function heliStep(dt) {
   if (!polOn()) { if (HELI.cops.length) heliReset(); return; }
   const P = G.player; if (!P) return;
   const pv = P.state === 'drive' ? G.myVehicle : null, tgt = pv ? pv.pos : P.pos;
   const want = POL.bustedT > 0 ? 0 : POL.stars >= 5 ? 2 : POL.stars >= 4 ? 1 : 0;
-  if (HELI.cops.filter(h => !h.down && !h.leaving).length < want && Math.random() < dt * .35) {
+  // one comes a couple of seconds after you reach the wanted level (a countdown, not a dice roll each frame: on a slow
+  // phone the old random chance could leave you waiting much longer than it should)
+  const short = HELI.cops.filter(h => !h.down && !h.leaving).length < want;
+  if (!short) HELI.inT = null; else if (HELI.inT == null) HELI.inT = rand(1.5, 2.5);
+  if (short && (HELI.inT -= dt) <= 0) {
+    HELI.inT = null;
     const h = heliCop(), a = Math.random() * TAU;
     h.pos.set(tgt.x + Math.sin(a) * 140, Math.max(tgt.y, 0) + 45, tgt.z + Math.cos(a) * 140); h.vel.set(0, 0, 0); h.yaw = a + Math.PI;
     toast('Police helicopter incoming!', 'bad', '🚁');
@@ -180,7 +185,9 @@ function heliDamage(h, n, dir) {
   if (h.hp <= 0) heliDown(h, dir);
 }
 function heliDown(h, dir) {
+  // a replacement helicopter takes a while to scramble
   h.down = { t: 0, spin: rand(2.5, 4) * (Math.random() < .5 ? -1 : 1), vy: 2, fire: 0 };
+  HELI.inT = rand(20, 30);
   if (dir) { h.vel.x += dir.x * 6; h.vel.z += dir.z * 6; }
   h.spot.visible = h.pool.visible = false;
   sfx('crash', { pos: h.pos }); shake(.2);
