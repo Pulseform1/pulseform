@@ -203,7 +203,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     el.innerHTML = '<svg viewBox="0 0 40 64"><rect x="3" y="3" width="34" height="58" rx="7" fill="#2a3048" stroke="#f2f0ea" stroke-width="4"/><circle cx="20" cy="53" r="3" fill="#f2f0ea"/></svg>Turn your phone upright<small>Dead End Blvd plays in portrait</small>';
     document.body.appendChild(el);
     const side = () => innerWidth > innerHeight;
-    const check = () => { if (side() && GAME.test && GAME.test.pause) GAME.test.pause(); };
+    const check = () => { if (side() && window.WRECK) WRECK.pause(); };
     addEventListener('resize', check); addEventListener('orientationchange', check);
   }
 
@@ -241,7 +241,13 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     GAME.draw = g => { try { if (CRASH.test === 'draw') throw new Error('test crash (draw)'); dr(g); CRASH.drBad = 0; CRASH.okT = performance.now(); } catch (e) { CRASH.drBad++; loopErr(e, 'draw'); } };
   }
   perfWrap();
-  addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+  // a finger let go while the match was paused, or taken by the phone (a call, a swipe in from the edge, the app going
+  // to the background), never reaches GAME.up: let it go anyway, so the stick or the fire button is not left held down
+  const letGo = e => { if (GS && GS.tin && (e.type === 'pointercancel' || K.state !== 'play')) GAME.up(0, 0, e); };
+  addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
+  const dropTouches = () => { if (GS && GS.tin) GS.tin = { L: null, R: null, brake: null }; };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) dropTouches(); });
+  addEventListener('blur', () => { keys.clear(); mouse.down = false; dropTouches(); });
 
   GAME.test = { wallHit: (a, b, c, d, e, f) => wallHit(a, b, c, d, e, f), perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });

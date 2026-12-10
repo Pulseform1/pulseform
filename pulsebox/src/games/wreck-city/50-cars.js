@@ -57,7 +57,7 @@
     if (c.ai === 'police' && c.driver) { const p = makePerson(c.type === 'swat' ? 'zswat' : 'zcop', c.x, c.y); p.called = true; GS.peds.push(p); killPerson(p, { how: 'boom', a: R() * TAU, src, force: 300 }); }
     c.driver = null; c.crew = 0; c.siren = false;
     if (c === GS.pl.car) { const p = GS.pl; p.car = null; p.x = c.x; p.y = c.y; hurtPlayer(999, 'boom'); }
-    if (src === GS.pl) { const cop = c.d.cop && c.ai === 'police'; addMayhem(cop ? 60 : 30, c.x, c.y, cop ? 'COP CAR!' : 'CAR WRECKED'); S.stats.cars++; metaWreck(c); }
+    if (src === GS.pl) { const cop = c.d.cop && c.ai === 'police'; addMayhem(cop ? 60 : 30, c.x, c.y, cop ? 'COP CAR!' : 'CAR WRECKED'); if (!K.bot) S.stats.cars++; metaWreck(c); }
     c.ai = 'wreck';
   }
 

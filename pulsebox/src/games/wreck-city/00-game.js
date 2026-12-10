@@ -89,7 +89,7 @@ const GAME = {
   }
   let bakT = 0;
   const persist = () => {
-    if (K.bot || !S) return; S.upd = Date.now(); K.persist();
+    if (!S) return; S.upd = Date.now(); K.persist();   // also on the title screen (its demo bot never touches the save), so menu buys, claims, spins and settings are kept
     if (S.upd - bakT > 4000) { bakT = S.upd; try { localStorage.setItem(BAK_KEY, JSON.stringify(S)); } catch (e) {} }
     CLOUD.dirty = true;
   };
