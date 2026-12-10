@@ -364,20 +364,6 @@ export async function makeShots(renderer, tl) {
       return R0({ capY: H * 0.8 });
     },
 
-    // 14. Spin is hard to return. (Kenji's return off the spin goes into the net: the game's INTO THE NET)
-    net(lt, sh) {
-      const cam = use(G), D = sh.dur; G.focus(V(0, 0, 0), 4); const k = ease(clamp(lt / D));
-      frameCam(cam, V(0.15, 0.78, 0), lerp(-1.48, -1.4, k), 0.36, lerp(0.92, 0.85, k), 24);
-      const spec = { t0: 0.0, steps: [{ hit: "R", kind: "top", z: 0.05, spin: 1 }, { b: [0.6, -0.05], a: TOP + 0.34 }, { hit: "K", kind: "drive", z: -0.05, spin: 0, a: TOP + 0.2 }, { p: [0.03, TOP + NETH * 0.55, -0.02], a: TOP + 0.24, net: true }, { b: [0.14, -0.03], a: TOP + NETH * 0.6 }, { b: [0.3, -0.05], a: TOP + 0.06 }] };
-      const R = rally(spec, cam), tn = R.tStep(3), rt = lt * 0.9 - 0.15; showBall(R, rt, { n: 28 });
-      if (rt > tn) G.table.userData.net.position.x = Math.sin(rt * 60) * 0.01 * clamp(1 - (rt - tn) * 3);
-      play("R", R, rt, { expr: rt > tn ? "happy" : "determined", extra: { back: true } }); play("K", R, rt, { hi: true, expr: rt > tn ? "grimace" : "determined", extra: { sweat: 1 } });
-      if (rt > tn) kit.sweat(head(kenjiHi).add(V(-0.25, 0.1, 0)), lt, 1);
-      banner("INTO THE NET", "#ffffff", rt - tn, H * 0.55, 104, 1.6);
-      const sc = rt > tn + 0.2 ? { a: 2, b: 5, server: scoreAfter(7).server } : score("1-5"); hud({ ...sc, pop: sm(tn + 0.2, tn + 0.45, rt) - sm(tn + 0.45, tn + 0.7, rt) }, 0.95);
-      return R0({ capY: H * 0.8 });
-    },
-
     // 15. Three-five. Five-all. Six-all! (the scoreboard and the crowd: three quick cuts, the score flipping on each word)
     comeback(lt, sh) {
       const cam = use(G), D = sh.dur, w = [/^three/i, /^five/i, /^six/i].map((re, i) => wordAt(sh, "s12", re, 0.1 + i * 0.3) - 0.2), seg = lt < w[1] ? 0 : lt < w[2] ? 1 : 2, l = lt - (seg ? w[seg] : 0);

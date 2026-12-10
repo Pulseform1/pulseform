@@ -28,5 +28,229 @@
   "sim": 0.822,
   "pesq": 4.3,
   "heard": "rewind to night one"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.48,
+  "sim": 0.921,
+  "pesq": 3.93,
+  "heard": "lights out motel the night desk on routnin not every guest is human"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 2.25,
+  "sim": 0.875,
+  "pesq": 3.64,
+  "heard": "teddy nineteen first night"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.973,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 3.88,
+  "sim": 0.908,
+  "pesq": 3.97,
+  "heard": "night one their name must be in the guess book"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.73,
+  "sim": 0.813,
+  "pesq": 4.15,
+  "heard": "it wasnt pull the shutter"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.973,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 3.61,
+  "sim": 0.894,
+  "pesq": 3.91,
+  "heard": "night two check the idee and count the fingers"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.07,
+  "sim": 0.88,
+  "pesq": 3.67,
+  "heard": "one two three four five"
+ },
+ "s7b": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.138,
+  "extra": [
+   "youike a tin er does i can come in"
+  ],
+  "wp": 0.21,
+  "rate": 0.65,
+  "sim": 0.833,
+  "pesq": 2.46,
+  "heard": "youike a tin er does i can come in"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.32,
+  "rate": 2.88,
+  "sim": 0.872,
+  "pesq": 3.83,
+  "heard": "night three the lamp real people cast a shadow"
+ },
+ "s9": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 2.94,
+  "sim": 0.738,
+  "pesq": 3.18,
+  "heard": "she didnt"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.42,
+  "sim": 0.873,
+  "pesq": 3.99,
+  "heard": "night four ask which room they booked real people blink"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 5.08,
+  "sim": 0.868,
+  "pesq": 4.18,
+  "heard": "teddy was reading the book he gave it a key"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 2.75,
+  "sim": 0.857,
+  "pesq": 3.61,
+  "heard": "later its room called the desk"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.96,
+  "sim": 0.863,
+  "pesq": 4.01,
+  "heard": "wrong voice cut the power"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 2.89,
+  "sim": 0.883,
+  "pesq": 4.05,
+  "heard": "ninht five book i d finger shadow all good"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.36,
+  "sim": 0.851,
+  "pesq": 3.9,
+  "heard": "but his smile stayed too long"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 4.17,
+  "sim": 0.86,
+  "pesq": 3.97,
+  "heard": "teddy reached for the key then saw the t v"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.47,
+  "sim": 0.912,
+  "pesq": 4.06,
+  "heard": "the bulletin a man in a yellow raincoat not a person"
+ },
+ "s18": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.2,
+  "extra": [
+   "kill wer goanto"
+  ],
+  "wp": 0.06,
+  "rate": 1.16,
+  "sim": 0.613,
+  "pesq": 3.0,
+  "heard": "kill wer goanto"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.1,
+  "sim": 0.861,
+  "pesq": 3.77,
+  "heard": "sunrise teddy made it"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 4.04,
+  "sim": 0.917,
+  "pesq": 3.55,
+  "heard": "but nobody has ever met the manager on night ten he comes to the window"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 2.63,
+  "sim": 0.864,
+  "pesq": 3.83,
+  "heard": "lights out motel is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

@@ -239,7 +239,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, r = PU.rexAce, gt = tmap([[0, 0], [D * 0.85, r.t1 + 0.1], [D, r.t1 + 0.4]])(lt); G.animate(lt + 15); parts(); popBall.visible = spare.visible = false;
       const b = placeBall(rexBall, r, gt, { gold: true }), cup = hw(0, 990, 370); G.focus(cup, 8);
       const k = ease(clamp(lt / D)), q = b.p.clone().lerp(cup, 0.2); q.x = Math.min(q.x, cup.x - 0.9);
-      { const rx = hw(0, 290, 420, 0.75), tg = b.p.clone(); tg.x = Math.min(tg.x, cup.x); aimC(cam, hw(0, lerp(170, 700, sm(D * 0.1, D * 0.9, lt)), 215, 1.15), rx.lerp(tg, sm(D * 0.08, D * 0.45, lt)), 46); }
+      { const rx = hw(0, 290, 420, 0.75), tg = b.p.clone(); tg.x = Math.min(tg.x, cup.x); aimC(cam, hw(0, lerp(150, 700, sm(D * 0.15, D * 0.95, lt)), 160, 1.2), rx.lerp(tg, sm(D * 0.22, D * 0.65, lt)), 46); }
       golfer(rexHi, "rex", 0, 290, 370, 0, -0.45, { expr: "grin", putter: true });
       if (gt > r.t1) { const a = gt - r.t1; banner("HOLE IN ONE!", "#ffd23f", a * 1.2 + 0.05, H * 0.28, 116, 2.4); kit.confetti(a, clamp(a * 3)); }
       return R0({ capY: H * 0.82 });
@@ -249,10 +249,10 @@ export async function makeShots(renderer, tl) {
     lip(lt, sh) {
       const cam = use(G), D = sh.dur, r = PU.popLip, hit = D - 0.25, gt = lt < hit ? 0 : (lt - hit) * 0.7; G.animate(lt + 18); parts(); rexBall.visible = spare.visible = false;
       const b = placeBall(popBall, r, gt), bp = hw(0, 800, 400), cup = hw(0, 990, 370); G.focus(bp, 6);
-      const k = ease(clamp(lt / D)); aimC(cam, bp.clone().add(V(lerp(-0.9, -0.8, k), lerp(0.95, 0.85, k), lerp(-2.4, -2.15, k))), bp.clone().lerp(cup, 0.3).add(V(0, 0.32, 0.25)), 48);
+      const k = ease(clamp(lt / D)); aimC(cam, bp.clone().add(V(lerp(-0.9, -0.8, k), lerp(0.95, 0.85, k), lerp(-2.4, -2.15, k))), bp.clone().lerp(cup, 0.3).add(V(0, 0.32, 0.5)), 48);
       const p = sm(0.1, hit * 0.8, lt); golfer(popHi, "pop", 0, 800, 400, r.a, lt < hit ? p * 0.95 : -0.4, { expr: lt > hit * 0.5 ? "grimace" : "determined", look: [0.5, -0.4] });
       if (lt < hit + 0.05) aimGuide(0, 800, 400, r.a, p, sm(0, 0.15, lt));
-      if (lt > hit * 0.55) label(bp.clone().add(V(-0.4, 0.1, 0)), "MAX POWER", (lt - hit * 0.55) / 0.3, "#ff5a5a", 60, 0, 170);
+      if (lt > hit * 0.55) kit.draw((g) => kit.ink(g, "MAX POWER", W / 2, H * 0.2, 80 * (0.7 + 0.3 * eo((lt - hit * 0.55) * 3)), "#ff5a5a", -0.04, clamp((lt - hit * 0.55) * 4)));
       if (lt > hit) shake(cam, 0.02, lt);
       return R0({ capY: H * 0.84 });
     },
@@ -300,7 +300,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, r = PU.water, sp = wordAt(sh, "s10", /^splash/i, 0.4), gt = tmap([[0, 0], [sp, r.t1], [D, r.t1 + (D - sp)]])(lt); G.animate(lt + 30); rexBall.visible = spare.visible = false;
       const b = placeBall(popBall, r, gt), at = hw(6, ...r.splashAt); G.focus(at, 8); ripple.visible = false;
       parts(() => splashFx(at, gt - r.t1, 5));
-      aimC(cam, hw(6, 60, 470, 1.4), hw(6, 395, 330, 0.2), 50);
+      aimC(cam, hw(6, 20, 500, 2.3), hw(6, 340, 338, 0.0), 50);
       golfer(popHi, "pop", 6, 250, 370, r.a, gt > 0.1 ? -0.4 : 0, { expr: gt > r.t1 + 0.1 ? "shock" : "determined", side: -1 });
       popup(at.clone().add(V(0, 0.2, 0)), "SPLASH! +1", gt - r.t1, "#7ad8ff", 84);
       // back to the spot it was hit from (the game puts it back)
@@ -328,7 +328,7 @@ export async function makeShots(renderer, tl) {
       const w2 = wordAt(sh, "s12", /^two/i, 0.4), w1 = wordAt(sh, "s12", /^one/i, 0.75);
       if (lt > w2) { label(hw(9, 330, 370, FY), "ISLAND 1", (lt - w2) * 2.5, "#ffffff", 60, 0, 60); label(hw(9, 960, 370, FY), "ISLAND 2", (lt - w2 - 0.15) * 2.5, "#ffffff", 60, 0, -50); }
       if (lt > w1) { label(hw(9, 470, 370, FY + 0.1), "IN", (lt - w1) * 2.5, "#b07aff", 60, 0, -50); label(hw(9, 800, 370, FY + 0.1), "OUT", (lt - w1 - 0.1) * 2.5, "#ff7ad9", 60, 0, -50); }
-      return R0({ capY: H * 0.66 });
+      return R0({ capY: H * 0.76 });
     },
 
     // 16. Poppy went straight through it... hole in one! (in the purple portal, out of the pink, rolling into the cup)
@@ -449,7 +449,7 @@ export async function makeShots(renderer, tl) {
       aimC(cam, H12P(lerp(485, 490, k), lerp(930, 900, k), lerp(1.55, 1.6, k)), H12P(462, 300, 0.6), 48);
       const thrown = lt > th; P(rexHi, { pos: from, dir: -1, expr: lt > sp ? "angry" : "grimace", fume: sm(sp - 0.1, sp + 0.6, lt), armA: [0.6, 1.2], armB: !thrown ? [0.5, 0.3] : lt < th + 0.35 ? [3.0, 0.1] : [1.2, 0.5], bounce: lt > sp + 0.6 ? Math.abs(Math.sin(lt * 20)) * 0.015 : 0 });
       P(pop, { pos: H12P(405, 455, FY), dir: -1, expr: "laugh", props: { A: "goblet" }, armA: [2.4, 0.3], armB: [0.4, 0.3], laughTears: lt > sp ? 1 : 0 });
-      popup(pond.clone().add(V(0.12, 0.32, 0)), "SPLASH! +1", lt - sp, "#7ad8ff", 84);
+      popup(pond.clone().add(V(-0.12, 0.32, 0)), "SPLASH! +1", lt - sp, "#7ad8ff", 84);
       return R0({ post: dofTo(head(rexHi), 0.0008, 0.008), capY: H * 0.84 });
     },
   };

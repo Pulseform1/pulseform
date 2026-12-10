@@ -8,7 +8,7 @@ import { mtof, rnd, tone, hiss, pad, kick, snare, hat, impact, whoosh, riser, br
 
 // ball events per shot (shot-local seconds): measured from the film's own rallies, so the sounds land on the picture.
 // "R:kind" / "K:kind" = a hit (smash = the smash sound), "b" = a bounce on the table, "net" = into the net.
-const EV = {"hook":[[0.117,"b"],[1.312,"R:back"]],"rewind":[[0.238,"b"],[0.675,"K:drive"]],"mouse":[[1.229,"K:block"],[1.679,"b"],[2.429,"R:drive"],[2.908,"b"]],"bracket":[[0.25,"R:drive"],[1.1,"R:top"],[1.658,"b"],[2.1,"R:back"],[2.729,"R:smash"],[3.092,"b"]],"smash":[[0.054,"R:top"],[0.921,"b"],[1.854,"K:smash"],[2.317,"b"]],"topspin":[[0.729,"R:top"],[1.958,"b"]],"backspin":[[0.804,"R:back"],[2.258,"b"],[3.463,"b"]],"net":[[0.167,"R:top"],[0.833,"b"],[1.242,"K:drive"],[1.662,"net"],[1.854,"b"],[2.087,"b"]],"waiting":[[0.3,"R:block"],[0.817,"b"],[1.242,"K:block"],[1.654,"b"],[2.112,"R:block"],[2.625,"b"],[3.05,"K:block"],[3.467,"b"]],"chop":[[0.075,"b"],[0.45,"R:back"],[1.775,"b"]],"slowmo":[[1.125,"b"],[2.004,"b"],[2.4,"b"]],"double":[[0.133,"b"]]};
+const EV = {"hook":[[0.117,"b"],[1.312,"R:back"]],"rewind":[[0.238,"b"],[0.675,"K:drive"]],"mouse":[[1.229,"K:block"],[1.679,"b"],[2.429,"R:drive"],[2.908,"b"]],"bracket":[[0.25,"R:drive"],[1.1,"R:top"],[1.658,"b"],[2.1,"R:back"],[2.729,"R:smash"],[3.092,"b"]],"smash":[[0.054,"R:top"],[0.921,"b"],[1.854,"K:smash"],[2.317,"b"]],"topspin":[[0.729,"R:top"],[1.958,"b"]],"backspin":[[0.804,"R:back"],[2.258,"b"],[3.463,"b"]],"waiting":[[0.3,"R:block"],[0.817,"b"],[1.242,"K:block"],[1.654,"b"],[2.112,"R:block"],[2.625,"b"],[3.05,"K:block"],[3.467,"b"]],"chop":[[0.075,"b"],[0.45,"R:back"],[1.775,"b"]],"slowmo":[[1.125,"b"],[2.004,"b"],[2.4,"b"]],"double":[[0.133,"b"]]};
 
 export function score({ ctx, music, sfx, big, tl, dur }) {
   const shot = (id) => tl.shots.find((s) => s.id === id), line = (id) => tl.lines.find((l) => l.id === id);
@@ -77,8 +77,6 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     tone(ctx, sfx, { t: wd - 0.4, dur: 0.45, freq: 1400, glideTo: 500, type: "sine", gain: 0.035, release: 0.1 }); }
   { const s = S("backspin"), wf = wordT("s10", /^floats/i), wsl = wordT("s10", /^slows/i); arp(s.t0, s.t1, 0.8); bass(s.t0, s.t1, 0.8); drums(s.t0, s.t1, 0.6, false); play("backspin"); whoosh(ctx, sfx, s.t0 + EV.backspin[0][0] - 0.1, 0.4, 0.16);
     tone(ctx, sfx, { t: wf - 0.1, dur: 0.9, freq: 700, glideTo: 820, type: "sine", gain: 0.03, attack: 0.1, release: 0.3, vibrato: 4, vibratoDepth: 30 }); tone(ctx, sfx, { t: wsl, dur: 0.5, freq: 600, glideTo: 300, type: "triangle", gain: 0.03, release: 0.2 }); }
-  // ===== into the net: the game's thud, Ruby's point
-  { const s = S("net"); band(s.t0, s.t1, 0.9, false); play("net"); won(s.t0 + EV.net[3][0] + 0.25); }
   // ===== the comeback: the band at full tilt, a point sound and a stab on each score, the crowd rising
   { const s = S("comeback"); band(s.t0, s.t1, 1.15); cheer(s.t0, s.dur + 0.5, 1); [/^three/i, /^five/i, /^six/i].forEach((re, i) => { const t = wordT("s12", re) - 0.2; won(t, 0.9); stab(t, 1 + i * 0.15); if (i) whoosh(ctx, sfx, t - 0.15, 0.3, 0.2, i % 2 ? 0.5 : -0.5); }); }
   // ===== seven-six: the point, the crowd erupts, confetti pops; "Cup winner?" hangs on a held chord

@@ -62,7 +62,8 @@
    "cap": "Lights Out Motel. The night desk on Route 9. Not every guest is human.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.514
   },
   {
    "id": "s2",
@@ -72,7 +73,8 @@
    "cap": "Teddy. Nineteen. First night.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.196
   },
   {
    "id": "s4",
@@ -82,7 +84,8 @@
    "cap": "Night one: their name must be in the guest book.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.724
   },
   {
    "id": "s5",
@@ -92,7 +95,8 @@
    "cap": "It wasn't. Pull the shutter!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.61
   },
   {
    "id": "s6",
@@ -102,7 +106,8 @@
    "cap": "Night two: check the ID, and count the fingers.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.075
   },
   {
    "id": "s7",
@@ -112,7 +117,8 @@
    "cap": "One, two, three, four, five...",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.136
   },
   {
    "id": "s7b",
@@ -122,7 +128,8 @@
    "cap": "Six.",
    "gap": 0.75,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.402
   },
   {
    "id": "s8",
@@ -132,7 +139,8 @@
    "cap": "Night three: the lamp. Real people cast a shadow.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.509
   },
   {
    "id": "s9",
@@ -142,7 +150,8 @@
    "cap": "She didn't.",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 0.837
   },
   {
    "id": "s10",
@@ -152,7 +161,8 @@
    "cap": "Night four: ask which room they booked. Real people blink.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.319
   },
   {
    "id": "s11",
@@ -162,7 +172,8 @@
    "cap": "Teddy was reading the book. He gave it a key.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.23
   },
   {
    "id": "s12",
@@ -172,7 +183,8 @@
    "cap": "Later, its room called the desk.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.494
   },
   {
    "id": "s13",
@@ -182,7 +194,8 @@
    "cap": "Wrong voice. Cut the power!",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.068
   },
   {
    "id": "s14",
@@ -192,7 +205,8 @@
    "cap": "Night five. Book, ID, fingers, shadow: all good.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.238
   },
   {
    "id": "s15",
@@ -202,7 +216,8 @@
    "cap": "But his smile stayed. Too long.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.915
   },
   {
    "id": "s16",
@@ -212,7 +227,8 @@
    "cap": "Teddy reached for the key... then saw the TV.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.509
   },
   {
    "id": "s17",
@@ -222,7 +238,8 @@
    "cap": "The bulletin: a man in a yellow raincoat. Not a person.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.679
   },
   {
    "id": "s18",
@@ -232,7 +249,8 @@
    "cap": "Shutter!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.809
   },
   {
    "id": "s19",
@@ -242,7 +260,8 @@
    "cap": "Sunrise. Teddy made it.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.611
   },
   {
    "id": "s20",
@@ -252,7 +271,8 @@
    "cap": "But nobody has ever met the manager. On night ten, he comes to the window.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.03
   },
   {
    "id": "n90",
@@ -262,7 +282,8 @@
    "cap": "Lights Out Motel is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.992
   },
   {
    "id": "n91",
@@ -272,7 +293,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }
