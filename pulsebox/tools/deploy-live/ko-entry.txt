@@ -11,9 +11,9 @@
     shots: ['media/keep-out-shot1.jpg', 'media/keep-out-shot2.jpg'],
     aspect: 16 / 9,
     pitch: 'You are the villain. Build the traps. Stomp the horde!',
-    blurb: 'A grumpy wizard wants some peace, and hordes of cheerful little heroes keep charging his tower. Pick trap cards, then build tile by tile: brick walls, pits, spike balls, saws, crushers, bombs, springs that fling heroes into the spikes. Let them in and watch them run, jump, climb and bash their way through your machine, and stomp what gets past with the wizard\'s giant boot for big combos. Traps stay between waves. Ten pixel-art towers of eight waves, each with its own twist, 24 traps, 13 kinds of hero, champions, Endless and a Daily Tower. With friends: co-op, versus, or the party mode where one of you is the villain and the rest PLAY the heroes.',
+    blurb: 'A grumpy wizard wants some peace (and he will tell you all about it from his balcony), and hordes of cheerful little heroes keep charging his tower. Spend the gold they drop in a trap shop, then build tile by tile: brick walls, pits, spike balls, saws, crushers, bombs, springs that fling heroes into the spikes. Let them in and watch them run, jump, climb and bash their way through your machine, and stomp what gets past with the wizard\'s giant boot for big combos. Traps stay between waves. Ten pixel-art towers of eight waves, each with its own twist, 28 traps (chain maces, arrow towers, ballistas, snapper pools...), 13 kinds of hero, champions, Endless and a Daily Tower. With friends: co-op, versus, or the party mode where one of you is the villain and the rest PLAY the heroes.',
     how: [
-      'Pick cards, then tap a tile to build. Drag to lay bricks. Floor traps drop to the floor.',
+      'Buy trap cards with gold (one is free each time), then tap a tile to build. Drag to lay bricks. Floor traps drop to the floor.',
       'Press GO. Once they run, building is locked: all you have left is the boot.',
       'Tap BOOT, then tap the road to stomp. Stop lots at once for a combo and bonus coins.',
       'Traps stay for the next wave. Combine them: a spring under a spike ball, a pit behind a wall.',
