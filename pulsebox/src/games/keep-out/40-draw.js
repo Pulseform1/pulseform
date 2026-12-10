@@ -148,7 +148,7 @@ function drawGhost(g) {
   const gx = s.c * TP - sx; g.fillStyle = s.ok ? 'rgba(120,255,160,.22)' : 'rgba(255,90,60,.22)'; g.fillRect(gx, yy, TP, TP);
   if (!s.ok) { g.save(); g.beginPath(); g.rect(gx, yy, TP, TP); g.clip(); g.fillStyle = 'rgba(255,90,60,.55)'; for (let i = -TP; i < TP; i += 10) { g.beginPath(); g.moveTo(gx + i, yy + TP); g.lineTo(gx + i + 4, yy + TP); g.lineTo(gx + i + TP + 4, yy); g.lineTo(gx + i + TP, yy); g.fill(); } g.restore(); }
   g.setLineDash([8, 6]); g.lineDashOffset = -T * 30; g.strokeStyle = s.ok ? '#8affb0' : '#ff7a5a'; g.lineWidth = 3; g.strokeRect(gx + 1.5, yy + 1.5, TP - 3, TP - 3); g.setLineDash([]);
-  if (s.full) tx(g, s.full === 1 ? `TRAP LIMIT ${trapCount()}/${trapCap()}` : `MAX ${kindCap(it.k)} ${TRAP[it.k].n.toUpperCase()}`, gx + TP / 2, yy - 18, 9, '#ff7a5a');
+  if (s.full) tx(g, s.full === 1 ? `TRAP LIMIT ${trapCount()}/${trapCap()}` : s.full === 3 ? 'TOO CROWDED: SPREAD THEM OUT' : `MAX ${kindCap(it.k)} ${TRAP[it.k].n.toUpperCase()}`, gx + TP / 2, yy - 18, 9, '#ff7a5a');
   if (s.ok) { g.globalAlpha = .6 + Math.sin(T * 8) * .15; fit(g, icon(it.k), s.c * TP - sx, yy, TP, TP, 3); g.globalAlpha = 1; }
 }
 function drawHud(g) {

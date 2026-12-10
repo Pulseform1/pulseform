@@ -89,3 +89,9 @@ into stars and their hats float away. Never the red #ff4655.
 - Saw-wise heroes read the blade: follow it, wait, jump it, sprint out from under it.
 - Per-kind limit: 4 Saws/Crushers/Maces/Ballistas/Snapper Pools, 6 of anything else, so chains need variety.
 - Sim, unlimited gold, all-traps road, last tower: wave 7 insane horde got through where it used to be wiped. With the boot, only a varied fire/tesla/cloud/chomper road beat the last tower (1 of 5). Early towers with random building + boot still win about half.
+
+## No kill boxes (2026-12-10)
+- Owner's screenshot: 2 crushers + 2 maces + 2 saws + glue all covering the same few tiles.
+- Crowding: no more than 3 damaging traps within 2 columns of a new one ("TOO CROWDED: SPREAD THEM OUT").
+- Hit recovery: after a trap hurts a hero, other traps can't for 0.25 s (the boot still can), so stacked traps don't all land at once.
+- First two towers learn a little slower (0.6 x wave) so new players get a gentler start.

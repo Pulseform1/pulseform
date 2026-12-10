@@ -69,7 +69,7 @@ const occ = (c, r) => S.occ[c * ROWS + r];
 // where a card would really go if you tapped tile (c, r): floor things drop down to the floor. Returns { c, r, ok }
 function spot(k, c, r) {
   const d = TRAP[k]; c = Math.max(C0, Math.min(S.c1, c)); r = Math.max(1, Math.min(GR - 1, r));
-  if (d.p !== 'block' && (trapCount() >= trapCap() || kindCount(k) >= kindCap(k))) return { c, r: d.p === 'pit' ? GR : r, ok: false, full: trapCount() >= trapCap() ? 1 : 2 };
+  if (d.p !== 'block' && (trapCount() >= trapCap() || kindCount(k) >= kindCap(k) || crowded(k, c))) return { c, r: d.p === 'pit' ? GR : r, ok: false, full: trapCount() >= trapCap() ? 1 : kindCount(k) >= kindCap(k) ? 2 : 3 };
   if (d.p === 'pit') { const ok = c >= 3 && c <= S.c1 - 1 && !S.pit[c] && !S.g[c * ROWS + GR - 1] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
   const free = (cc, rr) => rr >= 1 && rr < GR && !solid(cc, rr) && !occ(cc, rr);
   if (d.p === 'floor') { if (k === 'spikes' && free(c, r) && !solid(c, r + 1) && solid(c, r - 1) && blk(c, r - 1)) return { c, r, ok: true, ceil: true }; while (r < GR - 1 && free(c, r) && !solid(c, r + 1)) r++; return { c, r, ok: free(c, r) && solid(c, r + 1) }; }
@@ -84,6 +84,9 @@ const trapCap = () => Math.min(36, 12 + 3 * S.wave);
 // and no more than a few of any one kind, so a winning road needs a mix the horde can learn to beat bit by bit
 const kindCap = k => ({ saw: 4, crusher: 4, mace: 4, ballista: 4, snapper: 4 })[k] || 6;
 const kindCount = k => TRAP[k].p === 'pit' ? Object.keys(S.pit).filter(c => !S.pit[c].nat && !!S.pit[c].snap === (k === 'snapper')).length : S.traps.filter(t => t.k === k).length;
+// no kill boxes: only so many damaging traps can cover the same stretch of road
+const HARM = { spikes: 1, ball: 1, saw: 1, bomb: 1, crusher: 1, flame: 1, cannon: 1, firebar: 1, chomper: 1, tesla: 1, boulder: 1, cloud: 1, mace: 1, arrows: 1, ballista: 1, bumper: 1 };
+const CROWD = 3, crowded = (k, c) => HARM[k] && S.traps.filter(t => HARM[t.k] && Math.abs(t.c - c) <= 2).length >= CROWD;
 const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;
 function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti)); }
 function placeTrap(k, c, r) {
@@ -152,7 +155,7 @@ const SHORT = { pit: 'Pits', spikes: 'Spikes', bomb: 'Bombs', glue: 'Glue', spri
   cannon: 'Cannons', ball: 'Spike Balls', bumper: 'Bumpers', tesla: 'Zap Coils', cloud: 'Clouds', boulder: 'Boulders', mace: 'Maces', arrows: 'Arrows', ballista: 'Ballistas', stack: 'CLIMBING', acro: 'ACROBATICS', dash: 'DASHING', ninja: 'NINJA DODGES', scout: 'SCOUTING', live: 'ADAPTING', sabo: 'SABOTAGE', insane: 'INSANE' };
 const HOP = { spikes: 1, bomb: 1, glue: 1, spring: 1, chomper: 1 }, WAIT = { flame: 1, geyser: 1, saw: 1, firebar: 1, mace: 1 };
 let curTrap = null;
-const SMAX = 10, smarts = w => Math.min(SMAX, Math.max(0, Math.floor(w * .8) + (S.endless ? Math.floor(w / 6) : Math.floor(S.ti * .6))));
+const SMAX = 10, smarts = w => Math.min(SMAX, Math.max(0, Math.floor(w * (!S.endless && S.ti < 2 ? .6 : .8)) + (S.endless ? Math.floor(w / 6) : Math.floor(S.ti * .6))));
 function lessonsFor(w) {
   const iq = smarts(w), L = Object.entries(S.learn).filter(([k, n]) => LESSON[k] && !SKILLS[k] && n >= 2).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(a => a[0]).slice(0, iq);
   if (iq >= 3) L.push('stack'); if (iq >= 4) L.push('acro'); if (iq >= 5) L.push('dash'); if (iq >= 6) L.push('scout'); if (iq >= 7) L.push('ninja'); if (iq >= 8) L.push('live'); if (iq >= 9) L.push('sabo'); if (iq >= 10) L.push('insane'); return L;
@@ -168,9 +171,10 @@ function kill(h, how) {
 function hurt(h, d, hit, how) {
   if (h.dead) return false;
   if (curTrap && curTrap.k !== 'boot' && !h.ctl && !h.boss && knows('ninja') && S.r() < (knows('insane') ? .42 : .25)) { if (S.r() < .2) ev('trick', h.x, h.y - 1.4, { s: 'NOPE!' }); h.vy = Math.min(h.vy, -6); h.gr = false; return false; } if (h.bal) { h.bal = false; ev('bpop', h.x, h.y - 2.2); }
+  if (curTrap && curTrap.k !== 'boot' && h.ivT > S.time && h.ivK !== curTrap) return false;
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
-  if (curTrap && curTrap.wear > 0) curTrap.wear--;
+  if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + .25; h.ivK = curTrap; }
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
 // send a hero flying: it tumbles until it lands, and whatever it lands on gets a go at it
