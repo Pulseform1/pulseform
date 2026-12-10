@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Duelpoint Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+  :root { color-scheme: dark; --display: 'Chakra Petch', 'Arial Narrow', system-ui, sans-serif; --bg: #0a0c12; --panel: #161a26; --panel2: #1d2231; --edge: #2a3144; --text: #eef1f8; --muted: #8d95ab; --lime: #c6ff3d; --teal: #35e0c8; --red: #ff8aa8; --gold: #ffd23f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', sans-serif; padding: 20px 16px 80px; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1, h2 { font-family: var(--display); letter-spacing: .02em; margin: 0 0 6px; } h1 { font-size: 30px; } h2 { font-size: 21px; }
+  p.sub { color: var(--muted); margin: 0 0 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 16px; padding: 18px; margin: 0 0 16px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } .row > * { flex: 1 1 160px; }
+  label { display: block; font-size: 13px; color: var(--muted); font-weight: 700; margin: 0 0 4px; }
+  input, select, textarea, button { font: inherit; color: var(--text); }
+  input, select, textarea { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--edge); background: #11141d; }
+  textarea { min-height: 64px; resize: vertical; }
+  button { cursor: pointer; border-radius: 10px; border: 1px solid var(--edge); background: var(--panel2); padding: 10px 14px; font-weight: 700; }
+  button.go { background: var(--lime); color: #0a0c12; border: 0; } button.warn { background: #3a1822; border-color: #6a2a3a; color: var(--red); }
+  button:disabled { opacity: .5; cursor: default; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; } .tabs button.on { background: var(--lime); color: #0a0c12; border-color: var(--lime); }
+  .stats { display: flex; gap: 12px; flex-wrap: wrap; } .stat { flex: 1 1 140px; background: var(--panel2); border-radius: 12px; padding: 10px 14px; } .stat b { display: block; font: 700 26px var(--display); }
+  .basket { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; min-height: 40px; padding: 8px; border: 1px dashed var(--edge); border-radius: 12px; }
+  .basket:empty::before { content: 'Nothing added yet'; color: var(--muted); padding: 4px; }
+  .chip { display: inline-flex; gap: 8px; align-items: center; background: var(--panel2); border: 1px solid var(--edge); border-radius: 999px; padding: 5px 6px 5px 12px; font-size: 14px; font-weight: 700; }
+  .chip button { padding: 0 8px; border-radius: 999px; font-size: 13px; }
+  .picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin: 10px 0 0; }
+  .picker .box { background: #11141d; border: 1px solid var(--edge); border-radius: 12px; padding: 10px; } .picker .box .row > * { flex-basis: 90px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--edge); vertical-align: top; } th { color: var(--muted); }
+  .wrap { overflow-x: auto; }
+  .msg { color: var(--muted); margin: 10px 0 0; min-height: 1.4em; } .ok { color: var(--lime); font-weight: 700; } .bad { color: var(--red); font-weight: 700; }
+  .big { font: 700 34px var(--display); letter-spacing: .12em; color: var(--gold); }
+  .live { border-color: var(--teal); } .pill { display: inline-block; background: var(--teal); color: #0a0c12; font-weight: 800; border-radius: 999px; padding: 1px 10px; font-size: 13px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Duelpoint Admin</h1>
+  <p class="sub">Gift players skins and coins, make codes to hand out, and run events for everyone. Uses the same admin key as the bug and picks pages.</p>
+
+  <section class="panel" id="login">
+    <h2>Sign in</h2>
+    <div class="row"><div><label for="k">Admin key</label><input id="k" type="password" autocomplete="current-password"></div><div style="flex:0 0 auto"><button class="go" id="kGo">Open</button></div></div>
+    <p class="msg" id="kMsg"></p>
+  </section>
+
+  <div id="app" hidden>
+    <div class="stats panel">
+      <div class="stat"><span>Players with a gift ID</span><b id="sPlayers">0</b></div>
+      <div class="stat"><span>Played in the last 7 days</span><b id="sActive">0</b></div>
+      <div class="stat"><span>Live event</span><b id="sEvent" style="font-size:18px">None</b></div>
+      <div style="flex:0 0 auto;align-self:center"><button id="refresh">Refresh</button> <button id="out">Sign out</button></div>
+    </div>
+    <div class="tabs"><button data-t="gift" class="on">Gift a player</button><button data-t="code">Codes</button><button data-t="event">Host an event</button><button data-t="look">Look up a player</button></div>
+
+    <section class="panel" data-p="gift">
+      <h2>Gift a player</h2>
+      <p class="sub">Players find their gift ID in Duelpoint under Settings (it looks like DP7KQ2M9XA). Gifts arrive the next time they open the game. You can paste several IDs.</p>
+      <label for="gTo">Gift IDs</label><textarea id="gTo" placeholder="DP7KQ2M9XA, DPH3WJ8R2C"></textarea>
+      <div id="gPick"></div>
+      <div class="row" style="margin-top:10px"><div><label for="gNote">Message they will see (optional)</label><input id="gNote" maxlength="140" placeholder="Thanks for finding that bug!"></div><div style="flex:0 0 auto"><button class="go" id="gSend">Send gift</button></div></div>
+      <p class="msg" id="gMsg"></p>
+      <h2 style="margin-top:18px">Recent gifts</h2>
+      <div class="wrap"><table><thead><tr><th>When</th><th>To</th><th>What</th><th>Collected</th></tr></thead><tbody id="gList"></tbody></table></div>
+    </section>
+
+    <section class="panel" data-p="code" hidden>
+      <h2>Make a code</h2>
+      <p class="sub">Anyone who types the code into Duelpoint (Settings, then Enter a code) gets what it gives, once each, until it runs out of uses or expires.</p>
+      <div id="cPick"></div>
+      <div class="row" style="margin-top:10px">
+        <div><label for="cCode">Code (blank makes a random one)</label><input id="cCode" maxlength="24" placeholder="SUMMERDROP"></div>
+        <div><label for="cUses">How many people can use it</label><input id="cUses" type="number" min="1" max="100000" value="1"></div>
+        <div><label for="cDays">Expires after (days, 0 = never)</label><input id="cDays" type="number" min="0" max="3650" value="0"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><div><label for="cNote">Message they will see (optional)</label><input id="cNote" maxlength="140" placeholder="Happy launch day!"></div><div style="flex:0 0 auto"><button class="go" id="cMake">Make code</button></div></div>
+      <p class="msg" id="cMsg"></p><div id="cNew" hidden><span class="big" id="cNewCode"></span> <button id="cCopy">Copy</button></div>
+      <h2 style="margin-top:18px">Codes</h2>
+      <div class="wrap"><table><thead><tr><th>Code</th><th>Gives</th><th>Used</th><th>Expires</th><th></th></tr></thead><tbody id="cList"></tbody></table></div>
+    </section>
+
+    <section class="panel" data-p="event" hidden>
+      <h2>Host an event</h2>
+      <p class="sub">Everyone playing sees the message on the Play screen. Boosts multiply the coins every match pays, sales take money off the store, and a gift for everyone is collected once by each player while the event runs. One event at a time; starting a new one replaces the old.</p>
+      <div id="eNow" class="panel live" hidden></div>
+      <div class="row">
+        <div style="flex-basis:100%"><label for="eMsg">Message</label><input id="eMsg" maxlength="140" placeholder="DOUBLE COIN WEEKEND! Every match pays twice."></div>
+        <div><label for="eCoin">Coin boost</label><select id="eCoin"><option value="1">None</option><option value="1.5">x1.5</option><option value="2">x2</option><option value="3">x3</option><option value="5">x5</option></select></div>
+        <div><label for="eSale">Store sale</label><select id="eSale"><option value="0">None</option><option value="10">10% off</option><option value="25">25% off</option><option value="40">40% off</option><option value="50">50% off</option><option value="75">75% off</option></select></div>
+        <div><label for="eHours">Runs for</label><select id="eHours"><option value="1">1 hour</option><option value="3">3 hours</option><option value="12">12 hours</option><option value="24" selected>1 day</option><option value="48">2 days</option><option value="72">3 days</option><option value="168">1 week</option></select></div>
+      </div>
+      <h2 style="margin-top:14px;font-size:17px">A gift for everyone (optional)</h2>
+      <div id="ePick"></div>
+      <div class="row" style="margin-top:12px"><div style="flex:0 0 auto"><button class="go" id="eGo">Start event</button></div><div style="flex:0 0 auto"><button class="warn" id="eOff">End the event now</button></div></div>
+      <p class="msg" id="eMsg2"></p>
+    </section>
+
+    <section class="panel" data-p="look" hidden>
+      <h2>Look up a player</h2>
+      <div class="row"><div><label for="lId">Gift ID</label><input id="lId" placeholder="DP7KQ2M9XA"></div><div style="flex:0 0 auto"><button class="go" id="lGo">Look up</button></div></div>
+      <div id="lOut" class="msg"></div>
+    </section>
+  </div>
+</main>
+<script>
+const CAT = {"rarity":{"common":{"n":"Common","col":"#a7b1bd"},"rare":{"n":"Rare","col":"#4fa3ff"},"epic":{"n":"Epic","col":"#b56bff"},"legendary":{"n":"Legendary","col":"#ffb020"},"mythic":{"n":"Mythic","col":"#ff5ac8"},"paragon":{"n":"Paragon","col":"#c6ff3a"}},"lines":[{"k":"dune","n":"Dune Wrap","r":"common"},{"k":"nightshift","n":"Night Shift","r":"common"},{"k":"tidewater","n":"Tidewater","r":"rare"},{"k":"circuit","n":"Circuitry","r":"rare"},{"k":"glacier","n":"Glacier","r":"epic"},{"k":"aurum","n":"Aurum","r":"epic"},{"k":"inferno","n":"Inferno","r":"legendary"},{"k":"storm","n":"Storm Coil","r":"legendary"},{"k":"voidline","n":"Voidline","r":"mythic"},{"k":"solaris","n":"Solaris","r":"mythic"},{"k":"tigerline","n":"Tiger Line","r":"common"},{"k":"arctic","n":"Arctic Camo","r":"common"},{"k":"redwood","n":"Redwood","r":"common"},{"k":"checkpoint","n":"Checkpoint","r":"common"},{"k":"mintchip","n":"Mint Chip","r":"common"},{"k":"brutal","n":"Brutalist","r":"common"},{"k":"sakura","n":"Sakura","r":"rare"},{"k":"carbon","n":"Carbon Strike","r":"rare"},{"k":"hive","n":"Hive","r":"rare"},{"k":"contour","n":"Contour","r":"rare"},{"k":"koi","n":"Koi Pond","r":"rare"},{"k":"racer","n":"Racer","r":"rare"},{"k":"paintball","n":"Paintball","r":"rare"},{"k":"leopard","n":"Leopard","r":"rare"},{"k":"dragonscale","n":"Dragonscale","r":"epic"},{"k":"damascus","n":"Damascus","r":"epic"},{"k":"jade","n":"Jade Emperor","r":"epic"},{"k":"synthwave","n":"Synthwave","r":"epic"},{"k":"toxic","n":"Toxic","r":"epic"},{"k":"abyssal","n":"Abyssal","r":"epic"},{"k":"royalguard","n":"Royal Guard","r":"epic"},{"k":"glitch","n":"Glitch","r":"epic"},{"k":"nebula","n":"Nebula","r":"legendary"},{"k":"phoenix","n":"Phoenix","r":"legendary"},{"k":"aurora","n":"Aurora","r":"legendary"},{"k":"tempest","n":"Tempest","r":"legendary"},{"k":"prism","n":"Prism","r":"legendary"},{"k":"magmaflow","n":"Magma Flow","r":"legendary"},{"k":"celestial","n":"Celestial","r":"mythic"},{"k":"abyss","n":"Abyss","r":"mythic"},{"k":"spectrum","n":"Spectrum","r":"mythic"},{"k":"eclipse","n":"Eclipse","r":"mythic"},{"k":"glowstick","n":"Glowstick","r":"rare"},{"k":"neondrift","n":"Neon Drift","r":"epic"},{"k":"voltaic","n":"Voltaic","r":"epic"},{"k":"holoform","n":"Holoform","r":"epic"},{"k":"moonlit","n":"Moonlit","r":"epic"},{"k":"permafrost","n":"Permafrost","r":"legendary"},{"k":"fission","n":"Fission","r":"legendary"},{"k":"cinderwake","n":"Cinderwake","r":"legendary"},{"k":"overclock","n":"Overclock","r":"mythic"},{"k":"ghostfire","n":"Ghostfire","r":"mythic"},{"k":"starforge","n":"Starforge","r":"paragon"},{"k":"riftborn","n":"Riftborn","r":"paragon"},{"k":"glyphbound","n":"Glyphbound","r":"paragon"}],"guns":[{"k":"pip","n":"Pip"},{"k":"wasp","n":"Wasp"},{"k":"quill","n":"Quill"},{"k":"hammer","n":"Hammer"},{"k":"stub","n":"Stub"},{"k":"gnat","n":"Gnat"},{"k":"hornet","n":"Hornet"},{"k":"breaker","n":"Breaker"},{"k":"thresher","n":"Thresher"},{"k":"mako","n":"Mako"},{"k":"paladin","n":"Paladin"},{"k":"vesper","n":"Vesper"},{"k":"lancer","n":"Lancer"},{"k":"kite","n":"Kite"},{"k":"longbow","n":"Longbow"},{"k":"torrent","n":"Torrent"},{"k":"knife","n":"Knife"}],"banners":["plain","ember","tide","violet","gold","frost","toxic","rose","steel","aurora","dusk","carbon"],"titles":["Rookie","Sharpshooter","Site Keeper","First Blood","Clutch Artist","Night Owl","Deadeye","Anchor","Entry","Lurker","Tactician","Ace","Iron Nerve","Ghost","Vanguard","Marksman","Storm Caller","The Wall","Quick Draw","Unbroken","Veteran","Headhunter","Pathfinder","Legend"]};
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LINE = Object.fromEntries(CAT.lines.map(l => [l.k, l])), GUN = Object.fromEntries(CAT.guns.map(g => [g.k, g]));
+let key = ''; try { key = sessionStorage.getItem('pbx-bug-key') || ''; } catch (e) {}   // shared with the bug and picks pages, kept only for this tab
+function itemName(i) {
+  if (i.t === 'coins') return `◈ ${Number(i.n).toLocaleString()} coins`;
+  if (i.t === 'skin') { const [l, g] = i.id.split(':'), L = LINE[l]; return `${L ? L.n : l} ${g === '*' ? '(every gun)' : GUN[g] ? GUN[g].n : g}`; }
+  if (i.t === 'banner') return `Banner: ${i.k}`; return `Title: ${i.k}`;
+}
+const what = items => (items || []).map(itemName).join(', ');
+// a picker of things to give, with a basket: returns () => the items in it
+function picker(host) {
+  const items = [], rar = r => CAT.rarity[r] || { n: r, col: '#ccc' };
+  host.innerHTML = `<div class="picker">
+    <div class="box"><label>Coins</label><div class="row"><input type="number" min="1" max="1000000" value="1000" class="pc"><button class="pcA">Add</button></div></div>
+    <div class="box"><label>Skin</label><select class="pl">${['common', 'rare', 'epic', 'legendary', 'mythic', 'paragon'].map(r => `<optgroup label="${esc(rar(r).n)}">${CAT.lines.filter(l => l.r === r).map(l => `<option value="${l.k}">${esc(l.n)}</option>`).join('')}</optgroup>`).join('')}</select>
+      <div class="row" style="margin-top:6px"><select class="pg"><option value="*">Every gun</option>${CAT.guns.map(g => `<option value="${g.k}">${esc(g.n)}</option>`).join('')}</select><button class="plA">Add</button></div></div>
+    <div class="box"><label>Banner</label><div class="row"><select class="pb">${CAT.banners.filter(b => b !== 'plain').map(b => `<option>${esc(b)}</option>`).join('')}</select><button class="pbA">Add</button></div></div>
+    <div class="box"><label>Title</label><div class="row"><select class="pt">${CAT.titles.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="ptA">Add</button></div></div>
+  </div><div class="basket"></div>`;
+  const q = s => host.querySelector(s), basket = q('.basket');
+  const draw = () => { basket.innerHTML = items.map((i, n) => `<span class="chip">${esc(itemName(i))}<button data-n="${n}" aria-label="Remove">✕</button></span>`).join(''); basket.querySelectorAll('button').forEach(b => b.onclick = () => { items.splice(+b.dataset.n, 1); draw(); }); };
+  const add = i => { if (!items.some(x => JSON.stringify(x) === JSON.stringify(i)) && items.length < 20) items.push(i); draw(); };
+  q('.pcA').onclick = () => { const n = Math.round(+q('.pc').value); if (n > 0 && n <= 1000000) add({ t: 'coins', n }); };
+  q('.plA').onclick = () => add({ t: 'skin', id: q('.pl').value + ':' + q('.pg').value });
+  q('.pbA').onclick = () => add({ t: 'banner', k: q('.pb').value }); q('.ptA').onclick = () => add({ t: 'title', k: q('.pt').value });
+  draw(); return { get: () => items.slice(), clear: () => { items.length = 0; draw(); } };
+}
+const gP = picker($('gPick')), cP = picker($('cPick')), eP = picker($('ePick'));
+async function api(path, body) {
+  const r = await fetch('/api/dp/admin/' + path, { method: body ? 'POST' : 'GET', headers: { 'x-admin-key': key, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ')'); return j;
+}
+const say = (el, s, good) => { el.className = 'msg ' + (good ? 'ok' : good === false ? 'bad' : ''); el.textContent = s; };
+const when = t => t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+function login(m) { $('login').hidden = false; $('app').hidden = true; say($('kMsg'), m || '', m ? false : undefined); }
+async function load() {
+  try {
+    const s = await api('state'); $('login').hidden = true; $('app').hidden = false;
+    $('sPlayers').textContent = s.players; $('sActive').textContent = s.active;
+    const e = s.event && s.event.id ? s.event : null; $('sEvent').textContent = e ? 'Until ' + when(e.until) : 'None';
+    $('eNow').hidden = !e; if (e) $('eNow').innerHTML = `<span class="pill">LIVE</span> <b>${esc(e.msg || 'Event')}</b><br>${e.coinX > 1 ? 'Coins x' + e.coinX + ' · ' : ''}${e.sale ? e.sale + '% off the store · ' : ''}${e.gift ? 'Gift: ' + esc(what(e.gift)) + ' · ' : ''}ends ${esc(when(e.until))}`;
+    $('gList').innerHTML = s.gifts.map(g => `<tr><td>${esc(when(g.t))}</td><td>${esc(g.pid)}</td><td>${esc(what(g.items))}${g.note ? '<br><i>' + esc(g.note) + '</i>' : ''}</td><td>${g.got ? esc(when(g.got)) : 'Not yet'}</td></tr>`).join('') || '<tr><td colspan="4">No gifts sent yet.</td></tr>';
+    $('cList').innerHTML = s.codes.map(c => `<tr><td><b>${esc(c.code)}</b>${c.note ? '<br><i>' + esc(c.note) + '</i>' : ''}</td><td>${esc(what(c.items))}</td><td>${c.used} of ${c.uses}</td><td>${c.until ? esc(when(c.until)) + (c.until < Date.now() ? ' (expired)' : '') : 'Never'}</td><td><button class="warn" data-del="${esc(c.code)}">Delete</button></td></tr>`).join('') || '<tr><td colspan="5">No codes yet.</td></tr>';
+    $('cList').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Delete the code ' + b.dataset.del + '? Nobody will be able to use it after this.')) return; try { await api('codedel', { code: b.dataset.del }); load(); } catch (er) { alert(er.message); } });
+  } catch (e) { if (e.message === 'wrong key' || /key/i.test(e.message)) { key = ''; try { sessionStorage.removeItem('pbx-bug-key'); } catch (er) {} login(e.message === 'wrong key' ? 'That key is not right.' : e.message); } else login(e.message); }
+}
+$('kGo').onclick = () => { key = $('k').value.trim(); try { sessionStorage.setItem('pbx-bug-key', key); } catch (e) {} load(); };
+$('k').onkeydown = e => { if (e.key === 'Enter') $('kGo').click(); };
+$('out').onclick = () => { key = ''; try { sessionStorage.removeItem('pbx-bug-key'); } catch (e) {} login(); };
+$('refresh').onclick = load;
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); document.querySelectorAll('[data-p]').forEach(p => p.hidden = p.dataset.p !== b.dataset.t); });
+$('gSend').onclick = async () => {
+  const to = $('gTo').value.toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean), items = gP.get();
+  if (!to.length) return say($('gMsg'), 'Add at least one gift ID.', false); if (!items.length) return say($('gMsg'), 'Add something to send.', false);
+  try { const r = await api('gift', { to, items, note: $('gNote').value }); say($('gMsg'), (r.sent.length ? `Sent to ${r.sent.join(', ')}.` : '') + (r.unknown.length ? ` Not found (check the ID, and that they have opened Duelpoint since this update): ${r.unknown.join(', ')}.` : ''), r.unknown.length ? (r.sent.length ? undefined : false) : true); if (r.sent.length) { gP.clear(); $('gTo').value = ''; $('gNote').value = ''; load(); } }
+  catch (e) { say($('gMsg'), e.message, false); }
+};
+$('cMake').onclick = async () => {
+  const items = cP.get(); if (!items.length) return say($('cMsg'), 'Add something the code gives.', false);
+  try { const r = await api('code', { code: $('cCode').value, items, uses: +$('cUses').value, days: +$('cDays').value, note: $('cNote').value }); say($('cMsg'), 'Code made. Share it with your players:', true); $('cNew').hidden = false; $('cNewCode').textContent = r.code; cP.clear(); $('cCode').value = ''; load(); }
+  catch (e) { say($('cMsg'), e.message, false); }
+};
+$('cCopy').onclick = () => { try { navigator.clipboard.writeText($('cNewCode').textContent); $('cCopy').textContent = 'Copied'; setTimeout(() => $('cCopy').textContent = 'Copy', 1500); } catch (e) {} };
+$('eGo').onclick = async () => {
+  const gift = eP.get();
+  try { await api('event', { msg: $('eMsg').value, coinX: +$('eCoin').value, sale: +$('eSale').value, hours: +$('eHours').value, gift: gift.length ? gift : null }); say($('eMsg2'), 'Event is live. Players see it within about a minute.', true); load(); }
+  catch (e) { say($('eMsg2'), e.message, false); }
+};
+$('eOff').onclick = async () => { if (!confirm('End the event for everyone now?')) return; try { await api('event', { off: true }); say($('eMsg2'), 'Event ended.', true); load(); } catch (e) { say($('eMsg2'), e.message, false); } };
+$('lGo').onclick = async () => {
+  try { const r = await api('lookup', { pid: $('lId').value }); const p = r.player;
+    $('lOut').innerHTML = !p ? '<span class="bad">No player with that gift ID has opened Duelpoint since gifts were added.</span>' : `<b>${esc(p.pid)}</b> · first seen ${esc(when(p.first))} · last seen ${esc(when(p.last))}<br>` + (r.gifts.map(g => `${esc(when(g.t))}: ${esc(what(g.items))} (${g.got ? 'collected' : 'waiting'})`).join('<br>') || 'No gifts sent to them yet.'); }
+  catch (e) { $('lOut').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
+};
+if (key) load(); else login();
+</script>
+</body>
+</html>

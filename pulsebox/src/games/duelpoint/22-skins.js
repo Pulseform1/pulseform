@@ -141,6 +141,7 @@
     let sub = rows.reduce((a, r) => a + r[1], 0);
     const kd = P.stat.k / Math.max(1, P.stat.d), lvl = Mx.online ? 1.1 : [.6, .85, 1, 1.15][cl(extra.botLevel == null ? 1 : extra.botLevel, 0, 3)];
     if (kd >= 2 && P.stat.k >= 4) { rows.push(['Dominant (K/D ' + kd.toFixed(1) + ')', Math.round(sub * .25)]); sub = Math.round(sub * 1.25); }
-    const total = Math.round(sub * lvl); if (lvl !== 1) rows.push([Mx.online ? 'Online match' : 'Bot level', total - sub]);
+    let total = Math.round(sub * lvl); if (lvl !== 1) rows.push([Mx.online ? 'Online match' : 'Bot level', total - sub]);
+    { const bx = typeof coinBoost === 'function' ? coinBoost() : 1; if (bx > 1) { const more = Math.round(total * (bx - 1)); rows.push([`Event boost x${bx}`, more]); total += more; } }
     return { rows, total };
   }

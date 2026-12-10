@@ -58,7 +58,7 @@
     else SH.msg = { s: "That code isn't valid", t0: performance.now() };
   }
   function buySkin(id) {
-    const price = skinPrice(id), sk = skinOfId(id); if (!sk || owns(id)) return;
+    const price = buyPrice(id), sk = skinOfId(id); if (!sk || owns(id)) return;
     if (STATS.coins < price) { SH.msg = { s: `You need ${price - STATS.coins} more coins`, t0: performance.now() }; return; }
     STATS.coins -= price; STATS.skins.push(id); STATS.equip[sk.k] = id; saveAll(true);
     SH.reveal = { id, t0: performance.now() }; SH.show = null; emit('unlock', sk);
@@ -93,7 +93,7 @@
     const px = big ? 20 * u : 15 * u, tight = w * scrPx(g) < 170;   // a small card (a phone): the price goes up in the corner, the rarity line keeps the whole width
     fitTx(g, skinName(id).toUpperCase(), x + 14 * u, y + h - 44 * u * (big ? 1.25 : 1), px, BONE, 'left', 900, w - 28 * u);
     fitTx(g, R2.n.toUpperCase() + (tight ? '' : sk.k === 'knife' ? '  ·  MELEE' : '  ·  ' + GUNS[sk.k].cat.toUpperCase()), x + 14 * u, y + h - 20 * u * (big ? 1.25 : 1), 11 * u, R2.col, 'left', 800, tight ? w - 28 * u : w - 96 * u);
-    const py = tight ? y + 18 * u : y + h - 20 * u * (big ? 1.25 : 1); if (own) tx(g, 'OWNED', x + w - 14 * u, py, 12 * u, YOU, 'right', 900); else coinTag(g, x + w - 14 * u, py, 15 * u, skinPrice(id));
+    const py = tight ? y + 18 * u : y + h - 20 * u * (big ? 1.25 : 1); if (own) tx(g, 'OWNED', x + w - 14 * u, py, 12 * u, YOU, 'right', 900); else coinTag(g, x + w - 14 * u, py, 15 * u, buyPrice(id));
   }
   const RELOAD_FX_N = { snap: 'a flash as it seats', sparks: 'sparks and a shock ring', flame: 'a burst of flame', frost: 'ice forms on the magazine', bolt: 'lightning to the magazine', void: 'light drawn into the well', digital: 'the magazine rebuilt in pixels', runes: 'a ring of runes', gold: 'gilded glints', motes: 'spiralling light', cell: 'an energy magazine', neon: 'it flickers on like neon', forge: 'the magazine forged white-hot', rift: 'a portal, pixels, a power surge', glyph: 'circles of runes and a surge' };
   const INSPECT_N = { inferno: 'a torch lit at the muzzle', storm: 'ball lightning, discharged', nebula: 'a galaxy over the receiver', phoenix: 'wings of flame', aurora: 'curtains of polar light', tempest: 'a thunderhead strikes it', prism: 'light split into a rainbow', magmaflow: 'lava poured, then an eruption', permafrost: 'ice grows and shatters', fission: 'an atom spun to a flash', cinderwake: 'a wake of fire',
@@ -146,7 +146,7 @@
     const roomy = h * scrPx(g) > 330, by = roomy ? y + h * .72 : y + h - 72 * u; fitTx(g, L.n.toUpperCase(), x + 18 * u, by, 34 * u, BONE, 'left', 900, w - 36 * u); tx(g, sk.k === 'knife' ? 'BLADE' : GUNS[sk.k].n.toUpperCase() + '  ·  ' + GUNS[sk.k].cat.toUpperCase(), x + 18 * u, by + 30 * u, 13 * u, L.alt, 'left', 800);
     if (roomy) { para(g, L.blurb, x + 18 * u, by + 54 * u, w - 36 * u, 11.5 * u, '#c9cfd8');
       const hh = Math.floor(left / 3600000), mm = Math.floor(left / 60000) % 60, ss = Math.floor(left / 1000) % 60; tx(g, `LEAVES IN ${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`, x + 18 * u, y + h - 22 * u, 11 * u, DIM, 'left', 800); }
-    const py = roomy ? y + h - 22 * u : y + 52 * u; if (own) tx(g, 'OWNED', x + w - 18 * u, py, 14 * u, YOU, 'right', 900); else coinTag(g, x + w - 18 * u, py, 18 * u, skinPrice(id));
+    const py = roomy ? y + h - 22 * u : y + 52 * u; if (own) tx(g, 'OWNED', x + w - 18 * u, py, 14 * u, YOU, 'right', 900); else coinTag(g, x + w - 18 * u, py, 18 * u, buyPrice(id));
   }
   // a point a fraction of the way round a rectangle's edge, for the turning colours
   function perim(x, y, w, h, a, b) { const L2 = 2 * (w + h), at = q => { let d = ((q % 1) + 1) % 1 * L2; if (d < w) return [x + d, y]; d -= w; if (d < h) return [x + w, y + d]; d -= h; if (d < w) return [x + w - d, y + h]; d -= w; return [x, y + h - d]; }, out = [at(a)];
@@ -160,7 +160,7 @@
     if (h * scrPx(g) > 200) para(g, 'New skins every 3 hours.', x + 14 * u, y + h * .82, w - 28 * u, 10 * u, DIM);
   }
   function drawShow(g, V, W, H, u) {   // the preview panel over the turning gun
-    const id = SH.show, sk = skinOfId(id); if (!sk) { SH.show = null; return; } const own = owns(id), price = skinPrice(id), L = sk.L, px = V.x1 - 430 * u, py = V.y0 + 70 * u;
+    const id = SH.show, sk = skinOfId(id); if (!sk) { SH.show = null; return; } const own = owns(id), price = buyPrice(id), L = sk.L, px = V.x1 - 430 * u, py = V.y0 + 70 * u;
     let gr = g.createLinearGradient(px - 120 * u, 0, V.x1, 0); gr.addColorStop(0, 'rgba(8,10,14,0)'); gr.addColorStop(.3, 'rgba(8,10,14,.88)'); g.fillStyle = gr; g.fillRect(px - 120 * u, V.y0, V.x1 - px + 120 * u, H);
     tx(g, sk.R.n.toUpperCase(), px, py, 13 * u, sk.R.col, 'left', 900); tx(g, L.n.toUpperCase(), px, py + 44 * u, 40 * u, BONE, 'left', 900); tx(g, sk.k === 'knife' ? 'BLADE' : GUNS[sk.k].n.toUpperCase(), px, py + 80 * u, 18 * u, '#c9cfd8', 'left', 800);
     // the list fits between the name and the buttons: on a short screen the blurb goes first, then the rows close up
