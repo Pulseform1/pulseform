@@ -177,10 +177,7 @@ export async function makeShots(renderer, tl) {
   const stamp = (text, x, y, k, col = "#ff3a4a", rot = -0.12, px = 110) => k > 0 && kit.draw((g) => { const s = k < 0.12 ? 1.8 - 0.8 * (k / 0.12) : 1; g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.globalAlpha = clamp(k * 8);
     g.font = `400 ${px}px Bungee, 'Luckiest Guy', sans-serif`; const tw = g.measureText(text).width; g.lineWidth = 14; g.strokeStyle = col; g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); g.roundRect(-tw / 2 - 40, -px * 0.75, tw + 80, px * 1.5, 24); g.fill(); g.stroke();
     g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 0, 6); g.restore(); });
-  const callCard = (room, quote, k, lt) => k > 0 && kit.draw((g) => { g.save(); g.globalAlpha = clamp(k * 4); const x = 70, y = 360, w = W - 140, h = 520; g.fillStyle = "rgba(14,10,24,.9)"; g.beginPath(); g.roundRect(x, y, w, h, 40); g.fill(); g.strokeStyle = "#ff5a6a"; g.lineWidth = 6; g.stroke();
-    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ff6a6a"; g.font = "400 66px 'Luckiest Guy', sans-serif"; g.fillText(`ROOM ${room} IS CALLING`, W / 2, y + 90); g.fillText("THE DESK", W / 2, y + 160);
     g.fillStyle = "#ffd8d8"; g.font = "italic 800 52px Nunito, sans-serif"; const n = Math.floor(quote.length * clamp(lt * 1.6)); const words = quote.slice(0, n).split("|"); words.forEach((l, i) => g.fillText(l, W / 2, y + 280 + i * 70)); g.restore(); });
-  const sigil = (p, lt, k) => k > 0 && kit.draw((g) => { const [x, y] = kit.toScreen(p); g.save(); g.globalAlpha = clamp(k); g.strokeStyle = "#ffffff"; g.lineWidth = 10; g.lineCap = "round"; for (let i = 0; i < 3; i++) { const r = 60 + i * 34 + ((lt * 120) % 34); g.globalAlpha = clamp(k) * (1 - i * 0.3); g.beginPath(); g.arc(x, y, r, -2.4, -0.7); g.stroke(); } g.restore(); });
 
   // ------------------------------------------------------------------ cameras
   const aimC = (cam, pos, look, fov) => aim(cam, pos, look, fov);
@@ -289,7 +286,7 @@ export async function makeShots(renderer, tl) {
     shut1(lt, sh) {
       const cam = use(G), D = sh.dur, pu = wordAt(sh, "s5", /^pull/i, 0.45), st = wordAt(sh, "s5", /^shutter/i, 0.7); nightN(1); drawTV("storm", lt);
       if (lt < pu - 0.05) { pageCam(1); teddyAt({}); stamp("NOT IN BOOK", W / 2, H * 0.4, lt / 0.6, "#ff3a4a", -0.1, 100); return R0({ capY: H * 0.84 }); }
-      const l = lt - pu, drop = st + 0.05 - pu, sk = clamp((l - drop) / 0.24), bangs = [drop + 0.5, drop + 0.85, drop + 1.15];
+      const l = lt - pu, drop = st + 0.05 - pu, sk = clamp((l - drop) / 0.24), bangs = [drop + 0.4, drop + 0.65, drop + 0.9];
       const bang = bangs.reduce((a, b) => (l >= b ? Math.max(a, Math.exp(-(l - b) * 12)) : a), 0);
       G.setShutter(sk, -0.06 * bang); G.press("shut", l < drop + 0.3 ? sm(drop - 0.25, drop - 0.1, l) : 1 - sm(drop + 0.3, drop + 0.5, l));
       const k = ease(clamp(l / (D - pu))); aimC(cam, V(0.55, 1.12 - 0.03 * k, lerp(-1.45, -1.3, k)), V(0.0, 1.02, 0.4), 44); shake(cam, 0.03 * bang + 0.02 * clamp(1 - (l - drop - 0.2) * 4) * (l > drop ? 1 : 0), lt);
@@ -366,57 +363,24 @@ export async function makeShots(renderer, tl) {
     // 13. Night four: ask which room they booked. Real people blink. ("Which room did you book?" "Room 6." Then his eyes:
     // wide open, no blink, ever)
     blink(lt, sh) {
-      const D = sh.dur, as = wordAt(sh, "s10", /^ask/i, 0.25), bo = wordAt(sh, "s10", /^booked/i, 0.55), re = wordAt(sh, "s10", /^real/i, 0.62); nightN(4); drawTV("storm", lt);
+      const D = sh.dur, as = wordAt(sh, "s10", /^ask/i, 0.25), bo = wordAt(sh, "s10", /^booked/i, 0.55), re = wordAt(sh, "s10", /^real/i, 0.62), E = sh.E("s10"); nightN(4); drawTV("storm", lt);
       if (lt < re - 0.1) { ots(ease(clamp(lt / re)));
-        teddyAt({ back: true, talk: lt > as && lt < bo ? 1 : 0 }); guestAt(hiker, { expr: "neutral", talk: lt > bo && lt < bo + 0.5 ? 1 : 0 }); face(hiker, { eyes: "stare", mouth: "flat", pupil: 0.05 });
+        teddyAt({ back: true, talk: lt > as && lt < bo ? 1 : 0, armA: [lerp(0.5, 1.15, sm(bo, re, lt)), lerp(0.6, 0.2, sm(bo, re, lt))] }); G.press("key", 0.4 * sm(re - 0.3, re - 0.1, lt)); guestAt(hiker, { expr: "neutral", talk: lt > bo && lt < bo + 0.5 ? 1 : 0 }); face(hiker, { eyes: "stare", mouth: "flat", pupil: 0.05 });
         banner("NIGHT 4", "#ff9f43", lt + 0.3, H * 0.18, 120, 1.3);
         bubble([W * 0.3, H * 0.7], "Which room did you book?", (lt - as) / 0.5 * clamp((bo + 0.2 - lt) / 0.1 + 1), "#24160c", 0, 0, true);
         bubble(ghead(hiker), "Room 6.", (lt - bo - 0.15) / 0.3, "#24160c", -200); }
-      else { const l = lt - re + 0.1, k = ease(clamp(l / (D - re))), hp = ghead(hiker); aimC(use(G), hp.clone().add(V(0.02, -0.02, lerp(-1.0, -0.78, k))), hp.clone().add(V(0, -0.03, 0)), 40);
-        teddyAt({}); guestAt(hiker, { expr: "neutral" }); face(hiker, { eyes: "stare", mouth: "flat", pupil: 0.04 }); whipDraw(whip(use(G), l, 1));
-        ink2(`BLINKS: 0`, W / 2, H * 0.16, 120, "#ff4a5a", (l - 0.2) / 0.4); }
+      else if (lt < E) { const l = lt - re + 0.1, k = ease(clamp(l / (E - re))), hp = ghead(hiker); aimC(use(G), hp.clone().add(V(0.02, -0.02, lerp(-1.0, -0.74, k))), hp.clone().add(V(0, -0.03, 0)), 40);
+        teddyAt({}); guestAt(hiker, { expr: "neutral" }); face(hiker, { eyes: "stare", mouth: "held", k: 0.15 + 0.3 * k, pupil: 0.04 }); whipDraw(whip(use(G), l, 1));
+        ink2("BLINKS: 0", W / 2, H * 0.16, 120, "#ff4a5a", (l - 0.2) / 0.4); }
+      else {   // (the silence after the line: the near miss) Teddy's hand was already on KEY; he slams SHUTTER instead, and it lunges
+        const l = lt - E, sk = clamp((l - 0.12) / 0.2), bangs = [0.45, 0.68], bang = bangs.reduce((a, b) => (l >= b ? Math.max(a, Math.exp(-(l - b) * 12)) : a), 0);
+        G.setShutter(sk, -0.07 * bang); G.press("key", l < 0.05 ? 0.4 : 0); G.press("shut", sm(0.02, 0.1, l));
+        aimC(use(G), V(0.5, 1.12, -1.4), V(0.05, 1.0, 0.4), 44); shake(use(G), 0.035 * bang + 0.02 * sk * (1 - sk), lt);
+        teddyAt({ back: true, expr: "shock", armA: [l < 0.06 ? 1.15 : 1.3, 0.2], bounce: bang * 0.03 });
+        if (sk < 1) { guestAt(hiker, { expr: "neutral", pos: V(0, 0.08, lerp(0.5, 0.2, sk)) }); face(hiker, { eyes: "void", mouth: "maw", k: sk, stretch: sk * 0.9 }); }
+        banner("CLOSE ONE!", "#ffd23f", l - 0.2, H * 0.2, 120, 1.2); flash(0.3 * bang + 0.4 * clamp(1 - (l - 0.12) / 0.12) * (l > 0.12 ? 1 : 0));
+        if (l > 0.4) bangs.forEach((b, i) => label(V(-0.3 + i * 0.6, 1.2 + i * 0.15, -0.08), "BANG!", (l - b) / 0.25, "#ffffff", 120, 0, 0, (i - 0.5) * 0.2)); }
       return R0({ capY: H * 0.84 });
-    },
-
-    // 14. Teddy was reading the book. He gave it a key. (from the side: Teddy bent over the book; behind the glass the grin
-    // opens; the key goes through the slot: "Thank you. Room 6. Room 6.")
-    givekey(lt, sh) {
-      const cam = use(G), D = sh.dur, gv = wordAt(sh, "s11", /^gave/i, 0.6); nightN(4); drawTV("storm", lt); G.drawBook("NIGHT 4", BOOK[4], { hi: 2 });
-      const k = ease(clamp(lt / D)); aimC(cam, V(lerp(1.0, 0.92, k), lerp(1.42, 1.38, k), lerp(-2.0, -1.88, k)), V(-0.22, 0.88, -0.1), 44);
-      const kg = sm(gv + 0.05, gv + 0.7, lt); G.press("key", sm(gv - 0.3, gv - 0.1, lt) * (1 - sm(gv + 0.1, gv + 0.3, lt)));
-      G.keyProp.visible = kg > 0 && kg < 1; G.keyProp.position.set(0.05, TOP + 0.03, lerp(-0.3, 0.3, kg)); G.keyProp.rotation.y = Math.PI / 2;
-      teddyAt({ back: true, tilt: -0.25, armB: [0.9, 0.9], armA: [lerp(0.6, 1.3, sm(gv - 0.4, gv, lt)), 0.3] });
-      guestAt(hiker, { expr: "neutral" }); face(hiker, { eyes: "stare", mouth: "held", k: 0.25 + 0.65 * sm(gv, gv + 0.5, lt), pupil: 0.04, look: [-0.6, -0.6] });
-      label(G.book.getWorldPosition(V(0, 0, 0)).add(V(0, 0.08, 0)), "READING", (lt - 0.1) / 0.4 * (1 - sm(gv - 0.3, gv, lt)), "#ffffff", 70, -110, -20);
-      if (lt > gv + 0.3) bubble(ghead(hiker), "Thank you. Room 6. Room 6.", (lt - gv - 0.3) / 0.9, "#24160c", -190);
-      return R0({ capY: H * 0.84 });
-    },
-
-    // 15. Later, its room called the desk. (the red phone jumping on the desk, Teddy behind it; room 6's key light flickers;
-    // the call card)
-    call(lt, sh) {
-      const cam = use(G), D = sh.dur, ro = wordAt(sh, "s12", /^room/i, 0.35); nightN(4); G.setClock(0.35); drawTV("storm", lt);
-      G.setKeyLights((r) => (r === 6 ? (Math.sin(lt * 23) > 0.3 ? 0 : 1) : r <= 6 && r !== 4 ? 1 : 0));
-      const hs = G.phone.userData.hs; hs.position.y += Math.abs(Math.sin(lt * 28)) * 0.025; hs.rotation.z = Math.sin(lt * 60) * 0.05;
-      const pp = G.phone.getWorldPosition(V(0, 0, 0)), k = ease(clamp(lt / D)); aimC(cam, pp.clone().add(V(lerp(0.55, 0.45, k), lerp(0.42, 0.36, k), lerp(-0.75, -0.6, k))), pp.clone().add(V(0.1, 0.12, -0.2)), 46);
-      teddyAt({ expr: "shock", look: [-1, -0.3], armA: [0.9, 0.6], armB: [0.9, 0.6] }); sigil(pp.clone().add(V(0, 0.25, 0)), lt, 1 - sm(ro, ro + 0.2, lt));
-      callCard(6, "\"Room 6 is mine now.|Room 6 is mine now.\"", sm(ro - 0.1, ro + 0.1, lt), Math.max(0, lt - ro));
-      return R0({ capY: H * 0.86 });
-    },
-
-    // 16. Wrong voice. Cut the power! (the breaker for room 6 thrown; across the lot, room 6's window goes dark; for a blink,
-    // two eyes in it; a howl; gone)
-    cut(lt, sh) {
-      const cam = use(G), cu = wordAt(sh, "s13", /^cut/i, 0.55); nightN(4); drawTV("storm", lt);
-      const thrown = sm(cu - 0.05, cu + 0.08, lt);
-      if (lt < cu + 0.35) { G.setBreaker(6, thrown); const bp = V(2.42, 1.35, -1.0); aimC(cam, bp.clone().add(V(-1.25, -0.05, 0.3)), bp.clone().add(V(0, -0.2, 0)), 42); shake(cam, 0.01 * thrown * clamp(1 - (lt - cu) * 4), lt);
-        teddyAt({ expr: "determined" }); if (lt > cu) label(bp.clone().add(V(-0.05, 0.3, 0.0)), "ROOM 6: OFF", (lt - cu) / 0.25, "#ff3a4a", 90, 0, 0);
-        ink2("ONE BREAKER A NIGHT", W / 2, H * 0.16, 76, "#ffd23f", (lt - 0.15) / 0.4); return R0({ capY: H * 0.86 }); }
-      G.setBreaker(6, 1); const l = lt - cu - 0.35, rp = G.rooms[6].pos; G.setRooms((r) => (r === 6 ? (l < 0.12 ? 1 : 0) : r <= 6 && r !== 4 ? 1 : 0));
-      aimC(cam, rp.clone().add(V(-1.2, 0.2 - 0.1 * ease(clamp(l / 1.2)), lerp(-6.5, -5.2, ease(clamp(l / 1.2))))), rp.clone().add(V(0, -0.1, 0)), 40); shake(cam, 0.03 * clamp(1 - l * 1.5), lt);
-      const eyes = l > 0.15 && l < 0.75; if (eyes) kit.draw((g) => { const [x, y] = kit.toScreen(rp); g.save(); g.shadowColor = "#ffcf6a"; g.shadowBlur = 30; g.fillStyle = "#fff2c0"; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(x + sd * 30, y + 6, 12, 8, sd * 0.2, 0, TAU); g.fill(); } g.restore(); });
-      if (l > 0.12) label(rp.clone().add(V(0, 1.3, 0)), "ROOM 6: DARK", (l - 0.12) / 0.3, "#ffffff", 84);
-      return R0({ capY: H * 0.84, fx: { vignette: 0.36 } });
     },
 
     // 17. Night five. Book, ID, fingers, shadow: all good. (the man in the yellow raincoat; NO VACANCY; the checklist ticks)
@@ -468,7 +432,7 @@ export async function makeShots(renderer, tl) {
     // 21. Shutter! (he lunges as it comes down: the jaw drops, the eyes go black; then the banging)
     shutter(lt, sh) {
       const cam = use(G), D = sh.dur, st = wordAt(sh, "s18", /^shutter/i, 0.2); nightN(5); lampOn(1);
-      const drop = st + 0.05, sk = clamp((lt - drop) / 0.2), bangs = [drop + 0.4, drop + 0.65, drop + 0.9, drop + 1.2]; const bang = bangs.reduce((a, b) => (lt >= b ? Math.max(a, Math.exp(-(lt - b) * 12)) : a), 0);
+      const drop = st + 0.05, sk = clamp((lt - drop) / 0.2), bangs = [drop + 0.35, drop + 0.6, drop + 0.85]; const bang = bangs.reduce((a, b) => (lt >= b ? Math.max(a, Math.exp(-(lt - b) * 12)) : a), 0);
       G.setShutter(sk, -0.08 * bang); G.press("shut", lt < drop + 0.3 ? sm(drop - 0.25, drop - 0.08, lt) : 1);
       const lunge = sm(0, drop + 0.05, lt), gp = V(0, 0.08, lerp(0.45, 0.1, lunge));
       aimC(cam, V(0.42, 1.06, -1.25), V(0.0, 1.1, 0.2), 46); shake(cam, 0.04 * bang + 0.03 * lunge * (1 - sk), lt);
@@ -512,7 +476,7 @@ export async function makeShots(renderer, tl) {
 
   const shadowsOn = () => [teddy, teddyHi, hank, nurse, hood, hiker, rain, haskell, gran].forEach((c) => (c.group.children[1].castShadow = true));
   // the banging on the shutter runs on into the silence before the next line (the next shot's lead)
-  const CARRY = { id: "shut1", dawn: "shutter" }, ORIG = { ...SH };
+  const CARRY = { id: "shut1", dawn: "shutter", last: "blink" }, ORIG = { ...SH };
   for (const kk of Object.keys(SH)) { const f0 = SH[kk]; SH[kk] = (lt, sh, t) => {
     let f = f0; if (CARRY[sh.id] && lt < sh.lead - 0.04) { const pv = tl.shots[tl.shots.indexOf(sh) - 1]; f = ORIG[pv.id]; lt += pv.dur; sh = pv; }
     paints = []; G.tick(t); shadowsOn(); G.sunDir.copy(V(-0.45, 0.75, 0.5).normalize()); G.setLamp(0); G.setShutter(0); G.setFlash(0); G.setDawn(0); G.setBreaker(6, 0); G.press("key", 0); G.press("shut", 0);

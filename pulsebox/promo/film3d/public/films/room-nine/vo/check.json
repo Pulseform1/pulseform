@@ -90,16 +90,14 @@
   "heard": "one two three four five"
  },
  "s7b": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.138,
-  "extra": [
-   "youike a tin er does i can come in"
-  ],
-  "wp": 0.21,
-  "rate": 0.65,
-  "sim": 0.833,
-  "pesq": 2.46,
-  "heard": "youike a tin er does i can come in"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.83,
+  "sim": 0.844,
+  "pesq": 3.12,
+  "heard": "then a sixth"
  },
  "s8": {
   "note": "clean",
