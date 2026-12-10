@@ -76,6 +76,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **FINAL LAP** (Turbo Laps) | `out/pulsebox-final-lap.mp4` | `out/final-lap-9x16.png`, `out/final-lap-16x9.png` |
 | **LAST AXE** (Axe Spin) | `out/pulsebox-last-axe.mp4` | `out/last-axe-9x16.png`, `out/last-axe-16x9.png` |
 | **LAST PUTT** (Tiny Tee) | `out/pulsebox-last-putt.mp4` | `out/last-putt-9x16.png`, `out/last-putt-16x9.png` |
+| **MATCH POINT** (Spin Rally) | `out/pulsebox-match-point.mp4` | `out/match-point-9x16.png`, `out/match-point-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
