@@ -47,8 +47,18 @@
     const pl = GS.pl;
     if (p.burn > 0) { p.burn -= dt; hurt(p, 14 * dt, { how: 'burn', a: p.mv, src: p.burnBy }); if (R() < dt * 6) GS.fire.push({ x: p.x + rr(-6, 6), y: p.y + rr(-6, 6), t: 0, T: .5, r: 10 }); if (p.dead) return; }
     const me = pl.car || pl, dme = hyp(me.x - p.x, me.y - p.y);
+    // the dead police have to actually notice you before they hunt or shoot: you must be in the open in front of them
+    // (or right next to them, or shooting close by) for a moment. Out of sight, they slowly lose you again.
+    let seen = false;
+    if (k.law && !pl.dead) {
+      seen = dme < 560 && los(p.x, p.y, me.x, me.y);
+      const front = Math.abs(angD(p.a, Math.atan2(me.y - p.y, me.x - p.x))) < 1.15, loud = (pl.shotT || 0) > K.t - .6 && dme < 380;
+      const was = p.spot || 0;
+      p.spot = seen && (front || p.aggro || dme < 120 || loud) ? Math.min(1.4, was + dt * (dme < 200 ? 1.8 : dme < 380 ? 1.1 : .7)) : Math.max(0, was - dt * (seen ? .3 : .7));
+      if (was < .6 && p.spot >= .6) p.spotT = K.t;
+    }
     if (GS.mode === 'city' && !p.boss) {
-      if (!p.aggro && !pl.dead && dme < (k.law ? 420 : 300) && los(p.x, p.y, me.x, me.y)) p.aggro = true;
+      if (!p.aggro && !pl.dead && (k.law ? p.spot >= .6 && dme < 420 : dme < 300 && los(p.x, p.y, me.x, me.y))) p.aggro = true;
       if (p.aggro && (dme > 1300 || pl.dead)) { p.aggro = false; pickTarget(p); }
     } else p.aggro = true;
     const tgt = pl.dead || !p.aggro ? null : me, big = bigOf(p);
@@ -58,7 +68,7 @@
       const reach = (pl.car ? pl.car.d.len / 2 + 8 : 20) * big, d = dme;
       p.a = Math.atan2(tgt.y - p.y, tgt.x - p.x);
       // the dead police still remember their guns: in range and in sight they stop and shoot, and only bite up close
-      const see = k.gun && d > reach && d < 560 && los(p.x, p.y, tgt.x, tgt.y);
+      const see = k.gun && d > reach && d < 560 && seen && p.spot >= .6;
       if (see && p.cd <= 0) zombieShoot(p, k, tgt);
       if (see && d < (k.gun === 'smg' ? 300 : 250)) { /* hold still and shoot */ }
       else if (d > reach) {

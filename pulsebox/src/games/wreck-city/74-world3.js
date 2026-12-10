@@ -92,7 +92,7 @@
       g.fillStyle = 'rgba(60,45,30,.25)'; for (let k = 0; k < 18; k++) g.fillRect(x + 3 + th(i, k) * 54, y + 3 + th(k, i + 9) * 84, 3, 3);
     });
     const t = new THREE.CanvasTexture(c); t.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy());
-    X.signTex = t; X.signMat = new THREE.MeshLambertMaterial({ color: 0xffffff, map: t, vertexColors: true, side: THREE.DoubleSide });
+    X.signTex = t; X.signMat = addCut(new THREE.MeshLambertMaterial({ color: 0xffffff, map: t, vertexColors: true, side: THREE.DoubleSide }));
     return t;
   }
   function signGB(x, z) { const k = Math.floor(x / 1024) + ',' + Math.floor(z / 1024); let g = X._sg.get(k); if (!g) X._sg.set(k, g = new GB()); return g; }

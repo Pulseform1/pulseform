@@ -91,6 +91,7 @@
     stormsmg: { crack: .45, body: 4200, thump: 170, len: .04, tail: .3 },
   };
   function gunShot(id, x, y, byPlayer) {
+    if (byPlayer && GS && GS.pl) GS.pl.shotT = K.t;   // the police nearby hear it (see stepZombie)
     if (!auOk()) return;
     const t = AU.ctx.currentTime, j = rr(.92, 1.08);
     // rapid guns: keep at most ~25 shots a second each so a phone keeps up

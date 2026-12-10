@@ -12,6 +12,14 @@
       const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
     const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
+    // the dead police noticing you: a yellow ? fills in while they look, a red ! for a moment once they've spotted you
+    if (!GS.pl.dead) for (const p of GS.peds) {
+      if (p.dead || !(p.spot > .05) || !KINDS[p.kind].law) continue;
+      const alert = p.spot >= .6; if (alert && !(K.t - (p.spotT || -9) < 1.4)) continue;
+      const s = toScreen(p.x, p.y, 62 * bigOf(p)); if (!s) continue;
+      g.globalAlpha = alert ? 1 : .35 + Math.min(1, p.spot / .6) * .65;
+      txt(g, alert ? '!' : '?', s[0], s[1] - (alert ? Math.max(0, 1 - (K.t - p.spotT) * 6) * 10 : 0), HF(alert ? 30 : 24), alert ? '#ff4d4d' : '#ffd23f', 'center', 5); g.globalAlpha = 1;
+    }
     for (const p of GS.pops) {
       if (p.y0 === undefined) p.y0 = p.y;
       const s = toScreen(p.x, p.y0, 52 + p.t * 70); if (!s) continue;
