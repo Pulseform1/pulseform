@@ -112,11 +112,11 @@ export async function makeShots(renderer, tl) {
       const sp = best ? swingPose(best.s.kind, t - best.t) : { armB: READY[0], rot: READY[1] };
       const jump = best && best.s.kind === "smash" ? Math.max(0, Math.sin(clamp((t - best.t + 0.4) / 0.75) * Math.PI)) * 0.16 : 0;
       return { base, armB: sp.armB, paddleRot: sp.rot, crouch: best ? best.s.crouch ?? 0.12 : 0.12, jump, reachB: best ? best.s.reach || 1 : 1, hit: best }; };
-    return { kinds: st.map((s) => (s.hit ? s.hit + ":" + s.kind : s.b ? "b" : s.net ? "net" : "p")), pts, segs, times, at, hits, player, end: times[times.length - 1], tHit: (n) => hits[n] && hits[n].t, tStep: (n) => times[n] };
+    return { pts, segs, times, at, hits, player, end: times[times.length - 1], tHit: (n) => hits[n] && hits[n].t, tStep: (n) => times[n] };
   };
   // draw the rally at time t: the ball, its trail (spin-coloured), its players
   const TRC = (s) => (s > 0.25 ? new THREE.Color("#ff7a2e") : s < -0.25 ? new THREE.Color("#3dd6ff") : new THREE.Color("#ffffff"));
-  const showBall = (R, t, o = {}) => { const b = R.at(t); if (globalThis.__mpDbg && globalThis.__mpDbg.on) globalThis.__mpDbg.log.push([globalThis.__mpDbg.sh, globalThis.__mpDbg.lt, b.i, R.kinds[b.i] || "end", o.ball !== false]); G.ball.visible = o.ball !== false; G.ball.position.copy(b.p); G.trail.clear();
+  const showBall = (R, t, o = {}) => { const b = R.at(t); G.ball.visible = o.ball !== false; G.ball.position.copy(b.p); G.trail.clear();
     if (o.trail !== false && t > R.times[0]) { const n = o.n || 26, dt = o.dt || 0.011; for (let k = 1; k < n; k++) { const tt = t - k * dt; if (tt < R.times[0]) break; const q = R.at(tt), c = TRC(q.spin), f = 1 - k / n; G.trail.add(q.p, c, (o.bright || 1.6) * f * f); } }
     G.trail.done(); return b; };
   const hideBall = () => { G.ball.visible = false; G.trail.clear(); G.trail.done(); };
@@ -211,7 +211,7 @@ export async function makeShots(renderer, tl) {
     arena(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.focus(V(1.5, 0, 0), 9); hideBall();
       const p0 = V(-9, 9.5, 9), p1 = V(1.2, 2.3, 2.6); aimC(cam, p0.clone().lerp(p1, k), V(0, lerp(4.5, 1.0, k), 0).lerp(V(4.6, 1.2, 0), sm(0.5, 1, k)), lerp(55, 46, k));
-      board({ a: 0, b: 0, server: -1, sub: "SPIN RALLY OPEN", names: ["RUBY", "KENJI"] });
+      board({ a: 0, b: 0, server: -1, sub: "SPIN RALLY OPEN", names: [" ", " "] });
       play("R", null, 0, { expr: "smile", pos: V(RX - 0.2, 0, 0.3) }); play("K", null, 0, { expr: "smug", pos: V(KX + 0.2, 0, -0.2) }); fans(lt, 0.5); G.cheer(lt, 0.4);
       const w1 = wordAt(sh, "s1", /^spin/i, 0.05), w5 = wordAt(sh, "s1", /^five/i, 0.5), wc = wordAt(sh, "s1", /^cup/i, 0.85);
       kit.draw((g) => { kit.ink(g, "SPIN RALLY", W / 2, H * 0.09, 130 * (0.7 + 0.3 * eo((lt - w1) * 3)), "#ff7a2e", -0.05, clamp((lt - w1) * 5));
@@ -489,10 +489,9 @@ export async function makeShots(renderer, tl) {
   };
   const XF = { arena: 0.3 };
   const reset = () => { G.cup.userData.held.visible = false; G.paddle.visible = false; G.table.userData.net.position.x = 0; G.cheer(0, 0); G.ball.visible = true; };
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { if (globalThis.__mpDbg) Object.assign(globalThis.__mpDbg, { sh: sh.id, lt }); reset(); return f(lt, sh, t); }; }
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { reset(); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "SWING UP. SWING DOWN. WIN THE CUP.", chips: [["SPIN RALLY", "#ff7a2e"]], tFree: a.t + 0.05, genres: [wt(a, /^spin/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
-  if (globalThis.__mpDbg) globalThis.__mpDbg.route = route;
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
   return route;
 }

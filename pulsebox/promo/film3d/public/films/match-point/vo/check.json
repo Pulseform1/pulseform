@@ -129,16 +129,6 @@
   "pesq": 3.57,
   "heard": "swing down back spin it floats and slows after the bounce"
  },
- "s11": {
-  "note": "clean",
-  "lit": 1.0,
-  "extra": [],
-  "wp": 0.67,
-  "rate": 2.94,
-  "sim": 0.866,
-  "pesq": 3.71,
-  "heard": "spin is hard to return"
- },
  "s12": {
   "note": "clean",
   "lit": 1.0,
@@ -200,14 +190,14 @@
   "heard": "over the net one bounce two"
  },
  "s18": {
-  "note": "BEST-OF-REJECTS",
+  "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.59,
-  "rate": 2.78,
-  "sim": 0.696,
-  "pesq": 3.83,
-  "heard": "double bounce"
+  "wp": 0.72,
+  "rate": 3.01,
+  "sim": 0.83,
+  "pesq": 3.89,
+  "heard": "double bounce rubys point"
  },
  "s19": {
   "note": "clean",
@@ -230,14 +220,14 @@
   "heard": "kenji dropped his paddle"
  },
  "s21": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 1.0,
+  "note": "clean",
+  "lit": 0.98,
   "extra": [],
-  "wp": 0.65,
-  "rate": 2.08,
-  "sim": 0.795,
-  "pesq": 3.09,
-  "heard": "double bounce"
+  "wp": 0.57,
+  "rate": 3.27,
+  "sim": 0.851,
+  "pesq": 3.94,
+  "heard": "it bounce twice double bounce"
  },
  "n90": {
   "note": "clean",

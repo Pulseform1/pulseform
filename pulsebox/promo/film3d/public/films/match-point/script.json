@@ -49,7 +49,7 @@
       "text": "Rewind to the start.",
       "shot": "rewind",
       "cap": "Rewind to the start.",
-      "gap": 0.15,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 1.541
@@ -60,7 +60,7 @@
       "text": "Spin Rally. Table tennis. Five rivals. One cup.",
       "shot": "arena",
       "cap": "Spin Rally. Table tennis. Five rivals. One cup.",
-      "gap": 0.15,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 3.632
@@ -71,7 +71,7 @@
       "text": "Kenji. The Legend. Never loses.",
       "shot": "kenji",
       "cap": "Kenji. The Legend. Never loses.",
-      "gap": 0.12,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 2.645
@@ -82,7 +82,7 @@
       "text": "Ruby. Eight years old. The free paddle.",
       "shot": "ruby",
       "cap": "Ruby. Eight years old. The free paddle.",
-      "gap": 0.12,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 2.368
@@ -93,7 +93,7 @@
       "text": "Your paddle follows your mouse. Swing forward to hit harder.",
       "shot": "mouse",
       "cap": "Your paddle follows your mouse. Swing forward to hit harder.",
-      "gap": 0.12,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 3.156
@@ -115,7 +115,7 @@
       "text": "The final. First to seven, win by two.",
       "shot": "final",
       "cap": "The final. First to seven, win by two.",
-      "gap": 0.15,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 2.317
@@ -137,7 +137,7 @@
       "text": "So Ruby used spin.",
       "shot": "think",
       "cap": "So Ruby used spin.",
-      "gap": 0.12,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 1.713
@@ -181,7 +181,7 @@
       "text": "Seven-six, Ruby! Cup winner?",
       "shot": "seven",
       "cap": "Seven-six, Ruby! Cup winner?",
-      "gap": 0.12,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 1.958
@@ -203,7 +203,7 @@
       "text": "Match point. Kenji wants a high ball to smash.",
       "shot": "waiting",
       "cap": "Match point. Kenji wants a high ball to smash.",
-      "gap": 0.15,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 2.769
@@ -239,7 +239,7 @@
       "gap": 0.05,
       "mood": "",
       "prompt": "",
-      "dur": 1.066
+      "dur": 1.71
     },
     {
       "id": "s19",
@@ -247,7 +247,7 @@
       "text": "Eight-six. Ruby wins the cup!",
       "shot": "results",
       "cap": "Eight-six. Ruby wins the cup!",
-      "gap": 0.15,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 2.484
@@ -258,7 +258,7 @@
       "text": "Kenji dropped his paddle.",
       "shot": "gag",
       "cap": "Kenji dropped his paddle.",
-      "gap": 0.15,
+      "gap": 0.1,
       "mood": "",
       "prompt": "",
       "dur": 1.622
@@ -272,7 +272,7 @@
       "gap": 0.1,
       "mood": "",
       "prompt": "",
-      "dur": 1.335
+      "dur": 1.938
     },
     {
       "id": "n90",
