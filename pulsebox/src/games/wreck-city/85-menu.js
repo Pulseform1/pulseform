@@ -17,7 +17,7 @@
 .wc-w2{position:relative;display:flex;gap:.28em;font-size:min(clamp(28px,6.2vh,52px),8vw);line-height:1}
 .wc-w2 .wc-lt{color:#ffc531;text-shadow:0 5px 0 #b37400;-webkit-text-stroke:5px #14161c}
 .wc-car{position:absolute;left:0;bottom:-2px;width:min(clamp(96px,20vh,170px),25vw);pointer-events:none;z-index:3;transform:translateX(-200px);will-change:transform}
-.wc-car svg{display:block;width:100%;height:auto;overflow:visible}
+.wc-car svg{display:block;width:100%;height:auto;overflow:visible;transform:scaleX(-1)}   /* nose first: the drawing faces left, the cars drive right */
 .wc-car .wh{transform-box:fill-box;transform-origin:center;animation:wcSpin .25s linear infinite}
 @keyframes wcSpin{to{transform:rotate(360deg)}}
 .wc-puff{position:absolute;width:22px;height:22px;border-radius:50%;background:#d9dde4;border:3px solid #14161c;pointer-events:none;z-index:2;animation:wcPuff .7s ease-out forwards}

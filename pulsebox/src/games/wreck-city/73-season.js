@@ -625,7 +625,7 @@
     for (const e of t.querySelectorAll('.sea-d')) e.remove();
     const w1 = t.querySelector('.wc-w1'), road = t.querySelector('.wc-road'), add = (par, cls, html) => { if (!par) return; const d = document.createElement('i'); d.className = 'sea-d ' + cls; d.innerHTML = html || ''; par.appendChild(d); if (getComputedStyle(par).position === 'static') par.style.position = 'relative'; };
     if (L.base === 'winter') add(w1, 'sea-cap');
-    if (L.fest === 'christmas') { add(road, 'sea-str', Array.from({ length: 14 }, (_, i) => `<i style="left:${4 + i * 7}%;background:${BULB[i % 5]};top:${Math.abs(7 - i) * .9}px"></i>`).join('')); add(t, 'sea-side l', SEA_SVG.tree); add(t, 'sea-side r', SEA_SVG.gift); }
+    if (L.fest === 'christmas') { add(road, 'sea-str', Array.from({ length: 14 }, (_, i) => `<i style="left:${4 + i * 7}%;background:${BULB[i % 5]};top:${Math.abs(7 - i) * .9}px"></i>`).join('')); }   // the logo has its own tree and present: no extra ones beside it
     else if (L.fest === 'halloween') { add(t, 'sea-side l', SEA_SVG.pump); add(t, 'sea-side r', SEA_SVG.pump); }
     else if (L.base === 'spring') { add(t, 'sea-side l', SEA_SVG.flower); add(t, 'sea-side r', SEA_SVG.flower); }
     else if (L.base === 'summer') add(t, 'sea-side r', SEA_SVG.sun);
