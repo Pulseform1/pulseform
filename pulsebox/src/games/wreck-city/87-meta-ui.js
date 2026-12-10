@@ -104,7 +104,7 @@
     metaEl.addEventListener('input', e => {
       const t = e.target; if (!t.dataset || !t.dataset.vol || !S) return;
       S.set[t.dataset.vol] = Math.round(+t.value) / 100; t.style.setProperty('--p', t.value + '%');
-      const o = t.parentElement.querySelector('output'); if (o) o.textContent = t.value + '%';
+      const o = t.parentElement.querySelector('output'); if (o) o.textContent = t.dataset.vol === 'zoom' ? zoomTxt(+t.value / 100) : t.value + '%';
       typeof auVol === 'function' && auVol();
     });
     metaEl.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.vol) { persist(); if (t.dataset.vol === 'vSfx') SFX('ui'); } });
@@ -425,6 +425,8 @@
     const vol = (k, ic, n, d) => { const v = Math.round((isFinite(S.set[k]) ? S.set[k] : d) * 100); return `<div class="wm-tg"><span class="ic">${IC(ic)}</span><span>${n}</span><span class="wm-vol"><input type="range" min="0" max="100" step="1" value="${v}" data-vol="${k}" style="--p:${v}%" aria-label="${n} volume"><output>${v}%</output></span></div>`; };
     const tg = (k, ic, n, sub, on) => `<div class="wm-tg"><span class="ic">${IC(ic)}</span><span>${n}${sub ? `<span class="wm-t">${sub}</span>` : ''}</span><button class="sw${on === undefined ? (S.set[k] !== false ? ' on' : '') : on ? ' on' : ''}" data-a="${k === 'mute' ? 'mute' : 'set:' + k}" aria-label="${n}" role="switch" aria-checked="${on === undefined ? S.set[k] !== false : !!on}"></button></div>`;
     let h = `<div class="u-h">Sound</div><div class="wm-set">${tg('mute', 'sound', 'Sound', 'All game sound on or off', !(K.save && K.save.mute))}${vol('vMus', 'music', 'Music', .55)}${vol('vSfx', 'sound', 'Sound effects', 1)}${vol('vAmb', 'wind', 'Ambience', .8)}</div>`;
+    const zv = Math.round(camZoomV() * 100);
+    h += `<div class="u-h">Camera</div><div class="wm-set"><div class="wm-tg"><span class="ic">${IC('zoom')}</span><span>Camera zoom<span class="wm-t">Left: closer to you · Right: see more of the town</span></span><span class="wm-vol"><input type="range" min="0" max="100" step="1" value="${zv}" data-vol="zoom" style="--p:${zv}%" aria-label="Camera zoom"><output>${zoomTxt(zv / 100)}</output></span></div></div>`;
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
     h += `<div class="u-h">Graphics <small>Low is smoother on older phones · Auto picks for your device</small></div><div class="wm-seg">${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['auto', 'Auto']].map(([q, n]) => `<button class="${S.set.quality === q ? 'on' : ''}" data-a="qual:${q}">${n}</button>`).join('')}</div>`;
     h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}${tg('south', 'compass', 'Southern Hemisphere', 'Seasons follow your calendar there: summer in December. The town changes on the next run', !!S.set.south)}</div>`;

@@ -106,7 +106,7 @@
     const seaFog = z ? 1 : seaSky(sky, nf);   // misty fall mornings, purple Halloween nights (73-season.js)
     X.renderer.setClearColor(sky); X.scene.fog.color.copy(sky); X.glc.style.background = '#' + sky.getHexString();
     const fogK = (wx === 'fog' || wx === 'smog' ? .6 : wx === 'sand' ? .55 : wx === 'rain' || wx === 'snow' ? .8 : 1) * seaFog;
-    X.scene.fog.near = (z ? 520 : th.fogN * fogK * (1 - nf * .3)) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : th.fogF * fogK * (1 - nf * .25)) * (X.tall || 1);
+    X.scene.fog.near = (z ? 520 : th.fogN * fogK * (1 - nf * .3)) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : th.fogF * fogK * (1 - nf * .25)) * (X.tall || 1); X.fogN0 = X.scene.fog.near; X.fogF0 = X.scene.fog.far;
     X.hemi.color.set(z ? 0xb8ccc0 : th.hemi); X.hemi.intensity = z ? .4 : .55 * (1 - nf * .45) * (th.hemiK || 1);
     X.sun.color.set(z ? 0xc0c8e8 : nf > .5 ? 0x9ab0ff : th.sun); X.sun.intensity = z ? .36 : .6 * (1 - nf * .6) * (th.sunK || 1);
     X.night = nf;
