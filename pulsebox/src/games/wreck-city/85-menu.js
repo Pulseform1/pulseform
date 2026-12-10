@@ -236,7 +236,7 @@
     }
     else for (const it of ITEMS.concat(KIT)) {
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
-      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'KEY ' + it.key}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
+      cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic"><canvas data-ic="${it.ic}" width="340" height="128"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
     const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
