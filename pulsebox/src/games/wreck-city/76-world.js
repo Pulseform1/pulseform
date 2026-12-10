@@ -49,14 +49,13 @@
       // the mission
       const M = GS.mis;
       if (M && M.s) {
-        if (M.tgt) { beam(M.tgt.x, M.tgt.y, M.s.k === 'drop' ? '#7ad957' : '#ffd23f', 320, 30); gem(M.tgt.x, M.tgt.y, 60 + bob, 10, M.s.k === 'drop' ? '#7ad957' : '#ffd23f'); }
+        if (M.tgt) { beam(M.tgt.x, M.tgt.y, '#ffd23f', 320, 30); gem(M.tgt.x, M.tgt.y, 60 + bob, 10, '#ffd23f'); }
         if (M.rings) for (let i = M.ri; i < Math.min(M.rings.length, M.ri + 2); i++) {
           const r = M.rings[i], pv = i ? M.rings[i - 1] : { x: r.fx, y: r.fy }, a = Math.atan2(r.y - pv.y, r.x - pv.x);
           mA.makeRotationY(-a + Math.PI / 2); mA.scale(vB.setScalar(i === M.ri ? 1 + Math.sin(K.t * 6) * .04 : .8)); mA.setPosition(r.x, 60, r.y); putC(I2.ring, mA, i === M.ri ? '#ffd23f' : '#4dfcff');
           if (i === M.ri) beam(r.x, r.y, '#ffd23f', 200, 20);
         }
         if (M.items) for (const it of M.items) if (near(it.x, it.y)) { gem(it.x, it.y, 22 + bob, 7, '#ffd23f'); shadow(it.x, it.y, 18, 18); mA.makeScale(46, 1, 46); mA.setPosition(it.x, .9, it.y); putC(I.glow, mA, '#ffd23f'); }
-        if (M.carry && !pl.dead) { const me = pl.car || pl, z = pl.car ? (CV.geo[pl.car.type].h + 8) : 46; mA.makeRotationY(-(me.a || 0)); mA.scale(vB.set(13, 10, 13)); mA.setPosition(me.x, z, me.y); putC(I2.cb, mA, '#b07a42'); mA.makeRotationY(-(me.a || 0)); mA.scale(vB.set(13.6, 2.4, 4)); mA.setPosition(me.x, z, me.y); putC(I2.cb, mA, '#ffd23f'); }
       }
       for (const c of GS.cones || []) { if (!near(c.x, c.y)) continue; mA.makeRotationFromEuler(eA.set(c.hit ? c.a : 0, 0, c.hit ? c.a * .7 : 0)); mA.setPosition(c.x, c.z || 0, c.y); put(I2.cone, mA); }
       // markers that start missions; survivors

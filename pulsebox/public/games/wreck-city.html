@@ -831,7 +831,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'walk', ev: 'walk', n: [1, 2, 4, 15], t: 'Walk {n} km', km: true },
     { id: 'cash', ev: 'cash', n: [1500, 4000, 9000, 50000], t: 'Earn ${n} in runs' },
     { id: 'miss', ev: 'mission', n: [1, 2, 4, 12], t: 'Complete {n} missions' },
-    { id: 'deliv', ev: 'delivery', n: [1, 2, 3, 8], t: 'Finish {n} deliveries' },
     { id: 'race', ev: 'race', n: [1, 2, 3, 8], t: 'Finish {n} races' },
     { id: 'coll', ev: 'collect', n: [1, 2, 3, 6], t: 'Find {n} hidden collectibles' },
     { id: 'boss', ev: 'boss', n: [1, 2, 4, 10], t: 'Defeat {n} bosses' },
@@ -857,7 +856,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'speedweek', name: 'Speed Week', ic: 'flag', col: '#4dfcff', text: 'Racing event: race rewards are doubled.', raceK: 2,
       ch: [{ ev: 'race', n: 6, t: 'Finish 6 races' }, { ev: 'gold', n: 3, t: 'Win 3 gold medals' }, { ev: 'drive', n: 30, t: 'Drive 30 km', km: true }] },
     { id: 'scavenger', name: 'Scavenger Hunt', ic: 'compass', col: '#7ad957', text: 'Supply drops everywhere: loot pays double.', lootK: 2,
-      ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'delivery', n: 5, t: 'Finish 5 deliveries' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
+      ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'mission', n: 4, t: 'Complete 4 missions' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
     { id: 'neon', name: 'Neon Nights', ic: 'bulb', col: '#ff4dd2', text: 'The city glows: the nights never quite end, and +25% XP from everything.', xpK: 1.25, night: true, neon: true,
       ch: [{ ev: 'kill', n: 400, t: 'Kill 400 zombies at night' }, { ev: 'wreck', n: 20, t: 'Wreck 20 cars' }, { ev: 'side', n: 3, t: 'Finish 3 side quests' }] },
   ];
@@ -893,7 +892,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'mission_50', cat: 'missions', name: 'Fixer', t: 'Complete 50 missions', v: s => s.st.missions, n: 50, cash: 10000 },
     { id: 'side_5', cat: 'missions', name: 'Good Neighbour', t: 'Finish 5 side quests for survivors', v: s => s.st.side, n: 5, cash: 3000 },
     { id: 'side_all', cat: 'missions', name: 'Everyone\'s Hero', t: 'Finish every survivor\'s side quests', v: s => sideDone(s), n: () => SIDEQ.length, cash: 15000, title: 'Good Samaritan' },
-    { id: 'delivery_25', cat: 'missions', name: 'Special Delivery', t: 'Finish 25 deliveries', v: s => s.st.deliveries, n: 25, cash: 5000 },
     { id: 'race_1', cat: 'missions', name: 'Green Light', t: 'Finish a race', v: s => s.st.races, n: 1, cash: 500 },
     { id: 'race_gold_10', cat: 'missions', name: 'Speed Demon', t: 'Win 10 gold medals', v: s => s.st.golds, n: 10, cash: 8000, title: 'Speed Demon' },
     { id: 'course_10', cat: 'missions', name: 'Cone Zone', t: 'Finish 10 obstacle courses', v: s => s.st.courses, n: 10, cash: 4000 },
@@ -955,14 +953,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   /* ---------- missions ---------- */
   // A mission is a list of steps. Step kinds:
   //   go      reach a place (far: across town; near: a few blocks)          car: must be in a car
-  //   pick    pick up a package     drop: bring it to a place, against the clock
   //   ring    drive through checkpoints (cones: an obstacle course with cones to dodge)
   //   collect pick up n things scattered around      kill: kill n zombies (kind)     survive: stay alive
   //   car     get into a car                         wreck: wreck n cars
   // Missions run in free roam (Zombie Town). Their places are picked from the district you are in when they start.
   const STORY = [
     { id: 's1', name: 'Static', txt: 'A radio crackles: someone else is alive out there. Find a car and get moving.', steps: [{ k: 'car' }, { k: 'go', at: 'near', t: 'Drive to the radio signal' }], cash: 800, xp: 150 },
-    { id: 's2', name: 'Supply Run', txt: 'The voice on the radio needs medicine. There is a pharmacy van nearby.', steps: [{ k: 'pick', t: 'Grab the medicine' }, { k: 'drop', time: 90, t: 'Bring it to the drop point' }], cash: 1200, xp: 200 },
+    { id: 's2', name: 'Supply Run', txt: 'The voice on the radio needs medicine. Raid the pharmacy before the dead swarm it.', steps: [{ k: 'go', at: 'near', t: 'Get to the pharmacy' }, { k: 'collect', n: 4, time: 90, t: 'Grab the medicine' }], cash: 1200, xp: 200 },
     { id: 's3', name: 'Clear the Way', txt: 'The dead are crowding the radio tower. Thin them out.', steps: [{ k: 'go', at: 'far', t: 'Go to the radio tower' }, { k: 'kill', n: 25, t: 'Kill 25 zombies' }], cash: 1600, xp: 260 },
     { id: 's4', name: 'Batteries', txt: 'The tower needs power. Batteries were dropped all over the block.', steps: [{ k: 'collect', n: 6, time: 120, t: 'Collect the batteries' }], cash: 1800, xp: 300 },
     { id: 's5', name: 'Hot Pursuit', txt: 'The noise brought dead cops. Lose them, then get back to the tower.', steps: [{ k: 'heat', n: 2, t: 'Make noise: reach 2 stars' }, { k: 'calm', t: 'Lose the dead cops' }, { k: 'go', at: 'near', t: 'Return to the tower' }], cash: 2400, xp: 360 },
@@ -970,7 +967,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 's7', name: 'Precinct', txt: 'The police station has a working transmitter. The dead SWAT inside will not like visitors.', steps: [{ k: 'go', at: 'far', t: 'Reach the precinct' }, { k: 'kill', n: 15, kind: 'law', t: 'Put down 15 dead cops' }], cash: 3500, xp: 520, lvl: 4 },
     { id: 's8', name: 'Signal Boost', txt: 'Wire the transmitter: three relay points around town.', steps: [{ k: 'go', at: 'near', t: 'Relay one' }, { k: 'go', at: 'near', t: 'Relay two' }, { k: 'go', at: 'far', t: 'Relay three' }], cash: 3800, xp: 560, lvl: 5 },
     { id: 's9', name: 'The Horde', txt: 'The broadcast is live... and every zombie in town heard it. Hold out.', steps: [{ k: 'survive', time: 60, t: 'Survive the horde' }, { k: 'kill', n: 40, t: 'Kill 40 zombies' }], cash: 5000, xp: 700, lvl: 6 },
-    { id: 's10', name: 'Convoy', txt: 'Survivors are answering. Bring the supplies to the meeting point before the dead get there.', steps: [{ k: 'pick', t: 'Load the supplies' }, { k: 'drop', time: 100, t: 'Deliver to the convoy' }, { k: 'wreck', n: 3, t: 'Wreck 3 cars blocking the road' }], cash: 6000, xp: 820, lvl: 8 },
+    { id: 's10', name: 'Convoy', txt: 'Survivors are answering. Reach their convoy and hold off the dead.', steps: [{ k: 'go', at: 'far', t: 'Reach the convoy' }, { k: 'survive', time: 45, t: 'Defend the convoy' }, { k: 'wreck', n: 3, t: 'Wreck 3 cars blocking the road' }], cash: 6000, xp: 820, lvl: 8 },
     { id: 's11', name: 'Big Bad', txt: 'Something huge is hunting the convoy. Draw it out and end it.', steps: [{ k: 'go', at: 'far', t: 'Find the beast' }, { k: 'boss', t: 'Kill the brute leader' }], cash: 8000, xp: 1000, lvl: 10 },
     { id: 's12', name: 'The Last Broadcast', txt: 'One last message to every town across the bay: we are still here.', steps: [{ k: 'ring', n: 8, time: 120, t: 'Drive the broadcast van through town' }, { k: 'survive', time: 45, t: 'Hold the tower' }], cash: 15000, xp: 1600, lvl: 12 },
   ];
@@ -987,16 +984,16 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   const NBY = Object.fromEntries(NPCS.map(n => [n.id, n]));
   const SIDEQ = [
     { id: 'mara1', npc: 'mara', name: 'Stock Take', txt: 'Mara\'s crates are scattered across the block.', steps: [{ k: 'collect', n: 5, time: 120, t: 'Collect Mara\'s crates' }], cash: 1500, xp: 220 },
-    { id: 'mara2', npc: 'mara', name: 'Rush Order', txt: 'A customer across town still wants their delivery. Of course they do.', steps: [{ k: 'pick', t: 'Pick up the order' }, { k: 'drop', time: 75, t: 'Deliver it, fast' }], cash: 2200, xp: 300, after: 'mara1' },
+    { id: 'mara2', npc: 'mara', name: 'Break-In', txt: 'The dead broke into Mara\'s storeroom. Get there before they wreck the place.', steps: [{ k: 'go', at: 'near', t: 'Get to the storeroom' }, { k: 'kill', n: 15, t: 'Kill 15 zombies' }], cash: 2200, xp: 300, after: 'mara1' },
     { id: 'mara3', npc: 'mara', name: 'Closing Time', txt: 'The dead keep coming back to the shop. Make it quiet.', steps: [{ k: 'kill', n: 30, t: 'Kill 30 zombies' }], cash: 3000, xp: 400, after: 'mara2' },
     { id: 'gus1', npc: 'gus', name: 'Fare Game', txt: 'Gus bets you cannot beat his old taxi route.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 75, t: 'Beat Gus\'s route' }], cash: 2500, xp: 320 },
     { id: 'gus2', npc: 'gus', name: 'Cone Weaver', txt: 'His old driving test. Cones and all.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 70, cones: true, t: 'Weave through the cones' }], cash: 3200, xp: 420, after: 'gus1' },
     { id: 'kai1', npc: 'kai', name: 'Board Hunt', txt: 'Kai\'s boards washed up all over town.', steps: [{ k: 'collect', n: 6, time: 140, t: 'Find the surfboards' }], cash: 3000, xp: 380 },
     { id: 'kai2', npc: 'kai', name: 'Beach Patrol', txt: 'Clear the boardwalk so Kai can surf again.', steps: [{ k: 'go', at: 'far', t: 'Get to the boardwalk' }, { k: 'kill', n: 35, t: 'Clear out 35 zombies' }], cash: 4000, xp: 500, after: 'kai1' },
-    { id: 'rosa1', npc: 'rosa', name: 'Fuel Line', txt: 'The plant needs fuel. Barrels must be hauled, now.', steps: [{ k: 'pick', t: 'Load the fuel' }, { k: 'drop', time: 80, t: 'Haul it to the plant' }], cash: 3500, xp: 450 },
+    { id: 'rosa1', npc: 'rosa', name: 'Fuel Line', txt: 'The plant needs fuel. Barrels are scattered all over the yard.', steps: [{ k: 'collect', n: 5, time: 110, t: 'Find the fuel barrels' }], cash: 3500, xp: 450 },
     { id: 'rosa2', npc: 'rosa', name: 'Scrap Drive', txt: 'Rosa needs scrap metal. Lots of it. Wreck some cars.', steps: [{ k: 'wreck', n: 5, t: 'Wreck 5 cars' }], cash: 4200, xp: 520, after: 'rosa1' },
     { id: 'dusty1', npc: 'dusty', name: 'Dune Run', txt: 'Dusty\'s rally course is still marked out in the sand.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 80, cones: true, t: 'Run the rally course' }], cash: 4500, xp: 560 },
-    { id: 'dusty2', npc: 'dusty', name: 'Water Run', txt: 'The well is dry. Bring water from the edge of town.', steps: [{ k: 'pick', t: 'Collect the water' }, { k: 'drop', time: 90, t: 'Bring it to Dusty' }], cash: 5000, xp: 620, after: 'dusty1' },
+    { id: 'dusty2', npc: 'dusty', name: 'Water Run', txt: 'The well is dry. Guard the old water tower while the tank fills.', steps: [{ k: 'go', at: 'far', t: 'Get to the water tower' }, { k: 'survive', time: 40, t: 'Guard the pump' }], cash: 5000, xp: 620, after: 'dusty1' },
     { id: 'nika1', npc: 'nika', name: 'Heat Wave', txt: 'Find the spare heaters before everyone freezes.', steps: [{ k: 'collect', n: 6, time: 150, t: 'Find the heaters' }], cash: 5000, xp: 640 },
     { id: 'nika2', npc: 'nika', name: 'Ice Road', txt: 'The ice road is the only way out. Drive it.', steps: [{ k: 'car' }, { k: 'ring', n: 8, time: 100, t: 'Drive the ice road' }], cash: 6000, xp: 760, after: 'nika1' },
     { id: 'vex1', npc: 'vex', name: 'Data Retrieval', txt: 'VEX-9 has lost its memory cores. Please locate them.', steps: [{ k: 'collect', n: 7, time: 150, t: 'Collect memory cores' }], cash: 6500, xp: 820 },
@@ -1005,7 +1002,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // the repeatable jobs on the board: one of each kind per district, with new places every time you take them
   const JOBS = [
     { id: 'explore', name: 'Scout Run', ic: 'compass', kind: 'explore', txt: 'Check three spots for survivors.', steps: [{ k: 'go', at: 'near', t: 'Scout spot 1' }, { k: 'go', at: 'near', t: 'Scout spot 2' }, { k: 'go', at: 'far', t: 'Scout spot 3' }], cash: 900, xp: 160 },
-    { id: 'delivery', name: 'Delivery', ic: 'box', kind: 'delivery', txt: 'Pick up a package and get it there in time.', steps: [{ k: 'pick', t: 'Pick up the package' }, { k: 'drop', time: 70, t: 'Deliver it' }], cash: 1100, xp: 180 },
     { id: 'race', name: 'Street Race', ic: 'flag', kind: 'race', txt: 'Checkpoints, a clock, and nothing to lose.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 60, t: 'Hit every checkpoint' }], cash: 1300, xp: 200 },
     { id: 'course', name: 'Cone Course', ic: 'cone', kind: 'course', txt: 'An obstacle course: each cone you hit costs 2 seconds.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 65, cones: true, t: 'Clear the course' }], cash: 1400, xp: 220 },
     { id: 'collect', name: 'Scavenge', ic: 'bag', kind: 'collect', txt: 'Supplies were dropped all over. Grab them.', steps: [{ k: 'collect', n: 5, time: 100, t: 'Grab the supplies' }], cash: 1000, xp: 170 },
@@ -2511,7 +2507,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   /* ================= the long game, live: progress, challenges, achievements, missions, modes, secrets ================= */
 
   /* ---------- the save's newer parts (v2), filled in and repaired on every load ---------- */
-  const ST0 = () => ({ kills: 0, heads: 0, roadkill: 0, bosses: 0, combo: 0, burn: 0, boomkill: 0, missions: 0, side: 0, deliveries: 0, races: 0, golds: 0, courses: 0,
+  const ST0 = () => ({ kills: 0, heads: 0, roadkill: 0, bosses: 0, combo: 0, burn: 0, boomkill: 0, missions: 0, side: 0, races: 0, golds: 0, courses: 0,
     walk: 0, drive: 0, playT: 0, carsIn: 0, paints: 0, earned: 0, spent: 0, dailies: 0, weeklies: 0, fests: 0, deaths: 0, runs: 0 });
   function metaFix(s) {
     const obj = (k, d) => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = d; return s[k]; };
@@ -2611,10 +2607,14 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   const season = () => seaLook().id;   // the real-life season in force: winter, christmas, spring, summer, fall, halloween (73-season.js)
 
   /* ---------- challenges ---------- */
-  const chOk = c => !((c.id === 'blitz' && S.lvl < 2) || (c.id === 'race' && S.lvl < 4) || (c.id === 'away' && S.lvl < 3) || ((c.id === 'deliv' || c.id === 'miss' || c.id === 'side') && false));
+  const chOk = c => !((c.id === 'blitz' && S.lvl < 2) || (c.id === 'race' && S.lvl < 4) || (c.id === 'away' && S.lvl < 3));
   function chRoll() {
     if (!S) return; const ch = S.ch, day = dayNum(), wk = weekNum(), f = fest();
     const pay = list => { for (const q of list) if (q.done && !q.got) payCh(q); };   // finished but not collected: paid when the list rolls over (never lost)
+    // a challenge that no longer exists (the old delivery one) in a saved list: roll that list again
+    const gone = list => (list || []).some(q => q.fi === undefined && !CHT.some(t => t.id === q.id));
+    if (gone(ch.daily)) { pay((ch.daily || []).filter(q => CHT.some(t => t.id === q.id))); ch.daily = []; ch.day = -1; }
+    if (gone(ch.weekly)) { pay((ch.weekly || []).filter(q => CHT.some(t => t.id === q.id))); ch.weekly = []; ch.week = -1; }
     if (ch.day !== day) {
       pay(ch.daily); ch.day = day; const r = mulberry(day * 7919 + 13), pool = CHT.filter(chOk), out = [];
       for (let d = 0; d < 3; d++) { let t; for (let k = 0; k < 40; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id)) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }
@@ -2833,8 +2833,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const s = M.s = M.m.steps[M.si], me = GS.pl.car || GS.pl;
     M.time = s.time ? s.time : 0;
     if (s.k === 'go') M.tgt = misPlace(s.at || 'near');
-    else if (s.k === 'pick') M.tgt = misPlace('near');
-    else if (s.k === 'drop') { M.tgt = misPlace('far'); M.carry = true; }
     else if (s.k === 'ring') { M.rings = s.pts || roadRoute(s.n, me); M.ri = 0; if (s.cones) GS.cones = conesFor(M.rings, me); }
     else if (s.k === 'collect') { const c = misPlace('near'); M.items = []; for (let k = 0; k < 80 && M.items.length < s.n; k++) { const a = R() * TAU, d = rr(80, 520), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d, t = tileAt(x, y); if ((walkable(t) || t === ROAD) && !M.items.some(q => hyp(q.x - x, q.y - y) < 90)) M.items.push({ x, y }); } M.need = M.items.length; }
     else if (s.k === 'survive') M.time = s.time;
@@ -2849,7 +2847,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const at = p => hyp(p.x - me.x, p.y - me.y) < misRad();
     switch (s.k) {
       case 'car': if (pl.car) misNext(); break;
-      case 'go': case 'pick': case 'drop': if (at(M.tgt)) { if (s.k === 'pick') { M.carry = true; SFX('gun'); } if (s.k === 'drop') { M.carry = false; SFX('kaching'); } misNext(); } break;
+      case 'go': if (at(M.tgt)) misNext(); break;
       case 'ring': {
         if (s.car !== false && !pl.car && M.kind !== 'race') { if (!M.warnT || M.t - M.warnT > 4) { M.warnT = M.t; toastMsg('Get back in a car'); } }
         const r = M.rings[M.ri]; if (r && hyp(r.x - me.x, r.y - me.y) < (pl.car ? 92 : 50)) { M.ri++; SFX('ping', { f: 880 + M.ri * 40 }); GS.pops.push({ x: r.x, y: r.y - 20, s: M.ri + '/' + M.rings.length, c: '#4dfcff', t: 0, big: true }); if (M.ri >= M.rings.length) misNext(); }
@@ -2873,7 +2871,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     S.cash += cash; GS.cashRun += cash; addXP(Math.round(m.xp * k));
     S.st.missions++; track('mission'); if (m.sea) track('sea_mis');
     if (M.kind === 'side') { S.st.side++; track('side'); }
-    if (m.steps.some(s => s.k === 'drop')) { S.st.deliveries++; track('delivery'); }
     if (m.steps.some(s => s.k === 'ring' && s.cones)) { S.st.courses++; }
     else if (m.steps.some(s => s.k === 'ring')) { S.st.races++; track('race'); }
     banner('MISSION COMPLETE! +' + money(cash), '#7ad957'); SFX('kaching'); K.flash('#7ad957', .15);
@@ -3545,7 +3542,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // the seasonal job, offered on the board and as a marker in Zombie Town
   const SEA_MIS = {
     winter: { id: 's_presents', sea: 'winter', name: 'Lost Presents', ic: 'gift', kind: 'collect', txt: 'Somebody dropped a sack of presents all over town. Get them back.', steps: [{ k: 'collect', n: 6, time: 150, t: 'Find the presents' }], cash: 1600, xp: 260 },
-    spring: { id: 's_seeds', sea: 'spring', name: 'Seed Run', ic: 'box', kind: 'delivery', txt: 'The greenhouse survivors need seeds before the rain washes them away.', steps: [{ k: 'pick', t: 'Pick up the seed crate' }, { k: 'drop', time: 80, t: 'Bring it to the greenhouse' }], cash: 1600, xp: 260 },
+    spring: { id: 's_seeds', sea: 'spring', name: 'Seed Run', ic: 'bag', kind: 'collect', txt: 'The greenhouse survivors need seeds before the rain washes them away.', steps: [{ k: 'collect', n: 6, time: 140, t: 'Find the seed packets' }], cash: 1600, xp: 260 },
     summer: { id: 's_icecream', sea: 'summer', name: 'Ice Cream Run', ic: 'flag', kind: 'race', txt: 'The freezer is failing. Get the ice cream across town before it melts.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 75, t: 'Beat the melt' }], cash: 1800, xp: 280 },
     fall: { id: 's_harvest', sea: 'fall', name: 'Harvest Sweep', ic: 'skull', kind: 'combat', txt: 'The dead are in the pumpkin patch. Clear them out and save the harvest.', steps: [{ k: 'go', at: 'near', t: 'Get to the pumpkin patch' }, { k: 'kill', n: 20, t: 'Kill 20 zombies' }, { k: 'collect', n: 5, time: 120, t: 'Save the pumpkins' }], cash: 1800, xp: 300 },
   };
@@ -4833,14 +4830,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       // the mission
       const M = GS.mis;
       if (M && M.s) {
-        if (M.tgt) { beam(M.tgt.x, M.tgt.y, M.s.k === 'drop' ? '#7ad957' : '#ffd23f', 320, 30); gem(M.tgt.x, M.tgt.y, 60 + bob, 10, M.s.k === 'drop' ? '#7ad957' : '#ffd23f'); }
+        if (M.tgt) { beam(M.tgt.x, M.tgt.y, '#ffd23f', 320, 30); gem(M.tgt.x, M.tgt.y, 60 + bob, 10, '#ffd23f'); }
         if (M.rings) for (let i = M.ri; i < Math.min(M.rings.length, M.ri + 2); i++) {
           const r = M.rings[i], pv = i ? M.rings[i - 1] : { x: r.fx, y: r.fy }, a = Math.atan2(r.y - pv.y, r.x - pv.x);
           mA.makeRotationY(-a + Math.PI / 2); mA.scale(vB.setScalar(i === M.ri ? 1 + Math.sin(K.t * 6) * .04 : .8)); mA.setPosition(r.x, 60, r.y); putC(I2.ring, mA, i === M.ri ? '#ffd23f' : '#4dfcff');
           if (i === M.ri) beam(r.x, r.y, '#ffd23f', 200, 20);
         }
         if (M.items) for (const it of M.items) if (near(it.x, it.y)) { gem(it.x, it.y, 22 + bob, 7, '#ffd23f'); shadow(it.x, it.y, 18, 18); mA.makeScale(46, 1, 46); mA.setPosition(it.x, .9, it.y); putC(I.glow, mA, '#ffd23f'); }
-        if (M.carry && !pl.dead) { const me = pl.car || pl, z = pl.car ? (CV.geo[pl.car.type].h + 8) : 46; mA.makeRotationY(-(me.a || 0)); mA.scale(vB.set(13, 10, 13)); mA.setPosition(me.x, z, me.y); putC(I2.cb, mA, '#b07a42'); mA.makeRotationY(-(me.a || 0)); mA.scale(vB.set(13.6, 2.4, 4)); mA.setPosition(me.x, z, me.y); putC(I2.cb, mA, '#ffd23f'); }
       }
       for (const c of GS.cones || []) { if (!near(c.x, c.y)) continue; mA.makeRotationFromEuler(eA.set(c.hit ? c.a : 0, 0, c.hit ? c.a * .7 : 0)); mA.setPosition(c.x, c.z || 0, c.y); put(I2.cone, mA); }
       // markers that start missions; survivors
@@ -7888,7 +7884,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   function vProfile() {
     const lv = levelOf(S.xp), st = S.st, ts = titlesOf(S), road = levelRoad(lv.L, 8);
     const S2 = [['Zombies killed', fmt(st.kills)], ['Headshots', fmt(st.heads)], ['Run over', fmt(st.roadkill)], ['Bosses', fmt(st.bosses)], ['Best combo', 'x' + st.combo], ['Set on fire', fmt(st.burn)], ['Blown up', fmt(st.boomkill)],
-      ['Missions', fmt(st.missions)], ['Side quests', fmt(st.side)], ['Deliveries', fmt(st.deliveries)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
+      ['Missions', fmt(st.missions)], ['Side quests', fmt(st.side)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
       ['Walked', kmOf(st.walk).toFixed(1) + ' km'], ['Driven', kmOf(st.drive).toFixed(1) + ' km'], ['Play time', dur2(st.playT * 1000)], ['Cars driven', fmt(st.carsIn)], ['Runs', fmt(st.runs)],
       ['Cash earned', money(st.earned)], ['Cash spent', money(st.spent)], ['Challenges', fmt(st.dailies + st.weeklies + st.fests)], ['Collectibles', colCount(S) + ' / ' + DISTS.length * 10], ['Secrets', secCount(S) + ' / ' + DISTS.length * 2], ['Achievements', ACH.filter(a => S.ach[a.id]).length + ' / ' + ACH.length]];
     const hi = S.hi, rec = [['Zombie Town', fmt(hi.city || 0)], ['Endless Waves', fmt(hi.zombie || 0) + (S.zbest ? ' · wave ' + S.zbest : '')], ['Blitz', fmt(hi.blitz || 0)], ['Explore', fmt(hi.explore || 0)], ['Race golds', Object.values(hi.race || {}).filter(r => r.m === 3).length + ' tracks']];
@@ -7977,7 +7973,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   /* ---------- in the run: objective card, arrow, timers, radar blips ---------- */
   function misTarget() {
     const M = GS.mis; if (!M || !M.s) return null; const s = M.s, me = GS.pl.car || GS.pl;
-    if (M.tgt && (s.k === 'go' || s.k === 'pick' || s.k === 'drop')) return M.tgt;
+    if (M.tgt && s.k === 'go') return M.tgt;
     if (s.k === 'ring' && M.rings) return M.rings[M.ri] || null;
     if (s.k === 'collect' && M.items && M.items.length) { let b = null, bd = 1e9; for (const it of M.items) { const d = hyp(it.x - me.x, it.y - me.y); if (d < bd) { bd = d; b = it; } } return b; }
     if (s.k === 'boss' && M.boss && !M.boss.dead) return M.boss;

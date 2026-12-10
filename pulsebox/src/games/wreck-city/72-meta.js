@@ -2,7 +2,7 @@
   /* ================= the long game, live: progress, challenges, achievements, missions, modes, secrets ================= */
 
   /* ---------- the save's newer parts (v2), filled in and repaired on every load ---------- */
-  const ST0 = () => ({ kills: 0, heads: 0, roadkill: 0, bosses: 0, combo: 0, burn: 0, boomkill: 0, missions: 0, side: 0, deliveries: 0, races: 0, golds: 0, courses: 0,
+  const ST0 = () => ({ kills: 0, heads: 0, roadkill: 0, bosses: 0, combo: 0, burn: 0, boomkill: 0, missions: 0, side: 0, races: 0, golds: 0, courses: 0,
     walk: 0, drive: 0, playT: 0, carsIn: 0, paints: 0, earned: 0, spent: 0, dailies: 0, weeklies: 0, fests: 0, deaths: 0, runs: 0 });
   function metaFix(s) {
     const obj = (k, d) => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = d; return s[k]; };
@@ -102,10 +102,14 @@
   const season = () => seaLook().id;   // the real-life season in force: winter, christmas, spring, summer, fall, halloween (73-season.js)
 
   /* ---------- challenges ---------- */
-  const chOk = c => !((c.id === 'blitz' && S.lvl < 2) || (c.id === 'race' && S.lvl < 4) || (c.id === 'away' && S.lvl < 3) || ((c.id === 'deliv' || c.id === 'miss' || c.id === 'side') && false));
+  const chOk = c => !((c.id === 'blitz' && S.lvl < 2) || (c.id === 'race' && S.lvl < 4) || (c.id === 'away' && S.lvl < 3));
   function chRoll() {
     if (!S) return; const ch = S.ch, day = dayNum(), wk = weekNum(), f = fest();
     const pay = list => { for (const q of list) if (q.done && !q.got) payCh(q); };   // finished but not collected: paid when the list rolls over (never lost)
+    // a challenge that no longer exists (the old delivery one) in a saved list: roll that list again
+    const gone = list => (list || []).some(q => q.fi === undefined && !CHT.some(t => t.id === q.id));
+    if (gone(ch.daily)) { pay((ch.daily || []).filter(q => CHT.some(t => t.id === q.id))); ch.daily = []; ch.day = -1; }
+    if (gone(ch.weekly)) { pay((ch.weekly || []).filter(q => CHT.some(t => t.id === q.id))); ch.weekly = []; ch.week = -1; }
     if (ch.day !== day) {
       pay(ch.daily); ch.day = day; const r = mulberry(day * 7919 + 13), pool = CHT.filter(chOk), out = [];
       for (let d = 0; d < 3; d++) { let t; for (let k = 0; k < 40; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id)) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }
@@ -324,8 +328,6 @@
     const s = M.s = M.m.steps[M.si], me = GS.pl.car || GS.pl;
     M.time = s.time ? s.time : 0;
     if (s.k === 'go') M.tgt = misPlace(s.at || 'near');
-    else if (s.k === 'pick') M.tgt = misPlace('near');
-    else if (s.k === 'drop') { M.tgt = misPlace('far'); M.carry = true; }
     else if (s.k === 'ring') { M.rings = s.pts || roadRoute(s.n, me); M.ri = 0; if (s.cones) GS.cones = conesFor(M.rings, me); }
     else if (s.k === 'collect') { const c = misPlace('near'); M.items = []; for (let k = 0; k < 80 && M.items.length < s.n; k++) { const a = R() * TAU, d = rr(80, 520), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d, t = tileAt(x, y); if ((walkable(t) || t === ROAD) && !M.items.some(q => hyp(q.x - x, q.y - y) < 90)) M.items.push({ x, y }); } M.need = M.items.length; }
     else if (s.k === 'survive') M.time = s.time;
@@ -340,7 +342,7 @@
     const at = p => hyp(p.x - me.x, p.y - me.y) < misRad();
     switch (s.k) {
       case 'car': if (pl.car) misNext(); break;
-      case 'go': case 'pick': case 'drop': if (at(M.tgt)) { if (s.k === 'pick') { M.carry = true; SFX('gun'); } if (s.k === 'drop') { M.carry = false; SFX('kaching'); } misNext(); } break;
+      case 'go': if (at(M.tgt)) misNext(); break;
       case 'ring': {
         if (s.car !== false && !pl.car && M.kind !== 'race') { if (!M.warnT || M.t - M.warnT > 4) { M.warnT = M.t; toastMsg('Get back in a car'); } }
         const r = M.rings[M.ri]; if (r && hyp(r.x - me.x, r.y - me.y) < (pl.car ? 92 : 50)) { M.ri++; SFX('ping', { f: 880 + M.ri * 40 }); GS.pops.push({ x: r.x, y: r.y - 20, s: M.ri + '/' + M.rings.length, c: '#4dfcff', t: 0, big: true }); if (M.ri >= M.rings.length) misNext(); }
@@ -364,7 +366,6 @@
     S.cash += cash; GS.cashRun += cash; addXP(Math.round(m.xp * k));
     S.st.missions++; track('mission'); if (m.sea) track('sea_mis');
     if (M.kind === 'side') { S.st.side++; track('side'); }
-    if (m.steps.some(s => s.k === 'drop')) { S.st.deliveries++; track('delivery'); }
     if (m.steps.some(s => s.k === 'ring' && s.cones)) { S.st.courses++; }
     else if (m.steps.some(s => s.k === 'ring')) { S.st.races++; track('race'); }
     banner('MISSION COMPLETE! +' + money(cash), '#7ad957'); SFX('kaching'); K.flash('#7ad957', .15);

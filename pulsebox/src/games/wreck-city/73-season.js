@@ -543,7 +543,7 @@
   // the seasonal job, offered on the board and as a marker in Zombie Town
   const SEA_MIS = {
     winter: { id: 's_presents', sea: 'winter', name: 'Lost Presents', ic: 'gift', kind: 'collect', txt: 'Somebody dropped a sack of presents all over town. Get them back.', steps: [{ k: 'collect', n: 6, time: 150, t: 'Find the presents' }], cash: 1600, xp: 260 },
-    spring: { id: 's_seeds', sea: 'spring', name: 'Seed Run', ic: 'box', kind: 'delivery', txt: 'The greenhouse survivors need seeds before the rain washes them away.', steps: [{ k: 'pick', t: 'Pick up the seed crate' }, { k: 'drop', time: 80, t: 'Bring it to the greenhouse' }], cash: 1600, xp: 260 },
+    spring: { id: 's_seeds', sea: 'spring', name: 'Seed Run', ic: 'bag', kind: 'collect', txt: 'The greenhouse survivors need seeds before the rain washes them away.', steps: [{ k: 'collect', n: 6, time: 140, t: 'Find the seed packets' }], cash: 1600, xp: 260 },
     summer: { id: 's_icecream', sea: 'summer', name: 'Ice Cream Run', ic: 'flag', kind: 'race', txt: 'The freezer is failing. Get the ice cream across town before it melts.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 75, t: 'Beat the melt' }], cash: 1800, xp: 280 },
     fall: { id: 's_harvest', sea: 'fall', name: 'Harvest Sweep', ic: 'skull', kind: 'combat', txt: 'The dead are in the pumpkin patch. Clear them out and save the harvest.', steps: [{ k: 'go', at: 'near', t: 'Get to the pumpkin patch' }, { k: 'kill', n: 20, t: 'Kill 20 zombies' }, { k: 'collect', n: 5, time: 120, t: 'Save the pumpkins' }], cash: 1800, xp: 300 },
   };
