@@ -6,6 +6,9 @@
   const MENU_CSS = `
 .wc-w1{display:flex;justify-content:center;font-size:min(clamp(50px,11.5vh,104px),15vw);transform:rotate(-2.5deg)}
 .wc-lt{display:inline-block;color:#ff3b3b;-webkit-text-stroke:6px #14161c;paint-order:stroke fill;text-shadow:0 7px 0 #8d0f1a,0 12px 0 rgba(0,0,0,.35)}
+.wc-logo{display:block;width:min(100%,640px,calc(26vh * 2.9));height:auto;margin:0 auto;border-radius:clamp(10px,2.2vw,18px);border:3px solid #14161c;box-shadow:0 7px 0 rgba(0,0,0,.4),0 0 26px rgba(255,90,90,.22);pointer-events:none;-webkit-user-drag:none}
+.wc-title.intro .wc-logo{animation:wcLogoIn .8s cubic-bezier(.2,1.3,.4,1) backwards}@keyframes wcLogoIn{from{opacity:0;transform:scale(1.2)}}
+.wc-title .wc-lane{top:auto;height:46%;border-radius:0 0 clamp(10px,2.2vw,18px) clamp(10px,2.2vw,18px)}
 .wc-title.intro .wc-lt{animation:wcIn .7s cubic-bezier(.3,1.6,.5,1) backwards;animation-delay:calc(var(--i) * 60ms + .15s)}
 .wc-lane{position:absolute;left:0;right:0;bottom:0;top:-80%;overflow:hidden;border-radius:0 0 8px 8px;pointer-events:none}
 @keyframes wcIn{from{transform:translateY(-110vh) rotate(-30deg)}}
@@ -79,6 +82,7 @@
         const k = Math.max(0, (now - t0 - c.lag) / T), x = -cw + (W + cw * 2) * k; if (k < 1) alive = true;
         c.el.style.transform = `translateX(${x}px) rotate(${Math.sin(now / 40) * 1.2}deg)`;
         if (c.cop || k <= 0 || k >= 1) continue;
+        if (k > .45 && !hit.has(tt)) { hit.add(tt); const lg = tt.querySelector('.wc-logo'); if (lg) lg.animate([{ transform: 'none' }, { transform: 'translateY(-10px) rotate(-1.5deg) scale(1.03)', offset: .35 }, { transform: 'none' }], { duration: 460, easing: 'ease-out' }); }
         const nose = rr0.left + x + cw * .95;
         for (const el of lts.concat(tops)) {
           if (hit.has(el)) continue; const r = el.getBoundingClientRect(); if (nose < r.left + r.width * .5) continue; hit.add(el);
@@ -127,7 +131,7 @@
     // the start page
     $id('sTitle').innerHTML = `<div class="wc-menu u-ui">
       <button class="h-gear" id="bGear" aria-label="Settings and how to play">${IC('gear')}</button>
-      <div class="wc-head"><div class="wc-title intro" id="wcTitle" title="Tap me">${HOME_SKY}<span class="wc-badge">3D</span><div class="wc-w1">${letters('DEAD END')}</div><div class="wc-road"><span class="wc-w2">${letters('BLVD')}</span><div class="wc-lane"></div></div></div>
+      <div class="wc-head"><div class="wc-title intro" id="wcTitle" title="Tap me"><img class="wc-logo" src="${LOGO_IMG}" alt="Dead End 3D Blvd" draggable="false"><div class="wc-lane"></div></div>
       <div class="wp-bar" id="wcStats" role="button" aria-label="Your profile and stats"></div></div>
       <div class="wc-modes">
         <div class="wc-mode city" id="wcCity">${ART_CITY}<span class="mc-t">ZOMBIE TOWN</span><span class="mc-s">Free roam · Missions · Dead cops</span><span class="mc-r" id="wcBestC"></span>
