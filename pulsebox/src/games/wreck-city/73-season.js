@@ -652,7 +652,6 @@
     const kind = b === 'winter' ? 'snow' : b === 'spring' ? 'petal' : b === 'fall' ? 'leaf' : '';
     let fx = kind ? Array.from({ length: 22 }, (_, i) => { const h = ((i * 0.6180339) % 1), s = kind === 'snow' ? 4 + h * 5 : 8 + h * 6, c = kind === 'snow' ? '#fff' : kind === 'petal' ? ['#f4a8c6', '#fbe6ee', '#f7c4d8'][i % 3] : ['#e07a24', '#c8452a', '#e8b030', '#9a5a2a'][i % 4];
       return `<i class="sea-lf" style="left:${(i * 4.7 + h * 9) % 100}%;width:${s}px;height:${kind === 'snow' ? s : s * .6}px;background:${c};border-radius:${kind === 'snow' ? '50%' : '60% 0'};--dx:${(h - .5) * 140}px;--r:${kind === 'snow' ? 0 : 600}deg;animation-duration:${7 + h * 7}s;animation-delay:-${(h * 12).toFixed(1)}s"></i>`; }).join('') : '';
-    if (f === 'christmas') fx += `<i class="sea-pr" style="left:6vw">${SEA_SVG_L.tree}</i>`;
     if (f === 'halloween') fx += `<i class="sea-pr" style="left:30vw;width:min(9vw,6vh)">${SEA_SVG_L.pump}</i><i class="sea-pr" style="right:28vw;width:min(7vw,5vh)">${SEA_SVG_L.pump}</i>`;
     if (b === 'spring') fx += `<i class="sea-pr" style="left:34vw;width:min(6vw,5vh)">${SEA_SVG_L.flower}</i><i class="sea-pr" style="right:30vw;width:min(5vw,4vh)">${SEA_SVG_L.flower}</i>`;
     const st = document.createElement('style');
