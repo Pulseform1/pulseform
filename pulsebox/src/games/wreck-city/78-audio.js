@@ -286,15 +286,25 @@
   /* ---------- the loops: your engine, your tires, a dead cop's siren, a spinning minigun, the flamethrower, your heart ---------- */
   let auL = null;
   function auLoops(dt) {
-    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) auL[k].gain.value = 0; ambQuiet(); return; }
+    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg', 'ig', 'rg', 'wg']) auL[k].gain.value = 0; ambQuiet(); return; }
     ambStep(dt);   // wind, leaves, rain, hum, lamp buzz and the far one-shots (79-ambience.js)
     const c = AU.ctx, now = c.currentTime;
     if (!auL) {
       const src = (buf, f, q, type = 'bandpass') => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return { fl, g }; };
-      // the engine: firing pulses (a buzz and its half-rate sub) driven through a little grit, a throaty lowpass and some rumble
+      // the engine, modelled on a real one: the exhaust pulse train (a custom wave whose harmonics follow the crank and the
+      // cylinder firing), each firing stroke as a throb (amplitude modulation at the firing rate), two exhaust-pipe resonances,
+      // intake roar (noise pulsed by the same strokes), a low block rumble, and road and wind noise that grow with speed
+      const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+      for (let n = 1; n < N; n++) im[n] = (n % 4 === 0 ? 1 : n % 2 === 0 ? .62 : .34) / Math.pow(n, .78) * (1 + .25 * Math.sin(n * 1.7));   // uneven cylinders: a lumpy, real-engine spectrum
       const e1 = c.createOscillator(), e2 = c.createOscillator(), ws = c.createWaveShaper(), lp = c.createBiquadFilter(), eg = c.createGain(), r = src(AU.brown, 140, .7, 'lowpass');
-      e1.type = 'sawtooth'; e2.type = 'square'; ws.curve = AU.soft; lp.type = 'lowpass'; lp.Q.value = 2.5; eg.gain.value = 0;
-      const e2g = c.createGain(); e2g.gain.value = .55; e1.connect(ws); e2.connect(e2g); e2g.connect(ws); ws.connect(lp); lp.connect(eg); eg.connect(AU.fx); e1.start(); e2.start();
+      e1.setPeriodicWave(c.createPeriodicWave(re, im)); e2.type = 'triangle'; ws.curve = AU.soft; lp.type = 'lowpass'; lp.Q.value = 1.2; eg.gain.value = 0;
+      const e2g = c.createGain(), thb = c.createGain(); e2g.gain.value = .5; thb.gain.value = .7;   // e2: the crank's sub thump; thb: the throb (gain swung by the firing)
+      const am = c.createOscillator(), amg = c.createGain(); am.type = 'sine'; amg.gain.value = .3; am.connect(amg); amg.connect(thb.gain);
+      e1.connect(ws); e2.connect(e2g); e2g.connect(ws); ws.connect(thb); thb.connect(lp);
+      const pf1 = c.createBiquadFilter(), pf2 = c.createBiquadFilter(), pg = c.createGain(); pf1.type = pf2.type = 'bandpass'; pf1.Q.value = 2.2; pf2.Q.value = 3; pg.gain.value = .9;   // the exhaust pipe
+      thb.connect(pf1); thb.connect(pf2); pf1.connect(pg); pf2.connect(pg); pg.connect(eg); lp.connect(eg); eg.connect(AU.fx); e1.start(); e2.start(); am.start();
+      const it = src(AU.white, 1800, 1.4), itg = c.createGain(); itg.gain.value = .6; it.g.disconnect(); it.g.connect(itg); itg.connect(AU.fx); amg.connect(itg.gain);   // intake roar, pulsed
+      const rd = src(AU.brown, 380, .8, 'lowpass'), wd = src(AU.white, 2600, .6);   // tyres on the road, wind
       const t = src(AU.white, 1400, 5);   // tires
       // the siren: a wailing tone with a hard edge through a horn-like band, panned to the car
       const s1 = c.createOscillator(), s2 = c.createOscillator(), sws = c.createWaveShaper(), sbp = c.createBiquadFilter(), sg = c.createGain(), sp = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -304,7 +314,7 @@
       const mo = c.createOscillator(), mg = c.createGain(); mo.type = 'sawtooth'; mg.gain.value = 0; const mlp = c.createBiquadFilter(); mlp.type = 'bandpass'; mlp.Q.value = 3; mo.connect(mlp); mlp.connect(mg); mg.connect(AU.fx); mo.start();   // minigun motor
       const f = src(AU.white, 900, .5, 'lowpass'), fr = src(AU.brown, 300, .7, 'lowpass');   // flamethrower roar
       const h = c.createOscillator(), hg = c.createGain(); h.type = 'sine'; h.frequency.value = 52; hg.gain.value = 0; h.connect(hg); hg.connect(AU.fx); h.start();   // heartbeat (gated)
-      auL = { e1, e2, lp, eg, r, t, tg: t.g, s1, s2, sg, sp, sbp, mo, mlp, mg, f, fr, fg: f.g, h, hg, rpm: 900, gear: 1, lastV: 0, step: 0, beat: 0 };
+      auL = { e1, e2, lp, eg, r, t, tg: t.g, am, pf1, pf2, it, ig: it.g, rd, rg: rd.g, wd, wg: wd.g, shiftT: 0, popT: 0, s1, s2, sg, sp, sbp, mo, mlp, mg, f, fr, fg: f.g, h, hg, rpm: 900, gear: 1, lastV: 0, step: 0, beat: 0 };
     }
     const L = auL, pl = GS.pl, car = pl.car, alive = !pl.dead;
     // the engine and the gears: rpm climbs through each gear and drops when it shifts up
@@ -313,15 +323,24 @@
       const gears = [0, .16, .34, .55, .78, 1.25]; let g = 1; while (g < 5 && k > gears[g]) g++;
       const inG = cl((k - gears[g - 1]) / (gears[g] - gears[g - 1]), 0, 1), thr = cl(acc / 250, 0, 1);
       const rpm = 850 + (sp < 8 ? 0 : 1300 + inG * 4200 + (g === 1 ? 0 : 300)) + thr * 500, big = car.d.len > 70 ? .8 : car.type === 'sports' ? 1.25 : 1;
+      if (g > (L.gear || 1) && sp > 40) { L.shiftT = .14; L.rpm *= .8; }   // shifting up: the revs fall and the power cuts for a moment
+      L.gear = g; L.shiftT = Math.max(0, L.shiftT - dt);
       L.rpm += (rpm - L.rpm) * Math.min(1, dt * (rpm < L.rpm ? 14 : 7));
-      const fire = L.rpm / 60 * 2 * big;   // four-stroke V8-ish: two pulses per turn
-      L.e1.frequency.setTargetAtTime(fire, now, .02); L.e2.frequency.setTargetAtTime(fire / 2, now, .02);
-      L.lp.frequency.setTargetAtTime(220 + thr * 900 + L.rpm * .18, now, .05);
-      L.eg.gain.setTargetAtTime(.05 + thr * .05 + k * .03, now, .08); L.r.g.gain.setTargetAtTime(.12 + k * .25, now, .1); L.r.fl.frequency.setTargetAtTime(100 + k * 200, now, .1);
+      const idle = sp < 8 ? 1 : 0, jit = 1 + (Math.random() - .5) * (idle ? .05 : .012);   // a lumpy idle, a steadier run
+      const crank = L.rpm / 60 * big * jit, fire = crank * 4;   // a V8: four firings per turn of the crank
+      L.e1.frequency.setTargetAtTime(crank, now, .03); L.e2.frequency.setTargetAtTime(crank / 2, now, .03); L.am.frequency.setTargetAtTime(fire / 4, now, .03);
+      L.lp.frequency.setTargetAtTime(260 + thr * 1100 + L.rpm * .22, now, .05);
+      L.pf1.frequency.setTargetAtTime(110 + L.rpm * .035 * big, now, .06); L.pf2.frequency.setTargetAtTime(420 + L.rpm * .09 * big, now, .06);
+      const cut = L.shiftT > 0 ? .45 : 1, load = .45 + thr * .55;
+      L.eg.gain.setTargetAtTime((.045 + thr * .05 + k * .03) * cut, now, .05); L.r.g.gain.setTargetAtTime(.12 + k * .22, now, .1); L.r.fl.frequency.setTargetAtTime(90 + k * 180, now, .1);
+      L.ig.gain.setTargetAtTime(thr * k * .05 * cut * load, now, .06); L.it.fl.frequency.setTargetAtTime(1200 + L.rpm * .2, now, .08);
+      L.rg.gain.setTargetAtTime(Math.min(1, sp / 500) * .1, now, .15); L.wg.gain.setTargetAtTime(Math.pow(Math.min(1, sp / 700), 2) * .045, now, .2);
+      // off the throttle at high revs: the exhaust crackles
+      L.popT -= dt; if (acc < -150 && L.rpm > 2800 && L.popT <= 0) { L.popT = .05 + Math.random() * .16; auNoise(.03, .05 + Math.random() * .05, 'bandpass', 700 + Math.random() * 900, 300, AU.fx, now + Math.random() * .03, 1.2); }
       // tires: a squeal while skidding or braking hard at speed
       const sq = (car.skidT && K.t - car.skidT < .12 ? 1 : 0) * cl(sp / 300, 0, 1);
       L.t.fl.frequency.setTargetAtTime(1100 + Math.sin(K.t * 31) * 180, now, .02); L.tg.gain.setTargetAtTime(sq * .09, now, .04);
-    } else { L.eg.gain.setTargetAtTime(0, now, .1); L.r.g.gain.setTargetAtTime(0, now, .1); L.tg.gain.setTargetAtTime(0, now, .05); L.rpm = 900; L.lastV = 0; }
+    } else { for (const k of ['eg', 'ig', 'rg', 'wg']) L[k].gain.setTargetAtTime(0, now, .1); L.r.g.gain.setTargetAtTime(0, now, .1); L.tg.gain.setTargetAtTime(0, now, .05); L.rpm = 900; L.lastV = 0; L.gear = 1; }
     // the nearest hunting cop car's siren: a slow wail, a fast yelp when it is close
     let cop = null, cd = 1100; const me = car || pl;
     if (GS.stars > 0) for (const q of GS.cars) if (q.ai === 'police' && !q.dead && q.siren !== false) { const d = hyp(q.x - me.x, q.y - me.y); if (d < cd) { cd = d; cop = q; } }
@@ -343,4 +362,4 @@
     const low = alive && pl.hp < pl.max * .3; L.beat -= dt;
     if (low && L.beat <= 0) { const r = .55 + pl.hp / pl.max; L.beat = r; for (const at of [0, .16]) { L.hg.gain.setValueAtTime(.0001, now + at); L.hg.gain.exponentialRampToValueAtTime(at ? .12 : .18, now + at + .015); L.hg.gain.exponentialRampToValueAtTime(.0001, now + at + .14); } }
   }
-  function auStop() { ambQuiet(); if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
+  function auStop() { ambQuiet(); if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg', 'ig', 'rg', 'wg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }

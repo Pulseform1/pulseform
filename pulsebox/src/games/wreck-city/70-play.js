@@ -217,7 +217,9 @@
   }
   function hurtPlayer(dmg, how, a) {
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
-    if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .5, null); return; }
+    if (dmg < 900) dmg *= .75;   // you last a bit longer: every hit lands at three quarters
+    if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .53, null); return; }
+    GS.calmT = 0;
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
     pl.hp -= dmg; kitHurt(pl, dmg); pl.flash = .15; GS.hurtT = .4; SFX('hurt', { v: Math.min(1, .4 + dmg / 40) }); buzz(dmg > 30 ? 30 : 15);
     if (a !== undefined) { bleed(pl.x, pl.y, 4, a, 200, .6); }
@@ -397,6 +399,8 @@
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
+    // catching your breath: after 5 s without being hit, health creeps back (4 a second) up to 60% of the bar
+    { const pl = GS.pl; GS.calmT = (GS.calmT || 0) + dt; if (!pl.dead && GS.calmT > 5 && pl.hp < pl.max * .6) pl.hp = Math.min(pl.max * .6, pl.hp + 4 * dt); }
     { const me = GS.pl.car || GS.pl; wrapCity(me.x, me.y); }   // the endless map: keep the town's fixed things on the copy you are in
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);

@@ -164,6 +164,16 @@
     new MutationObserver(() => { label(); menuStats(); overCard(); }).observe($id('sOver'), { attributes: true });
     new MutationObserver(menuStats).observe($id('sTitle'), { attributes: true });
     for (const id of ['sOver', 'sPause']) { const e = $id(id); if (e) e.classList.add('u-ui'); }
+    // the camera zoom on the pause screen too, so it can be set mid-run
+    { const card = $id('sPause') && $id('sPause').querySelector('.card'), res = $id('bResume');
+      if (card && res) {
+        res.insertAdjacentHTML('beforebegin', '<div class="wm-tg wc-pz"><span class="ic">' + IC('zoom') + '</span><span>Zoom</span><span class="wm-vol"><input type="range" min="0" max="100" step="1" data-vol="zoom" aria-label="Camera zoom"><output></output></span></div>');
+        const row = card.querySelector('.wc-pz'), inp = row.querySelector('input'), out = row.querySelector('output');
+        const show = () => { const v = Math.round(camZoomV() * 100); inp.value = v; inp.style.setProperty('--p', v + '%'); out.textContent = zoomTxt(v / 100); };
+        inp.addEventListener('input', () => { S.set.zoom = Math.round(+inp.value) / 100; inp.style.setProperty('--p', inp.value + '%'); out.textContent = zoomTxt(S.set.zoom); });
+        inp.addEventListener('change', () => persist());
+        new MutationObserver(() => { if (!$id('sPause').hidden) show(); }).observe($id('sPause'), { attributes: true }); show();
+      } }
     // the shop overlay (made before the other overlay, so it comes first in the page)
     shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.className = 'u-scrim u-ui'; shopEl.hidden = true; document.body.appendChild(shopEl);
     shopEl.addEventListener('click', shopClick);

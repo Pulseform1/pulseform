@@ -520,6 +520,7 @@ const GAME = {
     coin: '<circle cx="12" cy="12" r="10" fill="#ffc531"/><circle cx="12" cy="12" r="10" fill="none" stroke="#c98a0b" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e8a92a" stroke-width="1.6"/><path d="M12 7.5v9M9.6 10a2.4 2 0 0 1 2.4-1.6c1.4 0 2.4.7 2.4 1.7 0 2.4-4.8 1.4-4.8 3.8 0 1 1 1.7 2.4 1.7a2.4 2 0 0 0 2.4-1.6" fill="none" stroke="#8a5a0b" stroke-width="1.6" stroke-linecap="round"/>',
     gift: '<rect x="3" y="9" width="18" height="13" rx="2" fill="#ffc531"/><rect x="2" y="6" width="20" height="5" rx="1.5" fill="#ffd96a"/><path d="M10.4 6h3.2v16h-3.2z" fill="#e53935"/><path d="M12 6C10 2 6.5 2 6.5 4.2S10 6 12 6zm0 0c2-4 5.5-4 5.5-1.8S14 6 12 6z" fill="none" stroke="#e53935" stroke-width="2"/>',
     chart: '<rect x="3" y="13" width="4.6" height="8" rx="1.2" fill="#4da3ff"/><rect x="9.7" y="4" width="4.6" height="17" rx="1.2" fill="#ffc531"/><rect x="16.4" y="9" width="4.6" height="12" rx="1.2" fill="#7ad957"/>',
+    zoom: '<circle cx="10.5" cy="10.5" r="7" fill="#4da3ff" stroke="#fff" stroke-width="2.2"/><path d="M15.6 15.6l5.4 5.4" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><path d="M7.4 10.5h6.2M10.5 7.4v6.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
     help: '<circle cx="12" cy="12" r="10" fill="#4da3ff"/><path d="M9.2 9.2a2.9 2.9 0 1 1 3.9 2.7c-.8.4-1.1 1-1.1 1.7v.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4" fill="#fff"/>',
     music: '<path d="M9 18V5l11-2.5v13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6.4" cy="18" rx="3.4" ry="2.8" fill="#fff"/><ellipse cx="17.4" cy="15.5" rx="3.4" ry="2.8" fill="#fff"/>',
     wind: '<path d="M2 9h11a3 3 0 1 0-3-3M2 14h16a3 3 0 1 1-3 3M2 19h7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>',
@@ -2229,7 +2230,9 @@ const GAME = {
   }
   function hurtPlayer(dmg, how, a) {
     const pl = GS.pl; if (pl.dead || K.bot && dmg < 900) return;
-    if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .5, null); return; }
+    if (dmg < 900) dmg *= .75;   // you last a bit longer: every hit lands at three quarters
+    if (pl.car && dmg < 900) { damageCar(pl.car, dmg * .53, null); return; }
+    GS.calmT = 0;
     if (pl.armor > 0) { const ab = Math.min(pl.armor, dmg * .7); pl.armor -= ab; dmg -= ab; }
     pl.hp -= dmg; kitHurt(pl, dmg); pl.flash = .15; GS.hurtT = .4; SFX('hurt', { v: Math.min(1, .4 + dmg / 40) }); buzz(dmg > 30 ? 30 : 15);
     if (a !== undefined) { bleed(pl.x, pl.y, 4, a, 200, .6); }
@@ -2409,6 +2412,8 @@ const GAME = {
     GS.t += dt; GS.rideCd = Math.max(0, (GS.rideCd || 0) - dt);
     GS.comboT = Math.max(0, GS.comboT - dt); if (GS.comboT === 0) GS.combo = 0;
     stepPlayer(dt, inp);
+    // catching your breath: after 5 s without being hit, health creeps back (4 a second) up to 60% of the bar
+    { const pl = GS.pl; GS.calmT = (GS.calmT || 0) + dt; if (!pl.dead && GS.calmT > 5 && pl.hp < pl.max * .6) pl.hp = Math.min(pl.max * .6, pl.hp + 4 * dt); }
     { const me = GS.pl.car || GS.pl; wrapCity(me.x, me.y); }   // the endless map: keep the town's fixed things on the copy you are in
     bucketPeople();
     for (const p of GS.peds) if (!p.dead) stepPerson(p, dt);
@@ -2445,9 +2450,9 @@ const GAME = {
     s.cars = s.cars.filter(t => CARS[t]); if (s.ride && !s.cars.includes(s.ride)) s.ride = s.cars[0] || null;
     obj('dist', {}); if (!DBY[s.dist.cur] || DBY[s.dist.cur].lvl > s.lvl) s.dist.cur = 'oldtown'; if (!s.dist.seen || typeof s.dist.seen !== 'object') s.dist.seen = {};
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
-    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8 }, s.set);
+    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .5 }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
-    for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
+    for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8], ['zoom', .5]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
     obj('mon', {}); if (!Array.isArray(s.mon.ent)) s.mon.ent = []; if (!isFinite(s.mon.ads)) s.mon.ads = 0;
     if (typeof s.title !== 'string' || !titlesOf(s).includes(s.title)) s.title = 'Survivor';
     if (!s.dev) s.dev = Math.random().toString(36).slice(2, 10);
@@ -4469,7 +4474,7 @@ const GAME = {
     const onResize = () => { X.still = false; renderer.setPixelRatio(X.base * X.dyn); renderer.setSize(innerWidth, innerHeight, false); const a = innerWidth / innerHeight; camera.aspect = a;
       // held upright, the screen is narrow: open the view up so the street around you still fits across it
       camera.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; camera.updateProjectionMatrix();
-      X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
+      X.tall = a < 1 ? 1.25 : 1; const z = X.atmos === 'zombie'; scene.fog.near = (z ? 520 : 1500) * X.tall; scene.fog.far = (z ? 1500 : 2900) * X.tall; X.fogN0 = scene.fog.near; X.fogF0 = scene.fog.far; camera.far = 3400 * X.tall; camera.updateProjectionMatrix(); };
     X.resize = onResize; addEventListener('resize', onResize); onResize();
     const ks = K.shake; K.shake = a => { if (S && S.set && S.set.shake === false && !K.bot) return; ks(a); X.shake = Math.max(X.shake, a); };
     initMaterials(); buildStatic(); initActors(); initDecay3();
@@ -4795,7 +4800,7 @@ const GAME = {
     const seaFog = z ? 1 : seaSky(sky, nf);   // misty fall mornings, purple Halloween nights (73-season.js)
     X.renderer.setClearColor(sky); X.scene.fog.color.copy(sky); X.glc.style.background = '#' + sky.getHexString();
     const fogK = (wx === 'fog' || wx === 'smog' ? .6 : wx === 'sand' ? .55 : wx === 'rain' || wx === 'snow' ? .8 : 1) * seaFog;
-    X.scene.fog.near = (z ? 520 : th.fogN * fogK * (1 - nf * .3)) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : th.fogF * fogK * (1 - nf * .25)) * (X.tall || 1);
+    X.scene.fog.near = (z ? 520 : th.fogN * fogK * (1 - nf * .3)) * (X.tall || 1); X.scene.fog.far = (z ? 1500 : th.fogF * fogK * (1 - nf * .25)) * (X.tall || 1); X.fogN0 = X.scene.fog.near; X.fogF0 = X.scene.fog.far;
     X.hemi.color.set(z ? 0xb8ccc0 : th.hemi); X.hemi.intensity = z ? .4 : .55 * (1 - nf * .45) * (th.hemiK || 1);
     X.sun.color.set(z ? 0xc0c8e8 : nf > .5 ? 0x9ab0ff : th.sun); X.sun.intensity = z ? .36 : .6 * (1 - nf * .6) * (th.sunK || 1);
     X.night = nf;
@@ -5203,12 +5208,29 @@ const GAME = {
     }
     return false;
   }
+  // how far to draw: no further than the fog's end (past it everything is sky-coloured) nor than the top edge of the screen
+  // can see (where its ray meets the ground, plus room for tall buildings; the fog then closes in just before it). The old
+  // fixed 3400-4250 drew town nobody could see: up to a third of the frame's draw calls.
+  function viewDist() {
+    const cam = X.camera, C = X.cam, base = 3400 * (X.tall || 1), top = C.pitch - cam.fov * Math.PI / 360;
+    // in a car the haze eases in by up to 28%: the far town streaming past the top of the screen at speed is not drawn
+    X.dk = lp(X.dk || 0, GS && GS.pl && GS.pl.car && !K.bot ? 1 : 0, .02); const hz = 1 - .28 * X.dk;
+    const see = top > .06 ? C.dist * Math.sin(C.pitch) / Math.sin(top) + 750 : base, fog = X.scene.fog, f0 = (X.fogF0 || fog.far) * hz, n0 = (X.fogN0 || fog.near) * hz;
+    // past the end of the fog everything is drawn in the sky's colour: invisible, so it is not drawn at all
+    const far = Math.min(base, see, f0 + 60);
+    if (Math.abs(far - cam.far) > 30) { cam.far = far; cam.updateProjectionMatrix(); }
+    const ff = Math.min(f0, see - 40); fog.far = ff; fog.near = Math.min(n0, ff * .62);
+  }
   /* ---------- the camera ---------- */
+  // the zoom setting (S.set.zoom 0..1, .5 = the standard view): the camera's distance from 0.6x (close) to 1.45x (far)
+  const camZoomV = () => { const z = S && S.set ? +S.set.zoom : NaN; return isFinite(z) && S.set.zoom !== null && S.set.zoom !== '' ? cl(z, 0, 1) : .5; };
+  const camZoom = () => { const z = camZoomV(); return z < .5 ? .6 + z * .8 : 1 + (z - .5) * .9; };
+  const zoomTxt = z => z < .42 ? 'Close' : z > .58 ? 'Far' : 'Normal';
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
     const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = (X.tall || 1) > 1 && GS.touch ? 1.1 : (GS.touch ? 1.08 : 1) * (X.tall || 1);   // held upright, the camera sits closer: a bigger hero, like a phone game
-    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul, Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
+    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul * (K.bot ? 1 : camZoom()), Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
     C.pitch = lp(C.pitch, c ? .76 - sp * .05 : .8, Math.min(1, dt * 2));
     const off = (X.tall || 1) > 1 && GS.touch ? 70 : 0; C.x = GS.cam.x - Math.cos(C.yaw) * off; C.y = GS.cam.y - Math.sin(C.yaw) * off;
   }
@@ -5271,6 +5293,7 @@ const GAME = {
     // build every shader the city can need once, up front (hidden pools, explosions, wall blood...), so none is
     // compiled for the first time in the middle of a drive, which stalls a phone for a moment
     if (X.warm !== city) { X.warm = city; X.renderer.compile(X.scene, X.camera); }
+    viewDist();
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
@@ -5573,15 +5596,25 @@ const GAME = {
   /* ---------- the loops: your engine, your tires, a dead cop's siren, a spinning minigun, the flamethrower, your heart ---------- */
   let auL = null;
   function auLoops(dt) {
-    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) auL[k].gain.value = 0; ambQuiet(); return; }
+    if (!auOk() || !GS) { if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg', 'ig', 'rg', 'wg']) auL[k].gain.value = 0; ambQuiet(); return; }
     ambStep(dt);   // wind, leaves, rain, hum, lamp buzz and the far one-shots (79-ambience.js)
     const c = AU.ctx, now = c.currentTime;
     if (!auL) {
       const src = (buf, f, q, type = 'bandpass') => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return { fl, g }; };
-      // the engine: firing pulses (a buzz and its half-rate sub) driven through a little grit, a throaty lowpass and some rumble
+      // the engine, modelled on a real one: the exhaust pulse train (a custom wave whose harmonics follow the crank and the
+      // cylinder firing), each firing stroke as a throb (amplitude modulation at the firing rate), two exhaust-pipe resonances,
+      // intake roar (noise pulsed by the same strokes), a low block rumble, and road and wind noise that grow with speed
+      const N = 32, re = new Float32Array(N), im = new Float32Array(N);
+      for (let n = 1; n < N; n++) im[n] = (n % 4 === 0 ? 1 : n % 2 === 0 ? .62 : .34) / Math.pow(n, .78) * (1 + .25 * Math.sin(n * 1.7));   // uneven cylinders: a lumpy, real-engine spectrum
       const e1 = c.createOscillator(), e2 = c.createOscillator(), ws = c.createWaveShaper(), lp = c.createBiquadFilter(), eg = c.createGain(), r = src(AU.brown, 140, .7, 'lowpass');
-      e1.type = 'sawtooth'; e2.type = 'square'; ws.curve = AU.soft; lp.type = 'lowpass'; lp.Q.value = 2.5; eg.gain.value = 0;
-      const e2g = c.createGain(); e2g.gain.value = .55; e1.connect(ws); e2.connect(e2g); e2g.connect(ws); ws.connect(lp); lp.connect(eg); eg.connect(AU.fx); e1.start(); e2.start();
+      e1.setPeriodicWave(c.createPeriodicWave(re, im)); e2.type = 'triangle'; ws.curve = AU.soft; lp.type = 'lowpass'; lp.Q.value = 1.2; eg.gain.value = 0;
+      const e2g = c.createGain(), thb = c.createGain(); e2g.gain.value = .5; thb.gain.value = .7;   // e2: the crank's sub thump; thb: the throb (gain swung by the firing)
+      const am = c.createOscillator(), amg = c.createGain(); am.type = 'sine'; amg.gain.value = .3; am.connect(amg); amg.connect(thb.gain);
+      e1.connect(ws); e2.connect(e2g); e2g.connect(ws); ws.connect(thb); thb.connect(lp);
+      const pf1 = c.createBiquadFilter(), pf2 = c.createBiquadFilter(), pg = c.createGain(); pf1.type = pf2.type = 'bandpass'; pf1.Q.value = 2.2; pf2.Q.value = 3; pg.gain.value = .9;   // the exhaust pipe
+      thb.connect(pf1); thb.connect(pf2); pf1.connect(pg); pf2.connect(pg); pg.connect(eg); lp.connect(eg); eg.connect(AU.fx); e1.start(); e2.start(); am.start();
+      const it = src(AU.white, 1800, 1.4), itg = c.createGain(); itg.gain.value = .6; it.g.disconnect(); it.g.connect(itg); itg.connect(AU.fx); amg.connect(itg.gain);   // intake roar, pulsed
+      const rd = src(AU.brown, 380, .8, 'lowpass'), wd = src(AU.white, 2600, .6);   // tyres on the road, wind
       const t = src(AU.white, 1400, 5);   // tires
       // the siren: a wailing tone with a hard edge through a horn-like band, panned to the car
       const s1 = c.createOscillator(), s2 = c.createOscillator(), sws = c.createWaveShaper(), sbp = c.createBiquadFilter(), sg = c.createGain(), sp = c.createStereoPanner ? c.createStereoPanner() : null;
@@ -5591,7 +5624,7 @@ const GAME = {
       const mo = c.createOscillator(), mg = c.createGain(); mo.type = 'sawtooth'; mg.gain.value = 0; const mlp = c.createBiquadFilter(); mlp.type = 'bandpass'; mlp.Q.value = 3; mo.connect(mlp); mlp.connect(mg); mg.connect(AU.fx); mo.start();   // minigun motor
       const f = src(AU.white, 900, .5, 'lowpass'), fr = src(AU.brown, 300, .7, 'lowpass');   // flamethrower roar
       const h = c.createOscillator(), hg = c.createGain(); h.type = 'sine'; h.frequency.value = 52; hg.gain.value = 0; h.connect(hg); hg.connect(AU.fx); h.start();   // heartbeat (gated)
-      auL = { e1, e2, lp, eg, r, t, tg: t.g, s1, s2, sg, sp, sbp, mo, mlp, mg, f, fr, fg: f.g, h, hg, rpm: 900, gear: 1, lastV: 0, step: 0, beat: 0 };
+      auL = { e1, e2, lp, eg, r, t, tg: t.g, am, pf1, pf2, it, ig: it.g, rd, rg: rd.g, wd, wg: wd.g, shiftT: 0, popT: 0, s1, s2, sg, sp, sbp, mo, mlp, mg, f, fr, fg: f.g, h, hg, rpm: 900, gear: 1, lastV: 0, step: 0, beat: 0 };
     }
     const L = auL, pl = GS.pl, car = pl.car, alive = !pl.dead;
     // the engine and the gears: rpm climbs through each gear and drops when it shifts up
@@ -5600,15 +5633,24 @@ const GAME = {
       const gears = [0, .16, .34, .55, .78, 1.25]; let g = 1; while (g < 5 && k > gears[g]) g++;
       const inG = cl((k - gears[g - 1]) / (gears[g] - gears[g - 1]), 0, 1), thr = cl(acc / 250, 0, 1);
       const rpm = 850 + (sp < 8 ? 0 : 1300 + inG * 4200 + (g === 1 ? 0 : 300)) + thr * 500, big = car.d.len > 70 ? .8 : car.type === 'sports' ? 1.25 : 1;
+      if (g > (L.gear || 1) && sp > 40) { L.shiftT = .14; L.rpm *= .8; }   // shifting up: the revs fall and the power cuts for a moment
+      L.gear = g; L.shiftT = Math.max(0, L.shiftT - dt);
       L.rpm += (rpm - L.rpm) * Math.min(1, dt * (rpm < L.rpm ? 14 : 7));
-      const fire = L.rpm / 60 * 2 * big;   // four-stroke V8-ish: two pulses per turn
-      L.e1.frequency.setTargetAtTime(fire, now, .02); L.e2.frequency.setTargetAtTime(fire / 2, now, .02);
-      L.lp.frequency.setTargetAtTime(220 + thr * 900 + L.rpm * .18, now, .05);
-      L.eg.gain.setTargetAtTime(.05 + thr * .05 + k * .03, now, .08); L.r.g.gain.setTargetAtTime(.12 + k * .25, now, .1); L.r.fl.frequency.setTargetAtTime(100 + k * 200, now, .1);
+      const idle = sp < 8 ? 1 : 0, jit = 1 + (Math.random() - .5) * (idle ? .05 : .012);   // a lumpy idle, a steadier run
+      const crank = L.rpm / 60 * big * jit, fire = crank * 4;   // a V8: four firings per turn of the crank
+      L.e1.frequency.setTargetAtTime(crank, now, .03); L.e2.frequency.setTargetAtTime(crank / 2, now, .03); L.am.frequency.setTargetAtTime(fire / 4, now, .03);
+      L.lp.frequency.setTargetAtTime(260 + thr * 1100 + L.rpm * .22, now, .05);
+      L.pf1.frequency.setTargetAtTime(110 + L.rpm * .035 * big, now, .06); L.pf2.frequency.setTargetAtTime(420 + L.rpm * .09 * big, now, .06);
+      const cut = L.shiftT > 0 ? .45 : 1, load = .45 + thr * .55;
+      L.eg.gain.setTargetAtTime((.045 + thr * .05 + k * .03) * cut, now, .05); L.r.g.gain.setTargetAtTime(.12 + k * .22, now, .1); L.r.fl.frequency.setTargetAtTime(90 + k * 180, now, .1);
+      L.ig.gain.setTargetAtTime(thr * k * .05 * cut * load, now, .06); L.it.fl.frequency.setTargetAtTime(1200 + L.rpm * .2, now, .08);
+      L.rg.gain.setTargetAtTime(Math.min(1, sp / 500) * .1, now, .15); L.wg.gain.setTargetAtTime(Math.pow(Math.min(1, sp / 700), 2) * .045, now, .2);
+      // off the throttle at high revs: the exhaust crackles
+      L.popT -= dt; if (acc < -150 && L.rpm > 2800 && L.popT <= 0) { L.popT = .05 + Math.random() * .16; auNoise(.03, .05 + Math.random() * .05, 'bandpass', 700 + Math.random() * 900, 300, AU.fx, now + Math.random() * .03, 1.2); }
       // tires: a squeal while skidding or braking hard at speed
       const sq = (car.skidT && K.t - car.skidT < .12 ? 1 : 0) * cl(sp / 300, 0, 1);
       L.t.fl.frequency.setTargetAtTime(1100 + Math.sin(K.t * 31) * 180, now, .02); L.tg.gain.setTargetAtTime(sq * .09, now, .04);
-    } else { L.eg.gain.setTargetAtTime(0, now, .1); L.r.g.gain.setTargetAtTime(0, now, .1); L.tg.gain.setTargetAtTime(0, now, .05); L.rpm = 900; L.lastV = 0; }
+    } else { for (const k of ['eg', 'ig', 'rg', 'wg']) L[k].gain.setTargetAtTime(0, now, .1); L.r.g.gain.setTargetAtTime(0, now, .1); L.tg.gain.setTargetAtTime(0, now, .05); L.rpm = 900; L.lastV = 0; L.gear = 1; }
     // the nearest hunting cop car's siren: a slow wail, a fast yelp when it is close
     let cop = null, cd = 1100; const me = car || pl;
     if (GS.stars > 0) for (const q of GS.cars) if (q.ai === 'police' && !q.dead && q.siren !== false) { const d = hyp(q.x - me.x, q.y - me.y); if (d < cd) { cd = d; cop = q; } }
@@ -5630,7 +5672,7 @@ const GAME = {
     const low = alive && pl.hp < pl.max * .3; L.beat -= dt;
     if (low && L.beat <= 0) { const r = .55 + pl.hp / pl.max; L.beat = r; for (const at of [0, .16]) { L.hg.gain.setValueAtTime(.0001, now + at); L.hg.gain.exponentialRampToValueAtTime(at ? .12 : .18, now + at + .015); L.hg.gain.exponentialRampToValueAtTime(.0001, now + at + .14); } }
   }
-  function auStop() { ambQuiet(); if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
+  function auStop() { ambQuiet(); if (auL) for (const k of ['eg', 'tg', 'sg', 'mg', 'fg', 'hg', 'ig', 'rg', 'wg']) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
   /* ================= ambience, music, volumes and the menu sound path (all synthesised, no samples) ================= */
   // Layout of the sound graph (78-audio.js builds the SFX side, this file the rest):
   //   volumes    S.set.vMus / vSfx / vAmb (defaults .55 / 1 / .8, read with auV()); auVol() applies them at once.
@@ -6007,18 +6049,19 @@ const GAME = {
   // called by auTick: crossfades, the ducking when paused, intensity, and scheduling half a second ahead
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
-    const want = inRun ? 'game' : 'menu', g = GS;
+    // music is for the loading screen and the menus only: a match is played to the town's own sounds
+    const want = inRun ? '' : 'menu', g = GS;
     MU.waves = !!(g && g.mode === 'zombie');
     MU.boss = !!(inRun && g && (g.z && g.z.boss && !g.z.boss.dead || g.mis && g.mis.boss && !g.mis.boss.dead));
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
     MU.I += (cl(tI, 0, 1) - MU.I) * .08;
-    const gl = want !== 'game' ? 0 : st === 'paused' ? .35 : g && g.pl && g.pl.dead ? .4 : 1;
+    const gl = 0;
     if (want !== MU.want) { MU.want = want; MU.sw = now; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(want === 'menu' ? 1 : 0, now, 1.1); }
     if (gl !== MU.gl) { MU.gl = gl; const q = MU.game.gain; hold(q, now); q.setTargetAtTime(gl, now, gl > 0 && gl < 1 ? .3 : 1.1); }
     if (AX.hidden || (K.save && K.save.mute) || auV('vMus') <= 0) { MU.s.menu.nb = MU.s.game.nb = 0; return; }
     const o = { I: MU.I, boss: MU.boss, waves: MU.waves, buf: AU.white };
     for (const th of ['menu', 'game']) {
-      const s = MU.s[th]; if (MU.want !== th && now - MU.sw > 5) { s.nb = 0; continue; }
+      const s = MU.s[th]; if (MU.want !== th && (th === 'game' || now - MU.sw > 5)) { s.nb = 0; continue; }
       if (s.nb < now) { s.nb = now + .12; s.bi = Math.ceil(s.bi / MTH[th].bpc) * MTH[th].bpc; }   // (re)start on a chord
       while (s.nb < now + .6) { muBeat(c, th, s, s.nb, th === 'menu' ? MU.menu : MU.game, o); s.nb += 60 / muBpm(th, o); s.bi++; }
     }
@@ -6052,6 +6095,17 @@ const GAME = {
     } catch (e) {}
   }
   for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, auGesture, true);
+  // the menu theme on the loading screen: the phone app may play sound straight away, so the music starts with the
+  // loading screen there; a browser keeps the audio asleep until the first tap (auGesture then wakes it)
+  function muBoot() {
+    try {
+      if (MU.out || typeof K !== 'object' || !K.audio || (K.save && K.save.mute)) return;
+      const c = K.audio(); if (!c) return; auWatch(c);
+      if (c.state !== 'running') { try { c.resume().catch(() => {}); } catch (e) {} }
+      if (auInit()) { muInit(c); AX.key = ''; auApply(.6); }
+    } catch (e) {}
+  }
+  setTimeout(muBoot, 0);
   document.addEventListener('visibilitychange', () => {
     try {
       const c = typeof K === 'object' && K.ac; if (!c) return;
@@ -6664,6 +6718,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 #sPause .big{background:var(--u-gold);color:var(--u-ink);border:var(--u-bd);border-radius:var(--u-r3);box-shadow:var(--u-sh2);font-family:var(--u-fh)}
 #sPause .row button{background:var(--u-bg3);border:var(--u-bd);border-radius:var(--u-r2);box-shadow:var(--u-sh1);font:400 18px var(--u-fh);color:#fff;padding:10px}
 #sPause button:active{transform:translateY(2px) scale(.97)}
+#sPause .wc-pz{margin:0 0 14px;text-align:left;font:400 18px var(--u-fh);color:#fff}#sPause .wc-pz .wm-vol{width:min(58%,200px)}
 #bMute{display:none!important}
 `;
 
@@ -6950,6 +7005,16 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     new MutationObserver(() => { label(); menuStats(); overCard(); }).observe($id('sOver'), { attributes: true });
     new MutationObserver(menuStats).observe($id('sTitle'), { attributes: true });
     for (const id of ['sOver', 'sPause']) { const e = $id(id); if (e) e.classList.add('u-ui'); }
+    // the camera zoom on the pause screen too, so it can be set mid-run
+    { const card = $id('sPause') && $id('sPause').querySelector('.card'), res = $id('bResume');
+      if (card && res) {
+        res.insertAdjacentHTML('beforebegin', '<div class="wm-tg wc-pz"><span class="ic">' + IC('zoom') + '</span><span>Zoom</span><span class="wm-vol"><input type="range" min="0" max="100" step="1" data-vol="zoom" aria-label="Camera zoom"><output></output></span></div>');
+        const row = card.querySelector('.wc-pz'), inp = row.querySelector('input'), out = row.querySelector('output');
+        const show = () => { const v = Math.round(camZoomV() * 100); inp.value = v; inp.style.setProperty('--p', v + '%'); out.textContent = zoomTxt(v / 100); };
+        inp.addEventListener('input', () => { S.set.zoom = Math.round(+inp.value) / 100; inp.style.setProperty('--p', inp.value + '%'); out.textContent = zoomTxt(S.set.zoom); });
+        inp.addEventListener('change', () => persist());
+        new MutationObserver(() => { if (!$id('sPause').hidden) show(); }).observe($id('sPause'), { attributes: true }); show();
+      } }
     // the shop overlay (made before the other overlay, so it comes first in the page)
     shopEl = document.createElement('div'); shopEl.id = 'wcShop'; shopEl.className = 'u-scrim u-ui'; shopEl.hidden = true; document.body.appendChild(shopEl);
     shopEl.addEventListener('click', shopClick);
@@ -7405,7 +7470,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     metaEl.addEventListener('input', e => {
       const t = e.target; if (!t.dataset || !t.dataset.vol || !S) return;
       S.set[t.dataset.vol] = Math.round(+t.value) / 100; t.style.setProperty('--p', t.value + '%');
-      const o = t.parentElement.querySelector('output'); if (o) o.textContent = t.value + '%';
+      const o = t.parentElement.querySelector('output'); if (o) o.textContent = t.dataset.vol === 'zoom' ? zoomTxt(+t.value / 100) : t.value + '%';
       typeof auVol === 'function' && auVol();
     });
     metaEl.addEventListener('change', e => { const t = e.target; if (t.dataset && t.dataset.vol) { persist(); if (t.dataset.vol === 'vSfx') SFX('ui'); } });
@@ -7726,6 +7791,8 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const vol = (k, ic, n, d) => { const v = Math.round((isFinite(S.set[k]) ? S.set[k] : d) * 100); return `<div class="wm-tg"><span class="ic">${IC(ic)}</span><span>${n}</span><span class="wm-vol"><input type="range" min="0" max="100" step="1" value="${v}" data-vol="${k}" style="--p:${v}%" aria-label="${n} volume"><output>${v}%</output></span></div>`; };
     const tg = (k, ic, n, sub, on) => `<div class="wm-tg"><span class="ic">${IC(ic)}</span><span>${n}${sub ? `<span class="wm-t">${sub}</span>` : ''}</span><button class="sw${on === undefined ? (S.set[k] !== false ? ' on' : '') : on ? ' on' : ''}" data-a="${k === 'mute' ? 'mute' : 'set:' + k}" aria-label="${n}" role="switch" aria-checked="${on === undefined ? S.set[k] !== false : !!on}"></button></div>`;
     let h = `<div class="u-h">Sound</div><div class="wm-set">${tg('mute', 'sound', 'Sound', 'All game sound on or off', !(K.save && K.save.mute))}${vol('vMus', 'music', 'Music', .55)}${vol('vSfx', 'sound', 'Sound effects', 1)}${vol('vAmb', 'wind', 'Ambience', .8)}</div>`;
+    const zv = Math.round(camZoomV() * 100);
+    h += `<div class="u-h">Camera</div><div class="wm-set"><div class="wm-tg"><span class="ic">${IC('zoom')}</span><span>Camera zoom<span class="wm-t">Left: closer to you · Right: see more of the town</span></span><span class="wm-vol"><input type="range" min="0" max="100" step="1" value="${zv}" data-vol="zoom" style="--p:${zv}%" aria-label="Camera zoom"><output>${zoomTxt(zv / 100)}</output></span></div></div>`;
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
     h += `<div class="u-h">Graphics <small>Low is smoother on older phones · Auto picks for your device</small></div><div class="wm-seg">${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['auto', 'Auto']].map(([q, n]) => `<button class="${S.set.quality === q ? 'on' : ''}" data-a="qual:${q}">${n}</button>`).join('')}</div>`;
     h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}${tg('south', 'compass', 'Southern Hemisphere', 'Seasons follow your calendar there: summer in December. The town changes on the next run', !!S.set.south)}</div>`;

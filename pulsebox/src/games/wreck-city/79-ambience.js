@@ -374,18 +374,19 @@
   // called by auTick: crossfades, the ducking when paused, intensity, and scheduling half a second ahead
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
-    const want = inRun ? 'game' : 'menu', g = GS;
+    // music is for the loading screen and the menus only: a match is played to the town's own sounds
+    const want = inRun ? '' : 'menu', g = GS;
     MU.waves = !!(g && g.mode === 'zombie');
     MU.boss = !!(inRun && g && (g.z && g.z.boss && !g.z.boss.dead || g.mis && g.mis.boss && !g.mis.boss.dead));
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
     MU.I += (cl(tI, 0, 1) - MU.I) * .08;
-    const gl = want !== 'game' ? 0 : st === 'paused' ? .35 : g && g.pl && g.pl.dead ? .4 : 1;
+    const gl = 0;
     if (want !== MU.want) { MU.want = want; MU.sw = now; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(want === 'menu' ? 1 : 0, now, 1.1); }
     if (gl !== MU.gl) { MU.gl = gl; const q = MU.game.gain; hold(q, now); q.setTargetAtTime(gl, now, gl > 0 && gl < 1 ? .3 : 1.1); }
     if (AX.hidden || (K.save && K.save.mute) || auV('vMus') <= 0) { MU.s.menu.nb = MU.s.game.nb = 0; return; }
     const o = { I: MU.I, boss: MU.boss, waves: MU.waves, buf: AU.white };
     for (const th of ['menu', 'game']) {
-      const s = MU.s[th]; if (MU.want !== th && now - MU.sw > 5) { s.nb = 0; continue; }
+      const s = MU.s[th]; if (MU.want !== th && (th === 'game' || now - MU.sw > 5)) { s.nb = 0; continue; }
       if (s.nb < now) { s.nb = now + .12; s.bi = Math.ceil(s.bi / MTH[th].bpc) * MTH[th].bpc; }   // (re)start on a chord
       while (s.nb < now + .6) { muBeat(c, th, s, s.nb, th === 'menu' ? MU.menu : MU.game, o); s.nb += 60 / muBpm(th, o); s.bi++; }
     }
@@ -419,6 +420,17 @@
     } catch (e) {}
   }
   for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, auGesture, true);
+  // the menu theme on the loading screen: the phone app may play sound straight away, so the music starts with the
+  // loading screen there; a browser keeps the audio asleep until the first tap (auGesture then wakes it)
+  function muBoot() {
+    try {
+      if (MU.out || typeof K !== 'object' || !K.audio || (K.save && K.save.mute)) return;
+      const c = K.audio(); if (!c) return; auWatch(c);
+      if (c.state !== 'running') { try { c.resume().catch(() => {}); } catch (e) {} }
+      if (auInit()) { muInit(c); AX.key = ''; auApply(.6); }
+    } catch (e) {}
+  }
+  setTimeout(muBoot, 0);
   document.addEventListener('visibilitychange', () => {
     try {
       const c = typeof K === 'object' && K.ac; if (!c) return;

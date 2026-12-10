@@ -381,12 +381,29 @@
     }
     return false;
   }
+  // how far to draw: no further than the fog's end (past it everything is sky-coloured) nor than the top edge of the screen
+  // can see (where its ray meets the ground, plus room for tall buildings; the fog then closes in just before it). The old
+  // fixed 3400-4250 drew town nobody could see: up to a third of the frame's draw calls.
+  function viewDist() {
+    const cam = X.camera, C = X.cam, base = 3400 * (X.tall || 1), top = C.pitch - cam.fov * Math.PI / 360;
+    // in a car the haze eases in by up to 28%: the far town streaming past the top of the screen at speed is not drawn
+    X.dk = lp(X.dk || 0, GS && GS.pl && GS.pl.car && !K.bot ? 1 : 0, .02); const hz = 1 - .28 * X.dk;
+    const see = top > .06 ? C.dist * Math.sin(C.pitch) / Math.sin(top) + 750 : base, fog = X.scene.fog, f0 = (X.fogF0 || fog.far) * hz, n0 = (X.fogN0 || fog.near) * hz;
+    // past the end of the fog everything is drawn in the sky's colour: invisible, so it is not drawn at all
+    const far = Math.min(base, see, f0 + 60);
+    if (Math.abs(far - cam.far) > 30) { cam.far = far; cam.updateProjectionMatrix(); }
+    const ff = Math.min(f0, see - 40); fog.far = ff; fog.near = Math.min(n0, ff * .62);
+  }
   /* ---------- the camera ---------- */
+  // the zoom setting (S.set.zoom 0..1, .5 = the standard view): the camera's distance from 0.6x (close) to 1.45x (far)
+  const camZoomV = () => { const z = S && S.set ? +S.set.zoom : NaN; return isFinite(z) && S.set.zoom !== null && S.set.zoom !== '' ? cl(z, 0, 1) : .5; };
+  const camZoom = () => { const z = camZoomV(); return z < .5 ? .6 + z * .8 : 1 + (z - .5) * .9; };
+  const zoomTxt = z => z < .42 ? 'Close' : z > .58 ? 'Far' : 'Normal';
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
     const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = (X.tall || 1) > 1 && GS.touch ? 1.1 : (GS.touch ? 1.08 : 1) * (X.tall || 1);   // held upright, the camera sits closer: a bigger hero, like a phone game
-    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul, Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
+    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul * (K.bot ? 1 : camZoom()), Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
     C.pitch = lp(C.pitch, c ? .76 - sp * .05 : .8, Math.min(1, dt * 2));
     const off = (X.tall || 1) > 1 && GS.touch ? 70 : 0; C.x = GS.cam.x - Math.cos(C.yaw) * off; C.y = GS.cam.y - Math.sin(C.yaw) * off;
   }
@@ -449,6 +466,7 @@
     // build every shader the city can need once, up front (hidden pools, explosions, wall blood...), so none is
     // compiled for the first time in the middle of a drive, which stalls a phone for a moment
     if (X.warm !== city) { X.warm = city; X.renderer.compile(X.scene, X.camera); }
+    viewDist();
     X.renderer.render(X.scene, X.camera);
     // lower the resolution if frames run slow, raise it again when there is room
     // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a

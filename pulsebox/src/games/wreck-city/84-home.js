@@ -59,6 +59,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 #sPause .big{background:var(--u-gold);color:var(--u-ink);border:var(--u-bd);border-radius:var(--u-r3);box-shadow:var(--u-sh2);font-family:var(--u-fh)}
 #sPause .row button{background:var(--u-bg3);border:var(--u-bd);border-radius:var(--u-r2);box-shadow:var(--u-sh1);font:400 18px var(--u-fh);color:#fff;padding:10px}
 #sPause button:active{transform:translateY(2px) scale(.97)}
+#sPause .wc-pz{margin:0 0 14px;text-align:left;font:400 18px var(--u-fh);color:#fff}#sPause .wc-pz .wm-vol{width:min(58%,200px)}
 #bMute{display:none!important}
 `;
 
