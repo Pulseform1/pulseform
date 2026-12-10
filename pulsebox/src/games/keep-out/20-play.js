@@ -22,6 +22,7 @@ const WIZ = {
   shop: ['Spend it wisely. Or don\'t.', 'Fresh traps! Get your fresh traps!', 'Gold well spent is heroes well stopped.'],
   clean: ['Not one got in. Lovely.', 'Is that all of them?'],
   hurt: ['That door cost me a fortune...', 'Fix the door! More traps!'],
+  learnt: ['They are learning?!', 'Stop copying each other!', 'Who taught them THAT?'],
 };
 function wizNow() {
   if (scr === 'won') return 'dance'; if (wiz.t > 0) return wiz.m;
@@ -288,6 +289,7 @@ function events() {
       case 'plank': pop(x, y - 1.2, 'PLANK!', '#e0b060', 11); snd('pk', 200, .08, 'square', .08); break;
       case 'off': pop(x, y - 1, 'OFF!', '#c77dff', 11); break;
       case 'gust': say('A GUST AT THEIR BACKS!', 1.3); K.noise(.8, .08, 1500); break;
+      case 'learnt': say(`THEY'RE CATCHING ON: they ${LESSON[e.s]}!`, 2.2); pop(x, y, 'AHA!', '#ffb0a0', 14); wizSay(WIZ.learnt, 'gasp', 2); K.sfx(520, .12, 'square', .07, -200); break;
       case 'fury': say('THEY ARE FED UP: NOTHING SLOWS THEM NOW!', 3); K.flash('#ff8a3a', .3); break;
     }
   }
