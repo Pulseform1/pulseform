@@ -100,6 +100,7 @@
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
     const code = (window.prompt('Enter a code') || '').trim(); if (!code) return;
     if (!famWeb()) { toast('CODES WORK ON THE WEBSITE'); return; }
+    try { if (await giftCode(code)) return; } catch (e) { toast('NO CONNECTION'); return; }
     try { const r = await fetch('/api/family/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }), j = await r.json().catch(() => ({}));
       if (!r.ok) { toast(j.error ? String(j.error).toUpperCase().slice(0, 60) : 'THAT CODE DOES NOTHING'); return; }
       famGot(j.saved || j, true); toast(FAM.on ? 'FAMILY FRIENDLY MODE: ON FOR EVERYONE' : 'FAMILY FRIENDLY MODE: OFF FOR EVERYONE'); } catch (e) { toast('NO CONNECTION'); } }

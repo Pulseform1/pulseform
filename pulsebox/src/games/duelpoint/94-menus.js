@@ -49,6 +49,7 @@
       choice(g, x + w * .42, y, w * .58, h, [['auto', 'AUTO'], [0, 'OFF'], [.15, wide ? '150 MS' : '150'], [.25, wide ? '250 MS' : '250'], [.35, wide ? '350 MS' : '350']], CFG.sync == null ? 'auto' : CFG.sync, v => { CFG.sync = v; }); });
     R.push((g, x, y, w, wide) => toggle(g, x, y, w, FAM.on ? 'Family friendly (on for all)' : 'Family friendly', famOn(), v => { if (FAM.on) { toast('ON FOR EVERYONE: ONLY A CODE TURNS IT OFF'); return; } CFG.family = v; }, wide && 'every gun is a fruit or a vegetable'));
     R.push((g, x, y, w) => { tx(g, 'Codes', x, y + h / 2, 17 * u, BONE, 'left'); btn(g, x + w * .42, y, w * .58, h, 'ENTER A CODE', () => { famCode(); }, { on: true, fill: YOU, px: Math.min(h * .4, 15 * u) }); });
+    R.push((g, x, y, w) => { const id = giftId().pid; tx(g, 'Gift ID', x, y + h / 2, 17 * u, BONE, 'left'); tx(g, id, x + w * .42, y + h / 2, 17 * u, GOLD, 'left', 900); btn(g, x + w * .78, y, w * .22, h, 'COPY', () => { try { navigator.clipboard.writeText(id); toast('GIFT ID COPIED: ' + id); } catch (e) { toast('YOUR GIFT ID: ' + id); } }, { px: Math.min(h * .36, 13 * u) }); });
     R.push((g, x, y, w, wide) => toggle(g, x, y, w, 'Show frame rate', !!CFG.fps, v => { CFG.fps = v; }, wide && 'frames a second, top right, while you play'));
     if (page) R.push((g, x, y, w) => { tx(g, 'Picture quality', x, y + h / 2, 17 * u, BONE, 'left'); choice(g, x + w * .42, y, w * .58, h, [['auto', 'AUTO'], ['low', 'FAST'], ['high', 'SHARP']], CFG.quality, v => { if (v !== CFG.quality) toast('PICTURE QUALITY CHANGES ON THE NEXT LOAD'); CFG.quality = v; CFG.qAuto = null; }); });
     return R;
@@ -153,7 +154,7 @@
   function drawPlay(g, V, W, H, u) {
     const x0 = V.x0 + 60 / pxPer() + 20 * u, touch = isTouch(), O = OPS[CFG.op] || OPS.vex, sites = CFG.sites === 1 ? 1 : 2, top = V.y0 + 46 * u;
     { const sh = g.createLinearGradient(V.x0, 0, V.x0 + W * .7, 0); sh.addColorStop(0, 'rgba(7,9,13,.72)'); sh.addColorStop(1, 'rgba(7,9,13,0)'); g.fillStyle = sh; g.fillRect(V.x0, V.y0, W * .7, V.y1 - V.y0); }
-    g.fillStyle = FOE; g.fillRect(x0, V.y0 + 19 * u, 3 * u, 14 * u); tx(g, 'CHOOSE A MODE', x0 + 10 * u, V.y0 + 26 * u, 12 * u, BONE, 'left', 900);
+    g.fillStyle = FOE; g.fillRect(x0, V.y0 + 19 * u, 3 * u, 14 * u); tx(g, 'CHOOSE A MODE', x0 + 10 * u, V.y0 + 26 * u, 12 * u, BONE, 'left', 900); drawEventRibbon(g, V, u);
     const modes = [{ k: 2, n: 'STANDARD', sub: 'TWO OR THREE SITES', d: 'Big maps, two or three sites, a twist on each.', col: '#ff9a3c', maps: '6 MAPS · 100-105 S ROUNDS' },
       { k: 1, n: 'SWIFT', sub: 'ONE SITE', d: 'One site, three ways in, a twist on each.', col: YOU, maps: '7 MAPS · 80-90 S ROUNDS' }];
     const rw = 330 * u, cw = Math.min(330 * u, (V.x1 - x0 - rw - 70 * u) / 2 - 8 * u), ch = Math.max(96 * u, Math.min(touch ? 210 * u : 250 * u, H * (touch ? .33 : .4), V.y1 - top - (12 * u + 4 * tapH(34) + 3 * 14 * u + 8 * u + tapH(42, 38) + 14 * u)));   // short enough that the four rows and the strict teacher button below fit

@@ -97,6 +97,7 @@
     if (WH.open && screen === 'menu') drawWheel(g);   // the daily spin, over the menu
     if (UI.tedit) drawTouchEdit(g);   // (over everything, taking every press)
     if (screen !== 'play' || UI.armory || UI.opts) drawNav(g);
+    if (screen !== 'play') drawGiftLayer(g);
     drawCursor(g);
     if (isTouch() && innerHeight > innerWidth) {   // an upright phone outside the hub: ask for it to be turned
       g.fillStyle = 'rgba(12,16,22,.96)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); zones.length = 0; zone(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0, () => {});
@@ -121,6 +122,7 @@
   };
   // for the browser tests
   GAME.test = {
+    gifts: { poll: () => giftPoll(), event: () => eventPoll(), code: () => famCode(), stats: () => STATS, G: GIFT, boost: () => coinBoost(), sale: () => salePct(), price: id => skinPrice(id), buy: id => buyPrice(id) },
     vexPick: (x, z) => vexPick(x, z), vexMapPlace: () => vexMapPlace(), vmap: () => UI.vmap, blinkSpot: (f, d, S) => blinkSpot(f, d, S), viewDir: (y, p) => viewDir(y, p), hMove: (x, z) => hMove(x, z), groundAt: (x, z, y) => groundAt(x, z, y), blocked: (x, z, y) => blocked(x, z, y),
     tapLabel: l => { for (let i = zones.length - 1; i >= 0; i--) if (zones[i].label === l) { zones[i].fn(); return true; } return false; },
     famAnnounce, famGot, FAM,
