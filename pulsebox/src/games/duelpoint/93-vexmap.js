@@ -1,5 +1,7 @@
-  /* ---------- 93 Vex's map: where Veil's smoke goes, and where Nightwalk takes him ----------
-     E (Veil) or X (Nightwalk) opens the map over the fight, which carries on underneath. Click (or tap) a spot: Veil's
+  /* ---------- 93 Vex's map: where Nightwalk takes him ----------
+     (Veil's smoke used to be placed here too; it is aimed again now, by looking where it goes. The Veil parts below are
+     only reached if a map is opened for E, which nothing does any more.)
+     X (Nightwalk) opens the map over the fight, which carries on underneath. Click (or tap) a spot: Veil's
      must be within VEIL_R of Vex, Nightwalk's can be anywhere open. PLACE SMOKE / GO HERE (or the same key again) uses it;
      CANCEL (or Escape) closes the map and spends nothing. With the mouse held by the game, a cursor of our own moves over
      it, as in the armory. */

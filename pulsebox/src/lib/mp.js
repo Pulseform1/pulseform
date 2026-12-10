@@ -75,29 +75,40 @@ const MP = (() => {
   // keep the connection busy: networks and proxies drop a socket that has been silent for a minute or two
   setInterval(() => { if (online() && !opts.rejoin) send({ t: 'mp-ping', to: me }); }, 25000);
   // who is really there (games with rejoin): heard from in the last few seconds, and the host is the lowest of them
-  const seen = new Map(), STALE = 7000, stale = new Set();
+  // (a heartbeat every second; quiet for STALE ms counts as gone. A dead connection that never closes is the usual way a
+  // player drops, so the sooner it is noticed the sooner the game can hand over the host's bots and clock)
+  const seen = new Map(), stale = new Set(); let lastRx = 0;
+  const STALE = () => opts.stale || 4000, DEAF = () => opts.deaf || 3500;   // (deaf before stale: a cut-off game reconnects before it decides everyone else has gone)
   function elect() {
     if (!opts.rejoin || !online()) return; let h = me; for (const id of players.keys()) if (!stale.has(id) && id < h) h = id;
     if (h !== host) { host = h; refresh(); if (opts.onHost) opts.onHost(host); }
   }
   setInterval(() => {
-    if (!opts.rejoin || !online()) return; send({ t: 'mp-hb' }); const now = performance.now();
-    for (const id of players.keys()) if (!stale.has(id) && now - (seen.get(id) || now) > STALE) { stale.add(id); refresh(); if (opts.onLeave) opts.onLeave(id); }   // gone quiet: as good as gone
+    if (!opts.rejoin || !online()) return; send({ t: 'mp-hb' }); send({ t: 'mp-ping', to: me }); const now = performance.now();
+    // our own connection gone deaf: not even our own ping (which the room sends straight back to us) has come back for a
+    // while. A connection that died without closing can take the browser a minute to notice, so drop it now and rejoin.
+    // (Hearing nothing from the others is not enough on its own: they may be the ones who dropped.)
+    if (lastRx && now - lastRx > DEAF() && typeof K !== 'undefined' && K.state === 'play') { dead(); return; }
+    for (const id of players.keys()) if (!stale.has(id) && now - (seen.get(id) || now) > STALE()) { stale.add(id); refresh(); if (opts.onLeave) opts.onLeave(id); }   // gone quiet: as good as gone
     elect();
-  }, 2000);
+  }, 1000);
   function connect(c, again) {
     if (!again) rejoin = null;
     saveName(); leave(); K.audio && K.audio(); msg(again ? 'Reconnecting...' : 'Connecting...');
     try { ws = new WebSocket(`wss://${WSHOST}/api/room/${c}?n=${encodeURIComponent(name)}&g=${encodeURIComponent(GAME.id)}`); } catch (e) { msg('Could not connect.'); return; }
     code = c; const my = ws;
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-    ws.onclose = () => {
-      if (ws !== my) return; const old = me; ws = null; me = 0; players.clear();
-      if (rejoin) return;   // a try at getting back in failed: the next one is already on its way
-      if (opts.rejoin && old && code && typeof K !== 'undefined' && K.state === 'play') { rejoin = { old, n: 0 }; if (opts.onDrop) opts.onDrop(true); setTimeout(retry, 300); return; }
-      lost();
-    };
+    lastRx = performance.now();
+    ws.onmessage = e => { lastRx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+    ws.onclose = () => { if (ws === my) closed(); };
   }
+  // the connection is gone (closed, or given up on as deaf): in a game that rejoins, get back into the same room
+  function closed() {
+    const old = me; ws = null; me = 0; players.clear();
+    if (rejoin) return;   // a try at getting back in failed: the next one is already on its way
+    if (opts.rejoin && old && code && typeof K !== 'undefined' && K.state === 'play') { rejoin = { old, n: 0 }; if (opts.onDrop) opts.onDrop(true); setTimeout(retry, 300); return; }
+    lost();
+  }
+  function dead() { const w = ws; if (!w) return; w.onclose = w.onmessage = null; try { w.close(); } catch (e) {} closed(); }
   function lost() { if (opts.onLeave && K.state === 'play' && (opts.custom || (box && box.hidden))) opts.onLeave(-1); else { refresh(); msg('Disconnected from the room.'); } }
   // the connection dropped mid-game: try the same room again for about fifteen seconds before giving up
   function retry() {

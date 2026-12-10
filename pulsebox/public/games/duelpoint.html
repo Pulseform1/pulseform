@@ -144,29 +144,40 @@ const MP = (() => {
   // keep the connection busy: networks and proxies drop a socket that has been silent for a minute or two
   setInterval(() => { if (online() && !opts.rejoin) send({ t: 'mp-ping', to: me }); }, 25000);
   // who is really there (games with rejoin): heard from in the last few seconds, and the host is the lowest of them
-  const seen = new Map(), STALE = 7000, stale = new Set();
+  // (a heartbeat every second; quiet for STALE ms counts as gone. A dead connection that never closes is the usual way a
+  // player drops, so the sooner it is noticed the sooner the game can hand over the host's bots and clock)
+  const seen = new Map(), stale = new Set(); let lastRx = 0;
+  const STALE = () => opts.stale || 4000, DEAF = () => opts.deaf || 3500;   // (deaf before stale: a cut-off game reconnects before it decides everyone else has gone)
   function elect() {
     if (!opts.rejoin || !online()) return; let h = me; for (const id of players.keys()) if (!stale.has(id) && id < h) h = id;
     if (h !== host) { host = h; refresh(); if (opts.onHost) opts.onHost(host); }
   }
   setInterval(() => {
-    if (!opts.rejoin || !online()) return; send({ t: 'mp-hb' }); const now = performance.now();
-    for (const id of players.keys()) if (!stale.has(id) && now - (seen.get(id) || now) > STALE) { stale.add(id); refresh(); if (opts.onLeave) opts.onLeave(id); }   // gone quiet: as good as gone
+    if (!opts.rejoin || !online()) return; send({ t: 'mp-hb' }); send({ t: 'mp-ping', to: me }); const now = performance.now();
+    // our own connection gone deaf: not even our own ping (which the room sends straight back to us) has come back for a
+    // while. A connection that died without closing can take the browser a minute to notice, so drop it now and rejoin.
+    // (Hearing nothing from the others is not enough on its own: they may be the ones who dropped.)
+    if (lastRx && now - lastRx > DEAF() && typeof K !== 'undefined' && K.state === 'play') { dead(); return; }
+    for (const id of players.keys()) if (!stale.has(id) && now - (seen.get(id) || now) > STALE()) { stale.add(id); refresh(); if (opts.onLeave) opts.onLeave(id); }   // gone quiet: as good as gone
     elect();
-  }, 2000);
+  }, 1000);
   function connect(c, again) {
     if (!again) rejoin = null;
     saveName(); leave(); K.audio && K.audio(); msg(again ? 'Reconnecting...' : 'Connecting...');
     try { ws = new WebSocket(`wss://${WSHOST}/api/room/${c}?n=${encodeURIComponent(name)}&g=${encodeURIComponent(GAME.id)}`); } catch (e) { msg('Could not connect.'); return; }
     code = c; const my = ws;
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
-    ws.onclose = () => {
-      if (ws !== my) return; const old = me; ws = null; me = 0; players.clear();
-      if (rejoin) return;   // a try at getting back in failed: the next one is already on its way
-      if (opts.rejoin && old && code && typeof K !== 'undefined' && K.state === 'play') { rejoin = { old, n: 0 }; if (opts.onDrop) opts.onDrop(true); setTimeout(retry, 300); return; }
-      lost();
-    };
+    lastRx = performance.now();
+    ws.onmessage = e => { lastRx = performance.now(); let m; try { m = JSON.parse(e.data); } catch (err) { return; } onNet(m); };
+    ws.onclose = () => { if (ws === my) closed(); };
   }
+  // the connection is gone (closed, or given up on as deaf): in a game that rejoins, get back into the same room
+  function closed() {
+    const old = me; ws = null; me = 0; players.clear();
+    if (rejoin) return;   // a try at getting back in failed: the next one is already on its way
+    if (opts.rejoin && old && code && typeof K !== 'undefined' && K.state === 'play') { rejoin = { old, n: 0 }; if (opts.onDrop) opts.onDrop(true); setTimeout(retry, 300); return; }
+    lost();
+  }
+  function dead() { const w = ws; if (!w) return; w.onclose = w.onmessage = null; try { w.close(); } catch (e) {} closed(); }
   function lost() { if (opts.onLeave && K.state === 'play' && (opts.custom || (box && box.hidden))) opts.onLeave(-1); else { refresh(); msg('Disconnected from the room.'); } }
   // the connection dropped mid-game: try the same room again for about fifteen seconds before giving up
   function retry() {
@@ -351,7 +362,7 @@ const GAME = {
   // the armory's tabs, in order
   const CLASSES = [['Sidearm', 'Sidearms'], ['SMG', 'SMGs'], ['Shotgun', 'Shotguns'], ['Rifle', 'Rifles'], ['Sniper', 'Snipers'], ['Heavy', 'Heavy'], ['Shield', 'Shields']];
   const OPS = {
-    vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Aim a circle up to 14 m away (the floor, or the top of a box) and step through the shadow to it. For 0.75 s after, you cannot fire or use anything.' }, e: { n: 'Veil', d: 'Opens your map: pick a spot within 30 m and place a smoke cloud there that blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
+    vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Aim a circle up to 14 m away (the floor, or the top of a box) and step through the shadow to it. For 0.75 s after, you cannot fire or use anything.' }, e: { n: 'Veil', d: 'Look where you want it and click: a smoke cloud lands there (up to 24 m away) and blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
     iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 1 s.' }, e: { n: 'Flare', d: 'Thrown: it bounces once and goes off 1.25 s after it first hits something (4 s if it hits nothing), blinding whoever looks at it and Exposing them (25% more damage) for 2 s.' } },
     bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health, and cracks apart as it is shot.' }, e: { n: 'Patch', d: 'Heal 45 health over 3 s.' } },
     nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3.5 s of speed, and your sprays settle twice as fast.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
@@ -1511,7 +1522,7 @@ const GAME = {
   function readyAb(f, k) {
     if (f.veil && k === 'x') { veilBack(f, 'cancel'); return true; }
     if (f.op === 'tessel' && !f.rdy && tesselRepress(f, k)) return true;   // Tessel: the key again sets off what she has waiting (47)   // Nightwalk: the key again while veiled goes back (the ultimate is still spent)
-    if (f === me() && !f.bot && (f.op + k === 'vexe' || f.op + k === 'vexx') && typeof openVexMap === 'function') return openVexMap(f, k);   // Veil and Nightwalk: chosen on the map
+    if (f === me() && !f.bot && f.op + k === 'vexx' && typeof openVexMap === 'function') return openVexMap(f, k);   // Nightwalk: chosen on the map (Veil is aimed: look where it goes and click, as before the map)
     if (f.rdy === k) { unready(f); return true; }
     if (kitAltTry(f, k)) { unready(f); return true; }   // the key again by what it left: pick it up (48)
     if (abInstant(f, k)) { if (f.rdy) { f.rdy = null; emit('abReady', f, null); } return ability(f, k, false); }
@@ -13634,7 +13645,9 @@ const GAME = {
     if (M.say && !(P.mirageT > M.time)) { const a = Math.min(1, M.say.t * 5, (2.6 - M.say.t) * 3); g.globalAlpha = cl(a, 0, 1); tx(g, M.say.s, 640, 170, 30 * u, M.say.c); g.globalAlpha = 1; }
     // the connection: yours dropped (the game keeps going while it gets back in), or someone else's
     if (M.online && (M.dropped || MP.rejoining)) { const p = .6 + .4 * Math.sin(K.t * 6); rr(g, 640 - 170 * u, 118 * u, 340 * u, 34 * u, 8, 'rgba(12,16,22,.85)', GOLD, 1.5); tx(g, 'CONNECTION LOST · RECONNECTING', 640, 135 * u, 14 * u, GOLD, 'center', 900); g.globalAlpha = 1; void p; }
-    else if (M.online) { const dc = M.fs.find(f => f.dc && !f.gone); if (dc) { const left = Math.max(0, Math.ceil(DC_WAIT - (M.time - dc.dc))); tx(g, `${dc.name.toUpperCase()} LOST CONNECTION · WAITING ${left} s`, 640, 135 * u, 14 * u, GOLD, 'center', 900); } }
+    else if (M.online) { const dc = M.fs.find(f => f.dc && !f.gone); if (dc) { const left = Math.max(0, Math.ceil(DC_WAIT - (M.time - dc.dc))); tx(g, `${dc.name.toUpperCase()} LOST CONNECTION · WAITING ${left} s`, 640, 135 * u, 14 * u, GOLD, 'center', 900); }
+      // their updates stopped arriving a moment ago: say so at once, before it counts as a lost connection
+      else { const lag = M.fs.find(f => f.net && !f.isBot && !f.gone && f.snaps && f.snaps.length && M.time - f.snaps[f.snaps.length - 1].at > 1.2); if (lag) tx(g, `WAITING FOR ${lag.name.toUpperCase()}'S CONNECTION`, 640, 135 * u, 13 * u, DIM, 'center', 800); } }
     if (M.phase === 'end' && M.last && !M.over) drawRoundEnd(g, V, u, demo);   // (93-after: the result, and your team's round)
     if (M.phase === 'buy' && !UI.armory && !range && !UI.switched) { const ty = Math.max(200, V.y0 + 132 * u + tapH(46) + 34 * u); { const ot = otRound(M.round), mp = !ot && Math.max(...M.wins) === WIN_ROUNDS - 1; tx(g, pistolRound(M.round) ? 'PISTOL ROUND' : suddenDeath(M.round) ? 'SUDDEN DEATH' : ot ? 'OVERTIME ' + ot : mp ? 'MATCH POINT' : 'ROUND ' + M.round, 640, ty, 34 * u, ot || mp ? GOLD : BONE); } tx(g, side === 'att' ? (twoSites() ? 'ATTACK  ·  ' + siteWords() : 'ATTACK') : (twoSites() ? 'DEFEND  ·  ' + siteWords('and') : 'DEFEND'), 640, ty + 36 * u, 16 * u, side === 'att' ? FOE : YOU); }
     if (P !== me()) {   // spectating a teammate: who, their health and shield, their gun, and the others you could switch to
@@ -14006,8 +14019,10 @@ const GAME = {
     tx(g, rankName(STATS.rating).toUpperCase(), x4 + 52 * u, y4 + 54 * u, 16 * u, RANK_COL[i], 'left', 900); tx(g, String(STATS.rating), x4 + 52 * u, y4 + 74 * u, 12 * u, BONE, 'left', 800); y4 += 96 * u + 10 * u;
     if (y4 + 70 * u < V.y1) { rr(g, x4, y4, w4, 70 * u, 10, 'rgba(14,18,26,.94)', 'rgba(239,233,220,.14)', 1.5); tx(g, 'COINS', x4 + 14 * u, y4 + 20 * u, 11 * u, DIM, 'left', 900); tx(g, String(STATS.coins), x4 + 14 * u, y4 + 48 * u, 22 * u, COIN, 'left', 900); tx(g, `${STATS.skins.length} SKINS`, x4 + w4 - 12 * u, y4 + 48 * u, 11 * u, DIM, 'right', 800); }
   }
-  /* ---------- 93 Vex's map: where Veil's smoke goes, and where Nightwalk takes him ----------
-     E (Veil) or X (Nightwalk) opens the map over the fight, which carries on underneath. Click (or tap) a spot: Veil's
+  /* ---------- 93 Vex's map: where Nightwalk takes him ----------
+     (Veil's smoke used to be placed here too; it is aimed again now, by looking where it goes. The Veil parts below are
+     only reached if a map is opened for E, which nothing does any more.)
+     X (Nightwalk) opens the map over the fight, which carries on underneath. Click (or tap) a spot: Veil's
      must be within VEIL_R of Vex, Nightwalk's can be anywhere open. PLACE SMOKE / GO HERE (or the same key again) uses it;
      CANCEL (or Escape) closes the map and spends nothing. With the mouse held by the game, a cursor of our own moves over
      it, as in the armory. */
