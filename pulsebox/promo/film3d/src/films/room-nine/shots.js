@@ -34,7 +34,7 @@ const HASKELL = { ...BIG, h: 1.42, headR: 0.29, bw: 0.5, bh: 0.62, top: "#1d1b2a
 export async function makeShots(renderer, tl) {
   const G = createPinewood();
   celShade(G, { skip: celShadeSkip.get(G.scene) });
-  const kit = makeKit(tl, { G }), { use, wordAt, mk, head } = kit; window.__rn = G;
+  const kit = makeKit(tl, { G }), { use, wordAt, mk, head } = kit;
   const P = (c, o) => kit.P(c, { sweat: 0, ...o });
   const teddy = mk(TEDDY, { res: 1.6 }), teddyHi = mk(TEDDY, { res: 3.2 });
   const hank = mk(HANK, { res: 2.4 }), nurse = mk(NURSE, { res: 2.4 }), hood = mk(HOOD, { res: 2.6 }), hiker = mk(HIKER, { res: 2.6 }), rain = mk(RAIN, { res: 2.6 }), haskell = mk(HASKELL, { res: 2.6 }), gran = mk(GRAN, { res: 2.4 });
@@ -251,7 +251,7 @@ export async function makeShots(renderer, tl) {
       teddyAt({ expr: "worried", look: [0.3, 0.2] });
       const f = strike(lt, hu - 0.12, 11, -6); if (f > 0.05) { P(figure, { pos: V(0.5, 0.08, 1.75), dir: 1, expr: "neutral", alpha: clamp(f * 1.4), tint: "#141226" }); const eh = V(0.5, 0.08 + figure.spec.h - figure.spec.headR * 1.1, 1.75); kit.draw((g) => { const [x, y] = kit.toScreen(eh); g.save(); g.globalAlpha = clamp(f * 2); g.shadowColor = "#ffcf6a"; g.shadowBlur = 20; g.fillStyle = "#fff2c0"; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(x + sd * 14, y, 6, 4.5, 0, 0, TAU); g.fill(); } g.restore(); }); }
       banner("LIGHTS OUT MOTEL", "#ff4f9b", lt - 0.1, H * 0.2, 96, Math.max(1.4, ro - 0.2));
-      if (lt > ro - 0.1 && lt < ev) ink2("ROUTE 9", W / 2, H * 0.27, 100, "#4ff0c8", (lt - ro) / 0.3);
+      if (lt > ro - 0.1 && lt < ev) ink2("ROUTE 9", W / 2, H * 0.12, 100, "#4ff0c8", (lt - ro) / 0.3);
       if (lt > ev - 0.1) ink2("NOT EVERY GUEST", W / 2, H * 0.1, 92, "#ffffff", (lt - ev) / 0.4); if (lt > hu - 0.1) ink2("IS HUMAN", W / 2, H * 0.165, 120, "#ff4a5a", (lt - hu) / 0.3);
       return R0({ capY: H * 0.82 });
     },
@@ -313,8 +313,8 @@ export async function makeShots(renderer, tl) {
     count(lt, sh) {
       const cam = use(G), D = sh.dur; nightN(2); drawID("June Ashby", mini(NURSE)); G.idCard.visible = true; G.idCard.position.set(0.02, TOP + 0.012, -0.14); G.idCard.rotation.z = 0.08;
       drawHand(0, 0, lt); handAt(V(0.04, TOP + 0.03, -0.08));
-      const k = ease(clamp(lt / D)); aimC(cam, V(0.04, lerp(1.04, 1.0, k), lerp(-0.56, -0.52, k)), V(0.04, TOP, lerp(-0.12, -0.13, k)), 44);
-      teddyAt({ back: true }); guestAt(nurse, { expr: "smile" });
+      const k = ease(clamp(lt / D)); aimC(cam, V(0.04, lerp(1.06, 1.03, k), lerp(-0.58, -0.55, k)), V(0.04, TOP, lerp(-0.12, -0.13, k)), 44);
+      guestAt(nurse, { expr: "smile" });
       const ws = [/^one/i, /^two/i, /^three/i, /^four/i, /^five/i].map((re, i) => wordAt(sh, "s7", re, 0.1 + i * 0.18));
       ws.forEach((w, i) => label(tipWorld(i), String(i + 1), (lt - w + 0.05) / 0.3, "#ffffff", 120, 0, 80, 0));
       return R0({ capY: H * 0.86, fx: { vignette: 0.32 } });
@@ -326,7 +326,7 @@ export async function makeShots(renderer, tl) {
       const six = sm(0.1, sx - 0.05, lt), tw = lt > sx ? 1 : 0; drawHand(six, tw, lt); handAt(V(0.04, TOP + 0.03, -0.08));
       const k = ease(clamp(lt / sx)), z = lt > sx ? eo((lt - sx) / 0.15) : 0;
       aimC(cam, V(0.04, lerp(1.0, 0.97, k) - 0.06 * z, lerp(-0.52, -0.5, k) + 0.05 * z), V(0.05, TOP, -0.13), lerp(44, 42, z)); shake(cam, 0.006 * tw * clamp(1 - (lt - sx) * 2), lt);
-      teddyAt({ back: true }); guestAt(nurse, { expr: "smile" });
+      guestAt(nurse, { expr: "smile" });
       [0, 1, 2, 3, 5].forEach((ti, i) => label(tipWorld(six > 0.01 ? ti : Math.min(ti, 4)), String(i + 1), 1, "#ffffff", 120 * (1 - z * 0.3), 0, 80, 0));
       if (lt > sx - 0.05) { label(tipWorld(4), "6", (lt - sx + 0.05) / 0.2, "#ff3a4a", 240, 0, 130, 0.05); flash(0.5 * (1 - (lt - sx) / 0.2), "#ff2a3a"); }
       return R0({ capY: H * 0.86, fx: { vignette: 0.42 } });
@@ -423,7 +423,7 @@ export async function makeShots(renderer, tl) {
         aimC(cam, tp.clone().addScaledVector(n, lerp(1.85, 1.7, k)).add(V(0, -0.2, 0)), tp.clone().add(V(0, -0.16, 0)), 40); teddyAt({}); guestAt(rain, { tint: tint.lamp }); return R0({ capY: H * 0.86 }); }
       const l = lt - ra + 0.05, k = ease(clamp(l / (D - ra))), hp = ghead(rain); aimC(cam, V(lerp(0.3, 0.15, k), lerp(1.14, 1.08, k), lerp(-1.25, -0.95, k)), hp.clone().add(V(0, -0.2, 0)), 44); whipDraw(whip(cam, l, -1));
       teddyAt({}); guestAt(rain, { tint: tint.lamp }); const v = sm(np - 0.1, np + 0.5, lt); face(rain, { eyes: v > 0.4 ? "void" : "stare", mouth: "held", k: 0.85 + 0.15 * v, pupil: 0.05 });
-      label(hp.clone().add(V(0, 0.45, 0)), "YELLOW RAINCOAT", (l - 0.15) / 0.4, "#ffd23f", 80, 0, 0);
+      label(hp.clone().add(V(0, -0.52, 0)), "YELLOW RAINCOAT", (l - 0.15) / 0.4, "#ffd23f", 80, 0, 0);
       if (lt > np - 0.1) ink2("NOT A PERSON", W / 2, H * 0.14, 110, "#ff4a5a", (lt - np) / 0.3);
       return R0({ capY: H * 0.86, fx: { vignette: 0.34 } });
     },
@@ -434,11 +434,11 @@ export async function makeShots(renderer, tl) {
       const drop = st + 0.05, sk = clamp((lt - drop) / 0.2), bangs = [drop + 0.35, drop + 0.6, drop + 0.85]; const bang = bangs.reduce((a, b) => (lt >= b ? Math.max(a, Math.exp(-(lt - b) * 12)) : a), 0);
       G.setShutter(sk, -0.08 * bang); G.press("shut", lt < drop + 0.3 ? sm(drop - 0.25, drop - 0.08, lt) : 1);
       const lunge = sm(0, drop + 0.05, lt), gp = V(0, 0.08, lerp(0.45, 0.1, lunge));
-      aimC(cam, V(0.42, 1.06, -1.25), V(0.0, 1.1, 0.2), 46); shake(cam, 0.04 * bang + 0.03 * lunge * (1 - sk), lt);
-      teddyAt({ back: true, expr: "shock", armA: [1.3, 0.2], armB: lt > drop + 0.3 ? [2.7, 0.3] : [0.5, 0.6], bounce: bang * 0.04 });
+      if (lt < drop + 0.12) aimC(cam, V(0.42, 1.06, -1.25), V(0.0, 1.1, 0.2), 46); else { const kq = eo(clamp((lt - drop - 0.12) / 0.5)); aimC(cam, V(lerp(0.42, 0.62, kq), lerp(1.06, 1.3, kq), lerp(-1.25, -2.2, kq)), V(0.0, 1.05, 0.2), 46); } shake(cam, 0.04 * bang + 0.03 * lunge * (1 - sk), lt);
+      teddyAt({ back: true, expr: "shock", armA: lt > drop + 0.3 ? [2.7, 0.3] : [1.3, 0.2], armB: lt > drop + 0.3 ? [2.7, 0.3] : [0.5, 0.6], bounce: bang * 0.04 + (lt > drop + 0.2 ? 0.03 : 0) });
       if (sk < 1) { guestAt(rain, { pos: gp, tint: tint.lamp }); face(rain, { eyes: "void", mouth: "maw", k: lunge, stretch: lunge }); }
       banner("SHUTTER!", "#ff3a4a", lt - drop - 0.05, H * 0.2, 150, 1.6);
-      if (lt > drop + 0.3) bangs.forEach((b, i) => label(V(-0.45 + (i % 3) * 0.45, 1.15 + (i % 2) * 0.18, -0.08), "BANG!", (lt - b) / 0.25, "#ffffff", 120, 0, 0, (i % 3 - 1) * 0.15));
+      if (lt > drop + 0.3) bangs.forEach((b, i) => ink2("BANG!", W * [0.3, 0.68, 0.42][i], H * [0.36, 0.46, 0.57][i], 130, "#ffffff", (lt - b) / 0.25, [-0.15, 0.12, -0.05][i]));
       flash(0.3 * bang + 0.5 * clamp(1 - (lt - drop) / 0.15) * (lt > drop ? 1 : 0), "#ffffff");
       return R0({ capY: H * 0.86 });
     },
@@ -461,7 +461,7 @@ export async function makeShots(renderer, tl) {
         aimC(cam, pp.clone().add(V(lerp(0.55, 0.45, k), lerp(0.42, 0.36, k), lerp(-0.75, -0.6, k))), pp.clone().add(V(0.1, 0.12, -0.2)), 46); teddyAt({ expr: "worried", look: [-1, -0.4] });
         ink2("THE MANAGER", W / 2, H * 0.14, 100, "#ffffff", (lt - 0.15) / 0.4); ink2("NEVER SEEN", W / 2, H * 0.21, 110, "#ff4a5a", (lt - 0.7) / 0.4); return R0({ capY: H * 0.86, exposure: 1.0 }); }
       G.setDawn(0); nightN(5); G.setNeon({ motel: Math.sin(lt * 41) > -0.3 ? 1 : 0, vac: 1, no: 1 }); G.setRooms((r) => (r % 3 ? 1 : 0)); drawTV("storm", lt, 0);
-      const l = lt - on, walkT = clamp(l / Math.max(0.6, wi - on - 0.25)), w = eo(walkT), gp = V(lerp(1.4, 0.0, w), 0.08, lerp(5.5, 0.5, w));
+      const l = lt - on, walkT = clamp(l / Math.max(0.6, wi - on - 0.25)), w = eo(walkT), gp = V(lerp(0.5, 0.0, w), 0.08, lerp(5.0, 0.5, w));
       const k = ease(clamp(l / (D - on))); aimC(cam, V(lerp(0.62, 0.45, k), lerp(1.26, 1.2, k), lerp(-2.15, -1.75, k)), V(0.0, lerp(1.0, 1.1, k), lerp(2, 0.4, w)), 42);
       teddyAt({ back: true, armA: [0.4, 0.4], armB: [0.4, 0.4] });
       P(haskell, { pos: gp, dir: 1, expr: "neutral", walk: walkT < 1 ? l * 1.6 : 0, amt: walkT < 1 ? 1 : 0, tint: tint.out, armA: [0.12, 0.1], armB: [0.12, 0.1] });
@@ -481,7 +481,7 @@ export async function makeShots(renderer, tl) {
     paints = []; G.tick(t); shadowsOn(); G.sunDir.copy(V(-0.45, 0.75, 0.5).normalize()); G.setLamp(0); G.setShutter(0); G.setFlash(0); G.setDawn(0); G.setBreaker(6, 0); G.press("key", 0); G.press("shut", 0);
     G.idCard.visible = false; handM.visible = false; shD.visible = false; pool.visible = false; G.keyProp.visible = false; G.focus(V(0, 0, 1.5), 9); G.setClock(0.2); drawTV("storm", t);
     const hs = G.phone.userData.hs; hs.position.y = 0.2; hs.rotation.z = 0;
-    const r = f(lt, sh, t); if (window.dbgCam) { const [p, l, fv] = window.dbgCam; aim(G.camera, V(...p), V(...l), fv); } if (window.dbgFn) window.dbgFn(G); return r; }; }
+    const r = f(lt, sh, t); return r; }; }
   const r0 = kit.makeRoute(SH, { update: () => paints.forEach(([c, o]) => paintFace(c, o)),
     cta: { at: (a, b, wt) => ({ freeText: "CHECK EVERY GUEST.", chips: [["LIGHTS OUT MOTEL", "#ff4f7b"]], tFree: a.t + 0.05, genres: [wt(a, /^lights/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };

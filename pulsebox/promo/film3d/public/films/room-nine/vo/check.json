@@ -200,16 +200,14 @@
   "heard": "the bulletin a man in a yellow raincoat not a person"
  },
  "s18": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.2,
-  "extra": [
-   "kill wer goanto"
-  ],
-  "wp": 0.06,
-  "rate": 1.16,
-  "sim": 0.613,
-  "pesq": 3.0,
-  "heard": "kill wer goanto"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.43,
+  "rate": 3.17,
+  "sim": 0.882,
+  "pesq": 4.23,
+  "heard": "pull the shutter now"
  },
  "s19": {
   "note": "clean",

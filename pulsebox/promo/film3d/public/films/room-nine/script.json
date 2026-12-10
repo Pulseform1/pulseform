@@ -104,7 +104,7 @@
    "text": "Night two: check the ID, and count the fingers.",
    "shot": "id",
    "cap": "Night two: check the ID, and count the fingers.",
-   "gap": 0.5,
+   "gap": 0.75,
    "mood": "",
    "prompt": "",
    "dur": 3.075
@@ -126,7 +126,7 @@
    "text": "Then a sixth.",
    "shot": "six",
    "cap": "Then a sixth.",
-   "gap": 0.75,
+   "gap": 0.7,
    "mood": "",
    "prompt": "",
    "dur": 1.337
@@ -137,7 +137,7 @@
    "text": "Night three: the lamp. Real people cast a shadow.",
    "shot": "lamp",
    "cap": "Night three: the lamp. Real people cast a shadow.",
-   "gap": 0.5,
+   "gap": 0.35,
    "mood": "",
    "prompt": "",
    "dur": 3.509
@@ -159,43 +159,10 @@
    "text": "Night four: ask which room they booked. Real people blink.",
    "shot": "blink",
    "cap": "Night four: ask which room they booked. Real people blink.",
-   "gap": 0.5,
+   "gap": 0.35,
    "mood": "",
    "prompt": "",
    "dur": 3.319
-  },
-  {
-   "id": "s11",
-   "who": "N",
-   "text": "Teddy was reading the book. He gave it a key.",
-   "shot": "givekey",
-   "cap": "Teddy was reading the book. He gave it a key.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.23
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "Later, its room called the desk.",
-   "shot": "call",
-   "cap": "Later, its room called the desk.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.494
-  },
-  {
-   "id": "s13",
-   "who": "N",
-   "text": "Wrong voice. Cut the power!",
-   "shot": "cut",
-   "cap": "Wrong voice. Cut the power!",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.068
   },
   {
    "id": "s14",
@@ -203,7 +170,7 @@
    "text": "Night five. Book, ID, fingers, shadow: all good.",
    "shot": "last",
    "cap": "Night five. Book, ID, fingers, shadow: all good.",
-   "gap": 0.5,
+   "gap": 0.85,
    "mood": "",
    "prompt": "",
    "dur": 3.238
@@ -250,7 +217,7 @@
    "gap": 0.15,
    "mood": "",
    "prompt": "",
-   "dur": 1.809
+   "dur": 1.707
   },
   {
    "id": "s19",
@@ -258,7 +225,7 @@
    "text": "Sunrise. Teddy made it.",
    "shot": "dawn",
    "cap": "Sunrise. Teddy made it.",
-   "gap": 0.5,
+   "gap": 1.0,
    "mood": "",
    "prompt": "",
    "dur": 1.611
@@ -296,5 +263,8 @@
    "prompt": "",
    "dur": 3.36
   }
- ]
+ ],
+ "master": {
+  "limit": -2
+ }
 }
