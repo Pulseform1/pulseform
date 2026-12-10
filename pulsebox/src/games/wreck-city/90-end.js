@@ -1,7 +1,7 @@
 
   /* ================= input and the kit hooks ================= */
   const keys = new Set(), mouse = { x: W2, y: H2, down: false };
-  let lastTouch = !!(window.BBAPP || matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches), wheelT = 0;   // phones start with the touch controls showing
+  let lastTouch = true, wheelT = 0;   // phones only: always the touch controls
   const kd = (...c) => c.some(k => keys.has(k)) ? 1 : 0;
   function readInput() {
     const pl = GS.pl, t = GS.tin, inp = { mx: 0, my: 0, thr: 0, steer: 0, brake: false, fire: false };
@@ -140,8 +140,7 @@
   GAME.down = (x, y, e) => {
     hov = [x, y]; K.audio && K.audio(); if (!GS || K.bot) return;
     for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.f(); return; } }
-    const touch = e && e.pointerType === 'touch';
-    if (touch !== lastTouch) { lastTouch = touch; GS.touch = touch; GS.zoomBase = touch ? 1.3 : 1.15; }
+    const touch = true;   // phones only: every press is a touch (finger or stylus); there are no mouse controls
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       const press = k => { GS.tap = { k, t0: K.t }; };
@@ -159,21 +158,15 @@
   };
   GAME.move = (x, y, e) => {
     hov = [x, y]; if (!GS) return;
-    if (e && e.pointerType === 'touch') { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) { s.x = x; s.y = y; } } return; }
+    if (e) { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) { s.x = x; s.y = y; } } return; }
     mouse.x = x; mouse.y = y;
   };
   GAME.up = (x, y, e) => {
     if (!GS) return;
-    if (e && e.pointerType === 'touch') { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) GS.tin[k] = null; } if (GS.tin.brake === e.pointerId) GS.tin.brake = null; return; }
+    if (e) { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) GS.tin[k] = null; } if (GS.tin.brake === e.pointerId) GS.tin.brake = null; return; }
     mouse.down = false;
   };
-  GAME.key = (c, d) => {
-    if (d) keys.add(c); else keys.delete(c);
-    if (!d || !GS || K.bot) return;
-    if (c === 'KeyJ') useItem('bribe'); if (c === 'KeyC') callRide();
-    if (c === 'KeyE' || c === 'KeyF' || c === 'Enter') enterExit();
-    // no changing guns mid-match: you pick your gun before the match (Shop > Equip) and keep it
-  };
+  GAME.key = () => {};   // phones only: no keyboard controls (you pick your gun before the match, Shop > Equip, and keep it)
   GAME.esc = () => false;
   // the pause button: a dark charcoal square with a thick dark edge and white bars, clear of the notch (drawHud leaves
   // room for it: PAUSE px, 10 px from the left and 8 px from the top of the safe area)
@@ -195,6 +188,23 @@
     addEventListener('selectstart', e => { if (!edit(e.target)) e.preventDefault(); });
     addEventListener('dragstart', e => { if (!edit(e.target)) e.preventDefault(); });
     addEventListener('contextmenu', e => { if (e.target && e.target.tagName === 'CANVAS' || (lastTouch && !edit(e.target))) e.preventDefault(); });
+  }
+
+  /* ---------- portrait only ---------- */
+  // The app is locked upright by Android and iOS. In a phone's web browser, turning the phone sideways covers the game
+  // with "turn your phone upright" and pauses a match; turning it back lets you play on.
+  if (!window.Capacitor) {
+    const st = document.createElement('style');
+    st.textContent = `#wcTurn{position:fixed;inset:0;z-index:2147483646;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#141a2c;color:#f2f0ea;text-align:center;
+font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 15px Nunito,system-ui,sans-serif;color:#c9cbd6}#wcTurn svg{width:64px;animation:wcTurnR 1.6s ease-in-out infinite}
+@keyframes wcTurnR{0%,25%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}@media (orientation:landscape){#wcTurn{display:flex}}`;
+    document.head.appendChild(st);
+    const el = document.createElement('div'); el.id = 'wcTurn';
+    el.innerHTML = '<svg viewBox="0 0 40 64"><rect x="3" y="3" width="34" height="58" rx="7" fill="#2a3048" stroke="#f2f0ea" stroke-width="4"/><circle cx="20" cy="53" r="3" fill="#f2f0ea"/></svg>Turn your phone upright<small>Dead End Blvd plays in portrait</small>';
+    document.body.appendChild(el);
+    const side = () => innerWidth > innerHeight;
+    const check = () => { if (side() && GAME.test && GAME.test.pause) GAME.test.pause(); };
+    addEventListener('resize', check); addEventListener('orientationchange', check);
   }
 
   /* ---------- crash recovery ---------- */

@@ -543,7 +543,7 @@
   // the seasonal job, offered on the board and as a marker in Zombie Town
   const SEA_MIS = {
     winter: { id: 's_presents', sea: 'winter', name: 'Lost Presents', ic: 'gift', kind: 'collect', txt: 'Somebody dropped a sack of presents all over town. Get them back.', steps: [{ k: 'collect', n: 6, time: 150, t: 'Find the presents' }], cash: 1600, xp: 260 },
-    spring: { id: 's_seeds', sea: 'spring', name: 'Seed Run', ic: 'box', kind: 'delivery', txt: 'The greenhouse survivors need seeds before the rain washes them away.', steps: [{ k: 'pick', t: 'Pick up the seed crate' }, { k: 'drop', time: 80, t: 'Bring it to the greenhouse' }], cash: 1600, xp: 260 },
+    spring: { id: 's_seeds', sea: 'spring', name: 'Seed Run', ic: 'bag', kind: 'collect', txt: 'The greenhouse survivors need seeds before the rain washes them away.', steps: [{ k: 'collect', n: 6, time: 140, t: 'Find the seed packets' }], cash: 1600, xp: 260 },
     summer: { id: 's_icecream', sea: 'summer', name: 'Ice Cream Run', ic: 'flag', kind: 'race', txt: 'The freezer is failing. Get the ice cream across town before it melts.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 75, t: 'Beat the melt' }], cash: 1800, xp: 280 },
     fall: { id: 's_harvest', sea: 'fall', name: 'Harvest Sweep', ic: 'skull', kind: 'combat', txt: 'The dead are in the pumpkin patch. Clear them out and save the harvest.', steps: [{ k: 'go', at: 'near', t: 'Get to the pumpkin patch' }, { k: 'kill', n: 20, t: 'Kill 20 zombies' }, { k: 'collect', n: 5, time: 120, t: 'Save the pumpkins' }], cash: 1800, xp: 300 },
   };
@@ -641,7 +641,7 @@
     let south = false; try { const o = JSON.parse(localStorage.getItem('pbx-wreck-city') || '{}'); south = !!(o.wc && o.wc.set && o.wc.set.south); } catch (e) {}
     const d = seaDevParam(), L = d && d !== 'auto' ? seaLookOf(d) : seasonOf(new Date(), south), b = L.base, f = L.fest, O = '#14161c';
     // (this runs before the rest of this file has, so it keeps its own copies of the colours and the art)
-    const BULB_L = ['#ff3b3b', '#ffd23f', '#4dff7a', '#4da3ff', '#ff8ad8'], SEA_SVG_L = {
+    const SEA_SVG_L = {
       tree: '<svg viewBox="0 0 40 48"><path d="M20 2l9 13h-5l9 13h-6l10 14H3l10-14H7l9-13h-5z" fill="#2f7a44" stroke="#14161c" stroke-width="3" stroke-linejoin="round"/><rect x="17" y="42" width="6" height="6" fill="#6a4428" stroke="#14161c" stroke-width="2"/><circle cx="15" cy="22" r="2.4" fill="#ff3b3b"/><circle cx="25" cy="32" r="2.4" fill="#ffd23f"/><circle cx="22" cy="16" r="2" fill="#4da3ff"/></svg>',
       pump: '<svg viewBox="0 0 40 36"><ellipse cx="20" cy="21" rx="18" ry="13" fill="#ff7a1a" stroke="#14161c" stroke-width="3"/><path d="M20 8V2l4-1" stroke="#3e7d4a" stroke-width="3"/><path d="M11 17l4 3-4 3zM29 17l-4 3 4 3zM12 26h16l-3 3h-10z" fill="#ffd23f"/></svg>',
       flower: '<svg viewBox="0 0 40 44"><path d="M20 22v20" stroke="#3e7d2a" stroke-width="4"/><g stroke="#14161c" stroke-width="2"><circle cx="20" cy="9" r="7" fill="#ff8ac0"/><circle cx="29" cy="16" r="7" fill="#ff8ac0"/><circle cx="25" cy="26" r="7" fill="#ff8ac0"/><circle cx="15" cy="26" r="7" fill="#ff8ac0"/><circle cx="11" cy="16" r="7" fill="#ff8ac0"/><circle cx="20" cy="18" r="5" fill="#ffd23f"/></g></svg>' };
@@ -652,13 +652,10 @@
     const kind = b === 'winter' ? 'snow' : b === 'spring' ? 'petal' : b === 'fall' ? 'leaf' : '';
     let fx = kind ? Array.from({ length: 22 }, (_, i) => { const h = ((i * 0.6180339) % 1), s = kind === 'snow' ? 4 + h * 5 : 8 + h * 6, c = kind === 'snow' ? '#fff' : kind === 'petal' ? ['#f4a8c6', '#fbe6ee', '#f7c4d8'][i % 3] : ['#e07a24', '#c8452a', '#e8b030', '#9a5a2a'][i % 4];
       return `<i class="sea-lf" style="left:${(i * 4.7 + h * 9) % 100}%;width:${s}px;height:${kind === 'snow' ? s : s * .6}px;background:${c};border-radius:${kind === 'snow' ? '50%' : '60% 0'};--dx:${(h - .5) * 140}px;--r:${kind === 'snow' ? 0 : 600}deg;animation-duration:${7 + h * 7}s;animation-delay:-${(h * 12).toFixed(1)}s"></i>`; }).join('') : '';
-    if (f === 'christmas') fx += `<i class="sea-ls">${Array.from({ length: 22 }, (_, i) => `<b style="left:${i * 4.6 + 1}%;top:${Math.sin(i / 21 * Math.PI) * 26}px;background:${BULB_L[i % 5]};animation-delay:-${(i % 2) * .6}s"></b>`).join('')}</i><i class="sea-pr" style="left:6vw">${SEA_SVG_L.tree}</i>`;
     if (f === 'halloween') fx += `<i class="sea-pr" style="left:30vw;width:min(9vw,6vh)">${SEA_SVG_L.pump}</i><i class="sea-pr" style="right:28vw;width:min(7vw,5vh)">${SEA_SVG_L.pump}</i>`;
     if (b === 'spring') fx += `<i class="sea-pr" style="left:34vw;width:min(6vw,5vh)">${SEA_SVG_L.flower}</i><i class="sea-pr" style="right:30vw;width:min(5vw,4vh)">${SEA_SVG_L.flower}</i>`;
     const st = document.createElement('style');
     st.textContent = css + `#wcLoad .sea-lf{position:absolute;top:-20px;animation:wlSeaFall linear infinite;z-index:2}@keyframes wlSeaFall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
-#wcLoad .sea-ls{left:0;right:0;top:calc(env(safe-area-inset-top) + 2px);height:40px;z-index:2;border-top:0}#wcLoad .sea-ls:before{content:'';position:absolute;left:0;right:0;top:-10px;height:40px;border-bottom:3px solid ${O};border-radius:0 0 50% 50%}
-#wcLoad .sea-ls b{position:absolute;width:10px;height:14px;margin-top:20px;border-radius:50% 50% 45% 45%;border:2px solid ${O};animation:wlSeaBl 1.2s steps(1) infinite}@keyframes wlSeaBl{50%{filter:brightness(.4)}}
 #wcLoad .sea-pr{bottom:calc(var(--st) + 1.4vh);width:min(10vw,8vh);z-index:1}#wcLoad .sea-pr svg{display:block;width:100%}`;
     el.appendChild(st); const sc = el.querySelector('.wl-scene'); if (sc && fx) sc.insertAdjacentHTML('beforeend', fx);
   }

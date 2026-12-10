@@ -407,7 +407,7 @@
   function vProfile() {
     const lv = levelOf(S.xp), st = S.st, ts = titlesOf(S), road = levelRoad(lv.L, 8);
     const S2 = [['Zombies killed', fmt(st.kills)], ['Headshots', fmt(st.heads)], ['Run over', fmt(st.roadkill)], ['Bosses', fmt(st.bosses)], ['Best combo', 'x' + st.combo], ['Set on fire', fmt(st.burn)], ['Blown up', fmt(st.boomkill)],
-      ['Missions', fmt(st.missions)], ['Side quests', fmt(st.side)], ['Deliveries', fmt(st.deliveries)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
+      ['Missions', fmt(st.missions)], ['Side quests', fmt(st.side)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
       ['Walked', kmOf(st.walk).toFixed(1) + ' km'], ['Driven', kmOf(st.drive).toFixed(1) + ' km'], ['Play time', dur2(st.playT * 1000)], ['Cars driven', fmt(st.carsIn)], ['Runs', fmt(st.runs)],
       ['Cash earned', money(st.earned)], ['Cash spent', money(st.spent)], ['Challenges', fmt(st.dailies + st.weeklies + st.fests)], ['Collectibles', colCount(S) + ' / ' + DISTS.length * 10], ['Secrets', secCount(S) + ' / ' + DISTS.length * 2], ['Achievements', ACH.filter(a => S.ach[a.id]).length + ' / ' + ACH.length]];
     const hi = S.hi, rec = [['Zombie Town', fmt(hi.city || 0)], ['Endless Waves', fmt(hi.zombie || 0) + (S.zbest ? ' · wave ' + S.zbest : '')], ['Blitz', fmt(hi.blitz || 0)], ['Explore', fmt(hi.explore || 0)], ['Race golds', Object.values(hi.race || {}).filter(r => r.m === 3).length + ' tracks']];
@@ -496,7 +496,7 @@
   /* ---------- in the run: objective card, arrow, timers, radar blips ---------- */
   function misTarget() {
     const M = GS.mis; if (!M || !M.s) return null; const s = M.s, me = GS.pl.car || GS.pl;
-    if (M.tgt && (s.k === 'go' || s.k === 'pick' || s.k === 'drop')) return M.tgt;
+    if (M.tgt && s.k === 'go') return M.tgt;
     if (s.k === 'ring' && M.rings) return M.rings[M.ri] || null;
     if (s.k === 'collect' && M.items && M.items.length) { let b = null, bd = 1e9; for (const it of M.items) { const d = hyp(it.x - me.x, it.y - me.y); if (d < bd) { bd = d; b = it; } } return b; }
     if (s.k === 'boss' && M.boss && !M.boss.dead) return M.boss;

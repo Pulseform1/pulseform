@@ -215,7 +215,6 @@
     { id: 'walk', ev: 'walk', n: [1, 2, 4, 15], t: 'Walk {n} km', km: true },
     { id: 'cash', ev: 'cash', n: [1500, 4000, 9000, 50000], t: 'Earn ${n} in runs' },
     { id: 'miss', ev: 'mission', n: [1, 2, 4, 12], t: 'Complete {n} missions' },
-    { id: 'deliv', ev: 'delivery', n: [1, 2, 3, 8], t: 'Finish {n} deliveries' },
     { id: 'race', ev: 'race', n: [1, 2, 3, 8], t: 'Finish {n} races' },
     { id: 'coll', ev: 'collect', n: [1, 2, 3, 6], t: 'Find {n} hidden collectibles' },
     { id: 'boss', ev: 'boss', n: [1, 2, 4, 10], t: 'Defeat {n} bosses' },
@@ -241,7 +240,7 @@
     { id: 'speedweek', name: 'Speed Week', ic: 'flag', col: '#4dfcff', text: 'Racing event: race rewards are doubled.', raceK: 2,
       ch: [{ ev: 'race', n: 6, t: 'Finish 6 races' }, { ev: 'gold', n: 3, t: 'Win 3 gold medals' }, { ev: 'drive', n: 30, t: 'Drive 30 km', km: true }] },
     { id: 'scavenger', name: 'Scavenger Hunt', ic: 'compass', col: '#7ad957', text: 'Supply drops everywhere: loot pays double.', lootK: 2,
-      ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'delivery', n: 5, t: 'Finish 5 deliveries' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
+      ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'mission', n: 4, t: 'Complete 4 missions' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
     { id: 'neon', name: 'Neon Nights', ic: 'bulb', col: '#ff4dd2', text: 'The city glows: the nights never quite end, and +25% XP from everything.', xpK: 1.25, night: true, neon: true,
       ch: [{ ev: 'kill', n: 400, t: 'Kill 400 zombies at night' }, { ev: 'wreck', n: 20, t: 'Wreck 20 cars' }, { ev: 'side', n: 3, t: 'Finish 3 side quests' }] },
   ];
@@ -277,7 +276,6 @@
     { id: 'mission_50', cat: 'missions', name: 'Fixer', t: 'Complete 50 missions', v: s => s.st.missions, n: 50, cash: 10000 },
     { id: 'side_5', cat: 'missions', name: 'Good Neighbour', t: 'Finish 5 side quests for survivors', v: s => s.st.side, n: 5, cash: 3000 },
     { id: 'side_all', cat: 'missions', name: 'Everyone\'s Hero', t: 'Finish every survivor\'s side quests', v: s => sideDone(s), n: () => SIDEQ.length, cash: 15000, title: 'Good Samaritan' },
-    { id: 'delivery_25', cat: 'missions', name: 'Special Delivery', t: 'Finish 25 deliveries', v: s => s.st.deliveries, n: 25, cash: 5000 },
     { id: 'race_1', cat: 'missions', name: 'Green Light', t: 'Finish a race', v: s => s.st.races, n: 1, cash: 500 },
     { id: 'race_gold_10', cat: 'missions', name: 'Speed Demon', t: 'Win 10 gold medals', v: s => s.st.golds, n: 10, cash: 8000, title: 'Speed Demon' },
     { id: 'course_10', cat: 'missions', name: 'Cone Zone', t: 'Finish 10 obstacle courses', v: s => s.st.courses, n: 10, cash: 4000 },
@@ -339,14 +337,13 @@
   /* ---------- missions ---------- */
   // A mission is a list of steps. Step kinds:
   //   go      reach a place (far: across town; near: a few blocks)          car: must be in a car
-  //   pick    pick up a package     drop: bring it to a place, against the clock
   //   ring    drive through checkpoints (cones: an obstacle course with cones to dodge)
   //   collect pick up n things scattered around      kill: kill n zombies (kind)     survive: stay alive
   //   car     get into a car                         wreck: wreck n cars
   // Missions run in free roam (Zombie Town). Their places are picked from the district you are in when they start.
   const STORY = [
     { id: 's1', name: 'Static', txt: 'A radio crackles: someone else is alive out there. Find a car and get moving.', steps: [{ k: 'car' }, { k: 'go', at: 'near', t: 'Drive to the radio signal' }], cash: 800, xp: 150 },
-    { id: 's2', name: 'Supply Run', txt: 'The voice on the radio needs medicine. There is a pharmacy van nearby.', steps: [{ k: 'pick', t: 'Grab the medicine' }, { k: 'drop', time: 90, t: 'Bring it to the drop point' }], cash: 1200, xp: 200 },
+    { id: 's2', name: 'Supply Run', txt: 'The voice on the radio needs medicine. Raid the pharmacy before the dead swarm it.', steps: [{ k: 'go', at: 'near', t: 'Get to the pharmacy' }, { k: 'collect', n: 4, time: 90, t: 'Grab the medicine' }], cash: 1200, xp: 200 },
     { id: 's3', name: 'Clear the Way', txt: 'The dead are crowding the radio tower. Thin them out.', steps: [{ k: 'go', at: 'far', t: 'Go to the radio tower' }, { k: 'kill', n: 25, t: 'Kill 25 zombies' }], cash: 1600, xp: 260 },
     { id: 's4', name: 'Batteries', txt: 'The tower needs power. Batteries were dropped all over the block.', steps: [{ k: 'collect', n: 6, time: 120, t: 'Collect the batteries' }], cash: 1800, xp: 300 },
     { id: 's5', name: 'Hot Pursuit', txt: 'The noise brought dead cops. Lose them, then get back to the tower.', steps: [{ k: 'heat', n: 2, t: 'Make noise: reach 2 stars' }, { k: 'calm', t: 'Lose the dead cops' }, { k: 'go', at: 'near', t: 'Return to the tower' }], cash: 2400, xp: 360 },
@@ -354,7 +351,7 @@
     { id: 's7', name: 'Precinct', txt: 'The police station has a working transmitter. The dead SWAT inside will not like visitors.', steps: [{ k: 'go', at: 'far', t: 'Reach the precinct' }, { k: 'kill', n: 15, kind: 'law', t: 'Put down 15 dead cops' }], cash: 3500, xp: 520, lvl: 4 },
     { id: 's8', name: 'Signal Boost', txt: 'Wire the transmitter: three relay points around town.', steps: [{ k: 'go', at: 'near', t: 'Relay one' }, { k: 'go', at: 'near', t: 'Relay two' }, { k: 'go', at: 'far', t: 'Relay three' }], cash: 3800, xp: 560, lvl: 5 },
     { id: 's9', name: 'The Horde', txt: 'The broadcast is live... and every zombie in town heard it. Hold out.', steps: [{ k: 'survive', time: 60, t: 'Survive the horde' }, { k: 'kill', n: 40, t: 'Kill 40 zombies' }], cash: 5000, xp: 700, lvl: 6 },
-    { id: 's10', name: 'Convoy', txt: 'Survivors are answering. Bring the supplies to the meeting point before the dead get there.', steps: [{ k: 'pick', t: 'Load the supplies' }, { k: 'drop', time: 100, t: 'Deliver to the convoy' }, { k: 'wreck', n: 3, t: 'Wreck 3 cars blocking the road' }], cash: 6000, xp: 820, lvl: 8 },
+    { id: 's10', name: 'Convoy', txt: 'Survivors are answering. Reach their convoy and hold off the dead.', steps: [{ k: 'go', at: 'far', t: 'Reach the convoy' }, { k: 'survive', time: 45, t: 'Defend the convoy' }, { k: 'wreck', n: 3, t: 'Wreck 3 cars blocking the road' }], cash: 6000, xp: 820, lvl: 8 },
     { id: 's11', name: 'Big Bad', txt: 'Something huge is hunting the convoy. Draw it out and end it.', steps: [{ k: 'go', at: 'far', t: 'Find the beast' }, { k: 'boss', t: 'Kill the brute leader' }], cash: 8000, xp: 1000, lvl: 10 },
     { id: 's12', name: 'The Last Broadcast', txt: 'One last message to every town across the bay: we are still here.', steps: [{ k: 'ring', n: 8, time: 120, t: 'Drive the broadcast van through town' }, { k: 'survive', time: 45, t: 'Hold the tower' }], cash: 15000, xp: 1600, lvl: 12 },
   ];
@@ -371,16 +368,16 @@
   const NBY = Object.fromEntries(NPCS.map(n => [n.id, n]));
   const SIDEQ = [
     { id: 'mara1', npc: 'mara', name: 'Stock Take', txt: 'Mara\'s crates are scattered across the block.', steps: [{ k: 'collect', n: 5, time: 120, t: 'Collect Mara\'s crates' }], cash: 1500, xp: 220 },
-    { id: 'mara2', npc: 'mara', name: 'Rush Order', txt: 'A customer across town still wants their delivery. Of course they do.', steps: [{ k: 'pick', t: 'Pick up the order' }, { k: 'drop', time: 75, t: 'Deliver it, fast' }], cash: 2200, xp: 300, after: 'mara1' },
+    { id: 'mara2', npc: 'mara', name: 'Break-In', txt: 'The dead broke into Mara\'s storeroom. Get there before they wreck the place.', steps: [{ k: 'go', at: 'near', t: 'Get to the storeroom' }, { k: 'kill', n: 15, t: 'Kill 15 zombies' }], cash: 2200, xp: 300, after: 'mara1' },
     { id: 'mara3', npc: 'mara', name: 'Closing Time', txt: 'The dead keep coming back to the shop. Make it quiet.', steps: [{ k: 'kill', n: 30, t: 'Kill 30 zombies' }], cash: 3000, xp: 400, after: 'mara2' },
     { id: 'gus1', npc: 'gus', name: 'Fare Game', txt: 'Gus bets you cannot beat his old taxi route.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 75, t: 'Beat Gus\'s route' }], cash: 2500, xp: 320 },
     { id: 'gus2', npc: 'gus', name: 'Cone Weaver', txt: 'His old driving test. Cones and all.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 70, cones: true, t: 'Weave through the cones' }], cash: 3200, xp: 420, after: 'gus1' },
     { id: 'kai1', npc: 'kai', name: 'Board Hunt', txt: 'Kai\'s boards washed up all over town.', steps: [{ k: 'collect', n: 6, time: 140, t: 'Find the surfboards' }], cash: 3000, xp: 380 },
     { id: 'kai2', npc: 'kai', name: 'Beach Patrol', txt: 'Clear the boardwalk so Kai can surf again.', steps: [{ k: 'go', at: 'far', t: 'Get to the boardwalk' }, { k: 'kill', n: 35, t: 'Clear out 35 zombies' }], cash: 4000, xp: 500, after: 'kai1' },
-    { id: 'rosa1', npc: 'rosa', name: 'Fuel Line', txt: 'The plant needs fuel. Barrels must be hauled, now.', steps: [{ k: 'pick', t: 'Load the fuel' }, { k: 'drop', time: 80, t: 'Haul it to the plant' }], cash: 3500, xp: 450 },
+    { id: 'rosa1', npc: 'rosa', name: 'Fuel Line', txt: 'The plant needs fuel. Barrels are scattered all over the yard.', steps: [{ k: 'collect', n: 5, time: 110, t: 'Find the fuel barrels' }], cash: 3500, xp: 450 },
     { id: 'rosa2', npc: 'rosa', name: 'Scrap Drive', txt: 'Rosa needs scrap metal. Lots of it. Wreck some cars.', steps: [{ k: 'wreck', n: 5, t: 'Wreck 5 cars' }], cash: 4200, xp: 520, after: 'rosa1' },
     { id: 'dusty1', npc: 'dusty', name: 'Dune Run', txt: 'Dusty\'s rally course is still marked out in the sand.', steps: [{ k: 'car' }, { k: 'ring', n: 7, time: 80, cones: true, t: 'Run the rally course' }], cash: 4500, xp: 560 },
-    { id: 'dusty2', npc: 'dusty', name: 'Water Run', txt: 'The well is dry. Bring water from the edge of town.', steps: [{ k: 'pick', t: 'Collect the water' }, { k: 'drop', time: 90, t: 'Bring it to Dusty' }], cash: 5000, xp: 620, after: 'dusty1' },
+    { id: 'dusty2', npc: 'dusty', name: 'Water Run', txt: 'The well is dry. Guard the old water tower while the tank fills.', steps: [{ k: 'go', at: 'far', t: 'Get to the water tower' }, { k: 'survive', time: 40, t: 'Guard the pump' }], cash: 5000, xp: 620, after: 'dusty1' },
     { id: 'nika1', npc: 'nika', name: 'Heat Wave', txt: 'Find the spare heaters before everyone freezes.', steps: [{ k: 'collect', n: 6, time: 150, t: 'Find the heaters' }], cash: 5000, xp: 640 },
     { id: 'nika2', npc: 'nika', name: 'Ice Road', txt: 'The ice road is the only way out. Drive it.', steps: [{ k: 'car' }, { k: 'ring', n: 8, time: 100, t: 'Drive the ice road' }], cash: 6000, xp: 760, after: 'nika1' },
     { id: 'vex1', npc: 'vex', name: 'Data Retrieval', txt: 'VEX-9 has lost its memory cores. Please locate them.', steps: [{ k: 'collect', n: 7, time: 150, t: 'Collect memory cores' }], cash: 6500, xp: 820 },
@@ -389,7 +386,6 @@
   // the repeatable jobs on the board: one of each kind per district, with new places every time you take them
   const JOBS = [
     { id: 'explore', name: 'Scout Run', ic: 'compass', kind: 'explore', txt: 'Check three spots for survivors.', steps: [{ k: 'go', at: 'near', t: 'Scout spot 1' }, { k: 'go', at: 'near', t: 'Scout spot 2' }, { k: 'go', at: 'far', t: 'Scout spot 3' }], cash: 900, xp: 160 },
-    { id: 'delivery', name: 'Delivery', ic: 'box', kind: 'delivery', txt: 'Pick up a package and get it there in time.', steps: [{ k: 'pick', t: 'Pick up the package' }, { k: 'drop', time: 70, t: 'Deliver it' }], cash: 1100, xp: 180 },
     { id: 'race', name: 'Street Race', ic: 'flag', kind: 'race', txt: 'Checkpoints, a clock, and nothing to lose.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 60, t: 'Hit every checkpoint' }], cash: 1300, xp: 200 },
     { id: 'course', name: 'Cone Course', ic: 'cone', kind: 'course', txt: 'An obstacle course: each cone you hit costs 2 seconds.', steps: [{ k: 'car' }, { k: 'ring', n: 6, time: 65, cones: true, t: 'Clear the course' }], cash: 1400, xp: 220 },
     { id: 'collect', name: 'Scavenge', ic: 'bag', kind: 'collect', txt: 'Supplies were dropped all over. Grab them.', steps: [{ k: 'collect', n: 5, time: 100, t: 'Grab the supplies' }], cash: 1000, xp: 170 },
