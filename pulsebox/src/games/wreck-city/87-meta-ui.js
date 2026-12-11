@@ -66,7 +66,7 @@
   let barShown = null, metaEl = null, metaView = 'mis', metaFrom = 'sTitle', metaCat = 'mis', wardSlot = 'hat', garSel = null, achCat = 'all', dollA = .55, metaMsg = '', metaMsgT = 0, metaReveal = '', metaCashDelay = 0;
   // the categories: [kind, id, label, icon]; kind 'v' is a page of this overlay, 's' a tab of the shop overlay
   const CATS = {
-    mis: { t: 'MISSIONS', tabs: [['v', 'mis', 'Story', 'radio'], ['v', 'ch', 'Daily', 'cal'], ['v', 'wk', 'Weekly', 'star']] },
+    mis: { t: 'MISSIONS', tabs: [['v', 'mis', 'Daily', 'cal'], ['v', 'wk', 'Weekly', 'star']] },
     garage: { t: 'GARAGE', tabs: [['v', 'garage', 'My Cars', 'car'], ['s', 'garage', 'Dealer', 'cart']] },
     rewards: { t: 'REWARDS', tabs: [['v', 'claim', 'Rewards', 'gift'], ['v', 'ach', 'Awards', 'trophy'], ['v', 'book', 'Collection', 'book'], ['v', 'prof', 'Stats', 'chart']] },
     shop: { t: 'SHOP', tabs: [['s', 'guns', 'Guns', 'gun'], ['s', 'up', 'Upgrades', 'bolt'], ['s', 'items', 'Items', 'bag'], ['v', 'style', 'Style', 'shirt']] },
@@ -137,7 +137,7 @@
   }
   function closeMeta() { if (!metaEl || metaEl.hidden) return; metaEl.hidden = true; const f = $id(metaFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; SFX('uiback'); persist(); menuStats(); }
   function msay(s) { metaMsg = s; metaMsgT = performance.now(); }
-  const VIEWS = () => ({ mis: vMissions, ch: vDaily, wk: vWeekly, modes: vModes, style: vWardrobe, garage: vGarage, dist: vDistricts, book: vBook, ach: vAch, prof: vProfile, claim: vClaim, set: vSettings, how: vHow });
+  const VIEWS = () => ({ mis: vDaily, ch: vDaily, wk: vWeekly, modes: vModes, style: vWardrobe, garage: vGarage, dist: vDistricts, book: vBook, ach: vAch, prof: vProfile, claim: vClaim, set: vSettings, how: vHow });
   function renderMeta() {
     const keep = metaEl.querySelector('.u-body'), top = keep ? keep.scrollTop : 0;
     const fn = VIEWS()[metaView] || vClaim, body = fn(), hot = metaMsg && performance.now() - metaMsgT < 2600;
@@ -204,12 +204,12 @@
   }
   const dCount = (d, kind) => Object.keys(S.col[kind]).filter(k => k.startsWith(d + ':')).length;
   function vDistricts() {
-    let h = `<div class="wm-t" style="margin:2px 2px 10px">Each district is its own city: its own streets, weather, survivor, collectibles, secrets, race tracks and a hidden rare car. Old Town is the original map.</div><div class="wm-list">`;
+    let h = `<div class="wm-t" style="margin:2px 2px 10px">Each district is its own city: its own streets, weather, collectibles, secrets, race tracks and a hidden rare car. Old Town is the original map.</div><div class="wm-list">`;
     for (const d of DISTS) {
       const lk = d.lvl > S.lvl, cur = S.dist.cur === d.id, rare = RARE_AT[d.id], hasR = rare && S.cars.includes(rare), npc = NPCS.find(n => n.dist === d.id);
       h += card(lk ? 'lock' : cur ? 'hot' : '', `<div class="wm-row">${ict(d.ic)}<div class="wm-f"><div class="wm-n" style="color:${d.col}">${esc(d.name)}${S.dist.seen[d.id] || lk ? '' : ' <span class="wm-chip" style="--c:#ff5a5a">NEW</span>'}</div><div class="wm-t">${esc(d.text)}</div></div>
         ${lk ? `<span class="wm-chip" style="--c:#a3abb9">${IC('lock')} LV ${d.lvl}</span>` : cur ? `<button class="wm-b dark">${IC('tick')} HERE</button>` : `<button class="wm-b pri" data-a="dist:${d.id}">GO</button>`}</div>
-        <div class="wm-t">${esc(d.item)} ${dCount(d.id, 'items')}/10 · Secrets ${dCount(d.id, 'secrets')}/2${rare ? ' · Rare car ' + (hasR ? IC('tick') : '?') : ''}${npc ? ' · Survivor: ' + esc(npc.name) : ''} · Weather: ${[...new Set(d.weather)].join(', ')}</div>`);
+        <div class="wm-t">${esc(d.item)} ${dCount(d.id, 'items')}/10 · Secrets ${dCount(d.id, 'secrets')}/2${rare ? ' · Rare car ' + (hasR ? IC('tick') : '?') : ''} · Weather: ${[...new Set(d.weather)].join(', ')}</div>`);
     }
     return h + '</div>';
   }
@@ -222,8 +222,10 @@
       <div class="wm-row">${pbar(q.p / q.n, c)}<span class="wm-t" style="flex:none">${p} / ${t && t.km ? q.n : fmt(q.n)}${t && t.max ? ' (best run)' : ''}</span></div><div class="wm-row" style="justify-content:flex-end">${rew(r.cash, r.xp)}</div>`, `data-ch="${list}:${i}"`);
   }
   function vDaily() {
-    let h = `<div class="u-h">Daily <small>New in ${dur2(toMidnight())} · finished but unclaimed rewards are never lost</small></div><div class="wm-list">${S.ch.daily.map((q, i) => chCard(q, i, 'daily')).join('')}</div>`;
-    h += `<div class="wm-t wm-foot">Challenges are optional: skip a day and nothing is lost. Done so far: ${S.st.dailies} daily · ${S.st.weeklies} weekly · ${S.st.fests} event</div>`;
+    const dn = S.ch.daily.filter(q => q.done).length;
+    let h = `<div class="u-h">Today's missions <small>${dn} / ${S.ch.daily.length} done · 15 new ones in ${dur2(toMidnight())} · finished but unclaimed rewards are never lost</small></div><div class="wm-list">${S.ch.daily.map((q, i) => chCard(q, i, 'daily')).join('')}</div>`;
+    h += seaMisUI();
+    h += `<div class="wm-t wm-foot">Missions count in any mode, any district. Skip a day and nothing is lost. Done so far: ${S.st.dailies} daily · ${S.st.weeklies} weekly · ${S.st.fests} event</div>`;
     return h;
   }
   function vWeekly() {
@@ -407,7 +409,7 @@
   function vProfile() {
     const lv = levelOf(S.xp), st = S.st, ts = titlesOf(S), road = levelRoad(lv.L, 8);
     const S2 = [['Zombies killed', fmt(st.kills)], ['Headshots', fmt(st.heads)], ['Run over', fmt(st.roadkill)], ['Bosses', fmt(st.bosses)], ['Best combo', 'x' + st.combo], ['Set on fire', fmt(st.burn)], ['Blown up', fmt(st.boomkill)],
-      ['Missions', fmt(st.missions)], ['Side quests', fmt(st.side)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
+      ['Daily missions', fmt(st.dailies)], ['Weekly missions', fmt(st.weeklies)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
       ['Walked', kmOf(st.walk).toFixed(1) + ' km'], ['Driven', kmOf(st.drive).toFixed(1) + ' km'], ['Play time', dur2(st.playT * 1000)], ['Cars driven', fmt(st.carsIn)], ['Runs', fmt(st.runs)],
       ['Cash earned', money(st.earned)], ['Cash spent', money(st.spent)], ['Challenges', fmt(st.dailies + st.weeklies + st.fests)], ['Collectibles', colCount(S) + ' / ' + DISTS.length * 10], ['Secrets', secCount(S) + ' / ' + DISTS.length * 2], ['Achievements', ACH.filter(a => S.ach[a.id]).length + ' / ' + ACH.length]];
     const hi = S.hi, rec = [['Zombie Town', fmt(hi.city || 0)], ['Endless Waves', fmt(hi.zombie || 0) + (S.zbest ? ' · wave ' + S.zbest : '')], ['Blitz', fmt(hi.blitz || 0)], ['Explore', fmt(hi.explore || 0)], ['Race golds', Object.values(hi.race || {}).filter(r => r.m === 3).length + ' tracks']];

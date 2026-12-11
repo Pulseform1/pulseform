@@ -109,11 +109,13 @@
     // a challenge that no longer exists (the old delivery one) in a saved list: roll that list again (finished ones,
     // the old one too, still pay: a reward needs only the challenge's tier)
     const gone = list => (list || []).some(q => q.fi === undefined && !CHT.some(t => t.id === q.id));
-    if (gone(ch.daily)) { pay(ch.daily || []); ch.daily = []; ch.day = -1; }
+    // 15 daily missions now (old saves had 3): roll a short list again
+    if (gone(ch.daily) || (ch.daily && ch.daily.length && ch.daily.length < DAILY_N)) { pay(ch.daily || []); ch.daily = []; ch.day = -1; }
     if (gone(ch.weekly)) { pay(ch.weekly || []); ch.weekly = []; ch.week = -1; }
     if (ch.day !== day) {
       pay(ch.daily); ch.day = day; const r = mulberry(day * 7919 + 13), pool = CHT.filter(chOk), out = [];
-      for (let d = 0; d < 3; d++) { let t; for (let k = 0; k < 40; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id)) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }
+      // 15 a day: 6 easy, 5 medium, 4 hard, each a different goal (if a low level leaves fewer goals than that, a goal can come back at another difficulty)
+      for (let i = 0; i < DAILY_N; i++) { const d = i < 6 ? 0 : i < 11 ? 1 : 2; let t; for (let k = 0; k < 60; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id) || (k > 40 && !out.some(q => q.id === t.id && q.d === d))) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }
       ch.daily = out;
     }
     if (ch.week !== wk) {
@@ -123,16 +125,18 @@
     }
     if (ch.fest !== f.id + wk) { pay(ch.fch); ch.fest = f.id + wk; ch.fch = f.ch.map((c, i) => ({ fi: i, n: c.n, p: 0, done: false, got: false })); }
   }
+  const DAILY_N = 15;
   const chDef = q => q.fi !== undefined ? fest().ch[q.fi] : CHT.find(t => t.id === q.id);
-  const chText = q => { const t = chDef(q); return t.t.replace('{n}', t.ev === 'cash' || t.id === 'cash' ? fmt(q.n) : q.n >= 1000 ? fmt(q.n) : q.n); };
-  const chRew = q => q.fi !== undefined ? FEST_REW : CH_REW[q.d];
+  const chText = q => { const t = chDef(q); return t.t.replace('{n}', t.ev === 'cash' || t.id === 'cash' ? fmt(q.n) : q.n >= 1000 ? fmt(q.n) : q.n).replace('{s}', q.n === 1 ? '' : 's'); };
+  const DAILY_K = .4;   // 15 a day: each daily pays 40% of its tier (a full day is still about twice the old three)
+  const chRew = q => { if (q.fi !== undefined) return FEST_REW; const r = CH_REW[q.d]; return q.d < 3 ? { cash: Math.round(r.cash * DAILY_K / 10) * 10, xp: Math.round(r.xp * DAILY_K) } : r; };
   function payCh(q) {
     if (q.got) return; q.got = true; const r = chRew(q); S.cash += r.cash; S.st.earned += r.cash; addXP(r.xp);
     if (q.fi !== undefined) S.st.fests++; else if (q.d === 3) S.st.weeklies++; else S.st.dailies++;
   }
   // count something towards the challenges (and the active mission)
   function track(ev, n = 1) {
-    if (K.bot || !S) return; chRoll(); seaTrack(ev, n);
+    if (botNow() || !S) return; chRoll(); seaTrack(ev, n);
     for (const list of [S.ch.daily, S.ch.weekly, S.ch.fch]) for (const q of list) {
       const t = chDef(q); if (!t || t.ev !== ev || q.done) continue;
       const v = t.km ? n / 16000 : n;
@@ -205,6 +209,7 @@
     // seasonal wardrobe pieces: yours just for playing during the season
     seaGift(); seaChRoll();
     if (GS.dist !== 'oldtown') track('awayrun');
+    track('run'); if (GS.mode === 'zombie') track('zrun');
     if (GS.sub === 'blitz') { GS.blitzT = BLITZ_T; GS.clockT = 6; }
     if (GS.sub === 'explore') { GS.heat = 0; }
     if (GS.sub === 'race') raceSetup();
@@ -271,7 +276,7 @@
     killFx(p);
     if (fest().confetti) killFx(p, 'kill:confetti');
   }
-  function metaWreck(c) { if (K.bot) return; track('wreck'); if (GS.mis && GS.mis.s && GS.mis.s.k === 'wreck') GS.mis.k++; }
+  function metaWreck(c) { if (K.bot) return; track('wreck'); if (c && c.d && c.d.cop) track('copcar'); if (GS.mis && GS.mis.s && GS.mis.s.k === 'wreck') GS.mis.k++; }
 
   /* ---------- missions ---------- */
   const misDef = id => { if (id && id.startsWith('race:')) return null; return ALLMISS().find(m => m.id === id); };
@@ -382,6 +387,7 @@
   }
   // markers in Zombie Town that start a mission when you walk (or drive) into them, and survivors with side quests
   function placeGivers() {
+    return;   // missions are the daily and weekly lists now: no markers or beams in town
     const sn = storyNext(); if (sn && misAvail(sn)) GS.givers.push(Object.assign({ id: sn.id, kind: 'story' }, misPlace('near')));
     const npc = NPCS.find(n => n.dist === GS.dist), sq = npc && sideNext(npc.id);
     if (sq) { const p = misPlace('mid'); GS.npcs.push({ id: npc.id, x: p.x, y: p.y, a: R() * TAU, quest: sq.id, ph: 0 }); GS.givers.push({ id: sq.id, kind: 'side', npc: npc.id, x: p.x, y: p.y }); }
@@ -390,6 +396,7 @@
   }
   function addJob() { const j = pick(JOBS.filter(q => !GS.givers.some(g => g.id === q.id && !g.gone))); if (j) GS.givers.push(Object.assign({ id: j.id, kind: 'job' }, misPlace(R() < .5 ? 'near' : 'mid'))); }
   function givers(dt) {
+    return;
     if (GS.sub !== 'free' || GS.mode !== 'city') return;
     GS.giveT = Math.max(0, (GS.giveT || 0) - dt); const me = GS.pl.car || GS.pl;
     GS.givers = GS.givers.filter(g => !g.gone);

@@ -366,7 +366,7 @@
     const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
     if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
     if (id === 'bribe') { if (GS.mode !== 'city') { toastMsg('Decoys only work in Zombie Town'); return; } if (!GS.stars) { toastMsg('No dead cops are after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; calmLaw(); banner('THE DEAD COPS CHASE THE DECOY', '#4dd2ff'); SFX('radio'); }
-    S.items[id] = n - 1; persist();
+    S.items[id] = n - 1; track('item'); persist();
   }
   // the red MEDIC stations in the city: full health and armor for a fee
   function medic() {

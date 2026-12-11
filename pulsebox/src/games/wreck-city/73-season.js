@@ -509,11 +509,11 @@
   // the seasonal challenges: three per season (four in summer), plus one for each holiday. Each pays cash and XP and
   // gives a seasonal reward that stays yours forever (already have it from last year: extra cash instead).
   const SEA_CH = {
-    winter: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden snowmen', rew: 'outfit:parka' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies in the snow', rew: 'hat:earmuffs' }, { ev: 'sea_mis', n: 2, t: 'Finish the Lost Presents job twice', rew: 'trail:snow' }],
+    winter: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden snowmen', rew: 'outfit:parka' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies in the snow', rew: 'hat:earmuffs' }, { ev: 'wreck', n: 25, t: 'Wreck 25 cars on the icy roads', rew: 'trail:snow' }],
     christmas: [{ ev: 'boss', n: 3, t: 'Defeat 3 bosses before Christmas is over', rew: 'outfit:elf' }],
-    spring: [{ ev: 'sea_col', n: 6, t: 'Pick 6 hidden wild flowers', rew: 'paint:blossom' }, { ev: 'drive', n: 8, km: true, t: 'Drive 8 km in the spring rain', rew: 'paint:mint' }, { ev: 'sea_mis', n: 2, t: 'Finish the Seed Run twice', rew: 'hat:flowers' }],
-    summer: [{ ev: 'sea_col', n: 6, t: 'Find 6 lost beach balls', rew: 'paint:tropic' }, { ev: 'roadkill', n: 60, t: 'Run over 60 zombies in the heat', rew: 'paint:hibiscus' }, { ev: 'sea_mis', n: 2, t: 'Finish the Ice Cream Run twice', rew: 'outfit:aloha' }, { ev: 'kill', n: 250, t: 'Put down 250 zombies this summer', rew: 'hat:sunhat' }],
-    fall: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden pumpkins', rew: 'outfit:scarecrow' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies among the leaves', rew: 'hat:witch' }, { ev: 'sea_mis', n: 2, t: 'Finish the Harvest Sweep twice', rew: 'outfit:bones' }],
+    spring: [{ ev: 'sea_col', n: 6, t: 'Pick 6 hidden wild flowers', rew: 'paint:blossom' }, { ev: 'drive', n: 8, km: true, t: 'Drive 8 km in the spring rain', rew: 'paint:mint' }, { ev: 'head', n: 60, t: 'Get 60 headshots in the spring rain', rew: 'hat:flowers' }],
+    summer: [{ ev: 'sea_col', n: 6, t: 'Find 6 lost beach balls', rew: 'paint:tropic' }, { ev: 'roadkill', n: 60, t: 'Run over 60 zombies in the heat', rew: 'paint:hibiscus' }, { ev: 'boomkill', n: 50, t: 'Blow up 50 zombies this summer', rew: 'outfit:aloha' }, { ev: 'kill', n: 250, t: 'Put down 250 zombies this summer', rew: 'hat:sunhat' }],
+    fall: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden pumpkins', rew: 'outfit:scarecrow' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies among the leaves', rew: 'hat:witch' }, { ev: 'burn', n: 50, t: 'Set 50 zombies on fire among the leaves', rew: 'outfit:bones' }],
     halloween: [{ ev: 'head', n: 80, t: 'Take 80 heads off on Halloween', rew: 'outfit:vampire' }],
   };
   const SEA_REW = { cash: 2500, xp: 300 };
@@ -570,7 +570,6 @@
   function seaMisUI() {
     if (!S || !S.sea) return ''; seaChRoll(); const L = seaLook(), I0 = SEA_INFO[L.id] || SEA_INFO[L.base], m = SEA_MIS[L.base];
     let h = `<div class="u-h">${IC(I0.ic)} ${esc(I0.n)} <small>${esc(I0.txt)} ${esc(seaColText())}</small></div><div class="wm-list">`;
-    if (m) h += misCard(m, 'job', ict(m.ic));
     for (const q of S.sea.ch.list) {
       const d = seaChDef(q); if (!d) continue; const live = q.s === L.base || q.s === L.fest, c = SEA_INFO[q.s].c, own = seaOwns(d.rew);
       h += card(q.done ? 'done' : live ? '' : 'lock', `<div class="wm-row"><span class="wm-chip" style="--c:${c}">${esc(SEA_INFO[q.s].n.toUpperCase())}</span><div class="wm-n wm-f">${esc(d.t)}</div>${q.done ? `<button class="wm-b dark">${IC('tick')} DONE</button>` : ''}</div>
