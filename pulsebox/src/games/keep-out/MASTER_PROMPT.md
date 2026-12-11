@@ -125,4 +125,4 @@ into stars and their hats float away. Never the red #ff4655.
 ## Merging traps (2026-12-11)
 - While building, put a trap of the same kind on top of a placed one: they merge, one level up (2 merges per trap). It uses the piece but takes no extra room. The ghost shows MERGE: LVn.
 - A trap's level = its merges + its kind's shop upgrades, 4 levels in all (LV1 to LV4). Each level: +35% damage, +30% reload, +50% wear.
-- Looks: LV2 icy steel, LV3 gold, LV4 magenta (sprites recoloured, cached), a glowing aura, stars, sparkles from LV3, orbiting sparks at LV4. Merging bursts with MERGED! LVn. Merge levels sync in co-op.
+- Looks: LV2 an icy outline, LV3 a gold double outline, LV4 magenta and white; standing traps grow 10% a level; a glowing aura, stars, rising embers from LV3, crackling sparks at LV4 (sprites cached; embers and sparks skipped in smooth mode). Merging bursts with MERGED! LVn. Merge levels sync in co-op.

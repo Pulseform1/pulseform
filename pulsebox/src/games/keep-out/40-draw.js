@@ -54,13 +54,27 @@ function drawHero(h, t) {
     if (h.fz > 0) lg.drawImage(A.ice, px - Math.round(8 * sc), py - hh, Math.round(16 * sc), hh + 1); }
   if ((h.boss || h.k === 'tank') && h.hp < h.max) { const bw = Math.round(14 * sc); lg.fillStyle = INK; lg.fillRect(px - bw / 2 - 1, py - hh - (h.boss ? 9 : 4), bw + 2, 4); lg.fillStyle = h.boss ? '#ffd23f' : '#5cf28a'; lg.fillRect(px - bw / 2, py - hh - (h.boss ? 8 : 3), Math.max(0, Math.round(bw * h.hp / h.max)), 2); }
 }
-// an upgraded trap is recoloured: icy steel, then gold, then magenta (cached per sprite and level)
-const TINTS = [null, [120, 200, 255, .38], [255, 196, 40, .5], [255, 80, 210, .5]], tintC = new Map();
-function tinted(img, lv) { let m = tintC.get(img); if (!m) tintC.set(img, m = []); if (m[lv]) return m[lv]; const [r, g0, b, a] = TINTS[lv], c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${r},${g0},${b},${a})`; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = 'rgba(255,255,255,.35)'; for (let y = 0; y < c.height; y += 4) g.fillRect(0, y, c.width, 1); return m[lv] = c; }
+// an upgraded trap powers up: a crisp outline in its level's colour (icy, then gold, then magenta and white), a light sheen,
+// a bigger body for traps that stand still, rising embers from level 3 and crackling sparks at level 4 (cached per sprite)
+const PWR = [null, { o: '#8ad8ff', s: [120, 200, 255, .14] }, { o: '#ffd23f', o2: '#a86a00', s: [255, 210, 80, .2] }, { o: '#ff6ad5', o2: '#ffffff', s: [255, 120, 220, .2] }], pwrC = new Map();
+function powered(img, lv) {
+  let m = pwrC.get(img); if (!m) pwrC.set(img, m = []); if (m[lv]) return m[lv];
+  const P = PWR[lv], pad = P.o2 ? 2 : 1, w = img.width, h = img.height, c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; const g = c.getContext('2d');
+  const sil = col => { const q = document.createElement('canvas'); q.width = w; q.height = h; const qg = q.getContext('2d'); qg.drawImage(img, 0, 0); qg.globalCompositeOperation = 'source-in'; qg.fillStyle = col; qg.fillRect(0, 0, w, h); return q; };
+  if (P.o2) { const o2 = sil(P.o2); for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]]) g.drawImage(o2, pad + dx, pad + dy); }
+  const o = sil(P.o); for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.drawImage(o, pad + dx, pad + dy);
+  const t = document.createElement('canvas'); t.width = w; t.height = h; const tg = t.getContext('2d'); tg.drawImage(img, 0, 0); tg.globalCompositeOperation = 'source-atop'; const [r, gg, b, a] = P.s; tg.fillStyle = `rgba(${r},${gg},${b},${a})`; tg.fillRect(0, 0, w, h); tg.fillStyle = 'rgba(255,255,255,.28)'; tg.fillRect(0, 0, w, Math.max(1, h >> 3));
+  g.drawImage(t, pad, pad); return m[lv] = { c, pad };
+}
+const MOVERS = { saw: 1, mace: 1, firebar: 1, crusher: 1 };
 function drawTrap(t, T) {
-  const tl = tlv(t); if (tl) { const di = lg.drawImage; lg.drawImage = function (img, ...a) { return di.call(lg, img === ART.link ? img : tinted(img, tl), ...a); }; try { drawTrap0(t, T); } finally { delete lg.drawImage; } return; }
-  drawTrap0(t, T);
+  const tl = tlv(t); if (!tl) return drawTrap0(t, T);
+  const cx = t.c * TS + 8, fl = t.r * TS + TS, sc = MOVERS[t.k] ? 1 : 1 + .1 * tl, di = lg.drawImage;
+  lg.drawImage = function (img, x, y, w, h) { if (img === ART.link || img === ART.star || arguments.length > 5) return di.apply(lg, arguments); const P = powered(img, tl), k = (w || img.width) / img.width, kh = (h || img.height) / img.height; return di.call(lg, P.c, x - P.pad * k, y - P.pad * kh, P.c.width * k, P.c.height * kh); };
+  lg.save(); if (sc !== 1) { lg.translate(cx, fl); lg.scale(sc, sc); lg.translate(-cx, -fl); }
+  try { drawTrap0(t, T); } finally { lg.restore(); delete lg.drawImage; }
+  if (tl >= 2 && !lite && !(t.off > 0)) { const col = tl >= 3 ? ['#ff6ad5', '#fff'] : ['#ffd23f', '#ff9f43']; for (let i = 0; i < 3 + tl; i++) { const ph = (T * .9 + i * .37 + t.c * .13) % 1, x = cx - 6 + ((i * 37 + t.c * 11) % 13), y = fl - 4 - ph * 22; lg.globalAlpha = 1 - ph; lg.fillStyle = col[i % 2]; lg.fillRect(Math.round(x + Math.sin(T * 3 + i) * 2), Math.round(y), 1 + (i % 2), 1 + (i % 2)); } lg.globalAlpha = 1; }
+  if (tl >= 3 && !lite && !(t.off > 0) && Math.random() < .35) { lg.strokeStyle = Math.random() < .5 ? '#fff' : '#ff9ae8'; lg.lineWidth = 1; lg.beginPath(); let x = cx + (Math.random() - .5) * 14, y = fl - 2 - Math.random() * 14; lg.moveTo(x, y); for (let i = 0; i < 3; i++) { x += (Math.random() - .5) * 8; y += (Math.random() - .5) * 8; lg.lineTo(x, y); } lg.stroke(); }
 }
 function drawTrap0(t, T) {
   const A = ART, px = t.c * TS, py = t.r * TS, fl = py + TS, cx = px + 8, an = t.an > 0, bot = (img, dy = 0) => lg.drawImage(img, cx - (img.width >> 1), fl - img.height + 1 + dy), mid = (img, dy = 0) => lg.drawImage(img, cx - (img.width >> 1), py + 8 - (img.height >> 1) + dy);
