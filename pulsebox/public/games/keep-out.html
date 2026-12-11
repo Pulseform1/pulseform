@@ -412,6 +412,7 @@ const occ = (c, r) => S.occ[c * ROWS + r];
 // where a card would really go if you tapped tile (c, r): floor things drop down to the floor. Returns { c, r, ok }
 function spot(k, c, r) {
   const d = TRAP[k]; c = Math.max(C0, Math.min(S.c1, c)); r = Math.max(1, Math.min(GR - 1, r));
+  if (d.p === 'block' && blockCount() >= blockCap()) return { c, r, ok: false, full: 4 };
   if (d.p !== 'block' && (trapCount() >= trapCap() || kindCount(k) >= kindCap(k) || crowded(k, c))) return { c, r: d.p === 'pit' ? GR : r, ok: false, full: trapCount() >= trapCap() ? 1 : kindCount(k) >= kindCap(k) ? 2 : 3 };
   if (d.p === 'pit') { const ok = c >= 3 && c <= S.c1 - 1 && !S.pit[c] && !S.g[c * ROWS + GR - 1] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
   const free = (cc, rr) => rr >= 1 && rr < GR && !solid(cc, rr) && !occ(cc, rr);
@@ -430,12 +431,14 @@ const kindCount = k => TRAP[k].p === 'pit' ? Object.keys(S.pit).filter(c => !S.p
 // no kill boxes: only so many damaging traps can cover the same stretch of road
 const HARM = { spikes: 1, ball: 1, saw: 1, bomb: 1, crusher: 1, flame: 1, cannon: 1, firebar: 1, chomper: 1, tesla: 1, boulder: 1, cloud: 1, mace: 1, arrows: 1, ballista: 1, bumper: 1 };
 const CROWD = 3, crowded = (k, c) => HARM[k] && S.traps.filter(t => HARM[t.k] && Math.abs(t.c - c) <= 2).length >= CROWD;
+// walls too: bricks and stone are cheap, so a maze of them is capped as well
+const blockCap = () => Math.min(40, 16 + 3 * S.wave), blockCount = () => { let n = 0; for (const b of S.g) if (b && (b.t === 'brick' || b.t === 'stone')) n++; return n; };
 const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;
 function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti)); }
 function placeTrap(k, c, r) {
   const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
   if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false, snap: k === 'snapper', cd: 0 }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
-  if (d.p === 'block') { S.g[c * ROWS + r] = { t: k, hp: BLOCKHP[k] }; return S.g[c * ROWS + r]; }
+  if (d.p === 'block') { if (blockCount() >= blockCap()) return null; S.g[c * ROWS + r] = { t: k, hp: BLOCKHP[k] }; return S.g[c * ROWS + r]; }
   const t = { id: S.nid++, k, c, r, ceil: !!s.ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t;
   if (k === 'firebar') S.g[c * ROWS + r] = { t: 'pivot', hp: BLOCKHP.pivot };
   return t;
@@ -472,7 +475,7 @@ function startWave() {
 }
 function spawn(q, x, y) {
   const H = HEROES[q.k], r = S.r, sc = q.boss ? 2.2 : q.k === 'tank' ? 1.35 : 1;
-  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * Math.max(6, S.cols * .45 - 7) : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .5 : 1),
+  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * Math.max(6, S.cols * .45 - 7) : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .7 : 1),
     sh: (q.k === 'shield' ? 3 : 0) + (tw('armor') ? 1 : 0) + (q.boss ? 3 : 0), gr: !q.drop, tum: 0, st: 0, fz: 0, bal: q.k === 'balloon', chute: !!q.drop, boss: !!q.boss, port: false, dis: q.k === 'disarmer', planks: q.k === 'builder' ? 2 : 0, fuse: 0,
     dec: {}, seen: {}, hit: {}, bash: 0, fl: 0, face: 1, stuck: 0, lx: 0, an: r() * 9, glue: false };
   h.max = h.hp; S.heroes.push(h); return h;
@@ -517,7 +520,8 @@ function hurt(h, d, hit, how) {
   if (curTrap && curTrap.k !== 'boot' && h.ivT > S.time && h.ivK !== curTrap) return false;
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
-  if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + .25; h.ivK = curTrap; }
+  if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + (h.boss ? .5 : .25); h.ivK = curTrap; }
+  if (h.boss && curTrap && curTrap.k !== 'boot') d *= .7;   // champions shrug off part of every trap: stomp them!
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
 // send a hero flying: it tumbles until it lands, and whatever it lands on gets a go at it
@@ -662,7 +666,7 @@ function stepHero(h) {
   if (h.x > h.lx + .4) { h.lx = h.x; h.stuck = 0; } else if (h.tum <= 0 && !h.ctl && (!h.bash || S.time > 95)) { h.stuck += DT; if (h.stuck > (S.fury ? 1 : 3)) { h.stuck = 0; const c = Math.floor(h.x), fr = Math.floor(h.y - .01); let done = false;
     for (let i = 0; i < 4 && !done; i++) for (let j = 0; j <= 1 && !done; j++) { const q = blk(c + j, fr - i); if (q && q.t !== 'dirt') { breakBlock(c + j, fr - i); done = true; } }
     if (!done) { let r = fr; while (r > 1 && solid(c + 1, r)) r--; h.x = c + 1.5; h.y = r + 1; h.vy = 0; h.lx = h.x; ev('jump', h.x, h.y); } } }
-  if (h.x >= S.door) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', S.door, GR - 1); return; } const d = h.boss ? 5 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', S.door, GR - 1, { d }); }
+  if (h.x >= S.door) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', S.door, GR - 1); return; } const d = h.boss ? 3 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', S.door, GR - 1, { d }); }
 }
 function breakBlock(c, r) { const b = blk(c, r); if (!b || b.t === 'dirt') return; const t = occ(c, r); if (t) removeTrap(t); S.g[c * ROWS + r] = null; ev('crumble', c + .5, r + .5, { bk: b.t }); unsupported(); }
 function stepShot(s) {
@@ -772,7 +776,7 @@ function shopDone() {
   if (mode === 'vs' && online() && S.wave > 0) { vs.hp[MP.id] = S.hp; vs.pk[MP.id] = S.wave; scr = 'wait'; waitMsg = 'Waiting for the other villains...'; MP.send({ t: 'pkd', w: S.wave, hp: S.hp }); hostNext(); } else toBuild();
 }
 const shopAsk = m => { if (coop()) ask(m); else applyDo(Object.assign({ tick: 0 }, m)); };
-function toBuild() { scr = 'build'; tool = 'place'; sel = inv.findIndex(q => q.n > 0); buildT = mode === 'vs' ? 45 : mode === 'party' ? 35 : 0; readyUp = false; vs.rdy = {}; }
+function toBuild() { inv = inv.filter(q => q.n > 0); scr = 'build'; tool = 'place'; sel = inv.findIndex(q => q.n > 0); buildT = mode === 'vs' ? 45 : mode === 'party' ? 35 : 0; readyUp = false; vs.rdy = {}; }
 /* everything that changes the tower goes through here, so that in a room the host can put it in order for everyone */
 function ask(m) {
   if (coop()) { if (MP.isHost()) hostDo(m); else MP.to(MP.hostId, Object.assign({ t: 'rq' }, m)); }
@@ -1381,14 +1385,14 @@ function drawGhost(g) {
   const gx = s.c * TP - sx; g.fillStyle = s.ok ? 'rgba(120,255,160,.22)' : 'rgba(255,90,60,.22)'; g.fillRect(gx, yy, TP, TP);
   if (!s.ok) { g.save(); g.beginPath(); g.rect(gx, yy, TP, TP); g.clip(); g.fillStyle = 'rgba(255,90,60,.55)'; for (let i = -TP; i < TP; i += 10) { g.beginPath(); g.moveTo(gx + i, yy + TP); g.lineTo(gx + i + 4, yy + TP); g.lineTo(gx + i + TP + 4, yy); g.lineTo(gx + i + TP, yy); g.fill(); } g.restore(); }
   g.setLineDash([8, 6]); g.lineDashOffset = -T * 30; g.strokeStyle = s.ok ? '#8affb0' : '#ff7a5a'; g.lineWidth = 3; g.strokeRect(gx + 1.5, yy + 1.5, TP - 3, TP - 3); g.setLineDash([]);
-  if (s.full) tx(g, s.full === 1 ? `TRAP LIMIT ${trapCount()}/${trapCap()}` : s.full === 3 ? 'TOO CROWDED: SPREAD THEM OUT' : `MAX ${kindCap(it.k)} ${TRAP[it.k].n.toUpperCase()}`, gx + TP / 2, yy - 18, 9, '#ff7a5a');
+  if (s.full) tx(g, s.full === 1 ? `TRAP LIMIT ${trapCount()}/${trapCap()}` : s.full === 3 ? 'TOO CROWDED: SPREAD THEM OUT' : s.full === 4 ? `WALL LIMIT ${blockCount()}/${blockCap()}` : `MAX ${kindCap(it.k)} ${TRAP[it.k].n.toUpperCase()}`, gx + TP / 2, yy - 18, 9, '#ff7a5a');
   if (s.ok) { g.globalAlpha = .6 + Math.sin(T * 8) * .15; fit(g, icon(it.k), s.c * TP - sx, yy, TP, TP, 3); g.globalAlpha = 1; }
 }
 function drawHud(g) {
   g.fillStyle = 'rgba(22,16,42,.88)'; g.fillRect(0, 0, 1280, 54); g.fillStyle = INK; g.fillRect(0, 54, 1280, 4);
   tx(g, S.T.n.toUpperCase(), 74, 19, 14, '#fff', 'left'); if (S.lessons.length && scr === 'run') { const iq = smarts(S.wave), sk = S.lessons.filter(k => SKILLS[k]).length; let t = `Smarts ${iq}/${SMAX}${iq >= SMAX ? ' INSANE' : ''} · ${S.lessons.length - sk} traps learned`; g.font = NF(11); while (g.measureText(t).width > 280 && t.length > 10) t = t.slice(0, -2); nx(g, t, 300, 44, 11, iq >= SMAX ? '#ff7a9a' : '#ffb0a0', 'left'); } tx(g, S.endless ? `ENDLESS WAVE ${Math.max(1, S.wave)}` : `WAVE ${Math.min(WAVES, S.wave + (scr === 'run' ? 0 : 1))}/${WAVES}`, 74, 40, 10, '#ffd23f', 'left');
   if (scr === 'run') { const left = S.queue.length + S.heroes.length, k = S.wn ? 1 - left / S.wn : 0; g.fillStyle = INK; g.fillRect(470, 12, 340, 18); g.fillStyle = '#3a2a5a'; g.fillRect(474, 16, 332, 10); g.fillStyle = '#5cf28a'; g.fillRect(474, 16, Math.max(0, 332 * k), 10); tx(g, `${left} LEFT`, 640, 42, 9, '#d8ccff'); }
-  else if (scr === 'build') tx(g, mode === 'vs' && online() ? `BUILD! ${Math.ceil(Math.max(0, buildT))}` : 'BUILD YOUR TRAPS', 640, 20, 13, '#fff'); if (scr === 'build') { const n = trapCount(), m = trapCap(); tx(g, `TRAPS ${n}/${m}`, 1100, 43, 9, n >= m ? '#ff7a5a' : '#8affb0', 'right'); } if (scr !== 'run' && S.T.tw) nx(g, S.T.d, 640, 42, 13, '#d8ccff');
+  else if (scr === 'build') tx(g, mode === 'vs' && online() ? `BUILD! ${Math.ceil(Math.max(0, buildT))}` : 'BUILD YOUR TRAPS', 640, 20, 13, '#fff'); if (scr === 'build') { const n = trapCount(), m = trapCap(); tx(g, `TRAPS ${n}/${m}`, 1144, 597, 9, n >= m ? '#ff7a5a' : '#8affb0'); tx(g, `WALLS ${blockCount()}/${blockCap()}`, 1144, 613, 9, blockCount() >= blockCap() ? '#ff7a5a' : '#8affb0'); } if (scr !== 'run' && S.T.tw) nx(g, S.T.d, 640, 42, 13, '#d8ccff');
   const n = S.maxHp, w = Math.min(16, 230 / n); for (let i = 0; i < n; i++) { g.fillStyle = INK; g.fillRect(1196 - (n - i) * (w + 4) - 2, 10, w + 4, 22); g.fillStyle = i < S.hp ? '#ff5a7a' : '#3a2a5a'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 18); if (i < S.hp) { g.fillStyle = '#ffb0c0'; g.fillRect(1196 - (n - i) * (w + 4), 12, w, 4); } }
   tx(g, 'DOOR', 1196 - n * (w + 4) - 10, 22, 10, '#fff', 'right'); if (!party || isVil()) { fit(g, ART.coin, 938, 33, 20, 20, 4); tx(g, String(gold()), 962, 43, 9, '#ffd23f', 'left'); } tx(g, `STOPPED ${S.stopped}`, 1194, 43, 9, '#ffd23f', 'right');
   if (mode === 'vs' && online()) roster.forEach((p, i) => { const out = vs.out[p.id]; g.fillStyle = 'rgba(22,16,42,.8)'; g.fillRect(8, 66 + i * 24, 190, 20); g.fillStyle = p.col; g.fillRect(12, 70 + i * 24, 12, 12); nx(g, `${p.name.slice(0, 9)} ${out ? 'OUT' : 'door ' + (p.id === MP.id ? S.hp : vs.hp[p.id] != null ? vs.hp[p.id] : 10)}`, 30, 77 + i * 24, 13, out ? '#888' : '#fff', 'left'); });
@@ -1397,9 +1401,10 @@ function drawHud(g) {
 function drawBar(g) {
   g.fillStyle = 'rgba(22,16,42,.94)'; g.fillRect(0, 624, 1280, 96); g.fillStyle = INK; g.fillRect(0, 620, 1280, 4);
   const build = scr === 'build', run = scr === 'run';
-  inv.forEach((it, i) => { if (i > 9) return; const x = 14 + i * 84, on = i === sel && tool === 'place' && build, dead = it.n <= 0 || run; panel(g, x, 634, 72, 72, dead ? '#3a3350' : on ? '#f1e4c0' : '#cfc3a0'); if (on) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(x - 3, 631, 78, 78); } g.globalAlpha = dead ? .35 : 1; fit(g, icon(it.k), x + 6, 638, 60, 46, 3); g.globalAlpha = 1; tx(g, 'x' + it.n, x + 68, 696, 10, dead ? '#8a80a8' : '#fff', 'right'); nx(g, String((i + 1) % 10), x + 8, 644, 11, '#5a4a30', 'left'); if (!dead && build) btns.push({ x, y: 630, w: 76, h: 80, fn: () => { sel = i; tool = 'place'; K.sfx(700, .04, 'square', .05); } }); });
+  const SW = Math.min(84, Math.floor(860 / Math.max(1, inv.length))), BW = SW - 12;
+  inv.forEach((it, i) => { const x = 14 + i * SW, on = i === sel && tool === 'place' && build, dead = it.n <= 0 || run; panel(g, x, 634, BW, 72, dead ? '#3a3350' : on ? '#f1e4c0' : '#cfc3a0'); if (on) { g.strokeStyle = '#ffd23f'; g.lineWidth = 4; g.strokeRect(x - 3, 631, BW + 6, 78); } g.globalAlpha = dead ? .35 : 1; fit(g, icon(it.k), x + 4, 638, BW - 8, 46, 3); g.globalAlpha = 1; tx(g, 'x' + it.n, x + BW - 4, 696, 10, dead ? '#8a80a8' : '#fff', 'right'); if (i < 10) nx(g, String((i + 1) % 10), x + 8, 644, 11, '#5a4a30', 'left'); if (!dead && build) btns.push({ x, y: 630, w: BW + 4, h: 80, fn: () => { sel = i; tool = 'place'; K.sfx(700, .04, 'square', .05); } }); });
   if (!inv.length) nx(g, 'No traps yet', 110, 670, 16, '#8a80a8');
-  if (run && inv.length) { g.fillStyle = 'rgba(22,16,42,.6)'; g.fillRect(8, 628, Math.min(10, inv.length) * 84 + 2, 84); tx(g, 'BUILDING LOCKED UNTIL THE WAVE IS OVER', 14 + Math.min(10, inv.length) * 42, 668, Math.min(11, inv.length * 3), '#ffb0a0'); }
+  if (run && inv.length) { g.fillStyle = 'rgba(22,16,42,.6)'; g.fillRect(8, 628, inv.length * SW + 2, 84); tx(g, 'BUILDING LOCKED UNTIL THE WAVE IS OVER', 14 + inv.length * SW / 2, 668, Math.min(11, inv.length * 3), '#ffb0a0'); }
   const it = inv[sel]; if (it && tool === 'place' && build && inv.length < 9) { tx(g, TRAP[it.k].n.toUpperCase(), 14 + inv.length * 84 + 6, 652, 11, '#ffd23f', 'left'); g.font = NF(13); const ws = TRAP[it.k].d.split(' '); let l = '', yy = 674; const W = 870 - (14 + inv.length * 84 + 10); if (W > 120) { for (const wd of ws) { if (g.measureText(l + wd).width > W && l) { nx(g, l.trim(), 14 + inv.length * 84 + 6, yy, 13, '#d8ccff', 'left'); l = ''; yy += 16; } l += wd + ' '; } nx(g, l.trim(), 14 + inv.length * 84 + 6, yy, 13, '#d8ccff', 'left'); } }
   // the boot
   const cdn = run ? Math.max(0, S.boot) : 0, bx = 880; panel(g, bx, 634, 92, 72, tool === 'boot' && run ? '#ffd23f' : '#8a5cff'); if (tool === 'boot' && run) { g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(bx - 3, 631, 98, 78); }

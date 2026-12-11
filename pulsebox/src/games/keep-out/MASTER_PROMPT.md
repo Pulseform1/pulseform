@@ -95,3 +95,9 @@ into stars and their hats float away. Never the red #ff4655.
 - Crowding: no more than 3 damaging traps within 2 columns of a new one ("TOO CROWDED: SPREAD THEM OUT").
 - Hit recovery: after a trap hurts a hero, other traps can't for 0.25 s (the boot still can), so stacked traps don't all land at once.
 - First two towers learn a little slower (0.6 x wave) so new players get a gentler start.
+
+## Bought traps vanishing, wall mazes, untouchable champions (2026-12-11)
+- Bug: the trap bar showed only 10 kinds, so an 11th bought kind never appeared. Slots now shrink to fit, and used-up kinds drop off at the start of each build.
+- Walls: bricks and stone capped at 16 + 3 x wave (max 40). TRAPS and WALLS counters above the GO button.
+- Champions: 0.7x hero speed (was 0.5x), take 70% damage from traps (boot full), 0.5 s hit recovery, hit the door for 3 (was 5). Strong builds now let about half of champions through unless you stomp them.
+- Sim, random builder + boot: towers 1-3 win 15-18/20, 4-6 win 6-8/20, 7-10 win 0/20 (insane horde). Endless strong builds end at waves 8-16.

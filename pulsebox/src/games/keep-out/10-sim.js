@@ -69,6 +69,7 @@ const occ = (c, r) => S.occ[c * ROWS + r];
 // where a card would really go if you tapped tile (c, r): floor things drop down to the floor. Returns { c, r, ok }
 function spot(k, c, r) {
   const d = TRAP[k]; c = Math.max(C0, Math.min(S.c1, c)); r = Math.max(1, Math.min(GR - 1, r));
+  if (d.p === 'block' && blockCount() >= blockCap()) return { c, r, ok: false, full: 4 };
   if (d.p !== 'block' && (trapCount() >= trapCap() || kindCount(k) >= kindCap(k) || crowded(k, c))) return { c, r: d.p === 'pit' ? GR : r, ok: false, full: trapCount() >= trapCap() ? 1 : kindCount(k) >= kindCap(k) ? 2 : 3 };
   if (d.p === 'pit') { const ok = c >= 3 && c <= S.c1 - 1 && !S.pit[c] && !S.g[c * ROWS + GR - 1] && !(S.pit[c - 1] && S.pit[c - 2]) && !(S.pit[c + 1] && S.pit[c + 2]) && !(S.pit[c - 1] && S.pit[c + 1]); return { c, r: GR, ok }; }
   const free = (cc, rr) => rr >= 1 && rr < GR && !solid(cc, rr) && !occ(cc, rr);
@@ -87,12 +88,14 @@ const kindCount = k => TRAP[k].p === 'pit' ? Object.keys(S.pit).filter(c => !S.p
 // no kill boxes: only so many damaging traps can cover the same stretch of road
 const HARM = { spikes: 1, ball: 1, saw: 1, bomb: 1, crusher: 1, flame: 1, cannon: 1, firebar: 1, chomper: 1, tesla: 1, boulder: 1, cloud: 1, mace: 1, arrows: 1, ballista: 1, bumper: 1 };
 const CROWD = 3, crowded = (k, c) => HARM[k] && S.traps.filter(t => HARM[t.k] && Math.abs(t.c - c) <= 2).length >= CROWD;
+// walls too: bricks and stone are cheap, so a maze of them is capped as well
+const blockCap = () => Math.min(40, 16 + 3 * S.wave), blockCount = () => { let n = 0; for (const b of S.g) if (b && (b.t === 'brick' || b.t === 'stone')) n++; return n; };
 const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;
 function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti)); }
 function placeTrap(k, c, r) {
   const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
   if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false, snap: k === 'snapper', cd: 0 }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
-  if (d.p === 'block') { S.g[c * ROWS + r] = { t: k, hp: BLOCKHP[k] }; return S.g[c * ROWS + r]; }
+  if (d.p === 'block') { if (blockCount() >= blockCap()) return null; S.g[c * ROWS + r] = { t: k, hp: BLOCKHP[k] }; return S.g[c * ROWS + r]; }
   const t = { id: S.nid++, k, c, r, ceil: !!s.ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t;
   if (k === 'firebar') S.g[c * ROWS + r] = { t: 'pivot', hp: BLOCKHP.pivot };
   return t;
@@ -129,7 +132,7 @@ function startWave() {
 }
 function spawn(q, x, y) {
   const H = HEROES[q.k], r = S.r, sc = q.boss ? 2.2 : q.k === 'tank' ? 1.35 : 1;
-  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * Math.max(6, S.cols * .45 - 7) : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .5 : 1),
+  const h = { id: S.nid++, k: q.k, x: x != null ? x : q.drop ? 7 + r() * Math.max(6, S.cols * .45 - 7) : .6 + r() * .5, y: y != null ? y : q.drop ? 1 : GR, vx: 0, vy: 0, w: .5 * sc, h: .95 * sc, sc, hp: Math.ceil(H.hp * S.hs * (q.boss ? 14 + S.wave * 1.5 : 1)), spd: H.v * (.9 + r() * .2) * (q.boss ? .7 : 1),
     sh: (q.k === 'shield' ? 3 : 0) + (tw('armor') ? 1 : 0) + (q.boss ? 3 : 0), gr: !q.drop, tum: 0, st: 0, fz: 0, bal: q.k === 'balloon', chute: !!q.drop, boss: !!q.boss, port: false, dis: q.k === 'disarmer', planks: q.k === 'builder' ? 2 : 0, fuse: 0,
     dec: {}, seen: {}, hit: {}, bash: 0, fl: 0, face: 1, stuck: 0, lx: 0, an: r() * 9, glue: false };
   h.max = h.hp; S.heroes.push(h); return h;
@@ -174,7 +177,8 @@ function hurt(h, d, hit, how) {
   if (curTrap && curTrap.k !== 'boot' && h.ivT > S.time && h.ivK !== curTrap) return false;
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
-  if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + .25; h.ivK = curTrap; }
+  if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + (h.boss ? .5 : .25); h.ivK = curTrap; }
+  if (h.boss && curTrap && curTrap.k !== 'boot') d *= .7;   // champions shrug off part of every trap: stomp them!
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
 // send a hero flying: it tumbles until it lands, and whatever it lands on gets a go at it
@@ -319,7 +323,7 @@ function stepHero(h) {
   if (h.x > h.lx + .4) { h.lx = h.x; h.stuck = 0; } else if (h.tum <= 0 && !h.ctl && (!h.bash || S.time > 95)) { h.stuck += DT; if (h.stuck > (S.fury ? 1 : 3)) { h.stuck = 0; const c = Math.floor(h.x), fr = Math.floor(h.y - .01); let done = false;
     for (let i = 0; i < 4 && !done; i++) for (let j = 0; j <= 1 && !done; j++) { const q = blk(c + j, fr - i); if (q && q.t !== 'dirt') { breakBlock(c + j, fr - i); done = true; } }
     if (!done) { let r = fr; while (r > 1 && solid(c + 1, r)) r--; h.x = c + 1.5; h.y = r + 1; h.vy = 0; h.lx = h.x; ev('jump', h.x, h.y); } } }
-  if (h.x >= S.door) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', S.door, GR - 1); return; } const d = h.boss ? 5 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', S.door, GR - 1, { d }); }
+  if (h.x >= S.door) { h.dead = true; h.in = true; if (h.ctl) { ev('pdoor', S.door, GR - 1); return; } const d = h.boss ? 3 : h.k === 'thief' ? 2 : 1; S.hp = Math.max(0, S.hp - d); S.got++; S.wgot++; ev('knock', S.door, GR - 1, { d }); }
 }
 function breakBlock(c, r) { const b = blk(c, r); if (!b || b.t === 'dirt') return; const t = occ(c, r); if (t) removeTrap(t); S.g[c * ROWS + r] = null; ev('crumble', c + .5, r + .5, { bk: b.t }); unsupported(); }
 function stepShot(s) {
