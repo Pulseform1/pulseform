@@ -9,6 +9,6 @@ const run = (file, want) => {
 };
 const d = run('20-data.js', 'GUNS'), s = run('22-skins.js', 'LINES, SKIN_GUNS, RARITY'), p = run('26-progress.js', 'BANNERS, TITLES');
 const out = { rarity: Object.fromEntries(Object.entries(s.RARITY).map(([k, r]) => [k, { n: r.n, col: r.col }])),
-  lines: Object.entries(s.LINES).map(([k, L]) => ({ k, n: L.n, r: L.r })), guns: s.SKIN_GUNS.map(k => ({ k, n: (d.GUNS[k] && d.GUNS[k].n) || (k === 'knife' ? 'Knife' : k) })),
+  lines: Object.entries(s.LINES).map(([k, L]) => Object.assign({ k, n: L.n, r: L.r }, L.only ? { only: L.only } : {}, L.ex ? { ex: 1 } : {})), guns: s.SKIN_GUNS.map(k => ({ k, n: (d.GUNS[k] && d.GUNS[k].n) || (k === 'knife' ? 'Knife' : k) })),
   banners: Object.keys(p.BANNERS), titles: p.TITLES };
 console.log(JSON.stringify(out));

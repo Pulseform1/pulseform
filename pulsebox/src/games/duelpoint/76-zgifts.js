@@ -16,7 +16,7 @@
   }
   const giftName = i => {
     if (i.t === 'coins') return `${(i.n | 0).toLocaleString()} COINS`;
-    if (i.t === 'skin') { const [l, k] = i.id.split(':'), L = LINES[l]; return L ? (k === '*' ? `${L.n.toUpperCase()} (EVERY GUN)` : skinName(i.id).toUpperCase()) : ''; }
+    if (i.t === 'skin') { const [l, k] = i.id.split(':'), L = LINES[l]; return L ? (k === '*' && !L.only ? `${L.n.toUpperCase()} (EVERY GUN)` : skinName(k === '*' ? l + ':' + L.only[0] : i.id).toUpperCase()) : ''; }
     return i.t === 'banner' ? `${String(i.k).toUpperCase()} BANNER` : `TITLE: ${String(i.k).toUpperCase()}`;
   };
   // add what a gift gives (anything this version of the game does not know is skipped). Skins you already own pay half

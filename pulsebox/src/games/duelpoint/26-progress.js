@@ -30,7 +30,7 @@
   const PASS_CACHE = {};
   function passRewards(si = seasonNow().i) {
     if (PASS_CACHE[si]) return PASS_CACHE[si];
-    const r = prng(9001 + si * 7919), lines = Object.keys(LINES), take = (arr, used) => { let x; for (let k = 0; k < 40; k++) { x = arr[Math.floor(r() * arr.length)]; if (!used.has(x)) break; } used.add(x); return x; };
+    const r = prng(9001 + si * 7919), lines = Object.keys(LINES).filter(inDraws), take = (arr, used) => { let x; for (let k = 0; k < 40; k++) { x = arr[Math.floor(r() * arr.length)]; if (!used.has(x)) break; } used.add(x); return x; };
     const usedL = new Set(), usedT = new Set(), usedB = new Set(['plain']), gunOf = knife => knife ? 'knife' : SKIN_GUNS[Math.floor(r() * (SKIN_GUNS.length - 1))];
     const skin = (rar, knife) => ({ t: 'skin', id: skinId(take(lines.filter(l => LINES[l].r === rar), usedL), gunOf(knife)) }), title = () => ({ t: 'title', s: take(TITLES, usedT) }), banner = () => ({ t: 'banner', k: take(Object.keys(BANNERS), usedB) }), coins = n => ({ t: 'coins', n }), spin = () => ({ t: 'spin' });
     const F = { 5: () => skin('rare'), 8: spin, 10: title, 15: () => skin('epic'), 18: spin, 20: banner, 25: title, 28: spin, 30: () => skin('legendary') };
