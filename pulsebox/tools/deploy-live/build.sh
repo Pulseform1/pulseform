@@ -101,6 +101,7 @@ d.update({'cluck-launch-2':'2026-11-23T18:30:00','paper-plane-glide-2':'2026-11-
 open(p,'w').write(json.dumps(dict(sorted(d.items())), indent=1)+'\n')
 EOF
 python3 "$DIR/hub-tidy.py" public/index.html   # a tidier home page: topic chips up top, slim cards, fewer rows and no repeats
+python3 "$DIR/hub-ads.py" hub public/index.html   # AdSense banners among the hub's game rows, child-directed (off until ads.conf has IDs)
 python3 "$DIR/beyond-arena.py" api.js   # Legend Maker Arena: ratings to 105, legends past 99 meet each other first
 python3 "$DIR/family-flag.py" api.js   # Duelpoint: family friendly mode for everyone, switched by the owner's code
 python3 "$DIR/dp-admin.py" api.js   # Duelpoint: gifts to a player's gift ID, redeem codes and live events, run from public/dp-admin.html
@@ -122,5 +123,6 @@ for m in ['cover.jpg','shot1.jpg','shot2.jpg','trailer.mp4']:
 open(p,'w').write(s)
 EOF
 python3 "$DIR/seo-worker.py" worker.js
+python3 "$DIR/hub-ads.py" worker worker.js   # /ads.txt for AdSense (off until ads.conf has IDs)
 node --check worker.js
 echo "built $WT/pulsebox/worker.js"
