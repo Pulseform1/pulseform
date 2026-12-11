@@ -380,7 +380,7 @@ function kitChecks() {
     ok(balls0 === 1 && zs.length === 3 && !M.kit.balls.length, 'Nova Shockwave: one ball, three bounces, three circles, then it is gone', `${balls0} ball, ${zs.length} circles`);
     ok(zs[0].r > zs[1].r && zs[1].r > zs[2].r, 'each circle smaller than the last', zs.map(Z => Z.r).join(' > '));
     ok(hpAt1 === 100 && F.hp < 100 && F.daze >= 0 && zs.every(Z => Z.shot), 'a circle shocks only when the ball lands again (and the last on its own)', `hp ${F.hp}`);
-    ok(T.spreadOf(F) / T.D2R >= 0 && F.hp % 9 === 100 % 9, 'a shock dazes and stings for 9', `hp ${F.hp}`); }
+    ok(T.spreadOf(F) / T.D2R >= 0 && F.hp % 10 === 100 % 10, 'a shock dazes and stings for 10', `hp ${F.hp}`); }
   [M, P, F] = setup('wraith'); F.yaw = T.yawTo(F.x, F.z, P.x, P.z); const seen0 = T.canSee(F, P); T.ability(P, 'q'); const seen1 = T.canSee(F, P); Object.assign(F, { x: 43, z: 3 }); const seen2 = T.canSee(F, P);
   P.fireT = 0; T.fire(P); ok(seen0 && !seen1 && seen2 && P.cloak === 0, 'Wraith Shroud: unseen at 10 m, seen up close, and firing ends it', `${seen0} ${seen1} ${seen2} cloak ${P.cloak}`);
   // Mirage: a copy runs the way you look; a rival who shoots it is blinded and marked; a rival bot that has it in view takes it for real
@@ -411,7 +411,7 @@ function kitChecks() {
   T.setInput(() => I);
   [M, P, F] = setup('ember'); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = -.12; T.ability(P, 'q'); let landed = 0; for (let i = 0; i < 120 && !M.kit.fires.length; i++) { T.tick(DT); landed += DT; }
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
-  ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
+  ok(fire && hp0 - F.hp >= 30 && hp0 - F.hp <= 34, 'Ember Ignite: the pool burns for 32 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
   ok(M.smokes.length >= 4 && M.smokes.every(q => q.heat) && M.kit.fwalls.length === 1 && !T.canSee(P, F), 'Ember Firewall: a wall of fire that blocks sight', `${M.smokes.length} clouds, ${M.kit.fwalls.length} wall`);
   { const W = M.kit.fwalls[0], a0 = W && W.pts.length > 1 ? Math.atan2(W.pts[1][0] - W.pts[0][0], W.pts[1][1] - W.pts[0][1]) : 0; [M, P, F] = setup('ember'); const y0 = P.yaw; T.ability(P, 'e'); run(.25); P.yaw = y0 + 1.2; run(1.2);
@@ -618,7 +618,7 @@ function kit2Checks() {
     Object.assign(P, { x: P.duel.x + P.duel.r + 5 }); T.tick(DT); ok(Math.hypot(P.x - P.duel.x, P.z - P.duel.z) <= P.duel.r + .01, 'and neither gets out'); T.applyDamage(tgt, 200, P, true, 'pip'); T.tick(DT);
     ok(!P.duel && !tgt.alive, 'one falls: the dome is gone'); }
   // Tessel: Lightline, Lull, Bloom, Glasshouse
-  { const O = T.OPS.tessel; ok(O && O.c.cost === 100 && O.c.max === 2 && O.q.cost === 200 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 5 && O.col !== '#ff4655', 'Tessel: Bloom 100 (two), Lull 200 (two), Lightline back 40 s after use, Glasshouse 5 points'); }
+  { const O = T.OPS.tessel; ok(O && O.c.cost === 100 && O.c.max === 2 && O.q.cost === 150 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 5 && O.col !== '#ff4655', 'Tessel: Bloom 100 (two), Lull 150 (two), Lightline back 40 s after use, Glasshouse 5 points'); }
   [M, P, F] = setup('tessel'); pin(F, 56, 3);
   { const seen0 = T.canSee(P, F) && T.canSee(F, P); ok(T.ability(P, 'e', true), 'Lightline: the other click sets it across your view'); const D0 = M.kit.devs[0]; runPinned(.5, F, 56, 3);
     ok(D0 && D0.k === 'e' && !M.kit.lines.length && T.canSee(P, F), 'it waits, dormant: no curtain yet, and nothing blocked');

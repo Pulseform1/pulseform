@@ -17,7 +17,7 @@
          inside it move at half speed. Its walls are solid to feet: no one walks in or out until it falls.
      A Lightline is a sheet standing on a line across the floor: sight (los) stops where a ray crosses it, shots go on. Who
      walks through one is worked out on every device for every fighter, from the line and where they stand, so all agree. */
-  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 5.5, T: 7 }, TRIG = { r: 1e4, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 140 }, FLOWER = { open: .35, gone: .9, r: .22 };   // (no distance limits on her tools; Bloom: FLOWER)
+  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 6.5, T: 7 }, TRIG = { r: 1e4, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 140 }, FLOWER = { open: .35, gone: .9, r: .22 };   // (no distance limits on her tools; Bloom: FLOWER)
   const finite = v => typeof v === 'number' && isFinite(v);
   // in-place removal of what has run out (no new array each frame)
   const keepLive = o => o.t > 0;

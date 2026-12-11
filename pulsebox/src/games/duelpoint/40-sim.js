@@ -109,7 +109,7 @@
     // running is loud: a footstep every stride, which bots hear and the other player's speakers play
     if (f.ground && v > 3.6 && f.crouch < .5 && !(f.cloak > 0)) { f.footT -= dt; if (f.footT <= 0) { f.footT = f.sprinting ? .29 : .36; f.step = f.sprinting ? .7 : .5; emit('step', f); } }
     if (f.step > 0) f.step -= dt;
-    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 15 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
+    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 13 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     if (f.seenUlt && !(f.reveal > 0)) f.seenUlt = false;   // (Allsight's warning lasts as long as it shows you)
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
