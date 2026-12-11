@@ -373,14 +373,14 @@ function kitChecks() {
   const setup = (op, gunKey) => { const [M, P, F] = lab(gunKey); P.op = op; P.ab = { q: 1, e: 1 }; F.bot = { diff: 0, dummy: true, home: [50, 3] }; Object.assign(F, { x: 50, z: 3, y: 0, hp: 100, sh: 0, alive: true }); P.yaw = T.yawTo(P.x, P.z, 60, 3); P.pitch = 0; I = idle(); return [M, P, F]; };
   let M, P, F;
   [M, P, F] = setup('nova'); I = { ...idle(), mz: 1 }; run(.6); const v0 = Math.hypot(P.vx, P.vz); T.ability(P, 'q'); run(.4); const v1 = Math.hypot(P.vx, P.vz);
-  ok(v1 > v0 * 1.25, 'Nova Surge: faster', `${v0.toFixed(1)} -> ${v1.toFixed(1)} m/s`);
+  ok(v1 > v0 * 1.15, 'Nova Surge: faster', `${v0.toFixed(1)} -> ${v1.toFixed(1)} m/s`);
   // Shockwave: a ball that bounces three times; each bounce leaves a smaller live circle, which shocks when the ball next lands
   [M, P, F] = setup('nova'); { const dx = 46 - P.x; Object.assign(F, { x: 46, z: 3 }); P.yaw = T.yawTo(P.x, P.z, 46, 3); P.pitch = -Math.atan2(1.2, Math.abs(dx) * .5); T.ability(P, 'e');
     const balls0 = M.kit.balls.length; let zs = [], hpAt1 = null; for (let i = 0; i < 360; i++) { T.tick(DT); Object.assign(F, { x: 46, z: 3, vx: 0, vz: 0 }); for (const Z of M.kit.zaps) if (!zs.includes(Z)) zs.push(Z); if (zs.length === 1 && hpAt1 == null) hpAt1 = F.hp; }
     ok(balls0 === 1 && zs.length === 3 && !M.kit.balls.length, 'Nova Shockwave: one ball, three bounces, three circles, then it is gone', `${balls0} ball, ${zs.length} circles`);
     ok(zs[0].r > zs[1].r && zs[1].r > zs[2].r, 'each circle smaller than the last', zs.map(Z => Z.r).join(' > '));
     ok(hpAt1 === 100 && F.hp < 100 && F.daze >= 0 && zs.every(Z => Z.shot), 'a circle shocks only when the ball lands again (and the last on its own)', `hp ${F.hp}`);
-    ok(T.spreadOf(F) / T.D2R >= 0 && F.hp % 12 === 100 % 12, 'a shock dazes and stings for 12', `hp ${F.hp}`); }
+    ok(T.spreadOf(F) / T.D2R >= 0 && F.hp % 10 === 100 % 10, 'a shock dazes and stings for 10', `hp ${F.hp}`); }
   [M, P, F] = setup('wraith'); F.yaw = T.yawTo(F.x, F.z, P.x, P.z); const seen0 = T.canSee(F, P); T.ability(P, 'q'); const seen1 = T.canSee(F, P); Object.assign(F, { x: 43, z: 3 }); const seen2 = T.canSee(F, P);
   P.fireT = 0; T.fire(P); ok(seen0 && !seen1 && seen2 && P.cloak === 0, 'Wraith Shroud: unseen at 10 m, seen up close, and firing ends it', `${seen0} ${seen1} ${seen2} cloak ${P.cloak}`);
   // Mirage: a copy runs the way you look; a rival who shoots it is blinded and marked; a rival bot that has it in view takes it for real
@@ -411,7 +411,7 @@ function kitChecks() {
   T.setInput(() => I);
   [M, P, F] = setup('ember'); P.yaw = T.yawTo(P.x, P.z, 50, 3); P.pitch = -.12; T.ability(P, 'q'); let landed = 0; for (let i = 0; i < 120 && !M.kit.fires.length; i++) { T.tick(DT); landed += DT; }
   const fire = M.kit.fires[0]; if (fire) Object.assign(F, { x: fire.x, z: fire.z, bot: null, vx: 0, vz: 0 }); const hp0 = F.hp; run(1.02);
-  ok(fire && hp0 - F.hp >= 40 && hp0 - F.hp <= 44, 'Ember Ignite: the pool burns for 42 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
+  ok(fire && hp0 - F.hp >= 30 && hp0 - F.hp <= 34, 'Ember Ignite: the pool burns for 32 a second', fire ? `landed ${Math.hypot(fire.x - P.x, fire.z - P.z).toFixed(1)} m away after ${landed.toFixed(2)} s, ${hp0 - F.hp} damage in 1 s` : 'no pool');
   [M, P, F] = setup('ember'); T.ability(P, 'e'); run(.8);
   ok(M.smokes.length >= 4 && M.smokes.every(q => q.heat) && M.kit.fwalls.length === 1 && !T.canSee(P, F), 'Ember Firewall: a wall of fire that blocks sight', `${M.smokes.length} clouds, ${M.kit.fwalls.length} wall`);
   { const W = M.kit.fwalls[0], a0 = W && W.pts.length > 1 ? Math.atan2(W.pts[1][0] - W.pts[0][0], W.pts[1][1] - W.pts[0][1]) : 0; [M, P, F] = setup('ember'); const y0 = P.yaw; T.ability(P, 'e'); run(.25); P.yaw = y0 + 1.2; run(1.2);
@@ -618,7 +618,7 @@ function kit2Checks() {
     Object.assign(P, { x: P.duel.x + P.duel.r + 5 }); T.tick(DT); ok(Math.hypot(P.x - P.duel.x, P.z - P.duel.z) <= P.duel.r + .01, 'and neither gets out'); T.applyDamage(tgt, 200, P, true, 'pip'); T.tick(DT);
     ok(!P.duel && !tgt.alive, 'one falls: the dome is gone'); }
   // Tessel: Lightline, Lull, Bloom, Glasshouse
-  { const O = T.OPS.tessel; ok(O && O.c.cost === 100 && O.c.max === 2 && O.q.cost === 200 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 5 && O.col !== '#ff4655', 'Tessel: Bloom 100 (two), Lull 200 (two), Lightline back 40 s after use, Glasshouse 5 points'); }
+  { const O = T.OPS.tessel; ok(O && O.c.cost === 100 && O.c.max === 2 && O.q.cost === 150 && O.q.max === 2 && O.e.rech === 40 && O.x.pts === 5 && O.col !== '#ff4655', 'Tessel: Bloom 100 (two), Lull 150 (two), Lightline back 40 s after use, Glasshouse 5 points'); }
   [M, P, F] = setup('tessel'); pin(F, 56, 3);
   { const seen0 = T.canSee(P, F) && T.canSee(F, P); ok(T.ability(P, 'e', true), 'Lightline: the other click sets it across your view'); const D0 = M.kit.devs[0]; runPinned(.5, F, 56, 3);
     ok(D0 && D0.k === 'e' && !M.kit.lines.length && T.canSee(P, F), 'it waits, dormant: no curtain yet, and nothing blocked');
@@ -637,10 +637,13 @@ function kit2Checks() {
   ok(Z && F.slowF > 0, 'Lull: a rival near the lens moves at half speed', 'slow ' + (F.slowF || 0).toFixed(2));
   if (Z) { const o = [F.x, T.eyeY(F), F.z], dx = Z.x - o[0], dy = Z.y + .28 - o[1], dz = Z.z - o[2], L = Math.hypot(dx, dy, dz), S = { o, d: [dx / L, dy / L, dz / L], dist: 99 }; ok(!T.lensShot(P, S) && T.lensShot(F, S) && !M.kit.lenses.length, 'one bullet from a rival breaks the lens (not one of Tessel\'s own)'); }
   [M, P, F] = setup('tessel'); T.ability(P, 'q', false); runLob(2, F); if (M.kit.devs[0]) fireAt(P, M.kit.devs[0]); const nZ = M.kit.lenses.length; runPinned(7.2, null); ok(nZ === 1 && !M.kit.lenses.length, 'a lens left alone lasts 7 s'); ok(T.ability(P, 'q', false) && !T.ability(P, 'q', false) && !P.ab.q, 'two Lulls, and no more');
-  // Bloom: a flower on the surface you aim at (or the far side of the wall); C again opens it and it flashes those who look at it
-  [M, P, F] = setup('tessel'); P.ab.c = 2; pin(F, 48, 3); P.yaw = T.yawTo(P.x, P.z, 60, 3); P.pitch = -.1; T.ability(P, 'c', false); { const Fl = M.kit.flowers[0]; ok(Fl && Fl.pop < 0, 'Bloom: a closed flower set where you aim', Fl ? Math.hypot(Fl.x - P.x, Fl.z - P.z).toFixed(1) + ' m out' : 'none');
-    F.yaw = T.yawTo(F.x, F.z, Fl.x, Fl.z); F.pitch = Math.atan2(Fl.y - T.eyeY(F), Math.hypot(Fl.x - F.x, Fl.z - F.z)); F.flash = 0; const n0 = P.ab.c; ok(T.readyAb(P, 'c') && P.ab.c === n0 && Fl.pop >= 0, 'C again opens it (no charge spent)'); runPinned(.5, F, 48, 3); ok(F.flash > 1, 'and it flashes a rival looking at it', 'flash ' + F.flash.toFixed(2)); runPinned(1, F, 48, 3); ok(!M.kit.flowers.length, 'then it is gone');
-    T.ability(P, 'c', false); const F2 = M.kit.flowers[0]; pin(F, 48, 3); F.fireT = 0; ok(F2 && F2.pop < 0, 'another set'); }
+  // inside a smoke you see nothing out of it, except Vex inside his own Veil
+  { [M, P, F] = setup('vex'); pin(P, 20, 40); pin(F, 30, 40); const sm = by => ({ x: P.x, z: P.z, y: P.y, r: 3.8, R: 3.8, t: 9, T: 9, by }); const clear = T.canSee(P, F);
+    M.smokes.push(sm(P)); const own = T.canSee(P, F); M.smokes.length = 0; M.smokes.push(sm(F)); const other = T.canSee(P, F); M.smokes.length = 0; M.smokes.push(Object.assign(sm(null), { x: F.x, z: F.z })); const foeIn = T.canSee(F, P); M.smokes.length = 0;
+    ok(clear && own && !other && !foeIn, 'smoke: Vex sees out of his own Veil, nobody sees out of anyone else\'s', `clear ${clear}, own ${own}, other ${other}, rival inside ${foeIn}`); }
+  [M, P, F] = setup('tessel'); P.ab.c = 2; P.pitch = -.05; T.ability(P, 'c', false); runLob(2, F); runPinned(.8, null);
+  { const s = M.smokes.find(q => q.glare); if (s) { const dx = s.x - P.x, dz = s.z - P.z, L = Math.hypot(dx, dz); pin(F, s.x + dx / L * 6, s.z + dz / L * 6); }
+    ok(s && s.R === 3.4 && s.T === 9 && !T.canSee(P, F), 'Bloom: a globe of glare where it lands, that blocks sight', s ? `${Math.hypot(s.x - P.x, s.z - P.z).toFixed(1)} m out` : 'none'); }
   [M, P, F] = setup('tessel'); pin(F, 48, 3); { const o = [P.x, T.eyeY(P), P.z], dy = F.y + 1 - o[1]; P.pitch = Math.atan2(dy, 8); }
   ok(T.ability(P, 'x', false) && M.kit.houses.length === 1 && M.kit.lines.length === 4 && P.ult === 0, 'Glasshouse: four Lightlines round the spot you point at', M.kit.houses[0] && `at ${M.kit.houses[0].x.toFixed(1)}, ${M.kit.houses[0].z.toFixed(1)}`);
   runPinned(.5, F, 48, 3); ok(F.slowF > 0 && !T.canSee(P, F), 'a rival inside is slowed, and cannot see out', 'slow ' + (F.slowF || 0).toFixed(2));
@@ -955,7 +958,7 @@ function ultChecks() {
   [M, P, F] = setup('iris'); Object.assign(F, { x: 33, z: 15 }); T.ability(P, 'x'); ok(F.reveal >= 5, 'Iris Allsight: every rival shows through walls', F.reveal.toFixed(1));
   [M, P, F] = setup('bastion'); P.hp = 40; T.ability(P, 'x'); const h0 = P.hp, s0 = P.sh; T.applyDamage(P, 40, F, false, 'quill');
   ok(h0 === 100 && s0 >= 50 && P.hp + P.sh === 100 + s0 - 26, 'Bastion Bulwark: full health, a heavy shield, 35% less damage', `hp ${h0}, shield ${s0}, after 40: ${P.hp}+${P.sh}`);
-  [M, P, F] = setup('nova', 'vesper'); T.ability(P, 'x'); I = { ...idle(), mz: 1 }; run(.8); const G = T.M.fs[0]; ok(P.od > 0 && T.moveErr(P, { acc: { walk: 3, run: 6, jump: 9 } }) === 0, 'Nova Overdrive: running no longer throws your aim', `od ${P.od.toFixed(1)}, ${Math.hypot(P.vx, P.vz).toFixed(1)} m/s`); I = idle();
+  [M, P, F] = setup('nova', 'vesper'); T.ability(P, 'x'); I = { ...idle(), mz: 1 }; run(.8); const G = T.M.fs[0]; const eOd = T.moveErr(P, { acc: { walk: 3, run: 6, jump: 9 } }), od0 = P.od; P.od = 0; const eNo = T.moveErr(P, { acc: { walk: 3, run: 6, jump: 9 } }); P.od = od0; ok(P.od > 0 && eOd < eNo * .75, 'Nova Overdrive: running throws your aim half as much', `od ${P.od.toFixed(1)}, ${Math.hypot(P.vx, P.vz).toFixed(1)} m/s`); I = idle();
   [M, P, F] = setup('wraith'); Object.assign(F, { x: P.x + 2.5, z: P.z, yaw: T.yawTo(P.x + 2.5, P.z, P.x, P.z) }); const seen0 = T.canSee(F, P); T.ability(P, 'x'); const seen1 = T.canSee(F, P);
   ok(seen0 && !seen1 && P.phase > 0, 'Wraith Phase: unseen even close up', `before ${seen0}, after ${seen1}`);
   [M, P, F] = setup('talon'); Object.assign(P, { x: 33, z: 3 }); Object.assign(F, { x: 33, z: 15, bot: null }); P.yaw = T.yawTo(33, 3, 33, 15); P.pitch = Math.atan2(F.y + 1.05 - T.eyeY(P), 12);

@@ -21,7 +21,7 @@
      its damage. As with every ability, what happens to a fighter is worked out on that fighter's own device and told to
      the others; what happens to a device (set, set off, picked up, broken, hurt) goes as a message with its name. */
   const SENTRY = { hp: 80, arc: .785, range: 22, lock: .6, rate: .25, dmg: 10, scan: .2, reveal: 1.5 };
-  const WIRE = { reach: 6, len: 8, h: .45, arm: 1.5, fuse: .4, r: 3.2, dmg: 60, lit: 3, see: 10 };
+  const WIRE = { reach: 6, len: 8, h: .45, arm: 1.5, fuse: .4, r: 3.2, dmg: 70, lit: 3, see: 10 };
   const CAN = { arm: 1, trip: 3.5, r: 5, T: 6, see: 12 };
   const RAMP = { hp: 500, T: 20, more: 8, reach: 4.5 };
   const BEACON = { hp: 60, T: 20, first: 15, every: 2, pulse: 5, r: 6, cap: 50 };

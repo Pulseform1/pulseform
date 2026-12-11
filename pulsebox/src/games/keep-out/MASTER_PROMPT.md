@@ -89,3 +89,35 @@ into stars and their hats float away. Never the red #ff4655.
 - Saw-wise heroes read the blade: follow it, wait, jump it, sprint out from under it.
 - Per-kind limit: 4 Saws/Crushers/Maces/Ballistas/Snapper Pools, 6 of anything else, so chains need variety.
 - Sim, unlimited gold, all-traps road, last tower: wave 7 insane horde got through where it used to be wiped. With the boot, only a varied fire/tesla/cloud/chomper road beat the last tower (1 of 5). Early towers with random building + boot still win about half.
+
+## No kill boxes (2026-12-10)
+- Owner's screenshot: 2 crushers + 2 maces + 2 saws + glue all covering the same few tiles.
+- Crowding: no 5-column stretch may hold more than 3 damaging traps (checked over every window the new trap sits in, so rows built one by one are caught too) ("TOO CROWDED: SPREAD THEM OUT").
+- Hit recovery: after a trap hurts a hero, other traps can't for 0.25 s (the boot still can), so stacked traps don't all land at once.
+- First two towers learn a little slower (0.6 x wave) so new players get a gentler start.
+
+## Bought traps vanishing, wall mazes, untouchable champions (2026-12-11)
+- Bug: the trap bar showed only 10 kinds, so an 11th bought kind never appeared. Slots now shrink to fit, and used-up kinds drop off at the start of each build.
+- Walls: bricks and stone capped at 16 + 3 x wave (max 40). TRAPS and WALLS counters above the GO button.
+- Champions: 0.7x hero speed (was 0.5x), take 70% damage from traps (boot full), 0.5 s hit recovery, hit the door for 3 (was 5). Strong builds now let about half of champions through unless you stomp them.
+- Sim, random builder + boot: towers 1-3 win 15-18/20, 4-6 win 6-8/20, 7-10 win 0/20 (insane horde). Endless strong builds end at waves 8-16.
+
+## Menus revamp and satisfying take-downs (2026-12-11)
+- Title screen: night scene with the horde marching on the wizard's tower, bobbing logo, stats panel (stars, coins, traps, best endless), tower cards with stars, lock icons and a pulsing NEXT badge, mode buttons with hero icons, hover lift on every button.
+- Solo defeat now has its own screen (THEY GOT IN!): sweating wizard, stats, what the horde had learned and a tip, TRY AGAIN (Space), TOWER MAP, ENDLESS. Coins are banked like the victory screen.
+- Victory screen has the wizard dancing. Waiting messages sit in a panel with a little loader.
+- Take-downs: KO'd heroes spin away with stars round their heads, a burst ring where they fell, a coin flies to the gold counter (which bumps, pitch rising with the combo), DOUBLE!/TRIPLE!/QUAD!/MULTI callouts with a small hit-stop and shake. Still no blood.
+
+## Walls (2026-12-11)
+- Heroes now bash walls as a team (everyone pressed behind joins in, up to 4x), hit harder on later waves and towers (+8%/wave, +6%/tower), and 12 s of wall-bashing sends the horde into its fury (3x bashing, ignores slows).
+- Sim of wall-heavy builds (sealing columns, or a solid 5-wide stone block before the door): walls alone don't hold, results match before the change, so no wall build found that stops every hero. Ask the owner for a screenshot of the wall setup if it still happens.
+
+## Trap upgrades (2026-12-11)
+- A shop card for a trap kind you already own shows UPGRADE LVn (price = card price x (1.2 + 0.6 x level)). Taking it uses up the card instead of buying more copies.
+- Each level, for every copy: +35% damage, +30% reload speed, +50% wear and uses. Max level 3. Levels show as stars on the traps and the cards, and sync in co-op (S.lv in packWorld).
+- Fixed: Snapper Pools turned into plain pits after a co-op world sync.
+
+## Slow Chromebooks (2026-12-11)
+- Only the visible stretch of road (plus a margin) is drawn each frame: background, traps (swinging/sliding ones always), heroes.
+- Smooth mode: frames slower than ~32 fps for 2.5 s during a wave switch on fewer pixels (maxDpr 1), a third of the particles, fewer KO flights and rings, no fling trails. Remembered in localStorage (ko-lite).
+- 6x slowed CPU, busy last tower: slow frames 70 -> ~40 in 6 s; normal machine stays at 60 fps with smooth mode off.

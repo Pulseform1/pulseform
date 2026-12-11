@@ -364,50 +364,50 @@ const GAME = {
   const OPS = {
     vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Aim a circle up to 14 m away (the floor, or the top of a box) and step through the shadow to it. For 0.75 s after, you cannot fire or use anything.' }, e: { n: 'Veil', d: 'Look where you want it and click: a smoke cloud lands there (up to 24 m away) and blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
     iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 1 s.' }, e: { n: 'Flare', d: 'Thrown: it bounces once and goes off 1.25 s after it first hits something (4 s if it hits nothing), blinding whoever looks at it and Exposing them (25% more damage) for 2 s.' } },
-    bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health, and cracks apart as it is shot.' }, e: { n: 'Patch', d: 'Heal 45 health over 3 s.' } },
-    nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3.5 s of speed, and your sprays settle twice as fast.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
+    bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health, and cracks apart as it is shot.' }, e: { n: 'Patch', d: 'Heal 39 health over 3 s.' } },
+    nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3 s of speed, and your sprays settle faster.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
     wraith: { n: 'WRAITH', role: 'Phantom', col: '#a9b8ff', bio: 'Nobody has seen Wraith arrive. That is the point.', q: { n: 'Shroud', d: 'Nearly invisible beyond 7 m and silent for 3.4 s. Firing ends it.' }, e: { n: 'Mirage', d: 'A copy of you runs ahead for 4 s. Rivals see a real Wraith; whoever shoots it, or stares it down, is blinded and marked.' } },
     talon: { n: 'TALON', role: 'Tracker', col: '#7bd65a', bio: 'A ranger who reads a room like tracks in snow.', q: { n: 'Recon Dart', d: 'Draw your bow (hold fire, let go to shoot): the longer the pull, the further and flatter it flies and the more it bounces (up to 2). It sticks and pulses twice, revealing rivals in its sight.' }, e: { n: 'Snare', d: 'A wide trap on the floor. The first rival over it gets it stuck on them: slowed and pinged until they hold F for 3 s to pull it out. 3 shots break it; E again beside it picks it up.' } },
-    ember: { n: 'EMBER', role: 'Pyre', col: '#ff7a2f', bio: 'Foundry-born. Thinks every problem is a fuel problem.', q: { n: 'Ignite', d: 'Lob a firebomb: a puddle of fire that burns rivals for 42 a second for 5 s, and heals you while you stand in it.' }, e: { n: 'Firewall', d: 'A wall of fire across your view for 10 s: you can walk and shoot through it but not see through it. It burns rivals in it and heals you.' } },
-    axiom: { n: 'AXIOM', role: 'Engineer', col: '#5aa0ff', bio: 'Builds the thing that holds the angle, then goes for coffee.', q: { n: 'Sentry', d: 'A turret that guards a 90° arc. A rival it sees is revealed, then fired on after a short lock. Q again beside it picks it up.' }, e: { n: 'Tripwire', d: 'A wire across the doorway you aim at. A rival who walks across is revealed, then caught in a burst (up to 60). Jumping clears it.' } },
-    vanta: { n: 'VANTA', role: 'Duelist', col: '#e25cff', bio: 'A fixer who settles things one on one. Nobody asks for a second meeting.', q: { n: 'Sunder', d: 'A warped shield of light flies down your aim, straight through walls. Rivals it passes are nullified for 4.5 s: no abilities (it does no harm).' }, e: { n: 'Overcharge', d: 'A shield at once that takes one gunshot, and a 12 s meter. While the meter runs, a kill drops a medallion: shoot it to get the shield back and the meter full again (rivals can shoot it away). Back after 2 kills.' } },
-    tessel: { n: 'TESSEL', role: 'Architect', col: '#ff9ec7', bio: 'She built stage sets until the stages got smaller and the crowds came armed. Now she builds the room first, then lets you walk in.', q: { n: 'Lull', d: 'Lob a glass lens that waits where it lands; you can have both set at once. Press Q again (or look at one and press F or Trigger, 4), from any distance: for 7 s, rivals within 5.5 m move at half speed and take 25% more damage. One rival bullet breaks it.' }, e: { n: 'Lightline', d: 'Set a line of light from your feet along your aim, or across your view with the other click. It goes straight through walls. Press E again (or Trigger) and a curtain rises for 14 s: it blocks sight, not bullets, and shows rivals who cross it.' } },
-    meridian: { n: 'MERIDIAN', short: 'MERIDIAN', role: 'Lifeline', col: '#4fe8b0', bio: 'A field-medic unit built to keep a squad standing. Sees every teammate\'s health at their feet. Its first order: nobody gets left behind.', q: { n: 'Slow Orb', d: 'Throw an orb: where it lands gem ice spreads 5 m for 10 s, slowing rivals who cross it.' }, e: { n: 'Repair Beam', d: 'Left click: heal the teammate you aim at (18 m) 60 over 6 s. Right click: heal yourself at 70%. Back 35 s after use.' } },
+    ember: { n: 'EMBER', role: 'Pyre', col: '#ff7a2f', bio: 'Foundry-born. Thinks every problem is a fuel problem.', q: { n: 'Ignite', d: 'Lob a firebomb: a puddle of fire that burns rivals for 32 a second for 4 s, and heals you while you stand in it.' }, e: { n: 'Firewall', d: 'A wall of fire across your view for 10 s: you can walk and shoot through it but not see through it. It burns rivals in it and heals you.' } },
+    axiom: { n: 'AXIOM', role: 'Engineer', col: '#5aa0ff', bio: 'Builds the thing that holds the angle, then goes for coffee.', q: { n: 'Sentry', d: 'A turret that guards a 90° arc. A rival it sees is revealed, then fired on after a short lock. Q again beside it picks it up.' }, e: { n: 'Tripwire', d: 'A wire across the doorway you aim at. A rival who walks across is revealed, then caught in a burst (up to 70). Jumping clears it.' } },
+    vanta: { n: 'VANTA', role: 'Duelist', col: '#e25cff', bio: 'A fixer who settles things one on one. Nobody asks for a second meeting.', q: { n: 'Sunder', d: 'A warped shield of light flies down your aim, straight through walls. Rivals it passes are nullified for 3.5 s: no abilities (it does no harm).' }, e: { n: 'Overcharge', d: 'A shield at once that takes one gunshot, and a 12 s meter. While the meter runs, a kill drops a medallion: shoot it to get the shield back and the meter full again (rivals can shoot it away). Back after 3 kills.' } },
+    tessel: { n: 'TESSEL', role: 'Architect', col: '#ff9ec7', bio: 'She built stage sets until the stages got smaller and the crowds came armed. Now she builds the room first, then lets you walk in.', q: { n: 'Lull', d: 'Lob a glass lens that waits where it lands; you can have both set at once. Press Q again (or look at one and press F or Trigger, 4), from any distance: for 7 s, rivals within 6.5 m move at half speed and take 25% more damage. One rival bullet breaks it.' }, e: { n: 'Lightline', d: 'Set a line of light from your feet along your aim, or across your view with the other click. It goes straight through walls. Press E again (or Trigger) and a curtain rises for 14 s: it blocks sight, not bullets, and shows rivals who cross it.' } },
+    meridian: { n: 'MERIDIAN', short: 'MERIDIAN', role: 'Lifeline', col: '#4fe8b0', bio: 'A field-medic unit built to keep a squad standing. Sees every teammate\'s health at their feet. Its first order: nobody gets left behind.', q: { n: 'Slow Orb', d: 'Throw an orb: where it lands gem ice spreads 5 m for 10 s, slowing rivals who cross it.' }, e: { n: 'Repair Beam', d: 'Left click: heal the teammate you aim at (18 m) 60 over 6 s. Right click: heal yourself at 70%. Back 30 s after use.' } },
   };
   /* C: the second bought ability (cheaper, a smaller trick), one per operative */
   const ABC_KIT = {
     vex: [{ n: 'Gloom', d: 'Send a wide shadow straight ahead, through walls: every rival it passes can see only 5 m for 3 s.' }, 200, 1],
     iris: [{ n: 'Watcher', d: 'Throw a big eye: on a wall it sticks, anywhere else it hovers and looks round. It shows every rival it sees at once, then twice more 3 s apart (1 s each), then fades. One shot puts it out.' }, 200, 1],
     bastion: [{ n: 'Ward Beacon', d: 'Toss a beacon a short way (it lasts 20 s): you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
-    nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 100, 2],
+    nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 150, 2],
     wraith: [{ n: 'Tether', d: 'Leave a small cursed box at your feet; press again within 30 m to step back to it. Rivals can see it, and 3 shots break it.' }, 200, 1],
     talon: [{ n: 'Shock Dart', d: 'Drawn from your bow like the Recon Dart (a full pull bounces once), then it bursts for up to 36.' }, 150, 2],
     ember: [{ n: 'Flashpoint', d: 'A flash that bends round a corner: left click bends it left, right click right.' }, 200, 2],
-    axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 200, 1],
+    axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 150, 1],
     vanta: [{ n: 'Phase Front', d: 'A tall wall of light with wings swept back to cover your sides rolls 14 m the way you aim, straight through walls, stopping bullets and sight. Rivals just ahead of it stay shown to your side. Anyone can walk through it.' }, 200, 1],
     meridian: [{ n: 'Gem Wall', d: 'A wall of gem ice rises where you aim (across your view; right click along it), lifting anyone there onto it. Its 4 chunks take 450 each from any gun and break on their own; it stands 30 s. One at a time: a new one replaces the old.' }, 250, 1],
-    tessel: [{ n: 'Bloom', d: 'Set a pink flower on any surface you aim at, any distance (the other click: on the far side of that wall, round the corner). It waits closed until you press C again: it opens and flashes everyone looking at it. One bullet breaks it.' }, 100, 2],
+    tessel: [{ n: 'Bloom', d: 'Lob a seed of light: where it lands it opens into a globe of glare that blocks sight for 9 s.' }, 100, 2],
   };
   for (const k in ABC_KIT) { const [c, cost, max] = ABC_KIT[k]; OPS[k].c = Object.assign({}, c, { cost, max }); }
   // signatures (E) that come back during a round: after some seconds, or after some kills
-  OPS.meridian.e.rech = 35; OPS.iris.e.rech = 40; OPS.wraith.e.rech = 35; OPS.vanta.e.kills = 2; OPS.tessel.e.rech = 40;
+  OPS.meridian.e.rech = 30; OPS.iris.e.rech = 40; OPS.wraith.e.rech = 35; OPS.vanta.e.kills = 3; OPS.tessel.e.rech = 40;
   OPS.vex.e.max = 2; OPS.vex.e.rech = 30;   // (Vex: two Veils a round, and a spent one comes back every 30 s, one at a time)
   /* Abilities the way the genre does them: C and Q are bought in the armory (a price a charge, up to its most), E is the signature that
      comes free every round, X is the ultimate, which charges a point at a time: a kill, a death, planting or defusing the
      charge, and the two orbs that sit on the map each round (hold F over one). Bought charges you don't use carry into the
      next round; they are cleared when sides swap. Ultimate points never are. */
-  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [150, 1] };
+  const ABQ = { vex: [150, 2], iris: [150, 1], bastion: [300, 1], nova: [200, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [150, 2], meridian: [150, 1] };
   const ULTS = {
     vex: { n: 'Nightwalk', d: 'Pick anywhere on the map. You arrive as a shade for 4 s, able to look but not move: shot in that time, or cancelled (X), you are back where you started.', pts: 6 },
-    iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 5 },
-    bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 8 s.', pts: 6 },
-    nova: { n: 'Overdrive', d: '10 s of even more speed, a quicker trigger, and running no longer throws your aim.', pts: 6 },
+    iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 6 },
+    bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 6 s.', pts: 6 },
+    nova: { n: 'Overdrive', d: '7 s of even more speed, a slightly quicker trigger, and running throws your aim half as much.', pts: 7 },
     wraith: { n: 'Phase', d: 'Gone for 8 s: unseen even up close, and silent. Firing brings you back.', pts: 6 },
     talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 1.5 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
     ember: { n: 'Inferno', d: 'Lob a great fireball: a 5.5 m puddle of fire, then magma erupts from it and throws six small fires round it. Burns rivals; heals you.', pts: 6 },
-    axiom: { n: 'Lockdown', d: 'Plant a device: a 30 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 7 },
+    axiom: { n: 'Lockdown', d: 'Plant a device: a 30 m bubble and a 10 s count, a wave out to its edge each second. At nought every rival inside is hacked for 7 s: no main gun, no abilities.', pts: 6 },
     vanta: { n: 'Duel Field', d: 'Point at a spot: the rival nearest it, within 5 m, is pulled into a dome with you until one of you falls. Nobody else sees in, shoots in or gets in, and the rival cannot use abilities while it lasts.', pts: 7 },
-    meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 7 },
+    meridian: { n: 'Second Wind', d: 'Bring back the nearest fallen teammate (25 m) with 60 health. With nobody down: a Failsafe keeps you up once (20 s).', pts: 6 },
     tessel: { n: 'Glasshouse', d: 'Point at a spot, any distance away: a 10 m square of Lightlines rises round it for 10 s. No one can walk through its walls, and rivals inside it move at half speed.', pts: 5 },
   };
   for (const k in OPS) { OPS[k].q.cost = ABQ[k][0]; OPS[k].q.max = ABQ[k][1]; OPS[k].x = ULTS[k]; }
@@ -1180,7 +1180,7 @@ const GAME = {
     if (f.slideStand && !I.crouch) f.slideStand = false;
     f.crouch = cl(f.crouch + ((I.crouch && !f.slideStand) || f.slide ? 1 : -1) * dt * 8, 0, 1);
     let sp = (f.sprinting ? SPRINT : f.crouch > .5 ? CSPD : I.walk ? WALK : SPD) * G.spd; if (f.scoped) sp *= G.scope ? .55 : .76;
-    sp *= (f.od > 0 ? 1.38 : f.surge > 0 ? 1.3 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? (f.leech ? SNARE.slow : .35) : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
+    sp *= (f.od > 0 ? 1.25 : f.surge > 0 ? 1.22 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? (f.leech ? SNARE.slow : .35) : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
     if (f.tagT > 0) { sp *= lp(1, f.tagK || 1, cl(f.tagT / .12, 0, 1)); f.tagT -= dt; if (f.tagT <= 0) f.tagK = 1; }   // tagged (eases off over its last moment)
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); let wx = -s * I.mz + c * I.mx, wz = -c * I.mz - s * I.mx; const L = Math.hypot(wx, wz); if (L > 1) { wx /= L; wz /= L; }
     if (frozen) wx = wz = 0;
@@ -1216,7 +1216,7 @@ const GAME = {
     // running is loud: a footstep every stride, which bots hear and the other player's speakers play
     if (f.ground && v > 3.6 && f.crouch < .5 && !(f.cloak > 0)) { f.footT -= dt; if (f.footT <= 0) { f.footT = f.sprinting ? .29 : .36; f.step = f.sprinting ? .7 : .5; emit('step', f); } }
     if (f.step > 0) f.step -= dt;
-    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 15 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
+    if (f.heal) { f.heal.t -= dt; f.hp = Math.min(100, f.hp + 13 * dt); if (f.heal.t <= 0) { f.heal = null; f.hp = Math.round(f.hp); } }
     for (const k of ['flash', 'reveal', 'kick']) if (f[k] > 0) f[k] = Math.max(0, f[k] - dt);
     if (f.seenUlt && !(f.reveal > 0)) f.seenUlt = false;   // (Allsight's warning lasts as long as it shows you)
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
@@ -1226,7 +1226,7 @@ const GAME = {
   // movement error in degrees: none below 28% of run speed (standing, or the instant a counter-strafe stops you),
   // the walk figure at half speed, the run figure at full speed, the jump figure in the air
   function moveErr(f, G) {
-    const A = G.acc, fr = f.od > 0 ? 0 : Math.hypot(f.vx, f.vz) / SPD;   // Overdrive: running never throws your aim
+    const A = G.acc, fr = Math.hypot(f.vx, f.vz) / SPD * (f.od > 0 ? .5 : 1);   // Overdrive: running throws your aim half as much
     let e = fr <= .28 ? 0 : fr <= .5 ? lp(0, A.walk, (fr - .28) / .22) : lp(A.walk, A.run, Math.min(1, (fr - .5) / .5));
     if (f.slide && f.ground) e = Math.min(e, lp(A.walk, A.run, .33));   // sliding: steadier than a run (a third of the way from walking to running)
     if (!f.ground) e = Math.max(e, A.jump); return e;
@@ -1327,7 +1327,7 @@ const GAME = {
   }
   function shootOne(f, extra, inBurst) {
     const G = gun(f), A = f.ammo[G.k]; A.mag--; f.stat.shots++;
-    if (!inBurst) f.fireT = Math.max(f.fireT, -.02) + 60 / (G.rpm * (G.spin ? 1 + G.spin * Math.min(1, f.spray / 14) : 1) * (f.od > 0 && !G.melee ? 1.12 : 1));   // (Overdrive: a little quicker on the trigger)   // keep the fraction of a tick, so the rate is exact
+    if (!inBurst) f.fireT = Math.max(f.fireT, -.02) + 60 / (G.rpm * (G.spin ? 1 + G.spin * Math.min(1, f.spray / 14) : 1) * (f.od > 0 && !G.melee ? 1.05 : 1));   // (Overdrive: a little quicker on the trigger)   // keep the fraction of a tick, so the rate is exact
     if (f.spray < .5) f.sseed = R() * TAU;
     const base = spreadOf(f) + extra * D2R, pt = patOf(f, G), a = R() * TAU, r = Math.sqrt(R()) * base, ps = (G.pspr || 0) * D2R; let landed = false;
     let y0 = 0, p0 = 0;
@@ -1380,7 +1380,7 @@ const GAME = {
   }
   function settleSpray(f, G, dt) {
     if (f.fireT < -.05 && !f.burst && f.spray > 0) { const from = f.sprayFrom || (f.sprayFrom = f.spray);
-      f.spray = Math.max(0, f.spray - dt * (f.surge > 0 ? 2 : 1) * Math.max(from, G.acc.free + 1 + (G.acc.inc ? G.acc.max / G.acc.inc : 4)) / G.acc.recov); if (!f.spray) f.sprayFrom = 0; }
+      f.spray = Math.max(0, f.spray - dt * (f.surge > 0 ? 1.5 : 1) * Math.max(from, G.acc.free + 1 + (G.acc.inc ? G.acc.max / G.acc.inc : 4)) / G.acc.recov); if (!f.spray) f.sprayFrom = 0; }
   }
   // (hacked by Lockdown: the main gun stays put away)
   function switchTo(f, slot) { unready(f); if (!f.guns[slot] || f.slot === slot || !f.alive) return; if (slot === 1 && f.hack > 0) { emit('abNo', f, 'x'); return; } f.slot = slot; f.reloadT = 0; f.autoReload = 0; f.scoped = 0; f.burst = null; f.spray = 0; f.fireT = Math.max(f.fireT, GUNS[f.guns[slot]].equip * .7); emit('swap', f); }
@@ -1456,12 +1456,13 @@ const GAME = {
 
   /* ---------- sight ---------- */
   // how far you can see from a to b before a wall, a Rampart or (unless told otherwise) a smoke gets in the way
-  function los(ax, ay, az, bx, by, bz, smoke = true) {
+  // who: the one looking. Inside a smoke you see nothing out of it, except Vex inside one of his own Veils
+  function los(ax, ay, az, bx, by, bz, smoke = true, who = null) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1e-6, d = [dx / L, dy / L, dz / L], o = [ax, ay, az];
     let t = rayGrid(ax, ay, az, d[0], d[1], d[2], L);
     for (const w of M.walls) { const tw = wallRay(o, d, w); if (tw > 0 && tw < t) t = tw; }
     if (smoke && M.kit && M.kit.lines && M.kit.lines.length) t = lineT(o, d, t);   // a Lightline: sight stops at it (bullets do not)
-    if (smoke) for (const s of M.smokes) { if (s.r < 1.5) continue; if (Math.hypot(ax - s.x, az - s.z) < s.r) return 0; const ts = raySphere(o, d, [s.x, s.y + 1.3, s.z], s.r * .92); if (ts > 0 && ts < t) t = ts; }
+    if (smoke) for (const s of M.smokes) { if (s.r < 1.5 || (who && s.by === who && who.op === 'vex')) continue; if (Math.hypot(ax - s.x, az - s.z) < s.r) return 0; const ts = raySphere(o, d, [s.x, s.y + 1.3, s.z], s.r * .92); if (ts > 0 && ts < t) t = ts; }
     if (smoke && mechOf() === 'grass') for (let q = 1.4; q < t - 1.4; q += .45) { const y = ay + d[1] * q, k = idx(Math.floor((ax + d[0] * q) / CS), Math.floor((az + d[2] * q) / CS)); if (k >= 0 && GRASS[k] && y < GRASS_H) { t = q; break; } }   // tall grass hides; bullets go through
     return t;
   }
@@ -1473,7 +1474,7 @@ const GAME = {
     if (b.phase > 0 && !(b.kick > 0)) return false;   // Phase: unseen even up close
     if (b.cloak > 0 && d > 7 && !(b.kick > 0)) return false;   // Shroud
     if (M.storm > .05 && d > lp(200, STORM_SIGHT, M.storm)) return false;   // a sandstorm: nobody sees far
-    for (const hy of [eyeY(b) - .05, b.y + .9]) { const L = Math.hypot(d, hy - ea); if (los(a.x, ea, a.z, b.x, hy, b.z) >= L - .25) return true; }
+    for (const hy of [eyeY(b) - .05, b.y + .9]) { const L = Math.hypot(d, hy - ea); if (los(a.x, ea, a.z, b.x, hy, b.z, true, a) >= L - .25) return true; }
     return false;
   }
 
@@ -1549,7 +1550,7 @@ const GAME = {
   function applyAbility(f, k, d) {
     const key = f.op + k;
     if (key === 'vexq') { if (![d.x, d.y, d.z].every(Number.isFinite)) return; f.blink = { t: BLINK_WIND, T: BLINK_WIND, x: d.x, y: d.y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; emit('blinkStart', f, f.blink); }
-    if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
+    if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12, by: f }; M.smokes.push(s); emit('smoke', s); }
     if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) { q.reveal = Math.max(q.reveal, 1); q.shownAt = M.time; } if (f === me()) say(M.fs.length > 2 ? 'RIVALS SHOWN' : 'RIVAL SHOWN', YOU); }   // (the rivals see a small SHOWN: 92-hud)
     if (key === 'irise') { const thrown = [d.vx, d.vy, d.vz].every(Number.isFinite), fl = thrown ? { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: FLARE_LIFE, fuse: -1, hits: 0, by: f } : { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
     if (key === 'bastionq') placeRampart(f, d);   // (48: it has health, and cracks as it loses it)
@@ -2025,12 +2026,12 @@ const GAME = {
     const r = kitAim2(f, key, d, S, alt); return r === undefined ? {} : r;   // (46: the C abilities and Vanta)
   }
   // Shockwave's circles: biggest first. A shock: rivals inside, in sight of its middle, are dazed and stung
-  const ZAP_R = [4.5, 3.6, 2.8], ZAP_DMG = 12;
+  const ZAP_R = [4.5, 3.6, 2.8], ZAP_DMG = 10;
   function zapShock(Z) {
     Z.shot = true; Z.after = 0;
     for (const v of localFs()) { if (!v.alive || !enemyOf(Z.by, v) || Math.hypot(v.x - Z.x, v.z - Z.z) > Z.r || Math.abs(v.y - Z.y) > 2.2) continue;
       if (los(Z.x, Z.y + .5, Z.z, v.x, v.y + 1, v.z, false) < Math.hypot(v.x - Z.x, v.y + .5 - Z.y, v.z - Z.z) - .4) continue;
-      v.daze = Math.max(v.daze, 2); applyDamage(v, ZAP_DMG, Z.by, false, 'shockwave'); if (v === me()) say('SHOCKED', WARN); }
+      v.daze = Math.max(v.daze, 1.2); applyDamage(v, ZAP_DMG, Z.by, false, 'shockwave'); if (v === me()) say('SHOCKED', WARN); }
     emit('zapShock', Z);
   }
   /* Talon's ult bow: the shot goes along the aim through up to BOW_WALLS walls (the outline while drawing shows where), and
@@ -2055,12 +2056,12 @@ const GAME = {
   const FWALL = { len: 14, thick: .75, T: 9, dmg: 3, v: 15, turn: 2.8, seg: .6, cloud: 2.2 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
   function emberHeal(v) { if (v.op !== 'ember' || !v.alive || v.hp >= 100) return; v.hp = Math.min(100, v.hp + EMBER_HEAL); v.healFx = M.time; }
   /* Axiom's Lockdown: R is how far the bubble reaches, wind the count, T how long a rival stays hacked */
-  const HACK = { R: 30, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
+  const HACK = { R: 30, wind: 10, T: 7 }, NULL_T = 3.5;   // (NULL_T: how long Vanta's Sunder nullifies)
   function hackFighter(v) { v.hack = HACK.T; v.hackAt = M.time; v.scoped = 0; v.burst = null; if (v.rdy) unready(v); if (v.slot === 1 && !v.net) switchTo(v, v.guns[2] ? 2 : 3); emit('hacked', v); }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
     const K2 = M.kit || (M.kit = freshKit());
-    if (key === 'novaq') { f.surge = 3.5; return true; }
+    if (key === 'novaq') { f.surge = 3; return true; }
     if (key === 'novae') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(Number.isFinite)) return false; const B = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, n: 0, by: f }; K2.balls.push(B); emit('ballThrow', B); return true; }
     if (key === 'wraithq') { f.cloak = 3.4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
@@ -2075,8 +2076,8 @@ const GAME = {
     if (key === 'vexx') { if (![d.x, d.z].every(Number.isFinite)) return false; const y = hAt(d.x, d.z); f.veil = { t: VEIL_T, T: VEIL_T, x: d.x, y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; f.scoped = 0; f.reloadT = 0;
       if (!f.net) { f.x = d.x; f.y = y; f.z = d.z; f.vx = f.vy = f.vz = 0; } emit('veilStart', f, f.veil); if (f === me()) say('NIGHTWALK', OPS.vex.col); return true; }
     if (key === 'irisx') { for (const q of M.fs) if (enemyOf(f, q)) q.reveal = Math.max(q.reveal, 6); for (const q of M.fs) if (enemyOf(f, q)) q.seenUlt = true; if (f === me()) say('ALLSIGHT', OPS.iris.col); return true; }   // (the rivals: YOU ARE SEEN, flashing red until it wears off: 92-hud)
-    if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 8; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
-    if (key === 'novax') { f.surge = 10; f.od = 10; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
+    if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 6; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
+    if (key === 'novax') { f.surge = 7; f.od = 7; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
     if (key === 'wraithx') { f.cloak = 8; f.phase = 8; if (f === me()) say('PHASE', OPS.wraith.col); return true; }
     if (key === 'talonx') { if (![d.x, d.y, d.z, d.dx, d.dy, d.dz, d.L].every(finite)) return false;
       if (!f.bot && !f.ultBow) f.ultBow = { left: BOW_SHOTS, until: M.time + 12 }; if (f.ultBow) { f.ultBow.left--; if (f.ultBow.left <= 0) f.ultBow = null; else if (!f.net) f.rdy = 'x'; }   // (three shots; the bow stays up for the next)
@@ -2191,7 +2192,7 @@ const GAME = {
     // Ignite: the firebomb arcs, and where it lands it burns
     for (const B of K2.bombs) {
       B.t += dt; B.vy -= 14 * dt; const sp = Math.hypot(B.vx, B.vy, B.vz) || 1, step = sp * dt, dx = B.vx / sp, dy = B.vy / sp, dz = B.vz / sp, hit = rayGrid(B.x, B.y, B.z, dx, dy, dz, step + .05);
-      if (hit < step + .05 || B.t > 3) { const x = B.x + dx * Math.max(0, hit - .1), z = B.z + dz * Math.max(0, hit - .1), y = hAt(x, z); B.done = true; const fire = B.big ? { x, z, y, r: 5.5, t: 8, T: 8, by: B.by, tick: 0, big: true } : { x, z, y, r: 3.2, t: 5, T: 5, by: B.by, tick: 0 }; K2.fires.push(fire); if (B.big) K2.magma.push({ x, y, z, t: MAGMA.wait, by: B.by }); emit('fireStart', fire); }
+      if (hit < step + .05 || B.t > 3) { const x = B.x + dx * Math.max(0, hit - .1), z = B.z + dz * Math.max(0, hit - .1), y = hAt(x, z); B.done = true; const fire = B.big ? { x, z, y, r: 5.5, t: 8, T: 8, by: B.by, tick: 0, big: true } : { x, z, y, r: 3.2, t: 4, T: 4, by: B.by, tick: 0 }; K2.fires.push(fire); if (B.big) K2.magma.push({ x, y, z, t: MAGMA.wait, by: B.by }); emit('fireStart', fire); }
       else { B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; }
     }
     K2.bombs = K2.bombs.filter(B => !B.done);
@@ -2220,7 +2221,7 @@ const GAME = {
     for (const F of K2.fires) {
       F.t -= dt; F.tick -= dt; if (F.tick > 1e-6) continue; F.tick += .25;
       for (const v of localFs()) if (v === F.by && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) emberHeal(v);   // Ember's own fire heals him
-      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 10.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
+      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 8, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
     }
     K2.fires = K2.fires.filter(F => F.t > 0);
     stepLock(dt);   // (48: Sentry, Tripwire, Slow Field canisters, Snare, Ward Beacon)
@@ -2461,7 +2462,7 @@ const GAME = {
   }
   /* ---------- 47 kit, third part: TESSEL (Architect) ----------
      Tessel builds the room a fight happens in, out of light.
-       C Bloom: a pink flower set on any surface (or, the other click, on the far side of a wall); C again opens it: a flash.
+       C Bloom: a lobbed seed of light that opens into a 3.4 m globe of glare for 9 s. It blocks sight as a smoke does.
        Q Lull: a lobbed lens that settles where it lands and waits, dormant. Triggered, for 7 s rivals within 4.5 m of it
          move at half speed. One bullet from a rival breaks the lens, dormant or not.
        E Lightline: two small posts and the line between them: from your feet along your aim (20 m, straight through
@@ -2478,7 +2479,7 @@ const GAME = {
          inside it move at half speed. Its walls are solid to feet: no one walks in or out until it falls.
      A Lightline is a sheet standing on a line across the floor: sight (los) stops where a ray crosses it, shots go on. Who
      walks through one is worked out on every device for every fighter, from the line and where they stand, so all agree. */
-  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 5.5, T: 7 }, TRIG = { r: 1e4, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 140 }, FLOWER = { open: .35, gone: .9, r: .22 };   // (no distance limits on her tools; Bloom: FLOWER)
+  const LINE = { len: 20, wide: 8, h: 3.3, T: 14, lit: 2.5 }, LULL = { r: 6.5, T: 7 }, TRIG = { r: 1e4, ang: .05, rad: .5, see: 60, losEvery: .15, glint: 6 }, BLOOM = { R: 3.4, T: 9 }, HOUSE = { half: 5, T: 10, reach: 140 }, FLOWER = { open: .35, gone: .9, r: .22 };   // (no distance limits on her tools; Bloom: FLOWER)
   const finite = v => typeof v === 'number' && isFinite(v);
   // in-place removal of what has run out (no new array each frame)
   const keepLive = o => o.t > 0;
@@ -2486,7 +2487,7 @@ const GAME = {
   // where the ability goes, on the caster's device (the preview draws the same)
   function tesselAim(f, key, d, S, alt) {
     const e = eyeY(f), lob = (sp, up) => ({ x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 });
-    if (key === 'tesselc') return flowerSpot(f, d, S, alt);   // Bloom: on the surface you aim at; the other click, on the far side of that wall
+    if (key === 'tesselc') return lob(alt ? 8 : 15, alt ? 2 : 3);   // Bloom: a lobbed seed that opens into a smoke of glare
     if (key === 'tesselq') return Object.assign(lob(alt ? 8 : 14, 3), { id: f.key + ':' + M.round + ':' + Math.round(M.time * 100) });
     let hx = d[0], hz = d[2]; const hl = Math.hypot(hx, hz);
     if (hl < .2) { hx = -Math.sin(f.yaw); hz = -Math.cos(f.yaw); } else { hx /= hl; hz /= hl; }
@@ -2543,8 +2544,7 @@ const GAME = {
   // the ability itself, the same on every device (what comes over the network is checked first)
   function tesselApply(f, key, d) {
     const K2 = M.kit;
-    if (key === 'tesselc') { if (![d.x, d.y, d.z, d.nx, d.ny, d.nz].every(finite)) return false; K2.flowers.push({ id: typeof d.id === 'string' && d.id ? d.id.slice(0, 48) : kitId(f, 'c') + ':' + (K2.flN = (K2.flN || 0) + 1), x: d.x, y: d.y, z: d.z, nx: d.nx, ny: d.ny, nz: d.nz, by: f, t: 0, pop: -1 }); emit('flowerSet', K2.flowers[K2.flowers.length - 1]); return true; }
-    if (key === 'tesselq') {
+    if (key === 'tesselc' || key === 'tesselq') {
       if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false;
       K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : f.key + ':lz' }); return true;
     }
@@ -2579,7 +2579,8 @@ const GAME = {
   // the ability key again: what of hers is set and waiting goes off (Bloom: every flower of hers; Lull: the newest; Lightline)
   function tesselRepress(f, k) {
     if (f.op !== 'tessel' || !M || !M.kit || (k !== 'c' && k !== 'q' && k !== 'e')) return false; const K2 = M.kit;
-    if (k === 'c') { const mine = K2.flowers.filter(F => F.by === f && F.pop < 0); if (!mine.length) return false; if (M.phase !== 'live') { if (f === me()) say('IT OPENS ONCE THE ROUND IS LIVE', DIM); return true; } for (const F of mine) flowerPop(F, false); return true; }
+    if (k === 'c') return false;   // Bloom is a lobbed smoke again: nothing of hers waits on C
+    if (k === 'x-flowers') { const mine = K2.flowers.filter(F => F.by === f && F.pop < 0); if (!mine.length) return false; if (M.phase !== 'live') { if (f === me()) say('IT OPENS ONCE THE ROUND IS LIVE', DIM); return true; } for (const F of mine) flowerPop(F, false); return true; }
     let D = null; for (const o of K2.devs) if (o.by === f && o.k === k) D = o; if (!D) return false;
     if (M.phase !== 'live') { if (f === me()) say('IT FIRES ONCE THE ROUND IS LIVE', DIM); return true; } if (f.lock > 0 || f.hack > 0 || f.null > 0) { emit('abNo', f, k); return true; } fireDev(D, false); return true;
   }
@@ -2697,8 +2698,8 @@ const GAME = {
     const dq = tesselDorm(f, 'q'), de = tesselDorm(f, 'e');
     // C Bloom: glare on a spot ahead of a push, or where a rival was last seen
     const flowerAt = (tx, tz) => botCast(f, 'c', { x: tx, y: hAt(tx, tz) + .25, z: tz, nx: 0, ny: 1, nz: 0, id: id() });
-    if (f.ab.c && !sees && side === 'att' && P.k === 'push' && near < 24 && near > 7 && roll) { const hs = HOLDS.filter(q => q.lane === P.lane || q.lane === 'any'), h = hs.length ? pick(hs) : null; if (h && Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 22) flowerAt(h.p[0], h.p[1]); }
-    else if (f.ab.c && last && !sees && dE > 6 && dE < 20 && side === 'def' && roll) flowerAt(last.x, last.z);
+    if (f.ab.c && !sees && side === 'att' && P.k === 'push' && near < 24 && near > 7 && roll) { const hs = HOLDS.filter(q => q.lane === P.lane || q.lane === 'any'), h = hs.length ? pick(hs) : null; if (h && Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 22) lobAt('c', h.p[0], h.p[1]); }
+    else if (f.ab.c && last && !sees && dE > 6 && dE < 20 && side === 'def' && roll) lobAt('c', last.x, last.z);
     // Q Lull: set on the way rivals come to a hold, or by the charge after a plant; on a rival just heard, it fires as it lands
     if (f.ab.q && !dq && !sees) {
       if (side === 'def' && P.k === 'hold' && there && look && Math.hypot(look[0] - f.x, look[1] - f.z) > 4 && roll) lobAt('q', look[0], look[1]);
@@ -2748,7 +2749,7 @@ const GAME = {
      its damage. As with every ability, what happens to a fighter is worked out on that fighter's own device and told to
      the others; what happens to a device (set, set off, picked up, broken, hurt) goes as a message with its name. */
   const SENTRY = { hp: 80, arc: .785, range: 22, lock: .6, rate: .25, dmg: 10, scan: .2, reveal: 1.5 };
-  const WIRE = { reach: 6, len: 8, h: .45, arm: 1.5, fuse: .4, r: 3.2, dmg: 60, lit: 3, see: 10 };
+  const WIRE = { reach: 6, len: 8, h: .45, arm: 1.5, fuse: .4, r: 3.2, dmg: 70, lit: 3, see: 10 };
   const CAN = { arm: 1, trip: 3.5, r: 5, T: 6, see: 12 };
   const RAMP = { hp: 500, T: 20, more: 8, reach: 4.5 };
   const BEACON = { hp: 60, T: 20, first: 15, every: 2, pulse: 5, r: 6, cap: 50 };
@@ -13472,6 +13473,10 @@ const GAME = {
     // --- over the whole view: scope, flash, the red of being hit
     if (P.scoped && G.scope && P.alive) { const r = Math.min(H * .46, 330); g.fillStyle = '#000'; g.beginPath(); g.rect(V.x0, V.y0, W, H); g.arc(640, 360, r, 0, TAU, true); g.fill(); g.strokeStyle = 'rgba(0,0,0,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(640 - r, 360); g.lineTo(640 + r, 360); g.moveTo(640, 360 - r); g.lineTo(640, 360 + r); g.stroke(); g.fillStyle = WARN; g.fillRect(639, 359, 2, 2); }
     if (P.flash > 0) { g.fillStyle = `rgba(255,255,255,${cl(P.flash / 1.2, 0, 1)})`; g.fillRect(V.x0, V.y0, W, H); }
+    // standing in a smoke: the smoke is drawn from outside only, so fill the view with it (Vex sees out of his own Veil)
+    if (P.alive) { const ey = eyeY(P); for (const s of M.smokes) { if (s.fire || s.r < 1.5) continue; const dh = Math.hypot(P.x - s.x, P.z - s.z), cy = s.y + 1.3; if (dh > s.r * .95 || ey < s.y - .3 || ey > cy + s.r * .95) continue;
+      const own = P.op === 'vex' && s.by === P, k = 1 - dh / s.r, c = s.heat ? '255,150,90' : s.glare ? '255,226,240' : s.grey ? '170,176,186' : '182,174,219';
+      g.fillStyle = `rgba(${c},${own ? .22 : Math.min(.97, .82 + k * .3)})`; g.fillRect(V.x0, V.y0, W, H); if (own) { g.strokeStyle = 'rgba(150,120,220,.5)'; g.lineWidth = 18; g.strokeRect(V.x0 + 9, V.y0 + 9, W - 18, H - 18); } break; } }
     statusFx(g, P, V, W, H, u);   // what abilities are doing to you: Exposed, slowed, in Gloom, warded, in a Duel Field
     if (M.hurt > 0) { const gr = g.createRadialGradient(640, 360, H * .35, 640, 360, H * .8); gr.addColorStop(0, 'rgba(255,60,50,0)'); gr.addColorStop(1, `rgba(255,60,50,${M.hurt * .5})`); g.fillStyle = gr; g.fillRect(V.x0, V.y0, W, H);
       const a = M.hurtDir - P.yaw + Math.PI; g.save(); g.translate(640, 360); g.rotate(-a); g.fillStyle = `rgba(255,90,77,${M.hurt * .8})`; g.beginPath(); g.arc(0, 0, 150 * u, Math.PI * 1.36, Math.PI * 1.64); g.arc(0, 0, 134 * u, Math.PI * 1.64, Math.PI * 1.36, true); g.fill(); g.restore(); }

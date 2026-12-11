@@ -12,6 +12,15 @@ const wx = x => (x + camPx() * 3) / TP;
 /* the wizard on top of his tower: a mood, and now and then something to say. Both fade back after a moment.
    slow is the slow-motion after a champion falls, banner the big wave sign. All of this is only for show */
 let wiz = { m: 'calm', t: 0, s: '', st: 0 }, slow = 0, banner = null;
+/* take-downs: knocked-out heroes spin away with stars round their heads, a ring bursts where they were hit, and a
+   coin flies up to the gold counter, which bumps when it lands */
+let kos = [], rings = [], flyC = [], goldBump = 0, lastKill = null;
+/* lite: on a slow computer (an old Chromebook) frames that keep running long switch to fewer pixels and fewer bits flying
+   about, so the game itself stays smooth. Remembered for the next visit */
+let lite = false, slowT = 0; try { lite = localStorage.getItem('ko-lite') === '1'; } catch (e) { }
+if (lite) GAME.maxDpr = 1;
+const BITS = () => lite ? 140 : 420;
+function liteCheck(dt) { if (lite || K.bot) return; if (dt > .031) slowT += dt; else slowT = Math.max(0, slowT - dt * .5); if (slowT > 2.5) { lite = true; GAME.maxDpr = 1; dispatchEvent(new Event('resize')); try { localStorage.setItem('ko-lite', '1'); } catch (e) { } say('SMOOTH MODE ON: THIS COMPUTER WAS STRUGGLING', 2); } }
 function wizMood(m, t = 1) { wiz.m = m; wiz.t = t; }
 function wizSay(a, m, t = 2.4) { if (K.bot) return; wiz.s = Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a; wiz.st = t; if (m) wizMood(m, t); }
 const WIZ = {
@@ -42,6 +51,8 @@ const isVil = () => !party || party.vil === MP.id, PKIND = ['runner', 'jumper', 
 // a sound, but not the same one twenty times in one frame
 const snd = (id, f, d, type, v, slide) => { if ((sfxN[id] || 0) >= 2) return; sfxN[id] = (sfxN[id] || 0) + 1; K.sfx(f, d, type, v, slide); };
 function begin(ti, seed, o = {}) {
+  kos = []; rings = []; flyC = [];
+  lastRun = { ti, seed, o }; lost = null;
   newTower(ti, seed, o); if (o.kind === 'party') S.nogrow = true; kind = o.kind || 'camp'; poolU = o.u != null ? o.u : ti;
   cam = camMax(); camHold = 0; inv = []; sel = -1; tool = 'place'; spd = 1; acc = 0; bits = []; shouts = []; bolts = []; bootFx = null; combo = 0; comboBest = 0; paid = 0; inbox = 0; sent = 0; K.score = 0;
   draft();
@@ -70,13 +81,20 @@ function doBuy(i) {
   else { const it = inv.find(q => q.k === o.k); if (it) it.n += o.b; else inv.push({ k: o.k, n: o.b }); if (sel < 0) sel = 0; }
   return true;
 }
+// raise every copy of a trap kind one level
+function doUp(i) {
+  const o = offers[i]; if (!o || o.perk || scr !== 'draft' || !canUp(o.k) || !owns(o.k)) return false; const p = upPrice(o.k);
+  if (gold() < p) { say('NOT ENOUGH GOLD'); K.sfx(160, .12, 'sawtooth', .06); return false; }
+  S.spent += p; S.lv[o.k] = lvOf(o.k) + 1; o.sold = true; o.upd = true; K.chime(660, [0, 4, 7, 12]); wizSay(`${TRAP[o.k].n} level ${lvOf(o.k) + 1}!`, 'laugh', 1.8); say(`${TRAP[o.k].n.toUpperCase()} UPGRADED TO LEVEL ${lvOf(o.k) + 1}`, 1.6); return true;
+}
+const owns = k => S.traps.some(t => t.k === k) || inv.some(q => q.k === k && q.n > 0) || (k === 'snapper' && Object.values(S.pit).some(p => p.snap)) || (k === 'pit' && Object.values(S.pit).some(p => !p.nat && !p.snap));
 function doReroll() { if (scr !== 'draft') return; if (gold() < S.rr) { say('NOT ENOUGH GOLD'); return; } S.spent += S.rr; S.rr += 4; offers = deal(); shopT = 0; K.sfx(440, .08, 'triangle', .07, 300); }
 function shopDone() {
   if (scr !== 'draft') return;
   if (mode === 'vs' && online() && S.wave > 0) { vs.hp[MP.id] = S.hp; vs.pk[MP.id] = S.wave; scr = 'wait'; waitMsg = 'Waiting for the other villains...'; MP.send({ t: 'pkd', w: S.wave, hp: S.hp }); hostNext(); } else toBuild();
 }
 const shopAsk = m => { if (coop()) ask(m); else applyDo(Object.assign({ tick: 0 }, m)); };
-function toBuild() { scr = 'build'; tool = 'place'; sel = inv.findIndex(q => q.n > 0); buildT = mode === 'vs' ? 45 : mode === 'party' ? 35 : 0; readyUp = false; vs.rdy = {}; }
+function toBuild() { inv = inv.filter(q => q.n > 0); scr = 'build'; tool = 'place'; sel = inv.findIndex(q => q.n > 0); buildT = mode === 'vs' ? 45 : mode === 'party' ? 35 : 0; readyUp = false; vs.rdy = {}; }
 /* everything that changes the tower goes through here, so that in a room the host can put it in order for everyone */
 function ask(m) {
   if (coop()) { if (MP.isHost()) hostDo(m); else MP.to(MP.hostId, Object.assign({ t: 'rq' }, m)); }
@@ -85,7 +103,7 @@ function ask(m) {
 function hostDo(m) {
   if (m.a === 'place') { const it = inv.find(q => q.k === m.k); if (S.running || scr !== 'build' || !it || it.n <= 0 || !spot(m.k, m.c, m.r).ok) return; }
   if (m.a === 'stomp' && (!S.running || S.boot > 0)) return;
-  if ((m.a === 'rm' || m.a === 'go') && scr !== 'build') return; if ((m.a === 'buy' || m.a === 'reroll' || m.a === 'shopdone') && scr !== 'draft') return;
+  if ((m.a === 'rm' || m.a === 'go') && scr !== 'build') return; if ((m.a === 'buy' || m.a === 'up' || m.a === 'reroll' || m.a === 'shopdone') && scr !== 'draft') return;
   const o = { t: 'do', a: m.a, k: m.k, c: m.c, r: m.r, x: m.x, i: m.i, tick: S.tick + 6 }; MP.send(o); applyDo(o);
 }
 function applyDo(m) {
@@ -98,6 +116,7 @@ function applyDo(m) {
   else if (m.a === 'rm') { if (removeAt(m.c, m.r)) { puff(m.c + .5, m.r + .5, ['#aaa'], 6, 4); K.sfx(200, .1, 'triangle', .08, -100); } }
   else if (m.a === 'buy') doBuy(m.i);
   else if (m.a === 'reroll') doReroll();
+  else if (m.a === 'up') doUp(m.i);
   else if (m.a === 'shopdone') shopDone();
   else if (m.a === 'go') go();
 }
@@ -128,11 +147,11 @@ function askGo() {
 }
 function checkReady() { if (mode === 'vs' && MP.isHost() && scr === 'build' && alive().every(p => vs.rdy[p.id])) { MP.send({ t: 'go' }); go(); } }
 const alive = () => roster.filter(p => !vs.out[p.id]);
-function packWorld() { return { coins: S.coins, bonus: S.bonus, spent: S.spent, cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, maxHp: S.maxHp }; }
+function packWorld() { return { coins: S.coins, bonus: S.bonus, spent: S.spent, cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : S.pit[c].snap ? 's' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, lv: S.lv, maxHp: S.maxHp }; }
 function applyWorld(w) {
   if (w.coins != null) { S.coins = w.coins; S.bonus = w.bonus; S.spent = w.spent; }
-  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); const was = S.cols; S.cols = w.cols; S.c1 = S.cols - 5; S.door = S.cols - 2.7; cam += S.cols - was; S.pit = {}; w.pit.forEach(c => { const n = String(c)[0] === 'n'; S.pit[n ? +String(c).slice(1) : +c] = { fill: 0, plank: false, nat: n }; });
-  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
+  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); const was = S.cols; S.cols = w.cols; S.c1 = S.cols - 5; S.door = S.cols - 2.7; cam += S.cols - was; S.pit = {}; w.pit.forEach(c => { const p0 = String(c)[0], n = p0 === 'n', sn = p0 === 's'; S.pit[n || sn ? +String(c).slice(1) : +c] = { fill: 0, plank: false, nat: n, snap: sn, cd: 0 }; });
+  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.lv = w.lv || {}; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
 }
 function waveDone() {
   { const clean = S.wgot === 0, b = 8 + 2 * S.wave + (clean ? 10 : 0); S.bonus += b; S.lastBonus = { b, clean }; }
@@ -173,17 +192,20 @@ function win() {
   if (kind === 'camp' && mode === 'solo' && !K.bot) { bank(); won = { ti: S.ti, st, text, t: 0, nt: TRAPS.filter(t => t.u === S.ti + 1) }; scr = 'won'; return; }
   scr = 'end'; K.over({ title: `${S.T.n} is safe!`, text, delay: 900 });
 }
-let won = null;
+let won = null, lost = null, lastRun = null;
 // keep the coins and best score now, the way the game-over screen would
 function bank() { const s = K.save; s.coins += K.runCoins; K.runCoins = 0; if (K.score > s.best) s.best = K.score; s.plays = (s.plays || 0); K.persist(); }
 function nextTower() { const ti = won.ti + 1; won = null; begin(ti, 1000 + ti * 77 + (sv().stars[ti] ? Math.floor(Math.random() * 9999) : 0)); }
 function againTower() { const ti = won.ti; won = null; begin(ti, 1000 + ti * 77 + Math.floor(Math.random() * 9999)); }
-function toMap() { won = null; S = null; scr = 'menu'; }
+function toMap() { won = null; lost = null; S = null; scr = 'menu'; }
+function retry() { const r = lastRun; lost = null; if (!r) return toMap(); begin(r.ti, r.o.kind === 'daily' ? r.seed : r.o.endless ? 1 + Math.floor(Math.random() * 1e9) : 1000 + r.ti * 77 + Math.floor(Math.random() * 9999), r.o); }
 function vsFinish() { if (alive().every(p => (vs.pk[p.id] || 0) >= 99 || vs.out[p.id])) { MP.send({ t: 'end' }); vsEnd(); } }
 function lose() {
   const s = sv(); K.shake(14); K.noise(.5, .2, 200);
   if (mode === 'vs' && online()) { scr = 'wait'; waitMsg = 'They got in! Watching the others...'; if (MP.isHost()) { hostNext(); vsFinish(); } return; }
   if (S.endless) { s.endless = Math.max(s.endless, S.wave - 1); K.persist(); }
+  // solo games lose on their own screen too: what happened, what they learned, and straight back in
+  if (mode === 'solo' && !K.bot) { bank(); lost = { t: 0, ti: S.ti, w: S.wave, endless: S.endless, best: s.endless, iq: smarts(S.wave), knew: S.lessons.filter(k => !SKILLS[k]).slice(0, 3), stopped: S.stopped, combo: comboBest, name: S.T.n }; wizMood('gasp', 99); scr = 'lost'; return; }
   scr = 'end'; K.over({ title: 'They got in!', text: S.endless ? `You held for ${S.wave - 1} waves. Best ${s.endless}` : `Wave ${S.wave} of ${WAVES} at ${S.T.n}. The door bell is ringing...`, delay: 900 });
 }
 /* ---------- the party mode: one villain builds, everyone else plays a hero ---------- */
@@ -241,7 +263,7 @@ function onMsg(m) {
   }
 }
 /* ---------- what you see and hear when things happen ---------- */
-function puff(x, y, cols, n, sp, o = {}) { for (let i = 0; i < n && bits.length < 420; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random() * .7); bits.push({ x, y, vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0) - (o.up || 0), g: o.g == null ? 18 : o.g, t: 0, m: (o.life || .5) * (.6 + Math.random() * .7), c: cols[Math.floor(Math.random() * cols.length)], s: o.s || (Math.random() < .5 ? 1 : 2), spr: o.spr }); } }
+function puff(x, y, cols, n, sp, o = {}) { for (let i = 0; i < n && bits.length < BITS(); i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random() * .7); bits.push({ x, y, vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0) - (o.up || 0), g: o.g == null ? 18 : o.g, t: 0, m: (o.life || .5) * (.6 + Math.random() * .7), c: cols[Math.floor(Math.random() * cols.length)], s: o.s || (Math.random() < .5 ? 1 : 2), spr: o.spr }); } }
 const shout = (x, y, s, c, n) => pop(x, y, s, c, n);
 const pop = (x, y, s, c = '#fff', n = 14) => { if (shouts.length < 24) shouts.push({ x, y, s, c, n, t: 0 }); };
 const SHOUT = ['NICE!', 'WHAM!', 'KA-POW!', 'SPLAT-TASTIC!', 'UNSTOPPABLE!', 'LEGENDARY!'];
@@ -255,7 +277,12 @@ function events() {
       if (e.e === 'fall') { puff(x, GR + 1.3, ['#5ab8ff', '#fff', '#2a7ad0'], 8, 6, { up: 6 }); snd('fall', 520, .25, 'sine', .07, -380); }
       else if (e.e === 'eat') { puff(x, y, [H.c[0], '#fff'], 5, 4); }
       else { puff(x, y, [H.c[0], H.c[1], '#fff'], e.boss ? 30 : 7, e.boss ? 10 : 6, { up: 3 }); puff(x, y, ['#ffd23f'], e.boss ? 8 : 2, 5, { up: 7, spr: 'star', life: .7 }); if (e.e === 'squash') puff(x, y + .4, ['#e8e0d0'], 6, 5, { g: 0, life: .25 }); snd('pop', 620 + Math.min(combo, 24) * 28, .07, 'square', .06, 300); }
-      puff(x, y, ['#ffd23f'], 1, 2, { up: 9, spr: 'coin', life: .8 });
+      if (!K.bot) {
+        if (e.e !== 'fall' && e.e !== 'eat' && kos.length < (lite ? 12 : 40)) { const d = Math.random() < .5 ? -1 : 1; kos.push({ x, y: y + .5, k: e.k, sc: e.boss ? 2.2 : e.k === 'tank' ? 1.35 : 1, vx: d * (2 + Math.random() * 4), vy: -11 - Math.random() * 5, r: 0, vr: d * (10 + Math.random() * 8), t: 0 }); }
+        if (rings.length < (lite ? 8 : 30)) rings.push({ x, y, t: 0, big: e.boss || combo % 10 === 0, c: combo >= 20 ? '#ff7a5a' : '#ffd23f' });
+        if (flyC.length < 30) flyC.push({ x0: x * TP - camPx() * 3, y0: y * TP, t: -Math.min(.3, flyC.length * .03), n: e.boss ? 12 : e.k === 'tank' ? 3 : 1 });
+        lastKill = { x, y };
+      } else puff(x, y, ['#ffd23f'], 1, 2, { up: 9, spr: 'coin', life: .8 });
       if (e.boss) { slow = 1.1; freeze = .12; wizSay(WIZ.champ, 'laugh', 2.2); K.shake(10); pop(x, y - 1.5, 'CHAMPION DOWN!', '#ffd23f', 20); K.chime(392, [0, 4, 7, 12]); }
       if (mode === 'vs' && online() && ++sent % 5 === 0) MP.send({ t: 'snd' });
       if (e.e !== 'burn') continue;
@@ -294,7 +321,8 @@ function events() {
     }
   }
   S.ev.length = 0;
-  if (kills >= 6) freeze = .07;
+  if (kills >= 2 && lastKill && !K.bot) { pop(lastKill.x, lastKill.y - 2.2, kills >= 5 ? `MULTI x${kills}!` : ['', '', 'DOUBLE!', 'TRIPLE!', 'QUAD!'][kills], kills >= 4 ? '#ff7a5a' : '#8affb0', 12 + Math.min(kills, 8) * 2); K.sfx(880 + kills * 90, .09, 'square', .05, 400); if (kills >= 3) K.shake(2 + kills); }
+  if (kills >= 6) freeze = .07; else if (kills >= 3) freeze = Math.max(freeze, .035);
 }
 function tick(dt) {
   if (noteT > 0) noteT -= dt; sfxN = {};
@@ -303,7 +331,10 @@ function tick(dt) {
   for (const b of bolts) b.t -= dt; if (bolts.length) bolts = bolts.filter(b => b.t > 0);
   if (bootFx) { bootFx.t += dt; if (bootFx.t > .55) bootFx = null; }
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) endCombo(); }
-  if (won) won.t += dt;
+  if (won) won.t += dt; if (lost) lost.t += dt; if (scr === 'run') liteCheck(dt);
+  for (const o of kos) { o.t += dt; o.vy += 34 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.vr * dt; if (o.t > 1 && !o.done) { o.done = 1; puff(o.x, o.y, ['#fff', '#e8e0ff'], 6, 3, { g: 0, life: .3 }); } } if (kos.length) kos = kos.filter(o => o.t < 1);
+  for (const r of rings) r.t += dt; if (rings.length) rings = rings.filter(r => r.t < .3);
+  if (goldBump > 0) goldBump -= dt; for (const c of flyC) { c.t += dt; if (c.t >= .55 && !c.got) { c.got = 1; goldBump = .18; snd('co', 1320 + Math.min(combo, 20) * 20, .05, 'square', .035); } } if (flyC.length) flyC = flyC.filter(c => c.t < .55);
   if (wiz.t > 0) wiz.t -= dt; if (wiz.st > 0) wiz.st -= dt; if (slow > 0) slow -= dt; if (banner) { banner.t += dt; if (banner.t > 2.4) banner = null; }
   if (scr === 'build' && panT > 0 && S) { panT -= dt; cam += (0 - cam) * Math.min(1, dt * 3); camHold = 1; }
   if (S) {
@@ -357,6 +388,7 @@ Object.assign(GAME, {
   up(x, y) { drag = false; mapDrag = false; if (party && !isVil()) padSet(x, y, 0); },
   key(code, d) {
     held[code] = d; if (!d || !S) return; if (party && !isVil()) return;
+    if (scr === 'lost' && lost && lost.t > .8 && (code === 'Space' || code === 'Enter')) { retry(); return; }
     if (scr === 'won' && (code === 'Space' || code === 'Enter')) { if (won.ti < 9) nextTower(); else toMap(); return; }
     if (code === 'Space' || code === 'Enter') { if (scr === 'build') askGo(); else if (scr === 'draft' && isVil()) shopAsk({ a: 'shopdone' }); else if (scr === 'run') spd = spd === 1 ? 2 : 1; }
     if (code === 'KeyF') camFollow = true; if (code === 'KeyR' && scr === 'draft' && isVil()) shopAsk({ a: 'reroll' }); if (code === 'KeyB' && scr === 'build') tool = 'boot'; if (code === 'KeyX' && scr === 'build') tool = 'remove';
@@ -365,8 +397,8 @@ Object.assign(GAME, {
   esc() { if (mode === 'solo' && scr === 'draft' && S && S.wave === 0) { scr = 'menu'; S = null; return true; } return false; },
   bot() {},
   wheel(d) { if (S) scroll(d / 40); },
-  test: { won: () => won, next: () => nextTower(), win: () => win(), cam: v => { if (v != null) { cam = v; camHold = 9; camFollow = false; } return cam; }, follow: () => camFollow, begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
-    place: (k, c, r) => ask({ a: 'place', k, c, r }), buy: i => shopAsk({ a: 'buy', i }), reroll: () => shopAsk({ a: 'reroll' }), done: () => shopAsk({ a: 'shopdone' }), gold: () => gold(), stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
+  test: { lite: () => lite, won: () => won, next: () => nextTower(), win: () => win(), cam: v => { if (v != null) { cam = v; camHold = 9; camFollow = false; } return cam; }, follow: () => camFollow, begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
+    place: (k, c, r) => ask({ a: 'place', k, c, r }), buy: i => shopAsk({ a: 'buy', i }), up: i => shopAsk({ a: 'up', i }), reroll: () => shopAsk({ a: 'reroll' }), done: () => shopAsk({ a: 'shopdone' }), gold: () => gold(), stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
 });
 // the mouse wheel (or a trackpad swipe) scrolls along the road
 addEventListener('wheel', e => { if (K.state === 'play' && S && scr !== 'menu') GAME.wheel(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY); }, { passive: true });

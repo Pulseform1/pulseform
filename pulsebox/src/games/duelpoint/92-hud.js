@@ -559,6 +559,10 @@
     // --- over the whole view: scope, flash, the red of being hit
     if (P.scoped && G.scope && P.alive) { const r = Math.min(H * .46, 330); g.fillStyle = '#000'; g.beginPath(); g.rect(V.x0, V.y0, W, H); g.arc(640, 360, r, 0, TAU, true); g.fill(); g.strokeStyle = 'rgba(0,0,0,.9)'; g.lineWidth = 2; g.beginPath(); g.moveTo(640 - r, 360); g.lineTo(640 + r, 360); g.moveTo(640, 360 - r); g.lineTo(640, 360 + r); g.stroke(); g.fillStyle = WARN; g.fillRect(639, 359, 2, 2); }
     if (P.flash > 0) { g.fillStyle = `rgba(255,255,255,${cl(P.flash / 1.2, 0, 1)})`; g.fillRect(V.x0, V.y0, W, H); }
+    // standing in a smoke: the smoke is drawn from outside only, so fill the view with it (Vex sees out of his own Veil)
+    if (P.alive) { const ey = eyeY(P); for (const s of M.smokes) { if (s.fire || s.r < 1.5) continue; const dh = Math.hypot(P.x - s.x, P.z - s.z), cy = s.y + 1.3; if (dh > s.r * .95 || ey < s.y - .3 || ey > cy + s.r * .95) continue;
+      const own = P.op === 'vex' && s.by === P, k = 1 - dh / s.r, c = s.heat ? '255,150,90' : s.glare ? '255,226,240' : s.grey ? '170,176,186' : '182,174,219';
+      g.fillStyle = `rgba(${c},${own ? .22 : Math.min(.97, .82 + k * .3)})`; g.fillRect(V.x0, V.y0, W, H); if (own) { g.strokeStyle = 'rgba(150,120,220,.5)'; g.lineWidth = 18; g.strokeRect(V.x0 + 9, V.y0 + 9, W - 18, H - 18); } break; } }
     statusFx(g, P, V, W, H, u);   // what abilities are doing to you: Exposed, slowed, in Gloom, warded, in a Duel Field
     if (M.hurt > 0) { const gr = g.createRadialGradient(640, 360, H * .35, 640, 360, H * .8); gr.addColorStop(0, 'rgba(255,60,50,0)'); gr.addColorStop(1, `rgba(255,60,50,${M.hurt * .5})`); g.fillStyle = gr; g.fillRect(V.x0, V.y0, W, H);
       const a = M.hurtDir - P.yaw + Math.PI; g.save(); g.translate(640, 360); g.rotate(-a); g.fillStyle = `rgba(255,90,77,${M.hurt * .8})`; g.beginPath(); g.arc(0, 0, 150 * u, Math.PI * 1.36, Math.PI * 1.64); g.arc(0, 0, 134 * u, Math.PI * 1.64, Math.PI * 1.36, true); g.fill(); g.restore(); }

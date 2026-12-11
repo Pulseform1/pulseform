@@ -34,12 +34,12 @@
     const r = kitAim2(f, key, d, S, alt); return r === undefined ? {} : r;   // (46: the C abilities and Vanta)
   }
   // Shockwave's circles: biggest first. A shock: rivals inside, in sight of its middle, are dazed and stung
-  const ZAP_R = [4.5, 3.6, 2.8], ZAP_DMG = 12;
+  const ZAP_R = [4.5, 3.6, 2.8], ZAP_DMG = 10;
   function zapShock(Z) {
     Z.shot = true; Z.after = 0;
     for (const v of localFs()) { if (!v.alive || !enemyOf(Z.by, v) || Math.hypot(v.x - Z.x, v.z - Z.z) > Z.r || Math.abs(v.y - Z.y) > 2.2) continue;
       if (los(Z.x, Z.y + .5, Z.z, v.x, v.y + 1, v.z, false) < Math.hypot(v.x - Z.x, v.y + .5 - Z.y, v.z - Z.z) - .4) continue;
-      v.daze = Math.max(v.daze, 2); applyDamage(v, ZAP_DMG, Z.by, false, 'shockwave'); if (v === me()) say('SHOCKED', WARN); }
+      v.daze = Math.max(v.daze, 1.2); applyDamage(v, ZAP_DMG, Z.by, false, 'shockwave'); if (v === me()) say('SHOCKED', WARN); }
     emit('zapShock', Z);
   }
   /* Talon's ult bow: the shot goes along the aim through up to BOW_WALLS walls (the outline while drawing shows where), and
@@ -64,12 +64,12 @@
   const FWALL = { len: 14, thick: .75, T: 9, dmg: 3, v: 15, turn: 2.8, seg: .6, cloud: 2.2 }, MAGMA = { wait: .55, n: 6, r: 7, up: 7, fly: .9, pr: 1.7, pt: 5 }, EMBER_HEAL = 3;
   function emberHeal(v) { if (v.op !== 'ember' || !v.alive || v.hp >= 100) return; v.hp = Math.min(100, v.hp + EMBER_HEAL); v.healFx = M.time; }
   /* Axiom's Lockdown: R is how far the bubble reaches, wind the count, T how long a rival stays hacked */
-  const HACK = { R: 30, wind: 10, T: 7 }, NULL_T = 4.5;   // (NULL_T: how long Vanta's Sunder nullifies)
+  const HACK = { R: 30, wind: 10, T: 7 }, NULL_T = 3.5;   // (NULL_T: how long Vanta's Sunder nullifies)
   function hackFighter(v) { v.hack = HACK.T; v.hackAt = M.time; v.scoped = 0; v.burst = null; if (v.rdy) unready(v); if (v.slot === 1 && !v.net) switchTo(v, v.guns[2] ? 2 : 3); emit('hacked', v); }
   // the ability itself, the same on every device
   function kitApply(f, key, d) {
     const K2 = M.kit || (M.kit = freshKit());
-    if (key === 'novaq') { f.surge = 3.5; return true; }
+    if (key === 'novaq') { f.surge = 3; return true; }
     if (key === 'novae') { if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(Number.isFinite)) return false; const B = { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, n: 0, by: f }; K2.balls.push(B); emit('ballThrow', B); return true; }
     if (key === 'wraithq') { f.cloak = 3.4; return true; }
     if (key === 'wraithe') { const D = { id: kitId(f, 'e') + ':' + Math.round(M.time * 10), x: d.x + d.dx * .8, z: d.z + d.dz * .8, dx: d.dx, dz: d.dz, t: 4, T: 4, by: f, seen: {}, walkT: 0 }; D.y = hAt(D.x, D.z); K2.decoys.push(D); emit('decoy', D); return true; }
@@ -84,8 +84,8 @@
     if (key === 'vexx') { if (![d.x, d.z].every(Number.isFinite)) return false; const y = hAt(d.x, d.z); f.veil = { t: VEIL_T, T: VEIL_T, x: d.x, y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; f.scoped = 0; f.reloadT = 0;
       if (!f.net) { f.x = d.x; f.y = y; f.z = d.z; f.vx = f.vy = f.vz = 0; } emit('veilStart', f, f.veil); if (f === me()) say('NIGHTWALK', OPS.vex.col); return true; }
     if (key === 'irisx') { for (const q of M.fs) if (enemyOf(f, q)) q.reveal = Math.max(q.reveal, 6); for (const q of M.fs) if (enemyOf(f, q)) q.seenUlt = true; if (f === me()) say('ALLSIGHT', OPS.iris.col); return true; }   // (the rivals: YOU ARE SEEN, flashing red until it wears off: 92-hud)
-    if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 8; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
-    if (key === 'novax') { f.surge = 10; f.od = 10; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
+    if (key === 'bastionx') { f.hp = 100; f.sh = Math.max(f.sh, 50); f.guard = 6; if (f === me()) say('BULWARK', OPS.bastion.col); return true; }
+    if (key === 'novax') { f.surge = 7; f.od = 7; if (f === me()) say('OVERDRIVE', OPS.nova.col); return true; }
     if (key === 'wraithx') { f.cloak = 8; f.phase = 8; if (f === me()) say('PHASE', OPS.wraith.col); return true; }
     if (key === 'talonx') { if (![d.x, d.y, d.z, d.dx, d.dy, d.dz, d.L].every(finite)) return false;
       if (!f.bot && !f.ultBow) f.ultBow = { left: BOW_SHOTS, until: M.time + 12 }; if (f.ultBow) { f.ultBow.left--; if (f.ultBow.left <= 0) f.ultBow = null; else if (!f.net) f.rdy = 'x'; }   // (three shots; the bow stays up for the next)
@@ -200,7 +200,7 @@
     // Ignite: the firebomb arcs, and where it lands it burns
     for (const B of K2.bombs) {
       B.t += dt; B.vy -= 14 * dt; const sp = Math.hypot(B.vx, B.vy, B.vz) || 1, step = sp * dt, dx = B.vx / sp, dy = B.vy / sp, dz = B.vz / sp, hit = rayGrid(B.x, B.y, B.z, dx, dy, dz, step + .05);
-      if (hit < step + .05 || B.t > 3) { const x = B.x + dx * Math.max(0, hit - .1), z = B.z + dz * Math.max(0, hit - .1), y = hAt(x, z); B.done = true; const fire = B.big ? { x, z, y, r: 5.5, t: 8, T: 8, by: B.by, tick: 0, big: true } : { x, z, y, r: 3.2, t: 5, T: 5, by: B.by, tick: 0 }; K2.fires.push(fire); if (B.big) K2.magma.push({ x, y, z, t: MAGMA.wait, by: B.by }); emit('fireStart', fire); }
+      if (hit < step + .05 || B.t > 3) { const x = B.x + dx * Math.max(0, hit - .1), z = B.z + dz * Math.max(0, hit - .1), y = hAt(x, z); B.done = true; const fire = B.big ? { x, z, y, r: 5.5, t: 8, T: 8, by: B.by, tick: 0, big: true } : { x, z, y, r: 3.2, t: 4, T: 4, by: B.by, tick: 0 }; K2.fires.push(fire); if (B.big) K2.magma.push({ x, y, z, t: MAGMA.wait, by: B.by }); emit('fireStart', fire); }
       else { B.x += B.vx * dt; B.y += B.vy * dt; B.z += B.vz * dt; }
     }
     K2.bombs = K2.bombs.filter(B => !B.done);
@@ -229,7 +229,7 @@
     for (const F of K2.fires) {
       F.t -= dt; F.tick -= dt; if (F.tick > 1e-6) continue; F.tick += .25;
       for (const v of localFs()) if (v === F.by && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) emberHeal(v);   // Ember's own fire heals him
-      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 10.5, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
+      for (const v of localFs()) if (enemyOf(F.by, v) && Math.hypot(v.x - F.x, v.z - F.z) < F.r && Math.abs(v.y - F.y) < 1.6) { applyDamage(v, F.big ? 10 : 8, F.by, false, F.big ? 'inferno' : 'ignite'); if (v.bot) v.bot.hitBy = { x: F.x, z: F.z, t: M.time }; }
     }
     K2.fires = K2.fires.filter(F => F.t > 0);
     stepLock(dt);   // (48: Sentry, Tripwire, Slow Field canisters, Snare, Ward Beacon)
