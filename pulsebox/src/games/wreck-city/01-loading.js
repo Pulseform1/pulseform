@@ -145,15 +145,15 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 #wcLoad .wl-row{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:6px;padding:0 2px}
 #wcLoad .wl-msg{font:900 clamp(11px,1.8vh,14px) Nunito,system-ui,sans-serif;letter-spacing:.16em;color:#d9cfc4;text-transform:uppercase;text-shadow:0 2px 0 #000}
 #wcLoad .wl-pct{font-size:clamp(22px,3.8vh,32px);line-height:1;color:#ffd23f;-webkit-text-stroke:5px ${O};paint-order:stroke fill;font-variant-numeric:tabular-nums}#wcLoad .wl-pct small{font-size:.6em}
-#wcLoad .wl-bar{position:relative;height:clamp(28px,4.4vh,38px);border:3px solid ${O};border-radius:8px;overflow:hidden;background:radial-gradient(circle at 30% 40%,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/7px 7px,radial-gradient(circle at 70% 70%,rgba(0,0,0,.35) 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(180deg,#34323a 0 28%,#25232b 28%,#1c1a21);box-shadow:0 4px 0 rgba(0,0,0,.45)}
+#wcLoad .wl-bar{position:relative;height:clamp(42px,6.6vh,57px);border:3px solid ${O};border-radius:8px;overflow:hidden;background:radial-gradient(circle at 30% 40%,rgba(255,255,255,.05) 1px,transparent 1.5px) 0 0/7px 7px,radial-gradient(circle at 70% 70%,rgba(0,0,0,.35) 1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(180deg,#34323a 0 28%,#25232b 28%,#1c1a21);box-shadow:0 4px 0 rgba(0,0,0,.45)}
 #wcLoad .wl-bar:before{content:'';position:absolute;left:0;right:0;top:0;height:28%;background:repeating-linear-gradient(90deg,#b8b3aa 0 30px,${O} 30px 32px,#99948c 32px 62px,${O} 62px 64px);border-bottom:2px solid ${O}}
 #wcLoad .wl-line,#wcLoad .wl-paint{position:absolute;left:10px;top:calc(28% + 2px);bottom:0;right:10px}
-#wcLoad .wl-line:before,#wcLoad .wl-paint:before{content:'';position:absolute;left:0;width:calc(100vw);max-width:500px;top:58%;height:3px;margin-top:-1.5px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 14px,transparent 14px 36px)}
+#wcLoad .wl-line:before,#wcLoad .wl-paint:before{content:'';position:absolute;left:0;width:calc(100vw);max-width:500px;top:58%;height:4px;margin-top:-2px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 14px,transparent 14px 36px)}
 #wcLoad .wl-paint{right:auto;width:0;overflow:hidden}
 #wcLoad .wl-paint:before{background:repeating-linear-gradient(90deg,#ffd23f 0 14px,transparent 14px 36px);box-shadow:none;border-radius:1px}
 #wcLoad .wl-head{position:absolute;top:calc(28% + 2px);bottom:0;left:10px;width:0}
 #wcLoad .wl-guy,#wcLoad .wl-zom{bottom:2px;height:132%;aspect-ratio:20/28;z-index:2}
-#wcLoad .wl-guy{left:-16px;animation:wlBob .32s ease-in-out infinite}#wcLoad .wl-zom{left:-58px;aspect-ratio:22/28;animation:wlBob .5s ease-in-out infinite}
+#wcLoad .wl-guy{left:-24px;animation:wlBob .32s ease-in-out infinite}#wcLoad .wl-zom{left:-87px;aspect-ratio:22/28;animation:wlBob .5s ease-in-out infinite}
 #wcLoad .wl-guy svg,#wcLoad .wl-zom svg{display:block;width:100%;height:100%;overflow:visible}
 @keyframes wlBob{50%{transform:translateY(-8%)}}
 #wcLoad .wl-l1,#wcLoad .wl-l2,#wcLoad .wl-a1,#wcLoad .wl-a2{transform-box:view-box}
@@ -161,7 +161,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
 #wcLoad .wl-guy .wl-a1,#wcLoad .wl-guy .wl-a2{transform-origin:10px 11px;animation:wlStride .32s linear infinite alternate-reverse}#wcLoad .wl-guy .wl-a2{animation-direction:alternate}
 #wcLoad .wl-zom .wl-l1,#wcLoad .wl-zom .wl-l2{transform-origin:10px 18px;animation:wlShuf .5s ease-in-out infinite alternate}#wcLoad .wl-zom .wl-l2{animation-direction:alternate-reverse}
 @keyframes wlStride{from{transform:rotate(-38deg)}to{transform:rotate(38deg)}}@keyframes wlShuf{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
-#wcLoad .wl-puff{left:-18px;bottom:3px;width:4px;height:4px;border-radius:50%;background:rgba(220,210,200,.55);animation:wlPuff .45s linear infinite}#wcLoad .wl-puff.p2{animation-delay:-.22s}
+#wcLoad .wl-puff{left:-27px;bottom:4px;width:6px;height:6px;border-radius:50%;background:rgba(220,210,200,.55);animation:wlPuff .45s linear infinite}#wcLoad .wl-puff.p2{animation-delay:-.22s}
 @keyframes wlPuff{from{transform:translate(0,0) scale(.6);opacity:.9}to{transform:translate(-9px,-4px) scale(1.4);opacity:0}}
 #wcLoad .wl-ash{bottom:-2vh;width:3px;height:3px;border-radius:50%;background:#ffb070;box-shadow:0 0 6px #ff7a3a;opacity:0;animation:wlAsh linear infinite}
 @keyframes wlAsh{0%{transform:translate(0,0);opacity:0}10%{opacity:.85}100%{transform:translate(var(--dx),-70vh);opacity:0}}
