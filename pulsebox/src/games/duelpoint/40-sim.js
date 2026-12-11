@@ -73,7 +73,7 @@
     if (f.slideStand && !I.crouch) f.slideStand = false;
     f.crouch = cl(f.crouch + ((I.crouch && !f.slideStand) || f.slide ? 1 : -1) * dt * 8, 0, 1);
     let sp = (f.sprinting ? SPRINT : f.crouch > .5 ? CSPD : I.walk ? WALK : SPD) * G.spd; if (f.scoped) sp *= G.scope ? .55 : .76;
-    sp *= (f.od > 0 ? 1.38 : f.surge > 0 ? 1.3 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? (f.leech ? SNARE.slow : .35) : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
+    sp *= (f.od > 0 ? 1.25 : f.surge > 0 ? 1.22 : 1) * (f.daze > 0 ? .6 : 1) * (f.snare > 0 ? (f.leech ? SNARE.slow : .35) : 1) * (f.slowF > 0 ? .5 : 1);   // Surge, a Shockwave's daze, a Snare, a Slow Field
     if (f.tagT > 0) { sp *= lp(1, f.tagK || 1, cl(f.tagT / .12, 0, 1)); f.tagT -= dt; if (f.tagT <= 0) f.tagK = 1; }   // tagged (eases off over its last moment)
     const s = Math.sin(f.yaw), c = Math.cos(f.yaw); let wx = -s * I.mz + c * I.mx, wz = -c * I.mz - s * I.mx; const L = Math.hypot(wx, wz); if (L > 1) { wx /= L; wz /= L; }
     if (frozen) wx = wz = 0;
@@ -119,7 +119,7 @@
   // movement error in degrees: none below 28% of run speed (standing, or the instant a counter-strafe stops you),
   // the walk figure at half speed, the run figure at full speed, the jump figure in the air
   function moveErr(f, G) {
-    const A = G.acc, fr = f.od > 0 ? 0 : Math.hypot(f.vx, f.vz) / SPD;   // Overdrive: running never throws your aim
+    const A = G.acc, fr = Math.hypot(f.vx, f.vz) / SPD * (f.od > 0 ? .5 : 1);   // Overdrive: running throws your aim half as much
     let e = fr <= .28 ? 0 : fr <= .5 ? lp(0, A.walk, (fr - .28) / .22) : lp(A.walk, A.run, Math.min(1, (fr - .5) / .5));
     if (f.slide && f.ground) e = Math.min(e, lp(A.walk, A.run, .33));   // sliding: steadier than a run (a third of the way from walking to running)
     if (!f.ground) e = Math.max(e, A.jump); return e;
@@ -220,7 +220,7 @@
   }
   function shootOne(f, extra, inBurst) {
     const G = gun(f), A = f.ammo[G.k]; A.mag--; f.stat.shots++;
-    if (!inBurst) f.fireT = Math.max(f.fireT, -.02) + 60 / (G.rpm * (G.spin ? 1 + G.spin * Math.min(1, f.spray / 14) : 1) * (f.od > 0 && !G.melee ? 1.12 : 1));   // (Overdrive: a little quicker on the trigger)   // keep the fraction of a tick, so the rate is exact
+    if (!inBurst) f.fireT = Math.max(f.fireT, -.02) + 60 / (G.rpm * (G.spin ? 1 + G.spin * Math.min(1, f.spray / 14) : 1) * (f.od > 0 && !G.melee ? 1.05 : 1));   // (Overdrive: a little quicker on the trigger)   // keep the fraction of a tick, so the rate is exact
     if (f.spray < .5) f.sseed = R() * TAU;
     const base = spreadOf(f) + extra * D2R, pt = patOf(f, G), a = R() * TAU, r = Math.sqrt(R()) * base, ps = (G.pspr || 0) * D2R; let landed = false;
     let y0 = 0, p0 = 0;
@@ -273,7 +273,7 @@
   }
   function settleSpray(f, G, dt) {
     if (f.fireT < -.05 && !f.burst && f.spray > 0) { const from = f.sprayFrom || (f.sprayFrom = f.spray);
-      f.spray = Math.max(0, f.spray - dt * (f.surge > 0 ? 2 : 1) * Math.max(from, G.acc.free + 1 + (G.acc.inc ? G.acc.max / G.acc.inc : 4)) / G.acc.recov); if (!f.spray) f.sprayFrom = 0; }
+      f.spray = Math.max(0, f.spray - dt * (f.surge > 0 ? 1.5 : 1) * Math.max(from, G.acc.free + 1 + (G.acc.inc ? G.acc.max / G.acc.inc : 4)) / G.acc.recov); if (!f.spray) f.sprayFrom = 0; }
   }
   // (hacked by Lockdown: the main gun stays put away)
   function switchTo(f, slot) { unready(f); if (!f.guns[slot] || f.slot === slot || !f.alive) return; if (slot === 1 && f.hack > 0) { emit('abNo', f, 'x'); return; } f.slot = slot; f.reloadT = 0; f.autoReload = 0; f.scoped = 0; f.burst = null; f.spray = 0; f.fireT = Math.max(f.fireT, GUNS[f.guns[slot]].equip * .7); emit('swap', f); }
@@ -349,12 +349,13 @@
 
   /* ---------- sight ---------- */
   // how far you can see from a to b before a wall, a Rampart or (unless told otherwise) a smoke gets in the way
-  function los(ax, ay, az, bx, by, bz, smoke = true) {
+  // who: the one looking. Inside a smoke you see nothing out of it, except Vex inside one of his own Veils
+  function los(ax, ay, az, bx, by, bz, smoke = true, who = null) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz) || 1e-6, d = [dx / L, dy / L, dz / L], o = [ax, ay, az];
     let t = rayGrid(ax, ay, az, d[0], d[1], d[2], L);
     for (const w of M.walls) { const tw = wallRay(o, d, w); if (tw > 0 && tw < t) t = tw; }
     if (smoke && M.kit && M.kit.lines && M.kit.lines.length) t = lineT(o, d, t);   // a Lightline: sight stops at it (bullets do not)
-    if (smoke) for (const s of M.smokes) { if (s.r < 1.5) continue; if (Math.hypot(ax - s.x, az - s.z) < s.r) return 0; const ts = raySphere(o, d, [s.x, s.y + 1.3, s.z], s.r * .92); if (ts > 0 && ts < t) t = ts; }
+    if (smoke) for (const s of M.smokes) { if (s.r < 1.5 || (who && s.by === who && who.op === 'vex')) continue; if (Math.hypot(ax - s.x, az - s.z) < s.r) return 0; const ts = raySphere(o, d, [s.x, s.y + 1.3, s.z], s.r * .92); if (ts > 0 && ts < t) t = ts; }
     if (smoke && mechOf() === 'grass') for (let q = 1.4; q < t - 1.4; q += .45) { const y = ay + d[1] * q, k = idx(Math.floor((ax + d[0] * q) / CS), Math.floor((az + d[2] * q) / CS)); if (k >= 0 && GRASS[k] && y < GRASS_H) { t = q; break; } }   // tall grass hides; bullets go through
     return t;
   }
@@ -366,7 +367,7 @@
     if (b.phase > 0 && !(b.kick > 0)) return false;   // Phase: unseen even up close
     if (b.cloak > 0 && d > 7 && !(b.kick > 0)) return false;   // Shroud
     if (M.storm > .05 && d > lp(200, STORM_SIGHT, M.storm)) return false;   // a sandstorm: nobody sees far
-    for (const hy of [eyeY(b) - .05, b.y + .9]) { const L = Math.hypot(d, hy - ea); if (los(a.x, ea, a.z, b.x, hy, b.z) >= L - .25) return true; }
+    for (const hy of [eyeY(b) - .05, b.y + .9]) { const L = Math.hypot(d, hy - ea); if (los(a.x, ea, a.z, b.x, hy, b.z, true, a) >= L - .25) return true; }
     return false;
   }
 
@@ -442,7 +443,7 @@
   function applyAbility(f, k, d) {
     const key = f.op + k;
     if (key === 'vexq') { if (![d.x, d.y, d.z].every(Number.isFinite)) return; f.blink = { t: BLINK_WIND, T: BLINK_WIND, x: d.x, y: d.y, z: d.z, fx: f.x, fy: f.y, fz: f.z }; f.rdy = null; emit('blinkStart', f, f.blink); }
-    if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12 }; M.smokes.push(s); emit('smoke', s); }
+    if (key === 'vexe') { const s = { x: d.x, z: d.z, y: hAt(d.x, d.z) > 2 ? 0 : hAt(d.x, d.z), r: 0, R: 3.8, t: 12, T: 12, by: f }; M.smokes.push(s); emit('smoke', s); }
     if (key === 'irisq') { for (const q of M.fs) if (q.team !== f.team) { q.reveal = Math.max(q.reveal, 1); q.shownAt = M.time; } if (f === me()) say(M.fs.length > 2 ? 'RIVALS SHOWN' : 'RIVAL SHOWN', YOU); }   // (the rivals see a small SHOWN: 92-hud)
     if (key === 'irise') { const thrown = [d.vx, d.vy, d.vz].every(Number.isFinite), fl = thrown ? { x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: FLARE_LIFE, fuse: -1, hits: 0, by: f } : { x: d.x, y: d.y, z: d.z, t: .55, by: f }; M.flares.push(fl); emit('flare', fl); }
     if (key === 'bastionq') placeRampart(f, d);   // (48: it has health, and cracks as it loses it)

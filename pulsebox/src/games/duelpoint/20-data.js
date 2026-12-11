@@ -56,7 +56,7 @@
     vex: { n: 'VEX', role: 'Shade', col: '#8f6bff', bio: 'Smoke and a sudden step: Vex fights where you cannot see.', q: { n: 'Blink', d: 'Aim a circle up to 14 m away (the floor, or the top of a box) and step through the shadow to it. For 0.75 s after, you cannot fire or use anything.' }, e: { n: 'Veil', d: 'Look where you want it and click: a smoke cloud lands there (up to 24 m away) and blocks sight for 12 s. Two each round; a used one slowly comes back (30 s each).' } },
     iris: { n: 'IRIS', role: 'Seer', col: '#35e0c8', bio: 'Iris sees through walls. Then she makes you look away.', q: { n: 'Ping', d: 'See rivals through walls for 1 s.' }, e: { n: 'Flare', d: 'Thrown: it bounces once and goes off 1.25 s after it first hits something (4 s if it hits nothing), blinding whoever looks at it and Exposing them (25% more damage) for 2 s.' } },
     bastion: { n: 'BASTION', role: 'Warden', col: '#ffb347', bio: 'A wall, a patch, and a refusal to move.', q: { n: 'Rampart', d: 'Raise a wall in front of you for 20 s. It has 500 health, and cracks apart as it is shot.' }, e: { n: 'Patch', d: 'Heal 45 health over 3 s.' } },
-    nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '3.5 s of speed, and your sprays settle twice as fast.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
+    nova: { n: 'NOVA', role: 'Striker', col: '#ffe14d', bio: 'A courier who outran everything once. She still does.', q: { n: 'Surge', d: '2.5 s of speed, and your sprays settle faster.' }, e: { n: 'Shockwave', d: 'Throw an electric ball that bounces three times. Each bounce leaves a shrinking live circle that shocks rivals inside when the ball next lands.' } },
     wraith: { n: 'WRAITH', role: 'Phantom', col: '#a9b8ff', bio: 'Nobody has seen Wraith arrive. That is the point.', q: { n: 'Shroud', d: 'Nearly invisible beyond 7 m and silent for 3.4 s. Firing ends it.' }, e: { n: 'Mirage', d: 'A copy of you runs ahead for 4 s. Rivals see a real Wraith; whoever shoots it, or stares it down, is blinded and marked.' } },
     talon: { n: 'TALON', role: 'Tracker', col: '#7bd65a', bio: 'A ranger who reads a room like tracks in snow.', q: { n: 'Recon Dart', d: 'Draw your bow (hold fire, let go to shoot): the longer the pull, the further and flatter it flies and the more it bounces (up to 2). It sticks and pulses twice, revealing rivals in its sight.' }, e: { n: 'Snare', d: 'A wide trap on the floor. The first rival over it gets it stuck on them: slowed and pinged until they hold F for 3 s to pull it out. 3 shots break it; E again beside it picks it up.' } },
     ember: { n: 'EMBER', role: 'Pyre', col: '#ff7a2f', bio: 'Foundry-born. Thinks every problem is a fuel problem.', q: { n: 'Ignite', d: 'Lob a firebomb: a puddle of fire that burns rivals for 42 a second for 5 s, and heals you while you stand in it.' }, e: { n: 'Firewall', d: 'A wall of fire across your view for 10 s: you can walk and shoot through it but not see through it. It burns rivals in it and heals you.' } },
@@ -70,14 +70,14 @@
     vex: [{ n: 'Gloom', d: 'Send a wide shadow straight ahead, through walls: every rival it passes can see only 5 m for 3 s.' }, 200, 1],
     iris: [{ n: 'Watcher', d: 'Throw a big eye: on a wall it sticks, anywhere else it hovers and looks round. It shows every rival it sees at once, then twice more 3 s apart (1 s each), then fades. One shot puts it out.' }, 200, 1],
     bastion: [{ n: 'Ward Beacon', d: 'Toss a beacon a short way (it lasts 20 s): you and teammates within 6 m gain 15 shield, then 5 more every 2 s, up to 50. It can be shot out.' }, 200, 1],
-    nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 100, 2],
+    nova: [{ n: 'Propulsion', d: 'Launch straight up, high enough to reach a ledge.' }, 150, 1],
     wraith: [{ n: 'Tether', d: 'Leave a small cursed box at your feet; press again within 30 m to step back to it. Rivals can see it, and 3 shots break it.' }, 200, 1],
     talon: [{ n: 'Shock Dart', d: 'Drawn from your bow like the Recon Dart (a full pull bounces once), then it bursts for up to 36.' }, 150, 2],
     ember: [{ n: 'Flashpoint', d: 'A flash that bends round a corner: left click bends it left, right click right.' }, 200, 2],
     axiom: [{ n: 'Slow Field', d: 'Lob a canister that waits where it lands. A rival who comes near opens a 5 m field that slows rivals for 6 s.' }, 200, 1],
     vanta: [{ n: 'Phase Front', d: 'A tall wall of light with wings swept back to cover your sides rolls 14 m the way you aim, straight through walls, stopping bullets and sight. Rivals just ahead of it stay shown to your side. Anyone can walk through it.' }, 200, 1],
     meridian: [{ n: 'Gem Wall', d: 'A wall of gem ice rises where you aim (across your view; right click along it), lifting anyone there onto it. Its 4 chunks take 450 each from any gun and break on their own; it stands 30 s. One at a time: a new one replaces the old.' }, 250, 1],
-    tessel: [{ n: 'Bloom', d: 'Set a pink flower on any surface you aim at, any distance (the other click: on the far side of that wall, round the corner). It waits closed until you press C again: it opens and flashes everyone looking at it. One bullet breaks it.' }, 100, 2],
+    tessel: [{ n: 'Bloom', d: 'Lob a seed of light: where it lands it opens into a globe of glare that blocks sight for 9 s.' }, 100, 2],
   };
   for (const k in ABC_KIT) { const [c, cost, max] = ABC_KIT[k]; OPS[k].c = Object.assign({}, c, { cost, max }); }
   // signatures (E) that come back during a round: after some seconds, or after some kills
@@ -87,12 +87,12 @@
      comes free every round, X is the ultimate, which charges a point at a time: a kill, a death, planting or defusing the
      charge, and the two orbs that sit on the map each round (hold F over one). Bought charges you don't use carry into the
      next round; they are cleared when sides swap. Ultimate points never are. */
-  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [150, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [150, 1] };
+  const ABQ = { vex: [100, 2], iris: [150, 1], bastion: [300, 1], nova: [200, 2], wraith: [250, 1], talon: [200, 2], ember: [250, 1], axiom: [300, 1], vanta: [200, 2], tessel: [200, 2], meridian: [150, 1] };
   const ULTS = {
     vex: { n: 'Nightwalk', d: 'Pick anywhere on the map. You arrive as a shade for 4 s, able to look but not move: shot in that time, or cancelled (X), you are back where you started.', pts: 6 },
     iris: { n: 'Allsight', d: 'Every rival on the map shows through the walls for 6 s.', pts: 5 },
     bastion: { n: 'Bulwark', d: 'Back to full health with a heavy shield, and you take 35% less damage for 8 s.', pts: 6 },
-    nova: { n: 'Overdrive', d: '10 s of even more speed, a quicker trigger, and running no longer throws your aim.', pts: 6 },
+    nova: { n: 'Overdrive', d: '7 s of even more speed, a slightly quicker trigger, and running throws your aim half as much.', pts: 7 },
     wraith: { n: 'Phase', d: 'Gone for 8 s: unseen even up close, and silent. Firing brings you back.', pts: 6 },
     talon: { n: 'Piercer', d: 'A great bow with 3 shots. Hold 1.5 s to draw it full (let go early and it starts again); the blast goes through up to 4 walls for 150. Put it away before the first shot and you keep it.', pts: 7 },
     ember: { n: 'Inferno', d: 'Lob a great fireball: a 5.5 m puddle of fire, then magma erupts from it and throws six small fires round it. Burns rivals; heals you.', pts: 6 },

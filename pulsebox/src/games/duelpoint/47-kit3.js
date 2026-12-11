@@ -1,6 +1,6 @@
   /* ---------- 47 kit, third part: TESSEL (Architect) ----------
      Tessel builds the room a fight happens in, out of light.
-       C Bloom: a pink flower set on any surface (or, the other click, on the far side of a wall); C again opens it: a flash.
+       C Bloom: a lobbed seed of light that opens into a 3.4 m globe of glare for 9 s. It blocks sight as a smoke does.
        Q Lull: a lobbed lens that settles where it lands and waits, dormant. Triggered, for 7 s rivals within 4.5 m of it
          move at half speed. One bullet from a rival breaks the lens, dormant or not.
        E Lightline: two small posts and the line between them: from your feet along your aim (20 m, straight through
@@ -25,7 +25,7 @@
   // where the ability goes, on the caster's device (the preview draws the same)
   function tesselAim(f, key, d, S, alt) {
     const e = eyeY(f), lob = (sp, up) => ({ x: f.x + d[0] * .5, y: e - .1 + d[1] * .5, z: f.z + d[2] * .5, vx: d[0] * sp + f.vx * .4, vy: d[1] * sp + up, vz: d[2] * sp + f.vz * .4 });
-    if (key === 'tesselc') return flowerSpot(f, d, S, alt);   // Bloom: on the surface you aim at; the other click, on the far side of that wall
+    if (key === 'tesselc') return lob(alt ? 8 : 15, alt ? 2 : 3);   // Bloom: a lobbed seed that opens into a smoke of glare
     if (key === 'tesselq') return Object.assign(lob(alt ? 8 : 14, 3), { id: f.key + ':' + M.round + ':' + Math.round(M.time * 100) });
     let hx = d[0], hz = d[2]; const hl = Math.hypot(hx, hz);
     if (hl < .2) { hx = -Math.sin(f.yaw); hz = -Math.cos(f.yaw); } else { hx /= hl; hz /= hl; }
@@ -82,8 +82,7 @@
   // the ability itself, the same on every device (what comes over the network is checked first)
   function tesselApply(f, key, d) {
     const K2 = M.kit;
-    if (key === 'tesselc') { if (![d.x, d.y, d.z, d.nx, d.ny, d.nz].every(finite)) return false; K2.flowers.push({ id: typeof d.id === 'string' && d.id ? d.id.slice(0, 48) : kitId(f, 'c') + ':' + (K2.flN = (K2.flN || 0) + 1), x: d.x, y: d.y, z: d.z, nx: d.nx, ny: d.ny, nz: d.nz, by: f, t: 0, pop: -1 }); emit('flowerSet', K2.flowers[K2.flowers.length - 1]); return true; }
-    if (key === 'tesselq') {
+    if (key === 'tesselc' || key === 'tesselq') {
       if (![d.x, d.y, d.z, d.vx, d.vy, d.vz].every(finite) || Math.hypot(d.vx, d.vy, d.vz) > 40) return false;
       K2.lobs.push({ k: key, x: d.x, y: d.y, z: d.z, vx: d.vx, vy: d.vy, vz: d.vz, t: 0, by: f, bounce: 0, id: typeof d.id === 'string' ? d.id.slice(0, 48) : f.key + ':lz' }); return true;
     }
@@ -118,7 +117,8 @@
   // the ability key again: what of hers is set and waiting goes off (Bloom: every flower of hers; Lull: the newest; Lightline)
   function tesselRepress(f, k) {
     if (f.op !== 'tessel' || !M || !M.kit || (k !== 'c' && k !== 'q' && k !== 'e')) return false; const K2 = M.kit;
-    if (k === 'c') { const mine = K2.flowers.filter(F => F.by === f && F.pop < 0); if (!mine.length) return false; if (M.phase !== 'live') { if (f === me()) say('IT OPENS ONCE THE ROUND IS LIVE', DIM); return true; } for (const F of mine) flowerPop(F, false); return true; }
+    if (k === 'c') return false;   // Bloom is a lobbed smoke again: nothing of hers waits on C
+    if (k === 'x-flowers') { const mine = K2.flowers.filter(F => F.by === f && F.pop < 0); if (!mine.length) return false; if (M.phase !== 'live') { if (f === me()) say('IT OPENS ONCE THE ROUND IS LIVE', DIM); return true; } for (const F of mine) flowerPop(F, false); return true; }
     let D = null; for (const o of K2.devs) if (o.by === f && o.k === k) D = o; if (!D) return false;
     if (M.phase !== 'live') { if (f === me()) say('IT FIRES ONCE THE ROUND IS LIVE', DIM); return true; } if (f.lock > 0 || f.hack > 0 || f.null > 0) { emit('abNo', f, k); return true; } fireDev(D, false); return true;
   }
@@ -236,8 +236,8 @@
     const dq = tesselDorm(f, 'q'), de = tesselDorm(f, 'e');
     // C Bloom: glare on a spot ahead of a push, or where a rival was last seen
     const flowerAt = (tx, tz) => botCast(f, 'c', { x: tx, y: hAt(tx, tz) + .25, z: tz, nx: 0, ny: 1, nz: 0, id: id() });
-    if (f.ab.c && !sees && side === 'att' && P.k === 'push' && near < 24 && near > 7 && roll) { const hs = HOLDS.filter(q => q.lane === P.lane || q.lane === 'any'), h = hs.length ? pick(hs) : null; if (h && Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 22) flowerAt(h.p[0], h.p[1]); }
-    else if (f.ab.c && last && !sees && dE > 6 && dE < 20 && side === 'def' && roll) flowerAt(last.x, last.z);
+    if (f.ab.c && !sees && side === 'att' && P.k === 'push' && near < 24 && near > 7 && roll) { const hs = HOLDS.filter(q => q.lane === P.lane || q.lane === 'any'), h = hs.length ? pick(hs) : null; if (h && Math.hypot(h.p[0] - f.x, h.p[1] - f.z) < 22) lobAt('c', h.p[0], h.p[1]); }
+    else if (f.ab.c && last && !sees && dE > 6 && dE < 20 && side === 'def' && roll) lobAt('c', last.x, last.z);
     // Q Lull: set on the way rivals come to a hold, or by the charge after a plant; on a rival just heard, it fires as it lands
     if (f.ab.q && !dq && !sees) {
       if (side === 'def' && P.k === 'hold' && there && look && Math.hypot(look[0] - f.x, look[1] - f.z) > 4 && roll) lobAt('q', look[0], look[1]);
