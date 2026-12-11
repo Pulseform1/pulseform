@@ -70,8 +70,8 @@ Dead End Blvd is a top-down zombie survival shooter built for one thumb. Drag an
 and tear through a ruined city overrun by the dead.
 
 ZOMBIE TOWN
-Free roam a crumbling city. Take on story missions, help the last survivors, find hidden secrets, and keep the
-zombie cops off your back.
+Free roam a crumbling city. Hunt hidden secrets and rare cars across seven districts, and keep the zombie cops
+off your back.
 
 ENDLESS WAVES
 How long can you last? Wave after wave of the dead, bigger and faster each round, with a boss to bring down
@@ -82,7 +82,7 @@ Pistols, shotguns, assault rifles, grenades, flamethrowers and more. Every gun i
 Jump into any car, plow through the horde, and build a garage of rides to paint and mod.
 
 ALWAYS SOMETHING TO DO
-Daily and weekly challenges, achievements, a free daily reward, districts to unlock and seasonal events that
+15 new missions every day, weekly challenges, achievements, a free daily reward, districts to unlock and seasonal events that
 follow the real calendar.
 
 FAIR AND OFFLINE
@@ -136,7 +136,7 @@ shots come with this kit (`dist/screenshots/`; re-render them with the script in
 2. `2-play`: a shotgun against the horde.
 3. `3-play`: the horde closing in.
 4. `4-shop`: the gun shop.
-5. `5-missions`: story and seasonal missions.
+5. `5-missions`: the daily missions.
 
 They were taken with the date set to autumn, so no holiday-only content appears.
 

@@ -197,7 +197,7 @@
     const d = DBY[S.dist.cur] || DISTS[0], nd = DISTS.filter(q => q.lvl <= S.lvl && !S.dist.seen[q.id]).length;
     $id('wcDist').innerHTML = `${IC(d.ic)}<span>${esc(d.name)}</span><span class="dn">${IC('chevD')}</span>${nd ? `<span class="u-bd">${nd}</span>` : ''}`;
     const sn = storyNext(), cr = chReady() + (wheelReady() ? 1 : 0);
-    const B4 = [['mis', 'target', 'MISSIONS', sn && misAvail(sn) ? '!' : ''], ['garage', 'car', 'GARAGE', ''], ['rewards', 'gift', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
+    const B4 = [['mis', 'target', 'MISSIONS', S.ch && S.ch.daily ? S.ch.daily.filter(q => !q.done).length || '' : ''], ['garage', 'car', 'GARAGE', ''], ['rewards', 'gift', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
     $id('wcTiles').innerHTML = B4.map(([v, ic, lb, bd]) => `<button class="wh-b" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`).join('');
   }
 
@@ -262,9 +262,9 @@
     if (a === 'view') { const f = shopFrom; shopEl.hidden = true; SFX('ui'); openMeta(id, f, true); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     const body = shopEl.querySelector('.u-body'), top = body ? body.scrollTop : 0;
-    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
+    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
-    else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'item') { const it = ITEMS.concat(KIT).find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); shopReveal = 'item:' + id; K.chime(784, [0, 4, 7]); } }

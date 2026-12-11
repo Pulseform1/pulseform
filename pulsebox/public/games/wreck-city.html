@@ -107,6 +107,7 @@ const GAME = {
     'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers, and the brake button is the handbrake. The ride button calls your own ride.',
     'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: the decoy button. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel in Rewards once a day for free cash, items, or even a free gun.',
+    'Missions: 15 new ones every day (kill zombies, get headshots, wreck cop cars, buy a gun...) and more every week. They count in any mode; claim the cash and XP in Missions.',
     'Kill quickly for mayhem combos. In Zombie Town, noise brings dead cops and SWAT: they shoot, and from two stars they come in cruisers and SWAT trucks. Bosses wind up before they strike: watch for the flash.',
   ],
   skins: [{ name: 'Default', price: 0, c: ['#ff4d4d', '#f2c9a0'] }],
@@ -830,7 +831,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'drive', ev: 'drive', n: [2, 5, 10, 40], t: 'Drive {n} km', km: true },
     { id: 'walk', ev: 'walk', n: [1, 2, 4, 15], t: 'Walk {n} km', km: true },
     { id: 'cash', ev: 'cash', n: [1500, 4000, 9000, 50000], t: 'Earn ${n} in runs' },
-    { id: 'miss', ev: 'mission', n: [1, 2, 4, 12], t: 'Complete {n} missions' },
     { id: 'race', ev: 'race', n: [1, 2, 3, 8], t: 'Finish {n} races' },
     { id: 'coll', ev: 'collect', n: [1, 2, 3, 6], t: 'Find {n} hidden collectibles' },
     { id: 'boss', ev: 'boss', n: [1, 2, 4, 10], t: 'Defeat {n} bosses' },
@@ -842,7 +842,12 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'burn', ev: 'burn', n: [10, 25, 50, 250], t: 'Set {n} zombies on fire' },
     { id: 'boom', ev: 'boomkill', n: [15, 40, 80, 400], t: 'Blow up {n} zombies' },
     { id: 'cops', ev: 'cop', n: [10, 25, 50, 200], t: 'Put down {n} dead cops' },
-    { id: 'side', ev: 'side', n: [1, 1, 2, 5], t: 'Help survivors: {n} side quests' },
+    { id: 'buygun', ev: 'buygun', n: [1, 2, 3, 8], t: 'Buy {n} new gun{s}' },
+    { id: 'buyup', ev: 'buyup', n: [1, 3, 5, 15], t: 'Buy {n} upgrade{s} in the shop' },
+    { id: 'item', ev: 'item', n: [2, 5, 10, 40], t: 'Use {n} items in runs' },
+    { id: 'runs', ev: 'run', n: [2, 4, 7, 25], t: 'Play {n} runs' },
+    { id: 'copcar', ev: 'copcar', n: [1, 3, 6, 25], t: 'Wreck {n} cop car{s}' },
+    { id: 'zwaves', ev: 'zrun', n: [1, 2, 3, 10], t: 'Play {n} Endless Waves run{s}' },
     { id: 'away', ev: 'awayrun', n: [1, 2, 3, 6], t: 'Play {n} runs outside Old Town' },
   ];
   const CH_REW = [{ cash: 600, xp: 60, d: 'EASY', c: '#7ad957' }, { cash: 1500, xp: 150, d: 'MEDIUM', c: '#ffd23f' }, { cash: 3500, xp: 320, d: 'HARD', c: '#ff5a4a' }, { cash: 9000, xp: 900, d: 'WEEKLY', c: '#b45cff' }];
@@ -852,13 +857,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'bloodmoon', name: 'Blood Moon', ic: 'moon', col: '#ff3b3b', text: 'Every night is red. Zombie kills give +50% XP.', xpK: 1.5, night: true, sky: 0x5a2024,
       ch: [{ ev: 'kill', n: 666, t: 'Kill 666 zombies under the Blood Moon' }, { ev: 'combo', n: 9, t: 'Get a x9 combo', max: true }, { ev: 'boss', n: 5, t: 'Defeat 5 bosses' }] },
     { id: 'carnival', name: 'Carnival of the Dead', ic: 'tent', col: '#ffd23f', text: 'Confetti on every kill and +25% cash.', cashK: 1.25, confetti: true,
-      ch: [{ ev: 'cash', n: 25000, t: 'Earn $25,000' }, { ev: 'mission', n: 5, t: 'Complete 5 missions' }, { ev: 'collect', n: 4, t: 'Find 4 collectibles' }] },
+      ch: [{ ev: 'cash', n: 25000, t: 'Earn $25,000' }, { ev: 'buyup', n: 5, t: 'Buy 5 upgrades' }, { ev: 'collect', n: 4, t: 'Find 4 collectibles' }] },
     { id: 'speedweek', name: 'Speed Week', ic: 'flag', col: '#4dfcff', text: 'Racing event: race rewards are doubled.', raceK: 2,
       ch: [{ ev: 'race', n: 6, t: 'Finish 6 races' }, { ev: 'gold', n: 3, t: 'Win 3 gold medals' }, { ev: 'drive', n: 30, t: 'Drive 30 km', km: true }] },
     { id: 'scavenger', name: 'Scavenger Hunt', ic: 'compass', col: '#7ad957', text: 'Supply drops everywhere: loot pays double.', lootK: 2,
-      ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'mission', n: 4, t: 'Complete 4 missions' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
+      ch: [{ ev: 'collect', n: 6, t: 'Find 6 collectibles' }, { ev: 'item', n: 15, t: 'Use 15 items' }, { ev: 'walk', n: 6, t: 'Walk 6 km', km: true }] },
     { id: 'neon', name: 'Neon Nights', ic: 'bulb', col: '#ff4dd2', text: 'The city glows: the nights never quite end, and +25% XP from everything.', xpK: 1.25, night: true, neon: true,
-      ch: [{ ev: 'kill', n: 400, t: 'Kill 400 zombies at night' }, { ev: 'wreck', n: 20, t: 'Wreck 20 cars' }, { ev: 'side', n: 3, t: 'Finish 3 side quests' }] },
+      ch: [{ ev: 'kill', n: 400, t: 'Kill 400 zombies at night' }, { ev: 'wreck', n: 20, t: 'Wreck 20 cars' }, { ev: 'copcar', n: 10, t: 'Wreck 10 cop cars' }] },
   ];
   const FEST_REW = { cash: 7500, xp: 700 };
 
@@ -887,15 +892,15 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'boom_500', cat: 'fight', name: 'Demolition', t: 'Blow up 500 zombies', v: s => s.st.boomkill, n: 500, cash: 5000 },
     { id: 'rampage_all', cat: 'fight', name: 'Rampage Master', t: 'Complete all 8 rampages', v: s => RAMPAGES.filter(r => s.rampages[r.id]).length, n: 8, cash: 8000 },
     // missions
-    { id: 'mission_1', cat: 'missions', name: 'Odd Jobs', t: 'Complete a mission', v: s => s.st.missions, n: 1, cash: 500 },
-    { id: 'mission_10', cat: 'missions', name: 'Reliable', t: 'Complete 10 missions', v: s => s.st.missions, n: 10, cash: 2500 },
-    { id: 'mission_50', cat: 'missions', name: 'Fixer', t: 'Complete 50 missions', v: s => s.st.missions, n: 50, cash: 10000 },
-    { id: 'side_5', cat: 'missions', name: 'Good Neighbour', t: 'Finish 5 side quests for survivors', v: s => s.st.side, n: 5, cash: 3000 },
-    { id: 'side_all', cat: 'missions', name: 'Everyone\'s Hero', t: 'Finish every survivor\'s side quests', v: s => sideDone(s), n: () => SIDEQ.length, cash: 15000, title: 'Good Samaritan' },
+    { id: 'mission_1', cat: 'missions', name: 'Odd Jobs', t: 'Complete a daily mission', v: s => s.st.dailies, n: 1, cash: 500 },
+    { id: 'mission_10', cat: 'missions', name: 'Reliable', t: 'Complete 25 daily missions', v: s => s.st.dailies, n: 25, cash: 2500 },
+    { id: 'mission_50', cat: 'missions', name: 'Fixer', t: 'Complete 150 daily missions', v: s => s.st.dailies, n: 150, cash: 10000 },
+    { id: 'side_5', cat: 'missions', name: 'Good Neighbour', t: 'Complete 5 weekly missions', v: s => s.st.weeklies, n: 5, cash: 3000 },
+    { id: 'side_all', cat: 'missions', name: 'Everyone\'s Hero', t: 'Complete 25 weekly missions', v: s => s.st.weeklies, n: 25, cash: 15000, title: 'Good Samaritan' },
     { id: 'race_1', cat: 'missions', name: 'Green Light', t: 'Finish a race', v: s => s.st.races, n: 1, cash: 500 },
     { id: 'race_gold_10', cat: 'missions', name: 'Speed Demon', t: 'Win 10 gold medals', v: s => s.st.golds, n: 10, cash: 8000, title: 'Speed Demon' },
     { id: 'course_10', cat: 'missions', name: 'Cone Zone', t: 'Finish 10 obstacle courses', v: s => s.st.courses, n: 10, cash: 4000 },
-    { id: 'story_done', cat: 'missions', name: 'The Last Broadcast', t: 'Finish the main story', v: s => STORY.filter(m => (s.ms.done[m.id] || 0) > 0).length, n: () => STORY.length, cash: 25000, title: 'Hero of Dead End' },
+    { id: 'story_done', cat: 'missions', name: 'The Last Broadcast', t: 'Complete 500 daily missions', v: s => s.st.dailies, n: 500, cash: 25000, title: 'Hero of Dead End' },
     // exploring
     { id: 'walk_5', cat: 'explore', name: 'Stretch Your Legs', t: 'Walk 5 km', v: s => kmOf(s.st.walk), n: 5, cash: 1500, km: true },
     { id: 'drive_50', cat: 'explore', name: 'Road Tripper', t: 'Drive 50 km', v: s => kmOf(s.st.drive), n: 50, cash: 3000, km: true },
@@ -2458,7 +2463,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const pl = GS.pl, n = S.items[id] || 0, it = ITEMS.find(q => q.id === id); if (pl.dead || !it) return;
     if (!n) { toastMsg('No ' + it.name.toLowerCase() + 's left: buy more in the shop'); return; }
     if (id === 'bribe') { if (GS.mode !== 'city') { toastMsg('Decoys only work in Zombie Town'); return; } if (!GS.stars) { toastMsg('No dead cops are after you'); return; } GS.heat = 0; GS.stars = 0; GS.crimeT = 99; calmLaw(); banner('THE DEAD COPS CHASE THE DECOY', '#4dd2ff'); SFX('radio'); }
-    S.items[id] = n - 1; persist();
+    S.items[id] = n - 1; track('item'); persist();
   }
   // the red MEDIC stations in the city: full health and armor for a fee
   function medic() {
@@ -2615,11 +2620,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     // a challenge that no longer exists (the old delivery one) in a saved list: roll that list again (finished ones,
     // the old one too, still pay: a reward needs only the challenge's tier)
     const gone = list => (list || []).some(q => q.fi === undefined && !CHT.some(t => t.id === q.id));
-    if (gone(ch.daily)) { pay(ch.daily || []); ch.daily = []; ch.day = -1; }
+    // 15 daily missions now (old saves had 3): roll a short list again
+    if (gone(ch.daily) || (ch.daily && ch.daily.length && ch.daily.length < DAILY_N)) { pay(ch.daily || []); ch.daily = []; ch.day = -1; }
     if (gone(ch.weekly)) { pay(ch.weekly || []); ch.weekly = []; ch.week = -1; }
     if (ch.day !== day) {
       pay(ch.daily); ch.day = day; const r = mulberry(day * 7919 + 13), pool = CHT.filter(chOk), out = [];
-      for (let d = 0; d < 3; d++) { let t; for (let k = 0; k < 40; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id)) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }
+      // 15 a day: 6 easy, 5 medium, 4 hard, each a different goal (if a low level leaves fewer goals than that, a goal can come back at another difficulty)
+      for (let i = 0; i < DAILY_N; i++) { const d = i < 6 ? 0 : i < 11 ? 1 : 2; let t; for (let k = 0; k < 60; k++) { t = pool[Math.floor(r() * pool.length)]; if (!out.some(q => q.id === t.id) || (k > 40 && !out.some(q => q.id === t.id && q.d === d))) break; } out.push({ id: t.id, d, n: t.n[d], p: 0, done: false, got: false }); }
       ch.daily = out;
     }
     if (ch.week !== wk) {
@@ -2629,16 +2636,18 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     }
     if (ch.fest !== f.id + wk) { pay(ch.fch); ch.fest = f.id + wk; ch.fch = f.ch.map((c, i) => ({ fi: i, n: c.n, p: 0, done: false, got: false })); }
   }
+  const DAILY_N = 15;
   const chDef = q => q.fi !== undefined ? fest().ch[q.fi] : CHT.find(t => t.id === q.id);
-  const chText = q => { const t = chDef(q); return t.t.replace('{n}', t.ev === 'cash' || t.id === 'cash' ? fmt(q.n) : q.n >= 1000 ? fmt(q.n) : q.n); };
-  const chRew = q => q.fi !== undefined ? FEST_REW : CH_REW[q.d];
+  const chText = q => { const t = chDef(q); return t.t.replace('{n}', t.ev === 'cash' || t.id === 'cash' ? fmt(q.n) : q.n >= 1000 ? fmt(q.n) : q.n).replace('{s}', q.n === 1 ? '' : 's'); };
+  const DAILY_K = .4;   // 15 a day: each daily pays 40% of its tier (a full day is still about twice the old three)
+  const chRew = q => { if (q.fi !== undefined) return FEST_REW; const r = CH_REW[q.d]; return q.d < 3 ? { cash: Math.round(r.cash * DAILY_K / 10) * 10, xp: Math.round(r.xp * DAILY_K) } : r; };
   function payCh(q) {
     if (q.got) return; q.got = true; const r = chRew(q); S.cash += r.cash; S.st.earned += r.cash; addXP(r.xp);
     if (q.fi !== undefined) S.st.fests++; else if (q.d === 3) S.st.weeklies++; else S.st.dailies++;
   }
   // count something towards the challenges (and the active mission)
   function track(ev, n = 1) {
-    if (K.bot || !S) return; chRoll(); seaTrack(ev, n);
+    if (botNow() || !S) return; chRoll(); seaTrack(ev, n);
     for (const list of [S.ch.daily, S.ch.weekly, S.ch.fch]) for (const q of list) {
       const t = chDef(q); if (!t || t.ev !== ev || q.done) continue;
       const v = t.km ? n / 16000 : n;
@@ -2711,6 +2720,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     // seasonal wardrobe pieces: yours just for playing during the season
     seaGift(); seaChRoll();
     if (GS.dist !== 'oldtown') track('awayrun');
+    track('run'); if (GS.mode === 'zombie') track('zrun');
     if (GS.sub === 'blitz') { GS.blitzT = BLITZ_T; GS.clockT = 6; }
     if (GS.sub === 'explore') { GS.heat = 0; }
     if (GS.sub === 'race') raceSetup();
@@ -2777,7 +2787,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     killFx(p);
     if (fest().confetti) killFx(p, 'kill:confetti');
   }
-  function metaWreck(c) { if (K.bot) return; track('wreck'); if (GS.mis && GS.mis.s && GS.mis.s.k === 'wreck') GS.mis.k++; }
+  function metaWreck(c) { if (K.bot) return; track('wreck'); if (c && c.d && c.d.cop) track('copcar'); if (GS.mis && GS.mis.s && GS.mis.s.k === 'wreck') GS.mis.k++; }
 
   /* ---------- missions ---------- */
   const misDef = id => { if (id && id.startsWith('race:')) return null; return ALLMISS().find(m => m.id === id); };
@@ -2888,6 +2898,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   // markers in Zombie Town that start a mission when you walk (or drive) into them, and survivors with side quests
   function placeGivers() {
+    return;   // missions are the daily and weekly lists now: no markers or beams in town
     const sn = storyNext(); if (sn && misAvail(sn)) GS.givers.push(Object.assign({ id: sn.id, kind: 'story' }, misPlace('near')));
     const npc = NPCS.find(n => n.dist === GS.dist), sq = npc && sideNext(npc.id);
     if (sq) { const p = misPlace('mid'); GS.npcs.push({ id: npc.id, x: p.x, y: p.y, a: R() * TAU, quest: sq.id, ph: 0 }); GS.givers.push({ id: sq.id, kind: 'side', npc: npc.id, x: p.x, y: p.y }); }
@@ -2896,6 +2907,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   function addJob() { const j = pick(JOBS.filter(q => !GS.givers.some(g => g.id === q.id && !g.gone))); if (j) GS.givers.push(Object.assign({ id: j.id, kind: 'job' }, misPlace(R() < .5 ? 'near' : 'mid'))); }
   function givers(dt) {
+    return;
     if (GS.sub !== 'free' || GS.mode !== 'city') return;
     GS.giveT = Math.max(0, (GS.giveT || 0) - dt); const me = GS.pl.car || GS.pl;
     GS.givers = GS.givers.filter(g => !g.gone);
@@ -3510,11 +3522,11 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // the seasonal challenges: three per season (four in summer), plus one for each holiday. Each pays cash and XP and
   // gives a seasonal reward that stays yours forever (already have it from last year: extra cash instead).
   const SEA_CH = {
-    winter: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden snowmen', rew: 'outfit:parka' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies in the snow', rew: 'hat:earmuffs' }, { ev: 'sea_mis', n: 2, t: 'Finish the Lost Presents job twice', rew: 'trail:snow' }],
+    winter: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden snowmen', rew: 'outfit:parka' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies in the snow', rew: 'hat:earmuffs' }, { ev: 'wreck', n: 25, t: 'Wreck 25 cars on the icy roads', rew: 'trail:snow' }],
     christmas: [{ ev: 'boss', n: 3, t: 'Defeat 3 bosses before Christmas is over', rew: 'outfit:elf' }],
-    spring: [{ ev: 'sea_col', n: 6, t: 'Pick 6 hidden wild flowers', rew: 'paint:blossom' }, { ev: 'drive', n: 8, km: true, t: 'Drive 8 km in the spring rain', rew: 'paint:mint' }, { ev: 'sea_mis', n: 2, t: 'Finish the Seed Run twice', rew: 'hat:flowers' }],
-    summer: [{ ev: 'sea_col', n: 6, t: 'Find 6 lost beach balls', rew: 'paint:tropic' }, { ev: 'roadkill', n: 60, t: 'Run over 60 zombies in the heat', rew: 'paint:hibiscus' }, { ev: 'sea_mis', n: 2, t: 'Finish the Ice Cream Run twice', rew: 'outfit:aloha' }, { ev: 'kill', n: 250, t: 'Put down 250 zombies this summer', rew: 'hat:sunhat' }],
-    fall: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden pumpkins', rew: 'outfit:scarecrow' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies among the leaves', rew: 'hat:witch' }, { ev: 'sea_mis', n: 2, t: 'Finish the Harvest Sweep twice', rew: 'outfit:bones' }],
+    spring: [{ ev: 'sea_col', n: 6, t: 'Pick 6 hidden wild flowers', rew: 'paint:blossom' }, { ev: 'drive', n: 8, km: true, t: 'Drive 8 km in the spring rain', rew: 'paint:mint' }, { ev: 'head', n: 60, t: 'Get 60 headshots in the spring rain', rew: 'hat:flowers' }],
+    summer: [{ ev: 'sea_col', n: 6, t: 'Find 6 lost beach balls', rew: 'paint:tropic' }, { ev: 'roadkill', n: 60, t: 'Run over 60 zombies in the heat', rew: 'paint:hibiscus' }, { ev: 'boomkill', n: 50, t: 'Blow up 50 zombies this summer', rew: 'outfit:aloha' }, { ev: 'kill', n: 250, t: 'Put down 250 zombies this summer', rew: 'hat:sunhat' }],
+    fall: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden pumpkins', rew: 'outfit:scarecrow' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies among the leaves', rew: 'hat:witch' }, { ev: 'burn', n: 50, t: 'Set 50 zombies on fire among the leaves', rew: 'outfit:bones' }],
     halloween: [{ ev: 'head', n: 80, t: 'Take 80 heads off on Halloween', rew: 'outfit:vampire' }],
   };
   const SEA_REW = { cash: 2500, xp: 300 };
@@ -3571,7 +3583,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   function seaMisUI() {
     if (!S || !S.sea) return ''; seaChRoll(); const L = seaLook(), I0 = SEA_INFO[L.id] || SEA_INFO[L.base], m = SEA_MIS[L.base];
     let h = `<div class="u-h">${IC(I0.ic)} ${esc(I0.n)} <small>${esc(I0.txt)} ${esc(seaColText())}</small></div><div class="wm-list">`;
-    if (m) h += misCard(m, 'job', ict(m.ic));
     for (const q of S.sea.ch.list) {
       const d = seaChDef(q); if (!d) continue; const live = q.s === L.base || q.s === L.fest, c = SEA_INFO[q.s].c, own = seaOwns(d.rew);
       h += card(q.done ? 'done' : live ? '' : 'lock', `<div class="wm-row"><span class="wm-chip" style="--c:${c}">${esc(SEA_INFO[q.s].n.toUpperCase())}</span><div class="wm-n wm-f">${esc(d.t)}</div>${q.done ? `<button class="wm-b dark">${IC('tick')} DONE</button>` : ''}</div>
@@ -5691,6 +5702,55 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const z = d.slice(); dFilt(z, 'bandpass', 1900, 1900, .7, sr); dFilt(d, 'highpass', 300, 300, .7, sr); for (let i = 0; i < d.length; i++) d[i] = .5 * d[i] + 1.2 * z[i];
     dFilt(d, 'lowpass', 5000, 5000, .7, sr);
   }, 1.6, 32000);
+  // the car's one-shots. The starter: the solenoid clacking the pinion in, then the motor's buzz dragged down by each
+  // compression stroke (the "rrr-rrr-rrr"), a chug as each piston goes over; slower and heavier for a diesel or a V8
+  const auStarter = (P, i) => { const k = P.cyl >= 8 ? 2 : P.cyl >= 6 ? 1 : 0, dz = P.dsl ? 1 : 0; return auVar('st' + k + dz, 1, 1.6, (d, sr) => {
+    const cmp = [8, 11, 14][k] * (dz ? .8 : 1), fm = mr(140, 165) * (dz ? .85 : 1), dur = 1.55, n = Math.floor(dur * sr); let ph = 0, cp = 0;
+    bN(d, sr, 0, .015, .6, 'bandpass', 2600, 2200, 3); bT(d, sr, 0, .04, .35, 240, 160, .001);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, sp = Math.min(1, .55 + t / .15) * (1 + .12 * Math.min(1, t / .4)); cp += cmp * sp / sr;
+      const ld = Math.pow(Math.max(0, Math.sin(Math.PI * (cp % 1))), 3); ph += fm * sp * (1 - .22 * ld) / sr;
+      let s = 0; for (let h = 1; h <= 9; h++) s += Math.sin(TAU * h * ph + h * h * .7) / h;
+      const env = Math.min(1, t / .02) * Math.min(1, (dur - t) / .04);
+      d[i] += (s * .22 * (.55 + .45 * ld) + (Math.random() * 2 - 1) * .05 * (.4 + ld)) * env;
+    }
+    for (let t = .5 / cmp; t < dur - .1; t += 1 / (cmp * Math.min(1, .55 + t / .15) * (1 + .12 * Math.min(1, t / .4)))) bT(d, sr, t, .05, .3, mr(85, 105), 60, .006);
+    dFilt(d, 'lowpass', 3500, 3500, .7, sr);
+  }, 1.3, i, 22050); };
+  // a backfire out of the tailpipe: the crack, a burst of hot gas, the pipe booming and ringing
+  const auPop = i => auVar('pop', 4, .25, (d, sr) => {
+    bNw(d, sr, .001, mr(.0006, .0012), 1); bN(d, sr, 0, mr(.02, .04), .7, 'bandpass', mr(900, 1600), 500, .9);
+    bT(d, sr, 0, .06, .6, mr(90, 130), 55, .002); bN(d, sr, .002, .09, .25, 'lowpass', 1200, 250, .7, true);
+    bM(d, sr, 0, mr(380, 520), [[1, 1], [2.3, .5], [3.9, .25]], .05, .08);
+  }, 1.6, i, 32000);
+  // a turbo's blow-off valve: a fluttering "pssh"
+  const auBov = i => auVar('bov', 2, .45, (d, sr) => {
+    bN(d, sr, 0, .3, .8, 'bandpass', 3200, 1500, 1.1, false, .01); bN(d, sr, 0, .16, .35, 'highpass', 5000, 4000, .7, false, .005);
+    const fr = mr(24, 32); for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] *= 1 - .55 * Math.exp(-t / .15) * (Math.sin(TAU * fr * t) > 0 ? 1 : 0); }
+  }, 0, i, 32000);
+  // brake pads squealing as the car comes to a stop
+  const auBsq = i => auVar('bsq', 2, .7, (d, sr) => {
+    const f = mr(2800, 3800), n = Math.floor(.65 * sr); let ph = 0;
+    for (let k = 0; k < n; k++) { const t = k / sr; ph += f * (1 + .008 * Math.sin(TAU * 6.5 * t)) / sr; d[k] += (Math.sin(TAU * ph) + .3 * Math.sin(2 * TAU * ph)) * Math.min(1, t / .07) * Math.min(1, (.65 - t) / .18) * (1 + .3 * Math.sin(TAU * 11 * t)); }
+  }, 0, i, 32000);
+  // the engine shut off: the last turn of the crank and the block rocking back on its mounts
+  const auShut = i => auVar('shut', 2, .5, (d, sr) => {
+    bT(d, sr, 0, .3, 1, mr(45, 55), 30, .01); bN(d, sr, 0, .25, .6, 'lowpass', 300, 80, .7, true, .01); bN(d, sr, .02, .03, .2, 'bandpass', 1200, 900, 3);
+  }, 1.2, i, 32000);
+  // car doors: opening (the handle, the latch letting go with a clunk, the seal unsticking, the check strap) and shutting
+  // (a deep thud of the door and the cabin air, the latch catching, the panel ringing, the glass buzzing in its frame)
+  const auDoor = (shut, i) => auVar(shut ? 'dsh' : 'dop', 2, shut ? .6 : .45, (d, sr) => {
+    if (shut) {
+      bT(d, sr, 0, .22, 1, mr(68, 80), 44, .002); bT(d, sr, 0, .07, .5, mr(150, 180), 100, .001); bN(d, sr, 0, .12, .7, 'lowpass', 900, 160, .7);
+      bN(d, sr, .004, .02, .5, 'bandpass', mr(2400, 3000), 2000, 3); bN(d, sr, .012, .012, .35, 'bandpass', 4200, 3600, 3);
+      bM(d, sr, .003, mr(330, 420), [[1, 1], [1.57, .6], [2.31, .35], [3.4, .2]], .16, .07);
+      bN(d, sr, .03, .12, .06, 'bandpass', 3500, 3000, 6, false, .005, .5);
+    } else {
+      bN(d, sr, 0, .012, .7, 'bandpass', mr(1900, 2400), 1700, 3); bT(d, sr, 0, .03, .25, 600, 450, .001);
+      bN(d, sr, .045, .02, .8, 'bandpass', mr(2600, 3200), 2400, 3.5); bT(d, sr, .045, .06, .45, mr(130, 160), 90, .001);
+      bN(d, sr, .06, .07, .35, 'lowpass', 600, 200, .7); bN(d, sr, .2, .012, .25, 'bandpass', 1800, 1500, 4);
+    }
+  }, 1.2, i, 32000);
   // the launchers: a rocket popping out of the tube, its motor catching with a crackle and roaring away; and the hollow
   // "thoonk" of a grenade leaving a fat barrel
   const auLaunch = i => auVar('rk', 2, 1.3, (d, sr) => {
@@ -5713,6 +5773,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     rep(3, 'sp', i => auSplat(false, i)); rep(3, 'sph', i => auSplat(true, i)); rep(3, 'brass', auBrass); rep(3, 'ch', auChomp); rep(2, 'boom', i => auBoom(false, i)); rep(2, 'crashL', i => auCrash(false, i));
     rep(2, 'crashH', i => auCrash(true, i)); rep(3, 'glass', auGlass); rep(2, 'ro', auRunover); rep(2, 'zgB', i => auGroan(true, i)); rep(2, 'zsB', i => auSnarl(true, i)); rep(2, 'boomB', i => auBoom(true, i));
     rep(2, 'rk', auLaunch); rep(2, 'th', auThoonk); rep(2, 'zr', auRoar); rep(2, 'zx', auScream); add('horn', auHorn);
+    rep(2, 'dop', i => auDoor(false, i)); rep(2, 'dsh', i => auDoor(true, i)); rep(4, 'pop', auPop); rep(2, 'shut', auShut); for (const t of ['sedan', 'sports', 'police']) rep(1, 'st' + (ENG[t].cyl >= 8 ? 2 : ENG[t].cyl >= 6 ? 1 : 0) + '0', i => auStarter(ENG[t], i));
     for (const sf of ['grass', 'sand', 'snow', 'packed']) rep(4, 'st:' + sf, i => auStepB(sf, i));
     if (!q.length) return; AU.warming = true;
     const go = () => { const f = q.shift(); if (!f || !AU.rc) { AU.warming = false; return; } try { f(); } catch (e) {} setTimeout(go, 80); }; go();
@@ -5823,8 +5884,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
         for (let i = 0; i < 14; i++) auNoise(.01, rr(.08, .18), 'highpass', 2500, 2500, b, t + i * .014 + Math.random() * .006, .7); auNoise(.02, .3, 'bandpass', 2200, 1900, b, t + .26, 3); auTone('sine', 900, 700, .03, .08, b, t + .26); break;
       case 'gun': b = auBus(undefined, undefined, .08, 1.2); if (!b) return;   // picking up a gun: a slide racked back and forward
         auNoise(.06, .2, 'bandpass', 1600, 1200, b, t, 2); auNoise(.03, .35, 'bandpass', 3000, 2500, b, t + .07, 3); auNoise(.025, .35, 'bandpass', 2600, 2200, b, t + .2, 3); auTone('sine', 240, 170, .05, .2, b, t + .2); break;
-      case 'doorOpen': b = auBus(undefined, undefined, .08, 1.2); if (!b) return; auNoise(.02, .35, 'bandpass', 2600, 2200, b, t, 3); auTone('sine', 700, 600, .03, .08, b, t); auNoise(.25, .06, 'bandpass', 900, 1400, b, t + .05, 8); break;
-      case 'doorShut': b = auBus(undefined, undefined, .12, 1.2); if (!b) return; auTone('sine', 110, 55, .16, .7, b, t, .002); auNoise(.1, .4, 'lowpass', 900, 200, b, t, .7); auNoise(.02, .25, 'bandpass', 2400, 2000, b, t + .015, 3); break;
+      case 'doorOpen': b = auBus(undefined, undefined, .08, 1.2); if (!b) return; auPlay(auDoor(false), b, t, .12 * v, rr(.95, 1.05)); break;
+      case 'doorShut': b = auBus(undefined, undefined, .12, 1.2); if (!b) return; auPlay(auDoor(true), b, t, .65 * v, rr(.95, 1.05)); break;
       case 'honk': b = auBus(x, y, .2, 1.5, 1600); if (!b) return; auPlay(auHorn(), b, t, .08 * v, rr(.97, 1.03)); break;
       case 'bell': { b = auBus(undefined, undefined, .5, 4); if (!b) return; const f = o.f || 392;   // a church bell: struck, inharmonic, long
         auRing(f, [[.5, .6], [1, 1], [1.19, .55], [1.5, .45], [2, .4], [2.52, .25], [3, .2], [4.1, .12]], 2.6, .07 * v, b, t);
@@ -5892,85 +5953,331 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     return auPlay(auGroan(boss), out, t, vol * .6, cl(f0 / (boss ? 48 : 84), .7, 1.4));
   }
 
-  /* ---------- the loops: your engine, your tires, a dead cop's siren, a spinning minigun, the flamethrower, your heart ---------- */
+  /* ---------- cars: an engine modelled per vehicle, its gearbox, the starter, the tires, the police going by ---------- */
+  // An engine is its exhaust's pulse train over one whole cycle (two turns of the crank), worked out per vehicle: a
+  // pressure pulse per cylinder firing (sharp and bright under load, soft and uneven on the overrun), the two banks of a
+  // cross-plane V8 out of step (its burble), diesel knock; played by two phase-locked oscillators crossfaded by the load.
+  // Then the pipe: a drive that saturates harder on the throttle, two FIXED resonances (the drone and the bark: a real
+  // pipe does not move with the revs, the harmonics sweep through it), and the muffler opening up with load and revs.
+  // Over it: the intake (noise in the air box, pulsed by every stroke), the cycle-to-cycle unevenness (a random flutter
+  // on the level and a slow wander on the revs: no real engine is a perfect loop, least of all a lumpy cam at idle), and
+  // a whine (turbo, supercharger, straight-cut reverse gear, or a hover car's turbine).
+  // ENG: cyl; idle and red(line) rpm; top: the rpm at top speed in top gear; gears; boom, mid: the pipe's resonances
+  // (Hz); muf: the muffler's cutoff; vol; unev: uneven firing; xp: cross-plane V8 banks; lope: a lumpy cam at idle;
+  // dsl: diesel knock; tb: turbo; sc: supercharger; pop: how readily it crackles off the throttle; ev: a turbine hum
+  const ENG = {
+    compact: { cyl: 3, idle: 880, red: 6300, top: 4400, gears: 4, boom: 150, mid: 560, muf: 1700, vol: .85, unev: .22, lope: .06, pop: .2 },
+    sedan: { cyl: 4, idle: 760, red: 6200, top: 3600, gears: 4, boom: 118, mid: 460, muf: 1250, vol: .85, unev: .1, lope: .04, pop: .12 },
+    taxi: { cyl: 6, idle: 700, red: 5800, top: 3300, gears: 4, boom: 105, mid: 400, muf: 1100, vol: .95, unev: .12, lope: .05, pop: .1 },
+    sports: { cyl: 6, idle: 950, red: 7800, top: 5400, gears: 5, boom: 165, mid: 680, muf: 3000, vol: 1, unev: .12, lope: .05, tb: 1, pop: .9 },
+    muscle: { cyl: 8, xp: 1, idle: 720, red: 6400, top: 3900, gears: 4, boom: 82, mid: 300, muf: 1500, vol: 1.3, unev: .5, lope: .45, sc: 1, pop: .8 },
+    pickup: { cyl: 8, xp: 1, idle: 650, red: 5600, top: 3300, gears: 4, boom: 78, mid: 280, muf: 1000, vol: 1.15, unev: .38, lope: .12, pop: .35 },
+    van: { cyl: 4, dsl: 1, idle: 760, red: 4500, top: 3000, gears: 4, boom: 96, mid: 360, muf: 950, vol: .9, unev: .12, lope: .06, tb: .35 },
+    police: { cyl: 8, xp: 1, idle: 690, red: 6000, top: 3800, gears: 4, boom: 92, mid: 330, muf: 1500, vol: 1.15, unev: .36, lope: .12, pop: .45 },
+    swat: { cyl: 8, dsl: 1, idle: 620, red: 4200, top: 2700, gears: 4, boom: 64, mid: 240, muf: 850, vol: 1, unev: .22, lope: .05, tb: .7 },
+    supercar: { cyl: 10, idle: 1050, red: 8800, top: 6400, gears: 5, boom: 205, mid: 880, muf: 4400, vol: 1.05, unev: .1, lope: .04, pop: 1 },
+    monster: { cyl: 8, xp: 1, idle: 760, red: 5900, top: 3500, gears: 4, boom: 58, mid: 250, muf: 1800, vol: 1.35, unev: .55, lope: .5, sc: .8, pop: .7 },
+    buggy: { cyl: 4, idle: 900, red: 5600, top: 4100, gears: 4, boom: 150, mid: 620, muf: 2600, vol: .9, unev: .32, lope: .12, pop: .5 },
+    limo: { cyl: 8, idle: 620, red: 5400, top: 2800, gears: 4, boom: 74, mid: 280, muf: 750, vol: .95, unev: .16, lope: .04, pop: .1 },
+    hearse: { cyl: 8, xp: 1, idle: 640, red: 5400, top: 3000, gears: 4, boom: 80, mid: 290, muf: 900, vol: 1.05, unev: .3, lope: .14, pop: .25 },
+    plow: { cyl: 6, dsl: 1, idle: 640, red: 3900, top: 2500, gears: 4, boom: 60, mid: 220, muf: 750, vol: 1, unev: .12, lope: .04, tb: 1 },
+    golden: { cyl: 12, idle: 980, red: 8600, top: 6200, gears: 5, boom: 190, mid: 820, muf: 4200, vol: 1.05, unev: .06, lope: .03, pop: .8 },
+    rally: { cyl: 4, idle: 1050, red: 7800, top: 5800, gears: 5, boom: 160, mid: 720, muf: 3300, vol: 1, unev: .2, lope: .1, tb: 1.3, pop: 1.4 },
+    jeep: { cyl: 6, idle: 720, red: 5400, top: 3400, gears: 4, boom: 100, mid: 380, muf: 1300, vol: .95, unev: .1, lope: .06, pop: .15 },
+    hover: { cyl: 1, ev: 1, idle: 1500, red: 9000, top: 8200, gears: 1, boom: 220, mid: 900, muf: 5200, vol: .55, unev: 0, lope: 0 },
+  };
+  ENG.icecream = ENG.van;
+  // the gear ratios (first gear runs out at about 30% of top speed) and the pulse-train waves, worked out once per engine
+  function engProf(type) {
+    const P = ENG[type] || ENG.sedan;
+    if (!P.R) P.R = P.gears > 1 ? Math.pow(3.1 * P.red / P.top, 1 / (P.gears - 1)) : 1;
+    if (!P.co) {
+      const N = 512, cyl = P.cyl, re = [new Float32Array(N), new Float32Array(N)], im = [new Float32Array(N), new Float32Array(N)];
+      if (P.ev) for (const [k, a] of [[8, 1], [16, .5], [24, .35], [32, .2], [48, .15], [96, .25], [104, .1], [192, .08]]) { im[0][k] = a; im[1][k] = a * (k > 32 ? .4 : 1); }   // a turbine: its blades' hum
+      else {
+        let s = P.boom * 7 + cyl; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647 * 2 - 1;
+        const bank = cyl === 8 && P.xp ? [0, 1, 1, 0, 1, 0, 0, 1] : null, pul = [];
+        for (let i = 0; i < cyl; i++) { const b = bank ? bank[i] : 0; pul.push([(i + P.unev * .12 * rnd() + (b ? .14 * P.unev : 0)) / cyl, (1 + P.unev * .3 * rnd()) * (b ? 1 - .3 * P.unev : 1), 1 + P.unev * .9 * rnd()]); }
+        // each pulse t/w * e^(-t/w), summed straight into its Fourier series (no FFT needed)
+        for (let k = 1; k < N; k++) {
+          const om = TAU * k;
+          for (let v = 0; v < 2; v++) {
+            let cr = 0, ci = 0; const c0 = Math.cos, s0 = Math.sin;
+            // a sharp-edged pulse e^(-t/w) under load (rich in highs), a rounded one (t/w)e^(-t/w) on the overrun
+            const add = (u, a, w, round) => { const B = om * w, c = c0(om * u), sn = s0(om * u); if (round) { const A = 1 - B * B, B2 = 2 * B, m = a * w / (A * A + B2 * B2); cr += m * (A * c - B2 * sn); ci -= m * (A * sn + B2 * c); } else { const m = a * w / (1 + B * B); cr += m * (c - B * sn); ci -= m * (sn + B * c); } };
+            for (const [u, a, ac] of pul) { add(u, v ? a * ac : a, (v ? .06 : .035) / cyl, v); if (P.dsl) add(u + .004, a * .25, .004 / cyl); }
+            re[v][k] = 2 * cr; im[v][k] = -2 * ci;
+          }
+        }
+      }
+      P.co = { re, im };
+    }
+    return P;
+  }
+  // a smooth random signal (knots every 1/8 s) for the wander of the revs and, sped up, the flutter of the level
+  function auJit() {
+    if (AU.jit) return AU.jit;
+    const sr = 3000, n = sr * 6, b = AU.rc.createBuffer(1, n, sr), d = b.getChannelData(0), st = sr / 8, k = [];
+    for (let i = 0; i <= n / st; i++) k.push(i < n / st ? Math.random() * 2 - 1 : k[0]);
+    for (let i = 0; i < n; i++) { const j = Math.floor(i / st), u = i / st - j; d[i] = k[j] + (k[j + 1] - k[j]) * (.5 - .5 * Math.cos(Math.PI * u)); }
+    return AU.jit = b;
+  }
+  const bq = (c, type, f, q, g) => { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (g !== undefined) b.gain.value = g; return b; };
+  const loopSrc = (c, buf, rate = 1) => { const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.start(0, Math.random() * buf.duration * .9); return s; };
+  // an engine voice: full (yours: both waves, drive, intake, whine, wander) or light (another car: one wave, panned)
+  function engVoice(full, out) {
+    const c = AU.ctx, V = { full, P: null, c, gs: [] }, t0 = c.currentTime;
+    V.oL = c.createOscillator(); V.oL.frequency.value = 6; V.pk1 = bq(c, 'peaking', 100, 1.3, 7); V.muf = bq(c, 'lowpass', 1200, .6); V.hp = bq(c, 'highpass', 40, .7); V.g = c.createGain(); V.g.gain.value = 0;
+    if (full) {
+      V.oC = c.createOscillator(); V.oC.frequency.value = 6; V.gL = c.createGain(); V.gC = c.createGain(); V.drv = c.createGain(); V.ws = c.createWaveShaper(); V.ws.curve = AU.soft; V.pk2 = bq(c, 'peaking', 400, 1.6, 4);
+      V.oL.connect(V.gL); V.oC.connect(V.gC); V.gL.connect(V.drv); V.gC.connect(V.drv); V.drv.connect(V.ws); V.ws.connect(V.pk1); V.pk1.connect(V.pk2); V.pk2.connect(V.muf);
+      const jb = auJit(); V.jg = c.createGain(); V.jg.gain.value = 0; const js = loopSrc(c, jb, 1); js.connect(V.jg); V.jg.connect(V.oL.frequency); V.jg.connect(V.oC.frequency);
+      V.ag = c.createGain(); V.ag.gain.value = 0; loopSrc(c, jb, 5.3).connect(V.ag); V.ag.connect(V.drv.gain);
+      V.ib = bq(c, 'bandpass', 1500, 1.1); V.ig = c.createGain(); V.ig.gain.value = 0; V.im = c.createGain(); V.im.gain.value = 0;
+      loopSrc(c, AU.white).connect(V.ib); V.ib.connect(V.ig); V.ig.connect(out); V.oL.connect(V.im); V.im.connect(V.ig.gain);
+      V.wo = c.createOscillator(); V.wg = c.createGain(); V.wg.gain.value = 0; V.wo.connect(V.wg); V.wg.connect(out); V.wo.start(t0);
+      V.oC.start(t0); V.gs.push(V.ig, V.wg);
+    } else { V.oL.connect(V.pk1); V.pk1.connect(V.muf); }
+    V.muf.connect(V.hp); V.hp.connect(V.g); V.g.connect(out); V.oL.start(t0); V.gs.push(V.g);
+    return V;
+  }
+  // put an engine into a voice (its waves are made per audio context, so a test render gets its own)
+  function engUse(V, P) {
+    if (V.P === P) return P; V.P = P;
+    const k = 'pw' + (V.full ? 'F' : 'L'); if (!P[k] || P[k].c !== V.c) { const w = v => V.c.createPeriodicWave(P.co.re[v], P.co.im[v]); P[k] = { c: V.c, L: w(0), C: V.full ? w(1) : null }; }
+    V.oL.setPeriodicWave(P[k].L); if (V.full) { V.oC.setPeriodicWave(P[k].C); V.pk2.frequency.value = P.mid; }
+    V.pk1.frequency.value = P.boom; return P;
+  }
+  // the car's state, as the engine hears it (one per car, so a car keeps its revs when you come back to it)
+  const CE = new WeakMap(), RUN = new WeakSet();
+  const engSt = (car, P) => { let E = CE.get(car); if (!E) CE.set(car, E = { u: Math.abs(car.v || 0), thr: 0, ld: 0, rpm: P.idle, gear: 1, shift: 0, blip: 0, flare: 0, bst: 0, offT: 9, pt: 0, brk: false, rev: false, up: false, bov: false }); return E; };
+  // the throttle (worked out from how the car speeds up against its rolling drag: 50-cars.js driveCar), an automatic
+  // gearbox (shifts later the harder you push, kicks down, a torque converter that lets the revs run ahead pulling
+  // away), the power cut while it shifts, a blip of revs on a downshift, wheelspin, and a turbo spooling up
+  function engDrive(E, P, car, dt, sdt, clk) {
+    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
+    E.rev = (car.v || 0) < -5;
+    let th = u < 4 && au < 8 ? 0 : (au + 160 + .12 * u) / ((E.rev ? .7 : 1) * d.acc + 160);
+    if (u > maxV * .96 && au > -60) th = 1;
+    if (car.dead) th = 0;
+    E.brk = th < -.2 && u > 25; th = cl(th, 0, 1); E.thr += (th - E.thr) * Math.min(1, dt / (th > E.thr ? .05 : .09));
+    const G = P.gears, kv = u / maxV, per = g => P.top * Math.pow(P.R, G - g); let g = E.rev ? 1 : E.gear; E.up = false;
+    E.shift = Math.max(0, E.shift - dt); E.blip = Math.max(0, E.blip - dt);
+    if (!E.rev && G > 1) {
+      const up = P.red * (.5 + .42 * E.thr), dn = Math.min(P.red * (.25 + .2 * E.thr), up / P.R / 1.08);
+      if (g < G && kv * per(g) > up && E.shift <= 0) { g++; E.shift = .03 + (P.tb || P.pop > .8 ? .07 : .14) * (.5 + .5 * E.thr); E.up = true; }
+      else if (g > 1 && kv * per(g) < dn) { g--; if (E.thr < .3 && u > 60 && P.pop >= .8) E.blip = .13; }   // a sporty box blips the revs to match
+    }
+    E.gear = g;
+    const wheel = kv * per(g) * (E.rev ? 1.15 : 1), free = P.idle + P.red * .4 * E.thr * Math.max(0, 1 - kv / .28);
+    const spin = clk - (car.skidT ?? -9) < .15 && E.thr > .5 && u < 260;
+    let tgt = Math.max(P.idle * (1 + E.flare), wheel, free); if (spin) tgt = Math.max(tgt, P.red * (.55 + .2 * E.thr));
+    if (E.blip > 0) tgt = Math.max(tgt, wheel * 1.18, P.idle * 2.2);
+    tgt = Math.min(tgt, P.red); const locked = wheel >= tgt * .97;
+    E.rpm += (tgt - E.rpm) * Math.min(1, dt / (E.shift > 0 ? .05 : tgt > E.rpm ? (locked ? .07 : .12) : (locked ? .06 : .3)));
+    E.flare *= Math.exp(-dt / .5);
+    E.ld = E.shift > 0 ? .04 : Math.max(E.thr, E.blip > 0 ? .4 : 0);
+    E.offT = E.ld > .3 ? 0 : E.offT + dt;
+    E.bov = false;
+    if (P.tb) { const rn = E.rpm / P.red, want = E.ld > .45 ? cl((rn - .25) * 1.8, 0, 1) * E.ld : 0; if (E.bst > .5 && want < .1) E.bov = true; E.bst += (want - E.bst) * Math.min(1, dt / (want > E.bst ? .45 : .1)); }
+  }
+  // set a voice from the state: the revs (times a Doppler shift), the load crossfade and drive, the muffler, the level
+  function engSet(V, P, E, now, mul, lvl, lpf = 2e4) {
+    const f = E.rpm / 120 * mul, rn = E.rpm / P.red, ld = E.ld, x = Math.pow(ld, .7), idle = cl(1 - (E.rpm - P.idle) / (P.idle * .8), 0, 1);
+    V.oL.frequency.setTargetAtTime(f, now, .015);
+    V.muf.frequency.setTargetAtTime(Math.min(lpf, P.muf * (.45 + .7 * ld + .7 * rn)), now, .04);
+    V.g.gain.setTargetAtTime(lvl * P.vol * (.34 + .46 * ld + .5 * rn), now, .04);
+    if (!V.full) return;
+    V.oC.frequency.setTargetAtTime(f, now, .015);
+    V.gL.gain.setTargetAtTime(x, now, .03); V.gC.gain.setTargetAtTime(1 - .8 * x, now, .03);
+    V.drv.gain.setTargetAtTime(.75 + 1.4 * ld + .4 * rn, now, .03);
+    V.jg.gain.setTargetAtTime(f * (.004 + idle * (.012 + .03 * P.lope)), now, .1);
+    V.ag.gain.setTargetAtTime(.06 + idle * (.08 + .5 * P.lope) + (1 - ld) * rn * (.1 + .5 * P.unev), now, .05);
+    const iv = lvl * P.vol * .045 * ld * (.25 + rn); V.ig.gain.setTargetAtTime(iv, now, .04); V.im.gain.setTargetAtTime(iv * .9, now, .04); V.ib.frequency.setTargetAtTime(600 + E.rpm * .3, now, .05);
+    let wf = 0, wv = 0;
+    if (P.ev) { wf = E.rpm * .55; wv = .012 * (.4 + rn); }
+    else if (E.rev) { wf = 300 + E.u * 2.4; wv = .014 * Math.min(1, E.u / 80); }   // straight-cut reverse gears
+    else if (P.sc) { wf = E.rpm / 60 * 11; wv = P.sc * .01 * rn * (.3 + .7 * ld); }   // a supercharger's lobes
+    else if (P.tb) { wf = 1400 + 5200 * E.bst; wv = P.tb * .006 * E.bst; }   // a turbo spooling
+    if (wv) V.wo.frequency.setTargetAtTime(wf * mul, now, .04); V.wg.gain.setTargetAtTime(wv * lvl, now, .06);
+  }
+
+  // the car loops: your engine, the starter and the shut-off, your tires (squeal, scrub, road roar, wind), the police
+  // engines going by, a hunting cop's siren
+  function carNodes() {
+    const c = AU.ctx, L = { gs: [], es: 'off', ec: null, on: 0, sq: 0, nv: [null, null], rpm: 900 };
+    const bus = (send) => { const g = c.createGain(); g.connect(AU.fx); if (send) { const s = c.createGain(); s.gain.value = send; g.connect(s); s.connect(AU.verbIn); } return g; };
+    L.out = bus(.12); L.pb = bus(.35);   // your engine (a touch of the street around it); the pops, starter and shut-off
+    L.V = engVoice(true, L.out); L.gs.push(...L.V.gs);
+    const src = (buf, f, q, type) => { const fl = bq(c, type, f, q), g = c.createGain(); g.gain.value = 0; loopSrc(c, buf).connect(fl); fl.connect(g); g.connect(AU.fx); L.gs.push(g); return { fl, g }; };
+    L.rd = src(AU.brown, 380, .8, 'lowpass'); L.wd = src(AU.white, 2600, .6, 'bandpass');   // tyres on the road, wind
+    L.t = src(AU.white, 2200, .9, 'bandpass');   // the scrub of rubber sliding
+    // the squeal: rubber sticking and slipping, a narrow wavering band and its overtone
+    { const s = loopSrc(c, AU.white); L.q1 = bq(c, 'bandpass', 1100, 16); L.q2 = bq(c, 'bandpass', 2200, 12); L.qg = c.createGain(); L.qg.gain.value = 0; s.connect(L.q1); s.connect(L.q2); L.q1.connect(L.qg); L.q2.connect(L.qg); L.qg.connect(AU.fx); L.gs.push(L.qg); }
+    // the siren: a square-wave driver through a horn speaker (two of them, a hair apart), the air dulling it with distance
+    const s1 = c.createOscillator(), s2 = c.createOscillator(), sws = c.createWaveShaper(), sbp = bq(c, 'bandpass', 1500, .7), slp = bq(c, 'lowpass', 19000, .5), sg = c.createGain(), sp = c.createStereoPanner ? c.createStereoPanner() : null;
+    s1.type = s2.type = 'square'; sws.curve = AU.soft; sg.gain.value = 0; const s2g = c.createGain(); s2g.gain.value = .6;
+    s1.connect(sws); s2.connect(s2g); s2g.connect(sws); sws.connect(sbp); sbp.connect(slp); slp.connect(sg); if (sp) { sg.connect(sp); sp.connect(AU.fx); } else sg.connect(AU.fx); s1.start(); s2.start();
+    const ss = c.createGain(); ss.gain.value = .25; sg.connect(ss); ss.connect(AU.verbIn);
+    Object.assign(L, { s1, s2, sg, sp, slp }); L.gs.push(sg);
+    return L;
+  }
+  const DOP = 4300;   // the speed of sound in map units a second (a car is ~4.5 m long, 56 units)
+  // your car: the engine started when you get in (unless it was already running), stopped when you get out
+  function carSnd(L, car, dt, sdt, now, clk) {
+    const V = L.V;
+    if (car !== L.ec) {
+      if (L.ec && L.es !== 'off') { RUN.delete(L.ec); L.es = 'stop'; L.est = .9; if (!L.P.ev) auPlay(auShut(), L.pb, now + .3, .14 * L.P.vol, rr(.92, 1.08)); }
+      L.ec = car;
+      if (car) {
+        const P = L.P = engUse(V, engProf(car.type)), E = L.E = engSt(car, P); E.u = Math.abs(car.v || 0);
+        if (RUN.has(car) || E.u > 40) { L.es = 'run'; }
+        else if (P.ev) { L.es = 'run'; E.rpm = P.idle * .4; E.flare = .8; }   // a turbine just spins up
+        else {   // the key: the starter whirs (once the door has shut), then it catches
+          L.es = 'crank'; L.ct = 0; L.cend = .5 + .55 + (P.dsl ? .3 : 0) + Math.random() * .25; L.on = 0; E.rpm = P.idle * .3;
+          const s = AU.ctx.createBufferSource(), g = AU.ctx.createGain(); s.buffer = auStarter(P); s.playbackRate.value = rr(.95, 1.05); g.gain.value = .09; s.connect(g); g.connect(L.pb); s.start(now + .5); L.stG = g; L.stS = s;
+        }
+        RUN.add(car);
+      }
+    }
+    if (L.es === 'off') { V.g.gain.setTargetAtTime(0, now, .05); for (const g of V.gs) g.gain.setTargetAtTime(0, now, .05); L.rpm = 900; }
+    else {
+      const P = L.P, E = L.E;
+      if (car) engDrive(E, P, car, dt, sdt, clk);
+      if (L.es === 'crank') {
+        L.ct += dt; E.rpm = P.idle * .3;
+        if (L.ct >= L.cend || (car && (E.thr > .5 || E.u > 60) && L.ct > .65)) {   // it catches: the revs flare and settle
+          L.es = 'run'; E.flare = E.thr > .5 ? .4 : 1.1; E.rpm = P.idle * 1.3;
+          if (L.stG) { L.stG.gain.setTargetAtTime(0, now, .015); try { L.stS.stop(now + .2); } catch (e) {} L.stG = L.stS = null; }
+          auPlay(auPop(), L.pb, now, .05 * P.vol, rr(.7, .85));
+        }
+      }
+      if (L.es === 'stop') { L.est -= dt; E.rpm *= Math.exp(-dt / .22); E.ld = 0; if (L.est <= 0) L.es = 'off'; }
+      L.on += ((L.es === 'run' ? 1 : 0) - L.on) * Math.min(1, dt / (L.es === 'stop' ? .16 : .03));
+      engSet(V, P, E, now, 1, .12 * L.on);
+      L.rpm = E.rpm;
+      if (L.es === 'run' && car) {
+        const rn = E.rpm / P.red;
+        // off the throttle at high revs: the exhaust crackles and pops (more the sportier, dying away as the revs fall)
+        if (P.pop && E.ld < .12 && rn > .42) { E.pt -= dt; if (E.pt <= 0) { E.pt = mr(.04, .2) / Math.min(1.4, P.pop + .3); if (Math.random() < P.pop * (rn - .3) * 1.6 * Math.exp(-E.offT / 1.6)) auPlay(auPop(), L.pb, now + Math.random() * .03, mr(.03, .1) * Math.min(1.2, P.pop), mr(.85, 1.25)); } }
+        if (E.up && P.pop >= .8 && E.thr > .7 && Math.random() < .7) auPlay(auPop(), L.pb, now + .02, mr(.06, .1), mr(.9, 1.1));   // a crack on a hard upshift
+        if (E.bov) auPlay(auBov(), L.pb, now, .05 * P.tb, rr(.92, 1.08));   // the turbo's blow-off valve
+        // the brakes: a squeal as the pads bring it to a stop
+        if (E.brk && E.u > 160) L.bU = 1; else if (E.thr > .5) L.bU = 0;
+        if (L.bU && E.brk && E.u < 70 && E.u > 8) { L.bU = 0; auPlay(auBsq(), L.pb, now, .018, rr(.9, 1.1)); }
+      }
+    }
+    // the tires: a scrub and a wavering squeal while sliding, braking hard or spinning up (harder the faster you go),
+    // the road's roar and the wind growing with speed
+    if (car) {
+      const u = Math.abs(car.v || 0), slip = Math.abs(car.slide || 0), skid = clk - (car.skidT ?? -9) < .12, E = L.E || {};
+      const sq = skid ? cl(.3 + slip / 450 + (E.brk ? .25 : 0) + (u < 150 ? .2 : 0), 0, 1) * cl(Math.max(u, slip) / 200, .35, 1) : 0;
+      L.sq += (sq - L.sq) * Math.min(1, dt / (sq > L.sq ? .025 : .08));
+      const f1 = (850 + 450 * L.sq + Math.min(u, 600) * .25) * (1 + (Math.random() - .5) * .1);
+      L.q1.frequency.setTargetAtTime(f1, now, .012); L.q2.frequency.setTargetAtTime(f1 * 2.04 * (1 + (Math.random() - .5) * .06), now, .012);
+      L.qg.gain.setTargetAtTime(L.sq * .2, now, .02); L.t.g.gain.setTargetAtTime(L.sq * .05, now, .03);
+      const k = cl(u / car.d.maxV, 0, 1.2);
+      L.rd.g.gain.setTargetAtTime(Math.min(1, u / 500) * .14, now, .15); L.rd.fl.frequency.setTargetAtTime(200 + k * 400, now, .15);
+      L.wd.g.gain.setTargetAtTime(Math.pow(Math.min(1, u / 700), 2) * .045, now, .2);
+    } else { for (const g of [L.qg, L.t.g, L.rd.g, L.wd.g]) g.gain.setTargetAtTime(0, now, .06); L.sq = 0; }
+  }
+  // the police: the two nearest cars still driving get an engine each, and the nearest one hunting you its siren, all
+  // with Doppler (higher coming at you, dropping as it passes) and the air dulling them with distance
+  function copSnd(L, cars, lis, dt, sdt, now, clk, hunt) {
+    const near = [], dop = (q, d) => d < 1 ? 1 : cl(DOP / (DOP + ((q.vx - lis.vx) * (q.x - lis.x) + (q.vy - lis.vy) * (q.y - lis.y)) / d), .8, 1.25);
+    const pan = q => cl(((q.x - lis.x) * -Math.sin(lis.yaw) + (q.y - lis.y) * Math.cos(lis.yaw)) / 700, -.75, .75);
+    let cop = null, cd = 1100;
+    for (const q of cars) {
+      if (q.ai !== 'police' || q.dead) continue; RUN.add(q);
+      const d = hyp(q.x - lis.x, q.y - lis.y); if (d < 1200) near.push([d, q]);
+      if (hunt && q.siren !== false && d < cd) { cd = d; cop = q; }
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < 2; i++) {
+      let N = L.nv[i]; const it = near[i];
+      if (!it) { if (N) { N.g.gain.setTargetAtTime(0, now, .1); N.rg.gain.setTargetAtTime(0, now, .1); if ((N.idle += dt) > 4) { try { N.V.oL.stop(); N.rs.stop(); N.o.disconnect(); } catch (e) {} L.nv[i] = null; } } continue; }
+      if (!N) {   // made when first needed, dropped when no police car has been near for a while (less for a phone to run)
+        const c = AU.ctx, o = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), s = c.createGain(); s.gain.value = .2; o.connect(AU.fx); o.connect(s); s.connect(AU.verbIn);
+        const rl = bq(c, 'lowpass', 400, .7), rg = c.createGain(); rg.gain.value = 0; const rs = loopSrc(c, AU.brown); rs.connect(rl); rl.connect(rg); rg.connect(o);
+        N = L.nv[i] = { V: engVoice(false, o), o, rg, rs, idle: 0 }; N.g = N.V.g;
+      }
+      N.idle = 0; const [d, q] = it, P = engUse(N.V, engProf(q.type)), E = engSt(q, P); engDrive(E, P, q, dt, sdt, clk);
+      const v = Math.pow(Math.max(0, 1 - d / 1200), 1.5), air = cl(19000 * Math.exp(-d / 620), 700, 19000);
+      engSet(N.V, P, E, now, dop(q, d), .16 * v, air);
+      N.rg.gain.setTargetAtTime(Math.min(1, E.u / 500) * .2 * v, now, .1);
+      if (N.o.pan) N.o.pan.setTargetAtTime(pan(q), now, .08);
+    }
+    // the siren: a slow wail (rising, then falling away), a fast yelp when it is close
+    if (cop) {
+      const yelp = cd < 300, ph = yelp ? (clk * 3.3) % 1 : (clk / 4.6) % 1;
+      const s = yelp ? Math.pow(ph, .7) : ph < .5 ? 1 - Math.pow(1 - ph * 2, 1.7) : Math.pow(2 - ph * 2, 1.4);
+      const f = (650 + s * 800) * dop(cop, cd); L.s1.frequency.setTargetAtTime(f, now, .025); L.s2.frequency.setTargetAtTime(f * 1.004, now, .025);
+      L.sg.gain.setTargetAtTime(.05 * Math.pow(1 - cd / 1100, 1.3), now, .15); L.slp.frequency.setTargetAtTime(cl(19000 * Math.exp(-cd / 620), 1000, 19000), now, .1);
+      if (L.sp) L.sp.pan.setTargetAtTime(cl(pan(cop), -.7, .7), now, .1);
+    } else L.sg.gain.setTargetAtTime(0, now, .2);
+  }
+  // offline test renders (GAME.test is made in 90-end.js, after this file): drive a car by a script of [time, throttle,
+  // brake, slide] (the same physics as 50-cars.js driveCar) and hear it: { peak, rms } and, with o.pcm, the audio.
+  // o.run: the engine is already running; o.exitAt: get out then; o.pass: a police car of that type drives past, o.siren
+  setTimeout(() => {
+    try {
+      if (typeof GAME !== 'object' || !GAME.test) return;
+      GAME.test.car = { prof: t => { const P = engProf(t); return { R: P.R, gears: P.gears }; }, render: async (type, secs = 10, segs = [[0, 0]], o = {}) => {
+        if (!auInit()) return null;
+        const sr = 22050, oc = new OfflineAudioContext(2, Math.floor(sr * secs), sr), out = oc.createGain(); out.connect(oc.destination);
+        const keep = { ctx: AU.ctx, fx: AU.fx, verbIn: AU.verbIn }, sink = oc.createGain(); sink.gain.value = 0; sink.connect(oc.destination);
+        AU.ctx = oc; AU.fx = out; AU.verbIn = sink; AU.off = true;
+        try {
+          const L = carNodes(), d = CARS[type], car = { type, d, v: 0, vx: 0, vy: 0, x: 0, y: 0, hp: d.hp, max: d.hp, slide: 0, skidT: -9, ai: 'player' }, dt = 1 / 60;
+          const cop = o.pass ? { type: o.pass, d: CARS[o.pass], ai: 'police', x: -secs * 260, y: 140, v: 520, vx: 520, vy: 0, hp: 999, max: 999, siren: true } : null;
+          if (o.run) RUN.add(car); let si = 0;
+          for (let t = 0; t < secs - .05; t += dt) {
+            while (si + 1 < segs.length && segs[si + 1][0] <= t) si++;
+            const [, thr, brake, slide = 0] = segs[si], acc = d.acc, maxV = d.maxV; let fwd = car.v;
+            if (thr > 0) fwd += (fwd < -5 ? acc * 2.2 : acc) * thr * dt; else if (thr < 0) fwd += (fwd > 5 ? acc * 2.4 : acc * .7) * thr * dt; else fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 160 * dt);
+            if (brake) fwd -= Math.sign(fwd) * Math.min(Math.abs(fwd), 340 * dt);
+            fwd = cl(fwd, -maxV * .45, maxV); fwd -= fwd * .12 * dt; car.v = car.vx = fwd; car.slide = slide;
+            if ((Math.abs(slide) > 150 || (brake && Math.abs(fwd) > 160) || (thr > .5 && fwd < 120 && fwd > 10 && acc > 600)) && Math.abs(fwd) > 20) car.skidT = t;
+            if (!o.pass) carSnd(L, t < (o.exitAt ?? 1e9) ? car : null, dt, dt, t, t);
+            else { cop.x += cop.vx * dt; copSnd(L, [cop], { x: 0, y: 0, vx: 0, vy: 0, yaw: -Math.PI / 2 }, dt, dt, t, t, !!o.siren); }
+            if (o.log && L.E && Math.round(t * 60) % 6 === 0) o.log.push([+t.toFixed(2), Math.round(car.v), Math.round(L.E.rpm), L.E.gear, +L.E.ld.toFixed(2), +L.E.thr.toFixed(2), L.es]);
+          }
+        } finally { Object.assign(AU, keep); AU.off = false; }
+        if (o.log) return o.log;
+        const buf = await oc.startRendering(); let peak = 0, sum = 0, n = 0;
+        if (o.pcm) { const A = buf.getChannelData(0), B = buf.getChannelData(1), q = new Int16Array(A.length * 2); for (let i = 0; i < A.length; i++) { q[2 * i] = cl(A[i], -1, 1) * 32767; q[2 * i + 1] = cl(B[i], -1, 1) * 32767; } let bin = ''; const u8 = new Uint8Array(q.buffer); for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return { sr, b64: btoa(bin) }; }
+        for (let ch = 0; ch < 2; ch++) { const x = buf.getChannelData(ch); for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; sum += x[i] * x[i]; n++; } }
+        return { peak: +peak.toFixed(4), rms: +Math.sqrt(sum / n).toFixed(5) };
+      } };
+    } catch (e) {}
+  }, 0);
+
+  /* ---------- the loops: your car and the police (above), a spinning minigun, the flamethrower, your heart ---------- */
   let auL = null;
-  const AU_LG = ['eg', 'tg', 'qg', 'sg', 'mg', 'fg', 'hg', 'ig', 'rg', 'wg'];
   function auLoops(dt) {
     if (AU.rc && performance.now() > (AU.warmT || 0)) { AU.warmT = performance.now() + 4000; auWarm(); }   // anything new to bake ahead?
-    if (!auOk() || !GS) { if (auL) for (const k of AU_LG) auL[k].gain.value = 0; ambQuiet(); return; }
+    if (!auOk() || !GS) { if (auL) for (const g of auL.gs) g.gain.value = 0; ambQuiet(); return; }
     ambStep(dt);   // wind, leaves, rain, hum, lamp buzz and the far one-shots (79-ambience.js)
     const c = AU.ctx, now = c.currentTime;
     if (!auL) {
-      const src = (buf, f, q, type = 'bandpass') => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(AU.fx); s.start(); return { fl, g }; };
-      // the engine, modelled on a real one: the exhaust pulse train (a custom wave whose harmonics follow the crank and the
-      // cylinder firing), each firing stroke as a throb (amplitude modulation at the firing rate), two exhaust-pipe resonances,
-      // intake roar (noise pulsed by the same strokes), a low block rumble, and road and wind noise that grow with speed
-      const N = 32, re = new Float32Array(N), im = new Float32Array(N);
-      for (let n = 1; n < N; n++) im[n] = (n % 4 === 0 ? 1 : n % 2 === 0 ? .62 : .34) / Math.pow(n, .78) * (1 + .25 * Math.sin(n * 1.7));   // uneven cylinders: a lumpy, real-engine spectrum
-      const e1 = c.createOscillator(), e2 = c.createOscillator(), ws = c.createWaveShaper(), lp = c.createBiquadFilter(), eg = c.createGain(), r = src(AU.brown, 140, .7, 'lowpass');
-      e1.setPeriodicWave(c.createPeriodicWave(re, im)); e2.type = 'triangle'; ws.curve = AU.soft; lp.type = 'lowpass'; lp.Q.value = 1.2; eg.gain.value = 0;
-      const e2g = c.createGain(), thb = c.createGain(); e2g.gain.value = .5; thb.gain.value = .7;   // e2: the crank's sub thump; thb: the throb (gain swung by the firing)
-      const am = c.createOscillator(), amg = c.createGain(); am.type = 'sine'; amg.gain.value = .3; am.connect(amg); amg.connect(thb.gain);
-      e1.connect(ws); e2.connect(e2g); e2g.connect(ws); ws.connect(thb); thb.connect(lp);
-      const pf1 = c.createBiquadFilter(), pf2 = c.createBiquadFilter(), pg = c.createGain(); pf1.type = pf2.type = 'bandpass'; pf1.Q.value = 2.2; pf2.Q.value = 3; pg.gain.value = .9;   // the exhaust pipe
-      thb.connect(pf1); thb.connect(pf2); pf1.connect(pg); pf2.connect(pg); pg.connect(eg); lp.connect(eg); eg.connect(AU.fx); e1.start(); e2.start(); am.start();
-      const it = src(AU.white, 1800, 1.4), itg = c.createGain(); itg.gain.value = .6; it.g.disconnect(); it.g.connect(itg); itg.connect(AU.fx); amg.connect(itg.gain);   // intake roar, pulsed
-      const rd = src(AU.brown, 380, .8, 'lowpass'), wd = src(AU.white, 2600, .6);   // tyres on the road, wind
-      const t = src(AU.white, 1400, 5);   // tires: the hiss of rubber sliding
-      // ...and the squeal: rubber sticking and slipping, a rough tone that wavers in pitch, through the tire's own resonance
-      const qo = c.createOscillator(), qf = c.createBiquadFilter(), qg = c.createGain(); qo.type = 'sawtooth'; qo.frequency.value = 800; qf.type = 'bandpass'; qf.frequency.value = 1500; qf.Q.value = 2.5; qg.gain.value = 0; qo.connect(qf); qf.connect(qg); qg.connect(AU.fx); qo.start();
-      // the siren: a wailing tone with a hard edge through a horn-like band, panned to the car
-      const s1 = c.createOscillator(), s2 = c.createOscillator(), sws = c.createWaveShaper(), sbp = c.createBiquadFilter(), sg = c.createGain(), sp = c.createStereoPanner ? c.createStereoPanner() : null;
-      s1.type = 'sawtooth'; s2.type = 'square'; sws.curve = AU.soft; sbp.type = 'bandpass'; sbp.frequency.value = 1500; sbp.Q.value = .7; sg.gain.value = 0;
-      const s2g = c.createGain(); s2g.gain.value = .3; s1.connect(sws); s2.connect(s2g); s2g.connect(sws); sws.connect(sbp); sbp.connect(sg); if (sp) { sg.connect(sp); sp.connect(AU.fx); } else sg.connect(AU.fx); s1.start(); s2.start();
-      const ss = c.createGain(); ss.gain.value = .25; sg.connect(ss); ss.connect(AU.verbIn);
-      const mo = c.createOscillator(), mg = c.createGain(); mo.type = 'sawtooth'; mg.gain.value = 0; const mlp = c.createBiquadFilter(); mlp.type = 'bandpass'; mlp.Q.value = 3; mo.connect(mlp); mlp.connect(mg); mg.connect(AU.fx); mo.start();   // minigun motor
+      auL = carNodes();
+      const src = (buf, f, q, type = 'bandpass') => { const fl = bq(c, type, f, q), g = c.createGain(); g.gain.value = 0; loopSrc(c, buf).connect(fl); fl.connect(g); g.connect(AU.fx); auL.gs.push(g); return { fl, g }; };
+      const mo = c.createOscillator(), mg = c.createGain(); mo.type = 'sawtooth'; mg.gain.value = 0; const mlp = bq(c, 'bandpass', 400, 3); mo.connect(mlp); mlp.connect(mg); mg.connect(AU.fx); mo.start();   // minigun motor
       const f = src(AU.white, 900, .5, 'lowpass'), fr = src(AU.brown, 300, .7, 'lowpass');   // flamethrower roar
       const h = c.createOscillator(), hg = c.createGain(); h.type = 'sine'; h.frequency.value = 52; hg.gain.value = 0; h.connect(hg); hg.connect(AU.fx); h.start();   // heartbeat (gated)
-      auL = { e1, e2, lp, eg, r, t, tg: t.g, qo, qf, qg, am, pf1, pf2, it, ig: it.g, rd, rg: rd.g, wd, wg: wd.g, shiftT: 0, popT: 0, s1, s2, sg, sp, sbp, mo, mlp, mg, f, fr, fg: f.g, h, hg, rpm: 900, gear: 1, lastV: 0, step: 0, beat: 0 };
+      auL.gs.push(mg, hg); Object.assign(auL, { mo, mlp, mg, f, fr, h, hg, step: 0, beat: 0 });
     }
-    const L = auL, pl = GS.pl, car = pl.car, alive = !pl.dead;
-    // the engine and the gears: rpm climbs through each gear and drops when it shifts up
-    if (car && alive) {
-      const sp = Math.abs(car.v), k = cl(sp / car.d.maxV, 0, 1.2), acc = (sp - L.lastV) / Math.max(dt, .001); L.lastV = sp;
-      const gears = [0, .16, .34, .55, .78, 1.25]; let g = 1; while (g < 5 && k > gears[g]) g++;
-      const inG = cl((k - gears[g - 1]) / (gears[g] - gears[g - 1]), 0, 1), thr = cl(acc / 250, 0, 1);
-      const rpm = 850 + (sp < 8 ? 0 : 1300 + inG * 4200 + (g === 1 ? 0 : 300)) + thr * 500, big = car.d.len > 70 ? .8 : car.type === 'sports' ? 1.25 : 1;
-      if (g > (L.gear || 1) && sp > 40) { L.shiftT = .14; L.rpm *= .8; }   // shifting up: the revs fall and the power cuts for a moment
-      L.gear = g; L.shiftT = Math.max(0, L.shiftT - dt);
-      L.rpm += (rpm - L.rpm) * Math.min(1, dt * (rpm < L.rpm ? 14 : 7));
-      const idle = sp < 8 ? 1 : 0, jit = 1 + (Math.random() - .5) * (idle ? .05 : .012);   // a lumpy idle, a steadier run
-      const crank = L.rpm / 60 * big * jit, fire = crank * 4;   // a V8: four firings per turn of the crank
-      L.e1.frequency.setTargetAtTime(crank, now, .03); L.e2.frequency.setTargetAtTime(crank / 2, now, .03); L.am.frequency.setTargetAtTime(fire / 4, now, .03);
-      L.lp.frequency.setTargetAtTime(260 + thr * 1100 + L.rpm * .22, now, .05);
-      L.pf1.frequency.setTargetAtTime(110 + L.rpm * .035 * big, now, .06); L.pf2.frequency.setTargetAtTime(420 + L.rpm * .09 * big, now, .06);
-      const cut = L.shiftT > 0 ? .45 : 1, load = .45 + thr * .55;
-      L.eg.gain.setTargetAtTime((.045 + thr * .05 + k * .03) * cut, now, .05); L.r.g.gain.setTargetAtTime(.12 + k * .22, now, .1); L.r.fl.frequency.setTargetAtTime(90 + k * 180, now, .1);
-      L.ig.gain.setTargetAtTime(thr * k * .05 * cut * load, now, .06); L.it.fl.frequency.setTargetAtTime(1200 + L.rpm * .2, now, .08);
-      L.rg.gain.setTargetAtTime(Math.min(1, sp / 500) * .1, now, .15); L.wg.gain.setTargetAtTime(Math.pow(Math.min(1, sp / 700), 2) * .045, now, .2);
-      // off the throttle at high revs: the exhaust crackles
-      L.popT -= dt; if (acc < -150 && L.rpm > 2800 && L.popT <= 0) { L.popT = .05 + Math.random() * .16; auNoise(.03, .05 + Math.random() * .05, 'bandpass', 700 + Math.random() * 900, 300, AU.fx, now + Math.random() * .03, 1.2); }
-      // tires: a hiss and a wavering squeal while skidding or braking hard at speed (higher and harder the faster you go)
-      const sq = (car.skidT && K.t - car.skidT < .12 ? 1 : 0) * cl(sp / 300, 0, 1);
-      L.t.fl.frequency.setTargetAtTime(1100 + Math.sin(K.t * 31) * 180, now, .02); L.tg.gain.setTargetAtTime(sq * .06, now, .04);
-      if (sq) { const qf = (620 + Math.min(sp, 600) * .45) * (1 + (Math.random() - .5) * .07 + .03 * Math.sin(K.t * 47)); L.qo.frequency.setTargetAtTime(qf, now, .012); L.qf.frequency.setTargetAtTime(qf * 1.9, now, .03); }
-      L.qg.gain.setTargetAtTime(sq * .035, now, sq ? .03 : .05);
-    } else { for (const k of ['eg', 'ig', 'rg', 'wg']) L[k].gain.setTargetAtTime(0, now, .1); L.r.g.gain.setTargetAtTime(0, now, .1); L.tg.gain.setTargetAtTime(0, now, .05); L.qg.gain.setTargetAtTime(0, now, .05); L.rpm = 900; L.lastV = 0; L.gear = 1; }
-    // the nearest hunting cop car's siren: a slow wail, a fast yelp when it is close
-    let cop = null, cd = 1100; const me = car || pl;
-    if (GS.stars > 0) for (const q of GS.cars) if (q.ai === 'police' && !q.dead && q.siren !== false) { const d = hyp(q.x - me.x, q.y - me.y); if (d < cd) { cd = d; cop = q; } }
-    if (cop && alive) {
-      const yelp = cd < 300, ph = yelp ? (K.t * 3.2) % 1 : (K.t / 2.4) % 1, s = yelp ? ph : (ph < .5 ? ph * 2 : 2 - ph * 2);
-      const f = 640 + s * 760; L.s1.frequency.setTargetAtTime(f, now, .03); L.s2.frequency.setTargetAtTime(f * 1.004, now, .03);
-      L.sg.gain.setTargetAtTime(.05 * Math.pow(1 - cd / 1100, 1.3), now, .15);
-      if (L.sp) { const yaw = X ? X.cam.yaw : -Math.PI / 2; L.sp.pan.setTargetAtTime(cl(((cop.x - GS.cam.x) * -Math.sin(yaw) + (cop.y - GS.cam.y) * Math.cos(yaw)) / 700, -.7, .7), now, .1); }
-    } else L.sg.gain.setTargetAtTime(0, now, .2);
+    if (auL.run !== GS) { auL.run = GS; auL.ec = null; auL.es = 'off'; }   // a new run: no car to switch off
+    const L = auL, pl = GS.pl, alive = !pl.dead, car = alive ? pl.car : null, sdt = dt * (GS.slow || 1);
+    carSnd(L, car, dt, sdt, now, K.t);
+    const yaw = X ? X.cam.yaw : -Math.PI / 2, lc = car || { vx: 0, vy: 0 };
+    copSnd(L, alive ? GS.cars : [], { x: GS.cam.x, y: GS.cam.y, vx: lc.vx || 0, vy: lc.vy || 0, yaw }, dt, sdt, now, K.t, GS.stars > 0);
     // the minigun's motor whine with the barrel spin
     const sp2 = pl.weapon === 'minigun' && !car ? pl.spin || 0 : 0;
     L.mo.frequency.setTargetAtTime(60 + sp2 * 220, now, .05); L.mlp.frequency.setTargetAtTime(400 + sp2 * 1400, now, .05); L.mg.gain.setTargetAtTime(sp2 * .04, now, .05);
     // the flamethrower: a roar while it pours, with the fuel crackling as it burns
     const fl = alive && GS.flameAt && K.t - GS.flameAt < .1 ? 1 : 0;
-    L.fg.gain.setTargetAtTime(fl * .22, now, .06); L.fr.g.gain.setTargetAtTime(fl * .35, now, .06); L.f.fl.frequency.setTargetAtTime(700 + Math.random() * 600, now, .03);
+    L.f.g.gain.setTargetAtTime(fl * .22, now, .06); L.fr.g.gain.setTargetAtTime(fl * .35, now, .06); L.f.fl.frequency.setTargetAtTime(700 + Math.random() * 600, now, .03);
     if (fl && Math.random() < dt * 22) auNoise(.005, .03 + Math.random() * .05, 'highpass', 2200 + Math.random() * 2500, 2500, AU.fx, now + Math.random() * .02, .7, false, .0005);
     // your footsteps on the street
     if (!car && alive && pl.moving) { const st = Math.floor((pl.ph || 0) / Math.PI); if (st !== L.step) { L.step = st; SFX('step'); } }
@@ -5978,7 +6285,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const low = alive && pl.hp < pl.max * .3; L.beat -= dt;
     if (low && L.beat <= 0) { const r = .55 + pl.hp / pl.max; L.beat = r; for (const at of [0, .16]) { L.hg.gain.setValueAtTime(.0001, now + at); L.hg.gain.exponentialRampToValueAtTime(at ? .12 : .18, now + at + .015); L.hg.gain.exponentialRampToValueAtTime(.0001, now + at + .14); } }
   }
-  function auStop() { ambQuiet(); if (auL) for (const k of AU_LG) { try { auL[k].gain.cancelScheduledValues(0); auL[k].gain.value = 0; } catch (e) {} } if (auL) auL.r.g.gain.value = auL.fr.g.gain.value = 0; }
+  function auStop() { ambQuiet(); if (auL) { for (const g of auL.gs) { try { g.gain.cancelScheduledValues(0); g.gain.value = 0; } catch (e) {} } for (const N of auL.nv) if (N) { try { N.g.gain.cancelScheduledValues(0); N.g.gain.value = N.rg.gain.value = 0; } catch (e) {} } auL.es = 'off'; auL.ec = null; } }
   /* ================= ambience, music, volumes and the menu sound path (all synthesised, no samples) ================= */
   // Layout of the sound graph (78-audio.js builds the SFX side, this file the rest):
   //   volumes    S.set.vMus / vSfx / vAmb (defaults .55 / 1 / .8, read with auV()); auVol() applies them at once.
@@ -7414,7 +7721,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const d = DBY[S.dist.cur] || DISTS[0], nd = DISTS.filter(q => q.lvl <= S.lvl && !S.dist.seen[q.id]).length;
     $id('wcDist').innerHTML = `${IC(d.ic)}<span>${esc(d.name)}</span><span class="dn">${IC('chevD')}</span>${nd ? `<span class="u-bd">${nd}</span>` : ''}`;
     const sn = storyNext(), cr = chReady() + (wheelReady() ? 1 : 0);
-    const B4 = [['mis', 'target', 'MISSIONS', sn && misAvail(sn) ? '!' : ''], ['garage', 'car', 'GARAGE', ''], ['rewards', 'gift', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
+    const B4 = [['mis', 'target', 'MISSIONS', S.ch && S.ch.daily ? S.ch.daily.filter(q => !q.done).length || '' : ''], ['garage', 'car', 'GARAGE', ''], ['rewards', 'gift', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
     $id('wcTiles').innerHTML = B4.map(([v, ic, lb, bd]) => `<button class="wh-b" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`).join('');
   }
 
@@ -7479,9 +7786,9 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (a === 'view') { const f = shopFrom; shopEl.hidden = true; SFX('ui'); openMeta(id, f, true); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     const body = shopEl.querySelector('.u-body'), top = body ? body.scrollTop : 0;
-    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
+    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
-    else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
+    else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }
     else if (a === 'ride') { S.ride = id; say('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'item') { const it = ITEMS.concat(KIT).find(q => q.id === id); if ((S.items[id] || 0) < ITEM_MAX && spend(it.price)) { S.items[id] = (S.items[id] || 0) + 1; say('+1 ' + it.name); shopReveal = 'item:' + id; K.chime(784, [0, 4, 7]); } }
@@ -7812,7 +8119,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   let barShown = null, metaEl = null, metaView = 'mis', metaFrom = 'sTitle', metaCat = 'mis', wardSlot = 'hat', garSel = null, achCat = 'all', dollA = .55, metaMsg = '', metaMsgT = 0, metaReveal = '', metaCashDelay = 0;
   // the categories: [kind, id, label, icon]; kind 'v' is a page of this overlay, 's' a tab of the shop overlay
   const CATS = {
-    mis: { t: 'MISSIONS', tabs: [['v', 'mis', 'Story', 'radio'], ['v', 'ch', 'Daily', 'cal'], ['v', 'wk', 'Weekly', 'star']] },
+    mis: { t: 'MISSIONS', tabs: [['v', 'mis', 'Daily', 'cal'], ['v', 'wk', 'Weekly', 'star']] },
     garage: { t: 'GARAGE', tabs: [['v', 'garage', 'My Cars', 'car'], ['s', 'garage', 'Dealer', 'cart']] },
     rewards: { t: 'REWARDS', tabs: [['v', 'claim', 'Rewards', 'gift'], ['v', 'ach', 'Awards', 'trophy'], ['v', 'book', 'Collection', 'book'], ['v', 'prof', 'Stats', 'chart']] },
     shop: { t: 'SHOP', tabs: [['s', 'guns', 'Guns', 'gun'], ['s', 'up', 'Upgrades', 'bolt'], ['s', 'items', 'Items', 'bag'], ['v', 'style', 'Style', 'shirt']] },
@@ -7883,7 +8190,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   }
   function closeMeta() { if (!metaEl || metaEl.hidden) return; metaEl.hidden = true; const f = $id(metaFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; SFX('uiback'); persist(); menuStats(); }
   function msay(s) { metaMsg = s; metaMsgT = performance.now(); }
-  const VIEWS = () => ({ mis: vMissions, ch: vDaily, wk: vWeekly, modes: vModes, style: vWardrobe, garage: vGarage, dist: vDistricts, book: vBook, ach: vAch, prof: vProfile, claim: vClaim, set: vSettings, how: vHow });
+  const VIEWS = () => ({ mis: vDaily, ch: vDaily, wk: vWeekly, modes: vModes, style: vWardrobe, garage: vGarage, dist: vDistricts, book: vBook, ach: vAch, prof: vProfile, claim: vClaim, set: vSettings, how: vHow });
   function renderMeta() {
     const keep = metaEl.querySelector('.u-body'), top = keep ? keep.scrollTop : 0;
     const fn = VIEWS()[metaView] || vClaim, body = fn(), hot = metaMsg && performance.now() - metaMsgT < 2600;
@@ -7950,12 +8257,12 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   }
   const dCount = (d, kind) => Object.keys(S.col[kind]).filter(k => k.startsWith(d + ':')).length;
   function vDistricts() {
-    let h = `<div class="wm-t" style="margin:2px 2px 10px">Each district is its own city: its own streets, weather, survivor, collectibles, secrets, race tracks and a hidden rare car. Old Town is the original map.</div><div class="wm-list">`;
+    let h = `<div class="wm-t" style="margin:2px 2px 10px">Each district is its own city: its own streets, weather, collectibles, secrets, race tracks and a hidden rare car. Old Town is the original map.</div><div class="wm-list">`;
     for (const d of DISTS) {
       const lk = d.lvl > S.lvl, cur = S.dist.cur === d.id, rare = RARE_AT[d.id], hasR = rare && S.cars.includes(rare), npc = NPCS.find(n => n.dist === d.id);
       h += card(lk ? 'lock' : cur ? 'hot' : '', `<div class="wm-row">${ict(d.ic)}<div class="wm-f"><div class="wm-n" style="color:${d.col}">${esc(d.name)}${S.dist.seen[d.id] || lk ? '' : ' <span class="wm-chip" style="--c:#ff5a5a">NEW</span>'}</div><div class="wm-t">${esc(d.text)}</div></div>
         ${lk ? `<span class="wm-chip" style="--c:#a3abb9">${IC('lock')} LV ${d.lvl}</span>` : cur ? `<button class="wm-b dark">${IC('tick')} HERE</button>` : `<button class="wm-b pri" data-a="dist:${d.id}">GO</button>`}</div>
-        <div class="wm-t">${esc(d.item)} ${dCount(d.id, 'items')}/10 · Secrets ${dCount(d.id, 'secrets')}/2${rare ? ' · Rare car ' + (hasR ? IC('tick') : '?') : ''}${npc ? ' · Survivor: ' + esc(npc.name) : ''} · Weather: ${[...new Set(d.weather)].join(', ')}</div>`);
+        <div class="wm-t">${esc(d.item)} ${dCount(d.id, 'items')}/10 · Secrets ${dCount(d.id, 'secrets')}/2${rare ? ' · Rare car ' + (hasR ? IC('tick') : '?') : ''} · Weather: ${[...new Set(d.weather)].join(', ')}</div>`);
     }
     return h + '</div>';
   }
@@ -7968,8 +8275,10 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       <div class="wm-row">${pbar(q.p / q.n, c)}<span class="wm-t" style="flex:none">${p} / ${t && t.km ? q.n : fmt(q.n)}${t && t.max ? ' (best run)' : ''}</span></div><div class="wm-row" style="justify-content:flex-end">${rew(r.cash, r.xp)}</div>`, `data-ch="${list}:${i}"`);
   }
   function vDaily() {
-    let h = `<div class="u-h">Daily <small>New in ${dur2(toMidnight())} · finished but unclaimed rewards are never lost</small></div><div class="wm-list">${S.ch.daily.map((q, i) => chCard(q, i, 'daily')).join('')}</div>`;
-    h += `<div class="wm-t wm-foot">Challenges are optional: skip a day and nothing is lost. Done so far: ${S.st.dailies} daily · ${S.st.weeklies} weekly · ${S.st.fests} event</div>`;
+    const dn = S.ch.daily.filter(q => q.done).length;
+    let h = `<div class="u-h">Today's missions <small>${dn} / ${S.ch.daily.length} done · 15 new ones in ${dur2(toMidnight())} · finished but unclaimed rewards are never lost</small></div><div class="wm-list">${S.ch.daily.map((q, i) => chCard(q, i, 'daily')).join('')}</div>`;
+    h += seaMisUI();
+    h += `<div class="wm-t wm-foot">Missions count in any mode, any district. Skip a day and nothing is lost. Done so far: ${S.st.dailies} daily · ${S.st.weeklies} weekly · ${S.st.fests} event</div>`;
     return h;
   }
   function vWeekly() {
@@ -8153,7 +8462,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   function vProfile() {
     const lv = levelOf(S.xp), st = S.st, ts = titlesOf(S), road = levelRoad(lv.L, 8);
     const S2 = [['Zombies killed', fmt(st.kills)], ['Headshots', fmt(st.heads)], ['Run over', fmt(st.roadkill)], ['Bosses', fmt(st.bosses)], ['Best combo', 'x' + st.combo], ['Set on fire', fmt(st.burn)], ['Blown up', fmt(st.boomkill)],
-      ['Missions', fmt(st.missions)], ['Side quests', fmt(st.side)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
+      ['Daily missions', fmt(st.dailies)], ['Weekly missions', fmt(st.weeklies)], ['Races', fmt(st.races)], ['Gold medals', fmt(st.golds)], ['Cone courses', fmt(st.courses)],
       ['Walked', kmOf(st.walk).toFixed(1) + ' km'], ['Driven', kmOf(st.drive).toFixed(1) + ' km'], ['Play time', dur2(st.playT * 1000)], ['Cars driven', fmt(st.carsIn)], ['Runs', fmt(st.runs)],
       ['Cash earned', money(st.earned)], ['Cash spent', money(st.spent)], ['Challenges', fmt(st.dailies + st.weeklies + st.fests)], ['Collectibles', colCount(S) + ' / ' + DISTS.length * 10], ['Secrets', secCount(S) + ' / ' + DISTS.length * 2], ['Achievements', ACH.filter(a => S.ach[a.id]).length + ' / ' + ACH.length]];
     const hi = S.hi, rec = [['Zombie Town', fmt(hi.city || 0)], ['Endless Waves', fmt(hi.zombie || 0) + (S.zbest ? ' · wave ' + S.zbest : '')], ['Blitz', fmt(hi.blitz || 0)], ['Explore', fmt(hi.explore || 0)], ['Race golds', Object.values(hi.race || {}).filter(r => r.m === 3).length + ' tracks']];
