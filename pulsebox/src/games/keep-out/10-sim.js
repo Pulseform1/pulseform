@@ -87,7 +87,8 @@ const kindCap = k => ({ saw: 4, crusher: 4, mace: 4, ballista: 4, snapper: 4 })[
 const kindCount = k => TRAP[k].p === 'pit' ? Object.keys(S.pit).filter(c => !S.pit[c].nat && !!S.pit[c].snap === (k === 'snapper')).length : S.traps.filter(t => t.k === k).length;
 // no kill boxes: only so many damaging traps can cover the same stretch of road
 const HARM = { spikes: 1, ball: 1, saw: 1, bomb: 1, crusher: 1, flame: 1, cannon: 1, firebar: 1, chomper: 1, tesla: 1, boulder: 1, cloud: 1, mace: 1, arrows: 1, ballista: 1, bumper: 1 };
-const CROWD = 3, crowded = (k, c) => HARM[k] && S.traps.filter(t => HARM[t.k] && Math.abs(t.c - c) <= 2).length >= CROWD;
+// every 5-column stretch the new trap would sit in may hold at most CROWD damaging traps, counting the new one
+const CROWD = 3, crowded = (k, c) => { if (!HARM[k]) return false; const cols = S.traps.filter(t => HARM[t.k]).map(t => t.c); for (let s0 = c - 4; s0 <= c; s0++) if (cols.filter(x => x >= s0 && x <= s0 + 4).length + 1 > CROWD) return true; return false; };
 // walls too: bricks and stone are cheap, so a maze of them is capped as well
 const blockCap = () => Math.min(40, 16 + 3 * S.wave), blockCount = () => { let n = 0; for (const b of S.g) if (b && (b.t === 'brick' || b.t === 'stone')) n++; return n; };
 const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;

@@ -92,7 +92,7 @@ into stars and their hats float away. Never the red #ff4655.
 
 ## No kill boxes (2026-12-10)
 - Owner's screenshot: 2 crushers + 2 maces + 2 saws + glue all covering the same few tiles.
-- Crowding: no more than 3 damaging traps within 2 columns of a new one ("TOO CROWDED: SPREAD THEM OUT").
+- Crowding: no 5-column stretch may hold more than 3 damaging traps (checked over every window the new trap sits in, so rows built one by one are caught too) ("TOO CROWDED: SPREAD THEM OUT").
 - Hit recovery: after a trap hurts a hero, other traps can't for 0.25 s (the boot still can), so stacked traps don't all land at once.
 - First two towers learn a little slower (0.6 x wave) so new players get a gentler start.
 
