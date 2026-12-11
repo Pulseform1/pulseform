@@ -12,6 +12,9 @@ const wx = x => (x + camPx() * 3) / TP;
 /* the wizard on top of his tower: a mood, and now and then something to say. Both fade back after a moment.
    slow is the slow-motion after a champion falls, banner the big wave sign. All of this is only for show */
 let wiz = { m: 'calm', t: 0, s: '', st: 0 }, slow = 0, banner = null;
+/* take-downs: knocked-out heroes spin away with stars round their heads, a ring bursts where they were hit, and a
+   coin flies up to the gold counter, which bumps when it lands */
+let kos = [], rings = [], flyC = [], goldBump = 0, lastKill = null;
 function wizMood(m, t = 1) { wiz.m = m; wiz.t = t; }
 function wizSay(a, m, t = 2.4) { if (K.bot) return; wiz.s = Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a; wiz.st = t; if (m) wizMood(m, t); }
 const WIZ = {
@@ -42,6 +45,8 @@ const isVil = () => !party || party.vil === MP.id, PKIND = ['runner', 'jumper', 
 // a sound, but not the same one twenty times in one frame
 const snd = (id, f, d, type, v, slide) => { if ((sfxN[id] || 0) >= 2) return; sfxN[id] = (sfxN[id] || 0) + 1; K.sfx(f, d, type, v, slide); };
 function begin(ti, seed, o = {}) {
+  kos = []; rings = []; flyC = [];
+  lastRun = { ti, seed, o }; lost = null;
   newTower(ti, seed, o); if (o.kind === 'party') S.nogrow = true; kind = o.kind || 'camp'; poolU = o.u != null ? o.u : ti;
   cam = camMax(); camHold = 0; inv = []; sel = -1; tool = 'place'; spd = 1; acc = 0; bits = []; shouts = []; bolts = []; bootFx = null; combo = 0; comboBest = 0; paid = 0; inbox = 0; sent = 0; K.score = 0;
   draft();
@@ -173,17 +178,20 @@ function win() {
   if (kind === 'camp' && mode === 'solo' && !K.bot) { bank(); won = { ti: S.ti, st, text, t: 0, nt: TRAPS.filter(t => t.u === S.ti + 1) }; scr = 'won'; return; }
   scr = 'end'; K.over({ title: `${S.T.n} is safe!`, text, delay: 900 });
 }
-let won = null;
+let won = null, lost = null, lastRun = null;
 // keep the coins and best score now, the way the game-over screen would
 function bank() { const s = K.save; s.coins += K.runCoins; K.runCoins = 0; if (K.score > s.best) s.best = K.score; s.plays = (s.plays || 0); K.persist(); }
 function nextTower() { const ti = won.ti + 1; won = null; begin(ti, 1000 + ti * 77 + (sv().stars[ti] ? Math.floor(Math.random() * 9999) : 0)); }
 function againTower() { const ti = won.ti; won = null; begin(ti, 1000 + ti * 77 + Math.floor(Math.random() * 9999)); }
-function toMap() { won = null; S = null; scr = 'menu'; }
+function toMap() { won = null; lost = null; S = null; scr = 'menu'; }
+function retry() { const r = lastRun; lost = null; if (!r) return toMap(); begin(r.ti, r.o.kind === 'daily' ? r.seed : r.o.endless ? 1 + Math.floor(Math.random() * 1e9) : 1000 + r.ti * 77 + Math.floor(Math.random() * 9999), r.o); }
 function vsFinish() { if (alive().every(p => (vs.pk[p.id] || 0) >= 99 || vs.out[p.id])) { MP.send({ t: 'end' }); vsEnd(); } }
 function lose() {
   const s = sv(); K.shake(14); K.noise(.5, .2, 200);
   if (mode === 'vs' && online()) { scr = 'wait'; waitMsg = 'They got in! Watching the others...'; if (MP.isHost()) { hostNext(); vsFinish(); } return; }
   if (S.endless) { s.endless = Math.max(s.endless, S.wave - 1); K.persist(); }
+  // solo games lose on their own screen too: what happened, what they learned, and straight back in
+  if (mode === 'solo' && !K.bot) { bank(); lost = { t: 0, ti: S.ti, w: S.wave, endless: S.endless, best: s.endless, iq: smarts(S.wave), knew: S.lessons.filter(k => !SKILLS[k]).slice(0, 3), stopped: S.stopped, combo: comboBest, name: S.T.n }; wizMood('gasp', 99); scr = 'lost'; return; }
   scr = 'end'; K.over({ title: 'They got in!', text: S.endless ? `You held for ${S.wave - 1} waves. Best ${s.endless}` : `Wave ${S.wave} of ${WAVES} at ${S.T.n}. The door bell is ringing...`, delay: 900 });
 }
 /* ---------- the party mode: one villain builds, everyone else plays a hero ---------- */
@@ -255,7 +263,12 @@ function events() {
       if (e.e === 'fall') { puff(x, GR + 1.3, ['#5ab8ff', '#fff', '#2a7ad0'], 8, 6, { up: 6 }); snd('fall', 520, .25, 'sine', .07, -380); }
       else if (e.e === 'eat') { puff(x, y, [H.c[0], '#fff'], 5, 4); }
       else { puff(x, y, [H.c[0], H.c[1], '#fff'], e.boss ? 30 : 7, e.boss ? 10 : 6, { up: 3 }); puff(x, y, ['#ffd23f'], e.boss ? 8 : 2, 5, { up: 7, spr: 'star', life: .7 }); if (e.e === 'squash') puff(x, y + .4, ['#e8e0d0'], 6, 5, { g: 0, life: .25 }); snd('pop', 620 + Math.min(combo, 24) * 28, .07, 'square', .06, 300); }
-      puff(x, y, ['#ffd23f'], 1, 2, { up: 9, spr: 'coin', life: .8 });
+      if (!K.bot) {
+        if (e.e !== 'fall' && e.e !== 'eat' && kos.length < 40) { const d = Math.random() < .5 ? -1 : 1; kos.push({ x, y: y + .5, k: e.k, sc: e.boss ? 2.2 : e.k === 'tank' ? 1.35 : 1, vx: d * (2 + Math.random() * 4), vy: -11 - Math.random() * 5, r: 0, vr: d * (10 + Math.random() * 8), t: 0 }); }
+        if (rings.length < 30) rings.push({ x, y, t: 0, big: e.boss || combo % 10 === 0, c: combo >= 20 ? '#ff7a5a' : '#ffd23f' });
+        if (flyC.length < 30) flyC.push({ x0: x * TP - camPx() * 3, y0: y * TP, t: -Math.min(.3, flyC.length * .03), n: e.boss ? 12 : e.k === 'tank' ? 3 : 1 });
+        lastKill = { x, y };
+      } else puff(x, y, ['#ffd23f'], 1, 2, { up: 9, spr: 'coin', life: .8 });
       if (e.boss) { slow = 1.1; freeze = .12; wizSay(WIZ.champ, 'laugh', 2.2); K.shake(10); pop(x, y - 1.5, 'CHAMPION DOWN!', '#ffd23f', 20); K.chime(392, [0, 4, 7, 12]); }
       if (mode === 'vs' && online() && ++sent % 5 === 0) MP.send({ t: 'snd' });
       if (e.e !== 'burn') continue;
@@ -294,7 +307,8 @@ function events() {
     }
   }
   S.ev.length = 0;
-  if (kills >= 6) freeze = .07;
+  if (kills >= 2 && lastKill && !K.bot) { pop(lastKill.x, lastKill.y - 2.2, kills >= 5 ? `MULTI x${kills}!` : ['', '', 'DOUBLE!', 'TRIPLE!', 'QUAD!'][kills], kills >= 4 ? '#ff7a5a' : '#8affb0', 12 + Math.min(kills, 8) * 2); K.sfx(880 + kills * 90, .09, 'square', .05, 400); if (kills >= 3) K.shake(2 + kills); }
+  if (kills >= 6) freeze = .07; else if (kills >= 3) freeze = Math.max(freeze, .035);
 }
 function tick(dt) {
   if (noteT > 0) noteT -= dt; sfxN = {};
@@ -303,7 +317,10 @@ function tick(dt) {
   for (const b of bolts) b.t -= dt; if (bolts.length) bolts = bolts.filter(b => b.t > 0);
   if (bootFx) { bootFx.t += dt; if (bootFx.t > .55) bootFx = null; }
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) endCombo(); }
-  if (won) won.t += dt;
+  if (won) won.t += dt; if (lost) lost.t += dt;
+  for (const o of kos) { o.t += dt; o.vy += 34 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.vr * dt; if (o.t > 1 && !o.done) { o.done = 1; puff(o.x, o.y, ['#fff', '#e8e0ff'], 6, 3, { g: 0, life: .3 }); } } if (kos.length) kos = kos.filter(o => o.t < 1);
+  for (const r of rings) r.t += dt; if (rings.length) rings = rings.filter(r => r.t < .3);
+  if (goldBump > 0) goldBump -= dt; for (const c of flyC) { c.t += dt; if (c.t >= .55 && !c.got) { c.got = 1; goldBump = .18; snd('co', 1320 + Math.min(combo, 20) * 20, .05, 'square', .035); } } if (flyC.length) flyC = flyC.filter(c => c.t < .55);
   if (wiz.t > 0) wiz.t -= dt; if (wiz.st > 0) wiz.st -= dt; if (slow > 0) slow -= dt; if (banner) { banner.t += dt; if (banner.t > 2.4) banner = null; }
   if (scr === 'build' && panT > 0 && S) { panT -= dt; cam += (0 - cam) * Math.min(1, dt * 3); camHold = 1; }
   if (S) {
@@ -357,6 +374,7 @@ Object.assign(GAME, {
   up(x, y) { drag = false; mapDrag = false; if (party && !isVil()) padSet(x, y, 0); },
   key(code, d) {
     held[code] = d; if (!d || !S) return; if (party && !isVil()) return;
+    if (scr === 'lost' && lost && lost.t > .8 && (code === 'Space' || code === 'Enter')) { retry(); return; }
     if (scr === 'won' && (code === 'Space' || code === 'Enter')) { if (won.ti < 9) nextTower(); else toMap(); return; }
     if (code === 'Space' || code === 'Enter') { if (scr === 'build') askGo(); else if (scr === 'draft' && isVil()) shopAsk({ a: 'shopdone' }); else if (scr === 'run') spd = spd === 1 ? 2 : 1; }
     if (code === 'KeyF') camFollow = true; if (code === 'KeyR' && scr === 'draft' && isVil()) shopAsk({ a: 'reroll' }); if (code === 'KeyB' && scr === 'build') tool = 'boot'; if (code === 'KeyX' && scr === 'build') tool = 'remove';

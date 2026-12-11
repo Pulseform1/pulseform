@@ -101,3 +101,9 @@ into stars and their hats float away. Never the red #ff4655.
 - Walls: bricks and stone capped at 16 + 3 x wave (max 40). TRAPS and WALLS counters above the GO button.
 - Champions: 0.7x hero speed (was 0.5x), take 70% damage from traps (boot full), 0.5 s hit recovery, hit the door for 3 (was 5). Strong builds now let about half of champions through unless you stomp them.
 - Sim, random builder + boot: towers 1-3 win 15-18/20, 4-6 win 6-8/20, 7-10 win 0/20 (insane horde). Endless strong builds end at waves 8-16.
+
+## Menus revamp and satisfying take-downs (2026-12-11)
+- Title screen: night scene with the horde marching on the wizard's tower, bobbing logo, stats panel (stars, coins, traps, best endless), tower cards with stars, lock icons and a pulsing NEXT badge, mode buttons with hero icons, hover lift on every button.
+- Solo defeat now has its own screen (THEY GOT IN!): sweating wizard, stats, what the horde had learned and a tip, TRY AGAIN (Space), TOWER MAP, ENDLESS. Coins are banked like the victory screen.
+- Victory screen has the wizard dancing. Waiting messages sit in a panel with a little loader.
+- Take-downs: KO'd heroes spin away with stars round their heads, a burst ring where they fell, a coin flies to the gold counter (which bumps, pitch rising with the combo), DOUBLE!/TRIPLE!/QUAD!/MULTI callouts with a small hit-stop and shake. Still no blood.
