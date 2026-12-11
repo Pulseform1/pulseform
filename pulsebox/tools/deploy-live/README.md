@@ -28,3 +28,14 @@ Durable Object migrations on the live site: v1 to v9 (through Arrowwood), then v
 applies migrations listed after the last applied tag, so when Stillwater ships, give it a new tag after v11
 (for example v12) on the live build instead of v10, or it will be skipped.
 Delivery Disaster's media is pinned to its commit (`DDI` in build.sh), so that commit must be pushed before a deploy.
+
+## Ads (Google AdSense, publisher ca-pub-2569224535552636)
+
+- `ads.conf` + `hub-ads.py` (run by build.sh): with the publisher ID, the hub gets the `google-adsense-account` meta tag and
+  `/ads.txt`; add a Display ad unit ID as `slot=` and the hub also gets two child-directed banners (data-tag-for-age-treatment
+  = 1) among its game rows. Games never get ads.
+- AdSense reviews the root domain, pulseform.org, which is a different Worker (`pulseform`, the Pulseform music site, not
+  built from this repo). On 2026-12-11 its live script was downloaded, the same meta tag added to its three pages and an
+  `/ads.txt` entry added to its FILES table (nothing else changed, checked file by file), and it was re-uploaded with
+  `PUT .../workers/scripts/pulseform/content` (keeps its settings). Anyone re-deploying that Worker from elsewhere must
+  keep the tag and ads.txt, or AdSense loses the site.
