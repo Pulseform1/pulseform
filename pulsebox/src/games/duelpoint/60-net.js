@@ -111,6 +111,7 @@
     if (f.fireT > -1) f.fireT = (f.fireT || 0) - dt; settleSpray(f, gun(f), dt);   // (their spray, kept from their shots: a spectator's crosshair rides it)
     if (f.swing) { f.swing.t += dt; if (f.swing.t > .7) f.swing = null; }
     if (f.plant > 0) f.plant = Math.min(PLANT_T, f.plant + dt); if (f.defuse > 0) f.defuse = Math.min(DEFUSE_T, f.defuse + dt);   // their plant or defuse runs on between messages
+    f.kn = lp(f.kn || 0, f.plant > 0 || f.defuse > 0 ? 1 : 0, Math.min(1, dt * 9));   // and they kneel for it, so their hitbox matches what you see
     const sn = f.snaps; if (!sn || !sn.length) return; const rt = M.time - (M.netDelay || .1); while (sn.length > 2 && sn[1].at <= rt) sn.shift();
     const a = sn[0], b = sn[1] || a, k = b === a || b.at - a.at < 1e-6 ? 1 : cl((rt - a.at) / (b.at - a.at), 0, 1.4);
     f.x = lp(a.x, b.x, k); f.y = lp(a.y, b.y, k); f.z = lp(a.z, b.z, k); f.yaw = a.yw + angDiff(b.yw, a.yw) * k; f.pitch = lp(a.pt, b.pt, k); f.vx = b.vx; f.vz = b.vz; f.walkT += Math.hypot(f.vx, f.vz) * dt;
