@@ -107,3 +107,7 @@ into stars and their hats float away. Never the red #ff4655.
 - Solo defeat now has its own screen (THEY GOT IN!): sweating wizard, stats, what the horde had learned and a tip, TRY AGAIN (Space), TOWER MAP, ENDLESS. Coins are banked like the victory screen.
 - Victory screen has the wizard dancing. Waiting messages sit in a panel with a little loader.
 - Take-downs: KO'd heroes spin away with stars round their heads, a burst ring where they fell, a coin flies to the gold counter (which bumps, pitch rising with the combo), DOUBLE!/TRIPLE!/QUAD!/MULTI callouts with a small hit-stop and shake. Still no blood.
+
+## Walls (2026-12-11)
+- Heroes now bash walls as a team (everyone pressed behind joins in, up to 4x), hit harder on later waves and towers (+8%/wave, +6%/tower), and 12 s of wall-bashing sends the horde into its fury (3x bashing, ignores slows).
+- Sim of wall-heavy builds (sealing columns, or a solid 5-wide stone block before the door): walls alone don't hold, results match before the change, so no wall build found that stops every hero. Ask the owner for a screenshot of the wall setup if it still happens.

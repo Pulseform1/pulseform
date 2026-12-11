@@ -472,7 +472,7 @@ function buildQueue() {
 function startWave() {
   S.wave++; if (S.endless) S.T = TOWERS[Math.floor((S.wave - 1) / 8) % 10];
   S.traps.forEach(fresh); for (const c in S.pit) { S.pit[c].fill = 0; S.pit[c].plank = false; S.pit[c].bites = 0; } for (const b of S.g) if (b && b.t !== 'dirt') b.hp = BLOCKHP[b.t];
-  S.lessons = lessonsFor(S.wave); S.queue = buildQueue(); S.wn = S.queue.length; S.heroes = []; S.shots = []; S.time = 0; S.tick = 0; S.wstop = 0; S.wgot = 0; S.wk = {}; S.running = true; S.fury = false; S.gust = 0; S.pend = []; S.boot = 0;
+  S.lessons = lessonsFor(S.wave); S.queue = buildQueue(); S.wn = S.queue.length; S.heroes = []; S.shots = []; S.time = 0; S.tick = 0; S.wstop = 0; S.wgot = 0; S.wk = {}; S.bashT = 0; S.running = true; S.fury = false; S.gust = 0; S.pend = []; S.boot = 0;
 }
 function spawn(q, x, y) {
   const H = HEROES[q.k], r = S.r, sc = q.boss ? 2.2 : q.k === 'tank' ? 1.35 : 1;
@@ -642,7 +642,10 @@ function stepHero(h) {
           else if (knows('stack') && n <= H.jh + 2 && room && !h.glue && S.heroes.some(o => o !== h && !o.dead && o.gr && o.x > h.x - .1 && o.x - h.x < 1 && Math.abs(o.y - h.y) < .3)) { h.vy = jv(n); h.gr = false; ev('trick', h.x, h.y - 1.4, { s: 'HUP!' }); }
           else { // bash the wall, lowest breakable block first; a Blaster blows it up instead
             ax = 0; let b = null, bc = c1, br = fr; for (let i = 0; i < n && !b; i++) { const q = blk(c1, fr - i); if (q && q.t !== 'dirt') { b = q; br = fr - i; } } if (!b) for (let i = 1; i <= n + 1 && !b; i++) { const q = blk(c, fr - i); if (q && q.t !== 'dirt') { b = q; bc = c; br = fr - i; } }
-            if (b) { h.bash = 1; if (h.k === 'bomber' && !h.fuse) { h.fuse = .9; ev('fuse', h.x, h.y - h.h); } b.hp -= (h.boss ? 9 : h.k === 'tank' ? 3 : 1) * DT; if (b.hp <= 0) breakBlock(bc, br); }
+            if (b) { h.bash = 1; if (h.k === 'bomber' && !h.fuse) { h.fuse = .9; ev('fuse', h.x, h.y - h.h); } S.bashT += DT / Math.max(1, S.heroes.length * .25);
+              // a wall is a team job: everyone pressed up behind joins in, they hit harder as the tower goes on, and a fed-up horde smashes through
+              let team = 1; if ((S.tick + h.id) % 4 === 0 || h.team == null) { team = 0; for (const o of S.heroes) if (!o.dead && Math.abs(o.x - h.x) < 1.6 && Math.abs(o.y - h.y) < 1.2) team++; h.team = Math.min(4, 1 + (team - 1) * .5); }
+              b.hp -= (h.boss ? 9 : h.k === 'tank' ? 3 : 1) * h.team * (1 + .08 * S.wave + .06 * (S.endless ? 9 : S.ti)) * (S.fury ? 3 : 1) * DT; if (b.hp <= 0) breakBlock(bc, br); }
           }
         } else if (!solid(c1, fr + 1) && !h.glue) {
           // an edge: a step down, or a pit?
@@ -687,7 +690,7 @@ function step() {
   for (let i = 0; i < S.pend.length; i++) if (S.pend[i].tick <= S.tick) { doPend(S.pend[i]); S.pend.splice(i--, 1); }
   while (S.queue.length && S.queue[0].at <= S.time) spawn(S.queue.shift());
   if (tw('wind')) { const p = S.time % 6; if (p >= 4.5 && S.gust <= 0) ev('gust', 0, 0); S.gust = p >= 4.5 ? 1 : 0; }
-  if (!S.fury && S.time > 35 + S.cols * .55) { S.fury = true; ev('fury', S.cols / 2, 5); }
+  if (!S.fury && (S.time > 35 + S.cols * .55 || S.bashT > 12)) { S.fury = true; ev('fury', S.cols / 2, 5); }
   for (const t of S.traps) { if (WEAR[t.k] && t.wear <= 0) { t.off = Math.max(t.off, DT * 2); continue; } curTrap = t; const ns = S.shots.length, fl = t.an; stepTrap(t); if (S.shots.length > ns) t.wear -= S.shots.length - ns; else if ((t.k === 'spring' || t.k === 'geyser') && t.an > fl) t.wear--; } curTrap = null;
   for (const s of S.shots) { curTrap = { k: s.k === 'rock' ? 'boulder' : s.k === 'arrow' ? 'arrows' : s.k === 'bolt' ? 'ballista' : 'cannon' }; stepShot(s); } curTrap = null;
   // snapper pools bite heroes jumping over them
