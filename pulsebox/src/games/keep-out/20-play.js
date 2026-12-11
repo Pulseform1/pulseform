@@ -101,14 +101,14 @@ function ask(m) {
   else { m.tick = S.tick + 1; applyDo(m); }
 }
 function hostDo(m) {
-  if (m.a === 'place') { const it = inv.find(q => q.k === m.k); if (S.running || scr !== 'build' || !it || it.n <= 0 || !spot(m.k, m.c, m.r).ok) return; }
+  if (m.a === 'place') { const it = inv.find(q => q.k === m.k); if (S.running || scr !== 'build' || !it || it.n <= 0 || (!spot(m.k, m.c, m.r).ok && !mergeAt(m.k, m.c, m.r))) return; }
   if (m.a === 'stomp' && (!S.running || S.boot > 0)) return;
   if ((m.a === 'rm' || m.a === 'go') && scr !== 'build') return; if ((m.a === 'buy' || m.a === 'up' || m.a === 'reroll' || m.a === 'shopdone') && scr !== 'draft') return;
   const o = { t: 'do', a: m.a, k: m.k, c: m.c, r: m.r, x: m.x, i: m.i, tick: S.tick + 6 }; MP.send(o); applyDo(o);
 }
 function applyDo(m) {
   if (m.a === 'place') {
-    const it = inv.find(q => q.k === m.k); if (!it || it.n <= 0) return; const s = spot(m.k, m.c, m.r); if (!s.ok) return;
+    const it = inv.find(q => q.k === m.k); if (!it || it.n <= 0) return; const mt = mergeAt(m.k, m.c, m.r); if (mt && !S.running) { mergeTrap(mt); it.n--; if (it.n <= 0 && inv[sel] === it) sel = inv.findIndex(q => q.n > 0); return; } const s = spot(m.k, m.c, m.r); if (!s.ok) return;
     if (S.running) return; if (!placeTrap(m.k, m.c, m.r)) return;
     it.n--; if (it.n <= 0 && inv[sel] === it) { const j = inv.findIndex(q => q.n > 0); sel = j; if (j < 0 && scr === 'run') tool = 'boot'; }
     puff(s.c + .5, s.r + .5, ['#fff', '#ffd23f'], 6, 4); snd('pl', TRAP[m.k].p === 'block' ? 180 : 520, .06, 'square', .07, 120);
@@ -125,6 +125,7 @@ function tapCell(c, r, x) {
   if (tool === 'remove' && scr === 'build') return ask({ a: 'rm', c, r });
   if (tool === 'boot' || scr === 'run') { if (scr !== 'run') return say('The boot is for when they are running'); if (S.boot > 0) { snd('no', 140, .08, 'sawtooth', .05); return; } return ask({ a: 'stomp', x: +x.toFixed(2) }); }
   const it = inv[sel]; if (!it || it.n <= 0) return say('Pick a trap first');
+  if (mergeAt(it.k, c, r)) return ask({ a: 'place', k: it.k, c, r });   // the same kind on top: merge
   const s = spot(it.k, c, r); if (!s.ok) { if (!drag) { say('It will not fit there'); snd('no', 140, .08, 'sawtooth', .05); } return; }
   ask({ a: 'place', k: it.k, c: s.c, r: s.ceil ? s.r : r });
 }
@@ -147,11 +148,11 @@ function askGo() {
 }
 function checkReady() { if (mode === 'vs' && MP.isHost() && scr === 'build' && alive().every(p => vs.rdy[p.id])) { MP.send({ t: 'go' }); go(); } }
 const alive = () => roster.filter(p => !vs.out[p.id]);
-function packWorld() { return { coins: S.coins, bonus: S.bonus, spent: S.spent, cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : S.pit[c].snap ? 's' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, lv: S.lv, maxHp: S.maxHp }; }
+function packWorld() { return { coins: S.coins, bonus: S.bonus, spent: S.spent, cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : S.pit[c].snap ? 's' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0, t.mlv || 0]), inv, perks: S.perks, lv: S.lv, maxHp: S.maxHp }; }
 function applyWorld(w) {
   if (w.coins != null) { S.coins = w.coins; S.bonus = w.bonus; S.spent = w.spent; }
   const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); const was = S.cols; S.cols = w.cols; S.c1 = S.cols - 5; S.door = S.cols - 2.7; cam += S.cols - was; S.pit = {}; w.pit.forEach(c => { const p0 = String(c)[0], n = p0 === 'n', sn = p0 === 's'; S.pit[n || sn ? +String(c).slice(1) : +c] = { fill: 0, plank: false, nat: n, snap: sn, cd: 0 }; });
-  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.lv = w.lv || {}; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
+  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil, ml]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil, mlv: ml || 0 }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.lv = w.lv || {}; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
 }
 function waveDone() {
   { const clean = S.wgot === 0, b = 8 + 2 * S.wave + (clean ? 10 : 0); S.bonus += b; S.lastBonus = { b, clean }; }
@@ -313,6 +314,7 @@ function events() {
       case 'bpop': snd('bp', 1000, .05, 'square', .08); puff(x, y, ['#ff5a9a', '#ffc0dc'], 6, 6); break;
       case 'puff': puff(x, y, ['#ccc'], 4, 3, { g: 0, life: .25 }); break;
       case 'trick': if (shouts.length < 14) pop(x, y, e.s, e.s === 'WAIT...' ? '#bfe8ff' : '#fff', 9); break;
+      case 'merge': { const C = ['', '#8ad8ff', '#ffd23f', '#ff6ad5'][Math.min(3, e.lv - 1)] || '#fff'; puff(x, y, [C, '#fff'], 22, 7, { up: 3, life: .6 }); puff(x, y, ['#ffd23f'], 6, 5, { up: 6, spr: 'star', life: .8 }); rings.push({ x, y, t: 0, big: true, c: C }); pop(x, y - 1.2, `MERGED! LV${e.lv}`, C, 13); K.chime(523 + e.lv * 60, [0, 4, 7, 12]); K.shake(3); break; }
       case 'plank': pop(x, y - 1.2, 'PLANK!', '#e0b060', 11); snd('pk', 200, .08, 'square', .08); break;
       case 'off': pop(x, y - 1, 'OFF!', '#c77dff', 11); break;
       case 'gust': say('A GUST AT THEIR BACKS!', 1.3); K.noise(.8, .08, 1500); break;

@@ -54,8 +54,18 @@ function drawHero(h, t) {
     if (h.fz > 0) lg.drawImage(A.ice, px - Math.round(8 * sc), py - hh, Math.round(16 * sc), hh + 1); }
   if ((h.boss || h.k === 'tank') && h.hp < h.max) { const bw = Math.round(14 * sc); lg.fillStyle = INK; lg.fillRect(px - bw / 2 - 1, py - hh - (h.boss ? 9 : 4), bw + 2, 4); lg.fillStyle = h.boss ? '#ffd23f' : '#5cf28a'; lg.fillRect(px - bw / 2, py - hh - (h.boss ? 8 : 3), Math.max(0, Math.round(bw * h.hp / h.max)), 2); }
 }
+// an upgraded trap is recoloured: icy steel, then gold, then magenta (cached per sprite and level)
+const TINTS = [null, [120, 200, 255, .38], [255, 196, 40, .5], [255, 80, 210, .5]], tintC = new Map();
+function tinted(img, lv) { let m = tintC.get(img); if (!m) tintC.set(img, m = []); if (m[lv]) return m[lv]; const [r, g0, b, a] = TINTS[lv], c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${r},${g0},${b},${a})`; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(255,255,255,.35)'; for (let y = 0; y < c.height; y += 4) g.fillRect(0, y, c.width, 1); return m[lv] = c; }
 function drawTrap(t, T) {
+  const tl = tlv(t); if (tl) { const di = lg.drawImage; lg.drawImage = function (img, ...a) { return di.call(lg, img === ART.link ? img : tinted(img, tl), ...a); }; try { drawTrap0(t, T); } finally { delete lg.drawImage; } return; }
+  drawTrap0(t, T);
+}
+function drawTrap0(t, T) {
   const A = ART, px = t.c * TS, py = t.r * TS, fl = py + TS, cx = px + 8, an = t.an > 0, bot = (img, dy = 0) => lg.drawImage(img, cx - (img.width >> 1), fl - img.height + 1 + dy), mid = (img, dy = 0) => lg.drawImage(img, cx - (img.width >> 1), py + 8 - (img.height >> 1) + dy);
+  { const lv = tlv(t); if (lv && !(t.off > 0)) { const C = ['', '138,216,255', '255,210,63', '255,106,213'][lv], p = .55 + Math.sin(T * 4 + t.c) * .2, rx = t.k === 'mace' && t.mx != null ? Math.round(t.mx * TS) : cx, ry = t.k === 'mace' && t.my != null ? Math.round(t.my * TS) : py + 8;
+      lg.fillStyle = `rgba(${C},${.28 * p})`; lg.beginPath(); lg.arc(rx, ry, 10 + lv * 2, 0, 6.283); lg.fill(); lg.fillStyle = `rgba(${C},${.4 * p})`; lg.beginPath(); lg.arc(rx, ry, 6 + lv, 0, 6.283); lg.fill(); } }
   lg.globalAlpha = t.off > 0 ? .4 : 1;
   switch (t.k) {
     case 'spikes': { const img = t.uses > 0 ? A.spikes : A.blunt; if (t.ceil) { lg.save(); lg.translate(px - 1, py - 1); lg.scale(1, -1); lg.drawImage(img, 0, -img.height); lg.restore(); } else bot(img); break; }
@@ -84,7 +94,9 @@ function drawTrap(t, T) {
     case 'ballista': bot(A.ballista[t.cd > 2.6 ? 1 : 0]); break;
   }
   lg.globalAlpha = 1;
-  const lv = lvOf(t.k); if (lv) for (let i = 0; i <= lv; i++) lg.drawImage(A.star, px + 2 + i * 5, py - 4);
+  const lv = tlv(t); if (lv) { for (let i = 0; i < lv; i++) lg.drawImage(A.star, px + 1 + i * 5, py - 5);
+    if (lv >= 2) { const k = Math.floor(T * 8 + t.c) % 6; lg.fillStyle = '#fff6c0'; lg.fillRect(px + 2 + k * 2, py + 2 + (k * 5) % 12, 1, 3); lg.fillRect(px + 1 + k * 2, py + 3 + (k * 5) % 12, 3, 1); }
+    if (lv >= 3) for (let i = 0; i < 2; i++) { const a = T * 4 + i * 3.14; lg.fillStyle = '#ff9ae8'; lg.fillRect(Math.round(cx + Math.cos(a) * 9) - 1, Math.round(py + 8 + Math.sin(a) * 9) - 1, 2, 2); } }
 }
 function drawScene() {
   const T = K.t, A = ART, gy = GR * TS;
@@ -153,7 +165,9 @@ function drawGhost(g) {
   if (K.bot || !tip || tip.y < 54 || tip.y > 588 || (scr !== 'build' && scr !== 'run')) return; const sx = camPx() * 3, c = Math.floor(wx(tip.x)), r = Math.floor(tip.y / TP), T = K.t;
   if (tool === 'boot' || scr === 'run') { if (scr !== 'run') return; const w = (1.25 + .35 * (S.perks.boot || 0)) * TP, ok = S.boot <= 0; g.fillStyle = ok ? 'rgba(255,210,63,.22)' : 'rgba(255,90,60,.15)'; g.fillRect(tip.x - w, 60, w * 2, GR * TP - 60); g.fillStyle = ok ? '#ffd23f' : '#ff7a5a'; g.fillRect(tip.x - w, GR * TP - 4, w * 2, 4); return; }
   if (tool === 'remove') { g.strokeStyle = '#ff7a5a'; g.lineWidth = 4; g.strokeRect(c * TP - sx + 2, r * TP + 2, TP - 4, TP - 4); return; }
-  const it = inv[sel]; if (!it || it.n <= 0) return; const s = spot(it.k, c, r), yy = (TRAP[it.k].p === 'pit' ? GR : s.r) * TP;
+  const it = inv[sel]; if (!it || it.n <= 0) return;
+  { const mt = mergeAt(it.k, c, r); if (mt) { const gx = c * TP - sx, gy = r * TP, p = .6 + Math.sin(T * 8) * .25; g.fillStyle = `rgba(255,210,63,${.25 * p})`; g.fillRect(gx, gy, TP, TP); g.setLineDash([8, 6]); g.lineDashOffset = -T * 30; g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.strokeRect(gx + 1.5, gy + 1.5, TP - 3, TP - 3); g.setLineDash([]); tx(g, `MERGE: LV${tlv(mt) + 2 > 4 ? 4 : Math.min(4, tlv(mt) + 2)}`, gx + TP / 2, gy - 16, 9, '#ffd23f'); return; } }
+  const s = spot(it.k, c, r), yy = (TRAP[it.k].p === 'pit' ? GR : s.r) * TP;
   const gx = s.c * TP - sx; g.fillStyle = s.ok ? 'rgba(120,255,160,.22)' : 'rgba(255,90,60,.22)'; g.fillRect(gx, yy, TP, TP);
   if (!s.ok) { g.save(); g.beginPath(); g.rect(gx, yy, TP, TP); g.clip(); g.fillStyle = 'rgba(255,90,60,.55)'; for (let i = -TP; i < TP; i += 10) { g.beginPath(); g.moveTo(gx + i, yy + TP); g.lineTo(gx + i + 4, yy + TP); g.lineTo(gx + i + TP + 4, yy); g.lineTo(gx + i + TP, yy); g.fill(); } g.restore(); }
   g.setLineDash([8, 6]); g.lineDashOffset = -T * 30; g.strokeStyle = s.ok ? '#8affb0' : '#ff7a5a'; g.lineWidth = 3; g.strokeRect(gx + 1.5, yy + 1.5, TP - 3, TP - 3); g.setLineDash([]);

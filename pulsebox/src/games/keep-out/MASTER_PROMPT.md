@@ -121,3 +121,8 @@ into stars and their hats float away. Never the red #ff4655.
 - Only the visible stretch of road (plus a margin) is drawn each frame: background, traps (swinging/sliding ones always), heroes.
 - Smooth mode: frames slower than ~32 fps for 2.5 s during a wave switch on fewer pixels (maxDpr 1), a third of the particles, fewer KO flights and rings, no fling trails. Remembered in localStorage (ko-lite).
 - 6x slowed CPU, busy last tower: slow frames 70 -> ~40 in 6 s; normal machine stays at 60 fps with smooth mode off.
+
+## Merging traps (2026-12-11)
+- While building, put a trap of the same kind on top of a placed one: they merge, one level up (2 merges per trap). It uses the piece but takes no extra room. The ghost shows MERGE: LVn.
+- A trap's level = its merges + its kind's shop upgrades, 4 levels in all (LV1 to LV4). Each level: +35% damage, +30% reload, +50% wear.
+- Looks: LV2 icy steel, LV3 gold, LV4 magenta (sprites recoloured, cached), a glowing aura, stars, sparkles from LV3, orbiting sparks at LV4. Merging bursts with MERGED! LVn. Merge levels sync in co-op.
