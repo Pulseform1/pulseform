@@ -17,7 +17,7 @@ function nextWaveInfo() {
 function newTower(ti, seed, o = {}) {
   const r = rng32(seed), cols = o.cols || startCols(ti);
   S = { ti, T: TOWERS[ti % 10], seed, r, cols, c1: cols - 5, door: cols - 2.7, g: new Array(MAXC * ROWS).fill(null), pit: {}, traps: [], occ: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], shots: [], tick: 0, time: 0, stopped: 0, got: 0,
-    perks: {}, learn: {}, lessons: [], coins: 0, bonus: 32, spent: 0, ev: [], pend: [], nid: 1, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
+    perks: {}, lv: {}, learn: {}, lessons: [], coins: 0, bonus: 32, spent: 0, ev: [], pend: [], nid: 1, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
   terrain(3, S.c1 - 2, r, ti + (o.endless ? 0 : 0));
   return S;
 }
@@ -91,8 +91,11 @@ const HARM = { spikes: 1, ball: 1, saw: 1, bomb: 1, crusher: 1, flame: 1, cannon
 const CROWD = 3, crowded = (k, c) => { if (!HARM[k]) return false; const cols = S.traps.filter(t => HARM[t.k]).map(t => t.c); for (let s0 = c - 4; s0 <= c; s0++) if (cols.filter(x => x >= s0 && x <= s0 + 4).length + 1 > CROWD) return true; return false; };
 // walls too: bricks and stone are cheap, so a maze of them is capped as well
 const blockCap = () => Math.min(40, 16 + 3 * S.wave), blockCount = () => { let n = 0; for (const b of S.g) if (b && (b.t === 'brick' || b.t === 'stone')) n++; return n; };
+// upgrades: each kind of trap can be raised to level 3 in the shop. Every copy of it gets harder hits, faster reloads
+// and more hits in it before it jams
+const lvOf = k => (S.lv && S.lv[k]) || 0, upPrice = k => Math.round(PRICE[k] * (1.2 + .6 * lvOf(k))), canUp = k => TRAP[k].p !== 'block' && k !== 'gold' && lvOf(k) < 2;
 const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;
-function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti)); }
+function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti) * (1 + .5 * lvOf(t.k))); if (lvOf(t.k)) t.uses = Math.round(t.uses * (1 + .5 * lvOf(t.k))); }
 function placeTrap(k, c, r) {
   const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
   if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false, snap: k === 'snapper', cd: 0 }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
@@ -179,6 +182,7 @@ function hurt(h, d, hit, how) {
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
   if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + (h.boss ? .5 : .25); h.ivK = curTrap; }
+  if (curTrap && curTrap.id && lvOf(curTrap.k)) d *= 1 + .35 * lvOf(curTrap.k);
   if (h.boss && curTrap && curTrap.k !== 'boot') d *= .7;   // champions shrug off part of every trap: stomp them!
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
@@ -191,7 +195,7 @@ const hits = (h, x, y, w, hh) => !(h.x + h.w / 2 <= x || h.x - h.w / 2 >= x + w 
 function boxHit(x, y, w, hh) { const c0 = Math.floor(x - w / 2), c1 = Math.floor(x + w / 2 - .001), r0 = Math.floor(y - hh), r1 = Math.floor(y - .001); for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) if (solid(c, r)) return true; return false; }
 const cool = (h, t, s) => { if (h.hit[t.id] > S.time) return false; h.hit[t.id] = S.time + s; return true; };
 function stepTrap(t) {
-  if (t.off > 0) { t.off -= DT; return; } t.t += DT; if (t.cd > 0) t.cd -= DT; if (t.an > 0) t.an -= DT;
+  if (t.off > 0) { t.off -= DT; return; } t.t += DT; if (t.cd > 0) t.cd -= DT * (1 + .3 * lvOf(t.k)); if (t.an > 0) t.an -= DT;
   const L = S.heroes, cx = t.c + .5, cy = t.r + .5;
   const each = (R, fn) => { for (const h of L) if (!h.dead) { const dx = h.x - cx, dy = h.y - h.h / 2 - cy; if (dx * dx + dy * dy < R * R) fn(h, dx, dy); } };
   switch (t.k) {

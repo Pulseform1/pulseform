@@ -84,6 +84,7 @@ function drawTrap(t, T) {
     case 'ballista': bot(A.ballista[t.cd > 2.6 ? 1 : 0]); break;
   }
   lg.globalAlpha = 1;
+  const lv = lvOf(t.k); if (lv) for (let i = 0; i <= lv; i++) lg.drawImage(A.star, px + 2 + i * 5, py - 4);
 }
 function drawScene() {
   const T = K.t, A = ART, gy = GR * TS;
@@ -230,6 +231,7 @@ function drawDraft(g) {
   panel(g, 1040, 70, 200, 66, '#5a4422'); fit(g, ART.coin, 1052, 82, 40, 40, 4); tx(g, String(G), 1226, 104, 22, '#ffd23f', 'right');
   if (wiz.st > 0 && wiz.s) { const f = Math.floor(K.t * 4) % 2; g.imageSmoothingEnabled = false; panel(g, 24, 70, 64, 64, '#5a4a78'); g.drawImage(wizardSprite(K.skin, wizNow(), f), 0, 0, 22, 16, 26, 74, 60, 44); g.font = NF(14); const tw = Math.min(250, g.measureText(wiz.s).width + 24); panel(g, 100, 80, tw, 34, '#fff'); nx(g, wiz.s, 100 + tw / 2, 96, 14, INK); }
   const n = offers.length, w = 204, gap = 16, x0 = 640 - (n * w + (n - 1) * gap) / 2; shopT += 1 / 60;
+  const late = [];
   offers.forEach((o, i) => {
     const pop = Math.min(1, Math.max(0, (shopT - i * .07) * 6)), x = x0 + i * (w + gap), y = 154 + Math.round((1 - pop) * 60) + (o.sold ? 10 : Math.round(Math.sin(K.t * 3 + i) * 2)), d = o.perk ? PERKS.find(p => p.k === o.perk) : TRAP[o.k], can = G >= o.price;
     if (pop <= 0) return; g.globalAlpha = pop;
@@ -241,10 +243,13 @@ function drawDraft(g) {
     g.fillStyle = INK; g.fillRect(x + 10, y + 240, w - 20, 4);
     if (o.perk) tx(g, 'PERK', x + 18, y + 270, 11, '#5a2aa8', 'left', false); else { tx(g, 'BUILD', x + 18, y + 270, 11, INK, 'left', false); tx(g, 'x' + o.b, x + 84, y + 270, 15, '#8a1a2a', 'left', false); }
     if (o.free) tx(g, 'FREE', x + w - 16, y + 270, 14, '#2f9a4a', 'right', false); else { fit(g, ART.coin, x + w - 82, y + 258, 24, 24, 3); tx(g, String(o.price), x + w - 16, y + 270, 14, can ? '#8a5a00' : '#c8242a', 'right', false); }
-    if (o.sold) { g.fillStyle = 'rgba(22,16,42,.72)'; g.fillRect(x - 4, y - 4, w + 8, 308); g.save(); g.translate(x + w / 2, y + 140); g.rotate(-.2); tx(g, 'SOLD', 0, 0, 22, '#8affb0'); g.restore(); }
+    if (!o.perk && !o.sold && canUp(o.k) && owns(o.k)) { const up = upPrice(o.k), ok = G >= up, bx = x + 14, by = y + 56, bw = w - 28; const hv = hov(bx, by, bw, 30); panel(g, bx, by - (hv ? 2 : 0), bw, 30, ok ? '#ff9f43' : '#6a5a4a'); tx(g, `UPGRADE LV${lvOf(o.k) + 2}`, bx + 8, by + 15 - (hv ? 2 : 0), 9, '#fff', 'left'); tx(g, String(up), bx + bw - 8, by + 15 - (hv ? 2 : 0), 10, ok ? '#fff6c0' : '#c8a0a0', 'right'); if (vil) late.push({ x: bx, y: by - 4, w: bw, h: 36, fn: () => shopAsk({ a: 'up', i }) }); }
+    if (!o.perk && lvOf(o.k)) for (let s2 = 0; s2 <= lvOf(o.k); s2++) fit(g, ART.star, x + 18 + s2 * 18, y + 146, 16, 16, 3);
+    if (o.sold) { g.fillStyle = 'rgba(22,16,42,.72)'; g.fillRect(x - 4, y - 4, w + 8, 308); g.save(); g.translate(x + w / 2, y + 140); g.rotate(-.2); tx(g, o.upd ? 'LEVEL UP!' : 'SOLD', 0, 0, o.upd ? 16 : 22, o.upd ? '#ffd23f' : '#8affb0'); g.restore(); }
     else { if (!can) { g.fillStyle = 'rgba(22,16,42,.35)'; g.fillRect(x, y, w, 300); } if (vil) btns.push({ x, y: 150, w, h: 310, fn: () => shopAsk({ a: 'buy', i }) }); tx(g, String(i + 1), x + 4, y + 4, 9, '#fff', 'left'); }
     g.globalAlpha = 1;
   });
+  btns.push(...late);   // upgrade buttons sit on top of their cards
   if (vil) {
     btn(g, 352, 476, 270, 62, `REROLL  ${S.rr}`, () => shopAsk({ a: 'reroll' }), { c: G >= S.rr ? '#3e9cf0' : '#4a4266', off: G < S.rr, n: 13, sub: 'New cards, dearer each time' });
     btn(g, 658, 476, 270, 62, 'TO THE BUILDING!', () => shopAsk({ a: 'shopdone' }), { c: '#3fbf5a', n: 12, sub: 'Gold you keep carries over · Enter' });

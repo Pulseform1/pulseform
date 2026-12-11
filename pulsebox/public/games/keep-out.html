@@ -360,7 +360,7 @@ function nextWaveInfo() {
 function newTower(ti, seed, o = {}) {
   const r = rng32(seed), cols = o.cols || startCols(ti);
   S = { ti, T: TOWERS[ti % 10], seed, r, cols, c1: cols - 5, door: cols - 2.7, g: new Array(MAXC * ROWS).fill(null), pit: {}, traps: [], occ: {}, hp: 10, maxHp: 10, wave: 0, heroes: [], queue: [], shots: [], tick: 0, time: 0, stopped: 0, got: 0,
-    perks: {}, learn: {}, lessons: [], coins: 0, bonus: 32, spent: 0, ev: [], pend: [], nid: 1, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
+    perks: {}, lv: {}, learn: {}, lessons: [], coins: 0, bonus: 32, spent: 0, ev: [], pend: [], nid: 1, running: false, gust: 0, fury: false, endless: !!o.endless, nogrow: !!o.nogrow, wstop: 0, wn: 0, wgot: 0, boot: 0, hs: 1, grew: 0 };
   terrain(3, S.c1 - 2, r, ti + (o.endless ? 0 : 0));
   return S;
 }
@@ -434,8 +434,11 @@ const HARM = { spikes: 1, ball: 1, saw: 1, bomb: 1, crusher: 1, flame: 1, cannon
 const CROWD = 3, crowded = (k, c) => { if (!HARM[k]) return false; const cols = S.traps.filter(t => HARM[t.k]).map(t => t.c); for (let s0 = c - 4; s0 <= c; s0++) if (cols.filter(x => x >= s0 && x <= s0 + 4).length + 1 > CROWD) return true; return false; };
 // walls too: bricks and stone are cheap, so a maze of them is capped as well
 const blockCap = () => Math.min(40, 16 + 3 * S.wave), blockCount = () => { let n = 0; for (const b of S.g) if (b && (b.t === 'brick' || b.t === 'stone')) n++; return n; };
+// upgrades: each kind of trap can be raised to level 3 in the shop. Every copy of it gets harder hits, faster reloads
+// and more hits in it before it jams
+const lvOf = k => (S.lv && S.lv[k]) || 0, upPrice = k => Math.round(PRICE[k] * (1.2 + .6 * lvOf(k))), canUp = k => TRAP[k].p !== 'block' && k !== 'gold' && lvOf(k) < 2;
 const trapCount = () => S.traps.length + Object.keys(S.pit).filter(c => !S.pit[c].nat).length;
-function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti)); }
+function fresh(t) { t.cd = 0; t.t = 0; t.off = 0; t.an = 0; t.used = false; t.uses = t.k === 'spikes' ? 10 : t.k === 'ball' ? 14 : t.k === 'bumper' ? 24 : 1; t.y = t.r; t.st = 0; t.wear = Math.round((WEAR[t.k] || 0) * (S.endless ? 1 : 1 + .14 * S.ti) * (1 + .5 * lvOf(t.k))); if (lvOf(t.k)) t.uses = Math.round(t.uses * (1 + .5 * lvOf(t.k))); }
 function placeTrap(k, c, r) {
   const s = spot(k, c, r); if (!s.ok) return null; c = s.c; r = s.r; const d = TRAP[k];
   if (d.p === 'pit') { S.pit[c] = { fill: 0, plank: false, snap: k === 'snapper', cd: 0 }; for (let i = 0; i < GR; i++) { const o = occ(c, i); if (o) removeTrap(o); S.g[c * ROWS + i] = S.g[c * ROWS + i] && S.g[c * ROWS + i].t !== 'dirt' ? S.g[c * ROWS + i] : null; } return S.pit[c]; }
@@ -522,6 +525,7 @@ function hurt(h, d, hit, how) {
   if (hit && h.sh > 0) { h.sh--; ev('clang', h.x, h.y - h.h); return false; }
   if (curTrap && TOUGH[curTrap.k] && knows(curTrap.k) && !h.ctl) { d *= .5; h.brace = S.tick; }
   if (curTrap && curTrap.wear > 0) curTrap.wear--; if (curTrap && curTrap.k !== 'boot') { h.ivT = S.time + (h.boss ? .5 : .25); h.ivK = curTrap; }
+  if (curTrap && curTrap.id && lvOf(curTrap.k)) d *= 1 + .35 * lvOf(curTrap.k);
   if (h.boss && curTrap && curTrap.k !== 'boot') d *= .7;   // champions shrug off part of every trap: stomp them!
   h.hp -= d * (1 + .3 * (S.perks.sharp || 0)); h.fl = .12; if (h.hp <= 0) { kill(h, how); return true; } return false;
 }
@@ -534,7 +538,7 @@ const hits = (h, x, y, w, hh) => !(h.x + h.w / 2 <= x || h.x - h.w / 2 >= x + w 
 function boxHit(x, y, w, hh) { const c0 = Math.floor(x - w / 2), c1 = Math.floor(x + w / 2 - .001), r0 = Math.floor(y - hh), r1 = Math.floor(y - .001); for (let c = c0; c <= c1; c++) for (let r = r0; r <= r1; r++) if (solid(c, r)) return true; return false; }
 const cool = (h, t, s) => { if (h.hit[t.id] > S.time) return false; h.hit[t.id] = S.time + s; return true; };
 function stepTrap(t) {
-  if (t.off > 0) { t.off -= DT; return; } t.t += DT; if (t.cd > 0) t.cd -= DT; if (t.an > 0) t.an -= DT;
+  if (t.off > 0) { t.off -= DT; return; } t.t += DT; if (t.cd > 0) t.cd -= DT * (1 + .3 * lvOf(t.k)); if (t.an > 0) t.an -= DT;
   const L = S.heroes, cx = t.c + .5, cy = t.r + .5;
   const each = (R, fn) => { for (const h of L) if (!h.dead) { const dx = h.x - cx, dy = h.y - h.h / 2 - cy; if (dx * dx + dy * dy < R * R) fn(h, dx, dy); } };
   switch (t.k) {
@@ -779,6 +783,13 @@ function doBuy(i) {
   else { const it = inv.find(q => q.k === o.k); if (it) it.n += o.b; else inv.push({ k: o.k, n: o.b }); if (sel < 0) sel = 0; }
   return true;
 }
+// raise every copy of a trap kind one level
+function doUp(i) {
+  const o = offers[i]; if (!o || o.perk || scr !== 'draft' || !canUp(o.k) || !owns(o.k)) return false; const p = upPrice(o.k);
+  if (gold() < p) { say('NOT ENOUGH GOLD'); K.sfx(160, .12, 'sawtooth', .06); return false; }
+  S.spent += p; S.lv[o.k] = lvOf(o.k) + 1; o.sold = true; o.upd = true; K.chime(660, [0, 4, 7, 12]); wizSay(`${TRAP[o.k].n} level ${lvOf(o.k) + 1}!`, 'laugh', 1.8); say(`${TRAP[o.k].n.toUpperCase()} UPGRADED TO LEVEL ${lvOf(o.k) + 1}`, 1.6); return true;
+}
+const owns = k => S.traps.some(t => t.k === k) || inv.some(q => q.k === k && q.n > 0) || (k === 'snapper' && Object.values(S.pit).some(p => p.snap)) || (k === 'pit' && Object.values(S.pit).some(p => !p.nat && !p.snap));
 function doReroll() { if (scr !== 'draft') return; if (gold() < S.rr) { say('NOT ENOUGH GOLD'); return; } S.spent += S.rr; S.rr += 4; offers = deal(); shopT = 0; K.sfx(440, .08, 'triangle', .07, 300); }
 function shopDone() {
   if (scr !== 'draft') return;
@@ -794,7 +805,7 @@ function ask(m) {
 function hostDo(m) {
   if (m.a === 'place') { const it = inv.find(q => q.k === m.k); if (S.running || scr !== 'build' || !it || it.n <= 0 || !spot(m.k, m.c, m.r).ok) return; }
   if (m.a === 'stomp' && (!S.running || S.boot > 0)) return;
-  if ((m.a === 'rm' || m.a === 'go') && scr !== 'build') return; if ((m.a === 'buy' || m.a === 'reroll' || m.a === 'shopdone') && scr !== 'draft') return;
+  if ((m.a === 'rm' || m.a === 'go') && scr !== 'build') return; if ((m.a === 'buy' || m.a === 'up' || m.a === 'reroll' || m.a === 'shopdone') && scr !== 'draft') return;
   const o = { t: 'do', a: m.a, k: m.k, c: m.c, r: m.r, x: m.x, i: m.i, tick: S.tick + 6 }; MP.send(o); applyDo(o);
 }
 function applyDo(m) {
@@ -807,6 +818,7 @@ function applyDo(m) {
   else if (m.a === 'rm') { if (removeAt(m.c, m.r)) { puff(m.c + .5, m.r + .5, ['#aaa'], 6, 4); K.sfx(200, .1, 'triangle', .08, -100); } }
   else if (m.a === 'buy') doBuy(m.i);
   else if (m.a === 'reroll') doReroll();
+  else if (m.a === 'up') doUp(m.i);
   else if (m.a === 'shopdone') shopDone();
   else if (m.a === 'go') go();
 }
@@ -837,11 +849,11 @@ function askGo() {
 }
 function checkReady() { if (mode === 'vs' && MP.isHost() && scr === 'build' && alive().every(p => vs.rdy[p.id])) { MP.send({ t: 'go' }); go(); } }
 const alive = () => roster.filter(p => !vs.out[p.id]);
-function packWorld() { return { coins: S.coins, bonus: S.bonus, spent: S.spent, cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, maxHp: S.maxHp }; }
+function packWorld() { return { coins: S.coins, bonus: S.bonus, spent: S.spent, cols: S.cols, g: S.g.map(b => b ? b.t[0] : '.').join(''), pit: Object.keys(S.pit).map(c => S.pit[c].nat ? 'n' + c : S.pit[c].snap ? 's' + c : c), tr: S.traps.map(t => [t.k, t.c, t.r, t.ceil ? 1 : 0]), inv, perks: S.perks, lv: S.lv, maxHp: S.maxHp }; }
 function applyWorld(w) {
   if (w.coins != null) { S.coins = w.coins; S.bonus = w.bonus; S.spent = w.spent; }
-  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); const was = S.cols; S.cols = w.cols; S.c1 = S.cols - 5; S.door = S.cols - 2.7; cam += S.cols - was; S.pit = {}; w.pit.forEach(c => { const n = String(c)[0] === 'n'; S.pit[n ? +String(c).slice(1) : +c] = { fill: 0, plank: false, nat: n }; });
-  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
+  const T = { b: 'brick', s: 'stone', p: 'pivot', d: 'dirt' }; S.g = w.g.split('').map(ch => T[ch] ? { t: T[ch], hp: BLOCKHP[T[ch]] } : null); const was = S.cols; S.cols = w.cols; S.c1 = S.cols - 5; S.door = S.cols - 2.7; cam += S.cols - was; S.pit = {}; w.pit.forEach(c => { const p0 = String(c)[0], n = p0 === 'n', sn = p0 === 's'; S.pit[n || sn ? +String(c).slice(1) : +c] = { fill: 0, plank: false, nat: n, snap: sn, cd: 0 }; });
+  S.traps = []; S.occ = {}; w.tr.forEach(([k, c, r, ceil]) => { const t = { id: S.nid++, k, c, r, ceil: !!ceil }; fresh(t); S.traps.push(t); S.occ[c * ROWS + r] = t; }); inv = w.inv; S.perks = w.perks; S.lv = w.lv || {}; S.maxHp = w.maxHp; if (!inv[sel]) sel = inv.findIndex(q => q.n > 0);
 }
 function waveDone() {
   { const clean = S.wgot === 0, b = 8 + 2 * S.wave + (clean ? 10 : 0); S.bonus += b; S.lastBonus = { b, clean }; }
@@ -1088,7 +1100,7 @@ Object.assign(GAME, {
   bot() {},
   wheel(d) { if (S) scroll(d / 40); },
   test: { won: () => won, next: () => nextTower(), win: () => win(), cam: v => { if (v != null) { cam = v; camHold = 9; camFollow = false; } return cam; }, follow: () => camFollow, begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
-    place: (k, c, r) => ask({ a: 'place', k, c, r }), buy: i => shopAsk({ a: 'buy', i }), reroll: () => shopAsk({ a: 'reroll' }), done: () => shopAsk({ a: 'shopdone' }), gold: () => gold(), stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
+    place: (k, c, r) => ask({ a: 'place', k, c, r }), buy: i => shopAsk({ a: 'buy', i }), up: i => shopAsk({ a: 'up', i }), reroll: () => shopAsk({ a: 'reroll' }), done: () => shopAsk({ a: 'shopdone' }), gold: () => gold(), stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
 });
 // the mouse wheel (or a trackpad swipe) scrolls along the road
 addEventListener('wheel', e => { if (K.state === 'play' && S && scr !== 'menu') GAME.wheel(Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY); }, { passive: true });
@@ -1343,6 +1355,7 @@ function drawTrap(t, T) {
     case 'ballista': bot(A.ballista[t.cd > 2.6 ? 1 : 0]); break;
   }
   lg.globalAlpha = 1;
+  const lv = lvOf(t.k); if (lv) for (let i = 0; i <= lv; i++) lg.drawImage(A.star, px + 2 + i * 5, py - 4);
 }
 function drawScene() {
   const T = K.t, A = ART, gy = GR * TS;
@@ -1489,6 +1502,7 @@ function drawDraft(g) {
   panel(g, 1040, 70, 200, 66, '#5a4422'); fit(g, ART.coin, 1052, 82, 40, 40, 4); tx(g, String(G), 1226, 104, 22, '#ffd23f', 'right');
   if (wiz.st > 0 && wiz.s) { const f = Math.floor(K.t * 4) % 2; g.imageSmoothingEnabled = false; panel(g, 24, 70, 64, 64, '#5a4a78'); g.drawImage(wizardSprite(K.skin, wizNow(), f), 0, 0, 22, 16, 26, 74, 60, 44); g.font = NF(14); const tw = Math.min(250, g.measureText(wiz.s).width + 24); panel(g, 100, 80, tw, 34, '#fff'); nx(g, wiz.s, 100 + tw / 2, 96, 14, INK); }
   const n = offers.length, w = 204, gap = 16, x0 = 640 - (n * w + (n - 1) * gap) / 2; shopT += 1 / 60;
+  const late = [];
   offers.forEach((o, i) => {
     const pop = Math.min(1, Math.max(0, (shopT - i * .07) * 6)), x = x0 + i * (w + gap), y = 154 + Math.round((1 - pop) * 60) + (o.sold ? 10 : Math.round(Math.sin(K.t * 3 + i) * 2)), d = o.perk ? PERKS.find(p => p.k === o.perk) : TRAP[o.k], can = G >= o.price;
     if (pop <= 0) return; g.globalAlpha = pop;
@@ -1500,10 +1514,13 @@ function drawDraft(g) {
     g.fillStyle = INK; g.fillRect(x + 10, y + 240, w - 20, 4);
     if (o.perk) tx(g, 'PERK', x + 18, y + 270, 11, '#5a2aa8', 'left', false); else { tx(g, 'BUILD', x + 18, y + 270, 11, INK, 'left', false); tx(g, 'x' + o.b, x + 84, y + 270, 15, '#8a1a2a', 'left', false); }
     if (o.free) tx(g, 'FREE', x + w - 16, y + 270, 14, '#2f9a4a', 'right', false); else { fit(g, ART.coin, x + w - 82, y + 258, 24, 24, 3); tx(g, String(o.price), x + w - 16, y + 270, 14, can ? '#8a5a00' : '#c8242a', 'right', false); }
-    if (o.sold) { g.fillStyle = 'rgba(22,16,42,.72)'; g.fillRect(x - 4, y - 4, w + 8, 308); g.save(); g.translate(x + w / 2, y + 140); g.rotate(-.2); tx(g, 'SOLD', 0, 0, 22, '#8affb0'); g.restore(); }
+    if (!o.perk && !o.sold && canUp(o.k) && owns(o.k)) { const up = upPrice(o.k), ok = G >= up, bx = x + 14, by = y + 56, bw = w - 28; const hv = hov(bx, by, bw, 30); panel(g, bx, by - (hv ? 2 : 0), bw, 30, ok ? '#ff9f43' : '#6a5a4a'); tx(g, `UPGRADE LV${lvOf(o.k) + 2}`, bx + 8, by + 15 - (hv ? 2 : 0), 9, '#fff', 'left'); tx(g, String(up), bx + bw - 8, by + 15 - (hv ? 2 : 0), 10, ok ? '#fff6c0' : '#c8a0a0', 'right'); if (vil) late.push({ x: bx, y: by - 4, w: bw, h: 36, fn: () => shopAsk({ a: 'up', i }) }); }
+    if (!o.perk && lvOf(o.k)) for (let s2 = 0; s2 <= lvOf(o.k); s2++) fit(g, ART.star, x + 18 + s2 * 18, y + 146, 16, 16, 3);
+    if (o.sold) { g.fillStyle = 'rgba(22,16,42,.72)'; g.fillRect(x - 4, y - 4, w + 8, 308); g.save(); g.translate(x + w / 2, y + 140); g.rotate(-.2); tx(g, o.upd ? 'LEVEL UP!' : 'SOLD', 0, 0, o.upd ? 16 : 22, o.upd ? '#ffd23f' : '#8affb0'); g.restore(); }
     else { if (!can) { g.fillStyle = 'rgba(22,16,42,.35)'; g.fillRect(x, y, w, 300); } if (vil) btns.push({ x, y: 150, w, h: 310, fn: () => shopAsk({ a: 'buy', i }) }); tx(g, String(i + 1), x + 4, y + 4, 9, '#fff', 'left'); }
     g.globalAlpha = 1;
   });
+  btns.push(...late);   // upgrade buttons sit on top of their cards
   if (vil) {
     btn(g, 352, 476, 270, 62, `REROLL  ${S.rr}`, () => shopAsk({ a: 'reroll' }), { c: G >= S.rr ? '#3e9cf0' : '#4a4266', off: G < S.rr, n: 13, sub: 'New cards, dearer each time' });
     btn(g, 658, 476, 270, 62, 'TO THE BUILDING!', () => shopAsk({ a: 'shopdone' }), { c: '#3fbf5a', n: 12, sub: 'Gold you keep carries over · Enter' });
