@@ -116,3 +116,8 @@ into stars and their hats float away. Never the red #ff4655.
 - A shop card for a trap kind you already own shows UPGRADE LVn (price = card price x (1.2 + 0.6 x level)). Taking it uses up the card instead of buying more copies.
 - Each level, for every copy: +35% damage, +30% reload speed, +50% wear and uses. Max level 3. Levels show as stars on the traps and the cards, and sync in co-op (S.lv in packWorld).
 - Fixed: Snapper Pools turned into plain pits after a co-op world sync.
+
+## Slow Chromebooks (2026-12-11)
+- Only the visible stretch of road (plus a margin) is drawn each frame: background, traps (swinging/sliding ones always), heroes.
+- Smooth mode: frames slower than ~32 fps for 2.5 s during a wave switch on fewer pixels (maxDpr 1), a third of the particles, fewer KO flights and rings, no fling trails. Remembered in localStorage (ko-lite).
+- 6x slowed CPU, busy last tower: slow frames 70 -> ~40 in 6 s; normal machine stays at 60 fps with smooth mode off.

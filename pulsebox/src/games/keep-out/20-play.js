@@ -15,6 +15,12 @@ let wiz = { m: 'calm', t: 0, s: '', st: 0 }, slow = 0, banner = null;
 /* take-downs: knocked-out heroes spin away with stars round their heads, a ring bursts where they were hit, and a
    coin flies up to the gold counter, which bumps when it lands */
 let kos = [], rings = [], flyC = [], goldBump = 0, lastKill = null;
+/* lite: on a slow computer (an old Chromebook) frames that keep running long switch to fewer pixels and fewer bits flying
+   about, so the game itself stays smooth. Remembered for the next visit */
+let lite = false, slowT = 0; try { lite = localStorage.getItem('ko-lite') === '1'; } catch (e) { }
+if (lite) GAME.maxDpr = 1;
+const BITS = () => lite ? 140 : 420;
+function liteCheck(dt) { if (lite || K.bot) return; if (dt > .031) slowT += dt; else slowT = Math.max(0, slowT - dt * .5); if (slowT > 2.5) { lite = true; GAME.maxDpr = 1; dispatchEvent(new Event('resize')); try { localStorage.setItem('ko-lite', '1'); } catch (e) { } say('SMOOTH MODE ON: THIS COMPUTER WAS STRUGGLING', 2); } }
 function wizMood(m, t = 1) { wiz.m = m; wiz.t = t; }
 function wizSay(a, m, t = 2.4) { if (K.bot) return; wiz.s = Array.isArray(a) ? a[Math.floor(Math.random() * a.length)] : a; wiz.st = t; if (m) wizMood(m, t); }
 const WIZ = {
@@ -257,7 +263,7 @@ function onMsg(m) {
   }
 }
 /* ---------- what you see and hear when things happen ---------- */
-function puff(x, y, cols, n, sp, o = {}) { for (let i = 0; i < n && bits.length < 420; i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random() * .7); bits.push({ x, y, vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0) - (o.up || 0), g: o.g == null ? 18 : o.g, t: 0, m: (o.life || .5) * (.6 + Math.random() * .7), c: cols[Math.floor(Math.random() * cols.length)], s: o.s || (Math.random() < .5 ? 1 : 2), spr: o.spr }); } }
+function puff(x, y, cols, n, sp, o = {}) { for (let i = 0; i < n && bits.length < BITS(); i++) { const a = Math.random() * 6.283, s = sp * (.3 + Math.random() * .7); bits.push({ x, y, vx: Math.cos(a) * s + (o.vx || 0), vy: Math.sin(a) * s + (o.vy || 0) - (o.up || 0), g: o.g == null ? 18 : o.g, t: 0, m: (o.life || .5) * (.6 + Math.random() * .7), c: cols[Math.floor(Math.random() * cols.length)], s: o.s || (Math.random() < .5 ? 1 : 2), spr: o.spr }); } }
 const shout = (x, y, s, c, n) => pop(x, y, s, c, n);
 const pop = (x, y, s, c = '#fff', n = 14) => { if (shouts.length < 24) shouts.push({ x, y, s, c, n, t: 0 }); };
 const SHOUT = ['NICE!', 'WHAM!', 'KA-POW!', 'SPLAT-TASTIC!', 'UNSTOPPABLE!', 'LEGENDARY!'];
@@ -272,8 +278,8 @@ function events() {
       else if (e.e === 'eat') { puff(x, y, [H.c[0], '#fff'], 5, 4); }
       else { puff(x, y, [H.c[0], H.c[1], '#fff'], e.boss ? 30 : 7, e.boss ? 10 : 6, { up: 3 }); puff(x, y, ['#ffd23f'], e.boss ? 8 : 2, 5, { up: 7, spr: 'star', life: .7 }); if (e.e === 'squash') puff(x, y + .4, ['#e8e0d0'], 6, 5, { g: 0, life: .25 }); snd('pop', 620 + Math.min(combo, 24) * 28, .07, 'square', .06, 300); }
       if (!K.bot) {
-        if (e.e !== 'fall' && e.e !== 'eat' && kos.length < 40) { const d = Math.random() < .5 ? -1 : 1; kos.push({ x, y: y + .5, k: e.k, sc: e.boss ? 2.2 : e.k === 'tank' ? 1.35 : 1, vx: d * (2 + Math.random() * 4), vy: -11 - Math.random() * 5, r: 0, vr: d * (10 + Math.random() * 8), t: 0 }); }
-        if (rings.length < 30) rings.push({ x, y, t: 0, big: e.boss || combo % 10 === 0, c: combo >= 20 ? '#ff7a5a' : '#ffd23f' });
+        if (e.e !== 'fall' && e.e !== 'eat' && kos.length < (lite ? 12 : 40)) { const d = Math.random() < .5 ? -1 : 1; kos.push({ x, y: y + .5, k: e.k, sc: e.boss ? 2.2 : e.k === 'tank' ? 1.35 : 1, vx: d * (2 + Math.random() * 4), vy: -11 - Math.random() * 5, r: 0, vr: d * (10 + Math.random() * 8), t: 0 }); }
+        if (rings.length < (lite ? 8 : 30)) rings.push({ x, y, t: 0, big: e.boss || combo % 10 === 0, c: combo >= 20 ? '#ff7a5a' : '#ffd23f' });
         if (flyC.length < 30) flyC.push({ x0: x * TP - camPx() * 3, y0: y * TP, t: -Math.min(.3, flyC.length * .03), n: e.boss ? 12 : e.k === 'tank' ? 3 : 1 });
         lastKill = { x, y };
       } else puff(x, y, ['#ffd23f'], 1, 2, { up: 9, spr: 'coin', life: .8 });
@@ -325,7 +331,7 @@ function tick(dt) {
   for (const b of bolts) b.t -= dt; if (bolts.length) bolts = bolts.filter(b => b.t > 0);
   if (bootFx) { bootFx.t += dt; if (bootFx.t > .55) bootFx = null; }
   if (comboT > 0) { comboT -= dt; if (comboT <= 0) endCombo(); }
-  if (won) won.t += dt; if (lost) lost.t += dt;
+  if (won) won.t += dt; if (lost) lost.t += dt; if (scr === 'run') liteCheck(dt);
   for (const o of kos) { o.t += dt; o.vy += 34 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.r += o.vr * dt; if (o.t > 1 && !o.done) { o.done = 1; puff(o.x, o.y, ['#fff', '#e8e0ff'], 6, 3, { g: 0, life: .3 }); } } if (kos.length) kos = kos.filter(o => o.t < 1);
   for (const r of rings) r.t += dt; if (rings.length) rings = rings.filter(r => r.t < .3);
   if (goldBump > 0) goldBump -= dt; for (const c of flyC) { c.t += dt; if (c.t >= .55 && !c.got) { c.got = 1; goldBump = .18; snd('co', 1320 + Math.min(combo, 20) * 20, .05, 'square', .035); } } if (flyC.length) flyC = flyC.filter(c => c.t < .55);
@@ -391,7 +397,7 @@ Object.assign(GAME, {
   esc() { if (mode === 'solo' && scr === 'draft' && S && S.wave === 0) { scr = 'menu'; S = null; return true; } return false; },
   bot() {},
   wheel(d) { if (S) scroll(d / 40); },
-  test: { won: () => won, next: () => nextTower(), win: () => win(), cam: v => { if (v != null) { cam = v; camHold = 9; camFollow = false; } return cam; }, follow: () => camFollow, begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
+  test: { lite: () => lite, won: () => won, next: () => nextTower(), win: () => win(), cam: v => { if (v != null) { cam = v; camHold = 9; camFollow = false; } return cam; }, follow: () => camFollow, begin, go, give: (k, n) => { const it = inv.find(q => q.k === k); if (it) it.n += n; else inv.push({ k, n }); }, state: () => ({ acc, freeze, spd, scr, inv, offers, picks, hp: S && S.hp, wave: S && S.wave, heroes: S && S.heroes.length, traps: S && S.traps.length, mode, tool, tick: S && S.tick, stopped: S && S.stopped }),
     place: (k, c, r) => ask({ a: 'place', k, c, r }), buy: i => shopAsk({ a: 'buy', i }), up: i => shopAsk({ a: 'up', i }), reroll: () => shopAsk({ a: 'reroll' }), done: () => shopAsk({ a: 'shopdone' }), gold: () => gold(), stomp: x => ask({ a: 'stomp', x }), askGo, waveDone: () => waveDone(), set: o => { if (o.spd) spd = o.spd; if (o.scr) scr = o.scr; if (o.tool) tool = o.tool; }, S: () => S },
 });
 // the mouse wheel (or a trackpad swipe) scrolls along the road

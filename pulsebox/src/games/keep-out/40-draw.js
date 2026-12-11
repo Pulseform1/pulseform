@@ -90,7 +90,9 @@ function drawScene() {
   const T = K.t, A = ART, gy = GR * TS;
   if (!L) { L = document.createElement('canvas'); L.height = LH2; } if (L.width !== S.cols * TS) { L.width = S.cols * TS; lg = L.getContext('2d'); lg.imageSmoothingEnabled = false; }
   if (bgKey !== S.T.n + S.cols) paintBg();
-  lg.drawImage(bgC, 0, 0);
+  // only what is on screen (and a little either side) is drawn each frame: the road can be six screens long
+  const vx0 = camPx(), vL = vx0 - 48, vR = vx0 + LW + 48, onV = x => x > vL && x < vR;
+  lg.drawImage(bgC, vx0, 0, LW, LH2, vx0, 0, LW, LH2);
   // the road, the pits in it, and what has been built
   const lava = S.T.tw === 'all';
   const c0 = Math.max(0, Math.floor(camPx() / TS) - 1), c9 = Math.min(S.cols, c0 + 30);
@@ -103,10 +105,10 @@ function drawScene() {
       if (p.plank) lg.drawImage(A.plank, c * TS, gy); lg.fillStyle = INK; if (!S.pit[c - 1]) lg.fillRect(c * TS, gy, 1, 64); if (!S.pit[c + 1]) lg.fillRect(c * TS + 15, gy, 1, 64); }
     for (let r = 1; r < GR; r++) { const b = S.g[c * ROWS + r]; if (!b) continue; if (b.t === 'dirt') lg.drawImage(S.g[c * ROWS + r - 1] ? tiles.dirt : tiles.grass, c * TS, r * TS); else { lg.drawImage(A[b.t], c * TS, r * TS); const k = b.hp / BLOCKHP[b.t]; if (k < .7) lg.drawImage(A.crack[k < .35 ? 1 : 0], c * TS, r * TS); } }
   }
-  for (const t of S.traps) drawTrap(t, T);
+  for (const t of S.traps) if (onV(t.c * TS) || t.k === 'saw' || t.k === 'mace' || t.k === 'firebar') drawTrap(t, T);
   for (const s of S.shots) { if (s.k === 'rock') { lg.save(); lg.translate(Math.round(s.x * TS), Math.round(s.y * TS)); lg.rotate(Math.floor(T * 12) * -.785); lg.drawImage(A.rock, -8, -8); lg.restore(); } else if (s.k === 'arrow' || s.k === 'bolt') { const im = A[s.k]; lg.save(); lg.translate(Math.round(s.x * TS), Math.round(s.y * TS)); lg.rotate(Math.round(Math.atan2(s.vy, s.vx) / .393) * .393 + (s.k === 'bolt' ? Math.PI : 0)); lg.drawImage(im, -im.width / 2, -im.height / 2); lg.restore(); } else lg.drawImage(A.shot, Math.round(s.x * TS) - 5, Math.round(s.y * TS) - 5); }
-  for (const h of S.heroes) if (!h.gr && !h.dead && h.vx * h.vx + h.vy * h.vy > 80) { lg.globalAlpha = .25; lg.fillStyle = '#fff'; for (let i = 1; i < 4; i++) lg.fillRect(Math.round((h.x - h.vx * .025 * i) * TS) - 3, Math.round((h.y - h.h / 2 - h.vy * .025 * i) * TS) - 3, 6 - i, 6 - i); lg.globalAlpha = 1; }
-  for (const h of S.heroes) drawHero(h, T);
+  if (!lite) for (const h of S.heroes) if (!h.gr && !h.dead && h.vx * h.vx + h.vy * h.vy > 80) { lg.globalAlpha = .25; lg.fillStyle = '#fff'; for (let i = 1; i < 4; i++) lg.fillRect(Math.round((h.x - h.vx * .025 * i) * TS) - 3, Math.round((h.y - h.h / 2 - h.vy * .025 * i) * TS) - 3, 6 - i, 6 - i); lg.globalAlpha = 1; }
+  for (const h of S.heroes) if (onV(h.x * TS)) drawHero(h, T);
   if (party) for (const id in pup) { const q = pup[id], seat = Math.max(0, roster.findIndex(p => String(p.id) === id)); if (q.x < 0 || vs.out[id]) continue; const img = A.hero[PKIND[seat % 5]][q.a === 0 ? [0, 1, 2, 1][Math.floor(T * 10) % 4] : q.a], px = Math.round(q.x * TS), py = Math.round(q.y * TS); lg.save(); lg.translate(px, 0); lg.scale(q.f < 0 ? -1 : 1, 1); lg.drawImage(img, -7, py - 17); lg.restore(); }
   // knocked-out heroes spinning away, and the burst rings
   for (const o of kos) { const img = A.hero[o.k][3], w = Math.round(14 * o.sc), hh = Math.round(18 * o.sc), px = Math.round(o.x * TS), py = Math.round(o.y * TS); lg.globalAlpha = o.t > .75 ? Math.max(0, (1 - o.t) / .25) : 1; lg.save(); lg.translate(px, py - hh / 2); lg.rotate(Math.round(o.r / .393) * .393); lg.drawImage(img, -w / 2, -hh / 2, w, hh); lg.restore();
