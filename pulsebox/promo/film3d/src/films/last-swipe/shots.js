@@ -42,13 +42,15 @@ export async function makeShots(renderer, tl) {
   const folk = Array.from({ length: 10 }, (_, i) => mk(FOLK(i), { res: 1.1 }));
   const S = (id) => tl.shots.find((s) => s.id === id), D = (id) => (S(id) ? S(id).dur : 3), WA = (shot, line, re, f) => (S(shot) ? wordAt(S(shot), line, re, f) : 1);
   const { RC, RH, RZ, RF, RR, RD, RI, RZEN } = makeRuns();
-  const FZ = 0.64, TEND = RC.o.timeL0;   // the cold open stops here: the blue banana, the bomb and the golden melon all up, nothing cut yet
+  const FZ = 0.64, TEND = RC.o.timeL0;
+  const goldT = (sh) => Math.min(wordAt(sh, "s6", /^fruit/i, 0.35) + 0.3, wordAt(sh, "s6", /^five/i, 0.6) - 0.15);   // the golden fruit is cut just after "fruit?"   // the cold open stops here: the blue banana, the bomb and the golden melon all up, nothing cut yet
   window.lastSwipe = { RC, RH, RZ, RF, RR, RD, RI, RZEN };
 
   // ------------------------------------------------------------------ the game on the board
   const P2 = (x, y, z) => gw(x, y, z);
   const _e = new THREE.Euler();
-  const hideAll = () => { G.things.forEach((o) => (o.visible = false)); G.shock.visible = false; for (const b of G.blades) { for (const m of [b.glow, b.mid, b.core]) m.geometry.setDrawRange(0, 0); b.tip.visible = false; }
+  const SIGN = G.world.children.find((m) => m.isMesh && m.geometry.parameters && m.geometry.parameters.width === 6.4 && m.geometry.parameters.height === 1.33);
+  const hideAll = () => { if (SIGN) SIGN.visible = true; G.things.forEach((o) => (o.visible = false)); G.shock.visible = false; for (const b of G.blades) { for (const m of [b.glow, b.mid, b.core]) m.geometry.setDrawRange(0, 0); b.tip.visible = false; }
     G.juice.clear(); G.smoke.clear(); G.glints.clear(); stainDraw(null, 0); };
   const pick = (arr, used, key) => { const i = used[key] = (used[key] || 0); used[key] = i + 1; return arr[i] || null; };
   // the juice stains (splat(): blobs, drops and runs at .42 / .65 / .38, fading by 10% every .4 s)
@@ -78,7 +80,8 @@ export async function makeShots(renderer, tl) {
       pool.add(gw(x + Math.cos(a) * v * age, y + Math.sin(a) * v * age - up * age + grav * age * age / 2, z + vz * age), C3(cols[j % cols.length]), 1); } };
   // show a run at game time gt
   const showRun = (run, gt, o = {}) => {
-    const s = run.state(gt), used = {}, lt = o.lt ?? gt;
+    const s0 = run.state(gt), used = {}, lt = o.lt ?? gt, ok = (i) => !o.only || o.only.includes(i);
+    const s = o.only ? { ...s0, items: s0.items.filter((x) => ok(x.i)), halves: s0.halves.filter((x) => ok(x.i)), swipe: s0.swipe.filter((sw) => sw.some((p) => Math.hypot(p[0] - o.near[0], p[1] - o.near[1]) < 200)) } : s0;
     for (const it of s.items) { let obj = null, r = it.r;
       if (it.kind === "fruit") obj = it.gold ? pick(G.pools.gold[it.n], used, "g" + it.n) : pick(G.pools.whole[it.n], used, "w" + it.n);
       else if (it.kind === "ban") obj = pick(G.pools.ban[it.n], used, "b" + it.n); else obj = pick(G.pools.bomb, used, "bomb");
@@ -90,7 +93,7 @@ export async function makeShots(renderer, tl) {
       const pa = h.ang + Math.PI / 2, cx = Math.cos(pa) * h.side, cy = -Math.sin(pa) * h.side, beta = Math.atan2(-cx, cy), spin = -(h.a - (h.ang + (h.side < 0 ? Math.PI : 0)));
       obj.visible = true; obj.position.copy(gw(h.x, h.y, ZF)); obj.scale.setScalar((FRUIT[h.n] ? FRUIT[h.n].r : 50) * PX);
       _e.set(h.side * (0.55 + h.age * 1.2), 0, beta + spin, "ZXY"); obj.rotation.copy(_e); }
-    for (const sl of run.slices) { const age = gt - sl.t; const cols = sl.gold ? ["#ffe36e", "#ffc000", "#ffffff"] : FRUIT[sl.n] ? [FRUIT[sl.n].j, FRUIT[sl.n].j, "#ffffff"] : [BAN[sl.n][0], BAN[sl.n][2][0]];
+    for (const sl of run.slices) { if (!ok(sl.i)) continue; const age = gt - sl.t; const cols = sl.gold ? ["#ffe36e", "#ffc000", "#ffffff"] : FRUIT[sl.n] ? [FRUIT[sl.n].j, FRUIT[sl.n].j, "#ffffff"] : [BAN[sl.n][0], BAN[sl.n][2][0]];
       burstP(G.juice, sl.x, sl.y, age, sl.t * 31 + sl.i, cols, 20, 420, 0.6);
       if (sl.gold || sl.kind === "ban") burstP(G.glints, sl.x, sl.y, age, sl.t * 17, sl.gold ? ["#ffe36e", "#ffffff"] : [BAN[sl.n][0], "#ffffff"], 30, 520, 0.8, 300); }
     for (const b of run.bombs) { const age = gt - b.t; if (age < 0 || age > 1.4) continue; const k = age / 0.7;
@@ -98,7 +101,7 @@ export async function makeShots(renderer, tl) {
       burstP(G.glints, b.x, b.y, age, 7 + b.t, ["#ffcf3a", "#ff6a2a", "#ffffff"], 60, 700, 0.5, 300);
       burstP(G.smoke, b.x, b.y, age, 9 + b.t, ["#4a4a52", "#6a6a72", "#2a2a30"], 40, 260, 1.4, -60, 40); }
     for (const [i, sw] of s.swipe.entries()) drawBlade(Math.min(i, 1), sw, o.blade || "steel", lt);
-    stainDraw(run, gt); G.juice.done(); G.smoke.done(); G.glints.done();
+    stainDraw(o.only ? null : run, gt); G.juice.done(); G.smoke.done(); G.glints.done();
     return s;
   };
 
@@ -135,12 +138,13 @@ export async function makeShots(renderer, tl) {
   const snow = (g, cx, cy, r) => { g.beginPath(); for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3; g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); } g.stroke(); };
   // the HUD (the game's, laid out for a tall frame): the clock top left (red under ten seconds), the score in the middle,
   // the mode top right; the power-up pills; N FRUIT COMBO! +N; the freeze and frenzy washes; the game's pops
-  const hud = (s, o = {}) => kit.draw((g) => { const a = o.a ?? 1; if (a <= 0) return; g.save(); g.globalAlpha = a; const lt = o.lt ?? s.t;
+  const hud = (s, o = {}) => { if (SIGN && o.a !== 0) SIGN.visible = false; hudDraw(s, o); };
+  const hudDraw = (s, o = {}) => kit.draw((g) => { const a = o.a ?? 1; if (a <= 0) return; g.save(); g.globalAlpha = a; const lt = o.lt ?? s.t;
     if (s.eff.freeze > 0) { const k = Math.min(1, s.eff.freeze, (5 - s.eff.freeze) * 4) * 0.55, fg = g.createRadialGradient(W / 2, H / 2, 380, W / 2, H / 2, 1150); fg.addColorStop(0, "rgba(160,230,255,0)"); fg.addColorStop(1, `rgba(170,235,255,${k})`); g.fillStyle = fg; g.fillRect(0, 0, W, H);
       g.strokeStyle = `rgba(255,255,255,${k * 1.6})`; g.lineWidth = 7; g.lineCap = "round"; for (const [cx, cy] of [[90, 330], [W - 90, 330], [90, H - 120], [W - 90, H - 120]]) snow(g, cx, cy, 60); }
     if (s.eff.frenzy > 0) { const k = (0.25 + 0.15 * Math.sin(lt * 14)) * Math.min(1, s.eff.frenzy), fg = g.createRadialGradient(W / 2, H / 2, 420, W / 2, H / 2, 1150); fg.addColorStop(0, "rgba(255,90,30,0)"); fg.addColorStop(1, `rgba(255,90,30,${k})`); g.fillStyle = fg; g.fillRect(0, 0, W, H); }
     const top = o.top ?? 150;
-    if (o.band !== false) { const gr = g.createLinearGradient(0, 0, 0, top + 170); gr.addColorStop(0, "rgba(34,16,6,.94)"); gr.addColorStop(0.8, "rgba(34,16,6,.86)"); gr.addColorStop(1, "rgba(34,16,6,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, top + 170); }
+    if (o.band !== false) { const gr = g.createLinearGradient(0, 0, 0, top + 170); gr.addColorStop(0, "rgb(34,16,6)"); gr.addColorStop(0.72, "rgb(34,16,6)"); gr.addColorStop(1, "rgba(34,16,6,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, top + 170); }
     if (s.timeL != null && o.clock !== false) { const t = Math.ceil(s.timeL - 1e-6), low = s.timeL < 10, px = low ? 84 + 8 * Math.sin(lt * 10) : 80; txt(g, `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`, 56, top, px * (o.clockZ || 1), low ? "#ff5a4a" : "#ffffff", "left"); }
     if (o.score !== false) txt(g, String(s.score), W / 2, top, 120 * (o.scoreZ || 1), o.scoreC || "#ffffff");
     txt(g, o.mode || "FRENZY", W - 56, top, 50, "rgba(255,240,210,.95)", "right");
@@ -261,12 +265,14 @@ export async function makeShots(renderer, tl) {
 
     // 9. Golden fruit? Five points. (a golden orange: +1, and the game's +4)
     gold(lt, sh) {
-      const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), G5 = RH.slices.find((x) => x.gold), wf = wordAt(sh, "s6", /^five/i, 0.6), gt = G5.t + (lt - wf) * 0.85 - 0.04; G.focus(V(0, 3, 1.5), 9); G.setBoard(3);
-      const gp = gw(G5.x, G5.y); aim(cam, V(lerp(gp.x + 0.6, gp.x + 0.3, k), gp.y - 0.7, lerp(8.4, 7.6, k)), V(gp.x, gp.y - 0.5, ZF), 46); const wk = whip(cam, lt, 1); whipDraw(wk);
-      const s = showRun(RH, gt, { lt, blade: "rainbow" }); pops(RH, gt);
-      const gi = s.items.find((x) => x.gold), go = wordAt(sh, "s6", /^golden/i, 0.1); if (gi && lt > go) { ring(gw(gi.x, gi.y), (lt - go) / 0.4, "#ffe36e", 110, lt); }
-      const a = gt - G5.t; if (a > 0) { kit.draw((g) => { txt(g, "+1", W / 2 - 230, H * 0.2, 110, "#ffffff", "center", clamp(a * 4)); txt(g, "+4", W / 2, H * 0.2, 120, "#ffe36e", "center", clamp((a - 0.15) * 4)); txt(g, "= 5", W / 2 + 250, H * 0.2, 120, "#ffe36e", "center", clamp((a - 0.35) * 4)); }); }
-      return R0({ capY: H * 0.84 });
+      const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), G5 = RH.slices.find((x) => x.gold), tS = goldT(sh), gt = G5.t + (lt - tS) * 0.6; G.focus(V(0, 3, 1.5), 9); G.setBoard(3);
+      const gp = gw(G5.x, G5.y); aim(cam, V(gp.x + lerp(0.25, 0.1, k), gp.y - 0.35, lerp(6.6, 6.0, k)), V(gp.x, gp.y - 0.15, ZF), 46);
+      const s = showRun(RH, gt, { lt, blade: "rainbow", only: [G5.i], near: [G5.x, G5.y] }); pops(RH, gt);
+      const gi = s.items.find((x) => x.gold), go = wordAt(sh, "s6", /^golden/i, 0.1), fv = wordAt(sh, "s6", /^five/i, 0.6);
+      if (gi) { const p = gw(gi.x, gi.y); kit.draw((g) => { const [x, y] = kit.toScreen(p); g.save(); g.globalCompositeOperation = "lighter"; const gr = g.createRadialGradient(x, y, 60, x, y, 260); gr.addColorStop(0, "rgba(255,200,40,.45)"); gr.addColorStop(1, "rgba(255,200,40,0)"); g.fillStyle = gr; g.fillRect(x - 260, y - 260, 520, 520); g.restore(); });
+        kit.sparkle(p, lt, 1, 230); if (lt > go) { ring(p, (lt - go) / 0.4, "#ffe36e", 170, lt); label(gw(gi.x, gi.y - 150), "GOLDEN!", (lt - go) / 0.4, "#ffe36e", 110); } }
+      const a = gt - G5.t; if (a > 0) { kit.sparkle(gw(G5.x, G5.y), lt, clamp(1 - a), 260); banner("GOLD = +5", "#ffe36e", lt - fv + 0.1, H * 0.25, 150, 9); }
+      return R0({ capY: H * 0.84, exposure: 1.2 });
     },
 
     // 10. He finished on two hundred and sixteen. (the scoreboard counts up; Hugo points at it)
@@ -428,7 +434,7 @@ export async function makeShots(renderer, tl) {
     hook: [RC, (lt, sh) => { const fz = sh.L("h2") - 0.08; return lt < fz ? FZ - (fz - lt) * 0.25 : null; }],
     intro: [RI, (lt, sh) => { const bo = wordAt(sh, "s1", /^bomb/i, 0.9), B = RI.items.find((x) => x.kind === "bomb"), bt = B.t + 0.95; return tmap([[0, 0.6], [bo, bt], [bo + 1, bt + 0.8]])(lt); }],
     combo: [RH, (lt, sh) => RH.combos[0].t + (lt - wordAt(sh, "s5", /^combo/i, 0.8)) - 0.05],
-    gold: [RH, (lt, sh) => RH.slices.find((x) => x.gold).t + (lt - wordAt(sh, "s6", /^five/i, 0.6)) * 0.85 - 0.04],
+    gold: [RH, (lt, sh) => RH.slices.find((x) => x.gold).t + (lt - goldT(sh)) * 0.6],
     bomb: [RZ, (lt, sh) => Math.max(-1.15, RZ.bombs[0].t + (lt - wordAt(sh, "s8", /^bomb/i, 0.9)) * 0.9 - 0.06)],
     minus: [RZ, (lt, sh) => true ? RZ.bombs[0].t + (D("bomb") - WA("bomb", "s8", /^bomb/i, 0.9)) * 0.9 - 0.06 + lt * 0.7 : null],
     freeze: [RC, (lt, sh) => tmap([[0, 0.612], [wordAt(sh, "s13", /^freeze/i, 0.05) + 0.05, RC.bans[0].t], [sh.dur, 0.745]])(lt)],
