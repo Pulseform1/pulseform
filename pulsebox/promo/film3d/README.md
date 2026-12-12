@@ -81,7 +81,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LAST LIGHT** (Lantern Keep) | `out/pulsebox-last-light.mp4` | `out/last-light-9x16.png`, `out/last-light-16x9.png` |
 | **LAST BALL** (Flip Frenzy) | `out/pulsebox-last-ball.mp4` | `out/last-ball-9x16.png`, `out/last-ball-16x9.png` |
 | **LAST BRICK** (Brick Blitz) | `out/pulsebox-last-brick.mp4` | `out/last-brick-9x16.png`, `out/last-brick-16x9.png` |
-| **LAST KICK** (Penalty Shootout) | Sudden death, last kick: 7-year-old Lulu vs Blaze, the keeper who never misses. Rewind, the scouting, the chip. Clean look, 64 s. | `last-kick` |
+| **LAST KICK** (Penalty Shootout) | `out/pulsebox-last-kick.mp4` | `out/last-kick-9x16.png`, `out/last-kick-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
