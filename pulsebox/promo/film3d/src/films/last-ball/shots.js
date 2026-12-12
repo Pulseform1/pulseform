@@ -161,7 +161,7 @@ export async function makeShots(renderer, tl) {
         label(gw(b[0], b[1], 0.03), "25,000", (l - 0.5) / 0.5, "#ffd23f", 70, 0, 90);
         label(head(hazelHi).add(V(0, 0.45, 0)), "HAZEL", (l - 0.75) / 0.5, "#ffd23f", 62);
         label(head(lanceHi).add(V(0, 0.45, 0)), "LANCE", (l - 0.95) / 0.5, "#3de8ff", 62); }
-      else { const wl = wordAt(sh, "h1", /^twenty/i, 0.7); if (lt > wl - 0.1) kit.draw((g) => kit.ink(g, "−25,000", W / 2, H * 0.17, 120 * (0.7 + 0.3 * eo((lt - wl) * 3)), "#ff4d6d", -0.05, clamp((lt - wl) * 5))); }
+      else { const wl = wordAt(sh, "h1", /^twenty/i, 0.7); if (lt > wl - 0.1) kit.draw((g) => kit.ink(g, "25,000 SHORT", W / 2, H * 0.17, 96 * (0.7 + 0.3 * eo((lt - wl) * 3)), "#ff4d6d", -0.05, clamp((lt - wl) * 5))); }
       msg("MULTIBALL!", "#ff4fd8", lt + 0.4, H * 0.1, 70, fz + 0.4);
       return R0({ capY: H * 0.8, post: lt > fz ? dofTo(gw(SHOT(FREEZE)[0], SHOT(FREEZE)[1]), 0.0006, 0.006) : {} });
     },
@@ -173,7 +173,7 @@ export async function makeShots(renderer, tl) {
       box({ score: Math.round(lerp(HOOK, 0, k) / 10) * 10, ball: lt < D * 0.5 ? 3 : 1 });
       over(cam, 640, lerp(980, 1060, k), lerp(0.9, 1.35, k), 640, lerp(360, 330, k), 0, 46); G.focus(gw(640, 380), 2.5);
       putHazel({ back: true, expr: "determined" }); putLance({ at: V(0.85, 0, 0.3) });
-      rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
+      rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, H * 0.5, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
     },
 
@@ -295,7 +295,7 @@ export async function makeShots(renderer, tl) {
       const toS = sm(wb - 0.35, wb + 0.35, lt), k = ease(clamp(lt / D));
       const b0 = G.boxAt(0.5, 0.55), c0 = V(lerp(0.12, 0.05, k), 1.95, lerp(0.45, 0.25, k)), c1 = gw(800, 560, 0.3), l1 = gw(800, 360, 0);
       aimC(cam, c0.clone().lerp(c1, toS), b0.clone().lerp(l1, toS), lerp(52, 46, toS)); G.focus(gw(700, 200), 2.2);
-      if (lt < wb + 0.2 && lt > ww - 0.1) label(G.boxAt(0.5, 0.45), "−34,750", (lt - ww) / 0.4 * (1 - sm(wb - 0.4, wb - 0.1, lt)), "#ff4d6d", 104, 0, 500);
+      if (lt < wb + 0.2 && lt > ww - 0.1) label(G.boxAt(0.5, 0.45), "34,750 BEHIND", (lt - ww) / 0.4 * (1 - sm(wb - 0.4, wb - 0.1, lt)), "#ff4d6d", 84, 0, 500);
       if (lt > wl - 0.3) label(gw(SAUCER.x - 8, SAUCER.y + 30, 0.01), "STILL LOCKED", (lt - wl + 0.3) / 0.4, "#3de8ff", 64, 0, 110);
       return R0({ capY: H * 0.84 });
     },
