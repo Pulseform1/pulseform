@@ -82,6 +82,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **LAST BALL** (Flip Frenzy) | `out/pulsebox-last-ball.mp4` | `out/last-ball-9x16.png`, `out/last-ball-16x9.png` |
 | **LAST BRICK** (Brick Blitz) | `out/pulsebox-last-brick.mp4` | `out/last-brick-9x16.png`, `out/last-brick-16x9.png` |
 | **LAST KICK** (Penalty Shootout) | `out/pulsebox-last-kick.mp4` | `out/last-kick-9x16.png`, `out/last-kick-16x9.png` |
+| **THE LAST SWIPE** (Fruit Frenzy) | `out/pulsebox-last-swipe.mp4` | `out/last-swipe-9x16.png`, `out/last-swipe-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
