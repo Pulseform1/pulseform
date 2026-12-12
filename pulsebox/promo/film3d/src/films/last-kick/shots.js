@@ -97,10 +97,10 @@ export async function makeShots(renderer, tl) {
 
   // ------------------------------------------------------------------ the overlay: banners, labels, the HUD, the swipe
   const banner = (text, col, a, y = H * 0.3, px = 120, dur = 1.6) => { if (a <= 0 || a > dur) return; kit.draw((g) => { const k = a < 0.15 ? a / 0.15 : 1, f = a > dur - 0.35 ? Math.max(0, (dur - a) / 0.35) : 1, s = a < 0.15 ? 0.6 + 0.4 * k : 1 + 0.03 * Math.sin(a * 20) * Math.exp(-a * 3);
-    g.save(); g.globalAlpha = k * f; g.translate(W / 2, y); g.scale(s, s); g.rotate(-0.04); g.font = `400 ${px}px Bungee, 'Luckiest Guy', sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = px * 0.2; g.strokeStyle = "#141018"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore(); }); };
+    g.save(); g.globalAlpha = f; g.translate(W / 2, y); g.scale(s, s); g.rotate(-0.04); g.font = `400 ${px}px Bungee, 'Luckiest Guy', sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = px * 0.2; g.strokeStyle = "#141018"; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore(); }); };
   const cxl = (x, text, px) => { const m = text.length * px * 0.3 + 40; return clamp(x, m, W - m); };
-  const label = (p, text, k, col = "#ffffff", px = 64, dx = 0, dy = 0, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const [x, y] = kit.toScreen(p), s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, cxl(x + dx, text, px), clamp(y + dy, 380, H * 0.72), px * s, col, rot, clamp(k * 4)); });
-  const at2 = (text, x, y, k, col = "#ffffff", px = 90, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, x, y, px * s, col, rot, clamp(k * 4)); });
+  const label = (p, text, k, col = "#ffffff", px = 64, dx = 0, dy = 0, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const [x, y] = kit.toScreen(p), s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, cxl(x + dx, text, px), clamp(y + dy, 380, H * 0.72), px * s, col, rot, clamp(k * 12)); });
+  const at2 = (text, x, y, k, col = "#ffffff", px = 90, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, x, y, px * s, col, rot, clamp(k * 12)); });
   const flash = (k) => k > 0 && kit.draw((g) => { g.save(); g.globalAlpha = clamp(k); g.fillStyle = "#ffffff"; g.fillRect(0, 0, W, H); g.restore(); });
   const speedLines = (k, lt, cx = W / 2, cy = H * 0.5, col = "#ffffff") => k > 0.02 && kit.draw((g) => { g.save(); g.lineCap = "round";
     for (let i = 0; i < 26; i++) { const a = (i * 2.4 + 0.3) % TAU, ph = (lt * 2.6 + hsh(i, 3)) % 1, r0 = 380 + ph * 900, len = 160 + 260 * hsh(i, 5);
@@ -193,7 +193,7 @@ export async function makeShots(renderer, tl) {
       P(blazeHi, { pos: p, dir: -1, expr: lt > nv ? "smug" : "grin", walk: 0.25, amt: 0.9 * kickK, armA: [0.9, 1.4], armB: lt > tn ? [2.6 + Math.sin(lt * 7) * 0.08, 0.25] : [0.6, 0.4], look: [-0.2, 0.3] });
       showBall(null, 0, { pos: p.clone().add(V(-0.3, BR + 0.06 + hop, 0.05)) });
       kit.sparkle(head(blazeHi), lt, sm(tn - 0.1, tn + 0.3, lt), 200);
-      at2("No.10", W / 2, H * 0.15, (lt - tn) / 0.5, "#ffd23f", 150);
+      at2("No.10", W / 2, H * 0.15, (lt - tn + 0.15) / 0.5, "#ffd23f", 150);
       if (lt > nv - 0.1) at2("NEVER MISSES", W / 2, H * 0.235, (lt - nv) / 0.5, "#ffffff", 96);
       return R0({ post: dofTo(head(blazeHi), 0.0008, 0.007), capY: H * 0.82 });
     },
@@ -311,7 +311,7 @@ export async function makeShots(renderer, tl) {
     board(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), sd = wordAt(sh, "s12", /^sudden/i, 0.6), b = G.board.position.clone(); G.focus(V(-4, 0, -6), 18); G.cheer(lt, 1);
       aimC(cam, V(lerp(-3.2, -4.2, k), lerp(2.4, 3.0, k), lerp(8, 6.5, k)), b.clone().add(V(0, lerp(-1.2, -0.6, k), 0)), 44);
-      G.board.userData.set({ rows: [["BLAZE", P1C, [1, 1, 1, 0, 1]], ["LULU", P2C, [0, 1, 1, 1, 1]]] });
+      G.board.visible = true; G.board.userData.set({ rows: [["BLAZE", P1C, [1, 1, 1, 0, 1]], ["LULU", P2C, [0, 1, 1, 1, 1]]] });
       showBall(null, 0, { pos: V(0, BR, SPOT) }); keeper("L", null, 0, { t: lt });
       at2("4 - 4", W / 2, H * 0.16, (lt - 0.05) / 0.4, "#ffffff", 170);
       if (lt > sd - 0.1) banner("SUDDEN DEATH!", "#ff4d5a", lt - sd, H * 0.25, 108, 3);
@@ -373,7 +373,7 @@ export async function makeShots(renderer, tl) {
       const kk = ease(clamp(lt / D)); aimC(cam, V(lerp(0.4, 0.55, kk), lerp(1.05, 1.15, kk), -2.9), V(0, 0.6, 3), 54); if (r > 0 && r < 0.3) shake(cam, 0.02, lt);
       showBall(k, u, { n: 40, dt: 0.012 }); netAt(k, u); kicker("L", 0.6, { expr: r > 0 ? "laugh" : "determined", extra: r > 0 ? { bounce: Math.abs(Math.sin(lt * 8)) * 0.1, armA: [2.7, 0.2], armB: [2.7, 0.2] } : {} }); keeper("B", k, u, { t: lt, expr: "shock" });
       G.cheer(lt, r > 0 ? 1.2 : 0.5, { L: 0.1, R: 1 });
-      if (r > 0) { flash(0.5 * (1 - r / 0.25)); kit.confetti(r, sm(0, 0.2, r)); }
+      if (r > 0) { flash(0.3 * (1 - r / 0.2)); kit.confetti(r, sm(0, 0.2, r)); }
       banner("GOAL!", "#ffd23f", r, H * 0.3, 170, 2.5);
       hud(r > 0.05 ? SB.k7 : SB.k7a, 1, { pop: [1, 5, r * 3] });
       return R0({ capY: H * 0.84 });
@@ -383,12 +383,12 @@ export async function makeShots(renderer, tl) {
     results(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), wn = wordAt(sh, "s18", /^win/i, 0.7), p = V(-1.75, 0, 3.75); G.focus(V(-3, 0, -2), 16); G.cheer(lt, 1.2, { L: 0, R: 1 });
       aimC(cam, V(lerp(-1.2, -1.35, k), lerp(0.45, 0.5, k), lerp(6.3, 6.0, k)), V(-4.6, lerp(2.0, 2.15, k), -4), 58);
-      G.board.userData.set({ big: "PLAYER 2 WINS", sub: "4 – 5", title: "PENALTY SHOOTOUT" });
+      G.board.visible = true; G.board.userData.set({ big: "PLAYER 2 WINS", sub: "4 – 5", title: "PENALTY SHOOTOUT" });
       const jump = Math.max(0, Math.sin(lt * 7)) * 0.16;
       keeper("L", null, 0, { hi: true, still: true, x0: p.x, z: p.z, expr: "laugh", armA: [2.75, 0.15], armB: [2.75, 0.15], extra: { bounce: jump } });
       showBall(null, 0, { ball: false });
       kit.confetti(lt + 0.5, 1); if (lt > wn - 0.1) at2("LULU WINS!", W / 2, H * 0.41, (lt - wn) / 0.4, P2C, 110);
-      hud(SB.k7, 1, { tag: "4 - 5", tagC: "#3ddc84" });
+      hud(SB.k7, 1);
       return R0({ capY: H * 0.86 });
     },
 
@@ -404,7 +404,7 @@ export async function makeShots(renderer, tl) {
     },
   };
   const XF = { title: 0.3 };
-  const reset = (t) => { tick(t); G.gloves.forEach((g) => (g.visible = false)); G.sparks.clear(); G.sparks.done(); G.trail.clear(); G.trail.done(); G.ball.visible = true; G.net.bulge(0, 0, 0); G.cheer(t, 0.3); };
+  const reset = (t) => { tick(t); G.gloves.forEach((g) => (g.visible = false)); G.sparks.clear(); G.sparks.done(); G.trail.clear(); G.trail.done(); G.ball.visible = true; G.board.visible = false; G.net.bulge(0, 0, 0); G.cheer(t, 0.3); };
   for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { reset(t); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "SWIPE. CURL. DIVE.", chips: [["PENALTY SHOOTOUT", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^penalty/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
