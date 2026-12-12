@@ -123,7 +123,7 @@ function picker(host) {
   const items = [], rar = r => CAT.rarity[r] || { n: r, col: '#ccc' };
   host.innerHTML = `<div class="picker">
     <div class="box"><label>Coins</label><div class="row"><input type="number" min="1" max="1000000" value="1000" class="pc"><button class="pcA">Add</button></div></div>
-    <div class="box"><label>Skin</label><select class="pl">${['common', 'rare', 'epic', 'legendary', 'mythic', 'paragon'].map(r => `<optgroup label="${esc(rar(r).n)}">${CAT.lines.filter(l => l.r === r).map(l => `<option value="${l.k}">${esc(l.n)}${l.ex ? ' (code only)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
+    <div class="box"><label>Skin</label><select class="pl">${['common', 'rare', 'epic', 'legendary', 'mythic', 'paragon', 'prismatic'].map(r => `<optgroup label="${esc(rar(r).n)}">${CAT.lines.filter(l => l.r === r).map(l => `<option value="${l.k}">${esc(l.n)}${l.ex ? ' (code only)' : ''}</option>`).join('')}</optgroup>`).join('')}</select>
       <div class="row" style="margin-top:6px"><select class="pg"><option value="*">Every gun</option>${CAT.guns.map(g => `<option value="${g.k}">${esc(g.n)}</option>`).join('')}</select><button class="plA">Add</button></div></div>
     <div class="box"><label>Banner</label><div class="row"><select class="pb">${CAT.banners.filter(b => b !== 'plain').map(b => `<option>${esc(b)}</option>`).join('')}</select><button class="pbA">Add</button></div></div>
     <div class="box"><label>Title</label><div class="row"><select class="pt">${CAT.titles.map(t => `<option>${esc(t)}</option>`).join('')}</select><button class="ptA">Add</button></div></div>

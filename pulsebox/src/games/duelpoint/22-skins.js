@@ -13,6 +13,7 @@
     legendary: { n: 'Legendary', col: '#ffb020', price: 2600, w: 10, tier: 3 },
     mythic: { n: 'Mythic', col: '#ff5ac8', price: 4800, w: 3, tier: 4 },
     paragon: { n: 'Paragon', col: '#c6ff3a', price: 8000, w: 0, tier: 5 },   // never rolled: it has its own slot
+    prismatic: { n: 'Prismatic', col: '#9af6ff', price: 10000, w: 0, tier: 6 },   // above everything: a rainbow sheen, the full glow kit; in the store only now and then (rotationFor), or by code
   };
   // fx: tracer and muzzle colours; kill: the kill effect; emblem: the kill banner's glyph and glow; sound: the kill sound's extra layer
   const LINES = {
@@ -87,8 +88,8 @@
      line never reshuffles a season already running). ex: exclusive, only ever given by a code from the admin page: never
      in the store, the wheel, the pass or on a bot. only: the weapons a line exists for. */
   Object.assign(LINES, {
-    coldfracture: PL('Cold Fracture', 'epic', 'Shattered glacier glass: white shards over deep teal ice, cracked and catching the light.', '#eaf4f7', '#14a3b3', 'shatter', { late: 1, wrap: 1, fx: { tracer: '#a8f0ff', muzzle: '#e0fbff' }, kill: { kind: 'shards', col: '#5ad8e8', col2: '#ffffff' }, emblem: { shape: 'star', col: '#ffffff', glow: '#22bccc' }, sound: 'ice', rl: { kind: 'frost', col: '#7ae8f4', col2: '#ffffff' } }),
-    swampus: PL('Swampus Swatter', 'legendary', 'Bog mud, moss and lily pads, marsh light glowing under the muck and fireflies drifting off the barrel. Given out only by code.', '#24331c', '#a6f04a', 'swamp', { late: 1, ex: 1, wrap: 1, only: ['thresher'], glow: 1, live: 'pulse', fx: { tracer: '#b8ff6a', muzzle: '#e0ffb0', idle: 'motes' }, kill: { kind: 'void', col: '#7ad83a', col2: '#e8ffb0' }, emblem: { shape: 'fang', col: '#e8ffd0', glow: '#6ac82a' }, sound: 'void', rl: { kind: 'cell', col: '#a6f04a', col2: '#e8ffb0' } }),
+    coldfracture: PL('Cold Fracture', 'prismatic', 'Shattered glacier glass, white shards over deep teal ice, throwing rainbows from every crack. Ice grows along the top and frost drifts off it.', '#eaf4f7', '#14a3b3', 'shatter', { late: 1, wrap: 1, glow: 1, live: 'flowpulse', fx: { tracer: '#a8f0ff', muzzle: '#e0fbff' }, gk: { strips: 3, rings: 3, cell: 1, sight: 1, muzzle: 1, pts: 'frost', sig: 'icicles', c2: '#ffffff' }, kill: { kind: 'shards', col: '#5ad8e8', col2: '#ffffff' }, emblem: { shape: 'star', col: '#ffffff', glow: '#22bccc' }, sound: 'ice', rl: { kind: 'frost', col: '#7ae8f4', col2: '#ffffff' } }),
+    swampus: PL('Swampus Swatter', 'prismatic', 'Bog mud and moss under a rainbow oil-slick sheen, marsh light pulsing through the muck, a glowing lily on top and fireflies everywhere. Given out only by code.', '#24331c', '#a6f04a', 'swamp', { late: 1, ex: 1, wrap: 1, only: ['thresher'], glow: 1, live: 'flowpulse', fx: { tracer: '#b8ff6a', muzzle: '#e0ffb0', idle: 'motes' }, gk: { strips: 3, rings: 3, cell: 2, sight: 1, muzzle: 1, pts: 'motes', sig: 'lily', c2: '#ffe86a' }, kill: { kind: 'void', col: '#7ad83a', col2: '#e8ffb0' }, emblem: { shape: 'fang', col: '#e8ffd0', glow: '#6ac82a' }, sound: 'void', rl: { kind: 'cell', col: '#a6f04a', col2: '#e8ffb0' } }),
   });
   const inDraws = l => !LINES[l].ex && !LINES[l].late;   // the pass and the wheel
   // every Epic and up reloads with an effect that fits it: the older lines get theirs here
@@ -128,6 +129,8 @@
       const line = pool[Math.floor(r() * pool.length)], id = skinId(line, gunFor());
       if (!out.includes(id)) out.push(id);
     }
+    // about one set in twelve, a Prismatic (one that is not code-only) takes the last slot (drawn after the rest, so the sets are otherwise unchanged)
+    if (r() < .085) { const ps = lines.filter(l => LINES[l].r === 'prismatic'); if (ps.length) { const line = ps[Math.floor(r() * ps.length)], id = skinId(line, gunFor()); if (skinOfId(id) && !out.includes(id)) out[out.length - 1] = id; } }
     return out.sort((a, b) => skinOfId(b).R.tier - skinOfId(a).R.tier);
   }
   // codes typed into the store: one unlocks every skin. Only a hash of it is kept here.
