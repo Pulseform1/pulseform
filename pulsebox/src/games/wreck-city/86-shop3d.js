@@ -100,10 +100,10 @@
     G3.mats.set(m, mt); return mt;
   }
   // one gun as a group of solids, its side in the XY plane (the art's y is down, three's is up), thickness along Z
-  function g3Build(parts) {
+  function g3Build(parts, hand) {
     const grp = new THREE.Group(), geos = [];
-    const add = (geo, m, x = 0, y = 0, z = 0, rz = 0) => { const me = new THREE.Mesh(geo, g3Mat(m)); me.position.set(x, y, z); me.rotation.z = rz; grp.add(me); geos.push(geo);
-      if (m[0] !== '*') { const eg = new THREE.EdgesGeometry(geo, 28), ln = new THREE.LineSegments(eg, G3.edge); ln.position.copy(me.position); ln.rotation.copy(me.rotation); grp.add(ln); geos.push(eg); } };
+    const add = (geo, m, x = 0, y = 0, z = 0, rz = 0) => { const me = new THREE.Mesh(geo, hand ? hgMat(m) : g3Mat(m)); me.position.set(x, y, z); me.rotation.z = rz; grp.add(me); geos.push(geo);
+      if (m[0] !== '*' && !hand) { const eg = new THREE.EdgesGeometry(geo, 28), ln = new THREE.LineSegments(eg, G3.edge); ln.position.copy(me.position); ln.rotation.copy(me.rotation); grp.add(ln); geos.push(eg); } };
     const ext = (shape, d) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: .45, bevelSize: .3, bevelSegments: 1, curveSegments: 4 }); g.translate(0, 0, -d / 2); return g; };
     const rshape = (a, b, w, h, r) => { const s = new THREE.Shape(), rr = Math.max(.05, Math.min(r || 0, w / 2 - .01, h / 2 - .01)), y0 = -b - h, y1 = -b;
       s.moveTo(a + rr, y0); s.lineTo(a + w - rr, y0); s.quadraticCurveTo(a + w, y0, a + w, y0 + rr); s.lineTo(a + w, y1 - rr); s.quadraticCurveTo(a + w, y1, a + w - rr, y1);
@@ -126,6 +126,56 @@
       else if (t === 'q') { if (String(q[4]).startsWith('rgba')) return; add(new THREE.TorusGeometry(q[3], Math.max(.35, q[5] / 2), 6, 18), q[4], q[1], -q[2]); }
     });
     return { grp, geos };
+  }
+  /* ---------- the gun in your hands: the same art, as one solid shape per gun (vertex-coloured, outlined) ---------- */
+  // Every part of the art is baked into one geometry, scaled so the gun is its in-game length, with its grip where the
+  // hands are. Each gun is one instanced mesh (made the first time someone holds it), so a crowd of armed zombie cops
+  // costs a draw call per gun type, not per part.
+  const HG = new Map();
+  function hgMat(m) {
+    let mt = G3.mats.get('h' + m); if (mt) return mt;
+    const glow = m[0] === '*', base = glow ? gShade(m.slice(1), .3) : GMAT[m] ? GMAT[m][0] : m, fin = GMAT[m] ? GMAT[m][1] : 'p';
+    mt = { color: new THREE.Color(fin === 'm' ? gShade(base, .06) : base) }; G3.mats.set('h' + m, mt); return mt;
+  }
+  function hgGeo(id) {
+    const parts = GART[id], g = GUNS[id]; if (!parts || !g || !g[0]) return null;
+    const { grp, geos } = g3Build(parts, true); grp.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(grp), len = bb.max.x - bb.min.x;
+    // the grip: just behind the trigger guard (or a third of the way back, for a gun without one)
+    const tg = parts.find(q => q[0] === 's'), gx = tg ? tg[1] + tg[3] * .2 : bb.min.x + len * .35, gy = tg ? -tg[2] : (bb.min.y + bb.max.y) / 2;
+    const s = Math.max(g[0] * 1.12, 12) / len, sz = Math.max(.22, g[2] / 5.2);
+    const pos = [], nor = [], colr = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    grp.traverse(o => {
+      if (!o.isMesh) return; const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = ge.attributes.position, N = ge.attributes.normal, c = o.material.color;
+      nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.push((v.x - gx) * s, (v.y - gy) * s, v.z * sz);
+        v.fromBufferAttribute(N, i).applyMatrix3(nm); v.z *= s / sz; v.normalize(); nor.push(v.x, v.y, v.z); colr.push(c.r, c.g, c.b);
+      }
+      if (ge !== o.geometry) ge.dispose();
+    });
+    for (const ge of geos) ge.dispose();
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+    out.computeBoundingSphere(); return out;
+  }
+  // put one gun in a person's hands (B: the body, ya: the aim turn, rec: the kick); false if it has no model
+  function handGun(B, id, ya, rec) {
+    let P = HG.get(id);
+    if (P === undefined) {
+      let geo = null; try { if (window.THREE && X && X.vtoon) geo = hgGeo(id); } catch (e) { console.error('[Dead End Blvd] hand gun failed', id, e); }
+      P = null;
+      if (geo) {
+        const max = 80, m = new THREE.InstancedMesh(geo, X.vtoon, max); m.count = 0; m.frustumCulled = false; m.renderOrder = 4; X.scene.add(m);
+        if (!X.olGun) X.olGun = outlineMat(.32);
+        const q = new THREE.InstancedMesh(geo, X.olGun, max); q.instanceMatrix = m.instanceMatrix; q.count = 0; q.frustumCulled = false; q.renderOrder = 4; X.scene.add(q);
+        P = { m, n: 0, max, ol: q }; I['hg_' + id] = P;   // reset and sent to the GPU with every other pool
+      }
+      HG.set(id, P);
+    }
+    if (!P) return false;
+    put(P, wm(B, loc(0, 25.2, 0, 0, ya, 0, 11.2 - rec * 10, 0, 0)));
+    return true;
   }
   function g3Make(id) {
     if (!G3.rt) g3Setup();

@@ -3,6 +3,36 @@
   // people in view cost about a dozen draw calls however many there are.
   let I = null, CV = null;
   let mA, mB, mW, BM, HM, eA, vA, vB, cT;   // scratch objects, made once three.js is here
+  // one splat of the bloater's acid, drawn once into a texture: a wet, uneven puddle with runs and flung drops round
+  // it, a dark burnt rim, a brighter deep middle, bubbles and a glossy shine (v picks one of four shapes)
+  function slimeTex(v) {
+    let sd = 1234 + v * 977; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    return canvasTex(256, 256, g => {
+      const cx = 128, cy = 128, R = 80, TAU2 = Math.PI * 2, shapes = [];
+      const blob = (x, y, rad, amp) => { const ph = [rnd() * 6, rnd() * 6, rnd() * 6], pts = []; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU2, q = rad * (1 + amp * (.55 * Math.sin(3 * a + ph[0]) + .3 * Math.sin(5 * a + ph[1]) + .2 * Math.sin(8 * a + ph[2]))); pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } return pts; };
+      const trace = pts => { g.moveTo((pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2); for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } g.closePath(); };
+      shapes.push(blob(cx, cy, R * .86, .16));
+      // runs: tapering tongues out from the middle, ending in a fat drop
+      const nr = 5 + (rnd() * 4 | 0);
+      for (let k = 0; k < nr; k++) { const a = rnd() * TAU2, L = R * (1.02 + rnd() * .34), w = 6 + rnd() * 9, tx = cx + Math.cos(a) * L, ty = cy + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a), bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a) * R * .5;
+        shapes.push([[bx + nx * w * 1.6, by + ny * w * 1.6], [tx + nx * w * .4, ty + ny * w * .4], [tx + Math.cos(a) * w * .6, ty + Math.sin(a) * w * .6], [tx - nx * w * .4, ty - ny * w * .4], [bx - nx * w * 1.6, by - ny * w * 1.6]]);
+        shapes.push(blob(tx, ty, 3 + w * .45, .1)); }
+      // flung drops
+      const nd = 7 + (rnd() * 7 | 0); for (let k = 0; k < nd; k++) { const a = rnd() * TAU2, d = R * (1.12 + rnd() * .38); shapes.push(blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2 + rnd() * 5, .15)); }
+      const all = () => { g.beginPath(); for (const p of shapes) trace(p); };
+      g.lineJoin = 'round'; all(); g.lineWidth = 7; g.strokeStyle = '#24560c'; g.stroke();
+      const gr = g.createRadialGradient(cx - 10, cy - 12, 8, cx, cy, R * 1.55); gr.addColorStop(0, '#d4ff6a'); gr.addColorStop(.35, '#9cec3c'); gr.addColorStop(.75, '#5cb81f'); gr.addColorStop(1, '#3b8a14');
+      all(); g.fillStyle = gr; g.fill();
+      // the deep middle, a shade lighter and a little see-through, and its rim
+      const core = blob(cx + 4, cy + 3, R * .55, .2); g.beginPath(); trace(core); g.fillStyle = 'rgba(200,255,120,.38)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(40,100,10,.35)'; g.stroke();
+      // bubbles: some whole, some popped into rings
+      for (let k = 0; k < 14; k++) { const a = rnd() * TAU2, d = rnd() * R * .78, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, r = 1.5 + rnd() * 6;
+        g.beginPath(); g.arc(x, y, r, 0, TAU2); if (rnd() < .6) { g.fillStyle = 'rgba(210,255,150,.45)'; g.fill(); } g.lineWidth = 1.3; g.strokeStyle = 'rgba(235,255,200,.8)'; g.stroke();
+        g.beginPath(); g.arc(x - r * .35, y - r * .35, Math.max(.6, r * .25), 0, TAU2); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); }
+      // the wet shine
+      g.save(); g.translate(cx - 22, cy - 26); g.rotate(-.6); g.beginPath(); g.ellipse(0, 0, 26, 8, 0, 0, TAU2); g.fillStyle = 'rgba(255,255,255,.42)'; g.fill(); g.beginPath(); g.ellipse(22, 14, 8, 3.5, 0, 0, TAU2); g.fillStyle = 'rgba(255,255,255,.32)'; g.fill(); g.restore();
+    });
+  }
   function initActors() {
     mA = new THREE.Matrix4(); mB = new THREE.Matrix4(); mW = new THREE.Matrix4(); BM = new THREE.Matrix4(); HM = new THREE.Matrix4(); eA = new THREE.Euler(); vA = new THREE.Vector3(); vB = new THREE.Vector3(); cT = new THREE.Color();
     const sc = X.scene, mk = (geo, mat, max, o) => {
@@ -44,8 +74,10 @@
       nade: mk(new THREE.SphereGeometry(5.5, 10, 8), toon(0x3e5a2e), 60, { ol: OL }),
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
-      acid: mk(new THREE.CylinderGeometry(1, 1, .5, 18), basic(0x7cff3a, { transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 40, { order: 3 }),
+      slime: mk(new THREE.SphereGeometry(1, 10, 8), toon(0xffffff), 400, { colored: true }),
     };
+    // the acid splats: four hand-drawn shapes, each its own pool (a splat is a flat card turned to any angle)
+    for (let v = 0; v < 4; v++) I['splat' + v] = mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: slimeTex(v), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 60, { colored: true, order: 3 });
     // the player's x-ray: the same instance slots (the player is always drawn first, so slots 0..n), in a flat colour,
     // drawn only where something is already in front of them (a roof, a tree, a car), so a building never hides you.
     // Order: the world (0-1), then this (3), then the people themselves (4), so it never paints over your own body.
@@ -157,8 +189,8 @@
       // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
       const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
       o.arm = [[0, ya - .35, Math.PI / 2 - .05 - rec], [0, ya + .35, Math.PI / 2 - .05 - rec]];
-      put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
-      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
+      if (!handGun(B, gunId, ya, rec)) { put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
+      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col)); }
     } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
     else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
     else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
@@ -344,8 +376,35 @@
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
     // the bloater's acid: blobs arcing through the air, then bubbling green puddles
-    for (const s of GS.spit) { if (s.t < 0) continue; const k = s.t / s.T, x = lp(s.x0, s.x1, k), y = lp(s.y0, s.y1, k), z = 30 + Math.sin(k * Math.PI) * 150; mA.makeScale(9, 9, 9); mA.setPosition(x, z, y); put(I.fire, mA, col('#8cff3a')); shadow(x, y, 22, 22); }
-    for (const a of GS.acid) { const k = a.t / a.T, r = a.r * Math.min(1, a.t * 6) * (k > .8 ? (1 - k) * 5 : 1); mA.makeScale(r, 1, r); mA.setPosition(a.x, .7, a.y); put(I.acid, mA); if (R() < .3) { mA.makeScale(3, 3, 3); mA.setPosition(a.x + rr(-r, r) * .7, 3, a.y + rr(-r, r) * .7); put(I.fire, mA, col('#b6ff6a')); } }
+    for (const s of GS.spit) {
+      if (s.t < 0) continue; const k = s.t / s.T, dx = s.x1 - s.x0, dy = s.y1 - s.y0, hl = Math.hypot(dx, dy) || 1;
+      // a wobbling gob, stretched along the way it is flying, with a few drips trailing it
+      for (let j = 0; j < 4; j++) {
+        const kj = k - j * .035; if (kj < 0) break;
+        const x = s.x0 + dx * kj, y = s.y0 + dy * kj, z = 30 + Math.sin(kj * Math.PI) * 150, vz = Math.cos(kj * Math.PI) * 150 * Math.PI;
+        const wb = Math.sin(s.t * 26 + j), r = j ? 3.6 - j * .7 : 9;
+        loc(x, z, y, 0, -Math.atan2(dy, dx), Math.atan2(vz, hl), 0, 0, 0); mA.scale(vB.set(r * (1.35 + .2 * wb), r * (.85 - .1 * wb), r * (.85 - .08 * wb)));
+        put(I.slime, mA, col(j ? '#7fd63a' : '#9cf04a'));
+        if (!j) { mA.makeScale(3.2, 2.4, 3.2); mA.setPosition(x - dx / hl * 3 - 2, z + 4, y - dy / hl * 3 - 2); put(I.slime, mA, col('#e6ffc4')); shadow(x, y, 22, 18); }
+      }
+    }
+    for (const d of GS.slime) { loc(d.x, d.z + d.r, d.y, 0, -Math.atan2(d.vy, d.vx), Math.atan2(d.vz, Math.hypot(d.vx, d.vy)), 0, 0, 0); mA.scale(vB.set(d.r * 1.6, d.r * .8, d.r * .8)); put(I.slime, mA, col('#8ae63e')); }
+    for (const s of GS.slimeS) { const k = s.t / s.T, sz = s.r * 3 * Math.min(1, s.t * 14) * (k > .7 ? 1 - (k - .7) / .3 * .6 : 1); mA.makeRotationY(s.rot); mA.scale(vB.set(sz, 1, sz)); mA.setPosition(s.x, .8, s.y); put(I['splat' + s.v], mA, cT.setRGB(1, 1, 1).multiplyScalar(1 - k * .45)); }
+    for (const a of GS.acid) {
+      // the puddle: splashes out past its size, settles, then dries and shrinks away at the end
+      const k = a.t / a.T, gr = Math.min(1, a.t * 9), over = gr < 1 ? gr * 1.08 : 1 + .08 * Math.max(0, 1 - (a.t - .11) * 6), end = k > .8 ? 1 - (k - .8) / .2 * .55 : 1;
+      const r = a.r * over * end, W = r * 2.95;
+      mA.makeRotationY(a.rot || 0); mA.scale(vB.set(W, 1, W)); mA.setPosition(a.x, .9, a.y); put(I['splat' + (a.v || 0)], mA, cT.setRGB(1, 1, 1).multiplyScalar(k > .8 ? 1 - (k - .8) * 2 : 1));
+      if (gr < 1) continue;
+      // bubbles that swell and pop, and a thin green fume rising off it
+      const sd = a.sd || 0;
+      for (let j = 0; j < 4; j++) {
+        const ph = (a.t * 1.3 + j * .27 + sd) % 1, n = Math.floor(a.t * 1.3 + j * .27 + sd), h = Math.sin(n * 12.99 + j * 78.2 + sd) * 43758.5, u = h - Math.floor(h), w = (h * 7.13) % 1;
+        const bx = a.x + Math.cos(u * TAU) * r * .7 * w, by = a.y + Math.sin(u * TAU) * r * .7 * w, br = (2.2 + w * 3) * Math.sin(ph * Math.PI * .92) * (k > .85 ? 0 : 1);
+        if (br > .2) { mA.makeScale(br, br * .8, br); mA.setPosition(bx, 1, by); put(I.slime, mA, col('#b8ff6e')); }
+      }
+      for (let j = 0; j < 2; j++) { const ph = (a.t * .55 + j * .5 + sd) % 1, sc = (6 + ph * 14) * (1 - ph * .4) * end; mA.makeScale(sc, sc * .8, sc); mA.setPosition(a.x + Math.sin(ph * 5 + j * 3 + sd) * r * .3, 6 + ph * 46, a.y + Math.cos(ph * 4 + j) * r * .3); put(I.smoke, mA, cT.set('#a6d86e').multiplyScalar(1 - ph * .5)); }
+    }
     // fountains spray
     for (const p of city.props) if (p.k === 'fountain' && near(p.x, p.y, 100)) for (let k = 0; k < 10; k++) {
       const a = k / 10 * TAU + K.t * .6, q = (K.t * 1.1 + k * .37) % 1, d = 4 + q * (p.r * .75), y = 36 + q * 26 - q * q * 50;

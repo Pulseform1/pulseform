@@ -1565,13 +1565,30 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     p.abCd = Math.max(2.2, 5.5 - tier * .7); p.abT = 2.5; p.cd = 1; p.aggro = true;
     return p;
   }
+  // a puddle of the bloater's acid (it burns whoever stands in it), splashed along heading a
+  function acidAt(x, y, r, T, a) { GS.acid.push({ x, y, r, t: 0, T, rot: (a || 0) + rr(-.5, .5), v: (Math.random() * 4) | 0, sd: Math.random() * 10 }); }
+  // the splash as a gob hits: droplets thrown out and up, mostly the way it was going
+  function slimeBurst(x, y, n, pow, a) {
+    for (let k = 0; k < n && GS.slime.length < 160; k++) {
+      const dir = a === undefined ? rr(0, TAU) : a + rr(-1.4, 1.4) * (Math.random() < .7 ? .6 : 1.6), sp = rr(80, 330) * pow;
+      GS.slime.push({ x, y, z: rr(2, 8), vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, vz: rr(140, 420) * Math.sqrt(pow), r: rr(1.6, 4.2) * (pow > 1 ? 1.3 : 1) });
+    }
+  }
   // the bloater's acid: a blob in the air, then a sizzling green puddle that burns whoever stands in it
   function stepSpit(dt) {
     const pl = GS.pl;
     for (let i = GS.spit.length - 1; i >= 0; i--) {
       const s = GS.spit[i]; s.t += dt; if (s.t < s.T) continue; GS.spit.splice(i, 1);
-      GS.acid.push({ x: s.x1, y: s.y1, r: 58, t: 0, T: 4 }); SFX('sizzle', { x: s.x1, y: s.y1 });
+      const a = Math.atan2(s.y1 - s.y0, s.x1 - s.x0); acidAt(s.x1, s.y1, 58, 4, a); slimeBurst(s.x1, s.y1, 18, 1, a); SFX('sizzle', { x: s.x1, y: s.y1 });
     }
+    // flying gobs of slime: they arc, land and leave a little splat of their own (looks only, they do not burn)
+    for (let i = GS.slime.length - 1; i >= 0; i--) {
+      const d = GS.slime[i]; d.vz -= 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      if (d.z > 0) continue; GS.slime.splice(i, 1);
+      if (GS.slimeS.length >= 70) GS.slimeS.shift();
+      GS.slimeS.push({ x: d.x, y: d.y, r: d.r * rr(1.5, 2.3), t: 0, T: rr(3, 5), rot: rr(0, TAU), v: (Math.random() * 4) | 0 });
+    }
+    for (let i = GS.slimeS.length - 1; i >= 0; i--) { const s = GS.slimeS[i]; if ((s.t += dt) > s.T) GS.slimeS.splice(i, 1); }
     for (let i = GS.acid.length - 1; i >= 0; i--) {
       const a = GS.acid[i]; a.t += dt; if (a.t > a.T) { GS.acid.splice(i, 1); continue; }
       if (pl.dead) continue; const me = pl.car || pl;
@@ -1932,7 +1949,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const up = S.up;
     pl.look = playerLook(); pl.hp = pl.max = 100 + 25 * (up.hp || 0); pl.armor = Math.min(100, 50 * (up.kev || 0));
     pl.weapon = S.owned.includes(S.main) ? S.main : 'pistol'; pl.ammo = {}; for (const id of S.owned) pl.ammo[id] = Infinity; pl.aim = 0; pl.aimX = sx; pl.aimY = sy; pl.fireCd = 0; pl.spin = 0; pl.car = null; pl.hitCd = 0; pl.kx = 0; pl.ky = 0; pl.recoil = 0; pl.temp = {};   // guns you own never run dry
-    GS = { pl, peds: [], cars: [], spit: [], acid: [], drops: [], spurts: [], pools: [], bloodAt: [], prints: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
+    GS = { pl, peds: [], cars: [], spit: [], acid: [], slime: [], slimeS: [], drops: [], spurts: [], pools: [], bloodAt: [], prints: [], gibs: [], corpses: [], smoke: [], fire: [], booms: [], sparks: [], tracers: [], flashes: [], rockets: [], nades: [], flames: [], pending: [], pickups: [], pops: [],
       cam: { x: sx, y: sy, z: 1 }, stars: 0, heat: 0, crimeT: 99, mayhem: 0, combo: 0, comboT: 0, kills: 0, cashRun: 0, stats: { heads: 0, limbs: 0, splats: 0, cars: 0, cops: 0 }, ramp: null, shop: null, shopLock: null,
       t: 0, zoomBase: 1, skidS: 0, flameS: 0, spawnT: 0, wasted: 0, banner: null, msg: null, msgT: 0, lootT: 0, slow: 1, saveT: 0 };
     GS.mode = K.bot ? 'city' : MODE; GS.kBest = S.bk[GS.mode] || 0; GS.kRec = false; GS.z = { wave: 0, left: 0, breakT: 4, cleared: 0 };
@@ -2118,7 +2135,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // a boss is down: whatever it called in drops with it, and the bloater bursts (stand back)
   function bossDies(p, info) {
     for (const q of GS.peds) if (q.minion === p && !q.dead) killPerson(q, { how: 'boom', a: R() * TAU, src: null, force: 200 });
-    if (p.pop) GS.pending.push({ t: .15, f: () => { explode(p.x, p.y, 150 + 20 * p.tier, 70 + 15 * p.tier, p, true); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; GS.acid.push({ x: p.x + Math.cos(a) * 90, y: p.y + Math.sin(a) * 90, r: 46, t: 0, T: 3 }); } } });
+    if (p.pop) GS.pending.push({ t: .15, f: () => { explode(p.x, p.y, 150 + 20 * p.tier, 70 + 15 * p.tier, p, true); slimeBurst(p.x, p.y, 46, 2.2); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + rr(-.3, .3), d = rr(70, 110); acidAt(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, rr(38, 52), 3, a); } } });
     GS.spit = GS.spit.filter(s => s.by !== p);
     banner(p.name + ' IS DOWN!', '#ffd23f'); SFX('bell', { f: 262, n: 2 }); K.shake(10);
   }
@@ -4756,6 +4773,36 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // people in view cost about a dozen draw calls however many there are.
   let I = null, CV = null;
   let mA, mB, mW, BM, HM, eA, vA, vB, cT;   // scratch objects, made once three.js is here
+  // one splat of the bloater's acid, drawn once into a texture: a wet, uneven puddle with runs and flung drops round
+  // it, a dark burnt rim, a brighter deep middle, bubbles and a glossy shine (v picks one of four shapes)
+  function slimeTex(v) {
+    let sd = 1234 + v * 977; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    return canvasTex(256, 256, g => {
+      const cx = 128, cy = 128, R = 80, TAU2 = Math.PI * 2, shapes = [];
+      const blob = (x, y, rad, amp) => { const ph = [rnd() * 6, rnd() * 6, rnd() * 6], pts = []; for (let i = 0; i < 40; i++) { const a = i / 40 * TAU2, q = rad * (1 + amp * (.55 * Math.sin(3 * a + ph[0]) + .3 * Math.sin(5 * a + ph[1]) + .2 * Math.sin(8 * a + ph[2]))); pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } return pts; };
+      const trace = pts => { g.moveTo((pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2); for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; g.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); } g.closePath(); };
+      shapes.push(blob(cx, cy, R * .86, .16));
+      // runs: tapering tongues out from the middle, ending in a fat drop
+      const nr = 5 + (rnd() * 4 | 0);
+      for (let k = 0; k < nr; k++) { const a = rnd() * TAU2, L = R * (1.02 + rnd() * .34), w = 6 + rnd() * 9, tx = cx + Math.cos(a) * L, ty = cy + Math.sin(a) * L, nx = -Math.sin(a), ny = Math.cos(a), bx = cx + Math.cos(a) * R * .5, by = cy + Math.sin(a) * R * .5;
+        shapes.push([[bx + nx * w * 1.6, by + ny * w * 1.6], [tx + nx * w * .4, ty + ny * w * .4], [tx + Math.cos(a) * w * .6, ty + Math.sin(a) * w * .6], [tx - nx * w * .4, ty - ny * w * .4], [bx - nx * w * 1.6, by - ny * w * 1.6]]);
+        shapes.push(blob(tx, ty, 3 + w * .45, .1)); }
+      // flung drops
+      const nd = 7 + (rnd() * 7 | 0); for (let k = 0; k < nd; k++) { const a = rnd() * TAU2, d = R * (1.12 + rnd() * .38); shapes.push(blob(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2 + rnd() * 5, .15)); }
+      const all = () => { g.beginPath(); for (const p of shapes) trace(p); };
+      g.lineJoin = 'round'; all(); g.lineWidth = 7; g.strokeStyle = '#24560c'; g.stroke();
+      const gr = g.createRadialGradient(cx - 10, cy - 12, 8, cx, cy, R * 1.55); gr.addColorStop(0, '#d4ff6a'); gr.addColorStop(.35, '#9cec3c'); gr.addColorStop(.75, '#5cb81f'); gr.addColorStop(1, '#3b8a14');
+      all(); g.fillStyle = gr; g.fill();
+      // the deep middle, a shade lighter and a little see-through, and its rim
+      const core = blob(cx + 4, cy + 3, R * .55, .2); g.beginPath(); trace(core); g.fillStyle = 'rgba(200,255,120,.38)'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(40,100,10,.35)'; g.stroke();
+      // bubbles: some whole, some popped into rings
+      for (let k = 0; k < 14; k++) { const a = rnd() * TAU2, d = rnd() * R * .78, x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, r = 1.5 + rnd() * 6;
+        g.beginPath(); g.arc(x, y, r, 0, TAU2); if (rnd() < .6) { g.fillStyle = 'rgba(210,255,150,.45)'; g.fill(); } g.lineWidth = 1.3; g.strokeStyle = 'rgba(235,255,200,.8)'; g.stroke();
+        g.beginPath(); g.arc(x - r * .35, y - r * .35, Math.max(.6, r * .25), 0, TAU2); g.fillStyle = 'rgba(255,255,255,.85)'; g.fill(); }
+      // the wet shine
+      g.save(); g.translate(cx - 22, cy - 26); g.rotate(-.6); g.beginPath(); g.ellipse(0, 0, 26, 8, 0, 0, TAU2); g.fillStyle = 'rgba(255,255,255,.42)'; g.fill(); g.beginPath(); g.ellipse(22, 14, 8, 3.5, 0, 0, TAU2); g.fillStyle = 'rgba(255,255,255,.32)'; g.fill(); g.restore();
+    });
+  }
   function initActors() {
     mA = new THREE.Matrix4(); mB = new THREE.Matrix4(); mW = new THREE.Matrix4(); BM = new THREE.Matrix4(); HM = new THREE.Matrix4(); eA = new THREE.Euler(); vA = new THREE.Vector3(); vB = new THREE.Vector3(); cT = new THREE.Color();
     const sc = X.scene, mk = (geo, mat, max, o) => {
@@ -4797,8 +4844,10 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       nade: mk(new THREE.SphereGeometry(5.5, 10, 8), toon(0x3e5a2e), 60, { ol: OL }),
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
       spray: mk(new THREE.SphereGeometry(1, 5, 4), basic(0xeaf6ff), 300),
-      acid: mk(new THREE.CylinderGeometry(1, 1, .5, 18), basic(0x7cff3a, { transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 40, { order: 3 }),
+      slime: mk(new THREE.SphereGeometry(1, 10, 8), toon(0xffffff), 400, { colored: true }),
     };
+    // the acid splats: four hand-drawn shapes, each its own pool (a splat is a flat card turned to any angle)
+    for (let v = 0; v < 4; v++) I['splat' + v] = mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: slimeTex(v), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 60, { colored: true, order: 3 });
     // the player's x-ray: the same instance slots (the player is always drawn first, so slots 0..n), in a flat colour,
     // drawn only where something is already in front of them (a roof, a tree, a car), so a building never hides you.
     // Order: the world (0-1), then this (3), then the people themselves (4), so it never paints over your own body.
@@ -4910,8 +4959,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
       const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
       o.arm = [[0, ya - .35, Math.PI / 2 - .05 - rec], [0, ya + .35, Math.PI / 2 - .05 - rec]];
-      put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
-      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col));
+      if (!handGun(B, gunId, ya, rec)) { put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
+      const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col)); }
     } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
     else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
     else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
@@ -5097,8 +5146,35 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
     // the bloater's acid: blobs arcing through the air, then bubbling green puddles
-    for (const s of GS.spit) { if (s.t < 0) continue; const k = s.t / s.T, x = lp(s.x0, s.x1, k), y = lp(s.y0, s.y1, k), z = 30 + Math.sin(k * Math.PI) * 150; mA.makeScale(9, 9, 9); mA.setPosition(x, z, y); put(I.fire, mA, col('#8cff3a')); shadow(x, y, 22, 22); }
-    for (const a of GS.acid) { const k = a.t / a.T, r = a.r * Math.min(1, a.t * 6) * (k > .8 ? (1 - k) * 5 : 1); mA.makeScale(r, 1, r); mA.setPosition(a.x, .7, a.y); put(I.acid, mA); if (R() < .3) { mA.makeScale(3, 3, 3); mA.setPosition(a.x + rr(-r, r) * .7, 3, a.y + rr(-r, r) * .7); put(I.fire, mA, col('#b6ff6a')); } }
+    for (const s of GS.spit) {
+      if (s.t < 0) continue; const k = s.t / s.T, dx = s.x1 - s.x0, dy = s.y1 - s.y0, hl = Math.hypot(dx, dy) || 1;
+      // a wobbling gob, stretched along the way it is flying, with a few drips trailing it
+      for (let j = 0; j < 4; j++) {
+        const kj = k - j * .035; if (kj < 0) break;
+        const x = s.x0 + dx * kj, y = s.y0 + dy * kj, z = 30 + Math.sin(kj * Math.PI) * 150, vz = Math.cos(kj * Math.PI) * 150 * Math.PI;
+        const wb = Math.sin(s.t * 26 + j), r = j ? 3.6 - j * .7 : 9;
+        loc(x, z, y, 0, -Math.atan2(dy, dx), Math.atan2(vz, hl), 0, 0, 0); mA.scale(vB.set(r * (1.35 + .2 * wb), r * (.85 - .1 * wb), r * (.85 - .08 * wb)));
+        put(I.slime, mA, col(j ? '#7fd63a' : '#9cf04a'));
+        if (!j) { mA.makeScale(3.2, 2.4, 3.2); mA.setPosition(x - dx / hl * 3 - 2, z + 4, y - dy / hl * 3 - 2); put(I.slime, mA, col('#e6ffc4')); shadow(x, y, 22, 18); }
+      }
+    }
+    for (const d of GS.slime) { loc(d.x, d.z + d.r, d.y, 0, -Math.atan2(d.vy, d.vx), Math.atan2(d.vz, Math.hypot(d.vx, d.vy)), 0, 0, 0); mA.scale(vB.set(d.r * 1.6, d.r * .8, d.r * .8)); put(I.slime, mA, col('#8ae63e')); }
+    for (const s of GS.slimeS) { const k = s.t / s.T, sz = s.r * 3 * Math.min(1, s.t * 14) * (k > .7 ? 1 - (k - .7) / .3 * .6 : 1); mA.makeRotationY(s.rot); mA.scale(vB.set(sz, 1, sz)); mA.setPosition(s.x, .8, s.y); put(I['splat' + s.v], mA, cT.setRGB(1, 1, 1).multiplyScalar(1 - k * .45)); }
+    for (const a of GS.acid) {
+      // the puddle: splashes out past its size, settles, then dries and shrinks away at the end
+      const k = a.t / a.T, gr = Math.min(1, a.t * 9), over = gr < 1 ? gr * 1.08 : 1 + .08 * Math.max(0, 1 - (a.t - .11) * 6), end = k > .8 ? 1 - (k - .8) / .2 * .55 : 1;
+      const r = a.r * over * end, W = r * 2.95;
+      mA.makeRotationY(a.rot || 0); mA.scale(vB.set(W, 1, W)); mA.setPosition(a.x, .9, a.y); put(I['splat' + (a.v || 0)], mA, cT.setRGB(1, 1, 1).multiplyScalar(k > .8 ? 1 - (k - .8) * 2 : 1));
+      if (gr < 1) continue;
+      // bubbles that swell and pop, and a thin green fume rising off it
+      const sd = a.sd || 0;
+      for (let j = 0; j < 4; j++) {
+        const ph = (a.t * 1.3 + j * .27 + sd) % 1, n = Math.floor(a.t * 1.3 + j * .27 + sd), h = Math.sin(n * 12.99 + j * 78.2 + sd) * 43758.5, u = h - Math.floor(h), w = (h * 7.13) % 1;
+        const bx = a.x + Math.cos(u * TAU) * r * .7 * w, by = a.y + Math.sin(u * TAU) * r * .7 * w, br = (2.2 + w * 3) * Math.sin(ph * Math.PI * .92) * (k > .85 ? 0 : 1);
+        if (br > .2) { mA.makeScale(br, br * .8, br); mA.setPosition(bx, 1, by); put(I.slime, mA, col('#b8ff6e')); }
+      }
+      for (let j = 0; j < 2; j++) { const ph = (a.t * .55 + j * .5 + sd) % 1, sc = (6 + ph * 14) * (1 - ph * .4) * end; mA.makeScale(sc, sc * .8, sc); mA.setPosition(a.x + Math.sin(ph * 5 + j * 3 + sd) * r * .3, 6 + ph * 46, a.y + Math.cos(ph * 4 + j) * r * .3); put(I.smoke, mA, cT.set('#a6d86e').multiplyScalar(1 - ph * .5)); }
+    }
     // fountains spray
     for (const p of city.props) if (p.k === 'fountain' && near(p.x, p.y, 100)) for (let k = 0; k < 10; k++) {
       const a = k / 10 * TAU + K.t * .6, q = (K.t * 1.1 + k * .37) % 1, d = 4 + q * (p.r * .75), y = 36 + q * 26 - q * q * 50;
@@ -7806,10 +7882,10 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     G3.mats.set(m, mt); return mt;
   }
   // one gun as a group of solids, its side in the XY plane (the art's y is down, three's is up), thickness along Z
-  function g3Build(parts) {
+  function g3Build(parts, hand) {
     const grp = new THREE.Group(), geos = [];
-    const add = (geo, m, x = 0, y = 0, z = 0, rz = 0) => { const me = new THREE.Mesh(geo, g3Mat(m)); me.position.set(x, y, z); me.rotation.z = rz; grp.add(me); geos.push(geo);
-      if (m[0] !== '*') { const eg = new THREE.EdgesGeometry(geo, 28), ln = new THREE.LineSegments(eg, G3.edge); ln.position.copy(me.position); ln.rotation.copy(me.rotation); grp.add(ln); geos.push(eg); } };
+    const add = (geo, m, x = 0, y = 0, z = 0, rz = 0) => { const me = new THREE.Mesh(geo, hand ? hgMat(m) : g3Mat(m)); me.position.set(x, y, z); me.rotation.z = rz; grp.add(me); geos.push(geo);
+      if (m[0] !== '*' && !hand) { const eg = new THREE.EdgesGeometry(geo, 28), ln = new THREE.LineSegments(eg, G3.edge); ln.position.copy(me.position); ln.rotation.copy(me.rotation); grp.add(ln); geos.push(eg); } };
     const ext = (shape, d) => { const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: true, bevelThickness: .45, bevelSize: .3, bevelSegments: 1, curveSegments: 4 }); g.translate(0, 0, -d / 2); return g; };
     const rshape = (a, b, w, h, r) => { const s = new THREE.Shape(), rr = Math.max(.05, Math.min(r || 0, w / 2 - .01, h / 2 - .01)), y0 = -b - h, y1 = -b;
       s.moveTo(a + rr, y0); s.lineTo(a + w - rr, y0); s.quadraticCurveTo(a + w, y0, a + w, y0 + rr); s.lineTo(a + w, y1 - rr); s.quadraticCurveTo(a + w, y1, a + w - rr, y1);
@@ -7832,6 +7908,56 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
       else if (t === 'q') { if (String(q[4]).startsWith('rgba')) return; add(new THREE.TorusGeometry(q[3], Math.max(.35, q[5] / 2), 6, 18), q[4], q[1], -q[2]); }
     });
     return { grp, geos };
+  }
+  /* ---------- the gun in your hands: the same art, as one solid shape per gun (vertex-coloured, outlined) ---------- */
+  // Every part of the art is baked into one geometry, scaled so the gun is its in-game length, with its grip where the
+  // hands are. Each gun is one instanced mesh (made the first time someone holds it), so a crowd of armed zombie cops
+  // costs a draw call per gun type, not per part.
+  const HG = new Map();
+  function hgMat(m) {
+    let mt = G3.mats.get('h' + m); if (mt) return mt;
+    const glow = m[0] === '*', base = glow ? gShade(m.slice(1), .3) : GMAT[m] ? GMAT[m][0] : m, fin = GMAT[m] ? GMAT[m][1] : 'p';
+    mt = { color: new THREE.Color(fin === 'm' ? gShade(base, .06) : base) }; G3.mats.set('h' + m, mt); return mt;
+  }
+  function hgGeo(id) {
+    const parts = GART[id], g = GUNS[id]; if (!parts || !g || !g[0]) return null;
+    const { grp, geos } = g3Build(parts, true); grp.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(grp), len = bb.max.x - bb.min.x;
+    // the grip: just behind the trigger guard (or a third of the way back, for a gun without one)
+    const tg = parts.find(q => q[0] === 's'), gx = tg ? tg[1] + tg[3] * .2 : bb.min.x + len * .35, gy = tg ? -tg[2] : (bb.min.y + bb.max.y) / 2;
+    const s = Math.max(g[0] * 1.12, 12) / len, sz = Math.max(.22, g[2] / 5.2);
+    const pos = [], nor = [], colr = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    grp.traverse(o => {
+      if (!o.isMesh) return; const ge = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P = ge.attributes.position, N = ge.attributes.normal, c = o.material.color;
+      nm.getNormalMatrix(o.matrixWorld);
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.push((v.x - gx) * s, (v.y - gy) * s, v.z * sz);
+        v.fromBufferAttribute(N, i).applyMatrix3(nm); v.z *= s / sz; v.normalize(); nor.push(v.x, v.y, v.z); colr.push(c.r, c.g, c.b);
+      }
+      if (ge !== o.geometry) ge.dispose();
+    });
+    for (const ge of geos) ge.dispose();
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+    out.computeBoundingSphere(); return out;
+  }
+  // put one gun in a person's hands (B: the body, ya: the aim turn, rec: the kick); false if it has no model
+  function handGun(B, id, ya, rec) {
+    let P = HG.get(id);
+    if (P === undefined) {
+      let geo = null; try { if (window.THREE && X && X.vtoon) geo = hgGeo(id); } catch (e) { console.error('[Dead End Blvd] hand gun failed', id, e); }
+      P = null;
+      if (geo) {
+        const max = 80, m = new THREE.InstancedMesh(geo, X.vtoon, max); m.count = 0; m.frustumCulled = false; m.renderOrder = 4; X.scene.add(m);
+        if (!X.olGun) X.olGun = outlineMat(.32);
+        const q = new THREE.InstancedMesh(geo, X.olGun, max); q.instanceMatrix = m.instanceMatrix; q.count = 0; q.frustumCulled = false; q.renderOrder = 4; X.scene.add(q);
+        P = { m, n: 0, max, ol: q }; I['hg_' + id] = P;   // reset and sent to the GPU with every other pool
+      }
+      HG.set(id, P);
+    }
+    if (!P) return false;
+    put(P, wm(B, loc(0, 25.2, 0, 0, ya, 0, 11.2 - rec * 10, 0, 0)));
+    return true;
   }
   function g3Make(id) {
     if (!G3.rt) g3Setup();

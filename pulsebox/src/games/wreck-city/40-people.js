@@ -168,13 +168,30 @@
     p.abCd = Math.max(2.2, 5.5 - tier * .7); p.abT = 2.5; p.cd = 1; p.aggro = true;
     return p;
   }
+  // a puddle of the bloater's acid (it burns whoever stands in it), splashed along heading a
+  function acidAt(x, y, r, T, a) { GS.acid.push({ x, y, r, t: 0, T, rot: (a || 0) + rr(-.5, .5), v: (Math.random() * 4) | 0, sd: Math.random() * 10 }); }
+  // the splash as a gob hits: droplets thrown out and up, mostly the way it was going
+  function slimeBurst(x, y, n, pow, a) {
+    for (let k = 0; k < n && GS.slime.length < 160; k++) {
+      const dir = a === undefined ? rr(0, TAU) : a + rr(-1.4, 1.4) * (Math.random() < .7 ? .6 : 1.6), sp = rr(80, 330) * pow;
+      GS.slime.push({ x, y, z: rr(2, 8), vx: Math.cos(dir) * sp, vy: Math.sin(dir) * sp, vz: rr(140, 420) * Math.sqrt(pow), r: rr(1.6, 4.2) * (pow > 1 ? 1.3 : 1) });
+    }
+  }
   // the bloater's acid: a blob in the air, then a sizzling green puddle that burns whoever stands in it
   function stepSpit(dt) {
     const pl = GS.pl;
     for (let i = GS.spit.length - 1; i >= 0; i--) {
       const s = GS.spit[i]; s.t += dt; if (s.t < s.T) continue; GS.spit.splice(i, 1);
-      GS.acid.push({ x: s.x1, y: s.y1, r: 58, t: 0, T: 4 }); SFX('sizzle', { x: s.x1, y: s.y1 });
+      const a = Math.atan2(s.y1 - s.y0, s.x1 - s.x0); acidAt(s.x1, s.y1, 58, 4, a); slimeBurst(s.x1, s.y1, 18, 1, a); SFX('sizzle', { x: s.x1, y: s.y1 });
     }
+    // flying gobs of slime: they arc, land and leave a little splat of their own (looks only, they do not burn)
+    for (let i = GS.slime.length - 1; i >= 0; i--) {
+      const d = GS.slime[i]; d.vz -= 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
+      if (d.z > 0) continue; GS.slime.splice(i, 1);
+      if (GS.slimeS.length >= 70) GS.slimeS.shift();
+      GS.slimeS.push({ x: d.x, y: d.y, r: d.r * rr(1.5, 2.3), t: 0, T: rr(3, 5), rot: rr(0, TAU), v: (Math.random() * 4) | 0 });
+    }
+    for (let i = GS.slimeS.length - 1; i >= 0; i--) { const s = GS.slimeS[i]; if ((s.t += dt) > s.T) GS.slimeS.splice(i, 1); }
     for (let i = GS.acid.length - 1; i >= 0; i--) {
       const a = GS.acid[i]; a.t += dt; if (a.t > a.T) { GS.acid.splice(i, 1); continue; }
       if (pl.dead) continue; const me = pl.car || pl;
