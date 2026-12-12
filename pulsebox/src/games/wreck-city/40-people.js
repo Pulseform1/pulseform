@@ -159,7 +159,7 @@
   // a boss made for wave w: the four take turns; each lap (every 4 waves) they come back meaner
   function makeBoss(w, x, y) {
     const i = (w - 1) % BOSSES.length, tier = Math.floor((w - 1) / BOSSES.length), b = BOSSES[i], p = makePerson('boss', x, y);
-    p.look = makeLook('boss', b); p.bt = b.id; p.tier = tier; p.boss = true;
+    p.look = makeLook('boss', b); p.look.bt = b.id; p.bt = b.id; p.tier = tier; p.boss = true;
     p.name = (BOSS_RANK[Math.min(tier, BOSS_RANK.length - 1)] + b.name.replace('THE ', '')).trim(); if (!tier) p.name = b.name;
     p.hp = p.max = Math.round(b.hp * (1 + (w - 1) * .22) * (1 + tier * .35));
     p.sp = b.sp * (1 + Math.min(.6, tier * .12)); p.bite = Math.round(b.bite * (1 + tier * .3)); p.big = b.big * (1 + Math.min(.3, tier * .06)); p.armor = b.armor || 0;

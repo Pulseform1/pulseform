@@ -84,9 +84,9 @@
   // ab: charge = winds up, then barrels at you; summon = screams a pack of runners in; spit = lobs acid that pools
   // on the ground; slam = pounds the ground in a shockwave; pop = bursts when it dies (do not stand next to it)
   const BOSSES = [
-    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a' },
+    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a', hair: '#86a062' },
     { id: 'screamer', name: 'THE SCREAMER', hp: 800, sp: 64, bite: 16, big: 1.7, ab: ['summon'], shirt: '#5a2a6a', pants: '#2a1d33', skin: '#a3b88a', hair: '#e9e1cf' },
-    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a' },
+    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a', hair: '#a6b650' },
     { id: 'tank', name: 'THE TANK', hp: 2100, sp: 52, bite: 32, big: 2.8, ab: ['slam'], armor: .3, shirt: '#3a3f4c', pants: '#24292f', skin: '#7a9a6a', helmet: '#22262e' },
   ];
   const BOSS_RANK = ['', 'ELDER ', 'ALPHA ', 'NIGHTMARE ', 'APEX '];

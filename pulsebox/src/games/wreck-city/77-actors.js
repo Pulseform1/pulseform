@@ -175,6 +175,7 @@
     put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
     if (L.cap && !burnt) put(I.visor, wm(B, mB.multiplyMatrices(HM, loc(7.5, 3.6, 0, 0, 0, -.15))), pc(L.cap, fl));
     for (const s of [-1, 1]) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
+    if (L.bt && I2) bossParts(B, L, o);
   }
   function drawPerson3(p, gunId) {
     const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';

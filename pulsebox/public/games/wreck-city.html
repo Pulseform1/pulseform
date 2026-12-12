@@ -480,9 +480,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // ab: charge = winds up, then barrels at you; summon = screams a pack of runners in; spit = lobs acid that pools
   // on the ground; slam = pounds the ground in a shockwave; pop = bursts when it dies (do not stand next to it)
   const BOSSES = [
-    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a' },
+    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a', hair: '#86a062' },
     { id: 'screamer', name: 'THE SCREAMER', hp: 800, sp: 64, bite: 16, big: 1.7, ab: ['summon'], shirt: '#5a2a6a', pants: '#2a1d33', skin: '#a3b88a', hair: '#e9e1cf' },
-    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a' },
+    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a', hair: '#a6b650' },
     { id: 'tank', name: 'THE TANK', hp: 2100, sp: 52, bite: 32, big: 2.8, ab: ['slam'], armor: .3, shirt: '#3a3f4c', pants: '#24292f', skin: '#7a9a6a', helmet: '#22262e' },
   ];
   const BOSS_RANK = ['', 'ELDER ', 'ALPHA ', 'NIGHTMARE ', 'APEX '];
@@ -1556,7 +1556,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // a boss made for wave w: the four take turns; each lap (every 4 waves) they come back meaner
   function makeBoss(w, x, y) {
     const i = (w - 1) % BOSSES.length, tier = Math.floor((w - 1) / BOSSES.length), b = BOSSES[i], p = makePerson('boss', x, y);
-    p.look = makeLook('boss', b); p.bt = b.id; p.tier = tier; p.boss = true;
+    p.look = makeLook('boss', b); p.look.bt = b.id; p.bt = b.id; p.tier = tier; p.boss = true;
     p.name = (BOSS_RANK[Math.min(tier, BOSS_RANK.length - 1)] + b.name.replace('THE ', '')).trim(); if (!tier) p.name = b.name;
     p.hp = p.max = Math.round(b.hp * (1 + (w - 1) * .22) * (1 + tier * .35));
     p.sp = b.sp * (1 + Math.min(.6, tier * .12)); p.bite = Math.round(b.bite * (1 + tier * .3)); p.big = b.big * (1 + Math.min(.3, tier * .06)); p.armor = b.armor || 0;
@@ -4651,9 +4651,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const T0 = toon(0xffffff), OL = X.olPerson, OLC = X.olCos || (X.olCos = outlineMat(.05));   // OLC: cosmetics use unit shapes scaled up, so their outline must be thin
     const coneG = new GB(); coneG.geo(new THREE.ConeGeometry(7, 20, 10), M4(0, 11, 0), '#ff8a00'); coneG.geo(new THREE.CylinderGeometry(4.6, 5.6, 3.4, 10), M4(0, 10, 0), '#ffffff'); coneG.box(-8, 0, -8, 8, 1.6, 8, '#ff8a00');
     I2 = {
-      cb: mk(new THREE.BoxGeometry(1, 1, 1), T0, 160, { ol: OLC }), cc: mk(new THREE.CylinderGeometry(.5, .5, 1, 14), T0, 120, { ol: OLC }),
-      ck: mk(new THREE.ConeGeometry(.5, 1, 12), T0, 80, { ol: OLC }), cs: mk(new THREE.SphereGeometry(.5, 12, 9), T0, 160, { ol: OLC }),
-      ct: mk(new THREE.TorusGeometry(.5, .09, 6, 22), T0, 40), eyeC: mk(new THREE.SphereGeometry(1.45, 6, 5), basic(0xffffff), 6),
+      cb: mk(new THREE.BoxGeometry(1, 1, 1), T0, 420, { ol: OLC }), cc: mk(new THREE.CylinderGeometry(.5, .5, 1, 14), T0, 200, { ol: OLC }),
+      ck: mk(new THREE.ConeGeometry(.5, 1, 12), T0, 240, { ol: OLC }), cs: mk(new THREE.SphereGeometry(.5, 12, 9), T0, 420, { ol: OLC }),
+      ct: mk(new THREE.TorusGeometry(.5, .09, 6, 22), T0, 80), eyeC: mk(new THREE.SphereGeometry(1.45, 6, 5), basic(0xffffff), 60),
       cone: mk(coneG.build(), X.vtoon, 160, { colored: false }),
       ring: mk(new THREE.TorusGeometry(56, 6, 8, 32), basic(0xffffff, { transparent: true, opacity: .9 }), 6, { order: 5 }),
       beam: mk(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), basic(0xffffff, { transparent: true, opacity: .32, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 16, { order: 5 }),
@@ -4675,6 +4675,70 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (acc && acc.d.p.length) cosParts(acc.d.head ? head : BM, acc.d.p);
     if (sk && sk.d.eye) for (const s of [-1, 1]) { mA.makeTranslation(6.7, .8, s * 2.7); put(I2.eyeC, mW.multiplyMatrices(head, mA), col(sk.d.eye)); }
     if (hat && hat.d.glow) { mA.makeScale(40, 1, 40); mA.setPosition(GS.pl.x, .9, GS.pl.y); put(I.glow, mA, col(hat.d.glow)); }
+  }
+
+  /* ---------- the bosses: each its own build, on top of the shared body (bodyParts calls this; BM/HM are set) ---------- */
+  // [shape, x, y, z, sx, sy, sz, colour, rx, ry, rz] on the body (feet at 0, facing +X), the head ('h') or an arm ('aL'/'aR')
+  const H = Math.PI / 2, SK = '@skin', SH = '@shirt', HR = '@hair';
+  const BOSS3 = {
+    // a hulking slaughterhouse worker: bald and stitched up, a heavy jaw, a stained apron and a cleaver
+    butcher: { eye: '#ff3b2e', p: [
+      ['b', 5.4, 18.5, 0, 1.1, 17, 12.6, '#e4ddcf'], ['b', 5.3, 28, 3.6, 1, 5, 1.6, '#e4ddcf'], ['b', 5.3, 28, -3.6, 1, 5, 1.6, '#e4ddcf'],
+      ['b', 6.05, 21, 2.4, .3, 4.5, 3.6, '#7a1d1f'], ['b', 6.05, 14.5, -3, .3, 3.4, 2.6, '#6a1a1c'], ['b', 6.05, 25, -2, .3, 1.8, 1.8, '#7a1d1f'],
+      ['b', 0, 15.2, 0, 10, 2.2, 13.4, '#3a2416'], ['b', 2, 13, 7.2, 1, 7, 2.2, '#b8bec8'], ['b', 2, 9.4, 7.2, 1.4, 2.2, 2.6, '#3a2416'],
+      ['s', 0, 29.5, 0, 12, 7, 17, SK],
+      ['h', 'b', 0, 7.4, 0, 9, .7, .9, '#2a1d1d'], ['h', 'b', -1.5, 7.3, -2, .7, .6, 3, '#2a1d1d', 0, .4], ['h', 'b', 2, 7.2, 2.5, .7, .6, 3, '#2a1d1d', 0, -.5],
+      ['h', 'b', 5.6, -4.2, 0, 5, 3.6, 10, SK], ['h', 'b', 7.7, -3.8, 0, .6, 1, 6, '#2a1716'],
+      ['aR', 'c', 0, -13, 0, 1.6, 6, 1.6, '#3a2416'], ['aR', 'b', 3, -20, 0, 7.5, 9, 1, '#b8bec8'], ['aR', 'b', 6.4, -20, 0, .8, 9, 1.2, '#e6ebf0'], ['aR', 'c', 1.2, -16.6, 0, 1.4, 1.2, 1.4, '#7a8088', H]] },
+    // a gaunt hospital escapee: long white hair, a jaw hanging open on a glowing throat, a torn gown and spurs of bone
+    screamer: { eye: '#d36bff', p: [
+      ['b', 1, 10, 4.5, 1, 7, 3, SH, .2], ['b', 1, 9.5, -4, 1, 8, 3.4, SH, -.15], ['b', -3, 10, 0, 1, 6.5, 4, SH, 0, 0, -.2], ['b', 4, 10.5, -.5, 1, 6, 3, SH, 0, 0, .15],
+      ['k', -5.6, 30, 0, 2.4, 6, 2.4, '#ece4d2', 0, 0, H], ['k', -5.6, 25, 0, 2.2, 5.4, 2.2, '#ece4d2', 0, 0, H], ['k', -5.6, 20, 0, 2, 4.8, 2, '#ece4d2', 0, 0, H],
+      ['k', 0, 31, 8, 1.8, 5, 1.8, '#ece4d2', -.5], ['k', 0, 31, -8, 1.8, 5, 1.8, '#ece4d2', .5],
+      ['h', 'b', -5.5, -5, 0, 3.4, 16, 14, HR], ['h', 'b', -.5, -6, 6.6, 6, 14, 1.8, HR, .08], ['h', 'b', -.5, -6, -6.6, 6, 14, 1.8, HR, -.08], ['h', 's', -1, 3.5, 0, 16, 8, 16.4, HR],
+      ['h', 's', 6.4, -3.6, 0, 2.6, 7.8, 5.6, '#160818'], ['h', 's', 7, -3.4, 0, 1.4, 4.8, 3.4, '#c45cff'], ['h', 'b', 5.6, -7.6, 0, 3, 1.6, 6, SK]] },
+    // swollen with acid: a huge sagging belly, glowing boils all over and slime running from its mouth
+    bloater: { eye: '#e8ff3a', wob: true, p: [
+      ['s', 6, 19, 0, 17, 17, 19, SK], ['s', 0, 22, 0, 15, 17, 22, SK], ['b', 13.8, 18, 0, .6, 3, .6, '#55621f'],
+      ['s', 9.5, 25, 5, 4, 4, 4, '#d8ff4a'], ['s', 12, 15, -5, 3.4, 3.4, 3.4, '#c8f03a'], ['s', -6, 27, 5, 5, 5, 5, '#d8ff4a'], ['s', -6.5, 20, -6, 4.2, 4.2, 4.2, '#c8f03a'],
+      ['s', -1, 30.5, 9.5, 4.4, 4.4, 4.4, '#d8ff4a'], ['s', -1, 30, -10, 3.6, 3.6, 3.6, '#c8f03a'], ['s', 1, 12, 9, 3.6, 3.6, 3.6, '#d8ff4a'],
+      ['b', 0, 23, 0, 11, 9, 16.6, SH], ['c', 8.5, 27, 0, 1.6, 6, 1.6, '#9cf04a'], ['s', 8.6, 23.6, 0, 2.4, 2.4, 2.4, '#9cf04a'],
+      ['h', 's', -2, 6, 3, 3.6, 3.6, 3.6, '#d8ff4a'], ['h', 's', 1, 4.6, -5, 3, 3, 3, '#c8f03a'], ['h', 's', -5, 1, -3, 2.6, 2.6, 2.6, '#d8ff4a'],
+      ['h', 's', 6.5, -4, 0, 2, 3, 4.6, '#1f2a0c'], ['h', 'c', 7.4, -7, .5, 1.2, 4, 1.2, '#9cf04a'],
+      ['aL', 's', 1, -6, 0, 3, 3, 3, '#d8ff4a'], ['aR', 's', -1, -4, 1, 2.6, 2.6, 2.6, '#c8f03a']] },
+    // a riot cop that never stopped: armour plates, spiked pauldrons, gauntlets, a gas mask and a chain round the waist
+    tank: { eye: '#ff9a1f', mask: true, p: [
+      ['b', 5.6, 23.5, 0, 2.2, 12.5, 14.8, '#2b3038'], ['b', 6.8, 25, 0, .4, 3, 9, '#ffd23f'], ['b', 6.8, 18.5, 0, .4, 2, 12, '#3d434e'],
+      ['b', -5.6, 23, 0, 2, 13, 14, '#2b3038'],
+      ['s', 0, 29.5, 10.2, 10, 7, 9, '#353b45'], ['s', 0, 29.5, -10.2, 10, 7, 9, '#353b45'],
+      ['k', 0, 34, 10.6, 2.4, 5, 2.4, '#b8bec8'], ['k', 0, 34, -10.6, 2.4, 5, 2.4, '#b8bec8'], ['k', 3, 33, 11, 2, 4, 2, '#b8bec8', 0, 0, -.5], ['k', 3, 33, -11, 2, 4, 2, '#b8bec8', 0, 0, -.5],
+      ['t', 0, 15.6, 0, 12.5, 17, 9, '#8a8f99', H], ['t', .5, 17.4, 0, 12, 16.5, 9, '#6a6f78', H, .12],
+      ['b', 0, 7, 3.3, 6.6, 5, 6.2, '#2b3038'], ['b', 0, 7, -3.3, 6.6, 5, 6.2, '#2b3038'],
+      ['h', 's', 6, -2, 0, 5.4, 6, 9.6, '#1b1e24'], ['h', 'c', 8.8, -3.4, 0, 3.6, 3, 3.6, '#55603a', 0, 0, H], ['h', 'c', 10.4, -3.4, 0, 2.4, .6, 2.4, '#2b2f36', 0, 0, H],
+      ['h', 'b', 6.9, 1.4, 0, 1, 1.6, 10, '#1b1e24'],
+      ['aL', 'b', 0, -7.5, 0, 6.8, 7, 6.8, '#2b3038'], ['aR', 'b', 0, -7.5, 0, 6.8, 7, 6.8, '#2b3038'], ['aL', 'k', 0, -8, 3.8, 1.6, 3, 1.6, '#b8bec8', H], ['aR', 'k', 0, -8, -3.8, 1.6, 3, 1.6, '#b8bec8', -H]] },
+  };
+  let bArm, bHead, bArmL, bW;   // made the first time (three.js loads after this file runs)
+  function bossParts(B, L, o) {
+    const d = BOSS3[L.bt]; if (!d) return;
+    if (!bW) { bArm = new THREE.Matrix4(); bHead = new THREE.Matrix4(); bArmL = new THREE.Matrix4(); bW = new THREE.Matrix4(); }
+    const fl = o.flash || 0, miss = o.miss || {}, burnt = o.burnt;
+    const C = h => burnt ? col('#2a2420') : pc(h[0] === '@' ? L[h.slice(1)] : h, fl);
+    bHead.multiplyMatrices(B, HM);
+    if (!miss.armL) bArmL.multiplyMatrices(B, mB.copy(loc(0, 27.5, -9, o.arm[0][0], o.arm[0][1], o.arm[0][2])));
+    if (!miss.armR) bArm.multiplyMatrices(B, mB.copy(loc(0, 27.5, 9, o.arm[1][0], o.arm[1][1], o.arm[1][2])));
+    const wob = d.wob ? 1 + .045 * Math.sin(K.t * 5 + (L.sd || 0)) : 1;
+    for (const q0 of d.p) {
+      let q = q0, base = B;
+      if (q[0] === 'h') { if (miss.head) continue; base = bHead; q = q.slice(1); }
+      else if (q[0] === 'aL') { if (miss.armL) continue; base = bArmL; q = q.slice(1); }
+      else if (q[0] === 'aR') { if (miss.armR) continue; base = bArm; q = q.slice(1); }
+      const w = base === B && q[0] === 's' && q[4] > 12 ? wob : 1;
+      mA.makeRotationFromEuler(eA.set(q[8] || 0, q[9] || 0, q[10] || 0)); mA.scale(vB.set(q[4] * w, q[5] * w, q[6] * w)); mA.setPosition(q[1], q[2], q[3]);
+      put(I2[SHP[q[0]]], bW.multiplyMatrices(base, mA), C(q[7]));
+    }
+    // glowing eyes (dead ones go dark)
+    if (!miss.head && !burnt && !o.legX) for (const s of [-1, 1]) { mA.makeTranslation(d.mask ? 7.4 : 6.8, .8, s * 2.7); put(I2.eyeC, bW.multiplyMatrices(bHead, mA), col(d.eye)); }
   }
 
   /* ---------- markers, survivors, collectibles ---------- */
@@ -4945,6 +5009,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
     if (L.cap && !burnt) put(I.visor, wm(B, mB.multiplyMatrices(HM, loc(7.5, 3.6, 0, 0, 0, -.15))), pc(L.cap, fl));
     for (const s of [-1, 1]) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
+    if (L.bt && I2) bossParts(B, L, o);
   }
   function drawPerson3(p, gunId) {
     const L = p.look, mv = p.moving ? 1 : 0, sw = Math.sin(p.ph) * mv, run = p.state === 'flee' || p.state === 'burn';
