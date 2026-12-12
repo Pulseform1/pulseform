@@ -1,0 +1,265 @@
+{
+ "title": "LAST KICK",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Sudden death. Last kick. Lulu against the champ.",
+   "shot": "hook",
+   "cap": "Sudden death. Last kick. Lulu against the champ.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Score it, and she wins.",
+   "shot": "hook",
+   "cap": "Score it, and she wins.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Penalty Shootout. Swipe to shoot. Tap to dive.",
+   "shot": "title",
+   "cap": "Penalty Shootout. Swipe to shoot. Tap to dive.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Blaze. Number ten. Never misses.",
+   "shot": "blaze",
+   "cap": "Blaze. Number ten. Never misses.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Lulu. Seven years old. Gloves way too big.",
+   "shot": "lulu",
+   "cap": "Lulu. Seven years old. Gloves way too big.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Two players. Five kicks each.",
+   "shot": "rules",
+   "cap": "Two players. Five kicks each.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Swipe at the goal. Where you let go is where it goes.",
+   "shot": "swipe",
+   "cap": "Swipe at the goal. Where you let go is where it goes.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Lulu swiped as fast as she could.",
+   "shot": "power",
+   "cap": "Lulu swiped as fast as she could.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Faster is harder... and wilder. Way over!",
+   "shot": "power",
+   "cap": "Faster is harder... and wilder. Way over!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "So she bent her swipe, and the ball curled in!",
+   "shot": "curl",
+   "cap": "So she bent her swipe, and the ball curled in!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Blaze always dived the moment she kicked.",
+   "shot": "early",
+   "cap": "Blaze always dived the moment she kicked.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Her turn in goal. Tap where to dive.",
+   "shot": "save",
+   "cap": "Her turn in goal. Tap where to dive.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Watch the ball, not the kicker. Saved!",
+   "shot": "save",
+   "cap": "Watch the ball, not the kicker. Saved!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Four all. Sudden death!",
+   "shot": "board",
+   "cap": "Four all. Sudden death!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Blaze went full power...",
+   "shot": "sd",
+   "cap": "Blaze went full power...",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Off the bar!",
+   "shot": "sd",
+   "cap": "Off the bar!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Lulu, to win it. Blaze is already leaning.",
+   "shot": "setup",
+   "cap": "Lulu, to win it. Blaze is already leaning.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "A slow little flick... a chip!",
+   "shot": "slowmo",
+   "cap": "A slow little flick... a chip!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Right down the middle!",
+   "shot": "goal",
+   "cap": "Right down the middle!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Five, four. Lulu wins!",
+   "shot": "results",
+   "cap": "Five, four. Lulu wins!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Blaze dived so early, he's still in the net.",
+   "shot": "fume",
+   "cap": "Blaze dived so early, he's still in the net.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Penalty Shootout is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Penalty Shootout is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}
