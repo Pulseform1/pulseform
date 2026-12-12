@@ -162,7 +162,7 @@ export async function makeShots(renderer, tl) {
     hook(lt, sh) {
       const cam = use(G), D = sh.dur, fz = sh.L("h2") - 0.15, wc = WA("hook", "h1", /^cyclops/i, 0.45) - 0.25, wn = WA("hook", "h2", /^nina/i, 0.15) - 0.1, l = Math.max(0, lt - fz), tt = Math.min(lt, fz);
       const { B } = climax(-0.4, tt, { glow: 0.7 }); climaxHud(264); G.sparks.p.material.size = 0.2;
-      const seg = lt < wc ? 0 : lt < wn ? 1 : 2, nx = CL.pad + CL.off / 2;
+      const seg = lt < wc ? 0 : lt < wn ? 1 : 2, nx = CL.pad + CL.off * 0.42;
       if (seg === 1) { // the Cyclops and its health bar: the last sliver
         const k = ease(clamp((lt - wc) / (fz - wc + 0.3))); G.focus(gw(380, 200), 10);
         aimC(cam, gw(lerp(420, 380, k), lerp(250, 210, k), lerp(11, 9.5, k)), gw(370, 185, 0), 50); if (lt < fz) hand(cam, 0.02, lt);
@@ -171,7 +171,7 @@ export async function makeShots(renderer, tl) {
       }
       // Nina on her paddle, the burning ball held on its edge (seg 2: frozen, wider)
       const k = seg ? ease(clamp((lt - wn) / 1.2)) : ease(clamp(lt / wc)), p = G.deck(CL.pad); G.focus(gw(nx, 600), 8);
-      aimC(cam, seg ? gw(nx + 30, lerp(560, 540, k), lerp(5.8, 6.4, k)) : gw(nx - 20, lerp(600, 590, k), lerp(4.6, 4.2, k)), gw(nx, seg ? 570 : 610, -0.1), 50); if (lt < fz) hand(cam, 0.02, lt);
+      aimC(cam, seg ? gw(nx + 30, lerp(560, 540, k), lerp(5.8, 6.4, k)) : gw(nx - 20, lerp(600, 590, k), lerp(5.9, 5.4, k)), gw(nx, seg ? 570 : 610, -0.1), 50); if (lt < fz) hand(cam, 0.02, lt);
       rider(ninaHi, CL.pad, { expr: "determined", look: [-0.6, 0.5], armA: [1.3, 0.7], armB: [1.6, 0.8] });
       if (seg === 2) { flash(0.4 * (1 - (lt - wn) / 0.2)); label(head(ninaHi).add(V(0, 0.75, 0)), "NINA", (lt - wn - 0.1) / 0.4, "#5ff3ff", 84, 0, -10);
         const w37 = WA("hook", "h2", /^thirty/i, 0.4); inkAt("NEEDS 37!", W / 2, H * 0.17, 130, "#ffe36e", (lt - w37) / 0.4); }

@@ -161,7 +161,7 @@ export async function makeShots(renderer, tl) {
         label(gw(b[0], b[1], 0.03), "25,000", (l - 0.5) / 0.5, "#ffd23f", 70, 0, 90);
         label(head(hazelHi).add(V(0, 0.45, 0)), "HAZEL", (l - 0.75) / 0.5, "#ffd23f", 62);
         label(head(lanceHi).add(V(0, 0.45, 0)), "LANCE", (l - 0.95) / 0.5, "#3de8ff", 62); }
-      else { const wl = wordAt(sh, "h1", /^twenty/i, 0.7); if (lt > wl - 0.1) kit.draw((g) => kit.ink(g, "25,000 SHORT", W / 2, H * 0.17, 96 * (0.7 + 0.3 * eo((lt - wl) * 3)), "#ff4d6d", -0.05, clamp((lt - wl) * 5))); }
+      else { const wl = wordAt(sh, "h1", /^twenty/i, 0.7); if (lt > wl - 0.1) kit.draw((g) => kit.ink(g, "25,000 SHORT", W / 2, H * 0.205, 96 * (0.7 + 0.3 * eo((lt - wl) * 3)), "#ff4d6d", -0.05, clamp((lt - wl) * 5))); }
       msg("MULTIBALL!", "#ff4fd8", lt + 0.4, H * 0.1, 70, fz + 0.4);
       return R0({ capY: H * 0.8, post: lt > fz ? dofTo(gw(SHOT(FREEZE)[0], SHOT(FREEZE)[1]), 0.0006, 0.006) : {} });
     },
@@ -171,7 +171,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), bt = FREEZE - lt * 2.2;
       table(lt * 3, { multiball: true, drops: [1, 1, 1], balls: [{ f: SHOT, t0: -9, t1: 9, hold: null }, { f: (t) => MB2(1.2 + FREEZE - t), t0: -9, t1: 99 }, { f: (t) => MB3(0.4 + FREEZE - t), t0: -9, t1: 99 }].map((b, i) => i ? b : { ...b, f: (t) => SHOT(FREEZE - t) }) });
       box({ score: Math.round(lerp(HOOK, 0, k) / 10) * 10, ball: lt < D * 0.5 ? 3 : 1 });
-      over(cam, 640, lerp(980, 1060, k), lerp(0.9, 1.35, k), 640, lerp(360, 330, k), 0, 46); G.focus(gw(640, 380), 2.5);
+      over(cam, 640, lerp(1000, 1080, k), lerp(0.9, 1.3, k), 640, lerp(560, 520, k), 0, 46); G.focus(gw(640, 380), 2.5);
       putHazel({ back: true, expr: "determined" }); putLance({ at: V(0.85, 0, 0.3) });
       rewind(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, H * 0.5, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
@@ -292,9 +292,9 @@ export async function makeShots(renderer, tl) {
     board(lt, sh) {
       const cam = use(G), D = sh.dur, wb = wordAt(sh, "s10", /^but/i, 0.5), wl = wordAt(sh, "s10", /^locked/i, 0.85), ww = wordAt(sh, "s10", /^way/i, 0.3);
       table(lt, { locks: 1, save: true, balls: [{ f: () => [856, 700], t0: 0, t1: 99, trail: false }] }); box({ score: B3, ball: 3, mult: 1 });
-      const toS = sm(wb - 0.35, wb + 0.35, lt), k = ease(clamp(lt / D));
+      const toS = lt > wb - 0.12 ? 1 : 0, k = ease(clamp(lt / D));
       const b0 = G.boxAt(0.5, 0.55), c0 = V(lerp(0.12, 0.05, k), 1.95, lerp(0.45, 0.25, k)), c1 = gw(800, 560, 0.3), l1 = gw(800, 360, 0);
-      aimC(cam, c0.clone().lerp(c1, toS), b0.clone().lerp(l1, toS), lerp(52, 46, toS)); G.focus(gw(700, 200), 2.2);
+      aimC(cam, c0.clone().lerp(c1, toS), b0.clone().lerp(l1, toS), lerp(60, 46, toS)); G.focus(gw(700, 200), 2.2);
       if (lt < wb + 0.2 && lt > ww - 0.1) label(G.boxAt(0.5, 0.45), "34,750 BEHIND", (lt - ww) / 0.4 * (1 - sm(wb - 0.4, wb - 0.1, lt)), "#ff4d6d", 84, 0, 500);
       if (lt > wl - 0.3) label(gw(SAUCER.x - 8, SAUCER.y + 30, 0.01), "STILL LOCKED", (lt - wl + 0.3) / 0.4, "#3de8ff", 64, 0, 110);
       return R0({ capY: H * 0.84 });
@@ -371,8 +371,8 @@ export async function makeShots(renderer, tl) {
       table(lt, { multiball: true, drops: [1, 1, 1], balls: [{ f: (t) => MB2(t + 2.5), t0: -2, t1: 9 }, { f: (t) => MB3(t + 2.2), t0: -2, t1: 9 }, { f: (t) => path([[0, 760, 380], [2, 700, 520]])(t), t0: -2, t1: 9 }] });
       box({ score: JACK, multiball: Math.floor(lt * 5) % 2, bestHi: true });
       const b0 = G.boxAt(0.5, 0.55); aimC(cam, V(lerp(-0.06, 0.0, k), 1.95, lerp(0.35, 0.15, k)), b0, 52); G.focus(b0, 1.5);
-      banner("TIE!", "#ffd23f", lt - 0.15, H * 0.2, 180, 2);
-      return R0({ capY: H * 0.84 });
+      banner("TIE!", "#ffd23f", lt - 0.15, H * 0.72, 170, 2);
+      return R0({ capY: H * 0.87 });
     },
 
     // 20. Multiball over. Last ball... draining. (two balls go down; MULTIBALL OVER; the last one rolls down the right side)
