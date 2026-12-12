@@ -137,7 +137,7 @@
         <div class="wc-mode city" id="wcCity">${ART_CITY}<span class="mc-t">ZOMBIE TOWN</span><span class="mc-s">Free roam · Missions · Dead cops</span><span class="mc-r" id="wcBestC"></span>
           <div class="mc-ch"><button class="mc-chip" data-c="dist" id="wcDist"></button><button class="mc-chip" data-c="modes">${IC('grid')}<span class="l1">More modes</span><span class="l2">Modes</span></button></div>
           <button class="mc-play" id="bPlay">PLAY ${IC('play')}</button></div>
-        <div class="wc-mode zed" id="wcZed">${ART_ZED}<span class="mc-t">ENDLESS WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
+        <div class="wc-mode zed" id="wcZed">${ART_ZED}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
           <button class="mc-play" id="bZombie">PLAY ${IC('play')}</button></div>
       </div>
       <nav class="wh-big" id="wcTiles"></nav>
