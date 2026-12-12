@@ -20,7 +20,9 @@ const before = A.countTarget('skyline'); t = Date.now();
 r = A.applyEdit(['s', cx, 14, cz, 9.5]); const ms = Date.now() - t;
 const big = r.isl.reduce((m, i) => Math.max(m, i.cells.length), 0);
 ok(big > 3000, 'cutting the tower drops the top as a piece (' + big + ' blocks, ' + r.isl.length + ' pieces, ' + ms + ' ms)');
-ok(A.getB(sky[0], 9, sky[2]) !== 0, 'the stump still stands');
+ok(A.getB(sky[0] + 5, 9, sky[2] + 5) !== 0 && A.getB(sky[0], 8, sky[2]) !== 0, 'the stump still stands (its steel core and its base)');
+// a sliver left between two holes snaps by itself
+{ const C2 = mk(); C2.genWorld(7); const w = C2.LM.tg.warehouse[0], y = 5.5, z = w[2] * C2.BS + .25, x = (w[0] + 12) * C2.BS; C2.applyEdit(['s', x - 1.6, y, z, 1.5]); C2.applyEdit(['s', x + 1.6, y, z, 1.5]); let left = 0; for (let yy = 9; yy <= 13; yy++) if (C2.getB(Math.floor(x / C2.BS), yy, w[2])) left++; ok(left === 0, 'a sliver of wall between two holes snaps (' + left + ' blocks left of it)'); }
 ok(A.countTarget('skyline') < before * .6, 'most of the tower is gone');
 // a held building: a small hole drops nothing
 r = A.applyEdit(['s', A.LM.tg.warehouse[0][0] * A.BS, 6, A.LM.tg.warehouse[0][2] * A.BS + 4, 1.5]);

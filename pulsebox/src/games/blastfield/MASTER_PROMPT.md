@@ -211,6 +211,19 @@ First build (the playable core):
 - **Measured (software renderer, so only the counts mean anything):** Smooth mode draws 185-215 calls and 57-71k
   triangles downtown; sim and effects cost under 1 ms a frame on average; a 7 m blast on the warehouse takes 13 ms.
 
+Second pass (the cube look, and collapses that feel better):
+
+- **Look:** everything is built of little flat-coloured cubes. Each tile of the sheet is 16 x 16 flat squares (four to a
+  block), drawn with hard edges; the shader gives every cube its own slight shade so walls never repeat. Faces get soft
+  corner shading from their neighbours (worked out in the mesher, on in both modes). Vehicles, shells and the weapon in
+  your hands use the same cube textures and square shapes; smoke and dust are small squares.
+- **Thin leftovers snap.** Next to a hole, a slice of structure only a few blocks across (8 for weak materials, 5 for
+  concrete and metal, 1 for steel) breaks too, so a sliver of wall no longer holds a building up. Steel cores still do.
+- **Falling pieces smash what they land on.** While a piece is being crushed, the host adds small blasts (flag 2: no
+  fireball, no harm to players) where it touches, so a tower takes the houses under it with it. Same on every screen.
+- **Measured:** corner shading about doubles the triangles (107-137k downtown in Smooth, about 200 draw calls); a 7 m
+  blast is 4 ms; sim and effects average 0.7 ms a frame.
+
 Not built yet (in the prompt, still to do): touch controls; joining a match that has already started; Team Battle;
 the helicopter winch; fire spreading through wood; the dam flood filling the low town (the reservoir only drains);
 weapon upgrades and paint jobs; the shareable damage-report image; daily and mission leaderboards (the daily score is

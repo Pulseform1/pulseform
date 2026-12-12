@@ -48,12 +48,12 @@
   }
   function applyEdit(e) {
     const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0 }; worldEdits++;
-    if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5], out);
+    if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5] === 1, out);
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
     else if (e[0] === 'b') { const x = e[1], y = e[2], z = e[3]; if (x >= 0 && y > 0 && z >= 0 && x < NX && y < NY && z < NZ) { const i = I(x, y, z), m = W[i];
       if (m && MAT[m].soft > 0) { const d = (dmg.get(i) || 0) + e[4]; if (d >= MAT[m].hp) rmCell(i, x, y, z, out); else { dmg.set(i, d); out.hit = 1; } } } }
-    if (out.cells.length) collapse(out);
+    if (out.cells.length) { snapThin(out, e[0] === 's' && e[5] === 1); collapse(out); }
     return out;
   }
   // after blocks go: anything that no longer reaches the ground comes away as a piece. A search runs from each neighbour of
@@ -77,6 +77,20 @@
         else { const mats = new Uint8Array(comp.length); for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); markDirty(x, y, z); }
           out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); } } }
     for (let q = 0; q < seen.length; q++) W[seen[q]] &= 63;
+  }
+  // a blast often leaves a sliver of wall or a lone post holding everything up. Next to the hole, anything whose slice
+  // (the blocks joined to it on its own level) is only a few blocks is too thin to carry weight and snaps as well.
+  const SNAP = MAT.map(m => !m || m.ter ? 0 : m.n === 'steel' ? 1 : m.weak ? 8 : 5), NB4 = [1, -1, NX, -NX];
+  function snapThin(out, weak) {
+    const cells = out.cells, n0 = cells.length;
+    for (let c = 0; c < n0; c++) { const ci = cells[c], cy = (ci / NXZ) | 0, cr = ci - cy * NXZ, cz = (cr / NX) | 0, cx = cr - cz * NX;
+      for (let k = 0; k < 6; k++) {
+        if ((k === 1 && cx === NX - 1) || (k === 2 && cx === 0) || (k === 3 && cz === NZ - 1) || (k === 4 && cz === 0) || (k === 0 && cy === NY - 1) || (k === 5 && cy <= 1)) continue;
+        const s = ci + NB[k], v = W[s]; if (!v || TER[v] || (weak && !MAT[v].weak)) continue; const lim = SNAP[v], comp = [s]; W[s] = v | 64; let ground = false;
+        for (let q = 0; q < comp.length && comp.length <= lim; q++) { const i = comp[q], r = i % NXZ, z = (r / NX) | 0, x = r - z * NX;
+          for (let f = 0; f < 4; f++) { if ((f === 0 && x === NX - 1) || (f === 1 && x === 0) || (f === 2 && z === NZ - 1) || (f === 3 && z === 0)) continue; const j = i + NB4[f], m = W[j]; if (!m || m & 64) continue; if (TER[m]) { ground = true; continue; } W[j] = m | 64; comp.push(j); } }
+        const small = comp.length <= lim && !ground; for (let q = 0; q < comp.length; q++) W[comp[q]] &= 63;
+        if (small) for (let q = 0; q < comp.length; q++) { const i = comp[q], y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; rmCell(i, r - z * NX, y, z, out); } } }
   }
   function worldHash() { let h = 2166136261; for (let i = 0; i < W.length; i++) { const v = W[i]; if (v) h = Math.imul(h ^ (v + i), 16777619); } return h >>> 0; }
   // a straight line through the blocks (metres): the first block it meets, where, and the face it came in through
