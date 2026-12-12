@@ -70,14 +70,14 @@
   "heard": "frenzy mode sixty seconds most points wins"
  },
  "s5": {
-  "note": "clean",
-  "lit": 0.974,
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.914,
   "extra": [],
-  "wp": 0.5,
-  "rate": 3.4,
-  "sim": 0.901,
-  "pesq": 4.05,
-  "heard": "hugo went first three in one swipe combe bonus"
+  "wp": 0.63,
+  "rate": 2.83,
+  "sim": 0.907,
+  "pesq": 3.96,
+  "heard": "you go first three and one swipe combo bonus"
  },
  "s6": {
   "note": "clean",
@@ -103,11 +103,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.69,
-  "rate": 3.08,
-  "sim": 0.922,
-  "pesq": 3.96,
-  "heard": "zaras turn ten seconds in a bomb"
+  "wp": 0.87,
+  "rate": 3.01,
+  "sim": 0.884,
+  "pesq": 3.81,
+  "heard": "zaras turn a bomb"
  },
  "s9": {
   "note": "clean",

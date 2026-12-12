@@ -104,7 +104,8 @@
    "shot": "combo",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.2
   },
   {
    "id": "s6",
@@ -135,7 +136,8 @@
    "shot": "bomb",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.79
   },
   {
    "id": "s9",
