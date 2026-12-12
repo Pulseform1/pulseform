@@ -91,7 +91,7 @@
     for (const p of props) addOb(p);
     // skull pickups for rampages, spread around
     const skulls = [];
-    for (const rp of RAMPAGES) for (let tries = 0; tries < 200; tries++) { const x = ri2(LAND0, LAND1), y = ri2(LAND0, LAND1); if (tAt(x, y) === WALK && !skulls.some(s => hyp(s.x - x * T, s.y - y * T) < 1500)) { skulls.push({ rp, x: x * T + 32, y: y * T + 32 }); break; } }
+    // (rampage skulls removed: no skull pickups in the streets)
     const bAt = new Int16Array(MW * MH).fill(-1); bld.forEach((b, i) => { for (let y = b.y / T; y < (b.y + b.h) / T; y++) for (let x = b.x / T; x < (b.x + b.w) / T; x++) bAt[y * MW + x] = i; });   // which building stands on each tile
     city = { bAt, xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
     placeHidden(seed, dist); decayCity(seed);

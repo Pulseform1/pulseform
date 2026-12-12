@@ -273,7 +273,6 @@
     { id: 'cops_250', cat: 'fight', name: 'Badge Collector', t: 'Put down 250 dead cops', v: s => s.stats.cops, n: 250, cash: 4000 },
     { id: 'burn_200', cat: 'fight', name: 'Firestarter', t: 'Set 200 zombies on fire', v: s => s.st.burn, n: 200, cash: 3000 },
     { id: 'boom_500', cat: 'fight', name: 'Demolition', t: 'Blow up 500 zombies', v: s => s.st.boomkill, n: 500, cash: 5000 },
-    { id: 'rampage_all', cat: 'fight', name: 'Rampage Master', t: 'Complete all 8 rampages', v: s => RAMPAGES.filter(r => s.rampages[r.id]).length, n: 8, cash: 8000 },
     // missions
     { id: 'mission_1', cat: 'missions', name: 'Odd Jobs', t: 'Complete a daily mission', v: s => s.st.dailies, n: 1, cash: 500 },
     { id: 'mission_10', cat: 'missions', name: 'Reliable', t: 'Complete 25 daily missions', v: s => s.st.dailies, n: 25, cash: 2500 },

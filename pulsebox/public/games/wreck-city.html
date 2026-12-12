@@ -890,7 +890,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'cops_250', cat: 'fight', name: 'Badge Collector', t: 'Put down 250 dead cops', v: s => s.stats.cops, n: 250, cash: 4000 },
     { id: 'burn_200', cat: 'fight', name: 'Firestarter', t: 'Set 200 zombies on fire', v: s => s.st.burn, n: 200, cash: 3000 },
     { id: 'boom_500', cat: 'fight', name: 'Demolition', t: 'Blow up 500 zombies', v: s => s.st.boomkill, n: 500, cash: 5000 },
-    { id: 'rampage_all', cat: 'fight', name: 'Rampage Master', t: 'Complete all 8 rampages', v: s => RAMPAGES.filter(r => s.rampages[r.id]).length, n: 8, cash: 8000 },
     // missions
     { id: 'mission_1', cat: 'missions', name: 'Odd Jobs', t: 'Complete a daily mission', v: s => s.st.dailies, n: 1, cash: 500 },
     { id: 'mission_10', cat: 'missions', name: 'Reliable', t: 'Complete 25 daily missions', v: s => s.st.dailies, n: 25, cash: 2500 },
@@ -1122,7 +1121,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     for (const p of props) addOb(p);
     // skull pickups for rampages, spread around
     const skulls = [];
-    for (const rp of RAMPAGES) for (let tries = 0; tries < 200; tries++) { const x = ri2(LAND0, LAND1), y = ri2(LAND0, LAND1); if (tAt(x, y) === WALK && !skulls.some(s => hyp(s.x - x * T, s.y - y * T) < 1500)) { skulls.push({ rp, x: x * T + 32, y: y * T + 32 }); break; } }
+    // (rampage skulls removed: no skull pickups in the streets)
     const bAt = new Int16Array(MW * MH).fill(-1); bld.forEach((b, i) => { for (let y = b.y / T; y < (b.y + b.h) / T; y++) for (let x = b.x / T; x < (b.x + b.w) / T; x++) bAt[y * MW + x] = i; });   // which building stands on each tile
     city = { bAt, xs, ys, bld, trees, props, parking, shops, nodes, ob, skulls, dist, th: TH, seed };
     placeHidden(seed, dist); decayCity(seed);
@@ -1344,7 +1343,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // and stays there for the rest of the run (past the body limit, the one farthest from the camera is cleared)
   function corpse(p, how, a, push) {
     const pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
-    const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss: {}, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, age: 0, fade: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
+    const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss: {}, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, age: 0, fade: 0, big: p.boss || (p.kind && KINDS[p.kind].big) || p.big ? bigOf(p) : 1, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
     const cap = goreCap().bodies;   // the graphics quality's limit (70 on Low up to 140 on High)
     while (GS.corpses.length > cap) {   // too many bodies: the one farthest from the camera goes
@@ -2358,11 +2357,12 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     s.cars = s.cars.filter(t => CARS[t]); if (s.ride && !s.cars.includes(s.ride)) s.ride = s.cars[0] || null;
     obj('dist', {}); if (!DBY[s.dist.cur] || DBY[s.dist.cur].lvl > s.lvl) s.dist.cur = 'oldtown'; if (!s.dist.seen || typeof s.dist.seen !== 'object') s.dist.seen = {};
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
-    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .5, blood: 'low' }, s.set);
+    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .38, blood: 'low' }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
+    if (!s.set.zoom2) { if (+s.set.zoom === .5) s.set.zoom = .38; s.set.zoom2 = 1; }   // the starting view moved a little closer: untouched saves follow once
     if (!s.set.blood2) { s.set.blood = 'low'; s.set.blood2 = 1; }   // the default changed to Low: saves from before move over once
     if (!['off', 'low'].includes(s.set.blood)) s.set.blood = 'low';   // Blood Effects: Low (the default) or Off
-    for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8], ['zoom', .5]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
+    for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8], ['zoom', .38]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
     obj('mon', {}); if (!Array.isArray(s.mon.ent)) s.mon.ent = []; if (!isFinite(s.mon.ads)) s.mon.ads = 0;
     if (typeof s.title !== 'string' || !titlesOf(s).includes(s.title)) s.title = 'Survivor';
     if (!s.dev) s.dev = Math.random().toString(36).slice(2, 10);
@@ -4927,11 +4927,11 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2 * e); mB.multiply(mA);
     if (c.flat) mB.scale(vB.set(.22, 1.12, 1.5));
     // after a few seconds it sinks away into the ground, shrinking as it goes
-    const fd = c.fade || 0; if (fd > 0) { const s = 1 - fd * .7; mB.scale(vB.set(s, s, s)); }
-    mB.setPosition(c.x - ch * 22 * e, (c.flat ? 1.6 : 5.8 * e + bo) - fd * 12, c.y - sh * 22 * e);
+    const fd = c.fade || 0, bg = c.big || 1, s = (1 - fd * .7) * bg; if (s !== 1) mB.scale(vB.set(s, s, s));   // a big zombie stays big
+    mB.setPosition(c.x - ch * 22 * e * bg, (c.flat ? 1.6 : 5.8 * e * bg + bo) - fd * 12, c.y - sh * 22 * e * bg);
     const B = BM.copy(mB), P = c.pose;
     bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
-    shadow(c.x, c.y, 30, 44, c.a);
+    shadow(c.x, c.y, 30 * (c.big || 1), 44 * (c.big || 1), c.a);
   }
   // a flying (or fallen) body part
   function drawGib3(o) {
@@ -5154,10 +5154,10 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const ff = Math.min(f0, see - 40); fog.far = ff; fog.near = Math.min(n0, ff * .62);
   }
   /* ---------- the camera ---------- */
-  // the zoom setting (S.set.zoom 0..1, .5 = the standard view): the camera's distance from 0.6x (close) to 1.45x (far)
-  const camZoomV = () => { const z = S && S.set ? +S.set.zoom : NaN; return isFinite(z) && S.set.zoom !== null && S.set.zoom !== '' ? cl(z, 0, 1) : .5; };
+  // the zoom setting (S.set.zoom 0..1, .38 = the starting view, a little closer than the old .5): the camera's distance from 0.6x (close) to 1.45x (far)
+  const camZoomV = () => { const z = S && S.set ? +S.set.zoom : NaN; return isFinite(z) && S.set.zoom !== null && S.set.zoom !== '' ? cl(z, 0, 1) : .38; };
   const camZoom = () => { const z = camZoomV(); return z < .5 ? .6 + z * .8 : 1 + (z - .5) * .9; };
-  const zoomTxt = z => z < .42 ? 'Close' : z > .58 ? 'Far' : 'Normal';
+  const zoomTxt = z => z < .3 ? 'Close' : z > .58 ? 'Far' : 'Normal';
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }

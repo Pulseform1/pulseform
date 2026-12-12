@@ -176,11 +176,11 @@
     eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2 * e); mB.multiply(mA);
     if (c.flat) mB.scale(vB.set(.22, 1.12, 1.5));
     // after a few seconds it sinks away into the ground, shrinking as it goes
-    const fd = c.fade || 0; if (fd > 0) { const s = 1 - fd * .7; mB.scale(vB.set(s, s, s)); }
-    mB.setPosition(c.x - ch * 22 * e, (c.flat ? 1.6 : 5.8 * e + bo) - fd * 12, c.y - sh * 22 * e);
+    const fd = c.fade || 0, bg = c.big || 1, s = (1 - fd * .7) * bg; if (s !== 1) mB.scale(vB.set(s, s, s));   // a big zombie stays big
+    mB.setPosition(c.x - ch * 22 * e * bg, (c.flat ? 1.6 : 5.8 * e * bg + bo) - fd * 12, c.y - sh * 22 * e * bg);
     const B = BM.copy(mB), P = c.pose;
     bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
-    shadow(c.x, c.y, 30, 44, c.a);
+    shadow(c.x, c.y, 30 * (c.big || 1), 44 * (c.big || 1), c.a);
   }
   // a flying (or fallen) body part
   function drawGib3(o) {
@@ -403,10 +403,10 @@
     const ff = Math.min(f0, see - 40); fog.far = ff; fog.near = Math.min(n0, ff * .62);
   }
   /* ---------- the camera ---------- */
-  // the zoom setting (S.set.zoom 0..1, .5 = the standard view): the camera's distance from 0.6x (close) to 1.45x (far)
-  const camZoomV = () => { const z = S && S.set ? +S.set.zoom : NaN; return isFinite(z) && S.set.zoom !== null && S.set.zoom !== '' ? cl(z, 0, 1) : .5; };
+  // the zoom setting (S.set.zoom 0..1, .38 = the starting view, a little closer than the old .5): the camera's distance from 0.6x (close) to 1.45x (far)
+  const camZoomV = () => { const z = S && S.set ? +S.set.zoom : NaN; return isFinite(z) && S.set.zoom !== null && S.set.zoom !== '' ? cl(z, 0, 1) : .38; };
   const camZoom = () => { const z = camZoomV(); return z < .5 ? .6 + z * .8 : 1 + (z - .5) * .9; };
-  const zoomTxt = z => z < .42 ? 'Close' : z > .58 ? 'Far' : 'Normal';
+  const zoomTxt = z => z < .3 ? 'Close' : z > .58 ? 'Far' : 'Normal';
   function stepCam3(dt) {
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }

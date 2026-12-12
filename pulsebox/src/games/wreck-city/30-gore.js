@@ -54,7 +54,7 @@
   // and stays there for the rest of the run (past the body limit, the one farthest from the camera is cleared)
   function corpse(p, how, a, push) {
     const pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
-    const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss: {}, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, age: 0, fade: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
+    const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss: {}, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, age: 0, fade: 0, big: p.boss || (p.kind && KINDS[p.kind].big) || p.big ? bigOf(p) : 1, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
     const cap = goreCap().bodies;   // the graphics quality's limit (70 on Low up to 140 on High)
     while (GS.corpses.length > cap) {   // too many bodies: the one farthest from the camera goes
