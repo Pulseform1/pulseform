@@ -192,4 +192,26 @@ times (damage, magazine, blast radius). Each has its own model, sound and screen
 
 ## Decisions (add here while building)
 
-- (none yet)
+First build (the playable core):
+
+- **World:** 512 x 96 x 512 blocks of 0.5 m in one byte array (25 MB), 32-block chunks. The town is always seed 7 (it is
+  hand-laid in code); the seed only changes small things. Textures are a 4x4 sheet of 256 px tiles painted by code; the
+  block shader picks a tile and repeats it over merged faces, so a chunk is one draw call (two with glass).
+- **What holds things up:** ground materials (rock, sand, grass, asphalt, dirt) never fall and hold anything touching
+  them. After every edit a search runs from the hole's neighbours, diving down first. A piece that cannot reach the ground
+  comes away. One block is enough to hold a building, as in the game that inspired this: shoot the last support.
+- **Falling pieces are pictures, not world.** The loose blocks leave the world at once (the same on every screen). What
+  you see is a mesh that falls and tips, and its bottom is crushed into debris as it lands while the rest keeps coming.
+  Rubble does not go back into the grid yet (the prompt asks for it): it would need the host to send it.
+- **Edits are the only way the world changes in a match:** blast ['s'], beam ['c'], block hit ['b']. The host orders them;
+  everyone applies them with the same code. The two-browser test ends with equal world hashes.
+- **Weapons:** number keys and the wheel pick from every weapon you own (no four-slot limit). Grenades are always on G.
+- **Vehicles are free to use.** Cash buys weapons only, for now.
+- **Missions:** eight, each "destroy enough of a landmark in time", plus one "destroy 25,000 blocks".
+- **Measured (software renderer, so only the counts mean anything):** Smooth mode draws 185-215 calls and 57-71k
+  triangles downtown; sim and effects cost under 1 ms a frame on average; a 7 m blast on the warehouse takes 13 ms.
+
+Not built yet (in the prompt, still to do): touch controls; joining a match that has already started; Team Battle;
+the helicopter winch; fire spreading through wood; the dam flood filling the low town (the reservoir only drains);
+weapon upgrades and paint jobs; the shareable damage-report image; daily and mission leaderboards (the daily score is
+saved on the device only); engine sounds and music; rubble going back into the grid; drone enemies and bots.
