@@ -1874,7 +1874,15 @@ const GAME = {
       button(g, 'tback', { x: 330, y: 552, w: 300, h: 84 }, 'TEAM', '#3ddc84', fin ? 'New season' : 'Next game'); button(g, 'tcreate', { x: 650, y: 552, w: 300, h: 84 }, 'CREATE', '#ffd23f', scoutN() ? `Use your ${scoutBest()}× token` : 'Make a new legend');
     }
   }
-  GAME.reset = () => { team = null; tgame = null; try { repairSave(); } catch (e) {} mode = 'home'; build = null; career = null; reel = null; msg = null; posed = false; rng = R0; ladder = null; arena = null; hofSel = -1; hofPick = false; nameInput(false); quests(); if (K.bot) { newBuild(pick(Object.keys(SPORTS)), false); build.name = pick(FN) + ' ' + pick(LN); build.demo = 0; } };
+  /* coins go straight into the saved total as they are earned. The kit keeps a run's coins aside until a game-over screen,
+     and Legend Maker hardly ever has one (quests, the ladder, the Arena, packs and the pass all pay mid-session), so the
+     total shown never moved and the coins were lost when the page closed. lmEarned is this session's, shown on game over. */
+  let lmEarned = 0;
+  // (patched when the game first resets: this file loads before the kit, so K does not exist yet at the top)
+  const lmCoinPatch = () => { if (K.lmCoin) return; const kc = K.coin; K.lmCoin = true; K.coin = (n = 1, x, y) => { kc(n, x, y); if (K.bot) return; K.runCoins -= n; K.save.coins = (K.save.coins || 0) + n; lmEarned += n; K.persist(); }; };
+  // a game-over adds the run's coins to the total: hand it this session's (taking them back first, so nothing counts twice)
+  const lmOver = o => { K.save.coins = Math.max(0, (K.save.coins || 0) - lmEarned); K.runCoins = lmEarned; lmEarned = 0; return K.over(o); };
+  GAME.reset = () => { lmCoinPatch(); team = null; tgame = null; try { repairSave(); } catch (e) {} mode = 'home'; build = null; career = null; reel = null; msg = null; posed = false; rng = R0; ladder = null; arena = null; hofSel = -1; hofPick = false; nameInput(false); quests(); if (K.bot) { newBuild(pick(Object.keys(SPORTS)), false); build.name = pick(FN) + ' ' + pick(LN); build.demo = 0; } };
   GAME.update = dt => {
     t += dt; if (msg && (msg.k += dt) > 3.5) msg = null;
     const cer = mode === 'verdict' && career && career.vt < cerLen(); if (xpPop && !cer) xpPop.t += dt; if (toasts[0] && !cer && (toasts[0].t += dt) > 3.4) toasts.shift();
@@ -1972,7 +1980,7 @@ const GAME = {
     if (k === 'card' && build && build.trait) { build.step = 'card'; build.revealT = t; build.revFlip = build.revSlam = false; K.sfx(200, .5, 'sawtooth', .04, 600); return; }
     if (k === 'relook') { build.step = 'look'; return; }
     if (k === 'spin' && mode === 'create') return spin();
-    if (k === 'vsdone' && mode === 'ready') { const w = ovr() > cpuOvr(); if (w) { L.vsW = (L.vsW || 0) + 1; K.coin(5); gainXP(25, 'Draft win'); } streak(); K.persist(); K.add(ovr()); return K.over({ title: w ? 'You win the draft!' : ovr() === cpuOvr() ? 'A tie' : 'The CPU wins', text: `${build.name} ${ovr()} overall vs the CPU's ${cpuOvr()}. Draft wins: ${L.vsW || 0}.`, delay: 50 }); }
+    if (k === 'vsdone' && mode === 'ready') { const w = ovr() > cpuOvr(); if (w) { L.vsW = (L.vsW || 0) + 1; K.coin(5); gainXP(25, 'Draft win'); } streak(); K.persist(); K.add(ovr()); return lmOver({ title: w ? 'You win the draft!' : ovr() === cpuOvr() ? 'A tie' : 'The CPU wins', text: `${build.name} ${ovr()} overall vs the CPU's ${cpuOvr()}. Draft wins: ${L.vsW || 0}.`, delay: 50 }); }
     if (k === 'hof' || k === 'ladder' || k === 'arena' || k === 'hofa') { hofPick = k === 'ladder' ? true : k === 'arena' || k === 'hofa' ? 'arena' : false; hofSel = L.hof.length ? (hofSel >= 0 && hofSel < L.hof.length ? hofSel : 0) : -1; mode = 'hof'; hofPage = Math.max(0, Math.floor(hofSel / 12)); arena = null; if (!L.hof.length && k !== 'hof') msg = { t: 'Create and retire a legend first.', k: 0 }; return; }
     if (k === 'hofprev' && mode === 'hof') { if (hofPage > 0) { hofPage--; K.sfx(600, .04, 'triangle', .05); } return; }
     if (k === 'hofnext' && mode === 'hof') { if ((hofPage + 1) * 12 < L.hof.length) { hofPage++; K.sfx(600, .04, 'triangle', .05); } return; }
@@ -1999,7 +2007,7 @@ const GAME = {
     if (k === 'don' && mode === 'create') return doubleOrNothing();
     if (k === 'sim' && build && build.step === 'card') return startCareer();
     if (k === 'verdict' && career.done) return finishCareer();
-    if (k === 'again') { const c = career; return K.over({ title: c.tier[1], text: `${c.name}, ${c.peak} overall: ${c.seasons.length} seasons and a legacy of ${c.legacy}. ${c.legacy >= 420 ? 'Welcome to the Hall of Fame.' : 'Create again, build better.'}`, delay: 50 }); }
+    if (k === 'again') { const c = career; return lmOver({ title: c.tier[1], text: `${c.name}, ${c.peak} overall: ${c.seasons.length} seasons and a legacy of ${c.legacy}. ${c.legacy >= 420 ? 'Welcome to the Hall of Fame.' : 'Create again, build better.'}`, delay: 50 }); }
     if (k === 'home') { team = null; tgame = null; mode = 'home'; build = null; career = null; ladder = null; arena = null; hofPick = false; nameInput(false); return; }
   }
   const skip = () => { if (!reel) return; if (nudge()) return; if (reel.t < reel.end0 - 1.1) reel.t = reel.end0 - 1.1; };
@@ -2053,6 +2061,7 @@ const GAME = {
   };
   GAME.pose = () => { posed = true; newBuild('hoops', false); build.step = 'card'; build.revealT = -10; build.name = 'Marcus Okafor'; build.look = { skin: 3, hair: 2, hc: 0, c1: 8, c2: 2, build: 1, num: 23 }; build.trait = 'clutch'; build.slots = [97, 88, 84, 81, 79, 95].map(v => ({ v, who: '' })); };
   GAME.test = {
+    coins: () => ({ save: K.save.coins || 0, run: K.runCoins }), coin: n => K.coin(n),
     st: () => ({ mode, sport, step: build && build.step, slots: build && build.slots.map(s => s && s.v), pro: build && build.pro && build.pro.r, ovr: build && ovr(), look: build && build.look, name: build && build.name,
       career: career && { n: career.seasons.length, phase: career.phase, legacy: career.legacy, tier: career.tier && career.tier[1], aw: career.aw, age: career.age, O: career.O, v: career.v, mg: career.mg && { type: career.mg.type, res: career.mg.res }, hl: career.hl.length, fast: career.fast },
       ladder: ladder && { rung: ladder.rung, over: ladder.over, duel: ladder.duel && { w: ladder.duel.w, l: ladder.duel.l } },
