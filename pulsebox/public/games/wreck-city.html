@@ -104,7 +104,7 @@ const GAME = {
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
     'Touch anywhere on the left to move: the stick starts where your thumb lands. Drag the aim pad on the right to aim and shoot, or just hold it to shoot the nearest zombie. Every kill pays cash. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
-    'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers, and the brake button is the handbrake. The ride button calls your own ride.',
+    'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers. Your own ride from the Garage is parked next to you when a run starts.',
     'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: the decoy button. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel in Rewards once a day for free cash, items, or even a free gun.',
     'Missions: 15 new ones every day (kill zombies, get headshots, wreck cop cars, buy a gun...) and more every week. They count in any mode; claim the cash and XP in Missions.',
@@ -1294,8 +1294,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   //   'low' (the default): small red cartoon droplets on hits that vanish as they land, now and then a small red
   //     splat on a road or sidewalk, and a small mark under a fallen body. Every mark shrinks away within seconds.
   //   'off': no blood at all. Hits and knock-downs give small grey cartoon dust puffs only.
-  // Nothing is ever painted into the ground for good, nobody comes apart, and fallen bodies sink away after a few
-  // seconds. Hard caps keep the lists short, so blood never piles up and phones stay smooth.
+  // Nothing is ever painted into the ground for good, nobody comes apart, and fallen bodies stay where they fall (only
+  // the farthest are cleared past the graphics quality's body limit). Hard caps keep the lists short, so blood never piles up and phones stay smooth.
   // The stain layer (512px chunks, half resolution, the 90 most recently touched kept) now only holds tyre marks.
   const SC = 512, stains = new Map();
   function stainChunk(cx, cy, make) {
@@ -1317,7 +1317,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   const bloodLow = () => !(S && S.set && S.set.blood === 'off');
 
   const GORE0 = { bodies: 140, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
-  const DROPS_MAX = 100, POOLS_MAX = 24, PUFFS_MAX = 50, BODY_T = 7, SINK_T = 1.1, MARK_T = 4.5, STAIN_P = .2;
+  const DROPS_MAX = 100, POOLS_MAX = 24, PUFFS_MAX = 50, MARK_T = 4.5, STAIN_P = .2;
   const stainable = (x, y) => { const t = tileAt(x, y); return t === ROAD || t === WALK || t === PLAZA; };
   // a small grey cartoon dust puff where something got hit (rides the smoke list: it rises, grows and fades)
   function puff(x, y, n = 1, s = 1) {
@@ -1340,13 +1340,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   function splat(x, y, s) { if (R() < .5) pool(x, y, Math.min(s * 1.6, 8), 3); }
 
   /* ---------- fallen bodies ---------- */
-  // a body topples over (or, run over at speed, lies flat; burnt by fire or a blast, charred), lies a few seconds,
-  // then sinks away in a puff of dust
+  // a body topples over (or, run over at speed, lies flat; burnt by fire or a blast, charred)
+  // and stays there for the rest of the run (past the body limit, the one farthest from the camera is cleared)
   function corpse(p, how, a, push) {
     const pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
     const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss: {}, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, age: 0, fade: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
-    const cap = Math.min(goreCap().bodies, 40);
+    const cap = goreCap().bodies;   // the graphics quality's limit (70 on Low up to 140 on High)
     while (GS.corpses.length > cap) {   // too many bodies: the one farthest from the camera goes
       let fi = 0, fd = -1; for (let i = 0; i < GS.corpses.length; i++) { const q = GS.corpses[i], d = hyp(q.x - GS.cam.x, q.y - GS.cam.y); if (d > fd) { fd = d; fi = i; } }
       GS.corpses.splice(fi, 1);
@@ -1388,7 +1388,6 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     for (let i = GS.corpses.length - 1; i >= 0; i--) {
       const c = GS.corpses[i]; c.age = (c.age || 0) + dt;
       if (c.t < 2) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(.03, dt); c.vy *= Math.pow(.03, dt); if (collideCircle(c, 10)) { c.vx *= -.3; c.vy *= -.3; } }
-      if (c.age > BODY_T) { c.fade = Math.min(1, (c.age - BODY_T) / SINK_T); if (c.fade >= 1) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) puff(c.x, c.y, 2, 1.4); GS.corpses.splice(i, 1); } }
     }
     for (let i = GS.pools.length - 1; i >= 0; i--) {
       const p = GS.pools[i]; p.t += dt;
@@ -7126,15 +7125,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       // driving: a small white badge with an arrow out of the car
       if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
     }, undefined, !nearCar, nearCar && !pl.car);
-    if (pl.car) btn('brake', L.brake, t.brake ? '#ffe36a' : '#5a6274', t.brake ? '#e0a81c' : '#262a33', (x, y, r) => {
-      const s = r * .55; g.fillStyle = '#e0453a'; g.beginPath(); for (let n = 0; n < 8; n++) { const a = Math.PI / 8 + n * Math.PI / 4; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); g.fill(); g.strokeStyle = W; g.lineWidth = r * .07; g.stroke();
-      txt(g, 'STOP', x, y + 1, HF(r * .26), W, 'center', 0);
-    });
-    else if (S.ride) btn('ride', L.ride, '#5a9cff', '#2056b8', (x, y, r) => {
-      carSide(g, x, y + r * .12, r * .9, '#8fbaff'); g.strokeStyle = W; g.lineWidth = r * .07; g.lineCap = 'round';
-      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .36, r * .14 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); } g.lineCap = 'butt';
-      if (GS.rideCd > 0) txt(g, Math.ceil(GS.rideCd) + 's', x, y + r * .62, HF(r * .32), W, 'center', 3);
-    }, undefined, GS.rideCd > 0);
+    // no STOP (handbrake) or call-your-ride buttons: driving steers with the left stick, and your ride is parked by you at the start of a run
     const nd = S.items.bribe || 0;
     if (nd > 0 && GS.mode === 'city') btn('item', L.item, GS.stars ? '#4dd2ff' : '#5a6274', GS.stars ? '#1a7fb8' : '#262a33', (x, y, r) => {
       g.fillStyle = W; g.fillRect(x - r * .42, y - r * .16, r * .2, r * .32); g.beginPath(); g.moveTo(x - r * .22, y - r * .16); g.lineTo(x + r * .02, y - r * .38); g.lineTo(x + r * .02, y + r * .38); g.lineTo(x - r * .22, y + r * .16); g.closePath(); g.fill();
@@ -8783,8 +8774,6 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       const press = k => { GS.tap = { k, t0: K.t }; };
-      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; GS.tap = { k: 'brake', t0: K.t }; return; }
-      if (!GS.pl.car && S.ride && hit(L.ride)) { press('ride'); callRide(); return; }
       if (hit(L.car)) { press('car'); enterExit(); return; }
       if (GS.mode === 'city' && (S.items.bribe || 0) > 0 && hit(L.item)) { press('item'); useItem('bribe'); return; }
       // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch

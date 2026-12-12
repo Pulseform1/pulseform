@@ -463,15 +463,7 @@
       // driving: a small white badge with an arrow out of the car
       if (pl.car) { const bx = x + r * .72, by = y - r * .72, br = r * .3; badge(g, bx, by, br, '#ffffff', '#dfe4ec'); g.fillStyle = '#c0601a'; g.beginPath(); g.moveTo(bx, by - br * .62); g.lineTo(bx + br * .55, by); g.lineTo(bx + br * .2, by); g.lineTo(bx + br * .2, by + br * .55); g.lineTo(bx - br * .2, by + br * .55); g.lineTo(bx - br * .2, by); g.lineTo(bx - br * .55, by); g.closePath(); g.fill(); }
     }, undefined, !nearCar, nearCar && !pl.car);
-    if (pl.car) btn('brake', L.brake, t.brake ? '#ffe36a' : '#5a6274', t.brake ? '#e0a81c' : '#262a33', (x, y, r) => {
-      const s = r * .55; g.fillStyle = '#e0453a'; g.beginPath(); for (let n = 0; n < 8; n++) { const a = Math.PI / 8 + n * Math.PI / 4; g.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } g.closePath(); g.fill(); g.strokeStyle = W; g.lineWidth = r * .07; g.stroke();
-      txt(g, 'STOP', x, y + 1, HF(r * .26), W, 'center', 0);
-    });
-    else if (S.ride) btn('ride', L.ride, '#5a9cff', '#2056b8', (x, y, r) => {
-      carSide(g, x, y + r * .12, r * .9, '#8fbaff'); g.strokeStyle = W; g.lineWidth = r * .07; g.lineCap = 'round';
-      for (let n = 1; n <= 2; n++) { g.beginPath(); g.arc(x, y - r * .36, r * .14 * n, -Math.PI * .8, -Math.PI * .2); g.stroke(); } g.lineCap = 'butt';
-      if (GS.rideCd > 0) txt(g, Math.ceil(GS.rideCd) + 's', x, y + r * .62, HF(r * .32), W, 'center', 3);
-    }, undefined, GS.rideCd > 0);
+    // no STOP (handbrake) or call-your-ride buttons: driving steers with the left stick, and your ride is parked by you at the start of a run
     const nd = S.items.bribe || 0;
     if (nd > 0 && GS.mode === 'city') btn('item', L.item, GS.stars ? '#4dd2ff' : '#5a6274', GS.stars ? '#1a7fb8' : '#262a33', (x, y, r) => {
       g.fillStyle = W; g.fillRect(x - r * .42, y - r * .16, r * .2, r * .32); g.beginPath(); g.moveTo(x - r * .22, y - r * .16); g.lineTo(x + r * .02, y - r * .38); g.lineTo(x + r * .02, y + r * .38); g.lineTo(x - r * .22, y + r * .16); g.closePath(); g.fill();

@@ -35,7 +35,7 @@ const GAME = {
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
     'Touch anywhere on the left to move: the stick starts where your thumb lands. Drag the aim pad on the right to aim and shoot, or just hold it to shoot the nearest zombie. Every kill pays cash. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
-    'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers, and the brake button is the handbrake. The ride button calls your own ride.',
+    'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers. Your own ride from the Garage is parked next to you when a run starts.',
     'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: the decoy button. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel in Rewards once a day for free cash, items, or even a free gun.',
     'Missions: 15 new ones every day (kill zombies, get headshots, wreck cop cars, buy a gun...) and more every week. They count in any mode; claim the cash and XP in Missions.',

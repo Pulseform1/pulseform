@@ -144,8 +144,6 @@
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       const press = k => { GS.tap = { k, t0: K.t }; };
-      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; GS.tap = { k: 'brake', t0: K.t }; return; }
-      if (!GS.pl.car && S.ride && hit(L.ride)) { press('ride'); callRide(); return; }
       if (hit(L.car)) { press('car'); enterExit(); return; }
       if (GS.mode === 'city' && (S.items.bribe || 0) > 0 && hit(L.item)) { press('item'); useItem('bribe'); return; }
       // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch

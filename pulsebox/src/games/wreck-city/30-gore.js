@@ -4,8 +4,8 @@
   //   'low' (the default): small red cartoon droplets on hits that vanish as they land, now and then a small red
   //     splat on a road or sidewalk, and a small mark under a fallen body. Every mark shrinks away within seconds.
   //   'off': no blood at all. Hits and knock-downs give small grey cartoon dust puffs only.
-  // Nothing is ever painted into the ground for good, nobody comes apart, and fallen bodies sink away after a few
-  // seconds. Hard caps keep the lists short, so blood never piles up and phones stay smooth.
+  // Nothing is ever painted into the ground for good, nobody comes apart, and fallen bodies stay where they fall (only
+  // the farthest are cleared past the graphics quality's body limit). Hard caps keep the lists short, so blood never piles up and phones stay smooth.
   // The stain layer (512px chunks, half resolution, the 90 most recently touched kept) now only holds tyre marks.
   const SC = 512, stains = new Map();
   function stainChunk(cx, cy, make) {
@@ -27,7 +27,7 @@
   const bloodLow = () => !(S && S.set && S.set.blood === 'off');
 
   const GORE0 = { bodies: 140, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
-  const DROPS_MAX = 100, POOLS_MAX = 24, PUFFS_MAX = 50, BODY_T = 7, SINK_T = 1.1, MARK_T = 4.5, STAIN_P = .2;
+  const DROPS_MAX = 100, POOLS_MAX = 24, PUFFS_MAX = 50, MARK_T = 4.5, STAIN_P = .2;
   const stainable = (x, y) => { const t = tileAt(x, y); return t === ROAD || t === WALK || t === PLAZA; };
   // a small grey cartoon dust puff where something got hit (rides the smoke list: it rises, grows and fades)
   function puff(x, y, n = 1, s = 1) {
@@ -50,13 +50,13 @@
   function splat(x, y, s) { if (R() < .5) pool(x, y, Math.min(s * 1.6, 8), 3); }
 
   /* ---------- fallen bodies ---------- */
-  // a body topples over (or, run over at speed, lies flat; burnt by fire or a blast, charred), lies a few seconds,
-  // then sinks away in a puff of dust
+  // a body topples over (or, run over at speed, lies flat; burnt by fire or a blast, charred)
+  // and stays there for the rest of the run (past the body limit, the one farthest from the camera is cleared)
   function corpse(p, how, a, push) {
     const pose = [rr(-.5, .5), rr(-.5, .5), rr(-.4, .4), rr(-.4, .4)];
     const c = { x: p.x, y: p.y, a: a + Math.PI / 2 + rr(-.5, .5), look: p.look, miss: {}, pose, vx: Math.cos(a) * push, vy: Math.sin(a) * push, t: 0, age: 0, fade: 0, flat: how === 'flat', burnt: how === 'burn', cop: p.kind && KINDS[p.kind].law };
     GS.corpses.push(c);
-    const cap = Math.min(goreCap().bodies, 40);
+    const cap = goreCap().bodies;   // the graphics quality's limit (70 on Low up to 140 on High)
     while (GS.corpses.length > cap) {   // too many bodies: the one farthest from the camera goes
       let fi = 0, fd = -1; for (let i = 0; i < GS.corpses.length; i++) { const q = GS.corpses[i], d = hyp(q.x - GS.cam.x, q.y - GS.cam.y); if (d > fd) { fd = d; fi = i; } }
       GS.corpses.splice(fi, 1);
@@ -98,7 +98,6 @@
     for (let i = GS.corpses.length - 1; i >= 0; i--) {
       const c = GS.corpses[i]; c.age = (c.age || 0) + dt;
       if (c.t < 2) { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.pow(.03, dt); c.vy *= Math.pow(.03, dt); if (collideCircle(c, 10)) { c.vx *= -.3; c.vy *= -.3; } }
-      if (c.age > BODY_T) { c.fade = Math.min(1, (c.age - BODY_T) / SINK_T); if (c.fade >= 1) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) puff(c.x, c.y, 2, 1.4); GS.corpses.splice(i, 1); } }
     }
     for (let i = GS.pools.length - 1; i >= 0; i--) {
       const p = GS.pools[i]; p.t += dt;
