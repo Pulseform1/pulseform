@@ -286,7 +286,6 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), wb = wordAt(sh, "s8", /^bomb/i, 0.9), b0 = RZ.bombs[0], gt = Math.max(-1.15, b0.t + (lt - wb) * 0.9 - 0.06); G.focus(V(0, 3, 1.5), 9); G.setBoard(0);
       gameCam(cam, { dz: lerp(0.3, -0.6, k), dx: lerp(-0.2, 0.1, k) }); const ab = gt - b0.t; if (ab > 0) shake(cam, 0.08 * Math.exp(-ab * 5), lt);
       const s = showRun(RZ, gt, { lt }); player(zara, s, lt, { extra: ab > 0 ? { expr: "shock" } : {} }); pops(RZ, gt); hud(s, { lt, rival: "HUGO 216" });
-      const tn = wordAt(sh, "s8", /^ten/i, 0.4); if (lt > tn - 0.1 && ab < 0) kit.draw((g) => txt(g, "◀", 330, 150, 70, "#ffe36e", "center", clamp((lt - tn) * 4) * (0.6 + 0.4 * Math.sin(lt * 12))));
       const bi = s.items.find((x) => x.kind === "bomb"); if (bi && ab < 0 && lt > wb - 0.6) ring(gw(bi.x, bi.y), (lt - wb + 0.6) / 0.3, "#ff3a3a", 70, lt);
       if (ab > 0) flash(0.7 * (1 - ab / 0.18), "#fff3c0");
       return R0({ capY: H * 0.84 });
@@ -294,7 +293,7 @@ export async function makeShots(renderer, tl) {
 
     // 12. Bombs cost ten points. Hugo laughed. (the score drops 17 -> 7; the game's hint; Hugo laughing at the side)
     minus(lt, sh) {
-      const cam = use(G), D0 = sh.dur, b0 = RZ.bombs[0], gb = b0.t + (D("bomb") - WA("bomb", "s8", /^bomb/i, 0.9)) * 0.9 - 0.06, gt = gb + lt * 0.7, hl = wordAt(sh, "s9", /^hugo/i, 0.6); G.focus(V(0, 3, 1.5), 9); G.setBoard(0);
+      const cam = use(G), D0 = sh.dur, b0 = RZ.bombs[0], gb = b0.t + (D("bomb") - WA("bomb", "s8", /^bomb/i, 0.9)) * 0.9 - 0.06, gt = gb + lt * 0.7, hl = D0 + 1; G.focus(V(0, 3, 1.5), 9); G.setBoard(0);
       if (lt < hl - 0.1) { const k = ease(clamp(lt / hl)); gameCam(cam, { dz: lerp(-0.6, -1.4, k), ly: lerp(0, 0.4, k) });
         const s = showRun(RZ, gt, { lt }); player(zara, s, lt, { extra: { expr: "worried" } }); pops(RZ, gt); hud(s, { lt, rival: "HUGO 216", scoreC: "#ff8a8a" });
         kit.draw((g) => { const a = clamp(lt * 4); g.save(); g.globalAlpha = a; g.fillStyle = "rgba(40,18,4,.8)"; g.beginPath(); g.roundRect(W / 2 - 440, H * 0.56 - 70, 880, 140, 50); g.fill(); g.restore(); txt(g, "BOMBS COST 10 POINTS", W / 2, H * 0.56, 70, "#ff6a5a", "center", a); txt(g, "17 → 7", W / 2, H * 0.65, 110, "#ffffff", "center", clamp((lt - 0.3) * 4)); });
@@ -431,7 +430,7 @@ export async function makeShots(renderer, tl) {
     combo: [RH, (lt, sh) => RH.combos[0].t + (lt - wordAt(sh, "s5", /^combo/i, 0.8)) - 0.05],
     gold: [RH, (lt, sh) => RH.slices.find((x) => x.gold).t + (lt - wordAt(sh, "s6", /^five/i, 0.6)) * 0.85 - 0.04],
     bomb: [RZ, (lt, sh) => Math.max(-1.15, RZ.bombs[0].t + (lt - wordAt(sh, "s8", /^bomb/i, 0.9)) * 0.9 - 0.06)],
-    minus: [RZ, (lt, sh) => lt < wordAt(sh, "s9", /^hugo/i, 0.6) - 0.1 ? RZ.bombs[0].t + (D("bomb") - WA("bomb", "s8", /^bomb/i, 0.9)) * 0.9 - 0.06 + lt * 0.7 : null],
+    minus: [RZ, (lt, sh) => true ? RZ.bombs[0].t + (D("bomb") - WA("bomb", "s8", /^bomb/i, 0.9)) * 0.9 - 0.06 + lt * 0.7 : null],
     freeze: [RC, (lt, sh) => tmap([[0, 0.612], [wordAt(sh, "s13", /^freeze/i, 0.05) + 0.05, RC.bans[0].t], [sh.dur, 0.745]])(lt)],
     combo4: [RC, (lt, sh) => { const C = RC.combos[0], wc = wordAt(sh, "s16", /^combo/i, 0.6); return tmap([[0, C.t - 0.22], [wc, C.t], [wc + 1, C.t + 0.7]])(lt); }],
     tally: [RC, (lt, sh) => 1.62 + lt * (TEND - 1.62) / Math.max(1, sh.dur - 0.7)],

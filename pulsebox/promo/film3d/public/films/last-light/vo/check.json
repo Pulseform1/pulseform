@@ -108,5 +108,115 @@
   "sim": 0.809,
   "pesq": 4.01,
   "heard": "the night mother"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.14,
+  "sim": 0.914,
+  "pesq": 3.81,
+  "heard": "wave eleven shades in the dark your towers barely hurt them"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.49,
+  "sim": 0.881,
+  "pesq": 4.14,
+  "heard": "so milo built a beacon in its light they cant hide"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.64,
+  "sim": 0.89,
+  "pesq": 3.79,
+  "heard": "the flare stuns and burns a whole crowd"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.11,
+  "sim": 0.892,
+  "pesq": 3.81,
+  "heard": "back to wave twenty five the flare is recharging"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 2.52,
+  "sim": 0.846,
+  "pesq": 3.89,
+  "heard": "three two one"
+ },
+ "s14": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.26,
+  "sim": 0.754,
+  "pesq": 3.55,
+  "heard": "hit the flare"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.23,
+  "sim": 0.919,
+  "pesq": 3.96,
+  "heard": "stunned and this close to the lantern it cant hide"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 2.92,
+  "sim": 0.883,
+  "pesq": 3.92,
+  "heard": "dawn breaks the lantern holds"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.59,
+  "sim": 0.89,
+  "pesq": 4.04,
+  "heard": "sleed tight milo to morrow night there are two trails"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 2.86,
+  "sim": 0.897,
+  "pesq": 3.72,
+  "heard": "lantern keep is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

@@ -1,265 +1,271 @@
 {
- "title": "LAST SWIPE",
- "look": "clean",
- "voices": {
-  "N": {
-   "engine": "narrator",
-   "ref": "narrator-onyx.wav",
-   "cfg": 0.3,
-   "takes": 3,
-   "level": -18,
-   "lively": true,
-   "ex": 0.75,
-   "rate": 3.6
-  }
- },
- "duck": {
-  "music": 0.45,
-  "sfx": 0.75
- },
- "sfx": [],
- "msaa": 4,
- "tail": 0.6,
- "lines": [
-  {
-   "id": "h1",
-   "who": "N",
-   "text": "Three seconds left. Eleven points behind.",
-   "shot": "hook",
-   "cap": "Three seconds left. Eleven points behind.",
-   "gap": 0,
-   "mood": "",
-   "prompt": ""
+  "title": "LAST SWIPE",
+  "look": "clean",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.75,
+      "rate": 3.6
+    }
   },
-  {
-   "id": "h2",
-   "who": "N",
-   "text": "And the golden fruit is right next to a bomb.",
-   "shot": "hook",
-   "cap": "And the golden fruit is right next to a bomb.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
+  "duck": {
+    "music": 0.45,
+    "sfx": 0.75
   },
-  {
-   "id": "h3",
-   "who": "N",
-   "text": "Rewind to the start.",
-   "shot": "rewind",
-   "cap": "Rewind to the start.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s1",
-   "who": "N",
-   "text": "Fruit Frenzy. Swipe to slice. Never touch a bomb.",
-   "shot": "intro",
-   "cap": "Fruit Frenzy. Swipe to slice. Never touch a bomb.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s2",
-   "who": "N",
-   "text": "Hugo. Frenzy Master. Never loses.",
-   "shot": "hugo",
-   "cap": "Hugo. Frenzy Master. Never loses.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s3",
-   "who": "N",
-   "text": "Zara. Eight years old. The free blade.",
-   "shot": "zara",
-   "cap": "Zara. Eight years old. The free blade.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s4",
-   "who": "N",
-   "text": "Frenzy mode. Sixty seconds. Most points wins.",
-   "shot": "mode",
-   "cap": "Frenzy mode. Sixty seconds. Most points wins.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s5",
-   "who": "N",
-   "text": "Hugo went first. Three in one swipe: combo bonus!",
-   "shot": "combo",
-   "cap": "Hugo went first. Three in one swipe: combo bonus!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s6",
-   "who": "N",
-   "text": "Golden fruit? Five points.",
-   "shot": "gold",
-   "cap": "Golden fruit? Five points.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s7",
-   "who": "N",
-   "text": "He finished on two hundred and sixteen.",
-   "shot": "board1",
-   "cap": "He finished on 216.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s8",
-   "who": "N",
-   "text": "Zara's turn. Ten seconds in... a bomb.",
-   "shot": "bomb",
-   "cap": "Zara's turn. Ten seconds in... a bomb.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s9",
-   "who": "N",
-   "text": "Bombs cost ten points. Hugo laughed.",
-   "shot": "minus",
-   "cap": "Bombs cost 10 points. Hugo laughed.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s10",
-   "who": "N",
-   "text": "But bananas help. Blue, freeze. Red, frenzy. Gold, double points.",
-   "shot": "bananas",
-   "cap": "But bananas help. Blue, freeze. Red, frenzy. Gold, double points.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s11",
-   "who": "N",
-   "text": "Three seconds left. Two hundred and five. She needs twelve.",
-   "shot": "need",
-   "cap": "Three seconds left. 205. She needs 12.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "Not the gold. First, the blue banana.",
-   "shot": "blue",
-   "cap": "Not the gold. First, the blue banana.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s13",
-   "who": "N",
-   "text": "Freeze! The fruit slows down. The clock doesn't.",
-   "shot": "freeze",
-   "cap": "Freeze! The fruit slows down. The clock doesn't.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s14",
-   "who": "N",
-   "text": "Now one swipe, all the way around the bomb...",
-   "shot": "slowmo",
-   "cap": "Now one swipe, all the way around the bomb...",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s15",
-   "who": "N",
-   "text": "Gold. Lemon. Kiwi!",
-   "shot": "slowmo",
-   "cap": "Gold. Lemon. Kiwi!",
-   "gap": 0.05,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s16",
-   "who": "N",
-   "text": "Four fruit combo!",
-   "shot": "combo4",
-   "cap": "Four fruit combo!",
-   "gap": 0.05,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s17",
-   "who": "N",
-   "text": "One, five, one, one, plus four. Twelve!",
-   "shot": "tally",
-   "cap": "1, 5, 1, 1, plus 4. Twelve!",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s18",
-   "who": "N",
-   "text": "Two seventeen to two sixteen. Zara wins by one!",
-   "shot": "win",
-   "cap": "217 to 216. Zara wins by one!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s19",
-   "who": "N",
-   "text": "Hugo now plays Zen mode. No bombs. No Zara.",
-   "shot": "fume",
-   "cap": "Hugo now plays Zen mode. No bombs. No Zara.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "n90",
-   "who": "N",
-   "text": "Fruit Frenzy is free on Pulsebox.",
-   "shot": "cta",
-   "cap": "Fruit Frenzy is free on Pulsebox.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "n91",
-   "who": "N",
-   "text": "Box dot pulseform dot org. Play it on a computer.",
-   "shot": "cta",
-   "cap": "Box dot pulseform dot org. Play it on a computer.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  }
- ]
+  "sfx": [],
+  "msaa": 4,
+  "tail": 0.6,
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "Three seconds left. Eleven points behind.",
+      "shot": "hook",
+      "cap": "Three seconds left. Eleven points behind.",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.679
+    },
+    {
+      "id": "h2",
+      "who": "N",
+      "text": "And the golden fruit is right next to a bomb.",
+      "shot": "hook",
+      "cap": "And the golden fruit is right next to a bomb.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.315
+    },
+    {
+      "id": "h3",
+      "who": "N",
+      "text": "Rewind to the start.",
+      "shot": "rewind",
+      "cap": "Rewind to the start.",
+      "gap": 0.15,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.541
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "Fruit Frenzy. Swipe to slice. Never touch a bomb.",
+      "shot": "intro",
+      "cap": "Fruit Frenzy. Swipe to slice. Never touch a bomb.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.272
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "Hugo. Frenzy Master. Never loses.",
+      "shot": "hugo",
+      "cap": "Hugo. Frenzy Master. Never loses.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.397
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "Zara. Eight. The free blade.",
+      "shot": "zara",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "Frenzy mode. Sixty seconds. Most points wins.",
+      "shot": "mode",
+      "cap": "Frenzy mode. Sixty seconds. Most points wins.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.31
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "Hugo first. Three in one swipe: combo bonus!",
+      "shot": "combo",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "Golden fruit? Five points.",
+      "shot": "gold",
+      "cap": "Golden fruit? Five points.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.113
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "He finished on two hundred and sixteen.",
+      "shot": "board1",
+      "cap": "He finished on 216.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.459
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "Zara's turn. A bomb!",
+      "shot": "bomb",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Bombs cost ten points.",
+      "shot": "minus",
+      "cap": "Bombs cost 10 points.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Bananas help. Blue, freeze. Red, frenzy. Gold, double points.",
+      "shot": "bananas",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "Two hundred and five. She needs twelve.",
+      "shot": "need",
+      "cap": "205. She needs 12.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "Not the gold. First, the blue banana.",
+      "shot": "blue",
+      "cap": "Not the gold. First, the blue banana.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.387
+    },
+    {
+      "id": "s13",
+      "who": "N",
+      "text": "Freeze! Fruit slows. The clock doesn't.",
+      "shot": "freeze",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s14",
+      "who": "N",
+      "text": "One swipe, around the bomb...",
+      "shot": "slowmo",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s15",
+      "who": "N",
+      "text": "Gold! Lemon! Kiwi!",
+      "shot": "slowmo",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s16",
+      "who": "N",
+      "text": "That's a four fruit combo!",
+      "shot": "combo4",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": ""
+    },
+    {
+      "id": "s17",
+      "who": "N",
+      "text": "One, five, one, one, plus four. Twelve!",
+      "shot": "tally",
+      "cap": "1, 5, 1, 1, plus 4. Twelve!",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.162
+    },
+    {
+      "id": "s18",
+      "who": "N",
+      "text": "Two seventeen to two sixteen. Zara wins by one!",
+      "shot": "win",
+      "cap": "217 to 216. Zara wins by one!",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.441
+    },
+    {
+      "id": "s19",
+      "who": "N",
+      "text": "Hugo now plays Zen mode. No bombs. No Zara.",
+      "shot": "fume",
+      "cap": "Hugo now plays Zen mode. No bombs. No Zara.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.697
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Fruit Frenzy is free on Pulsebox.",
+      "shot": "cta",
+      "cap": "Fruit Frenzy is free on Pulsebox.",
+      "gap": 0.3,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.409
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.36
+    }
+  ]
 }

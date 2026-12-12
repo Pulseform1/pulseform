@@ -1,0 +1,242 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.2,
+  "sim": 0.891,
+  "pesq": 3.72,
+  "heard": "sudden death last kick lulu against the champ"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.94,
+  "sim": 0.825,
+  "pesq": 3.49,
+  "heard": "score it and she wins"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.35,
+  "rate": 3.52,
+  "sim": 0.864,
+  "pesq": 3.78,
+  "heard": "penalty shoot out swipe to shoot tap to dive"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 2.38,
+  "sim": 0.87,
+  "pesq": 3.76,
+  "heard": "blaze number ten never misses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.4,
+  "sim": 0.9,
+  "pesq": 3.77,
+  "heard": "lulu seven years old gloves way too big"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.14,
+  "sim": 0.855,
+  "pesq": 3.92,
+  "heard": "two players five kicks each"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.95,
+  "sim": 0.837,
+  "pesq": 3.97,
+  "heard": "swipe at the goal where you let go is where it goes"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 3.68,
+  "sim": 0.841,
+  "pesq": 4.02,
+  "heard": "lulu swiped as fast as she could"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.16,
+  "sim": 0.912,
+  "pesq": 4.13,
+  "heard": "faster is harder and wilder way over"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.38,
+  "sim": 0.864,
+  "pesq": 3.94,
+  "heard": "so she bent her swipe and the ball curled in"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.91,
+  "rate": 3.68,
+  "sim": 0.87,
+  "pesq": 3.82,
+  "heard": "blaize always dived the moment she kicked"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 4.37,
+  "sim": 0.887,
+  "pesq": 4.1,
+  "heard": "her turning goal tap where to dive"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.5,
+  "sim": 0.882,
+  "pesq": 3.98,
+  "heard": "watch the ball not the kicker saved"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.08,
+  "sim": 0.856,
+  "pesq": 3.63,
+  "heard": "for all sudden death"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.91,
+  "rate": 2.41,
+  "sim": 0.848,
+  "pesq": 3.98,
+  "heard": "blaze went full power"
+ },
+ "s14": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.19,
+  "sim": 0.75,
+  "pesq": 3.62,
+  "heard": "off the bar"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.52,
+  "sim": 0.877,
+  "pesq": 4.03,
+  "heard": "lulu to win it blazes already leaning"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.9,
+  "sim": 0.817,
+  "pesq": 3.57,
+  "heard": "slow little flick a chip"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.7,
+  "sim": 0.839,
+  "pesq": 3.94,
+  "heard": "right down the middle"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.23,
+  "sim": 0.832,
+  "pesq": 4.18,
+  "heard": "five four lulu winds"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.54,
+  "sim": 0.885,
+  "pesq": 4.12,
+  "heard": "blaize dived so early hes still in the net"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 2.56,
+  "sim": 0.928,
+  "pesq": 3.7,
+  "heard": "penalty shoot out is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

@@ -1,0 +1,214 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.48,
+  "sim": 0.878,
+  "pesq": 3.97,
+  "heard": "last ball the cyclops is down to its last sliver"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.82,
+  "sim": 0.895,
+  "pesq": 4.09,
+  "heard": "and nina needs thirty seven points to beat the champ"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.38,
+  "sim": 0.897,
+  "pesq": 3.84,
+  "heard": "brick blits smash every brick never let the ball drop"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.38,
+  "rate": 2.11,
+  "sim": 0.862,
+  "pesq": 4.03,
+  "heard": "vance royal paddle never loses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.4,
+  "sim": 0.898,
+  "pesq": 3.57,
+  "heard": "nina eight years old the free paddle"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.03,
+  "sim": 0.898,
+  "pesq": 4.03,
+  "heard": "red bricks explode and one sets off the next"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 2.36,
+  "sim": 0.871,
+  "pesq": 3.76,
+  "heard": "every fit level a boss the cyclops"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 3.55,
+  "sim": 0.861,
+  "pesq": 3.96,
+  "heard": "vance went first three hundred points"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.17,
+  "sim": 0.897,
+  "pesq": 3.85,
+  "heard": "ninas turn five red bricks one chain"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.56,
+  "sim": 0.872,
+  "pesq": 3.98,
+  "heard": "then the cyclop zapped her paddle it shrank"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.3,
+  "sim": 0.897,
+  "pesq": 4.09,
+  "heard": "one ball gone then another last ball"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.85,
+  "sim": 0.828,
+  "pesq": 3.89,
+  "heard": "but purple bricks always drop a power up catch and fire ball"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 4.04,
+  "sim": 0.891,
+  "pesq": 3.96,
+  "heard": "hatch holds the ball the closer to the edge the wider the angle"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.99,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.64,
+  "sim": 0.917,
+  "pesq": 4.05,
+  "heard": "fireball burns through the orbes and hits three times as hard"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.81,
+  "rate": 3.8,
+  "sim": 0.899,
+  "pesq": 3.71,
+  "heard": "she caught it on the very edge lined it up and let go"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 2.66,
+  "sim": 0.906,
+  "pesq": 3.97,
+  "heard": "orb one hit one cyclops twenty five level clear ten"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.844,
+  "extra": [
+   "on one"
+  ],
+  "wp": 0.38,
+  "rate": 3.7,
+  "sim": 0.874,
+  "pesq": 4.11,
+  "heard": "three on one nina wins by one point"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.85,
+  "sim": 0.86,
+  "pesq": 3.45,
+  "heard": "vance went the same purple as those power up bricks"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.75,
+  "sim": 0.878,
+  "pesq": 4.18,
+  "heard": "brick blit is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

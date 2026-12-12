@@ -56,7 +56,7 @@ export async function makeShots(renderer, tl) {
   const PADW = padW(LV), BSP = speedOf(LV, 60);
   // the climax: the ball held on the right edge of the paddle (off +86: the launch angle .95 rad), the paddle at 267, so the
   // shot goes through the orb ring and into the Cyclops near the right end of its sway
-  const CL = { pad: 1013, off: -86 }, A = -0.95, VX = Math.sin(A), VY = -Math.cos(A), BX0 = CL.pad + CL.off, BY0 = GPY - 11 - 2;
+  const CL = { pad: 966, off: -80 }, A = -0.95 * 80 / 83, VX = Math.sin(A), VY = -Math.cos(A), BX0 = CL.pad + CL.off, BY0 = GPY - 11 - 2;
   const BOSS_HIT = { x: 330, y: 222 };
   const dist0 = Math.hypot(BOSS_HIT.x - BX0, BOSS_HIT.y - BY0), gHit = (dist0 - 69) / BSP, gOrb = (dist0 - 112) / BSP;
   const ballAtG = (g) => (g <= 0 ? [BX0, BY0] : [BX0 + VX * BSP * Math.min(g, gHit), BY0 + VY * BSP * Math.min(g, gHit)]);
@@ -147,7 +147,11 @@ export async function makeShots(renderer, tl) {
     G.sparks.clear(); for (let j = 0; j < 40; j++) { const te = Math.floor(t * 40) / 40 - j / 40, age = t - te; const bb = held ? bp : ballAtG(g - age * (o.rate ?? 1)); const h1 = hsh(te * 13, j), h2 = hsh(te * 7, j, 2);
       G.sparks.add(gw(bb[0] + (h1 - 0.5) * 20, bb[1] - age * 250 * (0.5 + h2), (h2 - 0.5) * 0.3), C3(["#ffd27a", "#ff7a2e", "#ff3d1e"][j % 3]), 1.4 * Math.max(0, 1 - age / 0.3)); }
     if (g >= gOrb && g < gOrb + 0.5) { const op = G.orbPos(B, ORB_I); burst(G.sparks, op[0], op[1], (g - gOrb) * 1.2, 77, 16, 300, [BPAL[1], "#ffffff"], 0.5, 200); }
-    G.sparks.done(); return { bp, B };
+    G.sparks.done();
+    // the flame around the Fireball (a few big soft orange points flickering round it)
+    if (o.ball !== false) { G.bigSparks.clear(); G.bigSparks.p.material.size = o.flame ?? 0.4; const tf = Math.floor(t * 24);
+      for (let j = 0; j < 16; j++) { const a = hsh(tf, j) * TAU, rr = 3 + hsh(tf, j, 1) * 13; G.bigSparks.add(gw(bp[0] + Math.cos(a) * rr, bp[1] + Math.sin(a) * rr * 0.8 - 7, 0.3), C3(["#ff7a2e", "#ff3d1e", "#ffe08a", "#ff9a3a"][j % 4]), 0.45); } G.bigSparks.done(); }
+    return { bp, B };
   };
   const climaxHud = (score, chips = ["F", "C"]) => bossHud({ lives: 1, score, chips });
 
@@ -162,7 +166,7 @@ export async function makeShots(renderer, tl) {
       if (seg === 1) { // the Cyclops and its health bar: the last sliver
         const k = ease(clamp((lt - wc) / (fz - wc + 0.3))); G.focus(gw(380, 200), 10);
         aimC(cam, gw(lerp(420, 380, k), lerp(250, 210, k), lerp(11, 9.5, k)), gw(370, 185, 0), 50); if (lt < fz) hand(cam, 0.02, lt);
-        if (l > 0) { flash(0.6 * (1 - l / 0.25)); label(gw(388, 88, 0.7), "LAST SLIVER!", (l - 0.15) / 0.4, "#ff9ab8", 76, 0, 110); }
+        const wsl = WA("hook", "h1", /^sliver/i, 0.85) - 0.35; label(gw(388, 88, 0.7), "LAST SLIVER!", (lt - wsl) / 0.4, "#ff9ab8", 80, 0, 110); if (l > 0) flash(0.6 * (1 - l / 0.25));
         return R0({ capY: H * 0.8 });
       }
       // Nina on her paddle, the burning ball held on its edge (seg 2: frozen, wider)
@@ -305,7 +309,7 @@ export async function makeShots(renderer, tl) {
         const lost = gy > 760; bossHud({ lives: seg ? (lost ? 1 : 2) : (lost ? 2 : 3), score: 250 + seg * 3, zap: true }); const p = G.deck(pad); G.focus(p, 10);
         aimC(cam, p.clone().add(V(seg ? -1.6 : 1.8, 0.35, 4.4)), gw(bx, 690, 0), 48); hand(cam, 0.03, lt);
         rider(ninaHi, pad - (seg ? -1 : 1) * 30 * clamp(l / 0.5), { expr: gy > 680 ? "shock" : "worried", look: [seg ? 0.6 : -0.6, -0.7], dir: seg ? 1 : -1, armA: [1.8, 0.7], armB: [1.8, 0.7], sweat: 1 });
-        if (lost) gpop(gw(640, 690, 0.6), seg ? "1 BALL LEFT" : "2 BALLS LEFT", "#ff8aa8", 74, (l - 0.48) * 1.0, 0.9);
+        if (lost) label(gw(bx, 600, 0.6), seg ? "1 LEFT" : "2 LEFT", (l - 0.48) / 0.3, "#ff8aa8", 90, 0, 0, seg ? 0.06 : -0.06);
         return R0({ capY: H * 0.84, post: dofTo(gw(bx, 690), 0.0005, 0.006) });
       }
       // Vance in the bleacher, laughing, popcorn in hand; the game's LAST BALL! across the frame
@@ -368,12 +372,12 @@ export async function makeShots(renderer, tl) {
     // 15. Fireball burns through the orbs, and hits three times as hard. (up the line of fire from the burning ball, through
     // the orb ring, to the eye)
     fire(lt, sh) {
-      const cam = use(G), D = sh.dur, wo = WA("fire", "s12", /^orbs/i, 0.4), w3 = WA("fire", "s12", /^three/i, 0.75), pad = 980;
+      const cam = use(G), D = sh.dur, wo = WA("fire", "s12", /^orbs/i, 0.4), w3 = WA("fire", "s12", /^three/i, 0.75), pad = 935;
       const B = bossClimax(-0.9, lt); climax(-1, lt, { padX: pad, glow: 0.6 }); climaxHud(264); G.sparks.p.material.size = 0.14;
       const ball = [pad + CL.off, BY0 + 2], k = ease(clamp(lt / (D * 0.9)));
       const along = (u) => [ball[0] + (B.x - ball[0]) * u, ball[1] + (B.y - ball[1]) * u];
-      const fp = along(lerp(0.0, 0.62, k)), tg = along(lerp(0.25, 0.95, k)); G.focus(gw(fp[0], fp[1]), 14);
-      aimC(cam, gw(fp[0] + 70, fp[1] + 120, lerp(4.5, 9.0, k)), gw(tg[0], tg[1], 0), 50);
+      const fp = along(lerp(0.0, 0.62, k)); G.focus(gw(fp[0], fp[1]), 14);
+      aimC(cam, gw(lerp(ball[0] + 20, B.x + 150, k), lerp(ball[1] - 90, B.y + 170, k), lerp(9, 9.5, k)), gw(lerp(ball[0] + 10, B.x + 40, k), lerp(ball[1] - 90, B.y + 30, k), 0), 50);
       rider(nina, pad, { expr: "determined", look: [-0.6, 0.6] });
       aimLine(ball[0], ball[1], (B.x - ball[0]) / Math.hypot(B.x - ball[0], B.y - ball[1]), (B.y - ball[1]) / Math.hypot(B.x - ball[0], B.y - ball[1]), Math.hypot(B.x - ball[0], B.y - ball[1]) - 70, clamp(lt / 0.8), "#ff9a3a");
       const op = G.orbPos(B, ORB_I); if (lt > wo - 0.05) label(gw(op[0] + 30, op[1] + 70, 0.6), "NO BOUNCE!", (lt - wo) / 0.4, "#ff9a3a", 76, 0, 0, -0.06);
@@ -385,11 +389,11 @@ export async function makeShots(renderer, tl) {
     // burning on its very edge; on "go" it's away)
     slowmo(lt, sh) {
       const cam = use(G), D = sh.dur, wl = WA("slowmo", "s13", /^lined/i, 0.45), wg = WA("slowmo", "s13", /^go/i, 0.9);
-      const padX = tmap([[0, 980], [wl - 0.1, 980], [wl + 0.6, CL.pad], [D, CL.pad]])(lt), g = lt < wg ? -0.4 : (lt - wg) * 0.35;
+      const padX = tmap([[0, 925], [wl - 0.1, 925], [wl + 0.6, CL.pad], [D, CL.pad]])(lt), g = lt < wg ? -0.4 : (lt - wg) * 0.35;
       const { bp } = climax(g, lt, { padX, rate: 0.35, glow: 0.6 }); climaxHud(264);
       const p = G.deck(padX); G.focus(p.clone().add(V(1, 1, 0)), 10); const k = ease(clamp(lt / D));
       G.sparks.p.material.size = 0.12;
-      if (lt < wg) aimC(cam, p.clone().add(V(lerp(-2.4, -2.0, k), lerp(0.9, 1.0, k), lerp(5.2, 4.4, k))), p.clone().add(V(-1.0, 0.8, 0)), lerp(44, 40, k));
+      if (lt < wg) aimC(cam, p.clone().add(V(lerp(-1.6, -1.3, k), lerp(1.0, 1.05, k), lerp(6.2, 5.4, k))), p.clone().add(V(-0.8, 0.85, 0)), 44);
       else { const b3 = gw(bp[0], bp[1]), bh = gw(BOSS_HIT.x, BOSS_HIT.y); aimC(cam, b3.clone().add(V(1.2, -0.8, 5.0)), b3.clone().add(V(-0.9, 1.1, 0)), 52); }
       hand(cam, 0.015, lt);
       rider(ninaHi, padX, { expr: lt > wg ? "grin" : "determined", look: [-0.7, 0.5], armA: lt > wg ? [2.4, 0.3] : [1.3, 0.7], armB: [1.6, 0.8] });
@@ -409,8 +413,8 @@ export async function makeShots(renderer, tl) {
       if (gone) G.setHp(0, "CYCLOPS", lt < wc + 0.3);
       const score = 264 + (lt > wo ? 1 : 0) + (lt > wh ? 1 : 0) + (lt > wc ? 25 : 0) + (lt > wl ? 10 : 0); climaxHud(score, lt > wl ? [] : ["F", "C"]);
       // the boss blowing apart: small blasts all over it while it shakes and whitens, then the big flash, the ring and the pieces
-      G.bigSparks.clear(); if (lt > wh && !gone) for (let i = 0; i < 6; i++) { const te = wh + i * (wc - wh) / 6, a = hsh(i, 3) * TAU, d = hsh(i, 4) * 58; burst(G.bigSparks, B.x + Math.cos(a) * d, B.y + Math.sin(a) * d, lt - te, i + 40, 12, 380, ["#ffffff", "#ffb347", BPAL[0]], 0.5, 200); }
-      if (gone) burst(G.bigSparks, B.x, B.y, (lt - wc) * 0.8, 99, 60, 700, ["#ffffff", "#ffe36e", BPAL[0]], 1.0, 300); G.bigSparks.done();
+      if (lt > wh) { G.bigSparks.clear(); G.bigSparks.p.material.size = 0.9; } if (lt > wh && !gone) for (let i = 0; i < 6; i++) { const te = wh + i * (wc - wh) / 6, a = hsh(i, 3) * TAU, d = hsh(i, 4) * 58; burst(G.bigSparks, B.x + Math.cos(a) * d, B.y + Math.sin(a) * d, lt - te, i + 40, 12, 380, ["#ffffff", "#ffb347", BPAL[0]], 0.5, 200); }
+      if (gone) burst(G.bigSparks, B.x, B.y, (lt - wc) * 0.8, 99, 60, 700, ["#ffffff", "#ffe36e", BPAL[0]], 1.0, 300); if (lt > wh) G.bigSparks.done();
       G.showRings([...(gone ? [{ x: B.x, y: B.y, R: 420, k: (lt - wc) / 0.8, col: "#ffffff", w: 24 }] : []), ...(lt > wh && !gone ? [{ x: B.x, y: B.y, R: 70, k: ((lt - wh) % 0.35) / 0.35, col: BPAL[0], w: 8 }] : [])]);
       G.showShards([...(gone ? [{ x: B.x, y: B.y, col: "#8a90a8", t0: wc, seed: 31, vy: -300 }, { x: B.x, y: B.y - 20, col: BPAL[0], t0: wc, seed: 32, vy: -200 }] : []), ...(lt > wl ? ROW_END.filter((b) => b.t !== "s").map((b, i) => ({ x: b.x + 46, y: b.y + 16, col: brickCol(b.t, b.hue), t0: wl, seed: 50 + i })) : [])], lt);
       if (lt > wl) G.showBricks(ROW_END.filter((b) => b.t === "s").map((b) => ({ x: b.x, y: b.y, t: b.t, hue: b.hue, hp: 1, max: 1 })), lt);
@@ -421,7 +425,7 @@ export async function makeShots(renderer, tl) {
       rider(nina, CL.pad, { expr: lt > wh ? "happy" : "determined", look: [-0.7, 0.6], armA: lt > wc ? [2.7, 0.2] : [1.3, 0.7], armB: lt > wc ? [2.6, 0.2] : [1.6, 0.8], bounce: lt > wc ? Math.abs(Math.sin(lt * 10)) * 0.06 : 0 });
       const op = G.orbPos(bossClimax(gOrb, lt), ORB_I);
       gpop(gw(op[0], op[1] - 30, 0.6), "+1", "#ffffff", 90, lt - wo, 1.3); gpop(gw(BOSS_HIT.x + 60, BOSS_HIT.y + 20, 0.8), "+1", "#ffffff", 90, lt - wh, 1.3);
-      gpop(gw(B.x, B.y - 80, 0.8), "+25", "#ffe36e", 150, lt - wc, 1.8);
+      gpop(gw(B.x, B.y - 80, 0.8), "+25", "#ffe36e", 150, lt - wc, Math.min(1.8, wl - wc + 0.1));
       if (gone) flash(0.8 * (1 - (lt - wc) / 0.35));
       if (lt > wl) kit.draw((gg) => { const a = lt - wl, z = 1 + 0.3 * Math.max(0, 1 - a / 0.25); gg.save(); gg.translate(W / 2, H * 0.4); gg.scale(z, z); gtext(gg, "LEVEL CLEAR!", 0, 0, 116, "#ffe36e", clamp(a * 5), 0.15); gtext(gg, "+10 bonus", 0, 100, 64, "#ffffff", clamp(a * 5)); gg.restore(); });
       return R0({ capY: H * 0.84, fx: { vignette: 0.28 } });
@@ -429,16 +433,16 @@ export async function makeShots(renderer, tl) {
 
     // 18. Three hundred and one. Nina wins, by one point! (the scoreboard: NINA 301 over VANCE 300; confetti)
     win(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), w1 = WA("win", "s15", /^one/i, 0.25), ww = WA("win", "s15", /^wins/i, 0.55), wp = WA("win", "s15", /^point/i, 0.9);
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), w1 = Math.min(0.8, D * 0.3), ww = WA("win", "s15", /^wins/i, 0.55), wp = WA("win", "s15", /^point/i, 0.9), sw = Math.max(ww - 0.1, w1 + 0.1);
       const sc = Math.round(lerp(264, 301, eo((lt - 0.05) / Math.max(0.4, w1 - 0.05))));
-      const rows = lt > ww - 0.1 ? [{ name: "NINA", col: "#5ff3ff", score: 301, sub: "LEVEL 5 · CYCLOPS DOWN" }, { name: "VANCE", col: "#ffe36e", score: 300, sub: "GAME OVER · LEVEL 5" }] : [{ name: "VANCE", col: "#ffe36e", score: 300, sub: "GAME OVER · LEVEL 5" }, { name: "NINA", col: "#5ff3ff", score: sc, sub: "PLAYING · LEVEL 5" }];
-      G.board.userData.set(rows, { hi: lt > ww - 0.1 ? 0 : -1 });
+      const rows = lt > sw ? [{ name: "NINA", col: "#5ff3ff", score: 301, sub: "LEVEL 5 · CYCLOPS DOWN" }, { name: "VANCE", col: "#ffe36e", score: 300, sub: "GAME OVER · LEVEL 5" }] : [{ name: "VANCE", col: "#ffe36e", score: 300, sub: "GAME OVER · LEVEL 5" }, { name: "NINA", col: "#5ff3ff", score: sc, sub: "PLAYING · LEVEL 5" }];
+      G.board.userData.set(rows, { hi: lt > sw ? 0 : -1 });
       resetAll(); const b = G.board.position.clone(), n = V(Math.sin(G.board.rotation.y), 0, Math.cos(G.board.rotation.y)), r = V(n.z, 0, -n.x); G.focus(b.clone().addScaledVector(n, 3), 12);
       aimC(cam, b.clone().addScaledVector(n, lerp(21.9, 21.4, k)).add(V(0, 2.4, 0)), b.clone().add(V(0, 3.9, 0)), 54);
       const np = b.clone().addScaledVector(n, 16.2).addScaledVector(r, 0.4); np.y = 0;
-      P(ninaHi, { pos: np, dir: -1, expr: lt > ww ? "laugh" : "happy", armA: [2.7 + Math.sin(lt * 9) * 0.15, 0.2], armB: [2.6 + Math.sin(lt * 8) * 0.15, 0.2], bounce: Math.abs(Math.sin(lt * 7)) * 0.09 });
+      P(ninaHi, { pos: np, dir: -1, expr: lt > sw ? "laugh" : "happy", armA: [2.7 + Math.sin(lt * 9) * 0.15, 0.2], armB: [2.6 + Math.sin(lt * 8) * 0.15, 0.2], bounce: Math.abs(Math.sin(lt * 7)) * 0.09 });
       folk.slice(0, 6).forEach((c, i) => { const p = b.clone().addScaledVector(n, 15 + (i % 2) * 0.6).addScaledVector(r, -4 + i * 1.6); p.y = 0; P(c, { pos: p, dir: i % 2 ? 1 : -1, ...cheerO(lt, i) }); });
-      if (lt > ww - 0.1) kit.confetti(lt - ww, clamp((lt - ww + 0.1) * 3));
+      if (lt > sw) kit.confetti(lt - sw, clamp((lt - sw) * 3));
       if (lt > wp - 0.1) inkAt("BY 1 POINT!", W / 2, H * 0.1, 118, "#ff5fa2", (lt - wp + 0.05) / 0.4);
       return R0({ capY: H * 0.6 });
     },

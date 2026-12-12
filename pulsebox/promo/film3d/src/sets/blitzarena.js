@@ -219,7 +219,7 @@ export function createBlitzArena() {
   const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ size: 0.42, map: dotT, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); trail.frustumCulled = false; trail.userData.noInk = true; trail.renderOrder = 5; world.add(trail);
   // list: [{ x, y (game), fire, tr: [[x, y], ...] (old to new) }]
   const showBalls = (list) => { let k = 0; const P = trailGeo.attributes.position, C = trailGeo.attributes.color;
-    balls.forEach((b, i) => { const o = list[i]; b.g.visible = !!o; if (!o) return; b.g.position.copy(gw(o.x, o.y, o.z || 0)); const fire = !!o.fire; b.core.material.color.set(fire ? "#fff1c8" : "#f6f6ff"); b.gl.material.color.set(fire ? "#ff7a2e" : "#5ff3ff"); b.gl.scale.setScalar((fire ? 2.4 : 1.6) * (o.glow ?? 1)); b.g.scale.setScalar(o.sc ?? 1);
+    balls.forEach((b, i) => { const o = list[i]; b.g.visible = !!o; if (!o) return; b.g.position.copy(gw(o.x, o.y, o.z || 0)); const fire = !!o.fire; b.core.material.color.set(fire ? "#ffc861" : "#f6f6ff"); b.gl.material.color.set(fire ? "#ff7a2e" : "#5ff3ff"); b.gl.scale.setScalar((fire ? 2.4 : 1.6) * (o.glow ?? 1)); b.g.scale.setScalar(o.sc ?? 1);
       const tr = o.tr || [], n = tr.length; for (let j = 1; j < n; j++) for (let q = 0; q < 3; q++) { if (k >= 400) break; const f = (j - 1 + q / 3) / n, x = lerp(tr[j - 1][0], tr[j][0], q / 3), y = lerp(tr[j - 1][1], tr[j][1], q / 3), p = gw(x, y, 0);
         P.setXYZ(k, p.x, p.y, p.z); const c = new THREE.Color(fire ? "#ff7a2e" : "#5ff3ff").multiplyScalar(f * 0.9); C.setXYZ(k, c.r, c.g, c.b); k++; } });
     trailGeo.setDrawRange(0, k); P.needsUpdate = true; C.needsUpdate = true; };

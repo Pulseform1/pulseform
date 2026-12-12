@@ -104,7 +104,7 @@
    "text": "Wave three: Skitters. Fast! A Frost Bell slows them down.",
    "shot": "frost",
    "cap": "Wave three: Skitters. Fast! A Frost Bell slows them down.",
-   "gap": 1.0,
+   "gap": 0.8,
    "mood": "",
    "prompt": "",
    "dur": 3.04
@@ -137,7 +137,7 @@
    "text": "The Night Mother.",
    "shot": "mother",
    "cap": "The Night Mother.",
-   "gap": 0.9,
+   "gap": 0.8,
    "mood": "",
    "prompt": "",
    "dur": 1.002
@@ -148,9 +148,10 @@
    "text": "Wave eleven: Shades. In the dark, your towers barely hurt them.",
    "shot": "shades",
    "cap": "Wave eleven: Shades. In the dark, your towers barely hurt them.",
-   "gap": 1.0,
+   "gap": 0.85,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.0
   },
   {
    "id": "s10",
@@ -158,29 +159,32 @@
    "text": "So Milo built a Beacon. In its light, they can't hide.",
    "shot": "beacon",
    "cap": "So Milo built a Beacon. In its light, they can't hide.",
-   "gap": 0.2,
+   "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.56
   },
   {
    "id": "s11",
    "who": "N",
-   "text": "And for emergencies: the Flare. It stuns and burns a whole crowd.",
+   "text": "The Flare stuns and burns a whole crowd.",
    "shot": "flare",
-   "cap": "And for emergencies: the Flare. It stuns and burns a whole crowd.",
+   "cap": "The Flare stuns and burns a whole crowd.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.559
   },
   {
    "id": "s12",
    "who": "N",
-   "text": "Back to wave twenty-five. One light left. The Flare is recharging.",
+   "text": "Back to wave twenty-five. The Flare is recharging.",
    "shot": "back",
-   "cap": "Back to wave twenty-five. One light left. The Flare is recharging.",
-   "gap": 0.2,
+   "cap": "Back to wave twenty-five. The Flare is recharging.",
+   "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.4
   },
   {
    "id": "s13",
@@ -190,17 +194,19 @@
    "cap": "Three... two... one...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.852
   },
   {
    "id": "s14",
    "who": "N",
-   "text": "Flare!",
+   "text": "Hit the Flare!",
    "shot": "boom",
-   "cap": "Flare!",
+   "cap": "Hit the Flare!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.2
   },
   {
    "id": "s15",
@@ -210,7 +216,8 @@
    "cap": "Stunned. And this close to the lantern, it can't hide.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   },
   {
    "id": "s16",
@@ -220,7 +227,8 @@
    "cap": "Dawn breaks. The lantern holds.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.064
   },
   {
    "id": "s17",
@@ -230,7 +238,8 @@
    "cap": "Sleep tight, Milo. Tomorrow night, there are two trails.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.975
   },
   {
    "id": "n90",
@@ -240,7 +249,8 @@
    "cap": "Lantern Keep is free on Pulsebox.",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.431
   },
   {
    "id": "n91",
@@ -250,7 +260,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ],
  "master": {

@@ -85,7 +85,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     tone(ctx, sfx, { t: wo, dur: 0.2, freq: 1600, glideTo: 800, type: "square", gain: 0.04, release: 0.15 }); click(ctx, sfx, wo, 0.2); boom(wh, 0.9); for (let i = 0; i < 6; i++) boom(wh + i * (wc - wh) / 6, 0.35);
     impact(ctx, big, wc, 0.55); braam(ctx, big, wc, 45, 0.12); stab(wc, 1.4); band(wc, s.t1, 1.15); clearArp(wl); cheer(wc + 0.1, s.t1 - wc + 1.5, 1.3); }
   // ===== the win
-  { const s = S("win"), ww = wordT("s15", /^wins/i, 0.55); band(s.t0, s.t1, 1.1); for (let t = s.t0; t < s.t0 + 0.9; t += 0.04) click(ctx, sfx, t, 0.05); stab(ww, 1.3); chime(ctx, sfx, ww, 0.07); cheer(s.t0, s.dur + 0.5, 1.3); }
+  { const s = S("win"), ww = Math.max(wordT("s15", /^wins/i, 0.55), s.t0 + 0.9); band(s.t0, s.t1, 1.1); for (let t = s.t0; t < s.t0 + 0.9; t += 0.04) click(ctx, sfx, t, 0.05); stab(ww, 1.3); chime(ctx, sfx, ww, 0.07); cheer(s.t0, s.dur + 0.5, 1.3); }
   // ===== purple: a rising kettle whistle
   { const s = S("fume"), wp = wordT("s16", /^purple/i, 0.45); band(s.t0, s.t1, 0.8, false); kettle(wp - 0.2, s.t1 - wp + 0.5); tone(ctx, music, { t: wp - 0.3, dur: 1.2, freq: mtof(45), glideTo: mtof(57), type: "sawtooth", gain: 0.03, cutoff: 900, attack: 0.1, release: 0.1 }); }
   // ===== end card

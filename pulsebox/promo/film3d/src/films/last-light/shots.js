@@ -230,7 +230,7 @@ export async function makeShots(renderer, tl) {
       return R0({ capY: H * 0.84 });
     },
 
-    // 10-11. Wave ten... The Night Mother. (low on the trail, looking out at the dark treeline; every eye out there shuts; the
+    // 10-11. Wave ten... The Night Mother. (low on the trail, looking out at the dark treeline; the
     // ground shakes; two huge red eyes open, high between the pines; she steps out, crowned, a red glow round her, and two
     // Gloomlings drop off her as she walks) [scare 2]
     mother(lt, sh) {
@@ -239,8 +239,6 @@ export async function makeShots(renderer, tl) {
       const mb = C.mother[0], open = sm(s8 - 0.5, s8 + 0.05, lt), step = sm(stT, stT + 0.9, lt), quake = lt > s8 - 0.9 ? 1 : 0;
       const k = ease(clamp(lt / D)); aimC(cam, V(lerp(-5.2, -5.0, k), lerp(0.8, 0.75, k), lerp(-10.5, -10.9, k)), V(lerp(0.8, 0.4, k), lerp(1.8, 2.3, step), -24), 46);
       if (quake) shake(cam, 0.012 + 0.03 * (lt > stT ? Math.exp(-(lt - stT) * 3) : 0) + 0.008 * Math.max(0, Math.sin(lt * 4)), lt);
-      // the eyes out there: open at first, then all shut as she comes
-      G.setEyes(lt, 0, { all: 0.8 * (1 - sm(0.6, s8 - 0.6, lt)) });
       G.onTrail(mb, lerp(E(25), E(20.8), step), lt, { eyesOnly: lt < stT, blink: open, aura: step, eyeGlow: 0.9 });
       if (lt > stT + 0.4) [0, 1].forEach((i) => { const a = lt - stT - 0.4 - i * 0.3; if (a > 0) G.onTrail(C.gloom[5 + i], lerp(E(20.8), E(19.6 - i * 0.4), eo(a / 0.5)), lt, { side: (i - 0.5) * 0.8, scale: Math.min(1, 0.4 + a * 2) }); });
       if (lt > stT + 0.4 && lt < stT + 1.0) G.ringAt(cPos(mb).setY(0.05), 2.2 + (lt - stT - 0.4) * 4, 0xff3a3a, 1 - (lt - stT - 0.4) / 0.6);
@@ -315,14 +313,14 @@ export async function makeShots(renderer, tl) {
     // 15. Back to wave twenty-five. One light left. The Flare is recharging. (the cold open again: the Shade coming; the
     // flame tiny; the button: 5s, 4s)
     back(lt, sh) {
-      const cam = use(G), D = sh.dur, re = wordAt(sh, "s12", /^recharging/i, 0.8), k = ease(clamp(lt / D)), on = wordAt(sh, "s12", /^one/i, 0.45);
+      const cam = use(G), D = sh.dur, re = wordAt(sh, "s12", /^recharging/i, 0.8), k = ease(clamp(lt / D)), on = 0.35;
       G.setLight(1 / 20, lt, 0.35 + 0.3 * Math.max(0, Math.sin(lt * 3))); built(TOW, 1, lt); G.fireflies(lt, 0.6);
       ots(k, { x0: 1.3, x1: 1.2, z0: 6.4, z1: 5.8, y0: 2.35, y1: 2.25, lx: 0.5, ly: 0.7, lz: -3, fov: 40 }); whipDraw(whip(cam, lt, 1));
       const sd = lerp(E(6.2), E(4.4), clamp(lt / D)); G.onTrail(shade0, sd, lt, { reveal: 0 });
       miloAt({ c: miloHi, back: true, armA: [1.2, 0.3], armB: [0.5, 0.5] });
       const cd = 3 + (D - lt) * (2 / D) + 0.2; hud({ light: 1, wave: 25, t: lt }); flareBtn(W - 150, H * 0.6, cd, 1, 0, lt);
       if (lt > on - 0.05) ink2("1 LIGHT", W * 0.3, H * 0.15, 92, "#ffe08a", (lt - on) / 0.3, 0.04);
-      if (lt > re - 0.05) ink2("RECHARGING...", W - 300, H * 0.6 - 160, 64, "#ffd8a0", (lt - re) / 0.3, 0.05);
+      if (lt > re - 0.05) ink2("RECHARGING...", W - 300, H * 0.6 + 150, 64, "#ffd8a0", (lt - re) / 0.3, 0.05);
       return R0({ capY: H * 0.84, fx: { vignette: 0.3 } });
     },
 
@@ -363,7 +361,7 @@ export async function makeShots(renderer, tl) {
     // 18. Stunned. And this close to the lantern, it can't hide. (the Shade frozen, stars round its head, solid in the
     // Lantern's light; every tower fires at once; it bursts)
     finish(lt, sh) {
-      const cam = use(G), D = sh.dur, cl = wordAt(sh, "s15", /^close/i, 0.4), hi = wordAt(sh, "s15", /^hide/i, 0.85), fire0 = hi - 0.4, die = hi + 0.45, k = ease(clamp(lt / D));
+      const cam = use(G), D = sh.dur, cl = wordAt(sh, "s15", /^close/i, 0.4), hi = wordAt(sh, "s15", /^hide/i, 0.85), fire0 = hi - 0.55, die = hi + 0.18, k = ease(clamp(lt / D));
       G.setLight(1 / 20, lt); built(TOW, 1, lt); G.fireflies(lt, 0.5);
       const s = shade0, sd = E(1.2), p0 = G.trailPos(sd, 0);
       aimC(cam, V(lerp(0.9, 0.95, k), lerp(3.3, 3.5, k), lerp(-9.0, -9.6, k)), V(0.1, 0.8, -1.4), 44);
@@ -383,7 +381,7 @@ export async function makeShots(renderer, tl) {
     // end words: DAWN BREAKS, the Lantern holds!)
     dawn(lt, sh) {
       const cam = use(G), D = sh.dur, ho = wordAt(sh, "s16", /^lantern/i, 0.55), k = ease(clamp(lt / D)); G.setMood("dawn"); G.setLight(1 / 20, lt); built(TOW);
-      aimC(cam, V(lerp(2.2, 2.6, k), lerp(0.9, 1.4, k), lerp(4.6, 5.6, k)), V(0, lerp(1.4, 1.8, k), -6), 48);
+      aimC(cam, V(lerp(1.6, 2.4, k), lerp(0.9, 1.4, k), lerp(4.6, 5.6, k)), V(0, lerp(1.4, 1.8, k), -6), 48);
       miloAt({ pos: MP, dir: -1, expr: "happy", armA: [2.7 + Math.sin(lt * 4) * 0.1, 0.3], armB: [2.7 - Math.sin(lt * 4) * 0.1, 0.3], bounce: Math.abs(Math.sin(lt * 7)) * 0.03, tint: tint.dawn });
       kit.sparkle(mhead().add(V(0, 0.4, 0)), lt, sm(0.3, 0.7, lt), 200);
       kit.draw((g) => { const a = clamp(lt / 0.4); g.save(); g.globalAlpha = a * 0.9; g.fillStyle = "rgba(14,12,34,.82)"; g.beginPath(); g.roundRect(110, H * 0.12, W - 220, 300, 44); g.fill(); g.strokeStyle = "rgba(255,214,140,.6)"; g.lineWidth = 6; g.stroke(); g.restore(); });
@@ -395,18 +393,18 @@ export async function makeShots(renderer, tl) {
     // 20. Sleep tight, Milo. Tomorrow night, there are two trails. (Milo asleep against the Lantern in the morning; then
     // night again, somewhere colder: Frostfen, two frozen trails that meet; eyes opening on both; one pair, close) [scare 5]
     tease(lt, sh) {
-      const cam = use(G), D = sh.dur, to = wordAt(sh, "s17", /^tomorrow/i, 0.4), tw = wordAt(sh, "s17", /^two/i, 0.75), E17 = sh.E("s17"), stT = E17 + 0.1;
+      const cam = use(G), D = sh.dur, to = wordAt(sh, "s17", /^tomorrow/i, 0.4), tw = wordAt(sh, "s17", /^two/i, 0.75), E17 = sh.E("s17"), stT = Math.max(tw + 0.3, E17 - 0.6);
       if (lt < to - 0.1) { G.setMood("dawn"); G.setLight(1 / 20, lt); built(TOW); const k = ease(clamp(lt / to));
         aimC(cam, V(lerp(2.7, 2.5, k), lerp(1.05, 1.0, k), lerp(3.5, 3.2, k)), V(0.55, 0.55, 0.4), 44);
         miloAt({ pos: V(0.75, 0, 0.6), dir: -1, expr: "peace", sit: 0.32, blink: false, armA: [0.2, 1.4], armB: [0.2, 1.4], tint: tint.dawn }); kit.zzz(mhead(V(0.75, 0, 0.6)).add(V(0.15, -0.1, 0)), lt);
         return R0({ capY: H * 0.84, exposure: 1.0 }); }
       G.setMood("frost"); G.setLight(0, lt); G.focus(V(G.FX0, 0, -10), 16);
-      const l = lt - to + 0.1, k = ease(clamp(l / (D - to))); aimC(cam, V(G.FX0 + lerp(0.0, 0.0, k), lerp(2.3, 1.7, k), lerp(4.5, 2.6, k)), V(G.FX0, lerp(1.2, 0.9, k), -14), 46);
-      G.setFrostEyes(lt, sm(tw - 0.4, E17, lt));
-      if (lt > stT) { const a = lt - stT; const c = C.gloom[8]; G.poseCreature(c, V(G.FX0 + 0.35, 0, lerp(-1.4, 0.4, eo(a / 0.2))), 0, lt, { eyesOnly: a < 0.15, blink: sm(0, 0.12, a), scale: 1.15 }); shake(cam, 0.03 * Math.exp(-a * 7), lt); flash(0.35 * Math.exp(-a * 9), "#bfe8ff"); }
+      const l = lt - to + 0.1, k = ease(clamp(l / (D - to))); aimC(cam, V(G.FX0 + lerp(0.0, 0.0, k), lerp(2.3, 1.7, k), lerp(4.5, 2.6, k)), V(G.FX0, lerp(1.2, 0.9, k) - 1.3 * sm(stT, stT + 0.15, lt), -14), 46);
+      G.setFrostEyes(lt, sm(tw - 0.9, stT, lt));
+      if (lt > stT) { const a = lt - stT; const c = C.gloom[8]; G.poseCreature(c, V(G.FX0 + 0.2, 0, lerp(-4.8, -2.0, eo(a / 0.2))), 0, lt, { eyesOnly: a < 0.15, blink: sm(0, 0.12, a), scale: 1.4 }); shake(cam, 0.03 * Math.exp(-a * 7), lt); flash(0.35 * Math.exp(-a * 9), "#bfe8ff"); }
       ink2("FROSTFEN", W / 2, H * 0.17, 120, "#bfe8ff", (l - 0.1) / 0.35, -0.03);
       if (lt > tw - 0.1) ink2("2 TRAILS", W / 2, H * 0.245, 96, "#ffffff", (lt - tw) / 0.3, 0.03);
-      black(sm(D - 0.22, D, lt));
+      black(sm(D - 0.12, D, lt));
       return R0({ capY: H * 0.84, fx: { vignette: 0.5 }, exposure: 0.68 });
     },
   };

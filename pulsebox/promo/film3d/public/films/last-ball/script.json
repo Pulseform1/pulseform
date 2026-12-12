@@ -29,7 +29,8 @@
    "cap": "Last ball. Multiball. Twenty-five thousand short.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.678
   },
   {
    "id": "h2",
@@ -39,7 +40,8 @@
    "cap": "One shot at the jackpot.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.394
   },
   {
    "id": "h3",
@@ -49,7 +51,8 @@
    "cap": "Rewind to the start.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.541
   },
   {
    "id": "s1",
@@ -59,7 +62,8 @@
    "cap": "Flip Frenzy. Neon pinball. Three balls a game.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.901
   },
   {
    "id": "s2",
@@ -69,7 +73,8 @@
    "cap": "Lance. Best score on the machine. Never beaten.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.198
   },
   {
    "id": "s3",
@@ -79,7 +84,8 @@
    "cap": "Hazel. Eight years old. Needs a stool.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.76
   },
   {
    "id": "s4",
@@ -89,7 +95,8 @@
    "cap": "Pull the plunger soft, into the flashing lane...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.689
   },
   {
    "id": "s5",
@@ -99,7 +106,8 @@
    "cap": "Skill shot! Ten thousand!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.815
   },
   {
    "id": "s6",
@@ -109,7 +117,8 @@
    "cap": "Light all three top lanes: two X, and the lock is lit.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.347
   },
   {
    "id": "s7",
@@ -119,7 +128,8 @@
    "cap": "Saucer! Ball one, locked!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.948
   },
   {
    "id": "s8",
@@ -129,7 +139,8 @@
    "cap": "Then ball two went straight down the middle.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.383
   },
   {
    "id": "s9",
@@ -139,7 +150,8 @@
    "cap": "Lance laughed so hard he cried.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.425
   },
   {
    "id": "s10",
@@ -149,7 +161,8 @@
    "cap": "Last ball. Way behind. But ball one is still locked.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.438
   },
   {
    "id": "s11",
@@ -159,17 +172,19 @@
    "cap": "Drop all three targets: lock lit. Saucer...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.308
   },
   {
    "id": "s12",
    "who": "N",
-   "text": "Multiball!",
+   "text": "Second lock. Multiball!",
    "shot": "multi",
    "cap": "Multiball!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.845
   },
   {
    "id": "s13",
@@ -179,7 +194,8 @@
    "cap": "Now the saucer pays a jackpot: twenty-five thousand.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.187
   },
   {
    "id": "s14",
@@ -189,27 +205,30 @@
    "cap": "Three balls. One saucer...",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.495
   },
   {
    "id": "s15",
    "who": "N",
-   "text": "Jackpot!",
+   "text": "Jackpot! Right in!",
    "shot": "jackpot",
    "cap": "Jackpot!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.466
   },
   {
    "id": "s16",
    "who": "N",
-   "text": "It's a tie!",
+   "text": "And it's a tie!",
    "shot": "tie",
    "cap": "It's a tie!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.401
   },
   {
    "id": "s17",
@@ -219,7 +238,8 @@
    "cap": "Multiball over. Last ball... draining.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.527
   },
   {
    "id": "s18",
@@ -229,7 +249,8 @@
    "cap": "It clipped the slingshot. Ten points!",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.138
   },
   {
    "id": "s19",
@@ -239,7 +260,8 @@
    "cap": "Hazel wins. By ten.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.533
   },
   {
    "id": "s20",
@@ -249,7 +271,8 @@
    "cap": "Lance has been flipping out ever since.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.132
   },
   {
    "id": "n90",
@@ -259,7 +282,8 @@
    "cap": "Flip Frenzy is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.924
   },
   {
    "id": "n91",
@@ -269,7 +293,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

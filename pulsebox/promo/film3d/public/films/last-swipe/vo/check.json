@@ -1,0 +1,242 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.35,
+  "rate": 2.64,
+  "sim": 0.87,
+  "pesq": 3.95,
+  "heard": "three seconds left eleven points behind"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 4.81,
+  "sim": 0.862,
+  "pesq": 3.94,
+  "heard": "and the golden fruit is right next to a bomb"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.33,
+  "sim": 0.904,
+  "pesq": 3.94,
+  "heard": "fruit frenzy swipe to slice never touch a bom"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.35,
+  "rate": 2.76,
+  "sim": 0.906,
+  "pesq": 3.9,
+  "heard": "hugo frenzy master never loses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 3.23,
+  "sim": 0.869,
+  "pesq": 3.97,
+  "heard": "zara eight years old the free blade"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.46,
+  "sim": 0.916,
+  "pesq": 3.62,
+  "heard": "frenzy mode sixty seconds most points wins"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.4,
+  "sim": 0.901,
+  "pesq": 4.05,
+  "heard": "hugo went first three in one swipe combe bonus"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.52,
+  "sim": 0.836,
+  "pesq": 4.02,
+  "heard": "golden fruit five points"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.07,
+  "sim": 0.852,
+  "pesq": 3.9,
+  "heard": "he finished on two hundred and sixteen"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.08,
+  "sim": 0.922,
+  "pesq": 3.96,
+  "heard": "zaras turn ten seconds in a bomb"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.25,
+  "rate": 2.55,
+  "sim": 0.907,
+  "pesq": 3.51,
+  "heard": "bombs cost ten points hugo laughed"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.98,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.49,
+  "sim": 0.899,
+  "pesq": 3.98,
+  "heard": "but bananas help blue freeze red frenzi gold double points"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.967,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 4.05,
+  "sim": 0.89,
+  "pesq": 3.81,
+  "heard": "three seconds left two hundred five she needs twelve"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.57,
+  "sim": 0.872,
+  "pesq": 4.16,
+  "heard": "not the gold first the blue banana"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.36,
+  "sim": 0.874,
+  "pesq": 3.75,
+  "heard": "freeze the fruit slows down the clock doesnt"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.98,
+  "sim": 0.906,
+  "pesq": 3.89,
+  "heard": "now one swipe all the way around the bomb"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.786,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 1.88,
+  "sim": 0.848,
+  "pesq": 3.86,
+  "heard": "gold lemon keewee"
+ },
+ "s16": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.846,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.31,
+  "sim": 0.791,
+  "pesq": 3.94,
+  "heard": "or fruit cambo"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.32,
+  "rate": 2.68,
+  "sim": 0.842,
+  "pesq": 4.02,
+  "heard": "one five one one plus four twelve"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.972,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 2.99,
+  "sim": 0.905,
+  "pesq": 3.95,
+  "heard": "two seventeen two sixteen zara wins by one"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.8,
+  "sim": 0.901,
+  "pesq": 4.05,
+  "heard": "hugo now plays zen mode no bombs no zara"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.88,
+  "sim": 0.882,
+  "pesq": 3.34,
+  "heard": "fruit frenzy is free on pulsebox"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

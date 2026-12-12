@@ -57,9 +57,9 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("mode"); song(s.t0, s.t1, 0.9); [/^frenzy/i, /^sixty/i, /^most/i].forEach((re) => tone(ctx, sfx, { t: wordT("s4", re), dur: 0.08, freq: 680, type: "triangle", gain: 0.06, release: 0.06 })); }
   { const s = S("combo"), s2 = S("gold"); song(s.t0, s2.t1, 1, { hot: true }); }
   { const s = S("board1"), fi = wordT("s7", /^(216|two)/i); song(s.t0, s.t1, 1); cheer(fi - 0.2, s.t1 - fi + 0.6, 1); stab(fi, 1.1); }
-  // ===== Zara's turn; the bomb stops the band; Hugo laughs
+  // ===== Zara's turn; the bomb stops the band; a little wah-wah for the -10
   { const s = S("bomb"), b = (tl.swipeEvents || []).find((e) => e.k === "bomb"); const tb = b ? b.t : s.t1 - 0.3; song(s.t0, tb, 1); tapeStop(tb, 0.4); }
-  { const s = S("minus"), hl = wordT("s9", /^hugo/i); song(hl - 0.1, s.t1, 0.7, { mel: false }); [0, 0.22, 0.44].forEach((d) => tone(ctx, sfx, { t: hl + 0.35 + d, dur: 0.16, freq: mtof(67 - d * 4), type: "square", gain: 0.02, cutoff: 1800, release: 0.1 })); }
+  { const s = S("minus"); song(s.t0 + 0.3, s.t1, 0.7, { mel: false }); [0, 0.22, 0.44].forEach((d) => tone(ctx, sfx, { t: s.t0 + 0.5 + d, dur: 0.16, freq: mtof(67 - d * 4), type: "square", gain: 0.02, cutoff: 1800, release: 0.1 })); }
   // ===== the bananas: back up, frenzy runs hot
   { const s = S("bananas"); song(s.t0, s.t1, 1.05, { hot: true }); }
   // ===== the last three seconds: low and tense; then the freeze and the slow motion under a drone and a heartbeat

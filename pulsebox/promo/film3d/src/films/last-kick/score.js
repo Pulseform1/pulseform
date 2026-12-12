@@ -90,7 +90,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== the goal: everything back at once
   { const s = S("goal"), k = K.k7, lt0 = (k.T - k.T * 0.62) / (k.T + 1.1 - k.T * 0.62) * s.dur * 0.9, t = s.t0 + lt0; goalS(t, 1.3); impact(ctx, big, t, 0.5); stab(t, 1.4); cheer(t, 3.2, 1.6, 0.5); band(t, s.t1, 1.2); riser(ctx, music, s.t0, lt0, 0.05);
     for (let i = 0; i < 6; i++) { const x = t + i * 0.12; hiss(ctx, sfx, { t: x, dur: 0.05, gain: 0.08, type: "highpass", freq: 2000 }); kick(ctx, sfx, x, 0.05); } }
-  { const s = S("results"), wn = wordT("s18", /^wins/i); band(s.t0, s.t1, 1.15); cheer(s.t0, s.dur + 0.5, 1.3, 0.4); stab(wn, 1.4); whistle(wn + 0.1, 0.3); whistle(wn + 0.5, 0.3); whistle(wn + 0.9, 0.9); }
+  { const s = S("results"), wn = wordT("s18", /^win/i); band(s.t0, s.t1, 1.15); cheer(s.t0, s.dur + 0.5, 1.3, 0.4); stab(wn, 1.4); whistle(wn + 0.1, 0.3); whistle(wn + 0.5, 0.3); whistle(wn + 0.9, 0.9); }
   // ===== Blaze in the net: a deflating trombone-ish slide, the kettle steam
   { const s = S("fume"), st = wordT("s19", /^still/i); band(s.t0, s.t1, 0.7, false); [62, 61, 60, 59].forEach((m, i) => tone(ctx, sfx, { t: s.t0 + 0.2 + i * 0.32, dur: i === 3 ? 0.8 : 0.3, freq: mtof(m), glideTo: i === 3 ? mtof(54) : 0, type: "sawtooth", gain: 0.03, cutoff: 1100, attack: 0.03, release: 0.2, vibrato: i === 3 ? 5 : 0, vibratoDepth: 14 }));
     kettle(st, s.t1 - st + 0.4); for (let t = s.t0; t < s.t1; t += 0.4) hiss(ctx, sfx, { t, dur: 0.15, gain: 0.03, freq: 1200, q: 0.8 }); }

@@ -1,0 +1,252 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 2.15,
+  "sim": 0.882,
+  "pesq": 3.7,
+  "heard": "last ball multi ball twenty five thousand short"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 4.1,
+  "sim": 0.857,
+  "pesq": 3.94,
+  "heard": "one shot at the jackpot"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.39,
+  "sim": 0.921,
+  "pesq": 3.77,
+  "heard": "flip frenzy neon pinball three balls a game"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.92,
+  "rate": 3.48,
+  "sim": 0.895,
+  "pesq": 3.74,
+  "heard": "lance best score on the machine never beaten"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.97,
+  "sim": 0.886,
+  "pesq": 3.76,
+  "heard": "hazel eight years old needs a stool"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 3.42,
+  "sim": 0.908,
+  "pesq": 3.62,
+  "heard": "pull the plunger soft into the flashing lane"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 2.5,
+  "sim": 0.857,
+  "pesq": 3.85,
+  "heard": "skill shot ten thousand"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.9,
+  "sim": 0.898,
+  "pesq": 4.1,
+  "heard": "light all three top lanes two x and the lock is lit"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 2.58,
+  "sim": 0.848,
+  "pesq": 3.57,
+  "heard": "saucer ball one locked"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.7,
+  "sim": 0.854,
+  "pesq": 4.11,
+  "heard": "then bato went straight down the middle"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 2.94,
+  "sim": 0.848,
+  "pesq": 3.9,
+  "heard": "lance laughed so hard he cried"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.24,
+  "sim": 0.903,
+  "pesq": 3.58,
+  "heard": "last ball way behind but ball one is still locked"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 2.71,
+  "sim": 0.848,
+  "pesq": 3.71,
+  "heard": "drop all three targets lock lit saucer"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.13,
+  "sim": 0.859,
+  "pesq": 3.67,
+  "heard": "second lock multi ball"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.0,
+  "sim": 0.9,
+  "pesq": 3.98,
+  "heard": "now the saucer pays a jack pot twenty five thousand"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 3.23,
+  "sim": 0.875,
+  "pesq": 3.76,
+  "heard": "three balls one saucer"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.38,
+  "sim": 0.837,
+  "pesq": 3.54,
+  "heard": "jack pot right in"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 3.45,
+  "sim": 0.838,
+  "pesq": 3.78,
+  "heard": "and its a tie"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.36,
+  "sim": 0.876,
+  "pesq": 4.0,
+  "heard": "multi ball over last ball draining"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.967,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.49,
+  "sim": 0.86,
+  "pesq": 3.79,
+  "heard": "it clipped the sling show ten points"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.12,
+  "sim": 0.829,
+  "pesq": 4.0,
+  "heard": "hazel winds by ten"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.85,
+  "sim": 0.896,
+  "pesq": 3.85,
+  "heard": "lance has been flipping out ever since"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.962,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.7,
+  "sim": 0.885,
+  "pesq": 3.72,
+  "heard": "flip frenzy is free on pulls box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

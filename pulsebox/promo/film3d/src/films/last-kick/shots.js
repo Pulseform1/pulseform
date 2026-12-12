@@ -280,10 +280,9 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, half = D * 0.42, seg = lt < half ? 0 : lt < half * 2 ? 1 : 2, l = seg === 0 ? lt : seg === 1 ? lt - half : lt - half * 2;
       G.focus(V(0, 0, 3), 9); G.cheer(lt, 0.4);
       if (seg < 2) { const k = seg ? K.k4 : K.k3, u = lerp(-0.35, 0.22, clamp(l / (half * 0.75)));
-        aimC(cam, V(seg ? -3.6 : 3.6, 1.25, 8.6), V(seg ? 0.5 : -0.5, 0.55, 2.4), 48); const wk = whip(cam, l, seg ? -1 : 1); whipDraw(wk);
+        aimC(cam, V(seg ? -1.3 : 1.3, 1.5, 11.3 - l * 0.3), V(seg ? 0.2 : -0.2, 0.7, 0), 42); const wk = whip(cam, l, seg ? -1 : 1); whipDraw(wk);
         showBall(k, u); netAt(null); kicker("L", u, { run: 0.6 }); keeper("B", k, u, { t: lt, expr: "smug", hi: true });
         if (u > 0) label(head(blazeHi).add(V(0, 0.4, 0)), "EARLY!", (u - 0.02) / 0.15, "#ff4d5a", 96, 0, -40);
-        if (u > -0.02) label(V(0, 0.3, SPOT), "KICK", (u + 0.02) / 0.15, "#ffffff", 64, 0, 90);
         hud(seg ? SB.k4 : SB.k3, 0.95); }
       else { const p = V(0, 0, SPOT + 0.25); aimC(cam, V(0.4, 0.76, SPOT + 2.5), V(0, 0.66, SPOT + 0.2), 42);
         showBall(null, 0, { pos: V(0.18, BR, SPOT) }); P(luluHi, { pos: p, dir: 1, expr: "grin", look: [-0.3, 0.2], armA: [0.4, 0.3], armB: [2.2, 1.6] });
@@ -382,13 +381,13 @@ export async function makeShots(renderer, tl) {
 
     // 21. Five, four. Lulu wins! (Lulu jumping, gloves in the air; the big screen behind: PLAYER 2 WINS, 4 - 5)
     results(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), wn = wordAt(sh, "s18", /^wins/i, 0.7), p = V(-1.75, 0, 3.75); G.focus(V(-3, 0, -2), 16); G.cheer(lt, 1.2, { L: 0, R: 1 });
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), wn = wordAt(sh, "s18", /^win/i, 0.7), p = V(-1.75, 0, 3.75); G.focus(V(-3, 0, -2), 16); G.cheer(lt, 1.2, { L: 0, R: 1 });
       aimC(cam, V(lerp(-1.2, -1.35, k), lerp(0.45, 0.5, k), lerp(6.3, 6.0, k)), V(-4.6, lerp(2.0, 2.15, k), -4), 58);
       G.board.userData.set({ big: "PLAYER 2 WINS", sub: "4 – 5", title: "PENALTY SHOOTOUT" });
       const jump = Math.max(0, Math.sin(lt * 7)) * 0.16;
       keeper("L", null, 0, { hi: true, still: true, x0: p.x, z: p.z, expr: "laugh", armA: [2.75, 0.15], armB: [2.75, 0.15], extra: { bounce: jump } });
       showBall(null, 0, { ball: false });
-      kit.confetti(lt + 0.5, 1); if (lt > wn - 0.1) banner("PLAYER 2 WINS", "#ffd23f", lt - wn, H * 0.27, 96, 3);
+      kit.confetti(lt + 0.5, 1); if (lt > wn - 0.1) at2("LULU WINS!", W / 2, H * 0.41, (lt - wn) / 0.4, P2C, 110);
       hud(SB.k7, 1, { tag: "4 - 5", tagC: "#3ddc84" });
       return R0({ capY: H * 0.86 });
     },

@@ -93,12 +93,12 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     sting(ws[2] + 0.12, 1.0); }
   // ===== FLARE: the press, the boom, the theme slams back in
   { const s = S("boom"), fl = wordT("s14", /^flare/i); press(fl); flareUp(fl - 0.05, 0.17); flareBoom(fl + 0.12, 1.3); hit(fl + 0.12, 1.2); }
-  { const s = S("finish"), hi = wordT("s15", /^hide/i), fire0 = hi - 0.4, die = hi + 0.45; cue(s.t0, dawn.t0, 1, true, true); zaps(fire0, die, 0.16, 0.9); for (let t = fire0; t < die; t += 0.25) storm(t, 0.8); pop(die, 1.6); coin(die + 0.05); chime(ctx, sfx, die + 0.1, 0.08); }
+  { const s = S("finish"), hi = wordT("s15", /^hide/i), fire0 = hi - 0.55, die = hi + 0.18; cue(s.t0, dawn.t0, 1, true, true); zaps(fire0, die, 0.16, 0.9); for (let t = fire0; t < die; t += 0.25) storm(t, 0.8); pop(die, 1.6); coin(die + 0.05); chime(ctx, sfx, die + 0.1, 0.08); }
   // ===== dawn: birds, a warm major chord, the music box in E major
   { const s = S("dawn"); pad(ctx, music, s.t0, s.dur + 0.5, [52, 59, 64, 68, 71], { gain: 0.03, cutoff: 2200, attack: 0.3, release: 0.6, type: "triangle" }); chime(ctx, sfx, s.t0 + 0.15, 0.08);
     for (let i = 0; i < 5; i++) bird(ctx, sfx, s.t0 + 0.3 + i * 0.45, 0.025); }
   // ===== the tease: the warm chord, a lullaby; then the cold, the wind, silence, the sting (scare 5)
-  { const s = S("tease"), to = wordT("s17", /^tomorrow/i) - 0.1, stT = End("s17") + 0.1; pad(ctx, music, s.t0, to - s.t0, [52, 59, 64, 68], { gain: 0.022, cutoff: 1800, attack: 0.1, release: 0.3, type: "triangle" }); musicBox(s.t0, to, 0.6);
+  { const s = S("tease"), to = wordT("s17", /^tomorrow/i) - 0.1, stT = Math.max(wordT("s17", /^two/i) + 0.3, End("s17") - 0.6); pad(ctx, music, s.t0, to - s.t0, [52, 59, 64, 68], { gain: 0.022, cutoff: 1800, attack: 0.1, release: 0.3, type: "triangle" }); musicBox(s.t0, to, 0.6);
     tone(ctx, music, { t: to, dur: stT - to, freq: mtof(28), glideTo: mtof(27), type: "sine", gain: 0.05, attack: 0.3, release: 0.05 }); tone(ctx, sfx, { t: to + 0.2, dur: stT - to - 0.2, freq: 2900, glideTo: 3050, type: "sine", gain: 0.006, attack: 0.4 });
     sting(stT, 1.25); braam(ctx, big, stT + 0.02, 40, 0.12); }
   // ===== end card: the theme once more, cleaner

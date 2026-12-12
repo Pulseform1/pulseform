@@ -29,7 +29,8 @@
    "cap": "Last ball. The Cyclops is down to its last sliver.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.283
   },
   {
    "id": "h2",
@@ -39,7 +40,8 @@
    "cap": "And Nina needs thirty-seven points to beat the champ.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.915
   },
   {
    "id": "h3",
@@ -49,7 +51,8 @@
    "cap": "Rewind to the start.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.541
   },
   {
    "id": "s1",
@@ -59,7 +62,8 @@
    "cap": "Brick Blitz. Smash every brick. Never let the ball drop.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.64
   },
   {
    "id": "s2",
@@ -67,9 +71,10 @@
    "text": "Vance. Royal paddle. Never loses.",
    "shot": "vance",
    "cap": "Vance. Royal paddle. Never loses.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.8
   },
   {
    "id": "s3",
@@ -77,9 +82,10 @@
    "text": "Nina. Eight years old. The free paddle.",
    "shot": "nina",
    "cap": "Nina. Eight years old. The free paddle.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.32
   },
   {
    "id": "s4",
@@ -87,9 +93,10 @@
    "text": "Red bricks explode, and one sets off the next!",
    "shot": "chain",
    "cap": "Red bricks explode, and one sets off the next!",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.205
   },
   {
    "id": "s5",
@@ -97,9 +104,10 @@
    "text": "Every fifth level, a boss. The Cyclops.",
    "shot": "boss",
    "cap": "Every fifth level, a boss. The Cyclops.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.28
   },
   {
    "id": "s6",
@@ -107,9 +115,10 @@
    "text": "Vance went first. Three hundred points.",
    "shot": "vrun",
    "cap": "Vance went first. Three hundred points.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.316
   },
   {
    "id": "s7",
@@ -117,9 +126,10 @@
    "text": "Nina's turn. Five red bricks. One chain!",
    "shot": "nrun",
    "cap": "Nina's turn. Five red bricks. One chain!",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.595
   },
   {
    "id": "s8",
@@ -127,9 +137,10 @@
    "text": "Then the Cyclops zapped her paddle. It shrank!",
    "shot": "zap",
    "cap": "Then the Cyclops zapped her paddle. It shrank!",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.543
   },
   {
    "id": "s9",
@@ -137,9 +148,10 @@
    "text": "One ball gone. Then another. Last ball!",
    "shot": "drop",
    "cap": "One ball gone. Then another. Last ball!",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.554
   },
   {
    "id": "s10",
@@ -147,9 +159,10 @@
    "text": "But purple bricks always drop a power-up. Catch... and Fireball!",
    "shot": "power",
    "cap": "But purple bricks always drop a power-up. Catch... and Fireball!",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.16
   },
   {
    "id": "s11",
@@ -157,9 +170,10 @@
    "text": "Catch holds the ball. The closer to the edge, the wider the angle.",
    "shot": "catch",
    "cap": "Catch holds the ball. The closer to the edge, the wider the angle.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.56
   },
   {
    "id": "s12",
@@ -167,9 +181,10 @@
    "text": "Fireball burns through the orbs, and hits three times as hard.",
    "shot": "fire",
    "cap": "Fireball burns through the orbs, and hits three times as hard.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.247
   },
   {
    "id": "s13",
@@ -177,9 +192,10 @@
    "text": "She caught it on the very edge... lined it up... and let go!",
    "shot": "slowmo",
    "cap": "She caught it on the very edge... lined it up... and let go!",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.943
   },
   {
    "id": "s14",
@@ -187,19 +203,21 @@
    "text": "Orb, one. Hit, one. Cyclops, twenty-five. Level clear, ten!",
    "shot": "tally",
    "cap": "Orb, one. Hit, one. Cyclops, twenty-five. Level clear, ten!",
-   "gap": 1.0,
+   "gap": 0.7,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 4.219
   },
   {
    "id": "s15",
    "who": "N",
-   "text": "Three hundred and one. Nina wins, by one point!",
+   "text": "Nina wins, by one point!",
    "shot": "win",
-   "cap": "Three hundred and one. Nina wins, by one point!",
-   "gap": 0.12,
+   "cap": "Nina wins, by one point!",
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.871
   },
   {
    "id": "s16",
@@ -207,9 +225,10 @@
    "text": "Vance went the same purple as those power-up bricks.",
    "shot": "fume",
    "cap": "Vance went the same purple as those power-up bricks.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.92
   },
   {
    "id": "n90",
@@ -217,9 +236,10 @@
    "text": "Brick Blitz is free on Pulsebox.",
    "shot": "cta",
    "cap": "Brick Blitz is free on Pulsebox.",
-   "gap": 0.3,
+   "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.898
   },
   {
    "id": "n91",
@@ -229,7 +249,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ],
  "master": {
