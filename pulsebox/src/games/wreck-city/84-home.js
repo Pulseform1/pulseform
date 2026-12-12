@@ -103,21 +103,21 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 </g>
 <g class="mc-smoke" fill="#8a8f99" opacity=".55"><circle cx="216" cy="104" r="6"/><circle cx="222" cy="94" r="8"/><circle cx="230" cy="82" r="10"/></g></g>
 </svg>`;
-  // Endless Waves: a moonlit graveyard. Moon, tombstones, a dead tree and drifting fog.
-  const ART_ZED = `<svg class="mc-art" viewBox="0 0 260 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
-<circle cx="200" cy="44" r="40" fill="#c9f08a" opacity=".1"/><circle cx="200" cy="44" r="26" fill="#eef3cf" stroke="#14161c" stroke-width="3"/>
-<circle cx="192" cy="38" r="5" fill="#d3dbae"/><circle cx="208" cy="52" r="4" fill="#d3dbae"/><circle cx="206" cy="34" r="2.6" fill="#d3dbae"/>
-<defs><linearGradient id="mcHill" x2="1"><stop offset="0" stop-color="#0d2214" stop-opacity="0"/><stop offset=".28" stop-color="#0d2214"/></linearGradient></defs><path d="M0 132q60-18 130-8t130-6v42H0z" fill="url(#mcHill)"/>
-<g fill="#0a120c"><path d="M96 130l3-40-12-14 3-2 11 12 1-22-10-12 3-2 9 10 3-16 4 1-3 20 10-8 2 3-12 11-1 24 14-10 2 3-15 13-2 29z"/></g>
-<g stroke="#14161c" stroke-width="3" stroke-linejoin="round">
-<path d="M128 138v-26a12 12 0 0 1 24 0v26z" fill="#566070"/><path d="M178 140v-20a10 10 0 0 1 20 0v20z" fill="#4a5363"/>
-<path d="M216 138v-14h-8v-8h8v-8h8v8h8v8h-8v14z" fill="#566070"/><path d="M60 140v-16a9 9 0 0 1 18 0v16z" fill="#4a5363"/>
-</g>
-<text x="140" y="124" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="9" fill="#8d96a6">RIP</text>
-<path d="M130 116h20M182 128h12" stroke="#3b4350" stroke-width="2"/>
-<g class="mc-fog" fill="#cfe8d4"><ellipse cx="70" cy="146" rx="70" ry="10" opacity=".16"/><ellipse cx="190" cy="140" rx="80" ry="9" opacity=".14"/><ellipse cx="250" cy="150" rx="60" ry="8" opacity=".18"/></g>
-<g class="mc-fog f2" fill="#cfe8d4"><ellipse cx="130" cy="152" rx="90" ry="9" opacity=".16"/><ellipse cx="20" cy="138" rx="50" ry="7" opacity=".12"/></g>
-</svg>`;
+  // Endless Waves: a moonlit graveyard (the original card art): a glowing moon, flapping bats, tombstones, blinking
+  // eyes between the graves, a zombie hand clawing up out of fresh dirt (faster on hover) and drifting fog
+  const ART_ZED = `<svg class="mc-art zart" viewBox="0 0 220 160" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+<defs><radialGradient id="mcZMoon" cx=".5" cy=".5" r=".5"><stop offset=".55" stop-color="#f4f7d0"/><stop offset=".7" stop-color="#d9ff9a" stop-opacity=".45"/><stop offset="1" stop-color="#b6ff6a" stop-opacity="0"/></radialGradient></defs>
+<circle class="zm" cx="166" cy="40" r="44" fill="url(#mcZMoon)"/><circle cx="166" cy="40" r="24" fill="#eef3c2" stroke="#14161c" stroke-width="3"/><circle cx="158" cy="34" r="5" fill="#cfd7a0"/><circle cx="174" cy="48" r="3.5" fill="#cfd7a0"/><circle cx="172" cy="30" r="2.5" fill="#cfd7a0"/>
+<g class="zbat b1"><path d="M0 0 q-6 -7 -14 -3 q4 1 4 5 q-4 -2 -7 1 q6 1 9 5 q4 -4 8 -4 q4 0 8 4 q3 -4 9 -5 q-3 -3 -7 -1 q0 -4 4 -5 q-8 -4 -14 3z" fill="#14161c"/></g>
+<g class="zbat b2"><path d="M0 0 q-6 -7 -14 -3 q4 1 4 5 q-4 -2 -7 1 q6 1 9 5 q4 -4 8 -4 q4 0 8 4 q3 -4 9 -5 q-3 -3 -7 -1 q0 -4 4 -5 q-8 -4 -14 3z" fill="#14161c"/></g>
+<path d="M0 160 V128 Q50 112 110 120 T220 112 V160Z" fill="#0c120d"/>
+<g fill="#3a4152" stroke="#14161c" stroke-width="4" stroke-linejoin="round"><path d="M24 132 v-34 a16 16 0 0 1 32 0 v34z"/><path d="M182 128 v-26 a13 13 0 0 1 26 0 v26z"/><path d="M66 134 v-16 h-8 v-8 h8 v-8 h8 v8 h8 v8 h-8 v16z"/></g>
+<text x="40" y="112" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="12" fill="#6b7488">RIP</text>
+<g class="zeye"><circle cx="150" cy="122" r="2.6" fill="#c6ff4a"/><circle cx="159" cy="122" r="2.6" fill="#c6ff4a"/></g>
+<g class="zeye e2"><circle cx="38" cy="146" r="2.2" fill="#ff4a3a"/><circle cx="46" cy="146" r="2.2" fill="#ff4a3a"/></g>
+<g class="zhand"><path d="M110 172 L112 126 Q131 118 150 126 L153 172Z" fill="#7d8f68" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/><path d="M118 160 l4 -10 M126 158 l-3 -9 M134 156 l4 -9 M142 157 l-3 -9" stroke="#3b2a1e" stroke-width="2"/><path d="M117 155 L145 152" stroke="#3b2a1e" stroke-width="1.6"/><path d="M107 172 L108 146 l5 4 l4 -7 l5 6 l5 -8 l5 7 l6 -6 l4 7 l6 -5 l3 6 l5 -2 L156 172Z" fill="#4b3a5c" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/><path d="M114 160 l3 10 M130 156 l-2 12 M146 158 l2 10" stroke="#2f2440" stroke-width="2"/><g class="zf f1"><polyline points="113,104 108,86 103,74" stroke="#14161c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline points="113,104 108,86 103,74" stroke="#7d8f68" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M105 87 h6" stroke="#4f5e42" stroke-width="1.6"/><path d="M106.3 73.7 L101.4 67.1 L100.4 76.2Z" fill="#5b4a2c" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/></g><g class="zf f2"><polyline points="124,100 123,78 119,63" stroke="#14161c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline points="124,100 123,78 119,63" stroke="#7d8f68" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M120 79 h6" stroke="#4f5e42" stroke-width="1.6"/><path d="M122.3 63.1 L118.4 55.9 L116.2 64.8Z" fill="#5b4a2c" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/></g><g class="zf f3"><polyline points="136,100 139,79 137,65" stroke="#14161c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline points="136,100 139,79" stroke="#7d8f68" stroke-width="7" stroke-linecap="round" fill="none"/><polyline points="139,79 137,65" stroke="#14161c" stroke-width="7" stroke-linecap="round" fill="none"/><polyline points="139,79 137,65" stroke="#efe6cc" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="139" cy="79" r="3.6" fill="#efe6cc" stroke="#14161c" stroke-width="2"/><circle cx="139" cy="82" r="2.6" fill="#9b1a1f"/></g><g class="zf f4"><polyline points="147,104 152,88 155,77" stroke="#14161c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline points="147,104 152,88 155,77" stroke="#7d8f68" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M149 89 h6" stroke="#4f5e42" stroke-width="1.6"/><path d="M157.8 78.8 L158.0 70.6 L151.6 77.1Z" fill="#5b4a2c" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/></g><g class="zf f5"><polyline points="108,122 96,112 91,101" stroke="#14161c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none"/><polyline points="108,122 96,112 91,101" stroke="#7d8f68" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M93 113 h6" stroke="#4f5e42" stroke-width="1.6"/><path d="M94.3 100.6 L89.2 94.1 L88.5 103.2Z" fill="#5b4a2c" stroke="#14161c" stroke-width="2" stroke-linejoin="round"/></g><path d="M106 128 Q103 110 110 100 Q130 92 150 100 Q157 112 152 128 Q130 136 106 128Z" fill="#7d8f68" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/><path d="M116 104 q8 -4 12 3 q-6 6 -12 -3z" fill="#5f7350"/><path d="M140 118 q6 -2 8 4 q-5 3 -8 -4z" fill="#5f7350"/><path d="M114 124 q6 -8 4 -16 M128 126 q2 -10 -2 -18" stroke="#56684a" stroke-width="1.8" fill="none"/><ellipse cx="139" cy="110" rx="7" ry="5" fill="#9b1a1f" stroke="#14161c" stroke-width="2.5"/><ellipse cx="139" cy="110" rx="3.4" ry="2.2" fill="#e8dcc0"/><path d="M112 136 l8 -2 M114 132 l2 7 M119 131 l2 7 M124 130 l2 7" stroke="#14161c" stroke-width="1.8"/><path class="zblood" d="M140 115 q1 6 -1 10 q-2 3 1 6" stroke="#c4161e" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="147" cy="133" r="2.4" fill="#c4161e"/></g>
+<path d="M84 160 q8 -18 22 -14 q10 -12 28 -6 q16 -10 30 4 q12 -2 16 16z" fill="#2a1f17" stroke="#14161c" stroke-width="4"/><circle cx="96" cy="150" r="3" fill="#4a3828"/><circle cx="150" cy="148" r="2.5" fill="#4a3828"/>
+</svg><i class="zfog f1"></i><i class="zfog f2"></i>`;
 
   /* ---------- the home screen ---------- */
   const HOME_CSS = `
@@ -138,13 +138,10 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .wp-bar .u-cash{font-size:var(--u-f4)}
 .wc-modes{flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(10px,1.6vh,14px)}
 .wc-mode{position:relative;flex:1 0 auto;max-height:250px;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto 1fr;align-items:start;min-height:clamp(132px,22vh,214px);padding:12px 12px 12px 16px;border:var(--u-bd);border-radius:var(--u-r4);box-shadow:var(--u-sh3);overflow:hidden;text-align:left;cursor:pointer;isolation:isolate;animation:uIn .35s cubic-bezier(.2,.9,.3,1) backwards}
-.wc-mode.zed{animation-delay:.06s}
 .wc-mode.city{background:linear-gradient(90deg,#c7262f 0,#c7262f 38%,#a81c25 100%)}
-.wc-mode.zed{background:linear-gradient(90deg,#1c5a29 0,#1c5a29 38%,#143e1d 100%)}
 .wc-mode .mc-art{position:absolute;right:0;bottom:0;height:100%;width:auto;max-width:78%;z-index:-1;pointer-events:none}
 .wc-mode::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none}
 .wc-mode.city::before{background:linear-gradient(90deg,#c7262f 22%,rgba(199,38,47,0) 58%)}
-.wc-mode.zed::before{background:linear-gradient(90deg,#1c5a29 22%,rgba(28,90,41,0) 58%)}
 .mc-t{grid-column:1/3;font:400 clamp(26px,4.2vh,36px)/.95 var(--u-fh);color:#fff;-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--u-ink)}
 .mc-s{grid-column:1/3;margin-top:4px;font:800 var(--u-f1)/1.2 var(--u-fb);letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.82);text-shadow:0 1px 0 var(--u-ink)}
 .mc-r{grid-column:1;justify-self:start;display:inline-flex;align-items:center;gap:5px;margin-top:7px;padding:3px 9px 3px 6px;border-radius:999px;background:rgba(14,16,20,.55);font:400 var(--u-f2)/1.15 var(--u-fh);color:#fff;white-space:nowrap}
@@ -155,6 +152,36 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 @media (max-width:400px){.mc-chip .l1{display:none}.mc-chip .l2{display:inline}}.mc-chip svg{font-size:15px}.mc-chip .dn{font-size:12px;color:var(--u-sub)}
 .mc-play{grid-column:2;grid-row:4;align-self:end;display:inline-flex;align-items:center;gap:7px;border:var(--u-bd);border-radius:var(--u-r3);padding:8px 18px;background:var(--u-gold);color:var(--u-ink);font:400 clamp(20px,3vh,26px)/1 var(--u-fh);box-shadow:var(--u-sh2),inset 0 -4px 0 rgba(0,0,0,.14);cursor:pointer}
 .mc-play svg{font-size:.8em}
+.wc-mode.zed{background:radial-gradient(circle at 80% 26%,rgba(200,255,140,.32),transparent 38%),linear-gradient(172deg,#0f1424 0%,#18233a 38%,#1e3a24 72%,#2f6420 100%);animation:uIn .35s cubic-bezier(.2,.9,.3,1) .06s backwards,zGlow 3.2s ease-in-out infinite}
+@keyframes zGlow{50%{box-shadow:var(--u-sh3),0 0 28px 2px rgba(155,255,80,.35)}}
+.wc-mode.zed::before{background:linear-gradient(90deg,rgba(15,20,36,.55) 10%,rgba(15,20,36,0) 46%)}
+.wc-mode.zed .mc-art{max-width:72%}
+.wc-mode.zed .mc-t{position:relative;justify-self:start;color:#c6ff4a;font-family:'Lilita One','Arial Black',sans-serif;letter-spacing:.01em;text-shadow:0 0 14px rgba(170,255,70,.75),0 4px 0 #234d12}
+.wc-mode.zed .mc-t:after{content:'';position:absolute;left:30%;top:93%;width:7px;height:9px;background:#9be15d;border:3px solid #14161c;border-top:0;border-radius:0 0 6px 6px;transform-origin:top;animation:zSlime 2.6s ease-in infinite}
+@keyframes zSlime{0%{transform:scaleY(.3)}70%{transform:scaleY(1.6)}100%{transform:scaleY(.3)}}
+.wc-mode.zed .mc-s{color:#d9ffb0;margin-top:8px}
+.wc-mode.zed .mc-play{grid-column:1;justify-self:start;margin-top:8px;background:#c6ff4a;box-shadow:var(--u-sh2),0 0 16px rgba(198,255,74,.7),inset 0 -4px 0 rgba(0,0,0,.14)}
+.wc-mode.zed .zhand{transform-box:fill-box;transform-origin:50% 100%;animation:zRise 3.4s ease-in-out infinite}
+@keyframes zRise{0%,100%{transform:translateY(10px) rotate(-4deg)}45%{transform:translateY(-10px) rotate(5deg)}60%{transform:translateY(-7px) rotate(-6deg)}}
+.wc-mode.zed .zf{transform-box:fill-box;transform-origin:50% 100%;animation:zClaw 1.3s ease-in-out infinite alternate}
+.wc-mode.zed .f1{animation-delay:-.2s}.wc-mode.zed .f2{animation-delay:-.7s;animation-duration:1.1s}.wc-mode.zed .f3{animation-delay:-.4s;animation-duration:1.5s}.wc-mode.zed .f4{animation-delay:-1s}.wc-mode.zed .f5{transform-origin:100% 100%;animation-duration:1.7s}
+@keyframes zClaw{0%{transform:rotate(-7deg)}55%{transform:rotate(4deg)}70%{transform:rotate(9deg) scaleY(.92)}100%{transform:rotate(-2deg)}}
+.wc-mode.zed .zblood{animation:zDrip 2.2s ease-in infinite}
+@keyframes zDrip{0%{stroke-dasharray:0 30}80%,100%{stroke-dasharray:30 0}}
+.wc-mode.zed:hover .zf{animation-duration:.45s}.wc-mode.zed:hover .zhand,.wc-mode.zed:focus-visible .zhand{animation-duration:1.1s}
+.wc-mode.zed .zbat{animation:zFly 7s linear infinite}
+.wc-mode.zed .zbat path{transform-box:fill-box;transform-origin:center;animation:zFlap .22s ease-in-out infinite alternate}
+.wc-mode.zed .b2{animation-duration:9.5s;animation-delay:-4s}
+@keyframes zFly{0%{transform:translate(230px,30px) scale(.9)}25%{transform:translate(160px,14px) scale(.9)}50%{transform:translate(100px,40px) scale(.9)}75%{transform:translate(40px,18px) scale(.9)}100%{transform:translate(-30px,34px) scale(.9)}}
+@keyframes zFlap{to{transform:scaleY(.35)}}
+.wc-mode.zed .zeye{animation:zBlink 4s steps(1) infinite}.wc-mode.zed .e2{animation-delay:-2.3s}
+@keyframes zBlink{0%,46%,54%,100%{opacity:1}48%,52%{opacity:0}}
+.wc-mode.zed .zm{animation:zMoon 5s ease-in-out infinite}
+@keyframes zMoon{50%{opacity:.6}}
+.zfog{position:absolute;left:-50%;bottom:-8px;width:200%;height:46%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 70%,rgba(190,230,200,.3),transparent 45%),radial-gradient(ellipse at 60% 80%,rgba(190,230,200,.24),transparent 42%),radial-gradient(ellipse at 90% 65%,rgba(190,230,200,.28),transparent 40%);animation:zFog 14s linear infinite}
+.zfog.f2{bottom:-18px;opacity:.7;animation-duration:22s;animation-direction:reverse}
+@keyframes zFog{from{transform:translateX(0)}to{transform:translateX(25%)}}
+@media (prefers-reduced-motion:reduce){.wc-mode.zed *,.wc-mode.zed,.wc-mode.zed .mc-t:after{animation:none!important}}
 .mc-play:active{box-shadow:0 1px 0 var(--u-ink)!important}
 .mc-lamp{animation:mcFlick 5s steps(1) infinite}@keyframes mcFlick{0%,62%,66%,70%,100%{opacity:1}64%,68%{opacity:.25}}
 .mc-smoke{animation:mcSmoke 3.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:bottom}@keyframes mcSmoke{to{transform:translate(4px,-4px) scale(1.12);opacity:.3}}
