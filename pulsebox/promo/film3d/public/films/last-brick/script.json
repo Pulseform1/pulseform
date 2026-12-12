@@ -187,7 +187,7 @@
    "text": "Orb, one. Hit, one. Cyclops, twenty-five. Level clear, ten!",
    "shot": "tally",
    "cap": "Orb, one. Hit, one. Cyclops, twenty-five. Level clear, ten!",
-   "gap": 0.12,
+   "gap": 1.0,
    "mood": "",
    "prompt": ""
   },
@@ -231,5 +231,8 @@
    "mood": "",
    "prompt": ""
   }
- ]
+ ],
+ "master": {
+  "limit": -2
+ }
 }

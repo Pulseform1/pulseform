@@ -114,7 +114,7 @@ export async function makeShots(renderer, tl) {
         if (l > 0) { const kk = ease(clamp(l / (D - fz))); aimC(cam, V(lerp(1.2, 1.15, kk), lerp(2.2, 2.15, kk), lerp(5.6, 5.35, kk)), V(0.5, 0.7, -3), 40); }
         miloAt({ c: miloHi, back: true, armA: [1.2, 0.3], armB: [0.5, 0.5] }); }
       hud({ light: 1, wave: 25, t: T }); flareBtn(W - 150, H * 0.6, 2.95, T > 0.2 ? 1 : T / 0.2, 0, T);
-      if (l > 0) { flash(0.55 * (1 - l / 0.25)); ink2("LIGHT: 1", W * 0.3, H * 0.15, 92, "#ffe08a", (l - 0.1) / 0.4, 0.04); label(cPos(shade0).add(V(0, 0.75, 0)), "SHADE", (l - 0.25) / 0.4, "#c79bff", 100); ink2("FLARE: 3 SEC", W - 250, H * 0.6 - 160, 80, "#ffd8a0", (l - 0.45) / 0.4, 0.05); }
+      if (l > 0) { flash(0.55 * (1 - l / 0.25)); ink2("LIGHT: 1", W * 0.3, H * 0.15, 92, "#ffe08a", (l - 0.1) / 0.4, 0.04); label(cPos(shade0).add(V(0, 0.75, 0)), "SHADE", (l - 0.25) / 0.4, "#c79bff", 100); ink2("FLARE: 3 SEC", W - 250, H * 0.6 + 150, 80, "#ffd8a0", (l - 0.45) / 0.4, 0.05); }
       return R0({ capY: H * 0.84, fx: { vignette: 0.3 } });
     },
 
@@ -241,8 +241,8 @@ export async function makeShots(renderer, tl) {
       if (quake) shake(cam, 0.012 + 0.03 * (lt > stT ? Math.exp(-(lt - stT) * 3) : 0) + 0.008 * Math.max(0, Math.sin(lt * 4)), lt);
       // the eyes out there: open at first, then all shut as she comes
       G.setEyes(lt, 0, { all: 0.8 * (1 - sm(0.6, s8 - 0.6, lt)) });
-      G.onTrail(mb, lerp(E(25), E(19.8), step), lt, { eyesOnly: lt < stT, blink: open, aura: step, eyeGlow: 0.9 });
-      if (lt > stT + 0.4) [0, 1].forEach((i) => { const a = lt - stT - 0.4 - i * 0.3; if (a > 0) G.onTrail(C.gloom[5 + i], lerp(E(19.8), E(18.6 - i * 0.4), eo(a / 0.5)), lt, { side: (i - 0.5) * 0.8, scale: Math.min(1, 0.4 + a * 2) }); });
+      G.onTrail(mb, lerp(E(25), E(20.8), step), lt, { eyesOnly: lt < stT, blink: open, aura: step, eyeGlow: 0.9 });
+      if (lt > stT + 0.4) [0, 1].forEach((i) => { const a = lt - stT - 0.4 - i * 0.3; if (a > 0) G.onTrail(C.gloom[5 + i], lerp(E(20.8), E(19.6 - i * 0.4), eo(a / 0.5)), lt, { side: (i - 0.5) * 0.8, scale: Math.min(1, 0.4 + a * 2) }); });
       if (lt > stT + 0.4 && lt < stT + 1.0) G.ringAt(cPos(mb).setY(0.05), 2.2 + (lt - stT - 0.4) * 4, 0xff3a3a, 1 - (lt - stT - 0.4) / 0.6);
       banner("WAVE 10", "#ff7a7a", lt - 0.02, H * 0.26, 140, Math.max(1.2, s8 - 0.7));
       if (lt > stT) { ink2("THE NIGHT MOTHER", W / 2, H * 0.17, 96, "#ff4a4a", (lt - stT) / 0.3, -0.03); flash(0.35 * Math.exp(-(lt - stT) * 8), "#ff2a3a"); }
@@ -257,10 +257,10 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, sh1 = wordAt(sh, "s9", /^shades/i, 0.25), ba = wordAt(sh, "s9", /^barely/i, 0.7), E9 = sh.E("s9"), tu = E9 - 0.25, k = ease(clamp(lt / D));
       G.setLight(16 / 20, lt); G.fireflies(lt, 0.5); built(["spark", "frost", "storm"]);
       const s = shade0, d = lerp(E(9.8), E(7.6), sm(0, tu, lt)), look = sm(tu, tu + 0.35, lt);
+      G.onTrail(s, d, lt, { reveal: 0, still: look > 0.5 });
       if (lt < tu) aimC(cam, V(lerp(4.6, 4.3, k), lerp(1.3, 1.25, k), lerp(-3.4, -3.8, k)), V(1.6, 0.75, -8.4), 44);
       else { const l = lt - tu, q = eo(l / 0.25); const p = cPos(s); aimC(cam, p.clone().add(V(lerp(3.0, 1.4, q), lerp(0.4, 0.1, q), lerp(1.8, 0.9, q))), p.clone().add(V(0, 0.1, 0)), 40); }
       const cp = cam.position.clone();
-      G.onTrail(s, d, lt, { reveal: 0, still: look > 0.5 });
       if (look > 0) { const p = s.root.position, y0 = s.root.rotation.y, y1 = Math.atan2(cp.x - p.x, cp.z - p.z); let dy = y1 - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); s.root.rotation.y = y0 + dy * look; s.root.updateMatrixWorld(); }
       if (lt < tu) { sparkAt(s, lt, 0.25, 0.5); if (lt > ba - 0.2) { const a = (lt - ba + 0.2) % 0.6; if (a < 0.2) G.zap(G.towerTip("storm"), cPos(s), 0xc58bff, Math.floor(lt * 15), 0.03, 6, 0.3); } hpBar(cPos(s).add(V(0, 0.75, 0)), lerp(1, 0.93, clamp(lt / tu)), 1); }
       if (lt > tu) shake(cam, 0.01 * Math.exp(-(lt - tu) * 6), lt);
@@ -277,14 +277,14 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, bc = wordAt(sh, "s10", /^beacon/i, 0.35), li = wordAt(sh, "s10", /^light/i, 0.6), hi = wordAt(sh, "s10", /^hide/i, 0.9), k = ease(clamp(lt / D));
       G.setLight(16 / 20, lt); G.fireflies(lt); built(["spark", "frost", "storm"]); const bt = bc - 0.15; G.setTower("beacon", sm(bt, bt + 0.25, lt), lt - bt);
       const rk = sm(bt + 0.2, li + 0.1, lt); G.setBeaconRing(rk, lt);
-      aimC(cam, V(lerp(-3.6, -3.5, k), lerp(3.6, 3.4, k), lerp(-2.0, -2.4, k)), V(0.6, 0.4, -8.0), 44);
+      aimC(cam, V(lerp(-4.8, -4.7, k), lerp(5.4, 5.2, k), lerp(0.4, 0.0, k)), V(0.2, 0.3, -9.3), 44);
       const s = shade0, d = lerp(E(10.5), E(8.6), clamp(lt / D)), rev = sm(li - 0.1, li + 0.25, lt), die = hi + 0.35;
       if (lt < die) { G.onTrail(s, d, lt, { reveal: rev, flash: rev > 0.5 && Math.sin(lt * 30) > 0.3 ? 0.4 : 0 }); if (lt > li) { sparkAt(s, lt, li, 0.2); if ((lt - li) % 0.4 < 0.15) G.zap(G.towerTip("storm"), cPos(s), 0xc58bff, Math.floor(lt * 15), 0.035, 6, 0.3); }
         hpBar(cPos(s).add(V(0, 0.75, 0)), lt < li ? 0.9 : lerp(0.9, 0.05, (lt - li) / (die - li)), 1); }
-      else pop("sh1", lt - die, cPos(s), "#c79bff", 34, 1.2);
-      if (lt > bc - 0.05) label(G.towerTip("beacon").add(V(0, 0.6, 0)), "BEACON", (lt - bc) / 0.3, "#fff1c4", 92, 0, 0, 0.04);
+      else pop("sh1", lt - die, G.trailPos(lerp(E(10.5), E(8.6), clamp(die / D)), 0.5), "#c79bff", 34, 1.2);
+      if (lt > bc - 0.05) label(G.towerTip("beacon").add(V(0, -1.9, 0)), "BEACON", (lt - bc) / 0.3, "#fff1c4", 92, 0, 0, 0.04);
       if (lt > li && lt < die + 0.1) label(cPos(s).add(V(0, 0.95, 0)), "REVEALED", (lt - li - 0.1) / 0.3, "#c79bff", 92);
-      if (lt > hi - 0.05) ink2("NO HIDING", W / 2, H * 0.62, 104, "#fff1c4", (lt - hi) / 0.3, -0.04);
+      if (lt > hi - 0.05) ink2("NO HIDING", W / 2, H * 0.16, 104, "#fff1c4", (lt - hi) / 0.3, -0.04);
       hud({ light: 16, wave: 11, t: lt });
       return R0({ capY: H * 0.84 });
     },
@@ -300,14 +300,14 @@ export async function makeShots(renderer, tl) {
       const pack = [...C.gloom.slice(0, 5), ...C.skitter.slice(0, 3)];
       pack.forEach((c, i) => { const d0 = E(18 - i * 0.62), d = lt < land ? d0 + lt * 0.6 : d0 + land * 0.6; G.onTrail(c, d, lt, { stun: lt > land ? 1 : 0, burn: lt > land ? clamp(1 - (lt - land) / 2.5) : 0, still: lt > land, side: ((i % 3) - 1) * 0.35, fast: c.kind === "skitter" }); });
       if (lt > prs && lt < land) { const a = (lt - prs) / 0.7, p = cen.clone().add(V(0, lerp(9, 0.6, a * a), 0)); G.sparkAt(p, 0xfff2b0, 1.4); G.beam(p, p.clone().add(V(0, 1.6, 0)), 0xffd36a, 0.08, 0.8); }
-      if (lt > land) { const a = lt - land; G.flashL.position.copy(cen).add(V(0, 1.5, 0)); G.flashL.intensity = 60 * Math.exp(-a * 4); G.ringAt(cen, 1 + a * 14, 0xffe08a, Math.max(0, 1 - a / 0.6)); G.burst("flare", a, cen.clone().add(V(0, 0.4, 0)), 90, ["#ffd36a", "#ffffff", "#ff8a3a", "#fff2b0"], 9, 0.9, { up: 3, g: 4, size: 0.18 });
+      if (lt > land) { const a = lt - land; G.flashL.position.copy(cen).add(V(0, 1.5, 0)); G.flashL.intensity = 28 * Math.exp(-a * 6); G.ringAt(cen, 1 + a * 14, 0xffe08a, Math.max(0, 1 - a / 0.6)); G.burst("flare", a, cen.clone().add(V(0, 0.4, 0)), 90, ["#ffd36a", "#ffffff", "#ff8a3a", "#fff2b0"], 9, 0.9, { up: 3, g: 4, size: 0.18 });
         G.sparkAt(cen.clone().add(V(0, 0.8, 0)), 0xfff2b0, 6 * Math.exp(-a * 3) + 0.5); }
       flareBtn(W - 160, H * 0.6, lt > prs ? 30 - (lt - prs) : 0, 1, lt > prs - 0.1 && lt < prs + 0.15 ? 1 : 0, lt);
       if (lt > prs - 0.2 && lt < prs + 0.4) kit.draw((g) => { const [x, y] = [W - 160 + 30, H * 0.6 + 40]; g.save(); g.globalAlpha = clamp((lt - prs + 0.2) * 5); g.fillStyle = "#f6f4ef"; g.strokeStyle = INK; g.lineWidth = 8; g.beginPath(); g.ellipse(x, y, 34, 40, -0.4, 0, TAU); g.fill(); g.stroke(); g.restore(); });
+      flash(0.45 * Math.exp(-Math.max(0, lt - land) * 9) * (lt > land ? 1 : 0), "#fff6d0");
       if (lt > fl - 0.05) banner("FLARE!", "#ffd36a", lt - land + 0.05, H * 0.27, 150, 1.4);
       if (lt > stn - 0.05) ink2("STUN", W * 0.32, H * 0.55, 110, "#ffe28a", (lt - stn) / 0.25, -0.08);
       if (lt > bu - 0.05) ink2("+ BURN", W * 0.62, H * 0.6, 110, "#ff8a3a", (lt - bu) / 0.25, 0.06);
-      flash(0.5 * bk * bk, "#fff6d0");
       hud({ light: 16, wave: 14, t: lt });
       return R0({ capY: H * 0.84 });
     },
@@ -318,7 +318,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, re = wordAt(sh, "s12", /^recharging/i, 0.8), k = ease(clamp(lt / D)), on = wordAt(sh, "s12", /^one/i, 0.45);
       G.setLight(1 / 20, lt, 0.35 + 0.3 * Math.max(0, Math.sin(lt * 3))); built(TOW, 1, lt); G.fireflies(lt, 0.6);
       ots(k, { x0: 1.3, x1: 1.2, z0: 6.4, z1: 5.8, y0: 2.35, y1: 2.25, lx: 0.5, ly: 0.7, lz: -3, fov: 40 }); whipDraw(whip(cam, lt, 1));
-      const sd = lerp(E(7.5), E(5.6), clamp(lt / D)); G.onTrail(shade0, sd, lt, { reveal: 0 });
+      const sd = lerp(E(6.2), E(4.4), clamp(lt / D)); G.onTrail(shade0, sd, lt, { reveal: 0 });
       miloAt({ c: miloHi, back: true, armA: [1.2, 0.3], armB: [0.5, 0.5] });
       const cd = 3 + (D - lt) * (2 / D) + 0.2; hud({ light: 1, wave: 25, t: lt }); flareBtn(W - 150, H * 0.6, cd, 1, 0, lt);
       if (lt > on - 0.05) ink2("1 LIGHT", W * 0.3, H * 0.15, 92, "#ffe08a", (lt - on) / 0.3, 0.04);
@@ -331,9 +331,10 @@ export async function makeShots(renderer, tl) {
     count(lt, sh) {
       const cam = use(G), D = sh.dur, ws = [/^three/i, /^two/i, /^one/i].map((re, i) => wordAt(sh, "s13", re, 0.15 + i * 0.3)), on = ws[2], k = ease(clamp(lt / D));
       G.setLight(1 / 20, lt * 0.4, 0.55 + 0.4 * Math.max(0, Math.sin(lt * 2))); built(TOW, 1, lt * 0.4); G.fireflies(lt * 0.4, 0.5);
-      const s = shade0, sd = lerp(E(3.4), E(1.2), sm(-0.4, D, lt)), rev = sm(E(2.8), E(1.6), sd), turn = sm(on, on + 0.25, lt);
-      G.onTrail(s, sd, lt * 0.4, { reveal: rev, still: true, blink: 1 }); s.root.rotation.y += 0.9 * turn; s.eyes.scale.multiplyScalar(1 + 0.35 * turn);
-      const p = cPos(s); aimC(cam, V(lerp(-1.5, -1.35, k), lerp(1.3, 1.25, k), lerp(1.6, 1.3, k)), V(lerp(0.6, 1.0, k), 0.9, lerp(-3.0, -3.4, k)), 40);
+      const s = shade0, sd = lerp(E(2.9), E(1.3), sm(-0.4, D, lt)), rev = sm(E(2.6), E(1.6), sd), turn = sm(on, on + 0.25, lt);
+      aimC(cam, V(lerp(1.9, 1.8, k), lerp(1.35, 1.3, k), lerp(-7.0, -6.6, k)), V(0.15, 1.0, -0.8), 40); const cp = cam.position.clone();
+      G.onTrail(s, sd, lt * 0.4, { reveal: rev, still: true, blink: 1 }); if (turn > 0) { const q = s.root.position, y0 = s.root.rotation.y; let dy = Math.atan2(cp.x - q.x, cp.z - q.z) - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); s.root.rotation.y = y0 + dy * turn; s.root.updateMatrixWorld(); } s.eyes.scale.multiplyScalar(1 + 0.35 * turn);
+      const p = cPos(s);
       if (lt > on) shake(cam, 0.012 * Math.exp(-(lt - on) * 5), lt);
       miloAt({ c: miloHi, back: true, armA: [1.4, 0.25], armB: [0.5, 0.5], t: lt * 0.4 });
       const cd = lt < ws[0] ? 3.2 : lt < ws[1] ? 3 : lt < ws[2] ? 2 : 1; flareBtn(W - 150, H * 0.6, cd, 1, 0, lt);
@@ -350,11 +351,11 @@ export async function makeShots(renderer, tl) {
       aimC(cam, V(1.6, 1.7, -5.8), V(0.1, 1.0, -0.5), 44); shake(cam, 0.05 * bk, lt);
       const cen = G.trailPos(sd, 0);
       if (lt < land) { const q = clamp(lt / land), p = cen.clone().add(V(0, lerp(8, 0.6, q * q), 0)); G.sparkAt(p, 0xfff2b0, 1.6); G.beam(p, p.clone().add(V(0, 2, 0)), 0xffd36a, 0.09, 0.8); }
-      else { G.flashL.position.copy(cen).add(V(0, 1.5, 0)); G.flashL.intensity = 70 * Math.exp(-a * 3); G.ringAt(cen, 1 + a * 12, 0xffe08a, Math.max(0, 1 - a / 0.6)); G.burst("flare2", a, cen.clone().add(V(0, 0.5, 0)), 110, ["#ffd36a", "#ffffff", "#ff8a3a", "#fff2b0"], 9, 1, { up: 3, g: 4, size: 0.2 }); }
+      else { G.flashL.position.copy(cen).add(V(0, 1.5, 0)); G.flashL.intensity = 30 * Math.exp(-a * 5); G.ringAt(cen, 1 + a * 12, 0xffe08a, Math.max(0, 1 - a / 0.6)); G.burst("flare2", a, cen.clone().add(V(0, 0.5, 0)), 110, ["#ffd36a", "#ffffff", "#ff8a3a", "#fff2b0"], 9, 1, { up: 3, g: 4, size: 0.2 }); }
       miloAt({ dir: 1, expr: "determined", armA: [1.7, 0.1], armB: [0.6, 0.5] });
       flareBtn(W - 150, H * 0.6, lt > fl ? 30 - (lt - fl) : 0, 1, lt < fl + 0.2 ? 1 : 0, lt, 1.15);
+      flash(0.6 * Math.exp(-a * 8) * (lt > land ? 1 : 0), "#fff6d0");
       banner("FLARE!", "#ffd36a", lt - land + 0.05, H * 0.3, 190, 2);
-      flash(0.75 * bk * bk, "#fff6d0");
       hud({ light: 1, wave: 25, t: lt });
       return R0({ capY: H * 0.84 });
     },
@@ -369,10 +370,10 @@ export async function makeShots(renderer, tl) {
       if (lt < die) { G.onTrail(s, sd, lt, { reveal: 1, stun: 1, still: true, flash: lt > fire0 && Math.sin(lt * 40) > 0 ? 0.5 : 0 });
         if (lt > fire0) { const c = cPos(s); sparkAt(s, lt, fire0, 0.16); G.zap(G.towerTip("storm"), c, 0xc58bff, Math.floor(lt * 20), 0.04, 7, 0.35); if ((lt - fire0) % 0.3 < 0.2) G.ringAt(V(p0.x, 0, p0.z), 0.6 + ((lt - fire0) % 0.3) * 6, 0xff8a3a, 0.8); hpBar(c.clone().add(V(0, 0.75, 0)), lerp(1, 0.04, (lt - fire0) / (die - fire0)), 1); }
         else hpBar(cPos(s).add(V(0, 0.75, 0)), 1, 1); }
-      else { pop("sh2", lt - die, cPos(s), "#c79bff", 44, 1.4); coin(cPos(s).add(V(0, 0.4, 0)), 18, (lt - die) / 0.9); }
+      else { pop("sh2", lt - die, p0.clone().setY(0.5), "#c79bff", 44, 1.4); coin(p0.clone().setY(0.9), 18, (lt - die) / 0.9); }
       miloAt({ dir: 1, expr: lt > die ? "happy" : "determined", look: [0, 0], armA: lt > die ? [2.6, 0.3] : [0.6, 0.5], armB: lt > die ? [2.6, 0.3] : [0.6, 0.5] });
-      if (lt < cl) label(cPos(s).add(V(0, 1.0, 0)), "STUNNED", lt / 0.3, "#ffe28a", 96);
-      if (lt > cl - 0.05 && lt < die) label(cPos(s).add(V(0, 1.0, 0)), "REVEALED", (lt - cl) / 0.3, "#c79bff", 96);
+      if (lt < cl) label(cPos(s).add(V(0, -0.95, 0)), "STUNNED", lt / 0.3, "#ffe28a", 96);
+      if (lt > cl - 0.05 && lt < die) label(cPos(s).add(V(0, -0.95, 0)), "REVEALED", (lt - cl) / 0.3, "#c79bff", 96);
       if (lt > die) banner("GOT IT!", "#3dff7a", lt - die, H * 0.27, 140, 1.4);
       hud({ light: 1, wave: 25, t: lt });
       return R0({ capY: H * 0.84 });
@@ -396,7 +397,7 @@ export async function makeShots(renderer, tl) {
     tease(lt, sh) {
       const cam = use(G), D = sh.dur, to = wordAt(sh, "s17", /^tomorrow/i, 0.4), tw = wordAt(sh, "s17", /^two/i, 0.75), E17 = sh.E("s17"), stT = E17 + 0.1;
       if (lt < to - 0.1) { G.setMood("dawn"); G.setLight(1 / 20, lt); built(TOW); const k = ease(clamp(lt / to));
-        aimC(cam, V(lerp(1.9, 1.7, k), lerp(0.7, 0.68, k), lerp(2.2, 1.9, k)), V(0.5, 0.45, 0), 44);
+        aimC(cam, V(lerp(2.7, 2.5, k), lerp(1.05, 1.0, k), lerp(3.5, 3.2, k)), V(0.55, 0.55, 0.4), 44);
         miloAt({ pos: V(0.75, 0, 0.6), dir: -1, expr: "peace", sit: 0.32, blink: false, armA: [0.2, 1.4], armB: [0.2, 1.4], tint: tint.dawn }); kit.zzz(mhead(V(0.75, 0, 0.6)).add(V(0.15, -0.1, 0)), lt);
         return R0({ capY: H * 0.84, exposure: 1.0 }); }
       G.setMood("frost"); G.setLight(0, lt); G.focus(V(G.FX0, 0, -10), 16);
@@ -406,7 +407,7 @@ export async function makeShots(renderer, tl) {
       ink2("FROSTFEN", W / 2, H * 0.17, 120, "#bfe8ff", (l - 0.1) / 0.35, -0.03);
       if (lt > tw - 0.1) ink2("2 TRAILS", W / 2, H * 0.245, 96, "#ffffff", (lt - tw) / 0.3, 0.03);
       black(sm(D - 0.22, D, lt));
-      return R0({ capY: H * 0.84, fx: { vignette: 0.34 } });
+      return R0({ capY: H * 0.84, fx: { vignette: 0.5 }, exposure: 0.68 });
     },
   };
 

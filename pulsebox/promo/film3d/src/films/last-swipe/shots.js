@@ -158,7 +158,7 @@ export async function makeShots(renderer, tl) {
   const gameCam = (cam, o = {}) => aim(cam, V(0.15 + (o.dx || 0), 2.55 + (o.dy || 0), 11.2 + (o.dz || 0)), V(0.15 + (o.lx || 0), 3.95 + (o.ly || 0), 0.6), o.fov ?? 46);
   const BN = G.board.position.clone(), N0 = V(Math.sin(G.board.rotation.y), 0, Math.cos(G.board.rotation.y));
   const R0B = V(Math.cos(G.board.rotation.y), 0, -Math.sin(G.board.rotation.y)), BP = (r, n, y = 0) => BN.clone().addScaledVector(R0B, r).addScaledVector(N0, n).add(V(0, y, 0));
-  const boardCam = (cam, k, o = {}) => aim(cam, BP(o.x ?? 0.2, lerp(o.d0 ?? 9.8, o.d1 ?? 9.0, k), lerp(2.1, 2.3, k)), BP(o.lx ?? 0, 0, o.ly ?? 2.9), 46);
+  const boardCam = (cam, k, o = {}) => aim(cam, BP(o.x ?? 0.2, lerp(o.d0 ?? 11.6, o.d1 ?? 10.8, k), lerp(2.2, 2.4, k)), BP(o.lx ?? 0, 0, o.ly ?? 3.1), 46);
   const BCROWD = [[-1.95, 1.1], [1.95, 1.1], [-2.3, 2.0], [2.35, 2.1], [-1.5, 2.9], [1.6, 3.0]];
   const crowdB = (lt, f) => BCROWD.forEach(([r, n], i) => { const c = folk[i], p = BP(r, n); P(c, { pos: p, dir: r < 0 ? 1 : -1, expr: "happy", armA: [0.4, 0.3], armB: [0.4, 0.3], t: lt + i, ...f(lt, i, p) }); });
 
@@ -177,17 +177,17 @@ export async function makeShots(renderer, tl) {
       if (lt > fz) { const l = lt - fz; flash(0.6 * (1 - l / 0.25));
         const go = wordAt(sh, "h2", /^golden/i, 0.3), bo = wordAt(sh, "h2", /^bomb/i, 0.85), it = RC.state(FZ).items, M = it.find((x) => x.gold), B = it.find((x) => x.kind === "bomb");
         ring(gw(M.x, M.y), (lt - go) / 0.4, "#ffe36e", 90, lt); label(gw(M.x, M.y - 110), "GOLD", (lt - go) / 0.4, "#ffe36e", 92);
-        ring(gw(B.x, B.y), (lt - bo) / 0.4, "#ff3a3a", 80, lt); label(gw(B.x - 60, B.y + 120), "BOMB", (lt - bo) / 0.4, "#ff5a4a", 92); }
+        ring(gw(B.x, B.y), (lt - bo) / 0.4, "#ff3a3a", 80, lt); label(gw(B.x + 30, B.y + 110), "BOMB", (lt - bo) / 0.4, "#ff5a4a", 92); }
       return R0({ capY: H * 0.84 });
     },
 
     // 3. Rewind to the start. (the cove from above and in front, everything running backwards)
     rewind(lt, sh) {
       const cam = use(G), D0 = sh.dur, k = ease(clamp(lt / D0)), gt = lerp(FZ, -2.3, Math.pow(clamp(lt / (D0 - 0.1)), 0.7)); G.focus(V(0, 2, 2), 14); G.setBoard(0);
-      aim(cam, V(lerp(3.5, -3.0, k), lerp(4.5, 6.0, k), lerp(14, 16, k)), V(0, 3.4, 0.6), 50);
+      aim(cam, V(lerp(3.5, -3.0, k), lerp(5.5, 7.0, k), lerp(18, 20, k)), V(0, 4.6, 0.6), 50);
       const s = showRun(RC, gt, { lt: -lt }); player(zara, s, lt); crowd(lt, watchO);
       rewindFx(Math.sin(clamp(lt / D0) * Math.PI) * 0.5 + 0.1, lt); kit.draw((g) => { g.fillStyle = "rgba(29,20,48,.7)"; g.beginPath(); g.roundRect(W / 2 - 300, 130, 600, 140, 70); g.fill(); }); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
-      return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
+      return R0({ capY: H * 0.7 });
     },
 
     // 4. Fruit Frenzy. Swipe to slice. Never touch a bomb. (down onto the cove and the stage; a wave of fruit, sliced; a bomb
@@ -244,7 +244,7 @@ export async function makeShots(renderer, tl) {
           txt(g, n, -w / 2 + 44, -2, 64, on ? "#ffffff" : c, "left", 1, 0.14); g.font = "800 38px Nunito, sans-serif"; g.textAlign = "right"; g.textBaseline = "middle"; g.fillStyle = on ? "#2a1004" : "rgba(255,240,210,.9)"; g.fillText(d, w / 2 - 40, 2); g.restore(); }); });
       if (lt > sx - 0.1) banner("60 SECONDS", "#ffe36e", lt - sx + 0.1, H * 0.43, 120, 9);
       if (lt > mo - 0.1) banner("MOST POINTS WINS", "#ffffff", lt - mo + 0.1, H * 0.5, 92, 9);
-      return R0({ capY: H * 0.86 });
+      return R0({ capY: H * 0.91 });
     },
 
     // 8. Hugo went first. Three in one swipe: combo bonus! (the game view, Midnight board, Rainbow blade)
@@ -278,7 +278,7 @@ export async function makeShots(renderer, tl) {
       const mp = BP(0.75, 2.2); P(hugo, { pos: mp, dir: -1, back: false, expr: lt > fi ? "laugh" : "smug", armA: [0.3, 0.4], armB: lt > fi ? [2.4 + Math.sin(lt * 5) * 0.1, 0.4] : [0.9, 1.4] });
       crowdB(lt, (l, i) => (lt > fi ? cheerO(l, i) : watchO(l, i)));
       if (lt > fi - 0.1) label(BP(0, 0, 6.5), "216", (lt - fi) / 0.4, "#ffe36e", 150);
-      return R0({ capY: H * 0.88 });
+      return R0({ capY: H * 0.68 });
     },
 
     // 11. Zara's turn. Ten seconds in... a bomb. (the game view: Oak board, Steel blade; a lemon, a kiwi, and the bomb)
@@ -297,7 +297,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D0 = sh.dur, b0 = RZ.bombs[0], gb = b0.t + (D("bomb") - WA("bomb", "s8", /^bomb/i, 0.9)) * 0.9 - 0.06, gt = gb + lt * 0.7, hl = wordAt(sh, "s9", /^hugo/i, 0.6); G.focus(V(0, 3, 1.5), 9); G.setBoard(0);
       if (lt < hl - 0.1) { const k = ease(clamp(lt / hl)); gameCam(cam, { dz: lerp(-0.6, -1.4, k), ly: lerp(0, 0.4, k) });
         const s = showRun(RZ, gt, { lt }); player(zara, s, lt, { extra: { expr: "worried" } }); pops(RZ, gt); hud(s, { lt, rival: "HUGO 216", scoreC: "#ff8a8a" });
-        kit.draw((g) => { const a = clamp(lt * 4); g.save(); g.globalAlpha = a; g.fillStyle = "rgba(40,18,4,.8)"; g.beginPath(); g.roundRect(W / 2 - 440, H * 0.42 - 70, 880, 140, 50); g.fill(); g.restore(); txt(g, "BOMBS COST 10 POINTS", W / 2, H * 0.42, 70, "#ff6a5a", "center", a); txt(g, "17 → 7", W / 2, H * 0.51, 110, "#ffffff", "center", clamp((lt - 0.3) * 4)); });
+        kit.draw((g) => { const a = clamp(lt * 4); g.save(); g.globalAlpha = a; g.fillStyle = "rgba(40,18,4,.8)"; g.beginPath(); g.roundRect(W / 2 - 440, H * 0.56 - 70, 880, 140, 50); g.fill(); g.restore(); txt(g, "BOMBS COST 10 POINTS", W / 2, H * 0.56, 70, "#ff6a5a", "center", a); txt(g, "17 → 7", W / 2, H * 0.65, 110, "#ffffff", "center", clamp((lt - 0.3) * 4)); });
         return R0({ capY: H * 0.84 }); }
       const l = lt - hl + 0.1, k = ease(clamp(l / (D0 - hl))), p = V(4.4, 0, 4.0); G.focus(p, 8);
       aim(cam, p.clone().add(V(lerp(-1.6, -1.3, k), lerp(1.6, 1.65, k), lerp(4.2, 3.6, k))), p.clone().add(V(0, 1.4, 0)), 40);
@@ -314,7 +314,7 @@ export async function makeShots(renderer, tl) {
       if (seg) whipDraw(whip(cam, l, seg % 2 ? -1 : 1));
       const s = showRun(run, gt, { lt }); player(zara, s, lt, { pos: V(-0.6, DECK, 3.2) }); pops(run, gt); hud(s, { lt, clock: true, combo: seg === 1 ? false : true });
       banBanner(run, gt, H * 0.4, 140);
-      const bh = wordAt(sh, "s10", /^help/i, 0.15); if (seg === 0 && lt < ws[0] && lt > bh - 0.4) { const bi = s.items.find((x) => x.kind === "ban"); if (bi) ring(gw(bi.x, bi.y), (lt - bh + 0.4) / 0.3, BAN.freeze[0], 90, lt); }
+      const bh = wordAt(sh, "s10", /^help/i, 0.15); if (seg === 0 && lt < ws[0] && lt > bh - 0.4) { const bi = s.items.find((x) => x.kind === "ban"); if (bi && kit.toScreen(gw(bi.x, bi.y))[1] < H * 0.68) ring(gw(bi.x, bi.y), (lt - bh + 0.4) / 0.3, BAN.freeze[0], 90, lt); }
       return R0({ capY: H * 0.84 });
     },
 
@@ -349,7 +349,7 @@ export async function makeShots(renderer, tl) {
       banner("FREEZE!", BAN.freeze[0], lt - wf - 0.05, H * 0.44, 150, 1.5); if (ab > 0) flash(0.5 * (1 - (lt - wf - 0.05) / 0.2), "#bff8ff");
       const sl = wordAt(sh, "s13", /^slows/i, 0.5), cl = wordAt(sh, "s13", /^clock/i, 0.8);
       if (lt > sl - 0.1) kit.draw((g) => txt(g, "FRUIT x0.4 SPEED", W / 2, H * 0.53, 74, "#bff8ff", "center", clamp((lt - sl) * 4) * clamp((cl - 0.1 - lt) * 5 + 1)));
-      if (lt > cl - 0.1) kit.draw((g) => { txt(g, "◀ CLOCK: FULL SPEED", 56, 350, 56, "#ff5a4a", "left", clamp((lt - cl) * 4)); });
+      if (lt > cl - 0.1) kit.draw((g) => { txt(g, "▲ CLOCK: FULL SPEED", 56, 350, 56, "#ff5a4a", "left", clamp((lt - cl) * 4)); });
       return R0({ capY: H * 0.84 });
     },
 
@@ -365,7 +365,7 @@ export async function makeShots(renderer, tl) {
       else { const l = lt - cut, k = ease(clamp(l / (D0 - cut))); aim(cam, V(lerp(0.2, 0.5, k), lerp(3.4, 3.3, k), lerp(6.6, 7.2, k)), V(lerp(0.3, 0.55, k), 4.2, ZF), 46); }
       player(zara, s, lt); pops(RC, gt); hud(s, { rival: "HUGO 216", lt });
       const bi = s.items.find((x) => x.kind === "bomb"); if (bi && lt < cut + 0.3) ring(gw(bi.x, bi.y), clamp((lt - ar + 0.3) / 0.3) * clamp((cut + 0.3 - lt) / 0.2), "#ff3a3a", 70, lt);
-      [[gS, "GOLD +5", "#ffe36e", wg], [lS, "LEMON +1", "#fff06a", wl], [kS, "KIWI +1", "#9be05a", wk]].forEach(([x, t, c, w], i) => { const a = gt - x.t; if (a > 0) label(gw(x.x, x.y - 115 - i * 10), t, clamp(a * 6) * clamp((wk + 1.2 - lt) * 3), c, 76); });
+      [[gS, "GOLD +5", "#ffe36e", wg], [lS, "LEMON +1", "#fff06a", wl], [kS, "KIWI +1", "#9be05a", wk]].forEach(([x, t, c, w], i) => { const a = gt - x.t; if (a > 0) label(gw(x.x, x.y + (i === 2 ? 115 : -115)), t, clamp(a * 6) * clamp((wk + 1.2 - lt) * 3), c, 76); });
       return R0({ capY: H * 0.86, fx: { vignette: 0.3 } });
     },
 
@@ -405,7 +405,7 @@ export async function makeShots(renderer, tl) {
       const mp = BP(0.75, 2.0); P(hugo, { pos: mp, dir: -1, expr: lt > wi ? "cry" : "shock", armA: [0.3, 0.4], armB: [0.3, 0.4], shadesOff: lt > wi });
       crowdB(lt, cheerO); if (lt > wi - 0.3) kit.confetti(lt - wi + 0.3, clamp((lt - wi + 0.4) * 3));
       kit.burst(head(hugo), (lt - 0.2) / 0.5, 80, HC);
-      return R0({ capY: H * 0.88 });
+      return R0({ capY: H * 0.68 });
     },
 
     // 22. Hugo now plays Zen mode. No bombs. No Zara. (Hugo alone at the board, sulking; Zen's 90 seconds, no bombs)

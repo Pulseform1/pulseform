@@ -128,7 +128,8 @@
    "cap": "Wave ten...",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.407
   },
   {
    "id": "s8",
@@ -138,7 +139,8 @@
    "cap": "The Night Mother.",
    "gap": 0.9,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.002
   },
   {
    "id": "s9",

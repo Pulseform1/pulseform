@@ -272,8 +272,8 @@ export function createFruitCove() {
   stall(11.8, 6.8, -0.75, "#2ec8c0", "#ffffff", ["#ffe31a", "#fff06a", "#7a2aa8", "#9a4ac8", "#6a4220"], 51);
   stall(-15.5, 1.0, 1.15, "#ffcf3a", "#ff8a3a", ["#58b848", "#3a9a3a", "#ff9a14", "#ffe31a", "#e8222c"], 61);
   stall(16.0, 1.4, -1.15, "#3a9ae8", "#ffffff", ["#e8222c", "#ffb070", "#ffe31a", "#ff9a14", "#58b848"], 71);
-  { const g = new THREE.Group(); world.add(g); crate(g, -7.4, 4.4, ["#58b848"], 81, 0.3); crate(g, -6.6, 4.9, ["#ffe31a"], 83, -0.2); crate(g, 7.2, 4.5, ["#7a2aa8", "#e8222c"], 85, -0.3); crate(g, 6.4, 5.1, ["#ff9a14"], 87, 0.1);
-    const bar = std("#b87a40", 0.7); for (const [x, z] of [[-8.4, 4.0], [8.3, 4.2]]) { world.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 16), bar, x, 0.5, z)); } }
+  { const g = new THREE.Group(); world.add(g); crate(g, -11.6, 3.2, ["#58b848"], 81, 0.3); crate(g, -12.2, 4.1, ["#ffe31a"], 83, -0.2); crate(g, 7.2, 4.5, ["#7a2aa8", "#e8222c"], 85, -0.3); crate(g, 6.4, 5.1, ["#ff9a14"], 87, 0.1);
+    const bar = std("#b87a40", 0.7); for (const [x, z] of [[-12.6, 2.2], [8.3, 4.2]]) { world.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.0, 16), bar, x, 0.5, z)); } }
   // beach umbrellas and towels far out on the sand
   { const um = (x, z, c1, c2) => { const g = new THREE.Group(); g.position.set(x, 0, z); world.add(g); g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.4, 6), std("#f4f0e6"), 0, 1.2, 0));
       const t = signTex((gg, w, h) => { for (let i = 0; i < 16; i++) { gg.fillStyle = i % 2 ? c1 : c2; gg.fillRect(i * w / 16, 0, w / 16 + 1, h); } }, 512, 32);

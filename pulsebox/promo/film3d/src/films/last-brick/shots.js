@@ -253,12 +253,12 @@ export async function makeShots(renderer, tl) {
       const sc = Math.round(300 * eo((lt - w3 + 0.2) / 0.6)); G.board.userData.set([{ name: "VANCE", col: "#ffe36e", score: lt > w3 - 0.2 ? sc : 0, sub: lt > w3 + 0.4 ? "GAME OVER · LEVEL 5" : "" }], { hi: lt > w3 + 0.4 ? 0 : -1 });
       showRun(R1, 0.1, { ball: false }); G.setPaddle(640, { vis: false });
       const b = G.board.position.clone(), n = V(Math.sin(G.board.rotation.y), 0, Math.cos(G.board.rotation.y)), r = V(n.z, 0, -n.x); G.focus(b.clone().addScaledVector(n, 3), 12);
-      const vp = b.clone().addScaledVector(n, 13).addScaledVector(r, -1.0); vp.y = 0;
-      aimC(cam, b.clone().addScaledVector(n, lerp(17.8, 17.3, k)).add(V(0, 2.0, 0)), b.clone().add(V(0, 7.2, 0)), 54);
+      const vp = b.clone().addScaledVector(n, 17).addScaledVector(r, -0.5); vp.y = 0;
+      aimC(cam, b.clone().addScaledVector(n, lerp(21.9, 21.4, k)).add(V(0, 2.4, 0)), b.clone().add(V(0, 3.9, 0)), 54);
       P(vanceHi, { pos: vp, dir: 1, expr: lt > w3 ? "laugh" : "smug", armA: lt > w3 ? [2.7, 0.2] : [0.7, 1.5], armB: [0.7, 1.5] });
-      folk.slice(0, 5).forEach((c, i) => { const p = b.clone().addScaledVector(n, 11 + (i % 2) * 0.6).addScaledVector(r, -3.2 + i * 1.6); p.y = 0; P(c, { pos: p, dir: i % 2 ? 1 : -1, ...(lt > w3 ? cheerO(lt, i) : watchO(lt, i)) }); });
+      folk.slice(0, 5).forEach((c, i) => { const p = b.clone().addScaledVector(n, 15 + (i % 2) * 0.6).addScaledVector(r, -3.2 + i * 1.6); p.y = 0; P(c, { pos: p, dir: i % 2 ? 1 : -1, ...(lt > w3 ? cheerO(lt, i) : watchO(lt, i)) }); });
       if (lt > w3 + 0.2) kit.confetti(lt - w3, 0.6 * clamp((lt - w3) * 3));
-      return R0({ capY: H * 0.84 });
+      return R0({ capY: H * 0.6 });
     },
 
     // 10. Nina's turn. Five red bricks. One chain! (level three: five explosives side by side, a chain of five: the
@@ -340,8 +340,8 @@ export async function makeShots(renderer, tl) {
       G.showBalls([{ x: bp[0], y: bp[1], tr, fire: fireOn }]); G.setPaddle(pad, { catch: catchOn });
       const chips = [...(fireOn ? ["F"] : []), ...(catchOn ? ["C"] : [])]; bossHud({ lives: 1, score: 262 + (dead4 ? 1 : 0) + (dead8 ? 1 : 0), chips });
       G.sparks.clear(); burst(G.sparks, c4[0], c4[1], lt - t1, 4, 14, 260, ["#c08bff", "#ffffff"], 0.5, 400); burst(G.sparks, c8[0], c8[1], lt - t3, 8, 14, 260, ["#c08bff", "#ffffff"], 0.5, 400); G.sparks.done();
-      const cx = lerp(470, 860, sm(t2 - 0.3, t3 + 0.5, lt)); G.focus(gw(cx, 500), 12);
-      aimC(cam, gw(cx - 30, 600, 11), gw(cx, 500, 0), 48);
+      const cx = lerp(pad, bp[0], 0.35); G.focus(gw(cx, 500), 12);
+      aimC(cam, gw(cx - 20, 590, 9), gw(cx, 520, 0), 50);
       rider(nina, pad, { expr: catchOn ? "happy" : "determined", look: [0, 0.7], armB: (lt > wc && lt < wc + 0.6) || lt > wf ? [2.6, 0.3] : [1.0, 0.6] });
       gpop(gw(padAt(wc), GPY - 70, 0.6), "CATCH", PU.C[0], 84, lt - wc, 1.6, -150); gpop(gw(padAt(wf), GPY - 70, 0.6), "FIREBALL", PU.F[0], 84, lt - wf, 1.6, -150);
       if (lt > wp - 0.05 && lt < t2) label(gw(c4[0], c4[1] - 70, 0.5), "POWER-UP!", (lt - wp) / 0.4, "#c08bff", 76);
@@ -434,13 +434,13 @@ export async function makeShots(renderer, tl) {
       const rows = lt > ww - 0.1 ? [{ name: "NINA", col: "#5ff3ff", score: 301, sub: "LEVEL 5 · CYCLOPS DOWN" }, { name: "VANCE", col: "#ffe36e", score: 300, sub: "GAME OVER · LEVEL 5" }] : [{ name: "VANCE", col: "#ffe36e", score: 300, sub: "GAME OVER · LEVEL 5" }, { name: "NINA", col: "#5ff3ff", score: sc, sub: "PLAYING · LEVEL 5" }];
       G.board.userData.set(rows, { hi: lt > ww - 0.1 ? 0 : -1 });
       resetAll(); const b = G.board.position.clone(), n = V(Math.sin(G.board.rotation.y), 0, Math.cos(G.board.rotation.y)), r = V(n.z, 0, -n.x); G.focus(b.clone().addScaledVector(n, 3), 12);
-      aimC(cam, b.clone().addScaledVector(n, lerp(17.8, 17.3, k)).add(V(0, 2.0, 0)), b.clone().add(V(0, 7.2, 0)), 54);
-      const np = b.clone().addScaledVector(n, 13).addScaledVector(r, 0.9); np.y = 0;
+      aimC(cam, b.clone().addScaledVector(n, lerp(21.9, 21.4, k)).add(V(0, 2.4, 0)), b.clone().add(V(0, 3.9, 0)), 54);
+      const np = b.clone().addScaledVector(n, 16.2).addScaledVector(r, 0.4); np.y = 0;
       P(ninaHi, { pos: np, dir: -1, expr: lt > ww ? "laugh" : "happy", armA: [2.7 + Math.sin(lt * 9) * 0.15, 0.2], armB: [2.6 + Math.sin(lt * 8) * 0.15, 0.2], bounce: Math.abs(Math.sin(lt * 7)) * 0.09 });
-      folk.slice(0, 6).forEach((c, i) => { const p = b.clone().addScaledVector(n, 11 + (i % 2) * 0.6).addScaledVector(r, -4 + i * 1.6); p.y = 0; P(c, { pos: p, dir: i % 2 ? 1 : -1, ...cheerO(lt, i) }); });
+      folk.slice(0, 6).forEach((c, i) => { const p = b.clone().addScaledVector(n, 15 + (i % 2) * 0.6).addScaledVector(r, -4 + i * 1.6); p.y = 0; P(c, { pos: p, dir: i % 2 ? 1 : -1, ...cheerO(lt, i) }); });
       if (lt > ww - 0.1) kit.confetti(lt - ww, clamp((lt - ww + 0.1) * 3));
       if (lt > wp - 0.1) inkAt("BY 1 POINT!", W / 2, H * 0.1, 118, "#ff5fa2", (lt - wp + 0.05) / 0.4);
-      return R0({ capY: H * 0.86 });
+      return R0({ capY: H * 0.6 });
     },
 
     // 19. Vance went the same purple as those power-up bricks. (purple and steaming; Nina dancing behind him)

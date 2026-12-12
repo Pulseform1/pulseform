@@ -291,7 +291,7 @@ export function createLanternwood() {
   function setMood(m, dark = 0) { mood = m; const D = m === "dawn" ? 0 : clamp(dark);
     scene.background = m === "dawn" ? skies.dawn : m === "frost" ? skies.frost : skies.night; scene.backgroundIntensity = 1 - 0.5 * D;
     if (m === "dawn") { hemi.color.set(0xffe0c0); hemi.groundColor.set(0x6a7a5a); hemi.intensity = 1.6; amb.color.set(0xffe8d8); amb.intensity = 0.6; moon.color.set(0xffd8a8); moon.intensity = 1.8; scene.fog.color.set(0xe8b8a8); }
-    else if (m === "frost") { hemi.color.set(0x9ac0ff); hemi.groundColor.set(0x5a7ab0); hemi.intensity = 1.3; amb.color.set(0x7a94d8); amb.intensity = 0.55; moon.color.set(0xd0e4ff); moon.intensity = 1.3; scene.fog.color.set(0x2a4688); }
+    else if (m === "frost") { hemi.color.set(0x9ac0ff); hemi.groundColor.set(0x3a5490); hemi.intensity = 1.0; amb.color.set(0x5a74c8); amb.intensity = 0.4; moon.color.set(0xd0e4ff); moon.intensity = 1.25; scene.fog.color.set(0x2a4688); }
     else { hemi.color.set(0x8aa0ff); hemi.groundColor.set(0x2a3a5a); hemi.intensity = 1.25 * (1 - 0.62 * D); amb.color.set(0x6a74c8); amb.intensity = 0.5 * (1 - 0.6 * D); moon.color.set(0xb8c4ff); moon.intensity = 1.2 * (1 - 0.7 * D); scene.fog.color.set(0x1a2266).multiplyScalar(1 - 0.5 * D); }
     mushrooms.forEach((g) => (g.visible = m !== "dawn")); }
   // Frostfen, far to the east (x = 300): snow, two frozen trails that meet, snowy pines, an ice bridge
@@ -308,7 +308,7 @@ export function createLanternwood() {
     for (const sx of [-1, 1]) { const rail = mesh(new THREE.BoxGeometry(0.08, 0.08, 3.1), ice, sx * 1.05, 0.72, -5); frost.add(rail); } }
   const frostEyes = []; for (let i = 0; i < 2; i++) for (let j = 0; j < 7; j++) { const cu = FROST[i], p = cu.getPointAt(0.12 + j * 0.1), col = [0xbff4ff, 0xc79bff, 0xffe066, 0xff5a4a][(i + j) % 4], g = new THREE.Group(); g.position.set(FX0 + p.x, 0.55, p.z); g.lookAt(FX0, 0.55, 4);
     const em = basic(col, { toneMapped: false, fog: false }); for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), em); e.position.x = sd * 0.15; e.scale.set(1, 1.15, 0.5); g.add(e); } const gs = glowSprite(col, 0.9, 0.55); g.add(gs); g.userData.gs = gs; g.visible = false; world.add(g); frostEyes.push(g); }
-  function setFrostEyes(t, open) { frostEyes.forEach((g, i) => { const k = clamp(open * 16 - (i % 7) * 1.6 - (i >= 7 ? 0.8 : 0)); g.visible = k > 0.02; g.scale.set(1, Math.max(0.05, k), 1); g.userData.gs.material.opacity = 0.55 * k; }); }
+  function setFrostEyes(t, open) { frostEyes.forEach((g, i) => { const k = clamp(open * 16 - (i % 7) * 1.6 - (i >= 7 ? 0.8 : 0)); g.visible = k > 0.02; g.scale.set(2.6, 2.6 * Math.max(0.05, k), 2.6); g.userData.gs.material.opacity = 0.55 * k; }); }
 
   // every frame starts clean: effects off, creatures hidden, the night
   function reset(t) {

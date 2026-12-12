@@ -88,5 +88,25 @@
   "sim": 0.883,
   "pesq": 3.98,
   "heard": "wave six a hulp broke through three light gone"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 1.96,
+  "sim": 0.825,
+  "pesq": 3.52,
+  "heard": "wave ten"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 4.05,
+  "sim": 0.809,
+  "pesq": 4.01,
+  "heard": "the night mother"
  }
 }
