@@ -19,7 +19,7 @@
     { id: 'sniper', name: 'Sniper Rifle', price: 15000, kind: 'hit', dmg: 260, rate: .95, spread: 0, range: 1500, pellets: 1, ammo: 36, ammoBuy: 24, ammoCost: 800, auto: false, snd: [300, .16], col: '#3b4a3a', pierce: 3, head: .85, tw: 3.2 },
     { id: 'launcher', name: 'Grenade Launcher', price: 18000, kind: 'rocket', dmg: 300, rate: .5, range: 1000, ammo: 36, ammoBuy: 24, ammoCost: 1200, auto: true, snd: [200, .12], col: '#4f5a2e', boomR: 100, shell: true },
     { id: 'laser', name: 'Laser Rifle', price: 30000, kind: 'hit', dmg: 130, rate: .1, spread: .008, range: 1300, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 2000, auto: true, snd: [2200, .05], col: '#e8f6ff', pierce: 6, gore: 'blast', tc: '#5ff4ff', tw: 3.4 },
-    { id: 'gibray', name: 'Gib Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
+    { id: 'gibray', name: 'Pulse Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
     // the second arsenal: burn = sets zombies alight, chain = lightning jumps to this many more zombies, xb/xd = explosive
     // rounds (blast radius and damage), cluster = bomblets after the blast, vortex = a black hole that pulls zombies in
     { id: 'dualpist', name: 'Dual Pistols', price: 2000, kind: 'hit', dmg: 30, rate: .12, spread: .04, range: 700, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 200, auto: true, snd: [950, .04], col: '#5a606c' },
@@ -84,9 +84,9 @@
   // ab: charge = winds up, then barrels at you; summon = screams a pack of runners in; spit = lobs acid that pools
   // on the ground; slam = pounds the ground in a shockwave; pop = bursts when it dies (do not stand next to it)
   const BOSSES = [
-    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a' },
+    { id: 'butcher', name: 'THE BUTCHER', hp: 900, sp: 70, bite: 22, big: 2.0, ab: ['charge'], shirt: '#d8d0c0', pants: '#3a2a2a', skin: '#8fa86a', hair: '#86a062' },
     { id: 'screamer', name: 'THE SCREAMER', hp: 800, sp: 64, bite: 16, big: 1.7, ab: ['summon'], shirt: '#5a2a6a', pants: '#2a1d33', skin: '#a3b88a', hair: '#e9e1cf' },
-    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a' },
+    { id: 'bloater', name: 'THE BLOATER', hp: 1300, sp: 44, bite: 20, big: 2.35, ab: ['spit', 'pop'], shirt: '#8a8a3a', pants: '#4a4a2a', skin: '#b5c45a', hair: '#a6b650' },
     { id: 'tank', name: 'THE TANK', hp: 2100, sp: 52, bite: 32, big: 2.8, ab: ['slam'], armor: .3, shirt: '#3a3f4c', pants: '#24292f', skin: '#7a9a6a', helmet: '#22262e' },
   ];
   const BOSS_RANK = ['', 'ELDER ', 'ALPHA ', 'NIGHTMARE ', 'APEX '];
@@ -144,4 +144,4 @@
   ];
 
   /* ---------- mayhem combos ---------- */
-  const COMBO_NAMES = ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'MULTI KILL', 'MAYHEM!', 'CARNAGE!', 'BLOODBATH!', 'MASSACRE!', 'UNSTOPPABLE!', 'CITY WRECKER!'];
+  const COMBO_NAMES = ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'MULTI KILL', 'MAYHEM!', 'RAMPAGE!', 'WIPEOUT!', 'UNREAL!', 'UNSTOPPABLE!', 'CITY WRECKER!'];

@@ -232,7 +232,7 @@
     bVoice(d, sr, 0, { f0: mr(500, 560), f1: mr(720, 820), dur: 1.2, jit: .04, shim: .25, fry: .04, br: .35, v0: 'ae', v1: 'a', fs: 1.15, att: .1, rat: 9, rd: .3, vol: 1, lp: 4500 });
     bN(d, sr, 0, 1.1, .1, 'bandpass', 2800, 3500, 2);
   }, 2.5, i, 32000);
-  // gore: a slap and a thud, wet squelches (noise through a resonance closing fast) and drops landing
+  // hits: a slap and a thud, soft cartoon impacts (non-graphic)
   const auFlesh = i => auVar('fl', 4, .35, (d, sr) => {
     bF(d, sr, 0, .0015, .35, .3); bN(d, sr, 0, .06, .55, 'lowpass', 1600, 240, .8, false, .0008); bT(d, sr, 0, .09, .55, mr(115, 145), 55, .001);
     bN(d, sr, .006, mr(.06, .1), .35, 'bandpass', mr(900, 1300), mr(220, 320), mr(5, 8), false, .004);
@@ -241,13 +241,12 @@
   const auSplat = (head, i) => auVar(head ? 'sph' : 'sp', 3, .8, (d, sr) => {
     bF(d, sr, 0, .002, .6, .6); bT(d, sr, 0, .2, .6, mr(100, 120), 40, .002); bN(d, sr, 0, .18, .55, 'lowpass', 1800, 180, .8, false, .001);
     for (let k = 0; k < 5; k++) bN(d, sr, .02 + k * mr(.025, .06), mr(.05, .1), mr(.2, .32), 'bandpass', mr(500, 1400), mr(180, 400), mr(5, 9), false, .003);
-    for (let k = 0; k < 6; k++) bDrop(d, sr, .06 + Math.pow(Math.random(), 1.3) * .5, mr(450, 1300), mr(.04, .09));
-    if (head) { bN(d, sr, 0, .02, .5, 'bandpass', 2600, 1600, 2, false, .0004); bM(d, sr, 0, mr(1700, 2100), [[1, 1], [1.62, .6], [2.37, .4]], .05, .25); bT(d, sr, 0, .05, .3, 420, 120); }   // the skull giving
+    
+    if (head) bT(d, sr, 0, .06, .3, 300, 150);   // a cartoon bonk
   }, 1.7, i, 32000);
   const auRunover = i => auVar('ro', 2, .7, (d, sr) => {
     bF(d, sr, 0, .004, .8, .5); bT(d, sr, 0, .2, .9, 90, 35, .002); bN(d, sr, 0, .18, .45, 'lowpass', 900, 150, .7);
-    for (let k = 0; k < 6; k++) { const at = .02 + k * mr(.015, .04); bN(d, sr, at, .012, mr(.25, .45), 'bandpass', mr(1800, 3200), 1500, 3, false, .0004); bM(d, sr, at, mr(1500, 2600), [[1, 1], [1.7, .4]], .03, .08); }   // bones going
-    bN(d, sr, .05, .2, .25, 'bandpass', 600, 220, 6, false, .004); for (let k = 0; k < 3; k++) bDrop(d, sr, mr(.1, .4), mr(500, 1000), .07);
+    bN(d, sr, .05, .2, .25, 'bandpass', 600, 220, 6, false, .004); 
   }, 1.8, i, 32000);
   const auChomp = i => auVar('ch', 3, .35, (d, sr) => {
     bN(d, sr, 0, .05, .5, 'lowpass', 1500, 300, .8); bT(d, sr, 0, .12, .6, 120, 50, .001);
@@ -424,7 +423,7 @@
     switch (name) {
       case 'boom': b = auBus(x, y, .9, 5, 2600); if (!b) return; auPlay(auBoom(!!o.big), b, t, 1.3 * v, rr(.94, 1.04)); break;
       case 'flesh': b = auBus(x, y, .08, 1, 900); if (!b) return; auPlay(auFlesh(), b, t, .42 * v, rr(.9, 1.1)); break;   // a bullet into a body
-      case 'splat': b = auBus(x, y, .12, 1.5, 1000); if (!b) return; auPlay(auSplat(!!o.head), b, t, .45 * v, rr(.92, 1.08)); break;   // a body coming apart
+      case 'splat': b = auBus(x, y, .12, 1.5, 1000); if (!b) return; auPlay(auSplat(!!o.head), b, t, .45 * v, rr(.92, 1.08)); break;   // a zombie knocked down
       case 'ping': b = auBus(x, y, .15, 1, 1000); if (!b) return;   // a round off a car
         auNoise(.02, .4 * v, 'bandpass', 3000, 2400, b, t, 1.5); auRing(rr(1400, 2200), [[1, 1], [1.53, .7], [2.38, .4], [3.1, .25]], .25, .07 * v, b, t); break;
       case 'rico': b = auBus(x, y, .2, 1, 1000); if (!b) return;   // a ricochet off the street: the hit, then the bent slug whining away
@@ -434,7 +433,7 @@
         auPlay(auCrash(k > .5), b, t, .75 * k, rr(.93, 1.06));
         if (k > .45) auPlay(auGlass(), b, t + .03, .3 * k, rr(.95, 1.05));   // the windows going
         break; }
-      case 'runover': b = auBus(x, y, .1, 1.5, 900); if (!b) return; auPlay(auRunover(), b, t, .68 * v, rr(.92, 1.08)); break;   // a body under the wheels: thud, bones, wet
+      case 'runover': b = auBus(x, y, .1, 1.5, 900); if (!b) return; auPlay(auRunover(), b, t, .68 * v, rr(.92, 1.08)); break;   // a zombie under the wheels: a heavy thud
       case 'groan': b = auBus(x, y, .2, 2.5, 800); if (!b) return; auPlay(auGroan(!!o.boss), b, t, (o.boss ? .065 : .085) * v, o.boss ? rr(.92, 1.05) : rr(.85, 1.15)); break;
       case 'snarl': b = auBus(x, y, .12, 1.5, 700); if (!b) return; auPlay(auSnarl(!!o.boss), b, t, .075 * v, rr(.9, 1.1)); break;
       case 'roar': b = auBus(x, y, .6, 4, 3000); if (!b) return; auPlay(auRoar(), b, t, .16 * v, rr(.95, 1.04)); break;

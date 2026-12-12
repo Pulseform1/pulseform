@@ -1,6 +1,6 @@
 /* Dead End Blvd (id wreck-city; called Bloodbath Blvd before the zombie rework): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
-   cars left in the street, drive and cause mayhem. Zombies go down in cartoon-gory style: blood sprays, heads and limbs
-   fly, explosions burst them into chunks, cars flatten them and leave red tire tracks. Two modes: Zombie Town (free roam:
+   cars left in the street, drive and cause mayhem. Zombies go down in a stylized, non-graphic cartoon way: small red
+   droplets and fading splats, bodies topple and sink away, no dismemberment (Settings > Blood Effects: Low by default, or Off). Two modes: Zombie Town (free roam:
    the dead wander until they hear you, and noise brings the town's dead police and SWAT, still armed, on foot and in cruisers and SWAT trucks, up to five stars) and Endless
    Waves (wave after wave of the dead, with a boss at the end of every wave that gets tougher each lap). Rack up mayhem
    combos and spend your cash on guns.
@@ -9,7 +9,7 @@
      01-loading.js the loading screen (dusk city, real progress, tips)
      10-data.js    weapons, cars, zombie kinds and bosses, shops, rampages
      20-world.js   the city: generation, tiles, collision, the road network, drawing the ground and buildings
-     30-gore.js    blood, pools, gibs, corpses, the stain layer that keeps blood on the ground
+     30-gore.js    hit puffs, Low-setting droplets and marks, fallen bodies, the stain layer (tyre marks)
      40-people.js  zombies (walkers, runners, brutes, dead cops and SWAT), boss abilities and acid
      50-cars.js    cars: driving, running zombies over, damage, fire and explosions
      60-combat.js  guns, bullets, rockets, grenades, flames, damage and deaths
@@ -35,7 +35,7 @@ const GAME = {
     'Two modes: Zombie Town (free roam in a town of the dead, with zombie cops and SWAT) and Endless Waves (wave after wave, with a boss at the end of each).',
     'Shop from the start page or the game-over screen. Guns you buy are yours forever with unlimited ammo; upgrades, cars and items stay too.',
     'Touch anywhere on the left to move: the stick starts where your thumb lands. Drag the aim pad on the right to aim and shoot, or just hold it to shoot the nearest zombie. Every kill pays cash. Pick your gun before the match (Shop, Equip): you keep it for the whole match.',
-    'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers, and the brake button is the handbrake. The ride button calls your own ride.',
+    'Tap the car button near any car to drive it: the town is full of abandoned ones. The left stick drives and steers. Your own ride from the Garage is parked next to you when a run starts.',
     'Medkits lie around town and heal you the moment you walk over them; when you are hurt, one turns up nearby (a red cross on the radar). Item: the decoy button. Red MEDIC markers heal you for $300. Respray shops fix your car and clear your stars.',
     'Spin the Death Wheel in Rewards once a day for free cash, items, or even a free gun.',
     'Missions: 15 new ones every day (kill zombies, get headshots, wreck cop cars, buy a gun...) and more every week. They count in any mode; claim the cash and XP in Missions.',

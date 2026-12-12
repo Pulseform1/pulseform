@@ -104,7 +104,7 @@
         S.best = Math.max(S.best, GS.mayhem); S.runs++; S.bk[GS.mode] = Math.max(S.bk[GS.mode] || 0, GS.kills); persist();
         K.score = GS.mayhem;
         if (GS.mode === 'zombie') { const z = GS.z; S.zbest = Math.max(S.zbest || 0, z.cleared); persist(); K.over({ title: 'EATEN ALIVE', text: `Survived ${z.cleared} wave${z.cleared === 1 ? '' : 's'} (best ${S.zbest}) · +${money(GS.cashRun)}`, label: 'Mayhem' }); auStop(); return; }
-        K.over({ title: 'WASTED', text: `${GS.stats.heads} heads off · ${GS.stats.limbs} limbs · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
+        K.over({ title: 'WASTED', text: `${GS.stats.heads} headshots · ${GS.stats.cars} cars wrecked · +${money(GS.cashRun)}`, label: 'Mayhem' });
         auStop();
       }
     }
@@ -144,8 +144,6 @@
     if (touch) {
       const L = touchLayout(), id = e.pointerId, hit = p => hyp(x - p[0], y - p[1]) < p[2] + 10;
       const press = k => { GS.tap = { k, t0: K.t }; };
-      if (GS.pl.car && hit(L.brake)) { GS.tin.brake = id; GS.tap = { k: 'brake', t0: K.t }; return; }
-      if (!GS.pl.car && S.ride && hit(L.ride)) { press('ride'); callRide(); return; }
       if (hit(L.car)) { press('car'); enterExit(); return; }
       if (GS.mode === 'city' && (S.items.bribe || 0) > 0 && hit(L.item)) { press('item'); useItem('bribe'); return; }
       // the aim pad is the only fixed area: a touch anywhere else on the screen is the move stick, starting where you touch
@@ -249,7 +247,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   document.addEventListener('visibilitychange', () => { if (document.hidden) dropTouches(); });
   addEventListener('blur', () => { keys.clear(); mouse.down = false; dropTouches(); });
 
-  GAME.test = { wallHit: (a, b, c, d, e, f) => wallHit(a, b, c, d, e, f), perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
+  GAME.test = { perf: () => perfStats(), perfReset: () => perfReset(), perfOn: () => { PERF.on = true; }, sfx: (n, o) => SFX(n, o), gfxQ: q => gfxQuality(q), junk: () => city.dec && city.dec.junk, junkShot: (a, b, c, d, e, f) => junkShot(a, b, c, d, e, f), gun: (id, x, y, me) => gunShot(id, x === undefined ? GS.pl.x : x, y === undefined ? GS.pl.y : y, me !== false), au: () => ({ live: AU.live, st: AU.ctx ? AU.ctx.state : 'none', loops: !!auL, rpm: auL ? Math.round(auL.rpm) : 0 }), X: () => X, spawnCop: foot => spawnCop(foot), gfx: () => gfx, GS: () => GS, S: () => S, city: () => city, newRun, explode, spawnLaw, makeBoss, enterExit, switchWeapon, makeCar, makePerson, killPerson, hurt, addHeat, startRampage, respray, stepWorld, useItem, callRide, shopOpen: t => openShopUI(t), wheelOpen: () => openWheel(), wheelSpin: () => spinWheel(), toWorld, give: n => { S.cash += n; persist(); }, layout: () => { const L = touchLayout(), v = K.view, f = p => [(p[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (p[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; return { car: f(L.car), brake: f(L.brake), ride: f(L.ride), item: f(L.item), fire: f(L.homeR) }; }, firePos: () => { const L = touchLayout(), v = K.view; return [(L.homeR[0] - v.x0) / (v.x1 - v.x0) * innerWidth, (L.homeR[1] - v.y0) / (v.y1 - v.y0) * innerHeight]; } };
   GAME.test.meta = () => ({ addXP, track, chRoll, achCheck, misStart, misAvail, misDef, ALLMISS, loadDistrict, metaRunEnd, raceTracks, CLOUD, MONET, ACH, COSM, DISTS, CARS, VEHX, levelOf, fest, applyRide, playerLook, notify, grant, stepTime, setSub: v => { SUB = v; }, queue: v => { QUEUED = v; }, race: v => { RACE_PICK = v; } });
   // crash tests: crash('update' | 'draw') breaks every frame, crash('once') throws in one frame only
   GAME.test.crash = k => { CRASH.test = k || ''; }; GAME.test.crashInfo = () => ({ n: CRASH.n, shown: CRASH.shown, upBad: CRASH.upBad, drBad: CRASH.drBad });

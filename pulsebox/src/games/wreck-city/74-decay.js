@@ -210,8 +210,8 @@
       if (h1 < .4) crack(1, .3);
       if (h2 < .25) { g.fillStyle = 'rgba(14,14,18,.22)'; g.beginPath(); g.ellipse(x + P(4, 1) * T, y + P(4, 2) * T, 10 + h3 * 12, 7, h1 * 3, 0, TAU); g.fill(); }   // oil
     }
-    // dark red stains, cartoon style, here and there on the streets
-    if ((t === ROAD || t === WALK || t === PLAZA) && h3 > .975) { g.fillStyle = 'rgba(92,22,24,.45)'; const sx = x + 14 + h1 * 30, sy = y + 14 + h2 * 30; g.beginPath(); g.ellipse(sx, sy, 10, 7, h1 * 3, 0, TAU); g.fill(); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx + (P(k, 80) - .5) * 30, sy + (P(k, 81) - .5) * 24, 1.5 + P(k, 82) * 2.5, 0, TAU); g.fill(); } }
+    // dark grime and oil patches, here and there on the streets
+    if ((t === ROAD || t === WALK || t === PLAZA) && h3 > .975) { g.fillStyle = 'rgba(38,34,30,.32)'; const sx = x + 14 + h1 * 30, sy = y + 14 + h2 * 30; g.beginPath(); g.ellipse(sx, sy, 10, 7, h1 * 3, 0, TAU); g.fill(); for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(sx + (P(k, 80) - .5) * 30, sy + (P(k, 81) - .5) * 24, 1.5 + P(k, 82) * 2.5, 0, TAU); g.fill(); } }
     // next to a wrecked building: brick bits and dust
     let worst = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (tAt(tx + dx, ty + dy) === BLD) worst = Math.max(worst, D.dT[md(ty + dy, MH) * MW + md(tx + dx, MW)]);
     if (worst >= 2) { g.fillStyle = 'rgba(150,140,120,.25)'; g.beginPath(); g.ellipse(x + 32, y + 32, 26, 22, 0, 0, TAU); g.fill(); for (let k = 0; k < 6 * (worst - 1); k++) { g.fillStyle = P(k, 90) < .6 ? '#7e4a3a' : '#8a8580'; g.save(); g.translate(x + P(k, 91) * T, y + P(k, 92) * T); g.rotate(P(k, 93) * 3); g.fillRect(-3, -1.5, 6, 3); g.restore(); } }
