@@ -514,7 +514,7 @@
     spring: [{ ev: 'sea_col', n: 6, t: 'Pick 6 hidden wild flowers', rew: 'paint:blossom' }, { ev: 'drive', n: 8, km: true, t: 'Drive 8 km in the spring rain', rew: 'paint:mint' }, { ev: 'head', n: 60, t: 'Get 60 headshots in the spring rain', rew: 'hat:flowers' }],
     summer: [{ ev: 'sea_col', n: 6, t: 'Find 6 lost beach balls', rew: 'paint:tropic' }, { ev: 'roadkill', n: 60, t: 'Run over 60 zombies in the heat', rew: 'paint:hibiscus' }, { ev: 'boomkill', n: 50, t: 'Blow up 50 zombies this summer', rew: 'outfit:aloha' }, { ev: 'kill', n: 250, t: 'Put down 250 zombies this summer', rew: 'hat:sunhat' }],
     fall: [{ ev: 'sea_col', n: 6, t: 'Find 6 hidden pumpkins', rew: 'outfit:scarecrow' }, { ev: 'kill', n: 300, t: 'Put down 300 zombies among the leaves', rew: 'hat:witch' }, { ev: 'burn', n: 50, t: 'Set 50 zombies on fire among the leaves', rew: 'outfit:bones' }],
-    halloween: [{ ev: 'head', n: 80, t: 'Take 80 heads off on Halloween', rew: 'outfit:vampire' }],
+    halloween: [{ ev: 'head', n: 80, t: 'Get 80 headshots on Halloween', rew: 'outfit:vampire' }],
   };
   const SEA_REW = { cash: 2500, xp: 300 };
   const seaChDef = q => (SEA_CH[q.s] || [])[q.i];

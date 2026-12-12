@@ -182,7 +182,7 @@
     const law = KINDS[p.kind].law;
     GS.combo = GS.comboT > 0 ? GS.combo + 1 : 1; GS.comboT = 3.2;
     const base = p.boss ? 300 * GS.z.wave : p.kind === 'zswat' ? 45 : p.kind === 'zcop' ? 30 : p.kind === 'brute' ? 60 : p.kind === 'runner' ? 15 : 10;
-    const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'DISMEMBERED'], boom: [12, 'BLOWN APART'], flat: [18, 'SPLAT!'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
+    const bonus = { head: [15, 'HEADSHOT'], blast: [12, 'KNOCKOUT'], boom: [12, 'KABOOM!'], flat: [18, 'FLATTENED'], hit: [6, 'ROADKILL'], burn: [10, 'TOASTED'] }[how];
     addMayhem((base + (bonus ? bonus[0] : 0)), p.x, p.y, bonus ? bonus[1] : null);
     // cash for every kill, straight to you: more for tougher targets, style kills and combos
     if (!K.bot) { const pay = p.boss ? 150 + 60 * GS.z.wave : { zombie: 7, runner: 11, brute: 55, zcop: 22, zswat: 40 }[p.kind] || 6;   // kept small: cash should take work

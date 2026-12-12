@@ -25,7 +25,7 @@
     c.x += c.vx * dt; c.y += c.vy * dt;
     // tire marks when sliding; red ones after running someone over
     const sk = Math.abs(side) > 150 || (brake && Math.abs(fwd) > 160) || (thr > .5 && fwd < 120 && fwd > 10 && d.acc > 600);
-    if ((sk || c.blood > 0) && Math.abs(fwd) > 20) tireMarks(c, sk); else { c.wl = c.wr = null; }
+    if (sk && Math.abs(fwd) > 20) tireMarks(c, sk); else { c.wl = c.wr = null; }
     c.blood = Math.max(0, c.blood - Math.abs(fwd) * dt / 900);
     // walls
     let hitV = 0;
@@ -38,7 +38,7 @@
   function tireMarks(c, skid) {
     const [fx, fy] = carFwd(c), rx = -fy, ry = fx, h = c.d.len * .32, w = c.d.wid * .38;
     const L = [c.x - fx * h + rx * w, c.y - fy * h + ry * w], Rr = [c.x - fx * h - rx * w, c.y - fy * h - ry * w];
-    const bloody = c.blood > 0, col = bloody ? 'rgba(150,10,15,' + Math.min(.85, c.blood * .5 + .3) + ')' : 'rgba(25,25,30,.35)';
+    const bloody = false, col = bloody ? 'rgba(150,10,15,' + Math.min(.85, c.blood * .5 + .3) + ')' : 'rgba(25,25,30,.35)';
     if (c.wl && hyp(c.wl[0] - L[0], c.wl[1] - L[1]) < 40) { const a = c.wl, b = c.wr; stamp((L[0] + a[0]) / 2, (L[1] + a[1]) / 2, 40, g => { g.strokeStyle = col; g.lineWidth = bloody ? 6 : 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(L[0], L[1]); g.moveTo(b[0], b[1]); g.lineTo(Rr[0], Rr[1]); g.stroke(); }); }
     c.wl = L; c.wr = Rr;
     if (skid && c.ai === 'player' && (GS.skidS -= 1) < 0) { GS.skidS = 6; } if (skid && c.ai === 'player') c.skidT = K.t;

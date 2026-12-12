@@ -33,7 +33,7 @@ own decision; nothing has been uploaded anywhere.
 | 2.1 App completeness | Crashes, placeholder content, broken buttons | Regression suite passes (26 checks on iPhone and Android sizes). No "coming soon" screens. |
 | 2.3 Accurate metadata | Screenshots must show the real app | The screenshots below are taken from the real build. |
 | 2.3.10 Other platforms | Mentioning Android or Google Play | Don't mention them in the description or keywords. |
-| 1.1 / age rating | Violence and blood | Answer the age-rating questionnaire honestly (section 3). |
+| 1.1 / age rating | Violence | Blood is off by default and the effects are stylized and non-graphic. Answer the age-rating questionnaire honestly (section 3). |
 | 5.1.1 Privacy | A privacy policy URL is required | `store/privacy.html`. It must be hosted at a public URL **(you)**. |
 | 5.1.2 Data use | Data collection must be declared | "Data Not Collected" is accurate. |
 | 3.1.1 In-app purchase | Unlocking content without IAP | Nothing is sold. All content is earned by playing. |
@@ -60,7 +60,7 @@ own decision; nothing has been uploaded anywhere.
 **Subtitle** (30 max): `Zombie city survival shooter`
 
 **Promotional text** (170 max):
-`The dead own the streets now. Grab a gun, steal a ride and carve your way through a ruined city: missions, endless waves, bosses and a garage full of wrecks to fix up.`
+`The dead own the streets now. Grab a gun, steal a ride and fight your way through a ruined city: missions, endless waves, bosses and a garage full of wrecks to fix up.`
 
 **Description**:
 ```
@@ -111,13 +111,20 @@ button to fire; the car button enters a nearby car.
 
 ## 3. Age rating questionnaire (how to answer)
 
-Answer honestly. The game is low-poly and cartoony, but zombies burst apart and blood sprays and stains walls.
-Gore is on by default and can be lowered in Settings.
+Answer honestly. The game is low-poly and cartoony. Shooting zombies is the core of the game, so the violence is
+frequent, but it is stylized and non-graphic:
+- **Settings > Blood Effects**: **Off** is the default (no blood at all). **Low** adds a few small dark droplets and
+  a small mark under a fallen body, which shrinks away. There is no higher setting.
+- Hits show grey cartoon dust puffs. Nobody is dismembered and no body parts fly. Fallen zombies topple over, then
+  sink away after a few seconds.
+- No blood on roads, sidewalks, building walls or vehicles. The logo, icon and splash have no blood (the logo uses
+  cracks, scratches, grime and vines).
+- No graphic wording: popups and challenges say things like HEADSHOT, KNOCKOUT and KABOOM!
 
 | Question | Answer |
 | --- | --- |
 | Cartoon or fantasy violence | **Frequent / intense** |
-| Realistic violence | Infrequent / mild (human-shaped enemies, but cartoon style) |
+| Realistic violence | None, or Infrequent / mild if you count the human-shaped (cartoon) zombies |
 | Prolonged graphic or sadistic violence | None |
 | Horror / fear themes | Infrequent / mild (zombies) |
 | Profanity, sexual content, drugs, alcohol, tobacco | None |
@@ -125,7 +132,8 @@ Gore is on by default and can be lowered in Settings.
 | Contests, user-generated content, chat, web access | None |
 | Medical or treatment info | None |
 
-Expect a **13+ or 16+** rating. Apple calculates it from these answers.
+The content is aimed at a **13+** rating. Apple calculates the rating from these answers, so 13+ is not
+guaranteed.
 
 ## 4. Screenshots
 

@@ -19,7 +19,7 @@
     { id: 'sniper', name: 'Sniper Rifle', price: 15000, kind: 'hit', dmg: 260, rate: .95, spread: 0, range: 1500, pellets: 1, ammo: 36, ammoBuy: 24, ammoCost: 800, auto: false, snd: [300, .16], col: '#3b4a3a', pierce: 3, head: .85, tw: 3.2 },
     { id: 'launcher', name: 'Grenade Launcher', price: 18000, kind: 'rocket', dmg: 300, rate: .5, range: 1000, ammo: 36, ammoBuy: 24, ammoCost: 1200, auto: true, snd: [200, .12], col: '#4f5a2e', boomR: 100, shell: true },
     { id: 'laser', name: 'Laser Rifle', price: 30000, kind: 'hit', dmg: 130, rate: .1, spread: .008, range: 1300, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 2000, auto: true, snd: [2200, .05], col: '#e8f6ff', pierce: 6, gore: 'blast', tc: '#5ff4ff', tw: 3.4 },
-    { id: 'gibray', name: 'Gib Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
+    { id: 'gibray', name: 'Pulse Ray', price: 50000, kind: 'hit', dmg: 400, rate: .28, spread: .01, range: 1000, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 3000, auto: true, snd: [90, .2], col: '#b13cff', pierce: 99, gore: 'boom', tc: '#e066ff', tw: 5 },
     // the second arsenal: burn = sets zombies alight, chain = lightning jumps to this many more zombies, xb/xd = explosive
     // rounds (blast radius and damage), cluster = bomblets after the blast, vortex = a black hole that pulls zombies in
     { id: 'dualpist', name: 'Dual Pistols', price: 2000, kind: 'hit', dmg: 30, rate: .12, spread: .04, range: 700, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 200, auto: true, snd: [950, .04], col: '#5a606c' },
@@ -144,4 +144,4 @@
   ];
 
   /* ---------- mayhem combos ---------- */
-  const COMBO_NAMES = ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'MULTI KILL', 'MAYHEM!', 'CARNAGE!', 'BLOODBATH!', 'MASSACRE!', 'UNSTOPPABLE!', 'CITY WRECKER!'];
+  const COMBO_NAMES = ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'MULTI KILL', 'MAYHEM!', 'RAMPAGE!', 'WIPEOUT!', 'UNREAL!', 'UNSTOPPABLE!', 'CITY WRECKER!'];

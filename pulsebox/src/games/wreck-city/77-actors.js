@@ -30,9 +30,9 @@
       stump: mk(new THREE.SphereGeometry(1, 10, 8), toon(0xc4161e), 600),
       bone: mk(new THREE.SphereGeometry(1, 6, 5), toon(0xf3ead8), 900),
       chunk: mk(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), 500, { colored: true }),
-      drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0xa50d12), 800),
+      drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0x5e1418), 800),
       print0: null, print1: null, print2: null, print3: null,
-      pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x7d0a0d, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
+      pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x4a1a1c, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
       shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 600, { order: 1 }),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 60, { colored: true, order: 3 }),
       fire: mk(new THREE.IcosahedronGeometry(1, 0), basic(0xffffff), 700, { colored: true }),
@@ -175,7 +175,9 @@
     const k = c.flat ? 1 : Math.min(1, (c.t || 0) / .42), e = k * k, bo = c.flat || k < 1 ? 0 : Math.max(0, Math.sin(Math.min(1, ((c.t || 0) - .42) / .25) * Math.PI)) * 3;
     eA.set(0, Math.PI - h, 0); mB.makeRotationFromEuler(eA); mA.makeRotationZ(Math.PI / 2 * e); mB.multiply(mA);
     if (c.flat) mB.scale(vB.set(.22, 1.12, 1.5));
-    mB.setPosition(c.x - ch * 22 * e, c.flat ? 1.6 : 5.8 * e + bo, c.y - sh * 22 * e);
+    // after a few seconds it sinks away into the ground, shrinking as it goes
+    const fd = c.fade || 0; if (fd > 0) { const s = 1 - fd * .7; mB.scale(vB.set(s, s, s)); }
+    mB.setPosition(c.x - ch * 22 * e, (c.flat ? 1.6 : 5.8 * e + bo) - fd * 12, c.y - sh * 22 * e);
     const B = BM.copy(mB), P = c.pose;
     bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
     shadow(c.x, c.y, 30, 44, c.a);
@@ -292,7 +294,7 @@
       const want = c.dead ? '#2b2724' : c.col;
       if (v.colNow !== want) { v.paint.color.copy(col(want)); v.colNow = want; }
       { const hk = c.hitT > 0 ? .45 : 0; if (c.d.gold) v.paint.emissive.setRGB(Math.max(hk, .23), Math.max(hk, .16), hk); else v.paint.emissive.setRGB(hk, hk, hk); }
-      v.blood.visible = c.bloodFront > 0 && !c.dead; if (v.blood.visible) v.blood.scale.set(1, .4 + c.bloodFront * .6, .3 + c.bloodFront * .7);
+      v.blood.visible = false; if (v.blood.visible) v.blood.scale.set(1, .4 + c.bloodFront * .6, .3 + c.bloodFront * .7);
       if (v.lr) { const on = c.siren && !c.dead && Math.floor(c.lightT * 8) % 2; v.lr.material = CV.lr[on ? 1 : 0]; v.lb.material = CV.lb[!on && c.siren && !c.dead ? 1 : 0]; if (c.siren && !c.dead) { mA.makeScale(90, 1, 90); mA.setPosition(c.x, .8, c.y); put(I.glow, mA, col(on ? '#ff2e3a' : '#3a8bff')); } }
       shadow(c.x, c.y, c.d.len + 16, c.d.wid + 14, c.a);
       if (c.mods && c.mods.includes('glow') && !c.dead) { mA.makeRotationY(-c.a); mA.scale(vB.set(c.d.len + 40, 1, c.d.wid + 34)); mA.setPosition(c.x, .9, c.y); put(I.glow, mA, col(c.glow || '#4dfcff')); }
@@ -340,14 +342,10 @@
     for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
-    drawWallBlood(GS.cam.x, GS.cam.y);
     for (const p of GS.pools) { mA.makeScale(p.r * 1.25, 1, p.r); mA.setPosition(p.x, .45, p.y); put(I.pool, mA); }
     // the bloater's acid: blobs arcing through the air, then bubbling green puddles
     for (const s of GS.spit) { if (s.t < 0) continue; const k = s.t / s.T, x = lp(s.x0, s.x1, k), y = lp(s.y0, s.y1, k), z = 30 + Math.sin(k * Math.PI) * 150; mA.makeScale(9, 9, 9); mA.setPosition(x, z, y); put(I.fire, mA, col('#8cff3a')); shadow(x, y, 22, 22); }
     for (const a of GS.acid) { const k = a.t / a.T, r = a.r * Math.min(1, a.t * 6) * (k > .8 ? (1 - k) * 5 : 1); mA.makeScale(r, 1, r); mA.setPosition(a.x, .7, a.y); put(I.acid, mA); if (R() < .3) { mA.makeScale(3, 3, 3); mA.setPosition(a.x + rr(-r, r) * .7, 3, a.y + rr(-r, r) * .7); put(I.fire, mA, col('#b6ff6a')); } }
-    // bloody footprints, sorted into four fade levels (each level is one see-through instanced mesh)
-    for (const p of GS.prints) { if (!near(p.x, p.y)) continue; const al = p.s * (1 - p.t / PRINT_T) * Math.min(1, p.t * 8 + .4), b = al > .6 ? 0 : al > .4 ? 1 : al > .22 ? 2 : al > .07 ? 3 : -1; if (b < 0) continue;
-      mA.makeRotationY(-p.a); mA.scale(vB.set(1.45, 1, 1.45 * p.f)); mA.setPosition(p.x, .55, p.y); put(I['print' + b], mA); }
     // fountains spray
     for (const p of city.props) if (p.k === 'fountain' && near(p.x, p.y, 100)) for (let k = 0; k < 10; k++) {
       const a = k / 10 * TAU + K.t * .6, q = (K.t * 1.1 + k * .37) % 1, d = 4 + q * (p.r * .75), y = 36 + q * 26 - q * q * 50;

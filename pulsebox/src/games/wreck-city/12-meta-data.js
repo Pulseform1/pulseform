@@ -92,7 +92,7 @@
     { c: '#e8e8ee', n: 'White', p: 300 }, { c: '#14161c', n: 'Black', p: 300 }, { c: '#e0263a', n: 'Red', p: 300 }, { c: '#2c64c9', n: 'Blue', p: 300 }, { c: '#2f9e6f', n: 'Green', p: 300 },
     { c: '#ffd23f', n: 'Yellow', p: 300 }, { c: '#ff8a3d', n: 'Orange', p: 300 }, { c: '#8a5cd1', n: 'Purple', p: 300 }, { c: '#ff6fa8', n: 'Pink', p: 500 }, { c: '#6cc4ff', n: 'Sky', p: 500 },
     { c: '#3a3f4c', n: 'Gunmetal', p: 800, lvl: 5 }, { c: '#7ad957', n: 'Toxic', p: 1200, lvl: 8 }, { c: '#4dfcff', n: 'Neon Cyan', p: 2000, lvl: 12 }, { c: '#ff4dd2', n: 'Neon Pink', p: 2000, lvl: 12 },
-    { c: '#c8ccd4', n: 'Chrome', p: 5000, lvl: 20 }, { c: '#e8b923', n: 'Gold', p: 12000, lvl: 30 }, { c: '#7a0f16', n: 'Blood Red', p: 4000, lvl: 16 },
+    { c: '#c8ccd4', n: 'Chrome', p: 5000, lvl: 20 }, { c: '#e8b923', n: 'Gold', p: 12000, lvl: 30 }, { c: '#7a0f16', n: 'Crimson', p: 4000, lvl: 16 },
     // added later: kept at the end, since a paint button is found by its place in this list
     { c: '#556b2f', n: 'Army Olive', p: 600, lvl: 3 }, { c: '#a0522d', n: 'Rust', p: 900, lvl: 4 }, { c: '#1d2f5e', n: 'Midnight', p: 1200, lvl: 6 }, { c: '#f4efe6', n: 'Pearl', p: 1500, lvl: 7 },
     // seasonal paints and designs: rewards from the seasonal challenges (73-season.js), free once earned
@@ -255,7 +255,7 @@
   const kmOf = px => px / 16000;   // 16 px is a metre on the map
   const ACH = [
     // the fight
-    { id: 'first_blood', cat: 'fight', name: 'First Blood', t: 'Kill your first zombie', v: s => s.st.kills, n: 1, cash: 200 },
+    { id: 'first_blood', cat: 'fight', name: 'First Strike', t: 'Kill your first zombie', v: s => s.st.kills, n: 1, cash: 200 },
     { id: 'slayer_100', cat: 'fight', name: 'Pest Control', t: 'Kill 100 zombies', v: s => s.st.kills, n: 100, cash: 500 },
     { id: 'slayer_1k', cat: 'fight', name: 'Zombie Hunter', t: 'Kill 1,000 zombies', v: s => s.st.kills, n: 1000, cash: 2500 },
     { id: 'slayer_10k', cat: 'fight', name: 'Exterminator', t: 'Kill 10,000 zombies', v: s => s.st.kills, n: 10000, cash: 10000 },

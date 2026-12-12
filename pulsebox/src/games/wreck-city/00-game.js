@@ -1,6 +1,6 @@
 /* Dead End Blvd (id wreck-city; called Bloodbath Blvd before the zombie rework): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
-   cars left in the street, drive and cause mayhem. Zombies go down in cartoon-gory style: blood sprays, heads and limbs
-   fly, explosions burst them into chunks, cars flatten them and leave red tire tracks. Two modes: Zombie Town (free roam:
+   cars left in the street, drive and cause mayhem. Zombies go down in a stylized, non-graphic cartoon way: dust puffs on
+   hits, bodies topple and sink away, no dismemberment (Settings > Blood Effects: Off by default, or Low). Two modes: Zombie Town (free roam:
    the dead wander until they hear you, and noise brings the town's dead police and SWAT, still armed, on foot and in cruisers and SWAT trucks, up to five stars) and Endless
    Waves (wave after wave of the dead, with a boss at the end of every wave that gets tougher each lap). Rack up mayhem
    combos and spend your cash on guns.
@@ -9,7 +9,7 @@
      01-loading.js the loading screen (dusk city, real progress, tips)
      10-data.js    weapons, cars, zombie kinds and bosses, shops, rampages
      20-world.js   the city: generation, tiles, collision, the road network, drawing the ground and buildings
-     30-gore.js    blood, pools, gibs, corpses, the stain layer that keeps blood on the ground
+     30-gore.js    hit puffs, Low-setting droplets and marks, fallen bodies, the stain layer (tyre marks)
      40-people.js  zombies (walkers, runners, brutes, dead cops and SWAT), boss abilities and acid
      50-cars.js    cars: driving, running zombies over, damage, fire and explosions
      60-combat.js  guns, bullets, rockets, grenades, flames, damage and deaths
