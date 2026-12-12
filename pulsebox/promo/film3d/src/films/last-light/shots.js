@@ -252,12 +252,12 @@ export async function makeShots(renderer, tl) {
     // 12. Wave eleven: Shades. In the dark, your towers barely hurt them. (a Shade, half see-through, glides up the trail;
     // bolts hit it and its bar hardly moves; it stops, turns, and looks straight at Milo) [scare 3]
     shades(lt, sh) {
-      const cam = use(G), D = sh.dur, sh1 = wordAt(sh, "s9", /^shades/i, 0.25), ba = wordAt(sh, "s9", /^barely/i, 0.7), E9 = sh.E("s9"), tu = E9 - 0.25, k = ease(clamp(lt / D));
+      const cam = use(G), D = sh.dur, sh1 = wordAt(sh, "s9", /^shades/i, 0.25), ba = wordAt(sh, "s9", /^barely/i, 0.7), E9 = sh.E("s9"), tu = E9 - 0.75, k = ease(clamp(lt / D));
       G.setLight(16 / 20, lt); G.fireflies(lt, 0.5); built(["spark", "frost", "storm"]);
-      const s = shade0, d = lerp(E(9.8), E(7.6), sm(0, tu, lt)), look = sm(tu, tu + 0.35, lt);
-      G.onTrail(s, d, lt, { reveal: 0, still: look > 0.5 });
+      const s = shade0, d = lerp(E(9.8), E(7.6), sm(0, tu, lt)), look = sm(tu, tu + 0.3, lt);
+      G.onTrail(s, d, lt, { reveal: 0, still: look > 0.5, solid: sm(tu - 0.1, tu + 0.15, lt), eyeGlow: lerp(0.6, 0.4, look) });
       if (lt < tu) aimC(cam, V(lerp(4.6, 4.3, k), lerp(1.3, 1.25, k), lerp(-3.4, -3.8, k)), V(1.6, 0.75, -8.4), 44);
-      else { const l = lt - tu, q = eo(l / 0.25); const p = cPos(s); aimC(cam, p.clone().add(V(lerp(3.0, 1.4, q), lerp(0.4, 0.1, q), lerp(1.8, 0.9, q))), p.clone().add(V(0, 0.1, 0)), 40); }
+      else { const l = lt - tu, q = eo(l / 0.25); const p = cPos(s); aimC(cam, p.clone().add(V(lerp(3.0, 2.15, q), lerp(0.4, 0.16, q), lerp(1.8, 1.4, q))), p.clone().add(V(0, 0.08, 0)), 40); }
       const cp = cam.position.clone();
       if (look > 0) { const p = s.root.position, y0 = s.root.rotation.y, y1 = Math.atan2(cp.x - p.x, cp.z - p.z); let dy = y1 - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); s.root.rotation.y = y0 + dy * look; s.root.updateMatrixWorld(); }
       if (lt < tu) { sparkAt(s, lt, 0.25, 0.5); if (lt > ba - 0.2) { const a = (lt - ba + 0.2) % 0.6; if (a < 0.2) G.zap(G.towerTip("storm"), cPos(s), 0xc58bff, Math.floor(lt * 15), 0.03, 6, 0.3); } hpBar(cPos(s).add(V(0, 0.75, 0)), lerp(1, 0.93, clamp(lt / tu)), 1); }
@@ -331,7 +331,7 @@ export async function makeShots(renderer, tl) {
       G.setLight(1 / 20, lt * 0.4, 0.55 + 0.4 * Math.max(0, Math.sin(lt * 2))); built(TOW, 1, lt * 0.4); G.fireflies(lt * 0.4, 0.5);
       const s = shade0, sd = lerp(E(2.9), E(1.3), sm(-0.4, D, lt)), rev = sm(E(2.6), E(1.6), sd), turn = sm(on, on + 0.25, lt);
       aimC(cam, V(lerp(1.9, 1.8, k), lerp(1.35, 1.3, k), lerp(-7.0, -6.6, k)), V(0.15, 1.0, -0.8), 40); const cp = cam.position.clone();
-      G.onTrail(s, sd, lt * 0.4, { reveal: rev, still: true, blink: 1 }); if (turn > 0) { const q = s.root.position, y0 = s.root.rotation.y; let dy = Math.atan2(cp.x - q.x, cp.z - q.z) - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); s.root.rotation.y = y0 + dy * turn; s.root.updateMatrixWorld(); } s.eyes.scale.multiplyScalar(1 + 0.35 * turn);
+      G.onTrail(s, sd, lt * 0.4, { reveal: rev, still: true, blink: 1, solid: Math.max(0.5, turn), eyeGlow: 0.45 }); if (turn > 0) { const q = s.root.position, y0 = s.root.rotation.y; let dy = Math.atan2(cp.x - q.x, cp.z - q.z) - y0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); s.root.rotation.y = y0 + dy * turn; s.root.updateMatrixWorld(); } s.eyes.scale.multiplyScalar(1 + 0.35 * turn);
       const p = cPos(s);
       if (lt > on) shake(cam, 0.012 * Math.exp(-(lt - on) * 5), lt);
       miloAt({ c: miloHi, back: true, armA: [1.4, 0.25], armB: [0.5, 0.5], t: lt * 0.4 });
@@ -410,7 +410,7 @@ export async function makeShots(renderer, tl) {
   };
 
   // the silence after a line runs on into the next shot's lead (the stings land there)
-  const CARRY = { frost: "eyes", shades: "mother" }, ORIG = { ...SH };
+  const CARRY = { frost: "eyes", shades: "mother", beacon: "shades" }, ORIG = { ...SH };
   for (const kk of Object.keys(SH)) { const f0 = SH[kk]; SH[kk] = (lt, sh, t) => {
     let f = f0; if (CARRY[sh.id] && lt < sh.lead - 0.04) { const pv = tl.shots[tl.shots.indexOf(sh) - 1]; f = ORIG[pv.id]; lt += pv.dur; sh = pv; }
     G.reset(t); G.focus(V(0, 0, -5), 14);

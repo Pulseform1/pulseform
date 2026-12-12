@@ -78,7 +78,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     tone(ctx, music, { t: s.t0 + 0.3, dur: mo - s.t0, freq: mtof(28), glideTo: mtof(27), type: "sawtooth", gain: 0.04, cutoff: 260, attack: 0.5, release: 0.05 }); quake(s8 - 0.9, mo - s8 + 1.0, 1);
     sting(mo, 1.3); braam(ctx, big, mo + 0.05, 40, 0.14); roar(mo + 0.5, 1); for (let t = mo + 0.3; t < s.t1 + 0.9; t += 0.6) step(ctx, big, t, 0.25); }
   // ===== Shades: an unsteady pulse, weak zaps; it turns to look (scare 3)
-  { const s = S("shades"), t0 = s.t0 + s.lead, E9 = End("s9"), tu = E9 - 0.25; cue(t0, tu - 0.05, 0.7, true); horn(t0 + 0.02, 0.9); zaps(t0 + 0.25, tu, 0.5, 0.5);
+  { const s = S("shades"), t0 = s.t0 + s.lead, E9 = End("s9"), tu = E9 - 0.75; cue(t0, tu - 0.05, 0.7, true); horn(t0 + 0.02, 0.9); zaps(t0 + 0.25, tu, 0.5, 0.5);
     const ba = wordT("s9", /^barely/i); for (let t = ba - 0.2; t < tu; t += 0.6) storm(t, 0.6); tapeStop(tu - 0.1, 0.3); sting(tu + 0.05, 0.9); }
   // ===== the Beacon: bright, the cue in full; zaps and the storm rod; the pop
   { const s = S("beacon"), bc = wordT("s10", /^beacon/i) - 0.15, li = wordT("s10", /^light/i), hi = wordT("s10", /^hide/i); cue(s.t0, S("flare").t1, 0.9, true, true); build(bc); chime(ctx, sfx, li - 0.05, 0.06);

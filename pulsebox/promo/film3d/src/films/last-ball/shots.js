@@ -402,7 +402,7 @@ export async function makeShots(renderer, tl) {
 
     // 22. Hazel wins. By ten. (game over: the backbox shows 148,510, and the BEST line now says 148,510 too)
     results(lt, sh) {
-      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), wb = wordAt(sh, "s19", /^by/i, 0.6);
+      const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), wb = wordAt(sh, "s19", /^wins/i, 0.5);
       table(lt, { drops: [0, 0, 0] }); box({ score: FINAL, best: FINAL, over: true, bestHi: true });
       const b0 = G.boxAt(0.5, 0.55); aimC(cam, V(lerp(0.1, 0.05, k), lerp(2.0, 1.95, k), lerp(0.75, 0.55, k)), b0.clone().add(V(0, -0.25, 0)), 54); G.focus(b0, 2);
       putHazel({ c: hazelHi, expr: "laugh", armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(lt * 9)) * 0.05, back: false });

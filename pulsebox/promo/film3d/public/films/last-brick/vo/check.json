@@ -170,16 +170,14 @@
   "heard": "orb one hit one cyclops twenty five level clear ten"
  },
  "s15": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.844,
-  "extra": [
-   "on one"
-  ],
-  "wp": 0.38,
-  "rate": 3.7,
-  "sim": 0.874,
-  "pesq": 4.11,
-  "heard": "three on one nina wins by one point"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.29,
+  "sim": 0.844,
+  "pesq": 4.26,
+  "heard": "nina wins by one point"
  },
  "s16": {
   "note": "clean",

@@ -193,7 +193,7 @@ export function createLanternwood() {
   // kind: gloom (Gloomling, ice-blue eyes), skitter (Skitter: low and long, yellow eyes, a spike), hulk (Hulk: big, horns, red
   // eyes), shade (Shade: violet, half see-through until revealed), mother (the Night Mother: huge, a crown of spikes, red eyes, a red aura)
   const KIND = { gloom: { r: 0.32, eye: 0xbff4ff, body: "#3b2f6b" }, skitter: { r: 0.27, eye: 0xffe066, body: "#3a2c5a" }, hulk: { r: 0.58, eye: 0xff5a4a, body: "#40304e" },
-    shade: { r: 0.36, eye: 0xc79bff, body: "#6a4aa8" }, mother: { r: 1.25, eye: 0xff3a3a, body: "#4a2448" }, mite: { r: 0.2, eye: 0x8dff7a, body: "#3a3050" } };
+    shade: { r: 0.36, eye: 0xc79bff, body: "#3a2468" }, mother: { r: 1.25, eye: 0xff3a3a, body: "#4a2448" }, mite: { r: 0.2, eye: 0x8dff7a, body: "#3a3050" } };
   const creatures = [];
   function makeCreature(kind) {
     const K = KIND[kind], r = K.r, root = new THREE.Group(), body = new THREE.Group(); root.add(body); world.add(root);
@@ -204,16 +204,22 @@ export function createLanternwood() {
       body.add(mesh(new THREE.BoxGeometry(r * 1.3, r * 0.3, r * 0.6), std("#2a2232", 0.6), 0, r * 0.95, r * 0.72)); }
     if (kind === "mother") { for (let i = -2; i <= 2; i++) { const s = mesh(new THREE.ConeGeometry(r * 0.12, r * (0.55 + (2 - Math.abs(i)) * 0.12), 6), std("#1a0a1a", 0.6), i * r * 0.26, r * 1.95 - Math.abs(i) * r * 0.06, r * 0.1); s.rotation.z = -i * 0.18; body.add(s); }
       const au = glowSprite(0xc01440, r * 5.5, 0.55); au.position.y = r; root.add(au); root.userData.aura = au; }
-    if (kind === "shade") { const tail = mesh(new THREE.ConeGeometry(r * 0.85, r * 1.4, 18, 1, true), bm, 0, r * 0.35, 0); tail.rotation.x = Math.PI; body.add(tail); }
+    let hulls = null;
+    if (kind === "shade") { const tail = mesh(new THREE.ConeGeometry(r * 0.85, r * 1.4, 18, 1, true), bm, 0, r * 0.35, 0); tail.rotation.x = Math.PI; body.add(tail);
+      // a dark core (the game's Shade body is a dark violet gradient), and an ink hull round the see-through shell so it reads crisp
+      const core = mesh(new THREE.SphereGeometry(r * 0.72, 22, 16), std("#160c2a", 0.7, { emissive: 0x1a0c34, emissiveIntensity: 0.4 }), 0, r * 0.98, -r * 0.08); body.add(core);
+      const ink = basic(0x0c0618, { side: THREE.BackSide, transparent: true, opacity: 0.9, depthWrite: false });
+      const h1 = mesh(new THREE.SphereGeometry(r * 1.07, 26, 20), ink, 0, 0, 0, false); h1.userData.noInk = true; blob.add(h1);
+      const h2 = mesh(new THREE.ConeGeometry(r * 0.9, r * 1.48, 18, 1, true), ink, 0, 0, 0, false); h2.userData.noInk = true; tail.add(h2); hulls = ink; }
     // the three little feet (the game draws three dark ovals under every creature, bobbing)
     const feet = []; if (kind !== "shade") for (let i = 0; i < 3; i++) { const f = mesh(new THREE.SphereGeometry(r * 0.2, 10, 8), std("#1c1630", 0.6), (i - 1) * r * 0.5, r * 0.12, r * 0.15); f.scale.y = 1.5; body.add(f); feet.push(f); }
     // the eyes: two glowing ovals with a white glint, and a soft glow round them (they show even in the dark)
     const eyes = new THREE.Group(); body.add(eyes); const em = basic(K.eye, { toneMapped: false, fog: false }), wm = basic(0xffffff, { toneMapped: false, fog: false });
-    for (const sd of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(r * 0.15, 14, 10), em, sd * r * 0.3, 0, 0, false); e.scale.set(1, 1.15, 0.5); eyes.add(e); const w = mesh(new THREE.SphereGeometry(r * 0.06, 8, 6), wm, sd * r * 0.3 - r * 0.03, r * 0.04, r * 0.07, false); eyes.add(w); }
-    eyes.position.set(0, r * (kind === "skitter" ? 0.95 : 1.12), r * (kind === "skitter" ? 1.25 : 0.86)); const eg = glowSprite(K.eye, r * 2.6, 0.6); eg.position.copy(eyes.position).add(V(0, 0, 0.05)); body.add(eg);
+    for (const sd of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(r * 0.15, 14, 10), em, sd * r * 0.3, 0, 0, false); e.scale.set(1, 1.15, 0.5); eyes.add(e); const gh = kind === "shade"; const w = mesh(new THREE.SphereGeometry(r * (gh ? 0.085 : 0.06), 10, 8), wm, sd * r * 0.3 - r * (gh ? 0.01 : 0.03), r * (gh ? 0.01 : 0.04), r * 0.07, false); eyes.add(w); }
+    eyes.position.set(0, r * (kind === "skitter" ? 0.95 : 1.12), r * (kind === "skitter" ? 1.25 : 0.86)); const eg = glowSprite(K.eye, r * (kind === "shade" ? 1.9 : 2.6), 0.6); eg.position.copy(eyes.position).add(V(0, 0, 0.05)); body.add(eg);
     // the dark (only the eyes): a stand-in body that is pure eyes; and the blob shadow on the ground
     const sh = mesh(new THREE.CircleGeometry(r * 0.95, 20), basic(0x000010, { transparent: true, opacity: 0.35, depthWrite: false }), 0, 0.035, 0, false); sh.rotation.x = -Math.PI / 2; root.add(sh);
-    const c = { kind, r, root, body, blob, bm, eyes, eg, feet, sh, ghost, mats: [] };
+    const c = { kind, r, root, body, blob, bm, eyes, eg, feet, sh, ghost, hulls, mats: [] };
     body.traverse((o) => { if (o.isMesh && o !== blob && !o.material.isMeshBasicMaterial) c.mats.push(o); });
     root.visible = false; creatures.push(c); return c;
   }
@@ -227,10 +233,10 @@ export function createLanternwood() {
     const bl = o.blink ?? (Math.sin(t * 0.9 + (c.seed ?? 0) * 3) > 0.97 ? 0.15 : 1); c.eyes.scale.set(1, Math.max(0.06, bl), 1); c.eg.material.opacity = (o.eyeGlow ?? 0.6) * Math.max(0.2, bl);
     const only = !!o.eyesOnly, rev = c.ghost ? clamp(o.reveal ?? 0) : 1, al = o.alpha ?? 1;
     c.blob.visible = !only; c.mats.forEach((m) => (m.visible = !only)); c.sh.visible = !only;
-    const bm = c.blob.material; if (c.ghost) { bm.opacity = (0.42 + 0.5 * rev) * al; bm.transparent = true; bm.depthWrite = rev > 0.95; bm.emissive.set(c.kind === "shade" ? 0x6a4aa8 : 0).multiplyScalar(0.35 + 0.5 * rev); }
+    const bm = c.blob.material; if (c.ghost) { const sol = Math.max(rev, o.solid ?? 0); bm.opacity = (0.6 + 0.32 * sol) * al; bm.transparent = true; bm.depthWrite = sol > 0.95; bm.emissive.set(0x4a2a8a).multiplyScalar(0.18 + 0.3 * rev); if (c.hulls) { c.hulls.opacity = (0.55 + 0.4 * sol) * al; c.hulls.visible = !only; } }
     else if (al < 1) { bm.transparent = true; bm.opacity = al; bm.depthWrite = false; } else { bm.transparent = false; bm.opacity = 1; bm.depthWrite = true; }
     if (c.root.userData.aura) c.root.userData.aura.material.opacity = 0.5 * (o.aura ?? 1) * (0.85 + 0.15 * Math.sin(t * 3));
-    bm.color.set(KIND[c.kind].body); if (o.burn) bm.color.lerp(new THREE.Color("#ff7a3a"), 0.35 * o.burn); if (o.slow) bm.color.lerp(new THREE.Color("#9ad8ff"), 0.35 * o.slow); if (o.flash) bm.color.lerp(new THREE.Color("#ffffff"), o.flash);
+    bm.color.set(KIND[c.kind].body); if (c.ghost && o.solid) { bm.color.lerp(new THREE.Color("#1a0c2e"), 0.75 * o.solid); bm.emissive.multiplyScalar(1 - 0.7 * o.solid); } if (o.burn) bm.color.lerp(new THREE.Color("#ff7a3a"), 0.35 * o.burn); if (o.slow) bm.color.lerp(new THREE.Color("#9ad8ff"), 0.35 * o.slow); if (o.flash) bm.color.lerp(new THREE.Color("#ffffff"), o.flash);
     if (o.stun) for (let i = 0; i < 3; i++) { const a = t * 6 + i * 2.1; sparkAt(c.root.position.clone().add(V(Math.cos(a) * c.r * s, (c.r * 2.15 + (c.kind === "shade" ? c.r * 0.35 : 0)) * s + Math.sin(a) * 0.04, Math.sin(a) * c.r * s)), 0xffe28a, 0.16 * Math.max(0.6, s)); }
     if (o.slow) ringAt(c.root.position.clone().add(V(0, 0.05, 0)), c.r * 1.25 * s, 0xbee6ff, 0.75 * o.slow, 0.05);
     if (o.burn && Math.sin(t * 40) > 0) burst("burn" + c.id, (t * 3) % 0.5, c.root.position.clone().add(V(0, c.r * 1.2 * s, 0)), 4, ["#ff9a2e", "#ffd23f"], 0.4, 0.5, { up: 1.6, g: 2, size: 0.09 });
