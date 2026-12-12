@@ -1,0 +1,35 @@
+  /* ---------- rooms. The host puts every edit in order and tells everyone, so all screens hold the same town.
+     Positions and vehicles are sent by whoever controls them; shells from other players are only pictures here. ---------- */
+  let OTH = {}, roster = [{ id: 1, name: 'You', col: '#39d0ff' }], online = false, posT = 0;
+  const isAuth = () => !online || MP.isHost();
+  function netSend(m) { if (online && MP.online()) MP.send(m); }
+  function hostEdit(e, pid) { if (online) MP.send({ t: 'E', p: pid, E: [e] }); runEdit(e, pid); }
+  function flushEdits() {
+    if (!outE.length) return; const E = outE; outE = [];
+    if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); } else MP.to(MP.hostId, { t: 'e', E });
+  }
+  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 8) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3) || (e[0] === 'b' && e.length === 5 && e[4] <= 60)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v)));
+  function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt); v.x = lp(v.x, s[0], k); v.y = lp(v.y, s[1], k); v.z = lp(v.z, s[2], k); v.yaw += angd(s[3], v.yaw) * k; v.pitch = lp(v.pitch, s[4], k); v.roll = lp(v.roll, s[5], k); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
+  function netSetup() {
+    Object.assign(MP.opts, { max: 4, min: 1, bots: 0, solo: false, sub: 'Up to 4 players. Share the room code with friends.',
+      config: () => ({ mode: onMode, mission: onMode === 'coop' ? onMis : null, seed: 7, time: onMode === 'race' ? 180 : onMode === 'coop' ? MISSIONS[onMis].time + 60 : 0 }),
+      onStart: (cfg, ros) => { online = MP.online(); myId = online ? MP.id : 1; roster = ros.map(r => ({ id: online ? r.id : 1, name: r.name, col: r.col })); OTH = {}; const seat = Math.max(0, ros.findIndex(r => r.id === MP.id)); startGame(Object.assign({}, cfg, { seat })); },
+      onMsg: m => { if (!G) return;
+        switch (m.t) {
+          case 'e': if (MP.isHost() && Array.isArray(m.E)) { const E = m.E.filter(okEdit).slice(0, 24); if (E.length) { MP.send({ t: 'E', p: m.from, E }); for (const e of E) runEdit(e, m.from); } } break;
+          case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e)) runEdit(e, m.p); break;
+          case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v;
+            for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; v.dead = 0; } } else if (v.drv === m.from) v.drv = 0; } break; }
+          case 'vl': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId) { v.drv = 0; v.net = m.s; netVeh(v, 1); v.vx = v.vz = 0; } break; }
+          case 'vx': { const v = G.vehs[m.id - 1]; if (v && !v.dead) { if (v.drv === myId) leaveVeh(true); v.dead = 22; v.drv = 0; FX.vehBoom(v); } break; }
+          case 'vr': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId) resetVeh(v); break; }
+          case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) G.projs.push({ k: m.k, x: m.o[0], y: m.o[1], z: m.o[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], t: 0, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); break;
+          case 'end': if (m.from === MP.hostId) endRound(true); break;
+          case 'again': if (m.from === MP.hostId && m.cfg) { const seat = Math.max(0, roster.findIndex(r => r.id === myId)); startGame(Object.assign({}, m.cfg, { seat })); } break;
+        } },
+      onLeave: id => { if (id === -1) { if (scr === 'play') { toMenu(); toast('The connection to the room was lost.'); } return; } const r = roster.find(q => q.id === id); if (r && G) toast(r.name + ' left'); roster = roster.filter(q => q.id !== id); delete OTH[id]; if (G) for (const v of G.vehs) if (v.drv === id) v.drv = 0; },
+      onHost: () => { if (G && MP.isHost()) toast('You are the host now'); },
+      onClose: () => { scr = 'menu'; panel = 'online'; } });
+  }
+  function openLobby() { netSetup(); MP.show(); }
+  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
