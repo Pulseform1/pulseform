@@ -33,7 +33,7 @@ own decision; nothing has been uploaded anywhere.
 | 2.1 App completeness | Crashes, placeholder content, broken buttons | Regression suite passes (26 checks on iPhone and Android sizes). No "coming soon" screens. |
 | 2.3 Accurate metadata | Screenshots must show the real app | The screenshots below are taken from the real build. |
 | 2.3.10 Other platforms | Mentioning Android or Google Play | Don't mention them in the description or keywords. |
-| 1.1 / age rating | Violence | Blood is off by default and the effects are stylized and non-graphic. Answer the age-rating questionnaire honestly (section 3). |
+| 1.1 / age rating | Violence | Mild cartoon blood (on Low by default, can be turned Off), stylized and non-graphic. Answer the age-rating questionnaire honestly (section 3). |
 | 5.1.1 Privacy | A privacy policy URL is required | `store/privacy.html`. It must be hosted at a public URL **(you)**. |
 | 5.1.2 Data use | Data collection must be declared | "Data Not Collected" is accurate. |
 | 3.1.1 In-app purchase | Unlocking content without IAP | Nothing is sold. All content is earned by playing. |
@@ -113,11 +113,11 @@ button to fire; the car button enters a nearby car.
 
 Answer honestly. The game is low-poly and cartoony. Shooting zombies is the core of the game, so the violence is
 frequent, but it is stylized and non-graphic:
-- **Settings > Blood Effects**: **Off** is the default (no blood at all). **Low** adds a few small dark droplets and
-  a small mark under a fallen body, which shrinks away. There is no higher setting.
-- Hits show grey cartoon dust puffs. Nobody is dismembered and no body parts fly. Fallen zombies topple over, then
-  sink away after a few seconds.
-- No blood on roads, sidewalks, building walls or vehicles. The logo, icon and splash have no blood (the logo uses
+- **Settings > Blood Effects**: **Low** is the default: small red cartoon droplets on hits that vanish as they land,
+  and now and then a small red splat on a road or sidewalk that shrinks away within a few seconds (capped, so it never
+  builds up). **Off** removes blood completely (grey dust puffs instead). There is no higher setting.
+- Nobody is dismembered and no body parts fly. Fallen zombies topple over, then sink away after a few seconds.
+- No blood on building walls or vehicles, and no lasting stains anywhere. The logo, icon and splash have no blood (the logo uses
   cracks, scratches, grime and vines).
 - No graphic wording: popups and challenges say things like HEADSHOT, KNOCKOUT and KABOOM!
 

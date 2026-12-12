@@ -47,7 +47,7 @@ To test on an Android phone: copy the APK to it and open it (allow "install unkn
    ```
 4. `npm run aab`, then in Play Console: Create app → upload `app-release.aab` to **Internal testing** first, then Production.
 5. Store listing: use `res-src/out/icon.png` (512 px is fine to downscale), `res-src/out/feature.png` (1024×500 feature graphic) and phone screenshots.
-6. Content rating questionnaire: frequent cartoon/fantasy violence, blood off by default (Settings > Blood Effects: Off or Low, both non-graphic), no dismemberment. Aimed at Teen / PEGI 12; the rating is set from your answers, so it is not guaranteed. Target audience: 13+.
+6. Content rating questionnaire: frequent cartoon/fantasy violence, mild cartoon blood on Low by default, can be turned Off (Settings > Blood Effects; non-graphic, fades quickly), no dismemberment. Aimed at Teen / PEGI 12; the rating is set from your answers, so it is not guaranteed. Target audience: 13+.
 7. Data safety: no data collected or shared (saves are local only). A privacy policy URL is still required — a one-page "we collect nothing" page on the Pulsebox site works.
 8. Raise `versionCode` / `versionName` in `android/app/build.gradle` for every new upload.
 
@@ -59,7 +59,7 @@ Needs a Mac with Xcode and an Apple Developer account ($99/year).
 2. Target **App** → Signing & Capabilities: pick your team; set the bundle id.
 3. Device orientation is already portrait-only and the status bar hidden.
 4. Product → Archive → Distribute App → App Store Connect, then submit in App Store Connect.
-5. Age rating: see `store/APP-STORE.md` section 3 (frequent cartoon violence, blood off by default and non-graphic; aimed at 13+, not guaranteed). Privacy: "Data Not Collected".
+5. Age rating: see `store/APP-STORE.md` section 3 (frequent cartoon violence, mild non-graphic cartoon blood, Low by default; aimed at 13+, not guaranteed). Privacy: "Data Not Collected".
 6. Screenshots: 6.7" and 6.5" iPhone sizes from the simulator.
 
 ## How the app behaves (and where that is done)
@@ -94,7 +94,7 @@ engine the web version is tested on.
 6. **Privacy manifest**: `App/PrivacyInfo.xcprivacy` is in the project (no tracking, no data collected, UserDefaults reason CA92.1). Capacitor's own frameworks bring their own.
 7. **Export compliance**: `ITSAppUsesNonExemptEncryption = NO` is set in `Info.plist` (the app uses no encryption), so TestFlight asks nothing.
 8. **App category**: Games → Action (`LSApplicationCategoryType` is set; pick the same in App Store Connect).
-9. **Age rating** (App Store Connect questionnaire): cartoon or fantasy violence = *frequent/intense*, realistic violence = *none or infrequent* (stylized and non-graphic: dust puffs on hits, no dismemberment, blood off by default with an optional Low setting), horror/fear themes = *infrequent* (zombies). Aimed at **13+**, but Apple sets the rating from your answers. No gambling: the daily Death Wheel is free and uses no real money.
+9. **Age rating** (App Store Connect questionnaire): cartoon or fantasy violence = *frequent/intense*, realistic violence = *none or infrequent* (stylized and non-graphic: dust puffs on hits, no dismemberment, mild cartoon blood on Low by default, which can be turned Off), horror/fear themes = *infrequent* (zombies). Aimed at **13+**, but Apple sets the rating from your answers. No gambling: the daily Death Wheel is free and uses no real money.
 10. **Privacy**: App Privacy → "Data Not Collected". A privacy policy URL is still required (the Pulsebox `privacy.html` page works).
 11. **Archive**: select "Any iOS Device (arm64)", Product → Archive → Distribute App → App Store Connect → Upload. Then in App Store Connect → TestFlight, add internal testers (no review needed) or external testers (needs a short beta review).
 12. **Before the App Store** (not needed for TestFlight): screenshots for 6.9"/6.7" and 6.5" iPhones, description, keywords, support URL.

@@ -1,10 +1,11 @@
 
   /* ================= hit and death effects ================= */
-  // Kept stylized and non-graphic. Settings > Blood Effects (S.set.blood):
-  //   'off' (the default): no blood at all. Hits and knock-downs give small grey cartoon dust puffs.
-  //   'low': the same puffs plus a few small dark droplets and a small mark under a fallen body, which shrinks away.
+  // Mild, stylized cartoon blood, never graphic. Settings > Blood Effects (S.set.blood):
+  //   'low' (the default): small red cartoon droplets on hits that vanish as they land, now and then a small red
+  //     splat on a road or sidewalk, and a small mark under a fallen body. Every mark shrinks away within seconds.
+  //   'off': no blood at all. Hits and knock-downs give small grey cartoon dust puffs only.
   // Nothing is ever painted into the ground for good, nobody comes apart, and fallen bodies sink away after a few
-  // seconds, so the street stays clean and the effect lists stay short on phones.
+  // seconds. Hard caps keep the lists short, so blood never piles up and phones stay smooth.
   // The stain layer (512px chunks, half resolution, the 90 most recently touched kept) now only holds tyre marks.
   const SC = 512, stains = new Map();
   function stainChunk(cx, cy, make) {
@@ -23,29 +24,30 @@
     }
   }
   const onMap = (x, y) => tileAt(x, y) !== WATER;
-  const bloodLow = () => !!(S && S.set && S.set.blood === 'low');
+  const bloodLow = () => !(S && S.set && S.set.blood === 'off');
 
   const GORE0 = { bodies: 140, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
-  const DROPS_MAX = 60, POOLS_MAX = 16, PUFFS_MAX = 50, BODY_T = 7, SINK_T = 1.1, MARK_T = 5;
+  const DROPS_MAX = 80, POOLS_MAX = 18, PUFFS_MAX = 50, BODY_T = 7, SINK_T = 1.1, MARK_T = 3.5, STAIN_P = .12;
+  const stainable = (x, y) => { const t = tileAt(x, y); return t === ROAD || t === WALK || t === PLAZA; };
   // a small grey cartoon dust puff where something got hit (rides the smoke list: it rises, grows and fades)
   function puff(x, y, n = 1, s = 1) {
     for (let k = 0; k < n && GS.smoke.length < PUFFS_MAX; k++) GS.smoke.push({ x: x + rr(-6, 6) * s, y: y + rr(-6, 6) * s, r: (3 + R() * 3) * s, t: -k * .05, T: .32 + R() * .12, dust: true });
   }
-  // a hit: dust puffs, plus (Low) a few small dark droplets that vanish when they land
+  // a hit: (Low) a few small red cartoon droplets that vanish when they land; (Off) grey dust puffs instead
   function bleed(x, y, n, a, sp, up = 1) {
     if (!GS.drops) return;
-    puff(x, y, n >= 30 ? 3 : n >= 12 ? 2 : 1);
-    if (!bloodLow()) return;
-    n = Math.min(Math.ceil(n / 8), 4, Math.min(goreCap().drops, DROPS_MAX) - GS.drops.length); if (n <= 0) return;
+    if (!bloodLow()) { puff(x, y, n >= 30 ? 3 : n >= 12 ? 2 : 1); return; }
+    n = Math.min(Math.ceil(n / 5), 6, Math.min(goreCap().drops, DROPS_MAX) - GS.drops.length); if (n <= 0) return;
     for (let k = 0; k < n; k++) {
       const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.1, s = Math.min(sp, 260) * (.2 + R() * .5);
-      GS.drops.push({ x, y, z: 6 + R() * 8, vx: Math.cos(t) * s * .6, vy: Math.sin(t) * s * .6, vz: (40 + R() * 70) * up, r: 1 + R() * 1.2 });
+      GS.drops.push({ x, y, z: 6 + R() * 8, vx: Math.cos(t) * s * .6, vy: Math.sin(t) * s * .6, vz: (40 + R() * 70) * up, r: 1.2 + R() * 1.3 });
     }
   }
-  // Low only: a small dark mark under a fallen body, which grows a little, stays a moment, then shrinks away
-  function pool(x, y, max) { if (bloodLow() && max > 0 && onMap(x, y) && GS.pools.length < POOLS_MAX) GS.pools.push({ x, y, r: 2, max: Math.min(max, 12), t: 0 }); }
-  // kept for callers: a hit mark is now just the puff that bleed() already made
-  function splat() {}
+  // Low only: a small red mark on a road or sidewalk (under a fallen body, or now and then where drops land); it grows a
+  // little, stays a moment, then shrinks away. Capped, so marks never pile up.
+  function pool(x, y, max, T = MARK_T) { if (bloodLow() && max > 0 && stainable(x, y) && GS.pools.length < POOLS_MAX) GS.pools.push({ x, y, r: 1.5, max: Math.min(max, 11), t: 0, T }); }
+  // a hit mark: an occasional small splat beside the target
+  function splat(x, y, s) { if (R() < .35) pool(x, y, Math.min(s * 1.2, 6), 2.5); }
 
   /* ---------- fallen bodies ---------- */
   // a body topples over (or, run over at speed, lies flat; burnt by fire or a blast, charred), lies a few seconds,
@@ -91,7 +93,7 @@
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
       const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-      if (d.z <= 0 || tileAt(d.x, d.y) === BLD) GS.drops.splice(i, 1);   // gone when it lands: nothing is left behind
+      if (d.z <= 0 || tileAt(d.x, d.y) === BLD) { if (d.z <= 0 && R() < STAIN_P) pool(d.x, d.y, 3 + d.r * 1.5, 2); GS.drops.splice(i, 1); }   // gone when it lands; now and then a tiny splat that soon fades
     }
     for (let i = GS.corpses.length - 1; i >= 0; i--) {
       const c = GS.corpses[i]; c.age = (c.age || 0) + dt;
@@ -100,7 +102,7 @@
     }
     for (let i = GS.pools.length - 1; i >= 0; i--) {
       const p = GS.pools[i]; p.t += dt;
-      if (p.t < MARK_T) p.r += dt * 9 * (1 - p.r / (p.max + 1)); else p.r -= dt * p.max / 1.5;
+      if (p.t < (p.T || MARK_T)) p.r += dt * 12 * (1 - p.r / (p.max + 1)); else p.r -= dt * p.max / 1.2;
       if (p.r <= .3) GS.pools.splice(i, 1);
     }
     for (let i = GS.smoke.length - 1; i >= 0; i--) { const s = GS.smoke[i]; s.t += dt; s.x += 8 * dt; s.r += (s.dust ? 22 : 14) * dt; if (s.t > s.T) GS.smoke.splice(i, 1); }

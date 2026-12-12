@@ -1,6 +1,6 @@
 /* Dead End Blvd (id wreck-city; called Bloodbath Blvd before the zombie rework): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
-   cars left in the street, drive and cause mayhem. Zombies go down in a stylized, non-graphic cartoon way: dust puffs on
-   hits, bodies topple and sink away, no dismemberment (Settings > Blood Effects: Off by default, or Low). Two modes: Zombie Town (free roam:
+   cars left in the street, drive and cause mayhem. Zombies go down in a stylized, non-graphic cartoon way: small red
+   droplets and fading splats, bodies topple and sink away, no dismemberment (Settings > Blood Effects: Low by default, or Off). Two modes: Zombie Town (free roam:
    the dead wander until they hear you, and noise brings the town's dead police and SWAT, still armed, on foot and in cruisers and SWAT trucks, up to five stars) and Endless
    Waves (wave after wave of the dead, with a boss at the end of every wave that gets tougher each lap). Rack up mayhem
    combos and spend your cash on guns.

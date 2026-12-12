@@ -68,8 +68,8 @@ body.demo .hud-pause, body.demo .mute { display: none; }
 <script>
 const W = 1280, H = 720;  // the game world; the kit scales it to fit the screen
 /* Dead End Blvd (id wreck-city; called Bloodbath Blvd before the zombie rework): a 3D cartoon town overrun by the dead, and you are the last one alive. Walk, take the
-   cars left in the street, drive and cause mayhem. Zombies go down in a stylized, non-graphic cartoon way: dust puffs on
-   hits, bodies topple and sink away, no dismemberment (Settings > Blood Effects: Off by default, or Low). Two modes: Zombie Town (free roam:
+   cars left in the street, drive and cause mayhem. Zombies go down in a stylized, non-graphic cartoon way: small red
+   droplets and fading splats, bodies topple and sink away, no dismemberment (Settings > Blood Effects: Low by default, or Off). Two modes: Zombie Town (free roam:
    the dead wander until they hear you, and noise brings the town's dead police and SWAT, still armed, on foot and in cruisers and SWAT trucks, up to five stars) and Endless
    Waves (wave after wave of the dead, with a boss at the end of every wave that gets tougher each lap). Rack up mayhem
    combos and spend your cash on guns.
@@ -1290,11 +1290,12 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
 
   /* ================= hit and death effects ================= */
-  // Kept stylized and non-graphic. Settings > Blood Effects (S.set.blood):
-  //   'off' (the default): no blood at all. Hits and knock-downs give small grey cartoon dust puffs.
-  //   'low': the same puffs plus a few small dark droplets and a small mark under a fallen body, which shrinks away.
+  // Mild, stylized cartoon blood, never graphic. Settings > Blood Effects (S.set.blood):
+  //   'low' (the default): small red cartoon droplets on hits that vanish as they land, now and then a small red
+  //     splat on a road or sidewalk, and a small mark under a fallen body. Every mark shrinks away within seconds.
+  //   'off': no blood at all. Hits and knock-downs give small grey cartoon dust puffs only.
   // Nothing is ever painted into the ground for good, nobody comes apart, and fallen bodies sink away after a few
-  // seconds, so the street stays clean and the effect lists stay short on phones.
+  // seconds. Hard caps keep the lists short, so blood never piles up and phones stay smooth.
   // The stain layer (512px chunks, half resolution, the 90 most recently touched kept) now only holds tyre marks.
   const SC = 512, stains = new Map();
   function stainChunk(cx, cy, make) {
@@ -1313,29 +1314,30 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     }
   }
   const onMap = (x, y) => tileAt(x, y) !== WATER;
-  const bloodLow = () => !!(S && S.set && S.set.blood === 'low');
+  const bloodLow = () => !(S && S.set && S.set.blood === 'off');
 
   const GORE0 = { bodies: 140, drops: 700 }, goreCap = () => (X && X.q && X.q.gore) || GORE0;   // set by the graphics quality (74-world3.js)
-  const DROPS_MAX = 60, POOLS_MAX = 16, PUFFS_MAX = 50, BODY_T = 7, SINK_T = 1.1, MARK_T = 5;
+  const DROPS_MAX = 80, POOLS_MAX = 18, PUFFS_MAX = 50, BODY_T = 7, SINK_T = 1.1, MARK_T = 3.5, STAIN_P = .12;
+  const stainable = (x, y) => { const t = tileAt(x, y); return t === ROAD || t === WALK || t === PLAZA; };
   // a small grey cartoon dust puff where something got hit (rides the smoke list: it rises, grows and fades)
   function puff(x, y, n = 1, s = 1) {
     for (let k = 0; k < n && GS.smoke.length < PUFFS_MAX; k++) GS.smoke.push({ x: x + rr(-6, 6) * s, y: y + rr(-6, 6) * s, r: (3 + R() * 3) * s, t: -k * .05, T: .32 + R() * .12, dust: true });
   }
-  // a hit: dust puffs, plus (Low) a few small dark droplets that vanish when they land
+  // a hit: (Low) a few small red cartoon droplets that vanish when they land; (Off) grey dust puffs instead
   function bleed(x, y, n, a, sp, up = 1) {
     if (!GS.drops) return;
-    puff(x, y, n >= 30 ? 3 : n >= 12 ? 2 : 1);
-    if (!bloodLow()) return;
-    n = Math.min(Math.ceil(n / 8), 4, Math.min(goreCap().drops, DROPS_MAX) - GS.drops.length); if (n <= 0) return;
+    if (!bloodLow()) { puff(x, y, n >= 30 ? 3 : n >= 12 ? 2 : 1); return; }
+    n = Math.min(Math.ceil(n / 5), 6, Math.min(goreCap().drops, DROPS_MAX) - GS.drops.length); if (n <= 0) return;
     for (let k = 0; k < n; k++) {
       const t = a === undefined ? R() * TAU : a + (R() - .5) * 1.1, s = Math.min(sp, 260) * (.2 + R() * .5);
-      GS.drops.push({ x, y, z: 6 + R() * 8, vx: Math.cos(t) * s * .6, vy: Math.sin(t) * s * .6, vz: (40 + R() * 70) * up, r: 1 + R() * 1.2 });
+      GS.drops.push({ x, y, z: 6 + R() * 8, vx: Math.cos(t) * s * .6, vy: Math.sin(t) * s * .6, vz: (40 + R() * 70) * up, r: 1.2 + R() * 1.3 });
     }
   }
-  // Low only: a small dark mark under a fallen body, which grows a little, stays a moment, then shrinks away
-  function pool(x, y, max) { if (bloodLow() && max > 0 && onMap(x, y) && GS.pools.length < POOLS_MAX) GS.pools.push({ x, y, r: 2, max: Math.min(max, 12), t: 0 }); }
-  // kept for callers: a hit mark is now just the puff that bleed() already made
-  function splat() {}
+  // Low only: a small red mark on a road or sidewalk (under a fallen body, or now and then where drops land); it grows a
+  // little, stays a moment, then shrinks away. Capped, so marks never pile up.
+  function pool(x, y, max, T = MARK_T) { if (bloodLow() && max > 0 && stainable(x, y) && GS.pools.length < POOLS_MAX) GS.pools.push({ x, y, r: 1.5, max: Math.min(max, 11), t: 0, T }); }
+  // a hit mark: an occasional small splat beside the target
+  function splat(x, y, s) { if (R() < .35) pool(x, y, Math.min(s * 1.2, 6), 2.5); }
 
   /* ---------- fallen bodies ---------- */
   // a body topples over (or, run over at speed, lies flat; burnt by fire or a blast, charred), lies a few seconds,
@@ -1381,7 +1383,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const g = 900;
     for (let i = GS.drops.length - 1; i >= 0; i--) {
       const d = GS.drops[i]; d.vz -= g * dt; d.z += d.vz * dt; d.x += d.vx * dt; d.y += d.vy * dt;
-      if (d.z <= 0 || tileAt(d.x, d.y) === BLD) GS.drops.splice(i, 1);   // gone when it lands: nothing is left behind
+      if (d.z <= 0 || tileAt(d.x, d.y) === BLD) { if (d.z <= 0 && R() < STAIN_P) pool(d.x, d.y, 3 + d.r * 1.5, 2); GS.drops.splice(i, 1); }   // gone when it lands; now and then a tiny splat that soon fades
     }
     for (let i = GS.corpses.length - 1; i >= 0; i--) {
       const c = GS.corpses[i]; c.age = (c.age || 0) + dt;
@@ -1390,7 +1392,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     }
     for (let i = GS.pools.length - 1; i >= 0; i--) {
       const p = GS.pools[i]; p.t += dt;
-      if (p.t < MARK_T) p.r += dt * 9 * (1 - p.r / (p.max + 1)); else p.r -= dt * p.max / 1.5;
+      if (p.t < (p.T || MARK_T)) p.r += dt * 12 * (1 - p.r / (p.max + 1)); else p.r -= dt * p.max / 1.2;
       if (p.r <= .3) GS.pools.splice(i, 1);
     }
     for (let i = GS.smoke.length - 1; i >= 0; i--) { const s = GS.smoke[i]; s.t += dt; s.x += 8 * dt; s.r += (s.dust ? 22 : 14) * dt; if (s.t > s.T) GS.smoke.splice(i, 1); }
@@ -2357,9 +2359,10 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     s.cars = s.cars.filter(t => CARS[t]); if (s.ride && !s.cars.includes(s.ride)) s.ride = s.cars[0] || null;
     obj('dist', {}); if (!DBY[s.dist.cur] || DBY[s.dist.cur].lvl > s.lvl) s.dist.cur = 'oldtown'; if (!s.dist.seen || typeof s.dist.seen !== 'object') s.dist.seen = {};
     obj('col', {}); if (!s.col.items || typeof s.col.items !== 'object') s.col.items = {}; if (!s.col.secrets || typeof s.col.secrets !== 'object') s.col.secrets = {};
-    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .5, blood: 'off' }, s.set);
+    obj('set', {}); s.set = Object.assign({ haptics: true, shake: true, quality: 'auto', saver: false, south: false, hints: true, notif: true, vMus: .55, vSfx: 1, vAmb: .8, zoom: .5, blood: 'low' }, s.set);
     if (!['low', 'medium', 'high', 'auto'].includes(s.set.quality)) s.set.quality = 'auto';
-    if (!['off', 'low'].includes(s.set.blood)) s.set.blood = 'off';   // Blood Effects: Off (the default) or Low
+    if (!s.set.blood2) { s.set.blood = 'low'; s.set.blood2 = 1; }   // the default changed to Low: saves from before move over once
+    if (!['off', 'low'].includes(s.set.blood)) s.set.blood = 'low';   // Blood Effects: Low (the default) or Off
     for (const [k, d] of [['vMus', .55], ['vSfx', 1], ['vAmb', .8], ['zoom', .5]]) { const v = +s.set[k]; s.set[k] = isFinite(v) ? Math.max(0, Math.min(1, v)) : d; }   // volumes, 0..1
     obj('mon', {}); if (!Array.isArray(s.mon.ent)) s.mon.ent = []; if (!isFinite(s.mon.ads)) s.mon.ads = 0;
     if (typeof s.title !== 'string' || !titlesOf(s).includes(s.title)) s.title = 'Survivor';
@@ -4779,9 +4782,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       stump: mk(new THREE.SphereGeometry(1, 10, 8), toon(0xc4161e), 600),
       bone: mk(new THREE.SphereGeometry(1, 6, 5), toon(0xf3ead8), 900),
       chunk: mk(new THREE.IcosahedronGeometry(1, 0), toon(0xffffff), 500, { colored: true }),
-      drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0x5e1418), 800),
+      drop: mk(new THREE.SphereGeometry(1, 6, 4), basic(0xc0242c), 800),
       print0: null, print1: null, print2: null, print3: null,
-      pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x4a1a1c, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
+      pool: mk(new THREE.CylinderGeometry(1, 1, .5, 16), basic(0x8e1c22, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 80, { order: 2 }),
       shadow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 600, { order: 1 }),
       glow: mk(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), basic(0xffffff, { map: X.glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 60, { colored: true, order: 3 }),
       fire: mk(new THREE.IcosahedronGeometry(1, 0), basic(0xffffff), 700, { colored: true }),
@@ -8305,7 +8308,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     h += `<div class="u-h">Gameplay</div><div class="wm-set">${tg('haptics', 'vibrate', 'Vibration', 'Buzz on hits and crashes (phones)')}${tg('shake', 'shake', 'Screen shake')}${tg('notif', 'cards', 'Pop-up cards', 'Challenges, achievements and finds (level-ups always show)')}${tg('hints', 'arrow', 'Mission arrow', 'Point the way to your objective')}</div>`;
     h += `<div class="u-h">Graphics <small>Low is smoother on older phones · Auto picks for your device</small></div><div class="wm-seg">${[['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['auto', 'Auto']].map(([q, n]) => `<button class="${S.set.quality === q ? 'on' : ''}" data-a="qual:${q}">${n}</button>`).join('')}</div>`;
     h += `<div class="wm-set">${tg('saver', 'bolt', 'Battery saver', 'Steady 30 fps and lighter effects: cooler and longer-lasting', !!S.set.saver)}${tg('south', 'compass', 'Southern Hemisphere', 'Seasons follow your calendar there: summer in December. The town changes on the next run', !!S.set.south)}</div>`;
-    h += `<div class="u-h">Blood Effects <small>Off: no blood at all · Low: small, non-graphic cartoon effects</small></div><div class="wm-seg">${[['off', 'Off'], ['low', 'Low']].map(([q, n]) => `<button class="${(S.set.blood || 'off') === q ? 'on' : ''}" data-a="blood:${q}">${n}</button>`).join('')}</div>`;
+    h += `<div class="u-h">Blood Effects <small>Low: mild cartoon blood that fades quickly · Off: no blood at all</small></div><div class="wm-seg">${[['off', 'Off'], ['low', 'Low']].map(([q, n]) => `<button class="${(S.set.blood || 'low') === q ? 'on' : ''}" data-a="blood:${q}">${n}</button>`).join('')}</div>`;
     h += `<div class="u-h">Your save</div>${card('', `<div class="wm-row" style="align-items:flex-start">${ict('save')}<div class="wm-t wm-f">Progress saves on this device by itself, with a backup copy. To move it to another device, copy your save code there and load it. (Online cloud saves are not switched on yet.)</div></div>
       <textarea class="wm-ta" id="wmCode" placeholder="Paste a save code here, then LOAD SAVE CODE" spellcheck="false"></textarea><div class="wm-row" style="flex-wrap:wrap;gap:8px"><button class="wm-b" data-a="export">COPY SAVE CODE</button><button class="wm-b" data-a="import">LOAD SAVE CODE</button></div>`)}`;
     h += `<div class="wm-t wm-foot">No ads. No purchases. Everything is earned by playing.</div>`;
@@ -8354,7 +8357,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     else if (k === 'set') { S.set[id] = S.set[id] === false; SFX('ui'); }
     else if (k === 'mute') { const mb = $id('bMute'); if (mb) mb.click(); }
     else if (k === 'qual') { S.set.quality = id; applyQuality(); SFX('ui'); }
-    else if (k === 'blood') { S.set.blood = id === 'low' ? 'low' : 'off'; SFX('ui'); if (GS && S.set.blood === 'off') { GS.drops.length = 0; GS.pools.length = 0; } }
+    else if (k === 'blood') { S.set.blood = id === 'off' ? 'off' : 'low'; SFX('ui'); if (GS && S.set.blood === 'off') { GS.drops.length = 0; GS.pools.length = 0; } }
     else if (k === 'export') { const code = CLOUD.pack(), ta = $id('wmCode'); ta.value = code; ta.select(); try { navigator.clipboard.writeText(code).then(() => { msay('Save code copied'); renderMetaMsg(); }, () => {}); } catch (e2) {} msay('Save code ready: copy it from the box'); renderMetaMsg(); return; }
     else if (k === 'import') { const o = CLOUD.unpack($id('wmCode').value); if (!o) { no('That save code is not valid'); renderMetaMsg(); return; } if (!confirm('Load this save? It replaces the progress on this device (level ' + levelOf(o.xp || 0).L + ', ' + money(o.cash || 0) + ').')) return; CLOUD.load(o); cashShown = null; msay('Save loaded'); ok(); }
     persist(); renderMeta();
