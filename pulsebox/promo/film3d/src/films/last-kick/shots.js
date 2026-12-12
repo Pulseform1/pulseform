@@ -322,7 +322,7 @@ export async function makeShots(renderer, tl) {
     // crossbar, sparks, the frame shakes, BAR!)
     sd(lt, sh) {
       const cam = use(G), D = sh.dur, k = K.k6, rel = sh.L("s14") - 0.35, wb = wordAt(sh, "s14", /^bar/i, 0.6), u = tmap([[rel, 0], [wb, k.T], [wb + 1, k.T + 0.6]])(lt);
-      G.focus(V(0, 0, 3), 9); gameCam(cam, ease(clamp(lt / D)), { fov: 44 }); const r = res(k, u); if (r > 0 && r < 0.4) shake(cam, 0.05 * (1 - r / 0.4), lt);
+      G.focus(V(0, 0, 3), 9); gameCam(cam, ease(clamp(lt / D)), { fov: 42, x: -0.9 }); const r = res(k, u); if (r > 0 && r < 0.4) shake(cam, 0.05 * (1 - r / 0.4), lt);
       showBall(k, u, { n: 40, dt: 0.008 }); netAt(null); barSparks(k, u); kicker("B", u, { run: 0.8 }); keeper("L", k, u, { t: lt });
       G.cheer(lt, r > 0 ? 1 : 0.5, { L: r > 0 ? 0 : 0.6, R: r > 0 ? 1 : 0.3 });
       const from = kit.toScreen(V(0, BR, SPOT)), to = kit.toScreen(goalW(k.tx, k.ty));
