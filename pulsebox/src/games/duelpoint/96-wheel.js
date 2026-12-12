@@ -18,7 +18,7 @@
     if (STATS.wheel && STATS.wheel.day === day && Array.isArray(STATS.wheel.s) && STATS.wheel.s.length === WHEEL_ORDER.length) return STATS.wheel.s;
     if (STATS.wsalt == null) STATS.wsalt = Math.floor(Math.random() * 1e9);
     let s = (day * 2654435761 ^ STATS.wsalt) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const out = [], lines = Object.keys(LINES), counts = {}; for (const q of WHEEL_ORDER) counts[q] = (counts[q] || 0) + 1;
+    const out = [], lines = Object.keys(LINES).filter(inDraws), counts = {}; for (const q of WHEEL_ORDER) counts[q] = (counts[q] || 0) + 1;
     for (const tier of WHEEL_ORDER) {
       const pool = lines.filter(l => LINES[l].r === tier); let id = null;
       for (let tries = 0; tries < 60 && !id; tries++) { const c = skinId(pool[Math.floor(r() * pool.length)], r() < .12 ? 'knife' : SKIN_GUNS[Math.floor(r() * (SKIN_GUNS.length - 1))]); if (!out.some(q => q.id === c) && (!STATS.skins.includes(c) || tries > 50)) id = c; }

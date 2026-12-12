@@ -60,7 +60,8 @@
   const canSlide = f => f.ground && Math.hypot(f.vx, f.vz) > SPD + .8;   // only a knife run is quick enough
   function stepBody(f, I, dt) {
     if (!f.alive) return;
-    const G = gun(f), frozen = f.plant > 0 || f.defuse > 0;   // in the buy phase you move, but only inside your spawn (moveF)
+    const G = gun(f), frozen = f.plant > 0 || f.defuse > 0;
+    f.kn = lp(f.kn || 0, frozen ? 1 : 0, Math.min(1, dt * 9));   // down on one knee over the charge, as fast as the body model gets there (74)   // in the buy phase you move, but only inside your spawn (moveF)
     // there is no sprint: the knife is how you move fast (it is the lightest thing you can hold). Slide: crouch while running
     // that fast on the ground
     const hv = Math.hypot(f.vx, f.vz), crouchTap = I.crouch && !f.crouchHeld; f.crouchHeld = !!I.crouch;
@@ -158,15 +159,16 @@
        is the legs;
      - the arms and the gun held out in front count as body too. */
   function headOf(f) {
-    const sl = f.slide ? 1 : 0, cr = f.crouch * (1 - sl), spr = f.sprinting ? 1 : 0, amp = Math.min(1, Math.hypot(f.vx, f.vz) / 3.5) * (spr ? 1.15 : .8) * (1 - sl);
-    const up = lp(1.652, 1.221, cr) - .038 * spr - .636 * sl, fw = .207 * cr + .07 * amp + .15 * spr + .07 * f.pitch - .336 * sl;
-    return { x: f.x - Math.sin(f.yaw) * fw, y: f.y + up + .02, z: f.z - Math.cos(f.yaw) * fw, up, cr, sl, spr, amp };
+    const kn = f.alive ? f.kn || 0 : 0, sl = f.slide ? 1 : 0, cr = Math.max(f.crouch, kn) * (1 - sl), spr = f.sprinting ? 1 : 0, amp = Math.min(1, Math.hypot(f.vx, f.vz) / 3.5) * (spr ? 1.15 : .8) * (1 - sl);
+    // kneeling (planting or defusing): hips 0.14 lower, the body leaning in 0.5 rad, so the head drops and comes forward
+    const up = lp(1.652, 1.221, cr) - .038 * spr - .636 * sl - .2 * kn, fw = .207 * cr + .07 * amp + .15 * spr + .07 * f.pitch - .336 * sl + .27 * kn;
+    return { x: f.x - Math.sin(f.yaw) * fw, y: f.y + up + .02, z: f.z - Math.cos(f.yaw) * fw, up, cr, sl, spr, amp, kn };
   }
   function hitboxes(f) {
-    const h = headOf(f), top = f.y + h.up - .15, fc = .19 * h.cr - .34 * h.sl, hd = .23 + .04 * h.cr + .06 * h.amp + .3 * h.sl, ap = f.pitch;
+    const h = headOf(f), top = f.y + h.up - .15, fc = .19 * h.cr - .34 * h.sl + .12 * h.kn, hd = .23 + .04 * h.cr + .06 * h.amp + .3 * h.sl + .06 * h.kn, ap = f.pitch;
     return { head: [h.x, h.y, h.z], hr: .18, x: f.x, z: f.z, yaw: f.yaw, leg: f.y + lp(.92, .55, h.cr) - .5 * h.sl,
       body: [-.3, f.y, fc - hd, .3, top, fc + hd],
-      arms: h.sl ? null : [-.18, top - .32 + Math.min(0, ap) * .3 - .2 * h.spr, .1 + .19 * h.cr, .26, top + .04 + Math.max(0, ap) * .3 - .15 * h.spr, .62 + .19 * h.cr] };
+      arms: h.sl ? null : h.kn > .5 ? [-.2, f.y + .15, .25, .22, top - .15, .7] : [-.18, top - .32 + Math.min(0, ap) * .3 - .2 * h.spr, .1 + .19 * h.cr, .26, top + .04 + Math.max(0, ap) * .3 - .15 * h.spr, .62 + .19 * h.cr] };
   }
   // a ray against a box in a fighter's own frame (x to its right, z ahead of it): turn the ray into that frame and test there
   function rayFrame(o, d, hb, b) {

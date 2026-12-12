@@ -13,6 +13,7 @@
     legendary: { n: 'Legendary', col: '#ffb020', price: 2600, w: 10, tier: 3 },
     mythic: { n: 'Mythic', col: '#ff5ac8', price: 4800, w: 3, tier: 4 },
     paragon: { n: 'Paragon', col: '#c6ff3a', price: 8000, w: 0, tier: 5 },   // never rolled: it has its own slot
+    prismatic: { n: 'Prismatic', col: '#9af6ff', price: 10000, w: 0, tier: 6 },   // above everything: a rainbow sheen, the full glow kit; in the store only now and then (rotationFor), or by code
   };
   // fx: tracer and muzzle colours; kill: the kill effect; emblem: the kill banner's glyph and glow; sound: the kill sound's extra layer
   const LINES = {
@@ -83,6 +84,14 @@
     riftborn: PL('Riftborn', 'paragon', 'Black glass torn open onto somewhere else. The light leaks through the cracks.', '#07060d', '#9a5bff', 'rift', { glow: 1, live: 'flowpulse', fx: { tracer: '#c49aff', muzzle: '#c0faff', idle: 'motes' }, kill: { kind: 'rift', col: '#9a5bff', col2: '#3af0ff' }, emblem: { shape: 'fang', col: '#eafcff', glow: '#9a5bff' }, sound: 'rift', gk: { strips: 3, rings: 2, cell: 1, sight: 1, muzzle: 1, pts: 'pixels', sig: 'rift', c2: '#3af0ff' }, rl: { kind: 'rift', col: '#9a5bff', col2: '#3af0ff' } }),
     glyphbound: PL('Glyphbound', 'paragon', 'Old dark stone carved with golden runes that wake in your hands and remember every shot.', '#17191d', '#ffd04a', 'runes', { glow: 1, live: 'flowpulse', fx: { tracer: '#ffe490', muzzle: '#fff4d8', idle: 'motes' }, kill: { kind: 'glyph', col: '#ffd04a', col2: '#ffe9a8' }, emblem: { shape: 'crown', col: '#fff6d8', glow: '#ffd04a' }, sound: 'glyph', gk: { strips: 2, rings: 2, cell: 1, sight: 1, muzzle: 1, pts: 'runes', sig: 'glyph', c2: '#ffe9a8' }, rl: { kind: 'glyph', col: '#ffd04a', col2: '#ffe9a8' } }),
   });
+  /* two later lines. late: kept out of the season pass and the wheel, whose seeded picks walk the older list (so a new
+     line never reshuffles a season already running). ex: exclusive, only ever given by a code from the admin page: never
+     in the store, the wheel, the pass or on a bot. only: the weapons a line exists for. */
+  Object.assign(LINES, {
+    coldfracture: PL('Cold Fracture', 'prismatic', 'Shattered glacier glass, white shards over deep teal ice, throwing rainbows from every crack. Ice grows along the top and frost drifts off it.', '#eaf4f7', '#14a3b3', 'shatter', { late: 1, wrap: 1, glow: 1, live: 'flowpulse', fx: { tracer: '#a8f0ff', muzzle: '#e0fbff' }, gk: { strips: 3, rings: 3, cell: 1, sight: 1, muzzle: 1, pts: 'frost', sig: 'icicles', c2: '#ffffff' }, kill: { kind: 'shards', col: '#5ad8e8', col2: '#ffffff' }, emblem: { shape: 'star', col: '#ffffff', glow: '#22bccc' }, sound: 'ice', rl: { kind: 'frost', col: '#7ae8f4', col2: '#ffffff' } }),
+    swampus: PL('Swampus Swatter', 'prismatic', 'Bog mud and moss under a rainbow oil-slick sheen, marsh light pulsing through the muck, a glowing lily on top and fireflies everywhere. Given out only by code.', '#24331c', '#a6f04a', 'swamp', { late: 1, ex: 1, wrap: 1, only: ['thresher'], glow: 1, live: 'flowpulse', fx: { tracer: '#b8ff6a', muzzle: '#e0ffb0', idle: 'motes' }, gk: { strips: 3, rings: 3, cell: 2, sight: 1, muzzle: 1, pts: 'motes', sig: 'lily', c2: '#ffe86a' }, kill: { kind: 'void', col: '#7ad83a', col2: '#e8ffb0' }, emblem: { shape: 'fang', col: '#e8ffd0', glow: '#6ac82a' }, sound: 'void', rl: { kind: 'cell', col: '#a6f04a', col2: '#e8ffb0' } }),
+  });
+  const inDraws = l => !LINES[l].ex && !LINES[l].late;   // the pass and the wheel
   // every Epic and up reloads with an effect that fits it: the older lines get theirs here
   for (const [l, kind, col, col2] of [['circuit', 'snap', '#4dff9a', '#c8ffe0'], ['tidewater', 'snap', '#7fd8ff', '#ffffff'], ['glacier', 'frost', '#bfe8ff', '#ffffff'], ['aurum', 'gold', '#ffd24a', '#fff3c4'], ['inferno', 'flame', '#ff7a2a', '#ffd27a'], ['storm', 'bolt', '#8fe6ff', '#ffffff'],
     ['voidline', 'void', '#b46bff', '#f0dcff'], ['solaris', 'gold', '#ffcf5a', '#fff8e0'], ['dragonscale', 'flame', '#ff5a2a', '#ffd27a'], ['damascus', 'sparks', '#dfe8f2', '#ffd27a'], ['jade', 'gold', '#e8c040', '#c8ffd8'], ['synthwave', 'neon', '#ff3ac8', '#3af0ff'],
@@ -91,7 +100,7 @@
     ['spectrum', 'digital', '#ff5ac8', '#5ae8ff'], ['eclipse', 'void', '#ffb02a', '#fff0c4']]) LINES[l].rl = { kind, col, col2 };
   const SKIN_GUNS = ['pip', 'wasp', 'quill', 'hammer', 'stub', 'gnat', 'hornet', 'breaker', 'thresher', 'mako', 'paladin', 'vesper', 'lancer', 'kite', 'longbow', 'torrent', 'knife'];
   const skinId = (line, k) => line + ':' + k;
-  const skinOfId = id => { if (!id) return null; const [line, k] = id.split(':'), L = LINES[line]; return L && SKIN_GUNS.includes(k) ? { id, line, k, L, R: RARITY[L.r] } : null; };
+  const skinOfId = id => { if (!id) return null; const [line, k] = id.split(':'), L = LINES[line]; return L && SKIN_GUNS.includes(k) && (!L.only || L.only.includes(k)) ? { id, line, k, L, R: RARITY[L.r] } : null; };
   const skinName = id => { const s = skinOfId(id); if (!s) return ''; return s.L.n + ' ' + (s.k === 'knife' ? 'Blade' : GUNS[s.k].n); };
   // knives cost half as much again: they are the one thing you hold every round
   const skinPrice = id => { const s = skinOfId(id); return s ? Math.round(s.R.price * (s.k === 'knife' ? 1.5 : 1) / 50) * 50 : 0; };
@@ -110,7 +119,7 @@
   function dailyStore(day = storeDay()) { return [paragonFor(day), ...rotationFor(day)]; }
   function rotationFor(day) {
     let s = (day * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const mythicDay = r() < .1, out = [], lines = Object.keys(LINES), gunFor = () => r() < .16 ? 'knife' : SKIN_GUNS[Math.floor(r() * (SKIN_GUNS.length - 1))];
+    const mythicDay = r() < .1, out = [], lines = Object.keys(LINES).filter(l => !LINES[l].ex), gunFor = () => r() < .16 ? 'knife' : SKIN_GUNS[Math.floor(r() * (SKIN_GUNS.length - 1))];
     if (mythicDay) { const ms = lines.filter(l => LINES[l].r === 'mythic'); out.push(skinId(ms[Math.floor(r() * ms.length)], gunFor())); }   // a Mythic day: one, as the featured skin
     while (out.length < STORE_SIZE) {
       // roll a rarity first (so adding lines never changes how rare a rarity is), then a line of that rarity
@@ -120,16 +129,18 @@
       const line = pool[Math.floor(r() * pool.length)], id = skinId(line, gunFor());
       if (!out.includes(id)) out.push(id);
     }
+    // about one set in twelve, a Prismatic (one that is not code-only) takes the last slot (drawn after the rest, so the sets are otherwise unchanged)
+    if (r() < .085) { const ps = lines.filter(l => LINES[l].r === 'prismatic'); if (ps.length) { const line = ps[Math.floor(r() * ps.length)], id = skinId(line, gunFor()); if (skinOfId(id) && !out.includes(id)) out[out.length - 1] = id; } }
     return out.sort((a, b) => skinOfId(b).R.tier - skinOfId(a).R.tier);
   }
   // codes typed into the store: one unlocks every skin. Only a hash of it is kept here.
   const codeHash = s => { let h = 2166136261; for (const c of String(s).trim().toUpperCase().replace(/[^A-Z0-9]/g, '')) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; };
   const ALL_SKINS_HASH = 3385685177;
-  const allSkinIds = () => { const o = []; for (const line of Object.keys(LINES)) for (const k of SKIN_GUNS) o.push(skinId(line, k)); return o; };
+  const allSkinIds = () => { const o = []; for (const line of Object.keys(LINES)) if (!LINES[line].ex) for (const k of SKIN_GUNS) if (skinOfId(skinId(line, k))) o.push(skinId(line, k)); return o; };   // (an exclusive line comes only from its own code)
   // which skin a fighter has on gun k: yours from the locker, a bot's from what it was dealt, a remote player's as they sent it
   const skinFor = (f, k) => (f && f.skins && f.skins[k]) || null;
   // the skins a bot is dealt for a match: mostly plain, now and then something special
-  function botSkins() { const o = {}; for (const k of SKIN_GUNS) { const x = R(); if (x < .45) continue; const tier = x < .72 ? 'common' : x < .88 ? 'rare' : x < .96 ? 'epic' : x < .99 ? 'legendary' : x < .997 ? 'mythic' : 'paragon'; const ls = Object.keys(LINES).filter(l => LINES[l].r === tier); o[k] = skinId(pick(ls), k); } return o; }
+  function botSkins() { const o = {}; for (const k of SKIN_GUNS) { const x = R(); if (x < .45) continue; const tier = x < .72 ? 'common' : x < .88 ? 'rare' : x < .96 ? 'epic' : x < .99 ? 'legendary' : x < .997 ? 'mythic' : 'paragon'; const ls = Object.keys(LINES).filter(l => LINES[l].r === tier && !LINES[l].ex); o[k] = skinId(pick(ls), k); } return o; }
   // how the locker lists skins: rarest first (Paragon at the top), then by name
   const skinSort = ids => ids.filter(id => skinOfId(id)).sort((a, b) => { const A = skinOfId(a), B = skinOfId(b); return B.R.tier - A.R.tier || (A.L.n < B.L.n ? -1 : A.L.n > B.L.n ? 1 : 0); });
   /* What a match pays, in coins. A strong match comes to about 600, an eighth of a Mythic. Kills, headshots, rounds and

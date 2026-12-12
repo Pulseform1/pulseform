@@ -452,7 +452,7 @@ function skinChecks() {
   ok(myth >= 16 && myth <= 80 && Math.max(...perDay) <= 1, 'a Mythic shows up in about one set in ten (about one a day), never two at once', `${myth} of 400 sets`);
   ok(T.storeLeft(3 * 3600000 * 100 + 5000) === 3 * 3600000 - 5000, 'the store turns over every three hours', T.storeLeft(3 * 3600000 * 100 + 5000));
   const now = T.dailyStore(); ok(now.length === 8 && isPar(now[0]), 'the store right now has its Paragon', S(now[0]).L.n + ' ' + S(now[0]).k);
-  const all = T.allSkinIds(); ok(T.codeHash('vault 7q4k all') === T.ALL_SKINS_HASH && T.codeHash('VAULT-7Q4K-ALL') === T.ALL_SKINS_HASH && all.length === Object.keys(T.LINES).length * 17 && all.every(id => T.skinOfId(id)) && parLines.every(l => all.includes(l + ':knife')), 'the all-skins code matches however it is typed, and covers every skin on every weapon, Paragons too', `${all.length} skins in ${Object.keys(T.LINES).length} lines`);
+  const all = T.allSkinIds(); ok(T.codeHash('vault 7q4k all') === T.ALL_SKINS_HASH && T.codeHash('VAULT-7Q4K-ALL') === T.ALL_SKINS_HASH && all.length === Object.keys(T.LINES).filter(l => !T.LINES[l].ex).length * 17 && !all.some(id => id.startsWith('swampus')) && all.every(id => T.skinOfId(id)) && parLines.every(l => all.includes(l + ':knife')), 'the all-skins code matches however it is typed, and covers every skin on every weapon, Paragons too', `${all.length} skins in ${Object.keys(T.LINES).length} lines`);
   ok(T.codeHash('NOT-A-CODE') !== T.ALL_SKINS_HASH, 'a wrong code does not match');
   { const had = T.STATS.skins; T.STATS.skins = all.slice(); const same = days.slice(0, 60).every((d, i) => JSON.stringify(T.dailyStore(20000 + i)) === JSON.stringify(d)); T.STATS.skins = had;
     ok(same && rot.every(d => d.length === 7 && new Set(d).size === 7), 'owning every skin changes nothing: the same Paragon and seven, period after period'); }
@@ -637,6 +637,9 @@ function kit2Checks() {
   ok(Z && F.slowF > 0, 'Lull: a rival near the lens moves at half speed', 'slow ' + (F.slowF || 0).toFixed(2));
   if (Z) { const o = [F.x, T.eyeY(F), F.z], dx = Z.x - o[0], dy = Z.y + .28 - o[1], dz = Z.z - o[2], L = Math.hypot(dx, dy, dz), S = { o, d: [dx / L, dy / L, dz / L], dist: 99 }; ok(!T.lensShot(P, S) && T.lensShot(F, S) && !M.kit.lenses.length, 'one bullet from a rival breaks the lens (not one of Tessel\'s own)'); }
   [M, P, F] = setup('tessel'); T.ability(P, 'q', false); runLob(2, F); if (M.kit.devs[0]) fireAt(P, M.kit.devs[0]); const nZ = M.kit.lenses.length; runPinned(7.2, null); ok(nZ === 1 && !M.kit.lenses.length, 'a lens left alone lasts 7 s'); ok(T.ability(P, 'q', false) && !T.ability(P, 'q', false) && !P.ab.q, 'two Lulls, and no more');
+  // planting and defusing: the hitbox kneels with the body (head lower and forward, arms down at the charge)
+  { [M, P, F] = setup('vex'); const h0 = T.hitboxes(P), y0 = h0.head[1]; P.plant = .5; P.kn = 1; const h1 = T.hitboxes(P); P.plant = 0; P.kn = 0;
+    ok(h1.head[1] < y0 - .5 && h1.arms[1] < h0.arms[1] - .5, 'planting: the hitbox kneels like the body', `head ${y0.toFixed(2)} -> ${h1.head[1].toFixed(2)}, arms ${h0.arms[1].toFixed(2)} -> ${h1.arms[1].toFixed(2)}`); }
   // inside a smoke you see nothing out of it, except Vex inside his own Veil
   { [M, P, F] = setup('vex'); pin(P, 20, 40); pin(F, 30, 40); const sm = by => ({ x: P.x, z: P.z, y: P.y, r: 3.8, R: 3.8, t: 9, T: 9, by }); const clear = T.canSee(P, F);
     M.smokes.push(sm(P)); const own = T.canSee(P, F); M.smokes.length = 0; M.smokes.push(sm(F)); const other = T.canSee(P, F); M.smokes.length = 0; M.smokes.push(Object.assign(sm(null), { x: F.x, z: F.z })); const foeIn = T.canSee(F, P); M.smokes.length = 0;

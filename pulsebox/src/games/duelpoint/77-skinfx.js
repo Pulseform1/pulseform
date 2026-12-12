@@ -154,6 +154,12 @@
       const c = live(add(new THREE.TorusGeometry(.013, .0026, 6, 24, Math.PI * 1.25), F.glowA, 0, yTop + .03, zc, 0, Math.PI / 2, 0), (o, t) => { o.position.y = yTop + .03 + Math.sin(t * 1.4) * .003; o.rotation.x = Math.sin(t * .7) * .2; });
       sprite(F.haloB, 0, yTop + .03, zc, .04); c.rotation.z = -.6;
     }
+    else if (gk.sig === 'lily') {   // a glowing marsh lily on its pad over the receiver, fireflies circling it
+      const y0 = yTop + .006; add(new THREE.CylinderGeometry(.016, .016, .0015, 18, 1, false, .4, TAU - .8), h.m.acc, 0, y0, zc);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, o = add(SFX.oct, F.glowA, Math.cos(a) * .0055, y0 + .006, zc + Math.sin(a) * .0055, .5, a, 0); o.scale.set(.0032, .0075, .0032); o.rotation.set(Math.sin(a) * .7, 0, -Math.cos(a) * .7); }
+      add(new THREE.SphereGeometry(.0028, 8, 6), F.glowB, 0, y0 + .007, zc); if (!low) sprite(F.haloB, 0, y0 + .008, zc, .045);
+      for (let i = 0; i < 3; i++) { const ff = sprite(F.halo, 0, y0, zc, .012); ff.userData.anim = (o, t) => { const a = t * (1.1 + i * .4) + i * 2.1; o.position.set(Math.cos(a) * (.02 + i * .006), y0 + .012 + Math.sin(t * 2 + i) * .006, zc + Math.sin(a) * (.03 + i * .01)); }; }
+    }
     else if (gk.sig === 'icicles') {   // glowing ice grown along the top
       for (let i = 0; i < 6; i++) { const z = along(.2 + i * .1), s = .009 + (i % 3) * .004, o = add(SFX.oct, F.ice, (i % 2 - .5) * .006, topAt(z) + s * .7, z, i * .3, i, i * .2); o.scale.set(s * .55, s * 1.8, s * .7); }
     }
