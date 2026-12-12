@@ -166,7 +166,11 @@ export async function makeShots(renderer, tl) {
       if (seg === 1) { // the Cyclops and its health bar: the last sliver
         const k = ease(clamp((lt - wc) / (fz - wc + 0.3))); G.focus(gw(380, 200), 10);
         aimC(cam, gw(lerp(420, 380, k), lerp(250, 210, k), lerp(11, 9.5, k)), gw(370, 185, 0), 50); if (lt < fz) hand(cam, 0.02, lt);
-        const wsl = WA("hook", "h1", /^sliver/i, 0.85) - 0.35; label(gw(388, 88, 0.7), "LAST SLIVER!", (lt - wsl) / 0.4, "#ff9ab8", 80, 0, 110); if (l > 0) flash(0.6 * (1 - l / 0.25));
+        const wsl = WA("hook", "h1", /^sliver/i, 0.85) - 0.35; G.setHp(0, "", false);
+        // the boss bar as the game draws it (dark track, pink fill, the name under it), whole across the top of the frame
+        kit.draw((g) => { const bw = 860, x0 = (W - bw) / 2, y0 = H * 0.07, a = clamp((lt - wc) * 4); g.save(); g.globalAlpha = a; g.fillStyle = "rgba(10,4,30,.82)"; g.beginPath(); g.roundRect(x0 - 10, y0 - 10, bw + 20, 64, 32); g.fill();
+          const gr = g.createLinearGradient(x0, 0, x0 + bw, 0); gr.addColorStop(0, BPAL[0]); gr.addColorStop(1, BPAL[1]); g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y0, Math.max(26, bw * 3 / HPMAX), 44, 22); g.fill(); g.restore(); gtext(g, "CYCLOPS", W / 2, y0 + 100, 60, "#ffffff", a); });
+        inkAt("LAST SLIVER!", W * 0.36, H * 0.2, 88, "#ff9ab8", (lt - wsl) / 0.4); if (l > 0) flash(0.6 * (1 - l / 0.25));
         return R0({ capY: H * 0.8 });
       }
       // Nina on her paddle, the burning ball held on its edge (seg 2: frozen, wider)
@@ -300,24 +304,20 @@ export async function makeShots(renderer, tl) {
 
     // 12. One ball gone. Then another. Last ball! (the ball slips past the shrunken paddle, twice; Vance laughing)
     drop(lt, sh) {
-      const cam = use(G), D = sh.dur, wt = WA("drop", "s9", /^then/i, 0.4), wl = WA("drop", "s9", /^last/i, 0.72), hp = 8;
-      const seg = lt < wt - 0.1 ? 0 : lt < wl - 0.15 ? 1 : 2, l = seg === 0 ? lt : seg === 1 ? lt - (wt - 0.1) : lt - (wl - 0.15);
-      if (seg < 2) {
-        const B = bossAt(4 + lt * 0.5, 1 - hp / HPMAX), pad = seg ? 820 : 470, bx = seg ? 905 : 385, w = PADW * 0.62, gy = lerp(470, 800, clamp(l / 0.55)), bxx = bx + (seg ? 60 : -60) * l;
-        cyclops(B, hp, [bxx, gy], lt); G.showBricks(ROW.filter((b) => b.c !== 2 && b.c !== 3 && b.c !== 1).map((b) => ({ x: b.x, y: b.y, t: b.t, hue: b.hue, hp: 1, max: 1 })), lt);
-        G.setPaddle(pad - (seg ? -1 : 1) * 30 * clamp(l / 0.5), { w, zap: 1 }); G.showBalls([{ x: bxx, y: gy, tr: Array.from({ length: 12 }, (_, i) => [bxx - (seg ? 60 : -60) * (11 - i) / 60, gy - (11 - i) * 9]) }]);
-        const lost = gy > 760; bossHud({ lives: seg ? (lost ? 1 : 2) : (lost ? 2 : 3), score: 250 + seg * 3, zap: true }); const p = G.deck(pad); G.focus(p, 10);
-        aimC(cam, p.clone().add(V(seg ? -1.6 : 1.8, 0.35, 4.4)), gw(bx, 690, 0), 48); hand(cam, 0.03, lt);
-        rider(ninaHi, pad - (seg ? -1 : 1) * 30 * clamp(l / 0.5), { expr: gy > 680 ? "shock" : "worried", look: [seg ? 0.6 : -0.6, -0.7], dir: seg ? 1 : -1, armA: [1.8, 0.7], armB: [1.8, 0.7], sweat: 1 });
-        if (lost) label(gw(bx, 600, 0.6), seg ? "1 LEFT" : "2 LEFT", (l - 0.48) / 0.3, "#ff8aa8", 90, 0, 0, seg ? 0.06 : -0.06);
-        return R0({ capY: H * 0.84, post: dofTo(gw(bx, 690), 0.0005, 0.006) });
-      }
-      // Vance in the bleacher, laughing, popcorn in hand; the game's LAST BALL! across the frame
-      const vp = standPt(2.0, 0, 1.4); vp.y = 0; G.focus(vp, 8); resetAll(); crowd(lt, watchO, -1.2);
-      aimC(cam, vp.clone().add(V(-1.4, 1.45, 3.6)), vp.clone().add(V(0.15, 1.05, 0)), 42);
-      P(vanceHi, { pos: vp, dir: -1, expr: "laugh", laughTears: 1, props: { B: "popcorn" }, armB: [1.4, 1.2], armA: [0.9 + Math.abs(Math.sin(lt * 9)) * 0.4, 1.0], bounce: Math.abs(Math.sin(lt * 14)) * 0.03 });
-      kit.draw((g) => { const a = l, s = a < 0.15 ? 0.5 + 0.5 * a / 0.15 : 1 + 0.04 * Math.sin(a * 18) * Math.exp(-a * 3); g.save(); g.translate(W / 2, H * 0.2); g.scale(s, s); g.rotate(-0.04); gtext(g, "LAST BALL!", 0, 0, 140, "#ff8aa8", clamp(a * 6)); g.restore(); });
-      return R0({ capY: H * 0.82, post: dofTo(head(vanceHi), 0.0008, 0.007) });
+      const cam = use(G), D = sh.dur, wt = WA("drop", "s9", /^then/i, 0.4), wl = WA("drop", "s9", /^last/i, 0.72), hp = 8, w = PADW * 0.62;
+      // two balls slip past the shrunken paddle, one each side; the game's pops: "2 BALLS LEFT", then "LAST BALL!"
+      const T1 = Math.max(0.05, wt - 0.75), T2 = Math.max(T1 + 0.8, wl - 0.65), pad = lerp(650, 610, ease(clamp(lt / D)));
+      const ballK = lt < T2 - 0.1 ? [T1, +1] : [T2, -1], bl = lt - ballK[0], side = ballK[1], gy = lerp(540, 760, clamp(bl / 0.5)), bx = pad + side * (w / 2 + 22) + side * 10 * bl;
+      const lostN = (lt > T1 + 0.5 ? 1 : 0) + (lt > T2 + 0.5 ? 1 : 0);
+      cyclops(bossAt(4 + lt * 0.5, 1 - hp / HPMAX), hp, [bx, gy], lt); G.setPaddle(pad, { w, zap: 1 });
+      if (bl > 0 && gy < 740) G.showBalls([{ x: bx, y: gy, glow: 0.6, tr: Array.from({ length: 8 }, (_, i) => [bx - side * 10 * (7 - i) / 60, Math.max(540, gy - (7 - i) * 9)]) }]);
+      bossHud({ lives: 3 - lostN, score: 253, zap: true }); const p = G.deck(pad); G.focus(p, 10);
+      aimC(cam, gw(pad + 20, 590, 7.6), gw(pad, 625, 0), 50); hand(cam, 0.02, lt);
+      const near = bl > 0.25 && bl < 0.9;
+      rider(ninaHi, pad, { expr: lostN === 2 ? "shock" : near ? "shock" : "worried", look: [side * 0.6, -0.7], dir: side, armA: [1.8, 0.7], armB: [1.8, 0.7], sweat: 1, bounce: near ? 0.03 : 0 });
+      gpop(gw(pad, 520, 0.6), "2 BALLS LEFT", "#ff8aa8", 72, lt - T1 - 0.5, Math.max(0.4, T2 - T1 - 0.3), -120);
+      if (lt > T2 + 0.5) kit.draw((g) => { const a = lt - T2 - 0.5, s2 = a < 0.15 ? 0.5 + 0.5 * a / 0.15 : 1 + 0.04 * Math.sin(a * 18) * Math.exp(-a * 3); g.save(); g.translate(W / 2, H * 0.22); g.scale(s2, s2); g.rotate(-0.04); gtext(g, "LAST BALL!", 0, 0, 140, "#ff8aa8", clamp(a * 6)); g.restore(); });
+      return R0({ capY: H * 0.84, post: dofTo(head(ninaHi), 0.0004, 0.006) });
     },
 
     // 13. But purple bricks always drop a power-up. Catch... and Fireball! (the boss level's two purple bricks: CATCH, then
@@ -397,7 +397,7 @@ export async function makeShots(renderer, tl) {
       else { const b3 = gw(bp[0], bp[1]), bh = gw(BOSS_HIT.x, BOSS_HIT.y); aimC(cam, b3.clone().add(V(1.2, -0.8, 5.0)), b3.clone().add(V(-0.9, 1.1, 0)), 52); }
       hand(cam, 0.015, lt);
       rider(ninaHi, padX, { expr: lt > wg ? "grin" : "determined", look: [-0.7, 0.5], armA: lt > wg ? [2.4, 0.3] : [1.3, 0.7], armB: [1.6, 0.8] });
-      const we = WA("slowmo", "s13", /^edge/i, 0.3); if (lt < wl) label(gw(CL.pad + CL.off - 20, BY0 + 50, 0.6), "THE EDGE", (lt - we) / 0.4, "#ffe36e", 80, 0, 60, 0.04);
+      const we = WA("slowmo", "s13", /^edge/i, 0.3); if (lt < wl) label(gw(CL.pad + CL.off - 10, BY0 - 60, 0.6), "THE EDGE", (lt - we) / 0.4, "#ffe36e", 80, 0, 0, 0.04);
       if (lt > wl && lt < wg + 0.1) aimLine(padX + CL.off, BY0, VX, VY, 520, clamp((lt - wl) / 0.5), "#ff9a3a");
       return R0({ capY: H * 0.84, post: lt < wg ? dofTo(gw(padX + CL.off, BY0), 0.0006, 0.007) : {}, fx: { vignette: 0.32 } });
     },
@@ -415,7 +415,7 @@ export async function makeShots(renderer, tl) {
       // the boss blowing apart: small blasts all over it while it shakes and whitens, then the big flash, the ring and the pieces
       if (lt > wh) { G.bigSparks.clear(); G.bigSparks.p.material.size = 0.9; } if (lt > wh && !gone) for (let i = 0; i < 6; i++) { const te = wh + i * (wc - wh) / 6, a = hsh(i, 3) * TAU, d = hsh(i, 4) * 58; burst(G.bigSparks, B.x + Math.cos(a) * d, B.y + Math.sin(a) * d, lt - te, i + 40, 12, 380, ["#ffffff", "#ffb347", BPAL[0]], 0.5, 200); }
       if (gone) burst(G.bigSparks, B.x, B.y, (lt - wc) * 0.8, 99, 60, 700, ["#ffffff", "#ffe36e", BPAL[0]], 1.0, 300); if (lt > wh) G.bigSparks.done();
-      G.showRings([...(gone ? [{ x: B.x, y: B.y, R: 420, k: (lt - wc) / 0.8, col: "#ffffff", w: 24 }] : []), ...(lt > wh && !gone ? [{ x: B.x, y: B.y, R: 70, k: ((lt - wh) % 0.35) / 0.35, col: BPAL[0], w: 8 }] : [])]);
+      G.showRings([...(lt > wh && !gone ? [{ x: B.x, y: B.y, R: 70, k: ((lt - wh) % 0.35) / 0.35, col: BPAL[0], w: 8 }] : [])]);
       G.showShards([...(gone ? [{ x: B.x, y: B.y, col: "#8a90a8", t0: wc, seed: 31, vy: -300 }, { x: B.x, y: B.y - 20, col: BPAL[0], t0: wc, seed: 32, vy: -200 }] : []), ...(lt > wl ? ROW_END.filter((b) => b.t !== "s").map((b, i) => ({ x: b.x + 46, y: b.y + 16, col: brickCol(b.t, b.hue), t0: wl, seed: 50 + i })) : [])], lt);
       if (lt > wl) G.showBricks(ROW_END.filter((b) => b.t === "s").map((b) => ({ x: b.x, y: b.y, t: b.t, hue: b.hue, hp: 1, max: 1 })), lt);
       // the camera: with the ball up to the orb and the eye, then back to take in the blast and the score in the band
@@ -463,7 +463,11 @@ export async function makeShots(renderer, tl) {
   };
   // the purple brick's face as an image (for the inset next to Vance)
   { const t = (await import("../../sets/blitzarena.js")).brickFace("p", 0, 1, 1); G.brickImg = t.image; }
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { resetAll(); return f(lt, sh, t); }; }
+  // the HUD band and the boss bar show only when they fit the frame whole (never cropped at the edge)
+  const _v = new THREE.Vector3(), inFrame = (m) => { if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); m.updateMatrixWorld(true); const cam = G.camera; cam.updateMatrixWorld(); const bb = m.geometry.boundingBox;
+    for (let i = 0; i < 8; i++) { _v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m.matrixWorld).project(cam); if (_v.z > 1 || Math.abs(_v.x) > 0.97 || Math.abs(_v.y) > 0.97) return false; } return true; };
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { resetAll(); G.hudParts.forEach((m) => (m.visible = true)); const r = f(lt, sh, t);
+    const hv = inFrame(G.hudParts[0]); G.hudParts.forEach((m) => (m.visible = hv)); if (G.hpBar.visible && !inFrame(G.hpBar)) G.hpBar.visible = false; return r; }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "CATCH IT. LET GO.", chips: [["BRICK BLITZ", "#ff5fa2"]], tFree: a.t + 0.05, genres: [wt(a, /^brick/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => ({ intro: 0.3 })[sh.id] || 0;

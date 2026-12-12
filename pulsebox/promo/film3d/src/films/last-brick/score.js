@@ -68,7 +68,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== zapped: the bolts, the buzz, the band chokes
   { const s = S("zap"), wz = wordT("s8", /^zapped/i, 0.45); band(s.t0, wz, 1, false); bolt(wz - 1.1); bolt(wz - 1.0); zapS(wz); tapeStop(wz, 0.35); tone(ctx, sfx, { t: wordT("s8", /^shrank/i), dur: 0.4, freq: 600, glideTo: 200, type: "square", gain: 0.035, cutoff: 1800, release: 0.2 }); bass(wz + 0.4, s.t1, 0.5); }
   // ===== two balls lost; LAST BALL
-  { const s = S("drop"), wt = wordT("s9", /^then/i, 0.4), wl = wordT("s9", /^last/i, 0.72); bass(s.t0, s.t1, 0.5); lost(s.t0 + 0.5); lost(wt - 0.1 + 0.5); for (let t = s.t0; t < s.t1; t += 0.62) heartbeat(ctx, sfx, t, 0.2);
+  { const s = S("drop"), wt = wordT("s9", /^then/i, 0.4), wl = wordT("s9", /^last/i, 0.72); bass(s.t0, s.t1, 0.5); const T1 = Math.max(s.t0 + 0.05, wt - 0.75), T2 = Math.max(T1 + 0.8, wl - 0.65); lost(T1 + 0.5); lost(T2 + 0.5); for (let t = s.t0; t < s.t1; t += 0.62) heartbeat(ctx, sfx, t, 0.2);
     tone(ctx, sfx, { t: wl - 0.1, dur: 0.8, freq: 880, glideTo: 220, type: "sawtooth", gain: 0.04, cutoff: 2000, release: 0.4 }); impact(ctx, big, wl - 0.15, 0.2); for (let i = 0; i < 4; i++) tone(ctx, sfx, { t: wl + 0.1 + i * 0.12, dur: 0.12, freq: 300 - i * 30, type: "square", gain: 0.012, cutoff: 1600, release: 0.08 }); }
   // ===== the power-ups: the band climbs back; a break on each purple brick, the chime on each catch
   { const s = S("power"), wp = wordT("s10", /^purple/i, 0.2), wc = wordT("s10", /^catch/i, 0.6), wf = wordT("s10", /^fireball/i, 0.85); band(s.t0, s.t1, 0.9, false); brk(wp, 5); blip(s.t0 + 0.2); puChime(wc); blip((wp + wc) / 2 + 0.1);

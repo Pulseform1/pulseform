@@ -146,8 +146,9 @@ export function createBlitzArena() {
     const lip = mesh(new THREE.BoxGeometry(FW + 1.0, 0.18, 1.6), std("#ff5fa2", 0.4, { emissive: "#ff2f8a", emissiveIntensity: 0.5 }), 0, 0.09, 0, false); field.add(lip); }
   // the HUD band: drawn like the game's (dark band, pink-violet-cyan line under it, balls left, power-ups, level, score)
   const hudC = canvas(2560, 120), hudG = hudC.getContext("2d"), hudT = ctex(hudC);
+  const hudParts = [];
   { const hb = mesh(new THREE.BoxGeometry(FW + 1.0, CEIL * S + 0.1, 1.3), std("#140a34", 0.5), 0, FH - CEIL * S / 2, 0); field.add(hb);
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(FW, CEIL * S), basic({ map: hudT, toneMapped: false })); face.position.set(0, FH - CEIL * S / 2, 0.66); face.userData.noInk = true; field.add(face); }
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(FW, CEIL * S), basic({ map: hudT, toneMapped: false })); face.position.set(0, FH - CEIL * S / 2, 0.66); face.userData.noInk = true; field.add(face); hudParts.push(hb, face); }
   let hudKey = "";
   const drawBallIcon = (g, x, y, r, col) => { const gd = g.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r); gd.addColorStop(0, "#fff"); gd.addColorStop(0.55, "#f2f2ff"); gd.addColorStop(1, col); g.fillStyle = gd; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
   const hud = { set(o) { const key = JSON.stringify(o); if (key === hudKey) return; hudKey = key; const g = hudG, w = 2560, h = 120, k = 2;
@@ -309,5 +310,5 @@ export function createBlitzArena() {
   function focus(p, rad = 30) { sun.target.position.copy(p); sun.position.copy(p).addScaledVector(sunDir, 120); sc.left = -rad; sc.right = rad; sc.top = rad; sc.bottom = -rad; sc.updateProjectionMatrix(); }
   focus(V(0, 6, 0), 20);
   const set = { scene, camera, exposure: 1, bloom: { strength: 0.55, radius: 0.5, threshold: 0.85 }, post: {}, sunDir };
-  return { ...set, set, sun, focus, world, field, hud, setHp, showBricks, showShards, setPaddle, deck, showBalls, showCaps, setBoss, orbPos, showBolts, showRings, sparks, bigSparks, board, stand, paddle };
+  return { ...set, set, sun, focus, world, field, hud, hudParts, hpBar, setHp, showBricks, showShards, setPaddle, deck, showBalls, showCaps, setBoss, orbPos, showBolts, showRings, sparks, bigSparks, board, stand, paddle };
 }
