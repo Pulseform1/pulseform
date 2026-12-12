@@ -79,6 +79,8 @@ comment prompts ("COMMENT BELOW") along the way.
 | **MATCH POINT** (Spin Rally) | `out/pulsebox-match-point.mp4` | `out/match-point-9x16.png`, `out/match-point-16x9.png` |
 | **ROOM NINE** (Lights Out Motel) | `out/pulsebox-room-nine.mp4` | `out/room-nine-9x16.png`, `out/room-nine-16x9.png` |
 | **LAST LIGHT** (Lantern Keep) | `out/pulsebox-last-light.mp4` | `out/last-light-9x16.png`, `out/last-light-16x9.png` |
+| **LAST BALL** (Flip Frenzy) | `out/pulsebox-last-ball.mp4` | `out/last-ball-9x16.png`, `out/last-ball-16x9.png` |
+| **LAST BRICK** (Brick Blitz) | `out/pulsebox-last-brick.mp4` | `out/last-brick-9x16.png`, `out/last-brick-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
