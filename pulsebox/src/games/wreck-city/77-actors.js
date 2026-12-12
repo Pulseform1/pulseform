@@ -394,8 +394,8 @@
   // fixed 3400-4250 drew town nobody could see: up to a third of the frame's draw calls.
   function viewDist() {
     const cam = X.camera, C = X.cam, base = 3400 * (X.tall || 1), top = C.pitch - cam.fov * Math.PI / 360;
-    // in a car the haze eases in by up to 28%: the far town streaming past the top of the screen at speed is not drawn
-    X.dk = lp(X.dk || 0, GS && GS.pl && GS.pl.car && !K.bot ? 1 : 0, .02); const hz = 1 - .28 * X.dk;
+    // in a car the haze eases in by up to 34%: the far town streaming past the top of the screen at speed is not drawn
+    X.dk = lp(X.dk || 0, GS && GS.pl && GS.pl.car && !K.bot ? 1 : 0, .02); const hz = 1 - .34 * X.dk;
     const see = top > .06 ? C.dist * Math.sin(C.pitch) / Math.sin(top) + 750 : base, fog = X.scene.fog, f0 = (X.fogF0 || fog.far) * hz, n0 = (X.fogN0 || fog.near) * hz;
     // past the end of the fog everything is drawn in the sky's colour: invisible, so it is not drawn at all
     const far = Math.min(base, see, f0 + 60);
@@ -411,8 +411,8 @@
     const C = X.cam, pl = GS.pl, c = pl.car;
     if (c) { const sp = Math.abs(c.v); if (sp > 40) C.yaw += angD(C.yaw, c.a) * Math.min(1, dt * (1.2 + Math.min(1, sp / 400) * 1.4)); }
     const sp = c ? Math.min(1, Math.abs(c.v) / 600) : 0, mul = (X.tall || 1) > 1 && GS.touch ? 1.1 : (GS.touch ? 1.08 : 1) * (X.tall || 1);   // held upright, the camera sits closer: a bigger hero, like a phone game
-    C.dist = lp(C.dist, (c ? 610 + sp * 160 : 540) * mul * (K.bot ? 1 : camZoom()), Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
-    C.pitch = lp(C.pitch, c ? .76 - sp * .05 : .8, Math.min(1, dt * 2));
+    C.dist = lp(C.dist, (c ? 575 + sp * 105 : 540) * mul * (K.bot ? 1 : camZoom()), Math.min(1, dt * 2));   // in a car the camera backs off a little, not so far that the whole city has to be drawn
+    C.pitch = lp(C.pitch, c ? .775 - sp * .035 : .8, Math.min(1, dt * 2));
     const off = (X.tall || 1) > 1 && GS.touch ? 70 : 0; C.x = GS.cam.x - Math.cos(C.yaw) * off; C.y = GS.cam.y - Math.sin(C.yaw) * off;
   }
   function placeCam() {

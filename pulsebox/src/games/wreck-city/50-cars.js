@@ -39,8 +39,10 @@
     const [fx, fy] = carFwd(c), rx = -fy, ry = fx, h = c.d.len * .32, w = c.d.wid * .38;
     const L = [c.x - fx * h + rx * w, c.y - fy * h + ry * w], Rr = [c.x - fx * h - rx * w, c.y - fy * h - ry * w];
     const bloody = false, col = bloody ? 'rgba(150,10,15,' + Math.min(.85, c.blood * .5 + .3) + ')' : 'rgba(25,25,30,.35)';
-    if (c.wl && hyp(c.wl[0] - L[0], c.wl[1] - L[1]) < 40) { const a = c.wl, b = c.wr; stamp((L[0] + a[0]) / 2, (L[1] + a[1]) / 2, 40, g => { g.strokeStyle = col; g.lineWidth = bloody ? 6 : 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(L[0], L[1]); g.moveTo(b[0], b[1]); g.lineTo(Rr[0], Rr[1]); g.stroke(); }); }
-    c.wl = L; c.wr = Rr;
+    // marks go down in short segments (every 22px of travel, not every frame): far fewer canvas draws and texture uploads while driving
+    const md2 = c.wl ? hyp(c.wl[0] - L[0], c.wl[1] - L[1]) : 99;
+    if (md2 >= 22) { if (c.wl && md2 < 60) { const a = c.wl, b = c.wr; stamp((L[0] + a[0]) / 2, (L[1] + a[1]) / 2, 64, g => { g.strokeStyle = col; g.lineWidth = bloody ? 6 : 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(L[0], L[1]); g.moveTo(b[0], b[1]); g.lineTo(Rr[0], Rr[1]); g.stroke(); }); }
+    c.wl = L; c.wr = Rr; }
     if (skid && c.ai === 'player' && (GS.skidS -= 1) < 0) { GS.skidS = 6; } if (skid && c.ai === 'player') c.skidT = K.t;
   }
   function crunch(c, v) { if (hyp(c.x - GS.cam.x, c.y - GS.cam.y) < 900) SFX('crash', { x: c.x, y: c.y, v: v / 500 }); }

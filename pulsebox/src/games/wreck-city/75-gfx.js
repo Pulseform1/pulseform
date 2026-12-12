@@ -332,7 +332,7 @@
     list.sort((a, b) => a[2] - b[2]);
     // texture uploads are spread out so none lands in one frame: at most 2 new ground squares (they are made well
     // before they come into view) and 2 refreshed blood layers a frame; the rest wait a frame or two
-    let made = 0, ups = 0;
+    let made = 0, ups = 0; X.stUp = (X.stUp || 0) - 1;   // tyre-mark layers: one refresh every 4 frames at most
     for (const [cx, cy] of list) {
       const key = cx + ',' + cy; want.add(key);
       let e = X.ground.get(key);
@@ -354,7 +354,7 @@
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
         mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
       }
-      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 2) { ups++; st.tex.needsUpdate = true; sc.dirty = false; } }
+      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 1 && X.stUp <= 0) { ups++; X.stUp = 4; st.tex.needsUpdate = true; sc.dirty = false; } }
     }
     for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
     for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
