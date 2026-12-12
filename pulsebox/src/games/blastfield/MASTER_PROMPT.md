@@ -1,0 +1,195 @@
+# Blastfield: master prompt
+
+You are building Blastfield, a new game for Pulsebox (box.pulseform.org): a 3D sandbox where everything can be
+blown apart. Buildings, bridges, towers and walls are made of small blocks, and every block can be shot, blasted,
+lasered or bombed away. You fight on foot or take fighter jets, helicopters, tanks and boats. You can play alone or
+online with friends. Build to this document, test against it, and where it says nothing, choose what a player would
+want and write the choice down in the Decisions section at the bottom.
+
+## It must stay our own game
+
+The genre and its mechanics are free to use: block destruction, vehicles, heists. Other games' names, characters,
+maps, art and interfaces are not. Blastfield has its own world (Rustbay, a sunny harbour town on an island),
+its own crew and its own weapons. It looks bright and chunky, with a toy-like feel. There is no blood or gore:
+people are cartoon crew in padded suits. When knocked out they flop, flash, and teleport back to base in a
+puff of sparks. Never use the red #ff4655.
+
+## The five things that must be true
+
+1. **Destruction is the star.** Every wall, roof, floor, bridge and tower is made of blocks. Shooting chips them away,
+   explosions blow out round craters, and the big lasers cut long trenches. Structures that lose their support fall:
+   a tower that has its base cut sways, cracks and topples in chunks that bounce and break up. Smoke, dust, fire
+   and flying debris come from every big hit. This has to feel satisfying even after an hour.
+2. **Vehicles are fun at once.** Each vehicle can be driven in seconds with simple controls, has weight and
+   speed you can feel, has its own weapons, and can be wrecked. Getting in and out takes one key (E).
+3. **It runs on a school Chromebook.** It runs at 60 fps on a mid-range laptop and at least 30 fps on a
+   4 GB Chromebook in Smooth mode. Destruction never freezes the game; when it can't keep up, there is less debris,
+   but the result looks the same.
+4. **Multiplayer just works.** Join with a room code, up to 4 players (kit `// @use mp`). The destruction
+   everyone sees is the same, and vehicles, shots and explosions line up on every screen.
+5. **There is always a reason for one more round.** Missions with stars, a destruction score that piles up,
+   cash to unlock weapons and vehicles, a shareable "damage report" card, and daily challenges.
+
+## Decisions already made
+
+- Id `blastfield`, a kit game folder `src/games/blastfield/` built by `python3 tools/build-games.py blastfield`,
+  with numbered part files joined in name order. Every file starts with a comment saying what it owns. Uses
+  `// @use mp`, so the hub's scores, pause, sound toggle and room invites keep working.
+- three.js r128 from cdnjs, loaded at run time like the other 3D games (see `wreck-city/75-gfx.js`). No other
+  libraries.
+- Rules, the block world, damage and networking run without the renderer, so `tools/blastfield-sim-test.mjs`
+  can test them in Node in seconds.
+
+## The block world (the most important system)
+
+- **Blocks:** 0.5 m cubes in a grid of 16×16×16 chunks. Each block has a material: wood, brick, concrete, glass,
+  metal or reinforced steel. A material sets the block's strength and colour, the debris and sound it makes, and
+  whether it burns (wood) or shatters (glass). The ground (sand, dirt) can be cratered but never goes below bedrock.
+- **Meshing:** one merged mesh per chunk (greedy meshing, vertex colours plus slight per-block shading, no textures
+  needed). When a block changes, only the chunks it touches are rebuilt. The rebuild budget is at most 4 chunks per
+  frame on Chromebooks and 12 on fast machines, and the rest wait in a queue.
+- **Damage:** a block has HP set by its material. Bullets damage one block. Explosions remove a sphere, with
+  material strength shrinking the radius (steel holds, wood vanishes). Lasers remove a capsule along the beam.
+- **Collapse:** after each change, flood-fill the blocks nearby from the ground. Any group no longer connected to
+  the ground becomes a falling **chunk body**: a simple rigid body with box collision that drops, tumbles, hits
+  the ground, and breaks into debris and rubble blocks (rubble lands back in the grid as loose blocks you can
+  blast again). Large chunks hitting things deal damage. Cap active falling bodies (8 Smooth / 24 Full) and merge
+  the rest into instant debris.
+- **Debris:** a single InstancedMesh of small cubes, pooled (400 Smooth / 1500 Full), with simple physics and no
+  collision between pieces. Dust and smoke use a pooled sprite system. Fire spreads slowly through wood.
+- **Map:** Rustbay is about 256 × 256 m of land plus sea. It has a harbour with ships and cranes, a downtown with
+  tall towers, a fuel depot that chain-explodes, a long bridge to a second island, a dam and an airstrip. The world
+  is built by code from a seed (so it costs no download), and landmarks are placed by hand in code.
+
+## Vehicles
+
+All vehicles have HP, show smoke then fire as they take damage, and explode into chunky wreck parts when destroyed,
+which damages the blocks around them. Vehicles respawn at their pads after 30 s.
+
+- **Fighter jet:** fast, needs the runway or a carrier deck to take off (or a quick air start in solo), has a
+  boost and stalls if too slow. Weapons: cannon, homing rockets (lock on vehicles), and a bomb bay (drop bombs that
+  fall with real arcs). Simple arcade flight: W/S pitch, A/D roll, mouse aims the nose, Shift throttle. Clear
+  "PULL UP" warning.
+- **Helicopter:** hovers and strafes. Weapons: rotary gun, rocket pods. Can pick up and drop a container (or a
+  car) with a winch and use it as a weapon. Spinning rotors hit walls and chip them.
+- **Tank:** slow, very tough, smashes through wood and brick by driving. Turret follows the mouse on its own;
+  main cannon (big crater, slow reload) and a coaxial gun. Treads leave marks.
+- **Boat:** fast attack boat with wake, jumps over waves, deck gun and torpedoes that blow holes in docks, ships
+  and the dam (break the dam and the water floods the low town as a visual event, kept simple: a rising water
+  plane in that basin).
+- Nice to have later: a buggy and a hover drone.
+
+## Weapons (on foot)
+
+Up to four slots: main gun, heavy weapon, throwable, gadget. Weapons are unlocked with cash and upgraded three
+times (damage, magazine, blast radius). Each has its own model, sound and screen shake.
+
+- **Guns:** pistol, auto rifle, shotgun (sprays blocks), sniper (punches through thin walls), minigun.
+- **Explosives:** grenade, sticky bomb (stick to walls, set off with a button, up to 6), C4 packs, timed
+  demolition charge (huge), rocket launcher, grenade launcher, mortar (call in shells on a map mark).
+- **Big lasers (the showpieces):**
+  - **Cutter Beam:** a steady beam that slices through anything in a line, with a heat meter.
+  - **Nova Lance:** a 2-second charge, then a thick beam that cuts a tunnel straight through a building.
+  - **Orbital Strike:** mark a spot, and 3 seconds later a beam from the sky leaves a deep crater (one use per
+    mission or a long cooldown).
+- **Bombs:** air-drop bombs from the jet, cluster bombs that split, a big "Breaker" bomb from the cargo plane
+  (unlocked last, makes the biggest hole in the game).
+- **Gadgets:** jetpack (short hops), grapple hook (pull yourself or pull walls down), shield wall, sledgehammer
+  (melee for blocks).
+- Every explosion shows a bright flash, a shockwave ring, flying debris, lasting smoke and scorch marks, and plays a
+  layered boom that sounds different near and far. Hit pause and screen shake scale with size.
+
+## Modes
+
+**Solo**
+- **Missions** (start with 12): demolish targets in a time limit, heists (blast in, grab the loot, get out),
+  "bring down the tower in one blast", destroy the convoy, sink the ships, defend a point from drone waves, race
+  through checkpoints in a vehicle. Each mission has 1–3 stars and a par time.
+- **Sandbox:** everything unlocked so far, spawn any vehicle, rewind the map with a reset button, slow motion
+  toggle.
+- **Daily Demolition:** the same target and the same seed for everyone each day. Only your first try is ranked,
+  and the score goes on the daily leaderboard.
+
+**Multiplayer (room code, up to 4)**
+- **Co-op missions:** the same missions with more targets.
+- **Wreck Race (versus):** each player has a city block. Whoever destroys the most blocks wins.
+- **Team Battle (2v2):** each side has a base made of blocks with a core; first to destroy the other core wins,
+  with vehicles on both sides.
+- **Free Play:** shared sandbox.
+- Friendly bots fill empty slots in co-op so a small group still has fun.
+
+## Networking (keep it light)
+
+- The host is the authority for the block world. Clients send actions such as "fire weapon X from here, this
+  way" and "explosion at (x,y,z) radius r". The host applies them in order and broadcasts compact **edit events**
+  (explosion sphere, laser capsule, single block hit) with a sequence number. Every client runs the same
+  deterministic edit code, so worlds stay identical without sending blocks. Collapse uses fixed seeds so it
+  plays out the same on every screen; falling chunks are effects only, and the rubble they leave is decided by the
+  host and sent as a short list.
+- A player who joins late gets the seed plus the list of edits so far (compressed). If the list grows past a set
+  size, the host sends the changed chunks instead.
+- Players and vehicles: each owner sends their position and state 15 times a second, smoothed with interpolation
+  on other screens. A shot is checked on the shooter's own screen, like Duelpoint.
+- Bandwidth target is under 20 KB/s per player during heavy fighting.
+
+## Progression and showing off
+
+- Cash from destruction (each block's value depends on its material), mission stars and challenges. Spend it on
+  weapons, upgrades, vehicles and paint jobs (original patterns, no logos).
+- **Damage Report** at the end of every round: blocks destroyed, biggest single blast, tallest thing toppled,
+  vehicles wrecked, and a short replay of the best moment. It can be saved as an image to share.
+- Personal records and friend/global leaderboards for the daily challenge and each mission.
+- Destruction combo: blasts in quick succession multiply score, with a big readable counter.
+
+## Controls
+
+- PC: WASD move, mouse aim, click fire, right-click aim/zoom, R reload, Q swap weapon, G throw, F gadget,
+  E enter/exit vehicle, Space jump/jetpack, Shift sprint, Tab score, M map. Settings let you change sensitivity
+  and invert flight.
+- Touch: move stick on the left, aim by dragging on the right side, big fire button, contextual buttons (enter
+  vehicle, throw, gadget). Vehicles get simple touch layouts (jet: tilt-stick plus throttle slider).
+- Controller support if the kit already provides it.
+
+## Performance budget (Chromebook first)
+
+- Smooth mode on by default for weak devices (detect at start, saved in localStorage `bf-lite`):
+  view distance 120 m, fog, no shadows, low-res render scale 0.75, fewer debris, chunk rebuild budget 4.
+- Full mode: 250 m view, one shadow-casting sun with a small shadow map near the player, more debris.
+- Draw calls under 150, triangles under 400k in Smooth. Chunks far away use lower-detail meshes or are hidden.
+- No per-frame allocation in hot loops; pools for bullets, debris, smoke and sounds.
+- An FPS meter in settings, and auto-drop to Smooth if the average falls under 28 fps for 5 s.
+
+## Look and sound
+
+- Bright, sunny, chunky toy style: soft colours per material, edges darkened slightly, warm sky, blue sea with
+  simple waves.
+- Vehicles and crew are built from simple shapes in code, with recognisable silhouettes and our own designs.
+- Sounds made with Web Audio (no big files): layered booms, crumbling concrete, glass tinkle, engine loops, laser
+  hum. Music is an upbeat loop with an option to mute.
+- HUD: health, weapon and ammo, minimap with targets, destruction score and combo, vehicle HP and speed.
+
+## Build order
+
+1. Block world + meshing + bullets and grenades on foot in a test yard. Measure fps on Smooth.
+2. Collapse, falling chunks, debris, smoke, fire. Make destruction feel great.
+3. Rustbay map generation and landmarks.
+4. Tank, then boat, then helicopter, then jet.
+5. Full weapon list, the three big lasers, bombs.
+6. Missions, Sandbox, Daily Demolition, progression, shop, damage report.
+7. Multiplayer: edit events, late join, co-op, Wreck Race, Team Battle.
+8. Menus, touch controls, polish, sounds, Chromebook pass.
+
+## Tests (must pass before calling it done)
+
+- Node sim test: same seed plus the same edits gives an identical world hash on two copies (the multiplayer
+  guarantee); collapse detaches unsupported groups and leaves supported ones; explosion radius respects materials;
+  edit list replay for late join matches.
+- Browser test with Playwright: load, start a mission, fire every weapon, enter and drive every vehicle, topple a
+  tower, no console errors, and screenshots of each.
+- Two-browser test: host and client in a room, both blow things up, compare world hashes at the end.
+- Performance: run a scripted heavy-destruction scene with CPU throttling ×4 and report average and worst frame
+  times for Smooth and Full.
+
+## Decisions (add here while building)
+
+- (none yet)
