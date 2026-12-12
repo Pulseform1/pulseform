@@ -83,7 +83,8 @@
       "shot": "zara",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 2.714
     },
     {
       "id": "s4",
@@ -103,7 +104,8 @@
       "shot": "combo",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 3.174
     },
     {
       "id": "s6",
@@ -145,7 +147,8 @@
       "cap": "Bombs cost 10 points.",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 1.591
     },
     {
       "id": "s10",
@@ -154,17 +157,19 @@
       "shot": "bananas",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 4.975
     },
     {
       "id": "s11",
       "who": "N",
-      "text": "Two hundred and five. She needs twelve.",
+      "text": "She needs twelve.",
       "shot": "need",
-      "cap": "205. She needs 12.",
+      "cap": "She needs 12.",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 1.132
     },
     {
       "id": "s12",
@@ -184,7 +189,8 @@
       "shot": "freeze",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 2.338
     },
     {
       "id": "s14",
@@ -193,7 +199,8 @@
       "shot": "slowmo",
       "gap": 0.1,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 1.817
     },
     {
       "id": "s15",
@@ -202,7 +209,8 @@
       "shot": "slowmo",
       "gap": 0.05,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 1.818
     },
     {
       "id": "s16",
@@ -211,7 +219,8 @@
       "shot": "combo4",
       "gap": 0.05,
       "mood": "",
-      "prompt": ""
+      "prompt": "",
+      "dur": 1.295
     },
     {
       "id": "s17",
@@ -268,5 +277,8 @@
       "prompt": "",
       "dur": 3.36
     }
-  ]
+  ],
+  "master": {
+    "limit": -2
+  }
 }

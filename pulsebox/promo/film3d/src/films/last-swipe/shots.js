@@ -278,7 +278,7 @@ export async function makeShots(renderer, tl) {
       const mp = BP(0.75, 2.2); P(hugo, { pos: mp, dir: -1, back: false, expr: lt > fi ? "laugh" : "smug", armA: [0.3, 0.4], armB: lt > fi ? [2.4 + Math.sin(lt * 5) * 0.1, 0.4] : [0.9, 1.4] });
       crowdB(lt, (l, i) => (lt > fi ? cheerO(l, i) : watchO(l, i)));
       if (lt > fi - 0.1) label(BP(0, 0, 6.5), "216", (lt - fi) / 0.4, "#ffe36e", 150);
-      return R0({ capY: H * 0.68 });
+      return R0({ capY: H * 0.645 });
     },
 
     // 11. Zara's turn. Ten seconds in... a bomb. (the game view: Oak board, Steel blade; a lemon, a kiwi, and the bomb)
@@ -347,7 +347,7 @@ export async function makeShots(renderer, tl) {
       const s = showRun(RC, gt, { lt }); player(zara, s, lt); pops(RC, gt); hud(s, { rival: "HUGO 216", lt, clockZ: lt > wordAt(sh, "s13", /^clock/i, 0.8) - 0.1 ? 1.35 : 1 });
       banner("FREEZE!", BAN.freeze[0], lt - wf - 0.05, H * 0.44, 150, 1.5); if (ab > 0) flash(0.5 * (1 - (lt - wf - 0.05) / 0.2), "#bff8ff");
       const sl = wordAt(sh, "s13", /^slows/i, 0.5), cl = wordAt(sh, "s13", /^clock/i, 0.8);
-      if (lt > sl - 0.1) kit.draw((g) => txt(g, "FRUIT x0.4 SPEED", W / 2, H * 0.53, 74, "#bff8ff", "center", clamp((lt - sl) * 4) * clamp((cl - 0.1 - lt) * 5 + 1)));
+      if (lt > sl - 0.1) kit.draw((g) => txt(g, "FRUIT x0.4 SPEED", W / 2, H * 0.62, 74, "#bff8ff", "center", clamp((lt - sl) * 4) * clamp((cl - 0.1 - lt) * 5 + 1)));
       if (lt > cl - 0.1) kit.draw((g) => { txt(g, "▲ CLOCK: FULL SPEED", 56, 350, 56, "#ff5a4a", "left", clamp((lt - cl) * 4)); });
       return R0({ capY: H * 0.84 });
     },
@@ -391,7 +391,7 @@ export async function makeShots(renderer, tl) {
         items.forEach(([p, t, c], i) => { const a = clamp((lt - ws[i] + 0.05) * 5); txt(g, p, W / 2 - 170, H * 0.27 + i * 88, 76, c, "center", a); txt(g, t, W / 2 - 80, H * 0.27 + i * 88, 66, "#ffffff", "left", a, 0.14); });
         const a = clamp((lt - tw + 0.05) * 5); g.save(); g.globalAlpha = a; g.fillStyle = "#ffe36e"; g.fillRect(W / 2 - 280, H * 0.27 + 5 * 88 - 40, 560, 8); g.restore(); txt(g, "= 12", W / 2, H * 0.27 + 5 * 88 + 30, 110 * (0.7 + 0.3 * eo((lt - tw) * 3)), "#ffe36e", "center", a); });
       if (lt > tw) kit.confetti(lt - tw, clamp((lt - tw) * 3));
-      const te = (TEND - 1.62) / ((TEND - 1.62) / Math.max(1, D0 - 0.7)); if (lt > te - 0.02) banner("TIME'S UP!", "#ffffff", lt - te + 0.05, H * 0.75, 110, 9);
+      const te = (TEND - 1.62) / ((TEND - 1.62) / Math.max(1, D0 - 0.7)); if (lt > te - 0.02) banner("TIME'S UP!", "#ffffff", lt - te + 0.05, H * 0.63, 110, 9);
       return R0({ capY: H * 0.86 });
     },
 
@@ -404,7 +404,7 @@ export async function makeShots(renderer, tl) {
       const mp = BP(0.75, 2.0); P(hugo, { pos: mp, dir: -1, expr: lt > wi ? "cry" : "shock", armA: [0.3, 0.4], armB: [0.3, 0.4], shadesOff: lt > wi });
       crowdB(lt, cheerO); if (lt > wi - 0.3) kit.confetti(lt - wi + 0.3, clamp((lt - wi + 0.4) * 3));
       kit.burst(head(hugo), (lt - 0.2) / 0.5, 80, HC);
-      return R0({ capY: H * 0.68 });
+      return R0({ capY: H * 0.645 });
     },
 
     // 22. Hugo now plays Zen mode. No bombs. No Zara. (Hugo alone at the board, sulking; Zen's 90 seconds, no bombs)
