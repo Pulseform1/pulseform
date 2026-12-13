@@ -99,6 +99,8 @@ function stepMatch(dt) {
       if (P.state !== 'end' && (c.respawnT -= dt) <= 0 && (!P.md.canRespawn || P.md.canRespawn(c))) respawnCraft(c);
       continue;
     }
+    /* races and the obstacle course: everyone waits on the start line until GO */
+    if (P.state === 'count' && P.noGuns) { if (c.prevPos) c.prevPos.copy(c.pos); continue; }
     if (c.bot && P.state !== 'end') aiStep(c, dt);
     if (P.state === 'end') { c.ctl.fire = false; c.ctl.mslEdge = false; }
     flyCraft(c, dt);
@@ -256,8 +258,22 @@ function rematch() {
 }
 /* ---------- gates (races, the obstacle course and the tutorial) ---------- */
 function gateDir(g) { return new THREE.Vector3(-Math.sin(g.yaw) * Math.cos(g.pitch || 0), Math.sin(g.pitch || 0), -Math.cos(g.yaw) * Math.cos(g.pitch || 0)); }
+/* lift gate pairs whose straight run would cut through hills (procedural courses on steep maps) */
+function liftGates(list, loop) {
+  const out = list.map(g => Object.assign({}, g, { p: g.p.clone() })), q = new THREE.Vector3(), n = out.length;
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false;
+    for (let i = 0; i < (loop ? n : n - 1); i++) {
+      const a = out[i], b = out[(i + 1) % n], L = a.p.distanceTo(b.p); let need = 0;
+      for (let s = 30; s <= L - 30; s += 12) { q.copy(a.p).lerp(b.p, s / L); need = Math.max(need, groundY(q.x, q.z) + 28 - q.y); }
+      if (need > 0) { a.p.y += need; b.p.y += need; moved = true; }
+    }
+    if (!moved) break;
+  }
+  return out;
+}
 function makeGates(P, list, loop) {
-  P.objs = P.objs || [];
+  P.objs = P.objs || []; list = liftGates(list, loop);
   const geo = new THREE.TorusGeometry(1, .055, 8, 40);
   P.gates = list.map((g, i) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: GATE_COL.after, transparent: true, opacity: .85, toneMapped: false }));
@@ -277,6 +293,30 @@ function gatePass(c, g, tol = 1.3) {
   if (a * b > 0 && Math.abs(b) > 1) return false;
   const u = Math.abs(a - b) > 1e-6 ? a / (a - b) : 0; V3.copy(prev).lerp(c.pos, cl(u, 0, 1));
   return V3.distanceTo(g.p) < g.r * tol;
+}
+/* a level start point behind a gate, clear of terrain and scenery, facing the gate */
+function gateStart(g, back) {
+  const h = V4.set(g.n.x, 0, g.n.z); if (h.lengthSq() < 1e-4) h.set(0, 0, -1); h.normalize(); const hb = h.clone();
+  /* how far along the straight run to the gate stays clear (1 = all the way) */
+  const clearTo = p => { const L = p.distanceTo(g.p), q = V3; for (let s = 0; s <= L - 40; s += 10) { q.copy(p).lerp(g.p, s / L); if (typeof worldCollide === 'function' ? worldCollide(q, 12) : q.y < groundY(q.x, q.z) + 12) return s / L; } return 1; };
+  let p = null, best = -1;
+  /* try along the gate's own line first, then level runs at rising heights and shorter distances */
+  const dirs = [g.n.clone().multiplyScalar(-1), hb.clone().multiplyScalar(-1)];
+  search: for (const b of [back, back * .75, back * .5, 140]) for (const dy of [0, 50, 110, 180, 260, 360]) for (const d of dirs) {
+    const c = g.p.clone().addScaledVector(d, b); c.y = Math.max(c.y + dy, groundY(c.x, c.z) + 40);
+    const k = clearTo(c); if (k > best) { best = k; p = c; } if (k >= 1) break search;
+  }
+  return { p, yaw: Math.atan2(-(g.p.x - p.x), -(g.p.z - p.z)) };
+}
+/* races and the course: a crash puts you back at the last gate you flew through, facing the next one */
+function gateRespawn(c) {
+  const P = PLAY; if (!P.gates.length) return null;
+  const i = c.gate | 0;
+  if (i <= 0 && !P.gateLoop) return P.courseStart ? { p: P.courseStart.p.clone(), yaw: P.courseStart.yaw } : gateStart(P.gates[0], 380);
+  const prev = P.gates[(i - 1 + P.gates.length) % P.gates.length], next = P.gates[Math.min(i, P.gates.length - 1)];
+  if (i <= 0 && c.lap === 0) return gateStart(P.gates[0], 300);
+  const p = prev.p.clone(); p.y = Math.max(p.y, groundY(p.x, p.z) + 40);
+  return { p, yaw: Math.atan2(-(next.p.x - p.x), -(next.p.z - p.z)) };
 }
 function gatesPaint(P, next) {
   P.gates.forEach((g, i) => {
@@ -361,9 +401,9 @@ MD.race = {
     makeGates(P, WORLD.raceGates, true);
     P.respawnDelay = 1.5; P.laps = P.cfg.laps || 3; P.endText = P.laps + ' laps';
     // everyone lines up behind the first gate, facing it
-    const g0 = P.gates[0], back = V1.copy(g0.n).multiplyScalar(-1), side = V2.crossVectors(g0.n, V3.set(0, 1, 0)).normalize();
-    const yaw = Math.atan2(-g0.n.x, -g0.n.z);
-    P.crafts.forEach((c, i) => { const row = Math.floor(i / 4), col = i % 4 - 1.5; placeCraft(c, { p: g0.p.clone().addScaledVector(back, 260 + row * 70).addScaledVector(side, col * 45).add(V4.set(0, (i % 2) * 12, 0)), yaw }); c.placed = true; c.gate = 0; c.lap = 0; c.lapT = 0; c.prevPos = c.pos.clone(); });
+    const g0 = P.gates[0], st = gateStart(g0, 300), yaw = st.yaw;
+    const fwd = V1.set(-Math.sin(yaw), 0, -Math.cos(yaw)).clone(), side = V2.crossVectors(fwd, V3.set(0, 1, 0)).normalize().clone();
+    P.crafts.forEach((c, i) => { const row = Math.floor(i / 4), col = i % 4 - 1.5; placeCraft(c, { p: st.p.clone().addScaledVector(fwd, -row * 70).addScaledVector(side, col * 45).add(V4.set(0, (i % 2) * 12, 0)), yaw }); c.placed = true; c.gate = 0; c.lap = 0; c.lapT = 0; c.prevPos = c.pos.clone(); });
     gatesPaint(P, 0);
   },
   step(P, dt) {
@@ -389,6 +429,7 @@ MD.race = {
     return out;
   },
   canRespawn(c) { return true; },
+  spawnFor: gateRespawn,
   extra: c => c.finished ? fmtTime(c.finishT) : 'Lap ' + Math.min(PLAY.laps, c.lap + 1),
   order: (a, b) => (b.c.finished - a.c.finished) || (a.c.finished ? a.c.finishT - b.c.finishT : b.c.raceDist - a.c.raceDist),
   over(P) { const me = P.me; const humans = P.crafts.filter(c => !c.bot || c.me); if (humans.length && humans.every(c => c.finished)) return 'finish'; const done = P.crafts.filter(c => c.finished).length; if (done && P.t - P.firstFinish > 45) return 'time'; return ''; },
@@ -413,8 +454,8 @@ const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'TH' : ['TH', 'ST', '
 MD.course = {
   setup(P) {
     makeGates(P, WORLD.courseGates, false);
-    const g0 = P.gates[0], yaw = Math.atan2(-g0.n.x, -g0.n.z);
-    placeCraft(P.me, { p: g0.p.clone().addScaledVector(g0.n, -380), yaw }); P.me.placed = true; P.me.gate = 0; P.me.prevPos = P.me.pos.clone();
+    const g0 = P.gates[0], st = gateStart(g0, 380);
+    placeCraft(P.me, st); P.me.placed = true; P.me.gate = 0; P.me.prevPos = P.me.pos.clone(); P.courseStart = st;
     let len = 380; for (let i = 1; i < P.gates.length; i++) len += P.gates[i].p.distanceTo(P.gates[i - 1].p);
     const par = len / 175;
     P.course = { time: 0, pen: 0, done: false, par, medals: { gold: par * 1.05, silver: par * 1.3, bronze: par * 1.6 }, medal: '' };
@@ -431,6 +472,8 @@ MD.course = {
     c.prevPos.copy(c.pos);
     gatesPaint(P, c.gate);
   },
+  botGoal(c, out) { return c.gate < PLAY.gates.length ? MD.race.botGoal(c, out) : null; },
+  spawnFor: gateRespawn,
   canRespawn(c) { return true; },
   extra: c => PLAY.course ? fmtTime(PLAY.course.time + PLAY.course.pen) : '',
   over(P) { return P.course.done ? 'finish' : ''; },
