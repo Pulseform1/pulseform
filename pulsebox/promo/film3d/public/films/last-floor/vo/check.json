@@ -48,5 +48,135 @@
   "sim": 0.887,
   "pesq": 4.05,
   "heard": "max thirteen scared of nothing"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 2.64,
+  "sim": 0.891,
+  "pesq": 3.86,
+  "heard": "his sister lily eght scared of everything"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 2.06,
+  "sim": 0.886,
+  "pesq": 3.35,
+  "heard": "somewhere below you something gets up"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.34,
+  "rate": 3.57,
+  "sim": 0.897,
+  "pesq": 3.66,
+  "heard": "the hollow hunts by sight and sound"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.78,
+  "rate": 4.17,
+  "sim": 0.848,
+  "pesq": 3.79,
+  "heard": "and your flashlight gives you away"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.97,
+  "sim": 0.911,
+  "pesq": 4.02,
+  "heard": "lily hid in a locker it never saw her go in"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.56,
+  "sim": 0.882,
+  "pesq": 3.99,
+  "heard": "max grabbed ta fuse and ran too loud"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.92,
+  "sim": 0.834,
+  "pesq": 3.87,
+  "heard": "out of hearts max was taken"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.42,
+  "sim": 0.907,
+  "pesq": 3.78,
+  "heard": "reach the next floor and max comes back"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 4.24,
+  "sim": 0.879,
+  "pesq": 4.18,
+  "heard": "lily turned her light off in the dark it has to listen"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.5,
+  "sim": 0.8,
+  "pesq": 3.95,
+  "heard": "fuse two fuse three"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 3.75,
+  "sim": 0.875,
+  "pesq": 4.04,
+  "heard": "then a whisper behind you lily"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.31,
+  "sim": 0.871,
+  "pesq": 4.12,
+  "heard": "one camera flash now"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.65,
+  "sim": 0.857,
+  "pesq": 3.61,
+  "heard": "stunned the doors closed"
  }
 }

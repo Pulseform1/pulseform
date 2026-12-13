@@ -84,7 +84,8 @@
    "cap": "His sister Lily. Eight. Scared of everything.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.068
   },
   {
    "id": "s4",
@@ -94,7 +95,8 @@
    "cap": "Somewhere below you, something gets up.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.088
   },
   {
    "id": "s5",
@@ -104,7 +106,8 @@
    "cap": "The Hollow hunts by sight and sound.",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.268
   },
   {
    "id": "s6",
@@ -114,7 +117,8 @@
    "cap": "And your flashlight gives you away.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.683
   },
   {
    "id": "s7",
@@ -124,7 +128,8 @@
    "cap": "Lily hid in a locker. It never saw her go in.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.063
   },
   {
    "id": "s8",
@@ -134,7 +139,8 @@
    "cap": "Max grabbed a fuse, and ran. Too loud.",
    "gap": 0.6,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.766
   },
   {
    "id": "s9",
@@ -144,7 +150,8 @@
    "cap": "Out of hearts. Max was taken.",
    "gap": 1.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.108
   },
   {
    "id": "s10",
@@ -154,7 +161,8 @@
    "cap": "Reach the next floor, and Max comes back.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.563
   },
   {
    "id": "s11",
@@ -164,7 +172,8 @@
    "cap": "Lily turned her light off. In the dark, it has to listen.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.138
   },
   {
    "id": "s12",
@@ -174,7 +183,8 @@
    "cap": "Fuse two. Fuse three.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.862
   },
   {
    "id": "s13",
@@ -184,7 +194,8 @@
    "cap": "Then a whisper: behind you, Lily.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.922
   },
   {
    "id": "s14",
@@ -194,7 +205,8 @@
    "cap": "One camera flash. Now!",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.36
   },
   {
    "id": "s15",
@@ -204,7 +216,8 @@
    "cap": "Stunned. The doors closed.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.854
   },
   {
    "id": "s16",
