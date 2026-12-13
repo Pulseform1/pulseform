@@ -96,6 +96,19 @@ const GAME = {
   const ZONES = ['SOFT PINE', 'OLD OAK', 'CHERRY HEART', 'DEEP MAHOGANY', 'IRONWOOD', 'BLACK EBONY', 'STONEWOOD'];
   const RINGS = [150, 300, 460, 630, 810, 1000];
   const WOODC = [[0, 0, 0], [206, 164, 104], [160, 110, 58], [170, 82, 50], [116, 50, 36], [112, 108, 100], [58, 50, 66], [66, 120, 124]];
+  // nozzles: bought once, kept through rebirth, one fitted at a time. rate/speed/life/size/dmg scale the spray; pat picks its shape
+  const NOZ = [
+    { n: 'STANDARD', d: 'A sticky spray of goo', price: 0, rate: 1, spd: 1, life: 1, cone: 1, size: 1, dmg: 1, stick: 1, pat: 'std' },
+    { n: 'GLOOPER', d: 'Big, slow, heavy globs that stick and melt in', price: 600, rate: .45, spd: .62, life: 1.5, cone: .25, size: 1.9, dmg: 6, stick: 1, pat: 'gloop' },
+    { n: 'SCATTER', d: 'A wide shower of tiny drops over a big area', price: 2500, rate: 3.2, spd: 1.1, life: .75, cone: 3.2, size: .45, dmg: .2, stick: .15, pat: 'std' },
+    { n: 'PRESSURE LANCE', d: 'A thin white-hot beam that reaches miles', price: 9000, rate: 2.4, spd: 3.2, life: 1.5, cone: .03, size: .5, dmg: .62, stick: 0, pat: 'lance' },
+    { n: 'MORTAR', d: 'Lobs fat globs that burst into a splash', price: 35000, rate: .16, spd: .9, life: 3, cone: .15, size: 2.3, dmg: 2, stick: 0, pat: 'mortar' },
+    { n: 'TWISTER', d: 'Two streams that wind round each other', price: 150000, rate: 1.3, spd: 1.15, life: 1.1, cone: .1, size: .9, dmg: .9, stick: .8, pat: 'spiral' },
+    { n: 'BLASTER', d: 'Kicks out bursts of goo like a shotgun', price: 600000, rate: 1, spd: 1.35, life: .8, cone: 2, size: 1, dmg: 1.15, stick: .9, pat: 'burst' },
+    { n: 'FAN SHEET', d: 'A flat wall of fire that sweeps forward', price: 2.5e6, rate: 2.2, spd: .9, life: .9, cone: 0, size: .75, dmg: .6, stick: .7, pat: 'fan' },
+    { n: 'CLUSTER', d: 'Globs that split into five mid-flight', price: 1e7, rate: .4, spd: 1.1, life: 1.3, cone: .2, size: 1.6, dmg: 1, stick: .9, pat: 'cluster' },
+    { n: 'VORTEX', d: 'Goo that swirls out in spinning arms', price: 4e7, rate: 1.6, spd: .85, life: 1.6, cone: .4, size: .85, dmg: .85, stick: .8, pat: 'vortex' },
+  ];
   const UP = [
     { n: 'BURNER CORE', d: 'Hotter fire, eats tougher wood', c: 10, g: 1.39 },
     { n: 'BARREL', d: 'Longer reach', c: 12, g: 1.46 },
@@ -115,7 +128,7 @@ const GAME = {
 
   /* ---------- the save ---------- */
   let S = null, worldKey = -1;
-  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1 });
+  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0 });
   function loadS() { const b = K.save.bh; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; while (S.up.length < UP.length) S.up.push(0); K.save.bh = S; }
   const MW = GW >> 2, MH = GH >> 2;
   function packMask() {
@@ -173,14 +186,14 @@ const GAME = {
     ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .05 * S.cores);
     ST.range = Math.min(240, 34 + 4.5 * Math.pow(u[1], .85)); ST.flow = Math.min(280, 18 + 2.5 * u[2]);
     ST.cone = Math.min(.5, .08 + .008 * u[3]); ST.thick = 1 + Math.min(3, u[3] / 12 | 0);
-    ST.bt = Math.min(250, 70 + 8 * u[4]); const sk = .03 * (1 + .15 * u[4]); ST.chain = u[9] ? Math.min(.15, .01 + u[9] * .004) : 0; ST.cr = 1 + Math.min(2, u[9] / 20 | 0); ST.drone = u[8] || 0;
+    ST.bt = Math.min(250, 70 + 8 * u[4]); const sk = .03 * (1 + .15 * u[4]); ST.chain = u[9] ? Math.min(.1, .008 + u[9] * .003) : 0; ST.cr = 1 + Math.min(2, u[9] / 20 | 0); ST.drone = u[8] || 0;
     ST.greed = Math.pow(1.06, u[5]) * (1 + .25 * S.cores); ST.fly = Math.min(230, 70 + 7 * u[6]); ST.mag = Math.min(220, 16 + 5 * u[7]);
     let st = 0; while (st < 11 && tot >= GTH[st + 1]) st++; ST.stage = st;
     const wt = Math.pow(4, S.rb), wv = Math.pow(5, S.rb);
     for (let t = 1; t < 128; t++) {
       const tier = t & 15; if (tier < 1 || tier > 7) continue;
       const tough = Math.pow(9, tier - 1) * wt * (t & KNOT ? 3 : 1) * (t & GOLD ? 5 : 1) * (t & SAP ? .3 : 1), f = K.bot ? 0 : ST.power / tough;
-      F[t] = f; FBN[t] = Math.min(6, f * 5); FEX[t] = Math.min(.3, f * .5) * (17 / 255); FH[t] = Math.min(12, f * 7); IGN[t] = Math.min(40 + 4 * u[4], f * 200) | 0; const life = Math.max(8, Math.min(ST.bt, 255 / Math.max(.05, FBN[t]))), rep2 = Math.min(1.02, .7 + .02 * u[4]) * Math.min(1, f); SPR[t] = Math.min(1200, rep2 * 4096 / life) | 0;
+      F[t] = f; FBN[t] = Math.min(6, f * 5); FEX[t] = Math.min(.3, f * .5) * (17 / 255); FH[t] = Math.min(12, f * 7); IGN[t] = Math.min(40 + 4 * u[4], f * 200) | 0; const life = Math.max(8, Math.min(ST.bt, 255 / Math.max(.05, FBN[t]))), rep2 = Math.min(.93, .5 + .016 * u[4]) * Math.min(1, f); SPR[t] = Math.min(1200, rep2 * 4096 / life) | 0;
       VAL[t] = Math.pow(7, tier - 1) * wv * (t & GOLD ? 12 : 1) * (t & SAP ? 4 : 1) * (t & KNOT ? 2 : 1) * ST.greed;
     }
     buildPal();
@@ -192,12 +205,12 @@ const GAME = {
   const P = { x: CX, y: CY, vx: 0, vy: 0, aim: 0, fire: false, t: 0, face: 1 };
   const cam = { x: CX, y: CY };
   const VG = 2, VX = 48, VY = 32, VSX = new Float32Array(VX * VG * VY * VG / 2), VSY = new Float32Array(VX * VG * VY * VG / 2), VSN = new Uint16Array(VX * VG * VY * VG / 2);
-  const PS = new Int32Array(3072), PK = new Uint8Array(3072), FN = 3072, px = new Float32Array(FN), py = new Float32Array(FN), pvx = new Float32Array(FN), pvy = new Float32Array(FN), pl = new Float32Array(FN), pm = new Float32Array(FN); let fn = 0, emitAcc = 0;
+  const PS = new Int32Array(3072), PK = new Uint8Array(3072), PZ = new Float32Array(3072), PD = new Float32Array(3072), FN = 3072, px = new Float32Array(FN), py = new Float32Array(FN), pvx = new Float32Array(FN), pvy = new Float32Array(FN), pl = new Float32Array(FN), pm = new Float32Array(FN); let fn = 0, emitAcc = 0;
   let sparks = [], debris = [], bursts = [], pops = [], drone = { x: CX, y: CY, cd: 0, a: 0 }, bank = 0, bankX = 0, bankY = 0, rate = 0, rateAcc = 0, rateT = 0, burning = 0;
   const NB = [-1, 1, -GW, GW], NB8 = [-1, 1, -GW, GW, -GW - 1, -GW + 1, GW - 1, GW + 1];
   let wx0 = CX - 200, wx1 = CX + 200, wy0 = CY - 130, wy1 = CY + 130;
   function burnOut(i, t, x, y, wild) {
-    T[i] = 0; B[i] = 0; H[i] = 255; S.burned++; bank += wild ? VAL[t] * .35 : VAL[t]; bankX = x; bankY = y;
+    T[i] = 0; B[i] = 0; H[i] = 255; S.burned++; bank += wild ? VAL[t] * .22 : VAL[t]; bankX = x; bankY = y;
     if (t & SAP && (rnd() & 7) === 0) bursts.push(x, y);
     if (ST.chain && rf() < ST.chain && pops.length < 240) pops.push(x, y);
     if ((rnd() & 15) === 0 && debris.length < 260) debris.push({ x, y, vx: (rf() - .5) * 30, vy: -rf() * 20, l: 1.5 + rf() * 2, hot: 1 });
@@ -207,15 +220,20 @@ const GAME = {
     const hp = HP[i] - di; if (hp <= 0) burnOut(i, t, i % GW, (i / GW) | 0); else { HP[i] = hp; if (!B[i] && (rnd() & 255) < IGN[t]) B[i] = ST.bt; }
   }
   // a blob hitting wood throws off a couple of droplets and goes 'glorp'
-  let glorpT = 0; const steam = [];
+  let glorpT = 0, burstT = 0; const steam = [];
+  function mortarHit(x, y) {
+    const R = 4; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { if (dx * dx + dy * dy > R * R) continue; const j = ((y | 0) + dy) * GW + (x | 0) + dx, tj = T[j]; if (tj && tj < ROCK) { hurt(j, tj, FH[tj] * 1.4); if (!B[j] && F[tj] > .004 && rf() < .3) B[j] = ST.bt; } else if (!tj && H[j] < 250) H[j] = 250; }
+    for (let k = 0; k < 10 && fn < FN; k++) { const a = rf() * 6.283, v = 30 + rf() * 60; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v - 25; pl[fn] = pm[fn] = .4 + rf() * .3; PS[fn] = 0; PK[fn] = 1; PZ[fn] = 1; PD[fn] = .8; fn++; }
+    if (!K.bot) { K.sfx(90, .2, 'sawtooth', .07, -50); K.noise(.12, .08, 300); } K.shake(2);
+  }
   function splat(x, y, vx, vy) {
-    const sp = Math.hypot(vx, vy) || 1; for (let k = 0; k < 2 && fn < FN; k++) { const a = Math.atan2(-vy, -vx) + (rf() - .5) * 2.2, v = 20 + rf() * 50; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v - 15; pl[fn] = pm[fn] = .25 + rf() * .3; PS[fn] = 0; PK[fn] = 1; fn++; }
+    const sp = Math.hypot(vx, vy) || 1; for (let k = 0; k < 2 && fn < FN; k++) { const a = Math.atan2(-vy, -vx) + (rf() - .5) * 2.2, v = 20 + rf() * 50; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v - 15; pl[fn] = pm[fn] = .25 + rf() * .3; PS[fn] = 0; PK[fn] = 1; PZ[fn] = .8; PD[fn] = .5; fn++; }
     if (glorpT <= 0 && !K.bot) { glorpT = .06 + rf() * .06; K.sfx(150 + rf() * 120, .1, 'sine', .07, -90 - rf() * 60); }
   }
   function burst(x, y) {
     const R = 7;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { if (dx * dx + dy * dy > R * R) continue; const i = (y + dy) * GW + x + dx, t = T[i]; if (!t) H[i] = 255; else if (!(t & ROCK)) { if (F[t] > .01) B[i] = Math.max(B[i], 120); hurt(i, t, F[t] * 120); } }
-    for (let k = 0; k < 26 && fn < FN; k++) { const a = rf() * 6.283, sp = 40 + rf() * 90; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * sp; pvy[fn] = Math.sin(a) * sp; pl[fn] = pm[fn] = .35 + rf() * .4; PS[fn] = 0; PK[fn] = 0; fn++; }
+    for (let k = 0; k < 26 && fn < FN; k++) { const a = rf() * 6.283, sp = 40 + rf() * 90; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * sp; pvy[fn] = Math.sin(a) * sp; pl[fn] = pm[fn] = .35 + rf() * .4; PS[fn] = 0; PK[fn] = 0; PZ[fn] = 1; PD[fn] = 1; fn++; }
     bank += VAL[tierAt(x, y) | SAP] * 6; bankX = x; bankY = y; K.shake(7); boom();
   }
   const solid = (x, y) => T[(y | 0) * GW + (x | 0)] !== 0;
@@ -233,10 +251,16 @@ const GAME = {
     // the flamethrower
     const firing = P.fire, st = ST.stage, ca = Math.cos(P.aim), sa = Math.sin(P.aim);
     if (firing && !(st < 2 && Math.sin(P.t * 23) + Math.sin(P.t * 7.3) < -.7)) {
-      emitAcc += ST.flow * 2.5 * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
+      const N = NOZ[S.nz] || NOZ[0]; emitAcc += ST.flow * 2.5 * N.rate * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
       for (let s = 1; s <= gl; s++) { if (solid(P.x + ca * s, P.y - 1 + sa * s)) break; mzx = P.x + ca * s; mzy = P.y - 1 + sa * s; }
-      const sp = 80 + ST.range * 1.7, life = ST.range / sp * 1.25;
-      while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const a = P.aim + (rf() + rf() - 1) * (ST.cone * 1.8 + .2), v = sp * (.8 + rf() * .4); px[fn] = mzx + (rf() - .5) * .6; py[fn] = mzy + (rf() - .5) * .6; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; PS[fn] = 0; PK[fn] = 0; pl[fn] = pm[fn] = life * (.75 + rf() * .5); fn++; }
+      const sp = (80 + ST.range * 1.7) * N.spd, life = ST.range / (80 + ST.range * 1.7) * 1.25 * N.life, cone = (ST.cone * 1.8 + .2) * N.cone, pat = N.pat;
+      const put = (x, y, a, v, k, lf, z, dm) => { if (fn >= FN) return; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; PS[fn] = 0; PK[fn] = k; pl[fn] = pm[fn] = lf; PZ[fn] = z; PD[fn] = dm; fn++; };
+      if (pat === 'burst') { burstT -= dt; if (burstT <= 0) { burstT = .32; const n = Math.min(40, 8 + ST.flow * .2); for (let k = 0; k < n; k++) put(mzx, mzy, P.aim + (rf() + rf() - 1) * cone, sp * (.7 + rf() * .6), 0, life * (.7 + rf() * .5), N.size, N.dmg * 2.2); kick = 1; K.sfx(120, .08, 'sawtooth', .05, -60); } emitAcc = 0; }
+      while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const jit = (rf() + rf() - 1) * cone, v = sp * (pat === 'lance' ? .97 + rf() * .06 : .8 + rf() * .4), lf = life * (.75 + rf() * .5);
+        if (pat === 'spiral') { const w = Math.sin(P.t * 16) * .32; put(mzx, mzy, P.aim + w + jit, v, 0, lf, N.size, N.dmg); put(mzx, mzy, P.aim - w - jit, v, 0, lf, N.size, N.dmg); }
+        else if (pat === 'fan') { const off = (rf() - .5) * (10 + ST.thick * 5); put(mzx - sa * off, mzy + ca * off, P.aim, v, 0, lf, N.size, N.dmg); }
+        else if (pat === 'vortex') { put(mzx, mzy, P.aim + jit, v, 5, lf, N.size, N.dmg); }
+        else put(mzx + (rf() - .5) * .6, mzy + (rf() - .5) * .6, P.aim + jit, v, pat === 'gloop' ? 4 : pat === 'lance' ? 6 : pat === 'mortar' ? 2 : pat === 'cluster' ? 3 : 0, lf, N.size * (pat === 'std' ? .85 + rf() * .3 : 1), N.dmg); }
       if (emitAcc > 8) emitAcc = 8;
       P.vx -= ca * dt * (8 + st * 3); P.vy -= sa * dt * (8 + st * 3);
     }
@@ -245,15 +269,16 @@ const GAME = {
     VSX.fill(0); VSY.fill(0); VSN.fill(0);
     for (let q = 0; q < fn; q++) { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1); VSX[k] += pvx[q]; VSY[k] += pvy[q]; VSN[k]++; } }
     for (let q = fn - 1; q >= 0; q--) {
-      let l = pl[q] - dt; if (l <= 0) { fn--; px[q] = px[fn]; py[q] = py[fn]; pvx[q] = pvx[fn]; pvy[q] = pvy[fn]; pl[q] = pl[fn]; pm[q] = pm[fn]; PS[q] = PS[fn]; PK[q] = PK[fn]; continue; }
+      let l = pl[q] - dt; if (l <= 0) { fn--; px[q] = px[fn]; py[q] = py[fn]; pvx[q] = pvx[fn]; pvy[q] = pvy[fn]; pl[q] = pl[fn]; pm[q] = pm[fn]; PS[q] = PS[fn]; PK[q] = PK[fn]; PZ[q] = PZ[fn]; PD[q] = PD[fn]; continue; }
       // stuck goo: clings to the wood and keeps eating it; when the wood under it is gone it oozes on into the hole
-      if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { hurt(c, tc, FH[tc] * .45); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { PS[q] = 0; pvx[q] = ((c % GW) - px[q]) * 14; pvy[q] = (((c / GW) | 0) - py[q]) * 14; } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
-      { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
-      if (PK[q]) { pvx[q] *= .99; pvy[q] = pvy[q] * .99 + 150 * dt; } else { pvx[q] *= .972; pvy[q] = pvy[q] * .972 - 8 * dt; }
+      if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { hurt(c, tc, FH[tc] * .45 * (PD[q] || 1)); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { PS[q] = 0; pvx[q] = ((c % GW) - px[q]) * 14; pvy[q] = (((c / GW) | 0) - py[q]) * 14; } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
+      const kq = PK[q]; if (kq === 3 && pm[q] - l > .32) { for (let m = 0; m < 5 && fn < FN; m++) { const a = Math.atan2(pvy[q], pvx[q]) + (m - 2) * .28, v = Math.hypot(pvx[q], pvy[q]) * .9; px[fn] = px[q]; py[fn] = py[q]; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v; PS[fn] = 0; PK[fn] = 0; pl[fn] = pm[fn] = .5 + rf() * .3; PZ[fn] = 1; PD[fn] = 1.1; fn++; } l = 0; pl[q] = -1; continue; }
+      if (kq !== 6) { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
+      if (kq === 1) { pvx[q] *= .99; pvy[q] = pvy[q] * .99 + 150 * dt; } else if (kq === 2) { pvx[q] *= .995; pvy[q] = pvy[q] * .995 + 130 * dt; } else if (kq === 4) { pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 45 * dt; } else if (kq === 6) { pvx[q] *= .997; pvy[q] *= .997; } else if (kq === 5) { const c = Math.cos(2.6 * dt), s2 = Math.sin(2.6 * dt), vx = pvx[q]; pvx[q] = (vx * c - pvy[q] * s2) * .985; pvy[q] = (vx * s2 + pvy[q] * c) * .985; } else { pvx[q] *= .972; pvy[q] = pvy[q] * .972 - 8 * dt; }
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
-        if (t) { hurt(ci, t, FH[t] * .8); l -= dt * .3; if (!PK[q] && t < ROCK && rf() < .5 - fn / 3000) { PS[q] = ci + 1; l = Math.max(l, .45 + rf() * .6); pm[q] = Math.max(pm[q], l); splat(x, y, pvx[q], pvy[q]); pvx[q] = pvy[q] = 0; break; } if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
+        if (t) { hurt(ci, t, FH[t] * .8 * (PD[q] || 1)); l -= dt * .3; if (kq === 2) { mortarHit(x, y); l = 0; break; } if (kq === 6) { l -= dt * 2; } if ((kq === 0 || kq === 3 || kq === 4 || kq === 5) && t < ROCK && rf() < (.5 - fn / 3000) * ((NOZ[S.nz] || NOZ[0]).stick)) { PS[q] = ci + 1; l = Math.max(l, .45 + rf() * .6); pm[q] = Math.max(pm[q], l); splat(x, y, pvx[q], pvy[q]); pvx[q] = pvy[q] = 0; break; } if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
         x = ax; y = ay;
       }
       px[q] = x; py[q] = y; pl[q] = l; const hv = 120 + 135 * (l / pm[q]), cx = x | 0, cy = y | 0, tr = th + 1;
@@ -291,7 +316,7 @@ const GAME = {
     // the fire drone: orbits you and squirts blobs of goo at the nearest wood
     if (ST.drone && !K.bot) { const d = drone; d.a += dt * 1.6; const tx = P.x + Math.cos(d.a) * 12, ty = P.y - 8 + Math.sin(d.a * 2) * 3; d.x += (tx - d.x) * Math.min(1, dt * 6); d.y += (ty - d.y) * Math.min(1, dt * 6); d.cd -= dt;
       if (d.cd <= 0) { d.cd = 1 / (1.2 + ST.drone * .25); let best = 1e9, ba = 0; const rr = 40 + Math.min(120, ST.drone * 3); for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283, ca2 = Math.cos(a), sa2 = Math.sin(a); for (let q = 3; q < rr; q += 2) { const tq = T[((d.y + sa2 * q) | 0) * GW + ((d.x + ca2 * q) | 0)]; if (tq) { if (tq < ROCK && F[tq] > .004 && q < best) { best = q; ba = a; } break; } } }
-        if (best < 1e9) { d.aim = ba; const nb2 = 4 + Math.min(20, ST.drone >> 1), sp2 = 120 + Math.min(120, ST.drone * 2); for (let k = 0; k < nb2 && fn < FN; k++) { const a = ba + (rf() - .5) * .3, v = sp2 * (.85 + rf() * .3); px[fn] = d.x; py[fn] = d.y; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v; pl[fn] = pm[fn] = best / v * 1.4 + .2; PS[fn] = 0; PK[fn] = 0; fn++; } if (!K.bot && rf() < .5) K.sfx(300 + rf() * 100, .05, 'sine', .03, -100); } } }
+        if (best < 1e9) { d.aim = ba; const nb2 = 4 + Math.min(20, ST.drone >> 1), sp2 = 120 + Math.min(120, ST.drone * 2); for (let k = 0; k < nb2 && fn < FN; k++) { const a = ba + (rf() - .5) * .3, v = sp2 * (.85 + rf() * .3); px[fn] = d.x; py[fn] = d.y; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v; pl[fn] = pm[fn] = best / v * 1.4 + .2; PS[fn] = 0; PK[fn] = 0; PZ[fn] = 1; PD[fn] = 1; fn++; } if (!K.bot && rf() < .5) K.sfx(300 + rf() * 100, .05, 'sine', .03, -100); } } }
     // cinders pop out of burnt wood and fly to you
     if (bank > 0) {
       if (K.bot) bank = 0;
@@ -373,9 +398,9 @@ const GAME = {
     // the burning fuel as one thick gooey mass: drops pile into a density map; past a threshold it is filled, hot in the middle, dark at the rim
     if (!DEN || DEN.length !== vw * vh) DEN = new Uint8Array(vw * vh); else DEN.fill(0);
     { const rad = 3 + Math.min(3, ST.thick), K2 = rad * rad; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
-      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; if (x < rad || y < rad || x >= vw - rad || y >= vh - rad) continue; const amp = (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
-        if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y;
-        for (let dy = -rad; dy <= rad; dy++) { const o = (y + dy) * vw + x; for (let dx = -rad; dx <= rad; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K2) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K2 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(9, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = (PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
+        if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
+        for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K3 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
       const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], wob = K.t * 9;
       for (let y = Math.max(1, mny - rad); y <= Math.min(vh - 2, mxy + rad); y++) for (let x = Math.max(1, mnx - rad); x <= Math.min(vw - 2, mxx + rad); x++) {
         const o = y * vw + x, d0 = DEN[o], d = d0 + Math.sin(wob * .7 + x * .8 + y * .5) * 7; if (d < 42) continue;
@@ -475,6 +500,16 @@ const GAME = {
     if (u[5]) pr(5, Math.max(2, L * .62 | 0), top);
     if (u[7]) pr(7, Math.max(2, L * .4 | 0), top);
     if (u[9]) pr(9, Math.max(1, L * .5 | 0), top + (Tk >> 1));
+    { const nz = S ? S.nz || 0 : 0, tx = L + bl + (u[3] ? 2 : 0), cy = top + (Tk >> 1), M = MATS[Math.max(0, Math.min(7, bandOf(Math.max(1, u[3]))))], q = Math.max(1, Tk >> 1);
+      if (nz === 2) { R(tx, cy - q - 2, 1, q * 2 + 4, M[2]); for (let k = -q - 1; k <= q + 1; k += 2) R(tx + 1, cy + k, 1, 1, '#111'); }
+      else if (nz === 1) { R(tx, cy - q - 1, 3, q * 2 + 2, M[1]); R(tx + 1, cy - q - 2, 2, 1, M[3]); R(tx + 3, cy - q, 1, q * 2, M[0]); g.globalAlpha = .9; R(tx + 3, cy - 1, 1, 2, hot); g.globalAlpha = 1; }
+      else if (nz === 3) { R(tx, cy - 1, 6 + (Tk >> 1), 1, M[3]); R(tx, cy, 6 + (Tk >> 1), 1, M[1]); R(tx + 6 + (Tk >> 1), cy - 1, 1, 2, '#9fe8ff'); }
+      else if (nz === 4) { R(tx, cy - q - 3, 3, q * 2 + 3, M[0]); R(tx, cy - q - 3, 3, 1, M[3]); R(tx + 1, cy - q - 4, 1, 1, '#111'); }
+      else if (nz === 5) { for (let k = 0; k < 4; k++) R(tx + k, cy - q + ((k & 1) ? 1 : -1), 1, q * 2, k & 1 ? M[3] : M[1]); }
+      else if (nz === 6) { for (let k = -1; k <= 1; k++) R(tx, cy + k * (q + 1), 3, 1, M[2]); R(tx, cy - q - 1, 1, q * 2 + 3, M[0]); }
+      else if (nz === 7) { R(tx, cy - q - 4, 2, q * 2 + 8, M[1]); R(tx + 1, cy - q - 4, 1, q * 2 + 8, '#111'); }
+      else if (nz === 8) { R(tx, cy - q - 1, 3, 1, M[2]); R(tx, cy + q, 3, 1, M[2]); R(tx + 2, cy - q - 1, 1, q * 2 + 2, M[2]); g.globalAlpha = .8; R(tx + 1, cy - 1, 1, 2, hot); g.globalAlpha = 1; }
+      else if (nz === 9) { R(tx, cy - q - 2, 1, q * 2 + 4, M[2]); R(tx + 1, cy - q - 2, 2, 1, M[3]); R(tx + 1, cy + q + 1, 2, 1, M[3]); R(tx + 2, cy - q - 1, 1, q * 2 + 2, M[1]); } }
   }
   // each part is drawn from its own level: it grows, picks up a rivet every level, and moves up a material every few levels
   const MATS = [['SCRAP', '#4a3c30', '#7d6856', '#a99280'], ['TIN', '#5c636b', '#a2abb4', '#dfe5ea'], ['STEEL', '#353d47', '#76828e', '#c2ccd6'], ['BRASS', '#6e5016', '#c49a3a', '#f0d27a'], ['COPPER', '#5e2a14', '#c06a3a', '#f2a878'], ['CHROME', '#46505e', '#c8d2de', '#ffffff'], ['GOLD', '#7e580c', '#e6b02c', '#fff0a0'], ['CRYSTAL', '#2e5e8e', '#8ad0ff', '#eefcff'], ['PLASMA', '', '', '']];
@@ -603,11 +638,12 @@ const GAME = {
     const p = PAN; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(K.view.x0, K.view.y0, K.view.x1 - K.view.x0, K.view.y1 - K.view.y0);
     box(g, p.x, p.y, p.w, p.h, '#1d130d', '#ff9a2e');
     const newSk = openCount() > S.seen;
-    [['UPGRADES', 0], ['SKINS', 1]].forEach(([n, k], j) => { const x = p.x + 16 + j * 186, on = tab === k; box(g, x, p.y + 14, 170, 38, on ? '#ff9a2e' : '#3a261a', '#000'); txt(g, n, x + 85, p.y + 33, 13, on ? '#1d130d' : '#caa27a', 'center'); if (k === 1 && newSk && !on) { g.fillStyle = (K.t * 4 | 0) & 1 ? '#ff7ae0' : '#fff'; g.fillRect(x + 152, p.y + 10, 14, 14); } });
-    txt(g, fmt(dispC), p.x + 392, p.y + 33, 16, '#ffb84a');
+    [['UPGRADES', 0], ['NOZZLES', 2], ['SKINS', 1]].forEach(([n, k], j) => { const x = p.x + 16 + j * 152, on = tab === k; box(g, x, p.y + 14, 140, 38, on ? '#ff9a2e' : '#3a261a', '#000'); txt(g, n, x + 70, p.y + 33, 11, on ? '#1d130d' : '#caa27a', 'center'); if (k === 1 && newSk && !on) { g.fillStyle = (K.t * 4 | 0) & 1 ? '#ff7ae0' : '#fff'; g.fillRect(x + 124, p.y + 10, 14, 14); } });
+    txt(g, fmt(dispC), p.x + 476, p.y + 33, 14, '#ffb84a');
     box(g, p.x + p.w - 56, p.y + 16, 34, 34, '#7a2a1c', '#000'); txt(g, 'X', p.x + p.w - 39, p.y + 34, 14, '#fff', 'center');
     if (tab === 1) { drawSkins(g); return; }
-    ['x1', 'x10', 'MAX'].forEach((m, k) => { const on = mult === [1, 10, 0][k], x = p.x + 530 + k * 80; box(g, x, p.y + 16, 68, 34, on ? '#ff9a2e' : '#3a261a', '#000'); txt(g, m, x + 34, p.y + 34, 12, on ? '#1d130d' : '#caa27a', 'center'); });
+    if (tab === 2) { drawNozzles(g); return; }
+    ['x1', 'x10', 'MAX'].forEach((m, k) => { const on = mult === [1, 10, 0][k], x = p.x + 590 + k * 62; box(g, x, p.y + 16, 54, 34, on ? '#ff9a2e' : '#3a261a', '#000'); txt(g, m, x + 27, p.y + 34, 11, on ? '#1d130d' : '#caa27a', 'center'); });
     drawPreview(g, p.x + 14, p.y + 60, p.w - 28, 94, S.skin, ST.stage);
     txt(g, GUNS[ST.stage], p.x + 24, p.y + 74, 9, '#ffe27a'); txt(g, SKINS[S.skin].n, p.x + p.w - 24, p.y + 74, 9, '#caa27a', 'right');
     if (pvMsgT > 0) { g.globalAlpha = Math.min(1, pvMsgT * 2); const s2 = 1 + Math.max(0, pvMsgT - 1.6) * 1.5; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x + 14, p.y + 128, p.w - 28, 24); txt(g, pvMsg, 640, p.y + 140, Math.round(Math.min(13 * s2, 780 / pvMsg.length)), (K.t * 8 | 0) & 1 ? '#fff' : '#ffe27a', 'center'); g.globalAlpha = 1; }
@@ -628,6 +664,45 @@ const GAME = {
     const k = Math.min(1, S.life / need); g.fillStyle = '#000'; g.fillRect(p.x + 26, ry + 50, 420, 18); g.fillStyle = gain ? '#c55cff' : '#6a3a8a'; g.fillRect(p.x + 28, ry + 52, 416 * k, 14); txt(g, fmt(S.life) + ' / ' + fmt(need), p.x + 236, ry + 60, 8, '#fff', 'center');
     box(g, p.x + p.w - 330, ry + 30, 304, 38, gain ? (rebArm > 0 ? '#ff4fd0' : '#9a3fd0') : '#2a2030', '#000'); txt(g, gain ? (rebArm > 0 ? 'SURE? TAP AGAIN' : 'REBIRTH +' + gain + ' CORES') : 'NOT YET', p.x + p.w - 178, ry + 50, 11, gain ? '#fff' : '#6a5a72', 'center');
   }
+  /* ---------- the nozzle shop: each card shows its spray moving ---------- */
+  function drawNozPreview(g, x, y, w, h, i, t) {
+    g.fillStyle = '#0e0906'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+    const fc = FLAMES[S.rb % FLAMES.length], c1 = hex(fc[1]), c2 = hex(fc[2]), pat = NOZ[i].pat, ox = x + 14, oy = y + h / 2, W2 = w - 20, hs = (k, s2) => ((Math.sin(k * 12.9898 + s2 * 78.233) * 43758.5453) % 1 + 1) % 1;
+    g.fillStyle = '#555'; g.fillRect(x + 2, oy - 3, 12, 6); g.fillStyle = c1;
+    const dot = (px2, py2, r, c) => { g.fillStyle = c; g.fillRect(Math.round(px2 - r), Math.round(py2 - r), Math.ceil(r * 2), Math.ceil(r * 2)); };
+    const N2 = pat === 'std' && NOZ[i].size < 1 ? 70 : pat === 'lance' ? 40 : pat === 'gloop' || pat === 'mortar' || pat === 'cluster' ? 7 : 30;
+    for (let k = 0; k < N2; k++) {
+      const ph = ((t * (pat === 'lance' ? 2.2 : pat === 'gloop' ? .45 : pat === 'mortar' ? .5 : .9)) + k / N2) % 1, r0 = 2 + NOZ[i].size * 2.2, hk = hs(k, 1) - .5;
+      let px2 = ox + ph * W2, py2 = oy, r = r0 * (1 - ph * .3);
+      if (pat === 'std') py2 += hk * ph * h * .6 * NOZ[i].cone / 1.6;
+      else if (pat === 'gloop') { py2 += hk * 6 + ph * ph * 18; r = r0 * 1.2; }
+      else if (pat === 'lance') { py2 += hk * 1.5; r = 1.6; }
+      else if (pat === 'mortar') { px2 = ox + ph * W2 * .9; py2 = oy + 10 - Math.sin(ph * Math.PI) * h * .4; if (ph > .9) { for (let m = 0; m < 6; m++) dot(px2 + Math.cos(m) * (ph - .9) * 160, py2 - Math.abs(Math.sin(m)) * (ph - .9) * 120, 2, c2); } }
+      else if (pat === 'spiral') py2 += Math.sin(ph * 14 + (k & 1) * Math.PI - t * 6) * 12 * ph + 0;
+      else if (pat === 'burst') { const pp = (t * 1.4) % 1; px2 = ox + pp * W2 * (.7 + hs(k, 3) * .3); py2 = oy + hk * pp * h * .9; r = r0 * (1 - pp * .4); }
+      else if (pat === 'fan') { px2 = ox + 4 + ph * W2; py2 = oy + hk * h * .7; r = r0 * .7; }
+      else if (pat === 'cluster') { if (ph < .45) py2 += hk * 3; else { for (let m = 0; m < 5; m++) dot(px2, oy + (m - 2) * (ph - .45) * 70, r0 * .55, m & 1 ? c2 : c1); continue; } r = r0 * 1.1; }
+      else if (pat === 'vortex') { const a = ph * 9 + (k % 3) * 2.094 - t * 3, rr2 = ph * Math.min(w, h) * .55; px2 = x + w / 2 + Math.cos(a) * rr2; py2 = oy + Math.sin(a) * rr2 * .8; }
+      dot(px2, py2, r, ph < .3 ? c2 : c1);
+    }
+    g.restore();
+  }
+  const wrap = (str, n) => { const out = []; let line = ''; for (const wd of str.split(' ')) { if ((line + ' ' + wd).trim().length > n) { out.push(line.trim()); line = wd; } else line += ' ' + wd; } if (line.trim()) out.push(line.trim()); return out; };
+  function drawNozzles(g) {
+    const p = PAN; txt(g, 'FITTED: ' + NOZ[S.nz].n, p.x + p.w - 70, p.y + 33, 9, '#caa27a', 'right');
+    for (let k = 0; k < NOZ.length; k++) {
+      const cx = p.x + 16 + (k % 5) * 164, cy = p.y + 62 + ((k / 5) | 0) * 282, own = S.noz.includes(k), on = S.nz === k, can = S.c >= NOZ[k].price;
+      box(g, cx, cy, 156, 272, on ? '#4a2e14' : '#241810', on ? '#ffe27a' : '#000'); drawNozPreview(g, cx + 5, cy + 5, 146, 110, k, K.t + k * .37);
+      txt(g, NOZ[k].n, cx + 78, cy + 132, NOZ[k].n.length > 11 ? 8 : 10, '#ffe27a', 'center'); wrap(NOZ[k].d, 22).forEach((ln, j) => txt(g, ln, cx + 78, cy + 156 + j * 15, 7, '#b08e6c', 'center'));
+      const st = ['', 'x' + NOZ[k].size.toFixed(1) + ' size', NOZ[k].rate >= 1.5 ? 'fast flow' : NOZ[k].rate <= .5 ? 'slow, heavy' : '', NOZ[k].spd > 2 ? 'long reach' : ''].filter(Boolean).join('  '); txt(g, st, cx + 78, cy + 208, 7, '#ffb84a', 'center');
+      box(g, cx + 10, cy + 226, 136, 34, on ? '#7a5a2a' : own ? '#3a6a8a' : can ? '#3d8b37' : '#3a2a22', '#000'); txt(g, on ? 'FITTED' : own ? 'FIT IT' : fmt(NOZ[k].price), cx + 78, cy + 243, 11, on || own || can ? '#fff' : '#8a7566', 'center');
+    }
+  }
+  function nozTap(k) {
+    if (S.noz.includes(k)) { S.nz = k; } else if (S.c >= NOZ[k].price) { S.c -= NOZ[k].price; S.noz.push(k); S.nz = k; pvMsg = 'NEW NOZZLE: ' + NOZ[k].n; pvMsgT = 2; K.chime(523, [0, 4, 7, 12, 16]); K.shake(5); K.flash('#fff', .25); }
+    else { K.sfx(150, .12, 'sawtooth', .06); return; }
+    gunFlash = 1; shineT = 1; kick = 1; const p = PAN, cx = p.x + 16 + (k % 5) * 164 + 78, cy = p.y + 62 + ((k / 5) | 0) * 282 + 243; K.burst(cx, cy, ['#ffe27a', '#ff9a2e', '#fff'], 22, 320, { square: true, size: 8, life: .6, gravity: 400 }); K.sfx(700, .06, 'square', .06); K.sfx(1050, .08, 'square', .05, 0, .05); saveNow();
+  }
   const SPP = 12;
   function drawSkins(g) {
     const p = PAN, pages = Math.ceil(SKINS.length / SPP); S.seen = Math.max(S.seen, openCount());
@@ -644,7 +719,8 @@ const GAME = {
   }
   function shopTap(x, y) {
     const p = PAN; if (x < p.x || x > p.x + p.w || y < p.y || y > p.y + p.h || (x > p.x + p.w - 64 && y < p.y + 56)) { shop = false; return; }
-    if (y < p.y + 56) { if (x < p.x + 196) tab = 0; else if (x < p.x + 382) tab = 1; else if (tab === 0) for (let k = 0; k < 3; k++) if (x >= p.x + 526 + k * 80 && x < p.x + 602 + k * 80) mult = [1, 10, 0][k]; K.sfx(600, .04, 'square', .04); return; }
+    if (y < p.y + 56) { if (x < p.x + 162) tab = 0; else if (x < p.x + 314) tab = 2; else if (x < p.x + 466) tab = 1; else if (tab === 0) for (let k = 0; k < 3; k++) if (x >= p.x + 586 + k * 62 && x < p.x + 648 + k * 62) mult = [1, 10, 0][k]; K.sfx(600, .04, 'square', .04); return; }
+    if (tab === 2) { const k = Math.floor((x - p.x - 16) / 164) + 5 * Math.floor((y - p.y - 62) / 282); if (k >= 0 && k < NOZ.length && y > p.y + 62 + (k >= 5 ? 282 : 0) + 222) nozTap(k); return; }
     if (tab === 1) {
       const pages = Math.ceil(SKINS.length / SPP), by = p.y + p.h - 34;
       if (y > by - 20) { if (x < 640 && page > 0) page--; else if (x > 640 && page < pages - 1) page++; K.sfx(500, .04, 'square', .04); return; }
@@ -700,7 +776,8 @@ const GAME = {
     else if (code === 'KeyF') { S.auto = S.auto ? 0 : 1; }
     else if (shop && tab === 0 && /^Digit[0-9]$/.test(code)) buy((+code.slice(5) + 9) % 10);
     else if (shop && code === 'KeyM') mult = mult === 1 ? 10 : mult === 10 ? 0 : 1;
-    else if (shop && code === 'KeyQ') tab = 1 - tab;
+    else if (shop && code === 'KeyQ') tab = tab === 0 ? 2 : tab === 2 ? 1 : 0;
+    else if (code === 'KeyN') { shop = true; tab = 2; }
   };
   GAME.esc = () => { if (shop) { shop = false; return true; } return false; };
   // touch: read straight from the screen, two thumbs at once
