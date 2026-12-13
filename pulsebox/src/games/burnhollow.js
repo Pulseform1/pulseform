@@ -61,6 +61,9 @@ const GAME = {
     { n: 'MAGNET', d: 'Pulls cinders from further', c: 20, g: 1.56 },
     { n: 'FIRE DRONE', d: 'A little drone squirts goo for you', c: 150, g: 1.56 },
     { n: 'SPARK COIL', d: 'Burnt blocks pop and light their neighbours', c: 300, g: 1.56 },
+    { n: 'TWIN BARREL', d: 'A second barrel fires an extra stream', c: 500, g: 1.52 },
+    { n: 'AFTERBURNER', d: 'Bigger, hotter blobs of goo', c: 800, g: 1.5 },
+    { n: 'INJECTOR', d: 'Stuck goo clings longer and digs deeper', c: 1200, g: 1.5 },
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
   const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [7, 8, 10, 11, 13, 17, 21, 26, 31, 39, 52, 70, 82, 94, 108], GTHK = [1, 3, 2, 2, 3, 3, 4, 5, 6, 9, 12, 16, 19, 22, 26];
@@ -69,7 +72,7 @@ const GAME = {
 
   /* ---------- the save ---------- */
   let S = null, worldKey = -1;
-  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0, perk: [0, 0, 0, 0, 0, 0], zt: 1, pk: '' });
+  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0, perk: [0, 0, 0, 0, 0, 0], zt: 1, pk: '' });
   function loadS() { const b = K.save.bh; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; if (!Array.isArray(S.perk)) S.perk = [0, 0, 0, 0, 0, 0]; while (S.up.length < UP.length) S.up.push(0); K.save.bh = S; }
   const MW = GW >> 2, MH = GH >> 2;
   function packMask() {
@@ -137,7 +140,7 @@ const GAME = {
     for (let t = 1; t < 128; t++) {
       const tier = t & 7; if (tier < 1) continue;
       const tough = Math.pow(9, tier - 1) * wt * (t & KNOT ? 3 : 1) * (t & GOLD ? 5 : 1) * (t & SAP ? .3 : 1), f = K.bot ? 0 : ST.power / tough;
-      F[t] = f; FBN[t] = Math.min(6, f * 5); FEX[t] = Math.min(.3, f * .5) * (17 / 255); FH[t] = Math.min(12, f * 7); IGN[t] = Math.min(40 + 4 * u[4], f * 200) | 0; const life = Math.max(8, Math.min(ST.bt, 255 / Math.max(.05, FBN[t]))), rep2 = Math.min(.93, .5 + .016 * u[4]) * Math.min(1, f); SPR[t] = Math.min(1200, rep2 * 4096 / life) | 0;
+      F[t] = f; FBN[t] = Math.min(6, f * 5); FEX[t] = Math.min(.3, f * .5) * (17 / 255); FH[t] = Math.min(12, f * 7); IGN[t] = Math.min(40 + 4 * u[4], f * 200) | 0; const life = Math.max(8, Math.min(ST.bt, 255 / Math.max(.05, FBN[t]))), rep2 = Math.min(.78, .32 + .012 * u[4]) * Math.min(1, f); SPR[t] = Math.min(1200, rep2 * 4096 / life) | 0;
       VAL[t] = Math.pow(7, tier - 1) * wv * (t & CHEST ? 3 : 1) * (t & GOLD ? 12 : 1) * (t & SAP ? 4 : 1) * (t & KNOT ? 2 : 1) * ST.greed;
     }
     buildPal();
@@ -155,7 +158,7 @@ const GAME = {
   const NB = [-1, 1, -GW, GW], NB8 = [-1, 1, -GW, GW, -GW - 1, -GW + 1, GW - 1, GW + 1];
   let wx0 = CX - 200, wx1 = CX + 200, wy0 = CY - 130, wy1 = CY + 130;
   function burnOut(i, t, x, y, wild) {
-    T[i] = 0; B[i] = 0; H[i] = 255; S.burned++; if (!wild) { streak += 1; streakT = .7; } bank += wild ? VAL[t] * .22 : VAL[t] * (1 + Math.min(2, streak / 160)); bankX = x; bankY = y;
+    T[i] = 0; B[i] = 0; H[i] = 255; S.burned++; if (!wild) { streak += 1; streakT = .7; } bank += wild ? VAL[t] * .12 : VAL[t] * (1 + Math.min(2, streak / 160)); bankX = x; bankY = y;
     if (t & SAP && (rnd() & 7) === 0) bursts.push(x, y);
     if (t & CHEST && !K.bot) chestOpen(x, y);
     if (ST.chain && rf() < ST.chain && pops.length < 240) pops.push(x, y);
@@ -198,10 +201,10 @@ const GAME = {
     cease = P.fire ? 0 : cease + dt; FRESH = cease < 1 ? 255 : Math.max(2, (150 * (1 - cease / (9 * (1 + .15 * S.perk[5])))) | 0);
     const firing = P.fire, st = ST.stage, ca = Math.cos(P.aim), sa = Math.sin(P.aim);
     if (firing && !(st < 2 && Math.sin(P.t * 23) + Math.sin(P.t * 7.3) < -.7)) {
-      const N = NOZ[S.nz] || NOZ[0]; emitAcc += ST.flow * 2.5 * N.rate * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
+      const N = NOZ[S.nz] || NOZ[0]; emitAcc += ST.flow * 2.5 * N.rate * (1 + st * .05) * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
       for (let s = 1; s <= gl; s++) { if (solid(P.x + ca * s, P.y - 1 + sa * s)) break; mzx = P.x + ca * s; mzy = P.y - 1 + sa * s; }
-      const sp = (80 + ST.range * 1.7) * N.spd, life = ST.range / (80 + ST.range * 1.7) * 1.25 * N.life, cone = (ST.cone * 1.8 + .2) * N.cone, pat = N.pat;
-      const put = (x, y, a, v, k, lf, z, dm) => { if (fn >= FN) return; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; PS[fn] = 0; PK[fn] = k; pl[fn] = pm[fn] = lf; PZ[fn] = z; PD[fn] = dm; fn++; };
+      const G2 = 1 + st * .07 + S.up[11] * .06, sp = (80 + ST.range * 1.7) * N.spd * (1 + st * .02), life = ST.range / (80 + ST.range * 1.7) * 1.25 * N.life * (1 + st * .03), cone = (ST.cone * 1.8 + .2 + st * .012) * N.cone, pat = N.pat, mw = GTHK[st] * .5, twin = Math.min(.9, S.up[10] ? .12 + S.up[10] * .03 : 0), heatK = 1 + S.up[11] * .03;
+      const put = (x, y, a, v, k, lf, z, dm, nt) => { if (fn >= FN) return; if (!nt && pat !== 'vortex' && mw > .6) { const o = (rf() - .5) * 2 * mw; x -= sa * o; y += ca * o; } z *= G2; dm *= heatK; if (!nt && twin && rf() < twin && fn + 1 < FN) put(x - sa * (mw + 2), y + ca * (mw + 2), a, v, k, lf, z / G2, dm / heatK, 1); px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; PS[fn] = 0; PK[fn] = k; pl[fn] = pm[fn] = lf; PZ[fn] = z; PD[fn] = dm; fn++; };
       if (pat === 'burst') { burstT -= dt; if (burstT <= 0) { burstT = .32; const n = Math.min(40, 8 + ST.flow * .2); for (let k = 0; k < n; k++) put(mzx, mzy, P.aim + (rf() + rf() - 1) * cone, sp * (.7 + rf() * .6), 0, life * (.7 + rf() * .5), N.size, N.dmg * 2.2); kick = 1; K.sfx(120, .08, 'sawtooth', .05, -60); } emitAcc = 0; }
       while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const jit = (rf() + rf() - 1) * cone, v = sp * (pat === 'lance' ? .97 + rf() * .06 : .8 + rf() * .4), lf = life * (.75 + rf() * .5);
         if (pat === 'spiral') { const w = Math.sin(P.t * 16) * .32; put(mzx, mzy, P.aim + w + jit, v, 0, lf, N.size, N.dmg); put(mzx, mzy, P.aim - w - jit, v, 0, lf, N.size, N.dmg); }
@@ -218,14 +221,14 @@ const GAME = {
     for (let q = fn - 1; q >= 0; q--) {
       let l = pl[q] - dt; if (l <= 0) { fn--; px[q] = px[fn]; py[q] = py[fn]; pvx[q] = pvx[fn]; pvy[q] = pvy[fn]; pl[q] = pl[fn]; pm[q] = pm[fn]; PS[q] = PS[fn]; PK[q] = PK[fn]; PZ[q] = PZ[fn]; PD[q] = PD[fn]; continue; }
       // stuck goo: clings to the wood and keeps eating it; when the wood under it is gone it oozes on into the hole
-      if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { hurt(c, tc, FH[tc] * .45 * (PD[q] || 1)); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { PS[q] = 0; pvx[q] = ((c % GW) - px[q]) * 14; pvy[q] = (((c / GW) | 0) - py[q]) * 14; } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
+      if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { hurt(c, tc, FH[tc] * .45 * (PD[q] || 1) * (1 + S.up[12] * .05)); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { PS[q] = 0; pvx[q] = ((c % GW) - px[q]) * 14; pvy[q] = (((c / GW) | 0) - py[q]) * 14; } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
       const kq = PK[q]; if (kq === 3 && pm[q] - l > .32) { for (let m = 0; m < 5 && fn < FN; m++) { const a = Math.atan2(pvy[q], pvx[q]) + (m - 2) * .28, v = Math.hypot(pvx[q], pvy[q]) * .9; px[fn] = px[q]; py[fn] = py[q]; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v; PS[fn] = 0; PK[fn] = 0; pl[fn] = pm[fn] = .5 + rf() * .3; PZ[fn] = 1; PD[fn] = 1.1; fn++; } l = 0; pl[q] = -1; continue; }
       if (kq !== 6) { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
       if (kq === 1) { pvx[q] *= .99; pvy[q] = pvy[q] * .99 + 150 * dt; } else if (kq === 2) { pvx[q] *= .995; pvy[q] = pvy[q] * .995 + 130 * dt; } else if (kq === 4) { pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 45 * dt; } else if (kq === 6) { pvx[q] *= .997; pvy[q] *= .997; } else if (kq === 5) { const c = Math.cos(1.1 * dt), s2 = Math.sin(1.1 * dt), vx = pvx[q]; pvx[q] = (vx * c - pvy[q] * s2) * .99; pvy[q] = (vx * s2 + pvy[q] * c) * .99; } else { pvx[q] *= dg; pvy[q] = pvy[q] * dg - 8 * dt; }
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
-        if (t) { hurt(ci, t, FH[t] * .8 * (PD[q] || 1)); l -= dt * .3; if (kq === 2) { mortarHit(x, y); l = 0; break; } if (kq === 6) { l -= dt * 2; } if ((kq === 0 || kq === 3 || kq === 4 || kq === 5) && t < ROCK && rf() < (.5 - fn / 3000) * ((NOZ[S.nz] || NOZ[0]).stick) * (.25 + .9 * VI)) { PS[q] = ci + 1; l = Math.max(l, .45 + rf() * .6); pm[q] = Math.max(pm[q], l); splat(x, y, pvx[q], pvy[q]); pvx[q] = pvy[q] = 0; break; } if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
+        if (t) { hurt(ci, t, FH[t] * .8 * (PD[q] || 1)); l -= dt * .3; if (kq === 2) { mortarHit(x, y); l = 0; break; } if (kq === 6) { l -= dt * 2; } if ((kq === 0 || kq === 3 || kq === 4 || kq === 5) && t < ROCK && rf() < (.5 - fn / 3000) * ((NOZ[S.nz] || NOZ[0]).stick) * (.25 + .9 * VI)) { PS[q] = ci + 1; l = Math.max(l, (.45 + rf() * .6) * (1 + S.up[12] * .08)); pm[q] = Math.max(pm[q], l); splat(x, y, pvx[q], pvy[q]); pvx[q] = pvy[q] = 0; break; } if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
         x = ax; y = ay;
       }
       px[q] = x; py[q] = y; pl[q] = l; const hv = 120 + 135 * (l / pm[q]), cx = x | 0, cy = y | 0, tr = th + 1;
@@ -365,7 +368,7 @@ const GAME = {
     // the burning fuel as one thick gooey mass: drops pile into a density map; past a threshold it is filled, hot in the middle, dark at the rim
     if (!DEN || DEN.length !== vw * vh) DEN = new Uint8Array(vw * vh); else DEN.fill(0);
     { const VR2 = (NOZ[S.nz] || NOZ[0]).visc, rad = 2 + Math.round(VR2 * 2) + Math.min(3, ST.thick), K2 = rad * rad, TH0 = 50 - VR2 * 12, TH1 = TH0 + 12; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
-      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(9, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = (PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = (PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
         if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
         for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K3 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
       const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], wob = K.t * 9;
@@ -453,7 +456,7 @@ const GAME = {
   }
   // every upgrade bolts something onto the flamethrower, and it gets bigger with the upgrade's level
     function drawGun(g, st, t, fire, up, hl) {
-    curSt = st; const u = up || (S ? S.up : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
+    curSt = st; const u = up || (S ? S.up : Array(13).fill(0)), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
     const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]);
     const pr = (i, ax, ay) => { g.save(); g.translate(ax * GS, ay * GS); drawPart(g, i, u[i], t, hl === i); g.restore(); };
@@ -467,6 +470,9 @@ const GAME = {
     if (u[5]) pr(5, Math.max(2, L * .62 | 0), top);
     if (u[7]) pr(7, Math.max(2, L * .4 | 0), top);
     if (u[9]) pr(9, Math.max(1, L * .5 | 0), top + (Tk >> 1));
+    if (u[10]) pr(10, Math.max(2, L * .35 | 0), top + Tk + 1);
+    if (u[11]) pr(11, -2, top + (Tk >> 1));
+    if (u[12]) pr(12, Math.max(2, L * .3 | 0), top);
     { const nz = S ? S.nz || 0 : 0, tx = L + bl + (u[3] ? 2 : 0), cy = top + (Tk >> 1), M = MATS[STAT(Math.max(0, bandOf(Math.max(1, u[3]))))], q = Math.max(1, Tk >> 1);
       if (nz === 2) { R(tx, cy - q - 2, 1, q * 2 + 4, M[2]); for (let k = -q - 1; k <= q + 1; k += 2) R(tx + 1, cy + k, 1, 1, '#111'); }
       else if (nz === 1) { R(tx, cy - q - 1, 3, q * 2 + 2, M[1]); R(tx + 1, cy - q - 2, 2, 1, M[3]); R(tx + 3, cy - q, 1, q * 2, M[0]); g.globalAlpha = .9; R(tx + 3, cy - 1, 1, 2, hot); g.globalAlpha = 1; }
@@ -516,6 +522,12 @@ const GAME = {
       const w = 2 + (z >> 1), h = 2 + z; R(0, 0, w, h, M[1]); R(0, 0, w, 1, M[3]); R(w - 1, 0, 1, h, M[0]); const fl = 1 + ((t * 20) | 0) % 2 + (z >> 1); g.globalAlpha = .9; R(0, h, 1, fl, '#ffd66b'); R(w - 1, h, 1, fl, '#ffd66b'); g.globalAlpha = 1; rivets(1, 1, w - 1);
     } else if (i === 8) { // fire drone (shown in the shop)
       const w = 3 + (z >> 1), pr2 = ((t * 30) | 0) & 1; R(0, 0, w, 2 + (z >> 2), M[2]); R(0, 0, w, 1, M[3]); R(1, 1, 1, 1, '#6fd6ff'); R(-1 - pr2, -1, 2 + pr2, 1, '#ddd'); R(w - 1 - pr2, -1, 2 + pr2, 1, '#ddd'); rivets(1, 1 + (z >> 2), w - 1);
+    } else if (i === 10) { // twin barrel: a second, slimmer barrel slung under the first
+      const len = Math.max(4, (GLEN[curSt] * .65 | 0) + z * 2), h = Math.max(1, (GTHK[curSt] >> 1)); R(0, 0, len, h, M[1]); R(0, 0, len, 1, M[3]); R(len, -1, 1, h + 2, M[2]); for (let k = 2; k < len; k += 5) R(k, 0, 1, h, M[0]); rivets(1, h - 1, len - 2);
+    } else if (i === 11) { // afterburner: glowing exhaust rings at the back of the gun
+      const n = 1 + Math.min(6, z >> 1), h = GTHK[curSt] + 2; for (let k = 0; k < n; k++) { R(-k * 2, -(h >> 1) - 1, 1, h + 2, M[1]); g.globalAlpha = .5 + .5 * Math.sin(t * 10 + k); R(-k * 2 - 1, -(h >> 1), 1, h, hc); g.globalAlpha = 1; } rivets(-n * 2, (h >> 1), n * 2);
+    } else if (i === 12) { // injector: fuel pipes running along the top
+      const len = Math.max(4, (GLEN[curSt] * .4 | 0) + z), y = -2 - (z > 6 ? 1 : 0); R(0, y, len, 1, M[2]); for (let k = 0; k < len; k += 4) { R(k, y - 1, 2, 2, M[1]); g.globalAlpha = .7 + .3 * Math.sin(t * 8 + k); R(k + 1, y, 1, 1, hc); g.globalAlpha = 1; } rivets(0, y - 1, len);
     } else if (i === 9) { // spark coil: copper windings round the barrel that crackle
       const n = 2 + Math.min(10, z), h = GTHK[curSt] + 2, y = -Math.ceil(h / 2); for (let k = 0; k < n; k++) R(k, y, 1, h, k & 1 ? M[2] : '#b8642c'); R(0, y - 1, n, 1, M[3]);
       if (((t * 9) | 0) % 2 === 0) { g.globalAlpha = .9; R((((t * 37) | 0) % n), y - 2, 1, 1, '#9fe8ff'); R(((((t * 53) | 0) + 3) % n), y + h, 1, 1, '#9fe8ff'); g.globalAlpha = 1; } rivets(0, y + h - 1, n);
@@ -572,7 +584,7 @@ const GAME = {
   }
 
   /* ---------- the shop and the rest of the screen ---------- */
-  let hlI = -1, hlT = 0, kick = 0, gunFlash = 0, shineT = 0, combo = 0, comboT = 0, rowF = new Float32Array(10), dispC = 0, pvT = 0, pvMsg = '', pvMsgT = 0, tab = 0, page = 0, NOHUD = false, shop = false, mult = 1, rebArm = 0, note = '', noteT = 0, formT = 0, lastStage = -1, tip = 0;
+  let hlI = -1, hlT = 0, kick = 0, gunFlash = 0, shineT = 0, combo = 0, comboT = 0, rowF = new Float32Array(14), dispC = 0, pvT = 0, pvMsg = '', pvMsgT = 0, tab = 0, page = 0, NOHUD = false, shop = false, mult = 1, rebArm = 0, note = '', noteT = 0, formT = 0, lastStage = -1, tip = 0;
   const FONT = s => s + "px 'Press Start 2P', monospace";
   const PAN = { x: 220, y: 44, w: 840, h: 632 };
   const txt = (g, s, x, y, size, c, al) => { g.font = FONT(size); g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillText(s, x + 2, y + 2); g.fillStyle = c; g.fillText(s, x, y); };
@@ -584,7 +596,7 @@ const GAME = {
     // the satisfying part: a rising combo of notes, sparks from the button, the gun kicks, flashes and a shine runs down it
     combo = comboT > 0 ? Math.min(combo + 1, 14) : 0; comboT = .7; const f = 440 * Math.pow(2, (combo + i * .5) / 12);
     K.sfx(f, .06, 'square', .06); K.sfx(f * 1.5, .08, 'square', .045, 0, .05); rowF[i] = 1; kick = 1; gunFlash = Math.max(gunFlash, .55); shineT = 1;
-    const p = PAN, by = p.y + ROW0 + i * ROWH + 17; K.burst(p.x + p.w - 138, by, ['#ffe27a', '#ff9a2e', '#fff'], 10 + Math.min(16, n * 2), 260, { square: true, size: 7, life: .5, gravity: 500 });
+    const p = PAN, by = p.y + ROW0 + i * ROWH + 13; K.burst(p.x + p.w - 138, by, ['#ffe27a', '#ff9a2e', '#fff'], 10 + Math.min(16, n * 2), 260, { square: true, size: 7, life: .5, gravity: 500 });
     K.pop(p.x + p.w - 138, by - 24, '+' + n + ' ' + UP[i].n, '#d8ffc8', 18);
     hlI = i; hlT = 1.6; if (bandOf(S.up[i]) > band0) { pvMsg = UP[i].n + (band0 < 0 ? ' FITTED' : ': ' + MATS[band0][0] + ' > ' + MATS[bandOf(S.up[i])][0]) + '!'; pvMsgT = 2; gunFlash = 1; K.chime(660, [0, 7, 12]); K.burst(640, p.y + 106, ['#ffe27a', '#fff', '#ffb84a'], 18, 380, { square: true, size: 9, life: .7, gravity: 300 }); K.shake(3); }
     if (ST.stage !== lastStage) { lastStage = ST.stage; formT = 3.2; pvMsg = 'NEW FLAMETHROWER: ' + GUNS[ST.stage]; pvMsgT = 3; pvT = 1; gunFlash = 1; K.chime(392, [0, 4, 7, 12, 16]); K.shake(9); K.flash('#fff', .35); for (let k = 0; k < 2; k++) K.burst(640, p.y + 106, ['#ff9a2e', '#ffe27a', '#fff', '#ff6a2e'], 22, 520 + k * 220, { square: true, size: 10, life: .9, gravity: 200 }); }
@@ -596,8 +608,8 @@ const GAME = {
     S.cores += gain; S.rb++; S.c = 0; S.life = 0; S.up = fresh().up.map(() => 2 * S.perk[2]); S.zt = 1; S.pk = ''; if (!S.perk[4]) { S.noz = [0]; S.nz = 0; } S.seed = 7 + (Math.random() * 1e6 | 0); S.mask = ''; S.x = CX; S.y = CY;
     worldKey = -1; begin(); shop = false; rebArm = 0; note = 'REBORN  +' + gain + ' CORES - SPEND THEM IN THE CORES TAB'; noteT = 5; tab = 3; K.flash('#fff', .9); K.chime(330, [0, 7, 12, 16, 19, 24]); saveNow();
   }
-  const ROW0 = 160, ROWH = 38;
-  const statLine = i => { const u = S.up[i]; if (i === 8) return u ? (1.2 + u * .25).toFixed(1) + ' shots/s' : 'not built'; if (i === 9) return u ? Math.round(Math.min(15, 1 + u * .4)) + '% chain' : 'not built'; return i === 0 ? 'x' + fmt(Math.pow(1.2, u) * 100) + '%' : i === 1 ? Math.round(ST.range) + ' reach' + (ST.range >= 340 ? ' MAX +heat' : '') : i === 2 ? Math.round(ST.flow) + '/s' + (ST.flow >= 420 ? ' MAX +heat' : '') : i === 3 ? Math.round(ST.cone * 115) + ' wide' : i === 4 ? '+' + u * 12 + '% spread' : i === 5 ? 'x' + fmt(Math.pow(1.06, u) * 100) + '%' : i === 6 ? Math.round(ST.fly) + ' speed' + (ST.fly >= 230 ? ' MAX' : '') : Math.round(ST.mag) + ' pull' + (ST.mag >= 220 ? ' MAX' : ''); };
+  const ROW0 = 160, ROWH = 30;
+  const statLine = i => { const u = S.up[i]; if (i === 10) return u ? Math.round(Math.min(90, 12 + u * 3)) + '% twin shots' : 'not built'; if (i === 11) return u ? '+' + Math.round(u * 6) + '% size' : 'not built'; if (i === 12) return u ? '+' + Math.round(u * 8) + '% cling' : 'not built'; if (i === 8) return u ? (1.2 + u * .25).toFixed(1) + ' shots/s' : 'not built'; if (i === 9) return u ? Math.round(Math.min(15, 1 + u * .4)) + '% chain' : 'not built'; return i === 0 ? 'x' + fmt(Math.pow(1.2, u) * 100) + '%' : i === 1 ? Math.round(ST.range) + ' reach' + (ST.range >= 340 ? ' MAX +heat' : '') : i === 2 ? Math.round(ST.flow) + '/s' + (ST.flow >= 420 ? ' MAX +heat' : '') : i === 3 ? Math.round(ST.cone * 115) + ' wide' : i === 4 ? '+' + u * 12 + '% spread' : i === 5 ? 'x' + fmt(Math.pow(1.06, u) * 100) + '%' : i === 6 ? Math.round(ST.fly) + ' speed' + (ST.fly >= 230 ? ' MAX' : '') : Math.round(ST.mag) + ' pull' + (ST.mag >= 220 ? ' MAX' : ''); };
   function drawPreview(g, x, y, w, h, si, st) {
     g.fillStyle = '#0e0906'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     const ex = 2 * sizeOf(S.up[1]) + 6, L = GLEN[st] + ex + 4, H = GTHK[st] + 12, sc = Math.max(1, Math.min(9, Math.floor(Math.min((w - 24) / L, (h - 8) / H)))), zoom = 1 + pvT * .25;
@@ -622,13 +634,13 @@ const GAME = {
       const y = p.y + ROW0 + i * ROWH, [n, sum] = buyPlan(i), ok = n > 0, bd = bandOf(S.up[i]), nx = MATLV[bd + 1];
       g.fillStyle = i & 1 ? '#241810' : '#2a1c12'; g.fillRect(p.x + 14, y, p.w - 28, ROWH - 4);
       if (rowF[i] > 0) { g.globalAlpha = rowF[i] * .5; g.fillStyle = '#ffe27a'; g.fillRect(p.x + 14, y, p.w - 28, ROWH - 4); g.globalAlpha = 1; }
-      g.fillStyle = '#0e0906'; g.fillRect(p.x + 18, y + 2, 52, ROWH - 8); g.save(); g.beginPath(); g.rect(p.x + 18, y + 2, 52, ROWH - 8); g.clip(); const ps = Math.max(2, Math.min(3, Math.floor(34 / (4 + sizeOf(S.up[i]) * (i === 1 ? 2 : 1))))); g.translate(p.x + 26 + (i === 1 || i === 4 ? 0 : 8), y + (i === 0 || i === 5 || i === 7 ? 28 : i === 3 || i === 9 ? 18 : 8)); GS = ps; curSt = ST.stage; if (S.up[i]) drawPart(g, i, S.up[i], K.t, hlI === i); GS = CS; g.restore();
-      txt(g, ((i + 1) % 10) + ' ' + UP[i].n, p.x + 80, y + 11, 11, '#ffe27a'); txt(g, UP[i].d, p.x + 80, y + 26, 7, '#b08e6c');
-      txt(g, 'LV ' + S.up[i], p.x + 380, y + 11, 11, '#fff'); txt(g, statLine(i), p.x + 380, y + 26, 7, '#ffb84a');
+      g.fillStyle = '#0e0906'; g.fillRect(p.x + 18, y + 2, 52, ROWH - 8); g.save(); g.beginPath(); g.rect(p.x + 18, y + 2, 52, ROWH - 8); g.clip(); const ps = Math.max(2, Math.min(3, Math.floor(34 / (4 + sizeOf(S.up[i]) * (i === 1 ? 2 : 1))))); g.translate(p.x + 26 + (i === 1 || i === 4 ? 0 : 8), y + (i === 0 || i === 5 || i === 7 || i === 12 ? 22 : i === 3 || i === 9 || i === 11 ? 14 : 6)); GS = ps; curSt = ST.stage; if (S.up[i]) drawPart(g, i, S.up[i], K.t, hlI === i); GS = CS; g.restore();
+      txt(g, (i < 10 ? ((i + 1) % 10) + ' ' : '') + UP[i].n, p.x + 80, y + 9, 10, '#ffe27a'); txt(g, UP[i].d, p.x + 80, y + 21, 6, '#b08e6c');
+      txt(g, 'LV ' + S.up[i], p.x + 380, y + 9, 10, '#fff'); txt(g, statLine(i), p.x + 380, y + 21, 6, '#ffb84a');
       // pips toward the next new part
-      txt(g, bd < 0 ? 'NOT FITTED' : MATS[bd][0], p.x + 500, y + 11, 7, bd < 0 ? '#8a7566' : bd >= 8 ? '#ff7ae0' : '#ffe27a'); if (nx !== undefined) { const lo = bd < 0 ? 0 : MATLV[bd], k = (S.up[i] - lo) / (nx - lo); g.fillStyle = '#000'; g.fillRect(p.x + 500, y + 22, 80, 7); g.fillStyle = '#ff9a2e'; g.fillRect(p.x + 501, y + 23, 78 * k, 5); }
-      const bs = 1 + rowF[i] * .08, bw = 224 * bs, bh = 28 * bs, bx = p.x + p.w - 138 - bw / 2, by2 = y + 17 - bh / 2;
-      box(g, bx, by2, bw, bh, ok ? (rowF[i] > .5 ? '#7ad06a' : '#3d8b37') : '#3a2a22', '#000'); txt(g, (ok && n > 1 ? '+' + n + ' ' : '') + fmt(sum), p.x + p.w - 138, y + 17, 11, ok ? '#fff' : '#8a7566', 'center');
+      txt(g, bd < 0 ? 'NOT FITTED' : MATS[bd][0], p.x + 500, y + 9, 6, bd < 0 ? '#8a7566' : bd >= 8 ? '#ff7ae0' : '#ffe27a'); if (nx !== undefined) { const lo = bd < 0 ? 0 : MATLV[bd], k = (S.up[i] - lo) / (nx - lo); g.fillStyle = '#000'; g.fillRect(p.x + 500, y + 17, 80, 6); g.fillStyle = '#ff9a2e'; g.fillRect(p.x + 501, y + 18, 78 * k, 4); }
+      const bs = 1 + rowF[i] * .08, bw = 224 * bs, bh = 22 * bs, bx = p.x + p.w - 138 - bw / 2, by2 = y + 13 - bh / 2;
+      box(g, bx, by2, bw, bh, ok ? (rowF[i] > .5 ? '#7ad06a' : '#3d8b37') : '#3a2a22', '#000'); txt(g, (ok && n > 1 ? '+' + n + ' ' : '') + fmt(sum), p.x + p.w - 138, y + 13, 10, ok ? '#fff' : '#8a7566', 'center');
     }
     const ry = p.y + ROW0 + UP.length * ROWH + 2, gain = rebGain(), need = rebReq(); g.fillStyle = '#160d14'; g.fillRect(p.x + 14, ry, p.w - 28, p.y + p.h - 12 - ry);
     txt(g, 'REBIRTH ' + (S.rb + 1), p.x + 26, ry + 16, 13, '#e7a6ff'); txt(g, 'Start a tougher, richer log and earn CORES. Spend cores in the CORES tab on perks that last forever.', p.x + 26, ry + 36, 7, '#caa6d6');
@@ -754,7 +766,7 @@ const GAME = {
     if (!S) return;
     if (!K.bot) { P.fire = !shop && !menuOpen && (IN.down || IN.tfire || !!S.auto || !!IN.keys.Space); if (!TC.on) { const [sx, sy] = toS(P.x, P.y - 1); P.aim = Math.atan2(IN.my - sy, IN.mx - sx); } else if (TC.aid >= 0 && Math.hypot(TC.ax, TC.ay) > .15) P.aim = Math.atan2(TC.ay, TC.ax); tip += dt; }
     step(Math.min(dt, 1 / 30)); sound(dt);
-    formT -= dt; noteT -= dt; rebArm -= dt; kick = Math.max(0, kick - dt * 6); frenzyT = Math.max(0, frenzyT - dt); if (reel) { reel.t += dt; const step2 = reel.t < .9 ? (reel.t * 14) | 0 : -1; if (step2 >= 0 && step2 !== reel.shown) { reel.shown = step2; K.sfx(900 + (step2 % 4) * 80, .03, 'square', .03); } if (reel.t >= .9 && !reel.done) { reel.done = 1; prize(reel.k, reel.x, reel.y); } if (reel.t > 2.6) reel = null; } hlT = Math.max(0, hlT - dt); gunFlash = Math.max(0, gunFlash - dt * 2.5); shineT = Math.max(0, shineT - dt * 1.6); comboT -= dt; pvMsgT -= dt; pvT = Math.max(0, pvT - dt * 2); for (let i = 0; i < 10; i++) rowF[i] = Math.max(0, rowF[i] - dt * 3);
+    formT -= dt; noteT -= dt; rebArm -= dt; kick = Math.max(0, kick - dt * 6); frenzyT = Math.max(0, frenzyT - dt); if (reel) { reel.t += dt; const step2 = reel.t < .9 ? (reel.t * 14) | 0 : -1; if (step2 >= 0 && step2 !== reel.shown) { reel.shown = step2; K.sfx(900 + (step2 % 4) * 80, .03, 'square', .03); } if (reel.t >= .9 && !reel.done) { reel.done = 1; prize(reel.k, reel.x, reel.y); } if (reel.t > 2.6) reel = null; } hlT = Math.max(0, hlT - dt); gunFlash = Math.max(0, gunFlash - dt * 2.5); shineT = Math.max(0, shineT - dt * 1.6); comboT -= dt; pvMsgT -= dt; pvT = Math.max(0, pvT - dt * 2); for (let i = 0; i < 14; i++) rowF[i] = Math.max(0, rowF[i] - dt * 3);
     dispC += (S.c - dispC) * Math.min(1, dt * 10); if (Math.abs(S.c - dispC) < 1) dispC = S.c;
   };
   let menuOpen = !/[?&]demo/.test(location.search), howOpen = false;
