@@ -107,7 +107,7 @@ const GAME = {
     { n: 'BLASTER', d: 'Kicks out bursts of goo like a shotgun', price: 600000, rate: 1, spd: 1.35, life: .8, cone: 2, size: 1, dmg: 1.15, stick: .9, pat: 'burst', visc: 0.4 },
     { n: 'FAN SHEET', d: 'A flat wall of fire that sweeps forward', price: 2.5e6, rate: 2.2, spd: .9, life: .9, cone: 0, size: .75, dmg: .6, stick: .7, pat: 'fan', visc: 0.3 },
     { n: 'CLUSTER', d: 'Globs that split into five mid-flight', price: 1e7, rate: .4, spd: 1.1, life: 1.3, cone: .2, size: 1.6, dmg: 1, stick: .9, pat: 'cluster', visc: 0.75 },
-    { n: 'VORTEX', d: 'Goo that swirls out in spinning arms', price: 4e7, rate: 1.6, spd: .85, life: 1.6, cone: .4, size: .85, dmg: .85, stick: .8, pat: 'vortex', visc: 0.6 },
+    { n: 'VORTEX', d: 'Spins three arms of goo out all round you', price: 4e7, rate: 1.6, spd: .85, life: 1.6, cone: .4, size: .85, dmg: .85, stick: .8, pat: 'vortex', visc: 0.6 },
   ];
   const UP = [
     { n: 'BURNER CORE', d: 'Hotter fire, eats tougher wood', c: 10, g: 1.39 },
@@ -221,7 +221,7 @@ const GAME = {
     const hp = HP[i] - di; if (hp <= 0) burnOut(i, t, i % GW, (i / GW) | 0); else { HP[i] = hp; if (!B[i] && (rnd() & 255) < IGN[t]) B[i] = 255; }
   }
   // a blob hitting wood throws off a couple of droplets and goes 'glorp'
-  let glorpT = 0, burstT = 0; const steam = [];
+  let glorpT = 0, burstT = 0, vtxK = 0; const steam = [];
   function mortarHit(x, y) {
     const R = 4; for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { if (dx * dx + dy * dy > R * R) continue; const j = ((y | 0) + dy) * GW + (x | 0) + dx, tj = T[j]; if (tj && tj < ROCK) { hurt(j, tj, FH[tj] * 1.4); if (!B[j] && F[tj] > .004 && rf() < .3) B[j] = 255; } else if (!tj && H[j] < 250) H[j] = 250; }
     for (let k = 0; k < 10 && fn < FN; k++) { const a = rf() * 6.283, v = 30 + rf() * 60; px[fn] = x; py[fn] = y; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v - 25; pl[fn] = pm[fn] = .4 + rf() * .3; PS[fn] = 0; PK[fn] = 1; PZ[fn] = 1; PD[fn] = .8; fn++; }
@@ -261,7 +261,7 @@ const GAME = {
       while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const jit = (rf() + rf() - 1) * cone, v = sp * (pat === 'lance' ? .97 + rf() * .06 : .8 + rf() * .4), lf = life * (.75 + rf() * .5);
         if (pat === 'spiral') { const w = Math.sin(P.t * 16) * .32; put(mzx, mzy, P.aim + w + jit, v, 0, lf, N.size, N.dmg); put(mzx, mzy, P.aim - w - jit, v, 0, lf, N.size, N.dmg); }
         else if (pat === 'fan') { const off = (rf() - .5) * (10 + ST.thick * 5); put(mzx - sa * off, mzy + ca * off, P.aim, v, 0, lf, N.size, N.dmg); }
-        else if (pat === 'vortex') { put(mzx, mzy, P.aim + jit, v, 5, lf, N.size, N.dmg); }
+        else if (pat === 'vortex') { vtxK = (vtxK + 1) % 3; put(P.x, P.y - 1, P.aim + P.t * 4 + vtxK * 2.094 + jit * .1, v * 1.15, 5, lf * 1.6, N.size, N.dmg); }
         else put(mzx + (rf() - .5) * .6, mzy + (rf() - .5) * .6, P.aim + jit, v, pat === 'gloop' ? 4 : pat === 'lance' ? 6 : pat === 'mortar' ? 2 : pat === 'cluster' ? 3 : 0, lf, N.size * (pat === 'std' ? .85 + rf() * .3 : 1), N.dmg); }
       if (emitAcc > 8) emitAcc = 8;
       P.vx -= ca * dt * (8 + st * 3); P.vy -= sa * dt * (8 + st * 3);
@@ -276,7 +276,7 @@ const GAME = {
       if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { hurt(c, tc, FH[tc] * .45 * (PD[q] || 1)); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { PS[q] = 0; pvx[q] = ((c % GW) - px[q]) * 14; pvy[q] = (((c / GW) | 0) - py[q]) * 14; } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
       const kq = PK[q]; if (kq === 3 && pm[q] - l > .32) { for (let m = 0; m < 5 && fn < FN; m++) { const a = Math.atan2(pvy[q], pvx[q]) + (m - 2) * .28, v = Math.hypot(pvx[q], pvy[q]) * .9; px[fn] = px[q]; py[fn] = py[q]; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v; PS[fn] = 0; PK[fn] = 0; pl[fn] = pm[fn] = .5 + rf() * .3; PZ[fn] = 1; PD[fn] = 1.1; fn++; } l = 0; pl[q] = -1; continue; }
       if (kq !== 6) { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
-      if (kq === 1) { pvx[q] *= .99; pvy[q] = pvy[q] * .99 + 150 * dt; } else if (kq === 2) { pvx[q] *= .995; pvy[q] = pvy[q] * .995 + 130 * dt; } else if (kq === 4) { pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 45 * dt; } else if (kq === 6) { pvx[q] *= .997; pvy[q] *= .997; } else if (kq === 5) { const c = Math.cos(2.6 * dt), s2 = Math.sin(2.6 * dt), vx = pvx[q]; pvx[q] = (vx * c - pvy[q] * s2) * .985; pvy[q] = (vx * s2 + pvy[q] * c) * .985; } else { pvx[q] *= dg; pvy[q] = pvy[q] * dg - 8 * dt; }
+      if (kq === 1) { pvx[q] *= .99; pvy[q] = pvy[q] * .99 + 150 * dt; } else if (kq === 2) { pvx[q] *= .995; pvy[q] = pvy[q] * .995 + 130 * dt; } else if (kq === 4) { pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 45 * dt; } else if (kq === 6) { pvx[q] *= .997; pvy[q] *= .997; } else if (kq === 5) { const c = Math.cos(1.1 * dt), s2 = Math.sin(1.1 * dt), vx = pvx[q]; pvx[q] = (vx * c - pvy[q] * s2) * .99; pvy[q] = (vx * s2 + pvy[q] * c) * .99; } else { pvx[q] *= dg; pvy[q] = pvy[q] * dg - 8 * dt; }
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
