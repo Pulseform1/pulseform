@@ -143,7 +143,7 @@ const GAME = {
     const wt = Math.pow(4, S.rb), wv = Math.pow(5, S.rb);
     for (let t = 1; t < 128; t++) {
       const tier = t & 7; if (tier < 1) continue;
-      const tough = Math.pow(9, tier - 1) * wt * (t & KNOT ? 3 : 1) * (t & GOLD ? 5 : 1) * (t & SAP ? .3 : 1), f = K.bot ? 0 : ST.power / tough;
+      const tough = Math.pow(7.5, tier - 1) * wt * (t & KNOT ? 3 : 1) * (t & GOLD ? 5 : 1) * (t & SAP ? .3 : 1), f = K.bot ? 0 : ST.power / tough;
       F[t] = f; FBN[t] = Math.min(6, f * 5); FEX[t] = Math.min(.3, f * .5) * (17 / 255); FH[t] = Math.min(12, f * 7); IGN[t] = Math.min(40 + 4 * u[4], f * 200) | 0; const life = Math.max(8, Math.min(ST.bt, 255 / Math.max(.05, FBN[t]))), rep2 = Math.min(.78, .32 + .012 * u[4]) * Math.min(1, f); SPR[t] = Math.min(1200, rep2 * 4096 / life) | 0;
       VAL[t] = Math.pow(PAYB, tier - 1) * wv * (t & CHEST ? 3 : 1) * (t & GOLD ? 12 : 1) * (t & SAP ? 4 : 1) * (t & KNOT ? 2 : 1) * ST.greed;
     }
