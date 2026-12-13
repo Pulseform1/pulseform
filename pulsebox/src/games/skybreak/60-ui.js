@@ -180,7 +180,7 @@ async function initUI(onProg) {
   // hooks for the automated tests
   window.SB_UI = { go, toast, bigMsg, killFeed, radioSub, showResults, tutShow, tutHide, uiPause, uiNetUpdate, uiChat, metaMatchEnd, stat, statMax, rec, rollChallenges, mtLbGet, hudShow, get cur() { return UI.cur; }, get touch() { return typeof hdT === 'function' ? hdT() : null; }, ACH: ACH_LIST.length, HG };
   go('home');
-  if (!S.tut.done && !S.seen.tutAsk) { S.seen.tutAsk = 1; saveSoon(); setTimeout(() => uiConfirm('Welcome, pilot', 'New to SKYBREAK? The flight lesson takes two minutes and pays 500 credits.', 'Start the lesson', () => uiTutorial(), 'Maybe later'), 900); }
+  if (!S.tut.done && !S.seen.tutAsk) { S.seen.tutAsk = 1; saveSoon(); setTimeout(() => UI.cur === 'home' && !uiPlay() && uiConfirm('Welcome, pilot', 'New to SKYBREAK? The flight lesson takes two minutes and pays 500 credits.', 'Start the lesson', () => uiTutorial(), 'Maybe later'), 900); }
 }
 const UI_S = {};
 function go(name, arg) {
@@ -836,7 +836,7 @@ UI_S.stats = {
     const t = S.st, pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—', hrs = s => s >= 3600 ? (s / 3600).toFixed(1) + ' h' : Math.round(s / 60) + ' min';
     const tiles = [['Matches', fmt(t.matches)], ['Wins', fmt(t.wins)], ['Win rate', pct(t.wins, t.matches)], ['Takedowns', fmt(t.kills)], ['Times downed', fmt(t.deaths)], ['K/D', t.deaths ? (t.kills / t.deaths).toFixed(2) : fmt(t.kills)],
       ['Blaster accuracy', pct(t.hits, t.shots)], ['Darts fired', fmt(t.darts)], ['Dart hit rate', pct(t.dartHits, t.darts)], ['Buildings destroyed', fmt(t.destroyed)], ['Flight time', hrs(t.flightSec)], ['Distance', fmt(t.distKm) + ' km'],
-      ['Top speed', t.maxSpeed ? Math.round(t.maxSpeed * 3.6) + ' km/h' : '—'], ['Highest altitude', t.maxAlt ? fmt(t.maxAlt) + ' m' : '—'], ['Best streak', fmt(t.bestStreak)], ['Races won', fmt(t.raceWins) + ' / ' + fmt(t.races)], ['Gates flown', fmt(t.rings)], ['Zones captured', fmt(t.zonesCap)],
+      ['Top speed', t.maxSpeed ? fmt(t.maxSpeed) + ' km/h' : '—'], ['Highest altitude', t.maxAlt ? fmt(t.maxAlt) + ' m' : '—'], ['Best streak', fmt(t.bestStreak)], ['Races won', fmt(t.raceWins) + ' / ' + fmt(t.races)], ['Gates flown', fmt(t.rings)], ['Zones captured', fmt(t.zonesCap)],
       ['Best wave', fmt(t.bestWave)], ['Tournaments won', fmt(t.tourneyWins) + ' / ' + fmt(t.tourneys)], ['Online matches', fmt(t.online)], ['Loops / rolls', fmt(t.loops) + ' / ' + fmt(t.rolls)], ['Credits earned', fmt(t.credEarned)], ['Challenges done', fmt(t.challenges)]];
     const pm = MODES.map(m => { const x = (t.perMode || {})[m.id]; return x ? `<tr><td>${uiIc(m.id)}${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${fmt(x.best)}</td></tr>` : ''; }).join('');
     const pp = MAPS.map(m => { const x = (t.perMap || {})[m.id]; return x ? `<tr><td>${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${hrs(x.sec)}</td></tr>` : ''; }).join('');

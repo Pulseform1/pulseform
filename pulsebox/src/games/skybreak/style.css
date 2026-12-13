@@ -389,3 +389,15 @@ body.tc-on #kfeed { top: calc(var(--st) + 10px); max-width: 34vw; } body.tc-on .
 }
 @media (max-width: 640px) and (max-height: 900px) { .tc-btns { transform: scale(.85); transform-origin: bottom right; } .tc.flip .tc-btns { transform-origin: bottom left; } }
 @media (prefers-reduced-motion: reduce) { .scr, .playnow::after, .bg-cl, .bg-grid, .bg-jet, .logo { animation: none !important; transition: none !important; } }
+
+/* in a match, toasts and radio subtitles stay small and out of the way of the HUD */
+body.hud-on #toasts { top: calc(var(--st) + 96px); width: min(300px, 34vw); }
+body.hud-on .toast { padding: 6px 10px; } body.hud-on .toast b { font-size: 11px; } body.hud-on .toast span { font-size: 12px; }
+body.hud-on #kfeed .kf { font-size: 13px; }
+@media (max-height: 520px), (max-width: 640px) {
+  .toast { padding: 7px 11px; } .toast b { font-size: 11px; } .toast span { font-size: 13px; }
+  body.hud-on #toasts { top: calc(var(--st) + 84px); left: auto; right: calc(var(--sr) + 70px); width: min(260px, 40vw); }
+  #radiosub { bottom: auto; top: calc(var(--st) + 84px); max-width: min(440px, 52vw); padding: 5px 10px; } .rs-t { font-size: 13px; } .rs-w { font-size: 10px; }
+  body.hud-on #bigmsg { top: 22%; } body.hud-on .bm-t { font-size: clamp(24px, 6vw, 40px); } body.hud-on .bm-s { font-size: 13px; }
+}
+@media (max-width: 640px) { body.hud-on #toasts { right: 12px; left: auto; width: 60vw; top: calc(var(--st) + 110px); } #radiosub { max-width: calc(100vw - 32px); top: calc(var(--st) + 96px); } }

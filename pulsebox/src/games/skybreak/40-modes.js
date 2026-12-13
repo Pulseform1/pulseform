@@ -218,7 +218,6 @@ function showEnd() {
     board: rows.map(r => ({ name: r.name, team: r.team, me: r.me, bot: r.bot, jet: r.jet, kills: r.kills, deaths: r.deaths, assists: r.assists, score: r.score, extra: r.extra, lvl: r.lvl, title: r.title })), tourney: P.tourney ? tourneyAfter(P) : null, tutorial: P.tutorial };
   let rewards = null;
   if (typeof metaMatchEnd === 'function' && P.mode !== 'tutorial') rewards = metaMatchEnd(res);
-  if (P.tutorial && !S.tut.done) { S.tut.done = true; addCredits(500); rewards = { credits: 500, xp: 0, lvlUp: [], done: [], ach: [] }; }
   save();
   if (typeof showResults === 'function') showResults(res, rewards);
 }

@@ -3,6 +3,8 @@
    metaMatchEnd(res) counts only the per-match things (matches, wins, deaths, races, online, per-map/per-mode) and pays the rewards. */
 const MT = { ctx: null, achT: 0, lvlUps: [], done: [], achs: [], unlocks: [] };
 // the mode/map a stat belongs to: the running match, or the one metaMatchEnd is scoring
+// stats tick every frame in flight: write the save at most every 8 s from here (match end and page hide save at once)
+function mtSave() { const n = Date.now(); if (n - (MT.saveT || 0) > 8000) { MT.saveT = n; saveSoon(); } }
 function mtCtx() {
   if (MT.ctx) return MT.ctx;
   const P = typeof PLAY !== 'undefined' ? PLAY : null; if (!P) return { mode: '', map: '' };
@@ -80,10 +82,10 @@ function mtAdvance(key, n, isMax) {
       addCredits(c.cred); mtGiveXP(c.xp); S.st.challenges = (S.st.challenges || 0) + 1;
       MT.done.push(c.name);
       if (typeof toast === 'function') toast('Challenge complete', `${c.name} · +${fmt(c.cred)} credits`, '#ffb238');
-      if (typeof SFX === 'function') SFX('level');
+      if (typeof SFX === 'function') SFX('level'); saveSoon();
     }
   }
-  saveSoon();
+  mtSave();
 }
 // a lifetime stat went up (also moves challenges and, a little later, achievements)
 function stat(key, n = 1) {
@@ -91,12 +93,12 @@ function stat(key, n = 1) {
   S.st[key] = (+S.st[key] || 0) + n;
   mtAdvance(key, n, false);
   const now = Date.now(); if (now - MT.achT > 1500) { MT.achT = now; mtAchCheck(); }
-  saveSoon();
+  mtSave();
 }
 function statMax(key, v) {
   if (!S || !(v > 0)) return;
   if (v > (+S.st[key] || 0)) S.st[key] = v;
-  mtAdvance(key, v, true); saveSoon();
+  mtAdvance(key, v, true); mtSave();
 }
 // personal records; returns true when v beats the old best
 function rec(key, v, lowerIsBetter) {
@@ -113,7 +115,7 @@ function mtRecLabel(key) {
 function mtRecFmt(key, v) {
   const a = key.split(/[-_]/)[0];
   if (a === 'lap' || a === 'race' || a === 'course') return v < 60 ? v.toFixed(2) + ' s' : Math.floor(v / 60) + ':' + (v % 60).toFixed(2).padStart(5, '0');
-  if (a === 'speed') return Math.round(v * 3.6) + ' km/h';
+  if (a === 'speed') return Math.round(v) + ' km/h';
   if (a === 'accuracy') return Math.round(v) + '%';
   return fmt(v);
 }
@@ -165,8 +167,8 @@ const ACH_LIST = [];
   tier('lowPasses', [[25, 'Grass Cutter', 600]], g => `Make ${g} low passes under 30 m`);
   tier('loops', [[25, 'Loop the Loop', 600]], g => `Fly ${g} loops`);
   tier('races', [[1, 'Race Day', 100]], () => 'Finish a race');
-  A('maxSpeed250', 'Fast Lane', 'Reach 900 km/h', st('maxSpeed'), 250, 500);
-  A('maxSpeed300', 'Speed Demon', 'Reach 1,080 km/h', st('maxSpeed'), 300, 1500, ['title', 'ti11']);
+  A('maxSpeed900', 'Fast Lane', 'Reach 900 km/h', st('maxSpeed'), 900, 500);
+  A('maxSpeed1100', 'Speed Demon', 'Reach 1,100 km/h', st('maxSpeed'), 1100, 1500, ['title', 'ti11']);
   [5, 10, 20, 30, 50].forEach(l => A('lvl' + l, ['Wingman', 'Flight Lead', 'Squadron Ace', 'Commander', 'Sky Marshal'][[5, 10, 20, 30, 50].indexOf(l)] + ' Status', `Reach pilot level ${l}`, () => levelOf(S.xp).lvl, l, l * 60));
   A('jets3', 'Collector', 'Own 3 jets', () => S.owned.jet.length, 3, 500);
   A('jets10', 'Squadron', 'Own 10 jets', () => S.owned.jet.length, 10, 2000);
@@ -196,8 +198,8 @@ function mtAchCheck() {
       if (typeof toast === 'function') toast('Achievement: ' + a.name, a.desc + ' · +' + fmt(a.cred) + ' credits' + extra, '#45e08a');
     }
     if (!any) break;
+    saveSoon();
   }
-  saveSoon();
 }
 
 /* ---------- the season: a free 30-tier track per calendar quarter, filled by XP ---------- */

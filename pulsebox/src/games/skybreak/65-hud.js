@@ -101,7 +101,6 @@ function hudStep(dt) {
   if (txt) hdTexts(P, me);
   if (!me || P.paused) return;
   hdVignette(x, P, me);
-  if (P.state === 'count' && P.countT > 0) { const n = Math.ceil(P.countT); x.shadowColor = HD_COL.me; x.shadowBlur = 20; hdText(x, n, W / 2, H * .42, '#fff', 96 * u, 'center'); x.shadowBlur = 0; }
   if (!me.alive) return;
   const cx = W / 2, cy = H / 2;
   // gun cross (where the nose points) and, with mouse aim, the aim circle
@@ -190,12 +189,12 @@ function hdGauges(x, P, me, cx, cy, u) {
   vbar(cx + off + 74 * u + 8 * u, cl((me.boost || 0) / (sp.boostCap || 1), 0, 1), HD_COL.amber, 'BST');
   // hull and shield
   const hp = cl((me.hp || 0) / (sp.hp || 1), 0, 1), sh = cl((me.sh || 0) / (sp.sh || 1), 0, 1), w = Math.min(220 * u, HD.w * .34), h = 7 * u;
-  const bx = touch ? HD.w / 2 - w / 2 : 22 * u, by = touch ? HD.h - 34 * u : HD.h - 46 * u;
+  const port = touch && HD.h > HD.w, bx = touch ? HD.w / 2 - w / 2 : 22 * u, by = port ? 172 * u : touch ? HD.h - 34 * u : HD.h - 46 * u; /* portrait phones: under the timer, clear of the thumb buttons */
   const hbar = (yy, k, col, lab) => { x.fillStyle = 'rgba(255,255,255,.1)'; x.fillRect(bx, yy, w, h); x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 8; x.fillRect(bx, yy, w * k, h); x.shadowBlur = 0; hdText(x, lab, bx, yy - 4 * u, col, 11 * u, 'left'); hdText(x, Math.round(k * 100) + '%', bx + w, yy - 4 * u, col, 11 * u, 'right'); };
   hbar(by - 22 * u, sh, '#7fdcff', 'SHIELD'); hbar(by, hp, hp < .3 ? HD_COL.red : HD_COL.good, 'HULL');
 }
 function hdRadar(x, P, me, u) {
-  const touch = document.body.classList.contains('tc-on'), r = Math.min(74 * u, HD.h * .16), rx = touch ? 22 * u + r : HD.w - r - 22 * u, ry = touch ? 70 * u + r : HD.h - r - 26 * u, range = 3200;
+  const touch = document.body.classList.contains('tc-on'), r = Math.min(74 * u, HD.h * .16), rx = touch ? 22 * u + r : HD.w - r - 22 * u, ry = touch ? 62 + r : HD.h - r - 26 * u, range = 3200;
   x.fillStyle = 'rgba(6,14,28,.55)'; x.beginPath(); x.arc(rx, ry, r, 0, TAU); x.fill();
   hdGlow(x, 'rgba(57,208,255,.55)', 1.2); x.beginPath(); x.arc(rx, ry, r, 0, TAU); x.stroke(); x.beginPath(); x.arc(rx, ry, r / 2, 0, TAU); x.moveTo(rx, ry - r); x.lineTo(rx, ry + r); x.moveTo(rx - r, ry); x.lineTo(rx + r, ry); x.globalAlpha = .35; x.stroke(); x.globalAlpha = 1; x.shadowBlur = 0;
   const hx = me.fwd.x, hz = me.fwd.z, a = Math.atan2(hx, -hz), ca = Math.cos(a), sa = Math.sin(a);

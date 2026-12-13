@@ -21,7 +21,7 @@ float wdN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 `;
 
 /* ---------- merged geometry builder (non-indexed, with vertex colours and uvs) ---------- */
-const WD_NI = new Map();
+const WD_NI = new WeakMap();
 function wdNI(g) { let n = WD_NI.get(g); if (!n) { n = g.index ? g.toNonIndexed() : g; if (!n.attributes.normal) n.computeVertexNormals(); WD_NI.set(g, n); } return n; }
 function wdBuild() {
   const P = [], N = [], C = [], U = [], nm = new THREE.Matrix3(), v = new THREE.Vector3();
@@ -229,7 +229,7 @@ const WD_TIME = {
   dawn: { el: 8, zen: '#3f64a3', hor: '#f3bb98', sun: '#ffc9a0', sunI: 1.9, sky: '#b2c0e2', gnd: '#6e5a52', hemiI: .62, exp: .98, star: .12, night: .35, cl: '#ffe0c8', cs: '#7e819f' },
   day: { el: 58, zen: '#2c63c4', hor: '#b9d4ee', sun: '#fff4e2', sunI: 2.35, sky: '#d6e7ff', gnd: '#7a6c5c', hemiI: .72, exp: 1, star: 0, night: 0, cl: '#ffffff', cs: '#aab9cf' },
   dusk: { el: 6, zen: '#2c3170', hor: '#ff9f6c', sun: '#ff9c5e', sunI: 1.8, sky: '#8f8abd', gnd: '#5c423c', hemiI: .58, exp: 1.02, star: .25, night: .6, cl: '#ffbe92', cs: '#5d5a84' },
-  night: { el: 38, zen: '#060c20', hor: '#22324f', sun: '#aac0ee', sunI: .85, sky: '#4a6694', gnd: '#1a2030', hemiI: .7, exp: 1.35, star: 1, night: 1, cl: '#5f6f94', cs: '#232c42', moon: 1 },
+  night: { el: 38, zen: '#060c20', hor: '#22324f', sun: '#aac0ee', sunI: .65, sky: '#4a6694', gnd: '#1a2030', hemiI: .95, exp: 1.25, star: 1, night: 1, cl: '#5f6f94', cs: '#232c42', moon: 1 },
 };
 const WD_WX = {
   clear: { grey: 0, dark: 0, fog: 1, cl: .75, wind: 2, shake: .03, sunK: 1, wave: .7 },
@@ -239,7 +239,7 @@ const WD_WX = {
   snow: { grey: .55, dark: .08, fog: .42, cl: 1.4, wind: 4, shake: .08, sunK: .5, p: 'snow', tint: '#dde6f0' },
   blizzard: { grey: .86, dark: .12, fog: .16, cl: 1.6, wind: 16, shake: .42, sunK: .3, p: 'snow', tint: '#e2e9f1' },
   haze: { grey: .35, dark: 0, fog: .48, cl: .5, wind: 3, shake: .05, sunK: .85, tint: '#ead2a6' },
-  sandstorm: { grey: .88, dark: .22, fog: .1, cl: .4, wind: 18, shake: .48, sunK: .35, p: 'sand', tint: '#c38b54' },
+  sandstorm: { grey: .88, dark: .22, fog: .15, cl: .4, wind: 18, shake: .48, sunK: .35, p: 'sand', tint: '#c38b54' },
   fog: { grey: .78, dark: .08, fog: .13, cl: 1, wind: 1, shake: .02, sunK: .45, tint: '#c4cad0' },
   ash: { grey: .7, dark: .35, fog: .36, cl: 1.3, wind: 5, shake: .12, sunK: .42, p: 'ash', tint: '#6c625b' },
   eruption: { grey: .8, dark: .45, fog: .3, cl: 1.5, wind: 8, shake: .3, sunK: .32, p: 'ash', tint: '#7d4b3c', erupt: 1 },
@@ -254,7 +254,7 @@ const WD_LOOK = {
   sky: { az: 2.5, tint: null, cb: [150, 2700] },
 };
 const WD_SKY_V = `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }`;
-const WD_SKY_F = `uniform vec3 uZen, uHor, uSun, uSunC; uniform float uStars, uMoon, uFlash, uCirrus, uT, uLin, uHaze; varying vec3 vD;` + WD_GLN + `
+const WD_SKY_F = `uniform vec3 uZen, uHor, uSun, uSunC; uniform float uStars, uMoon, uFlash, uCirrus, uT, uLin, uHaze, uIn; uniform vec3 uInC; varying vec3 vD;` + WD_GLN + `
 float wdH3(vec3 p){ p = fract(p * vec3(.1031, .1030, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 void main(){
   vec3 d = normalize(vD); float y = d.y;
@@ -265,9 +265,10 @@ void main(){
     c = smoothstep(.52, .86, c) * uCirrus * smoothstep(0., .3, y); col = mix(col, mix(uHor, vec3(1.), .5 - uMoon * .35) + uSunC * pow(sd, 3.) * .3, c * .55); }
   if (uStars > 0.) { vec3 q = d * 260.; float h = wdH3(floor(q)); vec3 f = fract(q) - .5; float s = step(.993, h) * smoothstep(.3, 0., length(f)) * (.6 + .4 * sin(uT * 2. + h * 90.)); col += vec3(s) * uStars * smoothstep(0., .25, y); }
   float disc = smoothstep(.99935 - uMoon * .0004, .99965 - uMoon * .0003, sd) * smoothstep(-.03, .02, y);
-  col = mix(col, uMoon > .5 ? vec3(.93, .95, 1.) : vec3(1.3, 1.22, 1.05), disc * (1. - uHaze));
+  col = mix(col, uMoon > .5 ? vec3(.93, .95, 1.) : vec3(1.3, 1.22, 1.05), disc * clamp(1. - uHaze * 1.9, 0., 1.));
   col = mix(col, uHor, smoothstep(.0, -.06, y));
   col += uFlash * vec3(.5, .55, .7) * (.4 + .6 * smoothstep(-.1, .4, y));
+  col = mix(col, uInC, uIn * (1. - uLin));
   vec4 o = vec4(col, 1.); if (uLin > .5) o = linearToOutputTexel(vec4(pow(max(col, 0.), vec3(2.2)), 1.)); gl_FragColor = o;
 }`;
 function wdSkyMat(lin) {
@@ -275,7 +276,7 @@ function wdSkyMat(lin) {
 }
 function wdSky() {
   const U = WD.SU = { uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() },
-    uStars: { value: 0 }, uMoon: { value: 0 }, uFlash: { value: 0 }, uCirrus: { value: .5 }, uT: WD.U.uT, uHaze: { value: 0 } };
+    uStars: { value: 0 }, uMoon: { value: 0 }, uFlash: { value: 0 }, uIn: { value: 0 }, uInC: { value: new THREE.Color() }, uCirrus: { value: .5 }, uT: WD.U.uT, uHaze: { value: 0 } };
   const g = wdOwn(new THREE.SphereGeometry(1000, 32, 16));
   const m = new THREE.Mesh(g, wdSkyMat(false)); m.frustumCulled = false; m.renderOrder = -10; WD.root.add(m); WD.sky = m;
   WD.envScene = new THREE.Scene(); WD.envScene.add(new THREE.Mesh(g, wdSkyMat(true)));
@@ -290,7 +291,7 @@ function wdAtmos() {
   if (L.tint) hor.lerp(wdCD(L.tint).multiplyScalar(cl(lit * 1.05, .1, 1)), L.tk * (T.moon ? .3 : 1));
   const grey = new THREE.Color().setScalar(wdLum(hor));
   const wt = X.tint ? wdCD(X.tint).multiplyScalar(cl(lit * 1.1, .12, 1)) : grey.clone().multiplyScalar(1 - X.dark * .5);
-  hor.lerp(wt, X.grey); zen.lerp(wt.clone().multiplyScalar(.82), X.grey * .9);
+  hor.lerp(wt, X.grey); zen.lerp(wt.clone().multiplyScalar(.82), X.grey * .9); if (!X.tint) { hor.multiplyScalar(1 - X.dark * .45); zen.multiplyScalar(1 - X.dark * .55); }
   SU.uHor.value.copy(hor); SU.uZen.value.copy(zen); SU.uSun.value.copy(WD.sunDir);
   SU.uSunC.value.copy(wdCD(T.sun)).multiplyScalar((X.sunK || 1) * (T.moon ? .25 : 1)); SU.uStars.value = T.star * (1 - X.grey); SU.uMoon.value = T.moon ? 1 : 0;
   SU.uCirrus.value = WD.weather === 'clear' ? .55 : WD.weather === 'cloudy' ? .8 : .3; SU.uHaze.value = X.grey * .6;
@@ -309,7 +310,7 @@ function wdAtmos() {
   U.uCl.value.copy(cl0).lerp(cg, X.grey); U.uCs.value.copy(cs0).lerp(cg.clone().multiplyScalar(.55), X.grey);
   U.uSun.value.copy(WD.sunDir);
   WD.wind = X.wind; WD.shakeK = X.shake; WD.bolt = !!X.bolt; WD.erupt = !!X.erupt && !!WD.craters;
-  if (WD.water !== null && WD.waterMesh) { WD.wave = G.q.water === 'flat' ? 0 : (X.wave || 1) * (WD.waveK || 1); U.uAmp.value = WD.wave; WD.waterMesh.material.color.copy(wdC(WD.waterCol || '#0e4a6a')).lerp(wdC('#0c1a24'), T.night * .7 + X.dark * .4); }
+  if (WD.water !== null && WD.waterMesh) { WD.wave = G.q.water === 'flat' ? 0 : (X.wave || 1) * (WD.waveK || 1); U.uAmp.value = WD.wave; WD.waterMesh.material.color.copy(wdC(WD.waterCol || '#0e4a6a')).lerp(wdC('#0c1a24'), Math.min(.9, T.night * .7 + X.dark * 1.1)); }
   else WD.wave = 0;
   if (WD.cloudMesh) wdCloudVis();
   wdParticles(X.p);
@@ -454,7 +455,7 @@ void main(){
   vec3 l = mod(p - uCam, uBox) - uBox * .5; vec3 wp = uCam + l - normalize(uVel) * uLen * position.x;
   vA = 1. - smoothstep(uBox * .28, uBox * .5, length(l));
   vec4 mv = viewMatrix * vec4(wp, 1.); gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(uSize * uPx / -mv.z, 1., 40.);
+  gl_PointSize = clamp(uSize * uPx / -mv.z, 1., 22.);
 }`;
 const WD_PART_F = `uniform vec3 uCol; uniform float uOp, uPts; varying float vA;
 void main(){ float a = vA * uOp; if (uPts > .5) a *= 1. - smoothstep(.2, .5, length(gl_PointCoord - .5)); gl_FragColor = vec4(uCol, a); }`;
@@ -466,13 +467,13 @@ function wdParticles(kind) {
   const A = new Float32Array(n * (lines ? 8 : 4)), Pp = new Float32Array(n * (lines ? 6 : 3));
   for (let i = 0; i < n; i++) { const v = [r(), r(), r(), r()]; for (let e = 0; e < (lines ? 2 : 1); e++) { const k = lines ? i * 2 + e : i; A.set(v, k * 4); Pp[k * 3] = e; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Pp, 3)); g.setAttribute('a', new THREE.BufferAttribute(A, 4));
-  const cfg = { rain: { box: 120, vel: [-3, -70, -2], size: 0, len: 4, sway: 0, col: '#b8c4d4', op: .42 }, snow: { box: 150, vel: [3, -7, 2], size: 1.1, len: 0, sway: 3, col: '#ffffff', op: .85 },
+  const cfg = { rain: { box: 120, vel: [-3, -70, -2], size: 0, len: 4, sway: 0, col: '#b8c4d4', op: .42 }, snow: { box: 150, vel: [3, -7, 2], size: .55, len: 0, sway: 3, col: '#ffffff', op: .85 },
     sand: { box: 130, vel: [38, -3, 14], size: .9, len: 0, sway: 4, col: '#d2a46c', op: .6 }, ash: { box: 160, vel: [5, -5, 3], size: 1.2, len: 0, sway: 3, col: '#4a4542', op: .75 } }[kind];
   if (WD.weather === 'blizzard') { cfg.vel = [26, -10, 12]; cfg.op = .95; }
   const U = WD.U, m = new THREE.ShaderMaterial({ uniforms: { uCam: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3(...cfg.vel) }, uT: U.uT, uBox: { value: cfg.box }, uSize: { value: cfg.size }, uPx: U.uPx, uLen: { value: cfg.len }, uSway: { value: cfg.sway },
     uCol: { value: wdCD(cfg.col) }, uOp: { value: cfg.op }, uPts: { value: lines ? 0 : 1 } }, vertexShader: WD_PART_V, fragmentShader: WD_PART_F, transparent: true, depthWrite: false, fog: false });
   const o = lines ? new THREE.LineSegments(g, m) : new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 7; WD.root.add(o); WD.part = o;
-  const T = WD_TIME[WD.time]; m.uniforms.uCol.value.multiplyScalar(T.moon ? .35 : WD.time === 'day' ? 1 : .75);
+  const T = WD_TIME[WD.time]; m.uniforms.uCol.value.multiplyScalar(T.moon ? (kind === 'snow' ? .7 : .4) : WD.time === 'day' ? 1 : .8);
 }
 
 /* ---------- lightning ---------- */
@@ -505,7 +506,7 @@ function wdWeatherStep(dt, cam) {
   WD.SU.uFlash.value = fl * .8; G.hemi.intensity = WD.hemiBase + fl * 2.2;
   for (let i = WD.thunder.length - 1; i >= 0; i--) if (G.t >= WD.thunder[i].t) { if (typeof SFX === 'function') SFX('thunder', { dist: WD.thunder[i].dist }); WD.thunder.splice(i, 1); }
   // in-cloud fog
-  const f = G.scene.fog, b = WD.fogBase; if (f && b) { const k = WD.inCloud || 0; f.far = lp(b.f, 260, k); f.near = lp(b.n, 5, k); f.color.copy(b.c).lerp(WD.U.uCl.value, k * .8); WD.U.uFogF.value = f.far; WD.U.uFogN.value = f.near; WD.U.uFogC.value.copy(f.color); }
+  const f = G.scene.fog, b = WD.fogBase; if (f && b) { const k = WD.inCloud || 0; f.far = lp(b.f, 260, k); f.near = lp(b.n, 5, k); f.color.copy(b.c).lerp(WD.U.uCl.value, k * .8); WD.U.uFogF.value = f.far; WD.U.uFogN.value = f.near; WD.U.uFogC.value.copy(f.color); WD.SU.uIn.value = k * .92; WD.SU.uInC.value.copy(f.color); }
 }
 let WD_WV = null;
 // a small wind gust vector (m/s) for turbulence and camera shake; shared vector, copy it if you keep it
@@ -520,14 +521,14 @@ function weatherShake() {
 }
 
 /* ---------- the scenery kit: shared instanced primitives (bottom-origin unit shapes) ---------- */
-const WD_KITS = ['box', 'win', 'cyl', 'sph', 'cone', 'dome', 'rock', 'lit'];
+const WD_KITS = ['box', 'win', 'wcyl', 'cyl', 'sph', 'cone', 'dome', 'rock', 'lit'];
 let WD_KG = null;
 function wdKitGeo() {
   if (WD_KG) return WD_KG;
   const rock = new THREE.IcosahedronGeometry(1, 0); { const p = rock.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const k = .8 + .4 * Math.abs(Math.sin(p[i] * 7.1 + p[i + 1] * 3.3 + p[i + 2] * 5.7)); p[i] *= k; p[i + 1] *= k * .8; p[i + 2] *= k; } rock.computeVertexNormals(); }
   WD_KG = { box: new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 12, 1).translate(0, .5, 0), sph: new THREE.SphereGeometry(1, 14, 10),
     cone: new THREE.CylinderGeometry(0, 1, 1, 12, 1).translate(0, .5, 0), dome: new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, PI / 2), rock };
-  WD_KG.win = WD_KG.box; WD_KG.lit = WD_KG.box; return WD_KG;
+  WD_KG.win = WD_KG.box; WD_KG.lit = WD_KG.box; WD_KG.wcyl = new THREE.CylinderGeometry(1, 1, 1, 16, 1).translate(0, .5, 0); return WD_KG;
 }
 const WD_WIN_V = `
 #include <common>
@@ -539,14 +540,15 @@ const WD_WIN_C = `
 #include <emissivemap_fragment>
 { float wall = step(abs(vWNo.y), .5); float u = abs(vWNo.x) > .5 ? vWL.z : vWL.x;
   vec2 g = vec2(u / 3.4, vWL.y / 4.2); vec2 cell = floor(g), f = fract(g);
-  float win = wall * step(.16, f.x) * step(f.x, .84) * step(.2, f.y) * step(f.y, .8) * step(4.5, vWL.y);
+  vec2 fw = fwidth(g); float aa = clamp(1.6 - max(fw.x, fw.y) * 2.2, 0., 1.);
+  float win = wall * step(4.5, vWL.y) * mix(.45, step(.16, f.x) * step(f.x, .84) * step(.2, f.y) * step(f.y, .8), aa);
   float h = fract(sin(dot(cell + vWS * 97.3, vec2(12.9898, 78.233))) * 43758.5453);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .25 + vec3(.03, .05, .08), win * .85);
   roughnessFactor = mix(roughnessFactor, .18, win); metalnessFactor = mix(metalnessFactor, .55, win);
-  totalEmissiveRadiance += win * step(.5, h) * uNight * mix(vec3(1., .74, .4), vec3(.6, .85, 1.), step(.85, h)) * (.5 + .9 * fract(h * 7.31)); }`;
+  totalEmissiveRadiance += win * mix(.5, step(.5, h), aa) * uNight * mix(vec3(1., .74, .4), vec3(.6, .85, 1.), step(.85, h)) * (.5 + .9 * fract(h * 7.31)); }`;
 function wdKitMats() {
   const U = WD.U, std = wdOwn(new THREE.MeshStandardMaterial({ roughness: .8, metalness: .1 }));
-  const win = wdOwn(new THREE.MeshStandardMaterial({ roughness: .75, metalness: .15 }));
+  const win = wdOwn(new THREE.MeshStandardMaterial({ roughness: .75, metalness: .15 })); win.extensions = { derivatives: true };
   win.onBeforeCompile = s => {
     s.uniforms.uNight = U.uNight;
     s.vertexShader = s.vertexShader.replace('#include <common>', WD_WIN_V).replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -560,7 +562,7 @@ vWNo = normal;`);
   };
   const lit = wdOwn(new THREE.MeshBasicMaterial({ color: 0xffffff }));
   const rock = wdOwn(new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, flatShading: true }));
-  return { box: std, cyl: std, sph: std, cone: std, dome: std, win, rock, lit };
+  return { box: std, cyl: std, sph: std, cone: std, dome: std, win, wcyl: win, rock, lit };
 }
 // add one instance; col is a hex string or a linear Color; d (optional) is the destructible it belongs to
 function wdKit(k, m, col, d) {
@@ -606,7 +608,7 @@ function wdLightsFinal() {
 }
 
 /* ---------- destructibles ---------- */
-const WD_ANIM = { bld: [3.2, .82, .2], prop: [1.1, .95, .5], tank: [.7, .6, .3], dome: [1.6, .5, .6], topple: [2.4, .08, 1.42], fall: [2.2, 0, .35], ship: [3, .9, .25] };
+const WD_ANIM = { bld: [3.4, .88, .3], prop: [1.1, .95, .5], tank: [.7, .6, .3], dome: [1.6, .5, .6], topple: [2.4, .08, 1.42], fall: [2.2, 0, .35], ship: [3, .9, .25] };
 function wdDest(kind, x, y, z, h, r, hp, o) {
   const a = R() * TAU, d = Object.assign({ i: WD.dest.length, kind, p: new THREE.Vector3(x, y, z), h, r, hp, max: hp, parts: [], cols: [], st: 0, t: 0, col: 0x8a8580, anim: 'bld', ax: new THREE.Vector3(Math.cos(a), 0, Math.sin(a)) }, o || {});
   WD.dest.push(d); return d;
@@ -627,8 +629,8 @@ function wdBreak(d, from) {
   if (d.kind === 'ice') { wdIceBreak(d); }
   else {
     if (d.rub !== false && d.h > 12 && d.kind !== 'arch') wdBox(d.p.x, d.p.y + d.h * .08, d.p.z, d.r * .8, d.h * .08 + 2, d.r * .8, 0);
-    const nc = d.mesh ? 0 : cl(Math.round(d.h / 14), 2, 9);
-    for (let i = 0; i < nc; i++) wdChunk(V1.set(d.p.x + rr(-d.r, d.r) * .6, d.p.y + d.h * rr(.4, .95), d.p.z + rr(-d.r, d.r) * .6), V2.set(rr(-1, 1) * (8 + d.r * .3), rr(0, 14), rr(-1, 1) * (8 + d.r * .3)), cl(d.r * rr(.18, .35), 2, 22), d.parts[0] ? d.parts[0].c : wdC('#777'));
+    const nc = d.mesh ? 0 : cl(Math.round(d.h / 10), 2, 16);
+    for (let i = 0; i < nc; i++) wdChunk(V1.set(d.p.x + rr(-d.r, d.r) * .6, d.p.y + d.h * rr(.4, .95), d.p.z + rr(-d.r, d.r) * .6), V2.set(rr(-1, 1) * (10 + d.r * .5), rr(0, 18), rr(-1, 1) * (10 + d.r * .5)), cl(d.r * rr(.2, .45), 2, 30), d.parts[0] ? d.parts[0].c : wdC('#777'));
     if (d.mesh) { d.mesh.visible = false; for (const p of d.pts) { wdChunk(p, V2.set(rr(-6, 6), rr(-2, 6), rr(-6, 6)), d.cr * rr(.7, 1.3), d.mcol); if (hasFx && R() < .5) fxDust(p, d.cr * 3); } }
     if (hasFx) { fxDust(base, d.r * 1.8 + 10); if (typeof fxDebris === 'function') fxDebris(top, cl(Math.round(d.h / 6), 6, 24), d.col); if (typeof fxSmoke === 'function') fxSmoke(top, d.r + 10, true); }
     if (d.boom && typeof fxExplosion === 'function') { fxExplosion(top, Math.max(18, d.r * 2.5), 0xff8a3a); if (typeof fxShockRing === 'function') fxShockRing(top, d.r * 4, 0xffb060); }
@@ -709,18 +711,18 @@ function wdCrackTex() {
   if (WD_CRACK) return WD_CRACK;
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = rng(31); x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); x.lineCap = 'round';
   for (let i = 0; i < 70; i++) { const v = Math.round(lp(20, 250, i / 70)); x.strokeStyle = `rgb(${v},${v},${v})`; x.lineWidth = r.r(1, 2.5); let px = r.r(20, 236), py = r.r(20, 236), a = r() * TAU; x.beginPath(); x.moveTo(px, py); for (let s = 0; s < 8; s++) { a += r.r(-.8, .8); px += Math.cos(a) * 14; py += Math.sin(a) * 14; x.lineTo(px, py); } x.stroke(); }
-  WD_CRACK = new THREE.CanvasTexture(c); return WD_CRACK;
+  WD_CRACK = new THREE.CanvasTexture(c); WD_CRACK.wrapS = WD_CRACK.wrapT = THREE.RepeatWrapping; return WD_CRACK;
 }
 function wdIce(x, y, z, rad) {
   const u = { uCrack: { value: .02 }, uCrk: { value: wdCrackTex() }, uC: { value: new THREE.Vector3(x, z, rad) } };
-  const m = wdOwn(new THREE.MeshStandardMaterial({ color: wdC('#cfe6f2'), roughness: .12, metalness: .05, envMapIntensity: 1.3 }));
+  const m = wdOwn(new THREE.MeshStandardMaterial({ color: wdC('#9fcbe4'), roughness: .22, metalness: .05, envMapIntensity: 1.1 }));
   m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCrack; uniform sampler2D uCrk; uniform vec3 uC; varying vec3 vWP;' + WD_GLN)
       .replace('#include <color_fragment>', `#include <color_fragment>
       { vec2 uv = (vWP.xz - uC.xy) / (uC.z * 2.) + .5; float cr = texture2D(uCrk, uv * 1.7).r; float n = wdN(vWP.xz * .03) * .6 + wdN(vWP.xz * .15) * .4;
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.95, .97, 1.), smoothstep(.55, .8, n) * .7) * (.85 + .2 * n);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.12, .25, .35), step(.03, cr) * step(cr, uCrack)); }`); };
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.9, .95, 1.), smoothstep(.6, .85, n) * .55) * (.85 + .2 * n);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .08, .12), step(.03, cr) * step(cr, uCrack)); }`); };
   const g = wdOwn(new THREE.CircleGeometry(rad, 48).rotateX(-PI / 2)), mesh = new THREE.Mesh(g, m); mesh.position.set(x, y + .4, z); mesh.receiveShadow = true; WD.root.add(mesh);
   const wm = new THREE.Mesh(g, WD.lakeWater || (WD.lakeWater = wdOwn(new THREE.MeshStandardMaterial({ color: wdC('#0d2733'), roughness: .05, metalness: .1 })))); wm.position.set(x, y + .1, z); wm.visible = false; WD.root.add(wm);
   const d = wdDest('ice', x, y, z, 2, rad, 260 + rad * .6, { mesh, water: wm, u, col: 0xdfefff, rub: false });
@@ -826,15 +828,16 @@ WD_MAPS.pacific = {
       }
       return h;
     };
-    const P = wdPal({ deep: '#1d4656', sh: '#3d8a8c', wet: '#b9a57c', sand: '#e4d2a0', grass: '#4f8d2c', jung: '#245a1f', hi: '#4a5a3a' }), t = [0, 0, 0];
+    const P = wdPal({ deep: '#1d4656', sh: '#3d8a8c', wet: '#b9a57c', sand: '#e4d2a0', grass: '#4f8d2c', jung: '#245a1f', hi: '#4a5a3a', rock: '#5d5246' }), t = [0, 0, 0];
     const cf = (x, z, h, sl, o) => {
       if (h < -3) wdLerp(o, P.deep, P.sh, wdS(-38, -3, h));
       else if (h < 4.5) wdLerp(o, P.wet, P.sand, wdS(-1, 2.5, h));
       else { wdLerp(o, P.grass, P.jung, cl(.5 + n(x / 260, z / 260) * 1.2, 0, 1)); wdLerpO(o, P.sand, 1 - wdS(4.5, 12, h)); wdLerpO(o, P.hi, wdS(220, 420, h)); }
+      wdLerpO(o, P.rock, wdS(.28, .5, sl));
     };
     wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#5d5246', ra: .4, rb: .62, strata: .5 });
     prog(.3); await wdYield();
-    wdWater(0, '#08405f');
+    wdWater(0, '#08405f'); WD.waveK = 1.3;
     // palms
     const palms = [];
     for (const I of isl.slice(0, 16)) palms.push(...wdScatter(r, Math.round(I.r * I.r / 330 * G.q.trees), I.r * 1.1, (x, z, y, sl) => y > 3 && y < 90 && sl < .3 && n(x / 120, z / 120) > -.25, I.x, I.z));
@@ -1000,19 +1003,19 @@ WD_MAPS.desert = {
       let dune = 38 * Math.pow(1 - Math.abs(Math.sin(u * .0095 + w)), 2.2) + 14 * Math.pow(1 - Math.abs(Math.sin(x * .021 - z * .012 + w * 1.7)), 3);
       dune *= wdS(50, 220, dr);
       let h = 55 + 110 * n.fbm(x / 2400, z / 2400, 3) + dune;
-      const P = 265 + 25 * n.fbm(x / 800, z / 800, 3), pm = 1 - wdS(680, 780, dc + 110 * n(x / 400, z / 400));
+      const P = 265 + 25 * n.fbm(x / 800, z / 800, 3), pm = 1 - wdS(660, 840, dc + 110 * n(x / 400, z / 400));
       h = lp(h, P, pm);
-      const cw = 105 + 35 * n(x / 600 + 5, z / 600), fl = 18 + 6 * n(x / 300, z / 300);
-      if (dc < cw + 160) { const s = wdS(cw, cw + 150, dc) * 3, fs = Math.floor(s), kt = (fs + wdS(.55, 1, s - fs)) / 3; h = lp(fl, h, kt); }
+      const cw = 110 + 35 * n(x / 600 + 5, z / 600), fl = 18 + 6 * n(x / 300, z / 300);
+      if (dc < cw + 250) { const s = (dc - cw) / 240 * 3, fs = Math.floor(cl(s, 0, 2.999)), kt = s <= 0 ? 0 : s >= 3 ? 1 : (fs + wdS(.3, 1, s - fs)) / 3; h = lp(fl, h, kt); }
       h -= 9 * (1 - wdS(30, 75, dr));
       for (const M of mesas) { const dx = x - M.x, dz = z - M.z; if (Math.abs(dx) > M.r * 1.4 || Math.abs(dz) > M.r * 1.4) continue; const d = Math.sqrt(dx * dx + dz * dz) + 30 * n(x / 120, z / 120); h = Math.max(h, lp(h, M.h + 50 + 12 * n(x / 300, z / 300), wdS(M.r + 30, M.r - 15, d))); }
       return h + wdEdge(x, z, S) * (380 + 400 * n.ridge(x / 900, z / 900, 4));
     };
     outs.forEach(o => { o.y = hraw(o.x, o.z); });
     const hf = (x, z) => wdFlat(hraw(x, z), x, z, outs.map(o => ({ x: o.x, z: o.z, r: 160, y: o.y })));
-    const P = wdPal({ sand: '#d49a58', crest: '#e2b577', top: '#b97a45', bed: '#cfb084', floor: '#a86c40' });
+    const P = wdPal({ sand: '#c98a45', crest: '#dba25e', top: '#b97a45', bed: '#cfb084', floor: '#a86c40' });
     const cf = (x, z, h, sl, o) => { wdLerp(o, P.sand, P.crest, cl(.5 + n(x / 140, z / 140), 0, 1)); wdLerpO(o, P.top, wdS(200, 250, h) * .8); const dr = dR(x, z); wdLerpO(o, P.bed, 1 - wdS(40, 90, dr)); if (dC(x, z) < 130 && h < 60) wdLerpO(o, P.floor, .7); };
-    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#a85a34', ra: .22, rb: .5, strata: .8 });
+    wdTerrain(hf, cf, { half: S * 3, inner: S * 1.2, rock: '#a85a34', ra: .1, rb: .3, strata: .8 });
     prog(.3); await wdYield();
     // natural bridge across the canyon + two free-standing arches
     { let k = 0; for (let i = 0; i < can.length; i++) if (Math.hypot(can[i].x + 450, can[i].z + 150) < Math.hypot(can[k].x + 450, can[k].z + 150)) k = i;
@@ -1065,8 +1068,8 @@ function wdCityTex() {
   const mk = () => { const c = document.createElement('canvas'); c.width = c.height = 256; return c; };
   const a = mk(), x = a.getContext('2d'), road = 27, sw = 5;
   x.fillStyle = '#34373c'; x.fillRect(0, 0, 256, 256);
-  x.fillStyle = '#7d8084'; x.fillRect(road, road, 256 - 2 * road, 256 - 2 * road);
-  x.fillStyle = '#5b5f63'; x.fillRect(road + sw, road + sw, 256 - 2 * (road + sw), 256 - 2 * (road + sw));
+  x.fillStyle = '#65686c'; x.fillRect(road, road, 256 - 2 * road, 256 - 2 * road);
+  x.fillStyle = '#4b4f53'; x.fillRect(road + sw, road + sw, 256 - 2 * (road + sw), 256 - 2 * (road + sw));
   for (let i = 0; i < 300; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * .06})`; x.fillRect(road + sw + Math.random() * 180, road + sw + Math.random() * 180, 8 + Math.random() * 30, 4 + Math.random() * 20); }
   x.fillStyle = '#d8b440'; for (let i = 0; i < 256; i += 22) { x.fillRect(i, 0, 11, 1.5); x.fillRect(i, 254.5, 11, 1.5); x.fillRect(0, i, 1.5, 11); x.fillRect(254.5, i, 1.5, 11); }
   x.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 256; i += 26) { x.fillRect(i, 13, 12, 1); x.fillRect(i, 242, 12, 1); x.fillRect(13, i, 1, 12); x.fillRect(242, i, 1, 12); }
@@ -1100,9 +1103,10 @@ WD_MAPS.metro = {
     WD.onAtmos = () => { pm.emissiveIntensity = WD.U.uNight.value * .9; };
     prog(.3); await wdYield();
     // buildings
-    const pal = ['#8c96a3', '#6f7f93', '#a7a59c', '#5d6b7a', '#b7b2a6', '#7a8a8a', '#4f5d6e', '#93a0ad', '#a39a8c'].map(wdC), tall = {}, sb = wdBuild();
+    const pal = ['#76808c', '#5d6c80', '#8f8c84', '#4d5a69', '#9c978b', '#667575', '#414d5c', '#7d8995', '#8b8275', '#6e5f55'].map(wdC), tall = {}, sb = wdBuild();
     const bld = (x, z, w, d, h, yaw) => {
       const col = r.pick(pal), dd = wdDest('bld', x, 0, z, h, Math.max(w, d) / 2, 140 + h * 1.6, { col: col.getHex() }), set = h > 90 && r() < .45;
+      if (h > 140 && r() < .22) { const rad = Math.min(w, d) / 2; wdKit('wcyl', wdM(x, 0, z, rad, h, rad), col, dd); wdKit('cone', wdM(x, h, z, rad * .9, rad * .8, rad * .9), '#5a6470', dd); wdCyl(x, z, 0, h + rad * .5, rad, rad, dd); wdLight(x, h + rad * .8 + 1, z, '#ff2a2a', 14, r(), dd); return dd; }
       const h1 = set ? h * .72 : h; wdKit('win', wdM(x, 0, z, w, h1, d, yaw), col, dd); wdBox(x, h1 / 2, z, w / 2, h1 / 2, d / 2, yaw, dd);
       if (set) { const c2 = col.clone().multiplyScalar(1.12); wdKit('win', wdM(x, h1, z, w * .7, h - h1, d * .7, yaw), c2, dd); wdBox(x, (h1 + h) / 2, z, w * .35, (h - h1) / 2, d * .35, yaw, dd); }
       wdKit('box', wdM(x + w * .15, h, z - d * .1, w * .3, 3 + r() * 4, d * .3, yaw), '#5a5e63', dd);
@@ -1387,7 +1391,7 @@ async function buildWorld(mapId, o = {}) {
   prog(.9); await wdYield(); if (WD !== W) return WORLD;
   wdAtmos(); world.tallest = W.tallest; WORLD = world; world.buildMs = W.buildMs = Math.round(performance.now() - t0);
   stepWorld(0, G.cam.position);
-  if (typeof VIEW !== 'undefined' && VIEW === 'world') { window.SB_WD = W; window.__gy = groundY; window.__wc = worldCollide; }
+  if (typeof VIEW !== 'undefined' && VIEW === 'world') { window.SB_WD = W; window.__gy = groundY; window.__wc = worldCollide; window.__wh = worldHit; window.__bw = buildWorld; window.__dw = disposeWorld; window.__wq = worldQuality; window.__wp = worldProbe; }
   prog(1); return WORLD;
 }
 function disposeWorld() {
