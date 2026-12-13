@@ -28,5 +28,117 @@
   "sim": 0.883,
   "pesq": 4.11,
   "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.99,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.77,
+  "sim": 0.894,
+  "pesq": 3.98,
+  "heard": "pocket bowl ten games then the top for play off for the bowl"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.33,
+  "sim": 0.919,
+  "pesq": 3.87,
+  "heard": "tank sharks line backer never misses a tackle"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 3.56,
+  "sim": 0.906,
+  "pesq": 3.98,
+  "heard": "milo ten years old a one star running back"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 4.0,
+  "sim": 0.894,
+  "pesq": 3.96,
+  "heard": "call run and he follows his blockers to the hole"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 3.66,
+  "sim": 0.881,
+  "pesq": 3.71,
+  "heard": "see the red alert that defender is about to dive"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.985,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.26,
+  "sim": 0.903,
+  "pesq": 3.44,
+  "heard": "milo juke too early tank just adjusted"
+ },
+ "s7": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.857,
+  "extra": [
+   "lim"
+  ],
+  "wp": 0.38,
+  "rate": 1.08,
+  "sim": 0.757,
+  "pesq": 2.41,
+  "heard": "lim flattened"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.42,
+  "rate": 3.01,
+  "sim": 0.892,
+  "pesq": 3.92,
+  "heard": "next time he waited for it and juked ankle breaker"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.44,
+  "rate": 3.65,
+  "sim": 0.891,
+  "pesq": 3.54,
+  "heard": "fourth and goal down by four a field goal wont do it"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 4.3,
+  "sim": 0.854,
+  "pesq": 3.86,
+  "heard": "go for it the ball goes to milo"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.91,
+  "sim": 0.832,
+  "pesq": 3.71,
+  "heard": "the clock hit zero but the play is still alive"
  }
 }

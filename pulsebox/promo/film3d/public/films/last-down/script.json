@@ -62,7 +62,8 @@
    "cap": "Pocket Bowl. Ten games, then the top four play off for the Bowl.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.723
   },
   {
    "id": "s2",
@@ -72,7 +73,8 @@
    "cap": "Tank. Sharks linebacker. Never misses a tackle.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.938
   },
   {
    "id": "s3",
@@ -82,7 +84,8 @@
    "cap": "Milo. Ten years old. A one-star running back.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.84
   },
   {
    "id": "s4",
@@ -92,7 +95,8 @@
    "cap": "Call RUN, and he follows his blockers to the hole.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.731
   },
   {
    "id": "s5",
@@ -102,7 +106,8 @@
    "cap": "See the red alert? That defender is about to dive.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.122
   },
   {
    "id": "s6",
@@ -112,7 +117,8 @@
    "cap": "Milo juked too early. Tank just adjusted.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.63
   },
   {
    "id": "s7",
@@ -122,7 +128,8 @@
    "cap": "Flattened.",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.601
   },
   {
    "id": "s8",
@@ -132,7 +139,8 @@
    "cap": "Next time, he waited for it... and juked. Ankle breaker!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.712
   },
   {
    "id": "s9",
@@ -142,7 +150,8 @@
    "cap": "Fourth and goal. Down by four. A field goal won't do it.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.444
   },
   {
    "id": "s10",
@@ -152,7 +161,8 @@
    "cap": "Go for it! The ball goes to Milo.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.165
   },
   {
    "id": "s11",
@@ -162,7 +172,8 @@
    "cap": "The clock hits zero... but the play is still alive!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.936
   },
   {
    "id": "s12",
