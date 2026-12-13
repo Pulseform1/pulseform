@@ -1,7 +1,7 @@
 # Blastfield: hub entry (add to the games list in public/index.html when the game goes live)
 
 Media made by `node tools/blastfield-media.cjs`: `public/media/blastfield-cover.jpg`, `-shot1.jpg`, `-shot2.jpg`.
-There is no trailer yet, so leave `video` out (a few other entries have none).
+The trailer is made by `node tools/blastfield-trailer.cjs`. The live entry is `tools/deploy-live/bf-entry.txt`.
 
 ```js
   {

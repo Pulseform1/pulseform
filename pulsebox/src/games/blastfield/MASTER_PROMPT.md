@@ -309,6 +309,16 @@ Sixth pass (three maps, bigger things to break):
   (Rustbay downtown), 172 / 186k (Frostpine), 135 / 198k (Sunstone); game logic under 1 ms a frame. The resolution
   adjusts itself on top of that.
 
+Seventh pass (looks, before the first deploy):
+
+- **Water** has ripples (a tiling normal map of crossing waves, scrolled), sharp sun glints, and shows the sky at low
+  angles; the sea, the reservoir and the quarry pool all use it.
+- **Light:** stronger sun and less sky light on every map (more contrast, deeper shade), each map with its own mix.
+- **Cubes:** every 6 cm cube in the town, and every cube on the models, gets soft bevelled edges and its own slight
+  shade in the shader, fading out with distance so it never shimmers.
+- **Trailer:** tools/blastfield-trailer.cjs records three stepped scenes (a tower coming down, the tank in the
+  harbour, an orbital strike at the quarry) and encodes them with ffmpeg.
+
 Left out on purpose for now: the helicopter winch (carrying loose block objects needs a second physics system),
 rubble going back into the grid, the dam flooding the town (the reservoir drains), paint jobs, drone enemies and
 bots, a trailer video, and a separate daily leaderboard (the hub's own score board is used).

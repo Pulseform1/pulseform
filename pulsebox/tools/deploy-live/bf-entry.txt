@@ -1,0 +1,24 @@
+  {
+    id: 'blastfield',
+    title: 'Blastfield',
+    category: 'Action',
+    kind: 'Action · Blow up towns built of blocks',
+    tags: ['3D', 'Destruction', 'Vehicles', 'Sandbox', 'Co-op', 'Versus'],
+    badge: 'NEW',
+    file: 'games/blastfield.html',
+    cover: 'media/blastfield-cover.jpg',
+    video: 'media/blastfield-trailer.mp4',
+    shots: ['media/blastfield-shot1.jpg', 'media/blastfield-shot2.jpg'],
+    aspect: 16 / 9,
+    pitch: 'Every wall breaks. Tanks, jets, lasers, friends.',
+    blurb: 'Three whole places built of little blocks, and all of it comes apart: a harbour town, a snowy lumber valley with a frozen lake, and a desert quarry at golden hour. Cut the supports out from under a tower and watch it tip and crush the street. Spawn a tank, a helicopter, a jet or a boat whenever you like, cut a bridge in half with a beam, drop a train off a canyon trestle. Missions, a daily run, and rooms for up to four friends.',
+    how: [
+      'WASD moves, the mouse aims, click fires. Number keys or the wheel change weapon.',
+      'Space jumps, and held in the air it fires your jetpack. E gets in and out of vehicles.',
+      'V opens the spawn menu: tank, helicopter, jet or boat. Jets start in the air with you in them.',
+      'In a vehicle: click is the main gun, right click the second. Jets drop bombs with Space.',
+      'Take out what holds a building up and the rest falls. Fuel tanks set each other off.',
+      'Wrecking things earns cash. Spend it in the Armory on new weapons and upgrades.',
+      'PLAY ONLINE: make a room, share the 4-letter code. Free Play, Wreck Race, Co-op missions, Base Battle.'
+    ]
+  },

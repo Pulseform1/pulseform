@@ -69,12 +69,12 @@
   function canvasTex(w, h, fn, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (rep) t.repeat.set(rep[0], rep[1]); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t; }
   // the block material: one texture sheet for every chunk; the shader picks the tile and repeats it across merged faces
   function blockMat(tex, gl2, glass) {
-    const m = glass ? new THREE.MeshPhongMaterial({ map: tex, transparent: true, opacity: .66, depthWrite: false, shininess: 110, specular: '#ffffff' }) : new THREE.MeshLambertMaterial({ map: tex });
+    const m = glass ? new THREE.MeshPhongMaterial({ map: tex, transparent: true, opacity: .66, depthWrite: false, shininess: 110, specular: '#ffffff' }) : new THREE.MeshLambertMaterial({ map: tex }); m.extensions = { derivatives: true };
     m.onBeforeCompile = sh => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 tile;\nvarying float vTile;\nvarying float vAo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTile = tile.x; vAo = 0.4 + tile.y * 0.2;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTile;\nvarying float vAo;\nfloat h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }').replace('#include <map_fragment>',
         'vec2 tf = fract(vUv); tf.y = 1.0 - tf.y; float tl = floor(vTile + 0.5); vec2 tu = (vec2(mod(tl, 8.0), floor(tl * 0.125)) + 0.0625 + tf * 0.875) * vec2(0.125, 0.2);\n' +
-        (gl2 ? 'vec4 texelColor = textureGrad(map, tu, dFdx(vUv) * vec2(0.109375, 0.175), dFdy(vUv) * vec2(0.109375, 0.175));' : 'vec4 texelColor = texture2D(map, tu);') + '\ntexelColor = mapTexelToLinear(texelColor); vec2 vc = floor(vUv * 32.0); float hv = fract(sin(dot(vc + tl * 7.0, vec2(12.9898, 78.233))) * 43758.5453); float fw = clamp(1.0 - (abs(dFdx(vUv.x)) + abs(dFdy(vUv.y)) + abs(dFdx(vUv.y)) + abs(dFdy(vUv.x))) * 18.0, 0.0, 1.0);\nfloat wn = vn(vUv * 0.45 + tl * 3.0) * 0.65 + vn(vUv * 1.9 + tl) * 0.35; texelColor.rgb *= (1.0 + (hv - 0.5) * 0.06 * fw) * (0.87 + 0.24 * wn); if (tl > 26.5 && tl < 27.5) texelColor.rgb *= 2.6; diffuseColor *= texelColor; diffuseColor.rgb *= vAo * vAo * (1.9 - 0.9 * vAo);');
+        (gl2 ? 'vec4 texelColor = textureGrad(map, tu, dFdx(vUv) * vec2(0.109375, 0.175), dFdy(vUv) * vec2(0.109375, 0.175));' : 'vec4 texelColor = texture2D(map, tu);') + '\ntexelColor = mapTexelToLinear(texelColor); vec2 vc = floor(vUv * 32.0); float hv = fract(sin(dot(vc + tl * 7.0, vec2(12.9898, 78.233))) * 43758.5453); float fw = clamp(1.0 - (abs(dFdx(vUv.x)) + abs(dFdy(vUv.y)) + abs(dFdx(vUv.y)) + abs(dFdy(vUv.x))) * 18.0, 0.0, 1.0);\nfloat wn = vn(vUv * 0.45 + tl * 3.0) * 0.65 + vn(vUv * 1.9 + tl) * 0.35; vec2 cc = fract(vUv * 32.0), ce = min(cc, 1.0 - cc); float bev = smoothstep(0.0, 0.17, min(ce.x, ce.y)); texelColor.rgb *= (1.0 + (hv - 0.5) * 0.1 * fw) * (0.87 + 0.24 * wn) * mix(1.0, 0.85 + 0.15 * bev, fw); if (tl > 26.5 && tl < 27.5) texelColor.rgb *= 2.6; diffuseColor *= texelColor; diffuseColor.rgb *= vAo * vAo * (1.9 - 0.9 * vAo);');
     };
     return m;
   }
@@ -99,8 +99,15 @@
       const cs = canvasTex(256, 128, (g2) => { for (let i = 0; i < 30; i++) { const x = 40 + Math.random() * 176, y = 46 + Math.random() * 40, q = 18 + Math.random() * 32, gr = g2.createRadialGradient(x, y, 0, x, y, q); gr.addColorStop(0, 'rgba(255,246,232,.5)'); gr.addColorStop(1, 'rgba(255,246,232,0)'); g2.fillStyle = gr; g2.fillRect(0, 0, 256, 128); } }); X.clouds = new THREE.Group(); for (let i = 0; i < (LITE ? 8 : 16); i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(300, 150), new THREE.MeshBasicMaterial({ map: cs, transparent: true, fog: false, depthWrite: false, opacity: .9 })); m.rotation.x = Math.PI / 2; m.position.set(-800 + Math.random() * 1600, 190 + Math.random() * 70, -800 + Math.random() * 1600); m.scale.setScalar(.8 + Math.random() * 1.4); X.clouds.add(m); } scene.add(X.clouds); }
     // the sea and the reservoir
     { const wt = canvasTex(32, 32, (g, w) => { for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) { const k = Math.random(); g.fillStyle = k < .05 ? '#5f97ad' : k < .2 ? '#235f78' : k < .6 ? '#28697f' : '#2d7088'; g.fillRect(x, y, 1, 1); } }, [330, 330]); wt.magFilter = THREE.NearestFilter;
-      X.seaTex = wt; X.sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshPhongMaterial({ map: wt, transparent: true, opacity: .88, shininess: 40, specular: '#4a6070' })); X.sea.rotation.x = -Math.PI / 2; X.sea.position.set(128, SEA, 128); scene.add(X.sea);
-      const rt = wt.clone(); rt.needsUpdate = true; rt.repeat.set(5, 5); X.res = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshPhongMaterial({ map: rt, transparent: true, opacity: .86, shininess: 90 })); X.res.rotation.x = -Math.PI / 2; scene.add(X.res); }
+      // ripples: a tiling normal map made of crossing waves, scrolled each frame; the sky shows in the water at low angles
+      const wn = canvasTex(256, 256, (g) => { const im = g.createImageData(256, 256), H = (x, y) => { const a = TAU / 256; return Math.sin(a * (3 * x + y)) * .5 + Math.sin(a * (-2 * x + 5 * y)) * .35 + Math.sin(a * (7 * x - 4 * y)) * .2 + Math.sin(a * (11 * x + 9 * y)) * .12 + Math.sin(a * (-17 * x + 13 * y)) * .06; };
+        for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { const nx = (H(x - 1, y) - H(x + 1, y)) * 3, ny = (H(x, y - 1) - H(x, y + 1)) * 3, l = Math.hypot(nx, ny, 1), o = (x + y * 256) * 4; im.data[o] = (nx / l * .5 + .5) * 255; im.data[o + 1] = (ny / l * .5 + .5) * 255; im.data[o + 2] = (1 / l * .5 + .5) * 255; im.data[o + 3] = 255; } g.putImageData(im, 0, 0); }, [140, 140]);
+      wn.encoding = THREE.LinearEncoding; X.wn = wn; X.wn2 = wn.clone(); X.wn2.needsUpdate = true; X.wn2.repeat.set(9, 9); X.skyC = { value: new THREE.Color('#aebfd0').convertSRGBToLinear() };
+      const waterMat = (map, nmap) => { const m = new THREE.MeshPhongMaterial({ map, normalMap: nmap, normalScale: new THREE.Vector2(.55, .55), transparent: true, opacity: .9, shininess: 140, specular: '#d8e6ee' });
+        m.onBeforeCompile = sh => { sh.uniforms.skyC = X.skyC; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 skyC;').replace('#include <tonemapping_fragment>', 'float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, skyC, fr * 0.75); gl_FragColor.a = mix(gl_FragColor.a, 1.0, fr);\n#include <tonemapping_fragment>'); }; return m; };
+      X.waterMat = waterMat;
+      X.seaTex = wt; X.sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), waterMat(wt, wn)); X.sea.rotation.x = -Math.PI / 2; X.sea.position.set(128, SEA, 128); scene.add(X.sea);
+      const rt = wt.clone(); rt.needsUpdate = true; rt.repeat.set(5, 5); X.res = new THREE.Mesh(new THREE.CircleGeometry(1, 28), waterMat(rt, X.wn2)); X.res.rotation.x = -Math.PI / 2; scene.add(X.res); }
     // debris: one instanced mesh of small cubes
     { const n = X.dN = LITE ? 360 : 1300; X.deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n); X.deb.frustumCulled = false; X.deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); X.dA = new Float32Array(n * 12); X.dC = new Uint8Array(n); X.dI = 0; X.dummy = new THREE.Object3D();
       const z = new THREE.Matrix4().makeScale(0, 0, 0), c = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) { X.deb.setMatrixAt(i, z); X.deb.setColorAt(i, c); } scene.add(X.deb); X.dcol = MAT.map(m => m ? new THREE.Color(m.col).convertSRGBToLinear() : null); }
@@ -148,7 +155,7 @@
     const dpr = window.devicePixelRatio || 1, m = qMode(); X.prMax = m === 'full' ? Math.min(1.5, dpr) : m === 'balanced' ? Math.min(1, dpr) : Math.min(1, dpr) * .8; X.prMin = Math.min(X.prMax, .55); X.pr = X.prMax; X.fogN = m === 'full' ? 90 : m === 'balanced' ? 55 : 45; X.fogF = m === 'full' ? 380 : m === 'balanced' ? 175 : 145; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF * (X.env ? X.env.fogK : 1);
     const sh = !X.noShadow; X.renderer.shadowMap.enabled = sh; X.renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; X.renderer.shadowMap.autoUpdate = false; X.sun.castShadow = sh;
     const c = X.sun.shadow.camera, e = LITE ? 62 : 80; c.left = c.bottom = -e; c.right = c.top = e; c.near = 10; c.far = 420; c.updateProjectionMatrix(); const ms = LITE ? 1024 : 2048; if (X.sun.shadow.mapSize.x !== ms) { X.sun.shadow.mapSize.set(ms, ms); if (X.sun.shadow.map) { X.sun.shadow.map.dispose(); X.sun.shadow.map = null; } } X.sun.shadow.bias = -.0005; X.sun.shadow.normalBias = LITE ? .12 : .06; X.shT = 0; X.shKey = '';
-    X.hemi.intensity = LITE ? .62 : .58; for (const m of X.mats) m.needsUpdate = true; onResize();
+    X.hemi.intensity = (LITE ? .62 : .58) * (X.env ? X.env.hk : 1); for (const m of X.mats) m.needsUpdate = true; onResize();
   }
   /* ----- block meshes: each 32-block chunk becomes one mesh, flat neighbours of one material merged into big faces ----- */
   const mask = new Uint16Array(CS * CS), c3 = [0, 0, 0];
@@ -335,11 +342,11 @@
     X.renderer.shadowMap.enabled = sh; rt.dispose(); return X.thumbs;
   }
   // each map has its own light: sky, haze, sun colour and height, how far you can see, snow or not
-  const ENV = { rust: { haze: '#dcd3c2', top: '#4f7fb8', mid: '#aebfd0', hor: '#f3dcb8', hs: '#b9cdee', hg: '#6e6456', sun: '#ffd9a6', si: 1.45, off: [180, 156, 92], sea: '#ffffff', exp: .98, fogK: 1, cloud: .9 },
-    frost: { haze: '#dce4ec', top: '#7393bb', mid: '#c6d3e1', hor: '#f2ede6', hs: '#d2e0f2', hg: '#8d97a6', sun: '#fff2df', si: 1.2, off: [150, 105, -160], sea: '#8fa6b8', exp: 1.0, fogK: .8, cloud: .95, snow: 1 },
-    sun: { haze: '#e6c49a', top: '#5a82b4', mid: '#e0c19a', hor: '#ffb36e', hs: '#ead3b0', hg: '#8a6a4a', sun: '#ffb870', si: 1.65, off: [-215, 100, 70], sea: '#b8ccb6', exp: .94, fogK: 1.05, cloud: .55 } };
+  const ENV = { rust: { haze: '#dcd3c2', top: '#4f7fb8', mid: '#aebfd0', hor: '#f3dcb8', hs: '#b9cdee', hg: '#6e6456', sun: '#ffd9a6', si: 1.7, off: [180, 156, 92], sea: '#ffffff', exp: .98, fogK: 1, cloud: .9, hk: .8 },
+    frost: { haze: '#dce4ec', top: '#7393bb', mid: '#c6d3e1', hor: '#f2ede6', hs: '#d2e0f2', hg: '#8d97a6', sun: '#fff2df', si: 1.45, off: [150, 105, -160], sea: '#8fa6b8', exp: 1.0, fogK: .8, cloud: .95, snow: 1, hk: .9 },
+    sun: { haze: '#e6c49a', top: '#5a82b4', mid: '#e0c19a', hor: '#ffb36e', hs: '#ead3b0', hg: '#8a6a4a', sun: '#ffb870', si: 1.9, off: [-215, 100, 70], sea: '#b8ccb6', exp: .94, fogK: 1.05, cloud: .55, hk: .72 } };
   function applyEnv(map) {
-    const e = ENV[map] || ENV.rust, hz = new THREE.Color(e.haze); X.env = e; X.scene.background = hz; X.scene.fog.color.copy(hz); X.hemi.color.set(e.hs); X.hemi.groundColor.set(e.hg); X.sun.color.set(e.sun); X.sun.intensity = e.si; X.sunOff = e.off; X.shKey = ''; X.renderer.toneMappingExposure = e.exp; X.sea.material.color.set(e.sea);
+    const e = ENV[map] || ENV.rust, hz = new THREE.Color(e.haze); X.env = e; X.scene.background = hz; X.scene.fog.color.copy(hz); X.hemi.color.set(e.hs); X.hemi.groundColor.set(e.hg); X.sun.color.set(e.sun); X.sun.intensity = e.si; X.sunOff = e.off; X.shKey = ''; X.renderer.toneMappingExposure = e.exp; X.sea.material.color.set(e.sea); X.skyC.value.set(e.mid).lerp(new THREE.Color(e.hor), .35).convertSRGBToLinear(); X.hemi.intensity = (LITE ? .62 : .58) * e.hk;
     const gm = X.sky.geometry, p = gm.attributes.position, arr = gm.attributes.color.array, top = new THREE.Color(e.top), mid = new THREE.Color(e.mid), hor = new THREE.Color(e.hor), col = new THREE.Color();
     for (let i = 0; i < p.count; i++) { const k = cl(p.getY(i) / 1200, 0, 1); col.copy(mid).lerp(top, Math.pow(k, .6)); if (p.getY(i) < 0) col.copy(hz); else col.lerp(hor, Math.pow(1 - k, 5)); arr[i * 3] = col.r; arr[i * 3 + 1] = col.g; arr[i * 3 + 2] = col.b; } gm.attributes.color.needsUpdate = true;
     X.sunSp.position.set(e.off[0], e.off[1], e.off[2]).normalize().multiplyScalar(1000); for (const c of X.clouds.children) c.material.opacity = e.cloud;
@@ -398,7 +405,7 @@
           const fl = ao[0] + ao[2] < ao[1] + ao[3];
           if (dir > 0) { if (fl) Ix.push(base + 1, base + 2, base + 3, base + 1, base + 3, base); else Ix.push(base, base + 1, base + 2, base, base + 2, base + 3); } else { if (fl) Ix.push(base + 1, base + 3, base + 2, base + 1, base, base + 3); else Ix.push(base, base + 2, base + 1, base, base + 3, base + 2); }
           i += w; } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(Ix, 1) : new THREE.Uint16BufferAttribute(Ix, 1)); g.computeBoundingSphere(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(Ix, 1) : new THREE.Uint16BufferAttribute(Ix, 1)); g.computeBoundingSphere(); g.userData.vs = vs; return g;
   }
   // the shapes of everything: built once, shared by every copy
   function buildVoxGeos() {
@@ -496,8 +503,11 @@
     // a cylinder (or cone) lying along Z
     const cy = (p, r1, r2, len, m, x, y, z, seg, up) => { const sg = seg === 10 && r1 === .42 ? 8 : 4, k = r1 + '_' + r2 + '_' + sg, g = geoC[k] || (geoC[k] = new THREE.CylinderGeometry(r1 * (sg === 4 ? 1.25 : 1), r2 * (sg === 4 ? 1.25 : 1), 1, sg).rotateY(Math.PI / sg)), o = new THREE.Mesh(g, m); o.scale.y = len; if (!up) o.rotation.x = Math.PI / 2; o.position.set(x, y, z); o.castShadow = !LITE; p.add(o); return o; };
     const G3 = () => new THREE.Group();
-    X.vmat = new THREE.MeshLambertMaterial({ vertexColors: true }); const VG = X.vg = buildVoxGeos(), guys = new Map();
-    const part = (p, geo, x, y, z) => { const m = new THREE.Mesh(geo, X.vmat); m.castShadow = m.receiveShadow = true; if (x !== undefined) m.position.set(x, y, z); p.add(m); return m; };
+    const vmats = new Map(); X.vmatFor = vsz => { if (vmats.has(vsz)) return vmats.get(vsz); const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.extensions = { derivatives: true };
+      m.onBeforeCompile = sh => { sh.uniforms.vsz = { value: vsz }; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON; uniform float vsz;').replace('#include <color_fragment>', '#include <color_fragment>\nvec3 an = abs(vON); vec2 uc = (an.x > 0.5 ? vOP.yz : an.y > 0.5 ? vOP.xz : vOP.xy) / vsz; vec2 cc = fract(uc + 0.001), ce = min(cc, 1.0 - cc); float bev = smoothstep(0.0, 0.18, min(ce.x, ce.y)); float hv = fract(sin(dot(floor(uc + 0.001), vec2(12.9898, 78.233))) * 43758.5453); float fw = clamp(1.0 - length(fwidth(uc)) * 0.9, 0.0, 1.0); diffuseColor.rgb *= mix(1.0, (0.84 + 0.16 * bev) * (0.95 + 0.1 * hv), fw);'); };
+      vmats.set(vsz, m); return m; }; X.vmat = X.vmatFor(.1); const VG = X.vg = buildVoxGeos(), guys = new Map();
+    const part = (p, geo, x, y, z) => { const m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs || .1)); m.castShadow = m.receiveShadow = true; if (x !== undefined) m.position.set(x, y, z); p.add(m); return m; };
     const flameGeo = new THREE.CylinderGeometry(.03, .28, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameGeo2 = new THREE.CylinderGeometry(.06, .42, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameOut = new THREE.MeshBasicMaterial({ color: '#ff5a10', transparent: true, opacity: .45, depthWrite: false, fog: false, toneMapped: false });
     X.mk = {
       tank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.tankHull); t.position.set(0, 1.95, .2); g.add(t); part(t, VG.tankTur); b.position.set(0, .32, -1.5); t.add(b); part(b, VG.tankGun); return { g, t, b }; },
@@ -512,7 +522,7 @@
     X.pk = { rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', torp: 'torp' };
     // the weapon in your hands: three shapes (gun, tube, beam weapon)
     const gun = X.gun = G3(); gun.scale.setScalar(.6); gun.position.set(.27, -.25, -.5); X.camera.add(gun);
-    X.gunS = [VG.rifle, VG.tube, VG.beam].map(geo => { const g2 = G3(), m = new THREE.Mesh(geo, X.vmat); g2.add(m); return g2; });
+    X.gunS = [VG.rifle, VG.tube, VG.beam].map(geo => { const g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); return g2; });
     X.gunTip = new THREE.Mesh(B1, Mm.cyan); X.gunTip.scale.setScalar(.05); X.gunTip.position.set(0, 0, -.78); X.gunS[2].add(X.gunTip);
     for (const s of X.gunS) gun.add(s);
   }
@@ -546,7 +556,7 @@
     else { const a = X.t * .06 + 1; cam.position.set(128 + Math.cos(a) * 105, 46 + Math.sin(X.t * .1) * 6, 150 + Math.sin(a) * 105); cam.lookAt(128, 14, 150); cam.fov = 60; X.scene.fog.near = 140; X.scene.fog.far = 520; cam.updateProjectionMatrix(); X.gun.visible = false; }
     if (X.env && X.env.snow && Math.random() < 1) for (let i = 0, n = Math.round(dt * (LITE ? 30 : 70)); i < n; i++) puff(-1, cam.position.x + rs(28), cam.position.y + 10 + rs(4), cam.position.z + rs(28), rs(.6) + .4, -1.4, rs(.6), 1);
     if (LM.smoke && W[LM.smoke[3] + NX * (LM.smoke[5] + NZ * LM.smoke[4])] && Math.random() < dt * (LITE ? 5 : 9)) puff(5, LM.smoke[0] + rs(.5), LM.smoke[1], LM.smoke[2] + rs(.5), 1.2 + rs(.4), 2.2, rs(.4), 1.5);
-    X.sky.position.copy(cam.position); X.seaTex.offset.set(X.t * .004, X.t * .0025); X.sea.position.x = Math.round(cam.position.x / 100) * 100; X.sea.position.z = Math.round(cam.position.z / 100) * 100; for (const c of X.clouds.children) { c.position.x += dt * 3; if (c.position.x > 800) c.position.x = -800; }
+    X.sky.position.copy(cam.position); X.seaTex.offset.set(X.t * .004, X.t * .0025); X.wn.offset.set(X.t * .011, -X.t * .007); X.wn2.offset.set(-X.t * .02, X.t * .013); X.sea.position.x = Math.round(cam.position.x / 100) * 100; X.sea.position.z = Math.round(cam.position.z / 100) * 100; for (const c of X.clouds.children) { c.position.x += dt * 3; if (c.position.x > 800) c.position.x = -800; }
     if (LM && LM.res) { const flood = G && G.flood ? G.flood : 0, y = lp(LM.res[3], SEA - .05, sm(flood)); X.res.position.set(LM.res[0], y, LM.res[1]); X.res.scale.setScalar(LM.res[2] * (1 - .25 * sm(flood))); X.res.material.map.offset.set(X.t * .006, 0);
       if (G && flood > 0 && flood < 1 && Math.random() < dt * 60) puff(4, 125 + rs(4), SEA + Math.random() * 4, 44 - Math.random() * 16, rs(3), 2, -8 - Math.random() * 8, 2.4); }
     { const t = playing ? ME : { x: 128, y: 10, z: 150 }, sx = Math.round(t.x / 12) * 12, sy = Math.round(t.y / 12) * 12, sz = Math.round(t.z / 12) * 12, key = sx + ',' + sy + ',' + sz; X.shT -= dt;
