@@ -146,8 +146,8 @@ const GAME = {
         const dx = x - CX, n = noise(x, y), d = Math.sqrt(dx * dx + dy * dy) + (n - .5) * 110;
         let t = 1; while (t < 7 && d > RINGS[t - 1]) t++;
         // the one cave: a lumpy hollow in the middle
-        const cd = Math.sqrt(dx * dx * .55 + dy * dy) + (noise(x * 5 % GW, y * 5 % GH) - .5) * 16;
-        T[row + x] = cd < 34 ? 0 : t;
+        const cd = Math.sqrt(dx * dx * .75 + dy * dy) + (noise(x * 5 % GW, y * 5 % GH) - .5) * 16;
+        T[row + x] = cd < 30 ? 0 : t;
       }
     }
     const blob = (n, r0, r1, flag, keep) => { for (let k = 0; k < n; k++) { const bx = 30 + r() * (GW - 60) | 0, by = 30 + r() * (GH - 60) | 0, br = r0 + r() * (r1 - r0); if (Math.hypot(bx - CX, by - CY) < keep) continue; put(bx, by, br, flag); } };
@@ -161,14 +161,14 @@ const GAME = {
 
   /* ---------- what the upgrades do ---------- */
   const F = new Float32Array(256), FBN = new Float32Array(256), FEX = new Float32Array(256), FH = new Float32Array(256), VAL = new Float64Array(256), IGN = new Uint16Array(256), SPR = new Uint16Array(256);
-  const ST = { power: .6, range: 26, flow: 18, cone: .09, thick: 1, bt: 40, greed: 1, fly: 70, mag: 16, stage: 0, total: 0 };
+  const ST = { power: .6, range: 34, flow: 18, cone: .09, thick: 1, bt: 40, greed: 1, fly: 70, mag: 16, stage: 0, total: 0 };
   const cost = (i, lv) => Math.ceil(UP[i].c * Math.pow(UP[i].g, lv));
   const rebReq = () => 8e6 * Math.pow(6, S.rb);
   const rebGain = () => S.life >= rebReq() ? Math.floor(3 * Math.sqrt(S.life / rebReq())) : 0;
   function calc() {
     const u = S.up, tot = u.reduce((a, b) => a + b, 0); ST.total = tot;
     ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .05 * S.cores);
-    ST.range = Math.min(240, 26 + 4.5 * Math.pow(u[1], .85)); ST.flow = Math.min(280, 18 + 2.5 * u[2]);
+    ST.range = Math.min(240, 34 + 4.5 * Math.pow(u[1], .85)); ST.flow = Math.min(280, 18 + 2.5 * u[2]);
     ST.cone = Math.min(.5, .08 + .008 * u[3]); ST.thick = 1 + Math.min(3, u[3] / 12 | 0);
     ST.bt = Math.min(250, 40 + 6 * u[4]); const sk = .012 * (1 + .12 * u[4]);
     ST.greed = Math.pow(1.06, u[5]) * (1 + .25 * S.cores); ST.fly = Math.min(230, 70 + 7 * u[6]); ST.mag = Math.min(220, 16 + 5 * u[7]);
@@ -241,7 +241,7 @@ const GAME = {
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
-        if (t) { hurt(ci, t, FH[t] * .4); l -= dt * .3; if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
+        if (t) { hurt(ci, t, FH[t] * .8); l -= dt * .3; if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
         x = ax; y = ay;
       }
       px[q] = x; py[q] = y; pl[q] = l; const hv = 120 + 135 * (l / pm[q]), cx = x | 0, cy = y | 0, tr = th + 1;
@@ -375,7 +375,29 @@ const GAME = {
   /* ---------- drawing the guy and the gun ---------- */
   const toS = (cx, cy) => [K.view.x0 + (cx - vfx) * CS, K.view.y0 + (cy - vfy) * CS];
   const hex = c => 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')';
-  function drawGun(g, st, t, fire) {
+  // every upgrade bolts something onto the flamethrower, and it gets bigger with the upgrade's level
+  const TIER = [1, 3, 6, 10, 16, 25, 40, 60, 90], tierOf = lv => { let n = 0; while (n < TIER.length && lv >= TIER[n]) n++; return n; };
+  function drawGun(g, st, t, fire, up) {
+    const u = up || (S ? S.up : [0, 0, 0, 0, 0, 0, 0, 0]), tr = u.map(tierOf), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS, y * CS, w * CS, h * CS); };
+    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    // FUEL FLOW: a fuel can strapped under the gun, growing into a big drum, with a hose
+    if (tr[2]) { const w = 2 + tr[2], h = 1 + Math.ceil(tr[2] / 2), x = st >= 4 ? Math.round(L * .62) - (w >> 1) : Math.max(0, (L >> 1) - (w >> 1)), y = top + Tk + 1 + (st >= 4 ? Math.max(2, Tk * .7 | 0) : 0); R(x, y, w, h, '#2f7a3a'); R(x, y, w, 1, '#52a85c'); R(x + w - 1, y, 1, h, 'rgba(0,0,0,.3)'); if (tr[2] >= 3) R(x + 1, y + (h >> 1), w - 2, 1, '#e3c34a'); R(x - 1, y, 1, 1, '#444'); R(x - 1, top + Tk, 1, 1, '#444'); }
+    drawBody(g, st, t, fire);
+    // PRESSURE: the barrel grows longer, and gets a gauge on top
+    let ml = L; if (tr[1]) { const ext = tr[1] * (st < 4 ? 1 : 2); const eh = Math.max(1, Tk - 2), ey = top + ((Tk - eh) >> 1); R(L, ey, ext, eh, '#5d646c'); R(L, ey, ext, 1, '#9aa3ac'); for (let k = 1; k < ext; k += 3) R(L + k, ey - (eh > 2 ? 1 : 0), 1, eh + (eh > 2 ? 2 : 0), '#c98a3a'); ml = L + ext; if (tr[1] >= 2) { const gx = Math.max(1, L >> 2); R(gx, top - 2, 2, 2, '#ddd'); R(gx + (((t * 3) | 0) & 1), top - 2, 1, 1, '#c33'); } }
+    // NOZZLE: a wider, flared mouth
+    if (tr[3]) { const f = Math.min(5, tr[3]); R(ml, top - (f >> 1), 1 + (f > 2 ? 1 : 0), Tk + f, '#c98a3a'); R(ml, top - (f >> 1), 1, 1, '#f0c070'); ml += 1 + (f > 2 ? 1 : 0); }
+    // HEAT: cooling fins along the barrel that glow hotter with more levels
+    if (tr[0]) { const n = Math.min(8, tr[0]), x0 = st >= 4 ? L * .45 : 0, sp = Math.max(1.5, (L - 2 - x0) / (n + 1)), glow = tr[0] >= 4; for (let k = 1; k <= n; k++) { const x = Math.round(x0 + k * sp); R(x, top - 1, 1, Tk + 2, glow ? hot : '#6b6f75'); if (glow) { g.globalAlpha = .5 + .5 * Math.sin(t * 8 + k); R(x, top - 1, 1, 1, hot2); g.globalAlpha = 1; } } }
+    // WILDFIRE: a pilot flame dancing at the muzzle
+    if (tr[4]) { const h = 1 + Math.min(4, tr[4]), fl = ((t * 14) | 0) & 1; R(ml, top + Tk - 1 - h + fl, 1, h - fl, hot); R(ml, top + Tk - 1 - h + 1, 1, 1, hot2); if (tr[4] >= 4) R(ml + 1, top + Tk - h + fl, 1, h - 1, hot); }
+    // SIFTER: a mesh box on the side that catches cinders
+    if (tr[5]) { const w = 1 + Math.min(4, tr[5]), x = Math.max(1, L - w - 3), y = top - 1 - Math.ceil(w / 2); R(x, y, w, Math.ceil(w / 2) + 1, '#8a6a3a'); for (let k = 0; k < w; k += 2) R(x + k, y, 1, 1, '#d9b46a'); }
+    // MAGNET: a red horseshoe magnet that sparks
+    if (tr[7]) { const m = 1 + Math.min(3, tr[7] >> 1), x = Math.max(1, (L >> 1) + 2), y = top - 2 - m; R(x, y, m * 2 + 1, 1, '#c8322a'); R(x, y, 1, m + 1, '#c8322a'); R(x + m * 2, y, 1, m + 1, '#c8322a'); R(x, y + m, 1, 1, '#ddd'); R(x + m * 2, y + m, 1, 1, '#ddd'); if (tr[7] >= 4 && ((t * 6) | 0) % 3 === 0) R(x + m, y + m, 1, 1, '#9fe8ff'); }
+  }
+  function drawBody(g, st, t, fire) {
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS, y * CS, w * CS, h * CS); };
     const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
     if (st === 0) { R(0, 0, 6, 1, '#7a5230'); R(1, 0, 1, 1, '#5e3d22'); R(5, -2, 2, 3, '#9aa3ad'); R(5, -3, 2, 1, '#c33d2e'); R(3, -1, 1, 3, '#e9e2c8'); R(4, 1, 1, 1, '#e9e2c8'); return; }
@@ -404,7 +426,7 @@ const GAME = {
     g.save(); g.translate(Math.round(sx), Math.round(sy + bob)); g.imageSmoothingEnabled = false;
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS * f - (f < 0 ? w * CS : 0), y * CS, w * CS, h * CS); };
     // little jets under the feet keep him up
-    const jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0); g.globalAlpha = .9; R(-2, 4, 1, jf, '#ffd66b'); R(1, 4, 1, jf, '#ffd66b'); g.globalAlpha = .5; R(-2, 4 + jf, 1, 1, '#ff8a2e'); R(1, 4 + jf, 1, 1, '#ff8a2e'); g.globalAlpha = 1;
+    const tj = tierOf(S ? S.up[6] : 0), jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1); g.globalAlpha = .9; R(-2, 4, 1, jf, '#ffd66b'); R(1, 4, 1, jf, '#ffd66b'); if (tj >= 2) { R(-3, 3, 2, 1, '#8a8f99'); R(1, 3, 2, 1, '#8a8f99'); } if (tj >= 5) { R(-3, 4, 1, jf - 1, '#ff8a2e'); R(2, 4, 1, jf - 1, '#ff8a2e'); } g.globalAlpha = .5; R(-2, 4 + jf, 1, 1, '#ff8a2e'); R(1, 4 + jf, 1, 1, '#ff8a2e'); g.globalAlpha = 1;
     R(-2, 2, 1, 2, '#3a3340'); R(1, 2, 1, 2, '#3a3340'); R(-2, -1, 4, 3, '#f2c84b'); R(-2, 1, 4, 1, '#c99a2e'); R(-3, -1, 1, 2, '#8a8f99');
     R(-2, -4, 4, 3, '#e9e2d0'); R(-1, -3, 3, 1, '#243a4a'); R(1, -3, 1, 1, '#6fd6ff'); R(-2, -5, 4, 1, '#c8452f'); R(-1, -6, 2, 1, '#c8452f');
     g.translate(0, -CS); g.rotate(P.aim); if (Math.cos(P.aim) < 0) g.scale(1, -1);
