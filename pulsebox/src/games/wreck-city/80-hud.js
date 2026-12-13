@@ -11,7 +11,22 @@
     if (GS.mode === 'zombie') { const v = K.view, cx = (v.x0 + v.x1) / 2, cy = (v.y0 + v.y1) / 2, r = Math.hypot(v.x1 - v.x0, v.y1 - v.y0) / 2;
       const gr = g.createRadialGradient(cx, cy, r * .3, cx, cy, r); gr.addColorStop(0, 'rgba(20,40,28,.12)'); gr.addColorStop(1, 'rgba(6,14,10,.72)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); }
     // the aim lock: a red ring on whoever the shots will hit
-    const lk = GS.lock; if (lk && !lk.dead && !GS.pl.dead) { const sp = toScreen(lk.x, lk.y, 26); if (sp) { const r = 22 + Math.sin(K.t * 10) * 2; g.strokeStyle = '#14161c'; g.lineWidth = 6; g.beginPath(); g.arc(sp[0], sp[1], r, 0, TAU); g.stroke(); g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.beginPath(); g.moveTo(sp[0] + Math.cos(a) * (r - 6), sp[1] + Math.sin(a) * (r - 6)); g.lineTo(sp[0] + Math.cos(a) * (r + 8), sp[1] + Math.sin(a) * (r + 8)); g.stroke(); } } }
+    // the aim lock: four corner brackets snap in around whoever the shots will hit (gold for a boss), with their health under it.
+    // It fades once you stop shooting at them
+    const lk = GS.lock, fade = GS.touch ? 1 - Math.max(0, (K.t - (GS.lockUse || 0) - .5) / .4) : 1;
+    if (lk && !lk.dead && !GS.pl.dead && fade > 0) { const bg = bigOf(lk), sp = toScreen(lk.x, lk.y, 24 * bg); if (sp) {
+      const age = K.t - (GS.lockAt || 0), cl = Math.min(1, age / .16), e = 1 - (1 - cl) * (1 - cl), col = lk.boss ? '#ffc23d' : '#ff4040';
+      const r = (17 + 7 * Math.min(bg, 2.2)) * (1 + (1 - e) * 1.3) + Math.sin(K.t * 7) * 1.2, L = r * .5, sp0 = K.t * .9 + (1 - e) * 1.6;
+      g.save(); g.globalAlpha = fade * (.35 + .65 * e); g.lineCap = 'round'; g.lineJoin = 'round';
+      for (const [lw, c] of [[7, 'rgba(10,12,16,.85)'], [3.2, col]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath();
+        for (let k = 0; k < 4; k++) { const a = sp0 + k * Math.PI / 2 + Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a), cx = sp[0] + ca * r, cy = sp[1] + sa * r;
+          // an L at each corner: two arms running back along the square's sides
+          const t1 = a + Math.PI * .75, t2 = a - Math.PI * .75; g.moveTo(cx + Math.cos(t1) * L, cy + Math.sin(t1) * L); g.lineTo(cx, cy); g.lineTo(cx + Math.cos(t2) * L, cy + Math.sin(t2) * L); }
+        g.stroke(); }
+      if (e >= 1) { g.fillStyle = 'rgba(10,12,16,.85)'; g.beginPath(); g.arc(sp[0], sp[1], 4, 0, TAU); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(sp[0], sp[1], 2.2, 0, TAU); g.fill(); }
+      if (lk.max && (lk.hp < lk.max || lk.boss)) { const w = lk.boss ? 54 : 34, y = sp[1] + r + 9, f = Math.max(0, lk.hp / lk.max);
+        g.fillStyle = 'rgba(10,12,16,.85)'; g.fillRect(sp[0] - w / 2 - 2, y - 2, w + 4, 8); g.fillStyle = '#3a1416'; g.fillRect(sp[0] - w / 2, y, w, 4); g.fillStyle = col; g.fillRect(sp[0] - w / 2, y, w * f, 4); }
+      g.restore(); } }
     // the dead police noticing you: a yellow ? fills in while they look, a red ! for a moment once they've spotted you
     if (!GS.pl.dead) for (const p of GS.peds) {
       if (p.dead || !(p.spot > .05) || !KINDS[p.kind].law) continue;

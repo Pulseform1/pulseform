@@ -111,6 +111,59 @@
   // parts: [shape, x, y, z, sx, sy, sz, colour, rx, ry, rz]. Shapes: b box, c cylinder, k cone, s sphere, t ring.
   // A hat's parts sit on the head (its centre; x is the way the face looks, y up). A body piece's parts sit on the
   // body (feet at 0). Drawn in the 3D world and on the wardrobe's paper-doll alike, from the same numbers.
+  // ---- gear models, built from parts. Part: [shape, x, y, z, sx, sy, sz, colour, rx, ry, rz] in the body frame
+  // (faces +x, back is -x, feet at y 0, torso 9.5 deep x 14 wide centred at y 22) or, with head: true, the head frame
+  // a rod (cylinder or box) from point a to point b
+  function seg(sh, a, b, w, col, d) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz);
+    return [sh, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, L, d || w, col, Math.atan2(dz, dy), 0, Math.atan2(-dx, Math.hypot(dy, dz))];
+  }
+  // parts laid out flat (y up, z across), then turned by ang about the x axis and moved to (cy, cz)
+  function tilt(cy, cz, ang, list) {
+    const c = Math.cos(ang), s = Math.sin(ang);
+    return list.map(q => { const r = q.slice(); r[2] = cy + q[2] * c - q[3] * s; r[3] = cz + q[2] * s + q[3] * c; r[8] = (q[8] || 0) + ang; r[9] = q[9] || 0; r[10] = q[10] || 0; return r; });
+  }
+  const HP = Math.PI / 2;
+  // acoustic guitar slung across the back, neck up over the right shoulder, strap across the chest
+  const GEAR_GUITAR = tilt(19, -1, .62, [
+    ['s', -6.7, -4.2, 0, 3.2, 13.6, 14.2, '#4a230c'], ['s', -6.7, 4.4, 0, 3.2, 10.8, 11.2, '#4a230c'],          // sides
+    ['s', -7.3, -4.2, 0, 3.2, 12.8, 13.4, '#d98b3a'], ['s', -7.3, 4.4, 0, 3.2, 10, 10.4, '#d98b3a'],            // top
+    ['t', -8.85, 2.2, 0, 5.4, 5.4, 3, '#f2ddb0', 0, HP], ['c', -8.75, 2.2, 0, 4.2, .3, 4.2, '#1a0d05', 0, 0, HP],  // sound hole
+    ['b', -8.8, -6.4, 0, .7, 1.3, 5.6, '#2a1408'], ['b', -8.95, -6.1, 0, .3, .3, 4.4, '#f2ddb0'],                 // bridge
+    ['b', -8.5, -1.6, 2.8, .3, 5, 3.2, '#7a3a14', 0, 0, 0],                                                         // pick guard
+    ['b', -7.9, 15.4, 0, 1.6, 17, 2.4, '#7a4420'], ['b', -8.75, 15.8, 0, .4, 16.2, 2.2, '#1e0f06'],              // neck, fretboard
+    ['b', -8.98, 12, 0, .15, .25, 2.2, '#c8c8c8'], ['b', -8.98, 16, 0, .15, .25, 2.2, '#c8c8c8'], ['b', -8.98, 20, 0, .15, .25, 2.2, '#c8c8c8'],
+    ['b', -9.1, 8.4, .55, .12, 29.6, .12, '#eeeeee'], ['b', -9.1, 8.4, -.55, .12, 29.6, .12, '#eeeeee'],         // strings
+    ['b', -7.9, 26.2, 0, 1.4, 5.2, 3.4, '#2a1408'],                                                                // headstock
+    ['s', -7.9, 25, 2.3, 1, 1.1, 1.4, '#e0e0e0'], ['s', -7.9, 27.2, 2.3, 1, 1.1, 1.4, '#e0e0e0'], ['s', -7.9, 25, -2.3, 1, 1.1, 1.4, '#e0e0e0'], ['s', -7.9, 27.2, -2.3, 1, 1.1, 1.4, '#e0e0e0'],
+  ]).concat([
+    ['b', 5.05, 22.4, 0, .7, 24, 2.6, '#22242c', -.62], ['b', 5.4, 22.4, 0, .3, 24, .7, '#e0263a', -.62],          // strap across the chest
+    ['b', 0, 29.2, -4.6, 10.4, .7, 2.6, '#22242c'],                                                                 // over the shoulder
+  ]);
+  // feathered wings: each feather a flattened sphere fanned out from the shoulder blade
+  function wing(sd) {
+    const out = [], root = [-7.4, 26.5, sd * 4];
+    [[1.05, 15, '#ffffff'], [.62, 19, '#eef3ff'], [.2, 18, '#ffffff'], [-.2, 15, '#e4ecff'], [-.58, 11, '#ffffff']].forEach(([ph, L, c], i) => {
+      const dy = Math.sin(ph), dz = sd * Math.cos(ph);
+      out.push(['s', root[0] - i * .25, root[1] + dy * L * .48, root[2] + dz * L * .48, 1.3, 4.4, L, c, sd > 0 ? -ph : ph]); });
+    out.push(['s', -7.6, 30.5, sd * 10, 1.8, 4, 16, '#ffffff', sd > 0 ? -.75 : .75]);                              // the bony top edge
+    return out;
+  }
+  // the zombie arm: a dead green arm reaching up out of your back, torn sleeve, a bone showing, clawed hand
+  const ZA = { sh: [-5.6, 25, 3.6], el: [-10.5, 32.5, 6.4], wr: [-9.2, 40.5, 8.2] };
+  const GEAR_ARM = [
+    seg('c', [-4.6, 24.6, 3.2], [-7.4, 28, 4.6], 5.4, '#4a5a3a'), ['s', -7.2, 27.6, 4.6, 5, 2.4, 5, '#3a4a2c'],   // torn sleeve
+    seg('c', ZA.sh, ZA.el, 3.4, '#86b25e'), ['s', ...ZA.el, 3.8, 3.8, 3.8, '#7ea657'],
+    seg('c', ZA.el, ZA.wr, 3, '#8fbf6a'), ['s', ...ZA.wr, 3.2, 3, 3.6, '#8fbf6a'],
+    seg('c', [-10.6, 32.6, 6.4], [-12.8, 34.4, 7.4], .9, '#efe6cc'), ['s', -12.9, 34.5, 7.4, 1.3, 1.3, 1.3, '#efe6cc'], // bone out of the elbow
+    ['s', -9.4, 35.8, 7.6, 1.2, 3.6, 2.6, '#6a1c1c'], ['s', -7.4, 29.6, 5.2, .9, 2.6, 2, '#6a1c1c'],                // wounds
+    ['b', -8.8, 43, 8.4, 2, 4.2, 4.4, '#8fbf6a', .2, 0, .15],                                                       // palm
+  ].concat([-1.6, -.55, .55, 1.6].flatMap((z, i) => { const b = [-8.6, 44.8, 8.4 + z], m = [-8.9 + i * .1, 48 - Math.abs(z) * .5, 8.6 + z * 1.25], t = [-6.9, 50 - Math.abs(z) * .7, 8.7 + z * 1.4];
+    return [seg('c', b, m, 1, '#8fbf6a'), seg('c', m, t, .85, '#7ea657'), seg('k', t, [t[0] + 1.3, t[1] - .6, t[2]], .7, '#3a2a1c')]; }),
+    [seg('c', [-8.4, 42.2, 6.2], [-7.6, 45, 5.2], 1.1, '#8fbf6a')]);
+  // a gold chain: links strung around the neck, hanging lower on the chest
+  const GEAR_CHAIN = Array.from({ length: 22 }, (_, i) => { const a = i / 22 * Math.PI * 2, x = Math.cos(a) * 5.6, z = Math.sin(a) * 7.4, y = 27.4 - Math.max(0, Math.cos(a)) * 3.6 + Math.max(0, -Math.cos(a)) * 1.6;
+    return ['s', x, y, z, 1.25, 1.25, 1.25, i % 2 ? '#c8961a' : '#f0c43a']; });
   const COSM = [
     // skins
     { id: 'skin:default', slot: 'skin', name: 'Survivor', rar: 'common', price: 0, d: { skin: '#e8b48a', hair: '#2b1d14' } },
@@ -144,23 +197,23 @@
     { id: 'outfit:royal', slot: 'outfit', name: 'Royal Robes', rar: 'mythic', how: 'ach:story_done', d: { shirt: '#8a2be2', pants: '#e8b923' } },
     // hats
     { id: 'hat:none', slot: 'hat', name: 'No Hat', rar: 'common', price: 0, d: { p: [] } },
-    { id: 'hat:cap', slot: 'hat', name: 'Ball Cap', rar: 'common', price: 700, d: { p: [['s', 0, 1.8, 0, 16.8, 11, 16.8, '#2c64c9'], ['b', 7.6, 3.4, 0, 6.5, 1.3, 10, '#2c64c9', 0, 0, -.15]] } },
-    { id: 'hat:beanie', slot: 'hat', name: 'Beanie', rar: 'rare', how: 'lvl:5', d: { p: [['s', 0, 2.4, 0, 17, 13, 17, '#e0453a'], ['c', 0, 2.2, 0, 17.6, 3.2, 17.6, '#c03028'], ['s', 0, 10.4, 0, 4.4, 4.4, 4.4, '#ffffff']] } },
-    { id: 'hat:cowboy', slot: 'hat', name: 'Stetson', rar: 'rare', price: 2800, d: { p: [['c', 0, 4.6, 0, 30, 1.3, 28, '#8a5a30'], ['c', 0, 9, 0, 13, 9, 13, '#8a5a30'], ['c', 0, 6.4, 0, 13.6, 2, 13.6, '#3a2010']] } },
-    { id: 'hat:bucket', slot: 'hat', name: 'Bucket Hat', rar: 'common', price: 1100, d: { p: [['c', 0, 4.2, 0, 23, 1.4, 23, '#c8b48a'], ['c', 0, 7.6, 0, 16.6, 6.6, 16.6, '#c8b48a'], ['c', 0, 5.6, 0, 17, 1.8, 17, '#6b5a3a']] } },
-    { id: 'hat:hardhat', slot: 'hat', name: 'Hard Hat', rar: 'common', price: 1500, d: { p: [['s', 0, 2.6, 0, 17.4, 12, 17.4, '#ffd23f'], ['c', 0, 2.4, 0, 21, 1, 21, '#ffd23f']] } },
-    { id: 'hat:party', slot: 'hat', name: 'Party Cone', rar: 'rare', price: 3200, d: { p: [['k', 0, 12.4, 0, 9, 13, 9, '#ff4dd2'], ['s', 0, 19.4, 0, 3.4, 3.4, 3.4, '#ffd23f']] } },
-    { id: 'hat:chef', slot: 'hat', name: 'Chef', rar: 'rare', price: 3500, d: { p: [['c', 0, 8, 0, 13, 7, 13, '#ffffff'], ['s', 0, 13.5, 0, 17, 9, 17, '#ffffff']] } },
-    { id: 'hat:tophat', slot: 'hat', name: 'Top Hat', rar: 'epic', price: 9000, lvl: 10, d: { p: [['c', 0, 5.6, 0, 20, 1.3, 20, '#14161c'], ['c', 0, 13, 0, 12.6, 15, 12.6, '#14161c'], ['c', 0, 7.6, 0, 13, 2.6, 13, '#e0263a']] } },
-    { id: 'hat:helmet', slot: 'hat', name: 'Moto Helmet', rar: 'epic', price: 11000, lvl: 12, d: { p: [['s', 0, 1, 0, 18.6, 18.6, 18.6, '#e0263a'], ['b', 6.8, .6, 0, 3, 6.4, 12, '#14161c']] } },
-    { id: 'hat:viking', slot: 'hat', name: 'Viking', rar: 'epic', how: 'lvl:30', d: { p: [['s', 0, 2.4, 0, 17.4, 12.5, 17.4, '#8a8f99'], ['k', 0, 7.5, 9, 4, 10, 4, '#f0ead8', .9], ['k', 0, 7.5, -9, 4, 10, 4, '#f0ead8', -.9]] } },
-    { id: 'hat:horns', slot: 'hat', name: 'Devil Horns', rar: 'epic', price: 13000, lvl: 15, d: { p: [['k', 1, 8.6, 3.8, 3, 7, 3, '#e0263a', .35], ['k', 1, 8.6, -3.8, 3, 7, 3, '#e0263a', -.35]] } },
-    { id: 'hat:headphones', slot: 'hat', name: 'Headphones', rar: 'rare', price: 4200, d: { p: [['t', 0, 1.5, 0, 18.5, 18.5, 18.5, '#14161c', 0, Math.PI / 2], ['c', 0, 0, 8.6, 6.4, 3, 6.4, '#ff4dd2', Math.PI / 2], ['c', 0, 0, -8.6, 6.4, 3, 6.4, '#ff4dd2', Math.PI / 2]] } },
-    { id: 'hat:crown', slot: 'hat', name: 'Crown', rar: 'legendary', price: 60000, lvl: 30, d: { p: [['c', 0, 7.2, 0, 13.6, 5, 13.6, '#e8b923'], ['k', 0, 11.4, 5.2, 3, 4.5, 3, '#e8b923'], ['k', 0, 11.4, -5.2, 3, 4.5, 3, '#e8b923'], ['k', 5.2, 11.4, 0, 3, 4.5, 3, '#e8b923'], ['k', -5.2, 11.4, 0, 3, 4.5, 3, '#e8b923'], ['s', 6.7, 7.2, 0, 2.4, 2.4, 2.4, '#e0263a']] } },
-    { id: 'hat:halo', slot: 'hat', name: 'Halo', rar: 'legendary', how: 'lvl:75', d: { p: [['t', 0, 15, 0, 13, 13, 13, '#fff3a0', Math.PI / 2]], glow: '#fff3a0' } },
-    { id: 'hat:cone', slot: 'hat', name: 'Traffic Cone', rar: 'epic', how: 'ach:course_10', d: { p: [['k', 0, 12, 0, 12, 14, 12, '#ff8a00'], ['c', 0, 10, 0, 9.5, 2.4, 9.5, '#ffffff']] } },
-    { id: 'hat:pumpkin', slot: 'hat', name: 'Pumpkin Head', rar: 'epic', how: 'season:halloween', d: { p: [['s', 0, .8, 0, 19.6, 17, 19.6, '#ff8a00'], ['c', 0, 9.6, 0, 2, 4, 2, '#3e7d4a'], ['b', 8.8, 2, 0, 1, 3, 7, '#14161c']] } },
-    { id: 'hat:santa', slot: 'hat', name: 'Santa Hat', rar: 'epic', how: 'season:christmas', d: { p: [['k', -1, 10, 0, 15, 13, 15, '#e0263a', 0, 0, .35], ['c', 0, 4, 0, 17.6, 3.4, 17.6, '#ffffff'], ['s', -6, 15.5, 0, 4.2, 4.2, 4.2, '#ffffff']] } },
+    { id: 'hat:cap', slot: 'hat', name: 'Ball Cap', rar: 'common', price: 700, d: { p: [['s', 0, 2.2, 0, 17.6, 12.2, 17.6, '#2c64c9'], ['b', 7.6, 3.4, 0, 6.5, 1.3, 10, '#2c64c9', 0, 0, -.15], ['s', 0, 8.2, 0, 1.8, 1.2, 1.8, '#1f4ea8'], ['b', 6.4, 4.2, 0, 1.2, 3.4, 4.2, '#ffffff', 0, 0, .35], ['b', 6.6, 4.3, 0, 1.25, 2, 2.4, '#e0263a', 0, 0, .35], ['b', 10.8, 2.9, 0, .5, .9, 9.6, '#1f4ea8', 0, 0, -.15]] } },
+    { id: 'hat:beanie', slot: 'hat', name: 'Beanie', rar: 'rare', how: 'lvl:5', d: { p: [['s', 0, 2.4, 0, 17, 13, 17, '#e0453a'], ['c', 0, 2.2, 0, 17.6, 3.2, 17.6, '#c03028'], ['s', 0, 10.4, 0, 4.4, 4.4, 4.4, '#ffffff'], ['c', 0, 2.2, 0, 17.8, .5, 17.8, '#ffffff'], ['s', 1.6, 11.4, 1, 1.6, 1.6, 1.6, '#f0f0f0'], ['s', -1.4, 11, -1.2, 1.8, 1.8, 1.8, '#f0f0f0']] } },
+    { id: 'hat:cowboy', slot: 'hat', name: 'Stetson', rar: 'rare', price: 2800, d: { p: [['c', 0, 4.6, 0, 30, 1.3, 28, '#8a5a30'], ['c', 0, 9, 0, 13, 9, 13, '#8a5a30'], ['c', 0, 6.4, 0, 13.6, 2, 13.6, '#3a2010'], ['b', 0, 13.4, 0, 6, 1.4, 1.6, '#6e4422'], ['b', 6.8, 6.4, 0, .4, 1.8, 2.4, '#d8c080'], ['c', 0, 4, 0, 30.4, .5, 28.4, '#6e4422']] } },
+    { id: 'hat:bucket', slot: 'hat', name: 'Bucket Hat', rar: 'common', price: 1100, d: { p: [['c', 0, 4.2, 0, 23, 1.4, 23, '#c8b48a'], ['c', 0, 7.6, 0, 16.6, 6.6, 16.6, '#c8b48a'], ['c', 0, 5.6, 0, 17, 1.8, 17, '#6b5a3a'], ['c', 0, 10.9, 0, 15, .6, 15, '#b8a47a'], ['s', 8.3, 5.6, 2, .5, .9, .9, '#d8d8d8'], ['s', 8.3, 5.6, -2, .5, .9, .9, '#d8d8d8']] } },
+    { id: 'hat:hardhat', slot: 'hat', name: 'Hard Hat', rar: 'common', price: 1500, d: { p: [['s', 0, 2.6, 0, 17.4, 12, 17.4, '#ffd23f'], ['c', 0, 2.4, 0, 21, 1, 21, '#ffd23f'], ['b', 0, 8.4, 0, 14, 2, 2.6, '#f0c020'], ['b', 7.6, 3.8, 0, 3.4, 1.2, 9, '#ffd23f', 0, 0, -.15], ['b', 7.6, 5.4, 0, .3, 2.4, 3, '#e0263a']] } },
+    { id: 'hat:party', slot: 'hat', name: 'Party Cone', rar: 'rare', price: 3200, d: { p: [['k', 0, 12.4, 0, 9, 13, 9, '#ff4dd2'], ['s', 0, 19.4, 0, 3.4, 3.4, 3.4, '#ffd23f'], ['c', 0, 9.6, 0, 8.6, 1.4, 8.6, '#4dfcff'], ['c', 0, 13.4, 0, 6, 1.2, 6, '#ffd23f'], ['c', 0, 16.8, 0, 3.4, 1, 3.4, '#4dfcff'], ['c', 0, 6.4, 0, 9.6, 1.3, 9.6, '#ffd23f']] } },
+    { id: 'hat:chef', slot: 'hat', name: 'Chef', rar: 'rare', price: 3500, d: { p: [['c', 0, 8, 0, 13, 7, 13, '#ffffff'], ['s', 0, 13.5, 0, 17, 9, 17, '#ffffff'], ['c', 0, 5, 0, 13.6, 1.2, 13.6, '#e8e8ee'], ['s', 4, 14.6, 3, 8, 6.6, 8, '#ffffff'], ['s', -3.6, 14.8, -3.4, 8, 6.6, 8, '#ffffff'], ['s', -3, 15, 3.6, 7, 6, 7, '#f4f4f8']] } },
+    { id: 'hat:tophat', slot: 'hat', name: 'Top Hat', rar: 'epic', price: 9000, lvl: 10, d: { p: [['c', 0, 5.6, 0, 20, 1.3, 20, '#14161c'], ['c', 0, 13, 0, 12.6, 15, 12.6, '#14161c'], ['c', 0, 7.6, 0, 13, 2.6, 13, '#e0263a'], ['c', 0, 20.5, 0, 12.8, .6, 12.8, '#2a2c36'], ['b', 6.4, 8, 2.6, .6, 1.6, 2.6, '#ffffff', 0, -.2]] } },
+    { id: 'hat:helmet', slot: 'hat', name: 'Moto Helmet', rar: 'epic', price: 11000, lvl: 12, d: { p: [['s', 0, 1, 0, 18.6, 18.6, 18.6, '#e0263a'], ['b', 6.8, .6, 0, 3, 6.4, 12, '#14161c'], ['b', 7.9, .6, 0, .3, 6.6, 12.4, '#3a4050'], ['b', 8.1, 2.6, 2.4, .2, 1.6, 3.6, '#8fa8d8'], ['c', 0, -4.6, 0, 18, 1.4, 18, '#14161c']] } },
+    { id: 'hat:viking', slot: 'hat', name: 'Viking', rar: 'epic', how: 'lvl:30', d: { p: [['s', 0, 2.4, 0, 17.4, 12.5, 17.4, '#8a8f99'], ['k', 0, 7.5, 9, 4, 10, 4, '#f0ead8', .9], ['k', 0, 7.5, -9, 4, 10, 4, '#f0ead8', -.9], ['c', 0, 2.6, 0, 17.8, 2, 17.8, '#6a5030'], ['s', 8.7, 2.6, 0, 1.2, 1.2, 1.2, '#c8ccd4'], ['s', 6.2, 2.6, 6.2, 1.2, 1.2, 1.2, '#c8ccd4'], ['s', 6.2, 2.6, -6.2, 1.2, 1.2, 1.2, '#c8ccd4'], ['b', 0, 7.6, 0, 1.6, 1.6, 15, '#6a7078', HP]] } },
+    { id: 'hat:horns', slot: 'hat', name: 'Devil Horns', rar: 'epic', price: 13000, lvl: 15, d: { p: [['k', 1, 8.6, 3.8, 3, 7, 3, '#e0263a', .35], ['k', 1, 8.6, -3.8, 3, 7, 3, '#e0263a', -.35], ['k', 1.4, 13.2, 4.8, 1.6, 3, 1.6, '#a0101a', .7], ['k', 1.4, 13.2, -4.8, 1.6, 3, 1.6, '#a0101a', -.7]] } },
+    { id: 'hat:headphones', slot: 'hat', name: 'Headphones', rar: 'rare', price: 4200, d: { p: [['t', 0, 1.5, 0, 18.5, 18.5, 18.5, '#14161c', 0, Math.PI / 2], ['c', 0, 0, 8.6, 6.4, 3, 6.4, '#ff4dd2', Math.PI / 2], ['c', 0, 0, -8.6, 6.4, 3, 6.4, '#ff4dd2', Math.PI / 2], ['b', 0, 9.2, 0, 4, 1.4, 9, '#ff4dd2'], ['c', 0, 0, 9.8, 4.4, .6, 4.4, '#14161c', HP], ['c', 0, 0, -9.8, 4.4, .6, 4.4, '#14161c', HP], ['c', 0, 0, 7.2, 6.8, 1.6, 6.8, '#2a2c36', HP], ['c', 0, 0, -7.2, 6.8, 1.6, 6.8, '#2a2c36', HP]] } },
+    { id: 'hat:crown', slot: 'hat', name: 'Crown', rar: 'legendary', price: 60000, lvl: 30, d: { p: [['c', 0, 7.2, 0, 13.6, 5, 13.6, '#e8b923'], ['k', 0, 11.4, 5.2, 3, 4.5, 3, '#e8b923'], ['k', 0, 11.4, -5.2, 3, 4.5, 3, '#e8b923'], ['k', 5.2, 11.4, 0, 3, 4.5, 3, '#e8b923'], ['k', -5.2, 11.4, 0, 3, 4.5, 3, '#e8b923'], ['s', 6.7, 7.2, 0, 2.4, 2.4, 2.4, '#e0263a'], ['c', 0, 5, 0, 14.2, 1.2, 14.2, '#c8961a'], ['s', 0, 14.4, 5.2, 1.4, 1.4, 1.4, '#ffe680'], ['s', 0, 14.4, -5.2, 1.4, 1.4, 1.4, '#ffe680'], ['s', 5.2, 14.4, 0, 1.4, 1.4, 1.4, '#ffe680'], ['s', -5.2, 14.4, 0, 1.4, 1.4, 1.4, '#ffe680'], ['s', 0, 7.2, 6.7, 2, 2, 2, '#2c64c9'], ['s', 0, 7.2, -6.7, 2, 2, 2, '#2fb85a'], ['s', -6.7, 7.2, 0, 2, 2, 2, '#e0263a'], ['c', 0, 5.6, 0, 13, 3, 13, '#7a1a8a']] } },
+    { id: 'hat:halo', slot: 'hat', name: 'Halo', rar: 'legendary', how: 'lvl:75', d: { p: [['t', 0, 15, 0, 13, 13, 13, '#fff3a0', Math.PI / 2], ['t', 0, 15, 0, 13.6, 13.6, 6, '#ffffff', HP]], glow: '#fff3a0' } },
+    { id: 'hat:cone', slot: 'hat', name: 'Traffic Cone', rar: 'epic', how: 'ach:course_10', d: { p: [['k', 0, 12, 0, 12, 14, 12, '#ff8a00'], ['c', 0, 10, 0, 9.5, 2.4, 9.5, '#ffffff'], ['c', 0, 15.6, 0, 6.2, 1.8, 6.2, '#ffffff'], ['b', 0, 5.1, 0, 15, 1.4, 15, '#ff8a00'], ['b', 0, 4.3, 0, 15.4, .4, 15.4, '#3a3f4c']] } },
+    { id: 'hat:pumpkin', slot: 'hat', name: 'Pumpkin Head', rar: 'epic', how: 'season:halloween', d: { p: [['s', 0, .8, 0, 19.6, 17, 19.6, '#ff8a00'], ['c', 0, 9.6, 0, 2, 4, 2, '#3e7d4a'], ['b', 8.8, 2, 0, 1, 3, 7, '#14161c'], ['b', 9.4, 3.4, 3.4, 1.4, 2.6, 3, '#14161c', -.3], ['b', 9.4, 3.4, -3.4, 1.4, 2.6, 3, '#14161c', .3], ['b', 9, -2.4, 0, 1.4, 2, 9, '#14161c'], ['b', 9.3, -1.2, 2.2, 1.2, 1.2, 1.4, '#14161c'], ['b', 9.3, -1.2, -2.2, 1.2, 1.2, 1.4, '#14161c'], ['s', 0, .8, 0, 12, 16.4, 20.4, '#f07a00'], ['k', 1.6, 11.6, 1, 2, 3, .6, '#3e7d4a', 0, 0, -1]] } },
+    { id: 'hat:santa', slot: 'hat', name: 'Santa Hat', rar: 'epic', how: 'season:christmas', d: { p: [['k', -1, 10, 0, 15, 13, 15, '#e0263a', 0, 0, .35], ['c', 0, 4, 0, 17.6, 3.4, 17.6, '#ffffff'], ['s', -6, 15.5, 0, 4.2, 4.2, 4.2, '#ffffff'], ['c', 0, 4, 0, 18.2, 1.2, 18.2, '#f0f0f0']] } },
     // seasonal rewards (seasonal challenges, 73-season.js): earned once, kept for good
     { id: 'outfit:parka', slot: 'outfit', name: 'Winter Parka', rar: 'rare', how: 'sea:winter', d: { shirt: '#c8323a', pants: '#2a3550' } },
     { id: 'outfit:elf', slot: 'outfit', name: 'Elf Suit', rar: 'epic', how: 'sea:christmas', d: { shirt: '#2f9e4f', pants: '#e0263a', band: '#ffd23f' } },
@@ -168,24 +221,24 @@
     { id: 'outfit:scarecrow', slot: 'outfit', name: 'Scarecrow', rar: 'rare', how: 'sea:fall', d: { shirt: '#c8783a', pants: '#4a5a8a', band: '#d8b050' } },
     { id: 'outfit:bones', slot: 'outfit', name: 'Skeleton Costume', rar: 'epic', how: 'sea:fall', d: { shirt: '#24242c', pants: '#e8e2d0', band: '#e8e2d0' } },
     { id: 'outfit:vampire', slot: 'outfit', name: 'Vampire', rar: 'legendary', how: 'sea:halloween', d: { shirt: '#14161c', pants: '#14161c', band: '#a0101a' } },
-    { id: 'hat:earmuffs', slot: 'hat', name: 'Earmuffs', rar: 'rare', how: 'sea:winter', d: { p: [['t', 0, 1.5, 0, 18.5, 18.5, 18.5, '#d8dce4', 0, Math.PI / 2], ['s', 0, 0, 8.8, 6.6, 6.6, 4, '#ff6fa8'], ['s', 0, 0, -8.8, 6.6, 6.6, 4, '#ff6fa8']] } },
+    { id: 'hat:earmuffs', slot: 'hat', name: 'Earmuffs', rar: 'rare', how: 'sea:winter', d: { p: [['t', 0, 1.5, 0, 18.5, 18.5, 18.5, '#d8dce4', 0, Math.PI / 2], ['s', 0, 0, 8.8, 6.6, 6.6, 4, '#ff6fa8'], ['s', 0, 0, -8.8, 6.6, 6.6, 4, '#ff6fa8'], ['s', 0, 0, 11.6, 4, 4, 1.4, '#ffffff'], ['s', 0, 0, -11.6, 4, 4, 1.4, '#ffffff']] } },
     { id: 'hat:flowers', slot: 'hat', name: 'Flower Crown', rar: 'epic', how: 'sea:spring', d: { p: [['t', 0, 7, 0, 15, 15, 15, '#4f8a3a', Math.PI / 2], ['s', 7, 7.6, 0, 3.8, 3.8, 3.8, '#ff6fa8'], ['s', -7, 7.6, 0, 3.8, 3.8, 3.8, '#ffd23f'], ['s', 0, 7.6, 7, 3.8, 3.8, 3.8, '#ffffff'], ['s', 0, 7.6, -7, 3.8, 3.8, 3.8, '#b07aff'], ['s', 5, 7.6, 5, 3.4, 3.4, 3.4, '#ff8a3d'], ['s', -5, 7.6, -5, 3.4, 3.4, 3.4, '#ff6fa8']] } },
-    { id: 'hat:sunhat', slot: 'hat', name: 'Straw Sun Hat', rar: 'rare', how: 'sea:summer', d: { p: [['c', 0, 4.6, 0, 30, 1.2, 30, '#e8c878'], ['c', 0, 8.4, 0, 13, 7, 13, '#e8c878'], ['c', 0, 6.2, 0, 13.6, 2, 13.6, '#e0263a']] } },
-    { id: 'hat:witch', slot: 'hat', name: 'Witch Hat', rar: 'epic', how: 'sea:fall', d: { p: [['c', 0, 4.6, 0, 30, 1.2, 30, '#1c1626'], ['k', -1, 14, 0, 13, 18, 13, '#1c1626', 0, 0, .25], ['c', 0, 6.4, 0, 14, 2.4, 14, '#ff8a00']] } },
+    { id: 'hat:sunhat', slot: 'hat', name: 'Straw Sun Hat', rar: 'rare', how: 'sea:summer', d: { p: [['c', 0, 4.6, 0, 30, 1.2, 30, '#e8c878'], ['c', 0, 8.4, 0, 13, 7, 13, '#e8c878'], ['c', 0, 6.2, 0, 13.6, 2, 13.6, '#e0263a'], ['s', 6, 6.6, 5, 3, 3, 3, '#ff6fa8'], ['s', 7.2, 6.6, 2.6, 2.4, 2.4, 2.4, '#ffffff'], ['c', 0, 4.2, 0, 30.4, .4, 30.4, '#c8a858']] } },
+    { id: 'hat:witch', slot: 'hat', name: 'Witch Hat', rar: 'epic', how: 'sea:fall', d: { p: [['c', 0, 4.6, 0, 30, 1.2, 30, '#1c1626'], ['k', -1, 14, 0, 13, 18, 13, '#1c1626', 0, 0, .25], ['c', 0, 6.4, 0, 14, 2.4, 14, '#ff8a00'], ['b', 6.8, 6.4, 0, .6, 2, 2.6, '#ffd23f'], ['b', 6.9, 6.4, 0, .6, 1.2, 1.6, '#1c1626']] } },
     { id: 'trail:snow', slot: 'trail', name: 'Snowfall', rar: 'epic', how: 'sea:winter', d: { cols: ['#ffffff', '#dff2ff', '#bfe6ff'] } },
     // accessories
     { id: 'acc:none', slot: 'acc', name: 'Nothing', rar: 'common', price: 0, d: { p: [] } },
-    { id: 'acc:shades', slot: 'acc', name: 'Shades', rar: 'common', price: 900, d: { head: true, p: [['b', 7.3, 1.2, 0, 1.6, 2.6, 11.4, '#14161c']] } },
-    { id: 'acc:bandana', slot: 'acc', name: 'Face Bandana', rar: 'common', price: 1200, d: { head: true, p: [['b', 6.8, -2.6, 0, 2.4, 4, 12.4, '#2c64c9']] } },
-    { id: 'acc:gasmask', slot: 'acc', name: 'Gas Mask', rar: 'epic', price: 8000, lvl: 8, d: { head: true, p: [['b', 6.6, -1.2, 0, 3.4, 8, 12, '#3a3f4c'], ['c', 8.4, 1.8, 2.8, 3.6, 1.2, 3.6, '#8fd0ff', 0, 0, Math.PI / 2], ['c', 8.4, 1.8, -2.8, 3.6, 1.2, 3.6, '#8fd0ff', 0, 0, Math.PI / 2], ['c', 9.6, -3.6, 0, 4.6, 3.6, 4.6, '#5a6270', 0, 0, Math.PI / 2]] } },
-    { id: 'acc:backpack', slot: 'acc', name: 'Backpack', rar: 'rare', how: 'lvl:10', d: { p: [['b', -7.6, 23, 0, 5, 11, 10, '#3e7d4a'], ['b', -7.8, 27.6, 0, 5.4, 3, 10.4, '#2f6a3a']] } },
-    { id: 'acc:scarf', slot: 'acc', name: 'Scarf', rar: 'rare', price: 2500, d: { p: [['c', 0, 29.6, 0, 11.4, 3, 15.4, '#ffd23f'], ['b', -5.8, 24.8, -3, 1.4, 8, 3, '#ffd23f']] } },
-    { id: 'acc:chain', slot: 'acc', name: 'Gold Chain', rar: 'rare', price: 5000, d: { p: [['t', 4.7, 26, 0, 9, 9, 9, '#e8b923', 0, Math.PI / 2]] } },
-    { id: 'acc:guitar', slot: 'acc', name: 'Guitar', rar: 'epic', price: 9000, lvl: 9, d: { p: [['b', -7.4, 22, 0, 1.8, 15, 7, '#a0522d', .5], ['b', -7.4, 31, 4.6, 1.2, 9, 1.6, '#3a2010', .5]] } },
-    { id: 'acc:cape', slot: 'acc', name: 'Hero Cape', rar: 'epic', price: 16000, lvl: 16, d: { p: [['b', -6.4, 18, 0, 1.2, 22, 14, '#e0263a', 0, 0, .14]] } },
-    { id: 'acc:jetpack', slot: 'acc', name: 'Jetpack', rar: 'legendary', price: 45000, lvl: 22, d: { p: [['c', -8.2, 24, 3.2, 5, 13, 5, '#8a8f99'], ['c', -8.2, 24, -3.2, 5, 13, 5, '#8a8f99'], ['k', -8.2, 16.4, 3.2, 4, 3, 4, '#ff8a00', Math.PI], ['k', -8.2, 16.4, -3.2, 4, 3, 4, '#ff8a00', Math.PI]] } },
-    { id: 'acc:wings', slot: 'acc', name: 'Angel Wings', rar: 'legendary', how: 'ach:secret_all', d: { p: [['b', -7.2, 26, 7, 1.2, 11, 13, '#ffffff', .5], ['b', -7.2, 26, -7, 1.2, 11, 13, '#ffffff', -.5]] } },
-    { id: 'acc:tail', slot: 'acc', name: 'Zombie Arm', rar: 'mythic', how: 'ach:slayer_50k', d: { p: [['b', -6, 30, 4, 3.2, 12, 3.2, '#8fbf6a', 0, 0, .8], ['s', -10, 35, 4, 4, 4, 4, '#8fbf6a']] } },
+    { id: 'acc:shades', slot: 'acc', name: 'Shades', rar: 'common', price: 900, d: { head: true, p: [['b', 7.3, 3.1, 0, 1.1, .8, 11.6, '#0c0d10'], ['b', 7.45, 1.6, 2.9, 1, 3, 4.6, '#14161c'], ['b', 7.45, 1.6, -2.9, 1, 3, 4.6, '#14161c'], ['b', 7.98, 2.3, 3.6, .2, .7, 1.6, '#6a7fa8'], ['b', 7.98, 2.3, -2.2, .2, .7, 1.6, '#6a7fa8'], ['b', 7.7, 2.5, 0, .7, .6, 1.4, '#0c0d10'], ['b', 3.6, 2.6, 6.9, 7.4, .6, .5, '#0c0d10'], ['b', 3.6, 2.6, -6.9, 7.4, .6, .5, '#0c0d10']] } },
+    { id: 'acc:bandana', slot: 'acc', name: 'Face Bandana', rar: 'common', price: 1200, d: { head: true, p: [['s', 2.6, -2.4, 0, 12.2, 6.4, 16.4, '#2c64c9'], ['k', 7.2, -6.6, 0, 1.6, 5, 8.6, '#2c64c9', Math.PI], ['s', 7.6, -2.2, 2.4, .6, 1, 1, '#ffffff'], ['s', 7.7, -3.6, -1.8, .6, 1, 1, '#ffffff'], ['s', 7.4, -5.2, 1, .6, .8, .8, '#ffffff'], ['c', 0, -.2, 0, 16, .9, 16.2, '#1f4ea8'], ['s', -7.7, -.6, 0, 2.4, 2.4, 2.4, '#1f4ea8'], ['b', -8.6, -3.6, 1, .8, 5, 1.8, '#2c64c9', .3], ['b', -8.6, -3.6, -1, .8, 5, 1.8, '#2c64c9', -.3]] } },
+    { id: 'acc:gasmask', slot: 'acc', name: 'Gas Mask', rar: 'epic', price: 8000, lvl: 8, d: { head: true, p: [['t', 0, 1.6, 0, 15.6, 15.6, 5, '#22252c', HP], ['s', 5.6, -.4, 0, 5.4, 11.6, 13, '#3a3f4c'], ['c', 7.6, 1.8, 2.9, 4.2, 1.4, 4.2, '#262a32', 0, 0, HP], ['c', 7.6, 1.8, -2.9, 4.2, 1.4, 4.2, '#262a32', 0, 0, HP], ['c', 8.3, 1.8, 2.9, 3.2, .4, 3.2, '#8fd0ff', 0, 0, HP], ['c', 8.3, 1.8, -2.9, 3.2, .4, 3.2, '#8fd0ff', 0, 0, HP], ['b', 8.5, 2.5, 3.4, .1, .5, 1, '#e8f6ff'], ['b', 8.5, 2.5, -2.4, .1, .5, 1, '#e8f6ff'], ['c', 9.2, -3.6, 0, 4.4, 3.4, 4.4, '#5a6270', 0, 0, HP], ['c', 11, -3.6, 0, 4.8, .8, 4.8, '#3a3f4c', 0, 0, HP], ['c', 11.45, -3.6, 0, 3.4, .2, 3.4, '#1a1c22', 0, 0, HP], ['c', 6.8, -4.4, 5, 2.8, 2.2, 2.8, '#5a6270', 0, 0, HP - .7]] } },
+    { id: 'acc:backpack', slot: 'acc', name: 'Backpack', rar: 'rare', how: 'lvl:10', d: { p: [['b', -7.9, 22.4, 0, 5.4, 11.6, 10.4, '#3e7d4a'], ['s', -7.9, 28, 0, 5.6, 4, 10.6, '#2f6a3a'], ['b', -10.8, 20.2, 0, 1.8, 5.4, 7.4, '#356e40'], ['b', -11.75, 22.9, 0, .2, .3, 6.4, '#c8c8c8'], ['b', -8, 22.6, 5.3, 4, 8, .6, '#2f6a3a'], ['c', -8.4, 31, 0, 3.4, 11.4, 3.4, '#c8783a', HP], ['b', -8.4, 31, 3.2, 3.6, 3.6, .7, '#3a2a1c'], ['b', -8.4, 31, -3.2, 3.6, 3.6, .7, '#3a2a1c'], ['b', 5, 23, 4.4, .7, 11, 1.8, '#2f6a3a'], ['b', 5, 23, -4.4, .7, 11, 1.8, '#2f6a3a'], ['b', 0, 29.3, 4.4, 10.2, .7, 1.8, '#2f6a3a'], ['b', 0, 29.3, -4.4, 10.2, .7, 1.8, '#2f6a3a'], ['b', 5.4, 22, 4.4, .4, 1.4, 2, '#c8c8c8'], ['b', 5.4, 22, -4.4, .4, 1.4, 2, '#c8c8c8']] } },
+    { id: 'acc:scarf', slot: 'acc', name: 'Scarf', rar: 'rare', price: 2500, d: { p: [['c', 0, 29.4, 0, 11.6, 3.4, 15.6, '#ffd23f'], ['c', 0, 29.4, 0, 11.8, .8, 15.8, '#e0453a'], ['c', 0, 30.8, 0, 10.8, .8, 14.6, '#e0453a'], ['s', 5.4, 28, 2.4, 3, 3, 3.6, '#ffd23f'], ['b', 5.6, 22.8, 3, 1.4, 10, 3.4, '#ffd23f', .12], ['b', 5.7, 23.6, 1.2, 1.4, 8, 3.2, '#ffd23f', -.08], ['b', 5.75, 21, 3.3, 1.5, .9, 3.5, '#e0453a', .12], ['b', 5.85, 22.6, 1.3, 1.5, .9, 3.3, '#e0453a', -.08], ['b', 5.7, 17.4, 3.7, 1.2, 1.2, 3.2, '#f2c020', .12], ['b', 5.8, 19.2, 1.5, 1.2, 1.2, 3, '#f2c020', -.08]] } },
+    { id: 'acc:chain', slot: 'acc', name: 'Gold Chain', rar: 'rare', price: 5000, d: { p: [...GEAR_CHAIN, ['c', 5.4, 22.4, 0, 4.6, .8, 4.6, '#ffd84a', 0, 0, HP], ['c', 5.85, 22.4, 0, 3.2, .3, 3.2, '#e8b923', 0, 0, HP], ['s', 6, 22.4, 0, .8, 1.6, 1.6, '#3ad0ff'], ['s', 5.5, 24.6, 0, 1, 1, 1, '#e8b923']] } },
+    { id: 'acc:guitar', slot: 'acc', name: 'Guitar', rar: 'epic', price: 9000, lvl: 9, d: { p: GEAR_GUITAR } },
+    { id: 'acc:cape', slot: 'acc', name: 'Hero Cape', rar: 'epic', price: 16000, lvl: 16, d: { p: [['b', -5.8, 18.6, 0, 1, 22, 15.4, '#e0263a', 0, 0, -.1], ['b', -7, 8.6, 0, 1, 6, 17.6, '#e0263a', 0, 0, -.18], ['b', -5.2, 18.6, 0, .4, 21, 14.6, '#7a1020', 0, 0, -.1], ['b', -7.5, 5.6, 0, 1.2, 1.2, 17.8, '#ffd23f', 0, 0, -.18], ['b', -3.4, 29.4, 0, 4, 3, 15.8, '#b01e2e'], ['s', 4.9, 28, 4.6, 2.4, 2.4, 2.4, '#e8b923'], ['s', 4.9, 28, -4.6, 2.4, 2.4, 2.4, '#e8b923'], ['b', 5.2, 28, 0, .5, .6, 9, '#e8b923'], ['c', -6.8, 21, 0, 7, .5, 7, '#ffd23f', 0, 0, HP], ['k', -7.1, 21.6, 0, .4, 4.8, 3, '#e0263a', 0, 0, HP]] } },
+    { id: 'acc:jetpack', slot: 'acc', name: 'Jetpack', rar: 'legendary', price: 45000, lvl: 22, d: { p: [['b', -6.8, 23.4, 0, 3, 13, 7, '#5a6270'], ['c', -9.6, 24, 3.5, 5.2, 11, 5.2, '#c9ced8'], ['c', -9.6, 24, -3.5, 5.2, 11, 5.2, '#c9ced8'], ['s', -9.6, 29.5, 3.5, 5.2, 4.4, 5.2, '#e14b2b'], ['s', -9.6, 29.5, -3.5, 5.2, 4.4, 5.2, '#e14b2b'], ['c', -9.6, 22, 3.5, 5.4, 1.2, 5.4, '#ffd23f'], ['c', -9.6, 22, -3.5, 5.4, 1.2, 5.4, '#ffd23f'], ['k', -9.6, 17.2, 3.5, 4.4, 3.4, 4.4, '#3a3f4c'], ['k', -9.6, 17.2, -3.5, 4.4, 3.4, 4.4, '#3a3f4c'], ['k', -9.6, 13.4, 3.5, 3.6, 5.4, 3.6, '#ff8a00', Math.PI], ['k', -9.6, 13.4, -3.5, 3.6, 5.4, 3.6, '#ff8a00', Math.PI], ['k', -9.6, 14.2, 3.5, 2, 3.4, 2, '#ffe36a', Math.PI], ['k', -9.6, 14.2, -3.5, 2, 3.4, 2, '#ffe36a', Math.PI], ['s', -7.4, 27.6, 0, 2, 2, 2, '#4dfcff'], ['b', 5, 22, 4.2, .7, 11, 1.6, '#22252c'], ['b', 5, 22, -4.2, .7, 11, 1.6, '#22252c'], ['b', 5.4, 19, 0, .8, 1.8, 10, '#22252c'], ['b', 5.8, 19, 0, .3, 1.2, 2.4, '#c9ced8']] } },
+    { id: 'acc:wings', slot: 'acc', name: 'Angel Wings', rar: 'legendary', how: 'ach:secret_all', d: { p: wing(1).concat(wing(-1)) } },
+    { id: 'acc:tail', slot: 'acc', name: 'Zombie Arm', rar: 'mythic', how: 'ach:slayer_50k', d: { p: GEAR_ARM } },
     // trails (behind you as you walk) and kill effects
     { id: 'trail:none', slot: 'trail', name: 'No Trail', rar: 'common', price: 0, d: {} },
     { id: 'trail:dust', slot: 'trail', name: 'Dust', rar: 'common', price: 1000, d: { cols: ['#c8b898', '#a89878'] } },
