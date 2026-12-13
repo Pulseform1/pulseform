@@ -134,9 +134,9 @@
   {
    "id": "s9",
    "who": "N",
-   "text": "Max was taken.",
+   "text": "Out of hearts. Max was taken.",
    "shot": "taken",
-   "cap": "Max was taken.",
+   "cap": "Out of hearts. Max was taken.",
    "gap": 1.1,
    "mood": "",
    "prompt": ""

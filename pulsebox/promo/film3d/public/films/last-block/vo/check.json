@@ -88,5 +88,35 @@
   "sim": 0.923,
   "pesq": 4.03,
   "heard": "three perfect drops in a row and your block grows wider"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.88,
+  "sim": 0.87,
+  "pesq": 3.93,
+  "heard": "lance perfect perfect perfect into the clouds"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.37,
+  "sim": 0.861,
+  "pesq": 3.92,
+  "heard": "but the higher you build the faster they slide"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.28,
+  "rate": 2.19,
+  "sim": 0.835,
+  "pesq": 3.73,
+  "heard": "wind gusts chop chop chop"
  }
 }

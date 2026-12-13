@@ -234,6 +234,7 @@ export async function makeShots(renderer, tl) {
       const k = ease(clamp(lt / D)); aimC(use(G), V(-0.35, lerp(1.1, 1.0, k), lerp(-6.0, -5.2, k)), V(0.15, 1.0, -11), 46); G.focus(V(0, 0, -9), 6);
       const took = lt > gr + 0.15; if (!took) { G.fuses[0].visible = true; G.fuses[0].position.set(0.45, 0.12, -10.1); }
       maxAt({ pos: mp, dir: -1, expr: run > 0 ? "laugh" : "grin", walk: run > 0 ? lt * 2.6 : 0, amt: run, crouch: run > 0 ? 0 : 0.5 * sm(gr - 0.4, gr, lt) * (1 - sm(gr + 0.15, gr + 0.4, lt)), props: { B: "flashlight" }, torch: 1, armB: run > 0 ? [2.3, 0.4] : [0.9, 0.3], armA: run > 0 ? [2.5, 0.6] : [0.8, 0.2], look: [-0.6, 0], t: lt, bounce: run * Math.abs(Math.sin(lt * 16)) * 0.05 });
+      if (lt < gr + 0.2) label(lhead(mp, max).add(V(0, 0.42, 0)), "♥ LAST HEART", (lt - 0.05) / 0.3 * clamp((gr + 0.2 - lt) / 0.15), "#ff5070", 62);
       if (took) hud(1, 1, 3, 1, { pop: (lt - gr - 0.15) / 0.5 });
       if (took) feed("Fuse 1/3", "#ffe680", (lt - gr - 0.15) * 2 * clamp((rn + 0.2 - lt) / 0.2), H * 0.46);
       if (lt > lo - 0.5) { [0, 1, 2].forEach((i) => { const tt = lo - 0.5 + i * 0.22; label(mp.clone().add(V(i % 2 ? 0.55 : -0.5, 1.35 + i * 0.12, 0)), "STOMP!", (lt - tt) / 0.2 * clamp((tt + 0.55 - lt) / 0.15), "#ffffff", 70, 0, 0, i % 2 ? 0.12 : -0.12); }); }

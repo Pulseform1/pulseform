@@ -128,7 +128,8 @@
    "cap": "Lance: perfect, perfect, perfect. Into the clouds!",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.84
   },
   {
    "id": "s8",
@@ -138,7 +139,8 @@
    "cap": "But the higher you build, the faster they slide.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.92
   },
   {
    "id": "s9",
@@ -148,7 +150,8 @@
    "cap": "Wind gusts! Chop. Chop. Chop.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.48
   },
   {
    "id": "s10",
