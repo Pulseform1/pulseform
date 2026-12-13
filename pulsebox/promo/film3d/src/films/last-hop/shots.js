@@ -109,7 +109,7 @@ export async function makeShots(renderer, tl) {
     g.fillText(`You passed ${passed} obstacles`, W / 2, y + 48); g.fillText(`and reached ${zone}.`, W / 2, y + 100); g.restore(); });
   const flash = (k, col = "#ffffff") => k > 0 && kit.draw((g) => { g.save(); g.globalAlpha = clamp(k); g.fillStyle = col; g.fillRect(0, 0, W, H); g.restore(); });
   const rewindFx = (k, lt) => k > 0.01 && kit.draw((g) => { g.save(); const r = rng(Math.floor(lt * 30) * 5 + 2); g.fillStyle = "#ffffff";
-    for (let i = 0; i < 26; i++) { g.globalAlpha = k * (0.2 + r() * 0.4); g.fillRect(0, r() * H, W, 3 + r() * 14); } g.restore(); });
+    for (let i = 0; i < 14; i++) { g.globalAlpha = k * (0.12 + r() * 0.22); g.fillRect(0, r() * H, W, 2 + r() * 8); } g.restore(); });
   // a curved arrow (ink) from a to b (screen px)
   const arrow = (ax, ay, bx, by, k, col = "#ffffff", bend = 0.25) => kit.draw((g) => { if (k <= 0) return; const mx = (ax + bx) / 2 - (by - ay) * bend, my = (ay + by) / 2 + (bx - ax) * bend, e = clamp(k);
     const q = (u) => [(1 - u) * (1 - u) * ax + 2 * (1 - u) * u * mx + u * u * bx, (1 - u) * (1 - u) * ay + 2 * (1 - u) * u * my + u * u * by];
@@ -146,10 +146,10 @@ export async function makeShots(renderer, tl) {
     // 3. Rewind to the start. (the climb runs backwards, fast, down the tower)
     rewind(lt, sh) {
       const cam = use(G), D = sh.dur, k = clamp(lt / D), g = gk("rewind", lt);
-      zoneSky(3); const { s } = showRun(CLIMAX, g, CLS, mila); gcam(cam, s.y - 60, 30, { y: 2, fov: 42 });
+      zoneSky(3); const { s } = showRun(CLIMAX, g, CLS, mila); gcam(cam, s.y - 60, 24, { y: 1.5, fov: 42 });
       rewindFx(Math.sin(k * Math.PI) * 0.9 + 0.1, lt);
       kit.draw((g2) => { g2.fillStyle = "rgba(29,20,48,.78)"; g2.beginPath(); g2.roundRect(W / 2 - 300, 130, 600, 140, 70); g2.fill(); kit.ink(g2, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))); });
-      return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
+      return R0({ capY: H * 0.76 });
     },
 
     // 4. Hue Hop. Tap to hop. Only pass through your own colour! (down from the sky onto the island; Bruno's first tap;
@@ -350,8 +350,10 @@ export async function makeShots(renderer, tl) {
     crash(lt, sh) {
       const cam = use(G), D = sh.dur, d = CLIMAX.dead, ww = WA("crash", "s15", /^wrong/i, 0.5), wg = WA("crash", "s15", /^game/i, 0.8);
       const g = gk("crash", lt); zoneSky(3);
-      const { s, dead } = showRun(CLIMAX, g, CLS, mila, { pose: () => ({ expr: "laugh", look: [0, 0.8], armA: [2.6 + Math.sin(lt * 9) * 0.15, 0.3], armB: [2.6 + Math.sin(lt * 8) * 0.15, 0.3] }) });
-      const k = ease(clamp(lt / D)); gcam(cam, y31 + 40, lerp(12, 12.8, k), { y: -0.8, x: -0.6, fov: 44 }); if (dead) shake(cam, 0.1 * Math.exp(-(g - d.t) * 5), lt);
+      const { s, dead } = showRun(CLIMAX, g, CLS, mila, { flung: false, pose: () => ({ expr: "laugh", look: [0, 0.8], armA: [2.6 + Math.sin(lt * 9) * 0.15, 0.3], armB: [2.6 + Math.sin(lt * 8) * 0.15, 0.3] }) });
+      // she tumbles out of the burst and hangs there in the game's crash slow motion, in front of the ring, in frame
+      if (dead) { const a = g - d.t; const e = 1 - Math.exp(-a * 4); P(mila, { pos: gw(640 - 10 * e, d.y + 70 * e, BZ + 1.2), sit: 0.3, expr: "shock", roll: Math.sin(a * 5) * 0.5 + e * 0.6, armA: [2.6, 0.4], armB: [2.4, 0.4], dir: 1 }); }
+      const k = ease(clamp(lt / D)); gcam(cam, dead ? lerp(y31 + 60, d.y + 30, sm(0, 0.5, g - d.t)) : y31 + 60, lerp(11.5, 12.5, k), { y: -0.8, x: dead ? 0 : -0.4, fov: 44 }); if (dead) shake(cam, 0.1 * Math.exp(-(g - d.t) * 5), lt);
       hud({ stars: 31, best: 30, bestName: "BRUNO", col: dead ? undefined : s.c, pal: CLS, a: dead && g - d.t > 0.45 ? 0 : 1 });
       if (dead) { flash(0.55 * (1 - (g - d.t) / 0.3)); if (lt > wg - 0.15) overCard(lt - wg + 0.15, 30, "Synth Sunset"); }
       return R0({ capY: H * 0.84 });
@@ -363,12 +365,12 @@ export async function makeShots(renderer, tl) {
       const rows = [{ name: "MILA", col: CLS[1], score: 31, sub: "CLASSIC · FREE" }, { name: "BRUNO", col: NEO[0], score: 30, sub: "NEON · 700 COINS" }];
       G.board.userData.set(rows, { hi: 0 }); G.board.visible = true;
       const b = G.board.getWorldPosition(V(0, 0, 0)), n = V(Math.sin(G.board.rotation.y), 0, Math.cos(G.board.rotation.y));
-      aim(cam, b.clone().addScaledVector(n, lerp(16.5, 15.5, k)).add(V(0, 3.4, 0)), b.clone().add(V(0, 5.0, 0)), 46); G.focus(b, 14);
-      const mp = b.clone().addScaledVector(n, 3.2).add(V(-2.4, 0, 0)); mp.y = BR * S;
+      aim(cam, b.clone().addScaledVector(n, lerp(23, 22, k)).add(V(0, 3.6, 0)), b.clone().add(V(0, 5.4, 0)), 46); G.focus(b, 14);
+      const mp = b.clone().addScaledVector(n, 10).add(V(-1.6, 0, 0)); mp.y = BR * S;
       const bo = Math.abs(Math.sin(lt * 7)); G.setHopper(1, { pos: mp.clone().add(V(0, bo * 0.4, 0)), col: CLS[1], sq: bo < 0.15 ? 0.2 : 0 });
       blobs(mila, false); P(mila, { pos: mp.clone().add(V(0, bo * 0.4 - BR * S * 0.15, 0.42)), sit: BR * S * 1.05, dir: -1, expr: "laugh", armA: [2.6 + Math.sin(lt * 9) * 0.15, 0.3], armB: [2.6 + Math.sin(lt * 8) * 0.15, 0.3] });
       kit.confetti(lt, 0.8);
-      return R0({ capY: H * 0.82 });
+      return R0({ capY: H * 0.7 });
     },
 
     // 20. Bruno went purple. Wrong colour, Bruno! (close on him: purple; Mila bouncing behind)
@@ -379,7 +381,7 @@ export async function makeShots(renderer, tl) {
       const bo = Math.abs(Math.sin(lt * 7)), mp = V(1.2, BR * S + bo * 0.35, -1.2); G.setHopper(1, { pos: mp, col: CLS[1], sq: bo < 0.15 ? 0.2 : 0 }); blobs(mila, false);
       P(mila, { pos: mp.clone().add(V(0, -BR * S * 0.15, 0.42)), sit: BR * S * 1.05, dir: -1, expr: "laugh", armA: [2.6 + Math.sin(lt * 9) * 0.2, 0.3], armB: [2.6 + Math.sin(lt * 8) * 0.2, 0.3] });
       const hp = head(brunoHi); aim(cam, hp.clone().add(V(lerp(1.3, 1.0, k), lerp(-0.1, 0.0, k), lerp(3.6, 3.1, k))), hp.clone().add(V(0.2, -0.25, 0)), 40); G.focus(hp, 10);
-      if (lt > ww - 0.1) { const [x, y] = sc2(hp.clone().add(V(0, 0.75, 0))); kit.draw((g2) => { const a = clamp((lt - ww + 0.1) / 0.25), s2 = 0.6 + 0.4 * eo(a * 2); g2.save(); g2.translate(W / 2, Math.max(260, y - 120)); g2.scale(s2, s2); g2.rotate(-0.05); gtext(g2, "WRONG COLOUR!", 0, 0, 104, "#c08bff", a, 0.18); g2.restore(); }); }
+      if (lt > ww - 0.1) { const [x, y] = sc2(hp.clone().add(V(0, 0.75, 0))); kit.draw((g2) => { const a = clamp((lt - ww + 0.1) / 0.25), s2 = 0.6 + 0.4 * eo(a * 2); g2.save(); g2.translate(W / 2, 165); g2.scale(s2, s2); g2.rotate(-0.04); gtext(g2, "WRONG COLOUR!", 0, 0, 108, "#ffe36e", a, 0.26); g2.restore(); }); }
       return R0({ post: kit.dofTo(hp, 0.0009, 0.008), capY: H * 0.82 });
     },
   };

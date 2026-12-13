@@ -35,6 +35,6 @@ export function clocks(tl) {
   // star 31, then she hangs at the top of her hop (never past it here: the crash shot takes over from where this ends)
   const es = CLIMAX.evAt("star", 1), starEnd = es.t + 0.22;
   { const d = D("star"), a = Math.min(0.45, d * 0.4); C.star = one(CLIMAX, tmap([[0, 4.93], [a, es.t], [d, starEnd]])); }
-  { const ww = WA("crash", "s15", /^wrong/i, 0.5), dt = CLIMAX.dead.t, d = D("crash"); C.crash = one(CLIMAX, tmap([[0, starEnd], [ww, dt], [d, dt + (d - ww)]])); }
+  { const ww = WA("crash", "s15", /^wrong/i, 0.5), dt = CLIMAX.dead.t, d = D("crash"); C.crash = one(CLIMAX, tmap([[0, starEnd], [ww, dt], [d, dt + (d - ww) * 0.5]])); }   // the game slows to half speed when you crash (slow = .5)
   return C;
 }
