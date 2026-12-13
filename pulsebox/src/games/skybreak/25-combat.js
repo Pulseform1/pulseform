@@ -95,7 +95,7 @@ function launchDart(c, tgt, vis) {
   const d = CB.darts.find(x => !x.on); if (!d) return;
   c.darts--; c.dartT = .55;
   d.p.copy(c.pos).addScaledVector(c.up, -1.6).addScaledVector(c.fwd, c.jet.look.len * .3);
-  d.v.copy(c.fwd).multiplyScalar(c.spd + 25); d.tgt = tgt; d.owner = c; d.life = 7.5; d.age = 0; d.on = true; d.vis = !!vis;
+  d.v.copy(c.fwd).multiplyScalar(c.spd + 25); d.tgt = tgt; d.owner = c; d.life = 12; d.age = 0; d.on = true; d.vis = !!vis; d.burn = DART_BURN;
   d.col = PLAY.modeDef.team ? (c.team === 1 ? '#ff8a5c' : '#7cc7ff') : c.me ? '#9af7ff' : '#ffb347';
   d.spr.material.color.set(d.col); d.spr.visible = true; d.spr.position.copy(d.p);
   d.trail = typeof trailMake === 'function' ? trailMake('color', d.col, 1.1) : null;
@@ -148,22 +148,43 @@ function stepBolts(dt) {
 // the core of a bolt is its colour pushed toward white
 const TINT = new Map();
 function tint(col) { const k = col.getHex(); let t = TINT.get(k); if (!t) { t = col.clone().lerp(new THREE.Color('#ffffff'), .65); TINT.set(k, t); } return t; }
+/* guided darts fly like real missiles: a short motor burn up to top speed, then a coast that bleeds speed (faster when
+   turning hard). They can only pull so many g, so the faster they go the wider they turn. Boosting straight away can make a
+   dart run out of energy and fall behind, but only from far enough away and with enough boost; up close you also need a
+   well-timed hard break so it overshoots. */
+const DART_BURN = 3.2, DART_TOP = 560, DART_THRUST = 115, DART_DRAG = 26, DART_G = 900, DART_MIN = 170;
 function stepDarts(dt) {
   for (const d of CB.darts) {
     if (!d.on) continue;
     d.age += dt; d.life -= dt;
-    const t = d.tgt;
+    const t = d.tgt; let sp = d.v.length();
+    /* motor, then coast */
+    if (d.burn > 0) { d.burn -= dt; sp = Math.min(DART_TOP, sp + DART_THRUST * dt); } else sp = Math.max(0, sp - DART_DRAG * dt * (1 + Math.max(0, sp - 300) / 300));
     if (t && t.alive && d.age > .25) {
       t.incoming++;
-      const dist = d.p.distanceTo(t.pos), sp = d.v.length();
-      V1.copy(t.vel).multiplyScalar(Math.min(1.5, dist / Math.max(sp, 1)) * .9).add(t.pos).sub(d.p).normalize();
-      V2.copy(d.v).normalize(); const ang = V2.angleTo(V1), turn = (d.owner && d.owner.bot ? 1.75 + DIFFS[d.owner.diff].dart * .5 : 2.25) * dt;
+      const dist = d.p.distanceTo(t.pos);
+      /* lead the target (proportional-navigation feel), stronger for better shooters */
+      V1.copy(t.vel).multiplyScalar(Math.min(1.6, dist / Math.max(sp, 1)) * .9).add(t.pos).sub(d.p).normalize();
+      V2.copy(d.v).normalize(); const ang = V2.angleTo(V1);
+      const gK = d.owner && d.owner.bot ? .78 + DIFFS[d.owner.diff].dart * .22 : 1;
+      const maxTurn = DART_G * gK / Math.max(sp, 120) * dt, turn = Math.min(ang, maxTurn);
       if (ang > 1e-4) V2.lerp(V1, Math.min(1, turn / ang)).normalize();
-      d.v.copy(V2).multiplyScalar(Math.min(340, sp + 190 * dt));
-      if (dist < 15) { dartBoom(d, t); continue; }
-      // a dart that overshoots and points away gives up
-      if (ang > 1.9 && d.age > 1.2) d.tgt = null;
-    } else { const sp = d.v.length(); d.v.multiplyScalar(Math.min(340, sp + 150 * dt) / Math.max(sp, 1)); }
+      /* pulling g costs energy */
+      sp = Math.max(0, sp - (turn / Math.max(dt, 1e-4)) * sp * .055 * dt);
+      d.v.copy(V2).multiplyScalar(sp);
+      /* proximity fuse: closest approach during this frame, so fast darts can't skip past a jet between frames */
+      { V3.copy(d.p).sub(t.pos); V4.copy(d.v).sub(t.vel); const vv = V4.lengthSq(), tc = vv > 0 ? cl(-V3.dot(V4) / vv, 0, dt) : 0;
+        if (V3.addScaledVector(V4, tc).length() < 18) { dartBoom(d, t); continue; } }
+      /* out of energy, or overshot and pointing away: it goes ballistic */
+      if ((sp < DART_MIN && d.burn <= 0) || (ang > 1.9 && d.age > 1.2)) {
+        if (t.me && !d.vis) { if (typeof bigMsg === 'function') bigMsg('MISSILE EVADED', sp < DART_MIN ? 'It ran out of energy' : 'It overshot', 1.2); if (typeof stat === 'function') stat('evades', 1); }
+        d.tgt = null;
+      }
+    } else {
+      d.v.multiplyScalar(sp / Math.max(d.v.length(), 1));
+      if (d.burn <= 0) d.v.y -= 9.8 * dt;
+    }
+    if (sp < 60 && d.burn <= 0) d.life = Math.min(d.life, .4);
     d.p.addScaledVector(d.v, dt);
     d.spr.position.copy(d.p); d.spr.scale.setScalar(7 + Math.sin(d.age * 30) * 1.5);
     if (d.trail && typeof trailPush === 'function') trailPush(d.trail, d.p, true);

@@ -99,18 +99,22 @@ const WD_TERR_V = `
 varying vec3 vWP; varying vec3 vWN;`;
 const WD_TERR_F = `
 #include <common>
-uniform vec3 uRock; uniform float uRockA, uRockB, uStrata, uSnowLine; varying vec3 vWP; varying vec3 vWN;` + WD_GLN;
+uniform vec3 uRock; uniform float uRockA, uRockB, uStrata, uSnowLine, uGME; uniform sampler2D uGM; varying vec3 vWP; varying vec3 vWN;` + WD_GLN;
+/* natural colour from the vertices, painted ground (fields, roads, airstrips, towns) from the ground map, then slope rock, fine detail and snow */
 const WD_TERR_C = `
 #include <color_fragment>
-{ float wn = wdN(vWP.xz * .011) * .5 + wdN(vWP.xz * .053) * .3 + wdN(vWP.xz * .23) * .2;
+{ float dist = distance(vWP, cameraPosition), ff = 1. - smoothstep(120., 1100., dist);
+  float wn = wdN(vWP.xz * .011) * .5 + wdN(vWP.xz * .053) * .3 + wdN(vWP.xz * .23) * .2;
+  float fn = ff > 0. ? wdN(vWP.xz * .85) * .55 + wdN(vWP.xz * 2.9) * .45 : .5;
   float slope = 1. - normalize(vWN).y;
   float rk = smoothstep(uRockA, uRockB, slope + (wn - .5) * .18);
-  vec3 rc = uRock * (1. + uStrata * (sin(vWP.y * .3 + wn * 4.) * .16 + sin(vWP.y * .071 + 1.3) * .12));
-  diffuseColor.rgb = mix(diffuseColor.rgb, rc, rk) * (.82 + .36 * wn);
+  if (uGME > 0.) { vec2 gu = vWP.xz / (2. * uGME) + .5; if (gu.x > 0. && gu.x < 1. && gu.y > 0. && gu.y < 1.) { vec4 g = texture2D(uGM, gu); diffuseColor.rgb = mix(diffuseColor.rgb, pow(g.rgb, vec3(2.2)), g.a * (1. - rk * .8)); } }
+  vec3 rc = uRock * (1. + uStrata * (sin(vWP.y * .3 + wn * 4.) * .16 + sin(vWP.y * .071 + 1.3) * .12)) * (.85 + .3 * wdN(vWP.xz * .05 + vWP.y * .08));
+  diffuseColor.rgb = mix(diffuseColor.rgb, rc, rk) * (.84 + .32 * wn) * (1. + (fn - .5) * .3 * ff);
   if (uSnowLine < 9000.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .95), smoothstep(uSnowLine, uSnowLine + 120., vWP.y + wn * 120.) * (1. - rk * .7)); }`;
 function wdTerrMat(o) {
-  const m = wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, envMapIntensity: .75 }));
-  const u = { uRock: { value: wdC(o.rock || '#6b645c') }, uRockA: { value: o.ra ?? .32 }, uRockB: { value: o.rb ?? .55 }, uStrata: { value: o.strata || 0 }, uSnowLine: { value: o.snow || 1e4 } };
+  const m = wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .93, metalness: 0, envMapIntensity: .6 }));
+  const u = { uRock: { value: wdC(o.rock || '#6b645c') }, uRockA: { value: o.ra ?? .32 }, uRockB: { value: o.rb ?? .55 }, uStrata: { value: o.strata || 0 }, uSnowLine: { value: o.snow || 1e4 }, uGM: { value: null }, uGME: { value: 0 } };
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', WD_TERR_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);');
@@ -118,6 +122,32 @@ function wdTerrMat(o) {
   };
   m.userData.u = u; return m;
 }
+/* ---------- ground map: a 512² painted overlay (colour + weight) over the play area, for fields, hedges, roads, rails, airstrips, squares, craters ----------
+   two canvases (opaque colour, grey weight) so edges never bleed to black; combined into one RGBA DataTexture. */
+function wdGM(E, base) {
+  const N = 512, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c.getContext('2d'); }, x = mk(), y = mk(), k = N / (2 * E);
+  x.fillStyle = base || '#7a7a6a'; x.fillRect(0, 0, N, N); y.fillStyle = '#000'; y.fillRect(0, 0, N, N);
+  const P = (vx, vz) => [(vx + E) * k, (vz + E) * k], both = f => { f(x); f(y); };
+  const G = {
+    E, k, x, y,
+    style(col, a = 1) { x.fillStyle = x.strokeStyle = col; const v = Math.round(cl(a, 0, 1) * 255); y.fillStyle = y.strokeStyle = `rgb(${v},${v},${v})`; return G; },
+    poly(pts) { both(g => { g.beginPath(); pts.forEach((p, i) => { const q = P(p[0], p[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); }); return G; },
+    rect(cx, cz, hw, hd, yaw) { const c0 = Math.cos(yaw || 0), s0 = Math.sin(yaw || 0); return G.poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [cx + a * hw * c0 + b * hd * s0, cz - a * hw * s0 + b * hd * c0])); },
+    circ(cx, cz, rad) { const q = P(cx, cz); both(g => { g.beginPath(); g.arc(q[0], q[1], Math.max(.6, rad * k), 0, TAU); g.fill(); }); return G; },
+    line(pts, w, dash) { both(g => { g.lineWidth = Math.max(.7, w * k); g.lineCap = g.lineJoin = 'round'; g.setLineDash(dash ? dash.map(v => v * k) : []); g.beginPath(); pts.forEach((p, i) => { const q = P(p.x ?? p[0], p.z ?? p[1]); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.stroke(); g.setLineDash([]); }); return G; },
+    done() {
+      const a = x.getImageData(0, 0, N, N).data, b = y.getImageData(0, 0, N, N).data, d = new Uint8Array(N * N * 4);
+      for (let i = 0; i < N * N; i++) { const j = i * 4; d[j] = a[j]; d[j + 1] = a[j + 1]; d[j + 2] = a[j + 2]; d[j + 3] = b[j]; }
+      const t = wdOwn(new THREE.DataTexture(d, N, N, THREE.RGBAFormat)); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+      WD.gmW = { d, N, E, k };
+      if (WD.terrain) { const u = WD.terrain.material.userData.u; u.uGM.value = t; u.uGME.value = E; }
+      return t;
+    },
+  };
+  return G;
+}
+// painted weight (0..1) at a point: keeps trees off roads, fields and airstrips
+function wdGMw(x, z) { const g = WD.gmW; if (!g) return 0; const i = Math.floor((x + g.E) * g.k), j = Math.floor((z + g.E) * g.k); if (i < 0 || j < 0 || i >= g.N || j >= g.N) return 0; return g.d[(j * g.N + i) * 4 + 3] / 255; }
 // builds the grid + mesh; hf(x,z) height, cf(x,z,h,slope,out) writes a linear colour into out
 function wdTerrain(hf, cf, o) {
   const N = o.N || G.q.terrain, A = wdAxis(o.half, o.inner, N, o.f || .62), n = N + 1, H = new Float32Array(n * n), xs = A.xs;
@@ -310,7 +340,7 @@ function wdAtmos() {
   U.uCl.value.copy(cl0).lerp(cg, X.grey); U.uCs.value.copy(cs0).lerp(cg.clone().multiplyScalar(.55), X.grey);
   U.uSun.value.copy(WD.sunDir);
   WD.wind = X.wind; WD.shakeK = X.shake; WD.bolt = !!X.bolt; WD.erupt = !!X.erupt && !!WD.craters;
-  if (WD.water !== null && WD.waterMesh) { WD.wave = G.q.water === 'flat' ? 0 : (X.wave || 1) * (WD.waveK || 1); U.uAmp.value = WD.wave; WD.waterMesh.material.color.copy(wdC(WD.waterCol || '#0e4a6a')).lerp(wdC('#0c1a24'), Math.min(.9, T.night * .7 + X.dark * 1.1)); }
+  if (WD.water !== null && WD.waterMesh) { WD.wave = G.q.water === 'flat' ? 0 : (X.wave || 1) * (WD.waveK || 1); U.uAmp.value = WD.wave; const dk = Math.min(.9, T.night * .7 + X.dark * 1.1); WD.waterMesh.material.color.copy(wdC(WD.waterCol || '#0e4a6a')).lerp(wdC('#0c1a24'), dk); U.uShal.value.copy(wdC(WD.waterShal || '#2f7f86')).lerp(wdC('#0c1a24'), dk).lerp(U.uFogC.value, X.grey * .3); }
   else WD.wave = 0;
   if (WD.cloudMesh) wdCloudVis();
   wdParticles(X.p);
@@ -334,19 +364,37 @@ vec3 wdWave(vec2 p){ float a = p.x * .019 + uT * 1.05, b = p.y * .016 - uT * .85
   return uAmp * vec3(sin(a) * .45 + sin(b) * .35 + sin(c) * .2, .45 * .019 * cos(a) + .35 * .006 * cos(b) + .2 * .031 * cos(c), .35 * .016 * cos(b) + .2 * .031 * cos(c)); }`;
 const WD_WATER_F = `
 #include <common>
-uniform float uT, uAmp; varying vec3 vWP; varying float vWH;` + WD_GLN;
-function wdWater(y, col) {
-  WD.water = y; WD.waterCol = col;
+uniform float uT, uAmp, uDepE, uWkN; uniform sampler2D uDep; uniform vec3 uShal; uniform vec4 uWk[8]; varying vec3 vWP; varying float vWH;` + WD_GLN;
+/* depth from a baked texture: shallow tint over reefs and beaches, a moving foam line on every shore, see-through lagoons;
+   ship wakes (a churned centre line plus the two Kelvin arms) from up to 8 ships */
+const WD_WATER_C = `#include <color_fragment>
+{ float dep = 60.; vec2 du = vWP.xz / (2. * uDepE) + .5; if (uDepE > 0. && du.x > 0. && du.x < 1. && du.y > 0. && du.y < 1.) dep = texture2D(uDep, du).r * 60.;
+  float dist = distance(vWP, cameraPosition), fd = 1. - smoothstep(1500., 5000., dist);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uShal, (1. - smoothstep(0., 26., dep)) * .85);
+  float fn = wdN(vWP.xz * .07 + uT * .21) * .6 + wdN(vWP.xz * .29 - uT * .37) * .4;
+  float foam = (1. - smoothstep(.2, 2.2 + fn * 3., dep)) * smoothstep(.3, .62, fn + .22 * sin(dep * 2.6 - uT * 1.7)) * fd;
+  for (int i = 0; i < 8; i++) { if (float(i) >= uWkN) break; vec4 w = uWk[i]; vec2 d = vWP.xz - w.xy; float al = -dot(d, w.zw), la = abs(dot(d, vec2(-w.w, w.z)));
+    if (al > -4. && al < 900.) { float k = exp(-al / 420.) * smoothstep(-4., 10., al);
+      float c = (1. - smoothstep(3. + al * .05, 9. + al * .1, la)) * smoothstep(.25, .7, wdN(vWP.xz * .25 - w.zw * uT * 1.5) + .3) * k;
+      float arm = (1. - smoothstep(1.5 + al * .015, 4. + al * .03, abs(la - al * .34))) * k * .55 * step(12., al);
+      foam = max(foam, max(c, arm)); } }
+  foam += smoothstep(.6, 1., vWH) * smoothstep(1.2, 3.2, uAmp) * smoothstep(.45, .75, wdN(vWP.xz * .06 + uT * .2)) * .7;
+  foam = clamp(foam, 0., 1.);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.82, .86, .88), foam * .85);
+  diffuseColor.a = max(mix(.5, diffuseColor.a, smoothstep(0., 9., dep)), foam); }`;
+function wdWater(y, col, shal) {
+  WD.water = y; WD.waterCol = col; if (shal) WD.waterShal = shal;
   const flat = G.q.water === 'flat', N = flat ? 16 : G.q.detail >= 2 ? 150 : 110, R = 32000, a = flat ? 1 : .04;
   const n = N + 1, pos = new Float32Array(n * n * 3), ax = new Float32Array(n);
   for (let i = 0; i < n; i++) { const u = i / N * 2 - 1; ax[i] = R * (a * u + (1 - a) * u * u * u); }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * n + i) * 3; pos[k] = ax[i]; pos[k + 1] = 0; pos[k + 2] = ax[j]; }
   const idx = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = j * n + i; idx.push(p, p + n, p + 1, p + 1, p + n, p + n + 1); }
   const g = wdOwn(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const m = wdOwn(new THREE.MeshStandardMaterial({ color: wdC(col), roughness: .1, metalness: .05, transparent: true, opacity: .92, envMapIntensity: .85 }));
+  const m = wdOwn(new THREE.MeshStandardMaterial({ color: wdC(col), roughness: .12, metalness: .05, transparent: true, opacity: .93, envMapIntensity: .9 }));
   const U = WD.U;
+  if (!U.uDep) { U.uDep = { value: null }; U.uDepE = { value: 0 }; U.uShal = { value: wdC(WD.waterShal || '#2f7f86') }; U.uWk = { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }; U.uWkN = { value: 0 }; }
   m.onBeforeCompile = s => {
-    s.uniforms.uT = U.uT; s.uniforms.uAmp = U.uAmp;
+    s.uniforms.uT = U.uT; s.uniforms.uAmp = U.uAmp; s.uniforms.uDep = U.uDep; s.uniforms.uDepE = U.uDepE; s.uniforms.uShal = U.uShal; s.uniforms.uWk = U.uWk; s.uniforms.uWkN = U.uWkN;
     s.vertexShader = s.vertexShader.replace('#include <common>', WD_WATER_V)
       .replace('#include <beginnormal_vertex>', `vec3 wpos = (modelMatrix * vec4(position, 1.)).xyz; float wf = 1. - smoothstep(1300., 2600., distance(wpos.xz, cameraPosition.xz)); vec3 wv = wdWave(wpos.xz) * wf; vec3 objectNormal = normalize(vec3(-wv.y, 1., -wv.z));`)
       .replace('#include <begin_vertex>', 'vec3 transformed = position; transformed.y += wv.x; vWP = wpos; vWH = wv.x / max(uAmp, .01);');
@@ -356,11 +404,20 @@ function wdWater(y, col) {
         float hx = wdN(q + vec2(e, 0.) + uT * .3) + wdN((q + vec2(e, 0.)) * 2.3 - uT * .4) * .5, hz = wdN(q + vec2(0., e) + uT * .3) + wdN((q + vec2(0., e)) * 2.3 - uT * .4) * .5;
         float fade = 1. - smoothstep(300., 1800., distance(vWP, cameraPosition));
         normal = normalize(normal + (viewMatrix * vec4(h0 - hx, 0., h0 - hz, 0.)).xyz * .22 * fade); }`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.8, .86, .9), smoothstep(.6, 1., vWH) * smoothstep(1.2, 3.2, uAmp) * smoothstep(.45, .75, wdN(vWP.xz * .06 + uT * .2)) * .7);');
+      .replace('#include <color_fragment>', WD_WATER_C);
   };
   const mesh = new THREE.Mesh(g, m); mesh.position.y = y; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.receiveShadow = !!G.q.shadow;
   WD.root.add(mesh); WD.waterMesh = mesh;
 }
+// bakes water depth (0..60 m) over [-E, E] into a 256² texture for shore foam, shallows and see-through lagoons
+function wdDepthBake(E) {
+  const N = 256, d = new Uint8Array(N * N * 4), w = WD.water;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i + .5) / N * 2 * E - E, z = (j + .5) / N * 2 * E - E, v = cl((w - wdTerrY(x, z)) / 60, 0, 1) * 255, k = (j * N + i) * 4; d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255; }
+  const t = wdOwn(new THREE.DataTexture(d, N, N, THREE.RGBAFormat)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  WD.U.uDep.value = t; WD.U.uDepE.value = E;
+}
+// ship wakes for the water shader: list of {x, z, yaw} (stern position, heading yaw: bow toward local -z)
+function wdWakes(list) { const U = WD.U; list.slice(0, 8).forEach((s, i) => U.uWk.value[i].set(s.x, s.z, -Math.sin(s.yaw), -Math.cos(s.yaw))); U.uWkN.value = Math.min(8, list.length); }
 
 /* ---------- clouds: instanced billboards (one draw call), sorted back to front, drifting and wrapping ---------- */
 const WD_CLOUD_V = `
@@ -520,35 +577,56 @@ function weatherShake() {
   return cl((WD.shakeK || 0) * (.65 + .35 * Math.sin(t * 1.7) * Math.sin(t * .63)) + (WD.flash || 0) * .25 + (WD.inCloud || 0) * .18, 0, 1);
 }
 
-/* ---------- the scenery kit: shared instanced primitives (bottom-origin unit shapes) ---------- */
-const WD_KITS = ['box', 'win', 'wcyl', 'cyl', 'sph', 'cone', 'dome', 'rock', 'lit'];
+/* ---------- the scenery kit: shared instanced primitives (bottom-origin unit shapes) ----------
+   box/cyl/cone/sph: weathered plain surfaces; win: old masonry walls with sash windows (blackout at night, a few lit);
+   roof: a gable prism (ridge along local z) with tile courses; rock: rubble, chunks and ice floes. */
+const WD_KITS = ['box', 'win', 'roof', 'cyl', 'cone', 'sph', 'rock'];
+const WD_KSHADOW = { box: 1, win: 1, roof: 1 };
 let WD_KG = null;
 function wdKitGeo() {
   if (WD_KG) return WD_KG;
   const rock = new THREE.IcosahedronGeometry(1, 0); { const p = rock.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const k = .8 + .4 * Math.abs(Math.sin(p[i] * 7.1 + p[i + 1] * 3.3 + p[i + 2] * 5.7)); p[i] *= k; p[i + 1] *= k * .8; p[i + 2] *= k; } rock.computeVertexNormals(); }
-  WD_KG = { box: new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 12, 1).translate(0, .5, 0), sph: new THREE.SphereGeometry(1, 14, 10),
-    cone: new THREE.CylinderGeometry(0, 1, 1, 12, 1).translate(0, .5, 0), dome: new THREE.SphereGeometry(1, 16, 8, 0, TAU, 0, PI / 2), rock };
-  WD_KG.win = WD_KG.box; WD_KG.lit = WD_KG.box; WD_KG.wcyl = new THREE.CylinderGeometry(1, 1, 1, 16, 1).translate(0, .5, 0); return WD_KG;
+  const roof = new THREE.BufferGeometry(), A = [-.5, 0, -.5], B = [.5, 0, -.5], C = [.5, 0, .5], D = [-.5, 0, .5], E = [0, 1, -.5], F = [0, 1, .5];
+  roof.setAttribute('position', new THREE.Float32BufferAttribute([...A, ...D, ...F, ...A, ...F, ...E, ...B, ...E, ...F, ...B, ...F, ...C, ...A, ...E, ...B, ...D, ...C, ...F], 3)); roof.computeVertexNormals();
+  WD_KG = { box: new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 12, 1).translate(0, .5, 0), sph: new THREE.SphereGeometry(1, 14, 9),
+    cone: new THREE.CylinderGeometry(0, 1, 1, 12, 1).translate(0, .5, 0), rock, roof };
+  WD_KG.win = WD_KG.box; return WD_KG;
 }
+/* world position for instanced or plain meshes, for the weathering noise */
+const WD_WP_V = `
+#ifdef USE_INSTANCING
+vWPk = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
+#else
+vWPk = (modelMatrix * vec4(transformed, 1.)).xyz;
+#endif`;
+const WD_WEATHER = `{ float wq = wdN(vWPk.xz * .13 + vWPk.y * .21) * .55 + wdN(vWPk.xy * .7 + vWPk.z * .53) * .45; diffuseColor.rgb *= .8 + .3 * wq; }`;
 const WD_WIN_V = `
 #include <common>
-varying vec3 vWL; varying vec3 vWNo; varying float vWS;`;
+varying vec3 vWL; varying vec3 vWNo; varying float vWS; varying vec3 vWPk;`;
 const WD_WIN_F = `
 #include <common>
-uniform float uNight; varying vec3 vWL; varying vec3 vWNo; varying float vWS;`;
+uniform float uNight; varying vec3 vWL; varying vec3 vWNo; varying float vWS; varying vec3 vWPk;` + WD_GLN;
 const WD_WIN_C = `
 #include <emissivemap_fragment>
 { float wall = step(abs(vWNo.y), .5); float u = abs(vWNo.x) > .5 ? vWL.z : vWL.x;
-  vec2 g = vec2(u / 3.4, vWL.y / 4.2); vec2 cell = floor(g), f = fract(g);
-  vec2 fw = fwidth(g); float aa = clamp(1.6 - max(fw.x, fw.y) * 2.2, 0., 1.);
-  float win = wall * step(4.5, vWL.y) * mix(.45, step(.16, f.x) * step(f.x, .84) * step(.2, f.y) * step(f.y, .8), aa);
+  vec2 g = vec2(u / 3.1, (vWL.y - .6) / 3.3); vec2 cell = floor(g), f = fract(g);
+  vec2 fw = fwidth(g); float aa = clamp(1.6 - max(fw.x, fw.y) * 2.4, 0., 1.);
+  float win = wall * step(2.6, vWL.y) * mix(.3, step(.31, f.x) * step(f.x, .69) * step(.3, f.y) * step(f.y, .8), aa);
+  float sill = wall * step(2.6, vWL.y) * step(.27, f.x) * step(f.x, .73) * step(.24, f.y) * step(f.y, .3) * aa;
   float h = fract(sin(dot(cell + vWS * 97.3, vec2(12.9898, 78.233))) * 43758.5453);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .25 + vec3(.03, .05, .08), win * .85);
-  roughnessFactor = mix(roughnessFactor, .18, win); metalnessFactor = mix(metalnessFactor, .55, win);
-  totalEmissiveRadiance += win * mix(.5, step(.5, h), aa) * uNight * mix(vec3(1., .74, .4), vec3(.6, .85, 1.), step(.85, h)) * (.5 + .9 * fract(h * 7.31)); }`;
+  float br = wall * aa * step(.88, fract(vWL.y * 4.)) * .07;
+  ${WD_WEATHER}
+  diffuseColor.rgb *= 1. - br - (1. - smoothstep(0., 2.5, vWL.y)) * .18 * wall;
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.25 + .05, sill);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.025, .03, .035) + diffuseColor.rgb * .08, win * .9);
+  roughnessFactor = mix(roughnessFactor, .25, win); metalnessFactor = mix(metalnessFactor, .3, win);
+  totalEmissiveRadiance += win * step(.9, h) * mix(.4, 1., aa) * uNight * vec3(1., .66, .32) * (.5 + .8 * fract(h * 7.31)); }`;
 function wdKitMats() {
-  const U = WD.U, std = wdOwn(new THREE.MeshStandardMaterial({ roughness: .8, metalness: .1 }));
-  const win = wdOwn(new THREE.MeshStandardMaterial({ roughness: .75, metalness: .15 })); win.extensions = { derivatives: true };
+  const U = WD.U, wv = s => s.replace('#include <common>', '#include <common>\nvarying vec3 vWPk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WD_WP_V);
+  const wf = (s, extra) => s.replace('#include <common>', '#include <common>\nvarying vec3 vWPk;' + WD_GLN).replace('#include <color_fragment>', '#include <color_fragment>\n' + WD_WEATHER + (extra || ''));
+  const std = wdOwn(new THREE.MeshStandardMaterial({ roughness: .85, metalness: .06 }));
+  std.onBeforeCompile = s => { s.vertexShader = wv(s.vertexShader); s.fragmentShader = wf(s.fragmentShader); };
+  const win = wdOwn(new THREE.MeshStandardMaterial({ roughness: .9, metalness: .02 })); win.extensions = { derivatives: true };
   win.onBeforeCompile = s => {
     s.uniforms.uNight = U.uNight;
     s.vertexShader = s.vertexShader.replace('#include <common>', WD_WIN_V).replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -557,12 +635,24 @@ vWL = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xy
 #else
 vWL = position; vWS = 0.;
 #endif
-vWNo = normal;`);
+vWNo = normal;` + WD_WP_V);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', WD_WIN_F).replace('#include <emissivemap_fragment>', WD_WIN_C);
   };
-  const lit = wdOwn(new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  /* roof tiles: courses down the slope, a darker ridge line, per-instance moss/soot variation */
+  const roof = wdOwn(new THREE.MeshStandardMaterial({ roughness: .8, metalness: .02 })); roof.extensions = { derivatives: true };
+  roof.onBeforeCompile = s => {
+    s.vertexShader = wv(s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRL;').replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+vRL = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+#else
+vRL = position;
+#endif`));
+    s.fragmentShader = wf(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRL;'), `
+{ float c = fract(vRL.y * 2.6); float fw = fwidth(vRL.y * 2.6); float aa = clamp(1. - fw * 2., 0., 1.);
+  diffuseColor.rgb *= 1. - smoothstep(.75, .95, c) * .22 * aa; diffuseColor.rgb *= .92 + .16 * wdN(vec2(vWPk.x + vWPk.z, vWPk.y) * 1.7); }`);
+  };
   const rock = wdOwn(new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, flatShading: true }));
-  return { box: std, cyl: std, sph: std, cone: std, dome: std, win, wcyl: win, rock, lit };
+  return { box: std, cyl: std, sph: std, cone: std, win, roof, rock };
 }
 // add one instance; col is a hex string or a linear Color; d (optional) is the destructible it belongs to
 function wdKit(k, m, col, d) {
@@ -579,14 +669,22 @@ function wdKitFinal() {
     const im = new THREE.InstancedMesh(geo[k], mats[k], a.length); im.frustumCulled = false;
     a.forEach((e, i) => { im.setMatrixAt(i, e.m); im.setColorAt(i, e.c); });
     im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    if (k !== 'lit') { im.castShadow = true; im.receiveShadow = true; }
+    im.castShadow = !!WD_KSHADOW[k]; im.receiveShadow = true;
     WD.root.add(im); WD.km[k] = im;
   }
   WD.ch = [];
   for (let i = 0; i < WD_CHUNKS; i++) WD.ch.push({ i: WD.chunk0 + i, p: new THREE.Vector3(), v: new THREE.Vector3(), ax: new THREE.Vector3(1, 0, 0), w: 0, ang: 0, s: 0, live: false });
   WD.chN = 0;
 }
-// rotating parts (radar dishes, turbine rotors): m = base * rot(axis, t*w) * local
+// merged static scenery (piers, hulls, rails, walls, sandbags...): one weathered vertex-coloured material per world
+function wdStaticMat() {
+  if (WD.stMat) return WD.stMat;
+  const m = wdOwn(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, metalness: .08 }));
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPk;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WD_WP_V);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPk;' + WD_GLN).replace('#include <color_fragment>', '#include <color_fragment>\n' + WD_WEATHER); };
+  return (WD.stMat = m);
+}
+// rotating parts (windmill sails, radar arrays): m = base * rot(axis, t*w) * local
 function wdSpin(k, i, base, local, ax, w, d) { WD.spin.push({ k, i, base, local, ax: ax.clone().normalize(), w, d }); }
 
 /* ---------- glowing point lights (night windows, lamps, aviation lights, lava glow): one Points draw ---------- */

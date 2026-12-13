@@ -147,6 +147,8 @@ function netStartLocal(m) {
   const roster = (cfg.roster || []).slice(0, 24).map(r => ({ id: r.id | 0, owner: r.owner | 0, bot: !!r.bot, name: cleanName(r.name), jet: JETBY[r.jet] ? r.jet : 'j0', look: cleanLook(r.look), team: r.team === 0 || r.team === 1 ? r.team : -1, diff: DIFFS[r.diff] ? r.diff : 'normal', persona: PERSONAS.find(p => p.id === r.persona) || PERSONAS[0], lvl: r.lvl | 0, title: String(r.title || '').slice(0, 24), banner: r.banner }));
   if (!roster.some(r => r.id === NET.id)) return;
   NET.inMatch = true; NET.status = 'match'; NET.votes.clear();
+  if (typeof ubHide === 'function') ubHide();
+  if (typeof go === 'function') go('none');
   startMatch(Object.assign({}, cfg, { roster, online: true }));
   netUI();
 }
