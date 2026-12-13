@@ -1,0 +1,265 @@
+/* ---------- combat: energy blasters, guided energy darts, lock-on, shields, damage, takedowns, respawns ----------
+   Blasters fire glowing bolts (pooled, drawn with two InstancedMeshes: a hot core and a coloured halo). Holding the trigger
+   builds heat; at full heat the blasters lock up for a moment. Darts need a lock (keep an enemy near the nose); unlocked darts
+   fly straight. Darts turn at a limited rate, so a hard break turn or a boost can shake one off.
+   Online, the pilot (or bot owner) of the jet that is hit decides its damage: a shooter sends 'dmg' to the owner. */
+const BOLT_MAX = 700, DART_MAX = 48;
+const CB = { bolts: [], darts: [], core: null, halo: null, dartSpr: [], col: null };
+const COL_ME = '#5cf0ff', COL_FOE = '#ff7a3c', COL_TEAM = ['#5cb8ff', '#ff5a4a'];
+function initCombat() {
+  if (CB.core) { G.scene.add(CB.core); G.scene.add(CB.halo); return; }
+  const g = new THREE.CylinderGeometry(.22, .22, 1, 5, 1, true).rotateX(PI / 2), gh = new THREE.CylinderGeometry(.75, .75, 1, 6, 1, true).rotateX(PI / 2);
+  const m1 = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), m2 = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  CB.core = new THREE.InstancedMesh(g, m1, BOLT_MAX); CB.halo = new THREE.InstancedMesh(gh, m2, BOLT_MAX);
+  for (const m of [CB.core, CB.halo]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.setColorAt(0, new THREE.Color()); G.scene.add(m); }
+  for (let i = 0; i < BOLT_MAX; i++) CB.bolts.push({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), prev: new THREE.Vector3(), life: 0, owner: null, dmg: 0, col: new THREE.Color(), vis: false });
+  const st = glowTex();
+  for (let i = 0; i < DART_MAX; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: st, color: 0xffffff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }));
+    s.scale.set(9, 9, 1); s.visible = false; G.scene.add(s);
+    CB.darts.push({ on: false, p: new THREE.Vector3(), v: new THREE.Vector3(), tgt: null, owner: null, life: 0, age: 0, spr: s, trail: null, col: '#fff', vis: false });
+  }
+}
+function combatClear() {
+  for (const b of CB.bolts) b.on = false;
+  for (const d of CB.darts) { d.on = false; d.spr.visible = false; if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null; }
+  if (CB.core) { CB.core.count = 0; CB.halo.count = 0; }
+}
+const isFoe = (a, b) => a !== b && (a.team < 0 || a.team !== b.team) && !(PLAY && PLAY.coop && !a.drone && !b.drone);
+function boltColor(c) { if (PLAY.modeDef.team) return COL_TEAM[c.team] || COL_FOE; return c.me || (PLAY.coop && !c.drone) ? COL_ME : COL_FOE; }
+function fireBolt(c, vis) {
+  const b = CB.bolts.find(x => !x.on); if (!b) return;
+  const guns = (c.obj && c.obj.userData.guns && c.obj.userData.guns.length) ? c.obj.userData.guns : null;
+  const n = c.spec.guns; c.gunSide = (c.gunSide + 1) % n;
+  if (guns) b.p.copy(guns[c.gunSide % guns.length]).applyQuaternion(c.q).add(c.pos);
+  else b.p.copy(c.pos).addScaledVector(c.right, (c.gunSide - (n - 1) / 2) * 2.2).addScaledVector(c.fwd, 4);
+  // direction: the nose, plus aim help toward a target near the crosshair, plus a hair of spread
+  const dir = V1.copy(c.fwd);
+  const help = c.me ? (S.set.aimAssist ? 1 : .35) : c.bot ? DIFFS[c.diff].aim : 0;
+  if (help > 0 && !vis) {
+    const t = c.me ? assistTarget(c, .07) : c.botTgt;
+    if (t && t.alive) {
+      const d = c.pos.distanceTo(t.pos), tt = d / (900 + c.spd);
+      V2.copy(t.vel).multiplyScalar(tt * (c.bot ? DIFFS[c.diff].lead : 1)).add(t.pos).sub(b.p).normalize();
+      const ang = dir.angleTo(V2), lim = c.me ? .07 : .12;
+      if (ang < lim) dir.lerp(V2, help).normalize();
+    }
+  }
+  const spread = c.bot ? (1 - DIFFS[c.diff].aim) * .035 + .004 : .004;
+  dir.x += (R() - .5) * spread; dir.y += (R() - .5) * spread; dir.z += (R() - .5) * spread; dir.normalize();
+  b.v.copy(dir).multiplyScalar(900 + c.spd); b.prev.copy(b.p); b.life = 1.35; b.owner = c; b.dmg = c.spec.gunDmg; b.col.set(boltColor(c)); b.on = true; b.vis = !!vis;
+  if (c.me) { stat('shots', 1); if (PLAY.stats) PLAY.stats.shots++; }
+  if (typeof SFX === 'function') SFX(c.me ? 'gun' : 'gunEnemy', c.me ? { vol: .55 } : { pos: c.pos, vol: .7 });
+  if (typeof fxFlash === 'function' && (c.me || R() < .3)) fxFlash(b.p, c.me ? 1.6 : 2.2, b.col.getStyle());
+}
+// the enemy closest to the crosshair inside a cone (aim help and lock-on)
+function assistTarget(c, cone, range = 1500) {
+  let best = null, bs = 1e9;
+  for (const t of PLAY.crafts) {
+    if (!t.alive || !isFoe(c, t)) continue;
+    V3.copy(t.pos).sub(c.pos); const d = V3.length(); if (d > range || d < 5) continue;
+    const a = V3.multiplyScalar(1 / d).angleTo(c.fwd); if (a > cone) continue;
+    const s = a * 1.6 + d / range * .3; if (s < bs) { bs = s; best = t; }
+  }
+  return best;
+}
+function weaponsStep(c, dt) {
+  const k = c.ctl, sp = c.spec;
+  c.heat = Math.max(0, c.heat - (k.fire && !c.overheat ? 0 : .42) * dt);
+  if (c.overheat > 0) { c.overheat -= dt; if (c.overheat <= 0) c.heat = .55; }
+  const canFire = !PLAY.noGuns && PLAY.state === 'play' && c.alive;
+  if (k.fire && canFire && c.overheat <= 0) {
+    c.gunT -= dt;
+    while (c.gunT <= 0) { fireBolt(c); c.gunT += 1 / sp.gunRate; c.heat += sp.gunHeat / sp.gunRate * 1.15; }
+    if (c.heat >= 1) { c.heat = 1; c.overheat = 1.7; if (c.me && typeof SFX === 'function') SFX('overheat'); }
+  } else c.gunT = Math.max(c.gunT, 0);
+  // darts: reload one at a time
+  if (c.darts < sp.darts) { c.dartRel = (c.dartRel || 0) + dt; if (c.dartRel >= sp.dartReload) { c.dartRel = 0; c.darts++; } } else c.dartRel = 0;
+  c.dartT -= dt;
+  if (k.mslEdge && canFire && !PLAY.noDarts && c.darts > 0 && c.dartT <= 0) launchDart(c, c.lock.locked ? c.lock.tgt : null);
+  k.mslEdge = false;
+}
+// lock-on: keep an enemy near the nose to lock it; stealth jets take longer
+function lockStep(c, dt) {
+  if (PLAY.noDarts || !c.alive) { c.lock.tgt = null; c.lock.k = 0; c.lock.locked = false; return; }
+  const t = assistTarget(c, .38, 2600);
+  if (t !== c.lock.tgt) { c.lock.tgt = t; c.lock.k = 0; c.lock.locked = false; if (c.me && t && typeof SFX === 'function') SFX('lock'); }
+  if (!t) return;
+  const lt = c.spec.lockTime * (t.spec.stealth ? 1.4 : 1) * (c.bot ? 1.3 - DIFFS[c.diff].dart * .3 : 1);
+  const was = c.lock.locked;
+  c.lock.k = Math.min(1, c.lock.k + dt / lt); c.lock.locked = c.lock.k >= 1;
+  if (c.lock.locked) t.lockedBy++;
+  if (c.me && c.lock.locked && !was && typeof SFX === 'function') SFX('locked');
+}
+function launchDart(c, tgt, vis) {
+  const d = CB.darts.find(x => !x.on); if (!d) return;
+  c.darts--; c.dartT = .55;
+  d.p.copy(c.pos).addScaledVector(c.up, -1.6).addScaledVector(c.fwd, c.jet.look.len * .3);
+  d.v.copy(c.fwd).multiplyScalar(c.spd + 25); d.tgt = tgt; d.owner = c; d.life = 7.5; d.age = 0; d.on = true; d.vis = !!vis;
+  d.col = PLAY.modeDef.team ? (c.team === 1 ? '#ff8a5c' : '#7cc7ff') : c.me ? '#9af7ff' : '#ffb347';
+  d.spr.material.color.set(d.col); d.spr.visible = true; d.spr.position.copy(d.p);
+  d.trail = typeof trailMake === 'function' ? trailMake('color', d.col, 1.1) : null;
+  d.dmg = c.spec.dartDmg;
+  if (c.me) { stat('darts', 1); if (PLAY.stats) PLAY.stats.darts++; }
+  if (typeof SFX === 'function') SFX(c.me ? 'dart' : 'dartEnemy', c.me ? {} : { pos: c.pos });
+  if (!vis && PLAY.online && typeof netDart === 'function' && (c.me || c.bot && NET.isHost)) netDart(c, tgt);
+  if (tgt && tgt.me && typeof radio === 'function' && R() < .3) radio(c.name, 'Dart away!');
+}
+function stepBolts(dt) {
+  let n = 0;
+  const core = CB.core, halo = CB.halo;
+  for (const b of CB.bolts) {
+    if (!b.on) continue;
+    b.prev.copy(b.p); b.p.addScaledVector(b.v, dt); b.life -= dt;
+    if (b.life <= 0) { b.on = false; continue; }
+    // jets: closest approach of this frame's segment to each jet
+    let hit = null;
+    if (b.owner) for (const t of PLAY.crafts) {
+      if (!t.alive || !isFoe(b.owner, t)) continue;
+      V1.copy(b.p).sub(b.prev); const L2 = V1.lengthSq(); V2.copy(t.pos).sub(b.prev);
+      const u = L2 > 0 ? cl(V2.dot(V1) / L2, 0, 1) : 0; V3.copy(b.prev).addScaledVector(V1, u);
+      if (V3.distanceToSquared(t.pos) < t.rad * t.rad) { hit = t; b.p.copy(V3); break; }
+    }
+    if (hit) {
+      b.on = false;
+      if (!b.vis) damage(hit, b.dmg, b.owner, 'bolt');
+      if (typeof fxBurst === 'function') fxBurst(b.p, 5, hit.sh > 0 ? '#9fe8ff' : '#ffd08a', 30);
+      continue;
+    }
+    // scenery
+    const gy = typeof groundY === 'function' ? groundY(b.p.x, b.p.z) : -1e9;
+    if (b.p.y < gy + .5 || (typeof worldHit === 'function' && (!WORLD.tallest || b.p.y < WORLD.tallest + 5) && worldHit(b.p, 1.5, b.vis ? 0 : b.dmg, b.owner ? b.owner.id : 0))) {
+      b.on = false;
+      if (typeof fxBurst === 'function') fxBurst(b.p, 4, '#ffcf8a', 25);
+      if (b.p.y < gy + 2 && WORLD.water !== null && WORLD.water !== undefined && b.p.y < WORLD.water + 2 && typeof fxSmoke === 'function' && R() < .3) fxSmoke(b.p, 4, false);
+      continue;
+    }
+    if (n < BOLT_MAX) {
+      V1.copy(b.v).normalize(); QQ.setFromUnitVectors(V2.set(0, 0, 1), V1);
+      V3.copy(b.p).addScaledVector(V1, -7);
+      M4.compose(V3, QQ, V4.set(1, 1, 16)); core.setMatrixAt(n, M4);
+      M4.compose(V3, QQ, V4.set(1, 1, 18)); halo.setMatrixAt(n, M4);
+      core.setColorAt(n, tint(b.col)); halo.setColorAt(n, b.col); n++;
+    }
+  }
+  core.count = n; halo.count = n;
+  if (n) { core.instanceMatrix.needsUpdate = true; halo.instanceMatrix.needsUpdate = true; if (core.instanceColor) core.instanceColor.needsUpdate = true; if (halo.instanceColor) halo.instanceColor.needsUpdate = true; }
+}
+// the core of a bolt is its colour pushed toward white
+const TINT = new Map();
+function tint(col) { const k = col.getHex(); let t = TINT.get(k); if (!t) { t = col.clone().lerp(new THREE.Color('#ffffff'), .65); TINT.set(k, t); } return t; }
+function stepDarts(dt) {
+  for (const d of CB.darts) {
+    if (!d.on) continue;
+    d.age += dt; d.life -= dt;
+    const t = d.tgt;
+    if (t && t.alive && d.age > .25) {
+      t.incoming++;
+      const dist = d.p.distanceTo(t.pos), sp = d.v.length();
+      V1.copy(t.vel).multiplyScalar(Math.min(1.5, dist / Math.max(sp, 1)) * .9).add(t.pos).sub(d.p).normalize();
+      V2.copy(d.v).normalize(); const ang = V2.angleTo(V1), turn = (d.owner && d.owner.bot ? 1.75 + DIFFS[d.owner.diff].dart * .5 : 2.25) * dt;
+      if (ang > 1e-4) V2.lerp(V1, Math.min(1, turn / ang)).normalize();
+      d.v.copy(V2).multiplyScalar(Math.min(340, sp + 190 * dt));
+      if (dist < 15) { dartBoom(d, t); continue; }
+      // a dart that overshoots and points away gives up
+      if (ang > 1.9 && d.age > 1.2) d.tgt = null;
+    } else { const sp = d.v.length(); d.v.multiplyScalar(Math.min(340, sp + 150 * dt) / Math.max(sp, 1)); }
+    d.p.addScaledVector(d.v, dt);
+    d.spr.position.copy(d.p); d.spr.scale.setScalar(7 + Math.sin(d.age * 30) * 1.5);
+    if (d.trail && typeof trailPush === 'function') trailPush(d.trail, d.p, true);
+    const gy = typeof groundY === 'function' ? groundY(d.p.x, d.p.z) : -1e9;
+    let hitWorld = d.p.y < gy + 1;
+    if (!hitWorld && typeof worldHit === 'function' && (!WORLD.tallest || d.p.y < WORLD.tallest + 5)) hitWorld = worldHit(d.p, 3, d.vis ? 0 : 40, d.owner ? d.owner.id : 0);
+    // unguided darts also burst near any enemy jet
+    if (!hitWorld && !d.tgt && d.owner && d.age > .3) for (const c of PLAY.crafts) if (c.alive && isFoe(d.owner, c) && c.pos.distanceToSquared(d.p) < 196) { dartBoom(d, c); break; }
+    if (!d.on) continue;
+    if (hitWorld || d.life <= 0) { dartEnd(d, hitWorld); }
+  }
+}
+function dartBoom(d, t) {
+  if (!d.vis) { damage(t, d.dmg, d.owner, 'dart'); if (d.owner && d.owner.me) { stat('dartHits', 1); if (PLAY.stats) PLAY.stats.dartHits++; } }
+  dartEnd(d, true);
+}
+function dartEnd(d, boom) {
+  d.on = false; d.spr.visible = false;
+  if (d.trail && typeof trailKill === 'function') trailKill(d.trail); d.trail = null;
+  if (boom) {
+    if (typeof fxExplosion === 'function') fxExplosion(d.p, 9, d.col);
+    if (typeof fxShockRing === 'function') fxShockRing(d.p, 14, d.col);
+    if (typeof SFX === 'function') SFX('explode', { pos: d.p, vol: .7 });
+    const me = PLAY.me; if (me && me.alive && me.pos.distanceTo(d.p) < 120) shake(.35);
+  }
+}
+/* ---------- damage, takedowns and respawns ---------- */
+function damage(t, amt, by, kind) {
+  if (!t.alive || t.invT > 0 || PLAY.state !== 'play') return;
+  // online: whoever owns the jet decides; the shooter only reports
+  if (by && by.me) { stat('hits', 1); PLAY.stats.hits++; }
+  if (PLAY.online && t.owner !== NET.id) { if (typeof netDamage === 'function') netDamage(t, amt, by, kind); if (by && by.me) hitMark(t, false); return; }
+  applyDamage(t, amt, by, kind);
+}
+function applyDamage(t, amt, by, kind) {
+  if (!t.alive || t.invT > 0) return;
+  if (t.me && PLAY.godMode) amt = 0;
+  if (t.me && PLAY.tutorial) amt *= .2;
+  t.dmgT = 0; if (by) { t.hitBy = t.hitBy.filter(h => h.c !== by && G.t - h.t < 10); t.hitBy.push({ c: by, t: G.t }); }
+  const hadSh = t.sh > 0;
+  if (t.sh > 0) { const s = Math.min(t.sh, amt); t.sh -= s; amt -= s; if (t.sh <= 0 && hadSh) { if (t.me && typeof SFX === 'function') { SFX('shieldBreak'); if (typeof announce === 'function') announce('Shields down'); } } }
+  t.hp -= amt; t.shHit = 1;
+  if (t.me) { shake(kind === 'dart' ? .7 : .12); PLAY.dmgFlash = Math.min(1, (PLAY.dmgFlash || 0) + (kind === 'dart' ? .6 : .12)); if (typeof SFX === 'function') SFX(t.sh > 0 ? 'hitShield' : 'hullHit', { vol: .6 }); }
+  if (by && by.me) hitMark(t, false);
+  if (t.hp <= 0) killCraft(t, by, kind);
+}
+function hitMark(t, kill) { PLAY.hitT = G.t; PLAY.hitKill = kill; if (typeof SFX === 'function' && !kill) SFX('hit', { vol: .35 }); }
+function killCraft(v, by, kind) {
+  if (!v.alive) return;
+  v.alive = false; v.hp = 0; v.deaths++; v.streak = 0; v.wreckT = 2.6; v.wreckPos = v.pos.clone(); v.wreckVel = v.vel.clone(); v.wreckSpin = (R() - .5) * 4;
+  v.respawnT = PLAY.respawnDelay ?? 3.5; v.lock.tgt = null; v.lock.k = 0;
+  if (typeof fxExplosion === 'function') { fxExplosion(v.pos, 22, '#ffb347'); if (typeof fxDebris === 'function') fxDebris(v.pos, 14, v.jet.look.col[0], v.vel); if (typeof fxShockRing === 'function') fxShockRing(v.pos, 34, '#ffd9a0'); }
+  if (typeof SFX === 'function') SFX('bigExplode', { pos: v.pos });
+  const me = PLAY.me; if (me && me.alive && me !== v && me.pos.distanceTo(v.pos) < 250) shake(.6);
+  const crash = !by || by === v;
+  if (by && by !== v) {
+    by.kills++; by.streak++; by.score += PLAY.killScore ?? 100; if (by.me) { stat('kills', 1); statMax('bestStreak', by.streak); hitMark(v, true); if (typeof SFX === 'function') SFX('hit', { vol: .8, rate: .7 }); }
+    if (PLAY.modeDef.team && by.team >= 0) PLAY.teams[by.team] += 1;
+    for (const h of v.hitBy) if (h.c !== by && G.t - h.t < 10 && h.c.alive !== undefined) { h.c.assists++; h.c.score += 50; }
+  } else if (v.me) stat('crashes', 1);
+  if (v.me) { if (typeof alarmStop === 'function') alarmStop(); }
+  const verb = kind === 'dart' ? 'darted' : kind === 'crash' ? 'crashed' : 'downed';
+  if (typeof killFeed === 'function') killFeed(crash ? `<b style="color:${nameCol(v)}">${esc(v.name)}</b> ${kind === 'bounds' ? 'left the area' : 'crashed'}` : `<b style="color:${nameCol(by)}">${esc(by.name)}</b> <span class="kf-v">${verb}</span> <b style="color:${nameCol(v)}">${esc(v.name)}</b>`);
+  if (typeof radio === 'function' && typeof RADIO_LINES !== 'undefined') {
+    if (by && by.me && R() < .55) radio('Wingmate', pick(RADIO_LINES.kill || ['Splash one!']));
+    else if (v.me && R() < .5) radio('Control', pick(RADIO_LINES.lose || ['You are hit, respawning.']));
+  }
+  if (PLAY.md.onKill) PLAY.md.onKill(v, by);
+  if (PLAY.online && typeof netKill === 'function' && v.owner === NET.id) netKill(v, by, kind);
+}
+const nameCol = c => !c ? '#fff' : PLAY.modeDef.team ? (c.team === 1 ? '#ff7a7a' : '#7cc7ff') : c.me ? '#9af7ff' : '#ffd08a';
+// keeps a destroyed jet falling and smoking for a moment, then hides it
+function wreckStep(c, dt) {
+  if (c.wreckT <= 0) return;
+  c.wreckT -= dt; c.wreckVel.y -= 30 * dt; c.pos.addScaledVector(c.wreckVel, dt);
+  QQ.setFromAxisAngle(V1.set(0, 0, 1), c.wreckSpin * dt); c.q.multiply(QQ);
+  if (c.obj) { c.obj.position.copy(c.pos); c.obj.quaternion.copy(c.q); }
+  if (typeof fxSmoke === 'function' && R() < .6) fxSmoke(c.pos, 6, true);
+  const gy = typeof groundY === 'function' ? groundY(c.pos.x, c.pos.z) : -1e9;
+  if (c.pos.y < gy + 1 || c.wreckT <= 0) { c.wreckT = 0; if (c.obj) c.obj.visible = false; if (c.pos.y < gy + 2 && typeof fxExplosion === 'function') { fxExplosion(c.pos, 12, '#ff9a4a'); if (typeof fxDust === 'function') fxDust(c.pos, 20); } }
+}
+function respawnCraft(c) {
+  const sp = pickSpawn(c);
+  c.alive = true; c.hp = c.spec.hp; c.sh = c.spec.sh; c.darts = c.spec.darts; c.boost = c.spec.boostCap; c.heat = 0; c.overheat = 0; c.invT = 2.5; c.hitBy = []; c.flightT = 0; c.dmgT = 9;
+  placeCraft(c, sp);
+  if (c.obj) c.obj.visible = !(c.me && CAM.mode === 'cockpit');
+  if (c.me) { if (typeof SFX === 'function') SFX('respawn'); CAM.off.set(0, 8, 40); camApplyMode(); }
+}
+// a spawn point away from enemies (and near teammates in team modes)
+function pickSpawn(c) {
+  const sps = WORLD.spawns; let best = sps[0], bs = -1e9;
+  for (const sp of sps) {
+    let s = R() * 300, minE = 1e9;
+    for (const o of PLAY.crafts) { if (o === c || !o.alive) continue; const d = o.pos.distanceTo(sp.p); if (isFoe(c, o)) minE = Math.min(minE, d); else if (PLAY.modeDef.team) s -= d * .1; }
+    s += Math.min(minE, 3000);
+    if (s > bs) { bs = s; best = sp; }
+  }
+  return best;
+}
