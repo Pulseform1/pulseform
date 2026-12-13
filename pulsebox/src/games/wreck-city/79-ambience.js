@@ -256,7 +256,7 @@
       mel2: [[[0, 74, 1], [1, 77, 1], [2, 76, .5], [2.5, 74, .5], [3, 72, 1]], [[0, 74, 1.5], [1.5, 70, .5], [2, 65, 1], [3, 70, 1]],
         [[0, 72, 1], [1, 76, .5], [1.5, 79, .5], [2, 76, 1], [3, 72, 1]], [[0, 76, 1.5], [1.5, 72, .5], [2, 69, 2]]] },
   };
-  const MU = { out: null, menu: null, game: null, send: null, want: '', sw: -9, gl: -1, I: .2, boss: false, waves: false, s: { menu: { nb: 0, bi: 0 }, game: { nb: 0, bi: 0 } } };
+  const MU = { out: null, menu: null, game: null, send: null, want: '', lvl: -1, sw: -9, gl: -1, I: .2, boss: false, waves: false, s: { menu: { nb: 0, bi: 0 }, game: { nb: 0, bi: 0 } } };
   function muInit(c) {
     const gn = v => { const g = c.createGain(); g.gain.value = v; return g; };
     MU.out = gn(0); MU.out.connect(c.destination);
@@ -470,13 +470,15 @@
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
     // music is for the loading screen and the menus only: a match is played to the town's own sounds
-    const want = inRun ? '' : 'menu', g = GS;
+    const want = inRun && SONG.fail ? '' : 'menu', g = GS;   // the song plays everywhere: the loading screen, the menus and (quieter) the matches
     MU.waves = !!(g && g.mode === 'zombie');
     MU.boss = !!(inRun && g && (g.z && g.z.boss && !g.z.boss.dead || g.mis && g.mis.boss && !g.mis.boss.dead));
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
     MU.I += (cl(tI, 0, 1) - MU.I) * .08;
     const gl = 0;
-    if (want !== MU.want) { MU.want = want; MU.sw = now; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(want === 'menu' ? 1 : 0, now, 1.1); }
+    if (want !== MU.want) { MU.want = want; MU.sw = now; }
+    const lvl = want !== 'menu' ? 0 : inRun ? (st === 'paused' ? .75 : .55) : 1;   // under a match it sits back so the action is heard
+    if (lvl !== MU.lvl) { MU.lvl = lvl; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(lvl, now, lvl ? .5 : 1.1); }
     if (gl !== MU.gl) { MU.gl = gl; const q = MU.game.gain; hold(q, now); q.setTargetAtTime(gl, now, gl > 0 && gl < 1 ? .3 : 1.1); }
     songPlay(c, MU.want === 'menu' || now - MU.sw < 5);
     if (AX.hidden || (K.save && K.save.mute) || auV('vMus') <= 0) { MU.s.menu.nb = MU.s.game.nb = 0; return; }
@@ -507,7 +509,7 @@
   }
   function auGesture() {
     try {
-      AX.gest = performance.now(); auSession();
+      AX.gest = performance.now(); auSession(); tapPill(false);
       if (!AX.kit) auKitWrap();
       const c = K.audio ? K.audio() : K.ac; if (!c) return;   // the kit makes the context on a gesture too (on the canvas)
       auWatch(c);
@@ -524,6 +526,17 @@
       const c = K.audio(); if (!c) return; auWatch(c);
       if (c.state !== 'running') { try { c.resume().catch(() => {}); } catch (e) {} }
       if (auInit()) { muInit(c); AX.key = ''; auApply(.6); }
+      setTimeout(() => { try { if (c.state !== 'running' && !AX.gest) tapPill(true); } catch (e) {} }, 600);
+    } catch (e) {}
+  }
+  // a browser will not play sound before the first touch: say so on the loading screen, gone on the first tap
+  let pillEl = null;
+  function tapPill(on) {
+    try {
+      if (on && !pillEl) { pillEl = document.createElement('div'); pillEl.textContent = '\u{1F50A} Tap anywhere for music';
+        pillEl.style.cssText = 'position:fixed;left:50%;top:31%;transform:translateX(-50%);z-index:2147483000;white-space:nowrap;padding:10px 18px;border-radius:99px;background:rgba(8,10,14,.92);border:2px solid rgba(255,210,63,.85);animation:debPill 1.6s ease-in-out infinite;color:#fff;font:800 14px Nunito,system-ui,sans-serif;letter-spacing:.3px;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+        const ks = document.createElement('style'); ks.textContent = '@keyframes debPill{0%,100%{opacity:1}50%{opacity:.6}}'; pillEl.appendChild(ks); document.body.appendChild(pillEl); }
+      if (!on && pillEl) { pillEl.remove(); pillEl = null; }
     } catch (e) {}
   }
   setTimeout(muBoot, 0);
