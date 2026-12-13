@@ -154,7 +154,7 @@ SCREENS.ach = () => {
       <div class="alist">${list.map(({ a, v, got }) => `<div class="ach ${got ? 'got' : v >= a.goal ? 'ready' : ''}"><div><b>${esc(a.name)}</b><span>${esc(a.d)}</span>${got ? '' : bar$(v, a.goal)}<em>${got ? 'Claimed' : fmt(v) + ' / ' + fmt(a.goal)} · ${cr$(Math.round(a.cr * wl))}${a.title ? ' · Title: ' + esc(titleName(a.title)) : ''}</em></div>${!got && v >= a.goal ? `<button class="sm gold" data-a="claim" data-v="${a.id}">Claim</button>` : got ? '<i>✓</i>' : ''}</div>`).join('') || '<p class="dim">Nothing here yet.</p>'}</div>`; }
   if (t === 'titles') body = `<div class="items">${TITLES.map(x => { const own = S.titles.includes(x.id); return `<button class="it ${S.eq.title === x.id ? 'on' : ''} ${own ? 'own' : 'lock'}" data-a="titleEq" data-v="${x.id}"><b>${esc(x.name)}</b><span>${S.eq.title === x.id ? 'Equipped' : own ? 'Tap to equip' : 'From an achievement'}</span></button>`; }).join('')}</div>`;
   if (t === 'stats') { const st = S.st, acc = st.shots ? Math.round(st.hits / st.shots * 100) : 0, hrs = st.playMs / 3600000;
-    const rows = [['Highest level', fmt(Math.min(S.lvl, LEVEL_MAX))], ['Levels cleared', fmt(st.levels)], ['Stars', fmt(st.stars)], ['Shots fired', fmt(st.shots)], ['Hits', fmt(st.hits)], ['Accuracy', acc + '%'], ['Targets destroyed', fmt(st.kills)], ['Robots', fmt(st.robots)], ['Drones', fmt(st.drones)], ['Holograms', fmt(st.holo)], ['Balloons', fmt(st.balloons)], ['Switches', fmt(st.switches)],
+    const rows = [['Highest level', fmt(Math.min(S.lvl, LEVEL_MAX))], ['Levels cleared', fmt(st.levels)], ['Stars', fmt(st.stars)], ['Shots fired', fmt(st.shots)], ['Hits', fmt(st.hits)], ['Accuracy', acc + '%'], ['Targets destroyed', fmt(st.kills)], ['Zombies', fmt(st.robots)], ['Drones', fmt(st.drones)], ['Peekers', fmt(st.holo)], ['Runaway drones', fmt(st.balloons)], ['Sign drones', fmt(st.switches)],
       ['Bosses defeated', fmt(st.bossKills)], ['Championships won', fmt(st.champs)], ['Perfect levels', fmt(st.perfect)], ['Weak-spot hits', fmt(st.headshots)], ['Bank shots', fmt(st.ricochets)], ['Longest shot', fmt(st.longShot) + ' m'], ['Best streak', fmt(st.bestStreak)], ['Endless best wave', fmt(st.endlessBest)],
       ['Time Trial best', fmt(st.trialBest)], ['Data cores found', fmt(S.coll.length)], ['Credits earned', fmt(st.credEarned)], ['Credits spent', fmt(st.credSpent)], ['Time played', hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(st.playMs / 60000) + ' min'], ['Achievements', Object.keys(S.ach).length + ' / ' + ACH.length]];
     const ms = MKEYS.map(k => [MISSIONS[k].name, fmt(S.mtype[k] || 0)]), ws = WORLDS.map(w => [w.name, fmt(S.env[w.id] || 0)]);
@@ -183,7 +183,7 @@ SCREENS.settings = () => {
     <h4>Controls</h4>${rg('sens', 'Aim sensitivity', .3, 2.5, .05)}${ck('invert', 'Invert vertical aim')}${ck('aimAssist', 'Aim slow-down over targets')}
     <h4>Gameplay</h4>${ck('slowmo', 'Slow-motion final shot')}${ck('shake', 'Screen shake')}${ck('intro', 'Level fly-in')}${ck('fps', 'Show frame rate')}
     <h4>Save</h4><p class="dim">Your progress saves on this device automatically, with a backup copy.</p><div class="row"><button class="btn ghost" data-a="exportSave">Copy save code</button><button class="btn ghost" data-a="importSave">Load save code</button><button class="btn danger" data-a="resetSave">Reset everything</button></div>
-    <p class="dim small">Deadeye: 8000 · 8,000 levels · targets are machines and holograms only.</p></div>`;
+    <p class="dim small">Deadeye: 8000 · 8,000 levels · cartoon zombies and drones, no gore.</p></div>`;
 };
 /* ---------- modal ---------- */
 function modal(html, cls = '') { const m = $('modal'); m.className = 'modal show ' + cls; m.innerHTML = `<div class="mbox"><button class="ic mx" data-a="closeModal" aria-label="Close">×</button>${html}</div>`; }
@@ -214,7 +214,7 @@ function hudUpdate() {
   if (P.hudExtra) parts.push(P.hudExtra);
   else if (L.mission === 'tourney') parts.push(P.round < 3 ? `ROUND ${P.round + 1}/3 · ${P.roundT < 0 ? 'next in ' + Math.ceil(-P.roundT) : Math.max(0, Math.ceil(L.roundT - P.roundT)) + ' s'} · rival ${fmt(L.rival[Math.min(2, P.round)])}` : 'FINAL');
   else if (L.mission === 'defend') parts.push(`WAVE ${Math.min(L.waves.length, P.spawnI)}/${L.waves.length} · ` + P.gens.map(g => '▮'.repeat(Math.max(0, g.hp)) + '▯'.repeat(g.max - Math.max(0, g.hp))).join(' '));
-  else if (L.mission === 'switches') { const n = P.objs.filter(o => o.t.k === 'switch').length; parts.push(`NEXT SWITCH ${Math.min(n, P.nextSwitch + 1)} of ${n}`); }
+  else if (L.mission === 'switches') { const n = P.objs.filter(o => o.t.k === 'switch').length; parts.push(`NEXT SIGN ${Math.min(n, P.nextSwitch + 1)} of ${n}`); }
   else if (!P.boss) { const r = remainingNeeded(); if (r < 99) parts.push(`${r} TARGET${r === 1 ? '' : 'S'} LEFT`); }
   if (P.ammo !== Infinity && L.ammo) parts.push(`${P.ammo} SHOT${P.ammo === 1 ? '' : 'S'}`);
   if (L.time0 && P.mode !== 'practice') parts.push(`<span class="${P.timeLeft < 10 ? 'warn' : ''}">${Math.ceil(P.timeLeft)} s</span>`);
@@ -358,7 +358,7 @@ function menuScene(kind) {
   if (kind === 'home') {
     const n = Math.min(S.lvl, LEVEL_MAX), L = JSON.parse(JSON.stringify(level(n))); MENU.L = L; buildWorld(L);
     const r = rng(L.seed);
-    L.targets.slice(0, 8).forEach(t => { const m = t.k === 'drone' ? droneModel(t, r) : t.k === 'holo' ? holoModel(t, r) : t.k === 'balloon' ? balloonModel(t) : robotModel(t, r); m.position.set(t.x, t.y, t.z); m.rotation.y = Math.atan2(-t.x, -t.z) + PI; G.world.add(m);
+    L.targets.slice(0, 8).forEach(t => { const m = t.k === 'drone' ? droneModel(t, r) : t.k === 'holo' ? holoModel(t, r) : t.k === 'balloon' ? balloonModel(t) : robotModel(t, r); m.position.set(t.x, t.y, t.z); m.rotation.y = Math.atan2(-t.x, -t.z); G.world.add(m);
       const ph = r.r(0, TAU); anim(m, (o, tt) => { if (t.k === 'drone') { o.position.y = t.y + Math.sin(tt + ph) * .8; o.userData.rotors && o.userData.rotors.forEach(p => p.rotation.y += .6); } else o.rotation.y += Math.sin(tt * .3 + ph) * .002; }); });
     G.cam.fov = 55; G.cam.updateProjectionMatrix();
   }

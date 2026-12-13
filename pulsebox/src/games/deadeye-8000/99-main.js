@@ -26,7 +26,7 @@ function frame(now) {
 }
 async function boot() {
   const bar = $('bootBar'), tip = $('bootTip'), prog = k => { if (bar) bar.style.width = Math.round(k * 100) + '%'; };
-  const tips = ['Calibrating optics…', 'Charging blasters…', 'Booting target bots…', 'Seeding 8,000 levels…'];
+  const tips = ['Calibrating optics…', 'Charging blasters…', 'Waking the zombies…', 'Seeding 8,000 levels…'];
   let ti = 0; const tipT = setInterval(() => { if (tip) tip.textContent = tips[++ti % tips.length]; }, 900);
   try {
     loadSave(); fillSkins(); rollChallenges('daily'); rollChallenges('weekly'); prog(.15);
@@ -54,7 +54,7 @@ window.DE = { look: () => ({ mood: LOOK.mood && LOOK.mood.id, v: LOOK.v, terrain
   play: n => playCampaign(n), mode: (id, o) => runMode(id, o), go, save, loadSave, fps: () => LOOP.fps, errs: () => LOOP.errs,
   aimAt(p) { const P = PLAY, c = G.cam.position, dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); },
   skipIntro() { if (PLAY && PLAY.state === 'intro') { PLAY.introT = 9; } },
-  targetPos(i = 0) { const o = PLAY.objs.filter(o => o.alive && o.active && !o.t.friendly && !o.t.immune)[i]; return o ? o.hits[0].o.getWorldPosition(new THREE.Vector3()) : null; },
+  targetPos(i = 0) { const o = PLAY.objs.filter(o => o.alive && o.active && !o.t.friendly && !o.t.immune)[i]; return o ? o.hits[o.aim || 0].o.getWorldPosition(new THREE.Vector3()) : null; },
   fire() { beginHold('test', 0, 0); IN.holdT = 1; endHold(); },
   step(dt) { if (PLAY) { stepPlay(dt); stepFx3(dt); for (const o of G.dyn) o.userData.step && o.userData.step(o, G.t, dt); } },
   puzzleLevel, MODE_INFO, SCREENS, get IN() { return IN; }, get MENU() { return MENU; },
