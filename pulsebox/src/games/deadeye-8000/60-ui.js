@@ -137,7 +137,7 @@ AFTER.equip = AFTER_STAGE; AFTER.shop = AFTER_STAGE;
 SCREENS.hq = () => {
   const r = HQ_ROOMS[UI.hqSel], lv = S.hq[r.id], pk = hqPerk(r.id, lv), nx = lv < 5 ? HQ_COST[lv + 1] : 0, perk = t => t.replace('{n}', r.id === 'upgrade' ? pk.n.toFixed(1) : pk.n).replace('{p}', pk.p);
   return `${topbar('Headquarters')}<div class="stage" id="stage"><div class="st-h">Drag to look around</div></div><div class="drawer"><div class="rooms">${HQ_ROOMS.map((q, i) => `<button class="${i === UI.hqSel ? 'on' : ''}" data-a="hqSel" data-v="${i}"><b>${esc(q.name)}</b><span>${'◆'.repeat(S.hq[q.id])}${'◇'.repeat(5 - S.hq[q.id])}</span></button>`).join('')}</div>
-    <div class="dr-body"><div class="det"><div class="d-h"><b>${esc(r.name)}</b><span>Level ${lv} / 5</span></div><p class="dim">${esc(r.d)}</p><div class="d-sp">Now: ${esc(perk(r.perk))}</div>
+    <div class="dr-body"><div class="det"><div class="d-h"><b>${esc(r.name)}</b><span>Level ${lv} / 5</span></div><p class="dim">${esc(r.d)}</p><div class="d-sp">Now: ${esc(perk(r.perk))}</div>${lv < 5 ? `<div class="dim" style="font-size:12px">Next level: ${esc(r.perk.replace('{n}', r.id === 'upgrade' ? hqPerk(r.id, lv + 1).n.toFixed(1) : hqPerk(r.id, lv + 1).n).replace('{p}', hqPerk(r.id, lv + 1).p))}${lv ? '' : ' · opens the room'}</div>` : ''}
     ${nx ? `<button class="btn ${S.credits >= nx ? 'gold' : 'dis'}" data-a="hqUp" data-v="${r.id}">Upgrade to level ${lv + 1} ${cr$(nx)}</button>` : '<div class="own">Fully upgraded</div>'}
     ${r.id === 'practice' ? `<button class="btn ghost" data-a="hqPractice">Open practice range</button>` : ''}</div>
     <h4>Lighting</h4><div class="sw">${HQ_LIGHTS.map(([id, c, pr]) => `<button class="${S.hq.light === id ? 'on' : ''}" style="--c:${c}" data-a="hqLight" data-v="${id}">${S.hq.ownLight.includes(id) ? '' : `◆${fmt(pr)}`}</button>`).join('')}</div>
@@ -279,7 +279,7 @@ function showResults(won, why, res) {
   if (won && !isRun && !practice) setTimeout(() => { for (let i = 0; i < res.stars; i++) setTimeout(() => SFX('star'), i * 250); }, 300);
   const ar = achReady(); if (ar > (UI.lastAch || 0)) toast(`${ar} achievement${ar > 1 ? 's' : ''} ready to claim`, 'Open Achievements to collect', '#ffd23f'); UI.lastAch = ar;
 }
-function leavePlay() { FX2.pops = []; FX2.marks = []; LOOP.ovClear = null; const P = PLAY; if (P) { P.proj.forEach(pr => pr.trail.live = false); P.ended = true; } PLAY = null; IN.hold = false; hudHide(); if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); G.vm = null; } closeModal(); if (document.pointerLockElement) document.exitPointerLock(); }
+function leavePlay() { FX2.pops = []; FX2.marks = []; (FX2.shells || []).forEach(s => G.cam.remove(s.m)); FX2.shells = []; LOOP.ovClear = null; const P = PLAY; if (P) { P.proj.forEach(pr => pr.trail.live = false); P.ended = true; } PLAY = null; IN.hold = false; hudHide(); if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); G.vm = null; } closeModal(); if (document.pointerLockElement) document.exitPointerLock(); }
 function playCampaign(n) { closeAllScreens(); UI.last = { k: 'camp', n }; startLevel(JSON.parse(JSON.stringify(level(n))), 'campaign'); }
 function runMode(id, opt) { UI.last = { k: 'mode', id, opt }; startMode(id, opt); }
 /* ---------- actions ---------- */
@@ -371,45 +371,16 @@ function menuScene(kind) {
     const back = M('plane', new THREE.MeshBasicMaterial({ map: gridTex('#13324a'), fog: true }), 0, 2, -6, 40, 20); back.material.map.repeat.set(20, 10); G.world.add(back);
     G.cam.fov = 40; G.cam.updateProjectionMatrix(); G.cam.position.set(0, .35, 3.6); G.cam.rotation.set(0, 0, 0); G.cam.lookAt(0, .05, 0);
   }
-  if (kind === 'hq') buildHQ();
+  LOOP.hqScr = null; if (kind === 'hq') buildHQ();
 }
 function showroomModel() {
   if (MENU.kind !== 'show') return; const cat = UI.cur === 'shop' ? UI.shopTab : UI.eqTab, id = UI.cur === 'shop' ? UI.shopSel : UI.eqSel;
   let bl = S.eq.bl, sk = S.eq.sk, ch = S.eq.ch; if (cat === 'bl') bl = id; if (cat === 'sk') sk = id; if (cat === 'ch') ch = id;
   const key = bl + sk + ch; if (key === MENU.modelKey) return; MENU.modelKey = key;
   if (MENU.model) { G.world.remove(MENU.model); dropDyn(MENU.model); }
-  const m = blasterModel(BBY[bl], sk, ch), len = m.userData.len, piv = new THREE.Group(); m.position.x = -len * .05; piv.add(m); piv.scale.setScalar(2.1 / len); G.world.add(piv); MENU.model = piv;
+  const m = blasterModel(BBY[bl], sk, ch), len = m.userData.len, piv = new THREE.Group(); m.position.x = -(m.userData.cx || 0); piv.add(m); piv.scale.setScalar(2.1 / len); G.world.add(piv); MENU.model = piv;
 }
 const FURN_COL = { f0: ['#5a6270', '#2a2e36'], f1: ['#7a6a58', '#3a342c'], f2: ['#3a2a20', '#c8a878'], f3: ['#1a1030', '#ff3df0'], f4: ['#e8eef5', '#8aa0b8'], f5: ['#e8b923', '#2a1c10'] };
-function buildHQ() {
-  clearWorld(); MAT_STD = true; G.r.toneMapping = THREE.ACESFilmicToneMapping; const lc = (HQ_LIGHTS.find(l => l[0] === S.hq.light) || HQ_LIGHTS[0])[1], fc = FURN_COL[S.hq.furn] || FURN_COL.f0;
-  G.scene.background = new THREE.Color('#05080e'); G.scene.fog = new THREE.FogExp2('#05080e', .02); makeEnvMap('#0a1018', '#1a2230', lc); G.r.toneMappingExposure = 1.05;
-  G.sun.intensity = .6; G.sun.position.set(10, 30, 10); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .55; G.hemi.color.set(mixCol(lc, '#ffffff', .6)); G.hemi.groundColor.set('#10141c');
-  const fl = M('cyl', mat('#1c222c', { metalness: .4, roughness: .5, map: panelTex() }), 0, -.05, 0, 26, .1, 26); fl.material.map.repeat && fl.material.map.repeat.set(8, 8); fl.receiveShadow = true; G.world.add(fl);
-  const wall = M('cyl', new THREE.MeshStandardMaterial({ color: '#2a323e', metalness: .5, roughness: .6, side: THREE.BackSide, map: panelTex() }), 0, 5, 0, 26, 10.2, 26); G.world.add(wall);
-  G.world.add(M('tor', glowMat(lc, 1.1), 0, 9.6, 0, 24.6, 24.6, 3, PI / 2)); G.world.add(M('tor', glowMat(lc, .7), 0, .12, 0, 24.6, 24.6, 1.5, PI / 2));
-  const cl_ = new THREE.PointLight(lc, 1.6, 40); cl_.position.set(0, 8, 0); G.world.add(cl_);
-  const holo = M('cyl', new THREE.MeshBasicMaterial({ color: lc, transparent: true, opacity: .18, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 2.5, 0, 2.2, 5, 2.2); G.world.add(holo);
-  const globe = M('sph', new THREE.MeshBasicMaterial({ color: lc, wireframe: true }), 0, 2.6, 0, 1.6, 1.6, 1.6); G.world.add(anim(globe, (o, t) => { o.rotation.y = t * .4; }));
-  G.world.add(M('cyl', mat(fc[1], { metalness: .6, roughness: .3 }), 0, .3, 0, 2.8, .6, 2.8));
-  HQ_ROOMS.forEach((rm, i) => {
-    const a = i / 8 * TAU + PI / 8, g = new THREE.Group(), lv = S.hq[rm.id]; g.position.set(Math.sin(a) * 9.5, 0, Math.cos(a) * 9.5); g.rotation.y = a + PI; G.world.add(g);
-    g.add(M('cyl', mat('#2a323e', { metalness: .6, roughness: .35 }), 0, .15, 0, 3.4, .3, 3.4)); g.add(M('tor', glowMat(lv ? lc : '#3a4250', lv ? 1.4 : .4), 0, .31, 0, 3.4, 3.4, 1.2, PI / 2));
-    for (let k = 0; k < 5; k++) g.add(M('box', k < lv ? glowMat(lc, 2) : mat('#20262f'), -.8 + k * .4, .32, 1.62, .28, .05, .1));
-    const B = (c, x, y, z, sx, sy, sz, rx = 0, ry = 0) => { const m = M('box', mat(c, { metalness: .5, roughness: .4 }), x, y, z, sx, sy, sz, rx, ry); m.castShadow = true; g.add(m); return m; };
-    switch (rm.id) {
-      case 'display': { B('#2a2e36', 0, 1.6, -1.2, 3, 3, .2); const own = S.owned.bl.slice(-Math.min(hqPerk('display', lv).n, 6)); own.forEach((id, k) => { const m = blasterModel(BBY[id], S.eq.sk, null); m.scale.setScalar(.9 / m.userData.len); m.position.set(-.9 + (k % 2) * 1.8 * .5 + (k % 2 ? .5 : 0), .7 + Math.floor(k / 2) * .8, -1); m.rotation.y = 0; g.add(m); }); break; }
-      case 'trophy': { const n = Math.min(10, S.trophies.length + S.bosses.length); for (let k = 0; k < Math.max(1, n); k++) { const x = -1 + (k % 5) * .5, z = -.6 + Math.floor(k / 5) * .8; B('#3a4250', x, .5, z, .35, .4, .35); if (k < n) { const cup = M('cyl', mat(k < S.trophies.length ? '#ffd23f' : '#c0c8d8', { metalness: 1, roughness: .2 }), x, .95, z, .2, .35, .2); g.add(cup); g.add(M('sph', mat('#ffd23f', { metalness: 1, roughness: .2 }), x, 1.2, z, .18, .12, .18)); } } break; }
-      case 'practice': { for (let k = 0; k <= lv; k++) { const t = { r: .45, k: 'robot' }, m = robotModel(t, rng(k)); m.position.set(-1 + k * .5, .3, -.8 + (k % 2) * .5); g.add(m); } B('#5a4a32', 0, .5, 1, 2.4, .2, .4); break; }
-      case 'control': { for (let k = 0; k < lv + 2; k++) { const sc = M('plane', new THREE.MeshBasicMaterial({ map: gridTex(lc), color: '#ffffff' }), -1.2 + k * (2.4 / Math.max(1, lv + 1)), 1.6 + (k % 2) * .5, -1.3, .9, .6); g.add(sc); } B('#2a2e36', 0, .7, -.6, 2.6, .1, .8); break; }
-      case 'cases': { const n = Math.min(10, Math.max(2, S.coll.length)); for (let k = 0; k < Math.min(n, 2 + lv * 2); k++) { const x = -1.1 + (k % 4) * .73, z = -.5 + Math.floor(k / 4) * .9; B('#20262f', x, .45, z, .5, .3, .5); g.add(M('box', new THREE.MeshPhysicalMaterial({ color: '#bfe8ff', transparent: true, opacity: .25, roughness: 0 }), x, .9, z, .5, .6, .5)); if (k < S.coll.length) g.add(M('box', glowMat('#5affd2', 2.2), x, .9, z, .2, .2, .2, .6, .6)); } break; }
-      case 'decor': { B(fc[0], 0, .55, -.6, 2.4, .5, .8); B(fc[0], 0, 1, -1, 2.4, .9, .2); B(fc[0], -1.1, .75, -.6, .2, .4, .8); B(fc[0], 1.1, .75, -.6, .2, .4, .8); B(fc[1], 0, .45, .6, 1, .1, .6); if (lv >= 2) g.add(M('sph', glowMat(lc, 1.8), 1.2, 1.4, .6, .25, .25, .25)); if (lv >= 4) B('#2a5a2a', -1.2, .7, .7, .3, .8, .3); break; }
-      case 'wall': { B('#1a2028', 0, 1.6, -1.3, 3, 2.6, .15); const n = Math.min(30, Object.keys(S.ach).length); for (let k = 0; k < n; k++) g.add(M('box', mat(k % 5 ? '#c0c8d8' : '#ffd23f', { metalness: 1, roughness: .25 }), -1.25 + (k % 6) * .5, .6 + Math.floor(k / 6) * .45 + .3, -1.2, .36, .28, .04)); break; }
-      case 'upgrade': { B('#3a414d', 0, .6, -.4, 2.4, .1, 1); B('#2a2e36', -1, .3, -.4, .15, .55, .9); B('#2a2e36', 1, .3, -.4, .15, .55, .9); const m = blasterModel(BBY[S.eq.bl], S.eq.sk, null); m.scale.setScalar(1.3 / m.userData.len); m.position.set(0, .8, -.4); g.add(m); for (let k = 0; k < lv; k++) { const arm = B('#8a94a3', -1 + k * .5, 1.3, -.9, .08, .8, .08, .4); } break; }
-    }
-  });
-  MENU.focus = UI.hqSel; G.cam.fov = 55; G.cam.updateProjectionMatrix();
-}
 // keep the 3D subject centred in the visible stage (not under the drawer)
 function stageOffset() {
   const st = (MENU.kind === 'show' || MENU.kind === 'hq') && UI.cur && $('stage');
@@ -422,6 +393,7 @@ function menuStep(dt) {
   if (MENU.kind === 'home' && MENU.L) { const L = MENU.L, mid = (L.dist[0] + L.dist[1]) / 2; G.cam.position.set(Math.sin(t * .05) * 6, L.perchH + 3 + Math.sin(t * .11) * 1.5, 8); G.cam.lookAt(Math.sin(t * .07) * mid * .35, L.perchH * .4 + 3, -mid); }
   if (MENU.kind === 'show' && MENU.model) { if (MENU.auto) MENU.yaw += dt * .5; MENU.model.rotation.set(MENU.pitch, MENU.yaw, 0); MENU.model.position.y = Math.sin(t * 1.3) * .03; }
   if (MENU.kind === 'hq') { const tgt = MENU.focus / 8 * TAU + PI / 8; if (MENU.hqA === undefined) MENU.hqA = tgt; let d = tgt - MENU.hqA; d = Math.atan2(Math.sin(d), Math.cos(d)); MENU.hqA += d * Math.min(1, dt * 2.5); if (MENU.auto) MENU.yaw = lp(MENU.yaw, 0, Math.min(1, dt * 1.5));
-    const a = MENU.hqA - MENU.yaw * .6; G.cam.position.set(Math.sin(a) * 3.2, 3.6 - MENU.pitch * 2.5, Math.cos(a) * 3.2); G.cam.lookAt(Math.sin(a) * 9.5, .9 + MENU.pitch * 2, Math.cos(a) * 9.5); }
+    const a = MENU.hqA - MENU.yaw * .6, br = Math.sin(t * .35) * .04; G.cam.position.set(Math.sin(a) * 2.4, 2.25 - MENU.pitch * 2 + br, Math.cos(a) * 2.4); G.cam.lookAt(Math.sin(a + br * .5) * 8.6, 1.75 + MENU.pitch * 2, Math.cos(a + br * .5) * 8.6);
+    if (LOOP.hqScr && (MENU.scrT = (MENU.scrT || 0) + dt) > .08) { MENU.scrT = 0; LOOP.hqScr.draw(t); } }
   stageOffset();
 }

@@ -31,8 +31,14 @@ function noiseHit(dur, vol, fType, f0, f1, at = 0, q = 1, dest, verb) {
 }
 const SFX_LIB = {
   fire: o => { const b = o && o.b, sp = b && b.sp; const pitch = sp === 'blast' ? .7 : sp === 'rapid' ? 1.3 : sp === 'chain' ? 1.15 : 1;
-    tone('sawtooth', 1400 * pitch, 90, .22, .32); tone('square', 520 * pitch, 60, .14, .18); noiseHit(.28, .5, 'lowpass', 5000, 300, 0, 1, null, true); tone('sine', 90, 38, .3, .55);
+    /* a real rifle report: a sharp supersonic crack, the muzzle boom and a rolling echo; the suppressed rifle is a muffled thump */
+    const F = b && b.frame, big = F === 'rail' ? 1.35 : F === 'pulse' || F === 'nova' ? .85 : 1;
+    if (F === 'arc') { noiseHit(.12, .55, 'lowpass', 1400, 300, 0, 1); tone('sine', 140, 50, .16, .4); noiseHit(.05, .25, 'highpass', 3000, 2000, 0, 1); }
+    else { noiseHit(.045, .95, 'highpass', 3200 * pitch, 1400, 0, .7); noiseHit(.55 * big, .85, 'lowpass', 2400 * pitch, 110, 0, .8, null, true); tone('sine', 120 / big, 34, .4 * big, .7);
+      noiseHit(1.2 * big, .22, 'lowpass', 700, 90, .12, .6, null, true); }
     if (sp === 'chain') tone('square', 2400, 600, .2, .08, .02); },
+  bolt: () => { noiseHit(.05, .3, 'bandpass', 2600, 2200, 0, 5); tone('square', 900, 650, .04, .07); noiseHit(.06, .32, 'bandpass', 1900, 1500, .2, 5); tone('square', 700, 520, .04, .07, .2); noiseHit(.05, .28, 'bandpass', 3000, 2600, .38, 6); },
+  shell: () => { tone('triangle', 4200, 3600, .05, .05); tone('triangle', 3800, 3300, .04, .04, .09); },
   zoomIn: () => { tone('sine', 300, 600, .14, .08); noiseHit(.12, .06, 'bandpass', 2400, 4800, 0, 3); },
   zoomOut: () => tone('sine', 600, 280, .12, .07),
   empty: () => { tone('square', 180, 160, .05, .12); tone('square', 140, 120, .05, .1, .07); },

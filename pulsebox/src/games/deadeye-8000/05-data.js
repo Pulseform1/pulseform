@@ -155,14 +155,14 @@ const ARENAS = [
 
 /* ---------- headquarters ---------- */
 const HQ_ROOMS = [
-  { id: 'display', name: 'Equipment Display', d: 'Racks that show off the blasters you own.', perk: 'Shows up to {n} blasters' },
+  { id: 'display', name: 'Equipment Display', d: 'A lit gun wall that shows off the rifles you own.', perk: 'Shows up to {n} rifles' },
   { id: 'trophy', name: 'Trophy Room', d: 'Championship trophies and boss relics.', perk: '+{p}% credits from bosses' },
-  { id: 'practice', name: 'Practice Arena', d: 'A live range: test any owned blaster.', perk: '{n} practice drills' },
+  { id: 'practice', name: 'Practice Arena', d: 'A live range: test any rifle you own.', perk: '{n} practice drills' },
   { id: 'control', name: 'Mission Control', d: 'Screens, maps and intel for every mission.', perk: '+{p}% mission credits' },
   { id: 'cases', name: 'Collectible Cases', d: 'Glass cases for hidden data cores you find.', perk: '+{p}% collectible bonus' },
   { id: 'decor', name: 'Lounge & Furniture', d: 'Furniture and lighting for the whole HQ.', perk: 'More furniture styles' },
   { id: 'wall', name: 'Achievement Wall', d: 'Plaques for every achievement.', perk: '+{p}% achievement rewards' },
-  { id: 'upgrade', name: 'Upgrade Station', d: 'A workbench that tunes your blasters.', perk: '+{n} stability to every blaster' },
+  { id: 'upgrade', name: 'Upgrade Station', d: 'A workbench that tunes your rifles.', perk: '+{n} stability to every rifle' },
 ];
 const HQ_COST = [0, 2500, 9000, 24000, 60000, 140000];
 const HQ_LIGHTS = [['cyan', '#37f0ff', 0], ['amber', '#ffb020', 1500], ['magenta', '#ff3df0', 2500], ['lime', '#9dff6a', 2500], ['white', '#fff6e0', 3500], ['violet', '#b07aff', 5000], ['red', '#ff4d4d', 5000], ['gold', '#ffd23f', 12000]];

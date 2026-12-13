@@ -25,7 +25,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = L.boss.kind === 'dragon' ? PI : 0; /* face the perch (the wyrm is built head-first along -z) */ if (G.q.props >= .6) outlineObj(bm, 1.03); G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
   // the blaster in your hands
   if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
-  G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, -PI / 2 - .06, 0); G.vm.position.set(.42, -.36, -.85); G.cam.add(G.vm);
+  G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, PI / 2 + .05, 0); G.vm.position.set(.3, -.27, -.72); G.cam.add(G.vm); { const mz = G.vm.userData.muzzle, mf = M('cone', new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }), mz.x + .07, mz.y, 0, .08, .18, .08, 0, 0, -PI / 2); mf.visible = false; G.vm.add(mf); G.vm.userData.mf = (BBY[bl] || BLASTERS[0]).frame === 'arc' ? null : mf; }
   P.ready = true; clearSight(P.objs, true);
   G.cam.clearViewOffset(); G.cam.position.set(0, L.perchH, 0); G.cam.fov = 62; G.cam.updateProjectionMatrix();
   P.state = S.set.intro && !opts.noIntro ? 'intro' : 'aim';
@@ -152,11 +152,31 @@ function aimBy(dx, dy) {
 function overTarget() { const d = aimDir(), o = G.cam.position; for (const ob of PLAY.objs) { if (!ob.alive || !ob.active || ob.t.friendly) continue; for (const h of ob.hits) { const p = h.o.getWorldPosition(V1); const tt = (p.x - o.x) * d.x + (p.y - o.y) * d.y + (p.z - o.z) * d.z; if (tt < 0) continue; const cx = o.x + d.x * tt - p.x, cy = o.y + d.y * tt - p.y, cz = o.z + d.z * tt - p.z; if (cx * cx + cy * cy + cz * cz < h.r * h.r * 2.2) return true; } } return false; }
 let V1, V2, V3, QQ;
 function aimDir(extra = true) { const P = PLAY, y = P.yaw + (extra ? P.sway.x : 0), p = P.pitch + (extra ? P.sway.y : 0); return (V2 || (V2 = new THREE.Vector3())).set(-Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)); }
+/* ---------- the rifle in your hands: recoil, muzzle flash, working the bolt, spent brass ---------- */
+function vmStep(P, dt) {
+  const vm = G.vm; if (!vm) return; vm.visible = P.zk < .6; const k = P.kick;
+  vm.position.set(.3 + P.zk * .3, -.27 - P.zk * .4 - k * .03, -.72 + k * .14); vm.rotation.z = k * .22;
+  if (vm.userData.mf) { vm.userData.mf.visible = k > .8 && vm.visible; vm.userData.mf.scale.set(.08, .14 + Math.random() * .1, .08); }
+  const bo = vm.userData.bolt, kind = vm.userData.boltKind;
+  if (bo) { if (bo.userData.x0 === undefined) bo.userData.x0 = bo.position.x;
+    const cd = P.B.cd, u = cd > 0 ? 1 - Math.max(0, P.cd) / cd : 1;
+    if (kind === 'bolt') { const s = cl((u - .1) / .75, 0, 1), lift = s < .2 ? s / .2 : s > .8 ? (1 - s) / .2 : 1, pull = s <= .2 || s >= .8 ? 0 : Math.sin((s - .2) / .6 * PI);
+      bo.rotation.x = -lift * 1.1; bo.position.x = bo.userData.x0 - pull * .11;
+      if (P.cd > 0 && s > 0 && !P.boltSnd) { P.boltSnd = true; SFX('bolt'); }
+      if (P.cd > 0 && pull > .85 && !P.ejected) { P.ejected = true; ejectShell(); } }
+    else { bo.position.x = bo.userData.x0 - Math.max(0, k - .55) / .45 * .07; if (k > .9 && !P.ejected && kind === 'semi') { P.ejected = true; ejectShell(); } } }
+  for (const sh of FX2.shells || []) { sh.t += dt; sh.v.y -= 9 * dt; sh.m.position.addScaledVector(sh.v, dt); sh.m.rotation.x += dt * 14; sh.m.rotation.z += dt * 9; if (sh.t > .9) { G.cam.remove(sh.m); sh.dead = true; } }
+  if (FX2.shells) FX2.shells = FX2.shells.filter(s => !s.dead);
+}
+function ejectShell() {
+  const m = M('cyl', mat('#c8a03a', { std: true, metalness: 1, roughness: .25 }), .33, -.2, -.72, .012, .045, .012, 0, 0, PI / 2); G.cam.add(m);
+  (FX2.shells = FX2.shells || []).push({ m, t: 0, v: new THREE.Vector3(1.4 + Math.random() * .5, 1.5 + Math.random() * .4, .25) }); setTimeout(() => SFX('shell'), 500);
+}
 /* ---------- firing ---------- */
 function fire() {
   const P = PLAY; if (P.state !== 'aim' || P.cd > 0 || P.ammo <= 0) return;
   const d = aimDir().clone(), o = G.cam.position.clone().add(new THREE.Vector3(0, -.05, 0)), B = P.B;
-  P.shots++; S.st.shots++; if (P.ammo !== Infinity) P.ammo--; P.cd = B.cd; P.kick = 1;
+  P.shots++; S.st.shots++; if (P.ammo !== Infinity) P.ammo--; P.cd = B.cd; P.kick = 1; P.ejected = false; P.boltSnd = false;
   const make = (off) => { const p = o.clone().add(off); const pr = { p, v: d.clone().multiplyScalar(B.vel), life: 5, hit: false, pierced: 0, bounced: 0, trail: newTrail(S.eq.tr), dist: 0, sp: B.sp, pow: B.pow, chain: 0, kills: 0 }; P.proj.push(pr); return pr; };
   if (B.sp === 'twin') { const side = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(.35); make(side); make(side.clone().negate()).twin = true; } else make(new THREE.Vector3());
   // the finishing shot gets the slow-motion camera when it's on target and far enough to be worth watching
@@ -327,7 +347,7 @@ function stepPlay(dt) {
   else if (P.killcam && !P.killcam.pr.dead) { const pr = P.killcam.pr, back = pr.v.clone().normalize(); G.cam.position.lerp(pr.p.clone().addScaledVector(back, -3.2).add(new THREE.Vector3(.4, .5, 0)), Math.min(1, dt * 10)); G.cam.lookAt(pr.p.clone().addScaledVector(back, 6)); if (G.vm) G.vm.visible = false; }
   else if (P.killcam) { /* hold on the impact */ }
   else { G.cam.position.copy(perch); const shk = SHAKE.k * (S.set.shake ? 1 : 0); G.cam.rotation.set(0, 0, 0, 'YXZ'); G.cam.rotation.order = 'YXZ'; G.cam.rotation.y = P.yaw + P.sway.x + (Math.random() - .5) * shk * .02; G.cam.rotation.x = P.pitch + P.sway.y + P.kick * .02 + (Math.random() - .5) * shk * .02;
-    if (G.vm) { G.vm.visible = P.zk < .6; G.vm.position.set(.42 + P.zk * .3, -.36 - P.zk * .4 - P.kick * .02, -.85 + P.kick * .12); G.vm.rotation.z = P.kick * .15; } }
+    vmStep(P, dt); }
   SHAKE.k = Math.max(0, SHAKE.k - dt * 2.5);
   stepTargets(gdt);
   stepProjectiles(gdt);

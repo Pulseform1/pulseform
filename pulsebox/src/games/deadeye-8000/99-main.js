@@ -50,7 +50,7 @@ async function boot() {
 }
 // hooks for the automated tests (read-only views plus a few shortcuts)
 window.DE = { look: () => ({ mood: LOOK.mood && LOOK.mood.id, v: LOOK.v, terrain: LOOK.terrain, marks: LOOK.marks, clouds: LOOK.clouds }),
-  get S() { return S; }, get PLAY() { return PLAY; }, get UI() { return UI; }, G, level, genLevel, validateLevel, ACH, BLASTERS, LEVEL_MAX, ACT,
+  get S() { return S; }, get PLAY() { return PLAY; }, get UI() { return UI; }, get MENU() { return MENU; }, G, level, genLevel, validateLevel, ACH, BLASTERS, LEVEL_MAX, ACT,
   play: n => playCampaign(n), mode: (id, o) => runMode(id, o), go, save, loadSave, fps: () => LOOP.fps, errs: () => LOOP.errs,
   aimAt(p) { const P = PLAY, c = G.cam.position, dx = p.x - c.x, dy = p.y - c.y, dz = p.z - c.z; P.yaw = Math.atan2(-dx, -dz); P.pitch = Math.atan2(dy, Math.hypot(dx, dz)); },
   skipIntro() { if (PLAY && PLAY.state === 'intro') { PLAY.introT = 9; } },
