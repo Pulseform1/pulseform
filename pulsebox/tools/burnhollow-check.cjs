@@ -1,7 +1,7 @@
 // Burnhollow in a real browser: the shop, the save coming back after a reload, rebirth. node tools/burnhollow-check.cjs
 const open = require('./burnhollow-open.cjs');
 (async () => { const { browser, page, errs } = await open(); const o = {};
-  await page.click('#bPlay'); await page.waitForTimeout(300);
+  await page.waitForTimeout(100); await page.waitForTimeout(300);
   // burn a while, then buy through the shop with real clicks
   await page.mouse.move(1000, 260); await page.mouse.down(); await page.waitForTimeout(6000); await page.mouse.up();
   await page.evaluate(() => { GAME.test.S.c += 500; });
@@ -12,7 +12,7 @@ const open = require('./burnhollow-open.cjs');
   await page.keyboard.press('Escape'); o.escCloses = await page.evaluate(() => !GAME.test.shop);
   // the save: burnt wood, cinders and upgrades come back after a reload
   const before = await page.evaluate(() => { const T = GAME.test; T.saveNow(); let air = 0; for (let y = 560; y < 720; y++) for (let x = 900; x < 1150; x++) if (!T.T[y * T.GW + x]) air++; return { air, c: Math.floor(T.S.c), up: T.S.up.join(','), burned: T.S.burned }; });
-  await page.reload(); await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S); await page.click('#bPlay'); await page.waitForTimeout(300);
+  await page.reload(); await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S); await page.waitForTimeout(100); await page.waitForTimeout(300);
   const after = await page.evaluate(() => { const T = GAME.test; let air = 0; for (let y = 560; y < 720; y++) for (let x = 900; x < 1150; x++) if (!T.T[y * T.GW + x]) air++; return { air, c: Math.floor(T.S.c), up: T.S.up.join(','), burned: T.S.burned }; });
   o.save = [before, after];
   // rebirth
