@@ -131,7 +131,7 @@
     if (v.k === 'tank') {
       v.yaw -= IN.s * 1.25 * dt; v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 5 : 9.5), Math.min(1, 2.2 * dt)); const d = fwd(v.yaw), sg = v.sp < 0 ? -1 : 1, sd = fwd(v.yaw + Math.PI / 2); let block = false;
       if (Math.abs(v.sp) > .3) for (const o of [0, -1.3, 1.3]) { const fx = v.x + d[0] * sg * 3 + sd[0] * o, fz = v.z + d[2] * sg * 3 + sd[2] * o; if (topAt(fx, fz, v.y + 1.45) - v.y > 1.05 || solidAt(fx, v.y + 1.9, fz)) { block = true; if (v.ramT <= 0) { v.ramT = .22; submit(['s', v.x + d[0] * sg * 3.3, v.y + 1.3, v.z + d[2] * sg * 3.3, 2, 1]); FX.snd('ram'); } break; } }
-      if (block) v.sp *= Math.max(0, 1 - 9 * dt); v.x = cl(v.x + d[0] * v.sp * dt, 3, 253); v.z = cl(v.z + d[2] * v.sp * dt, 3, 253);
+      if (block) v.sp *= Math.max(0, 1 - 9 * dt); v.x = cl(v.x + d[0] * v.sp * dt, 3, NX * BS - 3); v.z = cl(v.z + d[2] * v.sp * dt, 3, NZ * BS - 3);
       const gy = Math.max(topAt(v.x, v.z, v.y + 1.45), SEA - 1.2); v.y = gy < v.y - .05 ? Math.max(gy, v.y - 14 * dt) : lp(v.y, gy, Math.min(1, 12 * dt));
       const hf = topAt(v.x + d[0] * 2.4, v.z + d[2] * 2.4, v.y + 1.6), hb = topAt(v.x - d[0] * 2.4, v.z - d[2] * 2.4, v.y + 1.6), hl = topAt(v.x + sd[0] * 1.5, v.z + sd[2] * 1.5, v.y + 1.6), hr = topAt(v.x - sd[0] * 1.5, v.z - sd[2] * 1.5, v.y + 1.6);
       v.pitch = lp(v.pitch, cl(Math.atan2(hf - hb, 4.8), -.4, .4), Math.min(1, 6 * dt)); v.roll = lp(v.roll, cl(Math.atan2(hr - hl, 3), -.3, .3), Math.min(1, 6 * dt));
@@ -146,7 +146,7 @@
       let nx = v.x + v.vx * dt, ny = Math.min(120, v.y + v.vy * dt), nz = v.z + v.vz * dt; const gy = topAt(nx, nz, ny + .6);
       if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); if (v.vy < -5) hurtVeh(v, -v.vy * 8); v.vy = 0; v.vx *= .9; v.vz *= .9; }
       if (solidAt(nx + d[0] * 2.6, ny + 1.2, nz + d[2] * 2.6) || solidAt(nx - d[0] * 3.5, ny + 1.3, nz - d[2] * 3.5) || solidAt(nx, ny + 2.4, nz) || solidAt(nx + d[2] * 1.4, ny + 1.2, nz - d[0] * 1.4) || solidAt(nx - d[2] * 1.4, ny + 1.2, nz + d[0] * 1.4)) { hurtVeh(v, Math.hypot(v.vx, v.vy, v.vz) * 5 + 2); nx = v.x; nz = v.z; ny = v.y; v.vx *= -.4; v.vz *= -.4; v.vy *= -.3; FX.snd('ram'); }
-      v.x = cl(nx, -150, 406); v.y = ny; v.z = cl(nz, -150, 406); v.air = ny > gy + .2;
+      v.x = cl(nx, -150, NX * BS + 150); v.y = ny; v.z = cl(nz, -150, NZ * BS + 150); v.air = ny > gy + .2;
       const mz = [v.x + d[0] * 2.8, v.y + .9, v.z + d[2] * 2.8], bd = dirTo(mz, aim);
       if (IN.fire && v.cd <= 0) { v.cd = .07; shoot(mz, bd, 4, 1, .02); FX.snd('shot'); }
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .3; v.side = -v.side; launch('hrocket', [v.x + d[2] * 1.5 * v.side, v.y + .8, v.z - d[0] * 1.5 * v.side], bd, true); FX.snd('launch'); }

@@ -1,5 +1,5 @@
   /* ---------- the block world. 0.5 m blocks in one flat array; nothing in here draws ---------- */
-  const BS = .5, NX = 512, NY = 96, NZ = 512, CS = 32, CXN = NX / CS, CYN = NY / CS, CZN = NZ / CS, NXZ = NX * NZ, SEAL = 4, SEA = SEAL * BS - .12;
+  const BS = .5, NX = 1152, NY = 96, NZ = 1152, CS = 32, CXN = NX / CS, CYN = NY / CS, CZN = NZ / CS, NXZ = NX * NZ, SEAL = 4, SEA = SEAL * BS - .12;
   // soft: how far a blast reaches into it (0 never breaks), hp: bullet damage to break one, ter: ground (never falls, holds things up),
   // weak: a tank drives through it, val: cash per block
   const MAT = [null,
@@ -126,7 +126,7 @@
     if (worldMap !== 'rust') { genAlt(); return; }
     const road = (x, z) => (x >= 176 && x < 344 && z >= 212 && z < 388 && ((x - 176) % 40 < 8 || (z - 212) % 40 < 8)) || (x >= 256 && x < 264 && z >= 380 && z < 436) || (z >= 292 && z < 300 && x >= 112 && x < 396) || (x >= 100 && x < 114 && z >= 180 && z < 384) || (z >= 292 && z < 300 && x >= 444 && x < 480);
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
-      const wob = (vnoise(x / 38, z / 38, seed) - .5) * .09, e1 = (1 - Math.sqrt(((x - 230) / 170) * ((x - 230) / 170) + ((z - 270) / 190) * ((z - 270) / 190)) + wob) * 170, e2 = (1 - Math.hypot(x - 470, z - 300) / 34 + wob) * 34, dE = Math.max(e1, e2);
+      const wob = (vnoise(x / 38, z / 38, seed) - .5) * .09, e1 = (1 - Math.sqrt(((x - 230) / 170) * ((x - 230) / 170) + ((z - 270) / 190) * ((z - 270) / 190)) + wob) * 170, e2 = (1 - Math.hypot(x - 470, z - 300) / 34 + wob) * 34, isl = (cx, cz, rx, rz) => (1 - Math.sqrt(((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2) + wob) * Math.min(rx, rz), dE = Math.max(e1, e2, isl(840, 250, 250, 200), isl(300, 860, 260, 210), isl(860, 850, 230, 220));
       let h = dE >= 10 ? G : dE >= 0 ? Math.floor(2 + dE / 10 * 6) : Math.max(1, Math.floor(2 + dE / 12)), hill = 0;
       if (dE > 4 && e1 > e2) { const hd = Math.hypot(x - 250, z - 130); hill = Math.floor(15 * sm(1 - hd / 78) + 2.2 * vnoise(x / 17, z / 17, seed + 7) * sm((1 - hd / 84) * 3)); h += hill; }
       const db = Math.hypot(x - 250, z - 126); if (db < 34) h = Math.min(h, 2 + (db > 27 ? Math.floor((db - 27) * 3) : 0));
@@ -259,11 +259,70 @@
     LM.pads.push({ k: 'tank', x: 132, z: 206, yaw: Math.PI }, { k: 'tank', x: 124, z: 206, yaw: Math.PI }, { k: 'heli', x: 159, z: 206, yaw: 0 }, { k: 'heli', x: 235, z: 150, yaw: 0 },
       { k: 'jet', x: 53.5, z: 185, yaw: 0 }, { k: 'jet', x: 53.5, z: 96, yaw: Math.PI }, { k: 'boat', x: 100, z: 240, yaw: Math.PI }, { k: 'boat', x: 170, z: 233, yaw: Math.PI });
     LM.pads.push({ k: 'tank', x: 66, z: 92, yaw: 0 }, { k: 'tank', x: 184, z: 107, yaw: 0 });
+    expand();
     for (const p of LM.pads) p.y = p.k === 'boat' ? SEA : topAt(p.x, p.z, 40);
     LM.tall = tallest; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 40);
     // count each target's blocks, so missions know how much is left
     LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
     /* ----- the other two maps. Both are closed valleys (mountains or mesas all round), each with its own landmarks ----- */
+    /* ---------- the land beyond the old map: five times the room ----------
+       Rustbay gets three new islands joined by bridges (a downtown, a port, suburbs); Frostpine and Sunstone get new
+       villages, forests, lakes, camps, towns, mesas and oil fields across the wider valley. The old town is untouched. */
+    function expand() {
+      const th = worldMap, OLD = 548, top0 = th === 'frost' ? 25 : th === 'sun' ? 2 : 3, sub0 = th === 'sun' ? 27 : 16;
+      const col = (x, z) => HM[x + z * NX], inOld = (x, z) => x < OLD && z < OLD;
+      const level = (x0, z0, x1, z1, h, keep) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (x < 1 || z < 1 || x >= NX - 1 || z >= NZ - 1) continue; HM[x + z * NX] = h; for (let y = 1; y < NY; y++) { const i = x + NX * (z + NZ * y); if (y < h) W[i] = y === h - 1 ? top0 : y > h - 5 ? sub0 : 1; else if (!keep && y < h + 40) W[i] = 0; } } };
+      const pave = (x0, z0, x1, z1, m) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const h = col(x, z); if (h > SEAL + 1) setB(x, h - 1, z, m); } };
+      const cyl = (cx, cz, r, y0, y1, m, cap) => { for (let y = y0; y <= y1; y++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const d2 = dx * dx + dz * dz; if (d2 > r * r + r) continue; if (y === y1 && cap) setB(cx + dx, y, cz + dz, cap); else if (d2 > (r - 1) * (r - 1) + r - 1 || y === y0) setB(cx + dx, y, cz + dz, m); } };
+      const pine = (x, z) => { const y = col(x, z); if (getB(x, y, z)) return; const ht = ri(7, 12); box(x, y, z, x, y + ht, z, 30); for (let k = 0; k < 4; k++) { const r = 3 - k * .8, yy = (y + 3 + k * 2.2) | 0; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.abs(dx) + Math.abs(dz) <= r * 1.3) setB(x + dx, yy, z + dz, th === 'frost' && k === 3 ? 31 : 28); } };
+      const leafy = (x, z) => { const y = col(x, z); if (getB(x, y, z)) return; const hg = ri(5, 8); box(x, y, z, x, y + hg, z, 5); const r = ri(2, 3); for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy + dz * dz <= r * r + 1) setB(x + dx, y + hg + dy, z + dz, 14); };
+      const cactus = (x, z) => { const g = col(x, z); if (getB(x, g, z)) return; box(x, g, z, x, g + ri(3, 6), z, 21); setB(x - 1, g + 2, z, 21); box(x - 1, g + 3, z, x - 1, g + 4, z, 21); };
+      const containers = (x0, z0, n) => { for (let k = 0; k < n; k++) { const x = x0 + (k % 3) * 7, z = z0 + ((k / 3) | 0) * 4, h = col(x, z); if (h < G) continue; const st = ri(1, 3); for (let s2 = 0; s2 < st; s2++) { const m = [18, 19, 21, 15, 23, 20][ri(0, 5)], y = h + s2 * 3; box(x, y, z, x + 5, y + 2, z + 2, m); box(x + 1, y + 1, z, x + 4, y + 1, z, m === 20 ? 9 : 20); } } };
+      const gasTank = (cx, cz) => { const h = col(cx, cz); cyl(cx, cz, 4, h, h + 7, 11, 9); box(cx - 5, h, cz - 5, cx - 5, h + 8, cz - 5, 10); box(cx + 5, h, cz + 5, cx + 5, h + 8, cz + 5, 10); };
+      const chimney = (x, z, ht) => { const h = col(x, z); box(x, h, z, x + 3, h + ht, z + 3, 6); box(x, h + ht - 2, z, x + 3, h + ht - 2, z + 3, 18); };
+      const tower = (x, z, w, d, fl) => building(x, z, w, d, fl, R() < .5 ? 7 : 6, 5, { base: col(x + (w >> 1), z + (d >> 1)), curtain: R() < .55, core: fl > 5 });
+      const house = (x, z) => building(x, z, ri(11, 14), ri(9, 12), ri(1, 2), [12, 6, 5, 7][ri(0, 3)], 5, { base: col(x + 5, z + 5), floor: 5, roof: 13, roofM: [13, 23, 24][ri(0, 2)] });
+      const shed = (x, z, w, d, ht, wall, roofM) => building(x, z, w, d, 1, wall, ht, { base: col(x + (w >> 1), z + (d >> 1)), plain: 1, floor: 7, roof: roofM || 9 });
+      const isFlat = (x0, z0, x1, z1, h) => { for (let z = z0; z <= z1; z += 3) for (let x = x0; x <= x1; x += 3) if (col(x, z) !== h) return false; return col(x1, z1) === h; };
+      if (th === 'rust') {
+        // bridges between the islands (decks over the water, posts down to the seabed)
+        const bridge = (x0, z0, x1, z1, alongX) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { if (col(x, z) >= G || getB(x, G - 1, z)) continue; setB(x, G - 1, z, 4); const edge = alongX ? (z === z0 || z === z1) : (x === x0 || x === x1); if (edge) setB(x, G, z, 10); if (((alongX ? x : z) % 14) === 0 && edge) box(x, 0, z, x, G - 2, z, 7); } };
+        bridge(500, 296, 600, 303, true); bridge(140, 425, 147, 700, false); bridge(555, 856, 635, 863, true); bridge(856, 445, 863, 635, false);
+        const zones = [{ x0: 600, z0: 60, x1: 1090, z1: 445, k: 'down' }, { x0: 45, z0: 655, x1: 560, z1: 1070, k: 'port' }, { x0: 630, z0: 632, x1: 1092, z1: 1072, k: 'sub' }];
+        for (const zn of zones) {
+          for (let z = zn.z0; z <= zn.z1; z++) for (let x = zn.x0; x <= zn.x1; x++) if (col(x, z) === G && ((x - zn.x0) % 40 < 7 || (z - zn.z0) % 40 < 7)) setB(x, G - 1, z, 4);
+          for (let bz = zn.z0 + 7; bz + 33 <= zn.z1; bz += 40) for (let bx = zn.x0 + 7; bx + 33 <= zn.x1; bx += 40) {
+            if (!isFlat(bx, bz, bx + 32, bz + 32, G)) { if (col(bx + 16, bz + 16) === G) for (let k = 0; k < 4; k++) leafy(bx + ri(2, 30), bz + ri(2, 30)); continue; }
+            const r = R();
+            if (zn.k === 'down') { if (r < .62) tower(bx + 3, bz + 3, ri(18, 26), ri(18, 26), ri(4, 13)); else if (r < .82) { tower(bx + 2, bz + 2, 13, 13, ri(3, 7)); tower(bx + 17, bz + 17, 13, 13, ri(3, 7)); } else { pave(bx, bz, bx + 32, bz + 32, 7); for (let k = 0; k < 5; k++) leafy(bx + ri(3, 29), bz + ri(3, 29)); } }
+            else if (zn.k === 'port') { if (r < .38) shed(bx + 2, bz + 3, ri(24, 29), ri(20, 26), 9, 9, 23); else if (r < .6) { pave(bx, bz, bx + 32, bz + 32, 7); containers(bx + 3, bz + 3, ri(9, 18)); } else if (r < .8) { pave(bx, bz, bx + 32, bz + 32, 7); gasTank(bx + 9, bz + 9); gasTank(bx + 23, bz + 22); } else { shed(bx + 3, bz + 3, 20, 16, 7, 6, 9); chimney(bx + 25, bz + 24, ri(18, 30)); } }
+            else { if (r < .78) { house(bx + 2, bz + 3); house(bx + 18, bz + 18); leafy(bx + 28, bz + 5); leafy(bx + 6, bz + 28); for (let a = 0; a < 32; a += 1) if (a % 6 < 5) setB(bx + a, G, bz + 16, 24); } else { for (let k = 0; k < 9; k++) leafy(bx + ri(2, 30), bz + ri(2, 30)); box(bx + 14, G, bz + 14, bx + 18, G, bz + 18, 20); } }
+          }
+        }
+        LM.pads.push({ k: 'tank', x: 420, z: 170, yaw: 0 }, { k: 'heli', x: 430, z: 200, yaw: 0 }, { k: 'tank', x: 150, z: 430, yaw: 0 }, { k: 'heli', x: 430, z: 420, yaw: 0 }, { k: 'boat', x: 290, z: 160, yaw: 0 }, { k: 'boat', x: 150, z: 300, yaw: 0 });
+      } else {
+        // sites spread over the new ground; each becomes a village, a forest, a lake, a camp, a town, a mesa or an oil field
+        const frost = th === 'frost', kinds = frost ? ['village', 'village', 'forest', 'forest', 'lake', 'camp'] : ['town', 'town', 'mesa', 'oil', 'oil', 'pit'];
+        let n = 0;
+        for (let sz = 60; sz < NZ - 150; sz += 132) for (let sx = 60; sx < NX - 150; sx += 132) {
+          const cx = sx + ri(20, 60), cz = sz + ri(20, 60); if (inOld(cx + 60, cz + 60) || cx < 110 || cz < (frost ? 190 : 110) || cx > NX - 170 || cz > NZ - 170) continue;
+          const k = kinds[(n++ * 7 + ri(0, 5)) % kinds.length], base = frost ? G : 24;
+          if (k === 'village' || k === 'town') { level(cx - 4, cz - 4, cx + 84, cz + 84, base, false); pave(cx + 38, cz - 4, cx + 45, cz + 84, frost ? 31 : 27); pave(cx - 4, cz + 38, cx + 84, cz + 45, frost ? 31 : 27);
+            for (let q = 0; q < 4; q++) { const qx = cx + (q & 1) * 48, qz = cz + (q >> 1) * 48; if (frost) { building(qx + 2, qz + 2, ri(12, 15), ri(10, 12), ri(1, 2), q & 1 ? 30 : 29, 5, { base, floor: 5, roof: 13, roofM: 31 }); building(qx + 20, qz + 20, ri(10, 13), ri(9, 11), 1, 30, 5, { base, floor: 5, roof: 13, roofM: 31 }); pine(qx + 33, qz + 6); }
+              else { building(qx + 2, qz + 2, ri(12, 18), ri(10, 14), ri(1, 2), 27, 5, { base, floor: 27, roof: 27, plain: 1 }); building(qx + 20, qz + 20, ri(10, 14), ri(10, 13), 1, 12, 5, { base, floor: 27, roof: 27, plain: 1 }); cactus(qx + 33, qz + 8); } }
+            if (R() < .5) { const h = base; box(cx + 39, h, cz + 39, cx + 44, h + 18, cz + 44, frost ? 29 : 27); box(cx + 40, h + 18, cz + 40, cx + 43, h + 22, cz + 43, frost ? 31 : 6); } }
+          else if (k === 'forest') { for (let q = 0; q < 70; q++) pine(cx + ri(0, 90), cz + ri(0, 90)); }
+          else if (k === 'lake') { for (let z = cz; z <= cz + 90; z++) for (let x = cx; x <= cx + 90; x++) { const d = ((x - cx - 45) / 45) ** 2 + ((z - cz - 45) / 38) ** 2; if (d < 1) { HM[x + z * NX] = 2; for (let y = 1; y < NY; y++) W[x + NX * (z + NZ * y)] = y === 1 ? 16 : y === 3 ? 26 : 0; } } for (let q = 0; q < 24; q++) { const a = R() * TAU; pine(Math.round(cx + 45 + Math.cos(a) * 52), Math.round(cz + 45 + Math.sin(a) * 45)); } }
+          else if (k === 'camp') { level(cx, cz, cx + 50, cz + 50, base, false); building(cx + 4, cz + 4, 14, 10, 1, 30, 5, { base, floor: 5, roof: 13, roofM: 31 }); const h = base; box(cx + 30, h, cz + 30, cx + 30, h + 16, cz + 30, 30); box(cx + 36, h, cz + 30, cx + 36, h + 16, cz + 30, 30); box(cx + 30, h, cz + 36, cx + 30, h + 16, cz + 36, 30); box(cx + 36, h, cz + 36, cx + 36, h + 16, cz + 36, 30); box(cx + 29, h + 16, cz + 29, cx + 37, h + 16, cz + 37, 5); box(cx + 29, h + 17, cz + 29, cx + 37, h + 19, cz + 29, 30);
+            for (let q = 0; q < 6; q++) box(cx + 6 + q * 3, h, cz + 24, cx + 7 + q * 3, h + 1, cz + 34, 30); for (let q = 0; q < 20; q++) pine(cx + ri(-10, 60), cz + ri(-10, 60)); }
+          else if (k === 'mesa') { const r0 = ri(26, 38), hh = ri(16, 28); for (let z = cz - r0 - 6; z <= cz + r0 + 6; z++) for (let x = cx - r0 - 6; x <= cx + r0 + 6; x++) { const d = Math.hypot(x - cx, z - cz) + (vnoise(x / 9, z / 9, seed + 5) - .5) * 12; if (d > r0 + 4) continue; const h = Math.min(NY - 10, base + (d < r0 ? hh : Math.round(hh * (r0 + 4 - d) / 4))); if (h <= col(x, z)) continue; HM[x + z * NX] = h; for (let y = 1; y < h; y++) W[x + NX * (z + NZ * y)] = y === h - 1 ? 2 : (y >> 2) & 1 ? 27 : 18; } }
+          else if (k === 'oil') { level(cx, cz, cx + 70, cz + 70, base, false); for (let q = 0; q < 4; q++) { const x = cx + 8 + (q & 1) * 36, z = cz + 8 + (q >> 1) * 36, h = base; for (let y = 0; y < 22; y++) { const w2 = Math.max(1, 4 - (y >> 2)); setB(x - w2, h + y, z - w2, 10); setB(x + w2, h + y, z - w2, 10); setB(x - w2, h + y, z + w2, 10); setB(x + w2, h + y, z + w2, 10); if (y % 5 === 4) { box(x - w2, h + y, z - w2, x + w2, h + y, z - w2, 10); box(x - w2, h + y, z + w2, x + w2, h + y, z + w2, 10); } } box(x - 1, h + 22, z - 1, x + 1, h + 23, z + 1, 18); gasTank(x + 12, z + 12); } }
+          else if (k === 'pit') { for (let z = cz; z <= cz + 80; z++) for (let x = cx; x <= cx + 80; x++) { const d = Math.hypot(x - cx - 40, z - cz - 40); if (d > 40) continue; const h = Math.max(8, base - Math.round((40 - d) / 4) * 3); HM[x + z * NX] = h; for (let y = h; y < base + 6; y++) W[x + NX * (z + NZ * y)] = 0; setB(x, h - 1, z, d < 12 ? 16 : 27); } shed(cx + 90, cz + 10, 18, 12, 7, 9, 23); containers(cx + 90, cz + 30, 6); }
+          if (n <= 3) LM.pads.push({ k: n & 1 ? 'tank' : 'heli', x: (cx + 40) * BS, z: (cz - 10) * BS, yaw: 0 });
+        }
+        for (let q = 0; q < 900; q++) { const x = ri(80, NX - 80), z = ri(80, NZ - 80); if (inOld(x, z)) continue; const h = col(x, z); if (frost ? (h >= G && h <= G + 6) : h === 24) { if (frost) pine(x, z); else if (q % 3 === 0) cactus(x, z); } }
+      }
+    }
     function genAlt() {
       const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); }, vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s);
       const rect = (x, z, r) => x >= r[0] - 8 && x <= r[2] + 8 && z >= r[1] - 8 && z <= r[3] + 8 ? Math.min(1, Math.max(0, Math.min(x - r[0] + 8, r[2] + 8 - x, z - r[1] + 8, r[3] + 8 - z) / 8)) : 0;
@@ -357,6 +416,7 @@
         LM.pads.push({ k: 'tank', x: 66, z: 148, yaw: Math.PI / 2 }, { k: 'tank', x: 66, z: 154, yaw: Math.PI / 2 }, { k: 'heli', x: 175, z: 80, yaw: 0 }, { k: 'heli', x: 90, z: 180, yaw: 0 }, { k: 'jet', x: 96, z: 240, yaw: 0 }, { k: 'jet', x: 102, z: 240, yaw: 0 });
         LM.spawn = [62, 0, 150, Math.PI / 2];
       }
+      expand();
       for (const p of LM.pads) p.y = p.k === 'boat' ? SEA : topAt(p.x, p.z, 60);
       LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
     }
