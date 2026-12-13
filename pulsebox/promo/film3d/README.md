@@ -85,6 +85,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **THE LAST SWIPE** (Fruit Frenzy) | `out/pulsebox-last-swipe.mp4` | `out/last-swipe-9x16.png`, `out/last-swipe-16x9.png` |
 | **LAST BLOCK** (Sky Stack) | `out/pulsebox-last-block.mp4` | `out/last-block-9x16.png`, `out/last-block-16x9.png` |
 | **LAST FLOOR** (Still Here) | `out/pulsebox-last-floor.mp4` | `out/last-floor-9x16.png`, `out/last-floor-16x9.png` |
+| **LAST BITE** (Neon Serpent) | `out/pulsebox-last-bite.mp4` | `out/last-bite-9x16.png`, `out/last-bite-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
