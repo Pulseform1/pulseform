@@ -131,7 +131,7 @@ const GAME = {
   function calc() {
     while (S.up.length < UP.length) S.up.push(0);
     const u = S.up, tot = u.reduce((a, b) => a + b, 0); ST.total = tot;
-    ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .15 * S.perk[1]);
+    ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .15 * S.perk[1]) * Math.pow(3.7, S.rb || 0);
     ST.range = Math.min(340, 34 + 4.5 * Math.pow(u[1], .85)); ST.flow = Math.min(420, 18 + 2.5 * u[2]);
     ST.cone = Math.min(.5, .08 + .008 * u[3]); ST.thick = 1 + Math.min(3, u[3] / 12 | 0);
     ST.bt = Math.min(250, 70 + 8 * u[4]); const sk = .03 * (1 + .15 * u[4]); ST.chain = u[9] ? Math.min(.1, .008 + u[9] * .003) : 0; ST.cr = 1 + Math.min(2, u[9] / 20 | 0); ST.drone = u[8] || 0;
@@ -372,8 +372,8 @@ const GAME = {
     }
     // the burning fuel as one thick gooey mass: drops pile into a density map; past a threshold it is filled, hot in the middle, dark at the rim
     if (!DEN || DEN.length !== vw * vh) DEN = new Uint8Array(vw * vh); else DEN.fill(0);
-    { const VR2 = (NOZ[S.nz] || NOZ[0]).visc, rad = 2 + Math.round(VR2 * 2) + Math.min(3, ST.thick), K2 = rad * rad, TH0 = 50 - VR2 * 12, TH1 = TH0 + 12; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
-      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = (PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
+    { const FK = Math.max(0, 1 - ST.stage / 10), VR2 = (NOZ[S.nz] || NOZ[0]).visc * (1 - .5 * FK), rad = Math.max(1, Math.round((2 + VR2 * 2 + Math.min(3, ST.thick)) * (1 - .35 * FK))), K2 = rad * rad, TH0 = 50 - VR2 * 12, TH1 = TH0 + 12; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = ((PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q])) * (1 - .3 * FK);
         if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
         for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K3 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
       // melt the drops together: a soft blur over the goo so stuck drops read as one mass, not scales
@@ -391,16 +391,16 @@ const GAME = {
       const D = (X, Y) => { const fx = X * .5 - .25, fy = Y * .5 - .25, ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, o = iy * vw + ix; return (DEN[o] * (1 - ax) + DEN[o + 1] * ax) * (1 - ay) + (DEN[o + vw] * (1 - ax) + DEN[o + vw + 1] * ax) * ay; };
       for (let X = X0; X <= X1; X++) { const wx = X + vix * 2, Ln = TL * (.5 + .3 * Math.sin(wx * .45 + ft * 7) + .2 * Math.sin(wx * .19 - ft * 11)); let h = 0, em = 0;
         for (let Y = Y1; Y >= YT; Y--) { const O = Y * W2 + X, d0 = D(X, Y), wy = Y + viy * 2, fy = wy + ft * 40;
-          const d = d0 + Math.sin(wx * .21 + ft * 2.3) * Math.sin(wy * .17 - ft * 1.7) * 7;
+          const d = d0 + Math.sin(wx * .21 + ft * 2.3) * Math.sin(wy * .17 - ft * 1.7) * 7 + FK * 10 * Math.sin(wx * .5 + (wy + ft * 50) * .3);
           if (d >= TH0 && !(h > 0 && d < TH1 + 6)) {
-            if (d0 > TH1 + 60) { h = Ln * .65; em = 6; } else if (h > 0) h = Math.max(0, h - 3); let r, gg, b;
-            if (d < TH1 + 6) { const t2 = (d - TH0) / (TH1 + 6 - TH0); r = c1[0] * .62 + c0[0] * .2; gg = c1[1] * .62 + c0[1] * .2; b = c1[2] * .62 + c0[2] * .2; pix2[O] = ((200 + 55 * t2) | 0) << 24 | (b | 0) << 16 | (gg | 0) << 8 | (r | 0); continue; }
+            if (d0 > TH1 + 60 - 45 * FK) { h = Ln * (.65 + .7 * FK); em = 6; } else if (h > 0) h = Math.max(0, h - 3); let r, gg, b;
+            if (d < TH1 + 6 + 30 * FK) { const t2 = (d - TH0) / (TH1 + 6 + 30 * FK - TH0); r = c1[0] * .62 + c0[0] * .2; gg = c1[1] * .62 + c0[1] * .2; b = c1[2] * .62 + c0[2] * .2; pix2[O] = (((200 + 55 * t2) * (1 - FK) + 255 * t2 * FK) | 0) << 24 | (b | 0) << 16 | (gg | 0) << 8 | (r | 0); continue; }
             else { const n = VN(wx * .09, fy * .07) * .65 + VN(wx * .23 + 50, fy * .2) * .35 - .5;
-              const k = Math.min(1, Math.max(0, (d - 70) / 220 + n * .5)); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; }
+              const k = Math.min(1, Math.max(0, (d - 70) / (220 - 90 * FK) + n * (.5 + .35 * FK))); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; }
               const oc = (Y >> 1) * vw + (X >> 1), gx = DEN[oc + 1] - DEN[oc - 1], gy = DEN[oc + vw] - DEN[oc - vw], sh = (gx * .45 + gy * .9) * .012;
-              if (sh > .35 && d0 > TH1 + 24) { const k2 = Math.min(1, (sh - .35) * 2.2) * .8; r += (255 - r) * k2; gg += (250 - gg) * k2; b += (225 - b) * k2; } else if (sh < -.3) { const k3 = Math.max(.62, 1 + (sh + .3) * .8); r *= k3; gg *= k3; b *= k3; }
+              if (sh > .35 && d0 > TH1 + 24) { const k2 = Math.min(1, (sh - .35) * 2.2) * .8 * (1 - FK); r += (255 - r) * k2; gg += (250 - gg) * k2; b += (225 - b) * k2; } else if (sh < -.3) { const k3 = 1 - (1 - Math.max(.62, 1 + (sh + .3) * .8)) * (1 - FK); r *= k3; gg *= k3; b *= k3; }
               if (d0 > 150 && hsh(wx, (fy | 0)) % 97 === 0) { r = c2[0]; gg = c2[1]; b = c2[2]; } }
-            pix2[O] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); continue; }
+            const al = FK > 0 ? 255 - FK * 110 * Math.max(0, 1 - (d - TH1) / 120) : 255; pix2[O] = (al | 0) << 24 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); continue; }
           if (h > 0) { h--; const f = h / Ln; if (f < .12 || d0 > TH0 * .6 || hsh(wx, (wy + ft * 52) | 0) % 13 === 0) continue;
             const cr = f > .55 ? c2 : c1, cd = f > .55 ? c1 : c0, m = f > .55 ? (f - .55) / .45 : f / .55, a2 = Math.min(1, f * 1.5);
             pix2[O] = ((a2 * 255) | 0) << 24 | (cd[2] + (cr[2] - cd[2]) * m) << 16 | (cd[1] + (cr[1] - cd[1]) * m) << 8 | (cd[0] + (cr[0] - cd[0]) * m); }
