@@ -67,8 +67,11 @@ const GAME = {
     { n: 'INJECTOR', d: 'Stuck goo clings longer and digs deeper', c: 1200, g: 1.5 },
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
-  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
+  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 180, 225, 275, 330, 390, 455], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
   const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]]];
+  // the World Eater burns pure red, whatever rebirth colour you are on
+  const WE_RED = [[190, 20, 6], [255, 40, 16], [255, 130, 96]];
+  const FCOL = () => ST.stage >= 14 ? WE_RED : FLAMES[S ? S.rb % FLAMES.length : 0];
   const FLN = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL'];
 
   /* ---------- the save ---------- */
@@ -331,7 +334,7 @@ const GAME = {
   const WR = new Uint8Array(1024), WG = new Uint8Array(1024), WB = new Uint8Array(1024), WAV = new Int8Array(GW);
   for (let x = 0; x < GW; x++) WAV[x] = Math.round(Math.sin(x * .021) * 5 + Math.sin(x * .0057 + 2) * 9 + Math.sin(x * .13) * 1.2);
   function buildPal() {
-    const fc = FLAMES[S.rb % FLAMES.length];
+    const fc = FCOL();
     for (let h = 0; h < 256; h++) {
       if (h < 56) { const k = h / 56; FR[h] = 60 + fc[0][0] * .3 * k; FG[h] = 56 + fc[0][1] * .3 * k; FB[h] = 58 + fc[0][2] * .3 * k; FA[h] = k * 120; }
       else { const k = (h - 56) / 199, a = k < .33 ? 0 : k < .7 ? 1 : 2, kk = k < .33 ? k / .33 : k < .7 ? (k - .33) / .37 : (k - .7) / .3, c0 = a === 0 ? [70, 62, 60] : fc[a - 1], c1 = a === 2 ? [255, 255, 240] : fc[a]; FR[h] = c0[0] + (c1[0] - c0[0]) * kk; FG[h] = c0[1] + (c1[1] - c0[1]) * kk; FB[h] = c0[2] + (c1[2] - c0[2]) * kk; FA[h] = 120 + Math.min(1, k * 2.4) * 136; }
@@ -352,7 +355,7 @@ const GAME = {
     for (let ly = 0; ly < LH; ly++) for (let lx = 0; lx < LW; lx++) { const i = Math.min(GH - 2, viy + ly * 4 + 1) * GW + Math.min(GW - 3, vix + lx * 4 + 1); LT[ly * LW + lx] = (H[i] + H[i + GW + 2] + H[i + 2] + H[i + GW]) * (1 / 1020); }
     for (let pass = 0; pass < 2; pass++) { for (let ly = 0; ly < LH; ly++) for (let lx = 1; lx < LW - 1; lx++) { const k = ly * LW + lx; LT[k] = (LT[k - 1] + LT[k] * 2 + LT[k + 1]) * .25; } for (let ly = 1; ly < LH - 1; ly++) for (let lx = 0; lx < LW; lx++) { const k = ly * LW + lx; LT[k] = (LT[k - LW] + LT[k] * 2 + LT[k + LW]) * .25; } }
     for (let k = 0; k < LG.length; k++) LG[k] += (LT[k] * 3.2 - LG[k]) * .4;
-    const plx = P.x - vix, ply = P.y - viy, PR = 1 / (96 * 96), fc = FLAMES[S.rb % FLAMES.length][1], lr = fc[0] / 255 * .5 + .5, lg = fc[1] / 255 * .5 + .5, lb = fc[2] / 255 * .5 + .5;
+    const plx = P.x - vix, ply = P.y - viy, PR = 1 / (96 * 96), fc = FCOL()[1], lr = fc[0] / 255 * .5 + .5, lg = fc[1] / 255 * .5 + .5, lb = fc[2] / 255 * .5 + .5;
     for (let y = 0; y < vh; y++) {
       const wy = viy + y; let i = wy * GW + vix, o = y * vw; const dy2 = (y - ply) * (y - ply), lrow = (y >> 2) * LW;
       for (let x = 0; x < vw; x++, i++, o++) {
@@ -382,7 +385,7 @@ const GAME = {
           for (let y = by0; y <= by1; y++) { const o = y * vw; for (let x = bx0; x <= bx1; x++) DTMP[x - bx0] = DEN[o + x - 1] + 2 * DEN[o + x] + DEN[o + x + 1]; for (let x = bx0; x <= bx1; x++) DEN[o + x] = DTMP[x - bx0] >> 2; }
           for (let x = bx0; x <= bx1; x++) { let a0 = DEN[(by0 - 1) * vw + x], a1 = DEN[by0 * vw + x]; for (let y = by0; y <= by1; y++) { const a2 = DEN[(y + 1) * vw + x]; DEN[y * vw + x] = (a0 + 2 * a1 + a2) >> 2; a0 = a1; a1 = a2; } } } }
       // the flame itself is drawn on its own layer at half the cell size, with the density smoothed between cells
-      const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], ft = K.t, W2 = vw * 2;
+      const fc = FCOL(), c0 = fc[0], c1 = fc[1], c2 = fc[2], ft = K.t, W2 = vw * 2;
       if (!buf2 || buf2.width !== W2 || buf2.height !== vh * 2) { buf2 = document.createElement('canvas'); buf2.width = W2; buf2.height = vh * 2; bg3 = buf2.getContext('2d'); img2 = bg3.createImageData(W2, vh * 2); pix2 = new Uint32Array(img2.data.buffer); }
       pix2.fill(0);
       const TL = 2 * (4 + Math.min(10, ST.stage * .7)), X0 = Math.max(2, (mnx - rad) * 2), X1 = Math.min(W2 - 4, (mxx + rad) * 2 + 1), Y0 = Math.max(2, (mny - rad) * 2), Y1 = Math.min(vh * 2 - 4, (mxy + rad) * 2 + 1), YT = Math.max(2, Y0 - TL - 12);
@@ -489,7 +492,7 @@ const GAME = {
     function drawGun(g, st, t, fire, up, hl) {
     curSt = st; const u = up || (S ? S.up : Array(13).fill(0)), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
-    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    const fc = FCOL(), hot = hex(fc[1]), hot2 = hex(fc[2]);
     const pr = (i, ax, ay) => { g.save(); g.translate(ax * GS, ay * GS); drawPart(g, i, u[i], t, hl === i); g.restore(); };
     drawBody(g, st, t, fire);
     const bl = u[1] ? (1 + sizeOf(u[1]) * (st < 4 ? 1 : 2)) : 0;
@@ -569,7 +572,7 @@ const GAME = {
   }
   function drawBody(g, st, t, fire) {
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x) * GS, Math.round(y) * GS, Math.max(0, Math.round(w)) * GS, Math.max(0, Math.round(h)) * GS); };
-    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2), bot = top + Tk;
+    const fc = FCOL(), hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2), bot = top + Tk;
     const pulse = .6 + .4 * Math.sin(t * (fire ? 18 : 5)), INK = '#120a06';
     // outlined, shaded block: c = [dark, mid, light]
     const O = (x, y, w, h, c) => { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c[1]); R(x, y, w, 1, c[2]); if (h > 2) R(x, y + h - 1, w, 1, c[0]); };
@@ -659,7 +662,7 @@ const GAME = {
     const [sx, sy] = toS(P.x, P.y), bob = Math.sin(P.t * 3.2) * 3, st = ST.stage, f = P.face, INK = '#120a06';
     g.save(); g.translate(Math.round(sx), Math.round(sy + bob)); g.imageSmoothingEnabled = false;
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS * f - (f < 0 ? w * CS : 0), y * CS, w * CS, h * CS); };
-    const fc = FLAMES[S.rb % FLAMES.length], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    const fc = FCOL(), hot = hex(fc[1]), hot2 = hex(fc[2]);
     // the fuel tank on his back: grows with the gun and with the FUEL TANK upgrade
     const u2 = S.up[2], z2 = u2 ? sizeOf(u2) : 0, TM = MATS[STAT(Math.max(0, bandOf(Math.max(1, u2))))], tw = 3 + Math.min(7, (st * .45 + z2 * .35) | 0), th = 5 + Math.min(16, (st * .9 + z2 * .7) | 0), x0 = -3 - tw, y0 = 3 - th;
     const jl = S.up[6], tj = jl ? sizeOf(jl) >> 1 : 0, jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1);
@@ -748,7 +751,7 @@ const GAME = {
   /* ---------- the nozzle shop: each card shows its spray moving ---------- */
   function drawNozPreview(g, x, y, w, h, i, t) {
     g.fillStyle = '#0e0906'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    const fc = FLAMES[S.rb % FLAMES.length], c1 = hex(fc[1]), c2 = hex(fc[2]), pat = NOZ[i].pat, ox = x + 14, oy = y + h / 2, W2 = w - 20, hs = (k, s2) => ((Math.sin(k * 12.9898 + s2 * 78.233) * 43758.5453) % 1 + 1) % 1;
+    const fc = FCOL(), c1 = hex(fc[1]), c2 = hex(fc[2]), pat = NOZ[i].pat, ox = x + 14, oy = y + h / 2, W2 = w - 20, hs = (k, s2) => ((Math.sin(k * 12.9898 + s2 * 78.233) * 43758.5453) % 1 + 1) % 1;
     g.fillStyle = '#555'; g.fillRect(x + 2, oy - 3, 12, 6); g.fillStyle = c1;
     const dot = (px2, py2, r, c) => { g.fillStyle = c; g.fillRect(Math.round(px2 - r), Math.round(py2 - r), Math.ceil(r * 2), Math.ceil(r * 2)); };
     const N2 = pat === 'std' && NOZ[i].size < 1 ? 70 : pat === 'lance' ? 40 : pat === 'gloop' || pat === 'mortar' || pat === 'cluster' ? 7 : 30;
