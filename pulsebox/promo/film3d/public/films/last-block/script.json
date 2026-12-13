@@ -1,267 +1,281 @@
 {
- "title": "LAST BLOCK",
- "look": "clean",
- "voices": {
-  "N": {
-   "engine": "narrator",
-   "ref": "narrator-onyx.wav",
-   "cfg": 0.3,
-   "takes": 3,
-   "level": -18,
-   "lively": true,
-   "ex": 0.75,
-   "rate": 3.6
+  "title": "LAST BLOCK",
+  "look": "clean",
+  "voices": {
+    "N": {
+      "engine": "narrator",
+      "ref": "narrator-onyx.wav",
+      "cfg": 0.3,
+      "takes": 3,
+      "level": -18,
+      "lively": true,
+      "ex": 0.75,
+      "rate": 3.6
+    }
+  },
+  "duck": {
+    "music": 0.45,
+    "sfx": 0.75
+  },
+  "sfx": [],
+  "msaa": 4,
+  "tail": 0.45,
+  "lines": [
+    {
+      "id": "h1",
+      "who": "N",
+      "text": "Forty-nine floors. Her tower is a sliver.",
+      "shot": "hook",
+      "cap": "Forty-nine floors. Her tower is a sliver.",
+      "gap": 0,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.024
+    },
+    {
+      "id": "h2",
+      "who": "N",
+      "text": "One more block... and she's in outer space.",
+      "shot": "hook",
+      "cap": "One more block... and she's in outer space.",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.406
+    },
+    {
+      "id": "h3",
+      "who": "N",
+      "text": "Rewind to the start.",
+      "shot": "rewind",
+      "cap": "Rewind to the start.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.541
+    },
+    {
+      "id": "s1",
+      "who": "N",
+      "text": "Sky Stack. Tap to drop. Build all the way to space.",
+      "shot": "intro",
+      "cap": "Sky Stack. Tap to drop. Build all the way to space.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.55
+    },
+    {
+      "id": "s2",
+      "who": "N",
+      "text": "Lance. Gold skin. Seven hundred coins. Never misses.",
+      "shot": "lance",
+      "cap": "Lance. Gold skin. Seven hundred coins. Never misses.",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 4.142
+    },
+    {
+      "id": "s3",
+      "who": "N",
+      "text": "Juno. Eight years old. The free Candy blocks.",
+      "shot": "juno",
+      "cap": "Juno. Eight years old. The free Candy blocks.",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.662
+    },
+    {
+      "id": "s4",
+      "who": "N",
+      "text": "Tap, and the sliding block drops.",
+      "shot": "drop",
+      "cap": "Tap, and the sliding block drops.",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.395
+    },
+    {
+      "id": "s5",
+      "who": "N",
+      "text": "Anything hanging over the edge? Chopped off.",
+      "shot": "chop",
+      "cap": "Anything hanging over the edge? Chopped off.",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.463
+    },
+    {
+      "id": "s6",
+      "who": "N",
+      "text": "Three perfect drops in a row, and your block grows wider.",
+      "shot": "perfect",
+      "cap": "Three perfect drops in a row, and your block grows wider.",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.362
+    },
+    {
+      "id": "s7",
+      "who": "N",
+      "text": "Lance: perfect, perfect, perfect. Into the clouds!",
+      "shot": "streak",
+      "cap": "Lance: perfect, perfect, perfect. Into the clouds!",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.84
+    },
+    {
+      "id": "s8",
+      "who": "N",
+      "text": "But the higher you build, the faster they slide.",
+      "shot": "faster",
+      "cap": "But the higher you build, the faster they slide.",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.92
+    },
+    {
+      "id": "s9",
+      "who": "N",
+      "text": "Wind gusts! Chop. Chop. Chop.",
+      "shot": "wind",
+      "cap": "Wind gusts! Chop. Chop. Chop.",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.48
+    },
+    {
+      "id": "s10",
+      "who": "N",
+      "text": "Juno's tower, down to a sliver.",
+      "shot": "sliver",
+      "cap": "Juno's tower, down to a sliver.",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.058
+    },
+    {
+      "id": "s11",
+      "who": "N",
+      "text": "Then, a glowing power block. Slow-mo!",
+      "shot": "power",
+      "cap": "Then, a glowing power block. Slow-mo!",
+      "gap": 0.07,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.675
+    },
+    {
+      "id": "s12",
+      "who": "N",
+      "text": "Six slow drops. Just enough to reach space.",
+      "shot": "six",
+      "cap": "Six slow drops. Just enough to reach space.",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.732
+    },
+    {
+      "id": "s13",
+      "who": "N",
+      "text": "Forty-nine each. Lance goes first.",
+      "shot": "tie",
+      "cap": "Forty-nine each. Lance goes first.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.24
+    },
+    {
+      "id": "s14",
+      "who": "N",
+      "text": "Too fast... missed!",
+      "shot": "lmiss",
+      "cap": "Too fast... missed!",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.389
+    },
+    {
+      "id": "s15",
+      "who": "N",
+      "text": "Juno waits... waits... now!",
+      "shot": "slowmo",
+      "cap": "Juno waits... waits... now!",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.081
+    },
+    {
+      "id": "s16",
+      "who": "N",
+      "text": "Perfect! Outer space!",
+      "shot": "space",
+      "cap": "Perfect! Outer space!",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 1.887
+    },
+    {
+      "id": "s17",
+      "who": "N",
+      "text": "Juno, fifty. Lance, forty-nine.",
+      "shot": "results",
+      "cap": "Juno, fifty. Lance, forty-nine.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.566
+    },
+    {
+      "id": "s18",
+      "who": "N",
+      "text": "Lance even paid thirty coins for a second chance. Missed again.",
+      "shot": "fume",
+      "cap": "Lance even paid thirty coins for a second chance. Missed again.",
+      "gap": 0.1,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.213
+    },
+    {
+      "id": "n90",
+      "who": "N",
+      "text": "Sky Stack is free on Pulsebox.",
+      "shot": "cta",
+      "cap": "Sky Stack is free on Pulsebox.",
+      "gap": 0.2,
+      "mood": "",
+      "prompt": "",
+      "dur": 2.009
+    },
+    {
+      "id": "n91",
+      "who": "N",
+      "text": "Box dot pulseform dot org. Play it on a computer.",
+      "shot": "cta",
+      "cap": "Box dot pulseform dot org. Play it on a computer.",
+      "gap": 0.05,
+      "mood": "",
+      "prompt": "",
+      "dur": 3.36
+    }
+  ],
+  "master": {
+    "limit": -2
   }
- },
- "duck": {
-  "music": 0.45,
-  "sfx": 0.75
- },
- "sfx": [],
- "msaa": 4,
- "tail": 0.6,
- "lines": [
-  {
-   "id": "h1",
-   "who": "N",
-   "text": "Forty-nine floors. Her tower is a sliver.",
-   "shot": "hook",
-   "cap": "Forty-nine floors. Her tower is a sliver.",
-   "gap": 0,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.024
-  },
-  {
-   "id": "h2",
-   "who": "N",
-   "text": "One more block... and she's in outer space.",
-   "shot": "hook",
-   "cap": "One more block... and she's in outer space.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.406
-  },
-  {
-   "id": "h3",
-   "who": "N",
-   "text": "Rewind to the start.",
-   "shot": "rewind",
-   "cap": "Rewind to the start.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": "",
-   "dur": 1.541
-  },
-  {
-   "id": "s1",
-   "who": "N",
-   "text": "Sky Stack. Tap to drop. Build all the way to space.",
-   "shot": "intro",
-   "cap": "Sky Stack. Tap to drop. Build all the way to space.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.55
-  },
-  {
-   "id": "s2",
-   "who": "N",
-   "text": "Lance. Gold skin. Seven hundred coins. Never misses.",
-   "shot": "lance",
-   "cap": "Lance. Gold skin. Seven hundred coins. Never misses.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 4.142
-  },
-  {
-   "id": "s3",
-   "who": "N",
-   "text": "Juno. Eight years old. The free Candy blocks.",
-   "shot": "juno",
-   "cap": "Juno. Eight years old. The free Candy blocks.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.662
-  },
-  {
-   "id": "s4",
-   "who": "N",
-   "text": "Tap, and the sliding block drops.",
-   "shot": "drop",
-   "cap": "Tap, and the sliding block drops.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.395
-  },
-  {
-   "id": "s5",
-   "who": "N",
-   "text": "Anything hanging over the edge? Chopped off.",
-   "shot": "chop",
-   "cap": "Anything hanging over the edge? Chopped off.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.463
-  },
-  {
-   "id": "s6",
-   "who": "N",
-   "text": "Three perfect drops in a row, and your block grows wider.",
-   "shot": "perfect",
-   "cap": "Three perfect drops in a row, and your block grows wider.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 3.362
-  },
-  {
-   "id": "s7",
-   "who": "N",
-   "text": "Lance: perfect, perfect, perfect. Into the clouds!",
-   "shot": "streak",
-   "cap": "Lance: perfect, perfect, perfect. Into the clouds!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.84
-  },
-  {
-   "id": "s8",
-   "who": "N",
-   "text": "But the higher you build, the faster they slide.",
-   "shot": "faster",
-   "cap": "But the higher you build, the faster they slide.",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.92
-  },
-  {
-   "id": "s9",
-   "who": "N",
-   "text": "Wind gusts! Chop. Chop. Chop.",
-   "shot": "wind",
-   "cap": "Wind gusts! Chop. Chop. Chop.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.48
-  },
-  {
-   "id": "s10",
-   "who": "N",
-   "text": "Juno's tower, down to a sliver.",
-   "shot": "sliver",
-   "cap": "Juno's tower, down to a sliver.",
-   "gap": 0.08,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s11",
-   "who": "N",
-   "text": "Then, a glowing power block. Slow-mo!",
-   "shot": "power",
-   "cap": "Then, a glowing power block. Slow-mo!",
-   "gap": 0.12,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "Six slow drops. Just enough to reach space.",
-   "shot": "six",
-   "cap": "Six slow drops. Just enough to reach space.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s13",
-   "who": "N",
-   "text": "Forty-nine each. Lance goes first.",
-   "shot": "tie",
-   "cap": "Forty-nine each. Lance goes first.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s14",
-   "who": "N",
-   "text": "Too fast... missed!",
-   "shot": "lmiss",
-   "cap": "Too fast... missed!",
-   "gap": 0.08,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s15",
-   "who": "N",
-   "text": "Juno waits... waits... now!",
-   "shot": "slowmo",
-   "cap": "Juno waits... waits... now!",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s16",
-   "who": "N",
-   "text": "Perfect! Outer space!",
-   "shot": "space",
-   "cap": "Perfect! Outer space!",
-   "gap": 0.05,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s17",
-   "who": "N",
-   "text": "Juno, fifty. Lance, forty-nine.",
-   "shot": "results",
-   "cap": "Juno, fifty. Lance, forty-nine.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s18",
-   "who": "N",
-   "text": "Lance even paid thirty coins for a second chance. Missed again.",
-   "shot": "fume",
-   "cap": "Lance even paid thirty coins for a second chance. Missed again.",
-   "gap": 0.15,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "n90",
-   "who": "N",
-   "text": "Sky Stack is free on Pulsebox.",
-   "shot": "cta",
-   "cap": "Sky Stack is free on Pulsebox.",
-   "gap": 0.3,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "n91",
-   "who": "N",
-   "text": "Box dot pulseform dot org. Play it on a computer.",
-   "shot": "cta",
-   "cap": "Box dot pulseform dot org. Play it on a computer.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  }
- ]
 }

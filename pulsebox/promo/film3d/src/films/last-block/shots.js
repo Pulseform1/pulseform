@@ -90,6 +90,7 @@ export async function makeShots(renderer, tl) {
   const gfont = (px) => `400 ${px}px 'Luckiest Guy', Bungee, sans-serif`;
   const label = (p, text, k, col = "#ffffff", px = 64, dx = 0, dy = 0, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const [x, y] = kit.toScreen(p), s = 0.6 + 0.4 * eo(k * 3); const hw = Math.min(W / 2 - 10, text.length * px * 0.3 + 30);
     kit.ink(g, text, clamp(x + dx, hw, W - hw), y + dy, px * s, col, rot, clamp(k * 4)); });
+  const lab2 = (x, y, text, k, col = "#ffffff", px = 64, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, x, y, px * s, col, rot, clamp(k * 4)); });
   // the game's floating text (OT.text): springs in big (0.3 -> 1.25 -> 1), drifts up, fades over its last third
   const gpop = (p, text, col, px, a, life = 1.1, dy = 0) => kit.draw((g) => { if (a < 0 || a > life) return; const [x, y] = kit.toScreen(p), sc = a < 0.1 ? 0.3 + a / 0.1 * 0.95 : a < 0.2 ? 1.25 - (a - 0.1) / 0.1 * 0.25 : 1, k = a / life, al = k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1;
     const hw = text.length * px * 0.3 + 30; kit.ink(g, text, clamp(x, hw, W - hw), y + dy - a * 70, px * sc, col, 0, al); });
@@ -129,7 +130,7 @@ export async function makeShots(renderer, tl) {
   const dropPops = (ti, lt, drops, o = {}) => { for (const [di, d] of drops.entries()) { const age = (lt - d.t) * (o.k ?? 1), life = Math.min(1.1, drops[di + 1] ? (drops[di + 1].t - d.t) * (o.k ?? 1) + 0.05 : 1.1); if (age < 0 || age > 1.3) continue; const ev = SIM[ti].ev.find((e) => e.n === d.n), b = B(ti, d.n), p = V(TX[ti] + (b.x - 640) * U, d.n * BH + BH * 0.5, DEPTH / 2);
       if (!ev) continue; const px = o.px ?? 72;
       if (ev.k === "perfect" && !o.noPerfect) { gpop(p, ev.combo > 1 ? `PERFECT x${ev.combo}` : "PERFECT!", ev.combo >= 5 ? "#ffd23f" : "#fff6b0", px + Math.min(ev.combo, 10) * 2, age, life, -(o.up ?? 120));
-        if (ev.wider) gpop(p, "WIDER!", "#7dffb0", px * 0.8, age, 1.1, -(o.up ?? 120) - px * 1.4); }
+        if (ev.wider) gpop(p, "WIDER!", "#7dffb0", px * 0.8, age, 1.1, -(o.up ?? 120) + (o.widerBelow ? px * 1.15 : -px * 1.4)); }
       if (ev.k === "chop" && ev.close) gpop(p, "CLOSE ONE!", "#ff9a9a", px, age, 1.2, -(o.up ?? 120));
       if (b.sp === "slow") gpop(p, "SLOW-MO x6", SPD.slow.col, px, age, 1.4, -(o.up ?? 120) - (o.spUp ?? 90)); } };
 
@@ -157,7 +158,7 @@ export async function makeShots(renderer, tl) {
       if (lt > fz) { const l = lt - fz; flash(0.55 * (1 - l / 0.25));
         label(head(junoHi).add(V(0, 0.55, 0)), "JUNO", (l - 0.25) / 0.5, "#ff8ac0", 84);
         tag(top.clone().add(V(0.9, -0.15, DEPTH / 2)), "49 FLOORS", (l - 0.5) / 0.5, "#ffd23f", 62, 120, 0);
-        const ws = wordAt(sh, "h2", /^space/i, 0.85); label(top.clone().add(V(0, 2.1, 0)), "50 = OUTER SPACE", (lt - ws + 0.1) / 0.5, "#d2b0ff", 76); }
+        const ws = wordAt(sh, "h2", /^outer/i, 0.2); label(top.clone().add(V(0, 2.1, 0)), "50 = OUTER SPACE", (lt - ws) / 0.3, "#d2b0ff", 76); }
       return R0({ capY: H * 0.8, post: lt > fz ? dofTo(top, 0.0005, 0.005) : {} });
     },
 
@@ -192,9 +193,8 @@ export async function makeShots(renderer, tl) {
       const wg = wordAt(sh, "s2", /^gold/i, 0.3), w7 = wordAt(sh, "s2", /^seven/i, 0.5), wn = wordAt(sh, "s2", /^never/i, 0.75);
       rider(L, lanceHi, 0, lt, { expr: lt > wn ? "smug" : "grin", armA: lt > wg ? [2.6 + Math.sin(lt * 7) * 0.08, 0.25] : [0.5, 0.4], armB: [0.5, 0.4] });
       kit.sparkle(topP(L, 0).add(V(0, 0.2, DEPTH / 2)), lt, sm(wg - 0.1, wg + 0.3, lt), 240);
-      label(topP(L, 0).add(V(0, -0.2, DEPTH / 2)), "GOLD SKIN", (lt - wg) / 0.5, "#ffd23f", 70, 0, 90);
-      label(topP(L, 0).add(V(0, -0.2, DEPTH / 2)), "700 COINS", (lt - w7) / 0.5, "#ffffff", 64, 0, 180);
-      if (lt > wn - 0.1) label(head(lanceHi).add(V(0, 0.55, 0)), "NEVER MISSES", (lt - wn) / 0.5, "#ffffff", 64, 0, -40);
+      if (lt < wn - 0.05) { lab2(W / 2, H * 0.075, "GOLD SKIN", (lt - wg) / 0.5, "#ffd23f", 84); lab2(W / 2, H * 0.145, "700 COINS", (lt - w7) / 0.5, "#ffffff", 76); }
+      else lab2(W / 2, H * 0.11, "NEVER MISSES", (lt - wn) / 0.5, "#ffffff", 84);
       return R0({ post: dofTo(head(lanceHi), 0.0007, 0.006), capY: H * 0.82 });
     },
 
@@ -246,7 +246,7 @@ export async function makeShots(renderer, tl) {
       fxEnd(); const top = topP(J, padRise(J, lt, 2, drops)); G.focus(top, 10); const k = ease(clamp(lt / D));
       frameTop(cam, J, padRise(J, lt, 2, drops), { dx: lerp(0.4, 0.1, k), up: lerp(2.6, 2.4, k), dist: lerp(8.6, 8.0, k), lookUp: 0.2 });
       const pr = pressAt(lt, ts); rider(J, juno, padRise(J, lt, 2, drops), lt, { expr: lt > ts[2] ? "happy" : "determined", armA: lt > ts[2] + 0.2 ? [2.5, 0.3] : tapArm(pr), armB: [0.5, 0.4], press: pr });
-      dropPops(J, lt, drops, { up: 150 });
+      dropPops(J, lt, drops, { up: -20, widerBelow: true });
       return R0({ capY: H * 0.82 });
     },
 
@@ -376,7 +376,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, tD = -0.05, wo = wordAt(sh, "s16", /^outer/i, 0.55); G.setAlt(52);
       const drops = [{ n: 50, t: tD }]; fxBegin(); tower(J, lt, 49, drops, { noSlide: true }); still(L, 49);
       const b = B(J, 50), cp = V(gx(J, b.x), topY(49) + BH / 2, DEPTH / 2); starsAt(J, 50, lt - tD, b.w, undefined, 50, 14, 0.8, 360);
-      burstAt(topP(J, 50).add(V(0, 1.6, 0)), lt - wo + 0.05, ["#ff5a5a", "#ffd23f", "#5dff8a", "#4fc3f7", "#ff8ad8"], 9, 90, 6, 1.4, 2.5); fxEnd();
+      burstAt(topP(J, 50).add(V(0, 0.9, -0.7)), lt - wo + 0.05, ["#ff5a5a", "#ffd23f", "#5dff8a", "#4fc3f7", "#ff8ad8"], 9, 90, 6, 1.4, 2.5); fxEnd();
       const top = topP(J, 50); G.focus(top, 16); const k = ease(clamp((lt - 0.3) / (D - 0.3)));
       aimC(cam, top.clone().add(V(lerp(1.0, 3.5, k), lerp(0.9, 3.0, k), lerp(5.0, 13.5, k))), top.clone().add(V(lerp(0, -1.2, k), lerp(0.4, -1.0, k), 0)), lerp(48, 52, k));
       rider(J, juno, 50, lt, { expr: "laugh", armA: [2.6 + Math.sin(lt * 9) * 0.15, 0.2], armB: [2.5 + Math.sin(lt * 8) * 0.15, 0.2], bounce: Math.abs(Math.sin(lt * 8)) * 0.06 }); rider(L, lance, 49, lt, { expr: "shock" });
@@ -407,21 +407,21 @@ export async function makeShots(renderer, tl) {
     // the next block sails straight past; Lance fuming)
     fume(lt, sh) {
       const cam = use(G), D = sh.dur, wm = wordAt(sh, "s18", /^missed/i, 0.7), tM = wm - 0.1, wc = wordAt(sh, "s18", /^second/i, 0.5); G.setAlt(51);
-      const card = lt < wc + 0.7;
+      const card = lt < wc + 0.4;
       fxBegin(); tower(L, lt, 49, [], { miss: { n: 50, t: tM, d: -330 }, mod: (b, i) => { if (i === 49 && !card) b.rescue = 1; } }); still(J, 50); fxEnd();
       const top = topP(L, 49); G.focus(top, 12); const k = ease(clamp(lt / D));
-      aimC(cam, top.clone().add(V(lerp(0.9, 0.6, k), lerp(1.4, 1.1, k), lerp(5.4, 4.6, k))), top.clone().add(V(0.1, 0.6, -0.8)), 48);
+      aimC(cam, top.clone().add(V(lerp(0.9, 0.6, k), lerp(1.4, 1.1, k), lerp(5.4, 4.6, k))), top.clone().add(V(0.1, 1.05, -0.8)), 48);
       const pr = pressAt(lt, [tM]); rider(L, lanceHi, 49, lt, { expr: lt > tM + 0.15 ? "angry" : "grimace", fume: sm(tM + 0.2, tM + 0.8, lt), armA: lt > tM + 0.15 ? [0.6, 1.2] : tapArm(pr), armB: lt > tM + 0.15 ? [0.6, 1.2] : [0.5, 0.4], press: pr, sweat: lt < tM ? 1 : 0 });
       // the steel beam along the bottom of his top floor (the game draws it on the rescued block)
-      if (!card) kit.draw((g) => { const b = B(L, 49), a = sm(wc + 0.7, wc + 0.9, lt), p0 = kit.toScreen(V(gx(L, b.x - b.w / 2), topY(48) + 12 * U, DEPTH / 2 + 0.01)), p1 = kit.toScreen(V(gx(L, b.x + b.w / 2), topY(48), DEPTH / 2 + 0.01)); g.save(); g.globalAlpha = a; g.fillStyle = "#8a97ad"; g.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); g.fillStyle = "#c9d3e3"; g.fillRect(p0[0], p0[1], p1[0] - p0[0], 6); g.fillStyle = "#4a5468"; for (let x = p0[0] + 16; x < p1[0] - 8; x += 36) { g.beginPath(); g.arc(x, (p0[1] + p1[1]) / 2 + 2, 5, 0, TAU); g.fill(); } g.restore(); });
-      if (!card) banner("RESCUED!", "Steel beam reinforced. Keep stacking!", "#7dffb0", lt - wc - 0.75, H * 0.2, Math.max(0.8, tM - wc - 0.8));
+      if (!card) kit.draw((g) => { const b = B(L, 49), a = sm(wc + 0.4, wc + 0.55, lt), p0 = kit.toScreen(V(gx(L, b.x - b.w / 2), topY(48) + 12 * U, DEPTH / 2 + 0.01)), p1 = kit.toScreen(V(gx(L, b.x + b.w / 2), topY(48), DEPTH / 2 + 0.01)); g.save(); g.globalAlpha = a; g.fillStyle = "#8a97ad"; g.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]); g.fillStyle = "#c9d3e3"; g.fillRect(p0[0], p0[1], p1[0] - p0[0], 6); g.fillStyle = "#4a5468"; for (let x = p0[0] + 16; x < p1[0] - 8; x += 36) { g.beginPath(); g.arc(x, (p0[1] + p1[1]) / 2 + 2, 5, 0, TAU); g.fill(); } g.restore(); });
+      if (!card) banner("RESCUED!", "Steel beam reinforced. Keep stacking!", "#7dffb0", lt - wc - 0.4, H * 0.2, Math.max(0.5, tM - wc - 0.45));
       if (lt > tM) label(top.clone().add(V(0, 2.5, 0)), "MISSED AGAIN!", (lt - tM) / 0.3, "#ff5a5a", 100);
       // the second-chance card (the game's: title, line, countdown, the Continue button with its price)
-      if (card) kit.draw((g) => { const a = Math.min(sm(0, 0.2, lt), 1 - sm(wc + 0.5, wc + 0.7, lt)), x0 = 120, w = W - 240, y0 = 330, h = 640, pressT = wc + 0.2; if (a <= 0) return;
+      if (card) kit.draw((g) => { const a = Math.min(sm(0, 0.2, lt), 1 - sm(wc + 0.3, wc + 0.4, lt)), x0 = 120, w = W - 240, y0 = 140, h = 630, pressT = wc + 0.1; if (a <= 0) return;
         g.save(); g.globalAlpha = a; g.fillStyle = "rgba(10,10,28,.95)"; g.beginPath(); g.roundRect(x0, y0, w, h, 46); g.fill(); g.strokeStyle = "rgba(255,255,255,.25)"; g.lineWidth = 4; g.stroke();
         g.textAlign = "center"; g.textBaseline = "middle"; g.font = gfont(82); g.fillStyle = "#ffffff"; g.fillText("Second chance?", W / 2, y0 + 96);
         g.font = "800 40px Nunito, sans-serif"; g.fillStyle = "#c8d0ee"; g.fillText("A steel beam will reinforce", W / 2, y0 + 180); g.fillText("your tower.", W / 2, y0 + 228);
-        g.font = gfont(120); g.fillStyle = "#ffffff"; g.fillText(String(Math.max(1, 5 - Math.floor(lt * 1.2))), W / 2, y0 + 340);
+        g.font = gfont(120); g.fillStyle = "#ffffff"; g.fillText(String(Math.max(1, 5 - Math.floor(lt * 1.2))), W / 2, y0 + 350);
         const bp = lt > pressT ? 0.94 : 1; g.translate(W / 2, y0 + 520); g.scale(bp, bp); g.fillStyle = lt > pressT ? "#ffe36e" : "#ffd23f"; g.beginPath(); g.roundRect(-300, -64, 600, 128, 64); g.fill();
         g.font = gfont(64); g.fillStyle = "#1a1030"; g.fillText("Continue", -40, 4); g.fillStyle = "#c98a00"; g.beginPath(); g.arc(150, 0, 30, 0, TAU); g.fill(); g.fillStyle = "#ffe07a"; g.beginPath(); g.arc(150, 0, 21, 0, TAU); g.fill(); g.fillStyle = "#1a1030"; g.fillText("30", 230, 4); g.restore(); });
       return R0({ post: dofTo(head(lanceHi), 0.0008, 0.007), capY: H * 0.82 });

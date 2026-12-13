@@ -1,0 +1,32 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.8,
+  "sim": 0.862,
+  "pesq": 4.04,
+  "heard": "floor one the elevator has power"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 4.6,
+  "sim": 0.894,
+  "pesq": 4.0,
+  "heard": "and something behind lily just said her name"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.17,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ }
+}

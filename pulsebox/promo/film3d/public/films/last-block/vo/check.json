@@ -118,5 +118,115 @@
   "sim": 0.835,
   "pesq": 3.73,
   "heard": "wind gusts chop chop chop"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 3.37,
+  "sim": 0.883,
+  "pesq": 4.03,
+  "heard": "junos tower down to a sliver"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.47,
+  "rate": 2.44,
+  "sim": 0.896,
+  "pesq": 3.98,
+  "heard": "then a glowing power block slow mo"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 2.51,
+  "sim": 0.916,
+  "pesq": 3.57,
+  "heard": "six slow drops just enough to reach spase"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.39,
+  "sim": 0.883,
+  "pesq": 3.71,
+  "heard": "forty nine each lance goes first"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 2.33,
+  "sim": 0.845,
+  "pesq": 3.77,
+  "heard": "too fast missed"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.97,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 2.7,
+  "sim": 0.863,
+  "pesq": 3.79,
+  "heard": "juno waits wait now"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 1.92,
+  "sim": 0.838,
+  "pesq": 4.07,
+  "heard": "perfect outer space"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.44,
+  "sim": 0.919,
+  "pesq": 3.91,
+  "heard": "juno fifty lance forty nine"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 3.89,
+  "sim": 0.906,
+  "pesq": 3.92,
+  "heard": "lance even paid thirty coins for a second chance missed again"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 3.53,
+  "sim": 0.882,
+  "pesq": 3.78,
+  "heard": "sky stack is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }
