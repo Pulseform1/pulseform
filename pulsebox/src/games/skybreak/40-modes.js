@@ -232,6 +232,7 @@ function endCleanup() {
   if (typeof engineSet === 'function') engineSet({ on: false, thr: 0, spd: 0 });
   if (typeof ambSet === 'function') ambSet('none', 0);
   if (typeof hudShow === 'function') hudShow(false);
+  if (typeof tutHide === 'function') tutHide();
   PLAY = null;
 }
 function quitMatch(toScreen) {
@@ -261,6 +262,12 @@ function gateDir(g) { return new THREE.Vector3(-Math.sin(g.yaw) * Math.cos(g.pit
 /* lift gate pairs whose straight run would cut through hills (procedural courses on steep maps) */
 function liftGates(list, loop) {
   const out = list.map(g => Object.assign({}, g, { p: g.p.clone() })), q = new THREE.Vector3(), n = out.length;
+  /* each ring must clear the ground across its whole footprint (gates on steep slopes) */
+  for (const g of out) {
+    let need = 0;
+    for (let a = 0; a < TAU; a += .4) for (const k of [.5, 1.1]) need = Math.max(need, groundY(g.p.x + Math.cos(a) * g.r * k, g.p.z + Math.sin(a) * g.r * k) + 18 - g.p.y);
+    if (need > 0) g.p.y += need;
+  }
   for (let pass = 0; pass < 3; pass++) {
     let moved = false;
     for (let i = 0; i < (loop ? n : n - 1); i++) {

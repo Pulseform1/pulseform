@@ -311,7 +311,8 @@ async function mtLbGet(k, force) {
   MT_LBC[k] = { at: Date.now(), r }; return r;
 }
 function mtLbPost(t) {
-  if (!(t > 0)) return;
+  /* scores are only sent from the Pulseform site itself; other hosts (test links) cannot post */
+  if (!(t > 0) || !/(^|\.)pulseform\.org$/.test(location.hostname)) return;
   const body = k => JSON.stringify({ g: 'skybreak', k, n: String(S.name || 'Pilot').slice(0, 18), t: Math.round(t) });
   for (const k of ['best', mtEtDay()]) { try { fetch(MT_LBU(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: body(k) }).then(r => { if (r.ok) delete MT_LBC[k]; }).catch(() => {}); } catch (e) { /* offline */ } }
 }
