@@ -4,7 +4,8 @@
   let G = null, myId = 1;
   const ME = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, hp: 100, gnd: false, veh: null, fuel: 2.2, wi: 0, cd: 0, heat: 0, chg: 0, dead: 0, gcd: 0 };
   const IN = { f: 0, s: 0, jump: 0, sprint: 0, down: 0, fire: 0, alt: 0, bomb: 0 };
-  const SV = { cash: 0, own: { rifle: 1 }, stars: {}, lite: -1, sens: 1, inv: 0, best: 0, daily: null, tut: 0 };
+  const SV = { cash: 0, own: { rifle: 1 }, up: {}, stars: {}, lite: -1, sens: 1, inv: 0, best: 0, daily: null, tut: 0, music: 1 };
+  const lvl = k => (SV.up && SV.up[k]) | 0, upCost = k => Math.round(Math.max(300, WPN[k].price) * .5 * (lvl(k) + 1) / 50) * 50;
   const WPN = {
     rifle: { n: 'Auto Rifle', price: 0, rate: .1, pow: 3, spr: .012, shape: 0 },
     shotgun: { n: 'Scatter Gun', price: 300, rate: .7, pel: 8, pow: 4, spr: .07, shape: 0 },
@@ -26,27 +27,28 @@
     hrocket: { sp: 58, g: 0, r: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
   };
   const VEH = { tank: { n: 'Tank', hp: 600, cam: 9, ch: 3.4 }, heli: { n: 'Helicopter', hp: 220, cam: 12, ch: 3.2 }, jet: { n: 'Fighter Jet', hp: 160, cam: 13, ch: 3 }, boat: { n: 'Attack Boat', hp: 240, cam: 10, ch: 3.2 } };
-  const owned = () => WORDER.filter(k => SV.own[k]);
+  const owned = () => G && G.load ? G.load : WORDER.filter(k => SV.own[k]);
   const curW = () => { const o = owned(); return o[ME.wi % o.length]; };
   function mkVeh(i, p) { return { id: i + 1, k: p.k, pad: p, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, sp: 0, hp: VEH[p.k].hp, drv: 0, dead: 0, cd: 0, cd2: 0, cd3: 0, tur: p.yaw, tp: 0, air: false, ramT: 0, rot: 0, side: 1 }; }
   function newMatch(cfg) {
     G = { mode: cfg.mode, seed: cfg.seed, t: 0, left: cfg.time || 0, mission: cfg.mission || null, vehs: LM.pads.map((p, i) => mkVeh(i, p)), projs: [], chain: [], calls: [], blocks: {}, combo: 0, comboT: 0, score: 0,
-      stat: { n: 0, cash: 0, big: 0, fall: 0, veh: 0 }, over: false, prog: 0, cfg };
+      stat: { n: 0, cash: 0, big: 0, fall: 0, veh: 0 }, over: false, prog: 0, cfg, fires: [], log: [], sp: cfg.mode === 'team' ? LM.fort[(cfg.seat || 0) % 2 ? 'B' : 'A'] : null };
     ME.veh = null; ME.wi = 0; spawnMe(cfg.seat || 0);
   }
-  function spawnMe(seat) { const s = LM.spawn; ME.x = s[0] + (seat % 2 ? 2 : 0) * (seat > 1 ? -1 : 1) + (seat > 1 ? -2 : 0); ME.z = s[2] + (seat || 0) * .01; ME.y = topAt(ME.x, ME.z, 40) + .05; ME.vx = ME.vy = ME.vz = 0; ME.yaw = s[3]; ME.pitch = 0; ME.hp = 100; ME.dead = 0; ME.fuel = 2.2; ME.heat = 0; ME.chg = 0; }
+  function spawnMe(seat) { const s = G && G.sp ? G.sp : LM.spawn; ME.x = s[0] + (seat % 2 ? 2 : 0) * (seat > 1 ? -1 : 1) + (seat > 1 ? -2 : 0); ME.z = s[2] + (seat || 0) * .01; ME.y = topAt(ME.x, ME.z, 40) + .05; ME.vx = ME.vy = ME.vz = 0; ME.yaw = s[3]; ME.pitch = 0; ME.hp = 100; ME.dead = 0; ME.fuel = 2.2; ME.heat = 0; ME.chg = 0; }
   /* ----- edits go through the host. submit() queues one of mine; runEdit() is what every screen does when the host says so ----- */
   let outE = [];
   const submit = e => { for (let i = 1; i < e.length; i++) if (typeof e[i] === 'number') e[i] = q2(e[i]); outE.push(e); };
   const myBoom = (x, y, z, r) => { FX.boom(x, y, z, r, true); submit(['s', x, y, z, r]); };
   function runEdit(e, pid) {
-    const out = applyEdit(e); if (!G) return out;
+    const out = applyEdit(e); if (!G) return out; if (online && G.log.length < 9000) G.log.push([pid, e]);
     FX.edit(e, out, pid);
     if (out.n) { G.blocks[pid] = (G.blocks[pid] || 0) + out.n;
       if (pid === myId) { const S = G.stat; S.n += out.n; S.cash += out.val / 10; if (out.n > S.big) S.big = out.n; if (out.fall > S.fall) S.fall = out.fall; G.combo = G.comboT > 0 ? Math.min(40, G.combo + 1) : 1; G.comboT = 3; G.score += Math.round(out.n * (1 + (G.combo - 1) * .1)); } }
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
       if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 55); else hurtMe(k * 85, e[1], e[3]); }
       if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 55); } }
+    if (e[0] === 's' && !e[5] && out.n && isAuth()) { for (let i = 0; i < 80 && G.fires.length < 14; i++) { const a = rnd() * TAU, b = (rnd() - .3) * 1.6, d = e[4] * (1 + rnd() * .9), x = Math.floor((e[1] + Math.cos(a) * Math.cos(b) * d) / BS), y = Math.floor((e[2] + Math.sin(b) * d) / BS), z = Math.floor((e[3] + Math.sin(a) * Math.cos(b) * d) / BS), m = getB(x, y, z); if (m === 5 || m === 14) { G.fires.push({ x, y, z, t: .5 + rnd(), n: 7 }); i += 30; } } }
     if (out.fuel.length && isAuth()) { const f = out.fuel, n = f.length / 3; for (const k of n > 2 ? [0, n >> 1, n - 1] : [0]) G.chain.push({ t: .14 + G.chain.length * .09, x: (f[k * 3] + .5) * BS, y: (f[k * 3 + 1] + .5) * BS, z: (f[k * 3 + 2] + .5) * BS, r: 4.2 }); }
     return out;
   }
@@ -66,7 +68,7 @@
   }
   function launch(k, o, d, own, add) { const P = PROJ[k], p = { k, x: o[0], y: o[1], z: o[2], vx: d[0] * P.sp + (add ? add[0] : 0), vy: d[1] * P.sp + (add ? add[1] : 0), vz: d[2] * P.sp + (add ? add[2] : 0), t: 0, own, fuse: P.fuse || 0, stuck: 0 };
     G.projs.push(p); if (own) netSend({ t: 'f', k, o: [q2(p.x), q2(p.y), q2(p.z)], v: [q2(p.vx), q2(p.vy), q2(p.vz)] }); return p; }
-  function popProj(p) { p.gone = 1; if (!p.own) return; const r = PROJ[p.k].r; if (p.y < SEA + .2 && !solidAt(p.x, p.y - .3, p.z)) FX.splash(p.x, SEA, p.z, r * .5); myBoom(p.x, Math.max(p.y, .6), p.z, r); }
+  function popProj(p) { p.gone = 1; if (!p.own) return; const r = PROJ[p.k].r * (p.rm || 1); if (p.y < SEA + .2 && !solidAt(p.x, p.y - .3, p.z)) FX.splash(p.x, SEA, p.z, r * .5); myBoom(p.x, Math.max(p.y, .6), p.z, r); }
   function stepProj(p, dt) {
     const P = PROJ[p.k]; p.t += dt;
     if (p.fuse) { p.fuse -= dt; if (p.fuse <= 0) return popProj(p); }
@@ -91,16 +93,16 @@
         FX.beam([o[0] + d[0] * .7, o[1] - .25, o[2] + d[2] * .7], e, 0, .06); if (h && ME.bt <= 0) { ME.bt = .07; submit(['c', h.px - d[0] * .2, h.py - d[1] * .2, h.pz - d[2] * .2, h.px + d[0] * 1.3, h.py + d[1] * 1.3, h.pz + d[2] * 1.3, .42]); FX.hit(h, 1); }
         if (ME.heat >= 1) ME.over = 1; } else { ME.heat = Math.max(0, ME.heat - dt * .45); if (ME.heat < .3) ME.over = 0; } return; }
     ME.heat = Math.max(0, ME.heat - dt * .45);
-    if (w.lance) { if (IN.fire && ME.cd <= 0) { ME.chg += dt / 1.4; FX.snd('chg', ME.chg); if (ME.chg >= 1) { ME.chg = 0; ME.cd = w.rate; const a = [o[0] + d[0] * 1.6, o[1] + d[1] * 1.6, o[2] + d[2] * 1.6], b = [o[0] + d[0] * 75, o[1] + d[1] * 75, o[2] + d[2] * 75]; FX.beam(a, b, 1, .55); FX.kick(1.2); FX.snd('lance'); submit(['c', a[0], a[1], a[2], b[0], b[1], b[2], 1.5]); } } else ME.chg = Math.max(0, ME.chg - dt * 2); return; }
+    if (w.lance) { if (IN.fire && ME.cd <= 0) { ME.chg += dt / 1.4; FX.snd('chg', ME.chg); if (ME.chg >= 1) { ME.chg = 0; ME.cd = w.rate; const a = [o[0] + d[0] * 1.6, o[1] + d[1] * 1.6, o[2] + d[2] * 1.6], b = [o[0] + d[0] * 75, o[1] + d[1] * 75, o[2] + d[2] * 75]; FX.beam(a, b, 1, .55); FX.kick(1.2); FX.snd('lance'); submit(['c', a[0], a[1], a[2], b[0], b[1], b[2], 1.5 * (1 + .12 * lvl(k))]); } } else ME.chg = Math.max(0, ME.chg - dt * 2); return; }
     if (!IN.fire || ME.cd > 0) return; ME.cd = w.rate;
-    if (w.call) { const t = aimPoint(); G.calls.push({ k: w.call, x: t[0], y: t[1], z: t[2], t: w.call === 'orbital' ? 3 : 1.4, n: 5 }); FX.mark(t[0], t[1], t[2], w.call === 'orbital' ? 3 : 1.4, w.call === 'orbital' ? 7 : 5); FX.snd('call'); return; }
-    if (w.proj) { launch(w.proj, [o[0] + d[0] * .8, o[1] - .15 + d[1] * .8, o[2] + d[2] * .8], d, true, [ME.vx * .5, ME.vy * .3 + (w.proj === 'rocket' ? 0 : 2), ME.vz * .5]); FX.kick(.5); FX.snd('launch'); return; }
-    for (let n = 0; n < (w.pel || 1); n++) shoot(o, d, w.pow, w.pierce, w.spr); FX.kick(w.pel || w.pierce ? .7 : .16); FX.snd(k === 'shotgun' || k === 'sniper' ? 'bang' : 'shot');
+    if (w.call) { const t = aimPoint(); G.calls.push({ k: w.call, x: t[0], y: t[1], z: t[2], t: w.call === 'orbital' ? 3 : 1.4, n: 5 + lvl(k), rm: 1 + .12 * lvl(k) }); FX.mark(t[0], t[1], t[2], w.call === 'orbital' ? 3 : 1.4, w.call === 'orbital' ? 7 : 5); FX.snd('call'); return; }
+    if (w.proj) { launch(w.proj, [o[0] + d[0] * .8, o[1] - .15 + d[1] * .8, o[2] + d[2] * .8], d, true, [ME.vx * .5, ME.vy * .3 + (w.proj === 'rocket' ? 0 : 2), ME.vz * .5]).rm = 1 + .12 * lvl(k); FX.kick(.5); FX.snd('launch'); return; }
+    for (let n = 0; n < (w.pel || 1); n++) shoot(o, d, w.pow * (1 + .3 * lvl(k)), w.pierce, w.spr); FX.kick(w.pel || w.pierce ? .7 : .16); FX.snd(k === 'shotgun' || k === 'sniper' ? 'bang' : 'shot');
   }
   function throwNade() { if (ME.gcd > 0 || ME.veh || ME.dead) return; ME.gcd = 1.1; const d = fwd(ME.yaw, ME.pitch + .12), o = eye(); launch('hand', [o[0] + d[0] * .6, o[1], o[2] + d[2] * .6], d, true, [ME.vx, ME.vy * .5, ME.vz]); FX.snd('throw'); }
   function popStickies() { let n = 0; for (const p of G.projs) if (p.own && p.k === 'sticky' && p.stuck && !p.fuse) p.fuse = .05 + .09 * n++; if (n) FX.snd('click'); }
   function stepCalls(dt) { for (const c of G.calls) { c.t -= dt; if (c.t > 0) continue;
-      if (c.k === 'orbital') { c.n = 0; FX.beam([c.x, 96, c.z], [c.x, c.y - 2, c.z], 2, 1.1); FX.snd('orbital'); submit(['c', c.x, Math.min(47, c.y + 30), c.z, c.x, c.y - 3, c.z, 2.4]); myBoom(c.x, c.y, c.z, 7); }
+      if (c.k === 'orbital') { c.n = 0; FX.beam([c.x, 96, c.z], [c.x, c.y - 2, c.z], 2, 1.1); FX.snd('orbital'); submit(['c', c.x, Math.min(47, c.y + 30), c.z, c.x, c.y - 3, c.z, 2.4 * c.rm]); myBoom(c.x, c.y, c.z, 7 * c.rm); }
       else { c.n--; c.t = .3; const a = rnd() * TAU, r = rnd() * 4.5; launch('mshell', [c.x + Math.cos(a) * r, 90, c.z + Math.sin(a) * r], [0, 0, 0], true, [0, -30, 0]); } }
     G.calls = G.calls.filter(c => c.n > 0); }
   /* ----- on foot ----- */
@@ -183,5 +185,6 @@
     for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone);
     stepCalls(dt);
     if (isAuth()) { for (const c of G.chain) { c.t -= dt; if (c.t <= 0) { c.done = 1; hostEdit(['s', q2(c.x), q2(c.y), q2(c.z), c.r], 0); } } if (G.chain.length) G.chain = G.chain.filter(c => !c.done); if (G.chain.length > 40) G.chain.length = 40; }
+    if (isAuth() && G.fires.length) { for (const f of G.fires) { f.t -= dt; if (f.t > 0) continue; hostEdit(['s', (f.x + .5) * BS, (f.y + .5) * BS, (f.z + .5) * BS, .9, 3], 0); let moved = false; for (let i = 0; i < 16 && !moved; i++) { const x = f.x + ((rnd() * 5) | 0) - 2, y = f.y + ((rnd() * 5) | 0) - 2, z = f.z + ((rnd() * 5) | 0) - 2, m = getB(x, y, z); if (m === 5 || m === 14) { f.x = x; f.y = y; f.z = z; moved = true; } } if (!moved || --f.n <= 0) f.dead = 1; else f.t = .45 + rnd() * .5; } G.fires = G.fires.filter(f => !f.dead); }
     flushEdits();
   }
