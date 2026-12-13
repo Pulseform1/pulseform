@@ -883,7 +883,7 @@ WD_MAPS.pacific = {
     ];
     const course = [{ x: I[1].x - 500, z: I[1].z + 300, h: 60 }];
     const sr = st.slice().reverse(); for (let i = 0; i < sr.length - 1; i++) course.push({ x: (sr[i].x + sr[i + 1].x) / 2, z: -1500 + (i % 2 ? 70 : -70), h: 42 });
-    { const a = ar[1].c, px = -Math.sin(a.ang), pz = Math.cos(a.ang); course.push({ x: a.x + px * 280, z: a.z + pz * 280, h: 48 }, { x: a.x, z: a.z, y: 50 }, { x: a.x - px * 280, z: a.z - pz * 280, h: 45 }); }
+    { const a = ar[1].c, px = -Math.sin(a.ang), pz = Math.cos(a.ang); course.push({ x: a.x - px * 280, z: a.z - pz * 280, h: 48 }, { x: a.x, z: a.z, y: 50 }, { x: a.x + px * 280, z: a.z + pz * 280, h: 45 }); }
     for (const [lx, lz] of [[-110, -350], [-110, -100], [110, 150], [0, 340], [-90, 640]]) { const [x, z] = wdLocP(C.x, C.z, C.yaw, lx, lz); course.push({ x, z, h: 34 }); }
     course.push({ x: -150, z: 1350, h: 60 }, { x: -700, z: 1700, h: 90 }, { x: -1400, z: 1450, h: 80 }, { x: -1700, z: 800, h: 60 });
     return { race, course };
@@ -1158,11 +1158,11 @@ WD_MAPS.metro = {
     const B = 170, br = WD.bridges.filter(b => Math.abs(b.x) < 1400).sort((a, b) => a.z - b.z);
     const race = [{ x: 765, z: 1500, y: 60 }, { x: 765, z: 600, y: 60 }, { x: 765, z: -300, y: 70 }, { x: 765, z: -1200, y: 60 }, { x: 600, z: -1530, y: 90 }, { x: -200, z: -1530, y: 90 }, { x: -1020, z: -1530, y: 100 },
       { x: -1360, z: -1100, y: 120 }, { x: -1360, z: -200, y: 140 }, { x: -1360, z: 700, y: 120 }, { x: -1100, z: 1360, y: 110 }, { x: -300, z: 1360, y: 130 }, { x: 400, z: 1530, y: 100 }];
-    const course = [{ x: 340, z: -1700, y: 55 }];
+    const course = [{ x: -1360, z: -1700, y: 60 }, { x: -1020, z: -1700, y: 50 }, { x: -680, z: -1700, y: 60 }, { x: -340, z: -1700, y: 50 }, { x: 0, z: -1700, y: 60 }, { x: 340, z: -1700, y: 55 }];
     for (let z = -1360; z <= 1360; z += 340) course.push({ x: 340, z, y: z % 680 ? 48 : 70 });
     for (const b of br) if (Math.abs(b.x - 340) < 60) course.push({ x: 340, z: b.z, y: Math.max(30, b.y * .5) });
-    course.sort((a, b) => a.z - b.z);
-    course.push({ x: 200, z: 1700, y: 80 }, { x: -170, z: 1360, y: 60 }, { x: -340, z: 850, y: 50 }, { x: -340, z: 340, y: 45 }, { x: -125, z: 0, y: 160 }, { x: 0, z: -125, y: 220 }, { x: 125, z: 0, y: 280 }, { x: 0, z: 125, y: 340 }, { x: -510, z: -340, y: 50 }, { x: -510, z: -1020, y: 50 });
+    course.sort((a, b) => (a.z === -1700 && b.z === -1700) ? a.x - b.x : a.z - b.z);
+    course.push({ x: 200, z: 1700, y: 80 }, { x: -170, z: 1360, y: 60 }, { x: -340, z: 850, y: 50 }, { x: -340, z: 340, y: 45 }, { x: -125, z: 0, y: 160 }, { x: 0, z: -125, y: 220 }, { x: 125, z: 0, y: 280 }, { x: 0, z: 125, y: 340 }, { x: -125, z: 0, y: 400 });
     return { race, course: course.slice(0, 30) };
   },
   spawnR: .4,
