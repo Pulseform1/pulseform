@@ -26,7 +26,7 @@ const BIG = { shadeHead: true };
 const MILAS = { ...BIG, h: 0.96, headR: 0.29, bw: 0.42, bh: 0.36, top: "#ffffff", bottom: "#3a3a8a", split: 0.36, pattern: "hoodie", patC: "#ff3d8b", belt: "#2a2020",
   hat: "headband", hatC: "#32e0ff", band: "#ffffff", hair: "pigtails", hairC: "#4a2a1a", freckles: true, brows: "#4a2a1a" };
 const BRUNOS = { ...BIG, h: 1.38, headR: 0.3, bw: 0.56, bh: 0.56, top: "#22223a", bottom: "#1a1a2a", split: 0.3, pattern: "stripes", patC: "#39ff14", shirt: "#39ff14", belt: "#101018",
-  hat: "cap", hatC: "#39ff14", band: "#22223a", hair: "spiky", hairC: "#f0c040", brows: "#c89020", shades: "#1a1a2a" };
+  hat: "cap", hatC: "#39ff14", band: "#22223a", hair: "sides", hairC: "#f0c040", brows: "#c89020", shades: "#1a1a2a" };
 const UP = (o, k = 1.25) => ({ ...o, h: o.h * k, headR: o.headR * k, bw: o.bw * k, bh: o.bh * k });
 
 export async function makeShots(renderer, tl) {
@@ -129,10 +129,10 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, l2 = sh.L("h2"), fz = CK.hook.fz, g = gk("hook", lt), still = lt > fz;
       zoneSky(3); const { s } = showRun(CLIMAX, g, CLS, milaHi, { pose: milaPose({ look: [0.2, 0.9] }) });
       if (lt < l2 - 0.05) { // the star she needs, in the middle of the ring above her
-        const k = ease(clamp(lt / l2)); gcam(cam, lerp(y31 + 260, y31 + 200, k), lerp(13, 11.5, k), { y: -2.2, x: 1.2, fov: 46 }); hand(cam, 0.03, lt);
+        const k = ease(clamp(lt / l2)); gcam(cam, lerp(y31 + 130, y31 + 115, k), lerp(16, 14.5, k), { y: -1.6, x: 1.0, fov: 46 }); hand(cam, 0.03, lt);
         hud({ stars: 30, best: 30, bestName: "CHAMP", tie: true, col: s.c, pal: CLS });
-        const wo = WA("hook", "h1", /^one/i, 0.1); label(gw(640, y31 - 40, 0.5), "STAR 31 WINS!", (lt - wo - 0.4) / 0.4, "#ffe36e", 76, 0, -40);
-        return R0({ capY: H * 0.8 });
+        const wo = WA("hook", "h1", /^one/i, 0.1); label(gw(640, y31, 0.5), "STAR 31 WINS!", (lt - wo - 0.4) / 0.4, "#ffe36e", 76, 0, 120);
+        return R0({ capY: H * 0.47 });
       }
       // the bottom of the ring: pink going, cyan coming
       const k = ease(clamp((lt - l2) / 1.2)); gcam(cam, y31 + 120, lerp(10.5, 9.6, k), { y: -1.2, x: 0.4, lx: 0.8, fov: 44 }); if (!still) hand(cam, 0.02, lt);
@@ -233,7 +233,7 @@ export async function makeShots(renderer, tl) {
       const g = gk("zone", lt);
       const zk = (g - ez.t) / 0.8; zoneSky(0, 1, zk);
       const { s } = showRun(ZONE, g, NEO, bruno, { pose: () => ({ expr: g > ez.t ? "grin" : "determined", look: [0, 0.8] }) });
-      const k = ease(clamp(lt / D)); gcam(cam, yOf(10) + lerp(30, -60, k), lerp(17, 16, k), { y: -0.8, fov: 44 });
+      const k = ease(clamp(lt / D)); gcam(cam, Math.min(yOf(10) + lerp(30, -60, k), s.y + 20), lerp(17, 16, k), { y: -0.8, fov: 44 });
       const bump = g - es.t; hud({ stars: s.stars, col: s.c, pal: NEO, bump: bump > 0 ? bump : 0, a: g > ez.t ? 0 : 1 });
       gpop(gw(640 + 60, es.y, 1), "+1", "#ffe36e", 110, g - es.t, 1.2);
       if (g > ez.t) zoneBanner(1, g - ez.t, H * 0.15, 9);
@@ -262,7 +262,7 @@ export async function makeShots(renderer, tl) {
         return R0({ capY: H * 0.82 }); }
       const R = [null, M10, M20, M30][beat], e = R.evAt("zone"), g = gk("mrun", lt), z = beat; zoneSky(z - 1, z, (g - e.t) / 0.5);
       const { s } = showRun(R, g, CLS, mila, { pose: () => ({ expr: g > e.t ? "happy" : "determined", look: [0, 0.9], armB: g > e.t ? [2.5, 0.4] : [0.55, 1.1] }) });
-      const o = R.obs[0]; gcam(cam, (beat === 3 ? o.y - 60 : o.y - 110) + lb * 30, 13 - lb * 0.6, { y: -1.2, x: [0, 1.4, -1.4, 0.6][beat], fov: 44 });
+      const o = R.obs[0]; gcam(cam, Math.min((beat === 3 ? o.y - 60 : o.y - 110) + lb * 30, s.y + 10), 13 - lb * 0.6, { y: -1.2, x: [0, 1.4, -1.4, 0.6][beat], fov: 44 });
       if (g > e.t) zoneBanner(z, g - e.t + 0.15, H * 0.15, 9);
       return R0({ capY: H * 0.82 });
     },
@@ -292,7 +292,7 @@ export async function makeShots(renderer, tl) {
       const low = clamp((s.y - y31 - 260) / 100);
       kit.draw((g2) => { const [, by] = sc2(gw(640, c + GH)); const gr = g2.createLinearGradient(0, by - 260, 0, by); gr.addColorStop(0, "rgba(255,40,80,0)"); gr.addColorStop(1, `rgba(255,40,80,${0.55 * low})`); g2.fillStyle = gr; g2.fillRect(0, by - 260, W, 260);
         g2.fillStyle = `rgba(255,40,80,${0.9 * low})`; g2.fillRect(0, by - 8, W, 8); });
-      if (low > 0.05) label(gw(640, c + GH - 40, 1), "FALL OFF = GAME OVER", low, "#ff6a8a", 70, 0, -10, 0);
+      if (low > 0.05) label(gw(640, c + GH - 40, 1), "FALL OFF = GAME OVER", low, "#ff6a8a", 70, 0, -120, 0);
       return R0({ capY: H * 0.27 });
     },
 
@@ -303,14 +303,14 @@ export async function makeShots(renderer, tl) {
       const { s } = showRun(CLIMAX, g, CLS, milaHi, { pose: () => ({ expr: "determined", look: [0.1, 1] }) });
       const k = ease(clamp(lt / D)); gcam(cam, y31 + 170, lerp(8.4, 7.4, k), { y: -1.6, x: lerp(1.6, 1.0, k), fov: 44 }); hand(cam, 0.02, lt);
       hud({ stars: 30, best: 30, bestName: "BRUNO", tie: true, col: s.c, pal: CLS, bump: lt > wt ? lt - wt : 0 });
-      if (lt > wt - 0.05) banner("TIED!", "#ffe36e", lt - wt, H * 0.62, 150);
+      if (lt > wt - 0.05) banner("TIED!", "#ffe36e", lt - wt, H * 0.62, 150, 1.25);
       if (lt > wp - 0.1) { const [px, py] = sc2(gw(640 - 60, y31 + 104, 0.6)); arrow(px + 260, py - 230, px + 30, py - 30, (lt - wp) / 0.35, CLS[1], 0.3); }
       return R0({ capY: H * 0.82 });
     },
 
     // 15. But the star is in the middle. She only has to get in! (pull back: the star glowing in the middle of the ring)
     clever(lt, sh) {
-      const cam = use(G), D = sh.dur, ws = WA("clever", "s12", /^middle/i, 0.4), wi = WA("clever", "s12", /^in!?$/i, 0.9);
+      const cam = use(G), D = sh.dur, ws = WA("clever", "s12", /^middle/i, 0.4), wi = WA("clever", "s12", /^in!$/i, 0.9);
       const g = gk("clever", lt); zoneSky(3);
       const { s } = showRun(CLIMAX, g, CLS, mila, { pose: () => ({ expr: lt > wi - 0.3 ? "grin" : "determined", look: [0, 1] }) });
       const k = ease(clamp(lt / D)); gcam(cam, y31 + lerp(165, 125, k), lerp(18.5, 17, k), { y: -1.2, fov: 44 });
@@ -318,8 +318,8 @@ export async function makeShots(renderer, tl) {
       // the inside of the ring lit, the star ringed
       const [cx, cy] = sc2(gw(640, y31, 0.2)); const [ex] = sc2(gw(640 + 92, y31, 0.2)); const r = ex - cx;
       kit.draw((g2) => { const a = sm(ws - 0.3, ws + 0.1, lt); if (a <= 0) return; g2.save(); g2.globalAlpha = a; g2.setLineDash([18, 22]); g2.lineDashOffset = -lt * 60; g2.lineWidth = 9; g2.strokeStyle = "#ffffff"; g2.beginPath(); g2.arc(cx, cy, r, 0, TAU); g2.stroke(); g2.restore(); });
-      if (lt > ws - 0.1) label(gw(640, y31, 0.5), "STAR!", (lt - ws) / 0.35, "#ffe36e", 92, 0, 100, -0.05);
-      if (lt > wi - 0.5) { const [bx, by] = sc2(gw(640, s.y - 30, 1.2)); arrow(bx + 170, by + 10, cx + 70, cy + 40, (lt - wi + 0.5) / 0.45, "#ffffff", 0.35); label(gw(640, s.y, 1.2), "JUST GET IN!", (lt - wi + 0.3) / 0.35, "#ffffff", 80, -230, 90, 0.04); }
+      if (lt > ws - 0.1) label(gw(640, y31, 0.5), "STAR!", (lt - ws) / 0.35, "#ffe36e", 92, -210, 0, -0.05);
+      if (lt > wi - 0.5) { const [bx, by] = sc2(gw(640, s.y - 30, 1.2)); arrow(bx + 170, by + 10, cx + 55, cy + 45, (lt - wi + 0.5) / 0.45, "#ffffff", 0.35); label(gw(640, s.y, 1.2), "JUST GET IN!", (lt - wi + 0.3) / 0.35, "#ffffff", 80, -230, 90, 0.04); }
       return R0({ capY: H * 0.84 });
     },
 
@@ -329,7 +329,7 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, wl = WA("slowmo", "s13", /^bit/i, 0.35), wh = WA("slowmo", "s13", /^hop/i, 0.85);
       const g = gk("slowmo", lt); zoneSky(3);
       const { s } = showRun(CLIMAX, g, CLS, milaHi, { pose: () => ({ expr: g > CL.hop ? "grin" : "determined", look: [0.1, 1] }) });
-      const k = ease(clamp(lt / D)); gcam(cam, y31 + lerp(150, 130, k), lerp(9.4, 8.4, k), { y: -1.3, x: 0.3, lx: 0.9, fov: 44 }); hand(cam, 0.012, lt);
+      const k = ease(clamp(lt / D)); gcam(cam, y31 + lerp(190, 140, k), lerp(9.4, 8.4, k), { y: -1.3, x: 0.3, lx: 0.9, fov: 44 }); hand(cam, 0.012, lt);
       hud({ stars: 30, best: 30, bestName: "BRUNO", tie: true, col: s.c, pal: CLS, a: 1 });
       if (lt < wh + 0.2) { const [px, py] = sc2(gw(640 + 50, y31 + 112, 0.6)); arrow(W * 0.42, 400, px - 30, py - 10, (lt - wl + 0.1) / 0.35, CLS[1], -0.3); if (lt > wl - 0.1) inkAt("LAST BIT!", W * 0.36, 330, 84, CLS[1], (lt - wl) / 0.35, -0.05); }
       if (lt > wh - 0.05) gpop(gw(640 + 120, s.y - 10, 1.3), "HOP!", "#ffffff", 120, lt - wh + 0.05, 1.4);
@@ -378,8 +378,8 @@ export async function makeShots(renderer, tl) {
       P(brunoHi, { pos: bp, dir: 1, expr: lt > wp ? "angry" : "frown", fume: sm(wp - 0.3, wp + 0.4, lt), armA: [0.35, 1.4], armB: [0.35, 1.4], bounce: lt > wp + 0.4 ? Math.abs(Math.sin(lt * 20)) * 0.015 : 0 });
       const bo = Math.abs(Math.sin(lt * 7)), mp = V(1.2, BR * S + bo * 0.35, -1.2); G.setHopper(1, { pos: mp, col: CLS[1], sq: bo < 0.15 ? 0.2 : 0 }); blobs(mila, false);
       P(mila, { pos: mp.clone().add(V(0, -BR * S * 0.15, 0.42)), sit: BR * S * 1.05, dir: -1, expr: "laugh", armA: [2.6 + Math.sin(lt * 9) * 0.2, 0.3], armB: [2.6 + Math.sin(lt * 8) * 0.2, 0.3] });
-      const hp = head(brunoHi); aim(cam, hp.clone().add(V(lerp(1.3, 1.0, k), lerp(-0.1, 0.0, k), lerp(3.6, 3.1, k))), hp.clone().add(V(0.45, -0.25, 0)), 40); G.focus(hp, 10);
-      if (lt > ww - 0.1) { const [x, y] = sc2(hp.clone().add(V(0, 0.75, 0))); kit.draw((g2) => { const a = clamp((lt - ww + 0.1) / 0.25), s2 = 0.6 + 0.4 * eo(a * 2); g2.save(); g2.translate(W / 2, Math.max(260, y - 120)); g2.scale(s2, s2); g2.rotate(-0.05); gtext(g2, "WRONG COLOR!", 0, 0, 110, "#c08bff", a, 0.18); g2.restore(); }); }
+      const hp = head(brunoHi); aim(cam, hp.clone().add(V(lerp(1.3, 1.0, k), lerp(-0.1, 0.0, k), lerp(3.6, 3.1, k))), hp.clone().add(V(0.2, -0.25, 0)), 40); G.focus(hp, 10);
+      if (lt > ww - 0.1) { const [x, y] = sc2(hp.clone().add(V(0, 0.75, 0))); kit.draw((g2) => { const a = clamp((lt - ww + 0.1) / 0.25), s2 = 0.6 + 0.4 * eo(a * 2); g2.save(); g2.translate(W / 2, Math.max(260, y - 120)); g2.scale(s2, s2); g2.rotate(-0.05); gtext(g2, "WRONG COLOUR!", 0, 0, 104, "#c08bff", a, 0.18); g2.restore(); }); }
       return R0({ post: kit.dofTo(hp, 0.0009, 0.008), capY: H * 0.82 });
     },
   };

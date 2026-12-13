@@ -90,16 +90,14 @@
   "heard": "milo juke too early tank just adjusted"
  },
  "s7": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.914,
-  "extra": [
-   "mar"
-  ],
-  "wp": 0.5,
-  "rate": 1.6,
-  "sim": 0.872,
-  "pesq": 4.09,
-  "heard": "tank flattened him mar"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.38,
+  "sim": 0.868,
+  "pesq": 3.88,
+  "heard": "flattened right into the turf"
  },
  "s8": {
   "note": "clean",
@@ -172,14 +170,14 @@
   "heard": "one more man at the goal line dive"
  },
  "s15": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.947,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.72,
-  "rate": 1.11,
-  "sim": 0.634,
-  "pesq": 3.46,
-  "heard": "touch t down"
+  "wp": 0.87,
+  "rate": 3.75,
+  "sim": 0.818,
+  "pesq": 3.74,
+  "heard": "its a touchdown"
  },
  "s16": {
   "note": "clean",

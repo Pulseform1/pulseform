@@ -161,26 +161,23 @@
  },
  "s13": {
   "note": "clean",
-  "lit": 0.977,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.39,
-  "rate": 3.82,
-  "sim": 0.832,
-  "pesq": 3.98,
-  "heard": "the last liver of pink hop"
+  "wp": 0.58,
+  "rate": 3.97,
+  "sim": 0.863,
+  "pesq": 3.38,
+  "heard": "the last bit of pink hop"
  },
  "s14": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.286,
-  "extra": [
-   "es alon oan onion",
-   "wangolike didnt know i was i good"
-  ],
-  "wp": 0.11,
-  "rate": 0.58,
-  "sim": 0.838,
-  "pesq": 2.44,
-  "heard": "es alon oan onion thirty wangolike didnt know i was i good"
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.74,
+  "rate": 3.66,
+  "sim": 0.904,
+  "pesq": 3.71,
+  "heard": "thirty one stars she beat the champ"
  },
  "s15": {
   "note": "clean",
