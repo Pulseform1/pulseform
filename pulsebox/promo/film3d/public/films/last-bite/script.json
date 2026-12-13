@@ -1,0 +1,225 @@
+{
+ "title": "LAST BITE",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Tess is tied with the champ. One more orb wins it.",
+   "shot": "hook",
+   "cap": "Tess is tied with the champ. One more orb wins it.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "But she's boxed in by her own tail!",
+   "shot": "hook",
+   "cap": "But she's boxed in by her own tail!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Neon Serpent. Eat. Grow. Go faster. And don't bite your own tail!",
+   "shot": "intro",
+   "cap": "Neon Serpent. Eat. Grow. Go faster. And don't bite your own tail!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Brock. The rainbow Prism skin. Never loses.",
+   "shot": "brock",
+   "cap": "Brock. The rainbow Prism skin. Never loses.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Tess. Seven years old. The free skin.",
+   "shot": "tess",
+   "cap": "Tess. Seven years old. The free skin.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Every orb you eat makes you longer... and faster.",
+   "shot": "grow",
+   "cap": "Every orb you eat makes you longer... and faster.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Golden stars are worth three points. Grab them before they vanish!",
+   "shot": "star",
+   "cap": "Golden stars are worth three points. Grab them before they vanish!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Brock went first. One hundred and twelve... then he hit the wall.",
+   "shot": "crash",
+   "cap": "Brock went first. One hundred and twelve... then he hit the wall.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Tess went next. Eat them quick, for a combo!",
+   "shot": "combo",
+   "cap": "Tess went next. Eat them quick, for a combo!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "She caught up fast. One hundred and twelve. Tied!",
+   "shot": "tied",
+   "cap": "She caught up fast. One hundred and twelve. Tied!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "But at that speed, she coiled up... and boxed herself in!",
+   "shot": "coil",
+   "cap": "But at that speed, she coiled up... and boxed herself in!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Then she spotted it. A Ghost power-up!",
+   "shot": "spot",
+   "cap": "Then she spotted it. A Ghost power-up!",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "As a ghost, you slither right through your own tail.",
+   "shot": "ghost",
+   "cap": "As a ghost, you slither right through your own tail.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "She went for the orb. Through her tail... and through again...",
+   "shot": "slowmo",
+   "cap": "She went for the orb. Through her tail... and through again...",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Got it! One hundred and thirteen!",
+   "shot": "gotit",
+   "cap": "Got it! One hundred and thirteen!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Tess wins, by one single orb!",
+   "shot": "win",
+   "cap": "Tess wins, by one single orb!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Brock went as green as her serpent.",
+   "shot": "fume",
+   "cap": "Brock went as green as her serpent.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Neon Serpent is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Neon Serpent is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

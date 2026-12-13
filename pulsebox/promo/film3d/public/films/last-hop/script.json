@@ -1,0 +1,246 @@
+{
+ "title": "LAST HOP",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "One star from beating the champ.",
+   "shot": "hook",
+   "cap": "One star from beating the champ.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And the wrong colour is spinning in.",
+   "shot": "hook",
+   "cap": "And the wrong colour is spinning in.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Hue Hop. Tap to hop. Only pass through your own colour!",
+   "shot": "intro",
+   "cap": "Hue Hop. Tap to hop. Only pass through your own colour!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Bruno. Neon skin. Seven hundred coins.",
+   "shot": "bruno",
+   "cap": "Bruno. Neon skin. Seven hundred coins.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Mila. Seven years old. The free skin.",
+   "shot": "mila",
+   "cap": "Mila. Seven years old. The free skin.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The rings spin. Wait for your colour... then hop!",
+   "shot": "spin",
+   "cap": "The rings spin. Wait for your colour... then hop!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Touch an orb, and you change colour.",
+   "shot": "orb",
+   "cap": "Touch an orb, and you change colour.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Every star is a point. Every ten obstacles, a new zone!",
+   "shot": "zone",
+   "cap": "Every star is a point. Every ten obstacles, a new zone!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Bruno went first. Thirty stars... then, wrong colour!",
+   "shot": "brun",
+   "cap": "Bruno went first. Thirty stars... then, wrong colour!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Mila's turn. Aurora. Deep Sea. Synth Sunset!",
+   "shot": "mrun",
+   "cap": "Mila's turn. Aurora. Deep Sea. Synth Sunset!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Up here, everything spins faster.",
+   "shot": "fast",
+   "cap": "Up here, everything spins faster.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "She waited too long... and nearly fell off the bottom!",
+   "shot": "slip",
+   "cap": "She waited too long... and nearly fell off the bottom!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Thirty stars. Tied. And the pink is leaving.",
+   "shot": "tied",
+   "cap": "Thirty stars. Tied. And the pink is leaving.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "But the star is in the middle. She only has to get in!",
+   "shot": "clever",
+   "cap": "But the star is in the middle. She only has to get in!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "The last sliver of pink... hop!",
+   "shot": "slowmo",
+   "cap": "The last sliver of pink... hop!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Thirty-one!",
+   "shot": "star",
+   "cap": "Thirty-one!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Then... wrong colour. Game over.",
+   "shot": "crash",
+   "cap": "Then... wrong colour. Game over.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Mila, thirty-one. Bruno, thirty.",
+   "shot": "results",
+   "cap": "Mila, thirty-one. Bruno, thirty.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Bruno went purple. Wrong colour, Bruno!",
+   "shot": "fume",
+   "cap": "Bruno went purple. Wrong colour, Bruno!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Hue Hop is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Hue Hop is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  }
+ ]
+}

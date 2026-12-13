@@ -288,6 +288,11 @@ function pattern(g, S, bw, bh, by, split) {
     case "hoodie": { g.fillStyle = shade(S.top, 0.82); g.beginPath(); g.ellipse(0, top - 0.005, bw * 0.34, bh * 0.1, 0, Math.PI, TAU); g.fill();
       g.strokeStyle = S.patC || "#f2ece0"; g.lineWidth = 0.008; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * bw * 0.1, top - bh * 0.06); g.lineTo(sd * bw * 0.11, top - bh * 0.3); g.stroke(); }
       g.fillStyle = shade(S.top, 0.85); g.beginPath(); g.moveTo(-bw * 0.28, split + bh * 0.08); g.lineTo(bw * 0.28, split + bh * 0.08); g.lineTo(bw * 0.22, split + bh * 0.3); g.lineTo(-bw * 0.22, split + bh * 0.3); g.closePath(); g.fill(); break; }
+    case "jersey": {   // a football jersey (LAST DOWN): two stripes over the shoulders and the number on the front
+      g.fillStyle = pc; for (const sd of [-1, 1]) { g.fillRect(sd * bw * 0.5 - (sd > 0 ? bw * 0.16 : 0), top - bh * 0.3, bw * 0.16, bh * 0.07); g.fillRect(sd * bw * 0.5 - (sd > 0 ? bw * 0.16 : 0), top - bh * 0.42, bw * 0.16, bh * 0.05); }
+      if (S.num != null) { const m = g.getTransform(); g.save(); g.translate(0, split + (top - split) * 0.5); g.scale(m.a < 0 ? -1 : 1, -1); g.font = `900 ${bh * 0.46}px Nunito, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.lineJoin = "round"; g.lineWidth = bh * 0.07; g.strokeStyle = S.numO || "#1d1b1f"; g.strokeText(String(S.num), 0, 0); g.fillStyle = S.numC || "#ffffff"; g.fillText(String(S.num), 0, 0); g.restore(); }
+      break; }
     case "tee": { g.fillStyle = S.patC || "#ffffff"; const cy = split + (top - split) * 0.58; g.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.022 : 0.05; g.lineTo(Math.cos(a) * r, cy + Math.sin(a) * r); } g.fill();
       g.fillStyle = shade(S.top, 0.8); g.beginPath(); g.ellipse(0, top - 0.005, bw * 0.2, bh * 0.06, 0, Math.PI, TAU); g.fill(); break; }
     case "cardigan": { g.fillStyle = S.patC || "#f2ece0"; g.beginPath(); g.moveTo(-bw * 0.14, split); g.lineTo(-bw * 0.02, top); g.lineTo(bw * 0.02, top); g.lineTo(bw * 0.14, split); g.closePath(); g.fill();
@@ -514,6 +519,15 @@ function hat(g, S, hr, lw, p) {
         const gr = g.createLinearGradient(sd * u * 0.36 - u * 0.2, u * 0.84, sd * u * 0.36 + u * 0.2, u * 0.5); gr.addColorStop(0, "#c8f0ff"); gr.addColorStop(1, S.lens || "#3aa8e8");
         g.beginPath(); g.ellipse(sd * u * 0.36, u * 0.66, u * 0.21, u * 0.14, 0, 0, TAU); g.fillStyle = gr; g.fill();
         g.fillStyle = "rgba(255,255,255,.8)"; g.beginPath(); g.ellipse(sd * u * 0.36 - u * 0.08, u * 0.71, u * 0.06, u * 0.03, -0.4, 0, TAU); g.fill(); }
+      break;
+    }
+    case "gridiron": {   // a football helmet (LAST DOWN): a glossy rounded shell down over the ears, a stripe over the top, the ear hole, and the face mask's bars under the chin (clear of the face)
+      g.strokeStyle = "#c8ccd4"; g.lineWidth = lw * 1.5; g.lineCap = "round"; g.beginPath(); g.moveTo(-u * 0.92, -u * 0.25); g.quadraticCurveTo(-u * 0.7, -u * 1.08, 0, -u * 1.12); g.quadraticCurveTo(u * 0.7, -u * 1.08, u * 0.92, -u * 0.25); g.stroke();
+      g.strokeStyle = INK; g.lineWidth = lw * 0.6; g.stroke();
+      g.beginPath(); g.moveTo(-u * 1.08, -u * 0.32); g.bezierCurveTo(-u * 1.22, u * 1.5, u * 1.22, u * 1.5, u * 1.08, -u * 0.32); g.lineTo(u * 0.86, -u * 0.34); g.quadraticCurveTo(u * 0.92, u * 0.32, u * 0.62, u * 0.42); g.quadraticCurveTo(0, u * 0.6, -u * 0.62, u * 0.42); g.quadraticCurveTo(-u * 0.92, u * 0.32, -u * 0.86, -u * 0.34); g.closePath(); fill(grad(c));
+      g.save(); g.clip(); g.fillStyle = band; g.fillRect(-u * 0.13, u * 0.3, u * 0.26, u * 1.3); g.fillStyle = "#ffffff"; g.fillRect(-u * 0.2, u * 0.3, u * 0.05, u * 1.3); g.fillRect(u * 0.15, u * 0.3, u * 0.05, u * 1.3); g.restore();
+      g.fillStyle = "rgba(255,255,255,.6)"; g.beginPath(); g.ellipse(-u * 0.5, u * 1.0, u * 0.24, u * 0.1, -0.5, 0, TAU); g.fill();
+      for (const sd of [-1, 1]) { g.beginPath(); g.arc(sd * u * 0.98, -u * 0.02, u * 0.09, 0, TAU); fill(shade(c, 0.55)); }
       break;
     }
     case "pilot": {   // a captain's cap: a navy crown flaring wider at the top, a black visor, a gold band and wings

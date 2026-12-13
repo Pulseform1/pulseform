@@ -1,0 +1,92 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.92,
+  "sim": 0.852,
+  "pesq": 4.05,
+  "heard": "forty nine floors her tower is a sliver"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 3.85,
+  "sim": 0.899,
+  "pesq": 3.7,
+  "heard": "one more block and shes in outer space"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.17,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.71,
+  "rate": 3.93,
+  "sim": 0.874,
+  "pesq": 3.69,
+  "heard": "sky stack tap to drop build all the way to space"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 2.35,
+  "sim": 0.927,
+  "pesq": 3.72,
+  "heard": "lance goldskin seven hundred coins never misses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.76,
+  "sim": 0.908,
+  "pesq": 3.81,
+  "heard": "juno eight years old the free candy blocks"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 2.88,
+  "sim": 0.866,
+  "pesq": 3.75,
+  "heard": "tap and the sliding block drops"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 3.59,
+  "sim": 0.873,
+  "pesq": 3.77,
+  "heard": "anything hanging over the edge chopped off"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.67,
+  "sim": 0.923,
+  "pesq": 4.03,
+  "heard": "three perfect drops in a row and your block grows wider"
+ }
+}

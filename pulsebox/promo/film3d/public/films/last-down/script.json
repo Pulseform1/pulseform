@@ -1,0 +1,245 @@
+{
+ "title": "LAST DOWN",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "The Pocket Bowl final. Down by four. Four seconds left.",
+   "shot": "hook",
+   "cap": "The Pocket Bowl final. Down by four. Four seconds left.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "One last play.",
+   "shot": "hook",
+   "cap": "One last play.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Pocket Bowl. Ten games, then the top four play off for the Bowl.",
+   "shot": "title",
+   "cap": "Pocket Bowl. Ten games, then the top four play off for the Bowl.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Tank. Sharks linebacker. Never misses a tackle.",
+   "shot": "tank",
+   "cap": "Tank. Sharks linebacker. Never misses a tackle.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Milo. Ten years old. A one-star running back.",
+   "shot": "milo",
+   "cap": "Milo. Ten years old. A one-star running back.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Call RUN, and he follows his blockers to the hole.",
+   "shot": "call",
+   "cap": "Call RUN, and he follows his blockers to the hole.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "See the red alert? That defender is about to dive.",
+   "shot": "red",
+   "cap": "See the red alert? That defender is about to dive.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Milo juked too early. Tank just adjusted.",
+   "shot": "early",
+   "cap": "Milo juked too early. Tank just adjusted.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Flattened.",
+   "shot": "flat",
+   "cap": "Flattened.",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Next time, he waited for it... and juked. Ankle breaker!",
+   "shot": "ankle",
+   "cap": "Next time, he waited for it... and juked. Ankle breaker!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Fourth and goal. Down by four. A field goal won't do it.",
+   "shot": "fourth",
+   "cap": "Fourth and goal. Down by four. A field goal won't do it.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Go for it! The ball goes to Milo.",
+   "shot": "snap",
+   "cap": "Go for it! The ball goes to Milo.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "The clock hits zero... but the play is still alive!",
+   "shot": "zero",
+   "cap": "The clock hits zero... but the play is still alive!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Tank plants his feet. Milo waits... waits...",
+   "shot": "slowmo",
+   "cap": "Tank plants his feet. Milo waits... waits...",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Now! Tank eats turf!",
+   "shot": "ankle2",
+   "cap": "Now! Tank eats turf!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "One more man at the goal line. Dive!",
+   "shot": "dive",
+   "cap": "One more man at the goal line. Dive!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Touchdown!",
+   "shot": "td",
+   "cap": "Touchdown!",
+   "gap": 0.05,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Twenty-four, twenty-one. Pocket Bowl champions!",
+   "shot": "results",
+   "cap": "Twenty-four, twenty-one. Pocket Bowl champions!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Tank is still looking for his ankles.",
+   "shot": "fume",
+   "cap": "Tank is still looking for his ankles.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Pocket Bowl is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Pocket Bowl is free on Pulsebox.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}

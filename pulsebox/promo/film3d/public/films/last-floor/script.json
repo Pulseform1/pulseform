@@ -1,0 +1,258 @@
+{
+ "title": "LAST FLOOR",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Floor one. The elevator has power.",
+   "shot": "hook",
+   "cap": "Floor one. The elevator has power.",
+   "gap": 0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "And something behind Lily just said her name.",
+   "shot": "hook",
+   "cap": "And something behind Lily just said her name.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Still Here. Find the fuses. Power the elevator. Go down.",
+   "shot": "title",
+   "cap": "Still Here. Find the fuses. Power the elevator. Go down.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Max. Thirteen. Scared of nothing.",
+   "shot": "max",
+   "cap": "Max. Thirteen. Scared of nothing.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "His sister Lily. Eight. Scared of everything.",
+   "shot": "lily",
+   "cap": "His sister Lily. Eight. Scared of everything.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Somewhere below you, something gets up.",
+   "shot": "wake",
+   "cap": "Somewhere below you, something gets up.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "The Hollow hunts by sight and sound.",
+   "shot": "hollow",
+   "cap": "The Hollow hunts by sight and sound.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "And your flashlight gives you away.",
+   "shot": "light",
+   "cap": "And your flashlight gives you away.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Lily hid in a locker. It never saw her go in.",
+   "shot": "locker",
+   "cap": "Lily hid in a locker. It never saw her go in.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Max grabbed a fuse, and ran. Too loud.",
+   "shot": "run",
+   "cap": "Max grabbed a fuse, and ran. Too loud.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Max was taken.",
+   "shot": "taken",
+   "cap": "Max was taken.",
+   "gap": 1.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Reach the next floor, and Max comes back.",
+   "shot": "rule",
+   "cap": "Reach the next floor, and Max comes back.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Lily turned her light off. In the dark, it has to listen.",
+   "shot": "dark",
+   "cap": "Lily turned her light off. In the dark, it has to listen.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Fuse two. Fuse three.",
+   "shot": "fuses",
+   "cap": "Fuse two. Fuse three.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Then a whisper: behind you, Lily.",
+   "shot": "whisper",
+   "cap": "Then a whisper: behind you, Lily.",
+   "gap": 0.5,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "One camera flash. Now!",
+   "shot": "flash",
+   "cap": "One camera flash. Now!",
+   "gap": 0.25,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Stunned. The doors closed.",
+   "shot": "doors",
+   "cap": "Stunned. The doors closed.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Floor two. And Max is back.",
+   "shot": "floor2",
+   "cap": "Floor two. And Max is back.",
+   "gap": 0.6,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "He says he let it catch him.",
+   "shot": "fume",
+   "cap": "He says he let it catch him.",
+   "gap": 0.12,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "Floor three: the dolls. They only move when nobody's looking.",
+   "shot": "tease",
+   "cap": "Floor three: the dolls. They only move when nobody's looking.",
+   "gap": 0.3,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Still Here is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Still Here is free on Pulsebox.",
+   "gap": 1.0,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ],
+ "master": {
+  "limit": -2
+ }
+}
