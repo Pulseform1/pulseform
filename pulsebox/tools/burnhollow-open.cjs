@@ -7,5 +7,6 @@ module.exports = async function open(opts = {}) {
   await page.route('**/*', r => r.request().url().startsWith('file:') ? r.continue() : r.abort());
   await page.goto('file://' + require('path').join(__dirname, '..', 'public', 'games', 'burnhollow.html'));
   await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S, null, { timeout: 30000 });
+  await page.evaluate(() => { GAME.test.menu = false; });
   return { browser, page, errs };
 };

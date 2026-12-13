@@ -41,6 +41,15 @@ const GAME = {
     { n: 'CLUSTER', d: 'Globs that split into five mid-flight', price: 1e7, rate: .4, spd: 1.1, life: 1.3, cone: .2, size: 1.6, dmg: 1, stick: .9, pat: 'cluster', visc: 0.75 },
     { n: 'VORTEX', d: 'Spins three arms of goo out all round you', price: 4e7, rate: 1.6, spd: .85, life: 1.6, cone: .4, size: .85, dmg: .85, stick: .8, pat: 'vortex', visc: 0.6 },
   ];
+  // core perks: bought with cores, kept forever. [name, what it does, max level, cost of level n]
+  const PERKS = [
+    ['EMBER HEART', '+25% cinders from everything', 20, n => 1 + n],
+    ['HOT CORE', '+15% heat: burns tougher wood', 20, n => 1 + n],
+    ['HEAD START', 'Every part starts 2 levels up after rebirth', 10, n => 2 + n * 2],
+    ['LUCKY', 'More lucky chests and better prizes', 8, n => 2 + n],
+    ['KEEP NOZZLES', 'Your nozzles survive rebirth', 1, n => 3],
+    ['LONG FUSE', 'Fire keeps burning 15% longer', 6, n => 1 + n],
+  ];
   const UP = [
     { n: 'BURNER CORE', d: 'Hotter fire, eats tougher wood', c: 10, g: 1.39 },
     { n: 'BARREL', d: 'Longer reach', c: 12, g: 1.46 },
@@ -60,8 +69,8 @@ const GAME = {
 
   /* ---------- the save ---------- */
   let S = null, worldKey = -1;
-  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0 });
-  function loadS() { const b = K.save.bh; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; while (S.up.length < UP.length) S.up.push(0); K.save.bh = S; }
+  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0, perk: [0, 0, 0, 0, 0, 0], zt: 1, pk: '' });
+  function loadS() { const b = K.save.bh; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; if (!Array.isArray(S.perk)) S.perk = [0, 0, 0, 0, 0, 0]; while (S.up.length < UP.length) S.up.push(0); K.save.bh = S; }
   const MW = GW >> 2, MH = GH >> 2;
   function packMask() {
     const bits = new Uint8Array(MW * MH >> 3); let any = 0;
@@ -99,7 +108,10 @@ const GAME = {
     }
     const blob = (n, r0, r1, flag, keep) => { for (let k = 0; k < n; k++) { const bx = 30 + r() * (GW - 60) | 0, by = 30 + r() * (GH - 60) | 0, br = r0 + r() * (r1 - r0); if (Math.hypot(bx - CX, by - CY) < keep) continue; put(bx, by, br, flag); } };
     const put = (bx, by, br, flag) => { for (let y = Math.floor(by - br); y <= by + br; y++) for (let x = Math.floor(bx - br); x <= bx + br; x++) { const i = y * GW + x, t = T[i]; if (t && t < 8 && (x - bx) * (x - bx) + (y - by) * (y - by) <= br * br + r() * 3) T[i] = t | flag; } };
-    blob(1100, 3, 7, KNOT, 60); blob(330, 2, 4.5, GOLD, 90); blob(520, 3, 6.5, SAP, 90); blob(420, 2.2, 2.6, CHEST, 70); put(CX + 52, CY + 30, 2.4, CHEST); put(CX - 60, CY - 22, 2.4, CHEST);
+    blob(1100, 3, 7, KNOT, 60); blob(330, 2, 4.5, GOLD, 90); blob(520, 3, 6.5, SAP, 90); blob(Math.round(420 * (1 + .25 * (S && S.perk ? S.perk[3] : 0))), 2.2, 2.6, CHEST, 70); put(CX + 52, CY + 30, 2.4, CHEST); put(CX - 60, CY - 22, 2.4, CHEST);
+    POCK = []; for (let k = 0; k < 70; k++) { const px2 = 60 + r() * (GW - 120) | 0, py2 = 60 + r() * (GH - 120) | 0, pr = 9 + r() * 8; if (Math.hypot(px2 - CX, py2 - CY) < 120) continue; POCK.push([px2, py2, pr]);
+      for (let y = Math.floor(py2 - pr - 3); y <= py2 + pr + 3; y++) for (let x = Math.floor(px2 - pr - 3); x <= px2 + pr + 3; x++) { const i = y * GW + x, d = Math.hypot((x - px2) * .8, y - py2) + (r() - .5) * 2.4; if (T[i] === ROCK) continue; if (d < pr) T[i] = 0; else if (d < pr + 2.5 && T[i] && r() < .35) T[i] |= GOLD; }
+      put(px2, py2 + pr - 1, 2.6, CHEST); put(px2 - pr * .6, py2 + pr * .7, 1.8, CHEST); }
     // two sap pockets and a gold knot close to home, to be found in the first minute
     put(CX + 78, CY - 14, 5, SAP); put(CX - 70, CY + 34, 4.5, SAP); put(CX - 30, CY - 62, 3.5, GOLD);
     HP.fill(255); H.fill(0); B.fill(0);
@@ -115,11 +127,11 @@ const GAME = {
   function calc() {
     while (S.up.length < UP.length) S.up.push(0);
     const u = S.up, tot = u.reduce((a, b) => a + b, 0); ST.total = tot;
-    ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .05 * S.cores);
+    ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .15 * S.perk[1]);
     ST.range = Math.min(340, 34 + 4.5 * Math.pow(u[1], .85)); ST.flow = Math.min(420, 18 + 2.5 * u[2]);
     ST.cone = Math.min(.5, .08 + .008 * u[3]); ST.thick = 1 + Math.min(3, u[3] / 12 | 0);
     ST.bt = Math.min(250, 70 + 8 * u[4]); const sk = .03 * (1 + .15 * u[4]); ST.chain = u[9] ? Math.min(.1, .008 + u[9] * .003) : 0; ST.cr = 1 + Math.min(2, u[9] / 20 | 0); ST.drone = u[8] || 0;
-    ST.greed = Math.pow(1.06, u[5]) * (1 + .25 * S.cores); ST.fly = Math.min(230, 70 + 7 * u[6]); ST.mag = Math.min(220, 16 + 5 * u[7]);
+    ST.greed = Math.pow(1.06, u[5]) * (1 + .25 * S.perk[0]); ST.fly = Math.min(230, 70 + 7 * u[6]); ST.mag = Math.min(220, 16 + 5 * u[7]);
     let st = 0; while (st < GUNS.length - 1 && tot >= GTH[st + 1]) st++; ST.stage = st;
     const wt = Math.pow(4, S.rb), wv = Math.pow(5, S.rb);
     for (let t = 1; t < 128; t++) {
@@ -134,7 +146,7 @@ const GAME = {
   const fmt = n => { if (n < 1000) return String(Math.floor(n)); let k = Math.min(SUF.length - 1, Math.floor(Math.log10(n) / 3)); const v = n / Math.pow(1000, k); return (v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2)) + SUF[k]; };
 
   /* ---------- the guy, the flames, the cinders ---------- */
-  let cease = 0, FRESH = 255;
+  let cease = 0, FRESH = 255, streak = 0, streakT = 0, streakLv = 0, zoneT = 0, zoneMsg = '', zoneSub = '', POCK = [];
   const P = { x: CX, y: CY, vx: 0, vy: 0, aim: 0, fire: false, t: 0, face: 1 };
   const cam = { x: CX, y: CY };
   const VG = 2, VX = 48, VY = 32, VSX = new Float32Array(VX * VG * VY * VG / 2), VSY = new Float32Array(VX * VG * VY * VG / 2), VSN = new Uint16Array(VX * VG * VY * VG / 2);
@@ -143,7 +155,7 @@ const GAME = {
   const NB = [-1, 1, -GW, GW], NB8 = [-1, 1, -GW, GW, -GW - 1, -GW + 1, GW - 1, GW + 1];
   let wx0 = CX - 200, wx1 = CX + 200, wy0 = CY - 130, wy1 = CY + 130;
   function burnOut(i, t, x, y, wild) {
-    T[i] = 0; B[i] = 0; H[i] = 255; S.burned++; bank += wild ? VAL[t] * .22 : VAL[t]; bankX = x; bankY = y;
+    T[i] = 0; B[i] = 0; H[i] = 255; S.burned++; if (!wild) { streak += 1; streakT = .7; } bank += wild ? VAL[t] * .22 : VAL[t] * (1 + Math.min(2, streak / 160)); bankX = x; bankY = y;
     if (t & SAP && (rnd() & 7) === 0) bursts.push(x, y);
     if (t & CHEST && !K.bot) chestOpen(x, y);
     if (ST.chain && rf() < ST.chain && pops.length < 240) pops.push(x, y);
@@ -183,7 +195,7 @@ const GAME = {
     let ny = P.y + P.vy * dt; if (!blocked(P.x, ny)) P.y = ny; else P.vy = 0;
     if (Math.abs(Math.cos(P.aim)) > .2) P.face = Math.cos(P.aim) > 0 ? 1 : -1;
     // the flamethrower
-    cease = P.fire ? 0 : cease + dt; FRESH = cease < 1 ? 255 : Math.max(2, (150 * (1 - cease / 9)) | 0);
+    cease = P.fire ? 0 : cease + dt; FRESH = cease < 1 ? 255 : Math.max(2, (150 * (1 - cease / (9 * (1 + .15 * S.perk[5])))) | 0);
     const firing = P.fire, st = ST.stage, ca = Math.cos(P.aim), sa = Math.sin(P.aim);
     if (firing && !(st < 2 && Math.sin(P.t * 23) + Math.sin(P.t * 7.3) < -.7)) {
       const N = NOZ[S.nz] || NOZ[0]; emitAcc += ST.flow * 2.5 * N.rate * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
@@ -221,7 +233,7 @@ const GAME = {
     }
     const hw = (vw || 322) >> 1, hh = (vh || 182) >> 1; wx0 = Math.max(1, (cam.x | 0) - hw - 46); wx1 = Math.min(GW - 2, (cam.x | 0) + hw + 46); wy0 = Math.max(1, (cam.y | 0) - hh - 46); wy1 = Math.min(GH - 2, (cam.y | 0) + hh + 46);
     // the heat grid, over what is on screen and a little past it: heat rises and flickers, wood near it chars, catches and spreads
-    let r = rs, nb = 0;
+    let r = rs, nb = 0; const DECP = Math.max(3, Math.round(6 / (1 + .15 * S.perk[5])));
     for (let y = wy0; y <= wy1; y++) {
       let i = y * GW + wx0;
       for (let x = wx0; x <= wx1; x++, i++) {
@@ -235,7 +247,7 @@ const GAME = {
             nb++; H[i] = 190 + ((r >>> 3) & 63); const d = FBN[t]; let di = d | 0; if (((r >>> 9) & 1023) < (d - di) * 1024) di++;
             const hp = HP[i] - di;
             if (hp <= 0) burnOut(i, t, x, y, 1);
-            else { HP[i] = hp; if (b === 1) H[i] = 1; const nb = ((r >>> 14) & 7) < 3 ? b - 1 : b; B[i] = nb; const up = ((r >>> 27) & 3) === 0, n = up ? i - GW + ((r >>> 25) & 1 ? 1 : -1) * ((r >>> 24) & 1) : i + NB8[(r >>> 20) & 7], tn = T[n]; if (tn && tn < ROCK && !B[n] && H[n] === 0 && ((r >>> 4) & 4095) < SPR[tn]) B[n] = nb > 1 ? nb - 1 : 0; if (T[i - GW] === 0 && H[i - GW] < 200) H[i - GW] = 200; }
+            else { HP[i] = hp; if (b === 1) H[i] = 1; const nb = ((r >>> 14) & 15) < DECP ? b - 1 : b; B[i] = nb; const up = ((r >>> 27) & 3) === 0, n = up ? i - GW + ((r >>> 25) & 1 ? 1 : -1) * ((r >>> 24) & 1) : i + NB8[(r >>> 20) & 7], tn = T[n]; if (tn && tn < ROCK && !B[n] && H[n] === 0 && ((r >>> 4) & 4095) < SPR[tn]) B[n] = nb > 1 ? nb - 1 : 0; if (T[i - GW] === 0 && H[i - GW] < 200) H[i - GW] = 200; }
           } else {
             const hn = H[i + NB[r & 3]];
             if (hn > 96 && T[i + NB[r & 3]] === 0) { const d = FEX[t] * hn; let di = d | 0; if (((r >>> 9) & 1023) < (d - di) * 1024) di++; if (di) { const hp = HP[i] - di; if (hp <= 0) burnOut(i, t, x, y); else { HP[i] = hp; if (H[i] === 0 && ((r >>> 20) & 2047) < IGN[t]) B[i] = FRESH; } } }
@@ -265,7 +277,10 @@ const GAME = {
       if (d < 4 || s.t > 7) { earn(s.v); pick(); sparks[k] = sparks[sparks.length - 1]; sparks.pop(); }
     }
     for (let k = debris.length - 1; k >= 0; k--) { const d = debris[k]; d.l -= dt; d.vy += 90 * dt; const nx2 = d.x + d.vx * dt, ny2 = d.y + d.vy * dt; if (solid(nx2, ny2)) { d.vx *= .4; d.vy = 0; } else { d.x = nx2; d.y = ny2; } if (d.l <= 0) { debris[k] = debris[debris.length - 1]; debris.pop(); } }
-    glorpT -= dt; for (let k = steam.length - 3; k >= 0; k -= 3) { steam[k + 2] -= dt * .9; steam[k + 1] -= dt * 14; steam[k] += Math.sin(steam[k + 1] * .3) * dt * 6; if (steam[k + 2] <= 0) steam.splice(k, 3); }
+    streakT -= dt; if (streakT <= 0) streak = Math.max(0, streak - dt * 260); const sl = Math.floor(Math.min(2, streak / 160) * 2); if (sl > streakLv) { K.chime(440 + sl * 110, [0, 7, 12]); note = 'STREAK x' + (1 + sl / 2).toFixed(1); noteT = 1.4; } streakLv = sl;
+    if (!K.bot) { const zt = tierAt(P.x | 0, P.y | 0); if (zt > (S.zt || 1)) { S.zt = zt; zoneMsg = ZONES[zt - 1]; zoneSub = 'Tougher wood - pays ' + Math.pow(7, zt - 1) + 'x'; zoneT = 3.5; K.chime(262, [0, 4, 7, 12, 16]); K.shake(6); }
+      for (let k = 0; k < POCK.length; k++) { const q = POCK[k]; if (Math.hypot(P.x - q[0], P.y - q[1]) < q[2] - 2 && S.pk.indexOf('|' + k + '|') < 0) { S.pk += '|' + k + '|'; zoneMsg = 'CAVE FOUND!'; zoneSub = 'Treasure is buried in the floor'; zoneT = 3; K.chime(523, [0, 5, 9, 12]); earn(Math.max(rate * 10, VAL[tierAt(q[0], q[1])] * 40)); } } }
+    zoneT -= dt; glorpT -= dt; for (let k = steam.length - 3; k >= 0; k -= 3) { steam[k + 2] -= dt * .9; steam[k + 1] -= dt * 14; steam[k] += Math.sin(steam[k + 1] * .3) * dt * 6; if (steam[k + 2] <= 0) steam.splice(k, 3); }
     rateT += dt; if (rateT >= .5) { rate += (rateAcc / rateT - rate) * .35; rateAcc = 0; rateT = 0; }
     saveT += dt; if (saveT > 12) { saveT = 0; saveNow(); }
     // the view follows, leaning toward where you aim
@@ -276,7 +291,7 @@ const GAME = {
   let frenzyT = 0, reel = null; const PRIZES = [['CINDER POUCH', 45, '#ffb84a'], ['FREE UPGRADES', 20, '#b6ff9a'], ['FRENZY x3', 15, '#ff7ae0'], ['FIREBALL', 10, '#ff8a2e'], ['JACKPOT', 7, '#ffe27a'], ['+1 CORE', 3, '#e7a6ff']];
   function chestOpen(x, y) {
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const j = (y + dy) * GW + x + dx; if (T[j] & CHEST && T[j] < ROCK) T[j] &= ~CHEST; }
-    let r = rf() * 100, k = 0; while (k < PRIZES.length - 1 && r >= PRIZES[k][1]) { r -= PRIZES[k][1]; k++; }
+    let r = rf() * 100, k = 0; r += (100 - r) * .07 * S.perk[3]; while (k < PRIZES.length - 1 && r >= PRIZES[k][1]) { r -= PRIZES[k][1]; k++; }
     reel = { k, t: 0, x, y, shown: 0, done: 0 }; K.sfx(660, .08, 'square', .06); K.burst(640, 120, ['#ffe27a', '#fff'], 16, 300, { square: true, size: 7, life: .5 });
   }
   function prize(k, x, y) {
@@ -578,8 +593,8 @@ const GAME = {
   }
   function rebirth() {
     const gain = rebGain(); if (!gain) return;
-    S.cores += gain; S.rb++; S.c = 0; S.life = 0; S.up = fresh().up; S.seed = 7 + (Math.random() * 1e6 | 0); S.mask = ''; S.x = CX; S.y = CY;
-    worldKey = -1; begin(); shop = false; rebArm = 0; note = 'REBORN  +' + gain + ' CORES'; noteT = 4; K.flash('#fff', .9); K.chime(330, [0, 7, 12, 16, 19, 24]); saveNow();
+    S.cores += gain; S.rb++; S.c = 0; S.life = 0; S.up = fresh().up.map(() => 2 * S.perk[2]); S.zt = 1; S.pk = ''; if (!S.perk[4]) { S.noz = [0]; S.nz = 0; } S.seed = 7 + (Math.random() * 1e6 | 0); S.mask = ''; S.x = CX; S.y = CY;
+    worldKey = -1; begin(); shop = false; rebArm = 0; note = 'REBORN  +' + gain + ' CORES - SPEND THEM IN THE CORES TAB'; noteT = 5; tab = 3; K.flash('#fff', .9); K.chime(330, [0, 7, 12, 16, 19, 24]); saveNow();
   }
   const ROW0 = 160, ROWH = 38;
   const statLine = i => { const u = S.up[i]; if (i === 8) return u ? (1.2 + u * .25).toFixed(1) + ' shots/s' : 'not built'; if (i === 9) return u ? Math.round(Math.min(15, 1 + u * .4)) + '% chain' : 'not built'; return i === 0 ? 'x' + fmt(Math.pow(1.2, u) * 100) + '%' : i === 1 ? Math.round(ST.range) + ' reach' + (ST.range >= 340 ? ' MAX +heat' : '') : i === 2 ? Math.round(ST.flow) + '/s' + (ST.flow >= 420 ? ' MAX +heat' : '') : i === 3 ? Math.round(ST.cone * 115) + ' wide' : i === 4 ? '+' + u * 12 + '% spread' : i === 5 ? 'x' + fmt(Math.pow(1.06, u) * 100) + '%' : i === 6 ? Math.round(ST.fly) + ' speed' + (ST.fly >= 230 ? ' MAX' : '') : Math.round(ST.mag) + ' pull' + (ST.mag >= 220 ? ' MAX' : ''); };
@@ -593,14 +608,15 @@ const GAME = {
     const p = PAN; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(K.view.x0, K.view.y0, K.view.x1 - K.view.x0, K.view.y1 - K.view.y0);
     box(g, p.x, p.y, p.w, p.h, '#1d130d', '#ff9a2e');
     const newSk = openCount() > S.seen;
-    [['UPGRADES', 0], ['NOZZLES', 2], ['SKINS', 1]].forEach(([n, k], j) => { const x = p.x + 16 + j * 152, on = tab === k; box(g, x, p.y + 14, 140, 38, on ? '#ff9a2e' : '#3a261a', '#000'); txt(g, n, x + 70, p.y + 33, 11, on ? '#1d130d' : '#caa27a', 'center'); if (k === 1 && newSk && !on) { g.fillStyle = (K.t * 4 | 0) & 1 ? '#ff7ae0' : '#fff'; g.fillRect(x + 124, p.y + 10, 14, 14); } });
-    txt(g, fmt(dispC), p.x + 476, p.y + 33, 14, '#ffb84a');
+    [['UPGRADES', 0], ['NOZZLES', 2], ['CORES', 3], ['SKINS', 1]].forEach(([n, k], j) => { const x = p.x + 16 + j * 124, on = tab === k; box(g, x, p.y + 14, 114, 38, on ? (k === 3 ? '#c55cff' : '#ff9a2e') : '#3a261a', '#000'); txt(g, n, x + 57, p.y + 33, 10, on ? '#1d130d' : k === 3 ? '#e7a6ff' : '#caa27a', 'center'); if ((k === 1 && newSk || k === 3 && S.cores > 0 && canPerk()) && !on) { g.fillStyle = (K.t * 4 | 0) & 1 ? '#ff7ae0' : '#fff'; g.fillRect(x + 100, p.y + 10, 14, 14); } });
+    if (tab !== 0) txt(g, tab === 3 ? S.cores + ' CORES' : fmt(dispC), p.x + 530, p.y + 33, 13, tab === 3 ? '#e7a6ff' : '#ffb84a');
     box(g, p.x + p.w - 56, p.y + 16, 34, 34, '#7a2a1c', '#000'); txt(g, 'X', p.x + p.w - 39, p.y + 34, 14, '#fff', 'center');
     if (tab === 1) { drawSkins(g); return; }
     if (tab === 2) { drawNozzles(g); return; }
+    if (tab === 3) { drawCores(g); return; }
     ['x1', 'x10', 'MAX'].forEach((m, k) => { const on = mult === [1, 10, 0][k], x = p.x + 590 + k * 62; box(g, x, p.y + 16, 54, 34, on ? '#ff9a2e' : '#3a261a', '#000'); txt(g, m, x + 27, p.y + 34, 11, on ? '#1d130d' : '#caa27a', 'center'); });
     drawPreview(g, p.x + 14, p.y + 60, p.w - 28, 94, S.skin, ST.stage);
-    txt(g, GUNS[ST.stage], p.x + 24, p.y + 74, 9, '#ffe27a'); txt(g, SKINS[S.skin].n, p.x + p.w - 24, p.y + 74, 9, '#caa27a', 'right');
+    txt(g, GUNS[ST.stage], p.x + 24, p.y + 74, 9, '#ffe27a'); txt(g, fmt(dispC) + ' CINDERS', p.x + p.w - 24, p.y + 74, 11, '#ffb84a', 'right');
     if (pvMsgT > 0) { g.globalAlpha = Math.min(1, pvMsgT * 2); const s2 = 1 + Math.max(0, pvMsgT - 1.6) * 1.5; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x + 14, p.y + 128, p.w - 28, 24); txt(g, pvMsg, 640, p.y + 140, Math.round(Math.min(13 * s2, 780 / pvMsg.length)), (K.t * 8 | 0) & 1 ? '#fff' : '#ffe27a', 'center'); g.globalAlpha = 1; }
     for (let i = 0; i < UP.length; i++) {
       const y = p.y + ROW0 + i * ROWH, [n, sum] = buyPlan(i), ok = n > 0, bd = bandOf(S.up[i]), nx = MATLV[bd + 1];
@@ -615,7 +631,7 @@ const GAME = {
       box(g, bx, by2, bw, bh, ok ? (rowF[i] > .5 ? '#7ad06a' : '#3d8b37') : '#3a2a22', '#000'); txt(g, (ok && n > 1 ? '+' + n + ' ' : '') + fmt(sum), p.x + p.w - 138, y + 17, 11, ok ? '#fff' : '#8a7566', 'center');
     }
     const ry = p.y + ROW0 + UP.length * ROWH + 2, gain = rebGain(), need = rebReq(); g.fillStyle = '#160d14'; g.fillRect(p.x + 14, ry, p.w - 28, p.y + p.h - 12 - ry);
-    txt(g, 'REBIRTH ' + (S.rb + 1), p.x + 26, ry + 16, 13, '#e7a6ff'); txt(g, 'CORES ' + S.cores + '  +' + S.cores * 25 + '% cinders  +' + S.cores * 5 + '% heat  - new flame: ' + FLN[(S.rb + 1) % FLN.length], p.x + 26, ry + 36, 8, '#caa6d6');
+    txt(g, 'REBIRTH ' + (S.rb + 1), p.x + 26, ry + 16, 13, '#e7a6ff'); txt(g, 'Start a tougher, richer log and earn CORES. Spend cores in the CORES tab on perks that last forever.', p.x + 26, ry + 36, 7, '#caa6d6');
     const k = Math.min(1, S.life / need); g.fillStyle = '#000'; g.fillRect(p.x + 26, ry + 50, 420, 18); g.fillStyle = gain ? '#c55cff' : '#6a3a8a'; g.fillRect(p.x + 28, ry + 52, 416 * k, 14); txt(g, fmt(S.life) + ' / ' + fmt(need), p.x + 236, ry + 60, 8, '#fff', 'center');
     box(g, p.x + p.w - 330, ry + 30, 304, 38, gain ? (rebArm > 0 ? '#ff4fd0' : '#9a3fd0') : '#2a2030', '#000'); txt(g, gain ? (rebArm > 0 ? 'SURE? TAP AGAIN' : 'REBIRTH +' + gain + ' CORES') : 'NOT YET', p.x + p.w - 178, ry + 50, 11, gain ? '#fff' : '#6a5a72', 'center');
   }
@@ -658,6 +674,22 @@ const GAME = {
     else { K.sfx(150, .12, 'sawtooth', .06); return; }
     gunFlash = 1; shineT = 1; kick = 1; const p = PAN, cx = p.x + 16 + (k % 5) * 164 + 78, cy = p.y + 62 + ((k / 5) | 0) * 282 + 243; K.burst(cx, cy, ['#ffe27a', '#ff9a2e', '#fff'], 22, 320, { square: true, size: 8, life: .6, gravity: 400 }); K.sfx(700, .06, 'square', .06); K.sfx(1050, .08, 'square', .05, 0, .05); saveNow();
   }
+  /* ---------- the core shop ---------- */
+  const canPerk = () => PERKS.some((q, i) => S.perk[i] < q[2] && S.cores >= q[3](S.perk[i]));
+  const perkNow = i => { const n = S.perk[i]; return i === 0 ? '+' + n * 25 + '% cinders' : i === 1 ? '+' + n * 15 + '% heat' : i === 2 ? 'parts start at LV ' + n * 2 : i === 3 ? '+' + n * 25 + '% chests, luckier' : i === 4 ? (n ? 'KEPT' : 'nozzles reset') : '+' + n * 15 + '% burn time'; };
+  function drawCores(g) {
+    const p = PAN; g.fillStyle = '#160d14'; g.fillRect(p.x + 14, p.y + 60, p.w - 28, 84);
+    txt(g, 'CORES: ' + S.cores, p.x + 30, p.y + 84, 18, '#e7a6ff'); txt(g, 'You earn cores each time you REBIRTH (bottom of UPGRADES).', p.x + 30, p.y + 110, 8, '#caa6d6'); txt(g, 'Spend them here on perks that are never lost, not even by rebirth.', p.x + 30, p.y + 126, 8, '#caa6d6');
+    txt(g, 'next rebirth: +' + rebGain() + ' cores', p.x + p.w - 30, p.y + 84, 9, rebGain() ? '#ff7ae0' : '#7a6a82', 'right');
+    PERKS.forEach((q, i) => { const y = p.y + 150 + i * 66, n = S.perk[i], max = n >= q[2], c = q[3](n), ok = !max && S.cores >= c;
+      g.fillStyle = i & 1 ? '#1e1220' : '#24152a'; g.fillRect(p.x + 14, y, p.w - 28, 60); if (rowF[i] > 0) { g.globalAlpha = rowF[i] * .5; g.fillStyle = '#e7a6ff'; g.fillRect(p.x + 14, y, p.w - 28, 60); g.globalAlpha = 1; }
+      g.fillStyle = '#c55cff'; g.beginPath(); g.arc(p.x + 46, y + 30, 16, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(p.x + 46, y + 30, 7 + Math.sin(K.t * 3 + i) * 2, 0, 7); g.fill();
+      txt(g, q[0], p.x + 76, y + 20, 12, '#e7a6ff'); txt(g, q[1], p.x + 76, y + 42, 8, '#b49ac0');
+      txt(g, 'LV ' + n + (q[2] > 1 ? ' / ' + q[2] : ''), p.x + 440, y + 20, 10, '#fff'); txt(g, perkNow(i), p.x + 440, y + 42, 8, '#ffb84a');
+      box(g, p.x + p.w - 240, y + 13, 214, 34, max ? '#3a2a44' : ok ? '#8a3fc0' : '#2a2030', '#000'); txt(g, max ? 'MAXED' : c + ' CORE' + (c > 1 ? 'S' : ''), p.x + p.w - 133, y + 30, 11, max || ok ? '#fff' : '#6a5a72', 'center'); });
+  }
+  function buyPerk(i) { const q = PERKS[i], n = S.perk[i], c = q[3](n); if (n >= q[2] || S.cores < c) { K.sfx(150, .12, 'sawtooth', .06); return; }
+    S.cores -= c; S.perk[i]++; calc(); rowF[i] = 1; K.chime(440, [0, 7, 12, 19]); K.shake(4); K.burst(PAN.x + PAN.w - 133, PAN.y + 180 + i * 66, ['#e7a6ff', '#fff', '#c55cff'], 26, 360, { square: true, size: 8, life: .6 }); saveNow(); }
   const SPP = 12;
   function drawSkins(g) {
     const p = PAN, pages = Math.ceil(SKINS.length / SPP); S.seen = Math.max(S.seen, openCount());
@@ -674,7 +706,8 @@ const GAME = {
   }
   function shopTap(x, y) {
     const p = PAN; if (x < p.x || x > p.x + p.w || y < p.y || y > p.y + p.h || (x > p.x + p.w - 64 && y < p.y + 56)) { shop = false; return; }
-    if (y < p.y + 56) { if (x < p.x + 162) tab = 0; else if (x < p.x + 314) tab = 2; else if (x < p.x + 466) tab = 1; else if (tab === 0) for (let k = 0; k < 3; k++) if (x >= p.x + 586 + k * 62 && x < p.x + 648 + k * 62) mult = [1, 10, 0][k]; K.sfx(600, .04, 'square', .04); return; }
+    if (y < p.y + 56) { if (x < p.x + 136) tab = 0; else if (x < p.x + 260) tab = 2; else if (x < p.x + 384) tab = 3; else if (x < p.x + 508) tab = 1; else if (tab === 0) for (let k = 0; k < 3; k++) if (x >= p.x + 586 + k * 62 && x < p.x + 648 + k * 62) mult = [1, 10, 0][k]; K.sfx(600, .04, 'square', .04); return; }
+    if (tab === 3) { const i = Math.floor((y - p.y - 150) / 66); if (i >= 0 && i < PERKS.length && x > p.x + p.w - 250) buyPerk(i); return; }
     if (tab === 2) { const k = Math.floor((x - p.x - 16) / 164) + 5 * Math.floor((y - p.y - 62) / 282); if (k >= 0 && k < NOZ.length && y > p.y + 62 + (k >= 5 ? 282 : 0) + 222) nozTap(k); return; }
     if (tab === 1) {
       const pages = Math.ceil(SKINS.length / SPP), by = p.y + p.h - 34;
@@ -701,6 +734,8 @@ const GAME = {
     if (S.auto && !TC.on) txt(g, 'AUTO FIRE [F]', v.x0 + 16, by - 22, 8, '#ffb84a');
     if (tip < 12 && S.tot < 30) txt(g, TC.on ? 'LEFT THUMB FLOATS  -  RIGHT THUMB BURNS' : 'WASD FLOATS  -  HOLD CLICK TO BURN THE WOOD', 640, v.y1 - 96, 11, '#fff', 'center');
     if (formT > 0) { const a = Math.min(1, formT); g.globalAlpha = a; txt(g, 'NEW FLAMETHROWER', 640, 250, 14, '#fff', 'center'); txt(g, GUNS[st], 640, 290, 26, (K.t * 8 | 0) & 1 ? '#ffe27a' : '#ff9a2e', 'center'); g.globalAlpha = 1; }
+    if (streak > 8 && !shop) { const m = 1 + Math.min(2, streak / 160), w3 = 220, x3 = 640 - w3 / 2, y3 = v.y1 - 120; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x3 - 6, y3 - 18, w3 + 12, 34); g.fillStyle = m >= 2.5 ? '#ff4fd0' : m >= 2 ? '#ff7a2e' : '#ffb84a'; g.fillRect(x3, y3 + 4, w3 * (m - 1) / 2, 8); txt(g, 'BURN STREAK x' + m.toFixed(1), 640, y3 - 4, 10, '#fff', 'center'); }
+    if (zoneT > 0) { const a = Math.min(1, zoneT, (3.5 - zoneT) * 4 + .2), sc2 = 1 + Math.max(0, zoneT - 3) * .6; g.globalAlpha = a; g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(v.x0, 300, v.x1 - v.x0, 110); txt(g, zoneMsg, 640, 342, Math.round(30 * sc2), zoneMsg === 'CAVE FOUND!' ? '#9fe8ff' : '#ffe27a', 'center'); txt(g, zoneSub, 640, 386, 11, '#fff', 'center'); g.globalAlpha = 1; }
     if (reel) { const sp = reel.t < .9, k = sp ? reel.shown % PRIZES.length : reel.k, w2 = 420, x2 = 640 - w2 / 2, y2 = v.y0 + 92; box(g, x2, y2, w2, 70, '#1d130d', sp ? '#ffe27a' : PRIZES[k][2]); txt(g, 'LUCKY CHEST', 640, y2 + 16, 10, '#caa27a', 'center'); txt(g, PRIZES[k][0], 640, y2 + 46, sp ? 18 : 22, sp ? '#fff' : PRIZES[k][2], 'center'); }
     if (frenzyT > 0) txt(g, 'FRENZY x3  ' + Math.ceil(frenzyT) + 's', 640, v.y0 + 48, 12, (K.t * 6 | 0) & 1 ? '#ff7ae0' : '#fff', 'center');
     if (noteT > 0) { g.globalAlpha = Math.min(1, noteT); txt(g, note, 640, 200, 22, '#e7a6ff', 'center'); g.globalAlpha = 1; }
@@ -717,23 +752,37 @@ const GAME = {
   GAME.bot = () => { P.aim = -1.2 + Math.sin(K.t * .7) * 1.5; P.fire = Math.sin(K.t * .9) > -.6; };
   GAME.update = dt => {
     if (!S) return;
-    if (!K.bot) { P.fire = !shop && (IN.down || IN.tfire || !!S.auto || !!IN.keys.Space); if (!TC.on) { const [sx, sy] = toS(P.x, P.y - 1); P.aim = Math.atan2(IN.my - sy, IN.mx - sx); } else if (TC.aid >= 0 && Math.hypot(TC.ax, TC.ay) > .15) P.aim = Math.atan2(TC.ay, TC.ax); tip += dt; }
+    if (!K.bot) { P.fire = !shop && !menuOpen && (IN.down || IN.tfire || !!S.auto || !!IN.keys.Space); if (!TC.on) { const [sx, sy] = toS(P.x, P.y - 1); P.aim = Math.atan2(IN.my - sy, IN.mx - sx); } else if (TC.aid >= 0 && Math.hypot(TC.ax, TC.ay) > .15) P.aim = Math.atan2(TC.ay, TC.ax); tip += dt; }
     step(Math.min(dt, 1 / 30)); sound(dt);
     formT -= dt; noteT -= dt; rebArm -= dt; kick = Math.max(0, kick - dt * 6); frenzyT = Math.max(0, frenzyT - dt); if (reel) { reel.t += dt; const step2 = reel.t < .9 ? (reel.t * 14) | 0 : -1; if (step2 >= 0 && step2 !== reel.shown) { reel.shown = step2; K.sfx(900 + (step2 % 4) * 80, .03, 'square', .03); } if (reel.t >= .9 && !reel.done) { reel.done = 1; prize(reel.k, reel.x, reel.y); } if (reel.t > 2.6) reel = null; } hlT = Math.max(0, hlT - dt); gunFlash = Math.max(0, gunFlash - dt * 2.5); shineT = Math.max(0, shineT - dt * 1.6); comboT -= dt; pvMsgT -= dt; pvT = Math.max(0, pvT - dt * 2); for (let i = 0; i < 10; i++) rowF[i] = Math.max(0, rowF[i] - dt * 3);
     dispC += (S.c - dispC) * Math.min(1, dt * 10); if (Math.abs(S.c - dispC) < 1) dispC = S.c;
   };
-  GAME.draw = g => { if (!S) return; render(g); drawGuy(g); drawDrone(g); if (!NOHUD && (K.state === 'play' || K.state === 'paused')) { drawHud(g); if (shop) drawShop(g); } };
-  const tapUI = (x, y) => { if (shop) { shopTap(x, y); return true; } const b = BTN(); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 30) { shop = true; rebArm = 0; K.sfx(500, .05, 'square', .05); return true; } return false; };
+  let menuOpen = !/[?&]demo/.test(location.search), howOpen = false;
+  const MB = () => [['PLAY', 640, 430, () => { menuOpen = false; howOpen = false; K.audio(); K.chime(392, [0, 7, 12]); }], ['HOW TO PLAY', 640, 500, () => { howOpen = !howOpen; }], ['SOUND: ' + (K.save.mute ? 'OFF' : 'ON'), 640, 570, () => { K.save.mute = !K.save.mute; K.persist(); }]];
+  function drawMenu(g) {
+    const v = K.view; g.fillStyle = 'rgba(8,4,2,.55)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    const gr = g.createRadialGradient(640, 200, 20, 640, 200, 520); gr.addColorStop(0, 'rgba(255,120,30,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
+    const fl = Math.sin(K.t * 7) * .5 + Math.sin(K.t * 13) * .3;
+    g.save(); g.shadowColor = '#ff6a00'; g.shadowBlur = 30 + fl * 10; txt(g, 'BURN', 640, 150, 92, '#fff3b0', 'center'); txt(g, 'HOLLOW', 640, 250, 66, '#ff9a2e', 'center'); g.restore();
+    txt(g, 'One tiny guy. One giant log. Burn all of it.', 640, 312, 11, '#e8d2b0', 'center');
+    const st = [['CINDERS', fmt(S.c)], ['CORES', S.cores], ['REBIRTHS', S.rb], ['BURNED', fmt(S.burned)], ['GUN', GUNS[ST.stage]]]; st.forEach(([a, b], i) => { const x = 640 + (i - 2) * 236; txt(g, a, x, 350, 8, '#caa27a', 'center'); txt(g, String(b), x, 372, b.length > 10 ? 9 : 13, '#ffe27a', 'center'); });
+    for (const [label, x, y] of MB()) { const hot = Math.abs(IN.mx - x) < 160 && Math.abs(IN.my - y) < 26; box(g, x - 160, y - 26, 320, 52, label === 'PLAY' ? (hot ? '#ffb84a' : '#ff9a2e') : hot ? '#4a3020' : '#2a1c12', '#000'); txt(g, label, x, y, label === 'PLAY' ? 20 : 13, label === 'PLAY' ? '#1d130d' : '#ffe27a', 'center'); }
+    if (howOpen) { box(g, 180, 380, 920, 300, '#1d130d', '#ff9a2e'); GAME.how.concat(['C opens the core perks, N the nozzles. Lucky chests hide in the wood - burn them for prizes.']).forEach((l, i) => wrap(l, 80).forEach((ln, j, arr) => txt(g, ln, 200, 404 + i * 44 + j * 16, 8, '#e8d2b0'))); txt(g, 'TAP TO CLOSE', 640, 664, 9, '#caa27a', 'center'); }
+  }
+  function menuTap(x, y) { if (howOpen) { howOpen = false; return; } for (const [, bx, by, fn] of MB()) if (Math.abs(x - bx) < 160 && Math.abs(y - by) < 26) { K.sfx(600, .05, 'square', .05); fn(); return; } }
+  GAME.draw = g => { if (!S) return; render(g); drawGuy(g); drawDrone(g); if (menuOpen && K.state === 'play') { drawMenu(g); return; } if (!NOHUD && (K.state === 'play' || K.state === 'paused')) { drawHud(g); if (shop) drawShop(g); } };
+  const tapUI = (x, y) => { if (menuOpen) { menuTap(x, y); return true; } if (shop) { shopTap(x, y); return true; } const b = BTN(); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 30) { shop = true; rebArm = 0; K.sfx(500, .05, 'square', .05); return true; } return false; };
   GAME.down = (x, y, e) => { if (e && e.pointerType === 'touch') return; TC.on = false; IN.mx = x; IN.my = y; if (!tapUI(x, y)) IN.down = true; };
   GAME.move = (x, y, e) => { if (e && e.pointerType === 'touch') return; IN.mx = x; IN.my = y; };
   GAME.up = (x, y, e) => { if (e && e.pointerType === 'touch') return; IN.down = false; };
   GAME.key = (code, d) => {
-    IN.keys[code] = d; if (!d) return;
+    IN.keys[code] = d; if (!d) return; if (menuOpen) { if (code === 'Enter' || code === 'Space') menuTap(640, 430); return; }
     if (code === 'KeyE' || code === 'KeyU' || code === 'Tab') { shop = !shop; rebArm = 0; }
     else if (code === 'KeyF') { S.auto = S.auto ? 0 : 1; }
     else if (shop && tab === 0 && /^Digit[0-9]$/.test(code)) buy((+code.slice(5) + 9) % 10);
     else if (shop && code === 'KeyM') mult = mult === 1 ? 10 : mult === 10 ? 0 : 1;
-    else if (shop && code === 'KeyQ') tab = tab === 0 ? 2 : tab === 2 ? 1 : 0;
+    else if (shop && code === 'KeyQ') tab = tab === 0 ? 2 : tab === 2 ? 3 : tab === 3 ? 1 : 0;
+    else if (code === 'KeyC') { shop = true; tab = 3; }
     else if (code === 'KeyN') { shop = true; tab = 2; }
   };
   GAME.esc = () => { if (shop) { shop = false; return true; } return false; };
@@ -751,6 +800,6 @@ const GAME = {
   function tEnd(e) { for (const t of e.changedTouches) { if (t.identifier === TC.mid) { TC.mid = -1; IN.sx = IN.sy = 0; } else if (t.identifier === TC.aid) { TC.aid = -1; IN.tfire = false; } } }
   cv2.addEventListener('touchstart', tStart, { passive: false }); cv2.addEventListener('touchmove', tMove, { passive: false }); cv2.addEventListener('touchend', tEnd); cv2.addEventListener('touchcancel', tEnd);
   // there is no start screen: the log is waiting as soon as the page opens, and Menu from pause just carries on
-  { const st2 = document.createElement('style'); st2.textContent = '#sTitle{display:none!important}'; document.head.appendChild(st2); setTimeout(() => { const b = document.getElementById('bPlay'), q = document.getElementById('bQuit'); if (q) q.onclick = () => b.click(); if (b && !/[?&]demo/.test(location.search)) b.click(); }, 0); }
-  GAME.test = { chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
+  { const st2 = document.createElement('style'); st2.textContent = '#sTitle{display:none!important}'; document.head.appendChild(st2); setTimeout(() => { const b = document.getElementById('bPlay'), q = document.getElementById('bQuit'); if (q) q.onclick = () => { b.click(); menuOpen = true; }; if (b && !/[?&]demo/.test(location.search)) b.click(); }, 0); }
+  GAME.test = { set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
 })();

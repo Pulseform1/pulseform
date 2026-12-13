@@ -10,7 +10,7 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'bh-trailer-')); let n = 0;
     window.tick = () => { now += 1000 / 30; const f = q; q = []; for (const cb of f) cb(now); };
   });
   await page.goto('file://' + path.join(__dirname, '..', 'public', 'games', 'burnhollow.html'));
-  await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S);
+  await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S); await page.evaluate(() => { GAME.test.menu = false; });
   await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(800);
   await page.evaluate(() => { for (let i = 0; i < 4; i++) window.tick(); });
   await page.waitForTimeout(100);

@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
 const out = n => path.join(__dirname, '..', 'public', 'media', n), tmp = path.join(require('os').tmpdir(), 'bh-media'); fs.mkdirSync(tmp, { recursive: true });
 async function scene(w, h, up, secs, aim, hud, extra) {
   const browser = await chromium.launch({ args: ['--use-gl=swiftshader'] }); const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
-  await page.goto('file://' + path.join(__dirname, '..', 'public', 'games', 'burnhollow.html')); await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S); await page.waitForTimeout(1500);
+  await page.goto('file://' + path.join(__dirname, '..', 'public', 'games', 'burnhollow.html')); await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S); await page.evaluate(() => { GAME.test.menu = false; }); await page.waitForTimeout(1500);
   await page.waitForTimeout(100); await page.waitForTimeout(200);
   await page.evaluate(([up, secs, aim, hud]) => { const T = GAME.test; T.S.up = up; T.S.c = 48200; T.calc(); T.nohud = !hud; for (let i = 0; i < secs * 60; i++) { T.P.aim = aim[0] + Math.sin(i / 60 * aim[2]) * aim[1]; T.P.fire = true; T.step(1 / 60); } window.__aim = aim; }, [up, secs, aim, hud]);
   await page.evaluate(() => { const T = GAME.test, a = window.__aim; setInterval(() => { T.P.fire = true; }, 1); Object.defineProperty(T.P, 'aim', { get: () => a[0], set: () => {} }); Object.defineProperty(T.P, 'fire', { get: () => true, set: () => {} }); });
