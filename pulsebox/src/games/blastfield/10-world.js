@@ -294,7 +294,7 @@
           for (let bz = zn.z0 + 7; bz + 33 <= zn.z1; bz += 40) for (let bx = zn.x0 + 7; bx + 33 <= zn.x1; bx += 40) {
             if (!isFlat(bx, bz, bx + 32, bz + 32, G)) { if (col(bx + 16, bz + 16) === G) for (let k = 0; k < 4; k++) leafy(bx + ri(2, 30), bz + ri(2, 30)); continue; }
             const r = R();
-            if (zn.k === 'down') { if (r < .62) tower(bx + 3, bz + 3, ri(18, 26), ri(18, 26), ri(4, 13)); else if (r < .82) { tower(bx + 2, bz + 2, 13, 13, ri(3, 7)); tower(bx + 17, bz + 17, 13, 13, ri(3, 7)); } else { pave(bx, bz, bx + 32, bz + 32, 7); for (let k = 0; k < 5; k++) leafy(bx + ri(3, 29), bz + ri(3, 29)); } }
+            if (zn.k === 'down') { if (r < .42) tower(bx + 3, bz + 3, ri(18, 24), ri(18, 24), ri(4, 11)); else if (r < .82) { tower(bx + 2, bz + 2, 13, 13, ri(3, 7)); tower(bx + 17, bz + 17, 13, 13, ri(3, 7)); } else { pave(bx, bz, bx + 32, bz + 32, 7); for (let k = 0; k < 5; k++) leafy(bx + ri(3, 29), bz + ri(3, 29)); } }
             else if (zn.k === 'port') { if (r < .38) shed(bx + 2, bz + 3, ri(24, 29), ri(20, 26), 9, 9, 23); else if (r < .6) { pave(bx, bz, bx + 32, bz + 32, 7); containers(bx + 3, bz + 3, ri(9, 18)); } else if (r < .8) { pave(bx, bz, bx + 32, bz + 32, 7); gasTank(bx + 9, bz + 9); gasTank(bx + 23, bz + 22); } else { shed(bx + 3, bz + 3, 20, 16, 7, 6, 9); chimney(bx + 25, bz + 24, ri(18, 30)); } }
             else { if (r < .78) { house(bx + 2, bz + 3); house(bx + 18, bz + 18); leafy(bx + 28, bz + 5); leafy(bx + 6, bz + 28); for (let a = 0; a < 32; a += 1) if (a % 6 < 5) setB(bx + a, G, bz + 16, 24); } else { for (let k = 0; k < 9; k++) leafy(bx + ri(2, 30), bz + ri(2, 30)); box(bx + 14, G, bz + 14, bx + 18, G, bz + 18, 20); } }
           }

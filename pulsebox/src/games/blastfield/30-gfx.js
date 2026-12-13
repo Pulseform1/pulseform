@@ -236,7 +236,7 @@
   function shatterCells(cells, mats, n, x, y, z, q, vx, vy, vz, w, budget) {
     const v = new THREE.Vector3(), step = Math.max(1, Math.floor(n / budget)), big = n > 600 ? 1.5 : 1;
     for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; v.set((cx + .5) * BS - x, (cy + .5) * BS - y, (cz + .5) * BS - z); const lx = v.x, ly = v.y, lz = v.z; if (q) v.applyQuaternion(q);
-      const wx = w ? w.y * v.z - w.z * v.y : 0, wy = w ? w.z * v.x - w.x * v.z : 0, wz = w ? w.x * v.y - w.y * v.x : 0; debris(q ? q._ox + v.x : x + lx, q ? q._oy + v.y : y + ly, q ? q._oz + v.z : z + lz, vx + wx + rs(2.2), vy + wy + Math.random() * 2.5, vz + wz + rs(2.2), BS * (.7 + Math.random() * .9) * big, mats[k]); }
+      const wx = w ? w.y * v.z - w.z * v.y : 0, wy = w ? w.z * v.x - w.x * v.z : 0, wz = w ? w.x * v.y - w.y * v.x : 0; debris(q ? q._ox + v.x : x + lx, q ? q._oy + v.y : y + ly, q ? q._oz + v.z : z + lz, vx + wx + rs(2.2), vy + wy + Math.random() * 2.5, vz + wz + rs(2.2), BS * (.35 + Math.random() * .5) * big, mats[k]); }
   }
   function spawnBody(isl, e, bid) {
     const n = isl.cells.length; let sx = 0, sy = 0, sz = 0, lo = 1e9;
@@ -317,10 +317,10 @@
   FX.edit = (e, out, pid) => { if (!X) return; const t = e[0];
     if (t === 's' && e[5] === 3) { X.flames.push({ x: e[1], y: e[2], z: e[3], t: 2.6 }); if (X.flames.length > 24) X.flames.shift(); }
     if (t === 's') { if (!e[5] && pid !== myId) FX.boom(e[1], e[2], e[3], e[4]); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 26 : Math.round(30 + e[4] * 14)), step = Math.max(1, (n / want) | 0);
-      for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * (.55 + Math.random() * .9), R[k * 2 + 1]); }
+      for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * .55 * (.55 + Math.random() * .9), R[k * 2 + 1]); }
       if (e[5] && out.n) { for (let k = 0; k < 5; k++) puff(1, e[1] + rs(1.2), e[2] + rs(1), e[3] + rs(1.2), rs(2), 1, rs(2), 1.3); X.shake = Math.max(X.shake, .12); } }
     else if (t === 'c') { if (pid !== myId && e[7] >= 1.2) FX.beam([e[1], e[2], e[3]], [e[4], e[5], e[6]], e[7] > 2 ? 2 : 1, .5); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : e[7] > 1 ? 60 : 8), step = Math.max(1, (n / Math.max(1, want)) | 0);
-      for (let k = 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(3), 1 + Math.random() * 4, rs(3), BS * (.4 + Math.random() * .7), R[k * 2 + 1]); if (k % (step * 3) === 0) puff(e[7] > 1 ? 2 : 3, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2), 2, rs(2), 1); } }
+      for (let k = 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(3), 1 + Math.random() * 4, rs(3), BS * .55 * (.4 + Math.random() * .7), R[k * 2 + 1]); if (k % (step * 3) === 0) puff(e[7] > 1 ? 2 : 3, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2), 2, rs(2), 1); } }
     else if (out.n) { const i = out.rem[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < 3; k++) debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2.5), 1 + Math.random() * 3, rs(2.5), BS * (.3 + Math.random() * .4), out.rem[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .8); if (MAT[out.rem[1]].glass) FX.snd('glass'); }
     X.bpid = pid; out.isl.forEach((isl, k) => spawnBody(isl, e, G ? G.eseq * 64 + k : 0));
     if (t === 'p') for (const b of X.bodies) if (b.bid === e[1]) { b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
@@ -336,7 +336,24 @@
   FX.mark = (x, y, z, t, r) => { if (!X) return; let m = X.marks.find(q => q.t <= 0); if (!m) { m = { mesh: new THREE.Mesh(X.gRing, new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false })), t: 0 }; m.mesh.rotation.x = -Math.PI / 2; X.scene.add(m.mesh); X.marks.push(m); } m.mesh.position.set(x, y + .2, z); m.r = r; m.t = m.max = t; m.mesh.visible = true; };
   FX.splash = (x, y, z, s) => { if (!X) return; for (let i = 0; i < 10 * s + 3; i++) puff(4, x + rs(s), y + .1, z + rs(s), rs(3 * s), 4 + Math.random() * 7 * s, rs(3 * s), .8 + s); };
   FX.kick = a => { if (X) { X.shake = Math.max(X.shake, a * .35); X.rec = Math.min(1, (X.rec || 0) + a * .6); } };
-  FX.vehBoom = v => { if (!X) return; FX.boom(v.x, v.y + 1, v.z, 4); for (let k = 0; k < (LITE ? 14 : 36); k++) debris(v.x + rs(1.5), v.y + 1 + rs(1), v.z + rs(1.5), rs(9), 3 + Math.random() * 9, rs(9), .25 + Math.random() * .5, k % 2 ? 10 : 9, 6); };
+  /* ----- vehicles come apart a voxel at a time, like the world does ----- */
+  let VT = null, VR = null; const vinit = () => { if (!VT) { VT = new THREE.Vector3(); VR = new THREE.Raycaster(); X.vt2 = new THREE.Vector3(); X.vt3 = new THREE.Vector3(); } };
+  // cut a ball out of every part of this vehicle that it touches; the cut voxels fly off as small debris
+  FX.vehCarve = (v, x, y, z, r) => { if (!X) return 0; vinit(); const m = X.vm.get(v.id); if (!m) return 0; m.g.updateMatrixWorld(true); let tot = 0; const meshes = []; m.g.traverse(o => { if (o.isMesh && o.geometry.userData.vox) meshes.push(o); }); if (m.fly) meshes.push(...[]);
+    for (const me of meshes) { const vx = me.geometry.userData.vox, p = me.worldToLocal(X.vt3.set(x, y, z)), s = me.getWorldScale(new THREE.Vector3()).x || 1, rl = r / s, vs = vx.vs;
+      if (p.x < vx.x0 - rl || p.y < vx.y0 - rl || p.z < vx.z0 - rl || p.x > vx.x0 + vx.nx * vs + rl || p.y > vx.y0 + vx.ny * vs + rl || p.z > vx.z0 + vx.nz * vs + rl) continue;
+      if (!me.userData.V) me.userData.V = vx.V.slice(); const V = me.userData.V; let n = 0, deb = 0;
+      const i0 = Math.max(0, Math.floor((p.x - rl - vx.x0) / vs)), i1 = Math.min(vx.nx - 1, Math.floor((p.x + rl - vx.x0) / vs)), j0 = Math.max(0, Math.floor((p.y - rl - vx.y0) / vs)), j1 = Math.min(vx.ny - 1, Math.floor((p.y + rl - vx.y0) / vs)), k0 = Math.max(0, Math.floor((p.z - rl - vx.z0) / vs)), k1 = Math.min(vx.nz - 1, Math.floor((p.z + rl - vx.z0) / vs));
+      for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix]) continue; const cx = vx.x0 + (i + .5) * vs - p.x, cy = vx.y0 + (j + .5) * vs - p.y, cz = vx.z0 + (k + .5) * vs - p.z;
+        if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
+        if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
+      if (!n) continue; tot += n; const ng = meshVox(V, vx.nx, vx.ny, vx.nz, vs, vx.x0, vx.y0, vx.z0, vx.pal); ng.userData.vox = vx; ng.userData.vs = vs; if (me.userData.own) me.geometry.dispose(); me.geometry = ng; me.userData.own = 1; }
+    if (tot) puff(1, x, y, z, rs(1), 1, rs(1), .6); return tot; };
+  // where a shot first meets a vehicle (not the one you are in), or null
+  FX.shotVeh = (ox, oy, oz, dx, dy, dz, max, skip) => { if (!X || !G) return null; vinit(); const objs = [], ids = []; for (const v of G.vehs) { if (v === skip) continue; const m = X.vm.get(v.id); if (!m) continue; if (Math.hypot(v.x - ox, v.z - oz) > max + 12) continue; objs.push(m.g); ids.push(v); }
+    if (!objs.length) return null; VR.set(VT.set(ox, oy, oz), new THREE.Vector3(dx, dy, dz)); VR.far = max; const hit = VR.intersectObjects(objs, true)[0]; if (!hit) return null;
+    let o = hit.object; while (o.parent && !objs.includes(o)) o = o.parent; const v = ids[objs.indexOf(o)]; return v ? { v, x: hit.point.x, y: hit.point.y, z: hit.point.z, d: hit.distance } : null; };
+  FX.vehBoom = v => { if (!X) return; FX.boom(v.x, v.y + 1, v.z, 4); for (let k = 0; k < (LITE ? 24 : 60); k++) debris(v.x + rs(1.5), v.y + 1 + rs(1), v.z + rs(1.5), rs(9), 3 + Math.random() * 9, rs(9), .08 + Math.random() * .2, k % 2 ? 10 : 9, 6); };
   const SND = { shot: () => { K.noise(.05, .1, 1800); K.sfx(190, .05, 'square', .05, -90); }, bang: () => { K.noise(.16, .22, 700); K.sfx(120, .12, 'sawtooth', .1, -70); }, launch: () => { K.noise(.3, .14, 400); K.sfx(260, .25, 'sawtooth', .05, -180); }, cannon: () => { boomSnd(.7); K.noise(.2, .3, 300); },
     throw: () => K.sfx(300, .12, 'sine', .06, 200), stick: () => K.sfx(700, .05, 'square', .05), click: () => K.sfx(1200, .04, 'square', .06), call: () => K.chime(660, [0, 5, 12]), lance: () => { K.sfx(900, .5, 'sawtooth', .12, -820); K.noise(.5, .2, 1200); }, orbital: () => { K.sfx(1400, 1, 'sawtooth', .14, -1340); boomSnd(1, true); },
     ram: () => K.noise(.18, .16, 250), drop: () => K.sfx(420, .2, 'sine', .06, -250), enter: () => K.sfx(240, .12, 'triangle', .08, 160), ko: () => K.sfx(300, .5, 'sawtooth', .1, -250), spawn: () => K.chime(440, [0, 7, 12]), glass: () => { K.noise(.12, .1, 4000); K.sfx(2400, .06, 'triangle', .03, 900); }, rumble: () => boomSnd(.5, true), buy: () => K.chime(523, [0, 4, 7, 12]), no: () => K.sfx(140, .15, 'square', .06, -40), win: () => K.chime(523, [0, 4, 7, 12, 16]) };
@@ -424,7 +441,7 @@
         else S.fill(p - R, a0, q - R, p + R, a1, q + R, c, (x, y, z) => (x - p) ** 2 + (z - q) ** 2 <= t(y) ** 2); },
     };
     build(S);
-    return meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal);
+    const geo = meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal); geo.userData.vox = { V, nx, ny, nz, vs, x0, y0, z0, pal }; return geo;
   }
   function meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal) {
     const N = [nx, ny, nz], P = [], C = [], Nn = [], Ix = [], q = [0, 0, 0], o = [x0, y0, z0], AOF = [.5, .7, .86, 1], JIT = [.92, 1, 1.07];
@@ -573,7 +590,12 @@
   function syncModels(dt) {
     const seen = new Set();
     for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mk[v.k](); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
-      m.g.visible = !v.dead; if (v.dead) continue; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
+      if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); m.g.traverse(o => { if (o.isMesh) o.material = X.wreckM; });
+          const top = m.t || m.r; if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
+        const f = m.fly; if (f && f.vy !== null) { const o = f.o; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; f.vy -= 14 * dt; o.rotation.x += f.w * dt; o.rotation.z += f.w * .6 * dt; const gy = topAt(o.position.x, o.position.z, o.position.y + 1); if (o.position.y < gy && f.vy < 0) { o.position.y = gy; f.vy = null; } }
+        continue; }
+      if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
+      m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') m.b.position.z = -1.5 + Math.max(0, v.rec || 0) * .5; }
       if (m.r) { m.r.rotation.y = v.rot; m.tr.rotation.x = v.rot * 1.3; }
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
@@ -586,7 +608,7 @@
     for (const id in OTH) { const o = OTH[id]; let m = X.rm.get(id); if (!m) { m = X.mk.guy(o.col || '#3ec5ff'); X.scene.add(m.g); X.rm.set(id, m); } seen.add(id); const k = Math.min(1, 12 * dt); o.sx = lp(o.sx === undefined ? o.x : o.sx, o.x, k); o.sy = lp(o.sy === undefined ? o.y : o.sy, o.y, k); o.sz = lp(o.sz === undefined ? o.z : o.sz, o.z, k); m.g.visible = !o.v; m.g.position.set(o.sx, o.sy, o.sz); m.g.rotation.y = o.yw; }
     for (const [id, m] of X.rm) if (!seen.has(id)) { X.scene.remove(m.g); X.rm.delete(id); }
   }
-  function clearModels() { for (const m of X.vm.values()) X.scene.remove(m.g); X.vm.clear(); for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
+  function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
   function renderFrame(dt, noDraw) {
     X.t += dt; const cam = X.camera, playing = scr === 'play' && G;
     meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0) X.loadN = 0;
