@@ -25,7 +25,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   // the blaster in your hands
   if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
   G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, -PI / 2 - .06, 0); G.vm.position.set(.42, -.36, -.85); G.cam.add(G.vm);
-  G.cam.position.set(0, L.perchH, 0); G.cam.fov = 62; G.cam.updateProjectionMatrix();
+  G.cam.clearViewOffset(); G.cam.position.set(0, L.perchH, 0); G.cam.fov = 62; G.cam.updateProjectionMatrix();
   P.state = S.set.intro && !opts.noIntro ? 'intro' : 'aim';
   if (P.state === 'aim') P.introT = 9;
   hudShow(); SFX('start'); music(L.boss ? 'boss' : 'play');
@@ -126,7 +126,10 @@ function stepProjectiles(dt) {
       const a = pr.p, b = a.clone().addScaledVector(pr.v, h);
       // nearest thing the round touches along this step
       let best = null; const take = (t, kind, ob, hh) => { if (t !== null && (!best || t < best.t)) best = { t, kind, ob, h: hh }; };
-      for (const ob of P.objs) { if (!ob.alive || !ob.active || ob === pr.lastHit) continue; if (ob.t.k === 'holo' && !ob.solid) continue; for (const hh of ob.hits) take(segSphere(a, b, hh.o.getWorldPosition(V3 || (V3 = new THREE.Vector3())), hh.r), 'obj', ob, hh); }
+      for (const ob of P.objs) { if (!ob.alive || !ob.active || ob === pr.lastHit || ob.lit) continue; if (ob.t.k === 'holo' && !ob.solid) continue;   // lit switches let rounds pass
+        // a weak spot touched during this step wins over the armour around it
+        const wk = ob.hits.find(hh => hh.part === 'weak'); if (wk) { const tw = segSphere(a, b, wk.o.getWorldPosition(V3 || (V3 = new THREE.Vector3())), wk.r * 1.25); if (tw !== null) { take(tw, 'obj', ob, wk); continue; } }
+        for (const hh of ob.hits) take(segSphere(a, b, hh.o.getWorldPosition(V3 || (V3 = new THREE.Vector3())), hh.r), 'obj', ob, hh); }
       for (const w of P.weights) if (w.state === 'hang') take(segSphere(a, b, w.hits[0].o.getWorldPosition(V3), 1.1), 'weight', w);
       if (P.coreObj && P.coreObj.alive) take(segSphere(a, b, P.coreObj.hits[0].o.getWorldPosition(V3), 1.1), 'core', P.coreObj);
       for (const orb of P.orbs) if (orb.alive) take(segSphere(a, b, orb.m.position, 1.6), 'orb', orb);
@@ -148,7 +151,7 @@ function homing(pr, h) {
   if (best) { const sp = pr.v.length(); pr.v.addScaledVector(best, sp * 1.6 * h).setLength(sp); }
 }
 function onImpact(pr, hit, p) {
-  const P = PLAY;
+  const P = PLAY; if (window.DE_TRACE) DE_TRACE.push({ k: hit.kind, t: hit.ob && hit.ob.t ? hit.ob.t.k : '', p: [p.x, p.y, p.z].map(Math.round) });
   if (hit.kind === 'mirror') { const n = new THREE.Vector3(hit.ob.m.n.x, hit.ob.m.n.y, hit.ob.m.n.z); pr.v.reflect(n); pr.lastMirror = hit.ob; pr.bounced++; pr.mirrored = true; sparks(p, '#e8f4ff', 14, 6); SFX('ping'); pr.p.addScaledVector(pr.v.clone().normalize(), .05); return; }
   if (hit.kind === 'wall' || hit.kind === 'ground') {
     if (pr.sp === 'bounce' && !pr.bounced) { const n = hit.kind === 'ground' ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(hit.h === 0 ? 1 : 0, hit.h === 1 ? 1 : 0, hit.h === 2 ? 1 : 0); pr.v.reflect(n).multiplyScalar(.85); pr.bounced++; pr.p.addScaledVector(pr.v.clone().normalize(), .1); sparks(p, '#ffe9a8', 10, 5); SFX('ping'); return; }

@@ -258,7 +258,7 @@ function grantRewards(res) {
   return { rows, cr, xp, up };
 }
 function showResults(won, why, res) {
-  const P = PLAY; if (!P) return; res = res || computeResults(false); res.won = won; P.state = 'end'; hudHide(); if (document.pointerLockElement) document.exitPointerLock();
+  const P = PLAY; if (!P) return; res = res || computeResults(false); res.won = won; UI.lastRes = { won, why, mode: P.mode, n: P.L.n, stars: res.stars, acc: res.acc }; P.state = 'end'; hudHide(); if (document.pointerLockElement) document.exitPointerLock();
   const g = grantRewards(res), L = P.L, practice = P.mode === 'practice', isRun = !!res.run;
   const head = isRun ? (P.mode === 'trial' ? 'TIME!' : 'RUN OVER') : won ? (L.final ? 'DEADEYE' : L.champ && P.mode === 'campaign' ? 'CHAMPION' : 'MISSION COMPLETE') : 'MISSION FAILED';
   const next = P.mode === 'campaign' && won && L.n < LEVEL_MAX;
@@ -279,7 +279,7 @@ function showResults(won, why, res) {
   if (won && !isRun && !practice) setTimeout(() => { for (let i = 0; i < res.stars; i++) setTimeout(() => SFX('star'), i * 250); }, 300);
   const ar = achReady(); if (ar > (UI.lastAch || 0)) toast(`${ar} achievement${ar > 1 ? 's' : ''} ready to claim`, 'Open Achievements to collect', '#ffd23f'); UI.lastAch = ar;
 }
-function leavePlay() { const P = PLAY; if (P) { P.proj.forEach(pr => pr.trail.live = false); P.ended = true; } PLAY = null; IN.hold = false; hudHide(); if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); G.vm = null; } closeModal(); if (document.pointerLockElement) document.exitPointerLock(); }
+function leavePlay() { FX2.pops = []; FX2.marks = []; LOOP.ovClear = null; const P = PLAY; if (P) { P.proj.forEach(pr => pr.trail.live = false); P.ended = true; } PLAY = null; IN.hold = false; hudHide(); if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); G.vm = null; } closeModal(); if (document.pointerLockElement) document.exitPointerLock(); }
 function playCampaign(n) { closeAllScreens(); UI.last = { k: 'camp', n }; startLevel(JSON.parse(JSON.stringify(level(n))), 'campaign'); }
 function runMode(id, opt) { UI.last = { k: 'mode', id, opt }; startMode(id, opt); }
 /* ---------- actions ---------- */
@@ -358,7 +358,7 @@ function menuScene(kind) {
     clearWorld(); G.scene.background = new THREE.Color('#070b14'); G.scene.fog = new THREE.FogExp2('#070b14', .035); makeEnvMap('#0a1424', '#1c2a40', '#37f0ff'); G.r.toneMappingExposure = 1.1;
     G.sun.color.set('#ffffff'); G.sun.intensity = 1.6; G.sun.position.set(3, 6, 4); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .5; G.hemi.color.set('#9fd8ff'); G.hemi.groundColor.set('#101820');
     const fl = M('cyl', mat('#141c28', { metalness: .7, roughness: .3 }), 0, -.62, 0, 1.6, .08, 1.6); fl.receiveShadow = true; G.world.add(fl);
-    const rg = M('tor', glowMat('#37f0ff', 2), 0, -.57, 0, 1.6, 1.6, .5, PI / 2); G.world.add(rg); anim(rg, (o, t) => o.material.emissiveIntensity = 1.6 + Math.sin(t * 2) * .5);
+    const rg = M('tor', glowMat('#37f0ff', .9), 0, -.57, 0, 1.6, 1.6, .5, PI / 2); G.world.add(rg); anim(rg, (o, t) => o.material.emissiveIntensity = .8 + Math.sin(t * 2) * .3);
     for (let i = 0; i < 3; i++) { const p = new THREE.PointLight(['#37f0ff', '#ff3df0', '#ffd23f'][i], 1.2, 12); p.position.set(Math.cos(i * 2.1) * 3, 1.5, Math.sin(i * 2.1) * 3); G.world.add(p); }
     const back = M('plane', new THREE.MeshBasicMaterial({ map: gridTex('#13324a'), fog: true }), 0, 2, -6, 40, 20); back.material.map.repeat.set(20, 10); G.world.add(back);
     G.cam.fov = 40; G.cam.updateProjectionMatrix(); G.cam.position.set(0, .35, 3.6); G.cam.rotation.set(0, 0, 0); G.cam.lookAt(0, .05, 0);
@@ -379,7 +379,7 @@ function buildHQ() {
   G.sun.intensity = .6; G.sun.position.set(10, 30, 10); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .55; G.hemi.color.set(mixCol(lc, '#ffffff', .6)); G.hemi.groundColor.set('#10141c');
   const fl = M('cyl', mat('#1c222c', { metalness: .4, roughness: .5, map: panelTex() }), 0, -.05, 0, 26, .1, 26); fl.material.map.repeat && fl.material.map.repeat.set(8, 8); fl.receiveShadow = true; G.world.add(fl);
   const wall = M('cyl', new THREE.MeshStandardMaterial({ color: '#2a323e', metalness: .5, roughness: .6, side: THREE.BackSide, map: panelTex() }), 0, 5, 0, 26, 10.2, 26); G.world.add(wall);
-  G.world.add(M('tor', glowMat(lc, 2.2), 0, 9.6, 0, 24.6, 24.6, 3, PI / 2)); G.world.add(M('tor', glowMat(lc, 1.6), 0, .12, 0, 24.6, 24.6, 3, PI / 2));
+  G.world.add(M('tor', glowMat(lc, 1.1), 0, 9.6, 0, 24.6, 24.6, 3, PI / 2)); G.world.add(M('tor', glowMat(lc, .7), 0, .12, 0, 24.6, 24.6, 1.5, PI / 2));
   const cl_ = new THREE.PointLight(lc, 1.6, 40); cl_.position.set(0, 8, 0); G.world.add(cl_);
   const holo = M('cyl', new THREE.MeshBasicMaterial({ color: lc, transparent: true, opacity: .18, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 2.5, 0, 2.2, 5, 2.2); G.world.add(holo);
   const globe = M('sph', new THREE.MeshBasicMaterial({ color: lc, wireframe: true }), 0, 2.6, 0, 1.6, 1.6, 1.6); G.world.add(anim(globe, (o, t) => { o.rotation.y = t * .4; }));
@@ -402,10 +402,18 @@ function buildHQ() {
   });
   MENU.focus = UI.hqSel; G.cam.fov = 55; G.cam.updateProjectionMatrix();
 }
+// keep the 3D subject centred in the visible stage (not under the drawer)
+function stageOffset() {
+  const st = (MENU.kind === 'show' || MENU.kind === 'hq') && UI.cur && $('stage');
+  if (!st) { if (G.cam.view && G.cam.view.enabled) { G.cam.clearViewOffset(); } return; }
+  const r = st.getBoundingClientRect(), W = G.viewW, H = G.viewH, dx = (r.left + r.width / 2) - W / 2, dy = (r.top + r.height / 2) - H / 2;
+  if (!G.cam.view || Math.abs(G.cam.view.offsetX + dx) > .5 || Math.abs(G.cam.view.offsetY + dy) > .5 || G.cam.view.fullWidth !== W || G.cam.view.fullHeight !== H) G.cam.setViewOffset(W, H, -dx, -dy, W, H);
+}
 function menuStep(dt) {
   MENU.t += dt; const t = MENU.t;
   if (MENU.kind === 'home' && MENU.L) { const L = MENU.L, mid = (L.dist[0] + L.dist[1]) / 2; G.cam.position.set(Math.sin(t * .05) * 6, L.perchH + 3 + Math.sin(t * .11) * 1.5, 8); G.cam.lookAt(Math.sin(t * .07) * mid * .35, L.perchH * .4 + 3, -mid); }
   if (MENU.kind === 'show' && MENU.model) { if (MENU.auto) MENU.yaw += dt * .5; MENU.model.rotation.set(MENU.pitch, MENU.yaw, 0); MENU.model.position.y = Math.sin(t * 1.3) * .03; }
   if (MENU.kind === 'hq') { const tgt = MENU.focus / 8 * TAU + PI / 8; if (MENU.hqA === undefined) MENU.hqA = tgt; let d = tgt - MENU.hqA; d = Math.atan2(Math.sin(d), Math.cos(d)); MENU.hqA += d * Math.min(1, dt * 2.5); if (MENU.auto) MENU.yaw = lp(MENU.yaw, 0, Math.min(1, dt * 1.5));
-    const a = MENU.hqA - MENU.yaw * .6; G.cam.position.set(-Math.sin(a) * 2.5, 4.4 - MENU.pitch * 3, -Math.cos(a) * 2.5); G.cam.lookAt(Math.sin(a) * 9.5, 1 + MENU.pitch * 2, Math.cos(a) * 9.5); }
+    const a = MENU.hqA - MENU.yaw * .6; G.cam.position.set(Math.sin(a) * 3.2, 3.6 - MENU.pitch * 2.5, Math.cos(a) * 3.2); G.cam.lookAt(Math.sin(a) * 9.5, .9 + MENU.pitch * 2, Math.cos(a) * 9.5); }
+  stageOffset();
 }

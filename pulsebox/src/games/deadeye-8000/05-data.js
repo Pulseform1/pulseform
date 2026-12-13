@@ -114,7 +114,7 @@ const BLASTERS = [];
     ['Eclipse 8000', 'longbow', 'void', 5, 'mark', [7, 10, 9, 10, 6]], ['Prismheart', 'twin', 'prism', 5, 'twin', [6, 10, 9, 9, 7]], ['Phoenix Halo', 'nova', 'solar', 5, 'blast', [8, 9, 8, 9, 6]],
     ['Stormcaller', 'arc', 'storm', 5, 'chain', [7, 10, 9, 9, 7]], ['Absolute Zero', 'rail', 'ice', 5, 'pierce', [9, 10, 9, 10, 5]], ['Crown of Ages', 'needle', 'gold', 5, 'rapid', [6, 10, 9, 10, 10]],
   ];
-  const price = [0, 1200, 4500, 14000, 42000, 120000];
+  const price = [450, 1200, 4500, 14000, 42000, 120000];
   L.forEach(([name, frame, theme, r, sp, st], i) => BLASTERS.push({ id: 'b' + i, name, frame, theme, r, sp, st: { pow: st[0], vel: st[1], stab: st[2], zoom: st[3], rof: st[4] },
     price: i === 0 ? 0 : Math.round(price[r] * (1 + (i % 12) * .06) / 50) * 50, lvl: [1, 15, 60, 220, 600, 1500][r] + (i % 6) * [0, 3, 10, 25, 60, 150][r], seed: hash32(name) }));
 })();

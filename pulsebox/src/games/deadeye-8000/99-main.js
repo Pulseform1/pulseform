@@ -15,7 +15,7 @@ function frame(now) {
     else menuStep(dt);
     for (let i = 0; i < G.dyn.length; i++) { const o = G.dyn[i]; o.userData.step && o.userData.step(o, G.t, dt); }
     stepFx3(PLAY ? dt * PLAY.slow : dt); stepWeather(dt); stepOverlay(dt);
-    if (!UI.cur || UI.cur === 'res') drawOverlay(); else if (LOOP.ovClear !== UI.cur) { drawOverlay(); LOOP.ovClear = UI.cur; }
+    if (!UI.cur || UI.cur === 'res' || FX2.pops.length) drawOverlay(); else if (LOOP.ovClear !== UI.cur) { drawOverlay(); LOOP.ovClear = UI.cur; }
     G.r.render(G.scene, G.cam);
     LOOP.hudT -= dt; if (LOOP.hudT <= 0 && PLAY) { LOOP.hudT = .1; hudUpdate(); }
     LOOP.frames++; LOOP.fpsT += dt; if (LOOP.fpsT >= .5) { LOOP.fps = Math.round(LOOP.frames / LOOP.fpsT); LOOP.frames = 0; LOOP.fpsT = 0; const f = $('hFps'); if (f) f.textContent = S.set.fps ? LOOP.fps + ' fps' : ''; }
@@ -56,5 +56,7 @@ window.DE = {
   skipIntro() { if (PLAY && PLAY.state === 'intro') { PLAY.introT = 9; } },
   targetPos(i = 0) { const o = PLAY.objs.filter(o => o.alive && o.active && !o.t.friendly && !o.t.immune)[i]; return o ? o.hits[0].o.getWorldPosition(new THREE.Vector3()) : null; },
   fire() { beginHold('test', 0, 0); IN.holdT = 1; endHold(); },
+  step(dt) { if (PLAY) { stepPlay(dt); stepFx3(dt); for (const o of G.dyn) o.userData.step && o.userData.step(o, G.t, dt); } },
+  puzzleLevel, MODE_INFO, SCREENS, get IN() { return IN; }, get MENU() { return MENU; },
 };
 boot();

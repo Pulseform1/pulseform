@@ -10,3 +10,6 @@ frontier/node_modules/
 
 # the Frontier generation worker is source, not the site build output above
 !frontier/src/worker.js
+
+# private test-link builds (never part of the site)
+private-builds/

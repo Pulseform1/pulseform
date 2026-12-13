@@ -294,8 +294,8 @@ const WORLD_BUILD = {
 };
 function waterPlane(c1, c2) {
   const m = new THREE.ShaderMaterial({ fog: true, uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.fog), { t: { value: 0 }, a: { value: new THREE.Color(c1) }, b: { value: new THREE.Color(c2) } }),
-    vertexShader: 'varying vec2 vu; ' + THREE.ShaderChunk.fog_pars_vertex + ' void main(){ vu = position.xy; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv; ' + THREE.ShaderChunk.fog_vertex + ' }',
-    fragmentShader: 'uniform float t; uniform vec3 a; uniform vec3 b; varying vec2 vu; ' + THREE.ShaderChunk.fog_pars_fragment + ' void main(){ float w = sin(vu.x*.05+t)*.5+sin(vu.y*.07-t*1.3)*.5; vec3 c = mix(a, b, .35+.25*w); c += vec3(.9)*smoothstep(.85,1.0,sin(vu.x*.21+vu.y*.17+t*2.0))*.25; gl_FragColor = vec4(c,1.0); ' + THREE.ShaderChunk.fog_fragment + ' }' });
+    vertexShader: 'varying vec2 vu;\n' + THREE.ShaderChunk.fog_pars_vertex + '\nvoid main(){ vu = position.xy; vec4 mvPosition = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mvPosition;\n' + THREE.ShaderChunk.fog_vertex + '\n}',
+    fragmentShader: 'uniform float t; uniform vec3 a; uniform vec3 b; varying vec2 vu;\n' + THREE.ShaderChunk.fog_pars_fragment + '\nvoid main(){ float w = sin(vu.x*.05+t)*.5+sin(vu.y*.07-t*1.3)*.5; vec3 c = mix(a, b, .35+.25*w); c += vec3(.9)*smoothstep(.85,1.0,sin(vu.x*.21+vu.y*.17+t*2.0))*.25; gl_FragColor = vec4(c,1.0);\n' + THREE.ShaderChunk.fog_fragment + '\n}' });
   const o = M(new THREE.PlaneGeometry(4000, 4000), m, 0, 0, -500, 1, 1, 1, -PI / 2); anim(o, (o, t) => m.uniforms.t.value = t); return o;
 }
 // the perch: what the player stands on, seen at the bottom of the screen when zoomed out
