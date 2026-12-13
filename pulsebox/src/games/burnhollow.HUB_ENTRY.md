@@ -1,6 +1,7 @@
 # Burnhollow: hub entry (add to the games list in public/index.html when the game goes live)
 
 Media made by `node tools/burnhollow-media.cjs`: `public/media/burnhollow-cover.jpg`, `-shot1.jpg`, `-shot2.jpg`.
+Trailer: `node tools/burnhollow-trailer.cjs` -> `public/media/burnhollow-trailer.mp4`.
 Browser check: `node tools/burnhollow-check.cjs`.
 
 ```js
@@ -13,6 +14,7 @@ Browser check: `node tools/burnhollow-check.cjs`.
     badge: 'NEW',
     file: 'games/burnhollow.html',
     cover: 'media/burnhollow-cover.jpg',
+    video: 'media/burnhollow-trailer.mp4',
     shots: ['media/burnhollow-shot1.jpg', 'media/burnhollow-shot2.jpg'],
     aspect: 16 / 9,
     pitch: 'One tiny guy. One giant log. Burn all of it.',

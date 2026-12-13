@@ -81,7 +81,7 @@ git checkout $LHV -- public/games/lighthouse-keeper-rush.html public/media/light
 git checkout $KOV -- public/games/keep-out.html public/media/keep-out-cover.jpg public/media/keep-out-shot1.jpg public/media/keep-out-shot2.jpg public/media/keep-out-trailer.mp4
 git checkout $DDV -- public/games/dicedelve.html public/media/dicedelve-cover.jpg public/media/dicedelve-shot1.jpg public/media/dicedelve-shot2.jpg public/media/dicedelve-trailer.mp4
 git checkout $BFV -- public/games/blastfield.html public/media/blastfield-cover.jpg public/media/blastfield-shot1.jpg public/media/blastfield-shot2.jpg public/media/blastfield-trailer.mp4
-git checkout $BHV -- public/games/burnhollow.html public/media/burnhollow-cover.jpg public/media/burnhollow-shot1.jpg public/media/burnhollow-shot2.jpg
+git checkout $BHV -- public/games/burnhollow.html public/media/burnhollow-cover.jpg public/media/burnhollow-shot1.jpg public/media/burnhollow-shot2.jpg public/media/burnhollow-trailer.mp4
 DIR="$DIR" REPO="$REPO" python3 - <<'EOF'
 import os, json
 DIR=os.environ['DIR']; p='public/index.html'; s=open(p,encoding='utf8').read()
