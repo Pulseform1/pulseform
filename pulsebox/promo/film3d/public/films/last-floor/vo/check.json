@@ -178,5 +178,55 @@
   "sim": 0.857,
   "pesq": 3.61,
   "heard": "stunned the doors closed"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.49,
+  "rate": 3.11,
+  "sim": 0.883,
+  "pesq": 3.77,
+  "heard": "floor two and maxs back"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 4.61,
+  "sim": 0.817,
+  "pesq": 3.86,
+  "heard": "he says he let it catch him"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.01,
+  "sim": 0.903,
+  "pesq": 4.03,
+  "heard": "floor three the dolls they only move when nobodys looking"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.64,
+  "sim": 0.899,
+  "pesq": 3.32,
+  "heard": "still here is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

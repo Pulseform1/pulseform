@@ -122,7 +122,7 @@ export async function makeShots(renderer, tl) {
       if (lt > fz) { flash(0.55 * (1 - fl / 0.25));
         label(lhead(LP0).add(V(-0.62, 0.3, 0)), "LILY", (fl - 0.1) / 0.4, "#ff8ac4", 90, 0, 0, -0.06);
         label(HO.headWorld(), "BEHIND HER", (fl - 0.5) / 0.4, "#ff3b3b", 104, 0, -190, 0.04); }
-      return R0({ capY: H * 0.86, post: lt > fz ? { grade: { freeze: 0.35 * clamp(fl * 4), grain: 0 } } : {}, fx: { vignette: 0.36 } });
+      return R0({ capY: H * 0.9, post: lt > fz ? { grade: { freeze: 0.35 * clamp(fl * 4), grain: 0 } } : {}, fx: { vignette: 0.36 } });
     },
 
     // 3. Rewind to the start. (the corridor rushing backwards, away from the elevator)
@@ -221,8 +221,8 @@ export async function makeShots(renderer, tl) {
       // it comes in from the left, stops in front of the slats, turns its head... and walks on
       const arrive = lerp(LZ + 3.2, LZ + 0.15, eo(clamp(l / (L * 0.4)))), leave = sm(L * 0.78, L, l), hz = lerp(arrive, LZ - 2.8, leave);
       const look = sm(L * 0.42, L * 0.55, l) * (1 - sm(L * 0.72, L * 0.8, l));
-      HO.pose({ pos: V(0.35, 0, hz), yaw: Math.PI - 0.06 + look * -1.0, walk: l * 0.5, amt: look > 0.5 ? 0.05 : 0.75, lean: 0.3 + look * 0.3, head: [0.25 + look * 0.25, look * 0.35], headYaw: look * -0.5, t: lt, twitch: look > 0.3 ? 0.8 : 0.2, mouth: look * 0.2 });
-      prompt("Hiding. E to step out. Hold your breath.", (l - 0.25) / 0.3, H * 0.72);
+      HO.pose({ pos: V(0.35, 0, hz), yaw: Math.PI - 0.06 + look * 1.45, walk: l * 0.5, amt: look > 0.5 ? 0.05 : 0.75, lean: 0.3 + look * 0.55, crouch: look * 0.6, head: [0.25 - look * 0.5, look * 0.35], eyes: 1, glow: 1 + look, headYaw: 0, t: lt, twitch: look > 0.3 ? 0.8 : 0.2, mouth: look * 0.2 });
+      prompt("Hiding. E to step out. Hold your breath.", (l - 0.25) / 0.3, H * 0.13);
       return R0({ capY: H * 0.84, fx: { vignette: 0.55 } });
     },
 
@@ -324,7 +324,7 @@ export async function makeShots(renderer, tl) {
       const o = { c: lilyHi, pos: lp, dir: -1, back: true, expr: "determined", armA: [1.9, 0.2], armB: [1.9, 0.2], tint: tint.cool, t: lt };
       lilyAt(o);
       HO.pose({ pos: hp, yaw: Math.PI - 0.05, lean: lerp(0.5, 0.75, lunge) - st * 0.6, reach: lerp(0.6, 1, lunge) * (1 - st), stun: st, head: [lerp(0.2, -0.05, lunge), 0.2], mouth: lerp(0.4, 1, lunge) * (1 - st * 0.7), eyes: 1, glow: 2, t: lt, twitch: 0.5 });
-      G.flashL.position.copy(lp).add(V(0, 0.9, 0.4)); G.flashL.intensity = 8 * fk;
+      G.flashL.position.copy(lp).add(V(0, 0.9, 0.4)); G.flashL.intensity = lt > fl ? 8 * Math.exp(-(lt - fl) * 16) : 0;
       if (lt < fl) ink2("FILM: 1", W * 0.75, H * 0.66, 70, "#cfe8ff", (lt - 0.2) / 0.3, 0.04);
       flash(fk * 0.75);
       if (lt > fl) banner("FLASH!", "#ffffff", lt - fl, H * 0.22, 170, D - fl + 0.2);

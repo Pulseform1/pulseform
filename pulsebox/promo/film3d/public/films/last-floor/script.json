@@ -93,7 +93,7 @@
    "text": "Somewhere below you, something gets up.",
    "shot": "wake",
    "cap": "Somewhere below you, something gets up.",
-   "gap": 0.5,
+   "gap": 0.35,
    "mood": "",
    "prompt": "",
    "dur": 3.088
@@ -104,7 +104,7 @@
    "text": "The Hollow hunts by sight and sound.",
    "shot": "hollow",
    "cap": "The Hollow hunts by sight and sound.",
-   "gap": 0.6,
+   "gap": 0.4,
    "mood": "",
    "prompt": "",
    "dur": 2.268
@@ -126,7 +126,7 @@
    "text": "Lily hid in a locker. It never saw her go in.",
    "shot": "locker",
    "cap": "Lily hid in a locker. It never saw her go in.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 3.063
@@ -137,7 +137,7 @@
    "text": "Max grabbed a fuse, and ran. Too loud.",
    "shot": "run",
    "cap": "Max grabbed a fuse, and ran. Too loud.",
-   "gap": 0.6,
+   "gap": 0.4,
    "mood": "",
    "prompt": "",
    "dur": 2.766
@@ -148,7 +148,7 @@
    "text": "Out of hearts. Max was taken.",
    "shot": "taken",
    "cap": "Out of hearts. Max was taken.",
-   "gap": 1.1,
+   "gap": 1.0,
    "mood": "",
    "prompt": "",
    "dur": 2.108
@@ -159,7 +159,7 @@
    "text": "Reach the next floor, and Max comes back.",
    "shot": "rule",
    "cap": "Reach the next floor, and Max comes back.",
-   "gap": 0.3,
+   "gap": 0.2,
    "mood": "",
    "prompt": "",
    "dur": 2.563
@@ -170,7 +170,7 @@
    "text": "Lily turned her light off. In the dark, it has to listen.",
    "shot": "dark",
    "cap": "Lily turned her light off. In the dark, it has to listen.",
-   "gap": 0.15,
+   "gap": 0.1,
    "mood": "",
    "prompt": "",
    "dur": 3.138
@@ -192,7 +192,7 @@
    "text": "Then a whisper: behind you, Lily.",
    "shot": "whisper",
    "cap": "Then a whisper: behind you, Lily.",
-   "gap": 0.5,
+   "gap": 0.35,
    "mood": "",
    "prompt": "",
    "dur": 1.922
@@ -225,9 +225,10 @@
    "text": "Floor two. And Max is back.",
    "shot": "floor2",
    "cap": "Floor two. And Max is back.",
-   "gap": 0.6,
+   "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.342
   },
   {
    "id": "s17",
@@ -237,7 +238,8 @@
    "cap": "He says he let it catch him.",
    "gap": 0.12,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.64
   },
   {
    "id": "s18",
@@ -245,9 +247,10 @@
    "text": "Floor three: the dolls. They only move when nobody's looking.",
    "shot": "tease",
    "cap": "Floor three: the dolls. They only move when nobody's looking.",
-   "gap": 0.3,
+   "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.628
   },
   {
    "id": "n90",
@@ -255,9 +258,10 @@
    "text": "Still Here is free on Pulsebox.",
    "shot": "cta",
    "cap": "Still Here is free on Pulsebox.",
-   "gap": 1.0,
+   "gap": 0.7,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.694
   },
   {
    "id": "n91",
@@ -267,7 +271,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ],
  "master": {
