@@ -21,7 +21,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   P.mirrors = L.mirrors.map(m => { const o = mirrorModel(m); G.world.add(o); return { m, o }; });
   P.weights = L.weights.map(w => { const o = weightModel(w); G.world.add(o); const ob = { w, o, state: 'hang', y: w.y, vy: 0, hits: o.userData.hits, alive: true, isWeight: true }; return ob; });
   if (L.core) { const c = coreModel(); c.position.set(L.core.x, L.core.y, L.core.z); G.world.add(c); P.coreObj = { g: c, hits: c.userData.hits, alive: true, isCore: true, t: { k: 'core' } }; }
-  if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = PI; G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
+  if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = L.boss.kind === 'dragon' ? PI : 0; /* face the perch (the wyrm is built head-first along -z) */ if (G.q.props >= .6) outlineObj(bm, 1.03); G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
   // the blaster in your hands
   if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
   G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, -PI / 2 - .06, 0); G.vm.position.set(.42, -.36, -.85); G.cam.add(G.vm);
@@ -31,41 +31,73 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   hudShow(); SFX('start'); music(L.boss ? 'boss' : 'play');
   if (mode === 'campaign') { const b = S.best[L.n] || {}; b.seed = L.seed; S.best[L.n] = b; saveSoon(); }
 }
+const isZombie = k => k === 'robot' || k === 'holo' || k === 'crawler' || k === 'popup';
 function addObj(t, r) {
   const P = PLAY; let g;
   switch (t.k) { case 'robot': g = robotModel(t, r); break; case 'drone': g = droneModel(t, r); break; case 'holo': g = holoModel(t, r); break; case 'balloon': g = balloonModel(t); break; case 'switch': g = switchModel(t); break; case 'crawler': g = crawlerModel(t); break; case 'popup': g = popupModel(t); break; default: g = robotModel(t, r); }
-  g.position.set(t.x, t.y, t.z); g.rotation.y = Math.atan2(-t.x, -t.z) + PI; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  if (t.shield) { const sh = M('sph', new THREE.MeshBasicMaterial({ color: '#7fe8ff', transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }), 0, (t.k === 'robot' ? 1.8 : 0) * t.r, 0, 4.4 * t.r, 4.4 * t.r, 4.4 * t.r); g.add(sh); g.userData.shield = sh; }
+  g.position.set(t.x, t.y, t.z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(-t.x, -t.z); /* face the perch */ g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  if (t.shield) { const sh = M('sph', new THREE.MeshBasicMaterial({ color: '#7fe8ff', transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }), 0, (isZombie(t.k) ? 1.4 : 0) * t.r, 0, 4.4 * t.r, 4.4 * t.r, 4.4 * t.r); g.add(sh); g.userData.shield = sh; }
+  if (G.q.props >= .6) outlineObj(g);
   if (t.delay > 0) g.visible = false;
   G.world.add(g);
-  const o = { t, g, alive: true, shield: t.shield, bx: t.x, by: t.y, bz: t.z, hits: g.userData.hits, born: P.t, slowT: 0, lx: t.x, ly: t.y, lz: t.z, vx: 0, vy: 0, vz: 0, mt: 0, solid: true, active: !(t.delay > 0) };
+  let cm = null; if (t.cover) { cm = coverModel(t.cover, P.L.world, rng(hash32('cover' + t.x + ',' + t.z))); cm.traverse(q => { if (q.isMesh) q.castShadow = q.receiveShadow = true; }); if (G.q.props >= .6) outlineObj(cm, 1.03); G.world.add(cm); }
+  const o = { t, g, cm, coverOn: !!cm, aim: t.aim || 0, pk: 1, shield: t.shield, alive: true, bx: t.x, by: t.y, bz: t.z, hits: g.userData.hits, born: P.t, slowT: 0, lx: t.x, ly: t.y, lz: t.z, vx: 0, vy: 0, vz: 0, mt: 0, solid: true, active: !(t.delay > 0) };
   P.objs.push(o); return o;
 }
+// take a target (and its cover) out of the world for good: Endless, Time Trial and Practice reuse the field
+function dropObj(o) { G.world.remove(o.g); if (o.cm) { G.world.remove(o.cm); o.cm = null; } o.coverOn = false; }
 function endPlayObjects() { hudHide(); if (document.pointerLockElement) document.exitPointerLock(); }
 function dropDyn(root) { G.dyn = G.dyn.filter(o => { let p = o; while (p) { if (p === root) return false; p = p.parent; } return true; }); }
 /* ---------- input ---------- */
+let DE_LOCK = null;
 function bindPlayInput() {
+  const gl = $('gl'), lock = () => { if (!TOUCH && !document.pointerLockElement && gl.requestPointerLock) { try { const r = gl.requestPointerLock(); r && r.catch && r.catch(() => {}); } catch (er) {} } };
+  DE_LOCK = lock;
   addEventListener('pointerdown', e => {
     if (!PLAY || PLAY.state === 'end' || e.target.closest('.hud-btn,.panel,.modal')) return;
-    if (PLAY.state === 'intro') { PLAY.introT = 9; return; }
-    if (e.pointerType === 'mouse') { if (e.button !== 0) return; if (!document.pointerLockElement && $('gl').requestPointerLock && !IS_TOUCH) { try { $('gl').requestPointerLock(); } catch (er) {} } beginHold(e.pointerId, e.clientX, e.clientY); }
+    if (PLAY.state === 'intro') { PLAY.introT = 9; if (e.pointerType === 'mouse') lock(); return; }
+    if (e.pointerType === 'mouse') {
+      if (e.button === 2) { if (IN.hold) { IN.cancel = true; endHold(); } return; }   // right-click: cancel the shot
+      if (e.button !== 0) return; lock(); beginHold(e.pointerId, e.clientX, e.clientY);
+    }
     else if (e.target.closest('#fireBtn')) beginHold(e.pointerId, e.clientX, e.clientY);
     else if (IN.dragPid === null) { IN.dragPid = e.pointerId; IN.lx = e.clientX; IN.ly = e.clientY; }
   });
+  addEventListener('contextmenu', e => { if (PLAY && PLAY.state !== 'end') e.preventDefault(); });
+  // right button pressed while the left is held: browsers send no new pointerdown for a second button, but they do send mousedown
+  addEventListener('mousedown', e => { if (e.button === 2 && PLAY && IN.hold) { IN.cancel = true; endHold(); } });
   addEventListener('pointermove', e => {
     if (!PLAY || PLAY.state !== 'aim') return;
     let dx = 0, dy = 0;
     if (document.pointerLockElement) { dx = e.movementX; dy = e.movementY; }
+    else if (e.pointerType === 'mouse') { dx = e.movementX || 0; dy = e.movementY || 0; IN.lx = e.clientX; IN.ly = e.clientY; }
     else if (e.pointerId === IN.pid || e.pointerId === IN.dragPid) { dx = e.clientX - IN.lx; dy = e.clientY - IN.ly; IN.lx = e.clientX; IN.ly = e.clientY; }
-    else if (e.pointerType === 'mouse' && !IS_TOUCH) { dx = e.movementX || 0; dy = e.movementY || 0; }
-    if (e.pointerId === IN.pid) { const fb = $('cancelBtn'); if (fb) { const rc = fb.getBoundingClientRect(); IN.cancel = e.clientX > rc.left && e.clientX < rc.right && e.clientY > rc.top && e.clientY < rc.bottom; fb.classList.toggle('on', IN.cancel); } }
+    // some browsers report a huge jump on the first move after the pointer locks
+    if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
+    if (e.pointerId === IN.pid && TOUCH) { const fb = $('cancelBtn'); if (fb) { const rc = fb.getBoundingClientRect(); IN.cancel = e.clientX > rc.left && e.clientX < rc.right && e.clientY > rc.top && e.clientY < rc.bottom; fb.classList.toggle('on', IN.cancel); } }
     aimBy(dx, dy);
   });
+  // mouse wheel: change the scope's zoom while holding (and remember it for the next shot)
+  addEventListener('wheel', e => { if (!PLAY || PLAY.state !== 'aim') return; IN.zoomK = cl((IN.zoomK || 1) * (e.deltaY > 0 ? .88 : 1.14), .45, 1.6); e.preventDefault(); }, { passive: false });
   const up = e => { if (e.pointerId === IN.dragPid) IN.dragPid = null; if (e.pointerId === IN.pid) endHold(); };
   addEventListener('pointerup', up); addEventListener('pointercancel', e => { if (e.pointerId === IN.pid) { IN.cancel = true; endHold(); } if (e.pointerId === IN.dragPid) IN.dragPid = null; });
-  addEventListener('keydown', e => { if (!PLAY) return; if (e.code === 'Escape' && PLAY.state === 'aim') { if (IN.hold) { IN.cancel = true; endHold(); } else pauseGame(); } if (e.code === 'Space' && PLAY.state === 'aim' && !IN.hold && !e.repeat) beginHold('key', 0, 0); });
-  addEventListener('keyup', e => { if (e.code === 'Space' && IN.pid === 'key') endHold(); });
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && PLAY && PLAY.state === 'aim' && !IS_TOUCH && !IN.hold) pauseGame(); });
+  addEventListener('keydown', e => {
+    if (!PLAY) return;
+    if (e.code === 'Escape' && PLAY.state === 'aim') { if (IN.hold) { IN.cancel = true; endHold(); } else pauseGame(); }
+    if ((e.code === 'Space' || e.code === 'KeyF') && PLAY.state === 'aim' && !IN.hold && !e.repeat) { e.preventDefault(); beginHold('key', 0, 0); }
+    if ((e.code === 'KeyP') && PLAY.state === 'aim') pauseGame();
+    // arrow keys / WASD nudge the aim (fine aim for trackpads)
+    const k = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
+    if (k && PLAY.state === 'aim') { IN.keys = IN.keys || {}; IN.keys[e.code] = k; e.preventDefault(); }
+  });
+  addEventListener('keyup', e => { if ((e.code === 'Space' || e.code === 'KeyF') && IN.pid === 'key') endHold(); if (IN.keys) delete IN.keys[e.code]; });
+  addEventListener('blur', () => { IN.keys = {}; if (IN.hold && IN.pid !== 'key') { IN.cancel = true; endHold(); } });
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement || !PLAY || PLAY.state !== 'aim' || TOUCH) return;
+    // Esc while locked: the browser eats the key, so treat losing the lock as "cancel the shot and pause"
+    if (IN.hold && IN.pid !== 'key') { IN.cancel = true; endHold(); }
+    pauseGame();
+  });
 }
 function beginHold(pid, x, y) { if (!PLAY || PLAY.state !== 'aim' || PLAY.cd > 0 || PLAY.ammo <= 0) { if (PLAY && PLAY.ammo <= 0) SFX('empty'); return; } IN.hold = true; IN.holdT = 0; IN.pid = pid; IN.lx = x; IN.ly = y; IN.cancel = false; SFX('zoomIn'); $('fireBtn') && $('fireBtn').classList.add('held'); $('cancelBtn') && $('cancelBtn').classList.add('show'); }
 function endHold() {
@@ -74,7 +106,7 @@ function endHold() {
   fire();
 }
 function aimBy(dx, dy) {
-  const P = PLAY, fovK = G.cam.fov / 62, sens = .0032 * S.set.sens * (IS_TOUCH ? 1.25 : 1) * fovK * (S.set.aimAssist && overTarget() ? .55 : 1);
+  const P = PLAY, fovK = G.cam.fov / 62, sens = .0032 * S.set.sens * (TOUCH ? 1.25 : 1) * fovK * (S.set.aimAssist && overTarget() ? .55 : 1);
   P.yaw = cl(P.yaw - dx * sens, -FIELD_YAW, FIELD_YAW); P.pitch = cl(P.pitch - dy * sens * (S.set.invert ? -1 : 1), -.55, .42);
 }
 // is the crosshair over a live target right now (for the gentle aim slow-down)?
@@ -97,7 +129,9 @@ const remainingNeeded = () => { const P = PLAY; if (P.boss) return P.boss.left; 
 function predictHit(pr) {
   const P = PLAY, p = pr.p.clone(), v = pr.v.clone(); let tt = 0; const dt = 1 / 120;
   for (let i = 0; i < 360; i++) { v.y -= P.drop * dt; v.x += P.wind * dt * .5; const q = p.clone().addScaledVector(v, dt); tt += dt;
-    for (const ob of P.objs) { if (!ob.alive || ob.t.friendly || !ob.active) continue; for (const h of ob.hits) { const c = h.o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(ob.vx * tt, ob.vy * tt, ob.vz * tt)); if (segSphere(p, q, c, h.r) !== null) return { ob, tt }; } }
+    let wt = null; for (const w of P.L.walls) { const r_ = segWall(p, q, w); if (r_ && (wt === null || r_.t < wt)) wt = r_.t; } for (const ob of P.objs) if (ob.coverOn) { const r_ = segWall(p, q, ob.t.cover); if (r_ && (wt === null || r_.t < wt)) wt = r_.t; }
+    for (const ob of P.objs) { if (!ob.alive || ob.t.friendly || !ob.active || (ob.t.k === 'holo' && !ob.solid)) continue; for (const h of ob.hits) { const c = h.o.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(ob.vx * tt, ob.vy * tt, ob.vz * tt)); const st = segSphere(p, q, c, h.r); if (st !== null && (wt === null || st < wt)) return { ob, tt }; } }
+    if (wt !== null) return null;
     if (P.boss) for (const c of P.boss.cores) if (c.alive && c.open > .6) { const cp = c.c.getWorldPosition(new THREE.Vector3()); if (segSphere(p, q, cp, .8 * c.g.scale.x * P.boss.B.scale) !== null) return { ob: c, tt }; }
     p.copy(q); if (p.y < 0) return null; }
   return null;
@@ -136,6 +170,7 @@ function stepProjectiles(dt) {
       if (P.boss && !P.boss.dead) for (const c of P.boss.cores) if (c.alive) take(segSphere(a, b, c.c.getWorldPosition(V3), .95 * c.g.scale.x * P.boss.B.scale * (c.open > .6 ? 1 : 1.2)), 'bcore', c);
       for (const m of P.mirrors) if (m !== pr.lastMirror) take(segQuad(a, b, m.m), 'mirror', m);
       for (const w of P.L.walls) { const r_ = segWall(a, b, w); if (r_) take(r_.t, 'wall', w, r_.ax); }
+      for (const ob of P.objs) if (ob.coverOn) { const r_ = segWall(a, b, ob.t.cover); if (r_) take(r_.t, 'wall', ob.t.cover, r_.ax); }
       if (b.y <= 0) take(a.y / Math.max(1e-6, a.y - b.y), 'ground');
       if (best) { const hp = a.clone().lerp(b, best.t); pr.p.copy(hp); trailPush(pr.trail, hp, 0); onImpact(pr, best, hp); }
       else { pr.dist += pr.v.length() * h; pr.p.copy(b); }
@@ -171,11 +206,11 @@ function onImpact(pr, hit, p) {
   // a target
   const ob = hit.ob, t = ob.t;
   pr.anyHit = true;
-  if (t.friendly) { P.friendHits++; P.score = Math.max(0, P.score - 250); popAt(p, 'FRIENDLY! −250', '#4dc3ff', 22); sparks(p, '#4dc3ff', 20, 6); SFX('wrong'); pr.dead = true; streakBreak(); return; }
-  if (t.immune) { sparks(p, ['#c8d0dc'], 12, 6); popAt(p, 'TOO TOUGH — try the weight', '#ffd23f', 16); SFX('ping'); pr.dead = true; pr.anyHit = false; return; }
+  if (t.friendly) { P.friendHits++; P.score = Math.max(0, P.score - 250); popAt(p, 'SURVIVOR! −250', '#4dc3ff', 22); sparks(p, '#4dc3ff', 20, 6); SFX('wrong'); pr.dead = true; streakBreak(); return; }
+  if (t.immune) { sparks(p, ['#c8d0dc'], 12, 6); popAt(p, 'TOO TOUGH — drop the weight', '#ffd23f', 16); SFX('ping'); pr.dead = true; pr.anyHit = false; return; }
   if (t.k === 'switch') { hitSwitch(ob, pr, p); pr.dead = true; return; }
-  if (t.armor && hit.h.part === 'armor' && pr.pow < 8) { sparks(p, ['#c8d0dc', '#ffffff'], 16, 7); popAt(p, 'ARMOR — hit the glowing spot', '#ffd23f', 16); SFX('ping'); pr.dead = true; streakBreak(); return; }
-  const weak = hit.h.part === 'weak';
+  if (t.armor && hit.h.part === 'armor' && pr.pow < 8) { sparks(p, ['#c8d0dc', '#ffffff'], 16, 7); popAt(p, 'ARMOR — go for the head', '#ffd23f', 16); SFX('ping'); pr.dead = true; streakBreak(); return; }
+  const weak = hit.h.part === 'weak' || hit.h.part === 'head';
   if (ob.shield > 0 && pr.pow < 6) { ob.shield--; if (!ob.shield && ob.g.userData.shield) ob.g.userData.shield.visible = false; ring(p, '#7fe8ff', 3, true); sparks(p, '#7fe8ff', 18, 7); popAt(p, 'SHIELD DOWN', '#7fe8ff', 18); SFX('shield'); scoreHit(pr, p, 40); pr.dead = true; return; }
   if (pr.sp === 'slow') ob.slowT = 3;
   killObj(ob, p, pr, weak);
@@ -186,18 +221,17 @@ function onImpact(pr, hit, p) {
 }
 function killObj(ob, p, pr, weak) {
   const P = PLAY, t = ob.t; ob.alive = false;
-  const cols = t.k === 'balloon' ? [BALLOON_COLS[t.col % 6], '#ffffff'] : t.k === 'holo' ? [ob.g.userData.hm.color.getStyle(), '#ffffff'] : t.k === 'drone' ? ['#e8eef5', '#3a414d', '#ff3b3b'] : ['#e8833a', '#2a2e36', '#8a94a3', '#ffe14a'];
-  if (t.k === 'balloon') { sparks(p, cols, 40, 9, 1); ring(p, cols[0], 4, true); SFX('pop'); debris(p, ['#20242c'], 3, .6, .25); }
-  else if (t.k === 'holo') { sparks(p, cols, 50, 8, 0); ring(p, cols[0], 5, true); SFX('holo'); }
-  else { boom(p, cols, t.k === 'crawler' ? 1.1 : t.k === 'popup' ? .6 : 1); SFX(t.k === 'drone' ? 'droneDie' : 'robotDie'); }
-  ob.g.visible = false; ob.deadT = P.t;
+  if (isZombie(t.k)) { sparks(p, ['#ffffff', '#ffe14a', '#b8ff8a'], 22, 6, 2); ring(p, '#ffffff', 2.4, true); SFX('zombieDie'); P.dying = P.dying || []; P.dying.push({ o: ob, t: 0 }); }   // knocked over, then a cartoon poof
+  else if (t.k === 'switch') { boom(p, ['#e8eef5', '#37f0ff'], .7); SFX('droneDie'); ob.g.visible = false; }
+  else { boom(p, t.k === 'balloon' ? [BALLOON_COLS[t.col % 6], '#ffffff', '#b0844a'] : ['#e8eef5', '#3a414d', '#ff3b3b'], t.k === 'balloon' ? .9 : 1); SFX('droneDie'); ob.g.visible = false; }
+  ob.deadT = P.t; if (ob.cm && (P.mode === 'trial' || P.mode === 'endless')) { G.world.remove(ob.cm); ob.cm = null; ob.coverOn = false; }
   const kk = { robot: 'robots', drone: 'drones', holo: 'holo', balloon: 'balloons', crawler: 'robots', popup: 'holo' }[t.k] || 'robots';
   S.st[kk] = (S.st[kk] || 0) + 1; S.st.kills++; P.killsBy[kk] = (P.killsBy[kk] || 0) + 1; chProgress(kk === 'holo' ? 'hits' : kk, 1);
   if (weak) { P.weakHits++; S.st.headshots++; chProgress('weak', 1); }
   if (pr && pr.mirrored) { S.st.ricochets++; }
   pr && pr.kills++; if (pr && pr.kills > P.chainBest) P.chainBest = pr.kills;
   const pts = t.k === 'popup' ? t.pts : 100;
-  if (pr) scoreHit(pr, p, pts + (weak ? 150 : 0), weak ? 'WEAK SPOT' : pr.mirrored ? 'BANK SHOT' : null);
+  if (pr) scoreHit(pr, p, pts + (weak ? 150 : 0), weak ? (isZombie(t.k) ? 'HEADSHOT' : 'WEAK SPOT') : pr.mirrored ? 'BANK SHOT' : null);
   if (P.mode === 'trial' || P.mode === 'endless') modeKill(ob);
 }
 function scoreHit(pr, p, base, label) {
@@ -219,7 +253,7 @@ function zapLine(a, b) { const pts = []; for (let i = 0; i <= 8; i++) { const p 
 function hitSwitch(ob, pr, p) {
   const P = PLAY, t = ob.t;
   if (ob.lit) { sparks(p, '#5aff9a', 8, 4); return; }
-  if (t.order === P.nextSwitch) { ob.lit = true; P.nextSwitch++; ob.g.userData.ring.material = glowMat('#5aff9a', 2.6); sparks(p, '#5aff9a', 30, 8); ring(p, '#5aff9a', 4, true); SFX('switch'); S.st.switches++; P.killsBy.switches++; scoreHit(pr, p, 150, 'SWITCH ' + (t.order + 1));
+  if (t.order === P.nextSwitch) { ob.lit = true; P.nextSwitch++; ob.g.userData.ring.material = glowMat('#5aff9a', 2.6); sparks(p, '#5aff9a', 30, 8); ring(p, '#5aff9a', 4, true); SFX('switch'); S.st.switches++; P.killsBy.switches++; scoreHit(pr, p, 150, 'SIGN ' + (t.order + 1));
     if (P.objs.filter(o => o.t.k === 'switch').every(o => o.lit)) ob.alive = false; else ob.alive = true;
     if (P.objs.filter(o => o.t.k === 'switch').every(o => o.lit)) P.objs.forEach(o => { if (o.t.k === 'switch') o.alive = false; }); }
   else { P.nextSwitch = 0; P.objs.forEach(o => { if (o.t.k === 'switch') { o.lit = false; o.g.userData.ring.material = glowMat('#37f0ff', 2); } }); sparks(p, '#ff3b3b', 26, 8); popAt(p, 'WRONG ORDER — sequence reset', '#ff5a5a', 18); SFX('wrong'); pr.anyHit = true; streakBreak(); pr.counted = true; P.hits++; }
@@ -236,11 +270,12 @@ function stepPlay(dt) {
   if (P.state === 'aim') {
     if (P.cd > 0) P.cd -= gdt;
     if (IN.hold) IN.holdT += dt;
+    if (IN.keys) { let kx = 0, ky = 0; for (const c in IN.keys) { kx += IN.keys[c][0]; ky += IN.keys[c][1]; } if (kx || ky) aimBy(kx * dt * 260, ky * dt * 260); }
     if (P.L.time0 && P.mode !== 'practice') { P.timeLeft -= gdt; if (P.timeLeft <= 0) { P.timeLeft = 0; if (P.mode === 'trial') return trialEnd(); failLevel('Time ran out.'); } }
   }
   // zoom and sway
   const zt = IN.hold && P.state === 'aim' ? 1 : 0; P.zk = lp(P.zk, zt, Math.min(1, dt * (zt ? 7 : 9)));
-  const mag = lp(1, P.B.mag, sm(P.zk)); G.cam.fov = 62 / mag; G.cam.updateProjectionMatrix();
+  const mag = lp(1, Math.max(1.4, P.B.mag * (IN.zoomK || 1)), sm(P.zk)); G.cam.fov = 62 / mag; G.cam.updateProjectionMatrix();
   const steady = IN.hold ? (IN.holdT < .5 ? 1 - IN.holdT : IN.holdT < 4 ? .5 : .5 + (IN.holdT - 4) * .25) : 1;
   const amp = (.0065 - P.B.stab * .00055) * steady * (P.L.mods.sway ? 2.2 : 1) * (1 / Math.max(1, mag * .35)), tt = P.real;
   P.sway.x = (Math.sin(tt * .9) * .7 + Math.sin(tt * 2.3 + 1) * .3) * amp * (P.zk > .3 ? 1 : .3); P.sway.y = (Math.cos(tt * 1.3) * .6 + Math.sin(tt * 2.9) * .4) * amp * (P.zk > .3 ? 1 : .3);
@@ -267,6 +302,8 @@ function stepPlay(dt) {
 }
 function stepTargets(dt) {
   const P = PLAY, T = P.t;
+  // knocked-down zombies tip over backwards, then vanish in a puff
+  if (P.dying) P.dying = P.dying.filter(d => { d.t += dt; const k = Math.min(1, d.t / .32); d.o.g.rotation.x = -k * k * 1.45; if (d.t > .55) { d.o.g.visible = false; const p = d.o.g.position.clone(); p.y += .5 * d.o.t.r; sparks(p, ['#e8e8e8', '#ffffff', '#c8d8c0'], 26, 4, 3); debris(p, ['#d8d8d8', '#ffffff'], 5, .4, .45); return false; } return true; });
   for (const o of P.objs) {
     const t = o.t; if (!o.alive) continue;
     if (!o.active) { if (T >= t.delay) { o.active = true; o.g.visible = true; o.born = T; } else continue; }
@@ -280,15 +317,19 @@ function stepTargets(dt) {
       case 'fig8': x = o.bx + Math.sin(mt * w + mv.ph) * mv.ax; y = o.by + Math.sin(2 * (mt * w + mv.ph)) * mv.ax * .3; break;
       case 'rise': y = o.by + (T - t.delay) * mv.sp; x = o.bx + Math.sin(mt * .8 + mv.ph) * mv.ax; break;
       case 'walk': { const g = PLAY.gens[t.g]; if (g) { const dx = g.x - o.bx, dz = g.z - o.bz, d = Math.hypot(dx, dz); if (d > 4) { o.bx += dx / d * mv.sp * dt * sl; o.bz += dz / d * mv.sp * dt * sl; } else { genHit(g, o); continue; } x = o.bx; z = o.bz; } break; }
-      case 'pop': { const age = T - o.born, life = t.life; const up = age < .25 ? age / .25 : age > life - .25 ? (life - age) / .25 : 1; o.g.scale.y = Math.max(.01, up); if (age > life) { o.alive = false; o.g.visible = false; } break; }
+      case 'pop': { const age = T - o.born, life = t.life; const up = age < .3 ? age / .3 : age > life - .3 ? (life - age) / .3 : 1; y = o.by - (1 - sm(cl(up, 0, 1))) * 2.9 * t.r; if (age > life) { o.alive = false; o.g.visible = false; } break; }   // climbs out of the ground
     }
     if (dt > 0) { o.vx = (x - o.lx) / dt; o.vy = (y - o.ly) / dt; o.vz = (z - o.lz) / dt; }
     o.lx = x; o.ly = y; o.lz = z; o.g.position.set(x, y, z);
     // animation
-    if (t.k === 'robot' || t.k === 'crawler') { const moving = Math.abs(o.vx) + Math.abs(o.vz) > .2, ud = o.g.userData; if (ud.legs) ud.legs.forEach((l, i) => l.rotation.x = moving ? Math.sin(P.t * 8 + i * PI) * .5 : 0); if (moving) o.g.rotation.y = Math.atan2(o.vx, o.vz); if (ud.head) ud.head.rotation.y = Math.sin(P.t * .8 + o.bx) * .4; }
-    if (t.k === 'drone') { o.g.userData.rotors.forEach((p, i) => p.rotation.y += dt * 40 + i); o.g.rotation.z = -o.vx * .02; }
-    if (t.k === 'holo') { const cyc = t.on + t.off, ph = (P.t + t.ph) % cyc, on = ph < t.on; const flick = on && ph > t.on - .35 ? (Math.sin(P.t * 50) > 0) : on; o.solid = on; o.g.userData.hm.opacity = flick ? .8 : .1; o.g.userData.disc.rotation.y = Math.sin(P.t * 2) * .3; }
-    if (t.k === 'balloon') { o.g.rotation.z = Math.sin(P.t * 1.4 + o.bx) * .08; if (y > (P.L.ceiling || 40)) { o.alive = false; o.g.visible = false; P.escapes++; showMsg('A balloon got away! (' + P.escapes + ')'); SFX('wrong'); if (P.escapes > (P.L.escapes || 0) && P.mode !== 'practice') failLevel('Too many balloons floated away.'); } }
+    if (isZombie(t.k)) { const moving = Math.abs(o.vx) + Math.abs(o.vz) > .2, ud = o.g.userData, ph = P.t * (moving ? 6 : 2) + o.bx;
+      if (ud.legs) ud.legs.forEach((l, i) => l.rotation.x = moving ? Math.sin(ph + i * PI) * .45 : 0); if (moving) o.g.rotation.y = Math.atan2(o.vx, o.vz);
+      if (ud.head) ud.head.rotation.y = Math.sin(P.t * .9 + o.bx) * .35; if (ud.body) ud.body.rotation.z = Math.sin(ph * .5) * .06;
+      for (const sd of [-1, 1]) if (ud['arm' + sd]) ud['arm' + sd].rotation.x = ud.zombie ? -1.45 + Math.sin(ph + sd) * .12 : PI * .9 + Math.sin(P.t * 7 + sd * 1.5) * .35; }   // survivors wave for help
+    if (o.g.userData.rotors) { o.g.userData.rotors.forEach((p, i) => p.rotation.y += dt * 40 + i); if (t.k === 'drone') o.g.rotation.z = -o.vx * .02; }
+    // peekers: up for a moment, then duck behind their cover (they can't be hit while down)
+    if (t.k === 'holo') { const cyc = t.on + t.off, ph = (P.t + t.ph) % cyc, on = ph < t.on; o.solid = on; o.pk = lp(o.pk, on ? 1 : 0, Math.min(1, dt * 12)); y = o.by - (1 - o.pk) * 1.25 * t.r; o.g.position.y = y; }
+    if (t.k === 'balloon') { o.g.rotation.z = Math.sin(P.t * 1.4 + o.bx) * .08; if (y > (P.L.ceiling || 40)) { o.alive = false; o.g.visible = false; P.escapes++; showMsg('A drone got away! (' + P.escapes + ')'); SFX('wrong'); if (P.escapes > (P.L.escapes || 0) && P.mode !== 'practice') failLevel('Too many drones got away.'); } }
     if (t.k === 'switch') { const next = !o.lit && t.order === P.nextSwitch; o.g.userData.ring.scale.setScalar(next ? 2.6 * t.r * 1.2 * (1 + Math.sin(P.t * 6) * .06) : 2.6 * t.r * 1.2); }
   }
   if (P.coreObj && P.coreObj.alive) P.coreObj.g.position.y = P.L.core.y + Math.sin(P.t * 1.5) * .4;
@@ -315,8 +356,8 @@ function stepBoss(dt) {
   if (k === 'dragon') { g.position.y = B.y + Math.sin(T * .8) * 5; g.rotation.y = PI + Math.sin(T * .3 * sp) * .4; Bo.parts.seg.forEach((s, i) => { s.position.x = Math.sin(T * 2 - i * .6) * 1.6 * B.scale; s.position.y = Math.cos(T * 1.6 - i * .5) * 1.2 * B.scale; }); Bo.parts.wings.forEach((w, i) => w.rotation.z = (i ? -1 : 1) * Math.sin(T * 3) * .5); }
   if (k === 'spider') Bo.parts.legs.forEach((l, i) => l.rotation.z = Math.sin(T * 4 * sp + i) * .15);
   if (k === 'carrier') Bo.parts.ring.rotation.y = T * .5;
-  if (k === 'titan' || k === 'omega') { Bo.parts.arm1.rotation.x = Math.sin(T * 1.2) * .4; Bo.parts['arm-1'].rotation.x = -Math.sin(T * 1.2) * .4; }
-  if (k === 'crawler') Bo.parts.tur.rotation.y = Math.sin(T * .6) * .6;
+  if (k === 'titan' || k === 'omega' || k === 'crawler') { Bo.parts.arm1.rotation.x = -1.3 + Math.sin(T * 1.2) * .25; Bo.parts['arm-1'].rotation.x = -1.3 - Math.sin(T * 1.2) * .25; g.rotation.z = Math.sin(T * 1.4 * sp) * .04; }
+  if (k === 'crawler') Bo.parts.tur.rotation.y = Math.sin(T * .6) * .5;
   if (k === 'sentinel') { Bo.parts.shards.forEach((s, i) => { const a = T * .8 + i * TAU / 6; s.position.set(Math.cos(a) * 12 * B.scale, Math.sin(a * 1.3) * 3 * B.scale, Math.sin(a) * 12 * B.scale); s.rotation.y = a; }); g.rotation.y = PI + T * .2; }
   // cores open in turn: a different one or two each cycle
   const cyc = B.open + B.shut; Bo.cycle += dt; const idx = Math.floor(Bo.cycle / cyc), inOpen = (Bo.cycle % cyc) < B.open;
@@ -340,7 +381,7 @@ function stepTourney(dt) {
   if (P.roundT < 0) return;
   if (P.roundT > L.roundT) { const s = P.score - P.roundScore.slice(0, P.round).reduce((a, b) => a + b, 0); P.roundScore[P.round] = s; showMsg(`Round ${P.round + 1}: you ${fmt(s)} — rival ${fmt(L.rival[P.round])}`); P.round++; P.roundT = -3; P.objs.forEach(o => { if (o.t.k === 'popup' && o.alive) { o.alive = false; o.g.visible = false; } }); SFX('round'); return; }
   P.popT -= dt; if (P.popT <= 0) { P.popT = L.popRate * rr(.7, 1.2); const r = P.rnd, z = -r.r(L.dist[0], L.dist[1]), x = r.r(-.4, .4) * -z, far = -z / L.dist[1], s = r.r(.75, 1.15) * (1.1 - L.d * .3);
-    addObj({ k: 'popup', x, y: r.chance(.3) ? r.r(3, 9) : 0, z, r: s, hp: 1, shield: 0, armor: false, friendly: false, mv: { t: 'pop' }, life: lp(3.2, 2, Math.min(1, L.d)), pts: Math.round(50 + far * 150 + (1.2 - s) * 120) }, r); }
+    addObj({ k: 'popup', x, y: 0, z, r: s, hp: 1, shield: 0, armor: false, friendly: false, mv: { t: 'pop' }, life: lp(3.2, 2, Math.min(1, L.d)), pts: Math.round(50 + far * 150 + (1.2 - s) * 120) }, r); }
 }
 function tourneyTotals() { const P = PLAY; return { me: P.score, rival: P.L.rival.reduce((a, b) => a + b, 0) }; }
 /* ---------- winning and losing ---------- */
@@ -373,7 +414,7 @@ function popAt(p, txt, col, size) { const v = p.clone().project(G.cam); if (v.z 
 function showMsg(t) { PLAY.msg = t; PLAY.msgT = 2.6; const el = $('hudMsg'); if (el) { el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } }
 function flashScreen(c) { const el = $('hudFlash'); if (!el) return; el.style.background = c; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
 function pauseGame() { if (!PLAY || PLAY.state !== 'aim') return; PLAY.state = 'paused'; showPause(); }
-function resumeGame() { if (!PLAY) return; PLAY.state = 'aim'; closeModal(); }
+function resumeGame() { if (!PLAY) return; PLAY.state = 'aim'; closeModal(); if (DE_LOCK) DE_LOCK(); }
 /* ---------- the overlay: scope, crosshair, hit markers ---------- */
 function drawOverlay() {
   const cv = $('fx'), g = cv.getContext('2d'), dp = FX2.dpr, W = G.viewW, H = G.viewH; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, W, H);

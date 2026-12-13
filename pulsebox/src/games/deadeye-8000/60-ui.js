@@ -154,7 +154,7 @@ SCREENS.ach = () => {
       <div class="alist">${list.map(({ a, v, got }) => `<div class="ach ${got ? 'got' : v >= a.goal ? 'ready' : ''}"><div><b>${esc(a.name)}</b><span>${esc(a.d)}</span>${got ? '' : bar$(v, a.goal)}<em>${got ? 'Claimed' : fmt(v) + ' / ' + fmt(a.goal)} · ${cr$(Math.round(a.cr * wl))}${a.title ? ' · Title: ' + esc(titleName(a.title)) : ''}</em></div>${!got && v >= a.goal ? `<button class="sm gold" data-a="claim" data-v="${a.id}">Claim</button>` : got ? '<i>✓</i>' : ''}</div>`).join('') || '<p class="dim">Nothing here yet.</p>'}</div>`; }
   if (t === 'titles') body = `<div class="items">${TITLES.map(x => { const own = S.titles.includes(x.id); return `<button class="it ${S.eq.title === x.id ? 'on' : ''} ${own ? 'own' : 'lock'}" data-a="titleEq" data-v="${x.id}"><b>${esc(x.name)}</b><span>${S.eq.title === x.id ? 'Equipped' : own ? 'Tap to equip' : 'From an achievement'}</span></button>`; }).join('')}</div>`;
   if (t === 'stats') { const st = S.st, acc = st.shots ? Math.round(st.hits / st.shots * 100) : 0, hrs = st.playMs / 3600000;
-    const rows = [['Highest level', fmt(Math.min(S.lvl, LEVEL_MAX))], ['Levels cleared', fmt(st.levels)], ['Stars', fmt(st.stars)], ['Shots fired', fmt(st.shots)], ['Hits', fmt(st.hits)], ['Accuracy', acc + '%'], ['Targets destroyed', fmt(st.kills)], ['Robots', fmt(st.robots)], ['Drones', fmt(st.drones)], ['Holograms', fmt(st.holo)], ['Balloons', fmt(st.balloons)], ['Switches', fmt(st.switches)],
+    const rows = [['Highest level', fmt(Math.min(S.lvl, LEVEL_MAX))], ['Levels cleared', fmt(st.levels)], ['Stars', fmt(st.stars)], ['Shots fired', fmt(st.shots)], ['Hits', fmt(st.hits)], ['Accuracy', acc + '%'], ['Targets destroyed', fmt(st.kills)], ['Zombies', fmt(st.robots)], ['Drones', fmt(st.drones)], ['Peekers', fmt(st.holo)], ['Runaway drones', fmt(st.balloons)], ['Sign drones', fmt(st.switches)],
       ['Bosses defeated', fmt(st.bossKills)], ['Championships won', fmt(st.champs)], ['Perfect levels', fmt(st.perfect)], ['Weak-spot hits', fmt(st.headshots)], ['Bank shots', fmt(st.ricochets)], ['Longest shot', fmt(st.longShot) + ' m'], ['Best streak', fmt(st.bestStreak)], ['Endless best wave', fmt(st.endlessBest)],
       ['Time Trial best', fmt(st.trialBest)], ['Data cores found', fmt(S.coll.length)], ['Credits earned', fmt(st.credEarned)], ['Credits spent', fmt(st.credSpent)], ['Time played', hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(st.playMs / 60000) + ' min'], ['Achievements', Object.keys(S.ach).length + ' / ' + ACH.length]];
     const ms = MKEYS.map(k => [MISSIONS[k].name, fmt(S.mtype[k] || 0)]), ws = WORLDS.map(w => [w.name, fmt(S.env[w.id] || 0)]);
@@ -183,7 +183,7 @@ SCREENS.settings = () => {
     <h4>Controls</h4>${rg('sens', 'Aim sensitivity', .3, 2.5, .05)}${ck('invert', 'Invert vertical aim')}${ck('aimAssist', 'Aim slow-down over targets')}
     <h4>Gameplay</h4>${ck('slowmo', 'Slow-motion final shot')}${ck('shake', 'Screen shake')}${ck('intro', 'Level fly-in')}${ck('fps', 'Show frame rate')}
     <h4>Save</h4><p class="dim">Your progress saves on this device automatically, with a backup copy.</p><div class="row"><button class="btn ghost" data-a="exportSave">Copy save code</button><button class="btn ghost" data-a="importSave">Load save code</button><button class="btn danger" data-a="resetSave">Reset everything</button></div>
-    <p class="dim small">Deadeye: 8000 · 8,000 levels · targets are machines and holograms only.</p></div>`;
+    <p class="dim small">Deadeye: 8000 · 8,000 levels · cartoon zombies and drones, no gore.</p></div>`;
 };
 /* ---------- modal ---------- */
 function modal(html, cls = '') { const m = $('modal'); m.className = 'modal show ' + cls; m.innerHTML = `<div class="mbox"><button class="ic mx" data-a="closeModal" aria-label="Close">×</button>${html}</div>`; }
@@ -196,11 +196,11 @@ function showPause() {
 }
 /* ---------- HUD ---------- */
 function hudShow() {
-  const P = PLAY, h = $('hud'); h.style.display = ''; h.className = 'hud' + (IS_TOUCH ? ' touch' : '');
+  const P = PLAY, h = $('hud'); h.style.display = ''; h.className = 'hud' + (TOUCH ? ' touch' : '');
   h.innerHTML = `<div class="h-top"><div class="h-lvl"><b id="hLvl"></b><span id="hMis"></span></div><div class="h-obj" id="hObj"></div><div class="h-sc"><b id="hScore">0</b><button class="hud-btn" data-a="pause" aria-label="Pause">❚❚</button></div></div>
     <div class="h-boss" id="hBoss"></div><div id="hudMsg"></div><div id="hudFlash"></div>
     <div class="h-intro" id="hIntro"><span>${P.mode === 'campaign' ? 'LEVEL ' + fmt(P.L.n) : MODE_INFO.find(m => m.id === P.mode) ? MODE_INFO.find(m => m.id === P.mode).name.toUpperCase() : ''}</span><b>${esc(P.L.title)}</b><p>${esc(MISSIONS[P.L.mission].brief)}</p><em>Tap to skip</em></div>
-    <div class="h-hint" id="hHint">${IS_TOUCH ? 'Drag to look · hold <b>FIRE</b> to zoom · let go to shoot' : 'Move the mouse to look · hold the mouse button to zoom · let go to shoot · Esc to pause'}</div>
+    <div class="h-hint" id="hHint">${hintText()}</div>
     <div id="cancelBtn" class="h-x">✕ CANCEL</div><div id="fireBtn" class="h-x"><i></i><span>FIRE</span></div><div class="h-fps" id="hFps"></div>`;
   hudUpdate();
 }
@@ -214,7 +214,7 @@ function hudUpdate() {
   if (P.hudExtra) parts.push(P.hudExtra);
   else if (L.mission === 'tourney') parts.push(P.round < 3 ? `ROUND ${P.round + 1}/3 · ${P.roundT < 0 ? 'next in ' + Math.ceil(-P.roundT) : Math.max(0, Math.ceil(L.roundT - P.roundT)) + ' s'} · rival ${fmt(L.rival[Math.min(2, P.round)])}` : 'FINAL');
   else if (L.mission === 'defend') parts.push(`WAVE ${Math.min(L.waves.length, P.spawnI)}/${L.waves.length} · ` + P.gens.map(g => '▮'.repeat(Math.max(0, g.hp)) + '▯'.repeat(g.max - Math.max(0, g.hp))).join(' '));
-  else if (L.mission === 'switches') { const n = P.objs.filter(o => o.t.k === 'switch').length; parts.push(`NEXT SWITCH ${Math.min(n, P.nextSwitch + 1)} of ${n}`); }
+  else if (L.mission === 'switches') { const n = P.objs.filter(o => o.t.k === 'switch').length; parts.push(`NEXT SIGN ${Math.min(n, P.nextSwitch + 1)} of ${n}`); }
   else if (!P.boss) { const r = remainingNeeded(); if (r < 99) parts.push(`${r} TARGET${r === 1 ? '' : 'S'} LEFT`); }
   if (P.ammo !== Infinity && L.ammo) parts.push(`${P.ammo} SHOT${P.ammo === 1 ? '' : 'S'}`);
   if (L.time0 && P.mode !== 'practice') parts.push(`<span class="${P.timeLeft < 10 ? 'warn' : ''}">${Math.ceil(P.timeLeft)} s</span>`);
@@ -335,6 +335,14 @@ function bindUI() {
   ui.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.set; if (!k) return; const el = e.target; S.set[k] = el.type === 'checkbox' ? el.checked : +el.value; if (el.nextElementSibling && el.nextElementSibling.tagName === 'EM') el.nextElementSibling.textContent = Math.round(S.set[k] * 100) + '%'; audioVol(); saveSoon(); });
   ui.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.set; if (k) { if (k === 'music') { const m = AU.musKind; AU.musKind = null; music(m || 'menu'); } save(); } });
   addEventListener('pointerdown', () => audioInit(), { once: false, passive: true });
+  // keyboard on a computer: Esc closes / goes back, Enter presses the main button of a popup
+  addEventListener('keydown', e => {
+    if (e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
+    const m = $('modal'), open = m && m.classList.contains('show');
+    if (PLAY && PLAY.state !== 'paused' && PLAY.state !== 'end') return;
+    if (e.code === 'Escape' && !(PLAY && PLAY.state === 'end')) { if (open) { ACT.closeModal(); e.preventDefault(); } else if (!PLAY && UI.cur && UI.cur !== 'home') { go('home'); e.preventDefault(); } }
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && open) { const bs = [...m.querySelectorAll('.btn:not(.ghost):not([disabled])')]; const b = bs[bs.length - 1]; if (b) { e.preventDefault(); b.click(); } }
+  });
 }
 /* ---------- the 3D behind the menus ---------- */
 const MENU = { kind: null, t: 0, yaw: 0, pitch: 0, drag: null, model: null, modelKey: '', focus: 0, L: null, auto: true };
@@ -350,12 +358,12 @@ function menuScene(kind) {
   if (kind === 'home') {
     const n = Math.min(S.lvl, LEVEL_MAX), L = JSON.parse(JSON.stringify(level(n))); MENU.L = L; buildWorld(L);
     const r = rng(L.seed);
-    L.targets.slice(0, 8).forEach(t => { const m = t.k === 'drone' ? droneModel(t, r) : t.k === 'holo' ? holoModel(t, r) : t.k === 'balloon' ? balloonModel(t) : robotModel(t, r); m.position.set(t.x, t.y, t.z); m.rotation.y = Math.atan2(-t.x, -t.z) + PI; G.world.add(m);
+    L.targets.slice(0, 8).forEach(t => { const m = t.k === 'drone' ? droneModel(t, r) : t.k === 'holo' ? holoModel(t, r) : t.k === 'balloon' ? balloonModel(t) : robotModel(t, r); m.position.set(t.x, t.y, t.z); m.rotation.y = Math.atan2(-t.x, -t.z); G.world.add(m);
       const ph = r.r(0, TAU); anim(m, (o, tt) => { if (t.k === 'drone') { o.position.y = t.y + Math.sin(tt + ph) * .8; o.userData.rotors && o.userData.rotors.forEach(p => p.rotation.y += .6); } else o.rotation.y += Math.sin(tt * .3 + ph) * .002; }); });
     G.cam.fov = 55; G.cam.updateProjectionMatrix();
   }
   if (kind === 'show') {
-    clearWorld(); G.scene.background = new THREE.Color('#070b14'); G.scene.fog = new THREE.FogExp2('#070b14', .035); makeEnvMap('#0a1424', '#1c2a40', '#37f0ff'); G.r.toneMappingExposure = 1.1;
+    clearWorld(); MAT_STD = true; G.r.toneMapping = THREE.ACESFilmicToneMapping; G.scene.background = new THREE.Color('#070b14'); G.scene.fog = new THREE.FogExp2('#070b14', .035); makeEnvMap('#0a1424', '#1c2a40', '#37f0ff'); G.r.toneMappingExposure = 1.1;
     G.sun.color.set('#ffffff'); G.sun.intensity = 1.6; G.sun.position.set(3, 6, 4); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .5; G.hemi.color.set('#9fd8ff'); G.hemi.groundColor.set('#101820');
     const fl = M('cyl', mat('#141c28', { metalness: .7, roughness: .3 }), 0, -.62, 0, 1.6, .08, 1.6); fl.receiveShadow = true; G.world.add(fl);
     const rg = M('tor', glowMat('#37f0ff', .9), 0, -.57, 0, 1.6, 1.6, .5, PI / 2); G.world.add(rg); anim(rg, (o, t) => o.material.emissiveIntensity = .8 + Math.sin(t * 2) * .3);
@@ -374,7 +382,7 @@ function showroomModel() {
 }
 const FURN_COL = { f0: ['#5a6270', '#2a2e36'], f1: ['#7a6a58', '#3a342c'], f2: ['#3a2a20', '#c8a878'], f3: ['#1a1030', '#ff3df0'], f4: ['#e8eef5', '#8aa0b8'], f5: ['#e8b923', '#2a1c10'] };
 function buildHQ() {
-  clearWorld(); const lc = (HQ_LIGHTS.find(l => l[0] === S.hq.light) || HQ_LIGHTS[0])[1], fc = FURN_COL[S.hq.furn] || FURN_COL.f0;
+  clearWorld(); MAT_STD = true; G.r.toneMapping = THREE.ACESFilmicToneMapping; const lc = (HQ_LIGHTS.find(l => l[0] === S.hq.light) || HQ_LIGHTS[0])[1], fc = FURN_COL[S.hq.furn] || FURN_COL.f0;
   G.scene.background = new THREE.Color('#05080e'); G.scene.fog = new THREE.FogExp2('#05080e', .02); makeEnvMap('#0a1018', '#1a2230', lc); G.r.toneMappingExposure = 1.05;
   G.sun.intensity = .6; G.sun.position.set(10, 30, 10); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .55; G.hemi.color.set(mixCol(lc, '#ffffff', .6)); G.hemi.groundColor.set('#10141c');
   const fl = M('cyl', mat('#1c222c', { metalness: .4, roughness: .5, map: panelTex() }), 0, -.05, 0, 26, .1, 26); fl.material.map.repeat && fl.material.map.repeat.set(8, 8); fl.receiveShadow = true; G.world.add(fl);

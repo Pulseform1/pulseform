@@ -28,18 +28,18 @@ const tierOf = n => TIERS.find(t => n <= t.to) || { name: 'Beyond', to: Infinity
 
 /* ---------- mission types ---------- */
 const MISSIONS = {
-  robots: { name: 'Malfunction Sweep', icon: 'bot', brief: 'Destroy every malfunctioning robot.', unlock: 1 },
-  drones: { name: 'Drone Takedown', icon: 'drone', brief: 'Disable every flying drone.', unlock: 1 },
-  balloons: { name: 'Balloon Pop', icon: 'balloon', brief: 'Pop the target balloons before they float away.', unlock: 3 },
-  holo: { name: 'Hologram Hunt', icon: 'holo', brief: 'Hit the holograms while they are solid.', unlock: 6 },
-  timed: { name: 'Beat the Clock', icon: 'clock', brief: 'Destroy the targets before time runs out.', unlock: 9 },
-  switches: { name: 'Sequence Lock', icon: 'switch', brief: 'Hit the switches in number order.', unlock: 13 },
+  robots: { name: 'Zombie Sweep', icon: 'bot', brief: 'Take down every zombie. Some hide behind cover: look for a head or feet.', unlock: 1 },
+  drones: { name: 'Drone Takedown', icon: 'drone', brief: 'Shoot down every flying drone.', unlock: 1 },
+  balloons: { name: 'Runaway Drones', icon: 'balloon', brief: 'Stop the supply drones before they fly off.', unlock: 3 },
+  holo: { name: 'Peekaboo', icon: 'holo', brief: 'Zombies pop up from behind cover, then duck. Hit them while they are up.', unlock: 6 },
+  timed: { name: 'Beat the Clock', icon: 'clock', brief: 'Take down the zombies and drones before time runs out.', unlock: 9 },
+  switches: { name: 'Sign Drones', icon: 'switch', brief: 'Shoot the number signs the drones carry, in order.', unlock: 13 },
   ammo: { name: 'Last Rounds', icon: 'ammo', brief: 'Clear every target with limited shots.', unlock: 17 },
-  defend: { name: 'Generator Guard', icon: 'gen', brief: 'Stop the machines before they reach the generators.', unlock: 21 },
-  puzzle: { name: 'Trick Shot', icon: 'puzzle', brief: 'Use mirrors and weights to reach hidden targets.', unlock: 33 },
+  defend: { name: 'Generator Guard', icon: 'gen', brief: 'Stop the zombies before they reach the generators.', unlock: 21 },
+  puzzle: { name: 'Trick Shot', icon: 'puzzle', brief: 'Use mirrors and falling weights to reach hidden zombies.', unlock: 33 },
   perfect: { name: 'Zero Miss', icon: 'perfect', brief: 'Every shot must hit. One miss and it is over.', unlock: 41 },
-  tourney: { name: 'Target Tournament', icon: 'trophy', brief: 'Outscore the rival bots over three rounds.', unlock: 55 },
-  boss: { name: 'Boss Battle', icon: 'boss', brief: 'Break the glowing cores to bring the giant down.', unlock: 25 },
+  tourney: { name: 'Target Tournament', icon: 'trophy', brief: 'Zombies pop out of the ground. Outscore the rival shooters over three rounds.', unlock: 55 },
+  boss: { name: 'Boss Battle', icon: 'boss', brief: 'Break the glowing cores to bring the giant zombie or drone down.', unlock: 25 },
 };
 const MKEYS = Object.keys(MISSIONS);
 // optional modifiers a level can carry (they make levels distinct and are what tiers add over time)
@@ -47,13 +47,13 @@ const MODS = {
   wind: { name: 'Crosswind', unlock: 60, d: 'Shots drift with the wind.' },
   drop: { name: 'Heavy Rounds', unlock: 150, d: 'Shots drop over distance.' },
   shield: { name: 'Shielded', unlock: 90, d: 'Some targets need two hits.' },
-  decoy: { name: 'Friendlies', unlock: 45, d: 'Do not hit the blue helper bots.' },
+  decoy: { name: 'Survivors', unlock: 45, d: 'Do not hit the survivors (blue shirts, orange caps).' },
   far: { name: 'Long Range', unlock: 120, d: 'Targets are far away.' },
   small: { name: 'Micro Targets', unlock: 300, d: 'Targets are smaller.' },
   fast: { name: 'Overclocked', unlock: 200, d: 'Targets move faster.' },
   sway: { name: 'Moving Perch', unlock: 450, d: 'Your perch rocks gently.' },
-  dark: { name: 'Blackout', unlock: 700, d: 'Lights flicker: targets glow faintly.' },
-  armor: { name: 'Armor Plating', unlock: 1000, d: 'Hit the glowing weak spots.' },
+  dark: { name: 'Blackout', unlock: 700, d: 'Lights flicker: only their eyes glow.' },
+  armor: { name: 'Armor Plating', unlock: 1000, d: 'Armored zombies: only headshots work.' },
 };
 const MODKEYS = Object.keys(MODS);
 

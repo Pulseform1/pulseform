@@ -17,10 +17,10 @@ function ach(id, name, d, v, goal, cr, title) { const a = { id, name, d, v, goal
   [[100, 'Trigger Happy'], [1000, 'Thousand Rounds'], [5000, 'Ammo Belt'], [20000, 'Rapid Fire'], [50000, 'Endless Barrage'], [150000, 'Storm of Shots']].forEach(([n, name]) => ach('shot' + n, name, `Fire ${fmt(n)} shots.`, st('shots'), n, Math.round(80 + n * .08)));
   [[50, 'On Target'], [500, 'Bullseye'], [2500, 'Precision'], [10000, 'Sharp Eye'], [40000, 'Laser Focus', 'Laser Eye'], [100000, 'Unerring']].forEach(([n, name, t]) => ach('hit' + n, name, `Land ${fmt(n)} hits.`, st('hits'), n, Math.round(90 + n * .1), t));
   // target kinds
-  [['robots', 'Robot', [25, 250, 1500, 6000]], ['drones', 'Drone', [25, 250, 1500, 6000]], ['holo', 'Hologram', [20, 200, 1200, 5000]], ['balloons', 'Balloon', [25, 250, 1500, 6000]], ['switches', 'Switch', [20, 200, 1000, 4000]]]
+  [['robots', 'Zombie', [25, 250, 1500, 6000]], ['drones', 'Drone', [25, 250, 1500, 6000]], ['holo', 'Peeker', [20, 200, 1200, 5000]], ['balloons', 'Runaway Drone', [25, 250, 1500, 6000]], ['switches', 'Sign Drone', [20, 200, 1000, 4000]]]
     .forEach(([k, n, g]) => g.forEach((x, i) => ach(k + x, `${n} ${['Hunter', 'Breaker', 'Wrecker', 'Annihilator'][i]}`, `Take down ${fmt(x)} ${n.toLowerCase()}${x > 1 ? 's' : ''}.`, st(k), x, 100 + x * 2, i === 3 ? `${n} Annihilator` : null)));
   // bosses and championships
-  [[1, 'Giant Slayer'], [5, 'Boss Hunter'], [12, 'Scrap Collector'], [25, 'Titan Toppler', 'Titan Toppler'], [50, 'Colossus Crusher'], [100, 'Boss Rush'], [200, 'Machine Bane', 'Machine Bane'], [320, 'All Bosses Down']]
+  [[1, 'Giant Slayer'], [5, 'Boss Hunter'], [12, 'Horde Breaker'], [25, 'Titan Toppler', 'Titan Toppler'], [50, 'Colossus Crusher'], [100, 'Boss Rush'], [200, 'Undead Bane', 'Undead Bane'], [320, 'All Bosses Down']]
     .forEach(([n, name, t]) => ach('boss' + n, name, `Defeat ${fmt(n)} boss${n > 1 ? 'es' : ''}.`, st('bossKills'), n, 300 + n * 40, t));
   [[1, 'Champion'], [3, 'Triple Crown'], [10, 'Decade Champ', 'Champion'], [25, 'Dynasty'], [50, 'Hall of Fame', 'Hall of Famer'], [80, 'Undisputed', 'Undisputed']]
     .forEach(([n, name, t]) => ach('champ' + n, name, `Win ${n} championship${n > 1 ? 's' : ''}.`, st('champs'), n, 800 + n * 200, t));
@@ -33,7 +33,7 @@ function ach(id, name, d, v, goal, cr, title) { const a = { id, name, d, v, goal
   [[10, 'Streaker'], [25, 'Hot Hand'], [50, 'On Fire', 'Hot Shot'], [100, 'Unstoppable']].forEach(([n, name, t]) => ach('strk' + n, name, `Hit ${n} shots in a row.`, st('bestStreak'), n, 100 + n * 8, t));
   [[150, 'Long Shot'], [300, 'Far Sight'], [500, 'Horizon Hitter', 'Far Sighted'], [800, 'Impossible Shot']].forEach(([n, name, t]) => ach('long' + n, name, `Hit a target ${n} m away.`, st('longShot'), n, 120 + n, t));
   [[1, 'Slow Down'], [25, 'Bullet Time'], [150, 'Time Bender', 'Time Bender']].forEach(([n, name, t]) => ach('slow' + n, name, `Trigger ${n} slow-motion finishing shot${n > 1 ? 's' : ''}.`, st('slowmo'), n, 100 + n * 10, t));
-  [[10, 'Weak Point'], [100, 'Core Specialist'], [500, 'Armor Piercer']].forEach(([n, name]) => ach('weak' + n, name, `Hit ${n} weak spots.`, st('headshots'), n, 100 + n * 3));
+  [[10, 'Weak Point'], [100, 'Core Specialist'], [500, 'Armor Piercer']].forEach(([n, name]) => ach('weak' + n, name, `Land ${n} headshots or core hits.`, st('headshots'), n, 100 + n * 3));
   [[10, 'Bank Shot'], [100, 'Mirror Master']].forEach(([n, name]) => ach('ric' + n, name, `Land ${n} ricochet hits.`, st('ricochets'), n, 150 + n * 5));
   [[10, 'Skewer'], [100, 'Kebab']].forEach(([n, name]) => ach('prc' + n, name, `Pierce through ${n} targets.`, st('pierces'), n, 150 + n * 5));
   [[3, 'Combo'], [5, 'Chain Reaction'], [8, 'Domino Effect']].forEach(([n, name]) => ach('chain' + n, name, `Destroy ${n} targets with one shot.`, st('chain'), n, 200 + n * 60));
@@ -76,11 +76,11 @@ const ACHBY = Object.fromEntries(ACH.map(a => [a.id, a]));
    Seeded from the date. Missing a day costs nothing: new ones just appear. Progress counts in every mode. */
 const CH_KINDS = [
   { k: 'hits', n: 'Land {g} hits', g: [40, 80, 150], w: [500, 900] }, { k: 'levels', n: 'Clear {g} campaign levels', g: [3, 5, 8], w: [25, 40] },
-  { k: 'stars', n: 'Earn {g} stars', g: [6, 12, 20], w: [60, 100] }, { k: 'drones', n: 'Disable {g} drones', g: [15, 30, 50], w: [200, 350] },
-  { k: 'robots', n: 'Destroy {g} robots', g: [15, 30, 50], w: [200, 350] }, { k: 'balloons', n: 'Pop {g} balloons', g: [15, 30, 50], w: [200, 300] },
+  { k: 'stars', n: 'Earn {g} stars', g: [6, 12, 20], w: [60, 100] }, { k: 'drones', n: 'Shoot down {g} drones', g: [15, 30, 50], w: [200, 350] },
+  { k: 'robots', n: 'Take down {g} zombies', g: [15, 30, 50], w: [200, 350] }, { k: 'balloons', n: 'Stop {g} runaway drones', g: [15, 30, 50], w: [200, 300] },
   { k: 'perfect', n: 'Finish {g} levels with 100% accuracy', g: [1, 2, 4], w: [10, 18] }, { k: 'long', n: 'Hit {g} targets over 150 m', g: [5, 12, 20], w: [60, 120] },
   { k: 'boss', n: 'Defeat {g} bosses', g: [1, 1, 2], w: [3, 6] }, { k: 'endless', n: 'Reach wave {g} in Endless', g: [5, 8, 12], w: [15, 22], max: true },
-  { k: 'weak', n: 'Hit {g} weak spots', g: [5, 10, 20], w: [60, 120] }, { k: 'streak', n: 'Hit {g} shots in a row', g: [8, 12, 18], w: [25, 35], max: true },
+  { k: 'weak', n: 'Land {g} headshots', g: [5, 10, 20], w: [60, 120] }, { k: 'streak', n: 'Hit {g} shots in a row', g: [8, 12, 18], w: [25, 35], max: true },
 ];
 function rollChallenges(kind) {
   const key = kind === 'daily' ? dayKey() : weekKey(), slot = S[kind];

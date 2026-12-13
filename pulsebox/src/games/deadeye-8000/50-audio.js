@@ -45,6 +45,7 @@ const SFX_LIB = {
   pop: () => { noiseHit(.09, .6, 'highpass', 900, 3000, 0, 1); tone('sine', 700, 180, .08, .3); },
   holo: () => { tone('sine', 1600, 3200, .25, .14, 0, null, true); tone('triangle', 800, 200, .3, .12); noiseHit(.2, .15, 'bandpass', 4000, 1500, 0, 6); },
   droneDie: () => { tone('sawtooth', 900, 120, .45, .2); noiseHit(.5, .5, 'lowpass', 3000, 200, 0, 1, null, true); },
+  zombieDie: () => { tone('square', 240, 70, .32, .1); tone('sawtooth', 170, 90, .45, .08, .02); noiseHit(.18, .35, 'lowpass', 1800, 300, 0, 1); tone('sine', 520, 160, .12, .18, .3); },
   robotDie: () => { noiseHit(.7, .7, 'lowpass', 2200, 90, 0, 1, null, true); tone('sine', 120, 35, .5, .6); tone('square', 600, 80, .3, .1); [0.08, .16, .25].forEach(t => tone('triangle', 1800 + Math.random() * 1200, 900, .12, .07, t)); },
   zap: () => { for (let i = 0; i < 5; i++) tone('square', 1200 + Math.random() * 2400, 300, .05, .08, i * .025); },
   switch: () => { tone('triangle', 660, 660, .1, .18); tone('triangle', 990, 990, .18, .18, .09, null, true); },

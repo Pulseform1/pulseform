@@ -18,9 +18,9 @@ const MODE_INFO = [
 const PUZZLE_COUNT = 50;
 const puzzleLevel = i => { let L = null; for (let k = 0; k < 12; k++) { L = genLevel(40 + i * 18, { mission: 'puzzle', seed: hash32('deadeye-puzzle/' + i + '/' + k), d: Math.min(1, .12 + i * .018) }); if (!validateLevel(L).length) break; } L.title = 'Puzzle ' + (i + 1); L.pz = i; return L; };
 // a wave of fresh targets for Endless and Time Trial: borrowed from a generated level at this difficulty, in the run's world
-function waveTargets(world, d, seed, kinds) {
+function waveTargets(world, d, seed, kinds, perchH) {
   const ms = kinds || ['robots', 'drones', 'holo'];
-  const r = rng(seed), L = genLevel(200, { mission: r.pick(ms), world, seed, d: Math.min(1.1, d) });
+  const r = rng(seed), L = genLevel(200, { mission: r.pick(ms), world, seed, d: Math.min(1.1, d), perchH });   // same perch height, so the cover lines up
   return { L, list: L.targets.filter(t => !t.bonus && t.k !== 'balloon') };
 }
 function startMode(id, opt = {}) {
@@ -56,7 +56,7 @@ function modeStep(dt) {
   if (P.mode === 'practice') {
     // the targets come back once you clear them
     const left = P.objs.filter(o => o.alive && !o.t.friendly && !o.t.bonus && !o.t.immune).length + P.weights.filter(w => w.state === 'hang').length;
-    if (!left && !P.proj.length && !(P.boss && !P.boss.dead) && P.t > 1) { P.objs.forEach(o => { if (!o.alive) G.world.remove(o.g); }); P.objs = P.objs.filter(o => o.alive); for (const t of P.L.targets) addObj(Object.assign({}, t, { delay: 0 }), P.rnd); P.weights.forEach(w => { w.state = 'hang'; w.y = w.w.y; w.vy = 0; w.o.userData.block.position.y = w.y; w.o.userData.chain.visible = true; }); showMsg('Targets reset'); }
+    if (!left && !P.proj.length && !(P.boss && !P.boss.dead) && P.t > 1) { P.objs.forEach(o => { if (!o.alive) dropObj(o); }); P.objs = P.objs.filter(o => o.alive); for (const t of P.L.targets) addObj(Object.assign({}, t, { delay: 0 }), P.rnd); P.weights.forEach(w => { w.state = 'hang'; w.y = w.w.y; w.vy = 0; w.o.userData.block.position.y = w.y; w.o.userData.chain.visible = true; }); showMsg('Targets reset'); }
     if (P.boss && P.boss.dead && !P.ended) { P.ended = true; setTimeout(() => showResults(true, '', computeResults(true)), 1600); }
     return;
   }
@@ -64,7 +64,7 @@ function modeStep(dt) {
   if (P.mode === 'trial') {
     // keep about five targets up at all times
     const alive = P.objs.filter(o => o.alive).length;
-    if (alive < 5) { R_.spawned++; const w = waveTargets(R_.world, .3 + R_.kills * .012, hash32(R_.seed + ':t' + R_.spawned)); for (const t of w.list.slice(0, 5 - alive)) addObj(Object.assign({}, t, { friendly: false, shield: 0, delay: 0 }), P.rnd); }
+    if (alive < 5) { R_.spawned++; const w = waveTargets(R_.world, .3 + R_.kills * .012, hash32(R_.seed + ':t' + R_.spawned), null, P.L.perchH); for (const t of w.list.slice(0, 5 - alive)) addObj(Object.assign({}, t, { friendly: false, shield: 0, delay: 0 }), P.rnd); }
     P.hudExtra = `${R_.kills} down`;
     return;
   }
@@ -74,9 +74,9 @@ function modeStep(dt) {
   if (!alive && !P.proj.length) {
     R_.wave++; S.st.endlessBest = Math.max(S.st.endlessBest, R_.wave - 1); chProgress('endless', R_.wave - 1, true);
     P.score += 250 * (R_.wave - 1); SFX('round');
-    P.objs.forEach(o => G.world.remove(o.g)); P.objs = [];
+    P.objs.forEach(dropObj); P.objs = [];
     const kinds = R_.wave > 6 ? ['robots', 'drones', 'holo', 'switches'] : ['robots', 'drones', 'holo'];
-    const w = waveTargets(R_.world, .08 + R_.wave * .045, hash32(R_.seed + ':w' + R_.wave), kinds);
+    const w = waveTargets(R_.world, .08 + R_.wave * .045, hash32(R_.seed + ':w' + R_.wave), kinds, P.L.perchH);
     w.list.forEach(t => addObj(Object.assign({}, t, { delay: 0, friendly: R_.wave > 4 && t.friendly }), P.rnd)); P.nextSwitch = 0;
     R_.waveT = waveTime(R_.wave, w.list.length); showMsg('Wave ' + R_.wave);
   } else if (R_.waveT <= 0) {

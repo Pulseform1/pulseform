@@ -8,9 +8,9 @@
 const LEVEL_SALT = {358:1,440:1,777:1,898:1,1363:1,1623:1,1811:1,2854:1,2880:1,3073:1,3445:1,3514:1,3769:1,3819:1,3851:1,3874:1,4112:1,5121:1,5246:1,5323:1,5477:1,5490:1,5679:1,5910:1,7340:1,7537:1};
 const levelSeed = n => hash32('deadeye-8000/level/' + n + '/' + (LEVEL_SALT[n] || 0));
 const BOSS_KINDS = [
-  { id: 'spider', name: 'Arachnid Mk', d: 'A giant mechanical spider' }, { id: 'carrier', name: 'Sky Carrier', d: 'A drone mothership' },
-  { id: 'dragon', name: 'Iron Wyrm', d: 'A mechanical dragon' }, { id: 'titan', name: 'Bastion Titan', d: 'An armored war robot' },
-  { id: 'crawler', name: 'Siege Crawler', d: 'An enormous tracked machine' }, { id: 'sentinel', name: 'Prism Sentinel', d: 'A floating crystal machine' },
+  { id: 'spider', name: 'Spider Drone', d: 'A giant drone on spider legs' }, { id: 'carrier', name: 'Drone Carrier', d: 'A drone mothership' },
+  { id: 'dragon', name: 'Wyrm Drone', d: 'A long serpent drone' }, { id: 'titan', name: 'Zombie Titan', d: 'A towering zombie' },
+  { id: 'crawler', name: 'Zombie Brute', d: 'A huge hulking zombie' }, { id: 'sentinel', name: 'Prism Drone', d: 'A floating crystal drone' },
 ];
 const PATTERNS = ['line', 'arc', 'scatter', 'grid', 'ring', 'cluster', 'zigzag', 'layers', 'highlow', 'flank'];
 // difficulty 0..1: rises fast early, keeps climbing, and every 25-level chapter ramps toward its boss
@@ -36,7 +36,7 @@ function genLevel(n, opt = {}) {
   if (L.mods.wind) L.mods.wind = (r.chance(.5) ? -1 : 1) * r.r(2, 3 + d * 9);           // sideways drift, m/s of the round
   if (L.mods.drop) L.mods.drop = r.r(3, 4 + d * 8);                                         // m/s² of drop
   const far = L.mods.far ? 1.45 : 1, small = L.mods.small ? .7 : 1, fast = L.mods.fast ? 1.4 : 1;
-  L.perchH = world.space ? 14 : world.indoor ? 9 : r.r(10, 22);
+  L.perchH = world.space ? 14 : world.indoor ? 9 : r.r(10, 22); if (opt.perchH) L.perchH = opt.perchH;
   L.dist = [30 + d * 70 * far, 70 + d * 190 * far];
   const D = () => r.r(L.dist[0], L.dist[1]);
   const size = (big = 1) => (1.1 - d * .35) * small * big;
@@ -65,7 +65,7 @@ function genLevel(n, opt = {}) {
   const cnt = (a, b) => Math.max(n <= 3 ? 3 : 2, Math.round(lp(a, b, Math.min(1, d)) + r.r(-1, 1.4)));
   const mover = (k, air) => {
     const s = sp();
-    if (k === 'robot') return r.chance(.25 + d * .6) ? { t: 'patrol', ax: r.r(4, 10 + d * 12), sp: s * .8, ph: r.r(0, TAU) } : { t: 'static' };
+    if (k === 'robot') return r.chance(.15 + d * .45) ? { t: 'patrol', ax: r.r(4, 10 + d * 12), sp: s * .8, ph: r.r(0, TAU) } : { t: 'static' };
     if (k === 'drone') return r.pick([{ t: 'hover', ay: 1.2, sp: 1.6, ph: r.r(0, TAU) }, { t: 'circle', ax: r.r(4, 8 + d * 10), sp: s * .7, ph: r.r(0, TAU) }, { t: 'strafe', ax: r.r(6, 12 + d * 14), sp: s, ph: r.r(0, TAU) }, { t: 'fig8', ax: r.r(5, 10 + d * 8), sp: s * .6, ph: r.r(0, TAU) }].slice(0, d < .15 ? 1 : d < .35 ? 3 : 4));
     if (k === 'holo') return d < .2 ? { t: 'static' } : { t: 'strafe', ax: r.r(3, 6 + d * 8), sp: s * .6, ph: r.r(0, TAU) };
     return { t: 'static' };
@@ -74,15 +74,19 @@ function genLevel(n, opt = {}) {
     if (L.mods.shield && !t.friendly && k !== 'switch' && k !== 'balloon' && r.chance(.45)) t.shield = 1;
     if (L.mods.armor && (k === 'robot' || k === 'crawler') && r.chance(.5)) t.armor = true;
     L.targets.push(t); return t; };
-  const addDecoys = () => { if (!L.mods.decoy) return; const k = r.i(1, 2 + Math.floor(d * 3)); for (let i = 0; i < k; i++) { const p = place(r.i(0, 5), 6, false); p.x += r.r(-6, 6); tgt('robot', p, { friendly: true, mv: mover('robot') }); } };
+  const addDecoys = () => { if (!L.mods.decoy) return; const k = r.i(1, 2 + Math.floor(d * 3)); for (let i = 0; i < k; i++) { const p = place(r.i(0, 5), 6, false); p.x += r.r(-6, 6); tgt('robot', p, { friendly: true, mv: mover('robot') }); } };   // survivors: people to keep safe
 
   switch (mission) {
     case 'robots': { const c = cnt(3, 12); for (let i = 0; i < c; i++) tgt('robot', place(i, c, false), { mv: mover('robot') }); addDecoys(); break; }
     case 'drones': { const c = cnt(3, 12); for (let i = 0; i < c; i++) tgt('drone', place(i, c, true), { mv: mover('drone', true) }); addDecoys(); break; }
-    case 'holo': { const c = cnt(3, 10); for (let i = 0; i < c; i++) { const on = r.r(1.6 - d * .7, 2.6 - d * .9), off = r.r(.6, 1 + d * 1.2); tgt('holo', place(i, c, r.chance(.4)), { mv: mover('holo'), on: Math.max(.8, on), off, ph: r.r(0, on + off) }); } break; }
+    case 'holo': { const c = cnt(3, 10); for (let i = 0; i < c; i++) { const on = r.r(1.6 - d * .7, 2.6 - d * .9), off = r.r(.6, 1 + d * 1.2); tgt('holo', place(i, c, false), { on: Math.max(.8, on), off, ph: r.r(0, on + off) }); } break; }
     case 'balloons': { const c = cnt(4, 14); L.ceiling = 34 + d * 10; for (let i = 0; i < c; i++) { const p = place(i, c, false); tgt('balloon', p, { mv: { t: 'rise', sp: (1.4 + d * 2.6) * fast, ax: r.r(.5, 2), ph: r.r(0, TAU) }, delay: i * r.r(.8, 2.2 - d), col: r.i(0, 5) }); } L.escapes = d < .3 ? 2 : d < .7 ? 1 : 0; break; }
     case 'timed': { const c = cnt(4, 14); for (let i = 0; i < c; i++) { const air = r.chance(.4); tgt(air ? 'drone' : 'robot', place(i, c, air), { mv: mover(air ? 'drone' : 'robot', air) }); } break; }
-    case 'switches': { const c = cnt(3, 8); const order = r.shuffle([...Array(c).keys()]); for (let i = 0; i < c; i++) { const p = place(i, c, r.chance(.35)); if (p.y === 0) p.y = r.r(1.5, 6); tgt('switch', p, { order: order[i], mv: d > .45 && r.chance(.4) ? { t: 'strafe', ax: r.r(2, 5), sp: sp() * .5, ph: r.r(0, TAU) } : { t: 'static' } }); } break; }
+    case 'switches': { const c = cnt(3, 8); const order = r.shuffle([...Array(c).keys()]); const P0 = { x: 0, y: L.perchH, z: 0 }, gapS = size(1.2) * 2.4, sw = [];
+      for (let i = 0; i < c; i++) { let p = place(i, c, r.chance(.35)); if (p.y < 4) p.y = r.r(4, 9);
+        // no sign may sit in front of another one from where you shoot (a round would hit the wrong number)
+        for (let k = 0; k < 10 && sw.some(q => segDist(P0, p, q) < gapS || segDist(P0, q, p) < gapS); k++) { p = place(i, c, false); p.y = r.r(4, 14); p.x += r.r(-6, 6); }
+        sw.push(p); tgt('switch', p, { order: order[i], mv: d > .45 && r.chance(.4) ? { t: 'strafe', ax: r.r(2, 5), sp: sp() * .5, ph: r.r(0, TAU) } : { t: 'static' } }); } break; }
     case 'ammo': { const c = cnt(3, 10); for (let i = 0; i < c; i++) { const air = r.chance(.35); tgt(air ? 'drone' : 'robot', place(i, c, air), { mv: mover(air ? 'drone' : 'robot', air) }); } break; }
     case 'perfect': { const c = cnt(3, 7); for (let i = 0; i < c; i++) { const air = r.chance(.3); tgt(air ? 'drone' : 'robot', place(i, c, air), { mv: d > .3 ? mover(air ? 'drone' : 'robot', air) : { t: 'static' }, r: size(1.15) }); } L.mods.decoy = false; L.targets = L.targets.filter(t => !t.friendly); break; }
     case 'defend': {
@@ -95,6 +99,7 @@ function genLevel(n, opt = {}) {
     case 'tourney': { L.rounds = 3; L.rival = []; for (let k = 0; k < 3; k++) L.rival.push(Math.round((260 + k * 80) * lp(.42, .78, Math.min(1, d)) * r.r(.9, 1.1)) * 10); L.roundT = 22; L.popRate = lp(1.3, .75, Math.min(1, d)); break; }
     case 'boss': genBoss(L, r, d, n); break;
   }
+  addCovers(L, r, d, n);
   // limits: ammo levels and timed levels; achievable with the starter blaster (validateLevel checks)
   const need = L.weights.length + L.targets.filter(t => !t.friendly && !t.immune && !t.bonus).reduce((a, t) => a + 1 + t.shield, 0) + L.waves.reduce((a, w) => a + 1 + w.shield, 0) + (L.boss ? L.boss.need : 0);
   L.need = need;
@@ -107,8 +112,8 @@ function genLevel(n, opt = {}) {
   const op = [];
   if (mission !== 'perfect') op.push({ k: 'acc', v: L.stars.acc3, text: `Accuracy ${L.stars.acc3}% or better` });
   if (mission !== 'tourney' && mission !== 'defend') op.push({ k: 'time', v: L.par, text: `Finish within ${L.par} s` });
-  if (L.mods.decoy) op.push({ k: 'nofriend', text: 'Hit no friendly bots' });
-  if (L.targets.some(t => t.armor) || L.boss) op.push({ k: 'weak', text: 'Land a weak-spot hit' });
+  if (L.mods.decoy) op.push({ k: 'nofriend', text: 'Hit no survivors' });
+  if (L.targets.some(t => t.armor) || L.boss) op.push({ k: 'weak', text: 'Land a headshot or core hit' });
   if (mission === 'defend') op.push({ k: 'gens', text: 'Keep every generator at full power' });
   r.shuffle(op); L.obj = op.slice(0, 2);
   // a hidden data core on about a third of the levels: tucked into the scenery, shoot it to collect
@@ -121,7 +126,7 @@ function genLevel(n, opt = {}) {
 }
 // roughly how long a decent player needs, in seconds (used for timers and par times)
 function estTime(L) {
-  let s = 0; const per = t => 1.7 + (-t.z) / 140 + (t.mv && t.mv.t !== 'static' ? .9 : 0) + t.shield * .9 + (t.armor ? .8 : 0) + (t.k === 'holo' ? (t.off || 0) * .6 : 0);
+  let s = 0; const per = t => 1.7 + (-t.z) / 140 + (t.mv && t.mv.t !== 'static' ? .9 : 0) + t.shield * .9 + (t.armor ? .8 : 0) + (t.k === 'holo' ? (t.off || 0) * .6 : 0) + (t.cover ? .7 : 0);
   for (const t of L.targets) if (!t.friendly && !t.immune && !t.bonus) s += per(t);
   s += L.weights.length * 3;
   if (L.mission === 'balloons') s = Math.max(s, Math.max(...L.targets.map(t => t.delay)) + 3);
@@ -161,6 +166,37 @@ function genPuzzle(L, r, d, place, tgt) {
     }
   }
 }
+/* ---------- cover ----------
+   Zombies standing still hide behind something between them and the perch. Low cover (crates, sandbags, cars...) leaves only the
+   head showing; high cover (a billboard or raised trailer) leaves only the legs showing underneath. The box is worked out from the
+   real sight line, so the right part always shows, and rounds really stop on it. t.cover = { x, y, z, w, h, dpt, kind }, t.vis, t.aim. */
+const ZNECK = 1.98, ZHEAD = 2.28, ZTOP = 2.72, ZKNEE = .78, ZHIP = .55, ZCHEST = 1.5;
+function coverFor(t, perchH, kind) {
+  const s = t.r, dist = -t.z, dpt = .8, off = 1.1 + .9 * s + dpt / 2, H0 = perchH - .05;
+  const at = (y0, u) => y0 + (H0 - y0) * u, uF = (off - dpt / 2) / dist, uN = (off + dpt / 2) / dist, uC = off / dist;
+  const w = 1.8 * s + 1.1 + Math.abs(t.x) / dist * dpt * 2, x = t.x * (1 - uC), z = t.z + off;
+  if (kind === 'low') { const top = at(ZNECK * s, uF) - .03; return { x, y: top / 2, z, w, h: top, dpt, kind }; }
+  const gap = at(ZKNEE * s, uN) + .03, top = at(ZTOP * s, uF) + .45 + s * .3; return { x, y: (gap + top) / 2, z, w, h: top - gap, dpt, kind, gap };
+}
+// the point of a target the player should be able to see (and the bot aims at)
+const visPoint = t => ({ x: t.x, y: t.y + (t.vis === 'feet' ? ZHIP : t.vis === 'head' ? ZHEAD : ZCHEST) * t.r, z: t.z });
+function addCovers(L, r, d, n) {
+  if (n <= 3 && !L.forceCover) return;
+  const P = { x: 0, y: L.perchH, z: 0 }, chance = .55 + .3 * Math.min(1, d);
+  const blocked = (pt, skip) => L.walls.some(w => segBox(P, pt, w)) || L.targets.some(q => q !== skip && q.cover && segBox(P, pt, q.cover));
+  for (const t of L.targets) {
+    const ground = t.y === 0 && (!t.mv || t.mv.t === 'static');
+    if (!ground || t.puzzle || t.friendly || !(t.k === 'robot' || t.k === 'holo')) continue;
+    if (t.k === 'robot' && !r.chance(chance)) continue;
+    const kind = t.k === 'holo' || t.armor || r.chance(.62) ? 'low' : 'high', c = coverFor(t, L.perchH, kind);
+    t.cover = c; t.vis = kind === 'low' ? 'head' : 'feet'; t.aim = kind === 'low' ? 1 : 2;
+    // keep it only if this target still shows the right part and nothing else gets hidden by it
+    const ok = !blocked(visPoint(t), t) && L.targets.every(q => q === t || !segBox(P, visPoint(q), c)) && Math.abs(c.x) < -c.z * 1.4;
+    if (!ok) { delete t.cover; delete t.vis; delete t.aim; }
+  }
+}
+// distance from point c to the segment a->b (only counts when c is between them)
+function segDist(a, b, c) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L2 = dx * dx + dy * dy + dz * dz || 1, t = ((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / L2; if (t <= 0 || t >= 1) return Infinity; return Math.hypot(a.x + dx * t - c.x, a.y + dy * t - c.y, a.z + dz * t - c.z); }
 const sub3 = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), add3 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const norm3 = a => { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; };
 // does the segment a->b pass through the axis-aligned box (wall)?
@@ -177,7 +213,7 @@ function validateLevel(L) {
   for (const t of L.targets) {
     const yaw = Math.atan2(t.x, -t.z); if (Math.abs(yaw) > FIELD_YAW - .08) bad.push('target outside the turn range');
     if (!(t.z < -10)) bad.push('target too close');
-    if (t.k === 'holo' && t.on < .8) bad.push('hologram solid too briefly');
+    if (t.k === 'holo' && t.on < .8) bad.push('peeker up too briefly');
     if (t.mv && t.mv.sp && t.mv.ax) { const lead = t.mv.sp * (-t.z / vel); if (lead > 9) bad.push('target too fast to lead'); }
   }
   if (L.mission === 'balloons') for (const t of L.targets) { const window_ = (L.ceiling - t.y) / t.mv.sp; if (window_ < 5) bad.push('balloon escapes too fast'); }
@@ -189,6 +225,11 @@ function validateLevel(L) {
     const w = L.walls[i]; if (!segBox(P, t, w)) bad.push('puzzle target not hidden'); if (segBox(P, m, w) || segBox(m, t, w)) bad.push('mirror path blocked');
     const yaw = Math.atan2(m.x, -m.z); if (Math.abs(yaw) > FIELD_YAW - .08) bad.push('mirror outside turn range'); }
   if (L.core && Math.abs(Math.atan2(L.core.x, -L.core.z)) > FIELD_YAW - .05) L.core.x *= .7;
+  for (const t of L.targets) if (t.cover) { const vis = visPoint(t), hid = { x: t.x, y: (t.vis === 'head' ? ZCHEST : ZHEAD) * t.r, z: t.z };
+    if (L.walls.some(w => segBox(P, vis, w)) || L.targets.some(q => q.cover && segBox(P, vis, q.cover))) bad.push('covered target cannot be seen');
+    if (!segBox(P, hid, t.cover)) bad.push('cover does not hide the target'); }
+  const signs = L.targets.filter(t => t.k === 'switch' && t.mv.t === 'static'); for (const a of signs) for (const q of signs) if (a !== q && segDist(P, a, q) < q.r * 1.9) bad.push('sign hidden behind another');
+  for (const t of L.targets) if (t.armor && t.vis === 'feet') bad.push('armored target shows only its feet');
   if (L.mission === 'tourney' && !(L.rival && L.rival.length === 3)) bad.push('no rival scores');
   if (L.mission === 'boss' && !(L.boss && L.boss.cores >= 3)) bad.push('boss without cores');
   if (!['tourney', 'boss', 'defend'].includes(L.mission) && !L.targets.some(t => !t.friendly && !t.immune)) bad.push('no targets');

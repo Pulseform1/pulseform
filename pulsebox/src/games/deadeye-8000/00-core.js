@@ -19,7 +19,15 @@ const cl = (v, a, b) => v < a ? a : v > b ? b : v, lp = (a, b, k) => a + (b - a)
 const $ = id => document.getElementById(id);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;   // only picks the default graphics quality
+// touch controls or mouse controls: follows what the player actually uses, so a touchscreen laptop still plays with the mouse
+let TOUCH = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+function setTouch(v) {
+  if (TOUCH === v) return; TOUCH = v; document.body.classList.toggle('touch', v);
+  const h = document.getElementById('hud'); if (h && h.style.display !== 'none') { h.classList.toggle('touch', v); const hi = document.getElementById('hHint'); if (hi) hi.innerHTML = hintText(); }
+}
+const hintText = () => TOUCH ? 'Drag to look · hold <b>FIRE</b> to zoom · let go to shoot' : 'Move the mouse to look · hold the left button to zoom · let go to shoot · right-click cancels · wheel changes zoom · Esc pauses';
+addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') setTouch(false); else if (e.pointerType === 'touch' || e.pointerType === 'pen') setTouch(true); }, true);
 const R = Math.random, rr = (a, b) => a + R() * (b - a);
 // seeded random numbers (mulberry32) and a string/number hash, so a level's seed always builds the same level
 function hash32(x) { let h = 2166136261 >>> 0; const s = String(x); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return h >>> 0; }
