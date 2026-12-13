@@ -20,9 +20,13 @@
     { n: 'paint', soft: .75, hp: 10, col: '#3f7fc4', val: 3 },
     { n: 'dirt', soft: .6, hp: 8, ter: 1, col: '#7a6044' },
     { n: 'rubber', soft: 1, hp: 6, col: '#26282b', val: 1, weak: 1 }, { n: 'red', soft: .9, hp: 6, col: '#a33a2c', val: 2, weak: 1 }, { n: 'yellow', soft: .9, hp: 6, col: '#c9a23a', val: 2, weak: 1 }, { n: 'white', soft: .9, hp: 6, col: '#d8d6cf', val: 2, weak: 1 },
-    { n: 'green', soft: .9, hp: 6, col: '#4d6b4a', val: 2, weak: 1 }, { n: 'lamp', soft: 1.4, hp: 1, col: '#ffe9a8', val: 2, weak: 1 }, { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 }];
+    { n: 'green', soft: .9, hp: 6, col: '#4d6b4a', val: 2, weak: 1 }, { n: 'lamp', soft: 1.4, hp: 1, col: '#ffe9a8', val: 2, weak: 1 },
+    { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 },
+    { n: 'snow', soft: .7, hp: 6, ter: 1, col: '#e6ecf0' }, { n: 'ice', soft: 1.3, hp: 3, col: '#b9dde8', val: 2, weak: 1, glass: 1 }, { n: 'sandstone', soft: .55, hp: 12, ter: 1, col: '#c48a52' }, { n: 'pine', soft: 1.6, hp: 1, col: '#2e5238', val: 0, weak: 1 },
+    { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 }];
   const TER = MAT.map(m => !!(m && m.ter));
-  let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0;
+  let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
+  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' } };
   const dmg = new Map(), dirty = new Set();
   const I = (x, y, z) => x + NX * (z + NZ * y);
   const getB = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? 0 : W[x + NX * (z + NZ * y)];
@@ -112,11 +116,12 @@
   function vnoise(x, z, s) { const xi = Math.floor(x), zi = Math.floor(z), fx = sm(x - xi), fz = sm(z - zi); return lp(lp(hash2(xi, zi, s), hash2(xi + 1, zi, s), fx), lp(hash2(xi, zi + 1, s), hash2(xi + 1, zi + 1, s), fx), fz); }
   const setB = (x, y, z, m) => { if (x >= 0 && y >= 0 && z >= 0 && x < NX && y < NY && z < NZ) W[x + NX * (z + NZ * y)] = m; };
   function box(x0, y0, z0, x1, y1, z1, m) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) setB(x, y, z, m); }
-  function genWorld(seed) {
+  function genWorld(seed, map) {
     if (!W) { W = new Uint8Array(NX * NY * NZ); HM = new Uint8Array(NXZ); } else W.fill(0);
     dmg.clear(); dirty.clear(); worldSeed = seed; worldEdits = 0;
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), G = 8;
-    LM = { pads: [], tg: {}, spawn: [128, G * BS, 196, 0] };
+    LM = { pads: [], tg: {}, spawn: [128, G * BS, 196, 0] }; worldMap = MAPS[map] ? map : 'rust';
+    if (worldMap !== 'rust') { genAlt(); return; }
     const road = (x, z) => (x >= 176 && x < 344 && z >= 212 && z < 388 && ((x - 176) % 40 < 8 || (z - 212) % 40 < 8)) || (x >= 256 && x < 264 && z >= 380 && z < 436) || (z >= 292 && z < 300 && x >= 112 && x < 396) || (x >= 100 && x < 114 && z >= 180 && z < 384) || (z >= 292 && z < 300 && x >= 444 && x < 480);
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
       const wob = (vnoise(x / 38, z / 38, seed) - .5) * .09, e1 = (1 - Math.sqrt(((x - 230) / 170) * ((x - 230) / 170) + ((z - 270) / 190) * ((z - 270) / 190)) + wob) * 170, e2 = (1 - Math.hypot(x - 470, z - 300) / 34 + wob) * 34, dE = Math.max(e1, e2);
@@ -132,7 +137,7 @@
     const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); };
     // a building: floors, outer walls with windows, a roof; towers get a steel core that holds them up
     function building(x0, z0, w, d, fl, wall, fh, o) {
-      const x1 = x0 + w - 1, z1 = z0 + d - 1, top = G + fl * fh;
+      const G = o.base || 8, rm = o.roofM || 13, x1 = x0 + w - 1, z1 = z0 + d - 1, top = G + fl * fh;
       for (let f = 0; f < fl; f++) { const y = G + f * fh; if (f) box(x0, y, z0, x1, y, z1, o.floor || 7);
         for (let yy = y + (f ? 1 : 0); yy < y + fh; yy++) { const rel = yy - y;
           for (let a = 0; a < w; a++) { const win = o.curtain ? (a % 6 !== 0 && rel !== 0 && rel !== fh - 1) : ((a % 4 === 1 || a % 4 === 2) && rel >= 2 && rel <= fh - 2 && a > 0 && a < w - 1), m = win ? 8 : (o.curtain && a % 6 === 0 ? 7 : wall); setB(x0 + a, yy, z0, m); setB(x0 + a, yy, z1, m); }
@@ -143,19 +148,43 @@
       else if (w > 12) for (let f = 0; f < fl; f++) for (let yy = G + f * fh + (f ? 1 : 0); yy < G + (f + 1) * fh; yy++) for (let a = 1; a < d - 1; a++) if (a < (d >> 1) - 1 || a > (d >> 1)) setB(mx + 3, yy, z0 + a, wall === 6 ? 12 : wall);
       if (o.roof === 13) box(x0 + 2, top + 1, z0 + 3, x0 + 3, top + 7, z0 + 4, 6);
       else if (!o.plain) { box(x0 + 3, top + 1, z0 + 3, x0 + 6, top + 2, z0 + 5, 9); box(x0 + 4, top + 3, z0 + 4, x0 + 5, top + 3, z0 + 4, 17); if (w > 16) { box(x1 - 6, top + 1, z1 - 5, x1 - 4, top + 3, z1 - 3, 23); box(x1 - 3, top + 1, z0 + 2, x1 - 3, top + 6, z0 + 2, 10); } }
-      if (o.roof === 13) for (let k = 0; k * 2 < d + 2; k++) { box(x0 - 1, top + 1 + k, z0 - 1 + k, x1 + 1, top + 1 + k, z0 - 1 + k, 13); box(x0 - 1, top + 1 + k, z1 + 1 - k, x1 + 1, top + 1 + k, z1 + 1 - k, 13); for (let z = z0 + k; z <= z1 - k; z++) { setB(x0, top + 1 + k, z, wall); setB(x1, top + 1 + k, z, wall); } }
+      if (o.roof === 13) for (let k = 0; k * 2 < d + 2; k++) { box(x0 - 1, top + 1 + k, z0 - 1 + k, x1 + 1, top + 1 + k, z0 - 1 + k, rm); box(x0 - 1, top + 1 + k, z1 + 1 - k, x1 + 1, top + 1 + k, z1 + 1 - k, rm); for (let z = z0 + k; z <= z1 - k; z++) { setB(x0, top + 1 + k, z, wall); setB(x1, top + 1 + k, z, wall); } }
       else { for (let a = 0; a < w; a++) { setB(x0 + a, top + 1, z0, wall); setB(x0 + a, top + 1, z1, wall); } for (let a = 0; a < d; a++) { setB(x0, top + 1, z0 + a, wall); setB(x1, top + 1, z0 + a, wall); } }
+      if (o.balc) for (let f = 1; f < fl; f++) for (let a = 2; a + 3 < w; a += 5) { const y = G + f * fh; box(x0 + a, y, z1 + 1, x0 + a + 2, y, z1 + 2, 7); box(x0 + a, y + 1, z1 + 2, x0 + a + 2, y + 1, z1 + 2, 17); setB(x0 + a, y + 1, z1 + 1, 17); setB(x0 + a + 2, y + 1, z1 + 1, 17); }
       return top;
     }
     function tree(x, z) { const y = HM[x + z * NX], hgt = ri(5, 8); if (y < G || getB(x, y, z)) return; box(x, y, z, x, y + hgt, z, 5); const r = ri(2, 3); for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy * 1.6 + dz * dz <= r * r + .5 && !(dx === 0 && dz === 0 && dy < 0)) setB(x + dx, y + hgt + dy + 1, z + dz, 14); }
     function crate(x, y, z, len, alongX, m) { const x1 = x + (alongX ? len : 5) - 1, z1 = z + (alongX ? 5 : len) - 1; box(x, y, z, x1, y + 4, z1, m); box(x + 1, y + 1, z + 1, x1 - 1, y + 3, z1 - 1, 0); }
     // downtown: sixteen lots between the roads
     let tallest = 0;
-    for (let lz = 0; lz < 4; lz++) for (let lx = 0; lx < 4; lx++) { const x0 = 186 + 40 * lx, z0 = 222 + 40 * lz, k = (lx === 1 && lz === 1) ? 9 : (lx === 2 && lz === 2) ? 8 : ri(0, 7);
+    // a row of shops: glass fronts, striped awnings, a sign board
+    function shops(x0, z0, w, d, fl) { building(x0, z0, w, d, fl, ri(0, 1) ? 6 : 12, 5, { floor: 7 }); const z1 = z0 + d - 1, mx = x0 + (w >> 1), ac = [18, 21, 19, 15][ri(0, 3)]; box(x0 + 1, G + 1, z1, x0 + w - 2, G + 3, z1, 8); box(mx - 1, G, z1, mx, G + 2, z1, 0);
+      box(x0, G + 4, z1 + 1, x0 + w - 1, G + 4, z1 + 3, ac); for (let a = 0; a < w; a += 2) setB(x0 + a, G + 4, z1 + 3, 20); box(x0 + 2, G + 5, z1 + 1, x0 + w - 3, G + 6, z1 + 1, [20, 19, 21][ri(0, 2)]); }
+    // a park: sand paths in a cross, a fountain, trees, benches
+    function park(x0, z0) { for (let z = z0; z < z0 + 30; z++) for (let x = x0; x < x0 + 30; x++) { const p = Math.abs(x - x0 - 14.5) < 2 || Math.abs(z - z0 - 14.5) < 2; if (p && HM[x + z * NX] === G) setB(x, G - 1, z, 2); }
+      const cx = x0 + 14.5, cz = z0 + 14.5; for (let z = z0 + 8; z < z0 + 22; z++) for (let x = x0 + 8; x < x0 + 22; x++) { const d = Math.hypot(x - cx, z - cz); if (d < 6.5 && d >= 5.3) box(x, G, z, x, G + 1, z, 7); else if (d < 5.3) { setB(x, G - 1, z, 7); setB(x, G, z, 8); } }
+      box(x0 + 14, G, z0 + 14, x0 + 15, G + 3, z0 + 15, 7); box(x0 + 13, G + 4, z0 + 13, x0 + 16, G + 4, z0 + 16, 7); setB(x0 + 14, G + 5, z0 + 14, 8); setB(x0 + 15, G + 5, z0 + 15, 8);
+      for (const [a, b] of [[4, 4], [24, 5], [5, 24], [24, 24], [3, 14], [25, 13]]) tree(x0 + a, z0 + b); for (const [a, b] of [[10, 12], [18, 12], [10, 18], [18, 18]]) { box(x0 + a, G, z0 + b, x0 + a + 2, G, z0 + b, 24); box(x0 + a, G, z0 + b + 1, x0 + a + 2, G + 1, z0 + b + 1, 24); } }
+    // a building site: a half-built frame of slabs and steel columns, scaffolding, a hoarding, and a tower crane with a load on its hook
+    function site(x0, z0) { for (let a = 0; a < 30; a++) for (const [fx, fz] of [[x0 + a, z0], [x0 + a, z0 + 29], [x0, z0 + a], [x0 + 29, z0 + a]]) if (a % 12 < 10) box(fx, G, fz, fx, G + 2, fz, a % 6 < 3 ? 19 : 9);
+      const bx = x0 + 4, bz = z0 + 4; for (let f = 0; f < 3; f++) { const y = G + f * 5; if (f) box(bx, y, bz, bx + 15, y, bz + 13, 7); for (let a = 0; a <= 15; a += 5) for (let b = 0; b <= 13; b += 13) box(bx + a, y + (f ? 1 : 0), bz + b, bx + a, y + 4, bz + b, 10); }
+      box(bx, G, bz, bx + 15, G + 3, bz, 6); box(bx + 1, G + 1, bz, bx + 3, G + 2, bz, 0); box(bx + 15, G + 15, bz, bx + 15, G + 15, bz + 13, 10);
+      for (let y = G; y <= G + 14; y++) for (let a = 0; a <= 15; a += 3) { setB(bx + a, y, bz + 15, 10); if ((y - G) % 5 === 4) box(bx, y, bz + 14, bx + 15, y, bz + 15, 5); }
+      const cx = x0 + 24, cz = z0 + 6, H = G + 52; for (let y = G; y <= H; y++) { for (const [a, b] of [[0, 0], [2, 0], [0, 2], [2, 2]]) setB(cx + a, y, cz + b, 10); if ((y - G) % 4 === 0) { box(cx, y, cz, cx + 2, y, cz, 10); box(cx, y, cz + 2, cx + 2, y, cz + 2, 10); } }
+      box(cx - 1, H + 1, cz - 1, cx + 3, H + 2, cz + 3, 19); box(cx - 26, H + 3, cz + 1, cx + 10, H + 3, cz + 1, 10); box(cx - 26, H + 4, cz, cx + 10, H + 4, cz, 19); box(cx - 26, H + 4, cz + 2, cx + 10, H + 4, cz + 2, 19); box(cx + 6, H, cz, cx + 9, H + 2, cz + 2, 7); box(cx + 1, H + 5, cz + 1, cx + 1, H + 9, cz + 1, 10);
+      box(cx - 18, G + 22, cz + 1, cx - 18, H + 2, cz + 1, 10); box(cx - 20, G + 18, cz - 1, cx - 16, G + 21, cz + 3, 7); tg('crane', cx - 26, G, cz - 1, cx + 10, H + 9, cz + 3);
+      for (const [a, b] of [[20, 22], [24, 24]]) { box(x0 + a, G, z0 + b, x0 + a + 2, G, z0 + b + 2, 5); box(x0 + a, G + 1, z0 + b, x0 + a + 2, G + 2, z0 + b + 2, 6); } }
+    // a church: a nave with a pitched roof and a bell tower with clock faces and a spire
+    function church(x0, z0) { building(x0 + 3, z0 + 4, 15, 22, 1, 7, 9, { floor: 5, roof: 13, plain: 1 }); const tx = x0 + 19, tz = z0 + 20, T = G + 30;
+      box(tx, G, tz, tx + 5, T, tz + 5, 6); box(tx + 1, G + 1, tz + 1, tx + 4, T - 1, tz + 4, 0); box(tx + 2, G, tz + 5, tx + 3, G + 3, tz + 5, 0); for (const [a, b] of [[2, -1], [2, 6]]) box(tx + a, T - 6, tz + Math.max(0, Math.min(5, b)), tx + a + 1, T - 4, tz + Math.max(0, Math.min(5, b)), 0);
+      for (let k = 0; k < 9; k++) { const r = 3 - k * .38; if (r < 0) break; for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) if (Math.abs(a - 2.5) <= r && Math.abs(b - 2.5) <= r) setB(tx + a, T + 1 + k, tz + b, 13); }
+      for (const [fx, fz, alongX] of [[tx, tz - 1, true], [tx, tz + 6, true], [tx - 1, tz, false], [tx + 6, tz, false]]) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) setB(alongX ? fx + 2.5 + a + .5 | 0 : fx, T - 9 + b, alongX ? fz : fz + 2.5 + a + .5 | 0, a === 0 && b >= 0 ? 17 : 20); }
+    for (let lz = 0; lz < 4; lz++) for (let lx = 0; lx < 4; lx++) { const x0 = 186 + 40 * lx, z0 = 222 + 40 * lz, sp = lx === 0 && lz === 0 ? 'church' : lx === 0 && lz === 3 ? 'park' : lx === 3 && lz === 0 ? 'site' : '', k = (lx === 1 && lz === 1) ? 9 : (lx === 2 && lz === 2) ? 8 : sp ? -1 : [0, 2, 3, 4, 4, 5, 6, 6, 7, 7][ri(0, 9)];
+      if (sp === 'church') church(x0, z0); else if (sp === 'park') park(x0, z0); else if (sp === 'site') site(x0, z0); else if (k === 4) { shops(x0 + 1, z0 + 15, 13, 12, 2); shops(x0 + 15, z0 + 15, 14, 12, ri(2, 3)); tree(x0 + 5, z0 + 4); tree(x0 + 22, z0 + 5); } else
       if (k >= 8) { const fl = k === 9 ? 16 : 13, w = 22, top = building(x0 + 4, z0 + 4, w, w, fl, 7, 5, { curtain: 1, core: 1 }); if (k === 9) { tg('skyline', x0 + 4, G, z0 + 4, x0 + 3 + w, top + 2, z0 + 3 + w); tallest = top; box(x0 + 14, top + 1, z0 + 14, x0 + 15, top + 9, z0 + 15, 10); } }
-      else if (k >= 5) building(x0 + ri(1, 3), z0 + ri(1, 3), ri(18, 24), ri(16, 22), ri(3, 7), [6, 12, 7][k - 5], 5, { floor: 7 });
+      else if (k >= 5) building(x0 + ri(1, 3), z0 + ri(1, 3), ri(18, 24), ri(16, 22), ri(3, 7), [6, 12, 7][k - 5], 5, { floor: 7, balc: k !== 7 });
       else if (k >= 2) { building(x0 + 1, z0 + 2, 13, 11, ri(1, 2), k === 2 ? 6 : 12, 5, { floor: 5, roof: 13 }); building(x0 + 16, z0 + 14, 12, 12, ri(1, 2), k === 3 ? 6 : 12, 5, { floor: 5, roof: 13 }); tree(x0 + 22, z0 + 5); tree(x0 + 5, z0 + 22); }
-      else for (let n = 0; n < 7; n++) tree(x0 + ri(2, 27), z0 + ri(2, 27)); }
+      else if (k === 0) for (let n = 0; n < 7; n++) tree(x0 + ri(2, 27), z0 + ri(2, 27)); }
     for (let n = 0; n < 150; n++) { const x = ri(70, 400), z = ri(90, 440); if (HM[x + z * NX] >= G && W[I(x, HM[x + z * NX] - 1, z)] === 3 && !(x > 170 && x < 350 && z > 206 && z < 394) && Math.hypot(x - 250, z - 126) > 40 && !(x > 84 && x < 130 && z > 170 && z < 394)) tree(x, z); }
     // the harbour: the old warehouse (first mission), sheds, stacked boxes, cranes, docks and two ships
     { const top = building(196, 400, 44, 26, 2, 6, 7, { floor: 5 }); tg('warehouse', 196, G, 400, 239, top + 2, 425); for (let x = 200; x < 236; x += 8) box(x, G, 412, x, top - 1, 412, 5);
@@ -185,6 +214,31 @@
     // the airstrip's hangar
     building(118, 330, 26, 30, 1, 9, 10, { floor: 9, plain: 1 }); box(118, G, 334, 118, G + 7, 355, 0);
     // two forts for the base battle, each with a steel vault around a fuel core
+    // the works on the west side: a brick factory with a sawtooth roof and a tall chimney, fuel tanks, a filling station, a car park
+    { box(116, G, 220, 172, G + 40, 384, 0); const top = building(120, 224, 44, 28, 1, 6, 12, { floor: 7, plain: 1 }); tg('factory', 120, G, 224, 163, top + 7, 251);
+      for (let x = 120; x < 164; x++) { const i = (x - 120) % 8; box(x, top + 1, 225, x, top + 1 + Math.floor(i * .8), 250, i === 7 ? 8 : 9); }
+      box(166, G, 226, 170, G + 56, 230, 6); box(167, G + 1, 227, 169, G + 56, 229, 0); box(166, G + 49, 226, 170, G + 51, 230, 20); box(166, G + 52, 226, 170, G + 54, 230, 18); box(167, G + 52, 227, 169, G + 56, 229, 0); tg('chimney', 166, G, 226, 170, G + 56, 230); LM.smoke = [168.5 * BS, (G + 57) * BS, 228.5 * BS, 168, G + 55, 228];
+      box(163, G + 9, 227, 166, G + 10, 228, 9); box(140, G, 252, 141, G + 3, 256, 9); box(130, G, 252, 131, G + 3, 256, 9);
+      for (const [cx, cz] of [[126, 262], [136, 262]]) for (let y = G; y < G + 8; y++) for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) { const d2 = dx * dx + dz * dz; if (d2 <= 10) setB(cx + dx, y, cz + dz, d2 > 6 || y === G + 7 ? 23 : 11); }
+      for (let z = 302; z < 332; z++) for (let x = 122; x < 170; x++) if (HM[x + z * NX] === G) setB(x, G - 1, z, 4);
+      for (const [px, pz] of [[128, 308], [128, 322], [146, 308], [146, 322]]) box(px, G, pz, px, G + 7, pz, 10); box(125, G + 8, 305, 149, G + 8, 325, 20); box(125, G + 9, 305, 149, G + 9, 305, 18); box(125, G + 9, 325, 149, G + 9, 325, 18); box(125, G + 9, 305, 125, G + 9, 325, 18); box(149, G + 9, 305, 149, G + 9, 325, 18);
+      for (const [px, pz] of [[133, 312], [133, 318], [141, 312], [141, 318]]) { box(px, G, pz, px + 1, G + 2, pz, 18); setB(px, G + 3, pz, 20); setB(px + 1, G + 3, pz, 20); }
+      shops(152, 304, 15, 12, 1); box(150, G, 320, 151, G + 1, 321, 11); box(153, G, 320, 154, G + 1, 321, 11); tg('gas', 125, G, 305, 166, G + 9, 325);
+      for (let z = 338; z < 382; z++) for (let x = 122; x < 170; x++) if (HM[x + z * NX] === G) setB(x, G - 1, z, x % 5 === 4 && (z < 349 || z > 369) ? 20 : 4); }
+    // the suburb on the east side: rows of houses with gardens
+    for (let z0 = 224; z0 < 370; z0 += 22) for (const x0 of [354, 377]) { if (z0 < 302 && z0 + 16 > 290) continue; if (!flat(x0 - 2, z0 - 2, x0 + 15, z0 + 17)) continue; box(x0 - 2, G, z0 - 2, x0 + 15, G + 20, z0 + 17, 0);
+      building(x0, z0, 13, 11, ri(1, 2), [6, 12, 12][ri(0, 2)], 5, { floor: 5, roof: 13 }); for (let a = -2; a <= 15; a++) if (a % 6 < 5) { setB(x0 + a, G, z0 + 17, 24); setB(x0 - 2, G, z0 - 2 + a + 2, 24); } tree(x0 + 12, z0 + 14); for (let z = z0 + 11; z <= z0 + 17; z++) for (let x = x0 + 2; x <= x0 + 5; x++) setB(x, G - 1, z, 4); }
+    // the big wheel by the south shore: two steel rims, spokes, an A-frame each side, twelve gondolas
+    { const ln = (ax, ay, az, bx, by, bz, m) => { const n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay), Math.abs(bz - az))); for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n); setB(Math.round(ax + (bx - ax) * t), Math.round(ay + (by - ay) * t), Math.round(az + (bz - az) * t), m); } };
+      const cx = 150, cz = 400, hy = G + 27, Rr = 22; box(124, G, 390, 176, G + 54, 410, 0); box(132, G - 1, 391, 168, G - 1, 409, 7);
+      for (const z of [cz - 2, cz + 2]) { for (let a = 0; a < 360; a += 1.2) { const r = a * Math.PI / 180; setB(Math.round(cx + Math.cos(r) * Rr), Math.round(hy + Math.sin(r) * Rr), z, 10); } for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180; ln(cx, hy, z, cx + Math.cos(r) * Rr, hy + Math.sin(r) * Rr, z, 10); } }
+      box(cx - 1, hy - 1, cz - 3, cx + 1, hy + 1, cz + 3, 9); for (const z of [cz - 5, cz + 5]) { ln(cx - 13, G, z, cx, hy, z + (z < cz ? 2 : -2), 10); ln(cx + 13, G, z, cx, hy, z + (z < cz ? 2 : -2), 10); ln(cx - 7, G + 14, z, cx + 7, G + 14, z, 10); }
+      for (let a = 15; a < 360; a += 30) { const r = a * Math.PI / 180, gx = Math.round(cx + Math.cos(r) * Rr), gy = Math.round(hy + Math.sin(r) * Rr); box(gx, gy - 2, cz - 1, gx, gy, cz + 1, 10); box(gx - 1, gy - 6, cz - 1, gx + 1, gy - 3, cz + 1, [18, 19, 15, 21][(a / 30 | 0) % 4]); box(gx - 1, gy - 5, cz - 1, gx + 1, gy - 4, cz - 1, 8); }
+      building(160, 410, 6, 5, 1, 12, 4, { floor: 7 }); tg('wheel', 124, G, 390, 176, G + 52, 410); }
+    // the lighthouse on the west coast: a striped tower, a gallery, a glass lamp room and a red dome
+    { const cx = 82, cz = 214, b = Math.max(HM[cx + cz * NX], 4); box(cx - 7, b, cz - 7, cx + 7, b + 45, cz + 7, 0); for (let y = b; y < b + 34; y++) { const r = 4.6 - (y - b) * .045; for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) { const d = Math.hypot(dx, dz); if (d <= r && d > r - 1.3) setB(cx + dx, y, cz + dz, Math.floor((y - b) / 6) % 2 ? 18 : 20); } }
+      for (let dz = -5; dz <= 5; dz++) for (let dx = -5; dx <= 5; dx++) { const d = Math.hypot(dx, dz); if (d <= 5.2) setB(cx + dx, b + 34, cz + dz, 10); if (d <= 5.2 && d > 4.3) setB(cx + dx, b + 35, cz + dz, 17); if (d <= 3.2) { for (let y = b + 35; y <= b + 38; y++) if (d > 2.2) setB(cx + dx, y, cz + dz, 8); if (d <= 3.2) setB(cx + dx, b + 39, cz + dz, 18); if (d <= 2) setB(cx + dx, b + 40, cz + dz, 18); } }
+      box(cx, b + 35, cz, cx, b + 37, cz, 22); box(cx, b + 41, cz, cx, b + 42, cz, 10); box(cx - 1, b, cz + 4, cx, b + 2, cz + 4, 0); tg('lighthouse', cx - 6, b, cz - 6, cx + 6, b + 42, cz + 6); }
     // the small things that make it a town: street lamps, parked cars, fences, benches, bins, barrels and pallets
     { const P = mulberry(seed + 101), pi = (a, b) => a + Math.floor(P() * (b - a + 1)), free = (x0, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (HM[x + z * NX] !== G || getB(x, G, z) || getB(x, G + 1, z)) return false; return true; };
       const car = (x, z, alongX, c) => { const L = 9, Wd = 4, x1 = x + (alongX ? L : Wd) - 1, z1 = z + (alongX ? Wd : L) - 1; if (!free(x, z, x1, z1)) return; const at = (a, b, y, m) => alongX ? setB(x + a, y, z + b, m) : setB(x + b, y, z + a, m);
@@ -196,6 +250,8 @@
         else { for (let n = 0; n < 2; n++) { const bx = x0 + pi(4, 22), bz = z0 + pi(4, 24); if (free(bx, bz, bx + 3, bz + 1)) { box(bx, G, bz, bx + 3, G, bz, 24); box(bx, G, bz + 1, bx + 3, G + 1, bz + 1, 24); } } lamp(x0 + 14, z0 + 14, 1, 0); }
         if (getB(x0 + 1, G + 6, z0 + 2) === 13 || getB(x0 + 2, G + 12, z0 + 3) === 6 || getB(x0 + 2, G + 7, z0 + 3) === 6) for (let a = 0; a < 30; a++) for (const [fx, fz] of [[x0 + a, z0], [x0 + a, z0 + 29], [x0, z0 + a], [x0 + 29, z0 + a]]) if (a % 10 < 8 && free(fx, fz, fx, fz)) { setB(fx, G, fz, 24); if (a % 3 === 0) setB(fx, G + 1, fz, 24); } }
       for (let n = 0; n < 26; n++) { const x = pi(186, 322), z = pi(398, 446); if (!free(x, z, x + 2, z + 2)) continue; const k = pi(0, 3); if (k === 0) { box(x, G, z, x, G + 1, z, 18); box(x + 1, G, z + 1, x + 1, G + 1, z + 1, 18); setB(x, G, z + 1, 23); } else if (k === 1) { box(x, G, z, x + 2, G, z + 2, 5); box(x, G + 1, z, x + 2, G + 1 + pi(0, 1), z + 2, pi(0, 1) ? 24 : 5); } else if (k === 2) box(x, G, z, x + 1, G + 1, z + 1, 23); else { box(x, G, z, x + 1, G + 2, z + 1, 19); setB(x, G + 3, z, 17); } }
+      for (let x = 124; x < 166; x += 5) for (const z of [339, 370]) if (P() < .72) car(x + 1, z, false, [18, 19, 20, 21, 15, 20][pi(0, 5)]);
+      for (let n = 0; n < 2; n++) car(355 + n * 23 + 2, 224 + 22 * pi(0, 5) + 12, false, [18, 19, 20, 21, 15][pi(0, 4)]);
       for (let z = 190; z < 380; z += 24) for (const x of [98, 115]) if (free(x, z, x, z)) { box(x, G, z, x, G + 1, z, 20); setB(x, G + 2, z, z % 48 === 0 ? 18 : 22); } }
     LM.fort = {}; for (const [id, x0, z0] of [['A', 135, 150], ['B', 340, 180]]) { box(x0 - 2, G, z0 - 2, x0 + 23, G + 16, z0 + 23, 0); building(x0, z0, 22, 22, 2, 7, 5, { floor: 7 }); box(x0 + 8, G, z0 + 8, x0 + 13, G + 5, z0 + 13, 10); box(x0 + 9, G + 1, z0 + 9, x0 + 12, G + 4, z0 + 12, 11); box(x0 + 9, G + 14, z0 + 9, x0 + 9, G + 22, z0 + 9, 10); box(x0 + 10, G + 19, z0 + 9, x0 + 14, G + 21, z0 + 9, id === 'A' ? 15 : 13); tg('fort' + id, x0 + 8, G, z0 + 8, x0 + 13, G + 5, z0 + 13); LM.fort[id] = [(x0 + 11) * BS, G * BS, (z0 + 27) * BS, 0]; }
     LM.pads.push({ k: 'tank', x: 132, z: 206, yaw: Math.PI }, { k: 'tank', x: 124, z: 206, yaw: Math.PI }, { k: 'heli', x: 159, z: 206, yaw: 0 }, { k: 'heli', x: 235, z: 150, yaw: 0 },
@@ -205,5 +261,102 @@
     LM.tall = tallest; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 40);
     // count each target's blocks, so missions know how much is left
     LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
+    /* ----- the other two maps. Both are closed valleys (mountains or mesas all round), each with its own landmarks ----- */
+    function genAlt() {
+      const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); }, vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s);
+      const rect = (x, z, r) => x >= r[0] - 8 && x <= r[2] + 8 && z >= r[1] - 8 && z <= r[3] + 8 ? Math.min(1, Math.max(0, Math.min(x - r[0] + 8, r[2] + 8 - x, z - r[1] + 8, r[3] + 8 - z) / 8)) : 0;
+      const line = (ax, ay, az, bx, by, bz, m, th) => { const n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay), Math.abs(bz - az))); for (let i = 0; i <= n; i++) { const t = i / Math.max(1, n), x = Math.round(ax + (bx - ax) * t), y = Math.round(ay + (by - ay) * t), z = Math.round(az + (bz - az) * t); if (th) box(x, y, z, x + th - 1, y, z + th - 1, m); else setB(x, y, z, m); } };
+      const disc = (cx, cz, r, y0, y1, wall, fillM, roofM) => { for (let y = y0; y <= y1; y++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const d2 = dx * dx + dz * dz; if (d2 > r * r + r) continue; setB(cx + dx, y, cz + dz, y === y1 && roofM ? roofM : d2 > (r - 1) * (r - 1) + r - 1 ? wall : fillM); } };
+      const colH = (x, z, h, top, under, deep) => { HM[x + z * NX] = h; for (let y = 0; y < h; y++) W[x + NX * (z + NZ * y)] = y === h - 1 ? top : y >= h - 4 ? under : deep; };
+      if (worldMap === 'frost') {
+        // a valley: mountains to the north and round the edges, a frozen lake, flat ground for the village, the mill and the airstrip
+        const zones = [[100, 290, 252, 440], [280, 165, 425, 255], [70, 140, 102, 300], [180, 52, 222, 88]], lake = [335, 345, 80, 55];
+        for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const ex = Math.min(x, NX - 1 - x, z, NZ - 1 - z), edge = sm(1 - ex / 75), north = sm((150 - z) / 120);
+          let h = G + Math.floor(edge * 40 + north * (24 + vn(x, z, 30, 3) * 14) + vn(x, z, 40, 1) * 4 * (1 - edge * .5) + vn(x, z, 11, 2) * 2 * Math.max(edge, north));
+          let fz = 0, lodge = false; for (const r of zones) { const f = rect(x, z, r); if (f > fz) { fz = f; lodge = r[1] === 52; } } if (fz > 0) h = Math.round(lp(h, lodge ? 34 : G, fz));
+          const dl = ((x - lake[0]) / lake[2]) ** 2 + ((z - lake[1]) / lake[3]) ** 2; if (dl < 1.3) h = dl < 1 ? 2 : Math.min(h, Math.round(lp(4, G, (dl - 1) / .3)));
+          h = Math.min(NY - 14, h); colH(x, z, h, dl < 1 ? 16 : 25, 16, h > G + 16 ? 1 : 16); if (dl < 1) setB(x, 3, z, 26); }
+        const road = (x0, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (HM[x + z * NX] === G) setB(x, G - 1, z, 4); };
+        road(72, 140, 100, 300); road(96, 290, 300, 297); road(258, 180, 265, 297);
+        const pine = (x, z) => { const y = HM[x + z * NX]; if (getB(x, y, z) || y < 5) return; const ht = ri(7, 12); box(x, y, z, x, y + ht, z, 30); for (let k = 0; k < 4; k++) { const r = 3 - k * .8, yy = (y + 3 + k * 2.2) | 0; for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) if (Math.abs(dx) + Math.abs(dz) <= r * 1.3) { setB(x + dx, yy, z + dz, 28); setB(x + dx, yy + 1, z + dz, Math.abs(dx) + Math.abs(dz) <= r * .8 ? 28 : 31); } } setB(x, y + ht + 1, z, 31); };
+        // the village: log cabins with snow on the roofs, a store, a church, fences, lamps
+        for (let n = 0; n < 9; n++) { if (n === 4 || n === 5) continue; const x0 = 108 + (n % 3) * 48 + ri(0, 6), z0 = 306 + Math.floor(n / 3) * 42 + ri(0, 4); building(x0, z0, ri(12, 15), ri(10, 12), ri(1, 2), n % 2 ? 30 : 29, 5, { floor: 5, roof: 13, roofM: 31 }); for (let a = -2; a < 18; a++) if (a % 5 < 4) setB(x0 + a, G, z0 - 3, 24); pine(x0 + 19, z0 + 4); }
+        building(156, 344, 22, 14, 2, 29, 5, { floor: 5, roof: 13, roofM: 31 }); box(156, G + 4, 358, 177, G + 4, 360, 24); box(159, G + 5, 358, 174, G + 6, 358, 20); church(200, 340);
+        for (let x = 110; x < 250; x += 20) { box(x, G, 299, x, G + 7, 299, 17); setB(x, G + 7, 300, 17); setB(x, G + 6, 300, 22); }
+        // the sawmill: a long red mill, stacked logs, a log ramp, a wooden water tower, a fuel shed
+        { const top = building(290, 175, 52, 30, 1, 29, 10, { floor: 5, roof: 29, plain: 1 }); box(290, G, 190, 290, G + 6, 196, 0); tg('mill', 290, G, 175, 341, top + 2, 204);
+          for (let r = 0; r < 3; r++) for (let k = 0; k < 4 - r; k++) box(300 + k * 2 + r, G + r, 214, 300 + k * 2 + r, G + r, 236, 30);
+          for (let r = 0; r < 4; r++) for (let k = 0; k < 6 - r; k++) box(350, G + r, 180 + k * 3 + r, 380, G + r, 181 + k * 3 + r, 30);
+          for (let i = 0; i <= 14; i++) { box(326 + i, G + Math.floor(i * .7), 210, 326 + i, G + Math.floor(i * .7), 213, 17); if (i % 4 === 0 && i) box(326 + i, G, 210, 326 + i, G + Math.floor(i * .7) - 1, 210, 10); }
+          for (const [a, b] of [[0, 0], [8, 0], [0, 8], [8, 8]]) box(395 + a, G, 215 + b, 395 + a, G + 13, 215 + b, 30); disc(399, 219, 5, G + 14, G + 20, 29, 0, 24); for (let y = G + 14; y <= G + 20; y += 3) disc(399, 219, 5, y, y, 23, 0); for (let k = 0; k < 4; k++) disc(399, 219, 4 - k, G + 21 + k, G + 21 + k, 24, 24);
+          tg('mill', 393, G, 212, 405, G + 25, 225); building(408, 236, 10, 8, 1, 29, 5, { floor: 5, roof: 13, roofM: 31 }); box(410, G, 246, 413, G + 1, 248, 11); }
+        // the ski lift: pylons up the mountain, two cables, chairs, and a lodge at the top
+        { let prev = null, y0 = 99, y1 = 0; for (let i = 0; i <= 7; i++) { const z = 286 - i * 29, x = 200, g = HM[x + z * NX], t = g + 14; y0 = Math.min(y0, g); y1 = Math.max(y1, t + 2); box(x, g, z, x + 1, t, z + 1, 10); box(x - 4, t, z, x + 5, t + 1, z + 1, 19);
+            if (prev) for (const cx of [x - 4, x + 5]) { line(cx, prev[1], prev[0], cx, t, z, 10); for (let s = 4; s < 26; s += 7) { const zz = Math.round(prev[0] + (z - prev[0]) * s / 29), yy = Math.round(prev[1] + (t - prev[1]) * s / 29); box(cx, yy - 3, zz, cx, yy - 1, zz, 17); box(cx - 1, yy - 4, zz - 1, cx + 1, yy - 4, zz + 1, i % 2 ? 18 : 19); } }
+            prev = [z, t]; } tg('lift', 194, y0, 80, 207, y1, 290);
+          building(186, 58, 26, 18, 2, 30, 5, { floor: 5, roof: 13, roofM: 31, base: 34 }); }
+        // three wind turbines on the mountainside: white towers, a nacelle, three long blades
+        for (const [tx, tz] of [[252, 104], [302, 98], [352, 104]]) { const b = HM[tx + tz * NX], H = b + 44; for (let y = b; y <= H; y++) { const s = y < b + 22 ? 1 : 0; box(tx - s, y, tz - s, tx + 1 + s, y, tz + 1 + s, 20); if (s) box(tx, y, tz, tx + 1, y, tz + 1, 0); }
+          box(tx - 1, H + 1, tz - 3, tx + 2, H + 4, tz + 4, 20); box(tx, H + 2, tz + 5, tx + 1, H + 3, tz + 5, 9); const hz = tz + 6, hx = tx + .5, hy = H + 2.5;
+          for (const a0 of [90, 210, 330]) { const r = a0 * Math.PI / 180; for (let k = 0; k <= 36; k++) { const x = Math.round(hx + Math.cos(r) * k), y = Math.round(hy + Math.sin(r) * k), w = k < 24 ? 1 : 0; box(x, y, hz, x + w, y, hz, k > 30 ? 18 : 20); } }
+          box(tx, H + 1, hz, tx + 1, H + 4, hz, 9); tg('turbines', tx - 1, b, tz - 3, tx + 2, H + 40, hz); }
+        // a radio mast on a peak
+        { const tx = 400, tz = 70, b = HM[tx + tz * NX]; for (let y = 0; y < 30; y++) { const s = y < 20 ? 2 : 1; for (const [a, c] of [[-s, -s], [s, -s], [-s, s], [s, s]]) setB(tx + a, b + y, tz + c, 10); if (y % 5 === 0) box(tx - s, b + y, tz - s, tx + s, b + y, tz + s, 10); } box(tx, b + 30, tz, tx, b + 38, tz, 10); setB(tx, b + 39, tz, 22); }
+        for (let n = 0; n < 700; n++) { const x = ri(30, 480), z = ri(30, 480); let inZ = false; for (const r of zones) if (x > r[0] - 6 && x < r[2] + 6 && z > r[1] - 6 && z < r[3] + 6) inZ = true; const dl = ((x - lake[0]) / lake[2]) ** 2 + ((z - lake[1]) / lake[3]) ** 2; if (!inZ && dl > 1.4 && Math.abs(x - 200) > 8 && !(z > 286 && z < 302)) pine(x, z); }
+        LM.pads.push({ k: 'tank', x: 70, z: 147, yaw: 0 }, { k: 'tank', x: 76, z: 147, yaw: 0 }, { k: 'heli', x: 116, z: 155, yaw: 0 }, { k: 'heli', x: 175, z: 118, yaw: 0 }, { k: 'jet', x: 43, z: 145, yaw: 0 }, { k: 'jet', x: 43, z: 122, yaw: 0 });
+        LM.spawn = [104, 0, 146, 0];
+      } else {
+        // the quarry: high desert ground, mesas round the edge, a dry canyon, a terraced open pit with water at the bottom
+        const GS = 24, pit = [300, 262], town = [70, 285, 145, 435], strip = [188, 380, 208, 492];
+        for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const ex = Math.min(x, NX - 1 - x, z, NZ - 1 - z), edge = sm(1 - ex / 60);
+          let h = GS + Math.floor(edge * (24 + vn(x, z, 25, 4) * 10) + vn(x, z, 30, 1) * 2 * (1 - edge));
+          for (const [bx, bz, br] of [[118, 150, 30], [430, 400, 24], [250, 440, 18]]) { const d = Math.hypot(x - bx, z - bz) + vn(x, z, 9, 7) * 6; if (d < br) h = Math.max(h, GS + 22); else if (d < br + 4) h = Math.max(h, GS + Math.round(22 * (br + 4 - d) / 4)); }
+          const cw = Math.abs(x - 162 - Math.sin(z / 40) * 6); if (cw < 13 && ex > 20) h = Math.min(h, Math.round(lp(10, GS, sm((cw - 7) / 6))));
+          const dp = Math.hypot(x - pit[0], (z - pit[1]) * 1.15); if (dp < 98) h = Math.min(h, Math.max(2, GS - 4 * Math.ceil((98 - dp) / 13)));
+          const fz = Math.max(rect(x, z, town), rect(x, z, strip)); if (fz > 0 && dp >= 98) h = Math.round(lp(h, GS, fz));
+          colH(x, z, h, h <= 5 ? 16 : h > GS + 3 || (dp < 98 && h < GS) ? 27 : 2, h > GS + 3 || dp < 98 ? 27 : 2, 27); }
+        for (let z = strip[1]; z <= strip[3]; z++) for (let x = strip[0]; x <= strip[2]; x++) setB(x, GS - 1, z, 4);
+        for (let x = 60; x <= 300; x++) for (let z = 296; z <= 301; z++) if (HM[x + z * NX] === GS) setB(x, GS - 1, z, 16);
+        // the rail line on a wooden trestle over the canyon, with a train on it
+        { const RZ = 140; for (let x = 30; x <= 480; x++) { if (x % 2 === 0) box(x, GS, RZ - 3, x, GS, RZ + 3, 24); setB(x, GS + 1, RZ - 2, 10); setB(x, GS + 1, RZ + 2, 10); }
+          for (let x = 140; x <= 186; x += 4) { const g = HM[x + RZ * NX]; if (g < GS) { box(x, g, RZ - 3, x, GS - 1, RZ - 3, 24); box(x, g, RZ + 3, x, GS - 1, RZ + 3, 24); for (let y = g; y < GS - 1; y += 3) line(x, y, RZ - 3, x, Math.min(GS - 1, y + 3), RZ + 3, 24); } }
+          tg('trestle', 140, 8, RZ - 3, 186, GS + 1, RZ + 3);
+          const car = (x0, m, load) => { box(x0, GS + 2, RZ - 3, x0 + 12, GS + 2, RZ + 3, 10); for (const a of [1, 10]) for (const b of [-3, 3]) box(x0 + a, GS + 1, RZ + b, x0 + a + 1, GS + 2, RZ + b, 17); box(x0, GS + 3, RZ - 3, x0 + 12, GS + 7, RZ + 3, m); box(x0 + 1, GS + 4, RZ - 2, x0 + 11, GS + 7, RZ + 2, load); };
+          car(196, 23, 23); car(210, 23, 23); car(224, 23, 0);
+          { const x0 = 238; box(x0, GS + 2, RZ - 3, x0 + 16, GS + 2, RZ + 3, 10); box(x0, GS + 3, RZ - 3, x0 + 6, GS + 10, RZ + 3, 10); box(x0 + 1, GS + 7, RZ - 3, x0 + 5, GS + 9, RZ + 3, 8); box(x0 + 7, GS + 3, RZ - 2, x0 + 16, GS + 8, RZ + 2, 10); box(x0 + 13, GS + 9, RZ - 1, x0 + 14, GS + 12, RZ, 17); box(x0, GS + 3, RZ - 3, x0 + 16, GS + 3, RZ + 3, 18); box(x0 + 16, GS + 5, RZ - 1, x0 + 17, GS + 6, RZ, 22); } }
+        // the crusher plant on the rim: a tall steel hall, a hopper, silos, a conveyor down into the pit
+        { const top = building(355, 120, 30, 24, 3, 9, 7, { floor: 9, plain: 1, base: GS }); box(362, top + 1, 126, 376, top + 6, 136, 23); box(364, top + 2, 128, 374, top + 6, 134, 0); tg('crusher', 355, GS, 120, 384, top + 6, 143);
+          for (const sx of [392, 404, 416]) { disc(sx, 128, 5, GS, GS + 20, 9, 0, 9); for (let y = GS + 2; y < GS + 20; y += 5) disc(sx, 128, 5, y, y, 10, 0); tg('crusher', sx - 5, GS, 123, sx + 5, GS + 20, 133); }
+          const ey = HM[300 + 195 * NX] + 1; line(352, top - 2, 140, 300, ey, 195, 17, 2); for (let i = 0; i <= 12; i++) { const x = Math.round(352 - 52 * i / 12), z = Math.round(140 + 55 * i / 12), y = Math.round(top - 2 - (top - 2 - ey) * i / 12), g = HM[x + z * NX]; if (y - 1 > g) box(x, g, z, x, y - 1, z, 10); } }
+        // on the terraces: explosive crates, big dump trucks, a drill rig
+        for (let n = 0; n < 16; n++) { const a = n / 16 * TAU + .3, r = 30 + (n % 4) * 15, x = Math.round(pit[0] + Math.cos(a) * r), z = Math.round(pit[1] + Math.sin(a) * r / 1.15), g = HM[x + z * NX]; if (g <= 5) continue;
+          if (n % 3 === 0) { box(x, g, z, x + 2, g + 1, z + 2, 11); setB(x + 1, g + 2, z + 1, 11); }
+          else if (n % 5 === 1) { box(x, g + 1, z, x + 7, g + 3, z + 13, 19); box(x + 1, g + 4, z + 1, x + 6, g + 6, z + 4, 19); box(x + 2, g + 5, z, x + 5, g + 6, z, 8); box(x + 1, g + 4, z + 6, x + 6, g + 4, z + 12, 23); for (const b of [2, 10]) { box(x - 1, g, z + b, x, g + 2, z + b + 2, 17); box(x + 7, g, z + b, x + 8, g + 2, z + b + 2, 17); } } }
+        { const x = 255, z = 222, g = HM[x + z * NX]; box(x, g, z, x + 4, g + 2, z + 4, 19); box(x + 2, g + 3, z + 2, x + 2, g + 18, z + 2, 10); box(x + 1, g + 18, z + 1, x + 3, g + 19, z + 3, 19); }
+        // a giant bucket-wheel digger on the west terraces: crawlers, a yellow body, a lattice boom out over the pit, a wheel of buckets, a counterweight
+        { const x0 = 214, z0 = 254, g = HM[x0 + 6 + (z0 + 8) * NX]; for (const b of [0, 13]) box(x0, g, z0 + b, x0 + 22, g + 2, z0 + b + 3, 17); box(x0 + 1, g + 3, z0, x0 + 21, g + 3, z0 + 16, 10);
+          box(x0 + 3, g + 4, z0 + 2, x0 + 19, g + 13, z0 + 14, 19); box(x0 + 5, g + 14, z0 + 4, x0 + 12, g + 18, z0 + 9, 19); box(x0 + 6, g + 15, z0 + 3, x0 + 11, g + 17, z0 + 3, 8); box(x0 + 14, g + 14, z0 + 7, x0 + 15, g + 26, z0 + 8, 10);
+          const by = g + 12, bz = z0 + 8; for (const dz of [-2, 2]) for (const dy of [0, 3]) line(x0 + 19, by + dy, bz + dz, x0 + 52, by + dy - 10, bz + dz, 10); for (let k = 0; k <= 33; k += 3) line(x0 + 19 + k, by - k * .3 | 0, bz - 2, x0 + 19 + k, (by + 3 - k * .3) | 0, bz + 2, 10);
+          line(x0 + 15, g + 26, bz, x0 + 50, by - 6, bz, 10); const wx = x0 + 54, wy = by - 10; for (let a = 0; a < 360; a += 2) { const r = a * Math.PI / 180; for (const dz of [-1, 1]) setB(Math.round(wx + Math.cos(r) * 8), Math.round(wy + Math.sin(r) * 8), bz + dz, 10); }
+          for (let a = 0; a < 360; a += 30) { const r = a * Math.PI / 180, bx2 = Math.round(wx + Math.cos(r) * 9), by2 = Math.round(wy + Math.sin(r) * 9); box(bx2 - 1, by2 - 1, bz - 2, bx2 + 1, by2 + 1, bz + 2, 23); line(wx, wy, bz, wx + Math.cos(r) * 8, wy + Math.sin(r) * 8, bz, 10); }
+          line(x0 + 3, g + 12, bz, x0 - 14, g + 16, bz, 10); line(x0 + 15, g + 26, bz, x0 - 12, g + 17, bz, 10); box(x0 - 18, g + 12, bz - 3, x0 - 12, g + 18, bz + 3, 7); tg('excavator', x0 - 18, g, z0, wx + 10, g + 27, z0 + 16); }
+        // two oil derricks on the east flats, with fuel barrels round their feet
+        for (const [dx, dz] of [[440, 236], [446, 318]]) { const g = HM[dx + dz * NX], H = 42; for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) line(dx + sx * 5, g, dz + sz * 5, dx + sx, g + H, dz + sz, 10);
+          for (let y = 4; y < H; y += 5) { const s = Math.round(5 - 4 * y / H); for (const [a, b, c, d] of [[-s, -s, s, -s], [-s, s, s, s], [-s, -s, -s, s], [s, -s, s, s]]) line(dx + a, g + y, dz + b, dx + c, g + y, dz + d, 10); }
+          box(dx - 2, g + H, dz - 2, dx + 2, g + H + 1, dz + 2, 18); box(dx - 6, g, dz - 6, dx + 6, g, dz + 6, 7); for (const [a, b] of [[7, 0], [7, 3], [-8, 2], [3, 7]]) box(dx + a, g, dz + b, dx + a + 1, g + 1, dz + b + 1, 11); tg('derricks', dx - 6, g, dz - 6, dx + 6, g + H + 1, dz + 6); }
+        // the frontier town: false-front stores with porches, a water tower, a little church
+        for (let n = 0; n < 8; n++) { const side = n % 2, x0 = side ? 108 : 76, z0 = 302 + Math.floor(n / 2) * 32 + (side ? 6 : 0), w = 14, d = 16, f = ri(1, 2), wm = n % 3 ? 24 : 12;
+          const top = building(x0, z0, w, d, f, wm, 5, { floor: 5, base: GS, roof: 24 }), fx = side ? x0 : x0 + w - 1; box(fx, top + 1, z0, fx, top + 4, z0 + d - 1, wm); box(fx, top + 2, z0 + 3, fx, top + 3, z0 + d - 4, [18, 21, 20, 19][n % 4]);
+          const px = side ? x0 - 3 : x0 + w + 2; box(Math.min(px, fx), GS + 4, z0, Math.max(px, fx), GS + 4, z0 + d - 1, 24); for (const b of [0, d - 1]) box(px, GS, z0 + b, px, GS + 3, z0 + b, 24); box(px, GS, z0 + 2, px, GS, z0 + d - 3, 24); }
+        for (const [a, b] of [[0, 0], [6, 0], [0, 6], [6, 6]]) box(124 + a, GS, 284 + b, 124 + a, GS + 12, 284 + b, 24); disc(127, 287, 5, GS + 13, GS + 19, 24, 0, 24); for (let k = 0; k < 4; k++) disc(127, 287, 4 - k, GS + 20 + k, GS + 20 + k, 24, 24);
+        { const cx = 126, cz = 330, top = building(cx, cz, 12, 18, 1, 12, 7, { floor: 5, roof: 13, base: GS }); box(cx + 4, GS, cz + 17, cx + 7, top + 12, cz + 21, 12); box(cx + 5, GS + 1, cz + 18, cx + 6, top + 11, cz + 20, 0); box(cx + 5, GS, cz + 21, cx + 6, GS + 2, cz + 21, 0); box(cx + 5, top + 12, cz + 19, cx + 6, top + 15, cz + 19, 24); box(cx + 4, top + 14, cz + 19, cx + 7, top + 14, cz + 19, 24); }
+        for (let n = 0; n < 70; n++) { const x = ri(40, 470), z = ri(40, 470), g = HM[x + z * NX]; if (g !== GS || getB(x, g, z) || Math.hypot(x - pit[0], z - pit[1]) < 104 || (x >= strip[0] - 3 && x <= strip[2] + 3 && z >= strip[1] - 3) || (x >= town[0] - 4 && x <= town[2] + 4 && z >= town[1] - 4 && z <= town[3] + 4) || Math.abs(z - 140) < 6) continue;
+          const k = ri(0, 2); if (k === 0) { box(x, g, z, x, g + ri(3, 6), z, 21); setB(x - 1, g + 2, z, 21); box(x - 1, g + 3, z, x - 1, g + 4, z, 21); setB(x + 1, g + 3, z, 21); box(x + 1, g + 4, z, x + 1, g + 5, z, 21); } else if (k === 1) box(x, g, z, x + 1, g + 1, z + 1, 23); else { box(x, g, z, x, g + 1, z, 24); box(x - 1, g + 1, z, x + 1, g + 1, z, 24); } }
+        LM.pads.push({ k: 'tank', x: 66, z: 148, yaw: Math.PI / 2 }, { k: 'tank', x: 66, z: 154, yaw: Math.PI / 2 }, { k: 'heli', x: 175, z: 80, yaw: 0 }, { k: 'heli', x: 90, z: 180, yaw: 0 }, { k: 'jet', x: 96, z: 240, yaw: 0 }, { k: 'jet', x: 102, z: 240, yaw: 0 });
+        LM.spawn = [62, 0, 150, Math.PI / 2];
+      }
+      for (const p of LM.pads) p.y = p.k === 'boat' ? SEA : topAt(p.x, p.z, 60);
+      LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
+    }
   }
   function countTarget(id) { let n = 0; for (const b of LM.tg[id]) for (let y = b[1]; y <= b[4]; y++) for (let z = b[2]; z <= b[5]; z++) { const base = NX * (z + NZ * y); for (let x = b[0]; x <= b[3]; x++) { const m = W[base + x]; if (m && !TER[m]) n++; } } return n; }

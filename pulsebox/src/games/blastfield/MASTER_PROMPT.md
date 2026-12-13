@@ -262,6 +262,53 @@ Fourth pass (closer to the voxel look the owner pointed at; the style, never its
   props made of real blocks, so all of them break: parked cars, street lamps, fences round the houses, park benches,
   bins, barrels and pallets at the harbour, runway markers, door frames, window sills, chimneys, roof units.
 
+Fifth pass (voxel models, a fuller town, Chromebook settings, the spawn menu):
+
+- **Voxel models.** Every vehicle, person and gun is now a grid of small cubes (10 cm on vehicles, 8 cm on people, 2 cm
+  on the guns in your hands), sculpted in code from boxes, ellipsoids and round bars, then meshed like the town: merged
+  faces, soft corner shading, each cube a slightly different shade, painted camouflage from noise. Shapes are built once
+  and shared by every copy. Tank: tracks with treads, road wheels, side skirts, sloped front, deck grille, turret with
+  hatch, sight, rack and antenna. Helicopter: glass nose with frames, tail fin, engine, skids, stub wings with pods.
+  Jet: tapering fuselage, canopy, intakes, swept wings, canted twin fins, two glowing nozzles, missiles. Boat: V hull with
+  stripe, cabin, mast, radar, rails, twin gun. People: suit in the player's colour, helmet and visor, backpack.
+- **Post effects (Full only):** the scene is drawn to a picture first, then a soft glow round very bright things, a slight
+  warm grade and film grain. Colours match the plain view (checked: centre brightness 63 without, 59 with).
+- **The town:** a church with a bell tower, clock faces and spire; a park with paths, a fountain and benches; a building
+  site with a half-built frame, scaffolding, a hoarding and a tower crane with a load on its hook; rows of shops with glass
+  fronts and striped awnings; balconies on apartments. West side: a brick factory with a sawtooth roof and a 28 m
+  chimney that smokes, fuel tanks, a filling station with a canopy and pumps, a car park with marked bays and cars. East
+  side: a suburb of houses with gardens, fences and driveways. Three new missions: Smokestack, Fuel Stop, Crane Drop.
+- **Graphics settings:** Smooth (no shadows), Balanced (shadows redrawn only when something changed, no post effects),
+  Full (everything), and Auto, which picks Balanced on Chromebooks, phones and machines with 4 cores or 4 GB or less.
+  In every setting the resolution follows the frame rate: under 47 fps it drops 10% every 0.6 s (down to 55%), over
+  58 fps it climbs back. Only at the lowest resolution do shadows and then corner shading switch off.
+- **Spawn menu:** V (or SPAWN VEHICLE in the pause menu on touch) in Sandbox and Free Play. Four cards with pictures
+  drawn from the real models. A tank or helicopter lands on open ground in front of you, a boat on the nearest water, a
+  jet appears 38 m up, flying, with you in it. Twelve spawned at most; wrecked ones do not come back. Online, the host
+  numbers each new vehicle and tells everyone; late joiners get the list.
+
+Sixth pass (three maps, bigger things to break):
+
+- **Maps:** SANDBOX opens a map picker; online Free Play and Wreck Race have a MAP button; missions have a tab per map.
+  Co-op uses the mission's map, Base Battle and the daily run stay on Rustbay. Changing map rebuilds the town (a few
+  seconds; a "Building..." bar shows while it fills in, nearest chunks first).
+  - **Frostpine:** a closed valley with mountains to the north, a frozen lake (ice over water: blow a hole and it opens),
+    a village of log cabins with snow on the roofs, a store and a church, a red sawmill with log stacks, a log ramp and a
+    wooden water tower, a ski lift with chairs up to a lodge on the mountain, a radio mast, three wind turbines, 700
+    snowy pines, falling snow, cool light.
+  - **Sunstone Quarry:** high desert ringed by mesas, a dry canyon crossed by a rail line on a wooden trestle with a
+    train on it, a terraced open pit with water at the bottom, explosive crates and dump trucks on the terraces, a
+    crusher plant with silos and a conveyor down into the pit, a giant bucket-wheel digger, two oil derricks, a
+    frontier town with false fronts and porches, a water tower, cactus, warm low sun.
+  - **Rustbay** also gained a 25 m big wheel by the south shore and a striped lighthouse on the west coast.
+- **Seven new materials** (snow, ice, sandstone, pine, red planks, logs, snow on roofs) with their own textures; the
+  texture sheet is now 8 x 5 tiles. Snow, sandstone and the ground stones are terrain; everything built is breakable.
+- **Missions:** Timber Mill, Lift Closed, Wind Down (Frostpine); Rock Crusher, Last Train, Digger Down, Oil Fire
+  (Sunstone); Big Wheel, Lights Out (Rustbay).
+- **Measured, Balanced setting, the four directions from each spawn:** at most 235 draw calls and 227k triangles
+  (Rustbay downtown), 172 / 186k (Frostpine), 135 / 198k (Sunstone); game logic under 1 ms a frame. The resolution
+  adjusts itself on top of that.
+
 Left out on purpose for now: the helicopter winch (carrying loose block objects needs a second physics system),
 rubble going back into the grid, the dam flooding the town (the reservoir drains), paint jobs, drone enemies and
 bots, a trailer video, and a separate daily leaderboard (the hub's own score board is used).

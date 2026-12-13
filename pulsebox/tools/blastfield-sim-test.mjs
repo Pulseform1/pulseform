@@ -31,4 +31,8 @@ ok(r.n > 0 && r.fall < 40, 'a small hole in a wall brings nothing big down (' + 
 const dp = A.LM.tg.depot[0]; r = A.applyEdit(['s', (dp[0] + 6) * A.BS, 6, (dp[2] + 6) * A.BS, 2]);
 ok(r.fuel.length > 0, 'a hit fuel tank reports fuel going up');
 const hit = A.ray(A.LM.spawn[0], 30, A.LM.spawn[2], 0, -1, 0, 60); ok(hit && Math.abs(hit.py - A.LM.spawn[1]) < .01, 'a ray down finds the ground at the spawn');
+for (const mp of ['frost', 'sun']) { const M1 = mk(), M2 = mk(); let t1 = Date.now(); M1.genWorld(7, mp); const ms2 = Date.now() - t1; M2.genWorld(7, mp);
+  ok(M1.worldHash() === M2.worldHash(), mp + ': same town twice (' + ms2 + ' ms)'); console.log(mp, 'targets', JSON.stringify(M1.LM.cnt));
+  ok(Object.values(M1.LM.cnt).every(n => n > 150), mp + ': every landmark was built'); ok(M1.LM.spawn[1] > 1 && M1.LM.pads.length >= 6, mp + ': a spawn on the ground and vehicle pads (spawn y ' + M1.LM.spawn[1] + ')');
+  const tg = Object.keys(M1.LM.tg)[0], b = M1.LM.tg[tg][0], r = M1.applyEdit(['s', (b[0] + b[3]) / 4, (b[1] + 3) * M1.BS, (b[2] + b[5]) / 4, 6]); ok(r.n > 50, mp + ': a blast on ' + tg + ' breaks it (' + r.n + ' blocks, ' + r.fall + ' fell)'); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
