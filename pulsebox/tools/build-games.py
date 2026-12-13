@@ -70,6 +70,12 @@ for path in sorted(games, key=lambda q: os.path.splitext(os.path.basename(q))[0]
     js = re.sub(r'^// @share (\S+)(?: as (\w+))?\s*$', lambda m: share_module(m.group(1), m.group(2)), js, flags=re.M)
     # shared code a game asks for with a line like  // @use person  (from src/lib/person.js)
     for lib in re.findall(r'^// @use (\w+)', js, re.M): js = src('lib', lib + '.js') + '\n' + js
+    # a sound or picture the game ships inside its page: '%%ASSET:name.mp3%%' becomes a data: URL of src/games/<id>/assets/name.mp3
+    def asset(m):
+        import base64, mimetypes
+        f = os.path.join(path, 'assets', m.group(1)); kind = mimetypes.guess_type(f)[0] or 'application/octet-stream'
+        return 'data:' + kind + ';base64,' + base64.b64encode(open(f, 'rb').read()).decode()
+    if os.path.isdir(path): js = re.sub(r'%%ASSET:([\w.-]+)%%', asset, js)
     title = re.search(r"title: '([^']+)'", js).group(1)
     font = re.search(r"font: '([^']+)'", js).group(1)
     fam = urllib.parse.quote_plus(font)

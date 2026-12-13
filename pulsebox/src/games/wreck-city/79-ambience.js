@@ -267,7 +267,40 @@
     MU.send.connect(lp); lp.connect(cv); cv.connect(MU.out);
     MU.menu = gn(0); MU.game = gn(0);
     for (const b of [MU.menu, MU.game]) { b.connect(MU.out); b.connect(MU.send); }
+    songLoad(c);
   }
+  /* ---------- the menu song ("Hero of the Game", supplied by the owner): plays on the loading screen and the menus ----------
+     It is decoded once into the music graph (so the music volume, mute and the crossfade into a run all apply) and loops
+     without a gap. If it cannot be decoded the synth menu theme below plays instead. */
+  const SONG = { src: '%%ASSET:menu-theme.mp3%%', buf: null, busy: false, fail: false, node: null, g: null };
+  function songLoad(c) {
+    if (SONG.buf || SONG.busy || SONG.fail || SONG.src.indexOf('base64,') < 0) { if (SONG.src.indexOf('base64,') < 0) SONG.fail = true; return; }
+    SONG.busy = true;
+    try {
+      const bin = atob(SONG.src.slice(SONG.src.indexOf('base64,') + 7)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const ok = b => { SONG.buf = b; SONG.busy = false; }, bad = () => { SONG.fail = true; SONG.busy = false; };
+      const pr = c.decodeAudioData(u8.buffer, ok, bad); if (pr && pr.catch) pr.catch(bad);
+    } catch (e) { SONG.fail = true; SONG.busy = false; }
+  }
+  function songPlay(c, on) {
+    if (on && !SONG.node && SONG.buf) { const n = c.createBufferSource(); n.buffer = SONG.buf; n.loop = true; if (!SONG.g) { SONG.g = c.createGain(); SONG.g.gain.value = 0; SONG.g.connect(MU.out); } n.connect(SONG.g); n.start(c.currentTime + .05); SONG.node = n; }
+    if (SONG.g) { const v = MU.menu.gain.value * .95; hold(SONG.g.gain, c.currentTime); SONG.g.gain.setTargetAtTime(v, c.currentTime, .08); }   /* follows the menu fader, without the synth's reverb */
+    if (!on && SONG.node) { try { SONG.node.stop(); } catch (e) {} SONG.node.disconnect(); SONG.node = null; }
+  }
+  // the phone's ringer / silent switch: ask for the 'playback' audio session so the game is heard with the ringer off
+  // (iPhone Safari 17+ and the app; the app also sets it natively). Older iPhones: a silent looping media element does it.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let unmuteEl = null;
+  function auSession() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (!IOS || navigator.audioSession || AX.hidden) return;
+    try {
+      if (!unmuteEl) { unmuteEl = document.createElement('audio'); unmuteEl.setAttribute('playsinline', ''); unmuteEl.setAttribute('x-webkit-airplay', 'deny'); unmuteEl.loop = true; unmuteEl.preload = 'auto';
+        unmuteEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAAAA'; }
+      if (unmuteEl.paused) { const p = unmuteEl.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  }
+  auSession();
   // the instruments: they take any context and output, so a test can render them offline
   function muPad(c, out, notes, t, dur, vol, lp) {
     const f = c.createBiquadFilter(), g = c.createGain(), end = t + dur + 1.8;
@@ -445,10 +478,11 @@
     const gl = 0;
     if (want !== MU.want) { MU.want = want; MU.sw = now; const m = MU.menu.gain; hold(m, now); m.setTargetAtTime(want === 'menu' ? 1 : 0, now, 1.1); }
     if (gl !== MU.gl) { MU.gl = gl; const q = MU.game.gain; hold(q, now); q.setTargetAtTime(gl, now, gl > 0 && gl < 1 ? .3 : 1.1); }
+    songPlay(c, MU.want === 'menu' || now - MU.sw < 5);
     if (AX.hidden || (K.save && K.save.mute) || auV('vMus') <= 0) { MU.s.menu.nb = MU.s.game.nb = 0; return; }
     const o = { I: MU.I, boss: MU.boss, waves: MU.waves, buf: AU.white };
     for (const th of ['menu', 'game']) {
-      const s = MU.s[th]; if (MU.want !== th && (th === 'game' || now - MU.sw > 5)) { s.nb = 0; continue; }
+      const s = MU.s[th]; if ((MU.want !== th && (th === 'game' || now - MU.sw > 5)) || (th === 'menu' && !SONG.fail)) { s.nb = 0; continue; }
       if (s.nb < now) { s.nb = now + .12; s.bi = Math.ceil(s.bi / MTH[th].bpc) * MTH[th].bpc; }   // (re)start on a chord
       while (s.nb < now + .6) { muBeat(c, th, s, s.nb, th === 'menu' ? MU.menu : MU.game, o); s.nb += 60 / muBpm(th, o); s.bi++; }
     }
@@ -473,7 +507,7 @@
   }
   function auGesture() {
     try {
-      AX.gest = performance.now();
+      AX.gest = performance.now(); auSession();
       if (!AX.kit) auKitWrap();
       const c = K.audio ? K.audio() : K.ac; if (!c) return;   // the kit makes the context on a gesture too (on the canvas)
       auWatch(c);
@@ -497,10 +531,10 @@
     try {
       const c = typeof K === 'object' && K.ac; if (!c) return;
       if (document.hidden) {
-        AX.hidden = true; auApply(.04);
+        AX.hidden = true; auApply(.04); try { if (unmuteEl) unmuteEl.pause(); } catch (e) {}
         setTimeout(() => { try { if (document.hidden && c.state === 'running') c.suspend().catch(() => {}); } catch (e) {} }, 250);
       } else {
-        AX.hidden = false; AX.key = '';
+        AX.hidden = false; AX.key = ''; auSession();
         try { c.resume().then(() => { AX.key = ''; auApply(.3); }).catch(() => {}); } catch (e) {}   // iOS may refuse until the next tap: auGesture resumes then
         auApply(.3);
       }
@@ -524,7 +558,7 @@
       auKitWrap();
       if (!GAME.test) return;
       GAME.test.amb = { vol: auVol,
-        state: () => ({ ctx: K.ac ? K.ac.state : 'none', music: !!MU.out, want: MU.want, I: +MU.I.toFixed(2), boss: MU.boss, amb: !!AMB.n, s: Object.assign({}, AMB.s), live: AU.live, uiLive: AX.uiLive,
+        state: () => ({ ctx: K.ac ? K.ac.state : 'none', music: !!MU.out, song: !!SONG.node, songBuf: !!SONG.buf, songFail: SONG.fail, want: MU.want, I: +MU.I.toFixed(2), boss: MU.boss, amb: !!AMB.n, s: Object.assign({}, AMB.s), live: AU.live, uiLive: AX.uiLive,
           vol: { vMus: auV('vMus'), vSfx: auV('vSfx'), vAmb: auV('vAmb') },
           gains: { sfx: AU.sfxV && AU.sfxV.gain.value, amb: AU.ambV && AU.ambV.gain.value, ui: AU.uiG && AU.uiG.gain.value, mus: MU.out && MU.out.gain.value, menu: MU.menu && MU.menu.gain.value, game: MU.game && MU.game.gain.value,
             loops: AMB.n ? AMB.n.gains.map(g => g.gain.value) : null } }),
