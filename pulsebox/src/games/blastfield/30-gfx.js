@@ -106,7 +106,7 @@
       const waterMat = (map, nmap) => { const m = new THREE.MeshPhongMaterial({ map, normalMap: nmap, normalScale: new THREE.Vector2(.55, .55), transparent: true, opacity: .9, shininess: 140, specular: '#d8e6ee' });
         m.onBeforeCompile = sh => { sh.uniforms.skyC = X.skyC; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 skyC;').replace('#include <tonemapping_fragment>', 'float fr = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0); gl_FragColor.rgb = mix(gl_FragColor.rgb, skyC, fr * 0.75); gl_FragColor.a = mix(gl_FragColor.a, 1.0, fr);\n#include <tonemapping_fragment>'); }; return m; };
       X.waterMat = waterMat;
-      X.seaTex = wt; X.sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), waterMat(wt, wn)); X.sea.rotation.x = -Math.PI / 2; X.sea.position.set(128, SEA, 128); scene.add(X.sea);
+      X.seaTex = wt; X.sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), waterMat(wt, wn)); X.sea.rotation.x = -Math.PI / 2; X.sea.position.set(NX * BS / 2, SEA, NZ * BS / 2); scene.add(X.sea);
       const rt = wt.clone(); rt.needsUpdate = true; rt.repeat.set(5, 5); X.res = new THREE.Mesh(new THREE.CircleGeometry(1, 28), waterMat(rt, X.wn2)); X.res.rotation.x = -Math.PI / 2; scene.add(X.res); }
     // debris: one instanced mesh of small cubes
     { const n = X.dN = LITE ? 360 : 1300; X.deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n); X.deb.frustumCulled = false; X.deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); X.dA = new Float32Array(n * 12); X.dC = new Uint8Array(n); X.dI = 0; X.dummy = new THREE.Object3D();
@@ -194,12 +194,18 @@
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(Nn), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('tile', new THREE.BufferAttribute(new Uint8Array(T), 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1)); if (I0.length) g.addGroup(0, I0.length, 0); if (I1.length) g.addGroup(I0.length, I1.length, 1); g.computeBoundingSphere(); return g;
   }
-  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
+  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); if (X.parked) X.parked.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
+  // the world is big, so only chunks near the camera get a mesh; far ones are parked and built when you come close
+  const cdist = (k, c) => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN; return Math.hypot((cx + .5) * 16 - c.x, (cz + .5) * 16 - c.z); };
+  const loadR = () => X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24;
   function meshWork(ms) {
-    if (!dirty.size) return; const c = X.camera.position, t0 = performance.now(); let arr = Array.from(dirty);
+    const c = X.camera.position, LR = loadR(); if (!X.parked) X.parked = new Set();
+    if (X.parked.size && ((X.pkc = (X.pkc || 0) + 1) % 8 === 0 || X.loadN)) for (const k of X.parked) if (cdist(k, c) < LR) { X.parked.delete(k); dirty.add(k); }
+    if (!dirty.size) return; for (const k of dirty) if (cdist(k, c) > LR) { dirty.delete(k); X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } }
+    if (!dirty.size) return; const t0 = performance.now(); let arr = Array.from(dirty);
     if (arr.length > 1) { const dist = k => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN, cy = (k / (CXN * CZN)) | 0; return Math.abs((cx + .5) * 16 - c.x) + Math.abs((cz + .5) * 16 - c.z) + Math.abs((cy + .5) * 16 - c.y) * .5; }; arr = arr.map(k => [dist(k), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); }
-    for (const k of arr) { dirty.delete(k); meshChunk(k); if (performance.now() - t0 > ms) break; }
+    for (const k of arr) { dirty.delete(k); if (cdist(k, c) > LR) { X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } continue; } meshChunk(k); if (performance.now() - t0 > ms) break; }
   }
   /* ----- debris and particles ----- */
   function debris(x, y, z, vx, vy, vz, size, mat, life) { const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
@@ -352,6 +358,24 @@
   // a ring of dust where a vehicle appears
   function puffRing(v) { for (let i = 0; i < (LITE ? 10 : 20); i++) { const a = i / (LITE ? 10 : 20) * TAU; puff(v.y <= SEA + .1 ? 4 : 1, v.x + Math.cos(a) * 3, v.y + .4, v.z + Math.sin(a) * 3, Math.cos(a) * 4, 1, Math.sin(a) * 4, 1.4); } }
   // pictures of the four vehicles for the spawn menu, drawn once from the real models
+  // armory pictures: each weapon in 3D with its ammo or what it does beside it, on a coloured card
+  function wpnThumbs() {
+    if (X.wthumbs) return X.wthumbs; const W2 = 640, H2 = 384, rt = new THREE.WebGLRenderTarget(W2, H2); rt.texture.encoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, W2 / H2, .05, 100);
+    sc.add(new THREE.HemisphereLight('#dfe8f5', '#5a5046', 1.0)); const sl = new THREE.DirectionalLight('#fff0d8', 1.4); sl.position.set(3, 6, 5); sc.add(sl); const rl = new THREE.DirectionalLight('#9cc8ff', .6); rl.position.set(-4, 2, -3); sc.add(rl);
+    const L = c => new THREE.MeshLambertMaterial({ color: c }), E = c => new THREE.MeshBasicMaterial({ color: c }), B = new THREE.BoxGeometry(1, 1, 1), C = new THREE.CylinderGeometry(1, 1, 1, 14), S = new THREE.SphereGeometry(1, 16, 12);
+    const add = (g, geo, m, sx, sy, sz, x, y, z, rx, rz) => { const o = new THREE.Mesh(geo, m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); o.rotation.set(rx || 0, 0, rz || 0); g.add(o); return o; };
+    const dark = L('#33383f'), red = L('#d8452e'), yel = L('#f0b62e'), wht = L('#efefe8'), olive = L('#6f7f4c'), glowC = E('#7ff6ff'), glowO = E('#ffb347'), glowR = E('#ff7a5a'), steel = L('#9aa6b2');
+    const extra = {};
+    const cat = ['#2c4058', '#5a3418', '#124a52'], cat2 = ['#5d7fa6', '#c86a2a', '#2fb8c4']; X.wthumbs = {};
+    const px = new Uint8Array(W2 * H2 * 4), sh = X.renderer.shadowMap.enabled, oc = X.renderer.getClearColor(new THREE.Color()).clone(), oa = X.renderer.getClearAlpha(); X.renderer.shadowMap.enabled = false; X.renderer.setClearColor(0x000000, 0);
+    for (const k in WPN) { const w = WPN[k], g = new THREE.Group(), gm = new THREE.Mesh(X.gunS[w.shape].children[0].geometry, X.gunS[w.shape].children[0].material); g.add(gm); if (extra[k]) extra[k](g); g.rotation.y = -1.95; g.rotation.x = .12; sc.add(g);
+      cam.position.set(0, .35, 3.1); cam.lookAt(0, -.02, 0); X.renderer.setRenderTarget(rt); X.renderer.clear(); X.renderer.render(sc, cam); X.renderer.readRenderTargetPixels(rt, 0, 0, W2, H2, px); X.renderer.setRenderTarget(null); sc.remove(g);
+      const big = document.createElement('canvas'); big.width = W2; big.height = H2; const bg = big.getContext('2d'), im = bg.createImageData(W2, H2); for (let y = 0; y < H2; y++) im.data.set(px.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4); bg.putImageData(im, 0, 0);
+      const c = document.createElement('canvas'); c.width = 320; c.height = 192; const g2 = c.getContext('2d'), gr = g2.createRadialGradient(170, 80, 10, 160, 96, 210); gr.addColorStop(0, cat2[w.shape]); gr.addColorStop(1, cat[w.shape]); g2.fillStyle = gr; g2.fillRect(0, 0, 320, 192);
+      g2.globalAlpha = .12; g2.fillStyle = '#fff'; for (let i = -192; i < 320; i += 18) { g2.beginPath(); g2.moveTo(i, 192); g2.lineTo(i + 192, 0); g2.lineTo(i + 200, 0); g2.lineTo(i + 8, 192); g2.fill(); } g2.globalAlpha = 1;
+      g2.fillStyle = 'rgba(0,0,0,.35)'; g2.beginPath(); g2.ellipse(160, 160, 110, 14, 0, 0, Math.PI * 2); g2.fill(); g2.drawImage(big, 0, 0, 320, 192); X.wthumbs[k] = c; }
+    X.renderer.setClearColor(oc, oa); X.renderer.shadowMap.enabled = sh; rt.dispose(); return X.wthumbs;
+  }
   function vehThumbs() {
     if (X.thumbs) return X.thumbs; const W2 = 300, H2 = 180, rt = new THREE.WebGLRenderTarget(W2, H2); rt.texture.encoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W2 / H2, .1, 200);
     sc.add(new THREE.HemisphereLight('#c9d8ee', '#6e6456', .9)); const sl = new THREE.DirectionalLight('#ffe2b8', 1.3); sl.position.set(6, 9, 4); sc.add(sl); sc.background = new THREE.Color('#1b2633'); X.thumbs = {};
@@ -583,7 +607,7 @@
       if (key !== X.shKey) { X.shKey = key; X.sun.target.position.set(sx, sy, sz); const so = X.sunOff || [180, 156, 92]; X.sun.position.set(sx + so[0], sy + so[1], sz + so[2]); X.sun.target.updateMatrixWorld(); X.shDirty = true; }
       if (!X.noShadow && (!LITE || (X.shDirty && X.shT <= 0) || (X.bodies.length && X.shT <= 0))) { X.renderer.shadowMap.needsUpdate = true; X.shDirty = false; X.shT = LITE ? (X.bodies.length ? .12 : .35) : 0; } }
     // chunks lost in the haze are not drawn at all
-    if ((X.fr = (X.fr || 0) + 1) % 6 === 0) { const far = X.scene.fog.far + 6, p = cam.position; for (const m of X.chunks.values()) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - p.x, b.center.y - p.y, b.center.z - p.z) - b.radius < far; } }
+    if ((X.fr = (X.fr || 0) + 1) % 6 === 0) { const far = X.scene.fog.far + 6, p = cam.position; const LR = loadR() + 90; if (!X.parked) X.parked = new Set(); for (const [k, m] of X.chunks) { const b = m.geometry.boundingSphere, d = Math.hypot(b.center.x - p.x, b.center.y - p.y, b.center.z - p.z) - b.radius; m.visible = d < far; if (d > LR) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); X.parked.add(k); } } }
     if (!noDraw) { if (!LITE && !X.noPost) postRender(cam); else X.renderer.render(X.scene, cam); }
     // a slow device drops to the smooth look by itself
     // the resolution follows the frame rate: fewer pixels the moment it slows, more again when there is time to spare
