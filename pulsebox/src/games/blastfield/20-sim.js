@@ -92,13 +92,13 @@
   function footWeapons(dt) {
     const k = curW(), w = WPN[k], o = eye(), d = fwd(ME.yaw, ME.pitch); ME.cd -= dt; ME.gcd -= dt;
     if (w.beam) { if (IN.fire && ME.heat < 1 && !ME.over) { ME.heat += dt * .3; ME.bt = (ME.bt || 0) - dt; const h = ray(o[0], o[1], o[2], d[0], d[1], d[2], 45), e = h ? [h.px, h.py, h.pz] : [o[0] + d[0] * 45, o[1] + d[1] * 45, o[2] + d[2] * 45];
-        FX.beam([o[0] + d[0] * .7, o[1] - .25, o[2] + d[2] * .7], e, 0, .06); if (h && ME.bt <= 0) { ME.bt = .07; submit(['c', h.px - d[0] * .2, h.py - d[1] * .2, h.pz - d[2] * .2, h.px + d[0] * 1.3, h.py + d[1] * 1.3, h.pz + d[2] * 1.3, .42]); FX.hit(h, 1); }
+        FX.beam(FX.muzzle() || [o[0] + d[0] * .7, o[1] - .25, o[2] + d[2] * .7], e, 0, .06); if (h && ME.bt <= 0) { ME.bt = .07; submit(['c', h.px - d[0] * .2, h.py - d[1] * .2, h.pz - d[2] * .2, h.px + d[0] * 1.3, h.py + d[1] * 1.3, h.pz + d[2] * 1.3, .42]); FX.hit(h, 1); }
         if (ME.heat >= 1) ME.over = 1; } else { ME.heat = Math.max(0, ME.heat - dt * .45); if (ME.heat < .3) ME.over = 0; } return; }
     ME.heat = Math.max(0, ME.heat - dt * .45);
     if (w.lance) { if (IN.fire && ME.cd <= 0) { ME.chg += dt / 1.4; FX.snd('chg', ME.chg); if (ME.chg >= 1) { ME.chg = 0; ME.cd = w.rate; const a = [o[0] + d[0] * 1.6, o[1] + d[1] * 1.6, o[2] + d[2] * 1.6], b = [o[0] + d[0] * 75, o[1] + d[1] * 75, o[2] + d[2] * 75]; FX.beam(a, b, 1, .55); FX.kick(1.2); FX.snd('lance'); submit(['c', a[0], a[1], a[2], b[0], b[1], b[2], 1.5 * (1 + .12 * lvl(k))]); } } else ME.chg = Math.max(0, ME.chg - dt * 2); return; }
     if (!IN.fire || ME.cd > 0) return; ME.cd = w.rate;
     if (w.call) { const t = aimPoint(); G.calls.push({ k: w.call, x: t[0], y: t[1], z: t[2], t: w.call === 'orbital' ? 3 : 1.4, n: 5 + lvl(k), rm: 1 + .12 * lvl(k) }); FX.mark(t[0], t[1], t[2], w.call === 'orbital' ? 3 : 1.4, w.call === 'orbital' ? 7 : 5); FX.snd('call'); return; }
-    if (w.proj) { launch(w.proj, [o[0] + d[0] * .8, o[1] - .15 + d[1] * .8, o[2] + d[2] * .8], d, true, [ME.vx * .5, ME.vy * .3 + (w.proj === 'rocket' ? 0 : 2), ME.vz * .5]).rm = 1 + .12 * lvl(k); FX.kick(.5); FX.snd('launch'); return; }
+    if (w.proj) { const mz = FX.muzzle(); if (mz) FX.mflash(mz); launch(w.proj, mz || [o[0] + d[0] * .8, o[1] - .15 + d[1] * .8, o[2] + d[2] * .8], d, true, [ME.vx * .5, ME.vy * .3 + (w.proj === 'rocket' ? 0 : 2), ME.vz * .5]).rm = 1 + .12 * lvl(k); FX.kick(.5); FX.snd('launch'); return; }
     for (let n = 0; n < (w.pel || 1); n++) shoot(o, d, w.pow * (1 + .3 * lvl(k)), w.pierce, w.spr); FX.kick(w.pel || w.pierce ? .7 : .16); FX.snd(k === 'shotgun' || k === 'sniper' ? 'bang' : 'shot');
   }
   function throwNade() { if (ME.gcd > 0 || ME.veh || ME.dead) return; ME.gcd = 1.1; const d = fwd(ME.yaw, ME.pitch + .12), o = eye(); launch('hand', [o[0] + d[0] * .6, o[1], o[2] + d[2] * .6], d, true, [ME.vx, ME.vy * .5, ME.vz]); FX.snd('throw'); }
