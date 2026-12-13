@@ -759,8 +759,10 @@ const GAME = {
     if (hitBox(nx, ME.y, ME.z)) { if (ME.gnd && !hitBox(nx, ME.y + .55, ME.z)) ME.y += .55; else { nx = ME.x; ME.vx = 0; } }
     if (hitBox(nx, ME.y, nz)) { if (ME.gnd && !hitBox(nx, ME.y + .55, nz)) ME.y += .55; else { nz = ME.z; ME.vz = 0; } }
     ME.x = cl(nx, 1, NX * BS - 1); ME.z = cl(nz, 1, NZ * BS - 1);
-    const ny = ME.y + ME.vy * dt;
-    if (hitBox(ME.x, ny, ME.z)) { if (ME.vy < 0) { ME.y = (Math.floor(ny / BS) + 1) * BS; ME.gnd = true; } ME.vy = 0; } else { ME.y = ny; ME.gnd = false; }
+    const ny = ME.y + ME.vy * dt, feet = y => solidAt(ME.x - .3, y, ME.z - .3) || solidAt(ME.x + .3, y, ME.z - .3) || solidAt(ME.x - .3, y, ME.z + .3) || solidAt(ME.x + .3, y, ME.z + .3);
+    if (ME.vy <= 0 && feet(ny - .001)) { ME.y = Math.max(ny, (Math.floor((ny - .001) / BS) + 1) * BS); ME.vy = 0; ME.gnd = true; }
+    else if (ME.vy > 0 && hitBox(ME.x, ny, ME.z)) { ME.vy = 0; ME.gnd = false; }
+    else { ME.y = ny; ME.gnd = false; }
     if (ME.y < SEA - 1.1) { ME.y = SEA - 1.1; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; }
   }
   /* ----- vehicles: the one you drive is worked out here; others come over the net ----- */
@@ -1563,13 +1565,15 @@ const GAME = {
     // bottom left: health, jetpack, vehicle
     box2(g, L, Bm - 64, 270, 64, .6); tx(g, 'HP', L + 14, Bm - 44, 14, '#fff', 'left'); bar(g, L + 46, Bm - 51, 206, 14, ME.hp / 100, ME.hp > 35 ? '#6fe06a' : '#ff5a4a');
     if (v) { tx(g, VEH[v.k].n.toUpperCase(), L + 14, Bm - 20, 13, '#ffd76a', 'left'); bar(g, L + 130, Bm - 26, 122, 12, v.hp / VEH[v.k].hp, '#ffd76a'); } else { tx(g, 'JET', L + 14, Bm - 20, 13, '#39d0ff', 'left'); bar(g, L + 56, Bm - 26, 196, 12, ME.fuel / 2.2, '#39d0ff'); }
-    // bottom right: what you are holding, or the vehicle's guns
+    // bottom right: what you are holding, or the vehicle's guns (on a touch screen it moves up under the map, out of the buttons' way)
+    g.save(); if (TC.on) g.translate(0, T + 168 - (Bm - 84));
     box2(g, Rr - 330, Bm - 84, 330, 84, .6);
     if (v) { const t = { tank: ['Cannon', 'Machine gun', ''], heli: ['Gun', 'Rockets', 'Space up, Shift down'], jet: ['Cannon', 'Rockets', 'Space: bombs  W: boost'], boat: ['Deck gun', 'Torpedo', ''] }[v.k]; tx(g, 'Click: ' + t[0], Rr - 314, Bm - 62, 16, '#fff', 'left'); tx(g, 'Right click: ' + t[1], Rr - 314, Bm - 40, 16, '#fff', 'left'); tx(g, t[2] ? t[2] + '   E: out' : 'E: get out', Rr - 314, Bm - 18, 13, '#9fb3c8', 'left', true);
       if (v.k === 'jet' || v.k === 'heli') { tx(g, Math.round(v.k === 'jet' ? v.sp * 3.6 : Math.hypot(v.vx, v.vz) * 3.6) + ' km/h', Rr - 16, Bm - 62, 16, '#39d0ff', 'right'); tx(g, 'ALT ' + Math.round(v.y - SEA), Rr - 16, Bm - 40, 16, '#39d0ff', 'right'); } else if (v.k === 'tank') bar(g, Rr - 110, Bm - 68, 94, 10, 1 - Math.max(0, v.cd) / 1.9, '#ffb02e'); }
     else { const o = owned(), k = curW(), w = WPN[k]; tx(g, w.n.toUpperCase(), Rr - 16, Bm - 60, 22, '#fff', 'right'); if (w.beam) bar(g, Rr - 216, Bm - 40, 200, 10, ME.heat, ME.over ? '#ff4a3a' : '#ff9a3a'); else if (w.lance) bar(g, Rr - 216, Bm - 40, 200, 10, ME.cd > 0 ? 1 - ME.cd / w.rate : ME.chg, ME.cd > 0 ? '#5a6878' : '#6ff0ff'); else if (w.rate >= 1) bar(g, Rr - 216, Bm - 40, 200, 10, 1 - Math.max(0, ME.cd) / w.rate, '#ffb02e');
       const n = o.length; for (let i = 0; i < n; i++) { const xx = Rr - 16 - (n - i) * 25; g.fillStyle = i === ME.wi % n ? GAME.accent : 'rgba(255,255,255,.25)'; rr(g, xx, Bm - 24, 21, 17, 4); g.fill(); g.font = '11px ' + FONT; g.textAlign = 'center'; g.fillStyle = i === ME.wi % n ? '#0d1520' : '#fff'; g.fillText(i + 1, xx + 10.5, Bm - 15); }
       const st = G.projs.reduce((a, p) => a + (p.own && p.k === 'sticky' && p.stuck && !p.fuse ? 1 : 0), 0); if (st) tx(g, 'X: set off ' + st, Rr - 314, Bm - 60, 14, '#ff9a3a', 'left', true); }
+    g.restore();
     // prompts in the middle
     if (!G.over && !paused) { const nv = !v && !ME.dead ? nearVeh() : null; if (nv) { box2(g, 540, 440, 200, 40, .65); tx(g, 'E   ' + VEH[nv.k].n.toUpperCase(), 640, 461, 18, '#ffd76a'); }
       if (v && v.k === 'jet') { if (FX.warn) tx(g, 'TURN BACK', 640, 250, 34, '#ff5a3a'); else if (v.air && v.pitch < -.1 && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 30 && Math.sin(G.t * 14) > 0) tx(g, 'PULL UP', 640, 250, 34, '#ff5a3a'); else if (!v.air && v.sp < 2) tx(g, 'Hold W to take off', 640, 250, 22, '#fff'); }
@@ -1684,19 +1688,31 @@ const GAME = {
     const now = performance.now(), dt = Math.min(.1, (now - (lastDraw || now)) / 1000), V = K.view; lastDraw = now;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); zones.length = 0;
     if (!ready) { g.fillStyle = '#0d1520'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); tx(g, failed ? 'Could not load the 3D engine. Check your connection and reload.' : 'LOADING', 640, 360, failed ? 22 : 34, '#fff'); return; }
+    { const mb = document.getElementById('bMute'); if (mb) mb.style.display = K.state === 'play' && scr === 'play' ? 'none' : ''; }
     renderFrame(FRZ ? 0 : dt); { const vg = g.createRadialGradient(640, 360, 330, 640, 360, 820); vg.addColorStop(0, 'rgba(20,14,8,0)'); vg.addColorStop(1, 'rgba(20,14,8,.38)'); g.fillStyle = vg; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
+    if (NOHUD === 3) { const gr = g.createLinearGradient(0, V.y1 - 470, 0, V.y1); gr.addColorStop(0, 'rgba(12,8,4,0)'); gr.addColorStop(1, 'rgba(12,8,4,.88)'); g.fillStyle = gr; g.fillRect(V.x0, V.y1 - 470, V.x1 - V.x0, 470);
+      g.font = "178px 'Russo One','Arial Black',sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; const ty = V.y1 - 205, fg = g.createLinearGradient(0, ty - 80, 0, ty + 80); fg.addColorStop(0, '#fff6dc'); fg.addColorStop(.55, '#ffd27a'); fg.addColorStop(1, '#ff8a1e');
+      g.lineJoin = 'round'; g.lineWidth = 22; g.strokeStyle = '#140b04'; g.strokeText('BLASTFIELD', 640, ty); g.fillStyle = fg; g.fillText('BLASTFIELD', 640, ty); g.font = "800 46px Nunito,sans-serif"; g.fillStyle = '#ffe2a8'; g.fillText('E V E R Y   W A L L   B R E A K S', 640, V.y1 - 82); }
     if (NOHUD === 2) { const gr = g.createLinearGradient(0, V.y1 - 300, 0, V.y1); gr.addColorStop(0, 'rgba(6,12,20,0)'); gr.addColorStop(1, 'rgba(6,12,20,.78)'); g.fillStyle = gr; g.fillRect(V.x0, V.y1 - 300, V.x1 - V.x0, 300); tx(g, 'BLASTFIELD', V.x0 + 56, V.y1 - 112, 96, '#fff', 'left'); tx(g, 'Every wall breaks.', V.x0 + 62, V.y1 - 46, 30, GAME.accent, 'left', true); }
     if (K.bot || NOHUD) return;
     if (scr === 'play' && G) drawHud(g); else drawMenu(g);
+    if (isTouch() && innerHeight > innerWidth) { g.fillStyle = 'rgba(9,16,26,.96)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); zones.length = 0; zones.push({ x: V.x0, y: V.y0, w: V.x1 - V.x0, h: V.y1 - V.y0, fn: () => {} }); tx(g, 'TURN YOUR PHONE SIDEWAYS', 640, 330, 46, '#fff'); tx(g, 'Blastfield needs both thumbs', 640, 392, 26, '#9fb3c8', 'center', true); }
   };
-  GAME.down = (x, y, e) => pointerDown(x, y, e);
-  GAME.move = (x, y, e) => { if (e && e.pointerType === 'touch' && scr === 'play') touchMove(x, y, e.pointerId); else { mx = x; my = y; } };
-  GAME.up = (x, y, e) => { if (e && e.pointerType === 'touch') touchUp(e.pointerId); };
+  GAME.down = (x, y, e) => { if (!e || e.pointerType !== 'touch') pointerDown(x, y, e); };
+  GAME.move = (x, y, e) => { if (!e || e.pointerType !== 'touch') { mx = x; my = y; } };
+  GAME.up = () => {};
+  { const toW = t => { const V = K.view; return [V.x0 + t.clientX / innerWidth * (V.x1 - V.x0), V.y0 + t.clientY / innerHeight * (V.y1 - V.y0)]; };
+    const each = (e, fn) => { if (K.state !== 'play') return; e.preventDefault(); for (const t of e.changedTouches) { const [x, y] = toW(t); fn(x, y, t.identifier); } };
+    const cv0 = document.getElementById('cv');
+    cv0.addEventListener('touchstart', e => { if (K.audio) K.audio(); each(e, (x, y, id) => { mx = x; my = y; pointerDown(x, y, { pointerType: 'touch', pointerId: id }); }); }, { passive: false });
+    cv0.addEventListener('touchmove', e => each(e, (x, y, id) => { if (scr === 'play') touchMove(x, y, id); }), { passive: false });
+    for (const ev of ['touchend', 'touchcancel']) cv0.addEventListener(ev, e => each(e, (x, y, id) => touchUp(id)), { passive: false });
+    for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false }); }
   GAME.key = keyEvent;
   GAME.esc = () => { if (spawnOpen) { openSpawn(false); return true; } if (scr === 'play' && G && !G.over) { paused = !paused; if (!paused) lockNow(); return true; } if (scr === 'menu' && panel !== 'home') { panel = 'home'; return true; } return false; };
   GAME.bot = () => {};
   GAME.test = { get G() { return G; }, get X() { return X; }, get ready() { return ready; }, get scr() { return scr; }, get LM() { return LM; }, ME, IN, SV, WPN, MISSIONS, keys, startGame, hostEdit, simTick, readInput, renderFrame, enterVeh, leaveVeh, endRound, toMenu, worldHash, countTarget, topAt, keyEvent,
-    get dirty() { return dirty.size; }, get lite() { return LITE; }, setLite: v => { SV.lite = v ? 1 : 0; applyQ(); }, setQ: n => { SV.lite = n; applyQ(); }, qMode: () => qMode(), get pr() { return X.pr; }, unpause: () => { paused = false; }, lobby: () => openLobby(), get map() { return worldMap; }, applyEnv: m => applyEnv(m), reqSpawn: k => reqSpawn(k), openSpawn: v => openSpawn(v), get spawnOpen() { return spawnOpen; }, thumbs: () => vehThumbs(), mode: m => { onMode = m; }, roster: () => roster, submit: e => submit(e), oth: () => OTH, freeze: v => { FRZ = v; }, hud: v => { NOHUD = v === 2 ? 2 : !v; }, TC, touchDown, touchMove, touchUp, lvl, saveCard, tap: l => { for (const z of zones) if (z.label === l) z.fn(); } };
+    get dirty() { return dirty.size; }, get lite() { return LITE; }, setLite: v => { SV.lite = v ? 1 : 0; applyQ(); }, setQ: n => { SV.lite = n; applyQ(); }, qMode: () => qMode(), get pr() { return X.pr; }, unpause: () => { paused = false; }, lobby: () => openLobby(), get map() { return worldMap; }, applyEnv: m => applyEnv(m), reqSpawn: k => reqSpawn(k), openSpawn: v => openSpawn(v), get spawnOpen() { return spawnOpen; }, thumbs: () => vehThumbs(), mode: m => { onMode = m; }, roster: () => roster, submit: e => submit(e), oth: () => OTH, freeze: v => { FRZ = v; }, hud: v => { NOHUD = v === 2 || v === 3 ? v : !v; }, TC, touchDown, touchMove, touchUp, lvl, saveCard, tap: l => { for (const z of zones) if (z.label === l) z.fn(); } };
 })();
 
 /* Pulsebox game kit: canvas scaling, input, menus, skins shop, coins, best score, sound and effects.

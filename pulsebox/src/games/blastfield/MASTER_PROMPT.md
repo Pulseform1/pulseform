@@ -319,6 +319,19 @@ Seventh pass (looks, before the first deploy):
 - **Trailer:** tools/blastfield-trailer.cjs records three stepped scenes (a tower coming down, the tank in the
   harbour, an orbital strike at the quarry) and encodes them with ffmpeg.
 
+Phone fix and new cover (after the first deploy):
+
+- **Phones could not move and the view shook.** Two causes, both fixed. (1) Some phones give touch pointer events no
+  position, so the stick never saw the thumb move: touches now come from the page's own touch events (as Duelpoint
+  does), and touch pointer events are ignored. (2) The ground check sampled 5 cm above the feet, so the player sank and
+  snapped back every few steps; at a phone's frame rate that showed as shaking. Now the feet are checked just under
+  the soles and the player stands exactly on the block. Checked in an emulated Pixel 5: the camera holds still, the
+  stick walks, dragging looks, FIRE fires.
+- On a touch screen the weapon panel moves up under the map (it sat under the buttons), the kit's round sound button is
+  hidden during play (it took taps meant for FIRE; sound stays in the menus), and an upright phone is asked to turn.
+- **Cover** is now square (600 x 600, as the hub shows every cover) with the logo centred: the tall tower blowing
+  apart in golden light, seen from above the rooftops.
+
 Left out on purpose for now: the helicopter winch (carrying loose block objects needs a second physics system),
 rubble going back into the grid, the dam flooding the town (the reservoir drains), paint jobs, drone enemies and
 bots, a trailer video, and a separate daily leaderboard (the hub's own score board is used).

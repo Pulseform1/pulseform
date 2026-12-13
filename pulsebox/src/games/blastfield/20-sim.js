@@ -119,8 +119,10 @@
     if (hitBox(nx, ME.y, ME.z)) { if (ME.gnd && !hitBox(nx, ME.y + .55, ME.z)) ME.y += .55; else { nx = ME.x; ME.vx = 0; } }
     if (hitBox(nx, ME.y, nz)) { if (ME.gnd && !hitBox(nx, ME.y + .55, nz)) ME.y += .55; else { nz = ME.z; ME.vz = 0; } }
     ME.x = cl(nx, 1, NX * BS - 1); ME.z = cl(nz, 1, NZ * BS - 1);
-    const ny = ME.y + ME.vy * dt;
-    if (hitBox(ME.x, ny, ME.z)) { if (ME.vy < 0) { ME.y = (Math.floor(ny / BS) + 1) * BS; ME.gnd = true; } ME.vy = 0; } else { ME.y = ny; ME.gnd = false; }
+    const ny = ME.y + ME.vy * dt, feet = y => solidAt(ME.x - .3, y, ME.z - .3) || solidAt(ME.x + .3, y, ME.z - .3) || solidAt(ME.x - .3, y, ME.z + .3) || solidAt(ME.x + .3, y, ME.z + .3);
+    if (ME.vy <= 0 && feet(ny - .001)) { ME.y = Math.max(ny, (Math.floor((ny - .001) / BS) + 1) * BS); ME.vy = 0; ME.gnd = true; }
+    else if (ME.vy > 0 && hitBox(ME.x, ny, ME.z)) { ME.vy = 0; ME.gnd = false; }
+    else { ME.y = ny; ME.gnd = false; }
     if (ME.y < SEA - 1.1) { ME.y = SEA - 1.1; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; }
   }
   /* ----- vehicles: the one you drive is worked out here; others come over the net ----- */
