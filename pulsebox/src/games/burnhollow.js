@@ -50,6 +50,7 @@ const GAME = {
     ['KEEP NOZZLES', 'Your nozzles survive rebirth', 1, n => 3],
     ['LONG FUSE', 'Fire keeps burning 15% longer', 6, n => 1 + n],
   ];
+  const PAYB = 5, GADD = 0.1;
   const UP = [
     { n: 'BURNER CORE', d: 'Hotter fire, eats tougher wood', c: 10, g: 1.39 },
     { n: 'BARREL', d: 'Longer reach', c: 12, g: 1.46 },
@@ -124,9 +125,9 @@ const GAME = {
   /* ---------- what the upgrades do ---------- */
   const F = new Float32Array(256), FBN = new Float32Array(256), FEX = new Float32Array(256), FH = new Float32Array(256), VAL = new Float64Array(256), IGN = new Uint16Array(256), SPR = new Uint16Array(256);
   const ST = { power: .6, range: 34, flow: 18, cone: .09, thick: 1, bt: 40, greed: 1, fly: 70, mag: 16, stage: 0, total: 0 };
-  const cost = (i, lv) => Math.ceil(UP[i].c * Math.pow(UP[i].g, lv));
+  const cost = (i, lv) => Math.ceil(UP[i].c * Math.pow(UP[i].g + GADD, lv));
   const rebReq = () => 6e7 * Math.pow(6, S.rb);
-  const rebGain = () => S.life >= rebReq() ? Math.floor(3 * Math.sqrt(S.life / rebReq())) : 0;
+  const rebGain = () => S.life >= rebReq() ? Math.floor(3 * Math.pow(S.life / rebReq(), .25)) : 0;
   function calc() {
     while (S.up.length < UP.length) S.up.push(0);
     const u = S.up, tot = u.reduce((a, b) => a + b, 0); ST.total = tot;
@@ -141,7 +142,7 @@ const GAME = {
       const tier = t & 7; if (tier < 1) continue;
       const tough = Math.pow(9, tier - 1) * wt * (t & KNOT ? 3 : 1) * (t & GOLD ? 5 : 1) * (t & SAP ? .3 : 1), f = K.bot ? 0 : ST.power / tough;
       F[t] = f; FBN[t] = Math.min(6, f * 5); FEX[t] = Math.min(.3, f * .5) * (17 / 255); FH[t] = Math.min(12, f * 7); IGN[t] = Math.min(40 + 4 * u[4], f * 200) | 0; const life = Math.max(8, Math.min(ST.bt, 255 / Math.max(.05, FBN[t]))), rep2 = Math.min(.78, .32 + .012 * u[4]) * Math.min(1, f); SPR[t] = Math.min(1200, rep2 * 4096 / life) | 0;
-      VAL[t] = Math.pow(7, tier - 1) * wv * (t & CHEST ? 3 : 1) * (t & GOLD ? 12 : 1) * (t & SAP ? 4 : 1) * (t & KNOT ? 2 : 1) * ST.greed;
+      VAL[t] = Math.pow(PAYB, tier - 1) * wv * (t & CHEST ? 3 : 1) * (t & GOLD ? 12 : 1) * (t & SAP ? 4 : 1) * (t & KNOT ? 2 : 1) * ST.greed;
     }
     buildPal();
   }
@@ -283,7 +284,7 @@ const GAME = {
     }
     for (let k = debris.length - 1; k >= 0; k--) { const d = debris[k]; d.l -= dt; d.vy += 90 * dt; const nx2 = d.x + d.vx * dt, ny2 = d.y + d.vy * dt; if (solid(nx2, ny2)) { d.vx *= .4; d.vy = 0; } else { d.x = nx2; d.y = ny2; } if (d.l <= 0) { debris[k] = debris[debris.length - 1]; debris.pop(); } }
     streakT -= dt; if (streakT <= 0) streak = Math.max(0, streak - dt * 260); const sl = Math.floor(Math.min(2, streak / 160) * 2); if (sl > streakLv) { K.chime(440 + sl * 110, [0, 7, 12]); note = 'STREAK x' + (1 + sl / 2).toFixed(1); noteT = 1.4; } streakLv = sl;
-    if (!K.bot) { const zt = tierAt(P.x | 0, P.y | 0); if (zt > (S.zt || 1)) { S.zt = zt; zoneMsg = ZONES[zt - 1]; zoneSub = 'Tougher wood - pays ' + Math.pow(7, zt - 1) + 'x'; zoneT = 3.5; K.chime(262, [0, 4, 7, 12, 16]); K.shake(6); }
+    if (!K.bot) { const zt = tierAt(P.x | 0, P.y | 0); if (zt > (S.zt || 1)) { S.zt = zt; zoneMsg = ZONES[zt - 1]; zoneSub = 'Tougher wood - pays ' + Math.pow(PAYB, zt - 1) + 'x'; zoneT = 3.5; K.chime(262, [0, 4, 7, 12, 16]); K.shake(6); }
       for (let k = 0; k < POCK.length; k++) { const q = POCK[k]; if (Math.hypot(P.x - q[0], P.y - q[1]) < q[2] - 2 && S.pk.indexOf('|' + k + '|') < 0) { S.pk += '|' + k + '|'; zoneMsg = 'CAVE FOUND!'; zoneSub = 'Treasure is buried in the floor'; zoneT = 3; K.chime(523, [0, 5, 9, 12]); earn(Math.max(rate * 10, VAL[tierAt(q[0], q[1])] * 40)); } } }
     zoneT -= dt; glorpT -= dt; for (let k = steam.length - 3; k >= 0; k -= 3) { steam[k + 2] -= dt * .9; steam[k + 1] -= dt * 14; steam[k] += Math.sin(steam[k + 1] * .3) * dt * 6; if (steam[k + 2] <= 0) steam.splice(k, 3); }
     rateT += dt; if (rateT >= .5) { rate += (rateAcc / rateT - rate) * .35; rateAcc = 0; rateT = 0; }
@@ -377,11 +378,19 @@ const GAME = {
       for (let y = Math.max(1, mny - rad); y <= Math.min(vh - 2, mxy + rad); y++) for (let x = Math.max(1, mnx - rad); x <= Math.min(vw - 2, mxx + rad); x++) {
         const o = y * vw + x, d0 = DEN[o], d = d0 + Math.sin(wob * .7 + x * .8 + y * .5) * 7; if (d < TH0) continue;
         let r, gg, b; const gxd = DEN[o + 1] - DEN[o - 1], gyd = DEN[o + vw] - DEN[o - vw], sh = (gxd * .5 + gyd * .85) * .006, rim = gxd * gxd + gyd * gyd > 900 ? 0 : 1;
-        if (d < TH1) { r = c0[0] * .38; gg = c0[1] * .38; b = c0[2] * .38; }
-        else { const k = Math.min(1, (d - 56) / 300 + Math.sin(wob + x * .5 + y * .3) * .06 + sh * .5); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; } }
-        if (d >= TH1) { if (sh > .2 - VR2 * .08) { const k2 = Math.min(1, (sh - .2) * 3); r += (255 - r) * k2 * .85; gg += (255 - gg) * k2 * .85; b += (240 - b) * k2 * .85; } else if (sh < -.25) { r *= .72; gg *= .72; b *= .72; } }
+        if (d < TH1) { const e = .55 + .25 * Math.sin(x * .9 - K.t * 13 + y * .4); r = c0[0] * e + 30; gg = c0[1] * e; b = c0[2] * e; }
+        else { const fy = y + viy + K.t * 22, fx = x + vix, n1 = (hsh(fx >> 2, fy >> 2) & 255) / 255, n2 = (hsh((fx + 2) >> 3, (fy + 4) >> 3) & 255) / 255, k = Math.min(1, Math.max(0, (d - 70) / 220 + (n1 - .5) * .22 + (n2 - .5) * .3 + sh * .1)); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; } }
+        if (d >= TH1) { if (sh > .45) { const k2 = Math.min(1, (sh - .2) * 3); r += (c2[0] - r) * k2 * .5; gg += (c2[1] - gg) * k2 * .5; b += (c2[2] - b) * k2 * .5; } else if (sh < -.25) { r *= .72; gg *= .72; b *= .72; } }
         if (d0 > 140 && hsh((x + vix) >> 1, ((y + viy) >> 1) + (wob * .8 | 0) * 131) % 61 === 0) { r = c2[0]; gg = c2[1]; b = c2[2]; } else if (d0 > 170 && rim && hsh(x + vix, y + viy + (wob | 0) * 977) % 211 === 0) { r *= .6; gg *= .6; b *= .6; }
-        pix[o] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); } }
+        pix[o] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); }
+      const TL = 4 + Math.min(10, ST.stage * .7), ft = K.t, x0 = Math.max(1, mnx - rad), x1 = Math.min(vw - 2, mxx + rad), yb = Math.min(vh - 2, mxy + rad), yt = Math.max(1, mny - rad - TL - 6);
+      for (let x = x0; x <= x1; x++) { const wx = x + vix, L = TL * (.5 + .3 * Math.sin(wx * .9 + ft * 7) + .2 * Math.sin(wx * .37 - ft * 11)); let h = 0, em = 0;
+        for (let y = yb; y >= yt; y--) { const o = y * vw + x; if (DEN[o] >= TH1) { h = L; em = 6; continue; } if (DEN[o] >= TH0) continue;
+          if (h > 0) { h--; const f = h / L, sw = Math.sin((y + viy) * .5 + ft * 9 + wx * .2); if (f * 1.3 + sw * .25 < .2 || hsh(wx, (y + viy + ft * 26) | 0) % 9 === 0) continue;
+            const c = pix[o], a2 = Math.min(1, f * 1.4), cr = f > .55 ? c2 : c1, cd = f > .55 ? c1 : c0; const m = f > .55 ? (f - .55) / .45 : f / .55;
+            const tr = cd[0] + (cr[0] - cd[0]) * m, tg = cd[1] + (cr[1] - cd[1]) * m, tb = cd[2] + (cr[2] - cd[2]) * m; const r0 = c & 255, g0 = c >> 8 & 255, b0 = c >> 16 & 255;
+            pix[o] = 0xff000000 | (b0 + (tb - b0) * a2) << 16 | (g0 + (tg - g0) * a2) << 8 | (r0 + (tr - r0) * a2); }
+          else if (em > 0) { em--; if (hsh(wx, (y + viy + ft * 18) | 0) % 53 === 0) pix[o] = 0xff000000 | c2[2] << 16 | c2[1] << 8 | c2[0]; } } } }
     for (let k = 0; k < steam.length; k += 3) { const x = (steam[k] | 0) - vix, y = (steam[k + 1] | 0) - viy; if (x < 0 || y < 0 || x >= vw || y >= vh) continue; const o = y * vw + x, a = steam[k + 2] * .45, c = pix[o]; const r = c & 255, gg = c >> 8 & 255, b = c >> 16 & 255; pix[o] = 0xff000000 | (b + (190 - b) * a) << 16 | (gg + (185 - gg) * a) << 8 | (r + (180 - r) * a); }
     // loose bits: falling char, cinders on their way to you
     for (const d of debris) { const x = (d.x | 0) - vix, y = (d.y | 0) - viy; if (x >= 0 && y >= 0 && x < vw && y < vh) pix[y * vw + x] = d.l > 1.2 ? 0xff30a0ff : 0xff181c22; }
