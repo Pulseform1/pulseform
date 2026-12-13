@@ -68,8 +68,8 @@ export async function makeShots(renderer, tl) {
     else if (a.block && t >= a.block[0] && t < a.block[1] && sp < 1.6) Object.assign(q, { crouch: 0.22, armA: [1.55, 0.15], armB: [1.55, 0.15], walk: t * 3, amt: 0.35 });
     if (a.wind && t >= a.wind[0] && t < a.wind[1]) Object.assign(q, { crouch: 0.38, armA: [1.45, 0.4], armB: [1.3, 0.5], amt: 0.15, expr: o.windExpr || "angry" });
     if (a.lunge && t >= a.lunge[0] && t < a.lunge[1]) { const k = (t - a.lunge[0]) / (a.lunge[1] - a.lunge[0]); Object.assign(q, { roll: -sg * lerp(0.6, 1.35, eo(k * 1.6)), armA: [2.7, 0.1], armB: [2.6, 0.1], amt: 0, crouch: 0 }); q.pos = p.clone().add(V(0, Math.sin(k * Math.PI) * 0.35, 0)); q.expr = o.lungeExpr || "angry"; }
-    if (a.down != null && t >= a.down) { const k = clamp((t - a.down) / 0.15); Object.assign(q, { roll: -sg * lerp(1.35, 1.5, k), armA: [2.8, 0.1], armB: [2.7, 0.2], amt: 0, walk: 0, crouch: 0, expr: o.downExpr || "shock" }); q.pos = p.clone().add(V(0, 0.04, 0)); }
-    if (a.dive && t >= a.dive[0] && t < a.dive[1] + 0.25) { const k = clamp((t - a.dive[0]) / (a.dive[1] - a.dive[0])); Object.assign(q, { roll: -sg * lerp(0.5, 1.4, eo(k * 1.4)), armA: [2.8, 0.05], armB: [2.75, 0.05], amt: 0, walk: 0, expr: "determined" }); q.pos = p.clone().add(V(0, Math.sin(clamp(k) * Math.PI) * 0.45 + 0.05, 0)); }
+    if (a.down != null && t >= a.down) { const k = clamp((t - a.down) / 0.15); Object.assign(q, { roll: -sg * lerp(1.35, 1.5, k), armA: [2.8, 0.1], armB: [2.7, 0.2], amt: 0, walk: 0, crouch: 0, expr: o.downExpr || "shock" }); q.pos = p.clone().add(V(0, 0.04 + (o.c && o.c === C.tankHi || who === "tank" ? 0.34 : 0.24), 0)); }
+    if (a.dive && t >= a.dive[0] && t < a.dive[1] + 0.25) { const k = clamp((t - a.dive[0]) / (a.dive[1] - a.dive[0])); Object.assign(q, { roll: -sg * lerp(0.5, 1.4, eo(k * 1.4)), armA: [2.8, 0.05], armB: [2.75, 0.05], amt: 0, walk: 0, expr: "determined" }); q.pos = p.clone().add(V(0, Math.sin(clamp(k) * Math.PI) * 0.45 + 0.05 + 0.2 * clamp(k * 2), 0)); }
     if (a.cel != null && t >= a.cel) { const l = t - a.cel; Object.assign(q, { roll: 0, amt: 0, walk: 0, expr: "laugh", armA: [2.8 + Math.sin(l * 9) * 0.15, 0.2], armB: [2.7, 0.2], bounce: Math.abs(Math.sin(l * 9)) * 0.22 }); q.pos = p; }
     if (a.td != null && t >= a.td) Object.assign(q, { armA: [3.05, 0.02], armB: [3.05, 0.02], amt: 0, walk: 0, expr: "happy" });
     if (a.juke && t >= a.juke[0] && t < a.juke[1]) q.tilt = -sg * 0.18;
@@ -279,7 +279,7 @@ export async function makeShots(renderer, tl) {
       const c = use(G), D = sh.dur, t = tmap([[0, 1.58], [0.35, 1.7], [D, 2.0]])(lt);
       const out = play(E, t, { hi: ["milo", "tank"], per: { milo: { downExpr: "cry" }, tank: { downExpr: "smug" } } }); ballOn(E, t, out); SHOT(E, t); G.crowd(lt, 0.5);
       const m = at(E, "milo", 1.7), mid = mid2(m, at(E, "tank", 1.72)); G.focus(mid, 12); const kk = ease(clamp(lt / D));
-      aimC(c, mid.clone().add(V(lerp(4.6, 5.0, kk), lerp(1.25, 1.4, kk), lerp(-4.2, -4.5, kk))), mid.clone().add(V(0, 0.4, 0)), 46); if (t > 1.68 && t < 1.9) shake(c, 0.06 * (1.9 - t) / 0.22, lt);
+      aimC(c, mid.clone().add(V(lerp(5.4, 5.8, kk), lerp(1.5, 1.65, kk), lerp(-5.0, -5.3, kk))), mid.clone().add(V(0.3, 0.45, 0)), 46); if (t > 1.68 && t < 1.9) shake(c, 0.06 * (1.9 - t) / 0.22, lt);
       if (t >= 1.68) { flash(0.4 * (1 - (t - 1.68) / 0.12)); kit.burst(m.clone().add(V(0, 0.5, 0)), (t - 1.68) / 0.5, 110, "#ffd23f"); }
       banner("WHAM!", "#ffffff", lt - 0.33, H * 0.27, 170, 3);
       return R0({ capY: H * 0.84 });
