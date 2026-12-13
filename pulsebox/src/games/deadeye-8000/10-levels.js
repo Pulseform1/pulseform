@@ -35,11 +35,11 @@ function genLevel(n, opt = {}) {
   if (opt.mods) Object.assign(L.mods, opt.mods);
   if (L.mods.wind) L.mods.wind = (r.chance(.5) ? -1 : 1) * r.r(2, 3 + d * 9);           // sideways drift, m/s of the round
   if (L.mods.drop) L.mods.drop = r.r(3, 4 + d * 8);                                         // m/s² of drop
-  const far = L.mods.far ? 1.45 : 1, small = L.mods.small ? .7 : 1, fast = L.mods.fast ? 1.4 : 1;
+  const far = L.mods.far ? 1.3 : 1, small = L.mods.small ? .7 : 1, fast = L.mods.fast ? 1.4 : 1;
   L.perchH = world.space ? 14 : world.indoor ? 9 : r.r(10, 22); if (opt.perchH) L.perchH = opt.perchH;
-  L.dist = [30 + d * 70 * far, 70 + d * 190 * far];
+  L.dist = [70 + d * 130 * far, 150 + d * 330 * far];   // long range: the scope's zoom grows with it (40-play)
   const D = () => r.r(L.dist[0], L.dist[1]);
-  const size = (big = 1) => (1.1 - d * .35) * small * big;
+  const size = (big = 1) => (1.1 - d * .25) * small * big;
   const sp = () => (1.2 + d * 5.5) * fast;
   const pat = r.pick(PATTERNS);
   L.pattern = pat;
@@ -92,13 +92,17 @@ function genLevel(n, opt = {}) {
     case 'defend': {
       const gN = d < .4 ? 1 : 2; for (let g = 0; g < gN; g++) L.gens.push({ x: gN === 1 ? 0 : (g ? 1 : -1) * 16, y: 0, z: -(L.dist[0] * .55 + 10), hp: 3 });
       const waves = cnt(2, 5), per = cnt(3, 8); let tm = 2;
-      for (let w = 0; w < waves; w++) { for (let i = 0; i < per; i++) { const lane = r.i(0, 4), gz = L.gens[r.i(0, gN - 1)]; L.waves.push({ t: tm + i * r.r(1.4, 2.6 - d), x: (lane - 2) * r.r(9, 16), z: -(L.dist[1] + r.r(10, 40)), g: L.gens.indexOf(gz), sp: (2.2 + d * 3.2) * fast, shield: L.mods.shield && r.chance(.35) ? 1 : 0, r: size(1.1) }); } tm += per * 2.2 + 5; }
+      for (let w = 0; w < waves; w++) { for (let i = 0; i < per; i++) { const lane = r.i(0, 4), gz = L.gens[r.i(0, gN - 1)]; L.waves.push({ t: tm + i * r.r(1.4, 2.6 - d), x: (lane - 2) * r.r(9, 16), z: -(L.dist[1] + r.r(10, 40)), g: L.gens.indexOf(gz), sp: (4.4 + d * 6.4) * fast, shield: L.mods.shield && r.chance(.35) ? 1 : 0, r: size(1.1) }); } tm += per * 2.2 + 5; }
       break;
     }
     case 'puzzle': genPuzzle(L, r, d, place, tgt); break;
     case 'tourney': { L.rounds = 3; L.rival = []; for (let k = 0; k < 3; k++) L.rival.push(Math.round((260 + k * 80) * lp(.42, .78, Math.min(1, d)) * r.r(.9, 1.1)) * 10); L.roundT = 22; L.popRate = lp(1.3, .75, Math.min(1, d)); break; }
     case 'boss': genBoss(L, r, d, n); break;
   }
+  // far targets: keep the lead you need under 7 m with the starter blaster, and the drop over the whole range under 6 m
+  const vel0 = 200 + BBY.b0.st.vel * 60;
+  for (const t of L.targets) if (t.mv && t.mv.sp && t.mv.ax && t.mv.t !== 'rise') t.mv.sp = Math.min(t.mv.sp, 7 * vel0 / -t.z);
+  if (L.mods.drop) { const T = L.dist[1] * 1.1 / vel0; L.mods.drop = Math.min(L.mods.drop, 12 / (T * T)); }
   addCovers(L, r, d, n);
   // limits: ammo levels and timed levels; achievable with the starter blaster (validateLevel checks)
   const need = L.weights.length + L.targets.filter(t => !t.friendly && !t.immune && !t.bonus).reduce((a, t) => a + 1 + t.shield, 0) + L.waves.reduce((a, w) => a + 1 + w.shield, 0) + (L.boss ? L.boss.need : 0);
@@ -180,6 +184,17 @@ function coverFor(t, perchH, kind) {
 }
 // the point of a target the player should be able to see (and the bot aims at)
 const visPoint = t => ({ x: t.x, y: t.y + (t.vis === 'feet' ? ZHIP : t.vis === 'head' ? ZHEAD : ZCHEST) * t.r, z: t.z });
+// points a target passes through as it moves (for sight-line checks); static targets give their one visible point
+function samplePts(t, L) {
+  const b = visPoint(t), mv = t.mv || { t: 'static' }, out = [b], ax = mv.ax || 0;
+  const add = (dx, dy, dz) => out.push({ x: b.x + dx, y: b.y + dy, z: b.z + dz });
+  if (mv.t === 'patrol' || mv.t === 'strafe') for (const k of [-1, -.5, .5, 1]) add(k * ax, 0, 0);
+  if (mv.t === 'circle') for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; add(Math.cos(a) * ax, 0, Math.sin(a) * ax * .6); }
+  if (mv.t === 'fig8') for (const k of [-1, 1]) for (const j of [-1, 1]) add(k * ax, j * ax * .3, 0);
+  if (mv.t === 'hover') for (const k of [-1, 1]) add(0, k * mv.ay, 0);
+  if (mv.t === 'rise') for (const k of [.25, .5, .75, 1]) add(0, ((L.ceiling || 40) - t.y) * k * .9, 0);
+  return out;
+}
 function addCovers(L, r, d, n) {
   if (n <= 3 && !L.forceCover) return;
   const P = { x: 0, y: L.perchH, z: 0 }, chance = .55 + .3 * Math.min(1, d);
@@ -191,7 +206,7 @@ function addCovers(L, r, d, n) {
     const kind = t.k === 'holo' || t.armor || r.chance(.62) ? 'low' : 'high', c = coverFor(t, L.perchH, kind);
     t.cover = c; t.vis = kind === 'low' ? 'head' : 'feet'; t.aim = kind === 'low' ? 1 : 2;
     // keep it only if this target still shows the right part and nothing else gets hidden by it
-    const ok = !blocked(visPoint(t), t) && L.targets.every(q => q === t || !segBox(P, visPoint(q), c)) && Math.abs(c.x) < -c.z * 1.4;
+    const ok = !blocked(visPoint(t), t) && L.targets.every(q => q === t || samplePts(q, L).every(pt => !segBox(P, pt, c))) && Math.abs(c.x) < -c.z * 1.4;
     if (!ok) { delete t.cover; delete t.vis; delete t.aim; }
   }
 }
@@ -225,6 +240,9 @@ function validateLevel(L) {
     const w = L.walls[i]; if (!segBox(P, t, w)) bad.push('puzzle target not hidden'); if (segBox(P, m, w) || segBox(m, t, w)) bad.push('mirror path blocked');
     const yaw = Math.atan2(m.x, -m.z); if (Math.abs(yaw) > FIELD_YAW - .08) bad.push('mirror outside turn range'); }
   if (L.core && Math.abs(Math.atan2(L.core.x, -L.core.z)) > FIELD_YAW - .05) L.core.x *= .7;
+  for (const t of L.targets) { if (t.puzzle === 'mirror') continue; for (const pt of samplePts(t, L)) {
+    const yaw = Math.atan2(pt.x, -pt.z), pit = Math.atan2(pt.y - P.y, Math.hypot(pt.x, pt.z)); if (Math.abs(yaw) > FIELD_YAW - .05 || pit < -.5 || pit > .38) { bad.push('target moves out of reach'); break; }
+    if (L.walls.some(w => segBox(P, pt, w)) || L.targets.some(q => q !== t && q.cover && segBox(P, pt, q.cover))) { bad.push('target passes behind cover'); break; } } }
   for (const t of L.targets) if (t.cover) { const vis = visPoint(t), hid = { x: t.x, y: (t.vis === 'head' ? ZCHEST : ZHEAD) * t.r, z: t.z };
     if (L.walls.some(w => segBox(P, vis, w)) || L.targets.some(q => q.cover && segBox(P, vis, q.cover))) bad.push('covered target cannot be seen');
     if (!segBox(P, hid, t.cover)) bad.push('cover does not hide the target'); }

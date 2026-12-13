@@ -166,7 +166,7 @@ function buildWorld(L) {
   G.scene.background = new THREE.Color(W.indoor ? W.fog : hor);
   const fogCol = W.indoor ? W.fog : (L.time === 'night' && !W.night ? mixCol(baseFog, '#1a2440', .7) : L.time === 'sunset' ? mixCol(baseFog, '#ff9a6a', .35) : baseFog);
   const fd = { fog: .008, dust: .0065, steam: .006, ash: .006, rain: .004, snow: .0045, bubbles: .0055 }[L.wx] || (W.indoor ? .004 : .0019);
-  G.scene.fog = new THREE.FogExp2(fogCol, fd * (W.space ? .3 : 1));
+  G.scene.fog = new THREE.FogExp2(fogCol, fd * (W.space ? .3 : 1) * cl(110 / L.dist[1], .22, 1));   // thinner on long-range levels so the far targets still show
   G.sun.color.set(T.sun); G.sun.intensity = T.k * (W.indoor ? .6 : 1) * .55; G.sun.position.copy(sunDir).multiplyScalar(300).add(new THREE.Vector3(0, 0, -120)); G.sun.target.position.set(0, 0, -110);
   G.hemi.color.set(mixCol(top, '#ffffff', .6)); G.hemi.groundColor.set(mixCol(W.ground, '#ffffff', .3)); G.hemi.intensity = T.hemiK * .75 + .1 + (W.indoor ? .2 : 0);
   G.r.toneMappingExposure = T.exp;
@@ -242,8 +242,8 @@ const WORLD_BUILD = {
   },
   tropic(L, r, q, W) {
     G.world.add(waterPlane('#1fa0c8', '#7fe8f0'));
-    const isl = []; isl.push([0, -1, -L.dist[1] * .55, L.dist[1] * 1.2, 4, L.dist[1] * .8]);
-    for (let i = 0; i < 9; i++) { const a = r.r(-1.3, 1.3), d = r.r(250, 800); isl.push([Math.sin(a) * d, -2, -Math.cos(a) * d, r.r(60, 180), 5, r.r(60, 160)]); }
+    const isl = []; G.world.add(M('cyl', mat('#f3dfa6', { roughness: .95 }), 0, -1.95, -L.dist[1] * .6, L.dist[1] * 2.2, 4, L.dist[1] * 1.7));   // the main island: flat sand the whole field stands on
+    for (let i = 0; i < 9; i++) { const a = r.r(-1.3, 1.3), d = r.r(L.dist[1] + 150, L.dist[1] + 700); isl.push([Math.sin(a) * d, -2, -Math.cos(a) * d, r.r(60, 180), 5, r.r(60, 160)]); }
     G.world.add(inst('sph', '#f3dfa6', isl.map(i => [i[0], i[1], i[2], i[3], i[4] * 2, i[5]]), false));
     G.world.add(inst('sph', '#4aa04a', isl.slice(1).map(i => [i[0], i[1] + 3, i[2], i[3] * .7, i[4] * 6, i[5] * .7]), false));
     const palms = propSpots(L, r, Math.round(90 * q), 30, 300, 7).filter(([x, z]) => Math.abs(x) < L.dist[1] * .55);

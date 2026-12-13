@@ -15,9 +15,10 @@ function startLevel(L, mode = 'campaign', opts = {}) {
     spawnI: 0, gens: [], boss: null, orbs: [], hp: 3, slow: 1, killcam: null, msg: '', msgT: 0, round: 0, roundT: 0, roundScore: [0, 0, 0], popT: 0, chainBest: 0, ended: false, wind: L.mods.wind || 0, drop: L.mods.drop || 0,
     longest: 0, rnd: rng(L.seed ^ 0x51ab), done: false, killsBy: { robots: 0, drones: 0, holo: 0, balloons: 0, switches: 0 } };
   const P = PLAY, r = rng(L.seed ^ 0x77);
+  P.B.mag *= cl((L.dist[0] + L.dist[1]) / 2 / 55, 1, 5);   // long-range levels: a stronger scope so far targets are a fair size
   for (const t of L.targets) addObj(t, r);
   for (const g of L.gens) { const m = generatorModel(); m.position.set(g.x, 0, g.z); G.world.add(m); P.gens.push({ g: m, hp: g.hp, max: g.hp, x: g.x, z: g.z, hitT: 0 }); }
-  L.walls.forEach(w => { const m = M('box', mat('#8a8478', { roughness: .85 }), w.x, w.y, w.z, w.w, w.h, w.dpt); m.castShadow = m.receiveShadow = true; G.world.add(m); });
+  P.wallMs = L.walls.map(w => { const m = M('box', mat('#8a8478', { roughness: .85 }), w.x, w.y, w.z, w.w, w.h, w.dpt); m.castShadow = m.receiveShadow = true; G.world.add(m); return m; });
   P.mirrors = L.mirrors.map(m => { const o = mirrorModel(m); G.world.add(o); return { m, o }; });
   P.weights = L.weights.map(w => { const o = weightModel(w); G.world.add(o); const ob = { w, o, state: 'hang', y: w.y, vy: 0, hits: o.userData.hits, alive: true, isWeight: true }; return ob; });
   if (L.core) { const c = coreModel(); c.position.set(L.core.x, L.core.y, L.core.z); G.world.add(c); P.coreObj = { g: c, hits: c.userData.hits, alive: true, isCore: true, t: { k: 'core' } }; }
@@ -25,6 +26,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   // the blaster in your hands
   if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
   G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, -PI / 2 - .06, 0); G.vm.position.set(.42, -.36, -.85); G.cam.add(G.vm);
+  P.ready = true; clearSight(P.objs, true);
   G.cam.clearViewOffset(); G.cam.position.set(0, L.perchH, 0); G.cam.fov = 62; G.cam.updateProjectionMatrix();
   P.state = S.set.intro && !opts.noIntro ? 'intro' : 'aim';
   if (P.state === 'aim') P.introT = 9;
@@ -42,7 +44,44 @@ function addObj(t, r) {
   G.world.add(g);
   let cm = null; if (t.cover) { cm = coverModel(t.cover, P.L.world, rng(hash32('cover' + t.x + ',' + t.z))); cm.traverse(q => { if (q.isMesh) q.castShadow = q.receiveShadow = true; }); if (G.q.props >= .6) outlineObj(cm, 1.03); G.world.add(cm); }
   const o = { t, g, cm, coverOn: !!cm, aim: t.aim || 0, pk: 1, shield: t.shield, alive: true, bx: t.x, by: t.y, bz: t.z, hits: g.userData.hits, born: P.t, slowT: 0, lx: t.x, ly: t.y, lz: t.z, vx: 0, vy: 0, vz: 0, mt: 0, solid: true, active: !(t.delay > 0) };
-  P.objs.push(o); return o;
+  P.objs.push(o); if (P.ready) clearSight([o]); return o;
+}
+/* every target can be seen from the perch: scenery is only for looks (rounds pass through it), so anything standing between the
+   perch and a target, or anywhere along the path a target moves, is removed. Bushes and trees are single copies inside one big
+   instanced mesh, so only the copy in the way goes. */
+const RC = { m: null, z: null };
+function objPts(o) {
+  const t = o.t, L = PLAY.L;
+  if (t.mv && t.mv.t === 'walk') { const g = PLAY.gens[t.g], out = []; if (g) for (let k = 0; k <= 5; k++) out.push({ x: lp(o.bx, g.x, k / 5), y: 1.5 * t.r, z: lp(o.bz, g.z, k / 5) }); return out; }
+  if (t.mv && t.mv.t === 'pop') return [{ x: t.x, y: ZHEAD * t.r, z: t.z }, { x: t.x, y: ZCHEST * t.r, z: t.z }];
+  const pts = samplePts(t, L); if (!t.cover && isZombie(t.k)) pts.push({ x: t.x, y: ZHEAD * t.r, z: t.z }, { x: t.x, y: ZHIP * t.r, z: t.z }); return pts;
+}
+function clearSight(objs, withBoss) {
+  const P = PLAY; if (!P) return; RC.m = RC.m || new THREE.Matrix4(); RC.z = RC.z || new THREE.Matrix4().makeScale(0, 0, 0);
+  const skip = new Set([...P.objs.map(o => o.g), ...P.objs.map(o => o.cm).filter(Boolean), ...P.mirrors.map(m => m.o), ...P.weights.map(w => w.o), ...P.gens.map(g => g.g), ...(P.wallMs || [])]);
+  if (P.boss) skip.add(P.boss.g); if (P.coreObj) skip.add(P.coreObj.g);
+  const roots = G.world.children.filter(c => !skip.has(c) && c.visible), eye = new THREE.Vector3(0, P.L.perchH - .05, 0), rc = new THREE.Raycaster(), to = new THREE.Vector3();
+  const pts = []; for (const o of objs) pts.push(...objPts(o));
+  if (withBoss && P.boss) { P.boss.g.updateMatrixWorld(true); for (const c of P.boss.cores) pts.push(c.g.getWorldPosition(new THREE.Vector3())); }
+  const big = (geo_, mw) => { if (!geo_.boundingSphere) geo_.computeBoundingSphere(); return geo_.boundingSphere.radius * mw.getMaxScaleOnAxis() > 120; };
+  let gone = 0;
+  for (const p of pts) for (let pass = 0; pass < 6; pass++) {
+    to.set(p.x, p.y, p.z).sub(eye); const dist = to.length(); rc.set(eye, to.normalize()); rc.far = dist - 1.2;
+    const hit = rc.intersectObjects(roots, true).find(h => h.object.visible && !h.object.userData.ol && h.object.material && !(h.object.material.transparent && h.object.material.opacity < .5) && !(h.object.material.side === THREE.BackSide));
+    if (!hit) break; const ob = hit.object;
+    if (ob.isInstancedMesh && hit.instanceId !== undefined) {
+      ob.getMatrixAt(hit.instanceId, RC.m); RC.m.premultiply(ob.matrixWorld); if (big(ob.geometry, RC.m)) break;
+      ob.setMatrixAt(hit.instanceId, RC.z); ob.instanceMatrix.needsUpdate = true;
+      if (ob.parent && ob.parent !== G.world) for (const sib of ob.parent.children) if (sib !== ob && sib.isInstancedMesh && sib.count === ob.count) { sib.setMatrixAt(hit.instanceId, RC.z); sib.instanceMatrix.needsUpdate = true; }
+    } else {
+      if (big(ob.geometry, ob.matrixWorld)) break;
+      let top = ob; while (top.parent && top.parent !== G.world) top = top.parent;
+      const bb = new THREE.Box3().setFromObject(top), sz = bb.getSize(new THREE.Vector3()); (Math.max(sz.x, sz.z) < 150 && sz.y < 400 ? top : ob).visible = false;
+    }
+    gone++;
+  }
+  if (window.DE_TRACE) DE_TRACE.push({ k: 'clearSight', n: gone });
+  return gone;
 }
 // take a target (and its cover) out of the world for good: Endless, Time Trial and Practice reuse the field
 function dropObj(o) { G.world.remove(o.g); if (o.cm) { G.world.remove(o.cm); o.cm = null; } o.coverOn = false; }
@@ -118,7 +157,7 @@ function fire() {
   const P = PLAY; if (P.state !== 'aim' || P.cd > 0 || P.ammo <= 0) return;
   const d = aimDir().clone(), o = G.cam.position.clone().add(new THREE.Vector3(0, -.05, 0)), B = P.B;
   P.shots++; S.st.shots++; if (P.ammo !== Infinity) P.ammo--; P.cd = B.cd; P.kick = 1;
-  const make = (off) => { const p = o.clone().add(off); const pr = { p, v: d.clone().multiplyScalar(B.vel), life: 2.4, hit: false, pierced: 0, bounced: 0, trail: newTrail(S.eq.tr), dist: 0, sp: B.sp, pow: B.pow, chain: 0, kills: 0 }; P.proj.push(pr); return pr; };
+  const make = (off) => { const p = o.clone().add(off); const pr = { p, v: d.clone().multiplyScalar(B.vel), life: 5, hit: false, pierced: 0, bounced: 0, trail: newTrail(S.eq.tr), dist: 0, sp: B.sp, pow: B.pow, chain: 0, kills: 0 }; P.proj.push(pr); return pr; };
   if (B.sp === 'twin') { const side = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(.35); make(side); make(side.clone().negate()).twin = true; } else make(new THREE.Vector3());
   // the finishing shot gets the slow-motion camera when it's on target and far enough to be worth watching
   if (S.set.slowmo && remainingNeeded() === 1 && P.proj.length) { const pr = P.proj[0], hit = predictHit(pr); if (hit && hit.tt > .18) { P.killcam = { pr, t: 0, hold: 0, fromPos: G.cam.position.clone(), fromQ: G.cam.quaternion.clone() }; S.st.slowmo++; } }
@@ -166,7 +205,7 @@ function stepProjectiles(dt) {
         for (const hh of ob.hits) take(segSphere(a, b, hh.o.getWorldPosition(V3 || (V3 = new THREE.Vector3())), hh.r), 'obj', ob, hh); }
       for (const w of P.weights) if (w.state === 'hang') take(segSphere(a, b, w.hits[0].o.getWorldPosition(V3), 1.1), 'weight', w);
       if (P.coreObj && P.coreObj.alive) take(segSphere(a, b, P.coreObj.hits[0].o.getWorldPosition(V3), 1.1), 'core', P.coreObj);
-      for (const orb of P.orbs) if (orb.alive) take(segSphere(a, b, orb.m.position, 1.6), 'orb', orb);
+      for (const orb of P.orbs) if (orb.alive) take(segSphere(a, b, orb.m.position, orb.rock ? 3 : 1.8), 'orb', orb);
       if (P.boss && !P.boss.dead) for (const c of P.boss.cores) if (c.alive) take(segSphere(a, b, c.c.getWorldPosition(V3), .95 * c.g.scale.x * P.boss.B.scale * (c.open > .6 ? 1 : 1.2)), 'bcore', c);
       for (const m of P.mirrors) if (m !== pr.lastMirror) take(segQuad(a, b, m.m), 'mirror', m);
       for (const w of P.L.walls) { const r_ = segWall(a, b, w); if (r_) take(r_.t, 'wall', w, r_.ax); }
@@ -174,7 +213,7 @@ function stepProjectiles(dt) {
       if (b.y <= 0) take(a.y / Math.max(1e-6, a.y - b.y), 'ground');
       if (best) { const hp = a.clone().lerp(b, best.t); pr.p.copy(hp); trailPush(pr.trail, hp, 0); onImpact(pr, best, hp); }
       else { pr.dist += pr.v.length() * h; pr.p.copy(b); }
-      pr.life -= h; if (pr.life <= 0 || pr.p.y < -5 || pr.dist > 1400) pr.dead = true;
+      pr.life -= h; if (pr.life <= 0 || pr.p.y < -5 || pr.dist > 2500) pr.dead = true;
     }
     if (!pr.dead) trailPush(pr.trail, pr.p, dt);
     if (pr.dead) { pr.trail.live = false; if (!pr.anyHit && !pr.twin) shotMissed(pr); P.proj.splice(i, 1); }
@@ -194,7 +233,7 @@ function onImpact(pr, hit, p) {
   }
   if (hit.kind === 'weight') { pr.anyHit = true; scoreHit(pr, p, 120, 'CHAIN CUT'); hit.ob.state = 'fall'; sparks(p, '#ffe14a', 20, 8); SFX('clank'); pr.dead = true; return; }
   if (hit.kind === 'core') { pr.anyHit = true; hit.ob.alive = false; hit.ob.g.visible = false; P.coreFound = true; sparks(p, ['#5affd2', '#ffffff'], 40, 10); ring(p, '#5affd2', 5, true); popAt(p, 'DATA CORE', '#5affd2', 26); SFX('collect'); pr.dead = true; return; }
-  if (hit.kind === 'orb') { pr.anyHit = true; hit.ob.alive = false; G.world.remove(hit.ob.m); boom(p, ['#ff4fd8', '#ffb020'], .7); scoreHit(pr, p, 80, 'INTERCEPT'); pr.dead = true; return; }
+  if (hit.kind === 'orb') { pr.anyHit = true; hit.ob.alive = false; G.world.remove(hit.ob.m); boom(p, hit.ob.rock ? ['#8a7a68', '#c8b8a0'] : ['#ff4fd8', '#ffb020'], .7); scoreHit(pr, p, 80, hit.ob.rock ? 'BOULDER SMASHED' : 'INTERCEPT'); pr.dead = true; return; }
   if (hit.kind === 'bcore') {
     const c = hit.ob;
     if (c.open < .6) { sparks(p, ['#c8d0dc', '#ffffff'], 14, 7); SFX('ping'); popAt(p, 'SHIELDED', '#9aa4b8', 18); pr.dead = true; pr.anyHit = true; streakBreak(); return; }
@@ -364,9 +403,21 @@ function stepBoss(dt) {
   const alive = Bo.cores.filter(c => c.alive), nOpen = ph === 2 && alive.length > 2 ? 2 : 1;
   Bo.cores.forEach(c => { if (!c.alive) return; const ai = alive.indexOf(c); const isOpen = inOpen && ((ai - idx % Math.max(1, alive.length) + alive.length) % alive.length) < nOpen; c.open = lp(c.open, isOpen ? 1 : 0, Math.min(1, dt * 8)); c.sh[0].rotation.y = PI / 2 + c.open * 1.3; c.sh[1].rotation.y = -PI / 2 - c.open * 1.3; c.c.material.emissiveIntensity = 1 + c.open * 2 + Math.sin(T * 10) * .3 * c.open; });
   // energy orbs: drift toward you, shoot them down before they hit (three hits and the fight is lost)
-  Bo.orbT -= dt; if (Bo.orbT <= 0 && P.state === 'aim') { Bo.orbT = (ph === 2 ? 3.2 : 5) - P.L.d * 1.5; const m = M('sph', glowMat('#ff4fd8', 2.6), 0, 0, 0, 2.2, 2.2, 2.2); m.position.copy(g.position).add(new THREE.Vector3(rr(-4, 4), 6 * B.scale, 4)); G.world.add(m); P.orbs.push({ m, alive: true, sp: 9 + P.L.d * 8 }); SFX('orb'); }
-  for (const o of P.orbs) { if (!o.alive) continue; const to = G.cam.position.clone().sub(o.m.position); const d = to.length(); o.m.position.addScaledVector(to.normalize(), o.sp * dt); o.m.scale.setScalar(2.2 + Math.sin(T * 8) * .2);
-    if (d < 3) { o.alive = false; G.world.remove(o.m); if (P.mode !== 'practice') { P.hp--; shake(1.2); SFX('hurt'); showMsg('Hit by an energy orb! ' + P.hp + ' left'); flashScreen('#ff4fd8'); if (P.hp <= 0) failLevel('Your perch took three orb hits.'); } } }
+  const Z = k === 'titan' || k === 'omega' || k === 'crawler', perch = new THREE.Vector3(0, P.L.perchH, 0), flight = lp(5.8, 4.4, Math.min(1, P.L.d)) * (ph === 2 ? .9 : 1);
+  if (Z) { // walks toward you (stops at a distance), legs swinging; winds up an arm before each throw
+    const stopZ = -Math.max(60, P.L.dist[0] * .75); Bo.wz = Math.min((Bo.wz || 0) + dt * (1 + P.L.d) * (ph === 2 ? 1.6 : 1), B.z < stopZ ? stopZ - B.z : 0); g.position.z = B.z + Bo.wz;
+    const walking = B.z + Bo.wz < stopZ - .1; Bo.parts.legs.forEach((l, i) => l.rotation.x = walking ? Math.sin(T * 2.2 + i * PI) * .18 : 0);
+    if (Bo.throwT > 0) { Bo.throwT -= dt; Bo.parts.arm1.rotation.x = -1.3 - Math.sin((1 - Bo.throwT / .9) * PI) * 1.6;
+      if (Bo.throwT <= 0) { const hand = new THREE.Vector3(); Bo.parts.arm1.getWorldPosition(hand); hand.y += 4 * B.scale;
+        const m = M('dod', mat('#8a7a68'), 0, 0, 0, 3.2, 2.8, 3.2); m.position.copy(hand); G.world.add(m); if (G.q.props >= .6) outlineObj(m, 1.06);
+        P.orbs.push({ m, alive: true, rock: true, from: hand.clone(), aim: perch.clone().add(new THREE.Vector3(rr(-1.5, 1.5), rr(-.5, 1), 0)), t: 0, T: flight, arc: 18 + hand.distanceTo(perch) * .06 }); SFX('throw'); } } }
+  // energy orbs or boulders: they take a few seconds to reach you; shoot them down before they hit (three hits and the fight is lost)
+  Bo.orbT -= dt; if (Bo.orbT <= 0 && P.state === 'aim') { Bo.orbT = Math.max(3.2, (ph === 2 ? 3.8 : 5.4) - P.L.d * 1.2); if (P.orbs.filter(o => o.alive).length >= 2) Bo.orbT = .5; else {
+    if (Z) { Bo.throwT = .9; SFX('roar'); }
+    else { const m = M('sph', glowMat('#ff4fd8', 2.6), 0, 0, 0, 2.2, 2.2, 2.2); m.position.copy(g.position).add(new THREE.Vector3(rr(-4, 4), 6 * B.scale, 4)); G.world.add(m); P.orbs.push({ m, alive: true, from: m.position.clone(), aim: perch.clone(), t: 0, T: flight, arc: 0 }); SFX('orb'); } } }
+  for (const o of P.orbs) { if (!o.alive) continue; o.t += dt; const kk = Math.min(1, o.t / o.T); o.m.position.copy(o.from).lerp(o.aim, kk); o.m.position.y += Math.sin(kk * PI) * o.arc;
+    if (o.rock) { o.m.rotation.x += dt * 3; o.m.rotation.z += dt * 2; } else o.m.scale.setScalar(2.2 + Math.sin(T * 8) * .2);
+    if (kk >= 1) { o.alive = false; G.world.remove(o.m); if (P.mode !== 'practice') { P.hp--; shake(1.4); SFX('hurt'); showMsg((o.rock ? 'A boulder hit you! ' : 'Hit by an energy orb! ') + '♥ ' + P.hp + ' left'); flashScreen(o.rock ? '#ff3b3b' : '#ff4fd8'); if (P.hp <= 0) failLevel(o.rock ? 'The giant zombie knocked you off your perch.' : 'Your perch took three orb hits.'); } } }
 }
 function bossDown() {
   const P = PLAY, Bo = P.boss; Bo.dead = true; P.orbs.forEach(o => { if (o.alive) { o.alive = false; G.world.remove(o.m); } });
@@ -381,7 +432,7 @@ function stepTourney(dt) {
   if (P.roundT < 0) return;
   if (P.roundT > L.roundT) { const s = P.score - P.roundScore.slice(0, P.round).reduce((a, b) => a + b, 0); P.roundScore[P.round] = s; showMsg(`Round ${P.round + 1}: you ${fmt(s)} — rival ${fmt(L.rival[P.round])}`); P.round++; P.roundT = -3; P.objs.forEach(o => { if (o.t.k === 'popup' && o.alive) { o.alive = false; o.g.visible = false; } }); SFX('round'); return; }
   P.popT -= dt; if (P.popT <= 0) { P.popT = L.popRate * rr(.7, 1.2); const r = P.rnd, z = -r.r(L.dist[0], L.dist[1]), x = r.r(-.4, .4) * -z, far = -z / L.dist[1], s = r.r(.75, 1.15) * (1.1 - L.d * .3);
-    addObj({ k: 'popup', x, y: 0, z, r: s, hp: 1, shield: 0, armor: false, friendly: false, mv: { t: 'pop' }, life: lp(3.2, 2, Math.min(1, L.d)), pts: Math.round(50 + far * 150 + (1.2 - s) * 120) }, r); }
+    addObj({ k: 'popup', x, y: 0, z, r: s, hp: 1, shield: 0, armor: false, friendly: false, mv: { t: 'pop' }, life: lp(4.6, 3, Math.min(1, L.d)), pts: Math.round(50 + far * 150 + (1.2 - s) * 120) }, r); }
 }
 function tourneyTotals() { const P = PLAY; return { me: P.score, rival: P.L.rival.reduce((a, b) => a + b, 0) }; }
 /* ---------- winning and losing ---------- */
@@ -437,7 +488,7 @@ function drawOverlay() {
       g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.shadowColor = '#000'; g.shadowBlur = 4; g.beginPath(); g.arc(cx, cy, 10, 0, TAU); g.moveTo(cx - 18, cy); g.lineTo(cx - 6, cy); g.moveTo(cx + 6, cy); g.lineTo(cx + 18, cy); g.moveTo(cx, cy - 18); g.lineTo(cx, cy - 6); g.moveTo(cx, cy + 6); g.lineTo(cx, cy + 18); g.stroke(); g.shadowBlur = 0;
       if (P.cd > 0) { g.strokeStyle = '#ffb020'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 14, -PI / 2, -PI / 2 + TAU * (1 - P.cd / P.B.cd)); g.stroke(); }
       // markers at the screen edge pointing to targets off screen
-      edgeMarkers(g, W, H);
+      edgeMarkers(g, W, H); targetMarks(g, W, H);
     }
     for (const m of FX2.marks) { const k = 1 - m.t / .35; g.strokeStyle = m.kind === 'hit' ? `rgba(255,255,255,${k})` : `rgba(255,80,80,${k})`; g.lineWidth = 3; const s = 10 + m.t * 30; if (m.kind === 'hit') { g.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(cx + a * s, cy + b * s); g.lineTo(cx + a * (s + 9), cy + b * (s + 9)); } g.stroke(); } else { g.font = '900 16px Orbitron'; g.textAlign = 'center'; g.fillStyle = g.strokeStyle; g.fillText('MISS', cx, cy - 34 - m.t * 30); } }
   }
@@ -447,6 +498,13 @@ function drawOverlay() {
 }
 function stepOverlay(dt) { FX2.pops.forEach(p => p.t += dt); FX2.pops = FX2.pops.filter(p => p.t < 1.2); FX2.marks.forEach(m => m.t += dt); FX2.marks = FX2.marks.filter(m => m.t < .35); }
 function rangeUnderCrosshair() { const P = PLAY, d = aimDir(), o = G.cam.position; let best = null; for (const ob of P.objs) { if (!ob.alive || !ob.active) continue; const p = ob.hits[0].o.getWorldPosition(V1 || (V1 = new THREE.Vector3())); const tt = (p.x - o.x) * d.x + (p.y - o.y) * d.y + (p.z - o.z) * d.z; if (tt < 0) continue; const cx = o.x + d.x * tt - p.x, cy = o.y + d.y * tt - p.y, cz = o.z + d.z * tt - p.z; if (cx * cx + cy * cy + cz * cz < 9 && (!best || tt < best)) best = tt; } if (!best && P.boss) best = G.cam.position.distanceTo(P.boss.g.position); return best; }
+// small arrows over targets that are on screen, so far-away zombies and drones can be found before zooming in
+function targetMarks(g, W, H) {
+  const P = PLAY, v = V1 || (V1 = new THREE.Vector3());
+  for (const ob of P.objs) { if (!ob.alive || !ob.active || ob.t.immune) continue; v.copy(ob.g.position); v.y += (isZombie(ob.t.k) ? 3.2 : 2.4) * ob.t.r; v.project(G.cam); if (v.z > 1 || Math.abs(v.x) > .98 || Math.abs(v.y) > .98) continue;
+    const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H - 4; g.fillStyle = ob.t.friendly ? '#4dc3ff' : ob.t.k === 'switch' && ob.t.order === P.nextSwitch ? '#5aff9a' : '#ff5a5a'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(x, y + 6); g.lineTo(x - 5, y - 3); g.lineTo(x + 5, y - 3); g.closePath(); g.fill(); g.stroke(); }
+}
 function edgeMarkers(g, W, H) {
   const P = PLAY, v = V1 || (V1 = new THREE.Vector3());
   const mark = (p, col) => { v.copy(p).project(G.cam); const behind = v.z > 1; let x = v.x, y = v.y; if (!behind && Math.abs(x) < .95 && Math.abs(y) < .95) return; if (behind) { x = -x; y = -y; } const a = Math.atan2(-y, x), r = Math.min(W, H) * .42, cx = W / 2 + Math.cos(a) * Math.min(W * .45, r * 1.3), cy = H / 2 + Math.sin(a) * Math.min(H * .42, r);

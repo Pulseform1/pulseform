@@ -201,7 +201,7 @@ function bossModel(B) {
     case 'titan': case 'omega': case 'crawler': {   // giant zombies: the Titan, the Brute (wider, hunched) and OMEGA, the zombie king
       const K = B.kind, T = K === 'omega' ? 1.25 : 1, S = s * T, W = K === 'crawler' ? 1.25 : 1;
       const skin = mat(K === 'omega' ? '#a88ad0' : K === 'crawler' ? '#7aa060' : '#8fc26a'), shirt = mat(K === 'omega' ? '#3a2a5a' : K === 'crawler' ? '#7a5a34' : '#c8503c'), pants = mat(K === 'omega' ? '#22222e' : '#3a4a6a'), shoe = mat('#2a2622');
-      for (const sd of [-1, 1]) { g.add(M('box', pants, sd * 3.2 * S * W, 4.5 * S, 0, 3.6 * S, 9 * S, 3.6 * S)); g.add(M('box', shoe, sd * 3.2 * S * W, .8 * S, 1 * S, 4 * S, 1.6 * S, 6 * S)); }
+      parts.legs = []; for (const sd of [-1, 1]) { const lg = new THREE.Group(); lg.position.set(sd * 3.2 * S * W, 9 * S, 0); lg.add(M('box', pants, 0, -4.5 * S, 0, 3.6 * S, 9 * S, 3.6 * S)); lg.add(M('box', shoe, 0, -8.2 * S, 1 * S, 4 * S, 1.6 * S, 6 * S)); g.add(lg); parts.legs.push(lg); }
       g.add(M('box', shirt, 0, 15 * S, 0, 12 * S * W, 12 * S, 7 * S)); g.add(M('box', pants, 0, 9.4 * S, 0, 12.2 * S * W, 1.6 * S, 7.2 * S));
       g.add(M('box', skin, -3 * S, 10.8 * S, 3.55 * S, 3 * S, 2 * S, .1 * S)); g.add(M('box', skin, 4 * S, 19.4 * S, 3.55 * S, 2 * S, 1.6 * S, .1 * S)); g.add(M('box', mat('#2a2622'), 2.6 * S, 9 * S, 3.6 * S, 4 * S, .5 * S, .1 * S));
       const hd = new THREE.Group(); hd.position.set(0, 24 * S, 1 * S); hd.rotation.z = .12; g.add(hd); parts.head = hd; parts.tur = hd;
