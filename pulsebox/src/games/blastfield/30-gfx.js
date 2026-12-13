@@ -332,7 +332,15 @@
   FX.beam = (a, b, kind, life) => { if (!X) return; let m = X.beams.find(q => q.t <= 0); if (!m) { if (X.beams.length > 22) return; const mk = () => new THREE.Mesh(X.gCyl, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false })); m = { g: new THREE.Group(), t: 0 }; m.core = mk(); m.glow = mk(); m.g.add(m.core, m.glow); X.scene.add(m.g); X.beams.push(m); }
     const c = BEAMC[kind], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); m.g.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.g.lookAt(b[0], b[1], b[2]); m.len = len; m.w = c[1]; m.core.material.color.set('#ffffff'); m.glow.material.color.set(c[0]); m.glow.material.opacity = .45; m.t = m.max = life; m.g.visible = true; m.kind = kind;
     if (kind === 1 || kind === 2) { X.shake = Math.max(X.shake, kind === 2 ? 1 : .5); X.flash.position.set(b[0], b[1] + 2, b[2]); X.flash.intensity = 4; X.flash.distance = 60; } };
-  FX.tracer = (a, b) => FX.beam(a, b, 3, .05);
+  // your own shots start at the gun's muzzle (not the middle of the screen), with a flash there
+  // the world point at the end of the gun in your hands (null when it isn't showing)
+  FX.muzzle = () => { if (!X || !X.gun || !X.gun.visible) return null; X.camera.updateMatrixWorld(true); const sh = WPN[curW()].shape, gm = X.gunS[sh].children[0], gg = gm.geometry; if (!gg.boundingBox) gg.computeBoundingBox(); const bb = gg.boundingBox;
+    if (gg.userData.mzY === undefined) { let fy = 0, n = 0; const P = gg.attributes.position.array; for (let i = 0; i < P.length; i += 3) if (P[i + 2] < bb.min.z + .06) { fy += P[i + 1]; n++; } gg.userData.mzY = n ? fy / n : (bb.min.y + bb.max.y) / 2; }
+    const p = gm.localToWorld((X.mzv || (X.mzv = new THREE.Vector3())).set((bb.min.x + bb.max.x) / 2, gg.userData.mzY, bb.min.z - .02)); return [p.x, p.y, p.z]; };
+  FX.mflash = p => { if (!X.mz) { X.mz = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowTex, color: '#ffc66a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); X.mz.renderOrder = 999; X.scene.add(X.mz); }
+    X.mz.position.set(p[0], p[1], p[2]); X.mz.scale.setScalar(.22 + Math.random() * .14); X.mz.material.rotation = Math.random() * 6; X.mz.visible = true; X.mzT = .05; X.flash.position.set(p[0], p[1], p[2]); X.flash.intensity = Math.max(X.flash.intensity, 1.2); X.flash.distance = Math.max(X.flash.distance, 7); };
+  // your own shots start at the gun's muzzle (not the middle of the screen), with a flash there
+  FX.tracer = (a, b) => { if (X && X.gun && X.gun.visible) { const c = X.camera.position; if (Math.hypot(a[0] - c.x, a[1] - c.y, a[2] - c.z) < .6) { const m = FX.muzzle(); if (m) { a = m; FX.mflash(m); } } } FX.beam(a, b, 3, .05); };
   FX.mark = (x, y, z, t, r) => { if (!X) return; let m = X.marks.find(q => q.t <= 0); if (!m) { m = { mesh: new THREE.Mesh(X.gRing, new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false })), t: 0 }; m.mesh.rotation.x = -Math.PI / 2; X.scene.add(m.mesh); X.marks.push(m); } m.mesh.position.set(x, y + .2, z); m.r = r; m.t = m.max = t; m.mesh.visible = true; };
   FX.splash = (x, y, z, s) => { if (!X) return; for (let i = 0; i < 10 * s + 3; i++) puff(4, x + rs(s), y + .1, z + rs(s), rs(3 * s), 4 + Math.random() * 7 * s, rs(3 * s), .8 + s); };
   FX.kick = a => { if (X) { X.shake = Math.max(X.shake, a * .35); X.rec = Math.min(1, (X.rec || 0) + a * .6); } };
@@ -418,7 +426,7 @@
     for (const m of X.marks) if (m.t > 0) { m.t -= dt; const k = m.t / m.max; m.mesh.scale.setScalar(m.r * (.25 + k * .75)); m.mesh.material.opacity = .5 + .5 * Math.sin(m.t * 20); m.mesh.rotation.z += dt * 2; if (m.t <= 0) m.mesh.visible = false; }
     for (const m of X.beams) if (m.t > 0) { m.t -= dt; const k = cl(m.t / m.max, 0, 1), w = m.w * (m.kind === 3 ? 1 : .4 + .6 * k) * (1 + Math.sin(X.t * 60) * .08); m.core.scale.set(w * .45, w * .45, m.len); m.glow.scale.set(w, w, m.len); m.core.material.opacity = k; m.glow.material.opacity = .55 * k; if (m.t <= 0) m.g.visible = false; }
     for (const f of X.flames) { f.t -= dt; if (Math.random() < dt * (LITE ? 9 : 18)) puff(Math.random() < .75 ? 2 : 5, f.x + rs(.5), f.y + rs(.3), f.z + rs(.5), rs(.4), 1.5 + Math.random() * 1.5, rs(.4), .7); } if (X.flames.length && X.flames[0].t <= 0) X.flames.shift();
-    X.flash.intensity *= Math.max(0, 1 - 9 * dt); X.shake = Math.max(0, X.shake - dt * 2.2); X.rec = Math.max(0, (X.rec || 0) - dt * 5);
+    X.flash.intensity *= Math.max(0, 1 - 9 * dt); if (X.mz && X.mz.visible && (X.mzT -= dt) <= 0) X.mz.visible = false; X.shake = Math.max(0, X.shake - dt * 2.2); X.rec = Math.max(0, (X.rec || 0) - dt * 5);
   }
   /* ----- models, all built from simple shapes with painted panel textures ----- */
   /* ----- voxel models: every vehicle, person and gun is a grid of small cubes (10 cm on vehicles), sculpted with a few
