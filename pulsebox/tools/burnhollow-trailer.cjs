@@ -10,10 +10,10 @@ const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'bh-trailer-')); let n = 0;
     window.tick = () => { now += 1000 / 30; const f = q; q = []; for (const cb of f) cb(now); };
   });
   await page.goto('file://' + path.join(__dirname, '..', 'public', 'games', 'burnhollow.html'));
-  await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S);
+  await page.waitForFunction(() => typeof GAME !== 'undefined' && GAME.test && GAME.test.S); await page.evaluate(() => { GAME.test.menu = false; });
   await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(800);
   await page.evaluate(() => { for (let i = 0; i < 4; i++) window.tick(); });
-  await page.click('#bPlay');
+  await page.waitForTimeout(100);
   await page.addStyleTag({ content: '.mute,.hud,.toast{display:none!important} #cap{position:fixed;left:0;right:0;text-align:center;z-index:60;font:22px "Press Start 2P",monospace;color:#ffe27a;text-shadow:3px 3px 0 #b3300c,6px 6px 0 #000;pointer-events:none;transition:none}' });
   await page.evaluate(() => { const d = document.createElement('div'); d.id = 'cap'; document.body.appendChild(d); const T = GAME.test; T.S.tot = 1e9; T.nohud = true;
     // run the fire unseen for a while, sweeping and drifting, so a scene opens on a big burning hollow
