@@ -136,11 +136,15 @@ const GAME = {
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
   const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 158, 190, 240, 295, 345, 395], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
-  const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]], [[120, 70, 0], [255, 190, 30], [255, 250, 196]], [[40, 70, 120], [150, 214, 255], [244, 252, 255]], [[60, 100, 0], [170, 240, 20], [240, 255, 170]], [[130, 20, 40], [255, 110, 60], [255, 214, 120]], [[30, 10, 40], [110, 60, 150], [210, 180, 240]]];
-  const FLN2 = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL', 'GOLD', 'ICE', 'LIME', 'SUNSET', 'SHADOW'], FRARE = [1, 1, 1, 1, 1, 1, 3, 3, 2, 2, 3];
+  const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]], [[120, 70, 0], [255, 190, 30], [255, 250, 196]], [[40, 70, 120], [150, 214, 255], [244, 252, 255]], [[60, 100, 0], [170, 240, 20], [240, 255, 170]], [[130, 20, 40], [255, 110, 60], [255, 214, 120]], [[30, 10, 40], [110, 60, 150], [210, 180, 240]], [[110, 0, 20], [235, 30, 60], [255, 170, 180]], [[120, 50, 0], [255, 150, 0], [255, 226, 140]], [[0, 90, 60], [60, 230, 160], [210, 255, 235]], [[20, 70, 140], [90, 180, 255], [220, 245, 255]], [[70, 40, 120], [170, 130, 255], [235, 225, 255]], [[130, 40, 30], [255, 120, 90], [255, 215, 195]], [[40, 80, 0], [150, 255, 0], [230, 255, 160]], [[120, 20, 90], [255, 110, 210], [255, 215, 245]], [[90, 40, 10], [210, 110, 50], [255, 200, 150]], [[70, 80, 90], [190, 200, 212], [250, 252, 255]], [[5, 10, 50], [50, 70, 200], [160, 190, 255]], [[120, 20, 0], [255, 80, 0], [255, 190, 100]], [[20, 90, 90], [110, 230, 200], [230, 255, 245]], [[60, 0, 50], [160, 40, 140], [240, 170, 230]], [[100, 90, 0], [230, 220, 20], [255, 255, 190]], [[0, 70, 40], [30, 180, 110], [180, 255, 210]], [[90, 10, 0], [220, 60, 0], [255, 160, 40]], [[90, 120, 160], [200, 230, 255], [255, 255, 255]], [[0, 20, 30], [0, 110, 140], [120, 230, 255]], [[150, 0, 60], [255, 70, 150], [255, 240, 200]], null, null, null, null, null];
+  const FLN2 = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL', 'GOLD', 'ICE', 'LIME', 'SUNSET', 'SHADOW', 'RUBY', 'AMBER', 'MINT', 'SKY', 'LAVENDER', 'CORAL', 'TOXIC', 'BUBBLEGUM', 'COPPER', 'SILVER', 'MIDNIGHT', 'BLOOD ORANGE', 'SEAFOAM', 'PLUM', 'SULFUR', 'JADE', 'MAGMA', 'FROST', 'ABYSS', 'CANDY', 'RAINBOW', 'AURORA', 'COSMOS', 'PRISM', 'FIREFLY'], FRARE = [1, 1, 1, 1, 1, 1, 3, 3, 2, 2, 3, 2, 1, 1, 1, 2, 1, 2, 2, 2, 3, 2, 1, 1, 2, 1, 2, 2, 3, 3, 2, 5, 4, 5, 5, 4];
   // the World Eater burns pure red, whatever rebirth colour you are on
   const WE_RED = [[190, 20, 6], [255, 40, 16], [255, 130, 96]];
-  const FCOL = () => ST.stage >= 14 ? WE_RED : S && S.fl >= 0 && S.fl < FLAMES.length ? FLAMES[S.fl] : FLAMES[S ? S.rb % 6 : 0];
+  const hsl3 = (h, sat) => [hue(h, .32, sat), hue(h, .62, sat), hue(h + 20, .92, sat * .6)];
+  const ANIM = (i, t) => { const n = FLN2[i]; if (n === 'RAINBOW') return hsl3(t * 90, 1); if (n === 'AURORA') return hsl3(140 + Math.sin(t * .7) * 70, .9); if (n === 'COSMOS') return hsl3(250 + Math.sin(t * 1.3) * 40, .85);
+    if (n === 'PRISM') { const h = (t * 160) % 360; return [hue(h, .35, 1), hue(h + 120, .65, 1), hue(h + 240, .92, .5)]; } return Math.sin(t * 4) > .2 ? [[60, 70, 0], [200, 255, 60], [250, 255, 210]] : [[40, 30, 0], [150, 140, 20], [240, 230, 140]]; };
+  const FPAL = i => FLAMES[i] || ANIM(i, K.t);
+  const FCOL = () => ST.stage >= 14 ? WE_RED : S && S.fl >= 0 && S.fl < FLAMES.length ? FPAL(S.fl) : FLAMES[S ? S.rb % 6 : 0];
   const FLN = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL'];
 
   /* ---------- the save ---------- */
@@ -910,7 +914,7 @@ const GAME = {
   // FLAME SLOTS: spend cores on a spin; three of a kind wins a flame colour
   let slotsOpen = false, spinAt = -9, spinRes = null, spinMsg = '';
   const SLB = () => ({ x: K.view.x0 + 62 / Math.min(innerWidth / 1280, innerHeight / 720), y: K.view.y0 + 82, w: 200, h: 40 });
-  const SP = { x: 340, y: 120, w: 600, h: 480 }, SPIN_COST = 2;
+  const SP = { x: 300, y: 70, w: 680, h: 590 }, SPIN_COST = 2;
   function spin() { if (K.t - spinAt < 1.8) return; if (S.cores < SPIN_COST) { spinMsg = 'You need ' + SPIN_COST + ' cores. Rebirth to earn more.'; K.sfx(150, .12, 'sawtooth', .06); return; }
     S.cores -= SPIN_COST; spinAt = K.t; spinMsg = ''; if (!Array.isArray(S.fls)) S.fls = [];
     const pick = () => { let tot = 0; const w = FLAMES.map((_, i) => (S.fls.includes(i) ? .35 : 1) / FRARE[i]); for (const x of w) tot += x; let r = rf() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return 0; };
@@ -923,21 +927,21 @@ const GAME = {
       K.chime(523, [0, 4, 7, 12, 16, 19, 24]); K.burst(640, 300, ['#ffe27a', '#fff', '#ff9a2e'], 40, 500, { square: true, size: 8, life: .8 }); }
     else if (a === b || b === c || a === c) { S.cores += 1; spinMsg = 'A pair - 1 core back'; K.chime(440, [0, 7]); }
     else { spinMsg = 'No match. Try again!'; K.sfx(180, .2, 'triangle', .05, -60); } saveNow(); }
-  function flameIcon(g, x, y, sz, fi, t) { const c = FLAMES[fi]; for (let k = 0; k < 3; k++) { const cc = c[k], r = sz * (1 - k * .28), fl = Math.sin(t * 9 + k + fi) * sz * .06; g.fillStyle = hex(cc); g.beginPath(); g.moveTo(x, y - r * 1.5 + fl); g.quadraticCurveTo(x + r * .95, y - r * .3, x + r * .7, y + r * .45); g.arc(x, y + r * .45, r * .7, 0, Math.PI); g.quadraticCurveTo(x - r * .95, y - r * .3, x, y - r * 1.5 + fl); g.fill(); } }
+  function flameIcon(g, x, y, sz, fi, t) { const c = FPAL(fi); for (let k = 0; k < 3; k++) { const cc = c[k], r = sz * (1 - k * .28), fl = Math.sin(t * 9 + k + fi) * sz * .06; g.fillStyle = hex(cc); g.beginPath(); g.moveTo(x, y - r * 1.5 + fl); g.quadraticCurveTo(x + r * .95, y - r * .3, x + r * .7, y + r * .45); g.arc(x, y + r * .45, r * .7, 0, Math.PI); g.quadraticCurveTo(x - r * .95, y - r * .3, x, y - r * 1.5 + fl); g.fill(); } }
   function drawSlots(g) { const v = K.view, p = SP; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); box(g, p.x, p.y, p.w, p.h, '#1d130d', '#ffb84a');
     txt(g, 'FLAME SLOTS', 640, p.y + 34, 20, '#ffe27a', 'center'); txt(g, 'CORES: ' + S.cores + '   (' + SPIN_COST + ' per spin)', 640, p.y + 64, 9, '#e7a6ff', 'center');
     const res = spinRes ? spinRes.r : [0, 1, 2];
     for (let k = 0; k < 3; k++) { const x = 640 + (k - 1) * 160, y = p.y + 160, stop = spinAt + .8 + k * .45, rolling = K.t < stop; box(g, x - 64, y - 70, 128, 150, '#0e0906', '#000');
-      const fi = rolling ? ((K.t * 18 + k * 5) | 0) % FLAMES.length : res[k]; flameIcon(g, x, y, 34, fi, K.t); txt(g, FLN2[fi], x, y + 62, 9, rolling ? '#8a7566' : '#fff', 'center'); if (!rolling && FRARE[fi] >= 3) txt(g, 'RARE', x, y - 56, 7, '#ff7ae0', 'center'); }
+      const fi = rolling ? ((K.t * 18 + k * 5) | 0) % FLAMES.length : res[k]; flameIcon(g, x, y, 34, fi, K.t); txt(g, FLN2[fi], x, y + 62, 9, rolling ? '#8a7566' : '#fff', 'center'); if (!rolling && FRARE[fi] >= 3) txt(g, FRARE[fi] >= 5 ? 'LEGENDARY' : FRARE[fi] >= 4 ? 'EPIC' : 'RARE', x, y - 56, 7, FRARE[fi] >= 5 ? '#ffe27a' : '#ff7ae0', 'center'); }
     const can = S.cores >= SPIN_COST && K.t - spinAt >= 1.8, hot = Math.abs(IN.mx - 640) < 150 && Math.abs(IN.my - (p.y + 290)) < 28;
     box(g, 490, p.y + 262, 300, 56, can ? (hot ? '#ffb84a' : '#ff9a2e') : '#3a261a', '#000'); txt(g, 'SPIN', 640, p.y + 290, 18, can ? '#1d130d' : '#8a7566', 'center');
     if (spinMsg) txt(g, spinMsg, 640, p.y + 342, 9, spinMsg[0] === 'J' ? '#ffe27a' : '#e8d2b0', 'center');
-    txt(g, 'YOUR FLAMES - TAP TO WEAR', 640, p.y + 376, 8, '#caa27a', 'center'); const own = [-1].concat(S.fls || []);
-    own.forEach((fi, i) => { const x = 640 + (i - (own.length - 1) / 2) * 52, y = p.y + 420, on = (S.fl == null ? -1 : S.fl) === fi; box(g, x - 22, y - 22, 44, 44, on ? '#5a3a1a' : '#2a1c12', on ? '#ffe27a' : '#000'); if (fi < 0) txt(g, 'AUTO', x, y, 7, '#e8d2b0', 'center'); else flameIcon(g, x, y + 4, 11, fi, K.t); });
+    txt(g, 'YOUR FLAMES (' + (S.fls || []).length + ' / ' + FLAMES.length + ') - TAP TO WEAR', 640, p.y + 376, 8, '#caa27a', 'center'); const own = [-1].concat(S.fls || []);
+    own.forEach((fi, i) => { const row = (i / 12) | 0, inRow = Math.min(12, own.length - row * 12), x = 640 + ((i % 12) - (inRow - 1) / 2) * 52, y = p.y + 420 + row * 52, on = (S.fl == null ? -1 : S.fl) === fi; box(g, x - 22, y - 22, 44, 44, on ? '#5a3a1a' : '#2a1c12', on ? '#ffe27a' : '#000'); if (fi < 0) txt(g, 'AUTO', x, y, 7, '#e8d2b0', 'center'); else flameIcon(g, x, y + 4, 11, fi, K.t); });
     box(g, p.x + p.w - 50, p.y + 14, 34, 34, '#7a2a1c', '#000'); txt(g, 'X', p.x + p.w - 33, p.y + 32, 14, '#fff', 'center');
     if (ST.stage >= 14) txt(g, 'The World Eater always burns red', 640, p.y + p.h - 12, 7, '#8a7566', 'center'); }
   function slotTap(x, y) { const p = SP; if (Math.abs(x - (p.x + p.w - 33)) < 22 && Math.abs(y - (p.y + 32)) < 22) { slotsOpen = false; return; } if (Math.abs(x - 640) < 150 && Math.abs(y - (p.y + 290)) < 28) { spin(); return; }
-    const own = [-1].concat(S.fls || []); own.forEach((fi, i) => { const bx = 640 + (i - (own.length - 1) / 2) * 52, by = p.y + 420; if (Math.abs(x - bx) < 24 && Math.abs(y - by) < 24) { S.fl = fi; K.sfx(600, .05, 'square', .05); saveNow(); } });
+    const own = [-1].concat(S.fls || []); own.forEach((fi, i) => { const row = (i / 12) | 0, inRow = Math.min(12, own.length - row * 12), bx = 640 + ((i % 12) - (inRow - 1) / 2) * 52, by = p.y + 420 + row * 52; if (Math.abs(x - bx) < 24 && Math.abs(y - by) < 24) { S.fl = fi; K.sfx(600, .05, 'square', .05); saveNow(); } });
     if (x < p.x || x > p.x + p.w || y < p.y || y > p.y + p.h) slotsOpen = false; }
   const BTN = () => ({ x: K.view.x1 - 250, y: K.view.y0 + 14, w: 236, h: 50 });
   const TC = { on: false, mid: -1, aid: -1, mox: 0, moy: 0, aox: 0, aoy: 0, mx: 0, my: 0, ax: 0, ay: 0 };
