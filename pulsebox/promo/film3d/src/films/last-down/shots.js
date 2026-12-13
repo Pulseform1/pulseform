@@ -60,7 +60,7 @@ export async function makeShots(renderer, tl) {
   // a man at play time t: the pose for the moment he's in (stance, running, planted, diving, on the turf, the dive, the party)
   const pose = (who, a, t, o = {}) => {
     const c = o.c || C[who], s = a.tr(t), sp = Math.hypot(s.vx, s.vy), p = fp(s.x, s.y);
-    let [dir, back] = facing(p, s.vx, s.vy, o.dir ?? 1); if (o.back != null) back = o.back;
+    let [dir] = facing(p, s.vx, s.vy, o.dir ?? 1), back = false;   // always the front: a back view is a blank helmet, which reads as no face
     const walk = distAt(a, t) / 1.55, amt = clamp(sp / 5.5) * 1.15;
     let q = { pos: p, dir, back, walk, amt, expr: o.expr || "determined", armA: null, armB: null, crouch: 0, roll: 0 };
     const sg = dir;   // a dive leans the way he's going on screen
@@ -162,7 +162,11 @@ export async function makeShots(renderer, tl) {
 
   const FX = { grain: 0, vignette: 0.2 };
   const R0 = (o = {}) => ({ fx: { ...FX, ...(o.fx || {}) }, post: o.post || {}, capY: o.capY, exposure: o.exposure });
-  const aimC = (c, pos, look, fov) => { if (pos.y < 0.2) pos.y = 0.2; aim(c, pos, look, fov); c.updateMatrixWorld(); };
+  // facing() reads the camera to pick each man's screen direction and front/back, but a shot poses its players before it
+  // aims the camera; so every frame runs a camera-only first pass that stops right after the shot's aimC (nothing is
+  // drawn before that in any shot), and the real pass then poses everyone against this frame's camera, not a stale one
+  let camPass = false; const CAM_DONE = {};
+  const aimC = (c, pos, look, fov) => { if (pos.y < 0.2) pos.y = 0.2; aim(c, pos, look, fov); c.updateMatrixWorld(); if (camPass) throw CAM_DONE; };
   const mid2 = (a, b, k = 0.5) => a.clone().lerp(b, k);
   const SHOT = (pl, t) => fx(pl, t, EV[pl === PL.final ? "final" : pl === PL.early ? "early" : "ankle"]);
   const F = PL.final, E = PL.early, A = PL.ankle;
@@ -417,13 +421,15 @@ export async function makeShots(renderer, tl) {
       P(C.ol3, { pos: fp(102.4, 35.6), dir: -1, expr: "laugh", armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.max(0, Math.sin(lt * 8 + 1)) * 0.2 });
       // turf on his helmet, and question marks over him
       G.turf.clear(); const hp = head(C.tankHi); for (let j = 0; j < 14; j++) G.turf.add(hp.clone().add(V((hsh(j, 1) - 0.5) * 0.4, 0.28 + hsh(j, 2) * 0.08, (hsh(j, 3) - 0.5) * 0.3)), C3(j % 3 ? "#3f9a4a" : "#5a3a1e"), 1); G.turf.done(); G.dust.clear(); G.dust.done();
-      if (lt > ws - 0.2) { kit.mark(hp.clone().add(V(-0.35, 0.65, 0)), "?", (lt - ws + 0.2) / 0.5, "#ffd23f", 130); kit.mark(hp.clone().add(V(0.35, 0.8, 0)), "?", (lt - ws) / 0.5, "#ffffff", 110); }
+      if (lt > ws - 0.2) { kit.mark(hp.clone().add(V(-0.38, 0.4, 0)), "?", (lt - ws + 0.2) / 0.5, "#ffd23f", 130); kit.mark(hp.clone().add(V(0.38, 0.52, 0)), "?", (lt - ws) / 0.5, "#ffffff", 110); }
       return R0({ post: dofTo(hp, 0.0008, 0.008), capY: H * 0.82 });
     },
   };
   const XF = { title: 0.3 };
   const reset = (t) => { G.board.visible = false; G.posts[1].visible = true; G.ball.visible = true; G.crowd(t, 0.4); };
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { reset(t); return f(lt, sh, t); }; }
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => {
+    reset(t); camPass = true; try { f(lt, sh, t); } catch (e) { if (e !== CAM_DONE) { camPass = false; throw e; } } camPass = false;
+    reset(t); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "WAIT FOR THE RED. JUKE.", chips: [["POCKET BOWL", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^pocket/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = (sh) => XF[sh.id] || 0;
