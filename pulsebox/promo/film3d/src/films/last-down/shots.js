@@ -188,8 +188,10 @@ export async function makeShots(renderer, tl) {
     rewind(lt, sh) {
       const c = use(G), D = sh.dur, k = ease(clamp(lt / D)), t = lerp(FREEZE, -0.6, Math.pow(clamp(lt / (D - 0.15)), 0.8));
       const out = play(F, t); ballOn(F, t, out); SHOT(F, t); G.crowd(lt, 0.4); const ctr = fp(95, MID); G.focus(ctr, 26);
-      aimC(c, ctr.clone().add(V(lerp(-12, -16, k), lerp(22, 30, k), lerp(7, 3, k))), ctr.clone().add(V(lerp(-2, -5, k), 0, 0)), 48);
-      rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
+      aimC(c, ctr.clone().add(V(lerp(11, 14, k), lerp(22, 28, k), lerp(5, 3, k))), ctr.clone().add(V(lerp(-4, -7, k), 0, 0)), 48);
+      rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt);
+      kit.draw((g) => { g.save(); g.globalAlpha = 1; g.fillStyle = "#1d1b1f"; g.beginPath(); g.roundRect(W / 2 - 300, 130, 600, 140, 70); g.fill(); g.lineWidth = 6; g.strokeStyle = "#ffffff"; g.stroke(); g.restore();
+        kit.ink(g, "◀◀ REWIND", W / 2, 200, 84, "#ffffff", 0, 1); });
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
     },
 
@@ -199,7 +201,7 @@ export async function makeShots(renderer, tl) {
       const c = use(G), D = sh.dur, k = ease(clamp(lt / D)), t = -1.2; const out = play(E, t); ballOn(E, t, out); SHOT(E, t); G.crowd(lt, 0.6);
       const g0 = fp(30, MID); G.focus(g0, 40);
       aimC(c, V(lerp(-118, -40, k), lerp(70, 9, k), lerp(-36, -6, k)), g0.clone().add(V(lerp(30, 4, k), 0, lerp(8, 0, k))), lerp(52, 46, k));
-      const wp = wordAt(sh, "s1", /^pocket/i, 0.05), wt = wordAt(sh, "s1", /^ten/i, 0.3), wf = wordAt(sh, "s1", /^four/i, 0.6), wb = wordAt(sh, "s1", /^bowl/i, 0.9);
+      const wp = wordAt(sh, "s1", /^pocket/i, 0.05), wt = wordAt(sh, "s1", /^ten/i, 0.3), wf = wordAt(sh, "s1", /^four/i, 0.6), wb = wordAt(sh, "s1", /^off/i, 0.82) + 0.25;
       const pop = (w) => 0.7 + 0.3 * eo((lt - w) * 3);
       kit.draw((g) => { kit.ink(g, "POCKET BOWL", W / 2, H * 0.13, 140 * pop(wp), "#ffd23f", -0.05, clamp((lt - wp) * 5));
         kit.ink(g, "10 GAMES", W / 2, H * 0.215, 100 * pop(wt), "#ffffff", -0.05, clamp((lt - wt) * 5));
@@ -277,7 +279,7 @@ export async function makeShots(renderer, tl) {
       const c = use(G), D = sh.dur, t = tmap([[0, 1.58], [0.35, 1.7], [D, 2.0]])(lt);
       const out = play(E, t, { hi: ["milo", "tank"], per: { milo: { downExpr: "cry" }, tank: { downExpr: "smug" } } }); ballOn(E, t, out); SHOT(E, t); G.crowd(lt, 0.5);
       const m = at(E, "milo", 1.7), mid = mid2(m, at(E, "tank", 1.72)); G.focus(mid, 12); const kk = ease(clamp(lt / D));
-      aimC(c, mid.clone().add(V(lerp(3.6, 3.9, kk), lerp(3.0, 3.4, kk), lerp(-2.0, -1.8, kk))), mid.clone().add(V(0, 0.2, 0)), 48); if (t > 1.68 && t < 1.9) shake(c, 0.06 * (1.9 - t) / 0.22, lt);
+      aimC(c, mid.clone().add(V(lerp(4.6, 5.0, kk), lerp(1.25, 1.4, kk), lerp(-4.2, -4.5, kk))), mid.clone().add(V(0, 0.4, 0)), 46); if (t > 1.68 && t < 1.9) shake(c, 0.06 * (1.9 - t) / 0.22, lt);
       if (t >= 1.68) { flash(0.4 * (1 - (t - 1.68) / 0.12)); kit.burst(m.clone().add(V(0, 0.5, 0)), (t - 1.68) / 0.5, 110, "#ffd23f"); }
       banner("WHAM!", "#ffffff", lt - 0.33, H * 0.27, 170, 3);
       return R0({ capY: H * 0.84 });
@@ -301,7 +303,7 @@ export async function makeShots(renderer, tl) {
     fourth(lt, sh) {
       const c = use(G), D = sh.dur, t = -1; const out = play(F, t); ballOn(F, t, out); SHOT(F, t); G.crowd(lt, 0.9);
       const ctr = fp(93, MID); G.focus(ctr, 18); const kk = ease(clamp(lt / D));
-      aimC(c, ctr.clone().add(V(lerp(-12.5, -11, kk), lerp(7.6, 7.0, kk), lerp(2.6, 2.2, kk))), ctr.clone().add(V(lerp(5, 6, kk), 0, 0.3)), 50);
+      aimC(c, ctr.clone().add(V(lerp(-6.8, -6.3, kk), lerp(11.6, 11.2, kk), lerp(2.2, 2.0, kk))), ctr.clone().add(V(lerp(-0.4, 0, kk), 0, 0.3)), 50);
       hudFinal(-1, 1, { lt });
       const wg = wordAt(sh, "s9", /^goal/i, 0.2), wd = wordAt(sh, "s9", /^down/i, 0.45), wf = wordAt(sh, "s9", /^field/i, 0.7);
       const bk = sm(0.1, 0.35, lt), y = H * 0.58;
@@ -370,8 +372,8 @@ export async function makeShots(renderer, tl) {
       const c = use(G), D = sh.dur, wd = wordAt(sh, "s14", /^dive/i, 0.8), t = tmap([[0, 1.95], [wd, 2.13], [D, 2.13 + (D - wd) * 0.42]])(lt);
       const out = play(F, t, { hi: ["milo"], per: { s: { c: C.sHi, lungeExpr: "shock", downExpr: "shock" } } }); ballOn(F, t, out); SHOT(F, t); G.crowd(lt, 1.1);
       const gl = fp(100, at(F, "milo", t).z / SC + MID); const m = at(F, "milo", t); G.focus(m, 12);
-      const sp = at(F, "s", Math.min(t, 2.5)); aimC(c, mid2(m, sp, 0.5).add(V(lerp(-1.4, -0.5, clamp(lt / D)), 1.15, -6.4)), mid2(m, sp, 0.5).add(V(0, 0.55, 0)), 48);
-      if (lt < wd - 0.12) label(head(C.sHi).add(V(0, 0.45, 0)), "ONE MORE!", (lt - 0.3) / 0.4 * clamp((wd - 0.12 - lt) / 0.15), OP.c, 80, 0, -40);
+      const sp = at(F, "s", Math.min(t, 2.5)); aimC(c, mid2(m, sp, 0.5).add(V(lerp(-1.0, -0.4, clamp(lt / D)), 1.2, -8.4)), mid2(m, sp, 0.55).add(V(0, 0.6, 0)), 48);
+      if (lt < wd - 0.12) label(head(C.sHi).add(V(0, 0.95, 0)), "ONE MORE!", (lt - 0.3) / 0.4 * clamp((wd - 0.12 - lt) / 0.15), OP.c, 80, 0, -40);
       banner("DIVE!", "#ffd23f", lt - wd + 0.05, H * 0.28, 160, 2.2);
       if (t > 2.13) speedLines(sm(2.13, 2.2, t), lt, W / 2, H * 0.5);
       return R0({ capY: H * 0.84 });

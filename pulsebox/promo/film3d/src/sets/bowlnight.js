@@ -158,7 +158,7 @@ export function createBowlNight() {
   board.userData.set = (o) => { const key = JSON.stringify(o); if (key === boardKey) return; boardKey = key; const g = boardTex.userData.g, w = 1280, h = 720;
     g.fillStyle = "#06061a"; g.fillRect(0, 0, w, h); g.fillStyle = "#0b2a16"; g.fillRect(0, 0, w, 130); g.fillStyle = "#ffd23f"; g.fillRect(0, 126, w, 8);
     g.textAlign = "center"; g.textBaseline = "middle"; g.font = "400 80px Bungee, 'Luckiest Guy', sans-serif"; g.fillStyle = "#ffd23f"; g.fillText(o.title || "POCKET BOWL", w / 2, 68);
-    if (o.big) { g.font = "400 150px Bungee, sans-serif"; g.fillStyle = o.bigC || "#ffd23f"; g.fillText(o.big, w / 2, 300); if (o.sub) { g.font = "400 120px Bungee, sans-serif"; g.fillStyle = "#ffffff"; g.fillText(o.sub, w / 2, 480); } if (o.sub2) { g.font = "400 64px Bungee, sans-serif"; g.fillStyle = "#3ddc84"; g.fillText(o.sub2, w / 2, 630); } }
+    if (o.big) { g.font = "400 150px Bungee, sans-serif"; g.fillStyle = o.bigC || "#ffd23f"; g.fillText(o.big, w / 2, 275); if (o.sub) { g.font = "400 110px Bungee, sans-serif"; g.fillStyle = "#ffffff"; g.fillText(o.sub, w / 2, 430); } if (o.sub2) { g.font = "400 62px Bungee, sans-serif"; g.fillStyle = "#3ddc84"; g.fillText(o.sub2, w / 2, 555); } }
     else { for (const [t, x, n] of [[ME, 330, o.us], [OP, 950, o.them]]) { g.fillStyle = t.c; g.beginPath(); g.roundRect(x - 250, 190, 500, 150, 24); g.fill(); g.font = "400 90px Bungee, sans-serif"; g.fillStyle = t.c2; g.fillText(t.ab, x, 270);
         g.font = "400 200px Bungee, sans-serif"; g.fillStyle = "#ffffff"; g.fillText(String(n ?? 0), x, 480); }
       g.font = "400 76px Bungee, sans-serif"; g.fillStyle = o.clockC || "#ffd23f"; g.fillText(`${o.q || "Q4"} ${o.clock || "0:04"}`, w / 2, 640); }
