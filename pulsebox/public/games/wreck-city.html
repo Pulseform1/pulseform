@@ -7560,6 +7560,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
 .ws-card.gold .ws-pic{background:#f6e2a8}.ws-card.mythic .ws-pic{background:#dccbff}
 .ws-pic canvas{width:170px;height:64px;max-width:100%}
 .ws-pic.g3{height:80px}.ws-pic.g3 canvas{width:212px;height:auto}
+.ws-pic.up .up-art{height:62px;width:auto;max-width:100%}.ws-pic.up .pips{position:absolute;right:7px;bottom:6px;gap:3px}.ws-pic.up .pips i{width:11px;height:11px;border-width:2px}
 .ws-pic .pips{display:flex;gap:6px}.ws-pic .pips i{width:18px;height:18px;border-radius:50%;border:3px solid var(--u-ink);background:#9aa3ad}.ws-pic .pips i.f{background:var(--u-gold)}
 .ws-name{font:400 var(--u-f3)/1.05 var(--u-fh);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws-txt{font:700 var(--u-f1)/1.3 var(--u-fb);color:var(--u-sub);min-height:14px}
@@ -7722,6 +7723,29 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
   const gunDesc = wp => wp.desc ? wp.desc : wp.vortex ? 'Opens a black hole that eats crowds' : wp.id === 'nuke' ? 'Flattens a whole block' : wp.cluster ? 'Splits into a carpet of bombs' : wp.chain ? 'Lightning jumps zombie to zombie' : wp.xb ? 'Explosive rounds' : wp.burn ? 'Fire shells set zombies alight' : wp.id === 'crossbow' ? 'Silent bolts through 4 zombies' : wp.id === 'nailgun' ? 'Nails zombies to each other' : wp.id === 'dualpist' ? 'One in each hand' : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets zombies alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and hordes') : wp.gore === 'boom' ? 'Pops zombies like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' zombies') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Huge knockback up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
   const sbar = (name, k) => `<div class="ws-bar"><span>${name}</span><i><u style="width:${Math.round(Math.max(.06, Math.min(1, k)) * 100)}%"></u></i></div>`;
   const buyBtn = (price, a, cls) => `<button class="u-btn ws-buy ${S.cash < price ? 'off' : 'pri'}${cls || ''}" data-a="${a}">${IC('coin')} ${money(price)}</button>`;
+  // the upgrades' pictures (cartoon, outlined in the game's ink), so you can see what you are buying
+  const UP_ART = (() => {
+    const O = 'stroke="#14161c" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"';
+    const A = {
+      // a big red heart with a plus: more health
+      hp: `<path d="M60 56 C38 42 30 32 30 23 a11 11 0 0 1 30 -6 a11 11 0 0 1 30 6 c0 9 -8 19 -30 33z" fill="#e8413a" ${O}/><path d="M42 20 q4 -6 10 -4" stroke="#ff9a90" stroke-width="3.4" fill="none" stroke-linecap="round"/><rect x="76" y="8" width="20" height="20" rx="5" fill="#7ad957" ${O}/><path d="M86 12v12M80 18h12" stroke="#14161c" stroke-width="3.4" stroke-linecap="round"/>`,
+      // a bulletproof vest with a dented plate
+      kev: `<path d="M38 10 l12 -2 l10 8 l10 -8 l12 2 l-2 46 h-40z" fill="#3d6fb8" ${O}/><path d="M50 8 l10 8 l10 -8" fill="none" ${O}/><rect x="47" y="24" width="26" height="22" rx="4" fill="#9aa8bc" ${O}/><path d="M47 34h26" stroke="#14161c" stroke-width="2"/><circle cx="66" cy="29" r="2.4" fill="#5b6575"/><circle cx="54" cy="40" r="2" fill="#5b6575"/><path d="M34 22h-8M33 30h-10M34 38h-8" stroke="#ffd23f" stroke-width="3" stroke-linecap="round"/>`,
+      // a running shoe with speed lines
+      feet: `<path d="M18 22h12M12 32h16M18 42h10" stroke="#3a8bff" stroke-width="3.4" stroke-linecap="round"/><path d="M38 20 q8 -2 12 6 l12 6 q22 4 30 10 q4 4 0 10 h-56 q-4 0 -4 -6z" fill="#ff5a3a" ${O}/><path d="M34 46 h60" stroke="#14161c" stroke-width="3"/><path d="M34 46 v6 h56 q6 0 4 -6" fill="#f5f7fa" ${O}/><path d="M52 28 l6 -4 M58 31 l6 -4 M64 34 l6 -4" stroke="#f5f7fa" stroke-width="2.6" stroke-linecap="round"/>`,
+      // a jeans pocket stuffed with cash, and a coin
+      cash: `<rect x="44" y="6" width="34" height="22" rx="3" fill="#7ad957" ${O} transform="rotate(-12 61 17)"/><rect x="50" y="8" width="34" height="22" rx="3" fill="#8be86a" ${O} transform="rotate(8 67 19)"/><text x="67" y="25" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="14" fill="#2f7a1e" transform="rotate(8 67 19)">$</text><path d="M36 22 h52 v20 q0 12 -26 16 q-26 -4 -26 -16z" fill="#3a6fc4" ${O}/><path d="M40 26 h44" stroke="#ffd23f" stroke-width="2" stroke-dasharray="4 3"/><circle cx="96" cy="44" r="10" fill="#ffd23f" ${O}/><text x="96" y="49" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="13" fill="#9a6a10">$</text>`,
+      // a police siren, switched off and struck through: fewer zombie cops
+      heat: `<rect x="40" y="40" width="40" height="12" rx="3" fill="#3a3f4b" ${O}/><path d="M44 40 v-12 a16 16 0 0 1 32 0 v12z" fill="#e8413a" ${O}/><path d="M60 40 v-26" stroke="#14161c" stroke-width="2.4"/><path d="M50 26 q2 -6 6 -8" stroke="#ff9a90" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="60" cy="32" r="27" fill="none" stroke="#14161c" stroke-width="7"/><circle cx="60" cy="32" r="27" fill="none" stroke="#ffd23f" stroke-width="3.4"/><path d="M41 13 l38 38" stroke="#14161c" stroke-width="7" stroke-linecap="round"/><path d="M41 13 l38 38" stroke="#ffd23f" stroke-width="3.4" stroke-linecap="round"/>`,
+      // a pistol with a lightning bolt: faster fire
+      mags: `<path d="M28 18 h44 v12 h-30 l-4 22 h-12 l2 -22 h-0z" fill="#3a3f4c" ${O}/><path d="M72 21 h8 v6 h-8z" fill="#2a2d34" ${O}/><path d="M44 30 q2 8 8 8" fill="none" ${O}/><path d="M32 22 h36" stroke="#5a606c" stroke-width="2"/><path d="M90 8 l-12 22 h10 l-6 22 l18 -28 h-10 l6 -16z" fill="#ffd23f" ${O}/>`,
+      // a tyre behind a shield: tougher cars
+      wheels: `<circle cx="46" cy="33" r="22" fill="#2a2d34" ${O}/><circle cx="46" cy="33" r="10" fill="#aab2c0" ${O}/><path d="M46 13 v6 M46 47 v6 M26 33 h6 M60 33 h6 M32 19 l4 4 M56 43 l4 4 M32 47 l4 -4 M56 23 l4 -4" stroke="#4a4f5a" stroke-width="2.6"/><path d="M80 10 l16 6 v14 q0 16 -16 24 q-16 -8 -16 -24 v-14z" fill="#3d6fb8" ${O}/><path d="M73 30 l5 6 l10 -12" fill="none" stroke="#f5f7fa" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`,
+      // a zombie's head in the crosshairs: more damage to the dead
+      slayer: `<circle cx="60" cy="33" r="20" fill="#8fb36a" ${O}/><path d="M42 26 q8 -14 24 -12 q8 2 12 10" fill="#3a3a2a" ${O}/><circle cx="53" cy="33" r="4.4" fill="#ffe14a" stroke="#14161c" stroke-width="2.4"/><circle cx="68" cy="31" r="3.4" fill="#ffe14a" stroke="#14161c" stroke-width="2.4"/><path d="M52 44 h14 M55 42 v4 M60 42 v4 M64 42 v4" stroke="#14161c" stroke-width="2.2"/><circle cx="60" cy="33" r="26" fill="none" stroke="#e8413a" stroke-width="3.6"/><path d="M60 2 v14 M60 50 v14 M29 33 h14 M77 33 h14" stroke="#e8413a" stroke-width="3.6" stroke-linecap="round"/>`,
+    };
+    return id => A[id] ? `<svg class="up-art" viewBox="0 0 120 64" aria-hidden="true">${A[id]}</svg>` : '';
+  })();
   function renderShop() {
     const cards = [];
     if (shopTab === 'guns') for (const wp of WEAPONS) {
@@ -7731,7 +7755,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
       const lv = S.up[u.id] || 0, max = lv >= u.prices.length, pips = u.prices.map((_, k) => `<i class="${k < lv ? 'f' : ''}"></i>`).join('');
-      cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic"><span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
+      cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up">${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
     }
     else if (shopTab === 'garage') {
       for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id))) {
