@@ -431,6 +431,7 @@ function uiNetUpdate() {
   const N = uiNet();
   if (N && N.status === 'connecting' && UI.netWait && Date.now() - UI.netWait > 15000 && !UI.netErr) UI.netErr = "Can't reach the Pulseform room server. Check your connection and try again.";
   if (N && N.status !== 'connecting') UI.netWait = 0;
+  if (UI.cur === 'results') { const v = UI.el && UI.el.querySelector('[data-live="votes"]'); if (v) v.textContent = uiVotes(); }
   if (uiPlay()) return;
   if (N && N.status === 'lobby') { if (UI.cur === 'lobby') uiLobbyRender(); else if (UI.cur !== 'none') go('lobby'); return; }
   if (UI.cur === 'lobby' && (!N || N.status === 'off')) { if (!UI.netErr && N && (N.error || N.err)) UI.netErr = N.error || N.err; go('mp'); return; }
@@ -927,3 +928,87 @@ function tutShow(html, k, step, count) {
   t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
 }
 function tutHide() { const t = $('tutbox'); if (t) { t.classList.remove('in'); setTimeout(() => { if (!t.classList.contains('in')) t.remove(); }, 400); } }
+
+/* ---------- results: scoreboard, animated rewards, level-up / challenge / achievement popups ---------- */
+function showResults(res, rewards) {
+  res = res || {};
+  if (!rewards && (res.tutorial || res.mode === 'tutorial')) rewards = metaMatchEnd(Object.assign({}, res, { mode: 'tutorial', tutorial: true }));
+  if (typeof hudShow === 'function') hudShow(false);
+  tutHide(); uiLoading(false); $('ovl').querySelectorAll('.pausev').forEach(p => p.remove());
+  go('results', { res, rw: rewards || { credits: 0, xp: 0, lvlUp: [], done: [], ach: [] }, xp0: S.xp - ((rewards && rewards.xp) || 0) });
+}
+function uiResTitle(r) {
+  if (r.tutorial || r.mode === 'tutorial') return ['LESSON COMPLETE', '#39d0ff'];
+  if (r.endText) return [r.endText, r.won ? '#ffd23f' : '#cfe0ff'];
+  if (r.mode === 'free') return ['FLIGHT COMPLETE', '#39d0ff'];
+  if (r.mode === 'survival') return ['WAVE ' + (r.wave || 0), '#ffb238'];
+  if (r.mode === 'course') return [r.medal ? r.medal.toUpperCase() + ' MEDAL' : 'COURSE COMPLETE', { gold: '#ffd23f', silver: '#dfe3ee', bronze: '#e8a066' }[r.medal] || '#39d0ff'];
+  if (r.won) return ['VICTORY', '#ffd23f'];
+  if (r.place && r.of > 2 && !MODEBY[r.mode]?.team) return [uiOrd(r.place).toUpperCase() + ' PLACE', '#cfe0ff'];
+  return ['DEFEAT', '#ff6b7a'];
+}
+UI_S.results = {
+  html(a) {
+    const r = a.res, rw = a.rw, [title, col] = uiResTitle(r), md = MODEBY[r.mode], mp = MAPBY[r.map], online = !!r.online;
+    const team = md && md.team, board = Array.isArray(r.board) ? r.board.slice() : [];
+    const tcol = t => t === 0 ? '#3d8bff' : t === 1 ? '#ff4b5c' : '';
+    const rowH = (p, i) => `<tr class="${p.me ? 'me' : ''}"><td class="pl">${i + 1}</td><td class="nm"><i style="background:${tcol(p.team) || (p.me ? '#39d0ff' : '#5d6b80')}"></i>${esc(p.name)}${p.bot ? ' <em>BOT</em>' : ''}${p.lvl ? ` <small>${p.lvl}</small>` : ''}</td><td>${p.kills || 0}</td><td>${p.deaths || 0}</td><td>${fmt(p.score || 0)}</td>${board.some(x => x.extra) ? `<td class="ex">${esc(p.extra || '')}</td>` : ''}</tr>`;
+    let sb = '';
+    if (board.length) {
+      const head = `<tr><th>#</th><th>Pilot</th><th>TD</th><th>Down</th><th>Score</th>${board.some(x => x.extra) ? '<th></th>' : ''}</tr>`;
+      if (team && Array.isArray(r.teams)) sb = [0, 1].map(t => `<div class="tm" style="--c:${tcol(t)}"><b>${t ? 'RED' : 'BLUE'}</b><span>${fmt(r.teams[t] || 0)}</span></div>`).join('') + `<table class="tbl sbt">${head}${board.map(rowH).join('')}</table>`;
+      else sb = `<table class="tbl sbt">${head}${board.map(rowH).join('')}</table>`;
+    } else sb = `<div class="mystats">${[['Takedowns', r.kills], ['Downed', r.deaths], ['Score', r.score], r.wave ? ['Wave', r.wave] : null, r.courseTime || r.time ? ['Time', (+(r.courseTime || r.time)).toFixed(2) + ' s'] : null, r.rings ? ['Gates', r.rings] : null].filter(Boolean).map(([n, v]) => `<div class="stt"><small>${n}</small><b>${typeof v === 'number' ? fmt(v) : esc(v || 0)}</b></div>`).join('')}</div>`;
+    if (r.tourney && Array.isArray(r.tourney.log) && r.tourney.log.length) sb += `<div class="tlog">${r.tourney.log.map(l => `<div>${esc(l)}</div>`).join('')}</div>`;
+    const L = levelOf(a.xp0);
+    const lines = (rw.lines || []).map(([n, v]) => `<div class="rl"><span>${esc(n)}</span><b>+${fmt(v)}</b></div>`).join('');
+    const extra = [...(rw.recs || []).map(x => ['New record', x, '#39d0ff']), ...(rw.done || []).map(x => ['Challenge', x, '#ffb238']), ...(rw.ach || []).map(x => ['Achievement', x, '#45e08a'])].map(([k, n, c]) => `<div class="rx" style="--c:${c}"><small>${k}</small>${esc(n)}</div>`).join('');
+    let btns = '';
+    const T = r.tourney;
+    if (T) btns = `<button class="btn pri big" data-a="rs-next">${uiIc('tourney')}${T.over ? 'New tournament' : 'Next round'}</button><button class="btn ghost" data-a="rs-home">${uiIc('back')}Home</button>`;
+    else if (online) { const N = uiNet(); btns = `<button class="btn pri big" data-a="rs-again">${uiIc('refresh')}<span data-live="votes">${uiVotes()}</span></button>${N && N.isHost && typeof netToLobby === 'function' ? `<button class="btn ghost" data-a="rs-lobby">${uiIc('users')}Back to lobby</button>` : ''}<button class="btn ghost" data-a="rs-leave">${uiIc('close')}Leave</button>`; }
+    else btns = `<button class="btn pri big" data-a="rs-again">${uiIc('refresh')}${r.mode === 'tutorial' || r.tutorial ? 'Fly it again' : 'Rematch'}</button>${r.mode === 'tutorial' || r.tutorial ? '' : `<button class="btn ghost" data-a="rs-setup">${uiIc('gear')}Change settings</button>`}<button class="btn ghost" data-a="rs-home">${uiIc('back')}Home</button>`;
+    return `<div class="res"><div class="rs-h"><small>${md ? esc(md.name) : r.tutorial || r.mode === 'tutorial' ? 'Flight lesson' : ''}${mp ? ' · ' + mp.name : ''}${DIFFS[r.diff] && !online ? ' · ' + DIFFS[r.diff].name : ''}</small><h1 style="--c:${col}">${esc(title)}</h1></div>
+      <div class="rs-cols"><div class="panel rs-sb scroll">${sb}</div>
+      <div class="panel rs-rw scroll"><div class="rw-big"><div><small>Credits</small><b class="cnt" data-to="${rw.credits || 0}">0</b></div><div><small>XP</small><b class="cnt" data-to="${rw.xp || 0}">0</b></div></div>
+        <div class="rw-lvl"><span class="lv" data-live="rlvl">LVL ${L.lvl}</span>${uiBar(L.into / L.need)}<small data-live="rxp">${fmt(L.into)} / ${fmt(L.need)}</small></div>
+        ${lines}${rw.season ? `<div class="rl se"><span>Season ${rw.season.n} tier</span><b>${rw.season.before !== rw.season.tier ? rw.season.before + ' → ' : ''}${rw.season.tier}</b></div>` : ''}${extra}</div></div>
+      <footer class="sf rs-f">${btns}</footer><div class="popq"></div></div>`;
+  },
+  mount(el, a, re) {
+    if (re) return;
+    uiMus(a.res.won ? 'victory' : 'menu');
+    const cnts = [...el.querySelectorAll('.cnt')], bar = el.querySelector('.rw-lvl .bar i'), lvl = el.querySelector('[data-live="rlvl"]'), xpT = el.querySelector('[data-live="rxp"]');
+    const x0 = a.xp0, dx = a.rw.xp || 0, t0 = performance.now(), D = 1400;
+    const tick = now => {
+      if (UI.cur !== 'results' || UI.el !== el) return;
+      const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      cnts.forEach(c => { c.textContent = fmt(+c.dataset.to * e); });
+      const L = levelOf(x0 + dx * e); if (bar) bar.style.width = (100 * L.into / L.need) + '%'; if (lvl) lvl.textContent = 'LVL ' + L.lvl; if (xpT) xpT.textContent = fmt(L.into) + ' / ' + fmt(L.need);
+      if (k < 1) requestAnimationFrame(tick); else uiPopups(el, a.rw);
+    };
+    requestAnimationFrame(tick); uiLive();
+  },
+};
+function uiPopups(el, rw) {
+  const q = [];
+  (rw.lvlInfo || (rw.lvlUp || []).map(l => ({ lvl: l, rank: rankOf(l), un: [] }))).forEach(l => q.push({ k: 'LEVEL UP', t: 'Level ' + l.lvl, s: [l.rank, ...(l.un || []), l.bonus ? '+' + fmt(l.bonus) + ' credits' : ''].filter(Boolean).join(' · '), c: '#39d0ff' }));
+  (rw.unlocks || []).forEach(n => q.push({ k: 'UNLOCKED', t: n, s: 'Find it in the Hangar', c: '#ff4fa3' }));
+  const box = el.querySelector('.popq'); if (!box || !q.length) return;
+  let i = 0;
+  const next = () => {
+    if (UI.el !== el) return; if (i >= q.length) { box.innerHTML = ''; box.classList.remove('on'); return; }
+    const p = q[i++]; box.classList.add('on'); uiSnd('level');
+    box.innerHTML = `<button class="pop" data-a="popnext" style="--c:${p.c}"><small>${p.k}</small><b>${esc(p.t)}</b><span>${esc(p.s)}</span><em>tap to continue</em></button>`;
+    clearTimeout(box._t); box._t = setTimeout(next, 2600);
+  };
+  UI.popNext = next; next();
+}
+UI_ACT.popnext = () => { if (UI.popNext) UI.popNext(); };
+function uiVotes() { const N = uiNet(); if (!N || !N.votes) return 'Rematch'; const n = N.votes.size || 0, m = (N.peers ? N.peers.size || 0 : 0) + 1; return n ? `Rematch · ${n}/${m} voted` : 'Rematch'; }
+UI_ACT['rs-again'] = (v, el) => { if (typeof rematch === 'function') { rematch(); if (uiPlay() && uiPlay().online) { const s = el.querySelector('[data-live="votes"]'); if (s) s.textContent = uiVotes(); el.classList.add('on'); } } else if (UI.lastCfg) { uiQuit(); uiStart(Object.assign({}, UI.lastCfg)); } };
+UI_ACT['rs-setup'] = () => uiQuit('sp');
+UI_ACT['rs-home'] = () => uiQuit('home');
+UI_ACT['rs-next'] = () => { if (typeof tourneyNext === 'function') tourneyNext(); else uiQuit('sp'); };
+UI_ACT['rs-lobby'] = () => { if (typeof netToLobby === 'function') netToLobby(); };
+UI_ACT['rs-leave'] = () => { if (typeof netLeave === 'function') try { netLeave(); } catch (e) { /* gone */ } uiQuit('home'); };
