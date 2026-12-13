@@ -32,7 +32,9 @@ export function clocks(tl) {
   C.tied = one(CLIMAX, tmap([[0, 3.85], [D("tied"), 4.5]]));
   C.clever = one(CLIMAX, (lt) => 4.5 + lt * 0.03);
   { const wh = WA("slowmo", "s13", /^hop/i, 0.85), d = D("slowmo"); C.slowmo = one(CLIMAX, tmap([[0, 4.52], [wh, CL.hop], [d, CL.hop + (d - wh) * 0.12]])); }
-  { const es = CLIMAX.evAt("star", 1), d = D("star"), a = Math.min(0.45, d * 0.4); C.star = one(CLIMAX, tmap([[0, 4.93], [a, es.t], [d, es.t + (d - a) * 0.6]])); }
-  { const ww = WA("crash", "s15", /^wrong/i, 0.5), dt = CLIMAX.dead.t, d = D("crash"); C.crash = one(CLIMAX, tmap([[0, 5.2], [ww, dt], [d, dt + (d - ww)]])); }
+  // star 31, then she hangs at the top of her hop (never past it here: the crash shot takes over from where this ends)
+  const es = CLIMAX.evAt("star", 1), starEnd = es.t + 0.22;
+  { const d = D("star"), a = Math.min(0.45, d * 0.4); C.star = one(CLIMAX, tmap([[0, 4.93], [a, es.t], [d, starEnd]])); }
+  { const ww = WA("crash", "s15", /^wrong/i, 0.5), dt = CLIMAX.dead.t, d = D("crash"); C.crash = one(CLIMAX, tmap([[0, starEnd], [ww, dt], [d, dt + (d - ww)]])); }
   return C;
 }

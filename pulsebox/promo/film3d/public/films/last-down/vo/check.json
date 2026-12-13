@@ -91,15 +91,15 @@
  },
  "s7": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.857,
+  "lit": 0.914,
   "extra": [
-   "lim"
+   "mar"
   ],
-  "wp": 0.38,
-  "rate": 1.08,
-  "sim": 0.757,
-  "pesq": 2.41,
-  "heard": "lim flattened"
+  "wp": 0.5,
+  "rate": 1.6,
+  "sim": 0.872,
+  "pesq": 4.09,
+  "heard": "tank flattened him mar"
  },
  "s8": {
   "note": "clean",
@@ -140,5 +140,85 @@
   "sim": 0.832,
   "pesq": 3.71,
   "heard": "the clock hit zero but the play is still alive"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 2.97,
+  "sim": 0.86,
+  "pesq": 3.92,
+  "heard": "tank plants his feet milo waits waits"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 1.69,
+  "sim": 0.869,
+  "pesq": 3.95,
+  "heard": "now tank eats turf"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.46,
+  "sim": 0.895,
+  "pesq": 4.34,
+  "heard": "one more man at the goal line dive"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.947,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 1.11,
+  "sim": 0.634,
+  "pesq": 3.46,
+  "heard": "touch t down"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 0.974,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.06,
+  "sim": 0.906,
+  "pesq": 3.78,
+  "heard": "twenty four twenty one pocket bold champions"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 4.22,
+  "sim": 0.901,
+  "pesq": 3.77,
+  "heard": "tank is still looking for his ankles"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 2.83,
+  "sim": 0.913,
+  "pesq": 3.63,
+  "heard": "pocket bowl is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

@@ -8,5 +8,218 @@
   "sim": 0.912,
   "pesq": 4.08,
   "heard": "box dot pulse form dot org play it on a computer"
+ },
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.49,
+  "sim": 0.888,
+  "pesq": 4.08,
+  "heard": "one star from beating the champ"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 4.22,
+  "sim": 0.881,
+  "pesq": 4.05,
+  "heard": "and the wrong color is spinning in"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.17,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.964,
+  "extra": [],
+  "wp": 0.22,
+  "rate": 3.49,
+  "sim": 0.888,
+  "pesq": 3.69,
+  "heard": "hew hop tap to hop only pass through your own color"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 2.5,
+  "sim": 0.878,
+  "pesq": 3.83,
+  "heard": "bruno neon skin seven hundred coins"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.52,
+  "rate": 2.75,
+  "sim": 0.862,
+  "pesq": 4.09,
+  "heard": "mila seven years old the free skin"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 3.77,
+  "sim": 0.893,
+  "pesq": 4.1,
+  "heard": "the rings spin wait for your color then hop"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.982,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 4.7,
+  "sim": 0.874,
+  "pesq": 3.64,
+  "heard": "touch an orb and you change color"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 3.68,
+  "sim": 0.904,
+  "pesq": 3.91,
+  "heard": "every star is a point every ten obstacles a new zone"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.29,
+  "sim": 0.848,
+  "pesq": 4.01,
+  "heard": "bruno went first thirty stars then wrong color"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 2.67,
+  "sim": 0.879,
+  "pesq": 3.96,
+  "heard": "melas turn aurora deep sea scynth sunset"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.89,
+  "rate": 2.7,
+  "sim": 0.895,
+  "pesq": 3.54,
+  "heard": "up here everything spins faster"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 3.5,
+  "sim": 0.892,
+  "pesq": 4.01,
+  "heard": "she waited too long and nearly fell off the bottom"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.48,
+  "sim": 0.891,
+  "pesq": 4.07,
+  "heard": "thirty stars tied and the pink is leaving"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 4.38,
+  "sim": 0.898,
+  "pesq": 3.98,
+  "heard": "but the star is in the middle she only has to get in"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.977,
+  "extra": [],
+  "wp": 0.39,
+  "rate": 3.82,
+  "sim": 0.832,
+  "pesq": 3.98,
+  "heard": "the last liver of pink hop"
+ },
+ "s14": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.286,
+  "extra": [
+   "es alon oan onion",
+   "wangolike didnt know i was i good"
+  ],
+  "wp": 0.11,
+  "rate": 0.58,
+  "sim": 0.838,
+  "pesq": 2.44,
+  "heard": "es alon oan onion thirty wangolike didnt know i was i good"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 0.978,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 2.72,
+  "sim": 0.867,
+  "pesq": 4.17,
+  "heard": "then wrong color game over"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 2.37,
+  "sim": 0.902,
+  "pesq": 4.15,
+  "heard": "mila thirty one bruno thirty"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 0.984,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 2.99,
+  "sim": 0.87,
+  "pesq": 4.17,
+  "heard": "bruno went purple wrong color bruno"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.12,
+  "sim": 0.882,
+  "pesq": 3.77,
+  "heard": "hug hop is free on pulse box"
  }
 }

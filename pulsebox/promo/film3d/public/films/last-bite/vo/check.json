@@ -1,0 +1,202 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.86,
+  "rate": 3.65,
+  "sim": 0.881,
+  "pesq": 4.13,
+  "heard": "tess is tied with the champ one more orb wins it"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 4.71,
+  "sim": 0.861,
+  "pesq": 3.92,
+  "heard": "but shes boxed in by her own tail"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.17,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.25,
+  "rate": 2.47,
+  "sim": 0.889,
+  "pesq": 4.03,
+  "heard": "neon serpent eat grow go faster and dont bite your own tail"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 2.47,
+  "sim": 0.917,
+  "pesq": 4.09,
+  "heard": "brock the rainbow prism skin never loses"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 0.964,
+  "extra": [],
+  "wp": 0.3,
+  "rate": 3.37,
+  "sim": 0.879,
+  "pesq": 3.95,
+  "heard": "test seven years old the free skin"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.73,
+  "rate": 3.0,
+  "sim": 0.894,
+  "pesq": 3.98,
+  "heard": "every orb you eat makes you longer and faster"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 3.78,
+  "sim": 0.91,
+  "pesq": 3.83,
+  "heard": "golden stars are worth three points grab them before they vanish"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.968,
+  "extra": [],
+  "wp": 0.57,
+  "rate": 5.08,
+  "sim": 0.896,
+  "pesq": 3.76,
+  "heard": "brock went first hundred and twelve then he hit the wall"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.41,
+  "rate": 3.3,
+  "sim": 0.865,
+  "pesq": 4.02,
+  "heard": "tess went next eat them quick for a combo"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.5,
+  "rate": 2.98,
+  "sim": 0.916,
+  "pesq": 3.94,
+  "heard": "she caught up fast one hundred and twelve tied"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 3.37,
+  "sim": 0.892,
+  "pesq": 3.6,
+  "heard": "but at that speed she coiled up and boxed herself in"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.77,
+  "rate": 3.57,
+  "sim": 0.842,
+  "pesq": 3.78,
+  "heard": "then she spotted it a ghost power up"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.88,
+  "rate": 3.48,
+  "sim": 0.874,
+  "pesq": 4.07,
+  "heard": "as a ghost you slither right through your own tail"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.96,
+  "sim": 0.883,
+  "pesq": 3.72,
+  "heard": "she went for the orb through her tail and through again"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.72,
+  "rate": 4.92,
+  "sim": 0.849,
+  "pesq": 4.09,
+  "heard": "got it a hundred a d thirteen"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.94,
+  "sim": 0.916,
+  "pesq": 3.97,
+  "heard": "test wins by one single orb"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.8,
+  "sim": 0.862,
+  "pesq": 3.9,
+  "heard": "brock went as green as her serpent"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.45,
+  "sim": 0.919,
+  "pesq": 4.01,
+  "heard": "neon serpen is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

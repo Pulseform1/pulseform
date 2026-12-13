@@ -326,12 +326,12 @@ export async function makeShots(renderer, tl) {
     // 16. The last sliver of pink... hop! (slow motion at the band: the pink's tail end at the bottom, cyan behind it; on
     // "hop" she goes; she's through the band as the last of the pink turns past)
     slowmo(lt, sh) {
-      const cam = use(G), D = sh.dur, wl = WA("slowmo", "s13", /^sliver/i, 0.35), wh = WA("slowmo", "s13", /^hop/i, 0.85);
+      const cam = use(G), D = sh.dur, wl = WA("slowmo", "s13", /^bit/i, 0.35), wh = WA("slowmo", "s13", /^hop/i, 0.85);
       const g = gk("slowmo", lt); zoneSky(3);
       const { s } = showRun(CLIMAX, g, CLS, milaHi, { pose: () => ({ expr: g > CL.hop ? "grin" : "determined", look: [0.1, 1] }) });
       const k = ease(clamp(lt / D)); gcam(cam, y31 + lerp(150, 130, k), lerp(9.4, 8.4, k), { y: -1.3, x: 0.3, lx: 0.9, fov: 44 }); hand(cam, 0.012, lt);
       hud({ stars: 30, best: 30, bestName: "BRUNO", tie: true, col: s.c, pal: CLS, a: 1 });
-      if (lt < wh + 0.2) { const [px, py] = sc2(gw(640 + 50, y31 + 112, 0.6)); arrow(W * 0.42, 400, px - 30, py - 10, (lt - wl + 0.1) / 0.35, CLS[1], -0.3); if (lt > wl - 0.1) inkAt("LAST SLIVER!", W * 0.36, 330, 84, CLS[1], (lt - wl) / 0.35, -0.05); }
+      if (lt < wh + 0.2) { const [px, py] = sc2(gw(640 + 50, y31 + 112, 0.6)); arrow(W * 0.42, 400, px - 30, py - 10, (lt - wl + 0.1) / 0.35, CLS[1], -0.3); if (lt > wl - 0.1) inkAt("LAST BIT!", W * 0.36, 330, 84, CLS[1], (lt - wl) / 0.35, -0.05); }
       if (lt > wh - 0.05) gpop(gw(640 + 120, s.y - 10, 1.3), "HOP!", "#ffffff", 120, lt - wh + 0.05, 1.4);
       return R0({ capY: H * 0.84, fx: { vignette: 0.32 } });
     },

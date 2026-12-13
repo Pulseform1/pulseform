@@ -243,7 +243,7 @@ export async function makeShots(renderer, tl) {
       else P(brockC, { pos: fp, dir: -1, expr: "shock", roll: fl < 1 ? -fl * 5 : -1.4, armA: [2.8, 0.2], armB: [2.8, 0.2], t: lt });
       HUD({ skin: "prism", len: lt < tc ? L : Math.max(0, Math.round(L - dk)), score: Math.round(lerp(104, 112, clamp((lt - 0.2) / Math.max(0.3, w1 - 0.2)))) });
       if (lt > w1 - 0.1 && lt < tc) inkAt("112!", W / 2, 330, 120, "#ffd23f", (lt - w1) / 0.4);
-      if (lt > tc) { banner("CRASHED!", "#ff5f7a", lt - tc, H * 0.36, 140, 99); flash(0.5 * (1 - (lt - tc) / 0.2)); }
+      if (lt > tc) { banner("CRASHED!", "#ff5f7a", lt - tc, H * 0.6, 140, 99); flash(0.5 * (1 - (lt - tc) / 0.2)); }
       return R0({ capY: H * 0.84 });
     },
 
@@ -282,7 +282,7 @@ export async function makeShots(renderer, tl) {
       kit.lines(hp.clone().add(V(-2.4, 0.5, 0)), lt * 3, 0.9);
       const sc = Math.round(lerp(98, 111, clamp(lt / Math.max(0.4, w1 - 0.1)))) + (ate ? 1 : 0);
       HUD({ len: Math.round(L), score: sc, scoreCol: lt > wt - 0.05 ? "#ffd23f" : "#ffffff", rival: 112, bump: ate ? lt - w1 : 0 });
-      if (lt > wt - 0.1) banner("TIED!", "#ffd23f", lt - wt + 0.1, H * 0.34, 170, 99, "112 - 112");
+      if (lt > wt - 0.1) banner("TIED!", "#ffd23f", lt - wt + 0.1, H * 0.2, 170, 99, "112 - 112");
       return R0({ capY: H * 0.84 });
     },
 
@@ -326,7 +326,7 @@ export async function makeShots(renderer, tl) {
       aimC(cam, gp(lerp(21.5, 21, k), lerp(15.5, 15, k), lerp(6.5, 6.2, k)), gp(lerp(17.3, 17.2, k), lerp(10.6, 11.2, k), 0.6), 48);
       ride(tessHi, tess, { expr: "happy", look: [0, -0.6], armA: [2.5, 0.3], armB: [1.2, 0.6] });
       HUD({ len: LT, score: 112, rival: 112, ghost: lt > te ? 1 - (lt - te) / 6 * 0.15 : null });
-      gpop(gp(GHOST[0], GHOST[1], 1.8), "GHOST", PWC.ghost[0], 100, lt - te, Math.min(1.6, ws - te + 0.4), -60);
+      if (lt > te && lt < ws - 0.1) inkAt("GHOST!", W * 0.5, H * 0.2, 120, "#dfe6ff", (lt - te) / 0.25, 0.04);
       if (lt > ws - 0.1) label(gp(17, 11.6, 0.8), "THROUGH YOUR OWN TAIL!", (lt - ws) / 0.4, "#dfe6ff", 70, 0, 40, -0.04);
       if (lt > te) flash(0.35 * (1 - (lt - te) / 0.2), "#dfe6ff");
       void wt; return R0({ capY: H * 0.84 });
@@ -349,7 +349,7 @@ export async function makeShots(renderer, tl) {
 
     // 16. Got it! One hundred and thirteen! (the orb: CHOMP, the ripple, the lump; the score ticks to 113)
     gotit(lt, sh) {
-      const cam = use(G), D = sh.dur, wg = Math.max(0.05, WA("gotit", "s13", /^got/i, 0.1) - 0.05), w1 = WA("gotit", "s13", /^one/i, 0.45);
+      const cam = use(G), D = sh.dur, wg = Math.max(0.05, WA("gotit", "s13", /^got/i, 0.1) - 0.05), w1 = WA("gotit", "s13", /^hundred/i, 0.45);
       const h = tmap([[0, iCA + 0.75], [wg, iO], [D, iO + Math.min(1.8, (D - wg) * 1.2)]])(lt), ate = lt >= wg;
       tessAt(h, lt, { chomp: ate ? Math.exp(-(lt - wg) * 6) : 0, look: [0, 1] });
       G.showRips([{ x: ORB[0], y: ORB[1], k: (lt - wg) / 1.1, col: "#00b3ff", s: 1 }]); G.sparks.clear(); burst(ORB[0], ORB[1], 0.5, lt - wg, 51, 40, 10, ["#39ff88", "#00b3ff", "#ffffff"], 0.7); G.sparks.done();

@@ -123,13 +123,13 @@
   {
    "id": "s7",
    "who": "N",
-   "text": "Flattened.",
+   "text": "Tank flattened him.",
    "shot": "flat",
-   "cap": "Flattened.",
+   "cap": "Tank flattened him.",
    "gap": 0.05,
    "mood": "",
    "prompt": "",
-   "dur": 1.601
+   "dur": 2.014
   },
   {
    "id": "s8",
@@ -183,7 +183,8 @@
    "cap": "Tank plants his feet. Milo waits... waits...",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.471
   },
   {
    "id": "s13",
@@ -193,7 +194,8 @@
    "cap": "Now! Tank eats turf!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.46
   },
   {
    "id": "s14",
@@ -203,17 +205,19 @@
    "cap": "One more man at the goal line. Dive!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.644
   },
   {
    "id": "s15",
    "who": "N",
-   "text": "Touchdown!",
+   "text": "It's a touchdown!",
    "shot": "td",
-   "cap": "Touchdown!",
+   "cap": "It's a touchdown!",
    "gap": 0.05,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.24
   },
   {
    "id": "s16",
@@ -223,7 +227,8 @@
    "cap": "Twenty-four, twenty-one. Pocket Bowl champions!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.669
   },
   {
    "id": "s17",
@@ -233,7 +238,8 @@
    "cap": "Tank is still looking for his ankles.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.972
   },
   {
    "id": "n90",
@@ -243,7 +249,8 @@
    "cap": "Pocket Bowl is free on Pulsebox.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.417
   },
   {
    "id": "n91",
@@ -253,7 +260,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }
