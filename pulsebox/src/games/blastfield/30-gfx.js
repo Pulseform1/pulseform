@@ -194,7 +194,7 @@
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(Nn), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('tile', new THREE.BufferAttribute(new Uint8Array(T), 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1)); if (I0.length) g.addGroup(0, I0.length, 0); if (I1.length) g.addGroup(I0.length, I1.length, 1); g.computeBoundingSphere(); return g;
   }
-  function allDirty() { for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
+  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
   function meshWork(ms) {
     if (!dirty.size) return; const c = X.camera.position, t0 = performance.now(); let arr = Array.from(dirty);
@@ -232,12 +232,12 @@
     for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; v.set((cx + .5) * BS - x, (cy + .5) * BS - y, (cz + .5) * BS - z); const lx = v.x, ly = v.y, lz = v.z; if (q) v.applyQuaternion(q);
       const wx = w ? w.y * v.z - w.z * v.y : 0, wy = w ? w.z * v.x - w.x * v.z : 0, wz = w ? w.x * v.y - w.y * v.x : 0; debris(q ? q._ox + v.x : x + lx, q ? q._oy + v.y : y + ly, q ? q._oz + v.z : z + lz, vx + wx + rs(2.2), vy + wy + Math.random() * 2.5, vz + wz + rs(2.2), BS * (.7 + Math.random() * .9) * big, mats[k]); }
   }
-  function spawnBody(isl, e) {
+  function spawnBody(isl, e, bid) {
     const n = isl.cells.length; let sx = 0, sy = 0, sz = 0, lo = 1e9;
     for (let k = 0; k < n; k++) { const i = isl.cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; sx += r - cz * NX; sy += cy; sz += cz; if (cy < lo) lo = cy; }
     const cx = (sx / n + .5) * BS, cyy = (sy / n + .5) * BS, czz = (sz / n + .5) * BS, bx = e[0] === 'c' ? (e[1] + e[4]) / 2 : e[1], bz = e[0] === 'c' ? (e[3] + e[6]) / 2 : e[3];
     let dx = cx - bx, dz = czz - bz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-    if (n < 10 || n > 26000 || X.bodies.length >= (LITE ? 7 : 18)) { shatterCells(isl.cells, isl.mats, n, cx, cyy, czz, null, dx * 2, 1.5, dz * 2, null, n < 10 ? n : LITE ? 50 : 130); if (n > 200) for (let k = 0; k < 14; k++) puff(1, cx + rs(3), cyy + rs(3), czz + rs(3), rs(2), 1, rs(2), 2); return; }
+    if (n < 10 || n > 26000 || X.bodies.length >= (LITE ? 12 : 28)) { shatterCells(isl.cells, isl.mats, n, cx, cyy, czz, null, dx * 2, 1.5, dz * 2, null, n < 10 ? n : LITE ? 50 : 130); if (n > 200) for (let k = 0; k < 14; k++) puff(1, cx + rs(3), cyy + rs(3), czz + rs(3), rs(2), 1, rs(2), 2); return; }
     // lowest blocks first, so the bottom of the piece can be crushed away by drawing less of it
     const ord = new Uint32Array(n); for (let k = 0; k < n; k++) ord[k] = k; ord.sort((a, q) => isl.cells[a] - isl.cells[q]);
     const cells = new Int32Array(n), mats = new Uint8Array(n); for (let k = 0; k < n; k++) { cells[k] = isl.cells[ord[k]]; mats[k] = isl.mats[ord[k]]; }
@@ -250,32 +250,50 @@
     fs[n] = Ix.length;
     const geo = blockGeo(P, Nn, U, T, Ix, [], P.length / 3); geo.clearGroups(); const mesh = new THREE.Mesh(geo, X.mats[0]); mesh.castShadow = !LITE; mesh.position.set(cx, cyy, czz); X.scene.add(mesh);
     const tall = (cyy - lo * BS), tip = cl(.5 / (1 + tall * .12), .05, .5);
-    X.bodies.push({ mesh, cells, mats, n, fs, ci: 0, lo: lo * BS - cyy, cx, cy: cyy, cz: czz, x: cx, y: cyy, z: czz, q: mesh.quaternion, vx: dx * (.6 + rs(.3)), vy: 0, vz: dz * (.6 + rs(.3)), w: new THREE.Vector3(dz * tip + rs(.05), rs(.06), -dx * tip + rs(.05)), pts, t: 0, rest: 0, rad: Math.sqrt(rad), air: 0, dp: (LITE ? 130 : 420) / n, snd: 0, ed: 0, pid: X.bpid || 0 });
+    X.bodies.push({ mesh, cells, mats, n, fs, ci: 0, lo: lo * BS - cyy, cx, cy: cyy, cz: czz, x: cx, y: cyy, z: czz, q: mesh.quaternion, vx: dx * (.6 + rs(.3)), vy: 0, vz: dz * (.6 + rs(.3)), w: new THREE.Vector3(dz * tip + rs(.05), rs(.06), -dx * tip + rs(.05)), pts, t: 0, rest: 0, rad: Math.sqrt(rad), air: 0, dp: (LITE ? 130 : 420) / n, snd: 0, ed: 0, pid: X.bpid || 0, bid, wait: 0 });
   }
   function stepBodies(dt) {
     if (!X.bodies.length || dt <= 0) return; const v = X.tv || (X.tv = new THREE.Vector3()), dq = X.dq || (X.dq = new THREE.Quaternion()), cam = X.camera.position;
-    for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; b.t += dt; b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
+    for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; if (b.settle || b.gone) continue; b.t += dt; b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
       const wl = b.w.length(); if (wl > 1e-4) { dq.setFromAxisAngle(v.copy(b.w).multiplyScalar(1 / wl), wl * dt); b.q.premultiply(dq); b.q.normalize(); }
       let cn = 0, ax = 0, ay = 0, az = 0, top = -1e9; const pts = b.pts;
       for (let k = 0; k < pts.length; k += 3) { if (pts[k + 1] < -1e8) continue; v.set(pts[k], pts[k + 1], pts[k + 2]).applyQuaternion(b.q); const wx = b.x + v.x, wy = b.y + v.y, wz = b.z + v.z; if (solidAt(wx, wy, wz) || wy < SEA - 1) { cn++; ax += v.x; ay += v.y; az += v.z; if (pts[k + 1] > top) top = pts[k + 1]; } }
       if (cn) { const sp = Math.hypot(b.vx, b.vy, b.vz) + wl * b.rad * .5; ax /= cn; ay /= cn; az /= cn; b.air = 0;
         const k = 5.5 * dt / (1 + b.rad * .22); b.w.x += -az * k; b.w.z += ax * k; b.w.multiplyScalar(1 - 1.2 * dt);
-        if (sp > 2.2 && b.t < 12) {
+        if (sp > 5 && b.t < 12 && b.ci < b.n * .33) {
           // coming down hard: the part that has reached the ground is crushed to rubble, the rest keeps coming
           const cut = top + .3, c0 = b.ci; while (b.ci < b.n && (((b.cells[b.ci] / NXZ) | 0) * BS - b.cy) < cut) { if (Math.random() < b.dp) { const i = b.cells[b.ci], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; v.set((r - cz * NX + .5) * BS - b.cx, (cy + .5) * BS - b.cy, (cz + .5) * BS - b.cz).applyQuaternion(b.q); const out = Math.hypot(v.x, v.z) || 1; debris(b.x + v.x, b.y + v.y + .4, b.z + v.z, b.vx + v.x / out * (2 + Math.random() * 5), 1 + Math.random() * 4, b.vz + v.z / out * (2 + Math.random() * 5), BS * (.8 + Math.random() * 1.3), b.mats[b.ci]); } b.ci++; }
           for (let q = 0; q < pts.length; q += 3) if (pts[q + 1] < cut) pts[q + 1] = -1e9;
           if (b.ci > c0) { b.mesh.geometry.setDrawRange(b.fs[b.ci], b.fs[b.n] - b.fs[b.ci]); const nd = Math.min(LITE ? 2 : 5, 1 + ((b.ci - c0) / 60) | 0); for (let q = 0; q < nd; q++) { const a = Math.random() * TAU, rr2 = b.rad * .35 * Math.random(); puff(q % 2, b.x + ax + Math.cos(a) * rr2, b.y + ay + .5, b.z + az + Math.sin(a) * rr2, Math.cos(a) * (3 + Math.random() * 5), .6 + Math.random() * 2, Math.sin(a) * (3 + Math.random() * 5), 1.8 + Math.min(1.6, b.n / 4000)); }
             const dist = Math.hypot(b.x - cam.x, b.z - cam.z); X.shake = Math.max(X.shake, cl(b.n / 6000, .08, .7) * cl(1 - dist / 140, 0, 1)); if (b.snd <= 0) { b.snd = .22; boomSnd(cl(b.n / 6000, .12, .7) * cl(1 - dist / 220, 0, 1), true); } }
           if (b.ed <= 0 && b.n > 120 && G && isAuth()) { b.ed = .2; hostEdit(['s', q2(b.x + ax), q2(b.y + ay - .4), q2(b.z + az), q2(cl(b.rad * .24, 1.3, 3.2)), 2], b.pid); }
-          b.vy = Math.max(b.vy * (1 - 2.5 * dt), -9); b.vx *= 1 - 1.5 * dt; b.vz *= 1 - 1.5 * dt; if (b.ci >= b.n * .92) b.dead = 1; }
-        else { b.y += Math.min(.12, .5 * dt + .02); if (b.vy < 0) b.vy *= -.12; b.vx *= .9; b.vz *= .9; b.vx += ax * -.6 * dt; b.vz += az * -.6 * dt; b.rest = sp < .7 ? b.rest + dt : 0; if (b.rest > 1.1 || b.t >= 12) b.dead = 1; } }
-      else { b.air += dt; if (b.t > 14 || b.y < -30) b.dead = 1; }
+          b.vy = Math.max(b.vy * (1 - 2.5 * dt), -9); b.vx *= 1 - 1.5 * dt; b.vz *= 1 - 1.5 * dt; }
+        else { b.y += Math.min(.12, .5 * dt + .02); if (b.vy < 0) b.vy *= -.12; b.vx *= .9; b.vz *= .9; b.vx += ax * -.6 * dt; b.vz += az * -.6 * dt; b.rest = sp < .8 ? b.rest + dt : 0; if (b.rest > .7 || b.t >= 12) b.settle = 1; } }
+      else { b.air += dt; if (b.t > 14) b.settle = 1; if (b.y < -30) b.dead = 1; }
       b.mesh.position.set(b.x, b.y, b.z); }
-    for (const b of X.bodies) if (b.dead) { const left = b.n - b.ci; b.q._ox = b.x; b.q._oy = b.y; b.q._oz = b.z; if (left > 0) shatterCells(b.cells.subarray(b.ci), b.mats.subarray(b.ci), left, b.cx, b.cy, b.cz, b.q, b.vx * .6, Math.abs(b.vy) * .25, b.vz * .6, b.w, Math.min(left, LITE ? 60 : 180));
+    for (const b of X.bodies) if (b.dead && !b.gone) { const left = b.n - b.ci; b.q._ox = b.x; b.q._oy = b.y; b.q._oz = b.z; if (left > 0) shatterCells(b.cells.subarray(b.ci), b.mats.subarray(b.ci), left, b.cx, b.cy, b.cz, b.q, b.vx * .6, Math.abs(b.vy) * .25, b.vz * .6, b.w, Math.min(left, LITE ? 60 : 180));
       const dn = Math.min(LITE ? 10 : 30, 4 + (left / 80) | 0); for (let k = 0; k < dn; k++) puff(k % 3 ? 1 : 0, b.x + rs(b.rad * .5), Math.max(SEA, b.y + rs(b.rad * .3)), b.z + rs(b.rad * .5), rs(4), .5 + Math.random() * 2, rs(4), 1.6 + Math.min(2.2, b.n / 2500));
-      X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
-    X.bodies = X.bodies.filter(b => !b.dead);
+      X.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.gone = 1; }
+    // settled pieces become blocks in the world. The host decides (so every screen gets the same rubble); the others hold the piece still until told, and give up after 8 s
+    for (const b of X.bodies) if (b.settle && !b.gone && !b.dead) { if (!G || isAuth()) settleBody(b); else if ((b.wait += dt) > 8) b.dead = 1; }
+    for (const b of X.bodies) if (b.dead && !b.gone) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.gone = 1; }
+    X.bodies = X.bodies.filter(b => !b.gone);
   }
+  // where each block of a settled piece now sits: its old centre, turned and moved with the piece, rounded to the grid
+  function settleBody(b) {
+    const v = X.tv || (X.tv = new THREE.Vector3()), seen = new Set(), C = [], M = [];
+    for (let k = b.ci; k < b.n; k++) { const i = b.cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; v.set((r - cz * NX + .5) * BS - b.cx, (cy + .5) * BS - b.cy, (cz + .5) * BS - b.cz).applyQuaternion(b.q);
+      const x = Math.floor((b.x + v.x) / BS), y = Math.floor((b.y + v.y) / BS), z = Math.floor((b.z + v.z) / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ || y < 1 || y >= NY) continue; const j = x + NX * (z + NZ * y); if (seen.has(j) || W[j]) continue; seen.add(j); C.push(j); M.push(b.mats[k]); }
+    b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); if (!C.length) return;
+    for (let s = 0; s < C.length; s += 6000) { const e = ['p', b.bid, C.slice(s, s + 6000), M.slice(s, s + 6000)]; if (G) hostEdit(e, b.pid); else applyEdit(e); }
+    const dist = Math.hypot(b.x - X.camera.position.x, b.z - X.camera.position.z); for (let k = 0; k < Math.min(LITE ? 6 : 16, 3 + C.length / 200); k++) puff(1, b.x + rs(b.rad * .6), b.y + rs(b.rad * .3), b.z + rs(b.rad * .6), rs(2.5), .5 + Math.random(), rs(2.5), 1.4 + Math.min(1.6, C.length / 3000)); if (dist < 120) X.shake = Math.max(X.shake, .12);
+  }
+  // bullet holes: small dark chips exactly where shots land; they go when their block goes
+  function decal(h) {
+    if (!X.dc) { const n = X.dcN = LITE ? 220 : 600; X.dc = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#17130f', transparent: true, opacity: .82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), n); X.dc.frustumCulled = false; X.dcCell = new Int32Array(n).fill(-1); X.dcI = 0; const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < n; i++) X.dc.setMatrixAt(i, z); X.scene.add(X.dc); }
+    const i = X.dcI; X.dcI = (i + 1) % X.dcN; const D = X.dummy, s = .07 + Math.random() * .09; D.position.set(h.px + h.nx * .006, h.py + h.ny * .006, h.pz + h.nz * .006); D.lookAt(D.position.x + h.nx, D.position.y + h.ny, D.position.z + h.nz); D.rotateZ(Math.random() * 3); D.scale.set(s, s * (.7 + Math.random() * .5), 1); D.updateMatrix(); X.dc.setMatrixAt(i, D.matrix); X.dc.instanceMatrix.needsUpdate = true; X.dcCell[i] = h.x + NX * (h.z + NZ * h.y);
+  }
+  function decalCheck() { const z = X.dz || (X.dz = new THREE.Matrix4().makeScale(0, 0, 0)); let ch = false; for (let i = 0; i < X.dcN; i++) { const c = X.dcCell[i]; if (c >= 0 && !W[c]) { X.dcCell[i] = -1; X.dc.setMatrixAt(i, z); ch = true; } } if (ch) X.dc.instanceMatrix.needsUpdate = true; }
   /* ----- effects the sim asks for ----- */
   function boomSnd(v, low) { if (v < .02 || !K.ac || K.save.mute || K.bot) return; const ac = K.ac, t = ac.currentTime, d = low ? 1.5 : 1.1, n = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = 'lowpass'; f.frequency.setValueAtTime(low ? 500 : 1500, t); f.frequency.exponentialRampToValueAtTime(90, t + d); a.gain.value = v * .9; s.buffer = b; s.connect(f).connect(a).connect(K.master); s.start();
@@ -298,9 +316,11 @@
     else if (t === 'c') { if (pid !== myId && e[7] >= 1.2) FX.beam([e[1], e[2], e[3]], [e[4], e[5], e[6]], e[7] > 2 ? 2 : 1, .5); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : e[7] > 1 ? 60 : 8), step = Math.max(1, (n / Math.max(1, want)) | 0);
       for (let k = 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(3), 1 + Math.random() * 4, rs(3), BS * (.4 + Math.random() * .7), R[k * 2 + 1]); if (k % (step * 3) === 0) puff(e[7] > 1 ? 2 : 3, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2), 2, rs(2), 1); } }
     else if (out.n) { const i = out.rem[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < 3; k++) debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2.5), 1 + Math.random() * 3, rs(2.5), BS * (.3 + Math.random() * .4), out.rem[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .8); if (MAT[out.rem[1]].glass) FX.snd('glass'); }
-    X.bpid = pid; for (const isl of out.isl) spawnBody(isl, e);
+    X.bpid = pid; out.isl.forEach((isl, k) => spawnBody(isl, e, G ? G.eseq * 64 + k : 0));
+    if (t === 'p') for (const b of X.bodies) if (b.bid === e[1]) { b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
+    if (out.n && X.dcN) decalCheck();
     if (out.fall > 400) FX.snd('rumble'); };
-  FX.hit = (h, hot) => { if (!X) return; puff(hot ? 3 : 1, h.px + h.nx * .1, h.py + h.ny * .1, h.pz + h.nz * .1, h.nx * 2 + rs(1), h.ny * 2 + 1, h.nz * 2 + rs(1), hot ? 1 : .5); if (hot || Math.random() < .4) puff(3, h.px, h.py, h.pz, h.nx * 4 + rs(3), h.ny * 4 + 2, h.nz * 4 + rs(3), 1); };
+  FX.hit = (h, hot) => { if (!X) return; if (!hot && h.y > 0) decal(h); puff(hot ? 3 : 1, h.px + h.nx * .1, h.py + h.ny * .1, h.pz + h.nz * .1, h.nx * 2 + rs(1), h.ny * 2 + 1, h.nz * 2 + rs(1), hot ? 1 : .5); if (hot || Math.random() < .4) puff(3, h.px, h.py, h.pz, h.nx * 4 + rs(3), h.ny * 4 + 2, h.nz * 4 + rs(3), 1); };
   // kind 0 cutter (thin, red-orange), 1 lance (thick, cyan), 2 orbital (huge, white-gold), 3 a bullet's tracer
   const BEAMC = [['#ff7a3a', .07], ['#6ff0ff', .7], ['#fff0b0', 2.2], ['#ffe9a0', .025]];
   FX.beam = (a, b, kind, life) => { if (!X) return; let m = X.beams.find(q => q.t <= 0); if (!m) { if (X.beams.length > 22) return; const mk = () => new THREE.Mesh(X.gCyl, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false })); m = { g: new THREE.Group(), t: 0 }; m.core = mk(); m.glow = mk(); m.g.add(m.core, m.glow); X.scene.add(m.g); X.beams.push(m); }

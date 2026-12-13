@@ -336,3 +336,8 @@ Left out on purpose for now: the helicopter winch (carrying loose block objects 
 rubble going back into the grid, the dam flooding the town (the reservoir drains), paint jobs, drone enemies and
 bots, a trailer video, and a separate daily leaderboard (the hub's own score board is used).
 
+
+## Pass: localized destruction
+- Only what is hit breaks. The old "thin sliver snaps" rule is gone; a blast, beam or bullet removes just its cells.
+- Pieces that lose support fall as one body and land back in the world as real blocks (edit 'p', sent by the host so every copy stays the same). Only a hard landing crushes, and at most a third of a piece.
+- Bullet holes: dark marks on the wall at each hit, cleared when that block breaks.

@@ -59,7 +59,9 @@
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
     else if (e[0] === 'b') { const x = e[1], y = e[2], z = e[3]; if (x >= 0 && y > 0 && z >= 0 && x < NX && y < NY && z < NZ) { const i = I(x, y, z), m = W[i];
       if (m && MAT[m].soft > 0) { const d = (dmg.get(i) || 0) + e[4]; if (d >= MAT[m].hp) rmCell(i, x, y, z, out); else { dmg.set(i, d); out.hit = 1; } } } }
-    if (out.cells.length) { snapThin(out, e[0] === 's' && (e[5] === 1 || e[5] === 3)); collapse(out); }
+    // ['p', id, cells, mats]: a fallen piece settling as rubble, written back into the world (only into empty space)
+    else if (e[0] === 'p') { const C = e[2], M = e[3]; for (let k = 0; k < C.length; k++) { const i = C[k]; if (W[i] || !(M[k] > 0 && M[k] < 64) || TER[M[k]]) continue; W[i] = M[k]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; markDirty(r - z * NX, y, z); } }
+    if (out.cells.length) collapse(out);
     return out;
   }
   // after blocks go: anything that no longer reaches the ground comes away as a piece. A search runs from each neighbour of

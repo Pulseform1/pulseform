@@ -41,7 +41,7 @@
   const submit = e => { for (let i = 1; i < e.length; i++) if (typeof e[i] === 'number') e[i] = q2(e[i]); outE.push(e); };
   const myBoom = (x, y, z, r) => { FX.boom(x, y, z, r, true); submit(['s', x, y, z, r]); };
   function runEdit(e, pid) {
-    const out = applyEdit(e); if (!G) return out; if (online && G.log.length < 9000) G.log.push([pid, e]);
+    if (G) G.eseq = (G.eseq || 0) + 1; const out = applyEdit(e); if (!G) return out; if (online && G.log.length < 9000) G.log.push([pid, e]);
     FX.edit(e, out, pid);
     if (out.n) { G.blocks[pid] = (G.blocks[pid] || 0) + out.n;
       if (pid === myId) { const S = G.stat; S.n += out.n; S.cash += out.val / 10; if (out.n > S.big) S.big = out.n; if (out.fall > S.fall) S.fall = out.fall; G.combo = G.comboT > 0 ? Math.min(40, G.combo + 1) : 1; G.comboT = 3; G.score += Math.round(out.n * (1 + (G.combo - 1) * .1)); } }
