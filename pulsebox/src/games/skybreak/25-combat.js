@@ -41,7 +41,7 @@ function fireBolt(c, vis) {
     if (t && t.alive) {
       const d = c.pos.distanceTo(t.pos), tt = d / (900 + c.spd);
       V2.copy(t.vel).multiplyScalar(tt * (c.bot ? DIFFS[c.diff].lead : 1)).add(t.pos).sub(b.p).normalize();
-      const ang = dir.angleTo(V2), lim = c.me ? .07 : .12;
+      const ang = dir.angleTo(V2), lim = c.me ? .07 : d < 700 ? .17 : .12;
       if (ang < lim) dir.lerp(V2, help).normalize();
     }
   }

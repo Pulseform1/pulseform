@@ -5,7 +5,7 @@
 import { readFile, writeFile, readdir, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
-const here = resolve(import.meta.dirname, '..'), dir = resolve(here, 'src/games/skybreak');
+const here = resolve(import.meta.dirname, '..'), srcArg = process.argv.indexOf('--src'), dir = srcArg > 0 ? resolve(process.argv[srcArg + 1]) : resolve(here, 'src/games/skybreak');
 const outArg = process.argv.indexOf('--out');
 const out = outArg > 0 ? resolve(process.argv[outArg + 1]) : resolve(here, 'private-builds/skybreak.html');
 const files = (await readdir(dir)).filter(f => /^\d\d-[\w-]+\.js$/.test(f)).sort();

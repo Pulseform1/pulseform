@@ -255,7 +255,7 @@ function radioSub(who, text) {
   r.classList.add('in'); clearTimeout(r._t); r._t = setTimeout(() => r.classList.remove('in'), 4200);
 }
 function uiChat(name, text) {
-  UI.chat.push({ name, text, t: Date.now() }); if (UI.chat.length > 30) UI.chat.shift();
+  const N = uiNet(); if (!N || !Array.isArray(N.chat)) { UI.chat.push({ name, text, t: Date.now() }); if (UI.chat.length > 30) UI.chat.shift(); }
   if (UI.cur === 'lobby') { const log = UI.el && UI.el.querySelector('.chatlog'); if (log) { log.innerHTML = uiChatLog(); log.scrollTop = 1e6; } }
   else if (uiPlay()) radioSub(name, text);
 }
@@ -373,3 +373,557 @@ UI_ACT.spstart = () => {
   let bots = o.includes('bots') ? s.bots : s.mode === 'duel' ? 1 : s.mode === 'tourney' ? 7 : 0;
   uiStart({ mode: s.mode, map: m.id, time, weather, diff: s.diff, bots, teamSize: MODEBY[s.mode].team ? Math.ceil((bots + 1) / 2) : 1, timeLimit: o.includes('time') ? s.timeLimit : 0, scoreLimit: o.includes('score') ? s.scoreLimit : 0, laps: s.mode === 'race' ? s.laps : 0, online: false });
 };
+
+/* ---------- multiplayer: quick match, private rooms, join by code, lobby (driven by NET; gameplay calls uiNetUpdate()) ---------- */
+const UI_OMODES = () => MODES.filter(m => m.online && m.id !== 'free');
+const uiChats = () => typeof CHATS !== 'undefined' && Array.isArray(CHATS) && CHATS.length ? CHATS : QUICK_CHAT;
+const uiNetOk = () => typeof netHost === 'function' && typeof netJoin === 'function' && typeof netQuick === 'function';
+function uiNetStatus() {
+  const N = uiNet(), err = UI.netErr || (N && (N.error || N.err)) || '';
+  if (!uiNetOk()) return `<div class="nstat bad">${uiIc('close')}Online play is not part of this build yet. Single Player works fully offline.</div>`;
+  if (err) return `<div class="nstat bad">${uiIc('close')}${esc(err)}</div>`;
+  if (N && N.status === 'connecting') return `<div class="nstat busy"><i class="spin"></i>Connecting to the Pulseform room server…</div>`;
+  return '';
+}
+UI_S.mp = {
+  html() {
+    if (!UI.host) UI.host = { mode: 'team', map: 'random', time: 'random', weather: 'random', bots: 4, timeLimit: 300, scoreLimit: 0, pub: false };
+    const H = UI.host, om = UI_OMODES();
+    return uiHead('Multiplayer') + `<div class="sb mp">
+      <div class="note">${uiIc('globe')}<div>Online play uses the <b>Pulseform room server</b> (box.pulseform.org). Rooms hold up to 8 pilots; empty seats can be filled with bots.
+        <label class="nm">Your name <input data-in="name" maxlength="16" value="${esc(S.name)}" aria-label="Pilot name"></label></div></div>
+      <div data-live="net">${uiNetStatus()}</div>
+      <div class="mpcards">
+        <div class="panel mpc"><h3>${uiIc('play')}Quick Match</h3><p>Join a public room with players looking for the same mode, or open one.</p>
+          <div class="chips">${om.map(m => uiChip('mpmode', m.id, m.name, UI.mpMode === m.id)).join('')}</div>
+          <button class="btn pri" data-a="quick">${uiIc('globe')}Find a match</button></div>
+        <div class="panel mpc"><h3>${uiIc('users')}Create Private Room</h3><p>Get a code to share with friends. You choose the settings.</p>
+          <div class="chips">${om.map(m => uiChip('hostset', 'mode:' + m.id, m.name, H.mode === m.id)).join('')}</div>
+          <div class="chips">${uiChip('hostset', 'map:random', 'Random map', H.map === 'random')}${MAPS.map(m => uiChip('hostset', 'map:' + m.id, m.name, H.map === m.id)).join('')}</div>
+          <button class="btn pri" data-a="host">${uiIc('users')}Create room</button></div>
+        <div class="panel mpc"><h3>${uiIc('key')}Join with Code</h3><p>Type the room code a friend gave you.</p>
+          <input class="codein" id="joinCode" maxlength="8" placeholder="CODE" autocapitalize="characters" autocomplete="off" spellcheck="false" data-enter="join" aria-label="Room code">
+          <button class="btn pri" data-a="join">${uiIc('key')}Join room</button></div>
+      </div></div>`;
+  },
+};
+UI_IN.name = v => { const n = String(v).replace(/[^\w .\-]/g, '').trim().slice(0, 16); if (n.length >= 2) { S.name = n; saveSoon(); } };
+UI_ACT.mpmode = v => { UI.mpMode = v; uiRefresh(); };
+UI_ACT.hostset = v => { const [k, x] = v.split(':'); UI.host[k] = /^\d+$/.test(x) ? +x : x; uiRefresh(); };
+async function uiNetCall(fn, ...args) {
+  UI.netErr = '';
+  if (!uiNetOk()) { UI.netErr = 'Online play is not part of this build yet.'; uiNetUpdate(); return; }
+  if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ }
+  UI.netWait = Date.now(); uiNetUpdate();
+  try { const r = await fn(...args); if (r === false) UI.netErr = UI.netErr || 'The room server refused the request.'; }
+  catch (e) { UI.netErr = "Can't connect to the Pulseform room server: " + (e && e.message || e); }
+  uiNetUpdate();
+}
+function uiHostCfg(H) {
+  const m = H.map === 'random' ? pick(MAPS) : MAPBY[H.map] || MAPS[0];
+  return { mode: H.mode, map: H.map === 'random' ? 'random' : m.id, time: 'random', weather: 'random', diff: 'normal', fill: 8, teamSize: 4, timeLimit: H.timeLimit, scoreLimit: (UI_SCORE[H.mode] || [0, 0])[1] || 0, laps: 3 };
+}
+UI_ACT.quick = () => uiNetCall(typeof netQuick === 'function' ? netQuick : null, UI.mpMode);
+UI_ACT.host = () => uiNetCall(typeof netHost === 'function' ? netHost : null, uiHostCfg(UI.host));
+UI_ACT.join = () => { const i = $('joinCode'), c = (i && i.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 3) { UI.netErr = 'Type the room code first.'; uiNetUpdate(); return; } uiNetCall(typeof netJoin === 'function' ? netJoin : null, c); };
+// gameplay calls this whenever NET changes
+function uiNetUpdate() {
+  const N = uiNet();
+  if (N && N.status === 'connecting' && UI.netWait && Date.now() - UI.netWait > 15000 && !UI.netErr) UI.netErr = "Can't reach the Pulseform room server. Check your connection and try again.";
+  if (N && N.status !== 'connecting') UI.netWait = 0;
+  if (uiPlay()) return;
+  if (N && N.status === 'lobby') { if (UI.cur === 'lobby') uiLobbyRender(); else if (UI.cur !== 'none') go('lobby'); return; }
+  if (UI.cur === 'lobby' && (!N || N.status === 'off')) { if (!UI.netErr && N && (N.error || N.err)) UI.netErr = N.error || N.err; go('mp'); return; }
+  if (UI.cur === 'mp') { const s = UI.el && UI.el.querySelector('[data-live="net"]'); if (s) s.innerHTML = uiNetStatus(); }
+}
+function uiChatLog() { const N = uiNet(), L = N && Array.isArray(N.chat) ? N.chat.map(c => ({ name: c.name, text: c.txt != null ? c.txt : c.text })) : UI.chat; return L.length ? L.slice(-30).map(c => `<div><b>${esc(c.name)}</b> ${esc(c.text)}</div>`).join('') : '<div class="dim">Quick chat appears here.</div>'; }
+function uiPeers() {
+  const N = uiNet(), out = []; if (!N) return out;
+  const P = N.peers instanceof Map ? [...N.peers.values()] : Array.isArray(N.peers) ? N.peers : Object.values(N.peers || {});
+  P.forEach(p => out.push(p));
+  if (!out.some(p => p.id === N.id)) out.unshift({ id: N.id, name: S.name, ready: !!N.ready, jet: S.eq.jet, lvl: mtLevel().lvl, title: S.eq.title, banner: S.eq.banner });
+  return out;
+}
+UI_S.lobby = {
+  html() {
+    const N = uiNet() || {}, L = N.lobby || {}, host = !!N.isHost, peers = uiPeers(), me = peers.find(p => p.id === N.id) || {};
+    const others = peers.filter(p => p.id !== N.id), allReady = others.every(p => p.ready);
+    const om = UI_OMODES(), md = MODEBY[L.mode] || om[0], mp = MAPBY[L.map];
+    const set = (lab, body) => `<div class="orow"><label>${lab}</label><div class="chips">${body}</div></div>`;
+    const fillOpt = md.id === 'ffa' || md.id === 'race' ? set('Pilots (bots fill empty seats)', [2, 4, 6, 8].map(n => uiChip('lset', 'fill:' + n, n, (L.fill || 0) === n)).join(''))
+      : md.team ? set('Team size', [1, 2, 3, 4].map(n => uiChip('lset', 'teamSize:' + n, n + ' v ' + n, (L.teamSize || 0) === n)).join('')) : '';
+    const hostUI = host && !N.pub ? set('Mode', om.map(m => uiChip('lset', 'mode:' + m.id, m.name, L.mode === m.id)).join('')) + set('Map', uiChip('lset', 'map:random', 'Random', !mp) + MAPS.map(m => uiChip('lset', 'map:' + m.id, m.name, L.map === m.id)).join(''))
+      + (mp ? set('Time', uiChip('lset', 'time:random', 'Random', !TIMES[L.time]) + mp.times.map(t => uiChip('lset', 'time:' + t, TIMES[t], L.time === t)).join('')) + set('Weather', uiChip('lset', 'weather:random', 'Random', !WEATHERS[L.weather]) + mp.weather.map(w => uiChip('lset', 'weather:' + w, WEATHERS[w], L.weather === w)).join('')) : '')
+      + fillOpt
+      + (md.id !== 'race' && md.id !== 'survival' ? set('Time limit', [180, 300, 480, 600].map(t => uiChip('lset', 'timeLimit:' + t, t / 60 + ' min', L.timeLimit === t)).join('')) : '')
+      + (md.id === 'race' ? set('Laps', [1, 2, 3, 4, 5].map(n => uiChip('lset', 'laps:' + n, n, L.laps === n)).join('')) : '')
+      : `<div class="lsum"><div>${uiIc(md.id)}<b>${md.name}</b></div><div>${uiIc('map')}${mp ? mp.name : 'Random map'}${TIMES[L.time] ? ' · ' + TIMES[L.time] : ''}${WEATHERS[L.weather] ? ' · ' + WEATHERS[L.weather] : ''}</div>${L.timeLimit ? `<div>${uiIc('refresh')}${L.timeLimit / 60} min</div>` : ''}<p class="dim">${N.pub ? 'Public room: the match starts automatically.' : 'The host chooses the settings.'}</p></div>`;
+    return uiHead(N.pub ? 'Public Room' : 'Private Room', 'leave') + `<div class="sb lobby">
+      <div class="codebox"><small>ROOM CODE</small><div class="code" data-live="code">${esc(N.code || '----')}</div>
+        <div class="cb-b"><button class="btn ghost sm" data-a="copycode">${uiIc('copy')}Copy</button>${navigator.share ? `<button class="btn ghost sm" data-a="sharecode">${uiIc('share')}Share</button>` : ''}</div></div>
+      <div class="lcols">
+        <div class="panel"><h3>${uiIc('users')}Pilots <span class="dim">${peers.length}/8</span></h3><div class="plist">${peers.map(p => { const j = JETBY[p.jet] || JETS[0], t = COSBY.title[p.title]; return `<div class="prow" style="${uiBannerCss(p.banner)}"><span class="pl-l">${p.lvl || 1}</span><div class="pl-n"><b>${esc(p.name || 'Pilot')}${p.id === N.hostId ? ' ' + uiIc('crown', 'gold') : ''}${p.id === N.id ? ' <em>you</em>' : ''}</b><small>${esc(j.name)}${t ? ' · ' + esc(t.name) : ''}</small></div><span class="rdy${p.ready ? ' on' : ''}">${p.ready ? 'READY' : 'NOT READY'}</span></div>`; }).join('')}</div></div>
+        <div class="panel"><h3>${uiIc('gear')}Match settings</h3>${hostUI}</div>
+        <div class="panel"><h3>${uiIc('chat')}Quick chat</h3><div class="chatlog scroll">${uiChatLog()}</div><div class="chips qc">${uiChats().map((q, i) => uiChip('qchat', i, esc(q))).join('')}</div></div>
+      </div></div>
+      <footer class="sf"><button class="btn ghost" data-a="leave">${uiIc('close')}Leave</button><button class="btn ${me.ready ? 'good' : 'ghost'}" data-a="ready">${uiIc('check')}${me.ready ? 'Ready!' : 'Ready up'}</button>
+        ${N.pub ? `<span class="sf-w auto" data-live="auto">${uiAutoTxt()}</span>` : host ? `<button class="btn pri big" data-a="lstart"${others.length && !allReady ? ' title="Everyone else must be ready"' : ''}>${uiIc('play')}${others.length ? allReady ? 'Start match' : 'Waiting for ready' : 'Start (bots only)'}</button>` : '<span class="dim sf-w">Waiting for the host to start</span>'}</footer>`;
+  },
+};
+function uiLobbyRender() { uiRefresh(); }
+UI_ACT.lset = v => { const N = uiNet(); if (!N || !N.isHost || typeof netSetLobby !== 'function') return; const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1), c = Object.assign({}, N.lobby || {}); c[k] = /^\d+$/.test(raw) ? +raw : raw;
+  if (k === 'map') { const m = MAPBY[raw]; if (!m || !m.times.includes(c.time)) c.time = 'random'; if (!m || !m.weather.includes(c.weather)) c.weather = 'random'; }
+  const part = { [k]: c[k] }; if (k === 'map') { part.time = c.time; part.weather = c.weather; }
+  netSetLobby(part); uiLobbyRender(); };
+function uiAutoTxt() { const N = uiNet(); return N && N.autoLeft > 0 ? `Match starts in ${Math.ceil(N.autoLeft)} s` : 'Waiting for pilots…'; }
+UI_ACT.ready = () => { const N = uiNet(); if (!N || typeof netReady !== 'function') return; const me = uiPeers().find(p => p.id === N.id); netReady(!(me && me.ready)); setTimeout(uiLobbyRender, 60); };
+UI_ACT.lstart = () => { const N = uiNet(), others = uiPeers().filter(p => p.id !== N.id); if (others.length && !others.every(p => p.ready)) { toast('Not everyone is ready', 'Start when every pilot shows READY.', '#ffb238'); return; } if (typeof netStart === 'function') netStart(); };
+UI_ACT.leave = () => { if (typeof netLeave === 'function') try { netLeave(); } catch (e) { /* already gone */ } UI.chat = []; go('mp'); };
+UI_ACT.qchat = v => { if (typeof netChat === 'function') netChat(+v); };
+function uiCopy(text) {
+  const done = () => toast('Copied', text + ' is on your clipboard.', '#39d0ff');
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => uiCopyOld(text) && done()); else if (uiCopyOld(text)) done();
+}
+function uiCopyOld(t) { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; } }
+UI_ACT.copycode = () => { const N = uiNet(); if (N && N.code) uiCopy(N.code); };
+UI_ACT.sharecode = () => { const N = uiNet(); if (N && N.code && navigator.share) navigator.share({ title: 'SKYBREAK', text: `Fly with me in SKYBREAK! Room code: ${N.code}`, url: location.href.split('?')[0] }).catch(() => {}); };
+
+/* ---------- hangar: its own 3D bay (UI.scene / UI.cam), turntable, drag to rotate, wheel/pinch to zoom ---------- */
+const HG = { scene: null, cam: null, jet: null, jetId: null, lookKey: '', yaw: 2.4, pitch: .22, dist: 1, zoom: 1, drag: null, ptrs: new Map(), spin: true, idleT: 0, burn: false, t: 0, ring: null, sel: null, ready: false };
+function hgCanvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; return t; }
+function hgInit() {
+  if (HG.scene) return;
+  const sc = HG.scene = new THREE.Scene(); sc.background = new THREE.Color('#05080f'); sc.fog = new THREE.Fog('#05080f', 70, 160);
+  HG.cam = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, .5, 400);
+  // a light-box environment, pre-filtered once, so metal paint and the glossy floor have something to reflect
+  try {
+    const pm = new THREE.PMREMGenerator(G.r), es = new THREE.Scene();
+    es.add(new THREE.Mesh(new THREE.BoxGeometry(60, 24, 60), new THREE.MeshBasicMaterial({ color: '#1a1f29', side: THREE.BackSide })));
+    const panel = (x, y, z, w, h, d, k, col) => { const m = new THREE.MeshBasicMaterial({ color: col || '#ffffff' }); m.color.multiplyScalar(k); const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); es.add(b); };
+    for (let i = -2; i <= 2; i++) panel(i * 9, 11.5, 0, 2, .3, 40, 7);
+    panel(0, 4, -29.5, 30, 3, .3, 4, '#7fdcff'); panel(-29.5, 5, 0, .3, 4, 30, 2.5, '#ffc070'); panel(29.5, 6, 6, .3, 6, 14, 3);
+    HG.env = pm.fromScene(es, .035).texture; pm.dispose(); sc.environment = HG.env;
+  } catch (e) { /* no PMREM: plain lighting */ }
+  sc.add(new THREE.HemisphereLight(0x9fb8ff, 0x10141c, .45));
+  const key = new THREE.SpotLight(0xfff3e6, 2.4, 140, .55, .6, 1); key.position.set(22, 34, 26); key.target.position.set(0, 2, 0); sc.add(key); sc.add(key.target);
+  if (G.q && G.q.shadow) { key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; }
+  const rim = new THREE.DirectionalLight(0x39d0ff, 1.5); rim.position.set(-12, 14, -30); sc.add(rim);
+  const fill = new THREE.DirectionalLight(0xffb238, .55); fill.position.set(-30, 6, 12); sc.add(fill);
+  // floor: dark glossy metal with faint panel seams
+  const floorTex = hgCanvasTex(512, 512, (x, w, h) => { x.fillStyle = '#0d131d'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,170,220,.14)'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } x.fillStyle = 'rgba(255,178,56,.35)'; for (let i = 0; i < 8; i++) x.fillRect(i * 64 + 28, 30, 8, 4); });
+  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshStandardMaterial({ map: floorTex, color: '#9fb0c8', metalness: .85, roughness: .26, envMapIntensity: 1.1 }));
+  floor.rotation.x = -PI / 2; floor.receiveShadow = true; sc.add(floor);
+  // turntable with a glowing rim
+  const tt = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.6, .5, 72), new THREE.MeshStandardMaterial({ color: '#2a3442', metalness: .9, roughness: .3 })); tt.position.y = .25; tt.receiveShadow = true; sc.add(tt);
+  const ttTop = new THREE.Mesh(new THREE.CircleGeometry(12.6, 72), new THREE.MeshStandardMaterial({ map: hgCanvasTex(512, 512, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, '#1c2533'); g.addColorStop(1, '#121a26'); x.fillStyle = g; x.fillRect(0, 0, w, w); x.strokeStyle = 'rgba(57,208,255,.25)'; x.lineWidth = 2; for (let r = 60; r < w / 2; r += 50) { x.beginPath(); x.arc(w / 2, w / 2, r, 0, TAU); x.stroke(); } }), metalness: .7, roughness: .35 }));
+  ttTop.rotation.x = -PI / 2; ttTop.position.y = .51; ttTop.receiveShadow = true; sc.add(ttTop); HG.tt = ttTop;
+  HG.ring = new THREE.Mesh(new THREE.TorusGeometry(13.35, .12, 8, 120), new THREE.MeshBasicMaterial({ color: '#39d0ff', toneMapped: false })); HG.ring.rotation.x = PI / 2; HG.ring.position.y = .5; sc.add(HG.ring);
+  const glowRing = new THREE.Mesh(new THREE.RingGeometry(13.4, 17, 72), new THREE.MeshBasicMaterial({ map: hgCanvasTex(256, 8, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(57,208,255,.55)'); g.addColorStop(1, 'rgba(57,208,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  // RingGeometry UVs are planar, so map the gradient radially with a tiny shader-free trick: use vertex colours instead
+  const pos = glowRing.geometry.attributes.position, col = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { const r = Math.hypot(pos.getX(i), pos.getY(i)), k = Math.pow(1 - cl((r - 13.4) / 3.6, 0, 1), 2) * .6; col[i * 3] = .22 * k; col[i * 3 + 1] = .82 * k; col[i * 3 + 2] = k; }
+  glowRing.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3)); glowRing.material.map = null; glowRing.material.vertexColors = true;
+  glowRing.rotation.x = -PI / 2; glowRing.position.y = .03; sc.add(glowRing);
+  // the bay: curved wall with light ribs and stencilled markings
+  const wallTex = hgCanvasTex(1024, 256, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#05080d'); g.addColorStop(.55, '#111a27'); g.addColorStop(1, '#0a0f17'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 16; i++) { const px = i * 64; x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(px, 0, 3, h); x.fillStyle = i % 4 === 0 ? 'rgba(130,220,255,.95)' : 'rgba(160,190,230,.18)'; x.fillRect(px + 30, 40, i % 4 === 0 ? 4 : 2, h - 90); }
+    x.fillStyle = 'rgba(255,178,56,.85)'; for (let i = 0; i < 64; i++) { x.save(); x.translate(i * 16, h - 34); x.transform(1, 0, -.6, 1, 0, 0); x.fillRect(0, 0, 8, 12); x.restore(); }
+    x.font = '900 34px Orbitron, Arial Black, sans-serif'; x.fillStyle = 'rgba(200,225,255,.22)'; x.fillText('BAY 07', 90, 30); x.fillText('SKYBREAK', 600, 30);
+  });
+  wallTex.wrapS = THREE.RepeatWrapping; wallTex.repeat.set(2, 1);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(70, 70, 34, 64, 1, true), new THREE.MeshBasicMaterial({ map: wallTex, side: THREE.BackSide })); wall.position.y = 16; sc.add(wall);
+  const strips = new THREE.Group(), sm = new THREE.MeshBasicMaterial({ color: '#cfe9ff', toneMapped: false }), sg = new THREE.BoxGeometry(1.2, .25, 60);
+  for (let i = -3; i <= 3; i++) { const s = new THREE.Mesh(sg, sm); s.position.set(i * 10, 30, 0); strips.add(s); } sc.add(strips);
+  // soft contact shadow under the jet
+  HG.blob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: hgCanvasTex(128, 128, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false }));
+  HG.blob.rotation.x = -PI / 2; HG.blob.position.y = .53; sc.add(HG.blob);
+  HG.turn = new THREE.Group(); sc.add(HG.turn); HG.turn.add(HG.blob);
+  HG.ready = true;
+}
+// a simple stand-in model when 15-jets is missing, so the hangar still shows something sensible
+function uiFallbackJet(jet, look) {
+  const g = new THREE.Group(), L = jet.look, c0 = L.col[0], c1 = L.col[1], len = L.len, span = L.span;
+  const body = mat(c0, { metalness: .5, roughness: .38 }), acc = mat(c1, { metalness: .4, roughness: .4 }), dark = mat('#111822', { metalness: .6, roughness: .3 });
+  const fus = new THREE.Mesh(new THREE.CylinderGeometry(len * .055, len * .07, len * .72, 14), body); fus.rotation.x = PI / 2; g.add(fus);
+  const nose = new THREE.Mesh(new THREE.ConeGeometry(len * .055, len * .26, 14), body); nose.rotation.x = -PI / 2; nose.position.z = -len * .49; g.add(nose);
+  const can = new THREE.Mesh(new THREE.SphereGeometry(len * .05, 14, 10), mat('#16324a', { metalness: .9, roughness: .1 })); can.scale.set(1, .8, 2.6); can.position.set(0, len * .05, -len * .2); g.add(can);
+  const wing = (sx, sweep, w, z, mt) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(sx * w, sweep); s.lineTo(sx * w, sweep + len * .08); s.lineTo(0, len * .32); s.closePath(); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .18, bevelEnabled: false }), mt); m.rotation.x = PI / 2; m.position.set(0, 0, z); return m; };
+  const sw = L.wing === 'forward' ? -len * .05 : L.wing === 'straight' ? len * .05 : len * .2;
+  g.add(wing(1, sw, span / 2, -len * .12, body)); g.add(wing(-1, sw, span / 2, -len * .12, body));
+  g.add(wing(1, len * .06, span * .18, len * .22, acc)); g.add(wing(-1, len * .06, span * .18, len * .22, acc));
+  const fin = new THREE.Mesh(new THREE.BoxGeometry(.18, len * .16, len * .16), acc); fin.position.set(0, len * .1, len * .28); fin.rotation.x = -.35; g.add(fin);
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(len * .05, len * .045, len * .06, 12, 1, true), dark); noz.rotation.x = PI / 2; noz.position.z = len * .38; g.add(noz);
+  const ec = ENGINES.find(e => e.id === look.engine) || ENGINES[0], flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: ec.c === 'rainbow' ? '#ffffff' : ec.c, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  flame.position.z = len * .42; flame.scale.setScalar(len * .12); g.add(flame);
+  g.userData = { jet: jet.id, len, span, setFx: s => { const k = s.boost ? 2.6 + Math.sin(s.t * 40) * .2 : .9 + s.thr * .6; flame.scale.set(len * .1 * k, len * .1 * k, 1); flame.position.z = len * (.4 + (k - 1) * .03); }, fallback: true };
+  return g;
+}
+function hgLook() {
+  const id = HG.jetId, base = Object.assign({}, lookOf(id)), sel = HG.sel;
+  if (sel && ['paint', 'engine', 'trail', 'cockpit', 'fx'].includes(sel.k)) base[sel.k] = sel.id;
+  return base;
+}
+function hgModel() {
+  if (!HG.ready) return;
+  const look = hgLook(), key = HG.jetId + JSON.stringify(look); if (key === HG.lookKey && HG.jet) return; HG.lookKey = key;
+  if (HG.jet) { HG.turn.remove(HG.jet); if (typeof disposeJet === 'function' && !HG.jet.userData.fallback) try { disposeJet(HG.jet); } catch (e) { /* ignore */ } else HG.jet.traverse(o => { if (o.geometry) o.geometry.dispose(); }); HG.jet = null; }
+  let g = null;
+  if (typeof makeJet === 'function') { try { g = makeJet(HG.jetId, look, 0); } catch (e) { console.error(e); g = null; } }
+  if (!g) g = uiFallbackJet(JETBY[HG.jetId], look);
+  const holder = new THREE.Group(); holder.add(g);
+  const box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), mx = Math.max(size.x, size.z, 1);
+  const k = 19 / mx; holder.scale.setScalar(k); g.position.set(-c.x, -box.min.y + .9 / k, -c.z);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  HG.jet = holder; HG.fx = g.userData && g.userData.setFx; HG.turn.add(holder);
+  HG.h = size.y * k * .5 + .9; HG.dist = 30 + size.y * k * .6;
+  HG.blob.scale.set(size.x * k * 1.1, size.z * k * 1.1, 1);
+}
+function hgShow() { hgInit(); if (!HG.jetId) HG.jetId = S.eq.jet; UI.scene = HG.scene; UI.cam = HG.cam; HG.cam.aspect = innerWidth / innerHeight; HG.cam.updateProjectionMatrix(); hgModel(); uiMus('hangar'); }
+function hgHide() { UI.scene = null; UI.cam = null; HG.burn = false; }
+function hgStep(dt) {
+  if (!HG.ready || UI.scene !== HG.scene) return;
+  HG.t += dt;
+  if (!HG.drag && HG.ptrs.size === 0) { HG.idleT += dt; if (HG.idleT > 2.5) HG.yaw += dt * .22 * Math.min(1, (HG.idleT - 2.5)); }
+  HG.turn.rotation.y = HG.yaw; HG.tt.rotation.z = HG.yaw;
+  const portrait = innerHeight > innerWidth * 1.1, wide = innerWidth > 900;
+  const d = HG.dist * HG.zoom * (portrait ? 1.6 : 1), p = HG.pitch;
+  // frame the model in the part of the screen the panels leave free
+  const shiftX = portrait ? 0 : wide ? -d * .14 : d * .2, shiftY = portrait ? -d * .2 : 0;
+  const cy = .55; HG.cam.position.set(Math.sin(cy) * Math.cos(p) * d, HG.h + Math.sin(p) * d, Math.cos(cy) * Math.cos(p) * d);
+  HG.cam.lookAt(0, HG.h * .8, 0);
+  if (shiftX || shiftY) { HG.cam.translateX(shiftX * .6); HG.cam.translateY(shiftY * .5); }
+  HG.ring.material.color.setHSL(.53, 1, .5 + .12 * Math.sin(HG.t * 2.2));
+  if (HG.fx) try { HG.fx({ thr: HG.burn ? 1 : .35, boost: HG.burn, t: HG.t, bank: 0, dmg: 0, shield: 0, shieldHit: 0 }); } catch (e) { /* model without fx */ }
+}
+function hgStage(el) {
+  const st = el.querySelector('.hg-stage'); if (!st) return;
+  st.addEventListener('pointerdown', e => { HG.ptrs.set(e.pointerId, [e.clientX, e.clientY]); st.setPointerCapture(e.pointerId); HG.idleT = 0; if (HG.ptrs.size === 2) { const [a, b] = [...HG.ptrs.values()]; HG.pinch = [Math.hypot(a[0] - b[0], a[1] - b[1]), HG.zoom]; } });
+  st.addEventListener('pointermove', e => {
+    const o = HG.ptrs.get(e.pointerId); if (!o) return;
+    if (HG.ptrs.size === 1) { HG.yaw -= (e.clientX - o[0]) * .008; HG.pitch = cl(HG.pitch + (e.clientY - o[1]) * .005, .02, .9); }
+    HG.ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (HG.ptrs.size === 2 && HG.pinch) { const [a, b] = [...HG.ptrs.values()], dd = Math.hypot(a[0] - b[0], a[1] - b[1]); HG.zoom = cl(HG.pinch[1] * HG.pinch[0] / Math.max(20, dd), .55, 1.6); }
+    HG.idleT = 0;
+  });
+  const up = e => { HG.ptrs.delete(e.pointerId); if (HG.ptrs.size < 2) HG.pinch = null; };
+  st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
+  st.addEventListener('wheel', e => { e.preventDefault(); HG.zoom = cl(HG.zoom * (1 + Math.sign(e.deltaY) * .08), .55, 1.6); HG.idleT = 0; }, { passive: false });
+}
+const uiOwned = (k, id) => S.owned[k].includes(id);
+function uiItemState(k, it) {
+  const L = mtLevel().lvl;
+  if (uiOwned(k, it.id)) return { own: true };
+  if (it.ach) { const a = ACH_ITEM[k + ':' + it.id]; return { lock: 'ach', why: a ? `Achievement: ${a.name} (${a.desc})` : 'Achievement reward' }; }
+  if (it.season) { const T = SEASON_TIERS.find(t => t.item && t.item[1] === it.id); return { lock: 'season', why: `Season reward, tier ${T ? T.t : '?'}` }; }
+  if (k === 'title' && it.lvl) return { lock: 'lvl', why: `Reach pilot level ${it.lvl}` };
+  const need = k === 'jet' ? it.lvl : it.lvl || 0;
+  if (need && L < need) return { lock: 'lvl', why: `Reach pilot level ${need}`, price: it.price };
+  return { price: it.price || 0, afford: S.credits >= (it.price || 0) };
+}
+function uiEquipped(k, id) { if (k === 'jet' || k === 'banner' || k === 'title') return S.eq[k] === id; return lookOf(HG.jetId)[k] === id; }
+UI_S.hangar = {
+  html() {
+    const tab = UI.hgTab, list = tab === 'jet' ? JETS : COS[tab];
+    const sel = HG.sel && HG.sel.k === tab ? HG.sel.id : tab === 'jet' ? HG.jetId : tab === 'banner' || tab === 'title' ? S.eq[tab] : lookOf(HG.jetId)[tab];
+    const it = (tab === 'jet' ? JETBY : COSBY[tab])[sel] || list[0], st = uiItemState(tab, it), eq = uiEquipped(tab, it.id);
+    const rows = list.map(x => { const s = uiItemState(tab, x), e = uiEquipped(tab, x.id);
+      const tag = e ? `<span class="tg eq">${uiIc('check')}Equipped</span>` : s.own ? '<span class="tg own">Owned</span>' : s.lock ? `<span class="tg lk">${uiIc('lock')}${s.lock === 'lvl' ? 'Lvl ' + (x.lvl || '') : s.lock === 'ach' ? 'Achievement' : 'Season'}</span>` : `<span class="tg pr">${uiIc('coin')}${fmt(x.price || 0)}</span>`;
+      return `<button class="item${x.id === it.id ? ' on' : ''}${s.lock ? ' locked' : ''}" data-a="hgsel" data-v="${x.id}" style="--r:${UI_RAR[x.r || 1]}">${tab === 'jet' ? `<i class="sw jt">${uiJetSvg(x)}</i>` : uiSwatch(tab, x)}<span class="it-n"><b>${esc(x.name)}</b><small>${tab === 'jet' ? esc(x.cls) : tab === 'title' ? '“' + esc(x.name) + '”' : ['', 'Common', 'Common', 'Rare', 'Epic', 'Legendary'][x.r || 1]}</small></span>${tag}</button>`; }).join('');
+    let det = '';
+    if (tab === 'jet') det = `<div class="stats">${Object.keys(UI_STATN).map(k => `<div class="srow"><span>${UI_STATN[k]}</span><div class="sbar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < it.st[k] ? 'on' : ''}"></i>`).join('')}</div><b>${it.st[k]}</b></div>`).join('')}</div><p class="desc">${esc(it.desc)}</p>`;
+    else if (tab === 'banner' || tab === 'title') det = `<div class="prevcard">${uiPilotCardPreview(tab, it.id)}</div>`;
+    else det = `<p class="desc">${tab === 'paint' ? 'Paint scheme for this jet.' : tab === 'engine' ? 'Engine and afterburner glow colour.' : tab === 'trail' ? 'Contrail left behind at speed.' : tab === 'cockpit' ? 'Cockpit trim and instrument colours (cockpit view).' : 'A special effect when boosting and flying.'} Each jet keeps its own look. Previewing on <b>${esc(JETBY[HG.jetId].name)}</b>.</p>`;
+    let btn;
+    if (eq) btn = `<button class="btn good" disabled>${uiIc('check')}Equipped</button>`;
+    else if (st.own) btn = `<button class="btn pri" data-a="hgequip">${uiIc('check')}Equip</button>`;
+    else if (st.lock) btn = `<button class="btn ghost" disabled>${uiIc('lock')}${esc(st.why)}</button>`;
+    else btn = `<button class="btn buy${st.afford ? '' : ' poor'}" data-a="hgbuy">${uiIc('coin')}Buy · ${fmt(st.price)}</button>`;
+    return uiHead('Hangar') + `<div class="hg">
+      <div class="hg-stage" aria-label="Drag to rotate, scroll or pinch to zoom"></div>
+      <div class="hg-side panel"><div class="tabs scrollx">${UI_TABS.map(([k, n]) => `<button class="tab${k === tab ? ' on' : ''}" data-a="hgtab" data-v="${k}">${n}</button>`).join('')}</div>
+        <div class="hg-list scroll">${rows}</div></div>
+      <div class="hg-info panel"><div class="hi-h"><div><small>${tab === 'jet' ? esc(it.cls) : UI_TABS.find(t => t[0] === tab)[1]}</small><h3>${esc(it.name)}</h3></div>
+        <div class="hi-tools"><button class="btn ghost sm${HG.burn ? ' on' : ''}" data-a="hgburn" title="Afterburner preview">${uiIc('fire')}<span>Afterburner</span></button><button class="btn ghost sm" data-a="hgview" title="Reset view">${uiIc('refresh')}</button></div></div>
+        <div class="hi-b scroll">${det}</div><div class="hi-act">${btn}</div></div>
+      <div class="hg-hint">${uiIc('eye')}Drag to rotate · scroll or pinch to zoom</div></div>`;
+  },
+  mount(el, arg, re) { if (!re) { HG.sel = null; HG.jetId = S.eq.jet; } hgShow(); hgStage(el); const on = el.querySelector('.item.on'); if (on && !re) on.scrollIntoView({ block: 'nearest' }); },
+};
+function uiPilotCardPreview(k, id) { const keep = S.eq[k]; S.eq[k] = id; const h = uiPilotCard(true); S.eq[k] = keep; return h; }
+UI_ACT.hgtab = v => { UI.hgTab = v; HG.sel = null; hgModel(); uiRefresh(); const l = UI.el && UI.el.querySelector('.hg-list'); if (l) l.scrollTop = 0; const on = UI.el && UI.el.querySelector('.item.on'); if (on) on.scrollIntoView({ block: 'nearest' }); };
+UI_ACT.hgsel = v => { if (UI.hgTab === 'jet') { HG.jetId = v; HG.sel = null; } else HG.sel = { k: UI.hgTab, id: v }; hgModel(); uiRefresh(); uiSnd('select'); };
+UI_ACT.hgburn = () => { HG.burn = !HG.burn; if (HG.burn) uiSnd('boost'); uiRefresh(); };
+UI_ACT.hgview = () => { HG.yaw = 2.4; HG.pitch = .22; HG.zoom = 1; HG.idleT = 0; };
+function uiHgCur() { const k = UI.hgTab; return { k, id: k === 'jet' ? HG.jetId : HG.sel && HG.sel.k === k ? HG.sel.id : k === 'banner' || k === 'title' ? S.eq[k] : lookOf(HG.jetId)[k] }; }
+UI_ACT.hgequip = () => {
+  const { k, id } = uiHgCur(); if (!uiOwned(k, id)) return;
+  if (k === 'jet' || k === 'banner' || k === 'title') S.eq[k] = id; else lookOf(HG.jetId)[k] = id;
+  if (k !== 'jet' && k !== 'banner' && k !== 'title') HG.sel = null;
+  saveSoon(); uiSnd('select'); uiRefresh();
+};
+UI_ACT.hgbuy = () => {
+  const { k, id } = uiHgCur(), it = (k === 'jet' ? JETBY : COSBY[k])[id], st = uiItemState(k, it);
+  if (st.own || st.lock) return;
+  if (!spend(st.price)) { toast('Not enough credits', `You need ${fmt(st.price - S.credits)} more. Win matches and finish challenges to earn them.`, '#ff4b5c'); return; }
+  S.owned[k].push(id); uiSnd('buy'); toast('Purchased ' + it.name, 'Equipped and ready.', '#ffb238');
+  UI_ACT.hgequip(); mtAchCheck(); save(); uiLive();
+};
+
+/* ---------- the menu background: a cinematic fly-by over a real map (fallback: an animated CSS sky) ---------- */
+const UB = { on: false, world: null, jets: [], trails: [], t: 0, shot: 0, shotT: 0, building: false, fallback: false, c: null, base: 600, camP: null, camL: null };
+function ubFallback() { UB.fallback = true; document.body.classList.add('ub-fb'); }
+async function ubBuild(onProg) {
+  if (typeof buildWorld !== 'function' || !G.r) { ubFallback(); return; }
+  UB.building = true; document.body.classList.add('ub-fb');
+  try {
+    const n = ((+S.seen.menuMap || 0) + 1) % MAPS.length; S.seen.menuMap = n; saveSoon();
+    const m = MAPS[n], time = pick(m.times.filter(t => t !== 'night')) || m.times[0], weather = m.weather[R() < .65 ? 0 : 1] || m.weather[0];
+    await buildWorld(m.id, { menu: true, time, weather, seed: 1 + n, onProg });
+    UB.world = typeof WORLD !== 'undefined' ? WORLD : null; UB.fallback = false; document.body.classList.remove('ub-fb');
+    ubJets();
+  } catch (e) { console.error(e); ubFallback(); }
+  UB.building = false;
+}
+function ubJets() {
+  ubClear();
+  const W = UB.world, gy = (x, z) => typeof groundY === 'function' ? groundY(x, z) : 0;
+  let top = 0; for (let a = 0; a < TAU; a += .4) top = Math.max(top, gy(Math.cos(a) * 900, Math.sin(a) * 600));
+  UB.base = Math.max(top + 260, W && W.water != null ? W.water + 320 : 0, 380);
+  const ids = [S.eq.jet, pick(JETS).id, pick(JETS).id];
+  if (typeof makeJet !== 'function') return;
+  ids.forEach((id, i) => {
+    let g = null; try { g = makeJet(id, i === 0 ? lookOf(id) : { paint: pick(PAINTS.filter(p => !p.ach && !p.season)).id, engine: pick(ENGINES).id, trail: 't0', cockpit: 'c0', fx: 'f0' }, 1); } catch (e) { console.error(e); }
+    if (!g) return; G.scene.add(g);
+    const tr = [];
+    if (typeof trailMake === 'function') { const T = COSBY.trail[(i === 0 ? lookOf(id).trail : 't0')] || TRAILS[0]; try { const tips = g.userData.tips || []; (tips.length ? tips.slice(0, 2) : [null]).forEach(tp => tr.push({ h: trailMake(T.kind, T.c, .9), tp })); } catch (e) { /* no trails */ } }
+    UB.jets.push({ g, i, ph: i === 2 ? PI : -i * .07, lat: i === 1 ? 26 : 0, alt: i * 9, tr, prev: new THREE.Vector3(), bank: 0 });
+  });
+  UB.on = true;
+}
+function ubClear() {
+  UB.jets.forEach(j => { if (j.g.parent) j.g.parent.remove(j.g); if (typeof trailKill === 'function') j.tr.forEach(t => { try { trailKill(t.h); } catch (e) { /* gone */ } }); if (typeof disposeJet === 'function') try { disposeJet(j.g); } catch (e) { /* ignore */ } });
+  UB.jets = []; UB.on = false;
+}
+function ubHide() { ubClear(); }
+// back in the menus: rebuild if a match replaced the world, else put the fly-by back
+function ubEnsure() {
+  if (UB.building || UB.fallback && typeof buildWorld !== 'function') return;
+  const W = typeof WORLD !== 'undefined' ? WORLD : null;
+  if (!W || W !== UB.world) { ubClear(); ubBuild(); return; }
+  if (!UB.jets.length) ubJets();
+}
+// a figure-of-eight racetrack in the sky
+function ubPath(t, j, out) {
+  const a = t * .085 + j.ph;
+  out.set(Math.sin(a) * 1100, UB.base + j.alt + Math.sin(a * 2 + 1) * 70, Math.sin(a * 2) * 520);
+  if (j.lat) { const a2 = a + .01; const dx = Math.cos(a) * 1100, dz = Math.cos(a * 2) * 1040, l = Math.hypot(dx, dz) || 1; out.x += -dz / l * j.lat; out.z += dx / l * j.lat; void a2; }
+  return out;
+}
+function menuStep(dt) {
+  uiFpsStep(dt);
+  if (UI.cur === 'lobby') { UI.lobT = (UI.lobT || 0) + dt; if (UI.lobT > .25) { UI.lobT = 0; const a = UI.el && UI.el.querySelector('[data-live="auto"]'); if (a) a.textContent = uiAutoTxt(); } }
+  if (UI.cur === 'mp' && UI.netWait && Date.now() - UI.netWait > 15000) uiNetUpdate();
+  if (UI.scene === HG.scene && HG.scene) { hgStep(dt); return; }
+  if (!UB.on || !UB.jets.length || !G.cam) return;
+  UB.t += dt; const t = UB.t;
+  const P = V1, N = V2, Q = QQ;
+  for (const j of UB.jets) {
+    ubPath(t, j, P); ubPath(t + .12, j, N);
+    j.g.position.copy(P);
+    M4.lookAt(P, N, THREE.Object3D.DefaultUp); Q.setFromRotationMatrix(M4);
+    const dir = V3.subVectors(N, P).normalize(), turn = j.prevDir ? (j.prevDir.x * dir.z - j.prevDir.z * dir.x) / Math.max(dt, 1e-3) : 0;
+    j.prevDir = (j.prevDir || new THREE.Vector3()).copy(dir);
+    j.bank = damp(j.bank, cl(-turn * 2.2, -1.2, 1.2), 3, dt);
+    QQ2.setFromAxisAngle(V4.set(0, 0, 1), j.bank); j.g.quaternion.copy(Q).multiply(QQ2);
+    const boost = Math.sin(t * .3 + j.i * 2) > .75;
+    if (j.g.userData.setFx) try { j.g.userData.setFx({ thr: .75, boost, t, bank: cl(j.bank, -1, 1), dmg: 0, shield: 0, shieldHit: 0 }); } catch (e) { /* ignore */ }
+    if (typeof trailPush === 'function') j.tr.forEach(tr => { const w = tr.tp ? V4.copy(tr.tp).applyMatrix4(j.g.matrixWorld) : V4.copy(P); try { trailPush(tr.h, w, true); } catch (e) { /* ignore */ } });
+  }
+  // camera shots: chase, wide orbit, side tracking, fixed fly-past
+  UB.shotT += dt; if (UB.shotT > 9) { UB.shotT = 0; UB.shot = (UB.shot + 1) % 4; UB.cut = true; const sh = $('uiShade'); if (sh) { sh.classList.remove('cut'); void sh.offsetWidth; sh.classList.add('cut'); } }
+  const lead = UB.jets[0], lp0 = lead.g.position, fw = V3.set(0, 0, -1).applyQuaternion(lead.g.quaternion), cp = V4;
+  if (!UB.camP) { UB.camP = new THREE.Vector3(); UB.camL = new THREE.Vector3(); UB.cut = true; }
+  if (UB.shot === 0) cp.copy(lp0).addScaledVector(fw, -46).add(V2.set(0, 11, 0));
+  else if (UB.shot === 1) cp.set(Math.cos(t * .04) * 1700, UB.base + 340, Math.sin(t * .04) * 1700);
+  else if (UB.shot === 2) { const rt = V2.set(1, 0, 0).applyQuaternion(lead.g.quaternion); cp.copy(lp0).addScaledVector(rt, 55).addScaledVector(fw, 22).add(V1.set(0, 6, 0)); }
+  else { if (UB.cut) { ubPath(t + 5, lead, UB.fixed || (UB.fixed = new THREE.Vector3())); UB.fixed.y += 18; UB.fixed.x += 40; } cp.copy(UB.fixed); }
+  if (typeof groundY === 'function') cp.y = Math.max(cp.y, groundY(cp.x, cp.z) + 25);
+  if (UB.cut) { UB.camP.copy(cp); UB.camL.copy(lp0); UB.cut = false; }
+  else { UB.camP.lerp(cp, 1 - Math.exp(-(UB.shot === 3 ? 20 : 4) * dt)); UB.camL.lerp(lp0, 1 - Math.exp(-8 * dt)); }
+  G.cam.position.copy(UB.camP); G.cam.lookAt(UB.camL);
+  if (typeof sunFollow === 'function') sunFollow(G.cam.position);
+}
+
+/* ---------- maps ---------- */
+UI_S.maps = {
+  html() {
+    return uiHead('Maps') + `<div class="sb"><div class="mapgrid">${MAPS.map(m => {
+      const pm = (S.st.perMap || {})[m.id] || { m: 0, w: 0, k: 0 }, r = k => S.recs[k] ? mtRecFmt(k, S.recs[k].v) : '—';
+      return `<div class="panel mapc"><div class="mc-art" style="background-image:url(${uiMapArt(m.id)})"><b>${m.name}</b></div>
+        <div class="mc-b"><p>${esc(m.desc)}</p>
+        <div class="mc-tags">${m.times.map(t => `<span>${TIMES[t]}</span>`).join('')}${m.weather.map(w => `<span class="w">${WEATHERS[w]}</span>`).join('')}</div>
+        <div class="mc-recs"><div><small>Matches</small><b>${fmt(pm.m)}</b></div><div><small>Wins</small><b>${fmt(pm.w)}</b></div><div><small>Takedowns</small><b>${fmt(pm.k)}</b></div><div><small>Best lap</small><b>${r('lap-' + m.id)}</b></div><div><small>Course</small><b>${r('course-' + m.id)}</b></div></div>
+        <button class="btn pri" data-a="flymap" data-v="${m.id}">${uiIc('play')}Fly here</button></div></div>`; }).join('')}</div></div>`;
+  },
+};
+UI_ACT.flymap = v => go('sp', { map: v });
+
+/* ---------- challenges: daily, weekly, achievements, season ---------- */
+function uiChCard(c, set) {
+  const p = Math.min(c.n, set.prog[c.id] || 0), d = !!set.done[c.id];
+  return `<div class="chc${d ? ' done' : ''}"><div class="chc-i">${uiIc(d ? 'check' : c.mode ? c.mode : 'star')}</div><div class="chc-b"><b>${esc(c.name)}</b>${uiBar(p / c.n, d ? '#45e08a' : '')}<small>${d ? 'Complete · reward paid' : fmt(p) + ' / ' + fmt(c.n)}</small></div><div class="chc-r"><span>${uiIc('coin')}${fmt(c.cred)}</span><span class="xp">+${fmt(c.xp)} XP</span></div></div>`;
+}
+UI_S.chal = {
+  html() {
+    rollChallenges(); const tab = UI.chTab, now = new Date();
+    let body = '';
+    if (tab === 'daily') body = `<p class="sub">Three new challenges every day · ${uiResetIn()}</p>` + S.daily.list.map(c => uiChCard(c, S.daily)).join('');
+    else if (tab === 'weekly') { const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (7 - ((now.getDay() + 6) % 7))), dd = Math.ceil((end - now) / 864e5); body = `<p class="sub">Five bigger missions every week · resets in ${dd} day${dd > 1 ? 's' : ''}</p>` + S.weekly.list.map(c => uiChCard(c, S.weekly)).join(''); }
+    else if (tab === 'ach') {
+      const got = ACH_LIST.filter(a => S.ach[a.id]).length;
+      body = `<p class="sub">${got} of ${ACH_LIST.length} unlocked</p><div class="achgrid">` + ACH_LIST.map(a => { const d = !!S.ach[a.id]; let v = 0; try { v = a.get(); } catch (e) { v = 0; } const it = a.item ? COSBY[a.item[0]][a.item[1]] : null;
+        return `<div class="ach${d ? ' done' : ''}"><div class="ach-i">${uiIc(d ? 'star' : 'lock')}</div><div class="ach-b"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small>${d ? '' : uiBar(v / a.goal)}<span class="ach-r">${uiIc('coin')}${fmt(a.cred)}${it ? ` · <em>${esc(it.name)}</em>` : ''}</span></div></div>`; }).join('') + '</div>';
+    } else {
+      const se = mtSeason(), tier = mtSeasonTier(), into = S.season.xp - tier * SEASON_XP, days = Math.max(0, Math.ceil((se.ends - now) / 864e5));
+      body = `<div class="seas"><div class="se-h"><div><small>FREE SEASON TRACK</small><h3>Season ${se.n}</h3><p class="dim">Ends in ${days} days · earn season XP from every match and challenge</p></div><div class="se-t"><b>${tier}</b><small>/ 30</small></div></div>
+        ${tier < 30 ? uiBar(into / SEASON_XP, '#ff4fa3') + `<p class="dim">${fmt(into)} / ${fmt(SEASON_XP)} XP to tier ${tier + 1}</p>` : '<p class="good">Track complete. See you next season!</p>'}
+        <div class="track scrollx">${SEASON_TIERS.map(T => { const got = S.season.claimed.includes(T.t), it = T.item ? COSBY[T.item[0]][T.item[1]] : null;
+          return `<div class="tier${got ? ' got' : ''}${T.t === tier + 1 ? ' next' : ''}${it ? ' big' : ''}"><small>${T.t}</small>${it ? uiSwatch(T.item[0], it) + `<b>${esc(it.name)}</b>` : `<i class="tc">${uiIc('coin')}</i><b>${fmt(T.cred)}</b>`}${got ? uiIc('check', 'ok') : ''}</div>`; }).join('')}</div></div>`;
+    }
+    return uiHead('Challenges') + `<div class="sb"><div class="tabs">${[['daily', 'Daily'], ['weekly', 'Weekly'], ['ach', 'Achievements'], ['season', 'Season']].map(([k, n]) => `<button class="tab${k === tab ? ' on' : ''}" data-a="chtab" data-v="${k}">${n}</button>`).join('')}</div><div class="chl">${body}</div></div>`;
+  },
+  mount(el) { const n = el.querySelector('.tier.next'); if (n) n.scrollIntoView({ inline: 'center', block: 'nearest' }); },
+};
+UI_ACT.chtab = v => { UI.chTab = v; uiRefresh(); };
+
+/* ---------- leaderboards: personal records always; the global board only when the site answers ---------- */
+UI_S.lb = {
+  html() {
+    const keys = Object.keys(S.recs).sort((a, b) => mtRecLabel(a).localeCompare(mtRecLabel(b)));
+    const recs = keys.length ? keys.map(k => `<div class="rrow"><span>${esc(mtRecLabel(k))}</span><b>${mtRecFmt(k, S.recs[k].v)}</b><small>${new Date(S.recs[k].t).toLocaleDateString()}</small></div>`).join('') : '<p class="dim">No records yet. Finish a match and your bests appear here.</p>';
+    return uiHead('Leaderboards') + `<div class="sb lbs"><div class="panel"><h3>${uiIc('user')}Personal records</h3>${recs}</div>
+      <div class="panel"><h3>${uiIc('globe')}Global · best match rating</h3><div class="tabs">${[['best', 'All time'], ['day', 'Today']].map(([k, n]) => `<button class="tab${k === UI.lbTab ? ' on' : ''}" data-a="lbtab" data-v="${k}">${n}</button>`).join('')}<button class="tab" data-a="lbref" aria-label="Refresh">${uiIc('refresh')}</button></div>
+      <div class="glb" data-live="glb"><div class="nstat busy"><i class="spin"></i>Asking the Pulseform leaderboard…</div></div>
+      <p class="dim small">Match rating = takedowns, objectives and wins, scaled by difficulty. Your best rating: <b>${S.recs.rating ? fmt(S.recs.rating.v) : '—'}</b></p></div></div>`;
+  },
+  mount(el, a, re) { uiLbLoad(false); },
+};
+async function uiLbLoad(force) {
+  const k = UI.lbTab === 'best' ? 'best' : mtEtDay(), r = await mtLbGet(k, force), box = UI.cur === 'lb' && UI.el && UI.el.querySelector('[data-live="glb"]'); if (!box) return;
+  if (!r.ok) { box.innerHTML = `<div class="nstat">${uiIc('globe')}<div><b>Global leaderboards go live when SKYBREAK is on Pulseform.</b><small>${r.why === 'offline' ? 'The leaderboard server could not be reached.' : 'The leaderboard server does not list this game yet.'} Your personal records are saved on this device.</small></div></div>`; return; }
+  box.innerHTML = r.top.length ? r.top.map((x, i) => `<div class="rrow g${i < 3 ? ' top' + i : ''}"><span class="rk">${i + 1}</span><span>${esc(x.n)}</span><b>${fmt(x.t)}</b></div>`).join('') + (r.me ? `<div class="rrow me"><span class="rk">${r.me.rank}</span><span>You</span><b>${fmt(r.me.t)}</b></div>` : '') : '<p class="dim">No ratings on this board yet. Be the first!</p>';
+}
+UI_ACT.lbtab = v => { UI.lbTab = v; uiRefresh(); };
+UI_ACT.lbref = () => { const b = UI.el && UI.el.querySelector('[data-live="glb"]'); if (b) b.innerHTML = '<div class="nstat busy"><i class="spin"></i>Refreshing…</div>'; uiLbLoad(true); };
+
+/* ---------- statistics ---------- */
+UI_S.stats = {
+  html() {
+    const t = S.st, pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—', hrs = s => s >= 3600 ? (s / 3600).toFixed(1) + ' h' : Math.round(s / 60) + ' min';
+    const tiles = [['Matches', fmt(t.matches)], ['Wins', fmt(t.wins)], ['Win rate', pct(t.wins, t.matches)], ['Takedowns', fmt(t.kills)], ['Times downed', fmt(t.deaths)], ['K/D', t.deaths ? (t.kills / t.deaths).toFixed(2) : fmt(t.kills)],
+      ['Blaster accuracy', pct(t.hits, t.shots)], ['Darts fired', fmt(t.darts)], ['Dart hit rate', pct(t.dartHits, t.darts)], ['Buildings destroyed', fmt(t.destroyed)], ['Flight time', hrs(t.flightSec)], ['Distance', fmt(t.distKm) + ' km'],
+      ['Top speed', t.maxSpeed ? Math.round(t.maxSpeed * 3.6) + ' km/h' : '—'], ['Highest altitude', t.maxAlt ? fmt(t.maxAlt) + ' m' : '—'], ['Best streak', fmt(t.bestStreak)], ['Races won', fmt(t.raceWins) + ' / ' + fmt(t.races)], ['Gates flown', fmt(t.rings)], ['Zones captured', fmt(t.zonesCap)],
+      ['Best wave', fmt(t.bestWave)], ['Tournaments won', fmt(t.tourneyWins) + ' / ' + fmt(t.tourneys)], ['Online matches', fmt(t.online)], ['Loops / rolls', fmt(t.loops) + ' / ' + fmt(t.rolls)], ['Credits earned', fmt(t.credEarned)], ['Challenges done', fmt(t.challenges)]];
+    const pm = MODES.map(m => { const x = (t.perMode || {})[m.id]; return x ? `<tr><td>${uiIc(m.id)}${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${fmt(x.best)}</td></tr>` : ''; }).join('');
+    const pp = MAPS.map(m => { const x = (t.perMap || {})[m.id]; return x ? `<tr><td>${m.name}</td><td>${fmt(x.m)}</td><td>${fmt(x.w)}</td><td>${fmt(x.k)}</td><td>${hrs(x.sec)}</td></tr>` : ''; }).join('');
+    return uiHead('Statistics') + `<div class="sb"><div class="stgrid">${tiles.map(([n, v]) => `<div class="stt"><small>${n}</small><b>${v}</b></div>`).join('')}</div>
+      <div class="twocol"><div class="panel"><h3>By mode</h3>${pm ? `<table class="tbl"><tr><th>Mode</th><th>Played</th><th>Won</th><th>Takedowns</th><th>Best score</th></tr>${pm}</table>` : '<p class="dim">Play a match to fill this in.</p>'}</div>
+      <div class="panel"><h3>By map</h3>${pp ? `<table class="tbl"><tr><th>Map</th><th>Played</th><th>Won</th><th>Takedowns</th><th>Flown</th></tr>${pp}</table>` : '<p class="dim">Play a match to fill this in.</p>'}</div></div></div>`;
+  },
+};
+
+/* ---------- settings ---------- */
+const UI_STABS = [['gfx', 'Graphics', 'monitor'], ['audio', 'Audio', 'sound'], ['ctl', 'Controls', 'pad'], ['keys', 'Keys', 'key'], ['pilot', 'Pilot', 'user']];
+function uiSeg(k, opts) { return `<div class="seg">${opts.map(([v, n]) => `<button class="${String(S.set[k]) === String(v) ? 'on' : ''}" data-a="setv" data-v="${k}:${v}">${n}</button>`).join('')}</div>`; }
+function uiTog(k, inv) { const on = inv ? !S.set[k] : !!S.set[k]; return `<button class="tog${on ? ' on' : ''}" data-a="tog" data-v="${k}" role="switch" aria-checked="${on}"><i></i></button>`; }
+function uiRange(k, a, b, st, f) { return `<div class="rng"><input type="range" min="${a}" max="${b}" step="${st}" value="${S.set[k]}" data-in="setr" data-k="${k}" aria-label="${k}"><output>${f(S.set[k])}</output></div>`; }
+const UI_RF = { pct: v => Math.round(v * 100) + '%', x: v => (+v).toFixed(1) + '×', deg: v => Math.round(v) + '°' };
+UI_S.settings = {
+  html(arg) {
+    const tab = UI.stTab, row = (n, sub, ctl) => `<div class="srow2"><div><b>${n}</b>${sub ? `<small>${sub}</small>` : ''}</div>${ctl}</div>`;
+    let b = '';
+    if (tab === 'gfx') b = row('Quality', 'Low suits older phones and Chromebooks; Ultra wants a strong graphics card.', uiSeg('q', QORDER.map(q => [q, QUALITY[q].name])))
+      + row('Automatic performance', 'Lowers the render scale, then quality, to keep the game smooth.', uiTog('auto')) + row('FPS counter', '', uiTog('fps'))
+      + row('Field of view', '', uiRange('fov', 55, 100, 1, UI_RF.deg)) + row('Camera shake', '', uiRange('shake', 0, 1.5, .05, UI_RF.pct))
+      + row('Default camera', '', uiSeg('cam', [['chase', 'Chase'], ['cockpit', 'Cockpit']]));
+    else if (tab === 'audio') b = row('Master volume', '', uiRange('vol', 0, 1, .05, UI_RF.pct)) + row('Effects', '', uiRange('sfx', 0, 1, .05, UI_RF.pct)) + row('Music', '', uiRange('music', 0, 1, .05, UI_RF.pct))
+      + row('Cockpit voice', 'Warnings like “Pull up”.', uiRange('voice', 0, 1, .05, UI_RF.pct)) + row('Radio chatter', 'Wingmen and rivals on the radio, with subtitles.', uiTog('radio'))
+      + row('Test sound', '', `<button class="btn ghost sm" data-a="sndtest">${uiIc('sound')}Play</button>`);
+    else if (tab === 'ctl') b = row('Control scheme', '', uiSeg('control', [['kb', 'Keyboard'], ['kbm', 'Keyboard + Mouse'], ['touch', 'Touch']]))
+      + row('Mouse sensitivity', '', uiRange('mouseSens', .2, 3, .1, UI_RF.x)) + row('Keyboard sensitivity', '', uiRange('keySens', .2, 3, .1, UI_RF.x)) + row('Touch sensitivity', '', uiRange('touchSens', .2, 3, .1, UI_RF.x))
+      + row('Invert pitch', 'Push forward to climb.', uiTog('invert')) + row('Invert mouse', '', uiTog('invertMouse')) + row('Auto-level', 'Gently levels the wings when you let go.', uiTog('autoLevel'))
+      + row('Aim assist', 'Nudges blaster fire toward nearby targets.', uiTog('aimAssist')) + row('Touch layout', 'Which side the FIRE buttons sit on.', uiSeg('touchLeft', [['false', 'Buttons right'], ['true', 'Buttons left']]));
+    else if (tab === 'keys') b = `<p class="sub">Click a key slot, then press the new key. <b>Esc</b> cancels, <b>Backspace</b> clears the slot.</p><div class="keys">${Object.keys(DEFAULT_KEYS).map(a => `<div class="krow"><span>${UI_KEYN[a] || a}</span>${[0, 1].map(i => { const on = UI.rebind && UI.rebind.act === a && UI.rebind.slot === i; return `<button class="kslot${on ? ' wait' : ''}${S.set.keys[a][i] ? '' : ' empty'}" data-a="rebind" data-v="${a}:${i}">${on ? 'Press a key…' : esc(uiKeyName(S.set.keys[a][i]))}</button>`; }).join('')}</div>`).join('')}</div>
+      <div class="kfoot" data-live="kwarn">${UI.kwarn ? `<span class="warn">${esc(UI.kwarn)}</span>` : ''}</div><button class="btn ghost" data-a="keyreset">${uiIc('refresh')}Reset all keys</button>`;
+    else b = row('Pilot name', '', `<input class="tin" data-in="name" maxlength="16" value="${esc(S.name)}" aria-label="Pilot name">`)
+      + row('Flight lesson', S.tut.done ? 'Completed. Fly it again any time.' : 'Learn the basics in two minutes · +500 credits', `<button class="btn ghost sm" data-a="tutorial"${uiPlay() ? ' disabled' : ''}>${uiIc('tutorial')}Start</button>`)
+      + row('Reset progress', 'Deletes credits, jets, XP, stats and records on this device. Settings are kept.', `<button class="btn danger sm" data-a="resetprog"${uiPlay() ? ' disabled' : ''}>${uiIc('trash')}Reset</button>`);
+    return uiHead('Settings', arg && arg.from === 'pause' ? 'pause' : 'home') + `<div class="sb set"><div class="tabs">${UI_STABS.map(([k, n, ic]) => `<button class="tab${k === tab ? ' on' : ''}" data-a="sttab" data-v="${k}">${uiIc(ic)}<span>${n}</span></button>`).join('')}</div><div class="panel setp">${b}</div></div>`;
+  },
+};
+UI_ACT.sttab = v => { UI.stTab = v; UI.rebind = null; UI.binding = false; uiRefresh(); };
+function uiApplySet(k) {
+  saveSoon();
+  if (k === 'q' && G.r && typeof setQuality === 'function') setQuality(S.set.q);
+  if (k === 'fov' && G.cam) { G.cam.fov = S.set.fov; G.cam.updateProjectionMatrix(); }
+  if (['vol', 'sfx', 'music', 'voice', 'radio'].includes(k) && typeof auVolumes === 'function') try { auVolumes(); } catch (e) { /* no audio */ }
+  if (k === 'fps') uiFps();
+  if ((k === 'control' || k === 'touchLeft') && typeof hudControls === 'function') hudControls();
+  if (typeof inputRebind === 'function' && ['control', 'invert', 'invertMouse', 'mouseSens', 'keySens', 'touchSens'].includes(k)) try { inputRebind(); } catch (e) { /* ignore */ }
+}
+UI_ACT.setv = v => { const i = v.indexOf(':'), k = v.slice(0, i), raw = v.slice(i + 1); S.set[k] = raw === 'true' ? true : raw === 'false' ? false : /^-?[\d.]+$/.test(raw) ? +raw : raw; uiApplySet(k); uiRefresh(); };
+UI_ACT.tog = v => { S.set[v] = !S.set[v]; uiApplySet(v); uiRefresh(); };
+UI_IN.setr = (v, el) => { const k = el.dataset.k; S.set[k] = +v; const o = el.parentNode.querySelector('output'); if (o) o.textContent = ({ fov: UI_RF.deg, mouseSens: UI_RF.x, keySens: UI_RF.x, touchSens: UI_RF.x }[k] || UI_RF.pct)(+v); uiApplySet(k); };
+UI_ACT.sndtest = () => { if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ } if (typeof SFX === 'function') { SFX('select'); setTimeout(() => SFX('ring'), 250); } else toast('Audio is not part of this build yet', '', '#ffb238'); };
+UI_ACT.rebind = v => { const [act, slot] = v.split(':'); UI.rebind = { act, slot: +slot }; UI.binding = true; UI.kwarn = ''; uiRefresh(); };
+function uiRebindKey(code) {
+  const rb = UI.rebind; UI.rebind = null; setTimeout(() => { UI.binding = false; }, 0);
+  if (code === 'Escape') { uiRefresh(); return; }
+  const K = S.set.keys; UI.kwarn = '';
+  if (code === 'Backspace' || code === 'Delete') K[rb.act][rb.slot] = '';
+  else {
+    for (const a in K) for (let i = 0; i < 2; i++) if (K[a][i] === code && !(a === rb.act && i === rb.slot)) { K[a][i] = ''; UI.kwarn = `${uiKeyName(code)} was used by “${UI_KEYN[a] || a}”, it has been removed there.`; }
+    K[rb.act][rb.slot] = code;
+  }
+  if (UI.kwarn) toast('Key moved', UI.kwarn, '#ffb238');
+  saveSoon(); if (typeof inputRebind === 'function') try { inputRebind(); } catch (e) { /* ignore */ }
+  uiSnd('select'); uiRefresh();
+}
+UI_ACT.keyreset = () => uiConfirm('Reset keys?', 'Every action goes back to its default keys.', 'Reset keys', () => { S.set.keys = JSON.parse(JSON.stringify(DEFAULT_KEYS)); UI.kwarn = ''; saveSoon(); if (typeof inputRebind === 'function') try { inputRebind(); } catch (e) { /* ignore */ } uiRefresh(); toast('Keys reset', 'Default controls restored.'); });
+UI_ACT.resetprog = () => uiConfirm('Reset all progress?', 'Credits, jets, cosmetics, XP, stats, records and challenges on this device will be deleted. This cannot be undone.', 'Delete progress', () => {
+  const keep = S.set, name = S.name; S = defSave(); S.set = keep; S.name = name; S.seen.tutAsk = 1; rollChallenges(); save(); HG.jetId = 'j0'; HG.sel = null; toast('Progress reset', 'A fresh start. Good luck, pilot.', '#ff4b5c'); go('home');
+});
+
+/* ---------- pause (gameplay calls uiPause(on) from pauseMatch) ---------- */
+function uiPause(on) {
+  const o = $('ovl'); UI.paused = on;
+  o.querySelectorAll('.pausev').forEach(p => p.remove());
+  if (!on) { if (UI.cur === 'settings' && UI.arg && UI.arg.from === 'pause') go('none'); return; }
+  if (UI.cur === 'settings' && UI.arg && UI.arg.from === 'pause') return;
+  const P = uiPlay(), md = P && (P.modeDef || MODEBY[P.mode]);
+  const d = document.createElement('div'); d.className = 'pausev';
+  d.innerHTML = `<div class="pz panel"><small>${md ? esc(md.name) : ''}${P && P.online ? ' · online, the match keeps running' : ''}</small><h2>Paused</h2>
+    <button class="btn pri big" data-a="resume">${uiIc('play')}Resume</button><button class="btn ghost" data-a="psettings">${uiIc('gear')}Settings</button>
+    <button class="btn ghost" data-a="phelp">${uiIc('key')}Controls</button><button class="btn danger" data-a="pquit">${uiIc('close')}Quit match</button>
+    <div class="phelp" hidden>${uiHelpHtml()}</div></div>`;
+  o.appendChild(d);
+}
+function uiHelpHtml() {
+  const K = S.set.keys, k = a => K[a].filter(Boolean).map(uiKeyName).join(' / ') || '—';
+  const rows = [['Pitch', k('pitchUp') + ' · ' + k('pitchDown')], ['Roll', k('rollLeft') + ' · ' + k('rollRight')], ['Yaw', k('yawLeft') + ' · ' + k('yawRight')], ['Throttle', k('throttleUp') + ' · ' + k('throttleDown')], ['Fire blasters', k('fire') + (S.set.control === 'kbm' ? ' / left mouse' : '')], ['Guided dart', k('missile') + (S.set.control === 'kbm' ? ' / right mouse' : '')], ['Boost', k('boost')], ['Camera', k('camera')], ['Target', k('target')], ['Scoreboard', k('scores')]];
+  return `<table class="tbl">${rows.map(r => `<tr><td>${r[0]}</td><td><b>${esc(r[1])}</b></td></tr>`).join('')}</table><p class="dim small">Touch: left thumb steers (pull down to climb), right thumb fires. The slider sets throttle.</p>`;
+}
+UI_ACT.resume = () => { if (typeof pauseMatch === 'function') pauseMatch(false); else uiPause(false); };
+UI_ACT.psettings = () => { $('ovl').querySelectorAll('.pausev').forEach(p => p.remove()); go('settings', { from: 'pause' }); };
+UI_ACT.phelp = (v, el) => { const h = el.parentNode.querySelector('.phelp'); if (h) h.hidden = !h.hidden; };
+UI_ACT.pquit = () => uiConfirm('Quit the match?', uiPlay() && uiPlay().online ? 'You will leave the online match.' : 'Progress in this match is lost.', 'Quit', () => { $('ovl').querySelectorAll('.pausev').forEach(p => p.remove()); UI.paused = false; uiQuit(); });
+function uiQuit(to) { if (typeof quitMatch === 'function') quitMatch(to); else go(to || 'home'); if (!uiPlay() && UI.cur === 'none') go(to || 'home'); }
+
+/* ---------- tutorial step text (gameplay drives the lesson) ---------- */
+function tutShow(html, k, step, count) {
+  let t = $('tutbox'); if (!t) { t = document.createElement('div'); t.id = 'tutbox'; $('ovl').appendChild(t); }
+  t.innerHTML = `<div class="tut-h"><small>FLIGHT LESSON${step ? ` · STEP ${step}${count ? ' OF ' + count : ''}` : ''}</small></div><div class="tut-t">${html}</div>${uiBar(k || 0)}`;
+  t.classList.remove('in'); void t.offsetWidth; t.classList.add('in');
+}
+function tutHide() { const t = $('tutbox'); if (t) { t.classList.remove('in'); setTimeout(() => { if (!t.classList.contains('in')) t.remove(); }, 400); } }

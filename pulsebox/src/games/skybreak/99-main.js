@@ -73,5 +73,7 @@ async function boot() {
   }
 }
 // hooks for the automated tests
-window.SB = { get S() { return S; }, get PLAY() { return typeof PLAY !== 'undefined' ? PLAY : null; }, get WORLD() { return typeof WORLD !== 'undefined' ? WORLD : null; }, G, JETS, MAPS, MODES, fps: () => LOOP.fps, errs: () => LOOP.errs, save, loadSave };
+window.SB = { get S() { return S; }, get PLAY() { return typeof PLAY !== 'undefined' ? PLAY : null; }, get WORLD() { return typeof WORLD !== 'undefined' ? WORLD : null; }, G, JETS, MAPS, MODES, fps: () => LOOP.fps, errs: () => LOOP.errs, save, loadSave,
+  start: c => startMatch(c), tourney: c => startTourney(c), next: () => tourneyNext(), quit: s => quitMatch(s), pause: on => pauseMatch(on), rematch: () => rematch(), get IN() { return IN; }, get TOUCH_IN() { return TOUCH_IN; }, get NET() { return NET; }, get CAM() { return CAM; },
+  step(dt, n = 1) { for (let i = 0; i < n; i++) { G.t += dt; stepMatch(dt); if (typeof stepFx === 'function') stepFx(dt); } }, setQuality: q => setQuality(q), net: { host: c => netHost(c), join: c => netJoin(c), quick: m => netQuick(m), start: () => netStart(), leave: () => netLeave(), set: c => netSetLobby(c), ready: o => netReady(o) } };
 boot();

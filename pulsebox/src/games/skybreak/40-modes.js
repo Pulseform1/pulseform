@@ -262,7 +262,9 @@ function makeGates(P, list, loop) {
   const geo = new THREE.TorusGeometry(1, .055, 8, 40);
   P.gates = list.map((g, i) => {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: GATE_COL.after, transparent: true, opacity: .85, toneMapped: false }));
-    const n = gateDir(g); m.position.copy(g.p); m.scale.setScalar(g.r); m.lookAt(V1.copy(g.p).add(n));
+    // each gate faces along the course: from the gate before it toward the gate after it
+    const L = list.length, a = list[loop ? (i - 1 + L) % L : Math.max(0, i - 1)].p, b = list[loop ? (i + 1) % L : Math.min(L - 1, i + 1)].p;
+    const n = a === b ? gateDir(g) : V4.copy(b).sub(a).normalize().clone(); m.position.copy(g.p); m.scale.setScalar(g.r); m.lookAt(V1.copy(g.p).add(n));
     const glow = new THREE.Mesh(new THREE.CircleGeometry(.96, 32), new THREE.MeshBasicMaterial({ color: GATE_COL.after, transparent: true, opacity: .07, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }));
     m.add(glow); G.scene.add(m); P.objs.push(m);
     return { p: g.p.clone(), n, r: g.r, m, glow, i };
@@ -270,12 +272,12 @@ function makeGates(P, list, loop) {
   P.gateLoop = loop;
 }
 // true when the craft crossed gate g between its last and current position, inside the ring
-function gatePass(c, g) {
+function gatePass(c, g, tol = 1.3) {
   const prev = c.prevPos || (c.prevPos = c.pos.clone());
   const a = V1.copy(prev).sub(g.p).dot(g.n), b = V2.copy(c.pos).sub(g.p).dot(g.n);
   if (a * b > 0 && Math.abs(b) > 1) return false;
   const u = Math.abs(a - b) > 1e-6 ? a / (a - b) : 0; V3.copy(prev).lerp(c.pos, cl(u, 0, 1));
-  return V3.distanceTo(g.p) < g.r * 1.12;
+  return V3.distanceTo(g.p) < g.r * tol;
 }
 function gatesPaint(P, next) {
   P.gates.forEach((g, i) => {
@@ -370,7 +372,7 @@ MD.race = {
       if (c.finished || !c.alive) { c.prevPos = c.alive ? c.pos.clone() : c.prevPos; continue; }
       c.lapT = (c.lapT || 0) + (P.state === 'play' ? dt : 0);
       const g = P.gates[c.gate];
-      if (P.state === 'play' && (c.remote ? false : gatePass(c, g))) raceGate(P, c);
+      if (P.state === 'play' && !c.remote) { c.gateT = (c.gateT || 0) + dt; if (gatePass(c, g, c.bot ? 1.9 : 1.3) || c.bot && c.gateT > 22) { c.gateT = 0; raceGate(P, c); } }
       c.prevPos.copy(c.pos);
       c.raceDist = c.lap * 1000 + c.gate * 10 - Math.min(9.9, c.pos.distanceTo(P.gates[c.gate].p) / 400);
     }
@@ -380,13 +382,17 @@ MD.race = {
     const P = PLAY; if (c.finished) return null;
     const g = P.gates[c.gate], g2 = P.gates[(c.gate + 1) % P.gates.length], d = c.pos.distanceTo(g.p);
     // aim through the middle of the gate and, when close, start turning toward the next one
-    out.copy(g.p).addScaledVector(g.n, -Math.min(120, d * .25)); if (d < 150) out.lerp(g2.p, .25);
-    return out.sub(c.pos).normalize();
+    out.copy(g.p).addScaledVector(g.n, -Math.min(160, d * .3)); if (d < 120) out.copy(g.p).addScaledVector(g.n, 60);
+    out.sub(c.pos).normalize();
+    // brake for sharp turns into a gate, boost on the straights
+    const off = out.angleTo(c.fwd), B = brainOf(c);
+    B.goalThr = d < 700 && off > .45 ? .25 : off > .25 ? .7 : 1; B.goalBoost = off < .12 && d > 350;
+    return out;
   },
   canRespawn(c) { return true; },
   extra: c => c.finished ? fmtTime(c.finishT) : 'Lap ' + Math.min(PLAY.laps, c.lap + 1),
   order: (a, b) => (b.c.finished - a.c.finished) || (a.c.finished ? a.c.finishT - b.c.finishT : b.c.raceDist - a.c.raceDist),
-  over(P) { const me = P.me; const humans = P.crafts.filter(c => !c.bot); if (humans.every(c => c.finished)) return 'finish'; const done = P.crafts.filter(c => c.finished).length; if (done && P.t - P.firstFinish > 45) return 'time'; return ''; },
+  over(P) { const me = P.me; const humans = P.crafts.filter(c => !c.bot || c.me); if (humans.length && humans.every(c => c.finished)) return 'finish'; const done = P.crafts.filter(c => c.finished).length; if (done && P.t - P.firstFinish > 45) return 'time'; return ''; },
 };
 function raceGate(P, c) {
   c.boost = Math.min(c.spec.boostCap, c.boost + c.spec.boostCap * .3);

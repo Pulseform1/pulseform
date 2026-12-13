@@ -36,7 +36,7 @@ function aiStep(c, dt) {
   if (!mode && c.dmgT < .3 && c.hp < B.lastHp && R() < D.dodge * .35) { B.jinkT = .8 + R() * .6; B.jink.copy(c.right).multiplyScalar(R() < .5 ? -1 : 1).addScaledVector(c.up, rr(-.2, .5)).normalize(); }
   B.lastHp = c.hp;
   // 4. mode objectives
-  if (!mode && PLAY.md.botGoal) { const g = PLAY.md.botGoal(c, AIV.b); if (g) { want.copy(g); mode = 'goal'; k.thr = 1; if (PLAY.noGuns) { k.boost = c.boost > c.spec.boostCap * .35 && want.angleTo(c.fwd) < .25; } } }
+  if (!mode && PLAY.md.botGoal) { B.goalThr = undefined; B.goalBoost = undefined; const g = PLAY.md.botGoal(c, AIV.b); if (g) { want.copy(g); mode = 'goal'; k.thr = B.goalThr ?? 1; if (PLAY.noGuns) { k.boost = B.goalBoost ?? (c.boost > c.spec.boostCap * .35 && want.angleTo(c.fwd) < .25); } } }
   // 5. fight
   if (!c.passive && (mode === '' || mode === 'goal' && !PLAY.noGuns)) {
     B.retgt -= dt;
@@ -44,7 +44,7 @@ function aiStep(c, dt) {
     const t = B.tgt;
     // hurt and cautious: run and let the shields come back
     if (t && c.hp < c.spec.hp * .35 && R() < P.cow * dt * 2 && B.ext <= 0) B.ext = rr(4, 7);
-    if (B.ext > 0 && !mode) { B.ext -= dt; want.copy(c.pos).sub(t ? t.pos : AIV.c.set(0, c.pos.y, 0)).setY(0).normalize(); want.y = .1; want.normalize(); k.boost = c.boost > 1; k.thr = 1; mode = 'extend'; }
+    if (B.ext > 0 && !mode) { B.ext -= dt; want.copy(c.pos).sub(t ? t.pos : AIV.c.set(0, c.pos.y, 0)).setY(0).normalize(); want.y = B.extUp ?? .1; want.normalize(); k.boost = c.boost > 1; k.thr = 1; mode = 'extend'; }
     if (t && mode !== 'extend' && (mode === '' || c.pos.distanceTo(t.pos) < 700)) {
       const d = c.pos.distanceTo(t.pos), tt = d / (900 + c.spd);
       const aimP = AIV.c.copy(t.vel).multiplyScalar(tt * D.lead).add(t.pos);
@@ -57,7 +57,10 @@ function aiStep(c, dt) {
       V4.copy(t.pos).sub(c.pos).normalize(); const behind = V4.dot(t.fwd) > .3;
       k.thr = d < P.keep * .5 && behind ? .45 : d > P.keep * 1.6 ? 1 : .85;
       if (d > 1500 && c.boost > c.spec.boostCap * .5) k.boost = true;
-      if (!PLAY.noGuns && PLAY.state === 'play' && d < 1150 && off < .06 + (1 - D.aim) * .07 && B.t > D.react) k.fire = true;
+      if (!PLAY.noGuns && PLAY.state === 'play' && d < 1150 && off < .1 + (1 - D.aim) * .08 && B.t > D.react) k.fire = true;
+      // a turning circle that goes nowhere: break off, extend, then come back for a head-on pass
+      if (d < 800 && off > .32) B.stale = (B.stale || 0) + dt; else B.stale = Math.max(0, (B.stale || 0) - dt * 2);
+      if (B.stale > 4 + P.agg * 4 && B.ext <= 0) { B.stale = 0; B.ext = rr(2.5, 4); B.extUp = rr(-.05, .25); }
       if (c.lock.locked && c.darts > 0 && R() < D.dart * dt * .9) k.mslEdge = true;
       agg = .85 + P.agg * .25;
       mode = 'fight';
@@ -75,6 +78,8 @@ function aiStep(c, dt) {
   c.botTgt = B.tgt;
   // keep some height in a fight so bots don't skim the ground
   if (mode === 'fight' && (c.agl ?? 999) < 180) { want.y = Math.max(want.y, .25); want.normalize(); }
+  // fights drift upward in turning circles: lean them back down toward the scenery
+  else if ((mode === 'fight' || mode === 'extend') && (c.agl ?? 0) > 900) { want.y -= cl((c.agl - 900) / 2500, 0, .3); want.normalize(); }
   aimSteer(c, want, k, agg * (c.diff === 'easy' ? .8 : 1));
   if (c.diff === 'easy') { k.pitch *= .85; k.roll *= .85; }
 }

@@ -174,7 +174,7 @@ function jetSpec(jet) {
   return {
     vmax: 125 + s.spd * 9, vmin: 45, acc: 18 + s.acc * 3.2, pitch: 0.55 + s.turn * .085, roll: 1.6 + s.roll * .28, yaw: .35 + s.turn * .02,
     hp: 60 + s.hp * 12, sh: 30 + s.sh * 9, shRegen: 6 + s.sh * .9, boostCap: 3 + s.bst * .55, boostMul: 1.45 + s.bst * .035, boostRegen: .16 + s.bst * .012,
-    gunRate: 7 + s.gun * .7, gunDmg: 3.2 + s.gun * .35, gunHeat: 1 / (3 + s.gun * .35), guns: jet.guns || 2,
+    gunRate: 7 + s.gun * .7, gunDmg: 4.6 + s.gun * .5, gunHeat: 1 / (3 + s.gun * .35), guns: jet.guns || 2,
     darts: 2 + Math.round(s.dart / 3), dartReload: 9 - s.dart * .45, dartDmg: 34 + s.dart * 3.5, lockTime: 1.7 - s.dart * .06 + (jet.stealth ? 0 : 0),
     stealth: !!jet.stealth,
   };

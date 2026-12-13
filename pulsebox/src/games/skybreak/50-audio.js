@@ -34,7 +34,7 @@ function auInit(offCtx) {
   const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 3.5; comp.attack.value = .005; comp.release.value = .2; comp.connect(lim);
   const b = AU.b; b.master = G_(comp);
   b.sfx = G_(b.master); b.eng = G_(b.sfx); b.amb = G_(b.sfx); b.alarm = G_(b.sfx);
-  b.mus = G_(b.master); b.duck = G_(b.mus); b.vox = G_(b.master);
+  b.eng.gain.value = .45; b.mus = G_(b.master); b.duck = G_(b.mus); b.vox = G_(b.master);
   // shared reverb: a stereo decaying noise impulse
   const ir = c.createBuffer(2, Math.floor(sr * 2.2), sr);
   for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < d.length; i++) { const t = i / sr; d[i] = (auR() * 2 - 1) * Math.pow(1 - t / 2.2, 2.2) * (t < .012 ? t / .012 : 1); } }
@@ -120,10 +120,10 @@ const AU_FXM = {
 const AU_FX = {
   gun(o, t, r) {
     const f = 1500 * r * auRr(.93, 1.07);
-    auT(o, t, { w: 'square', f, f2: f * .22, d: .085, v: .13, lp: 5200 });
-    auT(o, t, { w: 'sawtooth', f: f * 1.51, f2: f * .3, d: .06, v: .06 });
-    auN(o, t, { ft: 'highpass', f: 3500, d: .03, v: .12 });
-    auT(o, t, { f: 140 * r, f2: 60, d: .07, v: .22 });
+    auT(o, t, { w: 'square', f, f2: f * .22, d: .09, v: .34, lp: 5200 });
+    auT(o, t, { w: 'sawtooth', f: f * 1.51, f2: f * .3, d: .06, v: .14 });
+    auN(o, t, { ft: 'highpass', f: 3500, d: .03, v: .3 });
+    auT(o, t, { f: 150 * r, f2: 55, d: .08, v: .6 });
     return .1;
   },
   gunEnemy(o, t, r) {
@@ -266,9 +266,9 @@ function SFX(name, o) {
   tail.connect(AU.b.sfx); if (m[2]) tail.connect(AU.b.rvSfx);
   let dur = .5;
   try { dur = fx(out, t, o.rate || 1, o) || .5; } catch (e) { console.error(e); }
-  vs.push(t + dur); AU.shots++;
+  vs.push(t + dur); if (AU.off) return; AU.shots++;
   const done = () => { AU.shots--; for (const x of nodes) try { x.disconnect(); } catch (e) { /* gone */ } };
-  if (AU.off) return; setTimeout(done, dur * 1000 + 300);
+  setTimeout(done, dur * 1000 + 300);
 }
 
 // ---------- engine ----------
@@ -290,7 +290,7 @@ function auEngBuild() {
   E.crk = c.createBufferSource(); E.crk.buffer = AU.cr; E.crk.loop = true; E.cGain = g(E.lp); E.cF = flt('highpass', 1300, .7, E.cGain); E.crk.connect(E.cF);
   E.src = [E.o1, E.o2, E.lfo, E.brown, E.white, E.crk];
   E.src.forEach(s => { s.start(t, s.buffer ? auR() * 1.8 : 0); AU.n++; });
-  E.offT = 0; E.lastUp = 0;
+  E.offT = 0; E.lastUp = -1;
   return E;
 }
 function auEngKill() { if (!auE) return; const E = auE; auE = null; E.src.forEach(s => { try { s.stop(); s.disconnect(); } catch (e) { /* gone */ } AU.n--; }); try { E.out.disconnect(); E.windG.disconnect(); } catch (e) { /* gone */ } }
@@ -311,7 +311,7 @@ function engineSet(o) {
   set(E.o1.frequency, wf * .5); set(E.wF.frequency, wf * 1.6); set(E.o2.frequency, wf * 2.3);
   set(E.wGain.gain, (.05 + thr * .09) * (ck ? 1.1 : 1)); set(E.hGain.gain, (.012 + thr * .03) * (ck ? .7 : 1));
   set(E.rF.frequency, 260 + thr * 900 + bst * 700); set(E.rGain.gain, (.22 + thr * .4 + gl * .15) * (ck ? .7 : 1));
-  set(E.bGain.gain, bst * 1.1 + gl * .15, .12); set(E.tGain.gain, bst * .14, .12); set(E.cGain.gain, bst * (ck ? .12 : .3), .12); set(E.tF.frequency, 600 + thr * 500);
+  set(E.bGain.gain, bst * .75 + gl * .12, .12); set(E.tGain.gain, bst * .14, .12); set(E.cGain.gain, bst * (ck ? .12 : .3), .12); set(E.tF.frequency, 600 + thr * 500);
   const ws = auCl(spd / 300, 0, 1.4);
   set(E.windF.frequency, 260 + spd * 5 + gl * 400); set(E.windG.gain, ws * ws * (ck ? .22 : .7) + gl * .08, .15); set(E.windLp.frequency, ck ? 1100 : 9000, .1);
   set(E.lp.frequency, ck ? 2400 : 16000, .1); set(E.out.gain, ck ? .75 : 1, .15);
@@ -458,12 +458,12 @@ function ambSet(kind, k) {
   auWant.amb = [kind, k];
   if (!AU.ready) return;
   const t = auNow();
-  if (kind === auAm.kind && auAm.cur) { auAm.k = k; auAm.cur.g.gain.setTargetAtTime(k * .6, t, .5); return; }
+  if (kind === auAm.kind && auAm.cur) { auAm.k = k; auAm.cur.g.gain.setTargetAtTime(k * .35, t, .5); return; }
   if (auAm.cur) { const old = auAm.cur; old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, .6); setTimeout(() => auAmKill(old), 3500); }
   auAm.cur = null; auAm.kind = kind; auAm.k = k;
   if (kind === 'none') return;
   const c = AU.ctx, L = { g: c.createGain(), src: [], nodes: [] };
-  L.g.gain.value = 0; L.g.connect(AU.b.amb); L.g.gain.setTargetAtTime(k * .6, t, .7);
+  L.g.gain.value = 0; L.g.connect(AU.b.amb); L.g.gain.setTargetAtTime(k * .35, t, .7);
   for (const s of AU_AMB[kind]) {
     const lg = c.createGain(); lg.gain.value = s[4]; lg.connect(L.g); L.nodes.push(lg);
     let src, f = null;
