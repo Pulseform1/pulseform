@@ -248,6 +248,20 @@ Third pass (finishing, and richer textures):
 - **Slow machines:** in Smooth mode, a frame rate under 24 for six seconds turns the corner shading off.
 - **Cover and shots** are made by tools/blastfield-media.cjs; the hub entry is written out in HUB_ENTRY.md.
 
+Fourth pass (closer to the voxel look the owner pointed at; the style, never its content):
+
+- **What that look is made of:** flat cubes with no outlines, muted and weathered colours, a low warm sun with soft
+  shadows and cool shade, haze, soft smoke, and above all many small modelled things. So:
+- The edge lines on cubes are gone and the palette is quieter (grey concrete, dusty brick, dull grass with dry patches).
+- **Shadows in both modes.** Full redraws them every frame. Smooth uses a 1024 map and redraws it only when a chunk
+  changed, a piece is falling or you moved 12 m, so standing still costs nothing. Under 24 fps they switch off first,
+  the corner shading second.
+- A warm sun low in the sky, cool sky light, warm haze, a darkened corner vignette. Smoke and dust are soft again and
+  the fireball is a soft glow; debris stays as cubes.
+- **Eight more materials** (painted red, yellow, white and green metal, rubber, a lit lamp, rust, dark wood) and town
+  props made of real blocks, so all of them break: parked cars, street lamps, fences round the houses, park benches,
+  bins, barrels and pallets at the harbour, runway markers, door frames, window sills, chimneys, roof units.
+
 Left out on purpose for now: the helicopter winch (carrying loose block objects needs a second physics system),
 rubble going back into the grid, the dam flooding the town (the reservoir drains), paint jobs, drone enemies and
 bots, a trailer video, and a separate daily leaderboard (the hub's own score board is used).

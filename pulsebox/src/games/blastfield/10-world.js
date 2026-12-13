@@ -18,7 +18,9 @@
     { n: 'tile', soft: 1.1, hp: 4, col: '#c8683e', val: 2, weak: 1 },
     { n: 'leaves', soft: 1.6, hp: 1, col: '#4f9a3a', val: 0, weak: 1 },
     { n: 'paint', soft: .75, hp: 10, col: '#3f7fc4', val: 3 },
-    { n: 'dirt', soft: .6, hp: 8, ter: 1, col: '#8a6a48' }];
+    { n: 'dirt', soft: .6, hp: 8, ter: 1, col: '#7a6044' },
+    { n: 'rubber', soft: 1, hp: 6, col: '#26282b', val: 1, weak: 1 }, { n: 'red', soft: .9, hp: 6, col: '#a33a2c', val: 2, weak: 1 }, { n: 'yellow', soft: .9, hp: 6, col: '#c9a23a', val: 2, weak: 1 }, { n: 'white', soft: .9, hp: 6, col: '#d8d6cf', val: 2, weak: 1 },
+    { n: 'green', soft: .9, hp: 6, col: '#4d6b4a', val: 2, weak: 1 }, { n: 'lamp', soft: 1.4, hp: 1, col: '#ffe9a8', val: 2, weak: 1 }, { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 }];
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0;
   const dmg = new Map(), dirty = new Set();
@@ -136,9 +138,11 @@
           for (let a = 0; a < w; a++) { const win = o.curtain ? (a % 6 !== 0 && rel !== 0 && rel !== fh - 1) : ((a % 4 === 1 || a % 4 === 2) && rel >= 2 && rel <= fh - 2 && a > 0 && a < w - 1), m = win ? 8 : (o.curtain && a % 6 === 0 ? 7 : wall); setB(x0 + a, yy, z0, m); setB(x0 + a, yy, z1, m); }
           for (let a = 1; a < d - 1; a++) { const win = o.curtain ? (a % 6 !== 0 && rel !== 0 && rel !== fh - 1) : ((a % 4 === 1 || a % 4 === 2) && rel >= 2 && rel <= fh - 2), m = win ? 8 : (o.curtain && a % 6 === 0 ? 7 : wall); setB(x0, yy, z0 + a, m); setB(x1, yy, z0 + a, m); } } }
       box(x0, top, z0, x1, top, z1, o.roof === 13 ? (o.floor || 7) : o.roof || 7);
-      const mx = x0 + (w >> 1); box(mx - 1, G, z1, mx, G + 2, z1, 0);
+      const mx = x0 + (w >> 1); box(mx - 2, G, z1, mx + 1, G + 3, z1, 24); box(mx - 1, G, z1, mx, G + 2, z1, 0); if (!o.plain) { box(mx - 2, G + 4, z1 + 1, mx + 1, G + 4, z1 + 1, o.curtain ? 10 : 24); for (let a = 2; a < w - 2; a += 4) if (!o.curtain && Math.abs(x0 + a - mx) > 3) for (let f = 0; f < fl; f++) box(x0 + a - 1, G + f * fh + 1, z1 + 1, x0 + a + 2, G + f * fh + 1, z1 + 1, 7); }
       if (o.core) { const cw = Math.max(2, w >> 2), cd = Math.max(2, d >> 2); for (const [cx, cz] of [[x0 + cw, z0 + cd], [x1 - cw - 1, z0 + cd], [x0 + cw, z1 - cd - 1], [x1 - cw - 1, z1 - cd - 1]]) box(cx, G, cz, cx + 1, top, cz + 1, 10); }
       else if (w > 12) for (let f = 0; f < fl; f++) for (let yy = G + f * fh + (f ? 1 : 0); yy < G + (f + 1) * fh; yy++) for (let a = 1; a < d - 1; a++) if (a < (d >> 1) - 1 || a > (d >> 1)) setB(mx + 3, yy, z0 + a, wall === 6 ? 12 : wall);
+      if (o.roof === 13) box(x0 + 2, top + 1, z0 + 3, x0 + 3, top + 7, z0 + 4, 6);
+      else if (!o.plain) { box(x0 + 3, top + 1, z0 + 3, x0 + 6, top + 2, z0 + 5, 9); box(x0 + 4, top + 3, z0 + 4, x0 + 5, top + 3, z0 + 4, 17); if (w > 16) { box(x1 - 6, top + 1, z1 - 5, x1 - 4, top + 3, z1 - 3, 23); box(x1 - 3, top + 1, z0 + 2, x1 - 3, top + 6, z0 + 2, 10); } }
       if (o.roof === 13) for (let k = 0; k * 2 < d + 2; k++) { box(x0 - 1, top + 1 + k, z0 - 1 + k, x1 + 1, top + 1 + k, z0 - 1 + k, 13); box(x0 - 1, top + 1 + k, z1 + 1 - k, x1 + 1, top + 1 + k, z1 + 1 - k, 13); for (let z = z0 + k; z <= z1 - k; z++) { setB(x0, top + 1 + k, z, wall); setB(x1, top + 1 + k, z, wall); } }
       else { for (let a = 0; a < w; a++) { setB(x0 + a, top + 1, z0, wall); setB(x0 + a, top + 1, z1, wall); } for (let a = 0; a < d; a++) { setB(x0, top + 1, z0 + a, wall); setB(x1, top + 1, z0 + a, wall); } }
       return top;
@@ -179,8 +183,20 @@
       for (const [cx, cz] of [[462, 280], [478, 282], [460, 316], [477, 318], [486, 300]]) { if (HM[cx + cz * NX] < G) continue; for (let y = G; y < G + 11; y++) for (let dz = -6; dz <= 6; dz++) for (let dx = -6; dx <= 6; dx++) { const d2 = dx * dx + dz * dz; if (d2 <= 36) setB(cx + dx, y, cz + dz, d2 > 25 || y === G + 10 ? 9 : 11); } tg('depot', cx - 6, G, cz - 6, cx + 6, G + 11, cz + 6); }
     }
     // the airstrip's hangar
-    building(118, 330, 26, 30, 1, 9, 10, { floor: 9 }); box(118, G, 334, 118, G + 7, 355, 0);
+    building(118, 330, 26, 30, 1, 9, 10, { floor: 9, plain: 1 }); box(118, G, 334, 118, G + 7, 355, 0);
     // two forts for the base battle, each with a steel vault around a fuel core
+    // the small things that make it a town: street lamps, parked cars, fences, benches, bins, barrels and pallets
+    { const P = mulberry(seed + 101), pi = (a, b) => a + Math.floor(P() * (b - a + 1)), free = (x0, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (HM[x + z * NX] !== G || getB(x, G, z) || getB(x, G + 1, z)) return false; return true; };
+      const car = (x, z, alongX, c) => { const L = 9, Wd = 4, x1 = x + (alongX ? L : Wd) - 1, z1 = z + (alongX ? Wd : L) - 1; if (!free(x, z, x1, z1)) return; const at = (a, b, y, m) => alongX ? setB(x + a, y, z + b, m) : setB(x + b, y, z + a, m);
+        for (const a of [1, 2, 6, 7]) for (const b of [0, 3]) at(a, b, G, 17); for (let a = 0; a < L; a++) for (let b = 0; b < Wd; b++) { at(a, b, G + 1, a === 0 && (b === 0 || b === 3) ? 22 : a === L - 1 && (b === 0 || b === 3) ? 18 : c); if (a >= 2 && a <= 6) { at(a, b, G + 2, (a === 2 || a === 6 || b === 0 || b === 3) ? 8 : 0); at(a, b, G + 3, c); } } };
+      const lamp = (x, z, dx, dz) => { if (!free(x, z, x, z)) return; box(x, G, z, x, G + 8, z, 17); setB(x + dx, G + 8, z + dz, 17); setB(x + dx * 2, G + 8, z + dz * 2, 17); setB(x + dx * 2, G + 7, z + dz * 2, 22); };
+      for (let k = 0; k < 5; k++) { const rx = 176 + 40 * k; for (let z = 226; z < 384; z += 40) { lamp(rx - 1, z, 1, 0); lamp(rx + 8, z + 20, -1, 0); } for (let n = 0; n < 3; n++) { const z = 224 + pi(0, 3) * 40 + pi(0, 12); car(rx + (n % 2 ? 4 : 0), z, false, [18, 19, 20, 21, 15, 20][pi(0, 5)]); } }
+      for (let k = 0; k < 5; k++) { const rz = 212 + 40 * k; for (let n = 0; n < 2; n++) { const x = 188 + pi(0, 3) * 40 + pi(0, 12); car(x, rz + (n % 2 ? 4 : 0), true, [18, 19, 20, 21, 15, 20][pi(0, 5)]); } }
+      for (let lz = 0; lz < 4; lz++) for (let lx = 0; lx < 4; lx++) { const x0 = 186 + 40 * lx, z0 = 222 + 40 * lz; if (getB(x0 + 6, G, z0 + 6) || getB(x0 + 12, G + 3, z0 + 12)) { const bx = x0 + pi(24, 27), bz = z0 + pi(2, 20); if (free(bx, bz, bx + 2, bz + 4)) { box(bx, G, bz, bx + 2, G + 2, bz + 4, 21); box(bx, G + 3, bz, bx + 2, G + 3, bz + 4, 17); } }
+        else { for (let n = 0; n < 2; n++) { const bx = x0 + pi(4, 22), bz = z0 + pi(4, 24); if (free(bx, bz, bx + 3, bz + 1)) { box(bx, G, bz, bx + 3, G, bz, 24); box(bx, G, bz + 1, bx + 3, G + 1, bz + 1, 24); } } lamp(x0 + 14, z0 + 14, 1, 0); }
+        if (getB(x0 + 1, G + 6, z0 + 2) === 13 || getB(x0 + 2, G + 12, z0 + 3) === 6 || getB(x0 + 2, G + 7, z0 + 3) === 6) for (let a = 0; a < 30; a++) for (const [fx, fz] of [[x0 + a, z0], [x0 + a, z0 + 29], [x0, z0 + a], [x0 + 29, z0 + a]]) if (a % 10 < 8 && free(fx, fz, fx, fz)) { setB(fx, G, fz, 24); if (a % 3 === 0) setB(fx, G + 1, fz, 24); } }
+      for (let n = 0; n < 26; n++) { const x = pi(186, 322), z = pi(398, 446); if (!free(x, z, x + 2, z + 2)) continue; const k = pi(0, 3); if (k === 0) { box(x, G, z, x, G + 1, z, 18); box(x + 1, G, z + 1, x + 1, G + 1, z + 1, 18); setB(x, G, z + 1, 23); } else if (k === 1) { box(x, G, z, x + 2, G, z + 2, 5); box(x, G + 1, z, x + 2, G + 1 + pi(0, 1), z + 2, pi(0, 1) ? 24 : 5); } else if (k === 2) box(x, G, z, x + 1, G + 1, z + 1, 23); else { box(x, G, z, x + 1, G + 2, z + 1, 19); setB(x, G + 3, z, 17); } }
+      for (let z = 190; z < 380; z += 24) for (const x of [98, 115]) if (free(x, z, x, z)) { box(x, G, z, x, G + 1, z, 20); setB(x, G + 2, z, z % 48 === 0 ? 18 : 22); } }
     LM.fort = {}; for (const [id, x0, z0] of [['A', 135, 150], ['B', 340, 180]]) { box(x0 - 2, G, z0 - 2, x0 + 23, G + 16, z0 + 23, 0); building(x0, z0, 22, 22, 2, 7, 5, { floor: 7 }); box(x0 + 8, G, z0 + 8, x0 + 13, G + 5, z0 + 13, 10); box(x0 + 9, G + 1, z0 + 9, x0 + 12, G + 4, z0 + 12, 11); box(x0 + 9, G + 14, z0 + 9, x0 + 9, G + 22, z0 + 9, 10); box(x0 + 10, G + 19, z0 + 9, x0 + 14, G + 21, z0 + 9, id === 'A' ? 15 : 13); tg('fort' + id, x0 + 8, G, z0 + 8, x0 + 13, G + 5, z0 + 13); LM.fort[id] = [(x0 + 11) * BS, G * BS, (z0 + 27) * BS, 0]; }
     LM.pads.push({ k: 'tank', x: 132, z: 206, yaw: Math.PI }, { k: 'tank', x: 124, z: 206, yaw: Math.PI }, { k: 'heli', x: 159, z: 206, yaw: 0 }, { k: 'heli', x: 235, z: 150, yaw: 0 },
       { k: 'jet', x: 53.5, z: 185, yaw: 0 }, { k: 'jet', x: 53.5, z: 96, yaw: Math.PI }, { k: 'boat', x: 100, z: 240, yaw: Math.PI }, { k: 'boat', x: 170, z: 233, yaw: Math.PI });

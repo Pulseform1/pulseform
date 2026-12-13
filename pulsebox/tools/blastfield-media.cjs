@@ -11,9 +11,10 @@ const three = [path.join(__dirname, 'three.min.js'), process.env.THREE_JS || '']
   const out = n => path.join(__dirname, '..', 'public', 'media', n);
   const shot = async (n, k) => { await page.evaluate(k2 => window.step(k2), k); await page.waitForFunction(() => GAME.test.dirty === 0, null, { timeout: 60000 }).catch(() => {}); await page.evaluate(() => window.step(1)); await page.waitForTimeout(2500); await page.screenshot({ path: out(n), type: 'jpeg', quality: 88 }); console.log(n); };
   // cover: the tank on the street, the tall tower coming down in front of it, blasts going off
-  await page.evaluate(() => { const T = GAME.test, v = T.G.vehs[0]; T.hud(2); T.enterVeh(v); v.x = 130; v.z = 158; v.y = T.topAt(130, 158, 12); v.yaw = .3; T.ME.yaw = .42; T.ME.pitch = .3; window.step(3);
+  await page.evaluate(() => { const T = GAME.test, v = T.G.vehs[0]; T.hud(2); T.enterVeh(v); v.x = 129.5; v.z = 156; v.y = T.topAt(129.5, 156, 12); v.yaw = .3; T.ME.yaw = .24; T.ME.pitch = .3; window.step(3);
     const b = T.LM.tg.skyline[0], cx = (b[0] + b[3]) / 4, cz = (b[2] + b[5]) / 4; for (const o of [-6, -3, 0, 3, 6]) T.hostEdit(['c', cx - 8, 15, cz + o, cx + 8, 15, cz + o, 3], 1); window.step(34); T.hostEdit(['s', cx + 6, 26, cz + 6, 5], 0); T.hostEdit(['s', cx + 17, 8, cz + 12, 4.5], 0); T.IN.fire = 1; window.step(4); T.IN.fire = 0; });
   await page.evaluate(() => window.step(4)); await page.waitForTimeout(2500); await page.screenshot({ path: out('blastfield-cover.jpg'), type: 'jpeg', quality: 88 }); console.log('cover');
+  if (process.env.COVER_ONLY) { await browser.close(); return; }
   await page.evaluate(() => { GAME.test.startGame({ mode: 'sandbox', seed: 7 }); GAME.test.unpause(); });
   // shot 1: the tank in the harbour, firing
   await page.evaluate(() => { const T = GAME.test; T.hud(true); T.leaveVeh(); T.ME.dead = 0; T.ME.hp = 100; const v = T.G.vehs[0]; T.enterVeh(v); T.ME.yaw = v.yaw + .5; T.ME.pitch = -.12; T.keys.KeyW = true; window.step(40); T.keys.KeyW = false; T.IN.fire = 1; });

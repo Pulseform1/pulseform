@@ -13,7 +13,8 @@
     const now = performance.now(), dt = Math.min(.1, (now - (lastDraw || now)) / 1000), V = K.view; lastDraw = now;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); zones.length = 0;
     if (!ready) { g.fillStyle = '#0d1520'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); tx(g, failed ? 'Could not load the 3D engine. Check your connection and reload.' : 'LOADING', 640, 360, failed ? 22 : 34, '#fff'); return; }
-    renderFrame(FRZ ? 0 : dt); if (NOHUD === 2) { const gr = g.createLinearGradient(0, V.y1 - 300, 0, V.y1); gr.addColorStop(0, 'rgba(6,12,20,0)'); gr.addColorStop(1, 'rgba(6,12,20,.78)'); g.fillStyle = gr; g.fillRect(V.x0, V.y1 - 300, V.x1 - V.x0, 300); tx(g, 'BLASTFIELD', V.x0 + 56, V.y1 - 112, 96, '#fff', 'left'); tx(g, 'Every wall breaks.', V.x0 + 62, V.y1 - 46, 30, GAME.accent, 'left', true); }
+    renderFrame(FRZ ? 0 : dt); { const vg = g.createRadialGradient(640, 360, 330, 640, 360, 820); vg.addColorStop(0, 'rgba(20,14,8,0)'); vg.addColorStop(1, 'rgba(20,14,8,.38)'); g.fillStyle = vg; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
+    if (NOHUD === 2) { const gr = g.createLinearGradient(0, V.y1 - 300, 0, V.y1); gr.addColorStop(0, 'rgba(6,12,20,0)'); gr.addColorStop(1, 'rgba(6,12,20,.78)'); g.fillStyle = gr; g.fillRect(V.x0, V.y1 - 300, V.x1 - V.x0, 300); tx(g, 'BLASTFIELD', V.x0 + 56, V.y1 - 112, 96, '#fff', 'left'); tx(g, 'Every wall breaks.', V.x0 + 62, V.y1 - 46, 30, GAME.accent, 'left', true); }
     if (K.bot || NOHUD) return;
     if (scr === 'play' && G) drawHud(g); else drawMenu(g);
   };
