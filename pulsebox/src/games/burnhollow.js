@@ -155,11 +155,11 @@ const GAME = {
     // the flamethrower
     const firing = P.fire, st = ST.stage, ca = Math.cos(P.aim), sa = Math.sin(P.aim);
     if (firing && !(st < 2 && Math.sin(P.t * 23) + Math.sin(P.t * 7.3) < -.7)) {
-      emitAcc += ST.flow * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
+      emitAcc += ST.flow * 2.5 * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
       for (let s = 1; s <= gl; s++) { if (solid(P.x + ca * s, P.y - 1 + sa * s)) break; mzx = P.x + ca * s; mzy = P.y - 1 + sa * s; }
-      const sp = 80 + ST.range * 1.7, life = ST.range / sp * 1.3 + .95;
-      while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const a = P.aim + (rf() + rf() - 1) * ST.cone * .45, v = sp * (.95 + rf() * .1); px[fn] = mzx + (rf() - .5) * .6; py[fn] = mzy + (rf() - .5) * .6; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; pl[fn] = pm[fn] = life * (.75 + rf() * .5); fn++; }
-      if (emitAcc > 4) emitAcc = 4;
+      const sp = 80 + ST.range * 1.7, life = ST.range / sp * 1.25;
+      while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const a = P.aim + (rf() + rf() - 1) * (ST.cone * 1.8 + .2), v = sp * (.8 + rf() * .4); px[fn] = mzx + (rf() - .5) * .6; py[fn] = mzy + (rf() - .5) * .6; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; pl[fn] = pm[fn] = life * (.75 + rf() * .5); fn++; }
+      if (emitAcc > 8) emitAcc = 8;
       P.vx -= ca * dt * (8 + st * 3); P.vy -= sa * dt * (8 + st * 3);
     }
     // the fired flame is a burning liquid: it arcs, splashes on wood, runs along it and drips, and leaves heat that rises as flame
@@ -169,11 +169,11 @@ const GAME = {
     for (let q = fn - 1; q >= 0; q--) {
       let l = pl[q] - dt; if (l <= 0) { fn--; px[q] = px[fn]; py[q] = py[fn]; pvx[q] = pvx[fn]; pvy[q] = pvy[fn]; pl[q] = pl[fn]; pm[q] = pm[fn]; continue; }
       { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
-      pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 105 * dt;
+      pvx[q] *= .972; pvy[q] = pvy[q] * .972 - 8 * dt;
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
-        if (t) { hurt(ci, t, FH[t]); l -= dt * .15; if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = pvy[q] > 0 ? 0 : pvy[q] * .3; pvx[q] = pvx[q] * .55 + (rf() - .5) * 4; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .5; } else { ax = x; ay = y; pvx[q] *= .2; pvy[q] *= .2; } }
+        if (t) { hurt(ci, t, FH[t] * .4); l -= dt * .3; if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
         x = ax; y = ay;
       }
       px[q] = x; py[q] = y; pl[q] = l; const hv = 120 + 135 * (l / pm[q]), cx = x | 0, cy = y | 0, tr = th + 1;
@@ -238,7 +238,7 @@ const GAME = {
   function boom() { K.noise(.35, .22, 120); K.sfx(140, .3, 'sawtooth', .1, -90); }
 
   /* ---------- drawing the log and the fire ---------- */
-  let buf = null, bg2 = null, img = null, pix = null, LG = null, LT = null, LW = 0, LH = 0;
+  let DEN = null, buf = null, bg2 = null, img = null, pix = null, LG = null, LT = null, LW = 0, LH = 0;
   const FR = new Uint8Array(256), FG = new Uint8Array(256), FB = new Uint8Array(256), FA = new Uint16Array(256);
   const WR = new Uint8Array(1024), WG = new Uint8Array(1024), WB = new Uint8Array(1024), WAV = new Int8Array(GW);
   for (let x = 0; x < GW; x++) WAV[x] = Math.round(Math.sin(x * .021) * 5 + Math.sin(x * .0057 + 2) * 9 + Math.sin(x * .13) * 1.2);
@@ -282,9 +282,20 @@ const GAME = {
         pix[o] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r);
       }
     }
-    // the burning fuel itself: a thick bright rope with a hot core
-    { const fc = FLAMES[S.rb % FLAMES.length], c1 = 0xff000000 | fc[2][2] << 16 | fc[2][1] << 8 | fc[2][0], c2 = 0xff000000 | fc[1][2] << 16 | fc[1][1] << 8 | fc[1][0], R2 = ST.thick > 2 ? 1 : 0;
-      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; if (x < 2 || y < 2 || x >= vw - 2 || y >= vh - 2) continue; const o = y * vw + x, k = pl[q] / pm[q]; pix[o - 1] = pix[o + 1] = pix[o - vw] = pix[o + vw] = c2; if (R2) { pix[o - 2] = pix[o + 2] = pix[o - 2 * vw] = pix[o + 2 * vw] = c2; pix[o - vw - 1] = pix[o - vw + 1] = pix[o + vw - 1] = pix[o + vw + 1] = c2; } pix[o] = k > .35 ? c1 : c2; } }
+    // the burning fuel as one thick gooey mass: drops pile into a density map; past a threshold it is filled, hot in the middle, dark at the rim
+    if (!DEN || DEN.length !== vw * vh) DEN = new Uint8Array(vw * vh); else DEN.fill(0);
+    { const rad = 3 + Math.min(3, ST.thick), K2 = rad * rad; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; if (x < rad || y < rad || x >= vw - rad || y >= vh - rad) continue; const amp = 34 + 40 * (pl[q] / pm[q]);
+        if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y;
+        for (let dy = -rad; dy <= rad; dy++) { const o = (y + dy) * vw + x; for (let dx = -rad; dx <= rad; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K2) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K2 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
+      const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], wob = K.t * 9;
+      for (let y = Math.max(1, mny - rad); y <= Math.min(vh - 2, mxy + rad); y++) for (let x = Math.max(1, mnx - rad); x <= Math.min(vw - 2, mxx + rad); x++) {
+        const o = y * vw + x, d = DEN[o]; if (d < 40) continue;
+        let r, gg, b; const sh = (DEN[o - vw] - DEN[o + vw]) * .004;
+        if (d < 56) { r = c0[0] * .7; gg = c0[1] * .7; b = c0[2] * .7; }
+        else { const k = Math.min(1, (d - 56) / 160 + Math.sin(wob + x * .5 + y * .3) * .06 + sh); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; } }
+        if (sh > .12) { r += 60; gg += 60; b += 50; }
+        pix[o] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); } }
     // loose bits: falling char, cinders on their way to you
     for (const d of debris) { const x = (d.x | 0) - vix, y = (d.y | 0) - viy; if (x >= 0 && y >= 0 && x < vw && y < vh) pix[y * vw + x] = d.l > 1.2 ? 0xff30a0ff : 0xff181c22; }
     const sc = 0xff000000 | 255 << 16 | 235 << 8 | 255, sc2 = 0xff000000 | 90 << 16 | 215 << 8 | 255;
