@@ -94,7 +94,7 @@ const GAME = {
   const rnd = () => { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return rs >>> 0; };
   const rf = () => rnd() / 4294967296;
   const ZONES = ['SOFT PINE', 'OLD OAK', 'CHERRY HEART', 'DEEP MAHOGANY', 'IRONWOOD', 'BLACK EBONY', 'STONEWOOD'];
-  const RINGS = [206, 412, 632, 866, 1114, 1375];
+  const RINGS = [170, 380, 610, 850, 1100, 1375];
   const WOODC = [[0, 0, 0], [206, 164, 104], [160, 110, 58], [170, 82, 50], [116, 50, 36], [112, 108, 100], [58, 50, 66], [66, 120, 124]];
   // nozzles: bought once, kept through rebirth, one fitted at a time. rate/speed/life/size/dmg scale the spray; pat picks its shape
   const NOZ = [
@@ -135,7 +135,7 @@ const GAME = {
     { n: 'INJECTOR', d: 'Stuck goo clings longer and digs deeper', c: 1200, g: 1.5 },
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
-  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 180, 225, 275, 330, 390, 455], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
+  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 158, 190, 240, 295, 345, 395], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
   const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]]];
   // the World Eater burns pure red, whatever rebirth colour you are on
   const WE_RED = [[190, 20, 6], [255, 40, 16], [255, 130, 96]];
