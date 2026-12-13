@@ -67,7 +67,7 @@ const GAME = {
     { n: 'INJECTOR', d: 'Stuck goo clings longer and digs deeper', c: 1200, g: 1.5 },
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
-  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [7, 8, 10, 11, 13, 17, 21, 26, 31, 39, 52, 70, 82, 94, 108], GTHK = [1, 3, 2, 2, 3, 3, 4, 5, 6, 9, 12, 16, 19, 22, 26];
+  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
   const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]]];
   const FLN = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL'];
 
@@ -396,7 +396,7 @@ const GAME = {
             if (d0 > TH1 + 60 - 45 * FK) { h = Ln * (.65 + .7 * FK); em = 6; } else if (h > 0) h = Math.max(0, h - 3); let r, gg, b;
             if (d < TH1 + 4) { const t2 = 1; r = c0[0] * .85 + 20; gg = c0[1] * .7; b = c0[2] * .7; pix2[O] = 0xff000000 | (b | 0) << 16 | (gg | 0) << 8 | (r | 0); continue; }
             else { const n = VN(wx * .11, fy * .09) * .6 + VN(wx * .3 + 50, fy * .26) * .4 - .5, oc0 = (Y >> 1) * vw + (X >> 1), ag = Math.min(1, AGW[oc0] / (SMW[oc0] + .001) * (1 + ST.stage * .07));
-              const ht = Math.min(1, Math.max(0, 1.02 - ag * 1.7 + (d - TH1) / 1100 - Math.max(0, 1 - (d - TH1) / 70) * .3 + n * .3)); let m;
+              const ht = Math.min(1, Math.max(.34, 1.02 - ag * 1.5 + (d - TH1) / 1100 - Math.max(0, 1 - (d - TH1) / 70) * .3 + n * .3)); let m;
               if (ht > .88) { m = (ht - .88) / .12; r = c2[0] + (255 - c2[0]) * m; gg = c2[1] + (250 - c2[1]) * m; b = c2[2] + (225 - c2[2]) * m; }
               else if (ht > .58) { m = (ht - .58) / .3; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; }
               else if (ht > .26) { m = (ht - .26) / .32; r = c0[0] + (c1[0] - c0[0]) * m; gg = c0[1] + (c1[1] - c0[1]) * m; b = c0[2] + (c1[2] - c0[2]) * m; }
@@ -491,7 +491,6 @@ const GAME = {
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
     const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]);
     const pr = (i, ax, ay) => { g.save(); g.translate(ax * GS, ay * GS); drawPart(g, i, u[i], t, hl === i); g.restore(); };
-    if (u[2]) pr(2, st >= 4 ? Math.round(L * .62) : Math.max(1, L >> 1), top + Tk + 1 + (st >= 4 ? Math.max(2, Tk * .7 | 0) : 0));
     drawBody(g, st, t, fire);
     const bl = u[1] ? (1 + sizeOf(u[1]) * (st < 4 ? 1 : 2)) : 0;
     if (u[1]) pr(1, L, top + ((Tk - Math.max(1, Tk - 2)) >> 1));
@@ -569,31 +568,86 @@ const GAME = {
     if (hl && hlT > 0 && x1 > x0) { g.globalAlpha = hlT * (.5 + .5 * Math.sin(t * 30)); g.strokeStyle = '#fff'; g.lineWidth = GS; g.strokeRect((x0 - .5) * GS, (y0 - .5) * GS, (x1 - x0 + 1) * GS, (y1 - y0 + 1) * GS); g.globalAlpha = 1; }
   }
   function drawBody(g, st, t, fire) {
-    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
-    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
-    if (st === 0) { R(0, 0, 6, 1, '#7a5230'); R(1, 0, 1, 1, '#5e3d22'); R(5, -2, 2, 3, '#9aa3ad'); R(5, -3, 2, 1, '#c33d2e'); R(3, -1, 1, 3, '#e9e2c8'); R(4, 1, 1, 1, '#e9e2c8'); return; }
-    if (st === 1) { R(0, -1, 6, 3, '#3f8f8a'); R(0, -1, 6, 1, '#5fb5ae'); R(2, -1, 1, 3, '#e8e0cc'); R(6, -1, 1, 1, '#f2f2f2'); R(6, 0, 1, 1, '#c8c8c8'); R(6, 2, 2, 1, '#9aa3ad'); R(7, 1, 1, 1, '#c33d2e'); R(1, 2, 1, 2, '#6a4a2c'); return; }
-    if (st === 2) { R(0, -1, 9, 2, '#8a4f2c'); R(0, -1, 9, 1, '#a9683c'); R(3, -1, 1, 2, '#5c3018'); R(7, -1, 1, 2, '#5c3018'); R(9, -1, 1, 2, '#3a3a3a'); R(-2, 0, 2, 1, '#3b3b3b'); R(-2, 1, 1, 2, '#3b3b3b'); R(1, 1, 1, 2, '#5c3018'); return; }
-    if (st === 3) { R(0, -1, 10, 2, '#8a4f2c'); R(0, -1, 10, 1, '#b0713f'); R(10, -2, 1, 4, '#4a4a4a'); R(1, 1, 5, 3, '#a53a2a'); R(1, 1, 5, 1, '#c9543f'); R(6, 2, 1, 1, '#777'); R(2, 4, 1, 2, '#5c3018'); R(-2, 0, 2, 1, '#3b3b3b'); return; }
-    // from here on one body is built bigger and stranger at every stage
-    const pal = st < 6 ? ['#8d98a3', '#b9c3cc', '#5b646d', '#39414a'] : st < 9 ? ['#59616c', '#8893a0', '#373d46', '#22262d'] : st < 10 ? ['#3a3f4c', '#6d7688', '#232733', '#14161d'] : ['#2a2233', '#e9b93c', '#1a1422', '#0d0a12'];
-    const trim = st >= 9 ? '#f0c24a' : '#c98a3a', pulse = .6 + .4 * Math.sin(t * (fire ? 18 : 5));
-    const tanks = st >= 8 ? 3 : st >= 6 ? 2 : 1, tl = Math.max(4, L * .32 | 0), th = Math.max(2, Tk * .7 | 0);
-    for (let k = 0; k < tanks; k++) { const up = k === 1, tx = 1 + (k === 2 ? tl + 1 : 0), ty = up ? top - th : top + Tk; R(tx, ty, tl, th, k === 1 ? '#3f7fa8' : '#a53a2a'); R(tx, ty, tl, 1, k === 1 ? '#63a6cf' : '#cf5a42'); R(tx + tl - 1, ty, 1, th, 'rgba(0,0,0,.3)'); R(tx + (tl >> 1), up ? ty + th : ty - 1, 1, 1, '#777'); }
-    R(-2, top + 1, 2, Math.max(1, Tk - 2), pal[3]); R(2, top + Tk, 2, Math.max(2, Tk * .6 | 0) + (tanks ? th : 0), '#4a3526');
-    R(0, top, L, Tk, pal[0]); R(0, top, L, 1, pal[1]); R(0, top + Tk - 1, L, 1, pal[2]);
-    for (let x = 3; x < L - 3; x += Math.max(4, L / 6 | 0)) R(x, top, 1, Tk, pal[2]);
-    if (st >= 5) for (let x = (L * .45 | 0); x < L - 4; x += 2) R(x, top + 1, 1, Math.max(1, Tk - 3), pal[3]);
-    if (st >= 7) { const bars = st >= 8 ? 2 : 1; for (let k = 1; k <= bars; k++) R(L * .55 | 0, top + Math.round(Tk * k / (bars + 1)), L - (L * .55 | 0), 1, pal[3]); }
-    if (st >= 8) for (let x = (L * .3 | 0); x < L * .55; x += 2) { g.globalAlpha = pulse; R(x, top - 1, 1, Tk + 2, hot); g.globalAlpha = 1; }
-    R(L - 2, top - 1, 2, Tk + 2, pal[3]); R(L, top - (st >= 6 ? 2 : 1), st >= 9 ? 2 : 1, Tk + (st >= 6 ? 4 : 2), trim);
-    if (st >= 5) { R(L - 5, top + Tk, 1, 2, '#777'); g.globalAlpha = .7 + .3 * Math.sin(t * 30); R(L - 5, top + Tk + 2, 1, 1, hot2); g.globalAlpha = 1; }
-    if (st >= 9) { const cx = L * .28 | 0, cr = Math.max(2, Tk * .32 | 0); R(cx - cr - 1, top + (Tk >> 1) - cr - 1, cr * 2 + 2, cr * 2 + 2, pal[3]); g.globalAlpha = pulse; R(cx - cr, top + (Tk >> 1) - cr, cr * 2, cr * 2, hot); g.globalAlpha = 1; R(cx - cr + 1, top + (Tk >> 1) - cr + 1, Math.max(1, cr), Math.max(1, cr), hot2); }
-    if (st >= 10) { for (let k = 0; k < 4; k++) { R(6 + k * 3, top - 2 - k, 3, 2 + k, trim); R(L - 14 + k * 2, top - 1 - k, 2, 1 + k, pal[0]); R(6 + k * 3, top + Tk, 3, 1 + (k >> 1), trim); } R(L + 1, top - 4, 1, 3, trim); R(L + 1, top + Tk + 1, 1, 3, trim); }
-    if (st >= 12) { const rr = Tk + 6, cx2 = L * .42; g.globalAlpha = .55 + .35 * Math.sin(t * 6); for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283 + t * 1.5; R(Math.round(cx2 + Math.cos(a) * rr), Math.round(Math.sin(a) * rr * .55), 1, 1, k & 1 ? hot : hot2); } g.globalAlpha = 1; }
-    if (st >= 13) { for (let k = 0; k < 6; k++) { R(L * .2 + k * 3, top - 4 - k * 2, 2, 2 + k, '#e9b93c'); R(L * .2 + k * 3, top + Tk + 2, 2, 2 + k, '#e9b93c'); } }
-    if (st >= 14) { for (let k = 0; k < 7; k++) { g.globalAlpha = .6 + .4 * Math.sin(t * 9 + k); R(L - 22 + k * 3, top - 3 - ((k * 5 + (t * 10 | 0)) % 4), 2, 3, k & 1 ? hot2 : hot); } g.globalAlpha = 1; R(L + 2, top - 6, 2, Tk + 12, '#e9b93c'); }
-    if (st >= 11) { for (let k = 0; k < 6; k++) { const a = t * 2.2 + k * 1.047, ox = L * .5 + Math.cos(a) * L * .42, oy = Math.sin(a) * (Tk * .5 + 6); g.globalAlpha = .55 + .45 * Math.sin(a * 2); R(Math.round(ox), Math.round(oy) - 1, 2, 2, k & 1 ? hot2 : hot); } g.globalAlpha = 1; for (let k = 0; k < 5; k++) R(L - 3 - k * 4, top - 3 - ((k * 3 + (t * 8 | 0)) % 3), 1, 2, hot); }
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x) * GS, Math.round(y) * GS, Math.max(0, Math.round(w)) * GS, Math.max(0, Math.round(h)) * GS); };
+    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2), bot = top + Tk;
+    const pulse = .6 + .4 * Math.sin(t * (fire ? 18 : 5)), INK = '#120a06';
+    // outlined, shaded block: c = [dark, mid, light]
+    const O = (x, y, w, h, c) => { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c[1]); R(x, y, w, 1, c[2]); if (h > 2) R(x, y + h - 1, w, 1, c[0]); };
+    const Dk = (cx, cy, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(cx - w, cy + dy, w * 2 + 1, 1, c); } };
+    const glow = (a, f) => { g.globalAlpha = a; f(); g.globalAlpha = 1; };
+    const STL = ['#353c45', '#6f7a86', '#b3bdc7'], DRK = ['#1c2027', '#3c434e', '#646e7c'], RUST = ['#5c3018', '#8a4f2c', '#b5763f'], BRS = ['#6e5016', '#c49a3a', '#f0d27a'], COP = ['#5e2a14', '#b8642f', '#ec9a62'], WOOD = ['#4a2c18', '#7a4a2c', '#a06a3e'], RED = ['#6a1c14', '#b03a2a', '#e0644a'];
+    const grip = (x, y, h) => { O(x, y, 2, h, WOOD); R(x + 2, y, 1, 2, INK); };
+    if (st === 0) { // taped lighter
+      O(0, -1, 6, 3, RED); R(2, -1, 1, 3, '#e9e2c8'); R(4, -1, 1, 3, '#e9e2c8'); O(6, -2, 3, 4, STL); R(7, -1, 1, 1, INK); R(7, 1, 1, 1, INK); R(5, -3, 2, 1, DRK[1]);
+      glow(.5 + .5 * pulse, () => R(9, 0, 1, 1, hot)); return; }
+    if (st === 1) { // spray can with a lighter taped under it
+      O(0, -1, 8, 3, ['#24605c', '#3f8f8a', '#6fc2ba']); R(3, -1, 2, 3, '#e8e0cc'); R(3, 0, 2, 1, '#c33d2e'); O(8, -1, 1, 3, ['#9a9a9a', '#e6e6e6', '#ffffff']); R(9, 0, 1, 1, '#9aa3ad');
+      O(5, 2, 4, 1, RED); R(9, 2, 1, 1, STL[2]); grip(1, 2, 2); return; }
+    if (st === 2) { // rusty pipe with a valve
+      O(0, -1, 12, 3, RUST); for (const x of [4, 9]) O(x, -2, 1, 5, DRK); R(2, 0, 1, 1, RUST[0]); R(7, -1, 1, 1, '#c98a5a'); R(10, 1, 1, 1, RUST[0]);
+      R(6, -3, 1, 2, DRK[1]); R(5, -4, 3, 1, '#c33d2e'); R(5, -4, 1, 1, '#e0644a'); O(12, -1, 1, 3, DRK); grip(1, 2, 3); R(-2, 0, 2, 1, DRK[1]); return; }
+    if (st === 3) { // garage torch on a gas bottle
+      O(0, -2, 10, 3, BRS); R(3, -2, 1, 3, BRS[0]); O(10, -1, 3, 1, STL); O(13, -2, 1, 3, STL);
+      O(1, 2, 6, 4, RED); R(1, 3, 6, 1, '#e8e0cc'); O(3, 1, 2, 1, STL); O(8, 1, 1, 2, ['#222', '#444', '#888']); glow(.4 + .4 * pulse, () => R(14, -1, 1, 1, hot2)); return; }
+    if (st === 4) { // shop burner: a proper little flamethrower
+      O(0, -2, 16, 4, STL); for (let x = 9; x < 15; x += 2) R(x, -1, 1, 2, STL[0]); R(0, -2, 3, 4, DRK[1]); O(16, -3, 1, 6, BRS);
+      grip(3, 2, 4); R(5, 2, 1, 2, INK); grip(10, 2, 3); R(-2, 0, 2, 1, DRK[1]); R(-3, 0, 1, 3, DRK[1]);
+      glow(.5 + .5 * pulse, () => R(15, 3, 1, 1, hot)); return; }
+    if (st === 5) { // heat lance: long finned barrel with glowing rings
+      O(0, -2, 8, 5, STL); R(2, -1, 3, 3, DRK[1]); glow(pulse, () => R(3, 0, 1, 1, hot)); O(8, -1, 11, 3, ['#4a525c', '#9aa5b0', '#dfe6ec']);
+      for (let x = 9; x < 18; x += 2) { R(x, -3, 1, 7, INK); R(x, -3, 1, 1, STL[2]); } for (let k = 0; k < 4; k++) glow(.35 + .65 * Math.max(0, Math.sin(t * 10 - k)), () => R(10 + k * 2, -1, 1, 3, hot));
+      O(19, -2, 1, 5, BRS); grip(2, 3, 4); O(-3, -1, 3, 3, RED); return; }
+    if (st === 6) { // twin-tank roaster
+      O(0, top, L, Tk, DRK); R(0, top + 1, L, 1, DRK[2]); for (let x = 4; x < L - 3; x += 4) R(x, top, 1, Tk, DRK[0]);
+      for (const [x, c] of [[2, RED], [11, ['#1f4a66', '#3f7fa8', '#7ab8e0']]]) { O(x, bot + 1, 7, 4, c); R(x + 2, bot + 2, 3, 2, '#e8e0cc'); R(x + 3 + ((t * 2 | 0) & 1), bot + 2, 1, 1, INK); R(x + 3, bot, 1, 1, STL[1]); }
+      O(L - 2, top - 1, 2, Tk + 2, BRS); grip(5, bot, 2); glow(pulse, () => R(L - 6, top + 2, 2, 1, hot)); return; }
+    if (st === 7) { // twin scorcher: two barrels on one receiver
+      O(0, top, 9, Tk, DRK); R(2, top + 2, 4, Tk - 4, DRK[0]); glow(pulse, () => R(3, top + 3, 2, Tk - 6, hot));
+      for (const y of [top, bot - 3]) { O(9, y, L - 9, 3, STL); O(L - 1, y - 1, 1, 5, BRS); } for (const x of [14, 21]) O(x, top - 1, 2, Tk + 2, BRS);
+      for (let x = 10; x < L - 2; x += 2) R(x, top + 3, 1, Tk - 6, x % 4 ? '#e0b030' : INK); grip(3, bot, 4); O(-3, top + 2, 3, Tk - 4, RED); return; }
+    if (st === 8) { // coil reactor: copper coils wound round the barrel
+      O(0, top, 12, Tk, DRK); R(2, top + 2, 6, Tk - 4, INK); glow(pulse, () => R(3, top + 3, 4, Tk - 6, hot)); glow(.8, () => R(4, top + 4, 2, Tk - 8, hot2));
+      O(12, top + 2, L - 12, Tk - 4, STL); for (let x = 13; x < L - 2; x += 2) { R(x, top, 1, Tk, COP[1]); R(x, top, 1, 1, COP[2]); R(x, bot - 1, 1, 1, COP[0]); }
+      for (const x of [2, 7]) { O(x, top - 3, 3, 3, ['#2a3a4a', '#4f6f8f', '#8fb0d0']); R(x + 1, top - 4, 1, 1, STL[2]); } O(L, top + 1, 2, Tk - 2, BRS); grip(4, bot, 5);
+      glow(.5 + .5 * Math.sin(t * 25), () => R(13 + ((t * 30 | 0) % Math.max(2, L - 16)), top - 1, 1, 1, '#bfe8ff')); return; }
+    if (st === 9) { // sun cannon: a little sun burns in the chamber
+      O(0, top, L, Tk, DRK); R(0, top + 1, L, 1, DRK[2]); for (let x = 22; x < L - 4; x += 3) R(x, top + 2, 1, Tk - 4, INK);
+      Dk(12, 0, 7, INK); Dk(12, 0, 6, BRS[1]); Dk(12, 0, 5, INK); glow(pulse, () => Dk(12, 0, 4, hot)); Dk(12, 0, 2, hot2);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + t * .8; R(12 + Math.round(Math.cos(a) * 6), Math.round(Math.sin(a) * 6), 1, 1, BRS[2]); }
+      O(L - 4, top - 2, 4, Tk + 4, BRS); R(L - 3, top - 1, 1, Tk + 2, BRS[2]); grip(5, bot, 5); O(-4, top + 2, 4, Tk - 4, DRK); return; }
+    if (st === 10) { // hollow king: dark royal gun with a crown and gems
+      const PUR = ['#140e1c', '#2e2440', '#4e3e68'];
+      O(0, top, L, Tk, PUR); for (let x = 6; x < L - 6; x += 6) { R(x, top + 2, 1, Tk - 4, BRS[1]); R(x + 1, top + 2, 2, 1, BRS[1]); R(x + 1, bot - 3, 2, 1, BRS[1]); }
+      for (let k = 0; k < 5; k++) { const x = 8 + k * 5, h = 3 + (k === 2 ? 3 : k & 1 ? 1 : 2); O(x, top - h, 3, h, BRS); R(x + 1, top - h - 1, 1, 1, BRS[2]); }
+      for (let k = 0; k < 3; k++) glow(.7 + .3 * Math.sin(t * 3 + k), () => { R(11 + k * 10, top - 2, 2, 2, ['#e0304a', '#3a9aff', '#3ae07a'][k]); });
+      O(L - 3, top - 3, 3, Tk + 6, BRS); for (let y = top - 2; y < bot + 2; y += 3) R(L, y, 1, 1, BRS[2]); grip(6, bot, 6); O(-5, top + 2, 5, Tk - 4, PUR); return; }
+    if (st === 11) { // log ender: industrial hazard-striped wrecker with saw teeth
+      const YEL = ['#7a5a0a', '#e0b020', '#ffe07a'];
+      O(0, top, L, Tk, DRK); for (let x = 0; x < L - 8; x += 4) { R(x, bot - 3, 2, 3, YEL[1]); R(x + 2, bot - 3, 2, 3, INK); }
+      O(4, top + 2, 18, Tk - 7, YEL); R(6, top + 4, 14, 1, YEL[0]); for (let k = 0; k < 4; k++) { O(26 + k * 4, top - 4 - (k & 1), 2, 4 + (k & 1), DRK); glow(.5, () => R(26 + k * 4, top - 7 - ((t * 6 + k) % 3), 2, 2, '#6a6a6a')); }
+      for (let x = L - 12; x < L; x += 2) { R(x, top - 2, 1, 2, STL[2]); R(x + 1, top - 1, 1, 1, STL[2]); R(x, bot, 1, 2, STL[2]); R(x + 1, bot, 1, 1, STL[2]); }
+      for (let x = 3; x < L - 3; x += 5) { R(x, top + 1, 1, 1, STL[2]); } O(L - 2, top - 3, 2, Tk + 6, YEL); grip(8, bot, 7); O(-6, top + 3, 6, Tk - 6, DRK); return; }
+    if (st === 12) { // void engine: floating plates over a void core
+      const VD = ['#0c0616', '#2a1648', '#5a3a8a'];
+      R(2, top + 3, L - 6, Tk - 6, INK); glow(.5 + .4 * pulse, () => R(3, top + 4, L - 8, Tk - 8, '#3a0a6a')); glow(.8, () => R(4, -1, L - 10, 2, '#c08aff'));
+      for (let k = 0; k < 7; k++) { const x = 1 + k * ((L - 6) / 7), b2 = Math.sin(t * 2 + k) * 1.2; O(x, top + b2, (L - 6) / 7 - 2, 4, VD); O(x, bot - 4 - b2, (L - 6) / 7 - 2, 4, VD); }
+      O(L - 4, top - 2, 3, Tk + 4, VD); glow(pulse, () => R(L - 3, top - 1, 1, Tk + 2, '#c08aff')); grip(9, bot + 1, 7); O(-6, top + 4, 6, Tk - 8, VD); return; }
+    if (st === 13) { // starforge: a crystal barrel full of stars on a forged breech
+      const CRY = ['#2e5e8e', '#6ab0e8', '#d8f4ff'];
+      O(0, top, 22, Tk, DRK); R(3, top + 3, 16, Tk - 6, DRK[0]); for (let k = 0; k < 3; k++) O(4 + k * 6, top - 2, 3, Tk + 4, BRS);
+      O(22, top + 2, L - 24, Tk - 4, CRY); R(22, top + 4, L - 24, 1, '#ffffff');
+      for (let k = 0; k < 18; k++) { const x = 24 + ((k * 37) % (L - 28)), y = top + 4 + ((k * 13) % Math.max(1, Tk - 8)), tw = Math.sin(t * 4 + k * 1.7); if (tw > 0) glow(tw, () => { R(x, y, 1, 1, '#ffffff'); if (tw > .7) { R(x - 1, y, 3, 1, '#fff6c0'); R(x, y - 1, 1, 3, '#fff6c0'); } }); }
+      O(L - 2, top, 2, Tk, BRS); grip(8, bot, 8); O(-7, top + 3, 7, Tk - 6, DRK); return; }
+    // world eater: a living maw with an eye, ribs and veins
+    const FL = ['#2a0a0e', '#5a1820', '#8a2a32'];
+    O(0, top, L - 10, Tk, FL); for (let x = 6; x < L - 14; x += 6) { R(x, top + 1, 2, Tk - 2, FL[0]); R(x + 2, top + 1, 1, Tk - 2, FL[2]); }
+    for (let k = 0; k < 5; k++) glow(.4 + .6 * Math.max(0, Math.sin(t * 6 - k)), () => R(8 + k * 14, top + (Tk >> 1) + Math.round(Math.sin(k * 2.1) * 3), 10, 1, hot));
+    const op = 2 + Math.round((fire ? 3 : 1) * (.5 + .5 * Math.sin(t * (fire ? 14 : 2))));
+    O(L - 10, top - op, 10, (Tk >> 1) - 1, FL); O(L - 10, (Tk >> 1) + 1 + top - top + op - (Tk >> 1) + 0, 10, (Tk >> 1) - 1, FL);
+    for (let x = L - 9; x < L; x += 2) { R(x, top - op + (Tk >> 1) - 1, 1, 2, '#f2ead8'); R(x, op - 1, 1, 2, '#f2ead8'); }
+    Dk(22, top + 4, 4, INK); Dk(22, top + 4, 3, '#e8e0cc'); glow(pulse, () => Dk(22 + Math.round(Math.cos(t) * 1), top + 4, 1, hot)); R(22, top + 4, 1, 1, INK);
+    for (let k = 0; k < 4; k++) { const x = 30 + k * 14, sw = Math.round(Math.sin(t * 3 + k) * 2); O(x, bot, 3, 3, FL); O(x + 1 + sw, bot + 3, 2, 3, FL); }
+    grip(10, bot, 8); O(-8, top + 4, 8, Tk - 8, FL);
   }
   function drawDrone(g) {
     if (!ST.drone) return; const [sx, sy] = toS(drone.x, drone.y), lv = S.up[8], z = sizeOf(lv), b = Math.max(0, bandOf(lv)), M = MATS[STAT(b)], R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(sx + x * CS), Math.round(sy + y * CS), w * CS, h * CS); };
@@ -602,15 +656,28 @@ const GAME = {
     if (b >= 4) { g.globalAlpha = .7; R(0, 2 + (z >> 2), 1, 1 + pr, '#ffd66b'); g.globalAlpha = 1; }
   }
   function drawGuy(g) {
-    const [sx, sy] = toS(P.x, P.y), bob = Math.sin(P.t * 3.2) * 3, st = ST.stage, f = P.face;
+    const [sx, sy] = toS(P.x, P.y), bob = Math.sin(P.t * 3.2) * 3, st = ST.stage, f = P.face, INK = '#120a06';
     g.save(); g.translate(Math.round(sx), Math.round(sy + bob)); g.imageSmoothingEnabled = false;
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS * f - (f < 0 ? w * CS : 0), y * CS, w * CS, h * CS); };
-    // little jets under the feet keep him up
-    const jl = S ? S.up[6] : 0, tj = jl ? sizeOf(jl) >> 1 : 0, jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1); if (jl) { const JM = MATS[STAT(Math.max(0, bandOf(jl)))]; R(-4 - (tj >> 1), -1, 2 + (tj >> 1), 3 + (tj >> 1), JM[2]); R(-4 - (tj >> 1), -1, 2 + (tj >> 1), 1, JM[3]); } g.globalAlpha = .9; R(-2, 4, 1, jf, '#ffd66b'); R(1, 4, 1, jf, '#ffd66b'); if (tj >= 2) { R(-3, 3, 2, 1, '#8a8f99'); R(1, 3, 2, 1, '#8a8f99'); } if (tj >= 5) { R(-3, 4, 1, jf - 1, '#ff8a2e'); R(2, 4, 1, jf - 1, '#ff8a2e'); } g.globalAlpha = .5; R(-2, 4 + jf, 1, 1, '#ff8a2e'); R(1, 4 + jf, 1, 1, '#ff8a2e'); g.globalAlpha = 1;
-    R(-2, 2, 1, 2, '#3a3340'); R(1, 2, 1, 2, '#3a3340'); R(-2, -1, 4, 3, '#f2c84b'); R(-2, 1, 4, 1, '#c99a2e'); R(-3, -1, 1, 2, '#8a8f99');
-    R(-2, -4, 4, 3, '#e9e2d0'); R(-1, -3, 3, 1, '#243a4a'); R(1, -3, 1, 1, '#6fd6ff'); R(-2, -5, 4, 1, '#c8452f'); R(-1, -6, 2, 1, '#c8452f');
-    g.translate(0, -CS); g.rotate(P.aim); if (Math.cos(P.aim) < 0) g.scale(1, -1);
-    g.translate(CS * 1 - kick * CS * 2, 0); drawSkinned(g, st, P.t, P.fire, null, S.skin, CS, gunFlash, shineT > 0 ? (1 - shineT) * (GLEN[st] + 30) - 10 : -1);
+    const fc = FLAMES[S.rb % FLAMES.length], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    // the fuel tank on his back: grows with the gun and with the FUEL TANK upgrade
+    const u2 = S.up[2], z2 = u2 ? sizeOf(u2) : 0, TM = MATS[STAT(Math.max(0, bandOf(Math.max(1, u2))))], tw = 3 + Math.min(7, (st * .45 + z2 * .35) | 0), th = 5 + Math.min(16, (st * .9 + z2 * .7) | 0), x0 = -3 - tw, y0 = 3 - th;
+    const jl = S.up[6], tj = jl ? sizeOf(jl) >> 1 : 0, jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1);
+    if (jl) { const JM = MATS[STAT(Math.max(0, bandOf(jl)))]; const nw = Math.max(1, Math.min(tw - 2, 1 + (tj >> 1))); for (const nx of tw > 4 ? [x0 + 1, x0 + tw - 1 - nw] : [x0 + 1]) { R(nx - 1, 3, nw + 2, 2, INK); R(nx, 3, nw, 1, JM[2]); g.globalAlpha = .85; R(nx, 4, nw, jf + 1, '#ffd66b'); g.globalAlpha = .5; R(nx, 5 + jf, nw, 1, hot); g.globalAlpha = 1; } }
+    R(x0 - 1, y0 - 1, tw + 2, th + 2, INK); R(x0, y0, tw, th, TM[2]); R(x0, y0, 1, th, TM[3]); R(x0 + tw - 1, y0, 1, th, TM[1]); for (let y = y0 + 3; y < y0 + th - 1; y += 4) R(x0, y, tw, 1, TM[1]);
+    R(x0 + (tw >> 1) - 1, y0 - 2, 2, 1, INK); R(x0 + (tw >> 1) - 1, y0 - 3, 2, 1, TM[3]); if (th >= 9) { R(x0 + 1, y0 + 1, 2, 2, '#e8e0cc'); R(x0 + 1 + ((P.t * 3 | 0) & 1), y0 + 1, 1, 1, INK); }
+    g.globalAlpha = .7 + .3 * Math.sin(P.t * 6); R(x0 + (tw >> 1), y0 + (th >> 1), 1, Math.max(1, th >> 3), hot); g.globalAlpha = 1;
+    R(-3, -1, 1, 3, '#3a2a1c'); R(x0 + tw, 1, 2, 1, '#2a2a2a'); R(x0 + tw + 1, 2, 4, 1, '#2a2a2a');
+    // feet jets
+    g.globalAlpha = .9; R(-2, 4, 1, jf, '#ffd66b'); R(1, 4, 1, jf, '#ffd66b'); g.globalAlpha = .5; R(-2, 4 + jf, 1, 1, hot); R(1, 4 + jf, 1, 1, hot); g.globalAlpha = 1;
+    // the gun goes behind him so he never disappears under it
+    g.save(); g.translate(0, -CS); g.rotate(P.aim); if (Math.cos(P.aim) < 0) g.scale(1, -1);
+    g.translate(CS * 1 - kick * CS * 2, 0); drawSkinned(g, st, P.t, P.fire, null, S.skin, CS, gunFlash, shineT > 0 ? (1 - shineT) * (GLEN[st] + 30) - 10 : -1); g.restore();
+    // the little guy, outlined so he reads on top of anything
+    const body = [[-2, 2, 1, 2, '#3a3340'], [1, 2, 1, 2, '#3a3340'], [-2, -1, 4, 3, '#f2c84b'], [-2, 1, 4, 1, '#c99a2e'], [-2, -4, 4, 3, '#e9e2d0'], [-1, -3, 3, 1, '#243a4a'], [1, -3, 1, 1, '#6fd6ff'], [-2, -5, 4, 1, '#c8452f'], [-1, -6, 2, 1, '#c8452f'], [2, 0, 1, 1, '#f2c84b']];
+    for (const b of body) R(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, INK);
+    for (const b of body) R(b[0], b[1], b[2], b[3], b[4]);
+    R(-3, -1, 1, 2, '#3a2a1c'); R(-2, 0, 4, 1, 'rgba(58,42,28,.55)');
     g.restore();
   }
 
@@ -848,5 +915,5 @@ const GAME = {
   cv2.addEventListener('touchstart', tStart, { passive: false }); cv2.addEventListener('touchmove', tMove, { passive: false }); cv2.addEventListener('touchend', tEnd); cv2.addEventListener('touchcancel', tEnd);
   // there is no start screen: the log is waiting as soon as the page opens, and Menu from pause just carries on
   { const st2 = document.createElement('style'); st2.textContent = '#sTitle{display:none!important}'; document.head.appendChild(st2); setTimeout(() => { const b = document.getElementById('bPlay'), q = document.getElementById('bQuit'); if (q) q.onclick = () => { b.click(); menuOpen = true; }; if (b && !/[?&]demo/.test(location.search)) b.click(); }, 0); }
-  GAME.test = { set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
+  GAME.test = { GUNS, set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
 })();
