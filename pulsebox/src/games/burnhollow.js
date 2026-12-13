@@ -17,7 +17,7 @@ const GAME = {
 };
 (() => {
   'use strict';
-  const GW = 2048, GH = 1280, CS = 4, N = GW * GH, CX = GW >> 1, CY = GH >> 1, ROCK = 0x80, KNOT = 0x10, GOLD = 0x20, SAP = 0x40, CHEST = 0x08;
+  const GW = 2816, GH = 1760, CS = 4, N = GW * GH, CX = GW >> 1, CY = GH >> 1, ROCK = 0x80, KNOT = 0x10, GOLD = 0x20, SAP = 0x40, CHEST = 0x08;
   // the log: what each cell is, how much of it is left, how hot it is, how long it keeps burning
   const T = new Uint8Array(N), HP = new Uint8Array(N), H = new Uint8Array(N), B = new Uint8Array(N);
   const cl = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -26,7 +26,7 @@ const GAME = {
   const rnd = () => { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return rs >>> 0; };
   const rf = () => rnd() / 4294967296;
   const ZONES = ['SOFT PINE', 'OLD OAK', 'CHERRY HEART', 'DEEP MAHOGANY', 'IRONWOOD', 'BLACK EBONY', 'STONEWOOD'];
-  const RINGS = [150, 300, 460, 630, 810, 1000];
+  const RINGS = [206, 412, 632, 866, 1114, 1375];
   const WOODC = [[0, 0, 0], [206, 164, 104], [160, 110, 58], [170, 82, 50], [116, 50, 36], [112, 108, 100], [58, 50, 66], [66, 120, 124]];
   // nozzles: bought once, kept through rebirth, one fitted at a time. rate/speed/life/size/dmg scale the spray; pat picks its shape
   const NOZ = [
@@ -67,7 +67,7 @@ const GAME = {
     { n: 'INJECTOR', d: 'Stuck goo clings longer and digs deeper', c: 1200, g: 1.5 },
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
-  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [7, 8, 10, 11, 13, 17, 21, 26, 31, 39, 52, 70, 82, 94, 108], GTHK = [1, 3, 2, 2, 3, 3, 4, 5, 6, 9, 12, 16, 19, 22, 26];
+  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
   const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]]];
   const FLN = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL'];
 
@@ -112,8 +112,8 @@ const GAME = {
     }
     const blob = (n, r0, r1, flag, keep) => { for (let k = 0; k < n; k++) { const bx = 30 + r() * (GW - 60) | 0, by = 30 + r() * (GH - 60) | 0, br = r0 + r() * (r1 - r0); if (Math.hypot(bx - CX, by - CY) < keep) continue; put(bx, by, br, flag); } };
     const put = (bx, by, br, flag) => { for (let y = Math.floor(by - br); y <= by + br; y++) for (let x = Math.floor(bx - br); x <= bx + br; x++) { const i = y * GW + x, t = T[i]; if (t && t < 8 && (x - bx) * (x - bx) + (y - by) * (y - by) <= br * br + r() * 3) T[i] = t | flag; } };
-    blob(1100, 3, 7, KNOT, 60); blob(330, 2, 4.5, GOLD, 90); blob(520, 3, 6.5, SAP, 90); blob(Math.round(420 * (1 + .25 * (S && S.perk ? S.perk[3] : 0))), 2.2, 2.6, CHEST, 70); put(CX + 52, CY + 30, 2.4, CHEST); put(CX - 60, CY - 22, 2.4, CHEST);
-    POCK = []; for (let k = 0; k < 70; k++) { const px2 = 60 + r() * (GW - 120) | 0, py2 = 60 + r() * (GH - 120) | 0, pr = 9 + r() * 8; if (Math.hypot(px2 - CX, py2 - CY) < 120) continue; POCK.push([px2, py2, pr]);
+    blob(2080, 3, 7, KNOT, 60); blob(620, 2, 4.5, GOLD, 90); blob(980, 3, 6.5, SAP, 90); blob(Math.round(760 * (1 + .25 * (S && S.perk ? S.perk[3] : 0))), 2.2, 2.6, CHEST, 70); put(CX + 52, CY + 30, 2.4, CHEST); put(CX - 60, CY - 22, 2.4, CHEST);
+    POCK = []; for (let k = 0; k < 130; k++) { const px2 = 60 + r() * (GW - 120) | 0, py2 = 60 + r() * (GH - 120) | 0, pr = 9 + r() * 8; if (Math.hypot(px2 - CX, py2 - CY) < 120) continue; POCK.push([px2, py2, pr]);
       for (let y = Math.floor(py2 - pr - 3); y <= py2 + pr + 3; y++) for (let x = Math.floor(px2 - pr - 3); x <= px2 + pr + 3; x++) { const i = y * GW + x, d = Math.hypot((x - px2) * .8, y - py2) + (r() - .5) * 2.4; if (T[i] === ROCK) continue; if (d < pr) T[i] = 0; else if (d < pr + 2.5 && T[i] && r() < .35) T[i] |= GOLD; }
       put(px2, py2 + pr - 1, 2.6, CHEST); put(px2 - pr * .6, py2 + pr * .7, 1.8, CHEST); }
     // two sap pockets and a gold knot close to home, to be found in the first minute
@@ -131,7 +131,7 @@ const GAME = {
   function calc() {
     while (S.up.length < UP.length) S.up.push(0);
     const u = S.up, tot = u.reduce((a, b) => a + b, 0); ST.total = tot;
-    ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .15 * S.perk[1]);
+    ST.power = .6 * Math.pow(1.2, u[0]) * Math.pow(1.02, u[1] + u[2] + u[3]) * (1 + .15 * S.perk[1]) * Math.pow(3.7, S.rb || 0);
     ST.range = Math.min(340, 34 + 4.5 * Math.pow(u[1], .85)); ST.flow = Math.min(420, 18 + 2.5 * u[2]);
     ST.cone = Math.min(.5, .08 + .008 * u[3]); ST.thick = 1 + Math.min(3, u[3] / 12 | 0);
     ST.bt = Math.min(250, 70 + 8 * u[4]); const sk = .03 * (1 + .15 * u[4]); ST.chain = u[9] ? Math.min(.1, .008 + u[9] * .003) : 0; ST.cr = 1 + Math.min(2, u[9] / 20 | 0); ST.drone = u[8] || 0;
@@ -165,7 +165,7 @@ const GAME = {
     if (ST.chain && rf() < ST.chain && pops.length < 240) pops.push(x, y);
     if ((rnd() & 15) === 0 && debris.length < 260) debris.push({ x, y, vx: (rf() - .5) * 30, vy: -rf() * 20, l: 1.5 + rf() * 2, hot: 1 });
   }
-  let DTMP = null, DRL = 1, TWA = 3, TWW = .1;
+  let AGW = null, SMW = null, DTMP = null, DRL = 1, TWA = 3, TWW = .1;
   function hurt(i, t, d) {
     if (t & ROCK) return; let di = d | 0; if (rf() < d - di) di++; if (!di) return;
     const hp = HP[i] - di; if (hp <= 0) burnOut(i, t, i % GW, (i / GW) | 0); else { HP[i] = hp; if (!B[i] && (rnd() & 255) < IGN[t]) B[i] = 255; }
@@ -371,11 +371,11 @@ const GAME = {
       }
     }
     // the burning fuel as one thick gooey mass: drops pile into a density map; past a threshold it is filled, hot in the middle, dark at the rim
-    if (!DEN || DEN.length !== vw * vh) DEN = new Uint8Array(vw * vh); else DEN.fill(0);
-    { const VR2 = (NOZ[S.nz] || NOZ[0]).visc, rad = 2 + Math.round(VR2 * 2) + Math.min(3, ST.thick), K2 = rad * rad, TH0 = 50 - VR2 * 12, TH1 = TH0 + 12; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
-      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = (PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
-        if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
-        for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K3 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
+    if (!DEN || DEN.length !== vw * vh) { DEN = new Uint8Array(vw * vh); AGW = new Float32Array(vw * vh); SMW = new Float32Array(vw * vh); } else { DEN.fill(0); AGW.fill(0); SMW.fill(0); }
+    { const FK = Math.max(0, 1 - ST.stage / 10), VR2 = (NOZ[S.nz] || NOZ[0]).visc * (1 - .5 * FK), rad = Math.max(1, Math.round((2 + VR2 * 2 + Math.min(3, ST.thick)) * (1 - .35 * FK))), K2 = rad * rad, TH0 = 50 - VR2 * 12, TH1 = TH0 + 12; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = ((PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q])) * (1 - .3 * FK);
+        const AGq = PS[q] ? .62 + .1 * Math.sin(K.t * 5 + q) : Math.min(1, 1 - pl[q] / pm[q]); if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
+        for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const w2 = amp * (1 - d2 / (K3 + 1)), v = DEN[o + dx] + w2; DEN[o + dx] = v > 255 ? 255 : v; AGW[o + dx] += w2 * AGq; SMW[o + dx] += w2; } } }
       // melt the drops together: a soft blur over the goo so stuck drops read as one mass, not scales
       { const bx0 = Math.max(1, mnx - 1), bx1 = Math.min(vw - 2, mxx + 1), by0 = Math.max(1, mny - 1), by1 = Math.min(vh - 2, mxy + 1), bw = bx1 - bx0 + 1;
         if (bw > 2 && by1 > by0) { if (!DTMP || DTMP.length < bw * 3) DTMP = new Uint16Array(bw * 3 + 64);
@@ -391,20 +391,24 @@ const GAME = {
       const D = (X, Y) => { const fx = X * .5 - .25, fy = Y * .5 - .25, ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, o = iy * vw + ix; return (DEN[o] * (1 - ax) + DEN[o + 1] * ax) * (1 - ay) + (DEN[o + vw] * (1 - ax) + DEN[o + vw + 1] * ax) * ay; };
       for (let X = X0; X <= X1; X++) { const wx = X + vix * 2, Ln = TL * (.5 + .3 * Math.sin(wx * .45 + ft * 7) + .2 * Math.sin(wx * .19 - ft * 11)); let h = 0, em = 0;
         for (let Y = Y1; Y >= YT; Y--) { const O = Y * W2 + X, d0 = D(X, Y), wy = Y + viy * 2, fy = wy + ft * 40;
-          const d = d0 + Math.sin(wx * .21 + ft * 2.3) * Math.sin(wy * .17 - ft * 1.7) * 7;
+          const d = d0 + Math.sin(wx * .21 + ft * 2.3) * Math.sin(wy * .17 - ft * 1.7) * 4 + FK * 10 * Math.sin(wx * .5 + (wy + ft * 50) * .3);
           if (d >= TH0 && !(h > 0 && d < TH1 + 6)) {
-            if (d0 > TH1 + 60) { h = Ln * .65; em = 6; } else if (h > 0) h = Math.max(0, h - 3); let r, gg, b;
-            if (d < TH1 + 6) { const t2 = (d - TH0) / (TH1 + 6 - TH0); r = c1[0] * .62 + c0[0] * .2; gg = c1[1] * .62 + c0[1] * .2; b = c1[2] * .62 + c0[2] * .2; pix2[O] = ((200 + 55 * t2) | 0) << 24 | (b | 0) << 16 | (gg | 0) << 8 | (r | 0); continue; }
-            else { const n = VN(wx * .09, fy * .07) * .65 + VN(wx * .23 + 50, fy * .2) * .35 - .5;
-              const k = Math.min(1, Math.max(0, (d - 70) / 220 + n * .5)); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; }
+            if (d0 > TH1 + 60 - 45 * FK) { h = Ln * (.65 + .7 * FK); em = 6; } else if (h > 0) h = Math.max(0, h - 3); let r, gg, b;
+            if (d < TH1 + 4) { const t2 = 1; r = c0[0] * .85 + 20; gg = c0[1] * .7; b = c0[2] * .7; pix2[O] = 0xff000000 | (b | 0) << 16 | (gg | 0) << 8 | (r | 0); continue; }
+            else { const n = VN(wx * .11, fy * .09) * .6 + VN(wx * .3 + 50, fy * .26) * .4 - .5, oc0 = (Y >> 1) * vw + (X >> 1), ag = Math.min(1, AGW[oc0] / (SMW[oc0] + .001) * (1 + ST.stage * .07));
+              const ht = Math.min(1, Math.max(.34, 1.02 - ag * 1.5 + (d - TH1) / 1100 - Math.max(0, 1 - (d - TH1) / 70) * .3 + n * .3)); let m;
+              if (ht > .88) { m = (ht - .88) / .12; r = c2[0] + (255 - c2[0]) * m; gg = c2[1] + (250 - c2[1]) * m; b = c2[2] + (225 - c2[2]) * m; }
+              else if (ht > .58) { m = (ht - .58) / .3; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; }
+              else if (ht > .26) { m = (ht - .26) / .32; r = c0[0] + (c1[0] - c0[0]) * m; gg = c0[1] + (c1[1] - c0[1]) * m; b = c0[2] + (c1[2] - c0[2]) * m; }
+              else { m = ht / .26; r = c0[0] * (.55 + .45 * m); gg = c0[1] * (.55 + .45 * m); b = c0[2] * (.55 + .45 * m); }
               const oc = (Y >> 1) * vw + (X >> 1), gx = DEN[oc + 1] - DEN[oc - 1], gy = DEN[oc + vw] - DEN[oc - vw], sh = (gx * .45 + gy * .9) * .012;
-              if (sh > .35 && d0 > TH1 + 24) { const k2 = Math.min(1, (sh - .35) * 2.2) * .8; r += (255 - r) * k2; gg += (250 - gg) * k2; b += (225 - b) * k2; } else if (sh < -.3) { const k3 = Math.max(.62, 1 + (sh + .3) * .8); r *= k3; gg *= k3; b *= k3; }
+              if (sh > .35 && d0 > TH1 + 24) { const k2 = Math.min(1, (sh - .35) * 2.2) * .22 * (1 - FK) * Math.min(1, ag * 1.6); r += (255 - r) * k2; gg += (250 - gg) * k2; b += (225 - b) * k2; } else if (sh < -.3) { const k3 = 1 - (1 - Math.max(.62, 1 + (sh + .3) * .8)) * (1 - FK) * .5; r *= k3; gg *= k3; b *= k3; }
               if (d0 > 150 && hsh(wx, (fy | 0)) % 97 === 0) { r = c2[0]; gg = c2[1]; b = c2[2]; } }
-            pix2[O] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); continue; }
+            const al = 255; pix2[O] = (al | 0) << 24 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); continue; }
           if (h > 0) { h--; const f = h / Ln; if (f < .12 || d0 > TH0 * .6 || hsh(wx, (wy + ft * 52) | 0) % 13 === 0) continue;
             const cr = f > .55 ? c2 : c1, cd = f > .55 ? c1 : c0, m = f > .55 ? (f - .55) / .45 : f / .55, a2 = Math.min(1, f * 1.5);
             pix2[O] = ((a2 * 255) | 0) << 24 | (cd[2] + (cr[2] - cd[2]) * m) << 16 | (cd[1] + (cr[1] - cd[1]) * m) << 8 | (cd[0] + (cr[0] - cd[0]) * m); }
-          else if (em > 0) { em--; if (hsh(wx, (wy + ft * 36) | 0) % 400 === 0) pix2[O] = 0xff000000 | c2[2] << 16 | c2[1] << 8 | c2[0]; } } } }
+          else if (em > 0) { em--; if (hsh(wx, (wy + ft * 36) | 0) % 110 === 0) pix2[O] = 0xff000000 | c2[2] << 16 | c2[1] << 8 | c2[0]; } } } }
     for (let k = 0; k < steam.length; k += 3) { const x = (steam[k] | 0) - vix, y = (steam[k + 1] | 0) - viy; if (x < 0 || y < 0 || x >= vw || y >= vh) continue; const o = y * vw + x, a = steam[k + 2] * .45, c = pix[o]; const r = c & 255, gg = c >> 8 & 255, b = c >> 16 & 255; pix[o] = 0xff000000 | (b + (190 - b) * a) << 16 | (gg + (185 - gg) * a) << 8 | (r + (180 - r) * a); }
     // loose bits: falling char, cinders on their way to you
     for (const d of debris) { const x = (d.x | 0) - vix, y = (d.y | 0) - viy; if (x >= 0 && y >= 0 && x < vw && y < vh) pix[y * vw + x] = d.l > 1.2 ? 0xff30a0ff : 0xff181c22; }
@@ -487,7 +491,6 @@ const GAME = {
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
     const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]);
     const pr = (i, ax, ay) => { g.save(); g.translate(ax * GS, ay * GS); drawPart(g, i, u[i], t, hl === i); g.restore(); };
-    if (u[2]) pr(2, st >= 4 ? Math.round(L * .62) : Math.max(1, L >> 1), top + Tk + 1 + (st >= 4 ? Math.max(2, Tk * .7 | 0) : 0));
     drawBody(g, st, t, fire);
     const bl = u[1] ? (1 + sizeOf(u[1]) * (st < 4 ? 1 : 2)) : 0;
     if (u[1]) pr(1, L, top + ((Tk - Math.max(1, Tk - 2)) >> 1));
@@ -565,31 +568,86 @@ const GAME = {
     if (hl && hlT > 0 && x1 > x0) { g.globalAlpha = hlT * (.5 + .5 * Math.sin(t * 30)); g.strokeStyle = '#fff'; g.lineWidth = GS; g.strokeRect((x0 - .5) * GS, (y0 - .5) * GS, (x1 - x0 + 1) * GS, (y1 - y0 + 1) * GS); g.globalAlpha = 1; }
   }
   function drawBody(g, st, t, fire) {
-    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
-    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
-    if (st === 0) { R(0, 0, 6, 1, '#7a5230'); R(1, 0, 1, 1, '#5e3d22'); R(5, -2, 2, 3, '#9aa3ad'); R(5, -3, 2, 1, '#c33d2e'); R(3, -1, 1, 3, '#e9e2c8'); R(4, 1, 1, 1, '#e9e2c8'); return; }
-    if (st === 1) { R(0, -1, 6, 3, '#3f8f8a'); R(0, -1, 6, 1, '#5fb5ae'); R(2, -1, 1, 3, '#e8e0cc'); R(6, -1, 1, 1, '#f2f2f2'); R(6, 0, 1, 1, '#c8c8c8'); R(6, 2, 2, 1, '#9aa3ad'); R(7, 1, 1, 1, '#c33d2e'); R(1, 2, 1, 2, '#6a4a2c'); return; }
-    if (st === 2) { R(0, -1, 9, 2, '#8a4f2c'); R(0, -1, 9, 1, '#a9683c'); R(3, -1, 1, 2, '#5c3018'); R(7, -1, 1, 2, '#5c3018'); R(9, -1, 1, 2, '#3a3a3a'); R(-2, 0, 2, 1, '#3b3b3b'); R(-2, 1, 1, 2, '#3b3b3b'); R(1, 1, 1, 2, '#5c3018'); return; }
-    if (st === 3) { R(0, -1, 10, 2, '#8a4f2c'); R(0, -1, 10, 1, '#b0713f'); R(10, -2, 1, 4, '#4a4a4a'); R(1, 1, 5, 3, '#a53a2a'); R(1, 1, 5, 1, '#c9543f'); R(6, 2, 1, 1, '#777'); R(2, 4, 1, 2, '#5c3018'); R(-2, 0, 2, 1, '#3b3b3b'); return; }
-    // from here on one body is built bigger and stranger at every stage
-    const pal = st < 6 ? ['#8d98a3', '#b9c3cc', '#5b646d', '#39414a'] : st < 9 ? ['#59616c', '#8893a0', '#373d46', '#22262d'] : st < 10 ? ['#3a3f4c', '#6d7688', '#232733', '#14161d'] : ['#2a2233', '#e9b93c', '#1a1422', '#0d0a12'];
-    const trim = st >= 9 ? '#f0c24a' : '#c98a3a', pulse = .6 + .4 * Math.sin(t * (fire ? 18 : 5));
-    const tanks = st >= 8 ? 3 : st >= 6 ? 2 : 1, tl = Math.max(4, L * .32 | 0), th = Math.max(2, Tk * .7 | 0);
-    for (let k = 0; k < tanks; k++) { const up = k === 1, tx = 1 + (k === 2 ? tl + 1 : 0), ty = up ? top - th : top + Tk; R(tx, ty, tl, th, k === 1 ? '#3f7fa8' : '#a53a2a'); R(tx, ty, tl, 1, k === 1 ? '#63a6cf' : '#cf5a42'); R(tx + tl - 1, ty, 1, th, 'rgba(0,0,0,.3)'); R(tx + (tl >> 1), up ? ty + th : ty - 1, 1, 1, '#777'); }
-    R(-2, top + 1, 2, Math.max(1, Tk - 2), pal[3]); R(2, top + Tk, 2, Math.max(2, Tk * .6 | 0) + (tanks ? th : 0), '#4a3526');
-    R(0, top, L, Tk, pal[0]); R(0, top, L, 1, pal[1]); R(0, top + Tk - 1, L, 1, pal[2]);
-    for (let x = 3; x < L - 3; x += Math.max(4, L / 6 | 0)) R(x, top, 1, Tk, pal[2]);
-    if (st >= 5) for (let x = (L * .45 | 0); x < L - 4; x += 2) R(x, top + 1, 1, Math.max(1, Tk - 3), pal[3]);
-    if (st >= 7) { const bars = st >= 8 ? 2 : 1; for (let k = 1; k <= bars; k++) R(L * .55 | 0, top + Math.round(Tk * k / (bars + 1)), L - (L * .55 | 0), 1, pal[3]); }
-    if (st >= 8) for (let x = (L * .3 | 0); x < L * .55; x += 2) { g.globalAlpha = pulse; R(x, top - 1, 1, Tk + 2, hot); g.globalAlpha = 1; }
-    R(L - 2, top - 1, 2, Tk + 2, pal[3]); R(L, top - (st >= 6 ? 2 : 1), st >= 9 ? 2 : 1, Tk + (st >= 6 ? 4 : 2), trim);
-    if (st >= 5) { R(L - 5, top + Tk, 1, 2, '#777'); g.globalAlpha = .7 + .3 * Math.sin(t * 30); R(L - 5, top + Tk + 2, 1, 1, hot2); g.globalAlpha = 1; }
-    if (st >= 9) { const cx = L * .28 | 0, cr = Math.max(2, Tk * .32 | 0); R(cx - cr - 1, top + (Tk >> 1) - cr - 1, cr * 2 + 2, cr * 2 + 2, pal[3]); g.globalAlpha = pulse; R(cx - cr, top + (Tk >> 1) - cr, cr * 2, cr * 2, hot); g.globalAlpha = 1; R(cx - cr + 1, top + (Tk >> 1) - cr + 1, Math.max(1, cr), Math.max(1, cr), hot2); }
-    if (st >= 10) { for (let k = 0; k < 4; k++) { R(6 + k * 3, top - 2 - k, 3, 2 + k, trim); R(L - 14 + k * 2, top - 1 - k, 2, 1 + k, pal[0]); R(6 + k * 3, top + Tk, 3, 1 + (k >> 1), trim); } R(L + 1, top - 4, 1, 3, trim); R(L + 1, top + Tk + 1, 1, 3, trim); }
-    if (st >= 12) { const rr = Tk + 6, cx2 = L * .42; g.globalAlpha = .55 + .35 * Math.sin(t * 6); for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283 + t * 1.5; R(Math.round(cx2 + Math.cos(a) * rr), Math.round(Math.sin(a) * rr * .55), 1, 1, k & 1 ? hot : hot2); } g.globalAlpha = 1; }
-    if (st >= 13) { for (let k = 0; k < 6; k++) { R(L * .2 + k * 3, top - 4 - k * 2, 2, 2 + k, '#e9b93c'); R(L * .2 + k * 3, top + Tk + 2, 2, 2 + k, '#e9b93c'); } }
-    if (st >= 14) { for (let k = 0; k < 7; k++) { g.globalAlpha = .6 + .4 * Math.sin(t * 9 + k); R(L - 22 + k * 3, top - 3 - ((k * 5 + (t * 10 | 0)) % 4), 2, 3, k & 1 ? hot2 : hot); } g.globalAlpha = 1; R(L + 2, top - 6, 2, Tk + 12, '#e9b93c'); }
-    if (st >= 11) { for (let k = 0; k < 6; k++) { const a = t * 2.2 + k * 1.047, ox = L * .5 + Math.cos(a) * L * .42, oy = Math.sin(a) * (Tk * .5 + 6); g.globalAlpha = .55 + .45 * Math.sin(a * 2); R(Math.round(ox), Math.round(oy) - 1, 2, 2, k & 1 ? hot2 : hot); } g.globalAlpha = 1; for (let k = 0; k < 5; k++) R(L - 3 - k * 4, top - 3 - ((k * 3 + (t * 8 | 0)) % 3), 1, 2, hot); }
+    const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x) * GS, Math.round(y) * GS, Math.max(0, Math.round(w)) * GS, Math.max(0, Math.round(h)) * GS); };
+    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2), bot = top + Tk;
+    const pulse = .6 + .4 * Math.sin(t * (fire ? 18 : 5)), INK = '#120a06';
+    // outlined, shaded block: c = [dark, mid, light]
+    const O = (x, y, w, h, c) => { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c[1]); R(x, y, w, 1, c[2]); if (h > 2) R(x, y + h - 1, w, 1, c[0]); };
+    const Dk = (cx, cy, r, c) => { for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(cx - w, cy + dy, w * 2 + 1, 1, c); } };
+    const glow = (a, f) => { g.globalAlpha = a; f(); g.globalAlpha = 1; };
+    const STL = ['#353c45', '#6f7a86', '#b3bdc7'], DRK = ['#1c2027', '#3c434e', '#646e7c'], RUST = ['#5c3018', '#8a4f2c', '#b5763f'], BRS = ['#6e5016', '#c49a3a', '#f0d27a'], COP = ['#5e2a14', '#b8642f', '#ec9a62'], WOOD = ['#4a2c18', '#7a4a2c', '#a06a3e'], RED = ['#6a1c14', '#b03a2a', '#e0644a'];
+    const grip = (x, y, h) => { O(x, y, 2, h, WOOD); R(x + 2, y, 1, 2, INK); };
+    if (st === 0) { // taped lighter
+      O(0, -1, 6, 3, RED); R(2, -1, 1, 3, '#e9e2c8'); R(4, -1, 1, 3, '#e9e2c8'); O(6, -2, 3, 4, STL); R(7, -1, 1, 1, INK); R(7, 1, 1, 1, INK); R(5, -3, 2, 1, DRK[1]);
+      glow(.5 + .5 * pulse, () => R(9, 0, 1, 1, hot)); return; }
+    if (st === 1) { // spray can with a lighter taped under it
+      O(0, -1, 8, 3, ['#24605c', '#3f8f8a', '#6fc2ba']); R(3, -1, 2, 3, '#e8e0cc'); R(3, 0, 2, 1, '#c33d2e'); O(8, -1, 1, 3, ['#9a9a9a', '#e6e6e6', '#ffffff']); R(9, 0, 1, 1, '#9aa3ad');
+      O(5, 2, 4, 1, RED); R(9, 2, 1, 1, STL[2]); grip(1, 2, 2); return; }
+    if (st === 2) { // rusty pipe with a valve
+      O(0, -1, 12, 3, RUST); for (const x of [4, 9]) O(x, -2, 1, 5, DRK); R(2, 0, 1, 1, RUST[0]); R(7, -1, 1, 1, '#c98a5a'); R(10, 1, 1, 1, RUST[0]);
+      R(6, -3, 1, 2, DRK[1]); R(5, -4, 3, 1, '#c33d2e'); R(5, -4, 1, 1, '#e0644a'); O(12, -1, 1, 3, DRK); grip(1, 2, 3); R(-2, 0, 2, 1, DRK[1]); return; }
+    if (st === 3) { // garage torch on a gas bottle
+      O(0, -2, 10, 3, BRS); R(3, -2, 1, 3, BRS[0]); O(10, -1, 3, 1, STL); O(13, -2, 1, 3, STL);
+      O(1, 2, 6, 4, RED); R(1, 3, 6, 1, '#e8e0cc'); O(3, 1, 2, 1, STL); O(8, 1, 1, 2, ['#222', '#444', '#888']); glow(.4 + .4 * pulse, () => R(14, -1, 1, 1, hot2)); return; }
+    if (st === 4) { // shop burner: a proper little flamethrower
+      O(0, -2, 16, 4, STL); for (let x = 9; x < 15; x += 2) R(x, -1, 1, 2, STL[0]); R(0, -2, 3, 4, DRK[1]); O(16, -3, 1, 6, BRS);
+      grip(3, 2, 4); R(5, 2, 1, 2, INK); grip(10, 2, 3); R(-2, 0, 2, 1, DRK[1]); R(-3, 0, 1, 3, DRK[1]);
+      glow(.5 + .5 * pulse, () => R(15, 3, 1, 1, hot)); return; }
+    if (st === 5) { // heat lance: long finned barrel with glowing rings
+      O(0, -2, 8, 5, STL); R(2, -1, 3, 3, DRK[1]); glow(pulse, () => R(3, 0, 1, 1, hot)); O(8, -1, 11, 3, ['#4a525c', '#9aa5b0', '#dfe6ec']);
+      for (let x = 9; x < 18; x += 2) { R(x, -3, 1, 7, INK); R(x, -3, 1, 1, STL[2]); } for (let k = 0; k < 4; k++) glow(.35 + .65 * Math.max(0, Math.sin(t * 10 - k)), () => R(10 + k * 2, -1, 1, 3, hot));
+      O(19, -2, 1, 5, BRS); grip(2, 3, 4); O(-3, -1, 3, 3, RED); return; }
+    if (st === 6) { // twin-tank roaster
+      O(0, top, L, Tk, DRK); R(0, top + 1, L, 1, DRK[2]); for (let x = 4; x < L - 3; x += 4) R(x, top, 1, Tk, DRK[0]);
+      for (const [x, c] of [[2, RED], [11, ['#1f4a66', '#3f7fa8', '#7ab8e0']]]) { O(x, bot + 1, 7, 4, c); R(x + 2, bot + 2, 3, 2, '#e8e0cc'); R(x + 3 + ((t * 2 | 0) & 1), bot + 2, 1, 1, INK); R(x + 3, bot, 1, 1, STL[1]); }
+      O(L - 2, top - 1, 2, Tk + 2, BRS); grip(5, bot, 2); glow(pulse, () => R(L - 6, top + 2, 2, 1, hot)); return; }
+    if (st === 7) { // twin scorcher: two barrels on one receiver
+      O(0, top, 9, Tk, DRK); R(2, top + 2, 4, Tk - 4, DRK[0]); glow(pulse, () => R(3, top + 3, 2, Tk - 6, hot));
+      for (const y of [top, bot - 3]) { O(9, y, L - 9, 3, STL); O(L - 1, y - 1, 1, 5, BRS); } for (const x of [14, 21]) O(x, top - 1, 2, Tk + 2, BRS);
+      for (let x = 10; x < L - 2; x += 2) R(x, top + 3, 1, Tk - 6, x % 4 ? '#e0b030' : INK); grip(3, bot, 4); O(-3, top + 2, 3, Tk - 4, RED); return; }
+    if (st === 8) { // coil reactor: copper coils wound round the barrel
+      O(0, top, 12, Tk, DRK); R(2, top + 2, 6, Tk - 4, INK); glow(pulse, () => R(3, top + 3, 4, Tk - 6, hot)); glow(.8, () => R(4, top + 4, 2, Tk - 8, hot2));
+      O(12, top + 2, L - 12, Tk - 4, STL); for (let x = 13; x < L - 2; x += 2) { R(x, top, 1, Tk, COP[1]); R(x, top, 1, 1, COP[2]); R(x, bot - 1, 1, 1, COP[0]); }
+      for (const x of [2, 7]) { O(x, top - 3, 3, 3, ['#2a3a4a', '#4f6f8f', '#8fb0d0']); R(x + 1, top - 4, 1, 1, STL[2]); } O(L, top + 1, 2, Tk - 2, BRS); grip(4, bot, 5);
+      glow(.5 + .5 * Math.sin(t * 25), () => R(13 + ((t * 30 | 0) % Math.max(2, L - 16)), top - 1, 1, 1, '#bfe8ff')); return; }
+    if (st === 9) { // sun cannon: a little sun burns in the chamber
+      O(0, top, L, Tk, DRK); R(0, top + 1, L, 1, DRK[2]); for (let x = 22; x < L - 4; x += 3) R(x, top + 2, 1, Tk - 4, INK);
+      Dk(12, 0, 7, INK); Dk(12, 0, 6, BRS[1]); Dk(12, 0, 5, INK); glow(pulse, () => Dk(12, 0, 4, hot)); Dk(12, 0, 2, hot2);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + t * .8; R(12 + Math.round(Math.cos(a) * 6), Math.round(Math.sin(a) * 6), 1, 1, BRS[2]); }
+      O(L - 4, top - 2, 4, Tk + 4, BRS); R(L - 3, top - 1, 1, Tk + 2, BRS[2]); grip(5, bot, 5); O(-4, top + 2, 4, Tk - 4, DRK); return; }
+    if (st === 10) { // hollow king: dark royal gun with a crown and gems
+      const PUR = ['#140e1c', '#2e2440', '#4e3e68'];
+      O(0, top, L, Tk, PUR); for (let x = 6; x < L - 6; x += 6) { R(x, top + 2, 1, Tk - 4, BRS[1]); R(x + 1, top + 2, 2, 1, BRS[1]); R(x + 1, bot - 3, 2, 1, BRS[1]); }
+      for (let k = 0; k < 5; k++) { const x = 8 + k * 5, h = 3 + (k === 2 ? 3 : k & 1 ? 1 : 2); O(x, top - h, 3, h, BRS); R(x + 1, top - h - 1, 1, 1, BRS[2]); }
+      for (let k = 0; k < 3; k++) glow(.7 + .3 * Math.sin(t * 3 + k), () => { R(11 + k * 10, top - 2, 2, 2, ['#e0304a', '#3a9aff', '#3ae07a'][k]); });
+      O(L - 3, top - 3, 3, Tk + 6, BRS); for (let y = top - 2; y < bot + 2; y += 3) R(L, y, 1, 1, BRS[2]); grip(6, bot, 6); O(-5, top + 2, 5, Tk - 4, PUR); return; }
+    if (st === 11) { // log ender: industrial hazard-striped wrecker with saw teeth
+      const YEL = ['#7a5a0a', '#e0b020', '#ffe07a'];
+      O(0, top, L, Tk, DRK); for (let x = 0; x < L - 8; x += 4) { R(x, bot - 3, 2, 3, YEL[1]); R(x + 2, bot - 3, 2, 3, INK); }
+      O(4, top + 2, 18, Tk - 7, YEL); R(6, top + 4, 14, 1, YEL[0]); for (let k = 0; k < 4; k++) { O(26 + k * 4, top - 4 - (k & 1), 2, 4 + (k & 1), DRK); glow(.5, () => R(26 + k * 4, top - 7 - ((t * 6 + k) % 3), 2, 2, '#6a6a6a')); }
+      for (let x = L - 12; x < L; x += 2) { R(x, top - 2, 1, 2, STL[2]); R(x + 1, top - 1, 1, 1, STL[2]); R(x, bot, 1, 2, STL[2]); R(x + 1, bot, 1, 1, STL[2]); }
+      for (let x = 3; x < L - 3; x += 5) { R(x, top + 1, 1, 1, STL[2]); } O(L - 2, top - 3, 2, Tk + 6, YEL); grip(8, bot, 7); O(-6, top + 3, 6, Tk - 6, DRK); return; }
+    if (st === 12) { // void engine: floating plates over a void core
+      const VD = ['#0c0616', '#2a1648', '#5a3a8a'];
+      R(2, top + 3, L - 6, Tk - 6, INK); glow(.5 + .4 * pulse, () => R(3, top + 4, L - 8, Tk - 8, '#3a0a6a')); glow(.8, () => R(4, -1, L - 10, 2, '#c08aff'));
+      for (let k = 0; k < 7; k++) { const x = 1 + k * ((L - 6) / 7), b2 = Math.sin(t * 2 + k) * 1.2; O(x, top + b2, (L - 6) / 7 - 2, 4, VD); O(x, bot - 4 - b2, (L - 6) / 7 - 2, 4, VD); }
+      O(L - 4, top - 2, 3, Tk + 4, VD); glow(pulse, () => R(L - 3, top - 1, 1, Tk + 2, '#c08aff')); grip(9, bot + 1, 7); O(-6, top + 4, 6, Tk - 8, VD); return; }
+    if (st === 13) { // starforge: a crystal barrel full of stars on a forged breech
+      const CRY = ['#2e5e8e', '#6ab0e8', '#d8f4ff'];
+      O(0, top, 22, Tk, DRK); R(3, top + 3, 16, Tk - 6, DRK[0]); for (let k = 0; k < 3; k++) O(4 + k * 6, top - 2, 3, Tk + 4, BRS);
+      O(22, top + 2, L - 24, Tk - 4, CRY); R(22, top + 4, L - 24, 1, '#ffffff');
+      for (let k = 0; k < 18; k++) { const x = 24 + ((k * 37) % (L - 28)), y = top + 4 + ((k * 13) % Math.max(1, Tk - 8)), tw = Math.sin(t * 4 + k * 1.7); if (tw > 0) glow(tw, () => { R(x, y, 1, 1, '#ffffff'); if (tw > .7) { R(x - 1, y, 3, 1, '#fff6c0'); R(x, y - 1, 1, 3, '#fff6c0'); } }); }
+      O(L - 2, top, 2, Tk, BRS); grip(8, bot, 8); O(-7, top + 3, 7, Tk - 6, DRK); return; }
+    // world eater: a living maw with an eye, ribs and veins
+    const FL = ['#2a0a0e', '#5a1820', '#8a2a32'];
+    O(0, top, L - 10, Tk, FL); for (let x = 6; x < L - 14; x += 6) { R(x, top + 1, 2, Tk - 2, FL[0]); R(x + 2, top + 1, 1, Tk - 2, FL[2]); }
+    for (let k = 0; k < 5; k++) glow(.4 + .6 * Math.max(0, Math.sin(t * 6 - k)), () => R(8 + k * 14, top + (Tk >> 1) + Math.round(Math.sin(k * 2.1) * 3), 10, 1, hot));
+    const op = 2 + Math.round((fire ? 3 : 1) * (.5 + .5 * Math.sin(t * (fire ? 14 : 2))));
+    O(L - 10, top - op, 10, (Tk >> 1) - 1, FL); O(L - 10, (Tk >> 1) + 1 + top - top + op - (Tk >> 1) + 0, 10, (Tk >> 1) - 1, FL);
+    for (let x = L - 9; x < L; x += 2) { R(x, top - op + (Tk >> 1) - 1, 1, 2, '#f2ead8'); R(x, op - 1, 1, 2, '#f2ead8'); }
+    Dk(22, top + 4, 4, INK); Dk(22, top + 4, 3, '#e8e0cc'); glow(pulse, () => Dk(22 + Math.round(Math.cos(t) * 1), top + 4, 1, hot)); R(22, top + 4, 1, 1, INK);
+    for (let k = 0; k < 4; k++) { const x = 30 + k * 14, sw = Math.round(Math.sin(t * 3 + k) * 2); O(x, bot, 3, 3, FL); O(x + 1 + sw, bot + 3, 2, 3, FL); }
+    grip(10, bot, 8); O(-8, top + 4, 8, Tk - 8, FL);
   }
   function drawDrone(g) {
     if (!ST.drone) return; const [sx, sy] = toS(drone.x, drone.y), lv = S.up[8], z = sizeOf(lv), b = Math.max(0, bandOf(lv)), M = MATS[STAT(b)], R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(sx + x * CS), Math.round(sy + y * CS), w * CS, h * CS); };
@@ -598,15 +656,28 @@ const GAME = {
     if (b >= 4) { g.globalAlpha = .7; R(0, 2 + (z >> 2), 1, 1 + pr, '#ffd66b'); g.globalAlpha = 1; }
   }
   function drawGuy(g) {
-    const [sx, sy] = toS(P.x, P.y), bob = Math.sin(P.t * 3.2) * 3, st = ST.stage, f = P.face;
+    const [sx, sy] = toS(P.x, P.y), bob = Math.sin(P.t * 3.2) * 3, st = ST.stage, f = P.face, INK = '#120a06';
     g.save(); g.translate(Math.round(sx), Math.round(sy + bob)); g.imageSmoothingEnabled = false;
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS * f - (f < 0 ? w * CS : 0), y * CS, w * CS, h * CS); };
-    // little jets under the feet keep him up
-    const jl = S ? S.up[6] : 0, tj = jl ? sizeOf(jl) >> 1 : 0, jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1); if (jl) { const JM = MATS[STAT(Math.max(0, bandOf(jl)))]; R(-4 - (tj >> 1), -1, 2 + (tj >> 1), 3 + (tj >> 1), JM[2]); R(-4 - (tj >> 1), -1, 2 + (tj >> 1), 1, JM[3]); } g.globalAlpha = .9; R(-2, 4, 1, jf, '#ffd66b'); R(1, 4, 1, jf, '#ffd66b'); if (tj >= 2) { R(-3, 3, 2, 1, '#8a8f99'); R(1, 3, 2, 1, '#8a8f99'); } if (tj >= 5) { R(-3, 4, 1, jf - 1, '#ff8a2e'); R(2, 4, 1, jf - 1, '#ff8a2e'); } g.globalAlpha = .5; R(-2, 4 + jf, 1, 1, '#ff8a2e'); R(1, 4 + jf, 1, 1, '#ff8a2e'); g.globalAlpha = 1;
-    R(-2, 2, 1, 2, '#3a3340'); R(1, 2, 1, 2, '#3a3340'); R(-2, -1, 4, 3, '#f2c84b'); R(-2, 1, 4, 1, '#c99a2e'); R(-3, -1, 1, 2, '#8a8f99');
-    R(-2, -4, 4, 3, '#e9e2d0'); R(-1, -3, 3, 1, '#243a4a'); R(1, -3, 1, 1, '#6fd6ff'); R(-2, -5, 4, 1, '#c8452f'); R(-1, -6, 2, 1, '#c8452f');
-    g.translate(0, -CS); g.rotate(P.aim); if (Math.cos(P.aim) < 0) g.scale(1, -1);
-    g.translate(CS * 1 - kick * CS * 2, 0); drawSkinned(g, st, P.t, P.fire, null, S.skin, CS, gunFlash, shineT > 0 ? (1 - shineT) * (GLEN[st] + 30) - 10 : -1);
+    const fc = FLAMES[S.rb % FLAMES.length], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    // the fuel tank on his back: grows with the gun and with the FUEL TANK upgrade
+    const u2 = S.up[2], z2 = u2 ? sizeOf(u2) : 0, TM = MATS[STAT(Math.max(0, bandOf(Math.max(1, u2))))], tw = 3 + Math.min(7, (st * .45 + z2 * .35) | 0), th = 5 + Math.min(16, (st * .9 + z2 * .7) | 0), x0 = -3 - tw, y0 = 3 - th;
+    const jl = S.up[6], tj = jl ? sizeOf(jl) >> 1 : 0, jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1);
+    if (jl) { const JM = MATS[STAT(Math.max(0, bandOf(jl)))]; const nw = Math.max(1, Math.min(tw - 2, 1 + (tj >> 1))); for (const nx of tw > 4 ? [x0 + 1, x0 + tw - 1 - nw] : [x0 + 1]) { R(nx - 1, 3, nw + 2, 2, INK); R(nx, 3, nw, 1, JM[2]); g.globalAlpha = .85; R(nx, 4, nw, jf + 1, '#ffd66b'); g.globalAlpha = .5; R(nx, 5 + jf, nw, 1, hot); g.globalAlpha = 1; } }
+    R(x0 - 1, y0 - 1, tw + 2, th + 2, INK); R(x0, y0, tw, th, TM[2]); R(x0, y0, 1, th, TM[3]); R(x0 + tw - 1, y0, 1, th, TM[1]); for (let y = y0 + 3; y < y0 + th - 1; y += 4) R(x0, y, tw, 1, TM[1]);
+    R(x0 + (tw >> 1) - 1, y0 - 2, 2, 1, INK); R(x0 + (tw >> 1) - 1, y0 - 3, 2, 1, TM[3]); if (th >= 9) { R(x0 + 1, y0 + 1, 2, 2, '#e8e0cc'); R(x0 + 1 + ((P.t * 3 | 0) & 1), y0 + 1, 1, 1, INK); }
+    g.globalAlpha = .7 + .3 * Math.sin(P.t * 6); R(x0 + (tw >> 1), y0 + (th >> 1), 1, Math.max(1, th >> 3), hot); g.globalAlpha = 1;
+    R(-3, -1, 1, 3, '#3a2a1c'); R(x0 + tw, 1, 2, 1, '#2a2a2a'); R(x0 + tw + 1, 2, 4, 1, '#2a2a2a');
+    // feet jets
+    g.globalAlpha = .9; R(-2, 4, 1, jf, '#ffd66b'); R(1, 4, 1, jf, '#ffd66b'); g.globalAlpha = .5; R(-2, 4 + jf, 1, 1, hot); R(1, 4 + jf, 1, 1, hot); g.globalAlpha = 1;
+    // the gun goes behind him so he never disappears under it
+    g.save(); g.translate(0, -CS); g.rotate(P.aim); if (Math.cos(P.aim) < 0) g.scale(1, -1);
+    g.translate(CS * 1 - kick * CS * 2, 0); drawSkinned(g, st, P.t, P.fire, null, S.skin, CS, gunFlash, shineT > 0 ? (1 - shineT) * (GLEN[st] + 30) - 10 : -1); g.restore();
+    // the little guy, outlined so he reads on top of anything
+    const body = [[-2, 2, 1, 2, '#3a3340'], [1, 2, 1, 2, '#3a3340'], [-2, -1, 4, 3, '#f2c84b'], [-2, 1, 4, 1, '#c99a2e'], [-2, -4, 4, 3, '#e9e2d0'], [-1, -3, 3, 1, '#243a4a'], [1, -3, 1, 1, '#6fd6ff'], [-2, -5, 4, 1, '#c8452f'], [-1, -6, 2, 1, '#c8452f'], [2, 0, 1, 1, '#f2c84b']];
+    for (const b of body) R(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, INK);
+    for (const b of body) R(b[0], b[1], b[2], b[3], b[4]);
+    R(-3, -1, 1, 2, '#3a2a1c'); R(-2, 0, 4, 1, 'rgba(58,42,28,.55)');
     g.restore();
   }
 
@@ -785,6 +856,7 @@ const GAME = {
   /* ---------- the kit's hooks ---------- */
   function begin() {
     loadS();
+    if (S.gw !== GW) { S.mask = ''; S.x = CX; S.y = CY; S.gw = GW; }
     if (worldKey !== S.seed) { gen(S.seed, S.mask); worldKey = S.seed; P.x = S.x; P.y = S.y; if (blocked(P.x, P.y)) { P.x = CX; P.y = CY; } cam.x = P.x; cam.y = P.y; }
     P.vx = P.vy = 0; fn = 0; sparks = []; debris = []; bursts.length = 0; bank = 0; rate = 0; calc(); lastStage = ST.stage; K.score = S.burned;
   }
@@ -798,7 +870,9 @@ const GAME = {
     dispC += (S.c - dispC) * Math.min(1, dt * 10); if (Math.abs(S.c - dispC) < 1) dispC = S.c;
   };
   let menuOpen = !/[?&]demo/.test(location.search), howOpen = false;
-  const MB = () => [['PLAY', 640, 430, () => { menuOpen = false; howOpen = false; K.audio(); K.chime(392, [0, 7, 12]); }], ['HOW TO PLAY', 640, 500, () => { howOpen = !howOpen; }], ['SOUND: ' + (K.save.mute ? 'OFF' : 'ON'), 640, 570, () => { K.save.mute = !K.save.mute; K.persist(); }]];
+  const MB = () => [['PLAY', 640, 430, () => { menuOpen = false; howOpen = false; K.audio(); K.chime(392, [0, 7, 12]); }], ['HOW TO PLAY', 640, 500, () => { howOpen = !howOpen; }], ['SOUND: ' + (K.save.mute ? 'OFF' : 'ON'), 640, 570, () => { K.save.mute = !K.save.mute; K.persist(); }], [K.t - resetAt < 3 ? 'TAP AGAIN TO WIPE IT ALL' : 'RESET PROGRESS', 640, 640, () => { if (K.t - resetAt < 3) wipeAll(); else resetAt = K.t; }]];
+  let resetAt = -9;
+  function wipeAll() { resetAt = -9; const keepSeed = 7 + (Math.random() * 1e6 | 0); K.save.bh = Object.assign(fresh(), { seed: keepSeed, gw: GW }); S = null; worldKey = -1; begin(); P.x = CX; P.y = CY; cam.x = CX; cam.y = CY; lastStage = ST.stage; note = 'PROGRESS RESET - A FRESH LOG'; noteT = 4; K.flash('#fff', .5); K.chime(262, [0, -5, -12]); saveNow(); }
   function drawMenu(g) {
     const v = K.view; g.fillStyle = 'rgba(8,4,2,.55)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
     const gr = g.createRadialGradient(640, 200, 20, 640, 200, 520); gr.addColorStop(0, 'rgba(255,120,30,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0);
@@ -806,7 +880,7 @@ const GAME = {
     g.save(); g.shadowColor = '#ff6a00'; g.shadowBlur = 30 + fl * 10; txt(g, 'BURN', 640, 150, 92, '#fff3b0', 'center'); txt(g, 'HOLLOW', 640, 250, 66, '#ff9a2e', 'center'); g.restore();
     txt(g, 'One tiny guy. One giant log. Burn all of it.', 640, 312, 11, '#e8d2b0', 'center');
     const st = [['CINDERS', fmt(S.c)], ['CORES', S.cores], ['REBIRTHS', S.rb], ['BURNED', fmt(S.burned)], ['GUN', GUNS[ST.stage]]]; st.forEach(([a, b], i) => { const x = 640 + (i - 2) * 236; txt(g, a, x, 350, 8, '#caa27a', 'center'); txt(g, String(b), x, 372, b.length > 10 ? 9 : 13, '#ffe27a', 'center'); });
-    for (const [label, x, y] of MB()) { const hot = Math.abs(IN.mx - x) < 160 && Math.abs(IN.my - y) < 26; box(g, x - 160, y - 26, 320, 52, label === 'PLAY' ? (hot ? '#ffb84a' : '#ff9a2e') : hot ? '#4a3020' : '#2a1c12', '#000'); txt(g, label, x, y, label === 'PLAY' ? 20 : 13, label === 'PLAY' ? '#1d130d' : '#ffe27a', 'center'); }
+    for (const [label, x, y] of MB()) { const hot = Math.abs(IN.mx - x) < 160 && Math.abs(IN.my - y) < 26; box(g, x - 160, y - 26, 320, 52, label === 'PLAY' ? (hot ? '#ffb84a' : '#ff9a2e') : label[0] === 'T' && label[1] === 'A' ? '#9a2a1a' : hot ? '#4a3020' : '#2a1c12', '#000'); txt(g, label, x, y, label === 'PLAY' ? 20 : 13, label === 'PLAY' ? '#1d130d' : '#ffe27a', 'center'); }
     if (howOpen) { box(g, 180, 380, 920, 300, '#1d130d', '#ff9a2e'); GAME.how.concat(['C opens the core perks, N the nozzles. Lucky chests hide in the wood - burn them for prizes.']).forEach((l, i) => wrap(l, 80).forEach((ln, j, arr) => txt(g, ln, 200, 404 + i * 44 + j * 16, 8, '#e8d2b0'))); txt(g, 'TAP TO CLOSE', 640, 664, 9, '#caa27a', 'center'); }
   }
   function menuTap(x, y) { if (howOpen) { howOpen = false; return; } for (const [, bx, by, fn] of MB()) if (Math.abs(x - bx) < 160 && Math.abs(y - by) < 26) { K.sfx(600, .05, 'square', .05); fn(); return; } }
@@ -841,5 +915,5 @@ const GAME = {
   cv2.addEventListener('touchstart', tStart, { passive: false }); cv2.addEventListener('touchmove', tMove, { passive: false }); cv2.addEventListener('touchend', tEnd); cv2.addEventListener('touchcancel', tEnd);
   // there is no start screen: the log is waiting as soon as the page opens, and Menu from pause just carries on
   { const st2 = document.createElement('style'); st2.textContent = '#sTitle{display:none!important}'; document.head.appendChild(st2); setTimeout(() => { const b = document.getElementById('bPlay'), q = document.getElementById('bQuit'); if (q) q.onclick = () => { b.click(); menuOpen = true; }; if (b && !/[?&]demo/.test(location.search)) b.click(); }, 0); }
-  GAME.test = { set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
+  GAME.test = { GUNS, set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
 })();

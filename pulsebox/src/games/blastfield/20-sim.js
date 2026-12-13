@@ -27,7 +27,7 @@
     hrocket: { sp: 58, g: 0, r: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
   };
   const VEH = { tank: { n: 'Tank', hp: 600, cam: 9, ch: 3.4 }, heli: { n: 'Helicopter', hp: 220, cam: 12, ch: 3.2 }, jet: { n: 'Fighter Jet', hp: 160, cam: 13, ch: 3 }, boat: { n: 'Attack Boat', hp: 240, cam: 10, ch: 3.2 } };
-  const owned = () => G && G.load ? G.load : WORDER.filter(k => SV.own[k]);
+  const owned = () => G && G.load ? G.load : G && G.mode === 'sandbox' ? WORDER : WORDER.filter(k => SV.own[k]);
   const curW = () => { const o = owned(); return o[ME.wi % o.length]; };
   function mkVeh(i, p) { return { id: i + 1, k: p.k, pad: p, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, sp: 0, hp: VEH[p.k].hp, drv: 0, dead: 0, cd: 0, cd2: 0, cd3: 0, tur: p.yaw, tp: 0, air: false, ramT: 0, rot: 0, side: 1 }; }
   function newMatch(cfg) {
@@ -45,6 +45,7 @@
     FX.edit(e, out, pid);
     if (out.n) { G.blocks[pid] = (G.blocks[pid] || 0) + out.n;
       if (pid === myId) { const S = G.stat; S.n += out.n; S.cash += out.val / 10; if (out.n > S.big) S.big = out.n; if (out.fall > S.fall) S.fall = out.fall; G.combo = G.comboT > 0 ? Math.min(40, G.combo + 1) : 1; G.comboT = 3; G.score += Math.round(out.n * (1 + (G.combo - 1) * .1)); } }
+    if (e[0] === 's' && e[5] === 1 && pid === myId && ME.veh && out.n) hurtVeh(ME.veh, Math.min(110, 10 + out.n * .75));
     if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55);
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
       if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 55); else hurtMe(k * 85, e[1], e[3]); }
@@ -129,6 +130,17 @@
   }
   /* ----- vehicles: the one you drive is worked out here; others come over the net ----- */
   function driveVeh(v, dt) {
+    if (v.hp < VEH[v.k].hp * .25 && !v.dead) {
+      if (!v.dis) { v.dis = 1; v.burn = rnd() < .55; FX.snd('ko'); FX.kick(1); toast(v.burn ? VEH[v.k].n + ' is on fire - get out!' : VEH[v.k].n + ' is wrecked - it will not run'); }
+      if (v.burn) { hurtVeh(v, VEH[v.k].hp * .055 * dt); if (v.dead) return; }
+      const keep = [IN.f, IN.s, IN.fire, IN.alt, IN.bomb, IN.jump, IN.down]; IN.f = IN.s = IN.fire = IN.alt = IN.bomb = IN.jump = 0; IN.down = v.k === 'heli' ? 1 : 0;
+      if (v.k === 'heli') { v.vy = Math.min(v.vy, -6); v.yaw += 2.2 * dt; }
+      if (v.k === 'jet' && v.air) v.pitch = Math.max(-.9, v.pitch - .5 * dt);
+      driveVeh2(v, dt); [IN.f, IN.s, IN.fire, IN.alt, IN.bomb, IN.jump, IN.down] = keep; return;
+    }
+    driveVeh2(v, dt);
+  }
+  function driveVeh2(v, dt) {
     v.cd -= dt; v.cd2 -= dt; v.cd3 -= dt; v.ramT -= dt; const aim = aimPoint(), px = v.x, pz = v.z, py = v.y;
     if (v.k === 'tank') {
       v.yaw -= IN.s * 1.25 * dt; v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 5 : 9.5), Math.min(1, 2.2 * dt)); const d = fwd(v.yaw), sg = v.sp < 0 ? -1 : 1, sd = fwd(v.yaw + Math.PI / 2); let block = false;
@@ -147,7 +159,7 @@
       v.pitch = lp(v.pitch, -IN.f * .22, Math.min(1, 3 * dt)); v.roll = lp(v.roll, -IN.s * .25, Math.min(1, 3 * dt));
       let nx = v.x + v.vx * dt, ny = Math.min(120, v.y + v.vy * dt), nz = v.z + v.vz * dt; const gy = topAt(nx, nz, ny + .6);
       if (ny < gy || ny < SEA) { ny = Math.max(gy, SEA); if (v.vy < -5) hurtVeh(v, -v.vy * 8); v.vy = 0; v.vx *= .9; v.vz *= .9; }
-      if (solidAt(nx + d[0] * 2.6, ny + 1.2, nz + d[2] * 2.6) || solidAt(nx - d[0] * 3.5, ny + 1.3, nz - d[2] * 3.5) || solidAt(nx, ny + 2.4, nz) || solidAt(nx + d[2] * 1.4, ny + 1.2, nz - d[0] * 1.4) || solidAt(nx - d[2] * 1.4, ny + 1.2, nz + d[0] * 1.4)) { hurtVeh(v, Math.hypot(v.vx, v.vy, v.vz) * 5 + 2); nx = v.x; nz = v.z; ny = v.y; v.vx *= -.4; v.vz *= -.4; v.vy *= -.3; FX.snd('ram'); }
+      if (solidAt(nx + d[0] * 2.6, ny + 1.2, nz + d[2] * 2.6) || solidAt(nx - d[0] * 3.5, ny + 1.3, nz - d[2] * 3.5) || solidAt(nx, ny + 2.4, nz) || solidAt(nx + d[2] * 1.4, ny + 1.2, nz - d[0] * 1.4) || solidAt(nx - d[2] * 1.4, ny + 1.2, nz + d[0] * 1.4)) { hurtVeh(v, Math.hypot(v.vx, v.vy, v.vz) * 9 + 6); nx = v.x; nz = v.z; ny = v.y; v.vx *= -.4; v.vz *= -.4; v.vy *= -.3; FX.snd('ram'); }
       v.x = cl(nx, -150, NX * BS + 150); v.y = ny; v.z = cl(nz, -150, NZ * BS + 150); v.air = ny > gy + .2;
       const mz = [v.x + d[0] * 2.8, v.y + .9, v.z + d[2] * 2.8], bd = dirTo(mz, aim);
       if (IN.fire && v.cd <= 0) { v.cd = .07; shoot(mz, bd, 4, 1, .02); FX.snd('shot'); }
@@ -206,7 +218,7 @@
     if (ME.dead) { ME.dead -= dt; if (ME.dead <= 0) { spawnMe(G.cfg.seat || 0); FX.snd('spawn'); } }
     else if (ME.veh) { driveVeh(ME.veh, dt); if (ME.veh) { ME.x = ME.veh.x; ME.y = ME.veh.y; ME.z = ME.veh.z; } }
     else { stepMe(dt); if (!G.over) footWeapons(dt); }
-    for (const v of G.vehs) { if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else idleVeh(v, dt); } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
+    for (const v of G.vehs) { if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else { idleVeh(v, dt); if (v.burn && isAuth()) hurtVeh(v, VEH[v.k].hp * .055 * dt); } } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
     for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone);
     stepCalls(dt);
     if (isAuth()) { for (const c of G.chain) { c.t -= dt; if (c.t <= 0) { c.done = 1; hostEdit(['s', q2(c.x), q2(c.y), q2(c.z), c.r], 0); } } if (G.chain.length) G.chain = G.chain.filter(c => !c.done); if (G.chain.length > 40) G.chain.length = 40; }
