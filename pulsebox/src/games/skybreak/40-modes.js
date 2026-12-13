@@ -167,7 +167,7 @@ function playerFeedback(c, dt) {
   if (typeof engineSet === 'function') engineSet({ thr: c.thr, boost: c.boosting, spd: c.spd, cockpit: CAM.mode === 'cockpit', alt: c.pos.y, g: Math.abs(c.pr) / c.spec.pitch, on: c.alive && P.state !== 'end' || P.state === 'end' && c.alive });
   if (typeof musicIntensity === 'function') { let n = 0; for (const o of P.crafts) if (o.alive && isFoe(c, o) && o.pos.distanceToSquared(c.pos) < 1e6) n++; musicIntensity(cl(n / 3 + (c.incoming ? .4 : 0), 0, 1)); }
   P.dmgFlash = Math.max(0, P.dmgFlash - dt * 1.2);
-  if (c.boosting && !c.wasBoost && typeof SFX === 'function') { SFX('boost'); shake(.25); if (c.look.fx === 'f3' && typeof fxShockRing === 'function') fxShockRing(c.pos, 18, '#bfefff'); }
+  if (c.boosting && !c.wasBoost && typeof SFX === 'function') { SFX('boost'); shake(.25); }
   if (!c.boosting && c.wasBoost && typeof SFX === 'function') SFX('boostEnd');
   c.wasBoost = c.boosting;
   // low passes: under 60 m at speed

@@ -130,7 +130,7 @@ function fxStepSys(S, dt) {
     } else if (S.name === 'fire') {
       const e = 1 - (1 - t) * (1 - t); sz = lp(S.s0[i], S.s1[i], e);
       // white-hot → base colour → deep ember
-      const h = cl(1 - t * 4, 0, 1), em = cl((t - .45) / .55, 0, 1);
+      const h = cl(1 - t * 6, 0, 1) * .4, em = cl((t - .4) / .6, 0, 1);
       r = lp(lp(r, 1, h), r * .55, em); g = lp(lp(g, .95, h), g * .25, em); b = lp(lp(b, .7, h), b * .2, em);
       a *= (1 - t) * (1 - t * .5);
     } else {
@@ -231,7 +231,7 @@ function fxMakeTrails() {
   const col = new THREE.BufferAttribute(new Float32Array(nv * 4), 4).setUsage(THREE.DynamicDrawUsage);
   const tt = new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', pos); geo.setAttribute('aC', col); geo.setAttribute('aT', tt);
-  const idx = new Uint32Array(FX_TMAX * (FX_TN - 1) * 6); let o = 0;
+  const idx = new Uint16Array(FX_TMAX * (FX_TN - 1) * 6); let o = 0;
   for (let s = 0; s < FX_TMAX; s++) for (let i = 0; i < FX_TN - 1; i++) { const a = (s * FX_TN + i) * 2; idx[o++] = a; idx[o++] = a + 1; idx[o++] = a + 2; idx[o++] = a + 1; idx[o++] = a + 3; idx[o++] = a + 2; }
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setDrawRange(0, 0);
   const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uT: { value: 0 } }, THREE.UniformsLib.fog), vertexShader: FX_TR_VS, fragmentShader: FX_TR_FS,
@@ -334,7 +334,7 @@ function fxStepTrails() {
 /* ---------- public ---------- */
 function initFx() {
   if (FX.ready) { fxAttach(); return; }
-  FX.col = new THREE.Color(); FX.col2 = new THREE.Color(); FX.v = new THREE.Vector3();
+  FX.col = new THREE.Color(); FX.col2 = new THREE.Color(); FX.v = new THREE.Vector3(); FX.rv = new THREE.Vector3();
   FX.sys.glow = fxMakeSys('glow', FX_MAX.glow, true, null);
   FX.sys.fire = fxMakeSys('fire', FX_MAX.fire, true, puffTex());
   FX.sys.smoke = fxMakeSys('smoke', FX_MAX.smoke, false, puffTex());
@@ -361,24 +361,24 @@ function stepFx(dt) {
 // how many particles to spawn for a nominal count, scaled by quality
 const fxN = n => Math.max(1, Math.round(n * FX.qk));
 // random unit vector into V4
-function fxRnd() { const u = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - u * u); return V4.set(s * Math.cos(a), u, s * Math.sin(a)); }
-// a jet-sized explosion is size 1 (fireball ~10 m); col tints the sparks and ring
-function fxExplosion(p, size = 1, col) {
+function fxRnd() { const u = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - u * u); return FX.rv.set(s * Math.cos(a), u, s * Math.sin(a)); }
+// size in metres (a jet bursting ≈ 20, a dart ≈ 9); col tints the sparks and ring
+function fxExplosion(p, size = 10, col) {
   if (!FX.ready) return;
-  const s = Math.max(.15, size), c = fxCol(col || '#ffb347', FX.col2).clone();
-  fxFlash(p, 26 * s, '#fff2c8');
-  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .55, 10 * s, 30 * s, 1, .55, .2, .85, { kind: 3 });
+  const s = Math.max(.15, size / 10), c = fxCol(col || '#ffb347', FX.col2).clone();
+  fxFlash(p, 16 * s, '#fff0c0');
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .6, 8 * s, 24 * s, 1, .5, .18, .55, { kind: 3 });
   const nf = fxN(14 * Math.min(2, s + .3));
   for (let i = 0; i < nf; i++) {
     const d = fxRnd(), sp = rr(4, 16) * s, off = rr(.5, 3) * s;
     fxAdd(FX.sys.fire, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * sp, d.y * sp + 2 * s, d.z * sp, rr(.55, 1.1) * Math.sqrt(s + .2), rr(3, 5) * s, rr(8, 13) * s,
-      1, rr(.45, .62), .18, .95, { drag: 2.4, grav: -2, delay: R() * .12 });
+      1, rr(.4, .58), .12, .62, { drag: 2.4, grav: -2, delay: R() * .12 });
   }
   const ns = fxN(10 * Math.min(2, s + .3));
   for (let i = 0; i < ns; i++) {
-    const d = fxRnd(), sp = rr(2, 8) * s, off = rr(1, 4) * s, gr = rr(.12, .22);
+    const d = fxRnd(), sp = rr(2, 8) * s, off = rr(1, 4) * s, gr = rr(.24, .36);
     fxAdd(FX.sys.smoke, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * sp, d.y * sp + 3 * s, d.z * sp, rr(2.2, 3.6) * Math.sqrt(s + .3), rr(4, 6) * s, rr(13, 20) * s,
-      gr, gr, gr * 1.1, .62, { drag: 1.3, grav: -1.5, delay: .15 + R() * .3, vr: rr(-.4, .4) });
+      gr, gr * .97, gr * .95, .5, { drag: 1.3, grav: -1.5, delay: .2 + R() * .3, vr: rr(-.4, .4) });
   }
   fxBurst(p, Math.round(26 * Math.min(2, s + .3)), c, 55 * Math.sqrt(s));
   fxShockRing(p, 22 * s, c);
@@ -389,7 +389,7 @@ function fxBurst(p, n = 12, col, speed = 40) {
   const c = fxCol(col || '#ffcf6b', FX.col2), r = c.r, g = c.g, b = c.b; n = fxN(n);
   for (let i = 0; i < n; i++) {
     const d = fxRnd(), sp = speed * rr(.35, 1);
-    fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.3, .75), rr(.35, .7) * Math.max(.6, speed / 40), .08, lp(r, 1, .35), lp(g, 1, .35), lp(b, 1, .35), 1, { kind: 2, st: .045, drag: 2.2, grav: 9 });
+    fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.35, .85), rr(.5, .9) * Math.max(.6, speed / 40), .1, lp(r, 1, .35), lp(g, 1, .35), lp(b, 1, .35), 1, { kind: 2, st: .045, drag: 2.2, grav: 9 });
   }
 }
 function fxDebris(p, n = 6, col, vel) {
@@ -403,21 +403,23 @@ function fxDebris(p, n = 6, col, vel) {
     D.v[i3] = d.x * sp + (vel ? vel.x * .6 : 0); D.v[i3 + 1] = d.y * sp + 6 + (vel ? vel.y * .6 : 0); D.v[i3 + 2] = d.z * sp + (vel ? vel.z * .6 : 0);
     const a = fxRnd(); D.ax[i3] = a.x; D.ax[i3 + 1] = a.y; D.ax[i3 + 2] = a.z; D.w[i] = rr(3, 10);
     QQ.setFromAxisAngle(a, R() * TAU); D.q[i4] = QQ.x; D.q[i4 + 1] = QQ.y; D.q[i4 + 2] = QQ.z; D.q[i4 + 3] = QQ.w;
-    D.age[i] = 0; D.life[i] = rr(2.5, 4.5); D.s[i] = rr(.35, 1.1);
+    D.age[i] = 0; D.life[i] = rr(2.5, 4.5); D.s[i] = rr(.5, 1.4);
     const sh = rr(.7, 1.15), hot = R() < .25;
     D.c[i3] = hot ? 1 : c.r * sh; D.c[i3 + 1] = hot ? .55 : c.g * sh; D.c[i3 + 2] = hot ? .2 : c.b * sh;
     D.burn[i] = R() < .55 ? rr(.5, 1) : 0; D.emitT[i] = R() * .05; D.on[i] = 1;
   }
 }
-function fxSmoke(p, size = 1, dark) {
+// size in metres: roughly how big the puff grows
+function fxSmoke(p, size = 4, dark) {
   if (!FX.ready) return;
-  const g = dark ? rr(.1, .2) : rr(.75, .88), s = size;
-  fxAdd(FX.sys.smoke, p.x + rr(-.3, .3) * s, p.y + rr(-.3, .3) * s, p.z + rr(-.3, .3) * s, rr(-1, 1) * s, rr(.5, 2) * s, rr(-1, 1) * s, rr(1.4, 2.4), 1.3 * s, rr(4, 6) * s,
+  const g = dark ? rr(.14, .24) : rr(.75, .88), s = size / 4.5;
+  fxAdd(FX.sys.smoke, p.x + rr(-.3, .3) * s, p.y + rr(-.3, .3) * s, p.z + rr(-.3, .3) * s, rr(-1, 1) * s, rr(.5, 2) * s, rr(-1, 1) * s, rr(1.4, 2.4) * Math.min(2, Math.sqrt(s)), 1.3 * s, rr(4, 6) * s,
     g, g, g * 1.06, dark ? .55 : .45, { drag: .8, grav: -1.2, vr: rr(-.5, .5) });
 }
-function fxDust(p, size = 1) {
+// size in metres: the radius of the dust cloud
+function fxDust(p, size = 5) {
   if (!FX.ready) return;
-  const n = fxN(7);
+  const n = fxN(7); size = size / 5;
   for (let i = 0; i < n; i++) {
     const a = R() * TAU, sp = rr(4, 10) * size, g = rr(.62, .74);
     fxAdd(FX.sys.smoke, p.x + Math.cos(a) * size, p.y + .5 * size, p.z + Math.sin(a) * size, Math.cos(a) * sp, rr(1, 3) * size, Math.sin(a) * sp, rr(1.6, 2.8), 2 * size, rr(6, 9) * size,
@@ -432,5 +434,5 @@ function fxShockRing(p, size = 10, col) {
 function fxFlash(p, size = 6, col) {
   if (!FX.ready) return;
   const c = fxCol(col || '#fff4d6', FX.col2);
-  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .18, size, size * 1.2, c.r, c.g, c.b, 1, { kind: 3, vr: 0, drag: 0 });
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .18, size, size * 1.2, c.r, c.g, c.b, .8, { kind: 3, vr: 0, drag: 0 });
 }

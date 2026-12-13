@@ -14,7 +14,7 @@ const uiNet = () => typeof NET !== 'undefined' ? NET : null;
 
 /* ---------- icons (inline SVG, stroke = currentColor) ---------- */
 const UI_IC = {
-  play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>',
+  play: '<path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/>', pause: '<path d="M8.5 5v14M15.5 5v14" stroke-width="3"/>',
   jet: '<path d="M12 2.5l1.6 6.2 7.4 4.6v1.9l-7.2-1.6-.6 4.6 2.8 2v1.3L12 20.6l-4 .9v-1.3l2.8-2-.6-4.6-7.2 1.6v-1.9l7.4-4.6z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
   hangar: '<path d="M2.5 20.5V10L12 4l9.5 6v10.5M6.5 20.5v-6h11v6M6.5 17.5h11"/>',
@@ -72,7 +72,7 @@ function uiPilotCard(compact) {
   return `<div class="pcard${compact ? ' sm' : ''}" style="${uiBannerCss(S.eq.banner)}">
     <div class="pc-ban"></div>
     <div class="pc-row"><div class="pc-lvl"><small>LVL</small>${L.lvl}</div>
-      <div class="pc-id"><button class="pc-name" data-a="rename" title="Change your pilot name">${esc(S.name)} ${uiIc('edit')}</button><div class="pc-tt">${esc(t.name)} · ${L.rank}</div></div></div>
+      <div class="pc-id"><button class="pc-name" data-a="rename" title="Change your pilot name">${esc(S.name)} ${uiIc('edit')}</button><div class="pc-tt">${esc(t.name)}${t.name !== L.rank ? ' · ' + L.rank : ''}</div></div></div>
     <div class="pc-xp">${uiBar(L.into / L.need)}<span>${fmt(L.into)} / ${fmt(L.need)} XP</span></div>
     ${compact ? '' : `<div class="pc-foot">${uiCred()}<span class="pc-jet">${uiIc('jet')}${esc(JETBY[S.eq.jet].name)}</span></div>`}
   </div>`;
@@ -171,12 +171,14 @@ async function initUI(onProg) {
   addEventListener('keydown', uiKey, true);
   const first = () => { if (typeof auInit === 'function') try { auInit(); } catch (e) { /* no audio */ } };
   addEventListener('pointerdown', first, { passive: true }); addEventListener('keydown', first, { passive: true });
-  addEventListener('resize', () => { if (HG.cam) { HG.cam.aspect = innerWidth / innerHeight; HG.cam.updateProjectionMatrix(); } });
+  addEventListener('resize', () => { if (HG.cam) { HG.cam.aspect = innerWidth / innerHeight; HG.cam.updateProjectionMatrix(); hgFrame(); } });
   if (typeof hudInit === 'function') hudInit();
   uiFps();
   onProg && onProg(.2);
   try { await ubBuild(k => onProg && onProg(.2 + k * .75)); } catch (e) { console.error(e); ubFallback(); }
   onProg && onProg(1);
+  // hooks for the automated tests
+  window.SB_UI = { go, toast, bigMsg, killFeed, radioSub, showResults, tutShow, tutHide, uiPause, uiNetUpdate, uiChat, metaMatchEnd, stat, statMax, rec, rollChallenges, mtLbGet, hudShow, get cur() { return UI.cur; }, get touch() { return typeof hdT === 'function' ? hdT() : null; }, ACH: ACH_LIST.length, HG };
   go('home');
   if (!S.tut.done && !S.seen.tutAsk) { S.seen.tutAsk = 1; saveSoon(); setTimeout(() => uiConfirm('Welcome, pilot', 'New to SKYBREAK? The flight lesson takes two minutes and pays 500 credits.', 'Start the lesson', () => uiTutorial(), 'Maybe later'), 900); }
 }
@@ -274,8 +276,8 @@ UI_ACT['m-ok'] = () => { const f = uiModalFn; uiModalClose(); if (f) f(); };
 UI_ACT['m-no'] = () => uiModalClose();
 
 /* ---------- home ---------- */
-const UI_TILES = [['sp', 'jet', 'Single Player', 'Bots, every mode'], ['mp', 'globe', 'Multiplayer', 'Online rooms'], ['hangar', 'hangar', 'Hangar', 'Jets & paint'], ['maps', 'map', 'Maps', 'Six theatres'],
-  ['chal', 'star', 'Challenges', 'Daily · season'], ['lb', 'podium', 'Leaderboards', 'Records'], ['stats', 'bars', 'Statistics', 'Your career'], ['settings', 'gear', 'Settings', 'Graphics · keys']];
+const UI_TILES = [['sp', 'jet', 'Single Player', 'Bots, every mode', 'Solo'], ['mp', 'globe', 'Multiplayer', 'Online rooms', 'Online'], ['hangar', 'hangar', 'Hangar', 'Jets & paint', 'Hangar'], ['maps', 'map', 'Maps', 'Six theatres', 'Maps'],
+  ['chal', 'star', 'Challenges', 'Daily · season', 'Challenges'], ['lb', 'podium', 'Leaderboards', 'Records', 'Ranks'], ['stats', 'bars', 'Statistics', 'Your career', 'Stats'], ['settings', 'gear', 'Settings', 'Graphics · keys', 'Settings']];
 UI_S.home = {
   html() {
     rollChallenges();
@@ -285,7 +287,7 @@ UI_S.home = {
       <div class="hm-l">
         <div class="logo">SKY<span>BREAK</span></div><div class="tagline">Arcade air combat · ${MODES.length} modes · ${MAPS.length} theatres</div>
         <button class="playnow" data-a="playnow"><span class="pn-i">${uiIc('play')}</span><span class="pn-tx"><b>PLAY NOW</b><small>Instant match vs bots · ${diff}</small></span></button>
-        <div class="tiles">${UI_TILES.map(([id, ic, n, s]) => `<button class="tile" data-a="go" data-v="${id}">${uiIc(ic)}<b>${n}</b><small>${s}</small></button>`).join('')}</div>
+        <div class="tiles">${UI_TILES.map(([id, ic, n, s, sh]) => `<button class="tile" data-a="go" data-v="${id}" aria-label="${n}">${uiIc(ic)}<b><span class="lf">${n}</span><span class="ls">${sh}</span></b><small>${s}</small></button>`).join('')}</div>
       </div>
       <div class="hm-r scroll">
         ${uiPilotCard()}
@@ -506,14 +508,14 @@ function hgInit() {
     HG.env = pm.fromScene(es, .035).texture; pm.dispose(); sc.environment = HG.env;
   } catch (e) { /* no PMREM: plain lighting */ }
   sc.add(new THREE.HemisphereLight(0x9fb8ff, 0x10141c, .45));
-  const key = new THREE.SpotLight(0xfff3e6, 2.4, 140, .55, .6, 1); key.position.set(22, 34, 26); key.target.position.set(0, 2, 0); sc.add(key); sc.add(key.target);
+  const key = new THREE.SpotLight(0xfff3e6, 1.9, 140, .42, .7, 1); key.position.set(22, 34, 26); key.target.position.set(0, 2, 0); sc.add(key); sc.add(key.target);
   if (G.q && G.q.shadow) { key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -.0004; }
   const rim = new THREE.DirectionalLight(0x39d0ff, 1.5); rim.position.set(-12, 14, -30); sc.add(rim);
   const fill = new THREE.DirectionalLight(0xffb238, .55); fill.position.set(-30, 6, 12); sc.add(fill);
   // floor: dark glossy metal with faint panel seams
   const floorTex = hgCanvasTex(512, 512, (x, w, h) => { x.fillStyle = '#0d131d'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(120,170,220,.14)'; x.lineWidth = 2; for (let i = 0; i <= 8; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); } x.fillStyle = 'rgba(255,178,56,.35)'; for (let i = 0; i < 8; i++) x.fillRect(i * 64 + 28, 30, 8, 4); });
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshStandardMaterial({ map: floorTex, color: '#9fb0c8', metalness: .85, roughness: .26, envMapIntensity: 1.1 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(150, 64), new THREE.MeshStandardMaterial({ map: floorTex, color: '#56647a', metalness: .9, roughness: .3, envMapIntensity: .8 }));
   floor.rotation.x = -PI / 2; floor.receiveShadow = true; sc.add(floor);
   // turntable with a glowing rim
   const tt = new THREE.Mesh(new THREE.CylinderGeometry(13, 13.6, .5, 72), new THREE.MeshStandardMaterial({ color: '#2a3442', metalness: .9, roughness: .3 })); tt.position.y = .25; tt.receiveShadow = true; sc.add(tt);
@@ -577,25 +579,34 @@ function hgModel() {
   const k = 19 / mx; holder.scale.setScalar(k); g.position.set(-c.x, -box.min.y + .9 / k, -c.z);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
   HG.jet = holder; HG.fx = g.userData && g.userData.setFx; HG.turn.add(holder);
-  HG.h = size.y * k * .5 + .9; HG.dist = 30 + size.y * k * .6;
+  HG.h = size.y * k * .5 + .9; HG.dist = 40 + size.y * k * .6;
   HG.blob.scale.set(size.x * k * 1.1, size.z * k * 1.1, 1);
 }
 function hgShow() { hgInit(); if (!HG.jetId) HG.jetId = S.eq.jet; UI.scene = HG.scene; UI.cam = HG.cam; HG.cam.aspect = innerWidth / innerHeight; HG.cam.updateProjectionMatrix(); hgModel(); uiMus('hangar'); }
-function hgHide() { UI.scene = null; UI.cam = null; HG.burn = false; }
+function hgHide() { UI.scene = null; UI.cam = null; HG.burn = false; if (HG.cam) HG.cam.clearViewOffset(); }
 function hgStep(dt) {
   if (!HG.ready || UI.scene !== HG.scene) return;
   HG.t += dt;
   if (!HG.drag && HG.ptrs.size === 0) { HG.idleT += dt; if (HG.idleT > 2.5) HG.yaw += dt * .22 * Math.min(1, (HG.idleT - 2.5)); }
   HG.turn.rotation.y = HG.yaw; HG.tt.rotation.z = HG.yaw;
-  const portrait = innerHeight > innerWidth * 1.1, wide = innerWidth > 900;
-  const d = HG.dist * HG.zoom * (portrait ? 1.6 : 1), p = HG.pitch;
-  // frame the model in the part of the screen the panels leave free
-  const shiftX = portrait ? 0 : wide ? -d * .14 : d * .2, shiftY = portrait ? -d * .2 : 0;
+  const d = HG.dist * HG.zoom * (HG.fz || 1), p = HG.pitch;
   const cy = .55; HG.cam.position.set(Math.sin(cy) * Math.cos(p) * d, HG.h + Math.sin(p) * d, Math.cos(cy) * Math.cos(p) * d);
   HG.cam.lookAt(0, HG.h * .8, 0);
-  if (shiftX || shiftY) { HG.cam.translateX(shiftX * .6); HG.cam.translateY(shiftY * .5); }
   HG.ring.material.color.setHSL(.53, 1, .5 + .12 * Math.sin(HG.t * 2.2));
   if (HG.fx) try { HG.fx({ thr: HG.burn ? 1 : .35, boost: HG.burn, t: HG.t, bank: 0, dmg: 0, shield: 0, shieldHit: 0 }); } catch (e) { /* model without fx */ }
+}
+// centre the model in the part of the screen the panels leave free (a view offset, so nothing is distorted)
+function hgFrame() {
+  if (!HG.cam || UI.cur !== 'hangar' || !UI.el) return;
+  const W = innerWidth, H = innerHeight, side = UI.el.querySelector('.hg-side'), info = UI.el.querySelector('.hg-info'), head = UI.el.querySelector('.sh');
+  let L = 0, R = W, T = head ? head.getBoundingClientRect().bottom : 0, B = H;
+  const sr = side && side.getBoundingClientRect(), ir = info && info.getBoundingClientRect();
+  if (sr && sr.height > H * .5) L = sr.right; else if (sr) B = Math.min(B, sr.top);
+  if (ir && ir.height > H * .5 && ir.left > W * .5) R = ir.left; else if (ir && ir.top > H * .3) B = Math.min(B, ir.top);
+  if (R - L < W * .3) R = W;
+  const cx = (L + R) / 2, cyy = (T + B) / 2;
+  HG.cam.aspect = W / H; HG.cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cyy, W, H); HG.cam.updateProjectionMatrix();
+  HG.fz = cl(Math.max(W / Math.max(1, R - L) * .75, H / Math.max(1, B - T) * .8), 1, 1.9);
 }
 function hgStage(el) {
   const st = el.querySelector('.hg-stage'); if (!st) return;
@@ -649,7 +660,7 @@ UI_S.hangar = {
         <div class="hi-b scroll">${det}</div><div class="hi-act">${btn}</div></div>
       <div class="hg-hint">${uiIc('eye')}Drag to rotate · scroll or pinch to zoom</div></div>`;
   },
-  mount(el, arg, re) { if (!re) { HG.sel = null; HG.jetId = S.eq.jet; } hgShow(); hgStage(el); const on = el.querySelector('.item.on'); if (on && !re) on.scrollIntoView({ block: 'nearest' }); },
+  mount(el, arg, re) { if (!re) { HG.sel = null; HG.jetId = S.eq.jet; } hgShow(); hgStage(el); hgFrame(); setTimeout(hgFrame, 350); const on = el.querySelector('.item.on'); if (on && !re) on.scrollIntoView({ block: 'nearest' }); },
 };
 function uiPilotCardPreview(k, id) { const keep = S.eq[k]; S.eq[k] = id; const h = uiPilotCard(true); S.eq[k] = keep; return h; }
 UI_ACT.hgtab = v => { UI.hgTab = v; HG.sel = null; hgModel(); uiRefresh(); const l = UI.el && UI.el.querySelector('.hg-list'); if (l) l.scrollTop = 0; const on = UI.el && UI.el.querySelector('.item.on'); if (on) on.scrollIntoView({ block: 'nearest' }); };
@@ -680,7 +691,8 @@ async function ubBuild(onProg) {
   try {
     const n = ((+S.seen.menuMap || 0) + 1) % MAPS.length; S.seen.menuMap = n; saveSoon();
     const m = MAPS[n], time = pick(m.times.filter(t => t !== 'night')) || m.times[0], weather = m.weather[R() < .65 ? 0 : 1] || m.weather[0];
-    await buildWorld(m.id, { menu: true, time, weather, seed: 1 + n, onProg });
+    try { await buildWorld(m.id, { menu: true, time, weather, seed: 1 + n, onProg }); }
+    catch (e) { console.warn('menu world', m.id, e); await buildWorld(MAPS[0].id, { menu: true, time: 'day', weather: 'clear', seed: 1, onProg }); }
     UB.world = typeof WORLD !== 'undefined' ? WORLD : null; UB.fallback = false; document.body.classList.remove('ub-fb');
     ubJets();
   } catch (e) { console.error(e); ubFallback(); }
@@ -697,7 +709,7 @@ function ubJets() {
     let g = null; try { g = makeJet(id, i === 0 ? lookOf(id) : { paint: pick(PAINTS.filter(p => !p.ach && !p.season)).id, engine: pick(ENGINES).id, trail: 't0', cockpit: 'c0', fx: 'f0' }, 1); } catch (e) { console.error(e); }
     if (!g) return; G.scene.add(g);
     const tr = [];
-    if (typeof trailMake === 'function') { const T = COSBY.trail[(i === 0 ? lookOf(id).trail : 't0')] || TRAILS[0]; try { const tips = g.userData.tips || []; (tips.length ? tips.slice(0, 2) : [null]).forEach(tp => tr.push({ h: trailMake(T.kind, T.c, .9), tp })); } catch (e) { /* no trails */ } }
+    if (typeof trailMake === 'function') { const T = COSBY.trail[(i === 0 ? lookOf(id).trail : 't0')] || TRAILS[0]; try { const tips = g.userData.tips || []; (tips.length ? tips.slice(0, 2) : [null]).forEach(tp => tr.push({ h: trailMake(T.kind, T.c, .5), tp })); } catch (e) { /* no trails */ } }
     UB.jets.push({ g, i, ph: i === 2 ? PI : -i * .07, lat: i === 1 ? 26 : 0, alt: i * 9, tr, prev: new THREE.Vector3(), bank: 0 });
   });
   UB.on = true;
