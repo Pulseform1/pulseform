@@ -21,7 +21,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   P.mirrors = L.mirrors.map(m => { const o = mirrorModel(m); G.world.add(o); return { m, o }; });
   P.weights = L.weights.map(w => { const o = weightModel(w); G.world.add(o); const ob = { w, o, state: 'hang', y: w.y, vy: 0, hits: o.userData.hits, alive: true, isWeight: true }; return ob; });
   if (L.core) { const c = coreModel(); c.position.set(L.core.x, L.core.y, L.core.z); G.world.add(c); P.coreObj = { g: c, hits: c.userData.hits, alive: true, isCore: true, t: { k: 'core' } }; }
-  if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = PI; G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
+  if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = PI; if (G.q.props >= .6) outlineObj(bm, 1.03); G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
   // the blaster in your hands
   if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
   G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, -PI / 2 - .06, 0); G.vm.position.set(.42, -.36, -.85); G.cam.add(G.vm);
@@ -36,6 +36,7 @@ function addObj(t, r) {
   switch (t.k) { case 'robot': g = robotModel(t, r); break; case 'drone': g = droneModel(t, r); break; case 'holo': g = holoModel(t, r); break; case 'balloon': g = balloonModel(t); break; case 'switch': g = switchModel(t); break; case 'crawler': g = crawlerModel(t); break; case 'popup': g = popupModel(t); break; default: g = robotModel(t, r); }
   g.position.set(t.x, t.y, t.z); g.rotation.y = Math.atan2(-t.x, -t.z) + PI; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   if (t.shield) { const sh = M('sph', new THREE.MeshBasicMaterial({ color: '#7fe8ff', transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }), 0, (t.k === 'robot' ? 1.8 : 0) * t.r, 0, 4.4 * t.r, 4.4 * t.r, 4.4 * t.r); g.add(sh); g.userData.shield = sh; }
+  if (G.q.props >= .6) outlineObj(g);
   if (t.delay > 0) g.visible = false;
   G.world.add(g);
   const o = { t, g, alive: true, shield: t.shield, bx: t.x, by: t.y, bz: t.z, hits: g.userData.hits, born: P.t, slowT: 0, lx: t.x, ly: t.y, lz: t.z, vx: 0, vy: 0, vz: 0, mt: 0, solid: true, active: !(t.delay > 0) };
@@ -44,28 +45,55 @@ function addObj(t, r) {
 function endPlayObjects() { hudHide(); if (document.pointerLockElement) document.exitPointerLock(); }
 function dropDyn(root) { G.dyn = G.dyn.filter(o => { let p = o; while (p) { if (p === root) return false; p = p.parent; } return true; }); }
 /* ---------- input ---------- */
+let DE_LOCK = null;
 function bindPlayInput() {
+  const gl = $('gl'), lock = () => { if (!TOUCH && !document.pointerLockElement && gl.requestPointerLock) { try { const r = gl.requestPointerLock(); r && r.catch && r.catch(() => {}); } catch (er) {} } };
+  DE_LOCK = lock;
   addEventListener('pointerdown', e => {
     if (!PLAY || PLAY.state === 'end' || e.target.closest('.hud-btn,.panel,.modal')) return;
-    if (PLAY.state === 'intro') { PLAY.introT = 9; return; }
-    if (e.pointerType === 'mouse') { if (e.button !== 0) return; if (!document.pointerLockElement && $('gl').requestPointerLock && !IS_TOUCH) { try { $('gl').requestPointerLock(); } catch (er) {} } beginHold(e.pointerId, e.clientX, e.clientY); }
+    if (PLAY.state === 'intro') { PLAY.introT = 9; if (e.pointerType === 'mouse') lock(); return; }
+    if (e.pointerType === 'mouse') {
+      if (e.button === 2) { if (IN.hold) { IN.cancel = true; endHold(); } return; }   // right-click: cancel the shot
+      if (e.button !== 0) return; lock(); beginHold(e.pointerId, e.clientX, e.clientY);
+    }
     else if (e.target.closest('#fireBtn')) beginHold(e.pointerId, e.clientX, e.clientY);
     else if (IN.dragPid === null) { IN.dragPid = e.pointerId; IN.lx = e.clientX; IN.ly = e.clientY; }
   });
+  addEventListener('contextmenu', e => { if (PLAY && PLAY.state !== 'end') e.preventDefault(); });
+  // right button pressed while the left is held: browsers send no new pointerdown for a second button, but they do send mousedown
+  addEventListener('mousedown', e => { if (e.button === 2 && PLAY && IN.hold) { IN.cancel = true; endHold(); } });
   addEventListener('pointermove', e => {
     if (!PLAY || PLAY.state !== 'aim') return;
     let dx = 0, dy = 0;
     if (document.pointerLockElement) { dx = e.movementX; dy = e.movementY; }
+    else if (e.pointerType === 'mouse') { dx = e.movementX || 0; dy = e.movementY || 0; IN.lx = e.clientX; IN.ly = e.clientY; }
     else if (e.pointerId === IN.pid || e.pointerId === IN.dragPid) { dx = e.clientX - IN.lx; dy = e.clientY - IN.ly; IN.lx = e.clientX; IN.ly = e.clientY; }
-    else if (e.pointerType === 'mouse' && !IS_TOUCH) { dx = e.movementX || 0; dy = e.movementY || 0; }
-    if (e.pointerId === IN.pid) { const fb = $('cancelBtn'); if (fb) { const rc = fb.getBoundingClientRect(); IN.cancel = e.clientX > rc.left && e.clientX < rc.right && e.clientY > rc.top && e.clientY < rc.bottom; fb.classList.toggle('on', IN.cancel); } }
+    // some browsers report a huge jump on the first move after the pointer locks
+    if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
+    if (e.pointerId === IN.pid && TOUCH) { const fb = $('cancelBtn'); if (fb) { const rc = fb.getBoundingClientRect(); IN.cancel = e.clientX > rc.left && e.clientX < rc.right && e.clientY > rc.top && e.clientY < rc.bottom; fb.classList.toggle('on', IN.cancel); } }
     aimBy(dx, dy);
   });
+  // mouse wheel: change the scope's zoom while holding (and remember it for the next shot)
+  addEventListener('wheel', e => { if (!PLAY || PLAY.state !== 'aim') return; IN.zoomK = cl((IN.zoomK || 1) * (e.deltaY > 0 ? .88 : 1.14), .45, 1.6); e.preventDefault(); }, { passive: false });
   const up = e => { if (e.pointerId === IN.dragPid) IN.dragPid = null; if (e.pointerId === IN.pid) endHold(); };
   addEventListener('pointerup', up); addEventListener('pointercancel', e => { if (e.pointerId === IN.pid) { IN.cancel = true; endHold(); } if (e.pointerId === IN.dragPid) IN.dragPid = null; });
-  addEventListener('keydown', e => { if (!PLAY) return; if (e.code === 'Escape' && PLAY.state === 'aim') { if (IN.hold) { IN.cancel = true; endHold(); } else pauseGame(); } if (e.code === 'Space' && PLAY.state === 'aim' && !IN.hold && !e.repeat) beginHold('key', 0, 0); });
-  addEventListener('keyup', e => { if (e.code === 'Space' && IN.pid === 'key') endHold(); });
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && PLAY && PLAY.state === 'aim' && !IS_TOUCH && !IN.hold) pauseGame(); });
+  addEventListener('keydown', e => {
+    if (!PLAY) return;
+    if (e.code === 'Escape' && PLAY.state === 'aim') { if (IN.hold) { IN.cancel = true; endHold(); } else pauseGame(); }
+    if ((e.code === 'Space' || e.code === 'KeyF') && PLAY.state === 'aim' && !IN.hold && !e.repeat) { e.preventDefault(); beginHold('key', 0, 0); }
+    if ((e.code === 'KeyP') && PLAY.state === 'aim') pauseGame();
+    // arrow keys / WASD nudge the aim (fine aim for trackpads)
+    const k = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] }[e.code];
+    if (k && PLAY.state === 'aim') { IN.keys = IN.keys || {}; IN.keys[e.code] = k; e.preventDefault(); }
+  });
+  addEventListener('keyup', e => { if ((e.code === 'Space' || e.code === 'KeyF') && IN.pid === 'key') endHold(); if (IN.keys) delete IN.keys[e.code]; });
+  addEventListener('blur', () => { IN.keys = {}; if (IN.hold && IN.pid !== 'key') { IN.cancel = true; endHold(); } });
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement || !PLAY || PLAY.state !== 'aim' || TOUCH) return;
+    // Esc while locked: the browser eats the key, so treat losing the lock as "cancel the shot and pause"
+    if (IN.hold && IN.pid !== 'key') { IN.cancel = true; endHold(); }
+    pauseGame();
+  });
 }
 function beginHold(pid, x, y) { if (!PLAY || PLAY.state !== 'aim' || PLAY.cd > 0 || PLAY.ammo <= 0) { if (PLAY && PLAY.ammo <= 0) SFX('empty'); return; } IN.hold = true; IN.holdT = 0; IN.pid = pid; IN.lx = x; IN.ly = y; IN.cancel = false; SFX('zoomIn'); $('fireBtn') && $('fireBtn').classList.add('held'); $('cancelBtn') && $('cancelBtn').classList.add('show'); }
 function endHold() {
@@ -74,7 +102,7 @@ function endHold() {
   fire();
 }
 function aimBy(dx, dy) {
-  const P = PLAY, fovK = G.cam.fov / 62, sens = .0032 * S.set.sens * (IS_TOUCH ? 1.25 : 1) * fovK * (S.set.aimAssist && overTarget() ? .55 : 1);
+  const P = PLAY, fovK = G.cam.fov / 62, sens = .0032 * S.set.sens * (TOUCH ? 1.25 : 1) * fovK * (S.set.aimAssist && overTarget() ? .55 : 1);
   P.yaw = cl(P.yaw - dx * sens, -FIELD_YAW, FIELD_YAW); P.pitch = cl(P.pitch - dy * sens * (S.set.invert ? -1 : 1), -.55, .42);
 }
 // is the crosshair over a live target right now (for the gentle aim slow-down)?
@@ -236,11 +264,12 @@ function stepPlay(dt) {
   if (P.state === 'aim') {
     if (P.cd > 0) P.cd -= gdt;
     if (IN.hold) IN.holdT += dt;
+    if (IN.keys) { let kx = 0, ky = 0; for (const c in IN.keys) { kx += IN.keys[c][0]; ky += IN.keys[c][1]; } if (kx || ky) aimBy(kx * dt * 260, ky * dt * 260); }
     if (P.L.time0 && P.mode !== 'practice') { P.timeLeft -= gdt; if (P.timeLeft <= 0) { P.timeLeft = 0; if (P.mode === 'trial') return trialEnd(); failLevel('Time ran out.'); } }
   }
   // zoom and sway
   const zt = IN.hold && P.state === 'aim' ? 1 : 0; P.zk = lp(P.zk, zt, Math.min(1, dt * (zt ? 7 : 9)));
-  const mag = lp(1, P.B.mag, sm(P.zk)); G.cam.fov = 62 / mag; G.cam.updateProjectionMatrix();
+  const mag = lp(1, Math.max(1.4, P.B.mag * (IN.zoomK || 1)), sm(P.zk)); G.cam.fov = 62 / mag; G.cam.updateProjectionMatrix();
   const steady = IN.hold ? (IN.holdT < .5 ? 1 - IN.holdT : IN.holdT < 4 ? .5 : .5 + (IN.holdT - 4) * .25) : 1;
   const amp = (.0065 - P.B.stab * .00055) * steady * (P.L.mods.sway ? 2.2 : 1) * (1 / Math.max(1, mag * .35)), tt = P.real;
   P.sway.x = (Math.sin(tt * .9) * .7 + Math.sin(tt * 2.3 + 1) * .3) * amp * (P.zk > .3 ? 1 : .3); P.sway.y = (Math.cos(tt * 1.3) * .6 + Math.sin(tt * 2.9) * .4) * amp * (P.zk > .3 ? 1 : .3);
@@ -373,7 +402,7 @@ function popAt(p, txt, col, size) { const v = p.clone().project(G.cam); if (v.z 
 function showMsg(t) { PLAY.msg = t; PLAY.msgT = 2.6; const el = $('hudMsg'); if (el) { el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } }
 function flashScreen(c) { const el = $('hudFlash'); if (!el) return; el.style.background = c; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
 function pauseGame() { if (!PLAY || PLAY.state !== 'aim') return; PLAY.state = 'paused'; showPause(); }
-function resumeGame() { if (!PLAY) return; PLAY.state = 'aim'; closeModal(); }
+function resumeGame() { if (!PLAY) return; PLAY.state = 'aim'; closeModal(); if (DE_LOCK) DE_LOCK(); }
 /* ---------- the overlay: scope, crosshair, hit markers ---------- */
 function drawOverlay() {
   const cv = $('fx'), g = cv.getContext('2d'), dp = FX2.dpr, W = G.viewW, H = G.viewH; g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, W, H);

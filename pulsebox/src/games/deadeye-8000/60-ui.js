@@ -196,11 +196,11 @@ function showPause() {
 }
 /* ---------- HUD ---------- */
 function hudShow() {
-  const P = PLAY, h = $('hud'); h.style.display = ''; h.className = 'hud' + (IS_TOUCH ? ' touch' : '');
+  const P = PLAY, h = $('hud'); h.style.display = ''; h.className = 'hud' + (TOUCH ? ' touch' : '');
   h.innerHTML = `<div class="h-top"><div class="h-lvl"><b id="hLvl"></b><span id="hMis"></span></div><div class="h-obj" id="hObj"></div><div class="h-sc"><b id="hScore">0</b><button class="hud-btn" data-a="pause" aria-label="Pause">❚❚</button></div></div>
     <div class="h-boss" id="hBoss"></div><div id="hudMsg"></div><div id="hudFlash"></div>
     <div class="h-intro" id="hIntro"><span>${P.mode === 'campaign' ? 'LEVEL ' + fmt(P.L.n) : MODE_INFO.find(m => m.id === P.mode) ? MODE_INFO.find(m => m.id === P.mode).name.toUpperCase() : ''}</span><b>${esc(P.L.title)}</b><p>${esc(MISSIONS[P.L.mission].brief)}</p><em>Tap to skip</em></div>
-    <div class="h-hint" id="hHint">${IS_TOUCH ? 'Drag to look · hold <b>FIRE</b> to zoom · let go to shoot' : 'Move the mouse to look · hold the mouse button to zoom · let go to shoot · Esc to pause'}</div>
+    <div class="h-hint" id="hHint">${hintText()}</div>
     <div id="cancelBtn" class="h-x">✕ CANCEL</div><div id="fireBtn" class="h-x"><i></i><span>FIRE</span></div><div class="h-fps" id="hFps"></div>`;
   hudUpdate();
 }
@@ -335,6 +335,14 @@ function bindUI() {
   ui.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.set; if (!k) return; const el = e.target; S.set[k] = el.type === 'checkbox' ? el.checked : +el.value; if (el.nextElementSibling && el.nextElementSibling.tagName === 'EM') el.nextElementSibling.textContent = Math.round(S.set[k] * 100) + '%'; audioVol(); saveSoon(); });
   ui.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.set; if (k) { if (k === 'music') { const m = AU.musKind; AU.musKind = null; music(m || 'menu'); } save(); } });
   addEventListener('pointerdown', () => audioInit(), { once: false, passive: true });
+  // keyboard on a computer: Esc closes / goes back, Enter presses the main button of a popup
+  addEventListener('keydown', e => {
+    if (e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox')) return;
+    const m = $('modal'), open = m && m.classList.contains('show');
+    if (PLAY && PLAY.state !== 'paused' && PLAY.state !== 'end') return;
+    if (e.code === 'Escape' && !(PLAY && PLAY.state === 'end')) { if (open) { ACT.closeModal(); e.preventDefault(); } else if (!PLAY && UI.cur && UI.cur !== 'home') { go('home'); e.preventDefault(); } }
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && open) { const bs = [...m.querySelectorAll('.btn:not(.ghost):not([disabled])')]; const b = bs[bs.length - 1]; if (b) { e.preventDefault(); b.click(); } }
+  });
 }
 /* ---------- the 3D behind the menus ---------- */
 const MENU = { kind: null, t: 0, yaw: 0, pitch: 0, drag: null, model: null, modelKey: '', focus: 0, L: null, auto: true };
@@ -355,7 +363,7 @@ function menuScene(kind) {
     G.cam.fov = 55; G.cam.updateProjectionMatrix();
   }
   if (kind === 'show') {
-    clearWorld(); G.scene.background = new THREE.Color('#070b14'); G.scene.fog = new THREE.FogExp2('#070b14', .035); makeEnvMap('#0a1424', '#1c2a40', '#37f0ff'); G.r.toneMappingExposure = 1.1;
+    clearWorld(); MAT_STD = true; G.r.toneMapping = THREE.ACESFilmicToneMapping; G.scene.background = new THREE.Color('#070b14'); G.scene.fog = new THREE.FogExp2('#070b14', .035); makeEnvMap('#0a1424', '#1c2a40', '#37f0ff'); G.r.toneMappingExposure = 1.1;
     G.sun.color.set('#ffffff'); G.sun.intensity = 1.6; G.sun.position.set(3, 6, 4); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .5; G.hemi.color.set('#9fd8ff'); G.hemi.groundColor.set('#101820');
     const fl = M('cyl', mat('#141c28', { metalness: .7, roughness: .3 }), 0, -.62, 0, 1.6, .08, 1.6); fl.receiveShadow = true; G.world.add(fl);
     const rg = M('tor', glowMat('#37f0ff', .9), 0, -.57, 0, 1.6, 1.6, .5, PI / 2); G.world.add(rg); anim(rg, (o, t) => o.material.emissiveIntensity = .8 + Math.sin(t * 2) * .3);
@@ -374,7 +382,7 @@ function showroomModel() {
 }
 const FURN_COL = { f0: ['#5a6270', '#2a2e36'], f1: ['#7a6a58', '#3a342c'], f2: ['#3a2a20', '#c8a878'], f3: ['#1a1030', '#ff3df0'], f4: ['#e8eef5', '#8aa0b8'], f5: ['#e8b923', '#2a1c10'] };
 function buildHQ() {
-  clearWorld(); const lc = (HQ_LIGHTS.find(l => l[0] === S.hq.light) || HQ_LIGHTS[0])[1], fc = FURN_COL[S.hq.furn] || FURN_COL.f0;
+  clearWorld(); MAT_STD = true; G.r.toneMapping = THREE.ACESFilmicToneMapping; const lc = (HQ_LIGHTS.find(l => l[0] === S.hq.light) || HQ_LIGHTS[0])[1], fc = FURN_COL[S.hq.furn] || FURN_COL.f0;
   G.scene.background = new THREE.Color('#05080e'); G.scene.fog = new THREE.FogExp2('#05080e', .02); makeEnvMap('#0a1018', '#1a2230', lc); G.r.toneMappingExposure = 1.05;
   G.sun.intensity = .6; G.sun.position.set(10, 30, 10); G.sun.target.position.set(0, 0, 0); G.hemi.intensity = .55; G.hemi.color.set(mixCol(lc, '#ffffff', .6)); G.hemi.groundColor.set('#10141c');
   const fl = M('cyl', mat('#1c222c', { metalness: .4, roughness: .5, map: panelTex() }), 0, -.05, 0, 26, .1, 26); fl.material.map.repeat && fl.material.map.repeat.set(8, 8); fl.receiveShadow = true; G.world.add(fl);

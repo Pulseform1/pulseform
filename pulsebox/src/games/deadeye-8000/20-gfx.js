@@ -20,7 +20,7 @@ function initGfx() {
   G.q = QUALITY[S.set.q] || QUALITY.high;
   const cv = $('gl');
   G.r = new THREE.WebGLRenderer({ canvas: cv, antialias: G.q.aa, powerPreference: 'high-performance' });
-  G.r.outputEncoding = THREE.sRGBEncoding; G.r.toneMapping = THREE.ACESFilmicToneMapping; G.r.toneMappingExposure = 1.05;
+  G.r.outputEncoding = THREE.sRGBEncoding; G.r.toneMapping = THREE.NoToneMapping;   // cartoon: keep the colours bright and true
   G.r.shadowMap.enabled = !!G.q.shadow; G.r.shadowMap.type = THREE.PCFSoftShadowMap;
   G.scene = new THREE.Scene();
   G.cam = new THREE.PerspectiveCamera(62, 1, .3, 4000); G.scene.add(G.cam);
@@ -39,14 +39,30 @@ function resizeGfx() {
 }
 /* ---------- shared materials and geometries ---------- */
 const MATS = new Map(), GEOS = {};
+// cartoon look: everything in the world uses toon shading (three flat bands of light). Colours pass through the level's
+// "look" while its world is being built, so the same props come out in a different palette from level to level.
+let TOON_GRAD = null;
+function toonGrad() {
+  if (TOON_GRAD) return TOON_GRAD;
+  const d = new Uint8Array([105, 105, 105, 255, 180, 180, 180, 255, 255, 255, 255, 255]);
+  TOON_GRAD = new THREE.DataTexture(d, 3, 1, THREE.RGBAFormat); TOON_GRAD.minFilter = TOON_GRAD.magFilter = THREE.NearestFilter; TOON_GRAD.generateMipmaps = false; TOON_GRAD.needsUpdate = true;
+  return TOON_GRAD;
+}
+const TOON_SKIP = { roughness: 1, metalness: 1, envMapIntensity: 1, clearcoat: 1, clearcoatRoughness: 1, std: 1 };
+let MAT_STD = false;   // the dark studio scenes (gear showroom, headquarters) keep shiny realistic materials
 function mat(col, o = {}) {
+  if (MAT_STD && !o.std) o = Object.assign({ std: true }, o);
+  if (LOOK.on && !o.emissive) col = tintCol(col);
   const key = col + JSON.stringify(o); if (MATS.has(key)) return MATS.get(key);
-  const m = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color(col), roughness: .7, metalness: .05 }, o)); MATS.set(key, m); return m;
+  let m;
+  if (o.std) { const p = Object.assign({ color: new THREE.Color(col), roughness: .7, metalness: .05 }, o); delete p.std; m = new THREE.MeshStandardMaterial(p); }
+  else { const p = { color: new THREE.Color(col), gradientMap: toonGrad() }; for (const k in o) if (!TOON_SKIP[k]) p[k] = o[k]; m = new THREE.MeshToonMaterial(p); }
+  MATS.set(key, m); return m;
 }
 function glowMat(col, k = 1.6) { return mat(col, { emissive: new THREE.Color(col), emissiveIntensity: k, roughness: .4 }); }
 function geo(k) {
   if (GEOS[k]) return GEOS[k];
-  const g = { box: () => new THREE.BoxGeometry(1, 1, 1), cyl: () => new THREE.CylinderGeometry(.5, .5, 1, 18), cyl8: () => new THREE.CylinderGeometry(.5, .5, 1, 8), cone: () => new THREE.ConeGeometry(.5, 1, 18), cone6: () => new THREE.ConeGeometry(.5, 1, 6),
+  const g = { box: () => new THREE.BoxGeometry(1, 1, 1), cyl: () => new THREE.CylinderGeometry(.5, .5, 1, 18), cyl8: () => new THREE.CylinderGeometry(.5, .5, 1, 8), cone: () => new THREE.ConeGeometry(.5, 1, 18), cone6: () => new THREE.ConeGeometry(.5, 1, 6), cone4: () => new THREE.ConeGeometry(.71, 1, 4).rotateY(PI / 4),
     sph: () => new THREE.SphereGeometry(.5, 22, 16), sphLo: () => new THREE.SphereGeometry(.5, 10, 8), ico: () => new THREE.IcosahedronGeometry(.5, 0), oct: () => new THREE.OctahedronGeometry(.5, 0), tor: () => new THREE.TorusGeometry(.5, .08, 10, 32),
     plane: () => new THREE.PlaneGeometry(1, 1), dod: () => new THREE.DodecahedronGeometry(.5, 0), capsule: () => { const g = new THREE.CylinderGeometry(.5, .5, 1, 14); return g; } }[k];
   return GEOS[k] = g();
@@ -60,9 +76,12 @@ function M(g, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz
 function inst(g, m, list, shadow = true) {
   if (!list.length) return null;
   const im = new THREE.InstancedMesh(geo(g), typeof m === 'string' ? mat(m) : m, list.length), o = new THREE.Object3D(), c = new THREE.Color();
-  list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); o.rotation.set(q[8] || 0, q[6] || 0, q[9] || 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (q[7]) im.setColorAt(i, c.set(q[7])); });
+  list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); o.rotation.set(q[8] || 0, q[6] || 0, q[9] || 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (q[7]) im.setColorAt(i, c.set(LOOK.on ? tintCol(q[7]) : q[7])); });
   if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  im.castShadow = shadow; im.receiveShadow = true; return im;
+  im.castShadow = shadow; im.receiveShadow = true;
+  const mt = im.material;
+  if (LOOK.on && LOOK.outline && typeof g === 'string' && list.length <= 900 && mt.isMeshToonMaterial && !mt.transparent && mt.fog !== false && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > .6)) { const grp_ = new THREE.Group(); grp_.add(im); grp_.add(outlineInst(im, list, g)); return grp_; }
+  return im;
 }
 /* ---------- canvas textures ---------- */
 const TEX = {};
@@ -72,14 +91,25 @@ function canvasTex(key, w, h, draw, rep) {
   const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
   return TEX[key] = t;
 }
+// building walls: light plaster with rounded windows (the instance colour tints the wall); at night the windows glow
 const windowTex = (lit) => canvasTex('win' + lit, 64, 128, (g, w, h) => {
-  g.fillStyle = lit ? '#05070c' : '#33404f'; g.fillRect(0, 0, w, h); const r = rng(lit ? 7 : 3);
-  for (let y = 4; y < h - 4; y += 10) for (let x = 4; x < w - 4; x += 10) { const on = r() < (lit ? .45 : .2); g.fillStyle = lit ? (on ? ['#ffe7a8', '#bfe3ff', '#fff6d8'][r.i(0, 2)] : '#0a0e16') : (on ? '#9fc4e6' : '#4a5a6c'); g.fillRect(x, y, 6, 7); }
+  g.fillStyle = lit ? '#2a2f44' : '#ffffff'; g.fillRect(0, 0, w, h); const r = rng(lit ? 7 : 3);
+  for (let y = 6; y < h - 8; y += 16) for (let x = 6; x < w - 8; x += 14) {
+    const on = r() < (lit ? .55 : .25);
+    g.fillStyle = lit ? (on ? ['#ffe08a', '#ffd06a', '#fff3c0'][r.i(0, 2)] : '#1a1e30') : (on ? '#bfe6ff' : '#6aa8d8');
+    g.beginPath(); g.moveTo(x + 2, y); g.arcTo(x + 8, y, x + 8, y + 10, 2); g.arcTo(x + 8, y + 10, x, y + 10, 2); g.arcTo(x, y + 10, x, y, 2); g.arcTo(x, y, x + 8, y, 2); g.fill();
+    if (!lit) { g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(x + 1.5, y + 1.5, 2, 5); }
+  }
+  g.fillStyle = lit ? 'rgba(0,0,0,.25)' : 'rgba(0,0,0,.08)'; for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 2);
 });
-const panelTex = () => canvasTex('panel', 128, 128, (g, w, h) => { g.fillStyle = '#7d8796'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(20,26,36,.55)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, h); g.moveTo(0, i * 32); g.lineTo(w, i * 32); g.stroke(); } const r = rng(11); for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${r() * .08})`; g.fillRect(r() * w, r() * h, r() * 30, r() * 30); } }, [40, 40]);
+const panelTex = () => canvasTex('panel', 128, 128, (g, w, h) => { g.fillStyle = '#c8ccd4'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(40,46,60,.35)'; g.lineWidth = 3; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } g.fillStyle = 'rgba(40,46,60,.3)'; for (const [x, y] of [[8, 8], [56, 8], [8, 56], [56, 56], [72, 8], [120, 8], [72, 56], [120, 56], [8, 72], [56, 72], [8, 120], [56, 120], [72, 72], [120, 72], [72, 120], [120, 120]]) { g.beginPath(); g.arc(x, y, 2.5, 0, TAU); g.fill(); } }, [40, 40]);
 const gridTex = (col) => canvasTex('grid' + col, 128, 128, (g, w, h) => { g.fillStyle = '#0b0618'; g.fillRect(0, 0, w, h); g.strokeStyle = col; g.lineWidth = 3; g.shadowColor = col; g.shadowBlur = 8; g.strokeRect(1, 1, w - 2, h - 2); }, [120, 120]);
-const noiseTex = (key, base, var_, rep = 60) => canvasTex('n' + key, 256, 256, (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); const r = rng(hash32(key)); for (let i = 0; i < 2600; i++) { g.fillStyle = r() < .5 ? `rgba(0,0,0,${r() * var_})` : `rgba(255,255,255,${r() * var_ * .7})`; const s = r() * 6 + 1; g.fillRect(r() * w, r() * h, s, s); } }, [rep, rep]);
-
+// ground: no grain, just big soft patches of a lighter and darker shade (cartoon grass, sand, snow, rock)
+const noiseTex = (key, base, var_, rep = 60) => canvasTex('n' + key, 256, 256, (g, w, h) => {
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); const r = rng(hash32(key));
+  for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, rad = 20 + r() * 50, dark = r() < .55, a = (.08 + r() * .1) * Math.min(1, var_ * 4);
+    for (const [ox, oy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad); gr.addColorStop(0, dark ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a * 1.6})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2); } }
+}, [rep / 4, rep / 4]);
 /* ---------- the sky: gradient dome with sun glow, stars at night ---------- */
 function makeSky(top, hor, sunDir, night, space) {
   const g = new THREE.SphereGeometry(1800, 32, 16);
@@ -123,25 +153,32 @@ const TIME_LIGHT = {
   dawn: { sun: '#ffd0c0', k: 1.1, hemiK: .55, el: .3, exp: 1.0 }, night: { sun: '#9fb8ff', k: .55, hemiK: .32, el: .7, exp: 1.15 },
 };
 function buildWorld(L) {
-  clearWorld();
+  clearWorld(); MAT_STD = false; G.r.toneMapping = THREE.NoToneMapping;
   const W = WBY[L.world], T = TIME_LIGHT[L.time] || TIME_LIGHT.day, r = rng(L.seed ^ 0x9e37), q = G.q.props;
-  let top = W.sky[0], hor = W.sky[1];
+  makeLook(L, W);
+  let top = tintSky(W.sky[0]), hor = tintSky(W.sky[1]);
   if (L.time === 'sunset') { top = mixCol(top, '#3a2a6a', .45); hor = mixCol(hor, '#ff9a5a', .6); }
   if (L.time === 'dawn') { top = mixCol(top, '#5a6ab0', .3); hor = mixCol(hor, '#ffc8b0', .5); }
-  if (L.time === 'night' && !W.night) { top = mixCol(top, '#050812', .85); hor = mixCol(hor, '#1a2440', .8); }
+  if (L.time === 'night' && !W.night) { top = mixCol(top, '#0a1430', .78); hor = mixCol(hor, '#2a3a60', .7); }
   const sunDir = new THREE.Vector3(-.5, T.el, .7).normalize();   // behind the shooter, so the field is lit from the front
   if (!W.indoor) { G.sky = makeSky(top, hor, sunDir, L.time === 'night' || W.night, W.space); G.world.add(G.sky); }
+  const baseFog = W.indoor ? W.fog : mixCol(tintSky(W.fog), hor, .35);
   G.scene.background = new THREE.Color(W.indoor ? W.fog : hor);
-  const fogCol = W.indoor ? W.fog : (L.time === 'night' && !W.night ? mixCol(W.fog, '#0a1020', .8) : L.time === 'sunset' ? mixCol(W.fog, '#ff9a6a', .35) : W.fog);
-  const fd = { fog: .009, dust: .007, steam: .006, ash: .006, rain: .0045, snow: .005, bubbles: .006 }[L.wx] || (W.indoor ? .004 : .0022);
+  const fogCol = W.indoor ? W.fog : (L.time === 'night' && !W.night ? mixCol(baseFog, '#1a2440', .7) : L.time === 'sunset' ? mixCol(baseFog, '#ff9a6a', .35) : baseFog);
+  const fd = { fog: .008, dust: .0065, steam: .006, ash: .006, rain: .004, snow: .0045, bubbles: .0055 }[L.wx] || (W.indoor ? .004 : .0019);
   G.scene.fog = new THREE.FogExp2(fogCol, fd * (W.space ? .3 : 1));
-  G.sun.color.set(T.sun); G.sun.intensity = T.k * (W.indoor ? .6 : 1); G.sun.position.copy(sunDir).multiplyScalar(300).add(new THREE.Vector3(0, 0, -120)); G.sun.target.position.set(0, 0, -110);
-  G.hemi.color.set(mixCol(top, '#ffffff', .5)); G.hemi.groundColor.set(W.ground); G.hemi.intensity = T.hemiK + (W.indoor ? .25 : 0);
+  G.sun.color.set(T.sun); G.sun.intensity = T.k * (W.indoor ? .6 : 1) * .55; G.sun.position.copy(sunDir).multiplyScalar(300).add(new THREE.Vector3(0, 0, -120)); G.sun.target.position.set(0, 0, -110);
+  G.hemi.color.set(mixCol(top, '#ffffff', .6)); G.hemi.groundColor.set(mixCol(W.ground, '#ffffff', .3)); G.hemi.intensity = T.hemiK * .75 + .1 + (W.indoor ? .2 : 0);
   G.r.toneMappingExposure = T.exp;
-  // reflections: an environment map rendered from a small copy of this sky
+  // reflections for the shiny blasters: an environment map rendered from a small copy of this sky
   makeEnvMap(top, hor, W.a);
-  const B = WORLD_BUILD[W.props] || WORLD_BUILD.city; B(L, r, q, W);
-  if (L.champ) buildStadium(L, r, W);
+  LOOK.on = true;
+  try {
+    const vf = (VARIANTS[W.props] || [])[LOOK.v], B = vf || WORLD_BUILD[W.props] || WORLD_BUILD.city; B(L, r, q, W);
+    decorateWorld(L, LOOK.r, W);
+    if (L.champ) buildStadium(L, r, W);
+    if (LOOK.outline && G.perch) outlineObj(G.perch, 1.03);
+  } finally { LOOK.on = false; }
   G.wx = makeWeather(L.wx); if (G.wx) G.scene.add(G.wx);
 }
 function mixCol(a, b, k) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString(); }
@@ -215,8 +252,8 @@ const WORLD_BUILD = {
     addPerch(L, '#9a7a54', 'hut');
   },
   factory(L, r, q, W) {
-    G.world.add(ground('#5a524a', noiseTex('conc', '#5a524a', .25, 70)));
-    const bl = propSpots(L, r, Math.round(50 * q) + 8, 70, 600, 16).map(([x, z]) => { const h = r.r(10, 26); return [x, h / 2, z, r.r(20, 40), h, r.r(18, 34), r.r(-.2, .2), r.pick(['#6a6058', '#7a6a5a', '#5a5a60'])]; });
+    G.world.add(ground('#8a8278', noiseTex('conc', '#5a524a', .25, 70)));
+    const bl = propSpots(L, r, Math.round(50 * q) + 8, 70, 600, 16).map(([x, z]) => { const h = r.r(10, 26); return [x, h / 2, z, r.r(20, 40), h, r.r(18, 34), r.r(-.2, .2), r.pick(['#c8704a', '#d8a050', '#7a94b8', '#b8b0a0', '#9a5a48'])]; });
     G.world.add(inst('box', mat('#ffffff', { map: panelTex(), roughness: .8, metalness: .3 }), bl));
     // smokestacks with drifting smoke, a crane that swings
     for (let i = 0; i < Math.round(6 * q) + 2; i++) { const x = r.r(-260, 260), z = -r.r(160, 520), h = r.r(40, 70); G.world.add(M('cyl', '#7a5a4a', x, h / 2, z, 5, h, 5)); G.world.add(M('cyl', '#c8b040', x, h - 4, z, 5.3, 2, 5.3));
@@ -227,13 +264,13 @@ const WORLD_BUILD = {
   },
   neon(L, r, q, W) {
     G.world.add(ground('#ffffff', gridTex('#ff3df0')));
-    const cols = ['#ff3df0', '#37f0ff', '#ffe14a', '#7a5aff'];
+    const cols = ['#ff3df0', '#37f0ff', '#ffe14a', '#7a5aff'].map(tintCol);
     propSpots(L, r, Math.round(70 * q) + 10, 60, 800, 14).forEach(([x, z, d]) => { const h = r.r(25, 90), w = r.r(8, 18), c = r.pick(cols);
-      G.world.add(M('box', mat('#120a24', { metalness: .6, roughness: .3 }), x, h / 2, z, w, h, w));
+      G.world.add(M('box', mat('#1a1238', { emissive: '#000000' }), x, h / 2, z, w, h, w));
       for (let k = 1; k < 4; k++) G.world.add(anim(M('box', glowMat(c, 2.2), x, h * k / 4, z, w + .3, .5, w + .3), (o, t) => o.material.emissiveIntensity = 1.6 + Math.sin(t * 4 + x) * .8)); });
     // a ring arena with spotlights sweeping
     G.world.add(M('tor', glowMat('#37f0ff', 1.8), 0, .3, -L.dist[1] * .6, L.dist[1] * 1.3, L.dist[1] * 1.3, 30, PI / 2));
-    for (let i = 0; i < 4; i++) { const sl = new THREE.SpotLight(cols[i], 2.2, 400, .25, .6); sl.position.set((i - 1.5) * 60, 50, -20); sl.target.position.set(0, 0, -150); G.world.add(sl); G.world.add(sl.target); anim(sl, (o, t) => o.target.position.set(Math.sin(t * .7 + i) * 90, 0, -150 + Math.cos(t * .5 + i) * 60)); }
+    for (let i = 0; i < 4; i++) { const sl = new THREE.SpotLight(cols[i], .7, 400, .25, .6); sl.position.set((i - 1.5) * 60, 50, -20); sl.target.position.set(0, 0, -150); G.world.add(sl); G.world.add(sl.target); anim(sl, (o, t) => o.target.position.set(Math.sin(t * .7 + i) * 90, 0, -150 + Math.cos(t * .5 + i) * 60)); }
     addPerch(L, '#2a1a40', 'neon');
   },
   forest(L, r, q, W) {
@@ -246,14 +283,15 @@ const WORLD_BUILD = {
     addPerch(L, '#6a4a30', 'treehouse');
   },
   lab(L, r, q, W) {
-    G.world.add(ground('#ffffff', panelTex()));
+    const lr = rng(L.seed ^ 0x1ab), fc = lr.pick(['#c8d4e0', '#9ad0c0', '#e8d0a8', '#b8b0e0', '#e0b0b0', '#a8c8e8', '#d0e0a0']), wc = lr.pick(['#2a3642', '#3a2a48', '#203a38', '#40302a', '#2a3a58']);
+    G.world.add(ground(fc, panelTex()));
     // a long hall: walls, ceiling beams, glowing strips, tanks with bubbling liquid
     const len = L.dist[1] + 120, wid = L.dist[1] * 1.2 + 40;
-    G.world.add(M('box', mat('#2a3642', { roughness: .6, metalness: .4 }), -wid / 2, 30, -len / 2, 2, 60, len)); G.world.add(M('box', mat('#2a3642', { roughness: .6, metalness: .4 }), wid / 2, 30, -len / 2, 2, 60, len));
-    G.world.add(M('box', '#1c2630', 0, 60, -len / 2, wid, 2, len)); G.world.add(M('box', '#2a3642', 0, 30, -len, wid, 60, 2));
+    G.world.add(M('box', wc, -wid / 2, 30, -len / 2, 2, 60, len)); G.world.add(M('box', wc, wid / 2, 30, -len / 2, 2, 60, len));
+    G.world.add(M('box', mixCol(wc, '#000000', .3), 0, 60, -len / 2, wid, 2, len)); G.world.add(M('box', wc, 0, 30, -len, wid, 60, 2));
     for (let z = -20; z > -len; z -= 30) { G.world.add(M('box', '#3a4a5a', 0, 58, z, wid, 3, 3)); G.world.add(M('box', glowMat('#37f0ff', 1.6), 0, 56, z, wid * .8, .4, .8)); }
     propSpots(L, r, Math.round(16 * q) + 4, 30, len * .9, 10).filter(([x]) => Math.abs(x) < wid / 2 - 8).forEach(([x, z]) => { G.world.add(M('cyl', mat('#7affd8', { transparent: true, opacity: .45, emissive: new THREE.Color('#2affb0'), emissiveIntensity: .6 }), x, 5, z, 4, 8, 4)); G.world.add(M('cyl', '#3a4a5a', x, .5, z, 4.6, 1, 4.6)); G.world.add(M('cyl', '#3a4a5a', x, 9.5, z, 4.6, 1, 4.6)); });
-    const pl = new THREE.PointLight('#37f0ff', 1.2, 200); pl.position.set(0, 40, -len / 3); G.world.add(pl);
+    const pl = new THREE.PointLight('#37f0ff', .6, 200); pl.position.set(0, 40, -len / 3); G.world.add(pl);
     addPerch(L, '#3a4a5a', 'lab');
   },
   space(L, r, q, W) {
@@ -270,7 +308,7 @@ const WORLD_BUILD = {
     for (let i = 0; i < 5; i++) { const x = r.r(-150, 150); G.world.add(anim(M('box', lava, x, .1, -400, r.r(6, 14), .2, 900, 0, r.r(-.3, .3)), (o, t) => o.material.emissiveIntensity = 1.4 + Math.sin(t * 1.5 + x) * .4)); }
     G.world.add(M('cone6', '#3a2420', 0, 220, -1100, 900, 440, 700)); G.world.add(anim(M('sph', glowMat('#ff7a2a', 2.4), 0, 440, -1100, 160, 40, 120), (o, t) => o.scale.y = 40 + Math.sin(t) * 6));
     G.world.add(inst('dod', '#3a2a28', propSpots(L, r, Math.round(110 * q), 30, 700, 7).map(([x, z]) => { const s = r.r(3, 12); return [x, s * .3, z, s, s * .8, s, r.r(0, 3)]; })));
-    const pl = new THREE.PointLight('#ff6a20', 1.4, 600); pl.position.set(0, 30, -200); G.world.add(pl);
+    const pl = new THREE.PointLight('#ff6a20', .7, 600); pl.position.set(0, 30, -200); G.world.add(pl);
     addPerch(L, '#3a2a28', 'rock');
   },
   sky(L, r, q, W) {
@@ -288,7 +326,7 @@ const WORLD_BUILD = {
     const kelp = propSpots(L, r, Math.round(160 * q), 20, 500, 5); kelp.forEach(([x, z], i) => { const h = r.r(6, 18); G.world.add(anim(M('box', '#2a8a5a', x, h / 2, z, .6, h, .6), (o, t) => o.rotation.z = Math.sin(t + i) * .15)); });
     G.world.add(inst('dod', '#ff7a8a', propSpots(L, r, Math.round(70 * q), 20, 400, 5).map(([x, z], i) => [x, 1, z, 3, 2, 3, i, ['#ff7a8a', '#ffb050', '#c87aff'][i % 3]])));
     for (let i = 0; i < 12; i++) G.world.add(anim(M('box', '#ffd23f', 0, 0, 0, 1.6, .7, .4), (o, t) => { const a = t * .4 + i; o.position.set(Math.cos(a) * (60 + i * 8), 12 + i * 2, -150 + Math.sin(a) * 40); o.rotation.y = -a; }));
-    const pl = new THREE.PointLight('#3affd2', 1, 400); pl.position.set(0, 50, -150); G.world.add(pl);
+    const pl = new THREE.PointLight('#3affd2', .5, 400); pl.position.set(0, 50, -150); G.world.add(pl);
     addPerch(L, '#2a5a6a', 'dome');
   },
 };
