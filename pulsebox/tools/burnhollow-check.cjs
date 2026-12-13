@@ -6,7 +6,7 @@ const open = require('./burnhollow-open.cjs');
   await page.mouse.move(1000, 260); await page.mouse.down(); await page.waitForTimeout(6000); await page.mouse.up();
   await page.evaluate(() => { GAME.test.S.c += 500; });
   await page.mouse.click(1140, 40); await page.waitForTimeout(200); o.shopOpens = await page.evaluate(() => GAME.test.shop);
-  await page.mouse.click(940, 140); await page.mouse.click(940, 194); await page.waitForTimeout(200); await page.screenshot({ path: require('os').tmpdir() + '/bh-check.png' });
+  await page.mouse.click(940, 225); await page.waitForTimeout(50); await page.mouse.click(940, 271); await page.waitForTimeout(200); await page.screenshot({ path: require('os').tmpdir() + '/bh-check.png' });
   o.bought = await page.evaluate(() => GAME.test.S.up.slice(0, 2).join(','));
   await page.keyboard.press('Digit3'); o.keyBuy = await page.evaluate(() => GAME.test.S.up[2]);
   await page.keyboard.press('Escape'); o.escCloses = await page.evaluate(() => !GAME.test.shop);
