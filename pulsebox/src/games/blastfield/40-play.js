@@ -1,6 +1,7 @@
   /* ---------- the match: modes, missions, input, the HUD and the menus (drawn on the kit's 2D canvas, over the 3D view) ---------- */
   let scr = 'menu', panel = 'home', zones = [], toasts = [], paused = false, locked = false, mini = null, miniT = 0, mx = 640, my = 360, acc = 0, lastDraw = 0, onMode = 'free', onMis = 0;
   const keys = {};
+  const TC = { on: false, mid: -1, x0: 0, y0: 0, kx: 0, ky: 0, f: 0, s: 0, lid: -1, lx: 0, ly: 0, fire: 0, alt: 0, jump: 0, down: 0, btn: {} };
   const MISSIONS = [
     { n: 'Wrecking 101', d: 'Flatten the old harbour warehouse, straight ahead by the water.', tg: 'warehouse', need: .6, time: 150, pay: 300 },
     { n: 'Timber', d: 'Bring down the radio tower on the hill to the north.', tg: 'tower', need: .55, time: 180, pay: 400 },
@@ -12,7 +13,7 @@
     { n: 'Total Loss', d: 'Destroy 25,000 blocks, anywhere, any way.', count: 25000, time: 200, pay: 1500 },
   ];
   function toast(s) { toasts.push({ s, t: 3.2 }); if (toasts.length > 4) toasts.shift(); }
-  function loadSave() { if (K.save.bf) { const o = K.save.bf; Object.assign(SV, o); SV.own = Object.assign({ rifle: 1 }, o.own || {}); SV.stars = o.stars || {}; } }
+  function loadSave() { if (K.save.bf) { const o = K.save.bf; Object.assign(SV, o); SV.own = Object.assign({ rifle: 1 }, o.own || {}); SV.stars = o.stars || {}; SV.up = o.up || {}; } }
   function saveNow() { K.save.bf = SV; K.save.best = Math.max(K.save.best || 0, SV.best || 0); K.persist(); }
   const dayNow = () => Math.floor(Date.now() / 864e5);
   function buildMini() {
@@ -25,29 +26,33 @@
     newMatch(cfg); G.flood = 0; G.chk = 0; G.cnt0 = cfg.mission != null && MISSIONS[cfg.mission].tg ? LM.cnt[MISSIONS[cfg.mission].tg] : 0;
     if (cfg.mode === 'daily') { const R = mulberry(cfg.day * 7919 + 13), pool = ['rocket', 'glaunch', 'sticky', 'shotgun', 'minigun', 'charge', 'cutter', 'lance', 'mortar'], L = ['rifle']; while (L.length < 4) { const k = pool[(R() * pool.length) | 0]; if (!L.includes(k)) L.push(k); } G.load = L; const sp = [[128, 196], [110, 205], [125, 150], [95, 110], [228, 150]][(R() * 5) | 0]; ME.x = sp[0]; ME.z = sp[1]; ME.y = topAt(sp[0], sp[1], 40) + .05; }
     scr = 'play'; paused = false; toasts.length = 0; acc = 0; for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; lockNow();
-    toast(cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : 'Sandbox: break anything. E gets in vehicles.');
+    toast(cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : 'Sandbox: break anything. E gets in vehicles.');
   }
   function lockNow() { try { const p = document.getElementById('cv').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   function endRound(win) {
     if (!G || G.over) return; G.over = true; G.win = win; const S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; let pay = Math.floor(S.cash);
     if (mi && win) { const used = (mi.time - G.left) / mi.time; G.stars = used <= .4 ? 3 : used <= .7 ? 2 : 1; pay += mi.pay; if (G.mode === 'mission') SV.stars[G.mission] = Math.max(SV.stars[G.mission] || 0, G.stars); }
     if (G.mode === 'daily') { if (!SV.daily || SV.daily.day !== G.cfg.day) { SV.daily = { day: G.cfg.day, score: S.n }; G.ranked = true; } }
+    try { if (S.n > 0 && window.parent !== window) window.parent.postMessage({ pbx: 'score', score: S.n }, location.origin); } catch (e) {}
     G.pay = pay; SV.cash += pay; SV.best = Math.max(SV.best || 0, S.n); K.save.coins = (K.save.coins || 0) + Math.min(60, Math.floor(S.n / 400)); saveNow();
     FX.snd(win ? 'win' : 'no'); try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0;
   }
   function toMenu() { if (online) { MP.leave(); online = false; } G = null; OTH = {}; scr = 'menu'; panel = 'home'; paused = false; try { document.exitPointerLock(); } catch (e) {} if (X) clearModels(); }
   function modeTick(dt) {
     if (G.over) return;
-    if (G.cfg.time) { G.left -= dt; if (G.left <= 0) { G.left = 0; if (G.mode === 'race') { if (isAuth()) { netSend({ t: 'end' }); endRound(true); } } else endRound(G.mode === 'daily'); return; } }
+    if (G.mode === 'team') { G.chk -= dt; if (G.chk <= 0) { G.chk = .5; G.core = [countTarget('fortA') / LM.cnt.fortA, countTarget('fortB') / LM.cnt.fortB]; if (isAuth()) { const w = G.core[0] < .45 ? 'B' : G.core[1] < .45 ? 'A' : G.left <= .6 ? (G.core[0] >= G.core[1] ? 'A' : 'B') : ''; if (w) { netSend({ t: 'end', w }); G.wteam = w; endRound(w === myTeam()); return; } } } }
+    if (G.cfg.time) { G.left -= dt; if (G.left <= 0) { G.left = 0; if (G.mode === 'team') return; if (G.mode === 'race') { if (isAuth()) { netSend({ t: 'end' }); endRound(true); } } else endRound(G.mode === 'daily'); return; } }
     const mi = G.mission != null ? MISSIONS[G.mission] : null;
     if (mi) { G.chk -= dt; if (G.chk <= 0) { G.chk = .5; if (mi.tg) G.prog = cl((G.cnt0 - countTarget(mi.tg)) / (G.cnt0 * mi.need), 0, 1); else { let n = 0; for (const k in G.blocks) n += G.blocks[k]; G.prog = cl(n / mi.count, 0, 1); }
         if (G.prog >= 1) { if (mi.tg === 'dam') G.flood = Math.max(G.flood, .001); endRound(true); } } }
     if (G.flood > 0 && G.flood < 1) G.flood = Math.min(1, G.flood + dt / 7);
     miniT -= dt; if (miniT <= 0) buildMini();
   }
+  const myTeam = () => (G && (G.cfg.seat || 0) % 2) ? 'B' : 'A';
   function readInput() {
     const v = ME.veh; IN.f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); IN.s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); IN.jump = keys.Space ? 1 : 0; IN.sprint = !v && (keys.ShiftLeft || keys.ShiftRight) ? 1 : 0;
-    IN.down = keys.ShiftLeft || keys.ControlLeft || keys.KeyC ? 1 : 0; IN.bomb = keys.Space || keys.KeyB ? 1 : 0; if (G.over || paused) { IN.f = IN.s = IN.jump = IN.fire = IN.alt = IN.bomb = 0; }
+    IN.down = keys.ShiftLeft || keys.ControlLeft || keys.KeyC ? 1 : 0; IN.bomb = keys.Space || keys.KeyB ? 1 : 0;
+    if (TC.on) { IN.f = cl(IN.f + TC.f, -1, 1); IN.s = cl(IN.s + TC.s, -1, 1); IN.jump = IN.jump || TC.jump; IN.bomb = IN.bomb || TC.jump; IN.down = IN.down || TC.down; IN.fire = TC.fire; IN.alt = TC.alt; if (!v && Math.hypot(TC.f, TC.s) > .96) IN.sprint = 1; } if (G.over || paused) { IN.f = IN.s = IN.jump = IN.fire = IN.alt = IN.bomb = 0; }
   }
   function keyEvent(code, down) {
     keys[code] = down; if (!down || scr !== 'play' || !G || G.over || paused) return;
@@ -65,6 +70,26 @@
     document.addEventListener('contextmenu', e => e.preventDefault());
     document.addEventListener('wheel', e => { if (!locked || scr !== 'play' || !G || ME.veh) return; const n = owned().length; ME.wi = (ME.wi + (e.deltaY > 0 ? 1 : n - 1)) % n; ME.chg = 0; }, { passive: true });
   }
+  /* ----- touch: left thumb moves, right thumb looks, round buttons for the rest ----- */
+  function tcButtons() { const V = K.view, R = V.x1, B = V.y1, v = ME.veh; return [['fire', R - 110, B - 118, 58, 'FIRE'], ['alt', R - 228, B - 76, 40, v ? '2ND' : 'NADE'], ['jump', R - 206, B - 186, 40, v && v.k === 'jet' ? 'BOMB' : v && v.k === 'heli' ? 'UP' : 'JUMP'], ['use', R - 92, B - 236, 34, v ? 'OUT' : 'IN'], ['swap', R - 312, B - 150, 32, v && v.k === 'heli' ? 'DOWN' : 'SWAP'], ['x', R - 322, B - 62, 28, 'X']]; }
+  function touchDown(x, y, id) {
+    TC.on = true; for (const b of tcButtons()) if (Math.hypot(x - b[1], y - b[2]) < b[3] + 10) { TC.btn[id] = b[0]; const n = b[0];
+      if (n === 'fire') { TC.fire = 1; TC.lx = x; TC.ly = y; } else if (n === 'alt') { if (ME.veh) TC.alt = 1; else throwNade(); } else if (n === 'jump') TC.jump = 1; else if (n === 'use') { keyEvent('KeyE', true); keys.KeyE = false; } else if (n === 'swap') { if (ME.veh && ME.veh.k === 'heli') TC.down = 1; else { keyEvent('KeyQ', true); keys.KeyQ = false; } } else popStickies(); return; }
+    if (x < 640 && TC.mid < 0) { TC.mid = id; TC.x0 = TC.kx = x; TC.y0 = TC.ky = y; } else if (TC.lid < 0) { TC.lid = id; TC.lx = x; TC.ly = y; }
+  }
+  function touchMove(x, y, id) {
+    if (id === TC.mid) { TC.kx = x; TC.ky = y; TC.s = cl((x - TC.x0) / 70, -1, 1); TC.f = cl(-(y - TC.y0) / 70, -1, 1); }
+    else if (id === TC.lid || TC.btn[id] === 'fire') { const s = .0052 * (SV.sens || 1); ME.yaw -= (x - TC.lx) * s; ME.pitch = cl(ME.pitch - (y - TC.ly) * s * (SV.inv ? -1 : 1), -1.5, 1.5); TC.lx = x; TC.ly = y; }
+  }
+  function touchUp(id) { if (id === TC.mid) { TC.mid = -1; TC.f = TC.s = 0; } if (id === TC.lid) TC.lid = -1; const n = TC.btn[id]; if (n) { delete TC.btn[id]; if (n === 'fire') TC.fire = 0; else if (n === 'alt') TC.alt = 0; else if (n === 'jump') TC.jump = 0; else if (n === 'swap') TC.down = 0; } }
+  function drawTouch(g) { g.lineWidth = 3; for (const b of tcButtons()) { const on = Object.values(TC.btn).includes(b[0]); g.fillStyle = on ? 'rgba(255,176,46,.55)' : 'rgba(10,18,28,.38)'; g.strokeStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.arc(b[1], b[2], b[3], 0, TAU); g.fill(); g.stroke(); tx(g, b[4], b[1], b[2] + 1, b[3] > 50 ? 20 : 13, '#fff'); }
+    if (TC.mid >= 0) { g.fillStyle = 'rgba(10,18,28,.3)'; g.beginPath(); g.arc(TC.x0, TC.y0, 70, 0, TAU); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.arc(TC.x0 + cl(TC.kx - TC.x0, -70, 70), TC.y0 + cl(TC.ky - TC.y0, -70, 70), 30, 0, TAU); g.fill(); }
+    btn(g, 'II', 640 - 26, K.view.y0 + 86, 52, 40, () => { paused = true; }, { size: 16 }); }
+  // the damage report as a picture to keep or send: the view behind it, with the numbers on top
+  function saveCard() { try { const S = G.stat; X.renderer.render(X.scene, X.camera); const c = document.createElement('canvas'); c.width = 1200; c.height = 630; const g = c.getContext('2d'), s = X.renderer.domElement, k = Math.max(1200 / s.width, 630 / s.height); g.drawImage(s, (1200 - s.width * k) / 2, (630 - s.height * k) / 2, s.width * k, s.height * k);
+      const gr = g.createLinearGradient(0, 0, 760, 0); gr.addColorStop(0, 'rgba(6,12,20,.9)'); gr.addColorStop(1, 'rgba(6,12,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 1200, 630); tx(g, 'BLASTFIELD', 60, 86, 58, '#fff', 'left'); tx(g, 'DAMAGE REPORT', 62, 140, 26, GAME.accent, 'left');
+      [['Blocks destroyed', S.n.toLocaleString('en-US')], ['Biggest single blast', S.big.toLocaleString('en-US')], ['Biggest collapse', S.fall.toLocaleString('en-US')], ['Score', G.score.toLocaleString('en-US')]].forEach((r, i) => { tx(g, r[0], 62, 226 + i * 78, 24, '#c6d3e0', 'left', true); tx(g, r[1], 62, 262 + i * 78, 40, i === 3 ? '#ff9a3a' : '#fff', 'left'); }); tx(g, 'box.pulseform.org', 62, 590, 22, '#9fb3c8', 'left', true);
+      const a = document.createElement('a'); a.download = 'blastfield-report.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); toast('Picture saved'); } catch (e) { toast('Could not save the picture'); } }
   /* ----- drawing helpers ----- */
   const FONT = "'Russo One','Arial Black',sans-serif";
   function tx(g, s, x, y, size, col, al, soft) { g.font = (soft ? '800 ' : '') + size + 'px ' + (soft ? 'Nunito,sans-serif' : FONT); g.textAlign = al || 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(s, x + 1.5, y + 2); g.fillStyle = col || '#fff'; g.fillText(s, x, y); }
@@ -85,8 +110,9 @@
     // top centre: the job and the clock
     const mi = G.mission != null ? MISSIONS[G.mission] : null;
     if (mi) { box2(g, 440, T, 400, 62, .6); tx(g, mi.n.toUpperCase(), 640, T + 18, 17, '#fff'); bar(g, 460, T + 36, 300, 12, G.prog, '#7be36a'); tx(g, mmss(G.left), 802, T + 42, 18, G.left < 20 ? '#ff6a5a' : '#fff'); }
+    else if (G.mode === 'team') { box2(g, 400, T, 480, 62, .6); const c = G.core || [1, 1], me = myTeam(); tx(g, me === 'A' ? 'YOUR CORE' : 'THEIR CORE', 420, T + 18, 13, '#39d0ff', 'left'); bar(g, 420, T + 34, 170, 14, (c[0] - .45) / .55, '#39d0ff'); tx(g, me === 'B' ? 'YOUR CORE' : 'THEIR CORE', 860, T + 18, 13, '#ff8a3a', 'right'); bar(g, 690, T + 34, 170, 14, (c[1] - .45) / .55, '#ff8a3a'); tx(g, mmss(G.left), 640, T + 32, 22, '#fff'); }
     else if (G.cfg.time) { box2(g, 560, T, 160, 48, .6); tx(g, mmss(G.left), 640, T + 25, 26, G.left < 15 ? '#ff6a5a' : '#fff'); }
-    if (G.mode === 'race' || G.mode === 'free' || G.mode === 'coop') { const rows = roster.map(r => [r, G.blocks[r.id] || 0]).sort((a, b) => b[1] - a[1]); box2(g, L, T + 86, 230, 14 + rows.length * 24, .5); rows.forEach((q, i) => { tx(g, q[0].name, L + 14, T + 106 + i * 24, 15, q[0].col, 'left', true); tx(g, q[1].toLocaleString('en-US'), L + 216, T + 106 + i * 24, 15, '#fff', 'right', true); }); }
+    if (G.mode === 'race' || G.mode === 'free' || G.mode === 'coop' || G.mode === 'team') { const rows = roster.map(r => [r, G.blocks[r.id] || 0]).sort((a, b) => b[1] - a[1]); box2(g, L, T + 86, 230, 14 + rows.length * 24, .5); rows.forEach((q, i) => { tx(g, q[0].name, L + 14, T + 106 + i * 24, 15, q[0].col, 'left', true); tx(g, q[1].toLocaleString('en-US'), L + 216, T + 106 + i * 24, 15, '#fff', 'right', true); }); }
     // top right: the map
     if (mini) { const s = 156, x = Rr - s, y = T; g.save(); rr(g, x, y, s, s, 12); g.clip(); g.imageSmoothingEnabled = false; g.drawImage(mini, x, y, s, s); const k = s / 256;
       if (mi && mi.tg) for (const b of LM.tg[mi.tg]) { g.strokeStyle = '#ff5a3a'; g.lineWidth = 2; const p = 2 + Math.sin(G.t * 5) * 1.5; g.strokeRect(x + b[0] * BS * k - p, y + b[2] * BS * k - p, (b[3] - b[0]) * BS * k + p * 2, (b[5] - b[2]) * BS * k + p * 2); }
@@ -111,22 +137,22 @@
       if (ME.dead) { tx(g, 'KNOCKED OUT', 640, 300, 44, '#ff6a5a'); tx(g, 'Back at base in ' + Math.ceil(ME.dead), 640, 346, 18, '#fff', 'center', true); }
       for (const c of G.calls) if (c.k === 'orbital') tx(g, 'ORBITAL STRIKE IN ' + Math.max(0, c.t).toFixed(1), 640, 210, 24, '#ffd76a'); }
     toasts.forEach((q, i) => { const a = cl(q.t, 0, 1); g.globalAlpha = a; const w = Math.min(760, 40 + q.s.length * 9.6); box2(g, 640 - w / 2, V.y1 - 150 - i * 40, w, 34, .7, 10); tx(g, q.s, 640, V.y1 - 132 - i * 40, 16, '#fff', 'center', true); g.globalAlpha = 1; });
-    if (G.over) drawReport(g); else if (paused) drawPause(g);
+    if (G.over) drawReport(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
   }
   function drawPause(g) { const V = K.view; g.fillStyle = 'rgba(6,12,20,.55)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 440, 190, 400, 340, .9); tx(g, 'PAUSED', 640, 236, 34, '#fff');
     btn(g, 'RESUME', 480, 280, 320, 56, () => { paused = false; lockNow(); }); btn(g, 'GRAPHICS: ' + (SV.lite === 1 ? 'SMOOTH' : SV.lite === 0 ? 'FULL' : 'AUTO'), 480, 348, 320, 50, cycleGfx, { size: 18 }); btn(g, 'LEAVE', 480, 410, 320, 50, () => { if (G.stat.n > 0 && G.mode !== 'mission') { paused = false; endRound(false); } else toMenu(); }, { size: 18 });
     tx(g, online ? 'Room ' + MP.code : 'Click RESUME to take the mouse back', 640, 496, 14, '#9fb3c8', 'center', true); }
   function cycleGfx() { SV.lite = SV.lite === -1 ? 1 : SV.lite === 1 ? 0 : -1; saveNow(); const was = LITE; LITE = SV.lite === 1 || (SV.lite !== 0 && lowEnd()); if (LITE !== was && X) { setQuality(); for (const m of X.chunks.values()) m.castShadow = m.receiveShadow = !LITE; } }
   function drawReport(g) {
-    const V = K.view, S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 360, 90, 560, 540, .93, 18);
-    tx(g, mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, mi && !G.win ? '#ff6a5a' : '#ffd76a');
+    const V = K.view, S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 360, 90, 560, 566, .93, 18);
+    tx(g, G.mode === 'team' ? (G.win ? 'YOUR TEAM WINS' : 'YOUR CORE IS GONE') : mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, (mi || G.mode === 'team') && !G.win ? '#ff6a5a' : '#ffd76a');
     if (mi && G.win) for (let i = 0; i < 3; i++) tx(g, '★', 592 + i * 48, 188, 44, i < G.stars ? '#ffd76a' : 'rgba(255,255,255,.18)'); else if (G.mode === 'daily') tx(g, G.ranked ? 'Today\'s ranked score: ' + S.n.toLocaleString('en-US') : 'Practice run. Ranked today: ' + (SV.daily ? SV.daily.score.toLocaleString('en-US') : 0), 640, 186, 18, '#39d0ff', 'center', true);
     let y = 236; const row = (a, b, c) => { tx(g, a, 410, y, 19, '#c6d3e0', 'left', true); tx(g, b, 870, y, 22, c || '#fff', 'right'); y += 44; };
-    if (G.mode === 'race' || G.mode === 'free' || G.mode === 'coop') { roster.map(r => [r, G.blocks[r.id] || 0]).sort((a, b) => b[1] - a[1]).forEach((q, i) => row((i + 1) + '.  ' + q[0].name, q[1].toLocaleString('en-US'), q[0].col)); y += 6; }
+    if (G.mode === 'race' || G.mode === 'free' || G.mode === 'coop' || G.mode === 'team') { roster.map(r => [r, G.blocks[r.id] || 0]).sort((a, b) => b[1] - a[1]).forEach((q, i) => row((i + 1) + '.  ' + q[0].name, q[1].toLocaleString('en-US'), q[0].col)); y += 6; }
     else { row('Blocks destroyed', S.n.toLocaleString('en-US')); row('Biggest single blast', S.big.toLocaleString('en-US')); row('Biggest collapse', S.fall.toLocaleString('en-US')); row('Vehicles wrecked', S.veh); }
     row('Score', G.score.toLocaleString('en-US'), '#ff9a3a'); row('Cash earned', money(G.pay), '#ffd76a');
     if (online && !MP.isHost()) tx(g, 'Waiting for the host...', 640, 566, 16, '#9fb3c8', 'center', true); else btn(g, 'AGAIN', 400, 548, 230, 56, () => { const cfg = Object.assign({}, G.cfg, { seed: 7 }); if (online) { netSend({ t: 'again', cfg }); } startGame(cfg); });
-    btn(g, 'MENU', 650, 548, 230, 56, toMenu);
+    btn(g, 'MENU', 650, 548, 230, 56, toMenu); btn(g, 'SAVE PICTURE', 520, 612, 240, 34, saveCard, { size: 14 });
   }
   /* ----- menus ----- */
   function drawMenu(g) {
@@ -138,13 +164,13 @@
     const px = Math.max(L + 380, V.x1 - 700), pw = V.x1 - 50 - px;
     if (panel === 'missions' || (panel === 'online' && onMode === 'coop')) { box2(g, px, 80, pw, 580, .84); tx(g, panel === 'online' ? 'PICK A MISSION' : 'MISSIONS', px + 24, 114, 26, '#fff', 'left');
       MISSIONS.forEach((m, i) => { const y = 142 + i * 62, st = SV.stars[i] || 0, open = i === 0 || SV.stars[i - 1] || panel === 'online'; btn(g, '', px + 18, y, pw - 36, 54, () => { if (panel === 'online') { onMis = i; openLobby(); } else startGame({ mode: 'mission', mission: i, seed: 7, time: m.time }); }, { off: !open }); tx(g, (i + 1) + '. ' + m.n, px + 36, y + 19, 18, open ? '#fff' : '#7d8794', 'left'); tx(g, open ? m.d : 'Finish the one before', px + 36, y + 40, 12, '#9fb3c8', 'left', true); tx(g, '★'.repeat(st) + '☆'.repeat(3 - st), px + pw - 36, y + 19, 18, '#ffd76a', 'right'); tx(g, money(m.pay), px + pw - 36, y + 40, 13, '#ffd76a', 'right', true); }); }
-    else if (panel === 'online') { box2(g, px, 80, pw, 420, .84); tx(g, 'PLAY ONLINE', px + 24, 114, 26, '#fff', 'left'); const md = [['free', 'FREE PLAY', 'One shared town, no clock'], ['race', 'WRECK RACE', 'Three minutes. Most blocks wins'], ['coop', 'CO-OP MISSION', 'Do a mission together']];
-      md.forEach((m, i) => btn(g, m[1], px + 24, 150 + i * 84, pw - 48, 70, () => { onMode = m[0]; if (m[0] !== 'coop') openLobby(); }, { sub: m[2] })); tx(g, 'Make a room, share the 4-letter code, and start when everyone is in.', px + 24, 420, 14, '#9fb3c8', 'left', true); }
+    else if (panel === 'online') { box2(g, px, 80, pw, 420, .84); tx(g, 'PLAY ONLINE', px + 24, 114, 26, '#fff', 'left'); const md = [['free', 'FREE PLAY', 'One shared town, no clock. Friends can join any time'], ['race', 'WRECK RACE', 'Three minutes. Most blocks wins'], ['coop', 'CO-OP MISSION', 'Do a mission together'], ['team', 'BASE BATTLE', 'Two teams, two forts. Blow up their core']];
+      md.forEach((m, i) => btn(g, m[1], px + 24, 138 + i * 68, pw - 48, 60, () => { onMode = m[0]; if (m[0] !== 'coop') openLobby(); }, { sub: m[2] })); tx(g, 'Make a room, share the 4-letter code, and start when everyone is in.', px + 24, 420, 14, '#9fb3c8', 'left', true); }
     else if (panel === 'armory') { box2(g, px, 80, pw, 580, .84); tx(g, 'ARMORY', px + 24, 114, 26, '#fff', 'left'); const cw = (pw - 48 - 20) / 3;
-      WORDER.forEach((k, i) => { const w = WPN[k], x = px + 24 + (i % 3) * (cw + 10), y = 144 + ((i / 3) | 0) * 126, own = SV.own[k], can = SV.cash >= w.price; btn(g, '', x, y, cw, 116, () => { if (own) return; if (can) { SV.cash -= w.price; SV.own[k] = 1; saveNow(); FX.snd('buy'); toast(w.n + ' unlocked'); } else FX.snd('no'); }, { off: !own && !can }); tx(g, w.n, x + cw / 2, y + 30, 16, own ? '#fff' : can ? '#fff' : '#8c97a5'); tx(g, ['Bullets', 'Explosive', 'Laser'][w.shape], x + cw / 2, y + 56, 13, ['#c6d3e0', '#ff9a3a', '#6ff0ff'][w.shape], 'center', true); tx(g, own ? 'OWNED' : money(w.price), x + cw / 2, y + 88, 17, own ? '#7be36a' : '#ffd76a'); }); }
+      WORDER.forEach((k, i) => { const w = WPN[k], x = px + 24 + (i % 3) * (cw + 10), y = 144 + ((i / 3) | 0) * 126, own = SV.own[k], can = SV.cash >= w.price; const lv = lvl(k), uc = upCost(k); btn(g, '', x, y, cw, 116, () => { if (own) { if (lv < 3 && SV.cash >= uc) { SV.cash -= uc; SV.up[k] = lv + 1; saveNow(); FX.snd('buy'); toast(w.n + ' is now level ' + (lv + 2)); } else if (lv < 3) FX.snd('no'); return; } if (can) { SV.cash -= w.price; SV.own[k] = 1; saveNow(); FX.snd('buy'); toast(w.n + ' unlocked'); } else FX.snd('no'); }, { off: !own && !can }); tx(g, w.n, x + cw / 2, y + 30, 16, own ? '#fff' : can ? '#fff' : '#8c97a5'); tx(g, ['Bullets', 'Explosive', 'Laser'][w.shape], x + cw / 2, y + 56, 13, ['#c6d3e0', '#ff9a3a', '#6ff0ff'][w.shape], 'center', true); tx(g, own ? (lv >= 3 ? 'MAX' : 'UPGRADE ' + money(uc)) : money(w.price), x + cw / 2, y + 88, own ? 14 : 17, own ? (lv >= 3 || SV.cash >= uc ? '#7be36a' : '#8c97a5') : '#ffd76a'); if (own) for (let q = 0; q < 3; q++) { g.fillStyle = q < lv ? '#ffd76a' : 'rgba(255,255,255,.18)'; g.fillRect(x + cw / 2 - 26 + q * 19, y + 100, 14, 5); } }); tx(g, 'Upgrades: bigger blasts and harder hits, three levels each.', px + 24, 664 - 16, 13, '#9fb3c8', 'left', true); }
     else if (panel === 'settings') { box2(g, px, 80, pw, 380, .84); tx(g, 'SETTINGS', px + 24, 114, 26, '#fff', 'left'); btn(g, 'GRAPHICS: ' + (SV.lite === 1 ? 'SMOOTH' : SV.lite === 0 ? 'FULL' : 'AUTO'), px + 24, 150, pw - 48, 60, cycleGfx, { sub: 'Smooth is for older laptops and Chromebooks' });
       tx(g, 'Mouse speed', px + 28, 258, 18, '#fff', 'left', true); btn(g, '-', px + pw - 230, 234, 56, 48, () => { SV.sens = cl(+(SV.sens - .1).toFixed(1), .3, 3); saveNow(); }); tx(g, (SV.sens || 1).toFixed(1), px + pw - 136, 258, 22, '#fff'); btn(g, '+', px + pw - 100, 234, 56, 48, () => { SV.sens = cl(+(SV.sens + .1).toFixed(1), .3, 3); saveNow(); });
-      btn(g, 'FLIP UP AND DOWN: ' + (SV.inv ? 'ON' : 'OFF'), px + 24, 304, pw - 48, 56, () => { SV.inv = SV.inv ? 0 : 1; saveNow(); }, { size: 18 }); tx(g, 'WASD move · mouse aim · E vehicles · G grenade · X sticky bombs · R rebuild (sandbox)', px + 24, 410, 13, '#9fb3c8', 'left', true); }
+      btn(g, 'FLIP UP AND DOWN: ' + (SV.inv ? 'ON' : 'OFF'), px + 24, 300, (pw - 58) / 2, 56, () => { SV.inv = SV.inv ? 0 : 1; saveNow(); }, { size: 15 }); btn(g, 'MENU MUSIC: ' + (SV.music !== 0 ? 'ON' : 'OFF'), px + 34 + (pw - 58) / 2, 300, (pw - 58) / 2, 56, () => { SV.music = SV.music !== 0 ? 0 : 1; saveNow(); }, { size: 15 }); tx(g, 'WASD move · mouse aim · E vehicles · G grenade · X sticky bombs · R rebuild (sandbox)', px + 24, 410, 13, '#9fb3c8', 'left', true); }
     else { box2(g, px, V.y1 - 250, pw, 190, .6); tx(g, 'HOW IT WORKS', px + 24, V.y1 - 220, 18, GAME.accent, 'left'); ['Everything is made of blocks. Shoot them, blast them, cut them.', 'Take out what holds a building up and the rest falls.', 'Tanks, helicopters, jets and boats are parked around town: press E.', 'Destroying things earns cash for bigger weapons.'].forEach((s, i) => tx(g, s, px + 24, V.y1 - 186 + i * 28, 15, '#fff', 'left', true)); }
   }
-  function pointerDown(x, y) { mx = x; my = y; for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) { K.sfx(520, .05, 'square', .04); z.fn(); return; } } if (scr === 'play' && G && !G.over && !locked && !paused) lockNow(); }
+  function pointerDown(x, y, e) { mx = x; my = y; const touch = e && e.pointerType === 'touch'; for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) { K.sfx(520, .05, 'square', .04); z.fn(); return; } } if (scr === 'play' && G && !G.over && !paused) { if (touch) touchDown(x, y, e.pointerId); else if (!locked) lockNow(); } }

@@ -224,7 +224,31 @@ Second pass (the cube look, and collapses that feel better):
 - **Measured:** corner shading about doubles the triangles (107-137k downtown in Smooth, about 200 draw calls); a 7 m
   blast is 4 ms; sim and effects average 0.7 ms a frame.
 
-Not built yet (in the prompt, still to do): touch controls; joining a match that has already started; Team Battle;
-the helicopter winch; fire spreading through wood; the dam flood filling the low town (the reservoir only drains);
-weapon upgrades and paint jobs; the shareable damage-report image; daily and mission leaderboards (the daily score is
-saved on the device only); engine sounds and music; rubble going back into the grid; drone enemies and bots.
+Third pass (finishing, and richer textures):
+
+- **Textures:** 32 tiles of 32 x 32 cubes (eight to a block, 6 cm), each cube lit on two edges and shaded on two.
+  Real detail drawn cube by cube: mortar lines and burnt bricks, wood grain with knots, nails and plank joints, concrete
+  panels with bolt holes and drips, window frames and glints, rust runs on metal, scalloped roof tiles. Tops, sides and
+  undersides can differ (grass over a dirt side with a ragged lip, gravel roofs, plank ends). The shader adds slow
+  weathering over big areas so no wall is one flat tone. Glass shines in the sun. Clouds are blocks; blasts are bursts of
+  glowing cubes; smoke and dust are small solid cubes that shrink.
+- **Sound:** an engine voice and a noise voice retuned every frame (tank rumble, rotor chop, jet roar, boat, jetpack,
+  wind), and a small tune on the menus (Settings can turn it off).
+- **Touch:** left thumb moves, right thumb looks, round buttons for fire, second weapon or grenade, jump (up, bombs),
+  in and out, swap (down in the helicopter) and sticky bombs; a pause button at the top.
+- **Joining late:** in Free Play, Wreck Race and Co-op the host hands a newcomer the match and every edit so far (up to
+  9000); they replay them and hold the same town. Tested with two browsers.
+- **Base Battle:** two forts (west and east), each a steel vault round a fuel core. Seats 1 and 3 against 2 and 4,
+  eight minutes, the core under 45% loses; on time, the more damaged core loses. Not open to late joiners.
+- **Fire:** a blast near wood or leaves can light them; the host walks each fire from block to block with small burn
+  edits (flag 3), so it spreads the same for everyone and dies when it runs out of wood.
+- **Upgrades:** three levels per weapon in the Armory: bullets hit 30% harder a level, blasts and beams are 12% wider.
+- **Damage report picture:** SAVE PICTURE on the report downloads a 1200 x 630 card of the view with the numbers.
+- **Scores:** the blocks you destroyed are posted to the hub at the end of every round, like the other games.
+- **Slow machines:** in Smooth mode, a frame rate under 24 for six seconds turns the corner shading off.
+- **Cover and shots** are made by tools/blastfield-media.cjs; the hub entry is written out in HUB_ENTRY.md.
+
+Left out on purpose for now: the helicopter winch (carrying loose block objects needs a second physics system),
+rubble going back into the grid, the dam flooding the town (the reservoir drains), paint jobs, drone enemies and
+bots, a trailer video, and a separate daily leaderboard (the hub's own score board is used).
+

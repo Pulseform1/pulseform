@@ -8,14 +8,18 @@
     if (!outE.length) return; const E = outE; outE = [];
     if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); } else MP.to(MP.hostId, { t: 'e', E });
   }
-  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 8) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3) || (e[0] === 'b' && e.length === 5 && e[4] <= 60)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v)));
+  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 10.5) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && e.length === 5 && e[4] <= 60)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v)));
   function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt); v.x = lp(v.x, s[0], k); v.y = lp(v.y, s[1], k); v.z = lp(v.z, s[2], k); v.yaw += angd(s[3], v.yaw) * k; v.pitch = lp(v.pitch, s[4], k); v.roll = lp(v.roll, s[5], k); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
   function netSetup() {
-    Object.assign(MP.opts, { max: 4, min: 1, bots: 0, solo: false, sub: 'Up to 4 players. Share the room code with friends.',
-      config: () => ({ mode: onMode, mission: onMode === 'coop' ? onMis : null, seed: 7, time: onMode === 'race' ? 180 : onMode === 'coop' ? MISSIONS[onMis].time + 60 : 0 }),
+    Object.assign(MP.opts, { max: 4, min: onMode === 'team' ? 2 : 1, bots: 0, solo: false, sub: 'Up to 4 players. Share the room code with friends.',
+      config: () => ({ mode: onMode, mission: onMode === 'coop' ? onMis : null, seed: 7, time: onMode === 'race' ? 180 : onMode === 'team' ? 480 : onMode === 'coop' ? MISSIONS[onMis].time + 60 : 0 }),
+      // someone arrives after the start: the host hands them the match and every edit so far, and they build the same town
+      onJoin: (id, name) => { if (!G || scr !== 'play' || !MP.isHost() || G.over || roster.length >= 4 || G.mode === 'team' || roster.some(r => r.id === id)) return; roster.push({ id, name, col: MP.colors[roster.length % MP.colors.length] }); MP.send({ t: 'ros', roster }); MP.to(id, { t: 'mp-start', cfg: Object.assign({}, G.cfg, { time: G.cfg.time ? Math.max(5, G.left) : 0, late: 1 }), roster: roster.map((r, i) => ({ id: r.id, name: r.name, col: r.col, seat: i })) }); for (let i = 0; i < G.log.length; i += 200) MP.to(id, { t: 'L', E: G.log.slice(i, i + 200) }); toast(name + ' joined'); },
       onStart: (cfg, ros) => { online = MP.online(); myId = online ? MP.id : 1; roster = ros.map(r => ({ id: online ? r.id : 1, name: r.name, col: r.col })); OTH = {}; const seat = Math.max(0, ros.findIndex(r => r.id === MP.id)); startGame(Object.assign({}, cfg, { seat })); },
       onMsg: m => { if (!G) return;
         switch (m.t) {
+          case 'ros': if (m.from === MP.hostId && Array.isArray(m.roster)) roster = m.roster.map(r => ({ id: r.id, name: String(r.name).slice(0, 12), col: r.col })); break;
+          case 'L': if (m.from === MP.hostId && Array.isArray(m.E)) for (const q of m.E) if (Array.isArray(q) && okEdit(q[1])) { const out = applyEdit(q[1]); G.blocks[q[0]] = (G.blocks[q[0]] || 0) + out.n; G.log.push(q); } break;
           case 'e': if (MP.isHost() && Array.isArray(m.E)) { const E = m.E.filter(okEdit).slice(0, 24); if (E.length) { MP.send({ t: 'E', p: m.from, E }); for (const e of E) runEdit(e, m.from); } } break;
           case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e)) runEdit(e, m.p); break;
           case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v;
@@ -24,7 +28,7 @@
           case 'vx': { const v = G.vehs[m.id - 1]; if (v && !v.dead) { if (v.drv === myId) leaveVeh(true); v.dead = 22; v.drv = 0; FX.vehBoom(v); } break; }
           case 'vr': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId) resetVeh(v); break; }
           case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) G.projs.push({ k: m.k, x: m.o[0], y: m.o[1], z: m.o[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], t: 0, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); break;
-          case 'end': if (m.from === MP.hostId) endRound(true); break;
+          case 'end': if (m.from === MP.hostId) { if (m.w) G.wteam = m.w; endRound(m.w ? m.w === myTeam() : true); } break;
           case 'again': if (m.from === MP.hostId && m.cfg) { const seat = Math.max(0, roster.findIndex(r => r.id === myId)); startGame(Object.assign({}, m.cfg, { seat })); } break;
         } },
       onLeave: id => { if (id === -1) { if (scr === 'play') { toMenu(); toast('The connection to the room was lost.'); } return; } const r = roster.find(q => q.id === id); if (r && G) toast(r.name + ' left'); roster = roster.filter(q => q.id !== id); delete OTH[id]; if (G) for (const v of G.vehs) if (v.drv === id) v.drv = 0; },
