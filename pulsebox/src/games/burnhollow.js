@@ -120,6 +120,7 @@ const GAME = {
   /* ---------- the guy, the flames, the cinders ---------- */
   const P = { x: CX, y: CY, vx: 0, vy: 0, aim: 0, fire: false, t: 0, face: 1 };
   const cam = { x: CX, y: CY };
+  const VG = 2, VX = 48, VY = 32, VSX = new Float32Array(VX * VG * VY * VG / 2), VSY = new Float32Array(VX * VG * VY * VG / 2), VSN = new Uint16Array(VX * VG * VY * VG / 2);
   const FN = 3072, px = new Float32Array(FN), py = new Float32Array(FN), pvx = new Float32Array(FN), pvy = new Float32Array(FN), pl = new Float32Array(FN), pm = new Float32Array(FN); let fn = 0, emitAcc = 0;
   let sparks = [], debris = [], bursts = [], bank = 0, bankX = 0, bankY = 0, rate = 0, rateAcc = 0, rateT = 0, burning = 0;
   const NB = [-1, 1, -GW, GW], NB8 = [-1, 1, -GW, GW, -GW - 1, -GW + 1, GW - 1, GW + 1];
@@ -156,24 +157,27 @@ const GAME = {
     if (firing && !(st < 2 && Math.sin(P.t * 23) + Math.sin(P.t * 7.3) < -.7)) {
       emitAcc += ST.flow * dt; let mzx = P.x, mzy = P.y - 1, gl = GLEN[st] + 1;
       for (let s = 1; s <= gl; s++) { if (solid(P.x + ca * s, P.y - 1 + sa * s)) break; mzx = P.x + ca * s; mzy = P.y - 1 + sa * s; }
-      const sp = 80 + ST.range * 1.7, life = ST.range / sp * 1.3 + .45;
-      while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const a = P.aim + (rf() + rf() - 1) * ST.cone, v = sp * (.88 + rf() * .24); px[fn] = mzx + (rf() - .5); py[fn] = mzy + (rf() - .5); pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; pl[fn] = pm[fn] = life * (.75 + rf() * .5); fn++; }
+      const sp = 80 + ST.range * 1.7, life = ST.range / sp * 1.3 + .95;
+      while (emitAcc >= 1 && fn < FN) { emitAcc -= 1; const a = P.aim + (rf() + rf() - 1) * ST.cone * .45, v = sp * (.95 + rf() * .1); px[fn] = mzx + (rf() - .5) * .6; py[fn] = mzy + (rf() - .5) * .6; pvx[fn] = Math.cos(a) * v + P.vx * .5; pvy[fn] = Math.sin(a) * v + P.vy * .5; pl[fn] = pm[fn] = life * (.75 + rf() * .5); fn++; }
       if (emitAcc > 4) emitAcc = 4;
       P.vx -= ca * dt * (8 + st * 3); P.vy -= sa * dt * (8 + st * 3);
     }
     // the fired flame is a burning liquid: it arcs, splashes on wood, runs along it and drips, and leaves heat that rises as flame
-    const th = ST.thick;
+    const th = ST.thick, gx0 = (cam.x | 0) - VG * 2 * VX, gy0 = (cam.y | 0) - VG * 2 * VY, vk = Math.min(1, dt * 14);
+    VSX.fill(0); VSY.fill(0); VSN.fill(0);
+    for (let q = 0; q < fn; q++) { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1); VSX[k] += pvx[q]; VSY[k] += pvy[q]; VSN[k]++; } }
     for (let q = fn - 1; q >= 0; q--) {
       let l = pl[q] - dt; if (l <= 0) { fn--; px[q] = px[fn]; py[q] = py[fn]; pvx[q] = pvx[fn]; pvy[q] = pvy[fn]; pl[q] = pl[fn]; pm[q] = pm[fn]; continue; }
-      pvx[q] *= .985; pvy[q] = pvy[q] * .985 + 62 * dt;
+      { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
+      pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 105 * dt;
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
-        if (t) { hurt(ci, t, FH[t]); l -= dt * .25; if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] *= -.12; pvx[q] = pvx[q] * .9 + (rf() - .5) * 14; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] *= -.12; pvy[q] *= .92; } else { ax = x; ay = y; pvx[q] *= -.25; pvy[q] *= -.25; } }
+        if (t) { hurt(ci, t, FH[t]); l -= dt * .15; if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = pvy[q] > 0 ? 0 : pvy[q] * .3; pvx[q] = pvx[q] * .55 + (rf() - .5) * 4; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .5; } else { ax = x; ay = y; pvx[q] *= .2; pvy[q] *= .2; } }
         x = ax; y = ay;
       }
-      px[q] = x; py[q] = y; pl[q] = l; const hv = 110 + 145 * (l / pm[q]), cx = x | 0, cy = y | 0;
-      for (let dy = -th; dy <= th; dy++) for (let dx = -th; dx <= th; dx++) { const j = (cy + dy) * GW + cx + dx, v = hv - (dx * dx + dy * dy) * 22; if (!T[j] && H[j] < v) H[j] = v; }
+      px[q] = x; py[q] = y; pl[q] = l; const hv = 120 + 135 * (l / pm[q]), cx = x | 0, cy = y | 0, tr = th + 1;
+      for (let dy = -tr; dy <= tr; dy++) for (let dx = -tr; dx <= tr; dx++) { const j = (cy + dy) * GW + cx + dx, v = hv - (dx * dx + dy * dy) * 14; if (!T[j] && H[j] < v) H[j] = v; }
     }
     const hw = (vw || 322) >> 1, hh = (vh || 182) >> 1; wx0 = Math.max(1, (cam.x | 0) - hw - 46); wx1 = Math.min(GW - 2, (cam.x | 0) + hw + 46); wy0 = Math.max(1, (cam.y | 0) - hh - 46); wy1 = Math.min(GH - 2, (cam.y | 0) + hh + 46);
     // the heat grid, over what is on screen and a little past it: heat rises and flickers, wood near it chars, catches and spreads
@@ -278,6 +282,9 @@ const GAME = {
         pix[o] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r);
       }
     }
+    // the burning fuel itself: a thick bright rope with a hot core
+    { const fc = FLAMES[S.rb % FLAMES.length], c1 = 0xff000000 | fc[2][2] << 16 | fc[2][1] << 8 | fc[2][0], c2 = 0xff000000 | fc[1][2] << 16 | fc[1][1] << 8 | fc[1][0], R2 = ST.thick > 2 ? 1 : 0;
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; if (x < 2 || y < 2 || x >= vw - 2 || y >= vh - 2) continue; const o = y * vw + x, k = pl[q] / pm[q]; pix[o - 1] = pix[o + 1] = pix[o - vw] = pix[o + vw] = c2; if (R2) { pix[o - 2] = pix[o + 2] = pix[o - 2 * vw] = pix[o + 2 * vw] = c2; pix[o - vw - 1] = pix[o - vw + 1] = pix[o + vw - 1] = pix[o + vw + 1] = c2; } pix[o] = k > .35 ? c1 : c2; } }
     // loose bits: falling char, cinders on their way to you
     for (const d of debris) { const x = (d.x | 0) - vix, y = (d.y | 0) - viy; if (x >= 0 && y >= 0 && x < vw && y < vh) pix[y * vw + x] = d.l > 1.2 ? 0xff30a0ff : 0xff181c22; }
     const sc = 0xff000000 | 255 << 16 | 235 << 8 | 255, sc2 = 0xff000000 | 90 << 16 | 215 << 8 | 255;
