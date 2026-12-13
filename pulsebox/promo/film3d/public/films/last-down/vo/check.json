@@ -8,5 +8,25 @@
   "sim": 0.92,
   "pesq": 3.94,
   "heard": "the pocket bowl final down by four four seconds left"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.82,
+  "rate": 2.68,
+  "sim": 0.861,
+  "pesq": 3.98,
+  "heard": "one last play"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.17,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
  }
 }

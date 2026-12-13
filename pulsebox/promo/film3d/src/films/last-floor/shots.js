@@ -63,7 +63,7 @@ export async function makeShots(renderer, tl) {
     const tx = clamp(x0 + dx, x + 40, x + bw - 40); g.beginPath(); g.moveTo(tx - 20, y + bh - 4); g.lineTo(tx, y + bh + 30); g.lineTo(tx + 20, y + bh - 4); g.closePath(); g.fill(); g.stroke(); g.fillStyle = "#ffffff"; g.fillRect(tx - 16, y + bh - 10, 32, 10);
     g.fillStyle = col; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(s, x + 32, y + bh / 2 + 2); g.restore(); });
   const rewindFx = (k, lt) => k > 0.01 && kit.draw((g) => { g.save(); const r = rng(Math.floor(lt * 30) * 5 + 2); g.fillStyle = "#ffffff";
-    for (let i = 0; i < 26; i++) { g.globalAlpha = k * (0.2 + r() * 0.4); g.fillRect(0, r() * H, W, 3 + r() * 14); }
+    for (let i = 0; i < 14; i++) { g.globalAlpha = k * (0.12 + r() * 0.2); g.fillStyle = r() > 0.5 ? "#ff4fd8" : "#5fe2ff"; g.fillRect(0, r() * H, W, 3 + r() * 10); } g.fillStyle = "#ffffff";
     g.globalAlpha = k; g.translate(W / 2, H * 0.36); g.strokeStyle = INK; g.lineWidth = 14; g.lineJoin = "round";
     for (const dx of [-70, 50]) { g.beginPath(); g.moveTo(dx + 60, -80); g.lineTo(dx - 60, 0); g.lineTo(dx + 60, 80); g.closePath(); g.stroke(); g.fill(); } g.restore(); });
   const whipDraw = (k) => k > 0.02 && kit.draw((g) => { g.save(); const r = rng(Math.floor(k * 100) + 3); for (let i = 0; i < 40; i++) { g.globalAlpha = k * (0.15 + r() * 0.3); g.fillStyle = r() > 0.5 ? "#ffffff" : "#d8d0ff"; const y = r() * H, w = 200 + r() * 700; g.fillRect(r() * W - w / 2, y, w, 3 + r() * 10); } g.restore(); });
@@ -113,7 +113,7 @@ export async function makeShots(renderer, tl) {
     // 1-2. Floor one. The elevator has power. / And something behind Lily just said her name. (behind Lily walking to the
     // green lamp; cut: the Hollow right behind her, reaching; freeze, labels)
     hook(lt, sh) {
-      const D = sh.dur, h2 = sh.L("h2"), fz = h2 + 0.02; G.setPower(true);
+      const D = sh.dur, h2 = sh.L("h2"), fz = h2 + 0.02; G.setPower(true); G.elevL.color.set(0x1ec85a); G.elevL.intensity = 2.2; G.setDark(0.3, 1);
       if (lt < h2 - 0.25) { const k = ease(clamp(lt / h2)), lp = V(0.05, 0, lerp(-17.9, -18.6, k)); aimC(use(G), V(lerp(0.35, 0.3, k), lerp(0.95, 0.92, k), lerp(-15.7, -16.6, k)), V(0, 1.25, ZE), 44); hand(use(G), 0.006, lt);
         lilyAt({ c: lilyHi, pos: lp, back: true, walk: lt * 1.1, amt: 0.6, t: lt }); hud(1, 3, 3, (lt - 0.1) / 0.3); G.focus(lp, 6);
         return R0({ capY: H * 0.84 }); }
@@ -127,7 +127,7 @@ export async function makeShots(renderer, tl) {
 
     // 3. Rewind to the start. (the corridor rushing backwards, away from the elevator)
     rewind(lt, sh) {
-      const D = sh.dur, k = ease(clamp(lt / D)); G.setPower(false);
+      const D = sh.dur, k = ease(clamp(lt / D)); G.setPower(false); G.elevL.intensity = 1.2; G.carL.intensity = 0;
       aimC(use(G), V(0.2, 1.4, lerp(-17, 4, k)), V(0, 1.3, lerp(-25, -8, k)), 50);
       rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 230, 96, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
       ink2("FLOOR 1", W / 2, H * 0.62, 130, "#ff3b3b", (lt - D * 0.4) / 0.3);
@@ -251,9 +251,9 @@ export async function makeShots(renderer, tl) {
         HO.pose({ pos: V(0.1, 0, lerp(-10.5, -8.4, k)), yaw: 0, walk: lt * 1.4, amt: 1, lean: 0.6, reach: 0.8, head: [0.1, 0], mouth: 0.6, eyes: 1, glow: 1.8, t: lt, twitch: 0.6 });
         return R0({ capY: H * 0.84 }); }
       const l = lt - j;
-      if (l < 0.5) { const hp = V(0, 0, -6.4); G.setDark(0.9); HO.pose({ pos: hp, yaw: 0, lean: 0.55, reach: 1, head: [-0.1, 0.25], mouth: 1, eyes: 1, glow: 2.2, t: lt, twitch: 1 });
+      if (l < 0.5) { const hp = V(0, 0, -6.4); G.setDark(0.9); HO.pose({ pos: hp, yaw: 0, lean: 0.55, reach: 1, head: [-0.1, 0.25], mouth: 1, eyes: 1, glow: 0.3, t: lt, twitch: 1 });
         const hw = HO.headWorld(), z = eo(l / 0.18); aimC(use(G), hw.clone().add(V(0.02, -0.02, lerp(1.4, 0.55, z))), hw.clone().add(V(0, -0.03, 0)), 44); shake(use(G), 0.03 * (1 - l * 1.5), lt);
-        flash(0.6 * clamp(1 - l / 0.12), "#ffffff"); return R0({ capY: H * 0.88, fx: { vignette: 0.5 } }); }
+        flash(0.5 * clamp(1 - l / 0.06), "#ffffff"); return R0({ capY: H * 0.88, fx: { vignette: 0.25 } }); }
       aimC(use(G), V(0, 1.2, -5), V(0, 1.2, -9), 44); black(1);
       feed("Max was taken.", "#ff5050", (lt - j - 0.55) / 0.3, H * 0.45, 76);
       return R0({ capY: H * 0.62 });
@@ -296,7 +296,7 @@ export async function makeShots(renderer, tl) {
         lilyAt({ pos: V(-0.75, 0, -12.45), dir: -1, crouch: 0.5, expr: "determined", armA: [1.3, 0.3], tint: tint.dark, t: lt });
         hud(1, lt > f2 ? 2 : 1, 3, 1, { pop: (lt - f2) / 0.5 }); return R0({ capY: H * 0.84 }); }
       const l = lt - half, k = ease(clamp(l / (D - half))), fp = V(0.85, 0.12, -15.6); if (lt < f3 - 0.05) { G.fuses[2].visible = true; G.fuses[2].position.copy(fp); }
-      G.setPower(lt > f3 + 0.05);
+      G.setPower(lt > f3 + 0.05); if (lt > f3 + 0.05) { G.elevL.color.set(0x1ec85a); G.elevL.intensity = 2.4; }
       aimC(use(G), V(lerp(0.0, -0.1, k), lerp(0.9, 1.05, k), lerp(-13.6, -14.2, k)), V(0.3, lerp(0.6, 1.5, sm(f3, D, lt)), lerp(-15.6, -22, sm(f3, D, lt))), 44); G.focus(fp, 5);
       lilyAt({ pos: V(0.7, 0, -15.9), dir: 1, crouch: 0.5 * (1 - sm(f3, f3 + 0.3, lt)), expr: lt > f3 ? "happy" : "determined", armB: [1.3, 0.3], tint: tint.dark, t: lt });
       hud(1, lt > f3 ? 3 : 2, 3, 1, { pop: (lt - f3) / 0.5 });
@@ -308,10 +308,10 @@ export async function makeShots(renderer, tl) {
     whisper(lt, sh) {
       const D = sh.dur, k = ease(clamp(lt / D)), bh = wordAt(sh, "s13", /^behind/i, 0.6); G.setPower(true); G.setDark(0.45, 1);
       const lp = V(0.05, 0, lerp(-18.9, -19.4, clamp(lt / D)));
-      if (lt < bh - 0.1) { aimC(use(G), V(lerp(0.4, 0.3, k), 0.95, lerp(-16.4, -16.9, k)), V(0, 1.25, ZE), 44); lilyAt({ c: lilyHi, pos: lp, back: true, walk: lt * 0.7, amt: 0.5, t: lt, tint: tint.cool }); G.focus(lp, 6);
+      if (lt < bh - 0.1) { G.elevL.color.set(0x1ec85a); G.elevL.intensity = 2.2; aimC(use(G), V(lerp(0.4, 0.3, k), 0.95, lerp(-16.4, -16.9, k)), V(0, 1.25, ZE), 44); lilyAt({ c: lilyHi, pos: lp, back: true, walk: lt * 0.7, amt: 0.5, t: lt, tint: tint.cool }); G.focus(lp, 6);
         hud(1, 3, 3, 1); return R0({ capY: H * 0.84 }); }
       revealCam(0.5 + 0.5 * clamp((lt - bh) / (D - bh))); lilyFront(lt, { expr: "shock", look: [0.3, 0.3], walk: lt * 0.3, amt: 0.15, tint: tint.cool }); hookHollow(lt, 1, { head: [0.45, 0.35], mouth: 0.35 }); G.focus(V(0.2, 0, -18.3), 6);
-      kit.draw((g) => { if (lt < bh) return; const [x, y] = kit.toScreen(lhead(LP0).add(V(0.25, 0.35, 0))), a = clamp((lt - bh) / 0.4) * (0.75 + 0.25 * Math.sin(lt * 20)); g.save(); g.globalAlpha = a; g.font = "italic 900 58px Nunito, sans-serif"; g.textAlign = "center"; g.fillStyle = "#d8f4ff"; g.shadowColor = "#7ad8ff"; g.shadowBlur = 24; g.fillText("behind you, Lily...", clamp(x, 330, W - 330), y - 40); g.restore(); });
+      kit.draw((g) => { if (lt < bh) return; const [x, y] = kit.toScreen(lhead(LP0).add(V(0.25, 0.35, 0))), a = clamp((lt - bh) / 0.4) * (0.75 + 0.25 * Math.sin(lt * 20)); const fl = lt - bh < 0.3 ? (Math.sin((lt - bh) * 60) > 0 ? 1 : 0.25) : 1; g.save(); g.globalAlpha = fl; g.font = "italic 900 64px Nunito, sans-serif"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 14; g.strokeStyle = "#14060c"; const tx = clamp(x, 340, W - 340), ty = y - 40; g.strokeText("behind you, Lily...", tx, ty); g.fillStyle = "#ff4a5a"; g.fillText("behind you, Lily...", tx, ty); g.restore(); });
       return R0({ capY: H * 0.86, fx: { vignette: 0.45 } });
     },
 
@@ -320,7 +320,7 @@ export async function makeShots(renderer, tl) {
       const D = sh.dur, nw = wordAt(sh, "s14", /^now/i, 0.8), fl = nw + 0.08, k = clamp(lt / fl), lp = V(0.05, 0, -19.5); G.setPower(true); G.setDark(0.45, 1);
       const lunge = eo(k), hp = V(0.3, 0, lerp(-17.3, -18.25, lunge));
       aimC(use(G), V(lerp(0.75, 0.7, k), lerp(1.0, 0.95, k), lerp(-21.0, -20.8, k)), V(0.2, 1.45, -17.5), lerp(48, 44, k)); G.focus(V(0.2, 0, -18.5), 5);
-      const fk = lt > fl ? Math.exp(-(lt - fl) * 6) : 0, st = sm(fl, fl + 0.25, lt);
+      const fk = lt > fl ? Math.exp(-(lt - fl) * 12) : 0, st = sm(fl, fl + 0.25, lt);
       const o = { c: lilyHi, pos: lp, dir: -1, back: true, expr: "determined", armA: [1.9, 0.2], armB: [1.9, 0.2], tint: tint.cool, t: lt };
       lilyAt(o);
       HO.pose({ pos: hp, yaw: Math.PI - 0.05, lean: lerp(0.5, 0.75, lunge) - st * 0.6, reach: lerp(0.6, 1, lunge) * (1 - st), stun: st, head: [lerp(0.2, -0.05, lunge), 0.2], mouth: lerp(0.4, 1, lunge) * (1 - st * 0.7), eyes: 1, glow: 2, t: lt, twitch: 0.5 });
@@ -338,8 +338,8 @@ export async function makeShots(renderer, tl) {
         HO.pose({ pos: hp, yaw: Math.PI - 0.3, lean: -0.15, stun: 1, head: [-0.3, 0.4], mouth: 0.5, eyes: 0.15, t: lt, twitch: 1 });
         lilyAt({ pos: V(0.05, 0, lerp(-19.6, -20.6, k)), dir: -1, expr: "determined", walk: lt * 1.2, amt: 0.7, armA: [0.6, 0.3], tint: tint.cool, t: lt });
         label(HO.headWorld().add(V(0, 0.45, 0)), "STUNNED", (lt - 0.05) / 0.3, "#9fe8ff", 100); return R0({ capY: H * 0.84 }); }
-      const l = lt - cut, sh2 = sm(0.1, cl - cut + 0.08, l); G.setDoors(1 - sh2);
-      aimC(use(G), V(0.12, 1.05, ZE - 2.3), V(0.05, 1.1, -18), 50); G.focus(V(0, 0, ZE - 1), 4);
+      const l = lt - cut, sh2 = sm(0.1, cl - cut + 0.08, l); G.setDoors(1 - sh2); G.doors.forEach((d) => d.material.color.set(0x55607e)); G.carL.intensity = 3; G.setDark(0.6, 1); G.elevL.intensity = 0.4 + 2 * (1 - sh2);
+      aimC(use(G), V(0.12, 1.15, ZE - 2.32), V(0.05, 1.05, -18), 72); G.focus(V(0, 0, ZE - 1), 4);
       const wake = sm(cl - cut - 0.35, cl - cut - 0.05, l); HO.pose({ pos: V(0.2, 0, lerp(-18.6, -20.2, wake)), yaw: Math.PI, lean: lerp(-0.1, 0.6, wake), stun: 1 - wake, reach: wake, head: [0, 0.2], mouth: wake, eyes: lerp(0.15, 1, wake), glow: 2, t: lt, twitch: 1 });
       if (l > cl - cut + 0.05) { flash(0.25 * clamp(1 - (l - cl + cut - 0.05) / 0.15)); banner("GOING DOWN", "#7dff9a", l - (cl - cut) - 0.1, H * 0.25, 120, 1.2); }
       return R0({ capY: H * 0.84 });
@@ -347,7 +347,7 @@ export async function makeShots(renderer, tl) {
 
     // 19. Floor two. And Max is back. (the car: the number turns to 2, the doors open, the game's floor title; Max, right there)
     floor2(lt, sh) {
-      const D = sh.dur, mb = wordAt(sh, "s16", /^back/i, 0.85), op = sm(0.35, 1.0, lt); G.drawNum(lt > 0.25 ? 2 : 1); G.setDoors(op); G.setPower(false); G.carL.intensity = 6;
+      const D = sh.dur, mb = wordAt(sh, "s16", /^back/i, 0.85), op = sm(0.35, 1.0, lt); G.drawNum(lt > 0.25 ? 2 : 1); G.setDoors(op); G.setPower(false); G.carL.intensity = 3.5; G.doors.forEach((d) => d.material.color.set(0x55607e));
       const k = ease(clamp(lt / D)); aimC(use(G), V(0.12, 1.05, ZE - lerp(2.3, 2.15, k)), V(0.05, 1.05, -18), 50); G.focus(V(0, 0, ZE + 1), 5);
       const mp = V(0.25, 0, ZE + 1.4); if (op > 0.3) maxAt({ pos: mp, expr: lt > mb - 0.2 ? "grin" : "smile", armB: [2.6 + Math.sin(lt * 12) * 0.25, 0.3], armA: [0.2, 0.2], tint: tint.cool, t: lt });
       floorTitle(2, "Ward B", (lt - 0.15) / 1, H * 0.2);
@@ -370,7 +370,7 @@ export async function makeShots(renderer, tl) {
     // the hall; they look at each other; it is closer; they look back... it is right there)
     tease(lt, sh) {
       const D = sh.dur, E = sh.E("s18"), dl = wordAt(sh, "s18", /^dolls/i, 0.3), mv = wordAt(sh, "s18", /^move/i, 0.6), lk = wordAt(sh, "s18", /^looking/i, 0.9);
-      G.setTheme("school"); G.drawNum(3); G.setDoors(1); G.setDark(0.3, 1);
+      G.setTheme("school"); G.drawNum(3); G.setDoors(1); G.doors.forEach((d) => d.material.color.set(0x55607e)); G.setDark(0.3, 1);
       const look = (z, o = {}) => { aimC(use(G), V(0.05, 1.05, ZE - 2.3), V(0.05, 0.95, -15), 48); G.focus(V(0, 0, -19), 6);
 
         D0.pose({ pos: V(0.05, 0, z), yaw: Math.PI, head: o.head || [0, 0] }); };

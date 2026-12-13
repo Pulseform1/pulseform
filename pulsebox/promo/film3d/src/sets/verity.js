@@ -85,12 +85,13 @@ export function createVerity() {
   const trimM = std("#e8e0c8", 0.7); for (const sd of [-1, 1]) world.add(mesh(new THREE.BoxGeometry(0.08, 0.1, LEN), trimM, sd * (HW - 0.04), CH - 0.05, ZM, false));
 
   // ---------------------------------------------------------------- the elevator wall, the doors, the lamp, the car
-  const EW = 0.8, EH = 2.25, ewallM = std("#9fdccc", 0.85), frameM = std("#c4ccdc", 0.35, { metalness: 0.3 }), steelM = std("#a8b6d0", 0.35, { metalness: 0.35 });
+  const EW = 0.8, EH = 2.25, ewallM = std("#4fa596", 0.85), frameM = std("#c4ccdc", 0.35, { metalness: 0.3 }), steelM = std("#a8b6d0", 0.35, { metalness: 0.35 });
   world.add(mesh(new THREE.BoxGeometry(HW - EW, CH, 0.2), ewallM, -(HW + EW) / 2, CH / 2, ZE));
   world.add(mesh(new THREE.BoxGeometry(HW - EW, CH, 0.2), ewallM, (HW + EW) / 2, CH / 2, ZE));
   world.add(mesh(new THREE.BoxGeometry(EW * 2, CH - EH, 0.2), ewallM, 0, EH + (CH - EH) / 2, ZE));
   for (const sd of [-1, 1]) world.add(mesh(new THREE.BoxGeometry(0.12, EH + 0.12, 0.28), frameM, sd * (EW + 0.06), (EH + 0.12) / 2, ZE + 0.02));
   world.add(mesh(new THREE.BoxGeometry(EW * 2 + 0.24, 0.12, 0.28), frameM, 0, EH + 0.06, ZE + 0.02));
+  const STEEL0 = steelM.color.getHex();
   const doors = [-1, 1].map((sd) => { const d = mesh(new THREE.BoxGeometry(EW + 0.02, EH, 0.06), steelM, sd * EW / 2, EH / 2, ZE - 0.14); world.add(d);
     const st = mesh(new THREE.BoxGeometry(0.03, EH * 0.9, 0.02), std("#8a98b4", 0.4), sd * 0.2, 0, 0.035, false); d.add(st); return d; });
   // the lamp over the doors (the game: red with no power, green once the fuses are in) and the floor number
@@ -191,7 +192,7 @@ export function createVerity() {
     T2.s.position.copy(from); T2.s.target.position.copy(to); T2.s.intensity = 14 * k; T2.s.angle = 0.42 * width;
     const d = to.clone().sub(from).normalize(); T2.b.visible = showBeam; T2.b.position.copy(from); T2.b.quaternion.setFromUnitVectors(V(0, -1, 0), d); T2.b.material.uniforms.k.value = 0.4 * k; T2.b.scale.set(width, 1, width); }
   function reset(t) {
-    setTheme("ward"); setDark(0); setPower(false); setDoors(0); drawNum(1); flashL.intensity = 0; carL.intensity = 6; elevL.intensity = 4; torch(0, V(0, 0, 0), V(0, 0, 1), 0); torch(1, V(0, 0, 0), V(0, 0, 1), 0);
+    doors.forEach((d) => d.material.color.set(STEEL0)); setTheme("ward"); setDark(0); setPower(false); setDoors(0); drawNum(1); flashL.intensity = 0; carL.intensity = 6; elevL.intensity = 4; torch(0, V(0, 0, 0), V(0, 0, 1), 0); torch(1, V(0, 0, 0), V(0, 0, 1), 0);
     fuses.forEach((f, i) => { f.visible = false; f.rotation.set(0, t * 1.2 + i, 0); f.userData.gs.material.opacity = 0.7 + 0.25 * Math.sin(t * 5 + i); });
     hollow.root.visible = false; dolls.forEach((d) => (d.root.visible = false)); lockers[1].userData.door.rotation.y = 0; lockers[1].userData.inside.visible = true;
     strips.forEach((s, i) => { if (s.material.isMeshBasicMaterial) s.visible = i === 0 || Math.sin(t * 23) * Math.sin(t * 7.3) > -0.55; });
@@ -209,7 +210,7 @@ export function createVerity() {
 // reachA/reachB (each arm on its own), head [pitch, tilt], mouth (0..1 the jaw drops), eyes (0..1 glow), stun (0..1 arms
 // over the face, recoiling), twitch (a jitter, 0..1), t (time).
 function makeHollow() {
-  const skin = std("#2b2142", 0.6, { emissive: 0x0d0818 }), skin2 = std("#3a2e58", 0.55, { emissive: 0x100a1e }), hairM = std("#120e1c", 0.8), gumM = basic(0x3a0612), toothM = std("#f2ead6", 0.4);
+  const skin = std("#2b2142", 0.6, { emissive: 0x0d0818 }), skin2 = std("#3a2e58", 0.55, { emissive: 0x100a1e }), hairM = std("#120e1c", 0.8), gumM = basic(0x3a0612), toothM = std("#f6f0e0", 0.4, { emissive: 0x9a927e });
   const root = new THREE.Group(), cap = (r, L, m = skin) => { const g = new THREE.Group(), c = mesh(new THREE.CapsuleGeometry(r, L, 6, 14), m, 0, -L / 2, 0); g.add(c); return g; };
   const hips = new THREE.Group(); root.add(hips);
   ad(hips, mesh(new THREE.SphereGeometry(0.15, 16, 12), skin, 0, 0, 0)).scale.set(1.25, 0.8, 0.9);
