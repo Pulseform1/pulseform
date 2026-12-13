@@ -246,9 +246,9 @@ function wreckStep(c, dt) {
   if (c.pos.y < gy + 1 || c.wreckT <= 0) { c.wreckT = 0; if (c.obj) c.obj.visible = false; if (c.pos.y < gy + 2 && typeof fxExplosion === 'function') { fxExplosion(c.pos, 12, '#ff9a4a'); if (typeof fxDust === 'function') fxDust(c.pos, 20); } }
 }
 function respawnCraft(c) {
-  const sp = pickSpawn(c);
+  const sp = (PLAY.md.spawnFor && PLAY.md.spawnFor(c)) || pickSpawn(c);
   c.alive = true; c.hp = c.spec.hp; c.sh = c.spec.sh; c.darts = c.spec.darts; c.boost = c.spec.boostCap; c.heat = 0; c.overheat = 0; c.invT = 2.5; c.hitBy = []; c.flightT = 0; c.dmgT = 9;
-  placeCraft(c, sp);
+  placeCraft(c, sp); if (c.prevPos) c.prevPos.copy(c.pos);
   if (c.obj) c.obj.visible = !(c.me && CAM.mode === 'cockpit');
   if (c.me) { if (typeof SFX === 'function') SFX('respawn'); CAM.off.set(0, 8, 40); camApplyMode(); }
 }

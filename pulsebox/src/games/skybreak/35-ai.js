@@ -4,7 +4,7 @@
    darts > the mode's objective (race gates, zones) > fight (lead pursuit, fire when lined up, darts when locked) > wander.
    Difficulty (DIFFS) sets aim, reaction time, turn strength, dodging and dart use; the persona (PERSONAS) sets how
    aggressive, how far they like to fight from, whether they show off, run when hurt, or stick to teammates. */
-const AIV = { a: null, b: null, c: null };
+const AIV = { a: null, b: null, c: null, esc: null };
 function aiInit() { AIV.a = new THREE.Vector3(); AIV.b = new THREE.Vector3(); AIV.c = new THREE.Vector3(); AIV.d = new THREE.Vector3(); }
 function brainOf(c) {
   if (!c.brain) c.brain = { mode: 'fight', t: 0, tgt: null, retgt: 0, jinkT: 0, jink: new THREE.Vector3(), flairT: rr(8, 20), flair: 0, flairDir: 1, ext: 0, wander: new THREE.Vector3(rr(-1, 1), 0, rr(-1, 1)).normalize(), wT: 0, err: new THREE.Vector3(), errT: 0, lastHp: c.hp, avoid: 0 };
@@ -17,9 +17,16 @@ function aiStep(c, dt) {
   const want = AIV.a.copy(c.fwd);
   let agg = 1, mode = '';
   // 1. ground and scenery ahead
+  AIV.esc = null;
   const danger = aiDanger(c);
-  if (danger) {
-    B.avoid = .8;
+  if (danger && AIV.esc) {
+    /* solid scenery ahead (towers, arches, floating islands): turn away from its surface instead of only climbing */
+    B.avoid = .8; const n = AIV.esc;
+    want.copy(c.fwd).addScaledVector(n, -Math.min(0, c.fwd.dot(n)) * 1.6).addScaledVector(n, .9);
+    if ((c.agl ?? 500) < 120) want.y = Math.max(want.y, .3);
+    want.normalize(); k.thr = .85; mode = 'avoid';
+  } else if (danger) {
+    B.avoid = PLAY.noGuns ? .2 : .8;
     want.copy(c.fwd); want.y = Math.max(want.y, .2) + danger; want.normalize();
     if (danger > .8) { want.set(c.fwd.x * .3, 1, c.fwd.z * .3).normalize(); }
     k.thr = 1; mode = 'avoid';
@@ -75,7 +82,7 @@ function aiStep(c, dt) {
     want.copy(B.wander); want.y = cl((lp(500, 1100, .5) + (WORLD.water ?? 0) - c.pos.y) / 1500, -.3, .3); want.normalize();
     k.thr = .75;
   }
-  c.botTgt = B.tgt;
+  c.botTgt = B.tgt; B.mode = mode || 'wander';
   // keep some height in a fight so bots don't skim the ground
   if (mode === 'fight' && (c.agl ?? 999) < 180) { want.y = Math.max(want.y, .25); want.normalize(); }
   // fights drift upward in turning circles: lean them back down toward the scenery
@@ -84,15 +91,21 @@ function aiStep(c, dt) {
   if (c.diff === 'easy') { k.pitch *= .85; k.roll *= .85; }
 }
 // how urgently the bot must climb: looks ahead along its path for ground and solid scenery
+const AI_TT = [.6, 1.3, 2.4, 3.6], AI_TT_LOW = [.4, .9, 1.6];
 function aiDanger(c) {
   if (!WORLD) return 0;
   const v = c.vel, sp = Math.max(60, c.spd);
   let worst = 0;
-  for (const tt of [.6, 1.3, 2.4, 3.6]) {
+  /* racing lines run low through canyons and arches: in gun-free modes bots hug the scenery much more closely */
+  const low = !!(PLAY && PLAY.noGuns);
+  for (const tt of (low ? AI_TT_LOW : AI_TT)) {
     const p = AIV.d.copy(c.pos).addScaledVector(v, tt);
-    const gy = groundY(p.x, p.z), clear = p.y - gy, need = 45 + sp * .35 + tt * 25;
+    const gy = groundY(p.x, p.z), clear = p.y - gy, need = low ? 14 + tt * 9 : 45 + sp * .35 + tt * 25;
     if (clear < need) worst = Math.max(worst, cl((need - clear) / need, .1, 1) * (1.4 - tt * .25));
-    if (typeof worldCollide === 'function' && tt < 2.5 && clear < 900 && worldCollide(p, 30)) worst = Math.max(worst, .9);
+    if (typeof worldCollide === 'function' && tt < 2.5 && p.y < (WORLD.tallest || 0) + 60) {
+      const h = worldCollide(p, low ? 10 + sp * .03 : 30 + sp * .08);
+      if (h && !h.ground && h.n) { worst = Math.max(worst, .9); AIV.esc = h.n; }
+    }
   }
   return worst;
 }
