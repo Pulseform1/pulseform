@@ -92,18 +92,18 @@ export async function makeShots(renderer, tl) {
     kit.ink(g, text, clamp(x + dx, hw, W - hw), y + dy, px * s, col, rot, clamp(k * 4)); });
   const lab2 = (x, y, text, k, col = "#ffffff", px = 64, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, x, y, px * s, col, rot, clamp(k * 4)); });
   // the game's floating text (OT.text): springs in big (0.3 -> 1.25 -> 1), drifts up, fades over its last third
-  const gpop = (p, text, col, px, a, life = 1.1, dy = 0) => kit.draw((g) => { if (a < 0 || a > life) return; const [x, y] = kit.toScreen(p), sc = a < 0.1 ? 0.3 + a / 0.1 * 0.95 : a < 0.2 ? 1.25 - (a - 0.1) / 0.1 * 0.25 : 1, k = a / life, al = k > 0.65 ? Math.max(0, 1 - (k - 0.65) / 0.35) : 1;
+  const gpop = (p, text, col, px, a, life = 1.1, dy = 0) => kit.draw((g) => { if (a < 0 || a > life) return; const [x, y] = kit.toScreen(p), sc = a < 0.1 ? 0.3 + a / 0.1 * 0.95 : a < 0.2 ? 1.25 - (a - 0.1) / 0.1 * 0.25 : 1, al = clamp((life - a) / 0.08);
     const hw = text.length * px * 0.3 + 30; kit.ink(g, text, clamp(x, hw, W - hw), y + dy - a * 70, px * sc, col, 0, al); });
   // the game's banner (OT.banner): a big title with a small line under it on a soft dark band; springs in, holds, fades
-  const banner = (text, sub, col, a, y = H * 0.24, dur = 2.0, px = 120) => { if (a <= 0 || a > dur) return; kit.draw((g) => { const x = Math.min(1, a / 0.28) - 1, s = a < 0.28 ? 1 + 2.7 * x * x * x + 1.7 * x * x : 1, al = Math.min(1, a / 0.12, (dur - a) / 0.3);
+  const banner = (text, sub, col, a, y = H * 0.24, dur = 2.0, px = 120) => { if (a <= 0 || a > dur) return; kit.draw((g) => { const x = Math.min(1, a / 0.28) - 1, s = a < 0.28 ? 1 + 2.7 * x * x * x + 1.7 * x * x : 1, al = Math.min(1, a / 0.1, (dur - a) / 0.15);
     g.save(); g.globalAlpha = Math.max(0, al); g.translate(W / 2, y); g.scale(Math.max(0.3, s), Math.max(0.3, s));
-    const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, "rgba(10,8,30,0)"); gr.addColorStop(0.5, "rgba(10,8,30,.6)"); gr.addColorStop(1, "rgba(10,8,30,0)"); g.fillStyle = gr; g.fillRect(-W / 2, -px * 0.85, W, sub ? px * 1.95 : px * 1.6);
+    const gr = g.createLinearGradient(-W / 2, 0, W / 2, 0); gr.addColorStop(0, "rgba(10,8,30,.55)"); gr.addColorStop(0.2, "rgba(10,8,30,.88)"); gr.addColorStop(0.8, "rgba(10,8,30,.88)"); gr.addColorStop(1, "rgba(10,8,30,.55)"); g.fillStyle = gr; g.fillRect(-W / 2, -px * 0.85, W, sub ? px * 1.95 : px * 1.6);
     g.font = gfont(px); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = px * 0.2; g.strokeStyle = "#141018"; g.strokeText(text, 0, 0); g.shadowColor = col; g.shadowBlur = 24; g.fillStyle = col; g.fillText(text, 0, 0); g.shadowBlur = 0;
     if (sub) { g.font = gfont(46); g.lineWidth = 9; g.strokeText(sub, 0, px * 0.78); g.fillStyle = "#ffffff"; g.fillText(sub, 0, px * 0.78); } g.restore(); }); };
   const flash = (k, col = "#ffffff") => k > 0 && kit.draw((g) => { g.save(); g.globalAlpha = clamp(k); g.fillStyle = col; g.fillRect(0, 0, W, H); g.restore(); });
   const rewindFx = (k, lt) => k > 0.01 && kit.draw((g) => { g.save(); const r = rng(Math.floor(lt * 30) * 5 + 2); g.fillStyle = "#ffffff";
     for (let i = 0; i < 14; i++) { g.globalAlpha = k * (0.08 + r() * 0.16); g.fillRect(0, r() * H, W, 3 + r() * 10); }
-    g.globalAlpha = k; g.translate(W / 2, H * 0.36); g.strokeStyle = "#1d1b1f"; g.lineWidth = 14; g.lineJoin = "round";
+    g.globalAlpha = clamp(k * 2.5); g.translate(W / 2, H * 0.36); g.strokeStyle = "#1d1b1f"; g.lineWidth = 14; g.lineJoin = "round";
     for (const dx of [-70, 50]) { g.beginPath(); g.moveTo(dx + 60, -80); g.lineTo(dx - 60, 0); g.lineTo(dx + 60, 80); g.closePath(); g.stroke(); g.fill(); } g.restore(); });
   const speedLines = (k, lt, cx = W / 2, cy = H * 0.5, col = "#ffffff") => k > 0.02 && kit.draw((g) => { g.save(); g.lineCap = "round";
     for (let i = 0; i < 26; i++) { const a = (i * 2.4 + 0.3) % TAU, ph = (lt * 2.6 + hsh(i, 3)) % 1, r0 = 380 + ph * 900, len = 160 + 260 * hsh(i, 5);
@@ -168,8 +168,8 @@ export async function makeShots(renderer, tl) {
       const cy = topY(ny) + 2.5; G.setAlt(cy / BH + 2, { city: true, clouds: false, earth: false }); fxBegin(); still(L, n); still(J, n); fxEnd(); G.focus(V(0, cy, 0), 16);
       aimC(cam, V(lerp(1, -2, k), cy + 2.5, 21), V(0, cy - 2.2, 0), 50);
       rider(L, lance, ny, lt, { expr: "neutral" }); rider(J, juno, ny, lt, { expr: "neutral" });
-      rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
-      return R0({ fx: { chroma: 0.3 }, capY: H * 0.62 });
+      rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.9 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, 200, 90 * (1 + 0.04 * Math.sin(lt * 18)), "#ffffff", 0, 1));
+      return R0({ capY: H * 0.62 });
     },
 
     // 4. Sky Stack. Tap to drop. Build all the way to space. (the plaza from the sky, coming down to the two pads)
@@ -246,7 +246,7 @@ export async function makeShots(renderer, tl) {
       fxEnd(); const top = topP(J, padRise(J, lt, 2, drops)); G.focus(top, 10); const k = ease(clamp(lt / D));
       frameTop(cam, J, padRise(J, lt, 2, drops), { dx: lerp(0.4, 0.1, k), up: lerp(2.6, 2.4, k), dist: lerp(8.6, 8.0, k), lookUp: 0.2 });
       const pr = pressAt(lt, ts); rider(J, juno, padRise(J, lt, 2, drops), lt, { expr: lt > ts[2] ? "happy" : "determined", armA: lt > ts[2] + 0.2 ? [2.5, 0.3] : tapArm(pr), armB: [0.5, 0.4], press: pr });
-      dropPops(J, lt, drops, { up: -20, widerBelow: true });
+      dropPops(J, lt, drops, { up: -20, widerBelow: true, px: 84 });
       return R0({ capY: H * 0.82 });
     },
 
@@ -287,7 +287,7 @@ export async function makeShots(renderer, tl) {
       const ny = padRise(J, lt, 36, drops), top = topP(J, ny); G.setAlt(ny + 2); G.focus(top, 12); const k = ease(clamp(lt / D));
       frameTop(cam, J, ny, { dx: lerp(-0.4, 0.2, k), up: lerp(1.2, 1.4, k), dist: lerp(7.6, 7.2, k), lookUp: 0.2, fov: 52 }); hand(cam, 0.05, lt * 2);
       const pr = pressAt(lt, ts); rider(J, juno, ny, lt, { expr: lt > ts[0] ? "shock" : "worried", armA: tapArm(pr), armB: [0.5, 0.4], press: pr, sweat: lt > ts[1] ? 1 : 0 });
-      windFx(sm(0, 0.3, lt), lt, 1); banner("WIND GUSTS!", "Watch the swaying blocks", "#bfe8ff", lt - 0.05, H * 0.2, Math.max(1.4, ts[0] - 0.1));
+      windFx(sm(0, 0.3, lt), lt, 1); banner("WIND GUSTS!", "Watch the swaying blocks", "#bfe8ff", lt - 0.05, H * 0.2, Math.max(1.6, ts[1] - 0.15));
       ts.forEach((t, i) => { const c = B(J, 37 + i).cut; label(V(gx(J, (c.L + c.R) / 2), topY(36 + i) + BH / 2, DEPTH / 2), "CHOP!", (lt - t) / 0.3 * clamp((t + 0.42 - lt) / 0.08), "#ff9a9a", 100, 0, -150); });
       return R0({ capY: H * 0.82 });
     },
@@ -337,11 +337,11 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.setAlt(50);
       fxBegin(); tower(L, lt, 49, [], { next: { n: 50, spawnT: 0.6 } }); tower(J, lt, 49, [], { noSlide: true }); fxEnd();
       const tL = topP(L, 49), tJ = topP(J, 49); G.focus(tL, 14);   // past Lance (near) to Juno (far), both on 49
-      { const c = V(lerp(-14.2, -13.6, k), tL.y + lerp(2.1, 2.3, k), lerp(2.8, 2.5, k)); aimC(cam, c, V(c.x + 9.46, tL.y + 0.2, c.z - 3.26), 42); }
+      { const c = V(lerp(-19.0, -18.2, k), tL.y + lerp(2.4, 2.6, k), lerp(2.6, 2.4, k)); aimC(cam, c, V(c.x + 9.69, tL.y + 0.15, c.z - 2.47), 30); }
       rider(L, lance, 49, lt, { expr: "smug" }); rider(J, juno, 49, lt, { expr: "determined" });
       const w4 = wordAt(sh, "s13", /^each/i, 0.3), wl = wordAt(sh, "s13", /^lance/i, 0.6);
-      tag(topP(L, 49).add(V(0.4, -0.1, DEPTH / 2)), "49", (lt - 0.1) / 0.4, "#ffd23f", 90); tag(topP(J, 49).add(V(0, -0.6, DEPTH / 2)), "49", (lt - w4) / 0.4, "#ff8ac0", 76, -40, 0);
-      if (lt > wl - 0.1) label(head(lance).add(V(0, 0.6, 0)), "LANCE FIRST", (lt - wl) / 0.4, "#ffd23f", 66, 0, -30);
+      tag(head(lance).add(V(0, 0.55, 0)), "49", (lt - 0.1) / 0.3, "#ffd23f", 80, 0, -30); tag(head(juno).add(V(0, 0.5, 0)), "49", (lt - w4) / 0.3, "#ff8ac0", 80, 0, -30);
+      lab2(W / 2, H * 0.7, "LANCE GOES FIRST", (lt - wl + 0.1) / 0.3, "#ffd23f", 92);
       return R0({ capY: H * 0.82 });
     },
 
@@ -392,7 +392,7 @@ export async function makeShots(renderer, tl) {
       fxBegin(); still(J, 50); still(L, 49); fxEnd(); const mid = V(0, topY(49), 0); G.focus(mid, 16);
       aimC(cam, mid.clone().add(V(lerp(-1, 1, k), lerp(-2.6, -2.2, k), 19)), mid.clone().add(V(0, -0.6, 0)), 52);
       rider(J, juno, 50, lt, { expr: "happy", armA: [2.5, 0.3], armB: [2.4, 0.3] }); rider(L, lance, 49, lt, { expr: "sad" });
-      const wj = wordAt(sh, "s17", /^fifty/i, 0.3), wl = wordAt(sh, "s17", /^forty/i, 0.75);
+      const wj = wordAt(sh, "s17", /^fifty/i, 0.3), wl = wordAt(sh, "s17", /^lance/i, 0.2);
       kit.draw((g) => { const a = sm(0, 0.25, lt), x0 = 90, w = W - 180, y0 = 250, h = 560; g.save(); g.globalAlpha = a; g.fillStyle = "rgba(14,10,40,.94)"; g.beginPath(); g.roundRect(x0, y0, w, h, 44); g.fill(); g.strokeStyle = "#ffd23f"; g.lineWidth = 7; g.stroke();
         g.font = gfont(84); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffd23f"; g.fillText("HEIGHT", W / 2, y0 + 92); g.restore();
         [["JUNO", "50", "#ff8ac0", wj, "OUTER SPACE"], ["LANCE", "49", "#ffd23f", wl, "STRATOSPHERE"]].forEach(([nm, sc, col, t, z], i) => { const ra = sm(t - 0.1, t + 0.2, lt) * a, y = y0 + 230 + i * 190; if (ra <= 0) return; g.save(); g.globalAlpha = ra;

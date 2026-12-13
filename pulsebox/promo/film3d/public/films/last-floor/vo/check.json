@@ -28,5 +28,25 @@
   "sim": 0.883,
   "pesq": 4.11,
   "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.83,
+  "rate": 3.29,
+  "sim": 0.928,
+  "pesq": 3.67,
+  "heard": "still here find the fuses power the elevator go down"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 2.55,
+  "sim": 0.887,
+  "pesq": 4.05,
+  "heard": "max thirteen scared of nothing"
  }
 }
