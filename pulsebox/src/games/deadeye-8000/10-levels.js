@@ -82,7 +82,11 @@ function genLevel(n, opt = {}) {
     case 'holo': { const c = cnt(3, 10); for (let i = 0; i < c; i++) { const on = r.r(1.6 - d * .7, 2.6 - d * .9), off = r.r(.6, 1 + d * 1.2); tgt('holo', place(i, c, false), { on: Math.max(.8, on), off, ph: r.r(0, on + off) }); } break; }
     case 'balloons': { const c = cnt(4, 14); L.ceiling = 34 + d * 10; for (let i = 0; i < c; i++) { const p = place(i, c, false); tgt('balloon', p, { mv: { t: 'rise', sp: (1.4 + d * 2.6) * fast, ax: r.r(.5, 2), ph: r.r(0, TAU) }, delay: i * r.r(.8, 2.2 - d), col: r.i(0, 5) }); } L.escapes = d < .3 ? 2 : d < .7 ? 1 : 0; break; }
     case 'timed': { const c = cnt(4, 14); for (let i = 0; i < c; i++) { const air = r.chance(.4); tgt(air ? 'drone' : 'robot', place(i, c, air), { mv: mover(air ? 'drone' : 'robot', air) }); } break; }
-    case 'switches': { const c = cnt(3, 8); const order = r.shuffle([...Array(c).keys()]); for (let i = 0; i < c; i++) { const p = place(i, c, r.chance(.35)); if (p.y < 4) p.y = r.r(4, 9); tgt('switch', p, { order: order[i], mv: d > .45 && r.chance(.4) ? { t: 'strafe', ax: r.r(2, 5), sp: sp() * .5, ph: r.r(0, TAU) } : { t: 'static' } }); } break; }
+    case 'switches': { const c = cnt(3, 8); const order = r.shuffle([...Array(c).keys()]); const P0 = { x: 0, y: L.perchH, z: 0 }, gapS = size(1.2) * 2.4, sw = [];
+      for (let i = 0; i < c; i++) { let p = place(i, c, r.chance(.35)); if (p.y < 4) p.y = r.r(4, 9);
+        // no sign may sit in front of another one from where you shoot (a round would hit the wrong number)
+        for (let k = 0; k < 10 && sw.some(q => segDist(P0, p, q) < gapS || segDist(P0, q, p) < gapS); k++) { p = place(i, c, false); p.y = r.r(4, 14); p.x += r.r(-6, 6); }
+        sw.push(p); tgt('switch', p, { order: order[i], mv: d > .45 && r.chance(.4) ? { t: 'strafe', ax: r.r(2, 5), sp: sp() * .5, ph: r.r(0, TAU) } : { t: 'static' } }); } break; }
     case 'ammo': { const c = cnt(3, 10); for (let i = 0; i < c; i++) { const air = r.chance(.35); tgt(air ? 'drone' : 'robot', place(i, c, air), { mv: mover(air ? 'drone' : 'robot', air) }); } break; }
     case 'perfect': { const c = cnt(3, 7); for (let i = 0; i < c; i++) { const air = r.chance(.3); tgt(air ? 'drone' : 'robot', place(i, c, air), { mv: d > .3 ? mover(air ? 'drone' : 'robot', air) : { t: 'static' }, r: size(1.15) }); } L.mods.decoy = false; L.targets = L.targets.filter(t => !t.friendly); break; }
     case 'defend': {
@@ -184,13 +188,15 @@ function addCovers(L, r, d, n) {
     const ground = t.y === 0 && (!t.mv || t.mv.t === 'static');
     if (!ground || t.puzzle || t.friendly || !(t.k === 'robot' || t.k === 'holo')) continue;
     if (t.k === 'robot' && !r.chance(chance)) continue;
-    const kind = t.k === 'holo' || r.chance(.62) ? 'low' : 'high', c = coverFor(t, L.perchH, kind);
+    const kind = t.k === 'holo' || t.armor || r.chance(.62) ? 'low' : 'high', c = coverFor(t, L.perchH, kind);
     t.cover = c; t.vis = kind === 'low' ? 'head' : 'feet'; t.aim = kind === 'low' ? 1 : 2;
     // keep it only if this target still shows the right part and nothing else gets hidden by it
     const ok = !blocked(visPoint(t), t) && L.targets.every(q => q === t || !segBox(P, visPoint(q), c)) && Math.abs(c.x) < -c.z * 1.4;
     if (!ok) { delete t.cover; delete t.vis; delete t.aim; }
   }
 }
+// distance from point c to the segment a->b (only counts when c is between them)
+function segDist(a, b, c) { const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L2 = dx * dx + dy * dy + dz * dz || 1, t = ((c.x - a.x) * dx + (c.y - a.y) * dy + (c.z - a.z) * dz) / L2; if (t <= 0 || t >= 1) return Infinity; return Math.hypot(a.x + dx * t - c.x, a.y + dy * t - c.y, a.z + dz * t - c.z); }
 const sub3 = (a, b) => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }), add3 = (a, b) => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const norm3 = a => { const l = Math.hypot(a.x, a.y, a.z) || 1; return { x: a.x / l, y: a.y / l, z: a.z / l }; };
 // does the segment a->b pass through the axis-aligned box (wall)?
@@ -222,6 +228,8 @@ function validateLevel(L) {
   for (const t of L.targets) if (t.cover) { const vis = visPoint(t), hid = { x: t.x, y: (t.vis === 'head' ? ZCHEST : ZHEAD) * t.r, z: t.z };
     if (L.walls.some(w => segBox(P, vis, w)) || L.targets.some(q => q.cover && segBox(P, vis, q.cover))) bad.push('covered target cannot be seen');
     if (!segBox(P, hid, t.cover)) bad.push('cover does not hide the target'); }
+  const signs = L.targets.filter(t => t.k === 'switch' && t.mv.t === 'static'); for (const a of signs) for (const q of signs) if (a !== q && segDist(P, a, q) < q.r * 1.9) bad.push('sign hidden behind another');
+  for (const t of L.targets) if (t.armor && t.vis === 'feet') bad.push('armored target shows only its feet');
   if (L.mission === 'tourney' && !(L.rival && L.rival.length === 3)) bad.push('no rival scores');
   if (L.mission === 'boss' && !(L.boss && L.boss.cores >= 3)) bad.push('boss without cores');
   if (!['tourney', 'boss', 'defend'].includes(L.mission) && !L.targets.some(t => !t.friendly && !t.immune)) bad.push('no targets');

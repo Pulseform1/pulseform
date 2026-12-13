@@ -21,7 +21,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   P.mirrors = L.mirrors.map(m => { const o = mirrorModel(m); G.world.add(o); return { m, o }; });
   P.weights = L.weights.map(w => { const o = weightModel(w); G.world.add(o); const ob = { w, o, state: 'hang', y: w.y, vy: 0, hits: o.userData.hits, alive: true, isWeight: true }; return ob; });
   if (L.core) { const c = coreModel(); c.position.set(L.core.x, L.core.y, L.core.z); G.world.add(c); P.coreObj = { g: c, hits: c.userData.hits, alive: true, isCore: true, t: { k: 'core' } }; }
-  if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = L.boss.kind === 'dragon' ? PI : 0;   // face the perch (the wyrm is built head-first along -z) if (G.q.props >= .6) outlineObj(bm, 1.03); G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
+  if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = L.boss.kind === 'dragon' ? PI : 0; /* face the perch (the wyrm is built head-first along -z) */ if (G.q.props >= .6) outlineObj(bm, 1.03); G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
   // the blaster in your hands
   if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
   G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, -PI / 2 - .06, 0); G.vm.position.set(.42, -.36, -.85); G.cam.add(G.vm);
@@ -35,7 +35,7 @@ const isZombie = k => k === 'robot' || k === 'holo' || k === 'crawler' || k === 
 function addObj(t, r) {
   const P = PLAY; let g;
   switch (t.k) { case 'robot': g = robotModel(t, r); break; case 'drone': g = droneModel(t, r); break; case 'holo': g = holoModel(t, r); break; case 'balloon': g = balloonModel(t); break; case 'switch': g = switchModel(t); break; case 'crawler': g = crawlerModel(t); break; case 'popup': g = popupModel(t); break; default: g = robotModel(t, r); }
-  g.position.set(t.x, t.y, t.z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(-t.x, -t.z);   // face the perch g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.position.set(t.x, t.y, t.z); g.rotation.order = 'YXZ'; g.rotation.y = Math.atan2(-t.x, -t.z); /* face the perch */ g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   if (t.shield) { const sh = M('sph', new THREE.MeshBasicMaterial({ color: '#7fe8ff', transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }), 0, (isZombie(t.k) ? 1.4 : 0) * t.r, 0, 4.4 * t.r, 4.4 * t.r, 4.4 * t.r); g.add(sh); g.userData.shield = sh; }
   if (G.q.props >= .6) outlineObj(g);
   if (t.delay > 0) g.visible = false;
