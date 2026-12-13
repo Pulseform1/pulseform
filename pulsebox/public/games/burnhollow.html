@@ -392,6 +392,7 @@ const GAME = {
   function boom() { K.noise(.35, .22, 120); K.sfx(140, .3, 'sawtooth', .1, -90); }
 
   /* ---------- drawing the log and the fire ---------- */
+  let buf2 = null, bg3 = null, img2 = null, pix2 = null, f2x = 0, f2y = 0, f2w = 0, f2h = 0, p2x = 0, p2y = 0, p2w = 0, p2h = 0;
   let DEN = null, buf = null, bg2 = null, img = null, pix = null, LG = null, LT = null, LW = 0, LH = 0;
   const FR = new Uint8Array(256), FG = new Uint8Array(256), FB = new Uint8Array(256), FA = new Uint16Array(256);
   const WR = new Uint8Array(1024), WG = new Uint8Array(1024), WB = new Uint8Array(1024), WAV = new Int8Array(GW);
@@ -442,23 +443,28 @@ const GAME = {
       for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = (PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q]);
         if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
         for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const v = DEN[o + dx] + amp * (1 - d2 / (K3 + 1)); DEN[o + dx] = v > 255 ? 255 : v; } } }
-      const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], wob = K.t * 9;
-      for (let y = Math.max(1, mny - rad); y <= Math.min(vh - 2, mxy + rad); y++) for (let x = Math.max(1, mnx - rad); x <= Math.min(vw - 2, mxx + rad); x++) {
-        const o = y * vw + x, d0 = DEN[o], d = d0 + Math.sin(wob * .7 + x * .8 + y * .5) * 7; if (d < TH0) continue;
-        let r, gg, b; const gxd = DEN[o + 1] - DEN[o - 1], gyd = DEN[o + vw] - DEN[o - vw], sh = (gxd * .5 + gyd * .85) * .006, rim = gxd * gxd + gyd * gyd > 900 ? 0 : 1;
-        if (d < TH1) { const e = .55 + .25 * Math.sin(x * .9 - K.t * 13 + y * .4); r = c0[0] * e + 30; gg = c0[1] * e; b = c0[2] * e; }
-        else { const fy = y + viy + K.t * 22, fx = x + vix, n1 = (hsh(fx >> 2, fy >> 2) & 255) / 255, n2 = (hsh((fx + 2) >> 3, (fy + 4) >> 3) & 255) / 255, k = Math.min(1, Math.max(0, (d - 70) / 220 + (n1 - .5) * .22 + (n2 - .5) * .3 + sh * .1)); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; } }
-        if (d >= TH1) { if (sh > .45) { const k2 = Math.min(1, (sh - .2) * 3); r += (c2[0] - r) * k2 * .5; gg += (c2[1] - gg) * k2 * .5; b += (c2[2] - b) * k2 * .5; } else if (sh < -.25) { r *= .72; gg *= .72; b *= .72; } }
-        if (d0 > 140 && hsh((x + vix) >> 1, ((y + viy) >> 1) + (wob * .8 | 0) * 131) % 61 === 0) { r = c2[0]; gg = c2[1]; b = c2[2]; } else if (d0 > 170 && rim && hsh(x + vix, y + viy + (wob | 0) * 977) % 211 === 0) { r *= .6; gg *= .6; b *= .6; }
-        pix[o] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); }
-      const TL = 4 + Math.min(10, ST.stage * .7), ft = K.t, x0 = Math.max(1, mnx - rad), x1 = Math.min(vw - 2, mxx + rad), yb = Math.min(vh - 2, mxy + rad), yt = Math.max(1, mny - rad - TL - 6);
-      for (let x = x0; x <= x1; x++) { const wx = x + vix, L = TL * (.5 + .3 * Math.sin(wx * .9 + ft * 7) + .2 * Math.sin(wx * .37 - ft * 11)); let h = 0, em = 0;
-        for (let y = yb; y >= yt; y--) { const o = y * vw + x; if (DEN[o] >= TH1) { h = L; em = 6; continue; } if (DEN[o] >= TH0) continue;
-          if (h > 0) { h--; const f = h / L, sw = Math.sin((y + viy) * .5 + ft * 9 + wx * .2); if (f * 1.3 + sw * .25 < .2 || hsh(wx, (y + viy + ft * 26) | 0) % 9 === 0) continue;
-            const c = pix[o], a2 = Math.min(1, f * 1.4), cr = f > .55 ? c2 : c1, cd = f > .55 ? c1 : c0; const m = f > .55 ? (f - .55) / .45 : f / .55;
-            const tr = cd[0] + (cr[0] - cd[0]) * m, tg = cd[1] + (cr[1] - cd[1]) * m, tb = cd[2] + (cr[2] - cd[2]) * m; const r0 = c & 255, g0 = c >> 8 & 255, b0 = c >> 16 & 255;
-            pix[o] = 0xff000000 | (b0 + (tb - b0) * a2) << 16 | (g0 + (tg - g0) * a2) << 8 | (r0 + (tr - r0) * a2); }
-          else if (em > 0) { em--; if (hsh(wx, (y + viy + ft * 18) | 0) % 53 === 0) pix[o] = 0xff000000 | c2[2] << 16 | c2[1] << 8 | c2[0]; } } } }
+      // the flame itself is drawn on its own layer at half the cell size, with the density smoothed between cells
+      const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], ft = K.t, W2 = vw * 2;
+      if (!buf2 || buf2.width !== W2 || buf2.height !== vh * 2) { buf2 = document.createElement('canvas'); buf2.width = W2; buf2.height = vh * 2; bg3 = buf2.getContext('2d'); img2 = bg3.createImageData(W2, vh * 2); pix2 = new Uint32Array(img2.data.buffer); }
+      if (f2w) { for (let y = f2y; y < f2y + f2h; y++) pix2.fill(0, y * W2 + f2x, y * W2 + f2x + f2w); }
+      const TL = 2 * (4 + Math.min(10, ST.stage * .7)), X0 = Math.max(2, (mnx - rad) * 2), X1 = Math.min(W2 - 4, (mxx + rad) * 2 + 1), Y0 = Math.max(2, (mny - rad) * 2), Y1 = Math.min(vh * 2 - 4, (mxy + rad) * 2 + 1), YT = Math.max(2, Y0 - TL - 12);
+      f2w = 0; if (X1 > X0 && Y1 > Y0) { f2x = X0; f2y = YT; f2w = X1 - X0 + 1; f2h = Y1 - YT + 1; }
+      const VN = (x, y) => { const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), a = hsh(ix, iy) & 255, b = hsh(ix + 1, iy) & 255, c = hsh(ix, iy + 1) & 255, e = hsh(ix + 1, iy + 1) & 255; return ((a + (b - a) * ux) * (1 - uy) + (c + (e - c) * ux) * uy) / 255; };
+      const D = (X, Y) => { const fx = X * .5 - .25, fy = Y * .5 - .25, ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, o = iy * vw + ix; return (DEN[o] * (1 - ax) + DEN[o + 1] * ax) * (1 - ay) + (DEN[o + vw] * (1 - ax) + DEN[o + vw + 1] * ax) * ay; };
+      for (let X = X0; X <= X1; X++) { const wx = X + vix * 2, Ln = TL * (.5 + .3 * Math.sin(wx * .45 + ft * 7) + .2 * Math.sin(wx * .19 - ft * 11)); let h = 0, em = 0;
+        for (let Y = Y1; Y >= YT; Y--) { const O = Y * W2 + X, d0 = D(X, Y), wy = Y + viy * 2, fy = wy + ft * 40;
+          const d = d0;
+          if (d >= TH0 && !(h > 0 && d < TH1 + 18)) {
+            if (d0 > TH1 + 40) { h = Ln; em = 8; } else if (h > 0) h = Math.max(0, h - 3); let r, gg, b;
+            if (d < TH1 + 36) { const t2 = (d - TH0) / (TH1 + 36 - TH0); r = c0[0] + (c1[0] * .85 - c0[0]) * t2; gg = c0[1] + (c1[1] * .85 - c0[1]) * t2; b = c0[2] + (c1[2] * .85 - c0[2]) * t2; pix2[O] = ((255 * t2 * Math.sqrt(t2)) | 0) << 24 | (b | 0) << 16 | (gg | 0) << 8 | (r | 0); continue; }
+            else { const n = VN(wx * .09, fy * .07) * .65 + VN(wx * .23 + 50, fy * .2) * .35 - .5;
+              const k = Math.min(1, Math.max(0, (d - 70) / 220 + n * .5)); if (k < .55) { const m = k / .55; r = c1[0] * (.7 + .3 * m); gg = c1[1] * (.7 + .3 * m); b = c1[2] * (.7 + .3 * m); } else { const m = (k - .55) / .45; r = c1[0] + (c2[0] - c1[0]) * m; gg = c1[1] + (c2[1] - c1[1]) * m; b = c1[2] + (c2[2] - c1[2]) * m; }
+              if (d0 > 150 && hsh(wx, (fy | 0)) % 97 === 0) { r = c2[0]; gg = c2[1]; b = c2[2]; } }
+            pix2[O] = 0xff000000 | (b > 255 ? 255 : b) << 16 | (gg > 255 ? 255 : gg) << 8 | (r > 255 ? 255 : r); continue; }
+          if (h > 0) { h--; const f = h / Ln; if (f < .12 || d0 > TH0 * .6 || hsh(wx, (wy + ft * 52) | 0) % 13 === 0) continue;
+            const cr = f > .55 ? c2 : c1, cd = f > .55 ? c1 : c0, m = f > .55 ? (f - .55) / .45 : f / .55, a2 = Math.min(1, f * 1.5);
+            pix2[O] = ((a2 * 255) | 0) << 24 | (cd[2] + (cr[2] - cd[2]) * m) << 16 | (cd[1] + (cr[1] - cd[1]) * m) << 8 | (cd[0] + (cr[0] - cd[0]) * m); }
+          else if (em > 0) { em--; if (hsh(wx, (wy + ft * 36) | 0) % 260 === 0) pix2[O] = 0xff000000 | c2[2] << 16 | c2[1] << 8 | c2[0]; } } } }
     for (let k = 0; k < steam.length; k += 3) { const x = (steam[k] | 0) - vix, y = (steam[k + 1] | 0) - viy; if (x < 0 || y < 0 || x >= vw || y >= vh) continue; const o = y * vw + x, a = steam[k + 2] * .45, c = pix[o]; const r = c & 255, gg = c >> 8 & 255, b = c >> 16 & 255; pix[o] = 0xff000000 | (b + (190 - b) * a) << 16 | (gg + (185 - gg) * a) << 8 | (r + (180 - r) * a); }
     // loose bits: falling char, cinders on their way to you
     for (const d of debris) { const x = (d.x | 0) - vix, y = (d.y | 0) - viy; if (x >= 0 && y >= 0 && x < vw && y < vh) pix[y * vw + x] = d.l > 1.2 ? 0xff30a0ff : 0xff181c22; }
@@ -466,6 +472,8 @@ const GAME = {
     for (const s of sparks) { const x = (s.x | 0) - vix, y = (s.y | 0) - viy; if (x >= 1 && y >= 1 && x < vw - 1 && y < vh - 1) { const o = y * vw + x; pix[o] = sc; pix[o + ((s.t * 20 | 0) & 1 ? 1 : vw)] = sc2; } }
     bg2.putImageData(img, 0, 0); g.imageSmoothingEnabled = false;
     g.drawImage(buf, v.x0 - (vfx - vix) * CS, v.y0 - (vfy - viy) * CS, vw * CS, vh * CS);
+    if (buf2 && p2w) { bg3.clearRect(p2x, p2y, p2w, p2h); p2w = 0; }
+    if (buf2 && f2w) { bg3.putImageData(img2, 0, 0, f2x, f2y, f2w, f2h); p2x = f2x; p2y = f2y; p2w = f2w; p2h = f2h; g.drawImage(buf2, v.x0 - (vfx - vix) * CS, v.y0 - (vfy - viy) * CS, vw * CS, vh * CS); }
   }
 
   /* ---------- drawing the guy and the gun ---------- */
