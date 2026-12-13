@@ -41,14 +41,14 @@
   const submit = e => { for (let i = 1; i < e.length; i++) if (typeof e[i] === 'number') e[i] = q2(e[i]); outE.push(e); };
   const myBoom = (x, y, z, r) => { FX.boom(x, y, z, r, true); submit(['s', x, y, z, r]); };
   function runEdit(e, pid) {
-    const out = applyEdit(e); if (!G) return out; if (online && G.log.length < 9000) G.log.push([pid, e]);
+    if (G) G.eseq = (G.eseq || 0) + 1; const out = applyEdit(e); if (!G) return out; if (online && G.log.length < 9000) G.log.push([pid, e]);
     FX.edit(e, out, pid);
     if (out.n) { G.blocks[pid] = (G.blocks[pid] || 0) + out.n;
       if (pid === myId) { const S = G.stat; S.n += out.n; S.cash += out.val / 10; if (out.n > S.big) S.big = out.n; if (out.fall > S.fall) S.fall = out.fall; G.combo = G.comboT > 0 ? Math.min(40, G.combo + 1) : 1; G.comboT = 3; G.score += Math.round(out.n * (1 + (G.combo - 1) * .1)); } }
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
       if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 55); else hurtMe(k * 85, e[1], e[3]); }
       if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 55); } }
-    if (e[0] === 's' && !e[5] && out.n && isAuth()) { for (let i = 0; i < 80 && G.fires.length < 14; i++) { const a = rnd() * TAU, b = (rnd() - .3) * 1.6, d = e[4] * (1 + rnd() * .9), x = Math.floor((e[1] + Math.cos(a) * Math.cos(b) * d) / BS), y = Math.floor((e[2] + Math.sin(b) * d) / BS), z = Math.floor((e[3] + Math.sin(a) * Math.cos(b) * d) / BS), m = getB(x, y, z); if (m === 5 || m === 14) { G.fires.push({ x, y, z, t: .5 + rnd(), n: 7 }); i += 30; } } }
+    if (e[0] === 's' && !e[5] && out.n && isAuth()) { for (let i = 0; i < 80 && G.fires.length < 14; i++) { const a = rnd() * TAU, b = (rnd() - .3) * 1.6, d = e[4] * (1 + rnd() * .9), x = Math.floor((e[1] + Math.cos(a) * Math.cos(b) * d) / BS), y = Math.floor((e[2] + Math.sin(b) * d) / BS), z = Math.floor((e[3] + Math.sin(a) * Math.cos(b) * d) / BS), m = getB(x, y, z); if (m === 5 || m === 14 || m === 24 || m === 28 || m === 29 || m === 30) { G.fires.push({ x, y, z, t: .5 + rnd(), n: 7 }); i += 30; } } }
     if (out.fuel.length && isAuth()) { const f = out.fuel, n = f.length / 3; for (const k of n > 2 ? [0, n >> 1, n - 1] : [0]) G.chain.push({ t: .14 + G.chain.length * .09, x: (f[k * 3] + .5) * BS, y: (f[k * 3 + 1] + .5) * BS, z: (f[k * 3 + 2] + .5) * BS, r: 4.2 }); }
     return out;
   }
@@ -119,8 +119,10 @@
     if (hitBox(nx, ME.y, ME.z)) { if (ME.gnd && !hitBox(nx, ME.y + .55, ME.z)) ME.y += .55; else { nx = ME.x; ME.vx = 0; } }
     if (hitBox(nx, ME.y, nz)) { if (ME.gnd && !hitBox(nx, ME.y + .55, nz)) ME.y += .55; else { nz = ME.z; ME.vz = 0; } }
     ME.x = cl(nx, 1, NX * BS - 1); ME.z = cl(nz, 1, NZ * BS - 1);
-    const ny = ME.y + ME.vy * dt;
-    if (hitBox(ME.x, ny, ME.z)) { if (ME.vy < 0) { ME.y = (Math.floor(ny / BS) + 1) * BS; ME.gnd = true; } ME.vy = 0; } else { ME.y = ny; ME.gnd = false; }
+    const ny = ME.y + ME.vy * dt, feet = y => solidAt(ME.x - .3, y, ME.z - .3) || solidAt(ME.x + .3, y, ME.z - .3) || solidAt(ME.x - .3, y, ME.z + .3) || solidAt(ME.x + .3, y, ME.z + .3);
+    if (ME.vy <= 0 && feet(ny - .001)) { ME.y = Math.max(ny, (Math.floor((ny - .001) / BS) + 1) * BS); ME.vy = 0; ME.gnd = true; }
+    else if (ME.vy > 0 && hitBox(ME.x, ny, ME.z)) { ME.vy = 0; ME.gnd = false; }
+    else { ME.y = ny; ME.gnd = false; }
     if (ME.y < SEA - 1.1) { ME.y = SEA - 1.1; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; }
   }
   /* ----- vehicles: the one you drive is worked out here; others come over the net ----- */
@@ -172,8 +174,29 @@
   }
   // an empty helicopter settles to the ground, an empty jet in the air comes down
   function idleVeh(v, dt) { if (v.k === 'heli' && !v.dead) { const gy = Math.max(topAt(v.x, v.z, v.y + .6), SEA); if (v.y > gy + .02) { v.vy = Math.max(-12, v.vy - 9 * dt); v.y = Math.max(gy, v.y + v.vy * dt); v.x += v.vx * dt; v.z += v.vz * dt; v.vx *= .98; v.vz *= .98; } else { v.vy = 0; v.pitch = lp(v.pitch, 0, 4 * dt); v.roll = lp(v.roll, 0, 4 * dt); } }
+    if (v.k === 'jet' && v.air && !v.dead && v.grace > 0) { v.grace -= dt; const d = fwd(v.yaw, 0); v.x += d[0] * v.sp * dt; v.z += d[2] * v.sp * dt; return; }
     if (v.k === 'jet' && v.air && !v.dead && isAuth()) { v.pitch = Math.max(-.9, v.pitch - .5 * dt); const d = fwd(v.yaw, v.pitch); v.x += d[0] * v.sp * dt; v.y += d[1] * v.sp * dt; v.z += d[2] * v.sp * dt; if (v.y <= Math.max(topAt(v.x, v.z, v.y + 1), SEA) || solidAt(v.x, v.y + .5, v.z)) killVeh(v); }
     if (v.k === 'tank' && !v.dead) { const gy = Math.max(topAt(v.x, v.z, v.y + 1.45), SEA - 1.2); if (gy < v.y - .05) v.y = Math.max(gy, v.y - 14 * dt); } }
+  /* ----- the spawn menu: a vehicle in front of you (a jet already flying, with you in it). The host numbers every
+     new vehicle so all screens agree; wrecked ones that were spawned do not come back ----- */
+  const canSpawn = () => !!G && (G.mode === 'sandbox' || G.mode === 'free') && !G.over;
+  function spawnSpot(k) {
+    const f = fwd(ME.yaw), gy = Math.max(topAt(ME.x, ME.z, ME.y + 1), SEA);
+    if (k === 'jet') return { x: ME.x - f[0] * 4, y: Math.max(ME.y, gy) + 38, z: ME.z - f[2] * 4, yaw: ME.yaw, air: 1 };
+    if (k === 'boat') { for (let r = 6; r <= 70; r += 4) for (let a = 0; a < 16; a++) { const an = ME.yaw + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * TAU / 16, d = fwd(an), x = ME.x + d[0] * r, z = ME.z + d[2] * r; let ok = true; for (const o of [[0, 0], [3, 0], [-3, 0], [0, 4], [0, -4]]) if (topAt(x + o[0], z + o[1], SEA + 1.5) > SEA - .3) { ok = false; break; } if (ok) return { x, y: SEA, z, yaw: ME.yaw }; } return null; }
+    for (let r = 7; r <= 16; r += 1.5) { const x = ME.x + f[0] * r, z = ME.z + f[2] * r, y = topAt(x, z, ME.y + 4); let ok = y > SEA - .2 && Math.abs(y - ME.y) < 3.2; if (ok) for (const o of [[2, 0], [-2, 0], [0, 3], [0, -3]]) if (Math.abs(topAt(x + o[0], z + o[1], ME.y + 4) - y) > 1.6 || solidAt(x + o[0], y + 1.5, z + o[1])) { ok = false; break; } if (ok) return { x, y, z, yaw: ME.yaw + Math.PI / 2 }; }
+    return k === 'heli' ? { x: ME.x + f[0] * 9, y: gy + 12, z: ME.z + f[2] * 9, yaw: ME.yaw } : null;
+  }
+  function reqSpawn(k) {
+    if (!canSpawn() || ME.dead) return; if (G.vehs.filter(v => v.pad.temp && !v.dead).length >= 12) { toast('Twelve is the limit: wreck some first'); FX.snd('no'); return; }
+    const s = spawnSpot(k); if (!s) { toast(k === 'boat' ? 'No water near enough for a boat' : 'No room here: find open ground'); FX.snd('no'); return; }
+    const m = { k, x: q2(s.x), y: q2(s.y), z: q2(s.z), yaw: q2(s.yaw), air: s.air ? 1 : 0, by: myId };
+    if (!online || MP.isHost()) addSpawned(Object.assign(m, { id: G.vehs.length + 1 }), true); else MP.to(MP.hostId, Object.assign({ t: 'vq' }, m));
+  }
+  function addSpawned(m, bcast) {
+    if (!G || m.id !== G.vehs.length + 1 || !VEH[m.k]) return; const v = mkVeh(m.id - 1, { k: m.k, x: m.x, y: m.y, z: m.z, yaw: m.yaw, temp: 1 }); if (m.air) { v.air = true; v.sp = 52; v.grace = 2; } if (m.dead) v.dead = 1e9;
+    G.vehs.push(v); if (bcast && online) MP.send(Object.assign({}, m, { t: 'vs' })); if (!m.dead) { FX.snd("spawn"); if (X) puffRing(v); } if (m.by === myId && m.air && !ME.veh && !ME.dead) enterVeh(v);
+  }
   function nearVeh() { let best = null, bd = 5.5; for (const v of G.vehs) if (!v.dead && !v.drv) { const d = Math.hypot(v.x - ME.x, v.y - ME.y, v.z - ME.z); if (d < bd) { bd = d; best = v; } } return best; }
   /* ----- one step of the match (60 a second) ----- */
   function simTick(dt) {
@@ -181,10 +204,10 @@
     if (ME.dead) { ME.dead -= dt; if (ME.dead <= 0) { spawnMe(G.cfg.seat || 0); FX.snd('spawn'); } }
     else if (ME.veh) { driveVeh(ME.veh, dt); if (ME.veh) { ME.x = ME.veh.x; ME.y = ME.veh.y; ME.z = ME.veh.z; } }
     else { stepMe(dt); if (!G.over) footWeapons(dt); }
-    for (const v of G.vehs) { if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else idleVeh(v, dt); } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
+    for (const v of G.vehs) { if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else idleVeh(v, dt); } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
     for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone);
     stepCalls(dt);
     if (isAuth()) { for (const c of G.chain) { c.t -= dt; if (c.t <= 0) { c.done = 1; hostEdit(['s', q2(c.x), q2(c.y), q2(c.z), c.r], 0); } } if (G.chain.length) G.chain = G.chain.filter(c => !c.done); if (G.chain.length > 40) G.chain.length = 40; }
-    if (isAuth() && G.fires.length) { for (const f of G.fires) { f.t -= dt; if (f.t > 0) continue; hostEdit(['s', (f.x + .5) * BS, (f.y + .5) * BS, (f.z + .5) * BS, .9, 3], 0); let moved = false; for (let i = 0; i < 16 && !moved; i++) { const x = f.x + ((rnd() * 5) | 0) - 2, y = f.y + ((rnd() * 5) | 0) - 2, z = f.z + ((rnd() * 5) | 0) - 2, m = getB(x, y, z); if (m === 5 || m === 14) { f.x = x; f.y = y; f.z = z; moved = true; } } if (!moved || --f.n <= 0) f.dead = 1; else f.t = .45 + rnd() * .5; } G.fires = G.fires.filter(f => !f.dead); }
+    if (isAuth() && G.fires.length) { for (const f of G.fires) { f.t -= dt; if (f.t > 0) continue; hostEdit(['s', (f.x + .5) * BS, (f.y + .5) * BS, (f.z + .5) * BS, .9, 3], 0); let moved = false; for (let i = 0; i < 16 && !moved; i++) { const x = f.x + ((rnd() * 5) | 0) - 2, y = f.y + ((rnd() * 5) | 0) - 2, z = f.z + ((rnd() * 5) | 0) - 2, m = getB(x, y, z); if (m === 5 || m === 14 || m === 24 || m === 28 || m === 29 || m === 30) { f.x = x; f.y = y; f.z = z; moved = true; } } if (!moved || --f.n <= 0) f.dead = 1; else f.t = .45 + rnd() * .5; } G.fires = G.fires.filter(f => !f.dead); }
     flushEdits();
   }

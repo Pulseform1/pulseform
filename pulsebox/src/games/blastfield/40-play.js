@@ -1,5 +1,5 @@
   /* ---------- the match: modes, missions, input, the HUD and the menus (drawn on the kit's 2D canvas, over the 3D view) ---------- */
-  let scr = 'menu', panel = 'home', zones = [], toasts = [], paused = false, locked = false, mini = null, miniT = 0, mx = 640, my = 360, acc = 0, lastDraw = 0, onMode = 'free', onMis = 0;
+  let spawnOpen = false, misMap = 'rust', onMap = 'rust', scr = 'menu', panel = 'home', zones = [], toasts = [], paused = false, locked = false, mini = null, miniT = 0, mx = 640, my = 360, acc = 0, lastDraw = 0, onMode = 'free', onMis = 0;
   const keys = {};
   const TC = { on: false, mid: -1, x0: 0, y0: 0, kx: 0, ky: 0, f: 0, s: 0, lid: -1, lx: 0, ly: 0, fire: 0, alt: 0, jump: 0, down: 0, btn: {} };
   const MISSIONS = [
@@ -11,6 +11,18 @@
     { n: 'Dam Buster', d: 'Break the dam on the north shore and let the water out.', tg: 'dam', need: .35, time: 260, pay: 1000 },
     { n: 'Skyline', d: 'Bring down the tallest tower in town.', tg: 'skyline', need: .6, time: 260, pay: 1200 },
     { n: 'Total Loss', d: 'Destroy 25,000 blocks, anywhere, any way.', count: 25000, time: 200, pay: 1500 },
+    { n: 'Smokestack', d: 'Bring down the factory chimney on the west side.', tg: 'chimney', need: .5, time: 160, pay: 800 },
+    { n: 'Fuel Stop', d: 'Blow up the filling station by the factory.', tg: 'gas', need: .45, time: 160, pay: 900 },
+    { n: 'Crane Drop', d: 'Topple the tower crane at the building site downtown.', tg: 'crane', need: .45, time: 200, pay: 1300 },
+    { n: 'Timber Mill', d: 'Flatten the red sawmill and its water tower.', tg: 'mill', need: .55, time: 200, pay: 900, map: 'frost' },
+    { n: 'Lift Closed', d: 'Bring down the ski lift up the mountain.', tg: 'lift', need: .4, time: 220, pay: 1100, map: 'frost' },
+    { n: 'Wind Down', d: 'Topple the three wind turbines up on the mountain.', tg: 'turbines', need: .4, time: 240, pay: 1300, map: 'frost' },
+    { n: 'Rock Crusher', d: 'Wreck the crusher plant and its silos on the rim of the pit.', tg: 'crusher', need: .5, time: 220, pay: 1100, map: 'sun' },
+    { n: 'Last Train', d: 'Drop the train off the wooden trestle over the canyon.', tg: 'trestle', need: .4, time: 200, pay: 1000, map: 'sun' },
+    { n: 'Digger Down', d: 'Wreck the giant bucket-wheel digger in the pit.', tg: 'excavator', need: .5, time: 220, pay: 1300, map: 'sun' },
+    { n: 'Oil Fire', d: 'Bring down both oil derricks on the east flats.', tg: 'derricks', need: .45, time: 200, pay: 1100, map: 'sun' },
+    { n: 'Big Wheel', d: 'Bring down the big wheel by the south shore.', tg: 'wheel', need: .45, time: 200, pay: 1200 },
+    { n: 'Lights Out', d: 'Topple the striped lighthouse on the west coast.', tg: 'lighthouse', need: .5, time: 180, pay: 1000 },
   ];
   function toast(s) { toasts.push({ s, t: 3.2 }); if (toasts.length > 4) toasts.shift(); }
   function loadSave() { if (K.save.bf) { const o = K.save.bf; Object.assign(SV, o); SV.own = Object.assign({ rifle: 1 }, o.own || {}); SV.stars = o.stars || {}; SV.up = o.up || {}; } }
@@ -22,11 +34,11 @@
     g.putImageData(im, 0, 0); miniT = 6;
   }
   function startGame(cfg) {
-    if (!ready) return; if (worldEdits > 0 || worldSeed !== 7 || !W) { genWorld(7); allDirty(); } buildMini(); clearModels();
+    if (!ready) return; const mp = MAPS[cfg.map] ? cfg.map : 'rust'; cfg.map = mp; if (worldEdits > 0 || worldSeed !== 7 || worldMap !== mp || !W) { genWorld(7, mp); allDirty(); } applyEnv(mp); buildMini(); clearModels();
     newMatch(cfg); G.flood = 0; G.chk = 0; G.cnt0 = cfg.mission != null && MISSIONS[cfg.mission].tg ? LM.cnt[MISSIONS[cfg.mission].tg] : 0;
     if (cfg.mode === 'daily') { const R = mulberry(cfg.day * 7919 + 13), pool = ['rocket', 'glaunch', 'sticky', 'shotgun', 'minigun', 'charge', 'cutter', 'lance', 'mortar'], L = ['rifle']; while (L.length < 4) { const k = pool[(R() * pool.length) | 0]; if (!L.includes(k)) L.push(k); } G.load = L; const sp = [[128, 196], [110, 205], [125, 150], [95, 110], [228, 150]][(R() * 5) | 0]; ME.x = sp[0]; ME.z = sp[1]; ME.y = topAt(sp[0], sp[1], 40) + .05; }
     scr = 'play'; paused = false; toasts.length = 0; acc = 0; for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; lockNow();
-    toast(cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : 'Sandbox: break anything. E gets in vehicles.');
+    toast(cfg.mode === 'team' ? 'Base Battle: blow up the core inside the other fort. Yours is behind you.' : cfg.mode === 'mission' || cfg.mode === 'coop' ? MISSIONS[cfg.mission].d : cfg.mode === 'daily' ? 'Daily Demolition: wreck as much as you can in 90 seconds' : cfg.mode === 'race' ? 'Wreck Race: most blocks destroyed wins' : MAPS[mp].n + ': break anything. V spawns vehicles, E gets in.');
   }
   function lockNow() { try { const p = document.getElementById('cv').requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
   function endRound(win) {
@@ -52,18 +64,20 @@
   function readInput() {
     const v = ME.veh; IN.f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); IN.s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); IN.jump = keys.Space ? 1 : 0; IN.sprint = !v && (keys.ShiftLeft || keys.ShiftRight) ? 1 : 0;
     IN.down = keys.ShiftLeft || keys.ControlLeft || keys.KeyC ? 1 : 0; IN.bomb = keys.Space || keys.KeyB ? 1 : 0;
-    if (TC.on) { IN.f = cl(IN.f + TC.f, -1, 1); IN.s = cl(IN.s + TC.s, -1, 1); IN.jump = IN.jump || TC.jump; IN.bomb = IN.bomb || TC.jump; IN.down = IN.down || TC.down; IN.fire = TC.fire; IN.alt = TC.alt; if (!v && Math.hypot(TC.f, TC.s) > .96) IN.sprint = 1; } if (G.over || paused) { IN.f = IN.s = IN.jump = IN.fire = IN.alt = IN.bomb = 0; }
+    if (TC.on) { IN.f = cl(IN.f + TC.f, -1, 1); IN.s = cl(IN.s + TC.s, -1, 1); IN.jump = IN.jump || TC.jump; IN.bomb = IN.bomb || TC.jump; IN.down = IN.down || TC.down; IN.fire = TC.fire; IN.alt = TC.alt; if (!v && Math.hypot(TC.f, TC.s) > .96) IN.sprint = 1; } if (G.over || paused || spawnOpen) { IN.f = IN.s = IN.jump = IN.fire = IN.alt = IN.bomb = 0; }
   }
   function keyEvent(code, down) {
     keys[code] = down; if (!down || scr !== 'play' || !G || G.over || paused) return;
+    if (spawnOpen) { const i = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(code); if (i >= 0) { openSpawn(false); reqSpawn(['tank', 'heli', 'jet', 'boat'][i]); } else if (code === 'KeyV') openSpawn(false); return; }
     if (code === 'KeyE' && !ME.dead) { if (ME.veh) { if (ME.veh.k === 'jet' && ME.veh.air) toast('Ejected!'); leaveVeh(ME.veh.air); } else { const v = nearVeh(); if (v) enterVeh(v); } }
+    else if (code === 'KeyV' && canSpawn()) { openSpawn(true); return; }
     else if (code === 'KeyG') throwNade(); else if (code === 'KeyX') popStickies();
     else if (code === 'KeyQ') { ME.wi = (ME.wi + 1) % owned().length; ME.chg = 0; } else if (/^Digit[1-9]$/.test(code)) { const i = +code.slice(5) - 1; if (i < owned().length) { ME.wi = i; ME.chg = 0; } }
     else if (code === 'KeyR' && G.mode === 'sandbox') { toast('Town rebuilt'); const cfg = G.cfg; startGame(cfg); }
   }
   function mouseLook(e) { if (!locked || scr !== 'play' || paused || !G) return; const s = .0022 * (SV.sens || 1); ME.yaw -= e.movementX * s; ME.pitch = cl(ME.pitch - e.movementY * s * (SV.inv ? -1 : 1), -1.5, 1.5); }
   function bindInput() {
-    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.getElementById('cv'); if (!locked) { IN.fire = IN.alt = 0; if (scr === 'play' && G && !G.over) paused = true; } else paused = false; });
+    document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === document.getElementById('cv'); if (!locked) { IN.fire = IN.alt = 0; if (scr === 'play' && G && !G.over && !spawnOpen) paused = true; } else paused = false; });
     document.addEventListener('mousemove', mouseLook);
     document.addEventListener('mousedown', e => { if (!locked || scr !== 'play') return; if (e.button === 0) IN.fire = 1; else if (e.button === 2) IN.alt = 1; });
     document.addEventListener('mouseup', e => { if (e.button === 0) IN.fire = 0; else if (e.button === 2) IN.alt = 0; });
@@ -102,6 +116,7 @@
   const mmss = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   /* ----- the HUD ----- */
   function drawHud(g) {
+    if (X && X.loadN) { box2(g, 450, 300, 380, 62, .82); tx(g, 'Building ' + MAPS[worldMap].n + '...  ' + Math.round((1 - dirty.size / X.loadN) * 100) + '%', 640, 331, 18, '#fff'); }
     const V = K.view, v = ME.veh, S = G.stat, L = V.x0 + 22, Rr = V.x1 - 22, T = V.y0 + 18, Bm = V.y1 - 20;
     if (!G.over && !paused) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } else { const sp = 6 + ME.chg * 10; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(640 + a * sp, 360 + b * sp); g.lineTo(640 + a * (sp + 8), 360 + b * (sp + 8)); } g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } }
     // top left: cash and score
@@ -124,25 +139,34 @@
     // bottom left: health, jetpack, vehicle
     box2(g, L, Bm - 64, 270, 64, .6); tx(g, 'HP', L + 14, Bm - 44, 14, '#fff', 'left'); bar(g, L + 46, Bm - 51, 206, 14, ME.hp / 100, ME.hp > 35 ? '#6fe06a' : '#ff5a4a');
     if (v) { tx(g, VEH[v.k].n.toUpperCase(), L + 14, Bm - 20, 13, '#ffd76a', 'left'); bar(g, L + 130, Bm - 26, 122, 12, v.hp / VEH[v.k].hp, '#ffd76a'); } else { tx(g, 'JET', L + 14, Bm - 20, 13, '#39d0ff', 'left'); bar(g, L + 56, Bm - 26, 196, 12, ME.fuel / 2.2, '#39d0ff'); }
-    // bottom right: what you are holding, or the vehicle's guns
+    // bottom right: what you are holding, or the vehicle's guns (on a touch screen it moves up under the map, out of the buttons' way)
+    g.save(); if (TC.on) g.translate(0, T + 168 - (Bm - 84));
     box2(g, Rr - 330, Bm - 84, 330, 84, .6);
     if (v) { const t = { tank: ['Cannon', 'Machine gun', ''], heli: ['Gun', 'Rockets', 'Space up, Shift down'], jet: ['Cannon', 'Rockets', 'Space: bombs  W: boost'], boat: ['Deck gun', 'Torpedo', ''] }[v.k]; tx(g, 'Click: ' + t[0], Rr - 314, Bm - 62, 16, '#fff', 'left'); tx(g, 'Right click: ' + t[1], Rr - 314, Bm - 40, 16, '#fff', 'left'); tx(g, t[2] ? t[2] + '   E: out' : 'E: get out', Rr - 314, Bm - 18, 13, '#9fb3c8', 'left', true);
       if (v.k === 'jet' || v.k === 'heli') { tx(g, Math.round(v.k === 'jet' ? v.sp * 3.6 : Math.hypot(v.vx, v.vz) * 3.6) + ' km/h', Rr - 16, Bm - 62, 16, '#39d0ff', 'right'); tx(g, 'ALT ' + Math.round(v.y - SEA), Rr - 16, Bm - 40, 16, '#39d0ff', 'right'); } else if (v.k === 'tank') bar(g, Rr - 110, Bm - 68, 94, 10, 1 - Math.max(0, v.cd) / 1.9, '#ffb02e'); }
     else { const o = owned(), k = curW(), w = WPN[k]; tx(g, w.n.toUpperCase(), Rr - 16, Bm - 60, 22, '#fff', 'right'); if (w.beam) bar(g, Rr - 216, Bm - 40, 200, 10, ME.heat, ME.over ? '#ff4a3a' : '#ff9a3a'); else if (w.lance) bar(g, Rr - 216, Bm - 40, 200, 10, ME.cd > 0 ? 1 - ME.cd / w.rate : ME.chg, ME.cd > 0 ? '#5a6878' : '#6ff0ff'); else if (w.rate >= 1) bar(g, Rr - 216, Bm - 40, 200, 10, 1 - Math.max(0, ME.cd) / w.rate, '#ffb02e');
       const n = o.length; for (let i = 0; i < n; i++) { const xx = Rr - 16 - (n - i) * 25; g.fillStyle = i === ME.wi % n ? GAME.accent : 'rgba(255,255,255,.25)'; rr(g, xx, Bm - 24, 21, 17, 4); g.fill(); g.font = '11px ' + FONT; g.textAlign = 'center'; g.fillStyle = i === ME.wi % n ? '#0d1520' : '#fff'; g.fillText(i + 1, xx + 10.5, Bm - 15); }
       const st = G.projs.reduce((a, p) => a + (p.own && p.k === 'sticky' && p.stuck && !p.fuse ? 1 : 0), 0); if (st) tx(g, 'X: set off ' + st, Rr - 314, Bm - 60, 14, '#ff9a3a', 'left', true); }
+    g.restore();
     // prompts in the middle
     if (!G.over && !paused) { const nv = !v && !ME.dead ? nearVeh() : null; if (nv) { box2(g, 540, 440, 200, 40, .65); tx(g, 'E   ' + VEH[nv.k].n.toUpperCase(), 640, 461, 18, '#ffd76a'); }
       if (v && v.k === 'jet') { if (FX.warn) tx(g, 'TURN BACK', 640, 250, 34, '#ff5a3a'); else if (v.air && v.pitch < -.1 && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 30 && Math.sin(G.t * 14) > 0) tx(g, 'PULL UP', 640, 250, 34, '#ff5a3a'); else if (!v.air && v.sp < 2) tx(g, 'Hold W to take off', 640, 250, 22, '#fff'); }
       if (ME.dead) { tx(g, 'KNOCKED OUT', 640, 300, 44, '#ff6a5a'); tx(g, 'Back at base in ' + Math.ceil(ME.dead), 640, 346, 18, '#fff', 'center', true); }
       for (const c of G.calls) if (c.k === 'orbital') tx(g, 'ORBITAL STRIKE IN ' + Math.max(0, c.t).toFixed(1), 640, 210, 24, '#ffd76a'); }
     toasts.forEach((q, i) => { const a = cl(q.t, 0, 1); g.globalAlpha = a; const w = Math.min(760, 40 + q.s.length * 9.6); box2(g, 640 - w / 2, V.y1 - 150 - i * 40, w, 34, .7, 10); tx(g, q.s, 640, V.y1 - 132 - i * 40, 16, '#fff', 'center', true); g.globalAlpha = 1; });
-    if (G.over) drawReport(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
+    if (G.over) drawReport(g); else if (spawnOpen) drawSpawn(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
   }
-  function drawPause(g) { const V = K.view; g.fillStyle = 'rgba(6,12,20,.55)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 440, 190, 400, 340, .9); tx(g, 'PAUSED', 640, 236, 34, '#fff');
-    btn(g, 'RESUME', 480, 280, 320, 56, () => { paused = false; lockNow(); }); btn(g, 'GRAPHICS: ' + (SV.lite === 1 ? 'SMOOTH' : SV.lite === 0 ? 'FULL' : 'AUTO'), 480, 348, 320, 50, cycleGfx, { size: 18 }); btn(g, 'LEAVE', 480, 410, 320, 50, () => { if (G.stat.n > 0 && G.mode !== 'mission') { paused = false; endRound(false); } else toMenu(); }, { size: 18 });
-    tx(g, online ? 'Room ' + MP.code : 'Click RESUME to take the mouse back', 640, 496, 14, '#9fb3c8', 'center', true); }
-  function cycleGfx() { SV.lite = SV.lite === -1 ? 1 : SV.lite === 1 ? 0 : -1; saveNow(); const was = LITE; LITE = SV.lite === 1 || (SV.lite !== 0 && lowEnd()); if (LITE !== was && X) { setQuality(); for (const m of X.chunks.values()) m.castShadow = m.receiveShadow = !LITE; } }
+  function openSpawn(on) { spawnOpen = on; if (on) { paused = false; try { document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false; IN.fire = IN.alt = 0; } else lockNow(); }
+  function drawSpawn(g) { const V = K.view, th = vehThumbs(), list = [['tank', 'Drives through walls. Big cannon'], ['heli', 'Hovers. Gun and rockets'], ['jet', 'Starts in the air. Bombs on Space'], ['boat', 'Placed on the nearest water']];
+    g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 150, 150, 980, 420, .92, 18); tx(g, 'SPAWN A VEHICLE', 640, 196, 30, '#fff');
+    list.forEach((it, i) => { const x = 178 + i * 236, y = 232; btn(g, '', x, y, 220, 270, () => { openSpawn(false); reqSpawn(it[0]); }); if (th[it[0]]) g.drawImage(th[it[0]], x + 8, y + 8, 204, 122); tx(g, VEH[it[0]].n.toUpperCase(), x + 110, y + 160, 20, '#fff'); tx(g, it[1], x + 110, y + 196, 12, '#9fb3c8', 'center', true); tx(g, String(i + 1), x + 110, y + 238, 22, GAME.accent); });
+    tx(g, 'Press 1 to 4, or click. V or Escape closes.', 640, 538, 14, '#9fb3c8', 'center', true); }
+  function drawPause(g) { const V = K.view, sp = canSpawn(), h = sp ? 400 : 340; g.fillStyle = 'rgba(6,12,20,.55)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 440, 190, 400, h, .9); tx(g, 'PAUSED', 640, 236, 34, '#fff');
+    if (sp) btn(g, 'SPAWN VEHICLE', 480, 410, 320, 50, () => openSpawn(true), { size: 18 });
+    btn(g, 'RESUME', 480, 280, 320, 56, () => { paused = false; lockNow(); }); btn(g, 'GRAPHICS: ' + gfxName(), 480, 348, 320, 50, cycleGfx, { size: 16 }); btn(g, 'LEAVE', 480, sp ? 470 : 410, 320, 50, () => { if (G.stat.n > 0 && G.mode !== 'mission') { paused = false; endRound(false); } else toMenu(); }, { size: 18 });
+    tx(g, online ? 'Room ' + MP.code : 'Click RESUME to take the mouse back', 640, sp ? 556 : 496, 14, '#9fb3c8', 'center', true); }
+  function cycleGfx() { SV.lite = SV.lite === -1 ? 2 : SV.lite === 2 ? 1 : SV.lite === 1 ? 0 : -1; saveNow(); if (X) applyQ(); }
+  const gfxName = () => (SV.lite === -1 ? 'AUTO · ' : '') + qMode().toUpperCase();
   function drawReport(g) {
     const V = K.view, S = G.stat, mi = G.mission != null ? MISSIONS[G.mission] : null; g.fillStyle = 'rgba(6,12,20,.6)'; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); box2(g, 360, 90, 560, 566, .93, 18);
     tx(g, G.mode === 'team' ? (G.win ? 'YOUR TEAM WINS' : 'YOUR CORE IS GONE') : mi ? (G.win ? 'MISSION COMPLETE' : 'OUT OF TIME') : G.mode === 'race' ? 'RACE OVER' : 'DAMAGE REPORT', 640, 138, 36, (mi || G.mode === 'team') && !G.win ? '#ff6a5a' : '#ffd76a');
@@ -159,18 +183,25 @@
     const V = K.view, L = V.x0 + 70; const gr = g.createLinearGradient(V.x0, 0, V.x0 + 620, 0); gr.addColorStop(0, 'rgba(6,12,20,.82)'); gr.addColorStop(1, 'rgba(6,12,20,0)'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, 620, V.y1 - V.y0);
     tx(g, 'BLASTFIELD', L, 92, 62, '#fff', 'left'); tx(g, 'Every wall breaks.', L + 4, 140, 20, GAME.accent, 'left', true); tx(g, money(SV.cash), L, 186, 26, '#ffd76a', 'left');
     if (X && X.loadN) { tx(g, 'Building Rustbay... ' + Math.round((1 - dirty.size / X.loadN) * 100) + '%', L, 240, 20, '#fff', 'left', true); return; }
-    const items = [['SANDBOX', () => startGame({ mode: 'sandbox', seed: 7 }), 'Break anything, no clock'], ['MISSIONS', () => { panel = 'missions'; }, Object.values(SV.stars).reduce((a, b) => a + b, 0) + ' / ' + MISSIONS.length * 3 + ' stars'], ['DAILY DEMOLITION', () => startGame({ mode: 'daily', seed: 7, time: 90, day: dayNow() }), SV.daily && SV.daily.day === dayNow() ? 'Today: ' + SV.daily.score.toLocaleString('en-US') : 'Same for everyone today'], ['PLAY ONLINE', () => { panel = 'online'; }, 'Up to 4 friends, room code'], ['ARMORY', () => { panel = 'armory'; }, owned().length + ' / ' + WORDER.length + ' weapons'], ['SETTINGS', () => { panel = 'settings'; }, '']];
-    items.forEach((it, i) => btn(g, it[0], L, 226 + i * 70, 330, 60, it[1], { sub: it[2], sel: (panel === 'missions' && i === 1) || (panel === 'online' && i === 3) || (panel === 'armory' && i === 4) || (panel === 'settings' && i === 5) }));
+    const items = [['SANDBOX', () => { panel = 'maps'; }, 'Three maps. Break anything, no clock'], ['MISSIONS', () => { panel = 'missions'; }, Object.values(SV.stars).reduce((a, b) => a + b, 0) + ' / ' + MISSIONS.length * 3 + ' stars'], ['DAILY DEMOLITION', () => startGame({ mode: 'daily', seed: 7, time: 90, day: dayNow() }), SV.daily && SV.daily.day === dayNow() ? 'Today: ' + SV.daily.score.toLocaleString('en-US') : 'Same for everyone today'], ['PLAY ONLINE', () => { panel = 'online'; }, 'Up to 4 friends, room code'], ['ARMORY', () => { panel = 'armory'; }, owned().length + ' / ' + WORDER.length + ' weapons'], ['SETTINGS', () => { panel = 'settings'; }, '']];
+    items.forEach((it, i) => btn(g, it[0], L, 226 + i * 70, 330, 60, it[1], { sub: it[2], sel: (panel === 'maps' && i === 0) || (panel === 'missions' && i === 1) || (panel === 'online' && i === 3) || (panel === 'armory' && i === 4) || (panel === 'settings' && i === 5) }));
     const px = Math.max(L + 380, V.x1 - 700), pw = V.x1 - 50 - px;
-    if (panel === 'missions' || (panel === 'online' && onMode === 'coop')) { box2(g, px, 80, pw, 580, .84); tx(g, panel === 'online' ? 'PICK A MISSION' : 'MISSIONS', px + 24, 114, 26, '#fff', 'left');
-      MISSIONS.forEach((m, i) => { const y = 142 + i * 62, st = SV.stars[i] || 0, open = i === 0 || SV.stars[i - 1] || panel === 'online'; btn(g, '', px + 18, y, pw - 36, 54, () => { if (panel === 'online') { onMis = i; openLobby(); } else startGame({ mode: 'mission', mission: i, seed: 7, time: m.time }); }, { off: !open }); tx(g, (i + 1) + '. ' + m.n, px + 36, y + 19, 18, open ? '#fff' : '#7d8794', 'left'); tx(g, open ? m.d : 'Finish the one before', px + 36, y + 40, 12, '#9fb3c8', 'left', true); tx(g, '★'.repeat(st) + '☆'.repeat(3 - st), px + pw - 36, y + 19, 18, '#ffd76a', 'right'); tx(g, money(m.pay), px + pw - 36, y + 40, 13, '#ffd76a', 'right', true); }); }
-    else if (panel === 'online') { box2(g, px, 80, pw, 420, .84); tx(g, 'PLAY ONLINE', px + 24, 114, 26, '#fff', 'left'); const md = [['free', 'FREE PLAY', 'One shared town, no clock. Friends can join any time'], ['race', 'WRECK RACE', 'Three minutes. Most blocks wins'], ['coop', 'CO-OP MISSION', 'Do a mission together'], ['team', 'BASE BATTLE', 'Two teams, two forts. Blow up their core']];
-      md.forEach((m, i) => btn(g, m[1], px + 24, 138 + i * 68, pw - 48, 60, () => { onMode = m[0]; if (m[0] !== 'coop') openLobby(); }, { sub: m[2] })); tx(g, 'Make a room, share the 4-letter code, and start when everyone is in.', px + 24, 420, 14, '#9fb3c8', 'left', true); }
+    if (panel === 'missions' || (panel === 'online' && onMode === 'coop')) { box2(g, px, 80, pw, 580, .84); tx(g, panel === 'online' ? 'PICK A MISSION' : 'MISSIONS', px + 24, 108, 24, '#fff', 'left'); const tw = (pw - 48 - 20) / 3;
+      Object.keys(MAPS).forEach((mk, j) => btn(g, MAPS[mk].n.toUpperCase(), px + 24 + j * (tw + 10), 128, tw, 34, () => { misMap = mk; }, { size: 13, sel: misMap === mk }));
+      const L = MISSIONS.map((m, i) => [m, i]).filter(q => (q[0].map || 'rust') === misMap), rh = Math.min(56, (650 - 174) / L.length);
+      L.forEach(([m, i], j) => { const y = 174 + j * rh, st = SV.stars[i] || 0, open = j === 0 || SV.stars[L[j - 1][1]] || panel === 'online'; btn(g, '', px + 18, y, pw - 36, rh - 4, () => { if (panel === 'online') { onMis = i; openLobby(); } else startGame({ mode: 'mission', mission: i, seed: 7, time: m.time, map: m.map || 'rust' }); }, { off: !open });
+        tx(g, (j + 1) + '. ' + m.n, px + 36, y + rh * .3, 15, open ? '#fff' : '#7d8794', 'left'); tx(g, open ? m.d : 'Finish the one before', px + 36, y + rh * .68, 11, '#9fb3c8', 'left', true); tx(g, '★'.repeat(st) + '☆'.repeat(3 - st), px + pw - 36, y + rh * .3, 15, '#ffd76a', 'right'); tx(g, money(m.pay), px + pw - 36, y + rh * .68, 12, '#ffd76a', 'right', true); }); }
+    else if (panel === 'maps') { box2(g, px, 80, pw, 520, .84); tx(g, 'SANDBOX: PICK A MAP', px + 24, 114, 24, '#fff', 'left'); const art = { rust: 6, frost: 39, sun: 34 }, art2 = { rust: 13, frost: 32, sun: 37 };
+      Object.keys(MAPS).forEach((mk, i) => { const y = 140 + i * 150; btn(g, '', px + 24, y, pw - 48, 138, () => startGame({ mode: 'sandbox', seed: 7, map: mk })); const im = X && X.atlas.image, t1 = art[mk], t2 = art2[mk];
+        if (im) { g.imageSmoothingEnabled = false; g.drawImage(im, (t1 % 8) * 256 + 16, (t1 >> 3) * 256 + 16, 224, 112, px + 38, y + 14, 110, 55); g.drawImage(im, (t2 % 8) * 256 + 16, (t2 >> 3) * 256 + 16, 224, 112, px + 38, y + 69, 110, 55); g.imageSmoothingEnabled = true; }
+        tx(g, MAPS[mk].n.toUpperCase(), px + 168, y + 48, 26, '#fff', 'left'); tx(g, MAPS[mk].d, px + 168, y + 86, 15, '#c6d3e0', 'left', true); tx(g, mk === worldMap && X && !X.loadN ? 'Ready' : 'Takes a few seconds to build', px + 168, y + 112, 12, '#9fb3c8', 'left', true); }); }
+    else if (panel === 'online') { box2(g, px, 80, pw, 460, .84); btn(g, 'MAP: ' + MAPS[onMap].n.toUpperCase(), px + 24, 412, pw - 48, 52, () => { const k = Object.keys(MAPS); onMap = k[(k.indexOf(onMap) + 1) % k.length]; }, { size: 16, sub: 'For Free Play and Wreck Race' }); tx(g, 'PLAY ONLINE', px + 24, 114, 26, '#fff', 'left'); const md = [['free', 'FREE PLAY', 'One shared town, no clock. Friends can join any time'], ['race', 'WRECK RACE', 'Three minutes. Most blocks wins'], ['coop', 'CO-OP MISSION', 'Do a mission together'], ['team', 'BASE BATTLE', 'Two teams, two forts. Blow up their core']];
+      md.forEach((m, i) => btn(g, m[1], px + 24, 138 + i * 68, pw - 48, 60, () => { onMode = m[0]; if (m[0] !== 'coop') openLobby(); }, { sub: m[2] })); tx(g, 'Make a room, share the 4-letter code, and start when everyone is in.', px + 24, 500, 14, '#9fb3c8', 'left', true); }
     else if (panel === 'armory') { box2(g, px, 80, pw, 580, .84); tx(g, 'ARMORY', px + 24, 114, 26, '#fff', 'left'); const cw = (pw - 48 - 20) / 3;
       WORDER.forEach((k, i) => { const w = WPN[k], x = px + 24 + (i % 3) * (cw + 10), y = 144 + ((i / 3) | 0) * 126, own = SV.own[k], can = SV.cash >= w.price; const lv = lvl(k), uc = upCost(k); btn(g, '', x, y, cw, 116, () => { if (own) { if (lv < 3 && SV.cash >= uc) { SV.cash -= uc; SV.up[k] = lv + 1; saveNow(); FX.snd('buy'); toast(w.n + ' is now level ' + (lv + 2)); } else if (lv < 3) FX.snd('no'); return; } if (can) { SV.cash -= w.price; SV.own[k] = 1; saveNow(); FX.snd('buy'); toast(w.n + ' unlocked'); } else FX.snd('no'); }, { off: !own && !can }); tx(g, w.n, x + cw / 2, y + 30, 16, own ? '#fff' : can ? '#fff' : '#8c97a5'); tx(g, ['Bullets', 'Explosive', 'Laser'][w.shape], x + cw / 2, y + 56, 13, ['#c6d3e0', '#ff9a3a', '#6ff0ff'][w.shape], 'center', true); tx(g, own ? (lv >= 3 ? 'MAX' : 'UPGRADE ' + money(uc)) : money(w.price), x + cw / 2, y + 88, own ? 14 : 17, own ? (lv >= 3 || SV.cash >= uc ? '#7be36a' : '#8c97a5') : '#ffd76a'); if (own) for (let q = 0; q < 3; q++) { g.fillStyle = q < lv ? '#ffd76a' : 'rgba(255,255,255,.18)'; g.fillRect(x + cw / 2 - 26 + q * 19, y + 100, 14, 5); } }); tx(g, 'Upgrades: bigger blasts and harder hits, three levels each.', px + 24, 664 - 16, 13, '#9fb3c8', 'left', true); }
-    else if (panel === 'settings') { box2(g, px, 80, pw, 380, .84); tx(g, 'SETTINGS', px + 24, 114, 26, '#fff', 'left'); btn(g, 'GRAPHICS: ' + (SV.lite === 1 ? 'SMOOTH' : SV.lite === 0 ? 'FULL' : 'AUTO'), px + 24, 150, pw - 48, 60, cycleGfx, { sub: 'Smooth is for older laptops and Chromebooks' });
+    else if (panel === 'settings') { box2(g, px, 80, pw, 380, .84); tx(g, 'SETTINGS', px + 24, 114, 26, '#fff', 'left'); btn(g, 'GRAPHICS: ' + gfxName(), px + 24, 150, pw - 48, 60, cycleGfx, { sub: 'Balanced suits Chromebooks: shadows on, resolution adjusts itself', size: 19 });
       tx(g, 'Mouse speed', px + 28, 258, 18, '#fff', 'left', true); btn(g, '-', px + pw - 230, 234, 56, 48, () => { SV.sens = cl(+(SV.sens - .1).toFixed(1), .3, 3); saveNow(); }); tx(g, (SV.sens || 1).toFixed(1), px + pw - 136, 258, 22, '#fff'); btn(g, '+', px + pw - 100, 234, 56, 48, () => { SV.sens = cl(+(SV.sens + .1).toFixed(1), .3, 3); saveNow(); });
       btn(g, 'FLIP UP AND DOWN: ' + (SV.inv ? 'ON' : 'OFF'), px + 24, 300, (pw - 58) / 2, 56, () => { SV.inv = SV.inv ? 0 : 1; saveNow(); }, { size: 15 }); btn(g, 'MENU MUSIC: ' + (SV.music !== 0 ? 'ON' : 'OFF'), px + 34 + (pw - 58) / 2, 300, (pw - 58) / 2, 56, () => { SV.music = SV.music !== 0 ? 0 : 1; saveNow(); }, { size: 15 }); tx(g, 'WASD move · mouse aim · E vehicles · G grenade · X sticky bombs · R rebuild (sandbox)', px + 24, 410, 13, '#9fb3c8', 'left', true); }
     else { box2(g, px, V.y1 - 250, pw, 190, .6); tx(g, 'HOW IT WORKS', px + 24, V.y1 - 220, 18, GAME.accent, 'left'); ['Everything is made of blocks. Shoot them, blast them, cut them.', 'Take out what holds a building up and the rest falls.', 'Tanks, helicopters, jets and boats are parked around town: press E.', 'Destroying things earns cash for bigger weapons.'].forEach((s, i) => tx(g, s, px + 24, V.y1 - 186 + i * 28, 15, '#fff', 'left', true)); }
   }
-  function pointerDown(x, y, e) { mx = x; my = y; const touch = e && e.pointerType === 'touch'; for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) { K.sfx(520, .05, 'square', .04); z.fn(); return; } } if (scr === 'play' && G && !G.over && !paused) { if (touch) touchDown(x, y, e.pointerId); else if (!locked) lockNow(); } }
+  function pointerDown(x, y, e) { mx = x; my = y; const touch = e && e.pointerType === 'touch'; for (let i = zones.length - 1; i >= 0; i--) { const z = zones[i]; if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) { K.sfx(520, .05, 'square', .04); z.fn(); return; } } if (spawnOpen) { openSpawn(false); return; } if (scr === 'play' && G && !G.over && !paused) { if (touch) touchDown(x, y, e.pointerId); else if (!locked) lockNow(); } }
