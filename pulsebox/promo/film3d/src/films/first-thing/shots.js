@@ -8,7 +8,7 @@
 // jumps for the win; in slow motion Owen swings and knocks it loose: her own move. Full-court, floating: PLAYER 1 WINS,
 // 5-4. Mom wants a rematch: she's been practising since the night she bought it (a moonlit flashback). Merry Christmas.
 import * as THREE from "three";
-import { createHollyHome, SHELF } from "../../sets/owenhome.js";
+import { createHollyHome, SHELF, paperTex } from "../../sets/owenhome.js";
 import { createHoopGym, gw, S as GS, FLOOR, HOOPY, HOOP, COL } from "../../sets/hoopgym.js";
 import { bubble } from "../../sets/paperfolk.js";
 import { makeKit, W, H, TAU } from "../../sets/folkkit.js";
@@ -110,7 +110,44 @@ export async function makeShots(renderer, tl) {
 
   // ------------------------------------------------------------------ cameras and per-frame
   const R0 = (o = {}) => ({ fx: { grain: 0, vignette: 0.2, ...(o.fx || {}) }, post: o.post || {}, capY: o.capY ?? H * 0.8, exposure: o.exposure });
-  const room = (t, o = {}) => { R.update(t, o); const g = R.gift; g.visible = !!o.gift; LAP.visible = !o.gift; };
+  const room = (t, o = {}) => { R.update(t, o); const g = R.gift; g.visible = !!o.gift; LAP.visible = !o.gift; DESK.visible = !!o.desk; };
+  // the near edge of the coffee table, for the shots over Owen's shoulder at the screen: a cocoa mug with marshmallows,
+  // a plate of gingerbread, torn red-and-green wrapping paper and a curl of ribbon, and a string of fairy lights
+  const DESK = new THREE.Group(); R.scene.add(DESK); DESK.visible = false;
+  { const M = (c, o = {}) => new THREE.MeshToonMaterial({ color: new THREE.Color(c).multiplyScalar(0.5), ...o }), Y = 0.435;
+    const mug = new THREE.Group(); mug.add(new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.058, 0.13, 20), M("#d41c30"))); mug.children[0].position.y = 0.065;
+    const hd = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.013, 8, 16), M("#d41c30")); hd.position.set(0.07, 0.07, 0); hd.rotation.y = 0.3; mug.add(hd);
+    const coc = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.056, 0.01, 20), M("#6a3a1a")); coc.position.y = 0.122; mug.add(coc);
+    for (let i = 0; i < 5; i++) { const mm = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.018, 0.022), M("#ffffff")); mm.position.set(Math.cos(i * 1.3) * 0.03, 0.13, Math.sin(i * 1.3) * 0.03); mm.rotation.y = i; mug.add(mm); }
+    mug.position.set(0.26, Y, -0.56); mug.scale.setScalar(0.6); DESK.add(mug);
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.018, 28), M("#ffffff")); plate.position.set(-0.04, Y + 0.006, -0.6); plate.scale.setScalar(0.7); DESK.add(plate);
+    const gShape = new THREE.Shape(); { const r = 0.04; gShape.absarc(0, 0.055, 0.028, 0, Math.PI * 2); }
+    for (let i = 0; i < 3; i++) { const ck = new THREE.Group(), bd = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.016, 16), M("#c87a3a")); ck.add(bd);
+      const ic = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 6, 18), M("#ffffff")); ic.rotation.x = Math.PI / 2; ic.position.y = 0.009; ck.add(ic);
+      ck.scale.setScalar(0.7); ck.position.set(-0.04 + [-0.025, 0.03, 0.0][i], Y + 0.016 + i * 0.006, -0.6 + [0.018, 0.015, -0.025][i]); ck.rotation.z = [0.1, -0.15, 0.05][i]; DESK.add(ck); }
+    const pt = paperTex(true), pm = new THREE.MeshToonMaterial({ map: pt, color: 0x909090, side: THREE.DoubleSide });
+    for (const [x, z, w, d, ry, rz] of [[0.02, -0.64, 0.2, 0.08, 0.25, 0.06], [-0.1, -0.6, 0.1, 0.06, -0.5, -0.1], [0.16, -0.62, 0.1, 0.05, 0.9, 0.12]]) {
+      const g = new THREE.PlaneGeometry(w, d, 6, 2), pa = g.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, Math.sin(pa.getX(i) * 30 + x * 9) * 0.006 + (Math.random() - 0.5) * 0.003);
+      g.computeVertexNormals(); const m = new THREE.Mesh(g, pm); m.rotation.set(-Math.PI / 2 + rz, ry, 0); m.position.set(x, Y + 0.012, z); DESK.add(m); }
+    const curve = new THREE.CatmullRomCurve3([V(-0.12, Y + 0.006, -0.68), V(-0.06, Y + 0.025, -0.65), V(0.0, Y + 0.008, -0.69), V(0.05, Y + 0.03, -0.66), V(0.11, Y + 0.008, -0.68)]);
+    DESK.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 40, 0.0035, 6), M("#2aa84a")));
+    const bow = new THREE.Mesh(new THREE.TorusKnotGeometry(0.014, 0.004, 40, 6, 2, 3), M("#2aa84a")); bow.position.set(0.12, Y + 0.012, -0.67); DESK.add(bow);
+    const wire = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => V(-0.45 + i * 0.11, Y + 0.006, -0.72 + Math.sin(i * 1.7) * 0.008)));
+    DESK.add(new THREE.Mesh(new THREE.TubeGeometry(wire, 80, 0.0015, 4), M("#2a4a2a")));
+    DESK.userData.bulbs = []; for (let i = 0; i < 16; i++) { const p = wire.getPoint(i / 15), c = ["#ff4d5e", "#ffd23f", "#3dff7a", "#3de0ff"][i % 4], b = new THREE.Mesh(new THREE.SphereGeometry(0.006, 10, 8), new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+      b.scale.set(1, 1.4, 1); b.position.copy(p).add(V(0, 0.006, 0)); b.userData.noInk = true; DESK.add(b); DESK.userData.bulbs.push(b); } }
+  // Owen's arms coming in from the bottom of the frame, a hand by the W key and a hand on the trackpad (screen-space, with ink)
+  const deskHands = (lt) => draw((g) => { const kb = (x, z) => { LAP.updateWorldMatrix(true, false); return kit.toScreen(V(x, 0.032, z).applyMatrix4(LAP.matrixWorld)); };
+    const tw = (lt * 3) % 1 < 0.5, [wx, wy] = kb(-0.19, -0.08), [px, py] = kb(0.06, 0.1);
+    for (const [hx, hy, bx, tap] of [[wx, wy + (tw ? 6 : 0), -W * 0.06, tw], [px, py, W * 0.98, false]]) { g.save(); g.lineCap = "round";
+      const ang = Math.atan2(hy - H, hx - bx), nx = -Math.sin(ang), ny = Math.cos(ang), wx2 = hx - Math.cos(ang) * 44, wy2 = hy - Math.sin(ang) * 44;
+      g.lineJoin = "round"; g.beginPath(); g.moveTo(bx + nx * 85, H + 20 + ny * 85); g.lineTo(wx2 + nx * 38, wy2 + ny * 38); g.lineTo(wx2 - nx * 38, wy2 - ny * 38); g.lineTo(bx - nx * 85, H + 20 - ny * 85); g.closePath();
+      g.fillStyle = "#d8283a"; g.fill(); g.save(); g.clip(); g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 6; for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(bx + nx * k * 24, H + 20 + ny * k * 38); g.lineTo(wx2 + nx * k * 11, wy2 + ny * k * 16); g.stroke(); }
+      g.strokeStyle = "rgba(120,10,20,.35)"; g.lineWidth = 10; for (let q = 0.2; q < 1; q += 0.2) { const ax = lerp(bx, wx2, q), ay = lerp(H + 20, wy2, q), wd = lerp(85, 38, q); g.beginPath(); g.moveTo(ax + nx * wd, ay + ny * wd); g.lineTo(ax - nx * wd, ay - ny * wd); g.stroke(); } g.restore();
+      g.strokeStyle = "#1d1b1f"; g.lineWidth = 8; g.stroke();
+      g.fillStyle = "#f2f0ea"; g.save(); g.translate(wx2, wy2); g.rotate(ang + Math.PI / 2); g.beginPath(); g.roundRect(-42, -13, 84, 28, 12); g.fill(); g.stroke(); g.restore();
+      g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(hx, hy, 38, 34, ang + Math.PI / 2, 0, TAU); g.fill(); g.stroke();
+      const tx = hx + (bx < W / 2 ? 32 : -32), ty = hy + 12; g.beginPath(); g.ellipse(tx, ty, 13, 19, bx < W / 2 ? 0.5 : -0.5, 0, TAU); g.fill(); g.stroke(); g.restore(); } });
   const scrW = (u, v) => { const m = LAP.userData.scr; m.updateWorldMatrix(true, false); return V((u / 1280 - 0.5) * 0.558, (0.5 - v / 800) * 0.349, 0).applyMatrix4(m.matrixWorld); };
   const scrN = () => { const m = LAP.userData.scr; m.updateWorldMatrix(true, false); return V(0, 0, 1).transformDirection(m.matrixWorld); };
   const lookScreen = (cam, u, v, dist, fov = 32, du = 0, dv = 0) => { const p = scrW(u, v), n = scrN(); aim(cam, p.clone().addScaledVector(n, dist).add(V(du, dv, 0)), p, fov); };
@@ -164,19 +201,19 @@ export async function makeShots(renderer, tl) {
         seatO(owen, SEAT.owen, { expr: open > 0.3 ? "surprised" : "grin", armA: [0.9, 0.5], armB: [lerp(0.9, 1.4, open), 0.5], look: [0.4, -0.4] });
         title("A LAPTOP!", clamp((lt - 0.05) * 3), 300, "#3de0ff", 110);
         return R0({ capY: H * 0.82, post: dofTo(head(owen), 0.0005, 0.005) }); }
-      const l = lt - bx; SCR.draw({ mode: "browser", type: clamp(l / (D - bx - 0.3)), load: clamp((l - (D - bx - 0.3)) / 0.3), t: lt });
-      lookScreen(cam, 640, lerp(1010, 990, ease(clamp(l / 1.5))), lerp(1.06, 1.0, ease(clamp(l / 1.5))), 52);
+      const l = lt - bx; room(t, { desk: true }); deskHands(lt); SCR.draw({ mode: "browser", type: clamp(l / (D - bx - 0.3)), load: clamp((l - (D - bx - 0.3)) / 0.3), t: lt });
+      lookScreen(cam, 640, lerp(1010, 990, ease(clamp(l / 1.5))), lerp(1.06, 1.0, ease(clamp(l / 1.5))), 52, 0, 0.3);
       label(scrW(640, 400), "BOX.PULSEFORM.ORG", (l - (D - bx - 0.45)) / 0.3, "#c6ff3d", 104, 0, 430);
-      return R0({ capY: H * 0.78 });
+      return R0({ capY: H * 0.78, post: dofTo(scrW(640, 400), 0.00001, 0.0001) });
     },
     // 6. Pulsebox. Free games, right in the browser. (the site: the logo, WHAT DO YOU WANT TO PLAY?, the shelf below)
     site(lt, sh, t) {
-      const cam = use(R), D = sh.dur, k = ease(clamp(lt / D)); room(t); LAP.userData.set(1, 1);
+      const cam = use(R), D = sh.dur, k = ease(clamp(lt / D)); room(t, { desk: true }); LAP.userData.set(1, 1); deskHands(lt);
       const fr = wordAt(sh, "s3", /^free/i, 0.4), br = wordAt(sh, "s3", /^browser/i, 0.85);
       SCR.draw({ mode: "site", t: lt, cursor: [lerp(0.62, 0.5, k), lerp(0.3, 0.42, k)] });
-      lookScreen(cam, 640, 1000, lerp(1.06, 1.0, k), 52);
+      lookScreen(cam, 640, 1000, lerp(1.06, 1.0, k), 52, 0, 0.3);
       if (lt > fr) label(scrW(640, 800), "FREE GAMES", (lt - fr) / 0.35, "#c6ff3d", 120, 0, 170);
-            return R0({ capY: H * 0.82 });
+            return R0({ capY: H * 0.82, post: dofTo(scrW(640, 400), 0.00001, 0.0001) });
     },
     // 7. Turbo Laps. Tiny Tee. Flop Hoops! (the cursor along the shelf, a card lighting up on each name; click)
     shelf(lt, sh, t) {
@@ -185,10 +222,10 @@ export async function makeShots(renderer, tl) {
       const cx = (i) => 34 + i * 326 + 150, pos = lt < w[0] ? 0 : lt < w[1] ? 0 : lt < w[2] ? sm(w[1] - 0.25, w[1], lt) : 1 + sm(w[2] - 0.25, w[2], lt), cxNow = lerp(cx(0), cx(1), clamp(pos)) + (pos > 1 ? (cx(2) - cx(1)) * (pos - 1) : 0);
       const click = lt > w[2] + 0.35, ck = clamp((lt - w[2] - 0.35) / 0.25);
       SCR.draw({ mode: "site", t: lt, hover: seg, cursor: [(cxNow + 40) / 1280, 0.62], click });
-      { if (lt < w[2] + 0.12) lookScreen(cam, 640, 1000, 1.0, 52); else lookScreen(cam, cxNow - 18, 560, 0.3 - ck * 0.02, 40); }
+      room(t, { desk: true }); { if (lt < w[2] + 0.12) { lookScreen(cam, 640, 1000, 1.0, 52, 0, 0.3); deskHands(lt); } else lookScreen(cam, cxNow - 18, 560, 0.3 - ck * 0.02, 40); }
       ["TURBO LAPS", "TINY TEE", "FLOP HOOPS!"].forEach((s, i) => { if (seg === i) label(i === 2 && lt > w[2] + 0.12 ? scrW(cx(i), 450) : scrW(cx(i), 900), s, (lt - w[i] + 0.05) / 0.3, ["#ff8a3d", "#5adf6a", "#ffd23f"][i], i === 2 ? 110 : 96, 0, 0); });
       flash(sm(D - 0.22, D, lt) * 0.9);
-      return R0({ capY: H * 0.82 });
+      return R0({ capY: H * 0.82, post: dofTo(scrW(640, 400), 0.00001, 0.0001) });
     },
     // 8. Two on two. One button. Floppy players. (into the game: the gym, READY... GO!, four wobbly players)
     intro(lt, sh, t) {
