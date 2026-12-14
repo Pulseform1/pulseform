@@ -1,275 +1,275 @@
 {
-  "title": "THE LAST COOKIE",
-  "look": "clean",
-  "voices": {
-    "N": {
-      "engine": "narrator",
-      "ref": "narrator-onyx.wav",
-      "cfg": 0.3,
-      "takes": 3,
-      "level": -18,
-      "lively": true,
-      "ex": 0.75,
-      "rate": 3.6
-    }
+ "title": "THE LAST COOKIE",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "master": {
+  "limit": -2
+ },
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Five seconds left. One gold cell. And the last gingerbread cookie on the line.",
+   "shot": "hook",
+   "cap": "Five seconds left. One gold cell. And the last gingerbread cookie on the line.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.896
   },
-  "duck": {
-    "music": 0.45,
-    "sfx": 0.75
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Grandpa versus a seven-year-old.",
+   "shot": "hookroom",
+   "cap": "Grandpa versus a seven-year-old.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.976,
+   "takes": 6,
+   "rate": 3.3
   },
-  "sfx": [],
-  "msaa": 4,
-  "tail": 0.6,
-  "master": {
-    "limit": -2
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.541
   },
-  "lines": [
-    {
-      "id": "h1",
-      "who": "N",
-      "text": "Five seconds left. One gold cell. And the last gingerbread cookie on the line.",
-      "shot": "hook",
-      "cap": "Five seconds left. One gold cell. And the last gingerbread cookie on the line.",
-      "gap": 0,
-      "mood": "",
-      "prompt": "",
-      "dur": 4.896
-    },
-    {
-      "id": "h2",
-      "who": "N",
-      "text": "Grandpa versus a seven-year-old.",
-      "shot": "hookroom",
-      "cap": "Grandpa versus a seven-year-old.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 1.976,
-      "takes": 6,
-      "rate": 3.3
-    },
-    {
-      "id": "h3",
-      "who": "N",
-      "text": "Rewind to the start.",
-      "shot": "rewind",
-      "cap": "Rewind to the start.",
-      "gap": 0.15,
-      "mood": "",
-      "prompt": "",
-      "dur": 1.541
-    },
-    {
-      "id": "s1",
-      "who": "N",
-      "text": "It's Christmas Eve. The family Arena Rush final.",
-      "shot": "room",
-      "cap": "It's Christmas Eve. The family Arena Rush final.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.48,
-      "takes": 8,
-      "rate": 3.2
-    },
-    {
-      "id": "s2",
-      "who": "N",
-      "text": "Winner gets the last gingerbread cookie.",
-      "shot": "cookie",
-      "cap": "Winner gets the last gingerbread cookie.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.266
-    },
-    {
-      "id": "s3",
-      "who": "N",
-      "text": "Grandpa Hank. Champion three years running.",
-      "shot": "hank",
-      "cap": "Grandpa Hank. Champion three years running.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.707
-    },
-    {
-      "id": "s4",
-      "who": "N",
-      "text": "Daisy. Age seven. Her first final.",
-      "shot": "daisy",
-      "cap": "Daisy. Age seven. Her first final.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.551
-    },
-    {
-      "id": "s5",
-      "who": "N",
-      "text": "Two players, on one keyboard.",
-      "shot": "keys",
-      "cap": "Two players, on one keyboard.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 1.843,
-      "takes": 8,
-      "rate": 3.2
-    },
-    {
-      "id": "s6",
-      "who": "N",
-      "text": "Hover buggies. Grab cells for points. Get hit, and you drop some.",
-      "shot": "rules",
-      "cap": "Hover buggies. Grab cells for points. Get hit, and you drop some.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 3.56,
-      "takes": 6,
-      "rate": 3.3
-    },
-    {
-      "id": "s8",
-      "who": "N",
-      "text": "Grandpa rams Daisy. Her cells go flying, and he scoops them up.",
-      "shot": "ram",
-      "cap": "Grandpa rams Daisy. Her cells go flying, and he scoops them up.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 3.967
-    },
-    {
-      "id": "s10",
-      "who": "N",
-      "text": "But Daisy knows a trick. Hold a hard turn to drift. Let go, for a boost.",
-      "shot": "drift",
-      "cap": "But Daisy knows a trick. Hold a hard turn to drift. Let go, for a boost.",
-      "gap": 0.15,
-      "mood": "",
-      "prompt": "",
-      "dur": 4.274,
-      "takes": 8,
-      "rate": 3.2
-    },
-    {
-      "id": "s11",
-      "who": "N",
-      "text": "Last fifteen seconds. Overcharge! Every cell counts double.",
-      "shot": "overcharge",
-      "cap": "Last fifteen seconds. Overcharge! Every cell counts double.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 4.044
-    },
-    {
-      "id": "s12",
-      "who": "N",
-      "text": "A gold cell drops, right in the middle. Grandpa goes for it.",
-      "shot": "gold",
-      "cap": "A gold cell drops, right in the middle. Grandpa goes for it.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.672,
-      "takes": 8,
-      "rate": 3.2
-    },
-    {
-      "id": "s14",
-      "who": "N",
-      "text": "Daisy grabs a gadget pod. Cell Magnet!",
-      "shot": "pod",
-      "cap": "Daisy grabs a gadget pod. Cell Magnet!",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.491
-    },
-    {
-      "id": "s15",
-      "who": "N",
-      "text": "Drift. Boost. The magnet pulls the gold cell out from under his nose.",
-      "shot": "slowmo",
-      "cap": "Drift. Boost. The magnet pulls the gold cell out from under his nose.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 4.689,
-      "takes": 6,
-      "rate": 3.3
-    },
-    {
-      "id": "s16",
-      "who": "N",
-      "text": "Time's up!",
-      "shot": "time",
-      "cap": "Time's up!",
-      "gap": 0.2,
-      "mood": "",
-      "prompt": "",
-      "dur": 0.823,
-      "takes": 6,
-      "rate": 3.3
-    },
-    {
-      "id": "s20",
-      "who": "N",
-      "text": "Daisy wins, by five points!",
-      "shot": "results",
-      "cap": "Daisy wins, by five points!",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 1.991
-    },
-    {
-      "id": "s21",
-      "who": "N",
-      "text": "Grandpa wants a recount.",
-      "shot": "recount",
-      "cap": "Grandpa wants a recount.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 1.487
-    },
-    {
-      "id": "s22",
-      "who": "N",
-      "text": "So Daisy shares the cookie. Merry Christmas.",
-      "shot": "share",
-      "cap": "So Daisy shares the cookie. Merry Christmas.",
-      "gap": 0.15,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.942
-    },
-    {
-      "id": "n90",
-      "who": "N",
-      "text": "Arena Rush is free on Pulsebox.",
-      "shot": "cta",
-      "cap": "Arena Rush is free on Pulsebox.",
-      "gap": 0.2,
-      "mood": "",
-      "prompt": "",
-      "dur": 2.543
-    },
-    {
-      "id": "n91",
-      "who": "N",
-      "text": "Box dot pulseform dot org. Play it on a computer.",
-      "shot": "cta",
-      "cap": "Box dot pulseform dot org. Play it on a computer.",
-      "gap": 0.1,
-      "mood": "",
-      "prompt": "",
-      "dur": 3.36
-    }
-  ]
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "It's Christmas Eve. The family Arena Rush final.",
+   "shot": "room",
+   "cap": "It's Christmas Eve. The family Arena Rush final.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.189,
+   "takes": 8,
+   "rate": 3.2
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Winner gets the last gingerbread cookie.",
+   "shot": "cookie",
+   "cap": "Winner gets the last gingerbread cookie.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.266
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Grandpa Hank. Champion three years running.",
+   "shot": "hank",
+   "cap": "Grandpa Hank. Champion three years running.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.707
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "Daisy. Age seven. Her first final.",
+   "shot": "daisy",
+   "cap": "Daisy. Age seven. Her first final.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.551
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "Two players, on one keyboard.",
+   "shot": "keys",
+   "cap": "Two players, on one keyboard.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.801,
+   "takes": 8,
+   "rate": 3.2
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Hover buggies. Grab cells for points. Get hit, and you drop some.",
+   "shot": "rules",
+   "cap": "Hover buggies. Grab cells for points. Get hit, and you drop some.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.56,
+   "takes": 6,
+   "rate": 3.3
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Grandpa rams Daisy. Her cells go flying, and he scoops them up.",
+   "shot": "ram",
+   "cap": "Grandpa rams Daisy. Her cells go flying, and he scoops them up.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.967
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "But Daisy knows a trick. Hold a hard turn to drift. Let go, for a boost.",
+   "shot": "drift",
+   "cap": "But Daisy knows a trick. Hold a hard turn to drift. Let go, for a boost.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.274,
+   "takes": 8,
+   "rate": 3.2
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Last fifteen seconds. Overcharge! Every cell counts double.",
+   "shot": "overcharge",
+   "cap": "Last fifteen seconds. Overcharge! Every cell counts double.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.044
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "A gold cell drops, right in the middle. Grandpa goes for it.",
+   "shot": "gold",
+   "cap": "A gold cell drops, right in the middle. Grandpa goes for it.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.672,
+   "takes": 8,
+   "rate": 3.2
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Daisy grabs a gadget pod. Cell Magnet!",
+   "shot": "pod",
+   "cap": "Daisy grabs a gadget pod. Cell Magnet!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.491
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Drift. Boost. The magnet pulls the gold cell out from under his nose.",
+   "shot": "slowmo",
+   "cap": "Drift. Boost. The magnet pulls the gold cell out from under his nose.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 4.689,
+   "takes": 6,
+   "rate": 3.3
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Time's up!",
+   "shot": "time",
+   "cap": "Time's up!",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 0.823,
+   "takes": 6,
+   "rate": 3.3
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Daisy wins, by five points!",
+   "shot": "results",
+   "cap": "Daisy wins, by five points!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.991
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "Grandpa wants a recount.",
+   "shot": "recount",
+   "cap": "Grandpa wants a recount.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.487
+  },
+  {
+   "id": "s22",
+   "who": "N",
+   "text": "So Daisy shares the cookie. Merry Christmas.",
+   "shot": "share",
+   "cap": "So Daisy shares the cookie. Merry Christmas.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.942
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Arena Rush is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Arena Rush is free on Pulsebox.",
+   "gap": 0.2,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.543
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.36
+  }
+ ]
 }

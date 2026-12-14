@@ -34,10 +34,10 @@
   "lit": 1.0,
   "extra": [],
   "wp": 0.48,
-  "rate": 3.2,
-  "sim": 0.929,
-  "pesq": 3.78,
-  "heard": "christmas eve the family arena rush final"
+  "rate": 3.04,
+  "sim": 0.93,
+  "pesq": 3.88,
+  "heard": "its christmas eve the family arena rush final"
  },
  "s2": {
   "note": "clean",
@@ -73,11 +73,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.49,
-  "rate": 2.65,
-  "sim": 0.871,
-  "pesq": 4.08,
-  "heard": "two players one keyboard"
+  "wp": 0.46,
+  "rate": 3.33,
+  "sim": 0.876,
+  "pesq": 3.87,
+  "heard": "two players on one keyboard"
  },
  "s6": {
   "note": "clean",

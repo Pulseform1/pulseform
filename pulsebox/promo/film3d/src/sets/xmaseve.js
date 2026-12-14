@@ -106,7 +106,7 @@ export function createXmasEve() {
   const KB = { x0: -0.19, x1: 0.19, z0: -0.13, z1: 0.04 };   // local (front edge = +z is the palm rest)
   { const c = cv(1024, 460), g = c.getContext("2d"); g.fillStyle = "#c8ccd6"; g.fillRect(0, 0, 1024, 460); g.fillStyle = "#9a9eaa"; g.fillRect(16, 16, 992, 428);
     const rows = [["esc", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="], ["tab", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P", "[", "]"], ["caps", "A", "S", "D", "F", "G", "H", "J", "K", "L", ";", "'", "ret"], ["shift", "Z", "X", "C", "V", "B", "N", "M", ",", ".", "/", "shift"], ["fn", "ctrl", "alt", "cmd", "", "cmd", "alt"]];
-    const kw = 70, gap = 6; rows.forEach((row, r) => { let x = 30 + r * 10; row.forEach((k) => { const w = k === "" ? 370 : ["tab", "caps", "shift", "ret"].includes(k) ? 100 : kw; if (!(k === "W" && r === 1)) { g.fillStyle = "#1c1e26"; g.beginPath(); g.roundRect(x, 30 + r * 80, w, 70, 10); g.fill(); g.fillStyle = "#d8dce8"; g.font = "700 26px Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(k, x + w / 2, 30 + r * 80 + 36); } x += w + gap; }); });
+    const kw = 70, gap = 6; rows.forEach((row, r) => { let x = 30 + r * 10; row.forEach((k) => { const w = k === "" ? 300 : ["tab", "caps", "shift", "ret"].includes(k) ? 100 : kw; if (!(k === "W" && r === 1) && k !== "") { g.fillStyle = "#1c1e26"; g.beginPath(); g.roundRect(x, 30 + r * 80, w, 70, 10); g.fill(); g.fillStyle = "#d8dce8"; g.font = "700 26px Nunito, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(k, x + w / 2, 30 + r * 80 + 36); } x += w + gap; }); });
     // the arrow block (cut out: separate keys), bottom right
     const mat = std(0xffffff, 0.6, { map: ct(c) }); mat.userData.keep = true;
     const kbm = keep(noInk(mesh(new THREE.PlaneGeometry(KB.x1 - KB.x0, KB.z1 - KB.z0), mat, (KB.x0 + KB.x1) / 2, 0.0185, (KB.z0 + KB.z1) / 2, false))); kbm.rotation.x = -Math.PI / 2; lap.add(kbm); }
@@ -118,8 +118,11 @@ export function createXmasEve() {
     const halo = glowSpr(new THREE.Color(col), 0.09, 0); halo.position.set(x, 0.035, z); lap.add(halo); return { k, m, halo, y0: 0.022 }; };
   const keyW = mkKey("W", "#ff7a1a", 30 + 10 + (100 + 6) + 0 * 76, 30 + 80, 70, 70);
   // arrows: a little inverted T at the right end of the bottom row
-  const ax = 30 + 40 + 6 * 76 + 370 + 6 + 2 * 76 + 4, ay = 30 + 4 * 80;
-  const keyUp = mkKey("↑", "#29a8ff", ax + 76, ay - 2, 70, 34), arrows = [["←", ax, ay + 36], ["↓", ax + 76, ay + 36], ["→", ax + 152, ay + 36]].map(([l, x, y]) => mkKey(l, "#29a8ff", x, y, 70, 34));
+  const ax = 30 + 40 + 6 * 76 + 300 + 6 + 10, ay = 30 + 4 * 80;
+  const keyUp = mkKey("↑", "#29a8ff", ax + 60, ay - 2, 56, 34), arrows = [["←", ax, ay + 36], ["↓", ax + 60, ay + 36], ["→", ax + 120, ay + 36]].map(([l, x, y]) => mkKey(l, "#29a8ff", x, y, 56, 34));
+  // the space bar (a live key too: Penalty Shootout charges and dives on it)
+  const keySp = mkKey(" ", "#ffd23f", 30 + 4 * 10 + 4 * 76, 30 + 4 * 80, 300, 70);
+  const keyL = arrows[0], keyDn = arrows[1], keyR = arrows[2];
   // trackpad
   lap.add(keep(noInk(mesh(new RoundedBoxGeometry(0.13, 0.002, 0.075, 2, 0.001), std("#aeb2be", 0.3), 0, 0.0185, 0.1, false))));
   // the lid, hinged at the back edge (local z = -LD/2), opened to ~105 degrees
@@ -306,7 +309,7 @@ export function createXmasEve() {
     const hand = mesh(new THREE.SphereGeometry(0.032, 16, 12), std("#f6e6d8", 0.6), 0, -0.005, -0.035); hand.scale.set(1.1, 0.7, 1.1); g.add(hand);
     const finger = new THREE.Group(); finger.position.set(0, -0.01, -0.06); g.add(finger); const f = mesh(new THREE.CapsuleGeometry(0.012, 0.04, 4, 8), std("#f6e6d8", 0.6), 0, 0, -0.02, false); f.rotation.x = Math.PI / 2; finger.add(f);
     g.userData.finger = finger; g.visible = false; lap.add(g); return g; };
-  const armH = mkArm("#d8324a"), armF = mkArm("#3a7ad8");
+  const armH = mkArm("#d8324a"), armF = mkArm("#3a7ad8"), armH2 = mkArm("#d8324a"), armF2 = mkArm("#3a7ad8");
 
   // ---------------------------------------------------------------- state
   let mood = "night";
@@ -325,10 +328,17 @@ export function createXmasEve() {
   function setKeys(w = 0, up = 0) { for (const [K, v] of [[keyW, w], [keyUp, up]]) { K.k.position.y = K.y0 - 0.004 * v; K.m.emissiveIntensity = 1.6 * v; K.halo.material.opacity = 0.9 * v; } }
   setKeys(0, 0);
   // hands on the keys: w, up = how far down each finger is; vis
-  function setHands(vis, w = 0, up = 0) { armH.visible = !!vis && vis !== "f"; armF.visible = !!vis; if (!vis) return;
+  function setHands(vis, w = 0, up = 0) { armH.visible = !!vis && vis !== "f"; armF.visible = !!vis; armH2.visible = armF2.visible = false; if (!vis) return;
     const kw = keyW.k.position, ku = keyUp.k.position;
     armH.position.set(kw.x, 0.075 - 0.025 * w, kw.z + 0.075); armH.rotation.set(-0.5 - 0.12 * w, -0.25, 0); armH.userData.finger.rotation.x = -0.5 - 0.35 * w;
     armF.position.set(ku.x, 0.075 - 0.025 * up, ku.z + 0.075); armF.rotation.set(-0.5 - 0.12 * up, 0.2, 0); armF.userData.finger.rotation.x = -0.5 - 0.35 * up; }
+  // Penalty Shootout's keys: { sp, l, r, u, d } in 0..1 (pressed)
+  const PK = () => ({ sp: keySp, l: keyL, r: keyR, u: keyUp, d: keyDn });
+  function setPKeys(o = {}) { for (const [n, K] of Object.entries(PK())) { const v = o[n] || 0; K.k.position.y = K.y0 - 0.004 * v; K.m.emissiveIntensity = 1.6 * v; K.halo.material.opacity = 0.9 * v; } }
+  // hands on those keys: a list of { c: "h" | "f", key: "sp" | "l" | "r" | "u" | "d", p (0..1, how far the finger is down), dx, dz }
+  function setArms(list = []) { const pool = { h: [armH, armH2], f: [armF, armF2] }, used = { h: 0, f: 0 }; for (const a of [armH, armH2, armF, armF2]) a.visible = false;
+    for (const o of list) { const A = pool[o.c][used[o.c]++]; if (!A) continue; const kp = PK()[o.key].k.position, p = o.p || 0; A.visible = true;
+      A.position.set(kp.x + (o.dx || 0), 0.07 - 0.025 * p, kp.z + 0.03 + (o.dz || 0)); A.rotation.set(-0.5 - 0.12 * p, o.c === "h" ? -0.25 : 0.2, 0); A.userData.finger.rotation.x = -0.5 - 0.35 * p; } }
   function setCookies(n, crumbsOn = false, note = false, milk = 1) { cookies.forEach((k, i) => (k.visible = i < n)); crumbs.forEach((k) => (k.visible = crumbsOn)); cookieG.userData.note.visible = note; const mi = cookieG.userData.milk; mi.visible = milk > 0.02; mi.scale.y = Math.max(0.02, milk); mi.position.y = 0.052 * Math.max(0.02, milk); }
   setCookies(3);
   // the ornament: k 0 = on the branch, then swatted, falls (k 0..1), smashes (shards scatter)
@@ -351,6 +361,6 @@ export function createXmasEve() {
   }
   const set = { scene, camera, exposure: 1.05, bloom: { strength: 0.55, radius: 0.55, threshold: 0.82 }, post: {}, sunDir };
   setMood("night");
-  return { ...set, set, world, hemi, amb, moon, sun, treeL, fireL, lapL, key, COUCH, SEAT, TABLE, TREE, SIDE, CLOCK, FIRE, WO, Z0, Z1, lap, lid, screen, keyW, keyUp, cookieG, bigOrn, ORN0, cat, poseCat, tree, couchG, blanket,
-    setMood, setClock, setScreen, setKeys, setHands, setCookies, setOrnament, setClump, setSleigh, tick, scrCanvas, get mood() { return mood; } };
+  return { ...set, set, world, hemi, amb, moon, sun, treeL, fireL, lapL, key, COUCH, SEAT, TABLE, TREE, SIDE, CLOCK, FIRE, WO, Z0, Z1, lap, lid, screen, keyW, keyUp, keySp, keyL, keyR, keyDn, cookieG, bigOrn, ORN0, cat, poseCat, tree, couchG, blanket,
+    setMood, setClock, setScreen, setKeys, setPKeys, setArms, setHands, setCookies, setOrnament, setClump, setSleigh, tick, scrCanvas, get mood() { return mood; } };
 }

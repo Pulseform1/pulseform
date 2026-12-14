@@ -24,13 +24,12 @@
   {
    "id": "h1",
    "who": "N",
-   "text": "Christmas Eve. Eleven fifty-nine. Match point.",
+   "text": "Christmas Eve. Eleven fifty-nine. Sudden death.",
    "shot": "hook",
-   "cap": "Christmas Eve. Eleven fifty-nine. Match point.",
+   "cap": "Christmas Eve. Eleven fifty-nine. Sudden death.",
    "gap": 0,
    "mood": "",
-   "prompt": "",
-   "dur": 2.723
+   "prompt": ""
   },
   {
    "id": "h2",
@@ -90,35 +89,32 @@
   {
    "id": "s4",
    "who": "N",
-   "text": "The plan: Flop Hoops. Two players, one keyboard.",
+   "text": "The plan: Penalty Shootout. Two players, one laptop.",
    "shot": "game",
-   "cap": "The plan: Flop Hoops. Two players, one keyboard.",
+   "cap": "The plan: Penalty Shootout. Two players, one laptop.",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 2.86
+   "prompt": ""
   },
   {
    "id": "s5",
    "who": "N",
-   "text": "One button each: jump and swing.",
+   "text": "Arrows aim. Hold space, let go: shoot!",
    "shot": "button",
-   "cap": "One button each: jump and swing.",
+   "cap": "Arrows aim. Hold space, let go: shoot!",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 2.016
+   "prompt": ""
   },
   {
    "id": "s6",
    "who": "N",
-   "text": "Grab the ball, press again: shoot!",
+   "text": "Goal! Then swap. Five kicks each.",
    "shot": "shoot",
-   "cap": "Grab the ball, press again: shoot!",
+   "cap": "Goal! Then swap. Five kicks each.",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 2.193
+   "prompt": ""
   },
   {
    "id": "s7",
@@ -130,17 +126,6 @@
    "mood": "",
    "prompt": "",
    "dur": 2.363
-  },
-  {
-   "id": "s8",
-   "who": "N",
-   "text": "Every point, new rules. Beach ball. Ice floor.",
-   "shot": "rules",
-   "cap": "Every point, new rules. Beach ball. Ice floor.",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": "",
-   "dur": 2.562
   },
   {
    "id": "s9",
@@ -167,24 +152,22 @@
   {
    "id": "s11",
    "who": "N",
-   "text": "Wide awake, Finn tied it. Four, four.",
+   "text": "Wide awake, Finn saved it. Then scored: four, four.",
    "shot": "tie",
-   "cap": "Wide awake, Finn tied it. Four, four.",
+   "cap": "Wide awake, Finn saved it. Then scored: four, four.",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 2.673
+   "prompt": ""
   },
   {
    "id": "s12",
    "who": "N",
-   "text": "Eleven fifty-nine. Moon gravity. Hazel has the ball...",
+   "text": "Eleven fifty-nine. Sudden death. Hazel shoots first...",
    "shot": "match",
-   "cap": "Eleven fifty-nine. Moon gravity. Hazel has the ball...",
+   "cap": "Eleven fifty-nine. Sudden death. Hazel shoots first...",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 3.667
+   "prompt": ""
   },
   {
    "id": "s13",
@@ -200,35 +183,32 @@
   {
    "id": "s14",
    "who": "N",
-   "text": "Finn, half asleep, just pressed up.",
-   "shot": "steal",
-   "cap": "Finn, half asleep, just pressed up.",
+   "text": "She held it too long. Way over!",
+   "shot": "over",
+   "cap": "She held it too long. Way over!",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 2.212
+   "prompt": ""
   },
   {
    "id": "s15",
    "who": "N",
-   "text": "Steal! A long, floating shot...",
-   "shot": "moon",
-   "cap": "Steal! A long, floating shot...",
+   "text": "Then Finn, half asleep, barely tapped space.",
+   "shot": "steal",
+   "cap": "Then Finn, half asleep, barely tapped space.",
    "gap": 0.08,
    "mood": "",
-   "prompt": "",
-   "dur": 2.568
+   "prompt": ""
   },
   {
    "id": "s16",
    "who": "N",
-   "text": "Bucket! Finn wins!",
+   "text": "A sleepy little chip. Goal! Finn wins!",
    "shot": "win",
-   "cap": "Bucket! Finn wins!",
+   "cap": "A sleepy little chip. Goal! Finn wins!",
    "gap": 0.08,
    "mood": "",
-   "prompt": "",
-   "dur": 1.966
+   "prompt": ""
   },
   {
    "id": "s17",
@@ -288,13 +268,12 @@
   {
    "id": "n90",
    "who": "N",
-   "text": "Flop Hoops is free on Pulsebox.",
+   "text": "Penalty Shootout is free on Pulsebox.",
    "shot": "cta",
-   "cap": "Flop Hoops is free on Pulsebox.",
+   "cap": "Penalty Shootout is free on Pulsebox.",
    "gap": 0.1,
    "mood": "",
-   "prompt": "",
-   "dur": 2.015
+   "prompt": ""
   },
   {
    "id": "n91",

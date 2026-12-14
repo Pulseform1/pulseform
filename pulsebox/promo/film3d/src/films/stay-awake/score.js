@@ -1,11 +1,11 @@
 // STAY AWAKE: a cozy tiptoe Christmas cue at 112 bpm in C major (pizzicato bass, a celesta tune, sleigh-bell shakers,
-// a soft pad), with the laptop on top: every Flop Hoops sound is the game's own (the button blips 440 / 520, the triangle
-// bounce, the grab, the throw, the steal, the swish chime, the buzzer), placed where it happens on the screen (runs.js).
+// a soft pad), with the laptop on top: every Penalty Shootout sound is the game's own (the kick, the dive, the goal chime,
+// the low buzz when it goes the other player's way, the clang off the woodwork), placed where it happens on the screen (kicks.js).
 // The THUMPs are a deep roof thud and the music stops dead; a tape rewind; the nod is a music box and a little snore;
-// the CRASH is a glass smash; the climax is a tiptoe and a heartbeat, the moon shot a slow floaty drone; the jaw drop a
+// the CRASH is a glass smash; the climax is a tiptoe and a heartbeat, the chip a slow floaty rise; the jaw drop a
 // sad trombone; midnight a music box and far-off sleigh bells; the morning a warm chord and birds.
 import { mtof, rnd, tone, hiss, pad, kick, hat, impact, whoosh, riser, chime, click, heartbeat, bird } from "../../audio.js";
-import { RUN, gameMaps, keyInv } from "./runs.js";
+import { RUN, gameMaps, keyInv } from "./kicks.js";
 
 export function score({ ctx, music, sfx, big, tl, dur }) {
   const shot = (id) => tl.shots.find((s) => s.id === id), line = (id) => tl.lines.find((l) => l.id === id);
@@ -45,23 +45,19 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   const musicBox = (t0, t1, g = 1) => { const N = [84, 79, 76, 79, 81, 79, 76, 72, 74, 76, 79, 76]; for (let t = t0, i = 0; t < t1 - 0.2; t += b * 0.75, i++) cel(t, N[i % N.length], 0.8 * g, 0.9); };
   const pop = (t, g = 1) => { tone(ctx, sfx, { t, dur: 0.12, freq: 500, glideTo: 900, type: "sine", gain: 0.04 * g, release: 0.08 }); };
 
-  // ---------------------------------------------------------------- the laptop: Flop Hoops' own sounds (K.sfx calls in flop-hoops.js)
+  // ---------------------------------------------------------------- the laptop: Penalty Shootout's own sounds (K.sfx / K.noise / K.chime in penalty-shootout.js)
   const K = (t, f, d, type, v, slide = 0, g = 1) => tone(ctx, sfx, { t, dur: d, freq: f, glideTo: slide ? Math.max(30, f + slide) : 0, type, gain: v * 0.55 * g, attack: 0.002, release: d * 0.8 });
   const gameSound = (t, e, g = 1) => {
-    if (e.kind === "p1" || e.kind === "p2") K(t, e.kind === "p2" ? 520 : 440, 0.05, "square", 0.05, 120, g);
-    else if (e.kind === "bounce") K(t, 140 + e.x * 0.05, 0.07, "triangle", Math.min(0.14, Math.max(0.02, e.x / 4000)), -40, g);
-    else if (e.kind === "throw") K(t, 330, 0.1, "square", 0.06, 260, g);
-    else if (e.kind === "grab") K(t, 260, 0.06, "triangle", 0.08, 0, g);
-    else if (e.kind === "steal") K(t, 180, 0.08, "square", 0.07, 0, g);
-    else if (e.kind === "pop") K(t, 520, 0.12, "triangle", 0.07, 300, g);
-    else if (e.kind === "swish") { K(t, 1200, 0.25, "sine", 0.06, -700, g); [0, 4, 7, 12].forEach((s, i) => K(t + i * 0.07, 523 * Math.pow(2, s / 12), 0.16, "triangle", 0.1, 0, g)); }
-    else if (e.kind === "buzzer") { K(t, 220, 0.5, "sawtooth", 0.08, 0, g); K(t, 165, 0.5, "sawtooth", 0.06, 0, g); }
+    if (e.kind === "kick") { K(t, 120, 0.12, "square", 0.1, -40, g); hiss(ctx, sfx, { t, dur: 0.08, gain: 0.12 * 0.55 * g, type: "highpass", freq: 400, release: 0.07 }); }
+    else if (e.kind === "dive") K(t, 260, 0.08, "triangle", 0.05, -80, g);
+    else if (e.kind === "settle") { if (e.ours) { K(t, 523, 0.1, "square", 0.07, 0, g); [0, 4, 7, 12].forEach((s, i) => K(t + i * 0.07, 659 * Math.pow(2, s / 12), 0.16, "triangle", 0.1, 0, g)); } else K(t, 140, 0.4, "sawtooth", 0.06, -60, g); }
+    else if (e.kind === "woodwork") K(t, 1800, 0.25, "triangle", 0.1, -600, g);
   };
   const M = gameMaps(tl);
   for (const [id, segs] of Object.entries(M)) { const s = S(id); if (!s) continue;
-    for (const sg of segs) { const R = RUN[sg.run], ka = sg.keys;
+    for (const sg of segs) { if (sg.mute) continue; const R = RUN[sg.run], ka = sg.keys;
       for (const e of R.events) { const lt = keyInv(ka, e.t); if (lt === null || lt < sg.a || lt >= sg.b) continue; if (sg.hold !== undefined && lt >= sg.hold) continue;
-        const g = sg.quiet !== undefined && lt < sg.quiet ? 0.55 : 1; gameSound(s.t0 + lt, e, g); } } }
+        const g = sg.quiet !== undefined && lt < sg.quiet ? 0.5 : 1; gameSound(s.t0 + lt, e, g); } } }
 
   // ===== cold open: tiptoe over the game's blips; THUMP: everything stops, one held high note and a tiny jingle of nerves
   { const s = S("hook"), th = wordT("h2", /^landed/i) - 0.05; tiptoe(s.t0, th); warm(s.t0, th, 0.6); tick(s.t0 + 0.1); for (let t = s.t0 + 0.1; t < th; t += 0.5) tick(t, 0.8, (t - s.t0) % 1 < 0.5);
@@ -71,11 +67,10 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   // ===== eleven o'clock: the cue (through to the nod)
   { const t0 = S("mission").t0, t1 = S("nod").t0; band(t0, t1, 0.9); jingle(t0 + 0.05, 0.6); stab(wordT("s1", /^santa/i), 1); }
   { stab(wordT("s2", /^undefeated/i), 0.8); chime(ctx, sfx, wordT("s2", /^undefeated/i) + 0.1, 0.03); yawn(wordT("s3", /^yawning/i) - 0.15); }
-  { const t = wordT("s4", /^two/i) - 0.1; click(ctx, sfx, t, 0.2); K(t, 880, 0.08, "square", 0.05); K(t + 0.1, 1100, 0.08, "square", 0.05); }   // the menu: hovering the two-player button
-  { pop(wordT("s5", /^one/i) + 0.05); pop(wordT("s5", /^one/i) + 0.3, 1.2); }
+  { const t = wordT("s4", /^two/i) - 0.1; click(ctx, sfx, t, 0.2); }   // the menu: the pointer on 2 PLAYERS
+  { pop(wordT("s5", /^arrows/i) + 0.05); pop(wordT("s5", /^hold/i), 1.2); }
   // ===== the sleigh bells (the cat's collar)
   { const sb = wordT("s7", /^sleigh/i); jingle(sb - 0.25, 1.1, 0.4, 4); jingle(sb + 0.35, 0.8, 0.2, 3); jingle(wordT("s7", /^finn/i) + 0.1, 0.6, -0.1, 2); }
-  { const s = S("rules"); [/^rules/i, /^beach/i, /^ice/i].forEach((re) => whoosh(ctx, sfx, wordT("s8", re) - 0.35, 0.3, 0.12)); }
   // ===== eleven forty: the music winds down into a music box, a yawn, a snore
   { const s = S("nod"), t1 = S("cat").t0; tapeStop(s.t0, 0.5); musicBox(s.t0 + 0.2, t1 - 0.3, 0.9); warm(s.t0, t1, 0.5); const cl = wordT("s9", /^closing/i); yawn(cl - 0.6); snore(cl + 0.3); }
   // ===== CRASH: the swat, the fall, the smash; Finn jolts awake
@@ -85,13 +80,15 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("tie"); band(s.t0, s.t1, 1.05); stab(wordT("s11", /^four/i), 1.1); jingle(wordT("s11", /^four/i), 0.5, 0, 2); }
   // ===== eleven fifty-nine: the clock, a tiptoe and a low drone; THUMP: stop, a heartbeat, the clock
   { const s = S("match"), t1 = S("thump").t0; tick(s.t0 + 0.05, 1.2); tick(s.t0 + 0.55, 1.2, false); tiptoe(s.t0 + 0.6, t1, 1); tone(ctx, music, { t: s.t0, dur: t1 - s.t0, freq: mtof(36), type: "triangle", gain: 0.04, attack: 0.3, release: 0.1 }); riser(ctx, music, s.t0 + 1, t1 - s.t0 - 1, 0.035); }
-  { const s = S("thump"), th = wordT("s13", /^thump/i); thump(th, 1.1); for (let t = th + 0.5; t < S("moon").t0; t += 0.8) heartbeat(ctx, sfx, t, 0.3); }
+  { const th = wordT("s13", /^thump/i); thump(th, 1.1); for (let t = th + 0.5; t < S("over").t1 - 0.3; t += 0.8) heartbeat(ctx, sfx, t, 0.3); }
+  // ===== still holding: a held note climbing with the charge bar; she lets go (the game's kick and its low buzz), a deflating slide
+  { const s = S("over"), wy = wordT("s14", /^way/i); riser(ctx, music, s.t0, wy - s.t0, 0.04); tone(ctx, music, { t: s.t0, dur: wy - s.t0, freq: mtof(67), glideTo: mtof(79), type: "triangle", gain: 0.02, attack: 0.2, release: 0.05 });
+    tone(ctx, sfx, { t: wordT("s14", /^over/i) + 0.1, dur: 0.6, freq: 700, glideTo: 250, type: "triangle", gain: 0.03, vibrato: 6, vibratoDepth: 20, release: 0.3 }); }
   { const s = S("steal"); for (let t = s.t0 + 0.2; t < s.t1; t += 0.5) tick(t, 0.7, ((t - s.t0) / 0.5 | 0) % 2 === 0); snore(s.t0 + 0.3); tone(ctx, music, { t: s.t0, dur: s.dur, freq: mtof(31), type: "sine", gain: 0.05, attack: 0.3, release: 0.2 }); }
-  // ===== the moon shot: slow motion: a deep drone, heartbeats, a long floaty rise
-  { const s = S("moon"), ws = wordT("s15", /^steal/i); stab(ws, 1.1); whoosh(ctx, sfx, ws - 0.2, 0.4, 0.15); tone(ctx, music, { t: s.t0, dur: s.dur + 0.2, freq: mtof(31), type: "sawtooth", gain: 0.03, cutoff: 300, attack: 0.2, release: 0.3 });
-    for (let t = ws + 0.6; t < s.t1 - 0.1; t += 0.7) heartbeat(ctx, sfx, t, 0.3); riser(ctx, music, ws + 0.3, s.t1 - ws - 0.2, 0.05); pad(ctx, music, ws + 0.3, s.t1 - ws, [60, 67, 72, 79], { gain: 0.015, cutoff: 2400, attack: 1.2, release: 0.3, type: "triangle" }); }
-  // ===== bucket: the game's swish and buzzer (above), then the cue triumphant; a sad trombone for Hazel
-  { const s = S("win"), bu = wordT("s16", /^bucket/i); stab(bu + 0.05, 1.3); band(bu + 0.1, S("asleep").t0, 1.1); jingle(bu + 0.1, 0.8, 0, 4); }
+  // ===== the chip: slow and floaty (a soft rising pad, heartbeats); GOAL: the cue comes back triumphant
+  { const s = S("win"), go = wordT("s16", /^goal/i); tone(ctx, music, { t: s.t0, dur: go - s.t0, freq: mtof(31), type: "sawtooth", gain: 0.03, cutoff: 300, attack: 0.2, release: 0.1 }); heartbeat(ctx, sfx, s.t0 + 0.3, 0.3);
+    pad(ctx, music, s.t0, go - s.t0 + 0.1, [60, 67, 72, 79], { gain: 0.015, cutoff: 2400, attack: 0.6, release: 0.1, type: "triangle" }); riser(ctx, music, s.t0, go - s.t0, 0.04);
+    stab(go + 0.02, 1.3); band(go + 0.1, S("asleep").t0, 1.1); jingle(go + 0.1, 0.8, 0, 4); }
   { const ja = wordT("s17", /^jaw/i); trombone(ja + 0.15); }
   // ===== midnight: twelve chimes' worth of music box, the far-off sleigh bells crossing the moon
   { const s = S("asleep"); tapeStop(s.t0, 0.4); musicBox(s.t0 + 0.3, s.t1, 1); warm(s.t0, s.t1, 0.7); snore(s.t0 + 0.6); for (let k = 0; k < 6; k++) jingle(s.t0 + s.dur * 0.35 + k * 0.32, 0.35, -0.6 + k * 0.25, 2); }
