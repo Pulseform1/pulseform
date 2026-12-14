@@ -1757,10 +1757,10 @@ WD_MAPS.volcano = {
     let k = 0; race.forEach((g, i) => { if (Math.abs(((g.a - aa + PI * 3) % TAU) - PI) < Math.abs(((race[k].a - aa + PI * 3) % TAU) - PI)) k = i; });
     const d0 = Math.hypot(a0x - race[(k + race.length - 1) % race.length].x, a0z - race[(k + race.length - 1) % race.length].z), d1 = Math.hypot(a1x - race[(k + race.length - 1) % race.length].x, a1z - race[(k + race.length - 1) % race.length].z);
     race.splice(k, 1, ...(d0 < d1 ? [{ x: a0x, z: a0z, h: 34 }, { x: a1x, z: a1z, h: 34 }] : [{ x: a1x, z: a1z, h: 34 }, { x: a0x, z: a0z, h: 34 }]));
-    const course = [], path = rv[0], step = Math.max(1, Math.round(path.length / 13));
-    for (let i = 2; i < path.length; i += step) course.push({ x: path[i].x, z: path[i].z, h: 40 });
+    const course = [], along = (pts, D, h) => { let acc = D; for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); if (acc >= D && wdTerrY(pts[i].x, pts[i].z) < 620) { course.push({ x: pts[i].x, z: pts[i].z, h }); acc = 0; } } };
+    along(rv[0], 240, 45);
     for (const m of WD.masts) course.push({ x: m.x + 40, z: m.z - 30, h: 45 });
-    const p2 = rv[1].slice().reverse(); for (let i = 0; i < p2.length - 4; i += Math.max(1, Math.round(p2.length / 10))) course.push({ x: p2[i].x, z: p2[i].z, h: 45 });
+    if (rv[1]) along(rv[1].slice().reverse(), 240, 50);
     return { race: race.map(g => ({ x: g.x, z: g.z, h: g.h })).slice(0, 18), course: course.slice(0, 30) };
   },
 };
