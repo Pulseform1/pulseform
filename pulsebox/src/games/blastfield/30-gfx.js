@@ -361,6 +361,9 @@
   function bodyRemesh(ms) { if (!X.bre || !X.bre.size) return; const t0 = performance.now();
     for (const b of X.bre) { X.bre.delete(b); if (b.gone) continue; let any = 0; for (let k = 0; k < b.n; k++) if (b.alive[k]) { any = 1; break; } if (!any) { unstill(b); continue; }
       const g = bodyGeo(b.cells, b.mats, b.alive, b.cx, b.cy, b.cz, 0).geo; b.mesh.geometry.dispose(); b.mesh.geometry = g; if (performance.now() - t0 > ms) break; } }
+  // falling pieces caught by a blast are flung and spun, the small ones harder
+  function bodyPush(x, y, z, r) { const RR = r * 2.2; for (const b of X.bodies) { if (b.still || b.gone || b.settle) continue; const dx = b.x - x, dy = b.y - y, dz = b.z - z, d = Math.hypot(dx, dy, dz); if (d > RR + b.rad) continue;
+      const k = Math.pow(Math.max(0, 1 - Math.max(0, d - b.rad * .5) / RR), 1.5), dv = r * 11 * k / Math.sqrt(b.n - b.ci + 1), l = d || 1; b.vx += dx / l * dv; b.vy += Math.max(.3, dy / l + .4) * dv; b.vz += dz / l * dv; b.w.x += rs(dv * .3); b.w.y += rs(dv * .2); b.w.z += rs(dv * .3); } }
   function stepBodies(dt) {
     if (!X.bodies.length || dt <= 0) return; const v = X.tv || (X.tv = new THREE.Vector3()), dq = X.dq || (X.dq = new THREE.Quaternion()), cam = X.camera.position;
     for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; if (b.settle || b.gone || b.still) continue; b.t += dt; b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
@@ -436,7 +439,7 @@
     X.shake = Math.max(X.shake, near * (.3 + r * .19)); boomSnd(cl(1.1 - dist / (90 + r * 30), 0, 1) * cl(r / 4, .4, 1.2), r > 4.5); };
   FX.edit = (e, out, pid) => { if (!X) return; const t = e[0];
     if (t === 's' && e[5] === 3) { X.flames.push({ x: e[1], y: e[2], z: e[3], t: 2.6 }); if (X.flames.length > 24) X.flames.shift(); }
-    if (t === 's') { if (!e[5] && pid !== myId) FX.boom(e[1], e[2], e[3], e[4]); if (!e[5] || e[5] === 2) FX.rubBlast(e[1], e[2], e[3], e[4] * 1.4); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 34 : Math.round(40 + e[4] * 16)), step = Math.max(1, (n / want) | 0);
+    if (t === 's') { if (!e[5] && pid !== myId) FX.boom(e[1], e[2], e[3], e[4]); if (!e[5] || e[5] === 2) { FX.rubBlast(e[1], e[2], e[3], e[4] * 1.4); bodyPush(e[1], e[2], e[3], e[4]); } const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 34 : Math.round(40 + e[4] * 16)), step = Math.max(1, (n / want) | 0);
       for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * (.14 + Math.random() * Math.random() * .62), R[k * 2 + 1]); }
       // the crater's rim: small chips flung from the blocks it only bit into
       { const C = out.chips, nc = C.length / 3, w2 = Math.min(nc, LITE ? 10 : Math.round(16 + e[4] * 6)), st = Math.max(1, (nc / Math.max(1, w2)) | 0); for (let k = 0; k < nc; k += st) { const i = C[k * 3], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS, dx = px - e[1], dy = py - e[2], dz = pz - e[3], l = Math.hypot(dx, dy, dz) || 1, sp = (3 + Math.random() * e[4] * 2.5) / l; debris(px, py, pz, dx * sp + rs(1), dy * sp + 2 + Math.random() * 3, dz * sp + rs(1), BS / 3 * (.5 + Math.random() * .6), C[k * 3 + 1]); } }

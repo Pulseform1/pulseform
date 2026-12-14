@@ -10,7 +10,7 @@
     { n: 'wood', soft: 1.25, hp: 3, col: '#a9743f', val: 1, weak: 1 },
     { n: 'brick', soft: 1, hp: 6, col: '#b5553c', val: 2, weak: 1 },
     { n: 'concrete', soft: .8, hp: 10, col: '#b9b8b2', val: 3 },
-    { n: 'glass', soft: 1.5, hp: 1, col: '#bfe6f2', val: 2, weak: 1, glass: 1 },
+    { n: 'glass', soft: 2.4, hp: 1, col: '#bfe6f2', val: 2, weak: 1, glass: 1 },
     { n: 'metal', soft: .75, hp: 10, col: '#9fb0bd', val: 3 },
     { n: 'steel', soft: .5, hp: 30, col: '#56606e', val: 6 },
     { n: 'fuel', soft: 1.6, hp: 2, col: '#d9482b', val: 4, fuel: 1 },
@@ -82,7 +82,8 @@
   // a box in front of a vehicle (metres): from (x, z) forward along (dx, dz) for len, hw to each side, from height y to y1.
   // Blocks go nearest first while the energy E lasts. With out null nothing changes (a dry run: what would it cost?).
   // Returns the energy spent, how many blocks, and how far in something stopped it (-1: nothing did)
-  function ramBox(x, y, z, dx, dz, hw, y1, len, E, out) {
+  // slope: how much the bottom of the box rises per metre forward, so a ramp or stairs a vehicle can climb are not a wall
+  function ramBox(x, y, z, dx, dz, hw, y1, len, E, out, slope) { slope = slope || 0;
     const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const rx = -dz, rz = dx, ex = Math.abs(dx) * len + Math.abs(rx) * hw * 2, ez = Math.abs(dz) * len + Math.abs(rz) * hw * 2;
     const mx = x + dx * len / 2, mz = z + dz * len / 2, x0 = Math.max(0, Math.floor((mx - ex / 2 - .5) / BS)), x1 = Math.min(NX - 1, Math.floor((mx + ex / 2 + .5) / BS)), z0 = Math.max(0, Math.floor((mz - ez / 2 - .5) / BS)), z1 = Math.min(NZ - 1, Math.floor((mz + ez / 2 + .5) / BS)), y0c = Math.max(1, Math.floor(y / BS)), y1c = Math.min(NY - 1, Math.floor(y1 / BS));
     const Q = RAMQ; Q.length = 0;
@@ -94,7 +95,7 @@
     for (const k of ord) { const a = Q[k], i = Q[k + 1], cx = Q[k + 2], cy = Q[k + 3], cz = Q[k + 4], m = W[i]; if (!m) continue;
       const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL; let nm = mask;
       for (let q = 0; q < 27; q++) { if (!((nm >> q) & 1)) continue; const px = cx * BS + (q % 3 + .5) * S3 - x, py = cy * BS + (((q / 9) | 0) + .5) * S3, pz = cz * BS + (((q / 3) | 0) % 3 + .5) * S3 - z, qa = px * dx + pz * dz, qs = px * rx + pz * rz;
-        if (qa >= 0 && qa <= len && Math.abs(qs) <= hw && py >= y && py <= y1) nm &= ~(1 << q); }
+        if (qa >= 0 && qa <= len && Math.abs(qs) <= hw && py >= y + slope * qa && py <= y1) nm &= ~(1 << q); }
       if (nm === mask) continue; const c = RAMC[m] * (pc27(mask) - pc27(nm)) / 27;
       if (c >= 1e8) { block = Math.max(0, a); break; } if (c > E - spent) { block = Math.max(0, a); break; }
       spent += c; n++; if (out) { if (mask === FULL && nm === 0) rmCell(i, cx, cy, cz, out); else subApply(i, cx, cy, cz, mask, nm, out); } }
@@ -109,7 +110,7 @@
   function applyEdit(e) {
     const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0, chip: 0, cval: 0, chips: [] }; worldEdits++;
     if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5] === 1 || e[5] === 3, out);
-    else if (e[0] === 'v') ramBox(e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], out);
+    else if (e[0] === 'v') ramBox(e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], out, e[10] || 0);
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
     // a bullet chips small blocks off outward from where it hit, more the softer the block; ground is three times as tough
