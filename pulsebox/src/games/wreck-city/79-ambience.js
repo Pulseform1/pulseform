@@ -470,7 +470,7 @@
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
     // music is for the loading screen and the menus only: a match is played to the town's own sounds
-    const want = inRun && SONG.fail ? '' : 'menu', g = GS;   // the song plays everywhere: the loading screen, the menus and (quieter) the matches
+    const want = inRun ? '' : 'menu', g = GS;   // owner's call: the song plays on the loading screen, the menus and the headquarters only, never in a match
     MU.waves = !!(g && g.mode === 'zombie');
     MU.boss = !!(inRun && g && (g.z && g.z.boss && !g.z.boss.dead || g.mis && g.mis.boss && !g.mis.boss.dead));
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
