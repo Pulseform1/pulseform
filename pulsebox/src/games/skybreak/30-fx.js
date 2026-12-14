@@ -572,22 +572,23 @@ function fxFlash(p, size = 6, col) {
   const c = fxCol(col || '#fff4d6', FX.col2);
   fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .18, size, size * 1.2, c.r, c.g, c.b, .8, { kind: 3, vr: 0, drag: 0 });
 }
-// fxFlak(p, size = 1): a WWII-style anti-aircraft burst. A sharp flash, a few fragments and a black puff that slowly
-// grows and drifts downwind for ~8 s. size 1 ≈ an 88 mm shell (puff ~12 m across). About 8 particles; cheap for ambient use.
-function fxFlak(p, size = 1) {
+// fxFlak(p, size = 10): a WWII-style anti-aircraft burst. A sharp flash, a few fragments and a black puff that slowly
+// grows and drifts downwind for ~8 s. size in metres like fxExplosion: 10 ≈ an 88 mm shell (the puff grows to ~25-30 m).
+// Values of 3 or less are read as a multiplier (1 = the same as 10). 6-10 particles, far bursts fewer; cheap for ambient use.
+function fxFlak(p, size = 10) {
   if (!FX.ready || !p) return;
-  const s = Math.max(.3, +size || 1), d2 = fxCamD2(p), far = d2 > 6e6;
+  const sz = +size || 10, s = cl(sz > 3 ? sz / 10 : sz, .3, 3), d2 = fxCamD2(p), far = d2 > 6e6;
   fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .09, 5 * s, 11 * s, 1, .85, .55, 1, { kind: 3, vr: 0, drag: 0 });
   fxAdd(FX.sys.fire, p.x, p.y, p.z, 0, 0, 0, .22, 2.5 * s, 5 * s, 1, .5, .15, .8, { drag: 0, low: 1 });
   if (!far) { for (let i = 0; i < 4; i++) { const d = fxRnd(), sp = rr(35, 70) * s; fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.2, .4), .5 * s, .1, 1, .7, .35, .9, { kind: 2, st: .04, drag: 2, grav: 9.8, low: 1 }); } }
   const n = far ? 2 : 4;
   for (let i = 0; i < n; i++) {
-    const d = fxRnd(), off = rr(0, 2.5) * s, g = rr(.1, .17);
-    fxAdd(FX.sys.smoke, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * 5 * s, d.y * 4 * s, d.z * 5 * s, rr(7, 10), 4 * s, rr(17, 23) * s,
+    const d = fxRnd(), off = i ? rr(.8, 2.2) * s : 0, g = rr(.1, .17);
+    fxAdd(FX.sys.smoke, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * 4 * s, d.y * 3 * s, d.z * 4 * s, rr(7, 10), (i ? 5 : 8) * s, (i ? rr(22, 28) : rr(30, 36)) * s,
       g, g * .97, g * .95, .85, { drag: 1.2, grav: -.15, vr: rr(-.15, .15), delay: .03, low: i > 1 ? 1 : 0 });
   }
   if (d2 < 4e4) fxLightFlash(p, 6 * s);
-  if (typeof SFX === 'function' && d2 < 9e6) SFX('flak', { pos: p, vol: .9 * s });
+  if (typeof SFX === 'function' && d2 < 9e6) SFX('flak', { pos: p, vol: Math.min(1, .8 * s) });
 }
 // burning wreckage on the ground: a fire and a tall column of black smoke leaning downwind
 function fxStepBurns(dt) {
