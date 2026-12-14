@@ -156,7 +156,10 @@
       const nx = cl(e.x, tx * T, tx * T + T), ny = cl(e.y, ty * T, ty * T + T), dx = e.x - nx, dy = e.y - ny, d = hyp(dx, dy);
       if (d < r) { hit = true; if (d > .001) { e.x = nx + dx / d * r; e.y = ny + dy / d * r; } else { const cx = tx * T + 32, cy = ty * T + 32; if (Math.abs(e.x - cx) > Math.abs(e.y - cy)) e.x = e.x < cx ? tx * T - r : tx * T + T + r; else e.y = e.y < cy ? ty * T - r : ty * T + T + r; } }
     }
-    obNear(e.x, e.y, o => { if (!o.solid || o.dead) return; const dx = e.x - o.x, dy = e.y - o.y, d = hyp(dx, dy), m = r + o.r; if (d < m && d > .001) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m; hit = true; } });
+    // (obNear written out here: this runs for every person, car and bit of junk each frame, and a callback made garbage)
+    const ox = Math.floor(e.x / T), oy = Math.floor(e.y / T);
+    for (let j = oy - 1; j <= oy + 1; j++) for (let i = ox - 1; i <= ox + 1; i++) { const a = city.ob.get(obKey(i, j)); if (a) for (let n = 0; n < a.length; n++) { const o = a[n];
+      if (!o.solid || o.dead) continue; const dx = e.x - o.x, dy = e.y - o.y, d = hyp(dx, dy), m = r + o.r; if (d < m && d > .001) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m; hit = true; } } }
     return hit;
   }
   // distance along a ray to the first building (grid walk); water does not stop bullets
@@ -180,7 +183,7 @@
     cx = md(cx, WPX / CH); cy = md(cy, WPY / CH);   // every copy of the map shares the same painted squares
     const key = cx + ',' + cy; let c = groundCache.get(key);
     if (c) { groundCache.delete(key); groundCache.set(key, c); return c; }
-    c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
+    c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d', { willReadFrequently: true });
     const tx0 = cx * CH / T, ty0 = cy * CH / T, n = CH / T;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { drawTile(g, tx0 + i, ty0 + j, i * T, j * T); groundDecay(g, tAt(tx0 + i, ty0 + j), tx0 + i, ty0 + j, i * T, j * T); }
     shadeChunk(g, cx, cy); seaGround(g, cx, cy);   // the season's puddles, flowers, leaves (73-season.js)

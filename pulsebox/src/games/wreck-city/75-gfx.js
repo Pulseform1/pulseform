@@ -145,7 +145,9 @@
     const touch = matchMedia('(pointer: coarse)').matches;
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.setClearColor(SKY);
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
+    // (the scene and the city group never move: with their matrices fixed, three.js only re-makes the matrices of things
+    // that can move, instead of every one of the ~900 objects every frame)
+    const scene = new THREE.Scene(); scene.matrixAutoUpdate = false; scene.fog = new THREE.Fog(SKY, 1500, 2900);
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 20, 3400);
     const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
@@ -197,23 +199,27 @@
   function blkI(bx, by) {
     bx = Math.min(NBKX - 1, Math.max(0, bx)); by = Math.min(NBKY - 1, Math.max(0, by));
     const k = by * 64 + bx; let g = X.blk.get(k);
-    if (!g) { g = new THREE.Group(); g.userData = { bx, by, cx: (bx * BLKS + Math.min(WPX, (bx + 1) * BLKS)) / 2, cy: (by * BLKS + Math.min(WPY, (by + 1) * BLKS)) / 2, ox: 0, oy: 0 }; X.cityG.add(g); X.blk.set(k, g); }
+    if (!g) { g = new THREE.Group(); g.matrixAutoUpdate = false; g.updateMatrix(); g.userData = { bx, by, cx: (bx * BLKS + Math.min(WPX, (bx + 1) * BLKS)) / 2, cy: (by * BLKS + Math.min(WPY, (by + 1) * BLKS)) / 2, ox: 0, oy: 0 }; X.cityG.add(g); X.blk.set(k, g); }
     return g;
   }
   const blkG = (x, z) => blkI(Math.floor(md(x, WPX) / BLKS), Math.floor(md(z, WPY) / BLKS));
-  function addStatic3(obj, bx, by) { blkI(bx, by).add(obj); }
+  // Things that never move inside their block (buildings, merged decor, trees, shop fronts, props) keep the matrix they
+  // were built with: three.js then skips re-making ~400 of them every frame. Their block still moves (wrapBlocks) and
+  // carries them along, since a parent's move always updates its children's world matrices.
+  const fixM = o => { o.updateMatrix(); o.matrixAutoUpdate = false; return o; };
+  function addStatic3(obj, bx, by) { blkI(bx, by).add(fixM(obj)); }
   function wrapBlocks(fx, fy) {
     if (!X.blk) return;
     for (const g of X.blk.values()) {
       const u = g.userData, ox = WPX * Math.round((fx - u.cx) / WPX), oy = WPY * Math.round((fy - u.cy) / WPY);
       if (ox === u.ox && oy === u.oy) continue;
-      u.ox = ox; u.oy = oy; g.position.set(ox, 0, oy); if (X.blkMoved) X.blkMoved(g);
+      u.ox = ox; u.oy = oy; g.position.set(ox, 0, oy); g.updateMatrix(); if (X.blkMoved) X.blkMoved(g);
     }
     if (X.sea) X.sea.position.set(fx, -2, fy);
   }
   function buildStatic() {
     wrapCity(WPX / 2, WPY / 2, true, true);   // everything back in the map's own square while it is built
-    const sc = X.cityG = new THREE.Group(); X.scene.add(sc); X.blk = new Map(); X.blkMoved = null;
+    const sc = X.cityG = new THREE.Group(); sc.matrixAutoUpdate = false; X.scene.add(sc); X.blk = new Map(); X.blkMoved = null;
     // the sea under everything (the map has no edge any more: it is only seen through gaps far off)
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea); X.sea = sea;
     X.chunkGeo = new THREE.PlaneGeometry(CH, CH).rotateX(-Math.PI / 2);
@@ -243,7 +249,7 @@
         leaf.setColorAt(i * 2, col(lc)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
       });
       const [bx, by] = k.split(',').map(Number), box = new THREE.Box3(new THREE.Vector3(bx * 1024 - 40, 0, by * 1024 - 40), new THREE.Vector3(bx * 1024 + 1064, 90, by * 1024 + 1064));
-      const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(m); }
+      const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(fixM(m)); }
       X.treeBlocks.push({ box, ms: [trunk, leaf, leafO], g: bg });
     }
     // props: gas pumps, barrels, fountains
@@ -292,9 +298,9 @@
     const g = new GB();
     g.box(s.x - 13, 0, z - 2, s.x + 13, 34, z + 2, '#2a2d35');
     for (let k = 0; k < 6; k++) { const x0 = s.x - 48 + k * 16; g.geo(new THREE.BoxGeometry(16, 3, 26), M4(x0 + 8, 44, z + out * 12, out * -.35, 0, 0), k % 2 ? '#ffffff' : info.col); }
-    const m = new THREE.Mesh(g.build(), X.vmat), bg = blkG(s.x, s.y); bg.add(m);
+    const m = new THREE.Mesh(g.build(), X.vmat), bg = blkG(s.x, s.y); bg.add(fixM(m));
     const tex = canvasTex(256, 64, (c) => { c.fillStyle = '#1f2229'; c.fillRect(0, 0, 256, 64); c.fillStyle = info.col; c.fillRect(4, 4, 248, 56); c.font = "40px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#1f2229'; c.strokeText(info.name, 128, 34); c.fillStyle = '#fff'; c.fillText(info.name, 128, 34); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; bg.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; bg.add(fixM(sign));
     s.signTex = tex;
   }
   function addProp(p) {
@@ -316,28 +322,30 @@
       g.geo(new THREE.CylinderGeometry(14, 6, 6, 14), M4(p.x, 31, p.y), '#c4ccd4'); g.geo(new THREE.CylinderGeometry(12, 12, 1, 14), M4(p.x, 34.2, p.y), '#6cc0f0');
       p.mesh = new THREE.Mesh(g.build(), X.vtoon);
     } else return;
-    blkG(p.x, p.y).add(p.mesh);
+    blkG(p.x, p.y).add(fixM(p.mesh));
   }
 
   /* ---------- ground and blood: textured squares under the camera ---------- */
+  const gDist = (a, b) => a[2] - b[2];
   function updateGround(fx, fy, R2, fr) {
     wrapBlocks(fx, fy);
-    const want = new Set(), cx0 = Math.floor((fx - R2) / CH), cx1 = Math.floor((fx + R2) / CH), cy0 = Math.floor((fy - R2) / CH), cy1 = Math.floor((fy + R2) / CH);   // no edges: the squares go on for ever
-    const box = new THREE.Box3(), list = [];
+    // (numeric keys, a frame stamp instead of a set of wanted keys, and reused list slots: no garbage every frame)
+    const GF = X.gF = (X.gF || 0) + 1, cx0 = Math.floor((fx - R2) / CH), cx1 = Math.floor((fx + R2) / CH), cy0 = Math.floor((fy - R2) / CH), cy1 = Math.floor((fy + R2) / CH);   // no edges: the squares go on for ever
+    const box = X._gBox || (X._gBox = new THREE.Box3()), list = X._gList || (X._gList = []), slots = X._gSlots || (X._gSlots = []); list.length = 0;
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       box.min.set(cx * CH, -2, cy * CH); box.max.set(cx * CH + CH, 2, cy * CH + CH);
       if (!fr.intersectsBox(box)) continue;
-      list.push([cx, cy, Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy)]);
+      const it = slots[list.length] || (slots[list.length] = [0, 0, 0]); it[0] = cx; it[1] = cy; it[2] = Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy); list.push(it);
     }
-    list.sort((a, b) => a[2] - b[2]);
+    list.sort(gDist);
     // texture uploads are spread out so none lands in one frame: at most 2 new ground squares (they are made well
     // before they come into view) and 2 refreshed blood layers a frame; the rest wait a frame or two
     let made = 0, ups = 0; X.stUp = (X.stUp || 0) - 1;   // tyre-mark layers: one refresh every 4 frames at most
-    for (const [cx, cy] of list) {
-      const key = cx + ',' + cy; want.add(key);
+    for (let li = 0; li < list.length; li++) {
+      const cx = list[li][0], cy = list[li][1], key = cx * 1048576 + cy;
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 1 && X.ground.size) continue; made++;
+        if (made >= 1 && X.ground.size) { const st0 = X.stainM.get(key); if (st0) st0.wf = GF; continue; } made++;
         const pool = X.gPool || (X.gPool = []), cv = groundChunk(cx, cy);
         if (pool.length) { e = pool.pop(); e.tex.image = cv; e.tex.needsUpdate = true; X.scene.add(e.mesh); }   // same size: the GPU texture is refilled, not reallocated
         else { const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy()); e = { mesh: new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })), tex }; X.scene.add(e.mesh); }
@@ -345,20 +353,20 @@
         if (X.gTint) e.mesh.material.color.copy(X.gTint);
         X.ground.set(key, e);
       } else { X.ground.delete(key); X.ground.set(key, e); }
-      e.mesh.visible = true;
+      e.mesh.visible = true; e.wf = GF;
       // blood and tyre marks on top
       const sc = stainChunk(md(cx, WPX / CH), md(cy, WPY / CH), false); let st = X.stainM.get(key);
       if (sc && (!st || st.c !== sc)) {
         if (st) { X.scene.remove(st.mesh); st.tex.dispose(); st.mesh.material.dispose(); }
         const tex = new THREE.CanvasTexture(sc); tex.anisotropy = 4;
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-        mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
+        mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc, sk: md(cx, WPX / CH) + ',' + md(cy, WPY / CH) }); sc.dirty = false;
       }
-      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 1 && X.stUp <= 0) { ups++; X.stUp = 4; st.tex.needsUpdate = true; sc.dirty = false; } }
+      if (st) { st.mesh.visible = true; st.wf = GF; if (sc && sc.dirty && ups < 1 && X.stUp <= 0) { ups++; X.stUp = 4; st.tex.needsUpdate = true; sc.dirty = false; } }
     }
-    for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
-    for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
+    for (const e of X.ground.values()) if (e.wf !== GF) e.mesh.visible = false;
+    for (const e of X.stainM.values()) if (e.wf !== GF) e.mesh.visible = false;
     // keep the 48 most recently seen ground squares
-    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); X.ground.delete(k); const pool = X.gPool || (X.gPool = []); if (pool.length < 8) pool.push(e); else { e.tex.dispose(); e.mesh.material.dispose(); } }
-    for (const [k, e] of X.stainM) { const [a, b] = k.split(','); if (stains.get(md(+a, WPX / CH) + ',' + md(+b, WPY / CH)) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
+    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (e.wf === GF) break; X.scene.remove(e.mesh); X.ground.delete(k); const pool = X.gPool || (X.gPool = []); if (pool.length < 8) pool.push(e); else { e.tex.dispose(); e.mesh.material.dispose(); } }
+    for (const [k, e] of X.stainM) { if (stains.get(e.sk) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
   }

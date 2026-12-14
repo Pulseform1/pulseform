@@ -395,10 +395,11 @@
       if (!pl.car && !pl.dead) junkNear(pl.x, pl.y, 80, j => touchJ(j, pl, 11, Math.abs(pvx) > 2000 ? 0 : pvx, Math.abs(pvy) > 2000 ? 0 : pvy, false));
       // cars: smash crates, knock over bins, signs and streetlights
       for (const c of GS.cars) {
-        if (c.dead || Math.abs(c.x - me.x) > 1400 || Math.abs(c.y - me.y) > 1400) continue; const [fxc, fyc] = carFwd(c), vx = fxc * c.v, vy = fyc * c.v;
+        if (c.dead || Math.abs(c.x - me.x) > 1400 || Math.abs(c.y - me.y) > 1400) continue; const vx = Math.cos(c.a) * c.v, vy = Math.sin(c.a) * c.v;
         if (Math.abs(c.v) < 25) continue;
-        for (const cc of carCircles(c)) junkNear(cc[0], cc[1], 70, j => touchJ(j, { x: cc[0], y: cc[1] }, cc[2], vx, vy, true));
-        for (const l of D.lamps) if (!l.down && Math.abs(l.x - c.x) < 60 && Math.abs(l.y - c.y) < 60 && carCircles(c).some(cc => hyp(cc[0] - l.x, cc[1] - l.y) < cc[2] + 3) && Math.abs(c.v) > 70) { l.down = 1; l.fd = Math.atan2(vy, vx); if (c === pl.car) { SFX('sign', { x: l.x, y: l.y }); K.shake && K.shake(3); } }
+        const ccs = carCircles(c, CCA); TJ.vx = vx; TJ.vy = vy;   // (one shared callback and reused circles: no garbage per car per frame)
+        for (const cc of ccs) { TJ.e.x = cc[0]; TJ.e.y = cc[1]; TJ.r = cc[2]; junkNear(cc[0], cc[1], 70, tjCar); }
+        for (const l of D.lamps) if (!l.down && Math.abs(l.x - c.x) < 60 && Math.abs(l.y - c.y) < 60 && carCircles(c, CCA).some(cc => hyp(cc[0] - l.x, cc[1] - l.y) < cc[2] + 3) && Math.abs(c.v) > 70) { l.down = 1; l.fd = Math.atan2(vy, vx); if (c === pl.car) { SFX('sign', { x: l.x, y: l.y }); K.shake && K.shake(3); } }
       }
       // moving junk: slide, spin, bounce off walls, settle
       for (const j of D.junk) {
@@ -418,6 +419,7 @@
     }
     stepPapers(dt); stepBirds(dt); stepLightning(dt); if (dt > 0) stepEvents(dt);
   }
+  const TJ = { e: { x: 0, y: 0 }, r: 0, vx: 0, vy: 0 }, tjCar = j => touchJ(j, TJ.e, TJ.r, TJ.vx, TJ.vy, true);
   function touchJ(j, e, r, vx, vy, isCar) {
     if (j.dead) return; const dx = j.x - e.x, dy = j.y - e.y, d = hyp(dx, dy), m = r + j.r; if (d >= m) return;
     const sp = hyp(vx, vy), nx = d > .01 ? dx / d : 1, ny = d > .01 ? dy / d : 0;

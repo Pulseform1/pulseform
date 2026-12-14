@@ -279,6 +279,24 @@
     }
     g.restore();
   }
+  // The HUD's gun picture is drawn once into its own small canvas at the screen's real pixel size (and the same
+  // sub-pixel offset) and then copied each frame: the same pixels, without re-filling a few dozen shaded, shadowed parts
+  // 60 times a second. A new gun, size or screen scale draws it again.
+  const GIC = new Map();
+  function gunIconHud(g, id, x, y, s) {
+    const T = g.getTransform(); if (T.b || T.c || !(T.a > 0) || T.a !== T.d || !GART[id]) { gunIcon(g, id, x, y, s); return; }
+    // (sub-pixel offsets in quarter pixels, so a screen shake reuses a handful of copies instead of drawing new ones)
+    const dx = Math.round((T.a * x + T.e) * 4) / 4, dy = Math.round((T.d * y + T.f) * 4) / 4, ix = Math.floor(dx), iy = Math.floor(dy), fx = dx - ix, fy = dy - iy;
+    const key = id + '|' + T.a.toFixed(4) + '|' + s + '|' + fx + '|' + fy;
+    let e = GIC.get(key);
+    if (!e) {
+      if (GIC.size > 16) GIC.clear();
+      const W = 2 * Math.ceil((30 * s + 14) * T.a + 12), H = 2 * Math.ceil((14 * s + 14) * T.a + 12), c = document.createElement('canvas'); c.width = W; c.height = H;
+      const o = c.getContext('2d'); o.setTransform(T.a, 0, 0, T.d, W / 2 + fx, H / 2 + fy); gunIcon(o, id, 0, 0, s);
+      GIC.set(key, e = { c, W, H });
+    }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.drawImage(e.c, ix - e.W / 2, iy - e.H / 2); g.restore();
+  }
   function bar(g, x, y, w, h, k, col) { g.fillStyle = '#14161c'; rrect(g, x - 3, y - 3, w + 6, h + 6, 6); g.fill(); g.fillStyle = '#3a3f4c'; rrect(g, x, y, w, h, 4); g.fill(); if (k > 0) { g.fillStyle = col; rrect(g, x, y, Math.max(8, w * Math.min(1, k)), h, 4); g.fill(); } }
   // a glossy bar: dark well, coloured fill with a lighter top half
   function gbar(g, x, y, w, h, k, c1, c2) {
@@ -346,7 +364,7 @@
       txt(g, sub, R, c1 + 15, z.breakT <= 0 && boss ? HF(12) : BF(12), boss && z.breakT <= 0 ? '#ff6a5a' : '#e8ecf2', 'right', 3); rightTop = c1 + 27; }
     else { for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, R - 11 - (4 - k) * 24, c1, 10.5, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(20,22,28,.5)'); } rightTop = c1 + 17; }
     { const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id, cw = 118, ch = 36, cx = R - cw;
-      chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIcon(g, w.id, cx + 32, rightTop + ch / 2, .72);
+      chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIconHud(g, w.id, cx + 32, rightTop + ch / 2, .72);
       const inf = unl || am === Infinity;
       const wn = w.name.toUpperCase(); g.font = HF(11); const fs = Math.max(7, Math.min(11, 11 * (cw - 70) / g.measureText(wn).width));   // long names shrink to stay clear of the gun picture
       txt(g, wn, R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(fs), '#ffffff', 'right', 3);

@@ -145,11 +145,15 @@
     railgun: [20, 26.5, 26, 1.6, 6, '#7dff6a'], plasma: [18, 26.5, 10, 4, 4, '#ff4dd2'], nuke: [26, 26.5, 8, 11, 11, '#ffe066'], blackhole: [18, 26.5, 10, 11, 11, '#6a2fd0'] };
   function pc(hex, flash) { if (!flash) return col(hex); return cT.copy(col(hex)).lerp(col('#ffffff'), flash); }
   // a whole person on top of base matrix B (feet at the origin, facing +X)
+  // (the pose objects below are reused, one for the living and one for the dead, and the loops count instead of walking
+  // little arrays: the same bodies, drawn the same way, without making garbage for every person every frame)
+  const NOMISS = Object.freeze({}), PO = { flash: 0, leg: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], lean: 0, headX: 0 }, CO = { miss: null, burnt: false, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], headZ: 0, headX: 0 };
+  const arm2 = (A, a, b, c, d, e, f) => { A[0][0] = a; A[0][1] = b; A[0][2] = c; A[1][0] = d; A[1][1] = e; A[1][2] = f; return A; };
   function bodyParts(B, L, o) {
-    const fl = o.flash || 0, miss = o.miss || {}, burnt = o.burnt;
+    const fl = o.flash || 0, miss = o.miss || NOMISS, burnt = o.burnt;
     const C = k => pc(burnt ? CHAR[k] || '#2a2420' : L[k], fl);
     // legs and shoes
-    for (const s of [-1, 1]) {
+    for (let s = -1; s <= 1; s += 2) {
       const key = s < 0 ? 'legL' : 'legR';
       if (miss[key]) { put(I.stump, wm(B, loc(0, 13, s * 3.3, 0, 0, 0, 0, 0, 0, 3))); put(I.bone, wm(B, loc(0, 12, s * 3.3, 0, 0, 0, 0, 0, 0, 1.4))); continue; }
       const rz = o.leg[s < 0 ? 0 : 1], rx = o.legX ? o.legX[s < 0 ? 0 : 1] : 0;
@@ -160,7 +164,7 @@
     put(I.torso, wm(B, loc(0, 22, 0, 0, 0, o.lean || 0)), C('shirt'));
     if (L.band && !burnt) put(I.mask, wm(B, loc(4.9, 22, 0, 0, 0, 0, 0, 0, 0, .9)), pc(L.band, fl));
     // arms and hands
-    for (const s of [-1, 1]) {
+    for (let s = -1; s <= 1; s += 2) {
       const key = s < 0 ? 'armL' : 'armR', i = s < 0 ? 0 : 1;
       if (miss[key]) { put(I.stump, wm(B, loc(0, 27.5, s * 9, 0, 0, 0, 0, 0, 0, 2.6))); continue; }
       const a = o.arm[i];
@@ -174,7 +178,7 @@
     const top = L.helmet || L.cap || L.hair;
     put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
     if (L.cap && !burnt) put(I.visor, wm(B, mB.multiplyMatrices(HM, loc(7.5, 3.6, 0, 0, 0, -.15))), pc(L.cap, fl));
-    for (const s of [-1, 1]) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
+    for (let s = -1; s <= 1; s += 2) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
     if (L.bt && I2) bossParts(B, L, o);
   }
   function drawPerson3(p, gunId) {
@@ -183,19 +187,19 @@
     const big = p === GS.pl ? 1 : bigOf(p);
     mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
     shadow(p.x, p.y, 26 * big, 22 * big, p.a);
-    const sws = run ? 1.05 : .75, o = { flash: p.flash > 0 ? Math.min(1, p.flash * 8) : 0, leg: [sw * sws, -sw * sws], arm: null, lean: run ? -.15 : 0 };
+    const sws = run ? 1.05 : .75, o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * sws; o.leg[1] = -sw * sws; o.lean = run ? -.15 : 0; o.headX = 0;
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
       const rec = p === GS.pl ? p.recoil * .25 : 0;
       // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
       const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
-      o.arm = [[0, ya - .35, Math.PI / 2 - .05 - rec], [0, ya + .35, Math.PI / 2 - .05 - rec]];
+      arm2(A, 0, ya - .35, Math.PI / 2 - .05 - rec, 0, ya + .35, Math.PI / 2 - .05 - rec);
       if (!handGun(B, gunId, ya, rec)) { put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
       const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col)); }
-    } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
-    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
-    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
-    else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
+    } else if (gun) arm2(A, -.2, 0, -sw * .6, .5, 0, Math.PI * .85);   // a grenade held up, ready to throw
+    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; arm2(A, 0, -.08, Math.PI / 2 - .25 + wb + ln, 0, .08, Math.PI / 2 - .25 - wb + ln); o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
+    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; arm2(A, Math.PI - .55 + wg, 0, .2, -(Math.PI - .55) - wg, 0, .2); }
+    else arm2(A, .12, 0, -sw * .7, -.12, 0, sw * .7);
     if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
     bodyParts(B, L, o);
     if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
@@ -212,7 +216,8 @@
     const fd = c.fade || 0, bg = c.big || 1, s = (1 - fd * .7) * bg; if (s !== 1) mB.scale(vB.set(s, s, s));   // a big zombie stays big
     mB.setPosition(c.x - ch * 22 * e * bg, (c.flat ? 1.6 : 5.8 * e * bg + bo) - fd * 12, c.y - sh * 22 * e * bg);
     const B = BM.copy(mB), P = c.pose;
-    bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
+    const o = CO; o.miss = c.miss; o.burnt = c.burnt; o.legX[0] = .28 + P[2]; o.legX[1] = -(.28 + P[3]); arm2(o.arm, 1.25 + P[0], 0, .15, -(1.25 + P[1]), 0, .15); o.headZ = P[0] * .3; o.headX = P[1] * .5;
+    bodyParts(B, c.look, o);
     shadow(c.x, c.y, 30 * (c.big || 1), 44 * (c.big || 1), c.a);
   }
   // a flying (or fallen) body part
@@ -441,8 +446,10 @@
     for (const b of city.bld) {
       const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
       if (x1 < mx0 || x0 > mx1 || z1 < mz0 || z0 > mz1) continue;
+      // the three slabs (x, height, z) in turn, without building little arrays for each building tested
       let t0 = 0, t1 = 1;
-      for (const [o, d, lo, hi] of [[x, dx, x0, x1], [h, dy, 0, b.h3], [y, dz, z0, z1]]) {
+      for (let ax = 0; ax < 3; ax++) {
+        const o = ax === 0 ? x : ax === 1 ? h : y, d = ax === 0 ? dx : ax === 1 ? dy : dz, lo = ax === 0 ? x0 : ax === 1 ? 0 : z0, hi = ax === 0 ? x1 : ax === 1 ? b.h3 : z1;
         if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
         let a = (lo - o) / d, e = (hi - o) / d; if (a > e) { const s = a; a = e; e = s; }
         t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) break;
@@ -496,6 +503,21 @@
   }
 
   /* ---------- one frame ---------- */
+  const SLOW_MS = 20;
+  // the box (in its block's own frame) around everything in a block: each mesh's shape where it stands, each instance of
+  // an instanced one, a sprite's full size; widened by 60 for what bobs, sways or pulses (shop markers, leaves)
+  function blkBox(g) {
+    const u = g.userData, box = u.box || (u.box = new THREE.Box3()), bb = new THREE.Box3(), m = new THREE.Matrix4(), mi = new THREE.Matrix4(); box.makeEmpty(); u.nk = g.children.length;
+    g.traverse(o => {
+      if (o === g) return; m.identity(); for (let q = o; q && q !== g; q = q.parent) { if (q.matrixAutoUpdate) q.updateMatrix(); m.premultiply(q.matrix); }
+      if (o.isSprite) { const r = Math.max(o.scale.x, o.scale.y); bb.min.set(-r, -r, -r); bb.max.set(r, r, r); bb.applyMatrix4(m); box.union(bb); return; }
+      const geo = o.geometry; if (!geo || !geo.attributes || !geo.attributes.position) return; if (!geo.boundingBox) geo.computeBoundingBox();
+      if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mi); bb.copy(geo.boundingBox).applyMatrix4(mi.premultiply(m)); box.union(bb); } return; }
+      bb.copy(geo.boundingBox).applyMatrix4(m); box.union(bb);
+    });
+    if (box.isEmpty()) box.set(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));   // (an empty block draws nothing either way)
+    box.expandByScalar(60);
+  }
   function render3(dt) {
     if (!X || !GS) return;
     stepTime(dt); setAtmos(GS.mode);
@@ -507,6 +529,9 @@
     updateGround(fx, fy, 1900, fr);
     const TB = X._tb || (X._tb = new THREE.Box3());
     for (const tb of X.treeBlocks) { TB.copy(tb.box); if (tb.g) { TB.min.x += tb.g.position.x; TB.max.x += tb.g.position.x; TB.min.z += tb.g.position.z; TB.max.z += tb.g.position.z; } const v = fr.intersectsBox(TB); for (const m of tb.ms) m.visible = v; }
+    // whole 1024px blocks out of view are skipped at once, instead of testing each of their buildings, decor and props
+    // (each block's box holds everything in it, with room to spare, so nothing that would be seen is ever left out)
+    if (X.blk) for (const g of X.blk.values()) { const u = g.userData; if (!u.box || u.nk !== g.children.length) blkBox(g); TB.copy(u.box); TB.min.x += g.position.x; TB.max.x += g.position.x; TB.min.z += g.position.z; TB.max.z += g.position.z; g.visible = fr.intersectsBox(TB); }
     // the part of the map in view, for spawning out of sight
     { const V = GS.view && GS.view.ok ? GS.view : (GS.view = { ok: 1 }); V.x0 = V.y0 = Infinity; V.x1 = V.y1 = -Infinity;
       for (let k = 0; k < 4; k++) { const a = k & 1 ? K.view.x1 : K.view.x0, b = k & 2 ? K.view.y1 : K.view.y0, q = screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400];
@@ -543,10 +568,11 @@
     // lower the resolution if frames run slow, raise it again when there is room
     // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
     // step back up is not tried within 30 s of a step down, so the picture never see-saws. On Auto, a phone that is
-    // still slow at the lowest resolution settles on a steady 30 fps.
+    // still slow at the lowest resolution settles on a steady 30 fps. "Slow" is an average under about 50 fps (20 ms a
+    // frame): a phone that keeps dropping the odd frame (judder, not a slide show) now gets the lighter settings too.
     if (K.state === 'play') {
       X.ms = X.ms * .94 + Math.min(dt, .1) * 1000 * .06; const T = K.t, calm = T - (X.lastAdj || -99) > 4;
-      if (X.ms > 24) { X.fastT = 0; X.slowT += dt;
+      if (X.ms > SLOW_MS) { X.fastT = 0; X.slowT += dt;
         if (X.slowT > 2 && calm && X.auto && (X.lite || 0) < 2 && X.q.cloud !== false) { X.lite = (X.lite || 0) + 1; if (X.cloud) X.cloud.visible = X.lite < 1; X.slowT = 0; X.lastAdj = X.dropT = T; }   // the light effects go before the sharpness
         else if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
         else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) { X.cap30 = true; X.lastAdj = T; } }

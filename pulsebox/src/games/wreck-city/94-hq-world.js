@@ -1543,7 +1543,7 @@
     // lowest resolution settles on 30 fps. The frame time is per screen refresh, so a 30 fps cap halves the reading.
     const ms = dt * 1000 / (X.cap30 ? 2 : 1), T = HQW.t, calm = T - (HQW.adj === undefined ? -99 : HQW.adj) > 4;
     HQW.ms = HQW.ms ? HQW.ms * .94 + ms * .06 : 16; HQW.fps = Math.round(1000 / (HQW.ms * (X.cap30 ? 2 : 1)));
-    if (HQW.ms > 24) { HQW.fastT = 0; HQW.slowT = (HQW.slowT || 0) + dt;
+    if (HQW.ms > 20) { HQW.fastT = 0; HQW.slowT = (HQW.slowT || 0) + dt;
       if (HQW.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); HQW.slowT = 0; HQW.adj = HQW.drop = T; if (X.resize) X.resize(); }
       else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && HQW.ms > 30 && (HQW.slowAt = (HQW.slowAt || 0) + dt) > 5) { X.cap30 = true; HQW.adj = T; } }
     else { HQW.slowT = 0; if (HQW.ms < 17.5 && X.dyn < 1 && calm && T - (HQW.drop === undefined ? -99 : HQW.drop) > 30) { if ((HQW.fastT = (HQW.fastT || 0) + dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); if (X.resize) X.resize(); HQW.fastT = 0; HQW.adj = T; } } else HQW.fastT = 0; }

@@ -6,11 +6,15 @@
   }
   const carFwd = c => [Math.cos(c.a), Math.sin(c.a)];
   // three circles along the car for walls and other cars
-  function carCircles(c) { const [fx, fy] = carFwd(c), h = c.d.len / 2 - c.d.wid / 2, r = c.d.wid / 2; return [[c.x + fx * h, c.y + fy * h, r], [c.x, c.y, r], [c.x - fx * h, c.y - fy * h, r]]; }
+  // (out: three reusable [x, y, r] slots to fill instead of new arrays; the hot per-frame callers pass one, so they make no garbage)
+  function carCircles(c, out) { const fx = Math.cos(c.a), fy = Math.sin(c.a), h = c.d.len / 2 - c.d.wid / 2, r = c.d.wid / 2;
+    if (!out) return [[c.x + fx * h, c.y + fy * h, r], [c.x, c.y, r], [c.x - fx * h, c.y - fy * h, r]];
+    const a = out[0], b = out[1], q = out[2]; a[0] = c.x + fx * h; a[1] = c.y + fy * h; a[2] = r; b[0] = c.x; b[1] = c.y; b[2] = r; q[0] = c.x - fx * h; q[1] = c.y - fy * h; q[2] = r; return out; }
+  const ccTmp = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]], CCA = ccTmp(), CCB = ccTmp(), CCE = { x: 0, y: 0 };
 
   // drive one step: throttle -1..1, steer -1..1
   function driveCar(c, thr, steer, brake, dt) {
-    const d = c.d, [fx, fy] = carFwd(c), rx = -fy, ry = fx;
+    const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
     let fwd = c.vx * fx + c.vy * fy, side = c.vx * rx + c.vy * ry;
     if (c.dead) { thr = 0; steer = 0; }
     const maxV = d.maxV * (c.vk || 1) * (c.hp < c.max * .3 ? .75 : 1);
@@ -30,7 +34,7 @@
     // walls
     let hitV = 0;
     for (let k = 0; k < 3; k++) {
-      const cs = carCircles(c)[k], e = { x: cs[0], y: cs[1] };
+      const cs = carCircles(c, CCA)[k], e = CCE; e.x = cs[0]; e.y = cs[1];
       if (collideCircle(e, cs[2])) { const dx = e.x - cs[0], dy = e.y - cs[1], dl = hyp(dx, dy) || 1, nx = dx / dl, ny = dy / dl, vn = c.vx * nx + c.vy * ny; c.x += dx; c.y += dy; if (vn < 0) { hitV = Math.max(hitV, -vn); c.vx -= nx * vn * 1.35; c.vy -= ny * vn * 1.35; } }
     }
     if (hitV > 170) { damageCar(c, (hitV - 150) * .09, null); if (hitV > 260) { K.shake(c.ai === 'player' ? 6 : 0); crunch(c, hitV); } }
@@ -66,7 +70,7 @@
   /* ---------- running people over ---------- */
   function carHitsPeople(c) {
     const spd = hyp(c.vx, c.vy); if (spd < 50) return;
-    const [fx, fy] = carFwd(c), rx = -fy, ry = fx;
+    const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
     const test = p => {
       const dx = p.x - c.x, dy = p.y - c.y, lf = dx * fx + dy * fy, ls = dx * rx + dy * ry, b = p === GS.pl ? 1 : bigOf(p);
       if (Math.abs(lf) > c.d.len / 2 + 8 * b || Math.abs(ls) > c.d.wid / 2 + 8 * b) return;
@@ -89,7 +93,7 @@
     const cs = GS.cars;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
       const a = cs[i], b = cs[j]; if (Math.abs(a.x - b.x) > 80 || Math.abs(a.y - b.y) > 80) continue;
-      const ca = carCircles(a), cb = carCircles(b);
+      const ca = carCircles(a, CCA), cb = carCircles(b, CCB);
       for (const p of ca) for (const q of cb) {
         const dx = q[0] - p[0], dy = q[1] - p[1], d = hyp(dx, dy), m = p[2] + q[2];
         if (d >= m || d < .01) continue;

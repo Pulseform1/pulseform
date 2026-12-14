@@ -1265,7 +1265,10 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       const nx = cl(e.x, tx * T, tx * T + T), ny = cl(e.y, ty * T, ty * T + T), dx = e.x - nx, dy = e.y - ny, d = hyp(dx, dy);
       if (d < r) { hit = true; if (d > .001) { e.x = nx + dx / d * r; e.y = ny + dy / d * r; } else { const cx = tx * T + 32, cy = ty * T + 32; if (Math.abs(e.x - cx) > Math.abs(e.y - cy)) e.x = e.x < cx ? tx * T - r : tx * T + T + r; else e.y = e.y < cy ? ty * T - r : ty * T + T + r; } }
     }
-    obNear(e.x, e.y, o => { if (!o.solid || o.dead) return; const dx = e.x - o.x, dy = e.y - o.y, d = hyp(dx, dy), m = r + o.r; if (d < m && d > .001) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m; hit = true; } });
+    // (obNear written out here: this runs for every person, car and bit of junk each frame, and a callback made garbage)
+    const ox = Math.floor(e.x / T), oy = Math.floor(e.y / T);
+    for (let j = oy - 1; j <= oy + 1; j++) for (let i = ox - 1; i <= ox + 1; i++) { const a = city.ob.get(obKey(i, j)); if (a) for (let n = 0; n < a.length; n++) { const o = a[n];
+      if (!o.solid || o.dead) continue; const dx = e.x - o.x, dy = e.y - o.y, d = hyp(dx, dy), m = r + o.r; if (d < m && d > .001) { e.x = o.x + dx / d * m; e.y = o.y + dy / d * m; hit = true; } } }
     return hit;
   }
   // distance along a ray to the first building (grid walk); water does not stop bullets
@@ -1289,7 +1292,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     cx = md(cx, WPX / CH); cy = md(cy, WPY / CH);   // every copy of the map shares the same painted squares
     const key = cx + ',' + cy; let c = groundCache.get(key);
     if (c) { groundCache.delete(key); groundCache.set(key, c); return c; }
-    c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d');
+    c = document.createElement('canvas'); c.width = c.height = CH; const g = c.getContext('2d', { willReadFrequently: true });
     const tx0 = cx * CH / T, ty0 = cy * CH / T, n = CH / T;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { drawTile(g, tx0 + i, ty0 + j, i * T, j * T); groundDecay(g, tAt(tx0 + i, ty0 + j), tx0 + i, ty0 + j, i * T, j * T); }
     shadeChunk(g, cx, cy); seaGround(g, cx, cy);   // the season's puddles, flowers, leaves (73-season.js)
@@ -1380,7 +1383,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const key = cx + ',' + cy; let c = stains.get(key);
     if (c) { stains.delete(key); stains.set(key, c); return c; }
     if (!make) return null;
-    c = document.createElement('canvas'); c.width = c.height = SC / 2; c.g = c.getContext('2d');
+    c = document.createElement('canvas'); c.width = c.height = SC / 2; c.g = c.getContext('2d', { willReadFrequently: true });
     stains.set(key, c); if (stains.size > 90) stains.delete(stains.keys().next().value);
     return c;
   }
@@ -1682,11 +1685,15 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   const carFwd = c => [Math.cos(c.a), Math.sin(c.a)];
   // three circles along the car for walls and other cars
-  function carCircles(c) { const [fx, fy] = carFwd(c), h = c.d.len / 2 - c.d.wid / 2, r = c.d.wid / 2; return [[c.x + fx * h, c.y + fy * h, r], [c.x, c.y, r], [c.x - fx * h, c.y - fy * h, r]]; }
+  // (out: three reusable [x, y, r] slots to fill instead of new arrays; the hot per-frame callers pass one, so they make no garbage)
+  function carCircles(c, out) { const fx = Math.cos(c.a), fy = Math.sin(c.a), h = c.d.len / 2 - c.d.wid / 2, r = c.d.wid / 2;
+    if (!out) return [[c.x + fx * h, c.y + fy * h, r], [c.x, c.y, r], [c.x - fx * h, c.y - fy * h, r]];
+    const a = out[0], b = out[1], q = out[2]; a[0] = c.x + fx * h; a[1] = c.y + fy * h; a[2] = r; b[0] = c.x; b[1] = c.y; b[2] = r; q[0] = c.x - fx * h; q[1] = c.y - fy * h; q[2] = r; return out; }
+  const ccTmp = () => [[0, 0, 0], [0, 0, 0], [0, 0, 0]], CCA = ccTmp(), CCB = ccTmp(), CCE = { x: 0, y: 0 };
 
   // drive one step: throttle -1..1, steer -1..1
   function driveCar(c, thr, steer, brake, dt) {
-    const d = c.d, [fx, fy] = carFwd(c), rx = -fy, ry = fx;
+    const d = c.d, fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
     let fwd = c.vx * fx + c.vy * fy, side = c.vx * rx + c.vy * ry;
     if (c.dead) { thr = 0; steer = 0; }
     const maxV = d.maxV * (c.vk || 1) * (c.hp < c.max * .3 ? .75 : 1);
@@ -1706,7 +1713,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     // walls
     let hitV = 0;
     for (let k = 0; k < 3; k++) {
-      const cs = carCircles(c)[k], e = { x: cs[0], y: cs[1] };
+      const cs = carCircles(c, CCA)[k], e = CCE; e.x = cs[0]; e.y = cs[1];
       if (collideCircle(e, cs[2])) { const dx = e.x - cs[0], dy = e.y - cs[1], dl = hyp(dx, dy) || 1, nx = dx / dl, ny = dy / dl, vn = c.vx * nx + c.vy * ny; c.x += dx; c.y += dy; if (vn < 0) { hitV = Math.max(hitV, -vn); c.vx -= nx * vn * 1.35; c.vy -= ny * vn * 1.35; } }
     }
     if (hitV > 170) { damageCar(c, (hitV - 150) * .09, null); if (hitV > 260) { K.shake(c.ai === 'player' ? 6 : 0); crunch(c, hitV); } }
@@ -1742,7 +1749,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   /* ---------- running people over ---------- */
   function carHitsPeople(c) {
     const spd = hyp(c.vx, c.vy); if (spd < 50) return;
-    const [fx, fy] = carFwd(c), rx = -fy, ry = fx;
+    const fx = Math.cos(c.a), fy = Math.sin(c.a), rx = -fy, ry = fx;
     const test = p => {
       const dx = p.x - c.x, dy = p.y - c.y, lf = dx * fx + dy * fy, ls = dx * rx + dy * ry, b = p === GS.pl ? 1 : bigOf(p);
       if (Math.abs(lf) > c.d.len / 2 + 8 * b || Math.abs(ls) > c.d.wid / 2 + 8 * b) return;
@@ -1765,7 +1772,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const cs = GS.cars;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
       const a = cs[i], b = cs[j]; if (Math.abs(a.x - b.x) > 80 || Math.abs(a.y - b.y) > 80) continue;
-      const ca = carCircles(a), cb = carCircles(b);
+      const ca = carCircles(a, CCA), cb = carCircles(b, CCB);
       for (const p of ca) for (const q of cb) {
         const dx = q[0] - p[0], dy = q[1] - p[1], d = hyp(dx, dy), m = p[2] + q[2];
         if (d >= m || d < .01) continue;
@@ -2286,7 +2293,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       pl.x += (mx * sp + pl.kx) * dt; pl.y += (my * sp + pl.ky) * dt; pl.kx *= Math.pow(.02, dt); pl.ky *= Math.pow(.02, dt);
       if (pl.moving) pl.ph += sp * dt * .09;
       collideCircle(pl, 9);
-      for (const c of GS.cars) for (const cc of carCircles(c)) { const dx = pl.x - cc[0], dy = pl.y - cc[1], d = hyp(dx, dy), mm = cc[2] + 9; if (d < mm && d > .01) { pl.x = cc[0] + dx / d * mm; pl.y = cc[1] + dy / d * mm; } }
+      for (const c of GS.cars) { const reach = c.d.len / 2 + 12; if (Math.abs(pl.x - c.x) > reach || Math.abs(pl.y - c.y) > reach) continue; for (const cc of carCircles(c, CCB)) { const dx = pl.x - cc[0], dy = pl.y - cc[1], d = hyp(dx, dy), mm = cc[2] + 9; if (d < mm && d > .01) { pl.x = cc[0] + dx / d * mm; pl.y = cc[1] + dy / d * mm; } } }
       // the body faces where you walk; only the arms and gun swing to the aim (shots always go where you aim)
       if (pl.moving) pl.a += angD(pl.a, Math.atan2(my, mx)) * Math.min(1, dt * 12);
       if (pl.burn > 0) { pl.burn -= dt; hurtPlayer(10 * dt, 'burn'); if (R() < dt * 6) GS.fire.push({ x: pl.x, y: pl.y, t: 0, T: .4, r: 9 }); }
@@ -4253,10 +4260,11 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       if (!pl.car && !pl.dead) junkNear(pl.x, pl.y, 80, j => touchJ(j, pl, 11, Math.abs(pvx) > 2000 ? 0 : pvx, Math.abs(pvy) > 2000 ? 0 : pvy, false));
       // cars: smash crates, knock over bins, signs and streetlights
       for (const c of GS.cars) {
-        if (c.dead || Math.abs(c.x - me.x) > 1400 || Math.abs(c.y - me.y) > 1400) continue; const [fxc, fyc] = carFwd(c), vx = fxc * c.v, vy = fyc * c.v;
+        if (c.dead || Math.abs(c.x - me.x) > 1400 || Math.abs(c.y - me.y) > 1400) continue; const vx = Math.cos(c.a) * c.v, vy = Math.sin(c.a) * c.v;
         if (Math.abs(c.v) < 25) continue;
-        for (const cc of carCircles(c)) junkNear(cc[0], cc[1], 70, j => touchJ(j, { x: cc[0], y: cc[1] }, cc[2], vx, vy, true));
-        for (const l of D.lamps) if (!l.down && Math.abs(l.x - c.x) < 60 && Math.abs(l.y - c.y) < 60 && carCircles(c).some(cc => hyp(cc[0] - l.x, cc[1] - l.y) < cc[2] + 3) && Math.abs(c.v) > 70) { l.down = 1; l.fd = Math.atan2(vy, vx); if (c === pl.car) { SFX('sign', { x: l.x, y: l.y }); K.shake && K.shake(3); } }
+        const ccs = carCircles(c, CCA); TJ.vx = vx; TJ.vy = vy;   // (one shared callback and reused circles: no garbage per car per frame)
+        for (const cc of ccs) { TJ.e.x = cc[0]; TJ.e.y = cc[1]; TJ.r = cc[2]; junkNear(cc[0], cc[1], 70, tjCar); }
+        for (const l of D.lamps) if (!l.down && Math.abs(l.x - c.x) < 60 && Math.abs(l.y - c.y) < 60 && carCircles(c, CCA).some(cc => hyp(cc[0] - l.x, cc[1] - l.y) < cc[2] + 3) && Math.abs(c.v) > 70) { l.down = 1; l.fd = Math.atan2(vy, vx); if (c === pl.car) { SFX('sign', { x: l.x, y: l.y }); K.shake && K.shake(3); } }
       }
       // moving junk: slide, spin, bounce off walls, settle
       for (const j of D.junk) {
@@ -4276,6 +4284,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     }
     stepPapers(dt); stepBirds(dt); stepLightning(dt); if (dt > 0) stepEvents(dt);
   }
+  const TJ = { e: { x: 0, y: 0 }, r: 0, vx: 0, vy: 0 }, tjCar = j => touchJ(j, TJ.e, TJ.r, TJ.vx, TJ.vy, true);
   function touchJ(j, e, r, vx, vy, isCar) {
     if (j.dead) return; const dx = j.x - e.x, dy = j.y - e.y, d = hyp(dx, dy), m = r + j.r; if (d >= m) return;
     const sp = hyp(vx, vy), nx = d > .01 ? dx / d : 1, ny = d > .01 ? dy / d : 0;
@@ -4513,7 +4522,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const touch = matchMedia('(pointer: coarse)').matches;
     const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.setClearColor(SKY);
-    const scene = new THREE.Scene(); scene.fog = new THREE.Fog(SKY, 1500, 2900);
+    // (the scene and the city group never move: with their matrices fixed, three.js only re-makes the matrices of things
+    // that can move, instead of every one of the ~900 objects every frame)
+    const scene = new THREE.Scene(); scene.matrixAutoUpdate = false; scene.fog = new THREE.Fog(SKY, 1500, 2900);
     const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 20, 3400);
     const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .62); scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4e0, .72); sun.position.set(-.55, 1, -.55); scene.add(sun);
@@ -4565,23 +4576,27 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   function blkI(bx, by) {
     bx = Math.min(NBKX - 1, Math.max(0, bx)); by = Math.min(NBKY - 1, Math.max(0, by));
     const k = by * 64 + bx; let g = X.blk.get(k);
-    if (!g) { g = new THREE.Group(); g.userData = { bx, by, cx: (bx * BLKS + Math.min(WPX, (bx + 1) * BLKS)) / 2, cy: (by * BLKS + Math.min(WPY, (by + 1) * BLKS)) / 2, ox: 0, oy: 0 }; X.cityG.add(g); X.blk.set(k, g); }
+    if (!g) { g = new THREE.Group(); g.matrixAutoUpdate = false; g.updateMatrix(); g.userData = { bx, by, cx: (bx * BLKS + Math.min(WPX, (bx + 1) * BLKS)) / 2, cy: (by * BLKS + Math.min(WPY, (by + 1) * BLKS)) / 2, ox: 0, oy: 0 }; X.cityG.add(g); X.blk.set(k, g); }
     return g;
   }
   const blkG = (x, z) => blkI(Math.floor(md(x, WPX) / BLKS), Math.floor(md(z, WPY) / BLKS));
-  function addStatic3(obj, bx, by) { blkI(bx, by).add(obj); }
+  // Things that never move inside their block (buildings, merged decor, trees, shop fronts, props) keep the matrix they
+  // were built with: three.js then skips re-making ~400 of them every frame. Their block still moves (wrapBlocks) and
+  // carries them along, since a parent's move always updates its children's world matrices.
+  const fixM = o => { o.updateMatrix(); o.matrixAutoUpdate = false; return o; };
+  function addStatic3(obj, bx, by) { blkI(bx, by).add(fixM(obj)); }
   function wrapBlocks(fx, fy) {
     if (!X.blk) return;
     for (const g of X.blk.values()) {
       const u = g.userData, ox = WPX * Math.round((fx - u.cx) / WPX), oy = WPY * Math.round((fy - u.cy) / WPY);
       if (ox === u.ox && oy === u.oy) continue;
-      u.ox = ox; u.oy = oy; g.position.set(ox, 0, oy); if (X.blkMoved) X.blkMoved(g);
+      u.ox = ox; u.oy = oy; g.position.set(ox, 0, oy); g.updateMatrix(); if (X.blkMoved) X.blkMoved(g);
     }
     if (X.sea) X.sea.position.set(fx, -2, fy);
   }
   function buildStatic() {
     wrapCity(WPX / 2, WPY / 2, true, true);   // everything back in the map's own square while it is built
-    const sc = X.cityG = new THREE.Group(); X.scene.add(sc); X.blk = new Map(); X.blkMoved = null;
+    const sc = X.cityG = new THREE.Group(); sc.matrixAutoUpdate = false; X.scene.add(sc); X.blk = new Map(); X.blkMoved = null;
     // the sea under everything (the map has no edge any more: it is only seen through gaps far off)
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), basic(TH.sea)); sea.rotation.x = -Math.PI / 2; sea.position.set(WPX / 2, -2, WPY / 2); sc.add(sea); X.sea = sea;
     X.chunkGeo = new THREE.PlaneGeometry(CH, CH).rotateX(-Math.PI / 2);
@@ -4611,7 +4626,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
         leaf.setColorAt(i * 2, col(lc)); leaf.setColorAt(i * 2 + 1, tk === 'cactus' ? col(t.c) : c2);
       });
       const [bx, by] = k.split(',').map(Number), box = new THREE.Box3(new THREE.Vector3(bx * 1024 - 40, 0, by * 1024 - 40), new THREE.Vector3(bx * 1024 + 1064, 90, by * 1024 + 1064));
-      const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(m); }
+      const bg = blkI(bx, by); for (const m of [trunk, leaf, leafO]) { m.frustumCulled = false; bg.add(fixM(m)); }
       X.treeBlocks.push({ box, ms: [trunk, leaf, leafO], g: bg });
     }
     // props: gas pumps, barrels, fountains
@@ -4660,9 +4675,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const g = new GB();
     g.box(s.x - 13, 0, z - 2, s.x + 13, 34, z + 2, '#2a2d35');
     for (let k = 0; k < 6; k++) { const x0 = s.x - 48 + k * 16; g.geo(new THREE.BoxGeometry(16, 3, 26), M4(x0 + 8, 44, z + out * 12, out * -.35, 0, 0), k % 2 ? '#ffffff' : info.col); }
-    const m = new THREE.Mesh(g.build(), X.vmat), bg = blkG(s.x, s.y); bg.add(m);
+    const m = new THREE.Mesh(g.build(), X.vmat), bg = blkG(s.x, s.y); bg.add(fixM(m));
     const tex = canvasTex(256, 64, (c) => { c.fillStyle = '#1f2229'; c.fillRect(0, 0, 256, 64); c.fillStyle = info.col; c.fillRect(4, 4, 248, 56); c.font = "40px 'Lilita One', 'Arial Black', sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6; c.strokeStyle = '#1f2229'; c.strokeText(info.name, 128, 34); c.fillStyle = '#fff'; c.fillText(info.name, 128, 34); });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; bg.add(sign);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(96, 24), basic(0xffffff, { map: tex })); sign.position.set(s.x, 66, z + out * 1.5); if (north) sign.rotation.y = Math.PI; bg.add(fixM(sign));
     s.signTex = tex;
   }
   function addProp(p) {
@@ -4684,28 +4699,30 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       g.geo(new THREE.CylinderGeometry(14, 6, 6, 14), M4(p.x, 31, p.y), '#c4ccd4'); g.geo(new THREE.CylinderGeometry(12, 12, 1, 14), M4(p.x, 34.2, p.y), '#6cc0f0');
       p.mesh = new THREE.Mesh(g.build(), X.vtoon);
     } else return;
-    blkG(p.x, p.y).add(p.mesh);
+    blkG(p.x, p.y).add(fixM(p.mesh));
   }
 
   /* ---------- ground and blood: textured squares under the camera ---------- */
+  const gDist = (a, b) => a[2] - b[2];
   function updateGround(fx, fy, R2, fr) {
     wrapBlocks(fx, fy);
-    const want = new Set(), cx0 = Math.floor((fx - R2) / CH), cx1 = Math.floor((fx + R2) / CH), cy0 = Math.floor((fy - R2) / CH), cy1 = Math.floor((fy + R2) / CH);   // no edges: the squares go on for ever
-    const box = new THREE.Box3(), list = [];
+    // (numeric keys, a frame stamp instead of a set of wanted keys, and reused list slots: no garbage every frame)
+    const GF = X.gF = (X.gF || 0) + 1, cx0 = Math.floor((fx - R2) / CH), cx1 = Math.floor((fx + R2) / CH), cy0 = Math.floor((fy - R2) / CH), cy1 = Math.floor((fy + R2) / CH);   // no edges: the squares go on for ever
+    const box = X._gBox || (X._gBox = new THREE.Box3()), list = X._gList || (X._gList = []), slots = X._gSlots || (X._gSlots = []); list.length = 0;
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       box.min.set(cx * CH, -2, cy * CH); box.max.set(cx * CH + CH, 2, cy * CH + CH);
       if (!fr.intersectsBox(box)) continue;
-      list.push([cx, cy, Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy)]);
+      const it = slots[list.length] || (slots[list.length] = [0, 0, 0]); it[0] = cx; it[1] = cy; it[2] = Math.hypot(cx * CH + CH / 2 - fx, cy * CH + CH / 2 - fy); list.push(it);
     }
-    list.sort((a, b) => a[2] - b[2]);
+    list.sort(gDist);
     // texture uploads are spread out so none lands in one frame: at most 2 new ground squares (they are made well
     // before they come into view) and 2 refreshed blood layers a frame; the rest wait a frame or two
     let made = 0, ups = 0; X.stUp = (X.stUp || 0) - 1;   // tyre-mark layers: one refresh every 4 frames at most
-    for (const [cx, cy] of list) {
-      const key = cx + ',' + cy; want.add(key);
+    for (let li = 0; li < list.length; li++) {
+      const cx = list[li][0], cy = list[li][1], key = cx * 1048576 + cy;
       let e = X.ground.get(key);
       if (!e) {
-        if (made >= 1 && X.ground.size) continue; made++;
+        if (made >= 1 && X.ground.size) { const st0 = X.stainM.get(key); if (st0) st0.wf = GF; continue; } made++;
         const pool = X.gPool || (X.gPool = []), cv = groundChunk(cx, cy);
         if (pool.length) { e = pool.pop(); e.tex.image = cv; e.tex.needsUpdate = true; X.scene.add(e.mesh); }   // same size: the GPU texture is refilled, not reallocated
         else { const tex = new THREE.CanvasTexture(cv); tex.anisotropy = Math.min(8, X.renderer.capabilities.getMaxAnisotropy()); e = { mesh: new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex })), tex }; X.scene.add(e.mesh); }
@@ -4713,22 +4730,22 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
         if (X.gTint) e.mesh.material.color.copy(X.gTint);
         X.ground.set(key, e);
       } else { X.ground.delete(key); X.ground.set(key, e); }
-      e.mesh.visible = true;
+      e.mesh.visible = true; e.wf = GF;
       // blood and tyre marks on top
       const sc = stainChunk(md(cx, WPX / CH), md(cy, WPY / CH), false); let st = X.stainM.get(key);
       if (sc && (!st || st.c !== sc)) {
         if (st) { X.scene.remove(st.mesh); st.tex.dispose(); st.mesh.material.dispose(); }
         const tex = new THREE.CanvasTexture(sc); tex.anisotropy = 4;
         const mesh = new THREE.Mesh(X.chunkGeo, basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
-        mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc }); sc.dirty = false;
+        mesh.position.set(cx * CH + CH / 2, .4, cy * CH + CH / 2); mesh.renderOrder = 1; X.scene.add(mesh); if (X.gTint) mesh.material.color.copy(X.gTint); X.stainM.set(key, st = { mesh, tex, c: sc, sk: md(cx, WPX / CH) + ',' + md(cy, WPY / CH) }); sc.dirty = false;
       }
-      if (st) { st.mesh.visible = true; if (sc && sc.dirty && ups < 1 && X.stUp <= 0) { ups++; X.stUp = 4; st.tex.needsUpdate = true; sc.dirty = false; } }
+      if (st) { st.mesh.visible = true; st.wf = GF; if (sc && sc.dirty && ups < 1 && X.stUp <= 0) { ups++; X.stUp = 4; st.tex.needsUpdate = true; sc.dirty = false; } }
     }
-    for (const [k, e] of X.ground) if (!want.has(k)) e.mesh.visible = false;
-    for (const [k, e] of X.stainM) if (!want.has(k)) e.mesh.visible = false;
+    for (const e of X.ground.values()) if (e.wf !== GF) e.mesh.visible = false;
+    for (const e of X.stainM.values()) if (e.wf !== GF) e.mesh.visible = false;
     // keep the 48 most recently seen ground squares
-    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (want.has(k)) break; X.scene.remove(e.mesh); X.ground.delete(k); const pool = X.gPool || (X.gPool = []); if (pool.length < 8) pool.push(e); else { e.tex.dispose(); e.mesh.material.dispose(); } }
-    for (const [k, e] of X.stainM) { const [a, b] = k.split(','); if (stains.get(md(+a, WPX / CH) + ',' + md(+b, WPY / CH)) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
+    while (X.ground.size > 48) { const [k, e] = X.ground.entries().next().value; if (e.wf === GF) break; X.scene.remove(e.mesh); X.ground.delete(k); const pool = X.gPool || (X.gPool = []); if (pool.length < 8) pool.push(e); else { e.tex.dispose(); e.mesh.material.dispose(); } }
+    for (const [k, e] of X.stainM) { if (stains.get(e.sk) === e.c) continue; X.scene.remove(e.mesh); e.tex.dispose(); e.mesh.material.dispose(); X.stainM.delete(k); }
   }
 
   /* ================= 3D for the long game: markers, survivors, collectibles, your look, weather, day and night ================= */
@@ -5073,11 +5090,15 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     railgun: [20, 26.5, 26, 1.6, 6, '#7dff6a'], plasma: [18, 26.5, 10, 4, 4, '#ff4dd2'], nuke: [26, 26.5, 8, 11, 11, '#ffe066'], blackhole: [18, 26.5, 10, 11, 11, '#6a2fd0'] };
   function pc(hex, flash) { if (!flash) return col(hex); return cT.copy(col(hex)).lerp(col('#ffffff'), flash); }
   // a whole person on top of base matrix B (feet at the origin, facing +X)
+  // (the pose objects below are reused, one for the living and one for the dead, and the loops count instead of walking
+  // little arrays: the same bodies, drawn the same way, without making garbage for every person every frame)
+  const NOMISS = Object.freeze({}), PO = { flash: 0, leg: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], lean: 0, headX: 0 }, CO = { miss: null, burnt: false, leg: [0, 0], legX: [0, 0], arm: [[0, 0, 0], [0, 0, 0]], headZ: 0, headX: 0 };
+  const arm2 = (A, a, b, c, d, e, f) => { A[0][0] = a; A[0][1] = b; A[0][2] = c; A[1][0] = d; A[1][1] = e; A[1][2] = f; return A; };
   function bodyParts(B, L, o) {
-    const fl = o.flash || 0, miss = o.miss || {}, burnt = o.burnt;
+    const fl = o.flash || 0, miss = o.miss || NOMISS, burnt = o.burnt;
     const C = k => pc(burnt ? CHAR[k] || '#2a2420' : L[k], fl);
     // legs and shoes
-    for (const s of [-1, 1]) {
+    for (let s = -1; s <= 1; s += 2) {
       const key = s < 0 ? 'legL' : 'legR';
       if (miss[key]) { put(I.stump, wm(B, loc(0, 13, s * 3.3, 0, 0, 0, 0, 0, 0, 3))); put(I.bone, wm(B, loc(0, 12, s * 3.3, 0, 0, 0, 0, 0, 0, 1.4))); continue; }
       const rz = o.leg[s < 0 ? 0 : 1], rx = o.legX ? o.legX[s < 0 ? 0 : 1] : 0;
@@ -5088,7 +5109,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     put(I.torso, wm(B, loc(0, 22, 0, 0, 0, o.lean || 0)), C('shirt'));
     if (L.band && !burnt) put(I.mask, wm(B, loc(4.9, 22, 0, 0, 0, 0, 0, 0, 0, .9)), pc(L.band, fl));
     // arms and hands
-    for (const s of [-1, 1]) {
+    for (let s = -1; s <= 1; s += 2) {
       const key = s < 0 ? 'armL' : 'armR', i = s < 0 ? 0 : 1;
       if (miss[key]) { put(I.stump, wm(B, loc(0, 27.5, s * 9, 0, 0, 0, 0, 0, 0, 2.6))); continue; }
       const a = o.arm[i];
@@ -5102,7 +5123,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const top = L.helmet || L.cap || L.hair;
     put(I.hair, wm(B, mB.multiplyMatrices(HM, loc(0, 0, 0, 0, 0, 0, 0, 0, 0, L.helmet ? 1.1 : 1))), pc(burnt ? '#1c1714' : top, fl));
     if (L.cap && !burnt) put(I.visor, wm(B, mB.multiplyMatrices(HM, loc(7.5, 3.6, 0, 0, 0, -.15))), pc(L.cap, fl));
-    for (const s of [-1, 1]) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
+    for (let s = -1; s <= 1; s += 2) put(I.eye, wm(B, mB.multiplyMatrices(HM, loc(6.5, .8, s * 2.7, 0, 0, 0))));
     if (L.bt && I2) bossParts(B, L, o);
   }
   function drawPerson3(p, gunId) {
@@ -5111,19 +5132,19 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const big = p === GS.pl ? 1 : bigOf(p);
     mB.makeRotationY(-p.a); mB.setPosition(p.x, bob, p.y); if (big !== 1) mB.scale(vA.set(big, big, big)); const B = BM.copy(mB);
     shadow(p.x, p.y, 26 * big, 22 * big, p.a);
-    const sws = run ? 1.05 : .75, o = { flash: p.flash > 0 ? Math.min(1, p.flash * 8) : 0, leg: [sw * sws, -sw * sws], arm: null, lean: run ? -.15 : 0 };
+    const sws = run ? 1.05 : .75, o = PO, A = PO.arm; o.flash = p.flash > 0 ? Math.min(1, p.flash * 8) : 0; o.leg[0] = sw * sws; o.leg[1] = -sw * sws; o.lean = run ? -.15 : 0; o.headX = 0;
     const gun = gunId && GUNS[gunId];
     if (gun && gun[0]) {
       const rec = p === GS.pl ? p.recoil * .25 : 0;
       // the player's arms and gun turn toward the aim while the body keeps facing the way you walk
       const ya = p === GS.pl && !p.car && p.aim !== undefined ? -cl(angD(p.a, p.aim), -1.35, 1.35) : 0;
-      o.arm = [[0, ya - .35, Math.PI / 2 - .05 - rec], [0, ya + .35, Math.PI / 2 - .05 - rec]];
+      arm2(A, 0, ya - .35, Math.PI / 2 - .05 - rec, 0, ya + .35, Math.PI / 2 - .05 - rec);
       if (!handGun(B, gunId, ya, rec)) { put(I.gun, wm(B, loc(0, 26.5, 0, 0, ya, 0, 9 - rec * 10, 0, 0)).scale(vB.set(gun[0], gun[1], gun[2])), col(WBY[gunId].col));
       const g2 = GUN2[gunId]; if (g2) put(I.gun, wm(B, loc(0, g2[1], 0, 0, ya, 0, g2[0] - rec * 10, 0, 0)).scale(vB.set(g2[2], g2[3], g2[4])), col(g2[5] || WBY[gunId].col)); }
-    } else if (gun) o.arm = [[-.2, 0, -sw * .6], [.5, 0, Math.PI * .85]];   // a grenade held up, ready to throw
-    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; o.arm = [[0, -.08, Math.PI / 2 - .25 + wb + ln], [0, .08, Math.PI / 2 - .25 - wb + ln]]; o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
-    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; o.arm = [[Math.PI - .55 + wg, 0, .2], [-(Math.PI - .55) - wg, 0, .2]]; }
-    else o.arm = [[.12, 0, -sw * .7], [-.12, 0, sw * .7]];
+    } else if (gun) arm2(A, -.2, 0, -sw * .6, .5, 0, Math.PI * .85);   // a grenade held up, ready to throw
+    else if (L.zombie) { const ln = p.lunge > 0 ? .35 : 0, wb = Math.sin(K.t * 3 + p.ph) * .12; arm2(A, 0, -.08, Math.PI / 2 - .25 + wb + ln, 0, .08, Math.PI / 2 - .25 - wb + ln); o.lean = -(.12 + ln * .4); o.headX = Math.sin(K.t * 2 + p.ph) * .25; }
+    else if (run) { const wg = Math.sin(K.t * 22 + p.ph) * .35; arm2(A, Math.PI - .55 + wg, 0, .2, -(Math.PI - .55) - wg, 0, .2); }
+    else arm2(A, .12, 0, -sw * .7, -.12, 0, sw * .7);
     if (run) o.headX = Math.sin(K.t * 18 + p.ph) * .15;
     bodyParts(B, L, o);
     if (p === GS.pl && I2 && !p.dead) drawPlayerCos();
@@ -5140,7 +5161,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const fd = c.fade || 0, bg = c.big || 1, s = (1 - fd * .7) * bg; if (s !== 1) mB.scale(vB.set(s, s, s));   // a big zombie stays big
     mB.setPosition(c.x - ch * 22 * e * bg, (c.flat ? 1.6 : 5.8 * e * bg + bo) - fd * 12, c.y - sh * 22 * e * bg);
     const B = BM.copy(mB), P = c.pose;
-    bodyParts(B, c.look, { miss: c.miss, burnt: c.burnt, leg: [0, 0], legX: [.28 + P[2], -(.28 + P[3])], arm: [[1.25 + P[0], 0, .15], [-(1.25 + P[1]), 0, .15]], headZ: P[0] * .3, headX: P[1] * .5 });
+    const o = CO; o.miss = c.miss; o.burnt = c.burnt; o.legX[0] = .28 + P[2]; o.legX[1] = -(.28 + P[3]); arm2(o.arm, 1.25 + P[0], 0, .15, -(1.25 + P[1]), 0, .15); o.headZ = P[0] * .3; o.headX = P[1] * .5;
+    bodyParts(B, c.look, o);
     shadow(c.x, c.y, 30 * (c.big || 1), 44 * (c.big || 1), c.a);
   }
   // a flying (or fallen) body part
@@ -5369,8 +5391,10 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     for (const b of city.bld) {
       const x0 = b.x + 3, x1 = b.x + b.w - 3, z0 = b.y + 3, z1 = b.y + b.h - 3;
       if (x1 < mx0 || x0 > mx1 || z1 < mz0 || z0 > mz1) continue;
+      // the three slabs (x, height, z) in turn, without building little arrays for each building tested
       let t0 = 0, t1 = 1;
-      for (const [o, d, lo, hi] of [[x, dx, x0, x1], [h, dy, 0, b.h3], [y, dz, z0, z1]]) {
+      for (let ax = 0; ax < 3; ax++) {
+        const o = ax === 0 ? x : ax === 1 ? h : y, d = ax === 0 ? dx : ax === 1 ? dy : dz, lo = ax === 0 ? x0 : ax === 1 ? 0 : z0, hi = ax === 0 ? x1 : ax === 1 ? b.h3 : z1;
         if (Math.abs(d) < 1e-6) { if (o < lo || o > hi) { t0 = 2; break; } continue; }
         let a = (lo - o) / d, e = (hi - o) / d; if (a > e) { const s = a; a = e; e = s; }
         t0 = Math.max(t0, a); t1 = Math.min(t1, e); if (t0 > t1) break;
@@ -5424,6 +5448,21 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
 
   /* ---------- one frame ---------- */
+  const SLOW_MS = 20;
+  // the box (in its block's own frame) around everything in a block: each mesh's shape where it stands, each instance of
+  // an instanced one, a sprite's full size; widened by 60 for what bobs, sways or pulses (shop markers, leaves)
+  function blkBox(g) {
+    const u = g.userData, box = u.box || (u.box = new THREE.Box3()), bb = new THREE.Box3(), m = new THREE.Matrix4(), mi = new THREE.Matrix4(); box.makeEmpty(); u.nk = g.children.length;
+    g.traverse(o => {
+      if (o === g) return; m.identity(); for (let q = o; q && q !== g; q = q.parent) { if (q.matrixAutoUpdate) q.updateMatrix(); m.premultiply(q.matrix); }
+      if (o.isSprite) { const r = Math.max(o.scale.x, o.scale.y); bb.min.set(-r, -r, -r); bb.max.set(r, r, r); bb.applyMatrix4(m); box.union(bb); return; }
+      const geo = o.geometry; if (!geo || !geo.attributes || !geo.attributes.position) return; if (!geo.boundingBox) geo.computeBoundingBox();
+      if (o.isInstancedMesh) { for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, mi); bb.copy(geo.boundingBox).applyMatrix4(mi.premultiply(m)); box.union(bb); } return; }
+      bb.copy(geo.boundingBox).applyMatrix4(m); box.union(bb);
+    });
+    if (box.isEmpty()) box.set(new THREE.Vector3(-1, -1, -1), new THREE.Vector3(1, 1, 1));   // (an empty block draws nothing either way)
+    box.expandByScalar(60);
+  }
   function render3(dt) {
     if (!X || !GS) return;
     stepTime(dt); setAtmos(GS.mode);
@@ -5435,6 +5474,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     updateGround(fx, fy, 1900, fr);
     const TB = X._tb || (X._tb = new THREE.Box3());
     for (const tb of X.treeBlocks) { TB.copy(tb.box); if (tb.g) { TB.min.x += tb.g.position.x; TB.max.x += tb.g.position.x; TB.min.z += tb.g.position.z; TB.max.z += tb.g.position.z; } const v = fr.intersectsBox(TB); for (const m of tb.ms) m.visible = v; }
+    // whole 1024px blocks out of view are skipped at once, instead of testing each of their buildings, decor and props
+    // (each block's box holds everything in it, with room to spare, so nothing that would be seen is ever left out)
+    if (X.blk) for (const g of X.blk.values()) { const u = g.userData; if (!u.box || u.nk !== g.children.length) blkBox(g); TB.copy(u.box); TB.min.x += g.position.x; TB.max.x += g.position.x; TB.min.z += g.position.z; TB.max.z += g.position.z; g.visible = fr.intersectsBox(TB); }
     // the part of the map in view, for spawning out of sight
     { const V = GS.view && GS.view.ok ? GS.view : (GS.view = { ok: 1 }); V.x0 = V.y0 = Infinity; V.x1 = V.y1 = -Infinity;
       for (let k = 0; k < 4; k++) { const a = k & 1 ? K.view.x1 : K.view.x0, b = k & 2 ? K.view.y1 : K.view.y0, q = screenToGround(a, b) || [C.x + Math.cos(C.yaw) * 2400 + (a < 640 ? -1 : 1) * 1200, C.y + Math.sin(C.yaw) * 2400];
@@ -5471,10 +5513,11 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     // lower the resolution if frames run slow, raise it again when there is room
     // Every change needs a sustained reading (2 s slow, or 8 s with room to spare), at least 4 s after the last one; a
     // step back up is not tried within 30 s of a step down, so the picture never see-saws. On Auto, a phone that is
-    // still slow at the lowest resolution settles on a steady 30 fps.
+    // still slow at the lowest resolution settles on a steady 30 fps. "Slow" is an average under about 50 fps (20 ms a
+    // frame): a phone that keeps dropping the odd frame (judder, not a slide show) now gets the lighter settings too.
     if (K.state === 'play') {
       X.ms = X.ms * .94 + Math.min(dt, .1) * 1000 * .06; const T = K.t, calm = T - (X.lastAdj || -99) > 4;
-      if (X.ms > 24) { X.fastT = 0; X.slowT += dt;
+      if (X.ms > SLOW_MS) { X.fastT = 0; X.slowT += dt;
         if (X.slowT > 2 && calm && X.auto && (X.lite || 0) < 2 && X.q.cloud !== false) { X.lite = (X.lite || 0) + 1; if (X.cloud) X.cloud.visible = X.lite < 1; X.slowT = 0; X.lastAdj = X.dropT = T; }   // the light effects go before the sharpness
         else if (X.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); X.slowT = 0; X.lastAdj = X.dropT = T; X.resize(); }
         else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && X.ms > 30 && (X.slowAt = (X.slowAt || 0) + dt) > 5) { X.cap30 = true; X.lastAdj = T; } }
@@ -7228,6 +7271,24 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     }
     g.restore();
   }
+  // The HUD's gun picture is drawn once into its own small canvas at the screen's real pixel size (and the same
+  // sub-pixel offset) and then copied each frame: the same pixels, without re-filling a few dozen shaded, shadowed parts
+  // 60 times a second. A new gun, size or screen scale draws it again.
+  const GIC = new Map();
+  function gunIconHud(g, id, x, y, s) {
+    const T = g.getTransform(); if (T.b || T.c || !(T.a > 0) || T.a !== T.d || !GART[id]) { gunIcon(g, id, x, y, s); return; }
+    // (sub-pixel offsets in quarter pixels, so a screen shake reuses a handful of copies instead of drawing new ones)
+    const dx = Math.round((T.a * x + T.e) * 4) / 4, dy = Math.round((T.d * y + T.f) * 4) / 4, ix = Math.floor(dx), iy = Math.floor(dy), fx = dx - ix, fy = dy - iy;
+    const key = id + '|' + T.a.toFixed(4) + '|' + s + '|' + fx + '|' + fy;
+    let e = GIC.get(key);
+    if (!e) {
+      if (GIC.size > 16) GIC.clear();
+      const W = 2 * Math.ceil((30 * s + 14) * T.a + 12), H = 2 * Math.ceil((14 * s + 14) * T.a + 12), c = document.createElement('canvas'); c.width = W; c.height = H;
+      const o = c.getContext('2d'); o.setTransform(T.a, 0, 0, T.d, W / 2 + fx, H / 2 + fy); gunIcon(o, id, 0, 0, s);
+      GIC.set(key, e = { c, W, H });
+    }
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.drawImage(e.c, ix - e.W / 2, iy - e.H / 2); g.restore();
+  }
   function bar(g, x, y, w, h, k, col) { g.fillStyle = '#14161c'; rrect(g, x - 3, y - 3, w + 6, h + 6, 6); g.fill(); g.fillStyle = '#3a3f4c'; rrect(g, x, y, w, h, 4); g.fill(); if (k > 0) { g.fillStyle = col; rrect(g, x, y, Math.max(8, w * Math.min(1, k)), h, 4); g.fill(); } }
   // a glossy bar: dark well, coloured fill with a lighter top half
   function gbar(g, x, y, w, h, k, c1, c2) {
@@ -7295,7 +7356,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       txt(g, sub, R, c1 + 15, z.breakT <= 0 && boss ? HF(12) : BF(12), boss && z.breakT <= 0 ? '#ff6a5a' : '#e8ecf2', 'right', 3); rightTop = c1 + 27; }
     else { for (let k = 0; k < 5; k++) { const on = k < GS.stars, fl = on && !GS.seen && Math.floor(K.t * 3) % 2; star(g, R - 11 - (4 - k) * 24, c1, 10.5, on ? (fl ? '#fff5c0' : '#ffd23f') : 'rgba(20,22,28,.5)'); } rightTop = c1 + 17; }
     { const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id, cw = 118, ch = 36, cx = R - cw;
-      chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIcon(g, w.id, cx + 32, rightTop + ch / 2, .72);
+      chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIconHud(g, w.id, cx + 32, rightTop + ch / 2, .72);
       const inf = unl || am === Infinity;
       const wn = w.name.toUpperCase(); g.font = HF(11); const fs = Math.max(7, Math.min(11, 11 * (cw - 70) / g.measureText(wn).width));   // long names shrink to stay clear of the gun picture
       txt(g, wn, R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(fs), '#ffffff', 'right', 3);
@@ -14039,7 +14100,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     // lowest resolution settles on 30 fps. The frame time is per screen refresh, so a 30 fps cap halves the reading.
     const ms = dt * 1000 / (X.cap30 ? 2 : 1), T = HQW.t, calm = T - (HQW.adj === undefined ? -99 : HQW.adj) > 4;
     HQW.ms = HQW.ms ? HQW.ms * .94 + ms * .06 : 16; HQW.fps = Math.round(1000 / (HQW.ms * (X.cap30 ? 2 : 1)));
-    if (HQW.ms > 24) { HQW.fastT = 0; HQW.slowT = (HQW.slowT || 0) + dt;
+    if (HQW.ms > 20) { HQW.fastT = 0; HQW.slowT = (HQW.slowT || 0) + dt;
       if (HQW.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); HQW.slowT = 0; HQW.adj = HQW.drop = T; if (X.resize) X.resize(); }
       else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && HQW.ms > 30 && (HQW.slowAt = (HQW.slowAt || 0) + dt) > 5) { X.cap30 = true; HQW.adj = T; } }
     else { HQW.slowT = 0; if (HQW.ms < 17.5 && X.dyn < 1 && calm && T - (HQW.drop === undefined ? -99 : HQW.drop) > 30) { if ((HQW.fastT = (HQW.fastT || 0) + dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); if (X.resize) X.resize(); HQW.fastT = 0; HQW.adj = T; } } else HQW.fastT = 0; }

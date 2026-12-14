@@ -265,7 +265,7 @@
       pl.x += (mx * sp + pl.kx) * dt; pl.y += (my * sp + pl.ky) * dt; pl.kx *= Math.pow(.02, dt); pl.ky *= Math.pow(.02, dt);
       if (pl.moving) pl.ph += sp * dt * .09;
       collideCircle(pl, 9);
-      for (const c of GS.cars) for (const cc of carCircles(c)) { const dx = pl.x - cc[0], dy = pl.y - cc[1], d = hyp(dx, dy), mm = cc[2] + 9; if (d < mm && d > .01) { pl.x = cc[0] + dx / d * mm; pl.y = cc[1] + dy / d * mm; } }
+      for (const c of GS.cars) { const reach = c.d.len / 2 + 12; if (Math.abs(pl.x - c.x) > reach || Math.abs(pl.y - c.y) > reach) continue; for (const cc of carCircles(c, CCB)) { const dx = pl.x - cc[0], dy = pl.y - cc[1], d = hyp(dx, dy), mm = cc[2] + 9; if (d < mm && d > .01) { pl.x = cc[0] + dx / d * mm; pl.y = cc[1] + dy / d * mm; } } }
       // the body faces where you walk; only the arms and gun swing to the aim (shots always go where you aim)
       if (pl.moving) pl.a += angD(pl.a, Math.atan2(my, mx)) * Math.min(1, dt * 12);
       if (pl.burn > 0) { pl.burn -= dt; hurtPlayer(10 * dt, 'burn'); if (R() < dt * 6) GS.fire.push({ x: pl.x, y: pl.y, t: 0, T: .4, r: 9 }); }
