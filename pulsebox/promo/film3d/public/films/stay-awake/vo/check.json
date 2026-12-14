@@ -170,14 +170,14 @@
   "heard": "finn half asleep just pressed up"
  },
  "s15": {
-  "note": "BEST-OF-REJECTS",
-  "lit": 0.92,
+  "note": "clean",
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.4,
-  "rate": 2.1,
-  "sim": 0.888,
-  "pesq": 3.79,
-  "heard": "steal a long floating moonshot"
+  "wp": 0.31,
+  "rate": 2.08,
+  "sim": 0.883,
+  "pesq": 3.53,
+  "heard": "steal a long floating shot"
  },
  "s16": {
   "note": "clean",

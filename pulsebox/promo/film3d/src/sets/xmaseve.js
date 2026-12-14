@@ -325,7 +325,7 @@ export function createXmasEve() {
   function setKeys(w = 0, up = 0) { for (const [K, v] of [[keyW, w], [keyUp, up]]) { K.k.position.y = K.y0 - 0.004 * v; K.m.emissiveIntensity = 1.6 * v; K.halo.material.opacity = 0.9 * v; } }
   setKeys(0, 0);
   // hands on the keys: w, up = how far down each finger is; vis
-  function setHands(vis, w = 0, up = 0) { armH.visible = armF.visible = vis; if (!vis) return;
+  function setHands(vis, w = 0, up = 0) { armH.visible = !!vis && vis !== "f"; armF.visible = !!vis; if (!vis) return;
     const kw = keyW.k.position, ku = keyUp.k.position;
     armH.position.set(kw.x, 0.075 - 0.025 * w, kw.z + 0.075); armH.rotation.set(-0.5 - 0.12 * w, -0.25, 0); armH.userData.finger.rotation.x = -0.5 - 0.35 * w;
     armF.position.set(ku.x, 0.075 - 0.025 * up, ku.z + 0.075); armF.rotation.set(-0.5 - 0.12 * up, 0.2, 0); armF.userData.finger.rotation.x = -0.5 - 0.35 * up; }

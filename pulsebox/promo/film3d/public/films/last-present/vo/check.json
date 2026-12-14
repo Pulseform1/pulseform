@@ -83,10 +83,10 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.69,
-  "rate": 3.99,
-  "sim": 0.883,
-  "pesq": 4.09,
+  "wp": 0.51,
+  "rate": 3.55,
+  "sim": 0.911,
+  "pesq": 3.71,
   "heard": "hover buggies grab cells for points get hit and you drop some"
  },
  "s8": {
@@ -103,10 +103,10 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.59,
-  "rate": 4.38,
-  "sim": 0.899,
-  "pesq": 3.85,
+  "wp": 0.72,
+  "rate": 4.15,
+  "sim": 0.87,
+  "pesq": 3.88,
   "heard": "but daisy knows a trick hold a hard turn to drift let go for a boost"
  },
  "s11": {
@@ -143,23 +143,21 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.45,
-  "rate": 3.92,
-  "sim": 0.925,
-  "pesq": 3.68,
+  "wp": 0.52,
+  "rate": 3.4,
+  "sim": 0.896,
+  "pesq": 3.87,
   "heard": "drift boost the magnet pulls the gold cell out from under his nose"
  },
  "s16": {
   "note": "BEST-OF-REJECTS",
-  "lit": 0.667,
-  "extra": [
-   "wata"
-  ],
-  "wp": 0.23,
-  "rate": 0.93,
-  "sim": 0.616,
-  "pesq": 2.22,
-  "heard": "wata time"
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.57,
+  "sim": 0.71,
+  "pesq": 4.05,
+  "heard": "times up"
  },
  "s20": {
   "note": "clean",

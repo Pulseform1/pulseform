@@ -19,7 +19,6 @@ import { RUN, FREEZE, gameMaps, keyAt } from "./runs.js";
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const eo = (k) => 1 - Math.pow(1 - clamp(k), 3);
 // a piecewise map (film seconds -> sim seconds), linear between keys, held at the ends' slopes
-const tmap = (ks) => (t) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) { const [t0, v0] = ks[i - 1], [t1, v1] = ks[i]; return lerp(v0, v1, (t - t0) / (t1 - t0)); } return ks[ks.length - 1][1]; };
 
 // ------------------------------------------------------------------ the cast
 const BIG = { shadeHead: true };
@@ -89,7 +88,7 @@ export async function makeShots(renderer, tl) {
       G.setClock(23, 59); noCat(); G.setCookies(3); G.setOrnament(0, lt);
       scrAt("hook", lt);
       if (lt < th) {   // over the shoulders, pushing into the screen
-        const k = ease(clamp(lt / th)); screenView(cam, k, 0, 1.6, 1.38);
+        const k = ease(clamp(lt / th)); screenView(cam, k, 0, 1.6, 1.38); stamp("11:59 PM", (lt - 0.1) / 0.3);
         if (lt > wordAt(sh, "h1", /^match/i, 0.7) - 0.1) banner("MATCH POINT", "#ffd23f", lt - wordAt(sh, "h1", /^match/i, 0.7) + 0.1, H * 0.17, 104, 10);
         return R0({ capY: H * 0.8 });
       }
@@ -287,10 +286,10 @@ export async function makeShots(renderer, tl) {
         kids(lt, { h: { expr: "shock", look: [0.1, 1] }, f: { expr: "sleepy", look: [-0.2, -1], tilt: 0.14 + 0.03 * Math.sin(lt * 2) } }); kit.zzz(FH().add(V(0.2, 0.25, 0)), lt);
         return R0({ post: dofTo(fp, 0.0007, 0.007), capY: H * 0.82 }); }
       const l = lt - he, k = ease(clamp(l / (D - he)));
-      G.setHands(true, 0, S.press[1] ? 1 : sm(pu - 0.4, pu + 0.08, lt) * 0.6);
+      G.setHands("f", 0, S.press[1] ? 1 : sm(pu - 0.4, pu + 0.08, lt) * 0.6);
       const uk = G.keyUp.k.getWorldPosition(V(0, 0, 0)), sc = scrC();
-      G.couchG.visible = false; G.blanket.visible = false; const ut = uk.clone().lerp(sc, 0.4); ut.x = uk.x - 0.04; aim(cam, ut.clone().add(V(lerp(0.04, 0.0, k), lerp(0.62, 0.58, k), lerp(-0.62, -0.56, k))), ut, 42);
-      label(uk.clone().add(V(0, 0.02, 0)), "↑", (lt - pu) / 0.25, "#7ac8ff", 130, 0, 200, 0.05);
+      G.couchG.visible = false; G.blanket.visible = false; const km = G.keyW.k.getWorldPosition(V(0, 0, 0)).lerp(uk, 0.62); km.x += 0.03; aim(cam, km.clone().add(V(0, lerp(0.95, 0.9, k), lerp(-0.78, -0.72, k))), km.clone().lerp(sc, 0.4), 42);
+      label(uk.clone().add(V(0, 0.02, 0)), "PRESS!", (lt - pu) / 0.25, "#7ac8ff", 80, -90, -90, -0.06);
       return R0({ capY: H * 0.9 });
     },
 
@@ -300,7 +299,7 @@ export async function makeShots(renderer, tl) {
       const ws = wordAt(sh, "s15", /^steal/i, 0.1), wl = wordAt(sh, "s15", /^long/i, 0.4);
       scrAt("moon", lt);
       const k = ease(clamp(lt / D)); screenView(cam, k, 0, 1.36, 1.5);
-      banner("STEAL!", "#29c8ff", lt - ws - 0.05, H * 0.17, 140, 10);
+      banner("STEAL!", "#29c8ff", lt - ws - 0.05, H * 0.17, 140, 1.5);
       return R0({ capY: H * 0.86 });
     },
 
@@ -345,7 +344,7 @@ export async function makeShots(renderer, tl) {
       const cc = wordAt(sh, "s19", /^crumbs/i, 0.5), no = wordAt(sh, "s19", /^note/i, 0.9);
       kids(lt, { tint: "#ffffff", h: { expr: "peace", tilt: -0.28 }, f: { expr: "peace", tilt: 0.3 } });
       const p = G.SIDE.clone(); aim(cam, p.clone().add(V(lerp(0.55, 0.42, k), lerp(0.42, 0.34, k), lerp(0.95, 0.68, k))), p.clone().add(V(0.0, 0.06, 0)), 44);
-      label(p.clone().add(V(-0.08, 0.03, 0.05)), "CRUMBS!", (lt - cc) / 0.35, "#ffd23f", 84, -60, 60, -0.06);
+      label(p.clone().add(V(-0.08, 0.03, 0.05)), "CRUMBS!", (lt - cc) / 0.35, "#ffd23f", 84, -40, 230, -0.06);
       return R0({ capY: H * 0.84, post: dofTo(p, 0.0007, 0.007) });
     },
 
@@ -378,7 +377,7 @@ export async function makeShots(renderer, tl) {
   // the end card: a little snow falling over it
   const snowDraw = (t) => (g) => { g.save(); for (let i = 0; i < 90; i++) { const r1 = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, r2 = Math.abs(Math.sin(i * 78.233) * 12543.2) % 1, sp = 0.5 + r2;
     const x = r1 * W + Math.sin(t * 1.3 + i) * 24, y = ((r2 * H + t * 140 * sp) % (H + 40)) - 20; g.globalAlpha = 0.55 + 0.4 * r2; g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x, y, 3 + 5 * r2, 0, TAU); g.fill(); } g.restore(); };
-  const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (typeof window !== "undefined" && window.dbgCam && sh.id !== "cta") { const d = window.dbgCam; aim(G.camera, V(...d.p), V(...d.t), d.fov || 50); } if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); if (sh.id === "cta") r.state.draw = snowDraw(lt); return r; };
+  const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); if (sh.id === "cta") r.state.draw = snowDraw(lt); return r; };
   route.sets = r0.sets; route.xfade = () => 0;
   return route;
 }

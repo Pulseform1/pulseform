@@ -216,7 +216,8 @@
    "cap": "Steal! A long, floating shot...",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.568
   },
   {
    "id": "s16",
@@ -306,5 +307,8 @@
    "prompt": "",
    "dur": 3.36
   }
- ]
+ ],
+ "master": {
+  "limit": -2
+ }
 }
