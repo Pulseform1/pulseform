@@ -123,6 +123,7 @@
     const V = K.view, v = ME.veh, S = G.stat, L = V.x0 + 22, LT = V.x0 + 14 + 62 / Math.min(innerWidth / 1280, innerHeight / 720), Rr = V.x1 - 22, T = V.y0 + 18, Bm = V.y1 - 20;
     // hit marker when your shot lands on a player, red for a headshot; a red edge when you are hit
     if (G.hm > 0) { G.hm -= 1 / 60; g.strokeStyle = G.hmH ? '#ff4a3a' : '#fff'; g.lineWidth = 3; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(640 + a * 8, 360 + b * 8); g.lineTo(640 + a * 17, 360 + b * 17); } g.stroke(); }
+    if (G.bnc > 0) { G.bnc -= 1 / 60; tx(g, 'BOUNCED', 640, 400, 15, 'rgba(255,220,120,' + Math.min(1, G.bnc * 2) + ')'); }
     if (G.hurtT > 0) { G.hurtT -= 1 / 60; const gr = g.createRadialGradient(640, 360, 220, 640, 360, 720); gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + (G.hurtT * .9) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
     if (!G.over && !paused && !ME.crash) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } else { const sp = 6 + ME.chg * 10; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(640 + a * sp, 360 + b * sp); g.lineTo(640 + a * (sp + 8), 360 + b * (sp + 8)); } g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } }
     // top left: cash and score
