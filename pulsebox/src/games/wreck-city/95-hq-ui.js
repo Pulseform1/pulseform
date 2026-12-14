@@ -133,7 +133,7 @@
 .hq-br button .ic{font-size:22px}.hq-br.hq-bg button{min-height:62px;font-size:15px}.hq-br.hq-bg button .ic{font-size:25px}
 .hq-br button.pri{flex:1.8 1 0;background:~g;color:~i~!;box-shadow:~2,inset 0 -4px 0 rgba(0,0,0,.14)}
 .hq-br button.on{background:var(--u-green)}.hq-br button:disabled{opacity:1;background:~k~!;color:var(--u-dim)~!}
-.hq-br button.pri .sub{font:800 10.5px/1 ~b;letter-spacing:0}
+.hq-br button.pri .sub{font:800 10.5px/1 ~b;letter-spacing:0;color:rgba(0,0,0,.6)}.hq-br button:disabled .sub{color:inherit}
 .hq-pay{display:flex;gap:5px;flex:none}.hq-pay button{min-height:36px;padding:2px 9px;border:2px solid ~i;~x999px;background:~K;font:400 11.5px/1 ~h}.hq-pay button.on{background:~g;color:~i~!}
 .hq-toasts{~ptop:calc(~T + 62px);left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none~!;z-index:5}
 .hq-toast{~f;gap:9px;max-width:100%;padding:7px 15px 7px 7px;~x999px;font:400 15px/1.15 ~h;~ahqToast .3s cubic-bezier(.2,1.4,.4,1)}
