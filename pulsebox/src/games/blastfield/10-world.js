@@ -50,7 +50,7 @@
   function blast(cx, cy, cz, r, weak, out) {
     const R = r * 1.6, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(NX - 1, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(NY - 1, Math.ceil(cy + R)), z0 = Math.max(0, Math.floor(cz - R)), z1 = Math.min(NZ - 1, Math.ceil(cz + R));
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
-      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if (weak && !M.weak) continue; const rr = r * M.soft, dx = x + .5 - cx; if (dx * dx + dy * dy + dz * dz <= rr * rr) rmCell(base + x - x0, x, y, z, out); } }
+      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if (M.ter || (weak && !M.weak)) continue; const rr = r * M.soft, dx = x + .5 - cx; if (dx * dx + dy * dy + dz * dz <= rr * rr) rmCell(base + x - x0, x, y, z, out); } }
   }
   function applyEdit(e) {
     const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0 }; worldEdits++;
@@ -58,7 +58,7 @@
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
     else if (e[0] === 'b') { const x = e[1], y = e[2], z = e[3]; if (x >= 0 && y > 0 && z >= 0 && x < NX && y < NY && z < NZ) { const i = I(x, y, z), m = W[i];
-      if (m && MAT[m].soft > 0) { const d = (dmg.get(i) || 0) + e[4]; if (d >= MAT[m].hp) rmCell(i, x, y, z, out); else { dmg.set(i, d); out.hit = 1; } } } }
+      if (m && MAT[m].soft > 0 && !MAT[m].ter) { const d = (dmg.get(i) || 0) + e[4]; if (d >= MAT[m].hp) rmCell(i, x, y, z, out); else { dmg.set(i, d); out.hit = 1; } } } }
     // ['p', id, cells, mats]: a fallen piece settling as rubble, written back into the world (only into empty space)
     else if (e[0] === 'p') { const C = e[2], M = e[3]; for (let k = 0; k < C.length; k++) { const i = C[k]; if (W[i] || !(M[k] > 0 && M[k] < 64) || TER[M[k]]) continue; W[i] = M[k]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; markDirty(r - z * NX, y, z); } }
     if (out.cells.length) collapse(out);
@@ -256,7 +256,7 @@
       for (let n = 0; n < 2; n++) car(355 + n * 23 + 2, 224 + 22 * pi(0, 5) + 12, false, [18, 19, 20, 21, 15][pi(0, 4)]);
       for (let z = 190; z < 380; z += 24) for (const x of [98, 115]) if (free(x, z, x, z)) { box(x, G, z, x, G + 1, z, 20); setB(x, G + 2, z, z % 48 === 0 ? 18 : 22); } }
     LM.fort = {}; for (const [id, x0, z0] of [['A', 135, 150], ['B', 340, 180]]) { box(x0 - 2, G, z0 - 2, x0 + 23, G + 16, z0 + 23, 0); building(x0, z0, 22, 22, 2, 7, 5, { floor: 7 }); box(x0 + 8, G, z0 + 8, x0 + 13, G + 5, z0 + 13, 10); box(x0 + 9, G + 1, z0 + 9, x0 + 12, G + 4, z0 + 12, 11); box(x0 + 9, G + 14, z0 + 9, x0 + 9, G + 22, z0 + 9, 10); box(x0 + 10, G + 19, z0 + 9, x0 + 14, G + 21, z0 + 9, id === 'A' ? 15 : 13); tg('fort' + id, x0 + 8, G, z0 + 8, x0 + 13, G + 5, z0 + 13); LM.fort[id] = [(x0 + 11) * BS, G * BS, (z0 + 27) * BS, 0]; }
-    LM.pads.push({ k: 'tank', x: 132, z: 206, yaw: Math.PI }, { k: 'tank', x: 124, z: 206, yaw: Math.PI }, { k: 'heli', x: 159, z: 206, yaw: 0 }, { k: 'heli', x: 235, z: 150, yaw: 0 },
+    LM.pads.push({ k: 'tank', x: 132, z: 206, yaw: Math.PI }, { k: 'tank', x: 124, z: 206, yaw: Math.PI }, { k: 'car', x: 117, z: 206, yaw: Math.PI }, { k: 'truck', x: 111, z: 206, yaw: Math.PI }, { k: 'heli', x: 159, z: 206, yaw: 0 }, { k: 'heli', x: 235, z: 150, yaw: 0 },
       { k: 'jet', x: 53.5, z: 185, yaw: 0 }, { k: 'jet', x: 53.5, z: 96, yaw: Math.PI }, { k: 'boat', x: 100, z: 240, yaw: Math.PI }, { k: 'boat', x: 170, z: 233, yaw: Math.PI });
     LM.pads.push({ k: 'tank', x: 66, z: 92, yaw: 0 }, { k: 'tank', x: 184, z: 107, yaw: 0 });
     expand();
@@ -364,7 +364,7 @@
         // a radio mast on a peak
         { const tx = 400, tz = 70, b = HM[tx + tz * NX]; for (let y = 0; y < 30; y++) { const s = y < 20 ? 2 : 1; for (const [a, c] of [[-s, -s], [s, -s], [-s, s], [s, s]]) setB(tx + a, b + y, tz + c, 10); if (y % 5 === 0) box(tx - s, b + y, tz - s, tx + s, b + y, tz + s, 10); } box(tx, b + 30, tz, tx, b + 38, tz, 10); setB(tx, b + 39, tz, 22); }
         for (let n = 0; n < 700; n++) { const x = ri(30, 480), z = ri(30, 480); let inZ = false; for (const r of zones) if (x > r[0] - 6 && x < r[2] + 6 && z > r[1] - 6 && z < r[3] + 6) inZ = true; const dl = ((x - lake[0]) / lake[2]) ** 2 + ((z - lake[1]) / lake[3]) ** 2; if (!inZ && dl > 1.4 && Math.abs(x - 200) > 8 && !(z > 286 && z < 302)) pine(x, z); }
-        LM.pads.push({ k: 'tank', x: 70, z: 147, yaw: 0 }, { k: 'tank', x: 76, z: 147, yaw: 0 }, { k: 'heli', x: 116, z: 155, yaw: 0 }, { k: 'heli', x: 175, z: 118, yaw: 0 }, { k: 'jet', x: 43, z: 145, yaw: 0 }, { k: 'jet', x: 43, z: 122, yaw: 0 });
+        LM.pads.push({ k: 'tank', x: 70, z: 147, yaw: 0 }, { k: 'tank', x: 76, z: 147, yaw: 0 }, { k: 'car', x: 82, z: 147, yaw: 0 }, { k: 'heli', x: 116, z: 155, yaw: 0 }, { k: 'heli', x: 175, z: 118, yaw: 0 }, { k: 'jet', x: 43, z: 145, yaw: 0 }, { k: 'jet', x: 43, z: 122, yaw: 0 });
         LM.spawn = [104, 0, 146, 0];
       } else {
         // the quarry: high desert ground, mesas round the edge, a dry canyon, a terraced open pit with water at the bottom
@@ -413,7 +413,7 @@
         { const cx = 126, cz = 330, top = building(cx, cz, 12, 18, 1, 12, 7, { floor: 5, roof: 13, base: GS }); box(cx + 4, GS, cz + 17, cx + 7, top + 12, cz + 21, 12); box(cx + 5, GS + 1, cz + 18, cx + 6, top + 11, cz + 20, 0); box(cx + 5, GS, cz + 21, cx + 6, GS + 2, cz + 21, 0); box(cx + 5, top + 12, cz + 19, cx + 6, top + 15, cz + 19, 24); box(cx + 4, top + 14, cz + 19, cx + 7, top + 14, cz + 19, 24); }
         for (let n = 0; n < 70; n++) { const x = ri(40, 470), z = ri(40, 470), g = HM[x + z * NX]; if (g !== GS || getB(x, g, z) || Math.hypot(x - pit[0], z - pit[1]) < 104 || (x >= strip[0] - 3 && x <= strip[2] + 3 && z >= strip[1] - 3) || (x >= town[0] - 4 && x <= town[2] + 4 && z >= town[1] - 4 && z <= town[3] + 4) || Math.abs(z - 140) < 6) continue;
           const k = ri(0, 2); if (k === 0) { box(x, g, z, x, g + ri(3, 6), z, 21); setB(x - 1, g + 2, z, 21); box(x - 1, g + 3, z, x - 1, g + 4, z, 21); setB(x + 1, g + 3, z, 21); box(x + 1, g + 4, z, x + 1, g + 5, z, 21); } else if (k === 1) box(x, g, z, x + 1, g + 1, z + 1, 23); else { box(x, g, z, x, g + 1, z, 24); box(x - 1, g + 1, z, x + 1, g + 1, z, 24); } }
-        LM.pads.push({ k: 'tank', x: 66, z: 148, yaw: Math.PI / 2 }, { k: 'tank', x: 66, z: 154, yaw: Math.PI / 2 }, { k: 'heli', x: 175, z: 80, yaw: 0 }, { k: 'heli', x: 90, z: 180, yaw: 0 }, { k: 'jet', x: 96, z: 240, yaw: 0 }, { k: 'jet', x: 102, z: 240, yaw: 0 });
+        LM.pads.push({ k: 'tank', x: 66, z: 148, yaw: Math.PI / 2 }, { k: 'tank', x: 66, z: 154, yaw: Math.PI / 2 }, { k: 'truck', x: 66, z: 160, yaw: Math.PI / 2 }, { k: 'heli', x: 175, z: 80, yaw: 0 }, { k: 'heli', x: 90, z: 180, yaw: 0 }, { k: 'jet', x: 96, z: 240, yaw: 0 }, { k: 'jet', x: 102, z: 240, yaw: 0 });
         LM.spawn = [62, 0, 150, Math.PI / 2];
       }
       expand();

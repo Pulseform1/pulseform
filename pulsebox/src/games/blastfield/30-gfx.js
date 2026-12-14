@@ -376,8 +376,8 @@
   FX.shotVeh = (ox, oy, oz, dx, dy, dz, max, skip) => { if (!X || !G) return null; vinit(); const objs = [], ids = []; for (const v of G.vehs) { if (v === skip) continue; const m = X.vm.get(v.id); if (!m) continue; if (Math.hypot(v.x - ox, v.z - oz) > max + 12) continue; objs.push(m.g); ids.push(v); }
     if (!objs.length) return null; VR.set(VT.set(ox, oy, oz), new THREE.Vector3(dx, dy, dz)); VR.far = max; const hit = VR.intersectObjects(objs, true)[0]; if (!hit) return null;
     let o = hit.object; while (o.parent && !objs.includes(o)) o = o.parent; const v = ids[objs.indexOf(o)]; return v ? { v, x: hit.point.x, y: hit.point.y, z: hit.point.z, d: hit.distance } : null; };
-  FX.vehBoom = v => { if (!X) return; FX.boom(v.x, v.y + 1, v.z, 4); for (let k = 0; k < (LITE ? 24 : 60); k++) debris(v.x + rs(1.5), v.y + 1 + rs(1), v.z + rs(1.5), rs(9), 3 + Math.random() * 9, rs(9), .08 + Math.random() * .2, k % 2 ? 10 : 9, 6); };
-  const SND = { shot: () => { K.noise(.05, .1, 1800); K.sfx(190, .05, 'square', .05, -90); }, bang: () => { K.noise(.16, .22, 700); K.sfx(120, .12, 'sawtooth', .1, -70); }, launch: () => { K.noise(.3, .14, 400); K.sfx(260, .25, 'sawtooth', .05, -180); }, cannon: () => { boomSnd(.7); K.noise(.2, .3, 300); },
+  FX.vehBoom = v => { if (!X) return; FX.boom(v.x, v.y + 1, v.z, 6.5); for (let k = 0; k < (LITE ? 24 : 60); k++) debris(v.x + rs(1.5), v.y + 1 + rs(1), v.z + rs(1.5), rs(9), 3 + Math.random() * 9, rs(9), .08 + Math.random() * .2, k % 2 ? 10 : 9, 6); };
+  const SND = { horn: () => { K.sfx(330, .28, 'square', .05); K.sfx(415, .28, 'square', .04); }, shot: () => { K.noise(.05, .1, 1800); K.sfx(190, .05, 'square', .05, -90); }, bang: () => { K.noise(.16, .22, 700); K.sfx(120, .12, 'sawtooth', .1, -70); }, launch: () => { K.noise(.3, .14, 400); K.sfx(260, .25, 'sawtooth', .05, -180); }, cannon: () => { boomSnd(.7); K.noise(.2, .3, 300); },
     throw: () => K.sfx(300, .12, 'sine', .06, 200), stick: () => K.sfx(700, .05, 'square', .05), click: () => K.sfx(1200, .04, 'square', .06), call: () => K.chime(660, [0, 5, 12]), lance: () => { K.sfx(900, .5, 'sawtooth', .12, -820); K.noise(.5, .2, 1200); }, orbital: () => { K.sfx(1400, 1, 'sawtooth', .14, -1340); boomSnd(1, true); },
     ram: () => K.noise(.18, .16, 250), drop: () => K.sfx(420, .2, 'sine', .06, -250), enter: () => K.sfx(240, .12, 'triangle', .08, 160), ko: () => K.sfx(300, .5, 'sawtooth', .1, -250), spawn: () => K.chime(440, [0, 7, 12]), glass: () => { K.noise(.12, .1, 4000); K.sfx(2400, .06, 'triangle', .03, 900); }, rumble: () => boomSnd(.5, true), buy: () => K.chime(523, [0, 4, 7, 12]), no: () => K.sfx(140, .15, 'square', .06, -40), win: () => K.chime(523, [0, 4, 7, 12, 16]) };
   FX.snd = (n, a) => { if (n === 'chg') { if ((X.chgT = (X.chgT || 0) - 1) <= 0) { X.chgT = 4; K.sfx(200 + a * 900, .07, 'sawtooth', .04); } return; } if (SND[n]) SND[n](); };
@@ -388,6 +388,7 @@
       const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1; A.n = ac.createBufferSource(); A.n.buffer = b; A.n.loop = true; A.bp = ac.createBiquadFilter(); A.bp.type = 'bandpass'; A.bp.Q.value = .7; A.ng = ac.createGain(); A.ng.gain.value = 0; A.n.connect(A.bp).connect(A.ng).connect(K.master); A.n.start(); }
     const t = ac.currentTime, play = scr === 'play' && G && !paused && !G.over, v = play ? ME.veh : null; let f = 60, g1 = 0, nf = 420, g2 = play ? .012 : 0, tc = .1;
     if (v && v.k === 'tank') { f = 42 + Math.abs(v.sp) * 6; g1 = .1; g2 = .03 + Math.abs(v.sp) * .004; nf = 260; }
+    else if (v && v.k === 'car') { const r = (Math.abs(v.sp) % 9) / 9; f = 55 + r * 70 + Math.abs(v.sp) * 2; g1 = .07; nf = 700; g2 = .02 + Math.abs(v.sp) * .003; }
     else if (v && v.k === 'heli') { f = 74; g1 = .045; nf = 520; g2 = .05 + (Math.sin(X.t * 44) > 0 ? .1 : 0); tc = .012; }
     else if (v && v.k === 'jet') { f = 80 + v.sp * 2.2; g1 = .035; nf = 900 + v.sp * 26; g2 = .05 + v.sp / 70 * .13; }
     else if (v) { f = 52 + Math.abs(v.sp) * 5; g1 = .075; nf = 640; g2 = .03 + Math.abs(v.sp) * .004; }
@@ -420,7 +421,7 @@
     if (X.thumbs) return X.thumbs; const W2 = 300, H2 = 180, rt = new THREE.WebGLRenderTarget(W2, H2); rt.texture.encoding = THREE.sRGBEncoding; const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W2 / H2, .1, 200);
     sc.add(new THREE.HemisphereLight('#c9d8ee', '#6e6456', .9)); const sl = new THREE.DirectionalLight('#ffe2b8', 1.3); sl.position.set(6, 9, 4); sc.add(sl); sc.background = new THREE.Color('#1b2633'); X.thumbs = {};
     const px = new Uint8Array(W2 * H2 * 4), sh = X.renderer.shadowMap.enabled; X.renderer.shadowMap.enabled = false;
-    for (const [k, dist, h] of [['tank', 13, 1.2], ['heli', 19, 1.8], ['jet', 21, 1.4], ['boat', 15, 1.3]]) { const m = X.mk[k](); m.g.rotation.y = -2.4; if (m.f) for (const f of m.f) f.visible = false; sc.add(m.g); cam.position.set(dist * .62, h + dist * .38, dist * .78); cam.lookAt(0, h, k === 'heli' ? 1.2 : 0);
+    for (const [k, dist, h] of Object.keys(VEH).map(vt => { const b = VEH[vt].b, s = VEH[vt].sc || 1; return b === 'car' ? [vt, vt === 'car' ? 8.5 : vt === 'truck' ? 10 : 11.5, vt === 'armor' ? 1.3 : .9] : [vt, { tank: 13, heli: 19, jet: 21, boat: 15 }[b] * s, { tank: 1.2, heli: 1.8, jet: 1.4, boat: 1.3 }[b] * s]; })) { const m = X.mkV(k); m.g.rotation.y = -2.4; if (m.f) for (const f of m.f) f.visible = false; sc.add(m.g); cam.position.set(dist * .62, h + dist * .38, dist * .78); cam.lookAt(0, h, k === 'heli' ? 1.2 : 0);
       X.renderer.setRenderTarget(rt); X.renderer.render(sc, cam); X.renderer.readRenderTargetPixels(rt, 0, 0, W2, H2, px); X.renderer.setRenderTarget(null); sc.remove(m.g);
       const c = document.createElement('canvas'); c.width = W2; c.height = H2; const g = c.getContext('2d'), im = g.createImageData(W2, H2); for (let y = 0; y < H2; y++) im.data.set(px.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4); g.putImageData(im, 0, 0); X.thumbs[k] = c; }
     X.renderer.shadowMap.enabled = sh; rt.dispose(); return X.thumbs;
@@ -560,6 +561,75 @@
       S.box(-.4, .2, 3.5, .4, 1.25, 3.95, 7); S.box(-.3, 1.25, 3.55, .3, 1.35, 3.9, 6); });
     L.boatTur = voxModel(.1, -.6, 0, -.6, .6, .5, .6, BP, S => { S.cyl('y', 0, 0, .5, 0, .4, 6); S.cyl('y', 0, 0, .3, .38, .45, 7); });
     L.boatGun = voxModel(.05, -.45, -.3, -1.9, .45, .35, .45, BP, S => { S.box(-.25, -.2, -.4, .25, .2, .4, 7); S.box(-.4, -.25, -.6, .4, .3, -.5, 6); for (const sg of [-1, 1]) { S.cyl('z', sg * .12, 0, .06, -1.85, -.3, 7); S.cyl('z', sg * .12, 0, .08, -1.85, -1.65, 6); } });
+    // the other types each have their own build: a six-wheeled light tank, a heavy tank with skirts and block armour,
+    // a bubble-nosed scout helicopter, a twin-rotor lifter, a delta-wing interceptor and a four-engine bomber
+    const LTP = [null, '#b39b6a', '#8f7a50', '#c9b27e', '#2a2b2d', '#3e4044', '#6b6e72', '#8a8d90', '#33363a', '#ffe9a8!', '#a33a2c'];
+    L.ltankHull = voxModel(.1, -1.7, 0, -2.7, 1.7, 1.5, 2.7, LTP, S => {
+      S.fill(-1.35, .5, -2.6, 1.35, 1.35, 2.6, (x, y, z) => y < .68 ? 2 : Math.abs(y - 1.0) < .06 ? 3 : 1, (x, y, z) => Math.abs(x) < 1.35 - Math.max(0, y - 1.0) * .7 && z > -2.6 + Math.max(0, y - .8) * 1.4 && z < 2.6 - Math.max(0, y - 1.1) * .8);
+      for (const z of [-1.75, 0, 1.75]) for (const sg of [-1, 1]) { S.cyl('x', .5, z, .5, sg * 1.12, sg * 1.62, 4); S.cyl('x', .5, z, .2, sg * 1.5, sg * 1.67, 6); S.box(sg * 1.3, .95, z - .62, sg * 1.62, 1.03, z + .62, 2); }
+      for (const sg of [-1, 1]) { S.box(sg * .55, .8, -2.66, sg * .9, .92, -2.5, 9); S.box(sg * .9, .9, 2.45, sg * 1.15, 1.25, 2.68, 8); S.cyl('z', sg * 1.05, 1.42, .08, 1.2, 2.3, 7); }
+      S.box(-.7, 1.35, .9, .7, 1.45, 1.9, (x, y, z) => Math.floor((z + 3) / .2) % 2 ? 8 : 2); });
+    L.ltankTur = voxModel(.1, -.9, -.1, -1.0, .9, 1.3, 1.1, LTP, S => { S.cyl('y', 0, 0, .8, -.05, .5, 1); S.cyl('y', 0, 0, .62, .45, .62, 3); S.cyl('y', .3, .25, .22, .6, .72, 2);
+      S.box(-.6, .1, -.95, -.32, .38, -.72, 8); S.box(.5, .6, .55, .56, 1.25, .61, 8); S.box(-.75, .05, .5, .75, .45, 1.05, 2); });
+    L.ltankGun = voxModel(.05, -.15, -.15, -3.25, .15, .15, .25, LTP, S => { S.cyl('z', 0, 0, .08, -3.0, .2, 5); S.cyl('z', 0, 0, .12, -3.2, -2.9, 8); S.cyl('z', 0, 0, .14, -.3, .2, 1); });
+    const HTP = [null, '#5d5f58', '#45473f', '#76735f', '#2a2b2d', '#3e4044', '#4a4d50', '#8a8d90', '#33363a', '#ffe9a8!', '#a33a2c'];
+    L.htankHull = voxModel(.1, -2.35, 0, -3.4, 2.35, 1.9, 3.4, HTP, S => {
+      for (const sg of [-1, 1]) { S.fill(sg * 1.45, 0, -3.3, sg * 2.2, 1.1, 3.3, (x, y, z) => ((Math.floor((z + 4) / .2) % 2) && (y < .12 || y > .98)) ? 5 : 4, (x, y, z) => { const ez = Math.abs(z) - 2.8; return ez <= 0 || ez * ez + (y - .55) ** 2 <= .3; });
+        for (let k = 0; k < 7; k++) S.cyl('x', .45, -2.7 + k * .9, .4, sg * 2.0, sg * 2.24, 6);
+        S.box(sg * 1.5, .55, -3.0, sg * 2.32, 1.3, 3.0, (x, y, z) => Math.floor((z + 4) / .6) % 2 ? 1 : 3); S.box(sg * 1.45, 1.3, -3.1, sg * 2.3, 1.42, 3.2, 2);
+        S.cyl('z', sg * 1.0, 1.6, .14, 3.0, 3.38, 8); }
+      S.fill(-1.5, .45, -3.3, 1.5, 1.8, 3.3, 1, (x, y, z) => z >= -2.2 || (y < 1.8 - (-2.2 - z) * .85 && y > .45 + (-2.2 - z) * .45));
+      for (let x = -1.3; x < 1.3; x += .45) S.box(x, 1.25, -3.05 + (1.25 - .9) * .2, x + .38, 1.55, -2.7, 3);
+      S.fill(-1.1, 1.8, 1.6, 1.1, 1.9, 3.1, (x, y, z) => Math.floor((z + 4) / .1) % 2 ? 8 : 2); });
+    L.htankTur = voxModel(.1, -1.7, -.2, -2.3, 1.7, 1.5, 2.6, HTP, S => {
+      S.fill(-1.6, 0, -2.0, 1.6, 1.0, 2.5, 1, (x, y, z) => Math.abs(x) <= 1.6 - Math.max(0, -1.1 - z) * .95 - y * .15 && z < 2.5 - y * .2);
+      for (const sg of [-1, 1]) { S.fill(sg * .5, .05, -2.2, sg * 1.5, .9, -1.2, 3, (x, y, z) => Math.abs(x) < 1.5 - Math.max(0, -1.6 - z) * 1.1); S.cyl('z', sg * 1.55, .7, .1, .4, 1.2, 8); S.cyl('z', sg * 1.58, .45, .1, .4, 1.2, 8); }
+      S.cyl('y', .65, .7, .38, 1.0, 1.3, 2); S.box(.5, 1.3, .5, .55, 1.45, 1.0, 8); S.box(-1.0, 1.0, .1, -.5, 1.2, .5, 8); S.box(-.95, 1.05, .05, -.55, 1.15, .1, 9); S.box(-1.3, 1.0, 2.0, -1.24, 1.5, 2.06, 8); });
+    L.htankGun = voxModel(.1, -.4, -.4, -5.1, .4, .4, .4, HTP, S => { S.cyl('z', 0, 0, .2, -4.7, .3, 5); S.cyl('z', 0, 0, .3, -3.1, -2.3, 1); S.box(-.32, -.24, -5.05, .32, .24, -4.6, 8); S.box(-.42, -.42, -.4, .42, .42, .35, 1); });
+    const SHP = [null, '#d8a83a', '#a87e22', '#2f4652', '#8fc0d4', '#2c2f33', '#7b8186', '#e8e6df', '#a33a2c'];
+    L.sheli = voxModel(.1, -1.5, 0, -2.3, 1.5, 2.7, 5.6, SHP, S => {
+      S.ell(0, 1.35, -.5, .95, 1.0, 1.4, (x, y, z) => y < .72 || z > .5 ? 1 : Math.abs(x) < .05 ? 5 : 4);
+      S.box(-.5, 1.95, -.1, .5, 2.35, 1.1, 1); S.cyl('y', 0, 0, .1, 2.3, 2.65, 6); S.cyl('z', 0, 1.7, .2, .6, 5.1, 1, .1);
+      S.fill(-.05, 1.6, 4.5, .05, 2.8, 5.4, (x, y) => y > 2.4 ? 8 : 1, (x, y, z) => z > 4.65 + (y - 1.6) * .45); S.box(-.7, 1.62, 4.2, .7, 1.7, 4.55, 2);
+      for (const sg of [-1, 1]) { S.cyl('z', sg * .8, .08, .06, -1.7, 1.3, 5); S.cyl('z', sg * .8, .08, .06, -1.9, -1.7, 5, .02); for (const z of [-.9, .7]) S.fill(sg * .45, .1, z - .05, sg * .85, .8, z + .05, 5, (x, y) => Math.abs(Math.abs(x) - (.8 - (y - .1) * .4)) < .07); S.box(sg * .9, .9, -.3, sg * 1.2, 1.1, .3, 6); } });
+    const HLP = [null, '#6f7a5c', '#525b44', '#3a5560', '#7da2b2', '#2c2f33', '#7b8186', '#c9a23a', '#a33a2c'];
+    L.hheli = voxModel(.1, -1.7, 0, -4.4, 1.7, 3.7, 5.4, HLP, S => {
+      S.fill(-1.3, .45, -3.4, 1.3, 2.6, 5.0, (x, y, z) => y < .75 ? 2 : Math.abs(y - 1.95) < .14 && Math.abs(x) > 1.15 && Math.floor((z + 4) / .55) % 2 ? 3 : 1, (x, y) => (Math.max(0, Math.abs(x) - .85)) ** 2 + (Math.max(0, Math.abs(y - 1.55) - .65)) ** 2 < .2);
+      S.ell(0, 1.55, -3.4, 1.25, 1.05, 1.0, (x, y, z) => y > 1.75 && z < -3.3 ? (Math.abs(x) < .05 ? 5 : 4) : 1); S.paint(-1.4, .4, 4.6, 1.4, 2.7, 5.1, 2);
+      S.box(-.45, 2.45, -3.0, .45, 3.0, -2.0, 1); S.fill(-.55, 2.4, 3.2, .55, 3.6, 4.9, 1, (x, y, z) => z > 3.2 + (y - 2.4) * .35); S.box(-.4, 2.6, -1.5, .4, 2.85, 3.0, 2);
+      for (const sg of [-1, 1]) { S.box(sg * 1.2, .5, -1.4, sg * 1.6, 1.15, 2.6, 2); for (const z of [-2.6, 3.6]) S.cyl('x', .32, z, .32, sg * 1.0, sg * 1.35, 5); S.box(sg * 1.25, 1.2, -.6, sg * 1.3, 1.9, .4, 7); } });
+    const IP = [null, '#a9b4c2', '#c4ccd6', '#3a3f47', '#2e4450', '#7aa0b0', '#3b6fb0', '#d8d6cf', '#a33a2c', '#4a4540'];
+    L.ijet = voxModel(.1, -3.3, 0, -6.6, 3.3, 3.0, 4.8, IP, S => {
+      const RX = z => z < -2 ? .72 * Math.pow(Math.max(0, (z + 6.5) / 4.5), .8) : z > 3.4 ? .72 - (z - 3.4) * .15 : .72;
+      S.fill(-.8, .3, -6.5, .8, 1.9, 4.6, (x, y, z) => z < -6.0 ? 3 : y < .95 ? 2 : 1, (x, y, z) => (x / RX(z)) ** 2 + ((y - 1.1) / (RX(z) * .8)) ** 2 <= 1);
+      S.ell(0, 1.5, -3.2, .4, .42, 1.3, (x, y, z) => y > 1.8 ? 5 : 4, (x, y) => y > 1.4);
+      S.fill(-3.2, .95, -2.4, 3.2, 1.08, 4.0, (x, y, z) => { const a = Math.abs(x); return a > 2.9 || z > 3.75 ? 6 : 1; }, (x, y, z) => { const a = Math.abs(x); return a >= .5 && z > -2.2 + a * 1.85 && z < 4.0; });
+      S.fill(-.06, 1.4, 1.6, .06, 3.0, 4.3, (x, y) => y > 2.6 ? 6 : 1, (x, y, z) => z > 1.9 + (y - 1.4) * 1.05 && z < 4.3);
+      S.cyl('z', 0, 1.05, .45, 3.9, 4.75, 9); S.cyl('z', 0, 1.05, .3, 4.3, 4.8, 0); for (const sg of [-1, 1]) { S.box(sg * .55, .6, -1.6, sg * .95, 1.15, .6, 1); S.box(sg * .58, .66, -1.66, sg * .9, 1.1, -1.5, 3); S.cyl('z', sg * 3.05, .9, .08, -.2, 1.8, 7); } });
+    const BJP = [null, '#5c6069', '#6f747e', '#2c3036', '#2e4450', '#7aa0b0', '#c8682e', '#d8d6cf', '#a33a2c', '#3a3d43', '#4f535b'];
+    L.bjet = voxModel(.1, -6.3, 0, -6.2, 6.3, 3.8, 6.2, BJP, S => {
+      const RX = z => z < -3.6 ? 1.05 * Math.pow(Math.max(0, (z + 6.1) / 2.5), .6) : z > 3.6 ? 1.05 - (z - 3.6) * .3 : 1.05;
+      S.fill(-1.1, .3, -6.1, 1.1, 2.5, 6.1, (x, y, z) => y < .75 && z > -1.2 && z < 2.2 ? (Math.abs(x) < .05 ? 9 : 3) : y < .9 ? 2 : 1, (x, y, z) => (x / RX(z)) ** 2 + ((y - 1.4) / RX(z)) ** 2 <= 1);
+      S.paint(-1.2, 1.75, -5.2, 1.2, 2.6, -4.0, (x, y, z) => Math.abs(x) < .05 ? 3 : 4);
+      S.fill(-6.2, 1.3, -1.0, 6.2, 1.46, 1.8, (x) => Math.abs(x) > 5.6 ? 6 : 1, (x, y, z) => { const a = Math.abs(x); return a >= .9 && z > -.9 + a * .14 && z < 1.8 - a * .06; });
+      for (const ex of [2.1, 3.9]) for (const sg of [-1, 1]) { const x = sg * ex; S.cyl('z', x, .85, .34, -1.3, 1.0, 10); S.cyl('z', x, .85, .22, -1.36, -1.2, 3); S.cyl('z', x, .85, .2, .9, 1.1, 0); S.box(x - .06, 1.1, -.6, x + .06, 1.32, .6, 10); }
+      S.fill(-.08, 1.9, 3.6, .08, 3.7, 6.0, (x, y) => y > 3.3 ? 6 : 1, (x, y, z) => z > 3.9 + (y - 1.9) * .7);
+      S.fill(-2.6, 2.0, 4.2, 2.6, 2.12, 5.9, 1, (x, y, z) => { const a = Math.abs(x); return a > .3 && z > 4.4 + a * .3; }); });
+    // the cars: a hatchback, a pickup with an open bed, an armoured truck with a gun on the roof (front is -z)
+    const carM = (P, o) => voxModel(.1, -o.hw - .1, 0, -o.len - .2, o.hw + .1, o.top + .1, o.len + .2, P, S => {
+      const arch = (x, y, z) => Math.abs(x) < o.hw - .34 || !o.wz.some(wz => (z - wz) ** 2 + (y - o.r) ** 2 < (o.r + .1) ** 2), nose = o.nose || .4;
+      S.fill(-o.hw, o.r * .5, -o.len, o.hw, o.belt, o.len, (x, y) => y < o.r * .5 + .2 ? 6 : Math.abs(y - (o.belt - .12)) < .05 && o.stripe ? 11 : 1, (x, y, z) => arch(x, y, z) && y < o.belt - Math.max(0, -o.len + nose - z) * .9 - Math.max(0, z - o.len + .25) * .6);
+      S.fill(-o.hw + .06, o.belt, o.c0, o.hw - .06, o.top, o.c1, (x, y, z) => y > o.top - .12 || y < o.belt + .08 || Math.abs(z - o.bp) < .07 || (o.slit && !(z < o.c0 + .7 && Math.abs(y - o.belt - .32) < .1)) ? 1 : 3,
+        (x, y, z) => z > o.c0 + (y - o.belt) * o.ws && z < o.c1 - (y - o.belt) * o.rs && Math.abs(x) < o.hw - .06 - (y - o.belt) * (o.tw || .18));
+      if (o.bed) S.fill(-o.hw, o.belt, o.c1, o.hw, o.belt + .38, o.len, (x, y) => y > o.belt + .3 ? 6 : 1, (x, y, z) => Math.abs(x) > o.hw - .12 || z > o.len - .12);
+      for (const wz of o.wz) for (const sg of [-1, 1]) { S.cyl('x', o.r, wz, o.r, sg * (o.hw - .3), sg * (o.hw + .04), 4); S.cyl('x', o.r, wz, o.r * .48, sg * (o.hw - .04), sg * (o.hw + .08), 5); }
+      for (const sg of [-1, 1]) { S.box(sg * (o.hw - .4), o.belt - nose * .9 - .2, -o.len - .06, sg * (o.hw - .1), o.belt - nose * .9 - .06, -o.len + .06, 7); S.box(sg * (o.hw - .36), o.belt - .32, o.len - .06, sg * (o.hw - .08), o.belt - .14, o.len + .06, 8); }
+      S.box(-o.hw - .04, o.r * .5, -o.len - .14, o.hw + .04, o.r * .5 + .22, -o.len + .08, 6); S.box(-o.hw - .04, o.r * .5, o.len - .08, o.hw + .04, o.r * .5 + .22, o.len + .14, 6);
+      if (o.slit) { for (const sg of [-1, 1]) S.box(sg * (o.hw - .02), o.belt - .3, -o.len + .6, sg * (o.hw + .06), o.belt + .9, o.len - .5, 10, (x, y, z) => Math.floor((z + 9) / .5) % 2 === 0); S.box(-o.hw + .2, o.top, -o.len + .9, o.hw - .2, o.top + .08, o.len - .9, 10); } });
+    const CP = (b, d) => [null, b, d, '#6fa8c4', '#232427', '#9aa0a6', '#3c3f44', '#ffe9a8!', '#c23a2a', '#2b2d31', '#5d646a', '#e8e6df'];
+    L.car = carM(CP('#2f74c0', '#245a96'), { hw: .9, len: 1.95, r: .34, wz: [-1.25, 1.2], belt: .85, c0: -.55, c1: 1.85, top: 1.5, ws: .85, rs: .45, bp: .55, stripe: 1 });
+    L.truck = carM(CP('#b8442e', '#8e3322'), { hw: 1.02, len: 2.5, r: .44, wz: [-1.55, 1.65], belt: 1.1, c0: -.65, c1: .75, top: 1.9, ws: .7, rs: .1, bp: .3, bed: 1, nose: .3 });
+    L.armor = carM(CP('#5f6a50', '#465039'), { hw: 1.15, len: 2.6, r: .5, wz: [-1.65, 1.6], belt: 1.4, c0: -1.9, c1: 2.6, top: 2.4, ws: .45, rs: 0, bp: 9, slit: 1, nose: .25, tw: .1 });
     // the guns in your hands (2 cm cubes)
     const GP = [null, '#4d5258', '#8a9097', '#c8682e', '#6b7650', '#e0ded7', '#5ff0ff!', '#2a2c30', '#8a6440', '#c9a23a'];
     L.rifle = voxModel(.02, -.06, -.26, -.74, .06, .14, .56, GP, S => {
@@ -631,16 +701,28 @@
     const part = (p, geo, x, y, z) => { const m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs || .1)); m.castShadow = m.receiveShadow = true; if (x !== undefined) m.position.set(x, y, z); p.add(m); return m; };
     const flameGeo = new THREE.CylinderGeometry(.03, .28, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameGeo2 = new THREE.CylinderGeometry(.06, .42, 1, 8).translate(0, .5, 0).rotateX(Math.PI / 2), flameOut = new THREE.MeshBasicMaterial({ color: '#ff5a10', transparent: true, opacity: .45, depthWrite: false, fog: false, toneMapped: false });
     X.mk = {
-      tank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.tankHull); t.position.set(0, 1.95, .2); g.add(t); part(t, VG.tankTur); b.position.set(0, .32, -1.5); t.add(b); part(b, VG.tankGun); return { g, t, b }; },
+      tank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.tankHull); t.position.set(0, 1.95, .2); g.add(t); part(t, VG.tankTur); b.position.set(0, .32, -1.5); t.add(b); part(b, VG.tankGun); return { g, t, b, bz: -1.5 }; },
       heli: () => { const g = G3(), r = G3(), tr = G3(); part(g, VG.heli); r.position.set(0, 3.15, 0); g.add(r); part(r, VG.rotor); tr.position.set(.16, 2.5, 6); g.add(tr); part(tr, VG.trotor); return { g, r, tr }; },
       jet: () => { const g = G3(), f = []; part(g, VG.jet); for (const sg of [-1, 1]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(sg * .36, 1.05, 4.85); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
       boat: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.boat); t.position.set(0, 1.05, -1.2); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
+      ltank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.ltankHull); t.position.set(0, 1.35, .3); g.add(t); part(t, VG.ltankTur); b.position.set(0, .3, -.75); t.add(b); part(b, VG.ltankGun); return { g, t, b, bz: -.75 }; },
+      htank: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.htankHull); t.position.set(0, 1.85, .3); g.add(t); part(t, VG.htankTur); b.position.set(0, .45, -1.95); t.add(b); part(b, VG.htankGun); return { g, t, b, bz: -1.95 }; },
+      sheli: () => { const g = G3(), r = G3(), tr = G3(); part(g, VG.sheli); r.position.set(0, 2.7, .2); g.add(r); part(r, VG.rotor); tr.position.set(.12, 2.3, 5.0); g.add(tr); part(tr, VG.trotor); return { g, r, tr }; },
+      hheli: () => { const g = G3(), r = G3(), r2 = G3(), tr = G3(); part(g, VG.hheli); r.position.set(0, 3.05, -2.5); g.add(r); part(r, VG.rotor); r2.position.set(0, 3.7, 4.1); g.add(r2); part(r2, VG.rotor); return { g, r, r2, tr }; },
+      ijet: () => { const g = G3(), f = []; part(g, VG.ijet); const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.scale.x = o.scale.x = 1.5; a.position.set(0, 1.05, 4.8); o.position.copy(a.position); g.add(a, o); f.push(a, o); return { g, f }; },
+      bjet: () => { const g = G3(), f = []; part(g, VG.bjet); for (const x of [-3.9, -2.1, 2.1, 3.9]) { const a = new THREE.Mesh(flameGeo, Mm.glow), o = new THREE.Mesh(flameGeo2, flameOut); a.position.set(x, .85, 1.1); o.position.copy(a.position); g.add(a, o); f.push(a, o); } return { g, f }; },
+      car: () => { const g = G3(); part(g, VG.car); return { g }; }, truck: () => { const g = G3(); part(g, VG.truck); return { g }; },
+      armor: () => { const g = G3(), t = G3(), b = G3(); part(g, VG.armor); t.position.set(0, 2.45, .3); g.add(t); part(t, VG.boatTur); b.position.set(0, .5, 0); t.add(b); part(b, VG.boatGun); return { g, t, b }; },
       guy: col => { const g = G3(); if (!guys.has(col)) guys.set(col, guyGeo(col)); part(g, guys.get(col)); return { g }; },
     };
-    const PG = X.pgeo = { rocket: () => { const g = G3(); cy(g, .1, .1, .8, Mm.white, 0, 0, 0, 8); cy(g, .01, .1, .3, Mm.red, 0, 0, -.55, 8); return g; }, bomb: () => { const g = G3(); const b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.3, .3, .8); g.add(b); bx(g, .7, .04, .3, Mm.yellow, 0, 0, .7); bx(g, .04, .7, .3, Mm.yellow, 0, 0, .7); return g; },
+    // a model for any vehicle type: its own build where it has one, else its family's, sized
+    const tints = new Map(); X.mkV = vt => { const c = VEH[vt] || VEH.tank, m = (X.mk[vt] || X.mk[c.b])(); if (c.sc) m.g.scale.setScalar(c.sc);
+      if (c.tint) m.g.traverse(o => { if (!o.isMesh || !o.material.vertexColors) return; const key = c.tint + o.material.id; let tm = tints.get(key); if (!tm) { tm = o.material.clone(); tm.onBeforeCompile = o.material.onBeforeCompile; tm.extensions = o.material.extensions; tm.color.set(c.tint); tints.set(key, tm); } o.material = tm; });
+      return m; };
+    const PG = X.pgeo = { rocket: () => { const g = G3(); cy(g, .1, .1, .8, Mm.white, 0, 0, 0, 8); cy(g, .01, .1, .3, Mm.red, 0, 0, -.55, 8); return g; }, hbomb: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.5, .5, 1.3); g.add(b); bx(g, 1.1, .06, .45, Mm.red, 0, 0, 1.1); bx(g, .06, 1.1, .45, Mm.red, 0, 0, 1.1); return g; }, bomb: () => { const g = G3(); const b = new THREE.Mesh(SB, Mm.dark); b.scale.set(.3, .3, .8); g.add(b); bx(g, .7, .04, .3, Mm.yellow, 0, 0, .7); bx(g, .04, .7, .3, Mm.yellow, 0, 0, .7); return g; },
       ball: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.olive); b.scale.setScalar(.14); g.add(b); return g; }, sticky: () => { const g = G3(), b = new THREE.Mesh(SB, Mm.dark); b.scale.setScalar(.17); g.add(b); const l = new THREE.Mesh(SB, Mm.redG); l.scale.setScalar(.08); l.position.y = .15; g.add(l); return g; },
       charge: () => { const g = G3(); bx(g, .55, .4, .55, Mm.yellow, 0, 0, 0); bx(g, .6, .1, .6, Mm.dark, 0, 0, 0); const l = new THREE.Mesh(SB, Mm.redG); l.scale.setScalar(.1); l.position.y = .26; g.add(l); return g; }, shell: () => { const g = G3(); cy(g, .02, .12, 1.4, Mm.glow, 0, 0, 0, 6); return g; }, torp: () => { const g = G3(); cy(g, .16, .16, 1.6, Mm.dark, 0, 0, 0, 8); return g; } };
-    X.pk = { rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', torp: 'torp' };
+    X.pk = { rocket: 'rocket', hrocket: 'rocket', nade: 'ball', hand: 'ball', sticky: 'sticky', charge: 'charge', shell: 'shell', mshell: 'bomb', bomb: 'bomb', hbomb: 'hbomb', torp: 'torp' };
     // the weapon in your hands: three shapes (gun, tube, beam weapon)
     const gun = X.gun = G3(); gun.scale.setScalar(.6); gun.position.set(.27, -.25, -.5); X.camera.add(gun);
     X.gunS = [VG.rifle, VG.tube, VG.beam].map(geo => { const g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); return g2; });
@@ -650,7 +732,7 @@
   }
   function syncModels(dt) {
     const seen = new Set();
-    for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mk[v.k](); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
+    for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mkV(v.vt); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
       if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); m.g.traverse(o => { if (o.isMesh) o.material = X.wreckM; });
           const top = m.t || m.r; if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
         m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (v.dead > 14 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
@@ -658,12 +740,12 @@
         continue; }
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
-      if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') m.b.position.z = -1.5 + Math.max(0, v.rec || 0) * .5; }
-      if (m.r) { m.r.rotation.y = v.rot; m.tr.rotation.x = v.rot * 1.3; }
+      if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
+      if (m.r) { m.r.rotation.y = v.rot; m.tr.rotation.x = v.rot * 1.3; if (m.r2) m.r2.rotation.y = -v.rot; }
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
       // smoke pouring from a damaged rotor, tail or wing
-      { const d = fwd(v.yaw); for (const [pk, ox, oy, oz] of v.k === 'heli' ? [['pR', 0, 2.4, 0], ['pT', -d[0] * 3.6, 1.4, -d[2] * 3.6]] : v.k === 'jet' ? [['pWL', -d[2] * 2.2, .9, d[0] * 2.2], ['pWR', d[2] * 2.2, .9, -d[0] * 2.2], ['pT', -d[0] * 4, 1.3, -d[2] * 4]] : []) { const pv = v[pk] || 0; if (pv > .25 && !v.dead && Math.random() < dt * 20 * pv) puff(pv > .7 ? 2 : 5, v.x + ox + rs(.4), v.y + oy, v.z + oz + rs(.4), rs(.4), 1.5, rs(.4), .8 + pv); } }
-      if (v.hp < VEH[v.k].hp * .45 && Math.random() < dt * 14) puff(v.hp < VEH[v.k].hp * .2 ? 2 : 5, v.x + rs(.6), v.y + 1.6, v.z + rs(.6), rs(.5), 2, rs(.5), 1); if ((v.burn || v.hp < VEH[v.k].hp * .25) && Math.random() < dt * (v.burn ? 34 : 10)) puff(v.burn ? 2 : 5, v.x + rs(1.4), v.y + 1.2 + Math.random(), v.z + rs(1.4), rs(.8), 3, rs(.8), v.burn ? 1.7 : 1.3);
+      { const d = fwd(v.yaw); for (const [pk, ox, oy, oz] of v.k === 'heli' ? [['pR', 0, 2.4, 0], ['pT', -d[0] * 3.6, 1.4, -d[2] * 3.6], ['pE', 0, 2.2, 0]] : v.k === 'tank' ? [['pE', -d[0] * 2.4, 1.6, -d[2] * 2.4], ['pTL', d[2] * 1.8, .6, -d[0] * 1.8], ['pTR', -d[2] * 1.8, .6, d[0] * 1.8], ['pTu', 0, 2.6, 0]] : v.k === 'car' ? [['pE', d[0] * 1.6, 1, d[2] * 1.6], ['pF', -d[0] * 1.6, 1, -d[2] * 1.6]] : v.k === 'jet' ? [['pWL', -d[2] * 2.2, .9, d[0] * 2.2], ['pWR', d[2] * 2.2, .9, -d[0] * 2.2], ['pT', -d[0] * 4, 1.3, -d[2] * 4]] : []) { const pv = v[pk] || 0; if (pv > .25 && !v.dead && Math.random() < dt * 20 * pv) puff(pv > .7 ? 2 : 5, v.x + ox + rs(.4), v.y + oy, v.z + oz + rs(.4), rs(.4), 1.5, rs(.4), .8 + pv); } }
+      if (v.hp < vc(v).hp * .45 && Math.random() < dt * 14) puff(v.hp < vc(v).hp * .2 ? 2 : 5, v.x + rs(.6), v.y + 1.6, v.z + rs(.6), rs(.5), 2, rs(.5), 1); if ((v.burn || v.hp < vc(v).hp * .25) && Math.random() < dt * (v.burn ? 34 : 10)) puff(v.burn ? 2 : 5, v.x + rs(1.4), v.y + 1.2 + Math.random(), v.z + rs(1.4), rs(.8), 3, rs(.8), v.burn ? 1.7 : 1.3);
       if (v.k === 'boat' && Math.abs(v.sp) > 3 && Math.random() < dt * 30) { const d = fwd(v.yaw); puff(4, v.x - d[0] * 3 + rs(.8), SEA + .1, v.z - d[2] * 3 + rs(.8), rs(1.5), 1.5 + Math.random() * 2, rs(1.5), 1); }
       if (v.k === 'heli' && v.air && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 6 && Math.random() < dt * 10) { const a = Math.random() * TAU; puff(v.y < SEA + 6 && topAt(v.x, v.z, v.y) < SEA ? 4 : 1, v.x + Math.cos(a) * 3, Math.max(topAt(v.x, v.z, v.y), SEA) + .2, v.z + Math.sin(a) * 3, Math.cos(a) * 5, .5, Math.sin(a) * 5, 1.2); } }
     for (const p of G.projs) { if (!p.m) { p.m = X.pgeo[X.pk[p.k]](); X.scene.add(p.m); X.pm.push(p); } p.m.position.set(p.x, p.y, p.z); if (!p.stuck) { const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp > .5) p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz), p.m.rotateY(Math.PI); }
@@ -679,7 +761,9 @@
     if (G) syncModels(dt);
     stepBodies(dt); stepDebris(dt); stepParts(dt); stepFx(dt);
     if (playing) { const v = ME.veh, sh = X.shake; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF;
-      if (v) { const c = VEH[v.k], d = fwd(ME.yaw, ME.pitch); let px = v.x - d[0] * c.cam, py = v.y + c.ch - d[1] * c.cam, pz = v.z - d[2] * c.cam; py = Math.max(py, topAt(px, pz, py + 2) + .6, SEA + .5); cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
+      if (v) { const c = vc(v), d = fwd(ME.yaw, ME.pitch); let px = v.x - d[0] * c.cam, py = v.y + c.ch - d[1] * c.cam, pz = v.z - d[2] * c.cam; py = Math.max(py, topAt(px, pz, py + 2) + .6, SEA + .5); cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
+      else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);
+        cam.position.set(px + rs(sh) * .3, py + rs(sh) * .3, pz + rs(sh) * .3); cam.lookAt(w.x, w.y + 1, w.z); cam.fov = lp(cam.fov, 58, .1); }
       else { cam.position.set(ME.x + rs(sh) * .06, ME.y + (ME.dead ? .5 : 1.6) + rs(sh) * .06, ME.z + rs(sh) * .06); cam.rotation.set(ME.pitch + rs(sh) * .012 + (X.rec || 0) * .03, ME.yaw + rs(sh) * .012, ME.dead ? .5 : 0); cam.fov = lp(cam.fov, IN.sprint && IN.f > 0 ? 67 : 62, .15); }
       cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead; { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
       if (ME.jet && Math.random() < dt * 40) puff(2, ME.x, ME.y + .6, ME.z, rs(.6), -4, rs(.6), .5); }
