@@ -7,13 +7,13 @@
   const SV = { cash: 0, own: { rifle: 1 }, up: {}, stars: {}, lite: -1, sens: 1, inv: 0, best: 0, daily: null, tut: 0, music: 1 };
   const lvl = k => (SV.up && SV.up[k]) | 0, upCost = k => Math.round(Math.max(300, WPN[k].price) * .5 * (lvl(k) + 1) / 50) * 50;
   const WPN = {
-    rifle: { n: 'Auto Rifle', price: 0, rate: .1, pow: 3, spr: .012, shape: 0 },
-    shotgun: { n: 'Scatter Gun', price: 300, rate: .7, pel: 8, pow: 4, spr: .07, shape: 0 },
+    rifle: { n: 'Auto Rifle', price: 0, rate: .1, pow: 10, spr: .012, shape: 0, tk: 3 },
+    shotgun: { n: 'Scatter Gun', price: 300, rate: .7, pel: 10, pow: 9, spr: .07, shape: 0, tk: 4 },
     sticky: { n: 'Sticky Bombs', price: 600, rate: .4, proj: 'sticky', shape: 1 },
     rocket: { n: 'Rocket Tube', price: 800, rate: 1, proj: 'rocket', shape: 1 },
-    sniper: { n: 'Long Shot', price: 900, rate: 1.1, pow: 30, pierce: 4, shape: 0 },
+    sniper: { n: 'Long Shot', price: 900, rate: 1.1, pow: 80, pierce: 8, shape: 0, tk: 5 },
     glaunch: { n: 'Thumper', price: 1200, rate: .55, proj: 'nade', shape: 1 },
-    minigun: { n: 'Buzzsaw', price: 1500, rate: .04, pow: 3, spr: .03, shape: 0 },
+    minigun: { n: 'Buzzsaw', price: 1500, rate: .04, pow: 9, spr: .03, shape: 0, tk: 6 },
     charge: { n: 'Breaker Charge', price: 2000, rate: 3, proj: 'charge', shape: 1 },
     cutter: { n: 'Cutter Beam', price: 2500, beam: 1, shape: 2 },
     mortar: { n: 'Mortar Call', price: 4000, rate: 8, call: 'mortar', shape: 2 },
@@ -62,12 +62,12 @@
   function leaveVeh(thrown) { const v = ME.veh; if (!v) return; ME.veh = null; v.drv = 0; const side = fwd(v.yaw + Math.PI / 2); ME.x = v.x + side[0] * 2.6; ME.z = v.z + side[2] * 2.6; ME.y = Math.max(v.y + (thrown ? 2 : .3), topAt(ME.x, ME.z, v.y + 2.5) + .05); ME.vx = v.vx * .5; ME.vz = v.vz * .5; ME.vy = thrown ? 7 : 0; ME.fuel = 2.2; netSend({ t: 'vl', id: v.id, s: vehState(v) }); }
   const vehState = v => [q2(v.x), q2(v.y), q2(v.z), q2(v.yaw), q2(v.pitch), q2(v.roll), q2(v.tur), q2(v.tp), Math.round(v.hp), v.air ? 1 : 0, q2(v.sp)];
   /* ----- shooting ----- */
-  function shoot(o, d, pow, pierce, spr) {
+  function shoot(o, d, pow, pierce, spr, tk) {
     let dx = d[0], dy = d[1], dz = d[2]; if (spr) { dx += (rnd() - .5) * 2 * spr; dy += (rnd() - .5) * 2 * spr; dz += (rnd() - .5) * 2 * spr; const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l; }
     let ox = o[0], oy = o[1], oz = o[2], end = null;
     for (let n = 0; n < (pierce || 1); n++) { const h = ray(ox, oy, oz, dx, dy, dz, 260), hv = FX.shotVeh ? FX.shotVeh(ox, oy, oz, dx, dy, dz, h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, ME.veh) : null;
       if (hv) { const r2 = Math.min(.55, .16 + pow * .012); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hurtVeh(hv.v, pow * .7); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: pow * .7 }); end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow]); FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
-    FX.tracer(o, end);
+    FX.tracer(o, end, tk);
   }
   function launch(k, o, d, own, add) { const P = PROJ[k], p = { k, x: o[0], y: o[1], z: o[2], vx: d[0] * P.sp + (add ? add[0] : 0), vy: d[1] * P.sp + (add ? add[1] : 0), vz: d[2] * P.sp + (add ? add[2] : 0), t: 0, own, fuse: P.fuse || 0, stuck: 0 };
     G.projs.push(p); if (own) netSend({ t: 'f', k, o: [q2(p.x), q2(p.y), q2(p.z)], v: [q2(p.vx), q2(p.vy), q2(p.vz)] }); return p; }
@@ -93,14 +93,14 @@
   function footWeapons(dt) {
     const k = curW(), w = WPN[k], o = eye(), d = fwd(ME.yaw, ME.pitch); ME.cd -= dt; ME.gcd -= dt;
     if (w.beam) { if (IN.fire && ME.heat < 1 && !ME.over) { ME.heat += dt * .3; ME.bt = (ME.bt || 0) - dt; const h = ray(o[0], o[1], o[2], d[0], d[1], d[2], 45), e = h ? [h.px, h.py, h.pz] : [o[0] + d[0] * 45, o[1] + d[1] * 45, o[2] + d[2] * 45];
-        FX.beam(FX.muzzle() || [o[0] + d[0] * .7, o[1] - .25, o[2] + d[2] * .7], e, 0, .06); if (h && ME.bt <= 0) { ME.bt = .07; submit(['c', h.px - d[0] * .2, h.py - d[1] * .2, h.pz - d[2] * .2, h.px + d[0] * 1.3, h.py + d[1] * 1.3, h.pz + d[2] * 1.3, .42]); FX.hit(h, 1); }
+        FX.beam(FX.muzzle() || [o[0] + d[0] * .7, o[1] - .25, o[2] + d[2] * .7], e, 0, .06); if (h && ME.bt <= 0) { ME.bt = .05; submit(['c', h.px - d[0] * .2, h.py - d[1] * .2, h.pz - d[2] * .2, h.px + d[0] * 1.6, h.py + d[1] * 1.6, h.pz + d[2] * 1.6, .62 * (1 + .1 * lvl(k))]); FX.hit(h, 1); FX.hit(h, 1); }
         if (ME.heat >= 1) ME.over = 1; } else { ME.heat = Math.max(0, ME.heat - dt * .45); if (ME.heat < .3) ME.over = 0; } return; }
     ME.heat = Math.max(0, ME.heat - dt * .45);
-    if (w.lance) { if (IN.fire && ME.cd <= 0) { ME.chg += dt / 1.4; FX.snd('chg', ME.chg); if (ME.chg >= 1) { ME.chg = 0; ME.cd = w.rate; const a = [o[0] + d[0] * 1.6, o[1] + d[1] * 1.6, o[2] + d[2] * 1.6], b = [o[0] + d[0] * 75, o[1] + d[1] * 75, o[2] + d[2] * 75]; FX.beam(a, b, 1, .55); FX.kick(1.2); FX.snd('lance'); submit(['c', a[0], a[1], a[2], b[0], b[1], b[2], 1.5 * (1 + .12 * lvl(k))]); } } else ME.chg = Math.max(0, ME.chg - dt * 2); return; }
+    if (w.lance) { if (IN.fire && ME.cd <= 0) { ME.chg += dt / 1.4; FX.snd('chg', ME.chg); if (FX.glowAt) FX.glowAt('#b07cff', .6 + ME.chg * 2.4); if (ME.chg >= 1) { ME.chg = 0; ME.cd = w.rate; const a = [o[0] + d[0] * 1.6, o[1] + d[1] * 1.6, o[2] + d[2] * 1.6], b = [o[0] + d[0] * 75, o[1] + d[1] * 75, o[2] + d[2] * 75]; FX.beam(a, b, 1, .55); FX.kick(1.2); FX.snd('lance'); submit(['c', a[0], a[1], a[2], b[0], b[1], b[2], 1.5 * (1 + .12 * lvl(k))]); } } else ME.chg = Math.max(0, ME.chg - dt * 2); return; }
     if (!IN.fire || ME.cd > 0) return; ME.cd = w.rate;
     if (w.call) { const t = aimPoint(); G.calls.push({ k: w.call, x: t[0], y: t[1], z: t[2], t: w.call === 'orbital' ? 3 : 1.4, n: 5 + lvl(k), rm: 1 + .12 * lvl(k) }); FX.mark(t[0], t[1], t[2], w.call === 'orbital' ? 3 : 1.4, w.call === 'orbital' ? 7 : 5); FX.snd('call'); return; }
-    if (w.proj) { const mz = FX.muzzle(); if (mz) FX.mflash(mz); launch(w.proj, mz || [o[0] + d[0] * .8, o[1] - .15 + d[1] * .8, o[2] + d[2] * .8], d, true, [ME.vx * .5, ME.vy * .3 + (w.proj === 'rocket' ? 0 : 2), ME.vz * .5]).rm = 1 + .12 * lvl(k); FX.kick(.5); FX.snd('launch'); return; }
-    for (let n = 0; n < (w.pel || 1); n++) shoot(o, d, w.pow * (1 + .3 * lvl(k)), w.pierce, w.spr); FX.kick(w.pel || w.pierce ? .7 : .16); FX.snd(k === 'shotgun' || k === 'sniper' ? 'bang' : 'shot');
+    if (w.proj) { const mz = FX.muzzle(); if (mz) FX.mflash(mz, { sticky: '#9cff5a', rocket: '#ffb060', glaunch: '#ff8a2e', charge: '#ffe14a' }[w.proj] || '#ffc66a', w.proj === 'rocket' ? 2.2 : 1.5); launch(w.proj, mz || [o[0] + d[0] * .8, o[1] - .15 + d[1] * .8, o[2] + d[2] * .8], d, true, [ME.vx * .5, ME.vy * .3 + (w.proj === 'rocket' ? 0 : 2), ME.vz * .5]).rm = 1 + .12 * lvl(k); FX.kick(.5); FX.snd('launch'); return; }
+    for (let n = 0; n < (w.pel || 1); n++) shoot(o, d, w.pow * (1 + .3 * lvl(k)), w.pierce, w.spr, w.tk); FX.kick(w.pel || w.pierce ? .7 : .16); FX.snd(k === 'shotgun' || k === 'sniper' ? 'bang' : 'shot');
   }
   function throwNade() { if (ME.gcd > 0 || ME.veh || ME.dead) return; ME.gcd = 1.1; const d = fwd(ME.yaw, ME.pitch + .12), o = eye(); launch('hand', [o[0] + d[0] * .6, o[1], o[2] + d[2] * .6], d, true, [ME.vx, ME.vy * .5, ME.vz]); FX.snd('throw'); }
   function popStickies() { let n = 0; for (const p of G.projs) if (p.own && p.k === 'sticky' && p.stuck && !p.fuse) p.fuse = .05 + .09 * n++; if (n) FX.snd('click'); }
