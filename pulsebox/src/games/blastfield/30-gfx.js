@@ -877,18 +877,41 @@
     X.gunM = {}; for (const k in WPN) { const geo = VG['w_' + k], g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); g2.visible = false; X.gunM[k] = g2; gun.add(g2); }
     for (const s of X.gunS) { s.visible = false; }
   }
-  function syncModels(dt) {
+  /* ----- parts that come off: a destroyed rotor or tail rotor flies away spinning, a car's wheel pops off and bounces
+     down the road, a wing is torn up, a track is ripped. They follow the damage every screen already shares ----- */
+  const CARW = { car: [.9, .34, -1.25, 1.2], truck: [1.02, .44, -1.55, 1.65], armor: [1.15, .5, -1.65, 1.6] };
+  function flyOff(o, vx, vy, vz, spin) { if (!X.fly2) X.fly2 = []; X.scene.attach(o); X.fly2.push({ o, vx, vy, vz, sx: spin[0], sy: spin[1], sz: spin[2], t: LITE ? 14 : 24 }); if (X.fly2.length > (LITE ? 12 : 30)) { const f = X.fly2.shift(); X.scene.remove(f.o); } }
+  function stepFly(dt) { if (!X.fly2 || !X.fly2.length) return; for (const f of X.fly2) { f.t -= dt; const o = f.o; if (f.rest) continue; f.vy -= 14 * dt; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; o.rotation.x += f.sx * dt; o.rotation.y += f.sy * dt; o.rotation.z += f.sz * dt;
+      const gy = topAt(o.position.x, o.position.z, o.position.y + 1) + .3; if (o.position.y < gy) { o.position.y = gy; if (f.vy < -2) { f.vy *= -.35; f.vx *= .7; f.vz *= .7; f.sx *= .6; f.sy *= .6; f.sz *= .6; if (Math.random() < .6) puff(1, o.position.x, gy, o.position.z, rs(1), .5, rs(1), .5); } else { f.vy = 0; f.vx *= Math.max(0, 1 - 3 * dt); f.vz *= Math.max(0, 1 - 3 * dt); f.sx *= .9; f.sz *= .9; if (Math.hypot(f.vx, f.vz) < .2) f.rest = 1; } } }
+    while (X.fly2.length && X.fly2[0].t <= 0) { const f = X.fly2.shift(); X.scene.remove(f.o); } }
+  function partsOff(v, m) { if (v.dead) return; const d = fwd(v.yaw), sdx = -d[2], sdz = d[0], vel = [v.vx || 0, v.vy || 0, v.vz || 0];
+    // rotors
+    if (m.r && !m.rOff && (v.pR || 0) >= 1) { m.rOff = 1; flyOff(m.r, vel[0] + rs(4), 7 + Math.random() * 4, vel[2] + rs(4), [rs(2), 22, rs(2)]); if (m.r2) flyOff(m.r2, vel[0] + rs(4), 6 + Math.random() * 4, vel[2] + rs(4), [rs(2), -20, rs(2)]); for (let k = 0; k < 6; k++) debris(v.x + rs(1), v.y + 3, v.z + rs(1), rs(6), 2 + Math.random() * 4, rs(6), .12, 10, 6); FX.snd('ram'); }
+    if (m.tr && !m.trOff && (v.pT || 0) >= 1 && v.k === 'heli') { m.trOff = 1; if (m.tr.visible) flyOff(m.tr, vel[0] + sdx * 4, 4, vel[2] + sdz * 4, [18, rs(3), rs(3)]); }
+    // car wheels: the wheel carved out of the car, a new wheel thrown from where it was
+    if (v.k === 'car' && (v.lw || 0) !== (m.lwD || 0)) { const W2 = CARW[v.vt] || CARW.car, nw = (v.lw || 0) & ~(m.lwD || 0); m.lwD = v.lw;
+      for (let w = 0; w < 4; w++) if ((nw >> w) & 1) { const sx = w & 1 ? 1 : -1, lz = w < 2 ? W2[2] : W2[3], wx = v.x + sdx * sx * W2[0] - d[0] * lz, wz = v.z + sdz * sx * W2[0] - d[2] * lz, wy = v.y + W2[1];
+        FX.vehCarve(v, wx, wy, wz, W2[1] + .12); const g = new THREE.Mesh(X.wheelG || (X.wheelG = new THREE.CylinderGeometry(1, 1, .26, 10).rotateZ(Math.PI / 2)), X.M.black); g.scale.set(1, W2[1], W2[1]); g.position.set(wx, wy, wz); g.rotation.y = v.yaw; g.castShadow = !LITE; X.scene.add(g);
+        flyOff(g, vel[0] + sdx * sx * (3 + Math.random() * 3), 3 + Math.random() * 3, vel[2] + sdz * sx * (3 + Math.random() * 3), [rs(6), rs(2), 12 * sx]); for (let k = 0; k < 5; k++) puff(3, wx, wy, wz, rs(3), 1 + Math.random() * 2, rs(3), .4); } }
+    // a torn wing and a ripped track
+    if (v.k === 'jet') for (const [pk, sx] of [['pWL', -1], ['pWR', 1]]) if ((v[pk] || 0) >= 1 && !m['off' + pk]) { m['off' + pk] = 1; const sc = vq(v, 'sc', 1); for (const span of [1.8, 2.7, 3.6]) FX.vehCarve(v, v.x + sdx * sx * span * sc, v.y + 1.05 * sc, v.z + sdz * sx * span * sc, .7 * sc); for (let k = 0; k < 8; k++) debris(v.x + sdx * sx * 2.5 * sc, v.y + 1, v.z + sdz * sx * 2.5 * sc, vel[0] * .5 + rs(4), Math.random() * 3, vel[2] * .5 + rs(4), .15 + Math.random() * .15, 9, 8); }
+    if (v.k === 'tank') for (const [pk, sx] of [['pTL', -1], ['pTR', 1]]) if ((v[pk] || 0) >= 1 && !m['off' + pk]) { m['off' + pk] = 1; const sc = vq(v, 'sc', 1); for (const lz of [-2, 0, 2]) FX.vehCarve(v, v.x + sdx * sx * 1.75 * sc - d[0] * lz * sc, v.y + .45, v.z + sdz * sx * 1.75 * sc - d[2] * lz * sc, .55); for (let k = 0; k < 10; k++) debris(v.x + sdx * sx * 1.9 * sc + rs(2), v.y + .4, v.z + sdz * sx * 1.9 * sc + rs(2), sdx * sx * (1 + Math.random() * 3), 1 + Math.random() * 2, sdz * sx * (1 + Math.random() * 3), .16 + Math.random() * .12, 17, 10); }
+    // sparks from a car dragging on a bare corner
+    if (v.k === 'car' && v.lw && Math.abs(v.sp || 0) > 3 && Math.random() < .5) { const W2 = CARW[v.vt] || CARW.car; for (let w = 0; w < 4; w++) if ((v.lw >> w) & 1) { const sx = w & 1 ? 1 : -1, lz = w < 2 ? W2[2] : W2[3]; puff(3, v.x + sdx * sx * W2[0] - d[0] * lz, v.y + .05, v.z + sdz * sx * W2[0] - d[2] * lz, rs(1.5) - d[0] * 2, .5 + Math.random(), rs(1.5) - d[2] * 2, .3); } }
+  }
+  function syncModels(dt) { stepFly(dt);
     const seen = new Set();
     for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mkV(v.vt); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
       if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); m.g.traverse(o => { if (o.isMesh) o.material = X.wreckM; });
-          const top = m.t || m.r; if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
+          const top = m.t || (m.rOff ? null : m.r); if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
         m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (v.dead > 14 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
         const f = m.fly; if (f && f.vy !== null) { const o = f.o; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; f.vy -= 14 * dt; o.rotation.x += f.w * dt; o.rotation.z += f.w * .6 * dt; const gy = topAt(o.position.x, o.position.z, o.position.y + 1); if (o.position.y < gy && f.vy < 0) { o.position.y = gy; f.vy = null; } }
         continue; }
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
       m.g.visible = true; m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll);
       if (m.t) { m.t.rotation.y = v.tur - v.yaw; m.b.rotation.x = v.tp - (v.k === 'tank' ? v.pitch * Math.cos(v.tur - v.yaw) : 0); if (v.k === 'tank') { m.b.position.z = m.bz + Math.max(0, v.rec || 0) * .5; m.b.scale.z = (v.pG || 0) >= 1 ? .4 : 1; } }
-      if (m.r) { m.r.rotation.y = v.rot; m.tr.rotation.x = v.rot * 1.3; if (m.r2) m.r2.rotation.y = -v.rot; }
+      if (m.r && !m.rOff) { m.r.rotation.y = v.rot; if (m.r2) m.r2.rotation.y = -v.rot; } if (m.tr && !m.trOff) m.tr.rotation.x = v.rot * 1.3;
+      partsOff(v, m);
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
       // smoke pouring from a damaged rotor, tail or wing
       { const d = fwd(v.yaw); for (const [pk, ox, oy, oz] of v.k === 'heli' ? [['pR', 0, 2.4, 0], ['pT', -d[0] * 3.6, 1.4, -d[2] * 3.6], ['pE', 0, 2.2, 0]] : v.k === 'tank' ? [['pE', -d[0] * 2.4, 1.6, -d[2] * 2.4], ['pTL', d[2] * 1.8, .6, -d[0] * 1.8], ['pTR', -d[2] * 1.8, .6, d[0] * 1.8], ['pTu', 0, 2.6, 0]] : v.k === 'car' ? [['pE', d[0] * 1.6, 1, d[2] * 1.6], ['pF', -d[0] * 1.6, 1, -d[2] * 1.6]] : v.k === 'jet' ? [['pWL', -d[2] * 2.2, .9, d[0] * 2.2], ['pWR', d[2] * 2.2, .9, -d[0] * 2.2], ['pT', -d[0] * 4, 1.3, -d[2] * 4]] : []) { const pv = v[pk] || 0; if (pv > .25 && !v.dead && Math.random() < dt * 20 * pv) puff(pv > .7 ? 5 : 0, v.x + ox + rs(.4), v.y + oy, v.z + oz + rs(.4), rs(.4), 1.5, rs(.4), .8 + pv); } }
@@ -902,7 +925,7 @@
     for (const id in OTH) { const o = OTH[id]; let m = X.rm.get(id); if (!m) { m = X.mk.guy(o.col || '#3ec5ff'); X.scene.add(m.g); X.rm.set(id, m); } seen.add(id); const k = Math.min(1, 12 * dt); o.sx = lp(o.sx === undefined ? o.x : o.sx, o.x, k); o.sy = lp(o.sy === undefined ? o.y : o.sy, o.y, k); o.sz = lp(o.sz === undefined ? o.z : o.sz, o.z, k); m.g.visible = !o.v; m.g.position.set(o.sx, o.sy, o.sz); m.g.rotation.y = o.yw; }
     for (const [id, m] of X.rm) if (!seen.has(id)) { X.scene.remove(m.g); X.rm.delete(id); }
   }
-  function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
+  function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); if (X.fly2) { for (const f of X.fly2) X.scene.remove(f.o); X.fly2 = []; } for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
   function renderFrame(dt, noDraw) {
     X.t += dt; const cam = X.camera, playing = scr === 'play' && G;
     const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); bodyRemesh(LITE ? 2 : 4); const T2 = PF ? performance.now() : 0;

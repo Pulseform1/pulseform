@@ -28,6 +28,7 @@
           case 'E': if (m.from === MP.hostId && Array.isArray(m.E)) for (const e of m.E) if (okEdit(e)) runEdit(e, m.p); break;
           case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v;
             for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; v.dead = 0; if (Array.isArray(m.s) && m.s[11] > 0) setParts(v, m.s[11]); } } else if (v.drv === m.from) v.drv = 0; } break; }
+          case 'vp': { const v = G.vehs[m.id - 1]; if (v && MP.isHost() && !v.drv && Math.abs(m.dx) < 1 && Math.abs(m.dz) < 1) shoveVeh(v, +m.dx || 0, +m.dz || 0); break; }
           case 'vu': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId && !v.drv && Array.isArray(m.s) && m.s.length >= 11 && m.s.slice(0, 11).every(Number.isFinite)) { v.net = m.s; v.netT = .4; } break; }
           case 'vl': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId) { v.drv = 0; v.net = m.s; netVeh(v, 1); v.vx = v.vz = 0; } break; }
           case 'vh': { const v = G.vehs[m.id - 1]; if (v && typeof m.x === 'number' && m.r > 0 && m.r < 1.2) { FX.vehCarve(v, m.x, m.y, m.z, m.r); if (m.d > 0 && m.d < 200) { if (v.drv === myId || (!v.drv && isAuth())) hurtVeh(v, m.d); partHit(v, m.x, m.y, m.z, m.d * .017); } } break; }

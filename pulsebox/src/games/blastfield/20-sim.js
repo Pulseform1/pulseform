@@ -80,6 +80,7 @@
     else if (v.k === 'car') { p = h < .85 && Math.abs(s) > .55 ? 'pWh' : f > 1.2 ? 'pE' : f < -1.4 ? 'pF' : h > 1.0 ? (pilot = 1, null) : 'pE'; }
     else p = f > 0 && h > 1.4 ? (pilot = 1, null) : 'pE';
     if (pilot && v.drv === myId) { hurtMe(Math.min(40, amt * 320)); G.hurtT = .5; if (!(v.ckT > 0)) { v.ckT = 1.2; toast(v.k === 'jet' || v.k === 'heli' ? 'Cockpit hit!' : 'Driver hit!'); } }
+    if (p === 'pWh' && v.pWh >= .6) { loseWheel(v, (f > 0 ? 0 : 2) + (s > 0 ? 1 : 0)); v.pWh = .35; }
     if (p === 'pF' && amt > .05 && !v.leak) { v.leak = 1; if (v.drv === myId) toast('Fuel leaking!'); }
     if (!p) return; const b = v[p] || 0; v[p] = Math.min(1, b + amt); v.lastP = PARTN[p]; if (v.drv === myId && b < .5 && v[p] >= .5) { toast(PARTN[p] + ' badly hit!'); FX.snd('ko'); } if (v.drv === myId && b < 1 && v[p] >= 1) toast(PARTN[p] + (p === 'pG' ? ' shot off - cannon dead!' : p === 'pTu' ? ' jammed!' : ' destroyed!')); }
   /* ----- armour: every vehicle is made of materials of a thickness (in mm of steel). A shot's penetration against the
@@ -208,7 +209,24 @@
     else if (ME.vy > 0 && hitBox(ME.x, ny, ME.z)) { ME.vy = 0; ME.gnd = false; }
     else { ME.y = ny; ME.gnd = false; }
     if (ME.y < SEA - 1.1) { ME.y = SEA - 1.1; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; }
+    vehMe(dt);
   }
+  /* vehicles are solid to people: you stand on them (and ride along when they move), bump off their sides, and shove the
+     light ones when they are empty. Someone else's shove goes through the host, who moves the vehicle for everyone */
+  function vehMe(dt) { let on = null;
+    for (const v of G.vehs) { if (v.dead || v === ME.veh || Math.abs(v.x - ME.x) > 9 || Math.abs(v.z - ME.z) > 9) continue;
+      const R = ramDims(v), hw = R[0] + .3, L = R[3] + .3, top = R[2] * (v.k === 'heli' ? .75 : v.k === 'jet' ? .6 : .85), d = fwd(v.yaw), rx = ME.x - v.x, rz = ME.z - v.z, lf = rx * d[0] + rz * d[2], ls = rx * -d[2] + rz * d[0];
+      if (Math.abs(lf) > L || Math.abs(ls) > hw || ME.y > v.y + top + .05 || ME.y + 1.75 < v.y + .15 || v.flip || Math.abs(v.roll) > .9) continue;
+      if (ME.vy <= .5 && ME.y > v.y + top - .6) { ME.y = v.y + top; if (ME.vy < 0) ME.vy = 0; ME.gnd = true; on = v; continue; }
+      const ox = hw - Math.abs(ls), oz = L - Math.abs(lf); let nx, nz; if (ox < oz) { const sg = Math.sign(ls) || 1; nx = -d[2] * sg; nz = d[0] * sg; ME.x += nx * ox; ME.z += nz * ox; } else { const sg = Math.sign(lf) || 1; nx = d[0] * sg; nz = d[2] * sg; ME.x += nx * oz; ME.z += nz * oz; }
+      const into = -(ME.vx * nx + ME.vz * nz); if (into > 0) { ME.vx += nx * into; ME.vz += nz * into; }
+      if (!v.drv && (v.k === 'car' || v.k === 'boat') && into > .8) { const k = 2.5 / vmass(v) * dt, mx = -nx * k * into / 4, mz = -nz * k * into / 4; if (isAuth()) shoveVeh(v, mx, mz); else { v.pushA = v.pushA || [0, 0]; v.pushA[0] += mx; v.pushA[1] += mz; } } }
+    // riding: carried along by what you stand on
+    if (on && ME.onV === on && ME.onP) { ME.x += on.x - ME.onP[0]; ME.z += on.z - ME.onP[1]; ME.yaw += angd(on.yaw, ME.onP[2]); } ME.onV = on; ME.onP = on ? [on.x, on.z, on.yaw] : null;
+    // shoves from this screen go to the host a few times a second
+    if (online && !isAuth()) { ME.pushT = (ME.pushT || 0) - dt; if (ME.pushT <= 0) { ME.pushT = .1; for (const v of G.vehs) if (v.pushA && (v.pushA[0] || v.pushA[1])) { netSend({ t: 'vp', id: v.id, dx: q2(v.pushA[0] * 100) / 100, dz: q2(v.pushA[1] * 100) / 100 }); v.pushA = null; } } }
+  }
+  function shoveVeh(v, mx, mz) { if (v.dead || v.drv) return; const nx = v.x + mx, nz = v.z + mz; if (solidAt(nx, v.y + .8, nz) || solidAt(nx, v.y + 1.4, nz)) return; v.x = nx; v.z = nz; v.y = Math.max(topAt(v.x, v.z, v.y + .7), SEA - 1.2); v.netT = 0; v.shoved = .3; }
   /* ----- vehicles: the one you drive is worked out here; others come over the net ----- */
   function driveVeh(v, dt) {
     if (v.hp < vc(v).hp * .25 && !v.dead) {
@@ -322,9 +340,9 @@
       else { v.sp *= .8; v.x += hx * dv * .1; v.z += hz * dv * .1; } }
   }
   // the host tells everyone where a thrown, empty vehicle is while it moves
-  function vuSend(v, dt) { if (!online) return; if (v.tb && v.tb.still) { if (v.tb.sent) return; v.tb.sent = 1; v.vuT = 0; } v.vuT = (v.vuT || 0) - dt; if (v.vuT > 0 && v.tb) return; v.vuT = .1; netSend({ t: 'vu', id: v.id, s: vehState(v) }); }
+  function vuSend(v, dt, force) { if (!online) return; if (v.tb && v.tb.still) { if (v.tb.sent) return; v.tb.sent = 1; force = 1; } v.vuT = (v.vuT || 0) - dt; if (v.vuT > 0 && !force) return; v.vuT = .1; netSend({ t: 'vu', id: v.id, s: vehState(v) }); }
   // what a crash does to the vehicle: damage from the energy it lost, a dent where it hit, a jolt
-  function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7); hurtVeh(v, dmg); if (v.dead) return;
+  function ramHurt(v, r) { if (!r || r.lost < 6) return; const dmg = r.lost * (RAMDK[v.k] || .7); hurtVeh(v, dmg); if (v.dead) return; if (v.k === 'car' && r.lost > 90 && Math.random() < .5) loseWheel(v, Math.random() < .5 ? 0 : 1);
     if (r.ox !== undefined) { FX.vehCarve(v, r.ox, r.y0 + .5, r.oz, Math.min(1.2, .3 + r.lost * .004)); partHit(v, r.ox, r.y0 + .5, r.oz, Math.min(.5, r.lost * .0015)); }
     if (r.lost > 25) { FX.snd('ram'); if (v.drv === myId) FX.kick(Math.min(1, r.lost / 200)); } }
   /* ----- tumbling: a ground vehicle thrown by a blast, launched off a ramp or rolled in a hard turn becomes a free body with
@@ -432,7 +450,7 @@
     if (ME.dead) { ME.dead -= dt; const cw = ME.crash && G.vehs[ME.crash.id - 1]; if (cw) { ME.x = cw.x; ME.y = cw.y + 1; ME.z = cw.z; ME.vx = ME.vy = ME.vz = 0; } if (ME.dead <= 0) { ME.crash = null; spawnMe(G.cfg.seat || 0); FX.snd('spawn'); } }
     else if (ME.veh) { const t0 = G.prof ? performance.now() : 0; driveVeh(ME.veh, dt); if (G.prof) G.prof.drv = Math.max(G.prof.drv || 0, performance.now() - t0); if (ME.veh) { ME.x = ME.veh.x; ME.y = ME.veh.y; ME.z = ME.veh.z; } }
     else { stepMe(dt); if (!G.over) footWeapons(dt); }
-    for (const v of G.vehs) { if (v.dead && v.wk) stepWreck(v, dt); if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else if (v.tb && isAuth()) { tumbleStep(v, dt); vuSend(v, dt); } else if (v.netT > 0) { v.netT -= dt; netVeh(v, dt); } else { idleVeh(v, dt); if (v.leak && v.dis && isAuth()) hurtVeh(v, vc(v).hp * .02 * dt); } } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
+    for (const v of G.vehs) { if (v.dead && v.wk) stepWreck(v, dt); if (v.dead) { if (isAuth()) { v.dead -= dt; if (v.dead <= 0) { if (v.pad.temp) v.dead = 1e9; else { resetVeh(v); netSend({ t: 'vr', id: v.id }); } } } } else if (v.drv !== myId) { if (v.drv) netVeh(v, dt); else if (v.tb && isAuth()) { tumbleStep(v, dt); vuSend(v, dt, !v.tb); } else if (v.shoved > 0 && isAuth()) { v.shoved -= dt; vuSend(v, dt); idleVeh(v, dt); } else if (v.netT > 0) { v.netT -= dt; netVeh(v, dt); } else { idleVeh(v, dt); if (v.leak && v.dis && isAuth()) hurtVeh(v, vc(v).hp * .02 * dt); } } v.rot += dt * (v.drv || v.air ? 26 : 0); if (v.rec > 0) v.rec -= dt * 3; }
     const tq = G.prof ? performance.now() : 0; for (const p of G.projs) stepProj(p, dt); if (G.projs.some(p => p.gone)) G.projs = G.projs.filter(p => !p.gone); if (G.prof) G.prof.prj = Math.max(G.prof.prj || 0, performance.now() - tq);
     stepCalls(dt);
     if (isAuth()) { for (const c of G.chain) { c.t -= dt; if (c.t <= 0) { c.done = 1; hostEdit(['s', q2(c.x), q2(c.y), q2(c.z), c.r], 0); } } if (G.chain.length) G.chain = G.chain.filter(c => !c.done); if (G.chain.length > 40) G.chain.length = 40; }
