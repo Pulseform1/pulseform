@@ -39,11 +39,12 @@ function hqBatch(root) {
     const k = o.material.uuid + (o.castShadow ? 's' : ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
   for (const list of groups.values()) {
     if (list.length < 2) continue;
-    const pos = [], nor = [], uv = [];
+    const pos = [], nor = [], uv = [], col = [], vc = !!list[0].material.vertexColors;   // baked pieces (the zombie) carry vertex colours
     for (const o of list) { let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
-      pos.push(g.attributes.position.array); nor.push(g.attributes.normal.array); uv.push(g.attributes.uv ? g.attributes.uv.array : new Float32Array(g.attributes.position.count * 2)); g.dispose(); drop.push(o); }
+      pos.push(g.attributes.position.array); nor.push(g.attributes.normal.array); uv.push(g.attributes.uv ? g.attributes.uv.array : new Float32Array(g.attributes.position.count * 2));
+      if (vc) col.push(g.attributes.color ? g.attributes.color.array : new Float32Array(g.attributes.position.count * 3).fill(1)); g.dispose(); drop.push(o); }
     const cat = arrs => { const n = arrs.reduce((s, a) => s + a.length, 0), out = new Float32Array(n); let i = 0; for (const a of arrs) { out.set(a, i); i += a.length; } return out; };
-    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(cat(pos), 3)); bg.setAttribute('normal', new THREE.BufferAttribute(cat(nor), 3)); bg.setAttribute('uv', new THREE.BufferAttribute(cat(uv), 2));
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(cat(pos), 3)); bg.setAttribute('normal', new THREE.BufferAttribute(cat(nor), 3)); bg.setAttribute('uv', new THREE.BufferAttribute(cat(uv), 2)); if (vc) bg.setAttribute('color', new THREE.BufferAttribute(cat(col), 3));
     const mm = new THREE.Mesh(bg, list[0].material); mm.castShadow = list[0].castShadow; mm.receiveShadow = true; G.world.add(mm);
   }
   for (const o of drop) o.parent && o.parent.remove(o);

@@ -164,57 +164,80 @@ function charmModel(k) {
 /* ---------- targets ----------
    Each returns a Group with userData.hits = [{ o: Object3D, r: radius, part: 'body' | 'head' | 'weak' | 'armor' | 'core' | 'chain' }]
    used for hit tests. Zombies are cartoon zombies (green skin, torn clothes, glowing eyes, no blood); everything else is a drone. */
+/* a soft halo behind each target, a fixed size on screen while the target is still tiny and fading out as it grows (or when you
+   zoom in), so far zombies and drones can be spotted without the scope. It sits just behind the body, so the target shows as a
+   silhouette against it; cover still hides it. 30-fx steps them all each frame (stepPips). */
+const TPIPS = [];
+let PIP_TEX = null;
+function pipTex() {
+  if (PIP_TEX) return PIP_TEX; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  // a bright disc inside a dark rim: it stands out on white snow and on a night sky alike
+  gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(.5, 'rgba(255,255,255,.8)'); gr.addColorStop(.62, 'rgba(255,255,255,.75)'); gr.addColorStop(.68, 'rgba(10,12,18,.75)'); gr.addColorStop(.82, 'rgba(10,12,18,.5)'); gr.addColorStop(1, 'rgba(10,12,18,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  PIP_TEX = new THREE.CanvasTexture(c); return PIP_TEX;
+}
+function addPip(g, y, z, col, h) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: pipTex(), color: col, transparent: true, opacity: 0, depthWrite: false, fog: false, sizeAttenuation: false }));
+  sp.position.set(0, y, z); sp.renderOrder = 1; sp.raycast = () => {}; g.add(sp); TPIPS.push({ sp, g, h, st: 0 }); return sp;
+}
 const ZSKIN = ['#8fc26a', '#9ab87a', '#7aae78', '#a9bf84', '#86a8a0', '#b0b874'];
 const ZSHIRT = ['#c8503c', '#3c78c8', '#e0b030', '#7a5ab0', '#4aa070', '#d8d0c0', '#e07a2a', '#5a6070'];
 const ZPANTS = ['#3a4a6a', '#5a4a3a', '#4a4a50', '#6a5a3a', '#2e3a4e'];
 // a person: feet at y 0, facing +z. zombie: arms reach forward, hunched; survivor: arms up waving
+// parts of one rigid piece (a leg, the torso, the head) baked into one vertex-coloured mesh: one draw call instead of up to ten.
+// parts are [shape, colour, x, y, z, sx, sy, sz, rx, ry, rz] in the piece's own frame; the mesh sits at (x, y, z).
+function bakedPiece(parts, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(bake(JSON.stringify(parts), parts), mat('#ffffff', { vertexColors: true })); o.position.set(x, y, z); return o; }
 function personModel(t, rnd, kind) {
   const g = new THREE.Group(), s = t.r, Z = kind === 'zombie';
-  const skin = mat(Z ? rnd.pick(ZSKIN) : rnd.pick(['#f0c8a0', '#c89a70', '#8a5a3a', '#e8b890'])), shirt = mat(Z ? rnd.pick(ZSHIRT) : '#3a8aff'), pants = mat(rnd.pick(ZPANTS)), shoe = mat('#2a2622');
+  const skin = Z ? rnd.pick(ZSKIN) : rnd.pick(['#f0c8a0', '#c89a70', '#8a5a3a', '#e8b890']), shirt = Z ? rnd.pick(ZSHIRT) : '#3a8aff', pants = rnd.pick(ZPANTS), shoe = '#2a2622';
   const legs = [];
-  for (const sd of [-1, 1]) { const lg = new THREE.Group(); lg.position.set(sd * .22 * s, 1.0 * s, 0); lg.add(M('box', pants, 0, -.47 * s, 0, .3 * s, .95 * s, .32 * s)); lg.add(M('box', shoe, 0, -.94 * s, .07 * s, .32 * s, .14 * s, .46 * s)); if (Z && sd > 0) lg.add(M('box', skin, 0, -.72 * s, .165 * s, .2 * s, .22 * s, .02 * s)); g.add(lg); legs.push(lg); }
+  for (const sd of [-1, 1]) { const lg = new THREE.Group(); lg.position.set(sd * .22 * s, 1.0 * s, 0); const c = -.5 * s, P = [['box', pants, 0, -.47 * s - c, 0, .3 * s, .95 * s, .32 * s], ['box', shoe, 0, -.94 * s - c, .07 * s, .32 * s, .14 * s, .46 * s]];
+    if (Z && sd > 0) P.push(['box', skin, 0, -.72 * s - c, .165 * s, .2 * s, .22 * s, .02 * s]); lg.add(bakedPiece(P, 0, c, 0)); g.add(lg); legs.push(lg); }
   const body = new THREE.Group(); body.position.y = 1.0 * s; body.rotation.x = Z ? .16 : 0; g.add(body);
-  const torso = M('box', shirt, 0, .52 * s, 0, .86 * s, .96 * s, .5 * s); body.add(torso);
-  body.add(M('box', pants, 0, .06 * s, 0, .88 * s, .14 * s, .52 * s));
-  if (Z) { body.add(M('box', skin, -.2 * s, .3 * s, .26 * s, .22 * s, .18 * s, .02 * s)); body.add(M('box', skin, .25 * s, .72 * s, .26 * s, .16 * s, .14 * s, .02 * s)); body.add(M('box', mat('#2a2622'), .18 * s, .1 * s, .26 * s, .3 * s, .04 * s, .02 * s)); }
-  else { body.add(M('box', mat('#ffb020'), 0, .52 * s, .26 * s, .9 * s, .14 * s, .02 * s)); body.add(M('box', mat('#ffb020'), 0, .82 * s, .26 * s, .9 * s, .1 * s, .02 * s)); }
+  const tc = .52 * s, TP = [['box', shirt, 0, 0, 0, .86 * s, .96 * s, .5 * s], ['box', pants, 0, .06 * s - tc, 0, .88 * s, .14 * s, .52 * s]];
+  if (Z) TP.push(['box', skin, -.2 * s, .3 * s - tc, .26 * s, .22 * s, .18 * s, .02 * s], ['box', skin, .25 * s, .72 * s - tc, .26 * s, .16 * s, .14 * s, .02 * s], ['box', '#2a2622', .18 * s, .1 * s - tc, .26 * s, .3 * s, .04 * s, .02 * s]);
+  else TP.push(['box', '#ffb020', 0, 0, .26 * s, .9 * s, .14 * s, .02 * s], ['box', '#ffb020', 0, .3 * s, .26 * s, .9 * s, .1 * s, .02 * s]);
+  const torso = bakedPiece(TP, 0, tc, 0); body.add(torso);
   const head = new THREE.Group(); head.position.set(0, 1.28 * s, Z ? .08 * s : 0); body.add(head);
-  head.add(M('box', skin, 0, 0, 0, .58 * s, .58 * s, .56 * s));
+  const HP = [['box', skin, 0, 0, 0, .58 * s, .58 * s, .56 * s]];
   if (Z) {
-    const eye = glowMat(rnd.pick(['#ffe14a', '#ff5a3a', '#b8ff5a']), 2.2);
-    head.add(M('sphLo', mat('#ffffff'), -.14 * s, .06 * s, .28 * s, .16 * s, .16 * s, .06 * s)); head.add(M('sphLo', mat('#ffffff'), .15 * s, .04 * s, .28 * s, .2 * s, .2 * s, .06 * s));
-    head.add(M('sphLo', eye, -.14 * s, .06 * s, .3 * s, .07 * s, .07 * s, .04 * s)); head.add(M('sphLo', eye, .15 * s, .04 * s, .3 * s, .09 * s, .09 * s, .04 * s));
-    head.add(M('box', mat('#2a1a22'), 0, -.16 * s, .285 * s, .3 * s, .1 * s, .02 * s)); head.add(M('box', mat('#ffffff'), -.06 * s, -.12 * s, .29 * s, .06 * s, .04 * s, .01 * s)); head.add(M('box', mat('#ffffff'), .07 * s, -.12 * s, .29 * s, .06 * s, .04 * s, .01 * s));
-    const hair = mat(rnd.pick(['#3a3028', '#6a5a4a', '#2a2a2e', '#8a7a5a'])); head.add(M('box', hair, 0, .31 * s, -.04 * s, .6 * s, .1 * s, .5 * s)); if (rnd.chance(.5)) head.add(M('cone', hair, .1 * s, .42 * s, 0, .14 * s, .2 * s, .14 * s, .3));
+    const ec = rnd.pick(['#ffe14a', '#ff5a3a', '#b8ff5a']);
+    HP.push(['sphLo', '#ffffff', -.14 * s, .06 * s, .28 * s, .16 * s, .16 * s, .06 * s], ['sphLo', '#ffffff', .15 * s, .04 * s, .28 * s, .2 * s, .2 * s, .06 * s],
+      ['box', '#2a1a22', 0, -.16 * s, .285 * s, .3 * s, .1 * s, .02 * s], ['box', '#ffffff', -.06 * s, -.12 * s, .29 * s, .06 * s, .04 * s, .01 * s], ['box', '#ffffff', .07 * s, -.12 * s, .29 * s, .06 * s, .04 * s, .01 * s]);
+    const hair = rnd.pick(['#3a3028', '#6a5a4a', '#2a2a2e', '#8a7a5a']); HP.push(['box', hair, 0, .31 * s, -.04 * s, .6 * s, .1 * s, .5 * s]); if (rnd.chance(.5)) HP.push(['cone', hair, .1 * s, .42 * s, 0, .14 * s, .2 * s, .14 * s, .3]);
+    const EP = [['sphLo', ec, -.14 * s, .06 * s, .3 * s, .07 * s, .07 * s, .04 * s], ['sphLo', ec, .15 * s, .04 * s, .3 * s, .09 * s, .09 * s, .04 * s]];
+    const eyes = new THREE.Mesh(bake(JSON.stringify(EP), EP), glowMat(ec, 2.2)); head.add(eyes);
     head.rotation.z = rnd.r(-.18, .18);
-  } else {
-    head.add(M('sphLo', mat('#1a1a1a'), -.13 * s, .06 * s, .285 * s, .07 * s, .07 * s, .03 * s)); head.add(M('sphLo', mat('#1a1a1a'), .13 * s, .06 * s, .285 * s, .07 * s, .07 * s, .03 * s)); head.add(M('box', mat('#8a3a2a'), 0, -.14 * s, .285 * s, .2 * s, .05 * s, .02 * s));
-    head.add(M('box', mat('#ff7a2a'), 0, .3 * s, 0, .62 * s, .14 * s, .6 * s)); head.add(M('box', mat('#ff7a2a'), 0, .25 * s, .34 * s, .5 * s, .04 * s, .2 * s));
-  }
-  for (const sd of [-1, 1]) { const arm = new THREE.Group(); arm.position.set(sd * .54 * s, .92 * s, 0); arm.add(M('box', shirt, 0, -.18 * s, 0, .22 * s, .4 * s, .24 * s)); arm.add(M('box', skin, 0, -.55 * s, 0, .18 * s, .4 * s, .2 * s)); arm.add(M('sphLo', skin, 0, -.8 * s, 0, .14 * s, .14 * s, .14 * s));
+  } else HP.push(['sphLo', '#1a1a1a', -.13 * s, .06 * s, .285 * s, .07 * s, .07 * s, .03 * s], ['sphLo', '#1a1a1a', .13 * s, .06 * s, .285 * s, .07 * s, .07 * s, .03 * s], ['box', '#8a3a2a', 0, -.14 * s, .285 * s, .2 * s, .05 * s, .02 * s],
+    ['box', '#ff7a2a', 0, .3 * s, 0, .62 * s, .14 * s, .6 * s], ['box', '#ff7a2a', 0, .25 * s, .34 * s, .5 * s, .04 * s, .2 * s]);
+  head.add(bakedPiece(HP));
+  for (const sd of [-1, 1]) { const arm = new THREE.Group(); arm.position.set(sd * .54 * s, .92 * s, 0); const c = -.45 * s;
+    arm.add(bakedPiece([['box', shirt, 0, -.18 * s - c, 0, .22 * s, .4 * s, .24 * s], ['box', skin, 0, -.55 * s - c, 0, .18 * s, .4 * s, .2 * s], ['sphLo', skin, 0, -.8 * s - c, 0, .14 * s, .14 * s, .14 * s]], 0, c, 0));
     arm.rotation.x = Z ? -1.45 + rnd.r(-.15, .15) : PI * .9; arm.rotation.z = Z ? 0 : sd * .25; body.add(arm); g.userData['arm' + sd] = arm; }
   const hipM = new THREE.Object3D(); hipM.position.y = .55 * s; g.add(hipM);
   const hits = [{ o: torso, r: .56 * s, part: 'body' }, { o: head, r: .4 * s, part: 'head' }, { o: hipM, r: .48 * s, part: 'body' }];
   if (t.armor) { body.add(M('box', mat('#5a6070', { metalness: .6, roughness: .35 }), 0, .5 * s, 0, .96 * s, .8 * s, .62 * s)); head.add(M('sph', glowMat('#ffe14a', 2.2), 0, .36 * s, 0, .3 * s, .14 * s, .3 * s)); hits[0].part = 'armor'; hits[2].part = 'armor'; hits[1].part = 'weak'; }
   if (!Z) g.add(anim(M('tor', glowMat('#9fd8ff', 1.4), 0, 2.9 * s, 0, .7 * s, .7 * s, .6 * s, PI / 2), (o, tt) => o.rotation.z = tt));
   g.userData.legs = legs; g.userData.hits = hits; g.userData.head = head; g.userData.body = body; g.userData.zombie = Z;
+  addPip(g, 1.45 * s, -.45 * s, Z ? '#ffe45a' : '#7fd4ff', 2.6 * s);
   return g;
 }
 const zombieModel = (t, rnd) => personModel(t, rnd, t.friendly ? 'survivor' : 'zombie');
 const robotModel = zombieModel;
 function droneBody(g, s, col, eyeCol) {
-  const body = mat(col, { metalness: .4, roughness: .4 }), dark = mat('#20242c', { metalness: .5, roughness: .45 });
+  const body = mat(col, { metalness: .4, roughness: .4 });
   const core = M('sph', body, 0, 0, 0, 1.3 * s, .6 * s, 1.3 * s); g.add(core);
   g.add(M('sph', glowMat(eyeCol, 2.4), 0, -.1 * s, .55 * s, .35 * s, .35 * s, .2 * s));
   const rot = [];
-  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, x = Math.cos(a) * 1.1 * s, z = Math.sin(a) * 1.1 * s; g.add(M('box', dark, x / 2, 0, z / 2, 1.2 * s, .1 * s, .14 * s, 0, -a));
-    g.add(M('cyl', dark, x, .05 * s, z, .3 * s, .2 * s, .3 * s)); const p = M('box', mat('#c8ccd4', { transparent: true, opacity: .6 }), x, .2 * s, z, .9 * s, .03 * s, .12 * s); g.add(p); rot.push(p); }
-  g.add(M('cyl', dark, 0, -.38 * s, 0, .3 * s, .3 * s, .3 * s));
+  const FP = [['cyl8', '#20242c', 0, -.38 * s, 0, .3 * s, .3 * s, .3 * s]];
+  for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4, x = Math.cos(a) * 1.1 * s, z = Math.sin(a) * 1.1 * s; FP.push(['box', '#20242c', x / 2, 0, z / 2, 1.2 * s, .1 * s, .14 * s, 0, -a], ['cyl8', '#20242c', x, .05 * s, z, .3 * s, .2 * s, .3 * s]);
+    const p = M('box', mat('#c8ccd4', { transparent: true, opacity: .6 }), x, .2 * s, z, .9 * s, .03 * s, .12 * s); g.add(p); rot.push(p); }
+  g.add(new THREE.Mesh(bake(JSON.stringify(FP), FP), mat('#ffffff', { vertexColors: true, metalness: .5, roughness: .45 })));
   g.userData.rotors = rot; return core;
 }
 function droneModel(t, rnd) {
   const g = new THREE.Group(), s = t.r * 1.1, core = droneBody(g, s, rnd.pick(['#e8eef5', '#3a414d', '#ffb020', '#5a6a8a']), '#ff3b3b');
   g.userData.hits = [{ o: core, r: .95 * s, part: 'body' }];
+  addPip(g, 0, -.5 * s, '#ffe45a', 1.6 * s);
   return g;
 }
 // peekers (the old holo mission): zombies that pop up from behind low cover, then duck again
@@ -224,7 +247,7 @@ const BALLOON_COLS = ['#ff4d6a', '#ffb020', '#4dc3ff', '#7ad957', '#b26bff', '#f
 function balloonModel(t) {
   const g = new THREE.Group(), s = t.r * 1.3, c = BALLOON_COLS[t.col % 6], core = droneBody(g, s, c, '#ffe14a');
   g.add(M('cyl', mat('#2a2e36'), 0, -.9 * s, 0, .04 * s, 1.1 * s, .04 * s)); g.add(M('box', mat('#b0844a'), 0, -1.6 * s, 0, .9 * s, .7 * s, .9 * s)); g.add(M('box', mat('#e8e0d0'), 0, -1.6 * s, .46 * s, .5 * s, .1 * s, .02 * s));
-  g.userData.hits = [{ o: core, r: 1.05 * s, part: 'body' }]; return g;
+  g.userData.hits = [{ o: core, r: 1.05 * s, part: 'body' }]; addPip(g, -.5 * s, -.5 * s, '#ffe45a', 2.4 * s); return g;
 }
 function numberTex(n, col) { return canvasTex('num' + n + col, 128, 128, (g, w, h) => { g.fillStyle = '#0a121c'; g.fillRect(0, 0, w, h); g.fillStyle = col; g.font = '900 86px Orbitron, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), w / 2, h / 2 + 4); g.strokeStyle = col; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12); }); }
 // sign drones (the old switch mission): a drone carrying a numbered sign; shoot the signs in order

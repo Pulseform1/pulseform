@@ -1,14 +1,19 @@
-/* ---------- 30-fx: explosions, smoke, debris, sparks, dust, shock rings, contrails ----------
+/* ---------- 30-fx: explosions, smoke, debris, sparks, dust, splashes, flak, shock rings, contrails, vapour ----------
    Everything is pooled and capped by G.q.parts and costs a fixed handful of draw calls:
      glow   additive camera-facing quads drawn in the shader (soft blobs, flashes, shock rings, velocity-stretched sparks)
      fire   additive puffTex quads (fireballs, burning debris)
-     smoke  alpha-blended puffTex quads (smoke, dust)
-     debris one InstancedMesh of chunky low-poly pieces that tumble, fall and bounce
-     trails one ribbon mesh holding every contrail (camera-facing strips, fading with age)
-   Particles are simulated on the CPU in flat typed arrays; living ones are packed to the front each frame. */
-const FX = { ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null };
-const FX_SHARE = { glow: .4, fire: .2, smoke: .32 };
-const FX_MAX = { glow: 640, fire: 320, smoke: 480, deb: 110 };
+     smoke  alpha-blended puffTex quads, lit by the sun with a fake sphere normal (smoke, dust, spray, vapour, flak puffs)
+     debris one InstancedMesh of chunky low-poly pieces that tumble, fall, bounce, trail smoke and splash into the sea
+     trails one ribbon mesh holding every ribbon (cosmetic trails, wingtip vortices, long high-altitude contrails)
+   Particles are simulated on the CPU in flat typed arrays; living ones are packed to the front each frame.
+   Smoke drifts with the wind (FX.wind). Spawns marked low priority are skipped when a pool is nearly full or far away,
+   so busy fights degrade gracefully instead of recycling fresh explosions.
+   fxCrafts() (run from stepFx) adds the per-jet realism the game does not ask for explicitly: contrails at altitude,
+   wing vapour in hard pulls, vapour cones near the sound barrier, burning wrecks, dust/spray on low passes.
+   One extra hemisphere light (off on Low) gives a brief warm light flash for nearby blasts. Test hook: window.SB_FX. */
+const FX = { ready: false, t: 0, sys: {}, deb: null, tr: null, qk: 1, col: null, v: null, wind: null, flash: 0, light: null, play: null, own: [], burns: [], ctAlt: 1400, mapK: '' };
+const FX_SHARE = { glow: .3, fire: .2, smoke: .42 };
+const FX_MAX = { glow: 640, fire: 320, smoke: 600, deb: 110 };
 const FX_FOG_PARS = `
 #ifdef USE_FOG
 uniform vec3 fogColor; varying float vFd;
@@ -36,18 +41,19 @@ varying float vFd;
 // instanced camera-facing quads; kind (iS.z): 0 soft blob, 1 ring, 2 velocity streak, 3 hot flash, 4 textured puff
 const FX_VS = FX_FOG_V + `
 attribute vec3 iP; attribute vec4 iC; attribute vec4 iS; attribute vec3 iV;
-varying vec2 vUv; varying vec4 vC; varying float vK; varying float vShade;
+varying vec2 vUv; varying vec4 vC; varying float vK; varying vec2 vR;
 void main() {
-  vUv = uv; vC = iC; vK = iS.z; vShade = position.y + .5;
+  vUv = uv; vC = iC; vK = iS.z;
   vec4 mv = modelViewMatrix * vec4(iP, 1.0);
   vec2 c = position.xy * iS.x;
+  float cs = cos(iS.y), sn = sin(iS.y); vR = vec2(cs, sn);
   if (iS.z > 1.5 && iS.z < 2.5) {
     vec2 d = (modelViewMatrix * vec4(iV, 0.0)).xy; float l = length(d);
     vec2 ax = l > 1e-4 ? d / l : vec2(1.0, 0.0);
     float st = 1.0 + l * iS.w / max(iS.x, .01);
     c = ax * position.x * iS.x * st + vec2(-ax.y, ax.x) * position.y * iS.x;
   } else {
-    float cs = cos(iS.y), sn = sin(iS.y); c = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs);
+    c = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs);
   }
   mv.xy += c;
   gl_Position = projectionMatrix * mv;
@@ -56,8 +62,8 @@ void main() {
 #endif
 }`;
 const FX_FS = FX_FOG_PARS + `
-uniform sampler2D map; uniform float uAdd;
-varying vec2 vUv; varying vec4 vC; varying float vK; varying float vShade;
+uniform sampler2D map; uniform float uAdd; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uAmb;
+varying vec2 vUv; varying vec4 vC; varying float vK; varying vec2 vR;
 void main() {
   vec2 q = vUv * 2.0 - 1.0; float d = length(q); float a;
   vec3 col = vC.rgb;
@@ -65,7 +71,16 @@ void main() {
   else if (vK < 1.5) { float r = (d - .78) / .1; a = exp(-r * r) * (1.0 - smoothstep(.95, 1.0, d)); }
   else if (vK < 2.5) { a = exp(-d * d * 4.0); col = mix(col, vec3(1.0), exp(-d * d * 18.0) * .7); }
   else if (vK < 3.5) { a = exp(-d * d * 3.0); col = mix(col, vec3(1.0), exp(-d * d * 10.0)); }
-  else { vec4 t = texture2D(map, vUv); a = t.a * 1.6; if (uAdd < .5) col *= .72 + .38 * vShade; }
+  else {
+    vec4 t = texture2D(map, vUv); a = t.a * 1.6;
+    if (uAdd < .5) {
+      /* a fake sphere normal in view space, lit by the sun: puffs get a bright side and a shadowed side */
+      vec2 qv = vec2(q.x * vR.x - q.y * vR.y, q.x * vR.y + q.y * vR.x);
+      vec3 n = normalize(vec3(qv * 1.1, sqrt(max(0.0, 1.0 - dot(qv, qv))) + .35));
+      float l = max(0.0, dot(n, uSun)) * (.55 + t.a * .6);
+      col = col * pow(uAmb + uSunC * l, vec3(.4545));   /* light in linear space, colours stay as authored */
+    } else { a *= smoothstep(1.0, .55, d); }
+  }
   a *= vC.a;
   float f = fxFog();
   if (uAdd > .5) { a *= 1.0 - f; } else { col = mix(col, fogColor0(), f); }
@@ -85,33 +100,37 @@ function fxMakeSys(name, cap, add, tex) {
   geo.setAttribute('iP', iP); geo.setAttribute('iC', iC); geo.setAttribute('iS', iS); geo.setAttribute('iV', iV);
   geo.instanceCount = 0;
   const m = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ map: { value: tex || null }, uAdd: { value: add ? 1 : 0 } }, THREE.UniformsLib.fog),
+    uniforms: Object.assign({ map: { value: tex || null }, uAdd: { value: add ? 1 : 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color(.75, .72, .66) }, uAmb: { value: new THREE.Color(.5, .52, .56) } }, THREE.UniformsLib.fog),
     vertexShader: FX_VS, fragmentShader: fxFogFix(FX_FS), transparent: true, depthWrite: false, fog: true,
     blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
   });
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 6 : 5; mesh.name = 'fx-' + name;
   const F = n => new Float32Array(cap * n);
-  return { name, cap, lim: cap, n: 0, cur: 0, mesh, geo, iP, iC, iS, iV, add,
-    p: F(3), v: F(3), c: F(3), age: F(1), life: F(1), s0: F(1), s1: F(1), a0: F(1), rot: F(1), vr: F(1), drag: F(1), grav: F(1), kind: F(1), st: F(1), on: new Uint8Array(cap) };
+  return { name, cap, lim: cap, n: 0, live: 0, cur: 0, mesh, geo, iP, iC, iS, iV, add,
+    p: F(3), v: F(3), c: F(3), age: F(1), life: F(1), s0: F(1), s1: F(1), a0: F(1), rot: F(1), vr: F(1), drag: F(1), grav: F(1), kind: F(1), st: F(1), wk: F(1), on: new Uint8Array(cap) };
 }
 // find a free slot (or reuse the oldest-looking one when the pool is full)
 function fxSlot(S) {
   for (let k = 0; k < S.lim; k++) { const i = (S.cur + k) % S.lim; if (!S.on[i]) { S.cur = (i + 1) % S.lim; return i; } }
   const i = S.cur; S.cur = (S.cur + 1) % S.lim; return i;
 }
+// o: { delay, vr, drag, grav, kind, st, wk (0..1 how much the wind carries it; smoke defaults to 1), low (skip when busy) }
 function fxAdd(S, x, y, z, vx, vy, vz, life, s0, s1, r, g, b, a, o) {
   if (!S) return -1;
+  if (o && o.low && S.live > S.lim * .78) return -1;
   const i = fxSlot(S), i3 = i * 3;
+  if (!S.on[i]) S.live++;
   S.p[i3] = x; S.p[i3 + 1] = y; S.p[i3 + 2] = z; S.v[i3] = vx; S.v[i3 + 1] = vy; S.v[i3 + 2] = vz;
   S.c[i3] = r; S.c[i3 + 1] = g; S.c[i3 + 2] = b; S.a0[i] = a;
   S.age[i] = o && o.delay ? -o.delay : 0; S.life[i] = Math.max(.02, life); S.s0[i] = s0; S.s1[i] = s1;
   S.rot[i] = R() * TAU; S.vr[i] = o && o.vr !== undefined ? o.vr : rr(-1, 1);
   S.drag[i] = o && o.drag !== undefined ? o.drag : 1; S.grav[i] = o && o.grav !== undefined ? o.grav : 0;
-  S.kind[i] = o && o.kind !== undefined ? o.kind : (S.name === 'glow' ? 0 : 4); S.st[i] = o && o.st || 0; S.on[i] = 1;
+  S.kind[i] = o && o.kind !== undefined ? o.kind : (S.name === 'glow' ? 0 : 4); S.st[i] = o && o.st || 0;
+  S.wk[i] = o && o.wk !== undefined ? o.wk : (S.name === 'smoke' ? 1 : 0); S.on[i] = 1;
   return i;
 }
 function fxStepSys(S, dt) {
-  let n = 0; const P = S.iP.array, C = S.iC.array, Z = S.iS.array, VV = S.iV.array;
+  let n = 0; const P = S.iP.array, C = S.iC.array, Z = S.iS.array, VV = S.iV.array, W = FX.wind, wx = W.x * dt, wy = W.y * dt, wz = W.z * dt;
   for (let i = 0; i < S.lim; i++) {
     if (!S.on[i]) continue;
     S.age[i] += dt; const age = S.age[i];
@@ -119,7 +138,8 @@ function fxStepSys(S, dt) {
     if (age < 0) continue;
     const i3 = i * 3, dr = Math.exp(-S.drag[i] * dt);
     S.v[i3] *= dr; S.v[i3 + 1] = S.v[i3 + 1] * dr - S.grav[i] * dt; S.v[i3 + 2] *= dr;
-    S.p[i3] += S.v[i3] * dt; S.p[i3 + 1] += S.v[i3 + 1] * dt; S.p[i3 + 2] += S.v[i3 + 2] * dt;
+    const wk = S.wk[i] * (age < 2 ? age * .5 : 1);
+    S.p[i3] += S.v[i3] * dt + wx * wk; S.p[i3 + 1] += S.v[i3 + 1] * dt + wy * wk; S.p[i3 + 2] += S.v[i3 + 2] * dt + wz * wk;
     S.rot[i] += S.vr[i] * dt;
     const t = age / S.life[i], k = S.kind[i];
     let a = S.a0[i], sz, r = S.c[i3], g = S.c[i3 + 1], b = S.c[i3 + 2];
@@ -129,12 +149,14 @@ function fxStepSys(S, dt) {
       else { sz = lp(S.s0[i], S.s1[i], t); a *= 1 - t * t; }
     } else if (S.name === 'fire') {
       const e = 1 - (1 - t) * (1 - t); sz = lp(S.s0[i], S.s1[i], e);
-      // white-hot → base colour → deep ember
-      const h = cl(1 - t * 6, 0, 1) * .4, em = cl((t - .4) / .6, 0, 1);
-      r = lp(lp(r, 1, h), r * .55, em); g = lp(lp(g, .95, h), g * .25, em); b = lp(lp(b, .7, h), b * .2, em);
-      a *= (1 - t) * (1 - t * .5);
+      // white-hot → base colour → deep ember, then gone (the smoke that follows takes over)
+      const h = cl(1 - t * 5, 0, 1) * .55, em = cl((t - .3) / .55, 0, 1);
+      r = lp(lp(r, 1, h), r * .5, em); g = lp(lp(g, .92, h), g * .18, em); b = lp(lp(b, .7, h), b * .1, em);
+      a *= (1 - t) * (1 - t * .6);
     } else {
-      sz = lp(S.s0[i], S.s1[i], 1 - (1 - t) * (1 - t) * .6 - .4 * (1 - t)); a *= cl(age * 5, 0, 1) * (1 - t) * (1 - t * .3);
+      // smoke: a quick puff-out, then slow growth; fades in fast and out slowly
+      const e = 1 - (1 - t) * (1 - t) * (1 - t);
+      sz = lp(S.s0[i], S.s1[i], e * .75 + Math.sqrt(t) * .25); a *= cl(age / Math.min(.17, S.life[i] * .2), 0, 1) * (1 - t) * (1 - t * .2);
     }
     const n3 = n * 3, n4 = n * 4;
     P[n3] = S.p[i3]; P[n3 + 1] = S.p[i3 + 1]; P[n3 + 2] = S.p[i3 + 2];
@@ -143,48 +165,60 @@ function fxStepSys(S, dt) {
     Z[n4] = sz; Z[n4 + 1] = S.rot[i]; Z[n4 + 2] = k; Z[n4 + 3] = S.st[i];
     n++;
   }
-  S.n = n; S.geo.instanceCount = n;
+  S.n = n; S.live = n; S.geo.instanceCount = n;
   if (n) { for (const at of [S.iP, S.iC, S.iS, S.iV]) { at.updateRange.offset = 0; at.updateRange.count = n * at.itemSize; at.needsUpdate = true; } }
   S.mesh.visible = n > 0;
 }
 /* ---------- debris: one InstancedMesh ---------- */
 function fxMakeDebris(cap) {
   const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position;
-  // squash and skew it into a chunky shard
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * 1.25 + y * .3, y * .45, z * .8 + x * .2); }
+  // squash and skew it into a chunky shard (a torn panel more than a rock)
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * 1.35 + y * .3, y * .28, z * .85 + x * .25); }
   g.computeVertexNormals();
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .7, metalness: .35, flatShading: true });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .62, metalness: .45, flatShading: true });
   const mesh = new THREE.InstancedMesh(g, m, cap); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0;
   mesh.setColorAt(0, new THREE.Color(1, 1, 1)); mesh.name = 'fx-debris';
   const F = n => new Float32Array(cap * n);
   return { cap, lim: cap, cur: 0, mesh, p: F(3), v: F(3), ax: F(3), q: F(4), w: F(1), age: F(1), life: F(1), s: F(1), c: F(3), burn: F(1), on: new Uint8Array(cap), emitT: F(1) };
 }
+function fxWater() { return typeof WORLD !== 'undefined' && WORLD && WORLD.water !== null && WORLD.water !== undefined ? WORLD.water : null; }
 function fxStepDebris(D, dt) {
-  const m = D.mesh, q = QQ, ax = V1, sc = V2, pos = V3; let n = 0; const gy = typeof groundY === 'function';
+  const m = D.mesh, q = QQ, ax = V1, sc = V2, pos = V3; let n = 0; const gy = typeof groundY === 'function', wl = fxWater();
   const col = FX.col;
   for (let i = 0; i < D.lim; i++) {
     if (!D.on[i]) continue;
     D.age[i] += dt; if (D.age[i] >= D.life[i]) { D.on[i] = 0; continue; }
     const i3 = i * 3, i4 = i * 4;
-    const dr = Math.exp(-.35 * dt);
-    D.v[i3] *= dr; D.v[i3 + 1] = D.v[i3 + 1] * dr - 14 * dt; D.v[i3 + 2] *= dr;
+    const dr = Math.exp(-.3 * dt);
+    D.v[i3] *= dr; D.v[i3 + 1] = D.v[i3 + 1] * dr - 9.8 * dt; D.v[i3 + 2] *= dr;
     D.p[i3] += D.v[i3] * dt; D.p[i3 + 1] += D.v[i3 + 1] * dt; D.p[i3 + 2] += D.v[i3 + 2] * dt;
-    if (gy) { const y0 = groundY(D.p[i3], D.p[i3 + 2]) + D.s[i] * .4; if (D.p[i3 + 1] < y0) { D.p[i3 + 1] = y0; D.v[i3 + 1] = Math.abs(D.v[i3 + 1]) * .3; D.v[i3] *= .5; D.v[i3 + 2] *= .5; D.w[i] *= .6; D.burn[i] *= .5; } }
+    if (gy) {
+      const g0 = groundY(D.p[i3], D.p[i3 + 2]), y0 = g0 + D.s[i] * .3;
+      if (D.p[i3 + 1] < y0) {
+        // into the sea: a splash and the piece sinks; on land it bounces and smoulders
+        if (wl !== null && g0 <= wl + .6) { if (D.v[i3 + 1] < -4) fxSplash(V4.set(D.p[i3], wl, D.p[i3 + 2]), D.s[i] * 2.2, true); D.on[i] = 0; continue; }
+        D.p[i3 + 1] = y0; if (D.v[i3 + 1] < -6 && D.s[i] > .7) fxDust(V4.set(D.p[i3], g0, D.p[i3 + 2]), 2 + D.s[i] * 2, true);
+        D.v[i3 + 1] = Math.abs(D.v[i3 + 1]) * .28; D.v[i3] *= .45; D.v[i3 + 2] *= .45; D.w[i] *= .5; D.burn[i] *= .6;
+      }
+    }
     ax.set(D.ax[i3], D.ax[i3 + 1], D.ax[i3 + 2]); QQ2.setFromAxisAngle(ax, D.w[i] * dt);
     q.set(D.q[i4], D.q[i4 + 1], D.q[i4 + 2], D.q[i4 + 3]).premultiply(QQ2);
     D.q[i4] = q.x; D.q[i4 + 1] = q.y; D.q[i4 + 2] = q.z; D.q[i4 + 3] = q.w;
     const rem = D.life[i] - D.age[i], s = D.s[i] * cl(rem / .5, 0, 1);
     pos.set(D.p[i3], D.p[i3 + 1], D.p[i3 + 2]); sc.set(s, s, s); M4.compose(pos, q, sc);
-    m.setMatrixAt(n, M4); col.setRGB(D.c[i3], D.c[i3 + 1], D.c[i3 + 2]); m.setColorAt(n, col);
-    // burning pieces leave little fire + smoke trails
+    // hot pieces cool from orange to char
+    const heat = D.burn[i] > 0 ? cl(1 - D.age[i] * .8, 0, 1) * .6 : 0;
+    m.setMatrixAt(n, M4); col.setRGB(lp(D.c[i3], 1.6, heat), lp(D.c[i3 + 1], .55, heat), lp(D.c[i3 + 2], .15, heat)); m.setColorAt(n, col);
+    // burning pieces leave a flame and a long dark smoke trail
     if (D.burn[i] > 0) {
       D.emitT[i] -= dt;
       if (D.emitT[i] <= 0) {
-        D.emitT[i] = .045 / FX.qk + R() * .03;
+        D.emitT[i] = .05 / FX.qk + R() * .03;
         const k = D.burn[i] * cl(rem / D.life[i] * 1.5, 0, 1);
         if (k > .1) {
-          fxAdd(FX.sys.fire, pos.x, pos.y, pos.z, 0, 0, 0, .35 + R() * .2, s * 1.4, s * 2.6, 1, .5, .15, .8 * k, { drag: 2 });
-          fxAdd(FX.sys.smoke, pos.x, pos.y, pos.z, rr(-1, 1), 1.5, rr(-1, 1), 1.1 + R() * .6, s * 1.4, s * 4.5, .18, .18, .2, .5 * k, { drag: .6, grav: -1 });
+          fxAdd(FX.sys.fire, pos.x, pos.y, pos.z, 0, 0, 0, .28 + R() * .18, s * 1.6, s * 2.8, 1, .48, .14, .85 * k, { drag: 2 });
+          const gr = rr(.15, .24);
+          fxAdd(FX.sys.smoke, pos.x, pos.y, pos.z, rr(-1, 1), 1, rr(-1, 1), rr(1.8, 2.8), s * 1.6, s * 6.5, gr, gr, gr * 1.05, .62 * k, { drag: .7, grav: -.8, vr: rr(-.3, .3), low: 1 });
         }
       }
     }
@@ -193,11 +227,14 @@ function fxStepDebris(D, dt) {
   m.count = n; m.visible = n > 0;
   if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
 }
-/* ---------- contrail ribbons: one mesh for every trail ---------- */
-const FX_TN = 96, FX_TMAX = 48;
+/* ---------- ribbons: one mesh for every trail ----------
+   per kind: k shader look, life (s), a alpha, grow (width multiplier at the end of its life), gap (s between stored points),
+   fade (s to fade in at the head; real contrails form a little behind the engines) */
+const FX_TN = 96, FX_TMAX = 80;
 const FX_TK = {
-  vapour: { k: 0, life: 2.3, a: .42, grow: 2.6 }, color: { k: 1, life: 2.0, a: .8, grow: 1.6 }, twin: { k: 2, life: 2.0, a: .9, grow: 1.25 },
-  sparkle: { k: 3, life: 1.8, a: .75, grow: 1.4 }, rainbow: { k: 4, life: 2.2, a: .85, grow: 1.5 }, vortex: { k: 0, life: 1.0, a: .5, grow: 2 },
+  vapour: { k: 0, life: 1.6, a: .34, grow: 2.4, gap: 1 / 30 }, color: { k: 1, life: 2.0, a: .8, grow: 1.6, gap: 1 / 30 }, twin: { k: 2, life: 2.0, a: .9, grow: 1.25, gap: 1 / 30 },
+  sparkle: { k: 3, life: 1.8, a: .75, grow: 1.4, gap: 1 / 30 }, rainbow: { k: 4, life: 2.2, a: .85, grow: 1.5, gap: 1 / 30 }, vortex: { k: 0, life: 1.0, a: .5, grow: 2, gap: 1 / 30 },
+  contrail: { k: 5, life: 11, a: .75, grow: 8, gap: .11, fade: .35 },
 };
 const FX_TR_VS = FX_FOG_V + `
 attribute vec4 aC; attribute vec3 aT;
@@ -208,7 +245,7 @@ void main() { vC = aC; vT = aT; vec4 mv = modelViewMatrix * vec4(position, 1.0);
 #endif
 }`;
 const FX_TR_FS = FX_FOG_PARS + `
-uniform float uT;
+uniform float uT; uniform vec3 uSunC;
 varying vec4 vC; varying vec3 vT;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
@@ -217,7 +254,13 @@ void main() {
   else if (k < 1.5) { a *= exp(-v * v * 3.0); col = mix(col, vec3(1.0), exp(-v * v * 30.0) * .35); }
   else if (k < 2.5) { float b = abs(abs(v) - .62) / .2; a *= exp(-b * b * 2.0); col = mix(col, vec3(1.0), exp(-b * b * 9.0) * .4); }
   else if (k < 3.5) { a *= exp(-v * v * 3.0) * .55; float g = h21(vec2(floor(vT.x * 1.5), floor(v * 3.0) + floor(uT * 9.0))); if (g > .78) { a = min(1.0, a * 3.5 + .35 * vC.a); col = mix(col, vec3(1.0), .6); } }
-  else { a *= exp(-v * v * 2.4); col = mix(col, vec3(1.0), exp(-v * v * 25.0) * .3); }
+  else if (k < 4.5) { a *= exp(-v * v * 2.4); col = mix(col, vec3(1.0), exp(-v * v * 25.0) * .3); }
+  else {
+    /* contrail: soft billowy edges that break up as it spreads, sunlit on one side */
+    float br = .75 + .25 * sin(vT.x * .9 + v * 2.0) * sin(vT.x * .37 - 1.3);
+    a *= exp(-v * v * 2.2) * (1.0 - v * v) * br;
+    col = col * (uSunC * (.8 + .25 * v) + .25);
+  }
   float f = fxFog(); a *= 1.0 - f * .85;
 #ifdef USE_FOG
   col = mix(col, fogColor, f * .6);
@@ -234,13 +277,13 @@ function fxMakeTrails() {
   const idx = new Uint16Array(FX_TMAX * (FX_TN - 1) * 6); let o = 0;
   for (let s = 0; s < FX_TMAX; s++) for (let i = 0; i < FX_TN - 1; i++) { const a = (s * FX_TN + i) * 2; idx[o++] = a; idx[o++] = a + 1; idx[o++] = a + 2; idx[o++] = a + 1; idx[o++] = a + 3; idx[o++] = a + 2; }
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setDrawRange(0, 0);
-  const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uT: { value: 0 } }, THREE.UniformsLib.fog), vertexShader: FX_TR_VS, fragmentShader: FX_TR_FS,
+  const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uT: { value: 0 }, uSunC: { value: new THREE.Color(1, 1, 1) } }, THREE.UniformsLib.fog), vertexShader: FX_TR_VS, fragmentShader: FX_TR_FS,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true });
   const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.name = 'fx-trails';
   const slots = [];
   for (let s = 0; s < FX_TMAX; s++) slots.push({ used: false, gen: 0, kind: 'vapour', K: FX_TK.vapour, col: new THREE.Color(1, 1, 1), w: 1, rainbow: false,
     px: new Float32Array(FX_TN), py: new Float32Array(FX_TN), pz: new Float32Array(FX_TN), tb: new Float32Array(FX_TN), gap: new Uint8Array(FX_TN), d: new Float32Array(FX_TN),
-    head: 0, n: 0, lastT: 0, dying: false, pushT: 0, on: false, sparkT: 0 });
+    head: 0, n: 0, lastT: 0, dying: false, pushT: 0, on: false, sparkT: 0, onT: 0 });
   return { mesh, geo, pos, col, tt, slots, hi: 0 };
 }
 function fxCol(c, out) {
@@ -256,7 +299,7 @@ function trailMake(kind, color, width) {
   if (s < 0) { let best = -1, bt = 1e9; T.slots.forEach((x, i) => { if (x.dying && x.pushT < bt) { bt = x.pushT; best = i; } }); s = best; }
   if (s < 0) return null;
   const S = T.slots[s]; S.used = true; S.gen++; S.kind = FX_TK[kind] ? kind : 'vapour'; S.K = FX_TK[S.kind]; S.rainbow = color === 'rainbow' || kind === 'rainbow';
-  fxCol(color === 'rainbow' ? '#ffffff' : (color || '#ffffff'), S.col); S.w = width || 1; S.n = 0; S.head = 0; S.dying = false; S.pushT = FX.t; S.on = false; S.lastT = 0;
+  fxCol(color === 'rainbow' ? '#ffffff' : (color || '#ffffff'), S.col); S.w = width || 1; S.n = 0; S.head = 0; S.dying = false; S.pushT = FX.t; S.on = false; S.lastT = 0; S.onT = FX.t;
   return { s, gen: S.gen, kind: S.kind, color, width: S.w };
 }
 // a point every frame while flying; on=false leaves a gap (the ribbon fades out and starts again later)
@@ -273,11 +316,11 @@ function trailPush(h, p, on = true) {
     else if (S.n && S.gap[i]) { S.px[i] = p.x; S.py[i] = p.y; S.pz[i] = p.z; S.tb[i] = FX.t; }
     S.on = false; return;
   }
-  if (!S.on || !S.n) { if (S.n && !S.gap[i]) add(p.x, p.y, p.z, 1); add(p.x, p.y, p.z, 1); add(p.x, p.y, p.z, 0); S.on = true; return; }
-  // a new point every ~3 m or 1/30 s; otherwise the head point follows the jet so the ribbon stays smooth
+  if (!S.on || !S.n) { if (S.n && !S.gap[i]) add(p.x, p.y, p.z, 1); add(p.x, p.y, p.z, 1); add(p.x, p.y, p.z, 0); S.on = true; S.onT = FX.t; return; }
+  // a new point every ~3 m (short trails) or every K.gap seconds; otherwise the head point follows the jet so the ribbon stays smooth
   const j = (S.head - 1 + N) % N, dx = p.x - S.px[j], dy = p.y - S.py[j], dz = p.z - S.pz[j];
-  if (dx * dx + dy * dy + dz * dz > 9 || FX.t - S.tb[j] > 1 / 30) add(p.x, p.y, p.z, 0);
-  else { S.px[i] = p.x; S.py[i] = p.y; S.pz[i] = p.z; }
+  if ((S.K.gap < .05 && dx * dx + dy * dy + dz * dz > 9) || FX.t - S.tb[j] > S.K.gap) add(p.x, p.y, p.z, 0);
+  else { S.px[i] = p.x; S.py[i] = p.y; S.pz[i] = p.z; S.tb[i] = FX.t; }
   if (S.kind === 'sparkle' && FX.sys.glow) {
     S.sparkT -= 1 / 60;
     if (S.sparkT <= 0) { S.sparkT = .03 / FX.qk; const c = S.col; fxAdd(FX.sys.glow, p.x + rr(-1, 1) * S.w, p.y + rr(-1, 1) * S.w, p.z + rr(-1, 1) * S.w, rr(-3, 3), rr(-3, 3), rr(-3, 3), .5 + R() * .5, S.w * .9, .1, lp(c.r, 1, .4), lp(c.g, 1, .4), lp(c.b, 1, .4), .9, { drag: 1.5 }); }
@@ -294,7 +337,7 @@ function fxStepTrails() {
     if (S.dying && S.n === 0) { S.used = false; continue; }
     if (!S.dying && FX.t - S.pushT > 20) { S.dying = true; }
     hi = s + 1;
-    const base = s * N * 2; let px = 0, py = 0, pz = 0, sx = 0, sy = 1, sz = 0, dist = 0;
+    const base = s * N * 2, K = S.K, fade = K.fade || 0; let px = 0, py = 0, pz = 0, sx = 0, sy = 1, sz = 0, dist = 0;
     for (let k = 0; k < N; k++) {
       const v = (base + k * 2) * 3, c = (base + k * 2) * 4;
       if (k >= S.n) {
@@ -310,18 +353,20 @@ function fxStepTrails() {
       const cx = cam.x - x, cy = cam.y - y, cz = cam.z - z, cd = Math.sqrt(cx * cx + cy * cy + cz * cz) || 1;
       let nx = ty * cz - tz * cy, ny = tz * cx - tx * cz, nz = tx * cy - ty * cx; const nl = Math.sqrt(nx * nx + ny * ny + nz * nz);
       if (nl > 1e-5) { sx = nx / nl; sy = ny / nl; sz = nz / nl; }
-      const age = (FX.t - S.tb[i]) / S.K.life, hw = S.w * .5 * (1 + (S.K.grow - 1) * Math.sqrt(cl(age, 0, 1)));
-      let a = S.gap[i] ? 0 : S.K.a * (1 - age) * (1 - age * .4);
+      const ageS = FX.t - S.tb[i], age = ageS / K.life, hw = S.w * .5 * (1 + (K.grow - 1) * Math.sqrt(cl(age, 0, 1)));
+      let a = S.gap[i] ? 0 : K.a * (1 - age) * (1 - age * .4);
       a *= cl((cd - 3) / 12, 0, 1);
-      if (k === 0) a *= .4;
+      if (fade) a *= cl(ageS / fade, 0, 1) * cl((S.tb[i] - S.onT) / .6, 0, 1); else if (k === 0) a *= .4;
       let r = S.col.r, g = S.col.g, b = S.col.b;
       if (S.rainbow) { tmp.setHSL(((S.tb[i] * .55) % 1 + 1) % 1, 1, .6); r = tmp.r; g = tmp.g; b = tmp.b; }
       for (let e = 0; e < 2; e++) {
         const sg = e ? -1 : 1;
         P[v + e * 3] = x + sx * hw * sg; P[v + e * 3 + 1] = y + sy * hw * sg; P[v + e * 3 + 2] = z + sz * hw * sg;
         C[c + e * 4] = r; C[c + e * 4 + 1] = g; C[c + e * 4 + 2] = b; C[c + e * 4 + 3] = a;
-        A[v + e * 3] = dist / Math.max(.3, S.w); A[v + e * 3 + 1] = e; A[v + e * 3 + 2] = S.K.k;
+        A[v + e * 3] = dist / Math.max(.3, S.w); A[v + e * 3 + 1] = e; A[v + e * 3 + 2] = K.k;
       }
+      // old contrail points drift with the wind
+      if (fade) { const w = FX.wind, d = FX.dt * .6; S.px[i] += w.x * d; S.py[i] += w.y * d; S.pz[i] += w.z * d; }
     }
   }
   T.hi = hi;
@@ -334,62 +379,124 @@ function fxStepTrails() {
 /* ---------- public ---------- */
 function initFx() {
   if (FX.ready) { fxAttach(); return; }
-  FX.col = new THREE.Color(); FX.col2 = new THREE.Color(); FX.v = new THREE.Vector3(); FX.rv = new THREE.Vector3();
+  FX.col = new THREE.Color(); FX.col2 = new THREE.Color(); FX.v = new THREE.Vector3(); FX.rv = new THREE.Vector3(); FX.wind = new THREE.Vector3(); FX.v2 = new THREE.Vector3(); FX.v3 = new THREE.Vector3(); FX.dt = 1 / 60;
   FX.sys.glow = fxMakeSys('glow', FX_MAX.glow, true, null);
   FX.sys.fire = fxMakeSys('fire', FX_MAX.fire, true, puffTex());
   FX.sys.smoke = fxMakeSys('smoke', FX_MAX.smoke, false, puffTex());
   FX.deb = fxMakeDebris(FX_MAX.deb);
   FX.tr = fxMakeTrails();
+  // a warm fill light for blast flashes: a hemisphere light costs a few shader instructions and no shadows
+  FX.light = new THREE.HemisphereLight(0xffb066, 0xff7a30, 0); FX.light.name = 'fx-flash';
   FX.ready = true; fxQuality(); fxAttach();
+  if (typeof window !== 'undefined') window.SB_FX = { FX, fxExplosion, fxFlak, fxSplash, fxSmoke, fxDust, fxDebris, fxBurst, fxShockRing, fxFlash, trailMake, trailPush, trailKill, kill: (v, by) => typeof killCraft === 'function' && killCraft(v, by || null, 'gun') };
 }
 function fxAttach() {
   if (!G.scene) return;
-  for (const m of [FX.sys.glow.mesh, FX.sys.fire.mesh, FX.sys.smoke.mesh, FX.deb.mesh, FX.tr.mesh]) if (m.parent !== G.scene) G.scene.add(m);
+  for (const m of [FX.sys.glow.mesh, FX.sys.fire.mesh, FX.sys.smoke.mesh, FX.deb.mesh, FX.tr.mesh, FX.light]) if (m.parent !== G.scene) G.scene.add(m);
 }
 function fxQuality() {
   if (!FX.ready) return;
   const parts = (G.q && G.q.parts) || 450; FX.qk = cl(parts / 800, .3, 1.6);
   for (const k in FX_SHARE) { const S = FX.sys[k]; S.lim = Math.max(16, Math.min(S.cap, Math.round(parts * FX_SHARE[k]))); for (let i = S.lim; i < S.cap; i++) S.on[i] = 0; S.cur = 0; }
   FX.deb.lim = Math.max(12, Math.min(FX.deb.cap, Math.round(parts * .09))); for (let i = FX.deb.lim; i < FX.deb.cap; i++) FX.deb.on[i] = 0;
+  // the blast light is off on Low (one less light in every lit shader)
+  FX.lowQ = !G.q || G.q === QUALITY.low; FX.light.visible = !FX.lowQ; FX.light.intensity = 0;
+}
+// per world: base wind (seeded), the altitude where contrails form, ground kind for low-pass dust
+function fxWorld() {
+  const W = typeof WORLD !== 'undefined' ? WORLD : null; FX.world = W; FX.burns.length = 0;
+  if (!W) return;
+  const r = rng((W.seed || 1) * 7 + 3), a = r.r(0, TAU), wx = String(W.weather || ''), sp = /storm|sand|blizzard/.test(wx) ? 9 : /rain|snow|cloud/.test(wx) ? 5 : 3;
+  FX.baseWind = [Math.cos(a) * sp, Math.sin(a) * sp];
+  const id = String(W.id || ''), mp = W.map || {};
+  FX.ctAlt = Math.max(900, (W.ceil || 3200) * (/frozen|arctic|snow|ice|norw/.test(id) ? .3 : .44));
+  FX.mapK = /desert|sand|afric|dune/.test(id) ? 'sand' : /frozen|snow|arctic|ice|norw|winter/.test(id) ? 'snow' : /volcan|ash/.test(id) ? 'ash' : 'dirt';
+  if (mp.ground) FX.mapK = mp.ground;
 }
 function stepFx(dt) {
   if (!FX.ready) return;
-  FX.t += dt; fxAttach();
+  FX.t += dt; FX.dt = dt; fxAttach();
+  const W = typeof WORLD !== 'undefined' ? WORLD : null;
+  if (W !== FX.world) fxWorld();
+  // wind: the world's gusts plus a steady seeded breeze
+  const bw = FX.baseWind || [2, 1]; FX.wind.set(bw[0], .4, bw[1]);
+  if (W && typeof windAt === 'function') { const w = windAt(G.cam.position); if (w) FX.wind.add(w); }
+  fxLights(dt);
+  fxCrafts(dt); fxStepBurns(dt);
   fxStepSys(FX.sys.glow, dt); fxStepSys(FX.sys.fire, dt); fxStepSys(FX.sys.smoke, dt);
   fxStepDebris(FX.deb, dt); fxStepTrails();
+}
+// sun direction/colour into the smoke and contrail shaders; the blast light decays
+function fxLights(dt) {
+  const u = FX.sys.smoke.mesh.material.uniforms, sd = G.sunDir;
+  if (sd) { u.uSun.value.copy(sd).transformDirection(G.cam.matrixWorldInverse); }
+  else u.uSun.value.set(0, 1, 0).transformDirection(G.cam.matrixWorldInverse);
+  if (G.sun) {
+    const k = cl(G.sun.intensity / 1.6, .15, 1.2); u.uSunC.value.copy(G.sun.color).multiplyScalar(.62 * k);
+    FX.tr.mesh.material.uniforms.uSunC.value.copy(G.sun.color).multiplyScalar(.5 + .5 * k);
+  }
+  if (G.hemi) { u.uAmb.value.copy(G.hemi.color).multiplyScalar(cl(G.hemi.intensity, .05, 1.2) * .6 + .25); }
+  FX.flash = Math.max(0, FX.flash * Math.exp(-dt * 9) - dt * .05);
+  if (FX.light) FX.light.intensity = FX.lowQ ? 0 : Math.min(2.2, FX.flash);
+}
+// a flash of warm light scaled by size and distance to the camera
+function fxLightFlash(p, size) {
+  if (!G.cam) return; const d = G.cam.position.distanceTo(p);
+  FX.flash = Math.min(2.5, FX.flash + size * .09 / (1 + (d / (60 + size * 6)) ** 2));
 }
 // how many particles to spawn for a nominal count, scaled by quality
 const fxN = n => Math.max(1, Math.round(n * FX.qk));
 // random unit vector into V4
 function fxRnd() { const u = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - u * u); return FX.rv.set(s * Math.cos(a), u, s * Math.sin(a)); }
-// size in metres (a jet bursting ≈ 20, a dart ≈ 9); col tints the sparks and ring
+function fxCamD2(p) { const c = G.cam.position, x = p.x - c.x, y = p.y - c.y, z = p.z - c.z; return x * x + y * y + z * z; }
+// size in metres (a jet bursting ≈ 20, a dart ≈ 9); col tints the sparks
 function fxExplosion(p, size = 10, col) {
   if (!FX.ready) return;
-  const s = Math.max(.15, size / 10), c = fxCol(col || '#ffb347', FX.col2).clone();
-  fxFlash(p, 16 * s, '#fff0c0');
-  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .6, 8 * s, 24 * s, 1, .5, .18, .55, { kind: 3 });
-  const nf = fxN(14 * Math.min(2, s + .3));
+  const s = Math.max(.15, size / 10), m = Math.min(2.2, s + .3), c = fxCol(col || '#ffb347', FX.col2).clone();
+  const far = fxCamD2(p) > 2.5e7;
+  // the blast: a white-hot flash, a hot core and a quick ring of light
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .14, 14 * s, 30 * s, 1, .93, .78, 1, { kind: 3, vr: 0, drag: 0 });
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .5, 9 * s, 18 * s, 1, .52, .16, .75, { kind: 3 });
+  fxLightFlash(p, size);
+  // fireball: puffs thrown out fast that stop quickly, white-hot to orange to ember in under a second
+  const nf = fxN(15 * m);
   for (let i = 0; i < nf; i++) {
-    const d = fxRnd(), sp = rr(4, 16) * s, off = rr(.5, 3) * s;
-    fxAdd(FX.sys.fire, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * sp, d.y * sp + 2 * s, d.z * sp, rr(.55, 1.1) * Math.sqrt(s + .2), rr(3, 5) * s, rr(8, 13) * s,
-      1, rr(.4, .58), .12, .62, { drag: 2.4, grav: -2, delay: R() * .12 });
+    const d = fxRnd(), sp = rr(5, 20) * s, off = rr(.3, 2.5) * s;
+    fxAdd(FX.sys.fire, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * sp, d.y * sp + 2 * s, d.z * sp, rr(.4, .9) * Math.sqrt(s + .2), rr(3, 5) * s, rr(7, 12) * s,
+      1, rr(.38, .55), .1, .75, { drag: 3.2, grav: -3, delay: R() * .1 });
   }
-  const ns = fxN(10 * Math.min(2, s + .3));
-  for (let i = 0; i < ns; i++) {
-    const d = fxRnd(), sp = rr(2, 8) * s, off = rr(1, 4) * s, gr = rr(.24, .36);
-    fxAdd(FX.sys.smoke, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * sp, d.y * sp + 3 * s, d.z * sp, rr(2.2, 3.6) * Math.sqrt(s + .3), rr(4, 6) * s, rr(13, 20) * s,
-      gr, gr * .97, gr * .95, .5, { drag: 1.3, grav: -1.5, delay: .2 + R() * .3, vr: rr(-.4, .4) });
+  // then rolling black smoke where the fire was: it rises, billows out and drifts downwind for several seconds
+  if (!far) {
+    const ns = fxN(11 * m);
+    for (let i = 0; i < ns; i++) {
+      const d = fxRnd(), sp = rr(3, 11) * s, off = rr(.5, 3) * s, gr = rr(.17, .27) + (i % 4 === 0 ? .1 : 0);
+      fxAdd(FX.sys.smoke, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * sp, d.y * sp + 2.5 * s, d.z * sp, rr(3.5, 6) * Math.sqrt(s + .3), rr(4, 6) * s, rr(15, 24) * s,
+        gr * 1.06, gr, gr * .9, .8, { drag: 1.4, grav: -1.6, delay: .1 + R() * .3, vr: rr(-.25, .25) });
+    }
+  } else fxAdd(FX.sys.smoke, p.x, p.y, p.z, 0, 3, 0, 4, 6 * s, 22 * s, .2, .2, .2, .8, { drag: 1, delay: .15 });
+  // secondary pops in big blasts
+  if (s > 1.2 && !far) for (let i = 0; i < 3; i++) { const d = fxRnd(), off = rr(3, 7) * s; fxAdd(FX.sys.fire, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, 0, 3, 0, .45, 2 * s, 6 * s, 1, .5, .12, .8, { drag: 2, delay: .15 + R() * .35 }); }
+  // sparks and hot fragments
+  FX.col.setRGB(1, .62, .25).lerp(c, .35);
+  fxBurst(p, Math.round(26 * m), FX.col, 60 * Math.sqrt(s));
+  // a faint condensation shock ring
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .35, size * .3, size * 2.2, 1, .97, .92, .28, { kind: 1, vr: 0, drag: 0 });
+  if (s > .5 && !far) fxDebris(p, Math.round(5 * Math.min(2, s)), '#3c4046', null);
+  // close to the surface: a splash on the sea or a ring of dust on land
+  if (typeof groundY === 'function' && typeof WORLD !== 'undefined' && WORLD) {
+    const gy = groundY(p.x, p.z), h = p.y - gy, wl = fxWater();
+    if (h < size * 1.4) {
+      if (wl !== null && gy <= wl + .6) fxSplash(V4.set(p.x, wl, p.z), size * .9);
+      else { fxDust(V4.set(p.x, gy, p.z), size * 1.3); if (h < 8 && FX.burns.length < 5) FX.burns.push({ x: p.x, y: gy + 1, z: p.z, t: 0, life: rr(10, 18), s: Math.min(2, s), e: 0 }); }
+    }
   }
-  fxBurst(p, Math.round(26 * Math.min(2, s + .3)), c, 55 * Math.sqrt(s));
-  fxShockRing(p, 22 * s, c);
-  if (s > .5) fxDebris(p, Math.round(6 * Math.min(2, s)), '#4a4f58', null);
 }
 function fxBurst(p, n = 12, col, speed = 40) {
   if (!FX.ready) return;
   const c = fxCol(col || '#ffcf6b', FX.col2), r = c.r, g = c.g, b = c.b; n = fxN(n);
   for (let i = 0; i < n; i++) {
     const d = fxRnd(), sp = speed * rr(.35, 1);
-    fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.35, .85), rr(.5, .9) * Math.max(.6, speed / 40), .1, lp(r, 1, .35), lp(g, 1, .35), lp(b, 1, .35), 1, { kind: 2, st: .045, drag: 2.2, grav: 9 });
+    fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.35, 1), rr(.45, .85) * Math.max(.6, speed / 40), .1, lp(r, 1, .35), lp(g, 1, .35), lp(b, 1, .35), 1, { kind: 2, st: .05, drag: 1.8, grav: 9.8 });
   }
 }
 function fxDebris(p, n = 6, col, vel) {
@@ -398,41 +505,169 @@ function fxDebris(p, n = 6, col, vel) {
   for (let k = 0; k < n; k++) {
     let i = -1; for (let j = 0; j < D.lim; j++) { const q = (D.cur + j) % D.lim; if (!D.on[q]) { i = q; break; } }
     if (i < 0) i = D.cur; D.cur = (i + 1) % D.lim;
-    const i3 = i * 3, i4 = i * 4, d = fxRnd(), sp = rr(8, 26);
+    const i3 = i * 3, i4 = i * 4, d = fxRnd(), sp = rr(10, 32);
     D.p[i3] = p.x + d.x; D.p[i3 + 1] = p.y + d.y; D.p[i3 + 2] = p.z + d.z;
-    D.v[i3] = d.x * sp + (vel ? vel.x * .6 : 0); D.v[i3 + 1] = d.y * sp + 6 + (vel ? vel.y * .6 : 0); D.v[i3 + 2] = d.z * sp + (vel ? vel.z * .6 : 0);
-    const a = fxRnd(); D.ax[i3] = a.x; D.ax[i3 + 1] = a.y; D.ax[i3 + 2] = a.z; D.w[i] = rr(3, 10);
+    D.v[i3] = d.x * sp + (vel ? vel.x * .55 : 0); D.v[i3 + 1] = d.y * sp + 7 + (vel ? vel.y * .55 : 0); D.v[i3 + 2] = d.z * sp + (vel ? vel.z * .55 : 0);
+    const a = fxRnd(); D.ax[i3] = a.x; D.ax[i3 + 1] = a.y; D.ax[i3 + 2] = a.z; D.w[i] = rr(3, 12);
     QQ.setFromAxisAngle(a, R() * TAU); D.q[i4] = QQ.x; D.q[i4 + 1] = QQ.y; D.q[i4 + 2] = QQ.z; D.q[i4 + 3] = QQ.w;
-    D.age[i] = 0; D.life[i] = rr(2.5, 4.5); D.s[i] = rr(.5, 1.4);
-    const sh = rr(.7, 1.15), hot = R() < .25;
-    D.c[i3] = hot ? 1 : c.r * sh; D.c[i3 + 1] = hot ? .55 : c.g * sh; D.c[i3 + 2] = hot ? .2 : c.b * sh;
-    D.burn[i] = R() < .55 ? rr(.5, 1) : 0; D.emitT[i] = R() * .05; D.on[i] = 1;
+    D.age[i] = 0; D.life[i] = rr(3, 6); D.s[i] = k < 2 ? rr(1, 1.7) : rr(.35, 1.1);
+    // pieces are mostly painted panels, some scorched dark
+    const sh = rr(.6, 1.1), dark = R() < .35;
+    D.c[i3] = dark ? .12 : c.r * sh; D.c[i3 + 1] = dark ? .11 : c.g * sh; D.c[i3 + 2] = dark ? .1 : c.b * sh;
+    D.burn[i] = R() < .6 ? rr(.5, 1) : 0; D.emitT[i] = R() * .05; D.on[i] = 1;
   }
 }
-// size in metres: roughly how big the puff grows
+// size in metres: roughly how big the puff grows. dark smoke (damage, wrecks, fires) is thick, lingers and drifts downwind
 function fxSmoke(p, size = 4, dark) {
   if (!FX.ready) return;
-  const g = dark ? rr(.14, .24) : rr(.75, .88), s = size / 4.5;
-  fxAdd(FX.sys.smoke, p.x + rr(-.3, .3) * s, p.y + rr(-.3, .3) * s, p.z + rr(-.3, .3) * s, rr(-1, 1) * s, rr(.5, 2) * s, rr(-1, 1) * s, rr(1.4, 2.4) * Math.min(2, Math.sqrt(s)), 1.3 * s, rr(4, 6) * s,
-    g, g, g * 1.06, dark ? .55 : .45, { drag: .8, grav: -1.2, vr: rr(-.5, .5) });
+  const s = size / 4.5;
+  if (dark) {
+    const g = rr(.15, .26);
+    fxAdd(FX.sys.smoke, p.x + rr(-.3, .3) * s, p.y + rr(-.3, .3) * s, p.z + rr(-.3, .3) * s, rr(-1, 1) * s, rr(.8, 2.2) * s, rr(-1, 1) * s, rr(3, 5) * Math.min(1.6, Math.sqrt(s)), 1.2 * s, rr(5, 8) * s,
+      g, g * .98, g * .96, .7, { drag: .9, grav: -1, vr: rr(-.3, .3), low: 1 });
+  } else {
+    const g = rr(.72, .86);
+    fxAdd(FX.sys.smoke, p.x + rr(-.3, .3) * s, p.y + rr(-.3, .3) * s, p.z + rr(-.3, .3) * s, rr(-1, 1) * s, rr(.5, 2) * s, rr(-1, 1) * s, rr(1.4, 2.4) * Math.min(2, Math.sqrt(s)), 1.3 * s, rr(4, 6) * s,
+      g, g, g * 1.04, .42, { drag: .8, grav: -1.2, vr: rr(-.5, .5), low: 1 });
+  }
 }
-// size in metres: the radius of the dust cloud
-function fxDust(p, size = 5) {
+// dust colour for the current map
+function fxDustCol() { const k = FX.mapK; return k === 'sand' ? [.78, .66, .47] : k === 'snow' ? [.92, .94, .98] : k === 'ash' ? [.3, .28, .27] : [.55, .5, .42]; }
+// size in metres: the radius of the dust cloud. Over the sea this becomes spray.
+function fxDust(p, size = 5, small) {
   if (!FX.ready) return;
-  const n = fxN(7); size = size / 5;
+  const wl = fxWater();
+  if (wl !== null && p.y <= wl + 1 && typeof groundY === 'function' && groundY(p.x, p.z) <= wl + .6) { fxSplash(p, size * .5, true); return; }
+  const n = small ? 2 : fxN(7); size = size / 5;
+  const dc = fxDustCol();
   for (let i = 0; i < n; i++) {
-    const a = R() * TAU, sp = rr(4, 10) * size, g = rr(.62, .74);
-    fxAdd(FX.sys.smoke, p.x + Math.cos(a) * size, p.y + .5 * size, p.z + Math.sin(a) * size, Math.cos(a) * sp, rr(1, 3) * size, Math.sin(a) * sp, rr(1.6, 2.8), 2 * size, rr(6, 9) * size,
-      g, g * .87, g * .68, .5, { drag: 1.6, grav: -.3, vr: rr(-.3, .3) });
+    const a = R() * TAU, sp = rr(4, 11) * size, g = rr(.88, 1.06);
+    fxAdd(FX.sys.smoke, p.x + Math.cos(a) * size, p.y + .5 * size, p.z + Math.sin(a) * size, Math.cos(a) * sp, rr(1, 3.5) * size, Math.sin(a) * sp, rr(2, 3.5), 2 * size, rr(6, 10) * size,
+      dc[0] * g, dc[1] * g, dc[2] * g, .55, { drag: 1.6, grav: -.25, vr: rr(-.3, .3), low: small ? 1 : 0 });
+  }
+}
+// water splash: a white column of spray that rises and falls back, a ring on the water and drifting mist
+function fxSplash(p, size = 6, small) {
+  if (!FX.ready) return;
+  const s = Math.max(.2, size / 6), n = small ? 3 : fxN(14 * Math.min(2, s + .3));
+  for (let i = 0; i < n; i++) {
+    // a central column plus a wider, lower crown of spray
+    const crown = i % 3 === 0, a = R() * TAU, out = (crown ? rr(5, 10) : rr(.5, 3)) * s, up = (crown ? rr(8, 16) : rr(20, 40)) * Math.sqrt(s), g = rr(.92, 1);
+    fxAdd(FX.sys.smoke, p.x + Math.cos(a) * s, p.y + .3, p.z + Math.sin(a) * s, Math.cos(a) * out, up, Math.sin(a) * out, rr(1.6, 2.6) * Math.sqrt(s + .3), 2.2 * s, rr(7, 11) * s,
+      g, g, g, .9, { drag: .7, grav: 15, vr: rr(-.4, .4), wk: .3, low: small ? 1 : 0 });
+  }
+  if (!small) {
+    for (let i = 0; i < 2; i++) fxAdd(FX.sys.smoke, p.x + rr(-3, 3) * s, p.y + 2 * s, p.z + rr(-3, 3) * s, 0, 1.5, 0, 4 * Math.sqrt(s + .3), 5 * s, 20 * s, .95, .96, .98, .45, { drag: 1, delay: .5 + i * .3, low: 1 });
+    fxAdd(FX.sys.glow, p.x, p.y + .4, p.z, 0, 0, 0, .9, size * .3, size * 2.5, .85, .92, 1, .35, { kind: 1, vr: 0, drag: 0 });
+    if (typeof SFX === 'function' && fxCamD2(p) < 1e6) SFX('splash', { pos: p, vol: Math.min(1, s * .6) });
   }
 }
 function fxShockRing(p, size = 10, col) {
   if (!FX.ready) return;
   const c = fxCol(col || '#cfe8ff', FX.col2);
-  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .55, size * .15, size, lp(c.r, 1, .3), lp(c.g, 1, .3), lp(c.b, 1, .3), .9, { kind: 1, vr: 0, drag: 0 });
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .5, size * .15, size, lp(c.r, 1, .4), lp(c.g, 1, .4), lp(c.b, 1, .4), .6, { kind: 1, vr: 0, drag: 0 });
 }
 function fxFlash(p, size = 6, col) {
   if (!FX.ready) return;
   const c = fxCol(col || '#fff4d6', FX.col2);
   fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .18, size, size * 1.2, c.r, c.g, c.b, .8, { kind: 3, vr: 0, drag: 0 });
+}
+// fxFlak(p, size = 10): a WWII-style anti-aircraft burst. A sharp flash, a few fragments and a black puff that slowly
+// grows and drifts downwind for ~8 s. size in metres like fxExplosion: 10 ≈ an 88 mm shell (the puff grows to ~25-30 m).
+// Values of 3 or less are read as a multiplier (1 = the same as 10). 6-10 particles, far bursts fewer; cheap for ambient use.
+function fxFlak(p, size = 10) {
+  if (!FX.ready || !p) return;
+  const sz = +size || 10, s = cl(sz > 3 ? sz / 10 : sz, .3, 3), d2 = fxCamD2(p), far = d2 > 6e6;
+  fxAdd(FX.sys.glow, p.x, p.y, p.z, 0, 0, 0, .09, 5 * s, 11 * s, 1, .85, .55, 1, { kind: 3, vr: 0, drag: 0 });
+  fxAdd(FX.sys.fire, p.x, p.y, p.z, 0, 0, 0, .22, 2.5 * s, 5 * s, 1, .5, .15, .8, { drag: 0, low: 1 });
+  if (!far) { for (let i = 0; i < 4; i++) { const d = fxRnd(), sp = rr(35, 70) * s; fxAdd(FX.sys.glow, p.x, p.y, p.z, d.x * sp, d.y * sp, d.z * sp, rr(.2, .4), .5 * s, .1, 1, .7, .35, .9, { kind: 2, st: .04, drag: 2, grav: 9.8, low: 1 }); } }
+  const n = far ? 2 : 4;
+  for (let i = 0; i < n; i++) {
+    const d = fxRnd(), off = i ? rr(.8, 2.2) * s : 0, g = rr(.1, .17);
+    fxAdd(FX.sys.smoke, p.x + d.x * off, p.y + d.y * off, p.z + d.z * off, d.x * 4 * s, d.y * 3 * s, d.z * 4 * s, rr(7, 10), (i ? 5 : 8) * s, (i ? rr(22, 28) : rr(30, 36)) * s,
+      g, g * .97, g * .95, .85, { drag: 1.2, grav: -.15, vr: rr(-.15, .15), delay: .03, low: i > 1 ? 1 : 0 });
+  }
+  if (d2 < 4e4) fxLightFlash(p, 6 * s);
+  if (typeof SFX === 'function' && d2 < 9e6) SFX('flak', { pos: p, vol: Math.min(1, .8 * s) });
+}
+// burning wreckage on the ground: a fire and a tall column of black smoke leaning downwind
+function fxStepBurns(dt) {
+  const B = FX.burns;
+  for (let i = B.length - 1; i >= 0; i--) {
+    const b = B[i]; b.t += dt; if (b.t > b.life) { B.splice(i, 1); continue; }
+    const k = 1 - b.t / b.life; b.e -= dt;
+    if (b.e > 0) continue;
+    b.e = (.12 + (1 - k) * .2) / FX.qk;
+    V4.set(b.x, b.y, b.z);
+    if (fxCamD2(V4) > 9e6) continue;
+    if (k > .3) fxAdd(FX.sys.fire, b.x + rr(-2, 2) * b.s, b.y + R() * 2, b.z + rr(-2, 2) * b.s, 0, rr(3, 6), 0, rr(.4, .7), 2.5 * b.s, 5 * b.s, 1, .45, .12, .7 * k, { drag: 1, low: 1 });
+    const g = rr(.14, .22);
+    fxAdd(FX.sys.smoke, b.x + rr(-2, 2) * b.s, b.y + 2, b.z + rr(-2, 2) * b.s, 0, rr(5, 8), 0, rr(5, 7), 3 * b.s, rr(16, 24) * b.s, g, g, g, .65 * Math.sqrt(k), { drag: .5, grav: -.6, vr: rr(-.2, .2), wk: 1.6, low: 1 });
+  }
+}
+/* ---------- per-jet realism: contrails, vapour, wrecks, low-pass dust ---------- */
+function fxOwnKill() { for (const h of FX.own) trailKill(h); FX.own.length = 0; }
+function fxCrafts(dt) {
+  const P = typeof PLAY !== 'undefined' ? PLAY : null;
+  if (P !== FX.play) { fxOwnKill(); FX.play = P; FX.burns.length = 0; }
+  if (!P || !P.crafts || P.paused || !G.cam) return;
+  const cam = G.cam.position, wl = fxWater(), hasGy = typeof groundY === 'function', q = FX.qk, low = FX.lowQ, sm = FX.sys.smoke;
+  const nz = FX.v2, tmp = FX.v3;
+  for (const c of P.crafts) {
+    if (!c.obj || !c.pos) continue;
+    const dx = c.pos.x - cam.x, dy = c.pos.y - cam.y, dz = c.pos.z - cam.z, d2 = dx * dx + dy * dy + dz * dz;
+    const ud = c.obj.userData || {}, len = (c.jet && c.jet.look && c.jet.look.len) || 14, sp = c.spec || {};
+    // engine exhaust point (behind the nozzles, in world space)
+    nz.set(0, 0, len * .55);
+    if (ud.nozzles && ud.nozzles.length) { nz.set(0, 0, 0); for (const n of ud.nozzles) nz.add(n); nz.multiplyScalar(1 / ud.nozzles.length); nz.z += 2; }
+    nz.applyQuaternion(c.q).add(c.pos);
+    // high-altitude contrails: long white ribbons that spread and drift
+    if (c.alive) {
+      const want = c.pos.y > FX.ctAlt && d2 < 4.8e7;
+      if (want && !c.fxCt) { c.fxCt = trailMake('contrail', '#ffffff', 2.2 + len * .06); if (c.fxCt) FX.own.push(c.fxCt); }
+      if (c.fxCt) trailPush(c.fxCt, nz, want);
+    } else if (c.fxCt) trailPush(c.fxCt, nz, false);
+    if (!c.alive) {
+      // a falling wreck burns and pours black smoke
+      if (c.wreckT > 0 && c.obj.visible && d2 < 1.2e7) {
+        fxAdd(FX.sys.fire, c.pos.x + rr(-1, 1), c.pos.y + rr(-1, 1), c.pos.z + rr(-1, 1), c.vel.x * .3, c.vel.y * .3, c.vel.z * .3, rr(.25, .45), 2.5, 5, 1, .45, .12, .8, { drag: 2, low: 1 });
+        if (R() < .5 * q + .2) { const g = rr(.13, .2); fxAdd(sm, c.pos.x, c.pos.y, c.pos.z, c.vel.x * .1, 2, c.vel.z * .1, rr(4, 6), 3, rr(12, 18), g, g, g, .8, { drag: .8, grav: -.5, low: 1 }); }
+      }
+      continue;
+    }
+    if (d2 > 6.4e6) continue;
+    const near = d2 < 3.6e5 && (!low || c.me);
+    const pull = sp.pitch ? Math.abs(c.pr || 0) / sp.pitch : 0;
+    // hard pulls: vapour flashes over the wings, moving with the jet (it lives a fraction of a second)
+    if (near && pull > .62 && c.spd > 110) {
+      const k = cl((pull - .62) / .3, 0, 1) * cl((c.spd - 110) / 80, 0, 1), span = (c.jet && c.jet.look && c.jet.look.span) || 10, n = R() < k * q * 2 ? (q > .8 ? 2 : 1) : 0;
+      for (let i = 0; i < n; i++) {
+        const sx = rr(-.45, .45) * span, sz = rr(-.15, .2) * len;
+        tmp.set(sx, 1.1, sz).applyQuaternion(c.q).add(c.pos);
+        fxAdd(sm, tmp.x, tmp.y, tmp.z, c.vel.x * .97, c.vel.y * .97, c.vel.z * .97, rr(.14, .26), span * .22, span * .42, .96, .97, 1, .6 * k, { drag: 0, wk: 0, vr: 0, low: 1 });
+      }
+    }
+    // near the sound barrier: a vapour cone around the middle of the jet
+    const vmax = sp.vmax || 200;
+    if (near && c.spd > Math.max(255, vmax * 1.18)) {
+      const k = cl((c.spd - Math.max(255, vmax * 1.18)) / 40, 0, 1);
+      for (let j = q > .8 ? 3 : 1; j > 0; j--) {
+        const a = R() * TAU, rad = len * .2;
+        tmp.set(Math.cos(a) * rad, Math.sin(a) * rad, -len * .05).applyQuaternion(c.q).add(c.pos);
+        fxAdd(sm, tmp.x, tmp.y, tmp.z, c.vel.x, c.vel.y, c.vel.z, rr(.08, .14), len * .32, len * .5, .97, .98, 1, .6 * k, { drag: 0, wk: 0, vr: 0, low: 1 });
+      }
+    }
+    // low passes: a rooster tail of dust or sea spray behind the jet
+    const agl = c.agl !== undefined ? c.agl : (hasGy ? c.pos.y - groundY(c.pos.x, c.pos.z) : 999);
+    if (agl < 45 && c.spd > 90 && hasGy && d2 < 4e6) {
+      const k = (1 - agl / 45) * cl((c.spd - 90) / 100, 0, 1);
+      c.fxDustT = (c.fxDustT || 0) - dt * k * q * (low ? 6 : 14);
+      if (c.fxDustT <= 0) {
+        c.fxDustT = 1;
+        const bx = c.pos.x - c.fwd.x * len, bz = c.pos.z - c.fwd.z * len, gy = groundY(bx, bz), water = wl !== null && gy <= wl + .6;
+        if (water) { const g = rr(.86, .96); fxAdd(sm, bx + rr(-3, 3), gy + .5, bz + rr(-3, 3), c.vel.x * .25 + rr(-3, 3), rr(4, 9), c.vel.z * .25 + rr(-3, 3), rr(1.2, 2), 3, rr(9, 14), g, g, g * 1.03, .5 * k, { drag: 1.5, grav: 4, low: 1 }); }
+        else { const dc = fxDustCol(), g = rr(.9, 1.05); fxAdd(sm, bx + rr(-3, 3), gy + 1, bz + rr(-3, 3), c.vel.x * .2 + rr(-4, 4), rr(2, 5), c.vel.z * .2 + rr(-4, 4), rr(2.2, 3.5), 4, rr(14, 22), dc[0] * g, dc[1] * g, dc[2] * g, .55 * k, { drag: 1.3, grav: -.3, low: 1 }); }
+      }
+    }
+  }
 }

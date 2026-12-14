@@ -553,6 +553,7 @@
   }
   function metaRadar(dot, blink) {
     if (K.bot || !GS.sub) return;
+    hqRadar(dot, blink);   /* HQ */
     const M = GS.mis, tg = M && misTarget();
     if (M && M.rings) for (let i = M.ri + 1; i < Math.min(M.rings.length, M.ri + 3); i++) dot(M.rings[i].x, M.rings[i].y, 'rgba(77,252,255,.55)', 3.5);
     if (M && M.items) for (const it of M.items) dot(it.x, it.y, '#ffd23f', 3.5);

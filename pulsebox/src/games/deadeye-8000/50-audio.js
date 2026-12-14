@@ -86,6 +86,8 @@ function music(kind) {
   const m = MUSIC[kind]; if (!m) return;
   AU.timer = setInterval(() => {
     if (!AU.ctx || S.set.music <= 0) return; const c = AU.ctx, sp = 60 / m.bpm / 4;
+    // fallen behind (music was muted, or the timer was slowed in a background tab): skip ahead instead of playing every missed note at once
+    if (AU.musT < c.currentTime) AU.musT = c.currentTime + .05;
     while (AU.musT < c.currentTime + .25) {
       const st = AU.step % 16, bar = Math.floor(AU.step / 16) % 4, root = m.root + m.prog[bar], at = AU.musT - c.currentTime;
       if (m.bass[st]) tone(kind === 'boss' ? 'sawtooth' : 'triangle', mtof(root), mtof(root), sp * 1.8, kind === 'boss' ? .16 : .2, at, AU.mus);

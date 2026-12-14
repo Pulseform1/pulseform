@@ -16,7 +16,10 @@ function frame(now) {
     for (let i = 0; i < G.dyn.length; i++) { const o = G.dyn[i]; o.userData.step && o.userData.step(o, G.t, dt); }
     stepFx3(PLAY ? dt * PLAY.slow : dt); stepWeather(dt); stepOverlay(dt);
     if (!UI.cur || UI.cur === 'res' || FX2.pops.length) drawOverlay(); else if (LOOP.ovClear !== UI.cur) { drawOverlay(); LOOP.ovClear = UI.cur; }
-    G.r.render(G.scene, G.cam);
+  } catch (e) { LOOP.errs++; if (LOOP.errs < 5) console.error(e); }
+  // drawing, then the HUD and the autosave, each guarded on its own: one bad frame in one part must never stop the others (a render error used to skip saving)
+  try { G.r.render(G.scene, G.cam); } catch (e) { LOOP.errs++; if (LOOP.errs < 5) console.error(e); }
+  try {
     LOOP.hudT -= dt; if (LOOP.hudT <= 0 && PLAY) { LOOP.hudT = .1; hudUpdate(); }
     LOOP.frames++; LOOP.fpsT += dt; if (LOOP.fpsT >= .5) { LOOP.fps = Math.round(LOOP.frames / LOOP.fpsT); LOOP.frames = 0; LOOP.fpsT = 0; const f = $('hFps'); if (f) f.textContent = S.set.fps ? LOOP.fps + ' fps' : ''; }
     // autosave: soon after anything changes, and every 20 s of play

@@ -28,6 +28,7 @@ const AFTER = {};
 function closeAllScreens() { const el = $('scr'); el.style.display = 'none'; el.innerHTML = ''; UI.cur = null; closeModal(); MENU.kind = null; }
 
 SCREENS.home = () => {
+  rollChallenges('daily'); rollChallenges('weekly');   // a session left open past midnight gets the new day's challenges
   const rk = rankOf(S.xp), nx = rk.next, n = Math.min(S.lvl, LEVEL_MAX), L = level(n), done8000 = S.best[8000] && S.best[8000].w;
   const pct = nx ? (S.xp - rk.r.xp) / (nx.xp - rk.r.xp) : 1, ar = achReady(), cr = chReady();
   return `<div class="home">
@@ -156,7 +157,7 @@ SCREENS.ach = () => {
   if (t === 'stats') { const st = S.st, acc = st.shots ? Math.round(st.hits / st.shots * 100) : 0, hrs = st.playMs / 3600000;
     const rows = [['Highest level', fmt(Math.min(S.lvl, LEVEL_MAX))], ['Levels cleared', fmt(st.levels)], ['Stars', fmt(st.stars)], ['Shots fired', fmt(st.shots)], ['Hits', fmt(st.hits)], ['Accuracy', acc + '%'], ['Targets destroyed', fmt(st.kills)], ['Zombies', fmt(st.robots)], ['Drones', fmt(st.drones)], ['Peekers', fmt(st.holo)], ['Runaway drones', fmt(st.balloons)], ['Sign drones', fmt(st.switches)],
       ['Bosses defeated', fmt(st.bossKills)], ['Championships won', fmt(st.champs)], ['Perfect levels', fmt(st.perfect)], ['Weak-spot hits', fmt(st.headshots)], ['Bank shots', fmt(st.ricochets)], ['Longest shot', fmt(st.longShot) + ' m'], ['Best streak', fmt(st.bestStreak)], ['Endless best wave', fmt(st.endlessBest)],
-      ['Time Trial best', fmt(st.trialBest)], ['Data cores found', fmt(S.coll.length)], ['Credits earned', fmt(st.credEarned)], ['Credits spent', fmt(st.credSpent)], ['Time played', hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(st.playMs / 60000) + ' min'], ['Achievements', Object.keys(S.ach).length + ' / ' + ACH.length]];
+      ['Time Trial best', fmt(st.trialBest) + ' targets'], ['Data cores found', fmt(S.coll.length)], ['Credits earned', fmt(st.credEarned)], ['Credits spent', fmt(st.credSpent)], ['Time played', hrs >= 1 ? hrs.toFixed(1) + ' h' : Math.round(st.playMs / 60000) + ' min'], ['Achievements', Object.keys(S.ach).length + ' / ' + ACH.length]];
     const ms = MKEYS.map(k => [MISSIONS[k].name, fmt(S.mtype[k] || 0)]), ws = WORLDS.map(w => [w.name, fmt(S.env[w.id] || 0)]);
     body = `<div class="stats2">${rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div><h4>Missions cleared</h4><div class="stats2">${ms.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div><h4>Worlds</h4><div class="stats2">${ws.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>`; }
   if (t === 'troph') { body = `<h4>Championship trophies (${S.trophies.length} / 80)</h4><div class="troph">${Array.from({ length: 80 }, (_, i) => `<div class="tr ${S.trophies.includes(i + 1) ? 'on' : ''}" title="Championship ${i + 1}">♛<span>${i + 1}</span></div>`).join('')}</div>
@@ -222,7 +223,8 @@ function hudUpdate() {
   const ho = $('hObj'), html = parts.join(' · '); if (ho._h !== html) { ho.innerHTML = html; ho._h = html; }
   const hb = $('hBoss'); if (P.boss) { const b = P.boss, html2 = `<b>${esc(b.B.name)}</b><div class="cores">${b.cores.map(c => `<i class="${c.alive ? '' : 'x'}"></i>`).join('')}</div><span>${'♥'.repeat(Math.max(0, P.hp))}${'♡'.repeat(3 - Math.max(0, P.hp))}</span>`; if (hb._h !== html2) { hb.innerHTML = html2; hb._h = html2; hb.style.display = ''; } } else hb.style.display = 'none';
   $('hIntro').classList.toggle('show', P.state === 'intro');
-  $('hHint').classList.toggle('show', P.state === 'aim' && P.shots === 0 && (S.st.shots < 12 || L.n <= 2));
+  // the controls hint: only for new players, only until the first shot, and never for more than about eight seconds
+  $('hHint').classList.toggle('show', P.state === 'aim' && P.shots === 0 && P.t < 8 && (S.st.shots < 12 || (P.mode === 'campaign' && L.n <= 2)));
   $('hud').classList.toggle('zoom', IN.hold);
   const fb = $('fireBtn'); if (fb) fb.classList.toggle('cool', P.cd > 0);
 }
@@ -258,7 +260,7 @@ function grantRewards(res) {
   return { rows, cr, xp, up };
 }
 function showResults(won, why, res) {
-  const P = PLAY; if (!P) return; res = res || computeResults(false); res.won = won; UI.lastRes = { won, why, mode: P.mode, n: P.L.n, stars: res.stars, acc: res.acc }; P.state = 'end'; hudHide(); if (document.pointerLockElement) document.exitPointerLock();
+  const P = PLAY; if (!P || P.resShown) return; P.resShown = true; res = res || computeResults(false); res.won = won; UI.lastRes = { won, why, mode: P.mode, n: P.L.n, stars: res.stars, acc: res.acc }; P.state = 'end'; hudHide(); if (document.pointerLockElement) document.exitPointerLock();
   const g = grantRewards(res), L = P.L, practice = P.mode === 'practice', isRun = !!res.run;
   const head = isRun ? (P.mode === 'trial' ? 'TIME!' : 'RUN OVER') : won ? (L.final ? 'DEADEYE' : L.champ && P.mode === 'campaign' ? 'CHAMPION' : 'MISSION COMPLETE') : 'MISSION FAILED';
   const next = P.mode === 'campaign' && won && L.n < LEVEL_MAX;
@@ -279,7 +281,7 @@ function showResults(won, why, res) {
   if (won && !isRun && !practice) setTimeout(() => { for (let i = 0; i < res.stars; i++) setTimeout(() => SFX('star'), i * 250); }, 300);
   const ar = achReady(); if (ar > (UI.lastAch || 0)) toast(`${ar} achievement${ar > 1 ? 's' : ''} ready to claim`, 'Open Achievements to collect', '#ffd23f'); UI.lastAch = ar;
 }
-function leavePlay() { FX2.pops = []; FX2.marks = []; (FX2.shells || []).forEach(s => G.cam.remove(s.m)); FX2.shells = []; LOOP.ovClear = null; const P = PLAY; if (P) { P.proj.forEach(pr => pr.trail.live = false); P.ended = true; } PLAY = null; IN.hold = false; hudHide(); if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); G.vm = null; } closeModal(); if (document.pointerLockElement) document.exitPointerLock(); }
+function leavePlay() { FX2.pops = []; FX2.marks = []; (FX2.shells || []).forEach(s => G.cam.remove(s.m)); FX2.shells = []; LOOP.ovClear = null; const P = PLAY; if (P) { P.proj.forEach(pr => pr.trail.live = false); P.ended = true; P.objs.forEach(o => { if (o.g && !o.g.parent) freeTree(o.g, true); }); } PLAY = null; IN.hold = false; hudHide(); if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); freeTree(G.vm); G.vm = null; } closeModal(); if (document.pointerLockElement) document.exitPointerLock(); }
 function playCampaign(n) { closeAllScreens(); UI.last = { k: 'camp', n }; startLevel(JSON.parse(JSON.stringify(level(n))), 'campaign'); }
 function runMode(id, opt) { UI.last = { k: 'mode', id, opt }; startMode(id, opt); }
 /* ---------- actions ---------- */
@@ -318,10 +320,11 @@ Object.assign(ACT, {
   lbTab: v => { UI.lbTab = v; render(); },
   setQ: v => { setQuality(v); MENU.kind = null; render(); },
   rename: () => { const n = prompt('Agent name (up to 16 letters)', S.name); if (n && n.trim()) { S.name = n.trim().slice(0, 16); save(); render(); } },
-  exportSave: () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); try { navigator.clipboard.writeText(code); toast('Save code copied', 'Keep it somewhere safe.'); } catch (e) { prompt('Copy this save code', code); } },
+  exportSave: () => { const code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))), ask = () => prompt('Copy this save code', code);
+    try { navigator.clipboard.writeText(code).then(() => toast('Save code copied', 'Keep it somewhere safe.'), ask); } catch (e) { ask(); } },
   importSave: () => { const code = prompt('Paste a save code'); if (!code) return; try { const s = JSON.parse(decodeURIComponent(escape(atob(code.trim())))); if (!s || typeof s !== 'object' || !s.st) throw 0; localStorage.setItem(SAVE_KEY, JSON.stringify({ d: JSON.stringify(s), c: sum32(JSON.stringify(s)) })); loadSave(); save(); toast('Save loaded'); go('home'); } catch (e) { toast('That code did not work', 'Nothing was changed.'); } },
   resetSave: () => modal(`<h2>Reset everything?</h2><p>All levels, credits, blasters and achievements on this device will be erased. This can't be undone.</p><div class="row"><button class="btn ghost" data-a="closeModal">Keep my save</button><button class="btn danger" data-a="resetConfirm">Erase</button></div>`),
-  resetConfirm: () => { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BAK); S = defSave(); rollChallenges('daily'); rollChallenges('weekly'); save(); closeModal(); go('home'); toast('Save reset'); },
+  resetConfirm: () => { try { localStorage.removeItem(SAVE_KEY); localStorage.removeItem(SAVE_BAK); } catch (e) { /* storage blocked */ } S = defSave(); rollChallenges('daily'); rollChallenges('weekly'); save(); closeModal(); go('home'); toast('Save reset'); },
   closeModal: () => { if (PLAY && PLAY.state === 'paused') return resumeGame(); closeModal(); },
   pause: () => pauseGame(), resume: () => resumeGame(),
   restart: () => ACT.retry(), quit: () => ACT.leave(),
@@ -354,7 +357,8 @@ function bindStage(el) {
 }
 function menuScene(kind) {
   if (MENU.kind === kind) return; MENU.kind = kind; MENU.yaw = 0; MENU.hqA = undefined; MENU.pitch = 0; MENU.model = null; MENU.modelKey = '';
-  if (G.vm) { G.cam.remove(G.vm); G.vm = null; }
+  if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); freeTree(G.vm); G.vm = null; }
+  freeLevelGpu();   // the old world is about to be rebuilt
   if (kind === 'home') {
     const n = Math.min(S.lvl, LEVEL_MAX), L = JSON.parse(JSON.stringify(level(n))); MENU.L = L; buildWorld(L);
     const r = rng(L.seed);
@@ -378,7 +382,7 @@ function showroomModel() {
   let bl = S.eq.bl, sk = S.eq.sk, ch = S.eq.ch; if (cat === 'bl') bl = id; if (cat === 'sk') sk = id; if (cat === 'ch') ch = id;
   const key = bl + sk + ch; if (key === MENU.modelKey) return; MENU.modelKey = key;
   if (MENU.model) { G.world.remove(MENU.model); dropDyn(MENU.model); }
-  const m = blasterModel(BBY[bl], sk, ch), len = m.userData.len, piv = new THREE.Group(); m.position.x = -(m.userData.cx || 0); piv.add(m); piv.scale.setScalar(2.1 / len); G.world.add(piv); MENU.model = piv;
+  const m = blasterModel(BBY[bl], sk, ch), len = m.userData.len, piv = new THREE.Group(); m.position.x = -(m.userData.cx || 0); piv.add(m); piv.scale.setScalar(2.1 / len); piv.userData.s0 = 2.1 / len; G.world.add(piv); MENU.model = piv;
 }
 const FURN_COL = { f0: ['#5a6270', '#2a2e36'], f1: ['#7a6a58', '#3a342c'], f2: ['#3a2a20', '#c8a878'], f3: ['#1a1030', '#ff3df0'], f4: ['#e8eef5', '#8aa0b8'], f5: ['#e8b923', '#2a1c10'] };
 // keep the 3D subject centred in the visible stage (not under the drawer)
@@ -391,7 +395,9 @@ function stageOffset() {
 function menuStep(dt) {
   MENU.t += dt; const t = MENU.t;
   if (MENU.kind === 'home' && MENU.L) { const L = MENU.L, mid = (L.dist[0] + L.dist[1]) / 2; G.cam.position.set(Math.sin(t * .05) * 6, L.perchH + 3 + Math.sin(t * .11) * 1.5, 8); G.cam.lookAt(Math.sin(t * .07) * mid * .35, L.perchH * .4 + 3, -mid); }
-  if (MENU.kind === 'show' && MENU.model) { if (MENU.auto) MENU.yaw += dt * .5; MENU.model.rotation.set(MENU.pitch, MENU.yaw, 0); MENU.model.position.y = Math.sin(t * 1.3) * .03; }
+  if (MENU.kind === 'show' && MENU.model) { if (MENU.auto) MENU.yaw += dt * .5; MENU.model.rotation.set(MENU.pitch, MENU.yaw, 0); MENU.model.position.y = Math.sin(t * 1.3) * .03;
+    // keep the whole blaster inside the stage: side-on it is about 0.8 x the screen height wide, too wide for a phone held upright or a narrow stage beside the drawer
+    const st = $('stage'); if (st && MENU.model.userData.s0) { const r = st.getBoundingClientRect(); MENU.model.scale.setScalar(MENU.model.userData.s0 * cl(r.width / Math.max(1, G.viewH * .91), .3, 1)); } }
   if (MENU.kind === 'hq') { const tgt = MENU.focus / 8 * TAU + PI / 8; if (MENU.hqA === undefined) MENU.hqA = tgt; let d = tgt - MENU.hqA; d = Math.atan2(Math.sin(d), Math.cos(d)); MENU.hqA += d * Math.min(1, dt * 2.5); if (MENU.auto) MENU.yaw = lp(MENU.yaw, 0, Math.min(1, dt * 1.5));
     const a = MENU.hqA - MENU.yaw * .6, br = Math.sin(t * .35) * .04; G.cam.position.set(Math.sin(a) * 2.4, 2.25 - MENU.pitch * 2 + br, Math.cos(a) * 2.4); G.cam.lookAt(Math.sin(a + br * .5) * 8.6, 1.75 + MENU.pitch * 2, Math.cos(a + br * .5) * 8.6);
     if (LOOP.hqScr && (MENU.scrT = (MENU.scrT || 0) + dt) > .08) { MENU.scrT = 0; LOOP.hqScr.draw(t); } }

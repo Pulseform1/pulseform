@@ -290,6 +290,7 @@
       else if (p.k === 'cash') { const v = Math.round(p.v * (1 + .25 * (S.up.cash || 0)) * (fest().lootK || 1) * (GS.cashK || 1)); if (!K.bot) S.cash += v; GS.cashRun += v; GS.pops.push({ x: p.x, y: p.y - 10, s: '+$' + v, c: '#7ad957', t: 0 }); SFX('coin'); }
       else if (p.k === 'health') { if (pl.hp >= pl.max) continue; pl.hp = Math.min(pl.max, pl.hp + (p.help ? 60 : 45)); GS.pops.push({ x: p.x, y: p.y - 10, s: 'MEDKIT +HEALTH', c: '#ff6a6a', t: 0, big: true }); SFX('medkit'); }   // used the moment you touch it
       else if (p.k === 'armor') { if (pl.armor >= 100) continue; pl.armor = Math.min(100, pl.armor + 50); GS.pops.push({ x: p.x, y: p.y - 10, s: '+ARMOR', c: '#6ac8ff', t: 0 }); SFX('armor'); }
+      else if (p.k === 'mat') hqCityPick(p);   /* HQ */ // a material cache
       else if (p.k === 'ammo') {
         // ammo boxes lend you a gun you do not own yet, for this run
         const lend = WEAPONS.filter(q => !S.owned.includes(q.id) && q.price <= 18000);

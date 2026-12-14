@@ -163,10 +163,10 @@ function addTerrain(L, r, W) {
   const side = (n, minD, maxD, f) => { for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1, a = sd * r.r(1.1, 1.45), d = r.r(minD, maxD); f(Math.sin(a) * d, -Math.cos(a) * d, d); } };
   const back = (n, minD, maxD, f) => { for (let i = 0; i < n; i++) { const a = r.r(-1.2, 1.2), d = Math.max(minD, L.dist[1] + r.r(minD * .5, maxD - minD * .5)); f(Math.sin(a) * d, -Math.cos(a) * d, d); } };
   if (T === 'hills') { const h = []; const add = (x, z, d) => h.push([x, -r.r(10, 30), z, r.r(90, 200), r.r(40, 90) + d * .05, r.r(80, 180), r.r(0, 3), mixCol(gc, r.chance(.5) ? '#ffffff' : '#000000', r.r(.05, .18))]);
-    back(12, 240, 620, add); side(8, 210, 380, (x, z, d) => h.push([x, -r.r(10, 20), z, r.r(60, 110), r.r(30, 60), r.r(60, 110), r.r(0, 3), mixCol(gc, '#ffffff', r.r(.05, .18))])); G.world.add(inst('sph', '#ffffff', h, false)); }
+    back(12, 240, 620, add); side(8, 210, 380, (x, z, d) => h.push([x, -r.r(10, 20), z, r.r(60, 110), r.r(30, 60), r.r(60, 110), r.r(0, 3), mixCol(gc, '#ffffff', r.r(.05, .18))])); G.world.add(inst('sphMd', '#ffffff', h, false)); }
   if (T === 'mesas') { const m = []; const add = (x, z) => { const hh = r.r(30, 90), w = r.r(40, 110); m.push([x, hh / 2, z, w, hh, w * r.r(.6, 1.2), r.r(0, 3), mixCol(gc, '#b85a3a', .35)]); m.push([x, hh + 3, z, w * .98, 6, w * .98 * r.r(.6, 1.2), r.r(0, 3), mixCol(gc, '#ffffff', .25)]); };
     back(10, 240, 600, add); side(6, 220, 360, (x, z) => { const hh = r.r(25, 60), w = r.r(30, 70); m.push([x, hh / 2, z, w, hh, w, r.r(0, 3), mixCol(gc, '#b85a3a', .35)]); }); G.world.add(inst('cyl8', '#ffffff', m, false)); }
-  if (T === 'peaks') { const p = []; back(14, 380, 900, (x, z) => { const hh = r.r(160, 360), w = r.r(150, 300); p.push([x, hh / 2, z, w, hh, w, r.r(0, 3), mixCol(gc, '#5a6a8a', .5)]); p.push([x, hh * .82, z, w * .37, hh * .37, w * .37, r.r(0, 3), '#ffffff']); });
+  if (T === 'peaks') { const p = []; back(14, 380, 900, (x, z) => { const hh = r.r(160, 360), w = r.r(150, 300); p.push([x, hh / 2, z, w, hh, w, r.r(0, 3), mixCol(gc, '#5a6a8a', W.props === 'snow' ? .62 : .5)]); p.push([x, hh * .82, z, w * .37, hh * .37, w * .37, r.r(0, 3), '#ffffff']); });
     G.world.add(inst('cone6', '#ffffff', p, false)); }
   if (T === 'river' || T === 'lake') { const z = -(L.dist[1] + 45), wm = mat('#3ab0e8', { emissive: new THREE.Color('#0a3a5a'), emissiveIntensity: .5 });
     if (T === 'river') { G.world.add(M('box', wm, 0, .12, z, 3000, .2, 34)); for (const s of [-1, 1]) G.world.add(M('box', mixCol(gc, '#ffffff', .2), 0, .2, z + s * 18, 3000, .5, 3)); for (let i = 0; i < 18; i++) G.world.add(anim(M('box', '#ffffff', 0, .25, z, 6, .1, .6), (o, t) => { o.position.x = ((t * 8 + i * 170) % 3000) - 1500; o.position.z = z + Math.sin(i * 3) * 10; })); }
@@ -182,6 +182,162 @@ function decorateWorld(L, r, W) {
   addTerrain(L, r, W);
   for (const k of LOOK.marks) if (MARKS[k]) MARKS[k](L, r);
   addClouds(L, r, W); addMoon(L, W);
+  const dr = rng(L.seed ^ 0xd2e55);   // its own random numbers, so the rest of the level's look is unchanged
+  dressWorld(L, dr, W); addAtmos(L, dr, W);
+}
+/* ---------- set dressing: the zombie outbreak left its mark ----------
+   wrecked cars, barricades, burning barrels, fences, debris and scorch marks, plus small ground cover (grass tufts, pebbles,
+   snow lumps) so the field never reads as one flat colour. Every prop is one baked shape drawn as one instanced mesh, placed
+   with propSpots (never in a firing lane), and only for looks: rounds pass through it and the sight-line check can remove it. */
+const PROPS = {
+  car: [['box', '#ffffff', 0, .72, 0, 4.3, .85, 1.9], ['box', '#2a3440', -.25, 1.3, 0, 2.2, .62, 1.66], ['box', '#ffffff', -.25, 1.64, 0, 2.3, .1, 1.72], ['box', '#1e2228', 0, .38, 0, 4.42, .3, 1.96],
+    ['cyl8', '#1a1c20', 1.35, .38, .9, .76, .3, .76, PI / 2], ['cyl8', '#1a1c20', -1.35, .38, .9, .76, .3, .76, PI / 2], ['cyl8', '#1a1c20', 1.35, .38, -.9, .76, .3, .76, PI / 2], ['cyl8', '#1a1c20', -1.35, .38, -.9, .76, .3, .76, PI / 2],
+    ['box', '#fff2c0', 2.16, .82, .6, .06, .18, .36], ['box', '#fff2c0', 2.16, .82, -.6, .06, .18, .36], ['box', '#c83a2a', -2.16, .82, .6, .06, .16, .3], ['box', '#c83a2a', -2.16, .82, -.6, .06, .16, .3]],
+  carSnow: [['box', '#ffffff', -.25, 1.78, 0, 2.2, .22, 1.66], ['box', '#ffffff', 1.3, 1.2, 0, 1.4, .16, 1.8], ['box', '#ffffff', -1.75, 1.2, 0, .9, .14, 1.8]],
+  barrel: [['cyl8', '#ffffff', 0, .5, 0, .62, 1, .62], ['cyl8', '#2a2a2a', 0, .26, 0, .66, .07, .66], ['cyl8', '#2a2a2a', 0, .74, 0, .66, .07, .66], ['cyl8', '#2a2622', 0, 1.0, 0, .54, .02, .54]],
+  fire: [['cone', '#ff8a20', 0, 1.42, 0, .62, 1.0, .62], ['cone', '#ffd040', 0, 1.3, 0, .4, .7, .4], ['cone', '#fff4b0', 0, 1.2, 0, .2, .4, .2]],
+  jersey: [['box', '#c8c4bc', 0, .3, 0, 3, .6, .8], ['box', '#c8c4bc', 0, .78, 0, 3, .4, .36], ['box', '#e8b923', -1, .62, .29, .7, .16, .2, -.5], ['box', '#e8b923', .6, .62, .29, .7, .16, .2, -.5]],
+  sandbags: [['sphXs', '#c8b48a', -1.2, .22, 0, .9, .45, .6], ['sphXs', '#b8a47a', -.4, .22, 0, .9, .45, .6], ['sphXs', '#c8b48a', .4, .22, 0, .9, .45, .6], ['sphXs', '#b8a47a', 1.2, .22, 0, .9, .45, .6],
+    ['sphLo', '#b8a47a', -.8, .58, 0, .9, .42, .58], ['sphLo', '#c8b48a', 0, .58, 0, .9, .42, .58], ['sphLo', '#b8a47a', .8, .58, 0, .9, .42, .58], ['sphLo', '#c8b48a', -.4, .9, 0, .88, .4, .56], ['sphLo', '#b8a47a', .4, .9, 0, .88, .4, .56]],
+  xbar: [['box', '#b07a4a', 0, .9, 0, 3.3, .28, .1, 0, 0, .42], ['box', '#a06a3a', 0, .9, .1, 3.3, .28, .1, 0, 0, -.42], ['box', '#e8e0d0', 0, 1.62, .05, 3.4, .26, .12], ['box', '#d84838', -1, 1.62, .12, .5, .27, .02], ['box', '#d84838', .2, 1.62, .12, .5, .27, .02], ['box', '#d84838', 1.3, 1.62, .12, .5, .27, .02]],
+  cone: [['box', '#ff7a2a', 0, .03, 0, .55, .06, .55], ['cone', '#ff7a2a', 0, .44, 0, .42, .8, .42], ['cyl8', '#ffffff', 0, .48, 0, .3, .12, .3]],
+  tires: [['cyl8', '#26282c', 0, .15, 0, .9, .28, .9], ['cyl8', '#2e3034', .08, .44, .04, .9, .28, .9], ['cyl8', '#26282c', -.04, .73, 0, .9, .28, .9], ['cyl8', '#111214', -.02, .9, 0, .4, .04, .4]],
+  crate: [['box', '#ffffff', 0, .6, 0, 1.2, 1.2, 1.2], ['box', '#6a4a2a', 0, .6, .61, 1.22, .14, .02], ['box', '#6a4a2a', 0, .6, -.61, 1.22, .14, .02], ['box', '#6a4a2a', .61, .6, 0, .02, .14, 1.22], ['box', '#6a4a2a', -.61, .6, 0, .02, .14, 1.22], ['box', '#6a4a2a', 0, 1.205, 0, 1.22, .02, .14]],
+  fence: [['box', '#ffffff', -2, .8, 0, .18, 1.6, .18], ['box', '#ffffff', 2, .8, 0, .18, 1.6, .18], ['box', '#ffffff', 0, .55, 0, 4.2, .16, .07], ['box', '#ffffff', 0, 1.2, 0, 4.2, .16, .07], ['box', '#ffffff', .4, .9, .04, .14, 1.1, .05, 0, 0, .3]],
+  debris: [['dod', '#8a8580', 0, .3, 0, 1.6, .8, 1.4], ['box', '#6a6058', .8, .25, .3, 1.2, .4, .6, 0, .5, .2], ['box', '#a09890', -.6, .2, -.4, 1, .3, .8, 0, 1.2, -.1], ['cyl8', '#5a5550', .2, .18, .8, .16, 1.8, .16, 0, .4, PI / 2], ['box', '#c8703a', -.2, .55, .2, .7, .06, .5, .3, .2, .1]],
+  scorch: [['cyl', '#ffffff', 0, .04, 0, 1, .02, 1]],
+  lamp: [['cyl8', '#3a3f48', 0, 3.5, 0, .22, 7, .22], ['cyl8', '#3a3f48', 0, .3, 0, .45, .6, .45], ['box', '#3a3f48', .75, 6.95, 0, 1.6, .14, .14], ['box', '#3a3f48', 1.45, 6.82, 0, .7, .24, .38]],
+  bulb: [['box', '#fff4d0', 1.45, 6.68, 0, .54, .06, .3]],
+  pole: [['cyl8', '#6a4a30', 0, 5, 0, .32, 10, .32], ['box', '#6a4a30', 0, 9.1, 0, 2.6, .18, .18], ['cyl8', '#e8e8e0', -1.1, 9.3, 0, .12, .25, .12], ['cyl8', '#e8e8e0', 1.1, 9.3, 0, .12, .25, .12], ['cyl8', '#e8e8e0', 0, 9.3, 0, .12, .25, .12]],
+  deadTree: [['cyl8', '#5a4636', 0, 2.5, 0, .45, 5, .45], ['cyl8', '#5a4636', .65, 4.1, 0, .2, 2.4, .2, 0, 0, -.7], ['cyl8', '#5a4636', -.55, 3.5, .2, .2, 2, .2, 0, 0, .8], ['cyl8', '#5a4636', .1, 5.5, -.3, .15, 1.6, .15, .5, 0, .2], ['cyl8', '#5a4636', -1.1, 4.2, .2, .1, 1, .1, 0, 0, -.4]],
+  rock: [['dod', '#ffffff', 0, .35, 0, 1.6, 1.1, 1.3], ['dod', '#e8e8e8', .8, .2, .4, .8, .6, .7, .4, .7]],
+  rockSnow: [['dod', '#7a8494', 0, .35, 0, 1.6, 1.1, 1.3], ['dod', '#8a94a4', .8, .2, .4, .8, .6, .7, .4, .7], ['dod', '#f4f8ff', 0, .72, 0, 1.25, .45, 1.05]],
+  bush: [['sphXs', '#ffffff', 0, .5, 0, 1.6, 1.2, 1.5], ['sphXs', '#e4e4e4', .7, .4, .3, 1.1, .9, 1.1], ['sphXs', '#f0f0f0', -.6, .38, -.2, 1, .8, 1]],
+  tuft: [['cone6', '#ffffff', 0, .34, 0, .13, .7, .13, 0, 0, .22], ['cone6', '#e0e0e0', .12, .28, .05, .11, .58, .11, .25, 0, -.32], ['cone6', '#f0f0f0', -.1, .27, -.06, .11, .55, .11, -.28, 0, -.08], ['cone6', '#d8d8d8', .02, .24, -.12, .1, .5, .1, -.3, 0, .3]],
+  pebble: [['ico', '#ffffff', 0, .1, 0, .5, .3, .42], ['ico', '#d8d8d8', .35, .06, .2, .3, .2, .26]],
+  lump: [['sphXs', '#ffffff', 0, 0, 0, 2.2, .9, 1.8], ['sphXs', '#f0f4fa', .9, 0, .4, 1.3, .6, 1.2]],
+  log: [['cyl8', '#7a5034', 0, .4, 0, .8, 5, .8, 0, 0, PI / 2], ['cyl8', '#d8b888', 2.51, .4, 0, .66, .02, .66, 0, 0, PI / 2], ['cyl8', '#d8b888', -2.51, .4, 0, .66, .02, .66, 0, 0, PI / 2]],
+  tent: [['cone4', '#ffffff', 0, 1.15, 0, 3.2, 2.3, 3.6], ['box', '#2a2a2a', 0, .6, 1.25, .9, 1.1, .05, -.45], ['box', '#5a4030', 0, 2.3, 0, .1, .3, .1]],
+  camp: [['cyl8', '#6a4a30', 0, .2, 0, .25, 1.6, .25, PI / 2, .5], ['cyl8', '#6a4a30', 0, .25, 0, .25, 1.6, .25, PI / 2, -.6], ['dod', '#6a6a6a', .8, .12, 0, .4, .3, .4], ['dod', '#7a7a7a', -.8, .12, .1, .4, .3, .4], ['dod', '#6a6a6a', 0, .12, .8, .4, .3, .4], ['dod', '#7a7a7a', .1, .12, -.8, .4, .3, .4]],
+  campFire: [['cone', '#ff8a20', 0, .75, 0, .7, 1.1, .7], ['cone', '#ffd040', 0, .6, 0, .45, .8, .45], ['cone', '#fff4b0', 0, .5, 0, .22, .45, .22]],
+};
+// a spot on the open ground that keeps clear of targets, generators, walls and mirrors (the same rule propSpots uses)
+function freeSpot(L, x, z, avoid = 8) { return !(L.targets.some(t => Math.hypot(t.x - x, t.z - z) < avoid) || L.gens.some(t => Math.hypot(t.x - x, t.z - z) < 14) || L.walls.some(t => Math.hypot(t.x - x, t.z - z) < 12) || L.mirrors.some(t => Math.hypot(t.x - x, t.z - z) < 10)); }
+const RUST = ['#b84a3a', '#3a6ab8', '#d8c8a8', '#5a7a5a', '#c89a3a', '#8a8f98', '#e8e4dc', '#6a4a8a'];
+function propRows(spots, r, f) { return spots.map(([x, z, d], i) => f(x, z, d, i)); }
+// cars: parked, crashed sideways, or upside down
+function carRows(spots, r, snow) { return propRows(spots, r, (x, z) => { const k = r(), ry = k < .45 ? r.r(-.25, .25) + (r.chance(.5) ? 0 : PI) : r.r(0, TAU), flip = k > .86;
+  return [x, flip ? 1.66 : 0, z, 1, 1, 1, ry, r.pick(RUST), flip ? PI : 0, flip ? 0 : (r.chance(.25) ? r.r(-.12, .12) : 0)]; }); }
+function addCars(rows, snow) {
+  if (!rows.length) return; const parts = [{ g: 'car', parts: PROPS.car, m: null, list: rows }];
+  if (snow) parts.push({ g: 'carSnow', parts: PROPS.carSnow, m: null, list: rows.map(q => q[8] ? null : [q[0], q[1], q[2], 1, 1, 1, q[6], null, 0, q[9]]), shadow: false });
+  instGroup(parts);
+}
+// burning barrels: the flames flicker and throw embers
+const FIRES = [];
+function addBarrels(spots, r, burnK, cols) {
+  if (!spots.length) return; const rows = propRows(spots, r, (x, z) => [x, 0, z, 1, 1, 1, r.r(0, TAU), r.pick(cols)]);
+  const fireRows = rows.map((q, i) => r.chance(burnK) ? [q[0], 0, q[2], 1, 1, 1, 0] : null), fm = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const parts = [{ g: 'barrel', parts: PROPS.barrel, m: null, list: rows }, { g: 'fire', parts: PROPS.fire, m: fm, list: fireRows, shadow: false, ol: false }];
+  if (!instGroup(parts)) return;
+  const lit = fireRows.map((q, i) => q && i).filter(i => i !== null && i !== false);
+  lit.forEach(i => FIRES.push([fireRows[i][0], 1.6, fireRows[i][2]]));
+  if (lit.length) flicker(parts[1].im, fireRows, lit);
+}
+function flicker(im, rows, lit) { const d = new THREE.Object3D(); anim(im, (o, t) => { if (!o.visible) return; for (const i of lit) { const q = rows[i]; o.getMatrixAt(i, d.matrix); if (!d.matrix.elements[0] && !d.matrix.elements[5]) continue;   // removed by the sight-line check
+    d.position.set(q[0], q[1], q[2]); d.rotation.set(0, t * 2 + i, 0); const k = 1 + Math.sin(t * 13 + i * 1.7) * .18 + Math.sin(t * 23 + i) * .1; d.scale.set(q[3] * (2 - k) * .9 + .1, q[4] * k, q[5] * (2 - k) * .9 + .1); d.updateMatrix(); o.setMatrixAt(i, d.matrix); } o.instanceMatrix.needsUpdate = true; }); }
+function scatter(key, spots, r, f, o = {}) { if (!spots.length) return null; const rows = propRows(spots, r, f); return instGroup([Object.assign({ g: key, parts: PROPS[key], m: null, list: rows }, o)]); }
+// fences and barricade lines: a few segments in a row, each one checked for a clear spot
+function runs(L, r, n, len, minR, maxR, seg) { const out = []; for (const [x0, z0] of propSpots(L, r, n, minR, maxR, 10)) { const a = r.r(0, TAU), k = r.i(len[0], len[1]);
+  for (let i = 0; i < k; i++) { const x = x0 + Math.cos(a) * i * seg, z = z0 - Math.sin(a) * i * seg; if (!freeSpot(L, x, z, 8)) break; out.push([x, z, a]); } } return out; }
+function dressWorld(L, r, W) {
+  FIRES.length = 0; const q = G.q.props, id = W.props, n = k => Math.round(k * q), gc = W.ground;
+  const ground = (key, cnt, minR, maxR, f) => scatter(key, propSpots(L, r, n(cnt), minR, maxR, 4), r, f, { shadow: false, ol: false });
+  const tufts = (cnt, cols, maxR = 240) => ground('tuft', cnt, 10, maxR, (x, z) => { const s = r.r(.8, 1.8); return [x, 0, z, s, s * r.r(.8, 1.3), s, r.r(0, TAU), r.pick(cols)]; });
+  const pebbles = (cnt, cols, maxR = 260) => ground('pebble', cnt, 10, maxR, (x, z) => { const s = r.r(.6, 2.2); return [x, 0, z, s, s, s, r.r(0, TAU), r.pick(cols)]; });
+  const rocks = (cnt, cols, key = 'rock') => scatter(key, propSpots(L, r, n(cnt), 15, 400, 7), r, (x, z) => { const s = r.r(.7, 2.4); return [x, 0, z, s, s, s, r.r(0, TAU), cols && r.pick(cols)]; }, { shadow: true });
+  const scorch = (cnt, col = '#2a2826') => ground('scorch', cnt, 15, 320, (x, z) => { const s = r.r(2.5, 8); return [x, 0, z, s, 1, s * r.r(.6, 1), r.r(0, TAU), mixCol(col, gc, r.r(0, .3))]; });
+  const debris = cnt => scatter('debris', propSpots(L, r, n(cnt), 15, 350, 7), r, (x, z) => { const s = r.r(.8, 1.6); return [x, 0, z, s, s, s, r.r(0, TAU)]; });
+  const cars = (cnt, snow, minR = 25, maxR = 380) => addCars(carRows(propSpots(L, r, n(cnt), minR, maxR, 8), r, snow), snow);
+  const barricades = cnt => { const sp = propSpots(L, r, n(cnt), 20, 300, 8); const b = { jersey: [], sandbags: [], xbar: [] }; sp.forEach(([x, z]) => b[r.pick(['jersey', 'sandbags', 'xbar'])].push([x, z]));
+    for (const k in b) scatter(k, b[k], r, (x, z) => [x, 0, z, 1, 1, 1, r.r(0, TAU)]); };
+  const fences = (cnt, col) => { const f = runs(L, r, n(cnt), [3, 8], 30, 320, 4.1); if (f.length) instGroup([{ g: 'fence', parts: PROPS.fence, m: null, list: f.map(([x, z, a]) => [x, 0, z, 1, 1, 1, a + r.r(-.04, .04), r.pick(col), 0, r.chance(.2) ? r.r(-.25, .25) : 0]) }]); };
+  const barrels = (cnt, burn, cols = ['#c84a32', '#3a6ab8', '#4a7a4a', '#e8b923', '#6a6e78']) => addBarrels(propSpots(L, r, n(cnt) + 1, 15, 260, 6), r, burn, cols);
+  const cones = cnt => scatter('cone', propSpots(L, r, n(cnt), 12, 260, 5), r, (x, z) => [x, 0, z, 1, 1, 1, r.r(0, TAU), null, r.chance(.3) ? PI / 2 : 0], { shadow: false });
+  const tires = cnt => scatter('tires', propSpots(L, r, n(cnt), 15, 300, 5), r, (x, z) => [x, 0, z, 1, 1, 1, r.r(0, TAU)], { shadow: false });
+  const crates = cnt => { const rows = []; propSpots(L, r, n(cnt), 15, 320, 6).forEach(([x, z]) => { const k = r.i(1, 3), ry = r.r(0, TAU); for (let i = 0; i < k; i++) rows.push([x + (i === 1 ? 1.3 : 0), i === 2 ? 1.2 : 0, z, 1, 1, 1, ry + r.r(-.2, .2), r.pick(['#b08050', '#9a6a3a', '#c89a60', '#7a8a5a'])]); });
+    if (rows.length) scatter('crate', rows.map(q => [q[0], q[2]]), r, (x, z, d, i) => rows[i]); };
+  const deadTrees = (cnt, col) => scatter('deadTree', propSpots(L, r, n(cnt), 25, 450, 7), r, (x, z) => { const s = r.r(.8, 1.6); return [x, 0, z, s, s, s, r.r(0, TAU), col]; });
+  const bushes = (cnt, cols, maxR = 320) => scatter('bush', propSpots(L, r, n(cnt), 12, maxR, 5), r, (x, z) => { const s = r.r(.7, 1.8); return [x, 0, z, s, s * r.r(.7, 1.1), s, r.r(0, TAU), r.pick(cols)]; }, { shadow: false });
+  const road = () => { const x0 = r.r(-60, 60), a = r.r(-.18, .18), rd = mixCol(gc, '#4a3a2a', .42); G.world.add(M('box', rd, x0 + Math.sin(a) * 450, .06, -470, 9, .1, 920, 0, a)); for (const s of [-1, 1]) G.world.add(M('box', mixCol(rd, '#000000', .12), x0 + Math.sin(a) * 450 + s * 2.2, .08, -470, .8, .1, 920, 0, a));
+    const pl = []; for (let z = -30; z > -800; z -= 42) { const x = x0 + Math.tan(-a) * z + 7.5; if (freeSpot(L, x, z, 9)) pl.push([x, z]); } scatter('pole', pl, r, (x, z) => [x, 0, z, 1, 1, 1, a + PI / 2 + r.r(-.05, .05), null, 0, r.r(-.06, .06)]); };
+  const tg = ['#5a8a3a', '#6a9a40', '#4a7a32', '#7aa048'];
+  if (id === 'city') {
+    // cars stranded on the streets, barricades and burning barrels, street lamps along the avenue
+    const onSt = []; for (let i = 0; i < n(26) + 6; i++) { const x = r.r(-2, 2) * 60 + r.r(-5, 5), z = -(25 + Math.pow(r(), 1.6) * 560), st = Math.round(x / 60) * 60 + r.r(-5, 5); if (freeSpot(L, st, z, 9)) onSt.push([st, z]); }
+    if (LOOK.v === 1 || LOOK.v === 2) cars(n(14) + 4); else addCars(carRows(onSt, r));
+    barricades(14); cones(26); barrels(10, .5); debris(14); scorch(16); tires(6);
+    const lamps = []; for (let z = -28; z > -600; z -= 46) for (const s of [-1, 1]) { const x = s * 22; if (freeSpot(L, x, z, 9) && r.chance(.75)) lamps.push([x, z, s]); }
+    const night = L.time === 'night' || L.time === 'sunset';
+    if (lamps.length) instGroup([{ g: 'lamp', parts: PROPS.lamp, m: null, list: lamps.map(([x, z, s]) => [x, 0, z, 1, 1, 1, s > 0 ? PI : 0]) }, { g: 'bulb', parts: PROPS.bulb, m: night ? new THREE.MeshBasicMaterial({ color: '#ffe8b0' }) : null, list: lamps.map(([x, z, s]) => [x, 0, z, 1, 1, 1, s > 0 ? PI : 0]), shadow: false, ol: false }]);
+    if (LOOK.v === 1) tufts(500, tg); else pebbles(260, ['#8a8a8a', '#6a6a6a', '#a8a8a0', '#c8c0b0']);
+  } else if (id === 'snow') {
+    cars(10, true); barricades(8); rocks(60, null, 'rockSnow'); deadTrees(20, '#4a3a2e'); fences(5, ['#7a5a40', '#8a6a4a']); barrels(5, .7);
+    ground('lump', 220, 10, 300, (x, z) => { const s = r.r(.6, 2.2); return [x, 0, z, s, s * r.r(.6, 1), s, r.r(0, TAU)]; });
+    pebbles(160, ['#5a6474', '#6a7484', '#4a5464']);
+  } else if (id === 'desert') {
+    road(); cars(12); tires(10); barrels(10, .4, ['#c84a32', '#6a6e78', '#e8b923']); fences(6, ['#8a6a4a', '#a8865a', '#6a5a4a']); debris(8);
+    bushes(70, ['#8a8a4a', '#7a7040', '#9a9a5a', '#a08a50'], 380); deadTrees(16, '#6a5040'); pebbles(320, ['#b08a5a', '#c89a6a', '#9a7a52', '#d8b080']); scorch(8, '#4a3a2a');
+  } else if (id === 'tropic') {
+    crates(10); barrels(6, .2, ['#3a6ab8', '#e8b923', '#c84a32']); tufts(300, ['#6ab04a', '#7ac05a', '#5aa040'], 200);
+  } else if (id === 'factory') {
+    cars(10); barrels(26, .35); crates(18); tires(10); fences(8, ['#8a8f98', '#a8acb4', '#6a6e78']); debris(16); scorch(20, '#1e1c1a'); cones(14);
+    if (L.wx === 'rain') ground('scorch', 30, 15, 260, (x, z) => { const s = r.r(2, 6); return [x, .01, z, s, 1, s * r.r(.4, 1), r.r(0, TAU), '#6a88a8']; });
+    pebbles(240, ['#7a7068', '#5a524a', '#9a9088']);
+  } else if (id === 'forest') {
+    tufts(800, tg); bushes(90, ['#3a7a32', '#4a8a3a', '#2e6a2a']); rocks(40, ['#8a8a84', '#9a968a', '#7a7a74']);
+    scatter('log', propSpots(L, r, n(16), 20, 300, 7), r, (x, z) => [x, 0, z, 1, 1, 1, r.r(0, TAU)]);
+    const camp = propSpots(L, r, n(3) + 1, 40, 220, 14); camp.forEach(([x, z]) => { const ts = []; for (let k = 0; k < 2; k++) { const a = r.r(0, TAU), tx = x + Math.cos(a) * 5, tz = z + Math.sin(a) * 5; if (freeSpot(L, tx, tz, 8)) ts.push([tx, tz]); }
+      scatter('tent', ts, r, (tx, tz) => [tx, 0, tz, 1, 1, 1, Math.atan2(x - tx, z - tz), r.pick(['#e8833a', '#3a8ad8', '#d8c040', '#c84a3a'])]); });
+    if (camp.length) { const rows = camp.map(([x, z]) => [x, 0, z, 1, 1, 1, 0]); const fm = new THREE.MeshBasicMaterial({ vertexColors: true }), parts = [{ g: 'camp', parts: PROPS.camp, m: null, list: rows, shadow: false }, { g: 'campFire', parts: PROPS.campFire, m: fm, list: rows, shadow: false, ol: false }];
+      instGroup(parts); flicker(parts[1].im, rows, rows.map((_, i) => i)); camp.forEach(([x, z]) => FIRES.push([x, .9, z])); }
+  } else if (id === 'volcano') {
+    deadTrees(30, '#2a1e1a'); rocks(40, ['#4a3a36', '#3a2e2a']); scorch(24, '#120c0a'); pebbles(300, ['#3a2a28', '#4a3632', '#2a1e1c']);
+    // glowing cracks in the rock
+    const cr = propSpots(L, r, n(60), 15, 400, 6); if (cr.length) { const lm = mat('#ff6a1a', { emissive: new THREE.Color('#ff5a10'), emissiveIntensity: 1.5 }), g = inst('box', lm, cr.map(([x, z]) => [x, .04, z, r.r(4, 14), .1, r.r(.3, .8), r.r(0, TAU)]), false, false); G.world.add(g); anim(g, (o, t) => lm.emissiveIntensity = 1.3 + Math.sin(t * 1.3) * .35); }
+    for (const [x, z] of propSpots(L, r, n(14), 20, 300, 6)) FIRES.push([x, .3, z]);
+  } else if (id === 'sky') {
+    tufts(400, ['#6ac05a', '#7ad06a', '#5ab04a'], 160);
+  }
+}
+/* ---------- atmosphere: smoke columns on the horizon, crows circling, embers rising from the fires ---------- */
+function addAtmos(L, r, W) {
+  const id = W.props, q = G.q.props, day = L.time !== 'night';
+  // far-off fires: the city is burning somewhere behind the field
+  const plumes = { city: 3, factory: 3, desert: 2, snow: 1, volcano: 3, forest: 1 }[id] || 0;
+  if (plumes && !W.indoor) { const P = []; for (let i = 0; i < Math.round(plumes * (.5 + q * .5)); i++) { const a = r.r(-1.1, 1.1), d = Math.max(L.dist[1] + 160, r.r(380, 760)); P.push([Math.sin(a) * d, -Math.cos(a) * d, r.r(.8, 1.4)]); }
+    const N = 10, rows = []; P.forEach(() => { for (let k = 0; k < N; k++) rows.push([0, -999, 0, 1, 1, 1]); });
+    const dark = id === 'volcano' ? '#2a2020' : id === 'snow' ? '#5a5e66' : '#3e3c40', sm_ = mat(dark, { transparent: true, opacity: .62, depthWrite: false });
+    const im = inst('sphLo', sm_, rows, false, false); im.raycast = () => {}; im.renderOrder = 2; G.world.add(im);
+    const base = inst('cone', new THREE.MeshBasicMaterial({ color: '#ff8a30' }), P.map(([x, z, s]) => [x, 4 * s, z, 10 * s, 9 * s, 10 * s]), false, false); base.raycast = () => {}; G.world.add(base);
+    const d = new THREE.Object3D(), wind = (L.mods && L.mods.wind) || 2;
+    anim(im, (o, t) => { let i = 0; for (const [x, z, s] of P) for (let k = 0; k < N; k++, i++) { const u = (t * .045 + k / N + x * .001) % 1; d.position.set(x + u * u * 60 * Math.sign(wind || 1), 6 + u * 150 * s, z); d.scale.setScalar((10 + u * 46) * s * Math.min(1, (1 - u) * 3)); d.updateMatrix(); o.setMatrixAt(i, d.matrix); } o.instanceMatrix.needsUpdate = true; });
+  }
+  // crows (gulls by the sea) wheeling high over the field
+  const birdy = { city: 1, snow: 1, desert: 1, factory: 1, forest: 1, tropic: 1, sky: 1, volcano: 1 }[id];
+  if (birdy && day && q >= .45) { const F = [], gull = id === 'tropic' || id === 'sky'; for (let f = 0; f < 2; f++) { const c = [r.r(-150, 150), r.r(50, 95), -r.r(140, 360)], rad = r.r(30, 70), sp = r.r(.12, .22) * (f ? 1 : -1); for (let k = 0; k < 5 + f * 2; k++) F.push({ c, rad: rad + r.r(-10, 10), sp, ph: k * .45 + r.r(0, .2), dy: r.r(-4, 4), fl: r.r(0, 6) }); }
+    const wm = mat(gull ? '#f4f4f4' : '#22242a'), rows = F.map(() => [0, -999, 0, 1, 1, 1]), wl = inst('box', wm, rows, false, false), wr = inst('box', wm, rows, false, false);
+    const grp_ = new THREE.Group(); grp_.add(wl); grp_.add(wr); wl.raycast = wr.raycast = () => {}; G.world.add(grp_); const d = new THREE.Object3D();
+    anim(grp_, (o, t) => { F.forEach((b, i) => { const a = t * b.sp + b.ph, x = b.c[0] + Math.cos(a) * b.rad, z = b.c[2] + Math.sin(a) * b.rad * .6, y = b.c[1] + b.dy + Math.sin(t * .7 + i) * 2, yaw = -a + (b.sp > 0 ? 0 : PI), fl = Math.sin(t * 7 + b.fl) * .55;
+      for (const [im, s] of [[wl, -1], [wr, 1]]) { d.position.set(x, y, z); d.rotation.set(0, yaw, s * fl, 'YXZ'); d.translateX(s * .9); d.scale.set(1.8, .1, .55); d.updateMatrix(); im.setMatrixAt(i, d.matrix); } }); wl.instanceMatrix.needsUpdate = wr.instanceMatrix.needsUpdate = true; });
+  }
+  // embers drifting up from burning barrels, camp fires and lava
+  if (FIRES.length) { const N = Math.round(Math.min(220, FIRES.length * 18) * Math.max(.4, G.q.parts)), pos = new Float32Array(N * 3), seed = new Float32Array(N);
+    for (let i = 0; i < N; i++) { seed[i] = Math.random(); pos[i * 3 + 1] = -999; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffb040', size: .22, transparent: true, opacity: .9, depthWrite: false, blending: THREE.AdditiveBlending })); pts.frustumCulled = false; pts.raycast = () => {}; G.world.add(pts);
+    anim(pts, (o, t) => { for (let i = 0; i < N; i++) { const f = FIRES[i % FIRES.length], u = (t * (.25 + seed[i] * .2) + seed[i] * 7) % 1, a = seed[i] * 40 + t * .8; pos[i * 3] = f[0] + Math.sin(a) * (.3 + u * 1.6); pos[i * 3 + 1] = f[1] + u * 7; pos[i * 3 + 2] = f[2] + Math.cos(a) * (.3 + u * 1.6); } g.attributes.position.needsUpdate = true; });
+  }
 }
 /* ---------- layout variants: different builds of a world's scenery ---------- */
 const VARIANTS = {
@@ -191,15 +347,15 @@ const VARIANTS = {
       for (let i = -2; i <= 2; i++) G.world.add(M('box', '#4a515c', i * 70, .05, -500, 10, .1, 1000));
       const hs = propSpots(L, r, Math.round(150 * q) + 20, 40, 700, 12), walls = [], roofs = [];
       hs.forEach(([x, z]) => { const w = r.r(9, 14), h = r.r(6, 10), d = r.r(8, 12), ry = r.pick([0, PI / 2]) + r.r(-.1, .1); walls.push([x, h / 2, z, w, h, d, ry, r.pick(['#fff4e0', '#ffd8c8', '#d8f0ff', '#fff0a8', '#e8d8ff', '#c8f0d0'])]); roofs.push([x, h + 3, z, w * 1.15, 6, d * 1.15, ry, r.pick(['#c84838', '#4a6ad8', '#3a8a5a', '#8a4ac8', '#e8833a'])]); });
-      G.world.add(inst('box', mat('#ffffff', { map: windowTex(L.time === 'night') }), walls)); G.world.add(inst('cone4', '#ffffff', roofs));
-      const tr = propSpots(L, r, Math.round(160 * q), 30, 600, 6); G.world.add(inst('cyl8', '#7a5034', tr.map(([x, z]) => [x, 2, z, .8, 4, .8]))); G.world.add(inst('sphLo', '#ffffff', tr.map(([x, z]) => { const s = r.r(4, 7); return [x, 4 + s * .6, z, s, s * 1.1, s, 0, r.pick(['#4aa04a', '#5ab45a', '#3a9040'])]; })));
+      instGroup([{ g: 'box', m: mat('#ffffff', { map: windowTex(L.time === 'night', true) }), list: walls }, { g: 'cone4', m: '#ffffff', list: roofs }]);
+      const tr = propSpots(L, r, Math.round(160 * q), 30, 600, 6); instGroup([{ g: 'cyl8', m: '#7a5034', list: tr.map(([x, z]) => [x, 2, z, .8, 4, .8]) }, { g: 'sphLo', m: '#ffffff', list: tr.map(([x, z]) => { const s = r.r(4, 7); return [x, 4 + s * .6, z, s, s * 1.1, s, 0, r.pick(['#4aa04a', '#5ab45a', '#3a9040'])]; }) }]);
       addPerch(L, '#a87850', 'roof');
     },
     function future(L, r, q, W) {   // round towers with domes, sky bridges and floating cars
       G.world.add(ground('#c8d4e0', panelTex()));
-      const tw = propSpots(L, r, Math.round(90 * q) + 12, 70, 800, 16), bodies = [], caps = [], rings = [];
+      const tw = propSpots(L, r, Math.round(90 * q) + 12, 120, 800, 16), bodies = [], caps = [], rings = [];   // not right up against the perch
       tw.forEach(([x, z, d]) => { const h = r.r(30, 80 + d * .1), w = r.r(10, 20), c = r.pick(['#ffffff', '#e8f4ff', '#fff0f8', '#f0fff4']); bodies.push([x, h / 2, z, w, h, w, 0, c]); caps.push([x, h, z, w * 1.3, w * .9, w * 1.3, 0, r.pick(['#4dc3ff', '#ff7ad8', '#ffe14a', '#5ad87a'])]); rings.push([x, h * r.r(.4, .8), z, w * 1.5, 2, w * 1.5, 0, '#3a414d']); });
-      G.world.add(inst('cyl', mat('#ffffff', { map: windowTex(L.time === 'night') }), bodies)); G.world.add(inst('sph', '#ffffff', caps)); G.world.add(inst('cyl', '#ffffff', rings));
+      instGroup([{ g: 'cyl', m: mat('#ffffff', { map: windowTex(L.time === 'night') }), list: bodies }, { g: 'sph', m: '#ffffff', list: caps }, { g: 'cyl', m: '#ffffff', list: rings }]);
       for (let i = 0; i < Math.round(12 * q) + 4; i++) { const y = r.r(25, 60), rad = r.r(120, 400), ph = r.r(0, 6), sp = r.r(.04, .1) * (i % 2 ? 1 : -1); G.world.add(anim(M('sph', r.pick(BRIGHT), 0, 0, 0, 5, 2.4, 3), (o, t) => { const a = t * sp + ph; o.position.set(Math.cos(a) * rad, y, -300 + Math.sin(a) * rad * .5); o.rotation.y = -a; })); }
       addPerch(L, '#8a94a3', 'roof');
     }],
@@ -209,13 +365,13 @@ const VARIANTS = {
       G.world.add(M('cyl', mat('#bfe6ff', { emissive: new THREE.Color('#3a6a8a'), emissiveIntensity: .25 }), r.r(-60, 60), .1, -L.dist[1] * .9 - 60, 300, .2, 140));
       propSpots(L, r, Math.round(16 * q) + 6, 50, 500, 14).forEach(([x, z], i) => { if (i % 2) { G.world.add(M('sph', '#ffffff', x, 0, z, 12, 9, 12)); G.world.add(M('box', '#dfe9f5', x, 2, z + 5.5, 4, 4, 3)); }
         else { G.world.add(M('box', '#8a5a3a', x, 4, z, 12, 8, 10)); G.world.add(M('cone4', '#ffffff', x, 10.5, z, 15, 5, 13)); G.world.add(M('box', '#5a4030', x + 3, 12, z, 2, 5, 2)); for (let k = 0; k < 3; k++) G.world.add(anim(M('sphLo', mat('#e8eef5', { transparent: true, opacity: .6, depthWrite: false }), x + 3, 15, z, 2, 2, 2), (o, t) => { const u = (t * .2 + k / 3) % 1; o.position.y = 15 + u * 14; o.position.x = x + 3 + u * 5; o.scale.setScalar(2 + u * 4); o.material.opacity = .6 * (1 - u); })); } });
-      const pines = propSpots(L, r, Math.round(120 * q), 30, 600, 7); G.world.add(inst('cone', '#2f5a44', pines.map(([x, z]) => { const s = r.r(.8, 1.4); return [x, 7 * s, z, 6 * s, 11 * s, 6 * s]; }))); G.world.add(inst('cone', '#ffffff', pines.map(([x, z]) => [x, 13, z, 3.6, 4.4, 3.6])));
+      const pines = propSpots(L, r, Math.round(120 * q), 30, 600, 7), ps = pines.map(() => r.r(.8, 1.4)); instGroup([{ g: 'cone', m: '#2f5a44', list: pines.map(([x, z], i) => [x, 7 * ps[i], z, 6 * ps[i], 11 * ps[i], 6 * ps[i]]) }, { g: 'cone', m: '#ffffff', list: pines.map(([x, z], i) => [x, 11.2 * ps[i], z, 3.2 * ps[i], 3.6 * ps[i], 3.2 * ps[i]]) }]);
       const sm = propSpots(L, r, Math.round(10 * q) + 3, 30, 200, 8); sm.forEach(([x, z]) => { G.world.add(M('sph', '#ffffff', x, 1.6, z, 3.4, 3.4, 3.4)); G.world.add(M('sph', '#ffffff', x, 4.2, z, 2.4, 2.4, 2.4)); G.world.add(M('cone', '#ff8a2a', x, 4.2, z + 1.4, .4, 1.4, .4, PI / 2)); });
       addPerch(L, '#7a5a40', 'ledge');
     },
     function crystals(L, r, q, W) {   // a field of giant ice crystals
       G.world.add(ground('#d8ecff', noiseTex('snow', '#eef4fb', .08, 50)));
-      const cr = propSpots(L, r, Math.round(90 * q) + 10, 40, 700, 9); G.world.add(inst('oct', mat('#bfe8ff', { emissive: new THREE.Color('#5ab8ff'), emissiveIntensity: .25 }), cr.map(([x, z]) => { const s = r.r(4, 16); return [x, s * .9, z, s * .7, s * 2.4, s * .7, r.r(0, 3), r.pick(['#bfe8ff', '#d8c8ff', '#c8fff0']), r.r(-.3, .3)]; })));
+      const cr = propSpots(L, r, Math.round(90 * q) + 10, 40, 700, 9); G.world.add(inst('oct', mat('#bfe8ff', { emissive: new THREE.Color('#3a88d8'), emissiveIntensity: .18 }), cr.map(([x, z]) => { const s = r.r(4, 16); return [x, s * .9, z, s * .7, s * 2.4, s * .7, r.r(0, 3), r.pick(['#8fd0ff', '#b4a4ff', '#8ff4dc', '#a8c8ff']), r.r(-.3, .3)]; })));
       const pines = propSpots(L, r, Math.round(80 * q), 30, 600, 7); G.world.add(inst('cone', '#3a6a5a', pines.map(([x, z]) => { const s = r.r(.8, 1.4); return [x, 7 * s, z, 6 * s, 11 * s, 6 * s]; })));
       addPerch(L, '#6a7a8c', 'ledge');
     }],
@@ -237,14 +393,14 @@ const VARIANTS = {
   forest: [null,
     function meadow(L, r, q, W) {   // round trees, flowers and giant mushrooms
       G.world.add(ground('#7ac85a', noiseTex('grass', '#4f7a3f', .2, 60)));
-      const tr = propSpots(L, r, Math.round(220 * q), 25, 700, 7); G.world.add(inst('cyl8', '#7a5034', tr.map(([x, z]) => [x, 2.5, z, 1, 5, 1]))); G.world.add(inst('sph', '#ffffff', tr.map(([x, z]) => { const s = r.r(5, 9); return [x, 5 + s * .5, z, s, s * .9, s, 0, r.pick(['#4aa04a', '#5ab45a', '#3a9040', '#6ac060'])]; })));
+      const tr = propSpots(L, r, Math.round(220 * q), 25, 700, 7); instGroup([{ g: 'cyl8', m: '#7a5034', list: tr.map(([x, z]) => [x, 2.5, z, 1, 5, 1]) }, { g: 'sph', m: '#ffffff', list: tr.map(([x, z]) => { const s = r.r(5, 9); return [x, 5 + s * .5, z, s, s * .9, s, 0, r.pick(['#4aa04a', '#5ab45a', '#3a9040', '#6ac060'])]; }) }]);
       const fl = propSpots(L, r, Math.round(400 * q), 15, 300, 4); G.world.add(inst('sphLo', '#ffffff', fl.map(([x, z]) => [x, .5, z, 1, 1, 1, 0, r.pick(['#ff5a6a', '#ffe14a', '#ffffff', '#ff9ad8', '#9b7bff'])]), false));
       propSpots(L, r, Math.round(14 * q) + 4, 30, 300, 9).forEach(([x, z]) => { const s = r.r(1.5, 4), c = r.pick(['#ff4a4a', '#ff8a2a', '#c87aff']); G.world.add(M('cyl8', '#fff4e0', x, s * 1.2, z, s * .7, s * 2.4, s * .7)); G.world.add(M('sph', c, x, s * 2.4, z, s * 3, s * 1.6, s * 3)); for (let k = 0; k < 4; k++) G.world.add(M('sphLo', '#ffffff', x + Math.cos(k * 1.7) * s * .9, s * 2.9, z + Math.sin(k * 1.7) * s * .9, s * .5, s * .3, s * .5)); });
       addPerch(L, '#8a6040', 'treehouse');
     },
     function redwood(L, r, q, W) {   // a few huge trees with ferns and logs
       G.world.add(ground('#4a7a3a', noiseTex('grass', '#4f7a3f', .2, 60)));
-      const tr = propSpots(L, r, Math.round(60 * q) + 8, 70, 700, 14); G.world.add(inst('cyl8', '#8a4a2a', tr.map(([x, z]) => { const s = r.r(.8, 1.5); return [x, 22 * s, z, 4 * s, 44 * s, 4 * s]; }))); G.world.add(inst('cone', '#ffffff', tr.map(([x, z], i) => { const s = r.r(.9, 1.4); return [x, 48 * s, z, 18 * s, 30 * s, 18 * s, 0, ['#2a5a2a', '#3a6a30', '#204a28'][i % 3]]; })));
+      const tr = propSpots(L, r, Math.round(60 * q) + 8, 70, 700, 14), ts = tr.map(() => r.r(.8, 1.5)); instGroup([{ g: 'cyl8', m: '#8a4a2a', list: tr.map(([x, z], i) => [x, 22 * ts[i], z, 4 * ts[i], 44 * ts[i], 4 * ts[i]]) }, { g: 'cone', m: '#ffffff', list: tr.map(([x, z], i) => [x, 52 * ts[i], z, 18 * ts[i], 30 * ts[i], 18 * ts[i], 0, ['#2a5a2a', '#3a6a30', '#204a28'][i % 3]]) }]);
       const fe = propSpots(L, r, Math.round(160 * q), 15, 400, 5); G.world.add(inst('cone6', '#ffffff', fe.map(([x, z]) => [x, 1, z, 3, 2, 3, r.r(0, 3), r.pick(['#4aa04a', '#5ab45a'])])));
       G.world.add(inst('cyl8', '#7a5034', propSpots(L, r, Math.round(16 * q), 30, 300, 8).map(([x, z]) => [x, .8, z, 1.6, 9, 1.6, r.r(0, 3), null, PI / 2])));
       addPerch(L, '#6a4a30', 'treehouse');

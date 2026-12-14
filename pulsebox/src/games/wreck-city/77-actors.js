@@ -414,8 +414,9 @@
   }
   function drawPickups3(fx, fy, R2) {
     const box = (x, y, z, sx, sy, sz, ry, c) => { mA.makeRotationY(ry); mA.scale(vB.set(sx, sy, sz)); mA.setPosition(x, y, z); put(I.pk, mA, col(c)); };
+    hqCity3(fx, fy, R2, box);   /* HQ */ // material caches and a survivor waiting (92-hq-core.js)
     for (const p of GS.pickups) {
-      if (Math.abs(p.x - fx) > R2 || Math.abs(p.y - fy) > R2) continue;
+      if (Math.abs(p.x - fx) > R2 || Math.abs(p.y - fy) > R2 || p.k === 'mat') continue;   /* HQ: mat */
       const y = 14 + Math.sin(K.t * 4 + p.x) * 3, ry = K.t * 2 + p.y;
       shadow(p.x, p.y, 20, 20);
       if (p.k === 'cash') { box(p.x, y, p.y, 16, 6, 10, ry, '#5fbf3f'); box(p.x, y, p.y, 4, 6.6, 10.6, ry, '#e9ffd8'); }

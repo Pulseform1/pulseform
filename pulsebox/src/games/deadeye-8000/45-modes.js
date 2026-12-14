@@ -57,7 +57,7 @@ function modeStep(dt) {
     // the targets come back once you clear them
     const left = P.objs.filter(o => o.alive && !o.t.friendly && !o.t.bonus && !o.t.immune).length + P.weights.filter(w => w.state === 'hang').length;
     if (!left && !P.proj.length && !(P.boss && !P.boss.dead) && P.t > 1) { P.objs.forEach(o => { if (!o.alive) dropObj(o); }); P.objs = P.objs.filter(o => o.alive); for (const t of P.L.targets) addObj(Object.assign({}, t, { delay: 0 }), P.rnd); P.weights.forEach(w => { w.state = 'hang'; w.y = w.w.y; w.vy = 0; w.o.userData.block.position.y = w.y; w.o.userData.chain.visible = true; }); showMsg('Targets reset'); }
-    if (P.boss && P.boss.dead && !P.ended) { P.ended = true; setTimeout(() => showResults(true, '', computeResults(true)), 1600); }
+    if (P.boss && P.boss.dead && !P.ended) { P.ended = true; IN.hold = false; setTimeout(() => { if (PLAY === P && P.state !== 'end') showResults(true, '', computeResults(true)); }, 1600); }
     return;
   }
   const R_ = P.run; if (!R_) return;
@@ -90,8 +90,8 @@ function trialEnd() { endRun('Time!'); }
 function endRun(why) {
   const P = PLAY; if (!P || P.ended) return; P.ended = true; P.state = 'end'; IN.hold = false; SFX('win'); music('menu');
   const res = computeResults(true); res.run = { mode: P.mode, wave: P.run.wave, kills: P.run.kills, why };
-  if (P.mode === 'trial') S.st.trialBest = Math.max(S.st.trialBest, res.score);
-  setTimeout(() => showResults(true, why, res), 600);
+  if (P.mode === 'trial') S.st.trialBest = Math.max(S.st.trialBest, P.run.kills);   // the Time Trial achievements count targets hit in one run
+  setTimeout(() => { if (PLAY === P) showResults(true, why, res); }, 600);
 }
 // a local table of best runs (top 10). These are stored on this device only.
 function addRecord(kind, score, label) {

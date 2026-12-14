@@ -533,7 +533,7 @@
   let pillEl = null;
   function tapPill(on) {
     try {
-      if (on && !pillEl) { pillEl = document.createElement('div'); pillEl.textContent = '\u{1F50A} Tap anywhere for music';
+      if (on && !pillEl) { pillEl = document.createElement('div'); pillEl.id = 'wcTapPill'; /* HQ: hidden over the headquarters */ pillEl.textContent = '\u{1F50A} Tap anywhere for music';
         pillEl.style.cssText = 'position:fixed;left:50%;top:31%;transform:translateX(-50%);z-index:2147483000;white-space:nowrap;padding:10px 18px;border-radius:99px;background:rgba(8,10,14,.92);border:2px solid rgba(255,210,63,.85);animation:debPill 1.6s ease-in-out infinite;color:#fff;font:800 14px Nunito,system-ui,sans-serif;letter-spacing:.3px;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.4)';
         const ks = document.createElement('style'); ks.textContent = '@keyframes debPill{0%,100%{opacity:1}50%{opacity:.6}}'; pillEl.appendChild(ks); document.body.appendChild(pillEl); }
       if (!on && pillEl) { pillEl.remove(); pillEl = null; }
