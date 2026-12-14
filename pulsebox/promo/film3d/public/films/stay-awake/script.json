@@ -29,7 +29,8 @@
    "cap": "Christmas Eve. Eleven fifty-nine. Sudden death.",
    "gap": 0,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.6
   },
   {
    "id": "h2",
@@ -94,7 +95,8 @@
    "cap": "The plan: Penalty Shootout. Two players, one laptop.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.244
   },
   {
    "id": "s5",
@@ -104,7 +106,8 @@
    "cap": "Arrows aim. Hold space, let go: shoot!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.358
   },
   {
    "id": "s6",
@@ -114,7 +117,8 @@
    "cap": "Goal! Then swap. Five kicks each.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.481
   },
   {
    "id": "s7",
@@ -157,7 +161,8 @@
    "cap": "Wide awake, Finn saved it. Then scored: four, four.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.44
   },
   {
    "id": "s12",
@@ -167,7 +172,8 @@
    "cap": "Eleven fifty-nine. Sudden death. Hazel shoots first...",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.312
   },
   {
    "id": "s13",
@@ -188,7 +194,8 @@
    "cap": "She held it too long. Way over!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.426
   },
   {
    "id": "s15",
@@ -198,7 +205,8 @@
    "cap": "Then Finn, half asleep, barely tapped space.",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.0
   },
   {
    "id": "s16",
@@ -208,7 +216,8 @@
    "cap": "A sleepy little chip. Goal! Finn wins!",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.913
   },
   {
    "id": "s17",
@@ -273,7 +282,8 @@
    "cap": "Penalty Shootout is free on Pulsebox.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.59
   },
   {
    "id": "n91",

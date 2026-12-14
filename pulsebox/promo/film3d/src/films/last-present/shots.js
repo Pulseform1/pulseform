@@ -312,9 +312,9 @@ export async function makeShots(renderer, tl) {
     // sparks white, blue, then pink and orange; she lets go: SUPER DRIFT!, the flame)
     drift(lt, sh, t) {
       const cam = use(G), D = sh.dur, ho = wordAt(sh, "s10", /^hold/i, 0.35), lg = wordAt(sh, "s10", /^go/i, 0.75);
-      const u = tmap([[0, -2.6], [ho, -1.45], [lg, 0.15], [D, 0.15 + (D - lg) * 0.8]])(lt);
+      const u = tmap([[0, -2.2], [ho, -1.45], [lg, 0.15], [D, 0.15 + (D - lg) * 0.8]])(lt);
       const DZT = DZF; arena(t, { cellList: loose([13, 14, 16]) }); const S0 = place(dz, DZT, u, { drift: [-1.3, 0.2, -1], boost: [0.2, 1.15] }); hk.visible = false; sparkFx(DZT, u, -1.3, 0.2, 7); done();
-      const k = ease(clamp(lt / D)), [cp] = chase(dz, lerp(2.2, 3.4, k), lerp(-4.6, -4.0, k), lerp(2.3, 2.5, k)); aim(cam, cp, bpos(dz).add(V(0, 0.3, 0)).addScaledVector(dz.userData.fwd(), 1.2), 50); hand(cam, 0.03, lt);
+      const k = ease(clamp(lt / D)), [cp] = chase(dz, lerp(3.2, 3.4, k), lerp(-4.2, -4.0, k), lerp(2.4, 2.5, k)); aim(cam, cp, bpos(dz).add(V(0, 0.3, 0)).addScaledVector(dz.userData.fwd(), lerp(0.4, 1.2, k)), 50); hand(cam, 0.03, lt);
       seat(dz, daisyHi, { expr: lt < ho ? "smug" : u > 0.2 ? "laugh" : "determined", armA: [1.7, 0.6], armB: [1.2, 0.5] });
       hud({ timer: tStr(31 - lt), sc: [260, 335], cells: [26, 31] });
       // the key she holds (D, a hard right... here A: a hard left on W A S D), drawn big, then let go
@@ -387,7 +387,7 @@ export async function makeShots(renderer, tl) {
     time(lt, sh, t) {
       const cam = use(G), D = sh.dur, u = 5.25 - 0.2 + lt * 0.4; finalScene(t, u);
       aim(cam, ap(560, 640, 6.5), ap(930, 620, 0), 50); seat(dz, daisy, { expr: "laugh" }); seat(hk, hank, { expr: "shock" });
-      finalHud(Math.min(u, 5.25)); banner("TIME!", "", "#ffffff", lt + 0.15, H * 0.36, 170, D + 0.5); flash(0.4 * (1 - lt / 0.2));
+      finalHud(5.25); banner("TIME!", "", "#ffffff", lt + 0.15, H * 0.36, 170, D + 0.5); flash(0.4 * (1 - lt / 0.2));
       return R0({ capY: H * 0.8 });
     },
     // 17. Daisy wins, by five points! (the game's results: P1 wins!, the table, 390 to 385)

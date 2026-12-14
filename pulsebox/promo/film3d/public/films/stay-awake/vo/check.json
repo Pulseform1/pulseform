@@ -3,11 +3,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.59,
-  "rate": 2.98,
-  "sim": 0.91,
-  "pesq": 3.78,
-  "heard": "christmas eve eleven fifty nine match point"
+  "wp": 0.62,
+  "rate": 2.31,
+  "sim": 0.911,
+  "pesq": 3.77,
+  "heard": "christmas eve eleven fifty nine sudden death"
  },
  "h2": {
   "note": "clean",
@@ -63,31 +63,31 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.61,
-  "rate": 3.33,
-  "sim": 0.884,
-  "pesq": 3.94,
-  "heard": "the plan flop hoops two players one keyboard"
+  "wp": 0.57,
+  "rate": 3.14,
+  "sim": 0.886,
+  "pesq": 3.98,
+  "heard": "the plan penalty shoot out two players one laptop"
  },
  "s5": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.49,
-  "rate": 3.41,
-  "sim": 0.866,
-  "pesq": 4.02,
-  "heard": "one button each jump and swing"
+  "wp": 0.66,
+  "rate": 3.5,
+  "sim": 0.874,
+  "pesq": 3.97,
+  "heard": "arrows aim hold space let go shoot"
  },
  "s6": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.8,
-  "rate": 3.66,
-  "sim": 0.883,
-  "pesq": 3.78,
-  "heard": "grab the ball press again shoot"
+  "wp": 0.7,
+  "rate": 2.9,
+  "sim": 0.891,
+  "pesq": 3.89,
+  "heard": "goal then swap five kicks each"
  },
  "s7": {
   "note": "clean",
@@ -121,23 +121,23 @@
  },
  "s11": {
   "note": "clean",
-  "lit": 0.981,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.3,
-  "rate": 3.14,
-  "sim": 0.86,
-  "pesq": 4.27,
-  "heard": "wide awake fin tied it four four"
+  "wp": 0.45,
+  "rate": 2.97,
+  "sim": 0.917,
+  "pesq": 4.12,
+  "heard": "wide awake finn saved it then scored four four"
  },
  "s12": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.64,
-  "rate": 2.92,
-  "sim": 0.928,
-  "pesq": 3.85,
-  "heard": "eleven fifty nine moon gravity hazel has the ball"
+  "wp": 0.62,
+  "rate": 2.99,
+  "sim": 0.91,
+  "pesq": 3.99,
+  "heard": "eleven fifty nine sudden death hazel shoots first"
  },
  "s13": {
   "note": "clean",
@@ -153,31 +153,31 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.37,
-  "rate": 3.03,
-  "sim": 0.899,
-  "pesq": 3.92,
-  "heard": "finn half asleep just pressed up"
+  "wp": 0.86,
+  "rate": 3.63,
+  "sim": 0.865,
+  "pesq": 4.24,
+  "heard": "she held it too long way over"
  },
  "s15": {
   "note": "clean",
-  "lit": 1.0,
+  "lit": 0.955,
   "extra": [],
-  "wp": 0.31,
-  "rate": 2.08,
-  "sim": 0.883,
-  "pesq": 3.53,
-  "heard": "steal a long floating shot"
+  "wp": 0.48,
+  "rate": 2.89,
+  "sim": 0.913,
+  "pesq": 3.72,
+  "heard": "then finn half asleep barely tap space"
  },
  "s16": {
   "note": "clean",
-  "lit": 0.963,
+  "lit": 0.982,
   "extra": [],
-  "wp": 0.37,
-  "rate": 1.92,
-  "sim": 0.841,
-  "pesq": 3.56,
-  "heard": "bucket fin wins"
+  "wp": 0.61,
+  "rate": 3.06,
+  "sim": 0.843,
+  "pesq": 3.97,
+  "heard": "asleepy little chip goal fin wins"
  },
  "s17": {
   "note": "clean",
@@ -231,13 +231,13 @@
  },
  "n90": {
   "note": "clean",
-  "lit": 0.96,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.76,
-  "rate": 3.53,
-  "sim": 0.887,
-  "pesq": 3.56,
-  "heard": "flop hoops is free on pulls box"
+  "wp": 0.45,
+  "rate": 2.56,
+  "sim": 0.928,
+  "pesq": 3.7,
+  "heard": "penalty shoot out is free on pulse box"
  },
  "n91": {
   "note": "clean",

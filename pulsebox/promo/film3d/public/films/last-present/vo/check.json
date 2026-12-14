@@ -33,10 +33,10 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.48,
-  "rate": 3.04,
-  "sim": 0.93,
-  "pesq": 3.88,
+  "wp": 0.59,
+  "rate": 3.16,
+  "sim": 0.922,
+  "pesq": 3.95,
   "heard": "its christmas eve the family arena rush final"
  },
  "s2": {
@@ -101,13 +101,13 @@
  },
  "s10": {
   "note": "clean",
-  "lit": 1.0,
+  "lit": 0.962,
   "extra": [],
-  "wp": 0.72,
-  "rate": 4.15,
-  "sim": 0.87,
-  "pesq": 3.88,
-  "heard": "but daisy knows a trick hold a hard turn to drift let go for a boost"
+  "wp": 0.58,
+  "rate": 3.54,
+  "sim": 0.898,
+  "pesq": 3.93,
+  "heard": "but daisy knows a trick hold a hard turnd adrift let go for a boost"
  },
  "s11": {
   "note": "clean",
@@ -123,11 +123,11 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.8,
-  "rate": 4.42,
-  "sim": 0.91,
-  "pesq": 3.99,
-  "heard": "a gold cell drops in the middle grandpa goes for it"
+  "wp": 0.75,
+  "rate": 3.6,
+  "sim": 0.899,
+  "pesq": 4.0,
+  "heard": "a gold cell drops right in the middle grandpa goes for it"
  },
  "s14": {
   "note": "clean",

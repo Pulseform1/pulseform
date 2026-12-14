@@ -55,8 +55,8 @@ export function gameMaps(tl) {
   seg("thump", (sh, D) => [{ run: "G", a: 0, b: D, keys: [[0, FREEZE - 0.25], [D, FREEZE + 0.35]], quiet: D }]);
   seg("over", (sh, D, w) => { const wy = w("s14", /^way/i, 0.65) - 0.05, ov = w("s14", /^over/i, 0.85);
     return [{ run: "G", a: 0, b: D, keys: [[0, FREEZE + 0.35], [wy, 3.6], [ov + 0.05, 3.96], [D, 3.96 + (D - ov - 0.05) * 0.8]] }]; });
-  seg("steal", (sh, D, w) => { const tp = w("s15", /^tapped/i, 0.75); return [{ run: "G", a: 0, b: D, keys: [[0, 5.35], [tp, 6.3], [D, 6.3 + (D - tp) * 0.4]] }]; });
-  seg("win", (sh, D, w) => { const go = w("s16", /^goal/i, 0.6), fw = w("s16", /^finn/i, 0.75) - 0.05, st = M.steal && M.steal[0].keys, g0 = st ? st[st.length - 1][1] : 6.36;
+  seg("steal", (sh, D, w) => { const tp = w("s15", /^tap/i, 0.75); return [{ run: "G", a: 0, b: D, keys: [[0, 5.35], [tp, 6.3], [D, 6.3 + (D - tp) * 0.4]] }]; });
+  seg("win", (sh, D, w) => { const go = w("s16", /^goal/i, 0.6), fw = w("s16", /^fin/i, 0.75) - 0.05, st = M.steal && M.steal[0].keys, g0 = st ? st[st.length - 1][1] : 6.36;
     return [{ run: "G", a: 0, b: fw, keys: [[0, g0], [go, 7.24], [fw, 7.24 + (fw - go)]] }, { run: "G", a: fw, b: D, keys: [[fw, 8.86], [D, 8.86 + (D - fw)]] }]; });
   return M;
 }

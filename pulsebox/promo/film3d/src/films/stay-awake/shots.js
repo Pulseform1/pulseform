@@ -294,7 +294,7 @@ export async function makeShots(renderer, tl) {
     // 18. Then Finn, half asleep, barely tapped space. (Finn, eyes half shut; the keyboard: his finger flops onto Space)
     steal(lt, sh) {
       const cam = use(G), D = sh.dur; G.setClock(23, 59); noCat(); G.setOrnament(1, 5);
-      const ba = wordAt(sh, "s15", /^barely/i, 0.2) - 0.1, tp = wordAt(sh, "s15", /^tapped/i, 0.75);
+      const ba = wordAt(sh, "s15", /^barely/i, 0.2) - 0.1, tp = wordAt(sh, "s15", /^tap/i, 0.75);
       const [run, st] = gs("steal", lt), ks = keyState(run, st); scr(run, st);
       if (lt < ba) { const k = ease(clamp(lt / ba)), fp = FH(); close(cam, fp, k, -0.25);
         kids(lt, { h: { expr: "shock", look: [0.1, 1] }, f: { expr: "sleepy", look: [-0.2, -1], tilt: 0.14 + 0.03 * Math.sin(lt * 2) } }); kit.zzz(FH().add(V(0.2, 0.25, 0)), lt);
@@ -310,7 +310,7 @@ export async function makeShots(renderer, tl) {
     // PLAYER 2 WINS)
     win(lt, sh) {
       const cam = use(G), D = sh.dur; G.setClock(23, 59); noCat(); G.setOrnament(1, 5);
-      const fw = wordAt(sh, "s16", /^finn/i, 0.75) - 0.05;
+      const fw = wordAt(sh, "s16", /^fin/i, 0.75) - 0.05;
       const S = scrAt("win", lt);
       if (lt < fw) { screenView(cam, ease(clamp(lt / fw)), 0, 1.5, 1.38); who("f", "h", (lt - 0.1) / 0.3, S); return R0({ capY: H * 0.86 }); }
       screenView(cam, ease(clamp((lt - fw) / (D - fw))), 0, 1.44, 1.36); kit.confetti(lt - fw, clamp((lt - fw) * 3));
