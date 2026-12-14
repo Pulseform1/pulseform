@@ -31,7 +31,7 @@
   const curW = () => { const o = owned(); return o[ME.wi % o.length]; };
   function mkVeh(i, p) { return { id: i + 1, k: p.k, pad: p, x: p.x, y: p.y, z: p.z, yaw: p.yaw, pitch: 0, roll: 0, vx: 0, vy: 0, vz: 0, sp: 0, hp: VEH[p.k].hp, drv: 0, dead: 0, cd: 0, cd2: 0, cd3: 0, tur: p.yaw, tp: 0, air: false, ramT: 0, rot: 0, side: 1 }; }
   function newMatch(cfg) {
-    G = { mode: cfg.mode, seed: cfg.seed, t: 0, left: cfg.time || 0, mission: cfg.mission || null, vehs: LM.pads.map((p, i) => mkVeh(i, p)), projs: [], chain: [], calls: [], blocks: {}, combo: 0, comboT: 0, score: 0,
+    G = { mode: cfg.mode, seed: cfg.seed, t: 0, left: cfg.time || 0, mission: cfg.mission != null ? cfg.mission : null, vehs: LM.pads.map((p, i) => mkVeh(i, p)), projs: [], chain: [], calls: [], blocks: {}, combo: 0, comboT: 0, score: 0,
       stat: { n: 0, cash: 0, big: 0, fall: 0, veh: 0 }, over: false, prog: 0, cfg, fires: [], log: [], sp: cfg.mode === 'team' ? LM.fort[(cfg.seat || 0) % 2 ? 'B' : 'A'] : null };
     ME.veh = null; ME.wi = 0; spawnMe(cfg.seat || 0);
   }
