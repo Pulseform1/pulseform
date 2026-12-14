@@ -72,3 +72,8 @@ then trigger the alarm and race), and tools you unlock and upgrade.
 - Explosion radius on a test wall is clearly larger than before.
 - A car driven at a wooden house goes through; driven at a concrete wall it stops and takes damage.
 - Online: one player shooting another takes their health down on the victim's screen.
+
+## Done (this round)
+
+- Ground never breaks; explosions about 70% bigger; crashes plough through and keep momentum; bullets hurt players (head x2, hit marker, red edges).
+- 13 vehicles: light, battle and heavy tanks; scout, attack and twin-rotor heavy helicopters; interceptor, fighter and bomber jets; hatchback, pickup and armoured truck; attack boat. Spawn menu shows all of them with pictures.
