@@ -52,13 +52,6 @@ function wdBuild() {
     },
   };
 }
-// jitter a geometry's vertices with noise (rocks, island undersides); returns a new non-indexed geometry
-function wdRough(g, amt, seed) {
-  g = wdNI(g).clone(); const p = g.attributes.position.array, h = (x, y, z) => { const s = Math.sin(x * 12.99 + y * 78.23 + z * 37.71 + seed) * 43758.55; return s - Math.floor(s) - .5; };
-  for (let i = 0; i < p.length; i += 3) { const x = p[i], y = p[i + 1], z = p[i + 2], k = amt * h(Math.round(x * 50) / 50, Math.round(y * 50) / 50, Math.round(z * 50) / 50); p[i] += x * k; p[i + 1] += y * k * .6; p[i + 2] += z * k; }
-  g.computeVertexNormals(); return g;
-}
-
 /* ---------- terrain heightfield ---------- */
 function wdAxis(half, inner, N, f) {
   let nOut = Math.max(2, Math.round(N * (1 - f) / 2)); const nIn = N - 2 * nOut;
@@ -784,28 +777,6 @@ function wdDestStep(dt, cam) {
 function wdChunk(p, v, s, col) {
   const c = WD.ch[WD.chN++ % WD.ch.length]; c.p.copy(p); c.v.copy(v); c.s = s; c.live = true; c.ang = R() * 6; c.w = rr(-3, 3); c.ax.set(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize();
   WD.km.rock.setColorAt(c.i, col); WD.km.rock.instanceColor.needsUpdate = true;
-}
-
-/* ---------- custom destructible meshes: arches (tube along a curve) ---------- */
-function wdArchGeo(p0, p1, rise, tube) {
-  const mid = p0.clone().lerp(p1, .5); mid.y = Math.max(p0.y, p1.y) + rise;
-  const q0 = p0.clone().lerp(mid, .5), q1 = p1.clone().lerp(mid, .5); q0.y = mid.y - rise * .12; q1.y = mid.y - rise * .12;
-  const curve = new THREE.CatmullRomCurve3([p0, q0, mid, q1, p1]);
-  const g = new THREE.TubeGeometry(curve, 24, tube, 8, false);
-  const pos = g.attributes.position.array; for (let i = 0; i < pos.length; i += 3) { const k = Math.sin(pos[i] * .21 + pos[i + 2] * .17) * Math.sin(pos[i + 1] * .3) * tube * .18; pos[i] += k; pos[i + 1] += k * .5; pos[i + 2] -= k; }
-  g.computeVertexNormals(); return { g, curve };
-}
-// a rock arch (or natural bridge) from p0 to p1; destructible unless o.solid
-function wdArch(p0, p1, rise, tube, col, o = {}) {
-  const { g, curve } = wdArchGeo(p0, p1, rise, tube), c = wdC(col);
-  const m = new THREE.Mesh(wdOwn(g), WD.archMat || (WD.archMat = wdOwn(new THREE.MeshStandardMaterial({ roughness: .95, metalness: 0, flatShading: true }))));
-  const cg = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < cg.length; i += 3) { const v = .85 + .25 * Math.sin(g.attributes.position.array[i + 1] * .35); cg[i] = c.r * v; cg[i + 1] = c.g * v; cg[i + 2] = c.b * v; }
-  g.setAttribute('color', new THREE.BufferAttribute(cg, 3)); m.material.vertexColors = true;
-  m.castShadow = m.receiveShadow = true; WD.root.add(m);
-  const len = curve.getLength(), n = Math.max(4, Math.ceil(len / (tube * 1.4))), pts = curve.getSpacedPoints(n);
-  const d = o.solid ? null : wdDest('arch', (p0.x + p1.x) / 2, Math.min(p0.y, p1.y), (p0.z + p1.z) / 2, rise, len / 2, o.hp || 900, { mesh: m, pts, cr: tube * .8, mcol: c, col: new THREE.Color(col).getHex() });
-  for (const p of pts) wdSph(p.x, p.y, p.z, tube * 1.05, d);
-  return { mesh: m, curve, pts, top: pts[Math.floor(pts.length / 2)], d };
 }
 
 /* ---------- frozen lakes: ice sheets that crack and break into floes ---------- */
