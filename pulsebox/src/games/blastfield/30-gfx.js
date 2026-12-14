@@ -241,7 +241,7 @@
     const c = X.camera.position, LR = loadR(); if (!X.parked) X.parked = new Set();
     if (X.parked.size && ((X.pkc = (X.pkc || 0) + 1) % 8 === 0 || X.loadN)) for (const k of X.parked) if (cdist(k, c) < LR) { X.parked.delete(k); dirty.add(k); }
     if (!X.subLod) X.subLod = new Map(); if (SUBC.size && (X.lodc = (X.lodc || 0) + 1) % 10 === 0) { const R = subR(); for (const [k, was] of X.subLod) if ((cdist(k, c) < R) !== was && !dirty.has(k) && X.chunks.has(k)) dirty.add(k); }
-    if (!dirty.size) return; for (const k of dirty) if (cdist(k, c) > LR) { dirty.delete(k); X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } }
+    if (!dirty.size && !X.mjob) return; for (const k of dirty) if (cdist(k, c) > LR) { dirty.delete(k); X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } }
     if (!dirty.size && !X.mjob) return; const t0 = performance.now(); let arr = null, ai = 0;
     for (;;) { if (X.mjob && dirty.has(X.mjob.key)) X.mjob = null;
       if (!X.mjob) { if (!dirty.size) break;
