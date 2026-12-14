@@ -308,10 +308,27 @@ const GAME = {
   const dmg = new Map(), dirty = new Set();
   const I = (x, y, z) => x + NX * (z + NZ * y);
   const getB = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? 0 : W[x + NX * (z + NZ * y)];
+  /* ----- small blocks: a block that is only partly broken is cut into 3 x 3 x 3 small blocks (17 cm). SUB holds, for each
+     such block, a mask of which of its 27 small blocks are left (bit sx + 3 sz + 9 sy); whole blocks are not in it, so the
+     untouched world costs nothing extra. SUBC lists them per chunk for drawing ----- */
+  const SUB = new Map(), SUBC = new Map(), FULL = 134217727, S3 = BS / 3;
+  const pc27 = m => { m = m - ((m >> 1) & 0x55555555); m = (m & 0x33333333) + ((m >> 2) & 0x33333333); return (((m + (m >> 4)) & 0xF0F0F0F) * 0x1010101) >>> 24; };
+  const ckOf = (x, y, z) => (x >> 5) + CXN * ((z >> 5) + CZN * (y >> 5));
+  const subIx = (x, y, z, wx, wy, wz) => { const a = Math.min(2, Math.max(0, Math.floor((wx / BS - x) * 3))), b = Math.min(2, Math.max(0, Math.floor((wy / BS - y) * 3))), c = Math.min(2, Math.max(0, Math.floor((wz / BS - z) * 3))); return a + 3 * c + 9 * b; };
+  function subSet(i, x, y, z, mask) { if (!SUB.has(i)) { const k = ckOf(x, y, z); let s = SUBC.get(k); if (!s) SUBC.set(k, s = new Set()); s.add(i); } SUB.set(i, mask); }
+  function subDel(i, x, y, z) { if (SUB.delete(i)) { const k = ckOf(x, y, z), s = SUBC.get(k); if (s) { s.delete(i); if (!s.size) SUBC.delete(k); } } }
+  // the small blocks of one block in order of distance from each one, for bullets chipping outward from where they hit
+  const SORD = []; for (let k0 = 0; k0 < 27; k0++) { const d = k => { const a = k % 3 - k0 % 3, b = ((k / 3) | 0) % 3 - ((k0 / 3) | 0) % 3, c = ((k / 9) | 0) - ((k0 / 9) | 0); return a * a + b * b + c * c; }; SORD.push(Array.from({ length: 27 }, (_, k) => k).sort((a, b) => d(a) - d(b) || a - b)); }
   // is there a block at this point (metres)? Under the world counts as solid
-  const solidAt = (wx, wy, wz) => { if (wy < 0) return true; const x = Math.floor(wx / BS), y = Math.floor(wy / BS), z = Math.floor(wz / BS); return (x < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? false : W[x + NX * (z + NZ * y)] !== 0; };
+  const solidAt = (wx, wy, wz) => { if (wy < 0) return true; const x = Math.floor(wx / BS), y = Math.floor(wy / BS), z = Math.floor(wz / BS); if (x < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) return false; const i = x + NX * (z + NZ * y); if (W[i] === 0) return false; if (!SUB.size) return true;
+    const sm = SUB.get(i); return sm === undefined || ((sm >> subIx(x, y, z, wx, wy, wz)) & 1) === 1; };
   // the top of the highest block at or under a height (metres), for standing things on the ground
-  function topAt(wx, wz, fromY) { const x = Math.floor(wx / BS), z = Math.floor(wz / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ) return 0; let y = Math.min(NY - 1, Math.floor(fromY / BS)); for (; y >= 0; y--) if (W[x + NX * (z + NZ * y)]) return (y + 1) * BS; return 0; }
+  function topAt(wx, wz, fromY) { const x = Math.floor(wx / BS), z = Math.floor(wz / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ) return 0; let y = Math.min(NY - 1, Math.floor(fromY / BS));
+    for (; y >= 0; y--) { const i = x + NX * (z + NZ * y); if (!W[i]) continue; const sm = SUB.size ? SUB.get(i) : undefined; if (sm === undefined) return (y + 1) * BS;
+      const k0 = subIx(x, y, z, wx, 0, wz) % 9; for (let sy = 2; sy >= 0; sy--) if ((sm >> (k0 + 9 * sy)) & 1) return (y + (sy + 1) / 3) * BS; }
+    return 0; }
+  // the ground can be dug about 2 m (4 blocks) under where it was; deeper is bedrock
+  const GDEEP = 4, digOk = (x, y, z) => y >= GD[x + z * NX];
   function markDirty(x, y, z) {
     const cx = x >> 5, cy = y >> 5, cz = z >> 5, lx = x & 31, ly = y & 31, lz = z & 31; dirty.add(cx + CXN * (cz + CZN * cy));
     if (lx === 0 && cx > 0) dirty.add(cx - 1 + CXN * (cz + CZN * cy)); else if (lx === 31 && cx < CXN - 1) dirty.add(cx + 1 + CXN * (cz + CZN * cy));
@@ -323,23 +340,39 @@ const GAME = {
      Returns what happened: n blocks gone, their cash, a sample of them for debris, fuel that went up, and the pieces left hanging (isl). */
   function rmCell(i, x, y, z, out) {
     const m = W[i]; W[i] = 0; out.n++; out.val += MAT[m].val | 0; out.cells.push(i); if (out.rem.length < 3000) out.rem.push(i, m);
-    if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); markDirty(x, y, z);
+    if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z);
+  }
+  // take small blocks out of one block; a block with three or fewer small blocks left crumbles away entirely
+  function subApply(i, x, y, z, mask, nm, out) {
+    if (pc27(nm) <= 3) { rmCell(i, x, y, z, out); return; }
+    const gone = pc27(mask) - pc27(nm), m = W[i]; out.chip += gone; out.cval += (MAT[m].val | 0) * gone / 27; if (out.chips.length < 1200) out.chips.push(i, m, gone); subSet(i, x, y, z, nm); markDirty(x, y, z);
+  }
+  // a blast's edge passes through this block: only the small blocks inside the blast go
+  function carveSub(i, x, y, z, cx, cy, cz, rr, out) {
+    const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL, r2 = rr * rr; let nm = mask;
+    for (let k = 0; k < 27; k++) { if (!((nm >> k) & 1)) continue; const ex = x + (k % 3 + .5) / 3 - cx, ez = z + (((k / 3) | 0) % 3 + .5) / 3 - cz, ey = y + (((k / 9) | 0) + .5) / 3 - cy; if (ex * ex + ey * ey + ez * ez <= r2) nm &= ~(1 << k); }
+    // a nick of only a few small blocks off a whole block is not worth the extra faces: the block stays whole
+    if (nm !== mask && !(mask === FULL && pc27(nm) >= 24)) subApply(i, x, y, z, mask, nm, out);
   }
   function blast(cx, cy, cz, r, weak, out) {
     const R = r * 1.6, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(NX - 1, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(NY - 1, Math.ceil(cy + R)), z0 = Math.max(0, Math.floor(cz - R)), z1 = Math.min(NZ - 1, Math.ceil(cz + R));
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
-      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if (M.ter || (weak && !M.weak)) continue; const rr = r * M.soft, dx = x + .5 - cx; if (dx * dx + dy * dy + dz * dz <= rr * rr) rmCell(base + x - x0, x, y, z, out); } }
+      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if ((weak && !M.weak) || (M.ter && !digOk(x, y, z))) continue; const rr = r * M.soft; if (rr <= 0) continue; const dx = x + .5 - cx, d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 >= (rr + .87) * (rr + .87)) continue; const d = Math.sqrt(d2); if (d + .87 <= rr) rmCell(base + x - x0, x, y, z, out); else carveSub(base + x - x0, x, y, z, cx, cy, cz, rr, out); } }
   }
   function applyEdit(e) {
-    const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0 }; worldEdits++;
+    const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0, chip: 0, cval: 0, chips: [] }; worldEdits++;
     if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5] === 1 || e[5] === 3, out);
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
+    // a bullet chips small blocks off outward from where it hit, more the softer the block; ground is three times as tough
     else if (e[0] === 'b') { const x = e[1], y = e[2], z = e[3]; if (x >= 0 && y > 0 && z >= 0 && x < NX && y < NY && z < NZ) { const i = I(x, y, z), m = W[i];
-      if (m && MAT[m].soft > 0 && !MAT[m].ter) { const d = (dmg.get(i) || 0) + e[4]; if (d >= MAT[m].hp) rmCell(i, x, y, z, out); else { dmg.set(i, d); out.hit = 1; } } } }
+      if (m && MAT[m].soft > 0 && (!MAT[m].ter || digOk(x, y, z))) { const c = (dmg.get(i) || 0) + e[4] * 9 / (MAT[m].hp * (MAT[m].ter ? 3 : 1)), n = Math.floor(c), mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL;
+        if (n >= pc27(mask) - 3) rmCell(i, x, y, z, out); else { dmg.set(i, c - n); out.hit = 1; if (n > 0) { const ord = SORD[e[5] >= 0 && e[5] < 27 ? e[5] | 0 : 13]; let nm = mask, left = n; for (let q = 0; q < 27 && left > 0; q++) if ((nm >> ord[q]) & 1) { nm &= ~(1 << ord[q]); left--; } subApply(i, x, y, z, mask, nm, out); } } } } }
     // ['p', id, cells, mats]: a fallen piece settling as rubble, written back into the world (only into empty space)
     else if (e[0] === 'p') { const C = e[2], M = e[3]; for (let k = 0; k < C.length; k++) { const i = C[k]; if (W[i] || !(M[k] > 0 && M[k] < 64) || TER[M[k]]) continue; W[i] = M[k]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; markDirty(r - z * NX, y, z); } }
     if (out.cells.length) collapse(out);
+    out.n += Math.floor(out.chip / 27); out.val += Math.floor(out.cval);
     return out;
   }
   // after blocks go: anything that no longer reaches the ground comes away as a piece. A search runs from each neighbour of
@@ -360,7 +393,7 @@ const GAME = {
             W[j] = m | 192; comp.push(j); stack.push(j); }
           if (held) break; }
         if (held) { for (let q = 0; q < comp.length; q++) { W[comp[q]] &= 191; seen.push(comp[q]); } }
-        else { const mats = new Uint8Array(comp.length); for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); markDirty(x, y, z); }
+        else { const mats = new Uint8Array(comp.length); for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
           out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); } } }
     for (let q = 0; q < seen.length; q++) W[seen[q]] &= 63;
   }
@@ -378,7 +411,7 @@ const GAME = {
         const small = comp.length <= lim && !ground; for (let q = 0; q < comp.length; q++) W[comp[q]] &= 63;
         if (small) for (let q = 0; q < comp.length; q++) { const i = comp[q], y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; rmCell(i, r - z * NX, y, z, out); } } }
   }
-  function worldHash() { let h = 2166136261; for (let i = 0; i < W.length; i++) { const v = W[i]; if (v) h = Math.imul(h ^ (v + i), 16777619); } return h >>> 0; }
+  function worldHash() { let h = 2166136261; for (let i = 0; i < W.length; i++) { const v = W[i]; if (v) h = Math.imul(h ^ (v + i), 16777619); } let s = 0; for (const [i, m] of SUB) s = (s + Math.imul(m ^ i, 2654435761) + (i >>> 3)) >>> 0; return (h ^ s) >>> 0; }
   // a straight line through the blocks (metres): the first block it meets, where, and the face it came in through
   function ray(ox, oy, oz, dx, dy, dz, max) {
     let x = Math.floor(ox / BS), y = Math.floor(oy / BS), z = Math.floor(oz / BS); const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
@@ -386,9 +419,22 @@ const GAME = {
     let tx = dx ? ((dx > 0 ? (x + 1) * BS - ox : ox - x * BS) / Math.abs(dx)) : 1e9, ty = dy ? ((dy > 0 ? (y + 1) * BS - oy : oy - y * BS) / Math.abs(dy)) : 1e9, tz = dz ? ((dz > 0 ? (z + 1) * BS - oz : oz - z * BS) / Math.abs(dz)) : 1e9, t = 0, ax = 1;
     for (let n = 0; n < 900 && t <= max; n++) {
       if (y < 0) return { t, x, y, z, m: 1, nx: 0, ny: 1, nz: 0, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t };
-      if (x >= 0 && z >= 0 && x < NX && y < NY && z < NZ) { const m = W[x + NX * (z + NZ * y)]; if (m) return { t, x, y, z, m, nx: ax === 0 ? -sx : 0, ny: ax === 1 ? -sy : 0, nz: ax === 2 ? -sz : 0, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t }; }
+      if (x >= 0 && z >= 0 && x < NX && y < NY && z < NZ) { const ci = x + NX * (z + NZ * y), m = W[ci]; if (m) { const sm = SUB.size ? SUB.get(ci) : undefined;
+          if (sm === undefined) { const px = ox + dx * t, py = oy + dy * t, pz = oz + dz * t, nx = ax === 0 ? -sx : 0, ny = ax === 1 ? -sy : 0, nz = ax === 2 ? -sz : 0; return { t, x, y, z, m, nx, ny, nz, px, py, pz, sub: subIx(x, y, z, px - nx * .01, py - ny * .01, pz - nz * .01) }; }
+          const hs = subRay(x, y, z, m, sm, ox, oy, oz, dx, dy, dz, t, ax, t > max ? t : max); if (hs) return hs; } }
       if (tx < ty && tx < tz) { t = tx; tx += tdx; x += sx; ax = 0; } else if (ty < tz) { t = ty; ty += tdy; y += sy; ax = 1; } else { t = tz; tz += tdz; z += sz; ax = 2; }
     }
+    return null;
+  }
+  // inside a partly broken block: step through its 3 x 3 x 3 small blocks the same way
+  function subRay(cx, cy, cz, m, mask, ox, oy, oz, dx, dy, dz, t0, ax, max) {
+    const px = ox + dx * t0, py = oy + dy * t0, pz = oz + dz * t0, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, bx = cx * BS, by = cy * BS, bz = cz * BS;
+    let x = Math.min(2, Math.max(0, Math.floor((px - bx) / S3))), y = Math.min(2, Math.max(0, Math.floor((py - by) / S3))), z = Math.min(2, Math.max(0, Math.floor((pz - bz) / S3)));
+    const tdx = dx ? Math.abs(S3 / dx) : 1e9, tdy = dy ? Math.abs(S3 / dy) : 1e9, tdz = dz ? Math.abs(S3 / dz) : 1e9;
+    let tx = dx ? t0 + (dx > 0 ? bx + (x + 1) * S3 - px : px - (bx + x * S3)) / Math.abs(dx) : 1e9, ty = dy ? t0 + (dy > 0 ? by + (y + 1) * S3 - py : py - (by + y * S3)) / Math.abs(dy) : 1e9, tz = dz ? t0 + (dz > 0 ? bz + (z + 1) * S3 - pz : pz - (bz + z * S3)) / Math.abs(dz) : 1e9, t = t0;
+    for (let n = 0; n < 9 && t <= max; n++) { if (x < 0 || y < 0 || z < 0 || x > 2 || y > 2 || z > 2) return null; const k = x + 3 * z + 9 * y;
+      if ((mask >> k) & 1) return { t, x: cx, y: cy, z: cz, m, sub: k, nx: ax === 0 ? -sx : 0, ny: ax === 1 ? -sy : 0, nz: ax === 2 ? -sz : 0, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t };
+      if (tx < ty && tx < tz) { t = tx; tx += tdx; x += sx; ax = 0; } else if (ty < tz) { t = ty; ty += tdy; y += sy; ax = 1; } else { t = tz; tz += tdz; z += sz; ax = 2; } }
     return null;
   }
   /* ----- Rustbay: a harbour town on an island, built by code from a seed ----- */
@@ -396,9 +442,13 @@ const GAME = {
   function vnoise(x, z, s) { const xi = Math.floor(x), zi = Math.floor(z), fx = sm(x - xi), fz = sm(z - zi); return lp(lp(hash2(xi, zi, s), hash2(xi + 1, zi, s), fx), lp(hash2(xi, zi + 1, s), hash2(xi + 1, zi + 1, s), fx), fz); }
   const setB = (x, y, z, m) => { if (x >= 0 && y >= 0 && z >= 0 && x < NX && y < NY && z < NZ) W[x + NX * (z + NZ * y)] = m; };
   function box(x0, y0, z0, x1, y1, z1, m) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) setB(x, y, z, m); }
-  function genWorld(seed, map) {
+  // after the world is made: in each column, how deep the ground can be dug (four blocks under the top of the ground)
+  let GD = null;
+  function genWorld(seed, map) { genWorld0(seed, map); if (!GD) GD = new Uint8Array(NXZ);
+    for (let c = 0; c < NXZ; c++) { let y = 0; while (y < NY && TER[W[c + NXZ * y]]) y++; GD[c] = Math.max(1, y - GDEEP); } }
+  function genWorld0(seed, map) {
     if (!W) { W = new Uint8Array(NX * NY * NZ); HM = new Uint8Array(NXZ); } else W.fill(0);
-    dmg.clear(); dirty.clear(); worldSeed = seed; worldEdits = 0;
+    dmg.clear(); dirty.clear(); SUB.clear(); SUBC.clear(); worldSeed = seed; worldEdits = 0;
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), G = 8;
     LM = { pads: [], tg: {}, spawn: [128, G * BS, 196, 0] }; worldMap = MAPS[map] ? map : 'rust';
     if (worldMap !== 'rust') { genAlt(); return; }
@@ -699,7 +749,7 @@ const GAME = {
       LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
     }
   }
-  function countTarget(id) { let n = 0; for (const b of LM.tg[id]) for (let y = b[1]; y <= b[4]; y++) for (let z = b[2]; z <= b[5]; z++) { const base = NX * (z + NZ * y); for (let x = b[0]; x <= b[3]; x++) { const m = W[base + x]; if (m && !TER[m]) n++; } } return n; }
+  function countTarget(id) { let n = 0; for (const b of LM.tg[id]) for (let y = b[1]; y <= b[4]; y++) for (let z = b[2]; z <= b[5]; z++) { const base = NX * (z + NZ * y); for (let x = b[0]; x <= b[3]; x++) { const m = W[base + x]; if (m && !TER[m]) n += SUB.size && SUB.has(base + x) ? pc27(SUB.get(base + x)) / 27 : 1; } } return Math.round(n); }
   /* ---------- you, the vehicles, the weapons and everything that flies. Nothing in here draws: it calls FX, which 30-gfx fills in ---------- */
   const FX = { boom() {}, tracer() {}, beam() {}, edit() {}, hit() {}, vehBoom() {}, splash() {}, mark() {}, kick() {}, snd() {} };
   const q2 = v => Math.round(v * 100) / 100, rnd = () => Math.random();
@@ -759,8 +809,8 @@ const GAME = {
     if (e[0] === 's' && e[5] === 1 && pid === myId && ME.veh && out.n) hurtVeh(ME.veh, Math.min(110, 10 + out.n * .75) / vq(ME.veh, 'ms', 1) * (ME.veh.k === 'tank' ? .5 : 1));
     if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) { FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55); if (e[5] !== 1) partHit(u, e[1], e[2], e[3], e[4] * .14 * blastK(u, e[4])); }
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
-      if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 55 * blastK(v, e[4])); else hurtMe(k * 85, e[1], e[3]); }
-      if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 55 * blastK(u, e[4])); } }
+      if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 40 * blastK(v, e[4])); else hurtMe(k * 85, e[1], e[3]); }
+      if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 40 * blastK(u, e[4])); } }
     if (e[0] === 's' && !e[5] && out.n && isAuth()) { for (let i = 0; i < 80 && G.fires.length < 14; i++) { const a = rnd() * TAU, b = (rnd() - .3) * 1.6, d = e[4] * (1 + rnd() * .9), x = Math.floor((e[1] + Math.cos(a) * Math.cos(b) * d) / BS), y = Math.floor((e[2] + Math.sin(b) * d) / BS), z = Math.floor((e[3] + Math.sin(a) * Math.cos(b) * d) / BS), m = getB(x, y, z); if (m === 5 || m === 14 || m === 24 || m === 28 || m === 29 || m === 30) { G.fires.push({ x, y, z, t: .5 + rnd(), n: 7 }); i += 30; } } }
     if (out.fuel.length && isAuth()) { const f = out.fuel, n = f.length / 3; for (const k of n > 2 ? [0, n >> 1, n - 1] : [0]) G.chain.push({ t: .14 + G.chain.length * .09, x: (f[k * 3] + .5) * BS, y: (f[k * 3 + 1] + .5) * BS, z: (f[k * 3 + 2] + .5) * BS, r: 4.2 }); }
     return out;
@@ -787,7 +837,7 @@ const GAME = {
   /* ----- armour: every vehicle is made of materials of a thickness (in mm of steel). A shot's penetration against the
      thickness where it lands, at the angle it lands, decides how much gets through: a tank's front shrugs off bullets
      and rockets but not a cannon shell; its sides, back and roof are thinner; aircraft and cars are thin all over ----- */
-  const ARM = { tank: { front: 160, side: 70, rear: 40, top: 30, tfront: 190, tside: 90, gun: 60, track: 25 }, car: { front: 5, side: 4, rear: 4, top: 3 },
+  const ARM = { tank: { front: 160, side: 70, rear: 40, top: 30, tfront: 190, tside: 90, gun: 60, track: 60 }, car: { front: 5, side: 4, rear: 4, top: 3 },
     heli: { front: 12, side: 10, rear: 8, top: 8 }, jet: { front: 9, side: 8, rear: 8, top: 7 }, boat: { front: 14, side: 12, rear: 10, top: 8 } };
   const PEN = { shell: 150, hrocket: 55, rocket: 80, torp: 120, bomb: 45, hbomb: 70, mshell: 60, nade: 25, hand: 25, sticky: 90, charge: 200 };
   function armHit(v, x, y, z, dx, dy, dz, pen) {
@@ -798,8 +848,10 @@ const GAME = {
     else if (v.k === 'tank' && h < 1.2 && Math.abs(sd) > 1.3) { zone = 'track'; nx = -d[2]; nz = d[0]; }
     else if (dy < -.6) { zone = 'top'; ny = 1; nx = nz = 0; }
     else if (Math.abs(f) / 2.8 > Math.abs(sd) / 1.8) { zone = f > 0 ? 'front' : 'rear'; nx = d[0]; nz = d[2]; } else { zone = 'side'; nx = -d[2]; nz = d[0]; }
-    const cs = Math.max(.35, Math.abs(dx * nx + dy * ny + dz * nz)), th = A[zone] * ar / cs, k = pen >= th ? 1 : Math.max(.03, Math.pow(pen / th, 2));
-    return { k, zone, th, bounce: k < .2 && v.k === 'tank' };
+    // weak spots: a tank's lower front plate is thinner, and a shot into its engine bay at the back does more harm
+    const low = v.k === 'tank' && zone === 'front' && h < .95, cs = Math.max(.35, Math.abs(dx * nx + dy * ny + dz * nz)), th = A[zone] * ar * (low ? .6 : 1) / cs, k0 = pen >= th ? 1 : Math.max(.03, Math.pow(pen / th, 2));
+    const k = k0 * (v.k === 'tank' && zone === 'rear' && k0 > .5 ? 1.4 : 1), kp = zone === 'track' ? Math.min(1, Math.pow(pen / 25, 2)) : k;
+    return { k, kp, zone, th, bounce: k0 < .2 && v.k === 'tank' };
   }
   // feedback for the shooter when a shot bounces off armour
   // a blast presses on the thinnest armour it can reach (the sides and roof); a big one still wrecks a tank
@@ -838,7 +890,7 @@ const GAME = {
     for (let n = 0; n < (pierce || 1); n++) { const h = ray(ox, oy, oz, dx, dy, dz, 260), hv = FX.shotVeh ? FX.shotVeh(ox, oy, oz, dx, dy, dz, h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, ME.veh) : null;
       { const bd = Math.min(h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, hv ? Math.hypot(hv.x - ox, hv.y - oy, hv.z - oz) : 260), hp = online && n === 0 ? hitPlayer(ox, oy, oz, dx, dy, dz, bd) : null;
         if (hp) { const dmg = Math.min(150, pow * 1.5 * (hp.head ? 2 : 1)); netSend({ t: 'ph', to: hp.id, d: q2(dmg), h: hp.head ? 1 : 0, fx: q2(ox), fz: q2(oz) }); G.hm = .25; G.hmH = hp.head; FX.hit({ px: hp.x, py: hp.y, pz: hp.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 1); FX.snd('click'); end = [hp.x, hp.y, hp.z]; break; } }
-      if (hv) { const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, pow * 3), r2 = Math.min(.95, (.16 + pow * .012) * (hv.v.k === 'jet' || hv.v.k === 'heli' ? 1.7 : 1) * (ME.veh ? 1.35 : 1) * Math.sqrt(am.k)), dmg = pow * .7 * am.k; armNote(am); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); partHit(hv.v, hv.x, hv.y, hv.z, pow * .012 * am.k); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hurtVeh(hv.v, dmg); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: q2(dmg) }); if (am.bounce) { end = [hv.x, hv.y, hv.z]; break; } end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow]); FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
+      if (hv) { const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, Math.min(60, pow * 3)), r2 = Math.min(.95, (.16 + pow * .012) * (hv.v.k === 'jet' || hv.v.k === 'heli' ? 1.7 : 1) * (ME.veh ? 1.35 : 1) * Math.sqrt(am.k)), dmg = pow * .7 * am.k; armNote(am); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); partHit(hv.v, hv.x, hv.y, hv.z, pow * .012 * am.kp); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hurtVeh(hv.v, dmg); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: q2(dmg) }); if (am.bounce) { end = [hv.x, hv.y, hv.z]; break; } end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow, h.sub | 0]); FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
     FX.tracer(o, end, tk); if (online && end) { trQ.push([q2(o[0]), q2(o[1]), q2(o[2]), q2(end[0]), q2(end[1]), q2(end[2]), tk || 3]); if (trQ.length > 8) flushTr(); }
   }
   let trQ = []; function flushTr() { if (trQ.length) { netSend({ t: 'tr', L: trQ }); trQ = []; } }
@@ -854,7 +906,7 @@ const GAME = {
     const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp < .01) return;
     const dx = p.vx / sp, dy = p.vy / sp, dz = p.vz / sp, h = ray(p.x, p.y, p.z, dx, dy, dz, sp * dt + .05);
     if (!P.water && FX.shotVeh && p.t > .04) { const skip = p.src ? G.vehs[p.src - 1] : null, hv = FX.shotVeh(p.x, p.y, p.z, dx, dy, dz, h ? Math.hypot(h.px - p.x, h.py - p.y, h.pz - p.z) : sp * dt + .3, skip);
-      if (hv) { p.x = hv.x - dx * .2; p.y = hv.y - dy * .2; p.z = hv.z - dz * .2; const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, (PEN[p.k] || 40) * Math.sqrt(p.rm || 1)); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, Math.min(1.6, P.r * .38 * Math.sqrt(am.k))); if (p.own) { armNote(am); const dd = P.r * 38 * (p.rm || 1) * am.k; if (!hv.v.drv && isAuth()) hurtVeh(hv.v, dd); partHit(hv.v, hv.x, hv.y, hv.z, P.r * .2 * am.k); netSend({ t: 'vd', id: hv.v.id, d: q2(Math.min(299, dd)), x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), px: q2(dx * P.r * 1.5), pz: q2(dz * P.r * 1.5) }); } return popProj(p); } }
+      if (hv) { p.x = hv.x - dx * .2; p.y = hv.y - dy * .2; p.z = hv.z - dz * .2; const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, (PEN[p.k] || 40) * Math.sqrt(p.rm || 1)); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, Math.min(1.6, P.r * .38 * Math.sqrt(am.k))); if (p.own) { armNote(am); const dd = P.r * 30 * (p.rm || 1) * am.k; if (!hv.v.drv && isAuth()) hurtVeh(hv.v, dd); partHit(hv.v, hv.x, hv.y, hv.z, P.r * .2 * am.kp); netSend({ t: 'vd', id: hv.v.id, d: q2(Math.min(299, dd)), x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), px: q2(dx * P.r * 1.5), pz: q2(dz * P.r * 1.5) }); } return popProj(p); } }
     if (!h) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (!P.water && !P.bounce && !P.stick && p.y < SEA && p.vy < 0 && !solidAt(p.x, p.y, p.z)) { p.y = SEA; popProj(p); } return; }
     p.x = h.px + h.nx * .06; p.y = h.py + h.ny * .06; p.z = h.pz + h.nz * .06;
     if (P.stick) { p.stuck = 1; p.vx = p.vy = p.vz = 0; FX.snd('stick'); }
@@ -1200,11 +1252,15 @@ const GAME = {
   function meshChunk(key) {
     const cx = key % CXN, cz = ((key / CXN) | 0) % CZN, cy = (key / (CXN * CZN)) | 0, x0 = cx * CS, y0 = cy * CS, z0 = cz * CS, old = X.chunks.get(key);
     const P = [[], []], Nn = [[], []], U = [[], []], T = [[], []], Ix = [[], []], o0 = [x0, y0, z0], pos = [0, 0, 0];
+    // partly broken blocks in or next to this chunk: they are left out of the big faces and drawn small block by small block
+    // far away they are drawn as whole blocks (subR); coming closer rebuilds the chunk with its small blocks
+    const det = !!SUB.size && cdist(key, X.camera.position) < subR(); if (SUBC.has(key)) X.subLod.set(key, det); else X.subLod.delete(key);
+    const PS = det ? SUBC.get(key) : null, hasP = det && (!!PS || [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => { const X2 = cx + a, Y2 = cy + b, Z2 = cz + c; return X2 >= 0 && Y2 >= 0 && Z2 >= 0 && X2 < CXN && Y2 < CYN && Z2 < CZN && SUBC.has(X2 + CXN * (Z2 + CZN * Y2)); }));
     let any = false; for (let y = y0; y < y0 + CS && !any; y++) for (let z = z0; z < z0 + CS && !any; z++) { const b = x0 + NX * (z + NZ * y); for (let x = 0; x < CS; x++) if (W[b + x]) { any = true; break; } }
     if (any) for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3;
       for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0;
-        for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], m = W[gx + NX * (gz + NZ * gy)]; let vis = 0;
-          if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0); const n = (nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0) ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)];
+        for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], gi = gx + NX * (gz + NZ * gy); let m = W[gi], vis = 0; if (hasP && m && SUB.has(gi)) m = 0;
+          if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0), oob = nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0; let n = oob ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)]; if (hasP && n && !oob && ny < NY && SUB.has(nx + NX * (nz + NZ * ny))) n = 0;
             if ((n === 0 || (n === 8 && m !== 8)) && X.noAO) vis = m | 65280; else if (n === 0 || (n === 8 && m !== 8)) { // the four corners of this face: darker where neighbours crowd in (soft shading in the creases)
               const L = o0[d] + s + dir, gi = o0[u] + i, gj = o0[v] + j; c3[d] = L;
               c3[u] = gi - 1; c3[v] = gj; const l = occ(); c3[u] = gi + 1; const r = occ(); c3[u] = gi; c3[v] = gj - 1; const b = occ(); c3[v] = gj + 1; const t = occ();
@@ -1222,9 +1278,36 @@ const GAME = {
           const fl = a0 + a2 < a1 + a3;
           if (dir > 0) { if (fl) Ix[g].push(base + 1, base + 2, base + 3, base + 1, base + 3, base); else Ix[g].push(base, base + 1, base + 2, base, base + 2, base + 3); } else { if (fl) Ix[g].push(base + 1, base + 3, base + 2, base + 1, base, base + 3); else Ix[g].push(base, base + 2, base + 1, base, base + 3, base + 2); }
           i += w; } } }
+    if (any && PS) subMesh(PS, P, Nn, U, T, Ix);
     if (old) { X.scene.remove(old); old.geometry.dispose(); X.chunks.delete(key); }
     const n0 = P[0].length / 3, n1 = P[1].length / 3; if (!n0 && !n1) return;
     const m = new THREE.Mesh(blockGeo(P[0].concat(P[1]), Nn[0].concat(Nn[1]), U[0].concat(U[1]), T[0].concat(T[1]), Ix[0], Ix[1], n0), X.mats); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; X.scene.add(m); X.chunks.set(key, m); X.shDirty = true;
+  }
+  // the small blocks of partly broken blocks: a face wherever the small block next to it is gone; crater walls a shade darker
+  function subMesh(PS, P, Nn, U, T, Ix) {
+    const sc = [0, 0, 0], q2 = [0, 0, 0], nb = [0, 0, 0], c = [0, 0, 0], e = [0, 0, 0], pos = [0, 0, 0], F = new Int32Array(162), mk = new Int32Array(9);
+    for (const ci of PS) { const sm = SUB.get(ci), m = W[ci]; if (!m || sm === undefined) continue; const gy = (ci / NXZ) | 0, rr = ci - gy * NXZ, gz = (rr / NX) | 0, gx = rr - gz * NX, g = m === 8 ? 1 : 0, p = P[g];
+      // which faces of which small blocks show, and with what tile
+      F.fill(0);
+      for (let k = 0; k < 27; k++) { if (!((sm >> k) & 1)) continue; sc[0] = k % 3; sc[1] = (k / 9) | 0; sc[2] = ((k / 3) | 0) % 3;
+        for (let d = 0; d < 3; d++) for (let di = 0; di < 2; di++) { const dir = di ? 1 : -1;
+          q2[0] = sc[0]; q2[1] = sc[1]; q2[2] = sc[2]; q2[d] += dir; let vis;
+          if (q2[d] >= 0 && q2[d] <= 2) vis = !((sm >> (q2[0] + 3 * q2[2] + 9 * q2[1])) & 1);
+          else { nb[0] = gx; nb[1] = gy; nb[2] = gz; nb[d] += dir; q2[d] = (q2[d] + 3) % 3;
+            if (nb[1] < 0 || nb[0] < 0 || nb[2] < 0 || nb[0] >= NX || nb[2] >= NZ) vis = false; else if (nb[1] >= NY) vis = true;
+            else { const nj = nb[0] + NX * (nb[2] + NZ * nb[1]), n = W[nj]; if (!n) vis = true; else { const ns = SUB.get(nj); vis = ns === undefined ? (n === 8 && m !== 8) : !((ns >> (q2[0] + 3 * q2[2] + 9 * q2[1])) & 1); } } }
+          if (!vis) continue; const top = d === 1 && dir > 0, tile = top && sc[1] === 2 ? TT[m] : d === 1 && dir < 0 ? TB[m] : MAT[m].ter ? TB[m] : TS[m];
+          F[(d * 2 + di) * 27 + k] = 1 + (tile << 2 | (top ? 3 : 2)); } }
+      // join neighbouring faces of the same kind into one, layer by layer, like the big blocks
+      for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3; for (let di = 0; di < 2; di++) { const dir = di ? 1 : -1, o = (d * 2 + di) * 27;
+        for (let sl = 0; sl < 3; sl++) { let cnt = 0; pos[d] = sl; for (let jj = 0; jj < 3; jj++) for (let ii = 0; ii < 3; ii++) { pos[u] = ii; pos[v] = jj; const f = F[o + pos[0] + 3 * pos[2] + 9 * pos[1]]; mk[ii + jj * 3] = f; if (f) cnt++; }
+          if (!cnt) continue;
+          for (let jj = 0; jj < 3; jj++) for (let ii = 0; ii < 3;) { const f = mk[ii + jj * 3]; if (!f) { ii++; continue; } let w = 1, h = 1; while (ii + w < 3 && mk[ii + w + jj * 3] === f) w++; out: for (; jj + h < 3; h++) for (let q = 0; q < w; q++) if (mk[ii + q + (jj + h) * 3] !== f) break out;
+            for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) mk[ii + a + (jj + b) * 3] = 0;
+            const tile = (f - 1) >> 2, ao = (f - 1) & 3, base = p.length / 3; c[0] = gx; c[1] = gy; c[2] = gz; c[d] += (sl + (dir > 0 ? 1 : 0)) / 3; c[u] += ii / 3; c[v] += jj / 3;
+            for (let q = 0; q < 4; q++) { e[0] = c[0]; e[1] = c[1]; e[2] = c[2]; if (q === 1 || q === 2) e[u] += w / 3; if (q >= 2) e[v] += h / 3; p.push(e[0] * BS, e[1] * BS, e[2] * BS); Nn[g].push(d === 0 ? dir : 0, d === 1 ? dir : 0, d === 2 ? dir : 0); const ua = e[u] * .25, va = e[v] * .25; if (d === 2) U[g].push(ua, va); else U[g].push(va, ua); T[g].push(tile, ao); }
+            if (dir > 0) Ix[g].push(base, base + 1, base + 2, base, base + 2, base + 3); else Ix[g].push(base, base + 2, base + 1, base, base + 3, base + 2);
+            ii += w; } } } } }
   }
   function blockGeo(P, Nn, U, T, I0, I1, n0) {
     const g = new THREE.BufferGeometry(), nI = I0.length + I1.length, idx = P.length / 3 > 65535 ? new Uint32Array(nI) : new Uint16Array(nI); idx.set(I0); for (let i = 0; i < I1.length; i++) idx[I0.length + i] = I1[i] + n0;
@@ -1235,10 +1318,11 @@ const GAME = {
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
   // the world is big, so only chunks near the camera get a mesh; far ones are parked and built when you come close
   const cdist = (k, c) => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN; return Math.hypot((cx + .5) * 16 - c.x, (cz + .5) * 16 - c.z); };
-  const loadR = () => X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24;
+  const loadR = () => X.scene.fog.far > 400 ? 230 : X.scene.fog.far + 24, subR = () => LITE ? 46 : 80;
   function meshWork(ms) {
     const c = X.camera.position, LR = loadR(); if (!X.parked) X.parked = new Set();
     if (X.parked.size && ((X.pkc = (X.pkc || 0) + 1) % 8 === 0 || X.loadN)) for (const k of X.parked) if (cdist(k, c) < LR) { X.parked.delete(k); dirty.add(k); }
+    if (!X.subLod) X.subLod = new Map(); if (SUBC.size && (X.lodc = (X.lodc || 0) + 1) % 10 === 0) { const R = subR(); for (const [k, was] of X.subLod) if ((cdist(k, c) < R) !== was && !dirty.has(k) && X.chunks.has(k)) dirty.add(k); }
     if (!dirty.size) return; for (const k of dirty) if (cdist(k, c) > LR) { dirty.delete(k); X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } }
     if (!dirty.size) return; const t0 = performance.now(); let arr = Array.from(dirty);
     if (arr.length > 1) { const dist = k => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN, cy = (k / (CXN * CZN)) | 0; return Math.abs((cx + .5) * 16 - c.x) + Math.abs((cz + .5) * 16 - c.z) + Math.abs((cy + .5) * 16 - c.y) * .5; }; arr = arr.map(k => [dist(k), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); }
@@ -1259,7 +1343,7 @@ const GAME = {
     if (any) X.deb.instanceMatrix.needsUpdate = true; if (X.dcolDirty && X.deb.instanceColor) { X.deb.instanceColor.needsUpdate = true; X.dcolDirty = false; }
   }
   // kinds: 0 smoke, 1 dust, 2 fire, 3 spark, 4 spray (water), 5 dark smoke
-  const PK = [[1, 1, 1, .85, 0, .1, .1, 6, -.5, 1.5], [.56, .55, .54, .5, 0, 1.1, 3.8, 2.8, 1.5, .6], [.74, .69, .6, .45, 0, .9, 3.2, 2, .4, 1.2], [1, .58, .18, .9, 1, .5, 2.2, .5, 2.2, 1], [1, .85, .4, 1, 1, .12, .1, .7, -9, .4], [.9, .96, 1, .6, 0, .4, 1.6, 1, -7, .5], [.17, .16, .16, .62, 0, 1.3, 4.6, 3.6, 2, .5]];
+  const PK = [[1, 1, 1, .85, 0, .1, .1, 6, -.5, 1.5], [.56, .55, .54, .5, 0, 1.1, 3.8, 2.8, 1.5, .6], [.74, .69, .6, .45, 0, .9, 3.2, 2, .4, 1.2], [1, .58, .18, .9, 1, .5, 2.2, .5, 2.2, 1], [1, .85, .4, 1, 1, .12, .1, .7, -9, .4], [.9, .96, 1, .6, 0, .4, 1.6, 1, -7, .5], [.17, .16, .16, .62, 0, 1.3, 4.6, 3.6, 2, .5], [.93, .93, .9, .42, 0, .7, 3.2, 2.4, 1.7, .6]];
   // (kind -1 is a snowflake: PK is shifted by one so it sits at index 0)
   function puff(k, x, y, z, vx, vy, vz, sc) { const K2 = PK[k + 1], i = X.pI; X.pI = (i + 1) % X.pN; const D = X.pD, o = i * 10, s = sc || 1; X.pP[i * 3] = x; X.pP[i * 3 + 1] = y; X.pP[i * 3 + 2] = z; D[o] = vx; D[o + 1] = vy; D[o + 2] = vz; D[o + 3] = 0; D[o + 4] = K2[7] * (.7 + Math.random() * .6); D[o + 5] = K2[5] * s; D[o + 6] = K2[6] * s; D[o + 7] = K2[3]; D[o + 8] = K2[8]; D[o + 9] = K2[9];
     const sh = .85 + Math.random() * .3; X.pCol[i * 4] = K2[0] * sh; X.pCol[i * 4 + 1] = K2[1] * sh; X.pCol[i * 4 + 2] = K2[2] * sh; X.pS[i * 2 + 1] = K2[4]; }
@@ -1366,11 +1450,14 @@ const GAME = {
   FX.edit = (e, out, pid) => { if (!X) return; const t = e[0];
     if (t === 's' && e[5] === 3) { X.flames.push({ x: e[1], y: e[2], z: e[3], t: 2.6 }); if (X.flames.length > 24) X.flames.shift(); }
     if (t === 's') { if (!e[5] && pid !== myId) FX.boom(e[1], e[2], e[3], e[4]); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 26 : Math.round(30 + e[4] * 14)), step = Math.max(1, (n / want) | 0);
-      for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * .55 * (.55 + Math.random() * .9), R[k * 2 + 1]); }
+      for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * .45 * (.35 + Math.random() * .9), R[k * 2 + 1]); }
+      // the crater's rim: small chips flung from the blocks it only bit into
+      { const C = out.chips, nc = C.length / 3, w2 = Math.min(nc, LITE ? 10 : Math.round(16 + e[4] * 6)), st = Math.max(1, (nc / Math.max(1, w2)) | 0); for (let k = 0; k < nc; k += st) { const i = C[k * 3], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS, dx = px - e[1], dy = py - e[2], dz = pz - e[3], l = Math.hypot(dx, dy, dz) || 1, sp = (3 + Math.random() * e[4] * 2.5) / l; debris(px, py, pz, dx * sp + rs(1), dy * sp + 2 + Math.random() * 3, dz * sp + rs(1), BS / 3 * (.5 + Math.random() * .6), C[k * 3 + 1]); } }
       if (e[5] && out.n) { for (let k = 0; k < 5; k++) puff(1, e[1] + rs(1.2), e[2] + rs(1), e[3] + rs(1.2), rs(2), 1, rs(2), 1.3); X.shake = Math.max(X.shake, .12); } }
     else if (t === 'c') { if (pid !== myId && e[7] >= 1.2) FX.beam([e[1], e[2], e[3]], [e[4], e[5], e[6]], e[7] > 2 ? 2 : 1, .5); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : e[7] > 1 ? 60 : 8), step = Math.max(1, (n / Math.max(1, want)) | 0);
       for (let k = 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(3), 1 + Math.random() * 4, rs(3), BS * .55 * (.4 + Math.random() * .7), R[k * 2 + 1]); if (k % (step * 3) === 0) puff(e[7] > 1 ? 2 : 3, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2), 2, rs(2), 1); } }
-    else if (out.n) { const i = out.rem[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < 3; k++) debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2.5), 1 + Math.random() * 3, rs(2.5), BS * (.3 + Math.random() * .4), out.rem[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .8); if (MAT[out.rem[1]].glass) FX.snd('glass'); }
+    else if (t === 'b' && !out.rem.length && out.chips.length) { const i = out.chips[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < Math.min(4, out.chips[2]); k++) debris((cx + .5) * BS + rs(.2), (cy + .5) * BS + rs(.2), (cz + .5) * BS + rs(.2), rs(2.5), 1 + Math.random() * 3, rs(2.5), BS / 3 * (.5 + Math.random() * .5), out.chips[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .5); }
+    else if (out.rem.length) { const i = out.rem[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < 3; k++) debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2.5), 1 + Math.random() * 3, rs(2.5), BS * (.3 + Math.random() * .4), out.rem[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .8); if (MAT[out.rem[1]].glass) FX.snd('glass'); }
     X.bpid = pid; out.isl.forEach((isl, k) => spawnBody(isl, e, G ? G.eseq * 64 + k : 0));
     if (t === 'p') for (const b of X.bodies) if (b.bid === e[1]) { b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
     if (out.n && X.dcN) decalCheck();
@@ -1782,7 +1869,8 @@ const GAME = {
       if (m.f) { const k = v.air ? cl((v.sp - 28) / 40, .3, 1.2) : v.sp / 40; for (let q = 0; q < m.f.length; q++) { m.f[q].scale.set(1, 1, (q % 2 ? 1.7 : 2.4) * k * (.9 + Math.random() * .2)); m.f[q].visible = k > .05; } }
       // smoke pouring from a damaged rotor, tail or wing
       { const d = fwd(v.yaw); for (const [pk, ox, oy, oz] of v.k === 'heli' ? [['pR', 0, 2.4, 0], ['pT', -d[0] * 3.6, 1.4, -d[2] * 3.6], ['pE', 0, 2.2, 0]] : v.k === 'tank' ? [['pE', -d[0] * 2.4, 1.6, -d[2] * 2.4], ['pTL', d[2] * 1.8, .6, -d[0] * 1.8], ['pTR', -d[2] * 1.8, .6, d[0] * 1.8], ['pTu', 0, 2.6, 0]] : v.k === 'car' ? [['pE', d[0] * 1.6, 1, d[2] * 1.6], ['pF', -d[0] * 1.6, 1, -d[2] * 1.6]] : v.k === 'jet' ? [['pWL', -d[2] * 2.2, .9, d[0] * 2.2], ['pWR', d[2] * 2.2, .9, -d[0] * 2.2], ['pT', -d[0] * 4, 1.3, -d[2] * 4]] : []) { const pv = v[pk] || 0; if (pv > .25 && !v.dead && Math.random() < dt * 20 * pv) puff(pv > .7 ? 5 : 0, v.x + ox + rs(.4), v.y + oy, v.z + oz + rs(.4), rs(.4), 1.5, rs(.4), .8 + pv); } }
-      if (v.hp < vc(v).hp * .45 && Math.random() < dt * 14) puff(v.hp < vc(v).hp * .2 ? 5 : 0, v.x + rs(.6), v.y + 1.6, v.z + rs(.6), rs(.5), 2, rs(.5), 1); if ((v.dis || v.hp < vc(v).hp * .25) && Math.random() < dt * (v.dis ? 30 : 12)) puff(5, v.x + rs(1.4), v.y + 1.2 + Math.random(), v.z + rs(1.4), rs(.8), 3, rs(.8), v.dis ? 1.8 : 1.3); if (v.leak && Math.random() < dt * 10) puff(5, v.x + rs(.5), v.y + .6, v.z + rs(.5), rs(.3), 1.2, rs(.3), .8);
+      // damage shows as smoke that thickens: white, then grey, then black
+      { const hf = v.hp / vc(v).hp; if (hf < .7 && Math.random() < dt * (hf < .45 ? 14 : 6)) puff(hf < .2 ? 5 : hf < .45 ? 0 : 6, v.x + rs(.6), v.y + 1.6, v.z + rs(.6), rs(.5), 2, rs(.5), 1); if ((v.dis || v.hp < vc(v).hp * .25) && Math.random() < dt * (v.dis ? 30 : 12)) puff(5, v.x + rs(1.4), v.y + 1.2 + Math.random(), v.z + rs(1.4), rs(.8), 3, rs(.8), v.dis ? 1.8 : 1.3); if (v.leak && Math.random() < dt * 10) puff(5, v.x + rs(.5), v.y + .6, v.z + rs(.5), rs(.3), 1.2, rs(.3), .8); }
       if (v.k === 'boat' && Math.abs(v.sp) > 3 && Math.random() < dt * 30) { const d = fwd(v.yaw); puff(4, v.x - d[0] * 3 + rs(.8), SEA + .1, v.z - d[2] * 3 + rs(.8), rs(1.5), 1.5 + Math.random() * 2, rs(1.5), 1); }
       if (v.k === 'heli' && v.air && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 6 && Math.random() < dt * 10) { const a = Math.random() * TAU; puff(v.y < SEA + 6 && topAt(v.x, v.z, v.y) < SEA ? 4 : 1, v.x + Math.cos(a) * 3, Math.max(topAt(v.x, v.z, v.y), SEA) + .2, v.z + Math.sin(a) * 3, Math.cos(a) * 5, .5, Math.sin(a) * 5, 1.2); } }
     for (const p of G.projs) { if (!p.m) { p.m = X.pgeo[X.pk[p.k]](); X.scene.add(p.m); X.pm.push(p); } p.m.position.set(p.x, p.y, p.z); if (!p.stuck) { const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp > .5) p.m.lookAt(p.x + p.vx, p.y + p.vy, p.z + p.vz), p.m.rotateY(Math.PI); }
@@ -2060,7 +2148,7 @@ const GAME = {
     if (!outE.length) return; const E = outE; outE = [];
     if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); } else MP.to(MP.hostId, { t: 'e', E });
   }
-  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 18) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && e.length === 5 && e[4] <= 60)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v))) || okPlace(e);
+  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 18) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && (e.length === 5 || (e.length === 6 && Number.isInteger(e[5]) && e[5] >= 0 && e[5] < 27)) && e[4] <= 80)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v))) || okPlace(e);
   const okPlace = e => Array.isArray(e) && e[0] === 'p' && e.length === 4 && Array.isArray(e[2]) && Array.isArray(e[3]) && e[2].length === e[3].length && e[2].length <= 6000 && e[2].every(i => Number.isInteger(i) && i >= NXZ && i < NX * NY * NZ) && e[3].every(m => Number.isInteger(m) && m > 0 && m < 64);
   function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt); v.x = lp(v.x, s[0], k); v.y = lp(v.y, s[1], k); v.z = lp(v.z, s[2], k); v.yaw += angd(s[3], v.yaw) * k; v.pitch = lp(v.pitch, s[4], k); v.roll = lp(v.roll, s[5], k); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
   function netSetup() {
@@ -2136,7 +2224,7 @@ const GAME = {
   document.addEventListener('keydown', e => { if (e.code === 'Tab' && scr === 'play') e.preventDefault(); }, true);
   GAME.esc = () => { if (wpnOpen) { openWpn(false); return true; } if (spawnOpen) { openSpawn(false); return true; } if (scr === 'play' && G && !G.over) { paused = !paused; if (!paused) lockNow(); return true; } if (scr === 'menu' && panel !== 'home') { panel = 'home'; return true; } return false; };
   GAME.bot = () => {};
-  GAME.test = { armHit: (...a) => armHit(...a), blastK: (v, r) => blastK(v, r), VEH, partHit: (v, x, y, z, a) => partHit(v, x, y, z, a), killVeh: v => killVeh(v), modeTick: dt => modeTick(dt), get LMtg() { return LM.tg; }, ray: (a, b, c, d, e, f, m) => ray(a, b, c, d, e, f, m), eye: () => eye(), get G() { return G; }, get X() { return X; }, get ready() { return ready; }, get scr() { return scr; }, get LM() { return LM; }, ME, IN, SV, WPN, MISSIONS, keys, startGame, hostEdit, simTick, readInput, renderFrame, enterVeh, leaveVeh, endRound, toMenu, worldHash, countTarget, topAt, keyEvent,
+  GAME.test = { topAt: (a, b, c) => topAt(a, b, c), get SUBn() { return SUB.size; }, armHit: (...a) => armHit(...a), blastK: (v, r) => blastK(v, r), VEH, partHit: (v, x, y, z, a) => partHit(v, x, y, z, a), killVeh: v => killVeh(v), modeTick: dt => modeTick(dt), get LMtg() { return LM.tg; }, ray: (a, b, c, d, e, f, m) => ray(a, b, c, d, e, f, m), eye: () => eye(), get G() { return G; }, get X() { return X; }, get ready() { return ready; }, get scr() { return scr; }, get LM() { return LM; }, ME, IN, SV, WPN, MISSIONS, keys, startGame, hostEdit, simTick, readInput, renderFrame, enterVeh, leaveVeh, endRound, toMenu, worldHash, countTarget, topAt, keyEvent,
     get dirty() { return dirty.size; }, get lite() { return LITE; }, setLite: v => { SV.lite = v ? 1 : 0; applyQ(); }, setQ: n => { SV.lite = n; applyQ(); }, qMode: () => qMode(), get pr() { return X.pr; }, unpause: () => { paused = false; }, lobby: () => openLobby(), get map() { return worldMap; }, applyEnv: m => applyEnv(m), reqSpawn: k => reqSpawn(k), openSpawn: v => openSpawn(v), get spawnOpen() { return spawnOpen; }, FX, thumbs: () => vehThumbs(), wthumbs: () => wpnThumbs(), panel: v => { panel = v; }, mode: m => { onMode = m; }, roster: () => roster, submit: e => submit(e), oth: () => OTH, freeze: v => { FRZ = v; }, hud: v => { NOHUD = v === 2 || v === 3 ? v : !v; }, TC, touchDown, touchMove, touchUp, lvl, saveCard, tap: l => { for (const z of zones) if (z.label === l) z.fn(); } };
 })();
 

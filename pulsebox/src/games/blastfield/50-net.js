@@ -8,7 +8,7 @@
     if (!outE.length) return; const E = outE; outE = [];
     if (!online || MP.isHost()) { if (online) MP.send({ t: 'E', p: myId, E }); for (const e of E) runEdit(e, myId); } else MP.to(MP.hostId, { t: 'e', E });
   }
-  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 18) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && e.length === 5 && e[4] <= 60)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v))) || okPlace(e);
+  const okEdit = e => Array.isArray(e) && ((e[0] === 's' && e.length >= 5 && e[4] > 0 && e[4] <= 18) || (e[0] === 'c' && e.length === 8 && e[7] > 0 && e[7] <= 3.6) || (e[0] === 'b' && (e.length === 5 || (e.length === 6 && Number.isInteger(e[5]) && e[5] >= 0 && e[5] < 27)) && e[4] <= 80)) && e.slice(1).every(v => v === undefined || v === null || (typeof v === 'number' && isFinite(v))) || okPlace(e);
   const okPlace = e => Array.isArray(e) && e[0] === 'p' && e.length === 4 && Array.isArray(e[2]) && Array.isArray(e[3]) && e[2].length === e[3].length && e[2].length <= 6000 && e[2].every(i => Number.isInteger(i) && i >= NXZ && i < NX * NY * NZ) && e[3].every(m => Number.isInteger(m) && m > 0 && m < 64);
   function netVeh(v, dt) { const s = v.net; if (!s) return; const k = Math.min(1, 10 * dt); v.x = lp(v.x, s[0], k); v.y = lp(v.y, s[1], k); v.z = lp(v.z, s[2], k); v.yaw += angd(s[3], v.yaw) * k; v.pitch = lp(v.pitch, s[4], k); v.roll = lp(v.roll, s[5], k); v.tur += angd(s[6], v.tur) * k; v.tp = lp(v.tp, s[7], k); v.hp = s[8]; v.air = !!s[9]; v.sp = s[10]; }
   function netSetup() {

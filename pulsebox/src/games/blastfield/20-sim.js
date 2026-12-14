@@ -57,8 +57,8 @@
     if (e[0] === 's' && e[5] === 1 && pid === myId && ME.veh && out.n) hurtVeh(ME.veh, Math.min(110, 10 + out.n * .75) / vq(ME.veh, 'ms', 1) * (ME.veh.k === 'tank' ? .5 : 1));
     if (e[0] === 's' && FX.vehCarve) for (const u of G.vehs) if (Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]) < e[4] + 3) { FX.vehCarve(u, e[1], e[2], e[3], e[4] * .55); if (e[5] !== 1) partHit(u, e[1], e[2], e[3], e[4] * .14 * blastK(u, e[4])); }
     if (e[0] === 's' && !e[5]) { const R = e[4] * 1.5, v = ME.veh, tx = v ? v.x : ME.x, ty = (v ? v.y : ME.y) + 1, tz = v ? v.z : ME.z, d = Math.hypot(tx - e[1], ty - e[2], tz - e[3]);
-      if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 55 * blastK(v, e[4])); else hurtMe(k * 85, e[1], e[3]); }
-      if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 55 * blastK(u, e[4])); } }
+      if (d < R && !ME.dead) { const k = (1 - d / R) * (pid === myId ? .5 : 1); if (v) hurtVeh(v, k * e[4] * 40 * blastK(v, e[4])); else hurtMe(k * 85, e[1], e[3]); }
+      if (isAuth()) for (const u of G.vehs) if (!u.drv && !u.dead) { const dd = Math.hypot(u.x - e[1], u.y + 1 - e[2], u.z - e[3]); if (dd < R) hurtVeh(u, (1 - dd / R) * e[4] * 40 * blastK(u, e[4])); } }
     if (e[0] === 's' && !e[5] && out.n && isAuth()) { for (let i = 0; i < 80 && G.fires.length < 14; i++) { const a = rnd() * TAU, b = (rnd() - .3) * 1.6, d = e[4] * (1 + rnd() * .9), x = Math.floor((e[1] + Math.cos(a) * Math.cos(b) * d) / BS), y = Math.floor((e[2] + Math.sin(b) * d) / BS), z = Math.floor((e[3] + Math.sin(a) * Math.cos(b) * d) / BS), m = getB(x, y, z); if (m === 5 || m === 14 || m === 24 || m === 28 || m === 29 || m === 30) { G.fires.push({ x, y, z, t: .5 + rnd(), n: 7 }); i += 30; } } }
     if (out.fuel.length && isAuth()) { const f = out.fuel, n = f.length / 3; for (const k of n > 2 ? [0, n >> 1, n - 1] : [0]) G.chain.push({ t: .14 + G.chain.length * .09, x: (f[k * 3] + .5) * BS, y: (f[k * 3 + 1] + .5) * BS, z: (f[k * 3 + 2] + .5) * BS, r: 4.2 }); }
     return out;
@@ -85,7 +85,7 @@
   /* ----- armour: every vehicle is made of materials of a thickness (in mm of steel). A shot's penetration against the
      thickness where it lands, at the angle it lands, decides how much gets through: a tank's front shrugs off bullets
      and rockets but not a cannon shell; its sides, back and roof are thinner; aircraft and cars are thin all over ----- */
-  const ARM = { tank: { front: 160, side: 70, rear: 40, top: 30, tfront: 190, tside: 90, gun: 60, track: 25 }, car: { front: 5, side: 4, rear: 4, top: 3 },
+  const ARM = { tank: { front: 160, side: 70, rear: 40, top: 30, tfront: 190, tside: 90, gun: 60, track: 60 }, car: { front: 5, side: 4, rear: 4, top: 3 },
     heli: { front: 12, side: 10, rear: 8, top: 8 }, jet: { front: 9, side: 8, rear: 8, top: 7 }, boat: { front: 14, side: 12, rear: 10, top: 8 } };
   const PEN = { shell: 150, hrocket: 55, rocket: 80, torp: 120, bomb: 45, hbomb: 70, mshell: 60, nade: 25, hand: 25, sticky: 90, charge: 200 };
   function armHit(v, x, y, z, dx, dy, dz, pen) {
@@ -96,8 +96,10 @@
     else if (v.k === 'tank' && h < 1.2 && Math.abs(sd) > 1.3) { zone = 'track'; nx = -d[2]; nz = d[0]; }
     else if (dy < -.6) { zone = 'top'; ny = 1; nx = nz = 0; }
     else if (Math.abs(f) / 2.8 > Math.abs(sd) / 1.8) { zone = f > 0 ? 'front' : 'rear'; nx = d[0]; nz = d[2]; } else { zone = 'side'; nx = -d[2]; nz = d[0]; }
-    const cs = Math.max(.35, Math.abs(dx * nx + dy * ny + dz * nz)), th = A[zone] * ar / cs, k = pen >= th ? 1 : Math.max(.03, Math.pow(pen / th, 2));
-    return { k, zone, th, bounce: k < .2 && v.k === 'tank' };
+    // weak spots: a tank's lower front plate is thinner, and a shot into its engine bay at the back does more harm
+    const low = v.k === 'tank' && zone === 'front' && h < .95, cs = Math.max(.35, Math.abs(dx * nx + dy * ny + dz * nz)), th = A[zone] * ar * (low ? .6 : 1) / cs, k0 = pen >= th ? 1 : Math.max(.03, Math.pow(pen / th, 2));
+    const k = k0 * (v.k === 'tank' && zone === 'rear' && k0 > .5 ? 1.4 : 1), kp = zone === 'track' ? Math.min(1, Math.pow(pen / 25, 2)) : k;
+    return { k, kp, zone, th, bounce: k0 < .2 && v.k === 'tank' };
   }
   // feedback for the shooter when a shot bounces off armour
   // a blast presses on the thinnest armour it can reach (the sides and roof); a big one still wrecks a tank
@@ -136,7 +138,7 @@
     for (let n = 0; n < (pierce || 1); n++) { const h = ray(ox, oy, oz, dx, dy, dz, 260), hv = FX.shotVeh ? FX.shotVeh(ox, oy, oz, dx, dy, dz, h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, ME.veh) : null;
       { const bd = Math.min(h ? Math.hypot(h.px - ox, h.py - oy, h.pz - oz) : 260, hv ? Math.hypot(hv.x - ox, hv.y - oy, hv.z - oz) : 260), hp = online && n === 0 ? hitPlayer(ox, oy, oz, dx, dy, dz, bd) : null;
         if (hp) { const dmg = Math.min(150, pow * 1.5 * (hp.head ? 2 : 1)); netSend({ t: 'ph', to: hp.id, d: q2(dmg), h: hp.head ? 1 : 0, fx: q2(ox), fz: q2(oz) }); G.hm = .25; G.hmH = hp.head; FX.hit({ px: hp.x, py: hp.y, pz: hp.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 1); FX.snd('click'); end = [hp.x, hp.y, hp.z]; break; } }
-      if (hv) { const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, pow * 3), r2 = Math.min(.95, (.16 + pow * .012) * (hv.v.k === 'jet' || hv.v.k === 'heli' ? 1.7 : 1) * (ME.veh ? 1.35 : 1) * Math.sqrt(am.k)), dmg = pow * .7 * am.k; armNote(am); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); partHit(hv.v, hv.x, hv.y, hv.z, pow * .012 * am.k); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hurtVeh(hv.v, dmg); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: q2(dmg) }); if (am.bounce) { end = [hv.x, hv.y, hv.z]; break; } end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow]); FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
+      if (hv) { const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, Math.min(60, pow * 3)), r2 = Math.min(.95, (.16 + pow * .012) * (hv.v.k === 'jet' || hv.v.k === 'heli' ? 1.7 : 1) * (ME.veh ? 1.35 : 1) * Math.sqrt(am.k)), dmg = pow * .7 * am.k; armNote(am); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, r2); partHit(hv.v, hv.x, hv.y, hv.z, pow * .012 * am.kp); FX.hit({ px: hv.x, py: hv.y, pz: hv.z, nx: -dx, ny: -dy, nz: -dz, y: 0 }, 0); if (isAuth()) hurtVeh(hv.v, dmg); netSend({ t: 'vh', id: hv.v.id, x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), r: r2, d: q2(dmg) }); if (am.bounce) { end = [hv.x, hv.y, hv.z]; break; } end = [hv.x, hv.y, hv.z]; if (n + 1 >= (pierce || 1)) break; ox = hv.x + dx * .8; oy = hv.y + dy * .8; oz = hv.z + dz * .8; continue; } if (!h) { if (!end) end = [ox + dx * 140, oy + dy * 140, oz + dz * 140]; break; } end = [h.px, h.py, h.pz]; if (h.py < SEA && h.m < 5) { FX.splash(h.px, SEA, h.pz, .5); break; } submit(['b', h.x, h.y, h.z, pow, h.sub | 0]); FX.hit(h); ox = h.px + dx * .56; oy = h.py + dy * .56; oz = h.pz + dz * .56; }
     FX.tracer(o, end, tk); if (online && end) { trQ.push([q2(o[0]), q2(o[1]), q2(o[2]), q2(end[0]), q2(end[1]), q2(end[2]), tk || 3]); if (trQ.length > 8) flushTr(); }
   }
   let trQ = []; function flushTr() { if (trQ.length) { netSend({ t: 'tr', L: trQ }); trQ = []; } }
@@ -152,7 +154,7 @@
     const sp = Math.hypot(p.vx, p.vy, p.vz); if (sp < .01) return;
     const dx = p.vx / sp, dy = p.vy / sp, dz = p.vz / sp, h = ray(p.x, p.y, p.z, dx, dy, dz, sp * dt + .05);
     if (!P.water && FX.shotVeh && p.t > .04) { const skip = p.src ? G.vehs[p.src - 1] : null, hv = FX.shotVeh(p.x, p.y, p.z, dx, dy, dz, h ? Math.hypot(h.px - p.x, h.py - p.y, h.pz - p.z) : sp * dt + .3, skip);
-      if (hv) { p.x = hv.x - dx * .2; p.y = hv.y - dy * .2; p.z = hv.z - dz * .2; const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, (PEN[p.k] || 40) * Math.sqrt(p.rm || 1)); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, Math.min(1.6, P.r * .38 * Math.sqrt(am.k))); if (p.own) { armNote(am); const dd = P.r * 38 * (p.rm || 1) * am.k; if (!hv.v.drv && isAuth()) hurtVeh(hv.v, dd); partHit(hv.v, hv.x, hv.y, hv.z, P.r * .2 * am.k); netSend({ t: 'vd', id: hv.v.id, d: q2(Math.min(299, dd)), x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), px: q2(dx * P.r * 1.5), pz: q2(dz * P.r * 1.5) }); } return popProj(p); } }
+      if (hv) { p.x = hv.x - dx * .2; p.y = hv.y - dy * .2; p.z = hv.z - dz * .2; const am = armHit(hv.v, hv.x, hv.y, hv.z, dx, dy, dz, (PEN[p.k] || 40) * Math.sqrt(p.rm || 1)); FX.vehCarve(hv.v, hv.x, hv.y, hv.z, Math.min(1.6, P.r * .38 * Math.sqrt(am.k))); if (p.own) { armNote(am); const dd = P.r * 30 * (p.rm || 1) * am.k; if (!hv.v.drv && isAuth()) hurtVeh(hv.v, dd); partHit(hv.v, hv.x, hv.y, hv.z, P.r * .2 * am.kp); netSend({ t: 'vd', id: hv.v.id, d: q2(Math.min(299, dd)), x: q2(hv.x), y: q2(hv.y), z: q2(hv.z), px: q2(dx * P.r * 1.5), pz: q2(dz * P.r * 1.5) }); } return popProj(p); } }
     if (!h) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (!P.water && !P.bounce && !P.stick && p.y < SEA && p.vy < 0 && !solidAt(p.x, p.y, p.z)) { p.y = SEA; popProj(p); } return; }
     p.x = h.px + h.nx * .06; p.y = h.py + h.ny * .06; p.z = h.pz + h.nz * .06;
     if (P.stick) { p.stuck = 1; p.vx = p.vy = p.vz = 0; FX.snd('stick'); }

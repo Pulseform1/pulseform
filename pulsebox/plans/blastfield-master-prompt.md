@@ -77,3 +77,14 @@ then trigger the alarm and race), and tools you unlock and upgrade.
 
 - Ground never breaks; explosions about 70% bigger; crashes plough through and keep momentum; bullets hurt players (head x2, hit marker, red edges).
 - 13 vehicles: light, battle and heavy tanks; scout, attack and twin-rotor heavy helicopters; interceptor, fighter and bomber jets; hatchback, pickup and armoured truck; attack boat. Spawn menu shows all of them with pictures.
+
+## Round 3: material strength and small blocks
+
+- Small blocks: a block a blast or bullet only partly breaks is cut into 3 x 3 x 3 small blocks (17 cm). Only broken blocks
+  store them (a 27-bit mask each), so the untouched world costs nothing extra. Bullets chip small blocks outward from where
+  they hit. Far away (over 46 m on Chromebook settings, 80 m otherwise) they draw as whole blocks.
+- Ground can be dug about 2 m (4 blocks) under where it started; deeper is bedrock.
+- Armour: each vehicle zone has a thickness (tank front 160, turret front 190, sides 70, back 40, roof 30). Each weapon has
+  a penetration (shell 150, rocket 80, bullets 3 x damage up to 60). Angle matters; weak shots bounce off tanks.
+  Weak spots: lower front plate (60%), engine bay at the back (x1.4 damage), tracks (break easily, soak hull damage).
+- Damaged vehicles smoke white, then grey, then black; they only burn once they explode.
