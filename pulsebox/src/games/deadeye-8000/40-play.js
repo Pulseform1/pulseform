@@ -18,7 +18,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   P.B.mag *= cl((L.dist[0] + L.dist[1]) / 2 / 55, 1, 5);   // long-range levels: a stronger scope so far targets are a fair size
   for (const t of L.targets) addObj(t, r);
   for (const g of L.gens) { const m = generatorModel(); m.position.set(g.x, 0, g.z); G.world.add(m); P.gens.push({ g: m, hp: g.hp, max: g.hp, x: g.x, z: g.z, hitT: 0 }); }
-  P.wallMs = L.walls.map(w => { const m = M('box', mat('#8a8478', { roughness: .85 }), w.x, w.y, w.z, w.w, w.h, w.dpt); m.castShadow = m.receiveShadow = true; G.world.add(m); return m; });
+  P.wallMs = L.walls.map(w => { const m = M('box', L.mission === 'puzzle' ? new THREE.MeshStandardMaterial({ color: '#9fd8ff', roughness: .1, metalness: .2, transparent: true, opacity: .32, depthWrite: false }) : mat('#8a8478', { roughness: .85 }), w.x, w.y, w.z, w.w, w.h, w.dpt);   /* trick-shot walls are bulletproof glass: you see the target, you bank the shot */ if (L.mission === 'puzzle') { const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: '#d8f2ff' })); m.add(e); } m.castShadow = m.receiveShadow = true; G.world.add(m); return m; });
   P.mirrors = L.mirrors.map(m => { const o = mirrorModel(m); G.world.add(o); return { m, o }; });
   P.weights = L.weights.map(w => { const o = weightModel(w); G.world.add(o); const ob = { w, o, state: 'hang', y: w.y, vy: 0, hits: o.userData.hits, alive: true, isWeight: true }; return ob; });
   if (L.core) { const c = coreModel(); c.position.set(L.core.x, L.core.y, L.core.z); G.world.add(c); P.coreObj = { g: c, hits: c.userData.hits, alive: true, isCore: true, t: { k: 'core' } }; }
@@ -50,18 +50,40 @@ function addObj(t, r) {
    perch and a target, or anywhere along the path a target moves, is removed. Bushes and trees are single copies inside one big
    instanced mesh, so only the copy in the way goes. */
 const RC = { m: null, z: null };
-function objPts(o) {
-  const t = o.t, L = PLAY.L;
-  if (t.mv && t.mv.t === 'walk') { const g = PLAY.gens[t.g], out = []; if (g) for (let k = 0; k <= 5; k++) out.push({ x: lp(o.bx, g.x, k / 5), y: 1.5 * t.r, z: lp(o.bz, g.z, k / 5) }); return out; }
-  if (t.mv && t.mv.t === 'pop') return [{ x: t.x, y: ZHEAD * t.r, z: t.z }, { x: t.x, y: ZCHEST * t.r, z: t.z }];
-  const pts = samplePts(t, L); if (!t.cover && isZombie(t.k)) pts.push({ x: t.x, y: ZHEAD * t.r, z: t.z }, { x: t.x, y: ZHIP * t.r, z: t.z }); return pts;
+// where a target's body can be over the whole level: its movement is sampled densely over a full cycle (the same formulas as
+// stepTargets), and at every spot each of its hit points is checked, so no prop can hide it partway along its path
+function pathAt(o, k) {
+  const t = o.t, mv = t.mv || { t: 'static' }, w = mv.ax ? (mv.sp || 1) / mv.ax : 1, a = k * TAU;
+  let x = o.bx, y = o.by, z = o.bz;
+  switch (mv.t) {
+    case 'patrol': x += Math.sin(a + mv.ph) * mv.ax; break;
+    case 'hover': y += Math.sin(a + mv.ph) * mv.ay; break;
+    case 'circle': x += Math.cos(a + mv.ph) * mv.ax; z += Math.sin(a + mv.ph) * mv.ax * .6; break;
+    case 'strafe': x += Math.sin(a + mv.ph) * mv.ax; break;
+    case 'fig8': x += Math.sin(a + mv.ph) * mv.ax; y += Math.sin(2 * (a + mv.ph)) * mv.ax * .3; break;
+    case 'rise': y += ((PLAY.L.ceiling || 40) - o.by) * k; x += Math.sin(a * 2 + mv.ph) * mv.ax; break;
+  }
+  return { x, y, z };
 }
-function clearSight(objs, withBoss) {
-  const P = PLAY; if (!P) return; RC.m = RC.m || new THREE.Matrix4(); RC.z = RC.z || new THREE.Matrix4().makeScale(0, 0, 0);
+function objPts(o) {
+  const t = o.t;
+  if (t.mv && t.mv.t === 'walk') { const g = PLAY.gens[t.g], out = []; if (g) for (let k = 0; k <= 12; k++) for (const hy of [ZHEAD, ZCHEST, ZHIP]) out.push({ x: lp(o.bx, g.x, k / 12), y: hy * t.r, z: lp(o.bz, g.z, k / 12) }); return out; }
+  if (t.mv && t.mv.t === 'pop') return [{ x: t.x, y: ZHEAD * t.r, z: t.z }, { x: t.x, y: ZCHEST * t.r, z: t.z }];
+  // body points relative to the target's origin: a covered target only needs the part that shows over its cover
+  let offs;
+  if (t.cover) { const v = visPoint(t); offs = [{ x: 0, y: v.y - t.y, z: 0 }]; }
+  else if (isZombie(t.k)) offs = [ZHEAD, ZCHEST, ZHIP].map(h => ({ x: 0, y: h * t.r, z: 0 }));
+  else { o.g.updateMatrixWorld(true); const gp = o.g.getWorldPosition(new THREE.Vector3()); offs = [{ x: 0, y: 0, z: 0 }].concat((o.hits || []).map(h => { const p = h.o.getWorldPosition(new THREE.Vector3()); return { x: p.x - gp.x, y: p.y - gp.y, z: p.z - gp.z }; })); }
+  const moving = t.mv && t.mv.t !== 'static', N = moving ? 24 : 1, out = [];
+  for (let i = 0; i < N; i++) { const c = moving ? pathAt(o, i / N) : { x: o.bx, y: o.by, z: o.bz }; for (const d of offs) out.push({ x: c.x + d.x, y: c.y + d.y, z: c.z + d.z }); }
+  return out;
+}
+function clearSight(objs, withBoss, given) {
+  const P = PLAY; if (!P) return; if (!given) G.world.updateMatrixWorld(true); /* freshly built scenery has no world matrices until the first render: without this the rays miss it */ RC.m = RC.m || new THREE.Matrix4(); RC.z = RC.z || new THREE.Matrix4().makeScale(0, 0, 0);
   const skip = new Set([...P.objs.map(o => o.g), ...P.objs.map(o => o.cm).filter(Boolean), ...P.mirrors.map(m => m.o), ...P.weights.map(w => w.o), ...P.gens.map(g => g.g), ...(P.wallMs || [])]);
   if (P.boss) skip.add(P.boss.g); if (P.coreObj) skip.add(P.coreObj.g);
   const roots = G.world.children.filter(c => !skip.has(c) && c.visible), eye = new THREE.Vector3(0, P.L.perchH - .05, 0), rc = new THREE.Raycaster(), to = new THREE.Vector3();
-  const pts = []; for (const o of objs) pts.push(...objPts(o));
+  const pts = given || []; if (!given) for (const o of objs) pts.push(...objPts(o));
   if (withBoss && P.boss) { P.boss.g.updateMatrixWorld(true); for (const c of P.boss.cores) pts.push(c.g.getWorldPosition(new THREE.Vector3())); }
   const big = (geo_, mw) => { if (!geo_.boundingSphere) geo_.computeBoundingSphere(); return geo_.boundingSphere.radius * mw.getMaxScaleOnAxis() > 120; };
   let gone = 0;
@@ -332,6 +354,11 @@ function stepPlay(dt) {
   // slow motion for the kill camera
   if (P.killcam) { const kc = P.killcam; if (!kc.pr.dead) { P.slow = lp(P.slow, .1, Math.min(1, dt * 8)); } else { kc.hold += dt; P.slow = lp(P.slow, kc.hold > .55 ? 1 : .25, Math.min(1, dt * 6)); if (kc.hold > .9) { P.killcam = null; P.slow = 1; } } }
   const gdt = dt * P.slow;
+  // sight guard: about three times a second one live target is checked where it is right now; any prop that has drifted into the
+  // line between the perch and it is taken away, so a target is never hidden for long
+  P.sgT = (P.sgT || 0) - dt;
+  if (P.sgT <= 0 && P.state === 'aim') { P.sgT = .35; const live = P.objs.filter(o => o.alive && o.active && o.g.visible && !(o.t.k === 'holo' && !o.solid));
+    if (live.length) { const o = live[(P.sgI = ((P.sgI || 0) + 1) % live.length)]; o.g.updateMatrixWorld(true); const h = o.hits && (o.hits[o.aim || 0] || o.hits[0]); if (h) clearSight([], false, [h.o.getWorldPosition(new THREE.Vector3())]); } }   // one aim point per check keeps it cheap on phones
   if (P.state === 'intro') { P.introT += dt; if (P.introT > 3.2) { P.state = 'aim'; hudUpdate(); } }
   if (P.state === 'aim' || (P.state === 'end' && P.killcam)) P.t += gdt;
   if (P.state === 'aim') {

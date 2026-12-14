@@ -146,7 +146,7 @@ function genBoss(L, r, d, n) {
   L.boss = { kind: kind.id, name: kind.name + (L.final ? '' : ' ' + ['α', 'β', 'γ', 'δ', 'ε', 'ζ', 'η', 'θ'][Math.floor(n / 150) % 8]), d: kind.d, cores, x: 0, y: kind.id === 'carrier' || kind.id === 'sentinel' || kind.id === 'dragon' ? 16 + d * 6 : 0, z, scale,
     sp: .25 + d * .5, open: lp(3.2, 1.6, Math.min(1, d)), shut: lp(1.4, 2.4, Math.min(1, d)), phase2: Math.ceil(cores / 2), minions: d > .25 ? Math.round(1 + d * 4) : 0, need: cores };
   // escort drones that can be shot for bonus, they don't count toward clearing
-  for (let i = 0; i < L.boss.minions; i++) L.targets.push({ k: 'drone', x: r.r(-25, 25), y: r.r(10, 24), z: z + r.r(-10, 15), r: 1, hp: 1, shield: 0, armor: false, friendly: false, mv: { t: 'circle', ax: r.r(6, 14), sp: 2 + d * 3, ph: r.r(0, TAU) }, delay: 0, bonus: true });
+  for (let i = 0; i < L.boss.minions; i++) L.targets.push({ k: 'drone', x: r.r(-25, 25), y: r.r(10, 24), z: z + r.r(40, 60), r: 1, hp: 1, shield: 0, armor: false, friendly: false, mv: { t: 'circle', ax: r.r(6, 14), sp: 2 + d * 3, ph: r.r(0, TAU) }, delay: 0, bonus: true });
   L.boss.need = cores;
 }
 // puzzles: a target hidden behind a wall that a mirror can bounce a shot onto, or robots under a hanging weight
