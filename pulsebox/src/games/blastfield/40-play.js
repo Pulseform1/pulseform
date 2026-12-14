@@ -121,6 +121,9 @@
     if (X && X.loadN) { box2(g, 450, 300, 380, 62, .82); tx(g, 'Building ' + MAPS[worldMap].n + '...  ' + Math.round((1 - dirty.size / X.loadN) * 100) + '%', 640, 331, 18, '#fff'); }
     // the kit's pause button sits in the top-left corner, so the cash panel starts to its right
     const V = K.view, v = ME.veh, S = G.stat, L = V.x0 + 22, LT = V.x0 + 14 + 62 / Math.min(innerWidth / 1280, innerHeight / 720), Rr = V.x1 - 22, T = V.y0 + 18, Bm = V.y1 - 20;
+    // hit marker when your shot lands on a player, red for a headshot; a red edge when you are hit
+    if (G.hm > 0) { G.hm -= 1 / 60; g.strokeStyle = G.hmH ? '#ff4a3a' : '#fff'; g.lineWidth = 3; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(640 + a * 8, 360 + b * 8); g.lineTo(640 + a * 17, 360 + b * 17); } g.stroke(); }
+    if (G.hurtT > 0) { G.hurtT -= 1 / 60; const gr = g.createRadialGradient(640, 360, 220, 640, 360, 720); gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + (G.hurtT * .9) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
     if (!G.over && !paused) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } else { const sp = 6 + ME.chg * 10; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(640 + a * sp, 360 + b * sp); g.lineTo(640 + a * (sp + 8), 360 + b * (sp + 8)); } g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } }
     // top left: cash and score
     box2(g, LT, T, 250, 76, .6); tx(g, money(SV.cash + S.cash), LT + 16, T + 22, 24, '#ffd76a', 'left'); tx(g, S.n.toLocaleString('en-US') + ' blocks', LT + 16, T + 54, 17, '#fff', 'left');
