@@ -76,7 +76,7 @@ function M(g, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz
 function inst(g, m, list, shadow = true, ol = true) {
   if (!list.length) return null;
   const im = new THREE.InstancedMesh(geo(g), typeof m === 'string' ? mat(m) : m, list.length), o = new THREE.Object3D(), c = new THREE.Color();
-  list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); o.rotation.set(q[8] || 0, q[6] || 0, q[9] || 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (q[7]) im.setColorAt(i, c.set(LOOK.on ? tintCol(q[7]) : q[7])); });
+  list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); o.rotation.set(q[8] || 0, q[6] || 0, q[9] || 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(q[7] ? (LOOK.on ? tintCol(q[7]) : q[7]) : '#ffffff')); });   // always coloured (white if none): r128 breaks when a shared material has coloured and uncoloured instanced meshes
   if (im.instanceColor) im.instanceColor.needsUpdate = true;
   im.castShadow = shadow; im.receiveShadow = true;
   const mt = im.material;
@@ -227,7 +227,9 @@ function makeEnvMap(top, hor, acc) {
   const sc = new THREE.Scene(); sc.add(makeSky(top, hor, new THREE.Vector3(-.4, .6, -1), false, false));
   const p = M('box', new THREE.MeshBasicMaterial({ color: acc }), 0, 300, -900, 900, 120, 10); sc.add(p);
   const p2 = M('box', new THREE.MeshBasicMaterial({ color: '#ffffff' }), 900, 200, 0, 10, 200, 600); sc.add(p2);
-  if (G.env) G.env.dispose(); G.env = G.pmrem.fromScene(sc, .04).texture; G.scene.environment = G.env;
+  if (G.envRT) G.envRT.dispose(); else if (G.env) G.env.dispose();
+  G.envRT = G.pmrem.fromScene(sc, .04); G.env = G.envRT.texture; G.scene.environment = G.env;
+  sc.traverse(o => { if (o.geometry && !Object.values(GEOS).includes(o.geometry)) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
 }
 // the ground: one big plane, its vertices tinted in broad soft patches (lighter, darker, drier) so it never reads as one flat colour
 function vnoise(x, y, seed) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453; return n - Math.floor(n); }, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);

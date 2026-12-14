@@ -293,7 +293,7 @@ function killObj(ob, p, pr, weak) {
   else { boom(p, t.k === 'balloon' ? [BALLOON_COLS[t.col % 6], '#ffffff', '#b0844a'] : ['#e8eef5', '#3a414d', '#ff3b3b'], t.k === 'balloon' ? .9 : 1); SFX('droneDie'); ob.g.visible = false; }
   ob.deadT = P.t; if (ob.cm && (P.mode === 'trial' || P.mode === 'endless')) { G.world.remove(ob.cm); ob.cm = null; ob.coverOn = false; }
   const kk = { robot: 'robots', drone: 'drones', holo: 'holo', balloon: 'balloons', crawler: 'robots', popup: 'holo' }[t.k] || 'robots';
-  S.st[kk] = (S.st[kk] || 0) + 1; S.st.kills++; P.killsBy[kk] = (P.killsBy[kk] || 0) + 1; chProgress(kk === 'holo' ? 'hits' : kk, 1);
+  S.st[kk] = (S.st[kk] || 0) + 1; S.st.kills++; P.killsBy[kk] = (P.killsBy[kk] || 0) + 1; chProgress(kk === 'holo' ? 'robots' : kk, 1);   // peekers and pop-ups are zombies too (their hit was already counted once, in scoreHit)
   if (weak) { P.weakHits++; S.st.headshots++; chProgress('weak', 1); }
   if (pr && pr.mirrored) { S.st.ricochets++; }
   pr && pr.kills++; if (pr && pr.kills > P.chainBest) P.chainBest = pr.kills;

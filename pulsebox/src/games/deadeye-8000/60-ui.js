@@ -382,7 +382,7 @@ function showroomModel() {
   let bl = S.eq.bl, sk = S.eq.sk, ch = S.eq.ch; if (cat === 'bl') bl = id; if (cat === 'sk') sk = id; if (cat === 'ch') ch = id;
   const key = bl + sk + ch; if (key === MENU.modelKey) return; MENU.modelKey = key;
   if (MENU.model) { G.world.remove(MENU.model); dropDyn(MENU.model); }
-  const m = blasterModel(BBY[bl], sk, ch), len = m.userData.len, piv = new THREE.Group(); m.position.x = -(m.userData.cx || 0); piv.add(m); piv.scale.setScalar(2.1 / len); G.world.add(piv); MENU.model = piv;
+  const m = blasterModel(BBY[bl], sk, ch), len = m.userData.len, piv = new THREE.Group(); m.position.x = -(m.userData.cx || 0); piv.add(m); piv.scale.setScalar(2.1 / len); piv.userData.s0 = 2.1 / len; G.world.add(piv); MENU.model = piv;
 }
 const FURN_COL = { f0: ['#5a6270', '#2a2e36'], f1: ['#7a6a58', '#3a342c'], f2: ['#3a2a20', '#c8a878'], f3: ['#1a1030', '#ff3df0'], f4: ['#e8eef5', '#8aa0b8'], f5: ['#e8b923', '#2a1c10'] };
 // keep the 3D subject centred in the visible stage (not under the drawer)
@@ -395,7 +395,9 @@ function stageOffset() {
 function menuStep(dt) {
   MENU.t += dt; const t = MENU.t;
   if (MENU.kind === 'home' && MENU.L) { const L = MENU.L, mid = (L.dist[0] + L.dist[1]) / 2; G.cam.position.set(Math.sin(t * .05) * 6, L.perchH + 3 + Math.sin(t * .11) * 1.5, 8); G.cam.lookAt(Math.sin(t * .07) * mid * .35, L.perchH * .4 + 3, -mid); }
-  if (MENU.kind === 'show' && MENU.model) { if (MENU.auto) MENU.yaw += dt * .5; MENU.model.rotation.set(MENU.pitch, MENU.yaw, 0); MENU.model.position.y = Math.sin(t * 1.3) * .03; }
+  if (MENU.kind === 'show' && MENU.model) { if (MENU.auto) MENU.yaw += dt * .5; MENU.model.rotation.set(MENU.pitch, MENU.yaw, 0); MENU.model.position.y = Math.sin(t * 1.3) * .03;
+    // keep the whole blaster inside the stage: side-on it is about 0.8 x the screen height wide, too wide for a phone held upright or a narrow stage beside the drawer
+    const st = $('stage'); if (st && MENU.model.userData.s0) { const r = st.getBoundingClientRect(); MENU.model.scale.setScalar(MENU.model.userData.s0 * cl(r.width / Math.max(1, G.viewH * .91), .3, 1)); } }
   if (MENU.kind === 'hq') { const tgt = MENU.focus / 8 * TAU + PI / 8; if (MENU.hqA === undefined) MENU.hqA = tgt; let d = tgt - MENU.hqA; d = Math.atan2(Math.sin(d), Math.cos(d)); MENU.hqA += d * Math.min(1, dt * 2.5); if (MENU.auto) MENU.yaw = lp(MENU.yaw, 0, Math.min(1, dt * 1.5));
     const a = MENU.hqA - MENU.yaw * .6, br = Math.sin(t * .35) * .04; G.cam.position.set(Math.sin(a) * 2.4, 2.25 - MENU.pitch * 2 + br, Math.cos(a) * 2.4); G.cam.lookAt(Math.sin(a + br * .5) * 8.6, 1.75 + MENU.pitch * 2, Math.cos(a + br * .5) * 8.6);
     if (LOOP.hqScr && (MENU.scrT = (MENU.scrT || 0) + dt) > .08) { MENU.scrT = 0; LOOP.hqScr.draw(t); } }

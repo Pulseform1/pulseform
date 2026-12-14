@@ -154,7 +154,8 @@ input[type=range] { accent-color: var(--ac); width: 100%; }
 #hudFlash { position: absolute; inset: 0; opacity: 0; } #hudFlash.go { animation: fl .5s; } @keyframes fl { 0% { opacity: .45; } 100% { opacity: 0; } }
 .h-intro { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; opacity: 0; transition: opacity .3s; text-shadow: 0 2px 10px #000; padding: 0 16px; } .h-intro.show { opacity: 1; }
 .h-intro span { font: 800 13px Orbitron; letter-spacing: .3em; color: var(--ac); } .h-intro b { display: block; font: 900 clamp(24px, 6vw, 40px) Orbitron; margin: 4px 0; } .h-intro p { margin: 0; font-size: 18px; } .h-intro em { display: block; margin-top: 10px; font-style: normal; color: var(--dim); font-size: 13px; }
-.h-hint { position: absolute; bottom: calc(18px + var(--sab)); left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 12px; background: rgba(10, 18, 30, .7); opacity: 0; transition: opacity .4s; white-space: nowrap; font-size: 14px; } .h-hint.show { opacity: 1; }
+.h-hint { position: absolute; bottom: calc(18px + var(--sab)); left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 12px; background: rgba(10, 18, 30, .7); opacity: 0; transition: opacity .4s; white-space: nowrap; font-size: 14px; max-width: calc(100vw - 32px); } .h-hint.show { opacity: 1; }
+@media (max-width: 900px) { .h-hint { white-space: normal; text-align: center; width: max-content; } }
 .hud.touch .h-hint { bottom: auto; top: 64%; white-space: normal; text-align: center; max-width: 80vw; }
 .h-x { display: none; }
 .hud.touch .h-x { display: flex; pointer-events: auto; position: absolute; align-items: center; justify-content: center; flex-direction: column; border-radius: 50%; touch-action: none; }
@@ -194,7 +195,7 @@ input[type=range] { accent-color: var(--ac); width: 100%; }
   .hud.touch #fireBtn { width: 88px; height: 88px; bottom: calc(18px + var(--sab)); } .hud.touch #cancelBtn { bottom: calc(118px + var(--sab)); width: 70px; height: 70px; }
   .hud.touch .h-hint { top: auto; bottom: calc(14px + var(--sab)); max-width: 56vw; }
   .h-intro { bottom: 10%; } .h-intro p { font-size: 15px; }
-  .bigstars { font-size: 40px; } .rgrid { grid-template-columns: repeat(6, 1fr); } .rgrid b { font-size: 14px; }
+  .res h1 { font-size: 26px; margin: 2px 0; } .bigstars { font-size: 34px; margin: 0; } .rgrid { margin: 8px 0; } .rgrid > div { padding: 5px; } .rgrid { grid-template-columns: repeat(6, 1fr); } .rgrid b { font-size: 14px; }
   .mbox { padding: 14px 16px; }
 }
 body.touch input[type=range] { height: 30px; }
