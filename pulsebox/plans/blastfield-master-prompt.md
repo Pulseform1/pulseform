@@ -88,3 +88,16 @@ then trigger the alarm and race), and tools you unlock and upgrade.
   a penetration (shell 150, rocket 80, bullets 3 x damage up to 60). Angle matters; weak shots bounce off tanks.
   Weak spots: lower front plate (60%), engine bay at the back (x1.4 damage), tracks (break easily, soak hull damage).
 - Damaged vehicles smoke white, then grey, then black; they only burn once they explode.
+
+## Round 4: crashing through, no hitches, pieces that stay
+
+- Crash-through (like Teardown): on contact a vehicle breaks a box the shape of its front, nearest blocks first, while its
+  energy lasts (weight x speed squared, plus engine push that builds while leaning on something). It loses only the speed
+  that took. Steel, rock and the ground stop it. Same rule for tanks, cars, helicopters, jets and wrecks ('v' edit).
+- Hitches removed: vehicle dents rebuild only the 0.8 m slices they touch, a few ms a frame; world chunks rebuild in steps
+  over several frames (old mesh stays until the new one is ready); shaders for wrecks, vehicles and effects are built
+  while the island loads; the crash fireball is capped at 6.5 m.
+- Tank camera never drops behind the hull; looking up pans up. Gun elevates -8 to 40 degrees at its own pace, with a
+  diamond showing where the shell will really go.
+- Loose pieces rest at the angle they land: the grid under them holds hidden blocks for collision; breaking those takes the
+  piece's blocks with them. Hard landings split pieces by material. Rubble stays (400 Chromebook / 1500 otherwise).
