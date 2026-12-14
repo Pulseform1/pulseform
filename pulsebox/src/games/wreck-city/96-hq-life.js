@@ -63,50 +63,7 @@
   }
 
   /* ---------- the look (built on the menu tokens in 84-home.js) ---------- */
-  const HQL_CSS = `
-.hql{position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#272c38,#0e1014 70%);padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));touch-action:none;user-select:none;-webkit-user-select:none}
-.hql-top{display:flex;align-items:center;gap:8px;min-height:48px}
-.hql-x{flex:none;width:46px;height:46px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-red);box-shadow:var(--u-sh1);color:#fff;font-size:22px;cursor:pointer;padding:0}
-.hql-t{flex:1;min-width:0;font:400 var(--u-f4)/1 var(--u-fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
-.hql-t small{display:block;margin-top:3px;font:800 var(--u-f1)/1 var(--u-fb);letter-spacing:.06em;text-transform:uppercase;color:var(--u-sub);-webkit-text-stroke:0}
-.hql-chip{flex:none;display:flex;flex-direction:column;align-items:center;min-width:56px;padding:3px 9px;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-bg1);font:400 var(--u-f4)/1 var(--u-fh);color:#fff;font-variant-numeric:tabular-nums}
-.hql-chip i{font:800 9px/1.2 var(--u-fb);font-style:normal;letter-spacing:.08em;color:var(--u-sub)}.hql-chip.g{color:var(--u-gold)}
-.hql-cab{position:relative;flex:1;min-height:0;margin-top:6px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r4);background:var(--cab,#1a1d25);box-shadow:var(--u-sh3),inset 0 0 0 4px rgba(255,255,255,.06);padding:8px;overflow:hidden}
-.hql-cab canvas{display:block;border-radius:12px;box-shadow:0 0 0 3px var(--u-ink);touch-action:none}
-.hql-hint{min-height:20px;margin-top:6px;text-align:center;font:800 var(--u-f2)/1.3 var(--u-fb);color:var(--u-sub)}
-.hql-res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,15,.72);z-index:3}
-.hql-card{width:min(330px,92%);background:var(--u-bg1);border:var(--u-bd);border-radius:var(--u-r4);box-shadow:var(--u-sh3);padding:16px;text-align:center;animation:uIn .25s ease-out}
-.hql-card h2{margin:0 0 6px;font:400 var(--u-f6)/1 var(--u-fh);color:#fff;-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}
-.hql-card .hql-big{font:400 54px/1 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}
-.hql-card p{margin:6px 0;font:800 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub)}.hql-card p b{color:#fff}
-.hql-card .nb{display:inline-block;margin:4px 0;padding:4px 10px;border-radius:999px;background:var(--u-gold);color:var(--u-ink);font:400 var(--u-f3)/1 var(--u-fh);animation:uPulse 1s infinite}
-.hql-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-.hql-body{flex:1;min-height:0;overflow:auto;margin-top:8px;padding:2px 2px 16px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.hql-dlg{position:fixed;inset:0;z-index:63;display:grid;place-items:end center;background:rgba(10,11,15,.55);padding:12px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
-.hql-dlg .hql-card{width:min(440px,100%);max-height:86vh;overflow:auto;text-align:left;padding:14px}
-.hql-who{display:flex;gap:12px;align-items:center}.hql-who canvas{flex:none;border-radius:14px;border:var(--u-bd);background:#2e3340}
-.hql-who .n{font:400 var(--u-f5)/1 var(--u-fh);color:#fff;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}
-.hql-say{position:relative;margin:12px 0 8px;padding:10px 12px;border-radius:14px;background:#fff;color:#14161c;font:800 var(--u-f3)/1.3 var(--u-fb)}
-.hql-say:before{content:'';position:absolute;left:22px;top:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}
-.hql-sec{margin-top:8px;padding:9px 10px;border:2px solid var(--u-ink);border-radius:var(--u-r2);background:var(--u-bg2)}
-.hql-sec h4{margin:0 0 4px;font:400 var(--u-f3)/1.1 var(--u-fh);color:var(--c,var(--u-gold))}.hql-sec div{font:700 var(--u-f2)/1.35 var(--u-fb);color:#dfe3ea}
-.hql-sec .u-btn{margin-top:8px}.hql-bar{height:8px;border-radius:4px;background:var(--u-ink);overflow:hidden;margin-top:6px}.hql-bar u{display:block;height:100%;background:var(--u-gold)}
-.hql-bub{position:fixed;z-index:30;left:0;top:0;max-width:150px;padding:4px 8px;border:2px solid var(--u-ink);border-radius:10px;background:#fff;color:#14161c;font:800 12px/1.2 Nunito,system-ui,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-100%);transition:opacity .25s;box-shadow:0 2px 0 var(--u-ink)}
-.hql-bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--u-ink)}
-.hql-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.hql-plot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1)}
-.hql-plot canvas{width:120px;height:110px}.hql-plot b{font:400 var(--u-f3)/1 var(--u-fh)}.hql-plot span{font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub);text-align:center}
-.hql-plot .hql-row{margin-top:2px;gap:6px}.hql-plot .u-btn{padding:6px 10px;font-size:14px}
-.hql-seeds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.hql-scr{position:relative;border:6px solid #23262d;border-radius:18px;background:#06110b;box-shadow:var(--u-sh3),inset 0 0 40px rgba(60,255,140,.08);padding:12px;color:#8dffb0;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}
-.hql-scr:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}
-.hql-scr h3{margin:12px 0 6px;font:400 18px/1 var(--u-fh);letter-spacing:.06em;color:#c8ffd8;text-shadow:0 0 8px rgba(80,255,150,.6)}.hql-scr h3:first-child{margin-top:0}
-.hql-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}.hql-st div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(141,255,176,.18);padding:2px 0}
-.hql-st b{color:#fff;text-shadow:0 0 6px rgba(141,255,176,.7)}
-.hql-songs{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.hql-song{display:flex;align-items:center;gap:10px;padding:10px 12px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1);color:#fff;font:400 var(--u-f3)/1.1 var(--u-fh);cursor:pointer;text-align:left}
-.hql-song small{display:block;font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub)}.hql-song.on{background:var(--u-gold);color:var(--u-ink)}.hql-song.on small{color:#4a3a10}
-`;
+  const HQL_CSS = `.hql{position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#272c38,#0e1014 70%);padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));touch-action:none;user-select:none;-webkit-user-select:none}.hql-top{display:flex;align-items:center;gap:8px;min-height:48px}.hql-x{flex:none;width:46px;height:46px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-red);box-shadow:var(--u-sh1);color:#fff;font-size:22px;cursor:pointer;padding:0}.hql-t{flex:1;min-width:0;font:400 var(--u-f4)/1 var(--u-fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}.hql-t small{display:block;margin-top:3px;font:800 var(--u-f1)/1 var(--u-fb);letter-spacing:.06em;text-transform:uppercase;color:var(--u-sub);-webkit-text-stroke:0}.hql-chip{flex:none;display:flex;flex-direction:column;align-items:center;min-width:56px;padding:3px 9px;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-bg1);font:400 var(--u-f4)/1 var(--u-fh);color:#fff;font-variant-numeric:tabular-nums}.hql-chip i{font:800 9px/1.2 var(--u-fb);font-style:normal;letter-spacing:.08em;color:var(--u-sub)}.hql-chip.g{color:var(--u-gold)}.hql-cab{position:relative;flex:1;min-height:0;margin-top:6px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r4);background:var(--cab,#1a1d25);box-shadow:var(--u-sh3),inset 0 0 0 4px rgba(255,255,255,.06);padding:8px;overflow:hidden}.hql-cab canvas{display:block;border-radius:12px;box-shadow:0 0 0 3px var(--u-ink);touch-action:none}.hql-hint{min-height:20px;margin-top:6px;text-align:center;font:800 var(--u-f2)/1.3 var(--u-fb);color:var(--u-sub)}.hql-res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,15,.72);z-index:3}.hql-card{width:min(330px,92%);background:var(--u-bg1);border:var(--u-bd);border-radius:var(--u-r4);box-shadow:var(--u-sh3);padding:16px;text-align:center;animation:uIn .25s ease-out}.hql-card h2{margin:0 0 6px;font:400 var(--u-f6)/1 var(--u-fh);color:#fff;-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}.hql-card .hql-big{font:400 54px/1 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}.hql-card p{margin:6px 0;font:800 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub)}.hql-card p b{color:#fff}.hql-card .nb{display:inline-block;margin:4px 0;padding:4px 10px;border-radius:999px;background:var(--u-gold);color:var(--u-ink);font:400 var(--u-f3)/1 var(--u-fh);animation:uPulse 1s infinite}.hql-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.hql-body{flex:1;min-height:0;overflow:auto;margin-top:8px;padding:2px 2px 16px;-webkit-overflow-scrolling:touch;touch-action:pan-y}.hql-dlg{position:fixed;inset:0;z-index:63;display:grid;place-items:end center;background:rgba(10,11,15,.55);padding:12px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}.hql-dlg .hql-card{width:min(440px,100%);max-height:86vh;overflow:auto;text-align:left;padding:14px}.hql-who{display:flex;gap:12px;align-items:center}.hql-who canvas{flex:none;border-radius:14px;border:var(--u-bd);background:#2e3340}.hql-who .n{font:400 var(--u-f5)/1 var(--u-fh);color:#fff;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}.hql-say{position:relative;margin:12px 0 8px;padding:10px 12px;border-radius:14px;background:#fff;color:#14161c;font:800 var(--u-f3)/1.3 var(--u-fb)}.hql-say:before{content:'';position:absolute;left:22px;top:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}.hql-sec{margin-top:8px;padding:9px 10px;border:2px solid var(--u-ink);border-radius:var(--u-r2);background:var(--u-bg2)}.hql-sec h4{margin:0 0 4px;font:400 var(--u-f3)/1.1 var(--u-fh);color:var(--c,var(--u-gold))}.hql-sec div{font:700 var(--u-f2)/1.35 var(--u-fb);color:#dfe3ea}.hql-sec .u-btn{margin-top:8px}.hql-bar{height:8px;border-radius:4px;background:var(--u-ink);overflow:hidden;margin-top:6px}.hql-bar u{display:block;height:100%;background:var(--u-gold)}.hql-bub{position:fixed;z-index:30;left:0;top:0;max-width:150px;padding:4px 8px;border:2px solid var(--u-ink);border-radius:10px;background:#fff;color:#14161c;font:800 12px/1.2 Nunito,system-ui,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-100%);transition:opacity .25s;box-shadow:0 2px 0 var(--u-ink)}.hql-bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--u-ink)}.hql-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.hql-plot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1)}.hql-plot canvas{width:120px;height:110px}.hql-plot b{font:400 var(--u-f3)/1 var(--u-fh)}.hql-plot span{font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub);text-align:center}.hql-plot .hql-row{margin-top:2px;gap:6px}.hql-plot .u-btn{padding:6px 10px;font-size:14px}.hql-seeds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.hql-scr{position:relative;border:6px solid #23262d;border-radius:18px;background:#06110b;box-shadow:var(--u-sh3),inset 0 0 40px rgba(60,255,140,.08);padding:12px;color:#8dffb0;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}.hql-scr:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}.hql-scr h3{margin:12px 0 6px;font:400 18px/1 var(--u-fh);letter-spacing:.06em;color:#c8ffd8;text-shadow:0 0 8px rgba(80,255,150,.6)}.hql-scr h3:first-child{margin-top:0}.hql-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}.hql-st div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(141,255,176,.18);padding:2px 0}.hql-st b{color:#fff;text-shadow:0 0 6px rgba(141,255,176,.7)}.hql-songs{display:flex;flex-direction:column;gap:8px;margin-top:10px}.hql-song{display:flex;align-items:center;gap:10px;padding:10px 12px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1);color:#fff;font:400 var(--u-f3)/1.1 var(--u-fh);cursor:pointer;text-align:left}.hql-song small{display:block;font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub)}.hql-song.on{background:var(--u-gold);color:var(--u-ink)}.hql-song.on small{color:#4a3a10}`;
   function hqlCss() { if (document.getElementById('hqlCss')) return; const s = document.createElement('style'); s.id = 'hqlCss'; s.textContent = HQL_CSS; document.head.appendChild(s); }
   const hqlIC = n => IC(n);
 
@@ -900,13 +857,13 @@
   // to do (weighted by role, time of day and their room), walk there along hqNav, do it for a while. Only those on the
   // shown floor are drawn and animated (at most 12); the rest just keep their timers.
   const HQLF = { on: false, ppl: [], grp: null, scene: null, t: 0, used: {}, bub: [] };
-  const HQL_DO = { seat: 'sit', bed: 'sleep', plant: 'water', work: 'work', cook: 'work', tv: 'sit', hoop: 'wave', arcade: 'work', pool: 'swim', wander: 'idle', music: 'dance' };
+  const HQL_DO = { seat: 'sit', bed: 'sleep', plant: 'water', work: 'work', cook: 'work', tv: 'idle', hoop: 'wave', arcade: 'work', pool: 'swim', wander: 'idle', music: 'dance' };
   const HQL_ROLEW = { mechanic: { work: 5 }, engineer: { work: 5, arcade: 1 }, gardener: { plant: 6 }, cook: { cook: 6 }, dj: { music: 4, arcade: 2, tv: 1 }, medic: { seat: 2, work: 1 }, guard: { wander: 4 }, scavenger: { wander: 3, work: 1 }, collector: { seat: 2, tv: 2 }, merchant: { seat: 2, cook: 1 } };
   const HQL_CHAT = ['Nice day for it.', 'Did you hear that?', 'Beans again?', 'I miss pizza.', 'Who left the lights on?', 'Good run today!', 'Ha! No way.', 'Same old, same old.', 'Pass the wrench?', 'Love what you did with the place.', 'Quiet out there.', 'You hungry?'];
   function hqLifeScene(sc) { HQLF.scene = sc || null; if (HQLF.grp && sc && HQLF.grp.parent !== sc) sc.add(HQLF.grp); }
-  const hqlSc = () => { if (HQLF.scene) return HQLF.scene; try { if (typeof hqWorldScene === 'function') return hqWorldScene(); if (typeof HQW === 'object' && HQW && HQW.scene) return HQW.scene; } catch (e) {} return null; };
+  const hqlSc = () => { if (HQLF.scene) return HQLF.scene; try { if (typeof hqWorldScene === 'function') return hqWorldScene(); if (typeof HQW === 'object' && HQW) return HQW.sc || null; } catch (e) {} return null; };
   const hqlSpots = k => { try { return typeof hqSpots === 'function' ? hqSpots(k) || [] : []; } catch (e) { return []; } };
-  const hqlFloor = () => (typeof HQ === 'object' ? HQ.floor || 0 : 0);
+  const hqlFloor = () => { try { if (typeof HQW === 'object' && HQW && HQW.sc) return HQW.f | 0; if (typeof hqAvatar === 'object') return hqAvatar.f | 0; } catch (e) {} return typeof HQ === 'object' ? HQ.floor | 0 : 0; };
   const hqlNight = () => { try { if (typeof hqwNight === 'function') return hqwNight() > .5; } catch (e) {} const h = new Date(hqlNow()).getHours(); return h >= 23 || h < 6; };
   const hqlRoomOf = sp => { if (sp.room) return sp.room; try { return typeof hqRoomAt === 'function' ? hqRoomAt(sp.x / HQ_CELL, sp.z / HQ_CELL, sp.f || 0) : null; } catch (e) { return null; } };
   function hqLifeEnter() {
@@ -916,39 +873,41 @@
   }
   function hqLifeExit() {
     HQLF.on = false; hqlClose(); hqlTalkClose(); hqlMusicStop();
-    for (const p of HQLF.ppl) if (p.bub) p.bub.remove(); HQLF.ppl = []; if (HQLF.grp && HQLF.grp.parent) HQLF.grp.parent.remove(HQLF.grp); HQLF.grp = null;
+    for (const p of HQLF.ppl) { if (p.bub) p.bub.remove(); hqlUnrig(p); } HQLF.ppl = []; if (HQLF.grp && HQLF.grp.parent) HQLF.grp.parent.remove(HQLF.grp); HQLF.grp = null;
   }
   // (re)build the roster from CORE: one person per rescued survivor
   function hqlRoster() {
     const list = (typeof hqSurvivors === 'function' ? hqSurvivors() : []).filter(s => s.rescued), keep = [];
     for (const s of list) { let p = HQLF.ppl.find(q => q.id === s.id); if (!p) p = { id: s.id, s, x: 0, z: 0, f: 0, a: 0, st: 'idle', tm: R() * 2, path: null, spot: null, rig: null, anim: 'idle', placed: false, talkT: 0 }; p.s = s; keep.push(p); }
-    for (const p of HQLF.ppl) if (!keep.includes(p)) { if (p.rig && p.rig.g.parent) p.rig.g.parent.remove(p.rig.g); if (p.bub) p.bub.remove(); }
+    for (const p of HQLF.ppl) if (!keep.includes(p)) { hqlUnrig(p); if (p.bub) p.bub.remove(); }
     HQLF.ppl = keep;
   }
+  function hqlUnrig(p) { if (!p.rig) return; try { if (p.wn && typeof hqWorldRemove === 'function') hqWorldRemove(p.rig.g); else if (p.rig.g.parent) p.rig.g.parent.remove(p.rig.g); } catch (e) {} p.rig = p.wn = null; }
   function hqlPick(p) {   // what to do next
     const role = p.s.role, w = Object.assign({ seat: 2, tv: 1.2, hoop: .7, arcade: .7, pool: .5, wander: 1.2, chat: 1.4, music: .4 }, HQL_ROLEW[role] || {});
-    if (hqlNight() && hqlSpots('bed').length) return 'bed';
+    if (hqlNight()) { if (hqlSpots('bed').some(q => !HQLF.used[q.x + ',' + q.z + ',' + (q.f || 0)])) return 'bed'; w.hoop = w.arcade = w.music = w.pool = 0; w.seat += 3; w.tv += 2; }
     let tot = 0; for (const k in w) tot += w[k]; let r = R() * tot; for (const k in w) { r -= w[k]; if (r <= 0) return k; } return 'seat';
   }
   function hqlGo(p, kind) {
     if (kind === 'chat') { const o = HQLF.ppl.find(q => q !== p && q.f === p.f && (q.st === 'do' || q.st === 'idle') && !q.with && hyp(q.x - p.x, q.z - p.z) < HQ_CELL * 10); if (o) { p.with = o; o.with = p; hqlWalk(p, o.x + HQ_CELL * 1.2, o.z, o.f, { kind: 'chat' }); return; } kind = 'wander'; }
     let sp = null;
-    if (kind === 'wander') { const all = ['seat', 'work', 'tv', 'plant', 'cook'].flatMap(hqlSpots).filter(q => (q.f || 0) === p.f); const mine = all.filter(q => hqlRoomOf(q) === p.s.room); const pool = mine.length && R() < .7 ? mine : all; const b = pool[Math.floor(R() * pool.length)]; if (b) sp = { x: b.x + (R() - .5) * HQ_CELL * 3, z: b.z + HQ_CELL * 1.5, f: b.f || 0, a: R() * 6.3, wander: 1 }; }
+    if (kind === 'wander') { const all = ['seat', 'work', 'tv', 'plant', 'cook'].flatMap(hqlSpots).filter(q => (q.f || 0) === p.f); const mine = all.filter(q => hqlRoomOf(q) === p.s.room); const pool = mine.length && R() < .7 ? mine : all; for (let k = 0; k < 6 && pool.length; k++) { const b = pool[Math.floor(R() * pool.length)], x = b.x + (R() - .5) * HQ_CELL * 7, z = b.z + (R() - .5) * HQ_CELL * 7; if (k < 5 && HQLF.ppl.some(q => q !== p && hyp(q.x - x, q.z - z) < HQ_CELL * 1.6)) continue; sp = { x, z, f: b.f || 0, a: R() * 6.3, wander: 1 }; break; } }
     else { const all = hqlSpots(kind).filter(q => !HQLF.used[q.x + ',' + q.z + ',' + (q.f || 0)]), mine = all.filter(q => hqlRoomOf(q) === p.s.room); const pool = mine.length && R() < .75 ? mine : all.filter(q => (q.f || 0) === p.f).length ? all.filter(q => (q.f || 0) === p.f) : all; sp = pool[Math.floor(R() * pool.length)]; }
-    if (!sp) { p.st = 'idle'; p.tm = 2 + R() * 3; p.anim = 'idle'; return; }
+    if (!sp) { if (kind !== 'wander' && R() < .7) return hqlGo(p, 'wander'); p.st = 'idle'; p.tm = 2 + R() * 3; p.anim = 'idle'; return; }
     if (p.spotKey) delete HQLF.used[p.spotKey]; p.spotKey = sp.wander ? null : sp.x + ',' + sp.z + ',' + (sp.f || 0); if (p.spotKey) HQLF.used[p.spotKey] = p.id;
     hqlWalk(p, sp.x, sp.z, sp.f || 0, { kind, sp });
   }
   function hqlWalk(p, x, z, f, job) {
     p.job = job; p.st = 'walk'; p.anim = 'walk'; let path = null;
     if (f === p.f) try { if (typeof hqNav === 'function') { const r = hqNav([p.x / HQ_CELL, p.z / HQ_CELL], [x / HQ_CELL, z / HQ_CELL], f); if (r && r.length) path = r.map(c => [c[0] * HQ_CELL, c[1] * HQ_CELL]); } } catch (e) {}
-    if (!path) path = [[x, z]]; else path.push([x, z]);
+    const wd = job.sp && job.sp.wander; if (wd && f === p.f && p.vis && typeof hqNav === 'function' && !path) { p.st = 'idle'; p.anim = 'idle'; p.tm = 1 + R() * 2; return; }
+    if (!path) path = [[x, z]]; else if (!wd) path.push([x, z]);
     if (f !== p.f || !p.vis) { p.x = x; p.z = z; p.f = f; path = []; }   // another floor or not drawn: just be there
     p.path = path; p.pi = 0;
   }
   function hqlArrive(p) {
     const j = p.job || {}, sp = j.sp; p.st = 'do'; p.anim = j.kind === 'chat' ? 'talk' : HQL_DO[j.kind] || 'idle';
-    if (sp && !sp.wander) { p.x = sp.x; p.z = sp.z; if (isFinite(sp.a)) p.a = sp.a; }
+    if (sp && !sp.wander) { p.x = sp.x; p.z = sp.z; if (isFinite(sp.a)) p.a = sp.a; if (j.kind === 'pool') { p.x += Math.sin(p.a) * HQ_CELL * 1.6; p.z += Math.cos(p.a) * HQ_CELL * 1.6; } }
     if (j.kind === 'chat' && p.with) { p.a = Math.atan2(p.with.x - p.x, p.with.z - p.z); p.with.a = p.a + Math.PI; p.with.anim = 'talk'; p.with.st = 'do'; p.with.tm = 8; p.chatI = 0; p.chatT = 0; }
     p.tm = j.kind === 'bed' ? 40 + R() * 40 : j.kind === 'chat' ? 8 : (j.kind === 'wander' ? 3 : 10) + R() * 14;
   }
@@ -977,12 +936,9 @@
   }
   function hqlDraw(p, dt) {
     if (!p.vis) { if (p.rig) p.rig.g.visible = false; return; }
-    if (!p.rig) { try { if (typeof hqPerson !== 'function') return; p.rig = hqPerson(p.s.look || {}); p.rig.g.userData.npc = p.id; p.rig.g.traverse(o => { o.userData.npc = p.id; }); HQLF.grp.add(p.rig.g); } catch (e) { p.rig = null; return; } }
-    const g = p.rig.g, sl = p.anim === 'sleep', sw = p.anim === 'swim'; g.visible = true;
-    const fy = typeof HQ_FLOOR_H !== 'undefined' ? p.f * HQ_FLOOR_H : 0, sp = p.job && p.job.sp;
-    g.position.set(p.x, fy + (sl ? HQ_CELL * .55 : sw ? -HQ_CELL * .6 : (p.anim === 'sit' && sp && isFinite(sp.y)) ? sp.y : 0), p.z);
-    g.rotation.set(sl ? -Math.PI / 2 : 0, p.a, 0, 'YXZ');
-    try { p.rig.pose(sl ? 'idle' : p.anim, HQLF.t + p.id.length, dt); } catch (e) {}
+    if (!p.rig) { try { if (typeof hqPerson !== 'function') return; p.rig = hqPerson(p.s.look || {}); p.rig.g.userData.npc = p.id; p.rig.g.traverse(o => { o.userData.npc = p.id; }); if (typeof hqWorldAdd === 'function') p.wn = hqWorldAdd(p.rig.g, { npc: p.id, f: p.f }); if (!p.wn) HQLF.grp.add(p.rig.g); } catch (e) { p.rig = null; return; } }
+    const g = p.rig.g; g.visible = true; if (p.wn) p.wn.f = p.f; g.position.set(p.x, p.f * HQ_FH, p.z); g.rotation.y = p.a;   // MODELS' poses seat, lay down and float the body
+    try { p.rig.pose(p.anim, HQLF.t + p.id.length, dt); } catch (e) {}
   }
   function hqlBubbles() {
     for (const p of HQLF.ppl) {
@@ -990,7 +946,7 @@
       if (!on) { if (p.bub) p.bub.style.opacity = 0; continue; }
       if (!p.bub) { p.bub = document.createElement('div'); p.bub.className = 'hql-bub'; document.body.appendChild(p.bub); }
       if (p.bub.textContent !== p.say) p.bub.textContent = p.say;
-      let s = null; try { s = hqScreenOf(p.x, (typeof HQ_FLOOR_H !== 'undefined' ? p.f * HQ_FLOOR_H : 0) + 44, p.z); } catch (e) {}
+      let s = null; try { s = hqScreenOf(p.x, p.f * HQ_FH + 44, p.z); } catch (e) {}
       if (!s) { p.bub.style.opacity = 0; continue; } const x = Array.isArray(s) ? s[0] : s.x, y = Array.isArray(s) ? s[1] : s.y;
       p.bub.style.opacity = HQL.pan ? 0 : 1; p.bub.style.transform = `translate(${x.toFixed(0)}px,${y.toFixed(0)}px) translate(-50%,-100%)`;
     }
@@ -1031,5 +987,6 @@
     run: (sec, draw) => { for (let t = 0; t < sec; t += 1 / 60) hqlFrame(1 / 60, !draw); hqlFrame(0); return HQL.game && { score: HQL.game.score, over: HQL.game.over }; },
     clock: ms => { HQL.clock += ms; if (HQL.gardenDraw) HQL.gardenDraw(); return HQL.clock; }, res: () => HQL.res, garden: hqGarden, plant: hqlPlant, water: hqlWater, harvest: hqlHarvest,
     music: hqlMusic, mu: () => HQLM.id, ppl: () => HQLF.ppl, people: hqLifePeople, step: hqLifeStep, enter: hqLifeEnter, exit: hqLifeExit, roster: hqlRoster,
+    scene: hqLifeScene, spots: hqlSpots, env: () => ({ sc: !!hqlSc(), grp: !!HQLF.grp, f: hqlFloor(), scr: typeof hqScreenOf, step: typeof hqWorldStep, add: typeof hqWorldAdd, spots: ['seat', 'bed', 'work', 'plant', 'tv', 'cook', 'hoop', 'arcade', 'pool', 'music'].map(k => k + hqlSpots(k).length).join(' ') }),
     perf: (n = 600) => { const t0 = performance.now(); for (let i = 0; i < n; i++) hqLifeStep(1 / 60); return (performance.now() - t0) / n; },
   };

@@ -25,7 +25,7 @@
     if (S && S.hq && S.hq.tier) return S.hq;
     return HQW.fbs || (HQW.fbs = { v: 1, tier: 1, own: {}, placed: HQ_START.map((o, i) => Object.assign({ u: i + 1 }, o)), surf: {}, light: { mode: 'cycle', tint: 'warm', neon: true }, mats: {}, cars: [], gar: {}, troph: {}, act: { garden: [] }, uid: HQ_START.length + 1 });
   }
-  const hqwTier = () => cl((hqwSave().tier | 0) || 1, 1, 10);
+  const hqwTier = () => HQW.tov || cl((hqwSave().tier | 0) || 1, 1, 10);
   const hqwHash = (a, b) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
   const hqwQ = () => { const q = S && S.set ? S.set.quality : 'auto'; return q === 'low' || (S && S.set && S.set.saver) ? 0 : q === 'high' ? 2 : 1; };
   const hqwCall = (fn, ...a) => { try { return typeof fn === 'function' ? fn(...a) : undefined; } catch (e) { console.error(e); } };
@@ -33,6 +33,7 @@
 
   /* ---------- surface patterns (grey canvas textures, tinted by vertex colour) ---------- */
   const HQW_PAT = {
+    chain(g) { g.strokeStyle = '#fff'; g.lineWidth = 3.2; for (let i = -128; i < 256; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.moveTo(i + 128, 0); g.lineTo(i, 128); g.stroke(); } },
     brick(g, r) { g.fillStyle = '#bdbdbd'; g.fillRect(0, 0, 128, 128); for (let y = 0; y < 8; y++) for (let x = -1; x < 5; x++) { const v = 214 + r() * 41 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x * 32 + (y % 2) * 16 + 1.5, y * 16 + 1.5, 29, 13); } },
     plank(g, r) { for (let y = 0; y < 8; y++) { const v = 208 + r() * 47 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, y * 16, 128, 16); g.fillStyle = 'rgba(0,0,0,.07)'; for (let k = 0; k < 3; k++) g.fillRect(0, y * 16 + 3 + r() * 10, 128, 1); g.fillStyle = '#8c8c8c'; g.fillRect(0, y * 16 + 14.5, 128, 1.5); g.fillRect(r() * 128, y * 16, 1.5, 16); } },
     tile(g) { g.fillStyle = '#b0b0b0'; for (let k = 0; k < 4; k++) { g.fillRect(k * 32, 0, 2, 128); g.fillRect(0, k * 32, 128, 2); } },
@@ -53,7 +54,7 @@
   };
   function hqwPat(k) {
     let t = HQW.tex[k]; if (t) return t;
-    t = HQW.tex[k] = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); HQW_PAT[k](g, mulberry(k.length * 977 + k.charCodeAt(0))); }, true);
+    t = HQW.tex[k] = canvasTex(128, 128, (g, w, h) => { if (k !== 'chain') { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); } HQW_PAT[k](g, mulberry(k.length * 977 + k.charCodeAt(0))); }, true);
     return t;
   }
   // the cutaway: anything above the stub height on the camera's side of the avatar is not drawn (with a dark rim)
@@ -72,7 +73,7 @@
     if (k === 'win') m = basic(0xffffff, { vertexColors: true });
     else if (k === 'lit') m = basic(0xffffff, { vertexColors: true });
     else if (k === 'glass') m = lam(0xffffff, { vertexColors: true, transparent: true, opacity: .32, depthWrite: false });
-    else { const o = { vertexColors: true }; if (k !== 'plain' && HQW_PAT[k]) o.map = hqwPat(k); if (k === 'gloss') { o.transparent = true; o.opacity = .8; } m = lam(0xffffff, o); }
+    else { const o = { vertexColors: true }; if (k !== 'plain' && HQW_PAT[k]) o.map = hqwPat(k); if (k === 'gloss') { o.transparent = true; o.opacity = .8; } if (k === 'chain') { o.alphaTest = .5; o.side = THREE.DoubleSide; } m = lam(0xffffff, o); }
     if (k === 'glass') m.renderOrder = 2;
     return (HQW.mats[k] = hqwCut(m, k));
   }
@@ -137,7 +138,7 @@
   // the cars shown: the garage order (S.hq.cars) first, then every other car you own, capped at the slots
   function hqwCarList() {
     if (HQW.testCars) return HQW.testCars.slice(0, hqwL().slots.length);
-    const own = (S && S.cars || []).filter(c => CARS[c]), sv = hqwSave(), out = (sv.cars || []).filter(c => own.includes(c));
+    const own = [...new Set((S && S.cars || []).concat(S && S.ride ? [S.ride] : []))].filter(c => CARS[c]), sv = hqwSave(), out = (sv.cars || []).filter(c => own.includes(c));
     for (const c of own) if (!out.includes(c)) out.push(c);
     return out.slice(0, hqwL().slots.length);
   }
@@ -227,7 +228,7 @@
     }
     if (ly === 'furn') {   // nothing that was reachable (doors, stairs, the gate) may be cut off
       const before = G.reach || (G.reach = hqwReach(G)), extra = new Set(cells.map(([x, z]) => hqwK(x, z)));
-      const G2 = o.u !== undefined   // moving an object: its old cells are free ? Object.assign({}, G, { walk: new Set([...G.walk].filter(k => G.furn.get(k) !== o.u)) }) : G;
+      const G2 = o.u !== undefined ? Object.assign({}, G, { walk: new Set([...G.walk].filter(k => G.furn.get(k) !== o.u)) }) : G;
       const after = hqwReach(G2, extra);
       for (const [x, z] of G.anchors) { const k = hqwK(x, z); if (before.has(k) && !after.has(k) && !extra.has(k)) return bad('path'); }
     }
@@ -273,8 +274,8 @@
   }
 
   /* ---------- surfaces ---------- */
-  function hqwSurf(id, t) { const s = hqwSave().surf || {}, o = s[id] || {}, d = hqRoomLook(id, t); return { w: hqwWBY[o.wall] || hqwWBY[d[0]] || HQ_WALLS[0], fl: hqwFBY[o.floor] || hqwFBY[d[1]] || HQ_FLOORS[0] }; }
-  function hqwStyle(L) { const s = hqwSave(), q = s.surf || {}, g = k => s[k] || q[k]; return { x: hqwXBY[g('ext')] || hqwXBY[L.look[0]], d: hqwDBY[g('door')] || hqwDBY[L.look[1]], w: hqwNBY[g('win')] || hqwNBY[L.look[2]] }; }
+  function hqwSurf(id, t) { const s = hqwSave().surf || {}, v = HQW.pv, o = Object.assign({}, s[id] || {}, v && v.room === id ? { [v.kind]: v.id } : {}), d = hqRoomLook(id, t); return { w: hqwWBY[o.wall] || hqwWBY[d[0]] || HQ_WALLS[0], fl: hqwFBY[o.floor] || hqwFBY[d[1]] || HQ_FLOORS[0] }; }
+  function hqwStyle(L) { const s = hqwSave(), q = s.surf || {}, v = HQW.pv, g = k => v && v.kind === k ? v.id : s[k] || q[k]; return { x: hqwXBY[g('ext')] || hqwXBY[L.look[0]], d: hqwDBY[g('door')] || hqwDBY[L.look[1]], w: hqwNBY[g('win')] || hqwNBY[L.look[2]] }; }
   const hqwPK = e => e.pat === 'gold' ? 'gold' : e.pat && HQW_PAT[e.pat] ? e.pat : 'plain';
   const hqwPC = e => e.pat === 'gold' ? '#ffffff' : e.c;
   const hqwMix = (a, b, k) => '#' + col(a).clone().lerp(col(b), k).getHexString();
@@ -410,7 +411,7 @@
       for (const x of xs) {   // roof clutter: air units, solar panels, vents, a water tank
         const h = hqwHash(x * 31 + g, z * 17 + 5);
         if (h < .025) { B.box('plain', x * C + 3, ry, z * C + 3, x * C + 17, ry + 12, z * C + 15, '#b8bcc4', { top: rf.c === '#f0f5fa' || rf.c === '#eef3f8' ? '#f4f8fc' : '#d2d5dc' }); B.box('plain', x * C + 6, ry + 12, z * C + 6, x * C + 14, ry + 13, z * C + 12, '#4a4f58'); }
-        else if (L.t >= 5 && h < .1 && L.t >= 5) B.geo('plain', hqwShapes().box, M4(x * C + 10, ry + 5, z * C + 10, .35, 0, 0, 17, 1.6, 13), '#24364f');
+        else if (L.t >= 5 && h < .045 && (x + z) % 2) B.geo('plain', hqwShapes().box, M4(x * C + 10, ry + 5, z * C + 10, .35, 0, 0, 17, 1.6, 13), '#24364f');
         else if (L.t <= 4 && L.t >= 3 && h > .985) { B.geo('plain', hqwShapes().cyl, M4(x * C + 10, ry + 18, z * C + 10, 0, 0, 0, 10, 20, 10), '#8a6a4a'); B.geo('plain', hqwShapes().cone, M4(x * C + 10, ry + 31, z * C + 10, 0, 0, 0, 11, 6, 11), '#6e5238'); }
       }
     }
@@ -539,7 +540,7 @@
         for (const [a, b] of [[sx + 3, sz + 18], [sx + s.w * C - 7, sz + 18], [sx + 3, sz + s.d * C - 22], [sx + s.w * C - 7, sz + s.d * C - 22]]) B.box('plain', a, y, b, a + 4, y + 30, b + 4, '#e0b030');
         B.box('plain', sx + 7, y + 3, sz + 20, sx + s.w * C - 7, y + 5, sz + s.d * C - 20, '#3a3d44'); return; }
     }
-    const w = r % 2 ? q.d : q.w, d = r % 2 ? q.w : q.d, m = hqwFix(q.k, { w, d, broken: !!q.o.broken, h: q.o.h });
+    const w = r % 2 ? q.d : q.w, d = r % 2 ? q.w : q.d, m = hqwFix(q.k, { w, d, broken: !!q.o.broken, h: q.o.h || (q.k === 'storage_rack' ? 2 : undefined) });
     m.position.set(cx, y, cz); m.rotation.y = r * Math.PI / 2; M.add(m);
     if (q.k === 'storage_rack' && typeof hqMatModel === 'function') {
       const mats = Object.entries(hqwSave().mats || {}).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]), f2 = hqwFront(r), a2 = f2[1] !== 0 ? [1, 0] : [0, 1], n = Math.min(mats.length, Math.max(1, w > d ? w : d) - (room === 'storage' ? 0 : 1), 3);
@@ -557,7 +558,7 @@
     const S2 = hqwShapes(), w = sea.b === 'winter';
     if (kind === 'pine') {
       B.geo('plain', S2.cyl6, M4(x, 7 * s, z, 0, 0, 0, 3 * s, 14 * s, 3 * s), '#5a3e2a');
-      B.geo('plain', S2.cone, M4(x, 26 * s, z, 0, R() * 3, 0, 17 * s, 30 * s, 17 * s), w ? '#d8e6ee' : '#2f6a3c'); B.geo('plain', S2.cone, M4(x, 42 * s, z, 0, R() * 3, 0, 12 * s, 22 * s, 12 * s), w ? '#f4f8fc' : '#3a7d46');
+      B.geo('plain', S2.cone, M4(x, 26 * s, z, 0, R() * 3, 0, 17 * s, 30 * s, 17 * s), w ? '#3f6e52' : '#2f6a3c'); B.geo('plain', S2.cone, M4(x, 42 * s, z, 0, R() * 3, 0, 12 * s, 22 * s, 12 * s), w ? '#eef4f8' : '#3a7d46');
       return;
     }
     B.geo('plain', S2.cyl6, M4(x, 14 * s, z, 0, R() * 3, 0, 3.2 * s, 28 * s, 3.2 * s), '#6b4a32');
@@ -651,10 +652,10 @@
     }
     for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, rx = (x1 - x0) / 2 + 120 + R() * 160, rz = (z1 - z0) / 2 + 100 + R() * 120, x = (x0 + x1) / 2 + Math.cos(a) * rx, z = (z0 + z1) / 2 + Math.sin(a) * rz; if (z > z1 && z < s1 + 60) continue; hqwTree(B, x, z, 'oak', .9 + R() * .4, sea, R, R() < .6); }
     // the ground: weeds while abandoned, flowers in spring, leaf piles in the fall, snow drifts in winter
-    const nG = t <= 2 ? 320 : 90;
+    const nG = t <= 2 ? (win ? 110 : 260) : 90;
     for (let i = 0; i < nG; i++) {
       const cx = p.x + R() * p.w, cz = p.z + R() * p.d; if (!free(Math.floor(cx), Math.floor(cz))) continue; const x = cx * C, z = cz * C;
-      if (t <= 2) { const h = 6 + R() * 12; B.geo('plain', S2.cone4, M4(x, h / 2, z, 0, R() * 3, 0, 3 + R() * 3, h, 3 + R() * 3), win ? '#c8d0c4' : ['#6f8a3a', '#8a8a3a', '#5a7a34', '#7a6a3a'][i % 4]); }
+      if (t <= 2) { const c = win ? '#a49a74' : ['#6f8a3a', '#8a8a3a', '#5a7a34', '#7a6a3a'][i % 4]; for (let k = 0; k < 3; k++) { const h = (win ? 3 : 5) + R() * (win ? 4 : 8); B.geo('plain', S2.cone4, M4(x + (k - 1) * 2.4, h / 2, z + R() * 2, (k - 1) * .35, R() * 3, 0, 1.6, h, 1.6), c); } }
       else if (sea.b === 'spring' || sea.b === 'summer') { if (hqwRoomNearEdge(L, cx, cz)) B.geo('plain', S2.ico, M4(x, 2, z, 0, 0, 0, 2.6, 2.6, 2.6), ['#ff7ab0', '#ffd23f', '#ffffff', '#a35cff', '#ff5a4a'][i % 5]); }
       else if (sea.b === 'fall') B.geo('plain', S2.sph, M4(x, 0, z, 0, R() * 3, 0, 8 + R() * 6, 2.5, 6 + R() * 5), ['#d8702a', '#c84a2a', '#e0a030'][i % 3]);
       else if (hqwRoomNearEdge(L, cx, cz)) B.geo('plain', S2.sph, M4(x, 0, z, 0, R() * 3, 0, 14 + R() * 8, 3, 9 + R() * 5), '#f6f9fc');
@@ -804,7 +805,7 @@
     const changed = Math.abs(nf - HQW.nf) >= .01 || key !== HQW.lkey; HQW.nf = nf; HQW.lkey = key;
     const night = sea.f === 'halloween' ? '#2a1838' : '#111a2e', sky = HQW.sky.set(under ? '#17140f' : HQW_SKY[sea.b] || '#9fd3f2').lerp(HQW.tmp.set(under ? '#120f0c' : night), under ? 0 : nf * .92);
     if (changed) {
-      HQW.sc.fog.color.copy(sky); const gen = hqwTier() >= 3, cosy = sea.b === 'winter' ? .08 : 0;
+      HQW.sc.fog.color.copy(sky); HQW.sc.background.copy(sky); if (typeof hqGlow === 'function') hqwCall(hqGlow, .6 + nf * .4); const gen = hqwTier() >= 3, cosy = sea.b === 'winter' ? .08 : 0;
       HQW.hemi.color.set(nf > .5 ? 0x8a9ad8 : 0xf2f8ff); HQW.hemi.groundColor.set(sea.b === 'winter' ? 0xa89a88 : 0x9a9484).lerp(HQW.tmp.set(0x403040), nf);
       HQW.hemi.intensity = under ? .55 : lp(sea.b === 'summer' ? .7 : sea.b === 'winter' ? .6 : .64, .32 + cosy, nf);
       HQW.sun.color.set(nf > .5 ? 0x9ab0ff : { summer: 0xfff0d0, winter: 0xe8f0ff, fall: 0xffd8a8, spring: 0xfff8e8 }[sea.b]); HQW.sun.intensity = under ? .35 : lp(sea.b === 'summer' ? .85 : sea.b === 'winter' ? .55 : .7, .16, nf);
@@ -887,3 +888,368 @@
     const G = hqwGrid(hqAvatar.f); if (hqwHit(G, hqAvatar.x, hqAvatar.z, 6)) hqwUnstick(G);
   }
   function hqRebuild(why) { HQW.need = true; HQW.ver++; HQW.grid = {}; if (why === 'season') HQW.nf = -1; }
+
+  /* ---------- the avatar: the player's look, walking with the floating stick or a tap, stairs and lifts ---------- */
+  function hqwLookAv() {
+    const L = typeof playerLook === 'function' ? hqwCall(playerLook) || {} : {}; let hat = null;
+    try { const h = S && S.cos && S.cos.eq && COSBY[S.cos.eq.hat]; if (h && h.d && h.d.p && h.d.p.length) hat = h.d.p[0][7] || null; } catch (e) {}
+    return { skin: L.skin || '#e8b48a', hair: L.hair || '#2b1d14', hairStyle: 'short', top: L.shirt || '#e0453a', legs: L.pants || '#2e3a59', shoes: '#2a2b30', hat, role: 'player' };
+  }
+  function hqwFallbackPerson(look) {
+    const g = new THREE.Group(), mk = (w, h, d, c, y, x = 0) => { const m = new THREE.Mesh(hqwBoxGeo(w, h, d), hqwToon(c)); m.position.set(x, y, 0); g.add(m); return m; };
+    const lg = [mk(5, 14, 5, look.legs, 7, -3), mk(5, 14, 5, look.legs, 7, 3)], body = mk(12, 14, 8, look.top, 21); mk(10, 10, 10, look.skin, 33); mk(10.6, 3.5, 10.6, look.hair, 38.5); mk(2, 2, 1, '#14161c', 34, -2).position.z = 5; mk(2, 2, 1, '#14161c', 34, 2).position.z = 5;
+    return { g, pose(a, t) { const s = a === 'walk' || a === 'run' ? Math.sin(t * (a === 'run' ? 15 : 10)) * .55 : 0; lg[0].rotation.x = s; lg[1].rotation.x = -s; g.position.y += a === 'sit' ? -6 : 0; body.rotation.x = a === 'run' ? .15 : 0; } };
+  }
+  function hqwSpawn() { const L = HQW.L, s = L.spawn, cx = Math.floor(s[0]); let z = Math.floor(s[1]); while (z > L.plot.z && !hqwIndoor(hqLayRoom(L, cx, z - 1, 0)) && !hqwIndoor(hqLayRoom(L, cx - 1, z - 1, 0))) z--; z = Math.min(Math.floor(s[1]), z + 3);
+    hqAvatar.x = s[0] * HQC; hqAvatar.z = (z + .5) * HQC; hqAvatar.f = 0; hqAvatar.a = Math.PI; HQW.path = null; HQW.sit = null; }
+  function hqwHit(G, x, z, r) {
+    for (let i = Math.floor((x - r) / 40); i <= Math.floor((x + r) / 40); i++) for (let j = Math.floor((z - r) / 40); j <= Math.floor((z + r) / 40); j++) {
+      const a = G.hash.get(i + ',' + j); if (!a) continue;
+      for (const b of a) { const dx = Math.max(b[0] - x, 0, x - b[2]), dz = Math.max(b[1] - z, 0, z - b[3]); if (dx * dx + dz * dz < r * r) return true; }
+    }
+    if (G.f !== 0 || true) { const rm = hqLayRoom(G.L, Math.floor(x / HQC), Math.floor(z / HQC), G.f); if (!rm && !(G.f === 0 && z > (G.L.plot.z + G.L.plot.d) * HQC)) return true; }
+    return false;
+  }
+  function hqwUnstick(G) {
+    const A = hqAvatar, cx = Math.floor(A.x / HQC), cz = Math.floor(A.z / HQC);
+    for (let r = 0; r < 14; r++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue; const x = (cx + dx + .5) * HQC, z = (cz + dz + .5) * HQC; if (hqwPass(G, cx + dx, cz + dz) && !hqwHit(G, x, z, 7)) { A.x = x; A.z = z; return; } }
+  }
+  function hqwInputVec() {
+    const yaw = HQW.cv.yaw, F = [Math.cos(yaw), Math.sin(yaw)], Rv = [-F[1], F[0]], kd2 = (...c) => c.some(k => HQW.keys.has(k)) ? 1 : 0;
+    let sx = kd2('KeyD', 'ArrowRight') - kd2('KeyA', 'ArrowLeft'), sy = kd2('KeyS', 'ArrowDown') - kd2('KeyW', 'ArrowUp'); const st = HQW.stick;
+    if (st && st.on) { const dx = (st.x - st.sx) / 64, dy = (st.y - st.sy) / 64, l = Math.hypot(dx, dy); if (l > .14) { const k = Math.min(1, l) / l; sx = dx * k; sy = dy * k; } }
+    const m = Math.min(1, Math.hypot(sx, sy)); if (m < .05) return null;
+    const mx = sx * Rv[0] - sy * F[0], mz = sx * Rv[1] - sy * F[1], l = Math.hypot(mx, mz) || 1; return { x: mx / l, z: mz / l, m };
+  }
+  function hqwMove(dt) {
+    const A = hqAvatar, G = hqwGrid(A.f); let v = hqwInputVec();
+    if (v) { HQW.path = null; HQW.sit = null; HQW.focus = null; }
+    else if (HQW.path && HQW.path.length) { const [cx, cz] = HQW.path[0], dx = cx * HQC - A.x, dz = cz * HQC - A.z, d = Math.hypot(dx, dz); if (d < 7) { HQW.path.shift(); if (!HQW.path.length) HQW.path = null; } else v = { x: dx / d, z: dz / d, m: .8 }; }
+    if (HQW.sit) { const s = HQW.sit; A.x = lp(A.x, s.x, Math.min(1, dt * 8)); A.z = lp(A.z, s.z, Math.min(1, dt * 8)); A.a += angD(A.a, s.a) * Math.min(1, dt * 8); A.anim = 'sit'; return; }
+    if (v) {
+      const sp = (v.m > .88 ? 175 : 120) * Math.max(.35, v.m), nx = A.x + v.x * sp * dt, nz = A.z + v.z * sp * dt;
+      if (!hqwHit(G, nx, nz, 6.5)) { A.x = nx; A.z = nz; HQW.stuck = 0; } else if (!hqwHit(G, nx, A.z, 6.5)) A.x = nx; else if (!hqwHit(G, A.x, nz, 6.5)) A.z = nz; else if (HQW.path && (HQW.stuck = (HQW.stuck || 0) + dt) > .7) HQW.path = null;
+      A.a += angD(A.a, Math.atan2(v.x, v.z)) * Math.min(1, dt * 12); A.anim = v.m > .88 ? 'run' : 'walk';
+    } else A.anim = 'idle';
+    const cx = Math.floor(A.x / HQC), cz = Math.floor(A.z / HQC);
+    if (!HQW.fade) for (const l of HQW.L.links) if (l.fl.includes(A.f) && cx >= l.x && cx < l.x + l.w && cz >= l.z && cz < l.z + l.d) {
+      const fl = l.fl.slice().sort((a, b) => a - b), i = fl.indexOf(A.f), to = l.k === 'stairs' ? fl.find(q => q !== A.f) : fl[(i + 1) % fl.length];
+      hqwGoFloor(to, l.ex[to]); break;
+    }
+    const H = hqwHQ(), r = hqLayRoom(HQW.L, cx, cz, A.f);
+    if (r !== H.room) { H.room = r; if (r && typeof hqEvent === 'function') hqwCall(hqEvent, 'room', r); }
+  }
+  function hqwFadeEl() {
+    let e = document.getElementById('hqwFade'); if (!e) { e = document.createElement('div'); e.id = 'hqwFade'; e.style.cssText = 'position:fixed;inset:0;background:#0b0c10;opacity:0;pointer-events:none;transition:opacity .18s;z-index:40'; document.body.appendChild(e); }
+    return e;
+  }
+  function hqwFadeDo(fn) { if (HQW.fade) return; const el = hqwFadeEl(); HQW.fade = 1; el.style.opacity = '1'; setTimeout(() => { try { fn(); } catch (e) { console.error(e); } el.style.opacity = '0'; setTimeout(() => { HQW.fade = 0; }, 240); }, 190); }
+  function hqwGoFloor(to, ex) {
+    hqwFadeDo(() => { const A = hqAvatar; A.f = to; if (ex) { A.x = (ex[0] + .5) * HQC; A.z = (ex[1] + .5) * HQC; } HQW.path = null; hqwShowFloor(to); const G = hqwGrid(to); if (hqwHit(G, A.x, A.z, 6.5)) hqwUnstick(G); hqwCamSnap(); if (typeof SFX === 'function') hqwCall(SFX, 'ui'); });
+  }
+  // switch the floor shown (floor buttons): in walk mode the avatar goes there too (to the stairs or lift on that floor)
+  function hqSetFloor(f) {
+    f = f | 0; const L = hqwL(); if (!HQW.on || !L.floors.includes(f) || f === HQW.f && f === hqAvatar.f) return false;
+    if (hqwHQ().mode === 'walk' && f !== hqAvatar.f) { const l = L.links.find(q => q.fl.includes(f) && q.ex[f]); hqwGoFloor(f, f === 0 && !l ? L.spawn.map(v => Math.floor(v)) : l && l.ex[f]); }
+    else hqwFadeDo(() => hqwShowFloor(f));
+    return true;
+  }
+
+  /* ---------- the camera: the game's tilted third-person view, closer indoors, the cutaway follows the avatar ---------- */
+  function hqwCamTarget() {
+    const A = hqAvatar, fo = HQW.focus, r = hqLayRoom(HQW.L, Math.floor(A.x / HQC), Math.floor(A.z / HQC), A.f), out = !hqwIndoor(r);
+    if (fo) return fo;
+    const z = .62 + HQW.zoom * 1.15; return { x: A.x, z: A.z - 8, y: A.f * HQ_FH + 12, dist: (out ? 400 : 320) * z, pitch: (out ? .9 : .98) + HQW.zoom * .08, out };
+  }
+  function hqwCamSnap() { const T = hqwCamTarget(), C2 = HQW.cv; C2.x = T.x; C2.z = T.z; C2.y = T.y; C2.dist = T.dist; C2.pitch = T.pitch; }
+  function hqwCam(dt) {
+    const T = hqwCamTarget(), C2 = HQW.cv, k = 1 - Math.exp(-dt * (HQW.focus ? 4200 / (HQW.focus.ms || 700) : 6));
+    C2.x = lp(C2.x, T.x, k); C2.z = lp(C2.z, T.z, k); C2.y = lp(C2.y, T.y, k); C2.dist = lp(C2.dist, T.dist, k); C2.pitch = lp(C2.pitch, T.pitch, k);
+    if (!HQW.show) C2.yaw += angD(C2.yaw, -Math.PI / 2) * k;
+    // the outside lid (upper floors' shells and the roofs) shows when you are outdoors on the ground, or looking at the whole place
+    const A = hqAvatar, out = T.out || (HQW.focus && HQW.focus.all) || HQW.show;
+    if (HQW.lid) HQW.lid.visible = !!(out && (HQW.f === 0 || HQW.show || (HQW.focus && HQW.focus.all)));
+  }
+  function hqwPlaceCam() {
+    const C2 = HQW.cv, cam = HQW.cam, fx = Math.cos(C2.yaw), fz = Math.sin(C2.yaw), a = innerWidth / innerHeight;
+    if (HQW.aspect !== a) { HQW.aspect = a; cam.aspect = a; cam.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; cam.updateProjectionMatrix(); }
+    cam.position.set(C2.x - fx * C2.dist * Math.cos(C2.pitch), C2.y + C2.dist * Math.sin(C2.pitch), C2.z - fz * C2.dist * Math.cos(C2.pitch)); cam.lookAt(C2.x, C2.y, C2.z);
+    cam.updateMatrixWorld();
+    const fo = HQW.focus, cx = fo ? fo.x : hqAvatar.x, cz = fo ? fo.z : hqAvatar.z, on = !HQW.show && !(fo && fo.all) ? 1 : 0;
+    HQW.cutU.value.set(cx, cz, fx, fz); HQW.cutH.value.set(HQW.f * HQ_FH + 14, -3, on);
+  }
+  function hqZoom(v) { if (v !== undefined) HQW.zoom = cl(+v || 0, 0, 1); return HQW.zoom; }
+  // move the camera: 'me' / null follows the avatar; 'all' / { all } the whole place; a room id or { room }; a placed object u or { u };
+  // { car }, { trophy }, { npc }, { x, z, f } (units); near: closer
+  function hqFocus(tg, ms = 700) {
+    if (!HQW.on) return; const L = HQW.L, C = HQC; if (tg === null || tg === undefined || tg === 'me' || tg === 'avatar') { HQW.focus = null; return; }
+    if (typeof tg === 'string') tg = tg === 'all' ? { all: true } : { room: tg }; else if (typeof tg === 'number') tg = { u: tg };
+    let x, z, f = HQW.f, dist = 300, all = !!tg.all;
+    if (all) { x = (L.plot.x + L.plot.w / 2) * C; z = (L.plot.z + L.plot.d / 2) * C; dist = Math.max(L.plot.w * .8, L.plot.d * 1.25) * C * 1.05 + 200; f = Math.max(0, HQW.f); }
+    else if (tg.room) {
+      const id = tg.room, R = L.rooms[id]; if (!R && id !== 'yard') return; const fl = id === 'yard' ? 0 : R[HQW.f] ? HQW.f : +Object.keys(R)[0], rs = id === 'yard' ? [[L.plot.x, L.plot.z, L.plot.w, L.plot.d]] : R[fl];
+      let a = 1e9, b = 1e9, c2 = -1e9, d = -1e9; for (const r of rs) { a = Math.min(a, r[0]); b = Math.min(b, r[1]); c2 = Math.max(c2, r[0] + r[2]); d = Math.max(d, r[1] + r[3]); }
+      x = (a + c2) / 2 * C; z = (b + d) / 2 * C; dist = cl(Math.max(c2 - a, (d - b) * 1.3) * C * 1.15, 260, 1800); f = fl;
+    } else if (tg.u !== undefined) { const o = (hqwSave().placed || []).find(q => q.u === tg.u); if (!o) return; const fp = hqwFoot(o); x = (fp.x + fp.w / 2) * C; z = (fp.z + fp.d / 2) * C; f = o.f | 0; dist = 240; }
+    else if (tg.car) { const i = hqwCarList().indexOf(tg.car), s = L.slots[i]; if (!s) return; const c = hqwSlotCar(s, tg.car); x = c.x; z = c.z; f = s.f; dist = 260; }
+    else if (tg.trophy) { let q = null; for (const [, e] of HQW.fl) q = q || e.tr.find(t => t.q.id === tg.trophy); if (!q) return; x = q.x; z = q.z; f = q.f | 0; dist = 200; }
+    else if (tg.npc !== undefined) { const n = HQW.npcs.find(q => q.id === tg.npc); if (!n) return; x = n.obj.position.x; z = n.obj.position.z; f = n.f | 0; dist = 230; }
+    else if (tg.x !== undefined) { x = tg.x; z = tg.z; f = tg.f !== undefined ? tg.f | 0 : HQW.f; dist = tg.dist || 320; }
+    else return;
+    if (tg.near) dist *= .75;
+    if (f !== HQW.f && L.floors.includes(f)) hqwShowFloor(f);
+    HQW.focus = { x, z: z - 8, y: f * HQ_FH + 10, dist, pitch: all ? 1.05 : .98, ms, all };
+  }
+
+  /* ---------- touches: the floating stick, taps, pinch zoom ---------- */
+  function hqwStickEl() {
+    let e = HQW.stEl; if (!e) { e = HQW.stEl = document.createElement('div'); e.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:30;display:none';
+      e.innerHTML = '<div style="position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(20,22,28,.18)"></div><div style="position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.75);border:3px solid #14161c"></div>'; document.body.appendChild(e); }
+    return e;
+  }
+  function hqwStickShow() { const s = HQW.stick, e = hqwStickEl(); if (!s || !s.on || !HQW.on) { e.style.display = 'none'; return; } e.style.display = 'block'; e.style.transform = `translate(${s.sx}px,${s.sy}px)`; const dx = s.x - s.sx, dy = s.y - s.sy, l = Math.hypot(dx, dy), k = l > 46 ? 46 / l : 1; e.lastChild.style.transform = `translate(${dx * k}px,${dy * k}px)`; }
+  function hqWorldPointer(type, x, y, e) {
+    if (!HQW.on) return; const id = e && e.pointerId !== undefined ? e.pointerId : 0, cx = e && e.clientX !== undefined ? e.clientX : x, cy = e && e.clientY !== undefined ? e.clientY : y;
+    if (type === 'down') {
+      HQW.ptr.set(id, { sx: cx, sy: cy, x: cx, y: cy, t0: performance.now(), moved: false });
+      if (HQW.ptr.size >= 2) { const [a, b] = [...HQW.ptr.values()]; HQW.pinch = { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), z: HQW.zoom }; HQW.stick = null; }
+      else HQW.stick = { id, sx: cx, sy: cy, x: cx, y: cy, on: false };
+    } else if (type === 'move') {
+      const p = HQW.ptr.get(id); if (!p) return; p.x = cx; p.y = cy; if (Math.hypot(cx - p.sx, cy - p.sy) > 10) p.moved = true;
+      if (HQW.pinch && HQW.ptr.size >= 2) { const [a, b] = [...HQW.ptr.values()]; HQW.zoom = cl(HQW.pinch.z * HQW.pinch.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0, 1); }
+      else if (HQW.stick && HQW.stick.id === id) { HQW.stick.x = cx; HQW.stick.y = cy; if (p.moved) HQW.stick.on = true; }
+    } else {
+      const p = HQW.ptr.get(id); HQW.ptr.delete(id);
+      if (HQW.pinch) { if (HQW.ptr.size < 2) HQW.pinch = null; HQW.stick = null; }
+      else { if (HQW.stick && HQW.stick.id === id) HQW.stick = null; if (p && !p.moved && type === 'up' && performance.now() - p.t0 < 400) hqwTap(cx, cy); }
+    }
+    hqwStickShow();
+  }
+  function hqwTap(cx, cy) {
+    if (hqwHQ().mode !== 'walk' || HQW.show) return; const pk = hqPick(cx, cy); if (!pk || pk.f !== hqAvatar.f) return;
+    const t = pk.pos ? [pk.pos[0] / HQC, pk.pos[1] / HQC] : pk.cell ? [pk.cell[0] + .5, pk.cell[1] + .5] : null; if (!t) return;
+    const path = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], t, hqAvatar.f); if (path) { HQW.path = path; HQW.sit = null; HQW.focus = null; HQW.mark = { x: t[0] * HQC, z: t[1] * HQC, t: .6 }; }
+  }
+  function hqwRay(cx, cy) { HQW.v2 = HQW.v2 || new THREE.Vector2(); HQW.v2.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1); HQW.ray.setFromCamera(HQW.v2, HQW.cam); return HQW.ray.ray; }
+  function hqwRayBox(r, x0, y0, z0, x1, y1, z1) {
+    let t0 = 0, t1 = 1e9; const o = r.origin, d = r.direction;
+    for (const [oo, dd, a, b] of [[o.x, d.x, x0, x1], [o.y, d.y, y0, y1], [o.z, d.z, z0, z1]]) { if (Math.abs(dd) < 1e-9) { if (oo < a || oo > b) return null; continue; } let p = (a - oo) / dd, q = (b - oo) / dd; if (p > q) { const s = p; p = q; q = s; } t0 = Math.max(t0, p); t1 = Math.min(t1, q); if (t0 > t1) return null; }
+    return t0;
+  }
+  // what is under a screen point: { cell: [x, z] (cells), f, hit: u | { car } | { npc } | { trophy } | { station } | null, pos: [x, z] units }
+  function hqPick(cx, cy) {
+    if (!HQW.on || !HQW.cam) return null; const r = hqwRay(cx, cy), f = HQW.f, y = f * HQ_FH, C = HQC; let best = null, bt = 1e9;
+    const T = (a, b, c, d, e2, g, hit, pos) => { const t = hqwRayBox(r, a, b, c, d, e2, g); if (t !== null && t < bt) { bt = t; best = { hit, pos }; } };
+    for (const o of hqwSave().placed || []) {
+      if ((o.f | 0) !== f) continue; const fp = hqwFoot(o); if (!fp) continue; const F = fp.F, x0 = fp.x * C, z0 = fp.z * C, x1 = (fp.x + fp.w) * C, z1 = (fp.z + fp.d) * C;
+      if (F.at === 'wall') T(x0, y + 14, z0, x1, y + 46, z1, o.u, [(x0 + x1) / 2, (z0 + z1) / 2]); else T(x0, y, z0, x1, y + Math.max(.15, F.h) * C * .9, z1, o.u, [(x0 + x1) / 2, (z0 + z1) / 2]);
+    }
+    const cur = HQW.cur;
+    if (cur) { for (const e of cur.cars.list) { const c = e.c, hl = (c.along === 'z' || e.turn ? c.wid : c.len) / 2, hd = (c.along === 'z' || e.turn ? c.len : c.wid) / 2; T(c.x - hl, c.y, c.z - hd, c.x + hl, c.y + 26, c.z + hd, { car: e.type }, [c.x, c.z]); }
+      for (const q of cur.tr) T(q.x - 7, q.y, q.z - 7, q.x + 7, q.y + 15, q.z + 7, { trophy: q.q.id }, [q.x, q.z]);
+      for (const s of cur.st) T(s.x - s.hw, y, s.z - s.hd, s.x + s.hw, y + 34, s.z + s.hd, { station: s.k, x: s.x, z: s.z }, [s.x, s.z]); }
+    for (const n of HQW.npcs) if ((n.f | 0) === f && n.obj.visible) { const p = n.obj.position; T(p.x - 9, p.y, p.z - 9, p.x + 9, p.y + 38, p.z + 9, { npc: n.id }, [p.x, p.z]); }
+    let cell = null; if (Math.abs(r.direction.y) > 1e-6) { const t = (y - r.origin.y) / r.direction.y; if (t > 0) cell = [Math.floor((r.origin.x + r.direction.x * t) / C), Math.floor((r.origin.z + r.direction.z * t) / C)]; }
+    return { cell, f, hit: best ? best.hit : null, pos: best ? best.pos : null };
+  }
+  function hqScreenOf(x, y, z) { if (!HQW.cam) return null; const v = HQW.v3 || (HQW.v3 = new THREE.Vector3()); v.set(x, y, z).project(HQW.cam); if (v.z > 1) return null; const px = (v.x + 1) / 2 * innerWidth, py = (1 - v.y) / 2 * innerHeight, o = [px, py]; o.x = px; o.y = py; return o; }
+
+  /* ---------- walking up to things: the context button ---------- */
+  const HQW_ACT = { arcade: 'arcade', pool: 'pool', hoop: 'hoops', plant: 'garden', tv: 'tv', music: 'music' };
+  function hqwDialog(title, html, buttons) { if (typeof hqDialog === 'function') hqwCall(hqDialog, { title, html, buttons }); else if (typeof hqToast === 'function') hqwCall(hqToast, title); }
+  function hqwCarAct(type) {
+    if (typeof hqPanel === 'function') return hqwCall(hqPanel, 'garage', type);
+    const d = CARS[type] || {}; hqwDialog(d.name || type, `<p>${d.hp || ''} HP · top speed ${Math.round((d.maxV || 0) / 6)}</p>`, [{ label: 'Drive out', act: () => hqwCall(typeof hqDriveOut === 'function' ? hqDriveOut : null, type) }]);
+  }
+  function hqwPaintStation() {
+    const sel = (hqwSave().gar || {}).sel, list = hqwCarList(), car = sel && list.includes(sel) ? sel : list[0] || (S && S.ride);
+    try { if (car) garSel = car; } catch (e) {}
+    if (typeof openMeta === 'function') hqwCall(openMeta, 'garage', 'sTitle'); else if (typeof hqPanel === 'function') hqwCall(hqPanel, 'garage', car);
+  }
+  function hqwStationAct(s) {
+    const k = s.k, spot = { x: s.x, z: s.z, f: s.f };
+    if (k === 'paint_station') return { label: 'Customise', icon: 'spray', act: hqwPaintStation };
+    if (k === 'radio') return { label: 'Radio', icon: 'radio', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'missions') };
+    if (k === 'storage_rack' || k === 'vault') return { label: 'Storage', icon: 'box', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'inventory') };
+    if (k === 'generator') return { label: 'Lights', icon: 'bolt', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'decorate', 'light') };
+    if (k === 'planter') return { label: 'Garden', icon: 'leaf', act: () => hqwCall(typeof hqActivity === 'function' ? hqActivity : null, 'garden', spot) };
+    if (k === 'court') return { label: 'Shoot hoops', icon: 'ball', act: () => hqwCall(typeof hqActivity === 'function' ? hqActivity : null, 'hoops', spot) };
+    if (k === 'server') return { label: 'Stats', icon: 'chart', act: () => hqwCall(typeof hqActivity === 'function' ? hqActivity : null, 'stats', spot) };
+    if (k === 'telescope') return { label: 'Stargaze', icon: 'moon', act: () => hqwDialog('Observatory', '<p>The sky is clearer than it has been in years. No smog, no city lights: just the stars, and the long dark road you came down.</p>') };
+    if (k === 'helicopter') return { label: 'Helicopter', icon: 'heli', act: () => hqwDialog('Helicopter', '<p>Polished, fuelled and going nowhere: there is no one left to fly to. It looks great on the pad, though.</p>') };
+    return null;
+  }
+  function hqwFurnAct(o, F) {
+    const spot = hqSpots(F.fn === 'hoop' ? 'hoop' : F.fn).find(q => q.u === o.u);
+    if (F.fn === 'seat' || F.fn === 'bed') return { label: F.fn === 'bed' ? 'Rest' : 'Sit', icon: F.fn === 'bed' ? 'bed' : 'couch', act: () => { if (spot) { HQW.sit = { x: spot.x, z: spot.z, a: spot.a }; HQW.path = null; } } };
+    if (F.fn === 'craft') return { label: 'Craft', icon: 'wrench', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'build', 'craft') };
+    const k = HQW_ACT[F.fn]; if (k) return { label: { arcade: 'Play', pool: 'Play pool', hoops: 'Shoot hoops', garden: 'Tend', tv: 'Watch TV', music: 'Music' }[k], icon: k, act: () => hqwCall(typeof hqActivity === 'function' ? hqActivity : null, k, spot || { x: hqAvatar.x, z: hqAvatar.z, f: hqAvatar.f, u: o.u }) };
+    return null;
+  }
+  function hqwNear() {
+    if (HQW.sit) { hqwPrompt({ key: 'sit', label: 'Stand up', icon: 'walk', act: () => { HQW.sit = null; } }); return; }
+    const A = hqAvatar, f = A.f, px = A.x + Math.sin(A.a) * 12, pz = A.z + Math.cos(A.a) * 12, cur = HQW.cur; let best = null, bd = 1e9;
+    const box = (x, z, hw, hd) => Math.hypot(Math.max(Math.abs(px - x) - hw, 0), Math.max(Math.abs(pz - z) - hd, 0));
+    const take = (d, lim, o) => { if (d < lim && d - lim < bd) { bd = d - lim; best = o; } };
+    for (const n of HQW.npcs) if ((n.f | 0) === f && n.obj.visible) take(box(n.obj.position.x, n.obj.position.z, 6, 6), 22, { key: 'n' + n.id, label: 'Talk', icon: 'talk', act: () => hqwCall(typeof hqTalk === 'function' ? hqTalk : null, n.id) });
+    if (cur) {
+      for (const e of cur.cars.list) { const c = e.c, hl = (c.along === 'z' || e.turn ? c.wid : c.len) / 2, hd = (c.along === 'z' || e.turn ? c.len : c.wid) / 2; take(box(c.x, c.z, hl, hd), 16, { key: 'c' + e.type, label: (CARS[e.type] || {}).name || e.type, icon: 'car', act: () => hqwCarAct(e.type) }); }
+      for (const s of cur.st) { const a = hqwStationAct(s); if (a) take(box(s.x, s.z, s.hw, s.hd), 16, Object.assign({ key: 's' + s.k + s.x + s.z }, a)); }
+      for (const q of cur.tr) take(box(q.x, q.z, 6, 6), 14, { key: 't' + q.q.id, label: q.q.name || 'Trophy', icon: 'trophy', act: () => hqwDialog(q.q.name || 'Trophy', `<p>${typeof esc === 'function' ? esc(q.q.text || '') : q.q.text || ''}</p><p style="opacity:.75">Earned ${q.q.date ? new Date(q.q.date).toLocaleDateString() : 'on the road'}</p>`) });
+    }
+    if (f === 0 && HQW.outSt) for (const s of HQW.outSt) { const a = hqwStationAct(s); if (a) take(box(s.x, s.z, s.hw, s.hd), 16, Object.assign({ key: 's' + s.k + s.x + s.z }, a)); }
+    for (const o of hqwSave().placed || []) {
+      if ((o.f | 0) !== f) continue; const fp = hqwFoot(o); if (!fp) continue; const F = fp.F; if (!F.fn) continue;
+      const d = box((fp.x + fp.w / 2) * HQC, (fp.z + fp.d / 2) * HQC, fp.w * HQC / 2, fp.d * HQC / 2); if (d > 14) continue; const a = hqwFurnAct(o, F); if (a) take(d, 14, Object.assign({ key: 'u' + o.u }, a));
+    }
+    hqwPrompt(best);
+  }
+  function hqwPrompt(o) { const k = o ? o.key : ''; HQW.pact = o; if (k === HQW.pk) return; HQW.pk = k; if (typeof hqPrompt === 'function') hqwCall(hqPrompt, o ? { label: o.label, icon: o.icon, act: o.act } : null); }
+
+  /* ---------- survivors (LIFE) in this scene ---------- */
+  function hqWorldAdd(obj, o) { if (!HQW.sc || !obj) return; o = o || {}; HQW.sc.add(obj); const n = { obj, id: o.npc !== undefined ? o.npc : o.id, f: o.f | 0 }; HQW.npcs.push(n); obj.visible = n.f === HQW.f; return n; }
+  function hqWorldRemove(obj) { const i = HQW.npcs.findIndex(n => n.obj === obj); if (i >= 0) HQW.npcs.splice(i, 1); if (obj && obj.parent) obj.parent.remove(obj); }
+  function hqWorldInfo() { const m = X && X.renderer.info.memory; return { calls: HQW.info.calls, tris: HQW.info.tris, geos: m && m.geometries, texs: m && m.textures, floor: HQW.f, tier: hqwTier(), fps: HQW.fps }; }
+
+  /* ---------- the build-mode ghost ---------- */
+  function hqSetPreview(o) {
+    let P = HQW.prev;
+    if (!o) { if (P) { HQW.sc.remove(P.g); HQW.sc.remove(P.base); P.base.geometry.dispose(); HQW.prev = null; } return null; }
+    const fp = hqwFoot(o); if (!fp || !HQW.sc) return null;
+    if (!HQW.gm) HQW.gm = [0x4dff7a, 0xff4d4d].map(c => basic(c, { transparent: true, opacity: .55, depthWrite: false })).concat([0x4dff7a, 0xff4d4d].map(c => basic(c, { transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide })));
+    if (!P || P.id !== o.id) { hqSetPreview(null); const g = hqwModel(o.id, 0), base = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), HQW.gm[2]); g.renderOrder = 6; base.renderOrder = 5; HQW.sc.add(g, base); P = HQW.prev = { g, base, id: o.id, ok: null }; }
+    const v = hqValid(o), ok = v.ok ? 0 : 1;
+    if (P.ok !== ok) { P.ok = ok; P.g.traverse(m => { if (m.isMesh) { m.material = HQW.gm[ok]; m.renderOrder = 6; } }); P.base.material = HQW.gm[2 + ok]; }
+    hqwPlace(P.g, o, fp, o.f | 0); P.g.position.y += 1; P.base.position.set((fp.x + fp.w / 2) * HQC, (o.f | 0) * HQ_FH + 1.2, (fp.z + fp.d / 2) * HQC); P.base.scale.set(fp.w * HQC, 1, fp.d * HQC);
+    return v;
+  }
+  // decorate's try-before-you-buy: kind 'wall'|'floor' (room) or 'door'|'win'|'ext', id; null ends the preview
+  function hqPreviewSurf(kind, room, id) { const v = id ? { kind, room, id } : null; if (JSON.stringify(v) === JSON.stringify(HQW.pv || null)) return; HQW.pv = v; hqRebuild('surf'); }
+  function hqWorldGarden(list) { HQW.garden = list || []; }
+  function hqWorldScene() { return HQW.sc; }
+
+  /* ---------- the scene (made once, kept between visits: only the buildings are rebuilt) ---------- */
+  function hqwInit() {
+    if (HQW.sc) return;
+    const sc = HQW.sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x9fd3f2, 1600, 4200); sc.background = new THREE.Color(0x9fd3f2); sc.autoUpdate = true;
+    HQW.cam = new THREE.PerspectiveCamera(48, 1, 4, 9000); HQW.ray = new THREE.Raycaster();
+    HQW.hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .64); HQW.sun = new THREE.DirectionalLight(0xfff0d0, .7); HQW.sun.position.set(-420, 700, 520); sc.add(HQW.hemi, HQW.sun);
+    HQW.cutU = { value: new THREE.Vector4() }; HQW.cutH = { value: new THREE.Vector3() };
+    HQW.tc = new THREE.Color(); HQW.tmp = new THREE.Color(); HQW.tmp2 = new THREE.Color(); HQW.sky = new THREE.Color(); HQW.fl = new Map(); HQW.keys = new Set(); HQW.t = 0;
+    hqwInstanced();
+    const mk = HQW.mk = new THREE.Mesh(new THREE.RingGeometry(6, 8.5, 24).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: .8, depthWrite: false })); mk.visible = false; mk.renderOrder = 4; sc.add(mk);
+    const typing = e => e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+    addEventListener('keydown', e => { if (HQW.on && !typing(e)) { HQW.keys.add(e.code); if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') hqwKeyAct(); } });
+    addEventListener('keyup', e => HQW.keys.delete(e.code)); addEventListener('blur', () => HQW.keys.clear());
+  }
+  function hqwKeyAct() { if (hqwHQ().mode !== 'walk' || HQW.show || !HQW.pk) return; const o = HQW.pact; if (o && o.act) hqwCall(o.act); }
+  function hqwAvLook() {
+    const look = hqwLookAv(), k = JSON.stringify(look); if (HQW.av && HQW.avk === k) return; HQW.avk = k;
+    if (HQW.av && HQW.av.set) { hqwCall(HQW.av.set, look); return; }
+    if (HQW.av) HQW.sc.remove(HQW.av.g);
+    const p = typeof hqPerson === 'function' ? hqwCall(hqPerson, look) : null; HQW.av = p && p.g ? p : hqwFallbackPerson(look); HQW.sc.add(HQW.av.g);
+  }
+
+  /* ---------- the construction show: scaffolds go up, dust, the new tier rises, a slow turn around the place ---------- */
+  function hqShowConstruction(from, to, skip, done) {
+    const fin = () => { const S0 = HQW.show; HQW.show = null; HQW.tov = null; HQW.focus = null; if (S0 && S0.props) { HQW.sc.remove(S0.props); } if (HQW.out) HQW.out.scale.y = 1; for (const [, e] of HQW.fl) e.g.scale.y = 1; hqwBuildAll(); hqwCamSnap(); const d = S0 ? S0.done : done; if (S0) S0.done = null; if (d) hqwCall(d); };
+    if (!HQW.on || !HQW.sc) { if (done) hqwCall(done); return; }
+    if (skip) { if (HQW.show) { if (done) HQW.show.done = done; } else HQW.show = { done }; fin(); return; }
+    if (HQW.show) fin();
+    from = cl(from | 0, 1, 10); to = cl(to | 0, 1, 10); const L1 = hqLay(from), L2 = hqLay(to), C = HQC;
+    HQW.tov = from; HQW.f = 0; hqAvatar.f = 0; hqwBuildAll(); HQW.path = null; HQW.sit = null;
+    // scaffolds and building stuff where the new rooms go
+    const props = new THREE.Group(), R = mulberry(from * 31 + to), put = (k, x, z, y, a, s) => { const m = hqwProp(k); m.position.set(x, y || 0, z); m.rotation.y = a || 0; if (s) m.scale.setScalar(s); m.userData.y0 = y || 0; m.userData.k = k; props.add(m); return m; };
+    let n = 0;
+    for (const id in L2.rooms) for (const f in L2.rooms[id]) {
+      if (L1.rooms[id] && L1.rooms[id][f] && JSON.stringify(L1.rooms[id][f]) === JSON.stringify(L2.rooms[id][f])) continue;
+      for (const r of L2.rooms[id][f]) { if (n > 26) break; const y = +f * HQ_FH, x0 = r[0] * C, z0 = r[1] * C, x1 = (r[0] + r[2]) * C, z1 = (r[1] + r[3]) * C;
+        if (y >= 0) { put('scaffold', x1 + 10, (z0 + z1) / 2, y, Math.PI / 2); put('scaffold', (x0 + x1) / 2, z1 + 10, y, 0); n += 2; }
+        put(['crate', 'cone', 'plank', 'toolbox', 'tarp'][n % 5], lp(x0, x1, R()), z1 + 30 + R() * 20, Math.max(0, y), R() * 6); put('dust', (x0 + x1) / 2, (z0 + z1) / 2, Math.max(0, y), 0, 1.4); n += 2; }
+    }
+    HQW.sc.add(props);
+    const P = L2.plot, dist = Math.max(P.w * .8, P.d * 1.25) * C * 1.05 + 260;
+    HQW.focus = { x: (P.x + P.w / 2) * C, z: (P.z + P.d / 2) * C - 8, y: 10, dist, pitch: .95, ms: 900, all: true };
+    HQW.show = { t: 0, D: 7, from, to, done, props, sw: false };
+  }
+  function hqwShowStep(dt) {
+    const S0 = HQW.show; if (!S0 || !S0.props) return; S0.t += dt; const k = S0.t / S0.D;
+    HQW.cv.yaw = -Math.PI / 2 + Math.sin(Math.min(1, k) * Math.PI) * .55;
+    for (const m of S0.props.children) { const u = m.userData, up = cl(k / .3, 0, 1), dn = cl((k - .8) / .2, 0, 1);
+      if (u.k === 'dust') { const a = k > .38 && k < .7 ? Math.sin((k - .38) / .32 * Math.PI) : 0; m.visible = a > .02; m.scale.setScalar(1 + a * 1.6); m.position.y = u.y0 + a * 8; }
+      else m.position.y = u.y0 - (1 - up) * 90 - dn * 120; }
+    if (k > .45 && !S0.sw) { S0.sw = true; HQW.tov = null; hqwBuildAll(); S0.rise = 0; if (typeof SFX === 'function') hqwCall(SFX, 'ui'); }
+    if (S0.sw) { const r = cl((k - .45) / .3, 0, 1), e = r < 1 ? 1 - Math.pow(1 - r, 3) * Math.cos(r * 5) * 1 : 1, s = Math.max(.02, Math.min(1.08, e)); if (HQW.cur) HQW.cur.g.scale.y = s; if (HQW.lid) HQW.lid.scale.y = s; }
+    if (k >= 1) { const d = S0.done; S0.done = null; HQW.sc.remove(S0.props); HQW.show = null; HQW.focus = null; if (HQW.cur) HQW.cur.g.scale.y = 1; if (HQW.lid) HQW.lid.scale.y = 1; hqwSpawn(); if (d) hqwCall(d); }
+  }
+
+  /* ---------- every frame ---------- */
+  function hqWorldStep(dt) {
+    if (HQW.wait && typeof THREE === 'object' && X && X.renderer) hqWorldEnter();
+    if (!HQW.on) return; dt = Math.min(.1, dt || 0); HQW.t += dt;
+    if (HQW.need && !HQW.show) { const f = HQW.f; hqwBuildAll(); if (f !== HQW.f) hqwShowFloor(f); }
+    const H = hqwHQ();
+    if (HQW.show) hqwShowStep(dt);
+    else if (H.mode === 'walk' && !HQW.fade) { hqwMove(dt); if ((HQW.nt = (HQW.nt || 0) - dt) <= 0) { HQW.nt = .12; hqwNear(); } }
+    else { hqAvatar.anim = HQW.sit ? 'sit' : 'idle'; if (H.mode !== 'walk' && HQW.pk) hqwPrompt(null); }
+    if (typeof hqLifeStep === 'function') hqwCall(hqLifeStep, dt);
+    hqwCam(dt);
+  }
+  function hqwFrame(dt) {
+    const t = HQW.t, A = hqAvatar, av = HQW.av;
+    if (av) { av.g.visible = A.f === HQW.f && !HQW.show; av.g.position.set(A.x, A.f * HQ_FH, A.z); av.g.rotation.y = A.a; try { av.pose(A.anim || 'idle', t, dt); } catch (e) {} }
+    for (const g of [HQW.out, HQW.cur && HQW.cur.g]) if (g && g.visible) for (const o of g.userData.live) { const u = o.userData; if (u.anim) try { u.anim(t); } catch (e) { u.anim = null; } if (u.spin) for (const s of u.spin) s.rotation.y += dt * 1.6; }
+    const cur = HQW.cur, M = HQW.m4 || (HQW.m4 = new THREE.Matrix4()), Q = HQW.q4 || (HQW.q4 = new THREE.Quaternion()), V = HQW.v3a || (HQW.v3a = new THREE.Vector3()), Sv = HQW.v3b || (HQW.v3b = new THREE.Vector3());
+    if (cur) { for (const p of cur.cars.plat) p.rotation.y = t * .35; for (const e of cur.cars.list) if (e.turn) hqwCarPose(e, e.c.ry + t * .35, M, Q, V, Sv); }
+    // blob shadows that move: the avatar and the survivors on this floor
+    let n = HQW.shN || 0; const sh = HQW.shad, up = Sv.set(0, 1, 0), sc = HQW.v3c || (HQW.v3c = new THREE.Vector3());
+    const blob = (x, y, z, s) => { if (n >= HQW_MAXS) return; Q.setFromAxisAngle(up, 0); M.compose(V.set(x, y + .7, z), Q, sc.set(s, 1, s)); sh.setMatrixAt(n++, M); };
+    if (av && av.g.visible) blob(A.x, A.f * HQ_FH, A.z, 26);
+    for (const q of HQW.npcs) if (q.obj.visible && q.obj.parent) blob(q.obj.position.x, q.obj.position.y, q.obj.position.z, 26);
+    sh.count = n; sh.instanceMatrix.needsUpdate = true;
+    const mk = HQW.mk; if (HQW.mark && (HQW.mark.t -= dt) > 0 && HQW.path) { mk.visible = true; mk.position.set(HQW.mark.x, A.f * HQ_FH + 1, HQW.mark.z); mk.scale.setScalar(1 + (.6 - HQW.mark.t)); mk.material.opacity = HQW.mark.t / .6; } else mk.visible = false;
+  }
+  function hqWorldRender(dt) {
+    if (!HQW.on || !HQW.sc || !X || !X.renderer) return;
+    if (X.cap30 && (HQW.odd = !HQW.odd)) return;
+    dt = Math.min(.1, dt || .016); const t0 = performance.now();
+    hqwFrame(dt); hqwPlaceCam(); hqwLight(dt); if ((HQW.pc = (HQW.pc || 0) + 1) % (hqwQ() ? 1 : 2) === 0) hqwParticles();
+    const r = X.renderer, ar = r.info.autoReset; r.info.autoReset = false; r.info.reset();
+    r.render(HQW.sc, HQW.cam); HQW.info.calls = r.info.render.calls; HQW.info.tris = r.info.render.triangles; r.info.autoReset = ar;
+    // fps and a lower resolution when frames run slow (the city's rule, simplified)
+    const ms = 1000 * dt; HQW.ms = HQW.ms ? HQW.ms * .94 + ms * .06 : 16; HQW.fps = Math.round(1000 / HQW.ms); HQW.cpu = performance.now() - t0;
+    if (HQW.ms > 26 && X.dyn > (X.minDyn || .6) && HQW.t - (HQW.adj || 0) > 4) { if ((HQW.slow = (HQW.slow || 0) + dt) > 2) { X.dyn = Math.max(X.minDyn || .6, X.dyn - .1); HQW.adj = HQW.t; HQW.slow = 0; if (X.resize) X.resize(); } } else HQW.slow = 0;
+  }
+
+  /* ---------- open and close ---------- */
+  function hqWorldEnter() {
+    if (typeof THREE !== 'object' || !X || !X.renderer) { HQW.wait = true; return; }
+    HQW.wait = false; hqwInit(); HQW.on = true; HQW.tov = null; HQW.show = null; HQW.focus = null; HQW.pv = null; HQW.path = null; HQW.sit = null; HQW.pk = null; HQW.aspect = 0; HQW.need = false;
+    HQW.f = 0; hqAvatar.f = 0; HQW.L = hqLay(hqwTier()); hqwSpawn(); hqwAvLook(); hqwBuildAll(); hqwCamSnap(); HQW.cv.yaw = -Math.PI / 2;
+    if (typeof hqLifeScene === 'function') hqwCall(hqLifeScene, HQW.sc);
+    hqwPrompt(null);
+  }
+  function hqWorldExit() {
+    HQW.wait = false; if (!HQW.on) return; HQW.on = false;
+    if (HQW.show) { const d = HQW.show.done; if (HQW.show.props) HQW.sc.remove(HQW.show.props); HQW.show = null; if (d) hqwCall(d); }
+    hqSetPreview(null); HQW.ptr.clear(); HQW.stick = null; HQW.pinch = null; hqwStickShow(); HQW.keys.clear(); HQW.pv = null; HQW.tov = null;
+    for (const [, e] of HQW.fl) hqwDispose(e.g); HQW.fl.clear(); hqwDispose(HQW.out); HQW.out = HQW.lid = HQW.cur = null; HQW.outPools = HQW.outSh = null; HQW.grid = {};
+    for (const n of HQW.npcs) if (n.obj.parent) n.obj.parent.remove(n.obj); HQW.npcs = [];
+    HQW.glow.count = HQW.shad.count = HQW.pt.count = 0; const fe = document.getElementById('hqwFade'); if (fe) fe.style.opacity = '0'; HQW.fade = 0;
+    if (X) X.atmos = null;   // the city sets its sky colours again
+  }
+  if (typeof hqOn === 'function') {
+    for (const ev of ['tier', 'place', 'move', 'store', 'surf', 'cars', 'troph', 'buy']) hqOn(ev, () => { if (HQW.on && !(ev === 'tier' && HQW.show) && ev !== 'buy') hqRebuild(ev); });
+    hqOn('light', () => { HQW.nf = -1; HQW.lkey = ''; });
+  }
+
+  /* ---------- test helpers (only with ?hqtest in the address) ---------- */
+  if (/hqtest/.test(location.search)) window.HQWORLD = {
+    ready: () => !!(typeof THREE === 'object' && X && X.renderer), info: hqWorldInfo, st: () => ({ on: HQW.on, f: HQW.f, av: Object.assign({}, hqAvatar), room: hqwHQ().room, mode: hqwHQ().mode, show: !!HQW.show, prompt: HQW.pk, cam: Object.assign({}, HQW.cv), focus: HQW.focus, L: HQW.L && { t: HQW.L.t, plot: HQW.L.plot, floors: HQW.L.floors, slots: HQW.L.slots.length } }),
+    cars: list => { HQW.testCars = list || null; hqRebuild('cars'); }, troph: list => { HQW.testTroph = list || null; hqRebuild('troph'); },
+    tp: (x, z, f) => { if (f !== undefined && f !== HQW.f) { hqAvatar.f = f; hqwShowFloor(f); } hqAvatar.x = x * HQC; hqAvatar.z = z * HQC; HQW.path = null; hqwCamSnap(); },
+    walk: (x, z) => { const p = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], [x, z], hqAvatar.f); HQW.path = p; return !!p; },
+    floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
+    act: () => { const o = HQW.pact; if (o && o.act) { o.act(); return o.label; } return null; }, keys: HQW_K => { HQW.keys.clear(); for (const k of HQW_K || []) HQW.keys.add(k); }, snap: hqwCamSnap,
+    yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW
+  };

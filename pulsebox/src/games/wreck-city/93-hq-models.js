@@ -71,7 +71,7 @@
     const gBox = () => cg('box', () => new THREE.BoxGeometry(1, 1, 1));
     const gIco = () => cg('ico', () => smoothN(new THREE.IcosahedronGeometry(1, 0).toNonIndexed()));
     const gOct = () => cg('oct', () => new THREE.OctahedronGeometry(1, 0));
-    const gSph = () => cg('sph', () => new THREE.SphereGeometry(1, 8, 6));
+    const gSph = () => cg('sph', () => new THREE.SphereGeometry(1, 7, 5));
     const gHemi = () => cg('hemi', () => new THREE.SphereGeometry(1, 8, 3, 0, T2, 0, P2));
     const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
     // T(x,y,z) R(rx,ry,rz) T(0,oy,0) S(sx,sy,sz)
@@ -120,7 +120,7 @@
       t(x, y, z, R, r, c, o) {
         o = o || {}; let rs = o.rs || 4, ts = o.ts || 10; if (this.lod) { rs = Math.min(rs, 3); ts = Math.min(ts, 7); }
         const arc = o.arc || T2, g = cg('t' + R + ',' + r + ',' + rs + ',' + ts + ',' + arc.toFixed(3), () => new THREE.TorusGeometry(R, r, rs, ts, arc));
-        return this.add(o, nt(g), imp3(R * 2, R * 2, r * 2), gb => put(gb, g, mk(x, y, z, (o.up ? 0 : P2) + (o.rx || 0), o.ry, o.rz, 0, 1, 1, 1), c));
+        return this.add(o, nt(g), imp3(R * 2, R * 2, r * 2), gb => put(gb, g, o.up ? mk(x, y, z, o.rx, o.ry, o.rz, 0, 1, 1, 1) : M4(x, y, z, o.rx || 0, o.ry || 0, o.rz || 0).multiply(new THREE.Matrix4().makeRotationX(P2)), c));
       }
       // a stick from a to b: square (or o.n sided) section of half-width r
       l(a, b, r, c, o) {
@@ -151,7 +151,7 @@
       g(key, make, m, c, o) { const g = cg(key, make); return this.add(o, nt(g), (o && o.imp) || 50, gb => put(gb, g, m, c)); }
       // a quad (counter-clockwise seen from the front); o.ds also the back
       q(a, b, c2, d, c, o) { this.add(o, 2, imp3(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]), 0), gb => gb.quad(a, b, c2, d, col(c))); if (o && o.ds) this.add(o, 2, 1, gb => gb.quad(d, c2, b, a, col(c))); return this; }
-      tri(a, b, c2, c, o) { return this.add(o, 1, imp3(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]), 0) / 2, gb => gb.tri(a, b, c2, col(c), [.01, .01], [.01, .01], [.01, .01])); }
+      tri(a, b, c2, c, o) { return this.add(o, 1, imp3(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c2[0] - a[0], c2[1] - a[1], c2[2] - a[2]), 0) / 2, gb => gb.tri(a, b, c2, col(c), [.01, .01], [.01, .01], [.01, .01])); if (o && o.ds) this.add(o, 1, 1, gb => gb.tri(a, c2, b, col(c), [.01, .01], [.01, .01], [.01, .01])); return this; }
       // a picture: canvas texture key on a w x h card centred at x,y,z facing +Z (o.rx/ry/rz turn it, o.glow lights it)
       tx(key, x, y, z, w, h, o) {
         o = o || {}; const m = M4(x, y, z, o.rx || 0, o.ry || 0, o.rz || 0), u = o.uv || [0, 0, 1, 1];
@@ -256,6 +256,9 @@
       nheart: [64, 64, (g, w, h) => { neonP(g, '#ff3b8a', 5, g => heartP(g, 32, 34, 16)); neonP(g, '#ffffff', 2, g => { g.moveTo(22, 26); g.quadraticCurveTo(24, 20, 30, 22); }); }, 1],
       menu: [64, 32, (g, w, h) => { g.fillStyle = '#1e2a22'; g.fillRect(0, 0, w, h); txt(g, 'MENU', 32, 8, fnt(8), '#ffffff'); g.fillStyle = '#d8e8d8'; for (let i = 0; i < 3; i++) g.fillRect(6, 15 + i * 5, 34 - i * 6, 2); txt(g, '$5', 54, 22, fnt(8), '#ffd23f'); }],
       ham: [64, 32, (g, w, h) => { g.fillStyle = '#0a1a10'; g.fillRect(0, 0, w, h); g.strokeStyle = '#4dff7a'; g.lineWidth = 2; g.beginPath(); for (let x = 0; x < w; x++) g.lineTo(x, 16 + Math.sin(x * .45) * 8 * Math.sin(x * .07)); g.stroke(); txt(g, '146.52', 48, 6, fnt(7), '#ffd23f'); }],
+      peg: [128, 96, (g, w, h) => { g.fillStyle = '#b89a6a'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a5a3a'; for (let x = 4; x < w; x += 8) for (let y = 4; y < h; y += 8) g.fillRect(x, y, 2, 2); }],
+      pegd: [128, 48, (g, w, h) => { g.fillStyle = '#4a5260'; g.fillRect(0, 0, w, h); g.fillStyle = '#2a2f38'; for (let x = 3; x < w; x += 6) for (let y = 3; y < h; y += 6) g.fillRect(x, y, 2, 2); }],
+      books: [128, 48, (g, w, h) => { const r = mulberry(7), cs = ['#c0392b', '#2f6fb0', '#3a8a4a', '#e8b23a', '#7a3ab0', '#e8e2d0', '#d86a2a', '#2a9a9a']; g.fillStyle = '#3a2014'; g.fillRect(0, 0, w, h); let x = 1; while (x < w - 2) { const bw = 3 + (r() * 4 | 0), bh = h * (.7 + r() * .3), c = cs[r() * cs.length | 0]; if (r() < .1) { x += bw; continue; } g.fillStyle = c; g.fillRect(x, h - bh, bw - .6, bh); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x, h - bh + 4, bw - .6, 2); g.fillRect(x, h - 8, bw - .6, 1.5); x += bw; } }],
       ecg: [64, 32, (g, w, h) => { g.fillStyle = '#0e1a24'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3affd0'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 18); for (const [x, y] of [[18, 18], [22, 6], [26, 28], [30, 18], [64, 18]]) g.lineTo(x, y); g.stroke(); txt(g, '12:00', 48, 7, fnt(8), '#ffffff'); }],
     });
     /* ---------- little shared pieces ---------- */
@@ -378,9 +381,9 @@
         const st = '#3b3540', bn = '#efe6cf', bnD = '#c9bfa4', gd = K.gold, red = '#8e1a2a';
         h.b(0, 0, 0, 38, 3, 36, shd(st, -.2)); h.b(0, 3, 2, 34, 2, 30, red); h.b(0, 5, 0, 30, 9, 26, st, { top: shd(st, .1) }); h.b(0, 14, 2, 26, 3, 22, red);
         h.b(0, 14, -11, 30, 36, 6, st); h.b(0, 50, -11, 24, 6, 5, st);
-        for (const x of [-15, 15]) { h.b(x, 14, 0, 4, 8, 22, bnD); h.c(x, 22, 1, 2.6, 22, bn, { ax: 'z', n: 6 }); h.s(x, 22.5, 12, 3.6, bn, { q: 1 }); h.s(x, 22, 14.6, .9, K.ink, { d: 1 }); }
+        for (const x of [-15, 15]) { h.b(x, 14, 0, 4, 8, 22, bnD); h.c(x, 22, 1, 2.6, 22, bn, { ax: 'z', n: 6 }); h.s(x, 22.5, 12, 3.6, bn); h.s(x, 22, 14.6, .9, K.ink, { d: 1, oct: 1 }); }
         for (let k = 0; k < 7; k++) { const x = -15 + k * 5, ht = 8 + (k === 3 ? 12 : Math.abs(3 - k) < 2 ? 7 : 3); h.c(x, 56, -11, 2, ht, k % 2 ? bnD : bn, { r2: 0, n: 5 }); }
-        const skull = (x, y, z, s) => { h.s(x, y, z, 4 * s, bn, { q: 1, sy: 1.05 }); h.b(x, y - 4.5 * s, z + .6 * s, 4.6 * s, 2.4 * s, 4 * s, bnD); h.b(x - 1.5 * s, y - .2 * s, z + 3.5 * s, 1.8 * s, 1.8 * s, .6 * s, '#ff2e3a', { s: 'g' }); h.b(x + 1.5 * s, y - .2 * s, z + 3.5 * s, 1.8 * s, 1.8 * s, .6 * s, '#ff2e3a', { s: 'g' }); h.b(x, y - 2.4 * s, z + 3.6 * s, .9 * s, 1.2 * s, .4 * s, K.ink, { d: 1 }); };
+        const skull = (x, y, z, s) => { h.s(x, y, z, 4 * s, bn, { q: s > 1 ? 1 : 0, sy: 1.05 }); h.b(x, y - 4.5 * s, z + .6 * s, 4.6 * s, 2.4 * s, 4 * s, bnD); h.b(x - 1.5 * s, y - .2 * s, z + 3.5 * s, 1.8 * s, 1.8 * s, .6 * s, '#ff2e3a', { s: 'g' }); h.b(x + 1.5 * s, y - .2 * s, z + 3.5 * s, 1.8 * s, 1.8 * s, .6 * s, '#ff2e3a', { s: 'g' }); h.b(x, y - 2.4 * s, z + 3.6 * s, .9 * s, 1.2 * s, .4 * s, K.ink, { d: 1 }); };
         skull(0, 45, -7.2, 1.25); skull(-10, 34, -7.6, .85); skull(10, 34, -7.6, .85); skull(-8, 7.5, 13.4, .7); skull(8, 7.5, 13.4, .7);
         h.b(0, 30, -7.9, 28, 1.2, .6, gd); h.b(0, 17, 13.2, 28, 1.2, .8, gd); for (const x of [-15, 15]) h.s(x, 28, -8, 1.8, gd, { oct: 1, sy: 1.6 });
         h.l([-12, 3, 14], [-6, 3.6, 16], .9, bn, { n: 5, d: 1 }); h.s(-12, 3.4, 14, 1.2, bn, { d: 1 }); h.s(-6, 3.6, 16, 1.2, bn, { d: 1 });
@@ -420,24 +423,23 @@
         h.b(0, 8, 2, 56, 5, 70, '#f4f1ea'); for (const x of [-14, 0, 14]) pillow(h, x, 15.4, -28, 15, x ? '#ffffff' : '#c8a64a');
         h.b(0, 13, 12, 57, 1.4, 50, '#e8e4dc', { top: '#f6f3ee' }); h.b(0, 9, 12, 58, 4, 50, '#e8e4dc', { nb: 1 }); h.b(0, 14.4, 26, 57.4, .5, 12, '#3c4a66');
         h.b(0, 0, 36, 44, 9, 7, hb, { top: shd(hb, .15) }); legs4(h, 44, 7, 0, 1, 1.6, K.goldD, { d: 1 });
-        for (const x of [-34, 34]) { h.b(x * .87, 0, -32, 6, 10, 10, w, { d: 1 }); }
         h.ud.spots = [{ x: -13, y: 13, z: -4, a: 0, k: 'bed' }, { x: 13, y: 13, z: -4, a: 0, k: 'bed' }];
       },
       bed_canopy(h) {
         const w = '#4a2614', gd = K.gold, dr = '#8e1a2a', drL = shd(dr, .15);
         h.b(0, 0, 2, 54, 9, 70, w, { top: shd(w, .15) }); h.b(0, 0, -37, 58, 30, 4, w, { top: gd });
-        h.b(0, 9, 2, 51, 5, 68, '#f6f1e2'); for (const x of [-13, 13]) pillow(h, x, 16.2, -27, 20, '#fff6e0');
+        h.b(0, 9, 2, 51, 5, 68, '#f6f1e2'); for (const x of [-13, 13]) h.b(x, 14, -27, 20, 3.6, 8, '#fff6e0');
         h.b(0, 14, 10, 52, 1.4, 48, dr, { top: drL }); h.b(0, 10, 10, 53, 4, 48, dr, { nb: 1 }); h.b(0, 15.4, 22, 52.4, .4, 4, gd, { d: 1 });
-        for (const x of [-27.5, 27.5]) for (const z of [-36, 36]) { h.c(x, 0, z, 1.6, 60, w, { n: 6 }); h.s(x, 61.5, z, 2, gd, { oct: 1, sy: 1.4 }); h.c(x, 0, z, 2.4, 3, gd, { n: 6, d: 1 }); }
+        for (const x of [-27.5, 27.5]) for (const z of [-36, 36]) { h.b(x, 0, z, 3, 60, 3, w); h.s(x, 61.5, z, 2, gd, { oct: 1, sy: 1.4 }); }
         h.b(0, 57, -36, 57, 3, 2, w); h.b(0, 57, 36, 57, 3, 2, w); h.b(-27.5, 57, 0, 2, 3, 74, w); h.b(27.5, 57, 0, 2, 3, 74, w);
         h.b(0, 56, 36.4, 56, 1, .6, gd); h.b(0, 59.8, 0, 56, .6, 72, drL, { d: 1 });
         for (const x of [-27, 27]) for (const z of [-34, 34]) h.b(x, 6, z - Math.sign(z) * 3, 2.4, 51, 8, z > 0 ? drL : dr, { ry: Math.sign(x) * Math.sign(z) * .25 });
-        h.b(0, 36, -36.9, 52, 22, 1, dr); for (const x of [-22, -11, 0, 11, 22]) h.b(x, 50, 36.9, 10, 7, .8, dr, { rx: .1 });
+        h.b(0, 36, -36.9, 52, 22, 1, dr); h.b(0, 52, 36.9, 54, 5, .8, dr);
         h.ud.spots = [{ x: -13, y: 14, z: -4, a: 0, k: 'bed' }, { x: 13, y: 14, z: -4, a: 0, k: 'bed' }];
       },
       hammock(h) {
         const p = K.woodD, cs = ['#e04a3a', '#f2e6c8', '#2f7fbf'];
-        for (const x of [-28, 28]) { h.c(x, 0, 0, 1.8, 30, p, { n: 6 }); h.b(x, 0, 0, 7, 1.6, 7, shd(p, -.2), { d: 1 }); h.l([x, 28, 0], [x - Math.sign(x) * 3, 31, 4], .5, p, { d: 1 }); }
+        for (const x of [-27, 27]) { h.c(x, 0, 0, 1.8, 30, p, { n: 6 }); h.b(x, 0, 0, 5, 1.6, 6, shd(p, -.2), { d: 1 }); h.l([x, 28, 0], [x - Math.sign(x) * 3, 31, 4], .5, p, { d: 1 }); }
         const N = 6, pt = i => { const u = i / N, x = -20 + u * 40; return [x, 15 - Math.sin(u * PI) * 7]; };
         for (let i = 0; i < N; i++) { const [x0, y0] = pt(i), [x1, y1] = pt(i + 1); for (let j = 0; j < 3; j++) { const z0 = -6 + j * 4, z1 = z0 + 4; h.q([x0, y0, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z0], cs[j], { ds: 1 }); } }
         for (const s of [-1, 1]) for (const z of [-6, 6]) h.l([s * 27.5, 26, 0], [s * 20, 15, z], .3, '#c8b890', { d: 1 });
@@ -456,13 +458,13 @@
       },
       dining_table(h) {
         const w = K.woodR; for (const x of [-21, 21]) for (const z of [-8, 8]) h.c(x, 0, z, 1.4, 14, shd(w, -.15), { n: 6, r2: 1.8 });
-        h.b(0, 14, 0, 48, 2, 22, w, { top: shd(w, .1) }); h.b(0, 16, 0, 40, .3, 8, '#f2eee2', { d: 1 });
+        h.b(0, 14, 0, 48, 2, 22, w, { top: shd(w, .1) });
         for (const x of [-12, 12]) for (const s of [-1, 1]) {
-          const z = s * 14.5; legs4({ b: (a, b2, c2, d, e, f2, g, o) => h.b(x + a, b2, z + c2, d, e, f2, g, o) }, 9, 8, 0, 9, 1.4, K.woodD, { d: 1 });
+          const z = s * 14.5; h.b(x, 0, z, 8, 9, 1.4, K.woodD);
           h.b(x, 9, z, 10, 1.6, 9, shd(w, .05)); h.b(x, 10.6, z + s * 4, 10, 11, 1.4, shd(w, -.05));
-          h.c(x, 16, s * 6, 3, .4, '#ffffff', { n: 8, d: 1 });
+          h.c(x, 16, s * 6, 3, .4, '#ffffff', { n: 6, d: 1 });
         }
-        h.c(0, 16, 0, 2, 5, '#3a8a4a', { r2: 1.2, n: 6 }); h.s(0, 22, 0, 2.6, '#ff6f8a', { d: 1 });
+        h.c(0, 16, 0, 2, 5, '#3a8a4a', { r2: 1.2, n: 5 }); h.s(0, 22, 0, 2.6, '#ff6f8a', { d: 1, oct: 1 });
         h.ud.spots = [-12, 12].flatMap(x => [{ x, y: 10.6, z: -14.5, a: 0, k: 'seat' }, { x, y: 10.6, z: 14.5, a: PI, k: 'seat' }]);
       },
       desk_metal(h) {
@@ -495,7 +497,7 @@
         const r = '#c8282e', st = K.steel;
         h.b(0, 0, 1, 58, 15, 16, r); for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { h.b(-19 + i * 19, 1.4 + j * 3.4, 9.1, 17, 2.8, .4, shd(r, .08)); h.b(-19 + i * 19, 3.2 + j * 3.4, 9.4, 6, .5, .5, K.chrome, { d: 1 }); }
         h.b(0, 15, 1, 59, 1.8, 17, '#3a3e48', { top: '#5a606c' }); h.b(0, 16.8, -8.2, 58, 22, 1.4, '#596273');
-        for (let x = -26; x <= 26; x += 4) for (let y = 20; y <= 36; y += 4) h.b(x, y, -7.4, .6, .6, .1, '#3a404c', { d: 1, imp: .1 });
+        h.tx('pegd', 0, 27.8, -7.45, 57, 21.6);
         h.b(-20, 22, -7, 2, 12, 1, st, { rz: .2 }); h.b(-14, 24, -7, 1.6, 9, 1, '#e0a030', { rz: -.1 }); h.b(-8, 21, -7, 5, 6, .8, K.metalD); h.b(8, 28, -7, 12, 2, 1, st); h.b(16, 22, -7, 2, 10, 1, '#2f6fb0');
         h.c(22, 22, -7, 2.4, 2, K.metalD, { ax: 'z', n: 8 }); h.b(0, 38.8, -6, 58, 1.6, 4, K.metalD); h.b(0, 38.2, -4.4, 54, .6, 1.2, '#f4fbff', { s: 'g' });
         h.b(22, 16.8, 3, 6, 5, 6, K.metalD); h.b(22, 21.8, 3, 8, 2, 2.4, '#2f6fb0'); h.b(-4, 16.8, 3, 12, 6, 6, K.steel, { d: 1 }); h.c(-4, 22.8, 3, 1.6, 3, '#ff8a3d', { ax: 'x', n: 6, d: 1 });
@@ -513,19 +515,19 @@
         h.b(0, 0, 0, 58, 17, 14, w); for (const x of [-21, -7, 7, 21]) h.b(x, 2, 7.1, 11, 13, .5, shd(w, .1), { d: 1 }); h.b(0, 0, 7.6, 58, 2, 1.4, K.goldD);
         h.b(0, 17, .5, 60, 2, 17, top, { top: '#3d414b' }); h.b(0, 4, 8.2, 58, 1, 1, K.goldD, { d: 1 });
         const bt = ['#3a8a4a', '#8a3a2a', '#d8c070', '#3a5a9a', '#5a3a1a'];
-        bt.forEach((c, i) => { const x = -26 + i * 3.4; h.c(x, 19, -5, 1.4, 6, c, { n: 6, r2: 1.2 }); h.c(x, 25, -5, .6, 2.4, c, { n: 5, d: 1 }); });
+        bt.forEach((c, i) => { const x = -26 + i * 3.4; h.c(x, 19, -5, 1.4, 6, c, { n: 5, r2: 1.2 }); h.c(x, 25, -5, .6, 2.4, c, { n: 4, open: 1, d: 1 }); });
         for (const x of [10, 16]) { h.b(x, 19, -5, 2, 7, 2, K.chrome); h.b(x, 25, -3.6, 1, 3.4, 1, K.black, { d: 1 }); }
-        for (const x of [-6, 0]) h.c(x, 19, 4, 1.4, 3.6, '#e8f4ff', { n: 7, r2: 1.8 }); h.c(24, 19, 3, 3, .6, K.chrome, { n: 8, d: 1 }); h.c(24, 19.6, 3, 2, 2.4, '#e8c070', { n: 8, d: 1 });
+        for (const x of [-6, 0]) h.c(x, 19, 4, 1.4, 3.6, '#e8f4ff', { n: 6, r2: 1.8 }); h.c(24, 19, 3, 3, .6, K.chrome, { n: 6, d: 1 }); h.c(24, 19.6, 3, 2, 2.4, '#e8c070', { n: 6, d: 1 });
         h.ud.spots = [{ x: 0, y: 0, z: -12, a: 0, k: 'cook' }];
       },
       kitchen_island(h) {
         const cb = '#e8e2d6', top = '#3a3e48';
-        h.b(0, 0, -2, 56, 16, 32, cb); for (const x of [-19, -6, 7]) { h.b(x, 1.5, -18.1, 11, 13, .4, shd(cb, -.08)); h.b(x, 12, -18.4, 4, .6, .6, K.chrome, { d: 1 }); }
-        h.b(0, 16, 0, 60, 2, 38, top, { top: '#555b68' }); h.b(-14, 18, -6, 14, .4, 12, K.black); for (const [x, z] of [[-17, -9], [-11, -3]]) h.t(x, 18.6, z, 2.2, .35, '#ff7a2a', { ts: 8, rs: 3, s: 'g', d: 1 });
-        h.c(10, 18, -8, 5, 2.4, '#e8e8e8', { r2: 6, n: 10 }); for (const [x, c] of [[8, '#d8202e'], [11, '#ffb02a'], [10, '#5ab84a']]) h.s(x, 21, -8 + (x - 10), 1.8, c, { d: 1 });
-        h.b(4, 18, 4, 12, 1, 8, K.woodL, { ry: .2 }); h.c(-2, 18, 6, .7, 7, K.chrome, { n: 5, d: 1 });
-        for (const x of [-16, 0, 16]) { h.c(x, 0, 22, 4, 1, K.metalD, { n: 8, d: 1 }); h.c(x, 1, 22, .8, 9, K.chrome, { n: 5 }); h.c(x, 10, 22, 3.8, 2, '#2a2d35', { n: 8 }); }
-        h.ud.spots = [{ x: 0, y: 0, z: -22, a: 0, k: 'cook' }, ...[-16, 0, 16].map(x => ({ x, y: 12, z: 22, a: PI, k: 'seat' }))];
+        h.b(0, 0, -6, 56, 16, 26, cb); for (const x of [-19, -6, 7]) { h.b(x, 1.5, -19.1, 11, 13, .4, shd(cb, -.08)); h.b(x, 12, -19.4, 4, .6, .6, K.chrome, { d: 1 }); }
+        h.b(0, 16, -5, 60, 2, 30, top, { top: '#555b68' }); h.b(-14, 18, -10, 14, .4, 10, K.black); for (const [x, z] of [[-17, -12], [-11, -8]]) h.c(x, 18.4, z, 2.2, .3, '#ff7a2a', { n: 8, s: 'g', d: 1 });
+        h.c(10, 18, -10, 5, 2.4, '#e8e8e8', { r2: 6, n: 8 }); for (const [x, c] of [[8, '#d8202e'], [11, '#ffb02a'], [10, '#5ab84a']]) h.s(x, 21, -10 + (x - 10), 1.8, c, { d: 1 });
+        h.b(4, 18, 2, 12, 1, 8, K.woodL, { ry: .2 }); h.c(-2, 18, 4, .7, 7, K.chrome, { n: 5, d: 1 });
+        for (const x of [-16, 0, 16]) { h.c(x, 0, 15, 3.4, 1, K.metalD, { n: 6, d: 1 }); h.c(x, 1, 15, .8, 9, K.chrome, { n: 4, open: 1 }); h.c(x, 10, 15, 3.6, 2, '#2a2d35', { n: 8 }); }
+        h.ud.spots = [{ x: 0, y: 0, z: -24, a: 0, k: 'cook' }, ...[-16, 0, 16].map(x => ({ x, y: 12, z: 15, a: PI, k: 'seat' }))];
       },
       picnic_table(h) {
         const w = '#b07a45', wd = shd(w, -.2);
@@ -574,13 +576,13 @@
       },
       jukebox(h) {
         const b = '#7a1f2a', cr = K.chrome;
-        h.b(0, 0, 0, 17, 22, 13, b, { top: shd(b, .1) }); h.c(0, 22, 0, 8.5, 13, b, { ax: 'z', n: 12, imp: 300 }); h.b(0, 0, 6.3, 18, 2, 1.4, cr);
-        h.t(0, 22, 6.7, 8, .9, '#ff9a2a', { up: 1, arc: PI, rs: 3, ts: 10, s: 'g' }); h.t(0, 22, 6.7, 6.2, .7, '#ffe14a', { up: 1, arc: PI, rs: 3, ts: 8, s: 'g', d: 1 });
+        h.b(0, 0, 0, 17, 22, 13, b, { top: shd(b, .1) }); h.c(0, 22, 0, 8.5, 13, b, { ax: 'z', n: 10, imp: 300 }); h.b(0, 0, 6.3, 18, 2, 1.4, cr);
+        h.t(0, 22, 6.7, 8, .9, '#ff9a2a', { up: 1, arc: PI, rs: 3, ts: 10, s: 'g' }); 
         for (const x of [-8, 8]) h.b(x, 2, 6.7, 1.6, 20, .6, '#ff4fd0', { s: 'g' });
         h.c(0, 22, 6.1, 5.6, .6, '#1e1a2a', { ax: 'z', n: 10 }); h.b(0, 3, 6.6, 12, 8, .6, '#c8a068'); for (let k = 0; k < 4; k++) h.b(0, 4 + k * 2, 7.0, 11, .5, .3, cr, { d: 1 });
-        h.b(0, 13, 6.4, 12, 5, .6, '#f4e2b0', { s: 'g' }); for (let k = 0; k < 6; k++) h.b(-5 + k * 2, 18.8, 6.8, 1.4, 1, .5, cr, { d: 1 });
-        h.p('rec', [0, 22, 6.6]); h.c(0, 0, 0, 4.4, .3, '#111114', { ax: 'z', n: 12 }); h.c(0, 0, .2, 1.4, .3, '#ffd23f', { ax: 'z', n: 6 }); h.b(2.4, -.2, .2, 1.4, .4, .2, '#3a3a44', { d: 1 });
-        h.p('bub', [0, 3, 6.8]); for (const x of [-8, 8]) for (let k = 0; k < 3; k++) h.s(x, k * 6.5, .4, .7, '#ffffff', { s: 'g', d: 1 });
+        h.b(0, 13, 6.4, 12, 5, .6, '#f4e2b0', { s: 'g' }); h.b(0, 18.8, 6.8, 11, 1, .5, cr, { d: 1 });
+        h.p('rec', [0, 22, 6.6]); h.c(0, 0, 0, 4.4, .3, '#111114', { ax: 'z', n: 10 }); h.c(0, 0, .2, 1.4, .3, '#ffd23f', { ax: 'z', n: 5 }); h.b(2.4, -.2, .2, 1.4, .4, .2, '#3a3a44', { d: 1 });
+        h.p('bub', [0, 3, 6.8]); for (const x of [-8, 8]) for (let k = 0; k < 3; k++) h.s(x, k * 6.5, .4, .7, '#ffffff', { s: 'g', d: 1, oct: 1 });
         h.p(); h.anim = (P, t) => { P.rec.rotation.z = -t * 3; P.bub.position.y = 3 + (t * 4) % 6.5; };
         h.ud.spots = [{ x: 0, y: 0, z: 16, a: PI, k: 'music' }];
       },
@@ -608,7 +610,7 @@
       /* kitchen */
       fridge_old(h) {
         const c = '#e8dcbc', cd = shd(c, -.12);
-        h.b(0, 0, -.5, 16, 34, 15, c, { top: shd(c, .08) }); h.s(0, 34, -.5, 1, c, { hemi: 1, sx: 8, sy: 2, sz: 7.5, d: 1 }); h.b(0, 22, 7.1, 15.4, .5, .3, cd);
+        h.b(0, 0, -.5, 16, 34, 15, c, { top: shd(c, .08) }); h.b(0, 34, -.5, 14, 1.4, 13.6, shd(c, .08)); h.b(0, 22, 7.1, 15.4, .5, .3, cd);
         h.b(-6, 25, 7.3, 1.2, 6, 1.4, K.chrome); h.b(-6, 13, 7.3, 1.2, 6, 1.4, K.chrome); h.b(0, 0, 0, 15, 1.6, 15, K.black, { d: 1 });
         for (const [x, y, c2] of [[3, 27, '#d8402e'], [5, 24, '#3d7fd6'], [2, 18, '#ffd23f']]) h.b(x, y, 7.3, 1.8, 1.8, .4, c2, { d: 1 }); h.b(4, 14, 7.3, 4, 5, .2, '#ffffff', { rz: .1, d: 1 });
         h.b(-5, 4, 7.15, 3, 3, .2, K.rust, { d: 1 }); h.b(6, 31, 7.15, 2, 2, .2, K.rust, { d: 1 }); h.b(0, 3, 7.15, 14, 1, .2, shd(c, -.25), { d: 1 });
@@ -624,9 +626,9 @@
       stove(h) {
         const c = '#f2eee6'; h.b(0, 0, 0, 17, 16, 16, c, { top: '#2a2d35' }); h.b(0, 16, -7, 17, 5, 2, c); h.b(0, 0, 0, 16.4, 1.4, 15.6, K.black, { d: 1 });
         h.b(0, 3, 8.05, 12, 8, .3, '#2a2d35'); h.b(0, 4, 8.25, 10, 6, .2, '#ffa35a', { s: 'g' }); h.b(0, 12, 8.4, 12, .8, .9, K.chrome);
-        for (let k = 0; k < 4; k++) h.c(-6 + k * 4, 13.4, 8.1, .9, .9, K.black, { ax: 'z', n: 6, d: 1 });
-        for (const [x, z] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) h.t(x, 16.1, z, 2.6, .4, '#3a3e48', { rs: 3, ts: 8, d: 1 });
-        h.c(-4, 16.3, 3, 3.4, 4.6, '#8a9aa6', { n: 10 }); h.l([-1, 20, 3], [6, 20.3, 6], .4, K.black, { d: 1 }); h.s(-4, 21, 3, 2.4, '#ffffff', { s: 'a', sy: .5, d: 1 });
+        for (let k = 0; k < 4; k++) h.b(-6 + k * 4, 12.7, 8.4, 1.6, 1.6, .9, K.black, { d: 1 });
+        for (const [x, z] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) h.c(x, 16, z, 2.8, .4, '#3a3e48', { n: 8, open: 1 }); h.b(4, 16.4, -3, 4, .1, 4, '#ff6a2a', { s: 'g', ry: PI / 4, d: 1 });
+        h.c(-4, 16.3, 3, 3.4, 4.6, '#8a9aa6', { n: 8 }); h.l([-1, 20, 3], [6, 20.3, 6], .4, K.black, { d: 1 }); h.s(-4, 21, 3, 2.4, '#ffffff', { s: 'a', sy: .5, d: 1 });
         h.ud.spots = [{ x: 0, y: 0, z: 14, a: PI, k: 'cook' }];
       },
       sink(h) {
@@ -654,9 +656,9 @@
       vending_snack(h) {
         const c = '#2a3e6a'; h.b(0, 0, -1, 17, 38, 16, c, { top: shd(c, -.1) }); h.b(-1.8, 4, 6.5, 11.6, 31, .6, '#1a1e2a');
         const sn = ['#ffd23f', '#e04a3a', '#3a8a4a', '#ff8a3d', '#8a5cd1', '#3d7fd6'];
-        for (let r = 0; r < 4; r++) { h.b(-1.8, 7 + r * 7.4, 4.6, 11, .4, 6, K.steel); for (let i = 0; i < 4; i++) h.b(-6 + i * 2.8, 7.4 + r * 7.4, 5.2, 2.2, 4, 2, sn[(r + i) % sn.length], { d: r > 1 && i > 1 ? 1 : 0 }); }
+        for (let r = 0; r < 4; r++) { h.b(-1.8, 7 + r * 7.4, 4.6, 11, .4, 6, K.steel); for (let i = 0; i < 3; i++) h.b(-5.6 + i * 3.8, 7.4 + r * 7.4, 5.2, 3, 4, 2, sn[(r + i) % sn.length], { nb: 1 }); }
         h.b(-1.8, 4, 7.2, 11.6, 31, .4, '#bfe6ff', { s: 'w' }); h.b(-1.8, 35, 7, 11.6, .6, .4, '#f4fbff', { s: 'g' });
-        h.b(6.6, 16, 7.1, 3, 14, .4, '#3a3e48'); for (let r = 0; r < 4; r++) for (let i = 0; i < 2; i++) h.b(6 + i * 1.3, 25 - r * 1.6, 7.4, .9, .9, .3, '#e8e8e8', { d: 1 }); h.b(6.6, 27.4, 7.4, 2.4, 1, .3, '#4dff7a', { s: 'g' });
+        h.b(6.6, 16, 7.1, 3, 14, .4, '#3a3e48'); h.b(6.6, 20, 7.4, 2.2, 6, .3, '#e8e8e8', { d: 1 }); h.b(6.6, 27.4, 7.4, 2.4, 1, .3, '#4dff7a', { s: 'g' });
         h.b(-1.8, .8, 7.1, 12, 3, .6, K.black); h.b(0, 38, -1, 17.4, 2.4, 16.4, '#ff8a3d');
       },
       water_cooler(h) {
@@ -709,14 +711,14 @@
       },
       pool_table(h) {
         const w = '#5e3320', f = '#2f8a4f', wd = shd(w, -.15);
-        for (const x of [-22, 22]) for (const z of [-12, 12]) h.c(x, 0, z, 2.6, 12, wd, { r2: 2, n: 6 });
+        for (const x of [-22, 22]) for (const z of [-12, 12]) h.b(x, 0, z, 4, 11, 4, wd);
         h.b(0, 10, 0, 52, 5, 32, w); h.b(0, 15, 0, 46, 1, 26, f, { top: shd(f, .06) });
         for (const s of [-1, 1]) { h.b(0, 15, s * 14.5, 50, 2.4, 3, w, { top: shd(w, .12) }); h.b(s * 24.5, 15, 0, 3, 2.4, 32, w, { top: shd(w, .12) }); }
-        for (const x of [-23, 0, 23]) for (const z of [-13, 13]) h.c(x, 15.6, z, 1.6, 1.9, K.ink, { n: 6 });
+        for (const x of [-23, 0, 23]) for (const z of [-13, 13]) h.b(x, 15.6, z, 3, 1.9, 3, K.ink, { nb: 1 });
         for (const x of [-12, 0, 12]) for (const s of [-1, 1]) h.s(x, 17.5, s * 14.5, .5, '#efe6cf', { oct: 1, d: 1 });
         const bc = ['#ffd23f', '#2f6fb0', '#d8202e', '#7a4aa0', '#ff8a3d', '#3a8a4a', '#8a1a2a', '#16181e', '#ffd23f', '#2f6fb0'];
-        let n = 0; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) h.s(10 + r * 1.9, 17, (i - r / 2) * 2.1, 1.05, bc[n++], { d: r > 2 ? 1 : 0 });
-        h.s(-11, 17, 0, 1.05, '#ffffff'); h.l([-14, 17.6, 1], [-34 * .7, 19, 9], .45, '#d8b88a', { n: 5 }); h.b(-12, 16, 6, 1.6, 1, 1.6, '#3d7fd6', { d: 1 });
+        let n = 0; for (let r = 0; r < 3; r++) for (let i = 0; i <= r; i++) h.s(10 + r * 1.9, 17, (i - r / 2) * 2.1, 1.05, bc[n++]);
+        h.s(-11, 17, 0, 1.05, '#ffffff'); h.l([-14, 17.6, 1], [-34 * .7, 19, 9], .45, '#d8b88a', { n: 5 });
         h.ud.spots = [{ x: -30, y: 0, z: 0, a: P2, k: 'pool' }, { x: 30, y: 0, z: 0, a: -P2, k: 'pool' }];
       },
       ping_pong(h) {
@@ -730,7 +732,7 @@
       foosball(h) {
         const w = K.woodR; legs4(h, 30, 14, 0, 12, 2.6, shd(w, -.2)); h.b(0, 12, 0, 34, 6, 17, w); h.b(0, 15.5, 0, 31, .4, 14, '#3a9a4a'); h.b(0, 15.95, 0, .3, .05, 14, '#ffffff', { d: 1 });
         for (const s of [-1, 1]) h.b(s * 15.5, 16, 0, .4, 3, 5, '#ffffff', { d: 1 });
-        for (let i = 0; i < 6; i++) { const x = -12.5 + i * 5, c = i % 2 ? '#2f6fb0' : '#d8202e'; h.c(x, 19.5, 0, .35, 24, K.chrome, { ax: 'z', n: 4 }); h.c(x, 19.5, 12, .9, 4, '#16181e', { ax: 'z', n: 6, d: 1 }); for (const z of [-4, 0, 4]) h.b(x, 15.8, z, 1.4, 4.6, 1.2, c, { d: Math.abs(z) > 0 && i > 1 && i < 4 ? 1 : 0 }); }
+        for (let i = 0; i < 6; i++) { const x = -12.5 + i * 5, c = i % 2 ? '#2f6fb0' : '#d8202e', sd = i % 2 ? -1 : 1; h.c(x, 19.5, sd * 1, .35, 21, K.chrome, { ax: 'z', n: 4, open: 1 }); h.b(x, 18.7, sd * 11, 1.6, 1.6, 2.4, '#16181e', { d: 1 }); for (const z of [-3.5, 3.5]) h.b(x, 15.8, z, 1.4, 4.6, 1.2, c); }
         h.s(-2, 16.6, 2, .8, '#ffffff', { d: 1 });
         h.ud.spots = [{ x: 0, y: 0, z: 18, a: PI, k: 'play' }];
       },
@@ -758,8 +760,8 @@
       weight_bench(h) {
         const f = '#2a2d35', pad = '#c8282e';
         h.b(0, 0, 4, 2, 8, 2, f); h.b(0, 0, 4, 10, 1, 2, f); h.b(0, 0, -10, 2, 8, 2, f); h.b(0, 0, -10, 10, 1, 2, f);
-        h.b(0, 8, 0, 9, 2.6, 28, pad, { top: shd(pad, .1) }); for (const x of [-7, 7]) { h.b(x, 0, -14, 2, 20, 2, f); h.b(x, 18, -12.6, 2, 2, 3, f); }
-        h.c(0, 21, -12.6, .6, 34, K.chrome, { ax: 'x', n: 5 }); for (const s of [-1, 1]) { h.c(s * 13.6, 21, -12.6, 5.4, 1.6, '#16181e', { ax: 'x', n: 10 }); h.c(s * 11.8, 21, -12.6, 4, 1.4, '#3a3e48', { ax: 'x', n: 8, d: 1 }); }
+        h.b(0, 8, 0, 9, 2.6, 28, pad, { top: shd(pad, .1) }); for (const x of [-6, 6]) { h.b(x, 0, -14, 2, 20, 2, f); h.b(x, 18, -12.6, 2, 2, 3, f); }
+        h.c(0, 21, -12.6, .6, 19.6, K.chrome, { ax: 'x', n: 5, open: 1 }); for (const s of [-1, 1]) { h.c(s * 8.6, 21, -12.6, 5.4, 1.6, '#16181e', { ax: 'x', n: 10 }); h.c(s * 9.6, 21, -12.6, 4, 1.4, '#3a3e48', { ax: 'x', n: 8, d: 1 }); }
         h.c(5, 0, 14, 3, 1.4, '#16181e', { n: 8, d: 1 }); h.c(-5, 0, 15, 2.4, 1.2, '#3a3e48', { n: 8, d: 1 });
         h.ud.spots = [{ x: 0, y: 10.6, z: 0, a: 0, k: 'gym' }];
       },
@@ -793,8 +795,8 @@
       },
       string_lights(h) {
         const z0 = -10, cs = ['#ff4d4d', '#ffd23f', '#4dff7a', '#3a8bff', '#ff4fd0'], N = 3, L = 56;
-        for (let s = 0; s < N; s++) { const x0 = -28 + s * L / N, x1 = x0 + L / N, pts = []; for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push([x0 + u * (x1 - x0), 32 - Math.sin(u * PI) * 6, z0 + 1]); } h.pl(pts, .2, K.ink); h.b(x0, 31, z0 + .5, 1, 2, 1, '#5a606c', { d: 1 }); }
-        for (const part of ['a', 'b']) { h.p(part); for (let i = 0; i < 12; i++) { if ((i % 2 === 0) !== (part === 'a')) continue; const x = -26 + i * 4.7, u = ((x + 28) % (L / N)) / (L / N); h.s(x, 30.6 - Math.sin(u * PI) * 6, z0 + 1.6, 1, cs[i % cs.length], { s: 'g', sy: 1.4 }); } }
+        for (let s = 0; s < N; s++) { const x0 = -28 + s * L / N, x1 = x0 + L / N, pts = []; for (let i = 0; i <= 5; i++) { const u = i / 5; pts.push([x0 + u * (x1 - x0), 32 - Math.sin(u * PI) * 6, z0 + 1]); } h.pl(pts, .3, K.ink, { n: 3 }); h.b(x0, 31, z0 + .5, 1, 2, 1, '#5a606c', { d: 1 }); }
+        for (const part of ['a', 'b']) { h.p(part); for (let i = 0; i < 12; i++) { if ((i % 2 === 0) !== (part === 'a')) continue; const x = -26 + i * 4.7, u = ((x + 28) % (L / N)) / (L / N); h.s(x, 30.4 - Math.sin(u * PI) * 6, z0 + 1.8, 1.5, cs[i % cs.length], { s: 'g', sy: 1.4, oct: 1 }); } }
         h.p(); h.anim = (P, t) => { const on = Math.sin(t * 2.2) > -.6; P.a.visible = on; P.b.visible = Math.sin(t * 2.2 + 2) > -.6; };
       },
       lantern(h) {
@@ -817,9 +819,9 @@
         const gd = K.gold, gl = '#e6f6ff', top = 60;
         h.c(0, top - 1.4, 0, 4, 1.4, gd, { n: 8 }); h.c(0, 46, 0, .5, 12.6, gd, { n: 5 }); h.s(0, 45, 0, 2.6, gd, { q: 1 });
         h.t(0, 40, 0, 11, .8, gd, { rs: 3, ts: 14 }); h.t(0, 44, 0, 6, .6, gd, { rs: 3, ts: 10 }); h.s(0, 38.6, 0, 3, gd, { sy: .7 });
-        for (let k = 0; k < 8; k++) { const a = k / 8 * T2, x = Math.sin(a) * 11, z = Math.cos(a) * 11; h.l([0, 39, 0], [x, 40, z], .35, gd); h.c(x, 40.4, z, 1.3, 1.2, gd, { n: 6 }); h.c(x, 41.6, z, .6, 3, '#fff8e8', { n: 5 }); h.s(x, 45.4, z, .8, '#ffd27a', { s: 'g', sy: 1.6 });
+        for (let k = 0; k < 6; k++) { const a = k / 6 * T2, x = Math.sin(a) * 11, z = Math.cos(a) * 11; h.l([0, 39, 0], [x, 40, z], .35, gd); h.c(x, 40.4, z, 1.3, 1.2, gd, { n: 5 }); h.c(x, 41.6, z, .6, 3, '#fff8e8', { n: 4, open: 1 }); h.s(x, 45.4, z, .8, '#ffd27a', { s: 'g', sy: 1.6, oct: 1 });
           h.s(x * .95, 36.6, z * .95, 1.1, gl, { oct: 1, sy: 2.2 }); }
-        for (let k = 0; k < 6; k++) { const a = k / 6 * T2 + .3, x = Math.sin(a) * 6, z = Math.cos(a) * 6; h.s(x, 40, z, 1, gl, { oct: 1, sy: 2.4 }); h.l([x, 44, z], [x, 41.6, z], .1, gl, { d: 1 }); }
+        for (let k = 0; k < 6; k++) { const a = k / 6 * T2 + .5, x = Math.sin(a) * 6, z = Math.cos(a) * 6; h.s(x, 40, z, 1, gl, { oct: 1, sy: 2.4 }); }
         h.s(0, 34, 0, 1.8, gl, { oct: 1, sy: 2.4 }); h.s(0, 41, 0, 9, '#fff4d0', { s: 'a', sy: .4, d: 1 });
         h.ud.ceil = top;
       },
@@ -829,7 +831,7 @@
         const z0 = -10, W = 76; h.b(0, 10, z0 + 1, W, 36, 2, '#1a1220', { top: '#2a2230' }); h.b(0, 9, z0 + 1.6, W + 2, 1.6, 2.4, K.gold); h.b(0, 46, z0 + 1.6, W + 2, 1.6, 2.4, K.gold);
         for (const s of [-1, 1]) h.b(s * (W / 2 + .4), 9, z0 + 1.6, 1.6, 38.6, 2.4, K.gold);
         h.tx('ndeb', 0, 28, z0 + 2.2, 70, 35, { glow: 1 });
-        for (const part of ['a', 'b']) { h.p(part); let i = 0; for (let x = -36; x <= 36; x += 6) for (const y of [10, 46]) { if ((i++ % 2 === 0) === (part === 'a')) h.s(x, y + .8, z0 + 3, .75, '#ffe9a0', { s: 'g' }); } }
+        for (const part of ['a', 'b']) { h.p(part); let i = 0; for (let x = -36; x <= 36; x += 6) for (const y of [10, 46]) { if ((i++ % 2 === 0) === (part === 'a')) h.s(x, y + .8, z0 + 3, .9, '#ffe9a0', { s: 'g', oct: 1 }); } }
         h.p(); h.anim = (P, t) => { const k = Math.floor(t * 3) % 2; P.a.visible = !!k; P.b.visible = !k; };
       },
       neon_arrow(h) { const z0 = -10; h.b(0, 21, z0 + .6, 2, 14, 1.2, K.metalD, { d: 1 }); h.tx('narrow', 0, 28, z0 + 1.6, 36, 18, { glow: 1 }); for (const x of [-14, 14]) h.l([x, 28, z0], [x, 28, z0 + 1.5], .3, K.steel, { d: 1 }); },
@@ -847,16 +849,16 @@
         crate(-9, 0, 0, 15, w, .05); crate(9, 0, -1, 15, g, -.06); crate(-6, 15, -1, 11, w, .3);
         h.b(9, 6, 6.6, 6, 3, .2, '#e8e0c8', { ry: -.06 }); h.b(-12, 7, 7.6, 5, 1.4, .2, '#2a2d35', { d: 1 });
       },
-      tires(h) { const tc = '#24252a'; for (let k = 0; k < 3; k++) { h.t(k % 2 ? .6 : -.4, 2.6 + k * 5, 0, 5.6, 2.6, tc, { rs: 5, ts: 10, ry: k }); h.c(k % 2 ? .6 : -.4, .4 + k * 5, 0, 3.4, 4.4, '#3a3c42', { n: 8, open: 1, d: 1 }); } h.t(5, 2.4, 7, 4.6, 2, tc, { up: 1, rs: 4, ts: 8, ry: .4, rx: -.2, d: 1 }); },
+      tires(h) { const tc = '#24252a'; for (let k = 0; k < 3; k++) { h.t(k % 2 ? .6 : -.4, 2.5 + k * 5, -1, 5.4, 2.5, tc, { rs: 4, ts: 9, ry: k }); h.c(k % 2 ? .6 : -.4, .2 + k * 5, -1, 3.2, 4.6, '#3a3c42', { n: 7, open: 1, d: 1 }); } h.t(3, 6.6, 6.4, 4.2, 1.9, tc, { up: 1, rs: 4, ts: 8, ry: .5, rx: -.15 }); },
       barrels(h) {
         const drum = (x, z, c, tip) => {
-          if (tip) { h.c(x, 4.2, z, 4.2, 13, c, { ax: 'x', n: 10 }); for (const k of [-3.4, 3.4]) h.c(x + k, 4.2, z, 4.4, .8, shd(c, -.15), { ax: 'x', n: 10, d: 1 }); return; }
-          h.c(x, 0, z, 4.6, 14, c, { n: 10 }); for (const y of [3.6, 9.4]) h.c(x, y, z, 4.8, .9, shd(c, -.15), { n: 10, d: 1 }); h.c(x + 1.6, 14, z - 1, .9, .4, shd(c, -.3), { n: 6, d: 1 }); h.b(x, 5, z + 4.5, 4, 3.4, .4, '#ffd23f', { d: 1 });
+          if (tip) { h.c(x, 4.2, z, 4.2, 13, c, { ax: 'x', n: 9 }); for (const k of [-3.4, 3.4]) h.c(x + k, 4.2, z, 4.4, .8, shd(c, -.15), { ax: 'x', n: 9, open: 1 }); return; }
+          h.c(x, 0, z, 4.6, 14, c, { n: 9 }); for (const y of [3.6, 9.4]) h.c(x, y, z, 4.8, .9, shd(c, -.15), { n: 9, open: 1 }); h.c(x + 1.6, 14, z - 1, .9, .4, shd(c, -.3), { n: 6, d: 1 }); h.b(x, 5, z + 4.5, 4, 3.4, .4, '#ffd23f', { d: 1 });
         };
         drum(-4.6, -3, '#2f6fb0'); drum(4.6, -3, '#c8382a'); drum(0, 5.4, '#4a6a3a', 1); h.b(4.6, 14, -3, 4, .2, 4, K.rust, { d: 1 });
       },
       tool_wall(h) {
-        const z0 = -10; h.b(0, 12, z0 + .6, 38, 30, 1.2, '#b89a6a'); for (let x = -16; x <= 16; x += 3.2) for (let y = 14.5; y <= 40; y += 3.2) h.b(x, y, z0 + 1.15, .5, .5, .1, '#6a5a3a', { d: 1, imp: .05 });
+        const z0 = -10; h.b(0, 12, z0 + .6, 38, 30, 1.2, '#b89a6a'); h.tx('peg', 0, 27, z0 + 1.25, 37, 29);
         h.b(0, 11, z0 + 3, 38, 1.4, 5, K.wood); h.b(-14, 22, z0 + 1.8, 1.4, 14, 1, K.steel, { rz: .1 }); h.b(-14, 34, z0 + 1.8, 4, 3, 1, K.steel, { rz: .1 });
         h.b(-8, 24, z0 + 1.8, 1.6, 10, 1.4, '#c8382a'); h.b(-8, 33, z0 + 1.8, 6, 2.4, 1.6, K.metalD); h.b(-1, 20, z0 + 1.6, 10, 18, .4, K.steel, { rz: -.05 }); h.b(-1, 37, z0 + 1.8, 9, 3, 1.4, K.woodL);
         for (let k = 0; k < 4; k++) { h.b(7 + k * 2.4, 26, z0 + 1.8, .8, 7, .8, K.chrome); h.b(7 + k * 2.4, 33, z0 + 1.8, 1.6, 4, 1.6, ['#ffd23f', '#d8202e', '#2f6fb0', '#3a8a4a'][k]); }
@@ -870,16 +872,16 @@
         h.b(10, 36, -1, 9, 5, 8, '#b88a55', { d: 1 });
       },
       bookshelf(h) {
-        const w = K.wood, wd = shd(w, -.15), r = sr('books'); h.b(0, 0, 0, 38, 38, 15, wd); h.b(0, 1, 1, 35, 36, 12.6, shd(w, -.35), { nb: 1 });
+        const w = K.wood, wd = shd(w, -.15), r = sr('books'); h.b(0, 0, -6.6, 38, 38, 1.8, shd(w, -.35));
         for (const x of [-18, 18]) h.b(x, 0, .4, 2, 38.4, 15, w); h.b(0, 38, .4, 40, 2, 16, w);
         for (const y of [1, 10, 19, 28]) { h.b(0, y, .6, 35, 1, 14, w); books(h, -17, 17, y + 1, 1.5, 11, 7.2, r); }
         h.c(12, 29, 3, 1.4, 3, '#c0623a', { n: 6, d: 1 }); h.s(12, 33, 3, 2.4, K.leaf, { d: 1 });
       },
       bookshelf_tall(h) {
-        const w = '#5e3320', wd = shd(w, -.2), r = sr('lib'); h.b(0, 0, 0, 58, 58, 15, wd); h.b(0, 1, 1, 55, 56, 12.6, shd(w, -.35), { nb: 1 });
+        const w = '#5e3320', r = sr('lib'); h.b(0, 0, -6.6, 58, 58, 1.8, shd(w, -.35));
         for (const x of [-28, 0, 28]) h.b(x, 0, .4, 2.4, 58.4, 15.4, w); h.b(0, 57, .8, 62, 3, 17, w, { top: shd(w, .15) }); h.b(0, 56, 8.4, 60, 1, .8, K.gold);
-        for (const y of [1, 12, 23, 34, 45]) { h.b(0, y, .6, 55, 1, 14, w); books(h, -26.5, -1.4, y + 1, 1.5, 11, 9, r); books(h, 1.4, 26.5, y + 1, 1.5, 11, 9, r); }
-        h.l([16, 0, 10], [12, 54, 7.6], .6, K.woodL); h.l([22, 0, 10], [18, 54, 7.6], .6, K.woodL); for (let k = 1; k < 9; k++) { const u = k / 9; h.l([16 - 4 * u, u * 54, 10 - 2.4 * u], [22 - 4 * u, u * 54, 10 - 2.4 * u], .35, K.woodL, { d: 1 }); }
+        for (const y of [1, 12, 23, 34, 45]) { h.b(0, y, .6, 55, 1, 14, w); for (const x of [-13.9, 13.9]) h.tx('books', x, y + 5.5, 6.4, 25.4, 9.6, { uv: [x < 0 ? 0 : .5, (y % 2) * 0, x < 0 ? .5 : 1, 1] }); h.b(0, y + 1, -2, 54, 8, .4, '#3a2014', { d: 1 }); }
+        h.l([16, 0, 10], [12, 54, 7.6], .6, K.woodL); h.l([22, 0, 10], [18, 54, 7.6], .6, K.woodL); for (let k = 1; k < 7; k++) { const u = k / 7; h.l([16 - 4 * u, u * 54, 10 - 2.4 * u], [22 - 4 * u, u * 54, 10 - 2.4 * u], .35, K.woodL, { d: 1 }); }
         h.c(15, 55, 7.6, .4, 2, K.goldD, { ax: 'x', n: 4, d: 1 }); h.s(-20, 59.6, 3, 2.2, '#d8c49a', { d: 1 });
       },
       rug_small(h) { const c = '#a8503a'; h.b(0, 0, 0, 34, .5, 17, c); h.b(0, .5, 0, 28, .1, 11, '#d9b25a'); h.b(0, .6, 0, 24, .1, 7, shd(c, -.1)); for (const s of [-1, 1]) h.b(s * 17.6, 0, 0, 1.4, .3, 16, '#efe6cf', { d: 1 }); },
@@ -910,7 +912,7 @@
       },
       gun_rack(h) {
         const z0 = -10, w = '#5e3320'; h.b(0, 12, z0 + .8, 38, 30, 1.6, w); h.b(0, 12, z0 + 1.6, 39, 1.4, 1.4, shd(w, .1)); h.b(0, 41, z0 + 1.6, 39, 1.4, 1.4, shd(w, .1));
-        for (let k = 0; k < 3; k++) { const y = 34 - k * 8.6, c = k === 1 ? '#3a3e48' : '#2a2d35'; h.b(-2, y, z0 + 2.4, 28, 1.4, 1, c); h.b(-18, y - 1.6, z0 + 2.4, 9, 3.4, 1, K.woodL, { rz: -.1 }); h.b(4, y - 2.8, z0 + 2.4, 2, 4, 1, c, { rz: .2 }); h.b(-6, y + 1.2, z0 + 2.4, 6, 1.4, 1.2, '#16181e', { d: 1 }); for (const x of [-14, 10]) h.b(x, y - 2, z0 + 1.6, 1.4, 4, 1.4, K.chrome, { d: 1 }); }
+        for (let k = 0; k < 3; k++) { const y = 34 - k * 8.6, c = k === 1 ? '#3a3e48' : '#2a2d35'; h.b(-2, y, z0 + 2.4, 28, 1.4, 1, c); h.b(-15, y - 1.6, z0 + 2.4, 8, 3.4, 1, K.woodL, { rz: -.1 }); h.b(4, y - 2.8, z0 + 2.4, 2, 4, 1, c, { rz: .2 }); h.b(-6, y + 1.2, z0 + 2.4, 6, 1.4, 1.2, '#16181e', { d: 1 }); for (const x of [-14, 10]) h.b(x, y - 2, z0 + 1.6, 1.4, 4, 1.4, K.chrome, { d: 1 }); }
         h.b(12, 13.6, z0 + 2.4, 7, 2, 1, '#2a2d35'); h.b(9.6, 11, z0 + 2.4, 2, 3.4, 1, K.woodL, { rz: -.2 }); h.b(-10, 14, z0 + 2.4, 10, 1, .8, K.gold, { d: 1 });
       },
       katana_rack(h) {
@@ -922,18 +924,18 @@
         const m = '#3a3e48', ar = '#6a7480', gd = K.goldD;
         h.c(0, 0, 0, 7, 1.6, K.woodD, { n: 10 }); h.c(0, 1.6, 0, .8, 14, K.metalD, { n: 5 });
         h.b(0, 14, 0, 11, 6, 7, '#3a4a3a'); h.b(0, 20, 0, 14, 13, 8, ar, { top: shd(ar, .15) }); h.b(0, 21, 4.2, 10, 10, 1, shd(ar, .1)); h.b(0, 25, 4.8, 2, 7, .6, gd, { d: 1 });
-        for (const s of [-1, 1]) { h.s(s * 8, 31, 0, 1, ar, { hemi: 1, sx: 4.4, sy: 3, sz: 4.6 }); h.c(s * 8.4, 20, 0, 2, 10, m, { n: 6 }); h.b(s * 8.6, 18, 0, 3.4, 4, 3.6, ar, { d: 1 }); }
+        for (const s of [-1, 1]) { h.s(s * 7, 31, 0, 1, ar, { hemi: 1, sx: 3.2, sy: 2.6, sz: 4.2 }); h.c(s * 7.6, 20, 0, 1.9, 10, m, { n: 6 }); h.b(s * 7.6, 18, 0, 3, 4, 3.4, ar, { d: 1 }); }
         h.c(0, 33, 0, 1.8, 2.4, m, { n: 6 }); h.s(0, 39, 0, 6.4, ar, { q: 1 }); h.b(0, 37, 5, 9, 2.6, 2.8, K.ink); h.b(0, 44.2, 0, 1.6, 3, 9, '#c8282e', { d: 1 }); h.b(0, 33.6, 5.4, 5, 2, 1, gd, { d: 1 });
       },
       drum_kit(h) {
         const sh = '#c8282e', cr = K.chrome, cy = '#e8c05a';
-        h.c(0, 7.4, -2, 7.4, 8, sh, { ax: 'z', n: 12 }); h.c(0, 7.4, 2.1, 6.8, .2, '#f2eee6', { ax: 'z', n: 12 }); h.c(0, 7.4, 2.3, 3, .1, '#16181e', { ax: 'z', n: 10, d: 1 });
+        h.c(0, 7.4, -2, 7.4, 8, sh, { ax: 'z', n: 10 }); h.c(0, 7.4, 2.1, 6.8, .2, '#f2eee6', { ax: 'z', n: 10, open: 1 }); h.c(0, 7.4, 2.3, 3, .1, '#16181e', { ax: 'z', n: 10, d: 1 });
         for (const s of [-1, 1]) h.l([s * 4, 0, 0], [s * 5, 3, 2], .3, cr, { d: 1 });
-        h.c(-10, 0, 6, .5, 12, cr, { n: 4 }); h.c(-10, 12, 6, 4.4, 4, '#f2eee6', { n: 10 }); h.c(-10, 12, 6, 4.5, 3.6, sh, { n: 10, open: 1 });
-        for (const x of [-4, 4]) { h.c(x, 17, -3, 3.4, 4, sh, { n: 10, rx: .3 }); }
-        h.c(12, 0, 4, 5, 9, sh, { n: 10 }); h.c(12, 9, 4, 4.8, .2, '#f2eee6', { n: 10, d: 1 });
-        for (const [x, z, y] of [[-15, -5, 28], [14, -8, 30]]) { h.c(x, 0, z, .5, y, cr, { n: 4 }); h.c(x, y, z, 7, .4, cy, { n: 12, r2: 1, rx: .2 }); }
-        h.c(-15, 0, 8, .5, 18, cr, { n: 4, d: 1 }); h.c(-15, 18, 8, 4.4, .6, cy, { n: 10 }); h.c(-15, 19, 8, 4.4, .6, cy, { n: 10, d: 1 });
+        h.c(-10, 0, 6, .5, 12, cr, { n: 4, open: 1 }); h.c(-10, 12, 6, 4.4, 4, sh, { n: 8, top: 1 }); h.c(-10, 16, 6, 4.2, .1, '#f2eee6', { n: 8, d: 1 });
+        for (const x of [-4, 4]) { h.c(x, 17, -3, 3.4, 4, sh, { n: 8, rx: .3 }); }
+        h.c(12, 0, 4, 5, 9, sh, { n: 8 }); h.c(12, 9, 4, 4.8, .2, '#f2eee6', { n: 8, d: 1 });
+        for (const [x, z, y] of [[-12, -8, 28], [12, -10, 30]]) { h.c(x, 0, z, .5, y, cr, { n: 4, open: 1 }); h.c(x, y, z, 7, .4, cy, { n: 10, r2: 1, rx: .2 }); }
+        h.c(-14, 0, 8, .5, 18, cr, { n: 4, open: 1, d: 1 }); h.c(-14, 18, 8, 4.4, .6, cy, { n: 8 }); h.c(-14, 19, 8, 4.4, .6, cy, { n: 8, d: 1 });
         h.c(3, 0, 13, 3.6, 9, K.black, { n: 8 }); for (const x of [-2, 2]) h.l([x - 6, 15, 8], [x - 4, 16, 11], .2, K.woodL, { d: 1 });
         h.ud.spots = [{ x: 3, y: 9, z: 13, a: PI, k: 'seat' }];
       },
@@ -947,14 +949,16 @@
       piano(h) {
         const b = '#16181e', gd = K.gold;
         const shape = () => { const s = new THREE.Shape(); s.moveTo(-26, 0); s.lineTo(26, 0); s.lineTo(26, -14); s.bezierCurveTo(26, -34, 14, -36, 4, -40); s.bezierCurveTo(-6, -44, -12, -50, -22, -50); s.quadraticCurveTo(-26, -50, -26, -44); s.lineTo(-26, 0); return s; };
-        h.ex('piano', shape, 8, 0, 14, 12, b, { rx: -P2, imp: 4000 }); h.ex('piano', shape, 1, 0, 22, 12, '#2a2d35', { rx: -P2 });
-        h.ex('pianolid', shape, 1, -26, 23, 12, b, { rx: -P2, rz: .55, imp: 3000 }); h.l([20, 22, 4], [22.5, 35, 4], .4, gd);
-        for (const [x, z] of [[-22, 8], [22, 8], [-18, -34]]) { h.c(x, 0, z, 1.6, 14, b, { n: 6, r2: 2.4 }); h.c(x, 0, z, 1.8, 1.2, gd, { n: 6, d: 1 }); }
-        h.b(0, 14, 15, 52, 6, 6, b); h.b(0, 19.4, 15.4, 48, 1.4, 5, '#f6f2e8'); for (let k = 0; k < 16; k++) if (k % 7 !== 2 && k % 7 !== 6) h.b(-22.4 + k * 3, 20.8, 14.2, 1.4, 1, 2.8, b, { d: 1, imp: 1 });
-        h.b(0, 20.8, 12.4, 52, 3, 1.4, b); h.b(0, 24, 11.4, 14, 6, .6, b, { rx: -.2 }); h.b(0, 24.6, 11.8, 6, 3, .3, '#f2eee2', { rx: -.2, d: 1 });
-        h.l([0, 14, 12], [0, 2, 10], .8, b); for (const x of [-1.6, 0, 1.6]) h.b(x, 2, 11.6, 1, .5, 2.4, gd, { d: 1 });
-        h.b(0, 9, 25, 22, 3, 7, b, { top: '#2a1a14' }); legs4(h, 20, 6, 0, 9, 1.4, b, { d: 1 }); h.b(0, 14, 18.1, 52, .6, .3, gd);
-        h.ud.spots = [{ x: 0, y: 12, z: 25, a: PI, k: 'music' }];
+        const Z = 17, sc = .95;
+        h.ex('piano', shape, 8, 0, 22, Z, b, { rx: P2, sc, imp: 4000 }); h.ex('piano', shape, .6, 0, 22.6, Z, '#3a2a20', { rx: P2, sc: sc * .96, d: 1 });
+        const lid = M4(-26 * sc, 22.6, Z, 0, 0, .5).multiply(M4(26 * sc, 0, 0, P2, 0, 0, sc, sc, 1));
+        h.g('expianolid', () => new THREE.ExtrudeGeometry(shape(), { depth: .8, bevelEnabled: false, curveSegments: 6 }), lid, b, { imp: 3000 }); h.l([12, 22, -6], [14, 40, -6], .4, gd);
+        for (const [x, z] of [[-22, Z - 3], [22, Z - 3], [-18, -26]]) { h.c(x, 0, z, 1.6, 14, b, { n: 6, r2: 2.4 }); h.c(x, 0, z, 1.8, 1.2, gd, { n: 6, d: 1 }); }
+        h.b(0, 14, Z + 3, 52, 6, 6, b); h.b(0, 19.4, Z + 3.4, 48, 1.4, 5, '#f6f2e8'); for (let k = 0; k < 16; k++) if (k % 7 !== 2 && k % 7 !== 6) h.b(-22.4 + k * 3, 20.8, Z + 2.2, 1.4, 1, 2.8, b, { d: 1, imp: 1 });
+        h.b(0, 20.8, Z + .4, 52, 3, 1.4, b); h.b(0, 24, Z - .6, 14, 6, .6, b, { rx: -.2 }); h.b(0, 24.6, Z - .2, 6, 3, .3, '#f2eee2', { rx: -.2, d: 1 });
+        h.l([0, 14, Z], [0, 2, Z - 2], .8, b); for (const x of [-1.6, 0, 1.6]) h.b(x, 2, Z - .4, 1, .5, 2.4, gd, { d: 1 });
+        h.b(0, 9, 27, 22, 3, 5.6, b, { top: '#2a1a14' }); legs4(h, 20, 5, 0, 9, 1.4, b, { d: 1 }); h.b(0, 14, Z + 6.1, 52, .6, .3, gd);
+        h.ud.spots = [{ x: 0, y: 12, z: 27, a: PI, k: 'music' }];
       },
       aquarium(h) {
         const w = '#2a2d35'; h.b(0, 0, 0, 38, 14, 16, w, { top: '#3a3e48' }); for (const x of [-9, 9]) h.b(x, 1.5, 8.1, 16, 11, .3, shd(w, .08));
@@ -1028,7 +1032,7 @@
       },
       palm_pot(h) {
         pot(h, 0, 0, 6, 8, '#c8a070'); for (let k = 0; k < 4; k++) h.c(.3 * k, 8 + k * 4.4, 0, 1.5 - k * .1, 4.6, k % 2 ? '#8a6a3a' : '#a07a44', { n: 6, r2: 1.6 - k * .1 });
-        for (let k = 0; k < 7; k++) { const a = k / 7 * T2; h.b(Math.sin(a) * 6, 25 - 1.5, Math.cos(a) * 6, 2.8, .5, 13, k % 2 ? K.leaf : '#5aa84a', { ry: a, rx: .45 }); }
+        for (let k = 0; k < 7; k++) { const a = k / 7 * T2; h.b(Math.sin(a) * 4.6, 25 - 1.2, Math.cos(a) * 4.6, 2.8, .5, 10, k % 2 ? K.leaf : '#5aa84a', { ry: a, rx: .45 }); }
         h.s(1, 26, 0, 1.6, '#5a4a2a', { d: 1 });
       },
       cactus(h) {
@@ -1043,9 +1047,9 @@
         h.s(2, 22, 0, 1, '#3f8a3a', { sx: 4.6, sy: 1.8, sz: 3.6 }); h.s(-5, 19, 0, 1, '#4f9a3c', { sx: 3.6, sy: 1.5, sz: 3 }); h.s(4.6, 18, .5, 1, '#3f8a3a', { sx: 3, sy: 1.3, sz: 2.6 });
       },
       flower_vase(h) {
-        h.la(0, 0, 0, [[3, 0], [5.4, 4], [5, 10], [2.6, 15], [3.4, 17]], 10, '#2f6fb0'); h.t(0, 8, 0, 5.3, .4, '#f2eee2', { rs: 3, ts: 10, d: 1 });
+        h.la(0, 0, 0, [[3, 0], [5.4, 4], [5, 10], [2.6, 15], [3.4, 17]], 9, '#2f6fb0'); h.c(0, 7, 0, 5.4, 1.4, '#f2eee2', { n: 9, open: 1, d: 1 });
         const fl = [['#ff4d6d', -3, 27, 1], ['#ffd23f', 2, 29, -1], ['#ffffff', 4, 25, 2], ['#ff8ac0', -1, 31, 0], ['#b07aff', -4, 24, -2]];
-        for (const [c, x, y, z] of fl) { h.l([0, 16, 0], [x, y, z], .25, '#3a8a3a'); h.s(x, y, z, 1.6, c, { sy: .7 }); h.s(x, y + .6, z, .6, '#ffd23f', { d: 1 }); }
+        for (const [c, x, y, z] of fl) { h.l([0, 16, 0], [x, y, z], .25, '#3a8a3a', { n: 3 }); h.s(x, y, z, 1.8, c, { sy: .7 }); h.s(x, y + .9, z, .6, '#ffd23f', { d: 1, oct: 1 }); }
         h.s(-2, 20, 1, 1, K.leaf, { sx: 2.6, sy: .5, sz: 1.2, rz: .5, d: 1 });
       },
       /* outdoor */
@@ -1053,7 +1057,7 @@
       tree_pine(h) { h.c(0, 0, 0, 2.6, 16, '#5a3a22', { n: 6 }); [[16, 30, 18], [30, 24, 14], [42, 18, 10], [52, 14, 6]].forEach(([y, ht, r], i) => h.c(0, y, 0, r, ht, i % 2 ? '#2f6a3a' : '#3a7a42', { r2: 0, n: 8 })); h.c(0, 0, 0, 4, .5, '#4a3424', { n: 8, d: 1 }); },
       tree_cherry(h) {
         h.pl([[0, 0, 0], [1, 16, 0], [-2, 28, 1]], 2.6, '#5a3a3a', { n: 6 }); h.l([1, 16, 0], [9, 30, 0], 1.4, '#5a3a3a', { n: 5 }); h.l([-2, 28, 1], [-9, 36, -2], 1.2, '#5a3a3a', { n: 5, d: 1 });
-        leafBall(h, 0, 44, 0, 14, '#ffb0cc'); leafBall(h, 10, 36, 4, 9, '#ff9ac0'); leafBall(h, -10, 38, -2, 10, '#ffc4d8'); leafBall(h, 4, 54, -2, 8, '#ffb0cc', { d: 1 });
+        leafBall(h, 0, 44, 0, 14, '#ffb0cc'); leafBall(h, 10, 36, 4, 9, '#ff9ac0'); leafBall(h, -10, 38, -2, 10, '#ffc4d8'); leafBall(h, 4, 54, -2, 8, '#ffb0cc', { q: 0 });
         for (const [x, z] of [[8, 10], [-12, 6], [4, -14], [-6, -10], [14, -4]]) h.b(x, 0, z, 2.6, .3, 1.8, '#ffb0cc', { ry: x, d: 1 });
       },
       bush(h) { leafBall(h, 0, 6, 0, 7.6, '#4f9a3c', { sy: .85 }); leafBall(h, 3.6, 9, 2, 4.6, '#5aa84a', { d: 1 }); leafBall(h, -3, 8, -2.4, 4.6, '#45903a', { d: 1 }); h.s(2, 10, 5, .8, '#ff6f8a', { d: 1 }); },
@@ -1061,7 +1065,7 @@
       flower_bed(h) {
         const w = K.wood; h.b(0, 0, 0, 38, 3, 17, w); h.b(0, .4, 0, 35, 2.8, 14, K.soil);
         const cs = ['#ff4d6d', '#ffd23f', '#ffffff', '#b07aff', '#ff8a3d'];
-        for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) { const x = -15 + i * 5, z = -3.4 + j * 6.8, c = cs[(i + j * 2) % 5]; h.l([x, 3, z], [x, 7, z], .2, '#3a8a3a', { d: 1 }); h.s(x, 7.4, z, 1.6, c, { sy: .6 }); }
+        for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) { const x = -14 + i * 5.6 + j * 2, z = -3.4 + j * 6.8, c = cs[(i + j * 2) % 5]; h.l([x, 3, z], [x, 7, z], .3, '#3a8a3a', { n: 3 }); h.s(x, 7.4, z, 1.8, c, { sy: .6, oct: 1 }); h.s(x, 6, z + .6, 1, K.leaf, { oct: 1, sy: .4, d: 1 }); }
       },
       gnome(h) {
         h.c(0, 0, 0, 4, 1, '#6a8a4a', { n: 8, d: 1 }); h.b(-1.6, 1, 1, 2.2, 2, 3.6, '#5a3a22'); h.b(1.6, 1, 1, 2.2, 2, 3.6, '#5a3a22');
@@ -1089,21 +1093,21 @@
       },
       fountain_big(h) {
         const s = '#e8e2d6', sd = shd(s, -.15), wt = '#3fb4e6', gd = K.gold;
-        h.c(0, 0, 0, 39, 7, sd, { n: 16, imp: 9000 }); h.c(0, 7, 0, 39.6, 1.6, s, { n: 16 }); h.c(0, 1, 0, 37, 6.4, wt, { n: 16, s: 'w' }); h.t(0, 8.6, 0, 39, .5, gd, { rs: 3, ts: 16, d: 1 });
-        h.c(0, 1, 0, 5, 18, s, { n: 8, r2: 3.6 }); h.la(0, 19, 0, [[3, 0], [9, 1.6], [15, 4], [16, 5.4]], 12, s, { ds: sd }); h.c(0, 22.6, 0, 15, .5, wt, { n: 12, s: 'w' }); h.t(0, 24.4, 0, 16, .5, gd, { rs: 3, ts: 12, d: 1 });
+        h.c(0, 0, 0, 39, 7, sd, { n: 14, imp: 9000 }); h.c(0, 7, 0, 39.6, 1.6, s, { n: 14 }); h.c(0, 1, 0, 37, 6.4, wt, { n: 14, open: 1 }); h.c(0, 7.2, 0, 37, .1, wt, { n: 14, s: 'w' });
+        h.c(0, 1, 0, 5, 18, s, { n: 8, r2: 3.6 }); h.la(0, 19, 0, [[3, 0], [9, 1.6], [15, 4], [16, 5.4]], 12, s, { ds: sd }); h.c(0, 22.6, 0, 15, .5, wt, { n: 12, s: 'w' });
         h.c(0, 23, 0, 2.4, 10, s, { n: 8 }); h.la(0, 33, 0, [[2, 0], [5, 1.2], [8, 3], [8.4, 4]], 10, s, { ds: sd }); h.c(0, 35.6, 0, 7.6, .4, wt, { n: 10, s: 'w' });
         h.c(0, 36, 0, 1.4, 6, gd, { n: 6 }); h.s(0, 44, 0, 3.4, gd, { q: 1 }); h.s(0, 49, 0, 2, gd, { oct: 1, sy: 1.6 });
         for (let k = 0; k < 4; k++) { const a = k / 4 * T2 + PI / 4, x = Math.sin(a) * 30, z = Math.cos(a) * 30; h.c(x, 8.6, z, 2, 4, s, { n: 6 }); h.s(x, 13.6, z, 2.4, gd, { q: 1 }); }
-        h.p('jet', [0, 50, 0]); h.c(0, -4, 0, 1, 6, '#cfefff', { r2: .3, n: 6, s: 'w' }); for (let k = 0; k < 8; k++) { const a = k / 8 * T2; h.l([0, 0, 0], [Math.sin(a) * 8, -14, Math.cos(a) * 8], .6, '#cfefff', { s: 'w', n: 4 }); }
-        h.p('drop', [0, 0, 0]); for (let k = 0; k < 12; k++) { const a = k / 12 * T2; h.l([Math.sin(a) * 16, 24, Math.cos(a) * 16], [Math.sin(a) * 19, 7, Math.cos(a) * 19], .5, '#cfefff', { s: 'w', n: 4 }); h.l([Math.sin(a) * 8.4, 37, Math.cos(a) * 8.4], [Math.sin(a) * 10, 24, Math.cos(a) * 10], .4, '#cfefff', { s: 'w', n: 4, d: 1 }); }
-        for (let k = 0; k < 4; k++) { const a = k / 4 * T2 + PI / 4; h.l([Math.sin(a) * 30, 14, Math.cos(a) * 30], [Math.sin(a) * 22, 7.4, Math.cos(a) * 22], .5, '#cfefff', { s: 'w', n: 4 }); }
+        h.p('jet', [0, 50, 0]); h.c(0, -4, 0, 1, 6, '#cfefff', { r2: .3, n: 6, s: 'w' }); for (let k = 0; k < 6; k++) { const a = k / 6 * T2; h.l([0, 0, 0], [Math.sin(a) * 8, -14, Math.cos(a) * 8], .6, '#cfefff', { s: 'w', n: 3 }); }
+        h.p('drop', [0, 0, 0]); for (let k = 0; k < 8; k++) { const a = k / 8 * T2; h.l([Math.sin(a) * 16, 24, Math.cos(a) * 16], [Math.sin(a) * 19, 7, Math.cos(a) * 19], .6, '#cfefff', { s: 'w', n: 3 }); }
+        for (let k = 0; k < 4; k++) { const a = k / 4 * T2 + PI / 4; h.l([Math.sin(a) * 30, 14, Math.cos(a) * 30], [Math.sin(a) * 22, 7.4, Math.cos(a) * 22], .5, '#cfefff', { s: 'w', n: 3 }); }
         h.p(); h.anim = (P, t) => { P.jet.scale.y = 1 + Math.sin(t * 6) * .1; P.jet.rotation.y = t * .5; P.drop.scale.set(1, 1 + Math.sin(t * 5) * .03, 1); };
       },
       bbq(h) {
         const b = '#16181e'; for (let k = 0; k < 3; k++) { const a = k / 3 * T2; h.l([Math.sin(a) * 6, 0, Math.cos(a) * 6], [Math.sin(a) * 3, 12, Math.cos(a) * 3], .5, K.metalD); }
-        h.s(0, 13, 0, 7, b, { hemi: 1, flip: 1, sy: .8 }); h.s(0, 13, 0, 6.8, '#2a2d35', { hemi: 1, sy: .75, d: 1 }); h.c(0, 13, 0, 6.6, .4, '#ff5a1a', { n: 8, s: 'g' });
-        for (let k = -2; k <= 2; k++) h.b(k * 2.6, 13.4, 0, .3, .3, 12, K.steel, { d: 1 }); for (const [x, z] of [[-2, -2], [2, 1], [-1, 3]]) h.c(x, 14, z, .9, 5, '#a8402a', { ax: 'x', n: 6 });
-        h.s(0, 15, -6.4, 7, b, { hemi: 1, sy: .8, rx: -1.3 }); h.b(0, 21, -10, 3, 1, 1, K.chrome, { d: 1 }); h.s(1, 18, 0, 3, '#e8e8e8', { s: 'a', sy: 1.4, d: 1 });
+        h.s(0, 13, 0, 6, b, { hemi: 1, flip: 1, sy: .8 }); h.c(0, 12.6, 0, 5.6, .4, '#ff5a1a', { n: 8, s: 'g' });
+        for (let k = -2; k <= 2; k++) h.b(k * 2.2, 13.2, 0, .3, .3, 10, K.steel, { d: 1 }); for (const [x, z] of [[-2, -2], [2, 1], [-1, 3]]) h.c(x, 14, z, .9, 5, '#a8402a', { ax: 'x', n: 6 });
+        h.s(0, 19, -6.2, 6, b, { hemi: 1, sy: .7, rx: -P2 }); h.b(0, 24.6, -9.6, 3, 1, 1, K.chrome, { d: 1 });
       },
       fire_pit(h) {
         const s = '#8a847a'; for (let k = 0; k < 10; k++) { const a = k / 10 * T2; h.b(Math.sin(a) * 12, 0, Math.cos(a) * 12, 7.4, 5 + (k % 3), 5, k % 2 ? s : shd(s, -.12), { ry: a }); }
@@ -1114,8 +1118,8 @@
         h.ud.spots = [0, 1, 2, 3].map(k => ({ x: Math.sin(k * P2) * 22, y: 0, z: Math.cos(k * P2) * 22, a: k * P2 + PI, k: 'fire' }));
       },
       patio_set(h) {
-        const w = '#e8e2d6', m = K.metalD; h.c(0, 0, 0, 4, .8, m, { n: 8 }); h.c(0, .8, 0, .7, 13, m, { n: 5 }); h.c(0, 13.8, 0, 8, .8, w, { n: 12 }); h.c(0, 14.6, 0, 1.4, 3.6, '#3d7fd6', { n: 6, d: 1 }); h.s(0, 19, 0, 1.8, '#ffd23f', { d: 1 });
-        for (const a of [0, PI * .66, PI * 1.33]) { const x = Math.sin(a) * 13, z = Math.cos(a) * 13; for (const [dx, dz] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { const c = Math.cos(a), s = Math.sin(a); h.c(x + dx * c + dz * s, 0, z - dx * s + dz * c, .5, 9, m, { n: 4, d: 1 }); }
+        const w = '#e8e2d6', m = K.metalD; h.c(0, 0, 0, 4, .8, m, { n: 8 }); h.c(0, .8, 0, .7, 13, m, { n: 5 }); h.c(0, 13.8, 0, 8, .8, w, { n: 10 }); h.c(0, 14.6, 0, 1.4, 3.6, '#3d7fd6', { n: 6, d: 1 }); h.s(0, 19, 0, 1.8, '#ffd23f', { d: 1 });
+        for (const a of [0, PI * .66, PI * 1.33]) { const x = Math.sin(a) * 13, z = Math.cos(a) * 13; for (const dx of [-3, 3]) h.b(x + dx * Math.cos(a), 0, z - dx * Math.sin(a), .8, 9, 7, m, { ry: a });
           h.b(x, 9, z, 8, 1.4, 8, w, { ry: a }); h.b(x + Math.sin(a) * 3.6, 10.4, z + Math.cos(a) * 3.6, 8, 9, 1.4, w, { ry: a, rx: -.1 }); h.b(x, 10.4, z, 7, 1, 7, '#3d7fd6', { ry: a, d: 1 }); }
         h.ud.spots = [0, PI * .66, PI * 1.33].map(a => ({ x: Math.sin(a) * 13, y: 10.4, z: Math.cos(a) * 13, a: a + PI, k: 'seat' }));
       },
@@ -1130,19 +1134,18 @@
         h.ud.spots = [{ x: 0, y: 8.8, z: 2, a: 0, k: 'bed' }];
       },
       hot_tub(h) {
-        const w = '#8a5a33', wd = shd(w, -.2); h.b(0, 0, 0, 56, 14, 56, wd, { top: w }); for (let k = -3; k <= 3; k++) { h.b(k * 8, 0, 28.1, .6, 14, .4, shd(w, .1), { d: 1 }); h.b(28.1, 0, k * 8, .4, 14, .6, shd(w, .1), { d: 1 }); }
-        h.b(0, 13.6, 0, 48, 1, 48, '#3fb4e6', { s: 'w' }); h.b(0, 10, 0, 48, 3.6, 48, '#e8f2f6', { nb: 1, d: 1 }); h.b(0, 14.4, -24, 48, .3, .6, '#e8fbff', { s: 'g', d: 1 });
-        h.b(0, 0, 31, 20, 5, 6, w, { nb: 1, d: 1 }); h.b(-20, 14, 26, 10, 2, 2, '#f2eee6', { d: 1 });
-        h.p('bub', [0, 14.4, 0]); for (let k = 0; k < 7; k++) h.s(Math.sin(k * 2.3) * 14, 0, Math.cos(k * 1.7) * 14, 1.6 - (k % 3) * .3, '#f4fbff', { s: 'w' });
-        h.s(0, 18, 0, 18, '#ffffff', { s: 'a', sy: .25, d: 1 });
+        const w = '#8a5a33', wd = shd(w, -.2); h.b(0, 0, 0, 50, 14, 50, wd, { top: w }); for (let k = -3; k <= 3; k++) { h.b(k * 7, 0, 25.1, .6, 14, .4, shd(w, .1), { d: 1 }); h.b(25.1, 0, k * 7, .4, 14, .6, shd(w, .1), { d: 1 }); }
+        h.b(0, 13.6, 0, 44, .6, 44, '#3fb4e6', { nb: 1 }); h.b(0, 14.2, -21.6, 44, .3, .6, '#e8fbff', { s: 'g', d: 1 });
+        h.b(0, 0, 27, 20, 5, 4, w, { nb: 1, d: 1 }); h.b(-17, 14, 23, 10, 2, 2, '#f2eee6', { d: 1 });
+        h.p('bub', [0, 14.4, 0]); for (let k = 0; k < 7; k++) h.s(Math.sin(k * 2.3) * 13, 0, Math.cos(k * 1.7) * 13, 1.6 - (k % 3) * .3, '#f4fbff', { sy: .5 });
         h.p(); h.anim = (P, t) => { P.bub.rotation.y = t * .4; P.bub.position.y = 14.4 + Math.sin(t * 6) * .3; };
-        h.ud.spots = [-14, 14].flatMap(x => [{ x, y: 6, z: -14, a: 0, k: 'water' }, { x, y: 6, z: 14, a: PI, k: 'water' }]);
+        h.ud.spots = [-12, 12].flatMap(x => [{ x, y: 6, z: -12, a: 0, k: 'water' }, { x, y: 6, z: 12, a: PI, k: 'water' }]);
       },
       tent(h) {
         const c = '#d88a2a', cd = shd(c, -.2), A = [-17, 0, 17], B = [17, 0, 17], Ct = [0, 26, 17], A2 = [-17, 0, -17], B2 = [17, 0, -17], Ct2 = [0, 26, -17];
         h.q(A2, A, Ct, Ct2, c, { ds: 1 }); h.q(B, B2, Ct2, Ct, cd, { ds: 1 }); h.tri(A2, Ct2, B2, cd); h.tri(A, B, Ct, c, { ds: 1 });
-        h.tri([-7, 0, 17.2], [7, 0, 17.2], [0, 18, 17.2], '#2a1a10'); h.tri([-7, 0, 17.4], [-2, 0, 19], [0, 18, 17.4], '#e0a050', { ds: 1, d: 1 }); h.b(0, 0, 18, 1, 28, 1, K.metalD, { d: 1 });
-        for (const z of [-19, 19]) h.l([0, 26, z * .9], [0, 0, z * 1.25], .2, '#c8b890', { d: 1 }); h.b(0, 25.6, 0, 1.2, 1, 36, K.metalD, { d: 1 });
+        h.tri([-7, 0, 17.2], [7, 0, 17.2], [0, 18, 17.2], '#2a1a10'); h.tri([-7, 0, 17.4], [-2, 0, 19.4], [0, 18, 17.4], '#e0a050', { ds: 1, d: 1 }); h.b(0, 0, 18, 1, 28, 1, K.metalD, { d: 1 });
+        for (const z of [-19, 19]) h.l([0, 26, z * .9], [0, 0, z * 1.04], .2, '#c8b890', { d: 1 }); h.b(0, 25.6, 0, 1.2, 1, 36, K.metalD, { d: 1 });
       },
       sandbags(h) { const c = '#b8a47a'; for (let r = 0; r < 3; r++) for (let i = 0; i < 4 - r; i++) { const x = -13.5 + r * 4.5 + i * 9; h.s(x, 2.4 + r * 4.4, r % 2 ? -1 : 0, 1, r === 1 ? shd(c, -.08) : c, { sx: 5, sy: 2.6, sz: 7, d: r === 0 && i > 1 ? 1 : 0 }); } h.b(-14, 0, 6, 4, .4, 3, '#d8c898', { ry: .4, d: 1 }); },
       barricade(h) {
@@ -1151,8 +1154,8 @@
         h.b(0, 3, -2, 36, 3, 1.4, w, { rz: .12 }); h.c(-4, 19.6, 1, .8, .9, '#ffb02a', { n: 6, s: 'g', d: 1 }); h.c(12, 19.6, 1, .8, .9, '#ffb02a', { n: 6, s: 'g', d: 1 });
       },
       flag_pole(h) {
-        h.c(0, 0, 0, 5, 2, K.conc, { n: 8 }); h.c(0, 2, 0, .9, 78, K.steel, { n: 6, r2: .7 }); h.s(0, 80.6, 0, 1.4, K.gold, { d: 0 }); h.l([.8, 4, 0], [.8, 79, 0], .08, '#e8e8e8', { d: 1 });
-        h.p('flag', [0, 74, 0]); h.tx('flag', 11, -5, 0, 22, 13); h.p(); h.anim = (P, t) => { P.flag.rotation.y = Math.sin(t * 2.1) * .25; P.flag.rotation.z = Math.sin(t * 3.4) * .03; };
+        h.c(-6, 0, 0, 3.6, 2, K.conc, { n: 8 }); h.c(-6, 2, 0, .9, 78, K.steel, { n: 6, r2: .7 }); h.s(-6, 80.6, 0, 1.4, K.gold); h.l([-5.2, 4, 0], [-5.2, 79, 0], .08, '#e8e8e8', { d: 1 });
+        h.p('flag', [-6, 74, 0]); h.tx('flag', 8, -4.5, 0, 15.4, 9); h.p(); h.anim = (P, t) => { P.flag.rotation.y = Math.sin(t * 2.1) * .25; P.flag.rotation.z = Math.sin(t * 3.4) * .03; };
       },
       mailbox(h) {
         h.c(0, 0, 0, 3.4, .6, K.conc, { n: 6, d: 1 }); h.b(0, 0, 0, 2, 11, 2, K.woodD); h.b(0, 11, 0, 6, 4, 11, '#2f6fb0'); h.c(0, 15, 0, 3, 11, '#2f6fb0', { ax: 'z', n: 8 });
@@ -1165,13 +1168,13 @@
       },
       /* holiday */
       xmas_tree(h) {
-        h.c(0, 0, 0, 3, 6, '#5a3a22', { n: 6 }); h.c(0, 0, 0, 5, 3, '#c8282e', { n: 8, r2: 4, d: 1 });
-        [[6, 22, 18], [18, 20, 14], [30, 18, 10], [40, 14, 6]].forEach(([y, ht, r], i) => h.c(0, y, 0, r, ht, i % 2 ? '#2f7a3a' : '#2a6a34', { r2: 0, n: 9 }));
+        h.c(0, 0, 0, 3, 6, '#5a3a22', { n: 6 });
+        [[6, 22, 18], [18, 20, 14], [30, 18, 10], [40, 14, 6]].forEach(([y, ht, r], i) => h.c(0, y, 0, r, ht, i % 2 ? '#2f7a3a' : '#2a6a34', { r2: 0, n: 8 }));
         h.ex('star', () => { const s = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * T2, r = k % 2 ? 1.6 : 4; s[k ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return s; }, 1.2, 0, 57, -.6, '#ffe14a', { s: 'g' });
         const r = sr('xmas'), cs = ['#d8202e', '#ffd23f', '#3a8bff', '#e8e8e8', '#ff4fd0'];
-        for (let k = 0; k < 14; k++) { const y = 10 + k * 3, rr2 = 16 * (1 - (y - 6) / 50) + .5, a = k * 2.4; h.s(Math.sin(a) * rr2 * .82, y - 1, Math.cos(a) * rr2 * .82, 1.3, cs[k % 5], { d: k > 9 ? 1 : 0 }); }
-        for (const part of ['a', 'b']) { h.p(part); for (let k = 0; k < 9; k++) { const y = 9 + k * 4.4, rr2 = 16 * (1 - (y - 6) / 50), a = k * 1.7 + (part === 'a' ? 0 : .8); h.s(Math.sin(a) * rr2 * .7, y, Math.cos(a) * rr2 * .7, .7, part === 'a' ? '#fff3a0' : '#ff8ad0', { s: 'g', d: 1 }); } }
-        h.p(); for (const [x, z, c, s] of [[-9, 9, '#d8202e', 5], [8, 10, '#3a8bff', 4], [2, 14, '#ffd23f', 3.6]]) { h.b(x, 0, z, s, s * .8, s, c, { ry: x * .1 }); h.b(x, 0, z, s + .2, s * .8 + .2, 1, '#ffffff', { ry: x * .1, d: 1 }); }
+        for (let k = 0; k < 8; k++) { const y = 10 + k * 5, rr2 = 16 * (1 - (y - 6) / 50) + .5, a = k * 2.4; h.s(Math.sin(a) * rr2 * .82, y - 1, Math.cos(a) * rr2 * .82, 1.5, cs[k % 5]); }
+        for (const part of ['a', 'b']) { h.p(part); for (let k = 0; k < 6; k++) { const y = 9 + k * 6.4, rr2 = 16 * (1 - (y - 6) / 50) + .3, a = k * 1.7 + (part === 'a' ? 0 : .8); h.s(Math.sin(a) * rr2 * .86, y - 1, Math.cos(a) * rr2 * .86, .9, part === 'a' ? '#fff3a0' : '#ff8ad0', { s: 'g', oct: 1 }); } }
+        h.p(); for (const [x, z, c, s] of [[-9, 9, '#d8202e', 5], [8, 10, '#3a8bff', 4]]) { h.b(x, 0, z, s, s * .8, s, c, { ry: x * .1 }); h.b(x, 0, z, s + .2, s * .8 + .2, 1, '#ffffff', { ry: x * .1, d: 1 }); }
         h.anim = (P, t) => { P.a.visible = Math.sin(t * 2.6) > -.5; P.b.visible = Math.sin(t * 2.6 + 2.5) > -.5; };
       },
       gift_pile(h) {
@@ -1179,32 +1182,33 @@
         g(-4, -3, 9, 7, '#d8202e', '#ffd23f', .2); g(4, 2, 7, 5, '#3a8a4a', '#f2eee6', -.3); g(-2, 5, 5, 4, '#3a8bff', '#ff4fa8', .5); h.b(-3.6, 7, -3, 6, 5, 6, '#ffd23f', { ry: .6 }); h.b(-3.6, 7, -3, 6.2, 5.2, 1, '#d8202e', { ry: .6, d: 1 });
       },
       snowman(h) {
-        const s = '#f6f8fc'; h.s(0, 7, 0, 8, s, { q: 1, sy: .9 }); h.s(0, 18, 0, 6, s, { q: 1 }); h.s(0, 27, 0, 4.4, s, { q: 1 });
+        const s = '#f6f8fc'; h.s(0, 7, 0, 8, s, { q: 1, sy: .9 }); h.s(0, 18, 0, 6, s, { q: 1 }); h.s(0, 27, 0, 4.4, s);
         h.c(0, 28, 3.8, .8, 4, '#ff8a3d', { r2: 0, ax: 'z' }); h.b(0, 30.2, 0, 7, 1, 7, K.ink); h.c(0, 31, 0, 2.8, 5, K.ink, { n: 8 }); h.c(0, 31.4, 0, 2.9, 1, '#d8202e', { n: 8, d: 1 });
         for (const s2 of [-1, 1]) h.s(s2 * 1.6, 28.4, 3.8, .55, K.ink); for (const y of [15, 19, 9]) h.s(0, y, y < 12 ? 7.6 : 5.6, .7, K.ink, { d: 1 });
         h.t(0, 23, 0, 4, 1.2, '#d8202e', { rs: 4, ts: 8 }); h.b(3, 18, 3.6, 2.4, 7, 1, '#d8202e', { rz: .2, d: 1 });
-        for (const s2 of [-1, 1]) h.pl([[s2 * 5, 20, 0], [s2 * 11, 24, 0], [s2 * 13, 27, 0]], .45, '#6a4a2e', { n: 4 });
+        for (const s2 of [-1, 1]) h.pl([[s2 * 5, 20, 0], [s2 * 8, 23, 0], [s2 * 9.5, 26.5, 0]], .45, '#6a4a2e', { n: 3 });
       },
       wreath(h) {
         const z0 = -10; h.t(0, 28, z0 + 2.4, 6.4, 2.6, '#2a6a34', { up: 1, rs: 5, ts: 12 }); for (let k = 0; k < 8; k++) { const a = k / 8 * T2; h.s(Math.sin(a) * 6.4, 28 + Math.cos(a) * 6.4, z0 + 4.8, .9, '#d8202e', { d: k % 2 ? 1 : 0 }); }
         h.s(0, 21.6, z0 + 4.6, 1, '#d8202e', { sx: 3.4, sy: 1.8, sz: 1 }); h.l([0, 21, z0 + 4.6], [-2, 16, z0 + 4.4], .6, '#d8202e'); h.l([0, 21, z0 + 4.6], [2, 16, z0 + 4.4], .6, '#d8202e'); h.s(0, 34.4, z0 + 4.4, .8, '#ffd23f', { d: 1 });
       },
       pumpkins(h) {
-        const pk = (x, z, r, c) => { h.s(x, r * .8, z, r, c, { q: 1, sy: .8 }); for (const a of [0, P2]) h.s(x, r * .8, z, r * 1.01, shd(c, -.15), { sx: .35, sy: .8, ry: a, d: 1 }); h.c(x, r * 1.5, z, r * .14, r * .4, '#5a6a2a', { n: 5, rz: .3 }); };
+        const pk = (x, z, r, c) => { h.s(x, r * .8, z, r, c, { q: r > 5, sy: .8 }); h.s(x, r * .8, z, r * 1.01, shd(c, -.15), { sx: .35, sy: .8, d: 1 }); h.c(x, r * 1.5, z, r * .14, r * .4, '#5a6a2a', { n: 5, rz: .3 }); };
         pk(-3, -2, 6, '#ff8a2a'); pk(5, 2, 4.4, '#ffa03a'); pk(-1, 6, 3.6, '#e8b04a'); h.s(3, 9, -3, 1, K.leaf, { sx: 3, sy: .4, sz: 2, d: 1 });
       },
       jack_lantern(h) {
-        const c = '#ff8a2a'; h.b(0, 0, 0, 14, 4, 14, '#4a3424', { d: 1 }); h.s(0, 11, 0, 8, c, { q: 1, sy: .82 }); for (const a of [0, P2]) h.s(0, 11, 0, 8.1, shd(c, -.15), { sx: .32, sy: .82, ry: a, d: 1 });
+        const c = '#ff8a2a'; h.b(0, 0, 0, 14, 4, 14, '#4a3424', { d: 1 }); h.s(0, 11, 0, 8, c, { q: 1, sy: .82 }); h.s(0, 11, 0, 8.1, shd(c, -.15), { sx: .32, sy: .82, ry: P2, d: 1 });
         h.c(0, 17, 0, 1.2, 4, '#5a6a2a', { n: 5, rz: .3 });
-        for (const s of [-1, 1]) h.tri([s * 4.6, 12, 7.6], [s * 1.4, 12, 7.9], [s * 3, 15.4, 7.3], '#ffd23f', { s: 'g' });
-        h.tri([-1, 10, 8.1], [1, 10, 8.1], [0, 12, 8.1], '#ffd23f', { s: 'g' }); h.q([-5, 7.6, 7.4], [5, 7.6, 7.4], [4, 5.6, 7.1], [-4, 5.6, 7.1], '#ffd23f', { s: 'g' });
-        for (const x of [-2.5, 1.5]) h.b(x, 6.4, 7.4, 1.4, 1.2, .4, c, { d: 1 });
+        const F = (x, y) => [x, y, 8 * Math.sqrt(Math.max(0, 1 - (x / 8) ** 2 - ((y - 11) / 6.56) ** 2)) + .45], yl = '#ffd23f';
+        for (const s of [-1, 1]) h.tri(F(s * 4.4, 12), F(s * 1.4, 12), F(s * 2.8, 15), yl, { s: 'g', ds: 1 });
+        h.tri(F(-1, 9.8), F(1, 9.8), F(0, 11.6), yl, { s: 'g', ds: 1 });
+        h.q(F(-4.2, 8.2), F(0, 8.2), F(0, 5.8), F(-3, 6.2), yl, { s: 'g', ds: 1 }); h.q(F(0, 8.2), F(4.2, 8.2), F(3, 6.2), F(0, 5.8), yl, { s: 'g', ds: 1 });
         h.p('fl', [0, 0, 0]); h.s(0, 10, 0, 5.4, '#ff9a2a', { s: 'a', sy: .7 }); h.p(); h.anim = (P, t) => { P.fl.scale.setScalar(.85 + Math.sin(t * 13) * .1 + Math.sin(t * 5) * .08); };
       },
       scarecrow(h) {
-        h.c(0, 0, 0, .9, 36, '#6a4a2e', { n: 5 }); h.c(0, 26, 0, .8, 26, '#6a4a2e', { ax: 'x', n: 5 }); h.b(0, 13, 0, 11, 14, 6, '#5a7aa0'); h.b(0, 13, 3.1, 9, 2, .3, '#c8282e', { d: 1 }); h.b(-2, 21, 3.1, 3, 3, .3, '#d8a040', { d: 1 });
-        for (const s of [-1, 1]) { h.b(s * 8, 24, 0, 8, 4, 4, '#5a7aa0'); h.c(s * 13, 26, 0, 1.4, 4, '#e8c060', { ax: 'x', r2: 2.4, n: 6 }); h.c(s * 2.6, 5, 0, 1.6, 8, '#6a4a2a', { n: 5 }); h.c(s * 2.6, 3, 0, 2.2, 2.4, '#e8c060', { n: 6, r2: 1.4, d: 1 }); }
-        h.s(0, 31, 0, 4.6, '#d8c08a', { q: 1 }); h.b(0, 33.6, 0, 13, .8, 13, '#c8a050'); h.c(0, 34.4, 0, 3.6, 4, '#c8a050', { r2: 3, n: 8 }); h.b(0, 34.4, 0, 7.5, 1, 7.5, '#8a2a2a', { d: 1 });
+        h.c(0, 0, 0, .9, 36, '#6a4a2e', { n: 5 }); h.c(0, 26, 0, .8, 17, '#6a4a2e', { ax: 'x', n: 5 }); h.b(0, 13, 0, 11, 14, 6, '#5a7aa0'); h.b(0, 13, 3.1, 9, 2, .3, '#c8282e', { d: 1 }); h.b(-2, 21, 3.1, 3, 3, .3, '#d8a040', { d: 1 });
+        for (const s of [-1, 1]) { h.b(s * 6, 24, 0, 6, 4, 4, '#5a7aa0'); h.c(s * 8.4, 26, 0, 1.4, 2.6, '#e8c060', { ax: 'x', r2: 2.2, n: 6 }); h.c(s * 2.6, 5, 0, 1.6, 8, '#6a4a2a', { n: 5 }); h.c(s * 2.6, 3, 0, 2.2, 2.4, '#e8c060', { n: 6, r2: 1.4, d: 1 }); }
+        h.s(0, 31, 0, 4.6, '#d8c08a', { q: 1 }); h.b(0, 33.6, 0, 12, .8, 12, '#c8a050'); h.c(0, 34.4, 0, 3.6, 4, '#c8a050', { r2: 3, n: 8 }); h.b(0, 34.4, 0, 7.5, 1, 7.5, '#8a2a2a', { d: 1 });
         for (const s of [-1, 1]) h.b(s * 1.6, 31.6, 4.3, 1.4, 1.4, .4, K.ink); h.b(0, 29, 4.3, 3.6, .5, .4, K.ink); h.s(0, 22.6, 0, 3, '#e8c060', { sy: .6, d: 1 });
       },
       tombstone(h) {
@@ -1213,10 +1217,10 @@
       },
       flower_arch(h) {
         const w = '#f2eee6'; for (const x of [-17, 17]) { h.b(x, 0, 0, 2.4, 40, 2.4, w); h.b(x, 0, 0, 4, 2, 4, w, { d: 1 }); }
-        h.t(0, 40, 0, 17, 1.2, w, { up: 1, arc: PI, rs: 4, ts: 12 });
+        h.t(0, 40, 0, 17, 1.2, w, { up: 1, arc: PI, rs: 3, ts: 10 });
         const cs = ['#ff6f8a', '#ffffff', '#ffb0cc', '#ffd23f']; let k = 0;
-        for (let a = 0.1; a < PI; a += PI / 9) { h.s(Math.cos(a) * 17, 40 + Math.sin(a) * 17, 1.4, 2, cs[k++ % 4]); h.s(Math.cos(a + .15) * 17, 40 + Math.sin(a + .15) * 17, -1, 2, K.leaf, { d: 1 }); }
-        for (const x of [-17, 17]) for (let y = 8; y < 40; y += 8) { h.s(x + 1.4, y, 1.6, 1.8, cs[k++ % 4], { d: y > 30 ? 1 : 0 }); h.s(x - 1, y + 3, -1, 1.6, K.leaf, { d: 1 }); }
+        for (let a = 0.15; a < PI; a += PI / 7) { h.s(Math.cos(a) * 17, 40 + Math.sin(a) * 17, 1.4, 2.2, cs[k++ % 4]); h.s(Math.cos(a + .2) * 17, 40 + Math.sin(a + .2) * 17, -.6, 2.4, K.leaf, { oct: 1 }); }
+        for (const x of [-17, 17]) for (let y = 8; y < 40; y += 10) { h.s(x + 1.4 * Math.sign(-x), y, 1.6, 1.9, cs[k++ % 4]); h.s(x, y + 4, -1, 2, K.leaf, { oct: 1 }); }
       },
       beach_chair(h) {
         const w = K.woodL, cs = ['#2f8ad8', '#f6f2ea', '#ffd23f'];

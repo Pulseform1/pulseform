@@ -60,7 +60,7 @@
 #hqUi .u-tabs{margin:2px 0 8px;overflow-x:auto;scrollbar-width:none}#hqUi .u-tabs::-webkit-scrollbar{display:none}
 #hqUi .u-tab{min-height:40px;font-size:14px;flex:1 0 auto;padding:8px 9px}
 .hq-body{flex:1;min-height:0;overflow:auto;padding:2px 2px 14px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--u-bg4) transparent}
-.hq-msg{min-height:18px;margin:0 0 6px;font:800 12.5px/1.35 ~b;color:~s}.hq-msg.hot{color:~g}.hq-msg.bad{color:#ff7a6a}
+.hq-msg{margin:0 0 6px;padding:7px 11px;border-radius:12px;background:rgba(0,0,0,.28);font:800 12.5px/1.35 ~b;color:~s}.hq-msg:empty{display:none}.hq-msg.hot{color:~g}.hq-msg.bad{color:#ff7a6a;background:rgba(255,60,40,.12)}
 .hq-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:14px 2px 7px;font:400 17px/1.1 ~h}.hq-h:first-child{margin-top:2px}.hq-h small{font:700 12px/1.3 ~b;color:~s}
 .hq-c{position:relative;display:flex;flex-direction:column;gap:7px;min-width:0;padding:10px 12px;background:~k;border:~d;~xvar(--u-r3);box-shadow:~1}
 .hq-c.gold{border-color:~g}.hq-c.done{border-color:#2f6a2a}.hq-c.dim{opacity:.62}
@@ -130,7 +130,7 @@
 .hq-bst .tx span{~f;gap:5px;font:800 12px/1.3 ~b;color:~s}.hq-bst.ok .tx span.v{color:#7ad957}.hq-bst.bad .tx span.v{color:#ff7a6a}
 .hq-br{display:flex;gap:6px}
 .hq-br button{flex:1 1 0;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px;border:~d;~x14px;background:var(--hq-pan);box-shadow:~2;font:400 12.5px/1 ~h;letter-spacing:.03em}
-.hq-br button .ic{font-size:22px}.hq-br.big button{min-height:62px;font-size:15px}.hq-br.big button .ic{font-size:25px}
+.hq-br button .ic{font-size:22px}.hq-br.hq-bg button{min-height:62px;font-size:15px}.hq-br.hq-bg button .ic{font-size:25px}
 .hq-br button.pri{flex:1.8 1 0;background:~g;color:~i~!;box-shadow:~2,inset 0 -4px 0 rgba(0,0,0,.14)}
 .hq-br button.on{background:var(--u-green)}.hq-br button:disabled{opacity:1;background:~k~!;color:var(--u-dim)~!}
 .hq-br button.pri .sub{font:800 10.5px/1 ~b;letter-spacing:0}
@@ -850,7 +850,7 @@
     const AT = { in: 'Indoor', out: 'Outdoor', any: 'In or out', wall: 'On a wall' };
     const body = `<div class="hq-grid">${L.map(({ f, own, st, lock }) => {
       const c = !lock && st < 1 && typeof hqCost === 'function' ? hqTry(() => hqCost('buy', f.id), null) : null, can = c ? hqCanC(c).ok : true;
-      const pr = lock ? `<span class="pr">${IC('lock')} ${esc(hqHowTxt(f.how))}</span>` : st > 0 ? `<span class="pr own">${IC('tick')} ${st} STORED</span>` : `<span class="pr ${can ? 'ok' : 'no'}">${IC('coin')}${money(c ? c.cash : f.p || 0)}${f.m ? ` <span style="color:var(--u-sub)">or craft</span>` : ''}</span>`;
+      const pr = lock ? `<span class="pr">${IC('lock')} ${esc(hqHowTxt(f.how))}</span>` : st > 0 ? `<span class="pr own">${IC('tick')} ${st} STORED</span>` : !(c ? c.cash : f.p) && !f.m ? `<span class="pr own">${IC('tick')} ${st + hqOwnN(f.id) ? 'PLACED' : 'FREE'}</span>` : `<span class="pr ${can ? 'ok' : 'no'}">${IC('coin')}${money(c ? c.cash : f.p || 0)}${f.m ? ` <span style="color:var(--u-sub)">or craft</span>` : ''}</span>`;
       return `<button class="hq-it${lock ? ' lk' : ''}" style="--r:${HQ_RAR[f.r].c}" data-a="pick:${f.id}" title="${esc(f.n)} · ${AT[f.at] || ''}"><span class="rr">${HQ_RAR[f.r].n.toUpperCase()}</span>${own ? `<span class="cn" title="owned">×${own}</span>` : ''}<span class="hq-th" data-th="${f.id}">${IC(HQ_CAT_IC[f.c] || 'box')}</span>${lock ? `<span class="lkb">${IC('lock')}</span>` : ''}<span class="nm">${esc(f.n)}</span>${pr}</button>`; }).join('')}</div>`;
     const own = HQ_FURN.filter(f => hqOwnN(f.id) > 0).length;
     return { t: 'FURNITURE', tabs, body, sub: `${own} / ${HQ_FURN.length} collected · tap one to try it in place` };
@@ -953,14 +953,14 @@
       const lbl = mv ? 'MOVE HERE' : st > 0 ? 'PLACE' : f.how ? 'LOCKED' : how === 'craft' ? 'CRAFT & PLACE' : 'BUY & PLACE';
       const sub = !mv && st < 1 && c ? (how === 'craft' ? Object.keys(c.mats || {}).map(k => c.mats[k] + ' ' + (HQ_MBY[k] || { n: k }).n.split(' ')[0]).join(' + ') + (c.cash ? ' + ' + money(c.cash) : '') : money(c.cash || 0)) : st > 0 && !mv ? st + ' in storage' : '';
       h = `<div class="hq-bst hq-pan ${v.ok ? 'ok' : 'bad'}"><canvas width="96" height="96"></canvas><div class="tx"><b>${esc(f.n)}</b><span class="v">${v.ok ? IC('tick') + ' Fits here' : IC('cross') + ' ' + esc(hqVW(v.why))}</span>${!v.ok || can.ok ? '' : `<span style="color:#ff9a8a">${esc(hqWhy(can.why, c))}</span>`}</div>${craft ? `<span class="hq-pay"><button class="${how === 'cash' ? 'on' : ''}" data-a="pay:cash">${IC('coin')}CASH</button><button class="${how === 'craft' ? 'on' : ''}" data-a="pay:craft">${IC('wrench')}CRAFT</button></span>` : ''}</div>
-        ${tools}<div class="hq-br big"><button data-a="gcancel">${IC('close')}CANCEL</button><button data-a="rot">${IC('rotate')}ROTATE</button><button class="pri" data-a="place" ${v.ok && can.ok && !(f.how && st < 1 && !mv) && !HQU.busy ? '' : 'disabled'}>${IC(mv ? 'move' : st > 0 ? 'tick' : 'coin')}${lbl}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button></div>`;
+        ${tools}<div class="hq-br hq-bg"><button data-a="gcancel">${IC('close')}CANCEL</button><button data-a="rot">${IC('rotate')}ROTATE</button><button class="pri" data-a="place" ${v.ok && can.ok && !(f.how && st < 1 && !mv) && !HQU.busy ? '' : 'disabled'}>${IC(mv ? 'move' : st > 0 ? 'tick' : 'coin')}${lbl}${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</button></div>`;
     } else if (HQBM.sel !== null && hqPlaced(HQBM.sel)) {
       const p = hqPlaced(HQBM.sel), f = HQ_FBY[p.id] || { n: p.id, r: 0 };
       h = `<div class="hq-bst hq-pan ok"><span class="hq-th" data-th="${p.id}">${IC(HQ_CAT_IC[f.c] || 'box')}</span><div class="tx"><b>${esc(f.n)}</b><span>${esc(hqRoomName(p.room))} · ${HQ_RAR[f.r || 0].n}</span></div></div>
-        ${tools}<div class="hq-br big"><button data-a="esel">${IC('close')}DONE</button><button data-a="emove">${IC('move')}MOVE</button><button data-a="rot">${IC('rotate')}ROTATE</button><button data-a="estore">${IC('store')}STORE</button></div>`;
+        ${tools}<div class="hq-br hq-bg"><button data-a="esel">${IC('close')}DONE</button><button data-a="emove">${IC('move')}MOVE</button><button data-a="rot">${IC('rotate')}ROTATE</button><button data-a="estore">${IC('store')}STORE</button></div>`;
     } else {
       h = `<div class="hq-bst hq-pan ok"><span class="hq-th">${IC('hammer')}</span><div class="tx"><b>Build mode</b><span>Tap furniture to move, turn or store it. Drag to look around.</span></div></div>
-        ${tools}<div class="hq-br big"><button data-a="bdone">${IC('tick')}DONE</button><button class="pri" data-a="catalog">${IC('plus')}ADD FURNITURE</button></div>`;
+        ${tools}<div class="hq-br hq-bg"><button data-a="bdone">${IC('tick')}DONE</button><button class="pri" data-a="catalog">${IC('plus')}ADD FURNITURE</button></div>`;
     }
     bb.innerHTML = h; hqpPaint(bb);
     if (g && !HQBM.spin) { const cv = bb.querySelector('.hq-bst canvas'); if (cv) { const p = HQP.pics.get(g.id); if (p) cv.getContext('2d').drawImage(p, 0, 0, cv.width, cv.height); } HQBM.spin = requestAnimationFrame(hqpSpin); }

@@ -405,6 +405,7 @@
     let r = R() * ws.reduce((a, b) => a + b, 0), i = 0; while (i < ws.length - 1 && (r -= ws[i]) > 0) i++;
     const m = HQ_MATS[i].id, a = HQ_MATSPAWN.amt[m] || [1, 2]; let n = ri(a[0], a[1]);
     if (hqHas('scav')) n = Math.floor(n * 1.2 + R());   // the scavenger: +20% on average
+    if (hqRoomsOpen().includes('warehouse') && R() < .3) n++;   // the storage warehouse: room for more, so caches are emptied fully (about +10%)
     return [m, n];
   }
   // a cache next to a building, on a lot or at a gas station, out of sight

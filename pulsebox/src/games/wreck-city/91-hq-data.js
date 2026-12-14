@@ -32,7 +32,7 @@
     { id: 'trophy', n: 'Trophy Room', fn: 'Your achievements as real trophies', ic: 'trophy' },
     { id: 'generator', n: 'Generator Room', fn: 'Powers lights, neon and the night look', ic: 'bolt' },
     { id: 'ent', n: 'Entertainment Room', fn: 'Arcade cabinets, pool table and TV', ic: 'game' },
-    { id: 'warehouse', n: 'Storage Warehouse', fn: 'Big storage: more furniture slots and material finds', ic: 'box' },
+    { id: 'warehouse', n: 'Storage Warehouse', fn: 'Big storage racks: you carry more home from every material cache (about +10%)', ic: 'box' },
     { id: 'greenhouse', n: 'Greenhouse', fn: 'Grow plants for materials and decorations', ic: 'leaf' },
     { id: 'comms', n: 'Communications Center', fn: 'Radio for survivor signals and daily jobs', ic: 'radio' },
     { id: 'court', n: 'Indoor Basketball Court', fn: 'Shoot hoops', ic: 'ball' },
