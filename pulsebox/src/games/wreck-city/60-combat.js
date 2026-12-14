@@ -10,7 +10,7 @@
   // pass through several people (w.pierce) before stopping
   function fireBullet(src, x, y, a, dmg, range, byPlayer, fromAir, wid, w) {
     const dx = Math.cos(a), dy = Math.sin(a), pr = byPlayer ? 16 : 11, pierce = (w && w.pierce) || 1;
-    let best = fromAir ? range : rayWall(x, y, dx, dy, range), hit = null, hk = 'wall';
+    let best = fromAir || (w && w.ghost && byPlayer) ? range : rayWall(x, y, dx, dy, range), hit = null, hk = 'wall';   // ghost rounds: through walls
     const pl = GS.pl;
     if (!byPlayer && !pl.car && !pl.dead) { const t = rayCircle(x, y, dx, dy, pl.x, pl.y, 11); if (t >= 0 && t < best) { best = t; hit = pl; hk = 'pl'; } }
     for (const c of GS.cars) { if (c === src || (byPlayer && c === pl.car) || Math.abs(c.x - x) > range + 60 || Math.abs(c.y - y) > range + 60) continue; for (const cc of carCircles(c)) { const t = rayCircle(x, y, dx, dy, cc[0], cc[1], cc[2]); if (t >= 0 && t < best) { best = t; hit = c; hk = 'car'; } } }
@@ -38,6 +38,7 @@
         }
       }
     }
+    if (w && w.g3 && byPlayer) gun3Hit(w, ppl, src, x, y, ex, ey, a, dmg, best, range, hk, wid);   // the oddball arsenal's tricks (86b-arsenal.js)
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
     else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); SFX('ping', { x: ex, y: ey }); }
@@ -115,11 +116,13 @@
     if (w.spin && pl.spin < .45) return;
     const ammo = pl.ammo[w.id];
     if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; SFX('dry'); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
+    if (w.jam && gun3Jam(pl, w)) return;   // a scrap gun can jam (86b-arsenal.js)
     pl.trig = true; pl.fireCd = w.rate * (S.up.mags ? .8 : 1);
     if (!GS.ramp || GS.ramp.rp.w !== w.id) pl.ammo[w.id] = ammo - 1;
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
-    if (w.kind === 'hit') {
+    if (w.g3) gun3Fire(pl, w, src, mx, my, a);   // the oddball arsenal fires its own way (86b-arsenal.js)
+    else if (w.kind === 'hit') {
       const spr = w.spread * (GS.lock && !GS.lock.dead ? .75 - .3 * Math.min(1, (K.t - (GS.lockAt || 0)) / .5) : 1);   // locked on: steadier the longer you hold it
       for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-spr, spr), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
@@ -151,7 +154,7 @@
   function stepProjectiles(dt) {
     stepHoles(dt);
     for (let i = GS.rockets.length - 1; i >= 0; i--) {
-      const r = GS.rockets[i]; r.t += dt; const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
+      const r = GS.rockets[i]; r.t += dt; if (r.home) gun3Steer(r, dt); const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
       if (!boom) pedsNear(nx, ny, 20, p => { boom = true; });
       if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
@@ -159,6 +162,7 @@
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
         GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket'];
+        if (rw.g3 && gun3Boom(r, rw)) continue;
         if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); SFX('vortex', { x: r.x, y: r.y }); continue; }
         explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell);
         if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(70, 150), bx = r.x + Math.cos(t) * d, by2 = r.y + Math.sin(t) * d; GS.pending.push({ t: .18 + k * .09, f: () => explode(bx, by2, 75, 160, r.src, false) }); }

@@ -389,6 +389,7 @@
     const t = AU.ctx.currentTime, j = rr(.92, 1.08);
     // rapid guns: keep at most ~25 shots a second each so a phone keeps up
     if (!auGap('g' + id + (byPlayer ? 'p' : x | 0), byPlayer ? .03 : .05)) return;
+    if (G3SND[id] && gun3Snd(id, x, y, t, j, byPlayer)) return;   // the oddball arsenal's own sounds (86b-arsenal.js)
     if (id === 'nailgun') { const o = auBus(x, y, .1, 1); if (!o) return; auNoise(.04, .5, 'bandpass', 2600, 1800, o, t, 2); auTone('sine', 220 * j, 90, .06, .5, o, t); auNoise(.09, .18, 'highpass', 5000, 7000, o, t + .02, .7); return; }
     if (id === 'crossbow') { const o = auBus(x, y, .12, 1.2); if (!o) return; auTone('triangle', 180 * j, 120, .22, .45, o, t, .001); auTone('sine', 95, 70, .12, .5, o, t); auNoise(.05, .4, 'bandpass', 1400, 600, o, t, 1.5); auNoise(.3, .12, 'bandpass', 2500, 5000, o, t + .02, 2); return; }
     if (id === 'harpoon') { const o = auBus(x, y, .16, 1.3); if (!o) return; auTone('triangle', 120 * j, 70, .3, .5, o, t, .001); auTone('sine', 70, 45, .16, .6, o, t); auNoise(.06, .5, 'bandpass', 900, 400, o, t, 1.5); auNoise(.35, .14, 'bandpass', 1800, 3600, o, t + .03, 2); return; }

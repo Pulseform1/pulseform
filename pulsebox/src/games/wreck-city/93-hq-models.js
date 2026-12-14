@@ -450,7 +450,7 @@
       crate_table(h){
         const w='#a7794a',wd=shd(w,-.2);h.b(0,0,0,16,13,16,wd,{top:w});
         for(const y of[1,5,9])for(const s of[-1,1]){h.b(0,y,s*8.1,16.4,3,.5,w);h.b(s*8.1,y,0,.5,3,16.4,w);}
-        for(const s of[-1,1])h.b(0,1,s*8.4,15,2,.5,wd,{rz:s*.72,d:1});
+        for(const s of[-1,1])h.b(0,5.5,s*8.4,15,2,.5,wd,{rz:s*.72,d:1});
         h.b(0,13,0,18,1.2,18,shd(w,.1));h.c(-3,14.2,-2,1.6,5,'#e8e2d0',{n:6});h.s(-3,20,-2,.8,'#ffb02a',{s:'g',sy:1.6});h.b(3.5,14.2,3,4,2.6,2.8,'#d8402e',{ry:.4,d:1});
       },
       coffee_table(h){
@@ -845,7 +845,7 @@
       },
       crates(h){
         const w='#a7794a',wd=shd(w,-.2),g='#4f5f3a';
-        const crate=(x,y,z,s,c,ry)=>{h.b(x,y,z,s,s,s,shd(c,-.15),{ry,top:c});for(const k of[-1,1]){h.b(x,y + s*.1,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});h.b(x,y + s*.76,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});}h.b(x,y + s*.1,z + s*.51,s*.9,s*.12,.4,c,{ry,rz:.74,d:1});};
+        const crate=(x,y,z,s,c,ry)=>{h.b(x,y,z,s,s,s,shd(c,-.15),{ry,top:c});for(const k of[-1,1]){h.b(x,y + s*.1,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});h.b(x,y + s*.76,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});}h.b(x,y + s*.38,z + s*.51,s*.9,s*.12,.4,c,{ry,rz:.74,d:1});};
         crate(-9,0,0,15,w,.05);crate(9,0,-1,15,g,-.06);crate(-6,15,-1,11,w,.3);
         h.b(9,6,6.6,6,3,.2,'#e8e0c8',{ry:-.06});h.b(-12,7,7.6,5,1.4,.2,'#2a2d35',{d:1});
       },
@@ -1426,7 +1426,7 @@
         h.p();h.ud.ctl=P=>({open:k=>{k=cl(k,0,1);P.l.rotation.y=-k*1.6;P.r.rotation.y=k*1.6;}});
       },
       server_rack(h,o){
-        const H=(o.h||2)*C;h.b(0,0,0,16,H - 2,16,'#16181e',{top:'#26282e'});h.b(0,1,8.05,14,H - 4,.3,'#2a2d35');
+        const H=(o.h||2)*C;h.b(0,0,0,16,H - 2,16,'#3d434f',{top:'#7a828f'});h.b(0,H - 2.6,0,12,.7,12,'#5a616d');h.b(0,1,8.05,14,H - 4,.3,'#2a2d35');
         const n=Math.floor((H - 6)/ 4.4);for(let i=0;i<n;i++){const y=3 + i*4.4;h.b(0,y,8.3,13,3.4,.3,'#3a3e48',{d:i>5?1:0});}
         for(const part of['a','b']){h.p(part);for(let i=0;i<n;i++){const y=4.6 + i*4.4;for(let k=0;k<3;k++)if((i + k)% 2===(part==='a'?0:1))h.b(-5 + k*1.6,y,8.5,.8,.8,.2,k===2?'#ffb02a':'#4dff7a',{s:'g'});}}
         h.p();h.pl([[6,2,8.6],[5,-0,12],[2,0,14]],.4,'#3a8bff',{n:4,d:1});h.anim=(P,t)=>{const k=Math.floor(t*4)% 3;P.a.visible=k!==0;P.b.visible=k!==1;};
