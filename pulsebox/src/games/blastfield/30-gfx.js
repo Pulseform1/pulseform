@@ -109,7 +109,10 @@
       X.seaTex = wt; X.sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), waterMat(wt, wn)); X.sea.rotation.x = -Math.PI / 2; X.sea.position.set(NX * BS / 2, SEA, NZ * BS / 2); scene.add(X.sea);
       const rt = wt.clone(); rt.needsUpdate = true; rt.repeat.set(5, 5); X.res = new THREE.Mesh(new THREE.CircleGeometry(1, 28), waterMat(rt, X.wn2)); X.res.rotation.x = -Math.PI / 2; scene.add(X.res); }
     // debris: one instanced mesh of small cubes
-    { const n = X.dN = LITE ? 360 : 1300; X.deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n); X.deb.frustumCulled = false; X.deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); X.dA = new Float32Array(n * 12); X.dC = new Uint8Array(n); X.dI = 0; X.dummy = new THREE.Object3D();
+    // rubble that stays: debris that comes to rest is often kept here, piling up where things were broken
+    { const n = X.rN = LITE ? 400 : 1500, z = new THREE.Matrix4().makeScale(0, 0, 0); X.rub = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n); X.rub.frustumCulled = false; X.rub.receiveShadow = !LITE; X.rub.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      for (let i = 0; i < n; i++) { X.rub.setMatrixAt(i, z); X.rub.setColorAt(i, new THREE.Color('#ffffff')); } X.rA = new Float32Array(n * 5); X.rU = new Uint8Array(n); X.rI = 0; X.rC = 0; scene.add(X.rub); }
+    { const n = X.dN = LITE ? 480 : 1500; X.dMat = new Uint8Array(n); X.deb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#ffffff' }), n); X.deb.frustumCulled = false; X.deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage); X.dA = new Float32Array(n * 12); X.dC = new Uint8Array(n); X.dI = 0; X.dummy = new THREE.Object3D();
       const z = new THREE.Matrix4().makeScale(0, 0, 0), c = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) { X.deb.setMatrixAt(i, z); X.deb.setColorAt(i, c); } scene.add(X.deb); X.dcol = MAT.map(m => m ? new THREE.Color(m.col).convertSRGBToLinear() : null); }
     // smoke, dust, fire and sparks: one cloud of soft points
     { const n = X.pN = LITE ? 520 : 1500, g = new THREE.BufferGeometry(); X.pP = new Float32Array(n * 3); X.pCol = new Float32Array(n * 4); X.pS = new Float32Array(n * 2); X.pD = new Float32Array(n * 10); X.pI = 0;
@@ -169,11 +172,12 @@
     // far away they are drawn as whole blocks (subR); coming closer rebuilds the chunk with its small blocks
     const det = !!SUB.size && cdist(key, X.camera.position) < subR(); if (SUBC.has(key)) X.subLod.set(key, det); else X.subLod.delete(key);
     const PS = det ? SUBC.get(key) : null, hasP = det && (!!PS || [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => { const X2 = cx + a, Y2 = cy + b, Z2 = cz + c; return X2 >= 0 && Y2 >= 0 && Z2 >= 0 && X2 < CXN && Y2 < CYN && Z2 < CZN && SUBC.has(X2 + CXN * (Z2 + CZN * Y2)); }));
+    const hasG = !!(X.ghostC && X.ghostC.size) && [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => X.ghostC.has(cx + a + CXN * (cz + c + CZN * (cy + b))));
     let any = false; for (let y = y0; y < y0 + CS && !any; y++) for (let z = z0; z < z0 + CS && !any; z++) { const b = x0 + NX * (z + NZ * y); for (let x = 0; x < CS; x++) if (W[b + x]) { any = true; break; } }
     if (any) for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3;
       for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0; if (++yc % 3 === 0) yield;
-        for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], gi = gx + NX * (gz + NZ * gy); let m = W[gi], vis = 0; if (hasP && m && SUB.has(gi)) m = 0;
-          if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0), oob = nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0; let n = oob ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)]; if (hasP && n && !oob && ny < NY && SUB.has(nx + NX * (nz + NZ * ny))) n = 0;
+        for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], gi = gx + NX * (gz + NZ * gy); let m = W[gi], vis = 0; if (hasP && m && SUB.has(gi)) m = 0; if (hasG && m && X.ghost.has(gi)) m = 0;
+          if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0), oob = nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0; let n = oob ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)]; if ((hasP || hasG) && n && !oob && ny < NY) { const ni = nx + NX * (nz + NZ * ny); if ((hasP && SUB.has(ni)) || (hasG && X.ghost.has(ni))) n = 0; }
             if ((n === 0 || (n === 8 && m !== 8)) && X.noAO) vis = m | 65280; else if (n === 0 || (n === 8 && m !== 8)) { // the four corners of this face: darker where neighbours crowd in (soft shading in the creases)
               const L = o0[d] + s + dir, gi = o0[u] + i, gj = o0[v] + j; c3[d] = L;
               c3[u] = gi - 1; c3[v] = gj; const l = occ(); c3[u] = gi + 1; const r = occ(); c3[u] = gi; c3[v] = gj - 1; const b = occ(); c3[v] = gj + 1; const t = occ();
@@ -200,7 +204,7 @@
   // the small blocks of partly broken blocks: a face wherever the small block next to it is gone; crater walls a shade darker
   function* subMesh(PS, P, Nn, U, T, Ix) { let yc = 0;
     const sc = [0, 0, 0], q2 = [0, 0, 0], nb = [0, 0, 0], c = [0, 0, 0], e = [0, 0, 0], pos = [0, 0, 0], F = new Int32Array(162), mk = new Int32Array(9);
-    for (const ci of Array.from(PS)) { if (++yc % 48 === 0) yield; const sm = SUB.get(ci), m = W[ci]; if (!m || sm === undefined) continue; const gy = (ci / NXZ) | 0, rr = ci - gy * NXZ, gz = (rr / NX) | 0, gx = rr - gz * NX, g = m === 8 ? 1 : 0, p = P[g];
+    for (const ci of Array.from(PS)) { if (++yc % 48 === 0) yield; const sm = SUB.get(ci), m = W[ci]; if (!m || sm === undefined || (X.ghost && X.ghost.has(ci))) continue; const gy = (ci / NXZ) | 0, rr = ci - gy * NXZ, gz = (rr / NX) | 0, gx = rr - gz * NX, g = m === 8 ? 1 : 0, p = P[g];
       // which faces of which small blocks show, and with what tile
       F.fill(0);
       for (let k = 0; k < 27; k++) { if (!((sm >> k) & 1)) continue; sc[0] = k % 3; sc[1] = (k / 9) | 0; sc[2] = ((k / 3) | 0) % 3;
@@ -209,7 +213,7 @@
           if (q2[d] >= 0 && q2[d] <= 2) vis = !((sm >> (q2[0] + 3 * q2[2] + 9 * q2[1])) & 1);
           else { nb[0] = gx; nb[1] = gy; nb[2] = gz; nb[d] += dir; q2[d] = (q2[d] + 3) % 3;
             if (nb[1] < 0 || nb[0] < 0 || nb[2] < 0 || nb[0] >= NX || nb[2] >= NZ) vis = false; else if (nb[1] >= NY) vis = true;
-            else { const nj = nb[0] + NX * (nb[2] + NZ * nb[1]), n = W[nj]; if (!n) vis = true; else { const ns = SUB.get(nj); vis = ns === undefined ? (n === 8 && m !== 8) : !((ns >> (q2[0] + 3 * q2[2] + 9 * q2[1])) & 1); } } }
+            else { const nj = nb[0] + NX * (nb[2] + NZ * nb[1]), n = W[nj]; if (!n || (X.ghost && X.ghost.has(nj))) vis = true; else { const ns = SUB.get(nj); vis = ns === undefined ? (n === 8 && m !== 8) : !((ns >> (q2[0] + 3 * q2[2] + 9 * q2[1])) & 1); } } }
           if (!vis) continue; const top = d === 1 && dir > 0, tile = top && sc[1] === 2 ? TT[m] : d === 1 && dir < 0 ? TB[m] : MAT[m].ter ? TB[m] : TS[m];
           F[(d * 2 + di) * 27 + k] = 1 + (tile << 2 | (top ? 3 : 2)); } }
       // join neighbouring faces of the same kind into one, layer by layer, like the big blocks
@@ -228,7 +232,7 @@
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(Nn), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('tile', new THREE.BufferAttribute(new Uint8Array(T), 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1)); if (I0.length) g.addGroup(0, I0.length, 0); if (I1.length) g.addGroup(I0.length, I1.length, 1); g.computeBoundingSphere(); return g;
   }
-  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); X.mjob = null; if (X.parked) X.parked.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
+  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); X.mjob = null; if (X.rU) { for (let j = 0; j < X.rN; j++) if (X.rU[j]) rubGone(j, false); X.rub.instanceMatrix.needsUpdate = true; } if (X.ghost) { X.ghost.clear(); X.ghostC.clear(); } if (X.bre) X.bre.clear(); if (X.parked) X.parked.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
   // the world is big, so only chunks near the camera get a mesh; far ones are parked and built when you come close
   const cdist = (k, c) => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN; return Math.hypot((cx + .5) * 16 - c.x, (cz + .5) * 16 - c.z); };
@@ -248,13 +252,21 @@
       if (performance.now() - t0 > ms) break; }
   }
   /* ----- debris and particles ----- */
-  function debris(x, y, z, vx, vy, vz, size, mat, life) { const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
+  function debris(x, y, z, vx, vy, vz, size, mat, life) { const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; X.dMat[i] = mat; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
+  function toRubble(i) { const A = X.dA, o = i * 12, j = X.rI, D = X.dummy, c = X.rcol || (X.rcol = new THREE.Color()); X.rI = (j + 1) % X.rN; D.position.set(A[o], A[o + 1] - A[o + 6] * .2, A[o + 2]); D.rotation.set(A[o + 8], A[o + 9], 0); D.scale.setScalar(A[o + 6]); D.updateMatrix(); X.rub.setMatrixAt(j, D.matrix);
+    X.deb.getColorAt(i, c); X.rub.setColorAt(j, c); const R = X.rA; R[j * 5] = A[o]; R[j * 5 + 1] = A[o + 1]; R[j * 5 + 2] = A[o + 2]; R[j * 5 + 3] = A[o + 6]; R[j * 5 + 4] = X.dMat[i]; X.rU[j] = 1; X.rubD = 1; }
+  function rubGone(j, fly, cx, cy, cz, f) { const R = X.rA; X.rU[j] = 0; X.rub.setMatrixAt(j, X.zm || (X.zm = new THREE.Matrix4().makeScale(0, 0, 0))); X.rubD = 1; if (!fly) return; const dx = R[j * 5] - cx, dz = R[j * 5 + 2] - cz, l = Math.hypot(dx, dz) || 1; debris(R[j * 5], R[j * 5 + 1] + .1, R[j * 5 + 2], dx / l * f + rs(1.5), 2 + Math.random() * f * .5, dz / l * f + rs(1.5), R[j * 5 + 3], R[j * 5 + 4]); }
+  // a blast (or a vehicle smashing through) throws the rubble near it about again
+  FX.rubBlast = (x, y, z, r) => { if (!X || !X.rU) return; const R = X.rA, r2 = r * r; for (let j = 0; j < X.rN; j++) { if (!X.rU[j]) continue; const dx = R[j * 5] - x, dy = R[j * 5 + 1] - y, dz = R[j * 5 + 2] - z; if (dx * dx + dy * dy + dz * dz < r2) rubGone(j, true, x, y, z, 3 + r * 1.2); } };
+  // rubble whose ground was blown away falls again; a few are checked each frame
+  function rubCheck() { if (!X.rU) return; for (let n = 0; n < 24; n++) { const j = X.rC; X.rC = (j + 1) % X.rN; if (!X.rU[j]) continue; const R = X.rA; if (!solidAt(R[j * 5], R[j * 5 + 1] - R[j * 5 + 3] * .7 - .05, R[j * 5 + 2])) rubGone(j, true, R[j * 5], R[j * 5 + 1] + 1, R[j * 5 + 2], .5); }
+    if (X.rubD) { X.rubD = 0; X.rub.instanceMatrix.needsUpdate = true; if (X.rub.instanceColor) X.rub.instanceColor.needsUpdate = true; } }
   function stepDebris(dt) {
-    const A = X.dA, C = X.dC, D = X.dummy; let any = false;
+    rubCheck(); const A = X.dA, C = X.dC, D = X.dummy; let any = false;
     for (let i = 0; i < X.dN; i++) { if (!C[i]) continue; const o = i * 12; any = true; A[o + 7] -= dt;
       if (A[o + 7] <= 0) { C[i] = 0; D.scale.setScalar(0); D.updateMatrix(); X.deb.setMatrixAt(i, D.matrix); continue; }
       if (C[i] === 1) { A[o + 4] -= 16 * dt; const nx = A[o] + A[o + 3] * dt, ny = A[o + 1] + A[o + 4] * dt, nz = A[o + 2] + A[o + 5] * dt;
-        if (solidAt(nx, ny - A[o + 6] * .4, nz)) { if (!solidAt(A[o], ny - A[o + 6] * .4, A[o + 2])) { A[o + 3] *= -.35; A[o + 5] *= -.35; } else { A[o + 4] = -A[o + 4] * .32; A[o + 3] *= .62; A[o + 5] *= .62; A[o + 10] *= .5; if (Math.abs(A[o + 4]) < 1 && Math.abs(A[o + 3]) + Math.abs(A[o + 5]) < 1) { C[i] = 2; A[o + 11] = .5 + Math.random() * .5; } } }
+        if (solidAt(nx, ny - A[o + 6] * .4, nz)) { if (!solidAt(A[o], ny - A[o + 6] * .4, A[o + 2])) { A[o + 3] *= -.35; A[o + 5] *= -.35; } else { A[o + 4] = -A[o + 4] * .32; A[o + 3] *= .62; A[o + 5] *= .62; A[o + 10] *= .5; if (Math.abs(A[o + 4]) < 1 && Math.abs(A[o + 3]) + Math.abs(A[o + 5]) < 1) { C[i] = 2; A[o + 11] = .5 + Math.random() * .5; if (A[o + 6] > .07 && A[o + 1] > SEA && Math.random() < (LITE ? .4 : .6)) { toRubble(i); C[i] = 0; D.scale.setScalar(0); D.updateMatrix(); X.deb.setMatrixAt(i, D.matrix); continue; } } } }
         else { A[o] = nx; A[o + 1] = ny; A[o + 2] = nz; if (ny < SEA - .3) { A[o + 3] *= .9; A[o + 5] *= .9; A[o + 4] = Math.max(A[o + 4], -1.5); if (A[o + 7] > 1.2) A[o + 7] = 1.2; } }
         A[o + 8] += A[o + 10] * dt; A[o + 9] += A[o + 10] * .7 * dt; }
       else { A[o + 11] -= dt; if (A[o + 11] <= 0) { A[o + 11] = .6; if (!solidAt(A[o], A[o + 1] - A[o + 6] * .7, A[o + 2])) C[i] = 1; } if (A[o + 7] > .8) continue; }
@@ -278,50 +290,104 @@
     for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; v.set((cx + .5) * BS - x, (cy + .5) * BS - y, (cz + .5) * BS - z); const lx = v.x, ly = v.y, lz = v.z; if (q) v.applyQuaternion(q);
       const wx = w ? w.y * v.z - w.z * v.y : 0, wy = w ? w.z * v.x - w.x * v.z : 0, wz = w ? w.x * v.y - w.y * v.x : 0; debris(q ? q._ox + v.x : x + lx, q ? q._oy + v.y : y + ly, q ? q._oz + v.z : z + lz, vx + wx + rs(2.2), vy + wy + Math.random() * 2.5, vz + wz + rs(2.2), BS * (.35 + Math.random() * .5) * big, mats[k]); }
   }
+  // the mesh of a loose piece from its blocks (the ones still there when alive is given), centred on (cx, cy, cz);
+  // also where its faces start per block (for crushing it from the bottom) and the points it touches the ground with
+  function bodyGeo(cells, mats, alive, cx, cyy, czz, lo) {
+    const n = cells.length, set = new Set(); for (let k = 0; k < n; k++) if (!alive || alive[k]) set.add(cells[k]);
+    const P = [], Nn = [], U = [], T = [], Ix = [], pts = [], fs = new Uint32Array(n + 1), F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], OFF = [1, -1, NXZ, -NXZ, NX, -NX], every = Math.max(1, (n / 110) | 0); let rad = 0;
+    for (let k = 0; k < n; k++) { fs[k] = Ix.length; if (alive && !alive[k]) continue; const i = cells[k], y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX, m = mats[k], lx = x * BS - cx, ly = y * BS - cyy, lz = z * BS - czz; let open = 0;
+      for (let f = 0; f < 6; f++) { if (set.has(i + OFF[f])) continue; open++; const base = P.length / 3, d = f >> 1, dir = F[f][d], u = (d + 1) % 3, v = (d + 2) % 3, c = [x, y, z]; if (dir > 0) c[d]++;
+        for (let q = 0; q < 4; q++) { const e2 = [c[0], c[1], c[2]]; if (q === 1 || q === 2) e2[u]++; if (q >= 2) e2[v]++; P.push(e2[0] * BS - cx, e2[1] * BS - cyy, e2[2] * BS - czz); Nn.push(F[f][0], F[f][1], F[f][2]); const ua = e2[u] * .25, va = e2[v] * .25; if (d === 2) U.push(ua, va); else U.push(va, ua); T.push(d === 1 ? (dir > 0 ? TT[m] : TB[m]) : TS[m], 3); }
+        if (dir > 0) Ix.push(base, base + 1, base + 2, base, base + 2, base + 3); else Ix.push(base, base + 2, base + 1, base, base + 3, base + 2); }
+      const d2 = lx * lx + ly * ly + lz * lz; if (d2 > rad) rad = d2; if (open >= 2 && (k % every === 0 || (y === lo && k % 3 === 0))) pts.push(lx + .25, ly + .25, lz + .25); }
+    fs[n] = Ix.length; const geo = blockGeo(P, Nn, U, T, Ix, [], P.length / 3); geo.clearGroups(); return { geo, fs, pts, rad: Math.sqrt(rad) };
+  }
   function spawnBody(isl, e, bid) {
     const n = isl.cells.length; let sx = 0, sy = 0, sz = 0, lo = 1e9;
     for (let k = 0; k < n; k++) { const i = isl.cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; sx += r - cz * NX; sy += cy; sz += cz; if (cy < lo) lo = cy; }
     const cx = (sx / n + .5) * BS, cyy = (sy / n + .5) * BS, czz = (sz / n + .5) * BS, bx = e[0] === 'c' ? (e[1] + e[4]) / 2 : e[1], bz = e[0] === 'c' ? (e[3] + e[6]) / 2 : e[3];
     let dx = cx - bx, dz = czz - bz; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl;
-    if (n < 10 || n > 26000 || X.bodies.length >= (LITE ? 12 : 28)) { shatterCells(isl.cells, isl.mats, n, cx, cyy, czz, null, dx * 2, 1.5, dz * 2, null, n < 10 ? n : LITE ? 50 : 130); if (n > 200) for (let k = 0; k < 14; k++) puff(1, cx + rs(3), cyy + rs(3), czz + rs(3), rs(2), 1, rs(2), 2); return; }
+    if (n < 10 || n > 26000 || X.bodies.filter(q => !q.still).length >= (LITE ? 12 : 28)) { shatterCells(isl.cells, isl.mats, n, cx, cyy, czz, null, dx * 2, 1.5, dz * 2, null, n < 10 ? n : LITE ? 50 : 130); if (n > 200) for (let k = 0; k < 14; k++) puff(1, cx + rs(3), cyy + rs(3), czz + rs(3), rs(2), 1, rs(2), 2); return; }
     // lowest blocks first, so the bottom of the piece can be crushed away by drawing less of it
     const ord = new Uint32Array(n); for (let k = 0; k < n; k++) ord[k] = k; ord.sort((a, q) => isl.cells[a] - isl.cells[q]);
     const cells = new Int32Array(n), mats = new Uint8Array(n); for (let k = 0; k < n; k++) { cells[k] = isl.cells[ord[k]]; mats[k] = isl.mats[ord[k]]; }
-    const set = new Set(cells), P = [], Nn = [], U = [], T = [], Ix = [], pts = [], fs = new Uint32Array(n + 1), F = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], OFF = [1, -1, NXZ, -NXZ, NX, -NX], every = Math.max(1, (n / 110) | 0); let rad = 0;
-    for (let k = 0; k < n; k++) { const i = cells[k], y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX, m = mats[k], lx = x * BS - cx, ly = y * BS - cyy, lz = z * BS - czz; let open = 0; fs[k] = Ix.length;
-      for (let f = 0; f < 6; f++) { if (set.has(i + OFF[f])) continue; open++; const base = P.length / 3, d = f >> 1, dir = F[f][d], u = (d + 1) % 3, v = (d + 2) % 3, c = [x, y, z]; if (dir > 0) c[d]++;
-        for (let q = 0; q < 4; q++) { const e2 = [c[0], c[1], c[2]]; if (q === 1 || q === 2) e2[u]++; if (q >= 2) e2[v]++; P.push(e2[0] * BS - cx, e2[1] * BS - cyy, e2[2] * BS - czz); Nn.push(F[f][0], F[f][1], F[f][2]); const ua = e2[u] * .25, va = e2[v] * .25; if (d === 2) U.push(ua, va); else U.push(va, ua); T.push(d === 1 ? (dir > 0 ? TT[m] : TB[m]) : TS[m], 3); }
-        if (dir > 0) Ix.push(base, base + 1, base + 2, base, base + 2, base + 3); else Ix.push(base, base + 2, base + 1, base, base + 3, base + 2); }
-      const d2 = lx * lx + ly * ly + lz * lz; if (d2 > rad) rad = d2; if (open >= 2 && (k % every === 0 || (y === lo && k % 3 === 0))) pts.push(lx + .25, ly + .25, lz + .25); }
-    fs[n] = Ix.length;
-    const geo = blockGeo(P, Nn, U, T, Ix, [], P.length / 3); geo.clearGroups(); const mesh = new THREE.Mesh(geo, X.mats[0]); mesh.castShadow = !LITE; mesh.position.set(cx, cyy, czz); X.scene.add(mesh);
     const tall = (cyy - lo * BS), tip = cl(.5 / (1 + tall * .12), .05, .5);
-    X.bodies.push({ mesh, cells, mats, n, fs, ci: 0, lo: lo * BS - cyy, cx, cy: cyy, cz: czz, x: cx, y: cyy, z: czz, q: mesh.quaternion, vx: dx * (.6 + rs(.3)), vy: 0, vz: dz * (.6 + rs(.3)), w: new THREE.Vector3(dz * tip + rs(.05), rs(.06), -dx * tip + rs(.05)), pts, t: 0, rest: 0, rad: Math.sqrt(rad), air: 0, dp: (LITE ? 130 : 420) / n, snd: 0, ed: 0, pid: X.bpid || 0, bid, wait: 0 });
+    makeBody(cells, mats, cx, cyy, czz, lo, [cx, cyy, czz], null, [dx * (.6 + rs(.3)), 0, dz * (.6 + rs(.3))], new THREE.Vector3(dz * tip + rs(.05), rs(.06), -dx * tip + rs(.05)), bid, X.bpid || 0);
   }
+  function makeBody(cells, mats, cx, cyy, czz, lo, pos, q, vel, w, bid, pid) { const n = cells.length;
+    const BG = bodyGeo(cells, mats, null, cx, cyy, czz, lo), mesh = new THREE.Mesh(BG.geo, X.mats[0]); mesh.castShadow = !LITE; mesh.position.set(pos[0], pos[1], pos[2]); if (q) mesh.quaternion.copy(q); X.scene.add(mesh);
+    const b = { mesh, cells, mats, n, fs: BG.fs, ci: 0, lo: lo * BS - cyy, cx, cy: cyy, cz: czz, x: pos[0], y: pos[1], z: pos[2], q: mesh.quaternion, vx: vel[0], vy: vel[1], vz: vel[2], w, pts: BG.pts, t: 0, rest: 0, rad: BG.rad, air: 0, dp: (LITE ? 130 : 420) / n, snd: 0, ed: 0, pid, bid, wait: 0 }; X.bodies.push(b); return b;
+  }
+  /* a big piece landing hard breaks apart along its material: wood and glass into several pieces, brick and concrete into a
+     few big chunks; steel bends rather than breaks. Each piece keeps its share of the speed and spin and is thrown outward */
+  const SPLITB = 1073741824;
+  function splitBody(b) {
+    const live = []; for (let k = b.ci; k < b.n; k++) live.push(k); if (live.length < 80) return false;
+    let weak = 0, steel = 0; for (const k of live) { const M = MAT[b.mats[k]]; if (M.weak) weak++; if (M.n === 'steel') steel++; } if (steel > live.length * .5) return false;
+    const np = Math.min(5, 2 + Math.round(weak / live.length * 2) + (live.length > 3000 ? 1 : 0)), P3 = k => { const i = b.cells[k], y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; return [r - z * NX, y, z]; };
+    const seeds = []; for (let q = 0; q < np; q++) seeds.push(P3(live[(Math.random() * live.length) | 0])); const grp = seeds.map(() => []);
+    for (const k of live) { const p = P3(k); let bi = 0, bd = 1e9; for (let q = 0; q < np; q++) { const d = (p[0] - seeds[q][0]) ** 2 + (p[1] - seeds[q][1]) ** 2 * 1.4 + (p[2] - seeds[q][2]) ** 2; if (d < bd) { bd = d; bi = q; } } grp[bi].push(k); }
+    b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); const v = new THREE.Vector3();
+    grp.forEach((g, gi) => { if (!g.length) return;
+      if (g.length < 12) { for (const k of g.slice(0, 8)) { const p = P3(k); v.set((p[0] + .5) * BS - b.cx, (p[1] + .5) * BS - b.cy, (p[2] + .5) * BS - b.cz).applyQuaternion(b.q); debris(b.x + v.x, b.y + v.y, b.z + v.z, b.vx + rs(3), 1 + Math.random() * 3, b.vz + rs(3), BS * (.4 + Math.random() * .5), b.mats[k]); } return; }
+      g.sort((a, q) => b.cells[a] - b.cells[q]); const n = g.length, cells = new Int32Array(n), mats = new Uint8Array(n); let sx = 0, sy = 0, sz = 0, lo = 1e9;
+      for (let t = 0; t < n; t++) { cells[t] = b.cells[g[t]]; mats[t] = b.mats[g[t]]; const p = P3(g[t]); sx += p[0]; sy += p[1]; sz += p[2]; if (p[1] < lo) lo = p[1]; }
+      const cx = (sx / n + .5) * BS, cyy = (sy / n + .5) * BS, czz = (sz / n + .5) * BS; v.set(cx - b.cx, cyy - b.cy, czz - b.cz).applyQuaternion(b.q); const ol = v.length() || 1, push = 1.5 + Math.random() * 2.5;
+      const c = makeBody(cells, mats, cx, cyy, czz, lo, [b.x + v.x, b.y + v.y, b.z + v.z], b.q, [b.vx * .8 + v.x / ol * push, Math.abs(b.vy) * .2 + 1 + Math.random() * 2, b.vz * .8 + v.z / ol * push], b.w.clone().multiplyScalar(.7).add(new THREE.Vector3(rs(1.2), rs(.8), rs(1.2))), SPLITB + b.bid * 8 + gi + 1, b.pid);
+      c.split = 1; c.t = b.t; });
+    for (let k = 0; k < (LITE ? 4 : 10); k++) puff(1, b.x + rs(b.rad * .5), b.y + rs(.5), b.z + rs(b.rad * .5), rs(3), 1 + Math.random() * 2, rs(3), 1.6 + Math.min(1.5, b.n / 3000)); boomSnd(cl(b.n / 6000, .1, .5), true);
+    return true;
+  }
+  /* ----- pieces at rest keep the angle they landed at. The grid under them holds plain blocks (written by the 'p' edit), so
+     people and vehicles stand on them and blasts find them, but those blocks are not drawn ('ghosts'): the tilted piece is
+     drawn instead. Breaking a ghost block takes away the piece's blocks that sat in it ----- */
+  function ghostAdd(i, b) { if (!X.ghost) { X.ghost = new Map(); X.ghostC = new Map(); } X.ghost.set(i, b); const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX, k = ckOf(x, y, z); X.ghostC.set(k, (X.ghostC.get(k) || 0) + 1); markDirty(x, y, z); }
+  function ghostDel(i) { if (!X.ghost || !X.ghost.delete(i)) return; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX, k = ckOf(x, y, z), c = (X.ghostC.get(k) || 1) - 1; if (c) X.ghostC.set(k, c); else X.ghostC.delete(k); markDirty(x, y, z); }
+  function stillBody(b, e) {
+    if (!b.still) { b.still = 1; b.settle = 1; b.stillT = X.t; const P = e[4]; if (Array.isArray(P) && P.length === 7 && P.every(Number.isFinite)) { b.x = P[0]; b.y = P[1]; b.z = P[2]; b.q.set(P[3], P[4], P[5], P[6]).normalize(); b.mesh.position.set(b.x, b.y, b.z); }
+      b.alive = new Uint8Array(b.n); for (let k = b.ci; k < b.n; k++) b.alive[k] = 1; b.gmap = new Map(); b.gc = []; const v = X.tv || (X.tv = new THREE.Vector3());
+      for (let k = b.ci; k < b.n; k++) { const i = b.cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; v.set((r - cz * NX + .5) * BS - b.cx, (cy + .5) * BS - b.cy, (cz + .5) * BS - b.cz).applyQuaternion(b.q);
+        const x = Math.floor((b.x + v.x) / BS), y = Math.floor((b.y + v.y) / BS), z = Math.floor((b.z + v.z) / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ || y < 0 || y >= NY) continue; const j = x + NX * (z + NZ * y); let L = b.gmap.get(j); if (!L) b.gmap.set(j, L = []); L.push(k); }
+      if (b.ci) (X.bre || (X.bre = new Set())).add(b); }
+    for (const j of e[2]) if (W[j] && b.gmap.has(j) && !(X.ghost && X.ghost.has(j))) { ghostAdd(j, b); b.gc.push(j); }
+    // too many pieces lying about: the oldest one far from the camera turns into plain blocks
+    const st = X.bodies.filter(q => q.still && !q.gone); if (st.length > (LITE ? 14 : 34)) { const c = X.camera.position; st.sort((a, q) => (a.stillT - q.stillT) - (Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(q.x - c.x, q.z - c.z)) * .02); unstill(st[0]); }
+  }
+  function unstill(b) { for (const j of b.gc) ghostDel(j); b.gc = []; b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
+  // after any edit: ghost blocks that went take their piece's blocks with them
+  function ghostHits(out) { if (!X.ghost || !X.ghost.size) return; const chk = i => { const b = X.ghost.get(i); if (!b) return; ghostDel(i); const L = b.gmap && b.gmap.get(i); if (L) for (const k of L) b.alive[k] = 0; (X.bre || (X.bre = new Set())).add(b); };
+    for (const i of out.cells) chk(i); for (const isl of out.isl) for (const i of isl.cells) chk(i); for (let k = 0; k < out.chips.length; k += 3) chk(out.chips[k]); }
+  // pieces that lost blocks are re-meshed, a few milliseconds a frame
+  function bodyRemesh(ms) { if (!X.bre || !X.bre.size) return; const t0 = performance.now();
+    for (const b of X.bre) { X.bre.delete(b); if (b.gone) continue; let any = 0; for (let k = 0; k < b.n; k++) if (b.alive[k]) { any = 1; break; } if (!any) { unstill(b); continue; }
+      const g = bodyGeo(b.cells, b.mats, b.alive, b.cx, b.cy, b.cz, 0).geo; b.mesh.geometry.dispose(); b.mesh.geometry = g; if (performance.now() - t0 > ms) break; } }
   function stepBodies(dt) {
     if (!X.bodies.length || dt <= 0) return; const v = X.tv || (X.tv = new THREE.Vector3()), dq = X.dq || (X.dq = new THREE.Quaternion()), cam = X.camera.position;
-    for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; if (b.settle || b.gone) continue; b.t += dt; b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
+    for (let bi = 0; bi < X.bodies.length; bi++) { const b = X.bodies[bi]; if (b.settle || b.gone || b.still) continue; b.t += dt; b.vy -= 13 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.snd -= dt; b.ed -= dt;
       const wl = b.w.length(); if (wl > 1e-4) { dq.setFromAxisAngle(v.copy(b.w).multiplyScalar(1 / wl), wl * dt); b.q.premultiply(dq); b.q.normalize(); }
       let cn = 0, ax = 0, ay = 0, az = 0, top = -1e9; const pts = b.pts;
       for (let k = 0; k < pts.length; k += 3) { if (pts[k + 1] < -1e8) continue; v.set(pts[k], pts[k + 1], pts[k + 2]).applyQuaternion(b.q); const wx = b.x + v.x, wy = b.y + v.y, wz = b.z + v.z; if (solidAt(wx, wy, wz) || wy < SEA - 1) { cn++; ax += v.x; ay += v.y; az += v.z; if (pts[k + 1] > top) top = pts[k + 1]; } }
       if (cn) { const sp = Math.hypot(b.vx, b.vy, b.vz) + wl * b.rad * .5; ax /= cn; ay /= cn; az /= cn; b.air = 0;
+        if (sp > 7.5 && !b.split && b.n - b.ci >= 80 && (!G || !online || isAuth())) { b.split = 1; if (splitBody(b)) continue; }
         const k = 5.5 * dt / (1 + b.rad * .22); b.w.x += -az * k; b.w.z += ax * k; b.w.multiplyScalar(1 - 1.2 * dt);
-        if (sp > 5 && b.t < 12 && b.ci < b.n * .33) {
+        const upY = 1 - 2 * (b.q.x * b.q.x + b.q.z * b.q.z);
+        // only a piece coming down roughly upright is crushed from its bottom; one on its side just lands
+        if (sp > 5 && b.t < 12 && b.ci < b.n * .33 && upY > .8) {
           // coming down hard: the part that has reached the ground is crushed to rubble, the rest keeps coming
-          const cut = top + .3, c0 = b.ci; while (b.ci < b.n && (((b.cells[b.ci] / NXZ) | 0) * BS - b.cy) < cut) { if (Math.random() < b.dp) { const i = b.cells[b.ci], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; v.set((r - cz * NX + .5) * BS - b.cx, (cy + .5) * BS - b.cy, (cz + .5) * BS - b.cz).applyQuaternion(b.q); const out = Math.hypot(v.x, v.z) || 1; debris(b.x + v.x, b.y + v.y + .4, b.z + v.z, b.vx + v.x / out * (2 + Math.random() * 5), 1 + Math.random() * 4, b.vz + v.z / out * (2 + Math.random() * 5), BS * (.8 + Math.random() * 1.3), b.mats[b.ci]); } b.ci++; }
+          const cut = top + .3, c0 = b.ci, cmax = Math.floor(b.n * .4); while (b.ci < cmax && (((b.cells[b.ci] / NXZ) | 0) * BS - b.cy) < cut) { if (Math.random() < b.dp) { const i = b.cells[b.ci], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; v.set((r - cz * NX + .5) * BS - b.cx, (cy + .5) * BS - b.cy, (cz + .5) * BS - b.cz).applyQuaternion(b.q); const out = Math.hypot(v.x, v.z) || 1; debris(b.x + v.x, b.y + v.y + .4, b.z + v.z, b.vx + v.x / out * (2 + Math.random() * 5), 1 + Math.random() * 4, b.vz + v.z / out * (2 + Math.random() * 5), BS * (.8 + Math.random() * 1.3), b.mats[b.ci]); } b.ci++; }
           for (let q = 0; q < pts.length; q += 3) if (pts[q + 1] < cut) pts[q + 1] = -1e9;
           if (b.ci > c0) { b.mesh.geometry.setDrawRange(b.fs[b.ci], b.fs[b.n] - b.fs[b.ci]); const nd = Math.min(LITE ? 2 : 5, 1 + ((b.ci - c0) / 60) | 0); for (let q = 0; q < nd; q++) { const a = Math.random() * TAU, rr2 = b.rad * .35 * Math.random(); puff(q % 2, b.x + ax + Math.cos(a) * rr2, b.y + ay + .5, b.z + az + Math.sin(a) * rr2, Math.cos(a) * (3 + Math.random() * 5), .6 + Math.random() * 2, Math.sin(a) * (3 + Math.random() * 5), 1.8 + Math.min(1.6, b.n / 4000)); }
             const dist = Math.hypot(b.x - cam.x, b.z - cam.z); X.shake = Math.max(X.shake, cl(b.n / 6000, .08, .7) * cl(1 - dist / 140, 0, 1)); if (b.snd <= 0) { b.snd = .22; boomSnd(cl(b.n / 6000, .12, .7) * cl(1 - dist / 220, 0, 1), true); } }
           if (b.ed <= 0 && b.n > 120 && G && isAuth()) { b.ed = .2; hostEdit(['s', q2(b.x + ax), q2(b.y + ay - .4), q2(b.z + az), q2(cl(b.rad * .24, 1.3, 3.2)), 2], b.pid); }
           b.vy = Math.max(b.vy * (1 - 2.5 * dt), -9); b.vx *= 1 - 1.5 * dt; b.vz *= 1 - 1.5 * dt; }
-        else { b.y += Math.min(.12, .5 * dt + .02); if (b.vy < 0) b.vy *= -.12; b.vx *= .9; b.vz *= .9; b.vx += ax * -.6 * dt; b.vz += az * -.6 * dt; b.rest = sp < .8 ? b.rest + dt : 0; if (b.rest > .7 || b.t >= 12) b.settle = 1; } }
-      else { b.air += dt; if (b.t > 14) b.settle = 1; if (b.y < -30) b.dead = 1; }
+        else { b.y += Math.min(.12, .5 * dt + .02); if (b.vy < 0) b.vy *= -.12; b.vx *= .9; b.vz *= .9; if (sp < 2.5) b.w.multiplyScalar(Math.max(0, 1 - 3.5 * dt)); b.vx += ax * -.6 * dt; b.vz += az * -.6 * dt; b.rest = sp < 2 ? b.rest + dt : Math.max(0, b.rest - dt * 2); if (b.rest > .45 || b.t >= 9) b.settle = 1; } }
+      else { b.air += dt; if (b.t > 14) b.settle = 1; if (b.y < -30 || (b.air > 1.5 && b.y < SEA - 6)) b.dead = 1; }
       b.mesh.position.set(b.x, b.y, b.z); }
     for (const b of X.bodies) if (b.dead && !b.gone) { const left = b.n - b.ci; b.q._ox = b.x; b.q._oy = b.y; b.q._oz = b.z; if (left > 0) shatterCells(b.cells.subarray(b.ci), b.mats.subarray(b.ci), left, b.cx, b.cy, b.cz, b.q, b.vx * .6, Math.abs(b.vy) * .25, b.vz * .6, b.w, Math.min(left, LITE ? 60 : 180));
       const dn = Math.min(LITE ? 10 : 30, 4 + (left / 80) | 0); for (let k = 0; k < dn; k++) puff(k % 3 ? 1 : 0, b.x + rs(b.rad * .5), Math.max(SEA, b.y + rs(b.rad * .3)), b.z + rs(b.rad * .5), rs(4), .5 + Math.random() * 2, rs(4), 1.6 + Math.min(2.2, b.n / 2500));
       X.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.gone = 1; }
     // settled pieces become blocks in the world. The host decides (so every screen gets the same rubble); the others hold the piece still until told, and give up after 8 s
-    for (const b of X.bodies) if (b.settle && !b.gone && !b.dead) { if (!G || isAuth()) settleBody(b); else if ((b.wait += dt) > 8) b.dead = 1; }
+    for (const b of X.bodies) if (b.settle && !b.gone && !b.dead && !b.still && !b.sent) { if (!G || isAuth()) settleBody(b); else if ((b.wait += dt) > 8) b.dead = 1; }
     for (const b of X.bodies) if (b.dead && !b.gone) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); b.gone = 1; }
     X.bodies = X.bodies.filter(b => !b.gone);
   }
@@ -330,8 +396,10 @@
     const v = X.tv || (X.tv = new THREE.Vector3()), seen = new Set(), C = [], M = [];
     for (let k = b.ci; k < b.n; k++) { const i = b.cells[k], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0; v.set((r - cz * NX + .5) * BS - b.cx, (cy + .5) * BS - b.cy, (cz + .5) * BS - b.cz).applyQuaternion(b.q);
       const x = Math.floor((b.x + v.x) / BS), y = Math.floor((b.y + v.y) / BS), z = Math.floor((b.z + v.z) / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ || y < 1 || y >= NY) continue; const j = x + NX * (z + NZ * y); if (seen.has(j) || W[j]) continue; seen.add(j); C.push(j); M.push(b.mats[k]); }
-    b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); if (!C.length) return;
-    for (let s = 0; s < C.length; s += 6000) { const e = ['p', b.bid, C.slice(s, s + 6000), M.slice(s, s + 6000)]; if (G) hostEdit(e, b.pid); else applyEdit(e); }
+    b.sent = 1; if (!C.length) { b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); return; }
+    // the pose it came to rest in goes with the blocks, so every screen shows the piece lying the same way
+    const pose = [b.x, b.y, b.z, b.q.x, b.q.y, b.q.z, b.q.w].map(n => Math.round(n * 1e4) / 1e4);
+    for (let s = 0; s < C.length; s += 6000) { const e = ['p', b.bid, C.slice(s, s + 6000), M.slice(s, s + 6000), pose]; if (G) hostEdit(e, b.pid); else { applyEdit(e); stillBody(b, e); } }
     const dist = Math.hypot(b.x - X.camera.position.x, b.z - X.camera.position.z); for (let k = 0; k < Math.min(LITE ? 6 : 16, 3 + C.length / 200); k++) puff(1, b.x + rs(b.rad * .6), b.y + rs(b.rad * .3), b.z + rs(b.rad * .6), rs(2.5), .5 + Math.random(), rs(2.5), 1.4 + Math.min(1.6, C.length / 3000)); if (dist < 120) X.shake = Math.max(X.shake, .12);
   }
   // bullet holes: small dark chips exactly where shots land; they go when their block goes
@@ -368,13 +436,13 @@
     X.shake = Math.max(X.shake, near * (.3 + r * .19)); boomSnd(cl(1.1 - dist / (90 + r * 30), 0, 1) * cl(r / 4, .4, 1.2), r > 4.5); };
   FX.edit = (e, out, pid) => { if (!X) return; const t = e[0];
     if (t === 's' && e[5] === 3) { X.flames.push({ x: e[1], y: e[2], z: e[3], t: 2.6 }); if (X.flames.length > 24) X.flames.shift(); }
-    if (t === 's') { if (!e[5] && pid !== myId) FX.boom(e[1], e[2], e[3], e[4]); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 26 : Math.round(30 + e[4] * 14)), step = Math.max(1, (n / want) | 0);
-      for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * .45 * (.35 + Math.random() * .9), R[k * 2 + 1]); }
+    if (t === 's') { if (!e[5] && pid !== myId) FX.boom(e[1], e[2], e[3], e[4]); if (!e[5] || e[5] === 2) FX.rubBlast(e[1], e[2], e[3], e[4] * 1.4); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 34 : Math.round(40 + e[4] * 16)), step = Math.max(1, (n / want) | 0);
+      for (let k = (Math.random() * step) | 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS; let dx = px - e[1], dy = py - e[2], dz = pz - e[3]; const l = Math.hypot(dx, dy, dz) || 1, sp = (e[5] ? 3 : 5 + Math.random() * e[4] * 3.2) / l; debris(px, py, pz, dx * sp + rs(1.5), dy * sp + 2 + Math.random() * 4, dz * sp + rs(1.5), BS * (.14 + Math.random() * Math.random() * .62), R[k * 2 + 1]); }
       // the crater's rim: small chips flung from the blocks it only bit into
       { const C = out.chips, nc = C.length / 3, w2 = Math.min(nc, LITE ? 10 : Math.round(16 + e[4] * 6)), st = Math.max(1, (nc / Math.max(1, w2)) | 0); for (let k = 0; k < nc; k += st) { const i = C[k * 3], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS, dx = px - e[1], dy = py - e[2], dz = pz - e[3], l = Math.hypot(dx, dy, dz) || 1, sp = (3 + Math.random() * e[4] * 2.5) / l; debris(px, py, pz, dx * sp + rs(1), dy * sp + 2 + Math.random() * 3, dz * sp + rs(1), BS / 3 * (.5 + Math.random() * .6), C[k * 3 + 1]); } }
       if (e[5] && out.n) { for (let k = 0; k < 5; k++) puff(1, e[1] + rs(1.2), e[2] + rs(1), e[3] + rs(1.2), rs(2), 1, rs(2), 1.3); X.shake = Math.max(X.shake, .12); } }
     // a vehicle crashing through: what it broke is thrown ahead of it, with dust where it went in
-    else if (t === 'v') { const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : 28), st = Math.max(1, (n / Math.max(1, want)) | 0), sp = Math.min(14, 3 + Math.sqrt(e[9]) * .35); let gl = 0;
+    else if (t === 'v') { FX.rubBlast(e[1] + e[4] * e[8] * .5, (e[2] + e[7]) / 2, e[3] + e[5] * e[8] * .5, e[6] + 1); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : 28), st = Math.max(1, (n / Math.max(1, want)) | 0), sp = Math.min(14, 3 + Math.sqrt(e[9]) * .35); let gl = 0;
       for (let k = 0; k < n; k += st) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; if (MAT[R[k * 2 + 1]].glass) gl = 1; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, e[4] * sp * (.5 + Math.random()) + rs(2), 1 + Math.random() * 3.5, e[5] * sp * (.5 + Math.random()) + rs(2), BS * .4 * (.4 + Math.random() * .8), R[k * 2 + 1]); }
       const C = out.chips; for (let k = 0; k < Math.min(C.length / 3, LITE ? 4 : 10); k++) { const i = C[k * 3], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, e[4] * sp * .6 + rs(1.5), 1 + Math.random() * 2, e[5] * sp * .6 + rs(1.5), BS / 3 * (.5 + Math.random() * .5), C[k * 3 + 1]); }
       if (out.n) { for (let k = 0; k < (LITE ? 2 : 4); k++) puff(1, e[1] + e[4] * .5 + rs(e[6] * .7), (e[2] + e[7]) / 2 + rs(.5), e[3] + e[5] * .5 + rs(e[6] * .7), e[4] * 2 + rs(1.5), .8, e[5] * 2 + rs(1.5), 1.2); if (gl) FX.snd('glass'); } }
@@ -383,7 +451,11 @@
     else if (t === 'b' && !out.rem.length && out.chips.length) { const i = out.chips[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < Math.min(4, out.chips[2]); k++) debris((cx + .5) * BS + rs(.2), (cy + .5) * BS + rs(.2), (cz + .5) * BS + rs(.2), rs(2.5), 1 + Math.random() * 3, rs(2.5), BS / 3 * (.5 + Math.random() * .5), out.chips[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .5); }
     else if (out.rem.length) { const i = out.rem[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < 3; k++) debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2.5), 1 + Math.random() * 3, rs(2.5), BS * (.3 + Math.random() * .4), out.rem[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .8); if (MAT[out.rem[1]].glass) FX.snd('glass'); }
     X.bpid = pid; out.isl.forEach((isl, k) => spawnBody(isl, e, G ? G.eseq * 64 + k : 0));
-    if (t === 'p') for (const b of X.bodies) if (b.bid === e[1]) { b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
+    if (t === 'p') { const b = X.bodies.find(q => q.bid === e[1] && !q.gone);
+      if (b && Array.isArray(e[4])) stillBody(b, e); else if (b) { b.gone = 1; X.scene.remove(b.mesh); b.mesh.geometry.dispose(); }
+      // a piece the host split that this screen kept whole: drop the whole one, the blocks show as they are
+      else if (e[1] >= SPLITB) { const par = X.bodies.find(q => q.bid === Math.floor((e[1] - SPLITB) / 8) && !q.gone && !q.still); if (par) { par.gone = 1; X.scene.remove(par.mesh); par.mesh.geometry.dispose(); } } }
+    ghostHits(out);
     if (out.n && X.dcN) decalCheck();
     if (out.fall > 400) FX.snd('rumble'); };
   FX.hit = (h, hot) => { if (!X) return; if (!hot && h.y > 0) decal(h); puff(hot ? 3 : 1, h.px + h.nx * .1, h.py + h.ny * .1, h.pz + h.nz * .1, h.nx * 2 + rs(1), h.ny * 2 + 1, h.nz * 2 + rs(1), hot ? 1 : .5); if (hot || Math.random() < .4) puff(3, h.px, h.py, h.pz, h.nx * 4 + rs(3), h.ny * 4 + 2, h.nz * 4 + rs(3), 1); };
@@ -830,7 +902,7 @@
   function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
   function renderFrame(dt, noDraw) {
     X.t += dt; const cam = X.camera, playing = scr === 'play' && G;
-    const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); const T2 = PF ? performance.now() : 0;
+    const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); bodyRemesh(LITE ? 2 : 4); const T2 = PF ? performance.now() : 0;
     if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
     stepBodies(dt); const T4 = PF ? performance.now() : 0; stepDebris(dt); stepParts(dt); stepFx(dt); if (PF) { const T5 = performance.now(); PF.mesh = Math.max(PF.mesh || 0, T1 - T0); PF.vre = Math.max(PF.vre || 0, T2 - T1); PF.sync = Math.max(PF.sync || 0, T3 - T2); PF.bod = Math.max(PF.bod || 0, T4 - T3); PF.fx = Math.max(PF.fx || 0, T5 - T4); }
     if (playing) { const v = ME.veh, sh = X.shake; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF;
