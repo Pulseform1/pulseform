@@ -124,7 +124,7 @@
     // hit marker when your shot lands on a player, red for a headshot; a red edge when you are hit
     if (G.hm > 0) { G.hm -= 1 / 60; g.strokeStyle = G.hmH ? '#ff4a3a' : '#fff'; g.lineWidth = 3; g.beginPath(); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { g.moveTo(640 + a * 8, 360 + b * 8); g.lineTo(640 + a * 17, 360 + b * 17); } g.stroke(); }
     if (G.hurtT > 0) { G.hurtT -= 1 / 60; const gr = g.createRadialGradient(640, 360, 220, 640, 360, 720); gr.addColorStop(0, 'rgba(200,20,20,0)'); gr.addColorStop(1, 'rgba(200,20,20,' + (G.hurtT * .9) + ')'); g.fillStyle = gr; g.fillRect(V.x0, V.y0, V.x1 - V.x0, V.y1 - V.y0); }
-    if (!G.over && !paused) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } else { const sp = 6 + ME.chg * 10; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(640 + a * sp, 360 + b * sp); g.lineTo(640 + a * (sp + 8), 360 + b * (sp + 8)); } g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } }
+    if (!G.over && !paused && !ME.crash) { g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; if (v) { g.beginPath(); g.arc(640, 360, 13, 0, TAU); g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } else { const sp = 6 + ME.chg * 10; g.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { g.moveTo(640 + a * sp, 360 + b * sp); g.lineTo(640 + a * (sp + 8), 360 + b * (sp + 8)); } g.stroke(); g.fillStyle = '#fff'; g.fillRect(639, 359, 2, 2); } }
     // top left: cash and score
     box2(g, LT, T, 250, 76, .6); tx(g, money(SV.cash + S.cash), LT + 16, T + 22, 24, '#ffd76a', 'left'); tx(g, S.n.toLocaleString('en-US') + ' blocks', LT + 16, T + 54, 17, '#fff', 'left');
     if (G.combo > 1) { const k = cl(G.comboT / 3, 0, 1); tx(g, 'x' + (1 + (G.combo - 1) * .1).toFixed(1), LT + 270, T + 30, 30 + Math.min(14, G.combo), '#ff9a3a', 'left'); bar(g, LT + 270, T + 56, 90, 6, k, '#ff9a3a'); }
@@ -157,7 +157,8 @@
     // prompts in the middle
     if (!G.over && !paused) { const nv = !v && !ME.dead ? nearVeh() : null; if (nv) { box2(g, 540, 440, 200, 40, .65); tx(g, 'E   ' + vc(nv).n.toUpperCase(), 640, 461, 18, '#ffd76a'); }
       if (v && v.k === 'jet') { if (FX.warn) tx(g, 'TURN BACK', 640, 250, 34, '#ff5a3a'); else if (v.air && v.pitch < -.1 && v.y - Math.max(topAt(v.x, v.z, v.y), SEA) < 30 && Math.sin(G.t * 14) > 0) tx(g, 'PULL UP', 640, 250, 34, '#ff5a3a'); else if (!v.air && v.sp < 2) tx(g, 'Hold W to take off', 640, 250, 22, '#fff'); }
-      if (ME.dead) { tx(g, 'KNOCKED OUT', 640, 300, 44, '#ff6a5a'); tx(g, 'Back at base in ' + Math.ceil(ME.dead), 640, 346, 18, '#fff', 'center', true); }
+      if (ME.dead && ME.crash) { tx(g, ME.crash.n.toUpperCase() + ' WRECKED', 640, 150, 40, '#ff6a5a'); tx(g, ME.crash.why, 640, 192, 18, '#ffd76a'); tx(g, 'Respawning in ' + Math.ceil(ME.dead), 640, 222, 16, '#fff', 'center', true); }
+      else if (ME.dead) { tx(g, 'KNOCKED OUT', 640, 300, 44, '#ff6a5a'); tx(g, 'Back at base in ' + Math.ceil(ME.dead), 640, 346, 18, '#fff', 'center', true); }
       for (const c of G.calls) if (c.k === 'orbital') tx(g, 'ORBITAL STRIKE IN ' + Math.max(0, c.t).toFixed(1), 640, 210, 24, '#ffd76a'); }
     toasts.forEach((q, i) => { const a = cl(q.t, 0, 1); g.globalAlpha = a; const w = Math.min(760, 40 + q.s.length * 9.6); box2(g, 640 - w / 2, V.y1 - 150 - i * 40, w, 34, .7, 10); tx(g, q.s, 640, V.y1 - 132 - i * 40, 16, '#fff', 'center', true); g.globalAlpha = 1; });
     if (G.over) drawReport(g); else if (wpnOpen) drawWpn(g); else if (spawnOpen) drawSpawn(g); else if (paused) drawPause(g); else if (TC.on) drawTouch(g);
