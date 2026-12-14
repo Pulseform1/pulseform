@@ -82,9 +82,31 @@ function loadSave() {
   if (!s) { s = readCopy(SAVE_BAK); if (s) saveRecovered = true; }
   S = fillDefaults(defSave(), s || {});
   // sanity: numbers stay numbers and in range, so a damaged save can't break the game
-  S.credits = Math.max(0, Math.floor(+S.credits || 0)); S.xp = Math.max(0, +S.xp || 0); S.lvl = cl(Math.floor(+S.lvl || 1), 1, LEVEL_MAX);
-  for (const k of Object.keys(S.owned)) if (!Array.isArray(S.owned[k])) S.owned[k] = defSave().owned[k] || [];
+  const num = (v, lo = 0, hi = Infinity) => { v = +v; return Number.isFinite(v) ? cl(v, lo, hi) : lo; }, D = defSave();
+  S.credits = Math.floor(num(S.credits, 0, 1e12)); S.xp = num(S.xp, 0, 1e12); S.lvl = Math.floor(num(S.lvl, 1, LEVEL_MAX));
+  for (const k of Object.keys(S.st)) S.st[k] = num(S.st[k], 0, 1e15);
+  for (const k of Object.keys(S.mast)) S.mast[k] = num(S.mast[k], 0, 1e9);
+  // owned lists: arrays of ids that always hold the free starter item, so the equipped slot can never be empty
+  for (const k of Object.keys(D.owned)) { const l = Array.isArray(S.owned[k]) ? S.owned[k].filter(x => typeof x === 'string') : []; for (const f of D.owned[k]) if (!l.includes(f)) l.unshift(f); S.owned[k] = [...new Set(l)]; }
   for (const k of ['bl', 'sc', 'tr', 'sk', 'ch', 'av', 'bn']) if (!S.owned[k].includes(S.eq[k])) S.eq[k] = S.owned[k][0];
+  if (!Array.isArray(S.titles) || !S.titles.includes('t0')) S.titles = ['t0'].concat(Array.isArray(S.titles) ? S.titles : []);
+  if (!S.titles.includes(S.eq.title)) S.eq.title = 't0';
+  // headquarters room levels are 0..5 (the menus draw one pip per level)
+  for (const k of Object.keys(D.hq)) if (typeof D.hq[k] === 'number') S.hq[k] = Math.floor(num(S.hq[k], 0, 5));
+  for (const k of ['ownLight', 'ownFurn']) { S.hq[k] = S.hq[k].filter(x => typeof x === 'string'); if (!S.hq[k].includes(D.hq[k][0])) S.hq[k].unshift(D.hq[k][0]); }
+  if (!S.hq.ownLight.includes(S.hq.light)) S.hq.light = 'cyan'; if (!S.hq.ownFurn.includes(S.hq.furn)) S.hq.furn = 'f0';
+  // settings: a known quality and numbers in range
+  if (!['low', 'medium', 'high', 'ultra'].includes(S.set.q)) S.set.q = D.set.q;
+  S.set.vol = num(S.set.vol, 0, 1); S.set.music = num(S.set.music, 0, 1); S.set.sens = num(S.set.sens, .3, 2.5);
+  for (const k of Object.keys(S.recs)) if (!Array.isArray(S.recs[k])) S.recs[k] = [];
+  // older builds stored the Time Trial score in trialBest; it now counts targets (what its achievements say), so recover that from the records
+  if (S.st.trialBest > 150) S.st.trialBest = S.recs.trial.reduce((m, r) => Math.max(m, parseInt(r && r.l, 10) || 0), 0);
+  for (const k of Object.keys(S.best)) if (!S.best[k] || typeof S.best[k] !== 'object') delete S.best[k];
+  for (const k of ['trophies', 'bosses', 'coll']) if (!Array.isArray(S[k])) S[k] = [];
+  if (typeof S.name !== 'string' || !S.name.trim()) S.name = 'Agent'; else S.name = S.name.slice(0, 16);
+  // challenge lists from a damaged or older save: roll fresh ones
+  for (const kind of ['daily', 'weekly']) { const sl = S[kind]; if (!Array.isArray(sl.list) || sl.list.some(c => !c || typeof c.k !== 'string' || !(c.g > 0) || typeof c.n !== 'string')) S[kind] = D[kind]; }
+  rollChallenges('daily'); rollChallenges('weekly');
 }
 let saveT = 0;
 function save(now) {
@@ -93,6 +115,6 @@ function save(now) {
   saveT = 0;
 }
 const saveSoon = () => { saveT = Math.max(saveT, .01); };
-function addCredits(n, why) { n = Math.max(0, Math.round(n)); S.credits += n; S.st.credEarned += n; saveSoon(); return n; }
-function spend(n) { if (S.credits < n) return false; S.credits -= n; S.st.credSpent += n; saveSoon(); return true; }
+function addCredits(n, why) { n = Math.max(0, Math.round(+n || 0)); S.credits += n; S.st.credEarned += n; saveSoon(); return n; }
+function spend(n) { n = Math.round(+n); if (!Number.isFinite(n) || n < 0 || S.credits < n) return false; S.credits -= n; S.st.credSpent += n; saveSoon(); return true; }
 const LEVEL_MAX = 8000;

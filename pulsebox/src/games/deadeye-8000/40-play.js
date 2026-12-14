@@ -8,7 +8,7 @@ const blasterStats = id => { const b = BBY[id] || BLASTERS[0], up = hqPerk('upgr
 function startLevel(L, mode = 'campaign', opts = {}) {
   validateLevel(L);
   if (PLAY) endPlayObjects();
-  buildWorld(L);
+  freeLevelGpu(); buildWorld(L);
   const bl = opts.blaster || S.eq.bl;
   PLAY = { L, mode, opts, bl, B: blasterStats(bl), t: 0, real: 0, state: 'intro', introT: 0, objs: [], proj: [], shots: 0, hits: 0, misses: 0, streak: 0, bestStreak: 0, score: 0,
     yaw: 0, pitch: -.06, zk: 0, cd: 0, kick: 0, sway: { x: 0, y: 0 }, ammo: L.ammo || Infinity, timeLeft: L.time0 || 0, nextSwitch: 0, escapes: 0, friendHits: 0, weakHits: 0, coreFound: false,
@@ -24,7 +24,7 @@ function startLevel(L, mode = 'campaign', opts = {}) {
   if (L.core) { const c = coreModel(); c.position.set(L.core.x, L.core.y, L.core.z); G.world.add(c); P.coreObj = { g: c, hits: c.userData.hits, alive: true, isCore: true, t: { k: 'core' } }; }
   if (L.boss) { const bm = bossModel(L.boss); bm.position.set(L.boss.x, L.boss.y, L.boss.z); bm.rotation.y = L.boss.kind === 'dragon' ? PI : 0; /* face the perch (the wyrm is built head-first along -z) */ if (G.q.props >= .6) outlineObj(bm, 1.03); G.world.add(bm); P.boss = { g: bm, B: L.boss, cores: bm.userData.cores, parts: bm.userData.parts, left: L.boss.cores, cycle: 0, phase: 1, orbT: 4, hitT: 0, dead: false }; }
   // the blaster in your hands
-  if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); }
+  if (G.vm) { G.cam.remove(G.vm); dropDyn(G.vm); freeTree(G.vm); }
   G.vm = blasterModel(BBY[bl] || BLASTERS[0], S.eq.sk, S.eq.ch); G.vm.scale.setScalar(.55); G.vm.rotation.set(0, PI / 2 + .05, 0); G.vm.position.set(.3, -.27, -.72); G.cam.add(G.vm); { const mz = G.vm.userData.muzzle, mf = M('cone', new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }), mz.x + .07, mz.y, 0, .08, .18, .08, 0, 0, -PI / 2); mf.visible = false; G.vm.add(mf); G.vm.userData.mf = (BBY[bl] || BLASTERS[0]).frame === 'arc' ? null : mf; }
   P.ready = true; clearSight(P.objs, true);
   G.cam.clearViewOffset(); G.cam.position.set(0, L.perchH, 0); G.cam.fov = 62; G.cam.updateProjectionMatrix();
@@ -84,8 +84,15 @@ function clearSight(objs, withBoss) {
   return gone;
 }
 // take a target (and its cover) out of the world for good: Endless, Time Trial and Practice reuse the field
-function dropObj(o) { G.world.remove(o.g); if (o.cm) { G.world.remove(o.cm); o.cm = null; } o.coverOn = false; }
+function dropObj(o) { G.world.remove(o.g); freeTree(o.g, true); if (o.cm) { G.world.remove(o.cm); o.cm = null; } o.coverOn = false; }
 function endPlayObjects() { hudHide(); if (document.pointerLockElement) document.exitPointerLock(); }
+// GPU memory: geometries built for one level (the blaster in your hands, baked target parts, targets already removed from the world) are freed
+// when the level goes, so a long session doesn't pile them up. Shared shapes from geo() are kept. (Freeing is safe: three.js re-uploads on next use.)
+function freeTree(root, keepBaked) { if (!root) return; const keep = new Set(Object.values(GEOS).concat(keepBaked ? Object.values(BAKED) : [])); root.traverse(o => { if (o.geometry && !keep.has(o.geometry)) o.geometry.dispose(); }); }
+function freeLevelGpu() {
+  const keep = new Set(Object.values(GEOS)); for (const g of Object.values(BAKED)) if (g && g.dispose && !keep.has(g)) g.dispose();
+  if (PLAY) for (const o of PLAY.objs) if (o.g && !o.g.parent) freeTree(o.g);
+}
 function dropDyn(root) { G.dyn = G.dyn.filter(o => { let p = o; while (p) { if (p === root) return false; p = p.parent; } return true; }); }
 /* ---------- input ---------- */
 let DE_LOCK = null;
@@ -122,7 +129,8 @@ function bindPlayInput() {
   addEventListener('pointerup', up); addEventListener('pointercancel', e => { if (e.pointerId === IN.pid) { IN.cancel = true; endHold(); } if (e.pointerId === IN.dragPid) IN.dragPid = null; });
   addEventListener('keydown', e => {
     if (!PLAY) return;
-    if (e.code === 'Escape' && PLAY.state === 'aim') { if (IN.hold) { IN.cancel = true; endHold(); } else pauseGame(); }
+    // Esc (without pointer lock: with it the browser takes the key and pointerlockchange pauses). Stop here so the menu's Esc handler doesn't close the new pause popup at once
+    if (e.code === 'Escape' && PLAY.state === 'aim') { if (IN.hold) { IN.cancel = true; endHold(); } else pauseGame(); e.stopImmediatePropagation(); return; }
     if ((e.code === 'Space' || e.code === 'KeyF') && PLAY.state === 'aim' && !IN.hold && !e.repeat) { e.preventDefault(); beginHold('key', 0, 0); }
     if ((e.code === 'KeyP') && PLAY.state === 'aim') pauseGame();
     // arrow keys / WASD nudge the aim (fine aim for trackpads)
@@ -138,7 +146,7 @@ function bindPlayInput() {
     pauseGame();
   });
 }
-function beginHold(pid, x, y) { if (!PLAY || PLAY.state !== 'aim' || PLAY.cd > 0 || PLAY.ammo <= 0) { if (PLAY && PLAY.ammo <= 0) SFX('empty'); return; } IN.hold = true; IN.holdT = 0; IN.pid = pid; IN.lx = x; IN.ly = y; IN.cancel = false; SFX('zoomIn'); $('fireBtn') && $('fireBtn').classList.add('held'); $('cancelBtn') && $('cancelBtn').classList.add('show'); }
+function beginHold(pid, x, y) { if (!PLAY || PLAY.state !== 'aim' || PLAY.ended || PLAY.cd > 0 || PLAY.ammo <= 0) { if (PLAY && PLAY.ammo <= 0) SFX('empty'); return; } IN.hold = true; IN.holdT = 0; IN.pid = pid; IN.lx = x; IN.ly = y; IN.cancel = false; SFX('zoomIn'); $('fireBtn') && $('fireBtn').classList.add('held'); $('cancelBtn') && $('cancelBtn').classList.add('show'); }
 function endHold() {
   if (!IN.hold) return; IN.hold = false; IN.pid = null; $('fireBtn') && $('fireBtn').classList.remove('held'); const cb = $('cancelBtn'); if (cb) cb.classList.remove('show', 'on');
   if (IN.cancel) { IN.cancel = false; SFX('zoomOut'); return; }
@@ -465,12 +473,13 @@ function checkWin() {
   else if (L.mission === 'tourney') { if (P.round >= 3) { const tt = tourneyTotals(); if (tt.me >= tt.rival) won = true; else return failLevel(`The rival bots won ${fmt(tt.rival)} to ${fmt(tt.me)}.`); } }
   else if (L.mission === 'defend') won = P.spawnI >= L.waves.length && P.objs.every(o => !o.alive || o.t.k !== 'crawler');
   else won = remainingNeeded() === 0;
-  if (won) { P.ended = true; setTimeout(() => winLevel(), L.mission === 'boss' ? 1600 : P.killcam ? 900 : 500); return; }
+  // the results wait a moment for the kill camera; the timer only finishes this same level (not one restarted meanwhile)
+  if (won) { P.ended = true; IN.hold = false; setTimeout(() => winLevel(P), L.mission === 'boss' ? 1600 : P.killcam ? 900 : 500); return; }
   if (P.ammo <= 0 && P.ammo !== Infinity && !P.proj.length && remainingNeeded() > 0 && P.mode !== 'practice') failLevel('Out of shots.');
 }
-function failLevel(why) { const P = PLAY; if (!P || P.ended) return; P.ended = true; P.state = 'end'; IN.hold = false; SFX('fail'); music('menu'); setTimeout(() => showResults(false, why), 700); }
-function winLevel() {
-  const P = PLAY; if (!P || P.state === 'end') return; P.state = 'end'; IN.hold = false; SFX('win'); music('menu');
+function failLevel(why) { const P = PLAY; if (!P || P.ended) return; P.ended = true; P.state = 'end'; IN.hold = false; SFX('fail'); music('menu'); setTimeout(() => { if (PLAY === P) showResults(false, why); }, 700); }
+function winLevel(P0) {
+  const P = PLAY; if (!P || P.state === 'end' || (P0 && P0 !== P)) return; P.state = 'end'; IN.hold = false; SFX('win'); music('menu');
   const res = computeResults(true); showResults(true, '', res);
 }
 function computeResults(won) {
@@ -484,7 +493,7 @@ function shake(k) { SHAKE.k = Math.min(1.5, SHAKE.k + k); }
 function popAt(p, txt, col, size) { const v = p.clone().project(G.cam); if (v.z > 1) return; popText(txt, (v.x + 1) / 2 * G.viewW, (1 - v.y) / 2 * G.viewH - 20, col, size); }
 function showMsg(t) { PLAY.msg = t; PLAY.msgT = 2.6; const el = $('hudMsg'); if (el) { el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); } }
 function flashScreen(c) { const el = $('hudFlash'); if (!el) return; el.style.background = c; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
-function pauseGame() { if (!PLAY || PLAY.state !== 'aim') return; PLAY.state = 'paused'; showPause(); }
+function pauseGame() { if (!PLAY || PLAY.state !== 'aim' || PLAY.ended) return; PLAY.state = 'paused'; if (IN.hold) { IN.cancel = true; endHold(); } showPause(); if (document.pointerLockElement) document.exitPointerLock(); }   // free the mouse so the pause menu can be clicked
 function resumeGame() { if (!PLAY) return; PLAY.state = 'aim'; closeModal(); if (DE_LOCK) DE_LOCK(); }
 /* ---------- the overlay: scope, crosshair, hit markers ---------- */
 function drawOverlay() {
