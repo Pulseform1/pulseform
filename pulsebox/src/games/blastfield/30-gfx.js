@@ -328,19 +328,22 @@
     if (out.fall > 400) FX.snd('rumble'); };
   FX.hit = (h, hot) => { if (!X) return; if (!hot && h.y > 0) decal(h); puff(hot ? 3 : 1, h.px + h.nx * .1, h.py + h.ny * .1, h.pz + h.nz * .1, h.nx * 2 + rs(1), h.ny * 2 + 1, h.nz * 2 + rs(1), hot ? 1 : .5); if (hot || Math.random() < .4) puff(3, h.px, h.py, h.pz, h.nx * 4 + rs(3), h.ny * 4 + 2, h.nz * 4 + rs(3), 1); };
   // kind 0 cutter (thin, red-orange), 1 lance (thick, cyan), 2 orbital (huge, white-gold), 3 a bullet's tracer
-  const BEAMC = [['#ff7a3a', .07], ['#6ff0ff', .7], ['#fff0b0', 2.2], ['#ffe9a0', .025]];
+  const BEAMC = [['#ff7a3a', .07], ['#6ff0ff', .7], ['#fff0b0', 2.2], ['#ffe9a0', .025], ['#ffb04a', .02], ['#ffffff', .07], ['#ff6a2a', .03]];
+  const TRF = { 3: ['#ffc66a', 1], 4: ['#ffb04a', 1.8], 5: ['#fff3c0', 2], 6: ['#ff8a3a', 1.2] };
   FX.beam = (a, b, kind, life) => { if (!X) return; let m = X.beams.find(q => q.t <= 0); if (!m) { if (X.beams.length > 22) return; const mk = () => new THREE.Mesh(X.gCyl, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false })); m = { g: new THREE.Group(), t: 0 }; m.core = mk(); m.glow = mk(); m.g.add(m.core, m.glow); X.scene.add(m.g); X.beams.push(m); }
     const c = BEAMC[kind], len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); m.g.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m.g.lookAt(b[0], b[1], b[2]); m.len = len; m.w = c[1]; m.core.material.color.set('#ffffff'); m.glow.material.color.set(c[0]); m.glow.material.opacity = .45; m.t = m.max = life; m.g.visible = true; m.kind = kind;
     if (kind === 1 || kind === 2) { X.shake = Math.max(X.shake, kind === 2 ? 1 : .5); X.flash.position.set(b[0], b[1] + 2, b[2]); X.flash.intensity = 4; X.flash.distance = 60; } };
   // your own shots start at the gun's muzzle (not the middle of the screen), with a flash there
   // the world point at the end of the gun in your hands (null when it isn't showing)
-  FX.muzzle = () => { if (!X || !X.gun || !X.gun.visible) return null; X.camera.updateMatrixWorld(true); const sh = WPN[curW()].shape, gm = X.gunS[sh].children[0], gg = gm.geometry; if (!gg.boundingBox) gg.computeBoundingBox(); const bb = gg.boundingBox;
+  FX.muzzle = () => { if (!X || !X.gun || !X.gun.visible) return null; X.camera.updateMatrixWorld(true); const gm = X.gunM[curW()].children[0], gg = gm.geometry; if (!gg.boundingBox) gg.computeBoundingBox(); const bb = gg.boundingBox;
     if (gg.userData.mzY === undefined) { let fy = 0, n = 0; const P = gg.attributes.position.array; for (let i = 0; i < P.length; i += 3) if (P[i + 2] < bb.min.z + .06) { fy += P[i + 1]; n++; } gg.userData.mzY = n ? fy / n : (bb.min.y + bb.max.y) / 2; }
     const p = gm.localToWorld((X.mzv || (X.mzv = new THREE.Vector3())).set((bb.min.x + bb.max.x) / 2, gg.userData.mzY, bb.min.z - .02)); return [p.x, p.y, p.z]; };
-  FX.mflash = p => { if (!X.mz) { X.mz = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowTex, color: '#ffc66a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); X.mz.renderOrder = 999; X.scene.add(X.mz); }
-    X.mz.position.set(p[0], p[1], p[2]); X.mz.scale.setScalar(.22 + Math.random() * .14); X.mz.material.rotation = Math.random() * 6; X.mz.visible = true; X.mzT = .05; X.flash.position.set(p[0], p[1], p[2]); X.flash.intensity = Math.max(X.flash.intensity, 1.2); X.flash.distance = Math.max(X.flash.distance, 7); };
+  FX.mflash = (p, col, sc) => { if (!X.mz) { X.mz = new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowTex, color: '#ffc66a', transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false })); X.mz.renderOrder = 999; X.scene.add(X.mz); }
+    X.mz.position.set(p[0], p[1], p[2]); X.mz.material.color.set(col || '#ffc66a'); X.mz.scale.setScalar((.22 + Math.random() * .14) * (sc || 1)); X.mz.material.rotation = Math.random() * 6; X.mz.visible = true; X.mzT = .05; X.flash.position.set(p[0], p[1], p[2]); X.flash.intensity = Math.max(X.flash.intensity, 1.2); X.flash.distance = Math.max(X.flash.distance, 7); };
   // your own shots start at the gun's muzzle (not the middle of the screen), with a flash there
-  FX.tracer = (a, b) => { if (X && X.gun && X.gun.visible) { const c = X.camera.position; if (Math.hypot(a[0] - c.x, a[1] - c.y, a[2] - c.z) < .6) { const m = FX.muzzle(); if (m) { a = m; FX.mflash(m); } } } FX.beam(a, b, 3, .05); };
+  FX.tracer = (a, b, kind) => { kind = kind || 3; const tf = TRF[kind] || TRF[3]; if (X && X.gun && X.gun.visible) { const c = X.camera.position; if (Math.hypot(a[0] - c.x, a[1] - c.y, a[2] - c.z) < .6) { const m = FX.muzzle(); if (m) { a = m; FX.mflash(m, tf[0], tf[1]); if (kind === 4 || kind === 5) for (let i = 0; i < 3; i++) puff(1, m[0], m[1], m[2], rs(.6), .6 + Math.random() * .6, rs(.6), .35); } } }
+    FX.beam(a, b, kind, kind === 5 ? .35 : kind === 4 ? .07 : .05); if (kind === 5 && X) { puff(3, b[0], b[1], b[2], 0, 2, 0, 1.6); X.shake = Math.max(X.shake, .25); } };
+  FX.glowAt = (col, sc) => { const m = FX.muzzle(); if (m) FX.mflash(m, col, sc); };
   FX.mark = (x, y, z, t, r) => { if (!X) return; let m = X.marks.find(q => q.t <= 0); if (!m) { m = { mesh: new THREE.Mesh(X.gRing, new THREE.MeshBasicMaterial({ color: '#ff5a2a', transparent: true, depthTest: false, side: THREE.DoubleSide, fog: false })), t: 0 }; m.mesh.rotation.x = -Math.PI / 2; X.scene.add(m.mesh); X.marks.push(m); } m.mesh.position.set(x, y + .2, z); m.r = r; m.t = m.max = t; m.mesh.visible = true; };
   FX.splash = (x, y, z, s) => { if (!X) return; for (let i = 0; i < 10 * s + 3; i++) puff(4, x + rs(s), y + .1, z + rs(s), rs(3 * s), 4 + Math.random() * 7 * s, rs(3 * s), .8 + s); };
   FX.kick = a => { if (X) { X.shake = Math.max(X.shake, a * .35); X.rec = Math.min(1, (X.rec || 0) + a * .6); } };
@@ -393,7 +396,7 @@
     const extra = {};
     const cat = ['#2c4058', '#5a3418', '#124a52'], cat2 = ['#5d7fa6', '#c86a2a', '#2fb8c4']; X.wthumbs = {};
     const px = new Uint8Array(W2 * H2 * 4), sh = X.renderer.shadowMap.enabled, oc = X.renderer.getClearColor(new THREE.Color()).clone(), oa = X.renderer.getClearAlpha(); X.renderer.shadowMap.enabled = false; X.renderer.setClearColor(0x000000, 0);
-    for (const k in WPN) { const w = WPN[k], g = new THREE.Group(), gm = new THREE.Mesh(X.gunS[w.shape].children[0].geometry, X.gunS[w.shape].children[0].material); g.add(gm); if (extra[k]) extra[k](g); g.rotation.y = -1.95; g.rotation.x = .12; sc.add(g);
+    for (const k in WPN) { const w = WPN[k], g = new THREE.Group(), gm = new THREE.Mesh(X.gunM[k].children[0].geometry, X.gunM[k].children[0].material); g.add(gm); if (extra[k]) extra[k](g); g.rotation.y = -1.95; g.rotation.x = .12; sc.add(g);
       cam.position.set(0, .35, 3.1); cam.lookAt(0, -.02, 0); X.renderer.setRenderTarget(rt); X.renderer.clear(); X.renderer.render(sc, cam); X.renderer.readRenderTargetPixels(rt, 0, 0, W2, H2, px); X.renderer.setRenderTarget(null); sc.remove(g);
       const big = document.createElement('canvas'); big.width = W2; big.height = H2; const bg = big.getContext('2d'), im = bg.createImageData(W2, H2); for (let y = 0; y < H2; y++) im.data.set(px.subarray((H2 - 1 - y) * W2 * 4, (H2 - y) * W2 * 4), y * W2 * 4); bg.putImageData(im, 0, 0);
       const c = document.createElement('canvas'); c.width = 320; c.height = 192; const g2 = c.getContext('2d'), gr = g2.createRadialGradient(170, 80, 10, 160, 96, 210); gr.addColorStop(0, cat2[w.shape]); gr.addColorStop(1, cat[w.shape]); g2.fillStyle = gr; g2.fillRect(0, 0, 320, 192);
@@ -554,6 +557,40 @@
     L.beam = voxModel(.02, -.08, -.24, -.8, .08, .12, .34, GP, S => {
       S.box(-.06, -.07, -.32, .06, .07, .3, (x, y) => Math.abs(x) > .05 && y < 0 ? 2 : 5); S.box(-.065, .06, -.3, .065, .085, .25, 6); S.cyl('z', 0, 0, .035, -.75, -.3, 2);
       for (let k = 0; k < 3; k++) S.cyl('z', 0, 0, .075, -.44 - k * .1, -.38 - k * .1, 6); S.box(-.035, -.22, .08, .035, -.06, .17, 1); });
+    // one model per weapon, all held the same way: barrel toward -z, stock toward +z
+    const WP = [null, '#4d5258', '#8a9097', '#c8682e', '#6b7650', '#e0ded7', '#5ff0ff!', '#2a2c30', '#8a6440', '#c9a23a', '#b33a2c', '#ff8a2e!', '#b07cff!', '#3a6ea8', '#ffd84a', '#5f8f3a', '#7dff6a!', '#ff4a3a!'];
+    L.w_rifle = L.rifle; L.w_rocket = L.tube; L.w_cutter = L.beam;
+    L.w_shotgun = voxModel(.02, -.07, -.24, -.76, .07, .12, .56, WP, S => {
+      S.cyl('z', 0, .035, .03, -.74, -.1, 7); S.cyl('z', 0, -.025, .03, -.74, -.1, 7); S.box(-.05, -.06, -.1, .05, .07, .26, 1); S.box(-.045, -.07, -.5, .045, -.04, -.22, 8);
+      for (let z = -.48; z < -.24; z += .06) S.box(-.05, -.072, z, .05, -.065, z + .02, 7); S.box(-.04, -.05, .26, .04, .05, .54, 8); S.box(-.045, -.07, .5, .045, .06, .55, 7);
+      for (let k = 0; k < 4; k++) S.box(.05, .0, -.02 + k * .05, .07, .04, .02 + k * .05, 10); S.fill(-.03, -.22, .08, .03, -.06, .18, 8, (x, y, z) => z > .1 + (-.06 - y) * .3 && z < .17 + (-.06 - y) * .3); S.box(-.012, .07, -.7, .012, .095, -.66, 9); });
+    L.w_sticky = voxModel(.02, -.12, -.24, -.66, .12, .2, .5, WP, S => {
+      S.cyl('z', 0, 0, .06, -.5, .3, 15); S.cyl('z', 0, 0, .09, -.64, -.5, 15, .06); S.cyl('z', 0, 0, .065, -.66, -.52, 7);
+      S.cyl('y', 0, -.08, .085, .04, .19, 16); S.cyl('y', 0, -.08, .095, .03, .06, 1); S.cyl('y', 0, -.08, .095, .17, .2, 1); for (const a of [0, 2.1, 4.2]) S.ell(Math.cos(a) * .07, .12, -.08 + Math.sin(a) * .07, .025, .025, .025, 16);
+      S.ell(.05, -.03, -.62, .025, .025, .025, 16); S.ell(-.04, .04, -.63, .02, .02, .02, 16); S.box(-.03, -.22, .08, .03, -.06, .18, 1); S.box(-.04, -.05, .3, .04, .05, .5, 1); });
+    L.w_sniper = voxModel(.02, -.06, -.26, -.98, .06, .2, .6, WP, S => {
+      S.cyl('z', 0, .01, .018, -.96, -.25, 7); S.box(-.03, -.015, -.98, .03, .035, -.9, 1); S.box(-.045, -.06, -.28, .045, .06, .24, 13); S.box(-.04, -.055, .24, .04, .05, .58, 7);
+      S.cyl('z', 0, .12, .03, -.2, .12, 7); S.cyl('z', 0, .12, .042, -.26, -.18, 7); S.cyl('z', 0, .12, .036, .1, .16, 7); S.box(-.008, .06, -.06, .008, .09, -.02, 1); S.box(-.008, .06, .06, .008, .09, .1, 1); S.ell(0, .12, -.265, .028, .028, .006, 6);
+      S.fill(-.03, -.24, .06, .03, -.06, .15, 7, (x, y, z) => z > .08 + (-.06 - y) * .3 && z < .15 + (-.06 - y) * .3); S.box(-.03, -.2, -.6, -.02, -.02, -.58, 2); S.box(.02, -.2, -.6, .03, -.02, -.58, 2); });
+    L.w_glaunch = voxModel(.02, -.12, -.24, -.6, .12, .14, .5, WP, S => {
+      S.cyl('z', 0, 0, .07, -.58, -.2, 1); S.cyl('z', 0, 0, .05, -.6, -.3, 7); S.cyl('z', 0, -.01, .105, -.2, .06, 3); for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; S.cyl('z', Math.cos(a) * .07, -.01 + Math.sin(a) * .07, .025, -.21, .07, 7); }
+      S.box(-.05, -.06, .06, .05, .06, .24, 1); S.box(-.045, -.05, .24, .045, .04, .48, 8); S.box(-.03, -.22, .1, .03, -.06, .2, 1); S.box(-.02, .07, -.5, .02, .11, -.44, 14); });
+    L.w_minigun = voxModel(.02, -.13, -.26, -.8, .13, .16, .44, WP, S => {
+      for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283; S.cyl('z', Math.cos(a) * .055, Math.sin(a) * .055, .018, -.78, -.12, 7); } S.cyl('z', 0, 0, .085, -.62, -.58, 2); S.cyl('z', 0, 0, .085, -.3, -.26, 2);
+      S.box(-.09, -.09, -.14, .09, .09, .26, 1); S.box(-.095, .02, -.1, .095, .05, .2, 3); S.box(.09, -.07, -.06, .13, .04, .16, 9); for (let z = -.04; z < .16; z += .04) S.box(.1, -.18, z, .12, -.07, z + .02, 14);
+      S.box(-.03, -.24, .05, .03, -.09, .14, 7); S.box(-.02, .09, -.04, .02, .15, .08, 7); });
+    L.w_charge = voxModel(.02, -.12, -.24, -.34, .12, .3, .3, WP, S => {
+      S.box(-.1, -.12, -.3, .1, .1, .1, (x, y, z) => (Math.floor((x + z + 1) / .05) % 2) ? 14 : 7); S.box(-.11, -.13, -.32, .11, -.1, .12, 7); S.ell(0, .12, -.2, .035, .025, .035, 17); S.box(-.012, .1, .02, .012, .28, .04, 2); S.ell(0, .29, .03, .018, .018, .018, 17);
+      S.box(-.08, -.05, -.33, .08, .05, -.31, 5); S.box(-.03, -.24, -.02, .03, -.12, .08, 1); });
+    L.w_mortar = voxModel(.02, -.12, -.24, -.36, .12, .34, .3, WP, S => {
+      S.box(-.1, -.14, -.25, .1, .1, .12, 15); S.box(-.08, -.06, -.27, .08, .06, -.25, 7); for (let k = 0; k < 3; k++) S.box(-.06 + k * .05, -.1, -.26, -.03 + k * .05, -.08, -.25, 14); S.ell(0, .02, -.26, .04, .04, .008, 16);
+      S.box(.05, .1, .0, .07, .33, .02, 7); S.ell(.06, .33, .01, .015, .015, .015, 10); S.box(-.11, -.1, -.1, -.1, .05, .05, 7); S.box(-.03, -.24, -.02, .03, -.14, .08, 1); });
+    L.w_lance = voxModel(.02, -.1, -.24, -.95, .1, .14, .44, WP, S => {
+      S.box(-.06, -.07, -.3, .06, .07, .3, 5); S.box(-.065, -.075, -.28, .065, -.06, .26, 9); for (const sg of [-1, 1]) S.box(sg * .025, -.035, -.93, sg * .065, .035, -.3, 5);
+      for (let k = 0; k < 5; k++) S.box(-.075, -.06, -.85 + k * .11, .075, .06, -.82 + k * .11, 12); S.cyl('z', 0, 0, .018, -.9, -.3, 12); S.box(-.035, -.22, .08, .035, -.06, .17, 1); S.box(-.03, .07, -.15, .03, .12, .1, 9); });
+    L.w_orbital = voxModel(.02, -.13, -.24, -.4, .13, .24, .3, WP, S => {
+      for (const sg of [-1, 1]) { S.cyl('z', sg * .055, 0, .05, -.36, .1, 1); S.ell(sg * .055, 0, -.37, .04, .04, .01, 17); } S.box(-.06, -.04, -.2, .06, .04, .02, 7); S.cyl('y', 0, .02, .02, .04, .14, 2); S.ell(0, .18, .02, .08, .015, .08, 5, (x, y) => y < .19);
+      S.box(-.03, -.24, -.02, .03, -.06, .08, 1); S.box(.06, .02, -.1, .08, .06, -.06, 14); });
     return L;
   }
   function guyGeo(col) { const c = new THREE.Color(col), d = c.clone().multiplyScalar(.68);
@@ -593,7 +630,8 @@
     const gun = X.gun = G3(); gun.scale.setScalar(.6); gun.position.set(.27, -.25, -.5); X.camera.add(gun);
     X.gunS = [VG.rifle, VG.tube, VG.beam].map(geo => { const g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); return g2; });
     X.gunTip = new THREE.Mesh(B1, Mm.cyan); X.gunTip.scale.setScalar(.05); X.gunTip.position.set(0, 0, -.78); X.gunS[2].add(X.gunTip);
-    for (const s of X.gunS) gun.add(s);
+    X.gunM = {}; for (const k in WPN) { const geo = VG['w_' + k], g2 = G3(), m = new THREE.Mesh(geo, X.vmatFor(geo.userData.vs)); g2.add(m); g2.visible = false; X.gunM[k] = g2; gun.add(g2); }
+    for (const s of X.gunS) { s.visible = false; }
   }
   function syncModels(dt) {
     const seen = new Set();
@@ -625,7 +663,7 @@
     if (playing) { const v = ME.veh, sh = X.shake; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF;
       if (v) { const c = VEH[v.k], d = fwd(ME.yaw, ME.pitch); let px = v.x - d[0] * c.cam, py = v.y + c.ch - d[1] * c.cam, pz = v.z - d[2] * c.cam; py = Math.max(py, topAt(px, pz, py + 2) + .6, SEA + .5); cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
       else { cam.position.set(ME.x + rs(sh) * .06, ME.y + (ME.dead ? .5 : 1.6) + rs(sh) * .06, ME.z + rs(sh) * .06); cam.rotation.set(ME.pitch + rs(sh) * .012 + (X.rec || 0) * .03, ME.yaw + rs(sh) * .012, ME.dead ? .5 : 0); cam.fov = lp(cam.fov, IN.sprint && IN.f > 0 ? 67 : 62, .15); }
-      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead; for (let i = 0; i < 3; i++) X.gunS[i].visible = i === w.shape; X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
+      cam.updateProjectionMatrix(); const w = WPN[curW()]; X.gun.visible = !v && !ME.dead; { const ck = curW(); for (const k in X.gunM) X.gunM[k].visible = k === ck; } X.gun.position.set(.3, -.27 - (ME.gnd ? Math.abs(Math.sin(X.t * 9)) * .012 * Math.min(1, Math.hypot(ME.vx, ME.vz) / 5) : 0), -.56 + (X.rec || 0) * .1); X.gun.rotation.x = (X.rec || 0) * .12; X.gunTip.scale.setScalar(.05 * (1 + ME.chg * 3 + ME.heat * 1.5));
       if (ME.jet && Math.random() < dt * 40) puff(2, ME.x, ME.y + .6, ME.z, rs(.6), -4, rs(.6), .5); }
     else { const a = X.t * .06 + 1; cam.position.set(128 + Math.cos(a) * 105, 46 + Math.sin(X.t * .1) * 6, 150 + Math.sin(a) * 105); cam.lookAt(128, 14, 150); cam.fov = 60; X.scene.fog.near = 140; X.scene.fog.far = 520; cam.updateProjectionMatrix(); X.gun.visible = false; }
     if (X.env && X.env.snow && Math.random() < 1) for (let i = 0, n = Math.round(dt * (LITE ? 30 : 70)); i < n; i++) puff(-1, cam.position.x + rs(28), cam.position.y + 10 + rs(4), cam.position.z + rs(28), rs(.6) + .4, -1.4, rs(.6), 1);

@@ -94,7 +94,7 @@ const GAME = {
   const rnd = () => { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return rs >>> 0; };
   const rf = () => rnd() / 4294967296;
   const ZONES = ['SOFT PINE', 'OLD OAK', 'CHERRY HEART', 'DEEP MAHOGANY', 'IRONWOOD', 'BLACK EBONY', 'STONEWOOD'];
-  const RINGS = [206, 412, 632, 866, 1114, 1375];
+  const RINGS = [170, 380, 610, 850, 1100, 1375];
   const WOODC = [[0, 0, 0], [206, 164, 104], [160, 110, 58], [170, 82, 50], [116, 50, 36], [112, 108, 100], [58, 50, 66], [66, 120, 124]];
   // nozzles: bought once, kept through rebirth, one fitted at a time. rate/speed/life/size/dmg scale the spray; pat picks its shape
   const NOZ = [
@@ -135,13 +135,21 @@ const GAME = {
     { n: 'INJECTOR', d: 'Stuck goo clings longer and digs deeper', c: 1200, g: 1.5 },
   ];
   const GUNS = ['TAPED LIGHTER', 'SPRAY CAN SPECIAL', 'RUSTY PIPE', 'GARAGE TORCH', 'SHOP BURNER', 'HEAT LANCE', 'TWIN-TANK ROASTER', 'TWIN SCORCHER', 'COIL REACTOR', 'SUN CANNON', 'HOLLOW KING', 'LOG ENDER', 'VOID ENGINE', 'STARFORGE', 'WORLD EATER'];
-  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 185, 240, 310, 400, 520, 680], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
-  const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]]];
+  const GTH = [0, 4, 10, 20, 34, 52, 75, 105, 140, 158, 190, 240, 295, 345, 395], GLEN = [9, 10, 12, 14, 16, 19, 23, 28, 33, 40, 52, 66, 78, 90, 104], GTHK = [3, 3, 3, 4, 4, 5, 6, 8, 9, 10, 12, 15, 18, 21, 24];
+  const FLAMES = [[[130, 24, 0], [255, 122, 14], [255, 224, 96]], [[14, 26, 130], [44, 124, 255], [176, 232, 255]], [[0, 86, 24], [64, 224, 64], [214, 255, 152]], [[66, 0, 116], [184, 64, 255], [242, 194, 255]], [[116, 0, 56], [255, 74, 174], [255, 204, 232]], [[0, 96, 100], [40, 230, 220], [220, 255, 250]], [[120, 70, 0], [255, 190, 30], [255, 250, 196]], [[40, 70, 120], [150, 214, 255], [244, 252, 255]], [[60, 100, 0], [170, 240, 20], [240, 255, 170]], [[130, 20, 40], [255, 110, 60], [255, 214, 120]], [[30, 10, 40], [110, 60, 150], [210, 180, 240]], [[110, 0, 20], [235, 30, 60], [255, 170, 180]], [[120, 50, 0], [255, 150, 0], [255, 226, 140]], [[0, 90, 60], [60, 230, 160], [210, 255, 235]], [[20, 70, 140], [90, 180, 255], [220, 245, 255]], [[70, 40, 120], [170, 130, 255], [235, 225, 255]], [[130, 40, 30], [255, 120, 90], [255, 215, 195]], [[40, 80, 0], [150, 255, 0], [230, 255, 160]], [[120, 20, 90], [255, 110, 210], [255, 215, 245]], [[90, 40, 10], [210, 110, 50], [255, 200, 150]], [[70, 80, 90], [190, 200, 212], [250, 252, 255]], [[5, 10, 50], [50, 70, 200], [160, 190, 255]], [[120, 20, 0], [255, 80, 0], [255, 190, 100]], [[20, 90, 90], [110, 230, 200], [230, 255, 245]], [[60, 0, 50], [160, 40, 140], [240, 170, 230]], [[100, 90, 0], [230, 220, 20], [255, 255, 190]], [[0, 70, 40], [30, 180, 110], [180, 255, 210]], [[90, 10, 0], [220, 60, 0], [255, 160, 40]], [[90, 120, 160], [200, 230, 255], [255, 255, 255]], [[0, 20, 30], [0, 110, 140], [120, 230, 255]], [[150, 0, 60], [255, 70, 150], [255, 240, 200]], null, null, null, null, null];
+  const FLN2 = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL', 'GOLD', 'ICE', 'LIME', 'SUNSET', 'SHADOW', 'RUBY', 'AMBER', 'MINT', 'SKY', 'LAVENDER', 'CORAL', 'TOXIC', 'BUBBLEGUM', 'COPPER', 'SILVER', 'MIDNIGHT', 'BLOOD ORANGE', 'SEAFOAM', 'PLUM', 'SULFUR', 'JADE', 'MAGMA', 'FROST', 'ABYSS', 'CANDY', 'RAINBOW', 'AURORA', 'COSMOS', 'PRISM', 'FIREFLY'], FRARE = [1, 1, 1, 1, 1, 1, 3, 3, 2, 2, 3, 2, 1, 1, 1, 2, 1, 2, 2, 2, 3, 2, 1, 1, 2, 1, 2, 2, 3, 3, 2, 5, 4, 5, 5, 4];
+  // the World Eater burns pure red, whatever rebirth colour you are on
+  const WE_RED = [[190, 20, 6], [255, 40, 16], [255, 130, 96]];
+  const hsl3 = (h, sat) => [hue(h, .32, sat), hue(h, .62, sat), hue(h + 20, .92, sat * .6)];
+  const ANIM = (i, t) => { const n = FLN2[i]; if (n === 'RAINBOW') return hsl3(t * 90, 1); if (n === 'AURORA') return hsl3(140 + Math.sin(t * .7) * 70, .9); if (n === 'COSMOS') return hsl3(250 + Math.sin(t * 1.3) * 40, .85);
+    if (n === 'PRISM') { const h = (t * 160) % 360; return [hue(h, .35, 1), hue(h + 120, .65, 1), hue(h + 240, .92, .5)]; } return Math.sin(t * 4) > .2 ? [[60, 70, 0], [200, 255, 60], [250, 255, 210]] : [[40, 30, 0], [150, 140, 20], [240, 230, 140]]; };
+  const FPAL = i => FLAMES[i] || ANIM(i, K.t);
+  const FCOL = () => ST.stage >= 14 ? WE_RED : S && S.fl >= 0 && S.fl < FLAMES.length ? FPAL(S.fl) : FLAMES[S ? S.rb % 6 : 0];
   const FLN = ['ORANGE', 'BLUE', 'GREEN', 'VIOLET', 'PINK', 'TEAL'];
 
   /* ---------- the save ---------- */
   let S = null, worldKey = -1;
-  const fresh = () => ({ c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0, perk: [0, 0, 0, 0, 0, 0], zt: 1, pk: '' });
+  const fresh = () => ({ fl: -1, fls: [], c: 0, life: 0, tot: 0, burned: 0, up: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], rb: 0, cores: 0, seed: 7 + (Math.random() * 1e6 | 0), x: CX, y: CY, mask: '', auto: 0, bought: 0, skin: 0, seen: 1, noz: [0], nz: 0, perk: [0, 0, 0, 0, 0, 0], zt: 1, pk: '' });
   function loadS() { const b = K.save.bh; S = Object.assign(fresh(), b && typeof b === 'object' ? b : {}); if (!Array.isArray(S.up)) S.up = fresh().up; if (!Array.isArray(S.perk)) S.perk = [0, 0, 0, 0, 0, 0]; while (S.up.length < UP.length) S.up.push(0); if (S.perk[2] > 0) { for (let n = 0; n < S.perk[2]; n++) S.cores += 2 + n * 2; S.perk[2] = 0; } K.save.bh = S; }
   const MW = GW >> 2, MH = GH >> 2;
   function packMask() {
@@ -292,7 +300,7 @@ const GAME = {
     for (let q = fn - 1; q >= 0; q--) {
       let l = pl[q] - dt; if (l <= 0) { fn--; px[q] = px[fn]; py[q] = py[fn]; pvx[q] = pvx[fn]; pvy[q] = pvy[fn]; pl[q] = pl[fn]; pm[q] = pm[fn]; PS[q] = PS[fn]; PK[q] = PK[fn]; PZ[q] = PZ[fn]; PD[q] = PD[fn]; continue; }
       // stuck goo: clings to the wood and keeps eating it; when the wood under it is gone it oozes on into the hole
-      if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { hurt(c, tc, FH[tc] * .45 * (PD[q] || 1) * (1 + S.up[12] * .05) * DRL); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { PS[q] = 0; pvx[q] = ((c % GW) - px[q]) * 14; pvy[q] = (((c / GW) | 0) - py[q]) * 14; } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
+      if (PS[q]) { const c = PS[q] - 1, tc = T[c]; if (tc && tc < ROCK) { if (!B[c] && rf() < .06) B[c] = 170; hurt(c, tc, FH[tc] * .05 * (PD[q] || 1) * (1 + S.up[12] * .05) * DRL); if (rf() < .015 && steam.length < 160) steam.push(px[q], py[q] - 1, 1); } else if (!tc) { let nc = -1; for (const o of [GW, -1, 1, -GW, GW - 1, GW + 1, -GW - 1, -GW + 1, 2 * GW, -2, 2, -2 * GW]) { const t2 = T[c + o]; if (t2 && t2 < ROCK) { nc = c + o; break; } } if (nc >= 0) { PS[q] = nc + 1; px[q] += ((nc % GW) - (c % GW)) * .5; py[q] += (((nc / GW) | 0) - ((c / GW) | 0)) * .5; } else { PS[q] = 0; pvx[q] = pvy[q] = 0; } } else PS[q] = 0; pl[q] = l; const cx = px[q] | 0, cy = py[q] | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (cy + dy) * GW + cx + dx; if (!T[j] && H[j] < 200) H[j] = 200; } continue; }
       const kq = PK[q]; if (kq === 3 && pm[q] - l > .32) { for (let m = 0; m < 5 && fn < FN; m++) { const a = Math.atan2(pvy[q], pvx[q]) + (m - 2) * .28, v = Math.hypot(pvx[q], pvy[q]) * .9; px[fn] = px[q]; py[fn] = py[q]; pvx[fn] = Math.cos(a) * v; pvy[fn] = Math.sin(a) * v; PS[fn] = 0; PK[fn] = 0; pl[fn] = pm[fn] = .5 + rf() * .3; PZ[fn] = 1; PD[fn] = 1.1; fn++; } l = 0; pl[q] = -1; continue; }
       if (kq < 6) { const gx = (px[q] - gx0) >> 2, gy = (py[q] - gy0) >> 2; if (gx >= 0 && gy >= 0 && gx < VX * VG && gy < VY * VG) { const k = (gy >> 1) * VX * VG + (gx >> 1), n = VSN[k]; if (n > 1) { pvx[q] += (VSX[k] / n - pvx[q]) * vk; pvy[q] += (VSY[k] / n - pvy[q]) * vk; } } }
       if (kq === 1) { pvx[q] *= .99; pvy[q] = pvy[q] * .99 + 150 * dt; } else if (kq === 2) { pvx[q] *= .995; pvy[q] = pvy[q] * .995 + 130 * dt; } else if (kq === 4) { pvx[q] *= .975; pvy[q] = pvy[q] * .975 + 45 * dt; } else if (kq === 6) { pvx[q] *= .997; pvy[q] *= .997; } else if (kq === 5) { const c = Math.cos(1.1 * dt), s2 = Math.sin(1.1 * dt), vx = pvx[q]; pvx[q] = (vx * c - pvy[q] * s2) * .99; pvy[q] = (vx * s2 + pvy[q] * c) * .99; } else { pvx[q] *= dg; pvy[q] = pvy[q] * dg - 8 * dt; }
@@ -300,7 +308,7 @@ const GAME = {
       const sub = Math.abs(pvx[q]) + Math.abs(pvy[q]) > 110 ? 3 : 1, sdt = dt / sub; let x = px[q], y = py[q];
       for (let s = 0; s < sub; s++) {
         let ax = x + pvx[q] * sdt, ay = y + pvy[q] * sdt; const ci = (ay | 0) * GW + (ax | 0), t = T[ci];
-        if (t) { hurt(ci, t, FH[t] * .8 * (PD[q] || 1) * DRL); l -= dt * .3; if (kq === 2) { mortarHit(x, y); l = 0; break; } if (kq === 6) { l -= dt * 2; } if ((kq === 0 || kq === 3 || kq === 4 || kq === 5 || kq === 7 || kq === 8) && t < ROCK && rf() < (.5 - fn / 3000) * ((NOZ[S.nz] || NOZ[0]).stick) * (.25 + .9 * VI)) { PS[q] = ci + 1; l = Math.max(l, (.45 + rf() * .6) * (1 + S.up[12] * .08)); pm[q] = Math.max(pm[q], l); splat(x, y, pvx[q], pvy[q]); pvx[q] = pvy[q] = 0; break; } if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
+        if (t) { hurt(ci, t, FH[t] * .8 * (PD[q] || 1) * DRL); l -= dt * .3; if (kq === 2) { mortarHit(x, y); l = 0; break; } if (kq === 6) { l -= dt * 2; } if ((kq === 0 || kq === 3 || kq === 4 || kq === 5 || kq === 7 || kq === 8) && t < ROCK && rf() < (.5 - fn / 3000) * ((NOZ[S.nz] || NOZ[0]).stick) * (.25 + .9 * VI)) { PS[q] = ci + 1; l = Math.max(l, (fn < 2200 ? 3.4 + rf() * 2.2 : 1.6 + rf()) * (1 + S.up[12] * .08)); pm[q] = Math.max(pm[q], l); splat(x, y, pvx[q], pvy[q]); pvx[q] = pvy[q] = 0; break; } if (!T[(y | 0) * GW + (ax | 0)]) { ay = y; pvy[q] = 0; pvx[q] *= .6; } else if (!T[(ay | 0) * GW + (x | 0)]) { ax = x; pvx[q] = 0; pvy[q] *= .6; } else { ax = x; ay = y; pvx[q] *= .15; pvy[q] *= .15; } }
         x = ax; y = ay;
       }
       px[q] = x; py[q] = y; pl[q] = l; const hv = 120 + 135 * (l / pm[q]), cx = x | 0, cy = y | 0, tr = th + 1;
@@ -353,7 +361,7 @@ const GAME = {
     }
     for (let k = debris.length - 1; k >= 0; k--) { const d = debris[k]; d.l -= dt; d.vy += 90 * dt; const nx2 = d.x + d.vx * dt, ny2 = d.y + d.vy * dt; if (solid(nx2, ny2)) { d.vx *= .4; d.vy = 0; } else { d.x = nx2; d.y = ny2; } if (d.l <= 0) { debris[k] = debris[debris.length - 1]; debris.pop(); } }
     streakT -= dt; if (streakT <= 0) streak = Math.max(0, streak - dt * 260); const sl = Math.floor(Math.min(2, streak / 160) * 2); if (sl > streakLv) { K.chime(440 + sl * 110, [0, 7, 12]); note = 'STREAK x' + (1 + sl / 2).toFixed(1); noteT = 1.4; } streakLv = sl;
-    if (!K.bot) { const zt = tierAt(P.x | 0, P.y | 0); if (zt > (S.zt || 1)) { S.zt = zt; zoneMsg = ZONES[zt - 1]; zoneSub = 'Tougher wood - pays ' + Math.pow(PAYB, zt - 1) + 'x'; zoneT = 3.5; K.chime(262, [0, 4, 7, 12, 16]); K.shake(6); }
+    if (!K.bot) { const zt = tierAt(P.x | 0, P.y | 0); if (zt > (S.zt || 1)) { S.zt = zt; frenzyT = Math.max(frenzyT, 15); zoneMsg = ZONES[zt - 1]; zoneSub = 'Pays ' + Math.pow(PAYB, zt - 1) + 'x  -  ZONE BONUS: x3 CINDERS 15s'; zoneT = 3.5; K.chime(262, [0, 4, 7, 12, 16]); K.shake(6); }
       for (let k = 0; k < POCK.length; k++) { const q = POCK[k]; if (Math.hypot(P.x - q[0], P.y - q[1]) < q[2] - 2 && S.pk.indexOf('|' + k + '|') < 0) { S.pk += '|' + k + '|'; zoneMsg = 'CAVE FOUND!'; zoneSub = 'Treasure is buried in the floor'; zoneT = 3; K.chime(523, [0, 5, 9, 12]); earn(Math.max(rate * 10, VAL[tierAt(q[0], q[1])] * 40)); } } }
     zoneT -= dt; glorpT -= dt; for (let k = steam.length - 3; k >= 0; k -= 3) { steam[k + 2] -= dt * .9; steam[k + 1] -= dt * 14; steam[k] += Math.sin(steam[k + 1] * .3) * dt * 6; if (steam[k + 2] <= 0) steam.splice(k, 3); }
     rateT += dt; if (rateT >= .5) { rate += (rateAcc / rateT - rate) * .35; rateAcc = 0; rateT = 0; }
@@ -364,6 +372,11 @@ const GAME = {
   function earn(v) { if (frenzyT > 0) v *= 3; S.c += v; S.life += v; S.tot += v; rateAcc += v; }
   // a lucky chest: the rest of it turns to plain wood, then a slot-machine reel spins and lands on a random prize
   let frenzyT = 0, reel = null; const PRIZES = [['CINDER POUCH', 45, '#ffb84a'], ['FREE UPGRADES', 20, '#b6ff9a'], ['FRENZY x3', 15, '#ff7ae0'], ['FIREBALL', 10, '#ff8a2e'], ['JACKPOT', 7, '#ffe27a'], ['+1 CORE', 3, '#e7a6ff']];
+  let gunT = 0, rushSt = -1;
+  function cinderRush() { frenzyT = Math.max(frenzyT, 25); gunT = 60; let made = 0;
+    for (let k = 0; k < 40 && made < 3; k++) { const a = rf() * 6.283, d = 16 + rf() * 30, cx = (P.x + Math.cos(a) * d) | 0, cy = (P.y + Math.sin(a) * d) | 0, t0 = T[cy * GW + cx]; if (!t0 || t0 & ROCK || t0 & CHEST) continue;
+      for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) { const i = y * GW + x, t = T[i]; if (t && t < 8 && (x - cx) * (x - cx) + (y - cy) * (y - cy) <= 6) T[i] = t | CHEST; } made++; }
+    zoneMsg = 'CINDER RUSH!'; zoneSub = 'x3 cinders for 25s and ' + made + ' chests nearby'; zoneT = 3.5; K.chime(523, [0, 4, 7, 12, 16, 19]); K.shake(5); K.flash('#ffe27a', .25); }
   function chestOpen(x, y) {
     for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const j = (y + dy) * GW + x + dx; if (T[j] & CHEST && T[j] < ROCK) T[j] &= ~CHEST; }
     let r = rf() * 100, k = 0; r += (100 - r) * .07 * S.perk[3]; while (k < PRIZES.length - 1 && r >= PRIZES[k][1]) { r -= PRIZES[k][1]; k++; }
@@ -399,7 +412,7 @@ const GAME = {
   const WR = new Uint8Array(1024), WG = new Uint8Array(1024), WB = new Uint8Array(1024), WAV = new Int8Array(GW);
   for (let x = 0; x < GW; x++) WAV[x] = Math.round(Math.sin(x * .021) * 5 + Math.sin(x * .0057 + 2) * 9 + Math.sin(x * .13) * 1.2);
   function buildPal() {
-    const fc = FLAMES[S.rb % FLAMES.length];
+    const fc = FCOL();
     for (let h = 0; h < 256; h++) {
       if (h < 56) { const k = h / 56; FR[h] = 60 + fc[0][0] * .3 * k; FG[h] = 56 + fc[0][1] * .3 * k; FB[h] = 58 + fc[0][2] * .3 * k; FA[h] = k * 120; }
       else { const k = (h - 56) / 199, a = k < .33 ? 0 : k < .7 ? 1 : 2, kk = k < .33 ? k / .33 : k < .7 ? (k - .33) / .37 : (k - .7) / .3, c0 = a === 0 ? [70, 62, 60] : fc[a - 1], c1 = a === 2 ? [255, 255, 240] : fc[a]; FR[h] = c0[0] + (c1[0] - c0[0]) * kk; FG[h] = c0[1] + (c1[1] - c0[1]) * kk; FB[h] = c0[2] + (c1[2] - c0[2]) * kk; FA[h] = 120 + Math.min(1, k * 2.4) * 136; }
@@ -420,7 +433,7 @@ const GAME = {
     for (let ly = 0; ly < LH; ly++) for (let lx = 0; lx < LW; lx++) { const i = Math.min(GH - 2, viy + ly * 4 + 1) * GW + Math.min(GW - 3, vix + lx * 4 + 1); LT[ly * LW + lx] = (H[i] + H[i + GW + 2] + H[i + 2] + H[i + GW]) * (1 / 1020); }
     for (let pass = 0; pass < 2; pass++) { for (let ly = 0; ly < LH; ly++) for (let lx = 1; lx < LW - 1; lx++) { const k = ly * LW + lx; LT[k] = (LT[k - 1] + LT[k] * 2 + LT[k + 1]) * .25; } for (let ly = 1; ly < LH - 1; ly++) for (let lx = 0; lx < LW; lx++) { const k = ly * LW + lx; LT[k] = (LT[k - LW] + LT[k] * 2 + LT[k + LW]) * .25; } }
     for (let k = 0; k < LG.length; k++) LG[k] += (LT[k] * 3.2 - LG[k]) * .4;
-    const plx = P.x - vix, ply = P.y - viy, PR = 1 / (96 * 96), fc = FLAMES[S.rb % FLAMES.length][1], lr = fc[0] / 255 * .5 + .5, lg = fc[1] / 255 * .5 + .5, lb = fc[2] / 255 * .5 + .5;
+    const plx = P.x - vix, ply = P.y - viy, PR = 1 / (96 * 96), fc = FCOL()[1], lr = fc[0] / 255 * .5 + .5, lg = fc[1] / 255 * .5 + .5, lb = fc[2] / 255 * .5 + .5;
     for (let y = 0; y < vh; y++) {
       const wy = viy + y; let i = wy * GW + vix, o = y * vw; const dy2 = (y - ply) * (y - ply), lrow = (y >> 2) * LW;
       for (let x = 0; x < vw; x++, i++, o++) {
@@ -441,7 +454,7 @@ const GAME = {
     // the burning fuel as one thick gooey mass: drops pile into a density map; past a threshold it is filled, hot in the middle, dark at the rim
     if (!DEN || DEN.length !== vw * vh) { DEN = new Uint8Array(vw * vh); AGW = new Float32Array(vw * vh); SMW = new Float32Array(vw * vh); } else { DEN.fill(0); AGW.fill(0); SMW.fill(0); }
     { const FK = Math.max(0, 1 - ST.stage / 10), VR2 = (NOZ[S.nz] || NOZ[0]).visc * (1 - .5 * FK), rad = Math.max(1, Math.round((2 + VR2 * 2 + Math.min(3, ST.thick)) * (1 - .35 * FK))), K2 = rad * rad, TH0 = 50 - VR2 * 12, TH1 = TH0 + 12; let mnx = vw, mny = vh, mxx = 0, mxy = 0;
-      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = ((PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : PS[q] ? 30 : 34) + (PS[q] ? 26 : 40) * (pl[q] / pm[q])) * (1 - .3 * FK);
+      for (let q = 0; q < fn; q++) { const x = (px[q] | 0) - vix, y = (py[q] | 0) - viy; const r3 = Math.max(1, Math.min(14, Math.round(rad * (PZ[q] || 1)))), K3 = r3 * r3; if (x < r3 || y < r3 || x >= vw - r3 || y >= vh - r3) continue; const amp = PS[q] ? 34 + 50 * (pl[q] / pm[q]) : ((PK[q] === 6 ? 70 : 0) + (PK[q] ? 22 : 34) + 40 * (pl[q] / pm[q])) * (1 - .3 * FK);
         const AGq = PS[q] ? .62 + .1 * Math.sin(K.t * 5 + q) : Math.min(1, 1 - pl[q] / pm[q]); if (x - r3 < mnx) mnx = x - r3; if (x + r3 > mxx) mxx = x + r3; if (y - r3 < mny) mny = y - r3; if (y + r3 > mxy) mxy = y + r3;
         for (let dy = -r3; dy <= r3; dy++) { const o = (y + dy) * vw + x; for (let dx = -r3; dx <= r3; dx++) { const d2 = dx * dx + dy * dy; if (d2 > K3) continue; const w2 = amp * (1 - d2 / (K3 + 1)), v = DEN[o + dx] + w2; DEN[o + dx] = v > 255 ? 255 : v; AGW[o + dx] += w2 * AGq; SMW[o + dx] += w2; } } }
       // melt the drops together: a soft blur over the goo so stuck drops read as one mass, not scales
@@ -450,7 +463,7 @@ const GAME = {
           for (let y = by0; y <= by1; y++) { const o = y * vw; for (let x = bx0; x <= bx1; x++) DTMP[x - bx0] = DEN[o + x - 1] + 2 * DEN[o + x] + DEN[o + x + 1]; for (let x = bx0; x <= bx1; x++) DEN[o + x] = DTMP[x - bx0] >> 2; }
           for (let x = bx0; x <= bx1; x++) { let a0 = DEN[(by0 - 1) * vw + x], a1 = DEN[by0 * vw + x]; for (let y = by0; y <= by1; y++) { const a2 = DEN[(y + 1) * vw + x]; DEN[y * vw + x] = (a0 + 2 * a1 + a2) >> 2; a0 = a1; a1 = a2; } } } }
       // the flame itself is drawn on its own layer at half the cell size, with the density smoothed between cells
-      const fc = FLAMES[S.rb % FLAMES.length], c0 = fc[0], c1 = fc[1], c2 = fc[2], ft = K.t, W2 = vw * 2;
+      const fc = FCOL(), c0 = fc[0], c1 = fc[1], c2 = fc[2], ft = K.t, W2 = vw * 2;
       if (!buf2 || buf2.width !== W2 || buf2.height !== vh * 2) { buf2 = document.createElement('canvas'); buf2.width = W2; buf2.height = vh * 2; bg3 = buf2.getContext('2d'); img2 = bg3.createImageData(W2, vh * 2); pix2 = new Uint32Array(img2.data.buffer); }
       pix2.fill(0);
       const TL = 2 * (4 + Math.min(10, ST.stage * .7)), X0 = Math.max(2, (mnx - rad) * 2), X1 = Math.min(W2 - 4, (mxx + rad) * 2 + 1), Y0 = Math.max(2, (mny - rad) * 2), Y1 = Math.min(vh * 2 - 4, (mxy + rad) * 2 + 1), YT = Math.max(2, Y0 - TL - 12);
@@ -557,7 +570,7 @@ const GAME = {
     function drawGun(g, st, t, fire, up, hl) {
     curSt = st; const u = up || (S ? S.up : Array(13).fill(0)), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2);
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * GS, y * GS, w * GS, h * GS); };
-    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    const fc = FCOL(), hot = hex(fc[1]), hot2 = hex(fc[2]);
     const pr = (i, ax, ay) => { g.save(); g.translate(ax * GS, ay * GS); drawPart(g, i, u[i], t, hl === i); g.restore(); };
     drawBody(g, st, t, fire);
     const bl = u[1] ? (1 + sizeOf(u[1]) * (st < 4 ? 1 : 2)) : 0;
@@ -637,7 +650,7 @@ const GAME = {
   }
   function drawBody(g, st, t, fire) {
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x) * GS, Math.round(y) * GS, Math.max(0, Math.round(w)) * GS, Math.max(0, Math.round(h)) * GS); };
-    const fc = FLAMES[S ? S.rb % FLAMES.length : 0], hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2), bot = top + Tk;
+    const fc = FCOL(), hot = hex(fc[1]), hot2 = hex(fc[2]), L = GLEN[st], Tk = GTHK[st], top = -Math.ceil(Tk / 2), bot = top + Tk;
     const pulse = .6 + .4 * Math.sin(t * (fire ? 18 : 5)), INK = '#120a06';
     // outlined, shaded block: c = [dark, mid, light]
     const O = (x, y, w, h, c) => { R(x - 1, y - 1, w + 2, h + 2, INK); R(x, y, w, h, c[1]); R(x, y, w, 1, c[2]); if (h > 2) R(x, y + h - 1, w, 1, c[0]); };
@@ -727,7 +740,7 @@ const GAME = {
     const [sx, sy] = toS(P.x, P.y), bob = Math.sin(P.t * 3.2) * 3, st = ST.stage, f = P.face, INK = '#120a06';
     g.save(); g.translate(Math.round(sx), Math.round(sy + bob)); g.imageSmoothingEnabled = false;
     const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x * CS * f - (f < 0 ? w * CS : 0), y * CS, w * CS, h * CS); };
-    const fc = FLAMES[S.rb % FLAMES.length], hot = hex(fc[1]), hot2 = hex(fc[2]);
+    const fc = FCOL(), hot = hex(fc[1]), hot2 = hex(fc[2]);
     // the fuel tank on his back: grows with the gun and with the FUEL TANK upgrade
     const u2 = S.up[2], z2 = u2 ? sizeOf(u2) : 0, TM = MATS[STAT(Math.max(0, bandOf(Math.max(1, u2))))], tw = 3 + Math.min(7, (st * .45 + z2 * .35) | 0), th = 5 + Math.min(16, (st * .9 + z2 * .7) | 0), x0 = -3 - tw, y0 = 3 - th;
     const jl = S.up[6], tj = jl ? sizeOf(jl) >> 1 : 0, jf = 1 + ((P.t * 20 | 0) & 1) + (Math.hypot(P.vx, P.vy) > 20 ? 1 : 0) + (tj >> 1);
@@ -816,7 +829,7 @@ const GAME = {
   /* ---------- the nozzle shop: each card shows its spray moving ---------- */
   function drawNozPreview(g, x, y, w, h, i, t) {
     g.fillStyle = '#0e0906'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    const fc = FLAMES[S.rb % FLAMES.length], c1 = hex(fc[1]), c2 = hex(fc[2]), pat = NOZ[i].pat, ox = x + 14, oy = y + h / 2, W2 = w - 20, hs = (k, s2) => ((Math.sin(k * 12.9898 + s2 * 78.233) * 43758.5453) % 1 + 1) % 1;
+    const fc = FCOL(), c1 = hex(fc[1]), c2 = hex(fc[2]), pat = NOZ[i].pat, ox = x + 14, oy = y + h / 2, W2 = w - 20, hs = (k, s2) => ((Math.sin(k * 12.9898 + s2 * 78.233) * 43758.5453) % 1 + 1) % 1;
     g.fillStyle = '#555'; g.fillRect(x + 2, oy - 3, 12, 6); g.fillStyle = c1;
     const dot = (px2, py2, r, c) => { g.fillStyle = c; g.fillRect(Math.round(px2 - r), Math.round(py2 - r), Math.ceil(r * 2), Math.ceil(r * 2)); };
     const N2 = pat === 'std' && NOZ[i].size < 1 ? 70 : pat === 'lance' ? 40 : pat === 'gloop' || pat === 'mortar' || pat === 'cluster' ? 7 : 30;
@@ -898,11 +911,44 @@ const GAME = {
     const i = Math.floor((y - p.y - ROW0) / ROWH); if (i >= 0 && i < UP.length && y >= p.y + ROW0) { if (x > p.x + p.w - 260) buy(i); return; }
     const ry = p.y + ROW0 + UP.length * ROWH + 2; if (y > ry + 24 && x > p.x + p.w - 340 && rebGain()) { if (rebArm > 0) rebirth(); else { rebArm = 3; K.sfx(440, .1, 'triangle', .08); } }
   }
+  // FLAME SLOTS: spend cores on a spin; three of a kind wins a flame colour
+  let slotsOpen = false, spinAt = -9, spinRes = null, spinMsg = '';
+  const SLB = () => ({ x: K.view.x0 + 62 / Math.min(innerWidth / 1280, innerHeight / 720), y: K.view.y0 + 82, w: 200, h: 40 });
+  const SP = { x: 300, y: 70, w: 680, h: 590 }, SPIN_COST = 2;
+  function spin() { if (K.t - spinAt < 1.8) return; if (S.cores < SPIN_COST) { spinMsg = 'You need ' + SPIN_COST + ' cores. Rebirth to earn more.'; K.sfx(150, .12, 'sawtooth', .06); return; }
+    S.cores -= SPIN_COST; spinAt = K.t; spinMsg = ''; if (!Array.isArray(S.fls)) S.fls = [];
+    const pick = () => { let tot = 0; const w = FLAMES.map((_, i) => (S.fls.includes(i) ? .35 : 1) / FRARE[i]); for (const x of w) tot += x; let r = rf() * tot; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i; } return 0; };
+    const r = rf(); let a = pick(), b, c;
+    if (r < .34) { b = c = a; } else if (r < .76) { b = a; do { c = (rf() * FLAMES.length) | 0; } while (c === a); } else { do { b = (rf() * FLAMES.length) | 0; } while (b === a); do { c = (rf() * FLAMES.length) | 0; } while (c === a || c === b); }
+    if (r >= .34 && r < .76 && rf() < .5) { const t2 = b; b = c; c = t2; }
+    spinRes = { r: [a, b, c], paid: false }; K.sfx(300, .3, 'square', .05, 400); saveNow(); }
+  function settleSpin() { if (!spinRes || spinRes.paid || K.t - spinAt < 1.75) return; spinRes.paid = true; const [a, b, c] = spinRes.r;
+    if (a === b && b === c) { if (S.fls.includes(a)) { S.cores += 1; spinMsg = FLN2[a] + ' again - you already have it. +1 core back'; } else { S.fls.push(a); S.fl = a; spinMsg = 'JACKPOT! ' + FLN2[a] + ' FLAME UNLOCKED'; K.flash('#fff', .4); K.shake(6); }
+      K.chime(523, [0, 4, 7, 12, 16, 19, 24]); K.burst(640, 300, ['#ffe27a', '#fff', '#ff9a2e'], 40, 500, { square: true, size: 8, life: .8 }); }
+    else if (a === b || b === c || a === c) { S.cores += 1; spinMsg = 'A pair - 1 core back'; K.chime(440, [0, 7]); }
+    else { spinMsg = 'No match. Try again!'; K.sfx(180, .2, 'triangle', .05, -60); } saveNow(); }
+  function flameIcon(g, x, y, sz, fi, t) { const c = FPAL(fi); for (let k = 0; k < 3; k++) { const cc = c[k], r = sz * (1 - k * .28), fl = Math.sin(t * 9 + k + fi) * sz * .06; g.fillStyle = hex(cc); g.beginPath(); g.moveTo(x, y - r * 1.5 + fl); g.quadraticCurveTo(x + r * .95, y - r * .3, x + r * .7, y + r * .45); g.arc(x, y + r * .45, r * .7, 0, Math.PI); g.quadraticCurveTo(x - r * .95, y - r * .3, x, y - r * 1.5 + fl); g.fill(); } }
+  function drawSlots(g) { const v = K.view, p = SP; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(v.x0, v.y0, v.x1 - v.x0, v.y1 - v.y0); box(g, p.x, p.y, p.w, p.h, '#1d130d', '#ffb84a');
+    txt(g, 'FLAME SLOTS', 640, p.y + 34, 20, '#ffe27a', 'center'); txt(g, 'CORES: ' + S.cores + '   (' + SPIN_COST + ' per spin)', 640, p.y + 64, 9, '#e7a6ff', 'center');
+    const res = spinRes ? spinRes.r : [0, 1, 2];
+    for (let k = 0; k < 3; k++) { const x = 640 + (k - 1) * 160, y = p.y + 160, stop = spinAt + .8 + k * .45, rolling = K.t < stop; box(g, x - 64, y - 70, 128, 150, '#0e0906', '#000');
+      const fi = rolling ? ((K.t * 18 + k * 5) | 0) % FLAMES.length : res[k]; flameIcon(g, x, y, 34, fi, K.t); txt(g, FLN2[fi], x, y + 62, 9, rolling ? '#8a7566' : '#fff', 'center'); if (!rolling && FRARE[fi] >= 3) txt(g, FRARE[fi] >= 5 ? 'LEGENDARY' : FRARE[fi] >= 4 ? 'EPIC' : 'RARE', x, y - 56, 7, FRARE[fi] >= 5 ? '#ffe27a' : '#ff7ae0', 'center'); }
+    const can = S.cores >= SPIN_COST && K.t - spinAt >= 1.8, hot = Math.abs(IN.mx - 640) < 150 && Math.abs(IN.my - (p.y + 290)) < 28;
+    box(g, 490, p.y + 262, 300, 56, can ? (hot ? '#ffb84a' : '#ff9a2e') : '#3a261a', '#000'); txt(g, 'SPIN', 640, p.y + 290, 18, can ? '#1d130d' : '#8a7566', 'center');
+    if (spinMsg) txt(g, spinMsg, 640, p.y + 342, 9, spinMsg[0] === 'J' ? '#ffe27a' : '#e8d2b0', 'center');
+    txt(g, 'YOUR FLAMES (' + (S.fls || []).length + ' / ' + FLAMES.length + ') - TAP TO WEAR', 640, p.y + 376, 8, '#caa27a', 'center'); const own = [-1].concat(S.fls || []);
+    own.forEach((fi, i) => { const row = (i / 12) | 0, inRow = Math.min(12, own.length - row * 12), x = 640 + ((i % 12) - (inRow - 1) / 2) * 52, y = p.y + 420 + row * 52, on = (S.fl == null ? -1 : S.fl) === fi; box(g, x - 22, y - 22, 44, 44, on ? '#5a3a1a' : '#2a1c12', on ? '#ffe27a' : '#000'); if (fi < 0) txt(g, 'AUTO', x, y, 7, '#e8d2b0', 'center'); else flameIcon(g, x, y + 4, 11, fi, K.t); });
+    box(g, p.x + p.w - 50, p.y + 14, 34, 34, '#7a2a1c', '#000'); txt(g, 'X', p.x + p.w - 33, p.y + 32, 14, '#fff', 'center');
+    if (ST.stage >= 14) txt(g, 'The World Eater always burns red', 640, p.y + p.h - 12, 7, '#8a7566', 'center'); }
+  function slotTap(x, y) { const p = SP; if (Math.abs(x - (p.x + p.w - 33)) < 22 && Math.abs(y - (p.y + 32)) < 22) { slotsOpen = false; return; } if (Math.abs(x - 640) < 150 && Math.abs(y - (p.y + 290)) < 28) { spin(); return; }
+    const own = [-1].concat(S.fls || []); own.forEach((fi, i) => { const row = (i / 12) | 0, inRow = Math.min(12, own.length - row * 12), bx = 640 + ((i % 12) - (inRow - 1) / 2) * 52, by = p.y + 420 + row * 52; if (Math.abs(x - bx) < 24 && Math.abs(y - by) < 24) { S.fl = fi; K.sfx(600, .05, 'square', .05); saveNow(); } });
+    if (x < p.x || x > p.x + p.w || y < p.y || y > p.y + p.h) slotsOpen = false; }
   const BTN = () => ({ x: K.view.x1 - 250, y: K.view.y0 + 14, w: 236, h: 50 });
   const TC = { on: false, mid: -1, aid: -1, mox: 0, moy: 0, aox: 0, aoy: 0, mx: 0, my: 0, ax: 0, ay: 0 };
   function drawHud(g) {
     const v = K.view, can = UP.reduce((a, u, i) => a + (cost(i, S.up[i]) <= S.c ? 1 : 0), 0), b = BTN();
     const hx = v.x0 + 62 / Math.min(innerWidth / 1280, innerHeight / 720); g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(hx, v.y0 + 10, 330, 62); txt(g, fmt(S.c), hx + 14, v.y0 + 32, 20, '#ffb84a'); txt(g, '+' + fmt(rate) + '/s   CORES ' + S.cores, hx + 14, v.y0 + 58, 10, '#caa27a');
+    { const sb = SLB(), cs = S.cores >= SPIN_COST; box(g, sb.x, sb.y, sb.w, sb.h, cs ? '#5a2a6a' : '#2a1c22', cs ? '#e7a6ff' : '#000'); flameIcon(g, sb.x + 22, sb.y + 22, 9, (K.t * 2 | 0) % FLAMES.length, K.t); txt(g, 'FLAME SLOTS', sb.x + 42, sb.y + 20, 9, cs ? '#fff' : '#8a7566'); }
     txt(g, ZONES[tierAt(P.x | 0, P.y | 0) - 1], 640, v.y0 + 24, 12, '#e8d2b0', 'center');
     box(g, b.x, b.y, b.w, b.h, can ? '#3d8b37' : '#3a261a', can ? '#b6ff9a' : '#000'); txt(g, 'UPGRADES' + (TC.on ? '' : ' [E]'), b.x + b.w / 2, b.y + 17, 11, '#fff', 'center'); txt(g, openCount() > S.seen ? 'NEW SKIN!' : can ? can + ' READY' : 'need more cinders', b.x + b.w / 2, b.y + 38, 10, can ? '#d8ffc8' : '#8a7566', 'center');
     if (rebGain()) txt(g, 'REBIRTH READY', b.x + b.w / 2, b.y + 70, 10, (K.t * 3 | 0) & 1 ? '#ff7ae0' : '#fff', 'center');
@@ -932,9 +978,9 @@ const GAME = {
   GAME.bot = () => { P.aim = -1.2 + Math.sin(K.t * .7) * 1.5; P.fire = Math.sin(K.t * .9) > -.6; };
   GAME.update = dt => {
     if (!S) return;
-    if (!K.bot) { P.fire = !shop && !menuOpen && (IN.down || IN.tfire || !!S.auto || !!IN.keys.Space); if (!TC.on) { const [sx, sy] = toS(P.x, P.y - 1); P.aim = Math.atan2(IN.my - sy, IN.mx - sx); } else if (TC.aid >= 0 && Math.hypot(TC.ax, TC.ay) > .15) P.aim = Math.atan2(TC.ay, TC.ax); tip += dt; }
+    if (!K.bot) { P.fire = !shop && !menuOpen && !slotsOpen && (IN.down || IN.tfire || !!S.auto || !!IN.keys.Space); if (!TC.on) { const [sx, sy] = toS(P.x, P.y - 1); P.aim = Math.atan2(IN.my - sy, IN.mx - sx); } else if (TC.aid >= 0 && Math.hypot(TC.ax, TC.ay) > .15) P.aim = Math.atan2(TC.ay, TC.ax); tip += dt; }
     step(Math.min(dt, 1 / 30)); sound(dt);
-    formT -= dt; noteT -= dt; rebArm -= dt; kick = Math.max(0, kick - dt * 6); frenzyT = Math.max(0, frenzyT - dt); if (reel) { reel.t += dt; const step2 = reel.t < .9 ? (reel.t * 14) | 0 : -1; if (step2 >= 0 && step2 !== reel.shown) { reel.shown = step2; K.sfx(900 + (step2 % 4) * 80, .03, 'square', .03); } if (reel.t >= .9 && !reel.done) { reel.done = 1; prize(reel.k, reel.x, reel.y); } if (reel.t > 2.6) reel = null; } hlT = Math.max(0, hlT - dt); gunFlash = Math.max(0, gunFlash - dt * 2.5); shineT = Math.max(0, shineT - dt * 1.6); comboT -= dt; pvMsgT -= dt; pvT = Math.max(0, pvT - dt * 2); for (let i = 0; i < 14; i++) rowF[i] = Math.max(0, rowF[i] - dt * 3);
+    formT -= dt; noteT -= dt; rebArm -= dt; kick = Math.max(0, kick - dt * 6); frenzyT = Math.max(0, frenzyT - dt); if (ST.stage !== rushSt) { rushSt = ST.stage; gunT = 0; } else if (!menuOpen && !shop && !slotsOpen && ST.stage >= 3 && ST.stage < 14) { gunT += dt; if (gunT > 150) cinderRush(); } if (reel) { reel.t += dt; const step2 = reel.t < .9 ? (reel.t * 14) | 0 : -1; if (step2 >= 0 && step2 !== reel.shown) { reel.shown = step2; K.sfx(900 + (step2 % 4) * 80, .03, 'square', .03); } if (reel.t >= .9 && !reel.done) { reel.done = 1; prize(reel.k, reel.x, reel.y); } if (reel.t > 2.6) reel = null; } hlT = Math.max(0, hlT - dt); gunFlash = Math.max(0, gunFlash - dt * 2.5); shineT = Math.max(0, shineT - dt * 1.6); comboT -= dt; pvMsgT -= dt; pvT = Math.max(0, pvT - dt * 2); for (let i = 0; i < 14; i++) rowF[i] = Math.max(0, rowF[i] - dt * 3);
     dispC += (S.c - dispC) * Math.min(1, dt * 10); if (Math.abs(S.c - dispC) < 1) dispC = S.c;
   };
   let menuOpen = !/[?&]demo/.test(location.search), howOpen = false;
@@ -952,8 +998,8 @@ const GAME = {
     if (howOpen) { box(g, 180, 380, 920, 300, '#1d130d', '#ff9a2e'); GAME.how.concat(['C opens the core perks, N the nozzles. Lucky chests hide in the wood - burn them for prizes.']).forEach((l, i) => wrap(l, 80).forEach((ln, j, arr) => txt(g, ln, 200, 404 + i * 44 + j * 16, 8, '#e8d2b0'))); txt(g, 'TAP TO CLOSE', 640, 664, 9, '#caa27a', 'center'); }
   }
   function menuTap(x, y) { if (howOpen) { howOpen = false; return; } for (const [, bx, by, fn] of MB()) if (Math.abs(x - bx) < 160 && Math.abs(y - by) < 26) { K.sfx(600, .05, 'square', .05); fn(); return; } }
-  GAME.draw = g => { if (!S) return; render(g); drawGuy(g); drawDrone(g); if (menuOpen && K.state === 'play') { drawMenu(g); return; } if (!NOHUD && (K.state === 'play' || K.state === 'paused')) { drawHud(g); if (shop) drawShop(g); } };
-  const tapUI = (x, y) => { if (menuOpen) { menuTap(x, y); return true; } if (shop) { shopTap(x, y); return true; } const b = BTN(); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 30) { shop = true; rebArm = 0; K.sfx(500, .05, 'square', .05); return true; } return false; };
+  GAME.draw = g => { if (!S) return; render(g); drawGuy(g); drawDrone(g); if (menuOpen && K.state === 'play') { drawMenu(g); return; } if (!NOHUD && (K.state === 'play' || K.state === 'paused')) { drawHud(g); if (shop) drawShop(g); if (slotsOpen) { settleSpin(); drawSlots(g); } } };
+  const tapUI = (x, y) => { if (menuOpen) { menuTap(x, y); return true; } if (slotsOpen) { slotTap(x, y); return true; } if (shop) { shopTap(x, y); return true; } { const sb = SLB(); if (x >= sb.x && x <= sb.x + sb.w && y >= sb.y && y <= sb.y + sb.h) { slotsOpen = true; K.sfx(500, .05, 'square', .05); return true; } } const b = BTN(); if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h + 30) { shop = true; rebArm = 0; K.sfx(500, .05, 'square', .05); return true; } return false; };
   GAME.down = (x, y, e) => { if (e && e.pointerType === 'touch') return; TC.on = false; IN.mx = x; IN.my = y; if (!tapUI(x, y)) IN.down = true; };
   GAME.move = (x, y, e) => { if (e && e.pointerType === 'touch') return; IN.mx = x; IN.my = y; };
   GAME.up = (x, y, e) => { if (e && e.pointerType === 'touch') return; IN.down = false; };
@@ -967,7 +1013,7 @@ const GAME = {
     else if (code === 'KeyC') { shop = true; tab = 3; }
     else if (code === 'KeyN') { shop = true; tab = 2; }
   };
-  GAME.esc = () => { if (shop) { shop = false; return true; } return false; };
+  GAME.esc = () => { if (slotsOpen) { slotsOpen = false; return true; } if (shop) { shop = false; return true; } return false; };
   // touch: read straight from the screen, two thumbs at once
   const cv2 = document.getElementById('cv'), tw = t => [K.view.x0 + t.clientX / innerWidth * (K.view.x1 - K.view.x0), K.view.y0 + t.clientY / innerHeight * (K.view.y1 - K.view.y0)];
   const stick = (ox, oy, x, y) => { let dx = (x - ox) / 70, dy = (y - oy) / 70; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } return [dx, dy]; };
@@ -983,7 +1029,7 @@ const GAME = {
   cv2.addEventListener('touchstart', tStart, { passive: false }); cv2.addEventListener('touchmove', tMove, { passive: false }); cv2.addEventListener('touchend', tEnd); cv2.addEventListener('touchcancel', tEnd);
   // there is no start screen: the log is waiting as soon as the page opens, and Menu from pause just carries on
   { const st2 = document.createElement('style'); st2.textContent = '#sTitle{display:none!important}'; document.head.appendChild(st2); setTimeout(() => { const b = document.getElementById('bPlay'), q = document.getElementById('bQuit'); if (q) q.onclick = () => { b.click(); menuOpen = true; }; if (b && !/[?&]demo/.test(location.search)) b.click(); }, 0); }
-  GAME.test = { GUNS, set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
+  GAME.test = { GUNS, spin, set slots(v) { slotsOpen = v; }, cinderRush, get gunT() { return gunT; }, set menu(v) { menuOpen = v; }, get menu() { return menuOpen; }, buyPerk, PERKS, set tabn(v) { tab = v; }, chestOpen, get frenzy() { return frenzyT; }, MATS, bandOf, GLEN, UP, SKINS, skinOpen, set tab(v) { tab = v; }, set page(v) { page = v; }, drawSkinned, get S() { return S; }, P, ST, IN, T, H, B, HP, cam, calc, buy, rebirth, rebGain, rebReq, step, cost, saveNow, tierAt, GW, GH, drawGun, get shop() { return shop; }, set shop(v) { shop = v; }, get fn() { return fn; }, get burning() { return burning; }, get sparks() { return sparks.length; }, get win() { return [wx0, wy0, wx1, wy1]; }, set stage(v) { ST.stage = v; }, set nohud(v) { NOHUD = v; }, regen() { worldKey = -1; begin(); } };
 })();
 
 /* Pulsebox game kit: canvas scaling, input, menus, skins shop, coins, best score, sound and effects.
