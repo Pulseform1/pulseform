@@ -12,7 +12,7 @@
     const key = cx + ',' + cy; let c = stains.get(key);
     if (c) { stains.delete(key); stains.set(key, c); return c; }
     if (!make) return null;
-    c = document.createElement('canvas'); c.width = c.height = SC / 2; c.g = c.getContext('2d');
+    c = document.createElement('canvas'); c.width = c.height = SC / 2; c.g = c.getContext('2d', { willReadFrequently: true });
     stains.set(key, c); if (stains.size > 90) stains.delete(stains.keys().next().value);
     return c;
   }
