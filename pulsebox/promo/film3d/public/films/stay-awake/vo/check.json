@@ -1,0 +1,102 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.98,
+  "sim": 0.91,
+  "pesq": 3.78,
+  "heard": "christmas eve eleven fifty nine match point"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 3.7,
+  "sim": 0.878,
+  "pesq": 3.4,
+  "heard": "then something landed on the roof"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.75,
+  "rate": 3.49,
+  "sim": 0.907,
+  "pesq": 3.93,
+  "heard": "eleven oclock the mission stay awake and see sanna"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 2.43,
+  "sim": 0.893,
+  "pesq": 3.82,
+  "heard": "hazel nine undefeated on this couch"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.1,
+  "rate": 2.38,
+  "sim": 0.872,
+  "pesq": 4.1,
+  "heard": "finn six already yawning"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.61,
+  "rate": 3.33,
+  "sim": 0.884,
+  "pesq": 3.94,
+  "heard": "the plan flop hoops two players one keyboard"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 4.04,
+  "sim": 0.896,
+  "pesq": 4.13,
+  "heard": "one button each press it to jump and swing"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.04,
+  "sim": 0.872,
+  "pesq": 3.8,
+  "heard": "grab the ball press again and shoot"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.51,
+  "rate": 3.39,
+  "sim": 0.855,
+  "pesq": 4.01,
+  "heard": "sleigh bells finn looked hazel scored"
+ }
+}

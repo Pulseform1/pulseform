@@ -1,0 +1,293 @@
+{
+ "title": "STAY AWAKE",
+ "look": "clean",
+ "voices": {
+  "N": {
+   "engine": "narrator",
+   "ref": "narrator-onyx.wav",
+   "cfg": 0.3,
+   "takes": 3,
+   "level": -18,
+   "lively": true,
+   "ex": 0.75,
+   "rate": 3.6
+  }
+ },
+ "duck": {
+  "music": 0.45,
+  "sfx": 0.75
+ },
+ "sfx": [],
+ "msaa": 4,
+ "tail": 0.6,
+ "lines": [
+  {
+   "id": "h1",
+   "who": "N",
+   "text": "Christmas Eve. Eleven fifty-nine. Match point.",
+   "shot": "hook",
+   "cap": "Christmas Eve. Eleven fifty-nine. Match point.",
+   "gap": 0,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.723
+  },
+  {
+   "id": "h2",
+   "who": "N",
+   "text": "Then something landed on the roof.",
+   "shot": "hook",
+   "cap": "Then something landed on the roof.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.882
+  },
+  {
+   "id": "h3",
+   "who": "N",
+   "text": "Rewind to the start.",
+   "shot": "rewind",
+   "cap": "Rewind to the start.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": "",
+   "dur": 1.541
+  },
+  {
+   "id": "s1",
+   "who": "N",
+   "text": "Eleven o'clock. The mission: stay awake and see Santa.",
+   "shot": "mission",
+   "cap": "Eleven o'clock. The mission: stay awake and see Santa.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 3.047
+  },
+  {
+   "id": "s2",
+   "who": "N",
+   "text": "Hazel. Nine. Undefeated on this couch.",
+   "shot": "hazel",
+   "cap": "Hazel. Nine. Undefeated on this couch.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.96
+  },
+  {
+   "id": "s3",
+   "who": "N",
+   "text": "Finn. Six. Already yawning.",
+   "shot": "finn",
+   "cap": "Finn. Six. Already yawning.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.288
+  },
+  {
+   "id": "s4",
+   "who": "N",
+   "text": "The plan: Flop Hoops. Two players, one keyboard.",
+   "shot": "game",
+   "cap": "The plan: Flop Hoops. Two players, one keyboard.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.86
+  },
+  {
+   "id": "s5",
+   "who": "N",
+   "text": "One button each: jump and swing.",
+   "shot": "button",
+   "cap": "One button each: jump and swing.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s6",
+   "who": "N",
+   "text": "Grab the ball, press again: shoot!",
+   "shot": "shoot",
+   "cap": "Grab the ball, press again: shoot!",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s7",
+   "who": "N",
+   "text": "Sleigh bells? Finn looked. Hazel scored.",
+   "shot": "bells",
+   "cap": "Sleigh bells? Finn looked. Hazel scored.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": "",
+   "dur": 2.363
+  },
+  {
+   "id": "s8",
+   "who": "N",
+   "text": "Every point, new rules. Beach ball. Ice floor.",
+   "shot": "rules",
+   "cap": "Every point, new rules. Beach ball. Ice floor.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s9",
+   "who": "N",
+   "text": "Eleven forty. Finn's eyes started closing.",
+   "shot": "nod",
+   "cap": "Eleven forty. Finn's eyes started closing.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s10",
+   "who": "N",
+   "text": "Crash! The cat got the ornament.",
+   "shot": "cat",
+   "cap": "Crash! The cat got the ornament.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Wide awake, Finn tied it. Four, four.",
+   "shot": "tie",
+   "cap": "Wide awake, Finn tied it. Four, four.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Eleven fifty-nine. Moon gravity. Hazel has the ball...",
+   "shot": "match",
+   "cap": "Eleven fifty-nine. Moon gravity. Hazel has the ball...",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s13",
+   "who": "N",
+   "text": "Thump! Hazel froze.",
+   "shot": "thump",
+   "cap": "Thump! Hazel froze.",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s14",
+   "who": "N",
+   "text": "Finn, half asleep, just pressed up.",
+   "shot": "steal",
+   "cap": "Finn, half asleep, just pressed up.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s15",
+   "who": "N",
+   "text": "Steal! A long, floaty moon shot...",
+   "shot": "moon",
+   "cap": "Steal! A long, floaty moon shot...",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s16",
+   "who": "N",
+   "text": "Bucket! Finn wins!",
+   "shot": "win",
+   "cap": "Bucket! Finn wins!",
+   "gap": 0.08,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s17",
+   "who": "N",
+   "text": "Hazel's jaw hit the carpet.",
+   "shot": "jaw",
+   "cap": "Hazel's jaw hit the carpet.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s18",
+   "who": "N",
+   "text": "At midnight: both fast asleep.",
+   "shot": "asleep",
+   "cap": "At midnight: both fast asleep.",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s19",
+   "who": "N",
+   "text": "Morning: crumbs, and a note.",
+   "shot": "morning",
+   "cap": "Morning: crumbs, and a note.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s20",
+   "who": "N",
+   "text": "Nice shot, Finn.",
+   "shot": "note",
+   "cap": "Nice shot, Finn.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s21",
+   "who": "N",
+   "text": "Merry Christmas!",
+   "shot": "merry",
+   "cap": "Merry Christmas!",
+   "gap": 0.15,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n90",
+   "who": "N",
+   "text": "Flop Hoops is free on Pulsebox.",
+   "shot": "cta",
+   "cap": "Flop Hoops is free on Pulsebox.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "n91",
+   "who": "N",
+   "text": "Box dot pulseform dot org. Play it on a computer.",
+   "shot": "cta",
+   "cap": "Box dot pulseform dot org. Play it on a computer.",
+   "gap": 0.1,
+   "mood": "",
+   "prompt": ""
+  }
+ ]
+}
