@@ -308,12 +308,17 @@
   // a route of n checkpoints along the streets: a walk over the road crossings that never doubles back
   function roadRoute(n, from, rnd) {
     rnd = rnd || R; let cur = nearestNode(from.x, from.y), prev = null; const pts = [], seen = new Set([cur]);
+    // the town wraps (wrapCity moves its nodes about), so a neighbour's position is taken as one step from where the
+    // route already is, never from its stored coordinates: the route is then the same every time, with no checkpoint
+    // a whole map away across the seam
+    const wd = (d, W) => d - W * Math.round(d / W); let cx = cur.x, cy = cur.y, px = 0, py = 0;
     for (let i = 0; i < n * 3 && pts.length < n; i++) {
       let opts = cur.nb.filter(q => q && !seen.has(q)); if (!opts.length) opts = cur.nb.filter(q => q && q !== prev); if (!opts.length) break;
       // keep going the same way half the time: longer straights, fewer zig-zags
-      let nx = null; if (prev && rnd() < .5) { const dx = cur.x - prev.x, dy = cur.y - prev.y; nx = opts.find(q => Math.sign(q.x - cur.x) === Math.sign(dx) && Math.sign(q.y - cur.y) === Math.sign(dy)); }
+      let nx = null; if (prev && rnd() < .5) { const dx = cx - px, dy = cy - py; nx = opts.find(q => Math.sign(wd(q.x - cur.x, WPX)) === Math.sign(dx) && Math.sign(wd(q.y - cur.y, WPY)) === Math.sign(dy)); }
       nx = nx || opts[Math.floor(rnd() * opts.length)];
-      prev = cur; cur = nx; seen.add(cur); pts.push({ x: cur.x, y: cur.y, fx: prev.x, fy: prev.y });
+      px = cx; py = cy; cx += wd(nx.x - cur.x, WPX); cy += wd(nx.y - cur.y, WPY);
+      prev = cur; cur = nx; seen.add(cur); pts.push({ x: cx, y: cy, fx: px, fy: py });
     }
     return pts;
   }

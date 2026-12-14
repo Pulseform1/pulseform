@@ -69,7 +69,7 @@
       smoke: mk(new THREE.IcosahedronGeometry(1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 500, { colored: true, order: 4 }),
       spark: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffe38a), 300),
       tracer: mk(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), basic(0xffffff), 300, { colored: true }),
-      flash: mk(new THREE.OctahedronGeometry(1, 0), basic(0xfff3a0), 60),
+      flash: mk(new THREE.OctahedronGeometry(1, 0), basic(0xffffff), 60, { colored: true }),
       rocket: mk(roundedBox(20, 6, 6, 2.5, 1), toon(0x3d5a3a), 40),
       nade: mk(new THREE.SphereGeometry(5.5, 10, 8), toon(0x3e5a2e), 60, { ol: OL }),
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
@@ -370,8 +370,9 @@
     for (; bi < X.booms.length; bi++) X.booms[bi].visible = false;
     for (const s of GS.sparks) { mA.makeRotationY(-Math.atan2(s.vy, s.vx)); mA.scale(vB.set(7, 1.3, 1.3)); mA.setPosition(s.x, 16, s.y); put(I.spark, mA); }
     for (const t of GS.tracers) { const a = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), l = Math.hypot(t.x1 - t.x0, t.y1 - t.y0); mA.makeRotationY(-a); mA.scale(vB.set(l, t.w * .9, t.w * .9)); mA.setPosition(t.x0, 25, t.y0); put(I.tracer, mA, col(t.c)); }
-    for (const f of GS.flashes) { mA.makeRotationY(-f.a); mA.scale(vB.set(11 * f.s, 5 * f.s, 5 * f.s)); mA.setPosition(f.x + Math.cos(f.a) * 6, 26, f.y + Math.sin(f.a) * 6); put(I.flash, mA); }
-    for (const r of GS.rockets) { if (r.w === 'launcher') { mA.makeRotationY(r.t * 9); mA.setPosition(r.x, 24, r.y); put(I.nade, mA); continue; } mA.makeRotationY(-r.a); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
+    for (const f of GS.flashes) { mA.makeRotationY(-f.a); mA.scale(vB.set(11 * f.s, 5 * f.s, 5 * f.s)); mA.setPosition(f.x + Math.cos(f.a) * 6, 26, f.y + Math.sin(f.a) * 6); put(I.flash, mA, col(f.c || '#fff3a0')); }
+    for (const r of GS.rockets) { if (r.w === 'launcher') { mA.makeRotationY(r.t * 9); mA.setPosition(r.x, 24, r.y); put(I.nade, mA); continue; } mA.makeRotationY(-r.a); if (r.mini) mA.scale(vB.set(.55, .6, .6)); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
+    gun3Fx();   // the oddball arsenal's frost, sticky bombs, beacons and meteors (86b-arsenal.js)
     for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }

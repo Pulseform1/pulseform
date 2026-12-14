@@ -216,7 +216,7 @@
     const vp = document.querySelector('meta[name=viewport]'); if (vp && !/user-scalable/.test(vp.content)) vp.content += ',maximum-scale=1,user-scalable=no';
     const edit = t => !!(t && t.closest && t.closest('input,textarea,select,[contenteditable]'));
     for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });   // Safari's pinch
-    addEventListener('touchmove', e => { if (e.touches.length > 1 && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)
+    addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)
     addEventListener('dblclick', e => { if (!edit(e.target)) e.preventDefault(); });
     addEventListener('selectstart', e => { if (!edit(e.target)) e.preventDefault(); });
     addEventListener('dragstart', e => { if (!edit(e.target)) e.preventDefault(); });

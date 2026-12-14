@@ -150,8 +150,8 @@
     $id('woTiles').innerHTML = `<div class="cash"><small>CASH</small><b id="woCash">+$0</b></div><div><small>KILLS</small><b>${full(GS.kills)}</b>${kb ? '<i>BEST</i>' : ''}</div>` +
       (z && GS.z ? `<div><small>WAVES</small><b>${full(GS.z.cleared)}</b></div>` : `<div><small>HEADSHOTS</small><b>${full(s.heads || 0)}</b></div>`);
     overCount($id('woCash'), Math.max(0, Math.round(GS.cashRun || 0)), '+$', 800);
-    $id('woLab').textContent = $id('oLabel').textContent || 'Mayhem';
-    const sc = Math.floor(K.score || 0), race = GS.sub === 'race', best = race ? +($id('oBest').textContent.replace(/\D/g, '')) || sc : Math.max(sc, Math.floor(GS.hiOld || 0)), nb = !race && sc > 0 && sc > (GS.hiOld || 0);
+    $id('woLab').textContent = GS.sub === 'race' ? 'Race score' : GS.sub === 'blitz' ? 'Blitz score' : 'Mayhem';   // the kit's K.over keeps its own label (GAME.scoreLabel), so the mode's is set here
+    const sc = Math.floor(K.score || 0), race = GS.sub === 'race', rbest = race && GS.race && (S.hi.race || {})[GS.race.tr.id], best = race ? (rbest ? Math.max(1, Math.round(10000 / Math.max(1, rbest.t))) : sc) : Math.max(sc, Math.floor(GS.hiOld || 0)), nb = !race && sc > 0 && sc > (GS.hiOld || 0);
     const w = $id('woScoreW'); w.classList.remove('nb');
     $id('woBest').textContent = full(best); $id('woBestL').textContent = 'BEST';
     overCount($id('woScore'), sc, '', 1000, () => { if (nb && K.state === 'over') overRecord(); });
