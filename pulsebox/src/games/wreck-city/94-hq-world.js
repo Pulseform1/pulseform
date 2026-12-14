@@ -410,7 +410,7 @@
       for (let i = 1; i <= xs.length; i++) { if (i < xs.length && xs[i] === p + 1) { p++; continue; } put(s, p); if (i < xs.length) s = p = xs[i]; }
       for (const x of xs) {   // roof clutter: air units, solar panels, vents, a water tank
         const h = hqwHash(x * 31 + g, z * 17 + 5);
-        if (h < .025) { B.box('plain', x * C + 3, ry, z * C + 3, x * C + 17, ry + 12, z * C + 15, '#b8bcc4', { top: rf.c === '#f0f5fa' || rf.c === '#eef3f8' ? '#f4f8fc' : '#d2d5dc' }); B.box('plain', x * C + 6, ry + 12, z * C + 6, x * C + 14, ry + 13, z * C + 12, '#4a4f58'); }
+        if (h < .012) { B.box('plain', x * C + 3, ry, z * C + 3, x * C + 17, ry + 12, z * C + 15, '#b8bcc4', { top: rf.c === '#f0f5fa' || rf.c === '#eef3f8' ? '#f4f8fc' : '#d2d5dc' }); B.box('plain', x * C + 6, ry + 12, z * C + 6, x * C + 14, ry + 13, z * C + 12, '#4a4f58'); }
         else if (L.t >= 5 && h < .045 && (x + z) % 2) B.geo('plain', hqwShapes().box, M4(x * C + 10, ry + 5, z * C + 10, .35, 0, 0, 17, 1.6, 13), '#24364f');
         else if (L.t <= 4 && L.t >= 3 && h > .985) { B.geo('plain', hqwShapes().cyl, M4(x * C + 10, ry + 18, z * C + 10, 0, 0, 0, 10, 20, 10), '#8a6a4a'); B.geo('plain', hqwShapes().cone, M4(x * C + 10, ry + 31, z * C + 10, 0, 0, 0, 11, 6, 11), '#6e5238'); }
       }
@@ -573,7 +573,7 @@
     const slotAt = (x, z) => L.slots.some(s => s.f === 0 && x >= s.x - 1 && x < s.x + s.w + 1 && z >= s.z - 1 && z < s.z + s.d + 1), free = (x, z) => hqLayRoom(L, x, z, 0) === 'yard' && !onPath(x, z) && !slotAt(x, z);
     HQW.trees = [];
     B.box('grass', -4200, -4, -4200, 4200, -2, 4200, win ? '#dde5eb' : t <= 2 ? '#8d8268' : '#918b72', { f: 't' });
-    B.box('grass', x0, -2, z0, x1, 0, z1, hqwGrass(t, sea), { f: 't' });
+    B.box('grass', x0, -2, z0, x1, -.7, z1, hqwGrass(t, sea), { f: 't' });
     for (const r of L.paths) B.box(t <= 2 ? 'crack' : t >= 6 ? 'stone' : 'asphalt', r[0] * C, 0, r[1] * C, (r[0] + r[2]) * C, .9, (r[1] + r[3]) * C, t <= 2 ? '#8a877f' : t >= 6 ? '#cdc6b8' : '#77777c', { f: 't' });
     // the street, its kerbs and lamps, wrecks left in the road
     const s0 = z1 + 30, s1 = s0 + 130, W0 = x0 - 1800, W1 = x1 + 1800;
@@ -959,7 +959,7 @@
   function hqwCamTarget() {
     const A = hqAvatar, fo = HQW.focus, r = hqLayRoom(HQW.L, Math.floor(A.x / HQC), Math.floor(A.z / HQC), A.f), out = !hqwIndoor(r);
     if (fo) return fo;
-    const z = .62 + HQW.zoom * 1.15; return { x: A.x, z: A.z - 8, y: A.f * HQ_FH + 12, dist: (out ? 400 : 320) * z, pitch: (out ? .9 : .98) + HQW.zoom * .08, out };
+    const z = .62 + HQW.zoom * 1.15; return { x: A.x, z: A.z - (out ? 60 : 8), y: A.f * HQ_FH + 12, dist: (out ? 440 : 320) * z, pitch: (out ? .76 : .98) + HQW.zoom * .1, out };
   }
   function hqwCamSnap() { const T = hqwCamTarget(), C2 = HQW.cv; C2.x = T.x; C2.z = T.z; C2.y = T.y; C2.dist = T.dist; C2.pitch = T.pitch; }
   function hqwCam(dt) {
@@ -998,7 +998,7 @@
     else return;
     if (tg.near) dist *= .75;
     if (f !== HQW.f && L.floors.includes(f)) hqwShowFloor(f);
-    HQW.focus = { x, z: z - 8, y: f * HQ_FH + 10, dist, pitch: all ? 1.05 : .98, ms, all };
+    HQW.focus = { x, z: z - (all ? dist * .12 : 8), y: f * HQ_FH + 10, dist, pitch: all ? .84 : .98, ms, all };
   }
 
   /* ---------- touches: the floating stick, taps, pinch zoom ---------- */
@@ -1169,7 +1169,7 @@
     }
     HQW.sc.add(props);
     const P = L2.plot, dist = Math.max(P.w * .8, P.d * 1.25) * C * 1.05 + 260;
-    HQW.focus = { x: (P.x + P.w / 2) * C, z: (P.z + P.d / 2) * C - 8, y: 10, dist, pitch: .95, ms: 900, all: true };
+    HQW.focus = { x: (P.x + P.w / 2) * C, z: (P.z + P.d / 2) * C - dist * .12, y: 10, dist, pitch: .84, ms: 900, all: true };
     HQW.show = { t: 0, D: 7, from, to, done, props, sw: false };
   }
   function hqwShowStep(dt) {

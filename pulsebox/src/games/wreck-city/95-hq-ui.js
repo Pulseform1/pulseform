@@ -850,7 +850,7 @@
     const AT = { in: 'Indoor', out: 'Outdoor', any: 'In or out', wall: 'On a wall' };
     const body = `<div class="hq-grid">${L.map(({ f, own, st, lock }) => {
       const c = !lock && st < 1 && typeof hqCost === 'function' ? hqTry(() => hqCost('buy', f.id), null) : null, can = c ? hqCanC(c).ok : true;
-      const pr = lock ? `<span class="pr">${IC('lock')} ${esc(hqHowTxt(f.how))}</span>` : st > 0 ? `<span class="pr own">${IC('tick')} ${st} STORED</span>` : !(c ? c.cash : f.p) && !f.m ? `<span class="pr own">${IC('tick')} ${st + hqOwnN(f.id) ? 'PLACED' : 'FREE'}</span>` : `<span class="pr ${can ? 'ok' : 'no'}">${IC('coin')}${money(c ? c.cash : f.p || 0)}${f.m ? ` <span style="color:var(--u-sub)">or craft</span>` : ''}</span>`;
+      const pr = lock ? `<span class="pr">${IC('lock')} ${esc(hqHowTxt(f.how))}</span>` : st > 0 ? `<span class="pr own">${IC('tick')} ${st} STORED</span>` : c && c.locked && f.m ? `<span class="pr">${IC('wrench')} CRAFT ONLY</span>` : !(c ? c.cash : f.p) && !f.m ? `<span class="pr own">${IC('tick')} ${st + hqOwnN(f.id) ? 'PLACED' : 'FREE'}</span>` : `<span class="pr ${can ? 'ok' : 'no'}">${IC('coin')}${money(c ? c.cash : f.p || 0)}${f.m ? ` <span style="color:var(--u-sub)">or craft</span>` : ''}</span>`;
       return `<button class="hq-it${lock ? ' lk' : ''}" style="--r:${HQ_RAR[f.r].c}" data-a="pick:${f.id}" title="${esc(f.n)} · ${AT[f.at] || ''}"><span class="rr">${HQ_RAR[f.r].n.toUpperCase()}</span>${own ? `<span class="cn" title="owned">×${own}</span>` : ''}<span class="hq-th" data-th="${f.id}">${IC(HQ_CAT_IC[f.c] || 'box')}</span>${lock ? `<span class="lkb">${IC('lock')}</span>` : ''}<span class="nm">${esc(f.n)}</span>${pr}</button>`; }).join('')}</div>`;
     const own = HQ_FURN.filter(f => hqOwnN(f.id) > 0).length;
     return { t: 'FURNITURE', tabs, body, sub: `${own} / ${HQ_FURN.length} collected · tap one to try it in place` };
@@ -867,7 +867,7 @@
   function hqGhostNew(id) {
     const f = HQ_FBY[id]; if (!f) return;
     HQBM.cat = false; HQU.panel = null; hqE('hqSheet').classList.add('hq-hide'); HQU.el.classList.remove('sheet');
-    HQBM.sel = null; HQBM.mode = 'new'; HQU.pay = HQU.payP === 'craft' && f.m ? 'craft' : 'cash';
+    HQBM.sel = null; HQBM.mode = 'new'; HQU.pay = f.m && (HQU.payP === 'craft' || (typeof hqCost === 'function' && (hqTry(() => hqCost('buy', id), {}) || {}).locked)) ? 'craft' : 'cash';
     const av = typeof hqAvatar !== 'undefined' && hqAvatar ? hqAvatar : { x: 0, z: 0, f: HQ.floor, a: 0 }, fl = HQ.floor;
     const ax = av.x / HQ_CELL + Math.sin(av.a || 0) * 2.5, az = av.z / HQ_CELL + Math.cos(av.a || 0) * 2.5;
     HQBM.ghost = { id, f: fl, x: Math.round(ax - f.w / 2), z: Math.round(az - f.d / 2), r: 0, room: null };
