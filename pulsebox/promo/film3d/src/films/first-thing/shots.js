@@ -165,8 +165,8 @@ export async function makeShots(renderer, tl) {
         title("A LAPTOP!", clamp((lt - 0.05) * 3), 300, "#3de0ff", 110);
         return R0({ capY: H * 0.82, post: dofTo(head(owen), 0.0005, 0.005) }); }
       const l = lt - bx; SCR.draw({ mode: "browser", type: clamp(l / (D - bx - 0.3)), load: clamp((l - (D - bx - 0.3)) / 0.3), t: lt });
-      lookScreen(cam, lerp(250, 280, ease(clamp(l / 1.2))), 215, lerp(0.32, 0.3, ease(clamp(l / 1.5))), 34);
-      label(scrW(270, 120), "BOX.PULSEFORM.ORG", (l - (D - bx - 0.45)) / 0.3, "#c6ff3d", 104, 0, 420);
+      lookScreen(cam, 640, lerp(1010, 990, ease(clamp(l / 1.5))), lerp(1.06, 1.0, ease(clamp(l / 1.5))), 52);
+      label(scrW(640, 400), "BOX.PULSEFORM.ORG", (l - (D - bx - 0.45)) / 0.3, "#c6ff3d", 104, 0, 430);
       return R0({ capY: H * 0.78 });
     },
     // 6. Pulsebox. Free games, right in the browser. (the site: the logo, WHAT DO YOU WANT TO PLAY?, the shelf below)
@@ -174,8 +174,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(R), D = sh.dur, k = ease(clamp(lt / D)); room(t); LAP.userData.set(1, 1);
       const fr = wordAt(sh, "s3", /^free/i, 0.4), br = wordAt(sh, "s3", /^browser/i, 0.85);
       SCR.draw({ mode: "site", t: lt, cursor: [lerp(0.62, 0.5, k), lerp(0.3, 0.42, k)] });
-      lookScreen(cam, lerp(330, 420, k), lerp(300, 330, k), lerp(0.46, 0.4, k), 34);
-      if (lt > fr) label(scrW(420, 470), "FREE GAMES", (lt - fr) / 0.35, "#c6ff3d", 110, 0, 0);
+      lookScreen(cam, 640, 1000, lerp(1.06, 1.0, k), 52);
+      if (lt > fr) label(scrW(640, 800), "FREE GAMES", (lt - fr) / 0.35, "#c6ff3d", 120, 0, 170);
             return R0({ capY: H * 0.82 });
     },
     // 7. Turbo Laps. Tiny Tee. Flop Hoops! (the cursor along the shelf, a card lighting up on each name; click)
@@ -185,8 +185,8 @@ export async function makeShots(renderer, tl) {
       const cx = (i) => 34 + i * 326 + 150, pos = lt < w[0] ? 0 : lt < w[1] ? 0 : lt < w[2] ? sm(w[1] - 0.25, w[1], lt) : 1 + sm(w[2] - 0.25, w[2], lt), cxNow = lerp(cx(0), cx(1), clamp(pos)) + (pos > 1 ? (cx(2) - cx(1)) * (pos - 1) : 0);
       const click = lt > w[2] + 0.35, ck = clamp((lt - w[2] - 0.35) / 0.25);
       SCR.draw({ mode: "site", t: lt, hover: seg, cursor: [(cxNow + 40) / 1280, 0.62], click });
-      lookScreen(cam, cxNow, 470, lerp(0.5, 0.42, sm(w[2], D, lt)) - ck * 0.08, 34);
-      ["TURBO LAPS", "TINY TEE", "FLOP HOOPS!"].forEach((s, i) => { if (seg === i) label(scrW(cx(i), 440), s, (lt - w[i] + 0.05) / 0.3, ["#ff8a3d", "#5adf6a", "#ffd23f"][i], i === 2 ? 110 : 96, 0, 0); });
+      { if (lt < w[2] + 0.12) lookScreen(cam, 640, 1000, 1.0, 52); else lookScreen(cam, cxNow - 18, 560, 0.3 - ck * 0.02, 40); }
+      ["TURBO LAPS", "TINY TEE", "FLOP HOOPS!"].forEach((s, i) => { if (seg === i) label(i === 2 && lt > w[2] + 0.12 ? scrW(cx(i), 450) : scrW(cx(i), 900), s, (lt - w[i] + 0.05) / 0.3, ["#ff8a3d", "#5adf6a", "#ffd23f"][i], i === 2 ? 110 : 96, 0, 0); });
       flash(sm(D - 0.22, D, lt) * 0.9);
       return R0({ capY: H * 0.82 });
     },
@@ -233,7 +233,7 @@ export async function makeShots(renderer, tl) {
       const h = jumpH(lt, tP, 620), arm = armK(lt, tP, 0.24), x = 700 + clamp((lt - tP) * 170, 0, 100), held = lt < tr;
       G.focus(gw(950, 200), 9);
       // the camera: beside the shooter, then it pans with the ball to the rim
-      const k = sm(tr + 0.05, ts, lt), look = V(lerp(gw(760, 0).x, gw(1150, 0).x, k), lerp(1.9, 3.0, k), 0); aim(cam, V(lerp(gw(700, 0).x, gw(1000, 0).x, k), lerp(1.6, 2.2, k), lerp(5.6, 4.8, k)), look, 48);
+      const k = sm(tr + 0.05, ts, lt), look = V(lerp(gw(760, 0).x, gw(1150, 0).x, k), lerp(1.9, 3.0, k), 0); aim(cam, V(lerp(gw(700, 0).x, gw(1000, 0).x, k), lerp(1.6, 2.6, k), lerp(5.6, 7.2, k)), look, 48);
       const hA = gp(0, { x, h, a: 0.35, arm, t: lt, expr: lt > ts ? "laugh" : "determined" }); gp(1, { x: 520, a: 0.2, t: lt });
       gp(2, { x: 950, h: jumpH(lt, tP + 0.12, 540), a: -0.2, arm: armK(lt, tP + 0.12), t: lt, expr: lt > ts ? "shock" : "determined" }); gp(3, { x: 1060, a: -0.1, t: lt });
       const rel = held ? { x: hA.x / GS + 640 + 14, h: hA.y / GS - 20 } : null; if (held) SH._rel = rel;
@@ -262,7 +262,7 @@ export async function makeShots(renderer, tl) {
     keys(lt, sh, t) {
       const cam = use(R), D = sh.dur, k = ease(clamp(lt / D)); room(t); LAP.userData.set(1, 1);
       const tw = wordAt(sh, "s9", /^two/i, 0.1), ok = wordAt(sh, "s9", /^keyboard/i, 0.4), ea = wordAt(sh, "s9", /^each/i, 0.85);
-      SCR.draw({ mode: "menu", hover: lt > tw ? "two" : null, t: lt, cursor: [0.62, lerp(0.75, 0.68, k)], click: lt > ok + 0.4 && lt < ok + 0.6 });
+      SCR.draw({ mode: "menu", hover: lt > tw ? "two" : null, t: lt, cursor: [lerp(0.74, 0.69, k), lerp(0.86, 0.79, k)], click: lt > ok + 0.4 && lt < ok + 0.6 });
       R.setKeys({ W: lt > ok - 0.1 ? 1 : 0, UP: lt > ok + 0.25 ? 1 : 0 });
       const kb = LAP.getWorldPosition(V()); aim(cam, kb.clone().add(V(lerp(0.12, 0.05, k), lerp(0.62, 0.55, k), lerp(-0.62, -0.55, k))), kb.clone().add(V(0, 0.18, 0.04)), 46);
       // the two of them leaning in, seen from behind over the lid (backs to us is no good: they're out of frame here)
@@ -306,7 +306,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(lerp(0.2, 0.15, k), lerp(1.15, 1.1, k), lerp(2.0, 1.7, k)), V(0.1, 0.85, -1.4), 44);
       seatO(owen, SEAT.owen, { expr: lt > sg ? "shock" : "worried", look: [1, 0], armA: [0.9, 0.5], armB: [1.2, 0.6] });
       seatO(mom, SEAT.mom, { dir: -1, expr: lt > sg - 0.3 ? "smug" : "smile", props: { A: "cup" }, steamCup: true, armA: [lerp(0.9, 2.3, sm(0.2, 0.7, lt)), lerp(1.0, 1.4, sm(0.2, 0.7, lt))], armB: [0.9, 0.5], look: [-0.3, -0.3] });
-      if (lt > sg) { kit.sweat(head(owen).add(V(0.28, 0.12, 0)), lt, 1); kit.sparkle(head(mom), lt, sm(sg - 0.1, sg + 0.3, lt), 170); label(head(mom).add(V(0, 0.45, 0)), "3 IN A ROW", (lt - sg) / 0.35, "#3de0ff", 76); }
+      if (lt > sg) { kit.sweat(head(owen).add(V(0.28, 0.12, 0)), lt, 1); kit.sparkle(head(mom), lt, sm(sg - 0.1, sg + 0.3, lt), 170); title("3 IN A ROW", clamp((lt - sg) * 3), H * 0.62, "#ffd23f", 110); }
       return R0({ capY: H * 0.82, post: dofTo(head(mom), 0.0004, 0.004) });
     },
     // 15. She swung, and knocked the ball right out of his hands. (#23 orange going up to shoot; #7 blue's swinging arm
@@ -349,7 +349,7 @@ export async function makeShots(renderer, tl) {
       const bh = { x: hM.x / GS + 640 - 16, h: hM.y / GS - 6 };
       G.update(t, { ball: { ...bh, r: 20, z: 0.12 } }); G.focus(gw(M - 40, 200), 8);
       hudScore([4, 4], true, 1);
-      label(head(pl[2]).add(V(0, 0.5, 0)), "MOM", (lt - 0.15) / 0.3, COL[1][0], 76); label(head(pl[0]), "OWEN", (lt - 0.3) / 0.3, COL[0][0], 76, -230, 0);
+      label(head(pl[2]).add(V(0, 0.5, 0)), "MOM", (lt - 0.15) / 0.3, COL[1][0], 76); label(head(pl[0]), "OWEN", (lt - 0.3) / 0.3, COL[0][0], 80, -230, 190);
       return R0({ capY: H * 0.84, fx: { vignette: 0.3 } });
     },
     // 18. Owen swings... and steals it. Her own move! (slow motion: his arm comes round, his hand hits the ball and it

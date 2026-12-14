@@ -49,7 +49,7 @@ export async function makeShots(renderer, tl) {
     g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#ffffff"; g.fillText(text, 84, 4); g.restore(); });
   const rewindFx = (k, lt) => k > 0.01 && kit.draw((g) => { g.save(); const r = rng(Math.floor(lt * 30) * 5 + 2); g.fillStyle = "#ffffff";
     for (let i = 0; i < 26; i++) { g.globalAlpha = k * (0.2 + r() * 0.4); g.fillRect(0, r() * H, W, 3 + r() * 14); }
-    g.globalAlpha = k; g.translate(W / 2, H * 0.33); g.strokeStyle = "#1d1b1f"; g.lineWidth = 14; g.lineJoin = "round";
+    g.globalAlpha = k; g.translate(W / 2, H * 0.62); g.strokeStyle = "#1d1b1f"; g.lineWidth = 14; g.lineJoin = "round";
     for (const dx of [-70, 50]) { g.beginPath(); g.moveTo(dx + 60, -80); g.lineTo(dx - 60, 0); g.lineTo(dx + 60, 80); g.closePath(); g.stroke(); g.fill(); } g.restore(); });
   // comic sound words with burst lines
   const boom = (text, x, y, a, col = "#ffd23f", px = 170, rot = -0.08, dur = 1.4) => { if (a <= 0 || a > dur) return; kit.draw((g) => { const k = eo(a / 0.12), f = a > dur - 0.25 ? (dur - a) / 0.25 : 1, s = 0.5 + 0.5 * k + 0.04 * Math.sin(a * 30) * Math.exp(-a * 4);
@@ -107,7 +107,7 @@ export async function makeShots(renderer, tl) {
     rewind(lt, sh) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / (D - 0.1))), mins = lerp(23 * 60 + 59, 23 * 60, Math.pow(clamp(lt / (D - 0.15)), 0.8));
       G.setClock(Math.floor(mins / 60), mins % 60); noCat(); scr("g", lerp(FREEZE, 0.2, k));
-      const c = G.CLOCK; aim(cam, c.clone().add(V(lerp(0.1, -0.05, k), lerp(-0.3, -0.2, k), lerp(1.9, 1.6, k))), c.clone().add(V(0, -0.2, 0)), 40);
+      const c = G.CLOCK; aim(cam, c.clone().add(V(lerp(0.1, -0.05, k), lerp(-0.2, -0.15, k), lerp(2.5, 2.2, k))), c.clone().add(V(0, -0.12, 0)), 40);
       kids(lt, { h: { expr: "neutral" }, f: { expr: "neutral" } });
       rewindFx(Math.sin(clamp(lt / D) * Math.PI) * 0.85 + 0.1, lt); kit.draw((g) => kit.ink(g, "◀◀ REWIND", W / 2, H * 0.12, 90, "#ffffff", 0, 0.9 * (0.6 + 0.4 * Math.sin(lt * 18))));
       return R0({ fx: { chroma: 0.3 }, capY: H * 0.8 });
@@ -196,7 +196,7 @@ export async function makeShots(renderer, tl) {
         const turn = sm(sb - 0.1, sb + 0.15, lt);
         kids(lt, { h: { expr: turn > 0.5 ? (lt > fl ? "smug" : "surprised") : "determined", look: turn > 0.5 ? (lt > fl ? [0.6, -0.6] : [1, 0.6]) : [0.2, -0.8] }, f: { expr: turn > 0.5 ? "surprised" : "neutral", look: turn > 0.5 ? [1, 0.6] : [-0.2, -0.8], dir: turn > 0.5 ? 1 : -1, tilt: -0.1 * turn } });
         label(G.cat.position.clone().add(V(0.1, 0.55, 0)), "JINGLE!", (lt - sb + 0.15) / 0.3, "#ffd23f", 64, -40, 0, 0.08);
-        if (lt > fl) label(FH().add(V(0.35, 0.25, 0)), "?", (lt - fl) / 0.3, "#ffffff", 110, 10, 0, 0.1);
+        if (lt > fl) label(FH().add(V(0.25, 0.3, 0)), "?", (lt - fl) / 0.3, "#ffffff", 110, -50, 0, 0.1);
         return R0({ capY: H * 0.82 });
       }
       // the screen: BUCKET
@@ -232,10 +232,10 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.setClock(23, 44); scrAt("cat", lt);
       const cr = Math.max(wordAt(sh, "s10", /^crash/i, 0.05) + 0.05, 0.45), ok = clamp((lt - (cr - 0.5)) / 0.95);
       G.setOrnament(ok, lt);
-      const cp = G.ORN0.clone().add(V(-0.36, -0.42, 0.06)); cat(cp, 0.05, { paw: sm(cr - 0.65, cr - 0.45, lt) * (1 - sm(cr - 0.2, cr + 0.1, lt)), t: lt, look: lt > cr + 0.3 ? 0.6 : 0, tail: 0.2, scale: 0.9 });
+      const cp = G.ORN0.clone().add(V(-0.48, -0.42, 0.04)); cat(cp, 0.05, { paw: sm(cr - 0.65, cr - 0.45, lt) * (1 - sm(cr - 0.2, cr + 0.1, lt)), t: lt, look: lt > cr + 0.3 ? 0.6 : 0, tail: 0.2, scale: 0.9 });
       const wake = sm(cr, cr + 0.15, lt);
       kids(lt, { h: { expr: wake > 0.5 ? "shock" : "determined", look: wake > 0.5 ? [-1, 0.2] : [0.2, -0.8] }, f: { expr: wake > 0.5 ? "shock" : "peace", look: [-1, 0.2], tilt: 0.25 * (1 - wake), bounce: wake > 0.5 ? 0.05 * Math.exp(-(lt - cr) * 6) : -0.05 } });
-      const tg = G.ORN0.clone().add(V(-0.12, -0.08, 0.06)); aim(cam, tg.clone().add(V(lerp(0.3, 0.22, k), lerp(0.3, 0.26, k), lerp(1.65, 1.45, k))), tg, 44);
+      const tg = G.ORN0.clone().add(V(-0.14, -0.06, 0.04)); aim(cam, tg.clone().add(V(lerp(0.04, -0.02, k), lerp(0.36, 0.32, k), lerp(2.2, 2.0, k))), tg, 44);
       if (lt < cr + 0.25) shake(cam, 0, lt); else shake(cam, 0.015 * Math.exp(-(lt - cr) * 5), lt);
       boom("CRASH!", W * 0.4, H * 0.62, lt - cr, "#ff6a5a", 140, -0.08, 1.5);
       if (lt > cr + 0.6) label(G.cat.position.clone().add(V(0.2, 0.48, 0)), "...MEOW?", (lt - cr - 0.6) / 0.4, "#ffffff", 54, 0, 0, 0.05);
@@ -273,7 +273,7 @@ export async function makeShots(renderer, tl) {
       G.setClump(clamp((lt - th + 0.05) / 0.9));
       close(cam, HH(), k, 0.3, 2.5, 2.25); if (lt > th) shake(cam, 0.03 * Math.exp(-(lt - th) * 8), lt);
       kids(lt, { h: { expr: lt > th ? "shock" : "determined", look: lt > th ? [0.1, 1] : [0.2, -0.8], armA: [0.5, 0.4], armB: lt > th ? [0.9, 1.6] : [0.55, 0.5] }, f: { expr: "sleepy", look: [-0.2, -1], tilt: 0.12 } });
-      flash(0.45 * (1 - (lt - th) / 0.2)); boom("THUMP!", W / 2, H * 0.27, lt - th, "#ffd23f", 140, -0.06, 10);
+      flash(0.45 * (1 - (lt - th) / 0.2)); boom("THUMP!", W / 2, H * 0.19, lt - th, "#ffd23f", 140, -0.06, 10);
       if (lt > fr - 0.1) label(HH().add(V(0, -0.42, 0)), "FROZEN", (lt - fr + 0.1) / 0.35, "#7df9ff", 90, 0, 0, -0.04);
       return R0({ capY: H * 0.82, post: dofTo(HH(), 0.0005, 0.005) });
     },
