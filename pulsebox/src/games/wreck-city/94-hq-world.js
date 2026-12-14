@@ -78,7 +78,7 @@
     return (HQW.mats[k] = hqwCut(m, k));
   }
   // a merge of boxes per material key, with world-space uvs (one texture repeat every 40 units)
-  class HQB {
+  class HQWB {
     constructor() { this.b = new Map(); }
     g(k) { let q = this.b.get(k); if (!q) this.b.set(k, q = new GB()); return q; }
     box(k, x0, y0, z0, x1, y1, z1, hex, o) {
@@ -103,7 +103,7 @@
   }
 
   /* ---------- the plan as a grid: walls, doors, blocked cells, collision ---------- */
-  const hqwL = () => HQW.L || hqLay(hqwTier());
+  const hqwL = () => HQW.L && HQW.L.t === hqwTier() ? HQW.L : hqLay(hqwTier());
   const hqwIndoor = r => !!r && r !== 'yard' && r !== 'courtyard' && !HQ_PLAN.open[r];
   const hqwOutRoom = r => r === 'yard' || r === 'courtyard' || HQ_PLAN.open[r] === 'rail';
   function hqwEdgeKind(a, b) {
@@ -746,7 +746,7 @@
       if (type === sel) hqwPool(P, c.x, c.y + 1.6, c.z, 130, 'always', '#ffd23f', { sx: d.len + 60, sz: d.wid + 54, ry: c.ry });
       SH.push({ x: c.x, z: c.z, y: c.y + .6, sx: d.len + 18, sz: d.wid + 14, a: -c.ry, car: e });
     });
-    const lines = new HQB(); for (const q of tmp) if (Array.isArray(q)) lines.box('plain', q[0], f * HQ_FH, q[1], q[2], f * HQ_FH + .6, q[3], q[4], { f: 't' }); lines.out(grp);
+    const lines = new HQWB(); for (const q of tmp) if (Array.isArray(q)) lines.box('plain', q[0], f * HQ_FH, q[1], q[2], f * HQ_FH + .6, q[3], q[4], { f: 't' }); lines.out(grp);
     if (beams.p.length) { const m = new THREE.Mesh(beams.build(), cm.beam); m.userData.hqOwn = 1; m.renderOrder = 3; grp.add(m); }
     if (modParts.length) { const g = hqwMergeGeo(modParts, cm.mods), m = new THREE.Mesh(g, cm.mods); m.userData.hqOwn = 1; grp.add(m); }
     for (const q of tmp) if (!Array.isArray(q)) q.dispose();
@@ -853,16 +853,16 @@
       if (u.hqOwnMat && o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
   function hqwBuildOut() {
-    hqwDispose(HQW.out); const L = HQW.L, B = new HQB(), M = new HQM(), P = [], SH = [], g = HQW.out = new THREE.Group(); g.userData.live = [];
+    hqwDispose(HQW.out); const L = HQW.L, B = new HQWB(), M = new HQM(), P = [], SH = [], g = HQW.out = new THREE.Group(); g.userData.live = [];
     hqwOutside(L, B, M, P, SH);
     for (const q of L.fx) if (q.f === 0 && hqLayRoom(L, q.x, q.z, 0) === 'yard') hqwFixture(q, L, M, B, P, HQW.outSt = []);
     hqwFurniture(L, 0, M, P, SH, true);
     // the upper floors' shells and every roof (shown from outside on the ground floor, and in the construction show)
-    const lid = HQW.lid = new THREE.Group(), BL = new HQB(); for (const f of L.floors) if (f >= 0) hqwShell(L, f, BL, f >= 1, true); BL.out(lid); g.add(lid);
+    const lid = HQW.lid = new THREE.Group(), BL = new HQWB(); for (const f of L.floors) if (f >= 0) hqwShell(L, f, BL, f >= 1, true); BL.out(lid); g.add(lid);
     B.out(g); M.out(g, g.userData.live); HQW.outPools = P; HQW.outSh = SH; HQW.sc.add(g); g.visible = HQW.f >= 0;
   }
   function hqwBuildFloor(f) {
-    const L = HQW.L, B = new HQB(), M = new HQM(), P = [], SH = [], ST = [], TR = [], CR = { list: [], plat: [] }, g = new THREE.Group(); g.userData.live = [];
+    const L = HQW.L, B = new HQWB(), M = new HQM(), P = [], SH = [], ST = [], TR = [], CR = { list: [], plat: [] }, g = new THREE.Group(); g.userData.live = [];
     hqwStructure(L, f, B, P);
     for (let k = 0; k < f; k++) hqwShell(L, k, B, true, true);   // the floors below, seen from outside, with their roofs
     for (const q of L.fx) if (q.f === f && !(f === 0 && hqLayRoom(L, q.x, q.z, 0) === 'yard')) hqwFixture(q, L, M, B, P, ST);
@@ -1239,7 +1239,7 @@
     if (X) X.atmos = null;   // the city sets its sky colours again
   }
   if (typeof hqOn === 'function') {
-    for (const ev of ['tier', 'place', 'move', 'store', 'surf', 'cars', 'troph', 'buy']) hqOn(ev, () => { if (HQW.on && !(ev === 'tier' && HQW.show) && ev !== 'buy') hqRebuild(ev); });
+    for (const ev of ['tier', 'place', 'move', 'store', 'surf', 'cars', 'troph', 'buy']) hqOn(ev, () => { HQW.ver++; HQW.grid = {}; if (HQW.on && !(ev === 'tier' && HQW.show) && ev !== 'buy') hqRebuild(ev); });
     hqOn('light', () => { HQW.nf = -1; HQW.lkey = ''; });
   }
 
