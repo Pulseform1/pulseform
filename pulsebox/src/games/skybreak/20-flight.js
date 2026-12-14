@@ -101,9 +101,13 @@ function craftCollide(c) {
   if (typeof worldCollide === 'function' && c.agl < 900) { const h = worldCollide(c.pos, c.rad * .55); if (h) return true; }
   return false;
 }
-/* ---------- cameras ---------- */
-const CAM = { mode: 'chase', pos: null, look: null, q: null, shake: 0, fov: 70, ck: null, off: null, deadT: 0, orbit: 0, fpsBlend: 0 };
-function camInit() { CAM.pos = new THREE.Vector3(); CAM.look = new THREE.Vector3(); CAM.q = new THREE.Quaternion(); CAM.off = new THREE.Vector3(0, 6, 30); CAM.mode = S.set.cam === 'cockpit' ? 'cockpit' : 'chase'; CAM.shake = 0; }
+/* ---------- cameras ----------
+   Chase: a heavy, cinematic follow (the offset and the view lag behind turns), a soft speed-dependent FOV with a kick when the
+   afterburner lights, and smooth noise for shake: turbulence/airframe buffet that grows with speed, G and weather, and sharp
+   decaying impact shake from shake(k). Cockpit: locked to the jet for aiming, with a small G-sag and the same buffet.
+   G effects: sustained hard pulls drain colour into a tunnel (greyout), hard pushes tint red; drawn by gfxOverlay (10-gfx). */
+const CAM = { mode: 'chase', pos: null, look: null, q: null, shake: 0, fov: 70, ck: null, off: null, deadT: 0, orbit: 0, fpsBlend: 0, kick: 0, wasBoost: false, gx: 0, rx: 0, gk: 0, nt: 0, bf: 0 };
+function camInit() { CAM.pos = new THREE.Vector3(); CAM.look = new THREE.Vector3(); CAM.q = new THREE.Quaternion(); CAM.off = new THREE.Vector3(0, 6, 30); CAM.mode = S.set.cam === 'cockpit' ? 'cockpit' : 'chase'; CAM.shake = 0; CAM.kick = 0; CAM.gx = 0; CAM.rx = 0; CAM.gk = 0; }
 function shake(k) { CAM.shake = Math.min(1.6, CAM.shake + k * (S.set.shake ?? 1)); }
 function camToggle() {
   CAM.mode = CAM.mode === 'chase' ? 'cockpit' : 'chase'; S.set.cam = CAM.mode; saveSoon();
@@ -117,48 +121,73 @@ function camApplyMode() {
   if (fp && !CAM.ck && typeof makeCockpit === 'function') { CAM.ck = makeCockpit(me.look.cockpit || 'c0'); G.cam.add(CAM.ck); }
   if (CAM.ck) CAM.ck.visible = fp;
 }
-function camDispose() { if (CAM.ck) { G.cam.remove(CAM.ck); CAM.ck.traverse(o => { if (o.geometry) o.geometry.dispose(); }); CAM.ck = null; } }
+function camDispose() { if (CAM.ck) { G.cam.remove(CAM.ck); CAM.ck.traverse(o => { if (o.geometry) o.geometry.dispose(); }); CAM.ck = null; } if (typeof gfxOverlayHide === 'function') gfxOverlayHide(); }
+// smooth value noise in -1..1 (a few incommensurate sines: cheap, no allocations)
+const camN = (t, s) => Math.sin(t * 1.0 + s) * .5 + Math.sin(t * 2.31 + s * 1.7) * .3 + Math.sin(t * 4.67 + s * 2.9) * .2;
 function camStep(dt) {
   const P = PLAY, me = P.me, c = P.spec && P.spec.alive ? P.spec : me;
   const ratio = cl((c.spd - 60) / 180, 0, 1);
-  CAM.fov = damp(CAM.fov, S.set.fov + ratio * 9 + (c.boosting ? 9 : 0), 4, dt);
-  if (Math.abs(G.cam.fov - CAM.fov) > .05) { G.cam.fov = CAM.fov; G.cam.updateProjectionMatrix(); }
-  let sk = CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt * 1.8);
-  const ambient = (c.boosting ? .12 : 0) + (typeof weatherShake === 'function' && WORLD ? weatherShake() * .15 : 0) + (c.spd > c.spec.vmax ? .05 : 0);
-  sk = (sk + ambient) * (S.set.shake ?? 1);
+  // afterburner: a quick FOV kick on light-up that settles into a slightly wider view
+  if (c.boosting && !CAM.wasBoost) CAM.kick = 1; CAM.wasBoost = c.boosting; CAM.kick = Math.max(0, CAM.kick - dt * 1.6);
+  CAM.fov = damp(CAM.fov, S.set.fov + ratio * 7 + (c.boosting ? 5 : 0), 2.5, dt);
+  const fov = CAM.fov + Math.sin(Math.min(1, 1 - CAM.kick) * PI) * 4 * (CAM.kick > 0 ? 1 : 0);
+  if (Math.abs(G.cam.fov - fov) > .05) { G.cam.fov = fov; G.cam.updateProjectionMatrix(); }
+  // G load on the pilot (-1..1 of the jet's pitch authority, scaled by speed) → greyout / red-out
+  const pull = c.alive && c.spec ? cl((c.pr || 0) / c.spec.pitch, -1, 1) * cl((c.spd - 50) / 120, 0, 1) : 0;
+  CAM.gk = damp(CAM.gk, pull, 6, dt);
+  if (CAM.gk > .62) CAM.gx = Math.min(1.6, CAM.gx + (CAM.gk - .62) * dt * 1.25); else CAM.gx = Math.max(0, CAM.gx - dt * (CAM.gk < .3 ? .7 : .35));
+  if (CAM.gk < -.55) CAM.rx = Math.min(1.2, CAM.rx + (-CAM.gk - .55) * dt * 2.2); else CAM.rx = Math.max(0, CAM.rx - dt * .8);
+  CAM.nt += dt;
+  let sk = CAM.shake; CAM.shake = Math.max(0, CAM.shake - dt * 1.6);
+  // buffet: airframe rumble that grows with speed past cruise, hard pulls, the afterburner and the weather
+  const turb = typeof weatherShake === 'function' && WORLD ? weatherShake() : 0;
+  CAM.bf = damp(CAM.bf, (c.boosting ? .12 : 0) + turb * .2 + (c.spd > c.spec.vmax ? .06 + (c.spd - c.spec.vmax) / 900 : 0) + Math.max(0, Math.abs(CAM.gk) - .5) * .25 + ((c.agl ?? 999) < 60 ? .05 : 0), 3, dt);
+  const sset = S.set.shake ?? 1;
   if (!me.alive && !(P.spec && P.spec.alive)) {
-    // waiting to respawn: circle the wreck
-    CAM.orbit += dt * .35; const w = me.wreckPos || me.pos;
-    V1.set(Math.sin(CAM.orbit) * 70, 30, Math.cos(CAM.orbit) * 70).add(w); G.cam.position.lerp(V1, 1 - Math.exp(-3 * dt)); G.cam.lookAt(w);
-    if (CAM.ck) CAM.ck.visible = false; return;
+    // waiting to respawn: a slow cinematic orbit around the wreck
+    CAM.orbit += dt * .3; const w = me.wreckPos || me.pos;
+    V1.set(Math.sin(CAM.orbit) * 75, 28 + Math.sin(CAM.orbit * .7) * 8, Math.cos(CAM.orbit) * 75).add(w); G.cam.position.lerp(V1, 1 - Math.exp(-2 * dt));
+    M4.lookAt(G.cam.position, w, V2.set(0, 1, 0)); QQ.setFromRotationMatrix(M4); G.cam.quaternion.slerp(QQ, 1 - Math.exp(-4 * dt));
+    if (CAM.ck) CAM.ck.visible = false;
+    CAM.gx = 0; CAM.rx = 0;
+    if (typeof gfxOverlay === 'function') gfxOverlay({ tunnel: 0, red: 0, ck: false, spd: 0, dt });
+    return;
   }
   const fp = CAM.mode === 'cockpit' && c === me;
   if (fp) {
     const ey = (me.obj && me.obj.userData.eyeY) || 1.2;
-    G.cam.position.copy(c.pos).addScaledVector(c.up, ey).addScaledVector(c.fwd, c.jet.look.len * .18);
+    // the head sinks a little under positive G and lifts under negative G
+    G.cam.position.copy(c.pos).addScaledVector(c.up, ey - CAM.gk * .07).addScaledVector(c.fwd, c.jet.look.len * .18);
     G.cam.quaternion.copy(c.q);
     if (IN.back) { QQ.setFromAxisAngle(V1.set(0, 1, 0), PI); G.cam.quaternion.multiply(QQ); }
     if (CAM.ck && typeof updateCockpit === 'function') updateCockpit(CAM.ck, cockpitState(c));
   } else {
-    const back = 15 + c.jet.look.len * 1.05 + ratio * 6, upo = 4.5 + c.jet.look.len * .2;
+    const back = 15 + c.jet.look.len * 1.05 + ratio * 7, upo = 4.5 + c.jet.look.len * .2;
     const aimCam = IN.aimMode && c === me && !IN.back;
     const dir = aimCam ? c.aim : c.fwd;
-    // offset in the jet's frame is smoothed, so the camera swings a little behind turns
+    // the offset in the jet's frame is smoothed, so the camera swings wide behind turns and drops back when it accelerates
     V1.copy(dir).multiplyScalar(IN.back && c === me ? back * 1.2 : -back);
     V2.copy(aimCam ? V3.set(0, 1, 0).lerp(c.up, .35).normalize() : c.up).multiplyScalar(upo);
     V1.add(V2);
-    CAM.off.lerp(V1, 1 - Math.exp(-(aimCam ? 14 : 7) * dt));
+    CAM.off.lerp(V1, 1 - Math.exp(-(aimCam ? 12 : 4.5) * dt));
     G.cam.position.copy(c.pos).add(CAM.off);
     const la = V3.copy(c.pos).addScaledVector(dir, IN.back && c === me ? -80 : 140);
     if (!aimCam) la.addScaledVector(c.up, 4);
-    const camUp = aimCam ? V4.set(0, 1, 0) : V4.set(0, 1, 0).lerp(c.up, .75).normalize();
+    const camUp = aimCam ? V4.set(0, 1, 0) : V4.set(0, 1, 0).lerp(c.up, .7).normalize();
     M4.lookAt(G.cam.position, la, camUp); QQ.setFromRotationMatrix(M4);
-    G.cam.quaternion.slerp(QQ, 1 - Math.exp(-(aimCam ? 18 : 10) * dt));
+    G.cam.quaternion.slerp(QQ, 1 - Math.exp(-(aimCam ? 16 : 7) * dt));
   }
-  if (sk > .001) { const a = sk * .012; G.cam.rotateX((R() - .5) * a); G.cam.rotateY((R() - .5) * a); G.cam.rotateZ((R() - .5) * a * .6); }
+  // shake: slow buffet + fast impact jolts, both smooth noise (no per-frame jitter)
+  const t = CAM.nt, bA = CAM.bf * .006 * sset * (fp ? .7 : 1), iA = Math.min(1.6, sk) * .016 * sset;
+  if (bA + iA > 1e-5) {
+    G.cam.rotateX(camN(t * 9, 1.3) * bA + camN(t * 31, 4.1) * iA);
+    G.cam.rotateY(camN(t * 8, 7.7) * bA + camN(t * 29, 2.2) * iA);
+    G.cam.rotateZ((camN(t * 6, 3.9) * bA + camN(t * 23, 9.1) * iA) * .6);
+  }
   // keep the camera above the ground and out of the cloud sea
   if (typeof groundY === 'function' && WORLD) { const gy = groundY(G.cam.position.x, G.cam.position.z) + 3; if (G.cam.position.y < gy) G.cam.position.y = gy; }
   sunFollow(c.pos);
+  if (typeof gfxOverlay === 'function') gfxOverlay({ tunnel: c === me ? cl((CAM.gx - .25) / .9, 0, 1) : 0, red: c === me ? cl((CAM.rx - .15) / .7, 0, 1) : 0, ck: fp, spd: c.spd, dt });
 }
 function cockpitState(c) {
   const e = EU.setFromQuaternion(c.q, 'YXZ');

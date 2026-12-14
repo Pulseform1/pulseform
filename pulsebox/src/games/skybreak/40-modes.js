@@ -163,7 +163,7 @@ function playerFeedback(c, dt) {
   }
   if (w !== c.warn) {
     const old = c.warn; c.warn = w;
-    if (typeof alarm === 'function') { if (w && w !== 'stall') alarm(w); else if (typeof alarmStop === 'function') alarmStop(); }
+    if (typeof alarm === 'function') { if (typeof alarmStop === 'function') alarmStop(); if (w) alarm(w); }
     if (typeof announce === 'function' && w && w !== old && G.t - (c.annT || -9) > 3) { c.annT = G.t; announce({ missile: 'Incoming dart!', ground: 'Pull up!', lock: 'Warning. Lock detected.', stall: 'Stall.', damage: 'Hull critical.' }[w]); }
   }
   if (typeof engineSet === 'function') engineSet({ thr: c.thr, boost: c.boosting, spd: c.spd, cockpit: CAM.mode === 'cockpit', alt: c.pos.y, g: Math.abs(c.pr) / c.spec.pitch, on: c.alive && P.state !== 'end' || P.state === 'end' && c.alive });
@@ -181,8 +181,8 @@ function visualStep(c, dt) {
   if (c.alive) {
     const bank = cl(-c.rr / Math.max(1, c.spec.roll), -1, 1);
     if (c.obj.userData.setFx) c.obj.userData.setFx({ thr: c.thr, boost: c.boosting, t: G.t, bank, dmg: 1 - c.hp / c.spec.hp, shield: c.sh / c.spec.sh, shieldHit: c.shHit || 0, inv: c.invT > 0, spd: c.spd / c.spec.vmax, pitch: c.pr / c.spec.pitch });
-    // contrails from the wingtips: when fast, boosting or pulling hard
-    const on = c.spd > c.spec.vmax * .8 || c.boosting || Math.abs(c.pr) > c.spec.pitch * .55 || c.look.trail !== 't0' && c.spd > c.spec.vmin + 35;
+    // wingtip trails: the plain vapour one only shows in hard pulls (real wingtip vortices); bought trails show when fast too
+    const on = c.look.trail === 't0' ? Math.abs(c.pr) > c.spec.pitch * .5 && c.spd > c.spec.vmin + 40 : c.spd > c.spec.vmax * .8 || c.boosting || Math.abs(c.pr) > c.spec.pitch * .55 || c.spd > c.spec.vmin + 35;
     if (c.trails && typeof trailPush === 'function' && !(fp && false)) for (const t of c.trails) { V1.copy(t.local).applyQuaternion(c.q).add(c.pos); trailPush(t.h, V1, on); }
   } else if (c.trails && typeof trailPush === 'function') for (const t of c.trails) trailPush(t.h, c.pos, false);
   // distant jets: only the far LOD is ever loaded for bots; hide when very far for speed
