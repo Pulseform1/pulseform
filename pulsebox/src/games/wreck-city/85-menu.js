@@ -141,6 +141,7 @@
         <div class="wc-mode zed" id="wcZed">${ART_ZED}<span class="mc-t">ENDLESS<br>WAVES</span><span class="mc-s">Wave after wave · Bosses</span><span class="mc-r" id="wcBestZ"></span>
           <button class="mc-play" id="bZombie">PLAY ${IC('play')}</button></div>
       </div>
+      <div id="hqHomeSlot" style="display:contents"><!-- HQ --></div>
       <nav class="wh-big" id="wcTiles"></nav>
       <span hidden><b id="tBest"></b><b id="tCoins"></b><button id="bSkins"></button></span>
     </div>`;
@@ -200,6 +201,7 @@
     const sn = storyNext(), cr = chReady() + (wheelReady() ? 1 : 0);
     const B4 = [['mis', 'target', 'MISSIONS', S.ch && S.ch.daily ? S.ch.daily.filter(q => !q.done).length || '' : ''], ['garage', 'car', 'GARAGE', ''], ['rewards', 'gift', 'REWARDS', cr || ''], ['shop', 'cart', 'SHOP', canShop() ? '!' : '']];
     $id('wcTiles').innerHTML = B4.map(([v, ic, lb, bd]) => `<button class="wh-b" data-v="${v}"><span class="ic">${IC(ic)}</span><span class="lb">${lb}</span>${bd ? `<span class="u-bd">${bd}</span>` : ''}</button>`).join('');
+    typeof hqHomeBtn === 'function' && hqHomeBtn();   /* HQ */
   }
 
   /* ---------- the shop: guns, upgrades and items (and the car dealer for the Garage) ---------- */

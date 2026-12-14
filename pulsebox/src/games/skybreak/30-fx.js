@@ -234,7 +234,7 @@ const FX_TN = 96, FX_TMAX = 80;
 const FX_TK = {
   vapour: { k: 0, life: 1.6, a: .34, grow: 2.4, gap: 1 / 30 }, color: { k: 1, life: 2.0, a: .8, grow: 1.6, gap: 1 / 30 }, twin: { k: 2, life: 2.0, a: .9, grow: 1.25, gap: 1 / 30 },
   sparkle: { k: 3, life: 1.8, a: .75, grow: 1.4, gap: 1 / 30 }, rainbow: { k: 4, life: 2.2, a: .85, grow: 1.5, gap: 1 / 30 }, vortex: { k: 0, life: 1.0, a: .5, grow: 2, gap: 1 / 30 },
-  contrail: { k: 5, life: 11, a: .62, grow: 9, gap: .11, fade: .35 },
+  contrail: { k: 5, life: 11, a: .75, grow: 8, gap: .11, fade: .35 },
 };
 const FX_TR_VS = FX_FOG_V + `
 attribute vec4 aC; attribute vec3 aT;
@@ -435,7 +435,7 @@ function fxLights(dt) {
     const k = cl(G.sun.intensity / 1.6, .15, 1.2); u.uSunC.value.copy(G.sun.color).multiplyScalar(.62 * k);
     FX.tr.mesh.material.uniforms.uSunC.value.copy(G.sun.color).multiplyScalar(.5 + .5 * k);
   }
-  if (G.hemi) { u.uAmb.value.copy(G.hemi.color).multiplyScalar(cl(G.hemi.intensity, .1, 1.2) * .5 + .4); }
+  if (G.hemi) { u.uAmb.value.copy(G.hemi.color).multiplyScalar(cl(G.hemi.intensity, .05, 1.2) * .6 + .25); }
   FX.flash = Math.max(0, FX.flash * Math.exp(-dt * 9) - dt * .05);
   if (FX.light) FX.light.intensity = FX.lowQ ? 0 : Math.min(2.2, FX.flash);
 }
@@ -624,7 +624,7 @@ function fxCrafts(dt) {
     // high-altitude contrails: long white ribbons that spread and drift
     if (c.alive) {
       const want = c.pos.y > FX.ctAlt && d2 < 4.8e7;
-      if (want && !c.fxCt) { c.fxCt = trailMake('contrail', '#ffffff', 1.6 + len * .05); if (c.fxCt) FX.own.push(c.fxCt); }
+      if (want && !c.fxCt) { c.fxCt = trailMake('contrail', '#ffffff', 2.2 + len * .06); if (c.fxCt) FX.own.push(c.fxCt); }
       if (c.fxCt) trailPush(c.fxCt, nz, want);
     } else if (c.fxCt) trailPush(c.fxCt, nz, false);
     if (!c.alive) {

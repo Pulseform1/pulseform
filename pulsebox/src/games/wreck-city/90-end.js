@@ -120,6 +120,7 @@
     const tc = document.getElementById('tCoins'); if (tc && tc.parentElement) tc.parentElement.style.display = 'none';   // this game has no kit coins
   };
   GAME.update = dt => {
+    if (HQ.on) { hqCoreStep(dt); if (typeof hqWorldStep === 'function') hqWorldStep(dt); return; }   /* HQ: the headquarters runs instead of the town */
     if (!GS || GS.ended) return;
     if (K.bot && menuCover()) return;   // the title demo waits while a full-screen menu covers it
     const inp = K.bot ? botInput(dt) : readInput();
@@ -156,6 +157,7 @@
       txt(g, gfx === 3 ? 'Could not load the 3D engine. Check your connection and reload.' : 'Building the city...', W2, H2, HF(gfx === 3 ? 26 : 34), '#ffffff', 'center', 6);
       return;
     }
+    if (HQ.on) { if (typeof hqWorldRender === 'function') hqWorldRender(rdt); lastDraw = now; return; }   /* HQ */
     // Behind a full-screen menu (shop, missions, garage, rewards, settings, the wheel) or the pause screen the town
     // is hidden or frozen: it is drawn once and then left alone, and the title demo waits. The title and game-over
     // backdrops run at 30 fps. Saves battery and heat with no visible change.
@@ -168,6 +170,7 @@
     if (!K.bot) drawHud(g);
   };
   GAME.down = (x, y, e) => {
+    if (HQ.on) { if (typeof hqPointer === 'function') hqPointer('down', x, y, e); return; }   /* HQ */
     hov = [x, y]; K.audio && K.audio(); if (!GS || K.bot) return;
     for (let i = btns.length - 1; i >= 0; i--) { const b = btns[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { b.f(); return; } }
     const touch = true;   // phones only: every press is a touch (finger or stylus); there are no mouse controls
@@ -185,11 +188,13 @@
     mouse.x = x; mouse.y = y;
   };
   GAME.move = (x, y, e) => {
+    if (HQ.on) { if (typeof hqPointer === 'function') hqPointer('move', x, y, e); return; }   /* HQ */
     hov = [x, y]; if (!GS) return;
     if (e) { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) { s.x = x; s.y = y; } } return; }
     mouse.x = x; mouse.y = y;
   };
   GAME.up = (x, y, e) => {
+    if (HQ.on) { if (typeof hqPointer === 'function') hqPointer('up', x, y, e); return; }   /* HQ */
     if (!GS) return;
     if (e) { for (const k of ['L', 'R']) { const s = GS.tin[k]; if (s && s.id === e.pointerId) GS.tin[k] = null; } if (GS.tin.brake === e.pointerId) GS.tin.brake = null; return; }
     mouse.down = false;
@@ -286,4 +291,11 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
   // WRECK: the outside's handle on the game (the app shell calls save() and pause() when the app goes to the background)
   window.WRECK = { give: n => { if (S) { S.cash = Math.max(S.cash, 0) + n; } }, cash: () => S ? S.cash : 0, ready: () => !!S,
     save: saveNow, pause: () => { if (K.state === 'play' && !K.bot) { const b = document.getElementById('hPause'); if (b) b.click(); } } };
+  /* HQ */ // test hooks for the headquarters: drive it from Playwright (tier() and give() are for tests only)
+  window.WRECK.hq = { open: () => hqOpen(), close: () => hqClose(), state: () => S && S.hq, missions: a => hqMissions(a), give: m => { for (const k in m || {}) hqMatAdd(k, m[k], 'quiet'); return S && S.hq.mats; },
+    tier: n => { const h = hqS(); h.tier = Math.max(1, Math.min(HQ_TIERS.length, n | 0)); hqCarsSync(); hqSave(); hqEvent('tier', h.tier); return h.tier; }, on: () => HQ.on, valid: o => typeof hqValid === 'function' ? hqValid(o) : null, roomAt: (x, z, f) => typeof hqRoomAt === 'function' ? hqRoomAt(x, z, f) : null,
+    get api() { return { hqS, hqCost, hqCan, hqUpgrade, hqBuy, hqPlace, hqMove, hqStore, hqStored, hqSetSurf, hqSetLight, hqMatAdd, hqTrack, hqMissions, hqClaim, hqTrophies, hqRescue, hqAssign, hqSurvivors, hqDriveOut, hqGive, hqDeal, hqMeal, hqSeaGrant, hqFix }; },
+    city: { mat: d => GS && GS.hqc ? !!hqMatSpawn(d === undefined ? true : d) : null, surv: (id, d = 120) => { if (!GS || !GS.hqc) return null; const me = GS.pl.car || GS.pl; GS.hqc.sv = { s: HQ_SBY[id] || HQ_SURV[0], x: me.x + d, y: me.y, a: 0, ph: 0 }; return !!GS.hqc.sv; },
+      grab: () => { if (!GS) return 0; const me = GS.pl.car || GS.pl; let n = 0; for (const p of GS.pickups) if (p.k === 'mat') { p.x = me.x; p.y = me.y; p.t = 1; n += p.v; } return n; },
+      mats: () => GS ? GS.pickups.filter(p => p.k === 'mat').map(p => ({ m: p.m, v: p.v, kind: p.kind, d: Math.round(Math.hypot(p.x - GS.pl.x, p.y - GS.pl.y)) })) : [], run: () => GS && { mode: GS.mode, sub: GS.sub, dist: GS.dist, hp: GS.pl.max, ride: S.ride, sv: GS.hqc && GS.hqc.sv && GS.hqc.sv.s.id, want: GS.hqc && GS.hqc.want && GS.hqc.want.id } } };
 /* HQ */ // the closing of this IIFE moved to 99-close.js, so the headquarters parts (91-96) share this scope

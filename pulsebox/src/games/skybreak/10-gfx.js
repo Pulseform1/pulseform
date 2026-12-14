@@ -3,8 +3,8 @@
    Automatic performance: while flying, the render scale moves between .55 and the level's pixel ratio to hold ~60 fps;
    if even the lowest scale stays under 40 fps the level drops one step (the player is told).
    Colour grade: a filmic WWII-theatre look (slightly desaturated, warm highlights, faintly cool shadows, lifted blacks) is
-   folded into three.js's sRGB output function, so every built-in material and the sky get it for a few ALU ops and
-   no extra pass. Screen overlays (gfxOverlay, CSS only, compositor-friendly): G-force tunnel greyout / red-out, sun glare and
+   folded into the tone mapping step, so every lit material gets it for a few ALU ops and no extra pass (Medium and up;
+   Low keeps plain ACES). Screen overlays (gfxOverlay, CSS only, compositor-friendly): G-force tunnel greyout / red-out, sun glare and
    lens ghosts (off on Low and touch), rain drops on the lens/canopy (off on Low and touch). */
 let THREE = null;
 const QUALITY = {
@@ -31,6 +31,7 @@ function initGfx() {
   G.r = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: G.q.aa, powerPreference: 'high-performance', stencil: false });
   gfxGrade();
   G.r.outputEncoding = THREE.sRGBEncoding; G.r.toneMapping = THREE.ACESFilmicToneMapping; G.r.toneMappingExposure = 1.05;
+  gfxGradeOn(G.q !== QUALITY.low);
   G.r.shadowMap.enabled = !!G.q.shadow; G.r.shadowMap.type = THREE.PCFSoftShadowMap;
   G.scene = new THREE.Scene();
   G.cam = new THREE.PerspectiveCamera(S.set.fov, 1, .5, G.q.draw * 1.2); G.scene.add(G.cam);
@@ -45,7 +46,7 @@ function shadowSetup() { G.sun.shadow.mapSize.set(G.q.shadow, G.q.shadow); const
 function sunFollow(p) { if (!G.q.shadow || !G.sunDir) return; G.sun.position.copy(p).addScaledVector(G.sunDir, 900); G.sun.target.position.copy(p); }
 function setQuality(q, auto) {
   if (!QUALITY[q]) return; S.set.q = q; saveSoon(); G.q = QUALITY[q]; G.scale = G.q.dpr;
-  G.r.shadowMap.enabled = !!G.q.shadow; G.sun.castShadow = !!G.q.shadow;
+  G.r.shadowMap.enabled = !!G.q.shadow; G.sun.castShadow = !!G.q.shadow; gfxGradeOn(q !== 'low');
   if (G.sun.shadow.map) { G.sun.shadow.map.dispose(); G.sun.shadow.map = null; }
   if (G.q.shadow) shadowSetup();
   G.cam.far = G.q.draw * 1.2; G.cam.updateProjectionMatrix();
@@ -100,23 +101,22 @@ function puffTex() {
 }
 
 /* ---------- colour grade (built into the output encoding) ---------- */
-let GFX_ENC0 = null;
-// on=false restores three.js's plain sRGB output (used on Low); materials pick it up when they next compile
-function gfxGrade(on = true) {
-  const C = THREE.ShaderChunk; if (!C) return;
-  if (GFX_ENC0 === null) GFX_ENC0 = C.encodings_pars_fragment;
-  const re = /vec4 LinearTosRGB\( in vec4 value \) \{[\s\S]*?\n\}/;
-  if (!on || !re.test(GFX_ENC0)) { C.encodings_pars_fragment = GFX_ENC0; G.grade = false; return; }
-  C.encodings_pars_fragment = GFX_ENC0.replace(re, `vec4 LinearTosRGB( in vec4 value ) {
-	vec3 c = max( value.rgb, vec3( 0.0 ) );
+// the grade lives in three.js's CustomToneMapping slot: ACES filmic first, then the WWII look. On Low the renderer uses
+// plain ACES (switching the tone mapping type makes three.js pick the matching shader variant on recompile).
+function gfxGrade() {
+  const C = THREE.ShaderChunk; if (!C || C.__sbGrade) return;
+  const k = 'vec3 CustomToneMapping( vec3 color ) { return color; }';
+  if (C.tonemapping_pars_fragment.indexOf(k) < 0) return;
+  C.tonemapping_pars_fragment = C.tonemapping_pars_fragment.replace(k, `vec3 CustomToneMapping( vec3 color ) {
+	vec3 c = ACESFilmicToneMapping( color );
 	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
 	c = mix( vec3( l ), c, 0.86 );
 	c *= mix( vec3( 0.96, 0.99, 1.04 ), vec3( 1.05, 1.0, 0.9 ), smoothstep( 0.02, 0.55, l ) );
-	c = c * 0.975 + vec3( 0.004, 0.0035, 0.003 );
-	return vec4( mix( pow( c, vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), c * 12.92, vec3( lessThanEqual( c, vec3( 0.0031308 ) ) ) ), value.a );
+	return saturate( c * 0.975 + vec3( 0.004, 0.0035, 0.003 ) );
 }`);
-  G.grade = true;
+  C.__sbGrade = true;
 }
+function gfxGradeOn(on) { if (!G.r) return; G.r.toneMapping = on && THREE.ShaderChunk.__sbGrade ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping; G.grade = G.r.toneMapping === THREE.CustomToneMapping; }
 /* ---------- screen overlays: G effects, sun glare, rain on the lens ---------- */
 const GFXO = { el: null, tun: null, red: null, grey: null, glare: null, ghosts: [], rain: null, rx: null, drops: [], rainT: 0, on: false, sunV: 0, rainK: 0 };
 function gfxOverlayInit() {
@@ -199,4 +199,4 @@ function gfxRain(spd, k, ck) {
     x.fillStyle = 'rgba(235,242,250,' + (a * .6).toFixed(3) + ')'; x.beginPath(); x.arc(d.x - d.r * .25, d.y - d.r * .3, d.r * .55, 0, TAU); x.fill();
   }
 }
-if (typeof window !== 'undefined') window.SB_GFX = { grade: on => { gfxGrade(on); if (G.scene) G.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); }, overlay: () => GFXO };
+if (typeof window !== 'undefined') window.SB_GFX = { grade: on => { gfxGradeOn(on); if (G.scene) G.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); }, overlay: () => GFXO };

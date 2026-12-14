@@ -49,21 +49,30 @@
   ];
   const HQ_RBY = Object.fromEntries(HQ_ROOMS.map(r => [r.id, r]));
 
-  // The ten tiers. Each upgrade rebuilds the property (see 91b-hq-layout.js); purchases and placed furniture are kept.
-  // Prices: the brief asked for $5k .. $20M. This game pays about $7-55 a kill and a few thousand a run, so those prices
-  // would take years; these are scaled to the real economy (about weeks of play to reach tier 10), with a level gate and
-  // materials so each tier also asks you to go out and scavenge.
+  /* The ten tiers. Each upgrade rebuilds the property (see 91b-hq-layout.js); purchases and placed furniture are kept.
+     BALANCE (CORE, checked against the real economy of this game):
+       income   kills pay $7-55, a 5-10 minute run about $2-5k, the 15 dailies about $10k a day when all are done, weeklies $9k
+                each, achievements $200-100k once. A regular player (about 5 runs and most dailies a day) makes $20-30k a day and
+                also spends on guns ($500-120k) and cars ($1.5-34k), so about $12-18k a day is left for the headquarters.
+       cash     tiers 2-10 cost $649k in all ($2k, $5k, $12k, $25k, $45k, $70k, $110k, $160k, $220k). HQ missions pay back about
+                $110k along the way, so tier 10 is about 4-6 weeks of normal play; tiers 2-3 come in the first session or two.
+       level    the gates (2, 3, 5, 8, 11, 15, 19, 24, 30) follow the same pace: level 30 is about 39k XP, 2-4 weeks of play.
+       mats     a normal run finds 15-40 materials (about 12 caches of 1-4; see HQ_MATSPAWN), 5 runs a day about 150. The tiers
+                ask about 1,250 in all; the slow ones are Electronics, Mechanical Parts and Rare Decor (about 1 rare cache in 4 runs,
+                plus about 30 from missions), which pace the last tiers at about the same 4-6 weeks as the cash.
+       furniture $120-32k: a sofa is a couple of runs, showpieces (piano, reef aquarium, grand fountain) are week-long goals.
+                Crafting costs 40% of the price plus the materials (items that need Rare Decor are craft-only, at 50%). */
   const HQ_TIERS = [
     { t: 1, n: 'Abandoned Garage', cash: 0, lvl: 1, mats: {}, cars: 1, rooms: ['garage', 'living', 'storage', 'workshop', 'yard'], txt: 'A rusty garage on a dead-end street. It is yours.' },
-    { t: 2, n: 'Restored Workshop', cash: 2500, lvl: 2, mats: { wood: 12, scrap: 10 }, cars: 2, rooms: ['trophy'], txt: 'Patched walls, working lights and a real workbench.' },
-    { t: 3, n: 'Survivor Hideout', cash: 8000, lvl: 4, mats: { wood: 20, scrap: 20, concrete: 10 }, cars: 4, rooms: ['generator'], txt: 'Fortified walls, a generator and room for friends.' },
-    { t: 4, n: 'Reinforced Warehouse', cash: 20000, lvl: 7, mats: { scrap: 35, concrete: 30, glass: 10 }, cars: 6, rooms: ['warehouse', 'ent'], txt: 'A whole warehouse: storage and an entertainment room.' },
-    { t: 5, n: 'Survivor Station', cash: 40000, lvl: 10, mats: { concrete: 45, glass: 25, elec: 15, wood: 20 }, cars: 8, rooms: ['greenhouse', 'comms'], txt: 'A second floor, a greenhouse and a radio room.' },
-    { t: 6, n: 'Private Compound', cash: 75000, lvl: 14, mats: { concrete: 70, glass: 40, elec: 25, fabric: 20 }, cars: 12, rooms: ['court', 'rooftop', 'courtyard'], txt: 'Walls all round, a basketball court and a rooftop lounge.' },
-    { t: 7, n: 'Luxury Headquarters', cash: 125000, lvl: 18, mats: { glass: 70, elec: 40, fabric: 40, mech: 30 }, cars: 16, rooms: ['bedroom', 'pool', 'showroom'], txt: 'Glass, marble, a pool and a private showroom.' },
-    { t: 8, n: 'Wasteland Estate', cash: 200000, lvl: 23, mats: { concrete: 110, mech: 60, elec: 55, rare: 5 }, cars: 20, rooms: ['helipad', 'observatory'], txt: 'An estate with a helipad and an observatory dome.' },
-    { t: 9, n: 'Underground Sanctuary', cash: 300000, lvl: 28, mats: { concrete: 160, mech: 85, elec: 85, rare: 12 }, cars: 30, rooms: ['bunker', 'museum'], txt: 'A bunker and a museum dug deep under the estate.' },
-    { t: 10, n: 'Apocalypse City', cash: 450000, lvl: 34, mats: { concrete: 220, glass: 120, mech: 120, elec: 120, rare: 25 }, cars: 50, rooms: [], txt: 'A fortress city of your own. You made it.' },
+    { t: 2, n: 'Restored Workshop', cash: 2000, lvl: 2, mats: { wood: 10, scrap: 8 }, cars: 2, rooms: ['trophy'], txt: 'Patched walls, working lights and a real workbench.' },
+    { t: 3, n: 'Survivor Hideout', cash: 5000, lvl: 3, mats: { wood: 15, scrap: 15, concrete: 8 }, cars: 4, rooms: ['generator'], txt: 'Fortified walls, a generator and room for friends.' },
+    { t: 4, n: 'Reinforced Warehouse', cash: 12000, lvl: 5, mats: { scrap: 25, concrete: 20, glass: 8 }, cars: 6, rooms: ['warehouse', 'ent'], txt: 'A whole warehouse: storage and an entertainment room.' },
+    { t: 5, n: 'Survivor Station', cash: 25000, lvl: 8, mats: { concrete: 35, glass: 18, elec: 10, wood: 15 }, cars: 8, rooms: ['greenhouse', 'comms'], txt: 'A second floor, a greenhouse and a radio room.' },
+    { t: 6, n: 'Private Compound', cash: 45000, lvl: 11, mats: { concrete: 50, glass: 30, elec: 18, fabric: 15 }, cars: 12, rooms: ['court', 'rooftop', 'courtyard'], txt: 'Walls all round, a basketball court and a rooftop lounge.' },
+    { t: 7, n: 'Luxury Headquarters', cash: 70000, lvl: 15, mats: { glass: 50, elec: 30, fabric: 30, mech: 22 }, cars: 16, rooms: ['bedroom', 'pool', 'showroom'], txt: 'Glass, marble, a pool and a private showroom.' },
+    { t: 8, n: 'Wasteland Estate', cash: 110000, lvl: 19, mats: { concrete: 80, mech: 45, elec: 40, rare: 4 }, cars: 20, rooms: ['helipad', 'observatory'], txt: 'An estate with a helipad and an observatory dome.' },
+    { t: 9, n: 'Underground Sanctuary', cash: 160000, lvl: 24, mats: { concrete: 110, mech: 60, elec: 60, rare: 8 }, cars: 30, rooms: ['bunker', 'museum'], txt: 'A bunker and a museum dug deep under the estate.' },
+    { t: 10, n: 'Apocalypse City', cash: 220000, lvl: 30, mats: { concrete: 150, glass: 80, mech: 80, elec: 80, rare: 15 }, cars: 50, rooms: [], txt: 'A fortress city of your own. You made it.' },
   ];
   const hqRoomsAt = t => HQ_TIERS.filter(q => q.t <= t).flatMap(q => q.rooms);
 
@@ -275,3 +284,221 @@
     tints: [{ id: 'warm', n: 'Warm', c: '#ffcf8a' }, { id: 'white', n: 'White', c: '#f4f6ff' }, { id: 'cool', n: 'Cool', c: '#9fd0ff' }, { id: 'party', n: 'Party', c: '#ff5ad8' }, { id: 'red', n: 'Red', c: '#ff5a4a' }],
     cycleSec: 480,   // a full day-and-night in the cycle mode
   };
+
+  /* ---------- materials in the city (92-hq-core.js spawns the caches) ----------
+     w: how often each material turns up (Rare Decor is very rare), amt: [min, max] per cache. dist: a district's bias
+     (multiplies w). Zombie Town (free roam, explore): a cache every `every` seconds up to `max` around you (`first` at the
+     start); Endless Waves: fewer. A cache stands next to a building, on a parking lot or by a gas station; about 12 are
+     picked up in a 6-minute run, 15-40 materials. kind: the look of the cache (crate, toolbox, scrap pile). */
+  const HQ_MATSPAWN = {
+    w: { wood: 17, scrap: 19, concrete: 20, glass: 12, fabric: 9, elec: 11, mech: 10, rare: 1.6 },
+    amt: { wood: [2, 4], scrap: [2, 4], concrete: [2, 4], glass: [1, 3], fabric: [1, 3], elec: [1, 3], mech: [1, 3], rare: [1, 1] },
+    kind: { wood: 'crate', fabric: 'crate', glass: 'crate', elec: 'toolbox', mech: 'toolbox', scrap: 'scrap', concrete: 'scrap', rare: 'crate' },
+    dist: {
+      industrial: { scrap: 1.8, mech: 1.9, concrete: 1.4, elec: 1.2 }, downtown: { glass: 1.8, elec: 1.5, fabric: 1.2 }, beach: { wood: 1.8, fabric: 1.6, glass: 1.2 },
+      desert: { concrete: 1.6, scrap: 1.4, mech: 1.2 }, snow: { wood: 1.6, fabric: 1.4 }, future: { elec: 2.2, glass: 1.5, rare: 1.6 },
+    },
+    city: { first: 3, every: 16, max: 5 }, waves: { first: 1, every: 40, max: 2 },
+    meteor: .06,   // a Rare Decor cache can hold the Meteorite Display (how: 'find'), once
+  };
+  // the greenhouse: what can be grown (grow: real seconds; the gardener halves it) and what a harvest gives
+  const HQ_PLANTS = [
+    { id: 'herbs', n: 'Herbs', c: '#5fbf5a', grow: 300, give: { fabric: 1 } }, { id: 'tomato', n: 'Tomatoes', c: '#e0453a', grow: 600, give: { wood: 2 } },
+    { id: 'sunflower', n: 'Sunflowers', c: '#ffd23f', grow: 900, give: { wood: 2, fabric: 1 } }, { id: 'cotton', n: 'Cotton', c: '#f4f4f4', grow: 1500, give: { fabric: 4 } },
+    { id: 'bamboo', n: 'Bamboo', c: '#8fd14f', grow: 2400, give: { wood: 7 } }, { id: 'glowshroom', n: 'Glow Shrooms', c: '#4dfcff', grow: 3600, give: { elec: 2, glass: 1 } },
+  ];
+  const HQ_GARDEN = t => t >= 5 ? 6 : 2;   // planting slots: two planters in the yard, six once the greenhouse is open
+
+  /* ---------- survivors ----------
+     Found in Zombie Town (free roam): now and then one waits somewhere visible, waving, marked on the radar. find: the
+     district ('any' = every district), the level and tier needed before they turn up. bonus: what they do for you while
+     they live at the headquarters (92-hq-core.js applies it). room: where they like to be. mis: their own mission (HQ_MIS).
+     look: for hqPerson(look) in 93-hq-models.js. lines: what they say (96-hq-life.js). */
+  const HQ_SURV = [
+    { id: 'rusty', n: 'Rusty Mendez', role: 'mechanic', pers: 'Gruff and loyal; talks to engines more than to people.', room: 'garage', mis: 'sv_rusty',
+      look: { skin: '#c68a5a', hair: '#2b1d14', hairStyle: 'short', top: '#3a5a8a', legs: '#2f4a72', shoes: '#2a2a2a', hat: '#c8402a', role: 'mechanic' },
+      find: { dist: 'oldtown', lvl: 1, tier: 1, txt: 'Hiding under a car in an Old Town garage' },
+      bonus: { k: 'ride', txt: 'Your own ride starts every run 20% tougher' },
+      lines: ['Hand me that wrench. No, the other one.', 'Engines don\'t lie. People do.', 'I can hear a bad gearbox from three blocks away.', 'Bring me scrap and I\'ll bring you horsepower.', 'Your ride is purring. You\'re welcome.', 'Grease under the nails means a good day.'] },
+    { id: 'pip', n: 'Pip Kowalski', role: 'scavenger', pers: 'Hyper, nosy and fearless; never empty-handed.', room: 'storage', mis: 'sv_pip',
+      look: { skin: '#f0c8a8', hair: '#d8783a', hairStyle: 'messy', top: '#7ad957', legs: '#4a4f5a', shoes: '#c8402a', hat: null, role: 'scavenger' },
+      find: { dist: 'any', lvl: 2, tier: 1, txt: 'Rummaging through a ruined shop' },
+      bonus: { k: 'scav', txt: '+20% materials from every cache you find' },
+      lines: ['Found a spoon! A good spoon!', 'Every crate is a present if you think about it.', 'I checked that store. Twice. Okay, three times.', 'Bags full, pockets full, heart full.', 'The dead don\'t loot. Their loss.', 'Shiny things go in the storage room. I have a system.'] },
+    { id: 'amara', n: 'Dr. Amara Osei', role: 'medic', pers: 'Calm, dry-humoured and unshakeable.', room: 'living', mis: 'sv_amara',
+      look: { skin: '#5a3a24', hair: '#120c08', hairStyle: 'bun', top: '#f4f4f4', legs: '#4da3ff', shoes: '#f4f4f4', hat: null, role: 'medic' },
+      find: { dist: 'downtown', lvl: 3, tier: 2, txt: 'Barricaded inside a Downtown clinic' },
+      bonus: { k: 'medic', txt: 'Start every run with 15% more health' },
+      lines: ['Hold still. This will only sting a lot.', 'Drink water. Avoid bites. Doctor\'s orders.', 'I patched up worse than you. Just not alive.', 'Bandages are not a fashion statement.', 'Sleep, eat, then go hit something.', 'Your heart rate is fine. Mine is not.'] },
+    { id: 'lou', n: 'Big Lou', role: 'cook', pers: 'Loud, warm and generous; feeds everyone.', room: 'living', mis: 'sv_lou',
+      look: { skin: '#e8b48a', hair: '#3a2a1a', hairStyle: 'bald', top: '#f4f4f4', legs: '#2b2f3a', shoes: '#1e1e24', hat: '#ffffff', role: 'cook' },
+      find: { dist: 'any', lvl: 4, tier: 2, txt: 'Grilling on a rooftop, smoke rising for blocks' },
+      bonus: { k: 'meal', txt: 'A free hot meal every day: bonus XP' },
+      lines: ['Soup\'s on! It\'s mostly beans. It\'s always mostly beans.', 'Nobody fights hungry in my house.', 'Secret ingredient? Desperation.', 'Eat first, save the world after.', 'I found real cheese today. Real cheese!', 'You look thin. Sit. Eat.'] },
+    { id: 'sarge', n: 'Sarge Holloway', role: 'guard', pers: 'Ex-army, stern, secretly soft.', room: 'bunker', mis: 'sv_sarge',
+      look: { skin: '#c68a5a', hair: '#8a8a8a', hairStyle: 'buzz', top: '#5d6b43', legs: '#4a5236', shoes: '#2a2a2a', hat: '#4a5236', role: 'guard' },
+      find: { dist: 'any', lvl: 5, tier: 3, txt: 'Holding an old army checkpoint alone' },
+      bonus: { k: 'guard', txt: 'Start every run with 25 extra armor' },
+      lines: ['Perimeter is secure. For now.', 'Eyes up, soldier.', 'I\'ve seen hordes. This is a Tuesday.', 'Sandbags. You can never have enough sandbags.', 'Night watch is mine. Get some sleep.', 'Good work out there. Don\'t let it go to your head.'] },
+    { id: 'fern', n: 'Fern Okafor', role: 'gardener', pers: 'Gentle and patient; hums to the plants.', room: 'greenhouse', mis: 'sv_fern',
+      look: { skin: '#7a4e32', hair: '#1c120c', hairStyle: 'afro', top: '#8fae8b', legs: '#7a5534', shoes: '#5a4030', hat: '#e6d08e', role: 'gardener' },
+      find: { dist: 'any', lvl: 7, tier: 4, txt: 'Tending a hidden rooftop garden' },
+      bonus: { k: 'garden', txt: 'Plants grow twice as fast; she gives you a Bonsai', gift: 'bonsai' },
+      lines: ['Things still grow. That\'s the whole point.', 'Talk to your plants. They listen better than people.', 'Water at dawn, harvest at dusk.', 'A little green makes this place a home.', 'The weeds survived the apocalypse. So can we.', 'This tomato is the size of my fist. I\'m so proud.'] },
+    { id: 'volt', n: 'Volt Cruz', role: 'engineer', pers: 'Brilliant, twitchy, allergic to small talk.', room: 'workshop', mis: 'sv_volt',
+      look: { skin: '#d8a070', hair: '#4dfcff', hairStyle: 'pony', top: '#2a2e48', legs: '#3a3f4c', shoes: '#ffd23f', hat: null, role: 'engineer' },
+      find: { dist: 'industrial', lvl: 10, tier: 4, txt: 'Rewiring a substation in the Industrial District' },
+      bonus: { k: 'tech', txt: 'Electronics cost 25% less to craft' },
+      lines: ['Don\'t touch the blue wire. Or the red one. Just don\'t touch.', 'I rebuilt the generator with a toaster. It\'s fine.', 'Volts, amps, vibes.', 'Give me a soldering iron and an hour.', 'The grid is down. My grid is up.', 'Sparks mean it\'s working. Mostly.'] },
+    { id: 'goldie', n: 'Goldie Banks', role: 'merchant', pers: 'Smooth talker; always has a deal.', room: 'warehouse', mis: 'sv_goldie',
+      look: { skin: '#f0c8a8', hair: '#f2d878', hairStyle: 'long', top: '#b45cff', legs: '#14161c', shoes: '#ffd23f', hat: null, role: 'merchant' },
+      find: { dist: 'desert', lvl: 14, tier: 5, txt: 'Running a trading stall in Desert Town' },
+      bonus: { k: 'deal', txt: 'A daily deal: one piece of furniture 30% off' },
+      lines: ['For you? Special price.', 'Money still talks. It just whispers now.', 'Everything\'s for sale. Except me.', 'Today\'s deal won\'t last. Neither will we.', 'I traded a can of peaches for a jukebox once.', 'Business is booming. Literally, sometimes.'] },
+    { id: 'nova', n: 'DJ Nova', role: 'dj', pers: 'Pure energy; turns everything into a party.', room: 'ent', mis: 'sv_nova',
+      look: { skin: '#a8724a', hair: '#ff4dd2', hairStyle: 'mohawk', top: '#14161c', legs: '#2e3e63', shoes: '#ffffff', hat: null, role: 'dj' },
+      find: { dist: 'snow', lvl: 18, tier: 6, txt: 'Broadcasting from a Snowy City radio station' },
+      bonus: { k: 'xp', txt: '+10% XP in every run (morale is high)' },
+      lines: ['This one goes out to the last ones alive!', 'Bass so heavy the dead nod along.', 'Requests? I take requests.', 'Silence is for graveyards. We\'re not dead yet.', 'Dance like nobody\'s eating you.', 'Turn it up!'] },
+    { id: 'hale', n: 'Professor Hale', role: 'collector', pers: 'Eccentric scholar of strange things.', room: 'museum', mis: 'sv_hale',
+      look: { skin: '#e8c4a0', hair: '#d8d8d8', hairStyle: 'side', top: '#7a5534', legs: '#4a3a2a', shoes: '#3a2a1a', hat: '#3a2a1a', role: 'collector' },
+      find: { dist: 'any', lvl: 15, tier: 7, txt: 'Guarding a crate of curiosities' },
+      bonus: { k: 'radar', txt: 'Hidden collectibles show on the radar for the first minute of a run' },
+      lines: ['Fascinating. Absolutely fascinating.', 'Every object tells a story. Most of them end badly.', 'Bring me oddities and I shall catalogue them.', 'A museum at the end of the world. Why not?', 'This snow globe is from before. Priceless.', 'History is written by the survivors. That\'s us.'] },
+  ];
+  const HQ_SBY = Object.fromEntries(HQ_SURV.map(s => [s.id, s]));
+
+  /* ---------- headquarters missions ----------
+     A chain that guides you: each one opens when `after` is done (and `tier`, a survivor `surv` or a season `sea` allow).
+     Counted either by an event (ev: counted from the moment the mission opens; need: how many) or by the state of your
+     save (v(s): a number compared with need, counted from the start). Rewards: cash, xp, mats, item (a furniture id: items
+     with how 'mis:<id>' come from the mission with that id), cos (a cosmetic from COSM).
+     Events (hqTrack): visit, arrange, place, place_<category>, room_<roomId>, plant_out, buy, buy_<category>, craft,
+     craft_<category>, wall, floor, ext, doorwin, light, assign, rescue, driveout, mats, mat_<matId>, harvest, garden,
+     hoops, arcade, pool, tv, music, stats, talk, meal; and from runs (72-meta.js track): kill, head, boss, wave, run,
+     collect, wreck, roadkill, drive and the rest of the challenge events. */
+  const hqRw = (cash, xp, mats, item, cos) => ({ cash, xp, mats: mats || {}, item: item || null, cos: cos || null });
+  const hqParked = s => Math.min(s.cars.length, (HQ_TIERS[(s.hq.tier || 1) - 1] || HQ_TIERS[0]).cars);
+  const hqOwnOf = (s, ids) => ids.filter(i => (s.hq.own[i] || 0) > 0).length;
+  const hqSurvN = s => Object.keys(s.hq.surv).length, hqAchN = s => Object.keys(s.ach || {}).length;
+  const HQ_KITCHEN = HQ_FURN.filter(f => f.c === 'kitchen' && f.p).map(f => f.id);
+  const HQ_MIS = [
+    // getting started
+    { id: 'home', n: 'Home Sweet Garage', t: 'Visit your headquarters', ev: 'visit', need: 1, rew: hqRw(300, 50, { wood: 5, scrap: 5 }) },
+    { id: 'mats_10', n: 'Scavenger', t: 'Collect 10 materials in the city (crates, toolboxes, scrap piles)', ev: 'mats', need: 10, after: 'home', rew: hqRw(500, 80, { wood: 4, scrap: 2 }) },
+    { id: 'arrange', n: 'Make It Yours', t: 'Move or place a piece of furniture', ev: 'arrange', need: 1, after: 'home', rew: hqRw(300, 50, { fabric: 2 }) },
+    { id: 'kills_200', n: 'Clearing the Street', t: 'Kill 200 zombies', ev: 'kill', need: 200, after: 'home', rew: hqRw(1500, 150, { scrap: 6 }) },
+    { id: 'couch', n: 'Somewhere to Sit', t: 'Buy a new seat: a chair, beanbag or sofa', ev: 'buy_seat', need: 1, after: 'mats_10', rew: hqRw(600, 80, { fabric: 3 }) },
+    { id: 'craft_1', n: 'Handmade', t: 'Craft an item at the workbench', ev: 'craft', need: 1, after: 'couch', rew: hqRw(800, 100, { wood: 4 }) },
+    { id: 'tier2', n: 'Restore the Workshop', t: 'Upgrade your headquarters to tier 2', v: s => s.hq.tier, need: 2, after: 'mats_10', rew: hqRw(1500, 200, { glass: 4, elec: 2 }) },
+    { id: 'paint', n: 'Fresh Paint', t: 'Paint the walls of a room', ev: 'wall', need: 1, after: 'tier2', rew: hqRw(600, 80, { concrete: 2 }) },
+    { id: 'floor', n: 'New Floors', t: 'Lay a new floor in a room', ev: 'floor', need: 1, after: 'paint', rew: hqRw(700, 80, { wood: 3 }) },
+    { id: 'trophy_1', n: 'Display Your First Trophy', t: 'Earn an achievement: it stands in your Trophy Room', v: hqAchN, need: 1, after: 'tier2', rew: hqRw(1000, 120, {}, 'trophy_case') },
+    { id: 'garage_2', n: 'Second Garage Space', t: 'Park two cars in your garage (own two vehicles)', v: hqParked, need: 2, after: 'tier2', rew: hqRw(2000, 200, { mech: 4 }) },
+    { id: 'rescue_1', n: 'Not Alone', t: 'Rescue a survivor in Zombie Town: look for someone waving (marked on the radar)', v: hqSurvN, need: 1, after: 'tier2', rew: hqRw(1500, 200, { fabric: 4, wood: 4 }) },
+    { id: 'assign_1', n: 'A Room of Their Own', t: 'Move a survivor into a room', ev: 'assign', need: 1, after: 'rescue_1', rew: hqRw(600, 80, { fabric: 2 }) },
+    { id: 'drive_1', n: 'Road Trip', t: 'Drive out of your garage into Zombie Town', ev: 'driveout', need: 1, after: 'garage_2', rew: hqRw(800, 100, { mech: 2 }) },
+    // the hideout
+    { id: 'tier3', n: 'Survivor Hideout', t: 'Upgrade your headquarters to tier 3', v: s => s.hq.tier, need: 3, after: 'tier2', rew: hqRw(3000, 350, { concrete: 8, elec: 3 }, null, 'hat:hardhat') },
+    { id: 'decor_10', n: 'Interior Designer', t: 'Place 10 pieces of furniture', ev: 'place', need: 10, after: 'tier3', rew: hqRw(2500, 250, { fabric: 6 }) },
+    { id: 'lights_3', n: 'Light It Up', t: 'Place 3 lights or neon signs', ev: 'place_light', need: 3, after: 'tier3', rew: hqRw(1500, 150, { glass: 3, elec: 2 }) },
+    { id: 'mood', n: 'Mood Lighting', t: 'Change the lighting colour or mode', ev: 'light', need: 1, after: 'lights_3', rew: hqRw(600, 60, { elec: 2 }) },
+    { id: 'ext', n: 'Curb Appeal', t: 'Repaint the outside walls', ev: 'ext', need: 1, after: 'tier3', rew: hqRw(1500, 150, { concrete: 5 }) },
+    { id: 'doorwin', n: 'Doors and Windows', t: 'Change the doors or the windows', ev: 'doorwin', need: 1, after: 'ext', rew: hqRw(1200, 120, { glass: 4 }) },
+    { id: 'trees', n: 'Plant Trees', t: 'Plant 3 trees or plants in the yard', ev: 'plant_out', need: 3, after: 'tier3', rew: hqRw(2000, 200, { wood: 6 }) },
+    { id: 'rare_1', n: 'Rare Find', t: 'Find Rare Decor in the city', ev: 'mat_rare', need: 1, after: 'tier3', rew: hqRw(2000, 200, { rare: 1 }) },
+    { id: 'mats_250', n: 'Hoarder', t: 'Collect 250 materials in the city', ev: 'mats', need: 250, after: 'mats_10', rew: hqRw(5000, 500, { mech: 8, elec: 8 }) },
+    { id: 'surv_3', n: 'Safety in Numbers', t: 'Rescue 3 survivors', v: hqSurvN, need: 3, after: 'rescue_1', rew: hqRw(4000, 400, { concrete: 10 }, null, 'acc:bandana') },
+    { id: 'waves_10', n: 'Wave Breaker', t: 'Clear 10 waves in Endless Waves', ev: 'wave', need: 10, after: 'kills_200', rew: hqRw(3000, 300, { concrete: 10 }) },
+    { id: 'boss_3', n: 'Big Game', t: 'Defeat 3 bosses', ev: 'boss', need: 3, after: 'waves_10', rew: hqRw(4000, 400, { rare: 1 }) },
+    // the warehouse and the fun
+    { id: 'tier4', n: 'Reinforced Warehouse', t: 'Upgrade your headquarters to tier 4', v: s => s.hq.tier, need: 4, after: 'tier3', rew: hqRw(6000, 600, { glass: 10, elec: 6 }) },
+    { id: 'arcade', n: 'Game Night', t: 'Play an arcade machine', ev: 'arcade', need: 1, after: 'tier4', rew: hqRw(1000, 100, { elec: 2 }) },
+    { id: 'pool', n: 'Rack \'Em', t: 'Play a game of pool', ev: 'pool', need: 1, after: 'tier4', rew: hqRw(1000, 100, { fabric: 2 }) },
+    { id: 'tv', n: 'Movie Night', t: 'Watch TV with the crew', ev: 'tv', need: 1, after: 'tier4', rew: hqRw(800, 80, { glass: 2 }) },
+    { id: 'music', n: 'Turn It Up', t: 'Play some music', ev: 'music', need: 1, after: 'tier4', rew: hqRw(800, 80, { elec: 2 }) },
+    { id: 'stats', n: 'Read the Board', t: 'Check the stats board', ev: 'stats', need: 1, after: 'tier4', rew: hqRw(600, 60, { wood: 3 }) },
+    { id: 'hoops', n: 'Nothing but Net', t: 'Shoot some hoops (buy a hoop, or wait for the court)', ev: 'hoops', need: 1, after: 'tier4', rew: hqRw(1200, 120, { scrap: 4 }) },
+    { id: 'kitchen', n: 'Full Kitchen', t: 'Complete a furniture collection: own every Kitchen item', v: s => hqOwnOf(s, HQ_KITCHEN), need: HQ_KITCHEN.length, after: 'tier4', rew: hqRw(6000, 500, { elec: 6, glass: 6 }) },
+    { id: 'arcade_all', n: 'Arcade Owner', t: 'Own all four arcade machines', v: s => hqOwnOf(s, ['arcade_zombie', 'arcade_racer', 'claw_machine', 'pinball']), need: 4, after: 'arcade', rew: hqRw(8000, 600, { elec: 10 }) },
+    { id: 'spend_50k', n: 'Investor', t: 'Spend $50K on your headquarters', v: s => s.hq.stat.spent, need: 50000, after: 'tier4', rew: hqRw(5000, 400, { mech: 8 }) },
+    { id: 'trophy_10', n: 'Trophy Wall', t: 'Earn 10 trophies', v: hqAchN, need: 10, after: 'trophy_1', rew: hqRw(5000, 400, {}, 'display_case') },
+    // the station
+    { id: 'tier5', n: 'Survivor Station', t: 'Upgrade your headquarters to tier 5', v: s => s.hq.tier, need: 5, after: 'tier4', rew: hqRw(10000, 900, { rare: 1, mech: 8 }, null, 'acc:scarf') },
+    { id: 'greenhouse', n: 'Restore the Greenhouse', t: 'Plant a seed in the greenhouse', ev: 'garden', need: 1, after: 'tier5', rew: hqRw(2000, 200, { wood: 6 }) },
+    { id: 'harvest_5', n: 'Harvest Time', t: 'Harvest 5 plants', ev: 'harvest', need: 5, after: 'greenhouse', rew: hqRw(3000, 300, { fabric: 6 }) },
+    { id: 'neon_all', n: 'Neon Dreams', t: 'Own all four neon signs: Skull, OPEN, Arrow and Heart', v: s => hqOwnOf(s, ['neon_skull', 'neon_open', 'neon_arrow', 'neon_heart']), need: 4, after: 'tier5', rew: hqRw(5000, 500, {}, 'neon_deb') },
+    { id: 'surv_5', n: 'Community', t: 'Rescue 5 survivors', v: hqSurvN, need: 5, after: 'surv_3', rew: hqRw(8000, 800, { rare: 2 }) },
+    { id: 'mats_1k', n: 'Stockpile', t: 'Collect 1,000 materials in the city', ev: 'mats', need: 1000, after: 'mats_250', rew: hqRw(12000, 900, { rare: 3 }) },
+    // the compound and the luxury
+    { id: 'tier6', n: 'Private Compound', t: 'Upgrade your headquarters to tier 6', v: s => s.hq.tier, need: 6, after: 'tier5', rew: hqRw(15000, 1300, { rare: 2 }, null, 'hat:cowboy') },
+    { id: 'build_30', n: 'Home Improver', t: 'Have 30 pieces of furniture placed', v: s => s.hq.placed.length, need: 30, after: 'tier6', rew: hqRw(8000, 700, { fabric: 10 }) },
+    { id: 'tier7', n: 'Luxury Headquarters', t: 'Upgrade your headquarters to tier 7', v: s => s.hq.tier, need: 7, after: 'tier6', rew: hqRw(22000, 1800, { rare: 2 }, null, 'outfit:tux') },
+    { id: 'showhome', n: 'Showhome', t: 'Paint the walls of 8 different rooms', v: s => Object.values(s.hq.surf).filter(q => q.wall && q.wall !== 'w_bare').length, need: 8, after: 'tier7', rew: hqRw(8000, 700, { glass: 10 }) },
+    { id: 'trophy_30', n: 'Hall of Fame', t: 'Earn 30 trophies', v: hqAchN, need: 30, after: 'trophy_10', rew: hqRw(15000, 1200, { rare: 3 }, null, 'hat:tophat') },
+    { id: 'tier8', n: 'Wasteland Estate', t: 'Upgrade your headquarters to tier 8', v: s => s.hq.tier, need: 8, after: 'tier7', rew: hqRw(30000, 2500, { rare: 3 }) },
+    { id: 'cars_20', n: 'Car Museum', t: 'Park 20 vehicles in your garage', v: hqParked, need: 20, after: 'tier8', rew: hqRw(25000, 2000, {}, 'car_statue') },
+    { id: 'tier9', n: 'Unlock the Bunker', t: 'Upgrade to tier 9 and open the Underground Bunker', v: s => s.hq.tier, need: 9, after: 'tier8', rew: hqRw(40000, 3000, { rare: 4 }) },
+    { id: 'museum', n: 'Curator', t: 'Place 5 pieces in the Museum of Rare Collectibles', ev: 'room_museum', need: 5, after: 'tier9', rew: hqRw(10000, 900, { rare: 3 }) },
+    { id: 'tier10', n: 'Apocalypse City', t: 'Build tier 10: a fortress city of your own', v: s => s.hq.tier, need: 10, after: 'tier9', rew: hqRw(60000, 5000, {}, 'throne_skull', 'hat:crown') },
+    { id: 'all_rooms', n: 'Grand Tour', t: 'Visit every room of your headquarters', v: s => Object.keys(s.hq.seen).length, need: HQ_ROOMS.length, after: 'tier10', rew: hqRw(20000, 1500, {}, 'statue_gold') },
+    { id: 'surv_10', n: 'A Real Town', t: 'Rescue all 10 survivors', v: hqSurvN, need: 10, after: 'surv_5', rew: hqRw(20000, 1500, {}, null, 'outfit:neon') },
+    { id: 'waves_100', n: 'Hundred Waves', t: 'Clear 100 waves in Endless Waves', ev: 'wave', need: 100, after: 'waves_10', rew: hqRw(15000, 1200, {}, 'eternal_flame') },
+    // seasonal: open only in their season (the season's decorations are given the moment you visit then)
+    { id: 'sea_winter', n: 'Winter Wonderland', t: 'Place a winter decoration (Snowman or Wreath)', ev: 'place_holiday', need: 1, sea: 'winter', after: 'home', rew: hqRw(2500, 300, { wood: 6 }, null, 'acc:scarf') },
+    { id: 'sea_christmas', n: 'Deck the Halls', t: 'Place a Christmas decoration', ev: 'place_holiday', need: 1, sea: 'christmas', after: 'home', rew: hqRw(3000, 350, { fabric: 6 }, null, 'hat:party') },
+    { id: 'sea_spring', n: 'Spring Bloom', t: 'Place the Flower Arch or 2 plants', ev: 'place_plant', need: 2, sea: 'spring', after: 'home', rew: hqRw(2500, 300, { wood: 6 }) },
+    { id: 'sea_summer', n: 'Summer Vibes', t: 'Place a summer decoration (Flamingo or Beach Chair)', ev: 'place_holiday', need: 1, sea: 'summer', after: 'home', rew: hqRw(2500, 300, { fabric: 6 }, null, 'acc:shades') },
+    { id: 'sea_fall', n: 'Harvest Moon', t: 'Place a fall decoration (Pumpkins or Scarecrow)', ev: 'place_holiday', need: 1, sea: 'fall', after: 'home', rew: hqRw(2500, 300, { wood: 6 }) },
+    { id: 'sea_halloween', n: 'Spooky Season', t: 'Place a Halloween decoration', ev: 'place_holiday', need: 1, sea: 'halloween', after: 'home', rew: hqRw(3000, 350, { rare: 1 }) },
+    // the survivors' own missions (open once they live with you)
+    { id: 'sv_rusty', n: 'Tune-Up', t: 'Rusty: "Take your ride out of the garage three times."', ev: 'driveout', need: 3, surv: 'rusty', rew: hqRw(2500, 250, { mech: 6 }, null, 'outfit:mechanic') },
+    { id: 'sv_pip', n: 'Pack Rat', t: 'Pip: "Bring back 60 materials. I\'ll sort them!"', ev: 'mats', need: 60, surv: 'pip', rew: hqRw(2000, 250, { rare: 1 }) },
+    { id: 'sv_amara', n: 'Triage', t: 'Amara: "Clear the dead from the clinic streets: kill 150 zombies."', ev: 'kill', need: 150, surv: 'amara', rew: hqRw(3000, 300, { fabric: 6 }, null, 'outfit:medic') },
+    { id: 'sv_lou', n: 'Kitchen Crew', t: 'Lou: "Get me a real kitchen: place 3 kitchen items."', ev: 'place_kitchen', need: 3, surv: 'lou', rew: hqRw(3000, 300, { scrap: 6 }, null, 'hat:chef') },
+    { id: 'sv_sarge', n: 'Perimeter', t: 'Sarge: "Fortify the yard: place 4 outdoor pieces."', ev: 'place_outdoor', need: 4, surv: 'sarge', rew: hqRw(3500, 350, { concrete: 10 }, null, 'outfit:camo') },
+    { id: 'sv_fern', n: 'Green Fingers', t: 'Fern: "Harvest 5 plants with me."', ev: 'harvest', need: 5, surv: 'fern', rew: hqRw(4000, 400, {}, 'tree_cherry') },
+    { id: 'sv_volt', n: 'Power Grid', t: 'Volt: "Craft 3 electronics. I\'ll supervise."', ev: 'craft_tech', need: 3, surv: 'volt', rew: hqRw(5000, 450, { elec: 10 }) },
+    { id: 'sv_goldie', n: 'Good Deal', t: 'Goldie: "Buy 5 pieces of furniture. Business is business."', ev: 'buy', need: 5, surv: 'goldie', rew: hqRw(6000, 500, {}, null, 'acc:chain') },
+    { id: 'sv_nova', n: 'Party Time', t: 'Nova: "Play music three times. Let\'s go!"', ev: 'music', need: 3, surv: 'nova', rew: hqRw(6000, 500, { elec: 6 }, null, 'hat:headphones') },
+    { id: 'sv_hale', n: 'Oddities', t: 'Hale: "Find 5 hidden collectibles in the city."', ev: 'collect', need: 5, surv: 'hale', rew: hqRw(8000, 700, { rare: 3 }) },
+  ];
+  const HQ_MSBY = Object.fromEntries(HQ_MIS.map(m => [m.id, m]));
+
+  /* ---------- trophies: every achievement (ACH in 12-meta-data.js) is a physical trophy in the Trophy Room ----------
+     [kind, tierNum]: the model hqTrophyModel(kind, tierNum) (0 bronze, 1 silver, 2 gold, 3 platinum). An achievement not
+     listed gets one from its category and cash (HQ_TKIND). The brief's examples: first mission mission_1, first vehicle
+     garage_1, waves wave_10 / waves_t50 / waves_t100, every secret place secret_all, every vehicle in a category rare_all,
+     tier 10 hq_tier10, the story story_done, a legendary collectible cosm_leg. */
+  const HQ_TROPHIES = {
+    first_blood: ['skull', 0], slayer_100: ['skull', 0], slayer_1k: ['skull', 1], slayer_10k: ['skull', 2], slayer_50k: ['skull', 3], heads_100: ['target', 0], heads_1k: ['target', 2],
+    road_100: ['car', 0], road_1k: ['car', 2], boss_1: ['crown', 0], boss_25: ['crown', 2], wave_10: ['wave', 1], wave_25: ['wave', 3], combo_10: ['flame', 1], stars_5: ['star', 2],
+    cops_250: ['medal', 1], burn_200: ['flame', 1], boom_500: ['flame', 2], mission_1: ['medal', 0], mission_10: ['medal', 1], mission_50: ['medal', 2], side_5: ['medal', 1],
+    side_all: ['heart', 3], race_1: ['cup', 0], race_gold_10: ['cup', 2], course_10: ['cup', 1], story_done: ['book', 3], walk_5: ['boot', 0], drive_50: ['car', 1], drive_500: ['car', 3],
+    district_2: ['boot', 0], district_all: ['boot', 3], play_1h: ['star', 0], play_10h: ['star', 2], cars_100: ['key', 0], garage_1: ['car', 0], garage_5: ['car', 1], garage_12: ['car', 2],
+    garage_all: ['car', 3], rare_1: ['key', 1], rare_all: ['key', 3], wreck_100: ['wrench', 1], mods_5: ['wrench', 0], paint_10: ['wrench', 0], collect_10: ['gem', 0], collect_35: ['gem', 1],
+    collect_all: ['gem', 3], secret_5: ['key', 1], secret_all: ['key', 3], guns_10: ['target', 1], guns_all: ['target', 3], cosm_10: ['star', 1], cosm_leg: ['gem', 3], lvl_5: ['star', 0],
+    lvl_10: ['star', 1], lvl_25: ['star', 2], lvl_50: ['crown', 2], lvl_100: ['crown', 3], rich_100k: ['cup', 1], rich_1m: ['cup', 3], daily_10: ['medal', 0], daily_100: ['medal', 2],
+    weekly_10: ['medal', 2], festival_3: ['heart', 1], blitz_20k: ['cup', 2], egg_404: ['skull', 1], egg_title: ['car', 1], egg_fountain: ['wave', 1], egg_death: ['skull', 2],
+    egg_corners: ['boot', 2], pacifist: ['heart', 2], egg_moon: ['flame', 3], egg_night: ['book', 1], waves_t50: ['wave', 2], waves_t100: ['wave', 3],
+    hq_tier2: ['building', 0], hq_tier5: ['building', 1], hq_tier10: ['building', 3], hq_surv1: ['heart', 0], hq_surv10: ['heart', 3], hq_rooms: ['building', 2], hq_items50: ['crown', 1],
+  };
+  const HQ_TKIND = { fight: 'skull', missions: 'medal', explore: 'boot', cars: 'car', collect: 'gem', progress: 'star', secret: 'key', hq: 'building' };
+
+  // new achievements (they join the game's own list, so they show in Achievements with the rest and pay the same way)
+  ACH.push(
+    { id: 'garage_1', cat: 'cars', name: 'First Wheels', t: 'Own your first vehicle', v: s => s.cars.length, n: 1, cash: 500 },
+    { id: 'waves_t50', cat: 'fight', name: 'Wave Rider', t: 'Clear 50 waves in Endless Waves in total', v: s => s.hq.prog.wave || 0, n: 50, cash: 8000 },
+    { id: 'waves_t100', cat: 'fight', name: 'Centurion', t: 'Clear 100 waves in Endless Waves in total', v: s => s.hq.prog.wave || 0, n: 100, cash: 20000, title: 'Centurion' },
+    { id: 'hq_tier2', cat: 'hq', name: 'Moving In', t: 'Upgrade your headquarters to tier 2', v: s => s.hq.tier, n: 2, cash: 1000 },
+    { id: 'hq_tier5', cat: 'hq', name: 'Station Chief', t: 'Upgrade your headquarters to tier 5', v: s => s.hq.tier, n: 5, cash: 5000 },
+    { id: 'hq_tier10', cat: 'hq', name: 'Apocalypse City', t: 'Upgrade your headquarters to tier 10', v: s => s.hq.tier, n: 10, cash: 50000, title: 'City Founder' },
+    { id: 'hq_surv1', cat: 'hq', name: 'Rescuer', t: 'Rescue a survivor', v: s => Object.keys(s.hq.surv).length, n: 1, cash: 1000 },
+    { id: 'hq_surv10', cat: 'hq', name: 'Shepherd', t: 'Rescue 10 survivors', v: s => Object.keys(s.hq.surv).length, n: 10, cash: 20000, title: 'Shepherd' },
+    { id: 'hq_rooms', cat: 'hq', name: 'Every Room', t: 'Visit every room of your headquarters', v: s => Object.keys(s.hq.seen).length, n: HQ_ROOMS.length, cash: 20000 },
+    { id: 'hq_items50', cat: 'hq', name: 'Furnished', t: 'Own 50 pieces of furniture', v: s => Object.values(s.hq.own).reduce((a, b) => a + b, 0), n: 50, cash: 8000 },
+  );
+  for (const a of ACH) ACBY[a.id] = a;
+  ACH_CATS.push(['hq', 'Headquarters']);
+
+  // the starting furniture and where it stands: HQ_START in 91b-hq-layout.js (WORLD), placed by hqFix for a new headquarters

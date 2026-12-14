@@ -34,6 +34,7 @@
     if (typeof s.title !== 'string' || !titlesOf(s).includes(s.title)) s.title = 'Survivor';
     if (!s.dev) s.dev = Math.random().toString(36).slice(2, 10);
     seaFix(s);   // seasonal progress (73-season.js)
+    hqFix(s);   /* HQ */ // the headquarters save (92-hq-core.js)
     s.v = 2;
   }
 
@@ -139,7 +140,7 @@
   }
   // count something towards the challenges (and the active mission)
   function track(ev, n = 1) {
-    if (botNow() || !S) return; chRoll(); seaTrack(ev, n);
+    if (botNow() || !S) return; chRoll(); seaTrack(ev, n); hqTrack(ev, n);   /* HQ */
     for (const list of [S.ch.daily, S.ch.weekly, S.ch.fch]) for (const q of list) {
       const t = chDef(q); if (!t || t.ev !== ev || q.done) continue;
       const v = t.km ? n / 16000 : n;
@@ -208,6 +209,7 @@
     GS.sub = K.bot ? 'free' : GS.mode === 'zombie' ? 'waves' : SUB; GS.xpRun = 0; GS.xp0 = S ? S.xp : 0; /* the game-over card shows S.xp - GS.xp0 */ GS.cashSeen = 0; GS.mis = null; GS.givers = []; GS.npcs = []; GS.kfx = []; GS.trail = []; GS.cones = [];
     GS.dist = S.dist.cur; GS.metaT = 0; GS.corners = 0; GS.fired = false; GS.fang = null; GS.night0 = false;
     if (K.bot) return;
+    hqRunStart();   /* HQ */ // material caches, a survivor to rescue, the survivors' bonuses
     GS.real = true; S.dist.seen[GS.dist] = 1; chRoll();
     // seasonal wardrobe pieces: yours just for playing during the season
     seaGift(); seaChRoll();
@@ -240,7 +242,7 @@
     if (GS.sub === 'race' && GS.race) raceStep(dt);
     if (GS.sub === 'explore' && !GS.fired && GS.t > 300 && !S.eggs.pacifist) { S.eggs.pacifist = 1; }
     if (pl.fireCd > 0 && !GS.fired) GS.fired = true;
-    secretsStep(dt); cosStep(dt); seaStep();
+    secretsStep(dt); cosStep(dt); seaStep(); hqCityStep(dt);   /* HQ */
     // a slower beat: achievements and the challenge lists
     if ((GS.metaT -= dt) <= 0) { GS.metaT = 1; chRoll(); achCheck(); }
   }
