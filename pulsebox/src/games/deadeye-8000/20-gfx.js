@@ -63,7 +63,7 @@ function glowMat(col, k = 1.6) { return mat(col, { emissive: new THREE.Color(col
 function geo(k) {
   if (GEOS[k]) return GEOS[k];
   const g = { box: () => new THREE.BoxGeometry(1, 1, 1), cyl: () => new THREE.CylinderGeometry(.5, .5, 1, 18), cyl8: () => new THREE.CylinderGeometry(.5, .5, 1, 8), cone: () => new THREE.ConeGeometry(.5, 1, 18), cone6: () => new THREE.ConeGeometry(.5, 1, 6), cone4: () => new THREE.ConeGeometry(.71, 1, 4).rotateY(PI / 4),
-    sph: () => new THREE.SphereGeometry(.5, 22, 16), sphLo: () => new THREE.SphereGeometry(.5, 10, 8), ico: () => new THREE.IcosahedronGeometry(.5, 0), oct: () => new THREE.OctahedronGeometry(.5, 0), tor: () => new THREE.TorusGeometry(.5, .08, 10, 32),
+    sph: () => new THREE.SphereGeometry(.5, 22, 16), sphLo: () => new THREE.SphereGeometry(.5, 10, 8), sphXs: () => new THREE.SphereGeometry(.5, 7, 5), sphMd: () => new THREE.SphereGeometry(.5, 14, 9), ico: () => new THREE.IcosahedronGeometry(.5, 0), oct: () => new THREE.OctahedronGeometry(.5, 0), tor: () => new THREE.TorusGeometry(.5, .08, 10, 32),
     plane: () => new THREE.PlaneGeometry(1, 1), dod: () => new THREE.DodecahedronGeometry(.5, 0), capsule: () => { const g = new THREE.CylinderGeometry(.5, .5, 1, 14); return g; } }[k];
   return GEOS[k] = g();
 }
@@ -73,15 +73,56 @@ function M(g, m, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz
   o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); return o;
 }
 // many copies of one shape: list of [x, y, z, sx, sy, sz, ry, colour?]
-function inst(g, m, list, shadow = true) {
+function inst(g, m, list, shadow = true, ol = true) {
   if (!list.length) return null;
   const im = new THREE.InstancedMesh(geo(g), typeof m === 'string' ? mat(m) : m, list.length), o = new THREE.Object3D(), c = new THREE.Color();
   list.forEach((q, i) => { o.position.set(q[0], q[1], q[2]); o.scale.set(q[3], q[4], q[5]); o.rotation.set(q[8] || 0, q[6] || 0, q[9] || 0); o.updateMatrix(); im.setMatrixAt(i, o.matrix); if (q[7]) im.setColorAt(i, c.set(LOOK.on ? tintCol(q[7]) : q[7])); });
   if (im.instanceColor) im.instanceColor.needsUpdate = true;
   im.castShadow = shadow; im.receiveShadow = true;
   const mt = im.material;
-  if (LOOK.on && LOOK.outline && typeof g === 'string' && list.length <= 900 && mt.isMeshToonMaterial && !mt.transparent && mt.fog !== false && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > .6)) { const grp_ = new THREE.Group(); grp_.add(im); grp_.add(outlineInst(im, list, g)); return grp_; }
+  if (ol && LOOK.on && LOOK.outline && typeof g === 'string' && list.length <= 900 && mt.isMeshToonMaterial && !mt.transparent && mt.fog !== false && !(mt.emissive && mt.emissive.getHex() && mt.emissiveIntensity > .6)) { const grp_ = new THREE.Group(); grp_.add(im); grp_.add(outlineInst(im, list, g)); return grp_; }
   return im;
+}
+/* ---------- props made of several shapes ----------
+   bake() joins primitive shapes into one geometry with vertex colours, so a whole prop (a wrecked car, a barrel, a lamp post)
+   is a single instanced draw. parts: [shape, colour, x, y, z, sx, sy, sz, rx, ry, rz]. The outline copy grows every part about
+   its own centre, like the outlines on the rest of the scenery. */
+let BAKED = {};
+const ZERO_M = new Float32Array(16);
+function bake(key, parts, ol) {
+  const k = key + (ol ? '|ol' : '') + '|' + (LOOK.on && LOOK.mood ? LOOK.mood.id : '');
+  if (BAKED[k]) return BAKED[k];
+  const pos = [], nor = [], col = [], o = new THREE.Object3D(), c = new THREE.Color(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+  for (const p of parts) {
+    const g0 = geo(p[0]), g = g0.index ? g0.toNonIndexed() : g0, f = ol ? 1.07 : 1, pad = ol ? .05 : 0;
+    o.position.set(p[2] || 0, p[3] || 0, p[4] || 0); o.scale.set((p[5] == null ? 1 : p[5]) * f + pad, (p[6] == null ? 1 : p[6]) * f + pad, (p[7] == null ? 1 : p[7]) * f + pad); o.rotation.set(p[8] || 0, p[9] || 0, p[10] || 0); o.updateMatrix(); nm.getNormalMatrix(o.matrix);
+    const pa = g.attributes.position, na = g.attributes.normal; c.set(LOOK.on ? tintCol(p[1]) : p[1]);
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrix); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); }
+    if (g !== g0) g.dispose();
+  }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  bg.computeBoundingSphere(); return BAKED[k] = bg;
+}
+// one instanced mesh (and its outline) per part; every part has one row per object (null = that object has no such part), so when
+// the sight-line check removes an object from one part it goes from all of them (no rooftop units left floating in the air)
+function setRows(im, list, tint) {
+  const d = new THREE.Object3D(), c = new THREE.Color(), anyCol = tint;   // always coloured: a material shared by instanced meshes with and without colours breaks r128
+  list.forEach((q, i) => { if (!q) { im.instanceMatrix.array.set(ZERO_M, i * 16); return; } d.position.set(q[0], q[1], q[2]); d.scale.set(q[3], q[4], q[5]); d.rotation.set(q[8] || 0, q[6] || 0, q[9] || 0); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+    if (anyCol) im.setColorAt(i, c.set(q[7] ? (LOOK.on ? tintCol(q[7]) : q[7]) : '#ffffff')); });
+  im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+}
+function olRows(list) { return list.map(q => q && [q[0], q[1], q[2], q[3] * 1.05 + .12, q[4] * 1.05 + .12, q[5] * 1.05 + .12, q[6], null, q[8], q[9]]); }
+function outlineMat() { return OUTLINE_MAT || (OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: '#141821', side: THREE.BackSide })); }
+// parts: [{ g: shape name or baked key, parts?: bake parts, m: material or colour, list, shadow, ol }]
+function instGroup(parts) {
+  const n = parts[0].list.length; if (!n) return null; const grp_ = new THREE.Group();
+  for (const p of parts) {
+    const baked = !!p.parts, gm = baked ? bake(p.g, p.parts) : geo(p.g), m = typeof p.m === 'string' ? mat(p.m, baked ? { vertexColors: true, name: 'ig' } : { name: 'ig' }) : (p.m || mat('#ffffff', { vertexColors: true, name: 'ig' }));
+    const im = new THREE.InstancedMesh(gm, m, n); setRows(im, p.list, true); im.castShadow = p.shadow !== false; im.receiveShadow = p.shadow !== false; grp_.add(im); p.im = im;
+    const glow = m.emissive && m.emissive.getHex() && m.emissiveIntensity > .6;
+    if (p.ol !== false && LOOK.on && LOOK.outline && !m.transparent && !glow) { const o = new THREE.InstancedMesh(baked ? bake(p.g, p.parts, true) : gm, outlineMat(), n); setRows(o, baked ? p.list : olRows(p.list), false); o.castShadow = false; o.userData.ol = 1; o.raycast = () => {}; grp_.add(o); }
+  }
+  G.world.add(grp_); return grp_;
 }
 /* ---------- canvas textures ---------- */
 const TEX = {};
@@ -92,7 +133,7 @@ function canvasTex(key, w, h, draw, rep) {
   return TEX[key] = t;
 }
 // building walls: light plaster with rounded windows (the instance colour tints the wall); at night the windows glow
-const windowTex = (lit) => canvasTex('win' + lit, 64, 128, (g, w, h) => {
+const windowTex = (lit, short) => canvasTex('win' + lit + (short ? 's' : ''), 64, short ? 40 : 128, (g, w, h) => {
   g.fillStyle = lit ? '#2a2f44' : '#ffffff'; g.fillRect(0, 0, w, h); const r = rng(lit ? 7 : 3);
   for (let y = 6; y < h - 8; y += 16) for (let x = 6; x < w - 8; x += 14) {
     const on = r() < (lit ? .55 : .25);
@@ -146,7 +187,7 @@ function stepWeather(dt) {
 function clearWorld() {
   if (G.world) { G.scene.remove(G.world); G.world.traverse(o => { if (o.geometry && !Object.values(GEOS).includes(o.geometry)) o.geometry.dispose(); }); }
   if (G.wx) { G.scene.remove(G.wx); G.wx.geometry.dispose(); G.wx = null; }
-  G.dyn = []; G.world = new THREE.Group(); G.scene.add(G.world);
+  G.dyn = []; G.world = new THREE.Group(); G.scene.add(G.world); BAKED = {}; TPIPS.length = 0;
 }
 const TIME_LIGHT = {
   day: { sun: '#fff4e0', k: 1.55, hemiK: .65, el: .95, exp: 1.05 }, sunset: { sun: '#ffb070', k: 1.25, hemiK: .5, el: .22, exp: 1.0 },
@@ -188,7 +229,16 @@ function makeEnvMap(top, hor, acc) {
   const p2 = M('box', new THREE.MeshBasicMaterial({ color: '#ffffff' }), 900, 200, 0, 10, 200, 600); sc.add(p2);
   if (G.env) G.env.dispose(); G.env = G.pmrem.fromScene(sc, .04).texture; G.scene.environment = G.env;
 }
-const ground = (col, mapTex, size = 3000) => { const g = M('plane', mapTex ? mat(col, { map: mapTex, roughness: .9 }) : mat(col, { roughness: .95 }), 0, 0, -400, size, size, 1, -PI / 2); g.receiveShadow = true; return g; };
+// the ground: one big plane, its vertices tinted in broad soft patches (lighter, darker, drier) so it never reads as one flat colour
+function vnoise(x, y, seed) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, h = (a, b) => { const n = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453; return n - Math.floor(n); }, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return lp(lp(h(xi, yi), h(xi + 1, yi), u), lp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v); }
+function groundGeo(size, seed, amt = 1) {
+  const n = Math.round(40 + 40 * G.q.props), g = new THREE.PlaneGeometry(size, size, n, n), pa = g.attributes.position, col = new Float32Array(pa.count * 3);
+  for (let i = 0; i < pa.count; i++) { const x = pa.getX(i), y = pa.getY(i), b = vnoise(x / 140, y / 140, seed) * .65 + vnoise(x / 45, y / 45, seed + 3) * .35, dry = vnoise(x / 260 + 9, y / 260, seed + 7);
+    const k = 1 - amt * (.2 * (1 - b) + .06), w = amt * (dry - .5) * .14; col[i * 3] = cl(k + w, 0, 1); col[i * 3 + 1] = cl(k + w * .4, 0, 1); col[i * 3 + 2] = cl(k - w * .8, 0, 1); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g;
+}
+const ground = (col, mapTex, size = 3000, amt = 1) => { const g = M(groundGeo(size, hash32(col) % 97, amt), mapTex ? mat(col, { map: mapTex, roughness: .9, vertexColors: true }) : mat(col, { roughness: .95, vertexColors: true }), 0, 0, -400, 1, 1, 1, -PI / 2); g.receiveShadow = true; return g; };
 // spots for scenery: anywhere in front of the perch except the firing lanes near targets
 function propSpots(L, r, n, minR = 40, maxR = 700, avoid = 9) {
   const out = []; let guard = 0;
@@ -201,28 +251,38 @@ const anim = (o, f) => { o.userData.step = f; G.dyn.push(o); return o; };
 const WORLD_BUILD = {
   city(L, r, q, W) {
     const night = L.time === 'night'; G.world.add(ground('#4a515c', noiseTex('asph', '#4d5560', .25, 80)));
-    // streets: lit stripes leading away
-    for (let i = -2; i <= 2; i++) G.world.add(M('box', '#2c3138', i * 60, .05, -500, 14, .1, 1000));
-    const bl = []; propSpots(L, r, Math.round(160 * q), 60, 900, 14).forEach(([x, z, d]) => { const h = r.r(20, 70 + d * .12), w = r.r(10, 24); bl.push([x, h / 2, z, w, h, r.r(10, 24), r.r(0, 3), r.pick(['#8a9bb0', '#a8b4c4', '#6a7a90', '#c8ccd4', '#5a6878'])]); });
-    const bm = mat('#ffffff', { map: windowTex(night), emissiveMap: night ? windowTex(true) : null, emissive: new THREE.Color(night ? '#ffffff' : '#000000'), emissiveIntensity: night ? .9 : 0, roughness: .35, metalness: .4 });
-    G.world.add(inst('box', bm, bl));
-    G.world.add(inst('box', '#3a4250', bl.filter((_, i) => i % 3 === 0).map(b => [b[0], b[1] * 2 + 2, b[2], b[3] * .6, 4, b[5] * .6, b[6]])));
-    // rooftop beacons blink, a few helicopters' worth of moving lights, and trees along the avenue
-    bl.filter((_, i) => i % 7 === 0).forEach(b => G.world.add(anim(M('sphLo', glowMat('#ff3b3b', 3), b[0], b[1] * 2 + 5, b[2], 1.2, 1.2, 1.2), (o, t) => o.visible = Math.sin(t * 3 + b[0]) > 0)));
+    // streets: dark asphalt with pale kerbs and dashed centre lines leading away
+    const dash = [], kerb = [];
+    for (let i = -2; i <= 2; i++) { G.world.add(M('box', '#2c3138', i * 60, .05, -500, 14, .1, 1000)); for (const s of [-1, 1]) kerb.push([i * 60 + s * 7.6, .12, -500, 1.2, .24, 1000]);
+      for (let z = -14; z > -720; z -= 12) dash.push([i * 60, .11, z, .35, .02, 5]); }
+    G.world.add(inst('box', '#e8e4d8', dash, false, false)); G.world.add(inst('box', '#8a909a', kerb, false, false));
+    // close to the perch the blocks are low (you look down on their roofs); the towers stand further out, so they never crowd the view
+    const tall = [], low = []; propSpots(L, r, Math.round(160 * q), 50, 900, 14).forEach(([x, z, d]) => { if (Math.abs(x - Math.round(x / 60) * 60) < 15 && Math.abs(x) < 150) return;   // keep the streets open
+      const ry = r.r(0, 3), c = r.pick(['#8a9bb0', '#a8b4c4', '#6a7a90', '#c8ccd4', '#5a6878', '#b8a898', '#c8b8a8']);
+      if (d < 150) { const h = r.r(4, Math.max(6, L.perchH - 3)), w = r.r(10, 18); low.push([x, h / 2, z, w, h, r.r(10, 18), r.pick([0, PI / 2]) + r.r(-.08, .08), c]); }
+      else { const h = r.r(20, 70 + d * .12), w = r.r(10, 24); tall.push([x, h / 2, z, w, h, r.r(10, 24), ry, c]); } });
+    const bm = (short) => mat('#ffffff', { map: windowTex(night, short), emissiveMap: night ? windowTex(true, short) : null, emissive: new THREE.Color(night ? '#ffffff' : '#000000'), emissiveIntensity: night ? .9 : 0, roughness: .35, metalness: .4 });
+    const beacons = tall.map((b, i) => i % 7 === 0 ? [b[0], b[4] + 5, b[2], 1.2, 1.2, 1.2] : null);
+    const tp = [{ g: 'box', m: bm(false), list: tall }, { g: 'box', m: '#3a4250', list: tall.map((b, i) => i % 3 === 0 ? [b[0], b[4] + 2, b[2], b[3] * .6, 4, b[5] * .6, b[6]] : null) },
+      { g: 'sphLo', m: glowMat('#ff3b3b', 3), list: beacons, shadow: false }];
+    if (instGroup(tp)) anim(tp[2].im, (o, t) => o.visible = Math.sin(t * 3) > 0);
+    // rooftops seen from above: a parapet, air-con boxes and the odd water tank
+    instGroup([{ g: 'box', m: bm(true), list: low }, { g: 'box', m: '#6a707a', list: low.map(b => [b[0], b[4] + .3, b[2], b[3] + .4, .6, b[5] + .4, b[6]]) },
+      { g: 'box', m: '#9aa2ac', list: low.map((b, i) => [b[0] + Math.cos(b[6]) * b[3] * .2, b[4] + 1.2, b[2] - Math.sin(b[6]) * b[3] * .2, 2.4, 1.6, 2, b[6]]) },
+      { g: 'cyl8', m: '#8a5a3a', list: low.map((b, i) => i % 3 === 0 ? [b[0] - Math.cos(b[6]) * b[3] * .25, b[4] + 2.6, b[2] + Math.sin(b[6]) * b[3] * .25, 2.6, 3.6, 2.6] : null) }]);
     const tr = []; for (let z = -40; z > -700; z -= 26) for (const s of [-1, 1]) if (r.chance(.8 * q + .2)) tr.push([s * r.r(30, 34), 0, z]);
-    G.world.add(inst('cyl8', '#5a4030', tr.map(t => [t[0], 2, t[2], .6, 4, .6])));
-    G.world.add(inst('sphLo', '#3f7a3a', tr.map(t => [t[0], 6, t[2], 5, 5.5, 5])));
+    instGroup([{ g: 'cyl8', m: '#5a4030', list: tr.map(t => [t[0], 2, t[2], .6, 4, .6]) }, { g: 'sphLo', m: '#3f7a3a', list: tr.map(t => [t[0], 6, t[2], 5, 5.5, 5]) }]);
     addPerch(L, '#5a6270', 'roof');
   },
   snow(L, r, q, W) {
-    G.world.add(ground('#eef4fb', noiseTex('snow', '#eef4fb', .08, 50)));
+    G.world.add(ground('#dfe8f2', noiseTex('snow', '#eef4fb', .2, 50), 3000, 1.3));
     const mt = []; for (let i = 0; i < 26; i++) { const a = r.r(-1.5, 1.5), d = r.r(600, 1100); mt.push([Math.sin(a) * d, 0, -Math.cos(a) * d, r.r(200, 420), r.r(180, 380), r.r(200, 420), r.r(0, 3)]); }
-    G.world.add(inst('cone6', '#c8d6e8', mt.map(m => [m[0], m[4] / 2, m[2], m[3], m[4], m[5], m[6]]), false));
+    G.world.add(inst('cone6', '#9eaec6', mt.map(m => [m[0], m[4] / 2, m[2], m[3], m[4], m[5], m[6]]), false));
     G.world.add(inst('cone6', '#ffffff', mt.map(m => [m[0], m[4] * .82, m[2], m[3] * .38, m[4] * .36, m[5] * .38, m[6]]), false));
     const pines = propSpots(L, r, Math.round(260 * q), 30, 600, 7);
-    G.world.add(inst('cyl8', '#4a3424', pines.map(([x, z]) => [x, 1.5, z, .7, 3, .7])));
-    G.world.add(inst('cone', '#2f5a44', pines.map(([x, z]) => { const s = r.r(.8, 1.5); return [x, 7 * s, z, 6 * s, 11 * s, 6 * s]; })));
-    G.world.add(inst('cone', '#f4f8ff', pines.map(([x, z]) => { const s = 1.15; return [x, 11.5 * s, z, 3.4 * s, 4 * s, 3.4 * s]; })));
+    const ps = pines.map(() => r.r(.8, 1.5));
+    instGroup([{ g: 'cyl8', m: '#4a3424', list: pines.map(([x, z], i) => [x, 1.5 * ps[i], z, .7 * ps[i], 3 * ps[i], .7 * ps[i]]) }, { g: 'cone', m: '#2f5a44', list: pines.map(([x, z], i) => [x, 7.5 * ps[i], z, 6 * ps[i], 11 * ps[i], 6 * ps[i]]) },
+      { g: 'cone', m: '#f4f8ff', list: pines.map(([x, z], i) => [x, 11.6 * ps[i], z, 3.3 * ps[i], 3.6 * ps[i], 3.3 * ps[i]]) }]);
     // wind turbines turning on the ridges
     for (let i = 0; i < Math.round(5 * q) + 1; i++) { const x = r.r(-300, 300), z = -r.r(300, 600), g = new THREE.Group(); g.position.set(x, 0, z);
       g.add(M('cyl', '#e8eef5', 0, 30, 0, 2.2, 60, 2.2)); const rot = new THREE.Group(); rot.position.set(0, 60, 1.6); for (let k = 0; k < 3; k++) rot.add(M('box', '#ffffff', 0, 0, 0, 1.6, 26, .4, 0, 0, k * TAU / 3).translateY(13)); g.add(rot); anim(rot, (o, t, dt) => o.rotation.z += dt * .8); G.world.add(g); }
@@ -231,7 +291,7 @@ const WORLD_BUILD = {
   desert(L, r, q, W) {
     G.world.add(ground('#e0b77a', noiseTex('sand', '#e0b77a', .15, 70)));
     const dunes = []; for (let i = 0; i < Math.round(60 * q) + 10; i++) { const a = r.r(-1.4, 1.4), d = r.r(120, 900); dunes.push([Math.sin(a) * d, -8, -Math.cos(a) * d, r.r(60, 160), r.r(20, 46), r.r(40, 110), r.r(0, 3), r.pick(['#e8c088', '#d8a868', '#f0cc90'])]); }
-    G.world.add(inst('sph', '#e0b77a', dunes, false));
+    G.world.add(inst('sphMd', '#e0b77a', dunes, false));
     // research site: domes, radar dishes, solar panels
     propSpots(L, r, Math.round(14 * q) + 4, 60, 500, 16).forEach(([x, z]) => { const s = r.r(6, 14); G.world.add(M('sph', mat('#f4f0e8', { metalness: .3, roughness: .3 }), x, 0, z, s * 2, s * 1.4, s * 2)); G.world.add(M('box', '#c8c0b0', x + s, 1.5, z, 4, 3, 3)); });
     for (let i = 0; i < Math.round(4 * q) + 1; i++) { const x = r.r(-200, 200), z = -r.r(150, 450), g = new THREE.Group(); g.position.set(x, 0, z); g.add(M('cyl', '#9a9488', 0, 6, 0, 1.4, 12, 1.4));
@@ -265,9 +325,11 @@ const WORLD_BUILD = {
   neon(L, r, q, W) {
     G.world.add(ground('#ffffff', gridTex('#ff3df0')));
     const cols = ['#ff3df0', '#37f0ff', '#ffe14a', '#7a5aff'].map(tintCol);
-    propSpots(L, r, Math.round(70 * q) + 10, 60, 800, 14).forEach(([x, z, d]) => { const h = r.r(25, 90), w = r.r(8, 18), c = r.pick(cols);
-      G.world.add(M('box', mat('#1a1238', { emissive: '#000000' }), x, h / 2, z, w, h, w));
-      for (let k = 1; k < 4; k++) G.world.add(anim(M('box', glowMat(c, 2.2), x, h * k / 4, z, w + .3, .5, w + .3), (o, t) => o.material.emissiveIntensity = 1.6 + Math.sin(t * 4 + x) * .8)); });
+    // towers with three glowing bands: one instanced mesh for the towers and one per band colour (was four meshes per tower)
+    const tw = propSpots(L, r, Math.round(70 * q) + 10, 60, 800, 14).map(([x, z]) => { const h = r.r(25, 90), w = r.r(8, 18); return [x, h / 2, z, w, h, w, 0, null, 0, 0, r.i(0, 3)]; });
+    const BP = [1, 2, 3].map(k => ['box', '#ffffff', 0, k / 4 - .5, 0, 1.03, .008, 1.03]), parts = [{ g: 'box', m: mat('#1a1238', { emissive: '#000000' }), list: tw }];
+    cols.forEach((c, ci) => parts.push({ g: 'neonBands', parts: BP, m: glowMat(c, 2.2), list: tw.map(t => t[10] === ci ? t : null), shadow: false, ol: false }));
+    if (instGroup(parts)) anim(parts[1].im, (o, t) => cols.forEach((c, ci) => { parts[ci + 1].m.emissiveIntensity = 1.6 + Math.sin(t * 4 + ci * 1.7) * .8; }));
     // a ring arena with spotlights sweeping
     G.world.add(M('tor', glowMat('#37f0ff', 1.8), 0, .3, -L.dist[1] * .6, L.dist[1] * 1.3, L.dist[1] * 1.3, 30, PI / 2));
     for (let i = 0; i < 4; i++) { const sl = new THREE.SpotLight(cols[i], .7, 400, .25, .6); sl.position.set((i - 1.5) * 60, 50, -20); sl.target.position.set(0, 0, -150); G.world.add(sl); G.world.add(sl.target); anim(sl, (o, t) => o.target.position.set(Math.sin(t * .7 + i) * 90, 0, -150 + Math.cos(t * .5 + i) * 60)); }
@@ -276,8 +338,7 @@ const WORLD_BUILD = {
   forest(L, r, q, W) {
     G.world.add(ground('#4f7a3f', noiseTex('grass', '#4f7a3f', .2, 60)));
     const tr = propSpots(L, r, Math.round(380 * q), 25, 700, 6);
-    G.world.add(inst('cyl8', '#5a4030', tr.map(([x, z]) => [x, 2.5, z, .9, 5, .9])));
-    G.world.add(inst('cone', '#2f5a2a', tr.map(([x, z], i) => { const s = r.r(.9, 1.7); return [x, 9 * s, z, 7 * s, 14 * s, 7 * s, 0, ['#2f5a2a', '#3a6a30', '#28502a'][i % 3]]; })));
+    instGroup([{ g: 'cyl8', m: '#5a4030', list: tr.map(([x, z]) => [x, 2.5, z, .9, 5, .9]) }, { g: 'cone', m: '#2f5a2a', list: tr.map(([x, z], i) => { const s = r.r(.9, 1.7); return [x, 9 * s, z, 7 * s, 14 * s, 7 * s, 0, ['#2f5a2a', '#3a6a30', '#28502a'][i % 3]]; }) }]);
     // research cabins and a lookout tower
     propSpots(L, r, Math.round(8 * q) + 2, 60, 300, 14).forEach(([x, z]) => { G.world.add(M('box', '#8a6040', x, 3, z, 10, 6, 8)); G.world.add(M('cone6', '#6a3a2a', x, 8, z, 13, 4, 11, 0, PI / 4)); G.world.add(M('cyl', mat('#c8c8c8', { metalness: .7, roughness: .3 }), x + 4, 8, z, .3, 6, .3)); });
     addPerch(L, '#6a4a30', 'treehouse');
