@@ -160,7 +160,9 @@
   /* ----- block meshes: each 32-block chunk becomes one mesh, flat neighbours of one material merged into big faces ----- */
   const mask = new Uint16Array(CS * CS), c3 = [0, 0, 0];
   const occ = () => { const x = c3[0], y = c3[1], z = c3[2]; if (x < 0 || z < 0 || x >= NX || z >= NZ || y < 0 || y >= NY) return 0; const m = W[x + NX * (z + NZ * y)]; return m && m !== 8 ? 1 : 0; };
-  function meshChunk(key) {
+  /* a chunk is built a few slices at a time (a generator that pauses), so one big rebuild never stalls a frame; the old mesh
+     stays up until the new one is ready */
+  function* meshChunk(key) { let yc = 0;
     const cx = key % CXN, cz = ((key / CXN) | 0) % CZN, cy = (key / (CXN * CZN)) | 0, x0 = cx * CS, y0 = cy * CS, z0 = cz * CS, old = X.chunks.get(key);
     const P = [[], []], Nn = [[], []], U = [[], []], T = [[], []], Ix = [[], []], o0 = [x0, y0, z0], pos = [0, 0, 0];
     // partly broken blocks in or next to this chunk: they are left out of the big faces and drawn small block by small block
@@ -169,7 +171,7 @@
     const PS = det ? SUBC.get(key) : null, hasP = det && (!!PS || [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => { const X2 = cx + a, Y2 = cy + b, Z2 = cz + c; return X2 >= 0 && Y2 >= 0 && Z2 >= 0 && X2 < CXN && Y2 < CYN && Z2 < CZN && SUBC.has(X2 + CXN * (Z2 + CZN * Y2)); }));
     let any = false; for (let y = y0; y < y0 + CS && !any; y++) for (let z = z0; z < z0 + CS && !any; z++) { const b = x0 + NX * (z + NZ * y); for (let x = 0; x < CS; x++) if (W[b + x]) { any = true; break; } }
     if (any) for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3;
-      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0;
+      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < CS; s++) { let cnt = 0; if (++yc % 3 === 0) yield;
         for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { pos[d] = s; pos[u] = i; pos[v] = j; const gx = x0 + pos[0], gy = y0 + pos[1], gz = z0 + pos[2], gi = gx + NX * (gz + NZ * gy); let m = W[gi], vis = 0; if (hasP && m && SUB.has(gi)) m = 0;
           if (m) { const nx = gx + (d === 0 ? dir : 0), ny = gy + (d === 1 ? dir : 0), nz = gz + (d === 2 ? dir : 0), oob = nx < 0 || nz < 0 || nx >= NX || nz >= NZ || ny < 0; let n = oob ? 1 : ny >= NY ? 0 : W[nx + NX * (nz + NZ * ny)]; if (hasP && n && !oob && ny < NY && SUB.has(nx + NX * (nz + NZ * ny))) n = 0;
             if ((n === 0 || (n === 8 && m !== 8)) && X.noAO) vis = m | 65280; else if (n === 0 || (n === 8 && m !== 8)) { // the four corners of this face: darker where neighbours crowd in (soft shading in the creases)
@@ -189,15 +191,16 @@
           const fl = a0 + a2 < a1 + a3;
           if (dir > 0) { if (fl) Ix[g].push(base + 1, base + 2, base + 3, base + 1, base + 3, base); else Ix[g].push(base, base + 1, base + 2, base, base + 2, base + 3); } else { if (fl) Ix[g].push(base + 1, base + 3, base + 2, base + 1, base, base + 3); else Ix[g].push(base, base + 2, base + 1, base, base + 3, base + 2); }
           i += w; } } }
-    if (any && PS) subMesh(PS, P, Nn, U, T, Ix);
+    if (any && PS) yield* subMesh(PS, P, Nn, U, T, Ix);
+    yield; const tF = X.pf ? performance.now() : 0;
     if (old) { X.scene.remove(old); old.geometry.dispose(); X.chunks.delete(key); }
     const n0 = P[0].length / 3, n1 = P[1].length / 3; if (!n0 && !n1) return;
-    const m = new THREE.Mesh(blockGeo(P[0].concat(P[1]), Nn[0].concat(Nn[1]), U[0].concat(U[1]), T[0].concat(T[1]), Ix[0], Ix[1], n0), X.mats); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; X.scene.add(m); X.chunks.set(key, m); X.shDirty = true;
+    const m = new THREE.Mesh(blockGeo(P[0].concat(P[1]), Nn[0].concat(Nn[1]), U[0].concat(U[1]), T[0].concat(T[1]), Ix[0], Ix[1], n0), X.mats); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; X.scene.add(m); X.chunks.set(key, m); X.shDirty = true; if (X.pf) X.pf.fin = Math.max(X.pf.fin || 0, performance.now() - tF);
   }
   // the small blocks of partly broken blocks: a face wherever the small block next to it is gone; crater walls a shade darker
-  function subMesh(PS, P, Nn, U, T, Ix) {
+  function* subMesh(PS, P, Nn, U, T, Ix) { let yc = 0;
     const sc = [0, 0, 0], q2 = [0, 0, 0], nb = [0, 0, 0], c = [0, 0, 0], e = [0, 0, 0], pos = [0, 0, 0], F = new Int32Array(162), mk = new Int32Array(9);
-    for (const ci of PS) { const sm = SUB.get(ci), m = W[ci]; if (!m || sm === undefined) continue; const gy = (ci / NXZ) | 0, rr = ci - gy * NXZ, gz = (rr / NX) | 0, gx = rr - gz * NX, g = m === 8 ? 1 : 0, p = P[g];
+    for (const ci of Array.from(PS)) { if (++yc % 48 === 0) yield; const sm = SUB.get(ci), m = W[ci]; if (!m || sm === undefined) continue; const gy = (ci / NXZ) | 0, rr = ci - gy * NXZ, gz = (rr / NX) | 0, gx = rr - gz * NX, g = m === 8 ? 1 : 0, p = P[g];
       // which faces of which small blocks show, and with what tile
       F.fill(0);
       for (let k = 0; k < 27; k++) { if (!((sm >> k) & 1)) continue; sc[0] = k % 3; sc[1] = (k / 9) | 0; sc[2] = ((k / 3) | 0) % 3;
@@ -225,7 +228,7 @@
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(Nn), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(U), 2)); g.setAttribute('tile', new THREE.BufferAttribute(new Uint8Array(T), 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1)); if (I0.length) g.addGroup(0, I0.length, 0); if (I1.length) g.addGroup(I0.length, I1.length, 1); g.computeBoundingSphere(); return g;
   }
-  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); if (X.parked) X.parked.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
+  function allDirty() { if (X && X.dc) { const z = new THREE.Matrix4().makeScale(0, 0, 0); for (let i = 0; i < X.dcN; i++) { X.dc.setMatrixAt(i, z); X.dcCell[i] = -1; } X.dc.instanceMatrix.needsUpdate = true; } for (const m of X.chunks.values()) { X.scene.remove(m); m.geometry.dispose(); } X.chunks.clear(); X.mjob = null; if (X.parked) X.parked.clear(); for (let k = 0; k < CXN * CYN * CZN; k++) dirty.add(k); for (const b of X.bodies) { X.scene.remove(b.mesh); b.mesh.geometry.dispose(); } X.bodies.length = 0; X.dA.fill(0); X.dC.fill(0); X.pD.fill(0); X.loadN = dirty.size; }
   // rebuild the chunks that changed, nearest first, for a few milliseconds a frame
   // the world is big, so only chunks near the camera get a mesh; far ones are parked and built when you come close
   const cdist = (k, c) => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN; return Math.hypot((cx + .5) * 16 - c.x, (cz + .5) * 16 - c.z); };
@@ -235,9 +238,14 @@
     if (X.parked.size && ((X.pkc = (X.pkc || 0) + 1) % 8 === 0 || X.loadN)) for (const k of X.parked) if (cdist(k, c) < LR) { X.parked.delete(k); dirty.add(k); }
     if (!X.subLod) X.subLod = new Map(); if (SUBC.size && (X.lodc = (X.lodc || 0) + 1) % 10 === 0) { const R = subR(); for (const [k, was] of X.subLod) if ((cdist(k, c) < R) !== was && !dirty.has(k) && X.chunks.has(k)) dirty.add(k); }
     if (!dirty.size) return; for (const k of dirty) if (cdist(k, c) > LR) { dirty.delete(k); X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } }
-    if (!dirty.size) return; const t0 = performance.now(); let arr = Array.from(dirty);
-    if (arr.length > 1) { const dist = k => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN, cy = (k / (CXN * CZN)) | 0; return Math.abs((cx + .5) * 16 - c.x) + Math.abs((cz + .5) * 16 - c.z) + Math.abs((cy + .5) * 16 - c.y) * .5; }; arr = arr.map(k => [dist(k), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); }
-    for (const k of arr) { dirty.delete(k); if (cdist(k, c) > LR) { X.parked.add(k); const m = X.chunks.get(k); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); } continue; } meshChunk(k); if (performance.now() - t0 > ms) break; }
+    if (!dirty.size && !X.mjob) return; const t0 = performance.now(); let arr = null, ai = 0;
+    for (;;) { if (X.mjob && dirty.has(X.mjob.key)) X.mjob = null;
+      if (!X.mjob) { if (!dirty.size) break;
+        if (!arr) { arr = Array.from(dirty); if (arr.length > 1) { const dist = k => { const cx = k % CXN, cz = ((k / CXN) | 0) % CZN, cy = (k / (CXN * CZN)) | 0; return Math.abs((cx + .5) * 16 - c.x) + Math.abs((cz + .5) * 16 - c.z) + Math.abs((cy + .5) * 16 - c.y) * .5; }; arr = arr.map(k => [dist(k), k]).sort((a, b) => a[0] - b[0]).map(a => a[1]); } }
+        let k = -1; while (ai < arr.length) { const q = arr[ai++]; if (!dirty.has(q)) continue; dirty.delete(q); if (cdist(q, c) > LR) { X.parked.add(q); const m = X.chunks.get(q); if (m) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(q); } continue; } k = q; break; }
+        if (k < 0) break; X.mjob = { key: k, g: meshChunk(k) }; }
+      if (X.mjob.g.next().done) X.mjob = null;
+      if (performance.now() - t0 > ms) break; }
   }
   /* ----- debris and particles ----- */
   function debris(x, y, z, vx, vy, vz, size, mat, life) { const i = X.dI; X.dI = (i + 1) % X.dN; const A = X.dA, o = i * 12; A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = size; A[o + 7] = life || (LITE ? 6 : 10) + Math.random() * 6; A[o + 8] = Math.random() * 6; A[o + 9] = Math.random() * 6; A[o + 10] = (Math.random() - .5) * 14; A[o + 11] = 0; X.dC[i] = 1; const dc = X.dcolT || (X.dcolT = new THREE.Color()); dc.copy(X.dcol[mat] || X.dcol[7]).multiplyScalar(.82 + Math.random() * .3); X.deb.setColorAt(i, dc); X.dcolDirty = true; }
@@ -365,6 +373,11 @@
       // the crater's rim: small chips flung from the blocks it only bit into
       { const C = out.chips, nc = C.length / 3, w2 = Math.min(nc, LITE ? 10 : Math.round(16 + e[4] * 6)), st = Math.max(1, (nc / Math.max(1, w2)) | 0); for (let k = 0; k < nc; k += st) { const i = C[k * 3], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX, px = (cx + .5) * BS, py = (cy + .5) * BS, pz = (cz + .5) * BS, dx = px - e[1], dy = py - e[2], dz = pz - e[3], l = Math.hypot(dx, dy, dz) || 1, sp = (3 + Math.random() * e[4] * 2.5) / l; debris(px, py, pz, dx * sp + rs(1), dy * sp + 2 + Math.random() * 3, dz * sp + rs(1), BS / 3 * (.5 + Math.random() * .6), C[k * 3 + 1]); } }
       if (e[5] && out.n) { for (let k = 0; k < 5; k++) puff(1, e[1] + rs(1.2), e[2] + rs(1), e[3] + rs(1.2), rs(2), 1, rs(2), 1.3); X.shake = Math.max(X.shake, .12); } }
+    // a vehicle crashing through: what it broke is thrown ahead of it, with dust where it went in
+    else if (t === 'v') { const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : 28), st = Math.max(1, (n / Math.max(1, want)) | 0), sp = Math.min(14, 3 + Math.sqrt(e[9]) * .35); let gl = 0;
+      for (let k = 0; k < n; k += st) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; if (MAT[R[k * 2 + 1]].glass) gl = 1; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, e[4] * sp * (.5 + Math.random()) + rs(2), 1 + Math.random() * 3.5, e[5] * sp * (.5 + Math.random()) + rs(2), BS * .4 * (.4 + Math.random() * .8), R[k * 2 + 1]); }
+      const C = out.chips; for (let k = 0; k < Math.min(C.length / 3, LITE ? 4 : 10); k++) { const i = C[k * 3], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, e[4] * sp * .6 + rs(1.5), 1 + Math.random() * 2, e[5] * sp * .6 + rs(1.5), BS / 3 * (.5 + Math.random() * .5), C[k * 3 + 1]); }
+      if (out.n) { for (let k = 0; k < (LITE ? 2 : 4); k++) puff(1, e[1] + e[4] * .5 + rs(e[6] * .7), (e[2] + e[7]) / 2 + rs(.5), e[3] + e[5] * .5 + rs(e[6] * .7), e[4] * 2 + rs(1.5), .8, e[5] * 2 + rs(1.5), 1.2); if (gl) FX.snd('glass'); } }
     else if (t === 'c') { if (pid !== myId && e[7] >= 1.2) FX.beam([e[1], e[2], e[3]], [e[4], e[5], e[6]], e[7] > 2 ? 2 : 1, .5); const R = out.rem, n = R.length / 2, want = Math.min(n, LITE ? 10 : e[7] > 1 ? 60 : 8), step = Math.max(1, (n / Math.max(1, want)) | 0);
       for (let k = 0; k < n; k += step) { const i = R[k * 2], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; debris((cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(3), 1 + Math.random() * 4, rs(3), BS * .55 * (.4 + Math.random() * .7), R[k * 2 + 1]); if (k % (step * 3) === 0) puff(e[7] > 1 ? 2 : 3, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, rs(2), 2, rs(2), 1); } }
     else if (t === 'b' && !out.rem.length && out.chips.length) { const i = out.chips[0], cy = (i / NXZ) | 0, r = i - cy * NXZ, cz = (r / NX) | 0, cx = r - cz * NX; for (let k = 0; k < Math.min(4, out.chips[2]); k++) debris((cx + .5) * BS + rs(.2), (cy + .5) * BS + rs(.2), (cz + .5) * BS + rs(.2), rs(2.5), 1 + Math.random() * 3, rs(2.5), BS / 3 * (.5 + Math.random() * .5), out.chips[1], 3); puff(1, (cx + .5) * BS, (cy + .5) * BS, (cz + .5) * BS, 0, .5, 0, .5); }
@@ -400,13 +413,29 @@
   FX.vehCarve = (v, x, y, z, r) => { if (!X) return 0; vinit(); const m = X.vm.get(v.id); if (!m) return 0; m.g.updateMatrixWorld(true); let tot = 0; const meshes = []; m.g.traverse(o => { if (o.isMesh && o.geometry.userData.vox) meshes.push(o); }); if (m.fly) meshes.push(...[]);
     for (const me of meshes) { const vx = me.geometry.userData.vox, p = me.worldToLocal(X.vt3.set(x, y, z)), s = me.getWorldScale(new THREE.Vector3()).x || 1, rl = r / s, vs = vx.vs;
       if (p.x < vx.x0 - rl || p.y < vx.y0 - rl || p.z < vx.z0 - rl || p.x > vx.x0 + vx.nx * vs + rl || p.y > vx.y0 + vx.ny * vs + rl || p.z > vx.z0 + vx.nz * vs + rl) continue;
-      if (!me.userData.V) me.userData.V = vx.V.slice(); const V = me.userData.V; let n = 0, deb = 0;
+      if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); } const V = me.userData.V; let n = 0, deb = 0;
       const i0 = Math.max(0, Math.floor((p.x - rl - vx.x0) / vs)), i1 = Math.min(vx.nx - 1, Math.floor((p.x + rl - vx.x0) / vs)), j0 = Math.max(0, Math.floor((p.y - rl - vx.y0) / vs)), j1 = Math.min(vx.ny - 1, Math.floor((p.y + rl - vx.y0) / vs)), k0 = Math.max(0, Math.floor((p.z - rl - vx.z0) / vs)), k1 = Math.min(vx.nz - 1, Math.floor((p.z + rl - vx.z0) / vs));
       for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix]) continue; const cx = vx.x0 + (i + .5) * vs - p.x, cy = vx.y0 + (j + .5) * vs - p.y, cz = vx.z0 + (k + .5) * vs - p.z;
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
         if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
-      if (!n) continue; tot += n; const ng = meshVox(V, vx.nx, vx.ny, vx.nz, vs, vx.x0, vx.y0, vx.z0, vx.pal); ng.userData.vox = vx; ng.userData.vs = vs; if (me.userData.own) me.geometry.dispose(); me.geometry = ng; me.userData.own = 1; }
+      if (!n) continue; tot += n; const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
     if (tot) puff(1, x, y, z, rs(1), 1, rs(1), .6); return tot; };
+  /* the first time a material is drawn the browser builds its shader, which can stall a Chromebook for a tenth of a second.
+     So everything that only shows up later (wrecks, every vehicle, fireballs, shock rings) is built once while the island loads */
+  function warmShaders() { if (X.warmed || !X.vg) return; X.warmed = 1; const g = new THREE.Group(), B = new THREE.BoxGeometry(.01, .01, .01), seen = new Set();
+    if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' });
+    const add = m => { if (!m || seen.has(m)) return; seen.add(m); const o = new THREE.Mesh(B, m); o.position.copy(X.camera.position); g.add(o); };
+    add(X.wreckM); for (const k in X.vg) { const geo = X.vg[k]; if (geo && geo.userData && geo.userData.vs) add(X.vmatFor(geo.userData.vs)); } for (const k in X.M) add(X.M[k]);
+    g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })));
+    if (X.gRing) g.add(new THREE.Mesh(X.gRing, new THREE.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
+    X.scene.add(g); try { X.renderer.compile(X.scene, X.camera); } catch (e) {} X.scene.remove(g); }
+  // dented vehicle parts are rebuilt here, the touched slices only, a few milliseconds a frame
+  function vehRemesh(ms) { if (!X.vre || !X.vre.size) return; const t0 = performance.now();
+    for (const me of X.vre) { const ud = me.userData, vx = me.geometry.userData.vox, V = ud.V; if (!vx || !V || !ud.ds) { X.vre.delete(me); continue; } if (!ud.sl || !ud.sl.length) ud.sl = [];
+      let more = false; for (const k of ud.ds) { ud.sl[k] = meshVoxArr(V, vx.nx, vx.ny, vx.nz, vx.vs, vx.x0, vx.y0, vx.z0, vx.pal, k * VSL, Math.min(vx.nz, (k + 1) * VSL)); ud.ds.delete(k); if (ud.ds.size && performance.now() - t0 > ms) { more = true; break; } }
+      if (more) break; X.vre.delete(me);
+      const ng = joinSlabs(ud.sl); ng.userData.vox = vx; ng.userData.vs = vx.vs; ng.userData.slabs = me.geometry.userData.slabs; if (ud.own) me.geometry.dispose(); me.geometry = ng; ud.own = 1;
+      if (performance.now() - t0 > ms) break; } X.vreMs = performance.now() - t0; }
   // where a shot first meets a vehicle (not the one you are in), or null
   FX.shotVeh = (ox, oy, oz, dx, dy, dz, max, skip) => { if (!X || !G) return null; vinit(); const objs = [], ids = []; for (const v of G.vehs) { if (v === skip) continue; const m = X.vm.get(v.id); if (!m) continue; if (Math.hypot(v.x - ox, v.z - oz) > max + 12) continue; objs.push(m.g); ids.push(v); }
     if (!objs.length) return null; VR.set(VT.set(ox, oy, oz), new THREE.Vector3(dx, dy, dz)); VR.far = max; const hit = VR.intersectObjects(objs, true)[0]; if (!hit) return null;
@@ -505,31 +534,39 @@
     build(S);
     const geo = meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal); geo.userData.vox = { V, nx, ny, nz, vs, x0, y0, z0, pal }; return geo;
   }
-  function meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal) {
-    const N = [nx, ny, nz], P = [], C = [], Nn = [], Ix = [], q = [0, 0, 0], o = [x0, y0, z0], AOF = [.5, .7, .86, 1], JIT = [.92, 1, 1.07];
-    const smooth = pal.map(h => !!h && h.endsWith('!')), col = pal.map(h => h ? new THREE.Color(h.replace('!', '')).convertSRGBToLinear() : null);
+  /* vehicle models are meshed in slices 8 cubes deep (front to back), so a dent only rebuilds the slices it touched;
+     the slices are joined into one mesh to keep it one draw */
+  const VSL = 8;
+  function meshVox(V, nx, ny, nz, vs, x0, y0, z0, pal) { const sl = []; for (let k = 0; k < nz; k += VSL) sl.push(meshVoxArr(V, nx, ny, nz, vs, x0, y0, z0, pal, k, Math.min(nz, k + VSL))); const g = joinSlabs(sl); g.userData.vs = vs; g.userData.slabs = sl; return g; }
+  function joinSlabs(sl) { let nv = 0, ni = 0; for (const a of sl) { nv += a.P.length / 3; ni += a.I.length; } const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), C = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let ov = 0, oi = 0;
+    for (const a of sl) { P.set(a.P, ov * 3); N.set(a.N, ov * 3); C.set(a.C, ov * 3); for (let k = 0; k < a.I.length; k++) I[oi + k] = a.I[k] + ov; ov += a.P.length / 3; oi += a.I.length; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); return g; }
+  function meshVoxArr(V, nx, ny, nz, vs, x0, y0, z0, pal, kA, kB) {
+    const N = [nx, ny, nz], LO = [0, 0, kA], HI = [nx, ny, kB], P = [], C = [], Nn = [], Ix = [], q = [0, 0, 0], o = [x0, y0, z0], AOF = [.5, .7, .86, 1], JIT = [.92, 1, 1.07];
+    const pk = pal.join('|'), PC = palCache.get(pk) || palCache.set(pk, { smooth: pal.map(h => !!h && h.endsWith('!')), col: pal.map(h => h ? new THREE.Color(h.replace('!', '')).convertSRGBToLinear() : null) }).get(pk), smooth = PC.smooth, col = PC.col;
     const at = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) ? 0 : V[x + nx * (y + ny * z)];
     const oc = () => at(q[0], q[1], q[2]) ? 1 : 0;
-    for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3, Nu = N[u], Nv = N[v], mask = new Uint32Array(Nu * Nv);
-      for (let dir = 1; dir >= -1; dir -= 2) for (let s = 0; s < N[d]; s++) { let cnt = 0;
-        for (let j = 0; j < Nv; j++) for (let i = 0; i < Nu; i++) { q[d] = s; q[u] = i; q[v] = j; const c = at(q[0], q[1], q[2]); let key = 0;
-          if (c) { q[d] = s + dir; if (!oc()) { q[u] = i - 1; const l = oc(); q[u] = i + 1; const r = oc(); q[u] = i; q[v] = j - 1; const b = oc(); q[v] = j + 1; const t = oc();
-              q[u] = i - 1; q[v] = j - 1; const bl = oc(); q[u] = i + 1; const br = oc(); q[v] = j + 1; const tr = oc(); q[u] = i - 1; const tl = oc();
+    for (let d = 0; d < 3; d++) { const u = (d + 1) % 3, v = (d + 2) % 3, Lu = LO[u], Lv = LO[v], Nu = HI[u] - Lu, Nv = HI[v] - Lv, mask = new Uint32Array(Nu * Nv);
+      for (let dir = 1; dir >= -1; dir -= 2) for (let s = LO[d]; s < HI[d]; s++) { let cnt = 0;
+        for (let j = 0; j < Nv; j++) for (let i = 0; i < Nu; i++) { q[d] = s; q[u] = i + Lu; q[v] = j + Lv; const c = at(q[0], q[1], q[2]); let key = 0;
+          if (c) { q[d] = s + dir; if (!oc()) { const I2 = i + Lu, J2 = j + Lv; q[u] = I2 - 1; const l = oc(); q[u] = I2 + 1; const r = oc(); q[u] = I2; q[v] = J2 - 1; const b = oc(); q[v] = J2 + 1; const t = oc();
+              q[u] = I2 - 1; q[v] = J2 - 1; const bl = oc(); q[u] = I2 + 1; const br = oc(); q[v] = J2 + 1; const tr = oc(); q[u] = I2 - 1; const tl = oc();
               const a0 = l && b ? 0 : 3 - (l + b + bl), a1 = r && b ? 0 : 3 - (r + b + br), a2 = r && t ? 0 : 3 - (r + t + tr), a3 = l && t ? 0 : 3 - (l + t + tl);
-              q[d] = s; q[u] = i; q[v] = j; const h = smooth[c] ? 1 : ((Math.imul(q[0], 73856093) ^ Math.imul(q[1], 19349663) ^ Math.imul(q[2], 83492791)) >>> 0) % 3;
+              q[d] = s; q[u] = I2; q[v] = J2; const h = smooth[c] ? 1 : ((Math.imul(q[0], 73856093) ^ Math.imul(q[1], 19349663) ^ Math.imul(q[2], 83492791)) >>> 0) % 3;
               key = c | h << 8 | (a0 | a1 << 2 | a2 << 4 | a3 << 6) << 10; } }
           mask[i + j * Nu] = key; if (key) cnt++; }
         if (!cnt) continue;
         for (let j = 0; j < Nv; j++) for (let i = 0; i < Nu;) { const key = mask[i + j * Nu]; if (!key) { i++; continue; }
           let w = 1, h = 1; while (i + w < Nu && mask[i + w + j * Nu] === key) w++; out: for (; j + h < Nv; h++) for (let k = 0; k < w; k++) if (mask[i + k + (j + h) * Nu] !== key) break out;
           for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) mask[i + a + (j + b) * Nu] = 0;
-          const c = key & 255, jt = JIT[key >> 8 & 3], ak = key >> 10, ao = [ak & 3, ak >> 2 & 3, ak >> 4 & 3, ak >> 6 & 3], base = P.length / 3, cc = col[c], e0 = [0, 0, 0]; e0[d] = s + (dir > 0 ? 1 : 0); e0[u] = i; e0[v] = j;
+          const c = key & 255, jt = JIT[key >> 8 & 3], ak = key >> 10, ao = [ak & 3, ak >> 2 & 3, ak >> 4 & 3, ak >> 6 & 3], base = P.length / 3, cc = col[c], e0 = [0, 0, 0]; e0[d] = s + (dir > 0 ? 1 : 0); e0[u] = i + Lu; e0[v] = j + Lv;
           for (let k = 0; k < 4; k++) { const e = [e0[0], e0[1], e0[2]]; if (k === 1 || k === 2) e[u] += w; if (k >= 2) e[v] += h; P.push(o[0] + e[0] * vs, o[1] + e[1] * vs, o[2] + e[2] * vs); Nn.push(d === 0 ? dir : 0, d === 1 ? dir : 0, d === 2 ? dir : 0); const f = jt * AOF[ao[k]]; C.push(cc.r * f, cc.g * f, cc.b * f); }
           const fl = ao[0] + ao[2] < ao[1] + ao[3];
           if (dir > 0) { if (fl) Ix.push(base + 1, base + 2, base + 3, base + 1, base + 3, base); else Ix.push(base, base + 1, base + 2, base, base + 2, base + 3); } else { if (fl) Ix.push(base + 1, base + 3, base + 2, base + 1, base, base + 3); else Ix.push(base, base + 2, base + 1, base, base + 3, base + 2); }
           i += w; } } }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(P.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(Ix, 1) : new THREE.Uint16BufferAttribute(Ix, 1)); g.computeBoundingSphere(); g.userData.vs = vs; return g;
+    return { P: new Float32Array(P), N: new Float32Array(Nn), C: new Float32Array(C), I: new Uint32Array(Ix) };
   }
+  const palCache = new Map();
   // the shapes of everything: built once, shared by every copy
   function buildVoxGeos() {
     const camo = (a, b, c2) => (x, y, z) => { const n = vnoise(x * 1.1 + 3, z * 1.1 + y * .9, 11); return n < .36 ? b : n > .64 ? c2 : a; }, L = {};
@@ -793,11 +830,11 @@
   function clearModels() { for (const m of X.vm.values()) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); } X.vm.clear(); for (const p of X.pm) if (p.m) X.scene.remove(p.m); X.pm = []; for (const m of X.rm.values()) X.scene.remove(m.g); X.rm.clear(); }
   function renderFrame(dt, noDraw) {
     X.t += dt; const cam = X.camera, playing = scr === 'play' && G;
-    meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0) X.loadN = 0;
-    if (G) syncModels(dt);
-    stepBodies(dt); stepDebris(dt); stepParts(dt); stepFx(dt);
+    const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); const T2 = PF ? performance.now() : 0;
+    if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
+    stepBodies(dt); const T4 = PF ? performance.now() : 0; stepDebris(dt); stepParts(dt); stepFx(dt); if (PF) { const T5 = performance.now(); PF.mesh = Math.max(PF.mesh || 0, T1 - T0); PF.vre = Math.max(PF.vre || 0, T2 - T1); PF.sync = Math.max(PF.sync || 0, T3 - T2); PF.bod = Math.max(PF.bod || 0, T4 - T3); PF.fx = Math.max(PF.fx || 0, T5 - T4); }
     if (playing) { const v = ME.veh, sh = X.shake; X.scene.fog.near = X.fogN; X.scene.fog.far = X.fogF;
-      if (v) { const c = vc(v), d = fwd(ME.yaw, ME.pitch); let px = v.x - d[0] * c.cam, py = v.y + c.ch - d[1] * c.cam, pz = v.z - d[2] * c.cam; py = Math.max(py, topAt(px, pz, py + 2) + .6, SEA + .5); cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
+      if (v) { const q = vehCam(v), px = q[0], py = q[1], pz = q[2]; cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
       else if (ME.dead && ME.crash && G.vehs[ME.crash.id - 1]) { const w = G.vehs[ME.crash.id - 1], c = vc(w), C = ME.crash; C.rt += dt; const an = C.a + C.rt * .35, ds = c.cam * 1.4 + 5 - Math.min(3, C.rt); let px = w.x + Math.sin(an) * ds, pz = w.z + Math.cos(an) * ds, py = w.y + c.ch + 3.5; py = Math.max(py, topAt(px, pz, py + 2) + 1, SEA + .8);
         cam.position.set(px + rs(sh) * .3, py + rs(sh) * .3, pz + rs(sh) * .3); cam.lookAt(w.x, w.y + 1, w.z); cam.fov = lp(cam.fov, 58, .1); }
       else { cam.position.set(ME.x + rs(sh) * .06, ME.y + (ME.dead ? .5 : 1.6) + rs(sh) * .06, ME.z + rs(sh) * .06); cam.rotation.set(ME.pitch + rs(sh) * .012 + (X.rec || 0) * .03, ME.yaw + rs(sh) * .012, ME.dead ? .5 : 0); cam.fov = lp(cam.fov, IN.sprint && IN.f > 0 ? 67 : 62, .15); }

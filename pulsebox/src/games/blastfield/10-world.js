@@ -76,6 +76,30 @@
     // a nick of only a few small blocks off a whole block is not worth the extra faces: the block stays whole
     if (nm !== mask && !(mask === FULL && pc27(nm) >= 24)) subApply(i, x, y, z, mask, nm, out);
   }
+  /* ----- crashing through: what it takes to smash one block with a vehicle. Weak things go cheaply, concrete and metal
+     cost a lot, steel, rock and the ground never give ----- */
+  const RAMC = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.n === 'steel' || m.soft <= 0 ? 1e9 : m.hp * (m.weak ? .6 : 1.2)), RAMQ = [];
+  // a box in front of a vehicle (metres): from (x, z) forward along (dx, dz) for len, hw to each side, from height y to y1.
+  // Blocks go nearest first while the energy E lasts. With out null nothing changes (a dry run: what would it cost?).
+  // Returns the energy spent, how many blocks, and how far in something stopped it (-1: nothing did)
+  function ramBox(x, y, z, dx, dz, hw, y1, len, E, out) {
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const rx = -dz, rz = dx, ex = Math.abs(dx) * len + Math.abs(rx) * hw * 2, ez = Math.abs(dz) * len + Math.abs(rz) * hw * 2;
+    const mx = x + dx * len / 2, mz = z + dz * len / 2, x0 = Math.max(0, Math.floor((mx - ex / 2 - .5) / BS)), x1 = Math.min(NX - 1, Math.floor((mx + ex / 2 + .5) / BS)), z0 = Math.max(0, Math.floor((mz - ez / 2 - .5) / BS)), z1 = Math.min(NZ - 1, Math.floor((mz + ez / 2 + .5) / BS)), y0c = Math.max(1, Math.floor(y / BS)), y1c = Math.min(NY - 1, Math.floor(y1 / BS));
+    const Q = RAMQ; Q.length = 0;
+    for (let cy = y0c; cy <= y1c; cy++) for (let cz = z0; cz <= z1; cz++) { const base = NX * (cz + NZ * cy); for (let cx = x0; cx <= x1; cx++) { const m = W[base + cx]; if (!m) continue; if (RAMC[m] < 0) continue; const px = (cx + .5) * BS - x, pz = (cz + .5) * BS - z, a = px * dx + pz * dz, sd = px * rx + pz * rz;
+      if (a < -.36 || a > len + .36 || Math.abs(sd) > hw + .36) continue; Q.push(a, base + cx, cx, cy, cz); } }
+    // nearest first, the same order on every screen
+    const ord = []; for (let k = 0; k < Q.length; k += 5) ord.push(k); ord.sort((p, q) => Q[p] - Q[q] || Q[p + 1] - Q[q + 1]);
+    let spent = 0, n = 0, block = -1;
+    for (const k of ord) { const a = Q[k], i = Q[k + 1], cx = Q[k + 2], cy = Q[k + 3], cz = Q[k + 4], m = W[i]; if (!m) continue;
+      const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL; let nm = mask;
+      for (let q = 0; q < 27; q++) { if (!((nm >> q) & 1)) continue; const px = cx * BS + (q % 3 + .5) * S3 - x, py = cy * BS + (((q / 9) | 0) + .5) * S3, pz = cz * BS + (((q / 3) | 0) % 3 + .5) * S3 - z, qa = px * dx + pz * dz, qs = px * rx + pz * rz;
+        if (qa >= 0 && qa <= len && Math.abs(qs) <= hw && py >= y && py <= y1) nm &= ~(1 << q); }
+      if (nm === mask) continue; const c = RAMC[m] * (pc27(mask) - pc27(nm)) / 27;
+      if (c >= 1e8) { block = Math.max(0, a); break; } if (c > E - spent) { block = Math.max(0, a); break; }
+      spent += c; n++; if (out) { if (mask === FULL && nm === 0) rmCell(i, cx, cy, cz, out); else subApply(i, cx, cy, cz, mask, nm, out); } }
+    return { spent, n, block };
+  }
   function blast(cx, cy, cz, r, weak, out) {
     const R = r * 1.6, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(NX - 1, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(NY - 1, Math.ceil(cy + R)), z0 = Math.max(0, Math.floor(cz - R)), z1 = Math.min(NZ - 1, Math.ceil(cz + R));
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
@@ -85,6 +109,7 @@
   function applyEdit(e) {
     const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0, chip: 0, cval: 0, chips: [] }; worldEdits++;
     if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5] === 1 || e[5] === 3, out);
+    else if (e[0] === 'v') ramBox(e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], out);
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
     // a bullet chips small blocks off outward from where it hit, more the softer the block; ground is three times as tough
