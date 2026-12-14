@@ -149,7 +149,7 @@ export async function makeShots(renderer, tl) {
       const ob = wordAt(sh, "s1", /^one/i, 0.45), bh = wordAt(sh, "s1", /^behind/i, 0.75), pull = sm(ob - 0.2, bh + 0.3, lt);
       R.gift.position.copy(GIFT0.clone().lerp(GIFT1, eo(pull))); R.gift.rotation.y = lerp(0.5, 0.12, eo(pull)); R.gift.userData.set(0);
       aim(cam, TCAM0.clone().lerp(TCAM1, k), TLOOK0.clone().lerp(TLOOK1, k), 44);
-      P(owen, { pos: OWK, dir: -1, expr: pull > 0.8 ? "grin" : "determined", armB: [lerp(1.3, 1.0, pull), 0.3], armA: [lerp(1.4, 0.8, pull), 0.3], look: [-0.6, -0.3] });
+      P(owen, { pos: OWK, dir: -1, expr: pull > 0.8 ? "grin" : "smile", armB: [lerp(1.3, 1.0, pull), 0.3], armA: [lerp(1.4, 0.8, pull), 0.3], look: [-0.6, -0.3] });
       title("CHRISTMAS MORNING", clamp((lt - 0.1) * 4), 250, "#ffffff", 92);
       if (lt > ob) title("ONE LEFT!", clamp((lt - ob) * 3), 380, "#ffd23f", 96);
       snowFx(lt, 0.0);
@@ -157,15 +157,15 @@ export async function makeShots(renderer, tl) {
     },
     // 5. A laptop! Lid up. Box dot pulseform dot org. (the lid swings open, his face lights up; then the address typed in)
     open(lt, sh, t) {
-      const cam = use(R), D = sh.dur, bx = wordAt(sh, "s2", /^box/i, 0.55) - 0.1, lu = wordAt(sh, "s2", /^lid/i, 0.25); room(t);
+      const cam = use(R), D = sh.dur, bx = wordAt(sh, "s2", /^box/i, 0.55) - 0.1, lu = wordAt(sh, "s2", /^open/i, 0.25); room(t);
       const open = sm(lu - 0.15, lu + 0.55, lt); LAP.userData.set(open, open);
       if (lt < bx) { SCR.draw({ mode: open > 0.5 ? "boot" : "off", k: sm(lu + 0.2, lu + 0.6, lt), t: lt });
         const k = ease(clamp(lt / bx)); aim(cam, V(lerp(1.55, 1.3, k), lerp(0.98, 0.95, k), lerp(0.75, 0.5, k)), V(-0.1, 0.7, -0.95), 40); hand(cam, 0.008, lt);
         seatO(owen, SEAT.owen, { expr: open > 0.3 ? "surprised" : "grin", armA: [0.9, 0.5], armB: [lerp(0.9, 1.4, open), 0.5], look: [0.4, -0.4] });
-        label(LAP.getWorldPosition(V()).add(V(0, 0.55, 0)), "A LAPTOP!", (lt - 0.05) / 0.4, "#3de0ff", 88, 0, -80);
+        title("A LAPTOP!", clamp((lt - 0.05) * 3), 300, "#3de0ff", 110);
         return R0({ capY: H * 0.82, post: dofTo(head(owen), 0.0005, 0.005) }); }
       const l = lt - bx; SCR.draw({ mode: "browser", type: clamp(l / (D - bx - 0.3)), load: clamp((l - (D - bx - 0.3)) / 0.3), t: lt });
-      lookScreen(cam, lerp(250, 280, ease(clamp(l / 1.2))), 110, lerp(0.36, 0.32, ease(clamp(l / 1.5))), 34);
+      lookScreen(cam, lerp(250, 280, ease(clamp(l / 1.2))), 215, lerp(0.32, 0.3, ease(clamp(l / 1.5))), 34);
       label(scrW(270, 120), "BOX.PULSEFORM.ORG", (l - (D - bx - 0.45)) / 0.3, "#c6ff3d", 104, 0, 420);
       return R0({ capY: H * 0.78 });
     },
@@ -201,8 +201,8 @@ export async function makeShots(renderer, tl) {
       if (lt < fl) gameWord("READY", "#ffffff", lt + 0.2, H * 0.36, 120, fl);
       else gameWord("GO!", "#ffffff", lt - fl, H * 0.36, 140, 1.2);
       if (lt > tw && lt < ob) { label(gw(517, 250), "2", (lt - tw) / 0.3, COL[0][0], 150); label(gw(762, 250), "2", (lt - tw - 0.1) / 0.3, COL[1][0], 150); }
-      keycap("W", COL[0][0], W / 2, H * 0.6, lt > ob + 0.2 && lt < ob + 0.5 ? 1 : 0, lt > ob - 0.05 && lt < fl ? (lt - ob + 0.05) * 4 : 0, 170);
-      if (lt > fl) label(gw(640, 290), "FLOPPY!", (lt - fl) / 0.35, "#ffd23f", 110);
+      keycap("W", COL[0][0], W / 2, H * 0.48, lt > ob + 0.2 && lt < ob + 0.5 ? 1 : 0, lt > ob - 0.05 && lt < fl ? (lt - ob + 0.05) * 4 : 0, 170);
+      if (lt > fl) title("FLOPPY!", clamp((lt - fl) * 3), H * 0.5, "#ffd23f", 120);
       return R0({ capY: H * 0.8 });
     },
     // 9. Press to jump and swing. Touch the ball to grab it. (the jump ball: both orange players jump, #23's hand finds it)
@@ -214,15 +214,15 @@ export async function makeShots(renderer, tl) {
       const x0 = 520 + clamp((tt - tj) * 160, 0, 90), x1 = 560 + clamp((tt - tP) * 170, 0, 80);
       G.focus(gw(620, 200), 8);
       const k = ease(clamp(lt / D)); aim(cam, V(lerp(-0.45, -0.15, k), lerp(1.5, 1.8, k), lerp(7.2, 6.6, k)), V(lerp(-0.45, -0.2, k), lerp(2.0, 2.3, k), 0), 46); hand(cam, 0.02, lt);
-      const hA = gp(0, { x: x1, h: h1, a: 0.25 + 0.1 * Math.sin(lt * 4), arm: Math.max(a0 * 0.4, a1), t: lt, expr: lt > tc ? "grin" : "determined" });
+      const hA = gp(0, { x: x1, h: h1, a: 0.25 + 0.1 * Math.sin(lt * 4), arm: lt > tc ? Math.max(0.5, a1) : Math.max(a0 * 0.4, a1), t: lt, expr: lt > tc ? "grin" : "determined" });
       gp(1, { x: 400 + clamp((tt - tj) * 160, 0, 80), h: h0, a: 0.2, arm: a0, t: lt });
       gp(2, { x: 840, h: jumpH(tt, tj + 0.25, 560), a: -0.3 + 0.1 * Math.sin(lt * 3), arm: armK(tt, tj + 0.25), t: lt }); gp(3, { x: 1000, h: 0, a: -0.15, arm: 0, t: lt });
       // the ball: dropping in from the top at the middle until the hand gets it, then in the hand
       const got = lt > tc + 0.05; const fall = { x: 640 - (tt - tj) * 60, h: Math.max(250, 450 - 0.5 * 1700 * Math.pow(Math.max(0, tt - tj + 0.1) * 0.55, 2) - 40) };
       const bw = got ? { x: (hA.x / GS) + 640 + 14, h: hA.y / GS - 20, r: 20 } : { ...fall, r: 20 };
       G.update(t, { ball: bw });
-      keycap("W", COL[0][0], 200, 560, lt > pr && lt < pr + 0.3 ? 1 : (lt > tP && lt < tP + 0.3 ? 1 : 0), lt > pr - 0.1 ? (lt - pr + 0.1) * 4 : 0, 130);
-      if (lt > pr + 0.25) label(gw(470, 300), "JUMP + SWING", (lt - pr - 0.25) / 0.35 * clamp((tc - 0.15 - lt) / 0.1 + 1), "#ffffff", 76, 0, -40);
+      keycap("W", COL[0][0], 150, 680, lt > pr && lt < pr + 0.3 ? 1 : (lt > tP && lt < tP + 0.3 ? 1 : 0), lt > pr - 0.1 ? (lt - pr + 0.1) * 4 : 0, 130);
+      if (lt > pr + 0.25 && lt < tc - 0.05) title("JUMP + SWING", clamp((lt - pr - 0.25) * 3), 400, "#ffffff", 90);
       if (lt > tc) { label(gw(640, 360), "GRAB!", (lt - tc) / 0.3, "#3dff7a", 110, 0, -60); kit.burst(G.ball.position.clone(), clamp((lt - tc) / 0.4), 70, "#ffd23f"); }
       hudScore([0, 0], false, 1);
       return R0({ capY: H * 0.82 });
@@ -233,7 +233,7 @@ export async function makeShots(renderer, tl) {
       const h = jumpH(lt, tP, 620), arm = armK(lt, tP, 0.24), x = 700 + clamp((lt - tP) * 170, 0, 100), held = lt < tr;
       G.focus(gw(950, 200), 9);
       // the camera: beside the shooter, then it pans with the ball to the rim
-      const k = sm(tr - 0.1, ts, lt), look = V(lerp(gw(760, 0).x, gw(1150, 0).x, k), lerp(1.9, 3.0, k), 0); aim(cam, V(lerp(gw(700, 0).x, gw(1000, 0).x, k), lerp(1.6, 2.2, k), lerp(5.6, 4.8, k)), look, 48);
+      const k = sm(tr + 0.05, ts, lt), look = V(lerp(gw(760, 0).x, gw(1150, 0).x, k), lerp(1.9, 3.0, k), 0); aim(cam, V(lerp(gw(700, 0).x, gw(1000, 0).x, k), lerp(1.6, 2.2, k), lerp(5.6, 4.8, k)), look, 48);
       const hA = gp(0, { x, h, a: 0.35, arm, t: lt, expr: lt > ts ? "laugh" : "determined" }); gp(1, { x: 520, a: 0.2, t: lt });
       gp(2, { x: 950, h: jumpH(lt, tP + 0.12, 540), a: -0.2, arm: armK(lt, tP + 0.12), t: lt, expr: lt > ts ? "shock" : "determined" }); gp(3, { x: 1060, a: -0.1, t: lt });
       const rel = held ? { x: hA.x / GS + 640 + 14, h: hA.y / GS - 20 } : null; if (held) SH._rel = rel;
@@ -241,7 +241,7 @@ export async function makeShots(renderer, tl) {
       const dropped = lt > ts; const bb = dropped ? { x: 1150, h: Math.max(0, RIMH - (lt - ts) * 500 - 0.5 * 1700 * (lt - ts) ** 2), r: 20 } : { ...b, r: 20 };
       G.update(t, { ball: bb, cheer: dropped ? 1 : 0, net: [dropped ? Math.max(0, 1 - (lt - ts) * 1.4) : 0, 0] });
       hudScore([dropped ? 1 : 0, 0], false, 1, 150, 0, clamp((lt - ts) / 0.4));
-      keycap("W", COL[0][0], 200, 560, lt > tP && lt < tP + 0.3 ? 1 : 0, clamp(lt * 5) * (lt < ts ? 1 : 0), 130);
+      keycap("W", COL[0][0], 150, 680, lt > tP && lt < tP + 0.3 ? 1 : 0, clamp(lt * 5) * (lt < ts ? 1 : 0), 130);
       gameWord("BUCKET!", COL[0][0], lt - ts, H * 0.3, 160, 1.5);
       if (dropped) kit.confetti(lt - ts, 0.9);
       return R0({ capY: H * 0.8 });
@@ -332,8 +332,8 @@ export async function makeShots(renderer, tl) {
     // 16. Four all. Next point wins. Moon gravity! (the scoreboard at 4-4; the last rule card: MOON GRAVITY)
     last(lt, sh, t) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), nx = wordAt(sh, "s13", /^next/i, 0.35), mo = wordAt(sh, "s13", /^moon/i, 0.75);
-      G.focus(gw(640, 150), 9); aim(cam, V(lerp(0, 0.4, k), lerp(5.4, 3.6, k), lerp(11.5, 9.0, k)), V(0, lerp(1.4, 1.8, k), 0), 50);
-      const fl = lt > mo; [300, 470, 980, 810].forEach((x, i) => gp(i, { x, h: fl ? 30 + 30 * Math.sin(lt * 1.6 + i) : 0, a: 0.15 * Math.sin(lt * 2 + i), arm: fl ? 0.3 : 0, t: lt, expr: lt > nx ? "determined" : "neutral" }));
+      G.focus(gw(640, 150), 9); aim(cam, V(lerp(0, 0.3, k), lerp(3.2, 2.4, k), lerp(9.0, 8.0, k)), V(0, lerp(1.7, 1.9, k), 0), 50);
+      const fl = lt > mo; [420, 540, 860, 740].forEach((x, i) => gp(i, { x, h: fl ? 30 + 30 * Math.sin(lt * 1.6 + i) : 0, a: 0.15 * Math.sin(lt * 2 + i), arm: fl ? 0.3 : 0, t: lt, expr: lt > nx ? "determined" : "neutral" }));
       G.update(t, { ball: { x: 640, h: 440 + (fl ? Math.sin(lt * 1.5) * 20 : 0), r: 20 } });
       hudScore([4, 4], true, 1, lerp(H * 0.4, 150, sm(nx - 0.1, nx + 0.4, lt)) * 0 + 150, -1, 0);
       if (lt < mo) { draw((g) => { const a = clamp(lt * 4); ink(g, "4 - 4", W / 2, H * 0.36, 200 * (0.7 + 0.3 * eo(a)), "#ffffff", -0.04, a); }); if (lt > nx) title("NEXT POINT WINS", clamp((lt - nx) * 4), H * 0.46, "#ffd23f", 84); }
@@ -349,7 +349,7 @@ export async function makeShots(renderer, tl) {
       const bh = { x: hM.x / GS + 640 - 16, h: hM.y / GS - 6 };
       G.update(t, { ball: { ...bh, r: 20, z: 0.12 } }); G.focus(gw(M - 40, 200), 8);
       hudScore([4, 4], true, 1);
-      label(head(pl[2]).add(V(0, 0.5, 0)), "MOM", (lt - 0.15) / 0.3, COL[1][0], 76); label(pl[0].group.position.clone().add(V(0, 0, 0.3)), "OWEN", (lt - 0.3) / 0.3, COL[0][0], 76, 0, 50);
+      label(head(pl[2]).add(V(0, 0.5, 0)), "MOM", (lt - 0.15) / 0.3, COL[1][0], 76); label(head(pl[0]), "OWEN", (lt - 0.3) / 0.3, COL[0][0], 76, -230, 0);
       return R0({ capY: H * 0.84, fx: { vignette: 0.3 } });
     },
     // 18. Owen swings... and steals it. Her own move! (slow motion: his arm comes round, his hand hits the ball and it
@@ -385,14 +385,20 @@ export async function makeShots(renderer, tl) {
     },
     // 20. Mom wants a rematch. (back on the couch: the game's end card on the screen; Mom pointing at it, REMATCH!)
     rematch(lt, sh, t) {
+      const RB = sh.L("s17") - 0.05;   // the game's end card first (K.over: flop-hoops.js's title and text), then the couch
+      if (lt < RB) { const cam = use(G), l = lt + 1.63, k = clamp(lt / RB);
+        G.focus(gw(1000, 200), 9); aim(cam, V(gw(1060, 0).x - k * 0.1, 2.6, 3.2 + k * 0.2), V(gw(1150, 0).x, 3.0, 0), 46);
+        [[0, 700, 1], [1, 560, 1], [2, 980, -1], [3, 1060, -1]].forEach(([i, x, f]) => gp(i, { x, h: i < 2 ? jumpH(l, 1.25 + 0.05 * i, 400, 700) : 0, a: 0.15 * f, arm: i < 2 ? 1 : 0, face: f, t: l, expr: i < 2 ? "laugh" : "shock" }));
+        G.update(t, { ball: { x: 1150, h: 0, r: 20, visible: false }, cheer: 1 }); hudScore([5, 4], true, 1);
+        kit.confetti(l, 1); draw((g) => { g.save(); g.globalAlpha = 0.55 * clamp(lt * 6); g.fillStyle = "#0a0c18"; g.fillRect(0, 0, W, H); g.restore(); }); results(clamp(lt * 6), H * 0.4);
+        return R0({ capY: H * 0.84 }); }
       const cam = use(R), D = sh.dur, k = ease(clamp(lt / D)); room(t); LAP.userData.set(1, 1);
       SCR.draw({ mode: "game", two: true, score: [5, 4], t: lt, players: [{ team: 0, x: 980, y: 610, a: 0.2, arm: 1 }, { team: 0, x: 820, y: 610, a: 0.1, arm: 1 }, { team: 1, x: 300, y: 610, a: -0.6 }, { team: 1, x: 200, y: 610, a: -0.4 }], over: ["Player 1 wins!", "Final score 5 - 4. Every point", "played under different rules."] });
       aim(cam, V(lerp(0.5, 0.4, k), 1.15, lerp(1.9, 1.6, k)), V(0.25, 0.95, -1.4), 46);
       const rm = wordAt(sh, "s17", /^rematch/i, 0.6);
       seatO(owen, SEAT.owen, { expr: "laugh", armA: [2.6, 0.2], armB: [2.5, 0.2], bounce: Math.abs(Math.sin(lt * 9)) * 0.03 });
       seatO(mom, SEAT.mom, { dir: -1, expr: "determined", props: { A: "cup" }, armA: [0.9, 1.0], armB: [lerp(0.6, 1.7, sm(0.1, 0.4, lt)), 0.1], look: [-0.5, 0] });
-      results(clamp(lt * 5) * (lt < rm - 0.25 ? 1 : 0), H * 0.33);
-      if (lt > rm - 0.25) say(mom, "REMATCH!", clamp((lt - rm + 0.25) * 4), { size: 96, dx: 0, up: 0.5 });
+      if (lt > rm - 0.35) say(mom, "REMATCH!", clamp((lt - rm + 0.35) * 4), { size: 96, dx: 0, up: 0.5 });
       return R0({ capY: H * 0.84 });
     },
     // 21. Turns out, she's been practicing since she bought it. (a moonlit night weeks ago: Mom alone on the couch, the
@@ -402,10 +408,13 @@ export async function makeShots(renderer, tl) {
       const pr = wordAt(sh, "s18", /^practicing/i, 0.5);
       SCR.draw({ mode: "game", two: true, score: [0, 4], t: lt, players: [{ team: 0, x: 500, y: 610, a: 0.4 }, { team: 0, x: 380, y: 610, a: 0.6 }, { team: 1, x: 320, y: 470, a: -0.3, arm: 0.9 }, { team: 1, x: 700, y: 610, a: -0.1 }], ball: { x: 180, y: 300, r: 20 } });
       aim(cam, V(lerp(0.75, 0.6, k), lerp(1.3, 1.25, k), lerp(2.1, 1.85, k)), V(0.2, 0.95, -1.4), 46);
+      // night: the room in deep moonlight blue, lit only by the laptop's glow on her face
+      draw((g) => { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#4a5a9a"; g.fillRect(0, 0, W, H);
+        g.globalCompositeOperation = "lighter"; for (const [p, r, a] of [[scrW(640, 400), 420, 0.38], [head(mom), 380, 0.3]]) { const [x, y] = kit.toScreen(p), gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(150,190,255,${a})`); gr.addColorStop(1, "rgba(150,190,255,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); } g.restore(); });
       P(mom, { pos: V(0.2, 0, -1.42), sit: 0.5, dir: 1, expr: "determined", armA: [1.3, 0.6], armB: [1.4, 0.6], bounce: Math.abs(Math.sin(lt * 7)) * 0.01, look: [0.2, -0.5] });
       draw((g) => { const a = clamp(lt * 4); ink(g, "THREE WEEKS AGO", W / 2, 200, 84, "#bcd4ff", -0.03, a); ink(g, "11:48 PM", W / 2, 300, 64, "#ffffff", -0.03, a); });
       if (lt > pr) title("PRACTICING", clamp((lt - pr) * 3), 470, "#ffd23f", 100);
-      return R0({ capY: H * 0.82, exposure: 0.78, fx: { vignette: 0.45 } });
+      return R0({ capY: H * 0.82, fx: { vignette: 0.4 } });
     },
     // 22. Merry Christmas, Owen. (Christmas morning again: the two of them on the couch, a hug, the tree and the snow)
     xmas(lt, sh, t) {

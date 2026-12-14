@@ -73,21 +73,21 @@
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.56,
-  "rate": 4.04,
-  "sim": 0.896,
-  "pesq": 4.13,
-  "heard": "one button each press it to jump and swing"
+  "wp": 0.49,
+  "rate": 3.41,
+  "sim": 0.866,
+  "pesq": 4.02,
+  "heard": "one button each jump and swing"
  },
  "s6": {
   "note": "clean",
   "lit": 1.0,
   "extra": [],
-  "wp": 0.7,
-  "rate": 3.04,
-  "sim": 0.872,
-  "pesq": 3.8,
-  "heard": "grab the ball press again and shoot"
+  "wp": 0.8,
+  "rate": 3.66,
+  "sim": 0.883,
+  "pesq": 3.78,
+  "heard": "grab the ball press again shoot"
  },
  "s7": {
   "note": "clean",
@@ -98,5 +98,165 @@
   "sim": 0.855,
   "pesq": 4.01,
   "heard": "sleigh bells finn looked hazel scored"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.32,
+  "rate": 3.69,
+  "sim": 0.907,
+  "pesq": 3.3,
+  "heard": "every point new rules beach ball ice floor"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.08,
+  "sim": 0.913,
+  "pesq": 4.13,
+  "heard": "eleven forty finns eyes started closing"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.66,
+  "rate": 4.44,
+  "sim": 0.862,
+  "pesq": 3.9,
+  "heard": "crash the cat got the ornament"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.3,
+  "rate": 3.14,
+  "sim": 0.86,
+  "pesq": 4.27,
+  "heard": "wide awake fin tied it four four"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 2.92,
+  "sim": 0.928,
+  "pesq": 3.85,
+  "heard": "eleven fifty nine moon gravity hazel has the ball"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 2.5,
+  "sim": 0.818,
+  "pesq": 3.53,
+  "heard": "thump hazel froze"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 3.03,
+  "sim": 0.899,
+  "pesq": 3.92,
+  "heard": "finn half asleep just pressed up"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.92,
+  "extra": [],
+  "wp": 0.4,
+  "rate": 2.1,
+  "sim": 0.888,
+  "pesq": 3.79,
+  "heard": "steal a long floating moonshot"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 0.963,
+  "extra": [],
+  "wp": 0.37,
+  "rate": 1.92,
+  "sim": 0.841,
+  "pesq": 3.56,
+  "heard": "bucket fin wins"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 3.12,
+  "sim": 0.863,
+  "pesq": 3.54,
+  "heard": "hazel jaw hit the carpet"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.94,
+  "rate": 2.96,
+  "sim": 0.851,
+  "pesq": 3.57,
+  "heard": "at midnight both fast asleep"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.62,
+  "sim": 0.894,
+  "pesq": 3.07,
+  "heard": "morning crumbs and a note"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 0.957,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.0,
+  "sim": 0.815,
+  "pesq": 3.79,
+  "heard": "nice shot fin"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.93,
+  "rate": 2.13,
+  "sim": 0.831,
+  "pesq": 3.78,
+  "heard": "merry christmas"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.53,
+  "sim": 0.887,
+  "pesq": 3.56,
+  "heard": "flop hoops is free on pulls box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

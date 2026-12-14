@@ -1,0 +1,214 @@
+{
+ "h1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.14,
+  "sim": 0.919,
+  "pesq": 3.82,
+  "heard": "five seconds left one gold cell and the last gingerbread cookie on the line"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.33,
+  "sim": 0.898,
+  "pesq": 4.15,
+  "heard": "grandpa versus a seven year old"
+ },
+ "h3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.23,
+  "sim": 0.883,
+  "pesq": 4.11,
+  "heard": "re wind to the start"
+ },
+ "s1": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 3.2,
+  "sim": 0.929,
+  "pesq": 3.78,
+  "heard": "christmas eve the family arena rush final"
+ },
+ "s2": {
+  "note": "clean",
+  "lit": 0.955,
+  "extra": [],
+  "wp": 0.85,
+  "rate": 2.97,
+  "sim": 0.884,
+  "pesq": 4.11,
+  "heard": "winter gets the last gingerbread cooki"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.76,
+  "sim": 0.885,
+  "pesq": 3.89,
+  "heard": "grandpa hank champion three years running"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 2.69,
+  "sim": 0.913,
+  "pesq": 3.76,
+  "heard": "daisy aged seven her first final"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.46,
+  "rate": 3.25,
+  "sim": 0.85,
+  "pesq": 4.03,
+  "heard": "two players one keyboard"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.99,
+  "sim": 0.883,
+  "pesq": 4.09,
+  "heard": "hover buggies grab cells for points get hit and you drop some"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 0.979,
+  "extra": [],
+  "wp": 0.65,
+  "rate": 3.23,
+  "sim": 0.933,
+  "pesq": 3.47,
+  "heard": "grandpa rams daisy her cells go flying and he scoops em up"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 4.38,
+  "sim": 0.899,
+  "pesq": 3.85,
+  "heard": "but daisy knows a trick hold a hard turn to drift let go for a boost"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 2.42,
+  "sim": 0.894,
+  "pesq": 3.99,
+  "heard": "last fifteen seconds overcharge every cell counts double"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 4.42,
+  "sim": 0.91,
+  "pesq": 3.99,
+  "heard": "a gold cell drops in the middle grandpa goes for it"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.966,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.15,
+  "sim": 0.843,
+  "pesq": 4.2,
+  "heard": "daisy grabs a gagepod cell magnet"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 3.92,
+  "sim": 0.925,
+  "pesq": 3.68,
+  "heard": "drift boost the magnet pulls the gold cell out from under his nose"
+ },
+ "s16": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.667,
+  "extra": [
+   "wata"
+  ],
+  "wp": 0.23,
+  "rate": 0.93,
+  "sim": 0.616,
+  "pesq": 2.22,
+  "heard": "wata time"
+ },
+ "s20": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.59,
+  "rate": 3.09,
+  "sim": 0.864,
+  "pesq": 3.75,
+  "heard": "daisy wins by five points"
+ },
+ "s21": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.87,
+  "rate": 3.17,
+  "sim": 0.836,
+  "pesq": 3.85,
+  "heard": "grandpa wants a recount"
+ },
+ "s22": {
+  "note": "clean",
+  "lit": 0.986,
+  "extra": [],
+  "wp": 0.79,
+  "rate": 3.08,
+  "sim": 0.884,
+  "pesq": 3.71,
+  "heard": "so daisy shares the cooki merry christmas"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 2.75,
+  "sim": 0.894,
+  "pesq": 3.59,
+  "heard": "arena rush is free on pulse box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
+ }
+}

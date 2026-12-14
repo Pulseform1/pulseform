@@ -41,13 +41,13 @@
  },
  "s2": {
   "note": "clean",
-  "lit": 0.97,
+  "lit": 1.0,
   "extra": [],
-  "wp": 0.67,
-  "rate": 2.9,
-  "sim": 0.852,
-  "pesq": 3.95,
-  "heard": "a lap top lit up box dot pulse form dot org"
+  "wp": 0.69,
+  "rate": 3.42,
+  "sim": 0.873,
+  "pesq": 3.7,
+  "heard": "a lap top open it up box dot pulse form dot org"
  },
  "s3": {
   "note": "clean",
@@ -88,5 +88,155 @@
   "sim": 0.882,
   "pesq": 3.68,
   "heard": "pressed to jump and swing touch the ball to grav it"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 2.99,
+  "sim": 0.885,
+  "pesq": 3.36,
+  "heard": "press again to shoot bucket"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 4.17,
+  "sim": 0.86,
+  "pesq": 4.16,
+  "heard": "then mom sat down with her coffee"
+ },
+ "s9": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.24,
+  "sim": 0.898,
+  "pesq": 3.66,
+  "heard": "two players one keyboard one button each"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 3.05,
+  "sim": 0.839,
+  "pesq": 3.97,
+  "heard": "every point the rules change beech ball ice floor"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.48,
+  "rate": 2.5,
+  "sim": 0.883,
+  "pesq": 3.71,
+  "heard": "and mam was suspiciously good"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.68,
+  "rate": 3.9,
+  "sim": 0.883,
+  "pesq": 3.73,
+  "heard": "she swung and knocked the ball right out of his hands"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 0.952,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.02,
+  "sim": 0.891,
+  "pesq": 3.98,
+  "heard": "foreall next point winds moon gravity"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.971,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 4.39,
+  "sim": 0.868,
+  "pesq": 4.05,
+  "heard": "mom jumps for the wind"
+ },
+ "s15": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.9,
+  "rate": 3.64,
+  "sim": 0.877,
+  "pesq": 3.94,
+  "heard": "owen swings and steals it her own move"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.45,
+  "rate": 2.54,
+  "sim": 0.848,
+  "pesq": 3.74,
+  "heard": "bucket owen wins"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.64,
+  "rate": 4.0,
+  "sim": 0.854,
+  "pesq": 4.16,
+  "heard": "mom wants a re match"
+ },
+ "s18": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.98,
+  "rate": 3.88,
+  "sim": 0.901,
+  "pesq": 4.17,
+  "heard": "turns out shes been practising since she bought it"
+ },
+ "s19": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.96,
+  "rate": 2.94,
+  "sim": 0.861,
+  "pesq": 3.7,
+  "heard": "merry christmas owen"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.96,
+  "extra": [],
+  "wp": 0.76,
+  "rate": 3.53,
+  "sim": 0.887,
+  "pesq": 3.56,
+  "heard": "flop hoops is free on pulls box"
+ },
+ "n91": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 3.37,
+  "sim": 0.912,
+  "pesq": 4.08,
+  "heard": "box dot pulse form dot org play it on a computer"
  }
 }

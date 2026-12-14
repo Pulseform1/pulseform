@@ -106,7 +106,8 @@
    "cap": "One button each: jump and swing.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.016
   },
   {
    "id": "s6",
@@ -116,7 +117,8 @@
    "cap": "Grab the ball, press again: shoot!",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.193
   },
   {
    "id": "s7",
@@ -137,7 +139,8 @@
    "cap": "Every point, new rules. Beach ball. Ice floor.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.562
   },
   {
    "id": "s9",
@@ -147,7 +150,8 @@
    "cap": "Eleven forty. Finn's eyes started closing.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.435
   },
   {
    "id": "s10",
@@ -157,7 +161,8 @@
    "cap": "Crash! The cat got the ornament.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.797
   },
   {
    "id": "s11",
@@ -167,7 +172,8 @@
    "cap": "Wide awake, Finn tied it. Four, four.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.673
   },
   {
    "id": "s12",
@@ -177,7 +183,8 @@
    "cap": "Eleven fifty-nine. Moon gravity. Hazel has the ball...",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.667
   },
   {
    "id": "s13",
@@ -187,7 +194,8 @@
    "cap": "Thump! Hazel froze.",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.428
   },
   {
    "id": "s14",
@@ -197,14 +205,15 @@
    "cap": "Finn, half asleep, just pressed up.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.212
   },
   {
    "id": "s15",
    "who": "N",
-   "text": "Steal! A long, floaty moon shot...",
+   "text": "Steal! A long, floating shot...",
    "shot": "moon",
-   "cap": "Steal! A long, floaty moon shot...",
+   "cap": "Steal! A long, floating shot...",
    "gap": 0.08,
    "mood": "",
    "prompt": ""
@@ -217,7 +226,8 @@
    "cap": "Bucket! Finn wins!",
    "gap": 0.08,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.966
   },
   {
    "id": "s17",
@@ -227,7 +237,8 @@
    "cap": "Hazel's jaw hit the carpet.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.873
   },
   {
    "id": "s18",
@@ -237,7 +248,8 @@
    "cap": "At midnight: both fast asleep.",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.133
   },
   {
    "id": "s19",
@@ -247,7 +259,8 @@
    "cap": "Morning: crumbs, and a note.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.56
   },
   {
    "id": "s20",
@@ -257,7 +270,8 @@
    "cap": "Nice shot, Finn.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.234
   },
   {
    "id": "s21",
@@ -267,7 +281,8 @@
    "cap": "Merry Christmas!",
    "gap": 0.15,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.393
   },
   {
    "id": "n90",
@@ -277,7 +292,8 @@
    "cap": "Flop Hoops is free on Pulsebox.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.015
   },
   {
    "id": "n91",
@@ -287,7 +303,8 @@
    "cap": "Box dot pulseform dot org. Play it on a computer.",
    "gap": 0.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.36
   }
  ]
 }

@@ -300,7 +300,7 @@ export async function makeShots(renderer, tl) {
       const hp = DZT(hitU), flying = land.map(([x, y, tc], i) => { const age = u - hitU; if (age < 0) return null; if (tc != null && u >= tc) return null; const e = 1 - Math.exp(-4.5 * age); return { x: lerp(hp.x, x, e), y: lerp(hp.y, y, e), h: 0.55 + Math.max(0, 2.2 * Math.sin(Math.min(1, age / 0.5) * Math.PI)) }; }).filter(Boolean);
       arena(t, { cellList: [...flying, ...loose([10, 11])] }); place(dz, DZT, u); place(hk, HKT, u, { boost: [hitU - 0.8, hitU + 0.1] });
       land.forEach(([x, y, tc]) => tc != null && burstFx(x, y, u - tc)); if (u > hitU && u < hitU + 0.4) for (let q = 0; q < 20; q++) { const a = q / 20 * TAU, age = u - hitU, d = age * 8; F.sparks.add(V(ap(hp.x, hp.y).x + Math.cos(a) * d, 0.5 + hsh(q) * 0.8, ap(hp.x, hp.y).z + Math.sin(a) * d), C3("#ffffff"), 2 * (1 - age / 0.4)); } done();
-      const k = ease(clamp(lt / D)), c0 = ap(clamp(u < hitU ? (DZT(u).x + HKT(u).x) / 2 : lerp(1440, HKT(u).x, 0.7), 1400, 1580), 975, 0); aim(cam, c0.clone().add(V(-1.0, 7.0, 8.0)), c0.clone().add(V(0, 0, -1.2)), 46); if (u > hitU && u < hitU + 0.3) shake(cam, 0.06, lt);
+      const k = ease(clamp(lt / D)), c0 = bpos(dz).lerp(bpos(hk), u < hitU ? 0.5 : lerp(0.5, 0.92, sm(hitU + 0.1, hitU + 1.2, u))).setY(0); aim(cam, c0.clone().add(V(-1.0, 9.5, 6.0)), c0.clone().add(V(0, 0, -0.9)), 50); if (u > hitU && u < hitU + 0.3) shake(cam, 0.06, lt);
       seat(dz, daisyHi, { expr: u > hitU ? "shock" : "determined", sweat: u > hitU ? 1 : 0 }); seat(hk, hankHi, { expr: u > hitU ? "laugh" : "grin", laughTears: u > hitU + 0.6 ? 1 : 0 });
       const got = land.filter(([, , tc]) => tc != null && u >= tc).length;
       hud({ timer: tStr(52 - lt), sc: [u > hitU ? 230 : 270, (u > hitU ? 235 : 220) + got * 10], cells: [u > hitU ? 23 : 27, 19 + got], hp: [u > hitU ? 0.45 : 1, 1] });
@@ -321,7 +321,7 @@ export async function makeShots(renderer, tl) {
       const held = u > -1.4 && u < 0.2, ka = sm(ho - 0.3, ho, lt) * (1 - sm(lg + 0.6, lg + 0.9, lt));
       if (ka > 0) kit.draw((g) => { const x = W / 2, y = H * 0.66, s = 120, dn = held ? 10 : 0; g.save(); g.globalAlpha = ka; g.fillStyle = "#0e0a1e"; g.beginPath(); g.roundRect(x - s / 2, y - s / 2 + 14, s, s, 20); g.fill(); g.fillStyle = held ? PAINT.teal[0] : "#f4f6ff"; g.beginPath(); g.roundRect(x - s / 2, y - s / 2 + dn, s, s, 20); g.fill(); g.lineWidth = 7; g.strokeStyle = "#0e0a1e"; g.stroke();
         g.font = NUN(900, 72); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#0e0a1e"; g.fillText("A", x, y + dn + 4); g.restore(); strokeText(g, u < 0.2 ? "HOLD" : "LET GO!", x, y + 120, 60, u < 0.2 ? "#ffffff" : "#ffe14a", NUN(900, 60), 0.2, ka); });
-      const lv = held ? dLvl(u + 1.3) : -1; if (held && lv > 0) label(rear(DZT, u, 0).add(V(0, 0.9, 0)), lv === 2 ? "PINK!" : "BLUE", 1, lv === 2 ? "#ff6ad0" : "#5ee8ff", 70, 0, -40);
+      const lv = held ? dLvl(u + 1.3) : -1; if (held && lv > 0) label(rear(DZT, u, 0).add(V(0, 0.2, 0)), lv === 2 ? "PINK!" : "BLUE", 1, lv === 2 ? "#ff6ad0" : "#5ee8ff", 70, 0, 70);
       ftext(bpos(dz).add(V(0, 1.7, 0)), "SUPER DRIFT!", "#ff8ad8", 70, u - 0.2, 1.1); if (u > 0.2) speedLines(sm(0.2, 0.4, u) * (1 - sm(0.9, 1.1, u)), lt);
       return R0({ capY: H * 0.84 });
     },
@@ -348,7 +348,7 @@ export async function makeShots(renderer, tl) {
       aim(cam, ap(lerp(820, 800, k), lerp(690, 700, k), lerp(2.5, 2.9, k)), lk, 50);
       seat(hk, hankHi, { expr: lt > gr ? "grin" : "smug" });
       hud({ timer: tStr(12 - lt * 0.8), sc: [310, 385], cells: [31, 34], hot: true });
-      if (lt > dr + 0.3 && lt < gr) label(ap(900, 550, 2.0), "GOLD CELL", (lt - dr - 0.3) / 0.4, "#ffd23f", 74, 0, -60);
+      if (lt > dr + 0.3 && lt < gr) label(ap(900, 550, 1.2), "GOLD CELL", (lt - dr - 0.3) / 0.4, "#ffd23f", 74, 0, 230);
       if (lt > gr) label(bpos(hk).add(V(0, 1.9, 0)), "GRANDPA", (lt - gr) / 0.4 * clamp((D - 0.1 - lt) / 0.2 + 1), PAINT.tangerine[0], 62, 0, -20);
       if (lt > gr + 0.1) speedLines(0.4 * sm(gr, gr + 0.3, lt), lt);
       return R0({ capY: H * 0.8 });
@@ -359,7 +359,7 @@ export async function makeShots(renderer, tl) {
       const DZT = track([[-1.2, 380, 300], [0, 375, 550], [0.6, 400, 720], [1.4, 480, 840]]);
       arena(t, { cellList: loose([0, 1, 2]), hot: 1 }); F.pods[1].visible = u < 0; place(dz, DZT, u); hk.visible = false;
       if (u > 0 && u < 0.5) for (let q = 0; q < 24; q++) { const a = q / 24 * TAU, d = u * 9; F.sparks.add(V(ap(375, 550).x + Math.cos(a) * d, 0.75 + (hsh(q) - 0.5) * u * 4, ap(375, 550).z + Math.sin(a) * d), C3(["#a77bff", "#ffe14a", "#ffffff"][q % 3]), 2 * (1 - u / 0.5)); }
-      done(); const k = ease(clamp(lt / D)); aim(cam, ap(lerp(420, 440, k), lerp(800, 830, k), lerp(4.0, 4.3, k)), bpos(dz).lerp(ap(375, 550, 0), 0.4).add(V(0, 0.4, 0)), 50);
+      done(); const k = ease(clamp(lt / D)); const dzy = DZT(u).y; aim(cam, ap(lerp(420, 470, k), Math.max(lerp(800, 830, k), dzy + 300), lerp(4.0, 4.6, k)), bpos(dz).lerp(ap(375, 550, 0), 0.4 * (1 - sm(0, 0.8, u))).add(V(0, 0.4, 0)), 50);
       seat(dz, daisyHi, { expr: lt > cm ? "laugh" : "determined" });
       const roll = u > 0 && lt < cm; hud({ timer: tStr(9 - lt * 0.5), sc: [320, 385], cells: [32, 34], hot: true, gad: [roll ? (Math.floor(lt * 12) % 2 ? "roll" : null) : lt > cm ? "magnet" : null, null], pulse: [0, 0] });
       banner("CELL MAGNET", "Pulls nearby cells to you", "#ffe14a", lt - cm, H * 0.235, 110, D - cm + 0.3);

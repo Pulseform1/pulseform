@@ -48,7 +48,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("rewind"); tapeStop(s.t0, 0.3); warble(s.t0, s.dur); riser(ctx, music, s.t0, s.dur, 0.04); }
   // ===== Christmas morning: the tune comes in with the bells
   { const s = S("tree"); band(s.t0, s.t1, 0.75, { full: false }); chime(ctx, sfx, s.t0 + 0.1, 0.05); whoosh(ctx, sfx, wordT("s1", /^behind/i) - 0.2, 0.5, 0.08); }
-  { const s = S("open"), lu = wordT("s2", /^lid/i); band(s.t0, s.t1, 0.8); stab(wordT("s2", /^laptop/i), 0.8); tone(ctx, sfx, { t: lu + 0.5, dur: 1.2, freq: mtof(62), type: "sine", gain: 0.05, attack: 0.02, release: 1 }); [0, 7, 12].forEach((d, i) => tone(ctx, sfx, { t: lu + 0.55 + i * 0.12, dur: 0.8, freq: mtof(74 + d), type: "sine", gain: 0.03, release: 0.6 }));
+  { const s = S("open"), lu = wordT("s2", /^open/i); band(s.t0, s.t1, 0.8); stab(wordT("s2", /^laptop/i), 0.8); tone(ctx, sfx, { t: lu + 0.5, dur: 1.2, freq: mtof(62), type: "sine", gain: 0.05, attack: 0.02, release: 1 }); [0, 7, 12].forEach((d, i) => tone(ctx, sfx, { t: lu + 0.55 + i * 0.12, dur: 0.8, freq: mtof(74 + d), type: "sine", gain: 0.03, release: 0.6 }));
     const bx = wordT("s2", /^box/i) - 0.1; for (let t = bx; t < s.t1 - 0.2; t += 0.07 + rnd() * 0.05) key(t, 0.8); }
   { const s = S("site"); band(s.t0, s.t1, 0.8); chime(ctx, sfx, s.t0 + 0.05, 0.04); }
   { const s = S("shelf"); band(s.t0, s.t1, 0.85); [/^turbo/i, /^tiny/i, /^flop/i].forEach((re, i) => tone(ctx, sfx, { t: wordT("s4", re), dur: 0.12, freq: [660, 780, 990][i], type: "square", gain: 0.03, release: 0.08 })); const ck = wordT("s4", /^flop/i) + 0.35; click(ctx, sfx, ck, 0.3); whoosh(ctx, sfx, ck - 0.2, 0.5, 0.15); }
