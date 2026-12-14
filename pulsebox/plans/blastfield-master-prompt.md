@@ -101,3 +101,17 @@ then trigger the alarm and race), and tools you unlock and upgrade.
   diamond showing where the shell will really go.
 - Loose pieces rest at the angle they land: the grid under them holds hidden blocks for collision; breaking those takes the
   piece's blocks with them. Hard landings split pieces by material. Rubble stays (400 Chromebook / 1500 otherwise).
+
+## Round 5: vehicles as bodies, blasts that push
+
+- Tumbling: cars and tanks become rigid bodies (quaternion, corner contacts) when a blast throws them, a hard turn rolls
+  them, or they leave a ramp at speed. Landing on the wheels drives on with the speed it had; on the side or roof it lies
+  flipped until the driver holds Space (lifted and turned back onto its wheels).
+- Suspension: springs for height, pitch and roll; the body dips braking, leans out of turns, bounces on landings.
+- Ramps and stairs: the crash box rises at the slope a vehicle can climb (car 0.7, tank 1 per metre), measured from the
+  ground under the nose, so slopes are driven up and walls still count.
+- Blasts push: vehicles by distance and weight (host moves empty ones and sends 'vu' states), falling pieces flung and
+  spun, rubble thrown, glass shatters further out (soft 2.4).
+- Parts come off: rotors and tail rotors fly away, car wheels pop off (shots to a wheel, big crashes, hard landings) and the
+  car drags and sparks on that corner, jet wings and tank tracks are torn.
+- People and vehicles: stand on and ride vehicles, bump off their sides, shove empty cars (host applies others' shoves).
