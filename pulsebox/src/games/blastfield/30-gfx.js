@@ -638,6 +638,7 @@
     for (const v of G.vehs) { let m = X.vm.get(v.id); if (!m) { m = X.mk[v.k](); m.g.rotation.order = 'YXZ'; X.scene.add(m.g); X.vm.set(v.id, m); }
       if (v.dead) { if (!m.wreck) { m.wreck = 1; m.g.position.set(v.x, v.y, v.z); if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' }); for (let k = 0; k < 4; k++) FX.vehCarve(v, v.x + rs(1.6), v.y + .6 + Math.random() * 1.4, v.z + rs(1.6), .7 + Math.random() * .5); m.g.traverse(o => { if (o.isMesh) o.material = X.wreckM; });
           const top = m.t || m.r; if (top) { X.scene.attach(top); m.fly = { o: top, vx: rs(5), vy: 9 + Math.random() * 4, vz: rs(5), w: rs(5) }; } }
+        m.g.position.set(v.x, v.y, v.z); m.g.rotation.set(v.pitch, v.yaw, v.roll); if (v.dead > 14 && Math.random() < dt * (v.wk ? 40 : 14)) puff(Math.random() < .5 ? 2 : 5, v.x + rs(1.2), v.y + 1 + Math.random(), v.z + rs(1.2), rs(1), 2.5, rs(1), 1.4);
         const f = m.fly; if (f && f.vy !== null) { const o = f.o; o.position.x += f.vx * dt; o.position.y += f.vy * dt; o.position.z += f.vz * dt; f.vy -= 14 * dt; o.rotation.x += f.w * dt; o.rotation.z += f.w * .6 * dt; const gy = topAt(o.position.x, o.position.z, o.position.y + 1); if (o.position.y < gy && f.vy < 0) { o.position.y = gy; f.vy = null; } }
         continue; }
       if (m.wreck) { X.scene.remove(m.g); if (m.fly) X.scene.remove(m.fly.o); m.g.traverse(o => { if (o.isMesh && o.userData.own) o.geometry.dispose(); }); X.vm.delete(v.id); continue; }
