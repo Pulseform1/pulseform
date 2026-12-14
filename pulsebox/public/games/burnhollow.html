@@ -775,8 +775,8 @@ const GAME = {
     // the satisfying part: a rising combo of notes, sparks from the button, the gun kicks, flashes and a shine runs down it
     combo = comboT > 0 ? Math.min(combo + 1, 14) : 0; comboT = .7; const f = 440 * Math.pow(2, (combo + i * .5) / 12);
     K.sfx(f, .06, 'square', .06); K.sfx(f * 1.5, .08, 'square', .045, 0, .05); rowF[i] = 1; kick = 1; gunFlash = Math.max(gunFlash, .55); shineT = 1;
-    const p = PAN, by = p.y + ROW0 + i * ROWH + 13; K.burst(p.x + p.w - 138, by, ['#ffe27a', '#ff9a2e', '#fff'], 10 + Math.min(16, n * 2), 260, { square: true, size: 7, life: .5, gravity: 500 });
-    K.pop(p.x + p.w - 138, by - 24, '+' + n + ' ' + UP[i].n, '#d8ffc8', 18);
+    const p = PAN, cc = CARD(i), by = cc.y + cc.h / 2; K.burst(cc.x + cc.w - 62, by, ['#ffe27a', '#ff9a2e', '#fff'], 10 + Math.min(16, n * 2), 260, { square: true, size: 7, life: .5, gravity: 500 });
+    K.pop(cc.x + cc.w - 62, by - 24, '+' + n + ' ' + UP[i].n, '#d8ffc8', 18);
     hlI = i; hlT = 1.6; if (bandOf(S.up[i]) > band0) { pvMsg = UP[i].n + (band0 < 0 ? ' FITTED' : ': ' + MATS[band0][0] + ' > ' + MATS[bandOf(S.up[i])][0]) + '!'; pvMsgT = 2; gunFlash = 1; K.chime(660, [0, 7, 12]); K.burst(640, p.y + 106, ['#ffe27a', '#fff', '#ffb84a'], 18, 380, { square: true, size: 9, life: .7, gravity: 300 }); K.shake(3); }
     if (ST.stage !== lastStage) { lastStage = ST.stage; formT = 3.2; pvMsg = 'NEW FLAMETHROWER: ' + GUNS[ST.stage]; pvMsgT = 3; pvT = 1; gunFlash = 1; K.chime(392, [0, 4, 7, 12, 16]); K.shake(9); K.flash('#fff', .35); for (let k = 0; k < 2; k++) K.burst(640, p.y + 106, ['#ff9a2e', '#ffe27a', '#fff', '#ff6a2e'], 22, 520 + k * 220, { square: true, size: 10, life: .9, gravity: 200 }); }
     const nj = SKINS.findIndex((_, j) => !was[j] && skinOpen(j)); if (nj >= 0) { note = 'NEW SKIN: ' + SKINS[nj].n; noteT = 3; K.chime(880, [0, 4, 7, 12, 19]); }
@@ -788,6 +788,8 @@ const GAME = {
     worldKey = -1; begin(); shop = false; rebArm = 0; note = 'REBORN  +' + gain + ' CORES - SPEND THEM IN THE CORES TAB'; noteT = 5; tab = 3; K.flash('#fff', .9); K.chime(330, [0, 7, 12, 16, 19, 24]); saveNow();
   }
   const ROW0 = 160, ROWH = 30;
+  // upgrade cards: two columns of seven
+  const CW = 401, CH = 50, CG = 4, CARD = i => ({ x: PAN.x + 14 + (i % 2) * (CW + 10), y: PAN.y + ROW0 + 2 + ((i / 2) | 0) * (CH + CG), w: CW, h: CH }), REBY = () => PAN.y + ROW0 + 2 + 7 * (CH + CG) + 4;
   const statLine = i => { const u = S.up[i]; if (i === 10) return u ? Math.round(Math.min(90, 12 + u * 3)) + '% twin shots' : 'not built'; if (i === 11) return u ? '+' + Math.round(u * 6) + '% size' : 'not built'; if (i === 12) return u ? '+' + Math.round(u * 8) + '% cling' : 'not built'; if (i === 8) return u ? (1.2 + u * .25).toFixed(1) + ' shots/s' : 'not built'; if (i === 9) return u ? Math.round(Math.min(15, 1 + u * .4)) + '% chain' : 'not built'; return i === 0 ? 'x' + fmt(Math.pow(1.2, u) * 100) + '%' : i === 1 ? Math.round(ST.range) + ' reach' + (ST.range >= 340 ? ' MAX +heat' : '') : i === 2 ? Math.round(ST.flow) + '/s' + (ST.flow >= 420 ? ' MAX +heat' : '') : i === 3 ? Math.round(ST.cone * 115) + ' wide' : i === 4 ? '+' + u * 12 + '% spread' : i === 5 ? 'x' + fmt(Math.pow(1.06, u) * 100) + '%' : i === 6 ? Math.round(ST.fly) + ' speed' + (ST.fly >= 230 ? ' MAX' : '') : Math.round(ST.mag) + ' pull' + (ST.mag >= 220 ? ' MAX' : ''); };
   function drawPreview(g, x, y, w, h, si, st) {
     g.fillStyle = '#0e0906'; g.fillRect(x, y, w, h); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -809,19 +811,30 @@ const GAME = {
     drawPreview(g, p.x + 14, p.y + 60, p.w - 28, 94, S.skin, ST.stage);
     txt(g, GUNS[ST.stage], p.x + 24, p.y + 74, 9, '#ffe27a'); txt(g, fmt(dispC) + ' CINDERS', p.x + p.w - 24, p.y + 74, 11, '#ffb84a', 'right');
     if (pvMsgT > 0) { g.globalAlpha = Math.min(1, pvMsgT * 2); const s2 = 1 + Math.max(0, pvMsgT - 1.6) * 1.5; g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(p.x + 14, p.y + 128, p.w - 28, 24); txt(g, pvMsg, 640, p.y + 140, Math.round(Math.min(13 * s2, 780 / pvMsg.length)), (K.t * 8 | 0) & 1 ? '#fff' : '#ffe27a', 'center'); g.globalAlpha = 1; }
+    const ready = UP.reduce((a, _, i) => a + (buyPlan(i)[0] > 0 ? 1 : 0), 0);
     for (let i = 0; i < UP.length; i++) {
-      const y = p.y + ROW0 + i * ROWH, [n, sum] = buyPlan(i), ok = n > 0, bd = bandOf(S.up[i]), nx = MATLV[bd + 1];
-      g.fillStyle = i & 1 ? '#241810' : '#2a1c12'; g.fillRect(p.x + 14, y, p.w - 28, ROWH - 4);
-      if (rowF[i] > 0) { g.globalAlpha = rowF[i] * .5; g.fillStyle = '#ffe27a'; g.fillRect(p.x + 14, y, p.w - 28, ROWH - 4); g.globalAlpha = 1; }
-      g.fillStyle = '#0e0906'; g.fillRect(p.x + 18, y + 2, 52, ROWH - 8); g.save(); g.beginPath(); g.rect(p.x + 18, y + 2, 52, ROWH - 8); g.clip(); const ps = Math.max(2, Math.min(3, Math.floor(34 / (4 + sizeOf(S.up[i]) * (i === 1 ? 2 : 1))))); g.translate(p.x + 26 + (i === 1 || i === 4 ? 0 : 8), y + (i === 0 || i === 5 || i === 7 || i === 12 ? 22 : i === 3 || i === 9 || i === 11 ? 14 : 6)); GS = ps; curSt = ST.stage; if (S.up[i]) drawPart(g, i, S.up[i], K.t, hlI === i); GS = CS; g.restore();
-      txt(g, (i < 10 ? ((i + 1) % 10) + ' ' : '') + UP[i].n, p.x + 80, y + 9, 10, '#ffe27a'); txt(g, UP[i].d, p.x + 80, y + 21, 6, '#b08e6c');
-      txt(g, 'LV ' + S.up[i], p.x + 380, y + 9, 10, '#fff'); txt(g, statLine(i), p.x + 380, y + 21, 6, '#ffb84a');
-      // pips toward the next new part
-      txt(g, bd < 0 ? 'NOT FITTED' : MATS[bd][0], p.x + 500, y + 9, 6, bd < 0 ? '#8a7566' : bd >= 8 ? '#ff7ae0' : '#ffe27a'); if (nx !== undefined) { const lo = bd < 0 ? 0 : MATLV[bd], k = (S.up[i] - lo) / (nx - lo); g.fillStyle = '#000'; g.fillRect(p.x + 500, y + 17, 80, 6); g.fillStyle = '#ff9a2e'; g.fillRect(p.x + 501, y + 18, 78 * k, 4); }
-      const bs = 1 + rowF[i] * .08, bw = 224 * bs, bh = 22 * bs, bx = p.x + p.w - 138 - bw / 2, by2 = y + 13 - bh / 2;
-      box(g, bx, by2, bw, bh, ok ? (rowF[i] > .5 ? '#7ad06a' : '#3d8b37') : '#3a2a22', '#000'); txt(g, (ok && n > 1 ? '+' + n + ' ' : '') + fmt(sum), p.x + p.w - 138, y + 13, 10, ok ? '#fff' : '#8a7566', 'center');
+      const c = CARD(i), [n, sum] = buyPlan(i), ok = n > 0, bd = bandOf(S.up[i]), nx = MATLV[bd + 1], hot = IN.mx >= c.x && IN.mx <= c.x + c.w && IN.my >= c.y && IN.my <= c.y + c.h, M = bd >= 0 ? MATS[STAT(bd)] : null;
+      // card body, lit up when you can afford it
+      g.fillStyle = ok ? (hot ? '#3a2a16' : '#2e2112') : '#21170f'; g.fillRect(c.x, c.y, c.w, c.h);
+      g.fillStyle = ok ? '#ff9a2e' : '#3a2a1e'; g.fillRect(c.x, c.y, 3, c.h); if (ok) { g.globalAlpha = .35 + .25 * Math.sin(K.t * 4 + i); g.strokeStyle = '#ffb84a'; g.lineWidth = 2; g.strokeRect(c.x + 1, c.y + 1, c.w - 2, c.h - 2); g.globalAlpha = 1; }
+      if (rowF[i] > 0) { g.globalAlpha = rowF[i] * .55; g.fillStyle = '#ffe27a'; g.fillRect(c.x, c.y, c.w, c.h); g.globalAlpha = 1; }
+      // the part itself, on a dark plate tinted by its material
+      g.fillStyle = M && M[1] ? M[1] : '#120c08'; g.globalAlpha = .35; g.fillRect(c.x + 8, c.y + 4, 54, c.h - 8); g.globalAlpha = 1; g.fillStyle = '#0e0906'; g.fillRect(c.x + 10, c.y + 6, 50, c.h - 12);
+      g.save(); g.beginPath(); g.rect(c.x + 10, c.y + 6, 50, c.h - 12); g.clip(); const ps = Math.max(2, Math.min(3, Math.floor(34 / (4 + sizeOf(S.up[i]) * (i === 1 ? 2 : 1))))); g.translate(c.x + 16 + (i === 1 || i === 4 ? 0 : 8), c.y + (i === 0 || i === 5 || i === 7 || i === 12 ? 26 : i === 3 || i === 9 || i === 11 ? 18 : 10)); GS = ps; curSt = ST.stage; if (S.up[i]) drawPart(g, i, S.up[i], K.t, hlI === i); else { g.globalAlpha = .4; txt(g, '?', 8, 6, 14, '#8a7566', 'center'); g.globalAlpha = 1; } GS = CS; g.restore();
+      // name, level and what it does now
+      txt(g, UP[i].n, c.x + 70, c.y + 13, 10, ok ? '#ffe27a' : '#caa27a'); txt(g, 'LV ' + S.up[i], c.x + 268, c.y + 13, 9, '#fff', 'right');
+      txt(g, statLine(i), c.x + 70, c.y + 28, 7, '#ffb84a');
+      // material and how close the next one is
+      const mn = bd < 0 ? 'NOT FITTED' : MATS[bd][0]; txt(g, mn, c.x + 70, c.y + 41, 6, bd < 0 ? '#8a7566' : bd >= 8 ? '#ff7ae0' : '#e8d2b0');
+      if (nx !== undefined) { const lo = bd < 0 ? 0 : MATLV[bd], k = (S.up[i] - lo) / (nx - lo); g.fillStyle = '#000'; g.fillRect(c.x + 150, c.y + 38, 118, 6); g.fillStyle = bd >= 8 ? '#ff7ae0' : '#ff9a2e'; g.fillRect(c.x + 151, c.y + 39, 116 * k, 4); txt(g, MATS[bd + 1][0], c.x + 268, c.y + 30, 5, '#8a7566', 'right'); }
+      // the buy button
+      const bs = 1 + rowF[i] * .08, bw = 118 * bs, bh = 36 * bs, bx = c.x + c.w - 66 - bw / 2, by2 = c.y + c.h / 2 - bh / 2;
+      box(g, bx, by2, bw, bh, ok ? (rowF[i] > .5 ? '#7ad06a' : hot ? '#4aa843' : '#3d8b37') : '#3a2a22', '#000');
+      if (ok && n > 1) { txt(g, 'BUY +' + n, c.x + c.w - 66, c.y + c.h / 2 - 7, 7, '#d8ffc8', 'center'); txt(g, fmt(sum), c.x + c.w - 66, c.y + c.h / 2 + 7, 10, '#fff', 'center'); } else txt(g, fmt(sum), c.x + c.w - 66, c.y + c.h / 2, 10, ok ? '#fff' : '#8a7566', 'center');
+      if (i < 10 && !TC.on) txt(g, String((i + 1) % 10), c.x + c.w - 6, c.y + 8, 6, '#6a5040', 'right');
     }
-    const ry = p.y + ROW0 + UP.length * ROWH + 2, gain = rebGain(), need = rebReq(); g.fillStyle = '#160d14'; g.fillRect(p.x + 14, ry, p.w - 28, p.y + p.h - 12 - ry);
+    { const c = CARD(13); g.fillStyle = '#1a120c'; g.fillRect(c.x, c.y, c.w, c.h); txt(g, ready ? ready + ' UPGRADE' + (ready > 1 ? 'S' : '') + ' READY' : 'KEEP BURNING', c.x + c.w / 2, c.y + 17, 11, ready ? '#b6ff9a' : '#8a7566', 'center'); txt(g, 'Next gun: ' + (ST.stage < 14 ? GUNS[ST.stage + 1] + ' in ' + (GTH[ST.stage + 1] - ST.total) + ' levels' : 'you have the best one'), c.x + c.w / 2, c.y + 36, 7, '#caa27a', 'center'); }
+    const ry = REBY(), gain = rebGain(), need = rebReq(); g.fillStyle = '#160d14'; g.fillRect(p.x + 14, ry, p.w - 28, p.y + p.h - 12 - ry);
     txt(g, 'REBIRTH ' + (S.rb + 1), p.x + 26, ry + 16, 13, '#e7a6ff'); txt(g, 'Start a tougher, richer log and earn CORES. Spend cores in the CORES tab on perks that last forever.', p.x + 26, ry + 36, 7, '#caa6d6');
     const k = Math.min(1, S.life / need); g.fillStyle = '#000'; g.fillRect(p.x + 26, ry + 50, 420, 18); g.fillStyle = gain ? '#c55cff' : '#6a3a8a'; g.fillRect(p.x + 28, ry + 52, 416 * k, 14); txt(g, fmt(S.life) + ' / ' + fmt(need), p.x + 236, ry + 60, 8, '#fff', 'center');
     box(g, p.x + p.w - 330, ry + 30, 304, 38, gain ? (rebArm > 0 ? '#ff4fd0' : '#9a3fd0') : '#2a2030', '#000'); txt(g, gain ? (rebArm > 0 ? 'SURE? TAP AGAIN' : 'REBIRTH +' + gain + ' CORES') : 'NOT YET', p.x + p.w - 178, ry + 50, 11, gain ? '#fff' : '#6a5a72', 'center');
@@ -908,8 +921,8 @@ const GAME = {
       if (k >= 0 && k < SPP && i < SKINS.length) { if (skinOpen(i)) { S.skin = i; gunFlash = 1; shineT = 1; kick = 1; K.chime(700, [0, 7, 12]); K.burst(x, y, ['#ffe27a', '#fff'], 18, 300, { square: true, size: 7, life: .5 }); } else K.sfx(150, .12, 'sawtooth', .06); }
       return;
     }
-    const i = Math.floor((y - p.y - ROW0) / ROWH); if (i >= 0 && i < UP.length && y >= p.y + ROW0) { if (x > p.x + p.w - 260) buy(i); return; }
-    const ry = p.y + ROW0 + UP.length * ROWH + 2; if (y > ry + 24 && x > p.x + p.w - 340 && rebGain()) { if (rebArm > 0) rebirth(); else { rebArm = 3; K.sfx(440, .1, 'triangle', .08); } }
+    for (let i = 0; i < UP.length; i++) { const c = CARD(i); if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) { buy(i); return; } }
+    const ry = REBY(); if (y > ry + 24 && x > p.x + p.w - 340 && rebGain()) { if (rebArm > 0) rebirth(); else { rebArm = 3; K.sfx(440, .1, 'triangle', .08); } }
   }
   // FLAME SLOTS: spend cores on a spin; three of a kind wins a flame colour
   let slotsOpen = false, spinAt = -9, spinRes = null, spinMsg = '';
