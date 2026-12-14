@@ -96,6 +96,7 @@
       ['storage_rack', 0, -16, -12, 4, 1, 0, 4], ['storage_rack', 0, -11, -12, 4, 1, 0, 4], ['storage_rack', 0, -6, -12, 4, 1, 0, 4],
       ['storage_rack', 0, -24, -12, 4, 1, 0, 5], ['storage_rack', 0, -16, -7, 4, 1, 0, 5], ['storage_rack', 0, -24, -7, 4, 1, 0, 5],
       // greenhouse planters (the garden beds) and the radio room
+      ['planter', 0, 10, 12, 3, 1, 0, 1, 5], ['planter', 0, 10, 14, 3, 1, 0, 1, 5],   // the two yard beds until the greenhouse and the roof take over
       ['planter', 1, 1, -8, 4, 1, 0, 5], ['planter', 1, 6, -8, 4, 1, 0, 5], ['planter', 1, 1, -4, 4, 1, 0, 5], ['planter', 1, 6, -4, 4, 1, 0, 5],
       ['server_rack', 1, 19, -5, 1, 2, 3, 5], ['radio_desk', 1, 14, -5, 3, 1, 0, 5], ['radio_mast', 2, 16, -5, 2, 2, 0, 6],
       // the court, the pool, the rooftop, the showroom, the helipad, the observatory
@@ -109,6 +110,13 @@
       ['vault_door', -1, 8, -6, 1, 3, 1, 9], ['server_rack', -1, 19, -12, 1, 2, 3, 9], ['storage_rack', -1, 12, -12, 4, 1, 0, 9],
       ['plinth', -1, -20, 3, 1, 1, 0, 9], ['plinth', -1, -16, 3, 1, 1, 0, 9], ['plinth', -1, -12, 3, 1, 1, 0, 9], ['plinth', -1, -8, 3, 1, 1, 0, 9], ['plinth', -1, -4, 3, 1, 1, 0, 9], ['plinth', -1, 0, 3, 1, 1, 0, 9],
       ['plinth', -1, -20, 8, 1, 1, 0, 9], ['plinth', -1, -16, 8, 1, 1, 0, 9], ['plinth', -1, -12, 8, 1, 1, 0, 9], ['plinth', -1, -8, 8, 1, 1, 0, 9], ['plinth', -1, -4, 8, 1, 1, 0, 9], ['plinth', -1, 0, 8, 1, 1, 0, 9],
+      // the bunker dressed: racks of supplies, crates, the armory wall, caged lamps (WORLD's 'crates', 'armory', 'clamp')
+      ['storage_rack', -1, 9, -12, 3, 1, 0, 9], ['crates', -1, 16, -12, 2, 2, 0, 9], ['crates', -1, 13, -1, 2, 1, 0, 9], ['armory', -1, 19, -9, 1, 3, 3, 9, 9],
+      ['clamp', -1, 11, -10, 1, 1, 0, 9], ['clamp', -1, 15, -6, 1, 1, 0, 9], ['clamp', -1, 11, -3, 1, 1, 0, 9],
+      ['storage_rack', -1, 12, -24, 4, 1, 0, 10], ['storage_rack', -1, 17, -24, 4, 1, 0, 10], ['crates', -1, 22, -24, 2, 2, 0, 10], ['armory', -1, 23, -18, 1, 3, 3, 10], ['crates', -1, 22, -10, 2, 2, 0, 10],
+      ['clamp', -1, 15, -19, 1, 1, 0, 10], ['clamp', -1, 20, -14, 1, 1, 0, 10],
+      // the museum: lamps over the plinth rows
+      ['clamp', -1, -18, 5, 1, 1, 0, 9], ['clamp', -1, -10, 5, 1, 1, 0, 9], ['clamp', -1, -2, 5, 1, 1, 0, 9],
       ['tshelf', -1, -24, 0, 2, 1, 0, 9], ['tshelf', -1, -21, 0, 2, 1, 0, 9], ['tshelf', -1, -18, 0, 2, 1, 0, 9],
       ['plinth', -1, -28, 4, 1, 1, 0, 10], ['plinth', -1, -28, 9, 1, 1, 0, 10], ['tshelf', -1, -32, 5, 1, 2, 1, 10], ['tshelf', -1, -32, 9, 1, 2, 1, 10],
       // the yard: weeds and junk while abandoned, the fence and gate

@@ -183,14 +183,16 @@
       document.head.appendChild(st);
     }
     toastEl.classList.toggle('menu', K.state !== 'play'); toastEl.classList.toggle('play', K.state === 'play'); toastEl.classList.toggle('over', K.state === 'over');
+    if (typeof hqNotePos === 'function') hqNotePos();   /* HQ: under the headquarters' top bar, clear of its panels */
     // several level-ups at once become one card (the highest level, every unlock listed)
     const q = o.kind === 'level' && toastQ.find(t => t.kind === 'level');
     if (q) { q.title = o.title; q.subs = [...new Set((q.subs || q.sub.split(' · ')).concat(o.sub.split(' · ')).filter(x => x && x !== 'Keep going!'))]; q.sub = q.subs.length > 3 ? q.subs.slice(0, 3).join(' · ') + ` · +${q.subs.length - 3} more` : q.subs.join(' · ') || 'Keep going!'; q.cash = (q.cash || 0) + (o.cash || 0); } else toastQ.push(o);
     pumpToast();
   }
   function pumpToast() {
+    if (typeof hqNoteHold === 'function' && hqNoteHold()) return;   /* HQ: held during the construction show (95-hq-ui.js lets them go) */
     while (toastLive < 2 && toastQ.length) {
-      const o = toastQ.shift(), el = document.createElement('div'); toastLive++;
+      const o = toastQ.shift(), el = document.createElement('div'); toastLive++; el._o = o;   /* HQ */
       const ic = { level: IC('star'), ach: IC('trophy'), ch: IC('tick'), coll: IC('diamond'), secret: IC('unknown'), car: IC('car'), mission: '!', fail: IC('cross'), info: 'i' }[o.kind] || '!';
       el.className = 'wt ' + (o.kind || ''); el.style.setProperty('--c', o.col || '#ffd23f');
       el.innerHTML = `<i${ic.startsWith('<svg') ? ' class="s"' : ''}>${ic}</i><div><b>${esc(o.title)}</b><span>${esc(o.sub || '')}</span></div>${o.cash ? `<u>+${money(o.cash)}</u>` : ''}`;

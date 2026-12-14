@@ -128,7 +128,7 @@
     return (L[key] = E);
   }
   // fixtures that do not take floor space (or only take it from furniture, not from feet)
-  const HQW_FXFREE = new Set(['hbulb', 'string_lights', 'skylight', 'dome', 'car_lift']), HQW_FXWALK = new Set(['court', 'hpad']);
+  const HQW_FXFREE = new Set(['hbulb', 'clamp', 'string_lights', 'skylight', 'dome', 'car_lift']), HQW_FXWALK = new Set(['court', 'hpad']);
   function hqwFoot(o) {
     const F = HQ_FBY[o.id]; if (!F) return null; const r = (o.r | 0) & 3;
     return { F, r, x: +o.x, z: +o.z, w: r % 2 ? F.d : F.w, d: r % 2 ? F.w : F.d };
@@ -204,7 +204,7 @@
   function hqRoomAt(x, z, f) { return hqLayRoom(hqwL(), x, z, f === undefined ? hqAvatar.f : f | 0); }
   const hqwRoomsOpen = () => { const r = hqwCall(typeof hqRoomsOpen === 'function' ? hqRoomsOpen : null); return Array.isArray(r) ? r : hqRoomsAt(hqwTier()); };
   // is a placement allowed? { ok, why, room }
-  function hqValid(o) {
+  function hqValid(o, quick) {
     const bad = why => ({ ok: false, why }); if (!o) return bad('none');
     const fp = hqwFoot(o); if (!fp) return bad('item'); const F = fp.F, L = hqwL(), f = o.f | 0;
     if (!L.floors.includes(f)) return bad('floor');
@@ -226,13 +226,27 @@
         if (!G.walls.has(ek)) return bad('wall');
       }
     }
-    if (ly === 'furn') {   // nothing that was reachable (doors, stairs, the gate) may be cut off
+    if (ly === 'furn' && !quick) {   // nothing that was reachable (doors, stairs, the gate) may be cut off
       const before = G.reach || (G.reach = hqwReach(G)), extra = new Set(cells.map(([x, z]) => hqwK(x, z)));
       const G2 = o.u !== undefined ? Object.assign({}, G, { walk: new Set([...G.walk].filter(k => G.furn.get(k) !== o.u)) }) : G;
       const after = hqwReach(G2, extra);
       for (const [x, z] of G.anchors) { const k = hqwK(x, z); if (before.has(k) && !after.has(k) && !extra.has(k)) return bad('path'); }
     }
     return { ok: true, room };
+  }
+  // the nearest valid spot for an item anywhere on floor f (the yard too, for outdoor items): o = { id, r, f }, near = { x, z } in cells,
+  // preferring the room `near` is in (or `room`). Returns { x, z, r, room } or null. A quick check first, the full one (paths) in order.
+  function hqFindSpotAll(o, near, room) {
+    const F = HQ_FBY[o && o.id]; if (!F) return null; const L = hqwL(), f = o.f | 0; if (!L.floors.includes(f)) return null;
+    const open = new Set(hqwRoomsOpen()), cand = [], nx = near ? near.x : 0, nz = near ? near.z : 0, rs = [(o.r | 0) & 3, ((o.r | 0) + 1) & 3];
+    const pref = room || hqLayRoom(L, Math.floor(nx), Math.floor(nz), f), okRoom = r => r && (r === 'yard' || open.has(r)) && (F.at === 'out' ? hqwOutRoom(r) : F.at === 'any' ? true : !hqwOutRoom(r) || (F.at === 'in' && HQ_PLAN.open[r] === 'rail'));
+    const cells = [...(L.cell[f] || new Map()).keys()].map(k => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; });
+    if (f === 0 && F.at !== 'in' && F.at !== 'wall') { const p = L.plot; for (let z = p.z + 2; z < p.z + p.d - 2; z++) for (let x = p.x + 2; x < p.x + p.w - 2; x++) if (!L.cell[0].has(hqwK(x, z))) cells.push([x, z]); }
+    for (const r of rs) { const w = r % 2 ? F.d : F.w, d = r % 2 ? F.w : F.d;
+      for (const [x, z] of cells) { const rm = hqLayRoom(L, x + (w >> 1), z + (d >> 1), f); if (!okRoom(rm)) continue; cand.push({ x, z, r, room: rm, s: Math.hypot(x + w / 2 - nx, z + d / 2 - nz) + (pref && rm !== pref ? (okRoom(pref) ? 400 : 0) : 0) + (r === rs[0] ? 0 : 3) }); } }
+    cand.sort((a, b) => a.s - b.s); let full = 0;
+    for (const c of cand) { const q = { id: o.id, f, x: c.x, z: c.z, r: c.r, u: o.u }; if (!hqValid(q, true).ok) continue; const v = hqValid(q); if (v.ok) return { x: c.x, z: c.z, r: c.r, room: v.room || c.room }; if (++full > 60) break; }
+    return null;
   }
   // A* over cells (8 directions, no corner cutting): [[x + .5, z + .5], ...] from the cell after `from` to `to`, or null
   function hqNav(from, to, f) {
@@ -516,6 +530,17 @@
     const st = k => ST.push({ k, f: q.f, x: cx, z: cz, hw: Math.max(1, q.w) * C / 2, hd: Math.max(1, q.d) * C / 2, q });
     switch (q.k) {
       case 'hbulb': B.box('plain', cx - .5, y + 50, cz - .5, cx + .5, y + HQ_WH, cz + .5, '#222326'); B.box('lit', cx - 2.6, y + 45, cz - 2.6, cx + 2.6, y + 51, cz + 2.6, '#ffe7a0'); hqwPool(P, cx, y + .9, cz, 150, 'flick', '#ffd890'); return;
+      case 'clamp': B.box('plain', cx - .5, y + 52, cz - .5, cx + .5, y + HQ_WH, cz + .5, '#222326'); B.box('plain', cx - 5, y + 50, cz - 5, cx + 5, y + 52.5, cz + 5, '#3a3f48'); B.box('lit', cx - 3.6, y + 47, cz - 3.6, cx + 3.6, y + 50, cz + 3.6, '#fff4d0');
+        for (const [a, b] of [[-4, -4], [4, -4], [-4, 4], [4, 4]]) B.box('plain', cx + a - .4, y + 46, cz + b - .4, cx + a + .4, y + 50.5, cz + b + .4, '#222326'); hqwPool(P, cx, y + .9, cz, 130, 'always', '#ffeec8'); return;
+      case 'crates': { const R = mulberry(q.x * 7 + q.z * 13), w = q.w * C, d = q.d * C, x0 = q.x * C, z0 = q.z * C;
+        const crate = (a, b, s, h, c, y0) => { B.box('plank', a - s, y0, b - s, a + s, y0 + h, b + s, c, { top: hqwMix(c, '#ffffff', .12) }); B.box('plain', a - s - .3, y0 + h * .45, b - s - .3, a + s + .3, y0 + h * .55, b + s + .3, hqwMix(c, '#000000', .3)); };
+        const n = Math.max(1, Math.round(w / 20) * Math.round(d / 20)); for (let i = 0; i < n; i++) { const a = x0 + 10 + (i % Math.round(w / 20)) * 20, b = z0 + 10 + Math.floor(i / Math.round(w / 20)) * 20; crate(a, b, 8, 12.5, R() < .5 ? '#8a6a42' : '#7a5c3a', y); if (R() < .5) B.box('plain', a - 5, y + 12.5, b - 3, a + 5, y + 13.6, b + 3, '#4f5f3a'); }   // under the cutaway height so they never show as black caps
+        B.box('plain', x0 + 2, y, z0 + d - 6, x0 + 10, y + 6, z0 + d - 2, '#4f5f3a', { top: '#5f7046' }); st('crates'); return; }
+      case 'armory': { const Lh = (r % 2 ? q.d : q.w) * C / 2; hqwLocBox(B, 'plate', cx, cz, r, -Lh + 1, Lh - 1, -10, -8, y + 8, y + 56, '#3a3f48');
+        hqwLocBox(B, 'plain', cx, cz, r, -Lh + 1, Lh - 1, -10, -4, y, y + 8, '#2a2d34'); hqwLocBox(B, 'plain', cx, cz, r, -Lh + 2, Lh - 2, -8, -6, y + 30, y + 31.5, '#8a6a42');
+        const n = Math.max(3, Math.round(Lh * 2 / 9)); for (let i = 0; i < n; i++) { const u = -Lh + 6 + i * (2 * Lh - 12) / Math.max(1, n - 1); hqwLocBox(B, 'plain', cx, cz, r, u - 1, u + 1, -8, -6, y + 12, y + 46, '#1c1e22'); hqwLocBox(B, 'plain', cx, cz, r, u - 2, u + 2, -8, -5.5, y + 12, y + 20, i % 2 ? '#6a4a30' : '#2a2d34'); hqwLocBox(B, 'plain', cx, cz, r, u - 1.6, u + 1.6, -8, -5, y + 26, y + 30, '#3a3f48'); }
+        for (let i = 0; i < 3; i++) { const u = -Lh + 8 + i * 14; hqwLocBox(B, 'plain', cx, cz, r, u - 5, u + 5, -8, -1, y + 8, y + 14, '#4f5f3a'); hqwLocBox(B, 'lit', cx, cz, r, u - 1, u + 1, -1, -.6, y + 10, y + 12, '#ffd23f'); }
+        hqwLocBox(B, 'lit', cx, cz, r, -Lh + 2, Lh - 2, -8, -7, y + 54, y + 55.5, '#ff4d3a'); st('armory'); hqwPool(P, cx, y + .9, cz, 80, 'always', '#ff6a4a'); return; }
       case 'tool_board': { hqwLocBox(B, 'plank', cx, cz, r, -q.w * C / 2 + 2, q.w * C / 2 - 2, -10, -8, y + 22, y + 52, '#9a7a52'); for (let i = 0; i < 6; i++) hqwLocBox(B, 'plain', cx, cz, r, -q.w * C / 2 + 6 + i * 9, -q.w * C / 2 + 9 + i * 9, -8, -6, y + 28 + (i % 3) * 6, y + 42 + (i % 2) * 6, ['#c8402e', '#3a3f4a', '#e0b030'][i % 3]); return; }
       case 'tshelf': { const n = r % 2 ? q.d : q.w, Lh = n * C / 2, mus = room === 'museum', wc = mus ? '#2a2420' : '#6a4630', ec = mus ? '#d9aa44' : '#7d5538';
         hqwLocBox(B, mus ? 'plain' : 'plank', cx, cz, r, -Lh + 1, Lh - 1, -10, -8, y, y + 58, wc);
@@ -668,7 +693,49 @@
       if (id === 'xmas_tree' || id === 'jack_lantern') hqwPool(P, cx * C, 1, cz * C, 110, 'night', id === 'xmas_tree' ? '#ffd88a' : '#ff8a2a'); SH.push({ x: cx * C, z: cz * C, y: .6, sx: 30, sz: 30, a: 0 });
     });
     if (fe === 'halloween' && g0) for (const x of [g0.x - .8, g0.x + g0.w + .2]) { const m = hqwModel('jack_lantern', 0); m.position.set(x * C, 0, (p.z + p.d - 1.2) * C); M.add(m); hqwPool(P, x * C, 1, (p.z + p.d - 1.2) * C, 80, 'night', '#ff8a2a'); }
+    hqwFestive(L, B, M, P, SH, free);
     hqwSign(L, M);
+  }
+  // Christmas and Halloween where you see them first: lights along the eaves, the main door dressed up, a lit tree (or a
+  // little graveyard) by the drive. One merged mesh with the rest of the outside, so it costs almost nothing.
+  function hqwFestive(L, B, M, P, SH, free) {
+    const fe = seaF(); if (fe !== 'christmas' && fe !== 'halloween') return; const C = HQC, S2 = hqwShapes(), xm = fe === 'christmas';
+    const cols = xm ? ['#ff3b3b', '#3fd06a', '#ffd23f', '#4da3ff', '#ff7ad8'] : ['#ff7a1a', '#a35cff', '#ff7a1a', '#7dff5a'];
+    // string lights under the eaves of every outside wall of the ground floor (a wire, a bulb per half cell, sagging a little)
+    const E = hqwEdges(L, 0).filter(e => e.k === 'ext'); let n = 0;
+    for (const e of E) {
+      const inA = hqwIndoor(e.a), o = inA ? 1 : -1, l = e.l * C + o * 5, y = HQ_WH - 4, p0 = e.p * C, door = e.door && e.door.k === 'roll';
+      if (e.o === 'h') B.box('plain', p0, y + 2.2, l - .3, p0 + C, y + 2.8, l + .3, '#1e2a1e'); else B.box('plain', l - .3, y + 2.2, p0, l + .3, y + 2.8, p0 + C, '#1e2a1e');
+      for (let k = 0; k < 2; k++) { const u = p0 + (k + .5) * C / 2, sag = k ? 1.6 : 0, c = cols[(n++) % cols.length], [x, z] = e.o === 'h' ? [u, l] : [l, u];
+        B.box('lit', x - 1.5, y - 1.6 - sag, z - 1.5, x + 1.5, y + 1.6 - sag, z + 1.5, c); }
+      if (e.o === 'h' && o > 0 && !door && e.p % 4 === 0) hqwPool(P, (e.p + .5) * C, .9, l + 12, 46, 'night', cols[(e.p >> 2) % cols.length], { k2: .6 });
+    }
+    // the main garage door (the one you drive in by): wreaths or jack-o'-lanterns either side, cobwebs at Halloween
+    const sx = L.spawn[0], d = L.doors.filter(q => q.k === 'roll' && q.f === 0 && q.o === 'h').sort((a, b) => Math.abs(a.x + a.w / 2 - sx) - Math.abs(b.x + b.w / 2 - sx))[0];
+    const fronts = d ? [d] : []; for (const q of L.doors) if (q.f === 0 && q.o === 'h' && !q.k && hqwIndoor(hqLayRoom(L, q.x, q.z - 1, 0)) && hqLayRoom(L, q.x, q.z, 0) === 'yard') fronts.push(q);
+    for (const q of fronts.slice(0, 5)) {
+      const zf = q.z * C + 5, x0 = q.x * C, x1 = (q.x + q.w) * C, hd = q.k === 'roll' ? 58 : 50;
+      if (xm) {
+        if (q.k === 'roll') { for (let i = 0; i <= q.w * 3; i++) { const x = x0 + i * (x1 - x0) / (q.w * 3); B.geo('plain', S2.ico, M4(x, hd + 1, zf, 0, i, 0, 3.4, 2.6, 2.6), i % 2 ? '#2f7a3c' : '#3a8a46'); if (i % 2) B.box('lit', x - 1.4, hd - 2.4, zf + 1, x + 1.4, hd + .4, zf + 3.6, cols[i % cols.length]); } }
+        for (const x of q.k === 'roll' ? [x0 - 10, x1 + 10] : [(x0 + x1) / 2]) { const w = hqwModel('wreath', 0); w.position.set(x, q.k === 'roll' ? 12 : 4, q.z * C + 14); M.add(w); }
+      } else {
+        for (const x of [x0 - 8, x1 + 8]) { const m = hqwModel('jack_lantern', 0); m.position.set(x, 0, zf + 9); m.rotation.y = (x < x0 ? .4 : -.4); M.add(m); hqwPool(P, x, 1, zf + 12, 70, 'always', '#ff8a2a'); }
+        const web = (cx, cy, sgn) => { for (let a = 0; a < 4; a++) { const t = -a * Math.PI / 6, L2 = 16; B.geo('plain', S2.box, M4(cx + sgn * Math.cos(t) * L2 / 2, cy + Math.sin(t) * L2 / 2, zf + 1.5, 0, 0, sgn * t, L2, .5, .5), '#e8e8f2'); }
+          for (const r of [6, 11]) for (let a = 0; a < 3; a++) { const t0 = -a * Math.PI / 6, t1 = t0 - Math.PI / 6, ax = cx + sgn * Math.cos(t0) * r, ay = cy + Math.sin(t0) * r, bx = cx + sgn * Math.cos(t1) * r, by = cy + Math.sin(t1) * r;
+            B.geo('plain', S2.box, M4((ax + bx) / 2, (ay + by) / 2, zf + 1.6, 0, 0, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay) + .4, .4, .4), '#e8e8f2'); } };
+        web(x0 + 1, hd - 1, 1); web(x1 - 1, hd - 1, -1);
+      }
+    }
+    // by the drive: a big lit tree with gifts, or a little graveyard with a scarecrow
+    if (!d) return; const near = [];
+    for (const cz of [d.z + 2, d.z + 3, d.z + 4, d.z + 6]) for (let r = 0; r < 12 && !near.length; r++) for (const cx of [d.x + d.w + 1 + r, d.x - 2 - r]) { if (near.length) break; let ok = true; for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) if (!free(cx + a, cz + b)) ok = false; if (ok) near.push([cx + .5, cz + .5]); }
+    for (const [cx, cz2] of near.slice(0, 1)) {
+      const x = cx * C, z = cz2 * C; HQW.trees.push({ x, z, cx: Math.floor(cx), cz: Math.floor(cz2), r: 12 });
+      if (xm) { const t = hqwModel('xmas_tree', 0); t.position.set(x, 0, z); t.scale.setScalar(1.55); M.add(t); for (const [a, b, r] of [[-16, 12, .3], [14, 14, 1.2], [2, 18, 2.2]]) { const g = hqwModel('gift_pile', 0); g.position.set(x + a, 0, z + b); g.rotation.y = r; M.add(g); }
+        hqwPool(P, x, 1, z + 6, 150, 'always', '#ffd88a'); SH.push({ x, z, y: .6, sx: 50, sz: 50, a: 0 }); }
+      else { for (const [a, b, r] of [[-14, -8, .2], [0, -12, -.1], [14, -7, .3], [-7, 8, -.2]]) { const g = hqwModel('tombstone', 0); g.position.set(x + a, 0, z + b); g.rotation.y = r; M.add(g); }
+        const sc = hqwModel('scarecrow', 0); sc.position.set(x + 22, 0, z + 4); sc.rotation.y = -.5; M.add(sc); const pk = hqwModel('pumpkins', 0); pk.position.set(x - 20, 0, z + 12); M.add(pk); hqwPool(P, x, 1, z, 120, 'night', '#a35cff'); }
+    }
   }
   const hqwRoomNearEdge = (L, cx, cz) => { const p = L.plot; return cx < p.x + 4 || cz < p.z + 4 || cx > p.x + p.w - 4 || cz > p.z + p.d - 4; };
   // the name over the main garage door (a lit sign from tier 5)
@@ -706,7 +773,9 @@
       if (F.at !== 'wall' && F.h > 0) SH.push({ x: cx, z: cz, y: y + .5, sx: fp.w * HQC + 10, sz: fp.d * HQC + 10, a: 0 });
     }
   }
-  function hqwTrophies(L, f, M, TR) {
+  // the museum's empty plinths hold relics of the old world under glass until legendary trophies need the room
+  const HQW_RELIC = ['key', 'book', 'building', 'car', 'boot', 'gem', 'crown', 'skull', 'wave', 'heart', 'target', 'wrench', 'medal', 'flame'];
+  function hqwTrophies(L, f, M, TR, B) {
     const sp = hqwTrophySpots(L), list = hqwTrophyList(), leg = list.filter(q => (q.tier | 0) >= 3), rest = list.filter(q => (q.tier | 0) < 3), at = [];
     const mus = sp.museum.slice(), tro = sp.trophy.slice();
     for (const q of leg) { const s = mus.shift() || tro.shift(); if (s) at.push([q, s]); }
@@ -716,6 +785,11 @@
       if (!m || !m.isObject3D) { m = new THREE.Group(); const c = ['#c8803a', '#cfd6de', '#ffcc33', '#bff3ff'][cl(q.tier | 0, 0, 3)], a = new THREE.Mesh(hqwBoxGeo(10, 3, 10), hqwToon('#2a2d34')), b = new THREE.Mesh(hqwBoxGeo(5, 9, 5), hqwToon(c)); a.position.y = 1.5; b.position.y = 7.5; m.add(a, b); }
       if (s.big) m.scale.setScalar(1.35); m.position.set(s.x, s.y, s.z); m.rotation.y = s.a; M.add(m); TR.push({ q, x: s.x, y: s.y, z: s.z, f: s.f });
     }
+    if (B && typeof hqTrophyModel === 'function') mus.forEach((s, i) => {
+      if (s.f !== f || !s.big) return; const m = hqwCall(hqTrophyModel, HQW_RELIC[(i * 5 + Math.round(s.x)) % HQW_RELIC.length], 1 + (i % 2)); if (!m || !m.isObject3D) return;
+      m.scale.setScalar(1.1); m.position.set(s.x, s.y - 1, s.z); m.rotation.y = s.a + .4; M.add(m);
+      B.box('glass', s.x - 8, s.y - 1, s.z - 8, s.x + 8, s.y + 17, s.z + 8, '#d8f2ff'); B.box('plain', s.x - 8.5, s.y + 17, s.z - 8.5, s.x + 8.5, s.y + 18.5, s.z + 8.5, '#d9aa44');
+    });
   }
   function hqwCarMats() {
     if (HQW.cm) return HQW.cm;
@@ -733,6 +807,7 @@
         const pf = hqwFix('turntable', { w: 6, d: 6 }); pf.position.set(sx + s.w * HQC / 2, y, sz + s.d * HQC / 2); pf.userData.turn = 1; CR.plat.push(pf); grp.add(pf);
         beams.geo(hqwShapes().cone, M4(sx + s.w * HQC / 2, y + 34, sz + s.d * HQC / 2, 0, 0, 0, 52, 68, 52), '#ffffff'); hqwPool(P, sx + s.w * HQC / 2, y + 1.5, sz + s.d * HQC / 2, 150, 'always', '#fff2d8');
       } else if (f >= 0 || i < list.length) { const lc = s.f < 0 ? '#e8e2d0' : '#e3cd5e'; for (const [a, b, c2, d2] of [[0, 0, .1, s.d], [s.w - .1, 0, s.w, s.d], [0, s.a === 2 ? 0 : s.d - .1, s.w, s.a === 2 ? .1 : s.d]]) tmp.push([sx + a * HQC, sz + b * HQC, sx + c2 * HQC, sz + d2 * HQC, lc]); }
+      if (i === 0 && !list.length && s.k !== 'turn') hqwEmptyBay(s, grp, P, CR);   // no car yet: an inviting empty bay that leads to the dealer
       if (i >= list.length) return; const type = list[i], d = CARS[type], G = CV.geo[type]; if (!d || !G) return;
       const c = hqwSlotCar(s, type), paint = veh.paint && veh.paint[type] || d.cols[0], mods = (veh.mods && veh.mods[type] || []).filter(m => m !== 'glow'), out = f === 0 && hqLayRoom(L, s.x, s.z, 0) === 'yard';
       const e = { c, type, d, G, paint, i, s, turn: s.k === 'turn' }; let a = byT.get(type); if (!a) byT.set(type, a = []); a.push(e); CR.list.push(e);
@@ -758,6 +833,25 @@
       const T = { pm, tm, om, mir, d };
       arr.forEach((e, j) => { e.T = T; e.j = j; pm.setColorAt(j, col(e.paint)); if (mir) mir[0].setColorAt(j, col(e.paint)); hqwCarPose(e, e.c.ry, mtx, q4, v1, v2); });
     }
+  }
+  // the first bay before you own a car: a painted outline and "YOUR FIRST RIDE GOES HERE", two cones, a light on it
+  function hqwEmptyBay(s, grp, P, CR) {
+    const C = HQC, y = s.f * HQ_FH, w = s.w * C, d = s.d * C, cx = s.x * C + w / 2, cz = s.z * C + d / 2, along = s.a % 2;
+    const tex = HQW.bayTex || (HQW.bayTex = canvasTex(256, 448, g => {
+      g.strokeStyle = '#ffd23f'; g.lineWidth = 7; g.setLineDash([22, 14]); g.lineJoin = 'round';
+      g.beginPath(); g.moveTo(70, 400); g.lineTo(70, 120); g.quadraticCurveTo(70, 52, 128, 46); g.quadraticCurveTo(186, 52, 186, 120); g.lineTo(186, 400); g.closePath(); g.stroke(); g.setLineDash([]);
+      g.fillStyle = 'rgba(255,210,63,.9)'; for (const [x, yy] of [[58, 130], [198, 130], [58, 330], [198, 330]]) { g.fillRect(x - 8, yy - 26, 16, 52); }
+      g.font = "40px 'Lilita One', 'Arial Black', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 8; g.strokeStyle = '#14161c'; g.fillStyle = '#ffd23f';
+      for (const [t, yy] of [['YOUR', 180], ['FIRST RIDE', 228], ['GOES HERE', 276]]) { g.strokeText(t, 128, yy); g.fillText(t, 128, yy); }
+      g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(128, 300 + 62); g.lineTo(98, 320); g.lineTo(158, 320); g.fill();
+    }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w * .92, d * .94).rotateX(-Math.PI / 2), HQW.bayMat || (HQW.bayMat = hqwCut(basic(0xffffff, { map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 'bay')));
+    m.position.set(cx, y + .9, cz); m.rotation.y = s.a === 2 ? Math.PI : along ? (s.a === 1 ? Math.PI / 2 : -Math.PI / 2) : 0; if (along) m.scale.set(1, 1, 1);
+    m.userData.hqOwn = 1; m.renderOrder = 2; grp.add(m);
+    const fz = s.a === 2 ? s.z * C + 6 : s.z * C + d - 6;
+    for (const x of [s.x * C + 5, s.x * C + w - 5]) { const c = hqwProp('cone'); c.position.set(x, y, fz); grp.add(c); }
+    hqwPool(P, cx, y + 1.2, cz, 120, 'always', '#6a5a30', { sx: w + 30, sz: d + 30 });
+    CR.empty = { x: cx, z: cz, hw: w / 2, hd: d / 2, f: s.f };
   }
   // put one car's instances (and its reflection and mods) at its slot, turned to ry
   function hqwCarPose(e, ry, mtx, q4, v1, v2) {
@@ -810,7 +904,9 @@
       HQW.hemi.intensity = under ? .55 : lp(sea.b === 'summer' ? .7 : sea.b === 'winter' ? .6 : .64, .32 + cosy, nf);
       HQW.sun.color.set(nf > .5 ? 0x9ab0ff : { summer: 0xfff0d0, winter: 0xe8f0ff, fall: 0xffd8a8, spring: 0xfff8e8 }[sea.b]); HQW.sun.intensity = under ? .35 : lp(sea.b === 'summer' ? .85 : sea.b === 'winter' ? .55 : .7, .16, nf);
       const st = hqwStyle(HQW.L), wc = HQW.tmp2.set(st.w.id === 'win_board' ? '#3a332c' : st.w.c); if (sea.b === 'winter') wc.lerp(HQW.tmp.set('#f2f8ff'), .5);
-      hqwMat('win').color.copy(wc).lerp(hqwTint(HQW.t).clone().multiplyScalar(gen ? 1 : .7), nf); hqwMat('lit').color.set(0xb0b0b0).lerp(HQW.tmp.set(0xffffff), nf);
+      if (sea.f === 'christmas') wc.lerp(HQW.tmp.set('#ffd27a'), .45);   // warm windows all day at Christmas
+      const wn = sea.f === 'christmas' ? HQW.tmp.set('#ffc25a').clone() : sea.f === 'halloween' ? HQW.tmp.set('#ff9a3a').clone() : hqwTint(HQW.t).clone().multiplyScalar(gen ? 1 : .7);
+      hqwMat('win').color.copy(wc).lerp(wn, nf); hqwMat('lit').color.set(0xb0b0b0).lerp(HQW.tmp.set(0xffffff), nf);
       if (HQW.signMat) HQW.signMat.color.set(nf > .5 && hqwTier() >= 5 ? 0xffffff : 0xd8d8d8);
       HQW.stars.material.opacity = under ? 0 : cl((nf - .3) * 1.4, 0, 1); HQW.stars.visible = HQW.stars.material.opacity > 0;
       for (const g of [HQW.cur && HQW.cur.g, HQW.out]) if (g) g.traverse(m => { if (m.userData.glowSrc) m.material = nf > .45 && (lt.neon !== false || true) ? hqwGlowMat(m.userData.glowSrc) : m.userData.glowSrc; });
@@ -855,7 +951,7 @@
   function hqwBuildOut() {
     hqwDispose(HQW.out); const L = HQW.L, B = new HQWB(), M = new HQM(), P = [], SH = [], g = HQW.out = new THREE.Group(); g.userData.live = [];
     hqwOutside(L, B, M, P, SH);
-    for (const q of L.fx) if (q.f === 0 && hqLayRoom(L, q.x, q.z, 0) === 'yard') hqwFixture(q, L, M, B, P, HQW.outSt = []);
+    HQW.outSt = []; for (const q of L.fx) if (q.f === 0 && hqLayRoom(L, q.x, q.z, 0) === 'yard') hqwFixture(q, L, M, B, P, HQW.outSt);
     hqwFurniture(L, 0, M, P, SH, true);
     // the upper floors' shells and every roof (shown from outside on the ground floor, and in the construction show)
     const lid = HQW.lid = new THREE.Group(), BL = new HQWB(); for (const f of L.floors) if (f >= 0) hqwShell(L, f, BL, f >= 1, true); BL.out(lid); g.add(lid);
@@ -866,7 +962,7 @@
     hqwStructure(L, f, B, P);
     for (let k = 0; k < f; k++) hqwShell(L, k, B, true, true);   // the floors below, seen from outside, with their roofs
     for (const q of L.fx) if (q.f === f && !(f === 0 && hqLayRoom(L, q.x, q.z, 0) === 'yard')) hqwFixture(q, L, M, B, P, ST);
-    hqwFurniture(L, f, M, P, SH, false); hqwTrophies(L, f, M, TR); hqwCars(L, f, g, P, SH, CR);
+    hqwFurniture(L, f, M, P, SH, false); hqwTrophies(L, f, M, TR, B); hqwCars(L, f, g, P, SH, CR);
     if (f < 0) B.box('plain', -3000, f * HQ_FH - 10, -3000, 3000, f * HQ_FH - 9, 3000, '#211d18', { f: 't' });
     B.out(g); M.out(g, g.userData.live);
     return { f, g, pools: P, sh: SH, st: ST, tr: TR, cars: CR };
@@ -882,7 +978,7 @@
   }
   function hqwBuildAll() {
     HQW.need = false; HQW.ver++; HQW.grid = {};
-    HQW.L = hqLay(hqwTier()); for (const [, q] of HQW.fl) hqwDispose(q.g); HQW.fl.clear(); HQW.cur = null;
+    HQW.L = hqLay(hqwTier()); for (const [, q] of HQW.fl) hqwDispose(q.g); HQW.fl.clear(); HQW.cur = null; HQW.gkey = ''; HQW.gt = 0;
     hqwBuildOut(); hqwShowFloor(HQW.L.floors.includes(HQW.f) ? HQW.f : 0); HQW.ver++; HQW.grid = {};
     if (HQW.L.floors.indexOf(hqAvatar.f) < 0) { hqAvatar.f = 0; hqwSpawn(); }
     const G = hqwGrid(hqAvatar.f); if (hqwHit(G, hqAvatar.x, hqAvatar.z, 6)) hqwUnstick(G);
@@ -900,7 +996,19 @@
     const lg = [mk(5, 14, 5, look.legs, 7, -3), mk(5, 14, 5, look.legs, 7, 3)], body = mk(12, 14, 8, look.top, 21); mk(10, 10, 10, look.skin, 33); mk(10.6, 3.5, 10.6, look.hair, 38.5); mk(2, 2, 1, '#14161c', 34, -2).position.z = 5; mk(2, 2, 1, '#14161c', 34, 2).position.z = 5;
     return { g, pose(a, t) { const s = a === 'walk' || a === 'run' ? Math.sin(t * (a === 'run' ? 15 : 10)) * .55 : 0; lg[0].rotation.x = s; lg[1].rotation.x = -s; g.position.y += a === 'sit' ? -6 : 0; body.rotation.x = a === 'run' ? .15 : 0; } };
   }
-  function hqwSpawn() { const L = HQW.L, s = L.spawn, cx = Math.floor(s[0]); let z = Math.floor(s[1]); while (z > L.plot.z && !hqwIndoor(hqLayRoom(L, cx, z - 1, 0)) && !hqwIndoor(hqLayRoom(L, cx - 1, z - 1, 0))) z--; z = Math.min(Math.floor(s[1]), z + 3);
+  // where you come in: just inside the main garage door (the roll door nearest the gate), facing the street, with the
+  // cutaway open, so the first thing you see is the inside; outside = true: on the drive in front of it (the old way)
+  function hqwSpawn(outside) { if (!outside && hqwSpawnIn()) return; hqwSpawnOut(); }
+  function hqwSpawnIn() {
+    const L = HQW.L, A = hqAvatar, sx = L.spawn[0], ds = L.doors.filter(d => d.k === 'roll' && d.f === 0 && d.o === 'h').sort((a, b) => Math.abs(a.x + a.w / 2 - sx) - Math.abs(b.x + b.w / 2 - sx));
+    const d = ds[0]; if (!d) return false; const G = hqwGrid(0), mx = Math.floor(d.x + d.w / 2);
+    for (let dz = 1; dz <= 4; dz++) for (const dx of [0, -1, 1, -2, 2]) {
+      const cx = mx + dx, cz = d.z - dz, x = (cx + .5) * HQC, z = (cz + .5) * HQC; if (!hqwIndoor(hqLayRoom(L, cx, cz, 0)) || !hqwPass(G, cx, cz) || hqwHit(G, x, z, 7)) continue;
+      A.x = x; A.z = z; A.f = 0; A.a = 0; HQW.path = null; HQW.sit = null; return true;
+    }
+    return false;
+  }
+  function hqwSpawnOut() { const L = HQW.L, s = L.spawn, cx = Math.floor(s[0]); let z = Math.floor(s[1]); while (z > L.plot.z && !hqwIndoor(hqLayRoom(L, cx, z - 1, 0)) && !hqwIndoor(hqLayRoom(L, cx - 1, z - 1, 0))) z--; z = Math.min(Math.floor(s[1]), z + 3);
     hqAvatar.x = s[0] * HQC; hqAvatar.z = (z + .5) * HQC; hqAvatar.f = 0; hqAvatar.a = Math.PI; HQW.path = null; HQW.sit = null; }
   function hqwHit(G, x, z, r) {
     for (let i = Math.floor((x - r) / 40); i <= Math.floor((x + r) / 40); i++) for (let j = Math.floor((z - r) / 40); j <= Math.floor((z + r) / 40); j++) {
@@ -963,16 +1071,19 @@
   }
   function hqwCamSnap() { const T = hqwCamTarget(), C2 = HQW.cv; C2.x = T.x; C2.z = T.z; C2.y = T.y; C2.dist = T.dist; C2.pitch = T.pitch; }
   function hqwCam(dt) {
-    const T = hqwCamTarget(), C2 = HQW.cv, k = 1 - Math.exp(-dt * (HQW.focus ? 4200 / (HQW.focus.ms || 700) : 6));
+    if (HQW.intro > 0 && ((HQW.intro -= dt) <= 0 || hqwInputVec() || HQW.focus || HQW.path)) HQW.intro = 0;
+    const T = hqwCamTarget(), C2 = HQW.cv, k = 1 - Math.exp(-dt * (HQW.focus ? 4200 / (HQW.focus.ms || 700) : HQW.intro > 0 ? 2.4 : 6));
     C2.x = lp(C2.x, T.x, k); C2.z = lp(C2.z, T.z, k); C2.y = lp(C2.y, T.y, k); C2.dist = lp(C2.dist, T.dist, k); C2.pitch = lp(C2.pitch, T.pitch, k);
     if (!HQW.show) C2.yaw += angD(C2.yaw, -Math.PI / 2) * k;
     // the outside lid (upper floors' shells and the roofs) shows when you are outdoors on the ground, or looking at the whole place
-    const A = hqAvatar, out = T.out || (HQW.focus && HQW.focus.all) || HQW.show;
+    const A = hqAvatar, out = T.out || (HQW.focus && HQW.focus.all) || HQW.show; HQW.outView = !!out;
     if (HQW.lid) HQW.lid.visible = !!(out && (HQW.f === 0 || HQW.show || (HQW.focus && HQW.focus.all)));
   }
   function hqwPlaceCam() {
     const C2 = HQW.cv, cam = HQW.cam, fx = Math.cos(C2.yaw), fz = Math.sin(C2.yaw), a = innerWidth / innerHeight;
-    if (HQW.aspect !== a) { HQW.aspect = a; cam.aspect = a; cam.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; cam.updateProjectionMatrix(); }
+    if (HQW.aspect !== a) { HQW.aspect = a; cam.aspect = a; cam.fov = a < 1 ? 2 * Math.atan(Math.tan(24 * Math.PI / 180) / Math.pow(a, .6)) * 180 / Math.PI : 48; cam.updateProjectionMatrix();
+      const h = 10 * Math.tan(cam.fov * Math.PI / 360), w = h * a; HQW.band.position.set(0, h * .62, -10); HQW.band.scale.set(w * 2, h * .76, 1); const ms = Math.min(w, h) * .62; HQW.moon.position.set(-w * .32, h * .7, -9.9); HQW.moon.scale.set(ms, ms, 1); }
+    { const hw = hqwSea().f === 'halloween' && HQW.f >= 0 && !HQW.show && (HQW.outView || C2.dist > 420), k = hw ? cl((HQW.nf - .15) * 1.4, 0, 1) : 0; HQW.band.visible = HQW.moon.visible = k > .01; HQW.band.material.opacity = k; HQW.moon.material.opacity = k; }
     cam.position.set(C2.x - fx * C2.dist * Math.cos(C2.pitch), C2.y + C2.dist * Math.sin(C2.pitch), C2.z - fz * C2.dist * Math.cos(C2.pitch)); cam.lookAt(C2.x, C2.y, C2.z);
     cam.updateMatrixWorld();
     const fo = HQW.focus, cx = fo ? fo.x : hqAvatar.x, cz = fo ? fo.z : hqAvatar.z, on = !HQW.show && !(fo && fo.all) ? 1 : 0;
@@ -1066,11 +1177,14 @@
     try { if (car) garSel = car; } catch (e) {}
     if (typeof openMeta === 'function') hqwCall(openMeta, 'garage', 'sTitle'); else if (typeof hqPanel === 'function') hqwCall(hqPanel, 'garage', car);
   }
+  // the car dealer (the shop's garage tab) over the headquarters; closing it comes back here (85-menu.js shows #hqUi again)
+  function hqwDealer() { if (typeof openShopUI === 'function') hqwCall(openShopUI, 'garage', 'hqUi'); }
   function hqwStationAct(s) {
     const k = s.k, spot = { x: s.x, z: s.z, f: s.f };
     if (k === 'paint_station') return { label: 'Customise', icon: 'spray', act: hqwPaintStation };
     if (k === 'radio') return { label: 'Radio', icon: 'radio', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'missions') };
-    if (k === 'storage_rack' || k === 'vault') return { label: 'Storage', icon: 'box', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'inventory') };
+    if (k === 'storage_rack' || k === 'vault' || k === 'crates') return { label: 'Storage', icon: 'box', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'inventory') };
+    if (k === 'armory') return { label: 'Armory', icon: 'gun', act: () => { if (typeof openShopUI === 'function') hqwCall(openShopUI, 'guns', 'hqUi'); } };
     if (k === 'generator') return { label: 'Lights', icon: 'bolt', act: () => hqwCall(typeof hqPanel === 'function' ? hqPanel : null, 'decorate', 'light') };
     if (k === 'planter') return { label: 'Garden', icon: 'leaf', act: () => hqwCall(typeof hqActivity === 'function' ? hqActivity : null, 'garden', spot) };
     if (k === 'court') return { label: 'Shoot hoops', icon: 'ball', act: () => hqwCall(typeof hqActivity === 'function' ? hqActivity : null, 'hoops', spot) };
@@ -1095,6 +1209,7 @@
     if (cur) {
       for (const e of cur.cars.list) { const c = e.c, hl = (c.along === 'z' || e.turn ? c.wid : c.len) / 2, hd = (c.along === 'z' || e.turn ? c.len : c.wid) / 2; take(box(c.x, c.z, hl, hd), 16, { key: 'c' + e.type, label: (CARS[e.type] || {}).name || e.type, icon: 'car', act: () => hqwCarAct(e.type) }); }
       for (const s of cur.st) { const a = hqwStationAct(s); if (a) take(box(s.x, s.z, s.hw, s.hd), 16, Object.assign({ key: 's' + s.k + s.x + s.z }, a)); }
+      const eb = cur.cars.empty; if (eb) take(box(eb.x, eb.z, eb.hw, eb.hd), 14, { key: 'dealer', label: 'Get your first ride', icon: 'car', act: hqwDealer });
       for (const q of cur.tr) take(box(q.x, q.z, 6, 6), 14, { key: 't' + q.q.id, label: q.q.name || 'Trophy', icon: 'trophy', act: () => hqwDialog(q.q.name || 'Trophy', `<p>${typeof esc === 'function' ? esc(q.q.text || '') : q.q.text || ''}</p><p style="opacity:.75">Earned ${q.q.date ? new Date(q.q.date).toLocaleDateString() : 'on the road'}</p>`) });
     }
     if (f === 0 && HQW.outSt) for (const s of HQW.outSt) { const a = hqwStationAct(s); if (a) take(box(s.x, s.z, s.hw, s.hd), 16, Object.assign({ key: 's' + s.k + s.x + s.z }, a)); }
@@ -1109,7 +1224,8 @@
   /* ---------- survivors (LIFE) in this scene ---------- */
   function hqWorldAdd(obj, o) { if (!HQW.sc || !obj) return; o = o || {}; HQW.sc.add(obj); const n = { obj, id: o.npc !== undefined ? o.npc : o.id, f: o.f | 0 }; HQW.npcs.push(n); obj.visible = n.f === HQW.f; return n; }
   function hqWorldRemove(obj) { const i = HQW.npcs.findIndex(n => n.obj === obj); if (i >= 0) HQW.npcs.splice(i, 1); if (obj && obj.parent) obj.parent.remove(obj); }
-  function hqWorldInfo() { const m = X && X.renderer.info.memory; return { calls: HQW.info.calls, tris: HQW.info.tris, geos: m && m.geometries, texs: m && m.textures, floor: HQW.f, tier: hqwTier(), fps: HQW.fps }; }
+  function hqWorldInfo() { const m = X && X.renderer.info.memory; return { calls: HQW.info.calls, tris: HQW.info.tris, geos: m && m.geometries, texs: m && m.textures, floor: HQW.f, tier: hqwTier(), fps: HQW.fps,
+    stepMs: +(HQW.stepA || 0).toFixed(3), lifeMs: +(HQW.lifeA || 0).toFixed(3), drawMs: +(HQW.cpuA || 0).toFixed(3), dyn: X && X.dyn, cap30: !!(X && X.cap30), pr: X && X.renderer.getPixelRatio() }; }
 
   /* ---------- the build-mode ghost ---------- */
   function hqSetPreview(o) {
@@ -1125,7 +1241,44 @@
   }
   // decorate's try-before-you-buy: kind 'wall'|'floor' (room) or 'door'|'win'|'ext', id; null ends the preview
   function hqPreviewSurf(kind, room, id) { const v = id ? { kind, room, id } : null; if (JSON.stringify(v) === JSON.stringify(HQW.pv || null)) return; HQW.pv = v; hqRebuild('surf'); }
-  function hqWorldGarden(list) { HQW.garden = list || []; }
+  /* ---------- the garden: what LIFE planted, growing in the planters (slot i = the i-th planter: the yard beds, then the
+     greenhouse, then the roof). Rebuilt when the plants change stage; LIFE's hqGarden() is read every few seconds. ---------- */
+  const hqwPlanters = L => L.fx.filter(q => q.k === 'planter').sort((a, b) => a.f - b.f || a.z - b.z || a.x - b.x);
+  function hqWorldGarden(list) { HQW.garden = Array.isArray(list) ? list : []; HQW.gt = 4; hqwGardenBuild(); }
+  function hqwGardenTick(dt) {
+    if ((HQW.gt = (HQW.gt || 0) - dt) <= 0) { HQW.gt = 4; if (typeof hqGarden === 'function') { const l = hqwCall(hqGarden); if (Array.isArray(l)) HQW.garden = l; } hqwGardenBuild(); }
+    hqwGardenVis();
+  }
+  function hqwGardenVis() { if (HQW.gardenG) for (const c of HQW.gardenG.children) c.visible = !HQW.show && (c.userData.f === HQW.f || (c.userData.yard && HQW.f > 0)); }
+  function hqwPlant(B, id, x, y, z, k, ready, c, i) {
+    const S2 = hqwShapes(), g = (a, b) => a + (b - a) * k, stem = '#4a8a3a', leaf = i % 2 ? '#5aa84a' : '#4f9c42', a = i * 1.7;
+    if (k < .22) { B.geo('plain', S2.cyl, M4(x, y + 1.6, z, 0, 0, 0, .35, 3.2, .35), stem); for (const s of [-1, 1]) B.geo('plain', S2.ico, M4(x + s * 1.2, y + 3.2, z, 0, a, s * .5, 1.5, .5, 1), leaf); return; }
+    if (id === 'bamboo') { const h = g(10, 38); for (let j = 0; j < 3; j++) { const ox = (j - 1) * 2.2, hh = h * (1 - j * .15); B.geo('plain', S2.cyl, M4(x + ox, y + hh / 2, z + (j % 2) * 1.5, 0, 0, (j - 1) * .06, .9, hh, .9), '#8fd14f'); for (let r = 6; r < hh; r += 7) B.geo('plain', S2.cyl, M4(x + ox, y + r, z + (j % 2) * 1.5, 0, 0, 0, 1.1, .7, 1.1), '#6aa83a'); B.geo('plain', S2.ico, M4(x + ox + 2, y + hh - 2, z, 0, a + j, .6, 3.2, .6, 1.4), leaf); } return; }
+    if (id === 'sunflower') { const h = g(8, 30); B.geo('plain', S2.cyl, M4(x, y + h / 2, z, 0, 0, 0, .6, h, .6), stem); for (const s of [-1, 1]) B.geo('plain', S2.ico, M4(x + s * 2.4, y + h * .45, z, 0, a, s * .7, 3, .6, 1.8), leaf);
+      if (k > .5) { const r = g(1, 6); B.geo('plain', S2.cyl, M4(x, y + h, z + .6, Math.PI / 2 - .3, 0, 0, r * 1.6, .8, r * 1.6), '#ffd23f'); B.geo('plain', S2.cyl, M4(x, y + h, z + 1.1, Math.PI / 2 - .3, 0, 0, r * .8, 1, r * .8), '#6a4020'); } else B.geo('plain', S2.ico, M4(x, y + h + 1, z, 0, 0, 0, 1.6, 2, 1.6), '#7ab84a'); return; }
+    if (id === 'glowshroom') { const s = g(1.6, 5.5); B.geo('plain', S2.cyl, M4(x, y + s * .7, z, 0, 0, 0, s * .32, s * 1.4, s * .32), '#e8f4f0'); B.geo('lit', S2.dome, M4(x, y + s * 1.35, z, 0, a, 0, s, s * .7, s), ready ? '#7dffff' : '#4dfcff'); if (k > .5) B.geo('lit', S2.dome, M4(x + s, y + s * .5, z + 1, 0, 0, 0, s * .5, s * .35, s * .5), '#4dfcff'); return; }
+    // herbs, tomatoes, cotton: a leafy bush (with fruit or bolls once it is half grown)
+    const r = id === 'herbs' ? g(2.2, 5) : g(2.4, 6), h = id === 'herbs' ? r * 1.1 : r * 1.6;
+    B.geo('plain', S2.cyl, M4(x, y + h * .4, z, 0, 0, 0, .5, h * .8, .5), stem); B.geo('plain', S2.ico1, M4(x, y + h, z, 0, a, 0, r, r * .85, r), id === 'herbs' ? c : leaf);
+    if (id === 'herbs') { B.geo('plain', S2.ico, M4(x + r * .6, y + h * .7, z + r * .4, 0, a, 0, r * .6, r * .5, r * .6), '#7fd46a'); return; }
+    if (k > .5) { const n = Math.round(g(1, 5)); for (let j = 0; j < n; j++) { const b = a + j * 2.4, rr = r * .9; B.geo('plain', S2.sph, M4(x + Math.cos(b) * rr, y + h + Math.sin(j * 1.3) * r * .5, z + Math.sin(b) * rr, 0, 0, 0, id === 'cotton' ? 1.6 : 1.3, id === 'cotton' ? 1.4 : 1.3, id === 'cotton' ? 1.6 : 1.3), c); } }
+  }
+  function hqwGardenBuild() {
+    if (!HQW.sc || !HQW.L) return; const L = HQW.L, P = hqwPlanters(L), list = HQW.garden || [];
+    const key = L.t + '|' + list.map(q => q.slot + ':' + q.plant + ':' + Math.min(4, Math.floor((q.k || 0) * 5)) + (q.ready ? 'r' : '')).join(',');
+    if (key === HQW.gkey && HQW.gardenG && HQW.gardenG.parent) return; HQW.gkey = key;
+    if (HQW.gardenG) hqwDispose(HQW.gardenG); const G = HQW.gardenG = new THREE.Group(), byF = new Map();
+    for (const q of list) {
+      const pl = P[q.slot]; if (!pl) continue; let B = byF.get(pl.f); if (!B) byF.set(pl.f, B = new HQWB());
+      const len = (pl.r % 2 ? pl.d : pl.w) * HQC, n = Math.max(1, Math.floor((len - 6) / 11)), cx = (pl.x + pl.w / 2) * HQC, cz = (pl.z + pl.d / 2) * HQC, y = pl.f * HQ_FH + 8.4, ax = pl.r % 2 ? [0, 1] : [1, 0];
+      for (let i = 0; i < n; i++) { const u = ((i + .5) / n - .5) * (len - 8); hqwPlant(B, q.plant, cx + ax[0] * u, y, cz + ax[1] * u, cl(q.k || 0, 0, 1), !!q.ready, q.c || '#5fbf5a', i); }
+      if (q.ready) B.geo('lit', hqwShapes().ico, M4(cx, y + 34, cz, 0, .5, 0, 3, 4.5, 3), '#ffd23f');   // ready to harvest: a little gold marker over the bed
+    }
+    for (const [f, B] of byF) { const g = new THREE.Group(); g.userData.f = f; g.userData.yard = f === 0; B.out(g); g.traverse(m => { if (m.isMesh) m.material = hqwMatNC(m.userData.hqk || 'plain'); }); G.add(g); }
+    HQW.sc.add(G); hqwGardenVis();
+  }
+  // plants stand above the cutaway's stub height: the same look without the cut, so they never show as dark caps
+  function hqwMatNC(k) { const K = 'nc:' + k; let m = HQW.mats[K]; if (m) return m; const b = hqwMat(k); m = b.clone(); m.onBeforeCompile = () => {}; m.customProgramCacheKey = () => 'hqnc' + k; return (HQW.mats[K] = m); }
   function hqWorldScene() { return HQW.sc; }
 
   /* ---------- the scene (made once, kept between visits: only the buildings are rebuilt) ---------- */
@@ -1137,6 +1290,15 @@
     HQW.cutU = { value: new THREE.Vector4() }; HQW.cutH = { value: new THREE.Vector3() };
     HQW.tc = new THREE.Color(); HQW.tmp = new THREE.Color(); HQW.tmp2 = new THREE.Color(); HQW.sky = new THREE.Color(); HQW.fl = new Map(); HQW.keys = new Set(); HQW.t = 0;
     hqwInstanced();
+    // Halloween nights: a purple sky band over the top of the view with a big moon in it (the camera looks down, so the
+    // real sky never shows: this rides on the camera, drawn over the far haze)
+    sc.add(HQW.cam);
+    const band = HQW.band = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { transparent: true, depthTest: false, depthWrite: false, fog: false, opacity: 0,
+      map: canvasTex(64, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(34,16,52,.96)'); q.addColorStop(.45, 'rgba(42,22,62,.7)'); q.addColorStop(1, 'rgba(42,24,56,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; const R = mulberry(77); for (let i = 0; i < 26; i++) g.fillRect(R() * w, R() * h * .5, 1, 1); }) }));
+    const moon = HQW.moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), basic(0xffffff, { transparent: true, depthTest: false, depthWrite: false, fog: false, opacity: 0,
+      map: canvasTex(128, 128, g => { const q = g.createRadialGradient(64, 64, 20, 64, 64, 64); q.addColorStop(0, 'rgba(255,220,150,.55)'); q.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#fff1cf'; g.beginPath(); g.arc(64, 64, 30, 0, 7); g.fill(); g.fillStyle = 'rgba(205,180,140,.55)'; for (const [x, y, r] of [[54, 56, 6], [74, 70, 8], [70, 50, 4], [52, 76, 3.5]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }) }));
+    band.renderOrder = 8; moon.renderOrder = 9; band.visible = moon.visible = false; band.frustumCulled = moon.frustumCulled = false; HQW.cam.add(band, moon);
     const mk = HQW.mk = new THREE.Mesh(new THREE.RingGeometry(6, 8.5, 24).rotateX(-Math.PI / 2), basic(0xffffff, { transparent: true, opacity: .8, depthWrite: false })); mk.visible = false; mk.renderOrder = 4; sc.add(mk);
     const typing = e => e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
     addEventListener('keydown', e => { if (HQW.on && !typing(e)) { HQW.keys.add(e.code); if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') hqwKeyAct(); } });
@@ -1152,7 +1314,7 @@
 
   /* ---------- the construction show: scaffolds go up, dust, the new tier rises, a slow turn around the place ---------- */
   function hqShowConstruction(from, to, skip, done) {
-    const fin = () => { const S0 = HQW.show; HQW.show = null; HQW.tov = null; HQW.focus = null; if (S0 && S0.props) { HQW.sc.remove(S0.props); } if (HQW.out) HQW.out.scale.y = 1; for (const [, e] of HQW.fl) e.g.scale.y = 1; hqwBuildAll(); hqwCamSnap(); const d = S0 ? S0.done : done; if (S0) S0.done = null; if (d) hqwCall(d); };
+    const fin = () => { const S0 = HQW.show; HQW.show = null; HQW.tov = null; HQW.focus = null; if (S0 && S0.props) { hqwPropsGone(S0.props); } if (HQW.out) HQW.out.scale.y = 1; for (const [, e] of HQW.fl) e.g.scale.y = 1; hqwBuildAll(); hqwCamSnap(); const d = S0 ? S0.done : done; if (S0) S0.done = null; if (d) hqwCall(d); };
     if (!HQW.on || !HQW.sc) { if (done) hqwCall(done); return; }
     if (skip) { if (HQW.show) { if (done) HQW.show.done = done; } else HQW.show = { done }; fin(); return; }
     if (HQW.show) fin();
@@ -1160,18 +1322,31 @@
     HQW.tov = from; HQW.f = 0; hqAvatar.f = 0; hqwBuildAll(); HQW.path = null; HQW.sit = null;
     // scaffolds and building stuff where the new rooms go
     const props = new THREE.Group(), R = mulberry(from * 31 + to), put = (k, x, z, y, a, s) => { const m = hqwProp(k); m.position.set(x, y || 0, z); m.rotation.y = a || 0; if (s) m.scale.setScalar(s); m.userData.y0 = y || 0; m.userData.k = k; props.add(m); return m; };
-    let n = 0;
+    // full-height scaffolding with a safety net round every new or bigger room (big enough to read from the show's camera),
+    // and building stuff and dust clouds at twice the size of the furniture props
+    let n = 0; const SB = new HQWB(), wood = '#b07a45', pole = '#c8ccd2', y2 = '#e8a020';
+    const scaff = (ax, az, bx, bz, y, h, out) => {   // a run of scaffold along a wall from (ax, az) to (bx, bz), standing `out` units off it
+      const len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, nx = uz * out, nz = -ux * out, m = Math.max(1, Math.round(len / 40));
+      const at = (u, o) => [ax + ux * u + nx * o, az + uz * u + nz * o];
+      for (let i = 0; i <= m; i++) for (const o of [.35, 1]) { const [px, pz] = at(i * len / m, o); SB.box('plain', px - 1.6, y, pz - 1.6, px + 1.6, y + h, pz + 1.6, pole); }
+      for (let ly = 22; ly < h; ly += 26) { for (let i = 0; i < m; i++) { const [p0x, p0z] = at(i * len / m, .35), [p1x, p1z] = at((i + 1) * len / m, 1); SB.box('plank', Math.min(p0x, p1x) - 1, y + ly, Math.min(p0z, p1z) - 1, Math.max(p0x, p1x) + 1, y + ly + 2.4, Math.max(p0z, p1z) + 1, wood, { top: '#c08a55' }); }
+        const [r0x, r0z] = at(0, 1.05), [r1x, r1z] = at(len, 1.05); SB.box('plain', Math.min(r0x, r1x) - .8, y + ly + 10, Math.min(r0z, r1z) - .8, Math.max(r0x, r1x) + .8, y + ly + 11.6, Math.max(r0z, r1z) + .8, y2); }
+      const [n0x, n0z] = at(0, 1.12), [n1x, n1z] = at(len, 1.12); SB.box('glass', Math.min(n0x, n1x) - .4, y + 4, Math.min(n0z, n1z) - .4, Math.max(n0x, n1x) + .4, y + h - 4, Math.max(n0z, n1z) + .4, '#3fbf6a');
+    };
     for (const id in L2.rooms) for (const f in L2.rooms[id]) {
       if (L1.rooms[id] && L1.rooms[id][f] && JSON.stringify(L1.rooms[id][f]) === JSON.stringify(L2.rooms[id][f])) continue;
-      for (const r of L2.rooms[id][f]) { if (n > 26) break; const y = +f * HQ_FH, x0 = r[0] * C, z0 = r[1] * C, x1 = (r[0] + r[2]) * C, z1 = (r[1] + r[3]) * C;
-        if (y >= 0) { put('scaffold', x1 + 10, (z0 + z1) / 2, y, Math.PI / 2); put('scaffold', (x0 + x1) / 2, z1 + 10, y, 0); n += 2; }
-        put(['crate', 'cone', 'plank', 'toolbox', 'tarp'][n % 5], lp(x0, x1, R()), z1 + 30 + R() * 20, Math.max(0, y), R() * 6); put('dust', (x0 + x1) / 2, (z0 + z1) / 2, Math.max(0, y), 0, 1.4); n += 2; }
+      for (const r of L2.rooms[id][f]) { if (n > 30) break; const y = +f * HQ_FH, x0 = r[0] * C, z0 = r[1] * C, x1 = (r[0] + r[2]) * C, z1 = (r[1] + r[3]) * C;
+        if (y >= 0) { scaff(x0, z1, x1, z1, y, HQ_FH + 14, 26); scaff(x1, z1, x1, z0, y, HQ_FH + 14, 26); scaff(x0, z0, x0, z1, y, HQ_FH + 14, 26); n += 3; }
+        for (let k = 0; k < 2; k++) put(['crate', 'cone', 'plank', 'toolbox', 'tarp'][(n + k) % 5], lp(x0, x1, R()), z1 + 44 + R() * 30, Math.max(0, y), R() * 6, 2.2);
+        put('dust', (x0 + x1) / 2, (z0 + z1) / 2, Math.max(0, y), 0, 3.2); n += 2; }
     }
+    if (SB.b.size) { const sg = new THREE.Group(); SB.out(sg); sg.userData.y0 = 0; sg.userData.k = 'scaff'; sg.userData.own = 1; props.add(sg); }
     HQW.sc.add(props);
     const P = L2.plot, dist = Math.max(P.w * .8, P.d * 1.25) * C * 1.05 + 260;
     HQW.focus = { x: (P.x + P.w / 2) * C, z: (P.z + P.d / 2) * C - dist * .12, y: 10, dist, pitch: .84, ms: 900, all: true };
     HQW.show = { t: 0, D: 7, from, to, done, props, sw: false };
   }
+  function hqwPropsGone(g) { if (!g) return; HQW.sc.remove(g); for (const c of g.children) if (c.userData.own) hqwDispose(c); }
   function hqwShowStep(dt) {
     const S0 = HQW.show; if (!S0 || !S0.props) return; S0.t += dt; const k = S0.t / S0.D;
     HQW.cv.yaw = -Math.PI / 2 + Math.sin(Math.min(1, k) * Math.PI) * .55;
@@ -1180,19 +1355,22 @@
       else m.position.y = u.y0 - (1 - up) * 90 - dn * 120; }
     if (k > .45 && !S0.sw) { S0.sw = true; HQW.tov = null; hqwBuildAll(); S0.rise = 0; if (typeof SFX === 'function') hqwCall(SFX, 'ui'); }
     if (S0.sw) { const r = cl((k - .45) / .3, 0, 1), e = r < 1 ? 1 - Math.pow(1 - r, 3) * Math.cos(r * 5) * 1 : 1, s = Math.max(.02, Math.min(1.08, e)); if (HQW.cur) HQW.cur.g.scale.y = s; if (HQW.lid) HQW.lid.scale.y = s; }
-    if (k >= 1) { const d = S0.done; S0.done = null; HQW.sc.remove(S0.props); HQW.show = null; HQW.focus = null; if (HQW.cur) HQW.cur.g.scale.y = 1; if (HQW.lid) HQW.lid.scale.y = 1; hqwSpawn(); if (d) hqwCall(d); }
+    if (k >= 1) { const d = S0.done; S0.done = null; hqwPropsGone(S0.props); HQW.show = null; HQW.focus = null; if (HQW.cur) HQW.cur.g.scale.y = 1; if (HQW.lid) HQW.lid.scale.y = 1; hqwSpawn(); if (d) hqwCall(d); }
   }
 
   /* ---------- every frame ---------- */
   function hqWorldStep(dt) {
     if (HQW.wait && typeof THREE === 'object' && X && X.renderer) hqWorldEnter();
-    if (!HQW.on) return; dt = Math.min(.1, dt || 0); HQW.t += dt;
+    if (!HQW.on) return; const t0 = performance.now(); dt = Math.min(.1, dt || 0); HQW.t += dt; hqwStepIn(dt); const t1 = performance.now();
+    HQW.stepMs = t1 - t0; HQW.stepA = HQW.stepA ? HQW.stepA * .95 + HQW.stepMs * .05 : HQW.stepMs;
+  }
+  function hqwStepIn(dt) {
     if (HQW.need && !HQW.show) { const f = HQW.f; hqwBuildAll(); if (f !== HQW.f) hqwShowFloor(f); }
     const H = hqwHQ();
     if (HQW.show) hqwShowStep(dt);
     else if (H.mode === 'walk' && !HQW.fade) { hqwMove(dt); if ((HQW.nt = (HQW.nt || 0) - dt) <= 0) { HQW.nt = .12; hqwNear(); } }
     else { hqAvatar.anim = HQW.sit ? 'sit' : 'idle'; if (H.mode !== 'walk' && HQW.pk) hqwPrompt(null); }
-    if (typeof hqLifeStep === 'function') hqwCall(hqLifeStep, dt);
+    if (typeof hqLifeStep === 'function') { const t0 = performance.now(); hqwCall(hqLifeStep, dt); HQW.lifeMs = performance.now() - t0; HQW.lifeA = HQW.lifeA ? HQW.lifeA * .95 + HQW.lifeMs * .05 : HQW.lifeMs; }
     hqwCam(dt);
   }
   function hqwFrame(dt) {
@@ -1211,29 +1389,42 @@
   }
   function hqWorldRender(dt) {
     if (!HQW.on || !HQW.sc || !X || !X.renderer) return;
+    const now = performance.now();
+    // a full-screen menu over the headquarters (the paint shop, the dealer): the last frame stays on screen
+    if (typeof menuCover === 'function' && menuCover()) { HQW.lastR = 0; return; }
+    // Low graphics, the battery saver or a struggling phone on Auto: a steady 30 fps (every other screen refresh)
     if (X.cap30 && (HQW.odd = !HQW.odd)) return;
-    dt = Math.min(.1, dt || .016); const t0 = performance.now();
-    hqwFrame(dt); hqwPlaceCam(); hqwLight(dt); if ((HQW.pc = (HQW.pc || 0) + 1) % (hqwQ() ? 1 : 2) === 0) hqwParticles();
+    dt = HQW.lastR ? Math.min(.1, (now - HQW.lastR) / 1000) : Math.min(.1, dt || .016); HQW.lastR = now;
+    hqwFrame(dt); hqwPlaceCam(); hqwLight(dt); if ((HQW.pc = (HQW.pc || 0) + 1) % (hqwQ() ? 1 : 2) === 0) hqwParticles(); hqwGardenTick(dt);
     const r = X.renderer, ar = r.info.autoReset; r.info.autoReset = false; r.info.reset();
     r.render(HQW.sc, HQW.cam); HQW.info.calls = r.info.render.calls; HQW.info.tris = r.info.render.triangles; r.info.autoReset = ar;
-    // fps and a lower resolution when frames run slow (the city's rule, simplified)
-    const ms = 1000 * dt; HQW.ms = HQW.ms ? HQW.ms * .94 + ms * .06 : 16; HQW.fps = Math.round(1000 / HQW.ms); HQW.cpu = performance.now() - t0;
-    if (HQW.ms > 26 && X.dyn > (X.minDyn || .6) && HQW.t - (HQW.adj || 0) > 4) { if ((HQW.slow = (HQW.slow || 0) + dt) > 2) { X.dyn = Math.max(X.minDyn || .6, X.dyn - .1); HQW.adj = HQW.t; HQW.slow = 0; if (X.resize) X.resize(); } } else HQW.slow = 0;
+    HQW.cpu = performance.now() - now; HQW.cpuA = HQW.cpuA ? HQW.cpuA * .95 + HQW.cpu * .05 : HQW.cpu;
+    // the city's rule (render3 in 77-actors.js): lower the resolution after 2 s of slow frames (at least 4 s after the last
+    // change), raise it again after 8 s with room to spare (not within 30 s of a drop); on Auto, a phone still slow at the
+    // lowest resolution settles on 30 fps. The frame time is per screen refresh, so a 30 fps cap halves the reading.
+    const ms = dt * 1000 / (X.cap30 ? 2 : 1), T = HQW.t, calm = T - (HQW.adj === undefined ? -99 : HQW.adj) > 4;
+    HQW.ms = HQW.ms ? HQW.ms * .94 + ms * .06 : 16; HQW.fps = Math.round(1000 / (HQW.ms * (X.cap30 ? 2 : 1)));
+    if (HQW.ms > 24) { HQW.fastT = 0; HQW.slowT = (HQW.slowT || 0) + dt;
+      if (HQW.slowT > 2 && calm && X.dyn > X.minDyn) { X.dyn = Math.max(X.minDyn, X.dyn - .1); HQW.slowT = 0; HQW.adj = HQW.drop = T; if (X.resize) X.resize(); }
+      else if (X.auto && !X.cap30 && X.dyn <= X.minDyn && HQW.ms > 30 && (HQW.slowAt = (HQW.slowAt || 0) + dt) > 5) { X.cap30 = true; HQW.adj = T; } }
+    else { HQW.slowT = 0; if (HQW.ms < 17.5 && X.dyn < 1 && calm && T - (HQW.drop === undefined ? -99 : HQW.drop) > 30) { if ((HQW.fastT = (HQW.fastT || 0) + dt) > 8) { X.dyn = Math.min(1, X.dyn + .08); if (X.resize) X.resize(); HQW.fastT = 0; HQW.adj = T; } } else HQW.fastT = 0; }
   }
 
   /* ---------- open and close ---------- */
   function hqWorldEnter() {
     if (typeof THREE !== 'object' || !X || !X.renderer) { HQW.wait = true; return; }
     HQW.wait = false; hqwInit(); HQW.on = true; HQW.tov = null; HQW.show = null; HQW.focus = null; HQW.pv = null; HQW.path = null; HQW.sit = null; HQW.pk = null; HQW.aspect = 0; HQW.need = false;
-    HQW.f = 0; hqAvatar.f = 0; HQW.L = hqLay(hqwTier()); hqwSpawn(); hqwAvLook(); hqwBuildAll(); hqwCamSnap(); HQW.cv.yaw = -Math.PI / 2;
+    HQW.f = 0; hqAvatar.f = 0; HQW.L = hqLay(hqwTier()); HQW.grid = {}; hqwAvLook(); hqwBuildAll(); hqwSpawn(); hqwCamSnap(); HQW.cv.yaw = -Math.PI / 2;
+    // a short move in from the street: the camera starts high over the drive and glides down into the garage
+    if (!(typeof reduced === 'function' && reduced())) { const C2 = HQW.cv; C2.z += 150; C2.dist *= 1.9; C2.pitch = .72; HQW.intro = 1.8; }
     if (typeof hqLifeScene === 'function') hqwCall(hqLifeScene, HQW.sc);
     hqwPrompt(null);
   }
   function hqWorldExit() {
     HQW.wait = false; if (!HQW.on) return; HQW.on = false;
-    if (HQW.show) { const d = HQW.show.done; if (HQW.show.props) HQW.sc.remove(HQW.show.props); HQW.show = null; if (d) hqwCall(d); }
+    if (HQW.show) { const d = HQW.show.done; if (HQW.show.props) hqwPropsGone(HQW.show.props); HQW.show = null; if (d) hqwCall(d); }
     hqSetPreview(null); HQW.ptr.clear(); HQW.stick = null; HQW.pinch = null; hqwStickShow(); HQW.keys.clear(); HQW.pv = null; HQW.tov = null;
-    for (const [, e] of HQW.fl) hqwDispose(e.g); HQW.fl.clear(); hqwDispose(HQW.out); HQW.out = HQW.lid = HQW.cur = null; HQW.outPools = HQW.outSh = null; HQW.grid = {};
+    for (const [, e] of HQW.fl) hqwDispose(e.g); HQW.fl.clear(); hqwDispose(HQW.out); hqwDispose(HQW.gardenG); HQW.gardenG = null; HQW.gkey = ''; HQW.out = HQW.lid = HQW.cur = null; HQW.outPools = HQW.outSh = null; HQW.grid = {};
     for (const n of HQW.npcs) if (n.obj.parent) n.obj.parent.remove(n.obj); HQW.npcs = [];
     HQW.glow.count = HQW.shad.count = HQW.pt.count = 0; const fe = document.getElementById('hqwFade'); if (fe) fe.style.opacity = '0'; HQW.fade = 0;
     if (X) X.atmos = null;   // the city sets its sky colours again
@@ -1249,7 +1440,7 @@
     cars: list => { HQW.testCars = list || null; hqRebuild('cars'); }, troph: list => { HQW.testTroph = list || null; hqRebuild('troph'); },
     tp: (x, z, f) => { if (f !== undefined && f !== HQW.f) { hqAvatar.f = f; hqwShowFloor(f); } hqAvatar.x = x * HQC; hqAvatar.z = z * HQC; HQW.path = null; hqwCamSnap(); },
     walk: (x, z) => { const p = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], [x, z], hqAvatar.f); HQW.path = p; return !!p; },
-    spawn: () => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(); hqwCamSnap(); }, floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
+    spawn: out => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(out !== false); hqwCamSnap(); }, spawnIn: () => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(); hqwCamSnap(); }, floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
     act: () => { const o = HQW.pact; if (o && o.act) { o.act(); return o.label; } return null; }, keys: HQW_K => { HQW.keys.clear(); for (const k of HQW_K || []) HQW.keys.add(k); }, snap: hqwCamSnap,
     yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW
   };

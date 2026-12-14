@@ -135,7 +135,7 @@
 .hq-br button.on{background:var(--u-green)}.hq-br button:disabled{opacity:1;background:~k~!;color:var(--u-dim)~!}
 .hq-br button.pri .sub{font:800 10.5px/1 ~b;letter-spacing:0;color:rgba(0,0,0,.6)}.hq-br button:disabled .sub{color:inherit}
 .hq-pay{display:flex;gap:5px;flex:none}.hq-pay button{min-height:36px;padding:2px 9px;border:2px solid ~i;~x999px;background:~K;font:400 11.5px/1 ~h}.hq-pay button.on{background:~g;color:~i~!}
-.hq-toasts{~ptop:calc(~T + 62px);left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none~!;z-index:5}
+.hq-toasts{~ptop:var(--hq-tt,calc(~T + 92px));left:var(--hq-nl,50%);transform:translateX(-50%);width:var(--hq-nw,min(420px,calc(100% - 24px)));transition:top .2s;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none~!;z-index:5}
 .hq-toast{~f;gap:9px;max-width:100%;padding:7px 15px 7px 7px;~x999px;font:400 15px/1.15 ~h;~ahqToast .3s cubic-bezier(.2,1.4,.4,1)}
 .hq-toast .ti{flex:none;width:32px;height:32px;~x50%;background:~i;display:grid;place-items:center;font-size:19px}
 .hq-toast.out{transition:opacity .35s,transform .35s;opacity:0;transform:translateY(-10px)}
@@ -179,6 +179,10 @@
 @media (max-width:380px){.hq-db{height:60px;font-size:11.5px}.hq-db .ic{font-size:24px}.hq-tier b{font-size:15px}.hq-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.hq-th,.hq-th canvas{width:76px;height:76px}.hq-pv canvas{width:128px;height:100px}}
 @media (max-height:600px){.hq-db{height:56px}.hq-prompt{bottom:calc(~B + 66px);min-height:50px}.hq-prompt .pi{width:38px;height:38px}.hq-side{top:calc(~T + 84px)}}
 @media (prefers-reduced-motion:reduce){#hqUi *,#hqUi *::before,#hqUi *::after,.hq-home,.hq-home *{animation-duration:.01ms~!;animation-iteration-count:1~!;transition-duration:.01ms~!}}
+/* over the headquarters: the game's own notifications sit under the top bar (clear of the dock and the panels), the music hint goes */
+body.hq-in #wcTapPill{display:none~!}
+body.hq-on #wcToasts,body.hq-on #wcToasts.menu{top:var(--hq-nt,calc(env(safe-area-inset-top) + 96px));bottom:auto;left:var(--hq-nl,50%);width:var(--hq-nw,min(340px,calc(100vw - 128px)));flex-direction:column;transition:top .2s}
+body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.out,body.hq-on #wcToasts.menu .wt.level.out{animation-name:wtOut}body.hq-on #wcToasts.menu .wt.level{animation-name:wtPop}
 /* the home screen strip */
 .hq-home{position:relative;flex:none;~f;gap:10px;width:100%;min-height:54px;padding:4px 12px 4px 6px;border:~d;~xvar(--u-r3);background:var(--hq-tex,none),linear-gradient(100deg,#2b2a22,#1d2027 55%,#24211a);box-shadow:~2;color:#fff;text-align:left;cursor:pointer;overflow:hidden;isolation:isolate;~auIn .35s cubic-bezier(.2,.9,.3,1) .1s backwards}
 .hq-home::before{content:'';~pleft:0;top:0;bottom:0;width:7px;background:repeating-linear-gradient(-45deg,~g 0 7px,~i 7px 14px)}
@@ -479,7 +483,8 @@
     document.body.appendChild(el); HQU.el = el;
     el.addEventListener('click', hqClick);
     // a menu that covered the headquarters (the garage's paint shop) went away: freshen up
-    new MutationObserver(() => { if (!el.hidden && HQ.on) { hqTop(); if (HQU.panel) hqRender(); hqX('hqRebuild', 'cars'); } }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    new MutationObserver(() => { document.body.classList.toggle('hq-on', !el.hidden && HQ.on); document.body.classList.toggle('hq-in', !!HQ.on); if (!el.hidden && HQ.on) { hqTop(); if (HQU.panel) hqRender(); hqX('hqRebuild', 'cars'); hqNotePos(); } }).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+    addEventListener('resize', () => { if (HQ.on) hqNotePos(); });
     addEventListener('keydown', e => {
       if (!HQ.on || el.hidden || (e.code !== 'Escape' && e.code !== 'KeyB')) return;
       if (typeof metaEl !== 'undefined' && metaEl && !metaEl.hidden) return;
@@ -505,7 +510,7 @@
     hqBuild(); hqEvents(); const el = HQU.el;
     HQU.panel = null; HQU.pop = null; HQU.showing = null; HQBM.on = false; HQBM.ghost = null; HQBM.sel = null; HQBM.his.length = HQBM.red.length = 0;
     el.className = 'u-ui'; el.hidden = false; for (const id of ['hqPop', 'hqBB', 'hqSheet', 'hqShow', 'hqDlg']) hqE(id).classList.add('hq-hide');
-    hqE('hqToasts').textContent = ''; hqTop(); hqDock(); hqPromptDraw();
+    hqE('hqToasts').textContent = ''; hqTop(); hqDock(); hqPromptDraw(); document.body.classList.add('hq-on', 'hq-in'); requestAnimationFrame(hqNotePos);
     el.querySelector('.hq-top').animate([{ transform: 'translateY(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: hqRed() ? 1 : 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
     hqE('hqDock').animate([{ transform: getComputedStyle(hqE('hqDock')).transform === 'none' ? 'translateY(40px)' : 'translate(-50%,40px)', opacity: 0 }, { opacity: 1 }], { duration: hqRed() ? 1 : 380, easing: 'cubic-bezier(.2,.9,.3,1)' });
   }
@@ -513,7 +518,7 @@
     if (!HQU.el) return;
     if (HQBM.on) hqBuildEnd(true);
     if (HQU.snd) { HQU.snd.stop(); HQU.snd = null; }
-    HQU.panel = null; HQU.pop = null; HQU.showing = null; HQU.prompt = null; HQU.el.hidden = true;
+    HQU.panel = null; HQU.pop = null; HQU.showing = null; HQU.prompt = null; HQU.el.hidden = true; document.body.classList.remove('hq-on', 'hq-in'); hqNoteGo();
     typeof menuStats === 'function' && menuStats();
   }
   function hqExit() { if (HQBM.on) hqBuildEnd(true); if (typeof hqClose === 'function') hqTry(() => hqClose()); else hqUiExit(); }
@@ -567,11 +572,33 @@
   /* ---------- toasts and dialogs ---------- */
   function hqToast(text, icon) {
     if (!HQU.el || HQU.el.hidden) { if (typeof notify === 'function' && K.state !== 'title') hqTry(() => notify({ t: text })); return; }
-    const box = hqE('hqToasts'), t = document.createElement('div'); t.className = 'hq-toast hq-pan';
+    hqNotePos(); const box = hqE('hqToasts'), t = document.createElement('div'); t.className = 'hq-toast hq-pan';
     t.innerHTML = `<span class="ti">${IC(icon || 'hq') || IC('star')}</span><span>${esc(text)}</span>`; box.appendChild(t);
     while (box.children.length > 3) box.firstChild.remove();
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 2600);
   }
+  // where the toasts go (CSS variables, for HQ toasts and for the game's notify() cards in #wcToasts): under the top bar, in the
+  // middle between the tier card and the floor buttons; on a phone with a panel open they move up over the top bar (the panel
+  // reaches right up to it); next to a side panel on a wide screen they centre in the space left of it
+  function hqNotePos() {
+    if (!HQU.el || HQU.el.hidden || !HQ.on) return; const R = document.documentElement.style, W = innerWidth;
+    const top = HQU.el.querySelector('.hq-top'), show = HQU.el.classList.contains('show');
+    let y = 8, l = W / 2, w = Math.min(340, W - 128);
+    if (!show && top) { let b = 0; for (const c of top.querySelectorAll('.hq-tier,.hq-pills>*')) { const r = c.getBoundingClientRect(); if (r.height) b = Math.max(b, r.bottom); } y = b + 8; }
+    const sh = hqE('hqSheet'), sr = sh && !sh.classList.contains('hq-hide') ? sh.getBoundingClientRect() : null;
+    if (sr && sr.height) {
+      if (sr.left > W * .35) { l = sr.left / 2; w = Math.min(360, sr.left - 32); }
+      else if (sr.top < y + 56) { y = Math.max(6, (parseFloat(getComputedStyle(HQU.el).getPropertyValue('--hq-pt')) || 8)); w = Math.min(380, W - 20); }
+    }
+    const wt = document.getElementById('wcToasts'), wh = wt && wt.children.length ? wt.getBoundingClientRect().height + 6 : 0;
+    R.setProperty('--hq-nt', y + 'px'); R.setProperty('--hq-tt', (y + wh) + 'px'); R.setProperty('--hq-nl', l + 'px'); R.setProperty('--hq-nw', w + 'px');
+    if (!HQU.ro && typeof ResizeObserver === 'function' && wt) { HQU.ro = new ResizeObserver(() => hqNotePos()); HQU.ro.observe(wt); }
+  }
+  // the game's notifications wait while the construction show (and its result card) is on screen
+  function hqNoteHold() { return !!(HQ.on && HQU.el && !HQU.el.hidden && (HQU.showing || HQ.mode === 'show' || (HQU.dlg && hqE('hqDlg').querySelector('.hq-done')))); }
+  // cards already up when the show starts go back in the queue (shown again when it ends) so nothing covers SKIP
+  function hqNoteStash() { const wt = document.getElementById('wcToasts'); if (!wt || typeof toastQ === 'undefined') return; const back = []; for (const el of [...wt.children]) if (el._o && !el.classList.contains('out')) { back.push(el._o); el._o = null; el.remove(); } toastQ.unshift(...back); }
+  function hqNoteGo() { setTimeout(() => { if (typeof pumpToast === 'function') hqTry(() => pumpToast()); }, 350); }
   // a modal card: { title, html, buttons: [{ label, cls, act }] }; returns a function that closes it
   function hqDialog(o) {
     hqBuild(); o = o || {}; const d = hqE('hqDlg'); let bs = o.buttons && o.buttons.length ? o.buttons : [{ label: 'OK', cls: 'pri' }];
@@ -581,7 +608,7 @@
     d.classList.remove('hq-hide'); hqpPaint(d);
     return hqDlgClose;
   }
-  function hqDlgClose() { const d = hqE('hqDlg'); if (d) { d.classList.add('hq-hide'); d.innerHTML = ''; } HQU.dlg = null; }
+  function hqDlgClose() { const d = hqE('hqDlg'), done = d && d.querySelector('.hq-done'); if (d) { d.classList.add('hq-hide'); d.innerHTML = ''; } HQU.dlg = null; if (done) hqNoteGo(); }
 
   /* ---------- panels ---------- */
   const HQ_PANELS = {
@@ -604,11 +631,11 @@
     if (name === 'inventory' && arg) HQU.tab.inventory = arg;
     if (name === 'garage' && arg) HQU.garSel = arg;
     const sh = hqE('hqSheet'); sh.classList.remove('hq-hide', 'half'); HQU.el.classList.add('sheet');
-    hqRender(true); hqDock(); hqPromptDraw();
+    hqRender(true); hqDock(); hqPromptDraw(); hqNotePos();
   }
   function hqSheetClose() {
     if (HQU.panel === 'decorate') hqDecoPreview(null);
-    HQU.panel = null; HQU.el.classList.remove('sheet'); hqE('hqSheet').classList.add('hq-hide'); hqE('hqSheet').innerHTML = ''; hqDock(); hqPromptDraw();
+    HQU.panel = null; HQU.el.classList.remove('sheet'); hqE('hqSheet').classList.add('hq-hide'); hqE('hqSheet').innerHTML = ''; hqDock(); hqPromptDraw(); hqNotePos();
   }
   function hqRender(top) {
     const sh = hqE('hqSheet'), P = HQ_PANELS[HQU.panel]; if (!P) return;
@@ -764,8 +791,10 @@
     for (const c of own) { const on = disp.includes(c), pos = disp.indexOf(c);
       h += `<div class="hq-cc${c === id ? ' on' : ''}" style="--r:${typeof RAR !== 'undefined' && typeof VBY !== 'undefined' ? RAR[vehRar(VBY[c] || { price: 0 })].c : '#b8c0cc'}"><span class="tag${on ? '' : ' off'}">${on ? 'SLOT ' + (pos + 1) : 'STORED'}</span><button class="hq-b" style="all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px" data-a="gsel:${c}"><canvas data-car="${c}" data-paint="${S.veh && S.veh.paint[c] || CARS[c].cols[0]}" width="200" height="104"></canvas><span class="nm">${esc(CARS[c].name)}</span></button>
         ${own.length > cap && canSet ? `<button class="hq-b ${on ? '' : 'pri'}" style="min-height:40px;padding:4px 10px;font-size:13px" data-a="gshow:${c}">${on ? 'TAKE OFF' : 'PUT ON DISPLAY'}</button>` : ''}${on && pos > 0 && canSet ? `<button class="hq-b" style="min-height:40px;padding:4px 10px;font-size:13px" data-a="gup:${c}">${IC('chevR')} MOVE UP</button>` : ''}</div>`; }
-    if (!own.length) h += `<div class="hq-t" style="grid-column:1/-1">No cars yet: buy one at the Dealer from the home screen.</div>`;
-    return { body: h + '</div>', sub: 'Capacity ' + cap + ' at tier ' + hqT() };
+    if (!own.length) h += `<div class="hq-c gold hq-empty" style="grid-column:1/-1">${IC('car')}<div class="hq-n">Your first ride goes here</div><div class="hq-t">The bay is swept and waiting. Pick a car at the dealer and it parks right here, ready to drive out.</div><button class="hq-b pri" data-a="gdeal">${IC('coin')} VISIT THE DEALER</button></div>`;
+    h += '</div>';
+    if (own.length) h += `<div class="hq-bs" style="margin-top:10px"><button class="hq-b" data-a="gdeal">${IC('coin')} CAR DEALER</button></div>`;
+    return { body: h, sub: 'Capacity ' + cap + ' at tier ' + hqT() };
   }
   // put a car on display or take it off, or move it up the order (needs CORE's hqCarOrder(list))
   function hqGarSet(kind, id) {
@@ -836,13 +865,13 @@
     if (HQ.mode === 'build') HQ.mode = 'walk'; hqX('hqSetPreview', null);
     if (!HQU.el) return; HQU.el.classList.remove('bld', 'sheet'); hqE('hqBB').classList.add('hq-hide');
     if (HQU.panel === 'build' || !HQU.panel) { HQU.panel = null; hqE('hqSheet').classList.add('hq-hide'); }
-    if (!quiet) { hqDock(); hqPromptDraw(); }
+    if (!quiet) { hqDock(); hqPromptDraw(); } hqNotePos();
   }
   function hqCatOpen() {
     HQBM.cat = true; HQU.panel = 'build'; const sh = hqE('hqSheet'); sh.classList.remove('hq-hide'); sh.classList.add('half'); HQU.el.classList.add('sheet');
-    hqE('hqBB').classList.add('hq-hide'); hqRender(true);
+    hqE('hqBB').classList.add('hq-hide'); hqRender(true); hqNotePos();
   }
-  function hqCatClose() { HQBM.cat = false; HQU.panel = null; HQU.el.classList.remove('sheet'); hqE('hqSheet').classList.add('hq-hide'); hqBBar(); }
+  function hqCatClose() { HQBM.cat = false; HQU.panel = null; HQU.el.classList.remove('sheet'); hqE('hqSheet').classList.add('hq-hide'); hqBBar(); hqNotePos(); }
   function hqVCatalog() {
     const cat = HQ_FCATS.some(c => c.id === HQU.cat) ? HQU.cat : 'seat'; HQU.cat = cat;
     const nIn = c => HQ_FURN.filter(f => f.c === c && hqStoredN(f.id) > 0).length;
@@ -873,6 +902,8 @@
     const ax = av.x / HQ_CELL + Math.sin(av.a || 0) * 2.5, az = av.z / HQ_CELL + Math.cos(av.a || 0) * 2.5;
     HQBM.ghost = { id, f: fl, x: Math.round(ax - f.w / 2), z: Math.round(az - f.d / 2), r: 0, room: null };
     hqGhostCheck();
+    // not there: the nearest spot that fits anywhere on this floor (and the yard for outdoor things), in the room you are in if it can be
+    if (!HQBM.ok.ok && typeof hqFindSpotAll === 'function') { const same = (av.f | 0) === fl, cv = typeof HQW !== 'undefined' && HQW.cv, sp = hqTry(() => hqFindSpotAll({ id, f: fl, r: 0 }, same || !cv ? { x: ax, z: az } : { x: cv.x / HQ_CELL, z: cv.z / HQ_CELL }, same ? HQ.room : null), null); if (sp) { Object.assign(HQBM.ghost, { x: sp.x, z: sp.z, r: sp.r }); hqGhostCheck(); } }
     // search outward for a spot that fits
     if (!HQBM.ok.ok) { const x0 = HQBM.ghost.x, z0 = HQBM.ghost.z; let found = false;
       for (let rad = 1; rad <= 7 && !found; rad++) for (let dx = -rad; dx <= rad && !found; dx++) for (let dz = -rad; dz <= rad && !found; dz++) {
@@ -1034,7 +1065,7 @@
   function hqShow(from, to) {
     if (HQBM.on) hqBuildEnd(true); if (HQU.panel) hqSheetClose(); hqPopClose(); hqDlgClose();
     const d = hqTD(to), el = hqE('hqShow'), world = typeof hqShowConstruction === 'function';
-    HQU.showing = { from, to, done: false, t0: performance.now() }; HQ.mode = 'show'; HQU.el.classList.add('show'); hqPromptDraw();
+    HQU.showing = { from, to, done: false, t0: performance.now() }; HQ.mode = 'show'; HQU.el.classList.add('show'); hqPromptDraw(); hqNoteStash(); hqNotePos();
     el.className = 'hq-show' + (world ? '' : ' fb');
     el.innerHTML = `${world ? '' : `<div class="fbart">${hqTierArt(from)}</div><div class="hq-dust"></div>`}<button class="hq-skip" data-a="skip">SKIP ${IC('chevR')}</button><div class="hq-cap hq-pan"><b>BUILDING TIER ${to}</b><span>${esc(d.n)}</span><div class="hq-p"><u id="hqShowP" style="width:0"></u></div></div>`;
     const D = world ? 7 : 4.2; HQU.snd = hqConstrSnd(D);
@@ -1055,7 +1086,7 @@
   function hqShowDone(sh) {
     if (!sh || sh.done) return; sh.done = true; clearTimeout(sh.guard); if (HQU.snd) { HQU.snd.stop(); HQU.snd = null; }
     if (HQU.showing === sh) HQU.showing = null; HQ.mode = 'walk';
-    const el = hqE('hqShow'); el.classList.add('hq-hide'); el.innerHTML = ''; HQU.el.classList.remove('show'); hqTop(); hqDock(); hqPromptDraw();
+    const el = hqE('hqShow'); el.classList.add('hq-hide'); el.innerHTML = ''; HQU.el.classList.remove('show'); hqTop(); hqDock(); hqPromptDraw(); hqNotePos();
     hqFanfare(); typeof menuStats === 'function' && menuStats();
     const to = sh.to, d = hqTD(to), pr = hqTD(sh.from), nw = [];
     for (const r of d.rooms || []) nw.push([(HQ_RBY[r] || {}).ic || 'hq', hqRoomName(r), (HQ_RBY[r] || {}).fn || '']);
@@ -1158,6 +1189,7 @@
       case 'ginsp': { const c = HQU.garSel; if (!c) return; hqX('hqFocus', { car: c, near: true }, 900); hqSheetClose(); hqToast('Inspecting the ' + CARS[c].name, 'eye'); return; }
       case 'gdrive': { const c = HQU.garSel; if (!c || typeof hqDriveOut !== 'function') return; hqSheetClose(); hqTry(() => hqDriveOut(c)); return; }
       case 'gcust': { const c = HQU.garSel; if (!c || typeof openMeta !== 'function') return; if (typeof garSel !== 'undefined') garSel = c; openMeta('garage', 'hqUi'); return; }
+      case 'gdeal': if (typeof openShopUI !== 'function') return; hqSheetClose(); openShopUI('garage', 'hqUi'); return;
       case 'gshow': hqGarSet('show', id); hqRender(); return;
       case 'gup': hqGarSet('up', id); hqRender(); return;
       // residents, trophies, missions
