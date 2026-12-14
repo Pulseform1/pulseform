@@ -15,7 +15,7 @@ import { makeKit, W, H, TAU } from "../../sets/folkkit.js";
 import { celShade } from "../../sets/celshade.js";
 import { V, clamp, lerp, ease, aim, hand, shake, rng } from "../../sets/kit.js";
 import { drawGame, drawMenu } from "./penalty.js";
-import { RUN, FREEZE, gameMaps, keyAt } from "./kicks.js";
+import { RUN, FREEZE, gameMaps, keyAt, keyInv } from "./kicks.js";
 
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const eo = (k) => 1 - Math.pow(1 - clamp(k), 3);
@@ -65,14 +65,18 @@ export async function makeShots(renderer, tl) {
   const scr = (key, st, o = {}) => { const S = RUN[key].at(st); G.setScreen((g) => drawGame(g, S), o.glow ?? 1); if (o.keys !== false) G.setPKeys(keyState(key, st)); return S; };
   const MAPS = gameMaps(tl), gs = (id, lt) => { const sg = MAPS[id], x = sg.find((q) => lt >= q.a && lt < q.b) || sg[sg.length - 1]; return [x.run, keyAt(x.keys, lt)]; };
   const scrAt = (id, lt, o) => scr(...gs(id, lt), o);
+  // the film-local time of a game event in a shot (n-th event of that kind in the run on screen), or null
+  const evL = (id, kind, n = 0) => { for (const sg of MAPS[id]) { const e = RUN[sg.run].events.filter((x) => x.kind === kind)[n]; if (!e) continue; const lt = keyInv(sg.keys, e.t); if (lt !== null && lt >= sg.a && lt < sg.b) return lt; } return null; };
+  // the film's own call over the game, good news for Finn (the game draws Player 2's goals and saves in red)
+  const cheer = (text, a, px = 120, dur = 1.6) => a > 0 && banner(text, "#ffd23f", a, H * 0.215, px, dur, -0.05);
   const menuScr = (tt, hover) => G.setScreen((g) => drawMenu(g, tt, hover), 1);
   // a point on the laptop screen (canvas pixels) in the world
   const scrPt = (x, y) => G.screen.localToWorld(V((x / 1280 - 0.5) * 0.42, (0.5 - y / 720) * 0.42 * 9 / 16, 0.002));
   // who's who on the screen: the kicker (bottom left) and the keeper (in goal)
-  const who = (kicker, keeper, k, S) => { if (!S || !S.ball.fly || S.ball.z > 10) label(scrPt(206, 470), kicker === "h" ? "HAZEL" : "FINN", k, kicker === "h" ? "#ff6d8a" : "#7ac8ff", 50, 0, 0, -0.04); label(scrPt(770, 420), keeper === "h" ? "HAZEL" : "FINN", k - 0.25, keeper === "h" ? "#ff6d8a" : "#7ac8ff", 50, 0, 0, 0.04); };
+  const who = (kicker, keeper, k, S) => { if (!S || !S.ball.fly || S.ball.z > 10) label(scrPt(206, 470), kicker === "h" ? "HAZEL" : "FINN", k, kicker === "h" ? "#ff6d8a" : "#7ac8ff", 68, 0, 0, -0.04); label(scrPt(770, 420), keeper === "h" ? "HAZEL" : "FINN", k - 0.25, keeper === "h" ? "#ff6d8a" : "#7ac8ff", 68, 0, 0, 0.04); };
   // the keyboard close-up: space bar and arrows, from the couch side
   const keyView = (cam, k, mix = 0.5, side = 0) => { G.couchG.visible = false; G.blanket.visible = false; const sp = G.keySp.k.getWorldPosition(V(0, 0, 0)), up = G.keyUp.k.getWorldPosition(V(0, 0, 0)), km = sp.clone().lerp(up, mix); km.x += side;
-    aim(cam, km.clone().add(V(0.12, lerp(1.12, 1.06, k), lerp(-0.5, -0.45, k))), km.clone().lerp(scrC(), 0.33), 40); return { sp, up }; };
+    aim(cam, km.clone().add(V(0.0, lerp(0.62, 0.58, k), lerp(-0.12, -0.11, k))), km.clone().add(V(0, 0, 0.03)), 40); return { sp, up }; };
   // the kids on the couch. o.h / o.f: extra pose for each
   const kids = (lt, o = {}) => { const tint = o.tint ?? TINT;
     if (o.h !== false) P(hazel, { pos: V(HX, 0, KZ), sit: SIT, dir: 1, expr: "determined", look: [0.2, -0.8], armA: [0.5, 0.4], armB: [0.55, 0.5], t: lt, tint, ...(o.h || {}) });
@@ -82,8 +86,8 @@ export async function makeShots(renderer, tl) {
   const scrC = () => G.screen.localToWorld(V(0, 0, 0)), scrN = () => { const n = V(0, 0, 1).applyQuaternion(G.screen.getWorldQuaternion(new THREE.Quaternion())); return n; };
   // a camera looking straight into the screen from d metres (plus a lift and a side offset)
   const onScreen = (cam, d, fov = 34, up = 0.0, side = 0, lookUp = 0) => { const c = scrC(), n = scrN(); aim(cam, c.clone().addScaledVector(n, d).add(V(side, up, 0)), c.clone().add(V(0, lookUp, 0)), fov); };
-  // the game, the whole screen in frame (the couch and the kids, behind the camera, are hidden for it)
-  const screenView = (cam, k, side = 0, d0 = 1.44, d1 = 1.36) => { G.couchG.visible = false; G.blanket.visible = false; onScreen(cam, lerp(d0, d1, k), 34, 0, side, 0); };
+  // the game, filling the frame width (the image is 0.42 m wide: at fov 34 in 9:16 that is 1.245 m away), uncropped; (the couch and the kids, behind the camera, are hidden for it)
+  const screenView = (cam, k, side = 0, d0 = 1.29, d1 = 1.245) => { G.couchG.visible = false; G.blanket.visible = false; G.deskG.visible = true; onScreen(cam, lerp(d0, d1, k), 34, 0, side, 0); };
   // both kids on the couch, from the front (d: distance)
   const two = (cam, k, d0 = 3.0, d1 = 2.75, dx = 0, y = 1.2, fov = 50) => aim(cam, V(dx, y, KZ + lerp(d0, d1, k)), V(dx * 0.3, 0.86, KZ), fov);
   // one kid, close (from the front, a little to one side)
@@ -101,7 +105,7 @@ export async function makeShots(renderer, tl) {
       G.setClock(23, 59); noCat(); G.setCookies(3); G.setOrnament(0, lt);
       scrAt("hook", lt);
       if (lt < th) {   // over the shoulders, pushing into the screen
-        const k = ease(clamp(lt / th)); screenView(cam, k, 0, 1.6, 1.38); stamp("11:59 PM", (lt - 0.1) / 0.3);
+        const k = ease(clamp(lt / 2.4)); screenView(cam, k, 0, 1.42, 1.245); stamp("11:59 PM", (lt - 0.1) / 0.3);
         const sd = wordAt(sh, "h1", /^sudden/i, 0.7) - 0.1; if (lt > sd) banner("SUDDEN DEATH", "#ff5a6a", lt - sd, H * 0.17, 92, 10);
         return R0({ capY: H * 0.8 });
       }
@@ -146,7 +150,7 @@ export async function makeShots(renderer, tl) {
       const un = wordAt(sh, "s2", /^undefeated/i, 0.55);
       label(hp.clone().add(V(-0.05, 0.42, 0)), "HAZEL · 9", (lt - 0.05) / 0.4, "#ff6d8a", 76);
       if (lt > un - 0.1) banner("UNDEFEATED", "#ffd23f", lt - un + 0.1, H * 0.66, 100, 10, -0.03);
-      if (lt > un) kit.sparkle(hp.clone().add(V(0, 0.42, 0)), lt, sm(un, un + 0.3, lt), 170);
+      if (lt > un) kit.sparkle(hp.clone().add(V(0.36, 0.12, 0)), lt, sm(un, un + 0.3, lt), 150);
       return R0({ post: dofTo(hp, 0.0008, 0.007), capY: H * 0.82 });
     },
 
@@ -176,10 +180,10 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.setClock(23, 3); noCat();
       const ar = wordAt(sh, "s5", /^arrows/i, 0.1), ho = wordAt(sh, "s5", /^hold/i, 0.4);
       const [run, st] = gs("button", lt), ks = keyState(run, st); scr(run, st);
-      G.setArms([{ c: "h", key: ks.arrow || "u", p: Math.max(ks.l || 0, ks.r || 0, ks.u || 0, ks.d || 0) }, { c: "h", key: "sp", p: ks.sp, dx: -0.03 }]);
-      const { sp, up } = keyView(cam, k, 0.55);
-      label(up.clone(), "AIM", (lt - ar) / 0.35, "#7ac8ff", 80, 0, 150, 0.05);
-      label(sp.clone(), "SPACE", (lt - ho) / 0.35, "#ffd23f", 80, -40, 150, -0.05);
+      G.setArms([{ c: "h", key: ks.arrow || "u", p: Math.max(ks.l || 0, ks.r || 0, ks.u || 0, ks.d || 0) }, { c: "h", key: "sp", p: ks.sp, dx: 0.035 }]);
+      const { sp, up } = keyView(cam, k, 0.56);
+      label(up.clone(), "AIM", (lt - ar) / 0.35, "#7ac8ff", 80, -40, -170, 0.05);
+      label(sp.clone(), "SPACE", (lt - ho) / 0.35, "#ffd23f", 80, 90, -150, -0.05);
       return R0({ capY: H * 0.9 });
     },
 
@@ -188,8 +192,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.setClock(23, 4); noCat();
       const sw = wordAt(sh, "s6", /^swap/i, 0.4) - 0.1, fv = wordAt(sh, "s6", /^five/i, 0.4);
       const S = scrAt("shoot", lt);
-      if (lt < sw) { screenView(cam, ease(clamp(lt / sw)), 0, 1.44, 1.38); who("h", "f", (lt - 0.1) / 0.3, S); return R0({ capY: H * 0.84 }); }
-      const l = lt - sw; screenView(cam, ease(clamp(l / (D - sw))), 0, 1.52, 1.42); who("f", "h", (l - 0.05) / 0.3, S);
+      if (lt < sw) { screenView(cam, ease(clamp(lt / sw))); who("h", "f", (lt - 0.1) / 0.3, S); return R0({ capY: H * 0.84 }); }
+      const l = lt - sw; screenView(cam, ease(clamp(l / (D - sw)))); who("f", "h", (l - 0.05) / 0.3, S);
       if (lt > fv - 0.1) banner("5 KICKS EACH", "#ffd23f", lt - fv + 0.1, H * 0.77, 96, 10, -0.03);
       return R0({ capY: H * 0.86 });
     },
@@ -246,11 +250,13 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.setClock(23, 52); noCat(); G.setOrnament(1, 5);
       const wa = wordAt(sh, "s11", /^finn/i, 0.3) - 0.05, th = wordAt(sh, "s11", /^then/i, 0.55) - 0.1, ff = wordAt(sh, "s11", /^four/i, 0.75);
       const S = scrAt("tie", lt);
+      const sv = evL("tie", "settle", 0), gl = evL("tie", "settle", 1);
+      if (lt >= wa && sv !== null) cheer("FINN SAVES IT!", lt - sv, 104, 1.3); if (gl !== null) cheer("FINN SCORES!", lt - gl, 110, 10);
       if (lt < wa) { const k = ease(clamp(lt / wa)); const fp = FH(); close(cam, fp, k, -0.25);
         kids(lt, { h: { expr: "worried", look: [0.6, -0.3] }, f: { expr: "determined", look: [-0.2, -1] } }); label(fp.clone().add(V(0.0, 0.42, 0)), "WIDE AWAKE", (lt - 0.1) / 0.35, "#7df9ff", 66);
         return R0({ post: dofTo(fp, 0.0007, 0.007), capY: H * 0.82 }); }
-      if (lt < th) { screenView(cam, ease(clamp((lt - wa) / (th - wa))), 0, 1.44, 1.38); who("h", "f", (lt - wa - 0.05) / 0.3, S); return R0({ capY: H * 0.86 }); }
-      const l = lt - th, k = ease(clamp(l / (D - th))); screenView(cam, k, 0, 1.5, 1.4); who("f", "h", (l - 0.05) / 0.3, S);
+      if (lt < th) { screenView(cam, ease(clamp((lt - wa) / (th - wa)))); who("h", "f", (lt - wa - 0.05) / 0.3, S); return R0({ capY: H * 0.86 }); }
+      const l = lt - th, k = ease(clamp(l / (D - th))); screenView(cam, k); who("f", "h", (l - 0.05) / 0.3, S);
       if (lt > ff - 0.05) banner("4 - 4", "#ffffff", lt - ff + 0.05, H * 0.76, 150, 10, -0.03);
       return R0({ capY: H * 0.88 });
     },
@@ -262,7 +268,7 @@ export async function makeShots(renderer, tl) {
       scrAt("match", lt);
       if (lt < sd) { const k = ease(clamp(lt / sd)); const c = G.CLOCK; aim(cam, c.clone().add(V(0.05, -0.25, lerp(1.8, 1.5, k))), c.clone().add(V(0, -0.15, 0)), 40); stamp("11:59 PM", lt / 0.25);
         kids(lt, { h: { expr: "determined" }, f: { expr: "sleepy" } }); return R0({ capY: H * 0.8 }); }
-      const l = lt - sd, k = ease(clamp(l / (D - sd))); screenView(cam, k, 0, 1.6, 1.38);
+      const l = lt - sd, k = ease(clamp(l / (D - sd))); screenView(cam, k);
       banner("SUDDEN DEATH", "#ff5a6a", l, H * 0.17, 92, 10);
       return R0({ capY: H * 0.84 });
     },
@@ -285,9 +291,9 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.setClock(23, 59); noCat(); G.setOrnament(1, 5);
       const wy = wordAt(sh, "s14", /^way/i, 0.65) - 0.35;
       const [run, st] = gs("over", lt), ks = keyState(run, st); scr(run, st);
-      if (lt < wy) { const k = ease(clamp(lt / wy)); G.setArms([{ c: "h", key: "r", p: 0 }, { c: "h", key: "sp", p: ks.sp, dx: -0.03 }]); const { sp } = keyView(cam, k, 0.35);
+      if (lt < wy) { const k = ease(clamp(lt / wy)); G.setArms([{ c: "h", key: "r", p: 0 }, { c: "h", key: "sp", p: ks.sp, dx: 0.015 }]); const { sp } = keyView(cam, k, 0.45);
         label(sp.clone(), "STILL HOLDING", (lt - 0.15) / 0.35, "#ffd23f", 64, -20, 150, -0.05); return R0({ capY: H * 0.9 }); }
-      const l = lt - wy; screenView(cam, ease(clamp(l / (D - wy))), 0, 1.5, 1.4);
+      const l = lt - wy; screenView(cam, ease(clamp(l / (D - wy))));
       return R0({ capY: H * 0.86 });
     },
 
@@ -302,7 +308,7 @@ export async function makeShots(renderer, tl) {
       const l = lt - ba, k = ease(clamp(l / (D - ba)));
       G.setArms([{ c: "f", key: "sp", p: Math.max(ks.sp, sm(tp - 0.5, tp - 0.02, lt) * 0.5 * (1 - sm(tp + 0.1, tp + 0.3, lt))), dx: -0.01 }]);
       const { sp } = keyView(cam, k, 0.25, 0.04);
-      label(sp.clone(), "tap.", (lt - tp) / 0.25, "#7ac8ff", 90, 40, 150, -0.06);
+      label(sp.clone(), "tap.", (lt - tp) / 0.25, "#7ac8ff", 96, 0, -260, -0.06);
       return R0({ capY: H * 0.9 });
     },
 
@@ -312,8 +318,10 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D = sh.dur; G.setClock(23, 59); noCat(); G.setOrnament(1, 5);
       const fw = wordAt(sh, "s16", /^fin/i, 0.75) - 0.05;
       const S = scrAt("win", lt);
-      if (lt < fw) { screenView(cam, ease(clamp(lt / fw)), 0, 1.5, 1.38); who("f", "h", (lt - 0.1) / 0.3, S); return R0({ capY: H * 0.86 }); }
-      screenView(cam, ease(clamp((lt - fw) / (D - fw))), 0, 1.44, 1.36); kit.confetti(lt - fw, clamp((lt - fw) * 3));
+      const gl = evL("win", "settle", 1), po = evL("win", "post", 0);
+      if (gl !== null && (po === null || lt < po)) cheer("FINN SCORES!", lt - gl, 110, 10); if (po !== null) cheer("FINN WINS!", lt - po, 150, 10);
+      if (lt < fw) { screenView(cam, ease(clamp(lt / fw))); who("f", "h", (lt - 0.1) / 0.3, S); return R0({ capY: H * 0.86 }); }
+      screenView(cam, ease(clamp((lt - fw) / (D - fw)))); kit.confetti(lt - fw, clamp((lt - fw) * 3));
       return R0({ capY: H * 0.86 });
     },
 
@@ -374,7 +382,7 @@ export async function makeShots(renderer, tl) {
     },
   };
   const tick = (t) => G.tick(t);
-  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { tick(t); G.couchG.visible = G.blanket.visible = true; if (G.mood !== "night" && !["morning", "note", "merry"].includes(kk)) G.setMood("night"); G.setArms([]); G.setClump(0); G.setSleigh(0); G.setPKeys({});
+  for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { tick(t); G.couchG.visible = G.blanket.visible = true; G.deskG.visible = false; if (G.mood !== "night" && !["morning", "note", "merry"].includes(kk)) G.setMood("night"); G.setArms([]); G.setClump(0); G.setSleigh(0); G.setPKeys({});
     if (!["morning", "note", "merry"].includes(kk)) G.setCookies(3); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "MERRY CHRISTMAS!", chips: [["PENALTY SHOOTOUT", "#3ddc84"], ["2 PLAYERS", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^penalty/i), wt(a, /^free/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   // the end card: a little snow falling over it

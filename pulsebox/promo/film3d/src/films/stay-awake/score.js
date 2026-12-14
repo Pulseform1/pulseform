@@ -50,7 +50,8 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   const gameSound = (t, e, g = 1) => {
     if (e.kind === "kick") { K(t, 120, 0.12, "square", 0.1, -40, g); hiss(ctx, sfx, { t, dur: 0.08, gain: 0.12 * 0.55 * g, type: "highpass", freq: 400, release: 0.07 }); }
     else if (e.kind === "dive") K(t, 260, 0.08, "triangle", 0.05, -80, g);
-    else if (e.kind === "settle") { if (e.ours) { K(t, 523, 0.1, "square", 0.07, 0, g); [0, 4, 7, 12].forEach((s, i) => K(t + i * 0.07, 659 * Math.pow(2, s / 12), 0.16, "triangle", 0.1, 0, g)); } else K(t, 140, 0.4, "sawtooth", 0.06, -60, g); }
+    else if (e.kind === "settle") { if (e.kick === "them" ? e.r === "GOAL!" : e.r === "SAVED!") g *= 0.35;   // good for Finn: the film's cheer leads there (below)
+      if (e.ours) { K(t, 523, 0.1, "square", 0.07, 0, g); [0, 4, 7, 12].forEach((s, i) => K(t + i * 0.07, 659 * Math.pow(2, s / 12), 0.16, "triangle", 0.1, 0, g)); } else K(t, 140, 0.4, "sawtooth", 0.06, -60, g); }
     else if (e.kind === "woodwork") K(t, 1800, 0.25, "triangle", 0.1, -600, g);
   };
   const M = gameMaps(tl);
@@ -58,6 +59,11 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
     for (const sg of segs) { if (sg.mute) continue; const R = RUN[sg.run], ka = sg.keys;
       for (const e of R.events) { const lt = keyInv(ka, e.t); if (lt === null || lt < sg.a || lt >= sg.b) continue; if (sg.hold !== undefined && lt >= sg.hold) continue;
         const g = sg.quiet !== undefined && lt < sg.quiet ? 0.5 : 1; gameSound(s.t0 + lt, e, g); } } }
+
+  // the film's cheer for Finn's save and goals (the game buzzes low for Player 2's good news): a bright stab, bells, a run up
+  const evT = (id, kind, n) => { for (const sg of M[id] || []) { const e = RUN[sg.run].events.filter((x) => x.kind === kind)[n]; if (!e) continue; const lt = keyInv(sg.keys, e.t); if (lt !== null && lt >= sg.a && lt < sg.b) return S(id).t0 + lt; } return null; };
+  const hooray = (t, g = 1) => { if (t === null) return; stab(t, 1.3 * g); jingle(t, 0.9 * g, 0, 4); [72, 76, 79, 84, 88].forEach((m, i) => cel(t + 0.05 + i * 0.06, m, 1.4 * g, 0.5)); hiss(ctx, sfx, { t, dur: 0.9, gain: 0.03 * g, type: "bandpass", freq: 2500, attack: 0.05, release: 0.6 }); };
+  hooray(evT("tie", "settle", 0)); hooray(evT("tie", "settle", 1)); hooray(evT("win", "settle", 1), 1.2); hooray(evT("win", "post", 0), 1.2);
 
   // ===== cold open: tiptoe over the game's blips; THUMP: everything stops, one held high note and a tiny jingle of nerves
   { const s = S("hook"), th = wordT("h2", /^landed/i) - 0.05; tiptoe(s.t0, th); warm(s.t0, th, 0.6); tick(s.t0 + 0.1); for (let t = s.t0 + 0.1; t < th; t += 0.5) tick(t, 0.8, (t - s.t0) % 1 < 0.5);

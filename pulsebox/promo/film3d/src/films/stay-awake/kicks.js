@@ -57,7 +57,7 @@ export function gameMaps(tl) {
     return [{ run: "G", a: 0, b: D, keys: [[0, FREEZE + 0.35], [wy, 3.6], [ov + 0.05, 3.96], [D, 3.96 + (D - ov - 0.05) * 0.8]] }]; });
   seg("steal", (sh, D, w) => { const tp = w("s15", /^tap/i, 0.75); return [{ run: "G", a: 0, b: D, keys: [[0, 5.35], [tp, 6.3], [D, 6.3 + (D - tp) * 0.4]] }]; });
   seg("win", (sh, D, w) => { const go = w("s16", /^goal/i, 0.6), fw = w("s16", /^fin/i, 0.75) - 0.05, st = M.steal && M.steal[0].keys, g0 = st ? st[st.length - 1][1] : 6.36;
-    return [{ run: "G", a: 0, b: fw, keys: [[0, g0], [go, 7.24], [fw, 7.24 + (fw - go)]] }, { run: "G", a: fw, b: D, keys: [[fw, 8.86], [D, 8.86 + (D - fw)]] }]; });
+    return [{ run: "G", a: 0, b: fw, keys: [[0, g0], [go, 7.24], [fw, 7.24 + (fw - go)]] }, { run: "G", a: fw, b: D, keys: [[fw, 8.83], [D, 8.83 + (D - fw)]] }]; });
   return M;
 }
 export const keyAt = (keys, t) => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1] = keys[i]; return t1 > t0 ? lerp(v0, v1, (t - t0) / (t1 - t0)) : v1; } return keys[keys.length - 1][1]; };

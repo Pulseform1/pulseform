@@ -97,6 +97,24 @@ export function createXmasEve() {
     { const cf = mesh(new THREE.CircleGeometry(0.04, 20), basic("#6a3a22"), TABLE.x + 0.45, TABLE.y + 0.096, TABLE.z + 0.06); cf.rotation.x = -Math.PI / 2; world.add(cf); }
     const bowl = mesh(new THREE.SphereGeometry(0.09, 20, 10, 0, TAU, Math.PI / 2, Math.PI / 2), std("#3a7ad8", 0.5, { side: THREE.DoubleSide }), TABLE.x - 0.45, TABLE.y + 0.09, TABLE.z + 0.04); world.add(bowl);
     for (let i = 0; i < 9; i++) world.add(mesh(new THREE.IcosahedronGeometry(0.022, 0), std("#fff4d8", 0.8), TABLE.x - 0.45 + Math.cos(i * 2.4) * 0.05 * (i % 3) / 2, TABLE.y + 0.07 + (i % 2) * 0.02, TABLE.z + 0.04 + Math.sin(i * 2.4) * 0.05 * (i % 3) / 2, false)); }
+  // desk props in front of the laptop, seen only in the game close-ups (deskG): a cocoa mug with marshmallows and a candy
+  // cane on the left, a cookie on a napkin and a little wrapped present on the right
+  const deskG = new THREE.Group(); deskG.visible = false; world.add(deskG);
+  { const T = TABLE.y, Z = TABLE.z - 0.22;
+    const mg = mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.085, 22), std("#f4f0ea", 0.5), -0.15, T + 0.0425, Z); deskG.add(mg);
+    const band = mesh(new THREE.CylinderGeometry(0.0405, 0.0395, 0.02, 22), std("#d8324a", 0.6), -0.15, T + 0.05, Z, false); deskG.add(band);
+    const top = mesh(new THREE.CircleGeometry(0.035, 20), basic("#6a3a22"), -0.15, T + 0.08, Z, false); top.rotation.x = -Math.PI / 2; deskG.add(top);
+    for (let i = 0; i < 5; i++) deskG.add(mesh(new THREE.BoxGeometry(0.014, 0.012, 0.014), std("#fffaf2", 0.8), -0.15 + Math.cos(i * 1.3) * 0.018, T + 0.085, Z + Math.sin(i * 1.3) * 0.018, false));
+    const hd = mesh(new THREE.TorusGeometry(0.022, 0.007, 8, 16), std("#f4f0ea", 0.5), -0.195, T + 0.045, Z, false); hd.rotation.y = Math.PI / 2; deskG.add(hd);
+    { const c = cv(256, 32), g = c.getContext("2d"); g.fillStyle = "#ffffff"; g.fillRect(0, 0, 256, 32); g.fillStyle = "#e0203a"; for (let x = -32; x < 256; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 14, 0); g.lineTo(x + 30, 32); g.lineTo(x + 16, 32); g.fill(); }
+      const cane = new THREE.CatmullRomCurve3([V(0, 0, 0), V(0, 0.08, 0), V(0.012, 0.11, 0), V(0.035, 0.115, 0), V(0.05, 0.095, 0)]);
+      const cm = mesh(new THREE.TubeGeometry(cane, 40, 0.007, 10), std(0xffffff, 0.4, { map: ct(c, [6, 1]) }), -0.075, T + 0.004, Z - 0.01); cm.material.userData.keep = true; cm.rotation.set(0, 0.5, -1.35); cm.position.y = T + 0.008; deskG.add(cm); }
+    const nap = mesh(new THREE.BoxGeometry(0.1, 0.002, 0.1), std("#2f7a4a", 0.8), 0.13, T + 0.001, Z, false); nap.rotation.y = 0.3; deskG.add(nap);
+    const ck = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 20), std("#d89a52", 0.8), 0.12, T + 0.007, Z + 0.005); deskG.add(ck);
+    for (let i = 0; i < 5; i++) deskG.add(mesh(new THREE.SphereGeometry(0.006, 6, 5), std("#4a2a18", 0.8), 0.12 + Math.cos(i * 2.1) * 0.02, T + 0.012, Z + 0.005 + Math.sin(i * 2.1) * 0.02, false));
+    const gift = rbx(0.06, 0.05, 0.06, 0.004, std("#3a7ad8", 0.6), 0.2, T + 0.025, Z + 0.03); gift.rotation.y = -0.4; deskG.add(gift);
+    const rb1 = bx(0.062, 0.052, 0.012, std("#ffd23f", 0.5), 0.2, T + 0.025, Z + 0.03, false); rb1.rotation.y = -0.4; deskG.add(rb1);
+    const rb2 = bx(0.012, 0.052, 0.062, std("#ffd23f", 0.5), 0.2, T + 0.025, Z + 0.03, false); rb2.rotation.y = -0.4; deskG.add(rb2); }
   // the laptop: the screen faces the couch (-z). Base 0.44 x 0.3; the lid hinges at the back edge (+z side of the base, the side nearest the couch is the front)
   const lap = new THREE.Group(); lap.position.set(TABLE.x, TABLE.y, TABLE.z + 0.02); lap.rotation.y = Math.PI; world.add(lap);   // local +z = toward the couch
   const LW = 0.46, LD = 0.31;
@@ -304,12 +322,22 @@ export function createXmasEve() {
   poseCat(V(1.4, 0, -0.4), 2.5, { visible: false });
 
   // ---------------------------------------------------------------- the kids' hands for the keyboard close-ups (pyjama sleeves, round hands)
-  const mkArm = (col) => { const g = new THREE.Group(); const sl = mesh(new THREE.CylinderGeometry(0.024, 0.03, 0.26, 14), std(col, 0.85), 0, 0, 0.13, false); sl.rotation.x = Math.PI / 2; g.add(sl);
-    const cuff = mesh(new THREE.TorusGeometry(0.026, 0.008, 8, 16), std("#f4f0e8", 0.8), 0, 0, 0.005, false); g.add(cuff);
-    const hand = mesh(new THREE.SphereGeometry(0.032, 16, 12), std("#f6e6d8", 0.6), 0, -0.005, -0.035); hand.scale.set(1.1, 0.7, 1.1); g.add(hand);
-    const finger = new THREE.Group(); finger.position.set(0, -0.01, -0.06); g.add(finger); const f = mesh(new THREE.CapsuleGeometry(0.012, 0.04, 4, 8), std("#f6e6d8", 0.6), 0, 0, -0.02, false); f.rotation.x = Math.PI / 2; finger.add(f);
-    g.userData.finger = finger; g.visible = false; lap.add(g); return g; };
-  const armH = mkArm("#d8324a"), armF = mkArm("#3a7ad8"), armH2 = mkArm("#d8324a"), armF2 = mkArm("#3a7ad8");
+  // a pyjama sleeve (Hazel: red with white dots; Finn: blue with pale stripes), a short cuff, a round kid's hand with a thumb,
+  // the pointing finger and two curled fingertips
+  const pj = (col, pat, patC) => { const c = cv(256, 256), g = c.getContext("2d"); g.fillStyle = col; g.fillRect(0, 0, 256, 256); g.fillStyle = patC;
+    if (pat === "dots") for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(32 + x * 64 + (y % 2) * 32, 32 + y * 64, 11, 0, TAU); g.fill(); }
+    else for (let y = 0; y < 4; y++) g.fillRect(0, 18 + y * 64, 256, 22);
+    const m = std(0xffffff, 0.85, { map: ct(c, [2, 2]) }); m.userData.keep = true; return m; };
+  const SKIN = "#f4d2b4";
+  const mkArm = (col, pat, patC) => { const g = new THREE.Group();
+    const sl = mesh(new THREE.CylinderGeometry(0.03, 0.034, 0.3, 18), pj(col, pat, patC), 0, 0, 0.17, false); sl.rotation.x = Math.PI / 2; g.add(sl);
+    const cuff = mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.022, 18), std(col, 0.8), 0, 0, 0.022, false); cuff.rotation.x = Math.PI / 2; g.add(cuff);
+    const hand = mesh(new THREE.SphereGeometry(0.03, 18, 14), std(SKIN, 0.6), 0, -0.004, -0.012); hand.scale.set(1.15, 0.72, 1.25); g.add(hand);
+    const thumb = new THREE.Group(); thumb.position.set(0.026, -0.006, -0.012); g.add(thumb); const th = mesh(new THREE.CapsuleGeometry(0.0095, 0.022, 4, 10), std(SKIN, 0.6), 0, 0, -0.012, false); th.rotation.x = Math.PI / 2; thumb.rotation.y = -0.6; thumb.add(th);
+    for (const x of [-0.016, -0.004]) { const k = mesh(new THREE.SphereGeometry(0.0095, 12, 10), std(SKIN, 0.6), x - 0.004, -0.013, -0.042, false); g.add(k); }
+    const finger = new THREE.Group(); finger.position.set(0.01, -0.008, -0.04); g.add(finger); const f = mesh(new THREE.CapsuleGeometry(0.0095, 0.03, 4, 10), std(SKIN, 0.6), 0, 0, -0.018, false); f.rotation.x = Math.PI / 2; finger.add(f);
+    g.userData.finger = finger; g.userData.thumb = thumb; g.visible = false; lap.add(g); return g; };
+  const armH = mkArm("#d8324a", "dots", "#ffe8ec"), armF = mkArm("#3a7ad8", "stripes", "#cfe4ff"), armH2 = mkArm("#d8324a", "dots", "#ffe8ec"), armF2 = mkArm("#3a7ad8", "stripes", "#cfe4ff");
 
   // ---------------------------------------------------------------- state
   let mood = "night";
@@ -338,7 +366,7 @@ export function createXmasEve() {
   // hands on those keys: a list of { c: "h" | "f", key: "sp" | "l" | "r" | "u" | "d", p (0..1, how far the finger is down), dx, dz }
   function setArms(list = []) { const pool = { h: [armH, armH2], f: [armF, armF2] }, used = { h: 0, f: 0 }; for (const a of [armH, armH2, armF, armF2]) a.visible = false;
     for (const o of list) { const A = pool[o.c][used[o.c]++]; if (!A) continue; const kp = PK()[o.key].k.position, p = o.p || 0; A.visible = true;
-      A.position.set(kp.x + (o.dx || 0), 0.07 - 0.025 * p, kp.z + 0.03 + (o.dz || 0)); A.rotation.set(-0.5 - 0.12 * p, o.c === "h" ? -0.25 : 0.2, 0); A.userData.finger.rotation.x = -0.5 - 0.35 * p; } }
+      A.position.set(kp.x + (o.dx || 0), 0.07 - 0.025 * p, kp.z + 0.03 + (o.dz || 0)); A.rotation.set(-0.5 - 0.12 * p, o.c === "h" ? -0.25 : 0.2, 0); A.userData.finger.rotation.x = -0.5 - 0.35 * p; A.scale.x = o.mirror ? -1 : 1; } }
   function setCookies(n, crumbsOn = false, note = false, milk = 1) { cookies.forEach((k, i) => (k.visible = i < n)); crumbs.forEach((k) => (k.visible = crumbsOn)); cookieG.userData.note.visible = note; const mi = cookieG.userData.milk; mi.visible = milk > 0.02; mi.scale.y = Math.max(0.02, milk); mi.position.y = 0.052 * Math.max(0.02, milk); }
   setCookies(3);
   // the ornament: k 0 = on the branch, then swatted, falls (k 0..1), smashes (shards scatter)
@@ -361,6 +389,6 @@ export function createXmasEve() {
   }
   const set = { scene, camera, exposure: 1.05, bloom: { strength: 0.55, radius: 0.55, threshold: 0.82 }, post: {}, sunDir };
   setMood("night");
-  return { ...set, set, world, hemi, amb, moon, sun, treeL, fireL, lapL, key, COUCH, SEAT, TABLE, TREE, SIDE, CLOCK, FIRE, WO, Z0, Z1, lap, lid, screen, keyW, keyUp, keySp, keyL, keyR, keyDn, cookieG, bigOrn, ORN0, cat, poseCat, tree, couchG, blanket,
+  return { ...set, set, world, hemi, amb, moon, sun, treeL, fireL, lapL, key, COUCH, SEAT, TABLE, TREE, SIDE, CLOCK, FIRE, WO, Z0, Z1, lap, lid, screen, deskG, keyW, keyUp, keySp, keyL, keyR, keyDn, cookieG, bigOrn, ORN0, cat, poseCat, tree, couchG, blanket,
     setMood, setClock, setScreen, setKeys, setPKeys, setArms, setHands, setCookies, setOrnament, setClump, setSleigh, tick, scrCanvas, get mood() { return mood; } };
 }
