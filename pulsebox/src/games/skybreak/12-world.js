@@ -1832,11 +1832,11 @@ WD_MAPS.sky = {
     race.push({ x: M.x, z: M.z + 120, h: 40 }, { x: M.x, z: M.z - 60, h: 40 }, { x: WD.town.x, z: WD.town.z - 120, h: 70 }, { x: -450, z: -650, h: 60 });
     race.push({ x: mills[4].x + 60, z: mills[4].z - 90, h: 50 }, { x: -1800, z: zc(-1800) + 110, h: 42 }, { x: -1950, z: -700, h: 60 }, { x: mills[1].x + 70, z: mills[1].z, h: 55 },
       { x: mills[2].x - 60, z: mills[2].z - 80, h: 50 }, { x: ms[0].x - 120, z: ms[0].z - 160, h: 60 }, { x: mills[3].x - 70, z: mills[3].z + 60, h: 55 }, { x: 2200, z: zc(2200) - 200, h: 60 });
-    const course = [];
-    for (const m of [mills[1], mills[2]]) course.push({ x: m.x - 40, z: m.z + 50, h: 40 }, { x: m.x + 40, z: m.z - 50, h: 40 });
-    ms.forEach((m, i) => course.push({ x: m.x + 50, z: m.z + (i % 2 ? 70 : -70), h: 45 }));
-    course.push({ x: 300, z: -300, h: 50 }, { x: WD.town.x + 40, z: WD.town.z - 250, h: 60 }, { x: WD.town.x, z: WD.town.z, h: 50 }, { x: M.x, z: M.z - 60, h: 34 }, { x: M.x, z: M.z + 140, h: 34 });
-    for (const x of [-450, -750, -1050, -1350, -1650]) course.push({ x, z: zc(x) + 70, h: 36 });
+    /* course: a flowing low line past two windmills, along the radar masts, out over the cliffs, into the harbour and west along the coast */
+    const course = [{ x: mills[1].x + 60, z: mills[1].z, h: 50 }, { x: -200, z: -1150, h: 60 }, { x: mills[2].x + 60, z: mills[2].z, h: 50 }, { x: 800, z: -650, h: 60 },
+      { x: (ms[1].x + ms[2].x) / 2, z: (ms[1].z + ms[2].z) / 2 - 230, h: 60 }, { x: 1300, z: zc(1300) + 130, h: 60 }, { x: 750, z: zc(750) + 130, h: 55 },
+      { x: M.x, z: M.z + 140, h: 34 }, { x: M.x, z: M.z - 60, h: 34 }, { x: WD.town.x, z: WD.town.z - 200, h: 60 }, { x: -560, z: zc(-560) - 150, h: 50 }];
+    for (const x of [-850, -1150, -1450, -1750]) course.push({ x, z: zc(x) + 75, h: 36 });
     return { race, course: course.slice(0, 30) };
   },
   spawnR: .38,

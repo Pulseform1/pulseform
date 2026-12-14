@@ -100,11 +100,14 @@ function puffTex() {
 }
 
 /* ---------- colour grade (built into the output encoding) ---------- */
-function gfxGrade() {
-  const C = THREE.ShaderChunk; if (!C || C.__sbGrade) return;
+let GFX_ENC0 = null;
+// on=false restores three.js's plain sRGB output (used on Low); materials pick it up when they next compile
+function gfxGrade(on = true) {
+  const C = THREE.ShaderChunk; if (!C) return;
+  if (GFX_ENC0 === null) GFX_ENC0 = C.encodings_pars_fragment;
   const re = /vec4 LinearTosRGB\( in vec4 value \) \{[\s\S]*?\n\}/;
-  if (!re.test(C.encodings_pars_fragment)) return;
-  C.encodings_pars_fragment = C.encodings_pars_fragment.replace(re, `vec4 LinearTosRGB( in vec4 value ) {
+  if (!on || !re.test(GFX_ENC0)) { C.encodings_pars_fragment = GFX_ENC0; G.grade = false; return; }
+  C.encodings_pars_fragment = GFX_ENC0.replace(re, `vec4 LinearTosRGB( in vec4 value ) {
 	vec3 c = max( value.rgb, vec3( 0.0 ) );
 	float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
 	c = mix( vec3( l ), c, 0.86 );
@@ -112,7 +115,7 @@ function gfxGrade() {
 	c = c * 0.975 + vec3( 0.004, 0.0035, 0.003 );
 	return vec4( mix( pow( c, vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), c * 12.92, vec3( lessThanEqual( c, vec3( 0.0031308 ) ) ) ), value.a );
 }`);
-  C.__sbGrade = true;
+  G.grade = true;
 }
 /* ---------- screen overlays: G effects, sun glare, rain on the lens ---------- */
 const GFXO = { el: null, tun: null, red: null, grey: null, glare: null, ghosts: [], rain: null, rx: null, drops: [], rainT: 0, on: false, sunV: 0, rainK: 0 };
@@ -196,3 +199,4 @@ function gfxRain(spd, k, ck) {
     x.fillStyle = 'rgba(235,242,250,' + (a * .6).toFixed(3) + ')'; x.beginPath(); x.arc(d.x - d.r * .25, d.y - d.r * .3, d.r * .55, 0, TAU); x.fill();
   }
 }
+if (typeof window !== 'undefined') window.SB_GFX = { grade: on => { gfxGrade(on); if (G.scene) G.scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); }, overlay: () => GFXO };
