@@ -29,7 +29,9 @@
           case 'p': { const r = roster.find(q => q.id === m.from), o = OTH[m.from] || (OTH[m.from] = { col: r ? r.col : '#3ec5ff' }); o.x = m.x; o.y = m.y; o.z = m.z; o.yw = m.yw; o.v = m.v;
             for (const v of G.vehs) { if (v.id === m.v) { if (v.drv === myId && m.from < myId) leaveVeh(false); if (v.drv !== myId) { v.drv = m.from; v.net = m.s; v.dead = 0; } } else if (v.drv === m.from) v.drv = 0; } break; }
           case 'vl': { const v = G.vehs[m.id - 1]; if (v && v.drv !== myId) { v.drv = 0; v.net = m.s; netVeh(v, 1); v.vx = v.vz = 0; } break; }
-          case 'vh': { const v = G.vehs[m.id - 1]; if (v && typeof m.x === 'number' && m.r > 0 && m.r < 1) { FX.vehCarve(v, m.x, m.y, m.z, m.r); if (isAuth() && m.d > 0 && m.d < 200) hurtVeh(v, m.d); } break; }
+          case 'vh': { const v = G.vehs[m.id - 1]; if (v && typeof m.x === 'number' && m.r > 0 && m.r < 1) { FX.vehCarve(v, m.x, m.y, m.z, m.r); if (m.d > 0 && m.d < 200) { if (v.drv === myId || (!v.drv && isAuth())) hurtVeh(v, m.d); partHit(v, m.x, m.y, m.z, m.d * .017); } } break; }
+          case 'vd': { const v = G.vehs[m.id - 1]; if (v && m.d > 0 && m.d < 300 && (v.drv === myId || (!v.drv && isAuth()))) { hurtVeh(v, m.d); partHit(v, +m.x, +m.y, +m.z, m.d * .006); } break; }
+          case 'tr': if (Array.isArray(m.L)) for (const q of m.L.slice(0, 12)) if (Array.isArray(q) && q.length === 7 && q.every(Number.isFinite) && Math.hypot(q[3] - q[0], q[4] - q[1], q[5] - q[2]) < 300) FX.tracer([q[0], q[1], q[2]], [q[3], q[4], q[5]], [3, 4, 5, 6].includes(q[6]) ? q[6] : 3); break;
           case 'vx': { const v = G.vehs[m.id - 1]; if (v && !v.dead) { if (v.drv === myId) leaveVeh(true); v.dead = 22; v.drv = 0; FX.vehBoom(v); } break; }
           case 'vr': { const v = G.vehs[m.id - 1]; if (v && m.from === MP.hostId) resetVeh(v); break; }
           case 'f': if (PROJ[m.k] && Array.isArray(m.o) && Array.isArray(m.v) && G.projs.length < 200) G.projs.push({ k: m.k, x: m.o[0], y: m.o[1], z: m.o[2], vx: m.v[0], vy: m.v[1], vz: m.v[2], t: 0, own: false, fuse: PROJ[m.k].fuse || 0, stuck: 0 }); break;
@@ -41,4 +43,4 @@
       onClose: () => { scr = 'menu'; panel = 'online'; } });
   }
   function openLobby() { netSetup(); MP.show(); }
-  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
+  function netFrame(dt) { if (!online || !G) return; posT -= dt; if (posT > 0) return; posT = .08; flushTr(); const v = ME.veh; MP.send({ t: 'p', x: q2(ME.x), y: q2(ME.y), z: q2(ME.z), yw: q2(ME.yaw), v: v ? v.id : 0, s: v ? vehState(v) : undefined }); }
