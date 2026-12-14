@@ -442,6 +442,32 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { id: 'harpoon', name: 'Harpoon Gun', price: 16000, kind: 'hit', dmg: 320, rate: .85, spread: 0, range: 1000, pellets: 1, ammo: 30, ammoBuy: 20, ammoCost: 800, auto: false, snd: [400, .08], col: '#2f5a6a', pierce: 8, head: .5, tc: '#d8dde6', tw: 3.2, desc: 'Skewers a whole line of zombies' },
     { id: 'firerifle', name: 'Inferno Rifle', price: 20000, kind: 'hit', dmg: 52, rate: .1, spread: .022, range: 880, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 1200, auto: true, snd: [620, .05], col: '#7a3a2a', burn: 3, tc: '#ff8a3d', tw: 2.6, gore: 'burn', desc: 'Full-auto fire rounds' },
     { id: 'stormsmg', name: 'Storm SMG', price: 24000, kind: 'hit', dmg: 32, rate: .07, spread: .04, range: 700, pellets: 1, ammo: 500, ammoBuy: 300, ammoCost: 1400, auto: true, snd: [2000, .03], col: '#2c4a6e', chain: 1, tc: '#8fe3ff', tw: 2.2, gore: 'burn', desc: 'Every bullet arcs to one more' },
+    // the oddball arsenal (g3: fired by gun3Fire in 86b-arsenal.js, which adds its own tricks): mc = muzzle flash colour,
+    // quiet = draws far less noise, jam = chance a shot jams, puff = a cloud of smoke, knock = shoves zombies back,
+    // burst/gap = shots per trigger and the time between them, bounce = ricochets off walls, chill = [seconds, speed left],
+    // leech = health back per kill, stick = [radius, damage, fuse] sticky bomb, seek = homes onto a zombie this far off the aim,
+    // ramp = damage builds while you hold the trigger, split = shards from the first zombie hit, ghost = through walls,
+    // swarm = homing mini missiles per shot, meteors = what rains down after the beacon lands
+    { id: 'peashot', name: 'Pea Shooter', price: 300, kind: 'hit', dmg: 20, rate: .14, spread: .03, range: 560, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 80, auto: false, snd: [1300, .03], col: '#c9ccd2', g3: true, quiet: true, head: .3, tw: 1.4, mc: '#fff8d0', desc: 'Puny, but so quiet the dead barely hear it' },
+    { id: 'spudgun', name: 'Spud Cannon', price: 450, kind: 'hit', dmg: 70, rate: .95, spread: .06, range: 560, pellets: 1, ammo: 40, ammoBuy: 30, ammoCost: 100, auto: false, snd: [180, .1], col: '#eef0f2', g3: true, knock: 60, tc: '#c8a36a', tw: 5, mc: '#ffe7b0', desc: 'Fires potatoes that bowl zombies over' },
+    { id: 'zipgun', name: 'Pipe Pistol', price: 600, kind: 'hit', dmg: 55, rate: .45, spread: .07, range: 520, pellets: 1, ammo: 60, ammoBuy: 40, ammoCost: 100, auto: false, snd: [500, .08], col: '#8c6a52', g3: true, jam: .15, head: .4, tw: 2.6, mc: '#ffb35a', desc: 'Scrap hand cannon. Jams. A lot.' },
+    { id: 'flaregun', name: 'Flare Pistol', price: 900, kind: 'hit', dmg: 40, rate: .8, spread: .02, range: 700, pellets: 1, ammo: 30, ammoBuy: 20, ammoCost: 150, auto: false, snd: [600, .1], col: '#f26a1b', g3: true, burn: 6, gore: 'burn', tc: '#ff3b3b', tw: 3.4, mc: '#ff4a3a', desc: 'Slow, but every hit burns' },
+    { id: 'blunder', name: 'Blunderbuss', price: 1200, kind: 'hit', dmg: 10, rate: 1.15, spread: .36, range: 320, pellets: 12, ammo: 30, ammoBuy: 20, ammoCost: 150, auto: false, snd: [200, .18], col: '#c9a04a', g3: true, blast: true, puff: true, tc: '#e8d8b0', tw: 1.4, mc: '#ffd27a', desc: 'Antique scattergun in a cloud of smoke' },
+    { id: 'lever', name: 'Lever Rifle', price: 1800, kind: 'hit', dmg: 85, rate: .6, spread: .008, range: 1050, pellets: 1, ammo: 60, ammoBuy: 40, ammoCost: 200, auto: false, snd: [380, .1], col: '#b07a42', g3: true, pierce: 2, head: .5, tw: 2.4, desc: 'Old-timer rifle: slow, steady, deadly' },
+    { id: 'burst', name: 'Burst Rifle', price: 4000, kind: 'hit', dmg: 36, rate: .38, spread: .012, range: 950, pellets: 1, ammo: 240, ammoBuy: 150, ammoCost: 350, auto: false, snd: [800, .045], col: '#a68a5e', g3: true, burst: 3, gap: .06, tc: '#fff0b0', desc: 'Three-round bursts, dead on target' },
+    { id: 'ricochet', name: 'Ricochet Rifle', price: 7000, kind: 'hit', dmg: 44, rate: .11, spread: .03, range: 820, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 450, auto: true, snd: [900, .04], col: '#a9b0ba', g3: true, bounce: 1, tc: '#ffe066', tw: 2, mc: '#ffe066', desc: 'Bullets bounce off walls round corners' },
+    { id: 'flechette', name: 'Flechette Shotgun', price: 9500, kind: 'hit', dmg: 24, rate: .62, spread: .11, range: 620, pellets: 7, ammo: 60, ammoBuy: 40, ammoCost: 500, auto: false, snd: [240, .14], col: '#3d5a55', g3: true, pierce: 3, blast: true, tc: '#d0d6e0', tw: 1.4, desc: 'Steel darts that go through 3 zombies' },
+    { id: 'bloodlet', name: 'Bloodletter', price: 12000, kind: 'hit', dmg: 80, rate: .26, spread: .01, range: 850, pellets: 1, ammo: 120, ammoBuy: 80, ammoCost: 600, auto: false, snd: [420, .08], col: '#5a1420', g3: true, leech: 5, head: .45, tc: '#ff2a4a', tw: 2.6, mc: '#ff3a5a', desc: 'Every kill heals you a little' },
+    { id: 'cryo', name: 'Frost Rifle', price: 14000, kind: 'hit', dmg: 34, rate: .085, spread: .03, range: 760, pellets: 1, ammo: 400, ammoBuy: 250, ammoCost: 900, auto: true, snd: [1800, .04], col: '#e8f1f6', g3: true, chill: [2, .45], tc: '#bff0ff', tw: 2.2, mc: '#bff7ff', desc: 'Freezing rounds slow zombies to a crawl' },
+    { id: 'sticky', name: 'Sticky Launcher', price: 15000, kind: 'hit', dmg: 25, rate: .5, spread: .015, range: 760, pellets: 1, ammo: 60, ammoBuy: 40, ammoCost: 900, auto: false, snd: [260, .1], col: '#7bc23a', g3: true, stick: [90, 220, .9], tc: '#c6ff4d', tw: 3.2, mc: '#c6ff4d', desc: 'Sticky bombs that blow a moment later' },
+    { id: 'seeker', name: 'Seeker SMG', price: 17000, kind: 'hit', dmg: 24, rate: .06, spread: .05, range: 720, pellets: 1, ammo: 600, ammoBuy: 400, ammoCost: 1100, auto: true, snd: [1700, .03], col: '#1f2629', g3: true, seek: .5, tc: '#9dff3a', tw: 1.8, mc: '#b8ff6a', desc: 'Smart rounds bend toward zombies' },
+    { id: 'sawblade', name: 'Saw Launcher', price: 19000, kind: 'hit', dmg: 110, rate: .55, spread: .01, range: 900, pellets: 1, ammo: 50, ammoBuy: 30, ammoCost: 1000, auto: false, snd: [700, .1], col: '#e8741c', g3: true, pierce: 5, bounce: 2, gore: 'blast', tc: '#e8eef5', tw: 4.5, desc: 'Sawblades slice 5 deep and bounce' },
+    { id: 'sunlance', name: 'Sun Lance', price: 32000, kind: 'hit', dmg: 45, rate: .065, spread: .006, range: 1100, pellets: 1, ammo: 500, ammoBuy: 300, ammoCost: 2000, auto: true, snd: [1100, .05], col: '#dcab2c', g3: true, ramp: 1.2, pierce: 3, burn: 2, gore: 'burn', tc: '#ffd84a', tw: 3, mc: '#ffe27a', desc: 'A sunbeam that burns hotter the longer you hold it' },
+    { id: 'prism', name: 'Prism Splitter', price: 45000, kind: 'hit', dmg: 120, rate: .2, spread: .008, range: 1100, pellets: 1, ammo: 200, ammoBuy: 120, ammoCost: 2500, auto: true, snd: [2400, .05], col: '#20243a', g3: true, split: 5, gore: 'blast', tc: '#ffffff', tw: 3.2, mc: '#e8f6ff', desc: 'Each beam shatters into a rainbow on hit' },
+    { id: 'quake', name: 'Shockwave Cannon', price: 60000, kind: 'hit', dmg: 40, rate: .75, spread: .5, range: 380, pellets: 9, ammo: 60, ammoBuy: 40, ammoCost: 3000, auto: false, snd: [70, .3], col: '#55603a', g3: true, pierce: 4, knock: 110, chill: [.8, .3], blast: true, tc: '#bfe9ff', tw: 2.4, mc: '#bfe9ff', desc: 'A blast wave that hurls crowds back' },
+    { id: 'swarm', name: 'Swarm Launcher', price: 80000, kind: 'rocket', dmg: 170, rate: 1, range: 1200, ammo: 24, ammoBuy: 16, ammoCost: 4000, auto: false, snd: [150, .2], col: '#3a4250', g3: true, boomR: 70, swarm: 4, mc: '#ffb347', desc: 'Four homing missiles every shot' },
+    { id: 'wraith', name: 'Wraith Rifle', price: 110000, kind: 'hit', dmg: 600, rate: .75, spread: 0, range: 1700, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 5000, auto: false, snd: [90, .3], col: '#1d1a2b', g3: true, ghost: true, pierce: 99, head: .95, gore: 'blast', tc: '#6dffd8', tw: 5, mc: '#6dffd8', desc: 'Ghost rounds pass through walls and crowds' },
+    { id: 'starfall', name: 'Starfall', price: 150000, kind: 'rocket', dmg: 400, rate: 2.2, range: 1100, ammo: 6, ammoBuy: 4, ammoCost: 7000, auto: false, snd: [60, .5], col: '#141a3a', g3: true, boomR: 110, meteors: 8, mc: '#9fb4ff', desc: 'Calls a meteor shower down on the spot' },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -1818,7 +1844,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // pass through several people (w.pierce) before stopping
   function fireBullet(src, x, y, a, dmg, range, byPlayer, fromAir, wid, w) {
     const dx = Math.cos(a), dy = Math.sin(a), pr = byPlayer ? 16 : 11, pierce = (w && w.pierce) || 1;
-    let best = fromAir ? range : rayWall(x, y, dx, dy, range), hit = null, hk = 'wall';
+    let best = fromAir || (w && w.ghost && byPlayer) ? range : rayWall(x, y, dx, dy, range), hit = null, hk = 'wall';   // ghost rounds: through walls
     const pl = GS.pl;
     if (!byPlayer && !pl.car && !pl.dead) { const t = rayCircle(x, y, dx, dy, pl.x, pl.y, 11); if (t >= 0 && t < best) { best = t; hit = pl; hk = 'pl'; } }
     for (const c of GS.cars) { if (c === src || (byPlayer && c === pl.car) || Math.abs(c.x - x) > range + 60 || Math.abs(c.y - y) > range + 60) continue; for (const cc of carCircles(c)) { const t = rayCircle(x, y, dx, dy, cc[0], cc[1], cc[2]); if (t >= 0 && t < best) { best = t; hit = c; hk = 'car'; } } }
@@ -1846,6 +1872,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
         }
       }
     }
+    if (w && w.g3 && byPlayer) gun3Hit(w, ppl, src, x, y, ex, ey, a, dmg, best, range, hk, wid);   // the oddball arsenal's tricks (86b-arsenal.js)
     if (hk === 'ped') return ppl[0][1];
     if (hk === 'pl') hurtPlayer(dmg, 'shot', a);
     else if (hk === 'car') { damageCar(hit, dmg * .55, by); sparks(ex, ey, a + Math.PI, 3); SFX('ping', { x: ex, y: ey }); }
@@ -1923,11 +1950,13 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (w.spin && pl.spin < .45) return;
     const ammo = pl.ammo[w.id];
     if (!(ammo > 0) && !(GS.ramp && GS.ramp.rp.w === w.id)) { pl.trig = true; if (!pl.clickT || K.t - pl.clickT > .4) { pl.clickT = K.t; SFX('dry'); toastMsg('Out of ammo: buy more at a gun shop'); } return; }
+    if (w.jam && gun3Jam(pl, w)) return;   // a scrap gun can jam (86b-arsenal.js)
     pl.trig = true; pl.fireCd = w.rate * (S.up.mags ? .8 : 1);
     if (!GS.ramp || GS.ramp.rp.w !== w.id) pl.ammo[w.id] = ammo - 1;
     const src = pl.car || pl, a = pl.aim, mx = src.x + Math.cos(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18), my = src.y + Math.sin(a) * (pl.car ? pl.car.d.wid / 2 + 6 : 18);
     pl.recoil = 1;
-    if (w.kind === 'hit') {
+    if (w.g3) gun3Fire(pl, w, src, mx, my, a);   // the oddball arsenal fires its own way (86b-arsenal.js)
+    else if (w.kind === 'hit') {
       const spr = w.spread * (GS.lock && !GS.lock.dead ? .75 - .3 * Math.min(1, (K.t - (GS.lockAt || 0)) / .5) : 1);   // locked on: steadier the longer you hold it
       for (let k = 0; k < w.pellets; k++) fireBullet(pl, mx, my, a + rr(-spr, spr), w.dmg, w.range * (w.pellets > 1 ? rr(.8, 1) : 1), true, false, w.pellets > 1 ? 1.5 : 2.2, w);
       GS.flashes.push({ x: mx, y: my, a, t: 0, s: w.pellets > 1 ? 1.4 : w.id === 'pistol' ? .8 : w.tw ? 1.3 : 1 });
@@ -1959,7 +1988,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   function stepProjectiles(dt) {
     stepHoles(dt);
     for (let i = GS.rockets.length - 1; i >= 0; i--) {
-      const r = GS.rockets[i]; r.t += dt; const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
+      const r = GS.rockets[i]; r.t += dt; if (r.home) gun3Steer(r, dt); const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
       if (!boom) pedsNear(nx, ny, 20, p => { boom = true; });
       if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
@@ -1967,6 +1996,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
         GS.rockets.splice(i, 1); const rw = WBY[r.w || 'rocket'];
+        if (rw.g3 && gun3Boom(r, rw)) continue;
         if (rw.vortex) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src }); SFX('vortex', { x: r.x, y: r.y }); continue; }
         explode(r.x, r.y, rw.boomR || 115, rw.dmg, r.src, !rw.shell);
         if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(70, 150), bx = r.x + Math.cos(t) * d, by2 = r.y + Math.sin(t) * d; GS.pending.push({ t: .18 + k * .09, f: () => explode(bx, by2, 75, 160, r.src, false) }); }
@@ -2714,12 +2744,17 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   // a route of n checkpoints along the streets: a walk over the road crossings that never doubles back
   function roadRoute(n, from, rnd) {
     rnd = rnd || R; let cur = nearestNode(from.x, from.y), prev = null; const pts = [], seen = new Set([cur]);
+    // the town wraps (wrapCity moves its nodes about), so a neighbour's position is taken as one step from where the
+    // route already is, never from its stored coordinates: the route is then the same every time, with no checkpoint
+    // a whole map away across the seam
+    const wd = (d, W) => d - W * Math.round(d / W); let cx = cur.x, cy = cur.y, px = 0, py = 0;
     for (let i = 0; i < n * 3 && pts.length < n; i++) {
       let opts = cur.nb.filter(q => q && !seen.has(q)); if (!opts.length) opts = cur.nb.filter(q => q && q !== prev); if (!opts.length) break;
       // keep going the same way half the time: longer straights, fewer zig-zags
-      let nx = null; if (prev && rnd() < .5) { const dx = cur.x - prev.x, dy = cur.y - prev.y; nx = opts.find(q => Math.sign(q.x - cur.x) === Math.sign(dx) && Math.sign(q.y - cur.y) === Math.sign(dy)); }
+      let nx = null; if (prev && rnd() < .5) { const dx = cx - px, dy = cy - py; nx = opts.find(q => Math.sign(wd(q.x - cur.x, WPX)) === Math.sign(dx) && Math.sign(wd(q.y - cur.y, WPY)) === Math.sign(dy)); }
       nx = nx || opts[Math.floor(rnd() * opts.length)];
-      prev = cur; cur = nx; seen.add(cur); pts.push({ x: cur.x, y: cur.y, fx: prev.x, fy: prev.y });
+      px = cx; py = cy; cx += wd(nx.x - cur.x, WPX); cy += wd(nx.y - cur.y, WPY);
+      prev = cur; cur = nx; seen.add(cur); pts.push({ x: cx, y: cy, fx: px, fy: py });
     }
     return pts;
   }
@@ -3484,7 +3519,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   }
   function seaMisUI() {
     if (!S || !S.sea) return ''; seaChRoll(); const L = seaLook(), I0 = SEA_INFO[L.id] || SEA_INFO[L.base], m = SEA_MIS[L.base];
-    let h = `<div class="u-h">${IC(I0.ic)} ${esc(I0.n)} <small>${esc(I0.txt)} ${esc(seaColText())}</small></div><div class="wm-list">`;
+    let h = `<div class="u-h" id="wmSea">${IC(I0.ic)} ${esc(I0.n)} <small>${esc(I0.txt)} ${esc(seaColText())}</small></div><div class="wm-list">`;
     for (const q of S.sea.ch.list) {
       const d = seaChDef(q); if (!d) continue; const live = q.s === L.base || q.s === L.fest, c = SEA_INFO[q.s].c, own = seaOwns(d.rew);
       h += card(q.done ? 'done' : live ? '' : 'lock', `<div class="wm-row"><span class="wm-chip" style="--c:${c}">${esc(SEA_INFO[q.s].n.toUpperCase())}</span><div class="wm-n wm-f">${esc(d.t)}</div>${q.done ? `<button class="wm-b dark">${IC('tick')} DONE</button>` : ''}</div>
@@ -3532,7 +3567,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     if (!document.getElementById('wcSeaCss')) { const st = document.createElement('style'); st.id = 'wcSeaCss'; st.textContent = SEA_CSS; document.head.appendChild(st); }
     const L = seaLook(), I0 = SEA_INFO[L.id] || SEA_INFO[L.base], key = L.base + L.fest;
     let chip = document.getElementById('wcSea');
-    if (!chip) { chip = document.createElement('button'); chip.id = 'wcSea'; chip.type = 'button'; chip.setAttribute('aria-label', 'Seasonal challenges'); t.insertAdjacentElement('afterend', chip); chip.addEventListener('click', e => { e.stopPropagation(); K.audio && K.audio(); openCat('mis', 'sTitle'); }); }
+    // the chip opens Missions straight at the season's challenges (below the 15 dailies)
+    if (!chip) { chip = document.createElement('button'); chip.id = 'wcSea'; chip.type = 'button'; chip.setAttribute('aria-label', 'Seasonal challenges'); t.insertAdjacentElement('afterend', chip); chip.addEventListener('click', e => { e.stopPropagation(); K.audio && K.audio(); openCat('mis', 'sTitle'); const b = document.querySelector('#wcMeta .u-body'), h = document.getElementById('wmSea'); if (b && h) b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 6; }); }
     seaChRoll(); const done = S.sea.ch.list.filter(q => q.done).length;
     chip.style.setProperty('--sc', I0.c); chip.innerHTML = `${IC(I0.ic)}<b>${esc(I0.n.toUpperCase())}</b><small>${done} / ${S.sea.ch.list.length} challenges</small>`;
     if (t.dataset.sea === key) return; t.dataset.sea = key;
@@ -4961,7 +4997,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
       smoke: mk(new THREE.IcosahedronGeometry(1, 1), basic(0xffffff, { transparent: true, opacity: .55, depthWrite: false }), 500, { colored: true, order: 4 }),
       spark: mk(new THREE.BoxGeometry(1, 1, 1), basic(0xffe38a), 300),
       tracer: mk(new THREE.BoxGeometry(1, 1, 1).translate(.5, 0, 0), basic(0xffffff), 300, { colored: true }),
-      flash: mk(new THREE.OctahedronGeometry(1, 0), basic(0xfff3a0), 60),
+      flash: mk(new THREE.OctahedronGeometry(1, 0), basic(0xffffff), 60, { colored: true }),
       rocket: mk(roundedBox(20, 6, 6, 2.5, 1), toon(0x3d5a3a), 40),
       nade: mk(new THREE.SphereGeometry(5.5, 10, 8), toon(0x3e5a2e), 60, { ol: OL }),
       pk: mk(roundedBox(1, 1, 1, .18, 1), toon(0xffffff), 400, { colored: true }),
@@ -5262,8 +5298,9 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     for (; bi < X.booms.length; bi++) X.booms[bi].visible = false;
     for (const s of GS.sparks) { mA.makeRotationY(-Math.atan2(s.vy, s.vx)); mA.scale(vB.set(7, 1.3, 1.3)); mA.setPosition(s.x, 16, s.y); put(I.spark, mA); }
     for (const t of GS.tracers) { const a = Math.atan2(t.y1 - t.y0, t.x1 - t.x0), l = Math.hypot(t.x1 - t.x0, t.y1 - t.y0); mA.makeRotationY(-a); mA.scale(vB.set(l, t.w * .9, t.w * .9)); mA.setPosition(t.x0, 25, t.y0); put(I.tracer, mA, col(t.c)); }
-    for (const f of GS.flashes) { mA.makeRotationY(-f.a); mA.scale(vB.set(11 * f.s, 5 * f.s, 5 * f.s)); mA.setPosition(f.x + Math.cos(f.a) * 6, 26, f.y + Math.sin(f.a) * 6); put(I.flash, mA); }
-    for (const r of GS.rockets) { if (r.w === 'launcher') { mA.makeRotationY(r.t * 9); mA.setPosition(r.x, 24, r.y); put(I.nade, mA); continue; } mA.makeRotationY(-r.a); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
+    for (const f of GS.flashes) { mA.makeRotationY(-f.a); mA.scale(vB.set(11 * f.s, 5 * f.s, 5 * f.s)); mA.setPosition(f.x + Math.cos(f.a) * 6, 26, f.y + Math.sin(f.a) * 6); put(I.flash, mA, col(f.c || '#fff3a0')); }
+    for (const r of GS.rockets) { if (r.w === 'launcher') { mA.makeRotationY(r.t * 9); mA.setPosition(r.x, 24, r.y); put(I.nade, mA); continue; } mA.makeRotationY(-r.a); if (r.mini) mA.scale(vB.set(.55, .6, .6)); mA.setPosition(r.x, 24, r.y); put(I.rocket, mA); burnFx(r.x - Math.cos(r.a) * 14, r.y - Math.sin(r.a) * 14, .5); }
+    gun3Fx();   // the oddball arsenal's frost, sticky bombs, beacons and meteors (86b-arsenal.js)
     for (const n of GS.nades) { mA.makeRotationY(n.t * 6); mA.setPosition(n.x, n.z + 5.5, n.y); put(I.nade, mA); shadow(n.x, n.y, 12, 12); }
     for (const f of GS.flames) { const k = f.t / f.T, r = (8 + f.t * 40) * .75; mA.makeRotationY(f.x); mA.scale(vB.set(r, r, r)); mA.setPosition(f.x, 18 + f.t * 26, f.y); put(I.fire, mA, col(k < .3 ? '#fff0a0' : k < .6 ? '#ff9a2a' : '#c8401a')); }
     for (const d of GS.drops) { if (!near(d.x, d.y)) continue; mA.makeScale(d.r, d.r * 1.3, d.r); mA.setPosition(d.x, Math.max(.5, d.z), d.y); put(I.drop, mA); }
@@ -5835,6 +5872,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     const t = AU.ctx.currentTime, j = rr(.92, 1.08);
     // rapid guns: keep at most ~25 shots a second each so a phone keeps up
     if (!auGap('g' + id + (byPlayer ? 'p' : x | 0), byPlayer ? .03 : .05)) return;
+    if (G3SND[id] && gun3Snd(id, x, y, t, j, byPlayer)) return;   // the oddball arsenal's own sounds (86b-arsenal.js)
     if (id === 'nailgun') { const o = auBus(x, y, .1, 1); if (!o) return; auNoise(.04, .5, 'bandpass', 2600, 1800, o, t, 2); auTone('sine', 220 * j, 90, .06, .5, o, t); auNoise(.09, .18, 'highpass', 5000, 7000, o, t + .02, .7); return; }
     if (id === 'crossbow') { const o = auBus(x, y, .12, 1.2); if (!o) return; auTone('triangle', 180 * j, 120, .22, .45, o, t, .001); auTone('sine', 95, 70, .12, .5, o, t); auNoise(.05, .4, 'bandpass', 1400, 600, o, t, 1.5); auNoise(.3, .12, 'bandpass', 2500, 5000, o, t + .02, 2); return; }
     if (id === 'harpoon') { const o = auBus(x, y, .16, 1.3); if (!o) return; auTone('triangle', 120 * j, 70, .3, .5, o, t, .001); auTone('sine', 70, 45, .16, .6, o, t); auNoise(.06, .5, 'bandpass', 900, 400, o, t, 1.5); auNoise(.35, .14, 'bandpass', 1800, 3600, o, t + .03, 2); return; }
@@ -6782,7 +6820,7 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
   function muStep(c) {
     const now = c.currentTime, st = K.state, inRun = !K.bot && (st === 'play' || st === 'paused');
     // music is for the loading screen and the menus only: a match is played to the town's own sounds
-    const want = inRun && SONG.fail ? '' : 'menu', g = GS;   // the song plays everywhere: the loading screen, the menus and (quieter) the matches
+    const want = inRun ? '' : 'menu', g = GS;   // owner's call: the song plays on the loading screen, the menus and the headquarters only, never in a match
     MU.waves = !!(g && g.mode === 'zombie');
     MU.boss = !!(inRun && g && (g.z && g.z.boss && !g.z.boss.dead || g.mis && g.mis.boss && !g.mis.boss.dead));
     const tI = !inRun || !g ? .2 : (MU.waves ? .45 : .22) + Math.min(.25, (g.stars || 0) * .05) + (MU.boss ? .35 : 0);
@@ -7259,7 +7297,8 @@ font:700 17px/1.4 Nunito,system-ui,sans-serif;background:radial-gradient(ellipse
     { const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id, cw = 118, ch = 36, cx = R - cw;
       chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIcon(g, w.id, cx + 32, rightTop + ch / 2, .72);
       const inf = unl || am === Infinity;
-      txt(g, w.name.toUpperCase(), R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(11), '#ffffff', 'right', 3);
+      const wn = w.name.toUpperCase(); g.font = HF(11); const fs = Math.max(7, Math.min(11, 11 * (cw - 70) / g.measureText(wn).width));   // long names shrink to stay clear of the gun picture
+      txt(g, wn, R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(fs), '#ffffff', 'right', 3);
       if (!inf) txt(g, '' + (am || 0), R - 8, rightTop + 25, HF(15), am === 0 ? '#ff6a5a' : '#ffd23f', 'right', 3); }
     const rightBot = rightTop + 36;
     // ---- the radar: small, in a corner
@@ -8232,6 +8271,330 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     og.drawImage(src, 0, 0, G3W, G3H);
     return out;
   }
+
+  /* ================= the oddball arsenal: 20 more guns, from a pocket pea shooter to a meteor shower =================
+     Their stats are in WEAPONS (10-data.js, the ones with g3: true). This part holds everything else they need: the art
+     (GART, which also builds the 3D shop picture and the gun in your hands), the size in your hands (GUNS/GUN2), their
+     sounds, and their tricks: playerFire hands them to gun3Fire, fireBullet to gun3Hit, the rockets to gun3Steer and
+     gun3Boom, and drawEffects3 draws their extra effects with gun3Fx. */
+
+  /* ---------- in your hands: [len, height, width], and a box for the flat fallback (see GUNS, GUN2 in 77-actors.js) ---------- */
+  Object.assign(GUNS, { peashot: [9, 3.4, 2.4], spudgun: [30, 6, 5.6], zipgun: [14, 4, 3.2], flaregun: [14, 5.4, 3.6], blunder: [30, 4, 3.4], lever: [36, 3.6, 3],
+    burst: [28, 4.6, 3.4], ricochet: [28, 4.4, 3.4], flechette: [30, 4.4, 3.8], bloodlet: [13, 4.6, 3.2], cryo: [30, 5.4, 4], sticky: [26, 6.4, 5.6], seeker: [18, 5, 3.4],
+    sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9] });
+  Object.assign(GUN2, { spudgun: [-14, 24, 10, 7, 6, '#d9dde2'], blunder: [22, 26.5, 8, 5, 5, '#c9a04a'], flaregun: [10, 27, 4, 5, 5, '#ff3b3b'], cryo: [10, 30.5, 10, 3, 3, '#9ff3ff'],
+    sticky: [4, 26.5, 8, 9, 7, '#2a2c31'], sawblade: [-2, 31, 9, 9, 3, '#a9b0ba'], sunlance: [6, 26.5, 6, 6, 6, '#ffd84a'], prism: [16, 28, 8, 9, 5, '#c8f4ff'],
+    quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'] });
+
+  /* ---------- the art (side view, the muzzle to the right: see GART in 80-hud.js for the part codes) ---------- */
+  // a sawblade's teeth and a star, as polygons
+  const g3Teeth = (cx, cy, r, n, m) => { const A = []; for (let i = 0; i < n; i++) { const a0 = i / n * TAU, a1 = a0 + TAU / n * .55; A.push(cx + Math.cos(a0) * r * .78, cy + Math.sin(a0) * r * .78, cx + Math.cos(a1) * r, cy + Math.sin(a1) * r); } return ['p', A, m]; };
+  const g3Star = (cx, cy, r, m) => { const A = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i / 10 * TAU, q = i % 2 ? r * .45 : r; A.push(cx + Math.cos(a) * q, cy + Math.sin(a) * q); } return ['p', A, m]; };
+  const PVC = '#eef0f2', PVC2 = '#d6dbe1';
+  Object.assign(GART, {
+    // a pocket pistol: polished steel, a pearl grip, gold screws
+    peashot: [['p', [-11, -1, -3, -1, -1, 10.5, -8.5, 11.5], '#f1e9da'], ['l', -9, 3, -3.5, 3, 'rgba(0,0,0,.15)', .5], ['l', -8.5, 6, -3, 6, 'rgba(0,0,0,.15)', .5], ['c', -6, 4.5, 1, 'G'],
+      ['r', -12, -3.4, 18, 4, 'S', 1], ['s', -4, 0, 6.5, 4.5, 2], ['l', -1, 1, -.4, 3.6, '#15171a', 1],
+      ['r', -12.5, -8.4, 21, 5.6, 'S', 1.4], ['g', -12, -7.8, -8, -3.4, 4], ['k', -1, -7.2, 4, 2], ['c', -9.8, -2, .7, 'G'], ['c', 3.6, -2, .7, 'G'],
+      ['r', 8.5, -7.6, 2.4, 3.6, 'K', .5], ['r', 10.6, -6.6, .8, 1.6, '#0c0d10', 0], ['r', 6.4, -9.6, 1.4, 1.4, 'B', 0], ['r', -12, -9.6, 2.2, 1.4, 'B', 0]],
+    // plumbing pipe, glue and a barbecue igniter: the potato is still sticking out
+    spudgun: [['r', -31, -10.5, 3, 15, PVC2, 1.2], ['r', -29, -9.5, 17, 13, PVC, 3.2], ['l', -26, -9.5, -15, -9.5, 'rgba(255,255,255,.5)', .8],
+      ['r', -13, -10.5, 1.6, 15, '#8a5fc4', .4], ['p', [-12, -8.5, -6, -6, -6, .5, -12, 3], PVC2],
+      ['r', -6, -6, 34, 6.5, PVC, 1.6], ['r', 4, -6.8, 5, 8, '#8a9098', .8], ['g', 4.5, -6.2, 8.5, 1, 3], ['r', -6.6, -6.8, 1.4, 8, '#8a5fc4', .3],
+      ['c', 29.5, -2.8, 3.4, '#b8894a'], ['c', 28.5, -3.8, .6, '#7a5a2e'], ['r', 26.5, -7.2, 3, 9, PVC2, 1],
+      ['p', [-24, 3.5, -17, 3.5, -15, 14, -22, 14], PVC], ['s', -17.5, 3.5, 6, 4.5, 2], ['r', -16.5, 4.2, 3, 2.6, 'R', 1], ['c', -15, 5.5, 1.1, '*#ff4a3a'],
+      ['l', -14, -3, -9, 3.6, '#c33c3c', .8], ['r', -22, -15, 6, 4.6, 'B', 1.2], ['r', -20.6, -16.6, 3, 1.8, 'R', .6]],
+    // a steel pipe taped to a wooden block, a nail for a firing pin and a rubber band for a hammer
+    zipgun: [['p', [-15, -4, -3, -4, -1, 12, -10, 13, -13, 4], 'W'], ['l', -12, 1, -5, 1, 'rgba(0,0,0,.25)', .6], ['c', -7, 8, .9, 'S'], ['c', -9, 3.5, .9, 'S'],
+      ['r', -14, -10, 30, 5.6, '#8c6a52', 2], ['l', -12, -9, 12, -9, 'rgba(255,220,180,.35)', .6], ['r', -17, -11, 4, 7.6, 'K', 1], ['r', 14.5, -10.6, 3.4, 6.8, 'K', .8], ['r', 17.4, -8.4, .8, 2.4, '#0c0d10', 0],
+      ['r', -7, -10.6, 3, 6.8, '#aab0b6', .4], ['c', -5.5, -11.4, 1, 'S'], ['r', 4, -10.6, 6, 6.8, '#7d8288', .5], ['g', 4.5, -10.2, 9.5, -4.2, 4],
+      ['l', -14, -6, -21, -3, '#d0423a', 1.1], ['l', -21, -3, -6, -3, '#d0423a', 1.1], ['c', -19, -7.4, 1.3, 'S'], ['l', -19, -7.4, -14, -7.4, 'S', .8],
+      ['s', -6, 0, 6.5, 4.5, 2], ['l', -3, 1, -2.4, 4, '#15171a', 1.1]],
+    // bright orange plastic, a fat short barrel with the flare glowing inside
+    flaregun: [['p', [-13, -1, -4, -1, -2, 12.5, -10.5, 13.5], '#f26a1b'], ['g', -11, 3, -4, 11, 0], ['c', -7, 11.4, 1, 'B'],
+      ['r', -15, -4.4, 18, 5, '#f26a1b', 1.4], ['p', [-14, -9, -19, -13.4, -17.6, -14.6, -12, -11], 'B'], ['s', -4, 0, 7, 4.5, 2], ['l', -1, 1, -.4, 4, '#15171a', 1.2],
+      ['r', -13, -13, 29, 9.4, '#ff7a22', 3.4], ['l', -11, -12, 14, -12, 'rgba(255,255,255,.35)', .9], ['k', -6, -10, 10, 1.4], ['c', -12, -4, 1.4, 'B'],
+      ['r', 15, -13.6, 3.4, 10.6, '#d14d10', 1.2], ['c', 18.6, -8.3, 3.2, '*#ff3b3b'], ['c', 18.6, -8.3, 1.4, '*#fff0c0'], ['r', 10, -15, 1.4, 2, 'B', 0]],
+    // walnut and brass, a bell-mouthed barrel
+    blunder: [['p', [-37, -2, -18, -6.5, -14, 0, -18, 3, -30, 9.5, -37, 9.5], 'W'], ['r', -38, -2.5, 2, 12.4, 'N', .6], ['r', -18, -7.4, 14, 6.4, 'W', 1.6],
+      ['r', -16.5, -6.6, 10, 4.6, 'N', 1.2], ['c', -14, -4.3, .8, 'K'], ['c', -9, -4.3, .8, 'K'], ['p', [-14, -6.4, -17.4, -11.6, -15.4, -12.6, -11.8, -7], 'B'],
+      ['r', -6, -3.8, 26, 3.8, 'W', 1.6], ['l', -4, -.8, 20, -.8, '#5a3b22', .9],
+      ['r', -6, -7.8, 31, 4, 'N', .5], ['p', [24, -7.8, 34, -12.6, 35.4, -12.6, 35.4, 2, 34, 2, 24, -3.8], 'N'], ['r', 34.6, -13, 2, 15.4, '#9c7a2a', .6], ['r', 36.2, -11.4, .8, 12, '#0c0d10', 0],
+      ['r', 2, -8.4, 1.6, 8.8, '#9c7a2a', .3], ['r', 14, -8.4, 1.6, 8.8, '#9c7a2a', .3], ['s', -14.5, 0, 7, 4.5, 2], ['l', -11, 1, -10.4, 4, '#15171a', 1.1]],
+    // a cowboy's lever-action: walnut, a brass receiver, a long blued barrel
+    lever: [['p', [-36, -3, -19, -5, -18, 2, -22, 3, -33, 9, -36, 9], 'L'], ['r', -37, -3.5, 2, 13, 'B', .6], ['l', -33, 0, -21, -1.5, 'rgba(0,0,0,.2)', .6],
+      ['r', -19, -7.4, 15, 9, 'N', 1.6], ['c', -14, -3, .9, 'K'], ['c', -9, -3, .9, 'K'], ['l', -18, -1, -5, -1, 'rgba(0,0,0,.25)', .5], ['p', [-19, -6.4, -22.4, -10.6, -20.8, -11.6, -17.2, -7.6], 'B'],
+      ['s', -15, 1.4, 6, 4, 1.8], ['l', -16, 1.5, -15, 6, '#2a2c31', 1.3], ['q', -11, 7.4, 3.6, '#2a2c31', 1.4], ['l', -12, 1.6, -11.4, 3.6, '#15171a', 1],
+      ['r', -4, -7, 40, 3, 'K', .4], ['r', -4, -3.8, 33, 2.4, 'K', .3], ['r', -4, -4.6, 16, 4.8, 'L', 1.8], ['r', 28, -7.4, 1.8, 6.8, 'K', .3],
+      ['r', 33, -8.8, 1.2, 1.8, 'G', 0], ['r', 2, -8.6, 1.8, 1.6, 'B', 0]],
+    // a sand-coloured bullpup with a red dot and three orange burst lights
+    burst: [['p', [-31, -7.5, 6, -7.5, 9, -3.5, 9, 3, -31, 3], 'T'], ['r', -32.5, -8, 2.6, 11.6, 'B', .6], ['r', -29, -9.8, 14, 2.6, 'B', 1],
+      ['p', [-23, 3, -16.5, 3, -15.5, 12.5, -22, 13], 'B'], ['l', -22, 7, -16, 7, 'rgba(255,255,255,.12)', .5], ['p', [-6, 3, -1, 3, 0, 13, -5, 13], 'B'], ['s', -9, 3, 7, 4.5, 2],
+      ['r', 9, -6.4, 12, 8.4, 'B', 1.6], ['k', 11, -4.6, 2, 1.2], ['k', 14.5, -4.6, 2, 1.2], ['k', 18, -4.6, 2, 1.2], ['r', 21, -3.6, 9, 2.6, 'K', 0], ['r', 29, -4.8, 4.6, 5, 'M', .6], ['k', 30.6, -4.2, 1, 3.8],
+      ['r', -16, -10.2, 22, 2.6, 'K', 0], ['g', -15, -10.2, 5, -7.6, 9], ['r', -6, -14.6, 8, 4.6, 'B', 1.2], ['c', 2, -12.3, 1.3, '*#ff4040'],
+      ['k', -12, -5.8, 6, 2], ['c', -25, -2, 1, '*#ff9a2a'], ['c', -22, -2, 1, '*#ff9a2a'], ['c', -19, -2, 1, '*#ff9a2a']],
+    // a chrome carbine with yellow chevrons and an angled deflector on the muzzle
+    ricochet: [['p', [-33, -6.5, -20, -6.5, -20, -3, -29, -3, -29, 4, -20, 2, -20, 5.5, -33, 7.5], 'S'], ['r', -34, -7, 2, 15, 'B', .6],
+      ['p', [-20, -8.5, 4, -8.5, 8, -5, 8, 2.5, -20, 2.5], 'S'], ['p', [-15, -7, -12, -7, -9, -3, -12, 1, -15, 1, -12, -3], 'Y'], ['p', [-8, -7, -5, -7, -2, -3, -5, 1, -8, 1, -5, -3], 'Y'],
+      ['p', [-12.5, 2.5, -7.5, 2.5, -5.5, 13, -11, 13], 'B'], ['s', -9.5, 2.5, 7, 4.5, 2], ['p', [-2, 2.5, 3, 2.5, 5.5, 11.5, .5, 12], 'K'],
+      ['r', 8, -6.8, 12, 7.4, 'K', 1.2], ['k', 10, -5, 2.4, 1.2], ['k', 14, -5, 2.4, 1.2], ['r', 20, -4.6, 10, 2.4, 'S', 0], ['p', [29, -7, 35.5, -9.4, 35.5, 1.4, 29, -1], 'Y'], ['k', 31, -6.6, 1, 5.6],
+      ['r', -12, -12, 13, 3.4, 'K', 1.2], ['c', 1.6, -10.3, 1.2, '*#ffe066']],
+    // a teal-steel pump with a heat shield and a side saddle of dart shells
+    flechette: [['p', [-34, -4, -19, -6.5, -18, 2, -24, 3, -32, 8.5, -34, 8.5], 'B'], ['r', -35, -4.5, 2, 13, 'B', .6],
+      ['r', -19, -8.6, 20, 10.6, '#3d5a55', 1.6], ['r', -17, -6.6, 12, 5.2, 'B', .8], ['r', -16, -6, 2, 4, 'S', .5], ['r', -13, -6, 2, 4, 'S', .5], ['r', -10, -6, 2, 4, 'S', .5], ['r', -7, -6, 2, 4, 'S', .5],
+      ['p', [-15, 2, -10, 2, -8, 12, -13.5, 12], 'B'], ['s', -11.5, 2, 6.5, 4.5, 2],
+      ['r', 1, -8, 33, 3, 'K', .4], ['r', 3, -9.2, 22, 3.4, '#3d5a55', 1], ['k', 5, -8.6, 2.2, 1.4], ['k', 9.5, -8.6, 2.2, 1.4], ['k', 14, -8.6, 2.2, 1.4], ['k', 18.5, -8.6, 2.2, 1.4],
+      ['r', 1, -4.6, 27, 2.6, 'K', .3], ['r', 6, -5.6, 13, 6, 'B', 2], ['g', 7, -5.2, 18, .2, 6], ['r', 32, -8.8, 3, 4.6, 'M', .5]],
+    // a crimson pistol with a gold line and a glass vial of blood in the grip
+    bloodlet: [['p', [-14, -1, -5, -1, -2, 13, -11, 14], 'B'], ['r', -11, 2, 4.4, 9.4, '*#ff2a4a', 1.8], ['l', -11, 2, -6.6, 2, 'G', .8], ['l', -11, 11.4, -6.6, 11.4, 'G', .8],
+      ['r', -16, -3.4, 30, 4.6, 'B', 1], ['s', -6, .5, 9, 5.5, 2.5], ['l', -2, 1.5, -1.2, 4.6, '#15171a', 1.2],
+      ['r', 2, -2.8, 12, 4.6, 'S', 1.6], ['r', 3.4, -2.1, 9, 3.2, '*#ff2a4a', 1.4],
+      ['r', -17, -10.4, 33, 7.6, '#5a1420', 1.4], ['g', -16, -9.8, -11, -3.4, 5], ['r', -17, -7.2, 33, 1, 'G', 0], ['k', 0, -9.6, 7, 2.2],
+      ['p', [16, -10.4, 20.5, -7.6, 16, -4.8], 'S'], ['r', 11.4, -12, 2, 1.6, 'G', 0], ['r', -16, -12, 3, 1.6, 'G', 0]],
+    // white and ice-blue, a coolant tank on top and frost fins along the barrel
+    cryo: [['p', [-34, -5, -19, -5, -18, 3, -24, 3, -32, 8.5, -34, 8.5], '#e8f1f6'], ['r', -35, -5.5, 2, 14, '#2f6a8a', .6],
+      ['r', -19, -8.4, 22, 10.6, '#e8f1f6', 2.2], ['r', -19, -4, 22, 1.4, '*#7fe8ff', 0], ['r', -14.6, -14.6, 15, 5.8, 'S', 2.8], ['r', -12.8, -13.8, 11.4, 4.2, '*#9ff3ff', 2],
+      ['r', -12, -9.4, 2, 1.2, 'K', 0], ['r', -4, -9.4, 2, 1.2, 'K', 0], ['p', [-15, 2.2, -10, 2.2, -8, 12.5, -13.5, 12.5], 'B'], ['s', -11.5, 2.2, 6.5, 4.5, 2], ['r', -3, 2.2, 6, 8, '#2f6a8a', 1.4],
+      ['r', 3, -5.4, 26, 3, 'K', .4], ['r', 6, -9, 1.6, 10, '#bfe6f5', .4], ['r', 9.6, -9, 1.6, 10, '#bfe6f5', .4], ['r', 13.2, -9, 1.6, 10, '#bfe6f5', .4], ['r', 16.8, -9, 1.6, 10, '#bfe6f5', .4], ['r', 20.4, -9, 1.6, 10, '#bfe6f5', .4],
+      ['c', 30, -3.9, 3.2, '#2f6a8a'], ['c', 30, -3.9, 1.8, '*#bff7ff']],
+    // lime green and black: a fat barrel and a drum of glowing sticky bombs
+    sticky: [['p', [-33, -5, -20, -5, -20, -2, -29, -2, -29, 4, -20, 3, -20, 6, -33, 7], 'B'],
+      ['r', -20, -9.5, 18, 12.5, '#7bc23a', 2.6], ['g', -18, -8, -6, 1, 5], ['p', [-14, 3, -9, 3, -7, 13, -12.5, 13], 'B'], ['s', -10, 3, 6, 4.5, 2],
+      ['r', -4, -12, 14, 17, 'B', 2.4], ['r', .2, -9.8, 5.6, 5.6, '*#c6ff4d', 2.8], ['r', .2, -3.2, 5.6, 5.6, '*#c6ff4d', 2.8], ['r', 2.4, -7.6, 1.2, 1.2, '#3a5a1a', .6], ['r', 2.4, -1, 1.2, 1.2, '#3a5a1a', .6], ['r', -3, -12.6, 12, 1.6, 'Y', .4], ['r', -3, 4.2, 12, 1.6, 'Y', .4],
+      ['r', 10, -8.4, 19, 8.6, 'K', 2.4], ['r', 27.4, -9.8, 4.4, 11.4, '#7bc23a', 1.4], ['r', 31.4, -8, .8, 7.8, '#0c0d10', 0], ['c', 31.2, -4.1, 1.6, '*#c6ff4d'],
+      ['p', [14, .2, 18.5, .2, 19.5, 10.5, 15, 10.5], 'B'], ['r', -15, -13.4, 9, 3.6, 'K', 1], ['c', -6.4, -11.6, 1, '*#c6ff4d']],
+    // black with a neon green stripe, a tracking eye and an antenna on top
+    seeker: [['l', -27, -3, -16, -3, 'S', 1.4], ['l', -27, 3, -16, 1, 'S', 1.4], ['r', -29.4, -5, 2.6, 9.6, 'B', .8],
+      ['r', -16, -8.4, 24, 10, '#1f2629', 1.8], ['r', -16, -3.6, 24, 1.4, '*#9dff3a', 0], ['k', -6, -7.4, 6, 2],
+      ['r', -9, -14.6, 11, 5.8, 'B', 1.8], ['c', 2.4, -11.7, 2.6, '#1f2629'], ['c', 2.4, -11.7, 1.5, '*#9dff3a'], ['l', -7, -14.6, -9, -19, 'S', .8], ['c', -9.2, -19.4, 1, '*#9dff3a'],
+      ['p', [-13, 1.6, -8, 1.6, -6, 12, -11.5, 12], 'B'], ['s', -9.5, 1.6, 6.5, 4.5, 2], ['p', [0, 1.6, 5, 1.6, 9, 13, 4, 14], '#1f2629'], ['l', 1.6, 5, 5.6, 5, '*#9dff3a', .6],
+      ['r', 8, -7, 10, 6.4, 'K', 1.2], ['k', 10, -5.4, 1.6, 3.2], ['k', 13, -5.4, 1.6, 3.2], ['r', 18, -5.2, 6, 2.6, 'K', 0], ['r', 23.6, -6, 3, 4.2, 'M', .6], ['c', 27.2, -3.9, 1, '*#9dff3a']],
+    // hazard orange with black stripes, a drum of sawblades and one loaded in the jaws
+    sawblade: [['p', [-34, -4, -20, -6.5, -19, 2, -24, 3, -32, 8.5, -34, 8.5], 'B'], ['r', -35, -4.5, 2, 13, 'B', .6],
+      ['r', -20, -8.4, 30, 10.4, '#e8741c', 2.2], ['p', [-5, -8.4, -2, -8.4, -6, 2, -9, 2], 'B'], ['p', [1, -8.4, 4, -8.4, 0, 2, -3, 2], 'B'], ['l', -20, -5, 10, -5, 'rgba(255,255,255,.18)', .6],
+      g3Teeth(-10, -14, 8.6, 14, 'S'), ['c', -10, -14, 6.4, 'S'], ['q', -10, -14, 4.4, 'rgba(0,0,0,.25)', .6], ['c', -10, -14, 2.4, 'K'],
+      ['r', 10, -7.6, 18, 2.4, 'S', 0], ['r', 10, -1.6, 18, 2.4, 'S', 0], ['r', 9, -8.4, 4, 9, 'K', 1],
+      g3Teeth(27, -3.2, 6, 12, 'S'), ['c', 27, -3.2, 4.4, '#d8dde6'], ['c', 27, -3.2, 1.4, 'K'],
+      ['p', [-15, 2, -10, 2, -8, 12.5, -13.5, 12.5], 'B'], ['s', -11.5, 2, 6.5, 4.5, 2]],
+    // white and gold, a little sun burning in a ring
+    sunlance: [['p', [-35, -5, -20, -6, -19, 3, -25, 3, -32, 8.5, -35, 8.5], '#f3efe6'], ['r', -36, -5.5, 2, 14, 'G', .6], ['l', -33, 1, -22, -1, 'G', .8],
+      ['p', [-15, -8, -4, -8, -6, -13, -12, -13], 'G'], ['r', -20, -8.4, 26, 11.4, 'G', 3], ['r', -18, -6.4, 10, 7.4, '#f3efe6', 1.8],
+      ['c', 0, -2.7, 5.8, '#f3efe6'], ['c', 0, -2.7, 4.2, '*#ffb000'], ['c', 0, -2.7, 2, '*#fff6c0'],
+      ['r', 6, -5, 26, 3, '#f3efe6', .6], ['p', [20, -9.4, 34, -6.4, 34, -5.2, 20, -6.4], 'G'], ['p', [20, 1.2, 34, -1.6, 34, -.4, 20, 3.8], 'G'], ['c', 35, -3.5, 1.8, '*#ffd84a'],
+      ['p', [-15, 3, -10, 3, -8, 13, -13.5, 13], 'B'], ['s', -11.5, 3, 6.5, 4.5, 2]],
+    // a dark gunmetal body, rainbow light strips and a crystal prism up front
+    prism: [['p', [-33, -5, -19, -5, -18, 3, -24, 3, -31, 8.5, -33, 8.5], '#20243a'], ['r', -34, -5.5, 2, 14, 'S', .6],
+      ['r', -19, -8.4, 26, 11.4, '#20243a', 2.6], ['r', -17, -6.4, 16, 1, '*#ff4d4d', 0], ['r', -17, -5, 16, 1, '*#ff9a2a', 0], ['r', -17, -3.6, 16, 1, '*#ffe14a', 0], ['r', -17, -2.2, 16, 1, '*#5aff7a', 0], ['r', -17, -.8, 16, 1, '*#4dc4ff', 0],
+      ['r', -14, -12.6, 10, 3.6, 'K', 1.2], ['r', 6, -12.6, 3, 19, 'S', .8], ['p', [9, -11.6, 21, -3.4, 9, 4.8], '#bfeaff'], ['p', [11, -7.6, 17, -3.4, 11, .8], '*#ffffff'],
+      ['r', 20.6, -5.2, 10, 3.6, 'S', .8], ['c', 31.6, -3.4, 2, '*#ffffff'], ['p', [-15, 3, -10, 3, -8, 13, -13.5, 13], 'B'], ['s', -11.5, 3, 6.5, 4.5, 2]],
+    // a heavy olive cannon: a piston, a pressure gauge and a flared horn
+    quake: [['r', -31, -8.4, 5.4, 11, 'K', 1.6], ['r', -27, -10.4, 28, 14.6, 'M', 2.6], ['r', -23, -16.6, 3, 6.4, 'K', .8], ['r', -21, -15.2, 17, 4, 'S', 1.6], ['r', -6, -16, 3, 5.6, 'K', .8],
+      ['c', -11, -3.2, 4.2, '#f3efe6'], ['q', -11, -3.2, 4.2, '#30353d', 1], ['l', -11, -3.2, -8.6, -5.6, 'R', .8], ['c', -11, -3.2, .8, 'K'], ['g', -25, -8, -17, 2, 4],
+      ['p', [0, -8.4, 22, -15.6, 24, -15.6, 24, 9.6, 22, 9.6, 0, 2.4], '#55603a'], ['r', 8, -11.8, 2, 17.4, 'K', .6], ['r', 15, -13.8, 2, 21.4, 'K', .6], ['r', 23.6, -15.6, 1.8, 25.2, '*#bfe9ff', .6],
+      ['p', [-19, 4.2, -14, 4.2, -12, 14, -17.5, 14], 'B'], ['s', -15.5, 4.2, 6.5, 4.5, 2], ['p', [-3, 4.2, 2, 4.2, 2, 13, -2, 13], 'B']],
+    // a shoulder pod of homing missiles: two noses peeking out, a targeting screen on top
+    swarm: [['r', -31, -12.4, 5, 13, 'K', 1.6], ['r', -27, -14.4, 39, 16.4, '#3a4250', 3], ['r', -10, -14.4, 2.4, 16.4, 'Y', .4], ['r', -5, -14.4, 2.4, 16.4, 'Y', .4], ['g', -24, -12, -14, 0, 5],
+      ['p', [12, -12.6, 18, -12.6, 22, -10, 18, -7.4, 12, -7.4], 'R'], ['p', [12, -5, 18, -5, 22, -2.4, 18, .2, 12, .2], 'R'], ['r', 14, -12.6, 1.4, 5.2, '#f3efe6', 0], ['r', 14, -5, 1.4, 5.2, '#f3efe6', 0],
+      ['r', 11, -14.8, 2.4, 17.2, 'K', .8], ['r', -15, -21, 10, 6.4, 'B', 1.2], ['r', -13.6, -19.8, 7.2, 4, '*#ff5a3a', .6], ['l', -10, -14.4, -10, -15, 'K', 1],
+      ['p', [-17, 2, -12, 2, -10, 12, -15.5, 12], 'B'], ['s', -13.5, 2, 6.5, 4.5, 2], ['p', [2, 2, 6, 2, 7, 11, 3, 11], 'B']],
+    // a long black-violet rifle with spectral coils and a teal scope
+    wraith: [['p', [-39, -4, -22, -5, -20, 2, -24, 3, -28, 1, -32, 8.5, -39, 8.5], '#1d1a2b'], ['k', -34, -1, 5, 3.6], ['r', -40, -4.5, 2, 13.4, 'K', .6],
+      ['r', -22, -7.4, 22, 9.4, '#1d1a2b', 1.8], ['r', -22, -3.4, 22, 1, '*#6dffd8', 0],
+      ['r', 0, -5.8, 40, 2.6, 'M', .3], ['r', 0, -7.4, 8, 5.6, '#1d1a2b', 1], ['r', 10, -7.8, 1.8, 6.6, '*#6dffd8', .4], ['r', 17, -7.8, 1.8, 6.6, '*#6dffd8', .4], ['r', 24, -7.8, 1.8, 6.6, '*#6dffd8', .4], ['r', 31, -7.8, 1.8, 6.6, '*#6dffd8', .4],
+      ['r', 39, -6.8, 3.6, 4.6, '#1d1a2b', .6], ['c', 43, -4.5, 1.4, '*#6dffd8'],
+      ['r', -18, -14, 20, 3.8, 'K', 1.6], ['p', [2, -15, 6, -16, 6, -9.4, 2, -10.4], 'K'], ['r', 5.4, -15.4, 1, 5.6, '*#6dffd8', .3], ['r', -12, -10.4, 2.4, 3, 'B', 0], ['r', -4, -10.4, 2.4, 3, 'B', 0],
+      ['p', [-17, 2, -12, 2, -10, 12, -15.5, 12], 'B'], ['s', -13.5, 2, 6.5, 4.5, 2], ['l', 30, -3, 26, 8, '#2c2f35', 1.2], ['l', 30, -3, 34, 8, '#2c2f35', 1.2]],
+    // midnight blue with gold trim and stars, a caged orb with a star burning inside
+    starfall: [['p', [-33, -12.4, -28, -10.4, -28, 3.4, -33, 6.4], 'G'], ['r', -28, -10.4, 32, 13.8, '#141a3a', 3], ['r', -28, -10.4, 32, 1.8, 'G', .6], ['r', -28, 1.6, 32, 1.8, 'G', .6],
+      ['c', -21, -5, 1, '*#fff6c0'], ['c', -15, -2, .7, '*#bfe0ff'], ['c', -9, -6, .9, '*#ffffff'], ['c', -4, -2.6, .6, '*#ffd84a'], ['c', -18, -7.4, .5, '*#bfe0ff'],
+      ['r', -18, -15.6, 10, 4, 'K', 1.2], ['c', -8.6, -13.6, 1, '*#9fb4ff'],
+      ['r', 4, -12.6, 3, 17.6, 'G', 1], ['p', [6, -12.6, 22, -13.6, 24, -11.6, 8, -10.6], 'G'], ['p', [6, 5, 22, 6, 24, 4, 8, 3], 'G'],
+      ['c', 14.5, -3.6, 8.4, '#141a3a'], ['c', 14.5, -3.6, 6.6, '*#6f8cff'], g3Star(14.5, -3.6, 5, '*#fff6c0'), ['c', 14.5, -3.6, 1.4, '*#ffffff'],
+      ['p', [-17, 3.4, -12, 3.4, -10, 13, -15.5, 13], 'B'], ['s', -13.5, 3.4, 6.5, 4.5, 2]],
+  });
+
+  /* ---------- their sounds: most use the baked gun families (GUNSND); the strange ones are played live (gun3Snd) ---------- */
+  Object.assign(GUNSND, {
+    peashot: { crack: .35, body: 4800, thump: 230, len: .028, tail: .22, g: .5 },
+    zipgun: { crack: 1, body: 2300, thump: 95, len: .11, tail: .85, big: true, g: .88 },
+    blunder: { crack: 1, body: 1300, thump: 48, len: .26, tail: 1.5, big: true, g: .95 },
+    lever: { crack: 1, body: 3700, thump: 82, len: .12, tail: 1.15, big: true, snap: true, g: .92 },
+    burst: { crack: .9, body: 5400, thump: 128, len: .065, tail: .55, snap: true, g: .85 },
+    ricochet: { crack: .85, body: 4700, thump: 135, len: .07, tail: .6, snap: true, g: .85 },
+    flechette: { crack: .9, body: 2600, thump: 74, len: .15, tail: .95, big: true, mech: 'pump', g: .9 },
+    bloodlet: { crack: 1, body: 2900, thump: 100, len: .11, tail: .9, big: true, g: .9 },
+    seeker: { crack: .45, body: 4500, thump: 200, len: .035, tail: .28, g: .72 },
+  });
+  // the ones with a live layer: true = that is the whole sound, false = add it on top of the baked shot
+  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1 };
+  function gun3Snd(id, x, y, t, j, byPlayer) {
+    const tone = (o, ty, f0, f1, d, v, at, att) => auTone(ty, f0, f1, d, v, o, t + (at || 0), att), noise = (o, d, v, ft, f0, f1, at, q, br) => auNoise(d, v, ft, f0, f1, o, t + (at || 0), q, br);
+    if (id === 'spudgun') { const o = auBus(x, y, .2, 1.4); if (!o) return true; noise(o, .05, .6, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 95 * j, 40, .22, .9); noise(o, .3, .25, 'bandpass', 500, 180, .01, 1.2); tone(o, 'triangle', 420 * j, 300, .05, .12, .01); return true; }
+    if (id === 'flaregun') { const o = auBus(x, y, .25, 2); if (!o) return true; noise(o, .03, .6, 'bandpass', 1400, 900, 0, 1.5); tone(o, 'sine', 160 * j, 70, .1, .5); noise(o, .9, .22, 'highpass', 2400, 5200, .03, .5); noise(o, .7, .1, 'bandpass', 900, 600, .05, 2); return true; }
+    if (id === 'cryo') { const o = auBus(x, y, .2, 1.2); if (!o) return true; noise(o, .03, .55, 'highpass', 3000 * j, 2400, 0, .7); tone(o, 'sine', 1900 * j, 600, .07, .12); tone(o, 'square', 140, 70, .03, .16); noise(o, .16, .16, 'highpass', 6000, 9000, .015, .6); return true; }
+    if (id === 'sticky') { const o = auBus(x, y, .2, 1.4); if (!o) return true; tone(o, 'sine', 140 * j, 60, .14, .7); noise(o, .07, .45, 'lowpass', 1200, 300, 0, 1.2); tone(o, 'triangle', 520 * j, 260, .12, .14, .02); noise(o, .12, .12, 'bandpass', 700, 1500, .05, 3); return true; }
+    if (id === 'sawblade') { const o = auBus(x, y, .25, 1.6); if (!o) return true; noise(o, .04, .5, 'bandpass', 1800, 1200, 0, 2); tone(o, 'sine', 120, 55, .12, .55); tone(o, 'sawtooth', 900 * j, 1500, .35, .08, .01); auRing(1150 * j, [[1, 1], [1.53, .5], [2.4, .3]], .4, .1, o, t + .005); return true; }
+    if (id === 'sunlance') { const o = auBus(x, y, .25, 1.2); if (!o) return true; const h = GS && GS.pl ? GS.pl.g3h || 0 : 0; tone(o, 'sawtooth', (520 + h * 380) * j, 260, .07, .1); tone(o, 'sine', (1400 + h * 900) * j, 900, .06, .12); noise(o, .05, .3, 'bandpass', 2600, 1400, 0, 2); tone(o, 'sine', 90, 50, .06, .35); return true; }
+    if (id === 'prism') { const o = auBus(x, y, .4, 1.8); if (!o) return true; tone(o, 'sine', 2600 * j, 1200, .12, .18); auRing(1760 * j, [[1, 1], [1.5, .6], [2, .45], [3, .25]], .5, .1, o, t + .01); noise(o, .04, .4, 'highpass', 3500, 3000, 0, .7); tone(o, 'sine', 110, 50, .1, .4); return true; }
+    if (id === 'quake') { const o = auBus(x, y, .6, 2.6, 2200); if (!o) return true; tone(o, 'sine', 70 * j, 24, .6, 1, 0, .002); noise(o, .5, .7, 'lowpass', 1600, 60, 0, .7, true); noise(o, .06, .5, 'bandpass', 600, 300, 0, 1); tone(o, 'triangle', 180, 60, .3, .2, .01); return true; }
+    if (id === 'swarm') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .35, .4, 'bandpass', 1800 * j, 4200, 0, 1.4); noise(o, .05, .45, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 220 * j, 90, .12, .3); return true; }
+    if (id === 'wraith') { const o = auBus(x, y, .7, 3, 2200); if (!o) return true; noise(o, .015, .7, 'highpass', 1500, 1500, 0, .5); tone(o, 'sine', 80, 28, .45, .85, 0, .001); tone(o, 'sine', 620 * j, 180, .7, .1, .02); tone(o, 'sine', 930 * j, 240, .7, .07, .03); noise(o, .7, .3, 'bandpass', 900, 300, .02, 1.5); return true; }
+    if (id === 'starfall') { const o = auBus(x, y, .5, 2.6); if (!o) return true; tone(o, 'sine', 300 * j, 1800, .6, .16, 0, .02); tone(o, 'sine', 450 * j, 2700, .6, .1, .04, .02); noise(o, .5, .3, 'bandpass', 1200, 4000, 0, 2); tone(o, 'sine', 70, 35, .3, .7); return true; }
+    // a live layer on top of the baked shot
+    if (!byPlayer) return false; const o = auBus(x, y, .1, 1); if (!o) return false;
+    if (id === 'zipgun') { noise(o, .03, .2, 'bandpass', 1600, 1200, .05, 3); tone(o, 'triangle', 700 * j, 500, .06, .06, .04); }
+    else if (id === 'blunder') { noise(o, 1.2, .14, 'lowpass', 900, 200, .05, .7, true); }
+    else if (id === 'lever') { noise(o, .03, .22, 'bandpass', 2600, 2200, .32, 3); noise(o, .04, .2, 'bandpass', 1700, 1300, .42, 2.5); noise(o, .03, .24, 'bandpass', 3000, 2600, .52, 3); }
+    else if (id === 'ricochet') { tone(o, 'sine', 3200 * j, 1800, .12, .05, .03); }
+    else if (id === 'seeker') { tone(o, 'square', 2400 * j, 3200, .03, .04, .01); }
+    return false;
+  }
+  // a meteor whistling down from the sky
+  function g3Whistle(x, y, d) { if (!auOk()) return; const o = auBus(x, y, .3, d + 1); if (!o) return; const t = AU.ctx.currentTime; auTone('sine', 2400, 400, d, .09, o, t, d * .5); auNoise(d, .12, 'bandpass', 3000, 700, o, t, 3, false, d * .6); }
+
+  /* ---------- firing ---------- */
+  const G3RAIN = ['#ff4d4d', '#ff9a2a', '#ffe14a', '#5aff7a', '#4dc4ff', '#b06bff'];
+  const G3SHARD = G3RAIN.map(c => ({ tc: c, tw: 2, pierce: 2 }));
+  // a scrap gun jams now and then: a click, a puff of smoke and a moment to clear it
+  function gun3Jam(pl, w) {
+    if (R() >= w.jam) return false;
+    pl.trig = true; pl.fireCd = .65; SFX('dry');
+    const me = pl.car || pl; GS.pops.push({ x: me.x, y: me.y - 30, s: 'JAMMED!', c: '#ffb35a', t: 0 });
+    GS.smoke.push({ x: me.x + Math.cos(pl.aim) * 18, y: me.y + Math.sin(pl.aim) * 18, r: 8, t: 0, T: .8 });
+    return true;
+  }
+  // the zombie a smart round curves toward: the nearest one close to the aim
+  function g3Seek(x0, y0, a, w) {
+    let best = null, bs = 1e9; const h = w.range / 2;
+    pedsNear(x0 + Math.cos(a) * h, y0 + Math.sin(a) * h, h + 60, p => {
+      if (p.dead || p === GS.pl || !KINDS[p.kind].zombie) return;
+      const d = hyp(p.x - x0, p.y - y0); if (d > w.range || d < 8) return;
+      const da = Math.abs(angD(a, Math.atan2(p.y - y0, p.x - x0))); if (da > w.seek) return;
+      const sc = da * 400 + d * .3; if (sc < bs) { bs = sc; best = p; }
+    });
+    return best ? Math.atan2(best.y - y0, best.x - x0) + rr(-.015, .015) : a;
+  }
+  function gun3Fire(pl, w, src, mx, my, a) {
+    if (w.kind === 'rocket') {
+      if (w.swarm) {
+        for (let k = 0; k < w.swarm; k++) {
+          const go = () => { if (pl.dead || GS.pl !== pl || pl.weapon !== w.id) return; const s2 = pl.car || pl, a2 = pl.aim, off = pl.car ? pl.car.d.wid / 2 + 6 : 18;
+            const x0 = s2.x + Math.cos(a2) * off, y0 = s2.y + Math.sin(a2) * off;
+            GS.rockets.push({ x: x0, y: y0, a: a2 + (k % 2 ? 1 : -1) * (.22 + .12 * (k >> 1)), t: 0, src: pl, w: w.id, home: true, mini: true });
+            GS.flashes.push({ x: x0, y: y0, a: a2, t: 0, s: 1.2, c: w.mc }); gunSound(w); pl.recoil = 1;
+            for (let n = 0; n < 2; n++) GS.smoke.push({ x: x0 - Math.cos(a2) * 22 + rr(-6, 6), y: y0 - Math.sin(a2) * 22 + rr(-6, 6), r: 8, t: 0, T: .7 }); };
+          if (k) GS.pending.push({ t: k * .09, f: go }); else go();
+        }
+      } else { GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id, beacon: true }); GS.flashes.push({ x: mx, y: my, a, t: 0, s: 1.6, c: w.mc }); gunSound(w); }
+      alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
+      return;
+    }
+    const n = w.pellets || 1;
+    const shot = (a0, x0, y0, me) => {
+      const spr = w.spread * (GS.lock && !GS.lock.dead ? .75 - .3 * Math.min(1, (K.t - (GS.lockAt || 0)) / .5) : 1);   // locked on: steadier (as playerFire)
+      let dmg = w.dmg, heat = 0;
+      if (w.ramp) { pl.g3h = K.t - (pl.g3t || -9) < w.rate * 4 + .12 ? Math.min(1, (pl.g3h || 0) + w.rate / 1.5) : 0; pl.g3t = K.t; heat = pl.g3h; dmg *= 1 + w.ramp * heat; }
+      const t0 = GS.tracers.length;
+      for (let k = 0; k < n; k++) { let aa = a0 + rr(-spr, spr); if (w.seek) aa = g3Seek(x0, y0, aa, w); fireBullet(pl, x0, y0, aa, dmg, w.range * (n > 1 ? rr(.8, 1) : 1), true, false, n > 1 ? 1.5 : 2.2, w); }
+      if (heat > .05) for (let i = t0; i < GS.tracers.length; i++) { const tr = GS.tracers[i]; tr.w *= 1 + heat * .9; if (heat > .6) tr.c = '#fff3c4'; }
+      GS.flashes.push({ x: x0, y: y0, a: a0, t: 0, s: (n > 1 ? 1.4 : w.tw ? 1.3 : 1) * (w.quiet ? .55 : w.puff || w.knock > 100 ? 1.9 : 1) * (1 + heat * .5), c: w.mc });
+      const was = pl.shotT; gunSound(w); if (w.quiet) pl.shotT = was;   // a quiet gun: the police nearby do not hear it
+      alarm(me.x, me.y, w.quiet ? 140 : 520); addHeat((n > 1 ? .22 : .12) * (w.quiet ? .25 : 1), me.x, me.y);
+      if (w.puff) for (let k = 0; k < 8; k++) { const d = rr(8, 46); GS.smoke.push({ x: x0 + Math.cos(a0) * d + rr(-10, 10), y: y0 + Math.sin(a0) * d + rr(-10, 10), r: rr(10, 17), t: -k * .02, T: rr(1.1, 1.8) }); }
+      if (w.knock > 100) { K.shake && K.shake(6); for (let k = 0; k < 5; k++) GS.smoke.push({ x: x0 + Math.cos(a0) * rr(10, 60), y: y0 + Math.sin(a0) * rr(10, 60), r: 9, t: -k * .02, T: .5 }); }
+    };
+    shot(a, mx, my, src);
+    if (w.burst) for (let k = 1; k < w.burst; k++) GS.pending.push({ t: k * w.gap, f: () => {
+      if (pl.dead || GS.pl !== pl || pl.weapon !== w.id) return;
+      const s2 = pl.car || pl, a2 = pl.aim, off = pl.car ? pl.car.d.wid / 2 + 6 : 18; pl.recoil = 1;
+      shot(a2, s2.x + Math.cos(a2) * off, s2.y + Math.sin(a2) * off, s2);
+    } });
+  }
+
+  /* ---------- what a round does when it lands (fireBullet hands it here after the hits) ---------- */
+  // frozen: the zombie keeps a share of its speed for a while (its own speed comes back after)
+  function g3Chill(p, dur, k) {
+    if (p.g3s0 === undefined) { p.g3s0 = p.spd || 1; p.spd = p.g3s0 * k; } else p.spd = Math.min(p.spd, p.g3s0 * k);
+    p.g3c = Math.max(p.g3c || 0, K.t + dur);
+    GS.pending.push({ t: dur + .02, f: () => { if (p.g3s0 !== undefined && K.t >= p.g3c - .03) { p.spd = p.g3s0; p.g3s0 = undefined; } } });
+  }
+  function gun3Hit(w, ppl, src, x, y, ex, ey, a, dmg, best, range, hk, wid) {
+    const pl = GS.pl;
+    if (w.leech && !pl.dead) { let n = 0; for (const q of ppl) if (q[1].dead) n++; if (n) { const v = w.leech * n; pl.hp = Math.min(pl.max, pl.hp + v); GS.pops.push({ x: pl.x, y: pl.y - 26, s: '+' + v + ' HP', c: '#ff5a7a', t: 0 }); } }
+    for (const q of ppl) {
+      const p = q[1]; if (p.dead) continue;
+      if (w.knock && !p.boss && p.g3kT !== K.t) {   // shoved back (once a shot, however many pellets hit), a few steps so walls stop it
+        p.g3kT = K.t; const k = w.knock / bigOf(p) / 4;
+        for (let s = 0; s < 4; s++) { p.x += Math.cos(a) * k; p.y += Math.sin(a) * k; collideCircle(p, 9); }
+        if (p.cd !== undefined) p.cd = Math.max(p.cd, .35);
+      }
+      if (w.chill) { g3Chill(p, w.chill[0], p.boss ? Math.max(.75, w.chill[1]) : w.chill[1]); if (R() < .5) GS.smoke.push({ x: p.x + rr(-8, 8), y: p.y + rr(-8, 8), r: 6, t: 0, T: .5 }); }
+    }
+    if (w.stick) {   // a sticky bomb: on the first zombie hit (it walks around with it), or wherever the round stopped
+      const p = ppl.length ? ppl[0][1] : null, s = { p, x: p ? p.x : ex, y: p ? p.y : ey, t0: K.t, T: w.stick[2] }, st = w.stick;
+      (GS.g3s || (GS.g3s = [])).push(s);
+      GS.pending.push({ t: st[2], f: () => { const i = GS.g3s.indexOf(s); if (i >= 0) GS.g3s.splice(i, 1); if (s.p) { s.x = s.p.x; s.y = s.p.y; } explode(s.x, s.y, st[0], st[1], pl, false); } });
+    }
+    if (w.split && ppl.length) {   // the beam shatters on the first zombie into a fan of rainbow shards
+      const p0 = ppl[0][1];
+      for (let k = 0; k < w.split; k++) { const sa = a + (k - (w.split - 1) / 2) * .34 + rr(-.05, .05); fireBullet(p0, p0.x + Math.cos(sa) * 14, p0.y + Math.sin(sa) * 14, sa, dmg * .45, 380, true, false, 1.8, G3SHARD[k % G3SHARD.length]); }
+      sparks(p0.x, p0.y, a, 6);
+    }
+    if (w.bounce && hk === 'wall' && range - best > 30) {   // off the wall it hit: flip the side of the way in that met the building
+      const dx = Math.cos(a), dy = Math.sin(a), bx = ex - dx * 3, by = ey - dy * 3;
+      const hx = tileAt(ex + dx * 3, by) === BLD, hy = tileAt(bx, ey + dy * 3) === BLD;
+      const nx = hx && !hy ? -dx : hy && !hx ? dx : -dx, ny = hy && !hx ? -dy : hx && !hy ? dy : -dy, na = Math.atan2(ny, nx);
+      sparks(ex, ey, na, 4); SFX('rico', { x: ex, y: ey });
+      const wb = w.g3b || (w.g3b = Object.assign({}, w, { bounce: w.bounce - 1, g3b: null }));
+      fireBullet(pl, bx, by, na, dmg * .85, range - best, true, false, wid, wb);
+    }
+  }
+
+  /* ---------- the rockets: missiles that home, a beacon that calls the sky down ---------- */
+  function gun3Steer(r, dt) {
+    if (r.t < .1) return;
+    if (!r.tg || r.tg.dead) { r.tg = null; let bd = 620; pedsNear(r.x, r.y, 620, p => { if (p.dead || p === GS.pl || !KINDS[p.kind].zombie) return; const d = hyp(p.x - r.x, p.y - r.y); if (d < bd && Math.abs(angD(r.a, Math.atan2(p.y - r.y, p.x - r.x))) < 1.7) { bd = d; r.tg = p; } }); }
+    if (r.tg) { const d = angD(r.a, Math.atan2(r.tg.y - r.y, r.tg.x - r.x)); r.a += cl(d, -6.5 * dt, 6.5 * dt); }
+    else r.a += Math.sin(r.t * 18 + r.x) * dt * 1.5;
+  }
+  function gun3Boom(r, rw) {
+    if (rw.swarm) { explode(r.x, r.y, rw.boomR, rw.dmg, r.src, false); return true; }
+    if (rw.meteors) {
+      explode(r.x, r.y, 70, 120, r.src, false); K.flash('#9fb4ff', .22);
+      GS.g3m = GS.g3m || [];
+      GS.g3b = GS.g3b || []; const bc = { x: r.x, y: r.y, t0: K.t, T: .55 + rw.meteors * .17 }; GS.g3b.push(bc);
+      for (let k = 0; k < rw.meteors; k++) {
+        const t = R() * TAU, d = k ? rr(40, 200) : 0, x = r.x + Math.cos(t) * d, y = r.y + Math.sin(t) * d, at = .55 + k * .17, m = { x, y, t0: K.t, T: at };
+        GS.g3m.push(m); if (k % 2 === 0) GS.pending.push({ t: Math.max(0, at - .45), f: () => g3Whistle(x, y, .45) });
+        GS.pending.push({ t: at, f: () => { const i = GS.g3m.indexOf(m); if (i >= 0) GS.g3m.splice(i, 1); explode(x, y, 95, 380, r.src, k % 3 === 0); for (let n = 0; n < 6; n++) GS.fire.push({ x: x + rr(-30, 30), y: y + rr(-30, 30), t: -n * .03, T: rr(.6, 1), r: rr(12, 20) }); } });
+      }
+      GS.pending.push({ t: bc.T, f: () => { const i = GS.g3b.indexOf(bc); if (i >= 0) GS.g3b.splice(i, 1); } });
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- their effects (from drawEffects3) ---------- */
+  function gun3Fx() {
+    const t = K.t;
+    // frost on slowed zombies, a blinking sticky bomb on a stuck one
+    for (const p of GS.peds) if (p.g3s0 !== undefined && !p.dead && p.g3c > t) { mA.makeScale(30 * bigOf(p), 1, 30 * bigOf(p)); mA.setPosition(p.x, 1.2, p.y); put(I.glow, mA, col('#7fe8ff')); }
+    if (GS.g3s) for (const s of GS.g3s) {
+      if (s.p && !s.p.dead) { s.x = s.p.x; s.y = s.p.y; }
+      const k = (t - s.t0) / s.T, on = Math.sin(k * k * 60) > 0;
+      mA.makeScale(4.6, 4.6, 4.6); mA.setPosition(s.x, s.p && !s.p.dead ? 30 : 6, s.y); put(I.slime, mA, col(on ? '#e6ff9a' : '#7bc23a'));
+      if (on) { mA.makeScale(26, 1, 26); mA.setPosition(s.x, 1.4, s.y); put(I.glow, mA, col('#c6ff4d')); }
+    }
+    // the beacon's ring, and the meteors coming in at a slant with a fiery tail
+    for (const r of GS.rockets) if (r.beacon) { mA.makeScale(40, 1, 40); mA.setPosition(r.x, 1.4, r.y); put(I.glow, mA, col('#9fb4ff')); }
+    if (GS.g3b) for (const b of GS.g3b) { const k = Math.min(1, (t - b.t0) / b.T), s = 260 + Math.sin(t * 20) * 20; mA.makeScale(s, 1, s); mA.setPosition(b.x, 1.4, b.y); put(I.glow, mA, col(k > .8 ? '#ff8a3d' : '#6f8cff')); }
+    if (GS.g3m) for (const m of GS.g3m) {
+      const k = cl((t - m.t0) / m.T, 0, 1); if (k < .25) continue; const f = (k - .25) / .75, z = 6 + (1 - f) * 560;
+      for (let j = 0; j < 5; j++) { const fj = Math.max(0, f - j * .045), zj = 6 + (1 - fj) * 560, r = (13 - j * 2.2) * (j ? 1 : 1 + Math.sin(t * 40) * .12);
+        mA.makeRotationY(t * 5 + j); mA.scale(vB.set(r, r, r)); mA.setPosition(m.x - (1 - fj) * 240, zj, m.y - (1 - fj) * 90); put(I.fire, mA, col(j === 0 ? '#fff6d0' : j < 2 ? '#ffd84a' : j < 4 ? '#ff8a3d' : '#c8401a')); }
+      shadow(m.x, m.y, 20 + f * 30, 20 + f * 30); if (z < 300) { mA.makeScale(60 * f, 1, 60 * f); mA.setPosition(m.x, 1.6, m.y); put(I.glow, mA, col('#ff8a3d')); }
+    }
+  }
   /* ============================================================================================================
      Menus for the long game: the profile bar on the title page, and one overlay for every menu page. Pages are
      grouped in categories, and the tab bar only shows the pages of the category you opened:
@@ -8950,8 +9313,8 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     $id('woTiles').innerHTML = `<div class="cash"><small>CASH</small><b id="woCash">+$0</b></div><div><small>KILLS</small><b>${full(GS.kills)}</b>${kb ? '<i>BEST</i>' : ''}</div>` +
       (z && GS.z ? `<div><small>WAVES</small><b>${full(GS.z.cleared)}</b></div>` : `<div><small>HEADSHOTS</small><b>${full(s.heads || 0)}</b></div>`);
     overCount($id('woCash'), Math.max(0, Math.round(GS.cashRun || 0)), '+$', 800);
-    $id('woLab').textContent = $id('oLabel').textContent || 'Mayhem';
-    const sc = Math.floor(K.score || 0), race = GS.sub === 'race', best = race ? +($id('oBest').textContent.replace(/\D/g, '')) || sc : Math.max(sc, Math.floor(GS.hiOld || 0)), nb = !race && sc > 0 && sc > (GS.hiOld || 0);
+    $id('woLab').textContent = GS.sub === 'race' ? 'Race score' : GS.sub === 'blitz' ? 'Blitz score' : 'Mayhem';   // the kit's K.over keeps its own label (GAME.scoreLabel), so the mode's is set here
+    const sc = Math.floor(K.score || 0), race = GS.sub === 'race', rbest = race && GS.race && (S.hi.race || {})[GS.race.tr.id], best = race ? (rbest ? Math.max(1, Math.round(10000 / Math.max(1, rbest.t))) : sc) : Math.max(sc, Math.floor(GS.hiOld || 0)), nb = !race && sc > 0 && sc > (GS.hiOld || 0);
     const w = $id('woScoreW'); w.classList.remove('nb');
     $id('woBest').textContent = full(best); $id('woBestL').textContent = 'BEST';
     overCount($id('woScore'), sc, '', 1000, () => { if (nb && K.state === 'over') overRecord(); });
@@ -9214,7 +9577,7 @@ svg.ic{width:1em;height:1em;display:inline-block;vertical-align:-.16em;overflow:
     const vp = document.querySelector('meta[name=viewport]'); if (vp && !/user-scalable/.test(vp.content)) vp.content += ',maximum-scale=1,user-scalable=no';
     const edit = t => !!(t && t.closest && t.closest('input,textarea,select,[contenteditable]'));
     for (const ev of ['gesturestart', 'gesturechange']) addEventListener(ev, e => e.preventDefault(), { passive: false });   // Safari's pinch
-    addEventListener('touchmove', e => { if (e.touches.length > 1 && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)
+    addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable && !edit(e.target)) e.preventDefault(); }, { passive: false });   // two-finger zoom (two thumbs in a match still work: the game reads pointer events)
     addEventListener('dblclick', e => { if (!edit(e.target)) e.preventDefault(); });
     addEventListener('selectstart', e => { if (!edit(e.target)) e.preventDefault(); });
     addEventListener('dragstart', e => { if (!edit(e.target)) e.preventDefault(); });
@@ -10556,7 +10919,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     const cg = (k, f) => { let g = GEO.get(k); if (!g) { g = f(); if (g.index) g = g.toNonIndexed(); GEO.set(k, g); } return g; };
     const smoothN = g => { const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); n.setXYZ(i, v.x, v.y, v.z); } return g; };
     const gBox = () => cg('box', () => new THREE.BoxGeometry(1, 1, 1));
-    const gIco = () => cg('ico', () => smoothN(new THREE.IcosahedronGeometry(1, 0).toNonIndexed()));
+    const gIco = () => cg('ico', () => smoothN((g => g.index ? g.toNonIndexed() : g)(new THREE.IcosahedronGeometry(1, 0))));
     const gOct = () => cg('oct', () => new THREE.OctahedronGeometry(1, 0));
     const gSph = () => cg('sph', () => new THREE.SphereGeometry(1, 7, 5));
     const gHemi = () => cg('hemi', () => new THREE.SphereGeometry(1, 8, 3, 0, T2, 0, P2));
@@ -10937,7 +11300,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
       crate_table(h){
         const w='#a7794a',wd=shd(w,-.2);h.b(0,0,0,16,13,16,wd,{top:w});
         for(const y of[1,5,9])for(const s of[-1,1]){h.b(0,y,s*8.1,16.4,3,.5,w);h.b(s*8.1,y,0,.5,3,16.4,w);}
-        for(const s of[-1,1])h.b(0,1,s*8.4,15,2,.5,wd,{rz:s*.72,d:1});
+        for(const s of[-1,1])h.b(0,5.5,s*8.4,15,2,.5,wd,{rz:s*.72,d:1});
         h.b(0,13,0,18,1.2,18,shd(w,.1));h.c(-3,14.2,-2,1.6,5,'#e8e2d0',{n:6});h.s(-3,20,-2,.8,'#ffb02a',{s:'g',sy:1.6});h.b(3.5,14.2,3,4,2.6,2.8,'#d8402e',{ry:.4,d:1});
       },
       coffee_table(h){
@@ -11332,7 +11695,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
       },
       crates(h){
         const w='#a7794a',wd=shd(w,-.2),g='#4f5f3a';
-        const crate=(x,y,z,s,c,ry)=>{h.b(x,y,z,s,s,s,shd(c,-.15),{ry,top:c});for(const k of[-1,1]){h.b(x,y + s*.1,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});h.b(x,y + s*.76,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});}h.b(x,y + s*.1,z + s*.51,s*.9,s*.12,.4,c,{ry,rz:.74,d:1});};
+        const crate=(x,y,z,s,c,ry)=>{h.b(x,y,z,s,s,s,shd(c,-.15),{ry,top:c});for(const k of[-1,1]){h.b(x,y + s*.1,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});h.b(x,y + s*.76,z + k*s*.505,s*.96,s*.14,.4,c,{ry,d:1});}h.b(x,y + s*.38,z + s*.51,s*.9,s*.12,.4,c,{ry,rz:.74,d:1});};
         crate(-9,0,0,15,w,.05);crate(9,0,-1,15,g,-.06);crate(-6,15,-1,11,w,.3);
         h.b(9,6,6.6,6,3,.2,'#e8e0c8',{ry:-.06});h.b(-12,7,7.6,5,1.4,.2,'#2a2d35',{d:1});
       },
@@ -11913,7 +12276,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
         h.p();h.ud.ctl=P=>({open:k=>{k=cl(k,0,1);P.l.rotation.y=-k*1.6;P.r.rotation.y=k*1.6;}});
       },
       server_rack(h,o){
-        const H=(o.h||2)*C;h.b(0,0,0,16,H - 2,16,'#16181e',{top:'#26282e'});h.b(0,1,8.05,14,H - 4,.3,'#2a2d35');
+        const H=(o.h||2)*C;h.b(0,0,0,16,H - 2,16,'#3d434f',{top:'#7a828f'});h.b(0,H - 2.6,0,12,.7,12,'#5a616d');h.b(0,1,8.05,14,H - 4,.3,'#2a2d35');
         const n=Math.floor((H - 6)/ 4.4);for(let i=0;i<n;i++){const y=3 + i*4.4;h.b(0,y,8.3,13,3.4,.3,'#3a3e48',{d:i>5?1:0});}
         for(const part of['a','b']){h.p(part);for(let i=0;i<n;i++){const y=4.6 + i*4.4;for(let k=0;k<3;k++)if((i + k)% 2===(part==='a'?0:1))h.b(-5 + k*1.6,y,8.5,.8,.8,.2,k===2?'#ffb02a':'#4dff7a',{s:'g'});}}
         h.p();h.pl([[6,2,8.6],[5,-0,12],[2,0,14]],.4,'#3a8bff',{n:4,d:1});h.anim=(P,t)=>{const k=Math.floor(t*4)% 3;P.a.visible=k!==0;P.b.visible=k!==1;};
@@ -12643,7 +13006,13 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     }
   }
   // the night look of a glowing part: the same colour, unlit
-  function hqwGlowMat(m) { let g = HQW.gmat.get(m); if (!g) { g = basic(m.color ? m.color.clone().multiplyScalar(1.25) : 0xffe9a0, { vertexColors: !!m.vertexColors, map: m.map || null, transparent: !!m.transparent, opacity: m.opacity }); HQW.gmat.set(m, g); } return g; }
+  function hqwGlowMat(m) { let g = HQW.gmat.get(m); if (!g) { g = basic(m.color ? m.color.clone().multiplyScalar(1.25) : 0xffe9a0, { vertexColors: !!m.vertexColors, map: m.map || null, transparent: !!m.transparent, opacity: m.opacity }); if (m.userData.hqCut) hqwCut(g, 'gw'); HQW.gmat.set(m, g); } return g; }
+  // a wall-hung piece goes with the wall it hangs on: the same cutaway (else it floats over the cut-down wall on the camera's side)
+  function hqwCutMat(m) {
+    if (!m || !m.isMaterial || m.userData.hqCut) return m; const C = HQW.cmat || (HQW.cmat = new Map()); let c = C.get(m); if (c) return c;
+    c = m.clone(); const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; hqwCut(c, 'w'); const cut = c.onBeforeCompile;
+    c.onBeforeCompile = (sh, r) => { if (prev) prev.call(c, sh, r); cut(sh, r); }; c.customProgramCacheKey = () => 'hqcutw' + pk; c.userData.hqCut = 1; C.set(m, c); return c;
+  }
   const hqwFront = r => [[0, 1], [1, 0], [0, -1], [-1, 0]][r & 3];
   // an axis-aligned box in a piece's own frame (u along it, v toward its front) on the cell grid
   function hqwLocBox(B, k, cx, cz, r, u0, u1, v0, v1, y0, y1, c) {
@@ -13022,7 +13391,9 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     for (const o of sv.placed || []) {
       if ((o.f | 0) !== f || !L.floors.includes(f)) continue; const fp = hqwFoot(o); if (!fp) continue;
       const inYard = f === 0 && hqLayRoom(L, fp.x, fp.z, 0) === 'yard'; if (inYard !== !!yard) continue;
-      const m = hqwModel(o.id, lod); hqwPlace(m, o, fp, f); m.userData.u = o.u; M.add(m);
+      const m = hqwModel(o.id, lod); hqwPlace(m, o, fp, f); m.userData.u = o.u;
+      if (fp.F.at === 'wall') m.traverse(q => { if (q.isMesh && q.material) q.material = Array.isArray(q.material) ? q.material.map(hqwCutMat) : hqwCutMat(q.material); });
+      M.add(m);
       const F = fp.F, cx = (fp.x + fp.w / 2) * HQC, cz = (fp.z + fp.d / 2) * HQC, y = f * HQ_FH;
       if (F.fn === 'light') hqwPool(P, cx, y + 1, cz, 60 + F.h * 40, o.id === 'bulb' && L.t === 1 ? 'flick' : 'night', null, { tint: 1 });
       else if (F.fn === 'neon') hqwPool(P, cx + hqwFront(fp.r)[0] * 16, y + 1, cz + hqwFront(fp.r)[1] * 16, 90, 'neon', o.id === 'neon_skull' ? '#ff4df0' : o.id === 'neon_heart' ? '#ff4d6d' : '#4dfcff');
@@ -13233,6 +13604,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     HQW.cur = e; if (HQW.out) HQW.out.visible = f >= 0; HQW.sc.fog.near = f < 0 ? 900 : 1600; HQW.sc.fog.far = f < 0 ? 2200 : Math.max(4200, L.plot.w * HQC * 1.6);
     hqwPoolsUp(); HQW.nf = -1;
     for (const n of HQW.npcs) n.obj.visible = (n.f | 0) === f;
+    if (typeof hqFloorBtns === 'function') hqwCall(hqFloorBtns);   // the floor buttons follow (stairs, the lift, a rebuild)
   }
   function hqwBuildAll() {
     HQW.need = false; HQW.ver++; HQW.grid = {};
@@ -13705,7 +14077,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
     walk: (x, z) => { const p = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], [x, z], hqAvatar.f); HQW.path = p; return !!p; },
     spawn: out => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(out !== false); hqwCamSnap(); }, spawnIn: () => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(); hqwCamSnap(); }, floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
     act: () => { const o = HQW.pact; if (o && o.act) { o.act(); return o.label; } return null; }, keys: HQW_K => { HQW.keys.clear(); for (const k of HQW_K || []) HQW.keys.add(k); }, snap: hqwCamSnap,
-    yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW, gl: () => ({ mem: Object.assign({}, X.renderer.info.memory), dyn: X.dyn, minDyn: X.minDyn, cap30: X.cap30, auto: X.auto })
+    spotAll: hqFindSpotAll, yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW, gl: () => ({ mem: Object.assign({}, X.renderer.info.memory), dyn: X.dyn, minDyn: X.minDyn, cap30: X.cap30, auto: X.auto })
   };
   /* ================= SURVIVOR HEADQUARTERS: the menus, build mode and the construction show (the UI side) =================
      The home-screen HEADQUARTERS strip (hqHomeBtn, called from menuStats), and while the headquarters is open one overlay
@@ -13887,6 +14259,7 @@ font:400 28px/1.15 'Lilita One','Arial Black',sans-serif}#wcTurn small{font:700 
 @keyframes hqSide{from{transform:translateX(40px);opacity:0}}
 @media (max-width:380px){.hq-db{height:60px;font-size:11.5px}.hq-db .ic{font-size:24px}.hq-tier b{font-size:15px}.hq-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.hq-th,.hq-th canvas{width:76px;height:76px}.hq-pv canvas{width:128px;height:100px}}
 @media (max-height:600px){.hq-db{height:56px}.hq-prompt{bottom:calc(~B + 66px);min-height:50px}.hq-prompt .pi{width:38px;height:38px}.hq-side{top:calc(~T + 84px)}}
+@media (max-width:340px){.hq-home .ha{width:56px}.hq-home .ht b{font-size:16px}}
 @media (prefers-reduced-motion:reduce){#hqUi *,#hqUi *::before,#hqUi *::after,.hq-home,.hq-home *{animation-duration:.01ms~!;animation-iteration-count:1~!;transition-duration:.01ms~!}}
 /* over the headquarters: the game's own notifications sit under the top bar (clear of the dock and the panels), the music hint goes */
 body.hq-in #wcTapPill{display:none~!}
@@ -14236,6 +14609,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hqTop() {
     if (!HQU.el) return; const t = hqT(), d = hqTD(t);
     hqE('hqTierB').innerHTML = `<small>TIER ${t} / ${HQ_TIERS.length} · HQ</small><b>${esc(d.n)}</b>`;
+    { const nb = hqE('hqTierB').lastChild; for (let fs = parseFloat(getComputedStyle(nb).fontSize) || 17; fs > 11 && nb.scrollWidth > nb.clientWidth + 1; fs--) nb.style.fontSize = (fs - 1) + 'px'; }   // long names shrink to fit (phones) before they are cut
     const cp = hqE('hqCash'); if (cp && S) rollCash(cp);
     hqE('hqMatB').innerHTML = `${IC('box')}${fmt(hqMatTotal())}<i>MATS</i>`;
     hqFloorBtns();
@@ -14247,7 +14621,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     return Array.isArray(L) && L.length ? L.slice().sort((a, b) => b - a) : [0];
   }
   function hqFloorBtns() {
-    const L = hqFloorList(), side = hqE('hqSide'); HQU.floors = L;
+    const side = hqE('hqSide'); if (!side) return; const L = hqFloorList(); HQU.floors = L;
     side.innerHTML = L.length < 2 ? '' : L.map(f => `<button class="hq-fb${HQ.floor === f ? ' on' : ''}" data-a="floor:${f}" aria-label="Floor ${f}">${f < 0 ? 'B' + -f : f === 0 ? 'G' : f >= 2 && f === L[0] ? 'ROOF' : f + 'F'}</button>`).join('');
   }
   const HQ_DOCK = [['build', 'hammer', 'BUILD'], ['deco', 'paint', 'DECORATE'], ['garage', 'garage', 'GARAGE'], ['missions', 'target', 'MISSIONS'], ['more', 'dots', 'MORE']];
@@ -14631,8 +15005,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const p = hqPlaced(HQBM.sel); if (!p) return;
     const r = (p.r + 1) % 4, v = typeof hqValid === 'function' ? hqTry(() => hqValid(Object.assign({}, p, { r })), { ok: true }) : { ok: true };
     if (!v.ok) { hqToast('Can’t turn it: ' + hqVW(v.why || 'blocked'), 'rotate'); hqSnd('err'); return; }
-    hqHis({ t: 'move', u: p.u, from: { x: p.x, z: p.z, r: p.r, f: p.f }, to: { x: p.x, z: p.z, r, f: p.f } });
-    hqTry(() => hqMove(p.u, p.x, p.z, r, p.f)); hqSnd('rot'); hqBBar();
+    const from = { x: p.x, z: p.z, r: p.r, f: p.f };
+    if (hqTry(() => hqMove(p.u, p.x, p.z, r, p.f), false) !== true) { hqToast('Can’t turn it here', 'rotate'); hqSnd('err'); return; }
+    hqHis({ t: 'move', u: p.u, from, to: { x: p.x, z: p.z, r, f: p.f } }); hqSnd('rot'); hqBBar();
   }
   const hqPlaced = u => { const s = hqSave_(); return u === null || u === undefined || !s ? null : (s.placed || []).find(p => p.u === u) || null; };
   // PLACE / BUY & PLACE / move here
@@ -14641,8 +15016,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (!HQBM.ok.ok) { hqToast(hqVW(HQBM.ok.why), 'cross'); hqSnd('err'); return; }
     if (HQBM.mode === 'move') {
       const p = hqPlaced(g.u); if (!p) { hqGhostCancel(); return; }
-      hqHis({ t: 'move', u: p.u, from: { x: p.x, z: p.z, r: p.r, f: p.f }, to: { x: g.x, z: g.z, r: g.r, f: g.f } });
-      hqTry(() => hqMove(p.u, g.x, g.z, g.r, g.f)); HQBM.ghost = null; HQBM.mode = 'new'; hqX('hqSetPreview', null); hqSnd('place'); hqBBar(); return;
+      const from = { x: p.x, z: p.z, r: p.r, f: p.f };
+      if (hqTry(() => hqMove(p.u, g.x, g.z, g.r, g.f), false) !== true) { hqToast('Can’t move it there', 'cross'); hqSnd('err'); return; }
+      hqHis({ t: 'move', u: p.u, from, to: { x: g.x, z: g.z, r: g.r, f: g.f } }); HQBM.ghost = null; HQBM.mode = 'new'; hqX('hqSetPreview', null); hqSnd('place'); hqBBar(); return;
     }
     hqLock(() => {
       if (hqStoredN(g.id) < 1) {
@@ -14676,7 +15052,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hqRemap(a, b) { for (const e of HQBM.his.concat(HQBM.red)) if (e.u === a) e.u = b; if (HQBM.sel === a) HQBM.sel = b; }
   function hqHisDo(e, back) {
     const put = () => { const o = typeof hqPlace === 'function' ? hqTry(() => hqPlace(Object.assign({ id: e.id }, e.pos)), null) : null; if (o) { hqRemap(e.u, o.u); return true; } return false; };
-    if (e.t === 'move') { const p = back ? e.from : e.to; hqTry(() => hqMove(e.u, p.x, p.z, p.r, p.f)); return true; }
+    if (e.t === 'move') { const p = back ? e.from : e.to; return !!hqPlaced(e.u) && hqTry(() => hqMove(e.u, p.x, p.z, p.r, p.f), false) === true; }   // false: that spot is taken now
     if ((e.t === 'place') === !back) return put();
     if (!hqPlaced(e.u)) return false; hqTry(() => hqStore(e.u)); return true;
   }
@@ -14982,7 +15358,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   }
 
   /* ---------- the look (built on the menu tokens in 84-home.js) ---------- */
-  const HQL_CSS = `.hql{position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#272c38,#0e1014 70%);padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));touch-action:none;user-select:none;-webkit-user-select:none}.hql-top{display:flex;align-items:center;gap:8px;min-height:48px}.hql-x{flex:none;width:46px;height:46px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-red);box-shadow:var(--u-sh1);color:#fff;font-size:22px;cursor:pointer;padding:0}.hql-t{flex:1;min-width:0;font:400 var(--u-f4)/1 var(--u-fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}.hql-t small{display:block;margin-top:3px;font:800 var(--u-f1)/1 var(--u-fb);letter-spacing:.06em;text-transform:uppercase;color:var(--u-sub);-webkit-text-stroke:0}.hql-chip{flex:none;display:flex;flex-direction:column;align-items:center;min-width:56px;padding:3px 9px;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-bg1);font:400 var(--u-f4)/1 var(--u-fh);color:#fff;font-variant-numeric:tabular-nums}.hql-chip i{font:800 9px/1.2 var(--u-fb);font-style:normal;letter-spacing:.08em;color:var(--u-sub)}.hql-chip.g{color:var(--u-gold)}.hql-cab{position:relative;flex:1;min-height:0;margin-top:6px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r4);background:var(--cab,#1a1d25);box-shadow:var(--u-sh3),inset 0 0 0 4px rgba(255,255,255,.06);padding:8px;overflow:hidden}.hql-cab canvas{display:block;border-radius:12px;box-shadow:0 0 0 3px var(--u-ink);touch-action:none}.hql-hint{min-height:20px;margin-top:6px;text-align:center;font:800 var(--u-f2)/1.3 var(--u-fb);color:var(--u-sub)}.hql-res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,15,.72);z-index:3}.hql-card{width:min(330px,92%);background:var(--u-bg1);border:var(--u-bd);border-radius:var(--u-r4);box-shadow:var(--u-sh3);padding:16px;text-align:center;animation:uIn .25s ease-out}.hql-card h2{margin:0 0 6px;font:400 var(--u-f6)/1 var(--u-fh);color:#fff;-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}.hql-card .hql-big{font:400 54px/1 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}.hql-card p{margin:6px 0;font:800 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub)}.hql-card p b{color:#fff}.hql-card .nb{display:inline-block;margin:4px 0;padding:4px 10px;border-radius:999px;background:var(--u-gold);color:var(--u-ink);font:400 var(--u-f3)/1 var(--u-fh);animation:uPulse 1s infinite}.hql-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.hql-body{flex:1;min-height:0;overflow:auto;margin-top:8px;padding:2px 2px 16px;-webkit-overflow-scrolling:touch;touch-action:pan-y}.hql-dlg{position:fixed;inset:0;z-index:63;display:grid;place-items:end center;background:rgba(10,11,15,.55);padding:12px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}.hql-dlg .hql-card{width:min(440px,100%);max-height:86vh;overflow:auto;text-align:left;padding:14px}.hql-who{display:flex;gap:12px;align-items:center}.hql-who canvas{flex:none;border-radius:14px;border:var(--u-bd);background:#2e3340}.hql-who .n{font:400 var(--u-f5)/1 var(--u-fh);color:#fff;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}.hql-say{position:relative;margin:12px 0 8px;padding:10px 12px;border-radius:14px;background:#fff;color:#14161c;font:800 var(--u-f3)/1.3 var(--u-fb)}.hql-say:before{content:'';position:absolute;left:22px;top:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}.hql-sec{margin-top:8px;padding:9px 10px;border:2px solid var(--u-ink);border-radius:var(--u-r2);background:var(--u-bg2)}.hql-sec h4{margin:0 0 4px;font:400 var(--u-f3)/1.1 var(--u-fh);color:var(--c,var(--u-gold))}.hql-sec div{font:700 var(--u-f2)/1.35 var(--u-fb);color:#dfe3ea}.hql-sec .u-btn{margin-top:8px}.hql-bar{height:8px;border-radius:4px;background:var(--u-ink);overflow:hidden;margin-top:6px}.hql-bar u{display:block;height:100%;background:var(--u-gold)}.hql-bub{position:fixed;z-index:30;left:0;top:0;max-width:150px;padding:4px 8px;border:2px solid var(--u-ink);border-radius:10px;background:#fff;color:#14161c;font:800 12px/1.2 Nunito,system-ui,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-100%);transition:opacity .25s;box-shadow:0 2px 0 var(--u-ink)}.hql-bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--u-ink)}.hql-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.hql-plot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1)}.hql-plot canvas{width:120px;height:110px}.hql-plot b{font:400 var(--u-f3)/1 var(--u-fh)}.hql-plot span{font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub);text-align:center}.hql-plot .hql-row{margin-top:2px;gap:6px}.hql-plot .u-btn{padding:6px 10px;font-size:14px}.hql-seeds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.hql-scr{position:relative;border:6px solid #23262d;border-radius:18px;background:#06110b;box-shadow:var(--u-sh3),inset 0 0 40px rgba(60,255,140,.08);padding:12px;color:#8dffb0;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}.hql-scr:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}.hql-scr h3{margin:12px 0 6px;font:400 18px/1 var(--u-fh);letter-spacing:.06em;color:#c8ffd8;text-shadow:0 0 8px rgba(80,255,150,.6)}.hql-scr h3:first-child{margin-top:0}.hql-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}.hql-st div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(141,255,176,.18);padding:2px 0}.hql-st b{color:#fff;text-shadow:0 0 6px rgba(141,255,176,.7)}.hql-songs{display:flex;flex-direction:column;gap:8px;margin-top:10px}.hql-song{display:flex;align-items:center;gap:10px;padding:10px 12px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1);color:#fff;font:400 var(--u-f3)/1.1 var(--u-fh);cursor:pointer;text-align:left}.hql-song small{display:block;font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub)}.hql-song.on{background:var(--u-gold);color:var(--u-ink)}.hql-song.on small{color:#4a3a10}`;
+  const HQL_CSS = `.hql{position:fixed;inset:0;z-index:62;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#272c38,#0e1014 70%);padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));touch-action:none;user-select:none;-webkit-user-select:none}.hql-top{display:flex;align-items:center;gap:8px;min-height:48px}.hql-x{flex:none;width:46px;height:46px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-red);box-shadow:var(--u-sh1);color:#fff;font-size:22px;cursor:pointer;padding:0}.hql-t{flex:1;min-width:0;font:400 var(--u-f4)/1 var(--u-fh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}.hql-t small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;margin-top:3px;font:800 var(--u-f1)/1.15 var(--u-fb);letter-spacing:.06em;text-transform:uppercase;color:var(--u-sub);-webkit-text-stroke:0}.hql-chip{flex:none;display:flex;flex-direction:column;align-items:center;min-width:56px;padding:3px 9px;border:var(--u-bd);border-radius:var(--u-r2);background:var(--u-bg1);font:400 var(--u-f4)/1 var(--u-fh);color:#fff;font-variant-numeric:tabular-nums}.hql-chip i{font:800 9px/1.2 var(--u-fb);font-style:normal;letter-spacing:.08em;color:var(--u-sub)}.hql-chip.g{color:var(--u-gold)}.hql-cab{position:relative;flex:1;min-height:0;margin-top:6px;display:grid;place-items:center;border:var(--u-bd);border-radius:var(--u-r4);background:var(--cab,#1a1d25);box-shadow:var(--u-sh3),inset 0 0 0 4px rgba(255,255,255,.06);padding:8px;overflow:hidden}.hql-cab canvas{display:block;border-radius:12px;box-shadow:0 0 0 3px var(--u-ink);touch-action:none}.hql-hint{min-height:20px;margin-top:6px;text-align:center;font:800 var(--u-f2)/1.3 var(--u-fb);color:var(--u-sub)}.hql-res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,11,15,.72);z-index:3}.hql-card{width:min(330px,92%);background:var(--u-bg1);border:var(--u-bd);border-radius:var(--u-r4);box-shadow:var(--u-sh3);padding:16px;text-align:center;animation:uIn .25s ease-out}.hql-card h2{margin:0 0 6px;font:400 var(--u-f6)/1 var(--u-fh);color:#fff;-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}.hql-card .hql-big{font:400 54px/1 var(--u-fh);color:var(--u-gold);-webkit-text-stroke:5px var(--u-ink);paint-order:stroke fill}.hql-card p{margin:6px 0;font:800 var(--u-f2)/1.35 var(--u-fb);color:var(--u-sub)}.hql-card p b{color:#fff}.hql-card .nb{display:inline-block;margin:4px 0;padding:4px 10px;border-radius:999px;background:var(--u-gold);color:var(--u-ink);font:400 var(--u-f3)/1 var(--u-fh);animation:uPulse 1s infinite}.hql-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.hql-body{flex:1;min-height:0;overflow:auto;margin-top:8px;padding:2px 2px 16px;-webkit-overflow-scrolling:touch;touch-action:pan-y}.hql-dlg{position:fixed;inset:0;z-index:63;display:grid;place-items:end center;background:rgba(10,11,15,.55);padding:12px calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}.hql-dlg .hql-card{width:min(440px,100%);max-height:86vh;overflow:auto;text-align:left;padding:14px}.hql-who{display:flex;gap:12px;align-items:center}.hql-who canvas{flex:none;border-radius:14px;border:var(--u-bd);background:#2e3340}.hql-who .n{font:400 var(--u-f5)/1 var(--u-fh);color:#fff;-webkit-text-stroke:4px var(--u-ink);paint-order:stroke fill}.hql-say{position:relative;margin:12px 0 8px;padding:10px 12px;border-radius:14px;background:#fff;color:#14161c;font:800 var(--u-f3)/1.3 var(--u-fb)}.hql-say:before{content:'';position:absolute;left:22px;top:-9px;border:9px solid transparent;border-top:0;border-bottom-color:#fff}.hql-sec{margin-top:8px;padding:9px 10px;border:2px solid var(--u-ink);border-radius:var(--u-r2);background:var(--u-bg2)}.hql-sec h4{margin:0 0 4px;font:400 var(--u-f3)/1.1 var(--u-fh);color:var(--c,var(--u-gold))}.hql-sec div{font:700 var(--u-f2)/1.35 var(--u-fb);color:#dfe3ea}.hql-sec .u-btn{margin-top:8px}.hql-bar{height:8px;border-radius:4px;background:var(--u-ink);overflow:hidden;margin-top:6px}.hql-bar u{display:block;height:100%;background:var(--u-gold)}.hql-bub{position:fixed;z-index:30;left:0;top:0;max-width:150px;padding:4px 8px;border:2px solid var(--u-ink);border-radius:10px;background:#fff;color:#14161c;font:800 12px/1.2 Nunito,system-ui,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transform:translate(-50%,-100%);transition:opacity .25s;box-shadow:0 2px 0 var(--u-ink)}.hql-bub:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--u-ink)}.hql-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.hql-plot{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1)}.hql-plot canvas{width:120px;height:110px}.hql-plot b{font:400 var(--u-f3)/1 var(--u-fh)}.hql-plot span{font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub);text-align:center}.hql-plot .hql-row{margin-top:2px;gap:6px}.hql-plot .u-btn{padding:6px 10px;font-size:14px}.hql-seeds{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}.hql-scr{position:relative;border:6px solid #23262d;border-radius:18px;background:#06110b;box-shadow:var(--u-sh3),inset 0 0 40px rgba(60,255,140,.08);padding:12px;color:#8dffb0;font:700 13px/1.35 ui-monospace,Menlo,Consolas,monospace;overflow:hidden}.hql-scr:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px)}.hql-scr h3{margin:12px 0 6px;font:400 18px/1 var(--u-fh);letter-spacing:.06em;color:#c8ffd8;text-shadow:0 0 8px rgba(80,255,150,.6)}.hql-scr h3:first-child{margin-top:0}.hql-st{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 14px}.hql-st div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(141,255,176,.18);padding:2px 0}.hql-st b{color:#fff;text-shadow:0 0 6px rgba(141,255,176,.7)}.hql-songs{display:flex;flex-direction:column;gap:8px;margin-top:10px}.hql-song{display:flex;align-items:center;gap:10px;padding:10px 12px;border:var(--u-bd);border-radius:var(--u-r3);background:var(--u-bg2);box-shadow:var(--u-sh1);color:#fff;font:400 var(--u-f3)/1.1 var(--u-fh);cursor:pointer;text-align:left}.hql-song small{display:block;font:700 var(--u-f1)/1.2 var(--u-fb);color:var(--u-sub)}.hql-song.on{background:var(--u-gold);color:var(--u-ink)}.hql-song.on small{color:#4a3a10}`;
   function hqlCss() { if (document.getElementById('hqlCss')) return; const s = document.createElement('style'); s.id = 'hqlCss'; s.textContent = HQL_CSS; document.head.appendChild(s); }
   const hqlIC = n => IC(n);
 
