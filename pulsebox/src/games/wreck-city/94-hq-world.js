@@ -1249,7 +1249,7 @@
     cars: list => { HQW.testCars = list || null; hqRebuild('cars'); }, troph: list => { HQW.testTroph = list || null; hqRebuild('troph'); },
     tp: (x, z, f) => { if (f !== undefined && f !== HQW.f) { hqAvatar.f = f; hqwShowFloor(f); } hqAvatar.x = x * HQC; hqAvatar.z = z * HQC; HQW.path = null; hqwCamSnap(); },
     walk: (x, z) => { const p = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], [x, z], hqAvatar.f); HQW.path = p; return !!p; },
-    floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
+    spawn: () => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(); hqwCamSnap(); }, floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
     act: () => { const o = HQW.pact; if (o && o.act) { o.act(); return o.label; } return null; }, keys: HQW_K => { HQW.keys.clear(); for (const k of HQW_K || []) HQW.keys.add(k); }, snap: hqwCamSnap,
     yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW
   };
