@@ -69,7 +69,7 @@
     const cg = (k, f) => { let g = GEO.get(k); if (!g) { g = f(); if (g.index) g = g.toNonIndexed(); GEO.set(k, g); } return g; };
     const smoothN = g => { const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); n.setXYZ(i, v.x, v.y, v.z); } return g; };
     const gBox = () => cg('box', () => new THREE.BoxGeometry(1, 1, 1));
-    const gIco = () => cg('ico', () => smoothN(new THREE.IcosahedronGeometry(1, 0).toNonIndexed()));
+    const gIco = () => cg('ico', () => smoothN((g => g.index ? g.toNonIndexed() : g)(new THREE.IcosahedronGeometry(1, 0))));
     const gOct = () => cg('oct', () => new THREE.OctahedronGeometry(1, 0));
     const gSph = () => cg('sph', () => new THREE.SphereGeometry(1, 7, 5));
     const gHemi = () => cg('hemi', () => new THREE.SphereGeometry(1, 8, 3, 0, T2, 0, P2));

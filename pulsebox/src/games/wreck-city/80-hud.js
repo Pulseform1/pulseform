@@ -348,7 +348,8 @@
     { const w = WBY[pl.weapon], am = pl.ammo[w.id], unl = GS.ramp && GS.ramp.rp.w === w.id, cw = 118, ch = 36, cx = R - cw;
       chip(g, cx, rightTop, cw, ch); g.fillStyle = 'rgba(214,222,236,.28)'; rrect(g, cx + 5, rightTop + 5, 56, ch - 10, 7); g.fill(); gunIcon(g, w.id, cx + 32, rightTop + ch / 2, .72);
       const inf = unl || am === Infinity;
-      txt(g, w.name.toUpperCase(), R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(11), '#ffffff', 'right', 3);
+      const wn = w.name.toUpperCase(); g.font = HF(11); const fs = Math.max(7, Math.min(11, 11 * (cw - 70) / g.measureText(wn).width));   // long names shrink to stay clear of the gun picture
+      txt(g, wn, R - 8, rightTop + (inf ? ch / 2 + 1 : 12), HF(fs), '#ffffff', 'right', 3);
       if (!inf) txt(g, '' + (am || 0), R - 8, rightTop + 25, HF(15), am === 0 ? '#ff6a5a' : '#ffd23f', 'right', 3); }
     const rightBot = rightTop + 36;
     // ---- the radar: small, in a corner

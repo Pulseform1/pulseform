@@ -569,7 +569,7 @@
   }
   function seaMisUI() {
     if (!S || !S.sea) return ''; seaChRoll(); const L = seaLook(), I0 = SEA_INFO[L.id] || SEA_INFO[L.base], m = SEA_MIS[L.base];
-    let h = `<div class="u-h">${IC(I0.ic)} ${esc(I0.n)} <small>${esc(I0.txt)} ${esc(seaColText())}</small></div><div class="wm-list">`;
+    let h = `<div class="u-h" id="wmSea">${IC(I0.ic)} ${esc(I0.n)} <small>${esc(I0.txt)} ${esc(seaColText())}</small></div><div class="wm-list">`;
     for (const q of S.sea.ch.list) {
       const d = seaChDef(q); if (!d) continue; const live = q.s === L.base || q.s === L.fest, c = SEA_INFO[q.s].c, own = seaOwns(d.rew);
       h += card(q.done ? 'done' : live ? '' : 'lock', `<div class="wm-row"><span class="wm-chip" style="--c:${c}">${esc(SEA_INFO[q.s].n.toUpperCase())}</span><div class="wm-n wm-f">${esc(d.t)}</div>${q.done ? `<button class="wm-b dark">${IC('tick')} DONE</button>` : ''}</div>
@@ -617,7 +617,8 @@
     if (!document.getElementById('wcSeaCss')) { const st = document.createElement('style'); st.id = 'wcSeaCss'; st.textContent = SEA_CSS; document.head.appendChild(st); }
     const L = seaLook(), I0 = SEA_INFO[L.id] || SEA_INFO[L.base], key = L.base + L.fest;
     let chip = document.getElementById('wcSea');
-    if (!chip) { chip = document.createElement('button'); chip.id = 'wcSea'; chip.type = 'button'; chip.setAttribute('aria-label', 'Seasonal challenges'); t.insertAdjacentElement('afterend', chip); chip.addEventListener('click', e => { e.stopPropagation(); K.audio && K.audio(); openCat('mis', 'sTitle'); }); }
+    // the chip opens Missions straight at the season's challenges (below the 15 dailies)
+    if (!chip) { chip = document.createElement('button'); chip.id = 'wcSea'; chip.type = 'button'; chip.setAttribute('aria-label', 'Seasonal challenges'); t.insertAdjacentElement('afterend', chip); chip.addEventListener('click', e => { e.stopPropagation(); K.audio && K.audio(); openCat('mis', 'sTitle'); const b = document.querySelector('#wcMeta .u-body'), h = document.getElementById('wmSea'); if (b && h) b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 6; }); }
     seaChRoll(); const done = S.sea.ch.list.filter(q => q.done).length;
     chip.style.setProperty('--sc', I0.c); chip.innerHTML = `${IC(I0.ic)}<b>${esc(I0.n.toUpperCase())}</b><small>${done} / ${S.sea.ch.list.length} challenges</small>`;
     if (t.dataset.sea === key) return; t.dataset.sea = key;

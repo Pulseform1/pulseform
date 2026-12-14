@@ -178,6 +178,7 @@
 @keyframes hqSide{from{transform:translateX(40px);opacity:0}}
 @media (max-width:380px){.hq-db{height:60px;font-size:11.5px}.hq-db .ic{font-size:24px}.hq-tier b{font-size:15px}.hq-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.hq-th,.hq-th canvas{width:76px;height:76px}.hq-pv canvas{width:128px;height:100px}}
 @media (max-height:600px){.hq-db{height:56px}.hq-prompt{bottom:calc(~B + 66px);min-height:50px}.hq-prompt .pi{width:38px;height:38px}.hq-side{top:calc(~T + 84px)}}
+@media (max-width:340px){.hq-home .ha{width:56px}.hq-home .ht b{font-size:16px}}
 @media (prefers-reduced-motion:reduce){#hqUi *,#hqUi *::before,#hqUi *::after,.hq-home,.hq-home *{animation-duration:.01ms~!;animation-iteration-count:1~!;transition-duration:.01ms~!}}
 /* over the headquarters: the game's own notifications sit under the top bar (clear of the dock and the panels), the music hint goes */
 body.hq-in #wcTapPill{display:none~!}
