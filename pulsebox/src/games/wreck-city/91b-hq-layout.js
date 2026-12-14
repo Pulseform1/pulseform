@@ -84,6 +84,7 @@
       ['car_lift', 0, -8, 0, 0, 0, 0, 3, 0, { slot: 1 }],
       ['junk_pile', 0, 6, 1, 2, 1, 0, 1, 1, { broken: 1 }], ['rubble', 0, 0, 8, 2, 2, 0, 1, 1, { broken: 1 }],
       ['hbulb', 0, 3, 5, 1, 1, 0, 1, 1, { flick: 1 }],
+      ['warmap', 0, 0, 0, 2, 1, 0, 1, 4], ['elight', 0, 1, 3, 1, 1, 0, 1, 4], ['elight', 0, 7, 6, 1, 1, 0, 1, 4],   // the quarantine look inside: a war map with a field radio, red emergency lamps
       ['tool_board', 0, 2, 0, 3, 1, 0, 2],
       ['storage_rack', 0, 11, 9, 3, 1, 2, 1, 3], ['storage_rack', 0, 13, 7, 1, 2, 3, 1],
       ['pipes', 0, 8, 9, 1, 1, 0, 1, 1, { broken: 1 }],

@@ -882,7 +882,7 @@
     for (const p of HQLF.ppl) if (!keep.includes(p)) { hqlUnrig(p); if (p.bub) p.bub.remove(); }
     HQLF.ppl = keep;
   }
-  function hqlUnrig(p) { if (!p.rig) return; try { if (p.wn && typeof hqWorldRemove === 'function') hqWorldRemove(p.rig.g); else if (p.rig.g.parent) p.rig.g.parent.remove(p.rig.g); } catch (e) {} p.rig = p.wn = null; }
+  function hqlUnrig(p) { if (!p.rig) return; try { if (p.wn && typeof hqWorldRemove === 'function') hqWorldRemove(p.rig.g); else if (p.rig.g.parent) p.rig.g.parent.remove(p.rig.g); } catch (e) {} try { const sk = new Set(); p.rig.g.traverse(o => { if (o.isSkinnedMesh && o.skeleton) sk.add(o.skeleton); }); for (const k of sk) k.dispose(); } catch (e) {} p.rig = p.wn = null; }   // the bone texture goes too (FIX)
   function hqlPick(p) {   // what to do next
     const role = p.s.role, w = Object.assign({ seat: 2, tv: 1.2, hoop: .7, arcade: .7, pool: .5, wander: 1.2, chat: 1.4, music: .4 }, HQL_ROLEW[role] || {});
     if (hqlNight()) { if (hqlSpots('bed').some(q => !HQLF.used[q.x + ',' + q.z + ',' + (q.f || 0)])) return 'bed'; w.hoop = w.arcade = w.music = w.pool = 0; w.seat += 3; w.tv += 2; }

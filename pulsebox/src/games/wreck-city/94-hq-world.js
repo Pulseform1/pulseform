@@ -73,6 +73,7 @@
     if (k === 'win') m = basic(0xffffff, { vertexColors: true });
     else if (k === 'lit') m = basic(0xffffff, { vertexColors: true });
     else if (k === 'glass') m = lam(0xffffff, { vertexColors: true, transparent: true, opacity: .32, depthWrite: false });
+    else if (k === 'fire') m = basic(0xffffff, { vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });   // the skyline's fire glow (night)
     else { const o = { vertexColors: true }; if (k !== 'plain' && HQW_PAT[k]) o.map = hqwPat(k); if (k === 'gloss') { o.transparent = true; o.opacity = .8; } if (k === 'chain') { o.alphaTest = .5; o.side = THREE.DoubleSide; } m = lam(0xffffff, o); }
     if (k === 'glass') m.renderOrder = 2;
     return (HQW.mats[k] = hqwCut(m, k));
@@ -128,7 +129,7 @@
     return (L[key] = E);
   }
   // fixtures that do not take floor space (or only take it from furniture, not from feet)
-  const HQW_FXFREE = new Set(['hbulb', 'clamp', 'string_lights', 'skylight', 'dome', 'car_lift']), HQW_FXWALK = new Set(['court', 'hpad']);
+  const HQW_FXFREE = new Set(['hbulb', 'clamp', 'elight', 'warmap', 'string_lights', 'skylight', 'dome', 'car_lift']), HQW_FXWALK = new Set(['court', 'hpad']);
   function hqwFoot(o) {
     const F = HQ_FBY[o.id]; if (!F) return null; const r = (o.r | 0) & 3;
     return { F, r, x: +o.x, z: +o.z, w: r % 2 ? F.d : F.w, d: r % 2 ? F.w : F.d };
@@ -294,7 +295,7 @@
   const hqwPC = e => e.pat === 'gold' ? '#ffffff' : e.c;
   const hqwMix = (a, b, k) => '#' + col(a).clone().lerp(col(b), k).getHexString();
   function hqwRoof(L) { const w = hqwSea().b === 'winter'; return L.t === 1 ? { k: 'corr', c: w ? '#e9eef3' : '#7b5a45' } : L.t <= 4 ? { k: 'roof', c: w ? '#eef3f8' : '#5c5f68' } : { k: 'roof', c: w ? '#f0f5fa' : '#9a968e' }; }
-  const hqwGrass = (t, sea) => { const g = { winter: '#e4ecf2', spring: '#7ec46a', summer: '#5fab49', fall: '#a9a14c' }[sea.b] || '#6aae50'; return t <= 2 && sea.b !== 'winter' ? hqwMix(g, '#8b8a4e', .45) : g; };
+  const hqwGrass = (t, sea) => { const g = { winter: '#e4ecf2', spring: '#7ec46a', summer: '#5fab49', fall: '#a9a14c' }[sea.b] || '#6aae50'; return sea.b === 'winter' ? g : hqwMix(g, '#7d7656', .62); };   // dusty, trampled grass
   const hqwPool = (P, x, y, z, s, k, c, o) => P.push(Object.assign({ x, y, z, sx: s, sz: s, k, c: c ? col(c) : null }, o || {}));
 
   /* ---------- the structure of one floor: slabs, walls, windows, doors ---------- */
@@ -417,15 +418,20 @@
     if (!roofs) return;
     const m = L.cell[g]; if (!m) return; const rows = new Map();
     for (const [k, id] of m) { if (HQ_PLAN.open[id] || id === 'courtyard') continue; if (up && up.get(k)) continue; const i = k.indexOf(','), x = +k.slice(0, i), z = +k.slice(i + 1); let r = rows.get(z); if (!r) rows.set(z, r = []); r.push(x); }
-    const ry = y + HQ_FH;
+    const ry = y + HQ_FH; let best = null;
     for (const [z, xs] of rows) {
       xs.sort((a, b) => a - b); let s = xs[0], p = s;
       const put = (x0, x1) => { B.box(rf.k, x0 * C, ry - 2, z * C, (x1 + 1) * C, ry + 2, (z + 1) * C, rf.c, { f: 't' }); };
-      for (let i = 1; i <= xs.length; i++) { if (i < xs.length && xs[i] === p + 1) { p++; continue; } put(s, p); if (i < xs.length) s = p = xs[i]; }
+      for (let i = 1; i <= xs.length; i++) { if (i < xs.length && xs[i] === p + 1) { p++; continue; } put(s, p); const full = zz => { const r = rows.get(zz); if (!r) return false; for (let q = s; q <= p; q++) if (!r.includes(q)) return false; return true; }; if (p - s >= 3 && full(z - 1) && full(z + 1) && (!best || p - s > best.n)) best = { n: p - s, x0: s, x1: p, z }; if (i < xs.length) s = p = xs[i]; }
+    }
+    const inMsg = (x, z) => best && x >= best.x0 - 1 && x <= best.x1 + 1 && Math.abs(z - best.z) <= 1;
+    for (const [z, xs] of rows) {
       for (const x of xs) {   // roof clutter: air units, solar panels, vents, a water tank
-        const h = hqwHash(x * 31 + g, z * 17 + 5);
+        const h = hqwHash(x * 31 + g, z * 17 + 5); if (inMsg(x, z)) continue;
         if (h < .012) { B.box('plain', x * C + 3, ry, z * C + 3, x * C + 17, ry + 12, z * C + 15, '#b8bcc4', { top: rf.c === '#f0f5fa' || rf.c === '#eef3f8' ? '#f4f8fc' : '#d2d5dc' }); B.box('plain', x * C + 6, ry + 12, z * C + 6, x * C + 14, ry + 13, z * C + 12, '#4a4f58'); }
         else if (L.t >= 5 && h < .045 && (x + z) % 2) B.geo('plain', hqwShapes().box, M4(x * C + 10, ry + 5, z * C + 10, .35, 0, 0, 17, 1.6, 13), '#24364f');
+        else if (h > .1 && h < .114 && L.t <= 7) B.geo('plain', hqwShapes().box, M4(x * C + 10, ry + 2.6, z * C + 10, 0, h * 40, 0, 22, .8, 16), h < .12 ? '#3d5566' : '#5d6444');
+        else if (h > .2 && h < .208) for (let k = 0; k < 3; k++) B.geo('plain', hqwShapes().cyl, M4(x * C + 4 + k * 6, ry + 7, z * C + 8 + (k % 2) * 5, 0, 0, 0, 3, 14, 3), ['#5a6238', '#8a3a2a', '#3f4a58'][k]);
         else if (L.t <= 4 && L.t >= 3 && h > .985) { B.geo('plain', hqwShapes().cyl, M4(x * C + 10, ry + 18, z * C + 10, 0, 0, 0, 10, 20, 10), '#8a6a4a'); B.geo('plain', hqwShapes().cone, M4(x * C + 10, ry + 31, z * C + 10, 0, 0, 0, 11, 6, 11), '#6e5238'); }
       }
     }
@@ -434,6 +440,8 @@
       if (!za && !zb) continue; const a = e.l * C + (za ? -6 : 0);
       if (e.o === 'h') B.box('plain', e.p * C, ry, a, (e.p + 1) * C, ry + 7, a + 6, hqwMix(exC, '#000000', .25)); else B.box('plain', a, ry, e.p * C, a + 6, ry + 7, (e.p + 1) * C, hqwMix(exC, '#000000', .25));
     }
+    // a message painted big on the roof for the helicopters (one per building: the longest stretch of flat roof)
+    if (best && HQW.roofDC && (!HQW.roofDC.best || best.n > HQW.roofDC.best.n)) { const w = Math.min(10, best.n + 1) * C * .9; HQW.roofDC.best = best; HQW.roofDC[0] = { flat: true, x: (best.x0 + best.x1 + 1) / 2 * C, y: ry + 2.4, z: (best.z + .5) * C, w, h: Math.min(w / 2, 2.6 * C), c: L.t <= 3 ? 8 : 9, col: hqwSea().b === 'winter' ? '#c0402c' : '#ffffff' }; }
   }
 
   /* ---------- models: MODELS' pieces, or plain coloured boxes until 93-hq-models.js is there ---------- */
@@ -536,6 +544,15 @@
         const crate = (a, b, s, h, c, y0) => { B.box('plank', a - s, y0, b - s, a + s, y0 + h, b + s, c, { top: hqwMix(c, '#ffffff', .12) }); B.box('plain', a - s - .3, y0 + h * .45, b - s - .3, a + s + .3, y0 + h * .55, b + s + .3, hqwMix(c, '#000000', .3)); };
         const n = Math.max(1, Math.round(w / 20) * Math.round(d / 20)); for (let i = 0; i < n; i++) { const a = x0 + 10 + (i % Math.round(w / 20)) * 20, b = z0 + 10 + Math.floor(i / Math.round(w / 20)) * 20; crate(a, b, 8, 12.5, R() < .5 ? '#8a6a42' : '#7a5c3a', y); if (R() < .5) B.box('plain', a - 5, y + 12.5, b - 3, a + 5, y + 13.6, b + 3, '#4f5f3a'); }   // under the cutaway height so they never show as black caps
         B.box('plain', x0 + 2, y, z0 + d - 6, x0 + 10, y + 6, z0 + d - 2, '#4f5f3a', { top: '#5f7046' }); st('crates'); return; }
+      case 'elight': B.box('plain', cx - .5, y + 50, cz - .5, cx + .5, y + HQ_WH, cz + .5, '#222326'); B.box('plain', cx - 4.5, y + 49, cz - 4.5, cx + 4.5, y + 51, cz + 4.5, '#2a2d34'); B.box('lit', cx - 3, y + 44, cz - 3, cx + 3, y + 49, cz + 3, '#ff4a32');
+        for (const [a, b] of [[-3.4, -3.4], [3.4, -3.4], [-3.4, 3.4], [3.4, 3.4]]) B.box('plain', cx + a - .35, y + 43.5, cz + b - .35, cx + a + .35, y + 49.5, cz + b + .35, '#222326'); hqwPool(P, cx, y + .9, cz, 120, L.t <= 2 ? 'flick' : 'always', '#ff5a3a'); return;
+      case 'warmap': { const Lh = (r % 2 ? q.d : q.w) * C / 2, R2 = mulberry(q.x * 13 + q.z * 7 + 3);   // the war room wall: a city map with pins and string, a field radio below
+        hqwLocBox(B, 'plank', cx, cz, r, -Lh + 2, Lh - 2, -10, -9, y + 18, y + 46, '#6a4a30'); hqwLocBox(B, 'plain', cx, cz, r, -Lh + 4, Lh - 4, -9, -8.4, y + 20, y + 44, '#d8ccaa');
+        for (let i = 0; i < 7; i++) { const u = -Lh + 6 + R2() * (2 * Lh - 16), h = y + 22 + R2() * 16; hqwLocBox(B, 'plain', cx, cz, r, u, u + 4 + R2() * 6, -8.4, -8.1, h, h + 3 + R2() * 4, ['#8aa070', '#7a9ab0', '#b8a880', '#a07a60'][i % 4]); }
+        for (let i = 0; i < 6; i++) { const u = -Lh + 7 + R2() * (2 * Lh - 14), h = y + 23 + R2() * 18; hqwLocBox(B, 'lit', cx, cz, r, u - .8, u + .8, -8.2, -7, h - .8, h + .8, i % 3 ? '#e8382a' : '#ffd23f'); }
+        hqwLocBox(B, 'plain', cx, cz, r, -Lh + 3, Lh - 3, -10, -3, y, y + 14, '#4a4234'); hqwLocBox(B, 'plain', cx, cz, r, -Lh + 5, -Lh + 17, -9, -4, y + 14, y + 21, '#3d4636'); hqwLocBox(B, 'lit', cx, cz, r, -Lh + 7, -Lh + 12, -4.1, -3.6, y + 16, y + 19, '#7dff8a');
+        hqwLocBox(B, 'plain', cx, cz, r, -Lh + 15, -Lh + 15.8, -7, -6.2, y + 21, y + 40, '#1c1e22'); hqwLocBox(B, 'plain', cx, cz, r, Lh - 14, Lh - 6, -9, -5, y + 14, y + 16, '#e8e2d0');
+        hqwPool(P, cx + hqwFront(r)[0] * 10, y + .9, cz + hqwFront(r)[1] * 10, 70, 'always', '#ffe2a8'); return; }
       case 'armory': { const Lh = (r % 2 ? q.d : q.w) * C / 2; hqwLocBox(B, 'plate', cx, cz, r, -Lh + 1, Lh - 1, -10, -8, y + 8, y + 56, '#3a3f48');
         hqwLocBox(B, 'plain', cx, cz, r, -Lh + 1, Lh - 1, -10, -4, y, y + 8, '#2a2d34'); hqwLocBox(B, 'plain', cx, cz, r, -Lh + 2, Lh - 2, -8, -6, y + 30, y + 31.5, '#8a6a42');
         const n = Math.max(3, Math.round(Lh * 2 / 9)); for (let i = 0; i < n; i++) { const u = -Lh + 6 + i * (2 * Lh - 12) / Math.max(1, n - 1); hqwLocBox(B, 'plain', cx, cz, r, u - 1, u + 1, -8, -6, y + 12, y + 46, '#1c1e22'); hqwLocBox(B, 'plain', cx, cz, r, u - 2, u + 2, -8, -5.5, y + 12, y + 20, i % 2 ? '#6a4a30' : '#2a2d34'); hqwLocBox(B, 'plain', cx, cz, r, u - 1.6, u + 1.6, -8, -5, y + 26, y + 30, '#3a3f48'); }
@@ -565,11 +582,11 @@
         for (const [a, b] of [[sx + 3, sz + 18], [sx + s.w * C - 7, sz + 18], [sx + 3, sz + s.d * C - 22], [sx + s.w * C - 7, sz + s.d * C - 22]]) B.box('plain', a, y, b, a + 4, y + 30, b + 4, '#e0b030');
         B.box('plain', sx + 7, y + 3, sz + 20, sx + s.w * C - 7, y + 5, sz + s.d * C - 20, '#3a3d44'); return; }
     }
-    const w = r % 2 ? q.d : q.w, d = r % 2 ? q.w : q.d, m = hqwFix(q.k, { w, d, broken: !!q.o.broken, h: q.o.h || (q.k === 'storage_rack' ? 2 : undefined) });
+    const w = r % 2 ? q.d : q.w, d = r % 2 ? q.w : q.d, m = hqwFix(q.k, { w, d, broken: !!q.o.broken, h: q.o.h || (q.k === 'storage_rack' ? 2 : undefined), col: q.k === 'helicopter' ? '#4b5434' : undefined });
     m.position.set(cx, y, cz); m.rotation.y = r * Math.PI / 2; M.add(m);
     if (q.k === 'storage_rack' && typeof hqMatModel === 'function') {
       const mats = Object.entries(hqwSave().mats || {}).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]), f2 = hqwFront(r), a2 = f2[1] !== 0 ? [1, 0] : [0, 1], n = Math.min(mats.length, Math.max(1, w > d ? w : d) - (room === 'storage' ? 0 : 1), 3);
-      for (let i = 0; i < n; i++) { const pm = hqwCall(hqMatModel, mats[(i + q.x + q.z) % mats.length][0]); if (!pm) continue; const u = ((i + .5) / n - .5) * Math.max(w, d) * C * .8; pm.position.set(cx + a2[0] * u + f2[0] * 12, y, cz + a2[1] * u + f2[1] * 12); M.add(pm); }
+      for (let i = 0; i < n; i++) { const pm = hqwCall(hqMatModel, mats[((i + q.x + q.z) % mats.length + mats.length) % mats.length][0]); if (!pm) continue; const u = ((i + .5) / n - .5) * Math.max(w, d) * C * .8; pm.position.set(cx + a2[0] * u + f2[0] * 12, y, cz + a2[1] * u + f2[1] * 12); M.add(pm); }
     }
     if (q.k === 'generator') { hqwPool(P, cx, y + .9, cz, 90, 'always', '#ffb14a'); st('generator'); }
     else if (q.k === 'server_rack') { hqwPool(P, cx, y + .9, cz, 60, 'always', '#5fe08a'); st('server'); }
@@ -583,12 +600,12 @@
     const S2 = hqwShapes(), w = sea.b === 'winter';
     if (kind === 'pine') {
       B.geo('plain', S2.cyl6, M4(x, 7 * s, z, 0, 0, 0, 3 * s, 14 * s, 3 * s), '#5a3e2a');
-      B.geo('plain', S2.cone, M4(x, 26 * s, z, 0, R() * 3, 0, 17 * s, 30 * s, 17 * s), w ? '#3f6e52' : '#2f6a3c'); B.geo('plain', S2.cone, M4(x, 42 * s, z, 0, R() * 3, 0, 12 * s, 22 * s, 12 * s), w ? '#eef4f8' : '#3a7d46');
+      B.geo('plain', S2.cone, M4(x, 26 * s, z, 0, R() * 3, 0, 17 * s, 30 * s, 17 * s), w ? '#3f6e52' : '#3a5a3a'); B.geo('plain', S2.cone, M4(x, 42 * s, z, 0, R() * 3, 0, 12 * s, 22 * s, 12 * s), w ? '#eef4f8' : '#46663f');
       return;
     }
     B.geo('plain', S2.cyl6, M4(x, 14 * s, z, 0, R() * 3, 0, 3.2 * s, 28 * s, 3.2 * s), '#6b4a32');
     if (bare || w) { for (let k = 0; k < 4; k++) { const a = k * 1.6 + R(); B.geo('plain', S2.cyl6, M4(x + Math.cos(a) * 6 * s, 30 * s, z + Math.sin(a) * 6 * s, Math.sin(a) * .7, 0, -Math.cos(a) * .7, 1.2 * s, 16 * s, 1.2 * s), '#5d4330'); } if (w && !bare) B.geo('plain', S2.ico, M4(x, 29 * s, z, 0, 0, 0, 6 * s, 2 * s, 6 * s), '#f4f8fc'); return; }
-    const L2 = sea.b === 'fall' ? ['#e0762a', '#c8402a', '#e8b030', '#d0602a'][R() * 4 | 0] : sea.b === 'spring' ? (R() < .5 ? '#ffb7d5' : '#86d45e') : '#3f9a3a', k2 = sea.b === 'summer' ? 1.15 : 1;
+    const L2 = sea.b === 'fall' ? ['#e0762a', '#c8402a', '#e8b030', '#d0602a'][R() * 4 | 0] : sea.b === 'spring' ? (R() < .3 ? '#c8a0aa' : '#6e8a48') : '#56703c', k2 = sea.b === 'summer' ? 1.15 : 1;
     B.geo('plain', S2.ico1, M4(x, 36 * s, z, 0, R() * 3, 0, 17 * s * k2, 15 * s * k2, 17 * s * k2), L2);
     B.geo('plain', S2.ico1, M4(x - 4 * s, 48 * s, z - 3 * s, 0, R() * 3, 0, 11 * s * k2, 10 * s * k2, 11 * s * k2), hqwMix(L2, '#ffffff', sea.b === 'spring' ? .25 : .12));
   }
@@ -596,7 +613,7 @@
     const C = HQC, p = L.plot, sea = hqwSea(), t = L.t, R = mulberry(911 + t * 31), S2 = hqwShapes(), win = sea.b === 'winter';
     const x0 = p.x * C, z0 = p.z * C, x1 = (p.x + p.w) * C, z1 = (p.z + p.d) * C, onPath = (x, z) => L.paths.some(r => x >= r[0] && x < r[0] + r[2] && z >= r[1] && z < r[1] + r[3]);
     const slotAt = (x, z) => L.slots.some(s => s.f === 0 && x >= s.x - 1 && x < s.x + s.w + 1 && z >= s.z - 1 && z < s.z + s.d + 1), free = (x, z) => hqLayRoom(L, x, z, 0) === 'yard' && !onPath(x, z) && !slotAt(x, z);
-    HQW.trees = [];
+    HQW.trees = []; HQW.ruinTops = [];
     B.box('grass', -4200, -4, -4200, 4200, -2, 4200, win ? '#dde5eb' : t <= 2 ? '#8d8268' : '#918b72', { f: 't' });
     B.box('grass', x0, -2, z0, x1, -.7, z1, hqwGrass(t, sea), { f: 't' });
     for (const r of L.paths) B.box(t <= 2 ? 'crack' : t >= 6 ? 'stone' : 'asphalt', r[0] * C, 0, r[1] * C, (r[0] + r[2]) * C, .9, (r[1] + r[3]) * C, t <= 2 ? '#8a877f' : t >= 6 ? '#cdc6b8' : '#77777c', { f: 't' });
@@ -611,7 +628,7 @@
     }
     if (typeof CV !== 'undefined' && CV && CV.geo) for (let i = 0; i < 3; i++) {
       const ty = ['sedan', 'pickup', 'van'][i], G = CV.geo[ty]; if (!G) continue; const x = (i === 1 ? x1 + 220 : x0 - 160 - i * 380), z = s0 + 30 + i * 22, a = R() * 6;
-      B.geo('plain', G.paint, M4(x, -1, z, .03, a, .06), ['#6a4a38', '#5a5f66', '#7a6a4a'][i]); B.geo('plain', G.trim, M4(x, -1, z, .03, a, .06), '#2b2826'); SH.push({ x, z, y: .5, sx: 80, sz: 46, a: -a });
+      B.geo('plain', G.paint, M4(x, -1, z, .03, a, .06), ['#3e332b', '#4a4440', '#55402e'][i]); B.geo('plain', G.trim, M4(x, -1, z, .03, a, .06), '#2b2826'); SH.push({ x, z, y: .5, sx: 80, sz: 46, a: -a });
       if (win) B.box('plain', x - 18, 23, z - 9, x + 10, 26, z + 9, '#f4f8fc');
     }
     // ruins on the skyline: the dead city round the property
@@ -621,7 +638,7 @@
       if (side === 0) { cx = x0 - 300 + R() * (x1 - x0 + 600); cz = z0 - 260 - R() * 900; } else if (side === 1) { cx = x0 - 300 - R() * 900; cz = z0 + R() * (s1 - z0 + 500); }
       else if (side === 2) { cx = x1 + 300 + R() * 900; cz = z0 + R() * (s1 - z0 + 500); } else { cx = x0 - 700 + R() * (x1 - x0 + 1400); cz = s1 + 240 + R() * 700; }
       const c = RC[i % 5], top = win ? '#eef3f7' : hqwMix(c, '#000000', .25);
-      B.box('brick', cx - w / 2, -2, cz - d / 2, cx + w / 2, h, cz + d / 2, c, { top });
+      B.box('brick', cx - w / 2, -2, cz - d / 2, cx + w / 2, h, cz + d / 2, c, { top }); HQW.ruinTops.push([cx, cz, h]);
       if (R() < .6) { const w2 = w * (.3 + R() * .4); B.box('brick', cx - w / 2, h, cz - d / 2, cx - w / 2 + w2, h + 20 + R() * 50, cz + d / 2 - R() * d * .4, c, { top }); }
       for (let fl = 30; fl < h - 15; fl += 34) B.box('plain', cx - w / 2 + 8, fl, cz + d / 2, cx + w / 2 - 8, fl + 12, cz + d / 2 + 1, '#2c2e33', { f: 's' });
     }
@@ -693,8 +710,116 @@
       if (id === 'xmas_tree' || id === 'jack_lantern') hqwPool(P, cx * C, 1, cz * C, 110, 'night', id === 'xmas_tree' ? '#ffd88a' : '#ff8a2a'); SH.push({ x: cx * C, z: cz * C, y: .6, sx: 30, sz: 30, a: 0 });
     });
     if (fe === 'halloween' && g0) for (const x of [g0.x - .8, g0.x + g0.w + .2]) { const m = hqwModel('jack_lantern', 0); m.position.set(x * C, 0, (p.z + p.d - 1.2) * C); M.add(m); hqwPool(P, x * C, 1, (p.z + p.d - 1.2) * C, 80, 'night', '#ff8a2a'); }
+    hqwWarZone({ L, B, M, P, SH, free, runs, Hh, kind, gate, x0, z0, x1, z1, s0, s1, R, win, tw: tw.slice(0, L.towers) });
     hqwFestive(L, B, M, P, SH, free);
     hqwSign(L, M);
+  }
+  // The quarantine look (World War Z): sandbags, razor wire, containers, tents, searchlights, burned-out wrecks, a downed
+  // helicopter, a burning skyline, warning signs and spray paint. All one merged mesh with the rest of the outside, plus a
+  // sign atlas (one texture) and the towers' searchlight beams (one shared cone).
+  function hqwSignTex() {
+    if (HQW.signTex) return HQW.signTex;
+    return (HQW.signTex = canvasTex(512, 640, g => {
+      const cell = (i, f) => { g.save(); g.translate((i % 2) * 256, Math.floor(i / 2) * 128); f(); g.restore(); };
+      const spray = (t, x, y, s, c) => { g.font = `900 ${s}px Impact,'Arial Black',sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = c; g.globalAlpha = .92; g.fillText(t, x, y); g.globalAlpha = .35; g.fillText(t, x + 2, y + 3); g.globalAlpha = 1;
+        g.fillStyle = c; for (let k = 0; k < 7; k++) { const dx = x - s * t.length * .26 + k * s * t.length * .09; g.fillRect(dx, y + s * .38, 2, 6 + (k * 7) % 14); } };
+      const sign = (bg, fg, a, b) => { g.fillStyle = '#1a1a1a'; g.fillRect(6, 6, 244, 116); g.fillStyle = bg; g.fillRect(12, 12, 232, 104); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = "900 34px Impact,'Arial Black',sans-serif"; g.fillText(a, 128, 50); g.font = "800 19px 'Arial Black',sans-serif"; g.fillText(b, 128, 90); g.fillStyle = 'rgba(80,40,20,.35)'; g.fillRect(20, 100, 60, 8); g.fillRect(170, 18, 50, 6); };
+      cell(0, () => spray('SAFE ZONE', 128, 62, 54, '#f2efe6'));
+      cell(1, () => sign('#e8c22a', '#141414', 'QUARANTINE', 'AUTHORIZED ONLY'));
+      cell(2, () => { g.strokeStyle = '#d8382a'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(78, 14); g.lineTo(178, 114); g.moveTo(178, 14); g.lineTo(78, 114); g.stroke();
+        g.fillStyle = '#d8382a'; g.font = "900 22px Impact,sans-serif"; g.textAlign = 'center'; g.fillText('12/9', 128, 22); g.fillText('0', 60, 66); g.fillText('2', 196, 66); g.fillText('SAFE', 128, 112); });
+      cell(3, () => sign('#e9e4d8', '#b8261c', 'KEEP OUT', 'INFECTED AREA'));
+      cell(4, () => { spray('SURVIVORS', 128, 46, 40, '#e8e0c8'); spray('INSIDE', 128, 92, 40, '#e8e0c8'); });
+      cell(5, () => sign('#4a5234', '#f0e8c8', 'MILITARY ZONE', 'NO ENTRY · SHOOT ON SIGHT'));
+      cell(6, () => { for (let k = -4; k < 12; k++) { g.fillStyle = k % 2 ? '#141414' : '#e8c22a'; g.beginPath(); g.moveTo(k * 32, 0); g.lineTo(k * 32 + 32, 0); g.lineTo(k * 32 + 32 - 128, 128); g.lineTo(k * 32 - 128, 128); g.fill(); } });
+      cell(7, () => spray('QUARANTINE', 128, 64, 40, '#e0d4b0'));
+      cell(8, () => { spray('S.O.S', 128, 58, 92, '#f4f0e4'); });
+      cell(9, () => { spray('SURVIVORS', 128, 40, 48, '#f2ead0'); g.fillStyle = '#d8382a'; g.fillRect(40, 78, 176, 8); spray('SAFE HERE', 128, 104, 30, '#f2ead0'); });
+    }));
+  }
+  function hqwDecals(list) {
+    if (!list.length) return null; const pos = [], uv = [], nor = [], idx = [], cs = [], cc = new THREE.Color();
+    for (const d of list) {
+      const u0 = (d.c % 2) / 2, v1 = 1 - Math.floor(d.c / 2) / 5, u1 = u0 + .5, v0 = v1 - .2, c = Math.cos(d.ry || 0), s = Math.sin(d.ry || 0), hw = d.w / 2, hh = d.h / 2, n = pos.length / 3;
+      for (const [a, b, uu, vv] of [[-hw, -hh, u0, v0], [hw, -hh, u1, v0], [hw, hh, u1, v1], [-hw, hh, u0, v1]]) { if (d.flat) { pos.push(d.x + a, d.y, d.z - b); nor.push(0, 1, 0); } else { pos.push(d.x + a * c, d.y + b, d.z - a * s); nor.push(s, 0, c); } uv.push(uu, vv); cc.set(d.col || '#ffffff'); cs.push(cc.r, cc.g, cc.b); }
+      idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cs, 3)); g.setIndex(idx);
+    if (!HQW.decalMat) HQW.decalMat = hqwCut(lam(0xffffff, { map: hqwSignTex(), vertexColors: true, transparent: true, alphaTest: .25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 'decal');
+    const m = new THREE.Mesh(g, HQW.decalMat); m.userData.hqOwn = 1; m.renderOrder = 1; return m;
+  }
+  function hqwWarZone(o) {
+    const { L, B, M, P, SH, free, runs, Hh, kind, gate, x0, z0, x1, z1, s0, s1, R, win } = o, C = HQC, t = L.t, S2 = hqwShapes(), p = L.plot, DC = [];
+    const prism = HQW.prism || (HQW.prism = new THREE.CylinderGeometry(1, 1, 1, 3).rotateZ(Math.PI / 2).rotateX(-Math.PI / 2).translate(0, .5, 0));
+    const snowTop = c => win ? '#eef3f7' : c;
+    // razor wire coils along the top of every wall (not the fortress: it has battlements)
+    if (kind !== 'fortress') for (const [ax, az, bx, bz] of runs) { const len = Math.hypot(bx - ax, bz - az); if (len < 10) continue; const mx = (ax + bx) / 2, mz = (az + bz) / 2, along = az === bz;
+      B.geo('chain', S2.cyl, M4(mx, Hh + 5, mz, along ? 0 : Math.PI / 2, 0, along ? Math.PI / 2 : 0, 4, len, 4), '#8d949c'); }
+    // the street: burned-out cars, jersey barriers at the checkpoint, a downed army helicopter on the far lot
+    const burnt = ['#3a302a', '#4a3f36', '#2e2b28', '#55402e'];
+    if (typeof CV !== 'undefined' && CV && CV.geo) for (let i = 0; i < 3; i++) {
+      const ty = ['sedan', 'van', 'pickup'][i], G = CV.geo[ty]; if (!G) continue; const x = [x1 + 520, x0 - 520, x1 + 900][i], z = s0 + 40 + i * 26, a = 1 + i * 2.1;
+      B.geo('plain', G.paint, M4(x, -2, z, .05, a, -.08), burnt[i]); B.geo('plain', G.trim, M4(x, -2, z, .05, a, -.08), '#1e1c1a'); SH.push({ x, z, y: .5, sx: 84, sz: 50, a: -a });
+      for (let k = 0; k < 3; k++) B.geo('glass', S2.ico1, M4(x + k * 6, 30 + k * 26, z - k * 10, 0, k, 0, 9 + k * 6, 8 + k * 5, 9 + k * 6), '#3a3634');
+    }
+    const g0 = L.gates[0], gx = g0 ? (g0.x + g0.w / 2) * C : (x0 + x1) / 2;
+    const jersey = (x, z, along) => { const [w, d] = along ? [36, 10] : [10, 36]; B.box('plain', x - w / 2, 0, z - d / 2, x + w / 2, 7, z + d / 2, '#a9a497', { top: snowTop('#9a958a') }); B.box('plain', x - (along ? w / 2 : 2.5), 7, z - (along ? 2.5 : d / 2), x + (along ? w / 2 : 2.5), 17, z + (along ? 2.5 : d / 2), '#b2ad9f', { top: snowTop('#a39e91') });
+      B.box('plain', x - (along ? w / 2 : 2.6), 12, z - (along ? 2.6 : d / 2), x + (along ? w / 2 : 2.6), 14, z + (along ? 2.6 : d / 2), '#c8a030'); };
+    for (const [dx, dz] of [[-70, 18], [70, 18], [-110, 56], [110, 56], [-30, 98], [40, 104]]) jersey(gx + dx, z1 + dz, true);
+    for (let x = x0 - 600; x < x1 + 600; x += 150) if (Math.abs(x - gx) > 220) jersey(x, s1 + 14, true);
+    { const hx = x1 + 360, hz = s1 + 150, h = hqwFix('helicopter', { w: 6, d: 8, broken: true, col: '#4b5434' }); h.position.set(hx, -3, hz); h.rotation.set(.12, 2.4, -.22); M.add(h);
+      B.box('plain', hx - 70, -1.6, hz - 60, hx + 70, -.4, hz + 60, '#2e2a26', { f: 't' }); SH.push({ x: hx, z: hz, y: .4, sx: 150, sz: 110, a: .4 });
+      for (let k = 0; k < 5; k++) B.geo('glass', S2.ico1, M4(hx + k * 9, 30 + k * 36, hz - k * 14, 0, k, 0, 14 + k * 9, 12 + k * 7, 14 + k * 9), '#2c2a28');
+      B.box('lit', hx - 8, 6, hz - 4, hx + 4, 16, hz + 6, '#ff7a28'); hqwPool(P, hx, 1, hz, 160, 'always', '#ff7a28', { k2: .8 }); }
+    // the skyline burns: fires on a few ruined tops, smoke columns leaning with the wind (a soft glow round each at night)
+    const fires = [];
+    for (const [cx, cz, h] of (HQW.ruinTops || []).filter(q => q[1] < z0 - 200 && q[0] > x0 - 500 && q[0] < x1 + 500).filter((q, i) => i % 2 === 0).slice(0, 6)) {
+      B.box('lit', cx - 18, h, cz - 14, cx + 18, h + 12, cz + 14, '#ff6a1e'); fires.push([cx, h + 14, cz]); B.box('lit', cx - 8, h + 10, cz - 6, cx + 10, h + 22, cz + 8, '#ffb24a');
+      for (let k = 0; k < 6; k++) B.geo('glass', S2.ico1, M4(cx + k * k * 4, h + 30 + k * 46, cz - k * 10, 0, k, 0, 22 + k * 12, 20 + k * 9, 22 + k * 12), k < 2 ? '#3a3230' : '#55504c');
+    }
+    // containers stacked as walls outside the back fence (and the sides from tier 3)
+    const CC = ['#7a4a32', '#4f5a44', '#3f5566', '#8a6a3a', '#6a3a32', '#5a5f58'];
+    const box40 = (x, z, y, along, c) => { const [w, d] = along ? [58, 22] : [22, 58]; B.box('corr', x - w / 2, y, z - d / 2, x + w / 2, y + 24, z + d / 2, c, { top: snowTop(hqwMix(c, '#000000', .15)) }); const e = along ? [x + w / 2, z] : [x, z + d / 2];
+      B.box('plain', e[0] - (along ? .5 : 9), y + 2, e[1] - (along ? 9 : .5), e[0] + (along ? 1 : 9), y + 22, e[1] + (along ? 9 : 1), hqwMix(c, '#000000', .3)); };
+    let ci = 0; for (let x = x0 + 20; x < x1 - 20; x += 62) { box40(x + 10, z0 - 30, 0, true, CC[ci++ % 6]); if ((ci * 7) % 3 !== 0 || t >= 6) box40(x + 10, z0 - 30, 24, true, CC[(ci * 5) % 6]); }
+    if (t >= 3) for (const sx of [x0 - 30, x1 + 30]) for (let z = z0 + 30; z < z1 - 40; z += 62) { box40(sx, z, 0, false, CC[ci++ % 6]); if (ci % 2 || t >= 7) box40(sx, z, 24, false, CC[(ci * 5) % 6]); }
+    // trampled dirt and tyre tracks over the grass
+    for (let i = 0; i < (t <= 4 ? 14 : 8); i++) { const cx = p.x + 1 + R() * (p.w - 2), cz = p.z + 1 + R() * (p.d - 2); if (!free(Math.floor(cx), Math.floor(cz))) continue;
+      B.geo('plain', S2.sph, M4(cx * C, -1.2, cz * C, 0, R() * 3, 0, 22 + R() * 26, 1.3, 14 + R() * 16), win ? '#c8c4bc' : ['#7a6a52', '#6e604a', '#857560'][i % 3]); }
+    // the yard: sandbag nests, tents, supply crates and fuel drums, floodlights (only on free ground, near the fence)
+    const spots = []; for (let z = p.z + 1; z < p.z + p.d - 1; z++) for (let x = p.x + 1; x < p.x + p.w - 1; x++) { let ok = true; for (let a = -1; a <= 1 && ok; a++) for (let b = -1; b <= 1 && ok; b++) ok = free(x + a, z + b) || (a && b && free(x + a, z)); if (ok && (x < p.x + 6 || x > p.x + p.w - 7 || z < p.z + 6 || z > p.z + p.d - 4)) spots.push([x, z]); }
+    const used = [], take = (n, minD) => { const out = []; for (const s of spots) { if (out.length >= n) break; if (used.concat(out).every(q => Math.abs(q[0] - s[0]) + Math.abs(q[1] - s[1]) >= minD)) out.push(s); } used.push(...out); return out; };
+    const bag = (u0, u1, v, y, along, c) => along ? B.box('plain', u0, y, v - 5, u1, y + 7, v + 5, c, { top: snowTop(hqwMix(c, '#ffffff', .1)) }) : B.box('plain', v - 5, y, u0, v + 5, y + 7, u1, c, { top: snowTop(hqwMix(c, '#ffffff', .1)) });
+    for (const [cx, cz] of take(t <= 2 ? 1 : t <= 6 ? 2 : 3, 7)) { const X = (cx + .5) * C, Z = (cz + .5) * C;
+      for (let k = 0; k < 3; k++) { const c = k % 2 ? '#a3946c' : '#94865f'; bag(X - 22, X + 22, Z - 22, k * 7, true, c); bag(Z - 17, Z + 22, X - 22, k * 7, false, c); bag(Z - 17, Z + 22, X + 22, k * 7, false, c); }
+      if (t >= 4) { B.geo('plain', S2.cyl, M4(X, 12, Z, 0, 0, 0, 2, 24, 2), '#3a3d36'); B.box('plain', X - 3, 22, Z - 14, X + 3, 27, Z + 4, '#2e302c'); }
+      HQW.trees.push({ x: X, z: Z, cx, cz, r: 26 }); }
+    for (const [cx, cz] of take(t <= 7 ? (t >= 5 ? 2 : 1) : 0, 6)) { const X = (cx + .5) * C, Z = (cz + .5) * C, c = '#5d6444';
+      B.geo('plain', prism, M4(X, 0, Z, 0, 0, 0, 52, 26 / 1.5, 40 / 1.732), win ? '#e8ecee' : c); B.box('plain', X + 25, 0, Z - 6, X + 26.5, 14, Z + 6, '#2e3226'); B.box('plain', X - 26, 0, Z - 9, X - 25, 2, Z + 9, '#3a3d30');
+      hqwPool(P, X, 1, Z, 70, 'night', '#ffc870'); HQW.trees.push({ x: X, z: Z, cx, cz, r: 28 }); SH.push({ x: X, z: Z, y: .5, sx: 60, sz: 48, a: 0 }); }
+    for (const [cx, cz] of take(2 + (t >= 4 ? 2 : 0), 4)) { const X = (cx + .5) * C, Z = (cz + .5) * C, R2 = mulberry(cx * 31 + cz);
+      for (let k = 0; k < 3; k++) { const a = X - 14 + k * 13, c = k % 2 ? '#6a5a3c' : '#5a5234'; B.box('plank', a - 6, 0, Z - 6, a + 6, 12, Z + 6, c, { top: snowTop(hqwMix(c, '#ffffff', .12)) }); if (R2() < .5) B.box('plank', a - 5, 12, Z - 5, a + 5, 21, Z + 5, '#4f5a3a', { top: snowTop('#5f6a46') }); }
+      for (let k = 0; k < 3; k++) { const a = X - 12 + k * 10, c = ['#5a6238', '#8a3a2a', '#3f4a58'][(k + cx) % 3]; B.geo('plain', S2.cyl, M4(a, 7, Z + 14, 0, 0, 0, 4.4, 14, 4.4), c); B.geo('plain', S2.cyl, M4(a, 10, Z + 14, 0, 0, 0, 4.6, 1, 4.6), hqwMix(c, '#000000', .35)); }
+      HQW.trees.push({ x: X, z: Z + 6, cx, cz, r: 22 }); }
+    if (t >= 3) for (const [cx, cz] of [[p.x + 1.2, p.z + 1.2], [p.x + p.w - 1.2, p.z + 1.2], [p.x + 1.2, p.z + p.d - 1.6], [p.x + p.w - 1.2, p.z + p.d - 1.6]]) {
+      const X = cx * C, Z = cz * C, tx = (x0 + x1) / 2 - X, tz = (z0 + z1) / 2 - Z, l = Math.hypot(tx, tz), ux = tx / l, uz = tz / l, hh = t >= 7 ? 120 : 86;
+      B.geo('plain', S2.cyl, M4(X, hh / 2, Z, 0, 0, 0, 2.2, hh, 2.2), '#4a4d48'); B.box('plain', X - 12, hh, Z - 2, X + 12, hh + 3, Z + 2, '#3a3d38');
+      for (const s of [-8, 0, 8]) B.box('lit', X + s - 3 + ux * 3, hh + 3, Z - 3 + uz * 3, X + s + 3 + ux * 3, hh + 9, Z + 3 + uz * 3, '#fff6dc');
+      hqwPool(P, X + ux * 120, 1.1, Z + uz * 120, 260, 'night', '#f4f0e0'); }
+    // signs and spray paint: the gate, the fence, the front of the building (one quad each, one shared texture)
+    if (g0) { const gz = z1 + 2, a = g0.x * C, b = (g0.x + g0.w) * C; DC.push({ x: a - 44, y: Math.max(20, Hh * .55), z: gz + (kind === 'broken' || kind === 'fence' ? 0 : 8), w: 64, h: 32, c: t >= 7 ? 5 : 1 }, { x: b + 44, y: Math.max(20, Hh * .55), z: gz + (kind === 'broken' || kind === 'fence' ? 0 : 8), w: 64, h: 32, c: 3 }); if (t >= 3) DC.push({ x: (a + b) / 2, y: Hh + (kind === 'fortress' ? 22 : 8), z: gz + (kind === 'fortress' ? 16 : 6), w: Math.min(80, b - a), h: 10, c: 6 }); }
+    for (let x = x0 + 90; x < x1 - 60; x += 260) if (!gate(Math.floor(x / C))) DC.push({ x, y: Math.max(18, Math.min(Hh * .5, 30)), z: z1 + (kind === 'broken' || kind === 'fence' ? 1.5 : 10), w: 72, h: 36, c: (x / 260 | 0) % 2 ? 7 : 3 });
+    for (let x = x0 + 140; x < x1 - 100; x += 300) DC.push({ x, y: Math.min(Hh * .5, 24), z: z0 - (kind === 'broken' || kind === 'fence' ? 1.5 : 10), w: 46, h: 23, c: 1, ry: Math.PI });
+    const sx = L.spawn[0], d = L.doors.filter(q => q.k === 'roll' && q.f === 0 && q.o === 'h').sort((a, b) => Math.abs(a.x + a.w / 2 - sx) - Math.abs(b.x + b.w / 2 - sx))[0];
+    if (d) { const zf = d.z * C + 4.2, a = d.x * C, b = (d.x + d.w) * C; DC.push({ x: (a + b) / 2, y: 32, z: zf + 2, w: Math.max(70, b - a - 18), h: 34, c: t <= 4 ? 0 : 4 }); if (t <= 6) DC.push({ x: b + 22, y: 30, z: zf, w: 34, h: 17, c: 2 }); }
+    for (const q of L.doors) if (q.f === 0 && q.o === 'h' && !q.k && hqLayRoom(L, q.x, q.z, 0) === 'yard' && hqwIndoor(hqLayRoom(L, q.x, q.z - 1, 0)) && t <= 7) DC.push({ x: (q.x + .5) * C, y: 40, z: q.z * C + 4.2, w: 24, h: 12, c: 2 });
+    const dm = hqwDecals(DC); if (dm && HQW.out) HQW.out.add(dm);
+    if (!HQW.fireMat) HQW.fireMat = new THREE.SpriteMaterial({ map: canvasTex(64, 64, g => { const q = g.createRadialGradient(32, 32, 2, 32, 32, 32); q.addColorStop(0, 'rgba(255,190,90,1)'); q.addColorStop(.35, 'rgba(255,110,30,.55)'); q.addColorStop(1, 'rgba(255,60,10,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0 });
+    for (const [x, y, z] of fires) { const sp = new THREE.Sprite(HQW.fireMat); sp.position.set(x, y, z); sp.scale.set(260, 200, 1); HQW.out.add(sp); }
+    // searchlights: a soft beam from each tower lamp, sweeping at night
+    HQW.beams = []; if (!HQW.beamGeo) { HQW.beamGeo = new THREE.ConeGeometry(46, 380, 14, 1, true).translate(0, -190, 0).rotateX(.95); HQW.beamMat = basic(0xfff4d6, { transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }); }
+    for (const [i, [tx, tz]] of o.tw.entries()) { const big = t >= 9, pv = new THREE.Object3D(), m = new THREE.Mesh(HQW.beamGeo, HQW.beamMat); pv.position.set(tx, big ? 176 : 136, tz); pv.add(m); m.renderOrder = 3; m.frustumCulled = false; HQW.out.add(pv); HQW.beams.push({ pv, ph: i * 1.7 }); }
   }
   // Christmas and Halloween where you see them first: lights along the eaves, the main door dressed up, a lit tree (or a
   // little graveyard) by the drive. One merged mesh with the rest of the outside, so it costs almost nothing.
@@ -890,19 +1015,19 @@
     let h; if (m === 'clock') { const d = new Date(); h = d.getHours() + d.getMinutes() / 60; } else { const cs = HQ_LIGHTS.cycleSec || 480; h = (((Date.now() / 1000) % cs) / cs * 24 + 8) % 24; }
     if (h >= 6.5 && h <= 19) return 0; if (h >= 20 || h <= 5.5) return 1; return h > 12 ? h - 19 : 6.5 - h;
   }
-  const HQW_SKY = { winter: '#c9d6e2', spring: '#9fd3f2', summer: '#7cc4f4', fall: '#d6c3a2' };
+  const HQW_SKY = { winter: '#bcc2c6', spring: '#aeb4a6', summer: '#b6ae98', fall: '#bba98c' };   // hazy, dusty skies over a fallen city
   function hqwTint(t) { const lt = hqwSave().light || {}, T = HQ_LIGHTS.tints.find(q => q.id === lt.tint) || HQ_LIGHTS.tints[0]; if (T.id === 'party') return HQW.tc.setHSL((t * .08) % 1, .9, .62); return HQW.tc.set(T.c); }
   function hqwLight(dt) {
     const nf = hqwNight(), sea = hqwSea(), lt = hqwSave().light || {}, party = lt.tint === 'party', under = HQW.f < 0, key = sea.b + sea.f + (lt.tint || '') + (lt.neon !== false) + HQW.f + hqwTier();
     const flick = HQW.poolsAll && HQW.poolsAll.some(p => p.k === 'flick');
     if (Math.abs(nf - HQW.nf) < .01 && key === HQW.lkey && !party && !flick) return;
     const changed = Math.abs(nf - HQW.nf) >= .01 || key !== HQW.lkey; HQW.nf = nf; HQW.lkey = key;
-    const night = sea.f === 'halloween' ? '#2a1838' : '#111a2e', sky = HQW.sky.set(under ? '#17140f' : HQW_SKY[sea.b] || '#9fd3f2').lerp(HQW.tmp.set(under ? '#120f0c' : night), under ? 0 : nf * .92);
+    const night = sea.f === 'halloween' ? '#2a1838' : '#17141a', sky = HQW.sky.set(under ? '#17140f' : HQW_SKY[sea.b] || '#9fd3f2').lerp(HQW.tmp.set(under ? '#120f0c' : night), under ? 0 : nf * .92);
     if (changed) {
-      HQW.sc.fog.color.copy(sky); HQW.sc.background.copy(sky); if (typeof hqGlow === 'function') hqwCall(hqGlow, .6 + nf * .4); const gen = hqwTier() >= 3, cosy = sea.b === 'winter' ? .08 : 0;
-      HQW.hemi.color.set(nf > .5 ? 0x8a9ad8 : 0xf2f8ff); HQW.hemi.groundColor.set(sea.b === 'winter' ? 0xa89a88 : 0x9a9484).lerp(HQW.tmp.set(0x403040), nf);
+      HQW.sc.fog.color.copy(sky).lerp(HQW.tmp.set(under ? '#120f0c' : '#4a2a18'), under ? 0 : nf * .55); HQW.sc.background.copy(sky); /* the far city glows from its fires at night */ if (typeof hqGlow === 'function') hqwCall(hqGlow, .6 + nf * .4); const gen = hqwTier() >= 3, cosy = sea.b === 'winter' ? .08 : 0;
+      HQW.hemi.color.set(nf > .5 ? 0x8a90b8 : 0xe9e3d3); HQW.hemi.groundColor.set(sea.b === 'winter' ? 0xa09686 : 0x8a8272).lerp(HQW.tmp.set(0x403040), nf);
       HQW.hemi.intensity = under ? .55 : lp(sea.b === 'summer' ? .7 : sea.b === 'winter' ? .6 : .64, .32 + cosy, nf);
-      HQW.sun.color.set(nf > .5 ? 0x9ab0ff : { summer: 0xfff0d0, winter: 0xe8f0ff, fall: 0xffd8a8, spring: 0xfff8e8 }[sea.b]); HQW.sun.intensity = under ? .35 : lp(sea.b === 'summer' ? .85 : sea.b === 'winter' ? .55 : .7, .16, nf);
+      HQW.sun.color.set(nf > .5 ? 0x9ab0ff : { summer: 0xf6e4c2, winter: 0xe2e6ea, fall: 0xf2d0a2, spring: 0xf2e8d2 }[sea.b]); HQW.sun.intensity = under ? .35 : lp(sea.b === 'summer' ? .85 : sea.b === 'winter' ? .55 : .7, .16, nf);
       const st = hqwStyle(HQW.L), wc = HQW.tmp2.set(st.w.id === 'win_board' ? '#3a332c' : st.w.c); if (sea.b === 'winter') wc.lerp(HQW.tmp.set('#f2f8ff'), .5);
       if (sea.f === 'christmas') wc.lerp(HQW.tmp.set('#ffd27a'), .45);   // warm windows all day at Christmas
       const wn = sea.f === 'christmas' ? HQW.tmp.set('#ffc25a').clone() : sea.f === 'halloween' ? HQW.tmp.set('#ff9a3a').clone() : hqwTint(HQW.t).clone().multiplyScalar(gen ? 1 : .7);
@@ -925,19 +1050,19 @@
   // snow, petals, rain, fireflies, leaves: a box of bits that follows the camera (only over open ground)
   function hqwParticles() {
     const m = HQW.pt, sea = hqwSea(), q = hqwQ(), n = HQW.f < 0 ? 0 : [70, 140, 220][q], L = HQW.L, C2 = HQW.cv, t = HQW.t, nf = HQW.nf;
-    const rain = sea.b === 'spring' && Math.floor(Date.now() / 90000) % 5 === 0, kind = sea.b === 'winter' ? 'snow' : rain ? 'rain' : sea.b === 'spring' ? 'petal' : sea.b === 'fall' ? 'leaf' : nf > .5 ? 'fly' : 'mote';
+    const rain = sea.b === 'spring' && Math.floor(Date.now() / 90000) % 5 === 0, kind = sea.b === 'winter' ? 'snow' : rain ? 'rain' : sea.b === 'fall' && hqwHash(Math.floor(Date.now() / 60000), 3) < .4 ? 'leaf' : 'ash';   // ash and dust drift over the quarantine zone (embers at night)
     const M = HQW.m4 || (HQW.m4 = new THREE.Matrix4()), E = HQW.eu || (HQW.eu = new THREE.Euler()), Q = HQW.q4 || (HQW.q4 = new THREE.Quaternion()), V = HQW.v3a || (HQW.v3a = new THREE.Vector3()), Sv = HQW.v3b || (HQW.v3b = new THREE.Vector3()), c = HQW.tmp;
-    const W = 900, D = 760, top = 260, sp = { snow: 26, rain: 420, petal: 22, leaf: 30, fly: 4, mote: 3 }[kind], cnt = kind === 'mote' ? n / 4 | 0 : kind === 'fly' ? n / 3 | 0 : n;
+    const W = 900, D = 760, top = 260, sp = { snow: 26, rain: 420, petal: 22, leaf: 30, fly: 4, mote: 3, ash: 9 }[kind], cnt = kind === 'mote' ? n / 4 | 0 : kind === 'fly' ? n / 3 | 0 : kind === 'ash' ? n / 2 | 0 : n;
     for (let i = 0; i < cnt; i++) {
       const h1 = hqwHash(i, 7), h2 = hqwHash(i, 19), h3 = hqwHash(i, 31), sway = Math.sin(t * (.6 + h1) + i) * (kind === 'rain' ? 0 : 18);
-      const x = C2.x + ((h1 * W + t * (kind === 'leaf' ? 22 : kind === 'petal' ? 14 : 4) + sway) % W + W) % W - W / 2, z = C2.z + ((h2 * D + sway * .5) % D + D) % D - D / 2;
+      const x = C2.x + ((h1 * W + t * (kind === 'leaf' ? 22 : kind === 'petal' ? 14 : kind === 'ash' ? 12 : 4) + sway) % W + W) % W - W / 2, z = C2.z + ((h2 * D + sway * .5) % D + D) % D - D / 2;
       let y = kind === 'fly' || kind === 'mote' ? 10 + h3 * 60 + Math.sin(t * 1.3 + i) * 8 : top - ((t * sp * (.7 + h3 * .6) + h3 * top) % top);
       const r = hqLayRoom(L, Math.floor(x / HQC), Math.floor(z / HQC), 0), inside = hqwIndoor(r) || (r && L.cell[1] && L.cell[1].get(hqwK(Math.floor(x / HQC), Math.floor(z / HQC))));
       if (inside) { M.makeScale(0, 0, 0); m.setMatrixAt(i, M); continue; }
       E.set(t * (1 + h1) + i, t * (1.3 + h2), 0); Q.setFromEuler(E);
-      if (kind === 'snow') Sv.set(2.4, 2.4, 2.4); else if (kind === 'rain') { Sv.set(.7, 16, .7); Q.identity(); } else if (kind === 'petal') Sv.set(3, .5, 2.2); else if (kind === 'leaf') Sv.set(4.4, .5, 3.2); else Sv.set(1.6, 1.6, 1.6);
+      if (kind === 'snow') Sv.set(2.4, 2.4, 2.4); else if (kind === 'rain') { Sv.set(.7, 16, .7); Q.identity(); } else if (kind === 'petal') Sv.set(3, .5, 2.2); else if (kind === 'leaf') Sv.set(4.4, .5, 3.2); else if (kind === 'ash') Sv.set(1.9, .5, 1.5); else Sv.set(1.6, 1.6, 1.6);
       M.compose(V.set(x, y, z), Q, Sv); m.setMatrixAt(i, M);
-      m.setColorAt(i, c.set(kind === 'snow' ? '#ffffff' : kind === 'rain' ? '#b8d4f0' : kind === 'petal' ? (i % 3 ? '#ffc0da' : '#ffffff') : kind === 'leaf' ? ['#e0762a', '#c8402a', '#e8b030'][i % 3] : kind === 'fly' ? '#f4ff8a' : '#fff6d0'));
+      m.setColorAt(i, c.set(kind === 'snow' ? '#ffffff' : kind === 'rain' ? '#b8d4f0' : kind === 'petal' ? (i % 3 ? '#ffc0da' : '#ffffff') : kind === 'leaf' ? ['#e0762a', '#c8402a', '#e8b030'][i % 3] : kind === 'fly' ? '#f4ff8a' : kind === 'ash' ? (nf > .5 && i % 4 === 0 ? '#ff9a4a' : i % 2 ? '#8a8580' : '#b4aea6') : '#fff6d0'));
     }
     m.count = cnt; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   }
@@ -954,7 +1079,7 @@
     HQW.outSt = []; for (const q of L.fx) if (q.f === 0 && hqLayRoom(L, q.x, q.z, 0) === 'yard') hqwFixture(q, L, M, B, P, HQW.outSt);
     hqwFurniture(L, 0, M, P, SH, true);
     // the upper floors' shells and every roof (shown from outside on the ground floor, and in the construction show)
-    const lid = HQW.lid = new THREE.Group(), BL = new HQWB(); for (const f of L.floors) if (f >= 0) hqwShell(L, f, BL, f >= 1, true); BL.out(lid); g.add(lid);
+    const lid = HQW.lid = new THREE.Group(), BL = new HQWB(); HQW.roofDC = []; for (const f of L.floors) if (f >= 0) hqwShell(L, f, BL, f >= 1, true); BL.out(lid); { const dm = hqwDecals(HQW.roofDC.filter(Boolean)); if (dm) lid.add(dm); } HQW.roofDC = null; g.add(lid);
     B.out(g); M.out(g, g.userData.live); HQW.outPools = P; HQW.outSh = SH; HQW.sc.add(g); g.visible = HQW.f >= 0;
   }
   function hqwBuildFloor(f) {
@@ -1284,7 +1409,7 @@
   /* ---------- the scene (made once, kept between visits: only the buildings are rebuilt) ---------- */
   function hqwInit() {
     if (HQW.sc) return;
-    const sc = HQW.sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x9fd3f2, 1600, 4200); sc.background = new THREE.Color(0x9fd3f2); sc.autoUpdate = true;
+    const sc = HQW.sc = new THREE.Scene(); sc.fog = new THREE.Fog(0x9fd3f2, 1250, 3900); sc.background = new THREE.Color(0x9fd3f2); sc.autoUpdate = true;
     HQW.cam = new THREE.PerspectiveCamera(48, 1, 4, 9000); HQW.ray = new THREE.Raycaster();
     HQW.hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a9484, .64); HQW.sun = new THREE.DirectionalLight(0xfff0d0, .7); HQW.sun.position.set(-420, 700, 520); sc.add(HQW.hemi, HQW.sun);
     HQW.cutU = { value: new THREE.Vector4() }; HQW.cutH = { value: new THREE.Vector3() };
@@ -1387,6 +1512,11 @@
     sh.count = n; sh.instanceMatrix.needsUpdate = true;
     const mk = HQW.mk; if (HQW.mark && (HQW.mark.t -= dt) > 0 && HQW.path) { mk.visible = true; mk.position.set(HQW.mark.x, A.f * HQ_FH + 1, HQW.mark.z); mk.scale.setScalar(1 + (.6 - HQW.mark.t)); mk.material.opacity = HQW.mark.t / .6; } else mk.visible = false;
   }
+  function hqwBeams() {
+    if (HQW.fireMat) { HQW.fireMat.opacity = HQW.f >= 0 ? .08 + HQW.nf * .8 + Math.sin(HQW.t * 7) * .06 * HQW.nf : 0; }
+    if (!HQW.beamMat) return; const k = HQW.f >= 0 && HQW.out && HQW.out.visible ? cl((HQW.nf - .25) * 1.4, 0, 1) * .14 : 0; HQW.beamMat.opacity = k;
+    for (const b of HQW.beams || []) { b.pv.visible = k > .005; b.pv.rotation.y = HQW.t * .45 + b.ph + Math.sin(HQW.t * .3 + b.ph) * .8; }
+  }
   function hqWorldRender(dt) {
     if (!HQW.on || !HQW.sc || !X || !X.renderer) return;
     const now = performance.now();
@@ -1395,7 +1525,7 @@
     // Low graphics, the battery saver or a struggling phone on Auto: a steady 30 fps (every other screen refresh)
     if (X.cap30 && (HQW.odd = !HQW.odd)) return;
     dt = HQW.lastR ? Math.min(.1, (now - HQW.lastR) / 1000) : Math.min(.1, dt || .016); HQW.lastR = now;
-    hqwFrame(dt); hqwPlaceCam(); hqwLight(dt); if ((HQW.pc = (HQW.pc || 0) + 1) % (hqwQ() ? 1 : 2) === 0) hqwParticles(); hqwGardenTick(dt);
+    hqwFrame(dt); hqwPlaceCam(); hqwLight(dt); hqwBeams(); if ((HQW.pc = (HQW.pc || 0) + 1) % (hqwQ() ? 1 : 2) === 0) hqwParticles(); hqwGardenTick(dt);
     const r = X.renderer, ar = r.info.autoReset; r.info.autoReset = false; r.info.reset();
     r.render(HQW.sc, HQW.cam); HQW.info.calls = r.info.render.calls; HQW.info.tris = r.info.render.triangles; r.info.autoReset = ar;
     HQW.cpu = performance.now() - now; HQW.cpuA = HQW.cpuA ? HQW.cpuA * .95 + HQW.cpu * .05 : HQW.cpu;
@@ -1442,5 +1572,5 @@
     walk: (x, z) => { const p = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], [x, z], hqAvatar.f); HQW.path = p; return !!p; },
     spawn: out => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(out !== false); hqwCamSnap(); }, spawnIn: () => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(); hqwCamSnap(); }, floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
     act: () => { const o = HQW.pact; if (o && o.act) { o.act(); return o.label; } return null; }, keys: HQW_K => { HQW.keys.clear(); for (const k of HQW_K || []) HQW.keys.add(k); }, snap: hqwCamSnap,
-    yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW
+    yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW, gl: () => ({ mem: Object.assign({}, X.renderer.info.memory), dyn: X.dyn, minDyn: X.minDyn, cap30: X.cap30, auto: X.auto })
   };
