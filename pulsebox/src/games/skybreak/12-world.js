@@ -1179,7 +1179,7 @@ WD_MAPS.pacific = {
     const put = (lx, lz, kind, dy) => { const [x, z] = wdLocP(C.x, C.z, C.yaw, lx, lz); if (!ok(x, z, 80)) return null; const w = wdShip(sb, db, x, z, C.yaw + (dy || 0), kind, r); if (w) wakes.push(w); return { x, z }; };
     put(0, 0, 'carrier');
     WD.fleet = [put(-330, -160, 'battleship'), put(320, 260, 'battleship', .02), put(-60, -560, 'destroyer'), put(-480, 380, 'destroyer', -.03), put(460, -420, 'destroyer', .04), put(140, 640, 'destroyer')].filter(Boolean);
-    const cv = { x: -300, z: -950, yaw: -.25 }; WD.convoy = [];
+    const cv = { x: -300, z: -950, yaw: -.25 }; WD.convoy = []; WD.cv = cv;
     for (let i = 0; i < 4; i++) for (const col of [-1, 1]) { if (i === 3 && col > 0) continue; const [x, z] = wdLocP(cv.x, cv.z, cv.yaw, col * 120, -i * 320 + 300); if (!ok(x, z, 70)) continue; const w = wdShip(sb, db, x, z, cv.yaw, 'cargo', r); wakes.push(w); WD.convoy.push({ x, z }); }
     for (const lx of [-280, 280]) { const [x, z] = wdLocP(cv.x, cv.z, cv.yaw, lx, -200); if (ok(x, z, 60)) wakes.push(wdShip(sb, db, x, z, cv.yaw + (lx < 0 ? .05 : -.05), 'destroyer', r)); }
     wdWakes(wakes.filter(w => w).sort((a, b) => Math.hypot(a.x - C.x, a.z - C.z) - Math.hypot(b.x - C.x, b.z - C.z)));
@@ -1219,7 +1219,7 @@ WD_MAPS.pacific = {
       { x: st.x + 140, z: st.z + 600, h: 40 }, { x: st.x + 20, z: st.z + 200, h: 34 }, { x: st.x + 20, z: st.z - 260, h: 34 }, { x: A[0].x, z: A[0].z - 200, h: 40 },
       { x: -1700, z: -400, h: 45 }, { x: A[2].x, z: A[2].z, h: 40 }, { x: -700, z: -1500, h: 45 }];
     const course = [];
-    if (cv.length) { const sorted = cv.slice().sort((a, b) => a.x - b.x); for (const [i, s] of sorted.entries()) course.push({ x: s.x + (i % 2 ? 90 : -90) * .5, z: s.z + (i % 2 ? -110 : 110), h: 30 }); }
+    { const K = WD.cv; for (let i = 3; i >= 0; i--) { const [x, z] = wdLocP(K.x, K.z, K.yaw, i % 2 ? 45 : -45, -i * 320 + 300 + 160); course.push({ x, z, h: 30 }); } }
     for (const [lx, lz] of [[-140, -500], [120, -330], [-120, -120], [120, 120], [-120, 330], [140, 520]]) { const [x, z] = L(lx, lz); course.push({ x, z, h: 30 }); }
     course.push({ x: A[0].x + 300, z: A[0].z - 500, h: 40 }, { x: A[0].x + 100, z: A[0].z - 200, h: 30 }, { x: A[0].x - 100, z: A[0].z + 150, h: 30 }, { x: A[0].x + 250, z: A[0].z + 400, h: 30 });
     course.push({ x: st.x, z: st.z + 350, h: 28 }, { x: st.x, z: st.z, h: 26 }, { x: st.x, z: st.z - 350, h: 28 }, { x: st.x - 300, z: st.z - 700, h: 40 });
@@ -1757,10 +1757,12 @@ WD_MAPS.volcano = {
     let k = 0; race.forEach((g, i) => { if (Math.abs(((g.a - aa + PI * 3) % TAU) - PI) < Math.abs(((race[k].a - aa + PI * 3) % TAU) - PI)) k = i; });
     const d0 = Math.hypot(a0x - race[(k + race.length - 1) % race.length].x, a0z - race[(k + race.length - 1) % race.length].z), d1 = Math.hypot(a1x - race[(k + race.length - 1) % race.length].x, a1z - race[(k + race.length - 1) % race.length].z);
     race.splice(k, 1, ...(d0 < d1 ? [{ x: a0x, z: a0z, h: 34 }, { x: a1x, z: a1z, h: 34 }] : [{ x: a1x, z: a1z, h: 34 }, { x: a0x, z: a0z, h: 34 }]));
-    const course = [], along = (pts, D, h) => { let acc = D; for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z); if (acc >= D && wdTerrY(pts[i].x, pts[i].z) < 620) { course.push({ x: pts[i].x, z: pts[i].z, h }); acc = 0; } } };
-    along(rv[0], 240, 45);
-    for (const m of WD.masts) course.push({ x: m.x + 40, z: m.z - 30, h: 45 });
-    if (rv[1]) along(rv[1].slice().reverse(), 240, 50);
+    /* course: low along the shore round half the island, then down the airstrip and inland past the radio masts */
+    const course = [], n0 = co.length; let k0 = 0; co.forEach((c, i) => { if (Math.hypot(c.x - a1x, c.z - a1z) < Math.hypot(co[k0].x - a1x, co[k0].z - a1z)) k0 = i; });
+    for (let j = 1; j <= 15; j++) { const c = co[(k0 + n0 - j * 7) % n0]; course.push({ x: c.x + Math.cos(c.a) * 30, z: c.z + Math.sin(c.a) * 30, h: 38 }); }
+    course.reverse();
+    course.push(...(d0 < d1 ? [{ x: a1x, z: a1z, h: 30 }, { x: a0x, z: a0z, h: 30 }] : [{ x: a1x, z: a1z, h: 30 }, { x: a0x, z: a0z, h: 30 }]));
+    WD.masts.forEach((m, i) => { if (i !== 1) course.push({ x: m.x + 45, z: m.z - 35, h: 45 }); });
     return { race: race.map(g => ({ x: g.x, z: g.z, h: g.h })).slice(0, 18), course: course.slice(0, 30) };
   },
 };
