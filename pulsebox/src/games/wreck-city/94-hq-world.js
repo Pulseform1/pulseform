@@ -510,7 +510,13 @@
     }
   }
   // the night look of a glowing part: the same colour, unlit
-  function hqwGlowMat(m) { let g = HQW.gmat.get(m); if (!g) { g = basic(m.color ? m.color.clone().multiplyScalar(1.25) : 0xffe9a0, { vertexColors: !!m.vertexColors, map: m.map || null, transparent: !!m.transparent, opacity: m.opacity }); HQW.gmat.set(m, g); } return g; }
+  function hqwGlowMat(m) { let g = HQW.gmat.get(m); if (!g) { g = basic(m.color ? m.color.clone().multiplyScalar(1.25) : 0xffe9a0, { vertexColors: !!m.vertexColors, map: m.map || null, transparent: !!m.transparent, opacity: m.opacity }); if (m.userData.hqCut) hqwCut(g, 'gw'); HQW.gmat.set(m, g); } return g; }
+  // a wall-hung piece goes with the wall it hangs on: the same cutaway (else it floats over the cut-down wall on the camera's side)
+  function hqwCutMat(m) {
+    if (!m || !m.isMaterial || m.userData.hqCut) return m; const C = HQW.cmat || (HQW.cmat = new Map()); let c = C.get(m); if (c) return c;
+    c = m.clone(); const prev = m.onBeforeCompile, pk = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; hqwCut(c, 'w'); const cut = c.onBeforeCompile;
+    c.onBeforeCompile = (sh, r) => { if (prev) prev.call(c, sh, r); cut(sh, r); }; c.customProgramCacheKey = () => 'hqcutw' + pk; c.userData.hqCut = 1; C.set(m, c); return c;
+  }
   const hqwFront = r => [[0, 1], [1, 0], [0, -1], [-1, 0]][r & 3];
   // an axis-aligned box in a piece's own frame (u along it, v toward its front) on the cell grid
   function hqwLocBox(B, k, cx, cz, r, u0, u1, v0, v1, y0, y1, c) {
@@ -889,7 +895,9 @@
     for (const o of sv.placed || []) {
       if ((o.f | 0) !== f || !L.floors.includes(f)) continue; const fp = hqwFoot(o); if (!fp) continue;
       const inYard = f === 0 && hqLayRoom(L, fp.x, fp.z, 0) === 'yard'; if (inYard !== !!yard) continue;
-      const m = hqwModel(o.id, lod); hqwPlace(m, o, fp, f); m.userData.u = o.u; M.add(m);
+      const m = hqwModel(o.id, lod); hqwPlace(m, o, fp, f); m.userData.u = o.u;
+      if (fp.F.at === 'wall') m.traverse(q => { if (q.isMesh && q.material) q.material = Array.isArray(q.material) ? q.material.map(hqwCutMat) : hqwCutMat(q.material); });
+      M.add(m);
       const F = fp.F, cx = (fp.x + fp.w / 2) * HQC, cz = (fp.z + fp.d / 2) * HQC, y = f * HQ_FH;
       if (F.fn === 'light') hqwPool(P, cx, y + 1, cz, 60 + F.h * 40, o.id === 'bulb' && L.t === 1 ? 'flick' : 'night', null, { tint: 1 });
       else if (F.fn === 'neon') hqwPool(P, cx + hqwFront(fp.r)[0] * 16, y + 1, cz + hqwFront(fp.r)[1] * 16, 90, 'neon', o.id === 'neon_skull' ? '#ff4df0' : o.id === 'neon_heart' ? '#ff4d6d' : '#4dfcff');
@@ -1100,6 +1108,7 @@
     HQW.cur = e; if (HQW.out) HQW.out.visible = f >= 0; HQW.sc.fog.near = f < 0 ? 900 : 1600; HQW.sc.fog.far = f < 0 ? 2200 : Math.max(4200, L.plot.w * HQC * 1.6);
     hqwPoolsUp(); HQW.nf = -1;
     for (const n of HQW.npcs) n.obj.visible = (n.f | 0) === f;
+    if (typeof hqFloorBtns === 'function') hqwCall(hqFloorBtns);   // the floor buttons follow (stairs, the lift, a rebuild)
   }
   function hqwBuildAll() {
     HQW.need = false; HQW.ver++; HQW.grid = {};
@@ -1572,5 +1581,5 @@
     walk: (x, z) => { const p = hqNav([hqAvatar.x / HQC, hqAvatar.z / HQC], [x, z], hqAvatar.f); HQW.path = p; return !!p; },
     spawn: out => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(out !== false); hqwCamSnap(); }, spawnIn: () => { hqAvatar.f = 0; hqwShowFloor(0); hqwSpawn(); hqwCamSnap(); }, floor: hqSetFloor, focus: hqFocus, zoom: hqZoom, pick: hqPick, valid: hqValid, spots: hqSpots, nav: hqNav, roomAt: hqRoomAt, screen: hqScreenOf, preview: hqSetPreview, show: hqShowConstruction, rebuild: () => { hqRebuild('test'); hqWorldStep(0); },
     act: () => { const o = HQW.pact; if (o && o.act) { o.act(); return o.label; } return null; }, keys: HQW_K => { HQW.keys.clear(); for (const k of HQW_K || []) HQW.keys.add(k); }, snap: hqwCamSnap,
-    yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW, gl: () => ({ mem: Object.assign({}, X.renderer.info.memory), dyn: X.dyn, minDyn: X.minDyn, cap30: X.cap30, auto: X.auto })
+    spotAll: hqFindSpotAll, yaw: v => { HQW.cv.yaw = v; }, light: m => { const s = hqwSave(); s.light = Object.assign({}, s.light, typeof m === 'string' ? { mode: m } : m); HQW.nf = -1; HQW.lkey = ''; }, enter: hqWorldEnter, exit: hqWorldExit, HQW, gl: () => ({ mem: Object.assign({}, X.renderer.info.memory), dyn: X.dyn, minDyn: X.minDyn, cap30: X.cap30, auto: X.auto })
   };

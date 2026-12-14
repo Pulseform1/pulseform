@@ -527,6 +527,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hqTop() {
     if (!HQU.el) return; const t = hqT(), d = hqTD(t);
     hqE('hqTierB').innerHTML = `<small>TIER ${t} / ${HQ_TIERS.length} · HQ</small><b>${esc(d.n)}</b>`;
+    { const nb = hqE('hqTierB').lastChild; for (let fs = parseFloat(getComputedStyle(nb).fontSize) || 17; fs > 11 && nb.scrollWidth > nb.clientWidth + 1; fs--) nb.style.fontSize = (fs - 1) + 'px'; }   // long names shrink to fit (phones) before they are cut
     const cp = hqE('hqCash'); if (cp && S) rollCash(cp);
     hqE('hqMatB').innerHTML = `${IC('box')}${fmt(hqMatTotal())}<i>MATS</i>`;
     hqFloorBtns();
@@ -538,7 +539,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     return Array.isArray(L) && L.length ? L.slice().sort((a, b) => b - a) : [0];
   }
   function hqFloorBtns() {
-    const L = hqFloorList(), side = hqE('hqSide'); HQU.floors = L;
+    const side = hqE('hqSide'); if (!side) return; const L = hqFloorList(); HQU.floors = L;
     side.innerHTML = L.length < 2 ? '' : L.map(f => `<button class="hq-fb${HQ.floor === f ? ' on' : ''}" data-a="floor:${f}" aria-label="Floor ${f}">${f < 0 ? 'B' + -f : f === 0 ? 'G' : f >= 2 && f === L[0] ? 'ROOF' : f + 'F'}</button>`).join('');
   }
   const HQ_DOCK = [['build', 'hammer', 'BUILD'], ['deco', 'paint', 'DECORATE'], ['garage', 'garage', 'GARAGE'], ['missions', 'target', 'MISSIONS'], ['more', 'dots', 'MORE']];
@@ -922,8 +923,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const p = hqPlaced(HQBM.sel); if (!p) return;
     const r = (p.r + 1) % 4, v = typeof hqValid === 'function' ? hqTry(() => hqValid(Object.assign({}, p, { r })), { ok: true }) : { ok: true };
     if (!v.ok) { hqToast('Can’t turn it: ' + hqVW(v.why || 'blocked'), 'rotate'); hqSnd('err'); return; }
-    hqHis({ t: 'move', u: p.u, from: { x: p.x, z: p.z, r: p.r, f: p.f }, to: { x: p.x, z: p.z, r, f: p.f } });
-    hqTry(() => hqMove(p.u, p.x, p.z, r, p.f)); hqSnd('rot'); hqBBar();
+    const from = { x: p.x, z: p.z, r: p.r, f: p.f };
+    if (hqTry(() => hqMove(p.u, p.x, p.z, r, p.f), false) !== true) { hqToast('Can’t turn it here', 'rotate'); hqSnd('err'); return; }
+    hqHis({ t: 'move', u: p.u, from, to: { x: p.x, z: p.z, r, f: p.f } }); hqSnd('rot'); hqBBar();
   }
   const hqPlaced = u => { const s = hqSave_(); return u === null || u === undefined || !s ? null : (s.placed || []).find(p => p.u === u) || null; };
   // PLACE / BUY & PLACE / move here
@@ -932,8 +934,9 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (!HQBM.ok.ok) { hqToast(hqVW(HQBM.ok.why), 'cross'); hqSnd('err'); return; }
     if (HQBM.mode === 'move') {
       const p = hqPlaced(g.u); if (!p) { hqGhostCancel(); return; }
-      hqHis({ t: 'move', u: p.u, from: { x: p.x, z: p.z, r: p.r, f: p.f }, to: { x: g.x, z: g.z, r: g.r, f: g.f } });
-      hqTry(() => hqMove(p.u, g.x, g.z, g.r, g.f)); HQBM.ghost = null; HQBM.mode = 'new'; hqX('hqSetPreview', null); hqSnd('place'); hqBBar(); return;
+      const from = { x: p.x, z: p.z, r: p.r, f: p.f };
+      if (hqTry(() => hqMove(p.u, g.x, g.z, g.r, g.f), false) !== true) { hqToast('Can’t move it there', 'cross'); hqSnd('err'); return; }
+      hqHis({ t: 'move', u: p.u, from, to: { x: g.x, z: g.z, r: g.r, f: g.f } }); HQBM.ghost = null; HQBM.mode = 'new'; hqX('hqSetPreview', null); hqSnd('place'); hqBBar(); return;
     }
     hqLock(() => {
       if (hqStoredN(g.id) < 1) {
@@ -967,7 +970,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hqRemap(a, b) { for (const e of HQBM.his.concat(HQBM.red)) if (e.u === a) e.u = b; if (HQBM.sel === a) HQBM.sel = b; }
   function hqHisDo(e, back) {
     const put = () => { const o = typeof hqPlace === 'function' ? hqTry(() => hqPlace(Object.assign({ id: e.id }, e.pos)), null) : null; if (o) { hqRemap(e.u, o.u); return true; } return false; };
-    if (e.t === 'move') { const p = back ? e.from : e.to; hqTry(() => hqMove(e.u, p.x, p.z, p.r, p.f)); return true; }
+    if (e.t === 'move') { const p = back ? e.from : e.to; return !!hqPlaced(e.u) && hqTry(() => hqMove(e.u, p.x, p.z, p.r, p.f), false) === true; }   // false: that spot is taken now
     if ((e.t === 'place') === !back) return put();
     if (!hqPlaced(e.u)) return false; hqTry(() => hqStore(e.u)); return true;
   }
