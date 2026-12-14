@@ -91,7 +91,7 @@
 .hq-it .nm{font:400 12.5px/1.05 ~h;max-width:100%;overflow-wrap:anywhere;min-height:2.1em;~f}
 .hq-it .pr{font:800 10.5px/1.2 ~b;color:~s;~f;gap:3px;flex-wrap:wrap;justify-content:center}
 .hq-it .pr.ok{color:~g}.hq-it .pr.own{color:var(--u-lime)}.hq-it .pr.no{color:#ff7a6a}
-.hq-it .rr{~ptop:4px;left:6px;font:400 9px ~h;letter-spacing:.06em;color:var(--r);text-shadow:0 1px 0 ~i}
+.hq-it .rr{~ptop:4px;left:6px;font:400 9px ~h;letter-spacing:.06em;color:var(--r);text-shadow:0 1px 0 ~i;z-index:2}
 .hq-it .cn{~ptop:3px;right:4px;min-width:22px;height:20px;padding:0 5px;~x10px;background:var(--u-green);border:2px solid ~i;font:400 12px/16px ~h}
 .hq-it .lkb{~ptop:30px;left:50%;transform:translateX(-50%);font-size:26px}
 .hq-sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
@@ -166,7 +166,7 @@
 #hqUi.bld .hq-dock,#hqUi.bld .hq-prompt{display:none}
 #hqUi.busy [data-a]{pointer-events:none}
 @media (min-width:900px) and (min-height:520px){
- .hq-sheet,.hq-sheet.half{left:auto;right:~R;top:calc(~T + 60px);bottom:~B;width:440px;max-height:none;~x22px;border-bottom:~d;box-shadow:~3;~ahqSide .28s cubic-bezier(.2,.9,.3,1)}
+ .hq-sheet,.hq-sheet.half{left:auto;right:~R;top:calc(~T + 88px);bottom:~B;width:440px;max-height:none;~x22px;border-bottom:~d;box-shadow:~3;~ahqSide .28s cubic-bezier(.2,.9,.3,1)}
  .hq-sh-h::before{display:none}
  .hq-dock{left:~L;transform:none;width:560px;padding:0 0 ~B}
  #hqUi.show .hq-dock{transform:translateY(20px)}
@@ -500,7 +500,6 @@
     const re = () => { if (!HQ.on || !HQU.el) return; hqTop(); hqDock(); if (HQU.panel && !HQU.busy) hqRender(); if (HQBM.on) hqBBar(); };
     for (const n of ['tier', 'buy', 'place', 'move', 'store', 'surf', 'light', 'mats', 'mission', 'rescue', 'assign']) hqOn(n, re);
     hqOn('mats', () => { if (HQ.on) { const b = hqE('hqMatB'); if (b) b.animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 300 }); } });
-    hqOn('rescue', id => { if (!HQ.on) return; const s = (typeof hqSurvivors === 'function' ? hqTry(hqSurvivors, []) : []).find(q => q.id === id); hqToast((s ? s.n : 'A survivor') + ' joined the headquarters!', 'people'); });
   }
   function hqUiEnter() {
     hqBuild(); hqEvents(); const el = HQU.el;
@@ -575,7 +574,8 @@
   }
   // a modal card: { title, html, buttons: [{ label, cls, act }] }; returns a function that closes it
   function hqDialog(o) {
-    hqBuild(); const d = hqE('hqDlg'), bs = (o && o.buttons && o.buttons.length ? o.buttons : [{ label: 'OK', cls: 'pri' }]);
+    hqBuild(); o = o || {}; const d = hqE('hqDlg'); let bs = o.buttons && o.buttons.length ? o.buttons : [{ label: 'OK', cls: 'pri' }];
+    if (bs.every(b => b.act)) { bs = bs.map((b, i) => i ? b : Object.assign({ cls: 'pri' }, b)).concat([{ label: 'CLOSE' }]); }   // always a way out
     HQU.dlg = bs;
     d.innerHTML = `<div class="hq-dc hq-pan${o.cls ? ' ' + o.cls : ''}" role="dialog" aria-modal="true">${o.burst ? '<i class="hq-burst"></i>' : ''}<div class="hq-dt">${esc(o.title || '')}</div><div class="hq-dh">${o.html || ''}</div><div class="hq-bs">${bs.map((b, i) => `<button class="hq-b ${b.cls || (i === bs.length - 1 ? 'pri' : '')}" data-a="dlg:${i}">${b.icon ? IC(b.icon) : ''}${esc(b.label)}</button>`).join('')}</div></div>`;
     d.classList.remove('hq-hide'); hqpPaint(d);
@@ -615,6 +615,7 @@
     const keep = sh.querySelector('.hq-body'), st = keep && !top ? keep.scrollTop : 0, v = P.f(), hot = HQU.msg && performance.now() - HQU.msgT < 3000;
     sh.innerHTML = `<div class="hq-sh-h"><span class="hq-sh-i">${IC(P.ic)}</span><span class="hq-sh-t">${v.t || P.t}${v.sub ? `<small>${v.sub}</small>` : ''}</span><button class="hq-ib" data-a="close" aria-label="Close">${IC('close')}</button></div>${v.tabs || ''}${hot ? `<div class="hq-msg ${HQU.msgK || 'hot'}">${esc(HQU.msg)}</div>` : ''}<div class="hq-body">${v.body}</div>`;
     sh.querySelector('.hq-body').scrollTop = st;
+    for (const t of sh.querySelectorAll('.u-tab.on,.hq-chip.on')) { const r = t.parentElement; if (r && r.scrollWidth > r.clientWidth) r.scrollLeft = Math.max(0, t.offsetLeft - r.offsetLeft - (r.clientWidth - t.offsetWidth) / 2); }
     hqpPaint(sh); hqCanvases(sh);
     if (HQU.panel === 'decorate') hqDecoCanvas();
   }
@@ -640,7 +641,7 @@
   function hqHowTxt(how) {
     if (!how) return ''; const [k, v] = how.split(':');
     if (k === 'start') return 'Starter item';
-    if (k === 'mis') { const m = hqMisList().find(q => q.id === v); return 'Mission: ' + (m ? m.n : hqCap(v.replace(/_/g, ' '))); }
+    if (k === 'mis') { const m = (typeof hqMissions === 'function' ? hqTry(() => hqMissions(true), []) || [] : []).find(q => q.id === v); return 'Mission: ' + (m ? m.n : hqCap(v.replace(/_/g, ' '))); }
     if (k === 'ach') return 'Achievement: ' + (typeof ACBY !== 'undefined' && ACBY[v] ? ACBY[v].name : v);
     if (k === 'find') return 'Hidden somewhere in the city';
     if (k === 'sea') return 'Seasonal: ' + hqCap(v);
