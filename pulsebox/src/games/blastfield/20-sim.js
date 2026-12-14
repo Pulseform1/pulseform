@@ -24,15 +24,15 @@
   const PROJ = {
     rocket: { sp: 48, g: 0, r: 3.2, life: 5 }, nade: { sp: 24, g: 14, r: 2.6, fuse: 2, bounce: 1 }, hand: { sp: 17, g: 14, r: 2.9, fuse: 2.2, bounce: 1 },
     sticky: { sp: 20, g: 12, r: 2.6, stick: 1 }, charge: { sp: 9, g: 14, r: 6.5, fuse: 4, stick: 1 }, shell: { sp: 75, g: 4, r: 3.8, life: 5 },
-    hrocket: { sp: 58, g: 0, r: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
+    hrocket: { sp: 58, g: 0, r: 2.8, life: 4 }, bomb: { sp: 0, g: 16, r: 5.5, life: 14 }, hbomb: { sp: 0, g: 18, r: 7.5, life: 14 }, torp: { sp: 22, g: 0, r: 4.2, life: 9, water: 1 }, mshell: { sp: 0, g: 22, r: 3.6, life: 9 },
   };
   // every vehicle type: b is the family it drives like; sc sizes the model, spd its speed, dm its weapons, ms its weight
-  const VEH = { tank: { n: 'Battle Tank', b: 'tank', hp: 600, cam: 9, ch: 3.4 }, ltank: { n: 'Light Tank', b: 'tank', hp: 380, cam: 8, ch: 3, sc: .8, spd: 1.5, dm: .7, cd: 1.1, ms: .7, tint: '#d6dcb4' },
-    htank: { n: 'Heavy Tank', b: 'tank', hp: 1000, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6, tint: '#a89d8c' },
-    heli: { n: 'Attack Helicopter', b: 'heli', hp: 220, cam: 12, ch: 3.2 }, sheli: { n: 'Scout Helicopter', b: 'heli', hp: 130, cam: 10, ch: 2.8, sc: .78, spd: 1.4, dm: .7, ms: .6, tint: '#e2dcc6' },
-    hheli: { n: 'Heavy Lifter', b: 'heli', hp: 460, cam: 16, ch: 4.2, sc: 1.35, spd: .75, dm: 1.3, ms: 2, tint: '#93a184', twin: 1 },
-    jet: { n: 'Fighter Jet', b: 'jet', hp: 160, cam: 13, ch: 3 }, ijet: { n: 'Interceptor', b: 'jet', hp: 120, cam: 12, ch: 2.8, sc: .9, spd: 1.3, dm: .85, ms: .8, tint: '#c4d0e0' },
-    bjet: { n: 'Bomber', b: 'jet', hp: 360, cam: 19, ch: 4.2, sc: 1.45, spd: .78, dm: 1.4, ms: 2, tint: '#73767f' },
+  const VEH = { tank: { n: 'Battle Tank', b: 'tank', hp: 600, cam: 9, ch: 3.4 }, ltank: { n: 'Light Tank', b: 'tank', hp: 380, cam: 8, ch: 3, sc: .8, spd: 1.5, dm: .7, cd: 1.1, ms: .7 },
+    htank: { n: 'Heavy Tank', b: 'tank', hp: 1000, cam: 11, ch: 4, sc: 1.25, spd: .65, dm: 1.5, cd: 2.8, ms: 1.6 },
+    heli: { n: 'Attack Helicopter', b: 'heli', hp: 220, cam: 12, ch: 3.2 }, sheli: { n: 'Scout Helicopter', b: 'heli', hp: 130, cam: 10, ch: 2.8, sc: .78, spd: 1.4, dm: .7, ms: .6 },
+    hheli: { n: 'Heavy Lifter', b: 'heli', hp: 460, cam: 16, ch: 4.2, sc: 1.35, spd: .75, dm: 1.3, ms: 2, twin: 1 },
+    jet: { n: 'Fighter Jet', b: 'jet', hp: 160, cam: 13, ch: 3 }, ijet: { n: 'Interceptor', b: 'jet', hp: 120, cam: 12, ch: 2.8, sc: .9, spd: 1.3, dm: .85, ms: .8 },
+    bjet: { n: 'Bomber', b: 'jet', hp: 360, cam: 19, ch: 4.2, sc: 1.45, spd: .78, dm: 1.4, ms: 2 },
     car: { n: 'Hatchback', b: 'car', hp: 130, cam: 7, ch: 2.2, spd: 1.2, ms: .5 }, truck: { n: 'Pickup Truck', b: 'car', hp: 220, cam: 8, ch: 2.6, ms: .8 },
     armor: { n: 'Armoured Truck', b: 'car', hp: 480, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 240, cam: 10, ch: 3.2 } };
   const vc = v => VEH[v.vt] || VEH[v.k], vq = (v, f, d) => { const c = vc(v); return c[f] !== undefined ? c[f] : d; };
@@ -214,7 +214,8 @@
       v.vx = fwd(v.yaw, v.pitch)[0] * v.sp; v.vz = fwd(v.yaw, v.pitch)[2] * v.sp; const d = fwd(v.yaw, v.pitch), mz = [v.x + d[0] * 5, v.y + 1 + d[1] * 5, v.z + d[2] * 5];
       if (IN.fire && v.cd <= 0) { v.cd = .06; shoot(mz, d, 6, 1, .012); FX.snd('shot'); }
       if (IN.alt && v.cd2 <= 0) { v.cd2 = .28; v.side = -v.side; launch('hrocket', [v.x + d[2] * 2 * SC * v.side, v.y + .7 * SC, v.z - d[0] * 2 * SC * v.side], d, true, [d[0] * v.sp * .6, d[1] * v.sp * .6, d[2] * v.sp * .6]).rm = DM; FX.snd('launch'); }
-      if (IN.bomb && v.cd3 <= 0 && v.air) { const big = v.vt === 'bjet'; v.cd3 = big ? .14 : .32; v.side = -v.side; launch('bomb', [v.x + (big ? d[2] * 1.6 * v.side : 0), v.y + .2, v.z - (big ? d[0] * 1.6 * v.side : 0)], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); }
+      if (v.vt === 'bjet') { if (v.bombs === undefined) v.bombs = 30; if (IN.bomb && v.cd3 <= 0 && v.air && v.bombs >= 1) { v.cd3 = .11; v.bombs--; v.side = -v.side; for (const sg of [-1, 1]) launch('hbomb', [v.x + d[2] * (sg * 1.2 + v.side * .5), v.y + .1, v.z - d[0] * (sg * 1.2 + v.side * .5)], [0, 0, 0], true, [d[0] * v.sp * .9 + rs(1.5), d[1] * v.sp - 3, d[2] * v.sp * .9 + rs(1.5)]); FX.snd('drop'); } else if (!IN.bomb) v.bombs = Math.min(30, v.bombs + dt * 1.2); }
+      else if (IN.bomb && v.cd3 <= 0 && v.air) { v.cd3 = .32; launch('bomb', [v.x, v.y + .2, v.z], [0, 0, 0], true, [d[0] * v.sp, d[1] * v.sp - 2, d[2] * v.sp]).rm = DM; FX.snd('drop'); }
     } else {
       v.sp = lp(v.sp, IN.f * (IN.f < 0 ? 6 : 18) * (1 - .65 * (v.pE || 0)) * Math.min(1, .45 + .55 * v.hp / vc(v).hp), Math.min(1, 1.3 * dt)); v.yaw -= IN.s * 1.5 * dt * cl(v.sp / 7, -1, 1); const d = fwd(v.yaw), nx = v.x + d[0] * v.sp * dt, nz = v.z + d[2] * v.sp * dt, sg = v.sp < 0 ? -1 : 1;
       if (topAt(nx + d[0] * sg * 3, nz + d[2] * sg * 3, SEA + 1.6) > SEA + .2 || nx < -160 || nz < -160 || nx > 416 || nz > 416) { if (Math.abs(v.sp) > 8) hurtVeh(v, Math.abs(v.sp) * 2); v.sp *= -.35; } else { v.x = nx; v.z = nz; }
