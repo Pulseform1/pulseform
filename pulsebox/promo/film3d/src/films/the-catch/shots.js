@@ -230,6 +230,7 @@ export async function makeShots(renderer, tl) {
       const tw = wordAt(sh, "s2", /^twig/i, 0.7);
       const f = fisher(novaHi, POND, { rod: "twig", expr: "happy", rodDir: V(0.45, 0.9, 0.05), end: null, look: [0.4, 0.2] });
       worm.visible = true; worm.position.copy(f.tip).add(V(0, -0.35, 0)); worm.rotation.z = Math.sin(t * 3) * 0.3;
+      kit.draw((g) => { const [x1, y1] = kit.toScreen(f.tip), [x2, y2] = kit.toScreen(worm.position.clone().add(V(0, 0.06, 0))); g.save(); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 3; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.restore(); });
       if (lt > tw - 0.1) label(f.tip.clone().lerp(f.hand, 0.5), "TWIG ROD", (lt - tw) / 0.4, "#ffd23f", 80, 130, -40);
       label(V(0, 1.6, 0), "SUNNY POND", sm(0.1, 0.4, lt) * clamp((tw - 0.2 - lt) / 0.2 + 1), "#ffffff", 76, -60, -260);
       return R0({ capY: H * 0.82, post: dofTo(head(novaHi), 0.0004, 0.005) });
@@ -321,11 +322,11 @@ export async function makeShots(renderer, tl) {
     // needle drops out of the red)
     letgo(lt, sh, t) {
       const cam = use(G), D = sh.dur, lg = wordAt(sh, "s8", /^let/i, 0.45), sn = wordAt(sh, "s8", /^snaps/i, 0.85), k = ease(clamp(lt / D)); G.setSpot("pond", "day"); G.view(false); G.tick(t); G.focus(POND, 12);
-      aimC(cam, V(lerp(0.6, 0.55, k), lerp(1.6, 1.55, k), lerp(6.0, 5.6, k)), V(1.3, 0.95, 0.2), 52);
-      const jk = clamp((lt - 0.2) / 1.1), fp = V(lerp(1.7, 2.3, jk), jk > 0 && jk < 1 ? Math.sin(jk * Math.PI) * 1.0 - 0.1 : -0.3, 0.5); bass.visible = jk > 0 && jk < 1; bass.position.copy(fp); bass.rotation.set(0, 0, lerp(0.9, -0.9, jk)); bass.userData.swim(t * 1.5, 1.4);
-      splash(V(1.7, 0, 0.5), lt - 0.2, 40, 3, 1.2, 21); splash(V(2.3, 0, 0.5), lt - 1.3, 40, 3, 1.2, 22); spray.done();
+      aimC(cam, V(lerp(0.4, 0.35, k), lerp(1.6, 1.55, k), lerp(6.0, 5.6, k)), V(1.0, 0.95, 0.2), 52);
+      const jk = clamp((lt - 0.2) / 1.1), fp = V(lerp(0.8, 1.4, jk), jk > 0 && jk < 1 ? Math.sin(jk * Math.PI) * 1.0 - 0.1 : -0.3, 1.4); bass.visible = jk > 0 && jk < 1; bass.position.copy(fp); bass.rotation.set(0, 0, lerp(0.9, -0.9, jk)); bass.userData.swim(t * 1.5, 1.4);
+      splash(V(0.8, 0, 1.4), lt - 0.2, 40, 3, 1.2, 21); splash(V(1.4, 0, 1.4), lt - 1.3, 40, 3, 1.2, 22); spray.done();
       const ease_ = lt > lg - 0.1;
-      fisher(novaHi, POND, { rod: "twig", expr: ease_ ? "determined" : "grimace", armA: ease_ ? [-0.8, -0.6] : [-1.5, -0.4], armB: ease_ ? [0.6, 0.8] : [1.4, 0.4], rodDir: ease_ ? V(0.8, 0.6, 0) : V(0.4, 0.95, 0), bend: ease_ ? 0.25 : 0.8, pull: fp, end: fp, sag: ease_ ? 0.3 : 0, lineCol: ease_ ? null : "#ff8a8a" });
+      fisher(novaHi, POND, { rod: "twig", expr: ease_ ? "determined" : "worried", armA: ease_ ? [-0.8, -0.6] : [-1.5, -0.4], armB: ease_ ? [0.6, 0.8] : [1.4, 0.4], rodDir: ease_ ? V(0.8, 0.6, 0) : V(0.4, 0.95, 0), bend: ease_ ? 0.25 : 0.8, pull: fp, end: fp, sag: ease_ ? 0.3 : 0, lineCol: ease_ ? null : "#ff8a8a" });
       const strain = ease_ ? lerp(0.85, 0.15, sm(lg, lg + 0.9, lt)) : 0.35 + lt / lg * 0.55;
       reelBar({ z: 0.5 + Math.sin(lt * 2) * 0.1, m: ease_ ? lerp(0.8, 0.4, sm(lg, lg + 0.6, lt)) : 0.8, hz: 0.145, prog: 0.55, strain, t: lt, jump: !ease_ || lt < lg + 0.5, fishC: BASS[0], in: false }, sm(0.05, 0.3, lt), W - 190, H * 0.16, 0.9);
       if (!ease_) warn("It jumped! LET GO!", 1, H * 0.08, "#ffffff"); else warn("LET GO!", 1 - sm(lg + 1.2, lg + 1.4, lt), H * 0.08, "#5dff8f");
@@ -504,7 +505,7 @@ export async function makeShots(renderer, tl) {
       const jaw = lt > fb + 0.35; [[V(-0.58, 0, 1.3), 1], [V(0.6, 0, 1.3), -1]].forEach(([q, d], i) => P(pals[i], { pos: q, dir: d, expr: jaw ? "shock" : "surprised", look: [0, -0.4], armA: jaw ? [2.6, 0.3] : [0.5, 0.6], armB: jaw ? [2.5, 0.3] : [0.5, 0.6], tint: "#ffd8b0", bounce: jaw ? Math.abs(Math.sin(lt * 10 + i)) * 0.02 : 0 }));
       // a forgotten marshmallow, on fire
       const s0 = sticks[0]; s0.visible = true; s0.position.set(0.55, 0.3, 1.5); s0.rotation.set(0.9, 0, 0.3); s0.userData.m.material.color.set(jaw ? "#2a1a12" : "#fff8f0");
-      inkAt("FISH BOWL", W / 2, H * 0.12, (lt - fb) / 0.3 * (jaw ? 0 : 1), "#9ef0ff", 110);
+      inkAt("FISH BOWL", W / 2, H * 0.7, (lt - fb) / 0.3 * (jaw ? 0 : 1), "#9ef0ff", 110);
       if (jaw) inkAt("WHAT?!", W / 2, H * 0.12, (lt - fb - 0.4) / 0.3, "#ffd23f", 120, 0.05);
       return R0({ capY: H * 0.85, exposure: 1.05 });
     },

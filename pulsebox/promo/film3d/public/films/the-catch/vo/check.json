@@ -8,5 +8,15 @@
   "sim": 0.92,
   "pesq": 4.06,
   "heard": "they say at the bottom of the abyss trench a giant sleeps"
+ },
+ "h2": {
+  "note": "clean",
+  "lit": 0.976,
+  "extra": [],
+  "wp": 0.62,
+  "rate": 3.68,
+  "sim": 0.826,
+  "pesq": 4.16,
+  "heard": "nova swear she hooked it"
  }
 }
