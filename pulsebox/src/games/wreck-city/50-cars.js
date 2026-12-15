@@ -8,7 +8,7 @@
      turn or the handbrake. It eases back in line when reversing and stops at A.max (no full jack-knife). Its pose always
      comes from the cab's, so it goes wherever the cab is put (the run start, the endless map's wrap-round). */
   const ART = {
-    semi: { cab: 62, turn: 2.05, grip: 9.5, hitch: -23, pin: 35, lt: 55, tl: 78, tw: 34, max: 1.31, ground: 13 },
+    semi: { cab: 62, turn: 2.05, grip: 6.6, hitch: -23, pin: 35, lt: 55, tl: 78, tw: 34, max: 1.31, ground: 13 },
     towtruck: { cab: 66, hitch: -50, pin: 16, lt: 32, tl: 52, tw: 26, max: 1.25, ground: 4 },
     tractor: { cab: 50, hitch: -29, pin: 34, lt: 36, tl: 40, tw: 30, max: 1.1, ground: 4 },
   };
@@ -54,7 +54,7 @@
   function stepTrailer(c, A, hx0, hy0, ta0, tx0, ty0, w, brake, dt) {
     const P = trailerAt(c), ax = hx0 - Math.cos(ta0) * A.lt, ay = hy0 - Math.sin(ta0) * A.lt;   // where its wheels were
     const wk = angD(ta0, Math.atan2(P.hy - ay, P.hx - ax)) / dt, lat = Math.abs(c.v * w);   // they roll on toward the hitch
-    const g = (brake && Math.abs(c.v) > 60 ? 3.2 : 15 / (1 + Math.max(0, lat - 520) / 500)) * (TH.grip || 1);   // grip: it slides out on a hard turn, the handbrake or ice
+    const g = (brake && Math.abs(c.v) > 60 ? 1.1 : 7 / (1 + Math.max(0, lat - 220) / 260)) * (A.slide || 1) * (TH.grip || 1);   // grip: it slides out (and fishtails) on a hard turn, the handbrake or ice
     c.tw += (wk - c.tw) * Math.min(1, g * dt);
     let tp = angD(c.a, ta0 + c.tw * dt);
     if (c.v < -5) tp -= tp * Math.min(1, -c.v / A.lt * 1.15 * dt);   // reversing: a real trailer folds up; this one eases back in line
