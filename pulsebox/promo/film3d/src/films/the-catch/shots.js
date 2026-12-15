@@ -55,7 +55,6 @@ export async function makeShots(renderer, tl) {
   const sticks = [0, 1, 2].map(() => camp.stick());
   const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.28, 14), new THREE.MeshStandardMaterial({ color: "#7a4a2a", roughness: 0.85 })); stump.position.set(0.02, 0.14, 2.6); stump.visible = false; camp.scene.add(stump);
 
-  window._tc = { G, camp, den, lev, bob, spray, bubbles };
   const kit = makeKit(tl, { G, camp, den }), { use, wordAt, dofTo, head, mk } = kit;
   const P = (c, o) => kit.P(c, { fume: 0, sweat: 0, laughTears: 0, ...o });
   const nova = mk(NOVA, { res: 1.6 }), novaHi = mk(NOVA, { res: 3.2 }), pals = PALS.map((s) => mk(s, { res: 1.8 }));
@@ -379,7 +378,7 @@ export async function makeShots(renderer, tl) {
       const f = fisher(novaHi, snapped ? p.clone().add(V(-0.15 * sm(sp, sp + 0.25, lt), 0, 0)) : p, { rod: "star", expr: snapped ? "shock" : "grimace", armA: snapped ? [-2.4, -0.2] : [-1.5, -0.4], armB: snapped ? [2.5, 0.2] : [1.4, 0.4], rodDir: snapped ? V(-0.3, 1, 0) : V(0.4, 0.9, 0), bend: snapped ? 0 : 0.95, pull: end, end: snapped ? null : end, sag: 0, lw: 0.02, lineCol: lt > dt ? "#ff6a6a" : null, roll: snapped ? 0.35 * sm(sp, sp + 0.25, lt) : 0, sweat: lt > dt ? 1 : 0 });
       if (lt > dt && !snapped) kit.sweat(head(novaHi).add(V(0.25, 0.1, 0)), lt, 1);
       const z = lt < dt ? 0.6 : lerp(0.6, 0.2, sm(dt, dt + 0.3, lt)), m = lt < dt ? 0.6 : lerp(0.6, 0.9, sm(dt, dt + 0.6, lt)), strain = lt < dt ? 0.2 : Math.min(1, 0.2 + (lt - dt) / (sp - dt) * 0.8);
-      reelBar({ z, m, hz: 0.21, prog: 0.4, strain: snapped ? 1 : strain, t: lt, in: false, fishC: "#2a0e5a" }, snapped ? 1 - sm(sp + 0.3, sp + 0.5, lt) : sm(0.05, 0.3, lt), W - 280, H * 0.2, 1.2);
+      reelBar({ z, m, hz: 0.21, prog: 0.4, strain: snapped ? 1 : strain, t: lt, in: false, fishC: "#2a0e5a" }, snapped ? 0 : sm(0.05, 0.3, lt), W - 280, H * 0.2, 1.2);
       if (lt > dt) inkAt("DARTED!", W * 0.34, H * 0.12, (lt - dt) / 0.3 * (snapped ? 0 : 1), "#ff9f43", 96);
       if (snapped) { banner("SNAP!", "#ff4a5a", lt - sp, H * 0.24, 190, 2.4); kit.draw((g) => kit.ink(g, "The line broke.", W / 2, H * 0.33, 70, "#ffffff", -0.03, clamp((lt - sp - 0.15) * 5))); flash(0.4 * (1 - (lt - sp) / 0.2), "#ffd0d0"); }
       return R0({ capY: H * 0.84, post: dofTo(head(novaHi), 0.0003, 0.004) });
@@ -505,14 +504,14 @@ export async function makeShots(renderer, tl) {
       const jaw = lt > fb + 0.35; [[V(-0.58, 0, 1.3), 1], [V(0.6, 0, 1.3), -1]].forEach(([q, d], i) => P(pals[i], { pos: q, dir: d, expr: jaw ? "shock" : "surprised", look: [0, -0.4], armA: jaw ? [2.6, 0.3] : [0.5, 0.6], armB: jaw ? [2.5, 0.3] : [0.5, 0.6], tint: "#ffd8b0", bounce: jaw ? Math.abs(Math.sin(lt * 10 + i)) * 0.02 : 0 }));
       // a forgotten marshmallow, on fire
       const s0 = sticks[0]; s0.visible = true; s0.position.set(0.55, 0.3, 1.5); s0.rotation.set(0.9, 0, 0.3); s0.userData.m.material.color.set(jaw ? "#2a1a12" : "#fff8f0");
-      inkAt("FISH BOWL", W / 2, H * 0.7, (lt - fb) / 0.3 * (jaw ? 0 : 1), "#9ef0ff", 110);
+      
       if (jaw) inkAt("WHAT?!", W / 2, H * 0.12, (lt - fb - 0.4) / 0.3, "#ffd23f", 120, 0.05);
       return R0({ capY: H * 0.85, exposure: 1.05 });
     },
   };
   for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { hideProps(); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { CAPY: {}, cta: { at: (a, b, wt) => ({ freeText: "HOOK A LEGEND.", chips: [["REEL LEGENDS", "#5dff8f"]], tFree: a.t + 0.05, genres: [wt(a, /^reel/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
-  const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (window.dbgCam && r.set && r.set.camera) aim(r.set.camera, V(...window.dbgCam[0]), V(...window.dbgCam[1]), window.dbgCam[2] || 50); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
+  const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
   route.sets = r0.sets; route.xfade = () => 0;
   return route;
 }
