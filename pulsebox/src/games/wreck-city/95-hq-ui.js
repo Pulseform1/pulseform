@@ -335,6 +335,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   const hquE = id => document.getElementById(id);
   const hquRed = () => typeof reduced === 'function' ? reduced() : false;
   const hquTry = (f, d) => { try { return f(); } catch (e) { console.error('[HQ UI]', e); return d; } };
+  const HQU_SRC = { city: 'City run', cache: 'City cache', intro: 'Your plot', mission: 'Mission', hq: 'HQ mission', challenge: 'Challenge', weekly: 'Weekly challenge', level: 'Level up', achievement: 'Achievement', collectible: 'Collectible', secret: 'Secret', record: 'Personal best', district: 'New district', season: 'Seasonal challenge', garden: 'Harvest', rank: 'Prestige rank' };
+  const hquSrcName = s => HQU_SRC[s] || (typeof HQ_GEMSRC !== 'undefined' && HQ_GEMSRC[s]) || hquCap(String(s).replace(/[_-]+/g, ' '));
   const hquCap = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
   // the other parts' functions, looked up once (they may be missing while a part is rewritten): hquX(name, ...args) calls one safely
   const hquFN = () => HQU.fn || (HQU.fn = {
@@ -564,6 +566,8 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   // the counter shows hqGems() minus what is still flying in (so it ticks up as each gem lands), tweened every frame
   function hquTickGo() { if (!HQU.raf) HQU.raf = requestAnimationFrame(hquTick); }
   function hquTick(t) {
+    if (HQUG.on && performance.now() - HQUG.t > 6000) { HQUG.q.length = 0; HQUG.on = false; HQU.gpend = 0; }   // a burst that never finished (hidden tab): never leave the counter behind
+    else if (!HQUG.on && !HQUG.q.length) HQU.gpend = 0;
     HQU.raf = 0; const dt = Math.min(.1, ((t || 0) - (HQU.last || t || 0)) / 1000); HQU.last = t;
     const goal = Math.max(0, hquGemN() - HQU.gpend), d = goal - HQU.gv;
     if (Math.abs(d) < .5) HQU.gv = goal; else HQU.gv += d * Math.min(1, dt * 9) + Math.sign(d) * Math.min(Math.abs(d), dt * 6);
@@ -593,18 +597,18 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
   function hquGemNext() {
     const b = HQUG.q.shift();
     if (!b) { HQUG.on = false; HQU.gpend = 0; HQUG.off = setTimeout(() => { const p = HQU.fx && HQU.fx.querySelector('.hq-fp'); if (p) p.classList.add('off'); }, 1600); return; }
-    HQUG.on = true; const fx = HQU.fx, tg = hquGemTarget(), red = hquRed();
+    HQUG.on = true; HQUG.t = performance.now(); const fx = HQU.fx, tg = hquGemTarget(), red = hquRed();
     const lb = document.createElement('div'); lb.className = 'hq-fl';
-    lb.innerHTML = `${hquGI()}<b>+${fmt(b.n)}</b><i>Red Gem${b.n === 1 ? '' : 's'}${b.src ? ' · ' + esc(hquCap(b.src)) : ''}</i>`; fx.appendChild(lb);
+    lb.innerHTML = `${hquGI()}<b>+${fmt(b.n)}</b><i>Red Gem${b.n === 1 ? '' : 's'}${b.src ? ' · ' + esc(hquSrcName(b.src)) : ''}</i>`; fx.appendChild(lb);
     setTimeout(() => lb.remove(), 1800);
     const k = red ? 1 : cl(Math.round(3 + Math.sqrt(b.n) * 1.2), 3, 14), per = b.n / k; let left = b.n, got = 0;
     hquGemSnd(-1);
     const fly = i => {
       const r0 = lb.getBoundingClientRect(), r1 = tg.getBoundingClientRect(), x0 = r0.left + 24 + Math.random() * Math.max(10, r0.width - 48), y0 = r0.top + r0.height / 2, x1 = r1.left + r1.width / 2, y1 = r1.top + r1.height / 2;
       const gm = document.createElement('div'); gm.className = 'hq-fg'; gm.innerHTML = `<svg viewBox="0 0 24 24">${ICS.rgem}</svg>`; fx.appendChild(gm);
-      const mx = (x0 + x1) / 2 + (Math.random() - .5) * 160, my = Math.min(y0, y1) - 40 - Math.random() * 80, dur = red ? 10 : 620 + Math.random() * 200;
+      const mx = (x0 + x1) / 2 + (Math.random() - .5) * 160, my = Math.min(y0, y1) - 40 - Math.random() * 80, dur = red ? 10 : (HQUG.q.length ? 380 : 620) + Math.random() * 200;
       const a = gm.animate([{ transform: `translate(${x0}px,${y0}px) scale(.4)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) scale(1.25) rotate(160deg)`, opacity: 1, offset: .45 }, { transform: `translate(${x1}px,${y1}px) scale(.7) rotate(340deg)`, opacity: 1 }], { duration: dur, easing: 'cubic-bezier(.5,0,.6,1)' });
-      a.onfinish = () => { gm.remove(); const add = i === k - 1 ? left : Math.round(per); left -= add; got++; HQU.gpend = Math.max(0, HQU.gpend - add); hquGemBump(); hquGemSnd(got); if (got >= k) setTimeout(hquGemNext, red ? 50 : 380); };
+      a.onfinish = () => { gm.remove(); const add = i === k - 1 ? left : Math.round(per); left -= add; got++; HQU.gpend = Math.max(0, HQU.gpend - add); hquGemBump(); hquGemSnd(got); if (got >= k) setTimeout(hquGemNext, red || HQUG.q.length ? 50 : 380); };
     };
     for (let i = 0; i < k; i++) setTimeout(() => fly(i), (red ? 0 : 380) + i * 70);
   }
@@ -792,7 +796,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     const tab = HQU.tab, cats = (typeof HQ_ICATS !== 'undefined' ? HQ_ICATS : []).filter(c => c.tab === tab);
     if (!cats.find(c => c.id === HQU.cat[tab])) HQU.cat[tab] = cats[0] ? cats[0].id : '';
     const cat = HQU.cat[tab], subs = (typeof HQ_ISUBS !== 'undefined' && HQ_ISUBS[cat]) || [], sub = subs.find(s => s[0] === HQU.isub[cat]) ? HQU.isub[cat] : '', q = HQU.q.trim().toLowerCase();
-    const head = `<label class="hq-srch">${IC('search')}<input id="hqQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ${tab === 'build' ? 'pieces & buildings' : 'decorations'}" value="${esc(HQU.q)}" aria-label="Search"></label><button class="hq-chip${HQU.own ? ' on' : ''}" data-a="own" aria-pressed="${HQU.own}">${IC('box')}Owned</button>`;
+    const head = `<label class="hq-srch">${IC('search')}<input id="hqQ" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search ${tab === 'build' ? 'pieces' : 'decor'}" value="${esc(HQU.q)}" aria-label="Search"></label><button class="hq-chip${HQU.own ? ' on' : ''}" data-a="own" aria-pressed="${HQU.own}">${IC('box')}Owned</button>`;
     let chips = q ? '' : hquChips(cats.map(c => [c.id, c.n, c.ic]), cat, 'cat');
     if (!q && subs.length) chips += hquChips([['', 'All']].concat(subs), sub, 'sub', true);
     return { head, chips, cls: 'cat', body: hquCatBody() };

@@ -78,14 +78,14 @@
     any: ['Nice day for it.', 'Did you hear that?', 'I miss pizza.', 'Quiet out there today.', 'This place feels like home now.', 'Good to see you, boss.'] };
   const HQT_CHAT = ['Nice day for it.', 'Did you hear that?', 'Beans again?', 'I miss pizza.', 'Who left the lights on?', 'Ha! No way.', 'Same old, same old.', 'Pass the wrench?', 'Quiet out there.', 'You hungry?', 'Love the new place.', 'See you at dinner.'];
   const hqtRoleK = r => ({ medic: 'doctor', merchant: 'shopkeeper', engineer: 'builder', collector: 'artist', dj: 'artist' })[r] || r;
-  // CORE's residents (or, until the new CORE is in, the old rescued survivors)
+  // CORE's residents
   function hqtRoster() {
-    let l = []; try { if (typeof hqResidents === 'function') l = hqResidents() || []; else if (typeof hqSurvivors === 'function') l = (hqSurvivors() || []).filter(s => s.rescued).map(s => ({ id: s.id, n: s.n, role: s.role, look: s.look, pers: s.pers, home: null, line: '' })); } catch (e) { l = []; }
+    let l = []; try { if (typeof hqResidents === 'function') l = hqResidents() || []; } catch (e) { l = []; }
     return l.filter(r => r && r.id);
   }
   const hqtRes = id => hqtRoster().find(r => r.id === id) || null;
   function hqtLines(r) {
-    const D = typeof HQ_SBY !== 'undefined' && HQ_SBY[r.id] || {}, out = [];
+    const D = typeof HQ_RESBY !== 'undefined' && HQ_RESBY[r.id] || {}, out = [];
     if (r.line) out.push(r.line); for (const q of r.lines || D.lines || HQT_LINES[hqtRoleK(r.role)] || []) if (!out.includes(q)) out.push(q);
     return out.length ? out : HQT_LINES.any.slice();
   }

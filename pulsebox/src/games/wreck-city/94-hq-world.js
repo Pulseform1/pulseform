@@ -164,25 +164,30 @@
   }
 
   /* ---------- merging: many parts into one vertex-coloured, indexed geometry ---------- */
-  function hqwMerge(list, mat) {
+  // vc: the colour comes from q.c (times the geometry's vertex colours if its material uses them); otherwise all parts share one
+  // material and keep their own uv and vertex colours
+  function hqwMerge(list, mat, vc) {
     let nv = 0, ni = 0; for (const q of list) { const g = q.p.geo, n = g.attributes.position.count; nv += n; ni += g.index ? g.index.count : n; }
-    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), Cc = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), nm = HQW.nm3 || (HQW.nm3 = new THREE.Matrix3());
+    const uvs = !vc && !!mat.map, cols = vc || !!mat.vertexColors;
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), Cc = cols ? new Float32Array(nv * 3) : null, U = uvs ? new Float32Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), nm = HQW.nm3 || (HQW.nm3 = new THREE.Matrix3());
     let vo = 0, io = 0;
     for (const q of list) {
-      const g = q.p.geo, pa = g.attributes.position, na = g.attributes.normal, ca = q.p.mat.vertexColors ? g.attributes.color : null, e = q.m.elements, n = pa.count, cr = q.c.r, cg = q.c.g, cb = q.c.b;
+      const g = q.p.geo, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, ca = q.p.mat.vertexColors ? g.attributes.color : null, e = q.m.elements, n = pa.count, cr = vc ? q.c.r : 1, cg = vc ? q.c.g : 1, cb = vc ? q.c.b : 1;
       nm.getNormalMatrix(q.m); const f = nm.elements;
       for (let i = 0; i < n; i++) {
         const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i), o = (vo + i) * 3;
         P[o] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[o + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[o + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
         if (na) { const a = na.getX(i), b = na.getY(i), c = na.getZ(i), nx = f[0] * a + f[3] * b + f[6] * c, ny = f[1] * a + f[4] * b + f[7] * c, nz = f[2] * a + f[5] * b + f[8] * c, l = Math.hypot(nx, ny, nz) || 1; N[o] = nx / l; N[o + 1] = ny / l; N[o + 2] = nz / l; } else N[o + 1] = 1;
-        if (ca) { Cc[o] = ca.getX(i) * cr; Cc[o + 1] = ca.getY(i) * cg; Cc[o + 2] = ca.getZ(i) * cb; } else { Cc[o] = cr; Cc[o + 1] = cg; Cc[o + 2] = cb; }
+        if (Cc) { if (ca) { Cc[o] = ca.getX(i) * cr; Cc[o + 1] = ca.getY(i) * cg; Cc[o + 2] = ca.getZ(i) * cb; } else { Cc[o] = cr; Cc[o + 1] = cg; Cc[o + 2] = cb; } }
+        if (U && ua) { U[(vo + i) * 2] = ua.getX(i); U[(vo + i) * 2 + 1] = ua.getY(i); }
       }
       if (g.index) { const ix = g.index.array; for (let j = 0; j < ix.length; j++) I[io + j] = ix[j] + vo; io += ix.length; } else { for (let j = 0; j < n; j++) I[io + j] = vo + j; io += n; }
       vo += n;
     }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3)); geo.setAttribute('color', new THREE.BufferAttribute(Cc, 3));
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(P, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (Cc) geo.setAttribute('color', new THREE.BufferAttribute(Cc, 3)); if (U) geo.setAttribute('uv', new THREE.BufferAttribute(U, 2));
     geo.setIndex(new THREE.BufferAttribute(I, 1)); geo.computeBoundingSphere();
-    const m = new THREE.Mesh(geo, mat); m.userData.own = 1; m.matrixAutoUpdate = false; m.frustumCulled = false; return m;
+    const m = new THREE.Mesh(geo, mat); m.userData.own = 1; m.matrixAutoUpdate = false; m.frustumCulled = false; m.renderOrder = list[0].p.ro || 0; return m;
   }
   function hqwIM(geo, mat, ms, ro) {
     const m = new THREE.InstancedMesh(geo, mat, ms.length); for (let i = 0; i < ms.length; i++) m.setMatrixAt(i, ms[i]);
@@ -194,35 +199,38 @@
   }
 
   /* ---------- chunks: 16x16 cells, per story, lod 0 near / lod 1 far ---------- */
-  const HQW_INST = 4;   // a piece repeated this many times in one chunk is instanced; fewer copies are merged
+  const HQW_INST = 8;   // a piece repeated this many times in one chunk (and story) is instanced per part; fewer copies are merged
   const hqwCK = o => Math.floor((+o.x || 0) / HQW_CH) + ',' + Math.floor((+o.z || 0) / HQW_CH);
   const hqwTiny = it => (it.w || 1) * (it.d || 1) <= 1.01 && (it.h || 1) <= 1.6;
-  // a chunk's baked meshes for one lod: { g, st: [Group x4] each with .userData.tiny (a sub-group of small pieces) }
+  // a chunk's meshes for one lod: { g, st: [a Group per story] }. Near (lod 0) leaves out live pieces (they are Groups); far (lod 1)
+  // bakes them still and leaves out tiny pieces
   function hqwBake(C, lod) {
     const g = new THREE.Group(); g.matrixAutoUpdate = false; const st = [];
-    for (let y = 0; y < 4; y++) { const s = new THREE.Group(), t = new THREE.Group(); s.matrixAutoUpdate = t.matrixAutoUpdate = false; s.add(t); s.userData.tiny = t; g.add(s); st.push(s); }
-    const groups = new Map();   // tpl key|story|tiny -> { T, y, tiny, ms: [] }
+    for (let y = 0; y < 4; y++) { const s = new THREE.Group(); s.matrixAutoUpdate = false; g.add(s); st.push(s); }
+    const groups = new Map();   // template key|story -> { T, y, ms: [] }
     for (const o of C.objs) {
       if (HQW.pop.has(o.u)) continue; const it = hqwItemOr(o.id), T0 = hqwTpl(o.id, 0, o.c | 0);
-      if (lod === 0 && T0.live) continue;   // near: a live Group draws it
-      const T = lod ? hqwTpl(o.id, 1, o.c | 0) : T0, y = cl(o.y | 0, 0, 3), tiny = hqwTiny(it), k = T.key + '|' + y + (tiny ? 't' : '');
-      let e = groups.get(k); if (!e) groups.set(k, e = { T, y, tiny, ms: [] }); e.ms.push(hqwObjM(o, new THREE.Matrix4()));
+      if (lod === 0 ? T0.live : hqwTiny(it)) continue;
+      const T = lod ? hqwTpl(o.id, 1, o.c | 0) : T0, y = cl(o.y | 0, 0, 3), k = T.key + '|' + y;
+      let e = groups.get(k); if (!e) groups.set(k, e = { T, y, ms: [] }); e.ms.push(hqwObjM(o, new THREE.Matrix4()));
     }
     const buckets = new Map(), col = HQW_C[0];
     for (const e of groups.values()) {
-      const parent = e.tiny ? st[e.y].userData.tiny : st[e.y];
+      const parent = st[e.y];
       for (const p of e.T.parts) {
-        if (e.ms.length >= HQW_INST || !p.plain) {
+        if (e.ms.length >= HQW_INST) { const mat = hqwPartMat(p, e.T.id); if (mat) parent.add(hqwIM(p.geo, mat, e.ms.map(m => new THREE.Matrix4().multiplyMatrices(m, p.mx)), p.ro)); continue; }
+        let b, cc = null;
+        if (p.plain) {
+          const c = hqwSeaCol(p, e.T.id, col); if (!c) continue; cc = c.clone();
+          const bk = e.y + '|' + p.mat.type + (p.glow ? 'g' : '') + p.mat.side; b = buckets.get(bk); if (!b) buckets.set(bk, b = { parent, mat: hqwVC(p.mat.type, p.glow, p.mat.side), vc: true, list: [] });
+        } else {
           const mat = hqwPartMat(p, e.T.id); if (!mat) continue;
-          parent.add(hqwIM(p.geo, mat, e.ms.map(m => new THREE.Matrix4().multiplyMatrices(m, p.mx)), p.ro)); continue;
+          const bk = e.y + '|' + mat.uuid; b = buckets.get(bk); if (!b) buckets.set(bk, b = { parent, mat, vc: false, list: [] });
         }
-        const c = hqwSeaCol(p, e.T.id, col); if (!c) continue; const cc = c.clone();
-        const bk = e.y + (e.tiny ? 't' : '') + '|' + p.mat.type + (p.glow ? 'g' : '') + p.mat.side; let b = buckets.get(bk);
-        if (!b) buckets.set(bk, b = { parent, mat: hqwVC(p.mat.type, p.glow, p.mat.side), list: [] });
         for (const m of e.ms) b.list.push({ p, m: new THREE.Matrix4().multiplyMatrices(m, p.mx), c: cc });
       }
     }
-    for (const b of buckets.values()) if (b.list.length) b.parent.add(hqwMerge(b.list, b.mat));
+    for (const b of buckets.values()) if (b.list.length) b.parent.add(hqwMerge(b.list, b.mat, b.vc));
     g.updateMatrixWorld(true); return { g, st };
   }
   function hqwChunkFree(C) { for (let l = 0; l < 2; l++) if (C.b[l]) { hqwDispose(C.b[l].g); C.b[l] = null; } }
@@ -587,7 +595,7 @@
       const a = (h - 6) / 12 * Math.PI; HQW.sun.position.set(-Math.cos(a) * 700, Math.max(120, Math.sin(a) * 800), 420);
       HQW.sun.color.set(nf > .5 ? 0x9ab0ff : { summer: 0xfff0cc, winter: 0xe2e8f0, fall: 0xf6d2a2, spring: 0xf4ecd6 }[sea.b]); if (dusk > 0 && nf < .5) HQW.sun.color.lerp(HQW_C[1].set(0xff9a5a), dusk * .5);
       HQW.sun.intensity = lp(sea.b === 'summer' ? 1 : sea.b === 'winter' ? .6 : .76, .16, nf);
-      HQW.uGlow.value = .12 + nf * .95; if (HQW.ruinMat) HQW.ruinMat.emissiveIntensity = nf * .9;
+      HQW.uGlow.value = .12 + nf * .95; if (typeof hqGlow === 'function') hqwCall(hqGlow, .75 + nf * .45); if (HQW.ruinMat) HQW.ruinMat.emissiveIntensity = nf * .9;
       HQW.stars.material.opacity = cl((nf - .3) * 1.4, 0, 1); HQW.stars.visible = HQW.stars.material.opacity > 0;
       HQW.bulb.material.color.setScalar(.45 + nf * .55);
     }
@@ -641,7 +649,7 @@
 
   /* ---------- per frame: chunk culling and lod, live objects, doors ---------- */
   function hqwChunks() {
-    const cam = HQW.cam, fr = HQW.frus || (HQW.frus = new THREE.Frustum()), q = hqwQ(), L0 = [800, 1050, 1350][q], tinyD = [1100, 1500, 1900][q], story = hqwStory(), cp = cam.position;
+    const cam = HQW.cam, fr = HQW.frus || (HQW.frus = new THREE.Frustum()), q = hqwQ(), L0 = [800, 1050, 1350][q], story = hqwStory(), cp = cam.position;
     fr.setFromProjectionMatrix(HQW_M[2].multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
     let built = 0, vis = 0; const need = HQW.buildAll ? 1e9 : 3;
     for (const C of HQW.ch.values()) {
@@ -653,7 +661,7 @@
       let B = C.b[lod]; if (!B && built < need) { B = C.b[lod] = hqwBake(C, lod); HQW.objG.add(B.g); built++; }
       if (!B) { B = C.b[1 - lod]; if (B) { lod = 1 - lod; C.near = lod === 0; } }   // not built yet this frame: show the other lod meanwhile
       for (let l = 0; l < 2; l++) if (C.b[l]) C.b[l].g.visible = l === lod;
-      if (B) { const tv = d < tinyD; for (let y = 0; y < 4; y++) { B.st[y].visible = y <= story; B.st[y].userData.tiny.visible = tv; } }
+      if (B) for (let y = 0; y < 4; y++) B.st[y].visible = y <= story;
     }
     HQW.buildAll = false; HQW.info.visible = vis;
   }
@@ -1058,6 +1066,6 @@
     sea: (b, f) => { HQW.seaOv = b ? { b, f: f || '' } : null; hqwSeaCheck(true); }, rebuild: w => hqRebuild(w || 'all'), valid: hqwValid,
     tp: (x, z) => { hqAvatar.x = x * HQC; hqAvatar.z = z * HQC; HQW.path = null; hqwCamSnap(); }, walk: (x, z) => { const p = hqNav([hqAvatar.x, hqAvatar.z], [x * HQC, z * HQC]); HQW.path = p; return !!p; },
     items: () => HQ_ITEMS_NEW.map(i => ({ id: i.id, w: i.w, d: i.d, h: i.h, cat: i.cat, sub: i.sub, cls: i.cls, bp: i.bp, st: i.st })).concat(typeof HQ_FURN !== 'undefined' ? HQ_FURN.map(f => ({ id: f.id, w: f.w, d: f.d, h: f.h, cat: 'furniture', cls: f.at === 'wall' ? 'hang' : 'solid' })) : []),
-    dbg: () => { const r = { im: 0, mg: 0, imInst: 0, np: {}, tpl: HQW_TPL.size }; for (const C of HQW.ch.values()) for (const B of C.b) if (B) B.g.traverse(o => { if (o.userData.im) { r.im++; r.imInst += o.count; if (o.count < HQW_INST) { const k = o.material.type + (o.material.transparent ? 'T' : '') + (o.material.map ? 'M' : ''); r.np[k] = (r.np[k] || 0) + 1; } } else if (o.isMesh) r.mg++; }); return r; },
+    dbg: () => { const r = { im: 0, mg: 0, imInst: 0, np: {}, tpl: HQW_TPL.size }; for (const C of HQW.ch.values()) for (const B of C.b) if (B) B.g.traverse(o => { if (o.userData.im) { r.im++; r.imInst += o.count;  } else if (o.isMesh) r.mg++; }); return r; },
     keys: k => { HQW.keys.clear(); for (const q of k || []) HQW.keys.add(q); }, snap: hqwCamSnap, av: () => Object.assign({}, hqAvatar), blocked: hqWorldBlocked
   };

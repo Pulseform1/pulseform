@@ -12,32 +12,38 @@
        head: the child Group that turns about Y to aim; muzzle: a Vector3 local to head where cartoon shots start.
        door (gates): a child named 'door'; set userData.open = 1 (open) / 0 (closed) and anim eases it.
      Materials: one shared vertex-coloured toon material for solids (roofs, foliage and bodies are separate meshes of it),
-     a vertex-coloured glow material (made through hqMat('glow:..') so hqGlow dims it by day), glass, water, an additive
-     energy material, one canvas sign atlas for every lettered sign, a looping movie strip and a clock face. */
+     a second toon material for the parts that glow at night (lit windows, lamps, neon, lenses: userData.glow, which
+     WORLD makes emissive at night), glass, water, an additive energy material, one canvas sign atlas for every
+     lettered sign, a looping movie strip and a clock face. */
   const HQB = (() => {
     const C = HQ_CELL, PI = Math.PI, P2 = PI / 2, T2 = PI * 2, SHD = new Map();
     const sh = (hex, k) => { const key = hex + k; let v = SHD.get(key); if (!v) { const c = new THREE.Color(hex); c.lerp(new THREE.Color(k > 0 ? 0xffffff : 0x000000), Math.abs(k)); SHD.set(key, v = '#' + c.getHexString()); } return v; };
     const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
     const seed = s => { let a = 7; for (const ch of String(s)) a = (a * 31 + ch.charCodeAt(0)) | 0; return mulberry(a); };
     const K = { wood: '#8a5a33', woodL: '#b5824f', woodD: '#5b3a22', plank: '#9a7448', metal: '#8f98a6', metalD: '#4a4f59', steel: '#b9c1cb', chrome: '#dfe6ee',
-      rust: '#8b4a2b', rustL: '#b0653a', black: '#25272d', ink: '#1c1e24', white: '#eeeae2', cream: '#e8dcc0', gold: '#ffc531', goldD: '#c88f22', red: '#d8402e',
+      rust: '#8b4a2b', rustL: '#b0653a', black: '#25272d', ink: '#1c1e24', white: '#eeeae2', cream: '#e8dcc0', gold: '#f2b632', goldD: '#c88f22', red: '#d8402e',
       blue: '#3d7fd6', green: '#4a9a4a', leaf: '#4f9a3c', leafD: '#336f2a', soil: '#4a3424', stone: '#a7a29a', stoneD: '#7f7a72', conc: '#9d9890', concD: '#77736c',
       asph: '#3b3d42', grass: '#5d9a45', dirt: '#6b5a44', marble: '#efece6', navy: '#2b3a55', yellow: '#ffd23f', orange: '#ff8a3d', pink: '#ff6fa8', purple: '#8a5cd1', teal: '#2fb3a5',
-      WL: '#ffd98a', WC: '#cfe9ff', WD: '#b08a52', lamp: '#fff1c4', brick: '#9a5a44' };
+      WL: '#ffe2a6', WC: '#a9cde6', WD: '#b08a52', lamp: '#fff1c4', brick: '#9a5a44' };
 
     /* ---------- materials ---------- */
     let MT = null;
     function mats() {
       if (MT) return MT;
-      const vc = m => { m.vertexColors = true; m.needsUpdate = true; return m; }, hm = typeof hqMat === 'function';
-      let b = null, g = null;
-      try { if (hm) { b = vc(hqMat('toon:#fffffe')); g = vc(hqMat('glow:#fffffe')); } } catch (e) { b = g = null; }
-      MT = { b: b || toon(0xffffff, { vertexColors: true }), g: g || basic(0xffffff, { vertexColors: true }),
+      // glow parts are drawn lit like everything else (their true colour by day); WORLD lights the userData.glow meshes at night
+      MT = { b: toon(0xffffff, { vertexColors: true }), g: toon(0xffffff, { vertexColors: true }),
         w: lam(0xffffff, { vertexColors: true, transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide }),
         q: lam(0xffffff, { vertexColors: true, transparent: true, opacity: .8, depthWrite: false }),
-        a: basic(0xffffff, { vertexColors: true, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+        a: basic(0xffffff, { vertexColors: true, transparent: true, opacity: .5, depthWrite: false, side: THREE.DoubleSide }),
         s: basic(0xffffff, { map: atlas() }), m: basic(0xffffff, { map: movie() }), k: toon(0xffffff, { map: clockTex() }) };
       return MT;
+    }
+    // a canvas texture (like canvasTex in 75-gfx.js, but safe before the renderer exists)
+    function ctex(w, h, f, rep) {
+      const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      try { if (typeof X !== 'undefined' && X && X.renderer) t.anisotropy = Math.min(4, X.renderer.capabilities.getMaxAnisotropy()); } catch (e) {}
+      return t;
     }
     const ROLE = { b: 'b', r: 'b', f: 'b', g: 'g', w: 'w', wr: 'w', q: 'q', a: 'a', s: 's', m: 'm', k: 'k' };
     const GLOWK = { g: 1, s: 1, m: 1, a: 1 };
@@ -59,7 +65,7 @@
     let ATL = null;
     function atlas() {
       if (ATL) return ATL;
-      ATL = canvasTex(1024, 1024, (g, W, H) => {
+      ATL = ctex(1024, 1024, (g, W, H) => {
         g.fillStyle = '#222'; g.fillRect(0, 0, W, H);
         const font = s => 'bold ' + s + 'px "Arial Black", Impact, "Helvetica Neue", Arial, sans-serif';
         const panel = (x, y, w, h, bg, fg, worn, r) => {
@@ -85,7 +91,7 @@
     let MOV = null;
     function movie() {   // a looping cartoon road movie for the cinema screens (anim scrolls it)
       if (MOV) return MOV;
-      MOV = canvasTex(256, 128, (g, w, h) => {
+      MOV = ctex(256, 128, (g, w, h) => {
         const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#2b1a5a'); sky.addColorStop(.55, '#ff6f8a'); sky.addColorStop(.75, '#ffc46b'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
         g.fillStyle = '#ffe9a0'; g.beginPath(); g.arc(150, 80, 26, 0, T2); g.fill();
         g.fillStyle = '#5a2a6a'; g.beginPath(); g.moveTo(0, 96); for (let x = 0; x <= w; x += 32) g.lineTo(x, 70 + ((x / 32) % 2 ? 0 : 18)); g.lineTo(w, 96); g.fill();
@@ -98,7 +104,7 @@
     let CLK = null;
     function clockTex() {
       if (CLK) return CLK;
-      CLK = canvasTex(128, 128, (g, w) => {
+      CLK = ctex(128, 128, (g, w) => {
         g.fillStyle = '#f4ecd6'; g.fillRect(0, 0, w, w); g.strokeStyle = '#3a3328'; g.lineWidth = 6; g.beginPath(); g.arc(64, 64, 58, 0, T2); g.stroke();
         g.fillStyle = '#3a3328'; for (let k = 0; k < 12; k++) { const a = k / 12 * T2; g.save(); g.translate(64 + Math.sin(a) * 48, 64 - Math.cos(a) * 48); g.rotate(a); g.fillRect(-2, -6, 4, k % 3 ? 8 : 14); g.restore(); }
         g.font = 'bold 18px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [['XII', 0], ['III', 3], ['VI', 6], ['IX', 9]].forEach(([s, k]) => { const a = k / 12 * T2; g.fillText(s, 64 + Math.sin(a) * 32, 64 - Math.cos(a) * 32); });
@@ -245,13 +251,13 @@
       h.at(x, 0, z, ry || 0, () => { const F = faces(h, -w / 2, -1, w / 2, 1); h.bx(-w / 2 - 2, y - 2, -1, w / 2 + 2, y + ht + 2, 1, (o && o.fr) || K.ink); sign(h, F.f, 0, y, w, ht, word, { nb: 1 }); sign(h, F.b, 0, y, w, ht, word, { nb: 1 }); });
     }
     // roofs (role 'r': they get the snow cap)
-    function gable(h, x0, z0, x1, z1, y0, ht, rc, ec, ax) {
-      ax = ax || (x1 - x0 >= z1 - z0 ? 'x' : 'z'); const yt = y0 + ht, ref = [(x0 + x1) / 2, y0 + ht * .3, (z0 + z1) / 2];
-      if (ax === 'x') { const zm = (z0 + z1) / 2; h.oq([[x0, y0, z1], [x1, y0, z1], [x1, yt, zm], [x0, yt, zm]], rc, ref, { k: 'r' }); h.oq([[x0, y0, z0], [x1, y0, z0], [x1, yt, zm], [x0, yt, zm]], rc, ref, { k: 'r' });
-        h.oq([[x0, y0, z0], [x0, y0, z1], [x0, yt, zm]], ec, ref); h.oq([[x1, y0, z0], [x1, y0, z1], [x1, yt, zm]], ec, ref); }
-      else { const xm = (x0 + x1) / 2; h.oq([[x1, y0, z0], [x1, y0, z1], [xm, yt, z1], [xm, yt, z0]], rc, ref, { k: 'r' }); h.oq([[x0, y0, z0], [x0, y0, z1], [xm, yt, z1], [xm, yt, z0]], rc, ref, { k: 'r' });
-        h.oq([[x0, y0, z1], [x1, y0, z1], [xm, yt, z1]], ec, ref); h.oq([[x0, y0, z0], [x1, y0, z0], [xm, yt, z0]], ec, ref); }
-      h.q([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], sh(rc, -.4));
+    function gable(h, x0, z0, x1, z1, y0, ht, rc, ec, ax, gl) {
+      ax = ax || (x1 - x0 >= z1 - z0 ? 'x' : 'z'); const yt = y0 + ht, ref = [(x0 + x1) / 2, y0 + ht * .3, (z0 + z1) / 2], RK = { k: gl ? 'wr' : 'r' }, EK = gl ? { k: 'w' } : undefined;
+      if (ax === 'x') { const zm = (z0 + z1) / 2; h.oq([[x0, y0, z1], [x1, y0, z1], [x1, yt, zm], [x0, yt, zm]], rc, ref, RK); h.oq([[x0, y0, z0], [x1, y0, z0], [x1, yt, zm], [x0, yt, zm]], rc, ref, RK);
+        h.oq([[x0, y0, z0], [x0, y0, z1], [x0, yt, zm]], ec, ref, EK); h.oq([[x1, y0, z0], [x1, y0, z1], [x1, yt, zm]], ec, ref, EK); }
+      else { const xm = (x0 + x1) / 2; h.oq([[x1, y0, z0], [x1, y0, z1], [xm, yt, z1], [xm, yt, z0]], rc, ref, RK); h.oq([[x0, y0, z0], [x0, y0, z1], [xm, yt, z1], [xm, yt, z0]], rc, ref, RK);
+        h.oq([[x0, y0, z1], [x1, y0, z1], [xm, yt, z1]], ec, ref, EK); h.oq([[x0, y0, z0], [x1, y0, z0], [xm, yt, z0]], ec, ref, EK); }
+      if (!gl) h.q([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], sh(rc, -.4));
     }
     function hip(h, x0, z0, x1, z1, y0, ht, rc) {
       const yt = y0 + ht, ref = [(x0 + x1) / 2, y0 + ht * .2, (z0 + z1) / 2], lx = x1 - x0, lz = z1 - z0;
@@ -452,7 +458,7 @@
       h.bx(-18, 1, 18, 18, 44, 34, K.brick); const V = faces(h, -18, 18, 18, 34); door(h, V.f, 0, 18, 34, '#c0262d', 'glass', '#9aa3ad'); h.bx(-20, 44, 16, 20, 47, 36, '#c0262d');
       h.bx(-34, 50, -16, -32, 56, -12, K.black); h.bx(32, 50, -16, 34, 56, -12, K.black);
       board(h, 0, 56, -14, 60, 15, 'DINER', 0); h.bx(-34, 73, -15, 34, 75, -13, '#ff4f6a', { k: 'g' }); h.bx(-34, 52, -15, 34, 54, -13, '#ff4f6a', { k: 'g' });
-      h.cy(68, 1, 50, 2, 70, K.steel, { n: 6 }); board(h, 68, 56, 50, 24, 16, 'EAT', P2); h.part('star', [68, 80, 50]); h.sp(0, 0, 0, 5, '#ffd23f', { oct: 1, k: 'g', sy: 1.3 }); h.part();
+      h.cy(68, 1, 50, 2, 54, K.steel, { n: 6 }); board(h, 68, 40, 50, 24, 16, 'EAT', P2); h.part('star', [68, 62, 50]); h.sp(0, 0, 0, 5, '#ffd23f', { oct: 1, k: 'g', sy: 1.3 }); h.part();
       for (let i = 0; i < 3; i++) h.b(-50 + i * 50, 1, 40, 10, 7, 8, '#c0262d', { d: 1 });
       h.b(-50, 1, -54, 30, 18, 12, '#3f6e5a', { d: 1 }); h.ud.light = { y: 40, col: '#ff8fa3', r: 120 };
       h.anim = (P, t) => { if (P.star) P.star.rotation.y = t * 2; };
@@ -507,9 +513,9 @@
       h.bx(-76, 1, -62, 76, 52, -58, wl); h.bx(-76, 1, -58, -70, 52, 50, wl); h.bx(70, 1, -58, 76, 52, 50, wl);
       for (const x of [-24, 24]) h.bx(x - 2, 1, 40, x + 2, 52, 50, wl); h.bx(-70, 40, 44, 70, 52, 50, wl);
       h.bx(-70, 1, -58, 70, 1.6, 50, '#6f7378'); h.bx(-70, 1.6, -57, 70, 40, -56, '#3a3e44'); for (const x of [-46, 0, 46]) h.cy(x, 1.6, -10, 9, .3, '#3a3a3a', { n: 7, d: 1 });
-      for (let i = 0; i < 14; i++) h.bx(-76 + i * 11, 1, 50, -71 + i * 11, 40, 51, i % 2 ? cd : sh(wl, .08), { d: 1 }); h.bx(-76, 40, 50, 76, 52, 51.4, cd);
+      h.bx(-76, 40, 50, 76, 52, 51.4, cd); for (const x of [-73, -24, 24, 73]) h.bx(x - 3, 1, 50, x + 3, 40, 51.4, cd);
       for (const x of [-47, 0, 47]) { h.cy(x, 46, 45, 4, 42, '#b8bcc2', { ax: 'x', n: 8 }); h.b(x, 1, 50.6, 40, 1, 1, '#f2c230', { d: 1 }); }
-      shed(h, -80, -66, 80, 56, 52, 58, 3, '#7a7e84'); h.bx(-60, 57, -30, -30, 59, 0, K.rust, { k: 'r', d: 1 }); h.bx(30, 56, -50, 60, 58, -20, K.rustL, { k: 'r', d: 1 });
+      shed(h, -80, -66, 80, 56, 52, 58, 3, '#7a7e84'); h.bx(-60, 56.5, -30, -30, 58.5, 0, '#8a6a52', { k: 'r', d: 1 }); h.bx(30, 55.5, -50, 60, 57.5, -20, '#7a6a5a', { k: 'r', d: 1 });
       const F = faces(h, -76, -62, 76, 51.4); sign(h, F.f, 0, 41.5, 40, 9, 'GARAGE', { o: 0 }); wins(h, F.l, -40, 40, 2, 18, 14, 12, 'board', K.woodD, R); wins(h, F.r, -40, 40, 2, 18, 14, 12, 'lit', '#5d6672', R);
       stains(h, F.l, 4, -50, 50, 8, 48, '#5a3a26', R); stains(h, F.r, 4, -50, 50, 8, 48, '#5a3a26', R);
       for (let i = 0; i < 3; i++) h.cy(-80 + 4, 1 + i * 5, 58 > h.D / 2 ? 60 : 62, 6, 5, '#222', { n: 8, d: 1 });
@@ -560,7 +566,7 @@
     };
     M.b_greenhouse = (h, m, R) => {   // a glass greenhouse on a low brick wall, full of plants in rows
       pad(h, '#6a7a44', 1); const fr = '#e9f2e6', F = faces(h, -72, -52, 72, 48);
-      h.bx(-72, 1, -52, 72, 14, 48, K.brick); h.bx(-72, 14, -52, 72, 42, 48, '#cfefe0', { k: 'w' }); gable(h, -76, -56, 76, 52, 42, 24, '#cfefe0', '#cfefe0', 'x');
+      h.bx(-72, 1, -52, 72, 14, 48, K.brick); h.bx(-72, 14, -52, 72, 42, 48, '#9fd8c0', { k: 'w' }); gable(h, -76, -56, 76, 52, 42, 24, '#7fc0a8', '#9fd8c0', 'x', 1);
       for (let x = -72; x <= 72; x += 24) { h.b(x, 14, 48, 2, 28, 2, fr); h.b(x, 14, -52, 2, 28, 2, fr); h.ln([x, 42, 50], [x, 66, -2], 1, fr, { d: 1 }); h.ln([x, 42, -54], [x, 66, -2], 1, fr, { d: 1 }); }
       h.bx(-76, 65, -4, 76, 67, 0, fr); h.bx(-72, 41, -52, 72, 43, 48, fr, { d: 1 }); for (const z of [-30, 0, 26]) { h.b(-72, 14, z, 2, 28, 2, fr, { d: 1 }); h.b(72, 14, z, 2, 28, 2, fr, { d: 1 }); }
       for (const z of [-30, 16]) { h.b(0, 1, z, 120, 10, 14, '#6e4a2c'); for (let i = 0; i < (h.L ? 3 : 9); i++) { const x = -54 + i * (h.L ? 54 : 13.5); h.sp(x, 16, z, 6.5, i % 3 ? K.leaf : '#5fae48', { k: 'f' }); h.sp(x + 3, 22, z + 2, 2.2, ['#ff6b8b', '#ffd34d', '#d8402e'][i % 3], { d: 1 }); } }
@@ -579,7 +585,7 @@
       for (const s of [-1, 1]) { ln(s * (W - 46) - 1, -18, s * (W - 46) + 1, 18); h.to(s * (W - 46), 2.2, 0, 14, 1, '#ffffff', { arc: PI, ry: s > 0 ? -P2 : P2, ts: 10, d: 1 }); h.to(s * (W - 20), 2.2, 0, 44, 1, '#ffffff', { arc: PI, ry: s > 0 ? -P2 : P2, ts: 14, d: 1 }); }
       for (const s of [-1, 1]) { const x = s * (W - 4); h.b(x, 0, 0, 5, 54, 5, '#33363d'); h.bx(x, 50, -2, x - s * 12, 53, 2, '#33363d'); h.b(x - s * 12, 46, 0, 2, 22, 34, '#ffffff'); h.b(x - s * 13, 48, 0, 1, 8, 12, '#e84a3c', { d: 1 });
         h.to(x - s * 20, 50, 0, 6, .8, '#ff6a1a', { ts: 12 }); h.cy(x - s * 20, 42, 0, 4.5, 8, '#f4f0e8', { r2: 6, n: 8, open: 1, d: 1 }); }
-      for (const x of [-50, 0, 50]) bench(h, x, D - 4, PI, '#e84a3c'); h.b(-60, 0, -D + 3, 120, 8, 2, '#33363d', { d: 1 });
+      for (const x of [-50, 0, 50]) bench(h, x, D - 4, PI, '#e84a3c'); h.b(0, 0, -D + 3, 150, 6, 2, '#33363d', { d: 1 });
       for (const [x, z] of [[-W + 3, -D + 3], [W - 3, -D + 3]]) lampPost(h, x, z, 70, '#fffbe0');
       h.ud.light = { y: 60, col: '#fffbe0', r: 140 };
     };
@@ -753,7 +759,7 @@
       h.cy(0, top, 0, 36, 4, lg, { n: 12 }); h.to(0, top + 10, 0, 38, .6, lg, { ts: 16, d: 1 }); for (let i = 0; i < (h.L ? 0 : 8); i++) { const a = i / 8 * T2; h.b(Math.cos(a) * 38, top + 4, Math.sin(a) * 38, 1, 6, 1, lg); }
       h.cy(0, top + 4, 0, 32, 58, tk, { n: 14 }); for (const y of [top + 18, top + 40]) h.cy(0, y, 0, 32.6, 2, sh(tk, -.2), { n: 14, open: 1, d: 1 });
       h.cy(0, top + 62, 0, 34, 20, sh(tk, -.15), { r2: 2, n: 14, k: 'r' }); h.sp(0, top + 82, 0, 3, sh(tk, -.2), { d: 1 });
-      const F = faces(h, -32, -32, 32, 32); sign(h, F.f, 0, top + 24, 34, 12, 'H2O', { o: .4, nb: 1 }); stains(h, F.f, 4, -24, 24, top + 10, top + 58, sh(tk, -.3), R);
+      const F = faces(h, -32, -32, 32, 32); sign(h, F.f, 0, top + 26, 26, 10, 'H2O', { o: .2, nb: 1 });
       h.ln([4, 0, W - 12], [4, top, 28], 1, K.metalD, { d: 1 }); h.ln([-4, 0, W - 12], [-4, top, 28], 1, K.metalD, { d: 1 }); for (let k = 1; k < 9; k++) { const t = k / 9; h.b(0, t * top, (W - 12) + (28 - (W - 12)) * t, 8, 1, 1, K.metalD, { d: 1 }); }
       h.sp(0, top + 84, 0, 1.6, '#ff3d3d', { k: 'g' }); h.ud.light = { y: top, col: '#ff6a5a', r: 50 };
     };
@@ -809,7 +815,7 @@
     M.p_tesla = (h, a) => {   // a tesla coil: a stepped base, a coil of rings and a crackling orb on top (the head)
       h.cy(0, 0, 0, 10, 4, PD, { n: 8 }); h.cy(0, 4, 0, 7, 4, PB, { r2: 5, n: 8, d: 1 }); h.cy(0, 8, 0, 3, 34, PG, { r2: 2.2, n: 8 });
       for (let i = 0; i < (h.L ? 2 : 6); i++) h.cy(0, 12 + i * (h.L ? 14 : 5), 0, 4.6 - i * .12, 1.8, i % 2 ? a : '#d9a23c', { n: 6, keep: 1 });
-      h.part('head', [0, 46, 0]); h.to(0, 0, 0, 8, 2.2, PG, { ts: 10, rs: 3 }); h.sp(0, 4, 0, 4.6, a, { k: 'g', keep: 1 }); h.part('zap', [0, 4, 0], 'head');
+      h.part('head', [0, 46, 0]); h.to(0, 0, 0, 8, 2.2, PG, { ts: 10, rs: 3, d: 1 }); h.sp(0, 4, 0, 4.6, a, { k: 'g', keep: 1 }); h.part('zap', [0, 4, 0], 'head');
       for (let i = 0; i < 3; i++) { const an = i / 3 * T2; h.ln([0, 0, 0], [Math.cos(an) * 10, 3 + i, Math.sin(an) * 10], .5, sh(a, .5), { k: 'a', d: 1 }); } h.part();
       h.ud.muzzle = V3(0, 4, 0); h.ud.light = { y: 50, col: a, r: 40 };
       h.anim = (P, t) => { if (P.zap) { P.zap.rotation.y = t * 5 + Math.sin(t * 23); P.zap.scale.setScalar(.6 + Math.abs(Math.sin(t * 13)) * .6); } };
@@ -864,7 +870,7 @@
     M.x_aquarium = (h) => {   // an aquarium wall: a black frame round a glass tank with water, gravel, plants and three swimming fish
       const W = h.W / 2; h.b(0, 0, 0, 2 * W - 2, 14, 18, '#1c1e24'); h.b(0, 56, 0, 2 * W - 2, 4, 18, '#1c1e24'); h.b(-W + 2, 14, 0, 4, 42, 18, '#1c1e24'); h.b(W - 2, 14, 0, 4, 42, 18, '#1c1e24');
       h.bx(-W + 4, 14, -7, W - 4, 17, 7, '#e8d6a0'); h.bx(-W + 4, 17, -7, W - 4, 56, 7, '#3fa8e0', { k: 'q' }); h.bx(-W + 4, 17, -8, W - 4, 56, 8, '#ffffff', { k: 'w' });
-      h.b(0, 54, 0, 2 * W - 10, 1, 4, '#bff4ff', { k: 'g' });
+      h.b(0, 54, 0, 2 * W - 10, 1, 4, '#bff4ff', { k: 'g' }); h.bx(-W + 4, 17, -7.6, W - 4, 56, -7.2, '#2f8fd0', { k: 'g' });
       for (let i = 0; i < 6; i++) { const x = -W + 10 + i * (2 * W - 20) / 5; h.ln([x, 17, 0], [x + 2, 30 + (i % 3) * 6, 1], 1, i % 2 ? '#4f9a3c' : '#2fb3a5', { k: 'f' }); }
       h.sp(-20, 19, 2, 4, '#a7a29a', { d: 1 }); h.sp(22, 18, -2, 3, '#ff8a7a', { oct: 1, d: 1 });
       ['#ff8a3d', '#ffd23f', '#ff6fa8'].forEach((c, i) => { h.part('fish' + i, [0, 26 + i * 9, (i - 1) * 3]); h.sp(0, 0, 0, 2.6, c, { sx: 1.4, sy: .9, sz: .5 }); h.cy(-4, 0, 0, 2, 3, c, { r2: 0, ax: 'x', n: 4 }); h.part(); });
@@ -1004,8 +1010,8 @@
     /* ---------- the public side ---------- */
     const ITEMS = new Map(), CACHE = new Map();
     function item(id) {
-      let it = ITEMS.get(id); if (it !== undefined) return it;
-      it = (typeof hqItem === 'function' && hqItem(id)) || (typeof HQ_ITEMS_NEW !== 'undefined' && HQ_ITEMS_NEW.find(o => o.id === id)) || null; ITEMS.set(id, it); return it;
+      let it = ITEMS.get(id); if (it) return it;
+      it = (typeof hqItem === 'function' && hqItem(id)) || (typeof HQ_ITEMS_NEW !== 'undefined' && HQ_ITEMS_NEW.find(o => o.id === id)) || null; if (it) ITEMS.set(id, it); return it;
     }
     const DEF = { b_garage: '#8f98a6', b_workshop: '#9a5a44', b_hospital: '#f2f0ea', b_parkgarage: '#e8b92c', b_greenhouse: '#9a5a44', b_court: '#2e6fb5', b_pool: '#eeeae2', b_infinity: '#e8e2d6',
       b_park: '#5d9a45', b_arcade: '#3a2a5c', b_gym: '#e8b92c', b_theater: '#7a1f28', b_hotel: '#c9b8a6', b_museum: '#e8e2d6', b_townhall: '#9a5a44', b_helipad: '#4a4f59', b_office: '#5d6b7a',
