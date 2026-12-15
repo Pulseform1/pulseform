@@ -341,7 +341,7 @@ export function reviewScreen(g, t, e, s) {
 // s.type "mash": s.m (0..1 how full), s.res, s.rt; s.toast: the message at the top afterwards
 export function mgScreen(g, t, s) {
   arena(g, t, { hype: !!s.res, jb: s.jb });
-  const replay = s.res === "perfect" && s.rt < 1.4;
+  const replay = s.res === "perfect" && s.rt < 1.4 && !s.noReplay;
   if (replay) { g.save(); g.fillStyle = "rgba(0,0,0,.25)"; for (let y = 0; y < SH; y += 6) g.fillRect(0, y, SW, 2); tx(g, "● REPLAY", 900, 200, d(52), Math.floor(t * 3) % 2 ? "#ff5f6a" : "#ffb0b0"); g.restore(); }
   // the athlete on the court, and the shot (bar): the ball arcs to the hoop and a gold ring opens
   const ax = 200, ay = 1320; g.save(); g.globalAlpha = 0.95; athlete(g, ax, ay, 2.6, NATE.look, { noBall: s.type === "bar" && !!s.res }); g.restore();

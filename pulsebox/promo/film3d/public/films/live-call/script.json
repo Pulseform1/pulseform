@@ -35,24 +35,22 @@
   {
    "id": "h2",
    "who": "N",
-   "text": "The Living Room World Championship. Loser does the dishes.",
+   "text": "Loser does the dishes!",
    "shot": "hook",
-   "cap": "The Living Room World Championship. Loser does the dishes.",
-   "gap": 0.12,
+   "cap": "Loser does the dishes!",
+   "gap": 0.05,
    "mood": "",
-   "prompt": "",
-   "dur": 3.533
+   "prompt": ""
   },
   {
    "id": "s1",
    "who": "N",
-   "text": "Tonight's event: Shopping Cart Derby. Time Trial. Cereal Aisle.",
+   "text": "Tonight: Shopping Cart Derby. Time Trial.",
    "shot": "event",
-   "cap": "Tonight's event: Shopping Cart Derby. Time Trial. Cereal Aisle.",
-   "gap": 0.15,
+   "cap": "Tonight: Shopping Cart Derby. Time Trial.",
+   "gap": 0.06,
    "mood": "",
-   "prompt": "",
-   "dur": 3.56
+   "prompt": ""
   },
   {
    "id": "s2",
@@ -60,7 +58,7 @@
    "text": "First up: Wes. Dad. Extremely confident.",
    "shot": "wes",
    "cap": "First up: Wes. Dad. Extremely confident.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
    "prompt": "",
    "dur": 3.062
@@ -71,7 +69,7 @@
    "text": "He boosts right on green. Rocket start!",
    "shot": "dadrun",
    "cap": "He boosts right on green. Rocket start!",
-   "gap": 0.1,
+   "gap": 0.06,
    "mood": "",
    "prompt": "",
    "dur": 2.679
@@ -82,7 +80,7 @@
    "text": "Fifty-six point three one! Dad is dancing!",
    "shot": "dadtime",
    "cap": "Fifty-six point three one! Dad is dancing!",
-   "gap": 0.1,
+   "gap": 0.06,
    "mood": "",
    "prompt": "",
    "dur": 2.739
@@ -90,13 +88,12 @@
   {
    "id": "s5",
    "who": "N",
-   "text": "And now, Nora. Mom. She has never played a video game.",
+   "text": "Now, Nora. Never played a video game.",
    "shot": "nora",
-   "cap": "And now, Nora. Mom. She has never played a video game.",
-   "gap": 0.15,
+   "cap": "Now, Nora. Never played a video game.",
+   "gap": 0.06,
    "mood": "",
-   "prompt": "",
-   "dur": 4.189
+   "prompt": ""
   },
   {
    "id": "s6",
@@ -104,7 +101,7 @@
    "text": "Games played: zero. Confidence: enormous.",
    "shot": "tape",
    "cap": "Games played: zero. Confidence: enormous.",
-   "gap": 0.1,
+   "gap": 0.06,
    "mood": "",
    "prompt": "",
    "dur": 3.355
@@ -112,61 +109,40 @@
   {
    "id": "s7",
    "who": "N",
-   "text": "In Time Trial, she races his best run, as a ghost!",
+   "text": "She races his best run... as a ghost!",
    "shot": "ghost",
-   "cap": "In Time Trial, she races his best run, as a ghost!",
-   "gap": 0.12,
+   "cap": "She races his best run... as a ghost!",
+   "gap": 0.06,
    "mood": "",
-   "prompt": "",
-   "dur": 3.693
+   "prompt": ""
   },
   {
    "id": "s8",
    "who": "N",
-   "text": "Oh no, she boosted too early! The wheels are spinning!",
+   "text": "Oh no! Too early! The wheels are spinning!",
    "shot": "early",
-   "cap": "Oh no, she boosted too early! The wheels are spinning!",
-   "gap": 0.1,
+   "cap": "Oh no! Too early! The wheels are spinning!",
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
   {
    "id": "s9",
    "who": "N",
-   "text": "Dad is already celebrating.",
+   "text": "Dad's already celebrating!",
    "shot": "couch",
-   "cap": "Dad is already celebrating.",
-   "gap": 0.08,
+   "cap": "Dad's already celebrating!",
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
   {
    "id": "s10",
    "who": "N",
-   "text": "But wait! She grabs the fizz! Power slide into the bend!",
+   "text": "But wait! She grabs the fizz! Power slide!",
    "shot": "fizz",
-   "cap": "But wait! She grabs the fizz! Power slide into the bend!",
-   "gap": 0.1,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s11",
-   "who": "N",
-   "text": "Close call! Close call!",
-   "shot": "close",
-   "cap": "Close call! Close call!",
-   "gap": 0.08,
-   "mood": "",
-   "prompt": ""
-  },
-  {
-   "id": "s12",
-   "who": "N",
-   "text": "Let's see that again. Inches from the cans. Inches!",
-   "shot": "replay",
-   "cap": "Let's see that again. Inches from the cans. Inches!",
-   "gap": 0.12,
+   "cap": "But wait! She grabs the fizz! Power slide!",
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
@@ -176,7 +152,27 @@
    "text": "Final lap! She's level with the ghost!",
    "shot": "final",
    "cap": "Final lap! She's level with the ghost!",
-   "gap": 0.12,
+   "gap": 0.06,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s11",
+   "who": "N",
+   "text": "Close call! Close call!",
+   "shot": "close",
+   "cap": "Close call! Close call!",
+   "gap": 0.06,
+   "mood": "",
+   "prompt": ""
+  },
+  {
+   "id": "s12",
+   "who": "N",
+   "text": "Replay! Inches from the cans. Inches!",
+   "shot": "replay",
+   "cap": "Replay! Inches from the cans. Inches!",
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
@@ -186,7 +182,7 @@
    "text": "One boost left... she's going for it!",
    "shot": "slowmo",
    "cap": "One boost left... she's going for it!",
-   "gap": 0.1,
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
@@ -196,7 +192,7 @@
    "text": "Fifty-six point one nine! She beats him!",
    "shot": "finish",
    "cap": "Fifty-six point one nine! She beats him!",
-   "gap": 0.08,
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
@@ -204,19 +200,19 @@
    "id": "s15b",
    "who": "N",
    "text": "And a bronze medal! Unbelievable scenes!",
-   "shot": "finish",
+   "shot": "medal",
    "cap": "And a bronze medal! Unbelievable scenes!",
-   "gap": 0.08,
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
   {
    "id": "s16",
    "who": "N",
-   "text": "Dad takes the long walk to the sink.",
+   "text": "The long walk to the sink.",
    "shot": "walk",
-   "cap": "Dad takes the long walk to the sink.",
-   "gap": 0.15,
+   "cap": "The long walk to the sink.",
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
@@ -226,17 +222,17 @@
    "text": "Tonight's dishes... one spoon.",
    "shot": "spoon",
    "cap": "Tonight's dishes... one spoon.",
-   "gap": 0.12,
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },
   {
    "id": "s18",
    "who": "N",
-   "text": "He's washing it! He's drying it! What a night!",
+   "text": "Washing it! Drying it! What a night!",
    "shot": "wash",
-   "cap": "He's washing it! He's drying it! What a night!",
-   "gap": 0.1,
+   "cap": "Washing it! Drying it! What a night!",
+   "gap": 0.06,
    "mood": "",
    "prompt": ""
   },

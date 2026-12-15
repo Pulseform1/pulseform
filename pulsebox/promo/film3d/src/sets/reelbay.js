@@ -85,8 +85,8 @@ function waterMat() {
         float fres = pow(1.0 - clamp(Vd.y, 0.0, 1.0), 2.6);
         vec3 c = mix(cA, cB, 0.25 + 0.2 * vH); c = mix(c, cSky, fres * 0.55);
         // toon ripple lines drifting with the current
-        float t = uT * uSpd; float n = sin(vW.x * 0.85 + sin(vW.z * 0.62 + t * 0.9) * 1.6 + t * 0.7) * sin(vW.z * 1.05 - t * 0.5 + sin(vW.x * 0.37) * 1.4);
-        float ln = smoothstep(0.84, 0.88, n) * (1.0 - smoothstep(0.91, 0.95, n)) * smoothstep(2.0, 7.0, d) * (1.0 - smoothstep(25.0, 70.0, d)); c = mix(c, cFoam, ln * uFoam);
+        float t = uT * uSpd; float n = sin(vW.x * 0.45 + sin(vW.z * 0.9 + t * 0.9) * 1.2 + t * 0.7) * sin(vW.z * 2.6 - t * 0.5 + sin(vW.x * 0.37) * 1.4);
+        float ln = smoothstep(0.9, 0.95, n) * smoothstep(2.0, 7.0, d) * (1.0 - smoothstep(25.0, 70.0, d)); c = mix(c, cFoam, ln * uFoam);
         // rings round the bobber / splashes: (x, z, start time, size)
         for (int i = 0; i < 4; i++) { float age = uT - rip[i].z; if (age < 0.0 || age > 2.4) continue; float rr = length(vW.xz - rip[i].xy), R = age * (0.9 + rip[i].w * 0.8);
           float ring = exp(-pow((rr - R) / (0.05 + rip[i].w * 0.04), 2.0)) * (1.0 - age / 2.4); c = mix(c, cFoam, clamp(ring * 0.9, 0.0, 1.0)); }
@@ -328,7 +328,7 @@ export function createReelWorld() {
   { const G = groups.pier; land(G, "#e8d49a", "#c9b377", -18); const wood = std("#a07850", 0.75), post = std("#6a4a30", 0.8);
     for (let i = 0; i < 24; i++) G.add(bx(0.8, 0.1, 2.4, i % 2 ? wood : std("#b08860", 0.75), -18.6 + i * 0.82, 1.15, 0));
     for (let x = -18; x <= 0.5; x += 2.4) for (const sd of [-1, 1]) G.add(cyl(0.12, 0.12, 4, post, x, -0.8, sd * 1.1, 8));
-    for (const sd of [-1, 1]) G.add(bx(19.5, 0.08, 0.08, wood, -8.6, 2.05, sd * 1.15));
+    for (const sd of [-1, 1]) G.add(bx(16.5, 0.08, 0.08, wood, -10.1, 2.05, sd * 1.15));
     for (const x of [-14, -7, -1.2]) { G.add(cyl(0.05, 0.05, 2.4, std("#2a3a5a"), x, 2.4, -1.15, 8)); G.add(sph(0.16, std("#fff2c0", 0.3, { emissive: C("#fff2c0"), emissiveIntensity: 0.6 }), x, 3.7, -1.15, 10)); }
     for (let i = 0; i < 3; i++) { const gl = new THREE.Group(); gl.position.set(6 + i * 7, 6 + i, -6 + i * 5); for (const sd of [-1, 1]) { const w = mesh(new THREE.ConeGeometry(0.06, 0.6, 4), std("#ffffff")); w.rotation.set(0, 0, sd * 1.3); w.position.x = sd * 0.25; gl.add(w); } G.add(gl); } }
   // Coral Reef: a rowboat, bright water, coral under it, a palm island

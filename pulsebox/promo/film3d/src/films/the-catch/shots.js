@@ -53,6 +53,7 @@ export async function makeShots(renderer, tl) {
   lev.traverse((o) => { if (o.isMesh && o.geometry.attributes.normal && o.geometry.index && o.geometry.attributes.uv && o.geometry.attributes.position.count > 2000) { o.geometry.setAttribute("onormal", o.geometry.attributes.normal); } });
   const scr = makeScreen(1280, 720), lapScr = makeScreen(960, 600); den.scrM.map = scr.tex; den.scrM.needsUpdate = true; camp.scrM.map = lapScr.tex; camp.scrM.needsUpdate = true;
   const sticks = [0, 1, 2].map(() => camp.stick());
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.27, 0.28, 14), new THREE.MeshStandardMaterial({ color: "#7a4a2a", roughness: 0.85 })); stump.position.set(0.02, 0.14, 2.6); stump.visible = false; camp.scene.add(stump);
 
   window._tc = { G, camp, den, lev, bob, spray, bubbles };
   const kit = makeKit(tl, { G, camp, den }), { use, wordAt, dofTo, head, mk } = kit;
@@ -69,7 +70,7 @@ export async function makeShots(renderer, tl) {
   // a fisher: posed (after the camera is set) holding `rod`; returns the hand and the rod tip
   const fisher = (c, feet, o = {}) => {
     const cam = kit.cur.camera, dir = o.dir ?? dirTo(feet, feet.clone().add(o.face || V(1, 0, 0))), armA = o.armA || [-1.05, -0.55], armB = o.armB || [0.95, 0.55];
-    P(c, { pos: feet, dir, expr: o.expr || "determined", armA, armB, look: o.look || [0.6, -0.1], tint: o.tint, bounce: o.bounce || 0, sit: o.sit || 0, t: o.t, sweat: o.sweat || 0, laughTears: o.laughTears || 0 });
+    P(c, { pos: feet, dir, expr: o.expr || "determined", armA, armB, look: o.look || [0.6, -0.1], tint: o.tint, bounce: o.bounce || 0, sit: o.sit || 0, t: o.t, sweat: o.sweat || 0, laughTears: o.laughTears || 0, roll: o.roll || 0 });
     if (!o.rod) return { dir };
     const th = Math.atan2(cam.position.x - feet.x, cam.position.z - feet.z), R = V(Math.cos(th), 0, -Math.sin(th)), [hx, hy] = handsAt(c, armA, armB);
     const handW = feet.clone().addScaledVector(R, hx * dir).add(V(0, hy + (o.sit ? o.sit - (c.spec.h - c.spec.headR * 1.72 - c.spec.bh) : 0), 0));
@@ -77,7 +78,7 @@ export async function makeShots(renderer, tl) {
     const tip = r.userData.place({ hand: handW, dir: o.rodDir || V(0.55, 0.85, 0), len: o.len ?? 1.9, bend: o.bend || 0, pull: o.pull || null, end: o.end || null, sag: o.sag ?? 0.3, cam, w: o.lw ?? 0.008, lineCol: o.lineCol });
     return { dir, hand: handW, tip };
   };
-  const hideProps = () => { Object.values(rods).forEach((r) => (r.visible = false)); bob.visible = lure.visible = worm.visible = false; bass.visible = cat.visible = lev.visible = false; spray.clear(); spray.done(); bubbles.clear(); bubbles.done(); G.clearRings(); lampL.intensity = 0; flashL.intensity = 0; G.setRain(false); G.setBolt(0); G.wm.uniforms.uDark.value = 0; sticks.forEach((s) => (s.visible = false)); };
+  const hideProps = () => { Object.values(rods).forEach((r) => (r.visible = false)); bob.visible = lure.visible = worm.visible = false; bass.visible = cat.visible = lev.visible = false; spray.clear(); spray.done(); bubbles.clear(); bubbles.done(); G.clearRings(); lampL.intensity = 0; flashL.intensity = 0; G.setRain(false); G.setBolt(0); G.wm.uniforms.uDark.value = 0; sticks.forEach((s) => (s.visible = false)); stump.visible = false; };
   const label = (p, text, k, col = "#ffffff", px = 64, dx = 0, dy = 0, rot = -0.05) => kit.draw((g) => { if (k <= 0) return; const [x, y] = kit.toScreen(p), s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, clamp(x + dx, 140, W - 140), y + dy, px * s, col, rot, clamp(k * 4)); });
   const inkAt = (text, x, y, k, col = "#ffffff", px = 80, rot = -0.04) => kit.draw((g) => { if (k <= 0) return; const s = 0.6 + 0.4 * eo(k * 3); kit.ink(g, text, x, y, px * s, col, rot, clamp(k * 4)); });
   // a game-style banner (PERFECT HOOK!, SNAP!, RUN!): pops in, holds at full strength, fades at the end
@@ -122,7 +123,7 @@ export async function makeShots(renderer, tl) {
     g.restore(); });
   const warn = (text, a, y = H * 0.12, col = "#ffd23f") => a > 0 && kit.draw((g) => kit.ink(g, text, W / 2, y, 92, col, -0.03, a));
   // the catch card (the game's: the banner, the name, the rarity chip, length and weight), in the rarity colour
-  const card = (k, o) => k > 0 && kit.draw((g) => { const s = 0.7 + 0.3 * eo(k * 2.5), a = clamp(k * 4), cw = 860, ch = 620, x = W / 2, y = o.y ?? H * 0.3; g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s);
+  const card = (k, o) => k > 0 && kit.draw((g) => { const s = 0.7 + 0.3 * eo(k * 2.5), a = clamp(k * 4), cw = 820, ch = 560, x = W / 2, y = o.y ?? H * 0.3; g.save(); g.globalAlpha = a; g.translate(x, y); g.scale(s, s);
     g.fillStyle = "#101a2e"; rr(g, -cw / 2, -ch / 2, cw, ch, 50); g.fill(); g.lineWidth = 14; g.strokeStyle = o.rc; g.stroke(); g.shadowColor = o.rc; g.shadowBlur = 50; g.stroke(); g.shadowBlur = 0;
     kit.ink(g, o.ban, 0, -ch / 2 + 6, 96, "#ffd23f", -0.03, 1);
     g.font = "400 92px 'Luckiest Guy', Nunito"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffffff"; g.fillText(o.name, 0, -110);
@@ -320,13 +321,13 @@ export async function makeShots(renderer, tl) {
     // needle drops out of the red)
     letgo(lt, sh, t) {
       const cam = use(G), D = sh.dur, lg = wordAt(sh, "s8", /^let/i, 0.45), sn = wordAt(sh, "s8", /^snaps/i, 0.85), k = ease(clamp(lt / D)); G.setSpot("pond", "day"); G.view(false); G.tick(t); G.focus(POND, 12);
-      aimC(cam, V(lerp(-0.5, -0.3, k), lerp(1.45, 1.4, k), lerp(4.0, 3.6, k)), V(1.9, 1.0, 0.3), 50);
-      const jk = clamp((lt - 0.2) / 1.1), fp = V(lerp(4.4, 5.0, jk), jk > 0 && jk < 1 ? Math.sin(jk * Math.PI) * 1.0 - 0.1 : -0.3, 0.5); bass.visible = jk > 0 && jk < 1; bass.position.copy(fp); bass.rotation.set(0, 0, lerp(0.9, -0.9, jk)); bass.userData.swim(t * 1.5, 1.4);
-      splash(V(4.4, 0, 0.5), lt - 0.2, 40, 3, 1.2, 21); splash(V(5.0, 0, 0.5), lt - 1.3, 40, 3, 1.2, 22); spray.done();
+      aimC(cam, V(lerp(0.6, 0.55, k), lerp(1.6, 1.55, k), lerp(6.0, 5.6, k)), V(1.3, 0.95, 0.2), 52);
+      const jk = clamp((lt - 0.2) / 1.1), fp = V(lerp(1.7, 2.3, jk), jk > 0 && jk < 1 ? Math.sin(jk * Math.PI) * 1.0 - 0.1 : -0.3, 0.5); bass.visible = jk > 0 && jk < 1; bass.position.copy(fp); bass.rotation.set(0, 0, lerp(0.9, -0.9, jk)); bass.userData.swim(t * 1.5, 1.4);
+      splash(V(1.7, 0, 0.5), lt - 0.2, 40, 3, 1.2, 21); splash(V(2.3, 0, 0.5), lt - 1.3, 40, 3, 1.2, 22); spray.done();
       const ease_ = lt > lg - 0.1;
       fisher(novaHi, POND, { rod: "twig", expr: ease_ ? "determined" : "grimace", armA: ease_ ? [-0.8, -0.6] : [-1.5, -0.4], armB: ease_ ? [0.6, 0.8] : [1.4, 0.4], rodDir: ease_ ? V(0.8, 0.6, 0) : V(0.4, 0.95, 0), bend: ease_ ? 0.25 : 0.8, pull: fp, end: fp, sag: ease_ ? 0.3 : 0, lineCol: ease_ ? null : "#ff8a8a" });
       const strain = ease_ ? lerp(0.85, 0.15, sm(lg, lg + 0.9, lt)) : 0.35 + lt / lg * 0.55;
-      reelBar({ z: 0.5 + Math.sin(lt * 2) * 0.1, m: ease_ ? lerp(0.8, 0.4, sm(lg, lg + 0.6, lt)) : 0.8, hz: 0.145, prog: 0.55, strain, t: lt, jump: !ease_ || lt < lg + 0.5, fishC: BASS[0], in: false }, sm(0.05, 0.3, lt), W - 280, H * 0.2, 1.2);
+      reelBar({ z: 0.5 + Math.sin(lt * 2) * 0.1, m: ease_ ? lerp(0.8, 0.4, sm(lg, lg + 0.6, lt)) : 0.8, hz: 0.145, prog: 0.55, strain, t: lt, jump: !ease_ || lt < lg + 0.5, fishC: BASS[0], in: false }, sm(0.05, 0.3, lt), W - 190, H * 0.16, 0.9);
       if (!ease_) warn("It jumped! LET GO!", 1, H * 0.08, "#ffffff"); else warn("LET GO!", 1 - sm(lg + 1.2, lg + 1.4, lt), H * 0.08, "#5dff8f");
       if (lt > sn - 0.1) inkAt("OR... SNAP!", W * 0.36, H * 0.24, (lt - sn) / 0.3, "#ff5a5a", 96, -0.06);
       return R0({ capY: H * 0.84, post: dofTo(head(novaHi), 0.0003, 0.004) });
@@ -337,7 +338,7 @@ export async function makeShots(renderer, tl) {
     gear(lt, sh, t) {
       const D = sh.dur, tl_ = wordAt(sh, "s9", /^tougher/i, 0.35) - 0.1, an = wordAt(sh, "s9", /^and/i, 0.62) - 0.1;
       const cam = use(G); G.setSpot("pier", "dusk"); G.view(false); G.tick(t); const p = STAND.pier; G.focus(p, 10);
-      if (lt < an) { const k = ease(clamp(lt / an)); aimC(cam, p.clone().add(V(lerp(1.7, 1.5, k), lerp(0.75, 0.7, k), lerp(3.3, 3.0, k))), p.clone().add(V(0.4, 0.8, 0)), 46);
+      if (lt < an) { const k = ease(clamp(lt / an)); aimC(cam, p.clone().add(V(lerp(1.4, 1.25, k), lerp(1.3, 1.25, k), lerp(3.6, 3.3, k))), p.clone().add(V(0.4, 0.85, 0)), 46);
         const ROD = ["twig", "oak", "carbon", "titan", "star"], NM = ["TWIG ROD", "OAK ROD", "CARBON ROD", "TITAN ROD", "STARCASTER"], ri = Math.min(4, Math.floor(lt / (tl_ / 5))), li = lt < tl_ ? -1 : Math.min(4, Math.floor((lt - tl_) / ((an - tl_) / 5)));
         const LN = ["COTTON STRING", "NYLON LINE", "BRAIDED LINE", "STEEL WIRE", "DRAGON SILK"], LC = ["#f4f8ff", "#e0f0ff", "#c8b070", "#b8c0c8", "#ff6a3a"];
         const f = fisher(novaHi, p, { rod: ROD[ri], expr: "happy", rodDir: V(0.5, 0.9, 0.1), end: li >= 0 ? p.clone().add(V(3.4, -1.25, 0.6)) : null, sag: 0.5, lw: li >= 0 ? 0.008 + li * 0.004 : 0.008, lineCol: li >= 0 ? LC[li] : null, look: [0.5, 0.3] });
@@ -363,7 +364,7 @@ export async function makeShots(renderer, tl) {
       const end = V(9, 0, 0.6), f = fisher(nova, p, { rod: "star", expr: bit ? "shock" : "happy", armA: bit ? [-1.4, -0.4] : [-1.0, -0.5], armB: bit ? [1.4, 0.4] : [0.9, 0.5], rodDir: bit ? V(0.6, 0.6, 0) : V(0.6, 0.8, 0), bend: bit ? 0.9 : 0.1, pull: end, end, sag: bit ? 0 : 0.6, lw: 0.02 });
       if (bit) { bobAt(end.x, end.z, t, 3); G.ring(0, end.x, end.z, t - (lt - hg), 1.2); splash(end, lt - hg, 50, 3, 1.4, 31); } else bobAt(end.x, end.z, t); spray.done();
       if (bit) label(V(3, 1, 0), "WHOA!", (lt - hg) / 0.3, "#ffd23f", 96, 0, -320);
-      label(V(1, 2.5, 0), "ABYSS TRENCH", sm(0.1, 0.4, lt) * clamp((hg - 0.2 - lt) / 0.2 + 1), "#9ec6ff", 76, 0, -300);
+      inkAt("ABYSS TRENCH", W / 2, H * 0.12, sm(0.1, 0.4, lt) * clamp((hg - 0.2 - lt) / 0.2 + 1), "#9ec6ff", 92);
       return R0({ capY: H * 0.84 });
     },
 
@@ -372,9 +373,9 @@ export async function makeShots(renderer, tl) {
     snap(lt, sh, t) {
       const cam = use(G), D = sh.dur, dt = wordAt(sh, "s11", /^darted/i, 0.2) - 0.1, sp = wordAt(sh, "s11", /^snap/i, 0.85) - 0.05, k = ease(clamp(lt / D)); G.setSpot("abyss", "dusk"); G.view(false); G.tick(t);
       const p = rideBoat("abyss", t); G.focus(p, 12);
-      aimC(cam, p.clone().add(V(lerp(1.0, 0.8, k), lerp(0.95, 0.8, k), lerp(2.6, 2.2, k))), p.clone().add(V(0.4, 0.75, 0)), 50); if (lt > sp) shake(cam, 0.04 * clamp(1 - (lt - sp) * 2), lt);
+      aimC(cam, p.clone().add(V(lerp(1.1, 0.9, k), lerp(0.95, 0.85, k), lerp(2.9, 2.6, k))), p.clone().add(V(0.05, 0.95, 0)), 50); if (lt > sp) shake(cam, 0.04 * clamp(1 - (lt - sp) * 2), lt);
       const end = V(9, 0, 0.6), snapped = lt > sp;
-      const f = fisher(novaHi, snapped ? p.clone().add(V(-0.35 * sm(sp, sp + 0.25, lt), 0, 0)) : p, { rod: "star", expr: snapped ? "shock" : "grimace", armA: snapped ? [-2.4, -0.2] : [-1.5, -0.4], armB: snapped ? [2.5, 0.2] : [1.4, 0.4], rodDir: snapped ? V(-0.3, 1, 0) : V(0.4, 0.9, 0), bend: snapped ? 0 : 0.95, pull: end, end: snapped ? null : end, sag: 0, lw: 0.02, lineCol: lt > dt ? "#ff6a6a" : null, sit: snapped && lt > sp + 0.3 ? 0.62 : 0, sweat: lt > dt ? 1 : 0 });
+      const f = fisher(novaHi, snapped ? p.clone().add(V(-0.15 * sm(sp, sp + 0.25, lt), 0, 0)) : p, { rod: "star", expr: snapped ? "shock" : "grimace", armA: snapped ? [-2.4, -0.2] : [-1.5, -0.4], armB: snapped ? [2.5, 0.2] : [1.4, 0.4], rodDir: snapped ? V(-0.3, 1, 0) : V(0.4, 0.9, 0), bend: snapped ? 0 : 0.95, pull: end, end: snapped ? null : end, sag: 0, lw: 0.02, lineCol: lt > dt ? "#ff6a6a" : null, roll: snapped ? 0.35 * sm(sp, sp + 0.25, lt) : 0, sweat: lt > dt ? 1 : 0 });
       if (lt > dt && !snapped) kit.sweat(head(novaHi).add(V(0.25, 0.1, 0)), lt, 1);
       const z = lt < dt ? 0.6 : lerp(0.6, 0.2, sm(dt, dt + 0.3, lt)), m = lt < dt ? 0.6 : lerp(0.6, 0.9, sm(dt, dt + 0.6, lt)), strain = lt < dt ? 0.2 : Math.min(1, 0.2 + (lt - dt) / (sp - dt) * 0.8);
       reelBar({ z, m, hz: 0.21, prog: 0.4, strain: snapped ? 1 : strain, t: lt, in: false, fishC: "#2a0e5a" }, snapped ? 1 - sm(sp + 0.3, sp + 0.5, lt) : sm(0.05, 0.3, lt), W - 280, H * 0.2, 1.2);
@@ -386,8 +387,8 @@ export async function makeShots(renderer, tl) {
     // 15. Then, one stormy night... (her room: rain on the window, lightning; the game on the screen in the same storm)
     storm(lt, sh, t) {
       const cam = use(den), D = sh.dur, k = ease(clamp(lt / D)), fl = Math.max(0, 1 - Math.abs(lt - D * 0.42) / 0.15); den.drawWindow(t, { storm: true, flash: fl }); scr.storm(t, { flash: fl * 0.6, hint: "Waiting for a bite..." });
-      aimC(cam, V(lerp(0.95, 0.8, k), lerp(1.3, 1.25, k), lerp(0.55, 0.45, k)), V(-0.05, 1.45, -1.3), 46);
-      P(nova, { pos: V(0.05, 0, -0.42), sit: 0.5, dir: dirTo(V(0.05, 1, -0.42), V(0, 1, -1.4)), expr: "determined", armA: [0.9, 0.7], armB: [0.9, 0.7], look: [0.6, 0], tint: fl > 0.3 ? "#ffffff" : "#c8d0ff" });
+      aimC(cam, V(lerp(0.6, 0.5, k), lerp(1.62, 1.58, k), lerp(0.6, 0.4, k)), V(0, 1.55, -1.4), 44);
+      P(nova, { pos: V(-0.22, 0, -0.38), sit: 0.5, dir: 1, back: true, expr: "determined", armA: [0.9, 0.7], armB: [0.9, 0.7], look: [0.6, 0], tint: fl > 0.3 ? "#ffffff" : "#c8d0ff" });
       return R0({ capY: H * 0.84 });
     },
 
@@ -395,11 +396,13 @@ export async function makeShots(renderer, tl) {
     far(lt, sh, t) {
       const cam = use(G), D = sh.dur, rl = Math.min(D * 0.35, 0.6); G.setSpot("abyss", "storm"); G.view(false); G.tick(t);
       const p = rideBoat("abyss", t, 1.6); G.focus(p, 16); rainOn(cam, t); lampL.position.copy(boatOf("abyss").localToWorld(V(-0.4, 1.9, 0))); lampL.intensity = 6;
-      const k = ease(clamp(lt / D)); aimC(cam, p.clone().add(V(lerp(-2.2, -1.2, k), lerp(1.5, 2.4, k), lerp(3.0, 4.6, k))), p.clone().add(V(lerp(0.6, 6, k), lerp(1.0, 1.6, k), 0)), 50);
+      const k = ease(sm(rl - 0.1, rl + 0.8, lt)); aimC(cam, p.clone().add(V(lerp(1.0, -2.4, k), lerp(1.3, 1.8, k), lerp(3.6, 2.2, k))), p.clone().add(V(lerp(0.5, 9, k), lerp(1.1, 1.2, k), lerp(0, 0.6, k))), 50);
       const END = V(22, 0, 1.5);
-      if (lt < rl) { fisher(nova, p, { rod: "star", expr: "determined", armA: [-2.4, -0.4], armB: [-2.2, 0.4], rodDir: V(-0.7, 0.75, 0), tint: STORMT, bend: 0.2 }); powerBar(clamp(lt / rl), 1, 120, H * 0.18, 0.95); }
+      if (lt < rl) { fisher(nova, p, { rod: "star", expr: "determined", armA: [0.7, 0.8], armB: [0.9, 0.7], rodDir: V(-0.7, 0.6, -0.5), tint: STORMT, bend: 0.2 }); powerBar(clamp(lt / rl), 1, 120, H * 0.18, 0.95); }
       else { const l = lt - rl, fl = clamp(l / 1.3), f = fisher(nova, p, { rod: "star", expr: "grin", armA: [-0.6, -0.4], armB: [0.7, 0.4], rodDir: V(0.85, 0.5, 0), tint: STORMT });
-        const lp = f.tip.clone().lerp(END, eo(fl)).add(V(0, Math.sin(fl * Math.PI) * 6, 0)); lure.visible = true; lure.scale.setScalar(2.5); lure.position.copy(lp); lure.rotation.set(0, 0, -fl * 3);
+        const lp = f.tip.clone().lerp(END, eo(fl)).add(V(0, Math.sin(fl * Math.PI) * 2.5, 0)); lure.visible = true; lure.scale.setScalar(4); lure.position.copy(lp); lure.rotation.set(0, 0, -fl * 3);
+        kit.draw((g) => { g.save(); g.lineCap = "round"; let pr = null; for (let j = 0; j <= 14; j++) { const f2 = Math.max(0, fl - j * 0.025), q = f.tip.clone().lerp(END, eo(f2)).add(V(0, Math.sin(f2 * Math.PI) * 2.5, 0)), [x, y] = kit.toScreen(q);
+          if (pr) { g.globalAlpha = 1 - j / 15; g.strokeStyle = "#ffd23f"; g.lineWidth = 26 * (1 - j / 15) + 4; g.beginPath(); g.moveTo(pr[0], pr[1]); g.lineTo(x, y); g.stroke(); } pr = [x, y]; } g.restore(); });
         rods.star.userData.place({ hand: f.hand, dir: V(0.85, 0.5, 0), len: 1.9, end: lp, sag: 0.05, cam, w: 0.012 });
         powerBar(1, clamp(1 - l / 0.3), 120, H * 0.18, 0.95); inkAt("FULL POWER!", W / 2, H * 0.14, l / 0.25, "#ff8a4a", 96); kit.sparkle(lp, lt, 1, 90); }
       const fl = Math.max(0, 1 - Math.abs(lt - D * 0.75) / 0.14); G.setBolt(fl, V(40, 70, -60), 7); flashL.intensity = fl * 3;
@@ -429,22 +432,20 @@ export async function makeShots(renderer, tl) {
     fight(lt, sh, t) {
       const D = sh.dur, dt = wordAt(sh, "s15", /^darted/i, 0.3) - 0.1, tn = wordAt(sh, "s15", /^tension/i, 0.6) - 0.1;
       const cam = use(G); G.setSpot("abyss", "storm"); G.tick(t);
-      if (lt >= dt && lt < tn) { G.view(true, 0.03); const l = lt - dt, h = V(lerp(18, 8, l / (tn - dt)), -6, lerp(-4, 3, l / (tn - dt))); lev.visible = true; lev.userData.pose(swimSp(h, V(-1, 0.1, 0.6), t * 1.6, 12.5, 1.1, 2.4), { R: 0.62, t, open: 1 }); G.focus(h, 14);
-        aimC(cam, h.clone().add(V(-6, 1.5, 7)), h.clone().add(V(2.5, -0.3, -1.5)), 56); whipDraw(1 - eo(l / 0.15));
-        kit.draw((g) => { const [x1, y1] = kit.toScreen(h.clone().add(V(0.6, 0, 0))); g.save(); g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 5; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - 300, -50); g.stroke(); g.restore(); });
-        for (let i = 0; i < 60; i++) { const ph = (t * 0.9 + hsh(i, 4)) % 1; bubbles.add(h.clone().add(V((hsh(i, 6) - 0.5) * 6 - 3, ph * 5, (hsh(i, 7) - 0.5) * 3))); } bubbles.done();
-        banner("DARTED!", "#ff9f43", l - 0.05, H * 0.2, 140, 1.2); return R0({ capY: H * 0.84 }); }
       G.view(false); const p = rideBoat("abyss", t, 2.2); G.focus(p, 12); rainOn(cam, t); lampL.position.copy(boatOf("abyss").localToWorld(V(-0.4, 1.9, 0))); lampL.intensity = 6;
-      const k = ease(clamp(lt / D)); aimC(cam, p.clone().add(V(lerp(1.4, 1.1, k), lerp(1.0, 0.95, k), lerp(2.6, 2.3, k))), p.clone().add(V(0.3, 0.8, 0)), 50); shake(cam, 0.012, lt);
-      const end = V(16, 0, 2), red = lt > tn;
-      fisher(novaHi, p, { rod: "star", expr: red ? "grimace" : "determined", armA: [-1.5, -0.4], armB: [1.4, 0.4], rodDir: V(0.35, 0.95, 0), bend: 1.0, pull: end, end, sag: 0, lw: 0.02, lineCol: red ? "#ff7a7a" : null, tint: STORMT, sweat: red ? 1 : 0, bounce: Math.sin(lt * 30) * 0.01 });
+      const k = ease(clamp(lt / D)), wide = lt >= dt && lt < tn, red = lt > tn, end = wide ? V(lerp(9, 6, sm(dt, dt + 0.3, lt)), 0, lerp(1, -3.5, sm(dt, dt + 0.3, lt))) : V(16, 0, 2);
+      if (wide) { aimC(cam, p.clone().add(V(-1.6, 2.0, 6.0)), p.clone().add(V(2.0, 0.6, -0.6)), 52); const l = lt - dt; splash(end, l % 0.5, 50, 3.5, 1.6, 61 + Math.floor(l / 0.5)); spray.done(); G.ring(0, end.x, end.z, t - l, 1.5); whipDraw(1 - eo(l / 0.15)); }
+      else aimC(cam, p.clone().add(V(lerp(1.4, 1.1, k), lerp(1.0, 0.95, k), lerp(2.6, 2.3, k))), p.clone().add(V(0.3, 0.8, 0)), 50);
+      shake(cam, 0.012, lt);
+      fisher(wide ? nova : novaHi, p, { rod: "star", expr: red ? "grimace" : "determined", armA: [-1.5, -0.4], armB: [1.4, 0.4], rodDir: V(0.35, 0.95, 0), bend: 1.0, pull: end, end, sag: 0, lw: 0.02, lineCol: red ? "#ff7a7a" : null, tint: STORMT, sweat: red ? 1 : 0, bounce: Math.sin(lt * 30) * 0.01 });
       if (red) kit.sweat(head(novaHi).add(V(0.25, 0.1, 0)), lt, 1);
-      const thrash = lt < dt; const z = thrash ? 0.5 + Math.sin(lt * 31) * 0.07 : lerp(0.3, 0.75, sm(tn, tn + 0.4, lt)), m = thrash ? 0.5 + Math.sin(lt * 4) * 0.05 : 0.88;
+      const thrash = lt < dt; const z = thrash ? 0.5 + Math.sin(lt * 31) * 0.07 : !red ? lerp(0.5, 0.15, sm(dt, dt + 0.25, lt)) : lerp(0.15, 0.75, sm(tn, tn + 0.4, lt)), m = thrash ? 0.5 + Math.sin(lt * 4) * 0.05 : 0.88;
       reelBar({ z, m, hz: 0.21, prog: 0.45 + lt * 0.03, strain: red ? 0.82 + Math.sin(lt * 20) * 0.08 : 0.35 + lt * 0.08, t: lt, in: !red, fishC: "#2a0e5a" }, sm(0.05, 0.3, lt), W - 280, H * 0.2, 1.2);
       if (thrash) inkAt("THRASH!", W * 0.32, H * 0.12, lt / 0.25, "#ff9f43", 100, -0.08 + Math.sin(lt * 30) * 0.03);
+      else if (!red) banner("DARTED!", "#ff9f43", lt - dt, H * 0.12, 130, tn - dt + 0.1);
       if (red) { inkAt("RED!", W * 0.3, H * 0.13, (lt - tn) / 0.25, "#ff4a5a", 140); }
       const fl = Math.max(0, 1 - Math.abs(lt - D * 0.85) / 0.12); G.setBolt(fl, V(-20, 70, -80), 13); flashL.intensity = fl * 3;
-      return R0({ capY: H * 0.84, post: dofTo(head(novaHi), 0.0003, 0.004) });
+      return R0({ capY: H * 0.84, post: wide ? {} : dofTo(head(novaHi), 0.0003, 0.004) });
     },
 
     // 19. She eased off... reeled... eased off... (slow motion: her face in the rain; on the bar she lets the marker drop,
@@ -452,7 +453,7 @@ export async function makeShots(renderer, tl) {
     slowmo(lt, sh, t) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), st = t * 0.25 + 40; G.setSpot("abyss", "storm"); G.view(false); G.tick(st);
       const p = rideBoat("abyss", st, 2.2); G.focus(p, 10); G.setRain(true, cam.position.clone(), st, 22); lampL.position.copy(boatOf("abyss").localToWorld(V(-0.4, 1.9, 0))); lampL.intensity = 6;
-      aimC(cam, p.clone().add(V(lerp(0.9, 0.75, k), lerp(1.0, 0.98, k), lerp(1.7, 1.35, k))), p.clone().add(V(0.15, 0.82, 0)), lerp(44, 38, k));
+      aimC(cam, p.clone().add(V(lerp(1.4, 1.2, k), lerp(1.0, 0.98, k), lerp(2.6, 2.2, k))), p.clone().add(V(0.25, 0.85, 0)), lerp(46, 42, k));
       const w1 = wordAt(sh, "s16", /^eased/i, 0.1), w2 = wordAt(sh, "s16", /^reeled/i, 0.45), w3 = wordAt(sh, "s16", /^eased/i, 0.8), w3b = (() => { const l = kit.line("s16"); const ws = l.words.filter((x) => /^eased/i.test(x.w)); return ws.length > 1 ? ws[1].t - sh.t0 : D * 0.8; })();
       const phase = lt < w2 ? 0 : lt < w3b ? 1 : 2, hold = phase === 1;
       const end = V(16, 0, 2);
@@ -468,10 +469,10 @@ export async function makeShots(renderer, tl) {
     up(lt, sh, t) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)); G.setSpot("abyss", "storm"); G.view(false); G.tick(t);
       const p = rideBoat("abyss", t, 2.2); rainOn(cam, t); lampL.position.copy(boatOf("abyss").localToWorld(V(-0.4, 1.9, 0))); lampL.intensity = 6;
-      const tt = 0.35 + lt * 0.95, p0 = V(12, -1.5, -5), v = V(-3.2, 11.5, 1.6); lev.visible = true; const sp = arcSp(p0, v, tt); lev.userData.pose((u) => { const q = sp(u); return [q[0], Math.max(q[1], -6), q[2]]; }, { R: 0.62, t, open: 1 }); G.focus(V(8, 4, -3), 20);
-      aimC(cam, p.clone().add(V(lerp(-3.4, -3.9, k), lerp(0.9, 0.8, k), lerp(3.4, 4.0, k))), V(lerp(7, 7.5, k), lerp(4.5, 6, k), -3), lerp(54, 58, k));
+      const tt = 0.2 + lt * 0.42, p0 = V(2.6, -1.5, -6.5), v = V(2.6, 9.5, 3.3); lev.visible = true; const sp = arcSp(p0, v, tt); lev.userData.pose((u) => { const q = sp(u); return [q[0], Math.max(q[1], -6), q[2]]; }, { R: 0.62, t, open: 1 }); G.focus(V(8, 4, -3), 20);
+      aimC(cam, p.clone().add(V(lerp(-3.0, -3.6, k), lerp(0.9, 0.7, k), lerp(4.4, 5.2, k))), V(lerp(4.4, 4.8, k), lerp(1.8, 2.4, k), -3.0), lerp(58, 60, k));
       fisher(nova, p, { rod: "star", expr: "shock", armA: [-1.6, -0.4], armB: [1.5, 0.4], rodDir: V(0.4, 0.95, -0.2), bend: 0.8, pull: V(...sp(0)), end: V(...sp(0)), sag: 0, lw: 0.02, tint: "#ffffff" });
-      splash(V(12, 0, -5), tt - 0.35, 220, 9, 4, 51, 2.2); spray.done(); G.ring(0, 12, -5, t - lt, 3); G.ring(1, 12, -5, t - lt + 0.3, 3);
+      splash(V(3.1, 0, -5.9), tt - 0.2, 220, 8, 4, 51, 2.2); spray.done(); G.ring(0, 3.1, -5.9, t - lt, 3); G.ring(1, 3.1, -5.9, t - lt + 0.3, 3);
       const fl = Math.max(0, 1 - Math.abs(lt - 0.35) / 0.2); G.setBolt(Math.max(fl, 0.0), V(-5, 80, -90), 17); flashL.intensity = 1.5 + fl * 3; G.amb.intensity = 0.5 + fl * 0.6;
       flash(0.4 * fl, "#e8f0ff"); speedLines(sm(0.05, 0.25, lt) * 0.8, lt, W / 2, H * 0.4, "#e0e8ff");
       return R0({ capY: H * 0.84, fx: { vignette: 0.25 } });
@@ -482,12 +483,12 @@ export async function makeShots(renderer, tl) {
     reveal(lt, sh, t) {
       const cam = use(G), D = sh.dur, k = ease(clamp(lt / D)), tw = wordAt(sh, "s18", /^twelve/i, 0.5); G.setSpot("abyss", "storm"); G.view(false); G.tick(t);
       const p = rideBoat("abyss", t, 1.4); rainOn(cam, t); lampL.position.copy(boatOf("abyss").localToWorld(V(-0.4, 1.9, 0))); lampL.intensity = 6;
-      const tt = 1.65 + lt * 0.12, p0 = V(12, -1.5, -5), v = V(-3.2, 11.5, 1.6); lev.visible = true; const sp = arcSp(p0, v, tt); lev.userData.pose((u) => { const q = sp(u); return [q[0], Math.max(q[1], -6), q[2]]; }, { R: 0.62, t, open: 1 }); const hd = V(...sp(0)); G.focus(hd, 20);
-      aimC(cam, p.clone().add(V(lerp(-1.6, -2.4, k), lerp(0.7, 0.6, k), lerp(5.2, 6.2, k))), hd.clone().lerp(p, 0.35).add(V(0, lerp(1.6, 2.3, k), 0)), 58);
+      const tt = 0.97 + lt * 0.06, p0 = V(2.6, -1.5, -6.5), v = V(2.6, 9.5, 3.3); lev.visible = true; const sp = arcSp(p0, v, tt); lev.userData.pose((u) => { const q = sp(u); return [q[0], Math.max(q[1], -6), q[2]]; }, { R: 0.62, t, open: 1 }); const hd = V(...sp(0)); G.focus(hd, 20);
+      aimC(cam, p.clone().add(V(lerp(-3.4, -3.8, k), lerp(0.5, 0.4, k), lerp(5.4, 6.0, k))), V(4.8, lerp(2.6, 2.8, k), -3.0), 62);
       fisher(nova, p, { rod: "star", expr: "laugh", armA: [-2.5, 0.1], armB: [2.5, 0.1], rodDir: V(0.3, 0.95, -0.1), bend: 0.5, pull: hd, end: hd, sag: 0, lw: 0.02, tint: "#ffffff", bounce: Math.abs(Math.sin(lt * 9)) * 0.05 });
       flashL.intensity = 2; G.amb.intensity = 0.6; flash(0.6 * (1 - lt / 0.25), "#ff9ad8");
-      card(sm(0.05, 0.3, lt), { ban: "NEW FISH!", name: "Void Leviathan", rar: "Mythic", rc: "#ff58b0", len: "12.50 m", kg: "4297 kg", y: H * 0.26 });
       if (lt > tw) kit.confetti(lt - tw, clamp((lt - tw) * 3) * 0.9);
+      card(sm(0.05, 0.3, lt), { ban: "NEW FISH!", name: "Void Leviathan", rar: "Mythic", rc: "#ff58b0", len: "12.50 m", kg: "4297 kg", y: H * 0.2 });
       return R0({ capY: H * 0.84 });
     },
 
@@ -495,16 +496,16 @@ export async function makeShots(renderer, tl) {
     // others crowding in behind her, jaws on the floor; a marshmallow catching fire)
     twist(lt, sh, t) {
       const cam = use(camp), D = sh.dur, k = ease(clamp(lt / D)), fb = wordAt(sh, "s19", /^fish/i, 0.6) - 0.1; camp.tick(t); lapScr.aq(t);
-      const lap = camp.laptop; lap.position.set(0, 0.52, 1.35); lap.rotation.y = Math.PI; camp.lid.rotation.x = -0.2; camp.scrGlow.intensity = 1.5;
+      const lap = camp.laptop; lap.position.set(0, 0.5, 2.08); lap.rotation.y = 0; camp.lid.rotation.x = -0.2; camp.scrGlow.intensity = 0.35;
       const sc = lap.localToWorld(V(0, 0.16, -0.12));
       const back = sm(fb + 0.15, D, lt);
-      aimC(cam, sc.clone().add(V(lerp(0.0, 0.25, back), lerp(0.02, 0.45, back), lerp(-0.62, -2.0, back))), sc.clone().add(V(0, lerp(0, 0.38, back), 0)), lerp(40, 44, back));
+      aimC(cam, sc.clone().add(V(lerp(0.0, 0.2, back), lerp(0.1, 0.75, back), lerp(0.98, 3.0, back))), sc.clone().add(V(0, lerp(0.02, 0.42, back), lerp(0, -0.6, back))), lerp(40, 44, back));
       P(nova, { pos: V(0, 0, 1.75), sit: 0.42, dir: -1, expr: "smug", armA: [0.6, 0.9], armB: [0.6, 0.9], look: [0, 0.3], tint: "#ffd8b0" });
-      const jaw = lt > fb + 0.35; [[V(-0.62, 0, 2.05), 1], [V(0.6, 0, 2.1), -1], [V(0.05, 0, 2.45), 1]].forEach(([q, d], i) => P(pals[i], { pos: q, dir: d, expr: jaw ? "shock" : "surprised", look: [0, -0.4], armA: jaw ? [2.6, 0.3] : [0.5, 0.6], armB: jaw ? [2.5, 0.3] : [0.5, 0.6], tint: "#ffd8b0", bounce: jaw ? Math.abs(Math.sin(lt * 10 + i)) * 0.02 : 0 }));
+      const jaw = lt > fb + 0.35; [[V(-0.58, 0, 1.3), 1], [V(0.6, 0, 1.3), -1]].forEach(([q, d], i) => P(pals[i], { pos: q, dir: d, expr: jaw ? "shock" : "surprised", look: [0, -0.4], armA: jaw ? [2.6, 0.3] : [0.5, 0.6], armB: jaw ? [2.5, 0.3] : [0.5, 0.6], tint: "#ffd8b0", bounce: jaw ? Math.abs(Math.sin(lt * 10 + i)) * 0.02 : 0 }));
       // a forgotten marshmallow, on fire
-      const s0 = sticks[0]; s0.visible = true; s0.position.set(0.55, 0.3, 1.9); s0.rotation.set(0.9, 0, 0.3); s0.userData.m.material.color.set(jaw ? "#2a1a12" : "#fff8f0");
-      if (back > 0.3) label(sc.clone().add(V(0, 0.2, 0)), "FISH BOWL", (back - 0.3) * 3, "#9ef0ff", 70, 0, -60);
-      if (jaw && back > 0.5) label(V(0.6, 1.6, 2.1), "WHAT?!", (lt - fb - 0.5) / 0.3, "#ffd23f", 90, 60, -80);
+      const s0 = sticks[0]; s0.visible = true; s0.position.set(0.55, 0.3, 1.5); s0.rotation.set(0.9, 0, 0.3); s0.userData.m.material.color.set(jaw ? "#2a1a12" : "#fff8f0");
+      inkAt("FISH BOWL", W / 2, H * 0.12, (lt - fb) / 0.3 * (jaw ? 0 : 1), "#9ef0ff", 110);
+      if (jaw) inkAt("WHAT?!", W / 2, H * 0.12, (lt - fb - 0.4) / 0.3, "#ffd23f", 120, 0.05);
       return R0({ capY: H * 0.85, exposure: 1.05 });
     },
   };

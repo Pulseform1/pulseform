@@ -109,9 +109,9 @@
   {
    "id": "s8",
    "who": "N",
-   "text": "Gold card. Eighty three overall.",
+   "text": "Eighty three overall. Gold card!",
    "shot": "card",
-   "cap": "Gold card. Eighty-three overall.",
+   "cap": "Eighty-three overall. Gold card!",
    "gap": 0.1,
    "mood": "",
    "prompt": ""

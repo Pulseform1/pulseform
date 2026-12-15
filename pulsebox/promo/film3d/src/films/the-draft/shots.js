@@ -57,6 +57,7 @@ export async function makeShots(renderer, tl) {
 
   // the gym: the bench (seat top 0.49 at z 6.1), Nate sits at x -0.8 with the cast out along the bench
   const BX = -0.8, BZ = 6.02, SIT = 0.49;
+  const BHEAD = V(BX, SIT + NATES.bh + NATES.headR * 0.62, BZ);
   const benchNate = (o = {}) => P(o.hi ? nateHi : nate, { pos: V(BX, 0, BZ), sit: SIT, cast: true, castOut: true, dir: 1, armA: [0.5, 0.6], armB: [0.4, 0.5], expr: "bored", ...o });
   const crutchesAt = (x = -1.55, z = 6.38, rz = 0.16) => { G.crutches.visible = true; G.crutches.position.set(x, 0, z); G.crutches.rotation.set(0, 0, rz); };
   // a bit of game on the court behind: two Comets, two Hawks, the ball moving between them
@@ -69,9 +70,12 @@ export async function makeShots(renderer, tl) {
 
   // the living room: the couch seat top ~0.51; Nate sits at x -0.4, z -1.95, cast out along the couch; the lap desk on his lap
   const NX = -0.45, NZ = -1.95, NSIT = 0.5;
+  const NHEAD = V(NX, NSIT + NATES.bh + NATES.headR * 0.62, NZ);
   const couchNate = (o = {}) => P(o.hi ? nateHi : nate, { pos: V(NX, 0, NZ), sit: NSIT, cast: true, castOut: true, dir: 1, armA: [0.9, 1.0], armB: [0.9, 1.0], expr: "neutral", ...o });
   const deskOn = (on = true, open = 1) => { D.desk.visible = on; D.desk.position.set(NX + 0.02, 0.62, NZ + 0.32); D.laptop.scale.setScalar(0.72); D.laptop.userData.set(open, 1); D.stool.visible = false; };
 
+  // finals night: the team round Nate on the couch (one on the couch, one standing at each side, Coach on the right)
+  const watchers = (lt, ex, o) => [[mates[0], V(0.55, 0, -2.0), 0.5, -1], [mates[1], V(-0.95, 0, -1.6), 0, 1], [coach, V(1.05, 0, -1.4), 0, -1]].forEach(([c, p, sit, dir], i) => P(c, { pos: p, sit, dir, expr: ex[i], ...o(i) }));
   // the game's seasons, for the review screen (three straight losses to start, the real team's start too)
   const S1 = { n: 1, club: "Harbor City", step: 0.28, games: [{ w: 0, a: 98, b: 104, vs: "Port Royal" }, { w: 0, a: 101, b: 112, vs: "Bayside" }, { w: 0, a: 95, b: 99, vs: "Ironwood" }, { w: 1, a: 114, b: 93, vs: "Summit" }, { w: 0, a: 102, b: 108, vs: "Capital" }, { w: 1, a: 109, b: 96, vs: "Redwood" }] };
   const BAR = { type: "bar", title: "FINALS · GAME 7", sub: "Stop the bar in the zone to win the title. Dead centre is Finals MVP.", how: "Stop the bar in the green. Dead centre is perfect.", zc: 0.5, zw: 0.17, words: { perfect: "FINALS MVP!", hit: "CHAMPIONS!", miss: "SO CLOSE. RUNNER-UP." }, jb: { a: 98, b: 99, c: "Q4", k: "0:02" } };
@@ -91,7 +95,7 @@ export async function makeShots(renderer, tl) {
       courtPlay(lt, { z: 0.6 });
       G.update(t, { cheer: 0.2, ball: gymBall(V(Math.sin(lt * 0.9) * 3 - 1, 0.35 + Math.abs(Math.sin(lt * 7)) * 0.6, 0.6), lt * 8), net: [0, 0] });
       const wD = wordAt(sh, "h1", /^day/i, 0.6);
-      label(seatHead(nateHi, SIT).add(V(0, 0.55, 0)), "NATE", (lt - 0.35) / 0.5, "#ffb02e", 84);
+      label(BHEAD.clone().add(V(0, 0.55, 0)), "NATE", (lt - 0.35) / 0.5, "#ffb02e", 84);
       stamp("DAY 1", W * 0.5, H * 0.2, (lt - wD) / 0.4, "#ffffff", 150);
       return R0({ capY: H * 0.8, post: dofTo(p0, 0.0007, 0.006) });
     },
@@ -106,15 +110,15 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(-0.15 + i * 0.12, 1.15, 10.2 - i * 0.3), V(-0.5, 0.92, 5.6), 36); hand(cam, 0.02, lt);
       courtPlay(lt + i * 5, { z: 0.6 });
       let bp = V(Math.sin(lt * 0.9) * 3 - 1, 0.35 + Math.abs(Math.sin(lt * 7)) * 0.6, 0.6), hitK = 0;
-      if (i === 2) { const hb = D0 * 0.78, hp = seatHead(nate, SIT).add(V(0.02, 0.18, 0)), a = clamp((lt - (hb - 0.55)) / 0.55), b = lt - hb;
+      if (i === 2) { const hb = D0 * 0.78, hp = BHEAD.clone().add(V(0.02, 0.18, 0)), a = clamp((lt - (hb - 0.55)) / 0.55), b = lt - hb;
         if (b < 0) { const s0 = V(2.5, 1.6, 1.4); bp = s0.clone().lerp(hp, a); bp.y += Math.sin(a * Math.PI) * 0.8; }
         else { bp = hp.clone().add(V(0.9 * b, 1.6 * b - 4.9 * b * b, 0.8 * b)); hitK = 1; } }
       const hb = D0 * 0.78, hitA = lt - (cut[2] + 0) >= 0 && i === 2 ? lt - hb : -1;
       benchNate({ expr: hitA >= 0 ? "shock" : ex[i], look: i === 1 ? [0, -0.3] : [-0.3, 0], armA: i === 0 ? [0.2, 2.2] : [0.35, 0.5], armB: [0.3, 0.5], tilt: hitA >= 0 ? -0.15 * Math.exp(-hitA * 4) * Math.sin(hitA * 30) : 0, wobble: hitA >= 0 ? 1 : 0 });
       G.update(t, { cheer: 0.25, ball: gymBall(bp, lt * 10) });
       if (!(i === 2 && hitA >= -0.1)) stamp(games[i], W * 0.5, H * 0.17, l / 0.3, "#ffffff", 120);
-      if (i === 1) kit.zzz && kit.zzz(seatHead(nate, SIT).add(V(0.45, 0.15, 0)), lt);
-      if (hitA >= 0) { kit.mark(seatHead(nate, SIT).add(V(0.25, 0.4, 0)), "BONK!", hitA / 0.6, "#ffd23f", 150); kit.burst(seatHead(nate, SIT).add(V(0, 0.25, 0)), hitA / 0.5); if (hitA < 0.25) shake(cam, 0.04 * (1 - hitA / 0.25), lt); }
+      if (i === 1) kit.zzz && kit.zzz(BHEAD.clone().add(V(0.45, 0.15, 0)), lt);
+      if (hitA >= 0) { kit.mark(BHEAD.clone().add(V(0.25, 0.4, 0)), "BONK!", hitA / 0.6, "#ffd23f", 150); kit.burst(BHEAD.clone().add(V(0, 0.25, 0)), hitA / 0.5); if (hitA < 0.25) shake(cam, 0.04 * (1 - hitA / 0.25), lt); }
       return R0({ capY: H * 0.8 });
     },
 
@@ -129,7 +133,7 @@ export async function makeShots(renderer, tl) {
       couchNate({ hi: true, expr: lt > wL - 0.2 ? "grin" : "determined", look: [0, -0.15], armA: [0.95, 0.9], armB: [0.95, 0.9] });
       label(V(NX + 0.3, 1.55, NZ + 0.3), "LEGEND MAKER", (lt - wL) / 0.5, "#ffd23f", 96);
       label(V(NX + 0.3, 1.4, NZ + 0.3), "ON PULSEBOX", (lt - wP) / 0.5, "#ffffff", 64);
-      return R0({ capY: H * 0.82, post: dofTo(seatHead(nateHi, NSIT), 0.0008, 0.007), exposure: 0.95 });
+      return R0({ capY: H * 0.82, post: dofTo(NHEAD.clone(), 0.0008, 0.007), exposure: 0.95 });
     },
 
     // 4. Create a legend. Hoops. Nate the Great. Number seven. (CREATE YOUR LEGEND: the HOOPS tab, the name typed in, the
@@ -147,7 +151,7 @@ export async function makeShots(renderer, tl) {
       const D0 = sh.dur, wM = wordAt(sh, "s3", /^mohawk/i, 0.1), wO = wordAt(sh, "s3", /^obviously/i, 0.5), cutT = wO - 0.08;
       if (lt < cutT) { use(D); D.update(t, {}); insert((g) => lookScreen(g, t, { chars: 14, num: 7, hair: lt > wM + 0.1 ? 6 : 1, hairPop: lt > wM + 0.1 ? (lt - wM - 0.1) / 0.35 : 0 })); return IN(); }
       const cam = use(D), l = lt - cutT; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 }); lap((g) => lookScreen(g, t, { chars: 14, num: 7, hair: 6 }));
-      const hp = seatHead(nateHi, NSIT);
+      const hp = NHEAD.clone();
       aim(cam, hp.clone().add(V(lerp(0.4, 0.3, ease(clamp(l / 1.2))), 0.15, lerp(2.3, 2.1, ease(clamp(l / 1.2))))), hp.clone().add(V(0.05, -0.12, 0)), 34);
       couchNate({ hi: true, expr: "smug", look: [0.5, 0.1], armA: [2.75, 1.05], armB: [0.95, 0.9], tilt: 0.06 });
       kit.sparkle(hp.clone().add(V(0, 0.2, 0)), lt, sm(0, 0.3, l), 170);
@@ -176,18 +180,21 @@ export async function makeShots(renderer, tl) {
     shoot(lt, sh, t) {
       use(D); D.update(t, {});
       const w94 = wordAt(sh, "s6", /^ninety/i, 0.4), fill = [w94 - 0.05], slots = [null, null, null, null, null, null], end = sh.dur;
-      for (let i = 1; i < 6; i++) fill.push(lerp(w94 + 0.9, end - 0.15, (i - 1) / 4));
+      for (let i = 1; i < 6; i++) fill.push(1e9);
       let fl = null; fill.forEach((ft, i) => { if (lt >= ft) { slots[i] = SLOTS[i]; fl = { i, k: (lt - ft) / 0.5 }; } });
       insert((g) => draftScreen(g, t, { mode: lt < fill[0] ? "pro" : slots.every((x) => x != null) ? "done" : "spin", pick: lt < fill[0] ? 0 : null, slots, flash: fl }));
-      if (lt > w94 && lt < w94 + 1.1) stamp("94!", W * 0.5, H * 0.478, (lt - w94) / 0.35, "#ffd23f", 150, -0.08);
+      if (lt > w94) stamp("94!", W * 0.28, H * 0.49, (lt - w94) / 0.35, "#ffd23f", 120, -0.08);
       return IN();
     },
 
     // 9. Signature trait: Iron Man. Half the injuries. (CHOOSE A SIGNATURE TRAIT: IRON MAN; REVEAL YOUR CARD)
     trait(lt, sh, t) {
       use(D); D.update(t, {});
-      const wI = wordAt(sh, "s7", /^iron/i, 0.45);
-      insert((g) => traitScreen(g, t, { pick: lt > wI ? "iron" : null, pickK: (lt - wI) / 0.4, press: lt > sh.dur - 0.25 }));
+      const wI = wordAt(sh, "s7", /^iron/i, 0.45), D0 = sh.dur;
+      if (lt < 0.6) { const slots = SLOTS.map((v, i) => (i === 0 || lt >= (i - 1) * 0.1 ? v : null)), last = slots.filter((x) => x != null).length - 1;
+        insert((g) => draftScreen(g, t, { mode: last === 5 ? "done" : "spin", slots, flash: last > 0 ? { i: last, k: (lt - (last - 1) * 0.1) / 0.3 } : null })); return IN(); }
+      if (lt > D0 - 0.5) { insert((g) => cardScreen(g, t, 0.6 + (lt - (D0 - 0.5)))); return IN(); }
+      insert((g) => traitScreen(g, t, { pick: lt > wI ? "iron" : null, pickK: (lt - wI) / 0.4, press: lt > D0 - 0.75 }));
       return IN();
     },
 
@@ -195,7 +202,7 @@ export async function makeShots(renderer, tl) {
     // to 83, GOLD CARD slams down, IRON MAN, START CAREER)
     card(lt, sh, t) {
       use(D); D.update(t, {});
-      const e = 0.75 + lt * 1.15;
+      const wG = wordAt(sh, "s8", /^gold/i, 0.6), hold = Math.max(0.8, wG - 0.1), e = lt < 0.8 ? 1.1 + lt : lt < hold ? 1.9 : 1.9 + (lt - hold);
       insert((g) => cardScreen(g, t, e));
       return IN();
     },
@@ -206,10 +213,10 @@ export async function makeShots(renderer, tl) {
       const wHis = wordAt(sh, "s9", /^his/i, 0.7), cutT = wHis - 0.1;
       if (lt < cutT) { use(D); D.update(t, {}); const e = lt * 1.25; insert((g) => draftNight(g, t, e, { pick: 7, nameAt: Math.min(2.2, cutT * 1.25 - 0.6) })); return IN(); }
       const cam = use(D), l = lt - cutT; D.focus(V(0, 0, -1.5), 4); deskOn(false); D.update(t, { glow: 0.4 });
-      const hp = seatHead(nateHi, NSIT);
+      const hp = NHEAD.clone();
       aim(cam, hp.clone().add(V(0.25, -0.1, lerp(2.5, 2.2, ease(clamp(l / 1))))), hp.clone().add(V(0.12, -0.3, 0)), 38);
       couchNate({ hi: true, expr: "shock", look: [0.2, -0.5], armA: [0.5, 2.2], armB: [0.55, 2.1] });
-      label(hp.clone().add(V(0.0, -0.55, 0.2)), "#7", l / 0.35, "#ffd23f", 150, 260, -40);
+      label(hp.clone().add(V(0.0, -0.5, 0.2)), "#7", l / 0.35, "#ffd23f", 150, 0, -10);
       kit.burst(hp.clone().add(V(0, -0.4, 0)), l / 0.5);
       return R0({ capY: H * 0.82, post: dofTo(hp, 0.0009, 0.008), exposure: 0.95 });
     },
@@ -222,10 +229,10 @@ export async function makeShots(renderer, tl) {
       const cutT = 0;
       const cam = use(D), l = lt - cutT; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 });
       lap((g) => mgScreen(g, t, { ...MASH, m: 0.45 }));
-      const hp = seatHead(nateHi, NSIT); aim(cam, hp.clone().add(V(0.1, 0.1, lerp(2.3, 2.0, ease(clamp(l / 1.5))))), hp.clone().add(V(0.05, -0.12, 0)), 34);
+      const hp = NHEAD.clone(); aim(cam, hp.clone().add(V(0.1, 0.45, lerp(2.3, 2.0, ease(clamp(l / 1.5))))), hp.clone().add(V(0.05, -0.05, 0)), 34);
       const wHu = wordAt(sh, "s11", /^hurt/i, 0.8);
       couchNate({ hi: true, expr: lt > wHu ? "frown" : "neutral", look: lt > wHu ? [0, 0] : [0.3, -0.3], armA: [0.9, 1.0], armB: [0.9, 1.0] });
-      if (lt > wHu) label(hp.clone().add(V(0, 0.55, 0)), "SERIOUSLY?!", (lt - wHu - 0.15) / 0.4, "#ff8a8a", 90);
+      if (lt > wHu) stamp("SERIOUSLY?!", W * 0.5, H * 0.13, (lt - wHu - 0.15) / 0.4, "#ff8a8a", 110);
       return R0({ capY: H * 0.82, post: dofTo(hp, 0.0009, 0.008), exposure: 0.95 });
     },
 
@@ -234,7 +241,7 @@ export async function makeShots(renderer, tl) {
       const D0 = sh.dur, cut = D0 * 0.5;
       if (lt < cut) { use(D); D.update(t, {}); insert((g) => mgScreen(g, t, { ...MASH, m: 0.45 + lt * 0.12 + Math.sin(lt * 30) * 0.01, tt: lt })); return IN(); }
       const cam = use(D), l = lt - cut; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 }); lap((g) => mgScreen(g, t, { ...MASH, m: 0.6 + l * 0.15, tt: cut + l }));
-      const hp = seatHead(nate, NSIT); aim(cam, V(NX + 0.35, 1.0, NZ + 2.05), V(NX + 0.25, 0.78, NZ), 40); shake(cam, 0.006, lt);
+      const hp = NHEAD.clone(); aim(cam, V(NX + 0.35, 1.0, NZ + 2.05), V(NX + 0.25, 0.78, NZ), 40); shake(cam, 0.006, lt);
       couchNate({ expr: "determined", look: [0, -0.4], armA: [1.05 + Math.sin(lt * 40) * 0.25, 0.8], armB: [1.05 + Math.cos(lt * 43) * 0.25, 0.8], bounce: Math.abs(Math.sin(lt * 20)) * 0.4, sweat: 1 });
       kit.sweat(hp.clone().add(V(0.25, 0.1, 0)), lt, 1);
       label(V(NX + 0.05, 1.5, NZ + 0.3), "TAP! TAP! TAP!", l / 0.3, "#ffffff", 84);
@@ -246,14 +253,14 @@ export async function makeShots(renderer, tl) {
     // the Comets win, the whole bench jumps, Nate waves a crutch; five Ws)
     rise(lt, sh, t) {
       const wAnd = wordAt(sh, "s13", /^and/i, 0.45), cutT = wAnd - 0.05;
-      if (lt < cutT) { use(D); D.update(t, {}); insert((g) => mgScreen(g, t, { ...MASH, m: 1, res: "perfect", rt: lt + 0.1, toast: { t: "Back to full strength!", k: (lt - 0.35) } })); return IN(); }
+      if (lt < cutT) { use(D); D.update(t, {}); insert((g) => mgScreen(g, t, { ...MASH, noReplay: true, m: 1, res: "perfect", rt: lt + 0.1, toast: { t: "Back to full strength!", k: (lt - 0.35) } })); return IN(); }
       const cam = use(G), l = lt - cutT, D0 = sh.dur - cutT, k = ease(clamp(l / D0)); G.focus(V(0, 0, 4), 14);
       G.setBoard({ h: 58, g: 41, per: 4, clock: "0:00", hotH: true });
-      aim(cam, V(lerp(0.4, 0.8, k), 1.05, 8.4), V(-0.4, 1.0, 5.4), 40); hand(cam, 0.02, lt); crutchesAt(-2.2, 6.4, 0.2);
+      aim(cam, V(lerp(-0.4, -0.1, k), 1.45, 11.3), V(-0.3, 1.05, 5.6), 40); hand(cam, 0.02, lt); crutchesAt(-1.55, 6.38, 0.16);
       [0, 1, 2, 3].forEach((i) => P(mates[i], { pos: V([-2.6, 0.6, 1.4, 2.3][i], 0, 5.55 - (i % 2) * 0.35), bounce: Math.abs(Math.sin(t * 9 + i)) * 1, armA: [2.6, 0.3], armB: [2.7, 0.2], expr: i % 2 ? "laugh" : "grin", dir: i < 1 ? 1 : -1 }));
       benchNate({ expr: "laugh", armA: [2.5 + Math.sin(t * 8) * 0.2, 0.2], armB: [0.4, 0.5], look: [0, 0.2] });
       G.update(t, { cheer: 1, ball: null });
-      for (let i = 0; i < 5; i++) stamp("W", W * (0.18 + i * 0.16), H * 0.17, (l - 0.15 - i * 0.16) / 0.3, "#3ddc84", 140, -0.04 + (i % 2) * 0.08);
+      for (let i = 0; i < 5; i++) stamp("W", W * (0.18 + i * 0.16), H * 0.3, (l - 0.15 - i * 0.16) / 0.3, "#3ddc84", 140, -0.04 + (i % 2) * 0.08);
       return R0({ capY: H * 0.82 });
     },
 
@@ -261,11 +268,11 @@ export async function makeShots(renderer, tl) {
     door(lt, sh, t) {
       const cam = use(D), D0 = sh.dur, k = ease(clamp(lt / D0)); D.focus(V(1, 0, -1.5), 5); deskOn(true, 1); D.update(t, { door: 0, glow: 1 });
       lap((g) => mgScreen(g, t, { ...BAR, pos: barPos(t) }));
-      aim(cam, V(lerp(1.2, 1.5, k), 1.25, 2.2), V(lerp(0.6, 1.4, k), 0.95, -2.2), 42); hand(cam, 0.015, lt);
-      const wB = wordAt(sh, "s14", /^doorbell/i, 0.7);
+      const wB = wordAt(sh, "s14", /^doorbell/i, 0.7), pn = ease(clamp((lt - wB + 0.35) / 0.5));
+      aim(cam, V(lerp(-0.1, 2.0, pn), 1.4, lerp(1.6, 1.9, pn)), V(lerp(-0.25, 2.9, pn), lerp(0.95, 1.4, pn), lerp(-1.9, -2.6, pn)), 42); hand(cam, 0.015, lt);
       couchNate({ expr: lt > wB ? "surprised" : "determined", look: lt > wB ? [0.9, 0.1] : [0, -0.3] });
-      banner("FINALS NIGHT", "#ffd23f", lt - 0.2, H * 0.2, 110, wB);
-      if (lt > wB) { label(V(3.05, 2.45, -2.7), "DING DONG!", (lt - wB) / 0.35, "#ffd23f", 96); kit.lines && kit.lines(V(3.05, 1.6, -2.7), lt, 1); }
+      banner("FINALS NIGHT", "#ffd23f", lt - 0.2, H * 0.17, 110, wB);
+      if (lt > wB) { label(V(2.75, 2.35, -2.6), "DING DONG!", (lt - wB) / 0.35, "#ffd23f", 96); kit.lines && kit.lines(V(3.05, 1.6, -2.7), lt, 1); }
       return R0({ capY: H * 0.82, exposure: 0.95 });
     },
 
@@ -280,8 +287,8 @@ export async function makeShots(renderer, tl) {
       const who = [mates[0], mates[1], coach, mates[2], mates[3]];
       who.forEach((c, i) => { const a = clamp((lt - 0.15 - i * 0.2) / 0.9), from = V(3.05, 0, -2.75), to = V(0.35 + i * 0.42, 0, -1.55 + (i % 2) * 0.25);
         P(c, { pos: from.clone().lerp(to, eo(a)), walk: lt * 1.8 + i, amt: a < 1 ? 1 : 0, dir: -1, expr: i === 2 ? "grin" : "laugh", armA: [0.8, 0.6], armB: i === 1 ? [2.2, 0.3] : i === 0 ? [0.9, 1.2] : [0.6, 0.5],
-          props: i === 1 ? { B: "placard" } : i === 0 ? { B: "popcorn" } : {}, placard: "GO NATE!", placardC: ORANGE, bounce: a >= 1 ? Math.abs(Math.sin(t * 6 + i)) * 0.3 : 0 }); });
-      label(V(1.4, 2.25, -1.4), "THE COMETS", (lt - 0.8) / 0.5, ORANGE, 96);
+          props: i === 1 && a >= 1 ? { B: "placard" } : i === 0 ? { B: "popcorn" } : {}, placard: "GO NATE!", placardC: ORANGE, bounce: a >= 1 ? Math.abs(Math.sin(t * 6 + i)) * 0.3 : 0, ...(i === 1 && a >= 1 ? { dir: 1 } : {}) }); });
+      label(V(1.25, 2.1, -1.4), "THE COMETS", (lt - 0.8) / 0.5, ORANGE, 84);
       return R0({ capY: H * 0.84, exposure: 0.95 });
     },
 
@@ -292,10 +299,9 @@ export async function makeShots(renderer, tl) {
       const slow = (tt) => { const ts = D0 - 0.9; return tt < ts ? tt : ts + (tt - ts) * 0.35; }, pos = barPos(slow(lt) + 0.4);
       if (lt < c1 || lt >= c2) { use(D); D.update(t, {}); insert((g) => mgScreen(g, t, { ...BAR, pos })); if (lt >= c2) speed(0.35 * sm(c2, D0, lt), "#ffd23f"); return IN(); }
       const cam = use(D), l = lt - c1; D.focus(V(0.3, 0, -1.6), 4); deskOn(true, 1); D.update(t, { glow: 1, door: 1 }); lap((g) => mgScreen(g, t, { ...BAR, pos }));
-      aim(cam, V(lerp(0.05, -0.1, l), 1.15, -0.45), V(0.1, 0.95, -1.95), 50);
+      aim(cam, V(lerp(0.2, 0.1, l), 1.85, lerp(1.9, 1.6, l)), V(0.05, 0.9, -1.75), 54);
       couchNate({ hi: true, expr: "worried", look: [0, -0.4], sweat: 1 });
-      const who = [mates[0], mates[1], coach, mates[2], mates[3]];
-      who.forEach((c, i) => P(c, { pos: V(-1.05 + i * 0.52 + (i === 2 ? 0.1 : 0), 0, -2.85 + (i % 2) * 0.08), expr: ["worried", "grimace", "worried", "shock", "grimace"][i], look: [0, -0.4], armA: [0.4, 1.8], armB: [0.4, 1.8], sweat: 1, crouch: i === 2 ? 0 : 0 }));
+      watchers(lt, ["worried", "grimace", "worried"], (i) => ({ armA: [0.4, 1.8], armB: [0.4, 1.8], sweat: 1, look: [i === 1 ? 0.6 : -0.6, -0.4] }));
       return R0({ capY: H * 0.84, exposure: 0.95 });
     },
 
@@ -304,10 +310,9 @@ export async function makeShots(renderer, tl) {
       const D0 = sh.dur, cut = Math.min(0.7, D0 * 0.45);
       if (lt < cut) { use(D); D.update(t, {}); insert((g) => mgScreen(g, t, { ...BAR, pos: 0.5, res: "perfect", rt: lt + 0.15 })); return IN(); }
       const cam = use(D), l = lt - cut; D.focus(V(0.3, 0, -1.6), 4); deskOn(true, 1); D.update(t, { glow: 1, door: 1 }); lap((g) => mgScreen(g, t, { ...BAR, pos: 0.5, res: "perfect", rt: 1 }));
-      aim(cam, V(0.2, 1.25, 1.3), V(0.0, 1.05, -2.2), 46); shake(cam, 0.02 * Math.exp(-l * 3), lt);
-      couchNate({ expr: "laugh", armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(t * 9)) * 0.3, look: [0, 0.3] });
-      const who = [mates[0], mates[1], coach, mates[2], mates[3]];
-      who.forEach((c, i) => P(c, { pos: V(-1.05 + i * 0.52, 0, -2.8 + (i % 2) * 0.08), expr: ["laugh", "grin", "laugh", "grin", "laugh"][i], armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(t * 10 + i)) * 0.9 }));
+      aim(cam, V(0.15, 1.85, 1.75), V(0.05, 0.95, -1.75), 54); shake(cam, 0.02 * Math.exp(-l * 3), lt);
+      couchNate({ hi: true, expr: "laugh", armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(t * 9)) * 0.3, look: [0, 0.3] });
+      watchers(lt, ["laugh", "grin", "laugh"], (i) => ({ armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(t * 10 + i)) * 0.9 }));
       kit.confetti(l, 1);
       return R0({ capY: H * 0.84, exposure: 0.95 });
     },
@@ -316,12 +321,12 @@ export async function makeShots(renderer, tl) {
     castoff(lt, sh, t) {
       const cam = use(G), D0 = sh.dur, cut = D0 * 0.45, l = lt - cut; G.focus(V(0, 0, 4), 14); G.setBoard({ h: 0, g: 0, per: 1, clock: "8:00" });
       G.update(t, { cheer: 0.1, ball: null });
-      if (lt < cut) { aim(cam, V(0.3, 0.75, 7.6), V(-0.3, 0.6, 6.0), 36); crutchesAt(); benchNate({ expr: "determined", look: [0.4, -0.3] }); banner("A WEEK LATER", "#ffffff", lt - 0.05, H * 0.2, 100, cut + 0.2); return R0({ capY: H * 0.8 }); }
+      if (lt < cut) { aim(cam, V(-0.3, 1.1, 9.8), V(-0.5, 0.85, 5.8), 36); crutchesAt(); benchNate({ expr: "determined", look: [0.4, -0.3] }); banner("A WEEK LATER", "#ffffff", lt - 0.05, H * 0.2, 100, cut + 0.2); return R0({ capY: H * 0.8 }); }
       G.crutches.visible = false;
       const p = V(-0.2, 0, 4.6);
-      aim(cam, V(0.4, 0.95, 7.9), V(-0.2, 0.7, 4.6), 36);
+      aim(cam, V(-0.1, 1.05, 9.2), V(-0.2, 0.85, 4.6), 36);
       P(nate, { pos: p.clone().add(V(0, Math.abs(Math.sin(l * 7)) * 0.18, 0)), expr: "laugh", armA: [2.5, 0.3], armB: [2.6, 0.2], walk: l * 2, amt: 0.6, dir: 1 });
-      label(p.clone().add(V(0, 1.75, 0)), "CAST: OFF!", l / 0.4, "#3ddc84", 104);
+      label(p.clone().add(V(0, 1.4, 0)), "CAST: OFF!", l / 0.4, "#3ddc84", 104);
       kit.sparkle(p.clone().add(V(0.15, 0.25, 0)), lt, 1, 150);
       return R0({ capY: H * 0.82 });
     },
@@ -332,14 +337,14 @@ export async function makeShots(renderer, tl) {
       const cam = use(G), D0 = sh.dur, wC = wordAt(sh, "s19", /^coach/i, 0.6), cutT = wC - 0.1; G.focus(V(0, 0, 4), 14);
       G.setBoard({ h: 40, g: 42, per: 4, clock: "0:04", clockC: "#ff3a2a" }); G.crutches.visible = false;
       G.update(t, { cheer: 0.5, ball: null });
-      if (lt < cutT) { const k = ease(clamp(lt / cutT)); aim(cam, V(0, lerp(4.6, 5.0, k), lerp(-2.2, -3.4, k)), V(0, 6.0, -11), 38); banner("REAL FINAL", "#ffd23f", lt - 0.05, H * 0.66, 110, cutT); return R0({ capY: H * 0.85 }); }
+      if (lt < cutT) { const k = ease(clamp(lt / cutT)); aim(cam, V(0, lerp(4.9, 5.2, k), lerp(0.5, -1.2, k)), V(0, 6.0, -11), 36); banner("REAL FINAL", "#ffd23f", lt - 0.05, H * 0.74, 120, cutT); return R0({ capY: H * 0.85 }); }
       const l = lt - cutT, k = ease(clamp(l / (D0 - cutT)));
-      aim(cam, V(lerp(0.9, 0.7, k), 1.15, 9.0 - 0.6), V(-0.3, 1.0, 5.3), 40);
-      P(coach, { pos: V(0.9, 0, 5.0), dir: -1, expr: "determined", armA: [0.4, 0.4], armB: [1.6, 0.1], look: [-0.6, -0.1] });
+      aim(cam, V(lerp(-0.1, -0.3, k), 1.35, lerp(11.0, 10.4, k)), V(-0.3, 1.0, 5.4), 40);
+      P(coach, { pos: V(0.55, 0, 5.0), dir: -1, expr: "determined", armA: [0.4, 0.4], armB: [1.6, 0.1], look: [-0.6, -0.1] });
       const up = sm(0.35, 0.8, l);
       if (up < 0.5) benchNate({ expr: "surprised", look: [0.6, 0] }); else P(nate, { pos: V(BX, 0, BZ), expr: "determined", armA: [0.3, 0.3], armB: [0.3, 0.3], dir: 1 });
-      [0, 2].forEach((i, j) => P(mates[i], { pos: V([-2.4, 0.2][j], 0, 6.02), sit: SIT, expr: "grin", armA: [2.4, 0.4], armB: [0.4, 0.5], dir: 1 }));
-      label(V(0.9, 2.05, 5.0), "YOU'RE IN, NATE!", (l - 0.1) / 0.4, "#ffffff", 76, 0, 0, 0.04);
+      P(mates[0], { pos: V(-1.75, 0, 6.02), sit: SIT, expr: "grin", armA: [2.4, 0.4], armB: [0.4, 0.5], dir: 1 });
+      label(V(0.3, 1.95, 5.0), "YOU'RE IN, NATE!", (l - 0.1) / 0.4, "#ffffff", 72, -150, 0, 0.04);
       return R0({ capY: H * 0.84 });
     },
 
@@ -347,7 +352,7 @@ export async function makeShots(renderer, tl) {
     shot(lt, sh, t) {
       const cam = use(G), D0 = sh.dur; G.focus(V(5, 0, 1), 12); G.setBoard({ h: 40, g: 42, per: 4, clock: "0:01", clockC: "#ff3a2a" }); G.crutches.visible = false;
       const np = V(3.6, 0, 1.0), rise = sm(D0 * 0.35, D0 * 0.75, lt), k = ease(clamp(lt / D0));
-      aim(cam, V(lerp(5.4, 5.9, k), lerp(1.3, 1.6, k), lerp(5.4, 5.0, k)), V(lerp(5.0, 5.9, k), lerp(1.5, 2.1, k), 0.6), 44);
+      aim(cam, V(lerp(4.3, 4.5, k), lerp(1.2, 1.4, k), lerp(6.0, 5.4, k)), V(lerp(3.85, 3.95, k), lerp(1.35, 1.6, k), 1.0), 40);
       P(nateHi, { pos: np.clone().add(V(0, rise * 0.35, 0)), expr: "determined", dir: 1, armA: [lerp(0.6, 2.75, rise), lerp(1.4, 0.6, rise)], armB: [lerp(0.7, 2.85, rise), lerp(1.4, 0.5, rise)], look: [0.6, 0.4] });
       P(hawks[0], { pos: V(4.6, 0, 0.6), dir: -1, expr: "worried", armA: [2.8, 0.2], armB: [2.7, 0.2], bounce: rise * 0.5 });
       P(hawks[1], { pos: V(6.5, 0, -0.6), dir: -1, expr: "shock", armA: [1.4, 0.4], armB: [1.2, 0.4], walk: lt, amt: 0.4 });
@@ -356,6 +361,7 @@ export async function makeShots(renderer, tl) {
       // the game's bar over the court (the needle swinging, then slowing towards the gold)
       const pos = barPos(lt * lerp(1, 0.4, k) + 0.6);
       kit.draw((g) => { g.save(); g.translate(0, -60); g.globalAlpha = 0.97; const x0 = 90, w = 900, y = 360, h = 110;
+        g.beginPath(); g.roundRect(40, 150, 1000, 380, 40); g.fillStyle = "rgba(8,12,28,.88)"; g.fill(); g.strokeStyle = "rgba(255,210,63,.6)"; g.lineWidth = 4; g.stroke();
         g.font = `96px "Bebas Neue", Impact`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 16; g.strokeStyle = "rgba(4,8,18,.9)"; g.strokeText("PULL-UP THREE AT THE BUZZER", 540, 230); g.fillStyle = "#ffd23f"; g.fillText("PULL-UP THREE AT THE BUZZER", 540, 230);
         g.beginPath(); g.roundRect(x0, y, w, h, 55); g.fillStyle = "#121a2e"; g.fill(); g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 4; g.stroke();
         g.beginPath(); g.roundRect(x0 + (0.5 - 0.085) * w, y + 10, 0.17 * w, h - 20, 40); g.fillStyle = "#3ddc84"; g.fill(); g.beginPath(); g.roundRect(x0 + (0.5 - 0.17 / 6) * w, y + 10, 0.17 / 3 * w, h - 20, 32); g.fillStyle = "#ffd23f"; g.fill();
@@ -373,10 +379,12 @@ export async function makeShots(renderer, tl) {
       P(nate, { pos: V(4.2, 0, 1.0), dir: 1, expr: in_ ? "laugh" : "determined", armA: [2.6, 0.3], armB: [2.7, 0.2] });
       G.update(t, { cheer: in_ ? 1 : 0.4, ball: gymBall(bp, lt * 9), net: [0, in_ ? Math.exp(-(lt - 0.55) * 3) : 0] });
       kit.draw((g) => { g.save(); g.translate(0, -60); const x0 = 90, w = 900, y = 360, h = 110, al = clamp(1 - (lt - 0.6) / 0.3); if (al <= 0) { g.restore(); return; } g.globalAlpha = al;
+        g.beginPath(); g.roundRect(40, 150, 1000, 380, 40); g.fillStyle = "rgba(8,12,28,.88)"; g.fill(); g.strokeStyle = "rgba(255,210,63,.6)"; g.lineWidth = 4; g.stroke();
+        g.font = `96px "Bebas Neue", Impact`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffd23f"; g.fillText(lt > 0.05 ? "PERFECT!" : "PULL-UP THREE AT THE BUZZER", 540, 230);
         g.beginPath(); g.roundRect(x0, y, w, h, 55); g.fillStyle = "#121a2e"; g.fill(); g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 4; g.stroke();
         g.beginPath(); g.roundRect(x0 + (0.5 - 0.085) * w, y + 10, 0.17 * w, h - 20, 40); g.fillStyle = "#3ddc84"; g.fill(); g.beginPath(); g.roundRect(x0 + (0.5 - 0.17 / 6) * w, y + 10, 0.17 / 3 * w, h - 20, 32); g.fillStyle = "#ffd23f"; g.fill();
         const nx = x0 + 0.5 * w; g.fillStyle = "#fff"; g.fillRect(nx - 7, y - 26, 14, h + 52); g.restore(); });
-      if (in_) { kit.burst(rim, (lt - 0.55) / 0.5, 140); banner("COMETS WIN!", ORANGE, lt - 0.6, H * 0.24, 120, 3); }
+      if (in_) { kit.burst(rim, (lt - 0.55) / 0.5, 140); banner("COMETS WIN!", ORANGE, lt - 0.85, H * 0.22, 120, 3); }
       return R0({ capY: H * 0.84 });
     },
 
@@ -386,10 +394,10 @@ export async function makeShots(renderer, tl) {
       G.update(t, { cheer: 1, ball: null });
       const wM = wordAt(sh, "s22", /^mohawk/i, 0.35), wR = wordAt(sh, "s22", /^real/i, 0.8), off = clamp((lt - wM + 0.1) / 0.6), up = 0.55 + Math.sin(t * 5) * 0.04;
       const np = V(4.4, up, 1.6);
-      aim(cam, V(4.6, 1.7, 5.4), V(4.4, 1.55, 1.6), 40); hand(cam, 0.02, lt);
+      aim(cam, V(4.5, 1.65, 5.7), V(4.4, 1.5, 1.4), 40); hand(cam, 0.02, lt);
       P(off > 0.25 ? nateMo : nateHi, { pos: np, expr: lt > wR ? "smug" : "laugh", armA: [2.6, 0.3], armB: [2.7, 0.2], hatOff: off, look: [0, 0.2] });
-      [0, 1, 2, 3].forEach((i) => P(mates[i], { pos: V(4.4 + [-0.75, -0.3, 0.35, 0.8][i], 0, 1.9 + (i % 2) * 0.15), expr: ["laugh", "grin", "laugh", "grin"][i], armA: [2.5, 0.4], armB: [2.6, 0.3], bounce: Math.abs(Math.sin(t * 8 + i)) * 0.5, dir: i < 2 ? 1 : -1 }));
-      P(coach, { pos: V(5.9, 0, 1.2), dir: -1, expr: "laugh", armA: [2.5, 0.3], armB: [0.4, 0.4] });
+      [0, 1, 2, 3].forEach((i) => P(mates[i], { pos: V(4.4 + [-0.8, -0.35, 0.35, 0.8][i], 0, 1.15 + (i % 2) * 0.12), expr: ["laugh", "grin", "laugh", "grin"][i], armA: [2.5, 0.4], armB: [2.6, 0.3], bounce: Math.abs(Math.sin(t * 8 + i)) * 0.5, dir: i < 2 ? 1 : -1 }));
+      P(coach, { pos: V(5.6, 0, 0.6), dir: -1, expr: "laugh", armA: [2.5, 0.3], armB: [0.4, 0.4] });
       kit.confetti(lt + 2, 0.7);
       if (lt > wR) label(np.clone().add(V(0, 1.95, 0)), "REAL.", (lt - wR) / 0.35, "#ffd23f", 130);
       return R0({ capY: H * 0.84 });
@@ -408,8 +416,8 @@ export async function makeShots(renderer, tl) {
     G.update(t, { cheer: 0, ball: null });
     kit.draw((g) => { g.save(); g.beginPath(); g.rect(0, 0, W, H * 0.47); g.clip(); g.translate(0, -40); reviewScreen(g, t, e, { ...S1, games: S1.games.slice(0, 4), hot: part ? [0, 1, 2] : null }); g.restore();
       g.fillStyle = "#0b0b10"; g.fillRect(0, H * 0.47 - 6, W, 12);
-      kit.ink(g, "IN THE GAME", W * 0.5, H * 0.47 - 52, 60, "#ffd23f", -0.03, 1); kit.ink(g, "FOR REAL", W * 0.5, H * 0.47 + 64, 60, "#ffffff", -0.03, 1); });
-    losses.forEach((on, i) => on && stamp("L", W * (0.3 + i * 0.2), H * 0.575, (e - (i + 1) * 0.28) / 0.25, "#ff5f6a", 150, -0.08 + i * 0.06));
+      kit.ink(g, "IN THE GAME", W * 0.5, H * 0.47 - 52, 60, "#ffd23f", -0.03, 1); kit.ink(g, "FOR REAL", W * 0.24, H * 0.47 + 70, 60, "#ffffff", -0.03, 1); });
+    losses.forEach((on, i) => on && stamp("L", W * (0.55 + i * 0.15), H * 0.535, (e - (i + 1) * 0.28) / 0.25, "#ff5f6a", 130, -0.08 + i * 0.06));
     return R0({ capY: H * 0.91 });
   }
 

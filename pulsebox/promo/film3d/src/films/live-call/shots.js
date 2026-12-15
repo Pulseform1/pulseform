@@ -218,7 +218,7 @@ export async function makeShots(renderer, tl) {
     // the title card, then LOSER DOES THE DISHES, the camera finding the kitchen sink behind them)
     hook(lt, sh, t) {
       const cam = use(D), Dd = sh.dur, k = ease(clamp(lt / Dd)), h2 = sh.L("h2");
-      aimC(cam, V(lerp(1.7, 1.15, k), lerp(1.75, 1.45, k), lerp(2.6, 1.8, k)), V(lerp(-1.1, -0.9, k), lerp(1.0, 1.05, k), lerp(-1.7, -1.9, k)), 50); hand(cam, 0.01, lt); room(t, { screen: preRace(lt) });
+      aimC(cam, V(lerp(1.7, 1.15, k), lerp(1.75, 1.45, k), lerp(2.6, 1.8, k)), V(lerp(-0.8, -0.7, k), lerp(1.0, 1.05, k), lerp(-1.7, -1.9, k)), 50); hand(cam, 0.01, lt); room(t, { screen: preRace(lt) });
       const wp = V(-0.45, 0, -1.0), wArm = [2.8 + 0.12 * Math.sin(lt * 7), 0.15];
       P(wes, { pos: wp, dir: 1, expr: "laugh", armB: wArm, armA: [0.6, 0.6], bounce: Math.abs(Math.sin(lt * 5)) * 0.03 }); foam(wes, wp, 1, wArm, 1);
       P(nora, { pos: V(-1.2, 0, -1.6), dir: 1, expr: "smug", armA: [1.7, 2.2], armB: [1.7, 2.2] });
@@ -236,9 +236,9 @@ export async function makeShots(renderer, tl) {
       const c = trackAt(lerp(0.6, 0.9, k), lerp(0.5, 0.35, k)); aimC(cam, c.p.add(V(0, lerp(2.0, 1.6, k), 0)), trackAt(lerp(16, 12, k), 0).p.add(V(0, lerp(0.9, 0.55, k), 0)), 54); A.focus(q.p);
       // the camera is behind the cart: the rider's back
       ride(av, nCart, { t, expr: "grin" });
-      const ws = wordAt(sh, "s1", /^shopping/i, 0.3), wt = wordAt(sh, "s1", /^time/i, 0.6), wc = wordAt(sh, "s1", /^cereal/i, 0.85);
+      const ws = wordAt(sh, "s1", /^shopping/i, 0.3), wt = wordAt(sh, "s1", /^time/i, 0.6), wc = wordAt(sh, "s1", /^trial/i, 0.85);
       logo(clamp((lt - ws + 0.1) / 0.4), H * 0.21);
-      chip("TIME TRIAL", "#ffd23f", clamp((lt - wt) / 0.3), W / 2, H * 0.36, 72); chip("CEREAL AISLE · 2 LAPS", "#2f8cff", clamp((lt - wc) / 0.3), W / 2, H * 0.445, 64);
+      chip("TIME TRIAL", "#ffd23f", clamp((lt - wt) / 0.3), W / 2, H * 0.36, 72); chip("CEREAL AISLE · 2 LAPS", "#2f8cff", clamp((lt - wc - 0.35) / 0.3), W / 2, H * 0.445, 64);
       liveBug(lt);
       return R0({ capY: H * 0.8 });
     },
@@ -280,7 +280,7 @@ export async function makeShots(renderer, tl) {
         aimC(cam, trackAt(3.5, -1.4).p.add(V(0, 0.9, 0)), q.p.clone().add(V(0, 0.8, 0)), 50); ride(av, nCart, { t, expr: "laugh", armB: [2.6, 0.2], back: false });
         lapPill(2, WES_T); liveBug(lt); gBanner(fmt(WES_T), "FINISHED!", lt + 0.3, 3, H * 0.3); return R0({ capY: H * 0.8 }); }
       const l = lt - dd, cam = use(D), k = ease(clamp(l / (Dd - dd)));
-      aimC(cam, V(lerp(0.75, 0.6, k), lerp(1.35, 1.3, k), lerp(1.0, 0.75, k)), V(-1.3, 1.0, -1.6), 48); room(t, { screen: { ...scrRace(WES_T), s: 3, gs: -50, ghost: false, lap: 2, banner: [fmt(WES_T), "FINISHED!", 1, 3] } });
+      aimC(cam, V(lerp(0.75, 0.6, k), lerp(1.35, 1.3, k), lerp(1.0, 0.75, k)), V(-1.3, 1.0, -1.6), 48); room(t, { screen: { ...scrRace(WES_T), s: 3, gs: -50, ghost: false, lap: 2, banner: [fmt(WES_T), "FINISHED!", 1, 3] } }); D.banner.visible = false;
       const wp = V(-0.85, 0, -1.15), ph = l * 7.5, arm = [2.4 + 0.5 * Math.sin(ph), 0.3 + 0.3 * Math.sin(ph * 2)];
       P(wes, { pos: wp.clone().add(V(0.12 * Math.sin(ph * 0.5), 0, 0)), dir: Math.sin(ph * 0.5) > 0 ? 1 : -1, expr: "laugh", armB: arm, armA: [2.4 + 0.5 * Math.sin(ph + Math.PI), 0.3], bounce: Math.abs(Math.sin(ph)) * 0.08, tilt: 0.12 * Math.sin(ph) }); foam(wes, wp.clone().add(V(0.12 * Math.sin(ph * 0.5), Math.abs(Math.sin(ph)) * 0.08, 0)), Math.sin(ph * 0.5) > 0 ? 1 : -1, arm, 1);
       P(nora, { pos: V(-1.75, 0, -2.2), dir: 1, expr: "smile", armA: [1.7, 2.2], armB: [1.7, 2.2] });
@@ -348,7 +348,7 @@ export async function makeShots(renderer, tl) {
     // 11. Dad is already celebrating. (the couch: Wes feet up, foam finger, the ghost far ahead on the monitor)
     couch(lt, sh, t) {
       const cam = use(D), Dd = sh.dur, k = ease(clamp(lt / Dd));
-      aimC(cam, V(lerp(-0.7, -0.5, k), lerp(1.3, 1.25, k), lerp(-0.35, -0.3, k)), V(2.0, 0.75, -1.3), 46); hand(cam, 0.006, lt); room(t, { screen: { s: 12 + lt * 6, lat: -0.7, gs: 40 + lt * 9, glat: 0.7, lap: 1, rt: 3.2 + lt, fizz: 0 } });
+      aimC(cam, V(lerp(-0.7, -0.5, k), lerp(1.3, 1.25, k), lerp(-0.35, -0.3, k)), V(2.0, 0.98, -1.3), 46); hand(cam, 0.006, lt); room(t, { screen: { s: 12 + lt * 6, lat: -0.7, gs: 40 + lt * 9, glat: 0.7, lap: 1, rt: 3.2 + lt, fizz: 0 } });
       const ws = D.couchSeat(1), zs = D.couchSeat(0), arm = [2.6 + 0.15 * Math.sin(lt * 8), 0.2];
       seatAt(wes, ws, { dir: -1, expr: "laugh", armB: arm, armA: [1.6, 2.0], tilt: -0.15, bounce: Math.abs(Math.sin(lt * 8)) * 0.02 }); foam(wes, ws.clone().add(V(0, 0.35, 0)), -1, arm, 1);
       seatAt(ziggy, zs, { dir: -1, expr: "happy", armA: [0.9, 0.5], armB: [1.1, 0.4], look: [-0.5, 0] });
@@ -369,7 +369,7 @@ export async function makeShots(renderer, tl) {
       else { const kk = ease(clamp((lt - wf - 0.35) / 0.7)), c = trackAt(s - lerp(5.0, 2.6, kk), lat * lerp(0.7, 1, kk) - lerp(0, 2.6, kk)); aimC(cam, c.p.add(V(0, lerp(2.3, 1.6, kk), 0)), nCart.localToWorld(V(0, 0.7, 0.1)).add(trackAt(s, 0).f.multiplyScalar(lerp(6, 0.3, kk))), 56); }
       ride(av, nCart, { t, expr: slide ? "grin" : got ? "happy" : "determined" }); ride(gav, gCart, { t, ...GHOST });
       const rt = 9.6 + (lt - wf); lapPill(1, rt); liveBug(lt);
-      if (got) { const [x, y] = kit.toScreen(q.p.clone().add(V(0, 1.6, 0))); popT("+ FIZZ", "#ffd23f", lt - wf, x, Math.min(y, H * 0.42), 104); }
+      if (got && !slide) { const [x, y] = kit.toScreen(q.p.clone().add(V(0, 1.6, 0))); popT("+ FIZZ", "#ffd23f", lt - wf, x, Math.min(y, H * 0.42), 104); }
       if (slide) popT("POWER SLIDE!", "#ffffff", lt - wp + 0.1, W / 2, H * 0.3, 104, 1.6);
       return R0({ capY: H * 0.8 });
     },
@@ -407,8 +407,8 @@ export async function makeShots(renderer, tl) {
       const cam = use(A), Dd = sh.dur, wi = wordAt(sh, "s12", /^inches/i, 0.5), fz = wi - 0.2;
       const tt = Math.min(lt, fz), s = S_CANS - 2.2 + tt * (2.2 / fz);
       fxBegin(); items(2); const q = placeCart(nCart, s, -0.74, { t: tt }); placeCart(gCart, s + 0.2, 0.95, { t: tt }); fxEnd(); A.update(t); A.focus(q.p);
-      const cp = trackAt(S_CANS + 2.8, 1.9).p.add(V(0, 2.9, 0)); aimC(cam, cp, trackAt(S_CANS - 0.3, -0.4).p.add(V(0, 0.2, 0)), 46);
-      ride(av, nCart, { t: tt, expr: "grimace", sweat: 1 }); ride(gav, gCart, { t: tt, ...GHOST });
+      const cp = trackAt(S_CANS + 2.8, 1.9).p.add(V(0, 2.05, 0)); aimC(cam, cp, trackAt(S_CANS - 0.3, -0.4).p.add(V(0, 0.65, 0)), 46);
+      ride(av, nCart, { t: tt, expr: "grimace", sweat: 1, pos: railW(nCart).add(V(0, 0.13, 0)) }); ride(gav, gCart, { t: tt, ...GHOST });
       flash(0.7 * (1 - lt / 0.2), "#bfe9ff");
       draw((g) => { g.save(); g.fillStyle = "rgba(20,30,70,.18)"; g.fillRect(0, 0, W, H); g.restore(); });
       kit.draw((g) => { g.save(); g.font = `400 64px ${FB}`; g.textAlign = "left"; g.textBaseline = "middle"; const x = 54, y = 120; g.fillStyle = "#1a1522"; rr(g, x - 6, y - 50, W - 96, 100, 20); g.fill(); g.fillStyle = "#2f8cff"; rr(g, x, y - 44, W - 108, 88, 16); g.fill(); g.fillStyle = "#ffffff"; g.textAlign = "center"; g.fillText("◀◀ INSTANT REPLAY", W / 2, y + 4); g.restore(); });
@@ -442,25 +442,25 @@ export async function makeShots(renderer, tl) {
     finish(lt, sh, t) {
       const cam = use(A), Dd = sh.dur, fn = wordAt(sh, "s15", /^fifty/i, 0.1) - 0.35, rt = NORA_T + (lt - fn) * (lt < fn ? 0.8 : 1);
       const dist = (x) => x < 0 ? x * 13.5 : 13.5 * (1 - Math.exp(-x * 2.4)) / 2.4;   // she brakes after the line
-      fxBegin(); items(1, { fizzGone: true }); const s = dist(rt - NORA_T), q = placeCart(nCart, s, -0.5, { t, boost: rt < NORA_T + 0.3, pitch: -0.03 }), gs = dist(rt - NORA_T - 0.12) - 0.1; placeCart(gCart, gs, 0.8, { t }); fxEnd(); A.update(t); A.focus(q.p);
-      const sc = Math.min(s + 6.5, 8.5); aimC(cam, trackAt(sc, -1.5).p.add(V(0, 2.1, 0)), q.p.clone().add(V(0, 0.55, 0)), 52); if (rt < NORA_T + 0.4) shake(cam, 0.02, lt);
+      fxBegin(); items(1, { fizzGone: true }); const s = dist(rt - NORA_T), q = placeCart(nCart, s, -0.5, { t, boost: rt < NORA_T + 0.3, pitch: -0.03 }), gs = dist(rt - NORA_T - 0.12) - 0.1; placeCart(gCart, gs, 0.8, { t }); fxEnd(); A.update(t); A.focus(q.p); A.finish.visible = false;
+      const sc = Math.min(s + 6.5, 8.5); aimC(cam, trackAt(sc, -1.5).p.add(V(0, 2.3, 0)), q.p.clone().add(V(0, 1.3, 0)), 54); if (rt < NORA_T + 0.4) shake(cam, 0.02, lt);
       ride(av, nCart, { t, back: false, expr: rt > NORA_T ? "laugh" : "determined", armB: rt > NORA_T + 0.3 ? [2.7, 0.2] : [0.62, 0.32] }); ride(gav, gCart, { t, ...GHOST, back: false, expr: "shock" });
       if (rt < NORA_T + 0.5) speedLines(0.8, lt);
       if (rt > NORA_T) kit.confetti(rt - NORA_T, 1);
       lapPill(2, Math.min(rt, NORA_T)); liveBug(lt);
       gBanner(fmt(NORA_T), "BRONZE MEDAL!", rt - NORA_T, 9, H * 0.27);
-      const bt = wordAt(sh, "s15", /^beats/i, 0.8); if (lt > bt - 0.1) chip("BY 0.12 SECONDS", "#3dff7a", (lt - bt + 0.1) / 0.3, W / 2, H * 0.56, 70);
+      const bt = wordAt(sh, "s15", /^beats/i, 0.8); if (lt > bt - 0.1) chip("BY 0.12 SECONDS", "#3dff7a", (lt - bt + 0.1) / 0.3, W / 2, H * 0.415, 70);
       return R0({ capY: H * 0.8 });
     },
 
     // 19. And a bronze medal! Unbelievable scenes! (the den: Nora up out of the chair, Ziggy on the couch, Wes clapping)
     medal(lt, sh, t) {
       const cam = use(D), Dd = sh.dur, k = ease(clamp(lt / Dd));
-      aimC(cam, V(lerp(1.2, 0.95, k), lerp(1.45, 1.35, k), lerp(1.6, 1.1, k)), V(-1.2, 1.05, -1.7), 50); hand(cam, 0.012, lt); room(t, { screen: { ...scrRace(NORA_T), s: 4, gs: 2.2, glat: 0.8, lat: -0.5, lap: 2, rt: NORA_T, banner: [fmt(NORA_T), "BRONZE MEDAL!", 1, 3] } });
+      aimC(cam, V(lerp(1.2, 0.95, k), lerp(1.45, 1.35, k), lerp(1.6, 1.1, k)), V(-1.2, 1.05, -1.7), 50); hand(cam, 0.012, lt); room(t, { screen: { ...scrRace(NORA_T), s: 4, gs: 2.2, glat: 0.8, lat: -0.5, lap: 2, rt: NORA_T, banner: [fmt(NORA_T), "BRONZE MEDAL!", 1, 3] } }); D.banner.visible = false;
       const ph = lt * 8;
       P(nora, { pos: V(-1.35, 0, -1.45), dir: 1, expr: "laugh", armA: [2.8, 0.15], armB: [2.8, 0.15], bounce: Math.abs(Math.sin(ph)) * 0.14 });
-      P(ziggy, { pos: V(0.25, 0, -1.6), dir: -1, expr: "laugh", armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(ph + 1)) * 0.16 });
-      const clap = Math.abs(Math.sin(lt * 14)), wp = V(-0.4, 0, -0.85);
+      P(ziggy, { pos: V(-1.8, 0, -1.3), dir: 1, expr: "laugh", armA: [2.7, 0.2], armB: [2.6, 0.2], bounce: Math.abs(Math.sin(ph + 1)) * 0.16 });
+      const clap = Math.abs(Math.sin(lt * 14)), wp = V(-0.95, 0, -2.0);
       P(wes, { pos: wp, dir: -1, expr: lt < 0.8 ? "shock" : "smile", armA: lt < 0.8 ? [2.6, 1.9] : [1.6, 1.3 + clap * 0.5], armB: lt < 0.8 ? [2.6, 1.9] : [1.6, 1.3 + clap * 0.5] });
       kit.confetti(lt + 1, 1);
       draw((g) => { const s = 0.6 + 0.4 * back(clamp(lt / 0.4)); g.save(); g.translate(W / 2, H * 0.28); g.scale(s, s); g.rotate(-0.04); g.fillStyle = "#1a1522"; g.beginPath(); g.arc(0, 0, 150, 0, TAU); g.fill();
@@ -488,7 +488,7 @@ export async function makeShots(renderer, tl) {
     spoon(lt, sh, t) {
       const cam = use(D), Dd = sh.dur, os = wordAt(sh, "s17", /^one/i, 0.6) - 0.1; room(t);
       const sp = D.SINK.clone().add(V(0.02, -0.17, 0.03));
-      if (lt < os + 0.9) { const k = ease(clamp(lt / (os + 0.9))); aimC(cam, sp.clone().add(V(lerp(-0.05, -0.02, k), lerp(0.95, 0.55, k), lerp(0.62, 0.38, k))), sp, 44);
+      if (lt < os + 0.9) { const k = ease(clamp(lt / (os + 0.9))); aimC(cam, sp.clone().add(V(lerp(-0.04, -0.02, k), lerp(1.05, 0.68, k), lerp(0.26, 0.16, k))), sp.clone().add(V(0, 0, -0.04)), 46);
         if (lt > os) chip("TONIGHT'S DISHES: 1 SPOON", "#ffd23f", (lt - os) / 0.3, W / 2, H * 0.3, 64);
         else chip("TONIGHT'S DISHES:", "#ffffff", (lt - 0.2) / 0.3, W / 2, H * 0.3, 64);
         liveBug(lt); return R0({ capY: H * 0.8, post: dofTo(sp, 0.0006, 0.006) }); }
@@ -516,7 +516,7 @@ export async function makeShots(renderer, tl) {
       return R0({ capY: H * 0.82 });
     },
   };
-  const NOSIGN0 = 0; const NOSIGN = new Set(["event", "ghost", "dadrun", "dadtime", "early", "fizz", "final", "close", "finish"]);
+  const NOSIGN0 = 0; const NOSIGN = new Set(["event", "ghost", "dadrun", "dadtime", "early", "fizz", "final", "close", "finish", "replay"]);
   for (const kk of Object.keys(SH)) { const f = SH[kk]; SH[kk] = (lt, sh, t) => { D.banner.visible = true; A.finish.visible = true; A.signs(!NOSIGN.has(kk)); [nCart, gCart, sCart, sGhost].forEach((c) => (c.visible = false)); D.parts.clear(); D.parts.done(); return f(lt, sh, t); }; }
   const r0 = kit.makeRoute(SH, { cta: { at: (a, b, wt) => ({ freeText: "RIDE THE CART. BEAT THE GHOST.", chips: [["SHOPPING CART DERBY", "#ffd23f"]], tFree: a.t + 0.05, genres: [wt(a, /^shopping/i)], t18: wt(a, /^free/i), tPc: b.t + b.edur - 0.5 }) } });
   const route = (sh, lt, t) => { const r = r0(sh, lt, t); if (r.state) Object.assign(r.state, { capMax: 3, capLower: false, capHot: false, capSize: 100 }); return r; };
