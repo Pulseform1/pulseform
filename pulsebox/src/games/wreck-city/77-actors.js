@@ -257,6 +257,7 @@
 
   /* ---------- cars ---------- */
   function carGeo(d, type) {
+    if (d.x3) { const G = carGeoX(d, type); if (G) return G; }   // the big garage's own shapes (77b-cars-x.js)
     const L = d.len, Wd = d.wid, P = new GB(), Tr = new GB(), hw = Wd / 2, W = '#ffffff';
     // lift: a monster truck's body sits high on huge wheels; a hover car floats
     const lift = d.monster ? 11 : d.hover ? 6 : 0, wr = d.monster ? 12 : 5.6, ww = d.monster ? 8 : 4.6;
@@ -301,9 +302,16 @@
     return { paint: P.build(), trim: Tr.build(), roofY, h: d.box ? 37 + lift : roofY + 3, lift };
   }
   // the extra bits you can fit to your own cars in the garage
+  // (d.mA: where a big-garage car's roof, rear, hood and sides are, from carGeoX)
   function carMod(Tr, d, id, roofY, lift) {
-    const L = d.len, hw = d.wid / 2, y = 14 + lift;
+    const L = d.len, hw = d.wid / 2, A = d.mA, y = A ? A.rearY : 14 + lift;
     if (id === 'spoiler') { for (const s of [-1, 1]) Tr.box(-L / 2 + 2, y, s * hw * .6 - 1, -L / 2 + 5, y + 8, s * hw * .6 + 1, '#2a2d35'); Tr.box(-L / 2 - 1, y + 7, -hw - 1, -L / 2 + 7, y + 9, hw + 1, '#14161c'); }
+    else if (A && (id === 'rack' || id === 'lightbar' || id === 'flames')) {
+      const t = A.top, x0 = A.tx - A.tl / 2, x1 = A.tx + A.tl / 2;
+      if (id === 'rack') { Tr.box(x0 + A.tl * .05, t, -hw * .8, x1 - A.tl * .05, t + 1.5, hw * .8, '#2a2d35'); Tr.box(x0 + A.tl * .12, t + 1.5, -hw * .5, A.tx + A.tl * .1, t + 7, hw * .4, '#8a5a30'); Tr.geo(new THREE.CylinderGeometry(5, 5, 3, 10), M4(Math.min(x1 - 5, A.tx + A.tl * .28), t + 3, hw * .45), '#16171c'); }
+      else if (id === 'lightbar') { Tr.box(x1 - 6, t, -hw * .8, x1, t + 3, hw * .8, '#2a2d35'); for (let k = -2; k <= 2; k++) Tr.box(x1, t + .5, k * hw * .3 - 2, x1 + 1, t + 2.5, k * hw * .3 + 2, '#fff3b0'); }
+      else { const sz = (A.sz || hw) + .3; for (const s of [-1, 1]) for (let k = 0; k < 4; k++) Tr.box(A.fx + k * 5, A.fy - 7 + (k % 2) * 2, s * sz - .4, A.fx + k * 5 + 7 - k, A.fy - 3 + (k % 2), s * sz + .4, k % 2 ? '#ffd23f' : '#ff6a1a'); }
+    }
     else if (id === 'bullbar') { Tr.box(L / 2 + 1, 3 + lift, -hw + 2, L / 2 + 4, 15 + lift, hw - 2, '#8a8f99'); for (const s of [-1, 1]) Tr.box(L / 2 + 1, 13 + lift, s * hw * .5 - 1, L / 2 + 5, 15 + lift, s * hw * .5 + 1, '#8a8f99'); }
     else if (id === 'rack') { const t = d.box ? 37 + lift : roofY + 2.5; Tr.box(-L * .28, t, -hw * .8, L * .1, t + 1.5, hw * .8, '#2a2d35'); Tr.box(-L * .2, t + 1.5, -hw * .5, -L * .02, t + 7, hw * .4, '#8a5a30'); Tr.geo(new THREE.CylinderGeometry(5, 5, 3, 10), M4(L * .04, t + 3, hw * .45), '#16171c'); }
     else if (id === 'lightbar') { const t = d.box ? 37 + lift : roofY + 2.5; Tr.box(-2, t, -hw * .8, 4, t + 3, hw * .8, '#2a2d35'); for (let k = -2; k <= 2; k++) Tr.box(4, t + .5, k * hw * .3 - 2, 5, t + 2.5, k * hw * .3 + 2, '#fff3b0'); }
@@ -315,8 +323,8 @@
     let v = CV.vis.get(c); if (v) return v;
     const G = CV.geo[c.type], g = new THREE.Group(); g.rotation.order = 'YXZ';
     if ((c.mods && c.mods.length) || c.design) { const Tm = new GB(); for (const id of c.mods || []) if (id !== 'glow') carMod(Tm, c.d, id, G.roofY, G.lift || 0); if (c.design) seaDesign(Tm, c.d, c.design, G.lift || 0, c.type); if (Tm.p.length) { const mm = new THREE.Mesh(Tm.build(), X.vtoon); g.add(mm); g.userData.modGeo = mm.geometry; } }
-    const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.paint, CV.ol);
-    om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / 24, 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
+    const paint = toon(col(c.col)), pm = new THREE.Mesh(G.paint, paint), tm = new THREE.Mesh(G.trim, X.vtoon), om = new THREE.Mesh(G.ol || G.paint, CV.ol);
+    om.scale.set(1 + 2.2 / c.d.len, 1 + 2.2 / (c.d.x3 ? Math.max(24, G.h) : 24), 1 + 2.2 / c.d.wid); om.position.y = -.6; g.add(pm, tm, om);
     if (c.d.gold) { paint.emissive = col('#3a2a00').clone(); }
     const blood = new THREE.Mesh(new THREE.BoxGeometry(2, 9, c.d.wid * .9), CV.blood); blood.position.set(c.d.len / 2 + 1.2, 9, 0); blood.visible = false; g.add(blood);
     v = { g, paint, pm, blood, colNow: c.col, seen: 0, lr: null, lb: null };

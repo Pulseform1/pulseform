@@ -459,7 +459,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     return `<svg viewBox="0 0 60 60" width="56" height="56" aria-hidden="true"><path d="M14 8h32v12a16 16 0 0 1-32 0z" fill="${c}" stroke="#14161c" stroke-width="2.6"/><path d="M14 12H7a7 7 0 0 0 9 9M46 12h7a7 7 0 0 1-9 9" fill="none" stroke="#14161c" stroke-width="2.6"/><path d="M26 35h8v8h-8z" fill="${c}" stroke="#14161c" stroke-width="2.2"/><rect x="17" y="43" width="26" height="10" rx="2" fill="#3a3f4b" stroke="#14161c" stroke-width="2.6"/><g transform="translate(21.5 11) scale(.71)">${ic}</g></svg>`;
   }
   function hquCarCanvases(root) {
-    for (const c of root.querySelectorAll('canvas[data-car]')) { const g = c.getContext('2d'), s = c.width / 200, id = c.dataset.car, d = typeof CARS !== 'undefined' && CARS[id]; if (!d || typeof carIcon !== 'function') continue; g.setTransform(s, 0, 0, s, 0, 0); g.translate(100, 56); g.rotate(-.12); hquTry(() => carIcon(g, id, 0, 0, Math.min(2.2, 150 / (d.len || 60)), c.dataset.paint || undefined)); }
+    for (const c of root.querySelectorAll('canvas[data-car]')) { const g = c.getContext('2d'), s = c.width / 200, id = c.dataset.car, d = typeof CARS !== 'undefined' && CARS[id]; if (!d || typeof carIcon !== 'function') continue; if (typeof car3dDraw === 'function' && hquTry(() => car3dDraw(c, id, c.dataset.paint || undefined))) continue; g.setTransform(s, 0, 0, s, 0, 0); g.translate(100, 56); g.rotate(-.12); hquTry(() => carIcon(g, id, 0, 0, Math.min(2.2, 150 / (d.len || 60)), c.dataset.paint || undefined)); }
   }
 
   /* ---------- the home screen strip ---------- */

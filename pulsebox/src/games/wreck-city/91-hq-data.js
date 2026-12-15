@@ -294,8 +294,8 @@
   const HQ_MIS = [], HQ_MSBY = {};
   // built by 92-hq-core.js once 91c (land levels, ranks, categories) has loaded
   function hqMisData() {
-  // rew.gems below are the old amounts: they pay half (at least 1) since gems also buy the shop's mythic guns
-  const hqM = (id, kind, n, t, need, val, rew, o) => { if (rew && rew.gems) rew.gems = Math.max(1, Math.round(rew.gems / 2)); HQ_MIS.push(Object.assign({ id, kind, n, t, need, val, rew }, o)); };
+  // rew.gems below are the old amounts: they pay a quarter (at least 1): gems also buy the shop's mythic guns and are meant to be rare
+  const hqM = (id, kind, n, t, need, val, rew, o) => { if (rew && rew.gems) rew.gems = Math.max(1, Math.round(rew.gems / 4)); HQ_MIS.push(Object.assign({ id, kind, n, t, need, val, rew }, o)); };
   // the guide after the intro
   [['g_furn', 'Make It Cosy', 'Place a piece of furniture', 'place_furniture', 1, 15], ['g_light', 'First Light', 'Place a light', 'place_lighting', 1, 15],
     ['g_plant', 'Green Thumb', 'Place 3 pieces of landscaping', 'place_landscaping', 3, 20], ['g_door', 'Come On In', 'Place a door', 'place_door', 1, 15],

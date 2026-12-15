@@ -267,7 +267,7 @@
       cards.push(`<div class="ws-card${max ? ' own' : ''}" data-k="up:${u.id}"><div class="ws-pic up o3">${g3Ok() ? `<canvas data-o3="${u.id}" width="${O3W}" height="${O3H}"></canvas>` : ''}${UP_ART(u.id)}<span class="pips">${pips}</span></div><div class="ws-name">${u.name.toUpperCase()}</div><div class="ws-txt">${u.text}</div><div class="ws-txt g">Level ${lv} / ${u.prices.length}</div>${max ? `<button class="u-btn ws-buy done">${IC('tick')} MAXED</button>` : buyBtn(u.prices[lv], 'up:' + u.id)}</div>`);
     }
     else if (shopTab === 'garage') {
-      for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id))) {
+      for (const g of VEHX.filter(v => !v.rare || S.cars.includes(v.id)).sort((a, b) => (a.rare ? 1e9 : a.price) - (b.rare ? 1e9 : b.price))) {   // cheapest first
         const d = CARS[g.id], own = S.cars.includes(g.id), ride = S.ride === g.id, lk = !own && g.lvl && S.lvl < g.lvl;
         const btnH = lk ? `<button class="u-btn ws-buy off">${IC('lock')} LEVEL ${g.lvl}</button>` : !own ? buyBtn(g.price, 'car:' + g.id) : ride ? `<button class="u-btn ws-buy done">${IC('tick')} YOUR RIDE</button>` : `<button class="u-btn ws-buy" data-a="ride:${g.id}">MAKE IT YOUR RIDE</button>`;
         cards.push(`<div class="ws-card${own ? ' own' : ''}${g.rare ? ' mythic' : ''}" data-k="car:${g.id}"><div class="ws-pic"><canvas data-car="${g.id}" width="340" height="128"></canvas></div><div class="ws-name">${d.name.toUpperCase()}</div>${sbar('SPEED', d.maxV / 650)}${sbar('ARMOR', d.hp / 760)}${sbar('GRIP', d.turn / 3.1)}${btnH}</div>`);
@@ -290,7 +290,7 @@
       if (c.dataset.o3) { if (!obj3dDraw(c, c.dataset.o3) && c.dataset.ic) { g.scale(c.width / 160, c.height / 70); kitIcon(g, c.dataset.ic, 80, 35, 1.45); } continue; }
       g.scale(c.width / 170, c.height / 64);
       if (c.dataset.gun) { if (!gun3dDraw(c, c.dataset.gun)) gunIcon(g, c.dataset.gun, 85, 32, c.dataset.gun === 'sniper' || c.dataset.gun === 'rocket' ? 1.75 : 2); }
-      else if (c.dataset.car) { g.translate(85, 32); g.rotate(-.12); carIcon(g, c.dataset.car, 0, 0, 1.45); }
+      else if (c.dataset.car) { if (!car3dDraw(c, c.dataset.car)) { g.translate(85, 32); g.rotate(-.12); const d = CARS[c.dataset.car]; carIcon(g, c.dataset.car, 0, 0, Math.min(1.45, 140 / (d.len || 60))); } }
       else if (c.dataset.ic) kitIcon(g, c.dataset.ic, 85, 32, 1.4);
     }
     rollCash($id('wsCash'));

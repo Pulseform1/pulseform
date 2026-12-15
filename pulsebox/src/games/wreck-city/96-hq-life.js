@@ -33,7 +33,7 @@
   // record tiers: reaching one the first time pays its gems (lowBest games: at or under the number)
   const HQL_TIERS = { hoops: [10, 25, 40, 60, 85], arcade_zombie: [15, 40, 70, 110, 160], arcade_racer: [50, 150, 300, 500, 800], pinball: [2000, 6000, 12000, 25000, 50000],
     pool_solo: [30, 22, 16, 12, 9], pool_vs: [1, 3, 10, 25, 50], swim: [3, 6, 9, 12, 15], gym: [8, 14, 20, 26, 32] };
-  const HQL_TGEM = [2, 4, 6, 9, 12];   // halved with the other gem sources
+  const HQL_TGEM = [1, 2, 3, 4, 6];   // halved twice with the other gem sources
   function hqlTierPay(name, score, low) {
     const T = HQL_TIERS[name]; let n = 0, hit = -1; if (!T || !(score > 0)) return { n, hit };
     T.forEach((v, i) => { if (low ? score <= v : score >= v) { const g = hqlGem(HQL_TGEM[i], 'act:' + name + ':t' + i); if (g) { n += g; hit = i; } } });
@@ -142,7 +142,7 @@
     const old = G.getBest ? G.getBest() : 0, better = G.lowBest ? r.score > 0 && (!old || r.score < old) : r.score > old;
     if (better && r.score > 0 && G.setBest) G.setBest(r.score);
     let xp = r.noXp ? 0 : hqlXP(Math.round(Math.min(30, 4 + (r.xp != null ? r.xp : r.score / 4)) + (better ? 10 : 0)));
-    if (!r.noGem) { const tn = r.tier || G.name, low = r.low != null ? r.low : G.lowBest, T = HQL_TIERS[tn]; let gem = hqlGem(2, 'act:' + tn + ':first'); const tp = hqlTierPay(tn, r.score, low); gem += tp.n;
+    if (!r.noGem) { const tn = r.tier || G.name, low = r.low != null ? r.low : G.lowBest, T = HQL_TIERS[tn]; let gem = hqlGem(1, 'act:' + tn + ':first'); const tp = hqlTierPay(tn, r.score, low); gem += tp.n;
       if (gem) r.gem = gem; if (T) { const nx = T.find(v => low ? r.score > v : r.score < v); r.lines = (r.lines || []).concat(nx != null ? `Next gem record: ${low ? 'in ' + nx + ' or fewer' : nx}` : 'Every gem record reached!'); } }
     if (G.ev) hqlTrack(G.ev, 1, { score: r.score, id: G.name }); if (G.ev2 && r.ev2) hqlTrack(G.ev2, r.ev2);
     hqlSave(); hqlSnd(better ? 'win' : 'buzz');
@@ -394,7 +394,7 @@
   function hqlClaw() {
     const FL = 470, TOP = 92, CH = { x0: 22, x1: 92 };
     const PC = ['#e8383d', '#4da3ff', '#ffd23f', '#7ad957', '#b45cff', '#ff8a3d', '#4dfcff', '#ff4dd2'];
-    const G = { W: 360, H: 640, name: 'claw_machine', noTier: 1, title: 'Claw Machine', sub: 'Arcade · 5 free tries a day', cab: '#2a4a6a', hint: 'Tap when the claw is right above a prize. Boxes hold 3 Red Gems, capsules 1.', ev: 'arcade', pops: [], sLabel: 'TRIES', hLabel: 'WON TODAY' };
+    const G = { W: 360, H: 640, name: 'claw_machine', noTier: 1, title: 'Claw Machine', sub: 'Arcade · 5 free tries a day', cab: '#2a4a6a', hint: 'Tap when the claw is right above a prize. Boxes and capsules each hold a Red Gem.', ev: 'arcade', pops: [], sLabel: 'TRIES', hLabel: 'WON TODAY' };
     G.getBest = () => (hqlA().arcade.claw_machine || 0); G.setBest = v => { hqlA().arcade.claw_machine = v; };
     const day = () => { const a = hqlA(); if (!a.claw || a.claw.d !== hqlDay()) a.claw = { d: hqlDay(), n: 5, won: 0 }; return a.claw; };
     G.hud = () => '' + day().won;
@@ -420,7 +420,7 @@
     };
     function win(p) {
       const c = day(); c.won++; let txt;
-      const n = hqlGem(p.box ? 2 : 1, 'claw:' + c.d + ':' + c.won, 'arcade'); txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
+      const n = hqlGem(1, 'claw:' + c.d + ':' + c.won, 'arcade'); txt = n ? `+${n} Red Gem${n > 1 ? 's' : ''}` : 'A prize!'; hqlSnd(p.box ? 'win' : 'score');
       G.last = txt; hqlPop(G, 180, 200, 'YOU WON!', '#ffc531', true); hqlPop(G, 180, 240, txt, '#fff'); hqlXP(5); hqlTrack('arcade', 1, { id: 'claw_machine', score: 1 }); hqlSave();
       if (G.pr.length < 6) G.pr.push({ x: 140 + R() * 170, y: 100, r: 15, box: R() < .3, c: PC[Math.floor(R() * 8)], c2: PC[Math.floor(R() * 8)], vy: 0 });
     }
@@ -647,8 +647,8 @@
   // first few harvests of the day (daily ledger keys), so leaving the garden to grow pays, but it can't be farmed.
   const HQL_PLANTS = [{ id: 'herbs', n: 'Herbs', c: '#5fbf5a', grow: 300, gem: 1 }, { id: 'tomato', n: 'Tomatoes', c: '#e0453a', grow: 600, gem: 1 },
     { id: 'sunflower', n: 'Sunflowers', c: '#ffd23f', grow: 900, gem: 1, gh: 1 }, { id: 'cotton', n: 'Cotton', c: '#f4f4f4', grow: 1500, gem: 1, gh: 1 },
-    { id: 'bamboo', n: 'Bamboo', c: '#8fd14f', grow: 2400, gem: 2, gh: 1 }, { id: 'glowshroom', n: 'Glow Shrooms', c: '#4dfcff', grow: 3600, gem: 2, gh: 2 }];
-  const HQL_HARV_DAY = 6;   // harvests a day that pay gems
+    { id: 'bamboo', n: 'Bamboo', c: '#8fd14f', grow: 2400, gem: 1, gh: 1 }, { id: 'glowshroom', n: 'Glow Shrooms', c: '#4dfcff', grow: 3600, gem: 1, gh: 2 }];
+  const HQL_HARV_DAY = 3;   // harvests a day that pay gems
   const hqlGH = () => { try { return typeof hqFacilities === 'function' ? hqFacilities('greenhouse').length : 0; } catch (e) { return 0; } };
   const hqlSlots = () => Math.min(10, 2 + hqlGH() * 4);
   const hqlGrowK = () => hqlRes().some(r => r.role === 'gardener') ? 2 : 1;

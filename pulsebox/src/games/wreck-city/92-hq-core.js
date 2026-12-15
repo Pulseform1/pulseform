@@ -48,7 +48,7 @@
       mis: {}, got: {}, prog: {}, titles: [], title: null, res: {}, act: { hoops: 0, arcade: {}, pool: 0, garden: [] },
       set: { grid: true, zombies: true, time: null, lights: '#ffd27a', story: 3, sfx: true }, stat: { placed: 0, bought: 0, photos: 0, expands: 0 }, sea: {}, legacy: null, troph: {} };
   }
-  const HQ_INTRO = { gem: 30, caches: [{ key: 'c1', x: -3, z: 2.5, n: 5 }, { key: 'c2', x: 3.5, z: 3, n: 5 }, { key: 'c3', x: 0.5, z: -3.5, n: 8 }] };
+  const HQ_INTRO = { gem: 15, caches: [{ key: 'c1', x: -3, z: 2.5, n: 3 }, { key: 'c2', x: 3.5, z: 3, n: 4 }, { key: 'c3', x: 0.5, z: -3.5, n: 4 }] };
   // v1 (the garage that grew through 10 tiers) → v2 (the sandbox). The old save is kept under deb-hq-v1-backup first.
   function hqMigrate1(o) {
     try { if (!localStorage.getItem('deb-hq-v1-backup')) localStorage.setItem('deb-hq-v1-backup', JSON.stringify(o)); } catch (e) {}
@@ -153,27 +153,28 @@
     h.gems -= n; h.gemSpent += n; HQK.dirty = true; hqSave(); hqEvent('spend', { n, why: why || '', total: h.gems }); return true;
   }
   // the city's gem sources (one-line hooks in 72-meta.js and 73-season.js). Halved in the gem-gun update (gems also buy
-  // the shop's mythic guns now), so they are earned more slowly: each still pays at least 1
+  // the shop's mythic guns now), then halved again (Red Gems are meant to be rare): about a quarter of the first
+  // amounts, and each still pays at least 1
   function hqEarn(kind, a, b, c) {
     try {
       if (!S || K.bot && !(typeof MENU !== 'undefined' && MENU)) return 0;
       switch (kind) {
-        case 'lvl': return hqGemAdd(5 + Math.round(Math.min(+a || 0, 90) / 2), 'level', 'lv:' + a);
-        case 'ach': return hqGemAdd(Math.max(8, Math.min(25, 8 + Math.round(Math.sqrt(+a.cash || 0) / 12))), 'achievement', 'ach:' + a.id);
-        case 'ch': return hqGemAdd(a.fi !== undefined ? 12 : a.d === 3 ? 35 : [5, 10, 15][a.d] || 5, 'challenge');
-        case 'mis': return a && b !== 'job' && c ? hqGemAdd(10, 'mission', 'ms:' + a.id) : hqGemAdd(b === 'job' ? 3 : 2, 'mission');
-        case 'col': return hqGemAdd(hqHas('col') ? 5 : 3, 'collectible', 'col:' + a);
-        case 'seacol': return hqGemAdd(2, 'collectible');
-        case 'secret': return hqGemAdd(12, 'secret', 'sec:' + a);
-        case 'dist': return hqGemAdd(12, 'district', 'dist:' + a);
-        case 'rec': return hqGemAdd(5, 'record', 'd:' + dayNum() + ':rec:' + a);
-        case 'sea': return hqGemAdd(20, 'season', 'sea:' + a);
+        case 'lvl': return hqGemAdd(Math.max(1, Math.round((10 + Math.min(+a || 0, 90)) / 4)), 'level', 'lv:' + a);
+        case 'ach': return hqGemAdd(Math.max(4, Math.min(12, 4 + Math.round(Math.sqrt(+a.cash || 0) / 24))), 'achievement', 'ach:' + a.id);
+        case 'ch': return hqGemAdd(a.fi !== undefined ? 6 : a.d === 3 ? 18 : [3, 5, 8][a.d] || 3, 'challenge');
+        case 'mis': return a && b !== 'job' && c ? hqGemAdd(5, 'mission', 'ms:' + a.id) : hqGemAdd(b === 'job' ? 2 : 1, 'mission');
+        case 'col': return hqGemAdd(hqHas('col') ? 3 : 1, 'collectible', 'col:' + a);
+        case 'seacol': return hqGemAdd(1, 'collectible');
+        case 'secret': return hqGemAdd(6, 'secret', 'sec:' + a);
+        case 'dist': return hqGemAdd(6, 'district', 'dist:' + a);
+        case 'rec': return hqGemAdd(3, 'record', 'd:' + dayNum() + ':rec:' + a);
+        case 'sea': return hqGemAdd(10, 'season', 'sea:' + a);
       }
     } catch (e) { console.error('[HQ] earn', kind, e); }
     return 0;
   }
   // the old materials (LIFE's garden and gifts until it moves to gems): a few gems instead
-  function hqMatAdd(id, n, src) { n = Math.floor(+n); if (!(n > 0)) return 0; hqGemAdd(Math.max(1, Math.round(n / 6)), src === 'garden' || src === 'harvest' ? 'garden' : 'hq'); return n; }
+  function hqMatAdd(id, n, src) { n = Math.floor(+n); if (!(n > 0)) return 0; hqGemAdd(Math.max(1, Math.round(n / 12)), src === 'garden' || src === 'harvest' ? 'garden' : 'hq'); return n; }
 
   /* ---------- buying ---------- */
   const hqPrice = id => { const it = HQ_IBY[id]; return it ? it.gem || 0 : 0; };
@@ -621,8 +622,8 @@
   }
 
   /* ================= in the city: Red Gem caches, a survivor to rescue, the residents' run bonuses =================
-     A normal 5-minute Zombie Town run finds about 5-8 caches of 1-3 gems (and now and then a big one of 5). */
-  const HQ_CACHE = { city: { first: 1, every: 30, max: 2 }, waves: { first: 1, every: 70, max: 1 }, amt: [1, 1, 1, 1, 1, 2, 2, 3], big: .02 };
+     A normal 5-minute Zombie Town run finds about 3-5 caches of 1-2 gems (rarely 3, and once in a long while a big one of 5). */
+  const HQ_CACHE = { city: { first: 1, every: 60, max: 1 }, waves: { first: 0, every: 140, max: 1 }, amt: [1, 1, 1, 1, 1, 1, 1, 2, 2, 3], big: .008 };
   function hqRunStart() {
     const h = hqS(); GS.hqc = null; if (!h || K.bot) return;
     const c = GS.hqc = { t: 0, init: false, st: 3, ft: 2, want: null, sv: null, mt: 1, got: 0 };

@@ -519,6 +519,7 @@
   }
   function carIcon(g, type, x, y, s, paint) {
     const d = CARS[type]; g.save(); g.translate(x, y); g.scale(s, s); const L = d.len * .9, Wd = d.wid * .9;
+    if (d.x3) { g.scale(.9, .9); const ok = carIconX(g, type, d, paint); if (ok) { g.restore(); return; } g.scale(1 / .9, 1 / .9); }   // the big garage's own shapes (77b-cars-x.js)
     g.fillStyle = '#14161c'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.fillRect(a * L * .3 - 5, b * Wd / 2 - (b > 0 ? 1 : 4), 10, 5);
     g.fillStyle = paint || d.cols[0]; rrect(g, -L / 2, -Wd / 2, L, Wd, 6); g.fill(); g.strokeStyle = '#14161c'; g.lineWidth = 2; g.stroke();
     g.fillStyle = 'rgba(40,70,100,.85)'; rrect(g, -L * .08, -Wd / 2 + 4, L * .3, Wd - 8, 3); g.fill();

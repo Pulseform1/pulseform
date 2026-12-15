@@ -75,11 +75,38 @@
     rally: { name: 'Rally X', len: 54, wid: 27, hp: 230, maxV: 620, acc: 840, turn: 3.25, grip: 7.6, mass: .9, cols: ['#2c64c9', '#ffffff', '#ff4d4d'], rack: true, stripe: true },
     jeep: { name: 'Trail Jeep', len: 52, wid: 30, hp: 300, maxV: 500, acc: 640, turn: 2.8, grip: 7.2, mass: 1.3, cols: ['#4a6a3a', '#c8a060', '#2b2f3a'], buggy: true, jeep: true },
   });
+  // the big garage: work trucks, buses, the semi and other odd rides, each with its own shape (x3: carGeoX in
+  // 77b-cars-x.js draws it; carIconX its flat picture). ram: how hard it hits the dead (and bosses) when you run them down
+  Object.assign(CARS, {
+    tuktuk: { name: 'Putt-Putt', len: 40, wid: 24, hp: 130, maxV: 380, acc: 560, turn: 3.6, grip: 7, mass: .6, cols: ['#ffd23f', '#2f9e6f', '#3d7fd6', '#ff6fa8'], x3: 1 },
+    tractor: { name: 'Old Bessie', len: 50, wid: 30, hp: 380, maxV: 300, acc: 430, turn: 2.7, grip: 8.2, mass: 1.8, cols: ['#2f9e4f', '#e0263a', '#ff8a00'], x3: 1, ram: 1.25 },
+    roadster: { name: 'Belle', len: 56, wid: 26, hp: 190, maxV: 560, acc: 640, turn: 3, grip: 6.4, mass: .9, cols: ['#7a0f16', '#1d2f5e', '#f4efe6', '#2f6a4a'], x3: 1 },
+    towtruck: { name: 'Hook', len: 66, wid: 30, hp: 420, maxV: 470, acc: 520, turn: 2.4, grip: 6.8, mass: 1.8, cols: ['#ffd23f', '#e0263a', '#2c64c9'], x3: 1, ram: 1.2 },
+    lowrider: { name: 'Bouncer', len: 64, wid: 28, hp: 250, maxV: 500, acc: 560, turn: 2.5, grip: 6.2, mass: 1.25, cols: ['#8a1fd1', '#e0263a', '#1fb8b0', '#ff6fa8'], x3: 1 },
+    ambulance: { name: 'Lifeline', len: 68, wid: 32, hp: 380, maxV: 520, acc: 560, turn: 2.4, grip: 6.8, mass: 1.6, cols: ['#f5f5f5', '#ffd23f'], x3: 1, ram: 1.1 },
+    rv: { name: 'Wanderer', len: 92, wid: 34, hp: 520, maxV: 400, acc: 380, turn: 1.9, grip: 6.5, mass: 2.4, cols: ['#c14a3a', '#2c64c9', '#2f9e6f'], x3: 1, ram: 1.3 },
+    garbage: { name: 'Trash King', len: 80, wid: 34, hp: 760, maxV: 390, acc: 400, turn: 2, grip: 7, mass: 3, cols: ['#3e7d4a', '#e8e8ee', '#ff8a00'], x3: 1, ram: 1.5 },
+    bus: { name: 'Big Yellow', len: 104, wid: 34, hp: 680, maxV: 420, acc: 380, turn: 1.8, grip: 6.8, mass: 3, cols: ['#ffcc00', '#e8e8ee', '#2c64c9'], x3: 1, ram: 1.5 },
+    dump: { name: 'Rock Hauler', len: 80, wid: 36, hp: 860, maxV: 400, acc: 420, turn: 2, grip: 7, mass: 3.4, cols: ['#ffd23f', '#ff8a00', '#c14a3a'], x3: 1, ram: 1.6 },
+    mixer: { name: 'Mixmaster', len: 82, wid: 34, hp: 820, maxV: 380, acc: 400, turn: 1.95, grip: 7, mass: 3.4, cols: ['#e8e8ee', '#ff8a00', '#2c64c9'], x3: 1, ram: 1.6 },
+    racer: { name: 'Nitro Zero', len: 56, wid: 29, hp: 210, maxV: 700, acc: 900, turn: 3.2, grip: 6.8, mass: .9, cols: ['#1fd1a5', '#ff2e4d', '#ffcc00', '#14161c'], x3: 1, low: true },
+    firetruck: { name: 'Red Alert', len: 96, wid: 34, hp: 900, maxV: 470, acc: 460, turn: 1.9, grip: 7, mass: 3.2, cols: ['#d8262e', '#ffd23f'], x3: 1, ram: 1.5 },
+    armored: { name: 'Vault', len: 70, wid: 34, hp: 1150, maxV: 430, acc: 440, turn: 2.1, grip: 7.2, mass: 3.4, cols: ['#5a6070', '#2f4a3a', '#e8e8ee'], x3: 1, ram: 1.7 },
+    apc: { name: 'Bulldog', len: 82, wid: 38, hp: 1450, maxV: 420, acc: 460, turn: 2, grip: 7.6, mass: 4, cols: ['#556b2f', '#c8a060', '#3a3f4c'], x3: 1, ram: 1.9 },
+    semi: { name: 'Big Rig', len: 128, wid: 34, hp: 1600, maxV: 420, acc: 300, turn: 1.55, grip: 7.4, mass: 5, cols: ['#e0263a', '#2c64c9', '#14161c', '#e8e8ee'], x3: 1, ram: 2.2 },
+  });
+  // a few of the small new ones are left about town too (the big rigs only ever come from your garage)
+  TRAFFIC.push('tuktuk', 'roadster', 'ambulance');
   // how you get each car into your garage: buy it (price, from a level), or earn it (rare cars: an achievement or a secret)
   const VEHX = [
     { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 }, { id: 'sedan', price: 2000 },
     { id: 'muscle', price: 5000 }, { id: 'jeep', price: 6000, lvl: 4 }, { id: 'sports', price: 7000 }, { id: 'buggy', price: 9000, lvl: 8 }, { id: 'limo', price: 11000, lvl: 9 },
     { id: 'police', price: 12000 }, { id: 'rally', price: 16000, lvl: 12 }, { id: 'supercar', price: 30000, lvl: 15 }, { id: 'monster', price: 34000, lvl: 18 }, { id: 'swat', price: 25000 },
+    // the big garage (later): cheap little runabouts up to the semi
+    { id: 'tuktuk', price: 1200 }, { id: 'tractor', price: 3800 }, { id: 'roadster', price: 4500 }, { id: 'towtruck', price: 7500, lvl: 4 }, { id: 'lowrider', price: 8000, lvl: 6 },
+    { id: 'ambulance', price: 9500, lvl: 5 }, { id: 'rv', price: 13000, lvl: 7 }, { id: 'garbage', price: 14000, lvl: 8 }, { id: 'bus', price: 16000, lvl: 9 }, { id: 'dump', price: 18000, lvl: 10 },
+    { id: 'mixer', price: 20000, lvl: 11 }, { id: 'racer', price: 22000, lvl: 13 }, { id: 'firetruck', price: 26000, lvl: 14 }, { id: 'armored', price: 32000, lvl: 16 }, { id: 'apc', price: 45000, lvl: 20 },
+    { id: 'semi', price: 60000, lvl: 22 },
     // rare: never for sale
     { id: 'icecream', rare: 'Hidden somewhere in Beach Town', rar: 'epic' }, { id: 'hearse', rare: 'Hidden somewhere in Old Town', rar: 'epic' },
     { id: 'plow', rare: 'Hidden somewhere in the Snowy City', rar: 'epic' }, { id: 'hover', rare: 'Hidden somewhere in Neon City', rar: 'legendary' },

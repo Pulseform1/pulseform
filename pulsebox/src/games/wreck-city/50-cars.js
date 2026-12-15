@@ -74,14 +74,14 @@
     const test = p => {
       const dx = p.x - c.x, dy = p.y - c.y, lf = dx * fx + dy * fy, ls = dx * rx + dy * ry, b = p === GS.pl ? 1 : bigOf(p);
       if (Math.abs(lf) > c.d.len / 2 + 8 * b || Math.abs(ls) > c.d.wid / 2 + 8 * b) return;
-      const a = Math.atan2(c.vy, c.vx), src = c.ai === 'player' ? GS.pl : null, rm = src ? upL('ram') : 0, rk = 1 + .4 * rm, flat = 300 - 40 * rm;   // rm: the Bull Bar
+      const a = Math.atan2(c.vy, c.vx), src = c.ai === 'player' ? GS.pl : null, rm = src ? upL('ram') : 0, ram = c.d.ram || 1, rk = (1 + .4 * rm) * ram, flat = (300 - 40 * rm) / Math.sqrt(ram);   // rm: the Bull Bar; ram: a heavy truck hits harder
       if (p === GS.pl) { if (spd > 120 && GS.pl.hitCd <= 0) { GS.pl.hitCd = .8; hurtPlayer(spd * .09, 'hit'); GS.pl.kx = Math.cos(a) * spd * .8; GS.pl.ky = Math.sin(a) * spd * .8; } p.x += rx * Math.sign(ls || 1) * 6; p.y += ry * Math.sign(ls || 1) * 6; return; }
       if (p.boss) {   // a boss is like hitting a wall: it hurts it, but it hurts the car too and stops it dead
-        if (p.carT > 0) return; p.carT = .5; hurt(p, spd * .5 * rk, { how: 'hit', a, src, force: spd, car: c }); damageCar(c, spd * .12, null); c.vx *= -.25; c.vy *= -.25; if (c.ai === 'player') { K.shake(8); crunch(c, spd); } return;
+        if (p.carT > 0) return; p.carT = .5; hurt(p, spd * .5 * rk, { how: 'hit', a, src, force: spd, car: c }); damageCar(c, spd * .12 / ram, null); c.vx *= -.25 / ram; c.vy *= -.25 / ram; if (c.ai === 'player') { K.shake(8); crunch(c, spd); } return;
       }
       const dmg = spd > flat ? 999 : spd * (spd > 150 ? .55 : .2) * rk;
       hurt(p, dmg, { how: spd > flat ? 'flat' : 'hit', a, src, force: spd, car: c });
-      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > flat ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= .94; c.vy *= .94; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
+      if (p.dead) { c.blood = Math.min(3, c.blood + (spd > flat ? 2 : 1)); c.bloodFront = Math.min(1, c.bloodFront + .35); c.vx *= 1 - .06 / ram; c.vy *= 1 - .06 / ram; if (c.ai === 'player') { K.shake(4); SFX('runover', { x: p.x, y: p.y }); } }
       else { p.x += Math.cos(a) * 30 + rx * Math.sign(ls || 1) * 12; p.y += Math.sin(a) * 30 + ry * Math.sign(ls || 1) * 12; p.flash = .15; p.aggro = true; }
     };
     pedsNear(c.x, c.y, c.d.len + 40, test);
@@ -92,7 +92,7 @@
   function carCollisions() {
     const cs = GS.cars;
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
-      const a = cs[i], b = cs[j]; if (Math.abs(a.x - b.x) > 80 || Math.abs(a.y - b.y) > 80) continue;
+      const a = cs[i], b = cs[j], rch = Math.max(80, (a.d.len + b.d.len) / 2 + 8); if (Math.abs(a.x - b.x) > rch || Math.abs(a.y - b.y) > rch) continue;   // rch: a bus or a semi reaches further
       const ca = carCircles(a, CCA), cb = carCircles(b, CCB);
       for (const p of ca) for (const q of cb) {
         const dx = q[0] - p[0], dy = q[1] - p[1], d = hyp(dx, dy), m = p[2] + q[2];

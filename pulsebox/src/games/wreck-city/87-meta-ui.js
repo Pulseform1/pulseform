@@ -490,7 +490,7 @@
 
   /* ---------- canvases: car pictures, wardrobe items, the doll ---------- */
   function paintCanvases() {
-    for (const c of metaEl.querySelectorAll('canvas[data-gcar]')) { const g = c.getContext('2d'), s = c.width / 200; g.scale(s, s); g.translate(100, 60); g.rotate(-.12); const d = CARS[c.dataset.gcar], k = Math.min(2.2, 150 / (d.len || 60)); carIcon(g, c.dataset.gcar, 0, 0, k, c.dataset.paint); }
+    for (const c of metaEl.querySelectorAll('canvas[data-gcar]')) { if (car3dDraw(c, c.dataset.gcar, c.dataset.paint)) continue; const g = c.getContext('2d'), s = c.width / 200; g.scale(s, s); g.translate(100, 60); g.rotate(-.12); const d = CARS[c.dataset.gcar], k = Math.min(2.2, 150 / (d.len || 60)); carIcon(g, c.dataset.gcar, 0, 0, k, c.dataset.paint); }
     for (const c of metaEl.querySelectorAll('canvas[data-cos]')) cosPreview(c.getContext('2d'), COSBY[c.dataset.cos], c.width, c.height);
     const dl = $id('wmDoll'); if (dl) { dollDraw(); let dx = null;
       dl.onpointerdown = e => { dx = e.clientX; dl.setPointerCapture(e.pointerId); };
