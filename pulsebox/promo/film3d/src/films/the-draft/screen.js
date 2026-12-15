@@ -379,3 +379,30 @@ export function laptopFrame(sc, fn) {
   // fill the sides with the stadium glow so the whole panel lights up
   const lg = g.createLinearGradient(0, 0, 0, sc.height); lg.addColorStop(0, "#1b1442"); lg.addColorStop(1, "#060914"); g.fillStyle = lg; const sw = (sc.width - SW * k) / 2; g.fillRect(0, 0, sw, sc.height); g.fillRect(sc.width - sw, 0, sw, sc.height);
 }
+
+// 8. The career table (drawCareer, legend-maker.js 955-975): name, the line under it, YR / AGE / CLUB / PPG / RPG / APG /
+// SEASON, the fresh season row highlighted; a season with only bad notes ('Injury: played hurt', line 262) shows in red.
+// e: seconds since the screen came up (the row drops in at 0.15 s)
+export function careerScreen(g, t, e) {
+  bg(g, t);
+  txf(g, NATE.name.toUpperCase(), 540, 150, 120, 1000, "#fff");
+  tx(g, `hooper · age 21 · ${OVR} overall · Harbor City · iron man`, 540, 240, f(32, 700), "#9fb0d0");
+  panel(g, 40, 300, 1000, 330, "rgba(255,255,255,.1)", 24);
+  const cx = [90, 175, 255, 640, 785, 930];
+  ["YR", "AGE", "CLUB", "PPG", "RPG", "APG"].forEach((h, i) => tx(g, h, cx[i], 352, d(40), "#ffb02e", i === 2 ? "left" : "center"));
+  const k = clamp((e - 0.15) / 0.2);
+  if (k > 0) {
+    g.save(); g.globalAlpha = k; g.translate(0, (1 - k) * 30);
+    rr(g, 56, 392, 968, 212, 16, "rgba(255,210,63,.16)");
+    const y = 450; tx(g, "1", cx[0], y, f(40), "#eef1f8"); tx(g, "21", cx[1], y, f(40), "#9fb0d0"); tx(g, "Harbor City", cx[2], y, f(36, 700), "#cfd8e0", "left");
+    ["18.4", "7.4", "6.4"].forEach((v, q) => tx(g, v, cx[3 + q], y, f(40), "#eef1f8"));
+    tx(g, "SEASON", 90, 515, d(34), "#ffb02e", "left");
+    tx(g, "✓✗ Injury: played hurt", 90, 565, f(50, 800), "#ff8a8a", "left");
+    if (e > 0.45) rr(g, 56, 392, 968, 212, 16, null, "#ff5f6a", 5 + 3 * Math.sin(t * 10));
+    g.restore();
+  }
+  // the legend and the trophy case
+  panel(g, 40, 670, 1000, 780, "rgba(255,255,255,.1)", 24);
+  g.save(); g.beginPath(); g.roundRect(40, 670, 520, 780, 24); g.clip(); g.fillStyle = TEAM[NATE.look.c1] + "30"; g.fillRect(40, 670, 520, 780); athlete(g, 300, 1290, 3.2, NATE.look); g.restore();
+  tx(g, "LEGACY", 800, 900, d(60), "#9fb0d0"); tx(g, "214", 800, 1030, d(170), "#ffd23f"); tx(g, "1 season", 800, 1150, f(42, 700), "#9fb0d0");
+}

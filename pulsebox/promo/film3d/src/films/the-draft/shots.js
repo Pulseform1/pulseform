@@ -13,7 +13,7 @@ import { createDraftGym, createDraftDen, ORANGE, NAVY, HAWK, HOOPX, RIMY } from 
 import { makeKit, W, H, TAU } from "../../sets/folkkit.js";
 import { celShade } from "../../sets/celshade.js";
 import { V, clamp, lerp, ease, aim, hand, shake } from "../../sets/kit.js";
-import { lookScreen, draftScreen, traitScreen, cardScreen, draftNight, reviewScreen, mgScreen, arena, bezel, reelNames, laptopFrame, SLOTS, OVR } from "./screen.js";
+import { careerScreen, lookScreen, draftScreen, traitScreen, cardScreen, draftNight, reviewScreen, mgScreen, arena, bezel, reelNames, laptopFrame, SLOTS, OVR } from "./screen.js";
 
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const eo = (k) => 1 - Math.pow(1 - clamp(k), 3);
@@ -218,13 +218,14 @@ export async function makeShots(renderer, tl) {
     mirror(lt, sh, t) { return split(lt, sh, t); },
     // 13. His legend? Hurt anyway. (Nate's long, flat look)
     hurt(lt, sh, t) {
-      const cutT = 0;
+      const cutT = 1.1;
+      if (lt < cutT) { use(D); D.update(t, {}); insert((g) => careerScreen(g, t, lt)); return IN(); }
       const cam = use(D), l = lt - cutT; D.focus(V(0, 0, -1.5), 4); deskOn(true, 1); D.update(t, { glow: 1 });
       lap((g) => mgScreen(g, t, { ...MASH, m: 0.45 }));
       const hp = NHEAD.clone(); aim(cam, hp.clone().add(V(0.1, 0.45, lerp(2.3, 2.0, ease(clamp(l / 1.5))))), hp.clone().add(V(0.05, -0.05, 0)), 34);
       const wHu = wordAt(sh, "s11", /^hurt/i, 0.8);
-      couchNate({ hi: true, expr: lt > wHu ? "frown" : "neutral", look: lt > wHu ? [0, 0] : [0.3, -0.3], armA: [0.9, 1.0], armB: [0.9, 1.0] });
-      if (lt > wHu) stamp("SERIOUSLY?!", W * 0.5, H * 0.13, (lt - wHu - 0.15) / 0.4, "#ff8a8a", 110);
+      couchNate({ hi: true, expr: "frown", look: [0, 0], armA: [0.9, 1.0], armB: [0.9, 1.0] });
+      stamp("SERIOUSLY?!", W * 0.5, H * 0.13, (lt - Math.max(wHu, cutT) - 0.1) / 0.35, "#ff8a8a", 110);
       return R0({ capY: H * 0.82, post: dofTo(hp, 0.0009, 0.008), exposure: 0.95 });
     },
 
@@ -260,11 +261,11 @@ export async function makeShots(renderer, tl) {
     door(lt, sh, t) {
       const cam = use(D), D0 = sh.dur, k = ease(clamp(lt / D0)); D.focus(V(1, 0, -1.5), 5); deskOn(true, 1); D.update(t, { door: 0, glow: 1 });
       lap((g) => mgScreen(g, t, { ...BAR, pos: barPos(t) }));
-      const wB = wordAt(sh, "s14", /^doorbell/i, 0.7), pn = ease(clamp((lt - wB + 0.35) / 0.5));
+      const wB = wordAt(sh, "s14", /^doorbell/i, 0.7), cutD = wB + 0.3, pn = lt > cutD ? 1 : 0;
       aim(cam, V(lerp(-0.1, 2.0, pn), 1.4, lerp(1.6, 1.9, pn)), V(lerp(-0.25, 2.9, pn), lerp(0.95, 1.4, pn), lerp(-1.9, -2.6, pn)), 42); hand(cam, 0.015, lt);
-      couchNate({ expr: lt > wB ? "surprised" : "determined", look: lt > wB ? [0.9, 0.1] : [0, -0.3] });
-      banner("FINALS NIGHT", "#ffd23f", lt - 0.2, H * 0.17, 110, wB);
-      if (lt > wB) { label(V(2.75, 2.35, -2.6), "DING DONG!", (lt - wB) / 0.35, "#ffd23f", 96); kit.lines && kit.lines(V(3.05, 1.6, -2.7), lt, 1); }
+      couchNate({ expr: lt > wB ? "surprised" : "determined", look: [lerp(0, 0.9, ease(clamp((lt - wB + 0.05) / 0.25))), lerp(-0.3, 0.1, ease(clamp((lt - wB + 0.05) / 0.25)))] });
+      if (lt < cutD) banner("FINALS NIGHT", "#ffd23f", lt - 0.2, H * 0.17, 110, 99);
+      if (lt > cutD) { label(V(2.75, 2.35, -2.6), "DING DONG!", (lt - cutD) / 0.3, "#ffd23f", 96); kit.lines && kit.lines(V(3.05, 1.6, -2.7), lt, 1); }
       return R0({ capY: H * 0.82, exposure: 0.95 });
     },
 
@@ -384,14 +385,14 @@ export async function makeShots(renderer, tl) {
     reveal(lt, sh, t) {
       const cam = use(G), D0 = sh.dur; G.focus(V(4, 0, 1), 12); G.crutches.visible = false; G.setBoard({ h: 43, g: 42, per: 4, clock: "0:00", hotH: true });
       G.update(t, { cheer: 1, ball: null });
-      const wM = wordAt(sh, "s22", /^mohawk/i, 0.35), wR = wordAt(sh, "s22", /^real/i, 0.8), off = clamp((lt - wM + 0.1) / 0.6), up = 0.55 + Math.sin(t * 5) * 0.04;
+      const wM = wordAt(sh, "s22", /^mohawk/i, 0.35), wR = wordAt(sh, "s22", /^real/i, 0.8), off = clamp((lt - wM + 0.15) / 0.4), up = 0.55 + Math.sin(t * 5) * 0.04;
       const np = V(4.4, up, 1.6);
       aim(cam, V(4.5, 1.65, 5.7), V(4.4, 1.5, 1.4), 40); hand(cam, 0.02, lt);
       P(off > 0.25 ? nateMo : nateHi, { pos: np, expr: lt > wR ? "smug" : "laugh", armA: [2.6, 0.3], armB: [2.7, 0.2], hatOff: off, look: [0, 0.2] });
       [0, 1, 2, 3].forEach((i) => P(mates[i], { pos: V(4.4 + [-0.8, -0.35, 0.35, 0.8][i], 0, 1.15 + (i % 2) * 0.12), expr: ["laugh", "grin", "laugh", "grin"][i], armA: [2.5, 0.4], armB: [2.6, 0.3], bounce: Math.abs(Math.sin(t * 8 + i)) * 0.5, dir: i < 2 ? 1 : -1 }));
       P(coach, { pos: V(5.6, 0, 0.6), dir: -1, expr: "laugh", armA: [2.5, 0.3], armB: [0.4, 0.4] });
       kit.confetti(lt + 2, 0.7);
-      if (lt > wR) label(np.clone().add(V(0, 1.95, 0)), "REAL.", (lt - wR) / 0.35, "#ffd23f", 130);
+      const tR = Math.min(wR, wM + 0.5, D0 - 0.85); stamp("REAL.", W * 0.5, H * 0.2, (lt - tR) / 0.25, "#ffd23f", 170, -0.05);
       return R0({ capY: H * 0.84 });
     },
   };

@@ -64,6 +64,7 @@ export function score({ ctx, music, sfx, big, tl, dur }) {
   { const s = S("rehab"); drums(s.t0, s.t1, 0.7); bass(s.t0, s.t1, 0.6); let m = 0.45; for (let t = s.t0 + 0.1; t < s.t1; t += 0.085) { tap(t, m); m = Math.min(1, m + 0.02); } riser(ctx, music, s.t0, s.dur, 0.06); }
   { const s = S("rise"), a = wordT("s13", /^and/i) - 0.05; chime(ctx, sfx, s.t0 + 0.05, 0.07); slam(s.t0 + 0.05, 0.6); band(s.t0 + 0.2, s.t1, 1, true); cheer(a, s.t1 - a + 0.5, 1.2); buzzer(a, 0.6); for (let i = 0; i < 5; i++) click(ctx, sfx, a + 0.15 + i * 0.16, 0.12); }
   // ===== 16-17. finals night: the band low; the doorbell; the team piling in, the band back up
+  { const s = S("hurt"); tone(ctx, sfx, { t: s.t0 + 0.4, dur: 0.45, freq: 220, glideTo: 140, type: "sawtooth", gain: 0.03, cutoff: 900, release: 0.3 }); }
   { const s = S("door"), d = wordT("s14", /^doorbell/i); keys(s.t0, d, 0.6); bass(s.t0, d, 0.6); ding(d); }
   { const s = S("team"); step(ctx, sfx, s.t0 + 0.1, 0.1); whoosh(ctx, sfx, s.t0, 0.5, 0.1); for (let i = 0; i < 8; i++) step(ctx, sfx, s.t0 + 0.3 + i * 0.18, 0.08); cheer(s.t0 + 0.3, s.dur, 0.7); band(s.t0 + 0.1, s.t1, 0.9, true); }
   // ===== 18-19. Game 7: the needle (a ticking pulse, a heartbeat, a riser), the slow-down; FINALS MVP
