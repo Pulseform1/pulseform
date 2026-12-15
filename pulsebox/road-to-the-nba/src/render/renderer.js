@@ -7,12 +7,16 @@ import { buildArena } from './arena.js';
 import { buildPlayer, animatePlayer, disposePlayer } from './player-model.js';
 import { basketballTexture } from './textures.js';
 import { CameraRig } from './camera.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export const QUALITY = {
-  low:    { id: 'low', label: 'Low', pixelRatio: 1, shadows: false, shadowSize: 512, crowd: 0.35, texSize: 512, lights: 1, detail: 0, antialias: false },
-  medium: { id: 'medium', label: 'Medium', pixelRatio: 1.25, shadows: true, shadowSize: 1024, crowd: 0.6, texSize: 1024, lights: 1, detail: 1, antialias: true },
-  high:   { id: 'high', label: 'High', pixelRatio: 1.6, shadows: true, shadowSize: 2048, crowd: 0.85, texSize: 1024, lights: 2, detail: 2, antialias: true },
-  ultra:  { id: 'ultra', label: 'Ultra', pixelRatio: 2, shadows: true, shadowSize: 4096, crowd: 1, texSize: 2048, lights: 2, detail: 2, antialias: true },
+  low:    { id: 'low', label: 'Low', pixelRatio: 1, shadows: false, shadowSize: 512, crowd: 0.35, texSize: 512, lights: 1, detail: 0, antialias: false, bloom: false },
+  medium: { id: 'medium', label: 'Medium', pixelRatio: 1.25, shadows: true, shadowSize: 1024, crowd: 0.6, texSize: 1024, lights: 1, detail: 1, antialias: true, bloom: true },
+  high:   { id: 'high', label: 'High', pixelRatio: 1.6, shadows: true, shadowSize: 2048, crowd: 0.85, texSize: 1024, lights: 2, detail: 2, antialias: true, bloom: true },
+  ultra:  { id: 'ultra', label: 'Ultra', pixelRatio: 2, shadows: true, shadowSize: 4096, crowd: 1, texSize: 2048, lights: 2, detail: 2, antialias: true, bloom: true },
 };
 
 export class GameRenderer {
@@ -46,6 +50,14 @@ export class GameRenderer {
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
     this.scene.add(this.arrow);
     this.openMarks = [];
+    this.blobSoft = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+    // post-processing: bloom makes lights, LED boards and scoreboards glow (Medium and up)
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.32, 0.45, 1.65);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
     this.applyQuality();
     this.resize();
     this.fps = 60;
@@ -64,6 +76,7 @@ export class GameRenderer {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
+    if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
   loadVenue(courtDef, rules, home, away, opts = {}) {
@@ -91,7 +104,8 @@ export class GameRenderer {
       const team = m.teams[p.team].info;
       const md = buildPlayer(p.info, team, this.q.detail);
       md.root.traverse(o => { if (o.isMesh) o.castShadow = this.q.shadows; });
-      if (!this.q.shadows) { md.blob = new THREE.Mesh(this.blobGeo, this.blobMat); md.blob.scale.setScalar(0.9); this.scene.add(md.blob); }
+      // a soft contact shadow under every player grounds them (on top of real shadows when those are on)
+      md.blob = new THREE.Mesh(this.blobGeo, this.q.shadows ? this.blobSoft : this.blobMat); md.blob.scale.setScalar(0.9); this.scene.add(md.blob);
       this.scene.add(md.root); this.models.set(p.id, md);
     }
   }
@@ -129,7 +143,7 @@ export class GameRenderer {
     if (this.arena) this.arena.update(dt, hud);
     const side = hud?.side ?? 1;
     this.rig.update(dt, m, u, side);
-    this.renderer.render(this.scene, this.camera);
+    if (this.q.bloom && this.composer) this.composer.render(); else this.renderer.render(this.scene, this.camera);
     // dynamic resolution: keep the frame rate up on weaker machines
     this.fps += ((1 / Math.max(dt, 1e-3)) - this.fps) * 0.05;
     if (this.dynamic) {

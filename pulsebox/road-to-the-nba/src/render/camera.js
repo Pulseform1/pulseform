@@ -18,14 +18,20 @@ export class CameraRig {
   setMode(id) { this.mode = id; }
   cycle() { const i = CAMERA_MODES.findIndex(m => m.id === this.mode); this.mode = CAMERA_MODES[(i + 1) % CAMERA_MODES.length].id; return CAMERA_MODES.find(m => m.id === this.mode).label; }
   // a slow orbit for menus / pregame intros
-  cinematic(on) { this.cine = on ? { t: 0 } : null; }
+  cinematic(on) { this.cine = on ? { t: 0, follow: on === 'follow' } : null; }
   update(dt, m, user, attackSide) {
     const b = m.ball.pos;
     const P = new THREE.Vector3(), T = new THREE.Vector3(); let fov = 40;
     if (this.cine) {
       this.cine.t += dt;
-      const a = this.cine.t * 0.12;
-      P.set(Math.cos(a) * 17, 6 + Math.sin(this.cine.t * 0.2) * 1.5, Math.sin(a) * 13); T.set(0, 1.5, 0); fov = 45;
+      if (this.cine.follow) {
+        // attract mode: a slow, low TV-style drift that keeps the ball in frame
+        const a = Math.PI / 2 + Math.sin(this.cine.t * 0.07) * 0.75;
+        P.set(b.x * 0.75 + Math.cos(a) * 11, 3.6 + Math.sin(this.cine.t * 0.13) * 0.8, Math.sin(a) * 11.5); T.set(b.x * 0.9, 1.4, b.z * 0.5); fov = 42;
+      } else {
+        const a = this.cine.t * 0.12;
+        P.set(Math.cos(a) * 17, 6 + Math.sin(this.cine.t * 0.2) * 1.5, Math.sin(a) * 13); T.set(0, 1.5, 0); fov = 45;
+      }
     } else {
       const fx = user && Math.abs(user.x - b.x) < 10 ? b.x * 0.7 + user.x * 0.3 : b.x;
       switch (this.mode) {

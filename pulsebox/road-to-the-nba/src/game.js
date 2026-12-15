@@ -39,8 +39,16 @@ export class Game {
   idleVenue() {
     const c = courtById('harbor-arena');
     this.renderer.loadVenue(c, RULESETS.pro, teamById('harbor'), teamById('ironvale'));
-    this.renderer.rig.cinematic(true);
-    this.menuMatch = { time: 0, ball: { pos: { x: 0, y: 0.12, z: 0 }, vel: { x: 0, y: 0, z: 0 }, netKick: [0, 0], holder: null, inFlight: false }, players: [], teams: [], phase: 'menu' };
+    this.renderer.rig.cinematic('follow');
+    this.newAttract();
+  }
+  // attract mode: a real AI-vs-AI game plays in the arena behind the menu
+  newAttract() {
+    const t0 = teamById('harbor'), t1 = teamById('ironvale'), r0 = makeRoster(t0, 8), r1 = makeRoster(t1, 8);
+    const m = createMatch({ mode: 'quick', rules: RULESETS.pro, periodMinutes: 6, difficulty: 'allstar', userTeam: 0, seed: (Math.random() * 1e9) | 0,
+      teams: [{ team: t0, lineup: r0.slice(0, 5), bench: r0.slice(5) }, { team: t1, lineup: r1.slice(0, 5), bench: r1.slice(5) }] });
+    m.userId = null; m.autoSwitch = false; m.spectate = true;
+    this.menuMatch = m; this.menuAcc = 0;
   }
   applyGraphics() {
     const s = this.save.settings;
@@ -127,7 +135,11 @@ export class Game {
     this.input.pollGamepad();
     const m = this.match;
     if (this.state === 'menu' || !m) {
-      this.renderer.render(this.menuMatch, dt, { hype0: 0.15, hype1: 0.15, side: 1 });
+      const am = this.menuMatch;
+      this.menuAcc += dt; let n = 0;
+      while (this.menuAcc >= DT && n++ < 6) { stepMatch(am, DT); this.menuAcc -= DT; am.events.length = 0; }
+      if (am.phase === 'final' || am.phase === 'periodBreak') this.newAttract();
+      this.renderer.render(am, dt, { hype0: 0.3, hype1: 0.2, side: 1, board: { a0: am.teams[0].info.abbr, a1: am.teams[1].info.abbr, s0: am.teams[0].score, s1: am.teams[1].score, clock: fmt(am.clock), shot: String(Math.ceil(am.shotClock)), period: periodLabel(am), f0: am.teams[0].fouls, f1: am.teams[1].fouls } });
       this.input.clearPressed();
       return;
     }

@@ -21,7 +21,10 @@ export function buildCourt(rules, style, quality) {
   const outdoor = style.surface === 'asphalt';
   const floorTex = outdoor ? asphalt() : hardwood(style.wood || 'maple', quality.texSize);
   floorTex.repeat.set(outdoor ? 8 : 5, outdoor ? 5 : 3);
-  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: outdoor ? 0.92 : style.gloss ?? 0.32, metalness: 0, envMapIntensity: outdoor ? 0.2 : 0.9 });
+  // indoors the hardwood gets a varnished clearcoat that catches the arena lights
+  const floorMat = outdoor
+    ? new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.92, metalness: 0, envMapIntensity: 0.2 })
+    : new THREE.MeshPhysicalMaterial({ map: floorTex, roughness: (style.gloss ?? 0.32) + 0.1, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.1 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(COURT.length + style.apron * 2, COURT.width + style.apron * 2), floorMat);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; group.add(floor);
   // stained apron outside the lines, and painted lanes

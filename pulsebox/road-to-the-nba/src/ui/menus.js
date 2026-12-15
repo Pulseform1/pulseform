@@ -10,12 +10,21 @@ import { ACTIONS, DEFAULT_BINDINGS, keyLabel } from '../input/input.js';
 import { letter } from '../sim/grade.js';
 import { POSITIONS } from '../data/attributes.js';
 
+// The animated title: letters rise in one by one, "THE NBA" burns with a moving shine,
+// a speed streak runs under it and a little basketball bounces on the last letter.
+export function titleHTML() {
+  let i = 0;
+  const word = (w, cls) => `<span class="word ${cls}">${[...w].map(ch => `<span class="ch" style="--i:${i++}">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('')}</span>`;
+  return `<div class="title-wrap"><h1 class="brand" aria-label="Road to the NBA">${word('Road to', 'road')} ${word('the NBA', 'hot')}<span class="bball" aria-hidden="true"></span></h1>
+    <div class="streak" aria-hidden="true"><i></i></div><p class="tagline">Every legend starts somewhere.</p></div>`;
+}
+
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export class Menus {
   constructor(root, game) { this.root = root; this.game = game; }
-  open(html, overGame = false) {
-    this.root.classList.remove('hidden'); this.root.classList.toggle('over-game', overGame);
+  open(html, overGame = false, seeThrough = false) {
+    this.root.classList.remove('hidden'); this.root.classList.toggle('over-game', overGame); this.root.classList.toggle('see-through', seeThrough);
     this.root.innerHTML = `<div class="bgcourt"></div><div class="ball-glow"></div><div class="screen">${html}</div>`;
     this.root.scrollTop = 0;
     this.root.querySelectorAll('button').forEach(b => b.addEventListener('mouseenter', () => this.game.audio.play('hover')));
@@ -34,8 +43,7 @@ export class Menus {
     const live = new Set(['quick', 'practice', 'settings']);
     this.open(`
       <div class="top-actions"><button class="btn" data-act="fs">⛶ Fullscreen</button></div>
-      <h1 class="brand">Road to <span>the NBA</span></h1>
-      <p class="tagline">Every legend starts somewhere.</p>
+      ${titleHTML()}
       <div class="main-grid">
         <nav class="menu-list" aria-label="Main menu">
           ${items.map(([id, label, tag, primary]) => `<button class="mi ${primary ? 'primary' : ''}" data-id="${id}" ${live.has(id) ? '' : 'disabled aria-disabled="true"'} ${primary ? 'data-focus' : ''}><span>${label}</span>${tag ? `<span class="tag">${live.has(id) ? tag : 'Coming in ' + tag}</span>` : ''}</button>`).join('')}
@@ -55,7 +63,7 @@ export class Menus {
             <p><kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · hold & release <kbd>Space</kbd> to shoot · <kbd>E</kbd> pass · <kbd>Q</kbd> lob · <kbd>C</kbd> <kbd>X</kbd> <kbd>F</kbd> dribble moves · <kbd>R</kbd> steal · <kbd>Ctrl</kbd> stance · <kbd>Tab</kbd> switch · <kbd>V</kbd> camera · <kbd>Esc</kbd> pause. Remap everything in Settings. Gamepads work too.</p>
           </div>
         </div>
-      </div>`);
+      </div>`, false, true);
     this.on('[data-id="quick"]', () => this.quick());
     this.on('[data-id="practice"]', () => this.practice());
     this.on('[data-id="settings"]', () => this.settings(() => this.main()));

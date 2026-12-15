@@ -14,7 +14,7 @@ export function buildArena(def, home, away, quality) {
   const seats = []; // {x,y,z,rot,side}
   const steps = [];
   const L = COURT.halfL, W = COURT.halfW;
-  const S = def.seating;
+  const S = def.seating, lt0 = def.light;
   const density = Math.min(1, (S.density || 0.5) * quality.crowd);
 
   // ---------- structure ----------
@@ -38,14 +38,20 @@ export function buildArena(def, home, away, quality) {
     });
     // light fixtures
     if (def.light.fixtures === 'fluorescent') {
-      const fm = new THREE.MeshBasicMaterial({ color: '#fffbe8' });
+      const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fffbe8').multiplyScalar(3) });
       for (let i = -3; i <= 3; i++) for (const z of [-5, 0, 5]) { const f = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 0.35), fm); f.position.set(i * 4.2, H - 0.3, z); group.add(f); }
       // trusses
       const tm = new THREE.MeshStandardMaterial({ color: '#8b8b8b', roughness: 0.6, metalness: 0.4 });
       for (let i = -4; i <= 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.5, Z * 2), tm); t.position.set(i * 4.2, H - 0.25, 0); group.add(t); }
     } else {
-      const fm = new THREE.MeshBasicMaterial({ color: '#ffffff' });
-      for (let i = -3; i <= 3; i++) for (const z of [-7, 7]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.4, 10), fm); f.position.set(i * 5, H - 1.5, z); group.add(f); }
+      const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffffff').multiplyScalar(4) });
+      // light beams: soft additive cones from the rig down to the floor (cheap fake volumetric light)
+      const beamMat = new THREE.MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: lt0.beams ?? 0.016, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      const beamGeo = new THREE.CylinderGeometry(0.3, 2.2, H - 1.5, 20, 1, true).translate(0, -(H - 1.5) / 2, 0);
+      for (let i = -3; i <= 3; i++) for (const z of [-7, 7]) {
+        const f = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 0.4, 10), fm); f.position.set(i * 5, H - 1.5, z); group.add(f);
+        if (quality.lights >= 1 && quality.bloom && i % 2 === 0) { const b = new THREE.Mesh(beamGeo, beamMat); b.position.set(i * 5, H - 1.7, z); b.rotation.z = -i * 0.05; b.rotation.x = z > 0 ? 0.28 : -0.28; group.add(b); }
+      }
       const rig = new THREE.Mesh(new THREE.BoxGeometry(L * 2 + 6, 0.2, 0.2), new THREE.MeshStandardMaterial({ color: '#333', metalness: 0.6, roughness: 0.4 }));
       rig.position.set(0, H - 1.2, 7); group.add(rig); const rig2 = rig.clone(); rig2.position.z = -7; group.add(rig2);
     }
@@ -56,13 +62,14 @@ export function buildArena(def, home, away, quality) {
     const ct = chainLink(); ct.repeat.set(30, 3.5);
     const fenceMat = new THREE.MeshStandardMaterial({ map: ct, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.6 });
     const FX = L + 3.2, FZ = W + 3.2, FH = 3.6;
-    for (const [w, x, z, ry] of [[FX * 2, 0, -FZ, 0], [FX * 2, 0, FZ, 0], [FZ * 2, -FX, 0, Math.PI / 2], [FZ * 2, FX, 0, Math.PI / 2]]) {
+    // no fence on the camera side (z+): the broadcast camera stands out there
+    for (const [w, x, z, ry] of [[FX * 2, 0, -FZ, 0], [FZ * 2, -FX, 0, Math.PI / 2], [FZ * 2, FX, 0, Math.PI / 2]]) {
       const ftx = ct.clone(); ftx.repeat.set(w / 1.0, FH / 1.0); ftx.needsUpdate = true;
       const fm = fenceMat.clone(); fm.map = ftx;
       const f = new THREE.Mesh(new THREE.PlaneGeometry(w, FH), fm); f.position.set(x, FH / 2, z); f.rotation.y = ry; group.add(f);
     }
     const postMat = new THREE.MeshStandardMaterial({ color: '#777', metalness: 0.7, roughness: 0.4 });
-    for (let x = -FX; x <= FX + 0.01; x += FX / 4) for (const z of [-FZ, FZ]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, FH, 6), postMat); p.position.set(x, FH / 2, z); group.add(p); }
+    for (let x = -FX; x <= FX + 0.01; x += FX / 4) for (const z of [-FZ]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, FH, 6), postMat); p.position.set(x, FH / 2, z); group.add(p); }
     // skyline
     for (let i = 0; i < 46; i++) {
       const a = i / 46 * Math.PI * 2, r = 70 + rnd() * 50, h = 15 + rnd() * 60, w = 8 + rnd() * 14;
@@ -71,10 +78,13 @@ export function buildArena(def, home, away, quality) {
       b.position.set(Math.cos(a) * r, h / 2, Math.sin(a) * r); b.rotation.y = -a; group.add(b);
     }
     // streetlights (also real light sources)
-    const lampMat = new THREE.MeshBasicMaterial({ color: '#fff1cc' });
+    const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff1cc').multiplyScalar(4) });
+    const sBeam = new THREE.MeshBasicMaterial({ color: '#ffd9a0', transparent: true, opacity: 0.035, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const sGeo = new THREE.CylinderGeometry(0.3, 4.2, 8, 20, 1, true).translate(0, -4, 0);
     for (const [x, z] of [[-9, FZ + 0.6], [9, FZ + 0.6], [-9, -FZ - 0.6], [9, -FZ - 0.6]]) {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 8, 8), postMat); pole.position.set(x, 4, z); group.add(pole);
       const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.18, 0.4), lampMat); head.position.set(x, 8, z - Math.sign(z) * 0.5); group.add(head);
+      if (quality.bloom) { const bm = new THREE.Mesh(sGeo, sBeam); bm.position.set(x, 7.9, z - Math.sign(z) * 0.5); bm.rotation.x = Math.sign(z) * 0.25; group.add(bm); }
       if (quality.lights >= 2) {
         const sl = new THREE.SpotLight('#ffd9a0', 60, 30, 0.9, 0.6, 1.4); sl.position.set(x, 8, z - Math.sign(z) * 0.5); sl.target.position.set(x * 0.6, 0, 0); group.add(sl, sl.target);
       }
@@ -118,7 +128,7 @@ export function buildArena(def, home, away, quality) {
     if (def.led) {
       const rt = ledBoard(['HARBOR CITY', 'TIDES', 'EVERY LEGEND STARTS SOMEWHERE', 'PULSEFORM', 'DEFENSE!', 'MAKE SOME NOISE'], ['#0e2a4f', home.primary, '#111', '#5a1fa0', '#8a0f0f', '#0e2a4f']);
       rt.repeat.set(2, 1);
-      const ribbonMat = new THREE.MeshBasicMaterial({ map: rt });
+      const ribbonMat = new THREE.MeshBasicMaterial({ map: rt, color: new THREE.Color(2, 2, 2) });
       const yR = 0.35 + S.rows * S.rowRise + 2.2;
       const dZ = W + S.start + S.rows * S.rowDepth + 0.5, dX = L + S.start + S.rows * S.rowDepth + 1.2;
       for (const [w, x, z, ry] of [[dX * 2, 0, -dZ, 0], [dX * 2, 0, dZ, Math.PI], [dZ * 2, -dX, 0, Math.PI / 2], [dZ * 2, dX, 0, -Math.PI / 2]]) {
@@ -144,10 +154,10 @@ export function buildArena(def, home, away, quality) {
     const table = new THREE.Mesh(new THREE.BoxGeometry(7, 0.8, 0.7), tableMat); table.position.set(0, 0.4, -W - 1.5); table.castShadow = true; group.add(table);
     if (def.led) {
       const t = ledBoard(['ROAD TO THE NBA', home.city.toUpperCase(), 'PULSEFORM'], [home.primary, '#111', '#5a1fa0'], 1024, 64);
-      const fr = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.6), new THREE.MeshBasicMaterial({ map: t })); fr.position.set(0, 0.45, -W - 1.14); group.add(fr); uniforms.table = t;
+      const fr = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.6), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.9, 1.9, 1.9) })); fr.position.set(0, 0.45, -W - 1.14); group.add(fr); uniforms.table = t;
       // baseline LED boards
       const bt = ledBoard(['PULSEFORM', 'DEFENSE', home.name.toUpperCase(), '3 POINTS'], [home.primary, '#8a0f0f', '#111', '#0e6e3a'], 1024, 64);
-      for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, 10), [new THREE.MeshBasicMaterial({ map: bt }), new THREE.MeshBasicMaterial({ map: bt }), tableMat, tableMat, tableMat, tableMat]); b.position.set(s * (L + 2.9), 0.45, 0); group.add(b); }
+      for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.9, 10), [new THREE.MeshBasicMaterial({ map: bt, color: new THREE.Color(1.9, 1.9, 1.9) }), new THREE.MeshBasicMaterial({ map: bt, color: new THREE.Color(1.9, 1.9, 1.9) }), tableMat, tableMat, tableMat, tableMat]); b.position.set(s * (L + 2.9), 0.45, 0); group.add(b); }
       uniforms.baseline = bt;
     }
     const chairMat = new THREE.MeshStandardMaterial({ color: '#30343a', roughness: 0.7 });
@@ -164,12 +174,12 @@ export function buildArena(def, home, away, quality) {
   let crowd = null;
   if (seats.length) {
     const bodyGeo = mergeGeometries([
-      new THREE.BoxGeometry(0.42, 0.5, 0.26).translate(0, 0.62, 0),
-      new THREE.BoxGeometry(0.12, 0.42, 0.14).translate(0.27, 0.6, 0.02),
-      new THREE.BoxGeometry(0.12, 0.42, 0.14).translate(-0.27, 0.6, 0.02),
-      new THREE.BoxGeometry(0.38, 0.42, 0.5).translate(0, 0.22, 0.14),
+      new THREE.CapsuleGeometry(0.19, 0.24, 2, 8).scale(1.05, 1, 0.68).translate(0, 0.63, 0),
+      new THREE.CapsuleGeometry(0.055, 0.3, 2, 6).translate(0.25, 0.6, 0.03),
+      new THREE.CapsuleGeometry(0.055, 0.3, 2, 6).translate(-0.25, 0.6, 0.03),
+      new THREE.BoxGeometry(0.36, 0.4, 0.5).translate(0, 0.22, 0.14),
     ]);
-    const headGeo = new THREE.SphereGeometry(0.105, 8, 6).translate(0, 0.99, 0);
+    const headGeo = new THREE.SphereGeometry(0.1, 10, 8).scale(0.92, 1.1, 1).translate(0, 1.0, 0);
     const N = seats.length;
     const phase = new Float32Array(N), sideA = new Float32Array(N);
     const mk = (geo) => {
@@ -213,7 +223,7 @@ export function buildArena(def, home, away, quality) {
   let board = null;
   if (def.scoreboard !== 'none') {
     const face = scoreboardFace();
-    const screen = new THREE.MeshBasicMaterial({ map: face.texture });
+    const screen = new THREE.MeshBasicMaterial({ map: face.texture, color: new THREE.Color(2.2, 2.2, 2.2) });
     if (def.scoreboard === 'center') {
       const H = def.walls.height;
       const cube = new THREE.Mesh(new THREE.BoxGeometry(6, 3.4, 4.2), [screen, screen, new THREE.MeshStandardMaterial({ color: '#111' }), new THREE.MeshStandardMaterial({ color: '#111' }), screen, screen]);
