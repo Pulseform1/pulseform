@@ -517,7 +517,8 @@
       const a = hqtRot(q.o), c = Math.cos(a), sn = Math.sin(a), x = q.o.x * hqtC() + s.x * c + s.z * sn, z = q.o.z * hqtC() - s.x * sn + s.z * c;
       const car = new THREE.Group(); car.position.set(x, hqtY(q.o) + (s.y || 0), z); car.rotation.y = a + s.a - (q.it.cat === 'property' ? 0 : Math.PI / 2); car.userData.car = t;
       car.add(new THREE.Mesh(G.paint, hqtCarMat('p', veh.paint[t] || d.cols[0])), new THREE.Mesh(G.trim, hqtCarMat('t', '')));
-      const ol = new THREE.Mesh(G.paint, CV.ol); ol.position.y = -.6; ol.scale.set(1 + 2.2 / d.len, 1 + 2.2 / 24, 1 + 2.2 / d.wid); car.add(ol);
+      const ol = new THREE.Mesh(G.ol || G.paint, CV.ol); ol.position.y = -.6; ol.scale.set(1 + 2.2 / d.len, 1 + 2.2 / (d.x3 ? Math.max(24, G.h) : 24), 1 + 2.2 / d.wid); car.add(ol);
+      if (d.len > 76) car.scale.setScalar(76 / d.len);   // a bus or a semi is shrunk to fit a parking bay (a model of it, like the car statue)
       const mods = (veh.mods && veh.mods[t] || []).filter(m => m !== 'glow');
       if (mods.length && typeof GB === 'function' && typeof carMod === 'function') { try { const Tm = new GB(); for (const id of mods) carMod(Tm, d, id, G.roofY, G.lift || 0); if (Tm.p.length) { const m = new THREE.Mesh(Tm.build(), hqtCarMat('t', 'm')); m.userData.own = 1; car.add(m); } } catch (e) {} }
       g.add(car);

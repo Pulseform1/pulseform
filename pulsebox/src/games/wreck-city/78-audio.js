@@ -566,6 +566,25 @@
     hover: { cyl: 1, ev: 1, idle: 1500, red: 9000, top: 8200, gears: 1, boom: 220, mid: 900, muf: 5200, vol: .55, unev: 0, lope: 0 },
   };
   ENG.icecream = ENG.van;
+  // the big garage (77b-cars-x.js): a buzzy two-stroke, a farm thumper, an old straight-six, the big diesels and a screamer
+  Object.assign(ENG, {
+    tuktuk: { cyl: 1, idle: 1300, red: 7200, top: 5600, gears: 4, boom: 210, mid: 900, muf: 3600, vol: .7, unev: .35, lope: .2, pop: .4 },
+    tractor: { cyl: 2, dsl: 1, idle: 560, red: 2600, top: 2100, gears: 3, boom: 62, mid: 200, muf: 600, vol: 1.05, unev: .3, lope: .25 },
+    roadster: { cyl: 6, idle: 640, red: 5200, top: 3300, gears: 3, boom: 96, mid: 360, muf: 1300, vol: .95, unev: .2, lope: .1, pop: .35 },
+    towtruck: { cyl: 8, dsl: 1, idle: 640, red: 4200, top: 2800, gears: 4, boom: 70, mid: 260, muf: 850, vol: 1.05, unev: .2, lope: .06, tb: .8 },
+    lowrider: { cyl: 8, xp: 1, idle: 600, red: 5200, top: 3000, gears: 3, boom: 70, mid: 270, muf: 950, vol: 1.15, unev: .45, lope: .35, pop: .3 },
+    ambulance: { cyl: 8, dsl: 1, idle: 680, red: 4400, top: 2900, gears: 4, boom: 84, mid: 320, muf: 900, vol: .95, unev: .14, lope: .05, tb: .6 },
+    rv: { cyl: 8, idle: 600, red: 4600, top: 2600, gears: 4, boom: 72, mid: 270, muf: 750, vol: .95, unev: .18, lope: .05, pop: .1 },
+    garbage: { cyl: 6, dsl: 1, idle: 600, red: 3200, top: 2300, gears: 5, boom: 56, mid: 210, muf: 700, vol: 1.1, unev: .14, lope: .04, tb: 1.1 },
+    bus: { cyl: 6, dsl: 1, idle: 620, red: 3400, top: 2400, gears: 5, boom: 60, mid: 230, muf: 720, vol: 1.05, unev: .12, lope: .04, tb: 1 },
+    dump: { cyl: 8, dsl: 1, idle: 560, red: 3100, top: 2200, gears: 5, boom: 50, mid: 200, muf: 680, vol: 1.2, unev: .16, lope: .05, tb: 1.2 },
+    mixer: { cyl: 6, dsl: 1, idle: 580, red: 3100, top: 2200, gears: 5, boom: 54, mid: 205, muf: 680, vol: 1.15, unev: .15, lope: .05, tb: 1.1 },
+    racer: { cyl: 4, idle: 1100, red: 9000, top: 6800, gears: 6, boom: 175, mid: 760, muf: 3600, vol: 1.05, unev: .16, lope: .08, tb: 1.6, pop: 1.5 },
+    firetruck: { cyl: 8, dsl: 1, idle: 600, red: 3400, top: 2500, gears: 5, boom: 58, mid: 220, muf: 740, vol: 1.15, unev: .16, lope: .05, tb: 1 },
+    armored: { cyl: 8, dsl: 1, idle: 600, red: 3800, top: 2600, gears: 4, boom: 60, mid: 230, muf: 760, vol: 1.1, unev: .2, lope: .06, tb: .9 },
+    apc: { cyl: 8, dsl: 1, idle: 540, red: 3300, top: 2400, gears: 5, boom: 48, mid: 190, muf: 650, vol: 1.25, unev: .25, lope: .08, tb: 1.2 },
+    semi: { cyl: 6, dsl: 1, idle: 500, red: 2300, top: 1800, gears: 8, boom: 42, mid: 170, muf: 600, vol: 1.3, unev: .14, lope: .05, tb: 1.4 },
+  });
   // the gear ratios (first gear runs out at about 30% of top speed) and the pulse-train waves, worked out once per engine
   function engProf(type) {
     const P = ENG[type] || ENG.sedan;
@@ -634,7 +653,7 @@
   // gearbox (shifts later the harder you push, kicks down, a torque converter that lets the revs run ahead pulling
   // away), the power cut while it shifts, a blip of revs on a downshift, wheelspin, and a turbo spooling up
   function engDrive(E, P, car, dt, sdt, clk) {
-    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
+    const d = car.d, u = Math.abs(car.v || 0), maxV = d.maxV * (car.vk || 1) * (car.ai === 'player' && GS ? GS.carK || 1 : 1) * (car.hp < car.max * .3 ? .75 : 1), au = (u - E.u) / Math.max(sdt, 1e-3); E.u = u;
     E.rev = (car.v || 0) < -5;
     let th = u < 4 && au < 8 ? 0 : (au + 160 + .12 * u) / ((E.rev ? .7 : 1) * d.acc + 160);
     if (u > maxV * .96 && au > -60) th = 1;

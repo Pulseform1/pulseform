@@ -466,9 +466,12 @@
     // snow on the roofs and bonnets of cars nobody has moved
     if (b === 'winter' && k) for (const c of GS.cars) {
       if (c.dead || !near(c.x, c.y, 0)) continue; if (Math.abs(c.v || 0) > 30 || c.driver || c === GS.pl.car) c.seaMoved = true; if (c.seaMoved) continue;
-      const G = CV.geo[c.type]; if (!G || c.d.buggy || c.d.hover) continue; const ca = Math.cos(c.a), sa = Math.sin(c.a);
-      mA.makeRotationY(-c.a); mA.scale(vB.set(c.d.len * (c.d.box ? .6 : .42), 2.6, c.d.wid * .82)); mA.setPosition(c.x - ca * (c.d.box ? c.d.len * .18 : c.d.len * .08), G.h + 1.2, c.y - sa * (c.d.box ? c.d.len * .18 : c.d.len * .08)); put(P0.cap, mA);
-      mA.makeRotationY(-c.a); mA.scale(vB.set(c.d.len * .26, 2, c.d.wid * .8)); mA.setPosition(c.x + ca * c.d.len * .34, 15 + (G.lift || 0), c.y + sa * c.d.len * .34); put(P0.cap, mA);
+      const G = CV.geo[c.type]; if (G && G.art && c.d.art) { artSnow(c, G, P0.cap); continue; }   // a rig: its cab and its trailer (77c-cars-art.js)
+      if (!G || c.d.buggy || c.d.hover || G.cap === false) continue; const ca = Math.cos(c.a), sa = Math.sin(c.a);
+      const q = G.cap, ql = q ? q.l : c.d.len * (c.d.box ? .6 : .42), qx = q ? q.x : -(c.d.box ? c.d.len * .18 : c.d.len * .08), qy = q ? q.y : G.h + 1.2;   // q: a big-garage car's own roof (77b-cars-x.js)
+      mA.makeRotationY(-c.a); mA.scale(vB.set(ql, 2.6, c.d.wid * .82)); mA.setPosition(c.x + ca * qx, qy, c.y + sa * qx); put(P0.cap, mA);
+      const hd = c.d.mA && c.d.mA.hood, hx = hd ? hd[0] : c.d.len * .34;
+      mA.makeRotationY(-c.a); mA.scale(vB.set(hd ? Math.min(14, c.d.len * .26) : c.d.len * .26, 2, c.d.wid * .8)); mA.setPosition(c.x + ca * hx, hd ? hd[1] + 1 : 15 + (G.lift || 0), c.y + sa * hx); put(P0.cap, mA);
     }
     for (const kk in P0) flush(P0[kk]);
   }
@@ -586,12 +589,14 @@
     const L = d.len, hw = d.wid / 2 + .15, y = 9 + lift, low = type === 'sports' || d.low ? -2.5 : 0;
     // big flat flowers on the hood and the roof, the side you see from above
     const flat = (x, z, yy, s, c) => { Tm.box(x - 4.2 * s, yy, z - 1.6 * s, x + 4.2 * s, yy + .5, z + 1.6 * s, c, { nobot: true }); Tm.box(x - 1.6 * s, yy, z - 4.2 * s, x + 1.6 * s, yy + .5, z + 4.2 * s, c, { nobot: true }); Tm.box(x - 3 * s, yy + .02, z - 3 * s, x + 3 * s, yy + .48, z + 3 * s, c, { nobot: true }); Tm.box(x - 1.2 * s, yy + .1, z - 1.2 * s, x + 1.2 * s, yy + .7, z + 1.2 * s, '#ffd23f', { nobot: true }); };
-    if (!d.buggy) {
+    const A = d.mA;   // a big-garage car (77b-cars-x.js): its own hood, roof and sides
+    if (A) { flat(A.hood[0], -hw * .2, A.hood[1] + .02, 1.1, dz[0]); flat(A.tx, hw * .1, A.top + .04, Math.min(1.4, A.tl / 16), dz[1]); }
+    else if (!d.buggy) {
       const hy = 14 + low * .4 + lift + .02; flat(L * .3, -hw * .34, hy, 1.2, dz[0]); flat(L * .42, hw * .4, hy, .85, dz[1]);
       if (d.box) flat(-L * .2, 0, 36 + lift + .02, 1.4, dz[1]); else flat(-L * .06, hw * .1, (d.box ? 0 : 23) + low + lift + 2.52, 1.15, dz[1]);
     }
-    for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-      const x = -L * .3 + k * L * .28; Tm.box(x - 4, y - 1.4, s * hw - .3, x + 4, y + 1.4, s * hw + .3, dz[2]);
+    const hw0 = hw; for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+      const hw = A && A.sz ? A.sz + .15 : hw0, x = A ? A.fx + 4 + k * Math.min(L * .28, 14) : -L * .3 + k * L * .28, y = A ? A.fy - 4 : 9 + lift; Tm.box(x - 4, y - 1.4, s * hw - .3, x + 4, y + 1.4, s * hw + .3, dz[2]);
       Tm.box(x - 1.8, y - 3, s * hw - .4, x + 1.8, y + 3, s * hw + .4, dz[k % 2]); Tm.box(x - 3, y - 1.8, s * hw - .45, x + 3, y + 1.8, s * hw + .45, dz[k % 2]); Tm.box(x - .9, y - .9, s * hw - .5, x + .9, y + .9, s * hw + .5, '#ffd23f');
     }
   }

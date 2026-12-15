@@ -469,7 +469,7 @@
     }
     else if (k === 'gsel') { garSel = id; }
     else if (k === 'ride') { S.ride = id; msay('The ' + CARS[id].name + ' is your ride'); K.sfx(900, .05, 'square', .04); }
-    else if (k === 'buycar') { const v = VBY[id]; if (v && !v.rare && !S.cars.includes(id)) { if (v.lvl && S.lvl < v.lvl) no('Opens at level ' + v.lvl); else if (pay(v.price)) { S.cars.push(id); S.ride = id; garSel = id; msay('The ' + CARS[id].name + ' is in your garage'); SFX('unlock'); ok(); achCheck(); metaEl.querySelector('.u-body').scrollTop = 0; } } }
+    else if (k === 'buycar') { const v = VBY[id]; if (v && !v.rare && !S.cars.includes(id)) { if (v.gems) no('Buy the ' + CARS[id].name + ' with Red Gems in the shop'); else if (v.lvl && S.lvl < v.lvl) no('Opens at level ' + v.lvl); else if (pay(v.price)) { S.cars.push(id); S.ride = id; garSel = id; msay('The ' + CARS[id].name + ' is in your garage'); SFX('unlock'); ok(); achCheck(); metaEl.querySelector('.u-body').scrollTop = 0; } } }
     else if (k === 'paint') { const p = PAINTS[+id]; if (!garSel || !p) return; if ((S.veh.paint[garSel] || CARS[garSel].cols[0]) === p.c) return; if (seaPaintLock(p)) no('The ' + p.n + ' is a ' + seaPaintLock(p)); else if (p.lvl && S.lvl < p.lvl) no(p.n + ' opens at level ' + p.lvl); else if (pay(p.p)) { S.veh.paint[garSel] = p.c; S.st.paints++; msay('Painted ' + p.n); SFX('spray'); achCheck(); } }
     else if (k === 'mod') { const m = CMODS.find(q => q.id === id); if (!garSel || !m) return; const L = S.veh.mods[garSel] || (S.veh.mods[garSel] = []); if (L.includes(id)) return; if (m.lvl && S.lvl < m.lvl) no(m.name + ' opens at level ' + m.lvl); else if (pay(m.p)) { L.push(id); msay(m.name + ' fitted'); SFX('unlock'); ok(); achCheck(); } }
     else if (k === 'glow') { if (garSel) S.veh.glow[garSel] = GLOWS[+id]; }
@@ -490,7 +490,7 @@
 
   /* ---------- canvases: car pictures, wardrobe items, the doll ---------- */
   function paintCanvases() {
-    for (const c of metaEl.querySelectorAll('canvas[data-gcar]')) { const g = c.getContext('2d'), s = c.width / 200; g.scale(s, s); g.translate(100, 60); g.rotate(-.12); const d = CARS[c.dataset.gcar], k = Math.min(2.2, 150 / (d.len || 60)); carIcon(g, c.dataset.gcar, 0, 0, k, c.dataset.paint); }
+    for (const c of metaEl.querySelectorAll('canvas[data-gcar]')) { if (car3dDraw(c, c.dataset.gcar, c.dataset.paint)) continue; const g = c.getContext('2d'), s = c.width / 200; g.scale(s, s); g.translate(100, 60); g.rotate(-.12); const d = CARS[c.dataset.gcar], k = Math.min(2.2, 150 / (d.len || 60)); carIcon(g, c.dataset.gcar, 0, 0, k, c.dataset.paint); }
     for (const c of metaEl.querySelectorAll('canvas[data-cos]')) cosPreview(c.getContext('2d'), COSBY[c.dataset.cos], c.width, c.height);
     const dl = $id('wmDoll'); if (dl) { dollDraw(); let dx = null;
       dl.onpointerdown = e => { dx = e.clientX; dl.setPointerCapture(e.pointerId); };

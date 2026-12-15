@@ -35,8 +35,8 @@
     { id: 'cluster', name: 'Cluster Launcher', price: 35000, kind: 'rocket', dmg: 260, rate: .9, range: 1100, ammo: 24, ammoBuy: 16, ammoCost: 2000, auto: false, snd: [170, .2], col: '#6a2f3a', boomR: 100, cluster: 5 },
     { id: 'railgun', name: 'Railgun', price: 40000, kind: 'hit', dmg: 520, rate: 1.1, spread: 0, range: 1600, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 2500, auto: false, snd: [110, .25], col: '#2e3a44', pierce: 99, head: .9, gore: 'blast', tc: '#7dff6a', tw: 6 },
     { id: 'plasma', name: 'Plasma Rifle', price: 45000, kind: 'hit', dmg: 150, rate: .12, spread: .01, range: 1100, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 2500, auto: true, snd: [1900, .06], col: '#5a2a6a', xb: 45, xd: 90, gore: 'blast', tc: '#ff4dd2', tw: 4 },
-    { id: 'nuke', name: 'Mini Nuke', price: 90000, kind: 'rocket', dmg: 900, rate: 2.4, range: 1200, ammo: 6, ammoBuy: 4, ammoCost: 5000, auto: false, snd: [80, .4], col: '#d8c23a', boomR: 270 },
-    { id: 'blackhole', name: 'Black Hole Gun', price: 120000, kind: 'rocket', dmg: 999, rate: 2.8, range: 900, ammo: 6, ammoBuy: 4, ammoCost: 6000, auto: false, snd: [60, .5], col: '#1c1030', boomR: 200, vortex: true },
+    { id: 'nuke', name: 'Mini Nuke', gems: 150, kind: 'rocket', dmg: 900, rate: 2.4, range: 1200, ammo: 6, ammoBuy: 4, ammoCost: 5000, auto: false, snd: [80, .4], col: '#d8c23a', boomR: 270 },
+    { id: 'blackhole', name: 'Black Hole Gun', gems: 250, kind: 'rocket', dmg: 999, rate: 2.8, range: 900, ammo: 6, ammoBuy: 4, ammoCost: 6000, auto: false, snd: [60, .5], col: '#1c1030', boomR: 200, vortex: true },
     // the street arsenal: more everyday guns between the others (all use the same bullet code: see fireBullet)
     { id: 'uzi', name: 'Micro SMG', price: 1000, kind: 'hit', dmg: 17, rate: .058, spread: .075, range: 560, pellets: 1, ammo: 400, ammoBuy: 240, ammoCost: 150, auto: true, snd: [1400, .025], col: '#2a2d34', desc: 'Tiny, cheap and sprays fast' },
     { id: 'sawnoff', name: 'Sawed-Off', price: 1800, kind: 'hit', dmg: 20, rate: .55, spread: .32, range: 300, pellets: 8, ammo: 60, ammoBuy: 40, ammoCost: 200, auto: false, snd: [230, .15], col: '#5a3b22', blast: true, desc: 'Point-blank, two barrels of hurt' },
@@ -51,7 +51,8 @@
     // burst/gap = shots per trigger and the time between them, bounce = ricochets off walls, chill = [seconds, speed left],
     // leech = health back per kill, stick = [radius, damage, fuse] sticky bomb, seek = homes onto a zombie this far off the aim,
     // ramp = damage builds while you hold the trigger, split = shards from the first zombie hit, ghost = through walls,
-    // swarm = homing mini missiles per shot, meteors = what rains down after the beacon lands
+    // swarm = homing mini missiles per shot, meteors = what rains down after the beacon lands, hydra = the rocket splits
+    // into this many homing heads (each scatters `cluster` bomblets), vortex + meteors = a black hole, then the meteors
     { id: 'peashot', name: 'Pea Shooter', price: 300, kind: 'hit', dmg: 20, rate: .14, spread: .03, range: 560, pellets: 1, ammo: 300, ammoBuy: 200, ammoCost: 80, auto: false, snd: [1300, .03], col: '#c9ccd2', g3: true, quiet: true, head: .3, tw: 1.4, mc: '#fff8d0', desc: 'Puny, but so quiet the dead barely hear it' },
     { id: 'spudgun', name: 'Spud Cannon', price: 450, kind: 'hit', dmg: 70, rate: .95, spread: .06, range: 560, pellets: 1, ammo: 40, ammoBuy: 30, ammoCost: 100, auto: false, snd: [180, .1], col: '#eef0f2', g3: true, knock: 60, tc: '#c8a36a', tw: 5, mc: '#ffe7b0', desc: 'Fires potatoes that bowl zombies over' },
     { id: 'zipgun', name: 'Pipe Pistol', price: 600, kind: 'hit', dmg: 55, rate: .45, spread: .07, range: 520, pellets: 1, ammo: 60, ammoBuy: 40, ammoCost: 100, auto: false, snd: [500, .08], col: '#8c6a52', g3: true, jam: .15, head: .4, tw: 2.6, mc: '#ffb35a', desc: 'Scrap hand cannon. Jams. A lot.' },
@@ -69,9 +70,18 @@
     { id: 'sunlance', name: 'Sun Lance', price: 32000, kind: 'hit', dmg: 45, rate: .065, spread: .006, range: 1100, pellets: 1, ammo: 500, ammoBuy: 300, ammoCost: 2000, auto: true, snd: [1100, .05], col: '#dcab2c', g3: true, ramp: 1.2, pierce: 3, burn: 2, gore: 'burn', tc: '#ffd84a', tw: 3, mc: '#ffe27a', desc: 'A sunbeam that burns hotter the longer you hold it' },
     { id: 'prism', name: 'Prism Splitter', price: 45000, kind: 'hit', dmg: 120, rate: .2, spread: .008, range: 1100, pellets: 1, ammo: 200, ammoBuy: 120, ammoCost: 2500, auto: true, snd: [2400, .05], col: '#20243a', g3: true, split: 5, gore: 'blast', tc: '#ffffff', tw: 3.2, mc: '#e8f6ff', desc: 'Each beam shatters into a rainbow on hit' },
     { id: 'quake', name: 'Shockwave Cannon', price: 60000, kind: 'hit', dmg: 40, rate: .75, spread: .5, range: 380, pellets: 9, ammo: 60, ammoBuy: 40, ammoCost: 3000, auto: false, snd: [70, .3], col: '#55603a', g3: true, pierce: 4, knock: 110, chill: [.8, .3], blast: true, tc: '#bfe9ff', tw: 2.4, mc: '#bfe9ff', desc: 'A blast wave that hurls crowds back' },
-    { id: 'swarm', name: 'Swarm Launcher', price: 80000, kind: 'rocket', dmg: 170, rate: 1, range: 1200, ammo: 24, ammoBuy: 16, ammoCost: 4000, auto: false, snd: [150, .2], col: '#3a4250', g3: true, boomR: 70, swarm: 4, mc: '#ffb347', desc: 'Four homing missiles every shot' },
-    { id: 'wraith', name: 'Wraith Rifle', price: 110000, kind: 'hit', dmg: 600, rate: .75, spread: 0, range: 1700, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 5000, auto: false, snd: [90, .3], col: '#1d1a2b', g3: true, ghost: true, pierce: 99, head: .95, gore: 'blast', tc: '#6dffd8', tw: 5, mc: '#6dffd8', desc: 'Ghost rounds pass through walls and crowds' },
-    { id: 'starfall', name: 'Starfall', price: 150000, kind: 'rocket', dmg: 400, rate: 2.2, range: 1100, ammo: 6, ammoBuy: 4, ammoCost: 7000, auto: false, snd: [60, .5], col: '#141a3a', g3: true, boomR: 110, meteors: 8, mc: '#9fb4ff', desc: 'Calls a meteor shower down on the spot' },
+    { id: 'swarm', name: 'Swarm Launcher', gems: 100, kind: 'rocket', dmg: 170, rate: 1, range: 1200, ammo: 24, ammoBuy: 16, ammoCost: 4000, auto: false, snd: [150, .2], col: '#3a4250', g3: true, boomR: 70, swarm: 4, mc: '#ffb347', desc: 'Four homing missiles every shot' },
+    { id: 'wraith', name: 'Wraith Rifle', gems: 200, kind: 'hit', dmg: 600, rate: .75, spread: 0, range: 1700, pellets: 1, ammo: 40, ammoBuy: 24, ammoCost: 5000, auto: false, snd: [90, .3], col: '#1d1a2b', g3: true, ghost: true, pierce: 99, head: .95, gore: 'blast', tc: '#6dffd8', tw: 5, mc: '#6dffd8', desc: 'Ghost rounds pass through walls and crowds' },
+    { id: 'starfall', name: 'Starfall', gems: 300, kind: 'rocket', dmg: 400, rate: 2.2, range: 1100, ammo: 6, ammoBuy: 4, ammoCost: 7000, auto: false, snd: [60, .5], col: '#141a3a', g3: true, boomR: 110, meteors: 8, mc: '#9fb4ff', desc: 'Calls a meteor shower down on the spot' },
+    // the gem arsenal: gems = a price in Red Gems (the headquarters' currency, 92-hq-core.js) instead of cash; the shop shows these
+    // last, in purple. The five above (swarm, nuke, wraith, blackhole, starfall) moved to gems too; these five were made for it.
+    { id: 'needler', name: 'Hexfang Needler', gems: 60, kind: 'hit', dmg: 30, rate: .065, spread: .04, range: 820, pellets: 1, ammo: 600, ammoBuy: 400, ammoCost: 1500, auto: true, snd: [1900, .03], col: '#2b1f3a', g3: true, seek: .45, chill: [1.2, .6], leech: 2, tc: '#b6ff3a', tw: 1.8, mc: '#c8ff6a', desc: 'Homing venom needles: they slow zombies and every kill heals you' },
+    { id: 'lantern', name: 'Storm Lantern', gems: 120, kind: 'hit', dmg: 120, rate: .34, spread: .01, range: 950, pellets: 1, ammo: 150, ammoBuy: 100, ammoCost: 2500, auto: true, snd: [700, .1], col: '#2a3f5a', g3: true, chain: 5, xb: 60, xd: 120, gore: 'burn', tc: '#bff3ff', tw: 3.6, mc: '#d8f8ff', desc: 'Ball lightning: it bursts, then arcs through 5 more zombies' },
+    { id: 'banshee', name: 'Banshee Scattergun', gems: 180, kind: 'hit', dmg: 30, rate: .85, spread: .2, range: 560, pellets: 8, ammo: 60, ammoBuy: 40, ammoCost: 3000, auto: false, snd: [150, .2], col: '#e8e4f0', g3: true, blast: true, ghost: true, pierce: 3, knock: 70, burst: 2, gap: .14, tc: '#d9c8ff', tw: 2, mc: '#e6d8ff', desc: 'Two wailing blasts that pass through walls and hurl zombies back' },
+    { id: 'hydra', name: 'Hydra Launcher', gems: 350, kind: 'rocket', dmg: 300, rate: 1.25, range: 1200, ammo: 18, ammoBuy: 12, ammoCost: 6000, auto: false, snd: [130, .25], col: '#1f3a2e', g3: true, boomR: 90, hydra: 3, cluster: 3, mc: '#7dffb0', desc: 'One rocket splits into 3 homing heads that each scatter bombs' },
+    { id: 'singular', name: 'Singularity', gems: 500, kind: 'rocket', dmg: 999, rate: 2.6, range: 1000, ammo: 6, ammoBuy: 4, ammoCost: 9000, auto: false, snd: [50, .5], col: '#0e0a1c', g3: true, boomR: 230, vortex: true, meteors: 6, mc: '#d08bff', desc: 'A black hole drags the crowd in, then a meteor storm hits it' },
+    // the Death Wheel's prize (85-menu.js): wheel = never sold, only won on its thin golden slot (about 1 spin in 100)
+    { id: 'fortune', name: 'Grim Fortune', wheel: true, kind: 'hit', dmg: 60, rate: .42, spread: .012, range: 1000, pellets: 1, ammo: 240, ammoBuy: 150, ammoCost: 2500, auto: true, snd: [600, .08], col: '#1a1410', g3: true, burst: 3, gap: .07, seek: .4, split: 3, leech: 3, burn: 2, gore: 'burn', tc: '#ffd23f', tw: 2.8, mc: '#ffe27a', desc: 'Golden skull rounds in 3-shot bursts: they hunt zombies, shatter into rainbow shards, burn, and every kill heals you' },
   ];
   const WBY = Object.fromEntries(WEAPONS.map(w => [w.id, w]));
 
@@ -136,6 +146,14 @@
     { id: 'toolkit', name: 'Repair Kit', price: 900, text: 'Fixes your car by itself when it is about to blow up', ic: 'wrench' },
     { id: 'luck', name: 'Lucky Charm', price: 1500, start: true, text: 'Next run: +50% cash from kills and pickups', ic: 'clover' },
     { id: 'brain', name: 'Brain Food', price: 1200, start: true, text: 'Next run: +50% XP', ic: 'brain' },
+    { id: 'adren', name: 'Adrenaline Shot', price: 1100, text: 'When your health drops under 30%: +35 health and you run 40% faster for 6 s', ic: 'adren' },
+    { id: 'drink', name: 'Energy Drink', price: 700, start: true, text: 'Next run: you run 15% faster', ic: 'drink' },
+    { id: 'vitamin', name: 'Vitamins', price: 800, start: true, text: 'Next run: +25 max health', ic: 'vitamin' },
+    { id: 'tires', name: 'Spare Tires', price: 1000, start: true, text: 'Next run: every car you drive takes 40% less damage', ic: 'tires' },
+    { id: 'nitro', name: 'Nitro Can', price: 1300, start: true, text: 'Next run: cars you drive get +20% top speed and acceleration', ic: 'nitro' },
+    { id: 'shoe', name: 'Golden Horseshoe', price: 1800, start: true, text: 'Next run: combo kills pay +8% cash per combo step instead of +4%', ic: 'shoe' },
+    { id: 'smoke', name: 'Smoke Bomb', price: 900, start: true, text: 'Next Zombie Town run (not Explore or races): you make 40% less noise', ic: 'smoke' },
+    { id: 'gemfind', name: 'Gem Finder', price: 2500, start: true, text: 'Next run with Red Gem caches (Zombie Town, Explore or Endless Waves): 1 extra cache at the start, caches turn up 30% more often and 1 more can be out at once', ic: 'gemfind' },
   ];
   const GARAGE = [
     { id: 'compact', price: 1500 }, { id: 'taxi', price: 2500 }, { id: 'pickup', price: 3000 }, { id: 'van', price: 3500 },
@@ -150,7 +168,16 @@
     { id: 'mags', name: 'Quick Trigger', text: 'Every gun fires 20% faster', prices: [8000] },
     { id: 'wheels', name: 'Tough Wheels', text: 'Your cars take 30% less damage', prices: [6000] },
     { id: 'slayer', name: 'Zombie Slayer', text: '+50% damage to every zombie and boss', prices: [10000] },
+    { id: 'regen', name: 'Fast Healer', text: 'Catching your breath heals +3 a second and fills 15% more of the bar per level (normally 4 a second, up to 60%)', prices: [5000, 12000] },
+    { id: 'magnet', name: 'Magnet Hands', text: 'Grab pickups from further away: +60% reach on foot and +30% in a car per level', prices: [3000, 8000] },
+    { id: 'skin', name: 'Thick Skin', text: 'Take 10% less damage on foot per level', prices: [5000, 14000] },
+    { id: 'medi', name: 'Field Medic', text: 'Medkits heal 30% more per level', prices: [3500, 9000] },
+    { id: 'engine', name: 'Hot Engine', text: 'Cars you drive: +10% top speed and acceleration per level', prices: [6000, 15000] },
+    { id: 'ram', name: 'Bull Bar', text: 'Running zombies over: +40% damage per level, and they go flat from a lower speed (300, 260, 220)', prices: [4000, 10000] },
+    { id: 'blast', name: 'Big Bang', text: 'Explosions you set off are 15% wider per level', prices: [6000, 16000] },
+    { id: 'loot', name: 'Scavenger', text: '4 more health, armor and cash pickups lying around the streets per level', prices: [3000, 8000] },
   ];
+  const upL = id => K.bot || !S || !S.up ? 0 : S.up[id] || 0;   // an upgrade's level in a real run (0 in the title-screen demo)
   const UBY = Object.fromEntries(UPGRADES.map(u => [u.id, u]));
 
   /* ---------- the city's special places ---------- */

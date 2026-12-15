@@ -86,6 +86,7 @@
 
   /* ---------- explosions ---------- */
   function explode(x, y, r, dmg, src, big) {
+    if (src === GS.pl) r *= 1 + .15 * upL('blast');   // Big Bang
     junkBlast(x, y, r * 1.3);
     GS.booms.push({ x, y, r, t: 0, T: .55 }); { const me = GS.pl.car || GS.pl; if (hyp(me.x - x, me.y - y) < 600) buzz(big ? 50 : 30); }
     for (let k = 0; k < 14; k++) GS.fire.push({ x: x + rr(-r * .4, r * .4), y: y + rr(-r * .4, r * .4), t: -k * .02, T: rr(.4, .8), r: rr(14, 26) });
@@ -148,7 +149,7 @@
       for (const c of GS.cars) { if (c === GS.pl.car) continue; const dx = h.x - c.x, dy = h.y - c.y, d = hyp(dx, dy); if (d < R0 && d > 10) { c.vx += dx / d * 600 * dt; c.vy += dy / d * 600 * dt; } }
       for (let k = 0; k < 3; k++) { const t = R() * TAU, d = rr(60, 220); GS.sparks.push({ x: h.x + Math.cos(t) * d, y: h.y + Math.sin(t) * d, vx: -Math.cos(t) * d * 3 + Math.sin(t) * 300, vy: -Math.sin(t) * d * 3 - Math.cos(t) * 300, t: 0, T: .3 }); }
       if (R() < dt * 30) GS.smoke.push({ x: h.x + rr(-20, 20), y: h.y + rr(-20, 20), r: 18, t: 0, T: .6, dark: true });
-      if (h.t >= h.T) { GS.holes.splice(i, 1); const w = WBY.blackhole; pedsNear(h.x, h.y, 110, p => { if (!p.dead && p !== GS.pl) hurt(p, 9999, { how: 'boom', a: R() * TAU, src: h.src, force: 600, weapon: 'blackhole' }); }); explode(h.x, h.y, w.boomR, w.dmg * .5, h.src, true); K.flash('#b13cff', .35); }
+      if (h.t >= h.T) { GS.holes.splice(i, 1); const w = WBY[h.w] || WBY.blackhole; pedsNear(h.x, h.y, 110, p => { if (!p.dead && p !== GS.pl) hurt(p, 9999, { how: 'boom', a: R() * TAU, src: h.src, force: 600, weapon: w.id }); }); explode(h.x, h.y, w.boomR, w.dmg * .5, h.src, true); K.flash('#b13cff', .35); }
     }
   }
   function stepProjectiles(dt) {
@@ -157,7 +158,7 @@
       const r = GS.rockets[i]; r.t += dt; if (r.home) gun3Steer(r, dt); const sp = 950, dx = Math.cos(r.a), dy = Math.sin(r.a);
       const nx = r.x + dx * sp * dt, ny = r.y + dy * sp * dt; let boom = r.t > 1.3 || tileAt(nx, ny) === BLD;
       if (!boom) pedsNear(nx, ny, 20, p => { boom = true; });
-      if (!boom) for (const c of GS.cars) if (c !== r.src.car && hyp(c.x - nx, c.y - ny) < c.d.len / 2) { boom = true; break; }
+      if (!boom) for (const c of GS.cars) if (c !== r.src.car && inCar(c, nx, ny)) { boom = true; break; }
       if (!boom) for (const o of nearbyProps(nx, ny, 30)) if (!o.dead && o.solid && hyp(o.x - nx, o.y - ny) < o.r + 4) boom = true;
       r.x = nx; r.y = ny; if (R() < (r.w === 'launcher' ? .35 : .9)) GS.smoke.push({ x: r.x - dx * 14, y: r.y - dy * 14, r: 5, t: 0, T: .6 });
       if (boom) {
@@ -180,7 +181,7 @@
       if (tileAt(f.x, f.y) === BLD || f.t > f.T) { GS.flames.splice(i, 1); continue; }
       const r = 8 + f.t * 40;
       pedsNear(f.x, f.y, r, p => { if (f.hit.has(p)) return; f.hit.add(p); p.burn = Math.max(p.burn, 4.5); p.burnBy = GS.pl; hurt(p, WBY.flamer.dmg, { how: 'burn', a: Math.atan2(f.vy, f.vx), src: GS.pl, weapon: 'flamer' }); });
-      for (const c of GS.cars) if (c !== GS.pl.car && !f.hit.has(c) && hyp(c.x - f.x, c.y - f.y) < c.d.len / 2) { f.hit.add(c); damageCar(c, 4, GS.pl); }
+      for (const c of GS.cars) if (c !== GS.pl.car && !f.hit.has(c) && inCar(c, f.x, f.y)) { f.hit.add(c); damageCar(c, 4, GS.pl); }
       for (const o of nearbyProps(f.x, f.y, 30)) if (!o.dead && o.k === 'barrel' && hyp(o.x - f.x, o.y - f.y) < o.r + r) propHit(o, 6, GS.pl);
     }
     for (let i = GS.pending.length - 1; i >= 0; i--) { const q = GS.pending[i]; q.t -= dt; if (q.t <= 0) { GS.pending.splice(i, 1); q.f(); } }
