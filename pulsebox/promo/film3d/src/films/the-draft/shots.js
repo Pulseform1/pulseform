@@ -378,13 +378,13 @@ export async function makeShots(renderer, tl) {
       aim(cam, V(7.2, 2.4, 3.2), V(8.6, 2.6, 0), 42); if (in_) shake(cam, 0.02 * Math.exp(-(lt - 0.55) * 4), lt);
       P(nate, { pos: V(4.2, 0, 1.0), dir: 1, expr: in_ ? "laugh" : "determined", armA: [2.6, 0.3], armB: [2.7, 0.2] });
       G.update(t, { cheer: in_ ? 1 : 0.4, ball: gymBall(bp, lt * 9), net: [0, in_ ? Math.exp(-(lt - 0.55) * 3) : 0] });
-      kit.draw((g) => { g.save(); g.translate(0, -60); const x0 = 90, w = 900, y = 360, h = 110, al = clamp(1 - (lt - 0.6) / 0.3); if (al <= 0) { g.restore(); return; } g.globalAlpha = al;
+      kit.draw((g) => { g.save(); g.translate(0, -60); const x0 = 90, w = 900, y = 360, h = 110, al = lt < 0.62 ? 1 : 0; if (al <= 0) { g.restore(); return; } g.globalAlpha = al;
         g.beginPath(); g.roundRect(40, 150, 1000, 380, 40); g.fillStyle = "rgba(8,12,28,.88)"; g.fill(); g.strokeStyle = "rgba(255,210,63,.6)"; g.lineWidth = 4; g.stroke();
         g.font = `96px "Bebas Neue", Impact`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffd23f"; g.fillText(lt > 0.05 ? "PERFECT!" : "PULL-UP THREE AT THE BUZZER", 540, 230);
         g.beginPath(); g.roundRect(x0, y, w, h, 55); g.fillStyle = "#121a2e"; g.fill(); g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 4; g.stroke();
         g.beginPath(); g.roundRect(x0 + (0.5 - 0.085) * w, y + 10, 0.17 * w, h - 20, 40); g.fillStyle = "#3ddc84"; g.fill(); g.beginPath(); g.roundRect(x0 + (0.5 - 0.17 / 6) * w, y + 10, 0.17 / 3 * w, h - 20, 32); g.fillStyle = "#ffd23f"; g.fill();
         const nx = x0 + 0.5 * w; g.fillStyle = "#fff"; g.fillRect(nx - 7, y - 26, 14, h + 52); g.restore(); });
-      if (in_) { kit.burst(rim, (lt - 0.55) / 0.5, 140); banner("COMETS WIN!", ORANGE, lt - 0.85, H * 0.22, 120, 3); }
+      if (in_) { kit.burst(rim, (lt - 0.55) / 0.5, 140); banner("COMETS WIN!", ORANGE, lt - 0.62, H * 0.22, 120, 3); }
       return R0({ capY: H * 0.84 });
     },
 

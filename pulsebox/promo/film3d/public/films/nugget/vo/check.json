@@ -38,5 +38,167 @@
   "sim": 0.891,
   "pesq": 3.91,
   "heard": "her sled is her belly her wings do not fly"
+ },
+ "s3": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.84,
+  "rate": 2.68,
+  "sim": 0.833,
+  "pesq": 3.62,
+  "heard": "she slides she leaps"
+ },
+ "s4": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.54,
+  "rate": 2.05,
+  "sim": 0.834,
+  "pesq": 3.38,
+  "heard": "nature is cruel"
+ },
+ "s5": {
+  "note": "clean",
+  "lit": 0.987,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.05,
+  "sim": 0.896,
+  "pesq": 3.73,
+  "heard": "but every flight earns coins and coins by gear"
+ },
+ "s6": {
+  "note": "clean",
+  "lit": 0.99,
+  "extra": [],
+  "wp": 0.6,
+  "rate": 3.72,
+  "sim": 0.915,
+  "pesq": 3.92,
+  "heard": "a taller rap a lunch tray cardboard wings held on with tape"
+ },
+ "s7": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.7,
+  "rate": 2.86,
+  "sim": 0.861,
+  "pesq": 4.18,
+  "heard": "and her first rocket a soda bottle"
+ },
+ "s8": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 2.91,
+  "sim": 0.844,
+  "pesq": 4.25,
+  "heard": "day after day she flew higher"
+ },
+ "s9": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.53,
+  "rate": 3.03,
+  "sim": 0.697,
+  "pesq": 4.19,
+  "heard": "cloudland"
+ },
+ "s10": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.56,
+  "rate": 2.64,
+  "sim": 0.891,
+  "pesq": 3.57,
+  "heard": "the sunset sky then a bird"
+ },
+ "s11": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.55,
+  "rate": 2.11,
+  "sim": 0.885,
+  "pesq": 3.73,
+  "heard": "nature is still cruel"
+ },
+ "s12": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.58,
+  "rate": 2.72,
+  "sim": 0.923,
+  "pesq": 3.9,
+  "heard": "then came the mega rocket big enough for space almost"
+ },
+ "s13": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.8,
+  "rate": 3.04,
+  "sim": 0.897,
+  "pesq": 3.71,
+  "heard": "somewhere a human child holds the space bar"
+ },
+ "s14": {
+  "note": "clean",
+  "lit": 0.973,
+  "extra": [],
+  "wp": 0.63,
+  "rate": 4.41,
+  "sim": 0.91,
+  "pesq": 4.04,
+  "heard": "the edge of space and at four thousand meters"
+ },
+ "s15": {
+  "note": "BEST-OF-REJECTS",
+  "lit": 0.286,
+  "extra": [
+   "an section"
+  ],
+  "wp": 0.36,
+  "rate": 1.09,
+  "sim": 0.853,
+  "pesq": 2.81,
+  "heard": "an section"
+ },
+ "s16": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.69,
+  "rate": 3.33,
+  "sim": 0.837,
+  "pesq": 4.11,
+  "heard": "next stop the moon"
+ },
+ "s17": {
+  "note": "clean",
+  "lit": 1.0,
+  "extra": [],
+  "wp": 0.67,
+  "rate": 2.05,
+  "sim": 0.891,
+  "pesq": 3.93,
+  "heard": "nature is nervous"
+ },
+ "n90": {
+  "note": "clean",
+  "lit": 0.981,
+  "extra": [],
+  "wp": 0.36,
+  "rate": 3.41,
+  "sim": 0.892,
+  "pesq": 3.83,
+  "heard": "cluck launchs free on pulse box"
  }
 }

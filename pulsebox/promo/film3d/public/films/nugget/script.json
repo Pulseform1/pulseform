@@ -74,7 +74,8 @@
    "cap": "She slides... she leaps...",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.146
   },
   {
    "id": "s4",
@@ -84,7 +85,8 @@
    "cap": "Nature... is cruel.",
    "gap": 1.1,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.805
   },
   {
    "id": "s5",
@@ -94,7 +96,8 @@
    "cap": "But every flight earns coins. And coins buy gear.",
    "gap": 0.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.28
   },
   {
    "id": "s6",
@@ -104,7 +107,8 @@
    "cap": "A taller ramp. A lunch tray. Cardboard wings, held on with tape.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.48
   },
   {
    "id": "s7",
@@ -114,7 +118,8 @@
    "cap": "And her first rocket: a soda bottle.",
    "gap": 0.25,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.836
   },
   {
    "id": "s8",
@@ -124,7 +129,8 @@
    "cap": "Day after day, she flew higher.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.337
   },
   {
    "id": "s9",
@@ -134,7 +140,8 @@
    "cap": "Cloud Land.",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 0.976
   },
   {
    "id": "s10",
@@ -144,7 +151,8 @@
    "cap": "The Sunset Sky. Then... a bird.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.684
   },
   {
    "id": "s11",
@@ -154,7 +162,8 @@
    "cap": "Nature... is still cruel.",
    "gap": 0.8,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.22
   },
   {
    "id": "s12",
@@ -164,7 +173,8 @@
    "cap": "Then came the Mega Rocket. Big enough for space. Almost.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 3.96
   },
   {
    "id": "s13",
@@ -174,7 +184,8 @@
    "cap": "Somewhere, a human child holds the space bar.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.973
   },
   {
    "id": "s14",
@@ -184,7 +195,8 @@
    "cap": "The edge of space... and at 4,000 metres...",
    "gap": 0.2,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.418
   },
   {
    "id": "s15",
@@ -194,7 +206,8 @@
    "cap": "Space.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.24
   },
   {
    "id": "s16",
@@ -204,7 +217,8 @@
    "cap": "Next stop: the Moon.",
    "gap": 1.4,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.564
   },
   {
    "id": "s17",
@@ -214,7 +228,8 @@
    "cap": "Nature... is nervous.",
    "gap": 0.3,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 1.886
   },
   {
    "id": "n90",
@@ -224,7 +239,8 @@
    "cap": "Cluck Launch is free on Pulsebox.",
    "gap": 0.5,
    "mood": "",
-   "prompt": ""
+   "prompt": "",
+   "dur": 2.107
   },
   {
    "id": "n91",

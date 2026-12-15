@@ -91,6 +91,7 @@ comment prompts ("COMMENT BELOW") along the way.
 | **FIRST THING** (Flop Hoops, Christmas) | `out/pulsebox-first-thing.mp4` | `out/first-thing-9x16.png`, `out/first-thing-16x9.png` |
 | **STAY AWAKE** (Penalty Shootout, Christmas) | `out/pulsebox-stay-awake.mp4` | `out/stay-awake-9x16.png`, `out/stay-awake-16x9.png` |
 | **THE LAST COOKIE** (Arena Rush, Christmas) | `out/pulsebox-last-present.mp4` | `out/last-present-9x16.png`, `out/last-present-16x9.png` |
+| **THE CATCH** (Reel Legends) | `out/pulsebox-the-catch.mp4` | `out/the-catch-9x16.png`, `out/the-catch-16x9.png` |
 
 **The 78th Game.** At 3:07 AM a 78th tile appears on Pulsebox: "PLAYER ONE. WE'VE BEEN WAITING." Jay clicks it, falls
 into a coliseum of 77 game doors, and has to take three keys from Hyperlane, Deep Signal and The Endless Halls. A copy
