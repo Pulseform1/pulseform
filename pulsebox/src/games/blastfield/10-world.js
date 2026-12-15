@@ -135,7 +135,7 @@
         if (n >= pc27(mask) - 3) rmCell(i, x, y, z, out); else { dmg.set(i, c - n); out.hit = 1; if (n > 0) { const ord = SORD[e[5] >= 0 && e[5] < 27 ? e[5] | 0 : 13]; let nm = mask, left = n; for (let q = 0; q < 27 && left > 0; q++) if ((nm >> ord[q]) & 1) { nm &= ~(1 << ord[q]); left--; } subApply(i, x, y, z, mask, nm, out); } } } } }
     // ['p', id, cells, mats]: a fallen piece settling as rubble, written back into the world (only into empty space)
     else if (e[0] === 'p') { const C = e[2], M = e[3]; for (let k = 0; k < C.length; k++) { const i = C[k]; if (W[i] || !(M[k] > 0 && M[k] < 64) || TER[M[k]]) continue; W[i] = M[k]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; markDirty(r - z * NX, y, z); } }
-    if (out.cells.length) { collapse(out); if (e[0] === 's' || e[0] === 'v' || e[0] === 'c') necks(out); }
+    if (out.cells.length) { collapse(out); if ((e[0] === 's' && e[4] >= 1.2) || e[0] === 'c') necks(out); }
     out.n += Math.floor(out.chip / 27); out.val += Math.floor(out.cval);
     return out;
   }
@@ -170,11 +170,11 @@
     for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
     out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); }
   function necks(out) {
-    const cells = out.cells, n0 = cells.length, marked = []; let budget = 40000;
+    const cells = out.cells, n0 = Math.min(cells.length, 400), marked = []; let budget = 16000;
     for (let c = 0; c < n0 && budget > 0; c++) { const ci = cells[c];
       for (let k = 0; k < 6 && budget > 0; k++) { const s = ci + NB[k]; if (s < 0 || s >= W.length) continue; const v0 = W[s]; if (!v0 || v0 & 64 || TER[v0]) continue;
         let L = (s / NXZ) | 0; if (L <= 1) continue; W[s] = v0 | 64; marked.push(s);
-        const R = [s], stack = [s]; let low = [s], mass = 0, grounded = false, maxS = 0;
+        const R = [s], stack = [s]; let low = [s], mass = 0, grounded = false, maxS = 0, rPrev = 0;
         while (!grounded) {
           // everything joined to it at this level or above
           while (stack.length && !grounded) { const i = stack.pop(); mass += NKW[W[i] & 63]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX;
@@ -184,7 +184,7 @@
           if (grounded || R.length > 30000) break;
           // what it stands on, one level down
           const S = []; let str = 0; for (const i of low) { const j = i - NXZ, m = W[j]; if (!m || m & 64) continue; if (TER[m] || L - 1 <= 1) { grounded = true; break; } S.push(j); str += NKS[m]; }
-          if (grounded || !S.length) break; budget -= R.length;
+          if (grounded || !S.length) break; budget -= R.length - rPrev; rPrev = R.length;
           if (S.length * 3 <= Math.max(maxS, low.length) && mass > str * NKK && !(LM.hard.length && S.some(j => { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; return hardAt(r - z * NX, y, z); }))) {
             for (const j of S) { const y = (j / NXZ) | 0, r = j - y * NXZ, z = (r / NX) | 0; rmCell(j, r - z * NX, y, z, out); }
             for (const i of R) W[i] &= 63; dropCells(R, out); break; }
@@ -263,6 +263,8 @@
     const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); };
     // a building: floors, outer walls with windows, a roof; towers get a steel core that holds them up
     function building(x0, z0, w, d, fl, wall, fh, o) {
+      // floors are 3.5 m (taller than they were) so buildings sit right next to the vehicles; never over the height limit
+      fh = fh <= 5 ? 7 : Math.round(fh * 1.3); { const G0 = o.base || 8; while (fl > 1 && G0 + fl * fh > NY - 14) fl--; }
       const G = o.base || 8, rm = o.roofM || 13, x1 = x0 + w - 1, z1 = z0 + d - 1, top = G + fl * fh;
       for (let f = 0; f < fl; f++) { const y = G + f * fh; if (f) box(x0, y, z0, x1, y, z1, o.floor || 7);
         for (let yy = y + (f ? 1 : 0); yy < y + fh; yy++) { const rel = yy - y;

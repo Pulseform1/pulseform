@@ -31,7 +31,7 @@
       RBC.length = 0;
       for (let k = 0; k < pts.length; k += 3) { if (pts[k + 1] < -1e8) continue; const r = qRot(B.q, pts[k], pts[k + 1], pts[k + 2]), px = B.p[0] + r[0], py = B.p[1] + r[1], pz = B.p[2] + r[2];
         if (!(py < SEA - 1.1 || solidAt(px, py, pz))) continue; const pen = rbNormal(px, py, pz); RBC.push({ r, P: [px, py, pz], n: RBN.slice(), pen: Math.min(2.5, pen), k }); }
-      if (!RBC.length) continue; touched = Math.max(touched, RBC.length); if (RBC.length > 10) { RBC.sort((a, b) => b.pen - a.pen); RBC.length = 10; }
+      if (!RBC.length) continue; touched = Math.max(touched, RBC.length); if (RBC.length > 14) { RBC.sort((a, b) => b.pen - a.pen); RBC.length = 14; }
       // impulses, twice round so touches at both ends settle together
       for (let it = 0; it < 3; it++) for (const c of RBC) { const r = c.r, n = c.n;
         const vp = [B.v[0] + B.w[1] * r[2] - B.w[2] * r[1], B.v[1] + B.w[2] * r[0] - B.w[0] * r[2], B.v[2] + B.w[0] * r[1] - B.w[1] * r[0]], vn = vp[0] * n[0] + vp[1] * n[1] + vp[2] * n[2];
@@ -46,7 +46,7 @@
       // push it out of what it sank into, along the deepest touch, plus a little of the others
       let dx = 0, dy = 0, dz = 0, best = null; for (const c of RBC) if (!best || c.pen > best.pen) best = c;
       dx = best.n[0] * best.pen; dy = best.n[1] * best.pen; dz = best.n[2] * best.pen; for (const c of RBC) if (c !== best) { dx += c.n[0] * c.pen * .15; dy += c.n[1] * c.pen * .15; dz += c.n[2] * c.pen * .15; }
-      const k = .8; B.p[0] += cl(dx * k, -.5, .5); B.p[1] += cl(dy * k, -.5, 1.2); B.p[2] += cl(dz * k, -.5, .5);
+      const k = .6; B.p[0] += cl(dx * k, -.3, .3); B.p[1] += cl(dy * k, -.3, .8); B.p[2] += cl(dz * k, -.3, .3);
       // rolling resistance, so a body on the ground comes to rest instead of rocking for ever
       const rk = Math.max(0, 1 - (RBC.length > 2 ? 1.2 : .5) * h); B.w[0] *= rk; B.w[1] *= rk; B.w[2] *= rk;
       if (onHit && s === steps - 1) for (const c of RBC) onHit(c.P, c.n, c.sn || 0, c.st || 0, c.k);
@@ -63,7 +63,10 @@
     const fw = (FUSW2[v.vt] || 1) * sc, L = R[3], top = R[2], wy = (v.k === 'heli' ? .6 : (WINGY[v.vt] || 1.05)) * sc, m = (v.vt === 'airliner' ? 1 : 0);
     for (const z of [-L, -L * .5, 0, L * .5, L * .9]) for (const sx of [-fw * .8, fw * .8]) P.push(sx, .15 - hc, z), P.push(sx, top * .8 - hc, z);
     const torn = X && X.vm && X.vm.get(v.id) && X.vm.get(v.id).torn || {};
-    if (v.k === 'jet') { if (!torn.wl) P.push(-R[0], wy - hc, L * .1 - m, -R[0] * .55, wy - hc, -L * .05); if (!torn.wr) P.push(R[0], wy - hc, L * .1 - m, R[0] * .55, wy - hc, -L * .05); if (!torn.tail) P.push(0, top * 1.25 - hc, L * .95); }
+    P.push(0, top * .5 - hc, -L * 1.02, 0, top * .5 - hc, L * 1.0);
+    // the wings: their tips and leading and trailing edges along the span, so a wing meets a wall or the ground where it really is
+    if (v.k === 'jet') { for (const [side, sg] of [['wl', -1], ['wr', 1]]) if (!torn[side]) for (const f of [.35, .6, .82, 1]) { const x = sg * (fw + (R[0] - fw) * f); P.push(x, wy - hc, L * .2 - m - f * L * .1, x, wy - hc, -L * .12 + f * L * .12); }
+      if (!torn.tail) P.push(0, top * 1.25 - hc, L * .95, -R[0] * .3, top * .55 - hc, L * .95, R[0] * .3, top * .55 - hc, L * .95); }
     else { P.push(0, top - hc, 0); if (!torn.tail) P.push(0, top * .7 - hc, L * 1.5); }
     return P; }
   // which part of an aircraft a point on it belongs to, to tear that one off when it hits hard
