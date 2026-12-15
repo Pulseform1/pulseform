@@ -177,7 +177,7 @@
         if (hs < 5) { const rq = v.k === 'heli' ? Math.PI / 2 : Math.PI; v.roll = lp(v.roll, Math.round(v.roll / rq) * rq, 2.5 * dt); v.pitch = lp(v.pitch, Math.round(v.pitch / Math.PI) * Math.PI, 2.5 * dt); }
         if (hs < .6 && Math.abs(w.sp) + Math.abs(w.sr) < .4) { w.still = 1; w.vx = w.vz = 0; if (!air) v.pitch = cl(v.pitch % 6.283, -.4, .4); if (!w.q.length) v.wk = null; } } } else v.y = ny; }
 
-  function resetVeh(v) { const p = v.pad; for (const k of PARTK.concat(['burn', 'smk', 'leak', 'dis', 'wk', 'lastP', 'bombs', 'vy', 'tb', 'flip', 'svy', 'ppv', 'rpv', 'lw', 'ly', 'lsp', 'rollT', 'netT', 'onFire', 'rr', 'yr', 'sl', 'sd'])) delete v[k]; Object.assign(v, mkVeh(v.id - 1, p)); }
+  function resetVeh(v) { const p = v.pad; for (const k of PARTK.concat(['burn', 'smk', 'leak', 'dis', 'wk', 'lastP', 'bombs', 'vy', 'tb', 'flip', 'svy', 'ppv', 'rpv', 'lw', 'ly', 'lsp', 'rollT', 'netT', 'onFire', 'rr', 'yr', 'sl', 'sd', 'rBoom'])) delete v[k]; Object.assign(v, mkVeh(v.id - 1, p)); }
   function enterVeh(v) { if (v.drv || v.dead) return; v.drv = myId; ME.veh = v; v.tur = ME.yaw; if (v.k !== 'heli') ME.yaw = v.yaw; ME.pitch = v.k === 'jet' ? 0 : -.15; FX.snd('enter'); }
   // out of a wreck: you crawl out beside it
   function climbOut() { const w = ME.wr && G.vehs[ME.wr.id - 1]; ME.wr = null; if (!w) return; const a = Math.random() * TAU; let px = w.x + Math.cos(a) * 4, pz = w.z + Math.sin(a) * 4; if (solidAt(px, w.y + 1, pz)) { px = w.x; pz = w.z; } ME.x = px; ME.z = pz; ME.y = Math.max(topAt(px, pz, w.y + 3), SEA) + .05; ME.vx = ME.vy = ME.vz = 0; ME.fuel = 2.2; FX.snd('enter'); }
@@ -553,6 +553,7 @@
   function vehHits(dt) { const L = G.vehs;
     // what a hit left behind: a slide and a spin that friction takes away; and every vehicle's speed as seen on this screen
     for (const v of L) { if (v.dead) { v.ox = undefined; continue; } if (v.ox !== undefined) { const k = Math.min(1, 12 * dt), e = v.ev || (v.ev = [0, 0, 0]); e[0] += (cl((v.x - v.ox) / dt, -90, 90) - e[0]) * k; e[1] += (cl((v.y - v.oy) / dt, -40, 40) - e[1]) * k; e[2] += (cl((v.z - v.oz) / dt, -90, 90) - e[2]) * k; } v.ox = v.x; v.oy = v.y; v.oz = v.z;
+      if (v.k === 'heli' && (v.pR || 0) >= 1 && !v.rBoom && vOwn(v)) { v.rBoom = 1; const sc = vq(v, 'sc', 1); for (const r of ROTP[v.vt] || ROTP.heli) { const d = fwd(v.yaw), hx = v.x - d[0] * r[2] * sc, hy = v.y + r[1] * sc, hz = v.z - d[2] * r[2] * sc; FX.boom(hx, hy, hz, 1.8, true); submit(['s', hx, hy, hz, 1.5, 2]); } hurtVeh(v, vc(v).hp * .12, 1); if (v.drv === myId) { FX.kick(1); toast('Rotor gone - you are going down'); } }
       if (v.colT > 0) v.colT -= dt; if (vOwn(v) && v.sd > 0) { const cap = vc(v).hp * (1 - v.sd * SDK); if (v.hp > cap) hurtVeh(v, v.hp - Math.max(0, cap), 1); if (v.dead) continue; } if (!vOwn(v) || v.tb) continue;
       if (v.yr) { v.yaw += v.yr * dt; v.yr *= Math.max(0, 1 - (v.k === 'heli' ? 2 : 3.5) * dt); if (Math.abs(v.yr) < .02) v.yr = 0; }
       if (v.sl) { const nx = v.x + v.sl[0] * dt, nz = v.z + v.sl[1] * dt; if (!solidAt(nx, v.y + 1, nz)) { v.x = nx; v.z = nz; } else v.sl[0] = v.sl[1] = 0; const sp = Math.hypot(v.sl[0], v.sl[1]), dec = (v.k === 'boat' ? 2.5 : 7) * dt; if (sp <= dec) v.sl = null; else { v.sl[0] *= (sp - dec) / sp; v.sl[1] *= (sp - dec) / sp; } } }
