@@ -41,7 +41,7 @@
     ftank: { n: 'Flak Tank', b: 'tank', hp: 380, ar: .7, cam: 9, ch: 3.3, spd: 1.1, ms: .9, gun: 'flak', el: 1.35, bl: 2.7 },
     rtank: { n: 'Rocket Tank', b: 'tank', hp: 400, ar: .7, cam: 10, ch: 3.4, spd: .95, ms: 1, gun: 'mlrs', el: .95, bl: 1.4 },
     car: { n: 'Hatchback', b: 'car', hp: 200, rb: [.95, .56, 1.55, 2.0], cam: 7, ch: 2.2, spd: 1.2, ms: .5 }, truck: { n: 'Pickup Truck', b: 'car', hp: 320, rb: [1.05, .56, 1.95, 2.55], ar: 1.5, cam: 8, ch: 2.6, ms: .8 },
-    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, sub: { n: 'Leviathan', b: 'boat', hp: 1400, cam: 190, ch: 60, rb: [17, -6, 14, 150], ms: 60, td: 420, th: 12, big: 1 }, yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
+    armor: { n: 'Armoured Truck', b: 'car', hp: 650, rb: [1.2, .56, 2.45, 2.65], ar: 9, cam: 9, ch: 3.3, spd: .8, ms: 1.7, gun: 1 }, boat: { n: 'Attack Boat', b: 'boat', hp: 360, cam: 10, ch: 3.2 }, sub: { n: 'Leviathan', b: 'boat', hp: 1400, cam: 120, ch: 46, rb: [17, -6, 14, 150], ms: 60, td: 420, th: 12, big: 1 }, yacht: { n: 'Motor Yacht', b: 'boat', hp: 320, cam: 15, ch: 4.2, spd: 1.15, ms: 1.8, rb: [2.2, .3, 4.2, 7.3], civ: 1, bow: 6.6, td: 26, th: 2 } };
   const vc = v => VEH[v.vt] || VEH[v.k], vq = (v, f, d) => { const c = vc(v); return c[f] !== undefined ? c[f] : d; };
   const owned = () => G && G.load ? G.load : G && G.mode === 'sandbox' ? WORDER : WORDER.filter(k => SV.own[k]);
   const curW = () => { const o = owned(); return o[ME.wi % o.length]; };
