@@ -14,9 +14,9 @@ export function defaultSave() {
       volume: { master: 0.8, sfx: 0.9, crowd: 0.7, music: 0.5 }, commentary: true, hints: true, autoSwitch: true,
     },
     bindings: DEFAULT_BINDINGS,
-    quickPlay: { size: 5, team: 'harbor', opp: 'ironvale', court: 'harbor-arena', rules: 'pro', minutes: 3, difficulty: 'pro' },
+    quickPlay: { size: 5, team: 'lincoln', opp: 'cedar', court: 'lincoln-gym', rules: 'highschool', minutes: 3, difficulty: 'pro' },
+    career: null, // My Journey (src/career/career.js), one slot
     records: { games: 0, wins: 0, losses: 0, bestPoints: 0, bestGrade: null, practice: { makes: 0, attempts: 0, bestStreak: 0 } },
-    // Phase 3 (My Journey) will add: careers: [{ slot, player, attributes, season, stats, ... }]
   };
 }
 

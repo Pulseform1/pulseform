@@ -31,14 +31,20 @@ export class Hud {
         <div class="mid"><span class="per"></span><span class="clk"></span><span class="shot"></span></div>
         <div class="tm right"><span class="stripe"></span><span class="ab"></span><span class="sc">0</span><span class="fouls"></span><span class="bonus"></span><span class="poss"></span></div>
       </div>
-      <div id="hint"></div>`;
+      <div id="hint"></div>
+      <div id="drill" class="hidden"><b class="dt"></b><span class="dtime"></span><span class="dgoal"></span><p class="dmsg"></p></div>`;
     this.el = {
       ticker: $('#ticker', root), fps: $('#fps', root), toast: $('#toast', root), center: $('#center', root), meter: $('#meter', root),
-      pops: $('#pops', root), pcard: $('#pcard', root), bug: $('#scorebug', root), hint: $('#hint', root),
+      pops: $('#pops', root), pcard: $('#pcard', root), bug: $('#scorebug', root), hint: $('#hint', root), drill: $('#drill', root),
     };
     this.lastHint = ''; this.tickerItems = [];
   }
   show(on) { this.root.classList.toggle('hidden', !on); }
+  drill(st) {
+    const d = this.el.drill; if (!st) { d.classList.add('hidden'); return; }
+    d.classList.remove('hidden');
+    d.querySelector('.dt').textContent = st.title; d.querySelector('.dtime').textContent = st.time; d.querySelector('.dgoal').textContent = st.goal; d.querySelector('.dmsg').textContent = st.msg;
+  }
   setup(m, settings, bindings, practice) {
     this.m = m; this.settings = settings; this.bindings = bindings; this.practice = practice;
     const [L, R] = this.el.bug.querySelectorAll('.tm');

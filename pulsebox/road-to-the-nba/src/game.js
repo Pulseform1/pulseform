@@ -11,11 +11,14 @@ import { Menus } from './ui/menus.js';
 import { loadSave, writeSave } from './save/save.js';
 import { commentaryFor, ordinal } from './sim/commentary.js';
 import { letter } from './sim/grade.js';
+import { newCareer, finishWorkout, finishGame, forfeitGame, playerInfo, STAGES, nextGame, migrateCareer, resolvePending, finishDraftNight, DRILLS } from './career/career.js';
+import { makeDrill, runMiniGame } from './career/drills.js';
 
 export class Game {
   constructor(dom) {
     this.dom = dom;
     this.save = loadSave();
+    this.save.career = migrateCareer(this.save.career);
     this.input = new Input(this.save.bindings);
     this.audio = new GameAudio(this.save.settings.volume);
     this.renderer = new GameRenderer(dom.canvas, this.save.settings);
@@ -39,6 +42,7 @@ export class Game {
   idleVenue() {
     const c = courtById('harbor-arena');
     this.renderer.loadVenue(c, RULESETS.pro, teamById('harbor'), teamById('ironvale'));
+    this.renderer.setMarkers(null);
     this.renderer.rig.cinematic('follow');
     this.newAttract();
   }
@@ -54,7 +58,7 @@ export class Game {
     const s = this.save.settings;
     this.renderer.setQuality(s.quality, s.dynamicResolution);
     // rebuild the current venue so the crowd/shadows match the new preset
-    if (this.match && this.matchCfg) this.renderer.loadVenue(this.matchCfg.court, this.match.rules, this.match.teams[0].info, this.match.teams[1].info, { practice: this.matchCfg.kind === 'practice' });
+    if (this.match && this.matchCfg) this.renderer.loadVenue(this.matchCfg.court, this.match.rules, this.match.teams[0].info, this.match.teams[1].info, { practice: this.matchCfg.opts.mode === 'practice' });
     else this.idleVenue();
   }
   toggleFullscreen() {
@@ -93,11 +97,11 @@ export class Game {
     this.audio.unlock(); this.audio.music(false);
     this.match = createMatch({ ...cfg.opts, seed: (Math.random() * 1e9) | 0 });
     this.match.attackSideFn = t => attackSide(this.match, t);
-    this.renderer.loadVenue(cfg.court, this.match.rules, this.match.teams[0].info, this.match.teams[1].info, { practice: cfg.kind === 'practice' });
+    this.renderer.loadVenue(cfg.court, this.match.rules, this.match.teams[0].info, this.match.teams[1].info, { practice: cfg.opts.mode === 'practice' });
     this.renderer.rig.cinematic(intro);
     this.renderer.rig.setMode(this.save.settings.camera);
     this.menus.close();
-    this.hud.setup(this.match, this.save.settings, this.save.bindings, cfg.kind === 'practice');
+    this.hud.setup(this.match, this.save.settings, this.save.bindings, cfg.opts.mode === 'practice');
     this.hud.show(true);
     this.hype = [0.25, 0.2]; this.finalShown = false; this.statsSaved = false;
     this.input.playing = true; this.input.clearPressed();
@@ -113,13 +117,100 @@ export class Game {
     } else {
       this.state = 'playing';
       this.audio.setCrowd(0.05);
-      this.hud.ticker('Practice gym: shoot, dribble and finish. Your rebounder passes it back.');
+      if (cfg.kind === 'practice') this.hud.ticker('Practice gym: shoot, dribble and finish. Your rebounder passes it back.');
     }
   }
-  restart() { this.begin(this.matchCfg.kind !== 'practice'); }
+  restart() { if (this.matchCfg.kind === 'career' || this.matchCfg.kind === 'drill') return; this.begin(this.matchCfg.kind !== 'practice'); }
+
+  // ---------- My Journey ----------
+  newCareer(p) { this.save.career = newCareer(p); this.persist(); this.goHub(); }
+  goHub(flash) {
+    this.cleanupMatch();
+    this.state = 'menu'; this.idleVenue(); this.audio.music(true);
+    this.menus.hub(flash);
+  }
+  cleanupMatch() {
+    this.drill = null; this.renderer.setMarkers(null); this.hud.drill(null);
+    this.input.playing = false; this.match = null; this.matchCfg = null;
+    this.hud.show(false); this.hud.center(null); this.audio.setCrowd(0, false);
+  }
+  careerOpts(c) {
+    const g = nextGame(c), st = STAGES[c.stage], my = teamById(c.team), opp = teamById(g.opp);
+    const r0 = makeRoster(my, 8), r1 = makeRoster(opp, 8), me = playerInfo(c);
+    const starters = r0.slice(0, 5); let idx = starters.findIndex(p => p.position === me.position); if (idx < 0) idx = 0;
+    const bench = r0.slice(5).concat([starters[idx]]); starters[idx] = me;
+    return { court: courtById(st.court), opts: { mode: 'quick', rules: RULESETS[st.rules], periodMinutes: c.settings.minutes, difficulty: c.settings.difficulty, userTeam: 0,
+      autoSwitch: false, lockUser: true, userPlayerId: 'me', teams: [{ team: my, lineup: starters, bench }, { team: opp, lineup: r1.slice(0, 5), bench: r1.slice(5) }] } };
+  }
+  startCareerGame() {
+    const c = this.save.career; if (!c || c.pending || !nextGame(c)) return;
+    const o = this.careerOpts(c);
+    this.matchCfg = { kind: 'career', court: o.court, opts: o.opts };
+    this.begin(true);
+  }
+  // the whole game is played by the AI (your player too) with the real engine, then counted at half progress
+  simCareerGame() {
+    const c = this.save.career; if (!c || c.pending || !nextGame(c)) return;
+    const o = this.careerOpts(c);
+    const m = createMatch({ ...o.opts, seed: (Math.random() * 1e9) | 0 });
+    m.userId = null; m.spectate = true; m.autoSwitch = false;
+    let n = 0; while (m.phase !== 'final' && n++ < 120 * 60 * 90) { stepMatch(m, DT); m.events.length = 0; }
+    const line = this.careerLine(m);
+    const gs = Math.max(30, Math.min(95, 55 + line.pts * 0.8 + line.reb * 0.6 + line.ast * 1.0 + (line.stl + line.blk) * 1.5 - line.tov * 2 - (line.fga - line.fgm) * 0.6));
+    const r = finishGame(c, line, m.winner === 0, gs, true); r.sim = true;
+    this.persist(); this.menus.gameResult(r);
+  }
+  careerLine(m) {
+    const me = m.players.find(p => p.id === 'me') || (m.subs || []).map(s => s.out).find(p => p.id === 'me');
+    const s = me ? me.stats : {};
+    return { pts: s.pts || 0, reb: s.reb || 0, ast: s.ast || 0, stl: s.stl || 0, blk: s.blk || 0, tov: s.tov || 0, fgm: s.fgm || 0, fga: s.fga || 0, tpm: s.tpm || 0, tpa: s.tpa || 0, ftm: s.ftm || 0, fta: s.fta || 0,
+      myScore: m.teams[0].score, oppScore: m.teams[1].score };
+  }
+  careerAfterGame(m) {
+    const c = this.save.career, line = this.careerLine(m);
+    line.grade = letter(m.grade.score);
+    const r = finishGame(c, line, m.winner === 0, m.grade.score, false);
+    this.persist();
+    this.cleanupMatch(); this.state = 'menu'; this.idleVenue();
+    this.menus.gameResult(r);
+  }
+  careerDecision(choice) { const c = this.save.career; resolvePending(c, choice); this.persist(); this.menus.hub(); }
+  careerDraftDone() { finishDraftNight(this.save.career); this.persist(); this.menus.hub('Welcome to the league. Every legend starts somewhere: now it gets real.'); }
+  startDrill(kind) {
+    const c = this.save.career; if (!c || c.energy <= 0 || c.pending || !DRILLS[kind]) return;
+    if (kind === 'weights' || kind === 'defense') {
+      this.input.playing = false;
+      runMiniGame(kind, this.dom.mini, score => { const r = finishWorkout(c, kind, score); this.persist(); this.menus.workoutResult(r); });
+      return;
+    }
+    const st = STAGES[c.stage], my = teamById(c.team), ro = makeRoster(my, 5), me = playerInfo(c);
+    const reb = ro.find(p => p.position !== me.position) || ro[0];
+    const ghost = TEAMS.find(x => x.id !== my.id);
+    this.matchCfg = { kind: 'drill', drill: kind, court: courtById(st.court),
+      opts: { mode: 'practice', rules: { ...RULESETS[st.rules], shotClock: 0 }, periodMinutes: 999, difficulty: 'pro', userTeam: 0, autoSwitch: false, lockUser: true, userPlayerId: 'me', teams: [{ team: my, lineup: [me, reb] }, { team: ghost, lineup: [] }] } };
+    this.begin(false);
+    this.drill = makeDrill(kind, this.match, c.stage); this.drillEvents = [];
+    if (this.drill.start) { const u = byId(this.match, 'me'); u.x = this.drill.start.x + Math.sign(this.drill.start.x || 1) * 1.5; u.z = this.drill.start.z; }
+    this.hud.ticker(DRILLS[kind].blurb);
+  }
+  endDrill() {
+    const d = this.drill; if (!d) return;
+    const c = this.save.career, score = d.result();
+    const detail = d.kind === 'cones' ? (d.time !== undefined ? `${d.time.toFixed(1)} seconds` : `${d.makes} of 6 cones`) : `${d.makes} made of ${d.attempts}`;
+    const r = finishWorkout(c, d.kind, score); r.detail = detail;
+    this.persist();
+    this.cleanupMatch(); this.state = 'menu'; this.idleVenue();
+    this.menus.workoutResult(r);
+  }
   pause() { if (this.state !== 'playing') return; this.state = 'paused'; this.input.playing = false; this.audio.setCrowd(0, false); this.menus.pause(); }
   resume() { this.menus.close(); this.state = 'playing'; this.input.playing = true; this.input.clearPressed(); this.last = performance.now(); this.dom.app.focus(); this.audio.setCrowd(this.crowdLevel || 0.3); }
   quitToMenu() {
+    const kind = this.matchCfg?.kind;
+    if (kind === 'drill') { this.endDrill(); return; }
+    if (kind === 'career') {
+      if (this.match && this.match.phase !== 'final') { const r = forfeitGame(this.save.career); this.persist(); this.goHub(r ? 'You left the game: it counts as a loss, with no progress.' : ''); return; }
+      this.goHub(); return;
+    }
     this.saveRecords();
     this.state = 'menu'; this.input.playing = false; this.match = null; this.matchCfg = null;
     this.hud.show(false); this.hud.center(null); this.audio.setCrowd(0, false); this.audio.music(true);
@@ -158,7 +249,14 @@ export class Game {
       while (this.acc >= DT) {
         if (!first) this.applyUserIntent(false);
         stepMatch(m, DT); this.acc -= DT; first = false;
+        if (this.drill) this.drillEvents.push(...m.events);
         this.handleEvents(m);
+      }
+      if (this.drill) {
+        this.drill.update(dt, this.drillEvents); this.drillEvents = [];
+        this.renderer.setMarkers(this.drill.markers());
+        this.hud.drill(this.drill.status());
+        if (this.drill.done) { this.endDrill(); return; }
       }
     }
     this.updateAtmosphere(dt);
@@ -195,7 +293,7 @@ export class Game {
     if (I.consume('steal')) it.steal = true;
   }
   switchPlayer() {
-    const m = this.match; if (m.mode === 'practice') return;
+    const m = this.match; if (m.mode === 'practice' || m.lockUser) return;
     const mine = m.players.filter(p => p.team === m.userTeam && p.id !== m.userId);
     if (!mine.length || m.ball.holder && byId(m, m.ball.holder)?.team === m.userTeam) return;
     const b = m.ball.pos;
@@ -278,10 +376,11 @@ export class Game {
     this.hype[m.winner] = 1;
     const summary = this.saveRecords();
     this.hud.center(`<div class="h">Final</div><div class="s">${m.teams[0].info.abbr} ${m.teams[0].score} – ${m.teams[1].score} ${m.teams[1].info.abbr}</div>`);
-    setTimeout(() => { if (this.match !== m) return; this.hud.center(null); this.state = 'final'; this.input.playing = false; this.menus.final(summary); }, 3500);
+    setTimeout(() => { if (this.match !== m) return; this.hud.center(null); this.state = 'final'; this.input.playing = false; if (this.matchCfg?.kind === 'career') this.careerAfterGame(m); else this.menus.final(summary); }, 3500);
   }
   saveRecords() {
     const m = this.match; if (!m || this.statsSaved) return null;
+    if (this.matchCfg && (this.matchCfg.kind === 'career' || this.matchCfg.kind === 'drill')) return null; // career games count in the career
     const r = this.save.records;
     if (m.mode === 'practice') {
       if (m.practice.attempts) { r.practice.makes += m.practice.makes; r.practice.attempts += m.practice.attempts; r.practice.bestStreak = Math.max(r.practice.bestStreak, m.practice.best); }

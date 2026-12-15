@@ -5,11 +5,20 @@
 A browser 3D basketball game built with three.js. This folder is the game's source; the Pulsebox page
 `public/games/road-to-the-nba.html` is built from it.
 
-**Status: Phase 1 (core basketball) is playable.** See [ROADMAP.md](ROADMAP.md) for the full plan and what each later
+**Status: Phase 1 (core basketball) and the first version of My Journey (career) are playable.** See [ROADMAP.md](ROADMAP.md) for the full plan and what each later
 phase adds. Menu items for later phases are visible but disabled and labelled with their phase; nothing pretends to work.
 
 ## What works now
 
+- **My Journey (career)**: create your player (name, number, position, height, skin, hair, accessories) and start as an
+  unknown high school freshman at Lincoln Heights. There is no way to start higher. Each week you get 3 gym workouts, then a
+  game (play it, or sim it for half the progress; leaving a game counts as a loss). Workouts are real drills: spot shooting,
+  free throws, finishing at the rim, a dribble cone course (in the 3D gym), plus weight-room and defensive-slide timing games.
+  Workout scores and what you do in games raise your 20 attributes, with diminishing returns and a ceiling per level (high
+  school 75, college 85, pro 99). 4 high school seasons earn recruiting stars; better stars bring offers from better colleges
+  (you must pick one); after a college season you can declare once scouts project you (forced after senior year); draft night;
+  then pro seasons. Headlines track your career. College and pro teams and arenas in Quick Play and the practice gym unlock
+  only when your career gets there.
 - **Quick Play**: 1v1, 2v2, 3v3 or 5v5, full court, ten fictional teams (pro, college, high school), four venues,
   High School / College / Pro / Beginner rules, 2 to 12 minute periods, four AI difficulty levels.
 - **Shooting**: hold and release Space. The meter's green band is the perfect-release window (bigger for better shooters).
@@ -129,8 +138,8 @@ Major decisions:
 
 ## Honest limits of this version
 
-- Not yet implemented (each is in the roadmap with its phase): career mode, character creation, attribute progression,
-  training drills, online multiplayer, challenges, leaderboards, timeouts and voluntary substitutions (only foul-out subs),
+- Not yet implemented (each is in the roadmap with its phase): contracts, trades, free agency, sponsorships, awards, All-Star games,
+  multiple career save slots, a 3D look at your player in the creator, online multiplayer, challenges, leaderboards, timeouts and voluntary substitutions (only foul-out subs),
   traveling and double-dribble (the controls can't produce them yet), lane violations on free throws, instant replays,
   spoken commentary, referee models, celebrations chosen by the player, Three-Point and Dunk contests.
 - Player models are stylized and built from shapes rather than sculpted meshes, and animation is procedural rather than

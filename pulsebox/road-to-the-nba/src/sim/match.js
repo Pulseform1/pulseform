@@ -40,7 +40,7 @@ export function createMatch(opts) {
     teams: opts.teams.map((t, i) => ({ info: t.team, idx: i, score: 0, fouls: 0, bench: (t.bench || []).slice(), periodScores: [], moveSeen: {}, timeouts: 0 })),
     players: [], ball: makeBall(), time: 0, phase: 'jumpball', phaseT: 0, ph: {}, period: 1,
     clock: rules.periodMinutes * 60, shotClock: rules.shotClock, possession: -1, arrow: 0, crossed: false, backcourtT: 0,
-    userTeam: opts.userTeam ?? 0, userId: null, autoSwitch: opts.autoSwitch !== false, events: [], log: [], lastScoreT: -9,
+    userTeam: opts.userTeam ?? 0, userId: null, autoSwitch: opts.autoSwitch !== false, lockUser: !!opts.lockUser, events: [], log: [], lastScoreT: -9,
     winner: -1, run: { team: -1, pts: 0 }, practice: opts.mode === 'practice' ? { makes: 0, attempts: 0, streak: 0, best: 0, zones: {} } : null,
     beginner: !!rules.simplified,
   };
@@ -895,7 +895,7 @@ function updateFreeThrows(m) {
       for (const p of m.players) p.facing = Math.atan2(hoop.x - p.x, hoop.z - p.z);
       giveBall(m, shooter, { silent: true, keepUser: true });
       for (const p of m.players) p.target = null;
-      if (shooter.team === m.userTeam && !m.spectate) m.userId = shooter.id;
+      if (shooter.team === m.userTeam && !m.spectate && !m.lockUser) m.userId = shooter.id;
       ph.state = 'ready'; ph.readyT = m.phaseT;
       emit(m, 'ftReady', { id: shooter.id, n: ph.idx + 1, total: ph.total, user: shooter.team === m.userTeam });
     }

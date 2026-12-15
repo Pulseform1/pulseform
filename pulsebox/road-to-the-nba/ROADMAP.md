@@ -40,6 +40,11 @@ features that exist.
 
 ## Phase 3: career progression (My Journey)
 
+**Partial, playable now** (`src/career/`, `src/ui/career-ui.js`): character creation, forced high school -> college -> draft -> pro
+path, weekly workout energy, six gym drills, attribute growth with level ceilings, recruiting stars, college offers, declaring,
+draft night, schedules with rivalry/state championship/national tournament games, news headlines, season and career stats,
+Quick Play unlocks by career level. Still to come: the rest of this list below.
+
 - Character creation: name, number, height, position (PG, SG, SF, PF, C), hairstyle and color, skin tone, facial features,
   jerseys, shoes, accessories, shooting form, celebration. (The player model already supports skin, hair style/color,
   headband, arm sleeve, team colors and numbers.)

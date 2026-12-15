@@ -9,6 +9,8 @@ import { CAMERA_MODES } from '../render/camera.js';
 import { ACTIONS, DEFAULT_BINDINGS, keyLabel } from '../input/input.js';
 import { letter } from '../sim/grade.js';
 import { POSITIONS } from '../data/attributes.js';
+import { installCareerUI } from './career-ui.js';
+import { STAGES, ovr as careerOvr, yearLabel } from '../career/career.js';
 
 // The animated title: letters rise in one by one, "THE NBA" burns with a moving shine,
 // a speed streak runs under it and a little basketball bounces on the last letter.
@@ -40,7 +42,10 @@ export class Menus {
       ['quick', 'Quick Play', 'Play now', true], ['practice', 'Training Facility', 'Practice gym'], ['myplayer', 'My Player', 'Phase 3'],
       ['challenges', 'Challenges', 'Phase 3'], ['leaders', 'Leaderboards', 'Phase 4'], ['settings', 'Settings', ''],
     ];
-    const live = new Set(['quick', 'practice', 'settings']);
+    const car = s.career;
+    if (car) { items[0][2] = `${car.player.name} · ${STAGES[car.stage].label} ${yearLabel(car)}`; items[0][3] = true; items[3][3] = false; items[1][2] = 'New career'; items[5][2] = `${careerOvr(car)} OVR`; }
+    else { items[1][2] = 'Start here'; items[1][3] = true; items[3][3] = false; }
+    const live = new Set(['quick', 'practice', 'settings', 'journey', ...(car ? ['continue', 'myplayer'] : [])]);
     this.open(`
       <div class="top-actions"><button class="btn" data-act="fs">⛶ Fullscreen</button></div>
       ${titleHTML()}
@@ -55,8 +60,8 @@ export class Menus {
           </div>
           <div class="side-card">
             <h3>Development status</h3>
-            <p><b style="color:var(--ink)">Phase 1, core basketball, is playable now:</b> 1v1 to 5v5 Quick Play with full-court AI, shot meter, physical ball and rim, dribble moves, fouls and violations, free throws, three rulesets, four venues, and a practice gym.</p>
-            <p>My Journey (high school to the pros), online multiplayer, challenges and leaderboards are next on the roadmap and are greyed out until they really work.</p>
+            <p><b style="color:var(--ink)">My Journey is open:</b> start as an unknown high school freshman, work out in the gym, earn recruiting stars and college offers, then get drafted. College and pro teams unlock in Quick Play when your career gets there.</p>
+            <p>Online multiplayer, challenges and leaderboards are next on the roadmap and stay greyed out until they really work.</p>
           </div>
           <div class="side-card">
             <h3>Controls</h3>
@@ -65,6 +70,9 @@ export class Menus {
         </div>
       </div>`, false, true);
     this.on('[data-id="quick"]', () => this.quick());
+    this.on('[data-id="continue"]', () => this.hub());
+    this.on('[data-id="myplayer"]', () => this.hub());
+    this.on('[data-id="journey"]', () => this.newJourney());
     this.on('[data-id="practice"]', () => this.practice());
     this.on('[data-id="settings"]', () => this.settings(() => this.main()));
     this.on('[data-act="fs"]', () => this.game.toggleFullscreen());
@@ -82,7 +90,15 @@ export class Menus {
 
   quick() {
     const q = { ...this.game.save.quickPlay };
-    const teamOpts = sel => TEAMS.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.city)} ${esc(t.name)} (${t.level === 'pro' ? 'Pro' : t.level === 'college' ? 'College' : 'High school'}, ${t.rating} OVR)</option>`).join('');
+    // the road is earned: college and pro teams and arenas unlock as your career reaches them
+    const reached = this.game.save.career ? ['highschool', 'college', 'pro'].indexOf(this.game.save.career.stage) : 0;
+    const open = lvl => lvl === 'street' || ['highschool', 'college', 'pro'].indexOf(lvl) <= reached;
+    if (!open(teamById(q.team).level)) q.team = 'lincoln';
+    if (!open(teamById(q.opp).level)) q.opp = 'cedar';
+    if (!open(COURTS.find(c => c.id === q.court)?.level || 'pro')) q.court = 'lincoln-gym';
+    if (!open(RULESETS[q.rules] ? ({ highschool: 'highschool', college: 'college', pro: 'pro' }[q.rules] || 'highschool') : 'highschool')) q.rules = 'highschool';
+    const lockNote = reached < 2 ? `<p class="note">${reached === 0 ? 'College and pro teams and arenas unlock when your My Journey career reaches college and the pros.' : 'Pro teams and the pro arena unlock when your career reaches the pros.'}</p>` : '';
+    const teamOpts = sel => TEAMS.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''} ${open(t.level) ? '' : 'disabled'}>${open(t.level) ? '' : '🔒 '}${esc(t.city)} ${esc(t.name)} (${t.level === 'pro' ? 'Pro' : t.level === 'college' ? 'College' : 'High school'}, ${t.rating} OVR)</option>`).join('');
     this.open(`
       <button class="btn back" data-act="back">‹ Back</button>
       <h2 class="title">Quick Play</h2>
@@ -91,12 +107,13 @@ export class Menus {
         <div class="field"><span class="lbl">Game</span>${this.seg('size', [[1, '1 v 1'], [2, '2 v 2'], [3, '3 v 3'], [5, '5 v 5']], q.size)}</div>
         <div class="field"><label for="qTeam">Your team</label><select id="qTeam">${teamOpts(q.team)}</select><div class="preview-row" id="qTeamPrev"></div></div>
         <div class="field"><label for="qOpp">Opponent</label><select id="qOpp">${teamOpts(q.opp)}</select><div class="preview-row" id="qOppPrev"></div></div>
-        <div class="field"><label for="qCourt">Venue</label><select id="qCourt">${COURTS.map(c => `<option value="${c.id}" ${c.id === q.court ? 'selected' : ''}>${esc(c.name)} · ${esc(c.kind)}</option>`).join('')}</select><div class="preview-row" id="qCourtPrev"></div></div>
+        <div class="field"><label for="qCourt">Venue</label><select id="qCourt">${COURTS.map(c => `<option value="${c.id}" ${c.id === q.court ? 'selected' : ''} ${open(c.level) ? '' : 'disabled'}>${open(c.level) ? '' : '🔒 '}${esc(c.name)} · ${esc(c.kind)}</option>`).join('')}</select><div class="preview-row" id="qCourtPrev"></div></div>
         <div class="field"><span class="lbl">Rules</span>${this.seg('rules', Object.values(RULESETS).map(r => [r.id, r.name]), q.rules)}<div class="preview-row" id="qRulesPrev"></div></div>
         <div class="field"><span class="lbl">Period length (minutes)</span>${this.seg('minutes', [[2, '2'], [3, '3'], [5, '5'], [8, '8'], [12, '12']], q.minutes)}</div>
         <div class="field"><span class="lbl">Difficulty</span>${this.seg('difficulty', Object.values(DIFFICULTY).map(d => [d.id, d.label]), q.difficulty)}<div class="preview-row">Harder levels think faster, help and contest better, and choose better shots. They never get better dice.</div></div>
       </div>
-      <div class="actions"><button class="btn go" data-act="start" data-focus>Tip off ›</button></div>`);
+      ${lockNote}<div class="actions"><button class="btn go" data-act="start" data-focus>Tip off ›</button></div>`);
+    this.root.querySelectorAll('[data-seg="rules"] button').forEach(b => { if (!open({ highschool: 'highschool', college: 'college', pro: 'pro', beginner: 'highschool' }[b.dataset.v])) { b.disabled = true; b.textContent = '🔒 ' + b.textContent; } });
     const upd = () => {
       const t = teamById(q.team), o = teamById(q.opp), c = COURTS.find(c => c.id === q.court), r = RULESETS[q.rules];
       const prev = (t) => { const ro = makeRoster(t, 5); return `<span class="swatch" style="background:${t.primary}"></span><span class="swatch" style="background:${t.secondary}"></span><span>${ro.map(p => `${p.position} ${esc(p.name.split(' ')[1])} ${p.ovr}`).join(' · ')}</span>`; };
@@ -113,16 +130,18 @@ export class Menus {
   }
 
   practice() {
-    const st = { court: this.game.save.quickPlay.court, team: this.game.save.quickPlay.team, player: 0 };
+    const reached = this.game.save.career ? ['highschool', 'college', 'pro'].indexOf(this.game.save.career.stage) : 0;
+    const practiceOpen = lvl => lvl === 'street' || ['highschool', 'college', 'pro'].indexOf(lvl) <= reached;
+    const st = { court: practiceOpen(COURTS.find(c => c.id === this.game.save.quickPlay.court)?.level) ? this.game.save.quickPlay.court : 'lincoln-gym', team: practiceOpen(teamById(this.game.save.quickPlay.team).level) ? this.game.save.quickPlay.team : 'lincoln', player: 0 };
     const team = () => teamById(st.team);
     this.open(`
       <button class="btn back" data-act="back">‹ Back</button>
       <h2 class="title">Training Facility</h2>
       <p class="sub">The practice gym: free shooting, dribbling and finishing with a rebounder who passes the ball back. Structured drills that raise your attributes arrive with My Journey (Phase 3).</p>
       <div class="setup">
-        <div class="field"><label for="pTeam">Team</label><select id="pTeam">${TEAMS.map(t => `<option value="${t.id}" ${t.id === st.team ? 'selected' : ''}>${esc(t.city)} ${esc(t.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="pTeam">Team</label><select id="pTeam">${TEAMS.filter(t => practiceOpen(t.level)).map(t => `<option value="${t.id}" ${t.id === st.team ? 'selected' : ''}>${esc(t.city)} ${esc(t.name)}</option>`).join('')}</select></div>
         <div class="field"><label for="pPlayer">Player</label><select id="pPlayer"></select><div class="preview-row" id="pPrev"></div></div>
-        <div class="field"><label for="pCourt">Gym</label><select id="pCourt">${COURTS.map(c => `<option value="${c.id}" ${c.id === st.court ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="pCourt">Gym</label><select id="pCourt">${COURTS.filter(c => practiceOpen(c.level)).map(c => `<option value="${c.id}" ${c.id === st.court ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
       </div>
       <div class="actions"><button class="btn go" data-act="start" data-focus>Start practice ›</button></div>`);
     const fill = () => {
@@ -190,17 +209,17 @@ export class Menus {
   }
 
   pause() {
-    const m = this.game.match;
+    const m = this.game.match, kind = this.game.matchCfg?.kind;
     this.open(`<div class="pause-box">
       <h2 class="title">Paused</h2>
-      <p class="sub">${m.mode === 'practice' ? 'Practice gym' : `${esc(m.teams[0].info.abbr)} ${m.teams[0].score} - ${m.teams[1].score} ${esc(m.teams[1].info.abbr)}`}</p>
+      <p class="sub">${kind === 'drill' ? 'Workout' : m.mode === 'practice' ? 'Practice gym' : `${esc(m.teams[0].info.abbr)} ${m.teams[0].score} - ${m.teams[1].score} ${esc(m.teams[1].info.abbr)}`}</p>
       <nav class="menu-list">
         <button class="mi primary" data-act="resume" data-focus><span>Resume</span></button>
-        <button class="mi" data-act="restart"><span>Restart</span></button>
-        <button class="mi" data-act="box" ${m.mode === 'practice' ? 'disabled' : ''}><span>Box score</span></button>
+        ${kind === 'career' || kind === 'drill' ? '' : '<button class="mi" data-act="restart"><span>Restart</span></button>'}
+        ${kind === 'drill' ? '' : `<button class="mi" data-act="box" ${m.mode === 'practice' ? 'disabled' : ''}><span>Box score</span></button>`}
         <button class="mi" data-act="settings"><span>Settings & controls</span></button>
         <button class="mi" data-act="fs"><span>Fullscreen</span></button>
-        <button class="mi" data-act="quit"><span>Quit to menu</span></button>
+        <button class="mi" data-act="quit"><span>${kind === 'career' ? 'Leave game' : kind === 'drill' ? 'End workout' : 'Quit to menu'}</span>${kind === 'career' ? '<span class="tag">Counts as a loss</span>' : kind === 'drill' ? '<span class="tag">Scores what you did</span>' : ''}</button>
       </nav></div>`, true);
     this.on('[data-act="resume"]', () => this.game.resume());
     this.on('[data-act="restart"]', () => this.game.restart());
@@ -239,3 +258,5 @@ export class Menus {
     this.on('[data-act="again"]', () => this.game.restart());
   }
 }
+
+installCareerUI(Menus);

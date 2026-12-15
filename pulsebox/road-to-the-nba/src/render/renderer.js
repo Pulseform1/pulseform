@@ -50,6 +50,9 @@ export class GameRenderer {
     this.arrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
     this.scene.add(this.arrow);
     this.openMarks = [];
+    // drill markers: glowing floor spots and training cones
+    this.markers = []; this.markerGroup = new THREE.Group(); this.scene.add(this.markerGroup);
+    this.markerGeo = { spot: new THREE.RingGeometry(0.45, 0.62, 40).rotateX(-Math.PI / 2), cone: new THREE.ConeGeometry(0.2, 0.5, 16).translate(0, 0.25, 0), base: new THREE.CylinderGeometry(0.26, 0.26, 0.03, 16) };
     this.blobSoft = new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
     // post-processing: bloom makes lights, LED boards and scoreboards glow (Medium and up)
     const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -154,6 +157,29 @@ export class GameRenderer {
         else if (this.fps > 58 && this.dynScale < 1) { this.dynScale = Math.min(1, this.dynScale + 0.05); this.applyQuality(); this.resize(); }
       }
     }
+  }
+  // list: [{x, z, type: 'spot'|'cone', active, done}] (null clears)
+  setMarkers(list) {
+    list = list || [];
+    while (this.markers.length < list.length) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(this.markerGeo.spot, new THREE.MeshBasicMaterial({ color: '#36f28a', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+      const cone = new THREE.Mesh(this.markerGeo.cone, new THREE.MeshStandardMaterial({ color: '#ff7a1a', roughness: 0.5 }));
+      const base = new THREE.Mesh(this.markerGeo.base, cone.material); cone.castShadow = true;
+      g.add(ring, cone, base); this.markerGroup.add(g); this.markers.push({ g, ring, cone, base });
+    }
+    const t = performance.now() / 1000;
+    this.markers.forEach((mk, i) => {
+      const d = list[i]; mk.g.visible = !!d; if (!d) return;
+      mk.g.position.set(d.x, 0.02, d.z);
+      const isCone = d.type === 'cone';
+      mk.cone.visible = mk.base.visible = isCone;
+      mk.ring.visible = !isCone || d.active;
+      mk.ring.material.color.set(d.active ? (isCone ? '#ffd23f' : '#36f28a') : '#ffffff');
+      mk.ring.material.opacity = d.active ? 0.95 : 0.25;
+      mk.ring.scale.setScalar(d.active ? 1 + Math.sin(t * 5) * 0.08 : 0.85);
+      if (isCone) mk.cone.material.color.set(d.done ? '#3a3f45' : d.active ? '#ffb020' : '#ff7a1a');
+    });
   }
   project(x, y, z) {
     const v = new THREE.Vector3(x, y, z).project(this.camera);

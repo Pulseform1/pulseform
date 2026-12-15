@@ -4,7 +4,7 @@
 import { Game } from './game.js';
 
 function boot() {
-  const dom = { app: document.getElementById('app'), canvas: document.getElementById('c'), hud: document.getElementById('hud'), menu: document.getElementById('menu') };
+  const dom = { app: document.getElementById('app'), canvas: document.getElementById('c'), hud: document.getElementById('hud'), menu: document.getElementById('menu'), mini: document.getElementById('mini') };
   let ok = true;
   try { const t = document.createElement('canvas'); ok = !!(t.getContext('webgl2') || t.getContext('webgl')); } catch (e) { ok = false; }
   const loading = document.getElementById('loading');

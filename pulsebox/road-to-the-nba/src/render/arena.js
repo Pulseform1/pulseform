@@ -34,7 +34,7 @@ export function buildArena(def, home, away, quality) {
       const t = banner(lines, i % 2 ? home.secondary : home.primary, i % 2 ? home.primary : home.secondary);
       const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, side: THREE.DoubleSide }));
       const n = def.banners.length, x = (i - (n - 1) / 2) * 2.6;
-      b.position.set(x, H - 2.6, Z - 0.05); b.rotation.y = Math.PI; group.add(b);
+      b.position.set(x, H - 2.6, -Z + 0.05); group.add(b); // far wall, away from the camera side
     });
     // light fixtures
     if (def.light.fixtures === 'fluorescent') {

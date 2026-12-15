@@ -11,8 +11,17 @@ export const TEAMS = [
   { id: 'bayline', city: 'Bayline', name: 'Royals', abbr: 'BAY', level: 'pro', primary: '#6a2c91', secondary: '#e8c547', rating: 64 },
   { id: 'lincoln', city: 'Lincoln Heights', name: 'Lions', abbr: 'LHL', level: 'highschool', primary: '#8a1c2b', secondary: '#f0d58c', rating: 46 },
   { id: 'cedar', city: 'Cedar Falls', name: 'Hawks', abbr: 'CFH', level: 'highschool', primary: '#1f4e9c', secondary: '#ffffff', rating: 45 },
+  { id: 'riverside', city: 'Riverside', name: 'Rams', abbr: 'RVR', level: 'highschool', primary: '#2d6a4f', secondary: '#ffffff', rating: 44 },
+  { id: 'oakmont', city: 'Oakmont', name: 'Knights', abbr: 'OAK', level: 'highschool', primary: '#3c3c3c', secondary: '#d4af37', rating: 47 },
+  { id: 'eastview', city: 'Eastview', name: 'Eagles', abbr: 'EVE', level: 'highschool', primary: '#5b2a86', secondary: '#f2c14e', rating: 48 },
+  { id: 'southgate', city: 'Southgate', name: 'Panthers', abbr: 'SGP', level: 'highschool', primary: '#111111', secondary: '#e63946', rating: 49 },
+  { id: 'northridge', city: 'Northridge', name: 'Bears', abbr: 'NRB', level: 'highschool', primary: '#7b3f00', secondary: '#f4d35e', rating: 50 },
   { id: 'westbrook', city: 'Westbrook', name: 'State', abbr: 'WSU', level: 'college', primary: '#0b5d3b', secondary: '#d9b44a', rating: 56 },
   { id: 'pacifica', city: 'Pacifica', name: 'Tech', abbr: 'PTU', level: 'college', primary: '#c8102e', secondary: '#0b1f3a', rating: 57 },
+  { id: 'redrock', city: 'Red Rock', name: 'Coyotes', abbr: 'RRC', level: 'college', primary: '#b5541c', secondary: '#f6e7cb', rating: 52 },
+  { id: 'capital', city: 'Capital City', name: 'Senators', abbr: 'CCS', level: 'college', primary: '#1b3a6b', secondary: '#c0c0c0', rating: 54 },
+  { id: 'lakeshore', city: 'Lakeshore', name: 'Mariners', abbr: 'LSU', level: 'college', primary: '#0077b6', secondary: '#ffffff', rating: 59 },
+  { id: 'bayou', city: 'Bayou', name: 'Tech Gators', abbr: 'BTG', level: 'college', primary: '#2b9348', secondary: '#f9c74f', rating: 61 },
 ];
 export const teamById = id => TEAMS.find(t => t.id === id) || TEAMS[0];
 
