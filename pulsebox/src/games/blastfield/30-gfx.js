@@ -2,7 +2,7 @@
   let X = null, ready = false, failed = false, LITE = false;
   const loadScript = u => new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
   const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-  const lowEnd = () => isTouch() || (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  const lowEnd = () => isTouch() || /CrOS/.test(navigator.userAgent) || (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
   /* ----- the texture sheet: sixteen 256 px tiles painted by code, one for each material, each tile repeats cleanly ----- */
   // which tile a material shows on its sides, its top and its underside
   const TX = [26, 22, 23, 24, 25, 27, 28, 29], TS = [0, 1, 2, 16, 17, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [36, 33, 34, 35, 38, 39, 32, 30]), TT = [0, 1, 2, 3, 4, 18, 19, 19, 8, 20, 10, 20, 12, 13, 14, 21, 0].concat(TX, [32, 33, 37, 35, 38, 29, 32, 30]), TB = [0, 1, 2, 0, 17, 18, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 0].concat(TX, [0, 33, 34, 35, 38, 29, 32, 30]);
@@ -510,7 +510,7 @@
       for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const ix = i + vx.nx * (j + vx.ny * k); if (!V[ix]) continue; const cx = vx.x0 + (i + .5) * vs - p.x, cy = vx.y0 + (j + .5) * vs - p.y, cz = vx.z0 + (k + .5) * vs - p.z;
         if (cx * cx + cy * cy + cz * cz > rl * rl * (.6 + Math.random() * .55)) continue; V[ix] = 0; n++;
         if (deb < (LITE ? 6 : 16) && Math.random() < .5) { deb++; const D = X.vt2.set(vx.x0 + (i + .5) * vs, vx.y0 + (j + .5) * vs, vx.z0 + (k + .5) * vs); me.localToWorld(D); debris(D.x, D.y, D.z, rs(5) + (D.x - x) * 4, 2 + Math.random() * 5, rs(5) + (D.z - z) * 4, vs * s * (1 + Math.random()), Math.random() < .5 ? 9 : 10, 4); } }
-      if (!n) continue; tot += n + loose(me, vx, V, s); const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
+      if (!n) continue; tot += n; me.userData.lz = s; const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); (X.vre || (X.vre = new Set())).add(me); }
     if (tot) { puff(1, x, y, z, rs(1), 1, rs(1), .6); bodyLost(v, m, tot); } return tot; };
   /* nothing hangs in the air: after a dent, any bit of a vehicle no longer joined to the rest (its biggest piece) drops off
      as debris, instead of floating where it was */
@@ -540,15 +540,18 @@
   function warmShaders() { if (X.warmed || !X.vg) return; X.warmed = 1; const g = new THREE.Group(), B = new THREE.BoxGeometry(.01, .01, .01), seen = new Set();
     if (!X.wreckM) X.wreckM = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#3b3632' });
     const add = m => { if (!m || seen.has(m)) return; seen.add(m); const o = new THREE.Mesh(B, m); o.position.copy(X.camera.position); g.add(o); };
-    add(X.wreckM); for (const k in X.vg) { const geo = X.vg[k]; if (geo && geo.userData && geo.userData.vs) add(X.vmatFor(geo.userData.vs)); } for (const k in X.M) add(X.M[k]);
+    if (!X.wreckA) X.wreckA = new THREE.MeshLambertMaterial({ vertexColors: true, color: '#8d847c' }); add(X.wreckM); add(X.wreckA); for (const k in X.vg) { const geo = X.vg[k]; if (geo && geo.userData && geo.userData.vs) add(X.vmatFor(geo.userData.vs)); } for (const k in X.M) add(X.M[k]);
     g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: X.glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })));
     if (X.gRing) g.add(new THREE.Mesh(X.gRing, new THREE.MeshBasicMaterial({ color: '#ffe9b0', transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })));
     X.scene.add(g); try { X.renderer.compile(X.scene, X.camera); } catch (e) {} X.scene.remove(g); }
   // dented vehicle parts are rebuilt here, the touched slices only, a few milliseconds a frame
   function vehRemesh(ms) { if (!X.vre || !X.vre.size) return; const t0 = performance.now();
     for (const me of X.vre) { const ud = me.userData, vx = me.geometry.userData.vox, V = ud.V; if (!vx || !V || !ud.ds) { X.vre.delete(me); continue; } if (!ud.sl || !ud.sl.length) ud.sl = [];
+      // bits knocked loose drop off: checked once per rebuild, not on every dent
+      if (ud.lz && X.t - (ud.lzT || -9) > .6 && X.lzF !== X.fr) { X.lzF = X.fr; ud.lzT = X.t; loose(me, vx, V, ud.lz); ud.lz = 0; }
+      if (!ud.ds.size) { if (!ud.lz) X.vre.delete(me); continue; }
       let more = false; for (const k of ud.ds) { ud.sl[k] = meshVoxArr(V, vx.nx, vx.ny, vx.nz, vx.vs, vx.x0, vx.y0, vx.z0, vx.pal, k * VSL, Math.min(vx.nz, (k + 1) * VSL)); ud.ds.delete(k); if (ud.ds.size && performance.now() - t0 > ms) { more = true; break; } }
-      if (more) break; X.vre.delete(me);
+      if (more) break; if (!ud.lz) X.vre.delete(me);
       const ng = joinSlabs(ud.sl); ng.userData.vox = vx; ng.userData.vs = vx.vs; ng.userData.slabs = me.geometry.userData.slabs; if (ud.own) me.geometry.dispose(); me.geometry = ng; ud.own = 1;
       if (performance.now() - t0 > ms) break; } X.vreMs = performance.now() - t0; }
   // where a shot first meets a vehicle (not the one you are in), or null
@@ -563,7 +566,11 @@
      what is further out), where the tail starts and where the nose ends, in model units (front is -z) ----- */
   const AIRB = { jet: [.95, 2.6, -3.9], ijet: [1.0, 3.3, -4.6], bjet: [1.2, 3.8, -4.0], ajet: [1.6, 4.6, -4.6], prop: [.8, 2.8, -3.3], airliner: [2.1, 9.5, -12], heli: [1.15, 2.0, -2.0], sheli: [.95, 1.4, -1.5], hheli: [1.35, 4.3, -3.5] };
   FX.tear = (v, part, vel) => X && X.vm ? tearOff(v, part, [vel[0] * .5 + rs(4), 3 + Math.random() * 4, vel[2] * .5 + rs(4)], [rs(6), rs(6), rs(6)]) : null;
-  function tearOff(v, part, vel, spin) { const m = X.vm.get(v.id); if (!m || (m.torn && m.torn[part])) return null; (m.torn = m.torn || {})[part] = 1;
+  /* breaking a part off builds new meshes, which is slow; several at once (a plane coming apart) would stall a frame. So a
+     part is marked torn at once and actually comes off from a queue, one a frame */
+  function tearOff(v, part, vel, spin) { const m = X.vm.get(v.id); if (!m || (m.torn && m.torn[part])) return null; (m.torn = m.torn || {})[part] = 1; (X.tq || (X.tq = [])).push([v, part, vel, spin]); return true; }
+  function tearStep() { if (!X.tq || !X.tq.length) return; const [v, part, vel, spin] = X.tq.shift(); const m = X.vm.get(v.id); if (m && m.g.parent) tearNow(v, m, part, vel, spin); }
+  function tearNow(v, m, part, vel, spin) {
     const me = m.g.children.find(o => o.isMesh && o.geometry.userData.vox); if (!me) return null; const vx = me.geometry.userData.vox, ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3], vs = vx.vs;
     if (!me.userData.V) { me.userData.V = vx.V.slice(); me.userData.sl = (me.geometry.userData.slabs || []).slice(); } const V = me.userData.V;
     // the body itself breaks too: 'zf' is its front third, 'zr' its back third
@@ -576,7 +583,7 @@
     const geo = meshVox(V2, nx, ny, nz, vs, -nx * vs / 2, -ny * vs / 2, -nz * vs / 2, vx.pal), o = new THREE.Mesh(geo, v.dead && X.wreckA ? X.wreckA : me.material); o.castShadow = !LITE; o.userData.own = 1;
     me.updateMatrixWorld(true); o.position.set(vx.x0 + (i0 + nx / 2) * vs, vx.y0 + (j0 + ny / 2) * vs, vx.z0 + (k0 + nz / 2) * vs); me.localToWorld(o.position); me.getWorldQuaternion(o.quaternion); me.getWorldScale(o.scale); X.scene.add(o);
     const ds = me.userData.ds || (me.userData.ds = new Set()); for (let q = Math.max(0, k0 - 1); q <= Math.min(vx.nz - 1, k1 + 1); q++) ds.add((q / VSL) | 0); X.vre.add(me);
-    n += loose(me, vx, V, me.getWorldScale(new THREE.Vector3()).x || 1); bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
+    me.userData.lz = me.getWorldScale(new THREE.Vector3()).x || 1; bodyLost(v, m, n); flyOff(o, vel[0], vel[1], vel[2], spin); const P = o.position; for (let q = 0; q < (LITE ? 5 : 12); q++) debris(P.x + rs(1), P.y + rs(.5), P.z + rs(1), vel[0] * .4 + rs(5), 2 + Math.random() * 5, vel[2] * .4 + rs(5), .1 + Math.random() * .14, q % 2 ? 9 : 10, 6);
     for (let q = 0; q < (LITE ? 3 : 7); q++) puff(q % 3 ? 5 : 2, P.x + rs(1), P.y, P.z + rs(1), rs(2), 1 + Math.random() * 2, rs(2), 1); return o; }
   FX.air = (v, kind, i, P) => { if (!X) return; vinit(); const m = X.vm.get(v.id); if (!m) return; if (!X.vre) X.vre = new Set(); m.g.updateMatrixWorld(true);
     const sc = vq(v, 'sc', 1), w = v.wk, vel = w ? [w.vx, w.vy, w.vz] : [v.vx || 0, v.vy || 0, v.vz || 0], heli = v.k === 'heli', ab = AIRB[v.vt] || AIRB[v.k] || [1, 3, -3];
@@ -1172,7 +1179,7 @@
   function renderFrame(dt, noDraw) {
     X.t += dt; const cam = X.camera, playing = scr === 'play' && G;
     const PF = X.pf, T0 = PF ? performance.now() : 0; meshWork(X.loadN ? 16 : LITE ? 4 : 7); if (X.loadN && dirty.size === 0 && !X.mjob) { X.loadN = 0; warmShaders(); } const T1 = PF ? performance.now() : 0; if (!X.vre) X.vre = new Set(); vehRemesh(LITE ? 3 : 5); bodyRemesh(LITE ? 2 : 4); const T2 = PF ? performance.now() : 0;
-    if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
+    { const a = PF ? performance.now() : 0; tearStep(); if (PF) PF.tear = Math.max(PF.tear || 0, performance.now() - a); } if (G) syncModels(dt); const T3 = PF ? performance.now() : 0;
     stepBodies(dt); const T4 = PF ? performance.now() : 0; stepDebris(dt); stepParts(dt); stepFx(dt); if (PF) { const T5 = performance.now(); PF.mesh = Math.max(PF.mesh || 0, T1 - T0); PF.vre = Math.max(PF.vre || 0, T2 - T1); PF.sync = Math.max(PF.sync || 0, T3 - T2); PF.bod = Math.max(PF.bod || 0, T4 - T3); PF.fx = Math.max(PF.fx || 0, T5 - T4); }
     if (playing) { const v = ME.veh, sh = X.shake, big = (v && vc(v).big) || (G && G.mode === 'sub'); X.bigView = big; X.scene.fog.near = big ? X.fogN * 3 : X.fogN; X.scene.fog.far = big ? Math.max(750, X.fogF * 2.2) : X.fogF;
       if (v) { const q = vehCam(v), px = q[0], py = q[1], pz = q[2]; cam.position.set(px + rs(sh) * .2, py + rs(sh) * .2, pz + rs(sh) * .2); cam.rotation.set(ME.pitch + rs(sh) * .01, ME.yaw + rs(sh) * .01, v.k === 'jet' ? v.roll * .25 : 0); cam.fov = lp(cam.fov, v.k === 'jet' ? 66 + (v.sp - 46) * .35 : 62, .1); }
@@ -1193,6 +1200,8 @@
       if (!X.noShadow && (!LITE || (X.shDirty && X.shT <= 0) || (X.bodies.length && X.shT <= 0))) { X.renderer.shadowMap.needsUpdate = true; X.shDirty = false; X.shT = LITE ? (X.bodies.length ? .12 : .35) : 0; } }
     // chunks lost in the haze are not drawn at all
     if ((X.fr = (X.fr || 0) + 1) % 6 === 0) { const far = X.scene.fog.far + 6, p = cam.position; const LR = loadR() + 90; if (!X.parked) X.parked = new Set(); for (const [k, m] of X.chunks) { const b = m.geometry.boundingSphere, d = Math.hypot(b.center.x - p.x, b.center.y - p.y, b.center.z - p.z) - b.radius; m.visible = d < far; if (d > LR) { X.scene.remove(m); m.geometry.dispose(); X.chunks.delete(k); X.parked.add(k); } } }
+    // build the vehicle models ahead of time, while the island loads or the menu is up, so the first one spawned never stalls
+    if ((X.loadN || !playing) && (X.pre = (X.pre || 0) + 1) % 3 === 0) { const ks = Object.keys(MK2), k = ks.find(n => !VG2[n] && n !== 'sub'); if (k) vg2(k); }
     if (!noDraw) { if (!LITE && !X.noPost) postRender(cam); else X.renderer.render(X.scene, cam); }
     // a slow device drops to the smooth look by itself
     // the resolution follows the frame rate: fewer pixels the moment it slows, more again when there is time to spare
