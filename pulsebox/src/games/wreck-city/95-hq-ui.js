@@ -533,7 +533,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     if (HQU.evts || typeof hqOn !== 'function') return; HQU.evts = true;
     const re = () => { if (!HQ.on || !HQU.el || HQU.el.hidden) return; hquTop(); hquTabsDraw(); if (!HQU.busy) hquRender(); if (HQU.g) hquPBDraw(); if (HQU.sel !== null) hquSBDraw(); hquIntroDraw(); };
     for (const n of ['buy', 'place', 'move', 'store', 'recolor', 'expand', 'mission', 'claim', 'resident', 'set']) hqOn(n, re);
-    hqOn('gems', () => { hquTop(); if (HQ.on && HQU.el && !HQU.el.hidden && HQU.tab && /build|decorate|expand/.test(HQU.tab)) hquRenderSoon(); if (!HQ.on) hquHomeBtnSoon(); });
+    for (const ev of ['gems', 'spend']) hqOn(ev, () => { hquTop(); if (HQ.on && HQU.el && !HQU.el.hidden && HQU.tab && /build|decorate|expand/.test(HQU.tab)) hquRenderSoon(); if (!HQ.on) hquHomeBtnSoon(); });
     hqOn('intro', () => { hquIntroDraw(); if (!HQ.on) hquHomeBtnSoon(); });
     hqOn('rank', d => { const R = typeof HQ_RANKS !== 'undefined' && d ? HQ_RANKS[d.i] : null; if (R && HQ.on) hquBanner('NEW PRESTIGE RANK', R.n, 'Your base is turning heads', 3200); re(); });
     hqOn('close', () => { if (HQU.el && !HQU.el.hidden) hqUiExit(); });
@@ -744,7 +744,7 @@ body.hq-on #wcToasts.menu .wt{animation-name:wtIn}body.hq-on #wcToasts.menu .wt.
     HQU.banT = setTimeout(() => { b.classList.add('out'); HQU.banT = setTimeout(() => b.classList.add('hq-hide'), 520); }, ms || 2800);
   }
   function hquGemsInfo() {
-    hqDialog({ title: 'Red Gems', html: `<div class="hq-cf"><div class="cost">${hquGI()}${fmt(hquGemN())}</div></div><p style="margin-top:10px">Red Gems build your headquarters. You earn them by playing:</p><div class="hq-rw">${['Missions', 'Daily & weekly challenges', 'Secrets', 'Level milestones', 'Achievements', 'Collectibles', 'Records', 'Seasonal events', 'New districts', 'HQ missions'].map(s => `<span class="hq-m">${IC('rgem')}${s}</span>`).join('')}</div><p class="hq-t" style="margin-top:10px">Earned so far: <b>${fmt((hquSv() || {}).gemLife || 0)}</b> · spent: <b>${fmt((hquSv() || {}).gemSpent || 0)}</b></p>`,
+    hqDialog({ title: 'Red Gems', html: `<div class="hq-cf"><div class="cost">${hquGI()}${fmt(hquGemN())}</div></div><p style="margin-top:10px">Red Gems build your headquarters and buy the shop's purple mythic guns. You earn them by playing:</p><div class="hq-rw">${['Missions', 'Daily & weekly challenges', 'Secrets', 'Level milestones', 'Achievements', 'Collectibles', 'Records', 'Seasonal events', 'New districts', 'HQ missions'].map(s => `<span class="hq-m">${IC('rgem')}${s}</span>`).join('')}</div><p class="hq-t" style="margin-top:10px">Earned so far: <b>${fmt((hquSv() || {}).gemLife || 0)}</b> · spent: <b>${fmt((hquSv() || {}).gemSpent || 0)}</b></p>`,
       buttons: [{ label: 'HQ MISSIONS', icon: 'target', cls: 'pri', act: () => hqPanel('missions') }] });
   }
 

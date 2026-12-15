@@ -63,6 +63,7 @@
 .ws-buy{margin-top:auto;width:100%;padding:7px 6px;font-size:15px}
 .ws-tag{position:absolute;top:5px;right:6px;z-index:1;background:var(--u-ink);color:var(--u-gold);font:400 11px var(--u-fh);padding:2px 7px;border-radius:999px}
 .ws-tag.p{color:#d7b8ff}
+.ws-buy.gem.pri{background:var(--u-purple);color:#fff}.ws-buy.gem .ic{filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
 `;
   const letters = w => [...w].map((c, i) => `<span class="wc-lt" style="--i:${i}">${c}</span>`).join('');
   const CAR_SVG = (body, roof, cop) => `<svg viewBox="0 0 170 74" aria-hidden="true"><path d="M8 50 Q6 34 24 32 L52 30 L70 12 Q76 8 86 8 L116 8 Q126 8 132 16 L146 30 Q164 32 164 46 L164 54 Q164 58 158 58 L12 58 Q8 58 8 54Z" fill="${body}" stroke="#14161c" stroke-width="5" stroke-linejoin="round"/><path d="M60 30 L74 15 Q78 12 84 12 L98 12 L98 30Z M106 30 L106 12 L114 12 Q122 12 126 18 L136 30Z" fill="${roof}" stroke="#14161c" stroke-width="4" stroke-linejoin="round"/>${cop ? '<rect x="84" y="-2" width="12" height="9" rx="2" fill="#ff2e3a" stroke="#14161c" stroke-width="3"/><rect x="98" y="-2" width="12" height="9" rx="2" fill="#3a8bff" stroke="#14161c" stroke-width="3"/>' : '<path d="M30 44 H150" stroke="#fff" stroke-width="6" opacity=".7"/>'}<circle cx="160" cy="42" r="4" fill="#fff6b0" stroke="#14161c" stroke-width="2"/><g class="wh"><circle cx="42" cy="58" r="14" fill="#14161c"/><circle cx="42" cy="58" r="6" fill="#aab2c0"/><rect x="40" y="46" width="4" height="24" fill="#5a606c"/></g><g class="wh"><circle cx="132" cy="58" r="14" fill="#14161c"/><circle cx="132" cy="58" r="6" fill="#aab2c0"/><rect x="130" y="46" width="4" height="24" fill="#5a606c"/></g></svg>`;
@@ -217,6 +218,9 @@
   function closeShopUI() { if (!shopEl || shopEl.hidden) return; shopEl.hidden = true; const f = $id(shopFrom); if (f && (K.state === 'title' || K.state === 'over')) f.hidden = false; SFX('uiback'); menuStats(); }
   const gunDesc = wp => wp.desc ? wp.desc : wp.vortex ? 'Opens a black hole that eats crowds' : wp.id === 'nuke' ? 'Flattens a whole block' : wp.cluster ? 'Splits into a carpet of bombs' : wp.chain ? 'Lightning jumps zombie to zombie' : wp.xb ? 'Explosive rounds' : wp.burn ? 'Fire shells set zombies alight' : wp.id === 'crossbow' ? 'Silent bolts through 4 zombies' : wp.id === 'nailgun' ? 'Nails zombies to each other' : wp.id === 'dualpist' ? 'One in each hand' : wp.kind === 'throw' ? 'Throw and boom' : wp.kind === 'flame' ? 'Sets zombies alight' : wp.kind === 'rocket' ? (wp.shell ? 'Rapid explosive shells' : 'Blows up cars and hordes') : wp.gore === 'boom' ? 'Pops zombies like balloons' : wp.pierce > 2 ? 'Pierces ' + (wp.pierce > 9 ? 'everyone' : wp.pierce + ' zombies') : wp.head > .5 ? 'Headshot machine' : wp.pellets > 1 ? 'Huge knockback up close' : wp.spin ? 'Spins up, then shreds' : wp.id === 'pistol' ? 'Your trusty sidearm' : 'Fast and reliable';
   const sbar = (name, k) => `<div class="ws-bar"><span>${name}</span><i><u style="width:${Math.round(Math.max(.06, Math.min(1, k)) * 100)}%"></u></i></div>`;
+  // the gem guns' button: a price in Red Gems (the headquarters' wallet, 92-hq-core.js)
+  const gemsNow = () => { try { return hqGems() || 0; } catch (e) { return 0; } };
+  const gemBtn = (n, a) => `<button class="u-btn ws-buy gem ${gemsNow() < n ? 'off' : 'pri'}" data-a="${a}">${IC('rgem')} ${n.toLocaleString('en-US')} GEMS</button>`;
   const buyBtn = (price, a, cls) => `<button class="u-btn ws-buy ${S.cash < price ? 'off' : 'pri'}${cls || ''}" data-a="${a}">${IC('coin')} ${money(price)}</button>`;
   // the upgrades' pictures (cartoon, outlined in the game's ink), so you can see what you are buying
   const UP_ART = (() => {
@@ -252,9 +256,10 @@
   })();
   function renderShop() {
     const cards = [];
-    if (shopTab === 'guns') for (const wp of WEAPONS) {
-      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = wp.price >= 80000;
-      const btnH = !own ? buyBtn(wp.price, 'gun:' + wp.id) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
+    // the cash guns in their order, then the mythic gem guns, cheapest first
+    if (shopTab === 'guns') for (const wp of WEAPONS.filter(w => !w.gems).concat(WEAPONS.filter(w => w.gems).sort((a, b) => a.gems - b.gems))) {
+      const own = S.owned.includes(wp.id), main = S.main === wp.id, shot = (wp.dmg || 0) * (wp.pellets || 1), myth = !!wp.gems;
+      const btnH = !own ? (myth ? gemBtn(wp.gems, 'gun:' + wp.id) : buyBtn(wp.price, 'gun:' + wp.id)) : main ? `<button class="u-btn ws-buy done">${IC('tick')} EQUIPPED</button>` : `<button class="u-btn ws-buy" data-a="main:${wp.id}">EQUIP</button>`;
       cards.push(`<div class="ws-card${own ? ' own' : ''}${myth ? ' mythic' : wp.price >= 15000 ? ' gold' : ''}" data-k="gun:${wp.id}">${own ? '<span class="ws-tag">UNLIMITED AMMO</span>' : myth ? '<span class="ws-tag p">MYTHIC</span>' : ''}<div class="ws-pic g3"><canvas data-gun="${wp.id}" width="424" height="160"></canvas></div><div class="ws-name">${wp.name.toUpperCase()}</div><div class="ws-txt">${gunDesc(wp)}</div>${sbar('POWER', Math.sqrt(shot / 420))}${sbar('RATE', Math.sqrt(1 / wp.rate / 30))}${sbar('RANGE', wp.range / 1500)}${btnH}</div>`);
     }
     else if (shopTab === 'up') for (const u of UPGRADES) {
@@ -274,7 +279,7 @@
       const n = S.items[it.id] || 0, fl = n >= ITEM_MAX, kit = !it.key;
       cards.push(`<div class="ws-card" data-k="item:${it.id}"><span class="ws-tag">${kit ? (it.start ? 'NEXT RUN' : 'AUTO') : 'BUTTON'}</span><div class="ws-pic o3"><canvas data-o3="${it.id}" data-ic="${it.ic}" width="${O3W}" height="${O3H}"></canvas></div><div class="ws-name">${it.name.toUpperCase()}</div><div class="ws-txt">${it.text}</div><div class="ws-txt g">You have ${n} / ${ITEM_MAX}</div>${fl ? `<button class="u-btn ws-buy done">FULL</button>` : buyBtn(it.price, 'item:' + it.id)}</div>`);
     }
-    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
+    const note = { guns: 'Guns are yours forever, with unlimited ammo. EQUIP picks the gun you start each run holding. The purple mythic guns cost Red Gems: you have ' + gemsNow().toLocaleString('en-US') + '.', up: 'Upgrades last forever, in both modes.', garage: 'Your ride is parked next to you when a run starts. Paint and mod it in My Cars. Rare cars are hidden in the districts.', items: 'Items carry into your runs. Decoys go off with their key (or the button on touch); the rest of the kit works by itself.' }[shopTab];
     const cat = shopTab === 'garage' ? 'garage' : 'shop', hot = shopMsg && performance.now() - shopMsgT < 2500;
     shopEl.innerHTML = `<div class="u-in">${uiHead(cat, 'wsCash')}${uiTabs(cat, 's', shopTab)}
       <div class="u-msg${hot ? ' hot' : ''}">${esc(hot ? shopMsg : note)}</div>
@@ -292,6 +297,12 @@
     if (shopReveal) { const el = shopEl.querySelector(`[data-k="${shopReveal}"]`); if (el) el.classList.add('u-reveal'); shopReveal = ''; }
   }
   function say(s) { shopMsg = s; shopMsgT = performance.now(); }
+  function spendGems(n, id) {
+    const have = gemsNow(); let ok = false;
+    if (have >= n) try { ok = hqGemSpend(n, 'gun:' + id); } catch (e) { ok = false; }
+    if (!ok) { say('Not enough Red Gems: ' + (n - have).toLocaleString('en-US') + ' more needed. Earn them from missions, challenges, level-ups, achievements, new districts and the red gem caches in your runs.'); K.sfx(160, .12, 'square', .04); }
+    return ok;
+  }
   function spend(n) { if (S.cash < n) { say('Not enough cash yet: play a run to earn more!'); K.sfx(160, .12, 'square', .04); return false; } S.cash -= n; S.st.spent += n; return true; }
   function shopClick(e) {
     const b = e.target.closest('[data-a]'); if (!b) return; K.audio && K.audio();
@@ -301,7 +312,7 @@
     if (a === 'view') { const f = shopFrom; shopEl.hidden = true; SFX('ui'); openMeta(id, f, true); return; }
     if (a === 'tab') { shopTab = id; shopMsg = ''; SFX('ui'); renderShop(); shopEl.querySelector('.u-body').scrollTop = 0; return; }
     const body = shopEl.querySelector('.u-body'), top = body ? body.scrollTop : 0;
-    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && spend(w.price)) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
+    if (a === 'gun') { const w = WBY[id]; if (!S.owned.includes(id) && (w.gems ? spendGems(w.gems, id) : spend(w.price))) { S.owned.push(id); S.main = id; asMenu(() => track('buygun')); say(w.name + ' is yours forever, and equipped!'); shopReveal = 'gun:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'main') { S.main = id; say(WBY[id].name + ' equipped'); K.sfx(900, .05, 'square', .04); }
     else if (a === 'up') { const u = UBY[id], lv = S.up[id] || 0; if (lv < u.prices.length && spend(u.prices[lv])) { S.up[id] = lv + 1; asMenu(() => track('buyup')); say(u.name + ' level ' + (lv + 1) + '!'); shopReveal = 'up:' + id; K.chime(659, [0, 4, 7, 12]); } }
     else if (a === 'car') { const g = VBY[id]; if (g && !g.rare && !(g.lvl && S.lvl < g.lvl) && !S.cars.includes(id) && spend(g.price)) { S.cars.push(id); S.ride = id; say('The ' + CARS[id].name + ' is in your garage'); shopReveal = 'car:' + id; SFX('unlock'); K.chime(659, [0, 4, 7, 12]); asMenu(() => achCheck()); } }

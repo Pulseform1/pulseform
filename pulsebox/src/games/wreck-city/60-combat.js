@@ -149,7 +149,7 @@
       for (const c of GS.cars) { if (c === GS.pl.car) continue; const dx = h.x - c.x, dy = h.y - c.y, d = hyp(dx, dy); if (d < R0 && d > 10) { c.vx += dx / d * 600 * dt; c.vy += dy / d * 600 * dt; } }
       for (let k = 0; k < 3; k++) { const t = R() * TAU, d = rr(60, 220); GS.sparks.push({ x: h.x + Math.cos(t) * d, y: h.y + Math.sin(t) * d, vx: -Math.cos(t) * d * 3 + Math.sin(t) * 300, vy: -Math.sin(t) * d * 3 - Math.cos(t) * 300, t: 0, T: .3 }); }
       if (R() < dt * 30) GS.smoke.push({ x: h.x + rr(-20, 20), y: h.y + rr(-20, 20), r: 18, t: 0, T: .6, dark: true });
-      if (h.t >= h.T) { GS.holes.splice(i, 1); const w = WBY.blackhole; pedsNear(h.x, h.y, 110, p => { if (!p.dead && p !== GS.pl) hurt(p, 9999, { how: 'boom', a: R() * TAU, src: h.src, force: 600, weapon: 'blackhole' }); }); explode(h.x, h.y, w.boomR, w.dmg * .5, h.src, true); K.flash('#b13cff', .35); }
+      if (h.t >= h.T) { GS.holes.splice(i, 1); const w = WBY[h.w] || WBY.blackhole; pedsNear(h.x, h.y, 110, p => { if (!p.dead && p !== GS.pl) hurt(p, 9999, { how: 'boom', a: R() * TAU, src: h.src, force: 600, weapon: w.id }); }); explode(h.x, h.y, w.boomR, w.dmg * .5, h.src, true); K.flash('#b13cff', .35); }
     }
   }
   function stepProjectiles(dt) {

@@ -8,10 +8,12 @@
   /* ---------- in your hands: [len, height, width], and a box for the flat fallback (see GUNS, GUN2 in 77-actors.js) ---------- */
   Object.assign(GUNS, { peashot: [9, 3.4, 2.4], spudgun: [30, 6, 5.6], zipgun: [14, 4, 3.2], flaregun: [14, 5.4, 3.6], blunder: [30, 4, 3.4], lever: [36, 3.6, 3],
     burst: [28, 4.6, 3.4], ricochet: [28, 4.4, 3.4], flechette: [30, 4.4, 3.8], bloodlet: [13, 4.6, 3.2], cryo: [30, 5.4, 4], sticky: [26, 6.4, 5.6], seeker: [18, 5, 3.4],
-    sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9] });
+    sawblade: [30, 6.8, 5], sunlance: [34, 5.6, 4.4], prism: [30, 6, 4.4], quake: [30, 8.4, 8], swarm: [32, 9, 9], wraith: [44, 4.4, 3.6], starfall: [32, 9, 9],
+    needler: [30, 5, 3.6], lantern: [38, 7, 5], banshee: [36, 5.6, 4.4], hydra: [32, 9, 9], singular: [32, 9, 9] });
   Object.assign(GUN2, { spudgun: [-14, 24, 10, 7, 6, '#d9dde2'], blunder: [22, 26.5, 8, 5, 5, '#c9a04a'], flaregun: [10, 27, 4, 5, 5, '#ff3b3b'], cryo: [10, 30.5, 10, 3, 3, '#9ff3ff'],
     sticky: [4, 26.5, 8, 9, 7, '#2a2c31'], sawblade: [-2, 31, 9, 9, 3, '#a9b0ba'], sunlance: [6, 26.5, 6, 6, 6, '#ffd84a'], prism: [16, 28, 8, 9, 5, '#c8f4ff'],
-    quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'] });
+    quake: [22, 26.5, 8, 14, 12, '#55603a'], swarm: [26, 26.5, 6, 8, 8, '#a8302a'], wraith: [16, 30.5, 12, 3, 3, '#6dffd8'], starfall: [22, 26.5, 10, 10, 10, '#7f9bff'],
+    needler: [12, 27, 6, 3, 3, '#b6ff3a'], lantern: [10, 28, 7, 7, 7, '#9fdcff'], banshee: [26, 26.5, 6, 6, 6, '#d9c8ff'], hydra: [26, 26.5, 6, 8, 8, '#3fbf7a'], singular: [22, 26.5, 10, 10, 10, '#d08bff'] });
 
   /* ---------- the art (side view, the muzzle to the right: see GART in 80-hud.js for the part codes) ---------- */
   // a sawblade's teeth and a star, as polygons
@@ -138,6 +140,41 @@
       ['r', 4, -12.6, 3, 17.6, 'G', 1], ['p', [6, -12.6, 22, -13.6, 24, -11.6, 8, -10.6], 'G'], ['p', [6, 5, 22, 6, 24, 4, 8, 3], 'G'],
       ['c', 14.5, -3.6, 8.4, '#141a3a'], ['c', 14.5, -3.6, 6.6, '*#6f8cff'], g3Star(14.5, -3.6, 5, '*#fff6c0'), ['c', 14.5, -3.6, 1.4, '*#ffffff'],
       ['p', [-17, 3.4, -12, 3.4, -10, 13, -15.5, 13], 'B'], ['s', -13.5, 3.4, 6.5, 4.5, 2]],
+    // the gem arsenal ----------
+    // dusk-violet, a venom canister on top and three needle barrels with glowing tips
+    needler: [['p', [-30, -6, -16, -7, -15, 0, -19, 1, -24, 0, -27, 6, -31, 6], '#2b1f3a'], ['r', -31.5, -6.5, 2, 13, 'K', .6],
+      ['r', -17, -9, 24, 10, '#2b1f3a', 2], ['r', -17, -5, 24, 1, '*#b6ff3a', 0], ['g', -15, -8, -9, -1, 4],
+      ['r', -12, -15, 12, 5.6, 'K', 1.4], ['c', -6, -12.2, 2.2, '*#b6ff3a'], ['c', -6.6, -12.8, .7, '*#efffd0'],
+      ['r', 7, -8.6, 5, 8.6, 'K', 1], ['r', 12, -8.4, 14, 1.6, 'S', .3], ['r', 12, -5.4, 16, 1.6, 'S', .3], ['r', 12, -2.4, 14, 1.6, 'S', .3],
+      ['p', [26, -8.6, 29, -7.6, 26, -6.6], '*#b6ff3a'], ['p', [28, -5.6, 31, -4.6, 28, -3.6], '*#b6ff3a'], ['p', [26, -2.6, 29, -1.6, 26, -.6], '*#b6ff3a'],
+      ['p', [-13, 1, -8, 1, -6, 12, -11.5, 12], 'B'], ['s', -9.5, 1, 6.5, 4.5, 2], ['p', [0, 1, 6, 1, 8, 9, 3, 9], '#3a2a50']],
+    // a brass-caged glass lantern full of lightning, on a blue-steel rifle with coil rings at the muzzle
+    lantern: [['p', [-36, -4, -20, -6, -18, 2, -22, 3, -30, 8.5, -36, 8.5], 'W'], ['r', -37, -4.5, 2, 13.4, 'B', .6],
+      ['r', -20, -8, 15, 10, '#2a3f5a', 2], ['g', -18, -6, -10, 0, 4],
+      ['c', 5, -5, 8.2, '*#9fdcff'], ['c', 5, -5, 5, '*#e8fbff'], ['l', 2, -10, 6, -6, '*#3a8fff', .9], ['l', 6, -6, 3, -3, '*#3a8fff', .9], ['l', 3, -3, 8, 1, '*#3a8fff', .9],
+      ['r', -6, -15, 2.4, 20, 'N', .8], ['r', 13.6, -15, 2.4, 20, 'N', .8], ['r', -6, -16.6, 22, 2.4, 'N', 1], ['r', -6, 3.4, 22, 2.4, 'N', 1], ['q', 5, -19.4, 2.6, 'N', 1.1],
+      ['r', 16, -7, 20, 3.2, 'K', .4], ['r', 20, -8.4, 1.6, 6, '*#8fe3ff', .3], ['r', 25, -8.4, 1.6, 6, '*#8fe3ff', .3], ['r', 30, -8.4, 1.6, 6, '*#8fe3ff', .3],
+      ['r', 36, -8.2, 3.4, 5.6, 'N', .6], ['c', 40.4, -5.4, 1.4, '*#d8f8ff'],
+      ['p', [-17, 2, -12, 2, -10, 12, -15.5, 12], 'B'], ['s', -13.5, 2, 6.5, 4.5, 2]],
+    // bone-white double barrel with violet fittings and a flared, wailing mouth
+    banshee: [['p', [-38, -3, -20, -6, -18, 2, -22, 3, -32, 9, -38, 9], '#e8e4f0'], ['r', -39, -3.5, 2, 13, '#5a4a7a', .6], ['c', -27, 2.4, 1.4, '*#b89cff'],
+      ['r', -20, -8.6, 16, 11, '#5a4a7a', 2], ['k', -17, -6.4, 9, 2], ['r', -15, -2.6, 7, 1, '*#d9c8ff', 0],
+      ['r', -4, -8, 31, 3.6, '#e8e4f0', .6], ['r', -4, -4, 31, 3.6, '#e8e4f0', .6], ['r', 2, -9, 2, 9.2, '#5a4a7a', .4], ['r', 13, -9, 2, 9.2, '#5a4a7a', .4],
+      ['r', 0, .2, 16, 4.6, '#5a4a7a', 1.6], ['g', 2, .8, 14, 4.4, 5],
+      ['p', [26, -8.6, 34, -12.6, 35.6, -12.6, 35.6, 4.4, 34, 4.4, 26, .4], '#5a4a7a'], ['r', 35, -12, 1.6, 16, '*#d9c8ff', .5], ['c', 31, -4.1, 1.3, '*#b89cff'],
+      ['p', [-17, 3, -12, 3, -10, 12.5, -15.5, 12.5], '#5a4a7a'], ['s', -13.5, 3, 6.5, 4.5, 2]],
+    // a three-headed launcher: a green tube, gold bands and three warheads with yellow eyes
+    hydra: [['r', -32, -12, 5, 13, 'K', 1.6], ['r', -27, -14.4, 36, 16.4, '#1f3a2e', 3], ['r', -27, -14.4, 36, 2, 'G', .6], ['r', -27, 0, 36, 2, 'G', .6],
+      ['g', -22, -11, -10, -2, 5], ['r', -6, -12, 10, 10, '#2f5a46', 2], ['r', 9, -15, 3, 18, 'K', .8],
+      ['p', [12, -14, 18, -14, 23, -11.6, 18, -9.2, 12, -9.2], '#3fbf7a'], ['p', [12, -8.4, 20, -8.4, 26, -5.8, 20, -3.2, 12, -3.2], '#3fbf7a'], ['p', [12, -2.4, 18, -2.4, 23, 0, 18, 2.4, 12, 2.4], '#3fbf7a'],
+      ['c', 17, -11.6, .8, '*#ffe14a'], ['c', 19, -5.8, .8, '*#ffe14a'], ['c', 17, 0, .8, '*#ffe14a'],
+      ['r', -15, -21, 10, 6.4, 'B', 1.2], ['r', -13.6, -19.8, 7.2, 4, '*#7dffb0', .6], ['l', -10, -14.4, -10, -15, 'K', 1],
+      ['p', [-17, 2, -12, 2, -10, 12, -15.5, 12], 'B'], ['s', -13.5, 2, 6.5, 4.5, 2], ['p', [2, 2, 6, 2, 7, 11, 3, 11], 'B']],
+    // a black-violet cannon holding a tiny black hole in a glowing ring
+    singular: [['p', [-34, -12, -28, -10, -28, 4, -34, 7], '#3a2a5a'], ['r', -28, -11, 26, 14.6, '#0e0a1c', 3], ['r', -28, -6.4, 26, 1.2, '*#d08bff', 0], ['r', -28, -2, 26, 1.2, '*#8a4dff', 0],
+      ['r', -20, -16.6, 12, 4.4, 'K', 1.2], ['c', -9.4, -14.4, 1, '*#d08bff'], ['r', -2, -9, 8, 10, '#3a2a5a', 1.6],
+      ['q', 17, -3.8, 11, '#3a2a5a', 2.6], ['c', 17, -3.8, 8.6, '*#d08bff'], ['c', 17, -3.8, 6.2, '*#4a1a8a'], ['c', 17, -3.8, 3.6, '#05030a'], ['c', 15.4, -5.4, .8, '*#ffffff'],
+      ['p', [-17, 3.6, -12, 3.6, -10, 13, -15.5, 13], 'B'], ['s', -13.5, 3.6, 6.5, 4.5, 2], ['p', [-2, 1, 3, 1, 4, 10, 0, 10], 'B']],
   });
 
   /* ---------- their sounds: most use the baked gun families (GUNSND); the strange ones are played live (gun3Snd) ---------- */
@@ -151,9 +188,10 @@
     flechette: { crack: .9, body: 2600, thump: 74, len: .15, tail: .95, big: true, mech: 'pump', g: .9 },
     bloodlet: { crack: 1, body: 2900, thump: 100, len: .11, tail: .9, big: true, g: .9 },
     seeker: { crack: .45, body: 4500, thump: 200, len: .035, tail: .28, g: .72 },
+    needler: { crack: .4, body: 5200, thump: 210, len: .03, tail: .25, g: .7 },
   });
   // the ones with a live layer: true = that is the whole sound, false = add it on top of the baked shot
-  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1 };
+  const G3SND = { spudgun: 1, zipgun: 1, flaregun: 1, blunder: 1, lever: 1, ricochet: 1, cryo: 1, sticky: 1, seeker: 1, sawblade: 1, sunlance: 1, prism: 1, quake: 1, swarm: 1, wraith: 1, starfall: 1, needler: 1, lantern: 1, banshee: 1, hydra: 1, singular: 1 };
   function gun3Snd(id, x, y, t, j, byPlayer) {
     const tone = (o, ty, f0, f1, d, v, at, att) => auTone(ty, f0, f1, d, v, o, t + (at || 0), att), noise = (o, d, v, ft, f0, f1, at, q, br) => auNoise(d, v, ft, f0, f1, o, t + (at || 0), q, br);
     if (id === 'spudgun') { const o = auBus(x, y, .2, 1.4); if (!o) return true; noise(o, .05, .6, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 95 * j, 40, .22, .9); noise(o, .3, .25, 'bandpass', 500, 180, .01, 1.2); tone(o, 'triangle', 420 * j, 300, .05, .12, .01); return true; }
@@ -167,6 +205,10 @@
     if (id === 'swarm') { const o = auBus(x, y, .3, 1.6); if (!o) return true; noise(o, .35, .4, 'bandpass', 1800 * j, 4200, 0, 1.4); noise(o, .05, .45, 'lowpass', 900, 200, 0, 1, true); tone(o, 'sine', 220 * j, 90, .12, .3); return true; }
     if (id === 'wraith') { const o = auBus(x, y, .7, 3, 2200); if (!o) return true; noise(o, .015, .7, 'highpass', 1500, 1500, 0, .5); tone(o, 'sine', 80, 28, .45, .85, 0, .001); tone(o, 'sine', 620 * j, 180, .7, .1, .02); tone(o, 'sine', 930 * j, 240, .7, .07, .03); noise(o, .7, .3, 'bandpass', 900, 300, .02, 1.5); return true; }
     if (id === 'starfall') { const o = auBus(x, y, .5, 2.6); if (!o) return true; tone(o, 'sine', 300 * j, 1800, .6, .16, 0, .02); tone(o, 'sine', 450 * j, 2700, .6, .1, .04, .02); noise(o, .5, .3, 'bandpass', 1200, 4000, 0, 2); tone(o, 'sine', 70, 35, .3, .7); return true; }
+    if (id === 'lantern') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .025, .7, 'highpass', 2800 * j, 3600, 0, .6); tone(o, 'sawtooth', 1600 * j, 120, .22, .14, 0, .001); tone(o, 'square', 70 * j, 40, .08, .3); noise(o, .3, .22, 'bandpass', 4200, 1200, .02, 2.5); tone(o, 'sine', 95, 45, .2, .55); return true; }
+    if (id === 'banshee') { const o = auBus(x, y, .4, 2); if (!o) return true; noise(o, .08, .75, 'lowpass', 1500, 180, 0, 1, true); tone(o, 'sine', 70 * j, 32, .3, .8); tone(o, 'triangle', 760 * j, 1180, .42, .12, .02, .05); tone(o, 'sine', 520 * j, 900, .5, .09, .05, .08); return true; }
+    if (id === 'hydra') { const o = auBus(x, y, .35, 1.8); if (!o) return true; noise(o, .4, .45, 'bandpass', 1200 * j, 3200, 0, 1.2); noise(o, .07, .55, 'lowpass', 800, 150, 0, 1, true); tone(o, 'sine', 150 * j, 60, .18, .45); tone(o, 'sawtooth', 330 * j, 180, .12, .06, .02); return true; }
+    if (id === 'singular') { const o = auBus(x, y, .6, 3, 2000); if (!o) return true; tone(o, 'sine', 90 * j, 30, .9, .8, 0, .02); tone(o, 'sawtooth', 220 * j, 55, .7, .12, .02, .04); noise(o, .8, .35, 'bandpass', 300, 2400, 0, 2); tone(o, 'sine', 1200 * j, 200, .5, .06, .05); return true; }
     // a live layer on top of the baked shot
     if (!byPlayer) return false; const o = auBus(x, y, .1, 1); if (!o) return false;
     if (id === 'zipgun') { noise(o, .03, .2, 'bandpass', 1600, 1200, .05, 3); tone(o, 'triangle', 700 * j, 500, .06, .06, .04); }
@@ -174,6 +216,7 @@
     else if (id === 'lever') { noise(o, .03, .22, 'bandpass', 2600, 2200, .32, 3); noise(o, .04, .2, 'bandpass', 1700, 1300, .42, 2.5); noise(o, .03, .24, 'bandpass', 3000, 2600, .52, 3); }
     else if (id === 'ricochet') { tone(o, 'sine', 3200 * j, 1800, .12, .05, .03); }
     else if (id === 'seeker') { tone(o, 'square', 2400 * j, 3200, .03, .04, .01); }
+    else if (id === 'needler') { tone(o, 'sine', 3000 * j, 4400, .04, .05, .005); }
     return false;
   }
   // a meteor whistling down from the sky
@@ -212,7 +255,10 @@
             for (let n = 0; n < 2; n++) GS.smoke.push({ x: x0 - Math.cos(a2) * 22 + rr(-6, 6), y: y0 - Math.sin(a2) * 22 + rr(-6, 6), r: 8, t: 0, T: .7 }); };
           if (k) GS.pending.push({ t: k * .09, f: go }); else go();
         }
-      } else { GS.rockets.push({ x: mx, y: my, a, t: 0, src: pl, w: w.id, beacon: true }); GS.flashes.push({ x: mx, y: my, a, t: 0, s: 1.6, c: w.mc }); gunSound(w); }
+      } else {   // a beacon (meteors), or a hydra that splits in flight (gun3Steer)
+        const r = { x: mx, y: my, a, t: 0, src: pl, w: w.id }; if (w.meteors) r.beacon = true; if (w.hydra) r.home = r.hydra = true;
+        GS.rockets.push(r); GS.flashes.push({ x: mx, y: my, a, t: 0, s: 1.6, c: w.mc }); gunSound(w);
+      }
       alarm(src.x, src.y, 600); addHeat(.8, src.x, src.y);
       return;
     }
@@ -279,19 +325,33 @@
 
   /* ---------- the rockets: missiles that home, a beacon that calls the sky down ---------- */
   function gun3Steer(r, dt) {
+    if (r.hydra) {   // flies straight a moment, then splits into its heads (this rocket becomes the middle one)
+      if (r.t < .26) return; r.hydra = false; r.mini = true; const n = WBY[r.w].hydra || 3;
+      for (let k = 1; k < n; k++) GS.rockets.push({ x: r.x, y: r.y, a: r.a + (k % 2 ? 1 : -1) * .42 * Math.ceil(k / 2), t: .12, src: r.src, w: r.w, home: true, mini: true });
+      GS.flashes.push({ x: r.x, y: r.y, a: r.a, t: 0, s: 1.4, c: WBY[r.w].mc }); sparks(r.x, r.y, r.a, 6); SFX('launch', { x: r.x, y: r.y });
+      for (let k = 0; k < 3; k++) GS.smoke.push({ x: r.x + rr(-8, 8), y: r.y + rr(-8, 8), r: 10, t: 0, T: .8 });
+      return;
+    }
     if (r.t < .1) return;
     if (!r.tg || r.tg.dead) { r.tg = null; let bd = 620; pedsNear(r.x, r.y, 620, p => { if (p.dead || p === GS.pl || !KINDS[p.kind].zombie) return; const d = hyp(p.x - r.x, p.y - r.y); if (d < bd && Math.abs(angD(r.a, Math.atan2(p.y - r.y, p.x - r.x))) < 1.7) { bd = d; r.tg = p; } }); }
     if (r.tg) { const d = angD(r.a, Math.atan2(r.tg.y - r.y, r.tg.x - r.x)); r.a += cl(d, -6.5 * dt, 6.5 * dt); }
     else r.a += Math.sin(r.t * 18 + r.x) * dt * 1.5;
   }
   function gun3Boom(r, rw) {
-    if (rw.swarm) { explode(r.x, r.y, rw.boomR, rw.dmg, r.src, false); return true; }
+    if (rw.swarm || rw.hydra) {
+      explode(r.x, r.y, rw.boomR, rw.dmg, r.src, false);
+      if (rw.cluster) for (let k = 0; k < rw.cluster; k++) { const t = R() * TAU, d = rr(50, 110), bx = r.x + Math.cos(t) * d, by = r.y + Math.sin(t) * d; GS.pending.push({ t: .15 + k * .08, f: () => explode(bx, by, 65, 160, r.src, false) }); }
+      return true;
+    }
     if (rw.meteors) {
-      explode(r.x, r.y, 70, 120, r.src, false); K.flash('#9fb4ff', .22);
+      // with a vortex: a black hole drags the crowd in first (stepHoles in 60-combat.js), and the meteors fall into it
+      const vx = rw.vortex, t1 = vx ? 1 : .55, sp = vx ? 90 : 200;
+      if (vx) { GS.holes = GS.holes || []; GS.holes.push({ x: r.x, y: r.y, t: 0, T: 1.6, src: r.src, w: rw.id }); SFX('vortex', { x: r.x, y: r.y }); K.flash(rw.mc, .25); }
+      else { explode(r.x, r.y, 70, 120, r.src, false); K.flash('#9fb4ff', .22); }
       GS.g3m = GS.g3m || [];
-      GS.g3b = GS.g3b || []; const bc = { x: r.x, y: r.y, t0: K.t, T: .55 + rw.meteors * .17 }; GS.g3b.push(bc);
+      GS.g3b = GS.g3b || []; const bc = { x: r.x, y: r.y, t0: K.t, T: t1 + rw.meteors * .17, c: vx ? rw.mc : null }; GS.g3b.push(bc);
       for (let k = 0; k < rw.meteors; k++) {
-        const t = R() * TAU, d = k ? rr(40, 200) : 0, x = r.x + Math.cos(t) * d, y = r.y + Math.sin(t) * d, at = .55 + k * .17, m = { x, y, t0: K.t, T: at };
+        const t = R() * TAU, d = k ? rr(30, sp) : 0, x = r.x + Math.cos(t) * d, y = r.y + Math.sin(t) * d, at = t1 + k * .17, m = { x, y, t0: K.t, T: at };
         GS.g3m.push(m); if (k % 2 === 0) GS.pending.push({ t: Math.max(0, at - .45), f: () => g3Whistle(x, y, .45) });
         GS.pending.push({ t: at, f: () => { const i = GS.g3m.indexOf(m); if (i >= 0) GS.g3m.splice(i, 1); explode(x, y, 95, 380, r.src, k % 3 === 0); for (let n = 0; n < 6; n++) GS.fire.push({ x: x + rr(-30, 30), y: y + rr(-30, 30), t: -n * .03, T: rr(.6, 1), r: rr(12, 20) }); } });
       }
@@ -313,8 +373,8 @@
       if (on) { mA.makeScale(26, 1, 26); mA.setPosition(s.x, 1.4, s.y); put(I.glow, mA, col('#c6ff4d')); }
     }
     // the beacon's ring, and the meteors coming in at a slant with a fiery tail
-    for (const r of GS.rockets) if (r.beacon) { mA.makeScale(40, 1, 40); mA.setPosition(r.x, 1.4, r.y); put(I.glow, mA, col('#9fb4ff')); }
-    if (GS.g3b) for (const b of GS.g3b) { const k = Math.min(1, (t - b.t0) / b.T), s = 260 + Math.sin(t * 20) * 20; mA.makeScale(s, 1, s); mA.setPosition(b.x, 1.4, b.y); put(I.glow, mA, col(k > .8 ? '#ff8a3d' : '#6f8cff')); }
+    for (const r of GS.rockets) if (r.beacon) { mA.makeScale(40, 1, 40); mA.setPosition(r.x, 1.4, r.y); put(I.glow, mA, col(WBY[r.w].mc || '#9fb4ff')); }
+    if (GS.g3b) for (const b of GS.g3b) { const k = Math.min(1, (t - b.t0) / b.T), s = 260 + Math.sin(t * 20) * 20; mA.makeScale(s, 1, s); mA.setPosition(b.x, 1.4, b.y); put(I.glow, mA, col(k > .8 ? '#ff8a3d' : b.c || '#6f8cff')); }
     if (GS.g3m) for (const m of GS.g3m) {
       const k = cl((t - m.t0) / m.T, 0, 1); if (k < .25) continue; const f = (k - .25) / .75, z = 6 + (1 - f) * 560;
       for (let j = 0; j < 5; j++) { const fj = Math.max(0, f - j * .045), zj = 6 + (1 - fj) * 560, r = (13 - j * 2.2) * (j ? 1 : 1 + Math.sin(t * 40) * .12);
