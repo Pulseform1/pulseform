@@ -10,7 +10,7 @@
     { n: 'wood', soft: 1.25, hp: 3, col: '#a9743f', val: 1, weak: 1 },
     { n: 'brick', soft: 1, hp: 6, col: '#b5553c', val: 2, weak: 1 },
     { n: 'concrete', soft: .8, hp: 10, col: '#b9b8b2', val: 3 },
-    { n: 'glass', soft: 1.5, hp: 1, col: '#bfe6f2', val: 2, weak: 1, glass: 1 },
+    { n: 'glass', soft: 2.4, hp: 1, col: '#bfe6f2', val: 2, weak: 1, glass: 1 },
     { n: 'metal', soft: .75, hp: 10, col: '#9fb0bd', val: 3 },
     { n: 'steel', soft: .5, hp: 30, col: '#56606e', val: 6 },
     { n: 'fuel', soft: 1.6, hp: 2, col: '#d9482b', val: 4, fuel: 1 },
@@ -23,17 +23,35 @@
     { n: 'green', soft: .9, hp: 6, col: '#4d6b4a', val: 2, weak: 1 }, { n: 'lamp', soft: 1.4, hp: 1, col: '#ffe9a8', val: 2, weak: 1 },
     { n: 'rust', soft: .75, hp: 10, col: '#7a4f35', val: 3 }, { n: 'darkwood', soft: 1.2, hp: 3, col: '#5d4630', val: 1, weak: 1 },
     { n: 'snow', soft: .7, hp: 6, ter: 1, col: '#e6ecf0' }, { n: 'ice', soft: 1.3, hp: 3, col: '#b9dde8', val: 2, weak: 1, glass: 1 }, { n: 'sandstone', soft: .55, hp: 12, ter: 1, col: '#c48a52' }, { n: 'pine', soft: 1.6, hp: 1, col: '#2e5238', val: 0, weak: 1 },
-    { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 }];
+    { n: 'redwood', soft: 1.25, hp: 3, col: '#93402f', val: 1, weak: 1 }, { n: 'log', soft: 1.1, hp: 4, col: '#6b4a2e', val: 1, weak: 1 }, { n: 'snowpack', soft: 1.4, hp: 2, col: '#e9eef2', val: 0, weak: 1 },
+    { n: 'scorched', soft: .6, hp: 8, ter: 1, col: '#3d342c' }];
   const TER = MAT.map(m => !!(m && m.ter));
   let W = null, HM = null, LM = null, worldSeed = 0, worldEdits = 0, worldMap = 'rust';
-  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' } };
+  const MAPS = { rust: { n: 'Rustbay', d: 'A harbour town on an island' }, frost: { n: 'Frostpine', d: 'A snowy lumber valley and a frozen lake' }, sun: { n: 'Sunstone Quarry', d: 'A desert mine, a canyon and a frontier town' }, forts: { n: 'Twin Forts', d: 'Two forts across a river: the Base Battle map' } };
   const dmg = new Map(), dirty = new Set();
   const I = (x, y, z) => x + NX * (z + NZ * y);
   const getB = (x, y, z) => (x < 0 || y < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? 0 : W[x + NX * (z + NZ * y)];
+  /* ----- small blocks: a block that is only partly broken is cut into 3 x 3 x 3 small blocks (17 cm). SUB holds, for each
+     such block, a mask of which of its 27 small blocks are left (bit sx + 3 sz + 9 sy); whole blocks are not in it, so the
+     untouched world costs nothing extra. SUBC lists them per chunk for drawing ----- */
+  const SUB = new Map(), SUBC = new Map(), FULL = 134217727, S3 = BS / 3;
+  const pc27 = m => { m = m - ((m >> 1) & 0x55555555); m = (m & 0x33333333) + ((m >> 2) & 0x33333333); return (((m + (m >> 4)) & 0xF0F0F0F) * 0x1010101) >>> 24; };
+  const ckOf = (x, y, z) => (x >> 5) + CXN * ((z >> 5) + CZN * (y >> 5));
+  const subIx = (x, y, z, wx, wy, wz) => { const a = Math.min(2, Math.max(0, Math.floor((wx / BS - x) * 3))), b = Math.min(2, Math.max(0, Math.floor((wy / BS - y) * 3))), c = Math.min(2, Math.max(0, Math.floor((wz / BS - z) * 3))); return a + 3 * c + 9 * b; };
+  function subSet(i, x, y, z, mask) { if (!SUB.has(i)) { const k = ckOf(x, y, z); let s = SUBC.get(k); if (!s) SUBC.set(k, s = new Set()); s.add(i); } SUB.set(i, mask); }
+  function subDel(i, x, y, z) { if (SUB.delete(i)) { const k = ckOf(x, y, z), s = SUBC.get(k); if (s) { s.delete(i); if (!s.size) SUBC.delete(k); } } }
+  // the small blocks of one block in order of distance from each one, for bullets chipping outward from where they hit
+  const SORD = []; for (let k0 = 0; k0 < 27; k0++) { const d = k => { const a = k % 3 - k0 % 3, b = ((k / 3) | 0) % 3 - ((k0 / 3) | 0) % 3, c = ((k / 9) | 0) - ((k0 / 9) | 0); return a * a + b * b + c * c; }; SORD.push(Array.from({ length: 27 }, (_, k) => k).sort((a, b) => d(a) - d(b) || a - b)); }
   // is there a block at this point (metres)? Under the world counts as solid
-  const solidAt = (wx, wy, wz) => { if (wy < 0) return true; const x = Math.floor(wx / BS), y = Math.floor(wy / BS), z = Math.floor(wz / BS); return (x < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) ? false : W[x + NX * (z + NZ * y)] !== 0; };
+  const solidAt = (wx, wy, wz) => { if (wy < 0) return true; const x = Math.floor(wx / BS), y = Math.floor(wy / BS), z = Math.floor(wz / BS); if (x < 0 || z < 0 || x >= NX || y >= NY || z >= NZ) return false; const i = x + NX * (z + NZ * y); if (W[i] === 0) return false; if (!SUB.size) return true;
+    const sm = SUB.get(i); return sm === undefined || ((sm >> subIx(x, y, z, wx, wy, wz)) & 1) === 1; };
   // the top of the highest block at or under a height (metres), for standing things on the ground
-  function topAt(wx, wz, fromY) { const x = Math.floor(wx / BS), z = Math.floor(wz / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ) return 0; let y = Math.min(NY - 1, Math.floor(fromY / BS)); for (; y >= 0; y--) if (W[x + NX * (z + NZ * y)]) return (y + 1) * BS; return 0; }
+  function topAt(wx, wz, fromY) { const x = Math.floor(wx / BS), z = Math.floor(wz / BS); if (x < 0 || z < 0 || x >= NX || z >= NZ) return 0; let y = Math.min(NY - 1, Math.floor(fromY / BS));
+    for (; y >= 0; y--) { const i = x + NX * (z + NZ * y); if (!W[i]) continue; const sm = SUB.size ? SUB.get(i) : undefined; if (sm === undefined) return (y + 1) * BS;
+      const k0 = subIx(x, y, z, wx, 0, wz) % 9; for (let sy = 2; sy >= 0; sy--) if ((sm >> (k0 + 9 * sy)) & 1) return (y + (sy + 1) / 3) * BS; }
+    return 0; }
+  // the ground can be dug about 2 m (4 blocks) under where it was; deeper is bedrock
+  const GDEEP = 4, digOk = (x, y, z) => y >= GD[x + z * NX];
   function markDirty(x, y, z) {
     const cx = x >> 5, cy = y >> 5, cz = z >> 5, lx = x & 31, ly = y & 31, lz = z & 31; dirty.add(cx + CXN * (cz + CZN * cy));
     if (lx === 0 && cx > 0) dirty.add(cx - 1 + CXN * (cz + CZN * cy)); else if (lx === 31 && cx < CXN - 1) dirty.add(cx + 1 + CXN * (cz + CZN * cy));
@@ -45,23 +63,75 @@
      Returns what happened: n blocks gone, their cash, a sample of them for debris, fuel that went up, and the pieces left hanging (isl). */
   function rmCell(i, x, y, z, out) {
     const m = W[i]; W[i] = 0; out.n++; out.val += MAT[m].val | 0; out.cells.push(i); if (out.rem.length < 3000) out.rem.push(i, m);
-    if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); markDirty(x, y, z);
+    if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z);
   }
+  // take small blocks out of one block; a block with three or fewer small blocks left crumbles away entirely
+  function subApply(i, x, y, z, mask, nm, out) {
+    if (pc27(nm) <= 3) { rmCell(i, x, y, z, out); return; }
+    const gone = pc27(mask) - pc27(nm), m = W[i]; out.chip += gone; out.cval += (MAT[m].val | 0) * gone / 27; if (out.chips.length < 1200) out.chips.push(i, m, gone); subSet(i, x, y, z, nm); markDirty(x, y, z);
+  }
+  // a blast's edge passes through this block: only the small blocks inside the blast go
+  function carveSub(i, x, y, z, cx, cy, cz, rr, out, vs) {
+    const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL, r2 = rr * rr; let nm = mask; vs = vs || 1;
+    for (let k = 0; k < 27; k++) { if (!((nm >> k) & 1)) continue; const ex = x + (k % 3 + .5) / 3 - cx, ez = z + (((k / 3) | 0) % 3 + .5) / 3 - cz; let ey = y + (((k / 9) | 0) + .5) / 3 - cy; if (ey < 0) ey *= vs; if (ex * ex + ey * ey + ez * ez <= r2) nm &= ~(1 << k); }
+    // a nick of only a few small blocks off a whole block is not worth the extra faces: the block stays whole
+    if (nm !== mask && !(mask === FULL && pc27(nm) >= 24)) subApply(i, x, y, z, mask, nm, out);
+  }
+  /* ----- crashing through: what it takes to smash one block with a vehicle. Weak things go cheaply, concrete and metal
+     cost a lot, steel, rock and the ground never give ----- */
+  const RAMC = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.n === 'steel' || m.soft <= 0 ? 1e9 : m.hp * (m.weak ? .6 : 1.2)), RAMQ = [];
+  // what a tank pays: it is heavy enough to tear metal for less, and to force its way through steel
+  const RAMH = MAT.map(m => !m ? 1e9 : m.ter ? -1 : m.soft <= 0 ? 1e9 : m.n === 'steel' ? m.hp * .9 : m.hp * (m.weak ? .65 : .7));
+  // a box in front of a vehicle (metres): from (x, z) forward along (dx, dz) for len, hw to each side, from height y to y1.
+  // Blocks go nearest first while the energy E lasts. With out null nothing changes (a dry run: what would it cost?).
+  // Returns the energy spent, how many blocks, and how far in something stopped it (-1: nothing did)
+  // slope: how much the bottom of the box rises per metre forward, so a ramp or stairs a vehicle can climb are not a wall
+  function ramBox(x, y, z, dx, dz, hw, y1, len, E, out, slope, hv) { slope = slope || 0; const RC = hv ? RAMH : RAMC;
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; const rx = -dz, rz = dx, ex = Math.abs(dx) * len + Math.abs(rx) * hw * 2, ez = Math.abs(dz) * len + Math.abs(rz) * hw * 2;
+    const mx = x + dx * len / 2, mz = z + dz * len / 2, x0 = Math.max(0, Math.floor((mx - ex / 2 - .5) / BS)), x1 = Math.min(NX - 1, Math.floor((mx + ex / 2 + .5) / BS)), z0 = Math.max(0, Math.floor((mz - ez / 2 - .5) / BS)), z1 = Math.min(NZ - 1, Math.floor((mz + ez / 2 + .5) / BS)), y0c = Math.max(1, Math.floor(y / BS)), y1c = Math.min(NY - 1, Math.floor(y1 / BS));
+    const Q = RAMQ; Q.length = 0;
+    for (let cy = y0c; cy <= y1c; cy++) for (let cz = z0; cz <= z1; cz++) { const base = NX * (cz + NZ * cy); for (let cx = x0; cx <= x1; cx++) { const m = W[base + cx]; if (!m) continue; if (RC[m] < 0) continue; const px = (cx + .5) * BS - x, pz = (cz + .5) * BS - z, a = px * dx + pz * dz, sd = px * rx + pz * rz;
+      if (a < -.36 || a > len + .36 || Math.abs(sd) > hw + .36) continue; Q.push(a, base + cx, cx, cy, cz); } }
+    // nearest first, the same order on every screen
+    const ord = []; for (let k = 0; k < Q.length; k += 5) ord.push(k); ord.sort((p, q) => Q[p] - Q[q] || Q[p + 1] - Q[q + 1]);
+    let spent = 0, n = 0, block = -1, first = -1;
+    for (const k of ord) { const a = Q[k], i = Q[k + 1], cx = Q[k + 2], cy = Q[k + 3], cz = Q[k + 4], m = W[i]; if (!m) continue;
+      const mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL; let nm = mask;
+      for (let q = 0; q < 27; q++) { if (!((nm >> q) & 1)) continue; const px = cx * BS + (q % 3 + .5) * S3 - x, py = cy * BS + (((q / 9) | 0) + .5) * S3, pz = cz * BS + (((q / 3) | 0) % 3 + .5) * S3 - z, qa = px * dx + pz * dz, qs = px * rx + pz * rz;
+        if (qa >= 0 && qa <= len && Math.abs(qs) <= hw && py >= y + slope * qa && py <= y1) nm &= ~(1 << q); }
+      if (nm === mask) continue; const c = RC[m] * (pc27(mask) - pc27(nm)) / 27;
+      if (c >= 1e8) { block = Math.max(0, a); break; } if (c > E - spent) { block = Math.max(0, a); break; }
+      spent += c; n++; if (first < 0) first = Math.max(0, a); if (out) { if (mask === FULL && nm === 0) rmCell(i, cx, cy, cz, out); else subApply(i, cx, cy, cz, mask, nm, out); } }
+    return { spent, n, block, first };
+  }
+  // the ground gives way in a shallow bowl (half as deep as it is wide), and what is left around it is scorched and strewn with dirt
+  const CRV = 2.1, BURNT = MAT.findIndex(m => m && m.n === 'scorched'), DIRT = MAT.findIndex(m => m && m.n === 'dirt'), CRUST = MAT.map(m => !!(m && m.ter && m.soft > 0));
   function blast(cx, cy, cz, r, weak, out) {
     const R = r * 1.6, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(NX - 1, Math.ceil(cx + R)), y0 = Math.max(1, Math.floor(cy - R)), y1 = Math.min(NY - 1, Math.ceil(cy + R)), z0 = Math.max(0, Math.floor(cz - R)), z1 = Math.min(NZ - 1, Math.ceil(cz + R));
     for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
-      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if (M.ter || (weak && !M.weak)) continue; const rr = r * M.soft, dx = x + .5 - cx; if (dx * dx + dy * dy + dz * dz <= rr * rr) rmCell(base + x - x0, x, y, z, out); } }
+      for (let x = x0; x <= x1; x++) { const m = W[base + x - x0]; if (!m) continue; const M = MAT[m]; if (weak && !M.weak) continue; const rr = r * M.soft; if (rr <= 0) continue; const vs = M.ter && dy < 0 ? CRV : 1, ey = dy * vs, dx = x + .5 - cx, d2 = dx * dx + ey * ey + dz * dz;
+        if (M.ter && !digOk(x, y, z)) continue;
+        if (d2 >= (rr + .87) * (rr + .87)) continue; const d = Math.sqrt(d2); if (d + .87 <= rr) rmCell(base + x - x0, x, y, z, out); else carveSub(base + x - x0, x, y, z, cx, cy, cz, rr, out, vs); } }
+    if (weak || BURNT < 0) return;
+    for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) { const dy = y + .5 - cy, dz = z + .5 - cz, base = x0 + NX * (z + NZ * y);
+      for (let x = x0; x <= x1; x++) { const i = base + x - x0, m = W[i]; if (!CRUST[m] || m === BURNT) continue; const up = W[i + NX * NZ]; if (up && !(SUB.size && SUB.has(i + NX * NZ))) continue;
+        const rr = r * MAT[m].soft, ey = dy < 0 ? dy * CRV : dy, dx = x + .5 - cx, d2 = dx * dx + ey * ey + dz * dz; if (d2 >= (rr + 2.4) * (rr + 2.4)) continue;
+        const nm2 = d2 < (rr + 1.1) * (rr + 1.1) ? BURNT : m === DIRT ? 0 : DIRT; if (nm2) { W[i] = nm2; markDirty(x, y, z); } } }
   }
   function applyEdit(e) {
-    const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0 }; worldEdits++;
+    const out = { n: 0, val: 0, rem: [], fuel: [], isl: [], cells: [], hit: 0, fall: 0, chip: 0, cval: 0, chips: [] }; worldEdits++;
     if (e[0] === 's') blast(e[1] / BS, e[2] / BS, e[3] / BS, e[4] / BS, e[5] === 1 || e[5] === 3, out);
+    else if (e[0] === 'v') ramBox(e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], out, e[10] || 0, e[11] === 1 ? 1 : 0);
     else if (e[0] === 'c') { const ax = e[1] / BS, ay = e[2] / BS, az = e[3] / BS, bx = e[4] / BS, by = e[5] / BS, bz = e[6] / BS, r = e[7] / BS, len = Math.hypot(bx - ax, by - ay, bz - az), n = Math.max(1, Math.ceil(len / Math.max(.6, r * .7)));
       for (let k = 0; k <= n; k++) { const t = k / n; blast(ax + (bx - ax) * t, ay + (by - ay) * t, az + (bz - az) * t, r, 0, out); } }
+    // a bullet chips small blocks off outward from where it hit, more the softer the block; ground is three times as tough
     else if (e[0] === 'b') { const x = e[1], y = e[2], z = e[3]; if (x >= 0 && y > 0 && z >= 0 && x < NX && y < NY && z < NZ) { const i = I(x, y, z), m = W[i];
-      if (m && MAT[m].soft > 0 && !MAT[m].ter) { const d = (dmg.get(i) || 0) + e[4]; if (d >= MAT[m].hp) rmCell(i, x, y, z, out); else { dmg.set(i, d); out.hit = 1; } } } }
+      if (m && MAT[m].soft > 0 && (!MAT[m].ter || digOk(x, y, z))) { const c = (dmg.get(i) || 0) + e[4] * 9 / (MAT[m].hp * (MAT[m].ter ? 3 : 1)), n = Math.floor(c), mask = SUB.size && SUB.has(i) ? SUB.get(i) : FULL;
+        if (n >= pc27(mask) - 3) rmCell(i, x, y, z, out); else { dmg.set(i, c - n); out.hit = 1; if (n > 0) { const ord = SORD[e[5] >= 0 && e[5] < 27 ? e[5] | 0 : 13]; let nm = mask, left = n; for (let q = 0; q < 27 && left > 0; q++) if ((nm >> ord[q]) & 1) { nm &= ~(1 << ord[q]); left--; } subApply(i, x, y, z, mask, nm, out); } } } } }
     // ['p', id, cells, mats]: a fallen piece settling as rubble, written back into the world (only into empty space)
     else if (e[0] === 'p') { const C = e[2], M = e[3]; for (let k = 0; k < C.length; k++) { const i = C[k]; if (W[i] || !(M[k] > 0 && M[k] < 64) || TER[M[k]]) continue; W[i] = M[k]; const y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; markDirty(r - z * NX, y, z); } }
     if (out.cells.length) collapse(out);
+    out.n += Math.floor(out.chip / 27); out.val += Math.floor(out.cval);
     return out;
   }
   // after blocks go: anything that no longer reaches the ground comes away as a piece. A search runs from each neighbour of
@@ -82,7 +152,7 @@
             W[j] = m | 192; comp.push(j); stack.push(j); }
           if (held) break; }
         if (held) { for (let q = 0; q < comp.length; q++) { W[comp[q]] &= 191; seen.push(comp[q]); } }
-        else { const mats = new Uint8Array(comp.length); for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); markDirty(x, y, z); }
+        else { const mats = new Uint8Array(comp.length); for (let q = 0; q < comp.length; q++) { const i = comp[q], m = W[i] & 63, y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0, x = r - z * NX; mats[q] = m; W[i] = 0; out.val += MAT[m].val | 0; if (MAT[m].fuel && out.fuel.length < 90) out.fuel.push(x, y, z); if (dmg.size) dmg.delete(i); if (SUB.size) subDel(i, x, y, z); markDirty(x, y, z); }
           out.n += comp.length; out.fall += comp.length; out.isl.push({ cells: Int32Array.from(comp), mats }); } } }
     for (let q = 0; q < seen.length; q++) W[seen[q]] &= 63;
   }
@@ -100,7 +170,7 @@
         const small = comp.length <= lim && !ground; for (let q = 0; q < comp.length; q++) W[comp[q]] &= 63;
         if (small) for (let q = 0; q < comp.length; q++) { const i = comp[q], y = (i / NXZ) | 0, r = i - y * NXZ, z = (r / NX) | 0; rmCell(i, r - z * NX, y, z, out); } } }
   }
-  function worldHash() { let h = 2166136261; for (let i = 0; i < W.length; i++) { const v = W[i]; if (v) h = Math.imul(h ^ (v + i), 16777619); } return h >>> 0; }
+  function worldHash() { let h = 2166136261; for (let i = 0; i < W.length; i++) { const v = W[i]; if (v) h = Math.imul(h ^ (v + i), 16777619); } let s = 0; for (const [i, m] of SUB) s = (s + Math.imul(m ^ i, 2654435761) + (i >>> 3)) >>> 0; return (h ^ s) >>> 0; }
   // a straight line through the blocks (metres): the first block it meets, where, and the face it came in through
   function ray(ox, oy, oz, dx, dy, dz, max) {
     let x = Math.floor(ox / BS), y = Math.floor(oy / BS), z = Math.floor(oz / BS); const sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1;
@@ -108,9 +178,22 @@
     let tx = dx ? ((dx > 0 ? (x + 1) * BS - ox : ox - x * BS) / Math.abs(dx)) : 1e9, ty = dy ? ((dy > 0 ? (y + 1) * BS - oy : oy - y * BS) / Math.abs(dy)) : 1e9, tz = dz ? ((dz > 0 ? (z + 1) * BS - oz : oz - z * BS) / Math.abs(dz)) : 1e9, t = 0, ax = 1;
     for (let n = 0; n < 900 && t <= max; n++) {
       if (y < 0) return { t, x, y, z, m: 1, nx: 0, ny: 1, nz: 0, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t };
-      if (x >= 0 && z >= 0 && x < NX && y < NY && z < NZ) { const m = W[x + NX * (z + NZ * y)]; if (m) return { t, x, y, z, m, nx: ax === 0 ? -sx : 0, ny: ax === 1 ? -sy : 0, nz: ax === 2 ? -sz : 0, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t }; }
+      if (x >= 0 && z >= 0 && x < NX && y < NY && z < NZ) { const ci = x + NX * (z + NZ * y), m = W[ci]; if (m) { const sm = SUB.size ? SUB.get(ci) : undefined;
+          if (sm === undefined) { const px = ox + dx * t, py = oy + dy * t, pz = oz + dz * t, nx = ax === 0 ? -sx : 0, ny = ax === 1 ? -sy : 0, nz = ax === 2 ? -sz : 0; return { t, x, y, z, m, nx, ny, nz, px, py, pz, sub: subIx(x, y, z, px - nx * .01, py - ny * .01, pz - nz * .01) }; }
+          const hs = subRay(x, y, z, m, sm, ox, oy, oz, dx, dy, dz, t, ax, t > max ? t : max); if (hs) return hs; } }
       if (tx < ty && tx < tz) { t = tx; tx += tdx; x += sx; ax = 0; } else if (ty < tz) { t = ty; ty += tdy; y += sy; ax = 1; } else { t = tz; tz += tdz; z += sz; ax = 2; }
     }
+    return null;
+  }
+  // inside a partly broken block: step through its 3 x 3 x 3 small blocks the same way
+  function subRay(cx, cy, cz, m, mask, ox, oy, oz, dx, dy, dz, t0, ax, max) {
+    const px = ox + dx * t0, py = oy + dy * t0, pz = oz + dz * t0, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1, bx = cx * BS, by = cy * BS, bz = cz * BS;
+    let x = Math.min(2, Math.max(0, Math.floor((px - bx) / S3))), y = Math.min(2, Math.max(0, Math.floor((py - by) / S3))), z = Math.min(2, Math.max(0, Math.floor((pz - bz) / S3)));
+    const tdx = dx ? Math.abs(S3 / dx) : 1e9, tdy = dy ? Math.abs(S3 / dy) : 1e9, tdz = dz ? Math.abs(S3 / dz) : 1e9;
+    let tx = dx ? t0 + (dx > 0 ? bx + (x + 1) * S3 - px : px - (bx + x * S3)) / Math.abs(dx) : 1e9, ty = dy ? t0 + (dy > 0 ? by + (y + 1) * S3 - py : py - (by + y * S3)) / Math.abs(dy) : 1e9, tz = dz ? t0 + (dz > 0 ? bz + (z + 1) * S3 - pz : pz - (bz + z * S3)) / Math.abs(dz) : 1e9, t = t0;
+    for (let n = 0; n < 9 && t <= max; n++) { if (x < 0 || y < 0 || z < 0 || x > 2 || y > 2 || z > 2) return null; const k = x + 3 * z + 9 * y;
+      if ((mask >> k) & 1) return { t, x: cx, y: cy, z: cz, m, sub: k, nx: ax === 0 ? -sx : 0, ny: ax === 1 ? -sy : 0, nz: ax === 2 ? -sz : 0, px: ox + dx * t, py: oy + dy * t, pz: oz + dz * t };
+      if (tx < ty && tx < tz) { t = tx; tx += tdx; x += sx; ax = 0; } else if (ty < tz) { t = ty; ty += tdy; y += sy; ax = 1; } else { t = tz; tz += tdz; z += sz; ax = 2; } }
     return null;
   }
   /* ----- Rustbay: a harbour town on an island, built by code from a seed ----- */
@@ -118,11 +201,16 @@
   function vnoise(x, z, s) { const xi = Math.floor(x), zi = Math.floor(z), fx = sm(x - xi), fz = sm(z - zi); return lp(lp(hash2(xi, zi, s), hash2(xi + 1, zi, s), fx), lp(hash2(xi, zi + 1, s), hash2(xi + 1, zi + 1, s), fx), fz); }
   const setB = (x, y, z, m) => { if (x >= 0 && y >= 0 && z >= 0 && x < NX && y < NY && z < NZ) W[x + NX * (z + NZ * y)] = m; };
   function box(x0, y0, z0, x1, y1, z1, m) { for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) setB(x, y, z, m); }
-  function genWorld(seed, map) {
+  // after the world is made: in each column, how deep the ground can be dug (four blocks under the top of the ground)
+  let GD = null;
+  function genWorld(seed, map) { genWorld0(seed, map); if (!GD) GD = new Uint8Array(NXZ);
+    for (let c = 0; c < NXZ; c++) { let y = 0; while (y < NY && TER[W[c + NXZ * y]]) y++; GD[c] = Math.max(1, y - GDEEP); } }
+  function genWorld0(seed, map) {
     if (!W) { W = new Uint8Array(NX * NY * NZ); HM = new Uint8Array(NXZ); } else W.fill(0);
-    dmg.clear(); dirty.clear(); worldSeed = seed; worldEdits = 0;
+    dmg.clear(); dirty.clear(); SUB.clear(); SUBC.clear(); worldSeed = seed; worldEdits = 0;
     const R = mulberry(seed), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), G = 8;
     LM = { pads: [], tg: {}, spawn: [128, G * BS, 196, 0] }; worldMap = MAPS[map] ? map : 'rust';
+    LM.fort = {}; if (worldMap === 'forts') { genForts(); return; }
     if (worldMap !== 'rust') { genAlt(); return; }
     const road = (x, z) => (x >= 176 && x < 344 && z >= 212 && z < 388 && ((x - 176) % 40 < 8 || (z - 212) % 40 < 8)) || (x >= 256 && x < 264 && z >= 380 && z < 436) || (z >= 292 && z < 300 && x >= 112 && x < 396) || (x >= 100 && x < 114 && z >= 180 && z < 384) || (z >= 292 && z < 300 && x >= 444 && x < 480);
     for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
@@ -323,6 +411,64 @@
         for (let q = 0; q < 900; q++) { const x = ri(80, NX - 80), z = ri(80, NZ - 80); if (inOld(x, z)) continue; const h = col(x, z); if (frost ? (h >= G && h <= G + 6) : h === 24) { if (frost) pine(x, z); else if (q % 3 === 0) cactus(x, z); } }
       }
     }
+    /* ----- Twin Forts, the Base Battle map: an island with a walled fort at each end, each with a core to defend, vehicle
+       bays and an airstrip behind; between them open fields, trenches and tank traps, a ruined village on both banks
+       of a river, three bridges over it, and woods on the flanks for cover ----- */
+    function genForts() {
+      const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); };
+      const vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s), RX0 = 300, RX1 = 340, FA = [80, 240], FB = [520, 240], FS = 60;
+      const col = (x, z) => HM[x + z * NX];
+      for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) {
+        const wob = (vn(x, z, 40, 1) - .5) * .12, e = (1 - Math.sqrt(((x - 330) / 330) ** 2 + ((z - 270) / 190) ** 2) + wob) * 150;
+        let h = e >= 10 ? G : e >= 0 ? Math.floor(2 + e / 10 * 6) : Math.max(1, Math.floor(2 + e / 12));
+        // low rolling hills away from the forts and the river
+        const nearF = Math.min(Math.hypot(x - FA[0] - 30, z - FA[1] - 30), Math.hypot(x - FB[0] - 30, z - FB[1] - 30));
+        if (h === G && nearF > 70) h += Math.max(0, Math.round((vn(x, z, 34, 2) - .55) * 9));
+        // the river, running north to south down the middle, with shelving banks
+        const rd = Math.min(Math.abs(x - (RX0 + RX1) / 2 - Math.sin(z / 37) * 6) - (RX1 - RX0) / 2, 99); if (rd < 0) h = 2; else if (rd < 4) h = Math.min(h, 3 + rd);
+        HM[x + z * NX] = h; const top = h <= SEAL + 1 ? 2 : 3;
+        for (let y = 0; y < h; y++) W[x + NX * (z + NZ * y)] = y === 0 ? 1 : y === h - 1 ? top : 16;
+      }
+      const flatten = (x0, z0, x1, z1) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) { const i = x + z * NX; if (HM[i] < SEAL + 2) continue; for (let y = 1; y < NY; y++) { const k = x + NX * (z + NZ * y); if (y < G) { if (!W[k]) W[k] = 16; } else W[k] = 0; } W[x + NX * (z + NZ * (G - 1))] = 3; HM[i] = G; } };
+      const pave = (x0, z0, x1, z1, m) => { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (col(x, z) > SEAL + 1) setB(x, col(x, z) - 1, z, m); };
+      const tree = (x, z) => { const y = col(x, z); if (y < G || getB(x, y, z)) return; const hg = ri(5, 8); box(x, y, z, x, y + hg, z, 5); const r = ri(2, 3); for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy + dz * dz <= r * r + 1 && !getB(x + dx, y + hg + dy, z + dz)) setB(x + dx, y + hg + dy, z + dz, 14); };
+      // the two forts
+      for (const [id, F] of [['A', FA], ['B', FB]]) { const [x0, z0] = F, x1 = x0 + FS - 1, z1 = z0 + FS - 1, gateE = id === 'A';
+        flatten(x0 - 30, z0 - 14, x1 + 30, z1 + 14); pave(x0, z0, x1, z1, 7);
+        // outer walls two thick and five metres high, battlements on top, a gate facing the enemy
+        for (let t = 0; t < 2; t++) for (let a = 0; a < FS; a++) for (const [x, z] of [[x0 + a, z0 + t], [x0 + a, z1 - t], [x0 + t, z0 + a], [x1 - t, z0 + a]]) { const gate = Math.abs(z - (z0 + FS / 2)) < 6 && (gateE ? x >= x1 - 1 : x <= x0 + 1); if (gate) continue; box(x, G, z, x, G + 9, z, 7); if (t === 0 && a % 3 !== 1) setB(x, G + 10, z, 7); }
+        for (const gz of [z0 + FS / 2 - 7, z0 + FS / 2 + 6]) box(gateE ? x1 - 2 : x0, G, gz, gateE ? x1 + 1 : x0 + 2, G + 12, gz, 6);
+        box(gateE ? x1 - 1 : x0, G + 10, z0 + FS / 2 - 7, gateE ? x1 : x0 + 1, G + 12, z0 + FS / 2 + 6, 6);
+        // a brick tower on each corner
+        for (const [cx, cz] of [[x0, z0], [x1 - 7, z0], [x0, z1 - 7], [x1 - 7, z1 - 7]]) building(cx, cz, 8, 8, 3, 6, 5, { floor: 7, roof: 13, roofM: 23, plain: 1 });
+        // the core: a steel vault round a fuel heart, inside a concrete bunker; this is what the other side has to blow up
+        const kx = x0 + (gateE ? 14 : FS - 20), kz = z0 + FS / 2 - 3; box(kx - 4, G, kz - 4, kx + 9, G + 8, kz + 9, 7); box(kx - 3, G, kz - 3, kx + 8, G + 7, kz + 8, 0); box(kx - 4, G, kz + 1, kx - 4, G + 4, kz + 4, 0); box(kx + 9, G, kz + 1, kx + 9, G + 4, kz + 4, 0);
+        box(kx, G, kz, kx + 5, G + 5, kz + 5, 10); box(kx + 1, G + 1, kz + 1, kx + 4, G + 4, kz + 4, 11); tg('fort' + id, kx, G, kz, kx + 5, G + 5, kz + 5);
+        box(kx + 2, G + 8, kz + 2, kx + 3, G + 16, kz + 3, 10); box(kx + 3, G + 13, kz + 2, kx + 7, G + 15, kz + 2, id === 'A' ? 15 : 18);
+        // a command building and a barracks inside the walls
+        building(gateE ? x0 + 34 : x0 + 6, z0 + 6, 18, 12, 2, 6, 5, { floor: 7, roof: 13, roofM: 24 }); building(gateE ? x0 + 34 : x0 + 6, z1 - 18, 18, 12, 1, 12, 5, { floor: 5, roof: 13, roofM: 23 });
+        // the vehicle bay and an airstrip behind the fort
+        const bx = gateE ? x0 - 26 : x1 + 4; pave(bx, z0 - 6, bx + 22, z1 + 6, 4); building(bx + 2, z0 + 4, 18, 14, 1, 9, 7, { floor: 7, roof: 9, plain: 1 }); box(gateE ? bx + 19 : bx + 2, G, z0 + 8, gateE ? bx + 19 : bx + 2, G + 5, z0 + 14, 0);
+        const sx = gateE ? x0 - 42 : x1 + 30; pave(sx, z0 - 120, sx + 9, z1 + 120, 4); for (let z = z0 - 118; z < z1 + 118; z += 8) box(sx + 4, G - 1, z, sx + 5, G - 1, z + 3, 20);
+        const m = (bx + 11) * BS, f = gateE ? -Math.PI / 2 : Math.PI / 2;
+        LM.pads.push({ k: 'tank', x: m, z: (z0 + 22) * BS, yaw: f }, { k: 'tank', vt: 'ltank', x: m, z: (z0 + 30) * BS, yaw: f }, { k: 'tank', vt: 'htank', x: m, z: (z0 + 38) * BS, yaw: f }, { k: 'car', vt: 'truck', x: m, z: (z0 + 46) * BS, yaw: f }, { k: 'heli', x: m, z: (z1 + 14) * BS, yaw: f }, { k: 'jet', x: (sx + 5) * BS, z: (z0 - 60) * BS, yaw: Math.PI });
+        LM.fort[id] = [(gateE ? x0 + 44 : x0 + 16) * BS, G * BS, (z0 + FS / 2) * BS, f]; }
+      // three bridges over the river
+      for (const bz of [150, 270, 390]) for (let z = bz - 4; z <= bz + 4; z++) for (let x = RX0 - 12; x <= RX1 + 12; x++) { if (col(x, z) >= G) continue; setB(x, G - 1, z, z === bz - 4 || z === bz + 4 ? 10 : 4); if (z === bz - 4 || z === bz + 4) setB(x, G, z, 10); if ((x - RX0) % 10 === 0) box(x, 1, z, x, G - 2, z, 10); }
+      // a ruined village on each bank: houses with walls and roofs knocked in
+      for (const vx of [236, 352]) for (let n = 0; n < 5; n++) { const x = vx + (n % 2) * 26 + ri(0, 4), z = 186 + n * 36 + ri(0, 6); if (col(x + 6, z + 6) < G) continue; flatten(x - 1, z - 1, x + 15, z + 13); building(x, z, ri(11, 14), ri(9, 12), ri(1, 2), [6, 12, 7][ri(0, 2)], 5, { floor: 5, roof: 13, roofM: [13, 23][ri(0, 1)] });
+        for (let k = 0; k < 3; k++) { const hx = x + ri(0, 10), hz = z + ri(0, 8), hy = G + ri(1, 7), r = ri(2, 4); for (let dy = -r; dy <= r; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) if (dx * dx + dy * dy + dz * dz <= r * r) setB(hx + dx, hy + dy, hz + dz, 0); } }
+      // no-man's land: zig-zag trenches with sandbags, steel tank traps, old craters
+      for (const tx of [178, 470]) { let z = 140; while (z < 400) { const x = tx + (((z / 24) | 0) % 2 ? 6 : -6); for (let d = 0; d < 24 && z < 400; d++, z++) for (let w = -1; w <= 1; w++) { const xx = x + w; if (col(xx, z) !== G) continue; setB(xx, G - 1, z, 0); setB(xx, G - 2, z, 16); setB(xx, G - 3, z, 32); HM[xx + z * NX] = G - 2; if (w === (tx < 330 ? 1 : -1)) { setB(xx + (tx < 330 ? 1 : -1), G, z, 12); if (z % 3) setB(xx + (tx < 330 ? 1 : -1), G + 1, z, 12); } } } }
+      for (let n = 0; n < 26; n++) { const x = ri(195, 455), z = ri(150, 390); if (Math.abs(x - 320) < 34 || col(x, z) !== G || getB(x, G, z)) continue; for (let a = -2; a <= 2; a++) { setB(x + a, G + 2 + a * 0, z + a, 10); setB(x + a, G + 2, z - a, 10); } box(x, G, z, x, G + 1, z, 10); }
+      for (let n = 0; n < 14; n++) { const cx = ri(190, 460), cz = ri(140, 400), r = ri(4, 7); if (Math.abs(cx - 320) < 34) continue; for (let dz = -r - 2; dz <= r + 2; dz++) for (let dx = -r - 2; dx <= r + 2; dx++) { const d = Math.hypot(dx, dz), x = cx + dx, z = cz + dz; if (col(x, z) !== G || getB(x, G, z)) continue; if (d < r) { const dep = Math.round(2 * (1 - d / r)); for (let k = 0; k < dep; k++) setB(x, G - 1 - k, z, 0); setB(x, G - 1 - dep, z, 32); HM[x + z * NX] = G - dep; } else if (d < r + 2) setB(x, G - 1, z, 16); } }
+      // woods on the north and south flanks, and a scatter of trees
+      for (let n = 0; n < 260; n++) { const x = ri(150, 510), z = n % 2 ? ri(96, 140) : ri(400, 446); tree(x, z); }
+      for (let n = 0; n < 60; n++) tree(ri(160, 500), ri(150, 390));
+      LM.spawn = LM.fort.A.slice(); LM.spawn[1] = 0;
+      for (const p of LM.pads) p.y = topAt(p.x, p.z, 60);
+      LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
+    }
     function genAlt() {
       const tg = (id, x0, y0, z0, x1, y1, z1) => { (LM.tg[id] = LM.tg[id] || []).push([x0, y0, z0, x1, y1, z1]); }, vn = (x, z, f, s) => vnoise(x / f, z / f, seed + s);
       const rect = (x, z, r) => x >= r[0] - 8 && x <= r[2] + 8 && z >= r[1] - 8 && z <= r[3] + 8 ? Math.min(1, Math.max(0, Math.min(x - r[0] + 8, r[2] + 8 - x, z - r[1] + 8, r[3] + 8 - z) / 8)) : 0;
@@ -421,4 +567,4 @@
       LM.tall = 0; LM.spawn[1] = topAt(LM.spawn[0], LM.spawn[2], 60); LM.cnt = {}; for (const id in LM.tg) LM.cnt[id] = countTarget(id);
     }
   }
-  function countTarget(id) { let n = 0; for (const b of LM.tg[id]) for (let y = b[1]; y <= b[4]; y++) for (let z = b[2]; z <= b[5]; z++) { const base = NX * (z + NZ * y); for (let x = b[0]; x <= b[3]; x++) { const m = W[base + x]; if (m && !TER[m]) n++; } } return n; }
+  function countTarget(id) { let n = 0; for (const b of LM.tg[id]) for (let y = b[1]; y <= b[4]; y++) for (let z = b[2]; z <= b[5]; z++) { const base = NX * (z + NZ * y); for (let x = b[0]; x <= b[3]; x++) { const m = W[base + x]; if (m && !TER[m]) n += SUB.size && SUB.has(base + x) ? pc27(SUB.get(base + x)) / 27 : 1; } } return Math.round(n); }
